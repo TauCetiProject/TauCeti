@@ -73,6 +73,26 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {U X : Scheme.{u}}
 
+/-- The support of the vanishing ideal of a closed subset is that closed subset. -/
+@[simp]
+theorem support_vanishingIdeal (Z : Closeds X) : (vanishingIdeal Z).support = Z :=
+  SetLike.coe_injective (coe_support_vanishingIdeal Z)
+
+/-- If the local ring at a point has positive Krull dimension, the vanishing ideal of its closure
+has proper support. -/
+theorem support_vanishingIdeal_closure_singleton_ne_top {p : X}
+    (hdim : 0 < ringKrullDim (X.presheaf.stalk p)) :
+    (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).support ≠ ⊤ := by
+  intro h
+  have hp : IsMax p := by
+    intro q _
+    rw [Scheme.le_iff_specializes]
+    apply specializes_iff_mem_closure.mpr
+    rw [← Closeds.coe_mk (closure {p}) isClosed_closure, ← coe_support_vanishingIdeal, h]
+    exact Set.mem_univ q
+  rw [ringKrullDim_stalk_eq_coheight, Order.coheight_eq_zero.mpr hp] at hdim
+  exact (lt_irrefl 0) hdim
+
 /-- The reduced induced closed subscheme structure on a closed subset is reduced. -/
 instance isReduced_subscheme_vanishingIdeal (Z : Closeds X) :
     IsReduced (vanishingIdeal Z).subscheme := by

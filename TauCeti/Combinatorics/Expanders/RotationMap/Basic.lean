@@ -20,7 +20,14 @@ by the number of ports. Involutivity gives symmetry via port reversal, and the r
 formula partitions the port set into fibers of the destination map. With a nonempty
 port type, the rows of `TauCeti.normAdj` sum to one, and for an involution it belongs
 to Mathlib’s `doublyStochastic` submonoid.
-The identity `Equiv.Perm.normAdj_mulVec_eq_compression_permMatrix` expresses its
+`TauCeti.adjCount_mulVec` expresses adjacency multiplication as a sum over ports, and
+`TauCeti.normAdj_eq_inv_card_smul_map_adjCount` expresses normalization as scalar multiplication,
+and `TauCeti.normAdj_eq_of_adjCount_eq` shows that the normalized matrix depends only on the
+counts. With a port, the normalized matrix fixes the constant vector
+(`TauCeti.normAdj_mulVec_one`), and for an involution it preserves coordinate sums
+(`TauCeti.sum_normAdj_mulVec`), so it maps vectors of coordinate sum zero to such vectors
+(`TauCeti.sum_normAdj_mulVec_eq_zero`, which needs no port).
+The identity `Equiv.Perm.normAdj_mulVec_eq_compression_permMatrix` expresses the normalized matrix’s
 action on vertex functions using Mathlib’s `Equiv.Perm.permMatrix` on vertex-port pairs.
 Conversely, `TauCeti.exists_involutive_adjCount_eq` guarantees that every symmetric
 natural-number matrix whose rows sum to the number of ports is `adjCount R` for
@@ -80,6 +87,15 @@ theorem sum_adjCount [Fintype V] (R : V × P → V × P) (v : V) :
   simp only [adjCount_apply]
   exact (card_eq_sum_card_fiberwise (f := fun i ↦ (R (v, i)).1) fun _ _ ↦ mem_univ _).symm
 
+/-- Multiplying the cast of `adjCount R` by `g` sums `g` over the destinations
+of all ports at each vertex. -/
+theorem adjCount_mulVec [Fintype V] {S : Type*} [NonAssocSemiring S]
+    (R : V × P → V × P) (g : V → S) :
+    (adjCount R).map (Nat.cast : ℕ → S) *ᵥ g = fun v ↦ ∑ i : P, g (R (v, i)).1 := by
+  funext v
+  simpa only [Matrix.mulVec_apply_eq_sum, Matrix.map_apply, adjCount_apply, Finset.sum_const,
+    nsmul_eq_mul] using Finset.sum_fiberwise' univ (fun i : P ↦ (R (v, i)).1) g
+
 /-- A symmetric natural matrix `A` whose rows sum to the number of ports is `adjCount R`
 for some involutive rotation map `R` (Reingold–Vadhan–Wigderson, §2.1, p. 166). -/
 theorem exists_involutive_adjCount_eq [Fintype V] {A : Matrix V V ℕ}
@@ -132,11 +148,29 @@ noncomputable def normAdj (R : V × P → V × P) : Matrix V V ℝ :=
     normAdj R v w = (adjCount R v w : ℝ) / (Fintype.card P : ℝ) := by
   rw [normAdj, Matrix.map_apply]
 
+/-- The matrix `normAdj R` is the real cast of `adjCount R` scaled by the reciprocal
+of the port count, also when the port type is empty. -/
+theorem normAdj_eq_inv_card_smul_map_adjCount (R : V × P → V × P) :
+    normAdj R = (Fintype.card P : ℝ)⁻¹ • (adjCount R).map (Nat.cast : ℕ → ℝ) := by
+  ext v w
+  simp only [Matrix.smul_apply, Matrix.map_apply, smul_eq_mul]
+  rw [normAdj_apply, div_eq_inv_mul]
+
 /-- With an empty port type `P`, the normalized adjacency matrix is zero. -/
 @[simp] theorem normAdj_eq_zero_of_isEmpty [IsEmpty P] (R : V × P → V × P) : normAdj R = 0 := by
   have hP : (Fintype.card P : ℝ) = 0 := by simp
   ext v w
   rw [normAdj_apply, hP, div_zero, Matrix.zero_apply]
+
+/-- The normalized adjacency matrix depends only on the adjacency counts, even for rotation
+maps with different port types: equal counts have equal row sums, hence equal port numbers. -/
+theorem normAdj_eq_of_adjCount_eq [Finite V] {P' : Type*} [Fintype P'] {R : V × P → V × P}
+    {R' : V × P' → V × P'} (h : adjCount R = adjCount R') : normAdj R = normAdj R' := by
+  have := Fintype.ofFinite V
+  ext v w
+  have hcard : Fintype.card P = Fintype.card P' := by
+    rw [← sum_adjCount R v, ← sum_adjCount R' v, h]
+  rw [normAdj_apply, normAdj_apply, h, hcard]
 
 /-- The normalized adjacency matrix of an involution `R` is symmetric. -/
 theorem isSymm_normAdj {R : V × P → V × P} (hR : Function.Involutive R) : (normAdj R).IsSymm := by
@@ -168,6 +202,28 @@ theorem normAdj_mem_doublyStochastic [Fintype V] [Nonempty P]
         Finset.sum_congr rfl fun v _ ↦ (isSymm_normAdj hR).apply w v
       _ = 1 := sum_normAdj R w
 
+/-- With a port, the normalized adjacency matrix fixes the constant vector `1`. -/
+@[simp] theorem normAdj_mulVec_one [Fintype V] [Nonempty P] (R : V × P → V × P) :
+    normAdj R *ᵥ 1 = 1 := by
+  funext v
+  simpa only [Matrix.mulVec, dotProduct, Pi.one_apply, mul_one] using sum_normAdj R v
+
+/-- With a port, multiplication by the normalized adjacency matrix of an involution preserves
+the coordinate sum. -/
+theorem sum_normAdj_mulVec [Fintype V] [Nonempty P] {R : V × P → V × P}
+    (hR : Function.Involutive R) (x : V → ℝ) : ∑ v, (normAdj R *ᵥ x) v = ∑ v, x v :=
+  sum_mulVec_of_mem_doublyStochastic (normAdj_mem_doublyStochastic hR)
+
+/-- Multiplication by the normalized adjacency matrix of an involution maps vectors with
+coordinate sum zero to vectors with coordinate sum zero. No port is needed: without ports the
+matrix is zero. -/
+theorem sum_normAdj_mulVec_eq_zero [Fintype V] {R : V × P → V × P}
+    (hR : Function.Involutive R) {x : V → ℝ} (hx : ∑ v, x v = 0) :
+    ∑ v, (normAdj R *ᵥ x) v = 0 := by
+  cases isEmpty_or_nonempty P
+  · simp
+  · rw [sum_normAdj_mulVec hR, hx]
+
 end TauCeti
 
 namespace Equiv.Perm
@@ -183,12 +239,9 @@ theorem normAdj_mulVec_eq_compression_permMatrix [Fintype V] [DecidableEq P]
     TauCeti.normAdj R *ᵥ β =
       fun v ↦ (∑ i : P, (R.permMatrix ℝ *ᵥ fun x ↦ β x.1) (v, i)) /
         (Fintype.card P : ℝ) := by
-  rw [Matrix.permMatrix_mulVec]
+  rw [Matrix.permMatrix_mulVec, TauCeti.normAdj_eq_inv_card_smul_map_adjCount,
+    Matrix.smul_mulVec, TauCeti.adjCount_mulVec]
   funext v
-  have hfiber : (∑ w, (TauCeti.adjCount R v w : ℝ) * β w) = ∑ i : P, β (R (v, i)).1 := by
-    simpa only [TauCeti.adjCount_apply, Finset.sum_const, nsmul_eq_mul] using
-      Finset.sum_fiberwise' univ (fun i : P ↦ (R (v, i)).1) β
-  simp only [Matrix.mulVec_apply_eq_sum, TauCeti.normAdj_apply, div_mul_eq_mul_div,
-    ← Finset.sum_div, Function.comp_apply, hfiber]
+  simp only [Pi.smul_apply, smul_eq_mul, div_eq_inv_mul, Function.comp_apply]
 
 end Equiv.Perm

@@ -191,6 +191,12 @@ theorem continuousRep_mem_realSobolevFunctions (hs : finrank ℝ E < 2 * s)
   mem_realSobolevFunctions_of_ae_eq_ofReal (memSobolev_inclusionLp h (F : H^{s}(E)))
     (by simpa using coeFn_inclusionLp_ae_eq_continuousRep hs F)
 
+/-- The element of `H^s(E)` of a real Sobolev function (`ofRealSobolevFunction`) is real. -/
+theorem ofRealSobolevFunction_mem_realSubmodule {f : E → ℝ}
+    (hf : f ∈ realSobolevFunctions E s 2) : ofRealSobolevFunction h hf ∈ realSubmodule E h :=
+  (mem_realSubmodule_iff h).2 ((coeFn_inclusionLp_ofRealSobolevFunction h hf).mono fun z hz ↦ by
+    rw [hz, Complex.ofReal_im])
+
 /-- **Continuous representatives converge uniformly.** Above the Sobolev threshold
 `s > dim E / 2`, if real elements `F` of `H^s(E)` tend to `F₀` in `H^s`, their continuous
 representatives tend uniformly to that of `F₀`. -/

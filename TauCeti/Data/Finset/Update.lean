@@ -18,7 +18,9 @@ Mathlib's `Function.updateFinset x s y` replaces the values of `x` on the finite
 of `y`. This file evaluates it at a single index: inside `s` it takes the value of `y`
 (`Function.updateFinset_apply_of_mem`), and outside `s` the value of `x`
 (`Function.updateFinset_apply_of_notMem`). A function `z` agreeing with `x` off `s` is the update
-of `x` on `s` by its own restriction to `s` (`Function.updateFinset_restrict_of_eqOn_compl`).
+of `x` on `s` by its own restriction to `s` (`Function.updateFinset_restrict_of_eqOn_compl`), and
+two functions agreeing off `s` have the same updates on `s`
+(`Function.updateFinset_eq_of_eqOn_compl`).
 Updating a point of a pi-type closed interval by values in the coordinate intervals stays in the
 interval (`Function.updateFinset_mem_Icc`). Hence, over a finite codomain, the functions agreeing
 with a given one off a finite set `s` form a finite set, the range of the updates
@@ -71,6 +73,15 @@ theorem updateFinset_restrict_of_eqOn_compl (h : ∀ i ∉ s, z i = x i) :
   by_cases hi : i ∈ s
   · rw [updateFinset_apply_of_mem hi, Finset.restrict_def]
   · rw [updateFinset_apply_of_notMem hi, h i hi]
+
+/-- The update of `x` on `s` does not see the values of `x` in `s`: two functions agreeing off `s`
+have the same updates on `s`. -/
+theorem updateFinset_eq_of_eqOn_compl (h : ∀ i ∉ s, x i = z i) :
+    updateFinset x s = updateFinset z s := by
+  ext y i
+  by_cases hi : i ∈ s
+  · rw [updateFinset_apply_of_mem hi, updateFinset_apply_of_mem hi]
+  · rw [updateFinset_apply_of_notMem hi, updateFinset_apply_of_notMem hi, h i hi]
 
 end Function
 

@@ -114,8 +114,11 @@ determinant of its matrix in these bases times the exterior product of `b'`
 * `LinearMap.detLineCongrOfEq_apply_detLineCongrOfEq`: identifying there and back is the identity.
 * `LinearMap.detLineEquivOfBijective_detLineCongrOfEq`: for equal bijective maps, that
   identification commutes with the identifications of the determinant lines with the scalars.
-* `LinearMap.detLineCongrOfEq_detLineCongr`: transport along commuting squares commutes with the
-  identifications of the determinant lines of equal maps.
+* `LinearMap.detLineCongrOfEq_detLineCongr`, and `LinearMap.map_detLineCongrOfEq_map_detLineCongr`
+  for orientations: transport along commuting squares commutes with the identifications of the
+  determinant lines of equal maps.
+* `LinearMap.detLineCongr_congr`: transport along a commuting square depends only on its
+  isomorphisms.
 * `LinearMap.detLineCongr_apply_eq_det_smul`: automorphisms of source and target act on the
   determinant line by the determinant on the kernel times the inverse determinant on the cokernel.
 * `LinearMap.detLineCongr_apply_of_forall_eq_smul`: multiplication by a unit `c` on source and
@@ -362,8 +365,7 @@ theorem detLineEquivOfFinrankEqZero_smul_ιMulti (h : finrank R V = 0) (x : detL
 element of the determinant line `det V`. -/
 theorem exists_detLine_coe_eq_ιMulti {n : ℕ} (hn : finrank R V = n) (a : Fin n → V) :
     ∃ γ : detLine R V, (γ : _root_.ExteriorAlgebra R V) = _root_.ExteriorAlgebra.ιMulti R n a :=
-  ⟨exteriorPower.ιMulti R _ (a ∘ Fin.cast hn), by
-    rw [exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_comp_cast]⟩
+  ⟨_, exteriorPower.coe_ιMulti_comp_cast hn a⟩
 
 section Field
 
@@ -378,7 +380,7 @@ theorem exists_detLine_coe_eq_ιMulti_and_apply_eq_one {n : ℕ} (hn : finrank K
   have hγ : exteriorPower.ιMulti K _ (a ∘ Fin.cast hn) ≠ 0 :=
     (exteriorPower.ιMulti_ne_zero_iff _).2 (ha.comp _ (Fin.cast_injective hn))
   obtain ⟨ξ, hξ⟩ := Projective.exists_dual_eq_one K hγ
-  exact ⟨_, ξ, by rw [exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_comp_cast], hξ⟩
+  exact ⟨_, ξ, exteriorPower.coe_ιMulti_comp_cast hn a, hξ⟩
 
 end Field
 
@@ -723,6 +725,15 @@ theorem detLineEquivOfBijective_detLineCongrOfEq [Nontrivial R] {g : M →ₗ[R]
   subst h
   simp only [detLineCongrOfEq_rfl, LinearEquiv.refl_apply]
 
+/-- Transport along a commuting square depends only on the isomorphisms `e₁` and `e₂`, not on how
+they are written. -/
+theorem detLineCongr_congr {g : M' →ₗ[R] N'} {e₁ e₁' : M ≃ₗ[R] M'} {e₂ e₂' : N ≃ₗ[R] N'}
+    (he₁ : e₁ = e₁') (he₂ : e₂ = e₂') (h : g ∘ₗ e₁.toLinearMap = e₂.toLinearMap ∘ₗ f)
+    (h' : g ∘ₗ e₁'.toLinearMap = e₂'.toLinearMap ∘ₗ f) :
+    f.detLineCongr e₁ e₂ h = f.detLineCongr e₁' e₂' h' := by
+  subst he₁ he₂
+  rfl
+
 /-- Transport along a commuting square followed by the identification of the determinant lines of
 equal targets `g = g'` is the identification of the determinant lines of equal sources `f = f'`
 followed by transport along the square with the identified maps. -/
@@ -820,6 +831,20 @@ theorem map_detLineCongrOfEq_map_detLineCongrOfEq {f g k : M →ₗ[R] N} (h : f
     Module.Ray.map (detLineCongrOfEq h') (Module.Ray.map (detLineCongrOfEq h) o) =
       Module.Ray.map (detLineCongrOfEq (h.trans h')) o := by
   subst h h'
+  simp only [detLineCongrOfEq_rfl, Module.Ray.map_refl, Equiv.refl_apply]
+
+/-- On orientations, transport along a commuting square followed by the identification of the
+determinant lines of equal targets `g = g'` is the identification of the determinant lines of
+equal sources `f = f'` followed by transport along the square with the identified maps. This is
+`LinearMap.detLineCongrOfEq_detLineCongr` for rays. -/
+theorem map_detLineCongrOfEq_map_detLineCongr {M' N' : Type*} [AddCommGroup M'] [Module R M']
+    [AddCommGroup N'] [Module R N'] {f f' : M →ₗ[R] N} {g g' : M' →ₗ[R] N'} (hf : f = f')
+    (hg : g = g') (e₁ : M ≃ₗ[R] M') (e₂ : N ≃ₗ[R] N')
+    (h : g ∘ₗ e₁.toLinearMap = e₂.toLinearMap ∘ₗ f)
+    (h' : g' ∘ₗ e₁.toLinearMap = e₂.toLinearMap ∘ₗ f') (o : Module.Ray R f.detLine) :
+    Module.Ray.map (detLineCongrOfEq hg) (Module.Ray.map (f.detLineCongr e₁ e₂ h) o) =
+      Module.Ray.map (f'.detLineCongr e₁ e₂ h') (Module.Ray.map (detLineCongrOfEq hf) o) := by
+  subst hf hg
   simp only [detLineCongrOfEq_rfl, Module.Ray.map_refl, Equiv.refl_apply]
 
 end Orientation

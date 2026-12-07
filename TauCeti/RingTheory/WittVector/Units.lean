@@ -57,6 +57,8 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
 * `WittVector.isUnit_iff_isUnit_coeff_zero`: in characteristic `p`, `x` is a unit iff `x₀` is.
 * `WittVector.isUnit_natCast_iff`: in characteristic `p`, a natural number `n` is a unit of `𝕎 R`
   iff `p ∤ n`.
+* `WittVector.isUnit_teichmuller_sub`: in characteristic `p`, `[a] - [b]` is a unit of `𝕎 R` iff
+  `a - b` is a unit of `R`.
 * `RingHom.injective_comp_teichmuller`: for a field `k` of characteristic `p`, `x ↦ φ [x]` is
   injective for every ring homomorphism `φ` from `𝕎 k` to a nontrivial ring.
 * `WittVector.p_mem_jacobson`: in characteristic `p`, `p` lies in the Jacobson radical of `𝕎 R`.
@@ -79,6 +81,9 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
   `New.Lift.wittToQpBar_injective` in `grh/src/Lib/PadicHodge/Kisin/KummerChartExistence.lean` of
   `grh-lean` (https://github.com/lsernau/grh-lean at commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+* `WittVector.isUnit_teichmuller_sub` is adapted and generalized from
+  `New.Lift.isUnit_teichmuller_sub` in `grh/src/Lib/PadicHodge/Kisin/KummerChartExistence.lean`
+  of the same `grh-lean` commit.
 -/
 
 public section
@@ -214,6 +219,11 @@ theorem isUnit_natCast_iff {n : ℕ} : IsUnit (n : 𝕎 R) ↔ ¬p ∣ n := by
   rw [isUnit_iff_isUnit_coeff_zero, ← constantCoeff_apply, map_natCast,
     CharP.isUnit_natCast_iff hp.out]
 
+/-- Over a ring of characteristic `p`, `[a] - [b]` is a unit of `𝕎 R` iff `a - b` is a unit. -/
+theorem isUnit_teichmuller_sub {a b : R} :
+    IsUnit (teichmuller p a - teichmuller p b) ↔ IsUnit (a - b) := by
+  rw [isUnit_iff_isUnit_coeff_zero, sub_coeff_zero, teichmuller_coeff_zero, teichmuller_coeff_zero]
+
 /-- **Teichmüller representatives stay distinct under every ring homomorphism** from the Witt
 vectors of a field of characteristic `p` to a nontrivial ring: for `x ≠ y` the difference
 `[x] - [y]` has zeroth Witt coordinate `x - y ≠ 0`, so it is a unit. -/
@@ -221,7 +231,7 @@ theorem _root_.RingHom.injective_comp_teichmuller {k K : Type*} [Field k] [CharP
     [Nontrivial K] (φ : 𝕎 k →+* K) : Function.Injective (φ ∘ teichmuller p) := fun x y h ↦ by
   by_contra hxy
   have hu : IsUnit (teichmuller p x - teichmuller p y) :=
-    isUnit_iff_isUnit_coeff_zero.mpr (by simpa [sub_coeff_zero, sub_eq_zero] using hxy)
+    isUnit_teichmuller_sub.mpr (sub_ne_zero.mpr hxy).isUnit
   -- `h` is this equation, stated with `Function.comp`
   have h' : φ (teichmuller p x) = φ (teichmuller p y) := h
   simpa [sub_eq_zero.mpr h'] using hu.map φ

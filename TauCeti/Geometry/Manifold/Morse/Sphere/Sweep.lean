@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.DiscreteSubspace
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Interval
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Prod
 public import TauCeti.Geometry.Manifold.Morse.Sphere.TrajectorySpace
@@ -31,7 +32,8 @@ pole: the coefficient of that entry on the attaching cycle of the top cell of th
 coordinate of minus its sweep on the characteristic cube in the relative homology `Hₙ(Sⁿ, {b})`
 relative to the base point `b`
 (`TauCeti.homologyπ_eq_smul_homologyπ_sphereAttachingCycle_iff_isCubicalRepresentative`). That
-comparison is not made here.
+comparison is made in `TauCeti.Geometry.Manifold.Morse.DG.Sphere.AttachingCoefficient`, from the
+global degree of the sweep below.
 
 * **Off the poles the sweep is an open embedding.** Two trajectories through a common point off the
   poles are equal (`TauCeti.IsAdaptedPseudoGradient.sphereHeightSweep_injOn`), and every point off
@@ -51,6 +53,11 @@ comparison is not made here.
   `TauCeti.span_homologyMap_cubicalChainComplexMap_cubicalHomologyKunnethPair_eq_top`, with the
   interval generating its local homology at its midpoint
   (`TauCeti.span_localHomologyRestriction_cubeOneInteriorClass_eq_top`).
+* **The sweep generates the homology relative to the poles.** For `n ≥ 2` the same class, read in
+  the relative homology `Hₙ(Sⁿ, {v, -v})`, generates it
+  (`TauCeti.IsAdaptedPseudoGradient.span_homologyMap_sphereHeightCubeSweep_poles_eq_top`), since
+  the local homology at one point off the poles detects classes relative to the poles
+  (`TauCeti.injective_homologyMap_ofSubsetMap_compl_singleton`).
 
 ## Main definitions
 
@@ -63,6 +70,8 @@ comparison is not made here.
   is an open embedding on `(0, 1) × L(v, -v)`.
 * `TauCeti.IsAdaptedPseudoGradient.span_homologyMap_sphereHeightCubeSweep_eq_top`: the sweep
   carries a local generator to a local generator, so its local degree is a unit.
+* `TauCeti.IsAdaptedPseudoGradient.span_homologyMap_sphereHeightCubeSweep_poles_eq_top`: the sweep
+  of a fundamental class generates the homology of the sphere relative to its poles.
 
 ## References
 
@@ -354,6 +363,83 @@ theorem span_homologyMap_sphereHeightCubeSweep_eq_top (k : Type)
     (cubeOneInteriorClass k) μ (hX.sphereHeightCubeSweep hdense) hg
     (unitIntervalInteriorHalf, w) (span_localHomologyRestriction_cubeOneInteriorClass_eq_top k) hμ
     (hX.mapsTo_sphereHeightCubeSweep_prodSubspace hdense w)
+
+/-- The sweep on the lifted one-cube sends the boundary of the product to the poles: the ends of
+the interval go to the poles, and the trajectory space has no boundary. -/
+theorem mapsTo_sphereHeightCubeSweep_prodSubspace_poles :
+    MapsTo (TopCat.ofHom (X := ↑((TopPair.ofSubset (X := TopCat.of (ULift.{0} (I^(Fin 1))))
+        (range cubeOneInteriorEmbedding)ᶜ).fst ⊗ (TopPair.ofSubset
+          (X := TopCat.of (hX.morseBrokenTrajectorySpace c v (-v)))
+          (range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c v (-v))ᶜ →
+            hX.morseBrokenTrajectorySpace c v (-v)))ᶜ).fst)) (hX.sphereHeightCubeSweep hdense))
+      ((TopPair.ofSubset (range cubeOneInteriorEmbedding)ᶜ).prodSubspace (TopPair.ofSubset
+        (range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c v (-v))ᶜ →
+          hX.morseBrokenTrajectorySpace c v (-v)))ᶜ))
+      ({v, -v} : Set (TopCat.of (sphere (0 : E) 1))) := by
+  rintro ⟨y, w'⟩ hq
+  simp only [prodSubspace, range_ofSubset_map] at hq
+  rcases hq with hq | hq
+  · -- The first coordinate is an end of the interval, which the sweep sends to a pole.
+    obtain ⟨i, hi⟩ := (mem_compl_range_cubeOneInteriorEmbedding_iff y).1 hq
+    by_contra h
+    have ht := (hX.sphereHeightSweep_mem_compl_iff hdense (y.down 0) w').1 h
+    rw [Subsingleton.elim (0 : Fin 1) i] at ht
+    rcases hi with hi | hi <;> simp [hi] at ht
+  · -- The trajectory space of the height function has no boundary.
+    refine absurd ⟨⟨w', ?_⟩, rfl⟩ hq
+    rw [hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_self_neg_eq_empty c]
+    exact notMem_empty _
+
+/-- **The sweep of a fundamental class of the trajectories is a generator relative to the poles.**
+Let `n ≥ 2` and let `μ` be a class of the trajectory space `L(v, -v)` that generates its local
+homology at some trajectory, as a fundamental class of the sphere `L` does. The cross product of
+the class of the unit interval relative to its ends with `μ`, carried by the sweep
+`(t, w) ↦ w(t)` to the sphere, generates the relative homology `Hₙ(Sⁿ, {v, -v})`: its local image
+at the point of the trajectory at half its duration is a generator
+(`TauCeti.IsAdaptedPseudoGradient.span_homologyMap_sphereHeightCubeSweep_eq_top`), and the local
+image detects classes relative to the poles
+(`TauCeti.injective_homologyMap_ofSubsetMap_compl_singleton`). -/
+theorem span_homologyMap_sphereHeightCubeSweep_poles_eq_top (k : Type) [CommRing k] {q : ℕ}
+    (hq : 1 + q = n) (hn : 2 ≤ n)
+    (μ : ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c v (-v)))
+      (range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c v (-v))ᶜ →
+        hX.morseBrokenTrajectorySpace c v (-v)))ᶜ).cubicalChainComplex k).homology q)
+    (w : ↥(hX.morseBrokenTrajectorySpaceBoundary c v (-v))ᶜ)
+    (hμ : (k ∙ localHomologyRestriction (ModuleCat.of k k)
+      (singleton_subset_iff.2 (mem_range_self w)) q
+        ((TopPair.singularCubicalHomologyIso k _ q).inv.hom μ)) = ⊤) :
+    (k ∙ (homologyMap (cubicalChainComplexMap k
+      (ofSubsetMap _ (hX.mapsTo_sphereHeightCubeSweep_prodSubspace_poles hdense))) n).hom
+        ((homologyMap ((TopPair.ofSubset (X := TopCat.of (ULift.{0} (I^(Fin 1))))
+          (range cubeOneInteriorEmbedding)ᶜ).cubicalChainComplexProdComparison k
+            (TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c v (-v)))
+              (range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c v (-v))ᶜ →
+                hX.morseBrokenTrajectorySpace c v (-v)))ᶜ)) n).hom
+          ((GradedObject.Monoidal.ιTensorObj _ _ 1 q n hq ≫
+            cubicalHomologyKunnethPair k _ _ n).hom (cubeOneInteriorClass k ⊗ₜ μ)))) = ⊤ := by
+  subst hq
+  -- The point of `w` at half its duration is not a pole.
+  have hpole := (hX.sphereHeightSweep_mem_compl_iff hdense
+    ((cubeOneInteriorEmbedding unitIntervalInteriorHalf).down 0) w).2
+      (by norm_num [cubeOneInteriorEmbedding_down_apply, coe_inclusion])
+  have hx : MapsTo (𝟙 (TopCat.of (sphere (0 : E) 1)))
+      ({v, -v} : Set (TopCat.of (sphere (0 : E) 1)))
+      {hX.sphereHeightCubeSweep hdense (cubeOneInteriorEmbedding unitIntervalInteriorHalf, w)}ᶜ :=
+    fun y hy hyx ↦ hpole ((mem_singleton_iff.1 hyx) ▸ hy)
+  have : PathConnectedSpace (sphere (0 : E) 1) :=
+    isPathConnected_iff_pathConnectedSpace.1 (isPathConnected_sphere (by
+      rw [← Module.finrank_eq_rank, Fact.out (p := finrank ℝ E = 1 + q + 1)]
+      norm_cast
+      omega) 0 zero_le_one)
+  have hinj := injective_homologyMap_ofSubsetMap_compl_singleton (k := k)
+    (E := EuclideanSpace ℝ (Fin (1 + q))) finrank_euclideanSpace_fin hn hx
+  refine Submodule.eq_top_iff'.2 fun τ ↦ Submodule.mem_span_singleton.2 ?_
+  obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.1
+    (hX.span_homologyMap_sphereHeightCubeSweep_eq_top hdense k μ w hμ ▸ Submodule.mem_top :
+      (homologyMap (cubicalChainComplexMap k (ofSubsetMap (𝟙 _) hx)) (1 + q)).hom τ ∈ _)
+  refine ⟨r, hinj ?_⟩
+  rw [map_smul, homologyMap_cubicalChainComplexMap_ofSubsetMap_apply_of_comp_eq _ hx
+    (hX.mapsTo_sphereHeightCubeSweep_prodSubspace hdense w) (Category.comp_id _), hr]
 
 end Degree
 

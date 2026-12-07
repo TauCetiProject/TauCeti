@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Covering.Vitali
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
@@ -41,6 +42,10 @@ fraction at least `ε` has its part in `S` inside `{Nᵏ < f} ∪ {Nᵏ < g}`. I
 then
 
 `∫_S fᵖ ≤ μ S + Nᵖ (1 - θ)⁻¹ (μ S + θ (1 - N⁻ᵖ)⁻¹ ∫_S gᵖ)`.
+
+The same bound at a height `t`, `∫_S fᵖ ≤ tᵖ μ S + Nᵖ (1 - θ)⁻¹ (tᵖ μ S + θ (1 - N⁻ᵖ)⁻¹ ∫_S gᵖ)`,
+holds when `μ(S ∩ {N t < f}) < ε μ(B(0, R))` and the level sets spread at every height
+(`TauCeti.setLIntegral_rpow_le_of_forall_measure_inter_ball_lt`).
 
 In the applications `f` and `g` are the maximal functions of `|∇u|²` and of a multiple of the
 square of the datum, and the spreading of the level sets is the comparison of `u` with the solution
@@ -289,6 +294,60 @@ theorem setLIntegral_rpow_le_of_forall_ball {S : Set E} {R : ℝ} {c ε N : ℝ�
         · exact inter_subset_left
         · exact tsum_mul_measure_inter_le_setLIntegral_rpow hg hp hN
     _ = _ := by ring
+
+/-- **The `Lᵖ` bound at a height `t`, from the spreading of the level sets at every height.** Let
+`μ` be an additive Haar measure on a finite-dimensional real normed space `E` of dimension `n`, let
+`S ⊆ E`, `N > 1`, `p > 0`, `0 < t < ∞`, and let `f, g : E → ℝ≥0∞` be almost everywhere measurable on
+`S`. Suppose that `S` has density at least `c` at its points below the scale `R`, that
+`μ(S ∩ {N t < f}) < ε μ(B(0, R))`, and that the level sets of `f` spread at every height `s`: if a
+point `y ∈ B(x, r) ∩ S`, with `x ∈ S` and `0 < r ≤ R`, has `f y ≤ s` and `g y ≤ s`, then
+`μ(S ∩ {N s < f} ∩ B(x, r)) < ε μ(B(x, r))`. If `θ = 4ⁿ ε c⁻¹ Nᵖ < 1`, then
+
+`∫_S fᵖ ≤ tᵖ μ S + Nᵖ (1 - θ)⁻¹ (tᵖ μ S + θ (1 - N⁻ᵖ)⁻¹ ∫_S gᵖ)`.
+
+This is `TauCeti.setLIntegral_rpow_le_of_forall_ball` for `f / t` and `g / t`, in the form in which
+the spreading of level sets is proved for the maximal functions of solutions of elliptic
+equations: at an arbitrary height, with the height `t` of the smallness hypothesis a free
+normalization. -/
+theorem setLIntegral_rpow_le_of_forall_measure_inter_ball_lt {S : Set E} {R : ℝ}
+    {c ε N t : ℝ≥0∞} {p : ℝ} {f g : E → ℝ≥0∞} (hf : AEMeasurable f (μ.restrict S))
+    (hg : AEMeasurable g (μ.restrict S)) (hp : 0 < p) (hN : 1 < N) (ht₀ : t ≠ 0) (ht : t ≠ ∞)
+    (hθ : 4 ^ finrank ℝ E * ε / c * N ^ p < 1)
+    (hS : ∀ x ∈ S, ∀ r ∈ Ioc 0 R, c * μ (ball x r) ≤ μ (ball x r ∩ S))
+    (hsmall : μ (S ∩ {x | N * t < f x}) < ε * μ (ball 0 R))
+    (hspread : ∀ s : ℝ≥0∞, ∀ x ∈ S, ∀ r ∈ Ioc 0 R, ∀ y ∈ ball x r ∩ S, f y ≤ s → g y ≤ s →
+      μ (S ∩ {z | N * s < f z} ∩ ball x r) < ε * μ (ball x r)) :
+    ∫⁻ x in S, f x ^ p ∂μ ≤ t ^ p * μ S + N ^ p * (1 - 4 ^ finrank ℝ E * ε / c * N ^ p)⁻¹ *
+      (t ^ p * μ S + 4 ^ finrank ℝ E * ε / c * N ^ p * (1 - (N ^ p)⁻¹)⁻¹ *
+        ∫⁻ x in S, g x ^ p ∂μ) := by
+  -- Superlevel sets of `h / t` are superlevel sets of `h`.
+  have hlevel (a : ℝ≥0∞) (h : E → ℝ≥0∞) : {x | a < h x / t} = {x | a * t < h x} := by
+    ext x
+    exact ENNReal.lt_div_iff_mul_lt (Or.inl ht₀) (Or.inl ht)
+  have key := setLIntegral_rpow_le_of_forall_ball (hf.div_const t) (hg.div_const t) hp hN hθ hS
+    (by rwa [hlevel]) fun k x hx _ r hr hfill y ⟨hy, hyS⟩ => by
+      by_contra hcon
+      simp only [mem_union, mem_ofPred_eq, not_or, not_lt] at hcon
+      have hlt := hspread (N ^ k * t) x hx r hr y ⟨hy, hyS⟩
+        ((ENNReal.div_le_iff ht₀ ht).1 hcon.1) ((ENNReal.div_le_iff ht₀ ht).1 hcon.2)
+      rw [hlevel, pow_succ, mul_comm (N ^ k) N, mul_assoc] at hfill
+      exact (lt_irrefl _) (hfill.trans_lt hlt)
+  -- Integrals of `(h / t) ^ p` are integrals of `h ^ p` divided by `t ^ p`.
+  have htp₀ : t ^ p ≠ 0 := (ENNReal.rpow_pos (pos_iff_ne_zero.2 ht₀) ht).ne'
+  have htp : t ^ p ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hp.le ht
+  have hdiv (h : E → ℝ≥0∞) :
+      ∫⁻ x in S, (h x / t) ^ p ∂μ = (∫⁻ x in S, h x ^ p ∂μ) / t ^ p := by
+    rw [lintegral_div_const_rpow h ht₀ hp.le, ENNReal.div_eq_inv_mul]
+  rw [hdiv, hdiv] at key
+  calc ∫⁻ x in S, f x ^ p ∂μ = t ^ p * ((∫⁻ x in S, f x ^ p ∂μ) / t ^ p) :=
+        (ENNReal.mul_div_cancel htp₀ htp).symm
+    _ ≤ t ^ p * (μ S + N ^ p * (1 - 4 ^ finrank ℝ E * ε / c * N ^ p)⁻¹ * (μ S +
+          4 ^ finrank ℝ E * ε / c * N ^ p * (1 - (N ^ p)⁻¹)⁻¹ *
+            ((∫⁻ x in S, g x ^ p ∂μ) / t ^ p))) := by gcongr
+    _ = t ^ p * μ S + N ^ p * (1 - 4 ^ finrank ℝ E * ε / c * N ^ p)⁻¹ * (t ^ p * μ S +
+          4 ^ finrank ℝ E * ε / c * N ^ p * (1 - (N ^ p)⁻¹)⁻¹ *
+            (t ^ p * ((∫⁻ x in S, g x ^ p ∂μ) / t ^ p))) := by ring
+    _ = _ := by rw [ENNReal.mul_div_cancel htp₀ htp]
 
 end Decay
 

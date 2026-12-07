@@ -61,6 +61,8 @@ requiring the reference measure itself to be sigma-finite.
   weight is the image measure weighted by that weight.
 * `MeasurableEmbedding.map_withDensity_comp`: the same along a measurable embedding, with no
   measurability of the weight.
+* `MeasureTheory.MeasurePreserving.withDensity_comp`: a measure-preserving map carries a measure
+  weighted by a pulled-back weight to the target measure weighted by that weight.
 * `MeasureTheory.Measure.map_add_right_withDensity`: translating a weighted right-invariant
   measure translates the weight.
 * `MeasureTheory.Measure.map_affine_withDensity`: the image of a weighted Haar measure under an
@@ -417,6 +419,16 @@ theorem rnDeriv_map_affine (μ : Measure E) [μ.IsAddHaarMeasure] (A : E ≃L[�
 end MeasureTheory.Measure
 
 namespace MeasureTheory
+
+/-- **A measure-preserving map preserves pulled-back weights.** If `f` carries `μ` to `ν` and `g`
+is almost everywhere measurable for `ν`, then `f` carries `μ` weighted by `g ∘ f` to `ν` weighted
+by `g`. -/
+theorem MeasurePreserving.withDensity_comp {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} {f : α → β} (hf : MeasurePreserving f μ ν) {g : β → ℝ≥0∞}
+    (hg : AEMeasurable g ν) :
+    MeasurePreserving f (μ.withDensity (g ∘ f)) (ν.withDensity g) :=
+  ⟨hf.measurable, by
+    rw [Measure.map_withDensity_comp hf.aemeasurable (hf.map_eq ▸ hg), hf.map_eq]⟩
 
 /-- A weight equal to one on a measurable set `s` does not change the mass of `s`. -/
 theorem withDensity_apply_eq_self_of_eqOn_one {α : Type*} [MeasurableSpace α] {μ : Measure α}

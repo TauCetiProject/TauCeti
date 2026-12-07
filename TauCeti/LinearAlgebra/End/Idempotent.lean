@@ -9,11 +9,13 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.Algebra.Ring.Idempotent
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.Eigenspace.KernelChain
 
 /-!
 # Ranges of idempotent endomorphisms
@@ -42,6 +44,13 @@ dimension are conjugate (`Module.End.exists_linearEquiv_semiconjBy_of_isIdempote
 adapted to the decomposition of the space as range plus kernel of one is carried to such a basis
 for the other.
 
+The generalized `0`-eigenspace of an idempotent endomorphism is its kernel, since `f ^ 2 = f`. So
+the dimension of the kernel of an idempotent of a finite-dimensional vector space is the
+multiplicity of `0` as a root of its characteristic polynomial. This is how the dimension of the
+kernel of an idempotent over `ZMod p` is read off from an integral lift of its matrix: the
+characteristic polynomial is compatible with reducing coefficients modulo `p`, while the dimension
+of a kernel is not.
+
 ## Main results
 
 * `IsIdempotentElem.disjoint_range_of_mul_eq_zero`: if `P` is idempotent and `P * Q = 0`, the
@@ -58,6 +67,9 @@ for the other.
   fixes its range and absorbs itself, `p.rangeRestrict (p y) = p.rangeRestrict y`.
 * `Module.End.exists_linearEquiv_semiconjBy_of_isIdempotentElem`: idempotent endomorphisms of a
   finite-dimensional vector space with ranges of equal dimension are conjugate.
+* `Module.End.maxGenEigenspace_zero_eq_ker_of_isIdempotentElem`: the generalized `0`-eigenspace
+  of an idempotent endomorphism is its kernel, so the dimension of the kernel is the multiplicity
+  of `0` as a root of the characteristic polynomial (`LinearMap.finrank_maxGenEigenspace_eq`).
 
 ## References
 
@@ -256,5 +268,17 @@ theorem exists_linearEquiv_semiconjBy_of_isIdempotentElem {p q : End K V} (hp : 
     have hbq : bq (.inr i) ∈ LinearMap.ker q := by simp [bq]
     have hbp : bp (.inr i) ∈ LinearMap.ker p := by simp [bp]
     rw [LinearMap.mem_ker.1 hbq, map_zero, LinearMap.mem_ker.1 hbp]
+
+end Module.End
+
+namespace Module.End
+
+/-- The generalized `0`-eigenspace of an idempotent endomorphism is its kernel: since
+`f ^ 2 = f`, the kernels of the powers of `f` stop growing at the first step. -/
+@[simp]
+theorem maxGenEigenspace_zero_eq_ker_of_isIdempotentElem {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] (f : End R M) (hf : IsIdempotentElem f) :
+    f.maxGenEigenspace 0 = LinearMap.ker f :=
+  f.maxGenEigenspace_zero_eq_ker_of_ker_sq_eq (by rw [sq, hf.eq])
 
 end Module.End

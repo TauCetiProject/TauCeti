@@ -16,7 +16,8 @@ A module that is projective as an object of `ModuleCat` and receives a surjectio
 projective module is a projective module. No smallness assumption on the ring is needed: the
 splitting of the surjection is produced by the lifting property of the object itself. Likewise a
 retract in `ModuleCat` of a finitely generated or projective module is finitely generated or
-projective, without smallness assumptions.
+projective, without smallness assumptions. A module linearly equivalent to the ring is projective
+as an object of `ModuleCat`.
 
 ## Main results
 
@@ -25,6 +26,7 @@ projective, without smallness assumptions.
 * `CategoryTheory.Retract.moduleFinite`, `CategoryTheory.Retract.moduleProjective`: a retract of a
   finitely generated, respectively projective, module is finitely generated, respectively
   projective.
+* `ModuleCat.projective_of_linearEquiv`: a module linearly equivalent to the ring is projective.
 -/
 
 public section
@@ -61,3 +63,9 @@ theorem moduleProjective {M N : ModuleCat.{v} R} (h : Retract M N) [Module.Proje
   .of_split h.i.hom h.r.hom (by rw [← ModuleCat.hom_comp, h.retract, ModuleCat.hom_id])
 
 end CategoryTheory.Retract
+
+/-- A module linearly equivalent to its ring of scalars is projective as an object of `ModuleCat`:
+the preimage of `1` is a basis. -/
+theorem ModuleCat.projective_of_linearEquiv {M : ModuleCat.{u} R} (e : M ≃ₗ[R] R) :
+    Projective M :=
+  ModuleCat.projective_of_free ((Module.Basis.singleton Unit R).map e.symm)

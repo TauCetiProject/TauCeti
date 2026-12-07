@@ -60,7 +60,8 @@ the threshold for `C¹` fields, and this file shows:
   (`realSobolevEquation_realSubRef_eq_zero_iff`);
 * the gauge-fixing row `sobolevGaugeAdjoint` also maps real coordinates to real values
   (`sobolevGaugeAdjoint_mem_realSubmodule`), with restriction
-  `realSobolevGaugeAdjoint f m hk u : (H^(k+1)_ℝ)⁴ → H^k_ℝ`;
+  `realSobolevGaugeAdjoint f m hk u : (H^(k+1)_ℝ)⁴ → H^k_ℝ`, real-analytic in `u`
+  (`contDiff_realSobolevGaugeAdjoint`);
 * at the real coordinates of a field `x`, the continuous representatives of the real gauge-fixing
   row and of the real linearized equation applied to `v` are `d₀*` and `d₁` at `x` of the field
   `continuousRepField v` of continuous representatives of `v`
@@ -656,5 +657,27 @@ theorem realSobolevEquation_realSubRef_eq_zero_iff (hk : 2 ≤ k)
   · intro h0
     funext i
     exact Subtype.ext (by simpa using congrFun h0 i)
+
+/-- **The real gauge-fixing row depends analytically on the field.** For `k ≥ 2`, as a map from
+the real coordinates `u ∈ (H^(k+1)_ℝ)⁴` of `x_m + u` to the bounded operators
+`(H^(k+1)_ℝ)⁴ → H^k_ℝ`, `realSobolevGaugeAdjoint f m hk` is real-analytic. -/
+theorem contDiff_realSobolevGaugeAdjoint (hk : 2 ≤ k) :
+    ContDiff ℝ ω (realSobolevGaugeAdjoint f m hk) := by
+  -- On real coordinates, the real gauge-fixing row is the real part of the complexified one.
+  have h : realSobolevGaugeAdjoint f m hk = fun u ↦ (realPartCLM ℂ k.cast_nonneg).comp
+      (((sobolevGaugeAdjoint f m (one_le_two.trans hk) (coordInclusion ℂ _ u)).restrictScalars
+        ℝ).comp (coordInclusion ℂ _)) := by
+    ext u v : 2
+    rw [← realPartCLM_coe (realSobolevGaugeAdjoint f m hk u v), coe_realSobolevGaugeAdjoint_apply]
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
+      coe_coordInclusion]
+  have hG : ContDiff ℝ ω fun y : Fin 4 → H^{(k : ℝ) + 1}(ℂ) ↦
+      (sobolevGaugeAdjoint f m (one_le_two.trans hk) y).restrictScalars ℝ := by
+    have h' := (ContinuousLinearMap.restrictScalarsL ℂ (Fin 4 → H^{(k : ℝ) + 1}(ℂ))
+      H^{(k : ℝ)}(ℂ) ℝ ℝ).contDiff.comp
+        ((contDiff_sobolevGaugeAdjoint (f := f) (m := m) (one_le_two.trans hk)).restrict_scalars ℝ)
+    rwa [ContinuousLinearMap.coe_restrict_scalarsL'] at h'
+  rw [h]
+  exact contDiff_const.clm_comp ((hG.comp (coordInclusion ℂ _).contDiff).clm_comp contDiff_const)
 
 end TauCeti.Vortex

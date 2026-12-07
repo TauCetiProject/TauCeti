@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Sphere
+public import TauCeti.Geometry.Manifold.Instances.Icc.CollaredSmoothTransition
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Loop
 public import TauCeti.Geometry.Symplectic.Floer.Cap.PairOfPants
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Capped
@@ -78,9 +79,11 @@ space.
   product of the raw caps of `u₁` and `u₂` in the H-space `Ω M x`, conjugated by
   `Path.collaredTransHom` (`TauCeti.Floer.IsSmoothBasedCap.homotopyClass_loopwiseTrans`), and
   whose integral is the sum of theirs
-  (`TauCeti.Floer.IsSmoothBasedHomotopy.rectangleIntegral_loopwiseTrans`). Hence gluing raw caps
-  `D₁`, `D₂` to the pair of pants with `TauCeti.Floer.RawCap.pantsGlue` adds the integral of `φ`
-  over `w` to the sum of their areas,
+  (`TauCeti.Floer.IsSmoothBasedHomotopy.rectangleIntegral_loopwiseTrans`). So raw caps placed side
+  by side along the reparametrization class add their areas
+  (`TauCeti.Floer.RawCap.area_pantsGlue_inv_collaredTransHom`), and gluing raw caps `D₁`, `D₂` to
+  the pair of pants with `TauCeti.Floer.RawCap.pantsGlue` adds the integral of `φ` over `w` to the
+  sum of their areas,
   `area (pantsGlue P D₁ D₂) = ∫ w^* φ + area D₁ + area D₂` (`TauCeti.Floer.RawCap.area_pantsGlue`).
   For a smooth based pair of pants, this is the form the area term `∫ w^* ω` takes in terms of
   the areas of caps of its three ends.
@@ -150,14 +153,20 @@ oriented from `γ` to its centre, as for `TauCeti.capArea`; the capped action
   placed side by side form a smooth based homotopy between collared concatenations, whose class is
   the product of theirs in the H-space `Ω M x`, conjugated by `Path.collaredTransHom`;
   `TauCeti.Floer.IsSmoothBasedCap.loopwiseTrans` and
-  `TauCeti.Floer.IsSmoothBasedCap.homotopyClass_loopwiseTrans` for caps.
+  `TauCeti.Floer.IsSmoothBasedCap.homotopyClass_loopwiseTrans` for caps, and
+  `TauCeti.Floer.IsSmoothBasedCap.exists_collaredTrans`: the collared concatenation of two loops
+  with smooth based caps has one.
 * `TauCeti.Floer.IsSmoothBasedHomotopy.rectangleIntegral_loopwiseTrans`: the integral over smooth
   based homotopies placed side by side is the sum of their integrals.
+* `TauCeti.Floer.RawCap.area_pantsGlue_inv_collaredTransHom`: raw caps placed side by side add
+  their areas.
 * `TauCeti.Floer.RawCap.area_pantsGlue`: gluing raw caps to a smooth pair of pants adds its integral
   to the sum of their areas.
 * `TauCeti.Floer.SphericalCapClass.area_vadd`, `TauCeti.Floer.SphericalCapClass.area_sub_area`,
-  `TauCeti.Floer.SphericalCapClass.area_glue`, `TauCeti.Floer.SphericalCapClass.area_pantsGlue`:
-  the recapping and gluing laws of the area of cap classes.
+  `TauCeti.Floer.SphericalCapClass.area_glue`,
+  `TauCeti.Floer.SphericalCapClass.area_pantsGlue_inv_collaredTransHom`,
+  `TauCeti.Floer.SphericalCapClass.area_pantsGlue`: the recapping and gluing laws of the area of
+  cap classes.
 
 ## References
 
@@ -401,6 +410,25 @@ theorem comp_prodMap_neg (hu : IsSmoothBasedCap I γ u) :
     IsSmoothBasedCap I γ.symm (u ∘ Prod.map id Neg.neg) := by
   -- The reverse of the constant loop is the constant loop.
   simpa only [Path.refl_symm] using IsSmoothBasedHomotopy.comp_prodMap_neg hu
+
+/-- **The collared cap.** For a smooth based cap `u` of `γ`, the map
+`(s, t) ↦ u (collaredSmoothTransition s, t)`, which rests at `γ` for `s ≤ 1/4` and at the centre
+for `s ≥ 3/4`, is a smooth based cap of `γ`
+(`TauCeti.collaredSmoothTransition`). -/
+theorem comp_prodMap_collaredSmoothTransition (hu : IsSmoothBasedCap I γ u) :
+    IsSmoothBasedCap I γ (u ∘ Prod.map collaredSmoothTransition id) where
+  contMDiff := hu.contMDiff.comp
+    (contDiff_prodMap_collaredSmoothTransition_comp contDiff_id le_rfl).contMDiff
+  apply_add_one z := hu.apply_add_one (collaredSmoothTransition z.1, z.2)
+  apply_zero t := by
+    simpa [collaredSmoothTransition_eq_zero_of_le (show (0 : ℝ) ≤ 1 / 4 by norm_num)] using
+      hu.apply_zero t
+  apply_one t := by
+    simpa [collaredSmoothTransition_eq_one_of_ge (show (3 / 4 : ℝ) ≤ 1 by norm_num)] using
+      hu.apply_one t
+  apply_seam s := by
+    have h := hu.apply_seam (collaredSmoothTransitionUnit s)
+    rwa [coe_collaredSmoothTransitionUnit_eq] at h
 
 /-- **The raw cap of the reflected cap is the reflected raw cap.** The homotopy class of the
 reflected cap `(s, t) ↦ u (s, -t)` of `γ.symm` is the reflection `TauCeti.Floer.RawCap.reflect` of
@@ -685,6 +713,14 @@ theorem loopwiseTrans (hu₁ : IsSmoothBasedCap I γ₁ u₁) (hu₂ : IsSmoothB
   IsSmoothBasedHomotopy.of_eq_target (IsSmoothBasedHomotopy.loopwiseTrans hu₁ hu₂)
     (Path.collaredTrans_refl x)
 
+/-- **Smooth caps of a collared concatenation.** If `γ₁` and `γ₂` have smooth based caps, so does
+their collared concatenation: place the caps side by side (`IsSmoothBasedCap.loopwiseTrans`). -/
+theorem exists_collaredTrans (h₁ : ∃ u, IsSmoothBasedCap I γ₁ u)
+    (h₂ : ∃ u, IsSmoothBasedCap I γ₂ u) : ∃ u, IsSmoothBasedCap I (γ₁.collaredTrans γ₂) u :=
+  let ⟨_, hu₁⟩ := h₁
+  let ⟨_, hu₂⟩ := h₂
+  ⟨_, hu₁.loopwiseTrans hu₂⟩
+
 /-- **The raw cap of smooth caps placed side by side.** The raw cap of the loopwise concatenation
 of smooth based caps `u₁` and `u₂` is obtained from the product of their raw caps in the H-space
 `Ω M x` through the class joining the concatenation of `γ₁` and `γ₂` to their collared
@@ -814,6 +850,35 @@ theorem RawCap.area_reflect (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ = 0
   rw [hrefl, rectangleIntegral_comp_prodMap_id_one_sub φ (hu.contMDiff.mdifferentiable (by simp))]
   abel
 
+/-- **Caps placed side by side add their areas.** Gluing raw caps `D₁` of `γ₁` and `D₂` of `γ₂`
+along the reparametrization class from the collared concatenation of `γ₁` and `γ₂` to their
+concatenation gives a raw cap of the collared concatenation whose area, for a closed `C¹` two-form,
+is the sum of the areas of `D₁` and `D₂`. The first cap (`h₁₂`) exists whenever the other two do
+(`TauCeti.Floer.IsSmoothBasedCap.loopwiseTrans`). -/
+theorem RawCap.area_pantsGlue_inv_collaredTransHom (hφ : IsSmoothForm I 1 φ)
+    (hdφ : mextDeriv φ = 0) {γ₁ γ₂ : Ω M x} (h₁₂ : ∃ u, IsSmoothBasedCap I (γ₁.collaredTrans γ₂) u)
+    (h₁ : ∃ u, IsSmoothBasedCap I γ₁ u) (h₂ : ∃ u, IsSmoothBasedCap I γ₂ u) (D₁ : RawCap γ₁)
+    (D₂ : RawCap γ₂) :
+    RawCap.area φ h₁₂ (RawCap.pantsGlue (inv (Path.collaredTransHom γ₁ γ₂)) D₁ D₂) =
+      RawCap.area φ h₁ D₁ + RawCap.area φ h₂ D₂ := by
+  obtain ⟨u₁, hu₁⟩ := h₁
+  obtain ⟨u₂, hu₂⟩ := h₂
+  have : Nonempty (RawCap γ₁) := ⟨D₁⟩
+  have : Nonempty (RawCap γ₂) := ⟨D₂⟩
+  -- Reduce to the raw caps of `u₁` and `u₂`, by the equivariance of gluing.
+  rw [← vsub_vadd D₁ hu₁.homotopyClass, ← vsub_vadd D₂ hu₂.homotopyClass,
+    RawCap.pantsGlue_vadd_left, RawCap.pantsGlue_vadd_right, RawCap.area_vadd hφ hdφ,
+    RawCap.area_vadd hφ hdφ, RawCap.area_vadd hφ hdφ, RawCap.area_vadd hφ hdφ]
+  -- The caps `u₁` and `u₂` glue to the smooth cap `v` of the collared concatenation.
+  set hv := hu₁.loopwiseTrans hu₂
+  have hglue : RawCap.pantsGlue (inv (Path.collaredTransHom γ₁ γ₂)) hu₁.homotopyClass
+      hu₂.homotopyClass = hv.homotopyClass := by
+    rw [RawCap.pantsGlue_def, IsSmoothBasedCap.homotopyClass_loopwiseTrans hu₁ hu₂]
+  rw [hglue, RawCap.area_homotopyClass hφ hdφ hv, RawCap.area_homotopyClass hφ hdφ hu₁,
+    RawCap.area_homotopyClass hφ hdφ hu₂,
+    IsSmoothBasedHomotopy.rectangleIntegral_loopwiseTrans (hφ.of_le (by simp)) hu₁ hu₂]
+  abel
+
 /-- **Gluing a pair of pants to caps adds its area.** Let `w` be a smooth based homotopy from `γ₀`
 to the collared concatenation of `γ₁` and `γ₂`: a smooth pair of pants with output `γ₀` and
 inputs `γ₁`, `γ₂`, whose seam `t = 0` stays at the base point. Its class as a pair of pants
@@ -828,25 +893,9 @@ theorem RawCap.area_pantsGlue (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ =
     RawCap.area φ h₀ (RawCap.pantsGlue (hw.homotopyClass ≫ inv (Path.collaredTransHom γ₁ γ₂))
         D₁ D₂) =
       rectangleIntegral φ w (0, 0) (1, 1) + RawCap.area φ h₁ D₁ + RawCap.area φ h₂ D₂ := by
-  obtain ⟨u₁, hu₁⟩ := h₁
-  obtain ⟨u₂, hu₂⟩ := h₂
-  have : Nonempty (RawCap γ₁) := ⟨D₁⟩
-  have : Nonempty (RawCap γ₂) := ⟨D₂⟩
-  -- Reduce to the raw caps of `u₁` and `u₂`, by the equivariance of gluing.
-  rw [← vsub_vadd D₁ hu₁.homotopyClass, ← vsub_vadd D₂ hu₂.homotopyClass,
-    RawCap.pantsGlue_vadd_left, RawCap.pantsGlue_vadd_right, RawCap.area_vadd hφ hdφ,
-    RawCap.area_vadd hφ hdφ, RawCap.area_vadd hφ hdφ, RawCap.area_vadd hφ hdφ]
-  -- The caps `u₁` and `u₂` glue to `w` as the smooth cap `v` of the collared concatenation.
-  set hv := hu₁.loopwiseTrans hu₂
-  have hglue : RawCap.pantsGlue (hw.homotopyClass ≫ inv (Path.collaredTransHom γ₁ γ₂))
-      hu₁.homotopyClass hu₂.homotopyClass = hw.homotopyClass ≫ hv.homotopyClass := by
-    rw [RawCap.pantsGlue_def, IsSmoothBasedCap.homotopyClass_loopwiseTrans hu₁ hu₂]
-    simp only [Category.assoc]
-  rw [hglue, RawCap.area_homotopyClass_comp hφ hdφ hw h₀ ⟨_, hv⟩,
-    RawCap.area_homotopyClass hφ hdφ hv, RawCap.area_homotopyClass hφ hdφ hu₁,
-    RawCap.area_homotopyClass hφ hdφ hu₂,
-    IsSmoothBasedHomotopy.rectangleIntegral_loopwiseTrans (hφ.of_le (by simp)) hu₁ hu₂]
-  abel
+  have h₁₂ := IsSmoothBasedCap.exists_collaredTrans h₁ h₂
+  rw [← RawCap.comp_pantsGlue, RawCap.area_homotopyClass_comp hφ hdφ hw h₀ h₁₂,
+    RawCap.area_pantsGlue_inv_collaredTransHom hφ hdφ h₁₂ h₁ h₂, add_assoc]
 
 end Area
 
@@ -920,6 +969,21 @@ theorem area_pantsGlue {γ₀ γ₁ γ₂ : Ω M x} {w : ℝ × ℝ → M}
   induction q₁ using induction_on with | h D₁ =>
   induction q₂ using induction_on with
   | h D₂ => rw [pantsGlue_mk, area_mk, area_mk, area_mk, RawCap.area_pantsGlue hσ hdσ hw h₀ h₁ h₂]
+
+/-- **Cap classes placed side by side add their areas.** Gluing cap classes `q₁` of `γ₁` and `q₂`
+of `γ₂` along the reparametrization class from the collared concatenation of `γ₁` and `γ₂` to their
+concatenation gives a cap class of the collared concatenation whose area is the sum of the areas of
+`q₁` and `q₂`. -/
+theorem area_pantsGlue_inv_collaredTransHom {γ₁ γ₂ : Ω M x}
+    (h₁₂ : ∃ u, IsSmoothBasedCap I (γ₁.collaredTrans γ₂) u) (h₁ : ∃ u, IsSmoothBasedCap I γ₁ u)
+    (h₂ : ∃ u, IsSmoothBasedCap I γ₂ u) (q₁ : SphericalCapClass ω c γ₁)
+    (q₂ : SphericalCapClass ω c γ₂) :
+    area hσ hdσ hω h₁₂ (pantsGlue (inv (Path.collaredTransHom γ₁ γ₂)) q₁ q₂) =
+      area hσ hdσ hω h₁ q₁ + area hσ hdσ hω h₂ q₂ := by
+  induction q₁ using induction_on with | h D₁ =>
+  induction q₂ using induction_on with
+  | h D₂ => rw [pantsGlue_mk, area_mk, area_mk, area_mk,
+      RawCap.area_pantsGlue_inv_collaredTransHom hσ hdσ h₁₂ h₁ h₂]
 
 /-- **The area of the reflected cap class** of the reversed loop `γ.symm` is minus the area of the
 cap class. -/

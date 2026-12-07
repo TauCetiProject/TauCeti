@@ -13,6 +13,7 @@ import TauCeti.Analysis.PDE.DirichletProblem.Approximation
 import TauCeti.Analysis.PDE.Ellipticity.Mollification
 import TauCeti.Analysis.PDE.Ellipticity.Mollification.VanishingMeanOscillation
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
+import TauCeti.Analysis.PDE.Regularity.Boundary.GraphGradientLp
 
 /-!
 # Global `W^{1,p}` regularity on a `C¹` domain for coefficients of vanishing mean oscillation
@@ -183,8 +184,7 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_memVMO_of_contDiff_graph {p : �
       (hk (uk k) G (hukw k) (hukφ k) hGp).1
   -- Along a subsequence `∇uₖ → ∇u` almost everywhere; Fatou's lemma concludes.
   have hgrad : Tendsto (fun k => W1p.gradient (uk k)) atTop (𝓝 (W1p.gradient u)) := by
-    simpa only [Function.comp_def, W1p.gradientL_apply] using
-      (W1p.gradientL.continuous.tendsto _).comp hconv
+    simpa only [Function.comp_def] using (W1p.gradient.continuous.tendsto _).comp hconv
   obtain ⟨ns, -, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hgrad).exists_seq_tendsto_ae
   have hle : eLpNorm (W1p.gradient u) p (volume.restrict Ω) ≤
       C * eLpNorm G p (volume.restrict Ω) :=

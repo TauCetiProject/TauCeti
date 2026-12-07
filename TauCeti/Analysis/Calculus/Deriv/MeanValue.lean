@@ -17,7 +17,7 @@ for derivatives within `interior D` at each interior point
 (`HasDerivWithinAt f (f' x) (interior D) x`). When the function has a derivative (`HasDerivAt`)
 at every point of `D`, both hypotheses follow, and `TauCeti.monotoneOn_of_hasDerivAt_nonneg`
 packages this common special case; as in Mathlib, the derivative need only be nonnegative on
-`interior D`.
+`interior D`. `TauCeti.strictMonoOn_of_hasDerivAt_pos` is the strict analogue.
 
 `TauCeti.exists_derivWithin_Icc_eq_slope` is the mean value theorem for a function differentiable
 on a closed interval `[l, r]`, with the derivative taken within `[l, r]` and the two points of
@@ -26,6 +26,7 @@ on a closed interval `[l, r]`, with the derivative taken within `[l, r]` and the
 ## Main results
 
 * `TauCeti.monotoneOn_of_hasDerivAt_nonneg`: monotonicity from a nonnegative derivative.
+* `TauCeti.strictMonoOn_of_hasDerivAt_pos`: strict monotonicity from a positive derivative.
 * `TauCeti.mem_Icc_of_derivWithin_ne_zero`: a nonzero derivative within `[l, r]` lies in `[l, r]`.
 * `TauCeti.derivWithin_ne_zero_of_abs_div_le`: a curvature bound prevents the derivative from
   vanishing on `[l, r]`.
@@ -55,6 +56,15 @@ theorem monotoneOn_of_hasDerivAt_nonneg {D : Set ℝ} (hD : Convex ℝ D) {f f' 
     (hf : ∀ x ∈ D, HasDerivAt f (f' x) x) (hf' : ∀ x ∈ interior D, 0 ≤ f' x) :
     MonotoneOn f D :=
   monotoneOn_of_hasDerivWithinAt_nonneg hD
+    (fun x hx => (hf x hx).continuousAt.continuousWithinAt)
+    (fun x hx => (hf x (interior_subset hx)).hasDerivWithinAt) hf'
+
+/-- A function with a derivative at every point of a convex set `D ⊆ ℝ`, positive on the
+interior of `D`, is strictly monotone on `D`. -/
+theorem strictMonoOn_of_hasDerivAt_pos {D : Set ℝ} (hD : Convex ℝ D) {f f' : ℝ → ℝ}
+    (hf : ∀ x ∈ D, HasDerivAt f (f' x) x) (hf' : ∀ x ∈ interior D, 0 < f' x) :
+    StrictMonoOn f D :=
+  strictMonoOn_of_hasDerivWithinAt_pos hD
     (fun x hx => (hf x hx).continuousAt.continuousWithinAt)
     (fun x hx => (hf x (interior_subset hx)).hasDerivWithinAt) hf'
 

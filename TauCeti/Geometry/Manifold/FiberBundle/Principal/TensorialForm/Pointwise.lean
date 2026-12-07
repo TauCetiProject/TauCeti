@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm
 public import TauCeti.Geometry.Lie.Adjoint.Smooth
+import TauCeti.Geometry.Manifold.DifferentialForm.Tensoriality
+import TauCeti.Geometry.Manifold.FiberBundle.Submersion
 
 /-!
 # Products with forms on the base and values of sections of the adjoint bundle
@@ -32,6 +34,11 @@ are needed to test tensorial forms against each other.
   `x ↦ ψ(π x) Ad(h(x)⁻¹) z₀` is equivariant because `h(x · g) = h(x) g`; for a smooth bump function
   `ψ` at `b₀` supported in `U` it extends by zero to the whole total space, and
   `z₀ = Ad(h(x₀)) z` gives the value `z` at `x₀`.
+* **Tensorial one-forms take every value.** Over a base of positive dimension, for every point `x`
+  of the total space and every `z ∈ 𝔤` there are a tensorial one-form `η` and a tangent vector `v`
+  at `x` with `η_x(v) = z` (`TauCeti.PrincipalBundle.exists_adTensorialForms_one_apply_eq`): take
+  `η = (π^* c) ξ` for a section `ξ` of `ad P` with `ξ(x) = z` and a real one-form `c` on the base
+  with `c(dπ v) = 1`.
 
 ## Main definitions
 
@@ -42,6 +49,8 @@ are needed to test tensorial forms against each other.
 * `TauCeti.PrincipalBundle.baseFormSMul_apply`: `(π^* c) ξ` evaluates as `c(dπ v) ξ(x)`.
 * `TauCeti.PrincipalBundle.exists_adTensorialForms_zero_apply_eq`: a section of the adjoint
   bundle with a prescribed value at a point and compact support on the base.
+* `TauCeti.PrincipalBundle.exists_adTensorialForms_one_apply_eq`: over a base of positive
+  dimension, a tensorial one-form takes a prescribed value on some tangent vector at a point.
 
 ## References
 
@@ -97,9 +106,7 @@ private theorem isAdTensorialForm_wedgeWith_lsmul (c : SmoothForm IB B ℝ l)
     have hc := congrArg (fun φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) ℝ l ↦
       φ.val x v) h
     simp only [SmoothForm.mpullback_apply] at hc
-    have hξ' := hξ.apply_mfderiv_op_smul g x 0
-    rw [show (fun i : Fin 0 ↦ mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x
-      ((0 : Fin 0 → TangentSpace (IB.prod IG) x) i)) = 0 from Subsingleton.elim _ _] at hξ'
+    have hξ' := hξ.apply_op_smul_zero g x
     rw [happly, happly, ← hc, hξ']
     -- The adjoint action is read as a linear map of the model space.
     exact (map_smul (Lie.adjointContinuousLinearMap (I := IG) g⁻¹ : EG →L[ℝ] EG) _ _).symm
@@ -225,5 +232,27 @@ theorem exists_adTensorialForms_zero_apply_eq [FiniteDimensional ℝ EB] [T2Spac
     fun x hx ↦ by rw [hξ, bumpSection_eq_zero hx]⟩
   rw [hξ, bumpSection, ψ.eq_one, one_smul]
   exact Lie.adjointContinuousLinearMap_inv_adjointContinuousLinearMap _ z
+
+/-- **Tensorial one-forms take every value.** At a point `x` of the total space of a principal
+bundle over a base of positive dimension, for every `z` in the Lie algebra there are a tensorial
+one-form `η` and a tangent vector `v` at `x` with `η_x(v) = z`: take `η = (π^* c) ξ` for a section
+`ξ` of the adjoint bundle with `ξ(x) = z` and a real one-form `c` on the base with `c(dπ v) = 1`. -/
+theorem exists_adTensorialForms_one_apply_eq [FiniteDimensional ℝ EB] [T2Space B] [Nontrivial EB]
+    (x : ManifoldTotalSpace G P) (z : EG) :
+    ∃ (η : adTensorialForms G P IB IG 1) (v : TangentSpace (IB.prod IG) x),
+      (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1).val x ![v] = z := by
+  set b := proj G P x
+  obtain ⟨ξ, -, -, hξ, -⟩ := exists_adTensorialForms_zero_apply_eq (IB := IB) (IG := IG) x z
+  obtain ⟨w, hw⟩ := exists_ne (0 : EB)
+  obtain ⟨f, hf⟩ := SeparatingDual.exists_eq_one (R := ℝ) hw
+  obtain ⟨c, hc⟩ := SmoothForm.exists_val_eq (I := IB) (F := ℝ) b
+    (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace IB b) ℝ (0 : Fin 1) f)
+  obtain ⟨v, hv⟩ :=
+    (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).surjective_mfderiv (by simp) x w
+  refine ⟨baseFormSMul c ξ, v, ?_⟩
+  rw [baseFormSMul_apply, hc, hξ]
+  convert one_smul ℝ z
+  -- `ofSubsingleton ℝ _ ℝ 0 f` evaluates a one-element family at its only entry, here `dπ v`.
+  exact (congrArg f hv).trans hf
 
 end TauCeti.PrincipalBundle

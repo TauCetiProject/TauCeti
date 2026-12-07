@@ -1,0 +1,145 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.FieldTheory.Perfect
+public import Mathlib.RingTheory.Polynomial.ScaleRoots
+public import Mathlib.RingTheory.Polynomial.UniqueFactorization
+public import TauCeti.NumberTheory.SecondMoment.AllowedLabel
+
+import Mathlib.Algebra.Polynomial.FieldDivision
+import TauCeti.Algebra.Squarefree
+import TauCeti.RingTheory.Polynomial.ScaleRoots
+
+/-!
+# Structural properties of labels: factorization, base change, and root scaling
+
+This file develops the algebraic structure of `TauCeti.SecondMoment.IsLabel` (monic squarefree
+polynomials with nonzero constant term) and `TauCeti.SecondMoment.IsAllowedLabel` (labels avoiding
+`M`-th roots of unity), complementing `TauCeti/NumberTheory/SecondMoment/AllowedLabel.lean`.
+
+## Main results
+
+* `TauCeti.SecondMoment.isLabel_scaleRoots_iff`,
+  `TauCeti.SecondMoment.isAllowedLabel_scaleRoots_iff`: invariance of `IsLabel` under scaling
+  roots by a unit, and of `IsAllowedLabel M` under scaling roots by a unit `M`-th root of unity.
+* `TauCeti.SecondMoment.IsLabel.map_of_separable`, `TauCeti.SecondMoment.IsLabel.map`: stability
+  of separable labels (and all labels over perfect fields) under ring homomorphisms.
+* `TauCeti.SecondMoment.IsLabel.induction_on_irreducible_mul`: strong induction on labels over a
+  field by peeling off monic irreducible factors.
+* `TauCeti.SecondMoment.IsLabel.isLabel_and_irreducible_of_mem_normalizedFactors`: every
+  normalized irreducible factor of a label over a field is itself an irreducible label.
+
+## References
+
+* J. A. Green, *The characters of the finite general linear groups*, Trans. Amer. Math. Soc. 80
+  (1955), 402–447.
+* Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
+  `cf8d57980d503952316f62ee86a46790e7d60e8c`, Apache 2.0, Copyright 2026 Anthropic, PBC), files
+  `src/Lib/LocalGL/Green/TauFunctions.lean` (`New.IsLabel.induction_irreducible_mul`,
+  `New.IsLabel.map`) and `src/Lib/LocalGL/Green/LabelCharacters.lean` (`New.IsLabel.scaleRoots`),
+  generalized from finite fields to perfect fields, arbitrary fields, and commutative semirings.
+-/
+
+public section
+
+open Polynomial UniqueFactorizationMonoid
+
+namespace TauCeti.SecondMoment
+
+section ScaleRoots
+
+variable {R : Type*} [CommSemiring R] [NoZeroDivisors R]
+
+/-- Scaling the roots of a polynomial by a unit preserves and reflects `IsLabel`. -/
+@[simp]
+theorem isLabel_scaleRoots_iff {f : R[X]} {a : R}
+    (ha : IsUnit a) : IsLabel (f.scaleRoots a) ↔ IsLabel f := by
+  obtain ⟨u, rfl⟩ := ha
+  have hsq : Squarefree (f.scaleRoots (u : R)) ↔ Squarefree f := by
+    simpa only [scaleRootsMulEquiv_apply] using
+      TauCeti.squarefree_map_iff (scaleRootsMulEquiv u) (a := f)
+  have h0 : (f.scaleRoots (u : R)).coeff 0 ≠ 0 ↔ f.coeff 0 ≠ 0 := by
+    rw [coeff_scaleRoots, Nat.sub_zero]
+    exact ⟨left_ne_zero_of_mul, fun h ↦ by
+      have : Nontrivial R := ⟨⟨f.coeff 0, 0, h⟩⟩; exact mul_ne_zero h (pow_ne_zero _ u.ne_zero)⟩
+  simp only [isLabel_iff, monic_scaleRoots_iff, hsq, h0]
+
+/-- Scaling the roots of a polynomial by a unit `a` satisfying `a ^ M = 1` preserves and reflects
+`IsAllowedLabel M`. -/
+@[simp]
+theorem isAllowedLabel_scaleRoots_iff {M : ℕ} {f : R[X]} {a : R}
+    (ha : IsUnit a) (haM : a ^ M = 1) :
+    IsAllowedLabel M (f.scaleRoots a) ↔ IsAllowedLabel M f := by
+  obtain ⟨u, rfl⟩ := ha
+  have hroot (x : R) : (f.scaleRoots (u : R)).IsRoot x ↔ f.IsRoot ((u⁻¹ : Rˣ) * x) := by
+    have hmul := scaleRoots_eval_mul f ((u⁻¹ : Rˣ) * x) (u : R)
+    rw [← mul_assoc, Units.mul_inv, one_mul] at hmul
+    rw [IsRoot, IsRoot, hmul, (u.isUnit.pow _).mul_right_eq_zero]
+  have huM : ((u⁻¹ : Rˣ) : R) ^ M = 1 := by
+    have h : ((u : R) * (u⁻¹ : Rˣ)) ^ M = 1 := by simp
+    rwa [mul_pow, haM, one_mul] at h
+  rw [isAllowedLabel_iff, isAllowedLabel_iff, isLabel_scaleRoots_iff u.isUnit]
+  refine and_congr_right fun _ ↦ ⟨fun h y hy hfy ↦
+    h ((u : R) * y) (by rw [mul_pow, haM, hy, one_mul])
+      (by rwa [hroot, ← mul_assoc, Units.inv_mul, one_mul]),
+    fun h x hx hfx ↦ h ((u⁻¹ : Rˣ) * x) (by rw [mul_pow, huM, hx, one_mul]) ((hroot x).mp hfx)⟩
+
+end ScaleRoots
+
+section BaseChange
+
+/-- A separable label stays a label under an injective ring homomorphism. -/
+theorem IsLabel.map_of_separable {R S : Type*} [CommSemiring R] [CommSemiring S] (φ : R →+* S)
+    (hφ : Function.Injective φ) {f : R[X]} (hf : IsLabel f) (hsep : f.Separable) :
+    IsLabel (f.map φ) :=
+  isLabel_iff.mpr ⟨hf.monic.map φ, hsep.map.squarefree, fun h ↦
+    (isLabel_iff.mp hf).right.right (hφ ((coeff_map φ 0 ▸ h).trans (map_zero φ).symm))⟩
+
+/-- Over a perfect field, a label stays a label under any ring homomorphism into a nontrivial
+commutative semiring. -/
+theorem IsLabel.map {k K : Type*} [Field k] [PerfectField k] [CommSemiring K] [Nontrivial K]
+    (φ : k →+* K) {f : k[X]} (hf : IsLabel f) : IsLabel (f.map φ) :=
+  hf.map_of_separable φ φ.injective
+    (PerfectField.separable_iff_squarefree.mpr (isLabel_iff.mp hf).right.left)
+
+end BaseChange
+
+section Factorization
+
+variable {k : Type*} [Field k]
+
+/-- Strong induction on labels over a field: start from `1` and multiply by a monic irreducible
+polynomial `P` with `P(0) ≠ 0` not dividing the remaining label `c`. -/
+@[elab_as_elim]
+theorem IsLabel.induction_on_irreducible_mul {p : k[X] → Prop} {c : k[X]} (hc : IsLabel c)
+    (h_one : p 1) (h_step : ∀ P c : k[X], P.Monic → Irreducible P → P.coeff 0 ≠ 0 → IsLabel c →
+      ¬P ∣ c → p c → p (P * c)) : p c := by
+  induction hn : c.natDegree using Nat.strongRec generalizing c with
+  | ind n ih =>
+    subst hn
+    by_cases h_unit : IsUnit c
+    · simpa [hc.monic.isUnit_iff.mp h_unit] using h_one
+    obtain ⟨P, hP_monic, hP_irred, c', rfl⟩ := c.exists_monic_irreducible_factor h_unit
+    have hc'_monic : c'.Monic := hP_monic.of_mul_monic_left hc.monic
+    have hc' : IsLabel c' := hc.of_mul_right hc'_monic
+    have hndvd : ¬P ∣ c' := fun h ↦
+      hP_irred.not_isUnit ((isLabel_iff.mp hc).right.left P (mul_dvd_mul_left P h))
+    have hlt : c'.natDegree < (P * c').natDegree := by
+      rw [hP_monic.natDegree_mul hc'_monic]; exact Nat.lt_add_of_pos_left hP_irred.natDegree_pos
+    exact h_step P c' hP_monic hP_irred (isLabel_iff.mp (hc.of_mul_left hP_monic)).right.right
+      hc' hndvd (ih _ hlt hc' rfl)
+
+/-- Every normalized irreducible factor of a label over a field is itself an irreducible label. -/
+theorem IsLabel.isLabel_and_irreducible_of_mem_normalizedFactors [DecidableEq k] {c P : k[X]}
+    (hc : IsLabel c) (hP : P ∈ normalizedFactors c) : IsLabel P ∧ Irreducible P := by
+  obtain ⟨hP_irred, hP_monic, Q, hQ⟩ :=
+    (Polynomial.mem_normalizedFactors_iff hc.monic.ne_zero).mp hP
+  exact ⟨(hQ ▸ hc).of_mul_left hP_monic, hP_irred⟩
+
+end Factorization
+
+end TauCeti.SecondMoment

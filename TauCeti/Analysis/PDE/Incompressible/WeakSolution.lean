@@ -7,18 +7,22 @@ module
 
 public import TauCeti.Analysis.PDE.Incompressible.Convective.Form
 public import TauCeti.Analysis.PDE.Incompressible.LinearStokes
+public import TauCeti.Analysis.PDE.Incompressible.Tensor
+public import TauCeti.Data.ENNReal.Holder
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Analysis.PDE.Incompressible.Convective.ProdiSerrin
 import TauCeti.Analysis.PDE.Incompressible.Density
 import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
 import TauCeti.Analysis.Sobolev.WeakDeriv.GelfandTriple
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.WeaklyContinuousRepresentative
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.MeasureTheory.Measure.Restrict
 
@@ -50,10 +54,12 @@ holds weakly on `(a, b)`, and `∫ ⟪u(t), φ⟫ → ∫ ⟪u₀, φ⟫` as `t 
 are paired by the Hilbert–Schmidt inner product, and `((u·∇)φ)(x) = Dφ(x) (u x)`. Since `φ` is
 solenoidal, the pressure does not appear, and the last term is `-∫ ⟪(u·∇)u, φ⟫` after an
 integration by parts that uses `div u = 0`. In this form the convective term is integrable for
-every `u ∈ L²(E; E)`, in every dimension. Formally, the space-time weak formulation
-`-∫∫ ⟪u, ∂ₜΦ⟫ + ν ∫∫ ⟪∇u, ∇Φ⟫ - ∫∫ ⟪u, (u·∇)Φ⟫ = ∫ ⟪u₀, Φ(a)⟫ + ∫∫ ⟪f, Φ⟫`, tested with the
-product fields `Φ(t, x) = ψ(t) φ(x)` for scalar test functions `ψ` on `[a, b)`, gives this
-formulation with time-independent test fields.
+every `u ∈ L²(E; E)`, in every dimension. For `a < b` and `f ∈ L¹(a, b; L²)` this definition is
+equivalent to the space-time weak formulation
+`-∫∫ ⟪u, ∂ₜΦ⟫ + ν ∫∫ ⟪∇u, ∇Φ⟫ - ∫∫ ⟪u, (u·∇)Φ⟫ = ∫ ⟪u₀, Φ(a)⟫ + ∫∫ ⟪f, Φ⟫`, tested with
+space-time fields `Φ` with divergence-free time slices
+(`TauCeti.isNavierStokesWeakSolution_iff_isNavierStokesSpaceTimeWeakSolution` in
+`TauCeti.Analysis.PDE.Incompressible.SpaceTimeWeakFormulation`).
 
 A Leray–Hopf solution (`TauCeti.IsLerayHopfSolution`) is a weak solution satisfying the energy
 inequality `‖u(t)‖² + 2ν ∫ₐᵗ ‖∇u‖² ≤ ‖u₀‖² + 2 ∫ₐᵗ ⟪f, u⟫` for almost every `t`. For
@@ -81,8 +87,12 @@ are determined by their initial value.
 
 * `TauCeti.IsNavierStokesWeakSolution`: weak solutions in the energy class.
 * `TauCeti.IsLerayHopfSolution`: weak solutions satisfying the energy inequality.
-* `TauCeti.IsNavierStokesWeakSolution.integrableOn_deriv`: for `f ∈ L¹(a, b; L²)`, the time
-  derivative in the weak formulation is integrable on `(a, b)`.
+* `TauCeti.integrable_integral_inner_of_integrable`: for `f ∈ L¹(ρ; L²)`, the force term of the
+  weak formulation is `ρ`-integrable; `TauCeti.integrable_integral_hilbertSchmidtInner_fderiv` and
+  `TauCeti.integrable_integral_inner_fderiv_apply`: for `u ∈ L¹(ρ; L²)`, respectively
+  `u ∈ L²(ρ; L²)`, so are the viscous and convective terms, and
+  `TauCeti.IsNavierStokesWeakSolution.integrableOn_deriv`: for `f ∈ L¹(a, b; L²)`, so is the time
+  derivative in the weak formulation.
 * `TauCeti.IsNavierStokesWeakSolution.exists_ae_eq_forall_continuousOn_inner`: for
   `f ∈ L¹(a, b; L²)`, a weak solution has a representative `w`, weakly continuous on `[a, b]` with
   values in `L²_σ(E)`, with `w a = u₀`.
@@ -105,10 +115,21 @@ are determined by their initial value.
   time derivative `ν Δu - B(u, u) + ℙf` in `(H¹_σ)*`, which lies in `L^{4/d}(a, b; (H¹_σ)*)`
   (`IsNavierStokesWeakSolution.memLp_neg_smul_gradientForm_sub_convectiveFormL_add_gelfandDual`).
 * `TauCeti.IsNavierStokesWeakSolution.exists_continuousOn_ae_eq_of_memLp_convectiveFormL`,
-  `TauCeti.IsNavierStokesWeakSolution.norm_sq_add_two_mul_integral_eq_of_memLp_convectiveFormL`
+  `TauCeti.IsNavierStokesWeakSolution.norm_sq_add_two_mul_integral_eq_of_memLp_convectiveFormL`,
+  `TauCeti.IsNavierStokesWeakSolution.ae_norm_sq_add_two_mul_integral_eq_of_memLp_convectiveFormL`
   and `TauCeti.IsNavierStokesWeakSolution.isLerayHopfSolution_of_memLp_convectiveFormL`: a weak
   solution whose convective term lies in `L²(a, b; (H¹_σ)*)` is continuous with values in
-  `L²_σ(E)`, satisfies the energy equality and is a Leray–Hopf solution.
+  `L²_σ(E)`, satisfies the energy equality, also from the initial value at almost every time, and
+  is a Leray–Hopf solution.
+* `TauCeti.SolenoidalW1p.convectiveFormL_apply_apply_eq_divergenceL`: for `d ∈ {2, 3, 4}`, the
+  convective term is a divergence, `B(u, v) = ℙ div (v ⊗ u)` as functionals on `H¹_σ(E)`.
+* `TauCeti.IsNavierStokesWeakSolution.isLinearStokesSolution`: for `d ∈ {2, 3, 4}`, a weak
+  solution solves the linear Stokes system (`TauCeti.IsLinearStokesSolution`) with the matrix force
+  `-(u ⊗ u)`.
+* `TauCeti.IsNavierStokesWeakSolution.memLp_eight_div_finrank`,
+  `TauCeti.IsNavierStokesWeakSolution.memLp_four_of_finrank_eq_two`: for `d ∈ {2, 3, 4}`, by
+  Ladyzhenskaya's inequality a weak solution lies in `L^{8/d}(a, b; L⁴)`, so in `L⁴(a, b; L⁴)` in
+  the plane.
 * `TauCeti.IsNavierStokesWeakSolution.exists_continuousOn_ae_eq_of_finrank_eq_two` and
   `TauCeti.IsNavierStokesWeakSolution.norm_sq_add_two_mul_integral_eq_of_finrank_eq_two`: in
   dimension two, a weak solution is continuous with values in `L²_σ(E)` and satisfies the energy
@@ -214,37 +235,43 @@ structure IsLerayHopfSolution (ν : ℝ) (f : ℝ → Lp E 2 μ)
 variable {ν a b : ℝ} {f : ℝ → Lp E 2 μ} {u₀ : (solenoidalLp E 2 μ).toSubmodule}
   {u : ℝ → SolenoidalW1p E 2 μ}
 
-/-! ### The terms of the weak formulation as continuous functions of the solution -/
-
-section Pairings
-
-variable (φ : 𝓓((⊤ : Opens E), E))
+/-! ### The terms of the weak formulation are integrable in time -/
 
 omit [FiniteDimensional ℝ E] in
-/-- The convective term `∫ ⟪v, (v·∇)φ⟫` is the quadratic form `⟪v, M v⟫` of the bounded operator
-`M v = (v·∇)φ` on `L²(E; E)`. -/
-private theorem integral_inner_fderiv_apply_eq (v : Lp E 2 μ) :
-    ∫ x, ⟪v x, fderiv ℝ (φ : E → E) x (v x)⟫_ℝ ∂μ =
-      ⟪v, (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).holderL μ ∞ 2 2
-        (TestFunction.ambientToLp ℝ ∞ μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ)) v⟫_ℝ := by
-  rw [L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [(ContinuousLinearMap.id ℝ (E →L[ℝ] E)).coeFn_holder (r := 2)
-    (TestFunction.ambientToLp ℝ ∞ μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ)) v,
-    TestFunction.coeFn_ambientToLp_fderivCLM (p := ∞) (k := ⊤) le_top φ] with x h₁ h₂
-  rw [holderL_apply_apply, h₁, id_apply, h₂]
+/-- **The force term of the weak formulation is integrable in time.** For `f ∈ L¹(ρ; L²)` and
+every test field `φ`, the pairing `t ↦ ∫ ⟪f t, φ⟫` is `ρ`-integrable. -/
+theorem integrable_integral_inner_of_integrable {α : Type*} [MeasurableSpace α] {ρ : Measure α}
+    {f : α → Lp E 2 μ} (hf : Integrable f ρ) (φ : 𝓓((⊤ : Opens E), E)) :
+    Integrable (fun t ↦ ∫ x, ⟪f t x, φ x⟫_ℝ ∂μ) ρ := by
+  simp_rw [← TestFunction.inner_ambientToLp]
+  exact ((innerSL ℝ).flip (TestFunction.ambientToLp ℝ 2 μ φ)).integrable_comp hf
 
-/-- The viscous term `∫ ⟪∇w, ∇φ⟫` is a continuous linear functional of `w ∈ H¹_σ(E)`. -/
-private theorem integral_hilbertSchmidtInner_eq (w : SolenoidalW1p E 2 μ) :
-    ∫ x, (weakFDerivL E 2 μ w x).hilbertSchmidtInner (fderiv ℝ (φ : E → E) x) ∂μ =
-      (hilbertSchmidtInnerSL (W := E) (V := E)).lpPairing μ 2 2 (weakFDerivL E 2 μ w)
-        (TestFunction.ambientToLp ℝ 2 μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ)) := by
-  rw [lpPairing_eq_integral]
-  refine integral_congr_ae ?_
-  filter_upwards [TestFunction.coeFn_ambientToLp_fderivCLM (p := 2) (k := ⊤) le_top φ] with x hx
-  simp [hx]
+/-- **The viscous term of the weak formulation is integrable in time.** Let `u` be a path in
+`H¹_σ(E)` that is `ρ`-integrable with values in `L²(E; E)`. Then for every test field `φ` the term
+`t ↦ ∫ ⟪∇u t, ∇φ⟫` is `ρ`-integrable. -/
+theorem integrable_integral_hilbertSchmidtInner_fderiv {α : Type*} [MeasurableSpace α]
+    {ρ : Measure α} {u : α → SolenoidalW1p E 2 μ}
+    (hu : Integrable (fun t ↦ (toLpL E 2 μ (u t) : Lp E 2 μ)) ρ) (φ : 𝓓((⊤ : Opens E), E)) :
+    Integrable (fun t ↦ ∫ x, (weakFDerivL E 2 μ (u t) x).hilbertSchmidtInner
+      (fderiv ℝ (φ : E → E) x) ∂μ) ρ := by
+  -- Green's formula moves the derivative of `u` onto `φ`, so `u ∈ L¹(ρ; L²)` suffices.
+  have hG (w : SolenoidalW1p E 2 μ) :=
+    (hasWeakFDerivOn w).integral_hilbertSchmidtInner_fderiv_eq_neg_integral_inner_laplacianCLM φ
+  simp_rw [hG]
+  exact (integrable_integral_inner_of_integrable hu (LineDeriv.laplacianCLM ℝ E _ φ)).neg
 
-end Pairings
+/-- **The convective term of the weak formulation is integrable in time.** Let `u` be a path in
+`H¹_σ(E)` that lies in `L²(ρ; L²(E; E))`. Then for every test field `φ` the term
+`t ↦ ∫ ⟪u t, (u t·∇)φ⟫` is `ρ`-integrable. -/
+theorem integrable_integral_inner_fderiv_apply {α : Type*} [MeasurableSpace α] {ρ : Measure α}
+    {u : α → SolenoidalW1p E 2 μ}
+    (hu : MemLp (fun t ↦ (toLpL E 2 μ (u t) : Lp E 2 μ)) 2 ρ) (φ : 𝓓((⊤ : Opens E), E)) :
+    Integrable (fun t ↦ ∫ x, ⟪(toLpL E 2 μ (u t) : Lp E 2 μ) x,
+      fderiv ℝ (φ : E → E) x ((toLpL E 2 μ (u t) : Lp E 2 μ) x)⟫_ℝ ∂μ) ρ := by
+  set M := (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).holderL μ ∞ 2 2
+    (TestFunction.ambientToLp ℝ ∞ μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))
+  simp_rw [TestFunction.integral_inner_fderiv_apply_eq_inner_holderL]
+  exact memLp_one_iff_integrable.1 ((innerSL ℝ).memLp_of_bilin 1 hu (M.comp_memLp' hu))
 
 namespace IsNavierStokesWeakSolution
 
@@ -262,24 +289,9 @@ theorem integrableOn_deriv (h : IsNavierStokesWeakSolution ν f u₀ a b u)
         ν * ∫ x, (weakFDerivL E 2 μ (u t) x).hilbertSchmidtInner (fderiv ℝ (φ : E → E) x) ∂μ +
         ∫ x, ⟪(toLpL E 2 μ (u t) : Lp E 2 μ) x,
           fderiv ℝ (φ : E → E) x ((toLpL E 2 μ (u t) : Lp E 2 μ) x)⟫_ℝ ∂μ) (Ioo a b) := by
-  have : IsFiniteMeasure (volume.restrict (Ioo a b)) :=
-    isFiniteMeasure_restrict.2 measure_Ioo_lt_top.ne
-  set M := (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).holderL μ ∞ 2 2
-    (TestFunction.ambientToLp ℝ ∞ μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))
-  have h₁ : IntegrableOn (fun t ↦ ∫ x, ⟪f t x, φ x⟫_ℝ ∂μ) (Ioo a b) := by
-    simp_rw [← TestFunction.inner_ambientToLp]
-    exact ((innerSL ℝ).flip (TestFunction.ambientToLp ℝ 2 μ φ)).integrable_comp hf
-  have h₂ : IntegrableOn (fun t ↦ ∫ x, (weakFDerivL E 2 μ (u t) x).hilbertSchmidtInner
-      (fderiv ℝ (φ : E → E) x) ∂μ) (Ioo a b) := by
-    simp_rw [integral_hilbertSchmidtInner_eq]
-    exact ((((hilbertSchmidtInnerSL (W := E) (V := E)).lpPairing μ 2 2).flip
-      (TestFunction.ambientToLp ℝ 2 μ (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))).comp
-        (weakFDerivL E 2 μ)).integrable_comp (h.memLp.integrable one_le_two)
-  have h₃ : IntegrableOn (fun t ↦ ∫ x, ⟪(toLpL E 2 μ (u t) : Lp E 2 μ) x,
-      fderiv ℝ (φ : E → E) x ((toLpL E 2 μ (u t) : Lp E 2 μ) x)⟫_ℝ ∂μ) (Ioo a b) := by
-    simp_rw [integral_inner_fderiv_apply_eq]
-    exact ((innerSL ℝ).memLp_of_bilin ∞ h.memLp_top (M.comp_memLp' h.memLp_top)).integrable le_top
-  exact (h₁.sub (h₂.const_mul ν)).add h₃
+  exact ((integrable_integral_inner_of_integrable hf φ).sub
+    ((integrable_integral_hilbertSchmidtInner_fderiv (h.memLp_top.integrable le_top) φ).const_mul
+      ν)).add (integrable_integral_inner_fderiv_apply (h.memLp_top.mono_exponent le_top) φ)
 
 /-- **A weak solution is weakly continuous in time.** If `f ∈ L¹(a, b; L²)`, then a weak solution
 agrees almost everywhere on `(a, b)` with a function `w` with values in `L²_σ(E)` such that
@@ -375,7 +387,42 @@ theorem mono_left (h : IsNavierStokesWeakSolution ν f u₀ a b u)
       le_rfl))).filter_mono (nhdsGT_inf_ae_le_ae_restrict_Ioo hs.2)] with t ht
     rw [← TestFunction.inner_ambientToLp, ← ht]
 
+/-- **Changing a weak solution on a null set of times.** If `a < b`, a function of time equal almost
+everywhere on `(a, b)` to a weak solution of the Navier–Stokes equations is a weak solution. -/
+theorem congr_ae (h : IsNavierStokesWeakSolution ν f u₀ a b u) (hab : a < b)
+    {v : ℝ → SolenoidalW1p E 2 μ} (huv : u =ᵐ[volume.restrict (Ioo a b)] v) :
+    IsNavierStokesWeakSolution ν f u₀ a b v where
+  memLp := h.memLp.ae_eq huv
+  memLp_top := h.memLp_top.ae_eq <| by
+    filter_upwards [huv] with t ht
+    rw [ht]
+  hasWeakLineDerivOn φ hφ := by
+    refine ((h.hasWeakLineDerivOn φ hφ).congr_ae ?_).congr_ae_deriv ?_ <;>
+    · filter_upwards [huv] with t ht
+      simp only [ht]
+  tendsto φ hφ := (h.tendsto φ hφ).congr' <| by
+    refine EventuallyEq.filter_mono ?_ (nhdsGT_inf_ae_le_ae_restrict_Ioo hab)
+    filter_upwards [huv] with t ht
+    rw [ht]
+
 end IsNavierStokesWeakSolution
+
+/-- **The energy inequality only sees a function of time almost everywhere.** If `u = v` almost
+everywhere on `(a, b)` and `a ≤ s`, then the energy inequality on `(s, b)` from time `s` with
+initial energy `e` holds for `v` whenever it holds for `u`. -/
+theorem ae_energy_le_congr {v : ℝ → SolenoidalW1p E 2 μ} {s e : ℝ} (hs : a ≤ s)
+    (huv : u =ᵐ[volume.restrict (Ioo a b)] v)
+    (h : ∀ᵐ t ∂volume.restrict (Ioo s b),
+      ‖toLpL E 2 μ (u t)‖ ^ 2 + 2 * ν * ∫ r in s..t, gradientForm μ (u r) (u r) ≤
+        e + 2 * ∫ r in s..t, ⟪f r, (toLpL E 2 μ (u r) : Lp E 2 μ)⟫_ℝ) :
+    ∀ᵐ t ∂volume.restrict (Ioo s b),
+      ‖toLpL E 2 μ (v t)‖ ^ 2 + 2 * ν * ∫ r in s..t, gradientForm μ (v r) (v r) ≤
+        e + 2 * ∫ r in s..t, ⟪f r, (toLpL E 2 μ (v r) : Lp E 2 μ)⟫_ℝ := by
+  filter_upwards [h, ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_left hs) huv,
+    ae_restrict_mem measurableSet_Ioo] with t ht htv htI
+  rwa [htv, intervalIntegral_congr_of_ae_eq huv (fun _ x ↦ gradientForm μ x x) hs htI.1.le
+    htI.2.le, intervalIntegral_congr_of_ae_eq huv
+    (fun r x ↦ ⟪f r, (toLpL E 2 μ x : Lp E 2 μ)⟫_ℝ) hs htI.1.le htI.2.le] at ht
 
 namespace IsLerayHopfSolution
 
@@ -385,6 +432,14 @@ theorem mono (h : IsLerayHopfSolution ν f u₀ a b u) {b' : ℝ} (hb : b' ≤ b
     IsLerayHopfSolution ν f u₀ a b' u where
   toIsNavierStokesWeakSolution := h.toIsNavierStokesWeakSolution.mono hb
   energy_le := ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_right hb) h.energy_le
+
+/-- **Changing a Leray–Hopf solution on a null set of times.** If `a < b`, a function of time equal
+almost everywhere on `(a, b)` to a Leray–Hopf solution is a Leray–Hopf solution. -/
+theorem congr_ae (h : IsLerayHopfSolution ν f u₀ a b u) (hab : a < b)
+    {v : ℝ → SolenoidalW1p E 2 μ} (huv : u =ᵐ[volume.restrict (Ioo a b)] v) :
+    IsLerayHopfSolution ν f u₀ a b v where
+  toIsNavierStokesWeakSolution := h.toIsNavierStokesWeakSolution.congr_ae hab huv
+  energy_le := ae_energy_le_congr le_rfl huv h.energy_le
 
 /-- The pairing of the force with a Leray–Hopf solution is integrable in time. -/
 private theorem integrableOn_inner (h : IsLerayHopfSolution ν f u₀ a b u)
@@ -535,7 +590,27 @@ section Volume
 
 variable {f : ℝ → Lp E 2 (volume : Measure E)}
   {u₀ : (solenoidalLp E 2 (volume : Measure E)).toSubmodule}
-  {u : ℝ → SolenoidalW1p E 2 (volume : Measure E)}
+  {u : ℝ → SolenoidalW1p E 2 (volume : Measure E)} {U : ℝ → Lp E 4 (volume : Measure E)}
+
+/-- **The convective term is a divergence.** In dimension `d ∈ {2, 3, 4}`, the convective term
+`B(u, v) = ℙ (u · ∇) v` on `H¹_σ(E)` is the functional `div (v ⊗ u)`, that is
+`w ↦ -∫ ⟪v ⊗ u, ∇w⟫`, where `(v ⊗ u)(x) h = ⟪u(x), h⟫ v(x)` is formed in `L⁴`. -/
+theorem SolenoidalW1p.convectiveFormL_apply_apply_eq_divergenceL (hd : finrank ℝ E ∈ Icc 2 4)
+    (u v : SolenoidalW1p E 2 (volume : Measure E)) :
+    convectiveFormL hd u v = divergenceL volume
+      (tensorLpL 2 (WeakDerivStep.toLpFourL hd (subtypeₗᵢ E 2 volume v))
+        (WeakDerivStep.toLpFourL hd (subtypeₗᵢ E 2 volume u))) := by
+  ext w
+  rw [convectiveFormL_apply_apply_eq_neg, convectiveFormL_apply_apply_apply,
+    divergenceL_apply_apply]
+  congr 1
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_tensorLpL (p := 2) (WeakDerivStep.toLpFourL hd (subtypeₗᵢ E 2 volume v))
+      (WeakDerivStep.toLpFourL hd (subtypeₗᵢ E 2 volume u)),
+    WeakDerivStep.coeFn_toLpFourL hd (subtypeₗᵢ E 2 volume v),
+    WeakDerivStep.coeFn_toLpFourL hd (subtypeₗᵢ E 2 volume u)] with x h₁ h₂ h₃
+  rw [h₁, hilbertSchmidtInner_rankOne_left, h₂, h₃, real_inner_comm]
+  simp [coe_toLpL_apply, WeakDerivStep.coeFn_topBaseL]
 
 namespace IsNavierStokesWeakSolution
 
@@ -548,6 +623,36 @@ theorem memLp_convectiveFormL (hd : finrank ℝ E ∈ Icc 2 4)
       (volume.restrict (Ioo a b)) :=
   memLp_convectiveFormL_comp hd h.memLp.aestronglyMeasurable h.memLp_top
     ((weakFDerivL E 2 volume).comp_memLp' h.memLp)
+
+/-- **Weak solutions lie in `L^{8/d}(a, b; L⁴)`.** In dimension `d ∈ {2, 3, 4}`, Ladyzhenskaya's
+inequality puts a weak solution in `L^{8/d}(a, b; L⁴)`, that is in `L⁴(a, b; L⁴)` for `d = 2` and
+in `L^{8/3}(a, b; L⁴)` for `d = 3`: so does every `L⁴` path `U` that agrees with `u` almost
+everywhere in space at almost every time. -/
+theorem memLp_eight_div_finrank (hd : finrank ℝ E ∈ Icc 2 4)
+    (h : IsNavierStokesWeakSolution ν f u₀ a b u)
+    (huU : ∀ᵐ t ∂volume.restrict (Ioo a b),
+      ⇑(toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) =ᵐ[volume] U t) :
+    MemLp U (8 / finrank ℝ E) (volume.restrict (Ioo a b)) := by
+  have hu : AEStronglyMeasurable (fun t ↦ subtypeₗᵢ E 2 volume (u t))
+      (volume.restrict (Ioo a b)) :=
+    (subtypeₗᵢ E 2 volume).continuous.comp_aestronglyMeasurable h.memLp.aestronglyMeasurable
+  refine (WeakDerivStep.memLp_toLpFourL_comp hd hu ?_ ?_).ae_eq
+    (huU.mono fun t ht ↦ Lp.ext ((coeFn_toLpL_ae_eq_toLpFourL hd (u t)).symm.trans ht))
+  · exact memLp_prev_subtypeₗᵢ_comp h.memLp.aestronglyMeasurable h.memLp_top
+  · exact memLp_weakFDeriv_subtypeₗᵢ_comp h.memLp.aestronglyMeasurable
+      ((weakFDerivL E 2 volume).comp_memLp' h.memLp)
+
+/-- **Weak solutions in the plane lie in `L⁴(a, b; L⁴)`**, by Ladyzhenskaya's inequality: so does
+every `L⁴` path `U` that agrees with `u` almost everywhere in space at almost every time. -/
+theorem memLp_four_of_finrank_eq_two (hd : finrank ℝ E = 2)
+    (h : IsNavierStokesWeakSolution ν f u₀ a b u)
+    (huU : ∀ᵐ t ∂volume.restrict (Ioo a b),
+      ⇑(toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) =ᵐ[volume] U t) :
+    MemLp U 4 (volume.restrict (Ioo a b)) := by
+  have h₈ := h.memLp_eight_div_finrank (by rw [hd]; norm_num) huU
+  have h₈₂ : (8 : ℝ≥0∞) / 2 = 4 :=
+    ((ENNReal.eq_div_iff two_ne_zero ENNReal.ofNat_ne_top).2 (by norm_num)).symm
+  rwa [hd, Nat.cast_ofNat, h₈₂] at h₈
 
 /-- For a solenoidal test field `φ`, the pairings of a weak solution in its weak formulation are
 the values at the element `v` of `H¹_σ(E)` given by `φ` of the functionals of the Gelfand triple:
@@ -617,6 +722,29 @@ theorem hasWeakLineDerivOn_gelfandDual (hd : finrank ℝ E ∈ Icc 2 4)
       (.of_forall fun t ↦ deriv_eq_apply hd (f t) (u t) hv)
     rw [apply_apply, gelfandDual_apply, Submodule.coe_inner, hv.toLpL_eq,
       TestFunction.inner_ambientToLp]
+
+/-- **Weak solutions solve the linear Stokes system.** In dimension `d ∈ {2, 3, 4}`, let
+`f ∈ L¹(a, b; L²)`. A weak solution `u` of the Navier–Stokes equations on `(a, b)` is a weak
+solution of the linear Stokes system `∂ₜu - νΔu + ∇p = f + div F` with the matrix force
+`F = -(U ⊗ U)`, for any `L⁴` path `U` that agrees with `u` almost everywhere in space at almost
+every time, such as its image under `TauCeti.WeakDerivStep.toLpFourL`. -/
+theorem isLinearStokesSolution (hd : finrank ℝ E ∈ Icc 2 4)
+    (h : IsNavierStokesWeakSolution ν f u₀ a b u) (hf : IntegrableOn f (Ioo a b))
+    (huU : ∀ᵐ t ∂volume.restrict (Ioo a b),
+      ⇑(toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) =ᵐ[volume] U t) :
+    IsLinearStokesSolution ν f (fun t ↦ -tensorLpL 2 (U t) (U t)) a b u where
+  memLp := h.memLp
+  hasWeakLineDerivOn v := by
+    refine (((h.hasWeakLineDerivOn_gelfandDual hd hf).clm_comp (apply ℝ ℝ v)).congr_ae
+      (.of_forall fun t ↦ ?_)).congr_ae_deriv ?_
+    · simp only [apply_apply, gelfandDual_apply, Submodule.coe_inner]
+    filter_upwards [huU] with t ht
+    have ht : U t = WeakDerivStep.toLpFourL hd (subtypeₗᵢ E 2 volume (u t)) :=
+      Lp.ext (ht.symm.trans (coeFn_toLpL_ae_eq_toLpFourL hd (u t)))
+    simp only [apply_apply, add_apply, sub_apply, neg_apply, smul_apply, smul_eq_mul,
+      gelfandDual_toLpL_solenoidalProjection_apply, map_neg, ht,
+      convectiveFormL_apply_apply_eq_divergenceL hd]
+    ring
 
 /-- **The time derivative of a weak solution is integrable**: in dimension `d ∈ {2, 3, 4}`, if
 `f ∈ L^{4/d}(a, b; L²)`, for instance if `f ∈ L²(a, b; L²)`, then the time derivative
@@ -717,29 +845,45 @@ theorem norm_sq_add_two_mul_integral_eq_of_memLp_convectiveFormL (hd : finrank �
     intervalIntegral.integral_const_mul] at hid
   linarith
 
+/-- **The energy equality from the initial value.** In dimension `d ∈ {2, 3, 4}`, if
+`f ∈ L¹(a, b; L²)` and the convective term `B(u, u)` of a weak solution lies in
+`L²(a, b; (H¹_σ)*)`, then for almost every `t ∈ (a, b)`,
+`‖u t‖² + 2ν ∫ₐᵗ ‖∇u‖² = ‖u₀‖² + 2 ∫ₐᵗ ⟪f, u⟫`: the energy equality
+`TauCeti.IsNavierStokesWeakSolution.norm_sq_add_two_mul_integral_eq_of_memLp_convectiveFormL`
+along the continuous representative, which agrees with `u` almost everywhere and equals `u₀` at
+`a`. -/
+theorem ae_norm_sq_add_two_mul_integral_eq_of_memLp_convectiveFormL (hd : finrank ℝ E ∈ Icc 2 4)
+    (h : IsNavierStokesWeakSolution ν f u₀ a b u) (hf : IntegrableOn f (Ioo a b))
+    (hB : MemLp (fun t ↦ convectiveFormL hd (u t) (u t)) 2 (volume.restrict (Ioo a b))) :
+    ∀ᵐ t ∂volume.restrict (Ioo a b),
+      ‖toLpL E 2 volume (u t)‖ ^ 2 + 2 * ν * ∫ s in a..t, gradientForm volume (u s) (u s) =
+        ‖u₀‖ ^ 2 + 2 * ∫ s in a..t,
+          ⟪f s, (toLpL E 2 volume (u s) : Lp E 2 (volume : Measure E))⟫_ℝ := by
+  obtain ⟨w, hw, hwu, hwa⟩ := h.exists_continuousOn_ae_eq_of_memLp_convectiveFormL hd hf hB
+  filter_upwards [ae_restrict_mem measurableSet_Ioo, hwu] with t ht hwt
+  have hE := h.norm_sq_add_two_mul_integral_eq_of_memLp_convectiveFormL hd hf hB hw hwu
+    (left_mem_Icc.2 (ht.1.le.trans ht.2.le)) (Ioo_subset_Icc_self ht)
+  -- Along `(a, t)`, the pairing `⟪f, w⟫` is `⟪f, u⟫` almost everywhere.
+  have hint : ∫ r in a..t, ⟪f r, (w r : Lp E 2 (volume : Measure E))⟫_ℝ =
+      ∫ r in a..t, ⟪f r, (toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E))⟫_ℝ := by
+    refine intervalIntegral.integral_congr_ae ?_
+    rw [← ae_restrict_iff' measurableSet_uIoc, uIoc_of_le ht.1.le]
+    exact ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioo_right ht.2)
+      (hwu.mono fun r hr ↦ by simp only [hr])
+  rw [hwt, hE, hwa, hint]
+
 /-- **Weak solutions with a square integrable convective term are Leray–Hopf solutions.** In
 dimension `d ∈ {2, 3, 4}`, if `f ∈ L¹(a, b; L²)` and the convective term `B(u, u)` of a weak
 solution lies in `L²(a, b; (H¹_σ)*)`, then the weak solution satisfies the energy inequality, and
 in fact the energy equality
-`TauCeti.IsNavierStokesWeakSolution.norm_sq_add_two_mul_integral_eq_of_memLp_convectiveFormL`. -/
+`TauCeti.IsNavierStokesWeakSolution.ae_norm_sq_add_two_mul_integral_eq_of_memLp_convectiveFormL`. -/
 theorem isLerayHopfSolution_of_memLp_convectiveFormL (hd : finrank ℝ E ∈ Icc 2 4)
     (h : IsNavierStokesWeakSolution ν f u₀ a b u) (hf : IntegrableOn f (Ioo a b))
     (hB : MemLp (fun t ↦ convectiveFormL hd (u t) (u t)) 2 (volume.restrict (Ioo a b))) :
     IsLerayHopfSolution ν f u₀ a b u where
   toIsNavierStokesWeakSolution := h
-  energy_le := by
-    obtain ⟨w, hw, hwu, hwa⟩ := h.exists_continuousOn_ae_eq_of_memLp_convectiveFormL hd hf hB
-    filter_upwards [ae_restrict_mem measurableSet_Ioo, hwu] with t ht hwt
-    have hE := h.norm_sq_add_two_mul_integral_eq_of_memLp_convectiveFormL hd hf hB hw hwu
-      (left_mem_Icc.2 (ht.1.le.trans ht.2.le)) (Ioo_subset_Icc_self ht)
-    -- Along `(a, t)`, the pairing `⟪f, w⟫` is `⟪f, u⟫` almost everywhere.
-    have hint : ∫ r in a..t, ⟪f r, (w r : Lp E 2 (volume : Measure E))⟫_ℝ =
-        ∫ r in a..t, ⟪f r, (toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E))⟫_ℝ := by
-      refine intervalIntegral.integral_congr_ae ?_
-      rw [← ae_restrict_iff' measurableSet_uIoc, uIoc_of_le ht.1.le]
-      exact ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioo_right ht.2)
-        (hwu.mono fun r hr ↦ by simp only [hr])
-    rw [hwt, hE, hwa, hint]
+  energy_le := (h.ae_norm_sq_add_two_mul_integral_eq_of_memLp_convectiveFormL hd hf hB).mono
+    fun _ ht ↦ ht.le
 
 /-! ### Dimension two -/
 

@@ -59,6 +59,8 @@ Murphy's elements `m_st` (`TauCeti.TypeAHeckeAlgebra.reverse_murphyElement`).
   `T_(w⁻¹)`.
 * `TauCeti.TypeAHeckeAlgebra.toInfinite_reverse`: the embedding into the infinite algebra
   intertwines the two reversals.
+* `TauCeti.TypeAHeckeAlgebra.reverse_cast`: the reversal commutes with the transport along an
+  equality of strand counts.
 
 ## References
 
@@ -305,5 +307,13 @@ theorem toInfinite_reverse (x : TypeAHeckeAlgebra R q n) :
 theorem reverseOpEquiv_symm_apply (x : (TypeAHeckeAlgebra R q n)ᵐᵒᵖ) :
     (reverseOpEquiv q).symm x = reverse q (unop x) := by
   rw [AlgEquiv.symm_apply_eq, ← op_reverse, reverse_reverse, op_unop]
+
+/-- The reversal commutes with the transport `AlgEquiv.cast` along an equality of strand
+counts. -/
+theorem reverse_cast {m n : ℕ} (h : m = n) (x : TypeAHeckeAlgebra R q m) :
+    reverse q (AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) h x) =
+      AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) h (reverse q x) := by
+  subst h
+  rw [AlgEquiv.cast_apply, AlgEquiv.cast_apply, cast_eq, cast_eq]
 
 end TauCeti.TypeAHeckeAlgebra

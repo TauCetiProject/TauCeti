@@ -17,6 +17,7 @@ language map commutes with relabelling the variables of a term, and a language m
 injective on function symbols acts injectively on terms. Constructor equations for
 `BoundedFormula.constantsVarsEquiv` describe abstraction of constants in finitary formulas, and
 defining equations unfold Mathlib's `⊤`, `⊓` and `⊔` on finitary formulas.
+`BoundedFormula.toFormula` commutes with negation and existential quantification.
 
 ## Main results
 
@@ -55,6 +56,9 @@ defining equations unfold Mathlib's `⊤`, `⊓` and `⊔` on finitary formulas.
 * `FirstOrder.Language.BoundedFormula.top_def`, `FirstOrder.Language.BoundedFormula.inf_def`,
   `FirstOrder.Language.BoundedFormula.sup_def`: `⊤` is `⊥.not`, `φ ⊓ ψ` is `(φ.imp ψ.not).not`
   and `φ ⊔ ψ` is `φ.not.imp ψ`.
+* `FirstOrder.Language.BoundedFormula.toFormula_not`,
+  `FirstOrder.Language.BoundedFormula.toFormula_ex`: turning bound positions into free variables
+  commutes with negation and existential quantification.
 -/
 
 public section
@@ -406,6 +410,18 @@ theorem constantsVarsEquiv_imp (φ ψ : L[[γ]].BoundedFormula α n) :
 @[simp]
 theorem constantsVarsEquiv_all (φ : L[[γ]].BoundedFormula α (n + 1)) :
     constantsVarsEquiv φ.all = (constantsVarsEquiv φ).all := (rfl)
+
+/-- Turning bound positions into free variables commutes with negation. -/
+theorem toFormula_not (φ : L.BoundedFormula α n) : φ.not.toFormula = φ.toFormula.not := (rfl)
+
+/-- Turning bound positions into free variables keeps the variable of an existential quantifier
+bound: the opened body is relabelled exactly as for `BoundedFormula.toFormula` on `∀`. -/
+theorem toFormula_ex (φ : L.BoundedFormula α (n + 1)) :
+    φ.ex.toFormula =
+      (relabel (Sum.elim (Sum.inl ∘ Sum.inl) (Sum.map Sum.inr id ∘ finSumFinEquiv.symm))
+        φ.toFormula).ex := by
+  rw [BoundedFormula.ex, toFormula_not, toFormula, toFormula_not, relabel_not]
+  rfl
 
 end BoundedFormula
 

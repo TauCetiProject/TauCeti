@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Independence.DisjointBlocks
+import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
@@ -17,6 +18,7 @@ import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Analysis.InnerProductSpace.Isometry
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
+import TauCeti.Probability.RandomField.GaussianField
 
 /-!
 # Isonormal Gaussian processes
@@ -42,9 +44,16 @@ of measurable random variables on a probability space `(Ω, P)` that is jointly 
 * `TauCeti.IsIsonormal.indepFun_iff`: `W h` and `W g` are independent exactly when `⟪h, g⟫ = 0`.
 * `TauCeti.isIsonormal_inner_stdGaussian`: on a finite-dimensional inner product space with its
   standard Gaussian measure, the coordinates `x ↦ ⟪h, x⟫` form an isonormal process.
+* `TauCeti.exists_isIsonormal`: every real inner product space `H` carries an isonormal process
+  on a probability space in the same universe.
 
 Linearity holds because `h ↦ W h` preserves inner products into `L²(P)`, and such a map is linear
 (`TauCeti.map_smul_add_smul_of_inner_map_map`).
+
+Existence needs no separability of `H`: the Gram kernel `(h, g) ↦ ⟪h, g⟫` is positive semidefinite
+(`Matrix.posSemidef_gram`), so Kolmogorov's extension theorem gives a centred Gaussian law on
+`H → ℝ` with this covariance (`TauCeti.exists_isGaussianProcess_coord`), and the coordinates
+form an isonormal process.
 
 ## References
 
@@ -54,6 +63,7 @@ Linearity holds because `h ↦ W h` preserves inner products into `L²(P)`, and 
   Press, 2012, §2.1, p. 22.
 * G. Da Prato, *Introduction to Stochastic Analysis and Malliavin Calculus*, Edizioni della
   Normale, 2014, Proposition 2.18, p. 24.
+* D. Nualart, *op. cit.*, Remark 3, p. 4 (existence by Kolmogorov's extension theorem).
 -/
 
 public section
@@ -199,5 +209,19 @@ theorem isIsonormal_inner_stdGaussian {E : Type*} [NormedAddCommGroup E] [InnerP
   · -- The coordinates are centred, so their covariance is the integral of their product.
     rw [← Probability.covariance_inner_stdGaussian h g, covariance, hmean, hmean]
     simp only [sub_zero]
+
+universe u in
+/-- **Existence of isonormal processes.** Every real inner product space `H` carries an isonormal
+Gaussian process on a probability space in the same universe. No separability or completeness
+of `H` is needed. -/
+theorem exists_isIsonormal (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℝ H] :
+    ∃ (Ω : Type u) (_ : MeasurableSpace Ω) (P : Measure Ω) (W : H → Ω → ℝ),
+      IsProbabilityMeasure P ∧ IsIsonormal W P := by
+  obtain ⟨P, hP, hW, hmean, hcov⟩ :=
+    exists_isGaussianProcess_coord 0 (fun h g : H ↦ ⟪h, g⟫) (Matrix.posSemidef_gram ℝ id)
+  refine ⟨H → ℝ, inferInstance, P, fun h ω ↦ ω h, hP,
+    ⟨fun h ↦ measurable_pi_apply h, hW, hmean, fun h g ↦ ?_⟩⟩
+  -- The coordinates are centred, so their covariance is the integral of their product.
+  simpa [covariance, hmean] using hcov h g
 
 end TauCeti

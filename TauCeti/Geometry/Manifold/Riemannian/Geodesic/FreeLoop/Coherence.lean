@@ -21,10 +21,10 @@ geodesics through the tuples of the distance cuts `𝓛ⁿM` form a cocone `geo�
 the sequence of distance cuts (`TauCeti.Manifold.cyclicDistanceCutCocone`). This file proves that
 it approximates the free loop space coherently on compact sets
 (`TauCeti.Manifold.isCoherentCompactApprox_cyclicDistanceCutCocone`), in the sense of
-`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox`, and that so do its restrictions to a union
-`S` of path components of the free loop space, such as the contractible loops `𝓛₀M`
-(`TauCeti.Manifold.isCoherentCompactApprox_restrictPreimage_cyclicDistanceCutCocone`). This
-controls base points: it gives the homotopy groups of the free loop space
+`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox`. So do its restrictions to a union `S` of
+path components of the free loop space, such as the contractible loops `𝓛₀M`, by
+`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.restrictPreimage`. This controls base
+points: it gives the homotopy groups of the free loop space
 (`TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.HomotopyClass`) and its homology with
 local coefficients (`TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.LocalCoefficients`).
 
@@ -61,23 +61,14 @@ reading this homotopy in the free loop space gives the free statement. The based
 one the coherence of the approximation of the based loop space needs, since a homotopy of free
 loops between two paths of based loops need not keep the base point.
 
-Over a union `S` of path components the sampling, the straightening and the vertex slide restrict
-to `S` and to the parts `(geoⁿ)⁻¹(S)`, since homotopies do not leave path components
-(`TauCeti.Manifold.exists_restrictPreimage_cyclicDistanceCutCocone_homotopy`). Two paths of
-`S` that are homotopic in the free loop space are homotopic in `S`
-(`TauCeti.homotopic_of_map_subtypeVal_homotopic_of_pathComponent_subset`), so the coherence over
-`S` is the coherence over the free loop space.
-
 ## Main results
 
 * `TauCeti.Manifold.homotopic_map_evalAt_cyclicDistanceCutSampleBrokenGeodesicHomotopy`: sliding
   the vertices and straightening the arcs agree up to homotopy.
 * `TauCeti.Manifold.homotopic_of_toFreeLoop_eq_cyclicDistanceCutSampleBrokenGeodesicHomotopy`: they
   agree up to homotopy through loops based at the first vertex.
-* `TauCeti.Manifold.isCoherentCompactApprox_cyclicDistanceCutCocone`,
-  `TauCeti.Manifold.isCoherentCompactApprox_restrictPreimage_cyclicDistanceCutCocone`: the broken
-  geodesics approximate the free loop space, and a union of its path components, coherently on
-  compact sets.
+* `TauCeti.Manifold.isCoherentCompactApprox_cyclicDistanceCutCocone`: the broken geodesics
+  approximate the free loop space coherently on compact sets.
 
 ## References
 
@@ -1058,50 +1049,6 @@ theorem isCoherentCompactApprox_cyclicDistanceCutCocone (hpos : 0 < δ 0 0)
     · -- The loop `geoʲ x` with its short arcs is the broken geodesic of the repeated tuple.
       exact ContinuousMap.Homotopy.coe_cast_evalAt_cast_symm_compContinuousMap _ _ _ _
         (Subtype.ext (hgeo x).symm) _ _ _ _
-
-/-! ### Unions of components of the free loop space -/
-
-section Component
-
-variable {S : Set (MooreFreeLoopSpace M)}
-
-include hr in
-/-- **The two homotopies of the approximation by broken geodesics are coherent over a union of
-components.** Let `S` be a union of path components of the free loop space. For a compact family
-`K` of tuples of the part `(geoʲ)⁻¹(S)` of the distance cut `𝓛ʲM` and a compact family `K'` of
-loops of `S` containing their broken geodesics, the samples `e`, the straightening `G` and the
-vertex slide `H` of `TauCeti.Manifold.isCoherentCompactApprox_cyclicDistanceCutCocone` restrict to
-the parts over `S`, and they are coherent within `S`. -/
-theorem isCoherentCompactApprox_restrictPreimage_cyclicDistanceCutCocone
-    (hS : ∀ γ ∈ S, pathComponent γ ⊆ S) (hpos : 0 < δ 0 0) (hlt : ∀ n i, δ n i < r)
-    (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) :
-    ((cyclicDistanceCutCocone hr hlt hpos.le hδ).restrictPreimage S).IsCoherentCompactApprox := by
-  refine ⟨fun j K K' hK hK' hKK' ↦ ?_⟩
-  -- Run the construction for all free loops on the images of `K` and `K'`, and restrict it.
-  have hKK₀ : MapsTo ((cyclicDistanceCutCocone hr hlt hpos.le hδ).ι.app j) (Subtype.val '' K)
-      (Subtype.val '' K') := by
-    rintro _ ⟨q, hq, rfl⟩
-    exact ⟨_, hKK' hq, rfl⟩
-  obtain ⟨i, f, e₀, G₀, H₀, h⟩ :=
-    (isCoherentCompactApprox_cyclicDistanceCutCocone hr hpos hlt hδ).exists_homotopies j _ _
-      (hK.image continuous_subtypeVal) (hK'.image continuous_subtypeVal) hKK₀
-  obtain ⟨e, G, H, -, hG, hH⟩ :=
-    exists_restrictPreimage_cyclicDistanceCutCocone_homotopy hr hS hpos hlt hδ f hKK' hKK₀ e₀ G₀ H₀
-  refine ⟨i, f, e, G, H, fun x ↦ ?_⟩
-  -- The two paths lie in `S`, and their images in the free loop space are the coherent paths of
-  -- the unrestricted construction at the image of `x`.
-  refine homotopic_of_map_subtypeVal_homotopic_of_pathComponent_subset (hS _ (Subtype.property _))
-    (Path.Homotopic.of_coe_eq (funext fun t ↦ ?_) (funext fun t ↦ ?_)
-      (h ⟨x.val.val, mem_image_of_mem _ x.property⟩))
-  -- Pointwise, `Path.map` is composition (`Path.map_coe`), `Path.cast` does not change the path
-  -- (`Path.cast_coe`) and `ContinuousMap.Homotopy.evalAt` evaluates the homotopy at time `t`
-  -- (`ContinuousMap.Homotopy.evalAt_apply`); the map of the parts over `S` is the map of the free
-  -- loops on the underlying points. These hold by definition, and the lemmas cannot be rewritten
-  -- with since the apexes are the free loop space and `S` only up to unfolding.
-  · exact congrArg ((cyclicDistanceCutCocone hr hlt hpos.le hδ).ι.app i) (hH (t, x))
-  · exact hG (t, _)
-
-end Component
 
 end Coherence
 

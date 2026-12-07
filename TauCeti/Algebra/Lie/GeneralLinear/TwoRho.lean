@@ -28,6 +28,9 @@ lowest `K`-type parameter combinatorics and in `gl_n` Casimir eigenvalues).
 * `TauCeti.abs_twoRhoOn_le`: `|twoRhoOn l r a| ≤ Fintype.card n`.
 * `TauCeti.twoRhoOn_top_eq_add`: splitting `twoRhoOn` for the universal relation into same-block
   (`ε a = ε b`) and cross-block (`ε a ≠ ε b`) parts.
+* `TauCeti.twoRhoOn_sub_twoRhoOn`: for `l b ≤ l a` and `r a`, `r b` agreeing, the difference
+  `twoRhoOn l r a - twoRhoOn l r b` counts the `r a`-related indices with values in `[l b, l a)`
+  and in `(l b, l a]`.
 
 ## Provenance
 
@@ -92,6 +95,33 @@ theorem twoRhoOn_top_eq_add {α β : Type*} [LT α] [DecidableLT α] [DecidableE
   simp only [twoRhoOn_def, true_and]
   have h1 := hcard (fun b ↦ l b < l a)
   have h2 := hcard (fun b ↦ l a < l b)
+  omega
+
+
+/-- For a linearly ordered `l : n → α` with `l b ≤ l a` and relations `r a`, `r b` that agree,
+`twoRhoOn l r a - twoRhoOn l r b` is the number of `r a`-related indices with `l`-values in
+`[l b, l a)` plus the number with `l`-values in `(l b, l a]`. -/
+theorem twoRhoOn_sub_twoRhoOn {α : Type*} [LinearOrder α] (l : n → α) (r : n → n → Prop)
+    [DecidableRel r] {a b : n} (hr : ∀ c, r a c ↔ r b c) (hab : l b ≤ l a) :
+    twoRhoOn l r a - twoRhoOn l r b =
+      ((Finset.univ.filter fun c ↦ r a c ∧ l b ≤ l c ∧ l c < l a).card : ℤ) +
+        (Finset.univ.filter fun c ↦ r a c ∧ l b < l c ∧ l c ≤ l a).card := by
+  classical
+  have hL : (Finset.univ.filter fun c ↦ r a c ∧ l c < l a) =
+      (Finset.univ.filter fun c ↦ r b c ∧ l c < l b) ∪
+        Finset.univ.filter fun c ↦ r a c ∧ l b ≤ l c ∧ l c < l a := by
+    ext c; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, ← hr]
+    grind
+  have hR : (Finset.univ.filter fun c ↦ r b c ∧ l b < l c) =
+      (Finset.univ.filter fun c ↦ r a c ∧ l a < l c) ∪
+        Finset.univ.filter fun c ↦ r a c ∧ l b < l c ∧ l c ≤ l a := by
+    ext c; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, ← hr]
+    grind
+  rw [twoRhoOn_def, twoRhoOn_def, hL, hR,
+    Finset.card_union_of_disjoint (Finset.disjoint_left.mpr fun c h1 h2 ↦ by
+      simp only [Finset.mem_filter] at h1 h2; grind),
+    Finset.card_union_of_disjoint (Finset.disjoint_left.mpr fun c h1 h2 ↦ by
+      simp only [Finset.mem_filter] at h1 h2; grind)]
   omega
 
 end TauCeti

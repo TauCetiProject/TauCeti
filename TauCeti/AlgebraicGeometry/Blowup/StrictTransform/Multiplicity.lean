@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.RegularLocalRing.Defs
 import TauCeti.AlgebraicGeometry.Blowup.AffineCharts
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
+import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.RingTheory.Ideal.AffineBlowup.StrictTransform
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
@@ -28,6 +29,8 @@ ring of a regular local ring is a domain, for an effective Cartier divisor on a 
 at a closed point with regular local ring this gives the global formula with the stalk order as
 exponent (`IsEffectiveCartier.comap_blowupToBase_eq_pow_mul_ker_blowupMap_of_isClosed`). The
 comparison is made on the blowup of the local spectrum and on the exceptional complement.
+The strict transform is itself effective Cartier, since it is a factor of the effective Cartier
+total transform.
 
 The chart calculation adapts `QPainleve/AlgebraicGeometry/Blowup/StrictTransform/Multiplicity.lean`
 from [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
@@ -286,5 +289,30 @@ theorem IsEffectiveCartier.comap_blowupToBase_eq_pow_mul_ker_blowupMap_of_isClos
     dsimp only
     rw [comap_mul, comap_pow, hW, ← one_eq_top, one_pow, one_mul,
       comap_ker_blowupMap_subschemeι_compl_support_eq_comap]
+
+/-- At a regular closed point presented by its residue-field kernel, the total transform of an
+effective Cartier divisor factors as the exceptional ideal to the stalk order times the strict
+transform ideal. -/
+theorem IsEffectiveCartier.comap_blowupToBase_ker_fromSpecResidueField_eq_pow_mul_ker_blowupMap
+    {D : X.IdealSheafData} (hD : D.IsEffectiveCartier) {p : X}
+    (hp : IsClosed ({p} : Set X)) [IsRegularLocalRing (X.presheaf.stalk p)] :
+    let I := (X.fromSpecResidueField p).ker
+    D.comap I.blowupToBase =
+      (I.comap I.blowupToBase) ^ (D.stalkOrder p).toNat * (I.blowupMap D.subschemeι).ker := by
+  dsimp only
+  rw [Scheme.ker_fromSpecResidueField_eq_vanishingIdeal]
+  exact hD.comap_blowupToBase_eq_pow_mul_ker_blowupMap_of_isClosed hp
+
+/-- The strict transform of an effective Cartier divisor under the blowup of a regular closed
+point is effective Cartier. No regularity of the ambient scheme away from the center is needed. -/
+theorem IsEffectiveCartier.isEffectiveCartier_ker_blowupMap_of_isClosed
+    {D : X.IdealSheafData} (hD : D.IsEffectiveCartier) {p : X}
+    (hp : IsClosed ({p} : Set X)) [IsRegularLocalRing (X.presheaf.stalk p)] :
+    let I := (X.fromSpecResidueField p).ker
+    (I.blowupMap D.subschemeι).ker.IsEffectiveCartier := by
+  dsimp only
+  have h := hD.comap_blowupToBase (X.fromSpecResidueField p).ker
+  rw [hD.comap_blowupToBase_ker_fromSpecResidueField_eq_pow_mul_ker_blowupMap hp] at h
+  exact h.of_mul_right
 
 end AlgebraicGeometry.Scheme.IdealSheafData

@@ -12,11 +12,13 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.LinearAlgebra.Span.Basic
+public import TauCeti.Algebra.Module.Equiv.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.Basic
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -71,6 +73,9 @@ two vectors whose determinant is nonzero is the identity.
 When `C = ρ * M.map g` for a ring homomorphism `g`, any right kernel vector `a` of `M` transports
 to a right kernel vector `g ∘ a` of `C` (`Matrix.mulVec_comp_eq_zero_of_eq_mul_map`).
 
+An entrywise ring isomorphism `σ : R₁ ≃+* R₂` intertwines `M.mulVecLin` with
+`(M.map σ).mulVecLin` via `LinearEquiv.piCongrRightₛₗ` (`Matrix.piCongrRightₛₗ_mulVecLin`).
+
 ## Main definitions
 
 * `Matrix.toLinProd`: the linear action of a `2 × 2` matrix on `K × K`.
@@ -119,6 +124,10 @@ to a right kernel vector `g ∘ a` of `C` (`Matrix.mulVec_comp_eq_zero_of_eq_mul
   with `b * e - c * d ≠ 0` is the identity.
 * `Matrix.mulVec_comp_eq_zero_of_eq_mul_map`: if `C = ρ * M.map g` and `M *ᵥ a = 0`, then
   `C *ᵥ (g ∘ a) = 0`.
+* `Matrix.mulVec_algebraMap_smul`: mapping `a • x` into an `R`-algebra scales `M *ᵥ x` by
+  `algebraMap R F a`.
+* `Matrix.map_mul_map_algebraMap_mulVec`: a matrix with entries in `K` moves from the matrix side
+  of `(A * g).map φ *ᵥ x` to the vector.
 
 ## Provenance
 
@@ -355,10 +364,8 @@ variable {R : Type*} [Semiring R] [PartialOrder R] [IsStrictOrderedRing R] {A : 
 /-- If row `i` of `A` is strictly positive, then for a nonzero nonnegative vector `y` the
 coordinate `i` of `A *ᵥ y` is strictly positive. -/
 theorem mulVec_pos {i : m} (hA : ∀ j, 0 < A i j) (hy : 0 ≤ y) (hy0 : y ≠ 0) :
-    0 < (A *ᵥ y) i := by
-  obtain ⟨j, hj⟩ := Function.ne_iff.1 hy0
-  exact Finset.sum_pos' (fun k _ => mul_nonneg (hA k).le (hy k))
-    ⟨j, Finset.mem_univ j, mul_pos (hA j) ((hy j).lt_of_ne' hj)⟩
+    0 < (A *ᵥ y) i :=
+  TauCeti.dotProduct_pos hA hy hy0
 
 end StrictOrderedSemiring
 
@@ -442,5 +449,54 @@ theorem mulVec_comp_eq_zero_of_eq_mul_map {l R S : Type*} [Fintype m] [Semiring 
   have hma : M.map g *ᵥ (g ∘ a) = 0 :=
     funext fun i ↦ by simp [← g.map_mulVec, ha]
   rw [hC, ← mulVec_mulVec, hma, mulVec_zero]
+
+section Algebra
+
+variable {R F : Type*} [CommSemiring R] [CommSemiring F] [Algebra R F]
+
+/-- Mapping a vector over `R` into an `R`-algebra `F` commutes with scaling by `a : R`, which then
+scales every matrix–vector product by `algebraMap R F a`. -/
+theorem mulVec_algebraMap_smul (M : Matrix m n F) (a : R) (x : n → R) :
+    (M *ᵥ fun j ↦ algebraMap R F ((a • x) j)) =
+      algebraMap R F a • (M *ᵥ fun j ↦ algebraMap R F (x j)) := by
+  rw [← mulVec_smul]
+  congr 1
+  funext j
+  simp
+
+/-- Moving a matrix `g` with entries in `K` across a ring homomorphism `φ : S →+* F` compatible with
+`K → S` and `K → L → F`: the image under `φ` of `A * g` acts on `x` as the image of `A` acts on
+`g x`. -/
+theorem map_mul_map_algebraMap_mulVec {K L S l : Type*} [CommSemiring K] [CommSemiring L]
+    [Semiring S] [Algebra K L] [Algebra K S] [Algebra L F] [Fintype m] (φ : S →+* F)
+    (hφ : ∀ c : K, φ (algebraMap K S c) = algebraMap L F (algebraMap K L c))
+    (A : Matrix l n S) (g : Matrix n m K) (x : m → L) :
+    ((A * g.map (algebraMap K S)).map φ *ᵥ fun j ↦ algebraMap L F (x j)) =
+      A.map φ *ᵥ fun j ↦ algebraMap L F ((g.map (algebraMap K L) *ᵥ x) j) := by
+  have hg : (g.map (algebraMap K S)).map φ = (g.map (algebraMap K L)).map (algebraMap L F) := by
+    ext i j
+    simp [hφ]
+  rw [Matrix.map_mul, hg, ← mulVec_mulVec]
+  congr 1
+  funext j
+  exact (RingHom.map_mulVec (algebraMap L F) _ x j).symm
+
+end Algebra
+
+
+section PiCongrRight
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
+
+/-- The entrywise `σ`-semilinear equivalence `LinearEquiv.piCongrRightₛₗ` intertwines
+`M.mulVecLin` and `(M.map σ).mulVecLin`. -/
+theorem piCongrRightₛₗ_mulVecLin {R₁ R₂ m n : Type*} [CommSemiring R₁] [CommSemiring R₂]
+    [Fintype n] (σ : R₁ ≃+* R₂) (M : Matrix m n R₁) (x : n → R₁) :
+    LinearEquiv.piCongrRightₛₗ (fun _ : m ↦ σ.toSemilinearEquiv) (M.mulVecLin x) =
+      (M.map σ).mulVecLin (LinearEquiv.piCongrRightₛₗ (fun _ : n ↦ σ.toSemilinearEquiv) x) := by
+  funext i
+  simp [Matrix.mulVec, dotProduct]
+
+end PiCongrRight
 
 end Matrix

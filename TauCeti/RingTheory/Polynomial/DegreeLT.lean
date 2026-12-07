@@ -42,6 +42,8 @@ map of `g` and `h` on these degree bounds, in the explicit form consumed by Hens
   `p * q`.
 * `Polynomial.Monic.divByMonic_pow_eq_zero_of_div_lt`: `f /ₘ g ^ k = 0` once
   `f.natDegree / g.natDegree < k`, for `g` monic of positive degree.
+* `LinearMap.forall_mem_degreeLT_map_eq_zero_iff`: vanishing on `R[X]_n` is vanishing on the
+  powers `X ^ i` for `i < n`.
 * `Polynomial.map_mem_degreeLT`: a change of coefficients preserves membership in `R[X]_n`.
 * `Polynomial.degreeLTEquiv_apply`, `Polynomial.coe_degreeLTEquiv_symm_apply`,
   `Polynomial.coe_monicEquivDegreeLT_apply`, `Polynomial.coe_monicEquivDegreeLT_symm_apply`: the
@@ -99,6 +101,16 @@ theorem mem_degreeLT_natDegree_iff (hg : g ≠ 0) :
 theorem mem_degreeLT_succ_iff_natDegree_le {n : ℕ} {p : R[X]} :
     p ∈ degreeLT R (n + 1) ↔ p.natDegree ≤ n := by
   rw [degreeLT_succ_eq_degreeLE, mem_degreeLE, natDegree_le_iff_degree_le]
+
+/-- A linear map vanishes on polynomials of degree below `n` exactly when it vanishes
+on the powers `X ^ i` with `i < n`. -/
+theorem _root_.LinearMap.forall_mem_degreeLT_map_eq_zero_iff
+    {M : Type*} [AddCommMonoid M] [Module R M] (f : R[X] →ₗ[R] M) {n : ℕ} :
+    (∀ P ∈ degreeLT R n, f P = 0) ↔ ∀ i < n, f (X ^ i) = 0 := by
+  classical
+  simp only [← LinearMap.mem_ker, ← IsMemLE.le_iff_mem_imp_mem]
+  rw [degreeLT_eq_span_X_pow, Submodule.span_le]
+  simp [Set.subset_def]
 
 /-- A change of coefficients preserves the degree bound. -/
 theorem map_mem_degreeLT {S : Type*} [Semiring S] (φ : R →+* S) {n : ℕ} {f : R[X]}

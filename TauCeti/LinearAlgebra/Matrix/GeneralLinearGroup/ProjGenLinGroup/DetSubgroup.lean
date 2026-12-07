@@ -7,6 +7,8 @@ module
 
 import TauCeti.GroupTheory.GroupExtension.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Unique
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 
 public import Mathlib.GroupTheory.Divisible
 public import Mathlib.GroupTheory.GroupExtension.Defs
@@ -29,12 +31,20 @@ When `R` is a domain (for instance a field such as `ℂ`) and `D` is finite, the
 finite, since each `ζ ^ r = d` has at most `r` solutions, so this is a finite central isogeny onto
 `PGL_ι(R)`.
 
+In rank one `μ_D = D` (`TauCeti.detSubgroupKernel_eq_of_card_eq_one`), the determinant identifies
+`G_D` with `D` (`TauCeti.detSubgroupEquivOfUnique`), and since `PGL` is trivial the lifts of any
+`q : G →* PGL_ι(R)` to `G_D` are the homomorphisms `G →* D`
+(`TauCeti.detSubgroupToPGLLiftsEquivOfUnique`).
+
 ## Main definitions
 
 * `TauCeti.detSubgroup ι D`: the matrices whose determinant lies in `D`.
 * `TauCeti.detSubgroupKernel ι D`: the units `ζ` with `ζ ^ |ι| ∈ D`.
 * `TauCeti.detSubgroupToPGL ι D`: the projection `G_D →* PGL_ι(R)`.
 * `TauCeti.detSubgroupExtension ι D`: the central extension `1 → μ_D → G_D → PGL_ι(R) → 1`.
+* `TauCeti.detSubgroupEquivOfUnique ι D`: in rank one, `G_D ≃* D` by the determinant.
+* `TauCeti.detSubgroupToPGLLiftsEquivOfUnique ι D q`: in rank one, the lifts of `q` to `G_D` are
+  the homomorphisms `G →* D`.
 
 ## Main results
 
@@ -43,6 +53,7 @@ finite, since each `ζ ^ r = d` has at most `r` solutions, so this is a finite c
 * `TauCeti.ker_detSubgroupToPGL`: its kernel consists of the scalar matrices in `μ_D`.
 * `TauCeti.existsUnique_monoidHom_of_lifts_detSubgroupToPGL`: two lifts differ by a unique
   homomorphism to `μ_D`.
+* `TauCeti.detSubgroupKernel_eq_of_card_eq_one`: in rank one `μ_D = D`.
 -/
 
 public section
@@ -178,5 +189,67 @@ theorem range_detSubgroupExtension_inl_le_center [Nonempty ι] :
   range_detSubgroupKernelToDetSubgroup_le_center ι D
 
 end Rootable
+
+/-! ### Rank one
+
+In rank one `PGL₁` is trivial and `μ_D = D`, the determinant identifies `G_D` with `D`, and the
+lifts of any `q : G →* PGL_ι(R)` to `G_D` are the homomorphisms `G →* D`. -/
+
+section RankOne
+
+variable (ι : Type*) [Fintype ι] {R : Type*} [CommRing R] (D : Subgroup Rˣ)
+
+/-- **In rank one `μ_D = D`.** -/
+theorem detSubgroupKernel_eq_of_card_eq_one (h : Fintype.card ι = 1) :
+    detSubgroupKernel ι D = D := by
+  ext ζ
+  rw [mem_detSubgroupKernel, h, pow_one]
+
+variable [DecidableEq ι] [Unique ι]
+
+/-- **In rank one the determinant identifies `G_D` with `D`**: every invertible `1 × 1` matrix is
+the scalar matrix of its determinant. -/
+def detSubgroupEquivOfUnique : detSubgroup ι D ≃* D where
+  toFun A := ⟨GeneralLinearGroup.det (A : GL ι R), (mem_detSubgroup ι D).1 A.property⟩
+  invFun d := ⟨GeneralLinearGroup.scalar ι (d : Rˣ), by
+    rw [mem_detSubgroup, GeneralLinearGroup.det_scalar_of_unique]
+    exact d.property⟩
+  left_inv A := Subtype.ext (GeneralLinearGroup.eq_scalar_det (A : GL ι R)).symm
+  right_inv d := Subtype.ext (GeneralLinearGroup.det_scalar_of_unique (d : Rˣ))
+  map_mul' A B := Subtype.ext (map_mul _ _ _)
+
+@[simp]
+theorem coe_detSubgroupEquivOfUnique_apply (A : detSubgroup ι D) :
+    (detSubgroupEquivOfUnique ι D A : Rˣ) = GeneralLinearGroup.det (A : GL ι R) :=
+  (rfl)
+
+@[simp]
+theorem coe_detSubgroupEquivOfUnique_symm_apply (d : D) :
+    ((detSubgroupEquivOfUnique ι D).symm d : GL ι R) = GeneralLinearGroup.scalar ι (d : Rˣ) :=
+  (rfl)
+
+/-- **In rank one the lifts of `q` to `G_D` are the homomorphisms `G →* D`.** Since `PGL₁` is
+trivial, every homomorphism `G →* G_D` lifts `q`, and the determinant identifies these with the
+homomorphisms `G →* D`. -/
+def detSubgroupToPGLLiftsEquivOfUnique {G : Type*} [Group G] (q : G →* PGL(ι, R)) :
+    {ρ : G →* detSubgroup ι D // (detSubgroupToPGL ι D).comp ρ = q} ≃ (G →* D) :=
+  (Equiv.subtypeUnivEquiv fun _ => MonoidHom.ext fun _ => Subsingleton.elim _ _).trans
+    (MulEquiv.monoidHomCongrRightEquiv (detSubgroupEquivOfUnique ι D))
+
+@[simp]
+theorem coe_detSubgroupToPGLLiftsEquivOfUnique_apply {G : Type*} [Group G] (q : G →* PGL(ι, R))
+    (ρ : {ρ : G →* detSubgroup ι D // (detSubgroupToPGL ι D).comp ρ = q}) (g : G) :
+    (detSubgroupToPGLLiftsEquivOfUnique ι D q ρ g : Rˣ) =
+      GeneralLinearGroup.det (ρ.val g : GL ι R) :=
+  (rfl)
+
+@[simp]
+theorem coe_detSubgroupToPGLLiftsEquivOfUnique_symm_apply {G : Type*} [Group G]
+    (q : G →* PGL(ι, R)) (χ : G →* D) (g : G) :
+    (((detSubgroupToPGLLiftsEquivOfUnique ι D q).symm χ).val g : GL ι R) =
+      GeneralLinearGroup.scalar ι (χ g : Rˣ) :=
+  (rfl)
+
+end RankOne
 
 end TauCeti

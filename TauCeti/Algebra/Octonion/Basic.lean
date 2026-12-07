@@ -180,6 +180,9 @@ instance [Zero R] : Zero (Octonion R) := ⟨⟨0, 0, 0, 0⟩⟩
 @[simp] theorem zero_v [Zero R] : (0 : Octonion R).v = 0 := (rfl)
 @[simp] theorem zero_w [Zero R] : (0 : Octonion R).w = 0 := (rfl)
 
+/-- The octonion with all four entries zero is `0`. -/
+theorem mk_zero [Zero R] : (⟨0, 0, 0, 0⟩ : Octonion R) = 0 := (rfl)
+
 instance [Zero R] : Inhabited (Octonion R) := ⟨0⟩
 
 instance [Zero R] [One R] : One (Octonion R) := ⟨⟨1, 1, 0, 0⟩⟩
@@ -297,12 +300,26 @@ def wₗ : Octonion R →ₗ[S] Fin 3 → R where
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
+/-- The upper vector matrices `⟨0, 0, v, 0⟩`, as a linear map. -/
+def upperₗ : (Fin 3 → R) →ₗ[S] Octonion R where
+  toFun v := ⟨0, 0, v, 0⟩
+  map_add' _ _ := by refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+  map_smul' _ _ := by refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+/-- The lower vector matrices `⟨0, 0, 0, w⟩`, as a linear map. -/
+def lowerₗ : (Fin 3 → R) →ₗ[S] Octonion R where
+  toFun w := ⟨0, 0, 0, w⟩
+  map_add' _ _ := by refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+  map_smul' _ _ := by refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
 variable {S}
 
 @[simp] theorem aₗ_apply (x : Octonion R) : aₗ S x = x.a := (rfl)
 @[simp] theorem bₗ_apply (x : Octonion R) : bₗ S x = x.b := (rfl)
 @[simp] theorem vₗ_apply (x : Octonion R) : vₗ S x = x.v := (rfl)
 @[simp] theorem wₗ_apply (x : Octonion R) : wₗ S x = x.w := (rfl)
+@[simp] theorem upperₗ_apply (v : Fin 3 → R) : upperₗ S v = ⟨0, 0, v, 0⟩ := (rfl)
+@[simp] theorem lowerₗ_apply (w : Fin 3 → R) : lowerₗ S w = ⟨0, 0, 0, w⟩ := (rfl)
 
 end Coordinates
 
@@ -337,6 +354,48 @@ instance : Mul (Octonion R) :=
 
 @[simp] theorem mul_w (x y : Octonion R) :
     (x * y).w = y.a • x.w + x.b • y.w + x.v ⨯₃ y.v := (rfl)
+
+/-! ### Peirce products
+
+The products of the diagonal vector matrices `⟨a, b, 0, 0⟩`, the upper vector matrices
+`⟨0, 0, v, 0⟩` and the lower ones `⟨0, 0, 0, w⟩`. For the idempotent `e = ⟨1, 0, 0, 0⟩` they show
+that the upper and lower vector matrices are the two off-diagonal Peirce spaces of `e`: on the
+upper ones `e` acts by `1` on the left and `0` on the right, and on the lower ones the other way
+round. -/
+
+section Peirce
+
+variable (a b : R) (v v' w w' : Fin 3 → R)
+
+@[simp] theorem diag_mul_upper : (⟨a, b, 0, 0⟩ : Octonion R) * ⟨0, 0, v, 0⟩ = a • ⟨0, 0, v, 0⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem upper_mul_diag : (⟨0, 0, v, 0⟩ : Octonion R) * ⟨a, b, 0, 0⟩ = b • ⟨0, 0, v, 0⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem diag_mul_lower : (⟨a, b, 0, 0⟩ : Octonion R) * ⟨0, 0, 0, w⟩ = b • ⟨0, 0, 0, w⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem lower_mul_diag : (⟨0, 0, 0, w⟩ : Octonion R) * ⟨a, b, 0, 0⟩ = a • ⟨0, 0, 0, w⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem upper_mul_lower :
+    (⟨0, 0, v, 0⟩ : Octonion R) * ⟨0, 0, 0, w⟩ = (v ⬝ᵥ w) • ⟨1, 0, 0, 0⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem lower_mul_upper :
+    (⟨0, 0, 0, w⟩ : Octonion R) * ⟨0, 0, v, 0⟩ = (w ⬝ᵥ v) • ⟨0, 1, 0, 0⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem upper_mul_upper :
+    (⟨0, 0, v, 0⟩ : Octonion R) * ⟨0, 0, v', 0⟩ = ⟨0, 0, 0, v ⨯₃ v'⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem lower_mul_lower :
+    (⟨0, 0, 0, w⟩ : Octonion R) * ⟨0, 0, 0, w'⟩ = ⟨0, 0, -(w ⨯₃ w'), 0⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+end Peirce
 
 /- The vector simp set. Dot and cross products are pushed through the linear combinations that make
 up an entry of a product — the dot product by Mathlib's bilinearity `simp` lemmas, the cross product

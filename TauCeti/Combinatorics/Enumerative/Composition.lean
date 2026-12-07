@@ -10,7 +10,8 @@ public import Mathlib.Combinatorics.Enumerative.Composition
 /-!
 # Order of the blocks of a composition
 
-The block index of a position in a composition is monotone. This lets the consecutive
+The block index of a position in a composition is monotone, and a position lies in one of
+the first `k` blocks exactly when it precedes their total size. This lets the consecutive
 blocks of an arbitrary composition be used as the level sets of a monotone function,
 and hence as the blocks of a standard parabolic subgroup of a symmetric group.
 -/
@@ -25,6 +26,17 @@ variable {n : ℕ}
 theorem index_mono (c : Composition n) : Monotone c.index := by
   intro a b hab
   exact Nat.find_mono (fun i hi ↦ ⟨lt_of_le_of_lt (Fin.le_def.mp hab) hi.1, hi.2⟩)
+
+/-- A position lies in one of the first `k` blocks exactly when it precedes the total size of
+those blocks. -/
+theorem index_lt_iff (c : Composition n) (x : Fin n) (k : ℕ) :
+    (c.index x : ℕ) < k ↔ (x : ℕ) < c.sizeUpTo k := by
+  constructor
+  · intro h
+    exact (c.lt_sizeUpTo_index_succ x).trans_le (c.monotone_sizeUpTo h)
+  · intro h
+    by_contra hk
+    exact ((c.monotone_sizeUpTo (not_lt.mp hk)).trans (c.sizeUpTo_index_le x)).not_gt h
 
 /-- The block-coordinate equivalence embeds the indicated position of the indicated block. -/
 @[simp]

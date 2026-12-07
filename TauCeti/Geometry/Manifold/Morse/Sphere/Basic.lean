@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.Morse.Linearization
 public import TauCeti.Analysis.InnerProductSpace.Hemisphere
 public import TauCeti.Geometry.Manifold.Instances.Sphere
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 public import TauCeti.Geometry.Sphere.LinearIsometry
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -64,6 +64,8 @@ multiple of `x`.
 * `TauCeti.manifoldMorseIndex_sphereHeight_self` and
   `TauCeti.manifoldMorseIndex_sphereHeight_neg`: the north pole has index `n` and the south pole
   has index `0`.
+* `TauCeti.eq_of_manifoldMorseIndex_sphereHeight_eq`: in positive dimension the north pole is the
+  only critical point of index `n`.
 * `TauCeti.criticalPoints_sphereHeight`: the critical points of the height function are the poles.
 * `TauCeti.boolEquivCriticalPointsSphereHeight`: the two poles, indexed by `Bool`.
 * `TauCeti.totalCriticalCount_sphereHeight`: so it has exactly two critical points.
@@ -632,6 +634,17 @@ theorem manifoldMorseIndex_sphereHeight_of_coe_eq_neg {v : sphere (0 : E) 1}
     {q : criticalPoints (𝓡 n) (sphereHeight v)} (hq : (q : sphere (0 : E) 1) = -v) :
     manifoldMorseIndex (𝓡 n) (sphereHeight v) q = 0 := by
   rw [hq, manifoldMorseIndex_sphereHeight_neg]
+
+/-- In positive dimension, the north pole is the only critical point of the height function of
+index `n`, the dimension of the sphere. -/
+theorem eq_of_manifoldMorseIndex_sphereHeight_eq {v : sphere (0 : E) 1}
+    {p : criticalPoints (𝓡 n) (sphereHeight v)} (hp : (p : sphere (0 : E) 1) = v) (hn : n ≠ 0)
+    {z : criticalPoints (𝓡 n) (sphereHeight v)}
+    (hz : manifoldMorseIndex (𝓡 n) (sphereHeight v) z = n) : z = p := by
+  rcases mem_criticalPoints_sphereHeight_iff.1 z.property with h | h
+  · exact Subtype.ext (h.trans hp.symm)
+  · rw [manifoldMorseIndex_sphereHeight_of_coe_eq_neg h] at hz
+    exact absurd hz.symm hn
 
 /-- The critical points of the height function, indexed by `Bool`: `true` is the north pole `v`
 and `false` the south pole `-v`. -/

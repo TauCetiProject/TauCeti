@@ -28,6 +28,8 @@ inverted along the divisor lattice.
 * `ArithmeticFunction.sum_divisors_jordanTotient`: `∑_{d ∣ n} J_k d = n ^ k` for `n ≠ 0`.
 * `ArithmeticFunction.gcd_pow_eq_sum_jordanTotient`: `gcd (m, d) ^ k` is the sum of `J_k e` over
   the common divisors `e` of `m` and `d`.
+* `ArithmeticFunction.sum_moebius_divisors_mul_inv_pow_eq_prod_one_sub` factors the Möbius sum
+  of the reciprocal powers of the divisors of a nonzero natural number, over any field.
 * `ArithmeticFunction.jordanTotient_eq_prod`: the Euler product
   `J_k n = n ^ k * ∏_{p ∣ n} (1 - (p ^ k)⁻¹)`.
 * `ArithmeticFunction.jordanTotient_one_apply`: `J_1 = φ`.
@@ -96,24 +98,32 @@ theorem gcd_pow_eq_sum_jordanTotient (k m : ℕ) {d : ℕ} (hd : d ≠ 0) :
   ext e
   simp [Nat.dvd_gcd_iff, hd, Nat.gcd_ne_zero_right hd, and_comm]
 
+/-- The Möbius sum of reciprocal powers of divisors factors over the primes dividing `N`. -/
+theorem sum_moebius_divisors_mul_inv_pow_eq_prod_one_sub {K : Type*} [Field K] {N : ℕ}
+    (hN : N ≠ 0) (k : ℕ) :
+    (∑ r ∈ N.divisors, (μ r : K) * ((r : K) ^ k)⁻¹) =
+      ∏ p ∈ N.primeFactors, (1 - ((p : K) ^ k)⁻¹) := by
+  let f := (ζ : ArithmeticFunction K).pdiv (pow k)
+  have hf : f.IsMultiplicative := isMultiplicative_zeta.natCast.pdiv isMultiplicative_pow.natCast
+  have hval {d : ℕ} (hd : d ≠ 0) : f d = ((d : K) ^ k)⁻¹ := by
+    simp [f, pdiv_apply, natCoe_apply, zeta_apply_ne hd, pow_apply, hd]
+  calc
+    _ = ∑ d ∈ N.divisors, (μ d : K) * f d :=
+      Finset.sum_congr rfl fun d hd ↦ by rw [hval (Nat.pos_of_mem_divisors hd).ne']
+    _ = ∏ p ∈ N.primeFactors, (1 - f p) := (hf.prodPrimeFactors_one_sub f hN).symm
+    _ = _ := Finset.prod_congr rfl fun p hp ↦ by
+      rw [hval (Nat.prime_of_mem_primeFactors hp).ne_zero]
+
 /-- The Euler product of Jordan's totient function:
 `J_k n = n ^ k * ∏_{p ∣ n} (1 - (p ^ k)⁻¹)` for `n ≠ 0`. -/
 theorem jordanTotient_eq_prod {R : Type*} [Field R] [CharZero R] (k : ℕ) {n : ℕ} (hn : n ≠ 0) :
     (jordanTotient k n : R) = n ^ k * ∏ p ∈ n.primeFactors, (1 - ((p : R) ^ k)⁻¹) := by
-  -- the multiplicative function `d ↦ (d ^ k)⁻¹`, made zero at `0`
-  let f : ArithmeticFunction R := ⟨fun d ↦ if d = 0 then 0 else ((d : R) ^ k)⁻¹, by simp⟩
-  have hf : f.IsMultiplicative := by
-    refine IsMultiplicative.iff_ne_zero.2 ⟨by simp [f], fun {m d} hm hd _ ↦ ?_⟩
-    simp [f, hm, hd, mul_pow, mul_comm]
-  have hprod : ∏ p ∈ n.primeFactors, (1 - ((p : R) ^ k)⁻¹) = ∏ p ∈ n.primeFactors, (1 - f p) :=
-    Finset.prod_congr rfl fun p hp ↦ by
-      simp [f, (Nat.prime_of_mem_primeFactors hp).ne_zero]
-  rw [hprod, hf.prodPrimeFactors_one_sub f hn, jordanTotient_apply, Int.cast_sum, Finset.mul_sum]
+  rw [← sum_moebius_divisors_mul_inv_pow_eq_prod_one_sub hn k, jordanTotient_apply,
+    Int.cast_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun d hd ↦ ?_
-  have hd0 : d ≠ 0 := (Nat.pos_of_mem_divisors hd).ne'
-  have hdR : (d : R) ≠ 0 := Nat.cast_ne_zero.2 hd0
-  simp only [Int.cast_mul, Int.cast_pow, Int.cast_natCast, coe_mk, f, hd0, ite_false,
-    Nat.cast_div (Nat.dvd_of_mem_divisors hd) hdR, div_pow]
+  have hdR : (d : R) ≠ 0 := Nat.cast_ne_zero.2 (Nat.pos_of_mem_divisors hd).ne'
+  rw [Int.cast_mul, Int.cast_pow, Int.cast_natCast, Nat.cast_div (Nat.dvd_of_mem_divisors hd) hdR,
+    div_pow]
   field_simp
 
 /-- At a prime `p`, `J_k p = p ^ k - 1`. -/

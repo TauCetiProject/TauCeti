@@ -166,6 +166,13 @@ theorem splitDelta_mem_upperTriangularGroup [Invertible (2 : R)] :
     splitDelta R l ∈ upperTriangularGroup (Fin l) R :=
   diagGL_mem_upperTriangularGroup _
 
+/-- **The polar form of `yᵀ J_l y` has Gram matrix `J_l + J_lᵀ = 2 J_l`**, over every commutative
+ring. -/
+theorem toMatrix_polarBilin_toQuadraticForm'_formMatrix :
+    LinearMap.BilinForm.toMatrix (Pi.basisFun R (Fin l))
+        (formMatrix R l).toQuadraticForm'.polarBilin = (2 : R) • formMatrix R l := by
+  rw [toMatrix_polarBilin_toQuadraticForm', transpose_formMatrix, two_smul]
+
 /-- **`x` preserves `q_l` exactly when `δ⁻¹ x δ` preserves `J_l`**, when `2` is invertible. -/
 theorem forall_splitForm_mulVec_iff [Invertible (2 : R)] (x : GL (Fin l) R) :
     (∀ z, splitForm R l ((x : Matrix (Fin l) (Fin l) R) *ᵥ z) = splitForm R l z) ↔
@@ -180,15 +187,11 @@ theorem forall_splitForm_mulVec_iff [Invertible (2 : R)] (x : GL (Fin l) R) :
         baseChangeForm (formMatrix R l).toQuadraticForm' R y := by
     rw [baseChangeForm_self, baseChangeForm_self, coe_splitDelta,
       splitForm_diagonal_splitScale_mulVec, toQuadraticForm'_apply]
-  -- The polar form of `yᵀ J_l y` has Gram matrix `J_l + J_lᵀ = 2 J_l`.
-  have hB : (LinearMap.BilinForm.toMatrix (Pi.basisFun R (Fin l))
-      (formMatrix R l).toQuadraticForm'.polarBilin).map (algebraMap R R) =
-        (2 : R) • formMatrix R l := by
-    rw [toMatrix_polarBilin_toQuadraticForm', transpose_formMatrix, Algebra.algebraMap_self,
-      RingHom.coe_id, map_id, two_smul]
   have h := QuadraticOrthogonal.conj_mem_pointsSubgroup_iff D hD (D⁻¹ * x * D)
   rw [show D * (D⁻¹ * x * D) * D⁻¹ = x by group, QuadraticOrthogonal.mem_pointsSubgroup_iff,
-    QuadraticOrthogonal.mem_pointsSubgroup_iff_transpose_mul_polarBilin_mul, hB] at h
+    QuadraticOrthogonal.mem_pointsSubgroup_iff_transpose_mul_polarBilin_mul,
+    Algebra.algebraMap_self, RingHom.coe_id, map_id,
+    toMatrix_polarBilin_toQuadraticForm'_formMatrix] at h
   simp only [baseChangeForm_self] at h
   rw [h, mul_formMatrix_mul_transpose_eq_iff, ← transpose_mul_formMatrix_mul_eq_iff,
     Matrix.mul_smul, Matrix.smul_mul]

@@ -229,24 +229,15 @@ theorem
     contDiffOn_almostComplexInChartAt_almostComplexStructureAt (U := univ)
       (fun _ _ _ ↦ hJs.contMDiffAt) α
   have hJt (t : ℝ) (x : M) := hω.tames_iff.1 (hJ t) x
-  -- Uniform tameness on the circle `{0} × [0, 1]`, which periodicity spreads to every `t`.
-  obtain ⟨c, hc, hc'⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le
-    (J := fun z : ℝ × ℝ ↦ (Jq z.2).almostComplexStructureAt) (K := univ)
-    ((isCompact_singleton (x := (0 : ℝ))).prod isCompact_Icc) isCompact_univ
-    (fun α _ ↦ (((hJq α).comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd).contDiffOn
-      (s := ({0} ×ˢ Icc 0 1) ×ˢ (extChartAt I α).target) fun _ hp ↦ ⟨mem_univ _, hp.2⟩).congr
-        fun p _ ↦ almostComplexInChartAt_comp _ p).continuousOn)
-    (fun z _ x _ ↦ hJt z.2 x) he
-  have hJc (t : ℝ) (x : M) (v : TangentSpace I x) : c * ‖mvfderiv I e x v‖ ^ 2 ≤
-      hω.symplecticFormAt x v ((Jq t).almostComplexStructureAt x v) := by
-    obtain ⟨t', ht', heq⟩ := hJp.exists_mem_Ico₀ one_pos t
-    rw [heq]
-    exact hc' (0, t') ⟨rfl, Ico_subset_Icc_self ht'⟩ x (mem_univ x) v
+  -- Uniform tameness on the period window `[0, 1]`, which periodicity spreads to every `t`.
+  obtain ⟨c, hc, hJc⟩ :=
+    hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_almostComplexStructureAt_of_periodic hJs one_pos
+      hJp hJ isCompact_univ he
   obtain ⟨L, hL⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le
     (contMDiff_uncurry_positiveEndHamiltonian (hHq.of_le (by norm_num)))
     (periodic_positiveEndHamiltonian hH) he
   exact hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_positiveEndHamiltonian
-    hHq hJq hJt (he.mdifferentiable one_ne_zero) he_inj hc hJc hL hD
+    hHq hJq hJt (he.mdifferentiable one_ne_zero) he_inj hc (fun t x ↦ hJc t x (mem_univ x)) hL hD
 
 omit [I.Boundaryless] in
 /-- **The Hamiltonian vector fields of the perturbation are bounded on compact parts of `S`.** Let

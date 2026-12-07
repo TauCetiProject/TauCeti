@@ -45,6 +45,7 @@ proved involutive.
 * `TauCeti.DynkinType.typeDRootSub` and `TauCeti.DynkinType.typeDRootAdd` are the classical roots
   `eᵢ - eⱼ` and `eᵢ + eⱼ`; by `TauCeti.DynkinType.TypeDRoot.exists_eq_single_sub_or_add_or_neg_add`
   every root is one of these or the negative of a sum root.
+* `TauCeti.DynkinType.natCard_typeDRoot`: there are `2 * n * (n - 1)` of them in every rank.
 * `TauCeti.DynkinType.typeDRootEquiv` enumerates these roots by `Fin (2 * n * (n - 1))`, and
   `TauCeti.DynkinType.typeDBourbakiRootEquiv` is the same enumeration with the simple roots first
   in Bourbaki's order.
@@ -237,6 +238,14 @@ instance instFiniteTypeDRoot (n : ℕ) : Finite (TypeDRoot n) :=
 instance instIsEmptyTypeDRootOne : IsEmpty (TypeDRoot 1) :=
   have : IsEmpty (TypeDPair 1) := ⟨fun p => p.property (Subsingleton.elim _ _)⟩
   (typeDRawRootEquiv 1).symm.isEmpty
+
+/-- **There are `2 * n * (n - 1)` integral vectors of squared length two in `ℤⁿ`**, in every
+rank: each is determined by a sign and an ordered pair of distinct coordinates. -/
+theorem natCard_typeDRoot (n : ℕ) : Nat.card (TypeDRoot n) = 2 * n * (n - 1) := by
+  rw [← Nat.card_congr (typeDRawRootEquiv n), Nat.card_prod,
+    Nat.card_congr (finDistinctPairsEquiv n), Nat.card_prod]
+  simp only [Nat.card_eq_fintype_card, Fintype.card_fin]
+  ring
 
 /-- Every classical type-`D` root has one of the three coordinate shapes
 `eᵢ - eⱼ`, `eᵢ + eⱼ`, or `-eᵢ - eⱼ`, for distinct coordinates `i` and `j`.
@@ -784,9 +793,7 @@ private lemma typeDAmbientReflection_apply (u : TypeDRoot n) (v : Fin n → ℤ)
 /-- Reflection of a type `Dₙ` root `v` in the root `u`. -/
 def typeDRootReflection (u v : TypeDRoot n) : TypeDRoot n :=
   ⟨typeDAmbientReflection u v.val, by
-    simpa [typeDAmbientReflection_apply, v.property] using
-      reflect_vecMul_dotProduct_self Matrix.isSymm_one (u := u.val)
-          (by simpa using u.property) v.val⟩
+    rw [typeDAmbientReflection_apply, reflect_dotProduct_self u.property, v.property]⟩
 
 /-- Reflection in a root acts by the classical formula on coordinates. -/
 @[simp] lemma typeDRootReflection_val (u v : TypeDRoot n) :

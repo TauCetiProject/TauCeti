@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Atlas
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Complex
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Exponent
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Transport
 
 /-!
 # The canonical orientation of a real Cauchy–Riemann operator on a closed surface
@@ -61,6 +62,19 @@ read from its normal operator.
   (`TauCeti.IsRealCauchyRiemannOperator.map_detLineEquivOfRegularity_canonicalDetLineOrientation`),
   and the determinant sign does not depend on `p`
   (`TauCeti.IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_eq_of_exponent`).
+* **Naturality under bundle isomorphisms.** Isomorphisms of Sobolev spaces commuting with
+  multiplication by `i` that conjugate two operators and their complex-linear parts carry one
+  canonical orientation to the other
+  (`TauCeti.IsRealCauchyRiemannOperator.map_detLineCongr_canonicalDetLineOrientation_of_comp_eq`).
+  A smooth complex bundle isomorphism `Φ : V ≃ W` induces such isomorphisms for `D` and its
+  transport `σ ↦ Φ ∘ D (Φ⁻¹ σ)` (`TauCeti.sectionTransport`), so it carries the canonical
+  orientation of `D` to that of the transport (in the namespace
+  `TauCeti.IsRealCauchyRiemannOperator`,
+  `map_detLineCongr_canonicalDetLineOrientation_sectionTransport`), and the two operators have the
+  same determinant sign
+  (`TauCeti.IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_sectionTransport`).
+  In particular the sign of a normal operator does not depend on the trivialization or the
+  identification of the normal bundle in which it is written.
 
 So the determinant sign is an invariant of the smooth operator `D` alone.
 
@@ -80,6 +94,11 @@ So the determinant sign is an invariant of the smooth operator `D` alone.
 * `TauCeti.IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_eq_of_atlas`,
   `TauCeti.IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_eq_of_exponent`: the
   determinant sign depends neither on the atlas nor on the exponent.
+* in the namespace `TauCeti.IsRealCauchyRiemannOperator`,
+  `map_detLineCongr_canonicalDetLineOrientation_sectionTransport`: smooth complex bundle
+  isomorphisms carry canonical orientations to canonical orientations, and
+  `detLineSign_canonicalDetLineOrientation_sectionTransport`: the determinant sign is invariant
+  under smooth complex bundle isomorphisms.
 
 ## References
 
@@ -241,6 +260,59 @@ theorem detLineSign_canonicalDetLineOrientation_ne_neg_one (hDc : IsComplexLinea
   · rw [Module.Ray.detLineSign_of_not_bijective hb]
     decide
 
+/-! ### Naturality -/
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace ℂ G]
+  [IsScalarTower ℝ ℂ G] [FiniteDimensional ℝ G]
+  {W : M → Type*} [TopologicalSpace (TotalSpace G W)] [∀ x, AddCommGroup (W x)]
+  [∀ x, Module ℝ (W x)] [∀ x, Module ℂ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
+  [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+  [∀ x, ContinuousSMul ℂ (W x)] [FiberBundle G W] [VectorBundle ℂ G W]
+  [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, ℂ)]
+
+section Naturality
+
+variable {D' : (Π x : M, W x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] W x}
+
+/-- **Naturality of the canonical orientation.** Let `D` and `D'` be smooth real Cauchy–Riemann
+operators on complex vector bundles `V` and `W` over `M`, with finite bundle atlases `A` and `B`,
+and let `e₁ : W^{1,p}(V) ≃ W^{1,p}(W)` and `e₂ : Lᵖ(Λ^{0,1} ⊗ V) ≃ Lᵖ(Λ^{0,1} ⊗ W)` be isomorphisms
+commuting with multiplication by `i` which conjugate the realization of `D` to that of `D'`, and
+the realization of the complex-linear part `D^ℂ` to that of `D'^ℂ`. Then the induced isomorphism of
+determinant lines (`LinearMap.detLineCongr`) carries the canonical orientation of `D` to that of
+`D'` (`TauCeti.IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation`). -/
+theorem map_detLineCongr_canonicalDetLineOrientation_of_comp_eq
+    (hD' : IsRealCauchyRiemannOperator G (ofComplexManifold ℂ M) D')
+    (hD's : ContMDiffCovariantDerivativeOn G ∞ D' univ) (B : FiniteBundleAtlas ℂ M G W)
+    (e₁ : SobolevSection A volume p 1 ≃L[ℝ] SobolevSection B volume p 1)
+    (e₂ : zeroOneSobolevSections A volume p 0 ≃L[ℝ] zeroOneSobolevSections B volume p 0)
+    (he₁ : ∀ w, e₁ (SobolevSection.almostComplexStructure A volume p 1 w) =
+      SobolevSection.almostComplexStructure B volume p 1 (e₁ w))
+    (he₂ : ∀ w, e₂ (zeroOneSobolevSections.almostComplexStructure A volume p 0 w) =
+      zeroOneSobolevSections.almostComplexStructure B volume p 0 (e₂ w))
+    (hc : hD'.complexLinearPartSobolevL B hD's p ∘L (e₁ : SobolevSection A volume p 1 →L[ℝ] _) =
+      (e₂ : zeroOneSobolevSections A volume p 0 →L[ℝ] _) ∘L hD.complexLinearPartSobolevL A hDs p)
+    (he : hD'.sobolevL B hD's volume p ∘L (e₁ : SobolevSection A volume p 1 →L[ℝ] _) =
+      (e₂ : zeroOneSobolevSections A volume p 0 →L[ℝ] _) ∘L hD.sobolevL A hDs volume p)
+    (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    Module.Ray.map ((hD.sobolevL A hDs volume p :
+        SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0).detLineCongr
+        e₁.toLinearEquiv e₂.toLinearEquiv (LinearMap.ext fun w ↦ DFunLike.congr_fun he w))
+      (hD.canonicalDetLineOrientation A hDs hp hp_top) =
+      hD'.canonicalDetLineOrientation B hD's hp hp_top := by
+  refine (congrArg _ (hD.canonicalDetLineOrientation_def A hDs hp hp_top)).trans
+    (.trans ?_ (hD'.canonicalDetLineOrientation_def B hD's hp hp_top).symm)
+  exact IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation
+    (hD.isComplexLinearMap_complexLinearPartSobolevL A hDs p)
+    (hD.isFredholm_complexLinearPartSobolevL A hDs hp hp_top)
+    (hD.isCompactOperator_sobolevL_sub_complexLinearPartSobolevL A hDs hp_top)
+    (hD'.isComplexLinearMap_complexLinearPartSobolevL B hD's p)
+    (hD'.isFredholm_complexLinearPartSobolevL B hD's hp hp_top)
+    (hD'.isCompactOperator_sobolevL_sub_complexLinearPartSobolevL B hD's hp_top)
+    e₁ e₂ he₁ he₂ hc he
+
+end Naturality
+
 /-! ### Independence of the atlas -/
 
 section Atlas
@@ -254,7 +326,7 @@ isomorphism of determinant lines (`LinearMap.detLineCongr`) carries the canonica
 `A` to the canonical orientation for `A'`. The changes of atlas commute with multiplication by `i`
 and conjugate the realizations of the complex-linear part as well, so this is the naturality of
 the canonical orientation
-(`TauCeti.IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation`). -/
+(`TauCeti.IsRealCauchyRiemannOperator.map_detLineCongr_canonicalDetLineOrientation_of_comp_eq`). -/
 theorem map_detLineCongr_canonicalDetLineOrientation_atlasEquiv
     (h : SobolevSection.TransfersTo A A' volume p 1)
     (h' : SobolevSection.TransfersTo A' A volume p 1)
@@ -266,18 +338,8 @@ theorem map_detLineCongr_canonicalDetLineOrientation_atlasEquiv
         (SobolevSection.atlasEquiv h h').toLinearEquiv (zeroOneAtlasEquiv h₀ h₀').toLinearEquiv
         (LinearMap.ext (hD.sobolevL_atlasEquiv_apply hDs h h' h₀ h₀' hp_top)))
       (hD.canonicalDetLineOrientation A hDs hp hp_top) =
-      hD.canonicalDetLineOrientation A' hDs hp hp_top := by
-  have hDc := hD.isRealCauchyRiemannOperator_sectionComplexLinearPart
-  have hDcs := contMDiffCovariantDerivativeOn_sectionComplexLinearPart (by simp) hDs
-  refine (congrArg _ (hD.canonicalDetLineOrientation_def A hDs hp hp_top)).trans
-    (.trans ?_ (hD.canonicalDetLineOrientation_def A' hDs hp hp_top).symm)
-  exact IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation
-    (hD.isComplexLinearMap_complexLinearPartSobolevL A hDs p)
-    (hD.isFredholm_complexLinearPartSobolevL A hDs hp hp_top)
-    (hD.isCompactOperator_sobolevL_sub_complexLinearPartSobolevL A hDs hp_top)
-    (hD.isComplexLinearMap_complexLinearPartSobolevL A' hDs p)
-    (hD.isFredholm_complexLinearPartSobolevL A' hDs hp hp_top)
-    (hD.isCompactOperator_sobolevL_sub_complexLinearPartSobolevL A' hDs hp_top)
+      hD.canonicalDetLineOrientation A' hDs hp hp_top :=
+  hD.map_detLineCongr_canonicalDetLineOrientation_of_comp_eq A hDs hD hDs A'
     (SobolevSection.atlasEquiv h h') (zeroOneAtlasEquiv h₀ h₀')
     (fun w ↦ by
       rw [SobolevSection.atlasEquiv_apply, SobolevSection.atlasEquiv_apply]
@@ -285,8 +347,11 @@ theorem map_detLineCongr_canonicalDetLineOrientation_atlasEquiv
     (fun w ↦ by
       rw [zeroOneAtlasEquiv_apply, zeroOneAtlasEquiv_apply]
       exact zeroOneChangeAtlas_almostComplexStructure h₀ w)
-    (ContinuousLinearMap.ext (hDc.sobolevL_atlasEquiv_apply hDcs h h' h₀ h₀' hp_top))
-    (ContinuousLinearMap.ext (hD.sobolevL_atlasEquiv_apply hDs h h' h₀ h₀' hp_top))
+    (ContinuousLinearMap.ext
+      (hD.isRealCauchyRiemannOperator_sectionComplexLinearPart.sobolevL_atlasEquiv_apply
+        (contMDiffCovariantDerivativeOn_sectionComplexLinearPart (by simp) hDs) h h' h₀ h₀'
+        hp_top))
+    (ContinuousLinearMap.ext (hD.sobolevL_atlasEquiv_apply hDs h h' h₀ h₀' hp_top)) hp hp_top
 
 variable (A') in
 /-- **The determinant sign does not depend on the atlas.** The realizations of a smooth real
@@ -417,6 +482,85 @@ theorem detLineSign_canonicalDetLineOrientation_eq_of_exponent {p' : ℝ≥0∞}
       (congrArg _ h₂).symm)
 
 end Exponent
+
+/-! ### Bundle isomorphisms -/
+
+section Transport
+
+variable {Φ : ∀ x, V x ≃L[ℂ] W x}
+  (hΦ : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F →L[ℝ] G)) ∞ fun x ↦
+    TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x
+      ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x))
+
+/-- **The canonical orientation is natural under bundle isomorphisms.** Let `Φ : V ≃ W` be a
+smooth complex bundle isomorphism and `σ ↦ Φ ∘ D (Φ⁻¹ σ)` the transport of `D` along it
+(`TauCeti.sectionTransport`). The isomorphisms of Sobolev sections and of Sobolev `(0,1)`-forms
+induced by `Φ` (`TauCeti.SobolevSection.bundleEquivL`, `TauCeti.zeroOneTransportEquivL`), for the
+atlas `A.ofBaseSet h` of `W` with the base charts of `A`, conjugate the realizations of `D` and of
+its transport, and the induced isomorphism of determinant lines carries the canonical orientation
+of `D` to that of its transport. Both isomorphisms commute with multiplication by `i`, and the
+complex-linear part of the transport is the transport of the complex-linear part
+(`TauCeti.sectionComplexLinearPart_sectionTransport`). -/
+theorem map_detLineCongr_canonicalDetLineOrientation_sectionTransport
+    (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt G W (A.center i)).baseSet) (hp : 1 < p)
+    (hp_top : p ≠ ⊤) :
+    Module.Ray.map ((hD.sobolevL A hDs volume p :
+        SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0).detLineCongr
+        (SobolevSection.bundleEquivL A h volume p 1 hΦ).toLinearEquiv
+        (zeroOneTransportEquivL volume p 0 hΦ A h).toLinearEquiv
+        (LinearMap.ext fun w ↦ DFunLike.congr_fun
+          (zeroOneTransportEquivL_comp_sobolevL volume p hΦ A h hD hDs hp_top).symm w))
+      (hD.canonicalDetLineOrientation A hDs hp hp_top) =
+      (hD.transport_of_contMDiff hΦ).canonicalDetLineOrientation (A.ofBaseSet h)
+        (hDs.sectionTransport_of_contMDiff hΦ) hp hp_top := by
+  have hDc := hD.isRealCauchyRiemannOperator_sectionComplexLinearPart
+  have hDcs := contMDiffCovariantDerivativeOn_sectionComplexLinearPart (by simp) hDs
+  -- The complex-linear part of the transport is the transport of the complex-linear part
+  -- (`TauCeti.sectionComplexLinearPart_sectionTransport`), so the induced isomorphisms intertwine
+  -- the two complex-linear references as well.
+  have hc : (hD.transport_of_contMDiff hΦ).complexLinearPartSobolevL (A.ofBaseSet h)
+      (hDs.sectionTransport_of_contMDiff hΦ) p ∘L
+        (SobolevSection.bundleEquivL A h volume p 1 hΦ :
+          SobolevSection A volume p 1 →L[ℝ] SobolevSection (A.ofBaseSet h) volume p 1) =
+      (zeroOneTransportEquivL volume p 0 hΦ A h :
+        zeroOneSobolevSections A volume p 0 →L[ℝ]
+          zeroOneSobolevSections (A.ofBaseSet h) volume p 0) ∘L
+        hD.complexLinearPartSobolevL A hDs p := by
+    have h' : (hD.transport_of_contMDiff hΦ).complexLinearPartSobolevL (A.ofBaseSet h)
+        (hDs.sectionTransport_of_contMDiff hΦ) p =
+        (hDc.transport_of_contMDiff hΦ).sobolevL (A.ofBaseSet h)
+          (hDcs.sectionTransport_of_contMDiff hΦ) volume p :=
+      sobolevL_congr volume p (A.ofBaseSet h) _ _ _ _
+        (fun s ↦ by rw [sectionComplexLinearPart_sectionTransport]) hp_top
+    rw [h']
+    exact (zeroOneTransportEquivL_comp_sobolevL volume p hΦ A h hDc hDcs hp_top).symm
+  exact hD.map_detLineCongr_canonicalDetLineOrientation_of_comp_eq A hDs
+    (hD.transport_of_contMDiff hΦ) (hDs.sectionTransport_of_contMDiff hΦ) (A.ofBaseSet h)
+    (SobolevSection.bundleEquivL A h volume p 1 hΦ) (zeroOneTransportEquivL volume p 0 hΦ A h)
+    (SobolevSection.bundleEquivL_almostComplexStructure volume p 1 hΦ A h)
+    (zeroOneTransportEquivL_almostComplexStructure volume p 0 hΦ A h) hc
+    (zeroOneTransportEquivL_comp_sobolevL volume p hΦ A h hD hDs hp_top).symm hp hp_top
+
+/-- **The determinant sign is invariant under bundle isomorphisms.** A smooth real Cauchy–Riemann
+operator `D` on `V` and its transport `σ ↦ Φ ∘ D (Φ⁻¹ σ)` along a smooth complex bundle
+isomorphism `Φ : V ≃ W` have the same determinant sign, `1 < p < ∞`, with the realization of the
+transport built on any finite bundle atlas `B` of `W`. -/
+theorem detLineSign_canonicalDetLineOrientation_sectionTransport (B : FiniteBundleAtlas ℂ M G W)
+    (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    ((hD.transport_of_contMDiff hΦ).canonicalDetLineOrientation B
+        (hDs.sectionTransport_of_contMDiff hΦ) hp hp_top).detLineSign =
+      (hD.canonicalDetLineOrientation A hDs hp hp_top).detLineSign := by
+  have := A.compactSpace
+  obtain ⟨A₀, h₀⟩ := FiniteBundleAtlas.exists_closure_dom_subset_baseSet G W (E := ℂ) (F := F)
+    (V := V)
+  rw [(hD.transport_of_contMDiff hΦ).detLineSign_canonicalDetLineOrientation_eq_of_atlas
+      (A₀.ofBaseSet h₀) (hDs.sectionTransport_of_contMDiff hΦ) B hp hp_top,
+    ← hD.map_detLineCongr_canonicalDetLineOrientation_sectionTransport A₀ hDs hΦ h₀ hp hp_top,
+    Module.Ray.detLineSign_map_detLineCongr,
+    hD.detLineSign_canonicalDetLineOrientation_eq_of_atlas A hDs A₀ hp hp_top]
+
+end Transport
+
 
 end IsRealCauchyRiemannOperator
 

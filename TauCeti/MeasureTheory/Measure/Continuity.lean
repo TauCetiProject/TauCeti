@@ -25,7 +25,9 @@ happens when `t` is maximal or has an immediate successor; right continuity is t
 Otherwise `t` is a right accumulation point, and right continuity is continuity from below of `μ`
 along the sets `{s < f}` for `s ↓ t`, which increase to `{t < f}`. In a densely ordered `β`, a
 point `t` with `c < μ {y | t < f y}` is not maximal, hence is a right accumulation point, which
-gives a strictly higher level `s > t` with `c < μ {y | s < f y}`.
+gives a strictly higher level `s > t` with `c < μ {y | s < f y}`. Dually, continuity from above
+shows that the part of a set of finite measure where `t < f y < r` has measure tending to `0` as
+`r ↓ t`, for null measurable sublevel sets.
 
 For a finite measure, the Boolean indicators of finite partial unions converge to the indicator
 of the countable union in measure. More generally, for an increasing family of measurable sets
@@ -39,6 +41,9 @@ then most of any set `Y`, in measure, lies in `G n` for all `n` beyond some `N`.
   `s ↦ μ {y | s < f y}`.
 * `MeasureTheory.Measure.exists_lt_lt_measure_setOf_lt`: if `c < μ {y | t < f y}`, then
   `c < μ {y | s < f y}` for some `s > t`, when the order is dense.
+* `MeasureTheory.Measure.tendsto_measure_inter_setOf_lt_nhdsGT`: if `t < f` on a set `s` of
+  finite measure, the measure of `s ∩ {y | f y < r}` tends to `0` as `r` decreases to `t`, when
+  these sets are null measurable.
 * `TauCeti.tendsto_measure_symmDiff_iUnion_of_monotone`: the sets of an increasing family whose
   union has finite measure converge in measure to the union.
 * `TauCeti.exists_lt_measure_inter_setOf_forall_ge`: if almost every point is eventually in `G n`,
@@ -88,6 +93,22 @@ theorem exists_lt_lt_measure_setOf_lt [DenselyOrdered β] {c : ℝ≥0∞} (h : 
   have hc := (continuousWithinAt_Ioi_iff_Ici.2 (continuousWithinAt_Ici_measure_setOf_lt μ (f := f)
     (t := t))).tendsto.eventually_const_lt h
   exact (hc.and self_mem_nhdsWithin).exists.imp fun s hs ↦ ⟨hs.2, hs.1⟩
+
+/-- **Continuity from above at a strict lower bound.** If `t < f` on a set `s` of finite measure
+and the sets `s ∩ {y | f y < r}`, `r > t`, are null measurable, then their measure tends to `0` as
+`r` decreases to `t`. -/
+theorem tendsto_measure_inter_setOf_lt_nhdsGT {s : Set α}
+    (hm : ∀ r > t, NullMeasurableSet (s ∩ {y | f y < r}) μ) (hs : μ s ≠ ∞)
+    (hpos : ∀ y ∈ s, t < f y) :
+    Tendsto (fun r ↦ μ (s ∩ {y | f y < r})) (𝓝[>] t) (𝓝 0) := by
+  rcases (Ioi t).eq_empty_or_nonempty with h | ⟨r, hr⟩
+  · rw [h, nhdsWithin_empty]
+    exact tendsto_bot
+  have hempty : ⋂ r > t, s ∩ {y | f y < r} = ∅ := eq_empty_of_forall_notMem fun y hy ↦
+    lt_irrefl (f y) (mem_iInter₂.1 hy (f y) (hpos y (mem_iInter₂.1 hy r hr).1)).2
+  simpa [hempty, Function.comp_def] using tendsto_measure_biInter_gt hm
+    (fun i j _ hij ↦ inter_subset_inter_right _ fun y hy ↦ lt_of_lt_of_le hy hij)
+    ⟨r, hr, ((measure_mono inter_subset_left).trans_lt hs.lt_top).ne⟩
 
 section BoolIndicator
 

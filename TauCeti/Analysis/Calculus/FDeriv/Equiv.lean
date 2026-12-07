@@ -100,6 +100,8 @@ open set `U` and mapping it into an open set `V`, with an inverse `Ψ` different
 * `Equiv.det_fderiv_symm_mul_det_fderiv`: for a bijection `φ` differentiable at `φ⁻¹ y` with its
   inverse differentiable at `y`, the Jacobian determinants are reciprocal,
   `det Dφ⁻¹(y) · det Dφ(φ⁻¹ y) = 1`, so `det Dφ⁻¹(y) ≠ 0` (`Equiv.det_fderiv_symm_ne_zero`).
+* `ContinuousLinearEquiv.comp_right_fderiv_apply`, `LinearIsometryEquiv.comp_right_fderiv_apply`:
+  `D(f ∘ e)(x) v = Df(e x) (e v)` for a continuous linear or linear isometry equivalence `e`.
 * `ContinuousLinearEquiv.image_vanishingFDeriv_comp`: precomposition by a continuous linear
   equivalence preserves the image of the vanishing-derivative locus.
 * `ContinuousLinearEquiv.det_fderiv_symm_comp_comp`: conjugation by a continuous linear
@@ -549,6 +551,22 @@ theorem det_fderiv_symm_ne_zero {y : E} (hφ : DifferentiableAt 𝕜 φ (φ.symm
   left_ne_zero_of_mul_eq_one (φ.det_fderiv_symm_mul_det_fderiv hφ hψ)
 
 end Equiv
+
+/-- The derivative of `f ∘ e` for a continuous linear equivalence `e`, applied to a vector `v`, is
+the derivative of `f` at `e x` applied to `e v`. No differentiability hypothesis is needed. -/
+theorem ContinuousLinearEquiv.comp_right_fderiv_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E F G : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] (e : E ≃L[𝕜] F) (f : F → G)
+    (x v : E) : fderiv 𝕜 (f ∘ e) x v = fderiv 𝕜 f (e x) (e v) := by
+  rw [e.comp_right_fderiv, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
+
+/-- The derivative of `f ∘ e` for a linear isometry equivalence `e`, applied to a vector `v`, is
+the derivative of `f` at `e x` applied to `e v`. No differentiability hypothesis is needed. -/
+theorem LinearIsometryEquiv.comp_right_fderiv_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E F G : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] (e : E ≃ₗᵢ[𝕜] F) (f : F → G)
+    (x v : E) : fderiv 𝕜 (f ∘ e) x v = fderiv 𝕜 f (e x) (e v) :=
+  e.toContinuousLinearEquiv.comp_right_fderiv_apply f x v
 
 /-- Precomposition by a continuous linear equivalence preserves the image of the locus where
 the totalized Fréchet derivative vanishes. No differentiability hypothesis is needed. -/

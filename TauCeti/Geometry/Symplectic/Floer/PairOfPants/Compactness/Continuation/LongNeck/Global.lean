@@ -65,7 +65,8 @@ perturbation of `G` for the pair-of-pants structure of `J₁` there, and the con
   compact subset of `S` off the bubbling points.
 * `exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete_pantsContinuation_longNeck` in the
   namespace `TauCeti.SmoothTwoForm.Compatible`: for smooth solutions, the limit is moreover a `C¹`
-  Floer pair of pants of the inner data off the bubbling points, and the convergence holds in `C¹`.
+  Floer pair of pants of the inner data off the bubbling points, of energy at most the bound
+  `A + ∑ q, (B_q + Δ_q)` of the solutions, and the convergence holds in `C¹`.
 
 The energy threshold of the window theorems depends on the window, so the exhaustion argument here
 only shows that the set of bubbling points meets every compact subset of `S` in finitely many
@@ -73,10 +74,12 @@ points. That the set `Z` of bubbling points is finite, with `#Z * δ ≤ A + ∑
 threshold `δ > 0` depending only on the data, is
 `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pantsContinuation_pairOfPants`
 in the namespace `TauCeti.SmoothTwoForm.Compatible`, in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Finite`. The
-energy of the limit is not computed here. The continuation cylinders on the necks, the Floer
-cylinders of the inner Hamiltonians that break off between the pair of pants and the necks, and the
-bubbles at the bubbling points are not treated here.
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Finite`; the two
+are combined, with the periodic orbits at the ends of the limit, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.LimitOrbit`. The
+continuation cylinders on the necks, the Floer cylinders of the inner Hamiltonians that break off
+between the pair of pants and the necks, and the bubbles at the bubbling points are not treated
+here.
 
 ## References
 
@@ -408,7 +411,10 @@ with all the conclusions of that theorem and moreover:
 * `v` solves on `S \ Z` the Floer equation of the pair-of-pants perturbation
   `TauCeti.Floer.pairOfPantsPerturbation G` of the inner Hamiltonians, for the pair-of-pants
   structure `TauCeti.SmoothTwoForm.Compatible.pairOfPantsAlmostComplex h₀ J₁ hJ₁` of the inner end
-  structures. -/
+  structures;
+* no energy is created in the limit: the energy density of `v` for these data is integrable on
+  `S \ Z`, with energy there at most the bound `A + ∑ q, (B_q + Δ_q)` that the energy identity of
+  the family gives the solutions on the truncations. -/
 theorem exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete_pantsContinuation_longNeck
     (h₀ : σ.Compatible J₀) (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
     (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t))
@@ -475,17 +481,25 @@ theorem exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete_pantsContinu
       (∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u (φ n)))
         (fderiv ℝ (extChartAt I α ∘ v)) atTop
         ((thricePuncturedSphereReal \ Z) ∩ v ⁻¹' (extChartAt I α).source)) ∧
-      ∀ y, ∀ hy : y ∈ thricePuncturedSphereReal \ Z, IsComplexLinearMap
+      (∀ y, ∀ hy : y ∈ thricePuncturedSphereReal \ Z, IsComplexLinearMap
         (AlmostComplexStructure.product ℝ) ((h₀.pairOfPantsAlmostComplex J₁ hJ₁
           ⟨equivRealProdCLM.symm y, hy.1⟩).almostComplexStructureAt (v y))
         (σ.perturbedMFDeriv (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
-          v y).toLinearMap := by
+          v y).toLinearMap) ∧
+      IntegrableOn (σ.floerEnergyDensity
+        (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I) v)
+        (thricePuncturedSphereReal \ Z) ∧
+      ∫ y in thricePuncturedSphereReal \ Z, σ.floerEnergyDensity
+        (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I) v y ≤
+          A + ∑ q, (B q + Δ q) := by
   obtain ⟨J', hJ', hJ'C, hJ't, hJ'c, hU, hUS, hUC, hsfl, hρ, hsint, hsE, hmono⟩ :=
     exists_exhaustion_pantsContinuation_longNeck h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₁s hG hH
       (fun q ↦ (hGs q).of_le (by norm_num)) hHs hGB hHB hΔ hJc hL
       (fun k ↦ (hu k).of_le (by norm_cast)) hfl hx harea htop
-  obtain ⟨φ, Z, v, hφ, hZS, hZC, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, -, -⟩ :=
+  obtain ⟨φ, Z, v, hφ, hZS, hZC, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, hvint, hvE⟩ :=
     h₀.isNondegenerate.exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete he he_inj
       isOpen_thricePuncturedSphereReal hJ'C
       (h₀.isNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hG
@@ -495,6 +509,6 @@ theorem exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete_pantsContinu
       hJ't hJ'c hB hU hUS hUC (fun k ↦ (hu k).mono (hUS k)) hsfl hsint hsE
   obtain ⟨hconc', hbd'⟩ := concentration_and_bound_pantsContinuation hUC hρ hmono hφ hconc hbd
   exact ⟨φ, Z, v, hφ, hZS, hZC, hconc', hbd', hvC1, hlim, hpt, hdconv,
-    fun y hy ↦ hJ' y hy.1 ▸ hvfl y hy⟩
+    fun y hy ↦ hJ' y hy.1 ▸ hvfl y hy, hvint, hvE⟩
 
 end TauCeti.SmoothTwoForm.Compatible

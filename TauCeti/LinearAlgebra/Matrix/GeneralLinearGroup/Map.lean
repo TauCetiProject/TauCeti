@@ -39,6 +39,7 @@ all of which a construction transporting a group of matrices along a change of s
 * `Matrix.GeneralLinearGroup.mul_inv_entry_mem`: an entry of `(x * y)⁻¹` lies in an additive
   submonoid whenever every summand of `y⁻¹ * x⁻¹` at that entry does.
 * `Matrix.GeneralLinearGroup.map_neg`: change of scalars commutes with negation.
+* `Matrix.GeneralLinearGroup.map_iterate`: iterating `map σ` equals `map (σ ^ l)`.
 * `Matrix.GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec`: after change of scalars, `g⁻¹`
   undoes `g` on vectors.
 * `Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff`: the kernel of reduction modulo an ideal
@@ -267,6 +268,20 @@ theorem map_mem_glpos_iff {f : R →+* S} (hf : Monotone f) {g : GL n R} :
 
 end StrictOrdered
 
+/-- Iterating `Matrix.GeneralLinearGroup.map σ` `l` times equals `map (σ ^ l)`. -/
+theorem map_iterate (σ : R →+* R) (l : ℕ) (g : GL n R) :
+    (map σ)^[l] g = map (σ ^ l) g := by
+  induction l with
+  | zero => simp [RingHom.one_def]
+  | succ l ih =>
+    rw [Function.iterate_succ_apply', ih, ← MonoidHom.comp_apply, ← map_comp, ← RingHom.mul_def,
+      ← pow_succ']
+
+/-- Coercion to `S` of the determinant of `Matrix.GeneralLinearGroup.map f x` is `f (x.det : R)`. -/
+theorem val_det_map {S : Type*} [CommRing S] (f : R →+* S) (x : GL n R) :
+    ((map f x).det : S) = f (x.det : R) := by
+  simpa [Units.coe_map] using congrArg Units.val (Matrix.GeneralLinearGroup.map_det f x)
+
 end Matrix.GeneralLinearGroup
 
 namespace TauCeti
@@ -315,6 +330,14 @@ theorem toMonoidHom_glMapMulAut (g : G) :
     (glMapMulAut n R G g : GL n R →* GL n R) =
       GeneralLinearGroup.map (MulSemiringAction.toRingHom G R g) :=
   (rfl)
+
+/-- Coercion to `R` of the determinant of `glMapMulAut n R G g x` is `g • (x.det : R)`. -/
+theorem val_det_glMapMulAut (g : G) (x : GL n R) :
+    ((glMapMulAut n R G g x).det : R) = g • (x.det : R) := by
+  have h : glMapMulAut n R G g x =
+      GeneralLinearGroup.map (MulSemiringAction.toRingHom G R g) x :=
+    DFunLike.congr_fun (toMonoidHom_glMapMulAut (n := n) (R := R) (G := G) g) x
+  rw [h, Matrix.GeneralLinearGroup.val_det_map, MulSemiringAction.toRingHom_apply]
 
 end MulSemiringAction
 

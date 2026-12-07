@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Basic
 
 /-!
 # Floer solutions off finitely many points break off a periodic orbit at each end
@@ -49,6 +50,9 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   subsets of `S` and cylindrical on an end have uniformly tame end structures.
 * `exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finset`: a finite-energy Floer
   solution on `S` minus a finite set breaks off an orbit at each end.
+* `exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation`: a
+  finite-energy Floer pair of pants on `S` minus a finite set, in a closed manifold, for the
+  pair-of-pants perturbation, breaks off an orbit at each end where the data are cylindrical.
 
 ## References
 
@@ -273,6 +277,51 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finse
   exact hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpen q hKH hH hHs he
     hB he_inj hde hU (hu.mono hUS) (fun z hz ↦ huB z (hUS hz)) (fun z ↦ J z (u z)) hc hJU
     (fun z hz ↦ hfloer z (hUS hz)) (ne_top_of_le_ne_top hE (lintegral_mono_set hUS)) haU
+
+/-- **A finite-energy Floer pair of pants breaks off an orbit at each end.** A `C¹` Floer pair of
+pants `v` on `S \ Z`, for `S = ℂ ∖ {0, 1}` and a finite set `Z`, in a closed manifold `M`, for the
+pair-of-pants perturbation of Hamiltonians `H` and structures `J(z, x)` which are uniformly tame
+with respect to `e` over compact subsets of `S`, with integrable energy density over `S \ Z`, breaks
+off a `1`-periodic orbit of `H r` at an end `r` where `H r` is `1`-periodic and `C¹` and the
+structures are cylindrical beyond `T₀`: this is
+`exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finset` for the pair-of-pants
+perturbation. -/
+theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation
+    [CompactSpace M] (hω : ω.IsNondegenerate) (r : Puncture) (hH : Periodic (H r) 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r)))
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {Jr : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ s t x, T₀ ≤ s → J (endChart r (r.endSign * s, t)) x = Jr t x)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
+    (hde : ∀ p, Injective (mvfderiv I e p))
+    (hJc : ∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → ∃ c > 0, ∀ z ∈ C, ∀ x v,
+      c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v))
+    {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → M}
+    (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (thricePuncturedSphereReal \ ↑Z))
+    (hvfl : ∀ y ∈ thricePuncturedSphereReal \ ↑Z, IsComplexLinearMap
+      (AlmostComplexStructure.product ℝ) (J y (v y)) (ω.perturbedMFDeriv
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
+        v y).toLinearMap)
+    (hint : IntegrableOn (ω.floerEnergyDensity
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) v)
+      (thricePuncturedSphereReal \ ↑Z)) :
+    ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H r t)) 1,
+      ∃ R : ℕ → ℝ, Tendsto R atTop atTop ∧
+        TendstoUniformly (fun n t ↦ e (v (endChart r (r.endSign * R n, t)))) (e ∘ y) atTop ∧
+        ∀ t, Tendsto (fun n ↦ v (endChart r (r.endSign * R n, t))) atTop (𝓝 (y t)) := by
+  -- Beyond the height `max T₀ 2` of the end `r` the data are cylindrical.
+  obtain ⟨c, hc, hJr⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_endChart hJc hJe
+  obtain ⟨y, hy, -, h⟩ :=
+    hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finset
+      (K := pairOfPantsPerturbation H) (T₀ := max T₀ 2) (Z := Z) r
+      (fun w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm
+        ((le_max_right T₀ 2).trans hw) x) hH hHs he isCompact_univ he_inj.injOn
+      (fun x _ ↦ hde x) hv (fun _ _ ↦ mem_univ _)
+      (fun s t x hs ↦ hJe s t x ((le_max_left T₀ 2).trans hs)) hc (fun t x _ v ↦ hJr t x v)
+      hvfl hint.lintegral_lt_top.ne
+  exact ⟨y, hy, h⟩
 
 end SmoothTwoForm.IsNondegenerate
 

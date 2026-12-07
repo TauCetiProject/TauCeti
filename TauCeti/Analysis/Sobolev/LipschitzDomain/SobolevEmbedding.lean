@@ -142,8 +142,8 @@ theorem W1p.exists_eLpNorm_value_le_of_subcritical_gain_of_isLipschitzDomainWith
       eLpNorm (W1p.value u) s (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) ≤ C * ‖u‖ₑ := by
   rcases le_total s p with hsp | hps'
   · -- Below `p`, Hölder's inequality on the set `Ω` of finite measure suffices.
-    exact W1p.exists_eLpNorm_value_le_of_ae_eq hb.measure_lt_top.ne hsp W1p.valueL
-      fun u => by rw [W1p.valueL_apply]
+    exact W1p.exists_eLpNorm_value_le_of_ae_eq hb.measure_lt_top.ne hsp W1p.value
+      fun _ => .rfl
   -- Above `p`, extend to the whole space and use the interior estimate on `Ω`.
   have hC : ∃ C : ℝ≥0, ∀ v : W1p volume (⊤ : Opens (WithLp 2 (ℝ × E))) p,
       eLpNorm (W1p.value v) s (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) ≤ C * ‖v‖ₑ := by

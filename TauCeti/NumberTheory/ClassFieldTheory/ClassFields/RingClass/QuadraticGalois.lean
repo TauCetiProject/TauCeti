@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Xiangmiao Yin. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Xiangmiao Yin
+Authors: The Tau Ceti contributors
 -/
 module
 
@@ -18,12 +18,15 @@ kernel on ideals prime to its conductor. Relative Artin reciprocity then makes r
 degree one uniform above rational primes away from the index. Chebotarev gives normality
 over the rationals. Every order of a quadratic number field is invariant.
 
+## Provenance
+
+* Xiangmiao Yin, [ring class field normality](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/Theorem11_1/ClassField.lean#L114-L122).
+  The argument adapts the order and conjugation invariance in that formalization and
+  detects normality here using residue degrees.
+
 ## References
 
 * David A. Cox, *Primes of the Form x² + ny²*, §9, Lemma 9.3 (normality).
-* SmwYin/XYin, [ring class field normality](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/Theorem11_1/ClassField.lean#L114-L122).
-  The argument adapts the order and conjugation invariance in that formalization and
-  detects normality here using residue degrees.
 -/
 
 public section

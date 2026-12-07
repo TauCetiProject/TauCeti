@@ -268,7 +268,9 @@ def coordinateHomAddEquiv (A D : FiniteRankAtlas 𝕜 X) :
 
 /-! ### Invertibility of atlas morphisms -/
 
-private theorem continuous_inv_of_bijective {A D : FiniteRankAtlas 𝕜 X}
+/-- If an atlas morphism is bijective on every fibre, then the inverses of its fibre maps form a
+continuous map of total spaces. -/
+theorem continuous_inv_of_bijective {A D : FiniteRankAtlas 𝕜 X}
     (f : A ⟶ D) (hf : ∀ x, Function.Bijective (f.fiberMap x)) :
     Continuous fun p : TotalSpace Unit D.Fiber ↦
       (⟨p.proj, (LinearEquiv.ofBijective (f.fiberMap p.proj) (hf p.proj)).symm p.snd⟩ :

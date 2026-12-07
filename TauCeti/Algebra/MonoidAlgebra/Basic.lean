@@ -80,8 +80,9 @@ none of the further theory built on it.
   `MonoidAlgebra.equivariantOfLinearOfComm`.
 * `MonoidAlgebra.lift_apply_eq_sum`: over a finite monoid, `lift F x` is the finite sum
   `∑ m, x_m • F m`.
-* `MonoidAlgebra.coeff_curryAlgEquiv_symm` and `AddMonoidAlgebra.coeff_curryAlgEquiv_symm`:
-  reading coefficients of an uncurried nested monoid algebra element.
+* `MonoidAlgebra.coeff_curryAlgEquiv_symm`, `AddMonoidAlgebra.coeff_curryAlgEquiv_symm`,
+  `MonoidAlgebra.coeff_coeff_curryAlgEquiv`, and `AddMonoidAlgebra.coeff_coeff_curryAlgEquiv`:
+  reading coefficients across `curryAlgEquiv` and its inverse.
 * `MonoidAlgebra.coeff_mul_eq_sum`: the coefficients of a product in the group algebra of a finite
   group, as a convolution.
 * `MonoidAlgebra.single_one_add_single_eq_single_inv_add_single_one_iff`: in a group ring, for
@@ -594,6 +595,15 @@ theorem coeff_curryAlgEquiv_symm {R A M N : Type*} [CommSemiring R] [Semiring A]
   change (curryAddEquiv.symm x).coeff (m, n) = (x.coeff m).coeff n
   rw [curryAddEquiv]
   simp [Finsupp.curryAddEquiv_symm_apply, Finsupp.uncurry_apply_pair]
+
+/-- The `(m, n)`-nested coefficient of `MonoidAlgebra.curryAlgEquiv R x` is `x.coeff (m, n)`. -/
+@[to_additive (attr := simp) (dont_translate := R A)
+/-- The `(m, n)`-nested coefficient of `AddMonoidAlgebra.curryAlgEquiv R x` is
+`x.coeff (m, n)`. -/]
+theorem coeff_coeff_curryAlgEquiv {R A M N : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [Monoid M] [Monoid N] (x : A[M × N]) (m : M) (n : N) :
+    ((curryAlgEquiv R x).coeff m).coeff n = x.coeff (m, n) := by
+  simpa using (coeff_curryAlgEquiv_symm (R := R) (curryAlgEquiv R x) m n).symm
 
 end MonoidAlgebra
 

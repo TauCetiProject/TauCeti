@@ -44,6 +44,8 @@ this is what the functoriality `NonabelianH1.map` along homomorphisms requires.
   sheaf of points, whose underlying sheaf of sets is represented by the group object
   (`uliftYonedaGrpObjRepresentableBy`). Its sections over `U`, and those of its restriction to
   the slice over `T` (`uliftYonedaGrpOverObjEquiv`), are the morphisms `U ⟶ G`.
+* `CategoryTheory.GrothendieckTopology.isMulCommutative_uliftYonedaGrp_obj_obj`: the sheaf of
+  points of a commutative group object has commutative groups of sections.
 * `CategoryTheory.GrothendieckTopology.uliftYonedaMulActionSheaf`: the sheaf of points of an
   object with an action of `G`, with the action of the sheaf of points of `G`, represented by the
   object (`uliftYonedaMulActionSheafRepresentableBy`).
@@ -123,6 +125,13 @@ variable {J}
 noncomputable def uliftYonedaGrpObjEquiv (G : Grp C) (T : Cᵒᵖ) :
     (J.uliftYonedaGrp.{w}.obj G).obj.obj T ≃* (unop T ⟶ G.X) :=
   MulEquiv.ulift
+
+/-- The groups of sections of the sheaf of points of a commutative group object are commutative. -/
+instance isMulCommutative_uliftYonedaGrp_obj_obj [BraidedCategory C] (G : Grp C)
+    [IsCommMonObj G.X] (T : Cᵒᵖ) : IsMulCommutative ((J.uliftYonedaGrp.{w}.obj G).obj.obj T) :=
+  ⟨⟨fun a b ↦ (uliftYonedaGrpObjEquiv G T).injective (by
+    rw [map_mul, map_mul]
+    exact mul_comm _ _)⟩⟩
 
 /-- Restriction of sections of the sheaf of points is precomposition. -/
 @[simp]
@@ -267,7 +276,8 @@ the sections over `T` are the morphisms `T ⟶ X`, on which `T ⟶ G` acts throu
 `G` on `X`.
 
 Use `toTorsorSectionEquiv` to identify its sections with morphisms into `X`, and
-`toTorsorSectionEquiv_map` and `toTorsorSectionEquiv_smul` for restriction and the action. -/
+`toTorsorSectionEquiv_map` and `toTorsorSectionEquiv_smul` (or `toTorsorSectionEquiv_symm_map` and
+`toTorsorSectionEquiv_symm_smul`) for restriction and the action. -/
 noncomputable def toTorsor (h : J.IsTorsor G X) :
     Sheaf.Torsor (J.uliftYonedaGrp.{w}.obj G) where
   sheaf := J.uliftYoneda.{w}.obj X
@@ -309,6 +319,26 @@ lemma toTorsorSectionEquiv_smul {T : Cᵒᵖ} (g : (J.uliftYonedaGrp.{w}.obj G).
     (x : (toTorsor.{w} h).sheaf.obj.obj T) :
     h.toTorsorSectionEquiv T (g • x) = uliftYonedaGrpObjEquiv G T g • h.toTorsorSectionEquiv T x :=
   uliftYonedaMulActionSheafSectionEquiv_smul G X g x
+
+/-- The section of the torsor of points given by `f ≫ x` is the restriction along `f` of the
+section given by `x`. -/
+@[simp]
+lemma toTorsorSectionEquiv_symm_map {T T' : Cᵒᵖ} (f : T ⟶ T') (x : unop T ⟶ X) :
+    (toTorsor.{w} h).sheaf.obj.map f ((h.toTorsorSectionEquiv T).symm x) =
+      (h.toTorsorSectionEquiv T').symm (f.unop ≫ x) :=
+  (h.toTorsorSectionEquiv T').injective (by
+    rw [toTorsorSectionEquiv_map, Equiv.apply_symm_apply, Equiv.apply_symm_apply])
+
+/-- The section of the torsor of points given by `g • x`, for points `g : T ⟶ G` and `x : T ⟶ X`,
+is the action of the section of the sheaf of points of `G` given by `g` on the section given by
+`x`. -/
+@[simp]
+lemma toTorsorSectionEquiv_symm_smul {T : Cᵒᵖ} (g : unop T ⟶ G.X) (x : unop T ⟶ X) :
+    (toTorsorSectionEquiv.{w} h T).symm (g • x) =
+      (uliftYonedaGrpObjEquiv (J := J) G T).symm g • (h.toTorsorSectionEquiv T).symm x :=
+  (h.toTorsorSectionEquiv T).injective (by
+    rw [toTorsorSectionEquiv_smul, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
+      MulEquiv.apply_symm_apply])
 
 /-- The sections over `T` of the torsor of points of `X` are those of the sheaf of points of `X`
 with its action; on morphisms into `X` this is the identity. It commutes with restriction

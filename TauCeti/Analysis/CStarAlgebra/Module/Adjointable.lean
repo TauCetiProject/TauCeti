@@ -72,6 +72,9 @@ generation, nor nontriviality of the modules is assumed; in particular the zero 
   `x : E`, with no prior self-adjointness hypothesis.
 * `TauCeti.AdjointableMap.inner_map_map_le_norm_sq_smul`: Paschke's inequality
   `⟪T x, T x⟫_A ≤ ‖T‖ ^ 2 • ⟪x, x⟫_A` for any `T : AdjointableMap A E F`.
+* `TauCeti.AdjointableMap.isStrictlyPositive_self_comp_adjoint_iff`: `S : AdjointableMap A E F`
+  into a complete module `F` has an adjointable right inverse if and only if `S ∘ S*` is
+  invertible and positive.
 * `TauCeti.AdjointableMap.isClosed_range_of_isIdempotentElem` and
   `TauCeti.AdjointableMap.inner_eq_add_inner_one_sub_of_isStarProjection`: closed range for
   adjointable idempotents and orthogonal inner-product decomposition for adjointable star
@@ -1054,6 +1057,32 @@ theorem inner_map_map_le_norm_sq_smul (T : AdjointableMap A E F) (x : E) :
   simpa only [toContinuousLinearMap_apply, norm_toContinuousLinearMap] using
     CStarModule.inner_map_map_le_norm_sq_smul T.toContinuousLinearMap
       (fun a y ↦ by simpa only [toContinuousLinearMap_apply] using T.map_smul_coeff a y) x
+
+/-- An adjointable map `S : E → F` into a complete Hilbert C⋆-module has an adjointable right
+inverse if and only if `S ∘ S*` is strictly positive, that is positive and invertible, in the
+C⋆-algebra `L_A(F)`. -/
+theorem isStrictlyPositive_self_comp_adjoint_iff [CompleteSpace F] {S : AdjointableMap A E F} :
+    IsStrictlyPositive (S.comp S.adjoint) ↔ ∃ R : AdjointableMap A F E, S.comp R = .id A F := by
+  refine ⟨fun h ↦ ⟨S.adjoint.comp ↑h.isUnit.unit⁻¹, ?_⟩, fun ⟨R, hR⟩ ↦ ?_⟩
+  · rw [← comp_assoc, ← mul_def, IsUnit.mul_val_inv, one_def]
+  nontriviality AdjointableMap A F F
+  -- Every `z` is `R* (S* z)`, so Paschke's inequality gives `⟪z, z⟫_A ≤ ‖R‖² • ⟪z, S S* z⟫_A`.
+  have hle : (1 : AdjointableMap A F F) ≤ ‖R‖ ^ 2 • S.comp S.adjoint := by
+    refine le_iff_forall_inner_le.mpr fun z ↦ ?_
+    have hz : R.adjoint (S.adjoint z) = z := by
+      rw [← comp_apply, ← adjoint_comp, hR, adjoint_id, id_apply]
+    calc inner A z ((1 : AdjointableMap A F F) z)
+        = inner A (R.adjoint (S.adjoint z)) (R.adjoint (S.adjoint z)) := by
+          rw [hz, one_apply_eq_self]
+      _ ≤ ‖R‖ ^ 2 • inner A (S.adjoint z) (S.adjoint z) := by
+          simpa only [norm_adjoint] using inner_map_map_le_norm_sq_smul R.adjoint (S.adjoint z)
+      _ = inner A z ((‖R‖ ^ 2 • S.comp S.adjoint) z) := by
+          rw [smul_apply, comp_apply, CStarModule.inner_smul_right_real, adjoint_inner_left]
+  have hpos : IsStrictlyPositive (‖R‖ ^ 2 • S.comp S.adjoint) := isStrictlyPositive_one.of_le hle
+  have hR : ‖R‖ ^ 2 ≠ 0 := fun h0 ↦
+    not_isUnit_zero (M₀ := AdjointableMap A F F) (by simpa [h0] using hpos.isUnit)
+  have h := hpos.smul (inv_pos.mpr ((sq_nonneg _).lt_of_ne' hR))
+  rwa [inv_smul_smul₀ hR] at h
 
 section RightOrder
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.ComplexPairing
 public import TauCeti.Analysis.Distribution.LinearEquiv
+public import TauCeti.Analysis.Distribution.SmulLeft
 public import TauCeti.Analysis.Distribution.TestFunction.Prod
 public import TauCeti.Topology.Sets.Opens.Prod
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
@@ -70,6 +71,8 @@ supports. The tensor product of the point masses at `a` and `b` is the point mas
 * `Distribution.transportCLM_prodComm_tensorProduct`: commutativity, `(T ⊗ S) ∘ swap = S ⊗ T`.
 * `Distribution.restrictCLM_tensorProduct`: locality, the restriction of `S ⊗ T` is the tensor
   product of the restrictions.
+* `Distribution.smulLeftCLMOfContDiffOn_tensorProduct`: multiplying `S ⊗ T` by `(x, y) ↦ f x g y`
+  gives `f S ⊗ g T`.
 * `Distribution.mapCLM_conj_tensorProduct`: the conjugate of `S ⊗ T` is the tensor product of the
   conjugates.
 
@@ -594,6 +597,31 @@ theorem restrictCLM_tensorProduct_prod :
       S.tensorProduct T hV := by
   rw [restrictCLM_tensorProduct S T _ le_rfl le_rfl
     (fun p hp ↦ Opens.mem_prod.2 (hV hp)) hV, restrictCLM_self, restrictCLM_self]
+
+/-- **Products of a tensor product with smooth functions.** On a product `V = Ω ×ˢ O`, multiplying
+`S ⊗ T` by a function `h` with `h (x, y) = f x * g y` on `V`, where `f` and `g` are smooth on `Ω`
+and `O`, gives the tensor product `f S ⊗ g T`. -/
+theorem smulLeftCLMOfContDiffOn_tensorProduct [FiniteDimensional ℝ E] [FiniteDimensional ℝ D]
+    (hV : (V : Set (E × D)) = (Ω : Set E) ×ˢ (O : Set D)) {f : E → ℝ} {g : D → ℝ}
+    {h : E × D → ℝ} (hf : ContDiffOn ℝ ∞ f Ω) (hg : ContDiffOn ℝ ∞ g O) (hh : ContDiffOn ℝ ∞ h V)
+    (hfg : ∀ p ∈ V, h p = f p.1 * g p.2) :
+    smulLeftCLMOfContDiffOn hh (S.tensorProduct T hV.subset) =
+      (smulLeftCLMOfContDiffOn hf S).tensorProduct (smulLeftCLMOfContDiffOn hg T) hV.subset := by
+  refine (tensorProduct_eq _ _ hV fun φ ψ ↦ ?_).symm
+  rw [smulLeftCLMOfContDiffOn_apply, smulLeftCLMOfContDiffOn_apply,
+    smulLeftCLMOfContDiffOn_apply,
+    ← tensorProduct_prodSMulCLM S T hV.subset _ hV.symm.subset]
+  congr 1
+  ext p
+  simp only [TestFunction.smulLeftCLMOfContDiffOn_apply, prodSMulCLM_apply, smul_eq_mul]
+  by_cases hp : p ∈ (V : Set (E × D))
+  · rw [hfg p hp]
+    ring
+  · -- Off `V = Ω ×ˢ O`, one of the factors of the tensor product of test functions vanishes.
+    rw [hV, mem_prod, not_and_or] at hp
+    rcases hp with hp | hp
+    · simp [φ.zero_on_compl hp]
+    · simp [ψ.zero_on_compl hp]
 
 /-- **Conjugation of a tensor product.** The complex conjugate of `S ⊗ T` is the tensor product of
 the complex conjugates of `S` and `T`. In particular the tensor product of real distributions is

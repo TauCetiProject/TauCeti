@@ -265,6 +265,23 @@ theorem hasCompactSupport_cutoffPushforward (φ : 𝓓(⟨e.target, e.open_targe
     (h : C^∞⟮𝓘(ℝ, E), M; ℝ⟯) : HasCompactSupport (e.cutoffPushforward he φ h : E → ℝ) :=
   funext (e.cutoffPushforward_apply he φ h) ▸ φ.hasCompactSupport.mul_right
 
+/-- Near a point `x` of the chart source such that the cutoff `θ` is `1` near `e x`, the pullback
+`(θ g) ∘ e` is `g ∘ e`. -/
+theorem cutoffPullback_eventuallyEq {θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {x : M}
+    (hx : x ∈ e.source) (hθ : (θ : E → ℝ) =ᶠ[𝓝 (e x)] 1) (g : C^∞⟮𝓘(ℝ, E), E; ℝ⟯) :
+    (e.cutoffPullback he θ g : M → ℝ) =ᶠ[𝓝 x] (g : E → ℝ) ∘ e := by
+  filter_upwards [e.open_source.mem_nhds hx, (e.continuousAt hx).eventually hθ] with x' hx' hθx'
+  rw [cutoffPullback_apply_of_mem he _ _ hx', Function.comp_apply, hθx', Pi.one_apply, one_mul]
+
+omit [T2Space M] in
+/-- Near a point `y` such that the cutoff `θ` is `1` near `y`, the pushforward `θ · (h ∘ e⁻¹)` is
+`h ∘ e⁻¹`. -/
+theorem cutoffPushforward_eventuallyEq {θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {y : E}
+    (hθ : (θ : E → ℝ) =ᶠ[𝓝 y] 1) (h : C^∞⟮𝓘(ℝ, E), M; ℝ⟯) :
+    (e.cutoffPushforward he θ h : E → ℝ) =ᶠ[𝓝 y] (h : M → ℝ) ∘ e.symm := by
+  filter_upwards [hθ] with z hz
+  rw [cutoffPushforward_apply, hz, Pi.one_apply, one_mul, Function.comp_apply]
+
 /-- **Functions supported in a chart are cutoffs.** A smooth function `g` on `M` with compact
 support in the chart source is the pullback `ρ ∘ e`, extended by `0`, of a cutoff `ρ` with compact
 support in the chart target. This turns a partition of unity subordinate to chart sources into
@@ -457,11 +474,7 @@ theorem mvfderiv_cutoffPullback {χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
     mvfderiv 𝓘(ℝ, E) (e.cutoffPullback he χ g) (e.symm x) =
       (mvfderiv 𝓘(ℝ, E) g x).comp (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e (e.symm x)) := by
   have hxs : e.symm x ∈ e.source := e.map_target hx
-  have hχ' : ∀ᶠ z in 𝓝 (e.symm x), χ (e z) = 1 :=
-    (e.continuousAt hxs).eventually (by rwa [e.right_inv hx])
-  have hev : (e.cutoffPullback he χ g : M → ℝ) =ᶠ[𝓝 (e.symm x)] g ∘ e := by
-    filter_upwards [e.open_source.mem_nhds hxs, hχ'] with z hz hχz
-    rw [cutoffPullback_apply_of_mem he _ _ hz, hχz, one_mul, Function.comp_apply]
+  have hev := e.cutoffPullback_eventuallyEq he hxs (by rwa [e.right_inv hx]) g
   ext v
   rw [hev.mvfderiv_eq, mvfderiv_comp_apply_of_eq _
     (g.contMDiff.mdifferentiable (by simp)).mdifferentiableAt
@@ -579,6 +592,20 @@ theorem complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subs
   simp only [ContMDiffMap.coe_mul, Pi.mul_apply, complexCutoffPullback_one_apply,
     ← Complex.ofReal_mul, cutoffPullback_one_mul_cutoffPullback_one_of_tsupport_subset he hχ]
 
+/-- A cutoff `χ` equal to `1` on the support of `ψ` is absorbed by `ψ`, both read on `M` through the
+chart: `ψ · (χ f) ∘ e = (ψ f) ∘ e`. -/
+theorem complexCutoffPullback_one_mul_complexCutoffPullback_of_tsupport_subset
+    {ψ χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hχ : tsupport ψ ⊆ χ ⁻¹' {1})
+    (f : C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, ℂ), ℂ⟯) :
+    e.complexCutoffPullback he ψ 1 * e.complexCutoffPullback he χ f =
+      e.complexCutoffPullback he ψ f := by
+  ext p
+  by_cases hp : p ∈ e.source
+  · simp only [ContMDiffMap.coe_mul, Pi.mul_apply, complexCutoffPullback_apply_of_mem he _ _ hp,
+      ContMDiffMap.coe_one, Pi.one_apply, smul_one_mul, smul_smul]
+    rw [mul_comm, mul_eq_right_of_ne_zero_imp_eq_one fun h ↦ hχ (subset_tsupport _ h)]
+  · simp [complexCutoffPullback_apply_of_notMem he _ _ hp]
+
 /-- The complex pullback `(ψ f) ∘ e` is supported in the image under the inverse of the chart of
 the common support of `ψ` and `f`, a compact subset of the chart target. -/
 theorem tsupport_complexCutoffPullback_subset_inter (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
@@ -673,6 +700,27 @@ theorem complexChartCompression_mulLeft_comp_of_eq_one {φ ψ θ : 𝓓(⟨e.tar
   have hyt : y ∈ e.target := φ.tsupport_subset (subset_tsupport _ hy)
   simp [complexCutoffPullback_apply_of_mem he _ _ (e.map_target hyt), e.right_inv hyt,
     hθ y (subset_tsupport _ hy)]
+
+/-- Localizing an operator `D` by cutoffs `φ` and `ψ` read on `M`, as `u ↦ φ · D (ψ u)`, turns its
+chart compression by cutoffs `φ₀` and `ψ₀` equal to `1` on the supports of `φ` and `ψ` into its
+chart compression by `φ` and `ψ`. -/
+theorem complexChartCompression_mulLeft_comp_comp_mulLeft_of_eq_one
+    {φ ψ φ₀ ψ₀ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hφ₀ : ∀ y ∈ tsupport φ, φ₀ y = 1)
+    (hψ₀ : ∀ y ∈ tsupport ψ, ψ₀ y = 1)
+    (D : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    e.complexChartCompression he φ₀ ψ₀ (LinearMap.mulLeft ℂ (e.complexCutoffPullback he φ 1) ∘ₗ
+        D ∘ₗ LinearMap.mulLeft ℂ (e.complexCutoffPullback he ψ 1)) =
+      e.complexChartCompression he φ ψ D := by
+  ext f y
+  simp only [complexChartCompression_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply,
+    complexCutoffPullback_one_mul_complexCutoffPullback_of_tsupport_subset he hψ₀,
+    ContMDiffMap.coe_mul, Pi.mul_apply]
+  by_cases hy : y ∈ e.target
+  · rw [complexCutoffPullback_apply_of_mem he _ _ (e.map_target hy), e.right_inv hy,
+      ContMDiffMap.coe_one, Pi.one_apply, smul_one_mul, smul_smul,
+      mul_eq_right_of_ne_zero_imp_eq_one fun h ↦ hφ₀ y (subset_tsupport _ h)]
+  · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hy (φ.tsupport_subset h),
+      image_eq_zero_of_notMem_tsupport fun h ↦ hy (φ₀.tsupport_subset h), zero_smul, zero_smul]
 
 /-- The chart compression of the complexification of a real-linear operator `D` on the
 real-valued smooth functions on `M` is the complexification of the chart compression of `D`. -/

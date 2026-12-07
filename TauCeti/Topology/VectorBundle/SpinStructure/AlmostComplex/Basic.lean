@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.UnitaryLift
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.ComplexStructure
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
+import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Determinant
 
 /-!
 # The canonical `Spinᶜ` structure of a complex structure on a rank-four bundle
@@ -22,8 +23,18 @@ continuous homomorphism `U(ℝ⁴, J₀) → Spinᶜ(4)` lifting the inclusion a
 homomorphism `Spinᶜ(4) → SO(4)`. It is defined relative to the chosen model complex structure `J₀`
 and a chosen unitary frame `e` of `J₀`. It does not depend on `e`
 (`TauCeti.OrthonormalFrameBundle.canonicalSpinCStructure_eq_canonicalSpinCStructure`), because
-the lift does not (`TauCeti.unitarySpinCLift_eq_unitarySpinCLift`); the comparison of the
-structures defined by different model complex structures `J₀` is not treated here.
+the lift does not (`TauCeti.unitarySpinCLift_eq_unitarySpinCLift`).
+
+Up to equivalence it depends on `J₀` only through the orientation of its unitary frames. If `e'`
+is a unitary frame of another model `J₀'` and `g` is the orthogonal transformation of `ℝ⁴` with
+`g eᵢ = e'ᵢ`, then `J₀' = g J₀ g⁻¹`, the unitary frames `p` of `J₀` correspond to the unitary
+frames `p ∘ g⁻¹` of `J₀'` (`TauCeti.OrthonormalFrameBundle.unitaryFrameChange`), and the two lifts
+of the unitary groups are conjugate by any `a ∈ Spinᶜ(4)` with rotation `g`
+(`TauCeti.unitarySpinCLift_mul_eq_mul_unitarySpinCLift`). So `[p, 1] ↦ [p ∘ g⁻¹, 1] • a` is an
+equivalence of the two canonical `Spinᶜ` structures
+(`TauCeti.OrthonormalFrameBundle.canonicalSpinCStructureEquiv`). Such an `a` exists when `e` and
+`e'` have the same orientation, since `g` is then a rotation
+(`TauCeti.OrthonormalFrameBundle.nonempty_equiv_canonicalSpinCStructure`).
 
 The homomorphism is `TauCeti.unitarySpinCLift`, built in
 `TauCeti.LinearAlgebra.CliffordAlgebra.Spin.UnitaryLift` and shown continuous in
@@ -51,6 +62,10 @@ with the anticanonical line `Λ²_ℂ (E, J)` as line bundles in
 
 * `TauCeti.OrthonormalFrameBundle.canonicalSpinCStructure_eq_canonicalSpinCStructure`: the
   canonical `Spinᶜ` structure does not depend on the unitary frame `e`.
+* `TauCeti.OrthonormalFrameBundle.canonicalSpinCStructureEquiv`,
+  `TauCeti.OrthonormalFrameBundle.nonempty_equiv_canonicalSpinCStructure`: the canonical `Spinᶜ`
+  structures defined with two model complex structures and unitary frames of the same orientation
+  are equivalent.
 * `TauCeti.OrthonormalFrameBundle.toFrame_canonicalSpinCStructureInl`,
   `TauCeti.OrthonormalFrameBundle.frameAt_canonicalSpinCStructureInl`: the frame of the point
   `[p, 1]` (`TauCeti.OrthonormalFrameBundle.canonicalSpinCStructureInl`) in the canonical `Spinᶜ`
@@ -171,6 +186,93 @@ theorem division_canonicalSpinCStructureInl {x : X} (p q : (unitaryFrameLift hJ 
       unitarySpinCLift hJ₀ e h₀ h₂
         (PrincipalBundle.division (Subgroup.centralizer {J₀}) p q) :=
   PrincipalBundle.Extend.division_inl _ (continuous_unitarySpinCLift hJ₀ e h₀ h₂) p q
+
+/-! ### Changing the model complex structure -/
+
+section ChangeComplexStructure
+
+variable {J₀' : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))}
+  (hJ₀' : ∀ v, (J₀' : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
+    ((J₀' : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) v) = -v)
+  (e' : OrthonormalBasis (Fin 4) ℝ (EuclideanSpace ℝ (Fin 4)))
+  (h₀' : (J₀' : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e' 0) = e' 1)
+  (h₂' : (J₀' : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e' 2) = e' 3)
+  {g : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))}
+  (hg : ∀ i, (g : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e i) = e' i)
+
+variable {a : spinCGroup (realCliffordForm 4 0) (nondegenerate_realCliffordForm 4 0).ne_zero}
+  (ha : (spinCGroup.toSpecialOrthogonal (realCliffordForm 4 0) _ a :
+    (Fin (4 + 0) → ℝ) ≃ₗ[ℝ] (Fin (4 + 0) → ℝ)) = euclideanLinearEquivHom ℝ (Fin 4) g)
+
+/-- **The canonical `Spinᶜ` structures of two model complex structures are equivalent.** Let `e`
+be a unitary frame of the model complex structure `J₀`, `e'` one of `J₀'`, and `g` the orthogonal
+transformation of `ℝ⁴` with `g eᵢ = e'ᵢ`, so that `J₀' = g J₀ g⁻¹`. For an element `a` of
+`Spinᶜ(4)` whose rotation is `g`, the canonical `Spinᶜ` structures of `J` defined with the models
+`(J₀, e)` and `(J₀', e')` are equivalent by `[p, 1] ↦ [p ∘ g⁻¹, 1] • a`
+(`TauCeti.OrthonormalFrameBundle.canonicalSpinCStructureEquiv_toEquiv_inl`): a unitary frame `p`
+of `J₀` gives the unitary frame `p ∘ g⁻¹` of `J₀'`, and `a` turns it back into `p`. Such an `a`
+exists exactly when `g` is a rotation, that is when `e` and `e'` have the same orientation
+(`TauCeti.OrthonormalFrameBundle.nonempty_equiv_canonicalSpinCStructure`). -/
+noncomputable def canonicalSpinCStructureEquiv :
+    (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).Equiv
+      (canonicalSpinCStructure hJ hJ₂ hJ₀' hF e' h₀' h₂') :=
+  (unitaryFrameLift hJ hJ₂ hJ₀ hF).extendSpinCEquivOfEquivariant (unitarySpinCLift hJ₀ e h₀ h₂)
+    (continuous_unitarySpinCLift hJ₀ e h₀ h₂)
+    (toSpecialOrthogonal_comp_unitarySpinCLift hJ₀ e h₀ h₂)
+    _ (fun _ p ↦ op a • canonicalSpinCStructureInl hJ hJ₂ hJ₀' hF e' h₀' h₂'
+        (unitaryFrameChange hJ hJ₂ hJ₀ hF e h₀ h₂ hJ₀' e' h₀' h₂' hg p))
+    (fun x p h ↦ by
+      -- `h` acts as `g h g⁻¹` on the frames of `J₀'`, and `σ'(g h g⁻¹) a = a σ(h)`.
+      rw [unitaryFrameChange_smul, canonicalSpinCStructureInl_smul, smul_smul, smul_smul, ← op_mul,
+        ← op_mul, unitarySpinCLift_mul_eq_mul_unitarySpinCLift hJ₀ e h₀ h₂ hJ₀' e' h₀' h₂' hg ha
+          (h := h) (h' := ⟨_, e.mul_mul_inv_mem_centralizer hJ₀ h₀ h₂ e' hJ₀' h₀' h₂' hg h⟩)
+          (inv_mul_cancel_right _ _)])
+    ((continuous_canonicalSpinCStructureInl hJ hJ₂ hJ₀' hF e' h₀' h₂').comp
+      (continuous_unitaryFrameChange hJ hJ₂ hJ₀ hF e h₀ h₂ hJ₀' e' h₀' h₂' hg) |>.totalSpaceMk_smul
+        continuous_const)
+    (fun x p ↦ by
+      -- The frame of `[p ∘ g⁻¹, 1] • a` is `p ∘ g⁻¹ ∘ g = p`.
+      rw [OrthonormalFrameLift.toFrame_mk, OrthonormalFrameLift.toFrame_mk,
+        OrthonormalFrameBundle.mk_eq_mk_iff, frameAt_unitaryFrameLift]
+      refine LinearIsometryEquiv.ext fun w ↦ ?_
+      rw [← WithLp.toLp_ofLp (p := 2) w, OrthonormalFrameLift.frameAt_smul,
+        frameAt_canonicalSpinCStructureInl, val_unitaryFrameChange, Fiber.frame_smul_apply, unop_op]
+      simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, ha, euclideanLinearEquivHom_apply,
+        WithLp.toLp_ofLp, Unitary.inv_apply_apply])
+
+/-- The equivalence `canonicalSpinCStructureEquiv` sends `[p, 1]` to `[q, 1] • a`, where `q` is the
+unitary frame `p ∘ g⁻¹` of `J₀'`. -/
+theorem canonicalSpinCStructureEquiv_toEquiv_inl {x : X}
+    (p : (unitaryFrameLift hJ hJ₂ hJ₀ hF).P x) (q : (unitaryFrameLift hJ hJ₂ hJ₀' hF).P x)
+    (hq : q.val = op g⁻¹ • p.val) :
+    (canonicalSpinCStructureEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ hJ₀' e' h₀' h₂' hg ha).toEquiv x
+        (canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF e h₀ h₂ p) =
+      op a • canonicalSpinCStructureInl hJ hJ₂ hJ₀' hF e' h₀' h₂' q := by
+  obtain rfl : q = unitaryFrameChange hJ hJ₂ hJ₀ hF e h₀ h₂ hJ₀' e' h₀' h₂' hg p :=
+    Subtype.ext (by rw [hq, val_unitaryFrameChange])
+  exact OrthonormalFrameLift.extendSpinCEquivOfEquivariant_toEquiv_inl _ _ _ _ _ _ _ _ _ x p
+
+/-- **The canonical `Spinᶜ` structure does not depend on the model complex structure among models
+inducing the same orientation.** For
+unitary frames `e` of `J₀` and `e'` of `J₀'` with the same orientation, the canonical `Spinᶜ`
+structures of `J` defined with the models `(J₀, e)` and `(J₀', e')` are equivalent
+(`TauCeti.OrthonormalFrameBundle.canonicalSpinCStructureEquiv`). -/
+theorem nonempty_equiv_canonicalSpinCStructure
+    (h : e.toBasis.orientation = e'.toBasis.orientation) :
+    Nonempty ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).Equiv
+      (canonicalSpinCStructure hJ hJ₂ hJ₀' hF e' h₀' h₂')) := by
+  -- The orthogonal transformation carrying `e` to `e'` is a rotation, so it lifts to `Spinᶜ(4)`.
+  set g := Unitary.linearIsometryEquiv.symm (e.equiv e' (Equiv.refl (Fin 4)))
+  have hg (i : Fin 4) : (g : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e i) =
+      e' i := by
+    simp [g]
+  have hdet : (g : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)).det = 1 :=
+    (e.det_equiv_refl e').trans (e.det_to_matrix_orthonormalBasis_of_same_orientation e' h)
+  obtain ⟨a, ha⟩ := spinCGroup.exists_toSpecialOrthogonal_eq_euclideanLinearEquivHom
+    (mem_specialOrthogonalGroup_iff.2 hdet)
+  exact ⟨canonicalSpinCStructureEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ hJ₀' e' h₀' h₂' hg ha⟩
+
+end ChangeComplexStructure
 
 end OrthonormalFrameBundle
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.EnergyForm.LowerOrder
 public import TauCeti.Analysis.PDE.Parabolic.Existence
+import TauCeti.Analysis.InnerProductSpace.Renorming
 import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.PDE.EnergyForm.InverseCoercive
 import TauCeti.Analysis.PDE.Parabolic.EnergyEstimate.Basic
@@ -115,6 +116,8 @@ to the `L²` forcing is square integrable in time by Pettis' theorem
   `TauCeti.PDE.ae_eq_of_hasWeakLineDerivOn_gelfandDual_energyFormH1`: uniqueness of weak
   solutions, for the continuous `L²(Ω)`-valued representative at every time and for the
   `H¹₀(Ω)`-valued solution almost everywhere.
+* `TauCeti.PDE.memLp_of_ae_add_energyFormH1_eq`: the forcing `f = u' + A u` of a weak solution
+  lies in `L²(t₀, t₁; H⁻¹(Ω))`.
 * `TauCeti.PDE.exists_memLp_hasWeakLineDerivOn_valueL_energyFormH1_of_isSymm`: time regularity,
   `∂ₜu ∈ L²(t₀, t₁; L²(Ω))` and `u ∈ C([t₀, t₁]; H¹₀(Ω))`, for time-independent coefficients with
   symmetric principal part.
@@ -333,7 +336,8 @@ include ht in
 forms of `L(t)` are represented by operators `A(t)` satisfying the hypotheses of the abstract
 theorems on `u' + A(t) u = f`, such as the uniqueness theorems
 `TauCeti.HasWeakLineDerivOn.eqOn_of_gelfandDual` and
-`TauCeti.HasWeakLineDerivOn.ae_eq_of_gelfandDual`: for almost every `t`,
+`TauCeti.HasWeakLineDerivOn.ae_eq_of_gelfandDual`: `t ↦ A(t) u v` is a.e. strongly measurable
+for all `u v`, and for almost every `t`,
 `‖A(t)‖ ≤ Λ + |β| + |γ|` and Gårding's inequality holds with the constants `λ/2 > 0` and
 `λ/2 + |γ| + β²/(2λ) ≥ 0`. A weak solution satisfies `u' + A(t) u = f` by
 `TauCeti.PDE.ae_add_apply_eq_of_energyFormH1`. -/
@@ -342,6 +346,8 @@ theorem exists_garding_energyFormH1_of_lt :
       0 < lam / 2 ∧ 0 ≤ lam / 2 + |gamma| + beta ^ 2 / (2 * lam) ∧
       (∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ u v : W1p0 mu Omega 2,
         A t u v = energyFormH1 (a t) (b t) (c t) (u : W1p mu Omega 2) (v : W1p mu Omega 2)) ∧
+      (∀ u v : W1p0 mu Omega 2,
+        AEStronglyMeasurable (fun t ↦ A t u v) (volume.restrict (Ioo t₀ t₁))) ∧
       (∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ‖A t‖ ≤ Lam + |beta| + |gamma|) ∧
       (∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ v : W1p0 mu Omega 2,
         lam / 2 * ‖v‖ ^ 2 - (lam / 2 + |gamma| + beta ^ 2 / (2 * lam)) * ‖W1p0.valueL v‖ ^ 2 ≤
@@ -349,7 +355,9 @@ theorem exists_garding_energyFormH1_of_lt :
   -- `have` then `obtain`: destructuring the application directly times out in elaboration.
   have hA := exists_ae_apply_eq_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound
   obtain ⟨hlam, hLam, A, hA_apply⟩ := hA
-  refine ⟨A, half_pos hlam, by positivity, hA_apply, ?_, ?_⟩
+  refine ⟨A, half_pos hlam, by positivity, hA_apply, fun u v ↦ ?_, ?_, ?_⟩
+  · exact (aestronglyMeasurable_energyFormH1 ha hb hc _ _).congr
+      (by filter_upwards [hA_apply] with t hAt using (hAt u v).symm)
   · filter_upwards [hA_apply, ae_norm_energyFormH1_le (mu := mu) hell hb_bound hc_bound]
       with t hAt hbd
     refine (A t).opNorm_le_bound₂ (add_nonneg (add_nonneg hLam (abs_nonneg _)) (abs_nonneg _))
@@ -360,6 +368,35 @@ theorem exists_garding_energyFormH1_of_lt :
       with t hAt hGt v
     rw [hAt]
     exact hGt v
+
+/-- **The forcing of a weak solution is square integrable.** Under the hypotheses on the
+coefficients of `TauCeti.PDE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`, let
+`u ∈ L²(t₀, t₁; H¹₀(Ω))` and `u' ∈ L²(t₀, t₁; H⁻¹(Ω))` satisfy
+
+`u'(t)(v) + a_t(u(t), v) = f(t)(v)` for every `v ∈ H¹₀(Ω)`, for almost every `t`,
+
+where `a_t` is the energy form of `L(t)`. Then `f ∈ L²(t₀, t₁; H⁻¹(Ω))`: `f = u' + A u` with `A(t)`
+the operators of `TauCeti.PDE.exists_garding_energyFormH1_of_lt`, and `t ↦ A(t) u(t)` is strongly
+measurable because `H⁻¹(Ω)` is separable. -/
+theorem memLp_of_ae_add_energyFormH1_eq {f u' : ℝ → StrongDual ℝ (W1p0 mu Omega 2)}
+    {u : ℝ → W1p0 mu Omega 2} (hu : MemLp u 2 (volume.restrict (Ioo t₀ t₁)))
+    (hu' : MemLp u' 2 (volume.restrict (Ioo t₀ t₁)))
+    (heq : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ v : W1p0 mu Omega 2,
+      u' t v + energyFormH1 (a t) (b t) (c t) (u t : W1p mu Omega 2) (v : W1p mu Omega 2) =
+        f t v) :
+    MemLp f 2 (volume.restrict (Ioo t₀ t₁)) := by
+  rcases le_or_gt t₁ t₀ with h | ht
+  · simp [Ioo_eq_empty_of_le h]
+  -- `have` then `obtain`: destructuring the application directly times out in elaboration.
+  have hA := exists_garding_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound
+  obtain ⟨A, hα, -, hA_apply, hmeas, hΛ, hG⟩ := hA
+  -- Gårding's inequality makes `H¹₀(Ω)` isomorphic to a Hilbert space, so its dual is separable.
+  have : Fact ((2 : ENNReal) ≠ ⊤) := ⟨ENNReal.ofNat_ne_top⟩
+  obtain ⟨B, hB⟩ := exists_isCoercive_of_ae_garding ht hα hG
+  have := IsCoercive.separableSpace_strongDual hB
+  have hAu : MemLp (fun t ↦ A t (u t)) 2 (volume.restrict (Ioo t₀ t₁)) :=
+    hu.clm_apply_of_forall_aestronglyMeasurable hmeas hΛ
+  exact (hu'.add hAu).ae_eq (ae_add_apply_eq_of_energyFormH1 hA_apply heq)
 
 /-- **Uniqueness for the parabolic Dirichlet problem, at every time.** Under the hypotheses on the
 coefficients of `TauCeti.PDE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`, two weak
@@ -394,7 +431,7 @@ theorem eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1
   rcases le_or_gt t₁ t₀ with h | ht
   · intro t hst
     rw [le_antisymm (hst.2.trans h) hst.1, h₀]
-  obtain ⟨A, hα, hβ, hA_apply, -, hA⟩ :=
+  obtain ⟨A, hα, hβ, hA_apply, -, -, hA⟩ :=
     exists_garding_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound
   have hA₁ := ae_add_apply_eq_of_energyFormH1 hA_apply heq₁
   have hA₂ := ae_add_apply_eq_of_energyFormH1 hA_apply heq₂
@@ -433,7 +470,7 @@ theorem ae_eq_of_hasWeakLineDerivOn_gelfandDual_energyFormH1
     u₁ =ᵐ[volume.restrict (Ioo t₀ t₁)] u₂ := by
   rcases le_or_gt t₁ t₀ with h | ht
   · simp [Ioo_eq_empty_of_le h, Filter.EventuallyEq]
-  obtain ⟨A, hα, hβ, hA_apply, -, hA⟩ :=
+  obtain ⟨A, hα, hβ, hA_apply, -, -, hA⟩ :=
     exists_garding_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound
   have hA₁ := ae_add_apply_eq_of_energyFormH1 hA_apply heq₁
   have hA₂ := ae_add_apply_eq_of_energyFormH1 hA_apply heq₂

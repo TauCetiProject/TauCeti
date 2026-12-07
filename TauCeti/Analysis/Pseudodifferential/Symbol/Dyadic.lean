@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
+public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Inhomogeneous
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Smoothing
+import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -150,8 +151,7 @@ theorem mixedDeriv_littlewoodPaleyPiece_eq_zero_of_notMem_tsupport (a : Symbol n
     (α β : List (Fin n)) (x : CoordinateSpace n) {ξ : CoordinateSpace n}
     (hξ : ξ ∉ tsupport (φ.inhomogeneousLittlewoodPaley j)) :
     mixedDeriv α β (a.littlewoodPaleyPiece φ j).coefficient x ξ = 0 :=
-  mixedDeriv_comp_snd_smul_eq_zero_of_notMem_tsupport (φ.contDiff_inhomogeneousLittlewoodPaley j)
-    a.contDiff_coefficient α β x hξ
+  mixedDeriv_comp_snd_smul_eq_zero_of_notMem_tsupport α β x hξ
 
 /-- **The pieces form a bounded family of symbols of order `m`.** On a compact set of positions,
 the symbol estimates of the pieces hold with constants independent of `j`. -/

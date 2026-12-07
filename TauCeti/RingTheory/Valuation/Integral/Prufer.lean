@@ -130,7 +130,7 @@ private theorem algebraMap_integralClosure_algebraMap (o : O) :
 
 /-- The valuation of a valuation subring of `L` whose restriction to `K` is `O` is at most `1` on
 the integral closure of `O` in `L`. -/
-private theorem valuation_algebraMap_integralClosure_le_one
+private theorem valuation_algebraMap_integralClosure_le_one_of_comap_eq
     (W : {W : ValuationSubring L // W.comap (algebraMap K L) = O}) (b : integralClosure O L) :
     W.val.valuation (algebraMap (integralClosure O L) L b) ≤ 1 :=
   (W.val.valuation_le_one_iff _).mpr
@@ -170,14 +170,15 @@ noncomputable def extensionEquivMaximalSpectrum :
     {W : ValuationSubring L // W.comap (algebraMap K L) = O} ≃
       MaximalSpectrum (integralClosure O L) where
   toFun W :=
-    ⟨W.val.valuation.centerIdeal _ (valuation_algebraMap_integralClosure_le_one W),
+    ⟨W.val.valuation.centerIdeal _ (valuation_algebraMap_integralClosure_le_one_of_comap_eq W),
       (W.val.isCenteredAt_centerIdeal _).comap_eq_iff_isMaximal.mp W.property⟩
   invFun 𝔪 :=
     have := 𝔪.isMaximal
     ⟨𝔪.asIdeal.valuationSubringAtPrime L,
       Ideal.isCenteredAt_valuationSubringAtPrime.comap_eq_iff_isMaximal.mpr 𝔪.isMaximal⟩
   left_inv W :=
-    have := Valuation.isPrime_centerIdeal (valuation_algebraMap_integralClosure_le_one W)
+    have := Valuation.isPrime_centerIdeal
+      (valuation_algebraMap_integralClosure_le_one_of_comap_eq W)
     Subtype.ext (W.val.isCenteredAt_centerIdeal _).eq_valuationSubringAtPrime.symm
   right_inv 𝔪 :=
     have := 𝔪.isMaximal

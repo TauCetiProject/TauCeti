@@ -95,6 +95,14 @@ theorem tsupport_smul (c : ℝ) (φ : RoughForm I X F k) (hc : c ≠ 0) :
     ext v
     simp [h]
 
+/-- Transporting a rough form along an equality of degrees preserves its support. -/
+theorem tsupport_cast [IsTopologicalAddGroup F] {m n : ℕ} (h : m = n) (φ : RoughForm I X F m) :
+    _root_.tsupport (α := E [⋀^Fin n]→L[ℝ] F)
+        (LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I X F q) h φ) =
+      _root_.tsupport (α := E [⋀^Fin m]→L[ℝ] F) φ := by
+  subst h
+  rfl
+
 end SMul
 
 /-- A point lies in the support of a rough form, taken with the model-space codomain
