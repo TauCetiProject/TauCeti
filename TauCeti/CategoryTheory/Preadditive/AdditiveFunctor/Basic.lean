@@ -74,9 +74,10 @@ target is different.
   morphisms.
 * `CategoryTheory.Functor.additive_biproduct`, `CategoryTheory.Functor.additive_sigma`: finite
   biproducts and finite coproducts of additive functors are additive.
-* `CategoryTheory.Functor.additive_of_epi` and `CategoryTheory.Functor.additive_of_mono`:
-  quotients of abelian-group-valued additive functors and subfunctors of additive functors are
-  additive.
+* `CategoryTheory.Functor.additive_of_epi`, `CategoryTheory.Functor.additive_of_epi_app` and
+  `CategoryTheory.Functor.additive_of_mono`: quotients of abelian-group-valued additive functors,
+  quotients of additive functors by pointwise epimorphisms, and subfunctors of additive functors
+  are additive.
 * `CategoryTheory.AdditiveFunctor.simple_obj_iff`: simplicity can be checked in the ambient
   functor category.
 * `TauCeti.additiveFunctor_isClosedUnderLimitsOfShape`,
@@ -150,6 +151,14 @@ theorem additive_of_mono {F G : C ⥤ D} [G.Additive]
   map_add {X Y f g} := by
     apply (cancel_mono (i.app Y)).mp
     simp only [Preadditive.add_comp, i.naturality, Functor.map_add, Preadditive.comp_add]
+
+/-- A quotient of an additive functor by a pointwise epimorphism is additive. For functors to
+abelian groups, `additive_of_epi` asks instead for an epimorphism of functors. -/
+theorem additive_of_epi_app {F G : C ⥤ D} [F.Additive]
+    (q : F ⟶ G) [∀ X, Epi (q.app X)] : G.Additive where
+  map_add {X Y f g} := by
+    apply (cancel_epi (q.app X)).mp
+    simp only [Preadditive.comp_add, ← q.naturality, Functor.map_add, Preadditive.add_comp]
 
 end Functor
 

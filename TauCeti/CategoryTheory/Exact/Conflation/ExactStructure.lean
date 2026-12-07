@@ -141,11 +141,8 @@ instance lift_additive [Preadditive B] [S.X₂.Additive] : (lift S hS).Additive 
   -- a pointwise epimorphism out of, the additive middle term.
   have (Y : B) : Mono (S.f.app Y) := (E.isKernelCokernelPair _ (hS Y)).mono_f
   have : S.X₁.Additive := Functor.additive_of_mono S.f
-  have : S.X₃.Additive := ⟨fun {X _ _ _} => by
-    have : Epi (S.g.app X) := (E.isKernelCokernelPair _ (hS X)).epi_g
-    exact (cancel_epi (S.g.app X)).1
-      (by simp only [← NatTrans.naturality, Functor.map_add, Preadditive.add_comp,
-        Preadditive.comp_add])⟩
+  have (X : B) : Epi (S.g.app X) := (E.isKernelCokernelPair _ (hS X)).epi_g
+  have : S.X₃.Additive := Functor.additive_of_epi_app S.g
   have : ((ShortComplex.functorEquivalence B C).functor.obj S).Additive :=
     ⟨fun {_ _ _ _} => by ext <;> simp⟩
   inferInstanceAs

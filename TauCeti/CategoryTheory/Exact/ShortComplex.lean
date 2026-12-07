@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.ShortComplex.Additive
+public import TauCeti.Algebra.Homology.ShortComplex.Biproduct
 public import TauCeti.Algebra.Homology.ShortComplex.Preadditive
 public import TauCeti.CategoryTheory.Exact.Functor
 
