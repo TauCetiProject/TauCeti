@@ -10,7 +10,6 @@ public import Mathlib.Topology.Algebra.Module.LocallyConvex
 public import Mathlib.Topology.Metrizable.Uniformity
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Topology.Compactness.SigmaCompact
 
@@ -608,19 +607,14 @@ private theorem exists_res_eq_zero_apply_eq [LocallyCompactSpace E] (hα : α �
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 (Ω.isOpen.sdiff isClosed_closure) x ⟨hxΩ, hxi⟩
   let b : ContDiffBump x := ⟨r / 2, r, half_pos hr, half_lt_self hr⟩
   have hφ : ContDiff ℝ (k + 1 : ℕ) fun y ↦ b y • v := b.contDiff.smul contDiff_const
-  have hφc : HasCompactSupport fun y ↦ b y • v := b.hasCompactSupport.smul_right
-  refine ⟨ofContDiffOn (fun y ↦ b y • v) (hφ.of_le (by exact_mod_cast k.le_succ)).contDiffOn
-    fun K _ _ ↦ ?_, ?_, ?_⟩
-  · obtain ⟨C, hC, -⟩ := (hφ.iteratedFDeriv_right (m := 1) (i := k) (by norm_cast; omega)
-      ).exists_holderWith_and_norm_le_of_hasCompactSupport (hφc.iteratedFDeriv k) hα
-    exact ⟨C, hC.holderOnWith _⟩
+  obtain ⟨f, hf⟩ := exists_eq_of_contDiffOn (k := k) (Ω := Ω) hα (by exact_mod_cast hφ.contDiffOn)
+  refine ⟨f, ?_, ?_⟩
   · ext y
     have hby : b y = 0 :=
       b.zero_of_le_dist (not_lt.1 fun h ↦ (hball (Metric.mem_ball.2 h)).2
           (subset_closure y.property))
-    simp [restrictLM_apply, hby]
-  · rw [ofContDiffOn_apply,
-      b.one_of_mem_closedBall (Metric.mem_closedBall_self (half_pos hr).le), one_smul]
+    simp [restrictLM_apply, ← hf, hby]
+  · rw [← hf, b.one_of_mem_closedBall (Metric.mem_closedBall_self (half_pos hr).le), one_smul]
 
 /-- `C^{k,α}_loc(Ω)` is not normable: no neighbourhood of zero is von Neumann bounded, which by
 Kolmogorov's criterion rules out any norm inducing its topology.
