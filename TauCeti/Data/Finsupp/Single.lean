@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Finsupp.Basic
+public import Mathlib.Data.Finsupp.Basic
 public import Mathlib.Data.Int.Cast.Basic
 
 /-!
@@ -18,7 +18,9 @@ A finite sum `∑ i ∈ s, Finsupp.single (a i) (m i)` collects the coefficients
 points `a i`. Its support lies in the image `s.image a`
 (`Finsupp.support_finsetSum_single_subset`), and summing or multiplying an additive function of
 the coefficients over it is summing or multiplying over the family
-(`Finsupp.sum_finsetSum_single_index`, `Finsupp.prod_finsetSum_single_index`).
+(`Finsupp.sum_finsetSum_single_index`, `Finsupp.prod_finsetSum_single_index`). Over a finite
+index type, the sum `∑ i, Finsupp.single (f i) (a i)` is the image of `a` under
+`Finsupp.mapDomain f` (`Finsupp.mapDomain_equivFunOnFinite_symm`).
 -/
 
 public section
@@ -50,5 +52,13 @@ theorem prod_finsetSum_single_index {ι α M N : Type*} [AddCommMonoid M] [CommM
     (∑ i ∈ s, single (a i) (m i)).prod g = ∏ i ∈ s, g (a i) (m i) := by
   rw [← prod_finsetSum_index h_zero h_add]
   exact Finset.prod_congr rfl fun i _ ↦ prod_single_index (h_zero _)
+
+/-- Pushing a function `a` on a finite type forward along `f` is the sum of the
+`Finsupp.single (f i) (a i)`. -/
+theorem mapDomain_equivFunOnFinite_symm {ι α M : Type*} [Fintype ι] [AddCommMonoid M]
+    (f : ι → α) (a : ι → M) :
+    (equivFunOnFinite.symm a).mapDomain f = ∑ i, single (f i) (a i) := by
+  rw [equivFunOnFinite_symm_eq_sum, mapDomain_finsetSum]
+  simp only [mapDomain_single]
 
 end Finsupp
