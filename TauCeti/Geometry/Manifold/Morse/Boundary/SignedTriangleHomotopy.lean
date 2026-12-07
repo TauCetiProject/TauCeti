@@ -199,11 +199,10 @@ theorem signedMorseBoundary_comp_signedDegreeOneMap_add_eq_comp_sub_iff
   -- Between critical points of different indices there are no broken trajectories, and both
   -- continuation coefficients vanish.
   refine iff_of_true ?_ fun h ↦ absurd h hpr
-  rw [morseTargetBrokenDegreeOneSet_eq_empty_of_morseIndex_ne hX₂ hpr,
-    morseSourceBrokenDegreeOneSet_eq_empty_of_morseIndex_ne hX₀ hpr, finsum_mem_empty,
-    finsum_mem_empty,
+  simp [morseTargetBrokenDegreeOneSet_eq_empty_of_morseIndex_ne hX₂ hpr,
+    morseSourceBrokenDegreeOneSet_eq_empty_of_morseIndex_ne hX₀ hpr,
     finsum_signedContinuationCoeff_mul_eq_zero_of_morseIndex_ne 𝔬₀ 𝔬₁ 𝔬₂ hpr,
-    signedContinuationCoeff_eq_zero_of_morseIndex_ne 𝔬₀ 𝔬₂ hpr, add_zero, sub_zero]
+    signedContinuationCoeff_eq_zero_of_morseIndex_ne 𝔬₀ 𝔬₂ hpr]
 
 end Identity
 
@@ -337,9 +336,9 @@ theorem signedMorseBoundary_comp_signedDegreeOneMap_add_eq_comp_sub_of_prodVecto
   rw [h.signedDegreeOneMap_morseTriangleSlice_prodVectorField hf Y,
     h.signedContinuationMap_eq_id_of_coe_eq_flow hf 𝔬 hΦ R,
     h.signedContinuationMap_eq_id_of_coe_eq_flow hf 𝔬 hΨ R,
-    h.signedContinuationMap_eq_id_of_coe_eq_flow hf 𝔬 hΘ R, LinearMap.comp_zero,
-    LinearMap.zero_comp, add_zero, LinearMap.id_comp]
-  exact Eq.symm (sub_self (LinearMap.id : (_ →₀ R) →ₗ[R] _ →₀ R))
+    h.signedContinuationMap_eq_id_of_coe_eq_flow hf 𝔬 hΘ R]
+  ext
+  simp
 
 end IsMorseSmale
 
