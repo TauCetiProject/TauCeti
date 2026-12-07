@@ -1296,19 +1296,6 @@ theorem exists_norm_fderiv_sectionValue_gaugeTransform_sub_mulField_le_mul_exp (
   have hKDε : 0 ≤ max KD 0 * ε := mul_nonneg (le_max_right KD 0) hε
   linarith
 
-/-- A smooth vortex with `|α| → 1` at infinity and `|D α| ≤ B` has `|∇ |α|²| ≤ 2 B`, since
-`|α| ≤ 1`. -/
-theorem norm_fderiv_sq_norm_sectionValue_le {m : ℕ} {B : ℝ} (hy : ContDiff ℝ ∞ y)
-    (hysol : ∀ z, equation y z = 0)
-    (hframe : Tendsto (fun z ↦ sectionValue y z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
-    (hB : ∀ z, ‖fderiv ℝ (sectionValue y) z‖ ≤ B) (z : ℂ) :
-    ‖fderiv ℝ (fun w ↦ ‖sectionValue y w‖ ^ 2) z‖ ≤ 2 * B := by
-  have h₁ := norm_sectionValue_le_one (hy.of_le (by simp)) hysol
-    (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe) z
-  refine (norm_fderiv_norm_sq_le
-    (differentiableAt_sectionValue_of_differentiableAt (hy.differentiable (by simp) z))).trans ?_
-  nlinarith [norm_nonneg (sectionValue y z), norm_nonneg (fderiv ℝ (sectionValue y) z), hB z]
-
 /-- **Uniform pointwise bound on the derivative of the field difference.** For all degrees `m₁`
 and `m₂`, every rate `0 < c < 1 / 2` and every bound `B` there are constants `K` and `δ₀` with the
 following property. In the setting of
