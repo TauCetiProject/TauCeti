@@ -189,6 +189,23 @@ theorem sectionCutoffPushforwardSchwartz_apply [FiniteDimensional ℂ V]
       ψ y • t.continuousLinearMapAt ℂ (e.symm y) (s (e.symm y)) :=
   (rfl)
 
+/-- **Changing the chart of a reading.** If two charts have the same inverse on the support of the
+cutoff `ψ`, read as a test function on both chart targets, then reading a section through either
+chart, in the same frame, gives the same Schwartz function. -/
+theorem sectionCutoffPushforwardSchwartz_congr [FiniteDimensional ℂ V]
+    {e' : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {ψ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)}
+    (hψψ' : (ψ : CoordinateSpace n → ℝ) = ψ') (h : EqOn e.symm e'.symm (tsupport ψ))
+    (hψ : e.symm '' tsupport ψ ⊆ t.baseSet) (hψ' : e'.symm '' tsupport ψ' ⊆ t.baseSet) :
+    e.sectionCutoffPushforwardSchwartz he t ψ hψ =
+      e'.sectionCutoffPushforwardSchwartz he' t ψ' hψ' := by
+  ext s y
+  rw [sectionCutoffPushforwardSchwartz_apply, sectionCutoffPushforwardSchwartz_apply, ← hψψ']
+  by_cases hy : ψ y = 0
+  · simp [hy]
+  · rw [h (subset_tsupport _ hy)]
+
 /-- Reading `τ s` with the cutoff `ψ` in a chart and a frame gives the reading of `ψ s` with the
 cutoff `τ`, both cutoffs being read on `M` through the chart: both are
 `y ↦ ψ(y) τ(y) t(s(e⁻¹ y))`. -/
@@ -368,21 +385,12 @@ theorem sectionChartQuantization_eq_of_eqOn_symm {e' : OpenPartialHomeomorph M (
     (hφ' : e'.symm '' tsupport φ' ⊆ t'.baseSet) (hψ' : e'.symm '' tsupport ψ' ⊆ t.baseSet) :
     e.sectionChartQuantization he t t' φ ψ hφ hψ a =
       e'.sectionChartQuantization he' t t' φ' ψ' hφ' hψ' a := by
-  -- The readings of a section through the two charts agree.
-  have hread (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-      e.sectionCutoffPushforwardSchwartz he t ψ hψ s =
-        e'.sectionCutoffPushforwardSchwartz he' t ψ' hψ' s := by
-    ext y
-    rw [sectionCutoffPushforwardSchwartz_apply, sectionCutoffPushforwardSchwartz_apply, ← hψψ']
-    by_cases hy : ψ y = 0
-    · simp [hy]
-    · rw [h (subset_union_right (subset_tsupport _ hy))]
-  -- So do the pullbacks of `φ`, and where they do not vanish, so do the two charts.
-  have hpull (x : M) : e.cutoffPullback he φ 1 x = e'.cutoffPullback he' φ' 1 x := by
-    simpa [complexCutoffPullback_one_apply] using congrArg (fun f ↦ f 1 x)
-      (e.complexCutoffPullback_congr he he' hφφ' (h.mono subset_union_left))
+  -- The readings of a section and the pullbacks of `φ` through the two charts agree, and where
+  -- the pullbacks do not vanish, so do the two charts.
   ext s x
-  rw [sectionChartQuantization_apply, sectionChartQuantization_apply, hread, ← hpull]
+  rw [sectionChartQuantization_apply, sectionChartQuantization_apply,
+    e.sectionCutoffPushforwardSchwartz_congr he t he' hψψ' (h.mono subset_union_right) hψ hψ',
+    ← e.cutoffPullback_congr he he' hφφ' (h.mono subset_union_left)]
   by_cases hx : e.cutoffPullback he φ 1 x = 0
   · simp [hx]
   have hxs : x ∈ e.source := by_contra fun h ↦ hx (cutoffPullback_apply_of_notMem he _ _ h)

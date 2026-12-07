@@ -250,17 +250,10 @@ theorem chartQuantization_eq_of_eqOn_symm {e' : OpenPartialHomeomorph M (Coordin
     (hφφ' : (φ : CoordinateSpace n → ℝ) = φ') (hψψ' : (ψ : CoordinateSpace n → ℝ) = ψ')
     (h : EqOn e.symm e'.symm (tsupport φ ∪ tsupport ψ)) (a : ClassicalSymbol n ℂ ℂ m) :
     e.chartQuantization he φ ψ a = e'.chartQuantization he' φ' ψ' a := by
-  -- The readings of a function through the two charts agree.
-  have hread (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-      e.cutoffPushforwardSchwartz he ψ u = e'.cutoffPushforwardSchwartz he' ψ' u := by
-    ext y
-    rw [cutoffPushforwardSchwartz_apply, cutoffPushforwardSchwartz_apply, ← hψψ']
-    by_cases hy : ψ y = 0
-    · simp [hy]
-    · rw [h (subset_union_right (subset_tsupport _ hy))]
   ext u : 1
   rw [chartQuantization_eq_complexCutoffPullback, chartQuantization_eq_complexCutoffPullback,
-    e.complexCutoffPullback_congr he he' hφφ' (h.mono subset_union_left), hread]
+    e.complexCutoffPullback_congr he he' hφφ' (h.mono subset_union_left),
+    e.cutoffPushforwardSchwartz_congr he he' hψψ' (h.mono subset_union_right)]
 
 /-- The chart quantization is supported in the image of the support of `φ` under the inverse of
 the chart. -/

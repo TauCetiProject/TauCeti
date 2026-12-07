@@ -149,9 +149,9 @@ theorem exists_mem_maximalAtlas_eqOn_symm [Nontrivial E] [T2Space M]
     rw [← hy₂, ← he'₁ hy₁, e'.left_inv (he's ▸ Or.inl hy₁), he'₁ hy₁, hy₂]
 
 /-- **Relatively compact charts.** Every point `x` of an open set `U` lies in the source of a chart
-`e` of the maximal atlas which is the restriction of a chart `e₁` of the maximal atlas with source
-in `U`, and whose target lies in a compact subset `K` of the target of `e₁`: the chart at `x`
-restricted to `U` and then to the preimage of a small ball around the image of `x`. -/
+`e` of the maximal atlas whose source lies in the source of a chart `e₁` of the maximal atlas with
+source in `U`, which has the same inverse as `e₁` on its target, and whose target lies in a compact
+subset `K` of the target of `e₁`. -/
 theorem exists_mem_maximalAtlas_target_subset_isCompact [ProperSpace E] {x : M} {U : Set M}
     (hU : IsOpen U) (hx : x ∈ U) :
     ∃ e ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M, ∃ e₁ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M,
