@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.AlmostComplex.Pi
 public import TauCeti.Geometry.Symplectic.Coadjoint
 public import TauCeti.Geometry.Symplectic.Orientation
 public import TauCeti.Geometry.Symplectic.Transport
+import TauCeti.Data.SignType.Basic
 
 /-!
 # The Kirillov–Kostant–Souriau orientation at a torus point
@@ -90,19 +91,20 @@ variable {L ι : Type*} [LieRing L] [LieAlgebra ℝ L] [FiniteDimensional ℝ L]
 
 /-! ### The chamber complex structure -/
 
-/-- The sign of a nonzero real number squares to `1`. -/
-private theorem sign_mul_sign_of_ne_zero {a : ℝ} (ha : a ≠ 0) :
-    (SignType.sign a : ℝ) * SignType.sign a = 1 := by
-  rw [← SignType.coe_mul, SignType.mul_self_eq_one_iff.mpr (sign_ne_zero.mpr ha),
-    SignType.coe_one]
-
 /-- The rotation `sign(α_i(p)) J_i` of a plane `E_i` with `α_i(p) ≠ 0`. -/
 private noncomputable def chamberPlaneRotation (hD : IsRootPlaneDecomposition B t α E J) (p : t)
     (i : {i // α i p ≠ 0}) : AlmostComplexStructure (E i) where
   toLinearMap := (SignType.sign (α i p) : ℝ) • J i
   square_neg := by
     ext v : 1
-    simp [← mul_smul, sign_mul_sign_of_ne_zero i.property, (hD.isRootPlane i).apply_apply]
+    simp [← mul_smul, coe_sign_mul_coe_sign_of_ne_zero i.property, (hD.isRootPlane i).apply_apply]
+
+omit [FiniteDimensional ℝ L] [Fintype ι] in
+/-- The plane rotation `sign(α_i(p)) J_i` applied to a vector of `E_i`. -/
+private theorem chamberPlaneRotation_apply (hD : IsRootPlaneDecomposition B t α E J) (p : t)
+    (i : {i // α i p ≠ 0}) (v : E i) :
+    hD.chamberPlaneRotation p i v = (SignType.sign (α i p) : ℝ) • J i v :=
+  rfl
 
 /-- The rotation `u ↦ (sign(α_i(p)) J_i u_i)_i` of the product of the planes with `α_i(p) ≠ 0`. -/
 private noncomputable def chamberRotation (hD : IsRootPlaneDecomposition B t α E J) (p : t) :
@@ -128,7 +130,9 @@ theorem chamberComplexStructure_tangentModelEquiv (hD : IsRootPlaneDecomposition
       hD.tangentModelEquiv hB hsep p fun i ↦ (SignType.sign (α i p) : ℝ) • J i (u i) := by
   rw [chamberComplexStructure, AlmostComplexStructure.transport_apply,
     LinearEquiv.symm_apply_apply]
-  exact congrArg _ (funext (AlmostComplexStructure.pi_apply _ u))
+  congr 1
+  funext i
+  rw [chamberRotation, AlmostComplexStructure.pi_apply, chamberPlaneRotation_apply]
 
 /-- **The chamber complex structure on a root plane.** For a vector `v` of a plane `E_i` with
 `α_i(p) ≠ 0`, `J_p [v] = [sign(α_i(p)) J_i v]`. -/
@@ -189,7 +193,8 @@ theorem compatible_chamberComplexStructure (hD : IsRootPlaneDecomposition B t α
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp only [map_smul, Submodule.coe_smul, LinearMap.smul_apply, smul_eq_mul,
     (hD.isRootPlane i).apply_map_map (J i (u i)) (v i)]
-  linear_combination α i p * B (J i (u i)) (v i) * sign_mul_sign_of_ne_zero i.property
+  linear_combination
+    α i p * B (J i (u i)) (v i) * coe_sign_mul_coe_sign_of_ne_zero (α := ℝ) i.property
 
 /-- **The KKS orientation at a torus point.** For `p ∈ t` and a separating invariant form, the
 symplectic orientation of the KKS form on the tangent model `L ⧸ L_ν`, `ν = B p`, is the complex
