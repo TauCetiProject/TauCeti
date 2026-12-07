@@ -14,6 +14,7 @@ import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Function.L1Space.SumNormPow
 import TauCeti.Probability.Distributions.Rademacher.Khintchine
 
 /-!
@@ -59,16 +60,13 @@ open MeasureTheory ProbabilityTheory Finset
 
 namespace TauCeti.Probability
 
-/-- A real function dominated by the `n`-th power of a finite sum of norms of functions in `L^n`
-is integrable. -/
-private theorem integrable_of_abs_le_sum_norm_pow {α κ F : Type*} [NormedAddCommGroup F]
-    [MeasurableSpace α] {P : Measure α} [IsFiniteMeasure P] {f : α → ℝ}
-    (hf : AEStronglyMeasurable f P) (t : Finset κ) {g : κ → α → F} {n : ℕ}
-    (hg : ∀ j ∈ t, MemLp (g j) n P)
-    (hle : ∀ᵐ a ∂P, |f a| ≤ (∑ j ∈ t, ‖g j a‖) ^ n) : Integrable f P :=
-  (memLp_finsetSum t fun j hj ↦ (hg j hj).norm).integrable_norm_pow' |>.mono' hf <| by
-    filter_upwards [hle] with a ha
-    rwa [Real.norm_eq_abs, Real.norm_of_nonneg (sum_nonneg fun _ _ ↦ norm_nonneg _)]
+/-- The coercion of `MeasurableEquiv.arrowProdEquivProdArrow`, which Mathlib states only for the
+underlying `Equiv`; it holds by `rfl` since the measurable equivalence reuses that equivalence. -/
+private theorem coe_arrowProdEquivProdArrow (α β γ : Type*) [MeasurableSpace α]
+    [MeasurableSpace β] :
+    ⇑(MeasurableEquiv.arrowProdEquivProdArrow α β γ) =
+      fun p ↦ (fun i ↦ (p i).1, fun i ↦ (p i).2) :=
+  rfl
 
 variable {ι E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E] [SecondCountableTopology E]
@@ -132,8 +130,7 @@ private theorem integral_norm_sum_smul_sub_pow_eq {σ : ι → ℝ} (hσ : ∀ i
     (by rw [hφ.map_eq]; exact (by fun_prop : Continuous _).aestronglyMeasurable)
   rw [hφ.map_eq] at key
   refine (Eq.trans (integral_congr_ae (.of_forall fun p ↦ ?_)) key.symm)
-  simp only [MeasurableEquiv.arrowProdEquivProdArrow, Equiv.arrowProdEquivProdArrow,
-    MeasurableEquiv.coe_mk, Equiv.coe_fn_mk]
+  simp only [coe_arrowProdEquivProdArrow]
   congr 2
   refine sum_congr rfl fun i _ ↦ ?_
   rcases hσ i with h | h
@@ -161,20 +158,16 @@ private theorem integral_norm_sum_sub_pow_le {m : ℕ} (hmem : ∀ i, MemLp id (
     iIndepFun_pi (X := fun _ ↦ id) fun _ ↦ aemeasurable_id
   have hH : Integrable (fun p : (ι → ℝ) × ((ι → E) × (ι → E)) ↦
       ‖∑ i, p.1 i • (p.2.1 i - p.2.2 i)‖ ^ (2 * m)) (R.prod P) := by
-    refine integrable_of_abs_le_sum_norm_pow (by fun_prop : Continuous _).aestronglyMeasurable
+    refine integrable_of_norm_le_sum_norm_pow (by fun_prop : Continuous _).aestronglyMeasurable
       univ (g := fun i p ↦ p.2.1 i - p.2.2 i)
       (fun i _ ↦ (hz i).comp_measurePreserving measurePreserving_snd) ?_
     filter_upwards [Measure.quasiMeasurePreserving_fst.ae hsign] with p hp
-    rw [abs_of_nonneg (by positivity)]
+    rw [Real.norm_of_nonneg (by positivity)]
     gcongr
     refine (norm_sum_le _ _).trans (sum_le_sum fun i _ ↦ ?_)
     rcases hp i with h | h <;> simp [h, norm_sub_rev]
-  have hQ : Integrable (fun q : (ι → E) × (ι → E) ↦ (∑ i, ‖q.1 i - q.2 i‖ ^ 2) ^ m) P := by
-    refine integrable_of_abs_le_sum_norm_pow (by fun_prop : Continuous _).aestronglyMeasurable
-      univ (fun i _ ↦ hz i) (.of_forall fun q ↦ ?_)
-    rw [abs_of_nonneg (by positivity), pow_mul]
-    gcongr
-    exact sum_sq_le_sq_sum_of_nonneg fun _ _ ↦ norm_nonneg _
+  have hQ : Integrable (fun q : (ι → E) × (ι → E) ↦ (∑ i, ‖q.1 i - q.2 i‖ ^ 2) ^ m) P :=
+    integrable_sum_norm_sq_pow univ fun i _ ↦ hz i
   calc ∫ q, ‖∑ i, (q.1 i - q.2 i)‖ ^ (2 * m) ∂P
       = ∫ r, ∫ q, ‖∑ i, r i • (q.1 i - q.2 i)‖ ^ (2 * m) ∂P ∂R := by
         rw [integral_congr_ae (hsign.mono fun r hr ↦ integral_norm_sum_smul_sub_pow_eq hr _),
@@ -198,13 +191,9 @@ theorem integral_norm_sum_pow_le_pow_mul_integral_pi [CompleteSpace E]
   · simp
   have hmem' (i : ι) : MemLp id (2 * m : ℕ) (ν i) := by exact_mod_cast hmem i
   set N := Measure.pi ν
-  have hQ : Integrable (fun x : ι → E ↦ (∑ i, ‖x i‖ ^ 2) ^ m) N := by
-    refine integrable_of_abs_le_sum_norm_pow (by fun_prop : Continuous _).aestronglyMeasurable
-      univ (fun i _ ↦ (hmem' i).comp_measurePreserving (measurePreserving_eval ν i))
-      (.of_forall fun x ↦ ?_)
-    rw [abs_of_nonneg (by positivity), pow_mul]
-    gcongr
-    exact sum_sq_le_sq_sum_of_nonneg fun _ _ ↦ norm_nonneg _
+  have hQ : Integrable (fun x : ι → E ↦ (∑ i, ‖x i‖ ^ 2) ^ m) N :=
+    integrable_sum_norm_sq_pow univ fun i _ ↦
+      (hmem' i).comp_measurePreserving (measurePreserving_eval ν i)
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm
   calc ∫ x, ‖∑ i, x i‖ ^ (2 * (k + 1)) ∂N
       ≤ ∫ q, ‖∑ i, (q.1 i - q.2 i)‖ ^ (2 * (k + 1)) ∂N.prod N :=
