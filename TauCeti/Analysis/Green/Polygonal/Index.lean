@@ -12,7 +12,6 @@ public import Mathlib.Basic.Real.Sign
 import TauCeti.Analysis.Contour.Winding.Number.Segment.Bounds
 import TauCeti.Analysis.Contour.Winding.Number.Concat
 import Mathlib.Analysis.Convex.Measure
-import Mathlib.MeasureTheory.Measure.OpenPos
 import TauCeti.Analysis.Contour.Winding.Continuity
 
 /-!
@@ -72,7 +71,7 @@ theorem windingNumber_triangleCurve_eq_sum {c p q z : ℂ}
         have hlength : (2 : ℝ) - 1 = 1 := by norm_num
         simpa only [hlength, div_one] using
           Contour.windingNumber_segment_interval (p := p) (q := q) (a := 1) (b := 2)
-            (by norm_num) (fun h ↦ hz (Or.inl (Or.inr h)))
+            (by norm_num)
   have hthird : Contour.windingNumber (triangleCurve c p q) 2 3 z =
       Contour.windingNumber (fun t : ℝ ↦ q + t • (c - q)) 0 1 z := by
     calc
@@ -85,7 +84,7 @@ theorem windingNumber_triangleCurve_eq_sum {c p q z : ℂ}
         have hlength : (3 : ℝ) - 2 = 1 := by norm_num
         simpa only [hlength, div_one] using
           Contour.windingNumber_segment_interval (p := q) (q := c) (a := 2) (b := 3)
-            (by norm_num) (fun h ↦ hz (Or.inr h))
+            (by norm_num)
   rw [hfirst, hsecond, hthird]
   abel
 

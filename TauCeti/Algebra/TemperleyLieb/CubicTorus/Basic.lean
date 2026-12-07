@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.BilinearMap
 public import TauCeti.Algebra.MonoidAlgebra.Twisted.Basic
 public import TauCeti.Algebra.TemperleyLieb.Basic
 -- Private: these are used only inside proofs.
+import TauCeti.Algebra.MonoidAlgebra.Twisted.Center
 import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.Analysis.Complex.Sqrt
 
@@ -61,6 +62,9 @@ in `TauCeti.Algebra.TemperleyLieb.CubicTorus.Trace`.
   `TauCeti.TemperleyLieb.cubicSite_mul_cubicSite_comm` and
   `TauCeti.TemperleyLieb.commute_cubicSite`: the relations of the site unitaries.
 * `TauCeti.TemperleyLieb.cubicScalarCoefficient_mul_comm`: `s_N` is a trace.
+* `TauCeti.TemperleyLieb.nondegenerate_chainForm` and
+  `TauCeti.TemperleyLieb.eq_algebraMap_of_forall_commute_cubicSite`: on an even number of sites the
+  chain form is nondegenerate, so an element commuting with every `U_j` is a scalar.
 * `TauCeti.TemperleyLieb.cubicProjection_mul_self`,
   `TauCeti.TemperleyLieb.cubicProjection_mul_cubicProjection_mul_cubicProjection` and
   `TauCeti.TemperleyLieb.commute_cubicProjection`: the Temperley–Lieb relations of the `p_j`
@@ -159,6 +163,80 @@ theorem chainForm_snoc_zero (a b : Fin N → R) :
     chainForm R (N + 1) (Fin.snoc a 0) (Fin.snoc b 0) = chainForm R N a b := by
   simp [chainForm_apply, Fin.sum_univ_castSucc]
 
+/-- The chain form against a coordinate vector: `B(e_k, b) = b_(k+1) - b_(k-1)`, where a
+coordinate outside `Fin N` reads as `0`. -/
+theorem chainForm_single_one_left (k : Fin N) (b : Fin N → R) :
+    chainForm R N (Pi.single k 1) b =
+      (∑ j : Fin N, if (k : ℕ) + 1 = j then b j else 0) -
+        ∑ i : Fin N, if (i : ℕ) + 1 = k then b i else 0 := by
+  have hsplit (p : Prop) [Decidable p] (x y : R) :
+      (if p then x - y else 0) = (if p then x else 0) - (if p then y else 0) := by
+    split_ifs <;> simp
+  simp only [chainForm_apply, hsplit, Finset.sum_sub_distrib]
+  congr 1
+  · rw [Finset.sum_eq_single k (fun i _ hi ↦ by simp [hi]) (by simp)]
+    simp
+  · refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [Finset.sum_eq_single k (fun j _ hj ↦ by simp [hj]) (by simp)]
+    simp
+
+/-- On an even number of coordinates, a vector paired trivially with every coordinate vector by
+the chain form is zero. -/
+theorem eq_zero_of_forall_chainForm_single_eq_zero (hN : Even N) {b : Fin N → R}
+    (h : ∀ k : Fin N, chainForm R N (Pi.single k 1) b = 0) : b = 0 := by
+  -- Extend `b` by zero to `f : ℕ → R`; the hypothesis says `f (k + 1) = f (k - 1)` for `k < N`,
+  -- where `f (0 - 1)` is read as `0`.
+  set f : ℕ → R := fun i ↦ if hi : i < N then b ⟨i, hi⟩ else 0 with hf
+  have hsum (k : ℕ) : (∑ j : Fin N, if k = j then b j else 0) = f k := by
+    by_cases hk : k < N
+    · rw [Finset.sum_eq_single ⟨k, hk⟩ (fun j _ hj ↦ ite_eq_right fun h ↦ hj (Fin.ext h.symm))
+        (by simp)]
+      simp [hf, hk]
+    · rw [Finset.sum_eq_zero fun (j : Fin N) _ ↦ ite_eq_right fun h : k = (j : ℕ) ↦ hk (h ▸ j.isLt)]
+      simp [hf, hk]
+  have hrec (k : ℕ) (hk : k < N) : f (k + 1) = if 1 ≤ k then f (k - 1) else 0 := by
+    have := h ⟨k, hk⟩
+    rw [chainForm_single_one_left, sub_eq_zero] at this
+    simp only at this
+    rw [hsum] at this
+    rw [this]
+    split_ifs with h1
+    · simp only [show ∀ i : ℕ, i + 1 = k ↔ k - 1 = i from fun i ↦ by omega, hsum]
+    · exact Finset.sum_eq_zero fun i _ ↦ ite_eq_right (by omega)
+  have hout (i : ℕ) (hi : N ≤ i) : f i = 0 := by simp [hf, Nat.not_lt.2 hi]
+  have hodd (i : ℕ) : f (2 * i + 1) = 0 := by
+    induction i with
+    | zero =>
+      by_cases h0 : 0 < N
+      · simpa using hrec 0 h0
+      · exact hout _ (by omega)
+    | succ i ih =>
+      by_cases hi : 2 * i + 2 < N
+      · rw [show 2 * (i + 1) + 1 = (2 * i + 2) + 1 by ring, hrec _ hi, ite_eq_left (by omega),
+          show 2 * i + 2 - 1 = 2 * i + 1 by omega, ih]
+      · exact hout _ (by omega)
+  obtain ⟨M, rfl⟩ := hN
+  have heven (i : ℕ) : f (2 * i) = f (2 * i + 2) := by
+    by_cases hi : 2 * i + 1 < M + M
+    · rw [hrec _ hi, ite_eq_left (by omega), show 2 * i + 1 - 1 = 2 * i by omega]
+    · rw [hout _ (by omega), hout _ (by omega)]
+  have heven' (i t : ℕ) : f (2 * i) = f (2 * (i + t)) := by
+    induction t with
+    | zero => rfl
+    | succ t ih => rw [ih, heven, show 2 * (i + t) + 2 = 2 * (i + (t + 1)) by ring]
+  funext k
+  have hk : b k = f k := by simp [hf, k.isLt]
+  rw [hk, Pi.zero_apply]
+  obtain ⟨r, hr | hr⟩ := Nat.even_or_odd' (k : ℕ)
+  · rw [hr, heven' r (M + M), hout _ (by omega)]
+  · rw [hr, hodd]
+
+/-- On an even number of coordinates the chain form is nondegenerate. -/
+theorem nondegenerate_chainForm (hN : Even N) : (chainForm R N).Nondegenerate :=
+  ⟨fun a ha ↦ eq_zero_of_forall_chainForm_single_eq_zero hN fun k ↦ by
+      rw [chainForm_swap, ha, neg_zero],
+    fun b hb ↦ eq_zero_of_forall_chainForm_single_eq_zero hN fun k ↦ hb _⟩
+
 end ChainForm
 
 /-! ### Cube roots of unity -/
@@ -189,6 +267,10 @@ theorem one_add_cubeRootPow_add_sq {x : ZMod 3} (hx : x ≠ 0) :
   · simp
   · rw [AddChar.mulShift_apply, ← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, Nat.cast_ofNat,
       mul_comm]
+
+/-- The character `x ↦ ω ^ x` is injective: `ω` is a primitive cube root of unity. -/
+theorem cubeRootPow_injective : Function.Injective cubeRootPow := fun x y h ↦
+  ZMod.injective_stdAddChar (by rw [← coe_cubeRootPow, ← coe_cubeRootPow, h])
 
 /-! ### The cubic quantum torus -/
 
@@ -274,6 +356,23 @@ theorem weyl_pow (a : Fin N → ZMod 3) (n : ℕ) : weyl N a ^ n = weyl N (n •
   | zero => simp
   | succ n ih =>
     simp [pow_succ, ih, succ_nsmul, -nsmul_eq_mul]
+
+/-- A Weyl element on one site commutes with `W(a)` up to a phase:
+`W(r e_j) W(a) = ω ^ (r B(e_j, a)) W(a) W(r e_j)`. -/
+theorem weyl_single_mul_weyl (j : Fin N) (r : ZMod 3) (a : Fin N → ZMod 3) :
+    weyl N (Pi.single j r) * weyl N a =
+      (cubeRootPow (r * chainForm (ZMod 3) N (Pi.single j 1) a) : ℂ) •
+        (weyl N a * weyl N (Pi.single j r)) := by
+  have hr : (Pi.single j r : Fin N → ZMod 3) = r • Pi.single j 1 := by
+    ext i
+    simp [Pi.single_apply]
+  rw [weyl_mul_weyl_comm, hr, map_smul, LinearMap.smul_apply, smul_eq_mul]
+
+/-- Weyl elements on a single site multiply without a phase:
+`W(r e_j) W(s e_j) = W((r + s) e_j)`. -/
+theorem weyl_single_mul_weyl_single (j : Fin N) (r s : ZMod 3) :
+    weyl N (Pi.single j r) * weyl N (Pi.single j s) = weyl N (Pi.single j (r + s)) := by
+  simp [chainForm_single_single, Pi.single_add]
 
 /-! ### The scalar coefficient -/
 
@@ -404,6 +503,36 @@ theorem commute_cubicProjection {i j : Fin N} (h : (i : ℕ) + 2 ≤ j ∨ (j : 
     ((Commute.one_right _).add_right h₁).add_right (h₁.pow_right 2)
   rw [cubicProjection_def, cubicProjection_def]
   exact (h₂.smul_left _).smul_right _
+
+/-! ### The centre at an even number of sites -/
+
+/-- **The cubic quantum torus on an even number of sites has trivial centre**: an element commuting
+with every site unitary `U_k` is the scalar `s_N(z)`. The coefficient of `z` at `W(a)`, `a ≠ 0`,
+vanishes because some `U_k` commutes with `W(a)` only up to the phase `ω ^ B(e_k, a) ≠ 1`, by
+nondegeneracy of the chain form. -/
+theorem eq_algebraMap_of_forall_commute_cubicSite (hN : Even N) {z : CubicTorus N}
+    (hz : ∀ k, Commute (cubicSite N k) z) :
+    z = algebraMap ℂ (CubicTorus N) (cubicScalarCoefficient N z) := by
+  set c := basis ℂ (Multiplicative (Fin N → ZMod 3)) (cubicFactor N)
+  refine c.repr.injective (Finsupp.ext fun g ↦ ?_)
+  rw [Algebra.algebraMap_eq_smul_one, map_smul, repr_one, Finsupp.smul_apply, Finsupp.single_apply,
+    cubicScalarCoefficient_eq_repr_one, smul_eq_mul]
+  split_ifs with hg
+  · rw [← hg, mul_one]
+  rw [mul_zero]
+  -- A coefficient at `g ≠ 1` dies: some `U_k` commutes with `W(g)` only up to `ω ^ B(e_k, g) ≠ 1`.
+  have hg0 : g.toAdd ≠ 0 := fun h ↦ hg (by simpa using congrArg Multiplicative.ofAdd h.symm)
+  obtain ⟨k, hk⟩ : ∃ k, chainForm (ZMod 3) N (Pi.single k 1) g.toAdd ≠ 0 := by
+    by_contra! h
+    exact hg0 (eq_zero_of_forall_chainForm_single_eq_zero hN h)
+  have h := (commute_of_iff z _).1 (hz k).symm g
+  simp only [cubicFactor_apply, toAdd_ofAdd] at h
+  by_contra hne
+  have hω := Units.val_injective (mul_left_cancel₀ hne h)
+  rw [chainForm_swap (Pi.single k 1) g.toAdd, cubeRootPow_injective.eq_iff] at hω
+  apply hk
+  have h3 : (3 : ZMod 3) = 0 := rfl
+  linear_combination -hω - chainForm (ZMod 3) N (Pi.single k 1) g.toAdd * h3
 
 /-! ### The inversion and its fixed subalgebra -/
 

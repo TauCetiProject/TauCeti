@@ -80,6 +80,17 @@ def empty : E.WeakConvergence A ∅ H where
   comparison _ h := h.elim
   isZero_gr _ h := h.elim
 
+/-- The zero spectral sequence converges weakly, in degrees `I`, to any family of filtered objects
+whose graded pieces vanish in the degrees of `I`. -/
+noncomputable def zero (hH : ∀ n ∈ I, ∀ s, IsZero ((FilteredObject.gr s).obj (H n))) :
+    (SpectralSequence.zero C c r₀).WeakConvergence A I H where
+  hasLimitPageAt pq _ := hasLimitPageAt_zero pq
+  comparison pq h :=
+    letI := hasLimitPageAt_zero (C := C) (c := c) (r₀ := r₀) pq
+    IsZero.iso (isZero_limitPage_of_isZero_page_X _ pq r₀ le_rfl
+      (isZero_zero_page_X r₀ le_rfl pq)) (hH _ h _)
+  isZero_gr n hn s _ := hH n hn s
+
 /-- Weak convergence transports along an isomorphism of spectral sequences. -/
 noncomputable def ofIso (V : E.WeakConvergence A I H) (e : E ≅ E') :
     E'.WeakConvergence A I H where
@@ -165,6 +176,21 @@ theorem ofFromPage_comparison (s : ℤ) (hs : r₀ ≤ s)
     let := (E.hasLimitPageAt_fromPage_iff pq s hs).1 (V.hasLimitPageAt pq hp)
     (ofFromPage s hs V).comparison pq hp =
       E.limitPageIsoFromPage pq s hs ≪≫ V.comparison pq hp := (rfl)
+
+/-- If the spectral sequence stabilises at `pq` from the page `r`, for instance because it
+degenerates at the page `r`, the associated graded piece of the abutment at `pq` is the object at
+`pq` of the page `r`. -/
+noncomputable def grIsoPageXOfStabilisesAt (V : E.WeakConvergence A I H) (pq : κ)
+    (hp : A.deg pq ∈ I) (r : ℤ) (hr : r₀ ≤ r) (hs : E.StabilisesAt pq r hr) :
+    (FilteredObject.gr (A.fil pq)).obj (H (A.deg pq)) ≅ (E.page r hr).X pq :=
+  letI := V.hasLimitPageAt pq hp
+  (V.comparison pq hp).symm ≪≫ E.limitPageIsoPageX pq r hr hs
+
+theorem grIsoPageXOfStabilisesAt_def (V : E.WeakConvergence A I H) (pq : κ)
+    (hp : A.deg pq ∈ I) (r : ℤ) (hr : r₀ ≤ r) (hs : E.StabilisesAt pq r hr) :
+    let := V.hasLimitPageAt pq hp
+    V.grIsoPageXOfStabilisesAt pq hp r hr hs =
+      (V.comparison pq hp).symm ≪≫ E.limitPageIsoPageX pq r hr hs := (rfl)
 
 end WeakConvergence
 

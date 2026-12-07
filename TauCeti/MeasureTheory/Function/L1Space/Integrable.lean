@@ -8,11 +8,14 @@ module
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
+import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Tactic.NormNum
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Integrability criteria
@@ -28,13 +31,17 @@ integrable function whose norm is almost everywhere at least one is finite
 (`MeasureTheory.Integrable.isFiniteMeasure_of_one_le_norm`).
 
 For absolute moments, a real function in `Lᵖ` of positive real order has an integrable `p`-th
-power (`MeasureTheory.MemLp.integrable_rpow`), and when the function is almost everywhere
+power (`MeasureTheory.MemLp.integrable_rpow`); against a finite measure, the `p`-th power of the
+distance of an `Lᵖ` function from any constant is integrable
+(`MeasureTheory.MemLp.integrable_norm_sub_const_rpow`). When the function is almost everywhere
 nonnegative both its extended `p`-th moment and the `p`-th power of its `eLpNorm` agree with
 `ENNReal.ofReal` of its Bochner `p`-th moment
 (`MeasureTheory.MemLp.lintegral_ofReal_rpow_eq_ofReal_integral`,
 `MeasureTheory.MemLp.eLpNorm_rpow_eq_ofReal_integral`), converting `eLpNorm` bounds between almost
 everywhere nonnegative functions into Bochner `p`-th moment inequalities
-(`MeasureTheory.integral_rpow_le_mul_integral_rpow_of_eLpNorm_le`). Membership of the identity in
+(`MeasureTheory.integral_rpow_le_mul_integral_rpow_of_eLpNorm_le`). Without a sign condition, the
+`L¹` seminorm of an integrable function is `ENNReal.ofReal` of the integral of its norm
+(`MeasureTheory.Integrable.eLpNorm_one_eq_ofReal_integral_norm`). Membership of the identity in
 `Lᵖ` gives integrability of its norm power even on a seminormed group. For a positive real order
 `r`, an almost everywhere strongly measurable function lies in `Lʳ` exactly when the `r`-th power
 of its norm is integrable (`TauCeti.memLp_ofReal_iff_integrable_norm_rpow`); on the real line this
@@ -57,7 +64,9 @@ integrable (`MeasureTheory.not_integrable_of_measure_singleton_eq_top`). A multi
 a set containing the support of an integrable function keeps it integrable
 (`MeasureTheory.Integrable.smul_of_support_subset`), and so does an operator-valued function
 bounded on a set outside which the integrable function vanishes
-(`MeasureTheory.Integrable.apply_of_norm_le`). An `Lᵖ` function with `1 ≤ p` vanishing outside
+(`MeasureTheory.Integrable.apply_of_norm_le`). Along an integrable function, the distance to a set
+containing `0`, such as a pointed cone, is integrable
+(`MeasureTheory.Integrable.infDist_of_zero_mem`). An `Lᵖ` function with `1 ≤ p` vanishing outside
 a set of finite measure is integrable (`MeasureTheory.MemLp.integrable_of_ae_notMem_eq_zero`), and
 so is a function vanishing outside a measurable set and dominated on it by a function integrable
 there (`MeasureTheory.integrable_of_forall_notMem_eq_zero_of_norm_le`).
@@ -68,9 +77,13 @@ nonnegative weight, the positive part of a function inherits integrability from 
 weighted function (`MeasureTheory.Integrable.pos_part_mul`). A function integrable for the
 measure `μ` weighted by `‖h‖ₑ` has an integrable scalar product with `h`
 (`MeasureTheory.integrable_smul_of_integrable_withDensity_enorm`).
+An integrable product with a multiplier bounded away from zero has an integrable
+unweighted factor (`MeasureTheory.Integrable.of_mul_lower_bound`).
 
 The reciprocal of a density over a finite base measure is integrable under the weighted measure,
 even when that measure is infinite (`AEMeasurable.integrable_inv_toReal_withDensity`).
+An almost everywhere measurable real variable lies in `L²` if and only if its extended second
+moment is finite (`AEMeasurable.memLp_two_iff_lintegral_ofReal_sq_ne_top`).
 
 Mathlib's real-linear isometry `MeasureTheory.withDensitySMulLI`, multiplication by a weight
 `w : α → ℝ≥0` from `L¹(w μ)` to `L¹(μ)`, is `w • u` almost everywhere
@@ -89,6 +102,20 @@ public section
 open scoped ENNReal
 
 namespace MeasureTheory
+
+/-- A multiplier bounded below by a positive constant can be removed from an integrable
+real-valued product. The measure can in particular be a restricted measure. -/
+theorem Integrable.of_mul_lower_bound {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {f w : X → ℝ} {c : ℝ} (hc : 0 < c) (hf : AEStronglyMeasurable f μ)
+    (hw : ∀ᵐ x ∂μ, c ≤ w x) (h : Integrable (fun x => f x * w x) μ) :
+    Integrable f μ := by
+  have hscaled : Integrable (fun x => c * f x) μ := by
+    refine h.norm.mono' (hf.const_mul c) ?_
+    filter_upwards [hw] with x hx
+    rw [norm_mul, norm_mul, Real.norm_eq_abs c, abs_of_pos hc,
+      Real.norm_eq_abs (w x), abs_of_pos (hc.trans_le hx)]
+    simpa only [mul_comm] using mul_le_mul_of_nonneg_right hx (norm_nonneg (f x))
+  simpa only [integrable_const_mul_iff (isUnit_iff_ne_zero.mpr hc.ne')] using hscaled
 
 /-- Scalar multiplication by a finite product of multiplicative indicators preserves
 integrability, when each factor is a constant on a null-measurable set and `1` off it.
@@ -197,6 +224,16 @@ theorem MemLp.integrable_rpow {X : Type*} [MeasurableSpace X] {μ : Measure X} {
     (Filter.Eventually.of_forall fun y => by
       simpa only [Real.norm_eq_abs, abs_abs] using Real.abs_rpow_le_abs_rpow (g y) p)
 
+/-- Against a finite measure, a function `g` in `Lᵖ` of positive real order `p` lies at an
+integrable `p`-th power distance from every constant: `‖g y - c‖ ^ p` is integrable. -/
+theorem MemLp.integrable_norm_sub_const_rpow {X F : Type*} [MeasurableSpace X] {μ : Measure X}
+    [IsFiniteMeasure μ] [NormedAddCommGroup F] {g : X → F} {p : ℝ}
+    (hg : MemLp g (ENNReal.ofReal p) μ) (hp : 0 < p) (c : F) :
+    Integrable (fun y => ‖g y - c‖ ^ p) μ := by
+  have h := (hg.sub (memLp_const c)).integrable_norm_rpow (ENNReal.ofReal_pos.2 hp).ne'
+    ENNReal.ofReal_ne_top
+  simpa only [ENNReal.toReal_ofReal hp.le, Pi.sub_apply] using h
+
 /-- For a positive real order `p` and an almost everywhere nonnegative `g` in `Lᵖ`, the lower
 integral of `ENNReal.ofReal (g y) ^ p` equals `ENNReal.ofReal` of the Bochner `p`-th moment. -/
 theorem MemLp.lintegral_ofReal_rpow_eq_ofReal_integral {X : Type*} {_ : MeasurableSpace X}
@@ -225,6 +262,12 @@ theorem MemLp.eLpNorm_rpow_eq_ofReal_integral {X : Type*} {_ : MeasurableSpace X
   filter_upwards [hnn] with y hy
   rw [Pi.zero_apply] at hy
   rw [Real.eNorm_eq_ofReal hy]
+
+/-- The `L¹` seminorm of an integrable function is `ENNReal.ofReal` of the integral of its norm. -/
+theorem Integrable.eLpNorm_one_eq_ofReal_integral_norm {X E : Type*} {_ : MeasurableSpace X}
+    {μ : Measure X} [NormedAddCommGroup E] {f : X → E} (hf : Integrable f μ) :
+    eLpNorm f 1 μ = ENNReal.ofReal (∫ x, ‖f x‖ ∂μ) := by
+  rw [eLpNorm_one_eq_lintegral_eNorm hf.1, ← ofReal_integral_norm_eq_lintegral_eNorm hf]
 
 /-- For a positive real order `p`, an `eLpNorm` bound between almost everywhere nonnegative
 real-valued functions with `v ∈ Lᵖ` yields the corresponding Bochner `p`-th moment inequality; no
@@ -284,6 +327,16 @@ theorem Integrable.apply_of_norm_le {α 𝕜 E F : Type*} [NontriviallyNormedFie
   · exact ((A y).le_opNorm _).trans (mul_le_mul_of_nonneg_right (hM y hyt) (norm_nonneg _))
   · simp [hy hyt]
 
+/-- **The distance to a set containing `0` is integrable** along an integrable field `ξ`, since it
+is at most `‖ξ‖`. -/
+theorem Integrable.infDist_of_zero_mem {F X : Type*} [NormedAddCommGroup F]
+    [MeasurableSpace X] {μ : Measure X} {ξ : X → F} {s : Set F} (hs : (0 : F) ∈ s)
+    (hξ : Integrable ξ μ) : Integrable (fun x ↦ Metric.infDist (ξ x) s) μ :=
+  hξ.mono ((Metric.continuous_infDist_pt _).comp_aestronglyMeasurable hξ.aestronglyMeasurable)
+    (ae_of_all _ fun x ↦ by
+      rw [Real.norm_of_nonneg Metric.infDist_nonneg]
+      exact Metric.infDist_le_norm_of_zero_mem hs (ξ x))
+
 /-- An `Lᵖ` function, `1 ≤ p`, vanishing almost everywhere outside a set of finite measure is
 integrable. -/
 theorem MemLp.integrable_of_ae_notMem_eq_zero {α E : Type*} [MeasurableSpace α] {μ : Measure α}
@@ -313,6 +366,15 @@ theorem integrable_smul_of_integrable_withDensity_enorm {α 𝕜 E : Type*} [Mea
   refine hf.mono (hfm.smul hh) (.of_forall fun x ↦ ?_)
   rw [norm_smul, NNReal.smul_def, norm_smul, coe_nnNorm, Real.norm_of_nonneg (norm_nonneg _),
     mul_comm]
+
+/-- An almost everywhere measurable real variable lies in `L²` if and only if its extended second
+moment is finite. -/
+theorem _root_.AEMeasurable.memLp_two_iff_lintegral_ofReal_sq_ne_top {Ω : Type*}
+    {_ : MeasurableSpace Ω} {μ : Measure Ω} {Y : Ω → ℝ} (hY : AEMeasurable Y μ) :
+    MemLp Y 2 μ ↔ ∫⁻ ω, ENNReal.ofReal (Y ω ^ 2) ∂μ ≠ ∞ :=
+  (memLp_two_iff_integrable_sq hY.aestronglyMeasurable).trans
+    (lintegral_ofReal_ne_top_iff_integrable
+      (hY.pow_const 2).aestronglyMeasurable (.of_forall fun ω ↦ sq_nonneg (Y ω))).symm
 
 /-! ### Multiplication by a weight between `L¹` spaces -/
 

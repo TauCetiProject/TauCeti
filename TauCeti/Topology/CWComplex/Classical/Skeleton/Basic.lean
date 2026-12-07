@@ -16,20 +16,22 @@ public import TauCeti.Topology.UnitInterval
 The stages of a relative CW complex's skeletal filtration, bundled as topological spaces.
 Characteristic-map lemmas describe their continuity on the closed unit ball (bundled as
 `TauCeti.cellMap`, and for a `1`-cell as the path `TauCeti.cellPath` between its end points in the
-`0`-skeleton), how open cells sit outside the lower skeleton, how their coordinates are
-unique, and how cells account for points in consecutive skeleta, so that a map sends
-`skeletonLT C (n + 1)` into a set exactly when it does so on `skeletonLT C n` and on the closed
-`n`-cells (`TauCeti.mapsTo_skeletonLT_succ_iff`).  Every point of the complex lies in some
-skeleton above any given level, which gives induction principles over the skeleta
-(`TauCeti.forall_mem_skeletonLT_of_map`, `TauCeti.forall_mem_complex_of_map`).  With a single
-`0`-cell, the `0`-skeleton is the base together with that point
+`0`-skeleton, or `TauCeti.cellPathIn` with values in the complex), how open cells sit outside the
+lower skeleton, how their coordinates are unique, and how cells account for points in consecutive
+skeleta, so that a map sends `skeletonLT C (n + 1)` into a set exactly when it does so on
+`skeletonLT C n` and on the closed `n`-cells (`TauCeti.mapsTo_skeletonLT_succ_iff`). The cells of
+dimension below `n + 1` are the `n`-cells and those of dimension below `n`
+(`TauCeti.cellLtSuccEquiv`). Every point of the complex lies in some skeleton above any given
+level, which gives induction principles over the skeleta (`TauCeti.forall_mem_skeletonLT_of_map`,
+`TauCeti.forall_mem_complex_of_map`). With a single `0`-cell, the `0`-skeleton is the base together
+with that point
 (`TauCeti.skeletonLT_one_eq_insert`); the centre of a `0`-cell is a point of the `0`-skeleton
-(`TauCeti.zeroCellCenter`).  A subset of the `0`-skeleton is closed as
-soon as its trace on the base is (`TauCeti.isClosed_of_subset_skeletonLT_one`), so a map from a
-preconnected space into the `0`-skeleton cannot leave such a subset whose complement there is
-also closed (`TauCeti.forall_mem_of_subset_skeletonLT_one`).  The preimages of the skeleta under
-a map into the ambient space form an increasing filtration (`TauCeti.preimageSkeleton`), carried
-along any map over a map of bases that preserves the skeleta
+(`TauCeti.zeroCellCenter`). A subset of the `0`-skeleton is closed exactly when its trace on the
+base is (`TauCeti.isClosed_iff_isClosed_inter_base_of_subset_skeletonLT_one`), so a map from a
+preconnected space into the `0`-skeleton cannot leave such a subset whose complement there is also
+closed (`TauCeti.forall_mem_of_subset_skeletonLT_one`). The preimages of the skeleta under a map
+into the ambient space form an increasing filtration (`TauCeti.preimageSkeleton`), carried along any
+map over a map of bases that preserves the skeleta
 (`TauCeti.mapsTo_preimageSkeleton_of_mapsTo_skeletonLT`).
 
 The mathematical source is Hatcher, *Algebraic Topology*, Section 2.2.
@@ -69,16 +71,36 @@ lemma coe_cellMap_apply {n : ℕ} (j : cell C n) (y : closedBall (0 : Fin n → 
     (cellMap j y : X) = map n j y :=
   (rfl)
 
-/-- Two points of open unit balls with the same image under characteristic maps of `n`-cells come
-from the same cell and are equal. -/
-lemma map_eq_map_iff {n : ℕ} {i j : cell C n} {y z : Fin n → ℝ} (hy : ‖y‖ < 1)
+/-- The frontier of an `m`-cell misses every open `n`-cell with `m ≤ n`: it lies in the base and in
+open cells of dimension below `m`. -/
+lemma disjoint_cellFrontier_openCell {m n : ℕ} (hmn : m ≤ n) {i : cell C m} {j : cell C n} :
+    Disjoint (cellFrontier m i) (openCell n j) := by
+  obtain ⟨I, hI⟩ := cellFrontier_subset_finite_openCell m i
+  refine Disjoint.mono_left hI (disjoint_union_left.2 ⟨(disjointBase n j).symm, ?_⟩)
+  simp_rw [disjoint_iUnion₂_left]
+  exact fun k hk l _ ↦ disjoint_openCell_of_ne fun h ↦ (hk.trans_le hmn).ne (Sigma.mk.inj_iff.1 h).1
+
+/-- A point of the closed unit ball and a point of the open unit ball with the same image under
+characteristic maps of `n`-cells come from the same cell and are equal. -/
+lemma map_eq_map_iff {n : ℕ} {i j : cell C n} {y z : Fin n → ℝ} (hy : ‖y‖ ≤ 1)
     (hz : ‖z‖ < 1) : map n i y = map n j z ↔ i = j ∧ y = z := by
   refine ⟨fun h ↦ ?_, fun ⟨hij, hyz⟩ ↦ hij ▸ hyz ▸ rfl⟩
-  obtain rfl : i = j := by
-    by_contra hne
-    refine (disjoint_openCell_of_ne (by simpa using hne)).ne_of_mem
-      ⟨y, mem_ball_zero_iff.2 hy, rfl⟩ ⟨z, mem_ball_zero_iff.2 hz, rfl⟩ h
-  refine ⟨rfl, (map n i).injOn ?_ ?_ h⟩ <;> rw [source_eq] <;> simpa
+  have hzj : map n j z ∈ openCell n j := ⟨z, mem_ball_zero_iff.2 hz, rfl⟩
+  rcases hy.lt_or_eq with hy | hy
+  · obtain rfl : i = j := by
+      by_contra hne
+      exact (disjoint_openCell_of_ne (by simpa using hne)).ne_of_mem
+        ⟨y, mem_ball_zero_iff.2 hy, rfl⟩ hzj h
+    refine ⟨rfl, (map n i).injOn ?_ ?_ h⟩ <;> rw [source_eq] <;> simpa
+  -- On the unit sphere `χᵢ` lands in the cell frontier, which misses the open cell of `j`.
+  exact ((disjoint_cellFrontier_openCell le_rfl).notMem_of_mem_left
+    ⟨y, mem_sphere_zero_iff_norm.2 hy, rfl⟩ (h ▸ hzj)).elim
+
+/-- On the closed unit ball, the characteristic map of an `n`-cell takes the value at the centre
+only at the centre. -/
+lemma map_eq_map_zero_iff {n : ℕ} (j : cell C n) {y : Fin n → ℝ} (hy : ‖y‖ ≤ 1) :
+    map n j y = map n j 0 ↔ y = 0 :=
+  (map_eq_map_iff hy (by simp)).trans (and_iff_right rfl)
 
 variable (C) in
 /-- The path along a `1`-cell `j`: its characteristic map read on `[-1, 1]`, from the end point
@@ -96,6 +118,71 @@ def cellPath (j : cell C 1) : Path (map 1 j (fun _ ↦ -1)) (map 1 j (fun _ ↦ 
 lemma cellPath_apply (j : cell C 1) (t : unitInterval) :
     cellPath C j t = map 1 j (fun _ ↦ 2 * (t : ℝ) - 1) :=
   (rfl)
+
+variable (C) in
+/-- The points `χⱼ(c)`, `|c| ≤ 1`, of the closed `1`-cell `j` lie in `C`; among them are its end
+points `χⱼ(∓1)`. -/
+lemma map_const_mem_complex (j : cell C 1) (c : ℝ) (hc : |c| ≤ 1) :
+    map 1 j (fun _ ↦ c) ∈ C :=
+  closedCell_subset_complex 1 j ⟨_, by
+    rwa [mem_closedBall_zero_iff, pi_norm_const, Real.norm_eq_abs], rfl⟩
+
+variable (C) in
+/-- **The path of a `1`-cell in `C`**: the characteristic map of `j` read on `[-1, 1]`, from the end
+point `χⱼ(-1)` to the end point `χⱼ(1)`. Its image in `X` is `TauCeti.cellPath C j`. -/
+def cellPathIn (j : cell C 1) :
+    Path (⟨map 1 j fun _ ↦ -1, map_const_mem_complex C j (-1) (by norm_num)⟩ : C)
+      ⟨map 1 j fun _ ↦ 1, map_const_mem_complex C j 1 (by norm_num)⟩ where
+  toFun t := ⟨map 1 j fun _ ↦ 2 * (t : ℝ) - 1,
+    map_const_mem_complex C j _ (unitInterval.abs_two_mul_sub_one_le_one t)⟩
+  continuous_toFun := (cellPath C j).continuous.subtype_mk _
+  source' := Subtype.ext (by norm_num)
+  target' := Subtype.ext (by norm_num)
+
+@[simp]
+lemma coe_cellPathIn_apply (j : cell C 1) (t : unitInterval) :
+    (cellPathIn C j t : X) = cellPath C j t :=
+  (rfl)
+
+variable (C) in
+/-- The cells of dimension below `n + 1` are the `n`-cells and the cells of dimension below `n`. -/
+@[expose] def cellLtSuccEquiv (n : ℕ) :
+    cell C n ⊕ {c : Σ m, cell C m // c.fst < n} ≃ {c : Σ m, cell C m // c.fst < n + 1} where
+  toFun := Sum.elim (fun j ↦ ⟨⟨n, j⟩, Nat.lt_succ_self n⟩)
+    fun c ↦ ⟨c.val, c.property.trans (Nat.lt_succ_self n)⟩
+  invFun c := if h : c.val.fst < n then .inr ⟨c.val, h⟩ else
+    .inl (cast (congrArg (cell C) (by have := c.property; lia)) c.val.snd)
+  left_inv x := by
+    rcases x with j | c
+    · simp only [Sum.elim_inl, Nat.lt_irrefl, ↓reduceDIte]
+      exact congrArg Sum.inl (cast_eq _ _)
+    · simp [c.property]
+  right_inv := by
+    rintro ⟨⟨m, j⟩, hm⟩
+    by_cases h : m < n
+    · simp [h]
+    · obtain rfl : m = n := by lia
+      simp
+
+@[simp]
+lemma cellLtSuccEquiv_apply_inl (n : ℕ) (j : cell C n) :
+    cellLtSuccEquiv C n (.inl j) = ⟨⟨n, j⟩, Nat.lt_succ_self n⟩ :=
+  (rfl)
+
+@[simp]
+lemma cellLtSuccEquiv_apply_inr (n : ℕ) (c : {c : Σ m, cell C m // c.fst < n}) :
+    cellLtSuccEquiv C n (.inr c) = ⟨c.val, c.property.trans (Nat.lt_succ_self n)⟩ :=
+  (rfl)
+
+@[simp]
+lemma cellLtSuccEquiv_symm_apply_mk_self (n : ℕ) (j : cell C n) (h : n < n + 1) :
+    (cellLtSuccEquiv C n).symm ⟨⟨n, j⟩, h⟩ = .inl j :=
+  (Equiv.symm_apply_eq _).2 rfl
+
+@[simp]
+lemma cellLtSuccEquiv_symm_apply_of_lt (n : ℕ) (c : Σ m, cell C m) (h : c.fst < n + 1)
+    (hc : c.fst < n) : (cellLtSuccEquiv C n).symm ⟨c, h⟩ = .inr ⟨c, hc⟩ :=
+  (Equiv.symm_apply_eq _).2 rfl
 
 variable [T2Space X] (C)
 
@@ -161,25 +248,28 @@ lemma map_mem_skeletonLT_of_norm_eq_one {n : ℕ} (j : cell C n) {y : Fin n → 
     map n j y ∈ (skeletonLT C (n : ℕ∞) : Set X) :=
   cellFrontier_subset_skeletonLT n j ⟨y, mem_sphere_zero_iff_norm.2 hy, rfl⟩
 
-/-- A point of `skeletonLT C (n + 1)` lies in `skeletonLT C n` or is the image of a point of the
-open unit ball under the characteristic map of an `n`-cell. -/
-lemma mem_skeletonLT_or_exists_map {n : ℕ} {x : X}
-    (hx : x ∈ (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X)) :
-    x ∈ (skeletonLT C (n : ℕ∞) : Set X) ∨
-      ∃ (j : cell C n) (y : Fin n → ℝ), ‖y‖ < 1 ∧ map n j y = x := by
-  rw [Nat.cast_succ, ← skeletonLT_union_iUnion_closedCell_eq_skeletonLT_succ] at hx
-  obtain hx | hx := hx
-  · exact .inl hx
-  obtain ⟨j, y, hy, rfl⟩ := mem_iUnion.1 hx
-  rcases (mem_closedBall_zero_iff.1 hy).lt_or_eq with hy | hy
-  · exact .inr ⟨j, y, hy, rfl⟩
-  · exact .inl (map_mem_skeletonLT_of_norm_eq_one j hy)
-
 /-- The characteristic map of a closed `n`-cell lands in the `(n + 1)`-skeleton. -/
 lemma map_mem_skeletonLT_succ {n : ℕ} (j : cell C n) {y : Fin n → ℝ} (hy : ‖y‖ ≤ 1) :
     map n j y ∈ (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) := by
   rw [Nat.cast_succ]
   exact closedCell_subset_skeletonLT n j ⟨y, mem_closedBall_zero_iff.2 hy, rfl⟩
+
+/-- A point lies in `skeletonLT C (n + 1)` exactly when it lies in `skeletonLT C n` or is the image
+of a point of the open unit ball under the characteristic map of an `n`-cell. -/
+lemma mem_skeletonLT_succ_iff {n : ℕ} {x : X} :
+    x ∈ (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) ↔ x ∈ (skeletonLT C (n : ℕ∞) : Set X) ∨
+      ∃ (j : cell C n) (y : Fin n → ℝ), ‖y‖ < 1 ∧ map n j y = x := by
+  refine ⟨fun hx ↦ ?_, ?_⟩
+  · rw [Nat.cast_succ, ← skeletonLT_union_iUnion_closedCell_eq_skeletonLT_succ] at hx
+    obtain hx | hx := hx
+    · exact .inl hx
+    obtain ⟨j, y, hy, rfl⟩ := mem_iUnion.1 hx
+    rcases (mem_closedBall_zero_iff.1 hy).lt_or_eq with hy | hy
+    · exact .inr ⟨j, y, hy, rfl⟩
+    · exact .inl (map_mem_skeletonLT_of_norm_eq_one j hy)
+  · rintro (hx | ⟨j, y, hy, rfl⟩)
+    · exact skeletonLT_mono (by exact_mod_cast n.le_succ) hx
+    · exact map_mem_skeletonLT_succ j hy.le
 
 variable (C) in
 /-- The centre of a `0`-cell, as a point of the `0`-skeleton. -/
@@ -196,16 +286,13 @@ lemma map_zero_notMem_skeletonLT {n : ℕ} (j : cell C n) :
     map n j 0 ∉ (skeletonLT C (n : ℕ∞) : Set X) :=
   map_notMem_skeletonLT j (by simp)
 
-/-- On the closed unit ball, the characteristic map of an `n`-cell takes the value at the centre
-only at the centre: it is injective on the open ball, and it sends the boundary sphere into
-`skeletonLT C n`, which the centre avoids. -/
-lemma map_eq_map_zero_iff {n : ℕ} (j : cell C n) {y : Fin n → ℝ} (hy : ‖y‖ ≤ 1) :
-    map n j y = map n j 0 ↔ y = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
-  rcases hy.lt_or_eq with hy | hy
-  · exact (map n j).injOn (by rw [source_eq]; exact mem_ball_zero_iff.2 hy)
-      (by rw [source_eq]; exact mem_ball_self one_pos) h
-  · exact (map_zero_notMem_skeletonLT j (h ▸ map_mem_skeletonLT_of_norm_eq_one j hy)).elim
+/-- If `C` lies in `skeletonLT C (n + 1)`, every cell of `C` has dimension at most `n`: the centre
+of a cell of higher dimension lies outside it. -/
+lemma le_of_subset_skeletonLT {n : ℕ}
+    (hC : C ⊆ (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X)) {k : ℕ} (j : cell C k) : k ≤ n := by
+  by_contra! h
+  exact map_zero_notMem_skeletonLT j (skeletonLT_mono (by exact_mod_cast h)
+    (hC (closedCell_subset_complex k j ⟨0, mem_closedBall_self zero_le_one, rfl⟩)))
 
 variable (C) in
 /-- The end points `χⱼ(-1)` and `χⱼ(1)` of a `1`-cell `j` lie in the `0`-skeleton. -/
@@ -222,7 +309,7 @@ lemma mapsTo_skeletonLT_succ_iff {Y : Type*} {n : ℕ} {g : C → Y} {T : Set Y}
   refine ⟨fun h ↦ ⟨h.mono_left fun x hx ↦ skeletonLT_mono (by exact_mod_cast n.le_succ) hx,
     fun j y ↦ h (map_mem_skeletonLT_succ j (mem_closedBall_zero_iff.1 y.property))⟩,
     fun ⟨h, hcell⟩ x hx ↦ ?_⟩
-  obtain hx' | ⟨j, y, hy, hxy⟩ := mem_skeletonLT_or_exists_map (x := (x : X)) hx
+  obtain hx' | ⟨j, y, hy, hxy⟩ := (mem_skeletonLT_succ_iff (x := (x : X))).1 hx
   · exact h hx'
   · convert hcell j ⟨y, mem_closedBall_zero_iff.2 hy.le⟩
     exact Subtype.ext hxy.symm
@@ -247,7 +334,7 @@ lemma forall_mem_skeletonLT_of_map {P : X → Prop} {n : ℕ∞} (hD : ∀ x ∈
     | succ k ih =>
       have hk' : (k : ℕ∞) < n := lt_of_lt_of_le (mod_cast k.lt_succ_self) hk
       intro x hx
-      obtain hx | ⟨j, y, hy, rfl⟩ := mem_skeletonLT_or_exists_map hx
+      obtain hx | ⟨j, y, hy, rfl⟩ := mem_skeletonLT_succ_iff.1 hx
       · exact ih hk'.le x hx
       · exact hcell k hk' j y hy (ih hk'.le)
   induction n using ENat.recTopCoe with
@@ -268,13 +355,14 @@ lemma forall_mem_complex_of_map {P : X → Prop} (hD : ∀ x ∈ D, P x)
     forall_mem_skeletonLT_of_map (n := ⊤) hD fun m _ ↦ hcell m
 
 /-- **Closed subsets of the `0`-skeleton.** A subset `A` of the `0`-skeleton `skeletonLT C 1`,
-which consists of the base `D` and the `0`-cells, is closed as soon as `A ∩ D` is closed. -/
-lemma isClosed_of_subset_skeletonLT_one {A : Set X} (hA : A ⊆ skeletonLT C 1)
-    (hAD : IsClosed (A ∩ D)) : IsClosed A :=
-  -- `A` misses every open cell of positive dimension.
-  isClosed_of_disjoint_openCell_or_isClosed_inter_closedCell
-    (hA.trans (skeletonLT C 1).subset_complex) hAD fun n hn _ ↦
-    .inl ((disjoint_skeletonLT_openCell (by norm_cast)).mono_left hA)
+which consists of the base `D` and the `0`-cells, is closed exactly when `A ∩ D` is closed. -/
+lemma isClosed_iff_isClosed_inter_base_of_subset_skeletonLT_one {A : Set X}
+    (hA : A ⊆ skeletonLT C 1) : IsClosed A ↔ IsClosed (A ∩ D) :=
+  ⟨fun h ↦ h.inter (isClosedBase C), fun hAD ↦
+    -- `A` misses every open cell of positive dimension.
+    isClosed_of_disjoint_openCell_or_isClosed_inter_closedCell
+      (hA.trans (skeletonLT C 1).subset_complex) hAD fun n hn _ ↦
+      .inl ((disjoint_skeletonLT_openCell (by norm_cast)).mono_left hA)⟩
 
 /-- **Maps into the `0`-skeleton.** A continuous map from a preconnected space into the
 `0`-skeleton stays in any part `B` of the `0`-skeleton which, like its complement there, meets the
@@ -284,9 +372,11 @@ lemma forall_mem_of_subset_skeletonLT_one {B : Set X} (hB : B ⊆ skeletonLT C 1
     (hBD' : IsClosed (((skeletonLT C 1 : Set X) \ B) ∩ D)) {Y : Type*} [TopologicalSpace Y]
     [PreconnectedSpace Y] (γ : C(Y, X)) (hγ : ∀ y, γ y ∈ skeletonLT C 1) {y₀ : Y}
     (h₀ : γ y₀ ∈ B) : ∀ y, γ y ∈ B := by
-  have hclosed := (isClosed_of_subset_skeletonLT_one hB hBD).preimage γ.continuous
+  have hclosed :=
+    ((isClosed_iff_isClosed_inter_base_of_subset_skeletonLT_one hB).2 hBD).preimage γ.continuous
   have hopen : IsOpen (γ ⁻¹' B) := by
-    have h := (isClosed_of_subset_skeletonLT_one sdiff_subset hBD').preimage γ.continuous
+    have h := ((isClosed_iff_isClosed_inter_base_of_subset_skeletonLT_one sdiff_subset).2
+      hBD').preimage γ.continuous
     rw [← isClosed_compl_iff]
     convert h using 1
     ext s

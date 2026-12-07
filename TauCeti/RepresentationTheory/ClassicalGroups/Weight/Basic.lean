@@ -15,6 +15,8 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.Determinant
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
 -- The independence of the joint eigenspaces of a representation, indexed by characters.
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+-- Pointwise commutation of commuting endomorphisms (`Commute.apply_apply`).
+import TauCeti.Algebra.Group.Semiconj
 -- The complement of a member of an independent spanning family by the others.
 import TauCeti.Order.SupIndep
 -- `Subrepresentation`, whose weight spaces are the traces of the ambient ones.
@@ -161,7 +163,7 @@ theorem map_weightSpace_le_of_commute {ρ : Representation k (GL (Fin n) k) W} (
   intro w hw
   simp only [Submodule.mem_comap, mem_weightSpace_iff] at hw ⊢
   intro t
-  rw [← mul_apply_eq_comp, ← (hφ t).eq, mul_apply_eq_comp, hw t, map_smul]
+  rw [← (hφ t).apply_apply, hw t, map_smul]
 
 /-- The span of the weight spaces other than `l` is stable under the torus. -/
 theorem iSup_weightSpace_ne_le_comap {ρ : Representation k (GL (Fin n) k) W} (l : Fin n → ℤ)

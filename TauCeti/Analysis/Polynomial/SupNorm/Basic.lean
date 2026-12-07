@@ -28,7 +28,11 @@ this gives a factor of at most `2 ^ d`, where `d` is the degree of the product.
 These estimates control growth of coefficients under polynomial multiplication.
 They include zero factors and empty products, and use Mathlib's `Polynomial.supNorm`.
 Over `ℤ`, every nonzero polynomial has coefficient sup norm at least `1`
-(`Polynomial.one_le_supNorm_of_ne_zero_int`).
+(`Polynomial.one_le_supNorm_of_ne_zero_int`). The file also records the coefficientwise
+characterisation (`Polynomial.supNorm_le_iff`), the lower bound `1 ≤ q.supNorm` for monic
+polynomials (`Polynomial.one_le_supNorm_of_monic`), and the identification
+`p.supNorm = p.gaussNorm v 1` for any function `v` agreeing with the norm
+(`Polynomial.supNorm_eq_gaussNorm`).
 
 ## References
 
@@ -147,5 +151,26 @@ theorem one_le_supNorm_of_ne_zero_int {p : ℤ[X]} (hp : p ≠ 0) : 1 ≤ p.supN
     rw [Int.norm_eq_abs, ← Int.cast_abs]
     exact_mod_cast Int.one_le_abs (leadingCoeff_ne_zero.mpr hp)
   exact hlc.trans (p.le_supNorm p.natDegree)
+
+/-- `p.supNorm ≤ η` if and only if every coefficient of `p` has norm at most `η`. -/
+theorem supNorm_le_iff {R : Type*} [SeminormedRing R] {p : R[X]} {η : ℝ} :
+    p.supNorm ≤ η ↔ ∀ i : ℕ, ‖p.coeff i‖ ≤ η := by
+  refine ⟨fun h i ↦ (p.le_supNorm i).trans h, fun h ↦ ?_⟩
+  obtain ⟨i, hi⟩ := p.exists_eq_supNorm
+  exact hi.trans_le (h i)
+
+/-- Every monic polynomial over a seminormed ring with `‖1‖ = 1` has `1 ≤ q.supNorm`. -/
+theorem one_le_supNorm_of_monic {R : Type*} [SeminormedRing R] [NormOneClass R] {q : R[X]}
+    (hq : q.Monic) : 1 ≤ q.supNorm := by
+  simpa [hq.coeff_natDegree] using q.le_supNorm q.natDegree
+
+/-- If `v : R → ℝ` agrees with the norm on `R`, then `p.supNorm` equals `p.gaussNorm v 1`. -/
+theorem supNorm_eq_gaussNorm {R F : Type*} [SeminormedRing R] [FunLike F R ℝ] (v : F)
+    (hv : ∀ x : R, v x = ‖x‖) (p : R[X]) : p.supNorm = p.gaussNorm v 1 := by
+  rw [supNorm_def', gaussNorm]
+  split_ifs with hp
+  · refine Finset.sup'_congr hp rfl fun i _ ↦ ?_
+    simp [hv]
+  · rfl
 
 end Polynomial

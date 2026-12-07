@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.Padics.IntegerGrid
 public import TauCeti.RingTheory.PowerSeries.Exp.Padic.Interpolation
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.NumberTheory.Padics.Exp.Disc
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Interpolation of p-adic exponential polynomials on integer grids

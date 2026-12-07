@@ -17,9 +17,20 @@ If `t` is nilpotent and `s` spans an associative algebra, the elements `1 + t �
 are generated multiplicatively by `1 + (t * c) • b` for scalars `c` and `b ∈ s`.
 In a truncated polynomial algebra this allows multiplicative identities on a spanning
 set to be extended to arbitrary sums, one power of the variable at a time.
+
+`IsNilpotent.isUnit_one_add_smul` supplies the unit property of these elements.
 -/
 
 public section
+
+/-- If `t` is a nilpotent scalar, then `1 + t • y` is a unit. -/
+theorem IsNilpotent.isUnit_one_add_smul {T B : Type*} [CommRing T] [Semiring B]
+    [Algebra T B] {t : T} (ht : IsNilpotent t) (y : B) : IsUnit (1 + t • y) := by
+  -- `B` is an algebra over the ring `T`, hence a ring.
+  let : Ring B := Algebra.semiringToRing T
+  refine IsNilpotent.isUnit_one_add ?_
+  rw [Algebra.smul_def]
+  exact (Algebra.commute_algebraMap_left t y).isNilpotent_mul_right (ht.map _)
 
 namespace Submonoid
 
@@ -30,10 +41,7 @@ theorem one_add_smul_mem_of_isNilpotent_of_span_eq_top
     {t : S} (ht : IsNilpotent t) {s : Set R} (hs : Submodule.span S s = ⊤)
     (hgen : ∀ b ∈ s, ∀ c : S, 1 + (t * c) • b ∈ M) (x : R) : 1 + t • x ∈ M := by
   let : Ring R := Algebra.semiringToRing S
-  obtain ⟨n, hn⟩ := ht
-  have unit (k : ℕ) (a : R) : IsUnit (1 + t ^ (k + 1) • a) := by
-    apply IsNilpotent.isUnit_one_add
-    exact ⟨n, by rw [smul_pow, ← pow_mul, Nat.mul_comm, pow_mul, hn]; simp⟩
+  obtain ⟨n, hn⟩ := id ht
   suffices h : ∀ k ≤ n, ∀ a : R, 1 + t ^ (k + 1) • a ∈ M by
     simpa using h 0 (Nat.zero_le _) x
   intro k hk
@@ -48,7 +56,8 @@ theorem one_add_smul_mem_of_isNilpotent_of_span_eq_top
     | add a b _ _ ha hb =>
       -- The error in multiplying the two linear factors has order 2(k+1).
       -- Their product is a unit, so a factor of order k+2 corrects it.
-      obtain ⟨u, hu⟩ := (unit k a).mul (unit k b)
+      obtain ⟨u, hu⟩ := ((ht.pow_succ k).isUnit_one_add_smul a).mul
+        ((ht.pow_succ k).isUnit_one_add_smul b)
       let e := t ^ k • (a * b)
       have herr : t ^ (k + 1 + 1) • e = (t ^ (k + 1) • a) * (t ^ (k + 1) • b) := by
         simp only [e, smul_mul_assoc, mul_smul_comm, smul_smul, ← pow_add]

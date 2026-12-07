@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Height
 public import TauCeti.RingTheory.Syntomic.StandardSyntomic
 import TauCeti.RingTheory.Extension.Presentation.LocalizationAway
-import TauCeti.RingTheory.Finiteness.Nakayama
+import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 import TauCeti.RingTheory.KrullDimension.Localization
 
 /-!

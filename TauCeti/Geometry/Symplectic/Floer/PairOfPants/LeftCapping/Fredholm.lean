@@ -171,48 +171,8 @@ private theorem abs_det_mul_norm_sq_le_mul_sobolevDensity_cappedEndChart (hc₀ 
       ((one.hasDerivAt_cylindricalEndLift _).comp _
         ((hasDerivAt_id (Complex.equivRealProdCLM.symm ζ)).const_mul (one.endSign : ℂ)))
       (by rw [← hφ, cappedEndChart_true]; exact det_fderiv_positiveEndChart_pos one ζ) J u g
-      (by rw [← hφ, cappedEndChart_true]; exact hB _ (by simpa [endCenter_one] using
-        equivRealProdCLM_symm_positiveEndChart_ne_endCenter one ζ))
-
-/-- **The `L²` norm on the band of an end.** If `J` and `u` are `C¹` along `u` on the capped
-surface, with `‖J(z, u z)‖ ≤ B` there, then for `c ∈ [0, 1]`, `T ≥ 0` and a `C¹` covector field `g`
-with compact support in the capped surface, the lower integral of `‖g‖²` over the image of the band
-`(T, ∞) × [0, 1)` under the chart of the end `e` is at most `(1 + B)²` times the `W^{1,2}` energy
-of the pulled-back form over `(T, ∞) × [0, 1]`. -/
-private theorem setLIntegral_image_cappedEndChart_le (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {u : ℝ × ℝ → V}
-    (hJ : ∀ z, Complex.equivRealProdCLM.symm z ≠ 1 → ContDiffAt ℝ 1
-      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, u z))
-    (hu : ∀ z, Complex.equivRealProdCLM.symm z ≠ 1 → ContDiffAt ℝ 1 u z)
-    {B : ℝ} (hB : ∀ z, Complex.equivRealProdCLM.symm z ≠ 1 →
-      ‖(J z (u z)).toLinearMap.toContinuousLinearMap‖ ≤ B)
-    {g : ℝ × ℝ → V →L[ℝ] ℝ} (hg : ContDiff ℝ 1 g) (hgc : HasCompactSupport g)
-    (hgU : tsupport g ⊆ {z | Complex.equivRealProdCLM.symm z ≠ 1}) {T : ℝ} (hT : 0 ≤ T)
-    (e : Bool) :
-    ∫⁻ z in cappedEndChart c e '' (Ioi T ×ˢ Ico 0 1), ENNReal.ofReal (‖g z‖ ^ 2) ≤
-      ENNReal.ofReal ((1 + B) ^ 2 * ∫ ζ in Ioi T ×ˢ Icc 0 1, sobolevDensity
-        (covectorPullback (cappedEndChart c e)
-          (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) u g) ζ) := by
-  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
-  -- The energy density of the pulled-back form is integrable on the band.
-  have hG := integrableOn_sobolevDensity_covectorPullback_cappedEndChart (c := c)
-    (J := fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap)
-    (fun z hz ↦ hJ z (mem_cappedDomain.1 hz)) (fun z hz ↦ hu z (mem_cappedDomain.1 hz)) hg hgc
-    (fun z hz ↦ mem_cappedDomain.2 (hgU hz)) e T
-  refine (lintegral_image_ofReal_le_of_abs_det_mul_le volume
-    (measurableSet_Ioi.prod measurableSet_Ico).nullMeasurableSet
-    (fun ζ _ ↦ ((contDiff_cappedEndChart e (n := 1)).differentiable one_ne_zero
-      ζ).hasFDerivAt.hasFDerivWithinAt)
-    ((injOn_cappedEndChart e).mono (prod_mono (subset_univ _) subset_rfl))
-    fun ζ hζ ↦ abs_det_mul_norm_sq_le_mul_sobolevDensity_cappedEndChart hc₀ hc₁ e hB g
-      (hT.trans_lt hζ.1)).trans ?_
-  rw [← integral_const_mul, ofReal_integral_eq_lintegral_ofReal (hG.const_mul _)
-    (ae_of_all _ fun ζ ↦ by
-      have := sobolevDensity_nonneg (covectorPullback (cappedEndChart c e)
-        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) u g) ζ
-      positivity)]
-  exact lintegral_mono_set (prod_mono subset_rfl Ico_subset_Icc_self)
-
+      (by rw [← hφ]
+          exact hB _ (mem_cappedDomain.1 (cappedEndChart_mem_cappedDomain hc₀ hc₁ true hζ)))
 
 /-- **The `L²` norm on the capped surface from the energies.** Let `J` and `u` be `C¹` along `u`
 on the capped surface, with `‖J(z, u z)‖ ≤ B` there, and let `T ≥ 0`. Then for every `C¹`
@@ -235,48 +195,27 @@ private theorem setIntegral_norm_sq_le_of_capped (hc₀ : 0 ≤ c) (hc₁ : c �
           (covectorPullback (fun ζ ↦ positiveEndChart inf ζ + (c, 0))
             (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) u g) ζ) +
       ∫ z in cappedCore c T, sobolevDensity g z := by
-  set J' : ℝ × ℝ → V → V →L[ℝ] V := fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap
-  set φ : ℝ × ℝ → ℝ × ℝ := fun ζ ↦ positiveEndChart inf ζ + (c, 0)
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
   have hAnn := isCompact_cappedCore c T
-  have hP : MeasurableSet (Ioi T ×ˢ Icc (0 : ℝ) 1) := measurableSet_Ioi.prod measurableSet_Icc
-  set E₁ := ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
-    sobolevDensity (covectorPullback (positiveEndChart one) J' u g) ζ
-  set E₂ := ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback φ J' u g) ζ
-  set E₀ := ∫ z in cappedCore c T, sobolevDensity g z
-  have hE₁ : 0 ≤ E₁ := setIntegral_nonneg hP fun ζ _ ↦ sobolevDensity_nonneg _ ζ
-  have hE₂ : 0 ≤ E₂ := setIntegral_nonneg hP fun ζ _ ↦ sobolevDensity_nonneg _ ζ
-  have hE₀ : 0 ≤ E₀ := setIntegral_nonneg hAnn.measurableSet fun z _ ↦ sobolevDensity_nonneg _ z
-  -- The bands of the two ends, in the charts `φ'_1` and `c + φ'_∞`.
-  have h₁ := setLIntegral_image_cappedEndChart_le hc₀ hc₁ hJ hu hB hg hgc hgU hT true
-  have h₂ := setLIntegral_image_cappedEndChart_le hc₀ hc₁ hJ hu hB hg hgc hgU hT false
-  rw [cappedEndChart_true] at h₁
-  rw [cappedEndChart_false] at h₂
-  -- Cover the capped surface by the core and the bands, and compare the lower integrals.
-  have hcov : cappedDomain ⊆ cappedCore c T ∪ (positiveEndChart one '' (Ioi T ×ˢ Ico 0 1) ∪
-      (fun ζ ↦ positiveEndChart inf ζ + (c, 0)) '' (Ioi T ×ˢ Ico 0 1)) := fun z hz ↦ by
-    rcases cappedDomain_subset_cappedCore_union_iUnion_image c T hz with h | h
-    · exact Or.inl h
-    obtain ⟨e, he⟩ := mem_iUnion.1 h
-    cases e
-    · exact Or.inr (Or.inr (by rwa [cappedEndChart_false] at he))
-    · exact Or.inr (Or.inl (by rwa [cappedEndChart_true] at he))
-  have hFi : Integrable fun z ↦ ‖g z‖ ^ 2 := (memLp_two_iff_integrable_sq_norm
-    hg.continuous.aestronglyMeasurable).1 (hg.continuous.memLp_of_hasCompactSupport hgc)
-  have hlin : ENNReal.ofReal (∫ z in {z | Complex.equivRealProdCLM.symm z ≠ 1}, ‖g z‖ ^ 2) ≤
-      ENNReal.ofReal E₀ + (ENNReal.ofReal ((1 + B) ^ 2 * E₁) +
-        ENNReal.ofReal ((1 + B) ^ 2 * E₂)) := by
-    rw [ofReal_integral_eq_lintegral_ofReal hFi.integrableOn (ae_of_all _ fun z ↦ by positivity)]
-    refine (lintegral_mono_set fun z hz ↦ hcov (mem_cappedDomain.2 hz)).trans <|
-      (lintegral_union_le _ _ _).trans (add_le_add ?_ ((lintegral_union_le _ _ _).trans
-        (add_le_add h₁ h₂)))
-    rw [ofReal_integral_eq_lintegral_ofReal
-      ((continuous_sobolevDensity hg).continuousOn.integrableOn_compact hAnn)
-      (ae_of_all _ fun z ↦ sobolevDensity_nonneg _ z)]
-    exact lintegral_mono fun z ↦ ENNReal.ofReal_le_ofReal (norm_sq_le_sobolevDensity g z)
-  rw [← ENNReal.ofReal_add (by positivity) (by positivity),
-    ← ENNReal.ofReal_add hE₀ (by positivity)] at hlin
-  have hle := (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 hlin
-  linarith
+  -- Change variables along the end charts on the bands, which cover the surface with the core.
+  refine (setIntegral_le_sum_setIntegral_add_setIntegral_of_subset_union_iUnion_image volume
+    (fun z hz ↦ cappedDomain_subset_cappedCore_union_iUnion_image c T (mem_cappedDomain.2 hz))
+    hAnn.measurableSet (measurableSet_Ioi.prod measurableSet_Ico).nullMeasurableSet
+    (prod_mono subset_rfl Ico_subset_Icc_self)
+    (fun e ζ _ ↦ ((contDiff_cappedEndChart e (n := 1)).differentiable one_ne_zero
+      ζ).hasFDerivAt.hasFDerivWithinAt)
+    (fun e ↦ (injOn_cappedEndChart e).mono (prod_mono (subset_univ _) subset_rfl))
+    (fun z ↦ sq_nonneg ‖g z‖) (fun z _ ↦ norm_sq_le_sobolevDensity g z)
+    ((continuous_sobolevDensity hg).continuousOn.integrableOn_compact hAnn)
+    (fun e ζ hζ ↦ abs_det_mul_norm_sq_le_mul_sobolevDensity_cappedEndChart hc₀ hc₁ e hB g
+      (hT.trans_lt hζ.1))
+    (fun e ζ ↦ mul_nonneg (sq_nonneg _) (sobolevDensity_nonneg _ ζ))
+    fun e ↦ (integrableOn_sobolevDensity_covectorPullback_cappedEndChart (c := c)
+      (J := fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap)
+      (fun z hz ↦ hJ z (mem_cappedDomain.1 hz)) (fun z hz ↦ hu z (mem_cappedDomain.1 hz)) hg hgc
+      (fun z hz ↦ mem_cappedDomain.2 (hgU hz)) e T).const_mul _).trans_eq ?_
+  simp only [Fintype.sum_bool, cappedEndChart_true, cappedEndChart_false, integral_const_mul]
+  ring
 
 /-! ### Cokernel elements are controlled on the core -/
 

@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Basic
+public import TauCeti.Geometry.Manifold.LocalDiffeomorph.RestrictScalars
 public import TauCeti.Geometry.Manifold.Instances.Projectivization
 public import TauCeti.Topology.ComplexProjectiveSpace.Projectivization
+import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
+import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Basic
 
 /-!
 # The two models of complex projective space are biholomorphic
@@ -22,7 +25,9 @@ homogeneous polynomials live. The homeomorphism
 `TauCeti.ComplexProjectiveSpace.homeomorphProjectivization` between them, sending the class of a
 unit vector to the line it spans, is a biholomorphism
 (`TauCeti.ComplexProjectiveSpace.diffeomorphProjectivization`); by `Diffeomorph.restrictScalars`
-it is also a diffeomorphism of the underlying real manifolds.
+it is also a diffeomorphism of the underlying real manifolds, and in particular a local
+diffeomorphism of them
+(`TauCeti.ComplexProjectiveSpace.isLocalDiffeomorph_homeomorphProjectivization`).
 
 Both atlases are indexed by the homogeneous coordinate `k` that does not vanish, and the
 homeomorphism matches them chart by chart: the point `[z₀ : ⋯ : 1 : ⋯ : z_{n-1}]` of the
@@ -37,8 +42,12 @@ index `k` both the homeomorphism and its inverse are the identity of `Fin n → 
 * `TauCeti.ComplexProjectiveSpace.contMDiff_homeomorphProjectivization`,
   `TauCeti.ComplexProjectiveSpace.contMDiff_homeomorphProjectivization_symm`: the homeomorphism
   and its inverse are holomorphic, of every order of smoothness `r`.
+* `TauCeti.ComplexProjectiveSpace.contMDiff_homeomorphProjectivization_symm_real`: the inverse is
+  smooth for the underlying real manifolds.
 * `TauCeti.ComplexProjectiveSpace.diffeomorphProjectivization`: the homeomorphism as a `C^r`
   diffeomorphism of complex manifolds, for every `r`.
+* `TauCeti.ComplexProjectiveSpace.isLocalDiffeomorph_homeomorphProjectivization`: the homeomorphism
+  is a smooth local diffeomorphism of the underlying real manifolds.
 -/
 
 public section
@@ -130,6 +139,14 @@ theorem contMDiff_homeomorphProjectivization_symm (r : ℕ∞ω) :
         (affineChart_symm_apply k _).symm)
 
 variable (n) in
+/-- The inverse `ℙ ℂ (Fin (n + 1) → ℂ) → CPⁿ` of the biholomorphism between the two models is
+smooth for the underlying real manifolds, both modelled on `𝓘(ℝ, Fin n → ℂ)`. -/
+theorem contMDiff_homeomorphProjectivization_symm_real (r : ℕ∞ω) :
+    ContMDiff 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) r (homeomorphProjectivization n).symm := by
+  simpa only [modelWithCornersSelf_restrictScalars] using
+    (contMDiff_homeomorphProjectivization_symm (n := n) r).restrictScalars ℝ
+
+variable (n) in
 /-- **The two models of complex projective space are biholomorphic.** The homeomorphism
 `TauCeti.ComplexProjectiveSpace.homeomorphProjectivization`, sending the class of a unit vector to
 the line it spans, as a `C^r` diffeomorphism from the sphere-quotient model `CPⁿ` to the
@@ -158,5 +175,14 @@ theorem coe_diffeomorphProjectivization_symm (r : ℕ∞ω) :
 theorem toHomeomorph_diffeomorphProjectivization (r : ℕ∞ω) :
     (diffeomorphProjectivization n r).toHomeomorph = homeomorphProjectivization n :=
   (rfl)
+
+variable (n) in
+/-- **The two real models of complex projective space are locally diffeomorphic.** The
+homeomorphism `TauCeti.ComplexProjectiveSpace.homeomorphProjectivization` is a `C^r` local
+diffeomorphism of the underlying real manifolds, both modelled on `𝓘(ℝ, Fin n → ℂ)`, for every
+`r`. -/
+theorem isLocalDiffeomorph_homeomorphProjectivization (r : ℕ∞ω) :
+    IsLocalDiffeomorph 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) r (homeomorphProjectivization n) :=
+  (diffeomorphProjectivization n r).isLocalDiffeomorph.restrictScalars ℝ
 
 end TauCeti.ComplexProjectiveSpace

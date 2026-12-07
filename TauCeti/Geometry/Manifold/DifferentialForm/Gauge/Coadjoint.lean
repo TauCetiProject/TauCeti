@@ -15,9 +15,9 @@ import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
 
 Let `G` be a finite-dimensional real Lie group with Lie algebra `𝔤`, and let `β` be the bracket of
 `𝔤`, read on the model space. A covector `ν ∈ 𝔤*` fixed by the coadjoint action vanishes on all
-brackets (`TauCeti.apply_lie_eq_zero_of_lieAnnihilator_eq_top`). So pairing the curvature
-`F_α = dα + ½ [α ∧ α]` (`TauCeti.gaugeCurvature`) of a `𝔤`-valued one-form `α` with `ν` kills the
-bracket term, and the real two-form `⟨ν, F_α⟩` is the exact form `d⟨ν, α⟩`.
+brackets (`TauCeti.Lie.apply_lie_eq_zero_of_apply_adjointContinuousLinearMap_eq`). So pairing the
+curvature `F_α = dα + ½ [α ∧ α]` (`TauCeti.gaugeCurvature`) of a `𝔤`-valued one-form `α` with `ν`
+kills the bracket term, and the real two-form `⟨ν, F_α⟩` is the exact form `d⟨ν, α⟩`.
 
 ## Main results
 
@@ -57,13 +57,9 @@ theorem mapCoeff_gaugeCurvature_eq_mextDerivₗ {β : E →L[ℝ] E →L[ℝ] E}
     (hν : ∀ g : G, coadjointRepresentation ℝ I G g ν = ν) (α : SmoothForm I' M E 1) :
     SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν) (gaugeCurvature β α) =
       mextDerivₗ I' 1 (SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν) α) := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  -- Every one-parameter subgroup fixes `ν`, so every element of `𝔤` annihilates `ν`.
-  have hann : lieAnnihilator ℝ (GroupLieAlgebra I G) ν = ⊤ :=
-    eq_top_iff.2 fun ξ _ ↦ mulInvariantExp_smul_mem_stabilizer_coadjointRepresentation_iff.1
-      fun _ ↦ Representation.mem_stabilizer.2 (hν _)
-  -- The continuous functional `ν` on the model space applies `ν` to the bracket `β a b = ⁅a, b⁆`.
-  exact TauCeti.mapCoeff_gaugeCurvature_eq_mextDerivₗ β _ (fun a b ↦ (congrArg ν (hβ a b)).trans
-    (apply_lie_eq_zero_of_lieAnnihilator_eq_top hann a b)) α
+  -- `ν`, read on the model space, is `Ad`-invariant, so it vanishes on `β a b = ⁅a, b⁆`.
+  exact TauCeti.mapCoeff_gaugeCurvature_eq_mextDerivₗ β _ (fun a b ↦ (congrArg _ (hβ a b)).trans
+    (apply_lie_eq_zero_of_apply_adjointContinuousLinearMap_eq
+      (fun g ↦ toContinuousLinearMap_apply_adjointContinuousLinearMap (hν g)) a b)) α
 
 end TauCeti.Lie

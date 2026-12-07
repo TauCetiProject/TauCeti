@@ -1,0 +1,184 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Basic
+public import Mathlib.RingTheory.TensorProduct.Pi
+
+/-!
+# Base change of the coordinate ring of a finite constant group
+
+For a finite group `G`, the coordinate ring of the constant group over `k` is the algebra of
+functions `G → k`, realised as the finite dual of the group algebra `k[G]`
+(`TauCeti.ConstantGroup.coordinateRing`). Its formation commutes with extension of scalars along
+any map of commutative rings `k → K`:
+
+```text
+K ⊗[k] (G → k) ≅ (G → K),   a ⊗ f ↦ (g ↦ a * f g),
+```
+
+as Hopf algebras over `K`. The underlying algebra isomorphism is Mathlib's
+`Algebra.TensorProduct.piScalarRight`, read through the identifications
+`TauCeti.ConstantGroup.functionAlgEquiv` of the coordinate rings with function algebras; it
+respects the counit and comultiplication for any finite monoid `G`. It is the coordinate form of
+the statement that the constant group scheme over `Spec K` is the base change of the constant
+group scheme over `Spec k`.
+
+## Main declarations
+
+* `TauCeti.ConstantGroup.baseChangeCoordinateBialgEquiv`: the bialgebra equivalence
+  `K ⊗[k] (G → k) ≃ (G → K)`.
+* `TauCeti.ConstantGroup.functionAlgEquiv_baseChangeCoordinateBialgEquiv_tmul`: it sends `a ⊗ f`
+  to the function `g ↦ a * f g`.
+* `TauCeti.ConstantGroup.baseChangeCoordinateHopfAlgebraIso`: the same equivalence as an
+  isomorphism of commutative Hopf algebras over `K`.
+* `TauCeti.ConstantGroup.baseChangeCoordinateHopfAlgebraIso_hom_naturality`: it is natural in
+  the group.
+-/
+public section
+
+open CategoryTheory
+open scoped TensorProduct
+
+namespace TauCeti.ConstantGroup
+
+universe u v w
+
+section BialgEquiv
+
+variable (k : Type u) (K : Type v) [CommRing k] [CommRing K] [Algebra k K] (G : Type w) [Finite G]
+
+/-- The algebra equivalence `K ⊗[k] (G → k) ≃ (G → K)` underlying
+`baseChangeCoordinateBialgEquiv`: Mathlib's `Algebra.TensorProduct.piScalarRight`, read through
+the identifications `functionAlgEquiv` of the coordinate rings with function algebras. -/
+private noncomputable def baseChangeCoordinateAlgEquiv :
+    K ⊗[k] coordinateRing k G ≃ₐ[K] coordinateRing K G := by
+  classical
+  haveI := Fintype.ofFinite G
+  exact (Algebra.TensorProduct.congr AlgEquiv.refl (functionAlgEquiv k G)).trans
+    ((Algebra.TensorProduct.piScalarRight k K K G).trans (functionAlgEquiv K G).symm)
+
+private theorem functionAlgEquiv_baseChangeCoordinateAlgEquiv_tmul (a : K)
+    (f : coordinateRing k G) (g : G) :
+    functionAlgEquiv K G (baseChangeCoordinateAlgEquiv k K G (a ⊗ₜ[k] f)) g =
+      a * algebraMap k K (functionAlgEquiv k G f g) := by
+  classical
+  let := Fintype.ofFinite G
+  simp [baseChangeCoordinateAlgEquiv, Algebra.smul_def, mul_comm, -functionAlgEquiv_apply]
+
+private theorem ofConv_baseChangeCoordinateAlgEquiv_tmul_single (a : K)
+    (f : coordinateRing k G) (g : G) :
+    (baseChangeCoordinateAlgEquiv k K G (a ⊗ₜ[k] f)).ofConv (MonoidAlgebra.single g 1) =
+      a * algebraMap k K (f.ofConv (MonoidAlgebra.single g 1)) := by
+  simpa using functionAlgEquiv_baseChangeCoordinateAlgEquiv_tmul k K G a f g
+
+variable [Monoid G]
+
+private theorem baseChangeCoordinateAlgEquiv_counit_comp :
+    (Bialgebra.counitAlgHom K (coordinateRing K G)).comp
+        (baseChangeCoordinateAlgEquiv k K G).toAlgHom =
+      Bialgebra.counitAlgHom K (K ⊗[k] coordinateRing k G) := by
+  refine AlgHom.ext fun x ↦ ?_
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a f =>
+    rw [AlgHom.comp_apply, Bialgebra.counitAlgHom_apply, Bialgebra.counitAlgHom_apply,
+      AlgEquiv.coe_toAlgHom, counit_apply, functionAlgEquiv_baseChangeCoordinateAlgEquiv_tmul,
+      TensorProduct.counit_tmul, counit_apply]
+    simp [Algebra.smul_def, mul_comm]
+
+private theorem baseChangeCoordinateAlgEquiv_map_comp_comul :
+    (Algebra.TensorProduct.map (baseChangeCoordinateAlgEquiv k K G).toAlgHom
+        (baseChangeCoordinateAlgEquiv k K G).toAlgHom).comp
+        (Bialgebra.comulAlgHom K (K ⊗[k] coordinateRing k G)) =
+      (Bialgebra.comulAlgHom K (coordinateRing K G)).comp
+        (baseChangeCoordinateAlgEquiv k K G).toAlgHom := by
+  refine AlgHom.ext fun x ↦ ?_
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a f =>
+    simp only [AlgHom.comp_apply, Bialgebra.comulAlgHom_apply]
+    apply (ConvolutionDual.dualDistribEquiv K (MonoidAlgebra K G)).injective
+    ext g h
+    simp only [TensorProduct.AlgebraTensorModule.curry_apply, TensorProduct.curry_apply,
+      LinearMap.comp_apply, MonoidAlgebra.lsingle_apply, LinearMap.coe_restrictScalars]
+    rw [comul_apply, AlgEquiv.coe_toAlgHom, functionAlgEquiv_baseChangeCoordinateAlgEquiv_tmul,
+      ← comul_apply, TensorProduct.comul_tmul]
+    generalize Coalgebra.comul (R := k) f = q
+    induction q using TensorProduct.inductionOn with
+    | add q r hq hr =>
+      simp only [TensorProduct.tmul_add, map_add, hq, hr, LinearMap.add_apply, mul_add]
+    | tmul ψ χ =>
+      simp [ofConv_baseChangeCoordinateAlgEquiv_tmul_single]
+      ring
+
+/-- **The coordinate ring of a finite constant monoid commutes with base change**:
+`K ⊗[k] (G → k) ≃ (G → K)` as bialgebras over `K`. -/
+noncomputable def baseChangeCoordinateBialgEquiv :
+    K ⊗[k] coordinateRing k G ≃ₐc[K] coordinateRing K G :=
+  BialgEquiv.ofAlgEquiv (R := K) (A := K ⊗[k] coordinateRing k G) (B := coordinateRing K G)
+    (baseChangeCoordinateAlgEquiv k K G)
+    (baseChangeCoordinateAlgEquiv_counit_comp k K G)
+    (baseChangeCoordinateAlgEquiv_map_comp_comul k K G)
+
+/-- `baseChangeCoordinateBialgEquiv` sends `a ⊗ f` to the function `g ↦ a * f g`. -/
+-- Not `@[simp]`: the left-hand side is not in simp normal form, since `functionAlgEquiv_apply`
+-- rewrites it to an evaluation at `MonoidAlgebra.single g 1`; use it by name.
+theorem functionAlgEquiv_baseChangeCoordinateBialgEquiv_tmul (a : K) (f : coordinateRing k G)
+    (g : G) :
+    functionAlgEquiv K G (baseChangeCoordinateBialgEquiv k K G (a ⊗ₜ[k] f)) g =
+      a * algebraMap k K (functionAlgEquiv k G f g) := by
+  rw [baseChangeCoordinateBialgEquiv, BialgEquiv.ofAlgEquiv_apply]
+  exact functionAlgEquiv_baseChangeCoordinateAlgEquiv_tmul k K G a f g
+
+end BialgEquiv
+
+section HopfAlgebra
+
+variable (k : Type u) (K : Type v) [CommRing k] [CommRing K] [Algebra k K]
+  (G H : Type u) [Group G] [Finite G] [Group H] [Finite H]
+
+/-- The base-change equivalence `K ⊗[k] (G → k) ≅ (G → K)` as an isomorphism of commutative Hopf
+algebras over `K`. It is an abbreviation so that the lemmas about
+`baseChangeCoordinateBialgEquiv` apply to its forward map. -/
+noncomputable abbrev baseChangeCoordinateHopfAlgebraIso :
+    CommHopfAlgCat.baseChange (K := K) (_root_.CommHopfAlgCat.of k (coordinateRing k G)) ≅
+      _root_.CommHopfAlgCat.of K (coordinateRing K G) :=
+  _root_.CommHopfAlgCat.isoMk (baseChangeCoordinateBialgEquiv k K G)
+
+/-- The forward map of `baseChangeCoordinateHopfAlgebraIso` is `baseChangeCoordinateBialgEquiv`. -/
+theorem baseChangeCoordinateHopfAlgebraIso_hom_apply (x : K ⊗[k] coordinateRing k G) :
+    (baseChangeCoordinateHopfAlgebraIso k K G).hom.hom x = baseChangeCoordinateBialgEquiv k K G x :=
+  (rfl)
+
+variable {G H} in
+/-- The isomorphism `K ⊗[k] (G → k) ≅ (G → K)` is natural in `G`: it intertwines the scalar
+extension of the pullback of functions along `f : G →* H` with the pullback of functions over
+`K`. -/
+@[reassoc]
+theorem baseChangeCoordinateHopfAlgebraIso_hom_naturality (f : G →* H) :
+    CommHopfAlgCat.baseChangeMap (K := K)
+        (_root_.CommHopfAlgCat.ofHom (coordinateBialgHom k G H f)) ≫
+        (baseChangeCoordinateHopfAlgebraIso k K G).hom =
+      (baseChangeCoordinateHopfAlgebraIso k K H).hom ≫
+        _root_.CommHopfAlgCat.ofHom (coordinateBialgHom K G H f) := by
+  ext x : 2
+  apply (functionAlgEquiv K G).injective
+  funext g
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp_all
+  | tmul a φ =>
+    simp only [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
+      BialgHom.comp_apply, Bialgebra.TensorProduct.map_tmul, BialgHom.id_apply,
+      coordinateBialgHom_apply]
+    rw [baseChangeCoordinateHopfAlgebraIso_hom_apply, baseChangeCoordinateHopfAlgebraIso_hom_apply,
+      functionAlgEquiv_coordinateMap_apply, functionAlgEquiv_baseChangeCoordinateBialgEquiv_tmul,
+      functionAlgEquiv_baseChangeCoordinateBialgEquiv_tmul, functionAlgEquiv_coordinateMap_apply]
+
+end HopfAlgebra
+
+end TauCeti.ConstantGroup

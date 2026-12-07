@@ -14,6 +14,7 @@ import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.FiniteType
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
 
 /-!
 # Delzant polytopes
@@ -88,6 +89,8 @@ the labelled presentation is Delzant exactly when `(u, c)` is Delzant and every 
   constraints, so a facet polyhedron has finitely many vertices.
 * `TauCeti.Toric.exists_mem_extremePoints_activeSet_subset`: the constraints active at a point of
   a compact facet polyhedron are active at some vertex.
+* `TauCeti.Toric.surjective_linearCombination_real_of_isBounded`: the real normals of a nonempty
+  bounded facet polyhedron span `V`.
 * `TauCeti.Toric.isSmoothVertex_iff_linearIndepOn`: a smooth vertex is a point whose active
   normals are linearly independent and generate the lattice.
 * `TauCeti.Toric.IsSmoothVertex.ncard_activeSet`: exactly `rank N` facets meet at a smooth vertex.
@@ -100,7 +103,9 @@ the labelled presentation is Delzant exactly when `(u, c)` is Delzant and every 
   pairings of a Delzant polytope are nonzero.
 * `TauCeti.Toric.IsDelzant.exists_activeSet_eq_empty`: for an injective lattice map, a Delzant
   polytope has a point on none of its facets.
-* `TauCeti.Toric.facetPolyhedron_add`, `TauCeti.Toric.isDelzant_add_iff`: translations.
+* `TauCeti.Toric.facetPolyhedron_add`, `TauCeti.Toric.isBounded_facetPolyhedron_add`,
+  `TauCeti.Toric.exists_activeSet_facetPairing_add_eq_singleton`,
+  `TauCeti.Toric.isDelzant_add_iff`: translations.
 * `TauCeti.Toric.facetPolyhedron_nsmul`, `TauCeti.Toric.isSmoothVertex_nsmul_iff`,
   `TauCeti.Toric.isDelzant_nsmul_iff`: labels.
 
@@ -181,6 +186,11 @@ theorem mem_facetPolyhedron {x : StrongDual ℝ V} :
     x ∈ facetPolyhedron i u c ↔ ∀ j, c j ≤ x (i (u j)) := by
   simp [facetPolyhedron]
 
+/-- The point `x` lies on the facet `j` exactly when `⟨x, u j⟩ = c j`. -/
+theorem mem_activeSet_facetPairing {x : StrongDual ℝ V} {j : ι} :
+    j ∈ activeSet (facetPairing i u) c x ↔ x (i (u j)) = c j := by
+  rw [mem_activeSet, facetPairing_apply]
+
 /-- The pairing with the `j`-th facet normal vanishes exactly when that normal maps to zero in
 `V`. -/
 @[simp]
@@ -189,6 +199,18 @@ theorem facetPairing_eq_zero_iff {j : ι} : facetPairing i u j = 0 ↔ i (u j) =
   · simpa using LinearMap.congr_fun h x
   · ext x
     simp [h]
+
+/-- The facets in `s`, active at `v`, pass through `v`. -/
+theorem apply_eq_of_coe_eq_activeSet {s : Finset ι} {v : StrongDual ℝ V}
+    (hs : (s : Set ι) = activeSet (facetPairing i u) c v) : ∀ j ∈ s, v (i (u j)) = c j :=
+  fun j hj ↦ by rwa [← Finset.mem_coe, hs, mem_activeSet, facetPairing_apply] at hj
+
+/-- If all the coordinates `⟨x, u j⟩ - c j`, `j ∈ s`, of `x` relative to the facets but the
+`j₀`-th vanish, their sum is the `j₀`-th. -/
+theorem sum_apply_sub_eq_single_of_mem {s : Finset ι} {x : StrongDual ℝ V} {j₀ : ι}
+    (hj₀ : j₀ ∈ s) (h : ∀ j ∈ s, j ≠ j₀ → x (i (u j)) = c j) :
+    ∑ j ∈ s, (x (i (u j)) - c j) = x (i (u j₀)) - c j₀ :=
+  Finset.sum_eq_single_of_mem j₀ hj₀ fun k hk hkj ↦ by rw [h k hk hkj, sub_self]
 
 theorem isSmoothVertex_def {x : StrongDual ℝ V} :
     IsSmoothVertex i u c x ↔
@@ -204,6 +226,13 @@ def IsSmoothVertex.basis {x : StrongDual ℝ V} (hx : IsSmoothVertex i u c x) :
 theorem IsSmoothVertex.basis_apply {x : StrongDual ℝ V} (hx : IsSmoothVertex i u c x)
     (j : activeSet (facetPairing i u) c x) : hx.basis j = u j :=
   Classical.choose_spec (isSmoothVertex_def.1 hx) j
+
+/-- In the basis of active normals at a smooth vertex, an active normal has a single coordinate,
+equal to `1`. -/
+@[simp]
+theorem IsSmoothVertex.basis_repr_self {x : StrongDual ℝ V} (hx : IsSmoothVertex i u c x)
+    (j : activeSet (facetPairing i u) c x) : hx.basis.repr (u j) = Finsupp.single j 1 := by
+  rw [← hx.basis_apply, Module.Basis.repr_self]
 
 /-- A point is a smooth vertex exactly when the active normals are linearly independent and
 generate the lattice. -/
@@ -313,6 +342,25 @@ theorem isCompact_facetPolyhedron_of_isBounded [FiniteDimensional ℝ V]
     (hb : Bornology.IsBounded (facetPolyhedron i u c)) : IsCompact (facetPolyhedron i u c) :=
   Metric.isCompact_of_isClosed_isBounded isClosed_facetPolyhedron hb
 
+/-- A facet polyhedron is nonempty as soon as it is nonempty whenever there is a constraint,
+since with no constraints it is all of `V*`. -/
+theorem nonempty_facetPolyhedron_of_nonempty_imp
+    (h : Nonempty ι → (facetPolyhedron i u c).Nonempty) : (facetPolyhedron i u c).Nonempty := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · exact ⟨0, mem_facetPolyhedron.2 fun j ↦ isEmptyElim j⟩
+  · exact h hι
+
+/-- **The real normals of a nonempty bounded facet polyhedron span `V`**: `β_ℝ : ℝ^ι → V`,
+`t ↦ Σ_j t_j i(u_j)`, is surjective, since the polyhedron is compact and so has a vertex, at
+which the active normals already span `V`. -/
+theorem surjective_linearCombination_real_of_isBounded [Fintype ι] [FiniteDimensional ℝ V]
+    (hb : Bornology.IsBounded (facetPolyhedron i u c)) (hne : (facetPolyhedron i u c).Nonempty) :
+    Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j)) := by
+  obtain ⟨v, hv⟩ := (isCompact_facetPolyhedron_of_isBounded hb).extremePoints_nonempty hne
+  rw [← LinearMap.range_eq_top, Fintype.range_linearCombination, eq_top_iff,
+    ← (mem_extremePoints_facetPolyhedron_iff_span_eq_top.1 hv).2]
+  exact Submodule.span_mono (image_subset_range _ _)
+
 /-- Every point `x` of a compact facet polyhedron lies on the face cut out by its active
 constraints, and this face contains a vertex: the constraints active at `x` are active at some
 vertex. -/
@@ -343,12 +391,9 @@ variable (hΔ : IsDelzant i u c)
 include hΔ
 
 /-- A Delzant polytope is nonempty. -/
-theorem nonempty : (facetPolyhedron i u c).Nonempty := by
-  cases isEmpty_or_nonempty ι with
-  | inl _ => exact ⟨0, mem_facetPolyhedron.2 fun j ↦ isEmptyElim j⟩
-  | inr h =>
-    obtain ⟨x, hx, -⟩ := hΔ.irredundant h.some
-    exact ⟨x, hx⟩
+theorem nonempty : (facetPolyhedron i u c).Nonempty :=
+  nonempty_facetPolyhedron_of_nonempty_imp fun ⟨j⟩ ↦
+    let ⟨x, hx, _⟩ := hΔ.irredundant j; ⟨x, hx⟩
 
 /-- **The facet normals of a Delzant polytope are nonzero.** This holds without assuming that `V` is
 finite-dimensional; for finite-dimensional `V`, `IsDelzant.isPrimitive` gives more. -/
@@ -487,6 +532,23 @@ theorem add_mem_extremePoints_facetPolyhedron_iff (x : StrongDual ℝ V) :
   simp only [mem_extremePoints, forall_mem_image, vadd_eq_add,
     (add_right_injective y).mem_set_image, mem_openSegment_translate, add_right_inj]
 
+/-- Translating a bounded facet polyhedron by `y` gives a bounded polyhedron. -/
+theorem isBounded_facetPolyhedron_add (h : Bornology.IsBounded (facetPolyhedron i u c)) :
+    Bornology.IsBounded (facetPolyhedron i u (fun k ↦ c k + y (i (u k)))) := by
+  rw [facetPolyhedron_add]
+  exact h.vadd y
+
+/-- A constraint that is the only active one at some point of the polyhedron is the only active
+one at some point of the polyhedron translated by `y`. -/
+theorem exists_activeSet_facetPairing_add_eq_singleton {j : ι}
+    (h : ∃ x ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c x = {j}) :
+    ∃ x ∈ facetPolyhedron i u (fun k ↦ c k + y (i (u k))),
+      activeSet (facetPairing i u) (fun k ↦ c k + y (i (u k))) x = {j} := by
+  obtain ⟨x, hx, hxj⟩ := h
+  refine ⟨y + x, ?_, by rw [activeSet_add, hxj]⟩
+  rw [facetPolyhedron_add]
+  exact vadd_mem_vadd_set hx
+
 /-- Translating a facet presentation preserves the Delzant property. -/
 theorem isDelzant_add_iff :
     IsDelzant i u (fun j ↦ c j + y (i (u j))) ↔ IsDelzant i u c := by
@@ -501,16 +563,11 @@ theorem isDelzant_add_iff :
       · rwa [facetPolyhedron_add, mem_vadd_set_iff_neg_vadd_mem] at hx
       · rw [← activeSet_add y, add_neg_cancel_left, hxj]
   · intro h
-    refine ⟨?_, fun x hx ↦ ?_, fun j ↦ ?_⟩
-    · rw [facetPolyhedron_add]
-      exact h.isBounded.vadd y
-    · rw [← add_neg_cancel_left y x] at hx ⊢
-      exact (isSmoothVertex_add_iff y _).2
-        (h.isSmoothVertex _ ((add_mem_extremePoints_facetPolyhedron_iff y _).1 hx))
-    · obtain ⟨x, hx, hxj⟩ := h.irredundant j
-      refine ⟨y + x, ?_, by rw [activeSet_add, hxj]⟩
-      rw [facetPolyhedron_add]
-      exact vadd_mem_vadd_set hx
+    refine ⟨isBounded_facetPolyhedron_add y h.isBounded, fun x hx ↦ ?_,
+      fun j ↦ exists_activeSet_facetPairing_add_eq_singleton y (h.irredundant j)⟩
+    rw [← add_neg_cancel_left y x] at hx ⊢
+    exact (isSmoothVertex_add_iff y _).2
+      (h.isSmoothVertex _ ((add_mem_extremePoints_facetPolyhedron_iff y _).1 hx))
 
 end Translation
 

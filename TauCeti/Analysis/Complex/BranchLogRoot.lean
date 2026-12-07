@@ -165,7 +165,7 @@ private theorem div_exp_mem_slitPlane {U : Set ℂ} {L g : ℂ → ℂ}
 /-- **The local upgrade.** A continuous branch `L` of `log ∘ g` on an open set is complex
 differentiable wherever `g` is, because near any point it coincides with an honest local branch of
 `log` composed with `g`. -/
-private theorem differentiableAt_of_continuousOn_exp_comp {U : Set ℂ} (hU : IsOpen U)
+theorem differentiableAt_of_continuousOn_exp_comp {U : Set ℂ} (hU : IsOpen U)
     {L g : ℂ → ℂ} (hL : ContinuousOn L U) (hEq : EqOn (Complex.exp ∘ L) g U)
     (hg : DifferentiableOn ℂ g U) {z₀ : ℂ} (hz₀ : z₀ ∈ U) :
     DifferentiableAt ℂ L z₀ :=

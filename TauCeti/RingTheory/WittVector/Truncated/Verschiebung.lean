@@ -1,0 +1,211 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.WittVector.Truncated.Frobenius
+
+import Mathlib.Algebra.Group.Subgroup.Basic
+import Mathlib.RingTheory.WittVector.Identities
+
+/-!
+# Verschiebung on truncated Witt vectors
+
+The additive Verschiebung inserts a zero at the start of the coordinate list,
+taking length `n` to length `n + 1`. Repeated Verschiebung identifies the kernel
+of restriction with the additive group of the discarded Witt coordinates.
+
+## References
+
+* Langer and Zink, *De Rham–Witt cohomology for a proper and smooth morphism*,
+  Introduction and §1.2.
+-/
+
+public section
+
+namespace TruncatedWittVector
+
+variable {p : ℕ} [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
+
+/-- The length-increasing Witt Verschiebung `W_n(R) → W_(n+1)(R)`. -/
+noncomputable def verschiebung (n : ℕ) :
+    TruncatedWittVector p n R →+ TruncatedWittVector p (n + 1) R :=
+  (WittVector.truncate n).toAddMonoidHom.liftOfRightInverse out (fun x ↦ by
+    -- Use the ring homomorphism's coordinate formula on the underlying additive map.
+    change WittVector.truncate n x.out = x
+    exact truncateFun_out x)
+    ⟨(WittVector.truncate (n + 1)).toAddMonoidHom.comp WittVector.verschiebung, by
+      intro x hx
+      rw [AddMonoidHom.mem_ker, AddMonoidHom.comp_apply]
+      -- Both additive maps are the underlying maps of the full Witt truncations.
+      change WittVector.truncate n x = 0 at hx
+      change WittVector.truncate (n + 1) (WittVector.verschiebung x) = 0
+      rw [← RingHom.mem_ker, WittVector.mem_ker_truncate] at hx ⊢
+      intro i hi
+      cases i with
+      | zero => exact WittVector.verschiebung_coeff_zero x
+      | succ i =>
+        rw [WittVector.verschiebung_coeff_succ]
+        exact hx i (Nat.lt_of_succ_lt_succ hi)⟩
+
+/-- Finite Verschiebung agrees with full Witt Verschiebung on a truncated vector. -/
+@[simp]
+theorem verschiebung_wittVector_truncate (n : ℕ) (x : WittVector p R) :
+    verschiebung n (WittVector.truncate n x) =
+      WittVector.truncate (n + 1) (WittVector.verschiebung x) :=
+  AddMonoidHom.liftOfRightInverse_comp_apply _ _ _ _ _
+
+/-- The initial coordinate of a Verschiebung is zero. -/
+@[simp]
+theorem verschiebung_coeff_zero (n : ℕ) (x : TruncatedWittVector p n R) :
+    (verschiebung n x).coeff 0 = 0 := by
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
+  simp only [verschiebung_wittVector_truncate, WittVector.coeff_truncate, Fin.val_zero,
+    WittVector.verschiebung_coeff_zero]
+
+/-- Verschiebung shifts every input coordinate one place to the right. -/
+@[simp]
+theorem verschiebung_coeff_succ (n : ℕ) (x : TruncatedWittVector p n R) (i : Fin n) :
+    (verschiebung n x).coeff i.succ = x.coeff i := by
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
+  simp only [verschiebung_wittVector_truncate, WittVector.coeff_truncate, Fin.val_succ,
+    WittVector.verschiebung_coeff_succ]
+
+/-- Verschiebung shifts the ghost components and multiplies them by `p`. -/
+@[simp]
+theorem ghostComponent_succ_verschiebung (n : ℕ) (x : TruncatedWittVector p n R) (i : Fin n) :
+    ghostComponent i.succ (verschiebung n x) = p * ghostComponent i x := by
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
+  simp only [verschiebung_wittVector_truncate, ghostComponent_wittVector_truncate,
+    Fin.val_succ, WittVector.ghostComponent_verschiebung]
+
+/-- Finite Witt Verschiebung commutes with changing the coefficient ring. -/
+@[simp]
+theorem map_verschiebung (n : ℕ) (f : R →+* S) (x : TruncatedWittVector p n R) :
+    map (n + 1) f (verschiebung n x) = verschiebung n (map n f x) := by
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
+  simp only [verschiebung_wittVector_truncate, map_wittVector_truncate, WittVector.map_verschiebung]
+
+/-- Restricting the output of Verschiebung agrees with restricting its input. -/
+@[simp]
+theorem truncate_verschiebung {n m : ℕ} (h : n + 1 ≤ m + 1) (x : TruncatedWittVector p m R) :
+    truncate h (verschiebung m x) = verschiebung n (truncate (Nat.le_of_succ_le_succ h) x) := by
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p m R x
+  simp only [verschiebung_wittVector_truncate, truncate_wittVector_truncate]
+
+/-- The finite Witt projection formula for Verschiebung along Frobenius. -/
+theorem verschiebung_mul_frobenius (n : ℕ) (x : TruncatedWittVector p n R)
+    (y : TruncatedWittVector p (n + 1) R) :
+    verschiebung n (x * frobenius n y) = verschiebung n x * y := by
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
+  obtain ⟨y, rfl⟩ := WittVector.truncate_surjective p (n + 1) R y
+  simp only [frobenius_wittVector_truncate, ← map_mul, verschiebung_wittVector_truncate,
+    WittVector.verschiebung_mul_frobenius]
+
+/-- The composite of Verschiebung followed by Frobenius is multiplication by `p`. -/
+@[simp]
+theorem frobenius_verschiebung (n : ℕ) (x : TruncatedWittVector p n R) :
+    frobenius n (verschiebung n x) = x * p := by
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
+  simp only [verschiebung_wittVector_truncate, frobenius_wittVector_truncate,
+    WittVector.frobenius_verschiebung, map_mul, map_natCast]
+
+/-- The composite of Frobenius followed by Verschiebung is multiplication by `V(1)`. -/
+theorem verschiebung_frobenius_eq_verschiebung_one_mul (n : ℕ)
+    (x : TruncatedWittVector p (n + 1) R) :
+    verschiebung n (frobenius n x) = verschiebung n 1 * x := by
+  simpa only [one_mul] using verschiebung_mul_frobenius n 1 x
+
+/-- In characteristic `p`, Frobenius followed by Verschiebung is multiplication by `p`. -/
+theorem verschiebung_frobenius [CharP R p] (n : ℕ) (x : TruncatedWittVector p (n + 1) R) :
+    verschiebung n (frobenius n x) = x * p := by
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p (n + 1) R x
+  simp only [frobenius_wittVector_truncate, verschiebung_wittVector_truncate,
+    WittVector.verschiebung_frobenius, map_mul, map_natCast]
+
+/-- The additive map which shifts Witt coordinates up by `k` positions. -/
+noncomputable def iterateVerschiebung (n : ℕ) :
+    (k : ℕ) → TruncatedWittVector p n R →+ TruncatedWittVector p (n + k) R
+  | 0 => AddMonoidHom.id _
+  | k + 1 => (verschiebung (n + k)).comp (iterateVerschiebung n k)
+
+/-- Zero iterations of Verschiebung give the identity. -/
+@[simp]
+theorem iterateVerschiebung_zero (n : ℕ) :
+    iterateVerschiebung (p := p) (R := R) n 0 = AddMonoidHom.id _ := (rfl)
+
+/-- One more iteration applies Verschiebung at the current length. -/
+theorem iterateVerschiebung_succ (n k : ℕ) :
+    iterateVerschiebung (p := p) (R := R) n (k + 1) =
+      (verschiebung (n + k)).comp (iterateVerschiebung n k) := (rfl)
+
+/-- Iterating finite Verschiebung agrees with truncating the full iterate. -/
+@[simp]
+theorem iterateVerschiebung_wittVector_truncate (n k : ℕ) (x : WittVector p R) :
+    iterateVerschiebung n k (WittVector.truncate n x) =
+      WittVector.truncate (n + k) ((WittVector.verschiebung^[k]) x) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [iterateVerschiebung_succ, AddMonoidHom.comp_apply, ih, verschiebung_wittVector_truncate,
+      Function.iterate_succ_apply']
+    -- Both `n + k + 1` and `n + (k + 1)` reduce to `Nat.succ (n + k)`.
+    rfl
+
+/-- An iterated Verschiebung vanishes on each of the inserted coordinates. -/
+theorem iterateVerschiebung_coeff_of_lt (n k : ℕ) (x : TruncatedWittVector p n R)
+    (i : Fin (n + k)) (hi : i.val < k) : (iterateVerschiebung n k x).coeff i = 0 := by
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
+  rw [iterateVerschiebung_wittVector_truncate, WittVector.coeff_truncate]
+  exact WittVector.iterate_verschiebung_coeff_eq_zero x hi
+
+/-- Reading a shifted coordinate of the iterated Verschiebung recovers the input. -/
+@[simp]
+theorem iterateVerschiebung_coeff_addNat (n k : ℕ) (x : TruncatedWittVector p n R) (i : Fin n) :
+    (iterateVerschiebung n k x).coeff (i.addNat k) = x.coeff i := by
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
+  simpa only [iterateVerschiebung_wittVector_truncate, WittVector.coeff_truncate,
+    Fin.val_addNat, Nat.add_comm] using WittVector.iterate_verschiebung_coeff x k i.val
+
+/-- Every iterated Verschiebung is injective, including over rings with `p`-torsion. -/
+theorem iterateVerschiebung_injective (n k : ℕ) :
+    Function.Injective (iterateVerschiebung (p := p) (R := R) n k) := by
+  intro x y h
+  ext i
+  simpa only [iterateVerschiebung_coeff_addNat] using
+    congrArg (fun z : TruncatedWittVector p (n + k) R ↦ z.coeff (i.addNat k)) h
+
+/-- The finite Witt Verschiebung is injective. -/
+theorem verschiebung_injective (n : ℕ) :
+    Function.Injective (verschiebung (p := p) (R := R) n) := by
+  intro x y h
+  ext i
+  simpa only [verschiebung_coeff_succ] using
+    congrArg (fun z : TruncatedWittVector p (n + 1) R ↦ z.coeff i.succ) h
+
+/-- The kernel of restriction to length `k` is the image of the `k`-fold Verschiebung. -/
+theorem ker_truncate_eq_range_iterateVerschiebung (n k : ℕ) :
+    (RingHom.ker (truncate (p := p) (R := R) (Nat.le_add_left k n)) :
+      Set (TruncatedWittVector p (n + k) R)) = Set.range (iterateVerschiebung n k) := by
+  ext x
+  rw [SetLike.mem_coe, RingHom.mem_ker, Set.mem_range]
+  constructor
+  · intro hx
+    refine ⟨mk p (fun i ↦ x.coeff (i.addNat k)), ?_⟩
+    ext i
+    by_cases hi : i.val < k
+    · have hxi := congrArg (fun y : TruncatedWittVector p k R ↦ y.coeff ⟨i.val, hi⟩) hx
+      rw [iterateVerschiebung_coeff_of_lt _ _ _ _ hi]
+      have hj : Fin.castLE (Nat.le_add_left k n) ⟨i.val, hi⟩ = i := Fin.ext rfl
+      simpa only [coeff_truncate, coeff_zero, hj] using hxi.symm
+    · let j : Fin n := ⟨i.val - k, by omega⟩
+      have hj : j.addNat k = i := Fin.ext (by simp only [Fin.val_addNat, j]; omega)
+      rw [← hj, iterateVerschiebung_coeff_addNat, coeff_mk]
+  · rintro ⟨y, rfl⟩
+    ext i
+    simp only [coeff_truncate, coeff_zero]
+    exact iterateVerschiebung_coeff_of_lt n k y _ i.isLt
+
+end TruncatedWittVector

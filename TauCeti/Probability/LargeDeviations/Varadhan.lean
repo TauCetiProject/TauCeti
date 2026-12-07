@@ -1,0 +1,376 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+public import Mathlib.Topology.ContinuousMap.Bounded.Normed
+public import TauCeti.Probability.LargeDeviations.Basic
+import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+import TauCeti.MeasureTheory.Integral.Lebesgue.Slabs
+import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
+import TauCeti.Data.EReal.Operations
+import TauCeti.Topology.Instances.EReal
+
+/-!
+# Varadhan's lemma and the Laplace principle
+
+A family of measures `μ i`, indexed along a filter `l`, satisfies the *Laplace principle* with
+inverse speed `ε` and rate function `I` when, for every bounded continuous `f`, the normalized
+logarithms of the exponential moments `ε i * log ∫⁻ exp (f / ε i) dμ i` tend to
+`sup_x (f x - I x)` in `EReal`.
+
+Varadhan's lemma says that a large deviation principle implies the Laplace principle with the
+same rate, at an inverse speed tending to `0`. The lower bound holds for every lower
+semicontinuous `f`: near a point `x` the integrand exceeds `exp ((f x - δ) / ε i)` on the open
+set `{f > f x - δ}`, whose rate is bounded below by the principle. The upper bound holds for
+every upper semicontinuous `f` bounded above. For bounded `f` it splits the range of `f` into
+finitely many closed slabs of width `δ` (`TauCeti.lintegral_ofReal_exp_div_le_sum_slabs`) and
+combines the upper bound of the principle on each slab with the principle of the largest term; a
+function bounded only above is compared with its bounded truncation `max f r` for real `r` above
+`sup_x (f x - I x)`. Neither goodness of the rate function nor total mass `1` is needed.
+
+For an unbounded continuous `φ` the lemma holds under the *tail condition*: the rate of the
+exponential moment of `φ` restricted to `{M ≤ φ}` tends to `-∞` as `M → ∞`. The upper bound
+splits the integral at `{M ≤ φ}`; below the level `M` the integrand is that of the truncation
+`min φ M`, which is bounded above, and the principle of the largest term combines the two parts.
+Again no goodness of the rate function is needed. The *moment condition* is a criterion for the
+tail condition: if the exponential moments of `γ * φ` have finite limsup rate for some `γ > 1`,
+the tail condition holds, so Varadhan's lemma applies to `φ`.
+
+## Main definitions
+
+* `TauCeti.Probability.LaplacePrinciple l ε μ I`: the Laplace principle.
+
+## Main results
+
+* `TauCeti.Probability.LaplacePrinciple.eventually_pos`,
+  `TauCeti.Probability.LaplacePrinciple.congr`: under the Laplace principle the inverse speed is
+  eventually positive, and the principle only depends on the measures eventually along `l`.
+* `TauCeti.Probability.HasLDP.le_liminf_coe_mul_log_lintegral_exp`: the lower bound of
+  Varadhan's lemma, for every lower semicontinuous function.
+* `TauCeti.Probability.HasLDP.limsup_coe_mul_log_lintegral_exp_le`: the upper bound of
+  Varadhan's lemma, for upper semicontinuous functions bounded above.
+* `TauCeti.Probability.HasLDP.laplacePrinciple`: Varadhan's lemma for bounded continuous
+  functions.
+* `TauCeti.Probability.tendsto_limsup_log_setLIntegral_exp_of_moment`: the moment condition
+  implies the tail condition.
+* `TauCeti.Probability.HasLDP.limsup_coe_mul_log_lintegral_exp_le_of_tail`: the upper bound of
+  Varadhan's lemma for upper semicontinuous functions under the tail condition.
+* `TauCeti.Probability.HasLDP.tendsto_coe_mul_log_lintegral_exp`: Varadhan's lemma for continuous
+  functions under the tail condition.
+* `TauCeti.Probability.HasLDP.tendsto_coe_mul_log_lintegral_exp_of_moment`: Varadhan's lemma for
+  continuous functions under the moment condition.
+
+## Implementation notes
+
+As for `TauCeti.Probability.HasLDP`, the results are stated at an inverse speed `ε i ≥ 0` along
+an arbitrary filter. A family indexed by `n` at a speed `a n → ∞` is covered by taking
+`ε n = (a n)⁻¹`, which tends to `0`; the exponent `a n * f x` then reads `f x / ε n`, and the
+normalized logarithm `(a n)⁻¹ * log ∫⁻ exp (a n * f) dμ n` reads `ε n * log ∫⁻ exp (f / ε n) dμ n`.
+
+The proof of `HasLDP.laplacePrinciple` follows `CKMA.varadhan` in lean-CKMA
+(`CKMA/Probability/LargeDeviations.lean`), adapted from real Bochner integrals at speed `n + 1`
+to lower integrals at a general inverse speed.
+
+## References
+
+* A. Dembo, O. Zeitouni, *Large Deviations Techniques and Applications*, 2nd ed., Springer
+  (1998), Theorem 4.3.1, (4.3.2) and (4.3.3), Lemmas 4.3.6 and 4.3.8.
+* P. Dupuis, R. S. Ellis, *A Weak Convergence Approach to the Theory of Large Deviations*,
+  Wiley (1997), Definition 1.2.2 and Theorem 1.2.1.
+-/
+
+public section
+
+open Filter Topology MeasureTheory
+open scoped ENNReal NNReal BoundedContinuousFunction
+
+namespace TauCeti.Probability
+
+section Laplace
+
+variable {ι X : Type*} [TopologicalSpace X] [MeasurableSpace X]
+
+/-- The family `μ i`, `i` along the filter `l`, satisfies the *Laplace principle* with inverse
+speed `ε` and rate function `I`: for every bounded continuous `f`,
+`ε i * log ∫⁻ exp (f / ε i) dμ i` tends to `sup_x (f x - I x)` in `EReal` (Dupuis–Ellis,
+Definition 1.2.2, with the sign of `f` reversed). -/
+def LaplacePrinciple (l : Filter ι) (ε : ι → ℝ≥0) (μ : ι → Measure X) (I : X → ℝ≥0∞) : Prop :=
+  ∀ f : X →ᵇ ℝ, Tendsto (fun i => ((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (f x / ε i)) ∂μ i)) l
+    (𝓝 (⨆ x, ((f x : EReal) - I x)))
+
+variable {l : Filter ι} {ε : ι → ℝ≥0} {μ : ι → Measure X} {I : X → ℝ≥0∞}
+
+/-- Unfolding of `LaplacePrinciple`. -/
+theorem laplacePrinciple_def : LaplacePrinciple l ε μ I ↔ ∀ f : X →ᵇ ℝ,
+    Tendsto (fun i => ((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (f x / ε i)) ∂μ i)) l
+    (𝓝 (⨆ x, ((f x : EReal) - I x))) :=
+  Iff.rfl
+
+/-- Under the Laplace principle, the normalized logarithms of the exponential moments of a
+bounded continuous `f` tend to `sup_x (f x - I x)`. -/
+theorem LaplacePrinciple.tendsto (h : LaplacePrinciple l ε μ I) (f : X →ᵇ ℝ) :
+    Tendsto (fun i => ((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (f x / ε i)) ∂μ i)) l
+    (𝓝 (⨆ x, ((f x : EReal) - I x))) :=
+  h f
+
+/-- Under the Laplace principle the inverse speed is eventually positive: at `ε i = 0` every
+normalized logarithm is `0`, while the limits for the constant functions `0` and `1` cannot both
+be `0`. -/
+theorem LaplacePrinciple.eventually_pos (h : LaplacePrinciple l ε μ I) : ∀ᶠ i in l, 0 < ε i := by
+  by_contra hne
+  have hzero : ∃ᶠ i in l, ε i = 0 :=
+    (not_eventually.1 hne).mono fun i hi => nonpos_iff_eq_zero.1 (not_lt.1 hi)
+  -- Along the indices with `ε i = 0` the normalized logarithms vanish, so every limit is `0`.
+  have hlim (f : X →ᵇ ℝ) : ⨆ x, ((f x : EReal) - I x) = 0 :=
+    tendsto_nhds_unique_of_frequently_eq (h f) tendsto_const_nhds
+      (hzero.mono fun i hi => by simp [hi])
+  have h0 := hlim 0
+  have h1 := hlim (BoundedContinuousFunction.const X 1)
+  simp only [FunLike.coe_zero, Pi.zero_apply, EReal.coe_zero, zero_sub,
+    BoundedContinuousFunction.const_apply, EReal.coe_one] at h0 h1
+  -- Some `x` has `I x < 1`, and then `1 - I x > 0`.
+  obtain ⟨x, hx⟩ := lt_iSup_iff.1 (h0 ▸ (show (-1 : EReal) < 0 by norm_num))
+  have hx1 : (I x : EReal) < 1 := EReal.neg_lt_neg_iff.1 hx
+  exact (h1 ▸ le_iSup (fun x => (1 : EReal) - I x) x).not_gt (EReal.sub_pos.2 hx1)
+
+/-- The Laplace principle only depends on the measures eventually along `l`. -/
+theorem LaplacePrinciple.congr {ν : ι → Measure X} (h : LaplacePrinciple l ε μ I)
+    (hμν : μ =ᶠ[l] ν) : LaplacePrinciple l ε ν I := fun f =>
+  (h f).congr' (hμν.mono fun i hi => by rw [hi])
+
+/-- **Lower bound of Varadhan's lemma.** Under a large deviation principle, every lower
+semicontinuous `f` satisfies `sup_x (f x - I x) ≤ liminf ε i * log ∫⁻ exp (f / ε i) dμ i`. -/
+theorem HasLDP.le_liminf_coe_mul_log_lintegral_exp [OpensMeasurableSpace X]
+    (h : HasLDP l ε μ I) {f : X → ℝ} (hf : LowerSemicontinuous f) :
+    ⨆ x, ((f x : EReal) - I x) ≤ liminf (fun i => ((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (f x / ε i)) ∂μ i)) l := by
+  set L := liminf (fun i => ((ε i : ℝ) : EReal) *
+    ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (f x / ε i)) ∂μ i)) l
+  -- Every level `c < f x` gives `c - I x ≤ L`, through the open set `{c < f}`.
+  have hc (x : X) (c : ℝ) (hcx : c < f x) : (c : EReal) - I x ≤ L := by
+    set U := {y | c < f y}
+    have hU : IsOpen U := hf.isOpen_preimage c
+    have hle (i : ι) (hi : 0 < ε i) : (c : EReal) + ((ε i : ℝ) : EReal) * ENNReal.log (μ i U) ≤
+        ((ε i : ℝ) : EReal) *
+          ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (f x / ε i)) ∂μ i) := by
+      rw [← ENNReal.coe_mul_log_ofReal_exp_div_mul hi]
+      refine ENNReal.coe_mul_log_monotone _ ?_
+      rw [← lintegral_indicator_const hU.measurableSet]
+      refine lintegral_mono (Set.indicator_le fun y hy => ?_)
+      exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2
+        (div_le_div_of_nonneg_right (le_of_lt hy) (ε i).coe_nonneg))
+    calc (c : EReal) - I x ≤ (c : EReal) + -((⨅ y ∈ U, I y : ℝ≥0∞) : EReal) :=
+          -- `x ∈ U` unfolds to `c < f x`.
+          TauCeti.EReal.add_neg_coe_ennreal_biInf_le_iff.1 le_rfl x hcx
+      _ ≤ (c : EReal) + liminf (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i U)) l :=
+          add_le_add le_rfl (h.lower_bound U hU)
+      _ ≤ L := by
+          rw [← EReal.liminf_coe_add]
+          exact liminf_le_liminf (h.eventually_pos.mono hle)
+  refine iSup_le fun x => TauCeti.EReal.coe_sub_coe_ennreal_le_of_coe_sub_toReal_le fun hI => ?_
+  refine EReal.ge_of_forall_gt_iff_ge.1 fun z hz => ?_
+  have hz' := hc x (z + (I x).toReal) (by linarith [EReal.coe_lt_coe_iff.1 hz])
+  rwa [TauCeti.EReal.coe_sub_coe_ennreal_of_ne_top hI, add_sub_cancel_right] at hz'
+
+/-- The upper bound of Varadhan's lemma for an upper semicontinuous `f` with `m ≤ f ≤ M`; the
+public form `HasLDP.limsup_coe_mul_log_lintegral_exp_le` needs only `f ≤ M`. -/
+private theorem HasLDP.limsup_coe_mul_log_lintegral_exp_le_of_le_of_le (h : HasLDP l ε μ I)
+    (hε : Tendsto ε l (𝓝 0)) {f : X → ℝ} (hf : UpperSemicontinuous f) {m M : ℝ}
+    (hm : ∀ x, m ≤ f x) (hM : ∀ x, f x ≤ M) :
+    limsup (fun i => ((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (f x / ε i)) ∂μ i)) l ≤
+      ⨆ x, ((f x : EReal) - I x) := by
+  set S := ⨆ x, ((f x : EReal) - I x)
+  -- By the slab bound and the principle of the largest term, the limsup is at most `S + δ`.
+  have hδ (δ : ℝ) (hδ : 0 < δ) : limsup (fun i => ((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (f x / ε i)) ∂μ i)) l ≤ S + δ := by
+    set F : ℕ → Set X := fun k => {x | m + k * δ ≤ f x}
+    refine (ENNReal.limsup_coe_mul_log_mono (Eventually.of_forall fun i =>
+      lintegral_ofReal_exp_div_le_sum_slabs hm hM hδ (ε i) (μ i))).trans ?_
+    rw [ENNReal.limsup_coe_mul_log_sum _ _ hε fun h0 =>
+      absurd (Finset.range_eq_empty_iff.1 h0) (Nat.add_one_ne_zero _)]
+    refine iSup₂_le fun k _ => ?_
+    -- The slab `F k` has rate at most `S + δ`, since `f ≥ m + k δ` on it.
+    rw [limsup_congr (h.eventually_pos.mono fun i hi =>
+      ENNReal.coe_mul_log_ofReal_exp_div_mul hi _ (μ i (F k))), EReal.limsup_coe_add]
+    refine (add_le_add le_rfl
+      (h.upper_bound _ (hf.isClosed_preimage _))).trans ?_
+    refine TauCeti.EReal.add_neg_coe_ennreal_biInf_le_iff.2 fun x hx => ?_
+    rw [EReal.coe_add, sub_eq_add_neg, add_right_comm]
+    exact add_le_add ((add_le_add (EReal.coe_le_coe_iff.2 hx) le_rfl).trans
+      (le_iSup (fun y => (f y : EReal) - I y) x)) le_rfl
+  exact EReal.le_of_forall_pos_le_add hδ
+
+/-- **Upper bound of Varadhan's lemma.** Under a large deviation principle at an inverse speed
+tending to `0`, every upper semicontinuous `f` bounded above, `f ≤ M`, satisfies
+`limsup ε i * log ∫⁻ exp (f / ε i) dμ i ≤ sup_x (f x - I x)`. -/
+theorem HasLDP.limsup_coe_mul_log_lintegral_exp_le (h : HasLDP l ε μ I)
+    (hε : Tendsto ε l (𝓝 0)) {f : X → ℝ} (hf : UpperSemicontinuous f) {M : ℝ}
+    (hM : ∀ x, f x ≤ M) :
+    limsup (fun i => ((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (f x / ε i)) ∂μ i)) l ≤
+      ⨆ x, ((f x : EReal) - I x) := by
+  set S := ⨆ x, ((f x : EReal) - I x)
+  -- For a real `r` above `S`, the bounded truncation `max f r` gives the bound `r`.
+  refine EReal.le_of_forall_lt_iff_le.1 fun z hz => ?_
+  obtain ⟨r, hSr, hrz⟩ := EReal.lt_iff_exists_real_btwn.1 hz
+  calc _ ≤ limsup (fun i => ((ε i : ℝ) : EReal) *
+        ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (max (f x) r / ε i)) ∂μ i)) l :=
+        ENNReal.limsup_coe_mul_log_mono (Eventually.of_forall fun i => lintegral_mono fun x =>
+          ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2
+            (div_le_div_of_nonneg_right (le_max_left _ _) (ε i).coe_nonneg)))
+    _ ≤ ⨆ x, ((max (f x) r : ℝ) - I x : EReal) :=
+        h.limsup_coe_mul_log_lintegral_exp_le_of_le_of_le hε (hf.sup upperSemicontinuous_const)
+          (fun x => le_max_right (f x) r) fun x => max_le_max_right r (hM x)
+    _ ≤ r := iSup_le fun x => by
+        rcases le_total (f x) r with hfr | hrf
+        · rw [max_eq_right hfr]
+          exact TauCeti.EReal.coe_sub_coe_ennreal_le_of_coe_sub_toReal_le fun _ =>
+            EReal.coe_le_coe_iff.2 (sub_le_self r ENNReal.toReal_nonneg)
+        · rw [max_eq_left hrf]
+          exact (le_iSup (fun y => ((f y : EReal) - I y)) x).trans hSr.le
+    _ ≤ z := hrz.le
+
+/-- **Varadhan's lemma** for bounded continuous functions: at an inverse speed tending to `0`, a
+large deviation principle implies the Laplace principle with the same rate (Dupuis–Ellis,
+Theorem 1.2.1; Dembo–Zeitouni, Theorem 4.3.1). -/
+theorem HasLDP.laplacePrinciple [OpensMeasurableSpace X] (h : HasLDP l ε μ I)
+    (hε : Tendsto ε l (𝓝 0)) : LaplacePrinciple l ε μ I := fun f =>
+  tendsto_of_le_liminf_of_limsup_le
+    (h.le_liminf_coe_mul_log_lintegral_exp f.continuous.lowerSemicontinuous)
+    (h.limsup_coe_mul_log_lintegral_exp_le hε f.continuous.upperSemicontinuous f.apply_le_norm)
+
+end Laplace
+
+section Moment
+
+variable {ι X : Type*} [MeasurableSpace X] {l : Filter ι} {ε : ι → ℝ≥0} {μ : ι → Measure X}
+
+/-- **The moment condition.** At an eventually positive inverse speed, if `φ` is eventually
+almost everywhere measurable and for some `γ > 1` the exponential moments of `γ * φ` have
+limsup rate `< ⊤`, then the exponential moments of `φ` restricted to `{M ≤ φ}` have limsup rate
+tending to `⊥` as `M → ∞`: this is the tail condition of Varadhan's lemma (Dembo–Zeitouni,
+(4.3.3)). -/
+theorem tendsto_limsup_log_setLIntegral_exp_of_moment (hε : ∀ᶠ i in l, 0 < ε i) {φ : X → ℝ}
+    (hφ : ∀ᶠ i in l, AEMeasurable φ (μ i)) {γ : ℝ} (hγ : 1 < γ)
+    (hmom : limsup (fun i => ((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (γ * φ x / ε i)) ∂μ i)) l < ⊤) :
+    Tendsto (fun M : ℝ => limsup (fun i => ((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x in {x | M ≤ φ x}, ENNReal.ofReal (Real.exp (φ x / ε i)) ∂μ i)) l)
+      atTop (𝓝 ⊥) := by
+  set C := limsup (fun i => ((ε i : ℝ) : EReal) *
+    ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (γ * φ x / ε i)) ∂μ i)) l
+  -- On `{M ≤ φ}`, `exp (φ / ε) ≤ exp ((1 - γ) M / ε) * exp (γ φ / ε)`.
+  have hbound (M : ℝ) : limsup (fun i => ((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x in {x | M ≤ φ x}, ENNReal.ofReal (Real.exp (φ x / ε i)) ∂μ i)) l ≤
+      (((1 - γ) * M : ℝ) : EReal) + C := by
+    rw [← EReal.limsup_coe_add]
+    refine limsup_le_limsup ((hε.and hφ).mono fun i ⟨hi, hφi⟩ => ?_)
+    rw [← ENNReal.coe_mul_log_ofReal_exp_div_mul hi]
+    refine ENNReal.coe_mul_log_monotone _ ?_
+    calc ∫⁻ x in {x | M ≤ φ x}, ENNReal.ofReal (Real.exp (φ x / ε i)) ∂μ i
+        ≤ ∫⁻ x in {x | M ≤ φ x}, ENNReal.ofReal (Real.exp ((1 - γ) * M / ε i)) *
+            ENNReal.ofReal (Real.exp (γ * φ x / ε i)) ∂μ i := by
+          refine setLIntegral_mono_ae
+            (by have := hφi.restrict (s := {x | M ≤ φ x}); fun_prop) (.of_forall fun x hx => ?_)
+          rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add, ← add_div]
+          refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2
+            (div_le_div_of_nonneg_right ?_ (ε i).coe_nonneg))
+          nlinarith [mul_nonneg (sub_nonneg.2 hγ.le) (sub_nonneg.2 (Set.mem_ofPred.1 hx))]
+      _ ≤ ∫⁻ x, ENNReal.ofReal (Real.exp ((1 - γ) * M / ε i)) *
+            ENNReal.ofReal (Real.exp (γ * φ x / ε i)) ∂μ i :=
+          setLIntegral_le_lintegral _ _
+      _ = _ := lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+  -- The bound `(1 - γ) M + C` tends to `⊥`, since `C < ⊤`.
+  have hlim : Tendsto (fun M : ℝ => (((1 - γ) * M : ℝ) : EReal) + C) atTop (𝓝 ⊥) := by
+    have h1 : Tendsto (fun M : ℝ => (((1 - γ) * M : ℝ) : EReal)) atTop (𝓝 ⊥) :=
+      EReal.tendsto_coe_atBot.comp (tendsto_id.const_mul_atTop_of_neg (by linarith))
+    have h2 := (EReal.continuousAt_add (p := (⊥, C)) (.inl bot_ne_top)
+      (.inr hmom.ne)).tendsto.comp (h1.prodMk_nhds tendsto_const_nhds)
+    simpa only [Function.comp_def, EReal.bot_add] using h2
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ => bot_le) hbound
+
+end Moment
+
+section Tail
+
+variable {ι X : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+  {l : Filter ι} {ε : ι → ℝ≥0} {μ : ι → Measure X} {I : X → ℝ≥0∞}
+
+/-- **Upper bound of Varadhan's lemma under the tail condition.** Under a large deviation
+principle at an inverse speed tending to `0`, let `φ` be upper semicontinuous and satisfy the tail
+condition: the limsup rate of `∫⁻ x in {M ≤ φ}, exp (φ x / ε i) ∂μ i` tends to `⊥` as `M → ∞`.
+Then `limsup ε i * log ∫⁻ exp (φ / ε i) dμ i ≤ sup_x (φ x - I x)`. -/
+theorem HasLDP.limsup_coe_mul_log_lintegral_exp_le_of_tail (h : HasLDP l ε μ I)
+    (hε : Tendsto ε l (𝓝 0)) {φ : X → ℝ} (hφ : UpperSemicontinuous φ)
+    (htail : Tendsto (fun M : ℝ => limsup (fun i => ((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x in {x | M ≤ φ x}, ENNReal.ofReal (Real.exp (φ x / ε i)) ∂μ i)) l)
+      atTop (𝓝 ⊥)) :
+    limsup (fun i => ((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (φ x / ε i)) ∂μ i)) l ≤
+      ⨆ x, ((φ x : EReal) - I x) := by
+  set S := ⨆ x, ((φ x : EReal) - I x)
+  set T := fun M : ℝ => limsup (fun i => ((ε i : ℝ) : EReal) *
+    ENNReal.log (∫⁻ x in {x | M ≤ φ x}, ENNReal.ofReal (Real.exp (φ x / ε i)) ∂μ i)) l
+  -- For every level `M`, split the integral at `{M ≤ φ}`: below `M` the integrand is that of the
+  -- truncation `min φ M`, bounded above, and above `M` the tail condition applies.
+  have hM (M : ℝ) : limsup (fun i => ((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (φ x / ε i)) ∂μ i)) l ≤ max S (T M) := by
+    have hs : MeasurableSet {x | M ≤ φ x} := (hφ.isClosed_preimage M).measurableSet
+    have hsplit (i : ι) : ∫⁻ x, ENNReal.ofReal (Real.exp (φ x / ε i)) ∂μ i ≤
+        ∫⁻ x, ENNReal.ofReal (Real.exp (min (φ x) M / ε i)) ∂μ i +
+          ∫⁻ x in {x | M ≤ φ x}, ENNReal.ofReal (Real.exp (φ x / ε i)) ∂μ i := by
+      rw [← lintegral_add_compl _ hs, add_comm]
+      refine add_le_add ((setLIntegral_mono' hs.compl fun x hx => ?_).trans
+        (setLIntegral_le_lintegral _ _)) le_rfl
+      rw [min_eq_left (le_of_lt (not_le.1 hx))]
+    refine (ENNReal.limsup_coe_mul_log_mono (.of_forall hsplit)).trans ?_
+    rw [ENNReal.limsup_coe_mul_log_add _ _ hε]
+    refine max_le_max ?_ le_rfl
+    refine (h.limsup_coe_mul_log_lintegral_exp_le hε (hφ.inf upperSemicontinuous_const)
+      fun x => min_le_right (φ x) M).trans (iSup_mono fun x => ?_)
+    exact EReal.sub_le_sub (EReal.coe_le_coe_iff.2 (min_le_left _ _)) le_rfl
+  -- Letting `M → ∞`, the bounds `max S (T M)` tend to `max S ⊥ = S`.
+  simpa using ge_of_tendsto' (tendsto_const_nhds.max htail) hM
+
+/-- **Varadhan's lemma, tail form.** Under a large deviation principle at an inverse speed tending
+to `0`, every continuous `φ` satisfying the tail condition (the limsup rate of
+`∫⁻ x in {M ≤ φ}, exp (φ x / ε i) ∂μ i` tends to `⊥` as `M → ∞`) has
+`ε i * log ∫⁻ exp (φ / ε i) dμ i → sup_x (φ x - I x)` (Dembo–Zeitouni, Theorem 4.3.1). -/
+theorem HasLDP.tendsto_coe_mul_log_lintegral_exp (h : HasLDP l ε μ I) (hε : Tendsto ε l (𝓝 0))
+    {φ : X → ℝ} (hφ : Continuous φ)
+    (htail : Tendsto (fun M : ℝ => limsup (fun i => ((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x in {x | M ≤ φ x}, ENNReal.ofReal (Real.exp (φ x / ε i)) ∂μ i)) l)
+      atTop (𝓝 ⊥)) :
+    Tendsto (fun i => ((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (φ x / ε i)) ∂μ i)) l
+      (𝓝 (⨆ x, ((φ x : EReal) - I x))) :=
+  tendsto_of_le_liminf_of_limsup_le (h.le_liminf_coe_mul_log_lintegral_exp hφ.lowerSemicontinuous)
+    (h.limsup_coe_mul_log_lintegral_exp_le_of_tail hε hφ.upperSemicontinuous htail)
+
+/-- **Varadhan's lemma under the moment condition.** Under a large deviation principle at an
+inverse speed tending to `0`, if `φ` is continuous and for some `γ > 1` the exponential moments of
+`γ * φ` have limsup rate `< ⊤`, then `ε i * log ∫⁻ exp (φ / ε i) dμ i → sup_x (φ x - I x)`
+(Dembo–Zeitouni, Theorem 4.3.1 with (4.3.3)). -/
+theorem HasLDP.tendsto_coe_mul_log_lintegral_exp_of_moment (h : HasLDP l ε μ I)
+    (hε : Tendsto ε l (𝓝 0)) {φ : X → ℝ} (hφ : Continuous φ) {γ : ℝ} (hγ : 1 < γ)
+    (hmom : limsup (fun i => ((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (γ * φ x / ε i)) ∂μ i)) l < ⊤) :
+    Tendsto (fun i => ((ε i : ℝ) : EReal) *
+      ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (φ x / ε i)) ∂μ i)) l
+      (𝓝 (⨆ x, ((φ x : EReal) - I x))) :=
+  h.tendsto_coe_mul_log_lintegral_exp hε hφ <| tendsto_limsup_log_setLIntegral_exp_of_moment
+    h.eventually_pos (.of_forall fun _ => hφ.measurable.aemeasurable) hγ hmom
+
+end Tail
+
+end TauCeti.Probability

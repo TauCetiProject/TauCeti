@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Measure.PhiPsi
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.Algebra.Polynomial.Taylor
+import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
 # Root averaging of integral polynomials
@@ -91,7 +92,7 @@ example (P : Polynomial ℤ_[2]) :
     P.eval₂ C (X : ℤ_[2]⟦X⟧) + P.eval₂ C (-2 - X) =
       2 * (psiSeries 2 (P : ℤ_[2]⟦X⟧)).subst ((1 + X) ^ 2 - 1) := by
   have hζ : IsPrimitiveRoot (-1 : ℤ_[2]) 2 :=
-    IsPrimitiveRoot.neg_one_of_two_ne_zero (by norm_num)
+    IsPrimitiveRoot.neg_one_iff.2 (by norm_num)
   have h := hζ.sum_eval₂_mul_one_add_X_sub_one (RingHom.id ℤ_[2]) P
   have ht : C (-1 : ℤ_[2]) * (1 + X) - 1 = (-2 - X : ℤ_[2]⟦X⟧) := by
     simp only [map_neg, map_one]

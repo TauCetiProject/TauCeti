@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Pseudodifferential.ExternalProduct
 public import TauCeti.Analysis.Pseudodifferential.Frequency.Cutoff
 public import TauCeti.Analysis.Pseudodifferential.Quantization
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
 import TauCeti.Analysis.Pseudodifferential.FourierSchur
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
@@ -51,8 +51,11 @@ have entries of the form `p(P x, P ξ)`, singular along an axis; their lifts are
 of a classical symbol is classical (`TauCeti.ClassicalSymbol.conicLift`, in
 `TauCeti.Analysis.Pseudodifferential.Symbol.Classical.ConicLift`), and its homogeneous terms are
 the homogeneous counterpart of the construction, `TauCeti.HomogeneousSymbol.conicLift`, with the
-same `P`, `χ` and `ε`. The product-specific variant `TauCeti.HomogeneousSymbol.conicCutoffFst`
-uses the ratio `‖ξ‖² / (‖ξ‖² + ‖η‖²)` instead.
+same `P`, `χ` and `ε`. The product-specific variants `TauCeti.HomogeneousSymbol.smallConeCutoffFst`
+and `TauCeti.HomogeneousSymbol.smallConeCutoffSnd`, combined in
+`TauCeti.HomogeneousSymbol.smallConeExternalProduct`, use the same `χ` and `ε` with the ratio
+`‖ξ‖² / (ρ² ε²)`, where `ρ² = ‖ξ‖² + ‖η‖²`; `TauCeti.HomogeneousSymbol.conicCutoffFst` is their
+`ε = 1` case.
 
 ## Main declarations
 

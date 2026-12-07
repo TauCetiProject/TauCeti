@@ -33,12 +33,11 @@ for every vector `v`, with `Δ` the Euclidean Laplacian and `D²` the second der
 (`TauCeti.AlmostComplexStructure.laplacian_apply_eq_of_extDeriv_eq_zero`). The value
 `G(v, J v)` is the Hermitian part of `G` on `v`, so this computes the Laplacian of the Hermitian
 part of a closed `(1,1)`-form from the second derivatives of a single function, its trace. For the
-curvature of solutions of the flat large-parameter limit equations of Seiberg–Witten theory
-(`TauCeti/Analysis/PDE/SeibergWitten/LargeParameter/HermitianBarrier.lean`), the curvature equation
-expresses this trace through the modulus of the spinor, and the identity gives the differential
-inequality for the minimum principle applied to the least eigenvalue of the Hermitian part of the
-curvature. On a symplectic four-manifold, the spinor component off the canonical line, a
-non-constant `J`, background curvature and forcing add further terms, which are not treated here.
+curvature of solutions of the flat large-parameter limit equations of Seiberg–Witten theory, the
+curvature equation expresses this trace through the modulus of the spinor, so the identity computes
+the Laplacian of the Hermitian part of the curvature from that modulus. On a symplectic
+four-manifold, the spinor component off the canonical line, a non-constant `J`, background
+curvature and forcing add further terms, which are not treated here.
 
 The proof is linear algebra on the second derivative `T = D²G(x)`. Closedness gives
 `T(u, a)(p, q) - T(u, p)(a, q) + T(u, q)(a, p) = 0`, `J`-invariance passes to `T`, and the
@@ -153,7 +152,7 @@ theorem laplacian_apply_eq_of_extDeriv_eq_zero (hJ : ∀ v w, ⟪J v, J w⟫ = �
   have e₂ : J (J (J (J v))) = v := by rw [J.apply_apply (J (J v)), J.apply_apply v, neg_neg]
   have h₂ := hdiv (J v) (J (J (J v)))
   rw [e₂, e₁] at h₂
-  simp only [map_neg, ContinuousAlternatingMap.neg_apply, Finset.sum_neg_distrib] at h₂
+  simp only [map_neg, _root_.neg_apply, Finset.sum_neg_distrib] at h₂
   rw [hLap, htr, htr, Finset.sum_congr rfl fun k _ ↦ hk k, Finset.sum_sub_distrib]
   linear_combination (-1 / 2 : ℝ) * h₁ + (1 / 2 : ℝ) * h₂
 

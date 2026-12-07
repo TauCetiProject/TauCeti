@@ -23,6 +23,7 @@ decomposition is unique, also as an indexed family up to a bijection of the indi
 Noetherian space every closed set has an irredundant decomposition, obtained by discarding the
 nonmaximal members of Mathlib's finite decomposition
 `TopologicalSpace.NoetherianSpace.exists_finite_set_isClosed_irreducible`.
+The type of irreducible components of a Noetherian space is finite.
 
 ## Main results
 
@@ -58,6 +59,11 @@ public section
 open TopologicalSpace
 
 variable {X : Type*} [TopologicalSpace X]
+
+/-- A Noetherian space has finitely many irreducible components. -/
+instance TopologicalSpace.NoetherianSpace.finite_irreducibleComponents_subtype
+    [NoetherianSpace X] : Finite (irreducibleComponents X) :=
+  NoetherianSpace.finite_irreducibleComponents.to_subtype
 
 /-- An irreducible subset of a finite union of closed sets is contained in one of them. -/
 theorem IsIrreducible.exists_mem_subset_of_subset_sUnion {Z : Set X} (hZ : IsIrreducible Z)

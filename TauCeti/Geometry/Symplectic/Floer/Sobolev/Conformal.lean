@@ -16,6 +16,7 @@ import TauCeti.Analysis.Fredholm.SemiFredholm
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Pullback
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # The linearized Floer operator on the Sobolev space of a conformal metric
@@ -44,7 +45,9 @@ first two terms are bounded where `J` is, so the condition is that `C(z)` grows 
 `√ρ(z)` (`norm_floerConformalJetCoeff_le`): on a cylindrical end of `U`, where `ρ` is the conformal
 factor of the metric `ds² + dt²`, this says that the zeroth-order part of `D_u` in the end
 coordinates is bounded
-(`norm_floerConformalJetCoeff_le_of_norm_floerJetCoeff_comp_le`). The realization is
+(`norm_floerConformalJetCoeff_le_of_norm_floerJetCoeff_comp_le`). Conversely, an essentially
+bounded coefficient field bounds `J` along `u` at every point of an open set on which `J` is
+continuous along `u` (`exists_forall_norm_le_of_memLp_floerConformalJetCoeff`). The realization is
 `TauCeti.SymplecticForm.floerConformalSobolevOperator`, which agrees with `D_u` on test sections
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_toLp_jet_ae_eq`), so that its norm on the jet
 of a test section `ξ` is the `L²` norm of `D_u ξ`
@@ -147,6 +150,15 @@ theorem floerConformalJetCoeff_def (ω : SymplecticForm V) (ρ : ℝ × ℝ → 
     ω.floerConformalJetCoeff ρ J Ks Kt u z =
       firstOrderJetCoeff (J z (u z)) ((√(ρ z))⁻¹ • ω.floerLinearizationCoeff J Ks Kt u z) :=
   (rfl)
+
+/-- For the flat weight `ρ = 1`, the coefficient field on conformal jets is the coefficient field
+`TauCeti.SymplecticForm.floerJetCoeff` of the linearized Floer operator on jets. -/
+@[simp]
+theorem floerConformalJetCoeff_one (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
+    (Ks Kt : ℝ × ℝ → V → ℝ) :
+    ω.floerConformalJetCoeff (fun _ ↦ 1) J Ks Kt = ω.floerJetCoeff J Ks Kt := by
+  ext u z : 2
+  rw [floerConformalJetCoeff_def, floerJetCoeff_def, Real.sqrt_one, inv_one, one_smul]
 
 /-- The coefficient field of the linearized Floer operator on conformal jets, evaluated on a
 jet. -/
@@ -303,6 +315,23 @@ theorem norm_floerConformalJetCoeff_le_of_norm_floerJetCoeff_comp_le (ω : Sympl
         have h1 : 1 + ‖J (φ ζ) (u (φ ζ))‖ ≤ 1 + B := by linarith
         gcongr 1 + B + κ * ?_
         exact hC.trans (mul_le_mul h1 hCe (norm_nonneg _) (by linarith))
+
+/-- **`J` is bounded along `u` when the coefficients are.** On an open set `U` on which `J` is
+continuous along `u`, an essentially bounded coefficient field of `D_u` on conformal jets bounds
+`‖J(z, u z)‖` at every point of `U`: `J(z, u z)` is the leading coefficient of `D_u`. -/
+theorem exists_forall_norm_le_of_memLp_floerConformalJetCoeff (ω : SymplecticForm V)
+    {U : Set (ℝ × ℝ)} (hU : IsOpen U) {ρ : ℝ × ℝ → ℝ} {J : ℝ × ℝ → V → V →L[ℝ] V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} (hJ : ContinuousOn (fun z ↦ J z (u z)) U)
+    (hM : MemLp (ω.floerConformalJetCoeff ρ J Ks Kt u) ∞ (volume.restrict U)) :
+    ∃ B, ∀ z ∈ U, ‖J z (u z)‖ ≤ B := by
+  set B := (eLpNorm (ω.floerConformalJetCoeff ρ J Ks Kt u) ∞ (volume.restrict U)).toReal
+  -- Almost everywhere on `U`, the leading coefficient is bounded by the essential supremum.
+  have hae : ∀ᵐ z ∂volume.restrict U, ‖J z (u z)‖ ≤ B := by
+    filter_upwards [ae_le_lpNorm_exponent_top hM] with z hz
+    refine (norm_le_norm_firstOrderJetCoeff_left _
+      ((√(ρ z))⁻¹ • ω.floerLinearizationCoeff J Ks Kt u z)).trans ?_
+    rwa [← floerConformalJetCoeff_def]
+  exact ⟨B, ContinuousOn.le_of_ae_le hU hJ.norm continuousOn_const hae⟩
 
 /-- **The coefficient field on conformal jets in a holomorphic chart of an end.** Let `ψ` be
 holomorphic at `ζ` with Jacobian `r²`, `r > 0`, and let the pulled-back perturbation `ψ^*K` at `ζ`

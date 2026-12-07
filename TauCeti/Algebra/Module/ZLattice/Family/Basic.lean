@@ -187,7 +187,7 @@ theorem exists_pos_mul_norm_equivFun_le_norm_period_of_isCompact {ι : Type*} [F
   have hl : P y l = ∑ i, ((b.equivFun l i : ℤ) : ℝ) • P y (b i) := by
     conv_lhs => rw [← b.sum_equivFun l]
     simp only [map_sum, map_zsmul, Int.cast_smul_eq_zsmul]
-  have hn := pi_norm_intCast_real (b.equivFun l)
+  have hn := pi_norm_intCast (α := ℝ) (b.equivFun l)
   have := h y hy fun i ↦ (b.equivFun l i : ℝ)
   rwa [hn, ← hl] at this
 

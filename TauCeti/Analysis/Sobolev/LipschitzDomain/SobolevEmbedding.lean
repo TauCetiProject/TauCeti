@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.W1p.SobolevEmbedding
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.Normed.Module.DiamFrontier
 import TauCeti.Analysis.Sobolev.W1p.AddHaar
+import TauCeti.Analysis.Sobolev.W1p.Exponent
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
@@ -54,6 +55,8 @@ Lebesgue measure, whose Sobolev space is the same
   `TauCeti.W1p.memLp_value_of_isLipschitzDomain` and
   `TauCeti.W1p.exists_eLpNorm_value_le_of_subcritical_gain_of_isLipschitzDomain`: the same on
   bounded Lipschitz domains of a Euclidean space, for every additive Haar measure.
+* `TauCeti.W1p.memLp_value_of_memLp_gradient_of_isLipschitzDomain`: on such a domain, a function
+  of `W^{1,p}(Ω)` whose gradient lies in `L^q(Ω)`, `q < ∞`, has its value in `L^q(Ω)`.
 
 ## References
 
@@ -139,8 +142,8 @@ theorem W1p.exists_eLpNorm_value_le_of_subcritical_gain_of_isLipschitzDomainWith
       eLpNorm (W1p.value u) s (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) ≤ C * ‖u‖ₑ := by
   rcases le_total s p with hsp | hps'
   · -- Below `p`, Hölder's inequality on the set `Ω` of finite measure suffices.
-    exact W1p.exists_eLpNorm_value_le_of_ae_eq hb.measure_lt_top.ne hsp W1p.valueL
-      fun u => by rw [W1p.valueL_apply]
+    exact W1p.exists_eLpNorm_value_le_of_ae_eq hb.measure_lt_top.ne hsp W1p.value
+      fun _ => .rfl
   -- Above `p`, extend to the whole space and use the interior estimate on `Ω`.
   have hC : ∃ C : ℝ≥0, ∀ v : W1p volume (⊤ : Opens (WithLp 2 (ℝ × E))) p,
       eLpNorm (W1p.value v) s (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) ≤ C * ‖v‖ₑ := by
@@ -274,6 +277,86 @@ theorem W1p.exists_eLpNorm_value_le_of_subcritical_gain_of_isLipschitzDomain [No
     (exists_eLpNorm_value_le_volume_of_isLipschitzDomain hΩ hb fun _ _ _ _ _ _ _ _ hL hbW hn =>
       W1p.exists_eLpNorm_value_le_of_subcritical_gain_of_isLipschitzDomainWith hs (by rwa [hn]) hL
         hbW)
+
+/-- The bootstrap behind `TauCeti.W1p.memLp_value_of_memLp_gradient_of_isLipschitzDomain`, by
+induction on the number `k` of steps: each step raises the exponent `p` to `t` with
+`1/t = 1/p - 1/(2n)`, a subcritical gain, until the gain from `p` to `q` is itself subcritical. -/
+private theorem memLp_value_of_memLp_gradient_of_isLipschitzDomain_aux [Nontrivial F]
+    {q : ℝ≥0∞} (hq : q ≠ ∞) (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F))
+    (k : ℕ) : ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (u : W1p mu Ω p),
+      p⁻¹ < q⁻¹ + (finrank ℝ F : ℝ≥0∞)⁻¹ + k * ((finrank ℝ F : ℝ≥0∞)⁻¹ / 2) →
+      MemLp (W1p.gradient u) q (mu.restrict (Ω : Set F)) →
+      MemLp (W1p.value u) q (mu.restrict (Ω : Set F)) := by
+  have : IsFiniteMeasure (mu.restrict (Ω : Set F)) :=
+    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  set d : ℝ≥0∞ := (finrank ℝ F : ℝ≥0∞)⁻¹
+  have hd0 : d ≠ 0 := ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top _)
+  have hdtop : d ≠ ∞ := ENNReal.inv_ne_top.2 (Nat.cast_ne_zero.2 finrank_pos.ne')
+  have hhalf : d / 2 < d := ENNReal.half_lt_self hd0 hdtop
+  -- A subcritical gain gives `Lˢ` integrability of the value directly.
+  have direct {s p : ℝ≥0∞} [Fact (1 ≤ p)] (u : W1p mu Ω p) (hs : s ≠ ∞) (hps : p⁻¹ < s⁻¹ + d) :
+      MemLp (W1p.value u) s (mu.restrict (Ω : Set F)) := by
+    obtain ⟨C, hC⟩ := W1p.exists_eLpNorm_value_le_of_subcritical_gain_of_isLipschitzDomain
+      (mu := mu) hs hps hΩ hb
+    exact (hC u).trans_lt (by finiteness)
+  induction k with
+  | zero =>
+    intro p _ u hp _
+    exact direct u hq (by simpa using hp)
+  | succ k ih =>
+    intro p _ u hp hu
+    by_cases hdir : p⁻¹ < q⁻¹ + d
+    · exact direct u hq hdir
+    rw [not_lt] at hdir
+    -- Raise the exponent to `t`, with `1/t = 1/p - 1/(2n)`.
+    have hdp : d ≤ p⁻¹ := le_add_self.trans hdir
+    set t : ℝ≥0∞ := (p⁻¹ - d / 2)⁻¹
+    have htinv : t⁻¹ = p⁻¹ - d / 2 := inv_inv _
+    have hpt : p ≤ t := ENNReal.inv_le_inv.1 (htinv ▸ tsub_le_self)
+    have : Fact (1 ≤ t) := ⟨(Fact.out : (1 : ℝ≥0∞) ≤ p).trans hpt⟩
+    have htq : t ≤ q := ENNReal.inv_le_inv.1 <| by
+      rw [htinv]
+      exact ENNReal.le_sub_of_add_le_right (ne_top_of_lt hhalf)
+        ((add_le_add le_rfl hhalf.le).trans hdir)
+    have httop : t ≠ ∞ := by
+      rw [← ENNReal.inv_ne_zero, htinv]
+      exact (tsub_pos_of_lt (hhalf.trans_le hdp)).ne'
+    have hpinv : p⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (zero_lt_one.trans_le Fact.out).ne'
+    have hgain : p⁻¹ < t⁻¹ + d := by
+      rw [htinv]
+      calc p⁻¹ = p⁻¹ - d / 2 + d / 2 := (tsub_add_cancel_of_le (hhalf.le.trans hdp)).symm
+        _ < p⁻¹ - d / 2 + d :=
+          ENNReal.add_lt_add_left (ne_top_of_le_ne_top hpinv tsub_le_self) hhalf
+    -- The value of `u` lies in `Lᵗ`, and so does its gradient, so `u ∈ W^{1,t}(Ω)`.
+    obtain ⟨w, hwv, hwg⟩ := W1p.exists_value_gradient_ae_eq_of_memLp u (direct u httop hgain)
+      (hu.mono_exponent htq)
+    refine (ih w ?_ ((memLp_congr_ae hwg).2 hu)).ae_eq hwv
+    rw [htinv]
+    refine ENNReal.sub_lt_of_lt_add (hhalf.le.trans hdp) ?_
+    rwa [Nat.cast_succ, add_mul, one_mul, ← add_assoc] at hp
+
+/-- **Integrability of the gradient gives integrability of the value on bounded Lipschitz
+domains.** Let `Ω` be a bounded Lipschitz domain in a finite-dimensional real inner product space
+`F`, let `μ` be an additive Haar measure on `F` and let `1 ≤ p` and `q < ∞`. If
+`u ∈ W^{1,p}(Ω)` has its weak gradient in `L^q(Ω)`, then its value lies in `L^q(Ω)`, so that
+`u ∈ W^{1,q}(Ω)` (`TauCeti.W1p.exists_value_gradient_ae_eq_of_memLp`). -/
+theorem W1p.memLp_value_of_memLp_gradient_of_isLipschitzDomain {q : ℝ≥0∞} (hq : q ≠ ∞)
+    (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F))
+    {u : W1p mu Ω p} (hu : MemLp (W1p.gradient u) q (mu.restrict (Ω : Set F))) :
+    MemLp (W1p.value u) q (mu.restrict (Ω : Set F)) := by
+  rcases subsingleton_or_nontrivial F with hF | hF
+  · -- On the zero space every function is constant, and `Ω` has finite measure.
+    have : IsFiniteMeasure (mu.restrict (Ω : Set F)) :=
+      isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+    rw [show ⇑(W1p.value u) = fun _ => W1p.value u 0 from
+      funext fun x => by rw [Subsingleton.elim x 0]]
+    exact memLp_const _
+  -- The number of steps of the bootstrap.
+  have hd0 : (finrank ℝ F : ℝ≥0∞)⁻¹ / 2 ≠ 0 :=
+    ENNReal.div_ne_zero.2 ⟨ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top _), ENNReal.ofNat_ne_top⟩
+  obtain ⟨k, hk⟩ := ENNReal.exists_nat_mul_gt hd0 ENNReal.one_ne_top
+  refine memLp_value_of_memLp_gradient_of_isLipschitzDomain_aux hq hΩ hb k u ?_ hu
+  exact (ENNReal.inv_le_one.2 Fact.out).trans_lt (hk.trans_le le_add_self)
 
 end Intrinsic
 

@@ -107,7 +107,9 @@ fields has the same continuous linear map at every point over either field
 (`Bundle.Trivialization.coe_continuousLinearMapAt_eq_coe_continuousLinearMapAt`); when the two
 scalar actions are compatible, the one over `𝕜'` is the scalar restriction of the one over `𝕜`,
 including its zero extension off the base set
-(`Bundle.Trivialization.restrictScalars_continuousLinearMapAt`). Subspaces of the fibres of a
+(`Bundle.Trivialization.restrictScalars_continuousLinearMapAt`); over the base set its
+continuous `𝕜`-linear inverse commutes with the scalars of `𝕜'`
+(`Bundle.Trivialization.symmL_apply_smul`). Subspaces of the fibres of a
 vector bundle with finite-dimensional model fibre are closed (`VectorBundle.isClosed_submodule`).
 
 Reconstruction at equal base points agrees with the equality cast between fibres
@@ -296,11 +298,12 @@ theorem mk_symm_zero {b : B} (hb : b ∈ e.baseSet) :
 its fibrewise linear equivalence. -/
 theorem coe_linearEquivAt_symm {b : B} (hb : b ∈ e.baseSet) :
     ((e.linearEquivAt R b hb).symm : F →ₗ[R] E b) = e.symmₗ R b :=
-  LinearMap.ext fun u ↦ by rw [LinearEquiv.coe_coe, linearEquivAt_symm_apply, symmₗ_apply e hb]
+  LinearMap.ext fun u ↦ by rw [LinearEquiv.coe_toLinearMap, linearEquivAt_symm_apply,
+      symmₗ_apply e hb]
 
 /-- Over the base set, the fibrewise linear inverse of a linear trivialization is injective. -/
 theorem symmₗ_injective {b : B} (hb : b ∈ e.baseSet) : Function.Injective (e.symmₗ R b) := by
-  rw [← e.coe_linearEquivAt_symm R hb, LinearEquiv.coe_coe]
+  rw [← e.coe_linearEquivAt_symm R hb, LinearEquiv.coe_toLinearMap]
   exact (e.linearEquivAt R b hb).symm.injective
 
 /-- Outside the overlap of two linear trivializations, their linear coordinate change is the
@@ -664,6 +667,18 @@ theorem restrictScalars_continuousLinearMapAt (𝕜' 𝕜 : Type*)
   DFunLike.coe_injective
     (coe_continuousLinearMapAt_eq_coe_continuousLinearMapAt 𝕜' 𝕜 e b).symm
 
+/-- Over its base set, the continuous `𝕜`-linear inverse of a trivialization commutes with
+scalar multiplication by any ring `𝕜'` over which the trivialization is also linear, for example
+the real scalars of a complex vector bundle that is also a real one. -/
+theorem symmL_apply_smul {𝕜' 𝕜 : Type*} [Semiring 𝕜'] [NontriviallyNormedField 𝕜]
+    {F : Type*} {E : B → Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [Module 𝕜' F]
+    [∀ x, AddCommMonoid (E x)] [∀ x, Module 𝕜' (E x)] [∀ x, Module 𝕜 (E x)]
+    [TopologicalSpace (TotalSpace F E)] [∀ x, TopologicalSpace (E x)] [FiberBundle F E]
+    (e : Trivialization F (π F E)) [e.IsLinear 𝕜'] [e.IsLinear 𝕜] {b : B} (hb : b ∈ e.baseSet)
+    (c : 𝕜') (v : F) :
+    e.symmL 𝕜 b (c • v) = c • e.symmL 𝕜 b v := by
+  rw [e.symmL_apply hb, e.symm_apply_smul hb, e.symmL_apply hb]
+
 end Bundle.Trivialization
 
 namespace VectorBundle
@@ -708,6 +723,16 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, AddCommMonoid (V x)] [∀ x, Module 𝕜 (V x)]
   (e e' : Trivialization F (π F V)) [e.IsLinear 𝕜] [e'.IsLinear 𝕜]
+
+/-- Lifting continuous model vectors through a linear chart gives a continuous bundle map. -/
+theorem continuous_mk_symmL [∀ x, TopologicalSpace (V x)] [FiberBundle F V]
+    {X : Type*} [TopologicalSpace X] {b : X → B} {v : X → F}
+    (hb : Continuous b) (hv : Continuous v) (he : ∀ x, b x ∈ e.baseSet) :
+    Continuous (fun x ↦ (⟨b x, e.symmL 𝕜 (b x) (v x)⟩ : TotalSpace F V)) := by
+  refine (e.continuousOn_symm.comp_continuous (hb.prodMk hv) fun x ↦ ?_).congr ?_
+  · exact ⟨he x, Set.mem_univ _⟩
+  · intro x
+    simp only [Function.comp_apply, e.symmL_apply (he x)]
 
 /-- The scalar change from a rank-one coordinate of `e` to one of `e'`. The coordinate
 isomorphisms allow any one-dimensional normed model, with no normalization of its basis. -/

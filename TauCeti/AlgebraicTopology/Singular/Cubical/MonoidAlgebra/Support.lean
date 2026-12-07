@@ -62,6 +62,9 @@ built one cell at a time.
   preserves support.
 * `TauCeti.isHomogeneous_cubicalChainModuleSupportedIn`: the supported chains form a homogeneous
   submodule.
+* `TauCeti.exists_cubicalChainModuleLof_sub_differential_mem_cubicalChainModuleSupportedIn_iff`:
+  a chain of dimension `n` is a boundary modulo the chains supported in `S` in the graded module
+  exactly when it is one in dimension `n`.
 * `TauCeti.cubicalChainModuleLinearMap_mem_cubicalChainModuleSupportedIn`: push-forward along a map
   sending `S` into `S'` preserves support.
 * `TauCeti.cubicalChainModuleLinearMap_injective`,
@@ -214,6 +217,27 @@ theorem isHomogeneous_cubicalChainModuleSupportedIn (S : Set Y) :
         (map_subtypeVal_mem_supportedIn R c)
     · rw [DirectSum.decompose_of_mem_ne _ (cubicalChainModuleLof_mem _) (Ne.symm hi)]
       exact zero_mem _
+
+/-- **Relative boundaries in one dimension.** A chain `c` of dimension `n` differs from the
+differential of some element of the graded module by a chain supported in `S` exactly when it
+differs from the boundary of some chain of dimension `n + 1` by a chain supported in `S`. -/
+theorem exists_cubicalChainModuleLof_sub_differential_mem_cubicalChainModuleSupportedIn_iff
+    {S : Set Y} {n : ℕ} {c : NormalizedCubicalChain Y R n} :
+    (∃ w, cubicalChainModuleLof Y H R n c - cubicalChainModuleDifferential Y H R w ∈
+        cubicalChainModuleSupportedIn H R S) ↔
+      ∃ v : NormalizedCubicalChain Y R (n + 1),
+        c - NormalizedCubicalChain.boundary Y R n v ∈ NormalizedCubicalChain.supportedIn R S n := by
+  refine ⟨fun ⟨w, hw⟩ ↦ ?_, fun ⟨v, hv⟩ ↦ ⟨cubicalChainModuleLof Y H R (n + 1) v,
+    cubicalChainModuleLof_sub_differential_mem_cubicalChainModuleSupportedIn_iff.2 hv⟩⟩
+  -- The component of degree `-n` of a supported chain is supported.
+  have h := isHomogeneous_cubicalChainModuleSupportedIn (H := H) (R := R) S (-(n : ℤ)) hw
+  obtain ⟨v, hv⟩ := exists_cubicalChainModuleLof_eq
+    (SetLike.coe_mem (DirectSum.decompose (cubicalChainModuleGrading Y H R) w (-(n : ℤ) - 1)))
+    (n + 1) (by push_cast; ring)
+  rw [DirectSum.decompose_sub, DirectSum.sub_apply, Submodule.coe_sub,
+    DirectSum.decompose_of_mem_same _ (cubicalChainModuleLof_mem c),
+    decompose_cubicalChainModuleDifferential, ← hv] at h
+  exact ⟨v, cubicalChainModuleLof_sub_differential_mem_cubicalChainModuleSupportedIn_iff.1 h⟩
 
 /-- **Chains supported in two subsets are supported in their intersection.** -/
 theorem cubicalChainModuleSupportedIn_inter (S S' : Set Y) :

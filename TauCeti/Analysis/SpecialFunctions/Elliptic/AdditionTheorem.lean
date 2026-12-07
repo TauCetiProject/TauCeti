@@ -76,6 +76,11 @@ variable (L : PeriodPair) {z w : ℂ}
 lemma hasDerivAt_weierstrassP (hz : z ∉ L.lattice) : HasDerivAt ℘[L] (℘'[L] z) z := by
   simpa using (L.analyticOnNhd_weierstrassP z hz).differentiableAt.hasDerivAt
 
+/-- For `z + t ∉ Λ`, `w ↦ ℘(w + t) - ℘(t)` has derivative `℘'(z + t)` at `z`. -/
+theorem hasDerivAt_weierstrassP_add_sub {t z : ℂ} (hzt : z + t ∉ L.lattice) :
+    HasDerivAt (fun w ↦ ℘[L] (w + t) - ℘[L] t) (℘'[L] (z + t)) z :=
+  ((L.hasDerivAt_weierstrassP hzt).comp_add_const z t).sub_const (℘[L] t)
+
 /-- **`℘'' = 6 ℘² - g₂ / 2`.** Off the lattice, `℘'` has derivative `6 ℘² - g₂ / 2`. -/
 theorem hasDerivAt_derivWeierstrassP (hz : z ∉ L.lattice) :
     HasDerivAt ℘'[L] (6 * ℘[L] z ^ 2 - L.g₂ / 2) z := by

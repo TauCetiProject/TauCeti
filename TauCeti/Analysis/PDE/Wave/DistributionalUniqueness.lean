@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.TemperedDistribution
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Distribution.DuBoisReymond
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
+import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 
@@ -52,6 +53,15 @@ Taylor's formula for almost every `t`
 solutions vanish too
 (`TauCeti.ae_apply_eq_zero_of_forall_setIntegral_deriv_deriv_smul_apply_eq`).
 
+For two complex `L^r`-valued solutions `u, v` with `r ≠ 1`, tested against `θ(t) ψ(x)` through the
+inner product of `ℂ`, this gives `u(t) = v(t)` in `L^r` for almost every `t ∈ [0, T]`
+(`TauCeti.ae_eq_of_forall_setIntegral_deriv_deriv_smul_integral_inner_sub_eq`): the difference has
+vanishing pairing with each Schwartz function for almost every `t`, and countably many Schwartz
+functions determine an element of `L^r`
+(`MeasureTheory.Lp.ae_eq_of_forall_ae_toTemperedDistribution_apply_eq`). This is the form in which
+weak solutions of the Cauchy problem with data in homogeneous Besov spaces, which need not lie in
+`L²`, are compared.
+
 ## Main declarations
 
 All declarations are in the `TauCeti` namespace.
@@ -65,6 +75,8 @@ All declarations are in the `TauCeti` namespace.
 * `ae_apply_eq_zero_of_forall_setIntegral_deriv_deriv_smul_apply_eq` and
   `ae_integral_smul_eq_zero_of_forall_setIntegral_deriv_deriv_smul_integral_smul_eq`: uniqueness
   for the weak formulation of the Cauchy problem tested against `θ(t) φ(x)`.
+* `ae_eq_of_forall_setIntegral_deriv_deriv_smul_integral_inner_sub_eq`: two solutions in
+  `L¹((0, T); L^r)`, `r ≠ 1`, with the same weak formulation agree in `L^r` at almost every time.
 
 ## The argument
 
@@ -379,5 +391,76 @@ theorem ae_integral_smul_eq_zero_of_forall_setIntegral_deriv_deriv_smul_integral
   · simpa only [Lp.toTemperedDistribution_apply] using h0
   · simpa only [Lp.toTemperedDistribution_apply] using hmeas φ
   · simpa only [Lp.toTemperedDistribution_apply] using h φ
+
+open scoped ComplexInnerProductSpace in
+/-- **Weak solutions of the Cauchy problem for the wave equation in `L¹_t L^r_x` are unique.**
+Let `1 < r ≤ ∞` and let `u, v : ℝ → L^r(E)` have `t ↦ ‖u(t)‖_r` and `t ↦ ‖v(t)‖_r` integrable on
+`[0, T]`, with each pairing `t ↦ ∫ ⟪ψ(x), u(t)(x)⟫ dx` and `t ↦ ∫ ⟪ψ(x), v(t)(x)⟫ dx` with a
+Schwartz function `ψ` almost everywhere strongly measurable there. Suppose that `u` and `v` give the
+same left-hand side of the weak formulation of the Cauchy problem on `[0, T)`: for every Schwartz
+function `ψ` and every smooth `θ : ℝ → ℝ` with `θ(T) = θ'(T) = 0`,
+
+`∫₀ᵀ θ''(t) ∫ ⟪ψ(x), u(t)(x)⟫ dx dt - ∫₀ᵀ θ(t) ∫ ⟪Δψ(x), u(t)(x)⟫ dx dt`
+
+equals the same expression for `v`. Then `u(t) = v(t)` for almost every `t ∈ [0, T]`.
+
+Two weak solutions of `∂ₜ²u - Δu = F`, `u(0) = f`, `∂ₜu(0) = g` with the same data and forcing
+satisfy this hypothesis, since the weak formulation equates the expression with terms depending
+only on `θ`, `ψ`, the data and the forcing. Unlike
+`TauCeti.ae_integral_smul_eq_zero_of_forall_setIntegral_deriv_deriv_smul_integral_smul_eq`, the
+conclusion is an equality in `L^r` at almost every time, not of each pairing separately: countably
+many Schwartz functions determine an element of `L^r` when `r ≠ 1`
+(`MeasureTheory.Lp.ae_eq_of_forall_ae_toTemperedDistribution_apply_eq`). -/
+theorem ae_eq_of_forall_setIntegral_deriv_deriv_smul_integral_inner_sub_eq {r : ℝ≥0∞}
+    [Fact (1 ≤ r)] (hr : r ≠ 1) {T : ℝ} {u v : ℝ → Lp ℂ r (volume : Measure E)}
+    (hu : IntegrableOn (fun t ↦ ‖u t‖) (Icc 0 T)) (hv : IntegrableOn (fun t ↦ ‖v t‖) (Icc 0 T))
+    (hum : ∀ ψ : 𝓢(E, ℂ),
+      AEStronglyMeasurable (fun t ↦ ∫ x, ⟪ψ x, u t x⟫) (volume.restrict (Icc 0 T)))
+    (hvm : ∀ ψ : 𝓢(E, ℂ),
+      AEStronglyMeasurable (fun t ↦ ∫ x, ⟪ψ x, v t x⟫) (volume.restrict (Icc 0 T)))
+    (h : ∀ (ψ : 𝓢(E, ℂ)) (θ : ℝ → ℝ), ContDiff ℝ ∞ θ → θ T = 0 → deriv θ T = 0 →
+      (∫ t in Icc 0 T, deriv (deriv θ) t • ∫ x, ⟪ψ x, u t x⟫) -
+          ∫ t in Icc 0 T, θ t • ∫ x, ⟪(Δ ψ) x, u t x⟫ =
+        (∫ t in Icc 0 T, deriv (deriv θ) t • ∫ x, ⟪ψ x, v t x⟫) -
+          ∫ t in Icc 0 T, θ t • ∫ x, ⟪(Δ ψ) x, v t x⟫) :
+    u =ᵐ[volume.restrict (Icc 0 T)] v := by
+  -- Pair with Schwartz functions in the conjugate exponent `r'`.
+  set r' : ℝ≥0∞ := (1 - r⁻¹)⁻¹
+  have hr' : r'.HolderConjugate r := (ENNReal.HolderConjugate.inv_one_sub_inv' Fact.out).symm
+  have : Fact (1 ≤ r') := ⟨hr'.one_le⟩
+  -- The pairings of `u` and `v` with a Schwartz function are integrable on `[0, T]`.
+  have hint {z : ℝ → Lp ℂ r (volume : Measure E)} (hz : IntegrableOn (fun t ↦ ‖z t‖) (Icc 0 T))
+      (hzm : ∀ ψ : 𝓢(E, ℂ),
+        AEStronglyMeasurable (fun t ↦ ∫ x, ⟪ψ x, z t x⟫) (volume.restrict (Icc 0 T)))
+      (φ : 𝓢(E, ℂ)) : IntegrableOn (fun t ↦ (z t : 𝓢'(E, ℂ)) φ) (Icc 0 T) := by
+    refine Integrable.mono' (g := fun t ↦ ‖z t‖ * ‖φ.toLp r'‖) (hz.mul_const _) ?_ ?_
+    · exact (hzm (SchwartzMap.conjCLM φ)).congr (ae_of_all _ fun t ↦
+        (Lp.toTemperedDistribution_apply_eq_integral_inner (z t) φ).symm)
+    · exact ae_of_all _ fun t ↦ Lp.norm_toTemperedDistribution_apply_le hr' (z t) φ
+  -- Against `θ`, the pairing of `u - v` is the difference of the pairings.
+  have hsub (φ : 𝓢(E, ℂ)) {ϑ : ℝ → ℝ} (hϑ : Continuous ϑ) :
+      ∫ t in Icc 0 T, ϑ t • ((u t : 𝓢'(E, ℂ)) - (v t : 𝓢'(E, ℂ))) φ =
+        (∫ t in Icc 0 T, ϑ t • ∫ x, ⟪SchwartzMap.conjCLM φ x, u t x⟫) -
+          ∫ t in Icc 0 T, ϑ t • ∫ x, ⟪SchwartzMap.conjCLM φ x, v t x⟫ := by
+    simp_rw [sub_apply, smul_sub, ← Lp.toTemperedDistribution_apply_eq_integral_inner]
+    exact integral_sub ((hint hu hum φ).continuousOn_smul hϑ.continuousOn isCompact_Icc)
+      ((hint hv hvm φ).continuousOn_smul hϑ.continuousOn isCompact_Icc)
+  refine Lp.ae_eq_of_forall_ae_toTemperedDistribution_apply_eq hr fun φ ↦ ?_
+  have h0 := ae_apply_eq_zero_of_forall_setIntegral_deriv_deriv_smul_apply_eq
+    (u := fun t ↦ (u t : 𝓢'(E, ℂ)) - (v t : 𝓢'(E, ℂ))) (p := r') (hu.add hv)
+    (fun φ ↦ (hint hu hum φ).aestronglyMeasurable.sub (hint hv hvm φ).aestronglyMeasurable)
+    (ae_of_all _ fun t φ ↦ by
+      rw [sub_apply, Pi.add_apply, add_mul]
+      exact (norm_sub_le _ _).trans (add_le_add (Lp.norm_toTemperedDistribution_apply_le hr' _ φ)
+        (Lp.norm_toTemperedDistribution_apply_le hr' _ φ)))
+    (fun φ θ hθ hθT hθ'T ↦ ?_) φ
+  · filter_upwards [h0] with t ht
+    exact sub_eq_zero.1 ht
+  -- The weak formulations of `u` and `v`, tested against `conj φ`, agree.
+  have hθ'' : Continuous (deriv (deriv θ)) :=
+    ((hθ.of_le (by simp) : ContDiff ℝ 2 θ).deriv' (n := 1)).continuous_deriv le_rfl
+  rw [hsub φ hθ'', hsub (Δ φ) hθ.continuous, sub_eq_sub_iff_sub_eq_sub,
+    ← SchwartzMap.laplacian_conjCLM]
+  exact h (SchwartzMap.conjCLM φ) θ hθ hθT hθ'T
 
 end TauCeti

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.TriangleGroup.Basic
-public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 public import TauCeti.NumberTheory.Modular.Relations
 import TauCeti.Algebra.Group.Conj
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic

@@ -92,7 +92,7 @@ private theorem exists_chart_mul_abs_sub_rpow_le_norm_fderiv
           ‖T (LinearMap.toContinuousLinearMap (μ x₀))‖ ^ 2| ^ (3 / 4 : ℝ) ≤
         ‖fderiv ℝ (fun v ↦ ‖T (LinearMap.toContinuousLinearMap (μ (ψ.symm v)))‖ ^ 2) v‖ := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  obtain ⟨n, F, β, -, ψ, hiso, -, hx₀, hψ0, hμψ, hrange, hvan⟩ :=
+  obtain ⟨n, F, β, -, ψ, hiso, -, hx₀, hψ0, -, -, hμψ, hrange, hvan⟩ :=
     h.exists_weightChart_stabilizer hσ hG x₀
   refine ⟨n, ψ, hx₀, hψ0, ?_⟩
   have h0 : (0 : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∈ ψ.target :=

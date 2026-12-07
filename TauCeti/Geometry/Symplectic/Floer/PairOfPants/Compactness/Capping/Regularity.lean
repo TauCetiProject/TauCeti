@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.Global
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -60,8 +61,9 @@ on the whole capped plane
 (`integrableOn_and_setIntegral_floerEnergyDensity_capping_le`, in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.Global`).
 
-The bubbles at the points of `Z`, the Floer cylinders breaking off along the two ends and the
-long-neck end `L → ∞` are not treated here.
+The bubbles at the points of `Z` are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.Bubble`; the Floer cylinders
+breaking off along the two ends and the long-neck end `L → ∞` are not treated here.
 
 ## Main results
 
@@ -99,19 +101,19 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {Hb : Puncture → ℝ → M → ℝ} {e : M → F}
 
 omit [I.Boundaryless] [CompactSpace M] in
-/-- Each component `(L, z) ↦ K_L(z)(w)` of the capping family is `C³` jointly in the neck length
-`L > 4`, the point `z` of the capped plane `S₀ = ℂ ∖ {0}` and the target point, so its Hamiltonian
-vector field is `C²` in every chart of `M`. -/
-private theorem contDiffOn_hamiltonianVectorFieldInChartAt_capping (hω : ω.IsNondegenerate)
+/-- For `C^(n+1)` Hamiltonians, each component `(L, z) ↦ K_L(z)(w)` of the capping family is
+`C^(n+1)` jointly in the neck length `L > 4`, the point `z` of the capped plane `S₀ = ℂ ∖ {0}` and
+the target point, so its Hamiltonian vector field is `Cⁿ` in every chart of `M`. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_capping (hω : ω.IsNondegenerate) {n : ℕ∞}
     (hHb : ∀ r, Periodic (Hb r) 1)
-    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (Hb r))) (w : ℂ) (α : M) :
-    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
+    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry (Hb r))) (w : ℂ) (α : M) :
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α
       (uncurry fun L z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one L
         (equivRealProdCLM.symm z) x w))
       ((Ioi 4 ×ˢ {z | equivRealProdCLM.symm z ≠ 0}) ×ˢ (extChartAt I α).target) :=
   hω.contDiffOn_hamiltonianVectorFieldInChartAt
     (fun (p : ℝ × (ℝ × ℝ)) (hp : p ∈ Ioi 4 ×ˢ {z | equivRealProdCLM.symm z ≠ 0}) x ↦
-      contMDiffAt_uncurry_plumbedPerturbation_single_inf_apply (n := (2 : ℕ∞) + 1) (q := one)
+      contMDiffAt_uncurry_plumbedPerturbation_single_inf_apply (n := n + 1) (q := one)
         (by simp) hHb hHbs w hp.1 (eq_endCenter_one_or_of_ne_zero hp.2) x) α
 
 /-- **Solutions of the capping family in a closed manifold converge in `C¹` off finitely many
@@ -129,9 +131,8 @@ every compact `D ⊆ S₀` let the structures `J_L`, `L ∈ C`, be uniformly tam
 There is a threshold `δ > 0` with the following property. Let `uₖ` be smooth maps from `S₀` to `M`
 solving the Floer equation `(du - X_{K_{Lₖ}})^{0,1} = 0` there for the structures `J_{Lₖ}(z, u)`,
 with `Lₖ ∈ C`. Read `uₖ` in the coordinates `(s, t)` of the end at `0`, and suppose that its loops
-converge pointwise to `x₀ₖ` as `s → ∞` and to `x_infₖ` as `s → -∞`, that its energy, area and
-curvature densities in these coordinates are integrable over the strip `ℝ × [0, 1]`, and that the
-change of capped action
+converge pointwise to `x₀ₖ` as `s → ∞` and to `x_infₖ` as `s → -∞`, that its area density in these
+coordinates is integrable over the strip `ℝ × [0, 1]`, and that the change of capped action
 `∫ (uₖ ∘ φ_0)^*ω + ∫₀¹ Hb 0 (t, x₀ₖ(t)) dt - ∫₀¹ Hb ∞ (t, x_infₖ(t)) dt` is at most `A`. Then
 there are a subsequence `φ`, a limit `L₀ ∈ C` of the neck lengths `L_{φ n}`, a finite set
 `Z ⊆ S₀` with `#Z * δ ≤ A + Bb 1 + ∑ r, Bb r` and a map `v` such that, along `φ`,
@@ -173,14 +174,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_capping_ne
             (u k) z).toLinearMap) →
       (∀ k t, Tendsto (fun s ↦ u k (endChart zero (s, t))) atTop (𝓝 (x₀ k t))) →
       (∀ k t, Tendsto (fun s ↦ u k (endChart zero (s, t))) atBot (𝓝 (x_inf k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity (cappedCylinderComponent Hb (L k) 1)
-        (cappedCylinderComponent Hb (L k) Complex.I) (u k ∘ endChart zero)) (univ ×ˢ Icc 0 1)) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω ((u k ∘ endChart zero) z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineImag) : ℝ))
-        (univ ×ˢ Icc 0 1)) →
-      (∀ k, IntegrableOn (fun z ↦ ω.hamiltonianCurvature (cappedCylinderComponent Hb (L k) 1)
-        (cappedCylinderComponent Hb (L k) Complex.I) z ((u k ∘ endChart zero) z))
         (univ ×ˢ Icc 0 1)) →
       (∀ k, (∫ z in univ ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ ω ((u k ∘ endChart zero) z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineReal)
@@ -219,13 +215,13 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_capping_ne
               v y).toLinearMap := by
   set S₀ := {z : ℝ × ℝ | equivRealProdCLM.symm z ≠ 0}
   have hS₀ : IsOpen S₀ := isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const
-  have hX := contDiffOn_hamiltonianVectorFieldInChartAt_capping hω hHb hHbs
+  have hX := contDiffOn_hamiltonianVectorFieldInChartAt_capping (n := 2) hω hHb hHbs
   obtain ⟨δ, hδ, h0⟩ :=
     hω.exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_capping_ne_zero hHb hHbs hBb hW hC
       hC₄ hCW hJ hJt hJc hJe he he_inj
-  refine ⟨δ, hδ, fun L u x₀ x_inf A hLC hu hfl hx₀ hx_inf hE hAr hR hA ↦ ?_⟩
+  refine ⟨δ, hδ, fun L u x₀ x_inf A hLC hu hfl hx₀ hx_inf hAr hA ↦ ?_⟩
   obtain ⟨φ, hφ, L₀, hL₀, hLφ, Z, v, hZ, hcard, hconc, hbd, hv, hconv, hpt⟩ :=
-    h0 hLC (fun k ↦ (hu k).of_le (by norm_cast)) hfl hx₀ hx_inf hE hAr hR hA
+    h0 hLC (fun k ↦ (hu k).of_le (by norm_cast)) hfl hx₀ hx_inf hAr hA
   -- Off the bubbling points, the limit is a `C¹` solution for the limit neck length, and the
   -- energy densities are bounded on compact sets along the whole subsequence.
   obtain ⟨hvC1, hdconv, hvfl, hbd'⟩ :=
@@ -253,8 +249,8 @@ hypotheses of `exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_cap
 there is a threshold `δ > 0` with the following property. Let `uₖ` be smooth solutions of the
 capping family on the capped plane `S₀ = ℂ ∖ {0}`, for neck lengths `Lₖ` in the compact window
 `C ⊆ (4, ∞)`, whose loops in the coordinates of the end at `0` converge to `x₀ₖ` as `s → ∞` and to
-`x_infₖ` as `s → -∞`, with integrable energy, area and curvature densities in these coordinates and
-change of capped action at most `A`. Then there are a subsequence `φ`, a limit `L₀ ∈ C` of the neck
+`x_infₖ` as `s → -∞`, with integrable area density in these coordinates and change of capped action
+at most `A`. Then there are a subsequence `φ`, a limit `L₀ ∈ C` of the neck
 lengths `L_{φ n}`, a finite set `Z ⊆ S₀`, a map `v` and masses `m` such that, along `φ`,
 
 * every disc about a point of `Z` eventually carries energy at least `δ`;
@@ -298,14 +294,9 @@ theorem exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset
             (u k) z).toLinearMap) →
       (∀ k t, Tendsto (fun s ↦ u k (endChart zero (s, t))) atTop (𝓝 (x₀ k t))) →
       (∀ k t, Tendsto (fun s ↦ u k (endChart zero (s, t))) atBot (𝓝 (x_inf k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity (cappedCylinderComponent Hb (L k) 1)
-        (cappedCylinderComponent Hb (L k) Complex.I) (u k ∘ endChart zero)) (univ ×ˢ Icc 0 1)) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω ((u k ∘ endChart zero) z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineImag) : ℝ))
-        (univ ×ˢ Icc 0 1)) →
-      (∀ k, IntegrableOn (fun z ↦ ω.hamiltonianCurvature (cappedCylinderComponent Hb (L k) 1)
-        (cappedCylinderComponent Hb (L k) Complex.I) z ((u k ∘ endChart zero) z))
         (univ ×ˢ Icc 0 1)) →
       (∀ k, (∫ z in univ ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ ω ((u k ∘ endChart zero) z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ endChart zero) z stdComplexLineReal)
@@ -361,18 +352,18 @@ theorem exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset
           A + Bb one + ∑ r, Bb r := by
   set S₀ := {z : ℝ × ℝ | equivRealProdCLM.symm z ≠ 0}
   have hS₀ : IsOpen S₀ := isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const
-  have hX := contDiffOn_hamiltonianVectorFieldInChartAt_capping hω hHb hHbs
+  have hX := contDiffOn_hamiltonianVectorFieldInChartAt_capping (n := 2) hω hHb hHbs
   obtain ⟨δ, hδ, h0⟩ :=
     hω.exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_capping_ne_zero hHb hHbs hBb
       hW hC hC₄ hCW hJ hJt hJc hJe he he_inj
-  refine ⟨δ, hδ, fun L u x₀ x_inf A hLC hu hfl hx₀ hx_inf hE hAr hR hA ↦ ?_⟩
+  refine ⟨δ, hδ, fun L u x₀ x_inf A hLC hu hfl hx₀ hx_inf hAr hA ↦ ?_⟩
   obtain ⟨φ, hφ, L₀, hL₀, hLφ, Z, v, hZ, -, hconc, -, hv, hconv, hpt, hdconv, hvfl⟩ :=
-    h0 hLC hu hfl hx₀ hx_inf hE hAr hR hA
+    h0 hLC hu hfl hx₀ hx_inf hAr hA
   -- Each solution has integrable energy density on `S₀`, with energy at most
   -- `A + Bb 1 + ∑ r, Bb r`.
   have hEk (k : ℕ) := integrableOn_and_setIntegral_floerEnergyDensity_capping_le hω hHb
     (fun r ↦ (hHbs r).of_le (by norm_num)) (hC₄ (hLC k)) hBb ((hu k).of_le (by norm_cast))
-    (fun z hz ↦ hJt _ (hLC k) z hz _) (hfl k) (hx₀ k) (hx_inf k) (hE k) (hAr k) (hR k) (hA k)
+    (fun z hz ↦ hJt _ (hLC k) z hz _) (hfl k) (hx₀ k) (hx_inf k) (hAr k) (hA k)
     hS₀.measurableSet subset_rfl
   -- Off the bubbling points the energy densities converge, and the bubbling points carry masses.
   obtain ⟨ψ, m, hψ, hint_v, hconcψ, hδm, hm, hmE⟩ :=

@@ -107,7 +107,7 @@ theorem interior_mpullback_snd_eq_zero {G : Type*} [TopologicalSpace G] [Charted
   · rw [mfderiv_snd]
     -- The second projection of `(1, 0)` is `0`.
     rfl
-  · rw [RoughForm.interior_zero_field, mpullback_zero]
+  · rw [RoughForm.interior_zero_field, map_zero]
 
 variable [I.Boundaryless] [IsManifold I 2 M]
 
@@ -122,7 +122,7 @@ theorem mpullback_prodMk_eq_of_mlieDerivForm_eq_zero
     mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk s) α = mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk t) α := by
   funext x
   have hd (u : ℝ) := hasDerivAt_mpullback_prodMk u x (hα (u, x))
-  simp only [hL, mpullback_zero, Pi.zero_apply] at hd
+  simp only [hL, map_zero, Pi.zero_apply] at hd
   exact is_const_of_deriv_eq_zero (fun u ↦ (hd u).differentiableAt) (fun u ↦ (hd u).deriv) s t
 
 /-- On `ℝ × M`, a differentiable closed form whose contraction with `∂ₛ = (1, 0)` vanishes has the

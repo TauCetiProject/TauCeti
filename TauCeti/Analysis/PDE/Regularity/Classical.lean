@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.Regularity.Interior.DivMatrixGradient
 public import TauCeti.Analysis.PDE.Regularity.Smooth
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.LowerOrder
+import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # Classical and weak divergence-form solutions
@@ -16,10 +20,11 @@ For variable coefficients, Green's identity turns an almost-everywhere equation 
 drift and potential into the weak equation against smooth compactly supported tests. It requires a
 `C¹` representative with `C¹` conormal components. On an interior ball, `C²` solutions with `C¹`
 principal coefficients admit Sobolev representatives satisfying the equation against every `H¹₀`
-test.
+test. When `div(a ∇g)` is in `L²`, Green's identity itself extends to every `H¹₀` test.
 
-A `C²` representative of a weak solution of `-div(A ∇u) = f`, with constant matrix `A` and
-continuous `f`, satisfies this equation at every point of the open domain. No boundary condition
+A `C¹` representative of a weak solution of `-div(a ∇u) = f`, with `C¹` conormal components and
+continuous `f`, satisfies this equation at every point of the open domain; in particular so does a
+`C²` representative for a constant matrix `A`. No boundary condition
 or symmetry of `A` is needed. For uniformly elliptic `A`, a weak solution of the homogeneous
 equation has a smooth representative whose classical gradient agrees almost everywhere with its
 weak gradient. This allows classical interior estimates to be applied to weak solutions of the
@@ -77,27 +82,55 @@ theorem _root_.ContDiffOn.energyFormH1_ofTestFunctionₗ_eq_neg_setIntegral_divM
       rw [setIntegral_eq_integral_of_forall_compl_eq_zero
         (fun x hx ↦ by simp [φ.zero_on_compl hx])]
 
-/-- A `C²` representative of a weak solution with continuous forcing satisfies
-`-div(A ∇g) = f` pointwise. Only compactly supported test functions are required in the weak
-formulation, and the matrix need not be elliptic or symmetric. -/
-theorem divMatrixGradient_eq_neg_of_forall_energyFormH1_eq
-    (hg : ContDiffOn ℝ 2 g Omega) (hf : ContinuousOn f Omega) {u : W1p mu Omega 2}
+/-- If the divergence of the conormal field of `g` is in `L²`, Green's identity extends from
+compactly supported smooth tests to every `H¹₀` test. -/
+theorem _root_.ContDiffOn.energyFormH1_eq_neg_setIntegral_divMatrixGradient
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} (hg : ContDiffOn ℝ 1 g Omega)
+    (hq : ∀ i, ContDiffOn ℝ 1
+      (fun x ↦ matrixBilinearForm (a x) (EuclideanSpace.basisFun ι ℝ i) (∇ g x)) Omega)
+    (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) 0 0) ⊤ (mu.restrict Omega))
+    (hd : MemLp (divMatrixGradient a g) 2 (mu.restrict Omega))
+    {u : W1p mu Omega 2} (hug : W1p.value u =ᵐ[mu.restrict Omega] g) (w : W1p0 mu Omega 2) :
+    energyFormH1 a 0 0 u (w : W1p mu Omega 2) =
+      -∫ x in Omega, W1p.value (w : W1p mu Omega 2) x * divMatrixGradient a g x ∂mu := by
+  have hneg : (-hd.toLp _ : Lp ℝ 2 (mu.restrict Omega)) =ᵐ[mu.restrict Omega]
+      fun x ↦ -divMatrixGradient a g x :=
+    Lp.coeFn_neg_ae_eq_of_ae_eq hd.coeFn_toLp
+  have hforce (ψ : EuclideanSpace ℝ ι → ℝ) :
+      ∫ x in Omega, (-hd.toLp _ : Lp ℝ 2 (mu.restrict Omega)) x * ψ x ∂mu =
+        -∫ x in Omega, ψ x * divMatrixGradient a g x ∂mu := by
+    rw [← integral_neg]
+    refine integral_congr_ae ?_
+    filter_upwards [hneg] with x hx
+    rw [hx, neg_mul, mul_comm]
+  have h := (forall_energyFormH1_eq_setIntegral_iff_forall_testFunction hcoeff (-hd.toLp _) u).2
+    fun φ ↦ (hg.energyFormH1_ofTestFunctionₗ_eq_neg_setIntegral_divMatrixGradient hq hug φ).trans
+      (hforce φ).symm
+  exact (h w).trans (hforce _)
+
+/-- A `C¹` representative of a weak solution with `C¹` conormal components and continuous
+forcing satisfies `-div(a ∇g) = f` pointwise. Only compactly supported test functions are
+required in the weak formulation, and the matrix field need not be elliptic or symmetric. -/
+theorem _root_.ContDiffOn.divMatrixGradient_eq_neg_of_forall_energyFormH1_eq
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} (hg : ContDiffOn ℝ 1 g Omega)
+    (hq : ∀ i, ContDiffOn ℝ 1
+      (fun x ↦ matrixBilinearForm (a x) (EuclideanSpace.basisFun ι ℝ i) (∇ g x)) Omega)
+    (hf : ContinuousOn f Omega) {u : W1p mu Omega 2}
     (hug : W1p.value u =ᵐ[mu.restrict Omega] g)
     (hu : ∀ φ : 𝓓(Omega, ℝ),
-      energyFormH1 (fun _ => A) 0 0 u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
-        ∫ x in Omega, f x * φ x ∂mu) :
-    ∀ x ∈ Omega, divMatrixGradient (fun _ => A) g x = -f x := by
-  have hD := continuousOn_divMatrixGradient (A := A) hg
-  have hDl : LocallyIntegrableOn (divMatrixGradient (fun _ => A) g) Omega mu :=
+      energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ mu Omega 2 φ) = ∫ x in Omega, f x * φ x ∂mu) :
+    ∀ x ∈ Omega, divMatrixGradient a g x = -f x := by
+  have hD : ContinuousOn (divMatrixGradient a g) Omega :=
+    (contDiffOn_divMatrixGradient_of_conormal (k := 0) Omega.isOpen
+      (by simpa using hq)).continuousOn
+  have hDl : LocallyIntegrableOn (divMatrixGradient a g) Omega mu :=
     hD.locallyIntegrableOn Omega.isOpen.measurableSet
   have hfl : LocallyIntegrableOn f Omega mu := hf.locallyIntegrableOn Omega.isOpen.measurableSet
-  have hzero : ∀ᵐ x ∂mu, x ∈ Omega → divMatrixGradient (fun _ => A) g x + f x = 0 := by
+  have hzero : ∀ᵐ x ∂mu, x ∈ Omega → divMatrixGradient a g x + f x = 0 := by
     refine Omega.isOpen.ae_eq_zero_of_integral_contDiff_smul_eq_zero
       (hDl.add hfl) fun φ hφ hφc hφs => ?_
     let ψ : 𝓓(Omega, ℝ) := ⟨φ, hφ, hφc, hφs⟩
-    have he := ContDiffOn.energyFormH1_ofTestFunctionₗ_eq_neg_setIntegral_divMatrixGradient
-      (hg.of_le one_le_two)
-      (a := fun _ ↦ A) (fun i ↦ hg.matrixBilinearForm_gradient _) hug ψ
+    have he := hg.energyFormH1_ofTestFunctionₗ_eq_neg_setIntegral_divMatrixGradient hq hug ψ
     rw [hu ψ] at he
     have hfi := ψ.integrable_smul hfl
     have hDi := ψ.integrable_smul hDl
@@ -112,11 +145,24 @@ theorem divMatrixGradient_eq_neg_of_forall_energyFormH1_eq
     simp only [smul_eq_mul, mul_add]
     rw [integral_add hDi hfi]
     linarith
-  have hae : (fun x => divMatrixGradient (fun _ => A) g x + f x) =ᵐ[mu.restrict Omega] 0 :=
+  have hae : (fun x => divMatrixGradient a g x + f x) =ᵐ[mu.restrict Omega] 0 :=
     (ae_restrict_iff' Omega.isOpen.measurableSet).2 hzero
   have hpoint := Measure.eqOn_open_of_ae_eq hae Omega.isOpen (hD.add hf) continuousOn_const
   intro x hx
   exact eq_neg_iff_add_eq_zero.mpr (hpoint hx)
+
+/-- A `C²` representative of a weak solution with continuous forcing satisfies
+`-div(A ∇g) = f` pointwise. Only compactly supported test functions are required in the weak
+formulation, and the matrix need not be elliptic or symmetric. -/
+theorem divMatrixGradient_eq_neg_of_forall_energyFormH1_eq
+    (hg : ContDiffOn ℝ 2 g Omega) (hf : ContinuousOn f Omega) {u : W1p mu Omega 2}
+    (hug : W1p.value u =ᵐ[mu.restrict Omega] g)
+    (hu : ∀ φ : 𝓓(Omega, ℝ),
+      energyFormH1 (fun _ => A) 0 0 u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+        ∫ x in Omega, f x * φ x ∂mu) :
+    ∀ x ∈ Omega, divMatrixGradient (fun _ => A) g x = -f x :=
+  (hg.of_le one_le_two).divMatrixGradient_eq_neg_of_forall_energyFormH1_eq
+    (fun _ ↦ hg.matrixBilinearForm_gradient _) hf hug hu
 
 /-- Every weak solution of a homogeneous, constant, uniformly elliptic equation has a smooth
 classical representative. Its classical gradient is the weak gradient almost everywhere.
@@ -205,9 +251,7 @@ theorem exists_w1p_weak_ball {U : Opens (EuclideanSpace ℝ ι)}
   have hprincipal := memLp_energyIntegrand_of_bounds (Omega := B) (b := 0) (c := 0)
     (beta := 0) (gamma := 0) hLam haB aestronglyMeasurable_const
     aestronglyMeasurable_const hA (by simp) (by simp)
-  have hg₁ : ContDiffOn ℝ 1 (∇ g) B :=
-    (toDual ℝ (EuclideanSpace ℝ ι)).symm.contDiff.comp_contDiffOn
-      ((hg.mono hBU).fderiv_of_isOpen B.isOpen (by norm_num))
+  have hg₁ : ContDiffOn ℝ 1 (∇ g) B := (hg.mono hBU).gradient_of_isOpen B.isOpen (by norm_num)
   have hq (i : ι) : ContDiffOn ℝ 1
       (fun x ↦ matrixBilinearForm (a x) (EuclideanSpace.basisFun ι ℝ i) (∇ g x)) B :=
     contDiffOn_matrixBilinearForm_apply (fun j k ↦ (ha j k).mono hBU) contDiffOn_const hg₁

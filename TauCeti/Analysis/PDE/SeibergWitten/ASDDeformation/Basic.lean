@@ -10,7 +10,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.DeformationSymbol
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
 public import TauCeti.LinearAlgebra.Determinant.Line
-import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Symbol
 import TauCeti.Geometry.Manifold.Riemannian.DegreeOne
 
 /-!
@@ -57,6 +57,9 @@ This file defines `δ₀` on smooth differential forms and proves two foundation
   `ker δ₀ = ker d ⊓ ker d*`.
 * `TauCeti.SeibergWitten.asdDeformationOperator_commutator_eq_deformationSymbol`: the commutator of
   `δ₀` with `· ∧ f` computes `deformationSymbol` fibrewise.
+* `TauCeti.SeibergWitten.abelianDeformationOperator_commutator_eq_abelianDeformationSymbol`:
+  the commutator with `· ∧ f` at `x` equals `Orientation.abelianDeformationSymbol` at `(df)ₓ`
+  applied to `aₓ`, using the Riesz and `alternatingFormEquiv` identifications.
 
 ## References
 
@@ -159,10 +162,12 @@ theorem deformationTargetRescale_comp_asdDeformationOperator :
       abelianDeformationOperator o := by
   ext a : 1
   refine Prod.ext ?_ (Subtype.ext ?_)
-  · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, deformationTargetRescale_apply_fst,
+  · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      deformationTargetRescale_apply_fst,
       asdDeformationOperator_apply_fst, abelianDeformationOperator_apply_fst]
     module
-  · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_deformationTargetRescale_apply_snd,
+  · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      coe_deformationTargetRescale_apply_snd,
       coe_asdDeformationOperator_apply_snd, coe_abelianDeformationOperator_apply_snd, smul_smul,
       sqrt_two_div_two_mul_sqrt_two, one_smul]
 
@@ -197,7 +202,7 @@ theorem asdDeformationOperator_eq_zero_iff (a : SmoothForm I M ℝ 1) :
         SmoothForm.codifferential o (show 0 + 1 + 3 = 2 + 2 from rfl) a = 0 := by
   rw [← abelianDeformationOperator_eq_zero_iff o a,
     ← deformationTargetRescale_comp_asdDeformationOperator o, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, LinearEquiv.map_eq_zero_iff]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.map_eq_zero_iff]
 
 /-- On a closed oriented Riemannian four-manifold, `ker δ₀ = ker T = ker d ⊓ ker d*`. -/
 theorem ker_asdDeformationOperator :
@@ -244,6 +249,17 @@ theorem coe_deformationTargetMulRight_apply_snd (f : SmoothForm I M ℝ 0)
       SmoothForm.wedge (p.2 : SmoothForm I M ℝ 2) f :=
   (rfl)
 
+/-- Right multiplication by a smooth function commutes with the diagonal rescaling. -/
+theorem deformationTargetMulRight_rescale (f : SmoothForm I M ℝ 0)
+    (p : SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o) :
+    deformationTargetMulRight o f (deformationTargetRescale o p) =
+      deformationTargetRescale o (deformationTargetMulRight o f p) := by
+  refine Prod.ext ?_ (Subtype.ext ?_)
+  · simp only [deformationTargetMulRight_apply_fst, deformationTargetRescale_apply_fst,
+      SmoothForm.wedge.map_smul, LinearMap.smul_apply]
+  · simp only [coe_deformationTargetMulRight_apply_snd, coe_deformationTargetRescale_apply_snd,
+      SmoothForm.wedge.map_smul, LinearMap.smul_apply]
+
 /-- **Function component of `[δ₀, · ∧ f]`:** `-d*(a ∧ f) - (-d*a) ∧ f = ⟨df, a⟩` at every point. -/
 theorem asdDeformationOperator_wedge_sub_fst_apply (a : SmoothForm I M ℝ 1)
     (f : SmoothForm I M ℝ 0) (x : M) (u : Fin 0 → TangentSpace I x) :
@@ -272,11 +288,11 @@ theorem asdDeformationOperator_wedge_sub_fst_apply (a : SmoothForm I M ℝ 1)
   -- with `⟨df, a⟩`.
   rw [Prod.fst_sub, asdDeformationOperator_apply_fst, deformationTargetMulRight_apply_fst,
     asdDeformationOperator_apply_fst, hwa, Submodule.coe_sub, Pi.sub_apply,
-    ContinuousAlternatingMap.sub_apply, Submodule.coe_neg, Pi.neg_apply,
-    ContinuousAlternatingMap.neg_apply, SmoothForm.wedge_apply_zero_right, Submodule.coe_neg,
-    Pi.neg_apply, ContinuousAlternatingMap.neg_apply,
+    sub_apply, Submodule.coe_neg, Pi.neg_apply,
+    neg_apply, SmoothForm.wedge_apply_zero_right, Submodule.coe_neg,
+    Pi.neg_apply, neg_apply,
     congrFun (SmoothForm.coe_codifferential_funSMulₗ o h13 g a) x, Pi.sub_apply,
-    ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+    sub_apply, smul_apply, smul_eq_mul,
     RoughForm.interior_apply, alternatingFormInner_comm, alternatingFormInner_apply, ← hξ,
     LinearEquiv.symm_apply_apply, inner_alternatingFormEquiv_symm_ιMulti, ← hgrad]
   simp only [g, ContMDiffMap.coeFn_mk]
@@ -345,6 +361,34 @@ theorem asdDeformationOperator_commutator_eq_deformationSymbol (a : SmoothForm I
   · rw [coe_asdDeformationOperator_wedge_sub_snd, Submodule.coe_smul, Pi.smul_apply, map_smul,
       SmoothForm.alternatingFormEquiv_symm_selfDualPart, hzv, smul_smul, ← div_eq_mul_inv,
       deformationSymbol_apply_snd]
+
+/-- The commutator of `abelianDeformationOperator` with multiplication by `f` computes
+`abelianDeformationSymbol` at `(df)ₓ` applied to `aₓ`, using the Riesz identification for
+one-forms and `alternatingFormEquiv` for two-forms. -/
+theorem abelianDeformationOperator_commutator_eq_abelianDeformationSymbol
+    (a : SmoothForm I M ℝ 1)
+    (f : SmoothForm I M ℝ 0) (x : M) :
+    (((abelianDeformationOperator o (SmoothForm.wedge a f) -
+        deformationTargetMulRight o f (abelianDeformationOperator o a)).1).val x 0,
+      (alternatingFormEquiv (TangentSpace I x) 2).symm
+        (((abelianDeformationOperator o (SmoothForm.wedge a f) -
+          deformationTargetMulRight o f
+            (abelianDeformationOperator o a)).2 : SmoothForm I M ℝ 2).val x)) =
+    @Orientation.abelianDeformationSymbol _ _ _ (o.fact_finrank_tangentSpace x) (o.orientationAt x)
+      (Riemannian.Tensor.rieszDual (I := I) x (SmoothForm.degreeOneEquiv (mextDerivₗ I 0 f) x))
+      (Riemannian.Tensor.rieszDual (I := I) x (SmoothForm.degreeOneEquiv a x)) := by
+  have hrescale (b : SmoothForm I M ℝ 1) :
+      abelianDeformationOperator o b = deformationTargetRescale o (asdDeformationOperator o b) :=
+    (LinearMap.congr_fun (deformationTargetRescale_comp_asdDeformationOperator o) b).symm
+  simp only [hrescale, deformationTargetMulRight_rescale, ← map_sub]
+  let _ := o.fact_finrank_tangentSpace x
+  have hsymbol := asdDeformationOperator_commutator_eq_deformationSymbol o a f x
+  rw [_root_.Orientation.abelianDeformationSymbol_apply, ← hsymbol]
+  refine Prod.ext ?_ ?_
+  · simp only [deformationTargetRescale_apply_fst, SmoothForm.smul_toRoughForm, Pi.smul_apply,
+      smul_apply]
+  · simp only [coe_deformationTargetRescale_apply_snd, SmoothForm.smul_toRoughForm, Pi.smul_apply,
+      map_smul]
 
 end SymbolCommutator
 

@@ -8,9 +8,11 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Jacobson.Ideal
+public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
+import Mathlib.RingTheory.Nakayama
 
 /-!
-# Faithful flatness through a quotient by a Jacobson ideal
+# Faithful flatness criteria via the Jacobson radical
 
 A flat `A`-algebra `B`, not necessarily commutative, is faithfully flat as soon as, for some
 ideal `J` contained in the Jacobson radical of `A`, the quotient map `A → A ⧸ J` factors through
@@ -30,10 +32,16 @@ criterion (`Module.Flat.of_forall_flat_quotient_pow_of_isHausdorff`), this gives
 of a module from faithful flatness of its reduction, as in the proof of Bosch–Lütkebohmert's
 flatness criterion for formal schemes.
 
+For a local ring `A` and a commutative `A`-algebra `C`, a nonzero finite `C`-module that
+is flat over `A` is faithfully flat over `A` if the maximal ideal of `A` maps into the
+Jacobson radical of `C`.
+
 ## Main results
 
 * `Module.FaithfullyFlat.of_le_jacobson_of_algHom`: the criterion for algebras above.
 * `Module.FaithfullyFlat.of_faithfullyFlat_quotient_smul_top`: the criterion for modules.
+* `Module.FaithfullyFlat.of_flat_of_map_maximalIdeal_le_jacobson`: the criterion for finite
+  modules over an algebra of a local ring.
 
 ## References
 
@@ -86,5 +94,21 @@ theorem of_faithfullyFlat_quotient_smul_top [Module.Flat A M] {J : Ideal A}
   rw [← Submodule.restrictScalars_mem A, ← Ideal.Quotient.algebraMap_eq,
     Ideal.smul_restrictScalars, Submodule.restrictScalars_top]
   exact Submodule.smul_top_le_comap_smul_top m (J • ⊤ : Submodule A M).mkQ hx
+
+/-- A nonzero finite `C`-module that is flat over a local ring `A` is faithfully flat over
+`A` if the maximal ideal of `A` maps into the Jacobson radical of the `A`-algebra `C`. -/
+theorem of_flat_of_map_maximalIdeal_le_jacobson
+    {C : Type*} [CommRing C] [Algebra A C]
+    [Module C M] [IsScalarTower A C M] [Module.Finite C M] [Nontrivial M] [IsLocalRing A]
+    [Module.Flat A M]
+    (hAC : (IsLocalRing.maximalIdeal A).map (algebraMap A C) ≤ Ring.jacobson C) :
+    FaithfullyFlat A M := by
+  refine ⟨fun I hI hsmul ↦ ?_⟩
+  rw [IsLocalRing.eq_maximalIdeal hI] at hsmul
+  have htop : (IsLocalRing.maximalIdeal A).map (algebraMap A C) • (⊤ : Submodule C M) = ⊤ := by
+    apply Submodule.restrictScalars_injective A
+    rw [Submodule.restrictScalars_map_smul_eq, Submodule.restrictScalars_top, hsmul]
+  exact top_ne_bot
+    (Submodule.eq_bot_of_le_smul_of_le_jacobson _ _ Module.Finite.fg_top htop.ge hAC)
 
 end Module.FaithfullyFlat

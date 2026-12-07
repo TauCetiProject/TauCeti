@@ -73,10 +73,20 @@ weighted strict tail `μ.real {x | t < f x} * t ^ (p - 1)`, either on `(0, ∞)`
 The weighted tail is measurable without any measurability assumption on `f`, and its contribution
 from bounded thresholds is integrable. For measures on the nonnegative half-line, the integral
 of the shifted tail is the extended integral of a truncated difference. A finite first moment
-therefore makes every shifted tail integrable.
+therefore makes every shifted tail integrable. For measures on `ℝ`, the stop-loss transform
+`∫ (x - t)⁺` equals the integral of the shifted tail; integrability of the positive part
+also gives integrability of that tail, without requiring the measure to be finite.
+
+Finally, an affine domination `μ s ≤ c * ν s + δ` of measures on all measurable sets extends to
+the integrals of functions with values in `[0, 1]`, with the constant `δ` paid once. This follows
+the first stage of the proof of `CKSD.isDifferentiallyPrivate_compProd` in lean-CKSD
+(<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Learning/Privacy/Basic.lean`.
 
 ## Main statements
 
+* `TauCeti.lintegral_mul_eq_lintegral_setLIntegral_ofReal_le` — the integral of a function
+  against a weight, as the integral over the levels of its integrals over the superlevel sets of
+  the weight;
 * `TauCeti.lintegral_mul_eq_lintegral_lintegral_measure_inter` — the integral of a product of
   nonnegative functions, as a double integral of intersections of superlevel sets;
 * `TauCeti.lintegral_enorm_sub_eq_lintegral_measure_symmDiff` — the `L¹` distance of two real
@@ -123,6 +133,10 @@ therefore makes every shifted tail integrable.
 * `TauCeti.integrable_rpow_iff_integrableOn_weighted_tail` and
   `TauCeti.integrable_rpow_iff_integrableAtFilter_weighted_tail` — the weighted-tail
   integrability criteria for positive real-power moments.
+* `MeasureTheory.Integrable.integral_max_sub_zero_eq_integral_measureReal_Ioi` — the stop-loss
+  formula `∫ (x - t)⁺ dρ = ∫ s in Ioi 0, ρ.real (Ioi (t + s))` when `(x - t)⁺` is integrable;
+* `TauCeti.lintegral_le_mul_lintegral_add_of_forall_measure_le` — affine domination of measures
+  extends from sets to functions with values at most `1`.
 -/
 
 public section
@@ -135,6 +149,25 @@ open scoped ENNReal NNReal symmDiff
 namespace TauCeti
 
 variable {α : Type*} [MeasurableSpace α]
+
+/-- **Weighted layer cake.** The integral of `h` against a weight `Φ` is the integral, over the
+levels `t > 0`, of the integrals of `h` over the superlevel sets of `Φ`:
+
+`∫⁻ x, Φ x * h x ∂m = ∫⁻ t > 0, ∫⁻ x in {x | ofReal t ≤ Φ x}, h x ∂m`.
+
+This is the layer-cake formula for `Φ` against the measure with density `h`. -/
+theorem lintegral_mul_eq_lintegral_setLIntegral_ofReal_le (m : Measure α)
+    {Φ h : α → ℝ≥0∞} (hΦ : AEMeasurable Φ m) (hh : AEMeasurable h m) :
+    ∫⁻ x, Φ x * h x ∂m = ∫⁻ t in Ioi 0, ∫⁻ x in {x | ENNReal.ofReal t ≤ Φ x}, h x ∂m := by
+  calc ∫⁻ x, Φ x * h x ∂m = ∫⁻ x, Φ x ∂m.withDensity h := by
+        rw [lintegral_withDensity_eq_lintegral_mul₀ hh hΦ]
+        simp only [Pi.mul_apply, mul_comm]
+    _ = ∫⁻ t in Ioi 0, m.withDensity h {x | ENNReal.ofReal t ≤ Φ x} :=
+        lintegral_eq_lintegral_measure_ofReal_le _
+          (hΦ.mono_ac (withDensity_absolutelyContinuous m h))
+    _ = ∫⁻ t in Ioi 0, ∫⁻ x in {x | ENNReal.ofReal t ≤ Φ x}, h x ∂m :=
+        setLIntegral_congr_fun measurableSet_Ioi fun t _ =>
+          withDensity_apply₀ h (nullMeasurableSet_le aemeasurable_const hΦ)
 
 /-- **Two-function layer cake.** The integral of the product of two nonnegative functions is the
 double integral of the measures of the intersections of their strict superlevel sets:
@@ -918,6 +951,50 @@ theorem integrable_rpow_iff_integrableAtFilter_weighted_tail
 
 end WeightedTail
 
+section AffineDomination
+
+/-- **Affine domination extends from sets to functions.** If `μ s ≤ c * ν s + δ` for every
+measurable set `s`, then `∫⁻ f ∂μ ≤ c * ∫⁻ f ∂ν + δ` for every function `f` with values at
+most `1`: the additive constant `δ` is not multiplied.
+
+Adapted from the first stage of the proof of `CKSD.isDifferentiallyPrivate_compProd` in lean-CKSD
+(<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Learning/Privacy/Basic.lean`. -/
+theorem lintegral_le_mul_lintegral_add_of_forall_measure_le {μ ν : Measure α} {c δ : ℝ≥0∞}
+    (h : ∀ s, MeasurableSet s → μ s ≤ c * ν s + δ) {f : α → ℝ≥0∞} (hf : ∀ x, f x ≤ 1) :
+    ∫⁻ x, f x ∂μ ≤ c * ∫⁻ x, f x ∂ν + δ := by
+  -- Reduce to a measurable minorant with the same `μ`-integral.
+  obtain ⟨g, hg, hgf, hfg⟩ := exists_measurable_le_lintegral_eq μ f
+  have hlevel : ∀ t : ℝ, μ {x | ENNReal.ofReal t ≤ g x} ≤
+      c * ν {x | ENNReal.ofReal t ≤ g x} + (Iic (1 : ℝ)).indicator (fun _ ↦ δ) t := by
+    intro t
+    by_cases ht : t ≤ 1
+    · rw [indicator_of_mem (mem_Iic.2 ht)]
+      exact h _ (measurableSet_le measurable_const hg)
+    · have hempty : {x | ENNReal.ofReal t ≤ g x} = ∅ := by
+        refine eq_empty_of_forall_notMem fun x hx ↦ ?_
+        have : ENNReal.ofReal t ≤ 1 := (mem_ofPred_eq ▸ hx).trans ((hgf x).trans (hf x))
+        exact ht (by simpa using this)
+      simp [hempty]
+  have hδ : ∫⁻ t in Ioi 0, (Iic (1 : ℝ)).indicator (fun _ ↦ δ) t ≤ δ := by
+    simp [lintegral_indicator_const measurableSet_Iic, Measure.restrict_apply measurableSet_Iic,
+      Iic_inter_Ioi]
+  calc ∫⁻ x, f x ∂μ = ∫⁻ t in Ioi 0, μ {x | ENNReal.ofReal t ≤ g x} := by
+        rw [hfg, lintegral_eq_lintegral_measure_ofReal_le μ hg.aemeasurable]
+    _ ≤ ∫⁻ t in Ioi 0, (c * ν {x | ENNReal.ofReal t ≤ g x} +
+          (Iic (1 : ℝ)).indicator (fun _ ↦ δ) t) := lintegral_mono hlevel
+    _ = c * (∫⁻ t in Ioi 0, ν {x | ENNReal.ofReal t ≤ g x}) +
+          ∫⁻ t in Ioi 0, (Iic (1 : ℝ)).indicator (fun _ ↦ δ) t := by
+        rw [lintegral_add_right _ (measurable_const.indicator measurableSet_Iic),
+          lintegral_const_mul c (Antitone.measurable (f := fun t : ℝ ↦
+            ν {x | ENNReal.ofReal t ≤ g x}) fun t t' htt' ↦ measure_mono
+              fun x hx ↦ (ENNReal.ofReal_le_ofReal htt').trans hx)]
+    _ ≤ c * ∫⁻ x, g x ∂ν + δ := by
+        rw [lintegral_eq_lintegral_measure_ofReal_le ν hg.aemeasurable]
+        exact add_le_add_right hδ _
+    _ ≤ c * ∫⁻ x, f x ∂ν + δ := by gcongr with x; exact hgf x
+
+end AffineDomination
+
 end TauCeti
 
 namespace MeasureTheory.Measure
@@ -951,3 +1028,59 @@ theorem integrableOn_Ioi_measureReal_tail_add (F : Measure ℝ≥0) (x : ℝ≥0
     (lintegral_mono fun u => ENNReal.coe_le_coe.mpr (tsub_le_self : u - x ≤ u))
 
 end MeasureTheory.Measure
+
+/-! ### Stop-loss transforms on the real line -/
+
+namespace TauCeti
+
+/-- For `s ≥ 0`, the superlevel set `{x | s < (x - t)⁺}` is `Ioi (t + s)`. -/
+theorem setOf_lt_max_sub_zero {s : ℝ} (hs : 0 ≤ s) (t : ℝ) :
+    {x : ℝ | s < max (x - t) 0} = Ioi (t + s) := by
+  ext x
+  simp only [mem_ofPred_eq, lt_max_iff, mem_Ioi]
+  exact ⟨fun h ↦ h.elim (by intro; linarith) fun h ↦ absurd h (not_lt.2 hs),
+    fun h ↦ Or.inl (by linarith)⟩
+
+end TauCeti
+
+namespace MeasureTheory.Integrable
+
+/-- The positive part `(x - t)⁺` is integrable for a measure on `ℝ` under which `id` is integrable
+and `Ioi t` has finite measure: it vanishes off `Ioi t` and is at most `|x| + |t|` on it. -/
+theorem max_sub_zero {ρ : Measure ℝ} (hρ : Integrable id ρ) {t : ℝ}
+    (ht : ρ (Ioi t) ≠ ∞) : Integrable (fun x ↦ max (x - t) 0) ρ := by
+  have hb : Integrable ((Ioi t).indicator fun x ↦ |x| + |t|) ρ :=
+    (hρ.abs.integrableOn.add (integrableOn_const ht)).integrable_indicator measurableSet_Ioi
+  refine hb.mono' ((measurable_id.sub_const t).max measurable_const).aestronglyMeasurable
+    (ae_of_all _ fun x ↦ ?_)
+  by_cases hx : x ∈ Ioi t
+  · rw [indicator_of_mem hx, Real.norm_of_nonneg (le_max_right _ _),
+      max_eq_left (sub_nonneg.2 (le_of_lt hx))]
+    linarith [le_abs_self x, neg_abs_le t]
+  · rw [indicator_of_notMem hx, max_eq_right (sub_nonpos.2 (not_lt.1 hx)), norm_zero]
+
+/-- **Layer-cake formula for the stop-loss transform.** If `(x - t)⁺` is integrable, then
+`∫ (x - t)⁺ dρ = ∫ s in Ioi 0, ρ.real (Ioi (t + s))`. -/
+theorem integral_max_sub_zero_eq_integral_measureReal_Ioi {ρ : Measure ℝ} {t : ℝ}
+    (hf : Integrable (fun x ↦ max (x - t) 0) ρ) :
+    ∫ x, max (x - t) 0 ∂ρ = ∫ s in Ioi 0, ρ.real (Ioi (t + s)) := by
+  rw [hf.integral_eq_integral_meas_lt (ae_of_all _ fun _ ↦ le_max_right _ _)]
+  exact setIntegral_congr_fun measurableSet_Ioi fun s (hs : 0 < s) ↦ by
+    simp only [TauCeti.setOf_lt_max_sub_zero hs.le]
+
+/-- If the positive part `(x - t)⁺` is integrable, the shifted real-valued tail is
+integrable over the positive half-line. No finiteness of the measure is required. -/
+theorem integrableOn_measureReal_Ioi_add {ρ : Measure ℝ} {t : ℝ}
+    (hf : Integrable (fun x ↦ max (x - t) 0) ρ) :
+    IntegrableOn (fun s ↦ ρ.real (Ioi (t + s))) (Ioi 0) := by
+  have hfin : ∫⁻ s in Ioi 0, ρ (Ioi (t + s)) < ∞ := by
+    rw [← setLIntegral_congr_fun (f := fun s ↦ ρ {x | s < max (x - t) 0}) measurableSet_Ioi
+      fun s (hs : 0 < s) ↦ by dsimp only; rw [TauCeti.setOf_lt_max_sub_zero hs.le],
+      ← lintegral_eq_lintegral_meas_lt (f := fun x ↦ max (x - t) 0) ρ
+      (ae_of_all _ fun _ ↦ le_max_right _ _) hf.aemeasurable]
+    exact hf.lintegral_lt_top
+  have hm : Measurable fun s ↦ ρ (Ioi (t + s)) :=
+    Antitone.measurable fun a b hab ↦ measure_mono (Ioi_subset_Ioi (by linarith))
+  exact integrable_toReal_of_lintegral_ne_top hm.aemeasurable hfin.ne
+
+end MeasureTheory.Integrable

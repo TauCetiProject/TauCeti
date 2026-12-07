@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Euclidean.Matrix
 public import TauCeti.Analysis.Normed.Module.Complexification
+public import TauCeti.LinearAlgebra.Complex.Realification
 public import TauCeti.Topology.Algebra.Module.Equiv.Fin
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
@@ -151,6 +152,54 @@ theorem complexPiEquivRealPi_apply_two_mul_add_one {n : ℕ} (z : Fin n → ℂ)
   have h := congrArg (fun w ↦ (w i).im) ((complexPiEquivRealPi n).symm_apply_apply z)
   simpa only [complexPiEquivRealPi_symm_apply] using h
 
+/-- At an interleaved index, the second component selects the real or imaginary part. -/
+@[simp]
+theorem complexPiEquivRealPi_apply_complexRealIndexEquiv {n : ℕ} (z : Fin n → ℂ)
+    (i : Fin n) (k : Fin 2) :
+    complexPiEquivRealPi n z (complexRealIndexEquiv n (i, k)) = ![(z i).re, (z i).im] k := by
+  fin_cases k
+  · convert complexPiEquivRealPi_apply_two_mul z i using 2
+    · exact Fin.ext (by simp)
+    · simp
+  · convert complexPiEquivRealPi_apply_two_mul_add_one z i using 2
+    · exact Fin.ext (by simp)
+    · simp
+
+/-- Splitting interleaved real coordinates after reindexing by distributivity agrees with
+splitting the complex coordinates first and realifying each block. -/
+theorem piFinAppend_comp_complexPiEquivRealPi (m n : ℕ) :
+    (LinearEquiv.piFinAppend ℝ ℝ (2 * m) (2 * n)).toLinearMap.comp
+        ((LinearEquiv.funCongrLeft ℝ ℝ (finCongr (Nat.mul_add 2 m n).symm)).toLinearMap.comp
+          (complexPiEquivRealPi (m + n)).toLinearEquiv.toLinearMap) =
+      ((complexPiEquivRealPi m).toLinearEquiv.prodCongr
+        (complexPiEquivRealPi n).toLinearEquiv).toLinearMap.comp
+          ((LinearEquiv.piFinAppend ℂ ℂ m n).toLinearMap.restrictScalars ℝ) := by
+  apply LinearMap.ext
+  intro z
+  apply Prod.ext
+  · funext j
+    obtain ⟨⟨i, k⟩, rfl⟩ := (complexRealIndexEquiv m).surjective j
+    simp [finCongr_apply]
+  · funext j
+    obtain ⟨⟨i, k⟩, rfl⟩ := (complexRealIndexEquiv n).surjective j
+    simp [finCongr_apply]
+
+/-- Reading interleaved coordinates in split order gives the real and imaginary blocks. -/
+theorem complexPiEquivRealPi_comp_complexRealSumIndexEquiv {n : ℕ} (z : Fin n → ℂ) :
+    complexPiEquivRealPi n z ∘ complexRealSumIndexEquiv n = complexToRealPi (Fin n) z := by
+  funext k
+  cases k <;> simp
+
+/-- In interleaved real coordinates, a complex matrix acts by its realification reindexed
+from split to interleaved order. -/
+theorem complexPiEquivRealPi_mulVec {m n : ℕ} (A : Matrix (Fin n) (Fin m) ℂ) (z : Fin m → ℂ) :
+    complexPiEquivRealPi n (A *ᵥ z) =
+      Matrix.reindex (complexRealSumIndexEquiv n) (complexRealSumIndexEquiv m) A.realify *ᵥ
+        complexPiEquivRealPi m z := by
+  apply (complexRealSumIndexEquiv n).surjective.injective_comp_right
+  simp [Matrix.submatrix_mulVec_equiv, complexPiEquivRealPi_comp_complexRealSumIndexEquiv,
+    complexToRealPi_mulVec, Function.comp_assoc]
+
 /-- Under `TauCeti.complexPiEquivRealPi`, the vanishing of real coordinates of index at least
 `2 * d` is equivalent to the vanishing of complex coordinates of index at least `d`. -/
 theorem forall_two_mul_le_complexPiEquivRealPi_eq_zero_iff {n d : ℕ} (z : Fin n → ℂ) :
@@ -274,11 +323,11 @@ theorem toMatrix'_realifyCoords (g : (Fin m → ℂ) →L[ℂ] (Fin n → ℂ)) 
     LinearMap.toMatrix' (g.realifyCoords : (Fin (m + m) → ℝ) →ₗ[ℝ] (Fin (n + n) → ℝ)) =
       Matrix.reindex finSumFinEquiv finSumFinEquiv
         (LinearMap.toMatrix' (g : (Fin m → ℂ) →ₗ[ℂ] (Fin n → ℂ))).realify := by
-  rw [← LinearMap.toMatrix'_toLin' (Matrix.reindex _ _ _)]
+  rw [← Matrix.toMatrix'_mulVecLin (Matrix.reindex _ _ _)]
   congr 1
   refine LinearMap.ext fun w => ?_
   obtain ⟨z, rfl⟩ := (realCoords m).surjective w
-  rw [Matrix.toLin'_apply, ← realCoords_mulVec]
+  rw [Matrix.mulVecLin_apply, ← realCoords_mulVec]
   simp
 
 /-- Realification depends continuously on the complex operator. -/

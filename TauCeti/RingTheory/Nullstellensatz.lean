@@ -23,11 +23,79 @@ condition checked at the points of `K^σ` gives an identity in `k[X_σ]`.
   is the unit ideal.
 * `MvPolynomial.span_eq_top_iff_forall_exists_aeval_ne_zero`: a set of polynomials generates the
   unit ideal exactly when they have no common zero in `K^σ`.
+* `Ideal.exists_mem_zeroLocus_of_isMaximal`: over an algebraically closed field,
+  reduction to an integral residue field is evaluation at a point of the zero locus.
+* `Ideal.exists_mem_zeroLocus_comap_eq_vanishingIdeal`: over an algebraically closed field, a
+  maximal ideal of `K[X_σ] ⧸ I` with integral residue field pulls back to the ideal of polynomials
+  vanishing at a point of the zero locus.
+* `MvPolynomial.vanishingIdeal_singleton_injective`: a point of `K^σ` is determined by the ideal
+  of polynomials in `K[X_σ]` vanishing at it.
+* `MvPolynomial.comap_ker_liftₐ_aeval`: conversely, the kernel of evaluation at a point of the
+  zero locus of `I` on `K[X_σ] ⧸ I` pulls back to the ideal of polynomials vanishing at it.
 -/
 
 public section
 
 namespace MvPolynomial
+
+/-- A point of `K^σ` is determined by the ideal of polynomials in `K[X_σ]` vanishing at it:
+`X i - C (a i)` vanishes at `b` only when `b i = a i`. -/
+theorem vanishingIdeal_singleton_injective {σ K : Type*} [Field K] :
+    Function.Injective fun a : σ → K ↦ (vanishingIdeal K {a} : Ideal (MvPolynomial σ K)) := by
+  intro a b (h : vanishingIdeal K {a} = vanishingIdeal K {b})
+  funext i
+  have hi : X i - C (a i) ∈ (vanishingIdeal K {a} : Ideal (MvPolynomial σ K)) := by simp
+  rw [h, mem_vanishingIdeal_singleton_iff] at hi
+  simpa [sub_eq_zero, eq_comm] using hi
+
+/-- For a point `a` of `I`, the kernel of evaluation at `a` on `MvPolynomial σ K ⧸ I` pulls back
+to the ideal of polynomials vanishing at `a`: it is the maximal ideal of `a` in the quotient. -/
+theorem comap_ker_liftₐ_aeval {σ K : Type*} [Field K] {I : Ideal (MvPolynomial σ K)} {a : σ → K}
+    (ha : a ∈ zeroLocus K I) :
+    (RingHom.ker (Ideal.Quotient.liftₐ I (aeval a) (mem_zeroLocus_iff.mp ha))).comap
+      (Ideal.Quotient.mk I) = vanishingIdeal K {a} := by
+  ext p
+  simp [Ideal.Quotient.liftₐ_apply]
+
+/-- If the residue field at a maximal ideal `M` of the polynomial quotient by `I` is integral
+over an algebraically closed field `K`, reduction modulo `M` is evaluation at a point of
+`zeroLocus K I` followed by the residue-field algebra map. -/
+theorem _root_.Ideal.exists_mem_zeroLocus_of_isMaximal {σ K : Type*} [Field K] [IsAlgClosed K]
+    {I : Ideal (MvPolynomial σ K)} (M : Ideal (MvPolynomial σ K ⧸ I)) [M.IsMaximal]
+    [Algebra.IsIntegral K ((MvPolynomial σ K ⧸ I) ⧸ M)] :
+    ∃ a ∈ zeroLocus K I, ∀ p : MvPolynomial σ K,
+      Ideal.Quotient.mk M (Ideal.Quotient.mk I p) =
+        algebraMap K _ (self := Ideal.Quotient.algebra K (I := M)) (eval a p) := by
+  let := Ideal.Quotient.field M
+  let e : K ≃ₐ[K] ((MvPolynomial σ K ⧸ I) ⧸ M) :=
+    AlgEquiv.ofBijective (Algebra.ofId K _) IsAlgClosed.algebraMap_bijective_of_isIntegral
+  let q := (Ideal.Quotient.mkₐ K M).comp (Ideal.Quotient.mkₐ K I)
+  let φ := e.symm.toAlgHom.comp q
+  have heval : φ = aeval (φ ∘ X) := aeval_unique φ
+  have hq (p : MvPolynomial σ K) : e (aeval (φ ∘ X) p) = q p := by
+    rw [← heval]
+    exact e.apply_symm_apply (q p)
+  refine ⟨φ ∘ X, mem_zeroLocus_iff.mpr (fun p hp ↦ ?_), fun p ↦ ?_⟩
+  · apply e.injective
+    simp only [hq, q, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
+      Ideal.Quotient.eq_zero_iff_mem.mpr hp, map_zero]
+  · have he (x : K) : e x = algebraMap K _ x := by
+      simpa only [Algebra.algebraMap_self, RingHom.id_apply] using e.commutes x
+    simpa only [q, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, he, aeval_eq_eval]
+      using (hq p).symm
+
+/-- Over an algebraically closed field `K`, a maximal ideal `M` of `MvPolynomial σ K ⧸ I` whose
+residue field is integral over `K` pulls back to the ideal of polynomials vanishing at a point of
+`zeroLocus K I`. -/
+theorem _root_.Ideal.exists_mem_zeroLocus_comap_eq_vanishingIdeal {σ K : Type*} [Field K]
+    [IsAlgClosed K] {I : Ideal (MvPolynomial σ K)} (M : Ideal (MvPolynomial σ K ⧸ I)) [M.IsMaximal]
+    [Algebra.IsIntegral K ((MvPolynomial σ K ⧸ I) ⧸ M)] :
+    ∃ a ∈ zeroLocus K I, M.comap (Ideal.Quotient.mk I) = vanishingIdeal K {a} := by
+  let := Ideal.Quotient.field M
+  obtain ⟨a, ha, heval⟩ := Ideal.exists_mem_zeroLocus_of_isMaximal M
+  refine ⟨a, ha, Ideal.ext fun p ↦ ?_⟩
+  rw [Ideal.mem_comap, mem_vanishingIdeal_singleton_iff, aeval_eq_eval,
+    ← Ideal.Quotient.eq_zero_iff_mem (I := M), heval p, FaithfulSMul.algebraMap_eq_zero_iff]
 
 variable {k K σ : Type*} [Field k] [Field K] [Algebra k K] [IsAlgClosed K] [Finite σ]
 

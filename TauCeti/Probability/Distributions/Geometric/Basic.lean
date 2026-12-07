@@ -154,6 +154,44 @@ theorem integral_id_map_cast_geometricMeasure :
       integral_id_map_cast_negativeBinomialMeasure zero_le_one
         (unitInterval.coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hp)) p.property.2, one_mul]
 
+/-- The nonnegative extended integral of a geometric failure count equals its mean. -/
+theorem lintegral_cast_geometricMeasure (p : unitInterval) :
+    ∫⁻ n, (n : ℝ≥0∞) ∂geometricMeasure p = ENNReal.ofReal ((1 - (p : ℝ)) / p) := by
+  rw [← integral_id_map_cast_geometricMeasure (p := p),
+    integral_map (φ := (Nat.cast : ℕ → ℝ)) (f := fun x : ℝ ↦ x)
+      (measurable_of_countable _).aemeasurable (by fun_prop),
+    ofReal_integral_eq_lintegral_ofReal integrable_cast_geometricMeasure
+      (.of_forall fun n ↦ Nat.cast_nonneg n)]
+  simp
+
+/-- At a nonzero parameter, each successive singleton mass is the preceding mass
+multiplied by the failure probability. -/
+theorem geometricMeasure_singleton_succ (hp : p ≠ 0) (n : ℕ) :
+    geometricMeasure p {n + 1} = ENNReal.ofReal (1 - (p : ℝ)) * geometricMeasure p {n} := by
+  simp only [geometricMeasure_singleton hp, ← ENNReal.ofReal_mul (sub_nonneg.mpr p.property.2)]
+  congr 1
+  ring
+
+/-- The expected excess above a natural threshold for a geometric number of failures is the
+mean multiplied by the probability of reaching that threshold. -/
+theorem lintegral_sub_geometricMeasure (p : unitInterval) (N : ℕ) :
+    ∫⁻ n, ((n - N : ℕ) : ℝ≥0∞) ∂geometricMeasure p =
+      ENNReal.ofReal (1 - (p : ℝ)) ^ N * ENNReal.ofReal ((1 - (p : ℝ)) / p) := by
+  by_cases hp : p = 0
+  · subst p
+    simp [geometricMeasure_zero]
+  induction N with
+  | zero => simpa using lintegral_cast_geometricMeasure p
+  | succ N ih =>
+    rw [pow_succ', mul_assoc, ← ih, lintegral_countable', lintegral_countable',
+      ← ENNReal.tsum_mul_left]
+    rw [tsum_eq_zero_add' CompleteLattice.summable]
+    simp only [Nat.zero_sub, Nat.cast_zero, zero_mul, zero_add]
+    apply tsum_congr
+    intro n
+    rw [Nat.succ_sub_succ_eq_sub, geometricMeasure_singleton_succ hp]
+    ac_rfl
+
 /-- The variance of the real cast of a geometric law. -/
 theorem variance_id_map_cast_geometricMeasure :
     variance id ((geometricMeasure p).map (Nat.cast : ℕ → ℝ)) =

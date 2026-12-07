@@ -48,6 +48,8 @@ finitely presented functors are additive, so `mod C` is a full subcategory of `M
   where `v` is the universe of the morphisms of `C`, by the Yoneda equivalence
   `ModCat.yonedaHomEquiv`.
 * `Projective ((ModCat.yoneda C).obj X)`: representable modules are projective.
+* `ModCat.preservesColimitsOfSize_of_evaluation`: a functor into modules preserves colimits if
+  each of its evaluations does.
 * `ModCat.exists_retract_coproduct_yoneda` shows that over an essentially small preadditive
   category, every projective module is a retract of a small coproduct of representable modules.
 * `TauCeti.ModCat.linear`: the scoped instance `Linear R (D ⥤+ AddCommGrpCat)` for an `R`-linear
@@ -61,7 +63,7 @@ finitely presented functors are additive, so `mod C` is a full subcategory of `M
 
 public section
 
-universe w v u
+universe w v u w₁ w₂
 
 open CategoryTheory Limits Opposite
 
@@ -87,6 +89,18 @@ namespace ModCat
 /-- Finite products in the abelian category of additive modules are biproducts. -/
 instance hasFiniteBiproducts : HasFiniteBiproducts (ModCat.{w} C) :=
   HasFiniteBiproducts.of_hasFiniteProducts
+
+variable {C} in
+/-- A functor into modules preserves colimits if each of its evaluations does: colimits of
+additive functors are created by the inclusion into all functors, where they are computed
+objectwise. -/
+theorem preservesColimitsOfSize_of_evaluation {X : Type*} [Category* X] (G : X ⥤ ModCat.{w} C)
+    (h : ∀ c : C, PreservesColimitsOfSize.{w₁, w₂}
+      (G ⋙ (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι ⋙ (evaluation _ _).obj (op c))) :
+    PreservesColimitsOfSize.{w₁, w₂} G :=
+  have := preservesColimits_of_evaluation (G ⋙ (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι)
+    fun c ↦ h c.unop
+  preservesColimits_of_reflects_of_preserves G (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι
 
 /-- The Yoneda embedding `X ↦ Hom(-, X)` of `C` into `Mod C`: the lift of `preadditiveYoneda`
 through the full subcategory of additive functors. It is fully faithful by the `ObjectProperty.lift`
@@ -128,6 +142,18 @@ theorem yonedaHomEquiv_symm_hom_app_apply {X : C} {M : ModCat.{v} C} (x : M.obj.
 theorem yonedaHomEquiv_comp {X : C} {M N : ModCat.{v} C} (f : (yoneda C).obj X ⟶ M)
     (g : M ⟶ N) : yonedaHomEquiv (f ≫ g) = g.hom.app (op X) (yonedaHomEquiv f) :=
   preadditiveYonedaHomEquiv_comp f.hom g.hom
+
+/-- Evaluating the Yoneda image of an arrow recovers that arrow. -/
+@[simp↓] -- Evaluate before simplifying the lifted Yoneda map.
+theorem yonedaHomEquiv_yoneda_map {X Y : C} (f : X ⟶ Y) :
+    yonedaHomEquiv ((yoneda C).map f) = f :=
+  preadditiveYonedaHomEquiv_yoneda_map f
+
+/-- The inverse Yoneda equivalence for modules is natural in the representing object. -/
+theorem yonedaHomEquiv_symm_naturality_left {M : ModCat.{v} C} {X Y : C}
+    (f : X ⟶ Y) (x : M.obj.obj (op Y)) :
+    (yoneda C).map f ≫ yonedaHomEquiv.symm x = yonedaHomEquiv.symm (M.obj.map f.op x) :=
+  ObjectProperty.hom_ext _ (preadditiveYonedaHomEquiv_symm_naturality_left f x)
 
 /-- The representable modules separate morphisms of modules in `ModCat.{v} C`, where `v` is the
 universe of the morphisms of `C`: the representables take values in `AddCommGrpCat.{v}`. An
