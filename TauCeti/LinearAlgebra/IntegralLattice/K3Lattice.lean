@@ -411,9 +411,8 @@ theorem two_smul_k3EnriquesAntiInvariantMap_k3EnriquesEigenEquiv_symm
 
 /-- The rational splitting carries the rational form of the orthogonal sum `S ⊕ T` of the
 invariant and anti-invariant lattices to the rational form of the K3 lattice:
-`Λ_ℚ = S_ℚ ⊥ T_ℚ`. It is not a lattice isometry, since `S ⊕ T` is a proper sublattice of finite
-index in the transported K3 lattice
-(`orthogonalSum_carrier_lt_transport_k3Lattice_carrier`). -/
+`Λ_ℚ = S_ℚ ⊥ T_ℚ`. It is not a lattice isometry, since `S ⊕ T` is a proper sublattice of the
+transported K3 lattice (`orthogonalSum_carrier_lt_transport_k3Lattice_carrier`). -/
 theorem k3Lattice_form_k3EnriquesEigenEquiv
     (p q : ((Fin 2 → ℚ) × (Fin 8 → ℚ)) × ((Fin 2 → ℚ) × ((Fin 2 → ℚ) × (Fin 8 → ℚ)))) :
     k3Lattice.form (k3EnriquesEigenEquiv p) (k3EnriquesEigenEquiv q) =
