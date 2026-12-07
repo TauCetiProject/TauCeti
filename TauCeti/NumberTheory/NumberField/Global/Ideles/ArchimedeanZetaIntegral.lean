@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.InfiniteHaar
 public import Mathlib.Analysis.Analytic.Basic
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
+import TauCeti.MeasureTheory.Integral.Tent
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 
 /-!
@@ -110,42 +111,41 @@ theorem exists_radius_archimedeanTentZeta {χ : (InfiniteAdeleRing K)ˣ → ℂ}
     (continuous_ofReal.comp ((continuous_const.sub (hι.dist continuous_const)).max
       continuous_const)).mul hχ
   have hFs : HasCompactSupport F := .intro hK fun x hx ↦ by
-    have hx' : ρ ≤ dist (ι∞ x) 1 := hρ.trans (not_le.mp hx).le
-    simp only [F, max_eq_right (sub_nonpos.mpr hx'), Complex.ofReal_zero, zero_mul]
+    have hxρ : ι∞ x ∉ Metric.closedBall 1 ρ := fun h ↦ hx (Metric.closedBall_subset_closedBall hρ h)
+    simp only [F, max_sub_dist_eq_zero_of_notMem_closedBall hxρ, Complex.ofReal_zero, zero_mul]
   have hcont (s : ℂ) : Continuous (fun x ↦ F x * (mixedEmbedding.norm (ι∞ x) : ℂ) ^ s) :=
     hF.mul ((continuous_ofReal.comp hn).cpow continuous_const fun x ↦
       ofReal_mem_slitPlane.mpr (hpos x))
   have hint (s : ℂ) : Integrable (fun x ↦ F x * (mixedEmbedding.norm (ι∞ x) : ℂ) ^ s)
       (infiniteIdeleHaar K) := (hcont s).integrable_of_hasCompactSupport hFs.mul_right
+  have hζ : archimedeanTentZeta χ ρ = fun z ↦
+      ∫ x, F x * (mixedEmbedding.norm (ι∞ x) : ℂ) ^ z ∂infiniteIdeleHaar K :=
+    funext fun z ↦ by simpa only [F] using archimedeanTentZeta_def χ ρ z
   refine ⟨hint, fun s ↦ ?_, fun hρ₀ s ↦ ?_⟩
-  · have hdiff : Differentiable ℂ (archimedeanTentZeta χ ρ) := fun z ↦ by
-      refine (differentiableOn_integral_mul_cpow (infiniteIdeleHaar K) hpos
-        hF.aestronglyMeasurable hn.measurable (α := z.re - 1) (fun σ _ ↦ ?_)).differentiableAt ?_
-      · simpa only [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos (hpos _), Complex.ofReal_re]
-          using (hint (σ : ℂ)).norm
-      · exact (isOpen_lt continuous_const Complex.continuous_re).mem_nhds (by simp)
-    exact hdiff.analyticAt s
-  · have hre (x : (InfiniteAdeleRing K)ˣ) :
+  · rw [hζ]
+    refine Differentiable.analyticAt (fun z ↦ ?_) s
+    refine (differentiableOn_integral_mul_cpow (infiniteIdeleHaar K) hpos
+      hF.aestronglyMeasurable hn.measurable (α := z.re - 1) (fun σ _ ↦ ?_)).differentiableAt ?_
+    · simpa only [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos (hpos _), Complex.ofReal_re]
+        using (hint (σ : ℂ)).norm
+    · exact (isOpen_lt continuous_const Complex.continuous_re).mem_nhds (by simp)
+  · rw [congrFun hζ (s : ℂ), ← RCLike.re_to_complex, ← integral_re (hint (s : ℂ))]
+    simp only [RCLike.re_to_complex]
+    have hre (x : (InfiniteAdeleRing K)ˣ) :
         (F x * (mixedEmbedding.norm (ι∞ x) : ℂ) ^ (s : ℂ)).re =
           max (ρ - dist (ι∞ x) 1) 0 * (χ x).re * mixedEmbedding.norm (ι∞ x) ^ s := by
       rw [← Complex.ofReal_cpow (hpos x).le]
       simp [F, Complex.mul_re]
-    have hp : 0 < ∫ x, (F x * (mixedEmbedding.norm (ι∞ x) : ℂ) ^ (s : ℂ)).re
-        ∂infiniteIdeleHaar K := by
-      refine integral_pos_of_integrable_nonneg_ne_zero (x := 1) (f := fun x ↦
-        (F x * (mixedEmbedding.norm (ι∞ x) : ℂ) ^ (s : ℂ)).re)
-        (continuous_re.comp (hcont s)) (hint s).re ?_ ?_
-      · intro x
-        simp only [Pi.zero_apply, hre x]
-        by_cases hx : ρ ≤ dist (ι∞ x) 1
-        · simp only [max_eq_right (sub_nonpos.mpr hx), zero_mul, le_rfl]
-        have hχx := hball x ((lt_of_not_ge hx).le.trans hρ)
+    refine integral_pos_of_integrable_nonneg_ne_zero (x := 1) (continuous_re.comp (hcont s))
+      (hint s).re ?_ ?_
+    · intro x
+      simp only [Pi.zero_apply, hre x]
+      by_cases hx : ι∞ x ∈ Metric.closedBall 1 ρ
+      · have hχx := hball x ((Metric.mem_closedBall.mp hx).trans hρ)
         positivity [Real.rpow_pos_of_pos (hpos x) s]
-      · rw [hre]
-        simpa only [Units.val_one, map_one, dist_self, sub_zero, max_eq_left hρ₀.le,
-          Real.one_rpow, mul_one] using (mul_pos hρ₀ hχ₁).ne'
-    have heq := reCLM.integral_comp_comm (hint (s : ℂ))
-    rw [archimedeanTentZeta_def]
-    exact hp.trans_eq heq
+      · simp only [max_sub_dist_eq_zero_of_notMem_closedBall hx, zero_mul, le_rfl]
+    · rw [hre]
+      simpa only [Units.val_one, map_one, dist_self, sub_zero, max_eq_left hρ₀.le,
+        Real.one_rpow, mul_one] using (mul_pos hρ₀ hχ₁).ne'
 
 end TauCeti.GlobalNumberFields
