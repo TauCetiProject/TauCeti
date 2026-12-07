@@ -38,7 +38,7 @@ seamed paths are all of `T`.
 
 * `TauCeti.isEmpty_constant_seamedPath_symm_final_torusTranslationDiffeotopy`: if `v` is not in the
   period lattice, there are no constant seamed paths of the inverse of the translation by `[v]`,
-  the generators of its Floer complex.
+  the intended generators of its Floer complex.
 
 ## References
 
@@ -59,8 +59,9 @@ variable {ι : Type*} [Fintype ι] (p : ι → ℝ) [∀ i, Fact (0 < p i)] (v :
 
 /-- **No generators.** If `v` is not in the period lattice, the inverse `ψ⁻¹` of the translation
 `ψ : x ↦ x + [v]` of the torus `∀ i, AddCircle (p i)` has no constant seamed paths. These are the
-generators of the Floer complex of the symplectomorphism `ψ`, which is built on the space of
-`ψ⁻¹`-seamed paths. -/
+intended generators of a Floer complex of `ψ` built on the space of `ψ⁻¹`-seamed paths; that
+complex is not yet defined here. On the even-dimensional torus `∀ i : ι ⊕ ι, AddCircle (p i)`,
+`ψ` is a symplectomorphism (`TauCeti.isSymplectomorphism_final_torusTranslationDiffeotopy`). -/
 theorem isEmpty_constant_seamedPath_symm_final_torusTranslationDiffeotopy
     (hv : ¬ ∀ i, v i ∈ AddSubgroup.zmultiples (p i)) :
     IsEmpty {γ : SeamedPath (torusTranslationDiffeotopy (n := n) p v).final.symm //
