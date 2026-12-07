@@ -22,9 +22,10 @@ multiplicative, intertwines `B`-linear maps preserving `D_B` (and their polynomi
 and preserves annihilating polynomials. For a semilinear operator `φ ⊗ f` normalizing the
 `G`-action with `φ` fixing `E` pointwise (such as Fontaine's Weil–Deligne operators
 `sbar ∘ φ^m`), `φ ⊗ f` preserves `D_B(V)` and restricts to `ρ.periodInvariantsEnd`. Along a
-compatible monoid homomorphism `φ : G' →* G`, the linear extensions for `ρ.comp φ` and `ρ` agree
+compatible monoid homomorphism `j : G' →* G`, the linear extensions for `ρ.comp j` and `ρ` agree
 when the operators agree on `D_B(ρ)` (`Representation.periodLinearExt_comp_eq`), and in particular
-for `ψ ⊗ f` (`Representation.periodLinearExt_periodInvariantsEnd_comp`).
+for the restrictions of `φ ⊗ f` when `φ ⊗ f` preserves both `D_B(ρ)` and `D_B(ρ.comp j)`
+(`Representation.periodLinearExt_periodInvariantsEnd_comp_monoidHom`).
 
 ## References
 
@@ -274,8 +275,8 @@ theorem periodLinearExt_comp_eq {G' : Type*} [Monoid G'] [MulSemiringAction G' B
 
 /-- Along a compatible monoid homomorphism `φ : G' →* G`, the `B`-linear extension of `ψ ⊗ f` on
 `ρ.comp φ` equals its `B`-linear extension on `ρ`. -/
-theorem periodLinearExt_periodInvariantsEnd_comp {G' : Type*} [Monoid G'] [MulSemiringAction G' B]
-    [SMulCommClass G' F B] [SMulCommClass G' E B] (φ : G' →* G)
+theorem periodLinearExt_periodInvariantsEnd_comp_monoidHom {G' : Type*} [Monoid G']
+    [MulSemiringAction G' B] [SMulCommClass G' F B] [SMulCommClass G' E B] (φ : G' →* G)
     (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b)
     (hbij : Function.Bijective (ρ.periodComparison B E))
     (hbij' : Function.Bijective (periodComparison B (ρ.comp φ) E))
