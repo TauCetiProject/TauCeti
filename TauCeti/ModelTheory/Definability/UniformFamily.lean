@@ -207,7 +207,7 @@ theorem realize_interFibers [Finite α] [Finite β] {x : α → M} :
     realize_fiberNonempty, mem_fiber]
 
 /-- `φ.interFibers` defines the intersection of the nonempty fibres of `φ`. -/
-theorem setOf_realize_interFibers [Finite α] [Finite β] :
+theorem setOfPred_realize_interFibers [Finite α] [Finite β] :
     {x : α → M | φ.interFibers.Realize x} = ⋂₀ (range φ.fiber \ {∅}) := by
   ext x
   simp only [mem_ofPred_eq, realize_interFibers, mem_sInter, mem_sdiff, mem_range,
@@ -215,29 +215,29 @@ theorem setOf_realize_interFibers [Finite α] [Finite β] :
     ← ne_empty_iff_nonempty]
 
 /-- `φ.iExs β` defines the union of the fibres of `φ`. -/
-theorem setOf_realize_iExs [Finite β] :
+theorem setOfPred_realize_iExs [Finite β] :
     {x : α → M | (φ.iExs β).Realize x} = ⋃ b, φ.fiber b := by
   ext x
   simp
 
 /-- If `φ` defines `𝓕` with empty failed fibres, then `φ.interFibers` defines the intersection
 of the nonempty members of `𝓕`; for an empty family this is the whole of `α → M`. -/
-theorem DefinesFamily.setOf_realize_interFibers [Finite α] [Finite β]
+theorem DefinesFamily.setOfPred_realize_interFibers [Finite α] [Finite β]
     (h : φ.DefinesFamily 𝓕) :
     {x : α → M | φ.interFibers.Realize x} = ⋂₀ (𝓕 \ {∅}) := by
-  rw [h.sdiff_singleton_empty_eq, Formula.setOf_realize_interFibers]
+  rw [h.sdiff_singleton_empty_eq, Formula.setOfPred_realize_interFibers]
 
 /-- If `φ` defines a family `𝓕` of nonempty sets with empty failed fibres, then
 `φ.interFibers` defines the intersection of `𝓕`. -/
-theorem DefinesFamily.setOf_realize_interFibers_of_empty_notMem [Finite α] [Finite β]
+theorem DefinesFamily.setOfPred_realize_interFibers_of_empty_notMem [Finite α] [Finite β]
     (h : φ.DefinesFamily 𝓕) (h𝓕 : ∅ ∉ 𝓕) :
     {x : α → M | φ.interFibers.Realize x} = ⋂₀ 𝓕 := by
-  rw [h.setOf_realize_interFibers, sdiff_singleton_eq_self h𝓕]
+  rw [h.setOfPred_realize_interFibers, sdiff_singleton_eq_self h𝓕]
 
 /-- If `φ` defines `𝓕` with empty failed fibres, then `φ.iExs β` defines the union of `𝓕`. -/
-theorem DefinesFamily.setOf_realize_iExs [Finite β] (h : φ.DefinesFamily 𝓕) :
+theorem DefinesFamily.setOfPred_realize_iExs [Finite β] (h : φ.DefinesFamily 𝓕) :
     {x : α → M | (φ.iExs β).Realize x} = ⋃₀ 𝓕 := by
-  rw [Formula.setOf_realize_iExs, ← sUnion_range, ← sUnion_sdiff_singleton_empty (range _),
+  rw [Formula.setOfPred_realize_iExs, ← sUnion_range, ← sUnion_sdiff_singleton_empty (range _),
     ← h.sdiff_singleton_empty_eq, sUnion_sdiff_singleton_empty]
 
 /-! ### Transport along isomorphisms -/
