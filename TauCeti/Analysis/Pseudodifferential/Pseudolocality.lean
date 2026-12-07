@@ -224,15 +224,11 @@ theorem exists_norm_quantizeSobolev_sharpRemainder_smulLeft_ofSpatial_le {ι : T
       (χ.smooth ⊤) hb hψχ N, coefficient_sharp_of_coefficient_eq_smul
         (a := smulLeft (ψ.smooth ⊤) (a i)) (t := 0) hb
         (fun η ↦ by simp [image_eq_zero_of_notMem_tsupport hx]), zero_smul]
-  have hc (i : ι) : (c i).HasCompactSpatialSupport :=
-    hasCompactSpatialSupport_iff.2 ⟨K, K.isCompact, hcK i⟩
   -- Their seminorms are bounded uniformly in `i`.
-  obtain ⟨u, D, hD, hop⟩ :=
-    exists_norm_quantizeSobolev_le_sum_seminorm (V := V) (W := W) (m := m + 0 - N) K s
-  choose M hM using fun α : List (Fin n) ↦ bddAbove_seminorm_sharpRemainder
-    (fun K ↦ bddAbove_seminorm_smulLeft (ha K) (ψ.smooth ⊤)) hb N K α []
-  exact ⟨D * ∑ α ∈ u, M α, fun i ↦ ⟨hc i, (hop _ (hc i) (hcK i)).trans
-    (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun α _ ↦ hM α ⟨i, rfl⟩) hD)⟩⟩
+  obtain ⟨C, hC⟩ := exists_forall_norm_quantizeSobolev_le c hcK (fun α ↦
+    bddAbove_seminorm_sharpRemainder (fun K ↦ bddAbove_seminorm_smulLeft (ha K) (ψ.smooth ⊤))
+      hb N K α []) s
+  exact ⟨C, fun i ↦ ⟨_, hC i⟩⟩
 
 /-- **The separated composition on Schwartz functions.** If `ψ` and `χ` have disjoint supports,
 the remainder `R_N(ψ a, χ)` of the composition expansion of `(ψ a) # χ` quantizes to

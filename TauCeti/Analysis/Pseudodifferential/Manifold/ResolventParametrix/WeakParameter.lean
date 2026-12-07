@@ -51,14 +51,15 @@ Unlike a differential operator, `P` is not local, so the identity is stated afte
 by `ψ`.
 
 **On a compact manifold.** For finitely many charts `eᵢ` with cutoffs `φᵢ` whose readings on `M`
-add up to `1`, the sum `G(r)` of the local parametrices `gᵢ` is a right parametrix of `1 - r P`
+add up to `1`, the sum `G(r)` of the local parametrices `gᵢ`
+(`TauCeti.patchedRightNormalizedResolventParametrix`) is a right parametrix of `1 - r P`
 whose remainder gains `N - d` orders uniformly in the parameters `r ∈ R` with `‖r‖ < r₀ᵢ` for all
 `i`: for every real `s`,
 
 `‖G(r) u - r P (G(r) u) - u‖_{H^{s + N - d}(M)} ≤ C ‖u‖_{H^s(M)}`
 
 in the chart Sobolev norms (`TauCeti.chartReading`)
-(`TauCeti.exists_isParameterElliptic_sum_rightNormalizedResolventParametrix_sub_smul_sub_le`).
+(`TauCeti.exists_isParameterElliptic_patchedRightNormalizedResolventParametrix_sub_smul_sub_le`).
 The part of `gᵢ - r P gᵢ` away from the support of `ψᵢ` is what the local identity leaves out. Take
 a cutoff `χ` with `χ = 1` near the support of `φ` and `ψ = 1` near that of `χ`, and split
 `g = χ g + (1 - χ) g`. Then `g - r P g - φ u` is
@@ -80,9 +81,11 @@ loses only `d` orders.
 * `TauCeti.exists_isParameterElliptic_rightNormalizedResolventParametrix_sub_smul_eq_add`: the
   weakly parametric right parametrix of `1 - r P` in one chart, for large spectral parameters in a
   sector.
-* `TauCeti.exists_isParameterElliptic_sum_rightNormalizedResolventParametrix_sub_smul_sub_le`: the
-  sum of these local parametrices over a finite atlas is a right parametrix of `1 - r P` on a
-  compact manifold, with remainder gaining `N - d` orders uniformly in `r`.
+* `TauCeti.patchedRightNormalizedResolventParametrix`: the sum of these local parametrices over
+  finitely many charts.
+* `TauCeti.exists_isParameterElliptic_patchedRightNormalizedResolventParametrix_sub_smul_sub_le`:
+  over a finite atlas, the patched parametrix is a right parametrix of `1 - r P` on a compact
+  manifold, with remainder gaining `N - d` orders uniformly in `r`.
 
 ## References
 
@@ -355,7 +358,7 @@ private theorem exists_norm_smul_add_sub_smul_sub_smul_le {X Y F : Type*}
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **The error of a local parametrix, decomposed.** If on `M` the function `G` satisfies
-`ψ (G - r P G) = φ u + r T`, and `χ = 1` where `ψ ≠ 1`, then
+`ψ (G - r P G) = φ u + r T`, and `ψ = 1` on the support of `χ` (`χ ψ = χ`), then
 `G - r P G - φ u = r T + (1 - ψ) (1 - χ) G - r (1 - ψ) P (χ G) - r (1 - ψ) P ((1 - χ) G)`. -/
 private theorem sub_smul_sub_eq
     {G T ψ' χ' φ' u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {r : ℂ}
@@ -444,7 +447,7 @@ private theorem exists_disjoint_tsupport_schwartzMap {φ χ θ : 𝓓(⟨e.targe
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **A local quantization, read on `M`.** For a weakly parameter-dependent symbol `A` of
-frequency order `m` vanishing outside the support of `ψ₁`, the pullbacks `g(r) u` through `θ` of
+frequency order `m` vanishing outside a compact set `K`, the pullbacks `g(r) u` through `θ` of
 `Op(A(r)) (φ · (u ∘ e⁻¹))` lose `m` orders, uniformly in `r`. -/
 private theorem exists_norm_chartReading_complexCutoffPullback_toSymbol_le
     (hΦ : ∀ x, ∑ j, (c j).cutoffPullback (hc j) (Φ j) 1 x = 1)
@@ -460,16 +463,11 @@ private theorem exists_norm_chartReading_complexCutoffPullback_toSymbol_le
         C * ‖chartReading hc Φ s u‖ := by
   obtain ⟨D, hD0, hD⟩ :=
     exists_norm_chartReading_complexCutoffPullback_quantizeSchwartzValue_le hc hΦ he φ θ (m := m) s
-  obtain ⟨w, E, hE0, hop⟩ := Symbol.exists_norm_quantizeSobolev_le_sum_seminorm (V := ℂ) (W := ℂ)
-    (m := m) ⟨K, hK⟩ s
-  choose B hB using fun α : List (Fin n) ↦ A.bddAbove_seminorm_toSymbol ⟨K, hK⟩ α []
-  have hAc (r : R) : (A.toSymbol r.property).HasCompactSpatialSupport :=
-    Symbol.hasCompactSpatialSupport_iff.2 ⟨K, hK, hA r⟩
-  refine ⟨D * (E * ∑ α ∈ w, B α), fun r u ↦ (hD _ (hAc r) u).trans ?_⟩
+  obtain ⟨E, hE⟩ := Symbol.exists_forall_norm_quantizeSobolev_le (fun r : R ↦ A.toSymbol r.property)
+    (K := ⟨K, hK⟩) hA (fun α ↦ A.bddAbove_seminorm_toSymbol ⟨K, hK⟩ α []) s
+  refine ⟨D * E, fun r u ↦ (hD _ (Symbol.hasCompactSpatialSupport_iff.2 ⟨K, hK, hA r⟩) u).trans ?_⟩
   rw [mul_assoc, mul_assoc]
-  refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right ((hop _ (hAc r) (hA r)).trans
-    (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun α _ ↦ hB α ⟨r, rfl⟩) hE0))
-    (norm_nonneg _)) hD0
+  exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (hE r) (norm_nonneg _)) hD0
 
 /-- **The part of a local parametrix away from its input is uniformly smoothing.** Let `g(r) u`
 be the pullback through `θ` of `Op(A(r)) (φ · (u ∘ e⁻¹))` for a weakly parameter-dependent symbol
@@ -678,6 +676,47 @@ private theorem norm_chartReading_sum_sub_smul_sum_sub_le {ι : Type*} [Fintype 
   rw [h, map_sum]
   exact norm_sum_le _ _
 
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- **The patched weakly parametric resolvent parametrix.** Let `φᵢ`, `ψ₁ᵢ` and `θᵢ` be cutoffs
+in finitely many charts `eᵢ`, and `pᵢ` symbols of order `d` parameter-elliptic on open sets `Rᵢ` of
+reciprocal parameters. For `r` in every `Rᵢ`, the operator `G(r)` sends a smooth function `u` on
+`M` to the sum over `i` of the pullbacks through `θᵢ` of `ψ₁ᵢ · Op(Bₙ,ᵢ(r)) (φᵢ · (u ∘ eᵢ⁻¹))`,
+where `Bₙ,ᵢ(r)` is the truncated right parametrix of `1 - r pᵢ`
+(`TauCeti.WeakParameterSymbol.rightNormalizedResolventParametrix`). For the cutoffs and symbols of
+`TauCeti.exists_isParameterElliptic_patchedRightNormalizedResolventParametrix_sub_smul_sub_le` it
+is a right parametrix of `1 - r P`. -/
+def patchedRightNormalizedResolventParametrix {ι : Type*} [Fintype ι]
+    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ ψ₁ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) {R : ι → Opens ℂ}
+    {p : ι → Symbol n ℂ ℂ d} (hp : ∀ i, (p i).IsParameterElliptic (R i)) (N : ℕ) (r : ℂ)
+    (hr : ∀ i, r ∈ R i) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ :=
+  ∑ i, (e i).complexCutoffPullback (he i) (θ i) (ContMDiffMap.ofContDiff
+    (quantizeSchwartzValue (((WeakParameterSymbol.ofSymbol (Symbol.ofSpatial
+      (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ) ((ψ₁ i).contDiff.smul contDiff_const))).comp
+        (WeakParameterSymbol.rightNormalizedResolventParametrix (p i) (hp i) N)).toSymbol
+          (hr i)).coefficient ((e i).cutoffPushforwardSchwartz (he i) (φ i) u))
+    (Symbol.contDiff_quantizeSchwartzValue _ _))
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- The patched parametrix `G(r) u` is the sum over the charts of the pullbacks through `θᵢ` of
+`ψ₁ᵢ · Op(Bₙ,ᵢ(r)) (φᵢ · (u ∘ eᵢ⁻¹))`. -/
+theorem patchedRightNormalizedResolventParametrix_apply {ι : Type*} [Fintype ι]
+    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ ψ₁ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) {R : ι → Opens ℂ}
+    {p : ι → Symbol n ℂ ℂ d} (hp : ∀ i, (p i).IsParameterElliptic (R i)) (N : ℕ) (r : ℂ)
+    (hr : ∀ i, r ∈ R i) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    patchedRightNormalizedResolventParametrix he φ ψ₁ θ hp N r hr u =
+      ∑ i, (e i).complexCutoffPullback (he i) (θ i) (ContMDiffMap.ofContDiff
+        (quantizeSchwartzValue (((WeakParameterSymbol.ofSymbol (Symbol.ofSpatial
+          (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ) ((ψ₁ i).contDiff.smul contDiff_const))).comp
+            (WeakParameterSymbol.rightNormalizedResolventParametrix (p i) (hp i) N)).toSymbol
+              (hr i)).coefficient ((e i).cutoffPushforwardSchwartz (he i) (φ i) u))
+        (Symbol.contDiff_quantizeSchwartzValue _ _)) := by
+  rw [patchedRightNormalizedResolventParametrix]
+
 /-- **The weakly parametric resolvent parametrix of a positive elliptic operator on a compact
 manifold.** Let `P` be a classical pseudodifferential operator of order `d` on `M` whose principal
 symbol is positive at every nonzero covector. Let `φᵢ` be finitely many cutoffs in charts `eᵢ`
@@ -690,7 +729,8 @@ Then there are radii `r₀ᵢ > 0` and symbols `pᵢ` of order `d`, equal near t
 the symbol of the chart compression of `P` by `θᵢ` and parameter-elliptic on the parameters
 `r ∈ R` with `‖r‖ < r₀ᵢ`, such that the sum `G(r)` of the local parametrices of
 `TauCeti.exists_isParameterElliptic_rightNormalizedResolventParametrix_sub_smul_eq_add`, the
-pullbacks through `θᵢ` of `ψ₁ᵢ · Op(Bₙ,ᵢ(r)) (φᵢ · (u ∘ eᵢ⁻¹))`, is a right parametrix of `1 - r P`
+pullbacks through `θᵢ` of `ψ₁ᵢ · Op(Bₙ,ᵢ(r)) (φᵢ · (u ∘ eᵢ⁻¹))`
+(`TauCeti.patchedRightNormalizedResolventParametrix`), is a right parametrix of `1 - r P`
 whose remainder gains `N - d` orders uniformly in `r`: for every real `s` there is `C` with
 
 `‖G(r) u - r P (G(r) u) - u‖_{H^{s + N - d}(M)} ≤ C ‖u‖_{H^s(M)}`
@@ -698,7 +738,7 @@ whose remainder gains `N - d` orders uniformly in `r`: for every real `s` there 
 for every smooth `u` and every `r ∈ R` with `‖r‖ < r₀ᵢ` for all `i`, in the chart Sobolev norms
 defined by the `φᵢ`. Since `r = 1 / λ`, this is the right parametrix of the resolvent
 `(P - λ)⁻¹ = -r (1 - r P)⁻¹` for all large spectral parameters `λ` in a sector. -/
-theorem exists_isParameterElliptic_sum_rightNormalizedResolventParametrix_sub_smul_sub_le
+theorem exists_isParameterElliptic_patchedRightNormalizedResolventParametrix_sub_smul_sub_le
     (hP : P ∈ classicalPseudodifferentialOperators d)
     (hpos : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
       0 < classicalPrincipalSymbol d P x ξ)
@@ -723,20 +763,8 @@ theorem exists_isParameterElliptic_sum_rightNormalizedResolventParametrix_sub_sm
         (hr : ∀ i, r ∈ (R ⊓ ⟨Metric.ball 0 (r₀ i), Metric.isOpen_ball⟩ : Opens ℂ))
         (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
         ‖chartReading he φ (s + N - d)
-          (∑ i, (e i).complexCutoffPullback (he i) (θ i) (ContMDiffMap.ofContDiff
-              (quantizeSchwartzValue (((WeakParameterSymbol.ofSymbol (Symbol.ofSpatial
-                (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ)
-                ((ψ₁ i).contDiff.smul contDiff_const))).comp
-                  (WeakParameterSymbol.rightNormalizedResolventParametrix (p i) (hp i) N)).toSymbol
-                    (hr i)).coefficient ((e i).cutoffPushforwardSchwartz (he i) (φ i) u))
-              (Symbol.contDiff_quantizeSchwartzValue _ _)) -
-            r • P (∑ i, (e i).complexCutoffPullback (he i) (θ i) (ContMDiffMap.ofContDiff
-              (quantizeSchwartzValue (((WeakParameterSymbol.ofSymbol (Symbol.ofSpatial
-                (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ)
-                ((ψ₁ i).contDiff.smul contDiff_const))).comp
-                  (WeakParameterSymbol.rightNormalizedResolventParametrix (p i) (hp i) N)).toSymbol
-                    (hr i)).coefficient ((e i).cutoffPushforwardSchwartz (he i) (φ i) u))
-              (Symbol.contDiff_quantizeSchwartzValue _ _))) - u)‖ ≤
+          (patchedRightNormalizedResolventParametrix he φ ψ₁ θ hp N r hr u -
+            r • P (patchedRightNormalizedResolventParametrix he φ ψ₁ θ hp N r hr u) - u)‖ ≤
           C * ‖chartReading he φ s u‖ := by
   choose a ha r₀ hr₀ p hp τ hpa hτs hid using fun i ↦
     exists_isParameterElliptic_rightNormalizedResolventParametrix_sub_smul_eq_add hP (he i)
@@ -757,6 +785,7 @@ theorem exists_isParameterElliptic_sum_rightNormalizedResolventParametrix_sub_sm
     _ (fun _ _ ↦ rfl) (τ i) (hτs i) (hid i) s
   refine ⟨∑ i, C i, fun r hr u ↦ ?_⟩
   -- Sum the errors of the charts; the `φᵢ ∘ eᵢ` add up to `1`.
+  rw [patchedRightNormalizedResolventParametrix_apply]
   refine (norm_chartReading_sum_sub_smul_sum_sub_le he hφ _ r u _).trans ?_
   rw [Finset.sum_mul]
   exact Finset.sum_le_sum fun i _ ↦ hC i ⟨r, hr i⟩ u
