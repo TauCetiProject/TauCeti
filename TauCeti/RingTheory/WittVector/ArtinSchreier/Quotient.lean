@@ -207,13 +207,14 @@ namespace aswQuotient
 
 variable {p R} {S T : Type*} [CommRing S] [CommRing T] {n : ℕ}
 
-/-- The class of `x` in `Q_n(R)` vanishes exactly when `x` agrees with some `℘ y` at length
-`n`. -/
-theorem mk_eq_zero_iff (x : 𝕎 p R) :
-    (QuotientAddGroup.mk x : aswQuotient p R n) = 0 ↔
+/-- An element of `W(R)` lies in the subgroup `℘ W(R) + ker (W(R) → W_n(R))` defining `Q_n(R)`
+exactly when it agrees with some `℘ y` at length `n`. -/
+theorem mem_range_sup_ker_iff (x : 𝕎 p R) :
+    x ∈ (artinSchreierWitt p R).range ⊔
+        (RingHom.ker (_root_.WittVector.truncate (p := p) (R := R) n)).toAddSubgroup ↔
       ∃ y, _root_.WittVector.truncate n (artinSchreierWitt p R y) =
         _root_.WittVector.truncate n x := by
-  rw [QuotientAddGroup.eq_zero_iff, AddSubgroup.mem_sup]
+  rw [AddSubgroup.mem_sup]
   constructor
   · rintro ⟨_, ⟨y, rfl⟩, z, hz, rfl⟩
     rw [Submodule.mem_toAddSubgroup, RingHom.mem_ker] at hz
@@ -221,6 +222,14 @@ theorem mk_eq_zero_iff (x : 𝕎 p R) :
   · rintro ⟨y, hy⟩
     refine ⟨_, ⟨y, rfl⟩, x - artinSchreierWitt p R y, ?_, add_sub_cancel _ _⟩
     rw [Submodule.mem_toAddSubgroup, RingHom.mem_ker, map_sub, hy, sub_self]
+
+/-- The class of `x` in `Q_n(R)` vanishes exactly when `x` agrees with some `℘ y` at length
+`n`. -/
+theorem mk_eq_zero_iff (x : 𝕎 p R) :
+    (QuotientAddGroup.mk x : aswQuotient p R n) = 0 ↔
+      ∃ y, _root_.WittVector.truncate n (artinSchreierWitt p R y) =
+        _root_.WittVector.truncate n x := by
+  rw [QuotientAddGroup.eq_zero_iff, mem_range_sup_ker_iff]
 
 /-- Two classes in `Q_n(R)` agree exactly when their difference agrees with some `℘ y` at length
 `n`. -/
@@ -270,9 +279,7 @@ def map (f : R →+* S) : aswQuotient p R n →+ aswQuotient p S n :=
       exact AddSubgroup.mem_sup_left ⟨_root_.WittVector.map f y, (map_artinSchreierWitt f y).symm⟩)
     (fun x hx ↦ AddSubgroup.mem_sup_right <| by
       rw [Submodule.mem_toAddSubgroup, RingHom.mem_ker] at hx
-      rw [RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
-        Submodule.mem_toAddSubgroup, RingHom.mem_ker,
-        ← TruncatedWittVector.map_wittVector_truncate, hx, map_zero])
+      simp [RingHom.mem_ker, ← TruncatedWittVector.map_wittVector_truncate, hx])
 
 @[simp]
 theorem map_mk (f : R →+* S) (x : 𝕎 p R) :
@@ -350,16 +357,7 @@ private theorem ker_mk'_comp_truncate (n : ℕ) :
       (artinSchreierWitt p R).range ⊔
         (RingHom.ker (_root_.WittVector.truncate (p := p) (R := R) n)).toAddSubgroup := by
   ext x
-  rw [AddMonoidHom.mem_ker, AddMonoidHom.comp_apply, QuotientAddGroup.mk'_apply,
-    QuotientAddGroup.eq_zero_iff, AddMonoidHom.mem_range, RingHom.toAddMonoidHom_eq_coe,
-    AddMonoidHom.coe_ofClass,
-    (QuotientAddGroup.eq_zero_iff x).symm.trans (mk_eq_zero_iff (n := n) x)]
-  constructor
-  · rintro ⟨y, hy⟩
-    obtain ⟨y, rfl⟩ := _root_.WittVector.truncate_surjective p n R y
-    exact ⟨y, by rw [← truncatedArtinSchreierWitt_wittVector_truncate, hy]⟩
-  · rintro ⟨y, hy⟩
-    exact ⟨_, by rw [truncatedArtinSchreierWitt_wittVector_truncate, hy]⟩
+  simp [mem_range_sup_ker_iff, (_root_.WittVector.truncate_surjective p n R).exists]
 
 /-- In characteristic `p`, the Artin–Schreier–Witt group of length `n` is the cokernel of the
 truncated operator: `Q_n(R) ≃ W_n(R) ⧸ ℘_n W_n(R)`, induced by truncation. -/
