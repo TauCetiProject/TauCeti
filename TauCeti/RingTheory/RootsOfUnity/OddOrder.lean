@@ -8,8 +8,11 @@ module
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+public import TauCeti.LinearAlgebra.Eigenspace.CyclicRoots
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.RingTheory.Idempotents.RootOfOne
 import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
@@ -19,18 +22,18 @@ Let `A` be an `ℝ`-algebra and `σ ∈ A` with `σ ^ n = 1` for an odd `n`, for
 transformation of odd order acting on the sections over a cyclic cover. This file writes down two
 real polynomials, evaluated at `σ`:
 
-* the **average** `e = (1 / n) (1 + X + ⋯ + X ^ (n - 1))` (`TauCeti.cyclicAverage`), whose value
-  `e(σ)` is an idempotent (`TauCeti.isIdempotentElem_aeval_cyclicAverage`) absorbing `σ`
-  (`TauCeti.mul_aeval_cyclicAverage`); on a module it projects onto the vectors fixed by `σ`
-  (`TauCeti.aeval_cyclicAverage_apply_eq_self_iff`);
+* the **average** `e = (1 / n) (1 + X + ⋯ + X ^ (n - 1))` (`TauCeti.cyclicAveragePoly`), whose
+  value `e(σ)` is an idempotent (`TauCeti.isIdempotentElem_aeval_cyclicAveragePoly`) absorbing `σ`
+  (`TauCeti.mul_aeval_cyclicAveragePoly`); on a module it projects onto the vectors fixed by `σ`
+  (`TauCeti.aeval_cyclicAveragePoly_apply_eq_self_iff`);
 * the polynomial `f = ∑_{k < n} c_k X ^ k` with
-  `c_k = (2 / n) ∑_{j = 1}^{(n - 1) / 2} sin (2π j k / n)` (`TauCeti.cyclicComplexStructure`),
+  `c_k = (2 / n) ∑_{j = 1}^{(n - 1) / 2} sin (2π j k / n)` (`TauCeti.cyclicComplexStructurePoly`),
   whose value `K = f(σ)` satisfies
 
   `K ^ 2 = e(σ) - 1`  and  `e(σ) K = 0`
 
-  (`TauCeti.aeval_cyclicComplexStructure_sq`,
-  `TauCeti.aeval_cyclicAverage_mul_aeval_cyclicComplexStructure`).
+  (`TauCeti.aeval_cyclicComplexStructurePoly_sq`,
+  `TauCeti.aeval_cyclicAveragePoly_mul_aeval_cyclicComplexStructurePoly`).
 
 So `K` vanishes on the image of `e(σ)` and squares to `-1` on the image of `1 - e(σ)`: it is a
 complex structure on the complement of the fixed vectors of `σ`. Being a polynomial in `σ`, it
@@ -45,28 +48,39 @@ polynomial vanishing at every complex `n`-th root of unity is divisible by `X ^ 
 (`TauCeti.X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero`), so it suffices to evaluate at the roots
 `ζ ^ r`, `r < n`, of `ζ = exp (2π i / n)`. By the orthogonality of the characters of `ℤ ⧸ n`
 (`IsPrimitiveRoot.sum_pow_pow_eq`), `e(ζ ^ r)` is `1` for `r = 0` and `0` otherwise
-(`TauCeti.aeval_pow_cyclicAverage`). Writing `2 sin θ = i (e^{-iθ} - e^{iθ})`, `f` is the discrete
-Fourier transform of the function equal to `i` at the roots `ζ ^ r` with `1 ≤ r ≤ (n - 1) / 2`,
-to `-i` at their conjugates and to `0` at `1`, and orthogonality gives exactly these values
-(`TauCeti.aeval_pow_cyclicComplexStructure`). As `n` is odd, every root other than `1` is in one
-of the two halves, so `f(ζ ^ r) ^ 2 = e(ζ ^ r) - 1` at every root.
+(`TauCeti.aeval_pow_cyclicAveragePoly`). Writing `2 sin θ = i (e^{-iθ} - e^{iθ})`, `f` is the
+discrete Fourier transform of the function equal to `i` at the roots `ζ ^ r` with
+`1 ≤ r ≤ (n - 1) / 2`, to `-i` at their conjugates and to `0` at `1`, and orthogonality gives
+exactly these values (`TauCeti.aeval_pow_cyclicComplexStructurePoly`). As `n` is odd, every root
+other than `1` is in one of the two halves, so `f(ζ ^ r) ^ 2 = e(ζ ^ r) - 1` at every root.
+
+The properties of `e(σ)` alone need no roots of unity: `e(σ) = (1 / n) ∑_{k < n} σ ^ k`
+(`TauCeti.aeval_cyclicAveragePoly`) is the averaging idempotent
+`TauCeti.isIdempotentElem_invOf_smul_geom_sum`, and on a module it is the averaging projection
+`Module.End.cyclicEigenProj` onto the `1`-eigenspace
+(`TauCeti.aeval_cyclicAveragePoly_eq_cyclicEigenProj`).
 
 ## Main definitions
 
-* `TauCeti.cyclicAverage`: the averaging polynomial `(1 / n) ∑_{k < n} X ^ k`.
-* `TauCeti.cyclicReflection`: the polynomial `2 e - 1`, an involution at `σ` splitting off the
+* `TauCeti.cyclicAveragePoly`: the averaging polynomial `(1 / n) ∑_{k < n} X ^ k`.
+* `TauCeti.cyclicReflectionPoly`: the polynomial `2 e - 1`, an involution at `σ` splitting off the
   fixed vectors.
-* `TauCeti.cyclicComplexStructure`: the polynomial `f` above.
+* `TauCeti.cyclicComplexStructurePoly`: the polynomial `f` above.
 
 ## Main results
 
 * `TauCeti.X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero`: a polynomial vanishing at all the
   powers of a primitive `n`-th root of unity is divisible by `X ^ n - 1`.
-* `TauCeti.aeval_cyclicComplexStructure_sq`: `f(σ) ^ 2 = e(σ) - 1` when `σ ^ n = 1`, `n` odd.
-* `TauCeti.aeval_cyclicAverage_mul_aeval_cyclicComplexStructure`: `e(σ) f(σ) = 0`.
-* `TauCeti.isIdempotentElem_aeval_cyclicAverage`, `TauCeti.mul_aeval_cyclicAverage`,
-  `TauCeti.aeval_cyclicAverage_apply_eq_self_iff`: `e(σ)` is an idempotent onto the fixed vectors.
-* `TauCeti.aeval_cyclicReflection_mul_self`: `τ(σ) = 2 e(σ) - 1` is an involution.
+* `TauCeti.aeval_cyclicComplexStructurePoly_sq`: `f(σ) ^ 2 = e(σ) - 1` when `σ ^ n = 1`, `n` odd.
+* `TauCeti.aeval_cyclicAveragePoly_mul_aeval_cyclicComplexStructurePoly`: `e(σ) f(σ) = 0`.
+* `TauCeti.isIdempotentElem_aeval_cyclicAveragePoly`, `TauCeti.mul_aeval_cyclicAveragePoly`,
+  `TauCeti.aeval_cyclicAveragePoly_apply_eq_self_iff`: `e(σ)` is an idempotent onto the fixed
+  vectors.
+* `TauCeti.aeval_cyclicReflectionPoly_mul_self`: `τ(σ) = 2 e(σ) - 1` is an involution.
+* `TauCeti.aeval_cyclicReflectionPoly_apply_eq_self_iff`,
+  `TauCeti.eigenspace_aeval_cyclicReflectionPoly_one`,
+  `TauCeti.aeval_cyclicReflectionPoly_apply_eq_neg_iff`: its `1`-eigenvectors are the vectors
+  fixed by `σ`, and its `-1`-eigenvectors are those killed by `e(σ)`.
 
 ## References
 
@@ -78,7 +92,7 @@ public section
 
 noncomputable section
 
-open Polynomial Complex
+open Polynomial Complex Module.End
 open scoped Real
 
 namespace TauCeti
@@ -100,39 +114,50 @@ theorem X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero {K L : Type*} [Field K] [F
   exact hp r hr
 
 /-- The **cyclic average** `(1 / n) (1 + X + ⋯ + X ^ (n - 1))`. At an element `σ` with
-`σ ^ n = 1` it is an idempotent (`TauCeti.isIdempotentElem_aeval_cyclicAverage`), projecting a
-module onto the vectors fixed by `σ` (`TauCeti.aeval_cyclicAverage_apply_eq_self_iff`). -/
-def cyclicAverage (n : ℕ) : ℝ[X] :=
+`σ ^ n = 1` it is an idempotent (`TauCeti.isIdempotentElem_aeval_cyclicAveragePoly`), projecting a
+module onto the vectors fixed by `σ` (`TauCeti.aeval_cyclicAveragePoly_apply_eq_self_iff`). -/
+def cyclicAveragePoly (n : ℕ) : ℝ[X] :=
   C (n : ℝ)⁻¹ * ∑ k ∈ Finset.range n, X ^ k
 
+/-- Unfolding formula for `TauCeti.cyclicAveragePoly`. -/
+theorem cyclicAveragePoly_def (n : ℕ) :
+    cyclicAveragePoly n = C (n : ℝ)⁻¹ * ∑ k ∈ Finset.range n, X ^ k :=
+  (rfl)
+
 /-- The **cyclic reflection** `2 e - 1`, for the cyclic average `e`
-(`TauCeti.cyclicAverage`). At an element `σ` with `σ ^ n = 1` it is an involution
-(`TauCeti.aeval_cyclicReflection_mul_self`) whose `1`-eigenvectors are the vectors fixed by `σ` and
-whose `-1`-eigenvectors are those killed by `e(σ)`. -/
-def cyclicReflection (n : ℕ) : ℝ[X] :=
-  C 2 * cyclicAverage n - 1
+(`TauCeti.cyclicAveragePoly`). At an element `σ` with `σ ^ n = 1` it is an involution
+(`TauCeti.aeval_cyclicReflectionPoly_mul_self`) whose `1`-eigenvectors are the vectors fixed by
+`σ` (`TauCeti.aeval_cyclicReflectionPoly_apply_eq_self_iff`) and whose `-1`-eigenvectors are those
+killed by `e(σ)` (`TauCeti.aeval_cyclicReflectionPoly_apply_eq_neg_iff`). -/
+def cyclicReflectionPoly (n : ℕ) : ℝ[X] :=
+  C 2 * cyclicAveragePoly n - 1
+
+/-- Unfolding formula for `TauCeti.cyclicReflectionPoly`. -/
+theorem cyclicReflectionPoly_def (n : ℕ) :
+    cyclicReflectionPoly n = C 2 * cyclicAveragePoly n - 1 :=
+  (rfl)
 
 /-- The **complex structure polynomial** of order `n`,
 `∑_{k < n} c_k X ^ k` with `c_k = (2 / n) ∑_{j = 1}^{(n - 1) / 2} sin (2π j k / n)`. For odd `n`
 and `σ ^ n = 1` its value `K` at `σ` satisfies `K ^ 2 = e(σ) - 1` and `e(σ) K = 0` for the cyclic
-average `e` (`TauCeti.aeval_cyclicComplexStructure_sq`,
-`TauCeti.aeval_cyclicAverage_mul_aeval_cyclicComplexStructure`): it is a complex structure on the
-complement of the fixed vectors of `σ`. -/
-def cyclicComplexStructure (n : ℕ) : ℝ[X] :=
+average `e` (`TauCeti.aeval_cyclicComplexStructurePoly_sq`,
+`TauCeti.aeval_cyclicAveragePoly_mul_aeval_cyclicComplexStructurePoly`): it is a complex structure
+on the complement of the fixed vectors of `σ`. -/
+def cyclicComplexStructurePoly (n : ℕ) : ℝ[X] :=
   ∑ k ∈ Finset.range n,
     C (2 / n * ∑ j ∈ Finset.Icc 1 ((n - 1) / 2), Real.sin (2 * π * j * k / n)) * X ^ k
+
+/-- Unfolding formula for `TauCeti.cyclicComplexStructurePoly`. -/
+theorem cyclicComplexStructurePoly_def (n : ℕ) :
+    cyclicComplexStructurePoly n = ∑ k ∈ Finset.range n,
+      C (2 / n * ∑ j ∈ Finset.Icc 1 ((n - 1) / 2), Real.sin (2 * π * j * k / n)) * X ^ k :=
+  (rfl)
 
 /-! ### Values at the complex roots of unity -/
 
 section RootsOfUnity
 
 variable {n r : ℕ}
-
-/-- The sum of the powers of `ζ ^ e` below `n`, for a primitive `n`-th root of unity `ζ`, over a
-`Finset.range`. -/
-private theorem sum_range_pow_pow_eq {ζ : ℂ} (hζ : IsPrimitiveRoot ζ n) (e : ℕ) :
-    ∑ k ∈ Finset.range n, (ζ ^ e) ^ k = if n ∣ e then (n : ℂ) else 0 := by
-  rw [← hζ.sum_pow_pow_eq e, Fin.sum_univ_eq_sum_range (fun k ↦ (ζ ^ e) ^ k)]
 
 /-- Between `0` and `2 n`, the only multiple of `n` is `n`. -/
 private theorem dvd_iff_eq_of_pos_of_lt_two_mul {x : ℕ} (hx : 0 < x) (hx' : x < 2 * n) :
@@ -141,20 +166,20 @@ private theorem dvd_iff_eq_of_pos_of_lt_two_mul {x : ℕ} (hx : 0 < x) (hx' : x 
 
 /-- The value of the cyclic average at the root of unity `ζ ^ r`, `r < n`, of
 `ζ = exp (2π i / n)`: `1` at `r = 0` and `0` otherwise. -/
-theorem aeval_pow_cyclicAverage (hr : r < n) :
-    aeval (cexp (2 * π * I / n) ^ r) (cyclicAverage n) = if r = 0 then 1 else 0 := by
+theorem aeval_pow_cyclicAveragePoly (hr : r < n) :
+    aeval (cexp (2 * π * I / n) ^ r) (cyclicAveragePoly n) = if r = 0 then 1 else 0 := by
   have hn : n ≠ 0 := by omega
   have hζ := isPrimitiveRoot_exp n hn
-  rw [cyclicAverage, map_mul, aeval_C, map_sum]
+  rw [cyclicAveragePoly, map_mul, aeval_C, map_sum]
   simp only [aeval_X_pow]
-  rw [sum_range_pow_pow_eq hζ r, Complex.coe_algebraMap, ofReal_inv, ofReal_natCast]
+  rw [hζ.sum_range_pow_pow_eq r, Complex.coe_algebraMap, ofReal_inv, ofReal_natCast]
   by_cases h₀ : r = 0
   · subst h₀
     simp [hn]
   · have h₁ : ¬ n ∣ r := fun h ↦ h₀ (Nat.eq_zero_of_dvd_of_lt h hr)
     simp [h₀, h₁]
 
-/-- The coefficients of `TauCeti.cyclicComplexStructure` through the roots of unity: with
+/-- The coefficients of `TauCeti.cyclicComplexStructurePoly` through the roots of unity: with
 `ζ = exp (2π i / n)`, `2 sin (2π j k / n) = i (ζ ^ ((n - j) k) - ζ ^ (j k))` for `j ≤ n`. -/
 private theorem ofReal_two_mul_sin_eq {j k : ℕ} (hn : n ≠ 0) (hj : j ≤ n) :
     ((2 * Real.sin (2 * π * j * k / n) : ℝ) : ℂ) =
@@ -178,8 +203,8 @@ private theorem ofReal_two_mul_sin_eq {j k : ℕ} (hn : n ≠ 0) (hj : j ≤ n) 
 /-- **The complex structure polynomial as a Fourier sum.** For `n = 2 m + 1` and
 `ζ = exp (2π i / n)`, the value of `f` at `ζ ^ r` is `(1 / n) ∑_{j = 1}^{m} i (n [n ∣ n - j + r] -
 n [n ∣ j + r])`, by orthogonality of the characters of `ℤ ⧸ n`. -/
-private theorem aeval_pow_cyclicComplexStructure_eq_sum (m r : ℕ) :
-    aeval (cexp (2 * π * I / (2 * m + 1 : ℕ)) ^ r) (cyclicComplexStructure (2 * m + 1)) =
+private theorem aeval_pow_cyclicComplexStructurePoly_eq_sum (m r : ℕ) :
+    aeval (cexp (2 * π * I / (2 * m + 1 : ℕ)) ^ r) (cyclicComplexStructurePoly (2 * m + 1)) =
       ((2 * m + 1 : ℕ) : ℂ)⁻¹ * ∑ j ∈ Finset.Icc 1 ((2 * m + 1 - 1) / 2),
         I * ((if 2 * m + 1 ∣ 2 * m + 1 - j + r then ((2 * m + 1 : ℕ) : ℂ) else 0) -
           if 2 * m + 1 ∣ j + r then ((2 * m + 1 : ℕ) : ℂ) else 0) := by
@@ -197,9 +222,9 @@ private theorem aeval_pow_cyclicComplexStructure_eq_sum (m r : ℕ) :
     rw [← ofReal_two_mul_sin_eq hn0 (by simp at hj; omega)]
     push_cast
     ring
-  rw [cyclicComplexStructure, hm, map_sum]
+  rw [cyclicComplexStructurePoly, hm, map_sum]
   refine (Finset.sum_congr rfl fun k _ ↦ by rw [map_mul, aeval_C, aeval_X_pow, hcoeff]).trans ?_
-  simp_rw [← sum_range_pow_pow_eq hζ, ← Finset.sum_sub_distrib, Finset.mul_sum, Finset.sum_mul]
+  simp_rw [← hζ.sum_range_pow_pow_eq, ← Finset.sum_sub_distrib, Finset.mul_sum, Finset.sum_mul]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
   ring
@@ -207,13 +232,13 @@ private theorem aeval_pow_cyclicComplexStructure_eq_sum (m r : ℕ) :
 /-- **The values of the complex structure polynomial** at the roots of unity `ζ ^ r`, `r < n`, of
 `ζ = exp (2π i / n)`, for odd `n`: `0` at `r = 0`, `i` for `1 ≤ r ≤ (n - 1) / 2` and `-i` for
 `(n - 1) / 2 < r < n`. -/
-theorem aeval_pow_cyclicComplexStructure (hn : Odd n) (hr : r < n) :
-    aeval (cexp (2 * π * I / n) ^ r) (cyclicComplexStructure n) =
+theorem aeval_pow_cyclicComplexStructurePoly (hn : Odd n) (hr : r < n) :
+    aeval (cexp (2 * π * I / n) ^ r) (cyclicComplexStructurePoly n) =
       if r = 0 then 0 else if r ≤ (n - 1) / 2 then I else -I := by
   obtain ⟨m, rfl⟩ := hn
   have hn0 : 2 * m + 1 ≠ 0 := by omega
   have hm : (2 * m + 1 - 1) / 2 = m := by omega
-  rw [aeval_pow_cyclicComplexStructure_eq_sum, hm]
+  rw [aeval_pow_cyclicComplexStructurePoly_eq_sum, hm]
   have hN : ((2 * m + 1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hn0
   -- A multiple of `2 m + 1` strictly between `0` and `2 m + 1` does not exist.
   have hlt {x : ℕ} (hx : 0 < x) (hx' : x < 2 * m + 1) : ¬ 2 * m + 1 ∣ x :=
@@ -274,79 +299,118 @@ private theorem aeval_eq_zero_of_forall_aeval_pow_eq_zero (hn : 0 < n) (hσ : σ
     X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero (isPrimitiveRoot_exp n hn.ne') hn hp
   simp [hσ]
 
-/-- **The cyclic average absorbs `σ`.** If `σ ^ n = 1`, then `σ e(σ) = e(σ)`. -/
-theorem mul_aeval_cyclicAverage (hn : n ≠ 0) (hσ : σ ^ n = 1) :
-    σ * aeval σ (cyclicAverage n) = aeval σ (cyclicAverage n) := by
-  have h := aeval_eq_zero_of_forall_aeval_pow_eq_zero (p := X * cyclicAverage n - cyclicAverage n)
-    (Nat.pos_of_ne_zero hn) hσ fun r hr ↦ by
-      rw [map_sub, map_mul, aeval_X, aeval_pow_cyclicAverage hr]
-      split_ifs with h <;> simp [h]
-  rwa [map_sub, map_mul, aeval_X, sub_eq_zero] at h
+/-- The value of the cyclic average at `σ` is `(1 / n) ∑_{k < n} σ ^ k`. -/
+theorem aeval_cyclicAveragePoly :
+    aeval σ (cyclicAveragePoly n) = (n : ℝ)⁻¹ • ∑ k ∈ Finset.range n, σ ^ k := by
+  rw [cyclicAveragePoly, map_mul, aeval_C, Algebra.algebraMap_eq_smul_one, smul_mul_assoc,
+    one_mul, map_sum]
+  simp only [aeval_X_pow]
 
-/-- **The cyclic average is an idempotent.** If `σ ^ n = 1` with `n ≠ 0`, then `e(σ) ^ 2 = e(σ)`. -/
-theorem isIdempotentElem_aeval_cyclicAverage (hn : n ≠ 0) (hσ : σ ^ n = 1) :
-    IsIdempotentElem (aeval σ (cyclicAverage n)) := by
-  have h := aeval_eq_zero_of_forall_aeval_pow_eq_zero
-    (p := cyclicAverage n * cyclicAverage n - cyclicAverage n) (Nat.pos_of_ne_zero hn) hσ
-    fun r hr ↦ by
-      rw [map_sub, map_mul, aeval_pow_cyclicAverage hr]
-      split_ifs <;> simp
-  rwa [map_sub, map_mul, sub_eq_zero] at h
+/-- **The cyclic average absorbs `σ`.** If `σ ^ n = 1`, then `σ e(σ) = e(σ)`. -/
+theorem mul_aeval_cyclicAveragePoly (hσ : σ ^ n = 1) :
+    σ * aeval σ (cyclicAveragePoly n) = aeval σ (cyclicAveragePoly n) := by
+  rw [aeval_cyclicAveragePoly, mul_smul_comm]
+  congr 1
+  -- `(σ - 1) ∑_{k < n} σ ^ k = σ ^ n - 1 = 0`
+  rw [← sub_eq_zero, ← sub_one_mul, mul_geom_sum, hσ, sub_self]
+
+/-- **The cyclic average is an idempotent.** If `σ ^ n = 1`, then `e(σ) ^ 2 = e(σ)`. -/
+theorem isIdempotentElem_aeval_cyclicAveragePoly (hσ : σ ^ n = 1) :
+    IsIdempotentElem (aeval σ (cyclicAveragePoly n)) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simpa [aeval_cyclicAveragePoly] using IsIdempotentElem.zero
+  · let := invertibleOfNonzero (Nat.cast_ne_zero.2 hn : (n : ℝ) ≠ 0)
+    rw [aeval_cyclicAveragePoly, ← invOf_eq_inv]
+    exact isIdempotentElem_invOf_smul_geom_sum ℝ hσ
 
 /-- The value of the cyclic reflection is `2 e(σ) - 1`. -/
-theorem aeval_cyclicReflection :
-    aeval σ (cyclicReflection n) = 2 * aeval σ (cyclicAverage n) - 1 := by
-  rw [cyclicReflection, map_sub, map_mul, aeval_C, map_one, map_ofNat]
+theorem aeval_cyclicReflectionPoly :
+    aeval σ (cyclicReflectionPoly n) = 2 * aeval σ (cyclicAveragePoly n) - 1 := by
+  rw [cyclicReflectionPoly, map_sub, map_mul, aeval_C, map_one, map_ofNat]
 
-/-- **The cyclic reflection is an involution.** If `σ ^ n = 1` with `n ≠ 0`, then `τ(σ) ^ 2 = 1`
-for `τ = 2 e - 1`, as `e(σ)` is an idempotent. -/
-theorem aeval_cyclicReflection_mul_self (hn : n ≠ 0) (hσ : σ ^ n = 1) :
-    aeval σ (cyclicReflection n) * aeval σ (cyclicReflection n) = 1 := by
-  have he := (isIdempotentElem_aeval_cyclicAverage hn hσ).eq
-  rw [aeval_cyclicReflection]
-  set e := aeval σ (cyclicAverage n)
+/-- **The cyclic reflection is an involution.** If `σ ^ n = 1`, then `τ(σ) ^ 2 = 1` for
+`τ = 2 e - 1`, as `e(σ)` is an idempotent. -/
+theorem aeval_cyclicReflectionPoly_mul_self (hσ : σ ^ n = 1) :
+    aeval σ (cyclicReflectionPoly n) * aeval σ (cyclicReflectionPoly n) = 1 := by
+  have he := (isIdempotentElem_aeval_cyclicAveragePoly hσ).eq
+  rw [aeval_cyclicReflectionPoly]
+  set e := aeval σ (cyclicAveragePoly n)
   calc (2 * e - 1) * (2 * e - 1) = 4 * (e * e) - 4 * e + 1 := by noncomm_ring
     _ = 1 := by rw [he, sub_self, zero_add]
 
 /-- **A complex structure from an element of odd order.** If `σ ^ n = 1` for an odd `n`, the value
-`K = f(σ)` of `TauCeti.cyclicComplexStructure` satisfies `K ^ 2 = e(σ) - 1`, with `e` the cyclic
+`K = f(σ)` of `TauCeti.cyclicComplexStructurePoly` satisfies `K ^ 2 = e(σ) - 1`, with `e` the cyclic
 average: on the complement of the fixed vectors of `σ`, where `e(σ)` vanishes, `K ^ 2 = -1`. -/
-theorem aeval_cyclicComplexStructure_sq (hn : Odd n) (hσ : σ ^ n = 1) :
-    aeval σ (cyclicComplexStructure n) ^ 2 = aeval σ (cyclicAverage n) - 1 := by
+theorem aeval_cyclicComplexStructurePoly_sq (hn : Odd n) (hσ : σ ^ n = 1) :
+    aeval σ (cyclicComplexStructurePoly n) ^ 2 = aeval σ (cyclicAveragePoly n) - 1 := by
   have h := aeval_eq_zero_of_forall_aeval_pow_eq_zero
-    (p := cyclicComplexStructure n ^ 2 - (cyclicAverage n - 1)) hn.pos hσ fun r hr ↦ by
-      rw [map_sub, map_sub, map_pow, map_one, aeval_pow_cyclicComplexStructure hn hr,
-        aeval_pow_cyclicAverage hr]
+    (p := cyclicComplexStructurePoly n ^ 2 - (cyclicAveragePoly n - 1)) hn.pos hσ fun r hr ↦ by
+      rw [map_sub, map_sub, map_pow, map_one, aeval_pow_cyclicComplexStructurePoly hn hr,
+        aeval_pow_cyclicAveragePoly hr]
       split_ifs <;> simp
   rwa [map_sub, map_sub, map_pow, map_one, sub_eq_zero] at h
 
 /-- **The complex structure vanishes on fixed vectors.** If `σ ^ n = 1` for an odd `n`, then
 `e(σ) f(σ) = 0`, for the cyclic average `e` and the complex structure polynomial `f`. -/
-theorem aeval_cyclicAverage_mul_aeval_cyclicComplexStructure (hn : Odd n) (hσ : σ ^ n = 1) :
-    aeval σ (cyclicAverage n) * aeval σ (cyclicComplexStructure n) = 0 := by
+theorem aeval_cyclicAveragePoly_mul_aeval_cyclicComplexStructurePoly (hn : Odd n) (hσ : σ ^ n = 1) :
+    aeval σ (cyclicAveragePoly n) * aeval σ (cyclicComplexStructurePoly n) = 0 := by
   have h := aeval_eq_zero_of_forall_aeval_pow_eq_zero
-    (p := cyclicAverage n * cyclicComplexStructure n) hn.pos hσ fun r hr ↦ by
-      rw [map_mul, aeval_pow_cyclicComplexStructure hn hr, aeval_pow_cyclicAverage hr]
+    (p := cyclicAveragePoly n * cyclicComplexStructurePoly n) hn.pos hσ fun r hr ↦ by
+      rw [map_mul, aeval_pow_cyclicComplexStructurePoly hn hr, aeval_pow_cyclicAveragePoly hr]
       split_ifs <;> simp
   rwa [map_mul] at h
 
 end Algebra
 
+/-! ### The fixed vectors of an endomorphism of finite order -/
+
+section Module
+
+variable {V : Type*} [AddCommGroup V] [Module ℝ V] {σ : Module.End ℝ V} {n : ℕ} {v : V}
+
+/-- The cyclic average of an endomorphism `σ` is the averaging operator
+`Module.End.cyclicEigenProj` of `σ` for the eigenvalue `1`. -/
+theorem aeval_cyclicAveragePoly_eq_cyclicEigenProj [Invertible (n : ℝ)] :
+    aeval σ (cyclicAveragePoly n) = cyclicEigenProj σ n 1 := by
+  rw [aeval_cyclicAveragePoly, cyclicEigenProj_def, inv_one, Units.val_one, one_smul,
+    invOf_eq_inv]
+
 /-- **The cyclic average projects onto the fixed vectors.** For an endomorphism `σ` of a real
 vector space with `σ ^ n = 1`, `n ≠ 0`, a vector `v` satisfies `e(σ) v = v` exactly when
 `σ v = v`. -/
-theorem aeval_cyclicAverage_apply_eq_self_iff {V : Type*} [AddCommGroup V] [Module ℝ V]
-    {σ : Module.End ℝ V} {n : ℕ} (hn : n ≠ 0) (hσ : σ ^ n = 1) {v : V} :
-    aeval σ (cyclicAverage n) v = v ↔ σ v = v := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [← h, ← mul_apply_eq_comp, mul_aeval_cyclicAverage hn hσ]
-  · have hk (k : ℕ) : (σ ^ k) v = v := by
-      induction k with
-      | zero => simp
-      | succ k ih => rw [pow_succ, mul_apply_eq_comp, h, ih]
-    rw [cyclicAverage, map_mul, aeval_C, map_sum, mul_apply_eq_comp,
-      Module.algebraMap_end_apply]
-    simp only [aeval_X_pow, LinearMap.sum_apply, hk, Finset.sum_const, Finset.card_range]
-    rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, inv_mul_cancel₀ (Nat.cast_ne_zero.2 hn), one_smul]
+theorem aeval_cyclicAveragePoly_apply_eq_self_iff (hn : n ≠ 0) (hσ : σ ^ n = 1) :
+    aeval σ (cyclicAveragePoly n) v = v ↔ σ v = v := by
+  let := invertibleOfNonzero (Nat.cast_ne_zero.2 hn : (n : ℝ) ≠ 0)
+  rw [aeval_cyclicAveragePoly_eq_cyclicEigenProj,
+    cyclicEigenProj_apply_eq_self_iff hσ (one_pow (M := ℝˣ) n), mem_eigenspace_iff, Units.val_one,
+    one_smul]
+
+/-- The value of the cyclic reflection of `σ` at a vector `v` is `2 e(σ) v - v`. -/
+theorem aeval_cyclicReflectionPoly_apply :
+    aeval σ (cyclicReflectionPoly n) v = (2 : ℝ) • aeval σ (cyclicAveragePoly n) v - v := by
+  simp [aeval_cyclicReflectionPoly, two_mul, two_smul]
+
+/-- **The `-1`-eigenvectors of the cyclic reflection** of `σ` are the vectors killed by the cyclic
+average `e(σ)`. -/
+theorem aeval_cyclicReflectionPoly_apply_eq_neg_iff :
+    aeval σ (cyclicReflectionPoly n) v = -v ↔ aeval σ (cyclicAveragePoly n) v = 0 := by
+  rw [aeval_cyclicReflectionPoly_apply, sub_eq_neg_self, smul_eq_zero, or_iff_right two_ne_zero]
+
+/-- **The `1`-eigenvectors of the cyclic reflection** of `σ` with `σ ^ n = 1`, `n ≠ 0`, are the
+vectors fixed by `σ`. -/
+theorem aeval_cyclicReflectionPoly_apply_eq_self_iff (hn : n ≠ 0) (hσ : σ ^ n = 1) :
+    aeval σ (cyclicReflectionPoly n) v = v ↔ σ v = v := by
+  rw [aeval_cyclicReflectionPoly_apply, sub_eq_iff_eq_add, ← two_smul ℝ v,
+    smul_right_inj two_ne_zero, aeval_cyclicAveragePoly_apply_eq_self_iff hn hσ]
+
+/-- The `1`-eigenspace of the cyclic reflection of `σ` with `σ ^ n = 1`, `n ≠ 0`, is the kernel
+of `σ - 1`, the subspace of vectors fixed by `σ`. -/
+theorem eigenspace_aeval_cyclicReflectionPoly_one (hn : n ≠ 0) (hσ : σ ^ n = 1) :
+    eigenspace (aeval σ (cyclicReflectionPoly n)) 1 = LinearMap.ker (σ - 1) := by
+  ext v
+  rw [mem_eigenspace_iff, one_smul, aeval_cyclicReflectionPoly_apply_eq_self_iff hn hσ,
+    LinearMap.mem_ker, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero]
+
+end Module
 
 end TauCeti
