@@ -6,7 +6,6 @@ Authors: jcguu95
 module
 
 public import Mathlib.Data.Matrix.Basic
-public import Mathlib.Algebra.Group.Invertible.Basic
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.NormNum
 
@@ -17,8 +16,9 @@ The cubic Newton–Schulz orthogonalization step sends the transpose Gram defect
 `E = 1 - Aᵀ * A` to `E² * (3 + E) / 4`. This defect polynomial has no constant or
 linear term and has quadratic term `3 * E² / 4`. It supplies the algebraic input for
 quadratic convergence estimates.
-The identities apply to rectangular matrices over a commutative ring in which `2` is
-invertible; no full-rank hypothesis is needed.
+The step, correction equation and fixed-point theorem apply to rectangular matrices over
+a ring in which `2` is invertible. The transpose-Gram identities require commutative
+coefficients; no full-rank hypothesis is needed.
 
 ## References
 
@@ -36,7 +36,10 @@ namespace Matrix
 open Matrix
 
 variable {m n K : Type*} [Fintype m] [Fintype n] [DecidableEq n]
-  [CommRing K] [Invertible (2 : K)]
+
+section Ring
+
+variable [Ring K] [Invertible (2 : K)]
 
 /-- The cubic Newton–Schulz orthogonalization step on rectangular matrices. -/
 def newtonSchulz (A : Matrix m n K) : Matrix m n K :=
@@ -50,16 +53,23 @@ theorem newtonSchulz_def (A : Matrix m n K) :
 theorem newtonSchulz_eq_add_half_defect (A : Matrix m n K) :
     newtonSchulz A = A + (⅟(2 : K)) • (A * (1 - Aᵀ * A)) := by
   rw [newtonSchulz_def]
-  have h2 : (2 : Matrix n n K) = (2 : K) • (1 : Matrix n n K) := by
-    simp [ofNat_smul_eq_nsmul K]
+  have h2 : A * (2 : Matrix n n K) = (2 : K) • A := by
+    rw [show (2 : Matrix n n K) = 1 + 1 from one_add_one_eq_two.symm]
+    simp [Matrix.mul_add, two_smul K A]
   rw [← two_add_one_eq_three, add_sub_assoc]
-  simp [Matrix.mul_add, smul_add, h2, Matrix.mul_smul]
+  simp [Matrix.mul_add, smul_add, h2]
 
 /-- A matrix whose transpose Gram matrix is the identity is fixed by the Newton–Schulz step. -/
 @[simp]
 theorem newtonSchulz_eq_self {A : Matrix m n K}
     (hA : Aᵀ * A = 1) : newtonSchulz A = A := by
   simp [newtonSchulz_eq_add_half_defect, hA]
+
+end Ring
+
+section CommRing
+
+variable [CommRing K] [Invertible (2 : K)]
 
 /-- The Gram matrix of one Newton–Schulz step. -/
 theorem transpose_newtonSchulz_mul_self (A : Matrix m n K) :
@@ -88,5 +98,7 @@ theorem one_sub_transpose_newtonSchulz_mul_self (A : Matrix m n K) :
   rw [smul_add, hfour] at hsum
   rw [sub_eq_iff_eq_add]
   exact hsum.symm.trans (add_comm _ _)
+
+end CommRing
 
 end Matrix
