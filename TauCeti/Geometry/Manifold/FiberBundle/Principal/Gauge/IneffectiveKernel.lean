@@ -154,52 +154,47 @@ section Stabilizer
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
 
 /-- The **stabilizer of a form in the gauge group**: the gauge functions `u` with `Φ_u^* φ = φ`,
-for the pullback along `Φ_u(x) = x · u(x)`. For a connection form `A` this is the isotropy group
-of the gauge action on connections at `A`. -/
+for the pullback along `Φ_u(x) = x · u(x)`, the preimage of the stabilizer of `φ` in the
+diffeomorphism group under `u ↦ Φ_u`. For a connection form `A` this is the isotropy group of the
+gauge action on connections at `A`. -/
 def gaugeStabilizer (φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) F k) :
-    Subgroup (gaugeGroup G P IB IG) where
-  carrier := {u | SmoothForm.mpullback (gaugeMap u)
-    (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) φ = φ}
-  one_mem' := mpullback_gaugeMap_one φ
-  mul_mem' {u v} hu hv :=
-    (mpullback_gaugeMap_mul u.property (contMDiff_of_mem_gaugeGroup v.property) φ).trans
-      (by rw [hu, hv])
-  inv_mem' {u} hu := by
-    -- Unfold membership in the carrier, a set-builder, to the equation it records.
-    change SmoothForm.mpullback _ _ φ = φ
-    conv_lhs => rw [← hu]
-    exact mpullback_gaugeMap_inv_mpullback_gaugeMap u φ
+    Subgroup (gaugeGroup G P IB IG) :=
+  (SmoothForm.diffeomorphStabilizer φ).comap (gaugeDiffeomorphHom G P IB IG)
+
+/-- A gauge function lies in the stabilizer of `φ` exactly when its automorphism `Φ_u` does. -/
+theorem mem_gaugeStabilizer_iff_gaugeDiffeomorph_mem
+    {φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) F k} {u : gaugeGroup G P IB IG} :
+    u ∈ gaugeStabilizer φ ↔ gaugeDiffeomorph u ∈ SmoothForm.diffeomorphStabilizer φ := by
+  rw [gaugeStabilizer, Subgroup.mem_comap, gaugeDiffeomorphHom_apply]
 
 /-- A gauge function lies in the stabilizer of `φ` exactly when it fixes `φ`. -/
 theorem mem_gaugeStabilizer_iff {φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) F k}
     {u : gaugeGroup G P IB IG} :
     u ∈ gaugeStabilizer φ ↔ SmoothForm.mpullback (gaugeMap u)
-      (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) φ = φ :=
-  Iff.rfl
+      (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) φ = φ := by
+  rw [mem_gaugeStabilizer_iff_gaugeDiffeomorph_mem, SmoothForm.mem_diffeomorphStabilizer,
+    SmoothForm.mpullback_congr _ (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property))
+      (coe_gaugeDiffeomorph u)]
 
 /-- **Stabilizers along a gauge orbit are conjugate**: `u` fixes `Φ_v^* φ` exactly when `v u v⁻¹`
-fixes `φ`, since `Φ_u^* Φ_v^* φ = Φ_{v u}^* φ`. -/
+fixes `φ`, since `Φ_v ∘ Φ_u = Φ_{v u v⁻¹} ∘ Φ_v`. -/
 theorem mem_gaugeStabilizer_mpullback_gaugeMap_iff
     {φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) F k} {u v : gaugeGroup G P IB IG} :
     u ∈ gaugeStabilizer (SmoothForm.mpullback (gaugeMap v)
         (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup v.property)) φ) ↔
       v * u * v⁻¹ ∈ gaugeStabilizer φ := by
-  rw [mem_gaugeStabilizer_iff, mem_gaugeStabilizer_iff]
-  -- `Φ_{a b}^* ψ = Φ_b^* (Φ_a^* ψ)`, for products in the gauge group.
-  have hmul (a b : gaugeGroup G P IB IG)
-      (ψ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) F k) :
-      SmoothForm.mpullback (gaugeMap ((a * b : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G))
-          (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup (a * b).property)) ψ =
-        SmoothForm.mpullback (gaugeMap b) (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup
-          b.property)) (SmoothForm.mpullback (gaugeMap a)
-            (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup a.property)) ψ) :=
-    mpullback_gaugeMap_mul a.property (contMDiff_of_mem_gaugeGroup b.property) ψ
+  rw [mem_gaugeStabilizer_iff_gaugeDiffeomorph_mem, mem_gaugeStabilizer_iff_gaugeDiffeomorph_mem]
+  -- `Φ_a ∘ Φ_b = Φ_c ∘ Φ_a` whenever `a b = c a`, as `Φ` is a homomorphism.
+  have hsemiconj {a b c : gaugeGroup G P IB IG} (h : a * b = c * a) :
+      Function.Semiconj (gaugeMap (a : ManifoldTotalSpace G P → G)) (gaugeDiffeomorph b)
+        (gaugeDiffeomorph c) := fun x ↦ by
+    rw [← coe_gaugeDiffeomorph a, ← Function.comp_apply (f := gaugeDiffeomorph a),
+      ← Function.comp_apply (f := gaugeDiffeomorph c), ← Diffeomorph.coe_trans,
+      ← Diffeomorph.coe_trans, ← gaugeDiffeomorph_mul, ← gaugeDiffeomorph_mul, h]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [hmul, hmul, h]
-    exact mpullback_gaugeMap_inv_mpullback_gaugeMap v φ
-  · rw [← hmul]
-    conv_rhs => rw [← h]
-    rw [← hmul, inv_mul_cancel_right]
+  · rw [← mpullback_gaugeMap_inv_mpullback_gaugeMap v φ]
+    exact SmoothForm.mem_diffeomorphStabilizer_mpullback_of_semiconj _ (hsemiconj (by group)) h
+  · exact SmoothForm.mem_diffeomorphStabilizer_mpullback_of_semiconj _ (hsemiconj (by group)) h
 
 end Stabilizer
 
@@ -231,8 +226,8 @@ transforms `Φ_v^* A` of connection forms are again connection forms, and stabil
 gauge orbit are conjugate. -/
 instance gaugeIneffectiveKernel_normal : (gaugeIneffectiveKernel G P IB IG).Normal where
   conj_mem _ hu v := mem_gaugeIneffectiveKernel_iff.2 fun _ hA ↦
-    mem_gaugeStabilizer_mpullback_gaugeMap_iff.1
-      (mem_gaugeIneffectiveKernel_iff.1 hu _ (hA.mpullback_gaugeMap v.property))
+    mem_gaugeStabilizer_iff.1 <| mem_gaugeStabilizer_mpullback_gaugeMap_iff.1 <|
+      gaugeIneffectiveKernel_le_gaugeStabilizer (hA.mpullback_gaugeMap v.property) hu
 
 /-- **A locally constant gauge function lies in the ineffective kernel.** -/
 theorem mem_gaugeIneffectiveKernel_of_isLocallyConstant [FiniteDimensional ℝ EG]
