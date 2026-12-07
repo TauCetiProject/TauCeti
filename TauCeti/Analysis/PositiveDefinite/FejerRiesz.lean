@@ -12,8 +12,11 @@ public import Mathlib.Analysis.Complex.Circle
 -- the factorization of a split polynomial through its roots, and polynomials from coefficient
 -- vectors.
 import Mathlib.Algebra.Polynomial.OfFn
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.Analysis.Complex.Circle.Basic
@@ -118,41 +121,34 @@ a root of `P /ₘ (X - C ζ)`: the twisted values would change sign at `ζ` othe
 private lemma eval_divByMonic_eq_zero {n : ℕ} {P : ℂ[X]} (ζ : Circle)
     (hnn : ∀ z : Circle, 0 ≤ conj (z : ℂ) ^ n * P.eval (z : ℂ)) (hroot : P.eval (ζ : ℂ) = 0) :
     (P /ₘ (X - C (ζ : ℂ))).eval (ζ : ℂ) = 0 := by
-  set R := P /ₘ (X - C (ζ : ℂ))
-  have hPR : P = (X - C (ζ : ℂ)) * R := (mul_divByMonic_eq_iff_isRoot.2 hroot).symm
+  rw [eval_divByMonic_X_sub_C_self]
   let γ : ℝ → ℂ := fun t ↦ (ζ : ℂ) * (Circle.exp t : ℂ)
-  have hγ : ∀ t, γ t = ((ζ * Circle.exp t : Circle) : ℂ) := fun t ↦ (Circle.coe_mul _ _).symm
+  have hγ0 : γ 0 = ζ := by simp [γ]
   have hderiv : HasDerivAt γ ((ζ : ℂ) * Complex.I) 0 := by
     simpa only [Circle.exp_zero, Circle.coe_one, mul_one] using
       (hasDerivAt_coe_circleExp 0).const_mul (ζ : ℂ)
-  let k : ℝ → ℂ := fun t ↦ conj (γ t) ^ n * R.eval (γ t)
-  have hk : Continuous k := by fun_prop
-  have hlim : Tendsto (fun t ↦ slope γ 0 t * k t) (𝓝[≠] 0) (𝓝 ((ζ : ℂ) * Complex.I * k 0)) :=
-    (hasDerivAt_iff_tendsto_slope.1 hderiv).mul
-      (hk.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
-  have heq : ∀ t, slope γ 0 t * k t =
-      ((t⁻¹ : ℝ) : ℂ) * (conj (γ t) ^ n * P.eval (γ t)) := by
-    intro t
-    rw [slope_def_module, hPR, eval_mul]
-    simp only [sub_zero, Circle.exp_zero, Circle.coe_one, mul_one, Complex.real_smul,
-      Complex.ofReal_inv, map_mul, eval_sub, eval_X, eval_C, γ, k]
-    ring
-  have hnn' : ∀ t, 0 ≤ conj (γ t) ^ n * P.eval (γ t) := fun t ↦ by rw [hγ]; exact hnn _
-  have hge : 0 ≤ (ζ : ℂ) * Complex.I * k 0 := by
-    refine ge_of_tendsto (hlim.mono_left (nhdsWithin_mono _ fun t ht ↦ ne_of_gt (mem_Ioi.1 ht))) ?_
-    filter_upwards [self_mem_nhdsWithin] with t ht
-    rw [heq]
-    exact mul_nonneg (by exact_mod_cast (inv_pos.2 (mem_Ioi.1 ht)).le) (hnn' t)
-  have hle : (ζ : ℂ) * Complex.I * k 0 ≤ 0 := by
-    refine le_of_tendsto (hlim.mono_left (nhdsWithin_mono _ fun t ht ↦ ne_of_lt (mem_Iio.1 ht))) ?_
-    filter_upwards [self_mem_nhdsWithin] with t ht
-    rw [heq]
-    exact mul_nonpos_of_nonpos_of_nonneg (by exact_mod_cast (inv_neg''.2 (mem_Iio.1 ht)).le)
-      (hnn' t)
-  have h0 : k 0 = 0 := by
-    have := le_antisymm hle hge
-    simpa [Circle.coe_ne_zero, Complex.I_ne_zero] using this
-  simpa [k, γ, Circle.coe_ne_zero] using h0
+  -- the twisted values `f t` along the circle; `f 0 = 0` is their minimum
+  let f : ℝ → ℂ := fun t ↦ star (γ t) ^ n * P.eval (γ t)
+  set f' := star (ζ : ℂ) ^ n * (P.derivative.eval (ζ : ℂ) * ((ζ : ℂ) * Complex.I)) with hf'
+  have hf : HasDerivAt f f' 0 := by
+    have h := (hderiv.star.pow n).mul ((P.hasDerivAt (γ 0)).comp 0 hderiv)
+    simp only [Pi.pow_apply, Function.comp_apply, hγ0, hroot, mul_zero, zero_add] at h
+    exact h
+  have hnn' : ∀ t, 0 ≤ f t := fun t ↦ by
+    simpa only [f, γ, Circle.coe_mul, starRingEnd_apply] using hnn (ζ * Circle.exp t)
+  have hf0 : f 0 = 0 := by simp only [f, hγ0, hroot, mul_zero]
+  have hre := IsLocalMin.hasDerivAt_eq_zero (f := fun t ↦ (f t).re) (a := 0)
+    (Filter.Eventually.of_forall fun t ↦ by simpa [hf0] using (Complex.nonneg_iff.1 (hnn' t)).1)
+    (by simpa only [Function.comp_def, Complex.reCLM_apply] using
+      Complex.reCLM.hasFDerivAt.comp_hasDerivAt 0 hf)
+  have him : HasDerivAt (fun t ↦ (f t).im) 0 0 := by
+    simpa only [fun t ↦ (Complex.nonneg_iff.1 (hnn' t)).2.symm] using
+      hasDerivAt_const (0 : ℝ) (0 : ℝ)
+  have him' : HasDerivAt (fun t ↦ (f t).im) f'.im 0 := by
+    simpa only [Function.comp_def, Complex.imCLM_apply] using
+      Complex.imCLM.hasFDerivAt.comp_hasDerivAt 0 hf
+  have h : f' = 0 := Complex.ext hre (him'.unique him)
+  simpa [hf', Circle.coe_ne_zero, Complex.I_ne_zero] using h
 
 /-- On the circle, dividing by `(X - C η) * (X - C (conj η)⁻¹)` divides the twisted values by
 `‖z - η‖ ^ 2` and lowers the twist by one. -/
