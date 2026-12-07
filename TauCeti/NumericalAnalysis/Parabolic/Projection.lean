@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.Analysis.Calculus.FDeriv.Linear
 import Mathlib.Analysis.Normed.Operator.Bilinear
+import TauCeti.Analysis.Calculus.Deriv.ContinuousLinearMap
 
 /-!
 # The Ritz and pivot projections onto a trial space
@@ -175,9 +175,10 @@ theorem IsRitzProjection.hasDerivWithinAt [FiniteDimensional ℝ S]
   have heq {w r : V} (hr : IsRitzProjection a S w r) : r = R w :=
     hr.unique hnd (hproj w)
   rw [heq hRdu]
-  simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSpanSingleton_apply_one] using
-    ((R.comp_hasFDerivWithinAt hu.hasFDerivWithinAt).congr
-      (fun s hs ↦ heq (hR s hs)) (heq (hR t ht))).hasDerivWithinAt
+  -- `HasDerivWithinAt.congr` requires `NormedAddCommGroup V`, so use the Fréchet form here.
+  exact hasDerivWithinAt_iff_hasFDerivWithinAt.2 <|
+    (hasDerivWithinAt_iff_hasFDerivWithinAt.1 (R.comp_hasDerivWithinAt hu)).congr
+      (fun s hs ↦ heq (hR s hs)) (heq (hR t ht))
 
 end Ritz
 
