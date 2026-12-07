@@ -90,25 +90,9 @@ open Matrix MvPolynomial
 
 namespace TauCeti.DualWeylModule
 
-section Expansion
+section MulLeft
 
-variable {R : Type*} [CommRing R]
-
-/-- The multi-place standard bideterminant `∏ τ, b_{T τ}(y_τ)` in the polynomial ring with
-disjoint variable blocks indexed by `Σ τ : Φ, Fin (N τ) × Fin (n τ)`. -/
-noncomputable def prodBideterminant (R : Type*) [CommRing R] {Φ : Type*} [Fintype Φ]
-    {N n : Φ → ℕ} (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
-    (T : ∀ τ, BoundedSSYT (N τ) (μ τ)) :
-    MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) R :=
-  ∏ τ : Φ, rename (Sigma.mk τ) (bideterminant R (μ τ) (hμ τ) (ssytFilling (T τ)))
-
-/-- Defining product formula for `prodBideterminant`. -/
-theorem prodBideterminant_def (R : Type*) [CommRing R] {Φ : Type*} [Fintype Φ]
-    {N n : Φ → ℕ} (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
-    (T : ∀ τ, BoundedSSYT (N τ) (μ τ)) :
-    prodBideterminant R μ hμ T =
-      ∏ τ : Φ, rename (Sigma.mk τ) (bideterminant R (μ τ) (hμ τ) (ssytFilling (T τ))) := by
-  rfl
+variable {R : Type*} [CommSemiring R]
 
 /-- The multi-place left matrix action `(z y)_{(τ, b), i} = ∑ a, z τ b a * y_{(τ, a), i}` as an
 `R`-algebra homomorphism on `MvPolynomial`. -/
@@ -140,6 +124,28 @@ theorem prodMvPolynomialMulLeft_rename {Φ : Type*} {N N' n : Φ → ℕ}
     intro ⟨b, i⟩
     simp [mvPolynomialMulLeft_X, map_sum, map_mul]
   exact AlgHom.congr_fun h f
+
+end MulLeft
+
+section Expansion
+
+variable {R : Type*} [CommRing R]
+
+/-- The multi-place standard bideterminant `∏ τ, b_{T τ}(y_τ)` in the polynomial ring with
+disjoint variable blocks indexed by `Σ τ : Φ, Fin (N τ) × Fin (n τ)`. -/
+noncomputable def prodBideterminant (R : Type*) [CommRing R] {Φ : Type*} [Fintype Φ]
+    {N n : Φ → ℕ} (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
+    (T : ∀ τ, BoundedSSYT (N τ) (μ τ)) :
+    MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) R :=
+  ∏ τ : Φ, rename (Sigma.mk τ) (bideterminant R (μ τ) (hμ τ) (ssytFilling (T τ)))
+
+/-- Defining product formula for `prodBideterminant`. -/
+theorem prodBideterminant_def (R : Type*) [CommRing R] {Φ : Type*} [Fintype Φ]
+    {N n : Φ → ℕ} (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
+    (T : ∀ τ, BoundedSSYT (N τ) (μ τ)) :
+    prodBideterminant R μ hμ T =
+      ∏ τ : Φ, rename (Sigma.mk τ) (bideterminant R (μ τ) (hμ τ) (ssytFilling (T τ))) := by
+  rfl
 
 /-- Splitting a multi-place bideterminant over `Option Φ` along `sumAlgEquiv`: under
 `Equiv.sigmaOptionEquivSum`, `prodBideterminant R μ hμ T` becomes the `none`-place bideterminant
