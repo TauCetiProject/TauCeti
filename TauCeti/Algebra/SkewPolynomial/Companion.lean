@@ -7,15 +7,16 @@ module
 
 public import Mathlib.Algebra.SkewPolynomial.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.Algebra.Polynomial.OfFn
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
 
 /-!
 # Companion matrices of skew polynomials
 
 The companion matrix of size `n` has ones on the subdiagonal and the negatives of the
-first `n` coefficients in its last column. For a monic skew polynomial of degree `n`
-over a commutative ring, comparison with `Polynomial.companion` gives the determinant.
-A unit constant coefficient then gives an invertible matrix.
+first `n` coefficients in its last column. Over a commutative ring, comparison with
+`Polynomial.companion` gives the determinant in positive size. A unit constant
+coefficient then gives an invertible matrix.
 -/
 
 public noncomputable section
@@ -25,18 +26,6 @@ namespace SkewPolynomial
 section Ring
 
 variable {R : Type*} [Ring R] {n : ℕ}
-
--- Only the coefficients are used by the companion matrix.
-private def companionPolynomial (p : SkewPolynomial R) (hn : p.coeff n = 1)
-    (hgt : ∀ j > n, p.coeff j = 0) : Polynomial.MonicDegreeEq R n :=
-  ⟨AddMonoidAlgebra.ofCoeff (Finsupp.domCongr Multiplicative.toAdd (SkewMonoidAlgebra.coeff p)),
-    by simpa [SkewPolynomial.coeff, AddMonoidAlgebra.coeff_ofCoeff] using hn,
-    fun j hj ↦ by simpa [SkewPolynomial.coeff, AddMonoidAlgebra.coeff_ofCoeff] using hgt j hj⟩
-
-private theorem coeff_companionPolynomial (p : SkewPolynomial R) (hn : p.coeff n = 1)
-    (hgt : ∀ j > n, p.coeff j = 0) (j : ℕ) :
-    (companionPolynomial p hn hgt).val.coeff j = p.coeff j := by
-  simp [companionPolynomial, SkewPolynomial.coeff, AddMonoidAlgebra.coeff_ofCoeff]
 
 /-- The size-`n` companion matrix of the first `n` coefficients of a skew polynomial. -/
 def companion (p : SkewPolynomial R) (n : ℕ) : Matrix (Fin n) (Fin n) R :=
@@ -67,22 +56,27 @@ end Ring
 
 section CommRing
 
-variable {R : Type*} [CommRing R] {n : ℕ}
+variable {R : Type*} [CommRing R]
 
-/-- For a monic skew polynomial of degree `n`, the size-`n` determinant is the constant
-coefficient with the sign determined by the degree. -/
-@[simp] theorem det_companion (p : SkewPolynomial R) (hn : p.coeff n = 1)
-    (hgt : ∀ j > n, p.coeff j = 0) :
-    (p.companion n).det = (-1) ^ n * p.coeff 0 := by
+/-- In positive size, the determinant of the skew companion matrix is the constant
+coefficient with the sign determined by the size. -/
+@[simp] theorem det_companion_succ (p : SkewPolynomial R) (n : ℕ) :
+    (p.companion (n + 1)).det = (-1) ^ (n + 1) * p.coeff 0 := by
   nontriviality R
-  have hcomp : p.companion n =
-      Matrix.reindex (finCongr (companionPolynomial p hn hgt).natDegree)
-        (finCongr (companionPolynomial p hn hgt).natDegree)
-        (companionPolynomial p hn hgt).val.companion := by
+  classical
+  -- The monic comparison polynomial has the same coefficients below the matrix size.
+  let q : Polynomial.MonicDegreeEq R (n + 1) := by
+    refine ⟨Polynomial.ofFn (n + 1) (fun i ↦ p.coeff i) + Polynomial.monomial (n + 1) 1,
+      by simp, fun j hj ↦ ?_⟩
+    simp [hj.le, hj.ne.symm]
+  have hcoeff (j : ℕ) (hj : j < n + 1) : q.val.coeff j = p.coeff j := by
+    simp [q, hj, hj.ne]
+  have hcomp : p.companion (n + 1) =
+      Matrix.reindex (finCongr q.natDegree) (finCongr q.natDegree) q.val.companion := by
     ext i j
-    simp [companion_apply, coeff_companionPolynomial]
-  rw [hcomp, Matrix.det_reindex_self, Polynomial.det_companion (companionPolynomial p hn hgt).monic,
-    Polynomial.MonicDegreeEq.natDegree, coeff_companionPolynomial]
+    simp [companion_apply, hcoeff _ i.isLt]
+  rw [hcomp, Matrix.det_reindex_self, Polynomial.det_companion q.monic, q.natDegree,
+    hcoeff 0 (Nat.zero_lt_succ n)]
 
 end CommRing
 
