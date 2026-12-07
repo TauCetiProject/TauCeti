@@ -12,7 +12,6 @@ public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpo
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Green
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Inverse
 public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.IntegralRepresentation
-public import TauCeti.Topology.Algebra.Module.LinearPMap.Intertwining
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Order
@@ -945,18 +944,6 @@ section Intertwines
 
 variable {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
   {hA h} {B : K →ₗ.[ℂ] K} {hB : IsSelfAdjoint B} {h' : B.HasCompactResolvent} {X : H →L[ℂ] K}
-
-/-- **Intertwiners of the Green operators.** If a bounded operator `X : H → K` intertwines two
-injective self-adjoint operators `A` and `B` with compact resolvent, `X A ⊆ B X`, then it
-intertwines their Green operators: `X A⁻¹ = B⁻¹ X`. -/
-theorem Intertwines.comp_greenOperator (hX : A.Intertwines B X) (hkerA : A.ker = ⊥)
-    (hkerB : B.ker = ⊥) : X ∘L A.greenOperator hA h = B.greenOperator hB h' ∘L X := by
-  ext f
-  -- `X (A (G_A f)) = B (X (G_A f))` and `A (G_A f) = f`, so `G_B (X f) = X (G_A f)`.
-  have happ := hX.apply_eq ⟨_, A.greenOperator_mem_domain hA h f⟩
-  rw [A.apply_greenOperator_of_ker_eq_bot hA h hkerA] at happ
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, happ,
-    B.greenOperator_apply_apply_of_ker_eq_bot hB h' hkerB]
 
 variable (hposA : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ) (hkerA : A.ker = ⊥)
   (hposB : ∀ u : B.domain, 0 ≤ RCLike.re ⟪B u, (u : K)⟫_ℂ) (hkerB : B.ker = ⊥)
