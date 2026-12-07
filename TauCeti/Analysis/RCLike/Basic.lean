@@ -257,7 +257,7 @@ theorem sum_norm_le_of_forall_norm_sum_mul_le {ι : Type*} [Fintype ι] {D : Set
     refine fun i _ => hD (mem_closedBall_zero_iff.2 ?_)
     rcases eq_or_ne (a i) 0 with h | h
     · simp [b, h]
-    · rw [norm_div, norm_conj, norm_ofReal, abs_norm, div_self (norm_ne_zero_iff.2 h)]
+    · simp [b, h]
   have hbP := closure_minimal (fun c (hc : c ∈ Set.pi Set.univ fun _ : ι => D) =>
     h c fun i => hc i (Set.mem_univ _)) hP hb
   have hba (i : ι) : b i * a i = (‖a i‖ : K) := by
@@ -266,8 +266,8 @@ theorem sum_norm_le_of_forall_norm_sum_mul_le {ι : Type*} [Fintype ι] {D : Set
     · have : (‖a i‖ : K) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 h)
       simp only [b, div_mul_eq_mul_div, conj_mul]
       field_simp
-  simp only [Set.mem_ofPred_eq, hba, ← ofReal_sum, norm_ofReal] at hbP
-  rwa [abs_of_nonneg (Finset.sum_nonneg fun i _ => norm_nonneg _)] at hbP
+  simpa only [Set.mem_ofPred_eq, hba, ← ofReal_sum, norm_ofReal,
+    abs_of_nonneg (Finset.sum_nonneg fun i _ => norm_nonneg (a i))] using hbP
 
 end RCLike
 

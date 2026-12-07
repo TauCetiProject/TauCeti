@@ -127,14 +127,14 @@ theorem exists_ae_hasSum_and_forall_compLp_eq [SigmaFinite ν] [CompleteSpace X]
       (∀ᵐ t ∂ν, HasSum (fun i => T (linftyIndicator μ 𝕜 (A i) (hA i)) t • x i) (F t)) ∧
         ∀ l : StrongDual 𝕜 X, l.compLp F = T (l.compLp f) := by
   -- Replace the values on null sets by zero, to bound them by `‖f‖`.
-  obtain ⟨y, hy, hyx, hfy⟩ := exists_norm_le_ae_hasSum_indicator hd hf
+  obtain ⟨y, hy, hyx, hfy⟩ := hd.exists_norm_le_ae_hasSum_indicator hf
   have hTy : ∀ᵐ t ∂ν, ∀ i, T (linftyIndicator μ 𝕜 (A i) (hA i)) t • y i =
       T (linftyIndicator μ 𝕜 (A i) (hA i)) t • x i := by
     refine ae_all_iff.2 fun i => ?_
     by_cases h : μ (A i) = 0
     · have h₀ : linftyIndicator μ 𝕜 (A i) (hA i) = 0 := (linftyIndicator_eq_zero_iff (hA i)).2 h
       filter_upwards [Lp.coeFn_zero 𝕜 q ν] with t ht
-      rw [h₀, map_zero, ht, Pi.zero_apply, zero_smul, zero_smul]
+      simp only [h₀, map_zero, ht, Pi.zero_apply, zero_smul]
     · exact .of_forall fun t => by rw [hyx i h]
   obtain ⟨G, hG, hAG, -⟩ := exists_memLp_ae_sum_norm_le hT hA hd
   obtain ⟨F, hF, -⟩ := exists_ae_hasSum_apply_linftyIndicator_smul hT hA hd
@@ -240,9 +240,9 @@ private theorem exists_forall_compLp_apply_eq [SigmaFinite μ] [SigmaFinite ν] 
   let Ψ : Lp X ∞ μ →ₗ[𝕜] Lp X q ν :=
     { toFun := Φ
       map_add' := fun f g => Lp.eq_of_forall_compLp_eq (𝕜 := 𝕜) fun l => by
-        rw [compLp_add, hΦ, hΦ, hΦ, compLp_add, map_add]
+        simp [hΦ]
       map_smul' := fun c f => Lp.eq_of_forall_compLp_eq (𝕜 := 𝕜) fun l => by
-        rw [compLp_smul, hΦ, hΦ, compLp_smul, map_smul, RingHom.id_apply, RingHom.id_apply] }
+        simp [hΦ] }
   exact ⟨Ψ.mkContinuous ‖T‖ fun f => norm_le_of_forall_compLp_eq hT (hΦ f),
     fun l f => hΦ f l⟩
 

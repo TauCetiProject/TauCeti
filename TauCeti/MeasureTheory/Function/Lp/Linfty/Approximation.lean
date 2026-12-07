@@ -26,7 +26,7 @@ density at the exponent `∞`.
   (`TauCeti.dense_setOf_ae_hasSum_indicator`). Moreover the closure of these classes is exactly
   `L∞_σ` (`TauCeti.closure_setOf_ae_eq_tsum_indicator_const`). In a representation
   `f = ∑ₙ 𝟙_{Aₙ} xₙ` the values on sets of positive measure are bounded by `‖f‖`, and the others
-  can be replaced by zero (`TauCeti.exists_norm_le_ae_hasSum_indicator`).
+  can be replaced by zero (`Pairwise.exists_norm_le_ae_hasSum_indicator`).
 * In native `L∞`, simple functions approximate locally in measure: on a set of finite measure and
   outside a set of arbitrarily small measure, a simple function of finite-measure support bounded
   by `‖f‖` is uniformly close to `f`
@@ -120,10 +120,12 @@ theorem dense_setOf_ae_hasSum_indicator [SigmaFinite μ] :
     exact ⟨g, Metric.mem_ball.2 (by rwa [dist_comm]), A, c, hA, hμA, hAd,
       hg.mono fun x hx ↦ by rw [hx]; exact hAd.hasSum_indicator_apply (fun n _ ↦ c n) x⟩
 
+end TauCeti
+
 /-- **Bounding the values of a countably valued class.** If `f = ∑ᵢ 𝟙_{Aᵢ} xᵢ` almost everywhere
 with pairwise disjoint sets `Aᵢ`, then also `f = ∑ᵢ 𝟙_{Aᵢ} yᵢ` almost everywhere, where `‖yᵢ‖ ≤ ‖f‖`
 and `yᵢ = xᵢ` unless `μ Aᵢ = 0`. -/
-theorem exists_norm_le_ae_hasSum_indicator {ι : Type*} [Countable ι] {A : ι → Set α}
+theorem Pairwise.exists_norm_le_ae_hasSum_indicator {ι : Type*} [Countable ι] {A : ι → Set α}
     (hd : Pairwise (Disjoint on A)) {x : ι → E} {f : Lp E ∞ μ}
     (hf : ∀ᵐ s ∂μ, HasSum (fun i => (A i).indicator (fun _ => x i) s) (f s)) :
     ∃ y : ι → E, (∀ i, ‖y i‖ ≤ ‖f‖) ∧ (∀ i, μ (A i) ≠ 0 → y i = x i) ∧
@@ -149,8 +151,6 @@ theorem exists_norm_le_ae_hasSum_indicator {ι : Type*} [Countable ι] {A : ι �
   by_cases h : μ (A i) = 0
   · simp [indicator_of_notMem (hsn i h)]
   · simp [h]
-
-end TauCeti
 
 namespace MeasureTheory.Lp
 
