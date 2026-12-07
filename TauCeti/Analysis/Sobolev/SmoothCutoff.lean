@@ -185,9 +185,9 @@ theorem memLp_iteratedFDeriv_smul_of_bounded
         (Nat.cast_nonneg _)) (norm_nonneg _))
 
 /-- A `Cᵐ` function with `Lᵖ` classical derivatives through order `k ≤ m` admits `Cᵐ`
-compactly supported approximations converging in the `Lᵖ` seminorm of every such derivative.
-The same approximation sequence works for all orders through `k` and is
-pointwise bounded in norm by the original function. -/
+compactly supported approximations bounded in norm by `‖f x‖`, converging pointwise to `f`, and
+converging in the `Lᵖ` seminorm of every derivative through order `k`. The same approximation
+sequence works for all orders through `k`. -/
 theorem exists_contDiff_hasCompactSupport_approximation_norm_le
     [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
     {μ : Measure E} {p : ENNReal} (hp : p ≠ ⊤)
@@ -197,8 +197,9 @@ theorem exists_contDiff_hasCompactSupport_approximation_norm_le
       (∀ n, ContDiff ℝ m (g n) ∧ HasCompactSupport (g n)) ∧
       (∀ n x, ‖g n x‖ ≤ ‖f x‖) ∧
       (∀ n i, i ≤ k → MemLp (iteratedFDeriv ℝ i (g n)) p μ) ∧
-      ∀ i ≤ k, Tendsto (fun n ↦
-        eLpNorm (iteratedFDeriv ℝ i (g n) - iteratedFDeriv ℝ i f) p μ) atTop (𝓝 0) := by
+      (∀ i ≤ k, Tendsto (fun n ↦
+        eLpNorm (iteratedFDeriv ℝ i (g n) - iteratedFDeriv ℝ i f) p μ) atTop (𝓝 0)) ∧
+      ∀ x, Tendsto (fun n ↦ g n x) atTop (𝓝 (f x)) := by
   let χ : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
   have hbdd (i : ℕ) : ∃ B, ∀ x, ‖iteratedFDeriv ℝ i χ x‖ ≤ B :=
     (χ.contDiff.continuous_iteratedFDeriv (mod_cast le_top)).bounded_above_of_compact_support
@@ -215,7 +216,9 @@ theorem exists_contDiff_hasCompactSupport_approximation_norm_le
     simpa only [one_mul] using mul_le_mul hpow (hB i _) (norm_nonneg _) zero_le_one
   have hfk (i : ℕ) (hi : i ≤ k) : ContDiff ℝ i f :=
     hf.of_le (by exact_mod_cast (Nat.cast_le.2 hi).trans hk)
-  refine ⟨fun n x ↦ χ (((n : ℝ) + 1)⁻¹ • x) • f x, ?_, ?_, ?_, ?_⟩
+  have hr : Tendsto (fun n : ℕ ↦ (n : ℝ) + 1) atTop atTop :=
+    tendsto_atTop_mono (fun n : ℕ ↦ by linarith) tendsto_natCast_atTop_atTop
+  refine ⟨fun n x ↦ χ (((n : ℝ) + 1)⁻¹ • x) • f x, ?_, ?_, ?_, ?_, ?_⟩
   · intro n
     exact ⟨(χ.contDiff.comp (contDiff_const_smul _)).smul hf,
       (χ.hasCompactSupport.comp_smul (by positivity : ((n : ℝ) + 1)⁻¹ ≠ 0)).smul_right⟩
@@ -228,12 +231,17 @@ theorem exists_contDiff_hasCompactSupport_approximation_norm_le
       (fun j _ x ↦ hscaled n j x) (hfk i hi)
       (fun j hj ↦ hmem j (hj.trans hi))
   · intro i hi
-    exact tendsto_eLpNorm_iteratedFDeriv_cutoff_sub hp
-      (r := fun n : ℕ ↦ (n : ℝ) + 1)
-      (tendsto_atTop_mono (fun n : ℕ ↦ by linarith) tendsto_natCast_atTop_atTop)
+    exact tendsto_eLpNorm_iteratedFDeriv_cutoff_sub hp hr
       (χ.contDiff.of_le (mod_cast le_top)) χ.eventuallyEq_one
       (fun j _ x ↦ hB j x) (hfk i hi)
       (fun j hj ↦ hmem j (hj.trans hi))
+  · intro x
+    have ht : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ • x) atTop (𝓝 0) := by
+      simpa only [Function.comp_def, zero_smul] using
+        ((tendsto_inv_atTop_zero (𝕜 := ℝ)).comp hr).smul_const x
+    refine (tendsto_congr' ?_).2 tendsto_const_nhds
+    filter_upwards [ht.eventually χ.eventuallyEq_one] with n hn
+    simp only [hn, Pi.one_apply, one_smul]
 
 /-- **Diagonal cutoffs of a sequence of smooth functions.** If every `f k` is smooth with all its
 classical derivatives in `Lᵖ`, `p < ∞`, then there are smooth compactly supported `u k` such that
@@ -276,7 +284,7 @@ theorem exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub
     · exact memLp_iteratedFDeriv_zero_iff.2 hfp
     · exact hdf.congr_norm (hf1.continuous_iteratedFDeriv le_rfl).aestronglyMeasurable
         (.of_forall fun x ↦ (norm_iteratedFDeriv_one f).symm)
-  obtain ⟨g, hg, -, -, hlim⟩ := exists_contDiff_hasCompactSupport_approximation_norm_le hp hf 1
+  obtain ⟨g, hg, -, -, hlim, -⟩ := exists_contDiff_hasCompactSupport_approximation_norm_le hp hf 1
     (by exact_mod_cast hm) hmem
   have hg1 (n : ℕ) : ContDiff ℝ 1 (g n) := (hg n).1.of_le (by exact_mod_cast hm)
   refine ⟨g, hg, (hlim 0 zero_le_one).congr fun n ↦ ?_, (hlim 1 le_rfl).congr fun n ↦ ?_⟩
