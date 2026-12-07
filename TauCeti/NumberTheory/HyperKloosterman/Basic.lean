@@ -9,6 +9,8 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
+import Mathlib.Logic.Equiv.Fin.Basic
+import TauCeti.Algebra.BigOperators.GroupWithZero.Units
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 
@@ -47,6 +49,8 @@ sums.
 * `TauCeti.sum_hyperKloosterman`, `TauCeti.sum_hyperKloosterman_eq_neg_one_pow`: the sums of rank
   `k` over all units `r` add up to `(∑_{x ∈ Rˣ} ψ x) ^ k`, which over a finite field is
   `(-1) ^ k` for a nontrivial `ψ`.
+* `TauCeti.sum_units_sum_add_add_mul_inv_eq_hyperKloosterman_three_sub_one`: over a finite field,
+  `∑_{s ∈ Fˣ} ∑_{w ∈ F} ψ (w + s + r / (s w)) = Kl₃(ψ, r) - 1` for a nontrivial `ψ`.
 * `TauCeti.hyperKloosterman_mulShift`: replacing `ψ` by `x ↦ ψ (a x)` moves the argument from
   `r` to `a ^ k r`.
 * `TauCeti.hyperKloosterman_ringEquiv`, `TauCeti.hyperKloosterman_ringHomComp`: transport along
@@ -171,6 +175,27 @@ theorem sum_hyperKloosterman_eq_neg_one_pow {F : Type*} [Field F] [Fintype F] [D
     ∑ r : Fˣ, hyperKloosterman F k ψ r = (-1) ^ k := by
   rw [sum_hyperKloosterman]
   simpa using congrArg (· ^ k) (AddChar.sum_units_mul_eq_neg_one ψ hψ 1)
+
+/-- Over a finite field `F`, for a nontrivial `ψ` with values in a domain, the sum
+`∑_{s ∈ Fˣ} ∑_{w ∈ F} ψ (w + s + r / (s w))`, with `0⁻¹ = 0`, is `Kl₃(ψ, r) - 1`: the terms with
+`w = 0` add up to `∑_{s ∈ Fˣ} ψ s = -1`, and the others are the sum of rank three with the last
+variable eliminated. -/
+theorem sum_units_sum_add_add_mul_inv_eq_hyperKloosterman_three_sub_one {F : Type*} [Field F]
+    [Fintype F] [DecidableEq F] {K : Type*} [CommRing K] [IsDomain K] {ψ : AddChar F K}
+    (hψ : ψ ≠ 1) (r : Fˣ) :
+    ∑ s : Fˣ, ∑ w : F, ψ (w + s + r * (s * w)⁻¹) = hyperKloosterman F 3 ψ r - 1 := by
+  have hu : ∑ x : Fˣ, ψ x = -1 := by simpa using AddChar.sum_units_mul_eq_neg_one ψ hψ 1
+  simp only [Fintype.sum_eq_add_sum_units, zero_add, mul_zero, inv_zero, add_zero,
+    sum_add_distrib, hu]
+  rw [← sum_add_mul_prod_inv_eq_hyperKloosterman 2, ← (finTwoArrowEquiv Fˣ).symm.sum_comp,
+    Fintype.sum_prod_type]
+  -- a pair `(s, w)` of units is the tuple `![s, w]`
+  rw [neg_add_eq_sub]
+  congr 1
+  refine sum_congr rfl fun s _ ↦ sum_congr rfl fun w _ ↦ congrArg ψ ?_
+  simp only [finTwoArrowEquiv_symm_apply, Fin.sum_univ_two, Fin.prod_univ_two,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Units.val_mul, Units.val_inv_eq_inv_val, mul_inv]
+  ring
 
 /-- **Multiplicative convolution.** The hyper-Kloosterman sum of rank `j + k` is the
 convolution over `Rˣ` of those of ranks `j` and `k`:
