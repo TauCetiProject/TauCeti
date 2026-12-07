@@ -138,8 +138,8 @@ theorem torusCauchyRiemannSobolevL_comp_compLocalDiffeomorphL
         (SobolevSection.compLocalDiffeomorphL A' A f hf hfs volume p 1) =
       (torusZeroOneCompL A A' p 0 f hf hfs).comp (torusCauchyRiemannSobolevL A hν hμ p) := by
   rw [torusCauchyRiemannSobolevL_comp_compLocalDiffeomorphL_of_eq_smul hν hμ hν' hμ' hf hfs
-    one_ne_zero (fun σ x ↦ by rw [hD, one_smul]) hp, torusFrameZeroOneEquiv_const_one]
-  rfl
+    one_ne_zero (fun σ x ↦ by rw [hD, one_smul]) hp, torusFrameZeroOneEquiv_const_one,
+    ContinuousLinearEquiv.coe_refl, ContinuousLinearMap.id_comp]
 
 end Operator
 

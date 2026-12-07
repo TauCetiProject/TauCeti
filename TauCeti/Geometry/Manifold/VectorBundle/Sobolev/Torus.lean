@@ -44,8 +44,10 @@ precomposition commutes with the `(0,1)`-projections
 (`TauCeti.torusZeroOneCompL`), where it is complex linear
 (`TauCeti.torusZeroOneCompL_almostComplexStructure`). The composition and identity laws restrict
 to `(0,1)`-forms (`TauCeti.torusZeroOneCompL_comp_torusZeroOneCompL`,
-`TauCeti.torusZeroOneCompL_eq_id`), so for a diffeomorphism `f` it is an isomorphism
-(`TauCeti.torusZeroOneCompEquiv`) with inverse the precomposition with `f⁻¹`.
+`TauCeti.torusZeroOneCompL_eq_id`), and precomposing with `f` and then with a right inverse of `f`
+is the identity (`TauCeti.torusZeroOneCompL_comp_torusZeroOneCompL_eq_id`). So for a
+diffeomorphism `f` it is an isomorphism (`TauCeti.torusZeroOneCompEquiv`) with inverse the
+precomposition with `f⁻¹`.
 
 ## Main definitions
 
@@ -356,6 +358,17 @@ theorem torusZeroOneCompL_eq_id {g : ℂ ⧸ Λ → ℂ ⧸ Λ} (hg : IsLocalDif
   rw [coe_torusZeroOneCompL, torusOneFormCompL_eq_id hg hgs hg_id, ContinuousLinearMap.id_apply,
     ContinuousLinearMap.id_apply]
 
+/-- **Precomposing `(0,1)`-forms with `f` and then with a right inverse `g` of `f` is the
+identity.** -/
+theorem torusZeroOneCompL_comp_torusZeroOneCompL_eq_id {g : ℂ ⧸ Λ → ℂ ⧸ Λ'}
+    (hg : IsLocalDiffeomorph 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ g) (hgs : Function.Surjective g)
+    (hfg : ∀ x, f (g x) = x) :
+    (torusZeroOneCompL A' A p k g hg hgs).comp (torusZeroOneCompL A A' p k f hf hfs) =
+      ContinuousLinearMap.id ℝ _ := by
+  rw [torusZeroOneCompL_comp_torusZeroOneCompL hg hgs (Diffeomorph.refl _ _ _).isLocalDiffeomorph
+      (Diffeomorph.refl _ _ _).surjective hfg,
+    torusZeroOneCompL_eq_id (g := Diffeomorph.refl _ _ _) _ _ fun _ ↦ by simp]
+
 end Comp
 
 /-! ### Precomposing `(0,1)`-forms with a diffeomorphism -/
@@ -373,12 +386,8 @@ def torusZeroOneCompEquiv (f : (ℂ ⧸ Λ') ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, 
     zeroOneSobolevSections A volume p k ≃L[ℝ] zeroOneSobolevSections A' volume p k :=
   .ofContinuousLinearMap (torusZeroOneCompL A A' p k f f.isLocalDiffeomorph f.surjective)
     (torusZeroOneCompL A' A p k f.symm f.symm.isLocalDiffeomorph f.symm.surjective)
-    (by rw [torusZeroOneCompL_comp_torusZeroOneCompL _ _ (Diffeomorph.refl _ _ _).isLocalDiffeomorph
-      (Diffeomorph.refl _ _ _).surjective f.symm_apply_apply,
-      torusZeroOneCompL_eq_id (g := Diffeomorph.refl _ _ _) _ _ fun _ ↦ by simp])
-    (by rw [torusZeroOneCompL_comp_torusZeroOneCompL _ _ (Diffeomorph.refl _ _ _).isLocalDiffeomorph
-      (Diffeomorph.refl _ _ _).surjective f.apply_symm_apply,
-      torusZeroOneCompL_eq_id (g := Diffeomorph.refl _ _ _) _ _ fun _ ↦ by simp])
+    (torusZeroOneCompL_comp_torusZeroOneCompL_eq_id _ _ f.symm_apply_apply)
+    (torusZeroOneCompL_comp_torusZeroOneCompL_eq_id _ _ f.apply_symm_apply)
 
 @[simp]
 theorem coe_torusZeroOneCompEquiv (f : (ℂ ⧸ Λ') ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ (ℂ ⧸ Λ)) :
