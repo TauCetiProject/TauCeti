@@ -131,6 +131,11 @@ theorem center_le_lineCongruenceSubgroup (i : n) (I : Ideal R) :
 
 namespace LineCongruenceSubgroup
 
+/-- For the ranking that puts `i` before every other index, the `false` block consists of `i`
+alone, so it is a subsingleton. -/
+instance subsingleton_decide_ne_eq_false (i : n) : Subsingleton {j // decide (j ≠ i) = false} :=
+  ⟨fun a b ↦ Subtype.ext <| by grind⟩
+
 /-- The **line character** of the line congruence subgroup modulo `I`: the unit `gᵢᵢ mod I` by
 which the reduction of `g` acts on the line spanned by `eᵢ`. It is the determinant of the
 diagonal block `{i}` of the block congruence subgroup. -/
@@ -144,15 +149,8 @@ def lineChar (i : n) (I : Ideal R) : lineCongruenceSubgroup i I →* (R ⧸ I)ˣ
 @[simp]
 theorem val_lineChar {i : n} (g : lineCongruenceSubgroup i I) :
     (lineChar i I g : R ⧸ I) = Ideal.Quotient.mk I ((g : GL n R) i i) := by
-  have : Subsingleton {j // decide (j ≠ i) = false} :=
-    ⟨fun a b ↦ Subtype.ext <| by
-      have ha := a.property; have hb := b.property
-      simp only [decide_eq_false_iff_not, not_not] at ha hb
-      rw [ha, hb]⟩
-  rw [lineChar, MonoidHom.comp_apply, GeneralLinearGroup.val_det_apply, MonoidHom.comp_apply,
-    Pi.evalMonoidHom_apply, MonoidHom.comp_apply, BlockCongruenceSubgroup.coe_diagBlocks_apply,
-    det_eq_elem_of_subsingleton _ ⟨i, by simp⟩]
-  simp [toSquareBlock_def]
+  simp [lineChar, det_eq_elem_of_subsingleton _ (⟨i, by simp⟩ : {j // decide (j ≠ i) = false}),
+    toSquareBlock_def]
 
 /-- The **normalized determinant** of the line congruence subgroup modulo `I`: `det(g) · gᵢᵢ⁻ⁿ`
 modulo `I`: if `h` is the reduction of `g` modulo `I`, it is the determinant of the multiple
@@ -167,10 +165,7 @@ theorem val_normalizedDet {i : n} (g : lineCongruenceSubgroup i I) :
     (normalizedDet i I g : R ⧸ I) =
       Ideal.Quotient.mk I ((g : GL n R) : Matrix n n R).det *
         ((lineChar i I g)⁻¹ ^ Fintype.card n : (R ⧸ I)ˣ) := by
-  rw [normalizedDet, MonoidHom.mul_apply, MonoidHom.pow_apply, MonoidHom.inv_apply,
-    Units.val_mul, MonoidHom.comp_apply, MonoidHom.comp_apply, Subgroup.coe_subtype,
-    GeneralLinearGroup.map_det, Units.coe_map, GeneralLinearGroup.val_det_apply,
-    MonoidHom.coe_ofClass]
+  simp [normalizedDet, GeneralLinearGroup.map_det]
 
 /-- The normalized determinant of `g` is `1` exactly when `det(g) ≡ gᵢᵢⁿ` modulo `I`. -/
 theorem normalizedDet_eq_one_iff {i : n} (g : lineCongruenceSubgroup i I) :
