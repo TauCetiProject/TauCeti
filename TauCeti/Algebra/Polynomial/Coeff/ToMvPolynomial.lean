@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Equiv
-import Mathlib.Algebra.MvPolynomial.CommRing
 
 /-!
 # Coefficient vectors under variable embeddings
@@ -14,8 +13,10 @@ import Mathlib.Algebra.MvPolynomial.CommRing
 The embedding `Polynomial.toMvPolynomial i` reindexes the native coefficient vector
 by sending an exponent `n` to the multivariate exponent `Finsupp.single i n`.
 This description lets coefficient constructions commute with placement in one coordinate.
-In particular, the partial degree of the placed polynomial in `Xᵢ` is its natural degree, and the
-exponents of `Xᵢ - p(Xⱼ)` are those of `Xᵢ` and of the placed polynomial.
+In particular, the partial degree of the placed polynomial in `Xᵢ` is its natural degree, and its
+exponents are the `Finsupp.single i n` with `n` an exponent of `p`
+(`Polynomial.mem_support_toMvPolynomial`). The rewrite `Polynomial.aeval_X_eq_toMvPolynomial`
+turns evaluation at a variable `Xᵢ` into this placement.
 -/
 
 public section
@@ -23,6 +24,11 @@ public section
 namespace Polynomial
 
 variable {R σ : Type*} [CommSemiring R]
+
+/-- Evaluating a polynomial at the variable `Xᵢ` places it in the coordinate `Xᵢ`. -/
+theorem aeval_X_eq_toMvPolynomial (p : Polynomial R) (i : σ) :
+    aeval (MvPolynomial.X i) p = p.toMvPolynomial i :=
+  rfl
 
 /-- Placement in one coordinate reindexes the native coefficient vector by the
 corresponding single-coordinate exponent embedding. -/
@@ -64,15 +70,9 @@ theorem support_toMvPolynomial (p : Polynomial R) (i : σ) :
   rw [← MvPolynomial.finsupp_support_eq_support, coeff_toMvPolynomial_eq_embDomain,
     Finsupp.support_embDomain, Polynomial.support]
 
-/-- The exponents of `Xᵢ - p(Xⱼ)` are among the exponent `Finsupp.single i 1` of `Xᵢ` and the
-`Finsupp.single j n` with `n` an exponent of `p`. -/
-theorem support_X_sub_toMvPolynomial_subset {R : Type*} [CommRing R] [DecidableEq σ] (i j : σ)
-    (p : Polynomial R) :
-    (MvPolynomial.X i - p.toMvPolynomial j).support ⊆
-      insert (Finsupp.single i 1)
-        (p.support.map ⟨Finsupp.single j, Finsupp.single_injective j⟩) := by
-  rw [Finset.insert_eq, ← support_toMvPolynomial]
-  exact (MvPolynomial.support_sub _ _ _).trans
-    (Finset.union_subset_union MvPolynomial.support_monomial_subset le_rfl)
+/-- An exponent of the placed polynomial is `Finsupp.single i e` for an exponent `e` of `p`. -/
+theorem mem_support_toMvPolynomial {p : Polynomial R} {i : σ} {c : σ →₀ ℕ} :
+    c ∈ (p.toMvPolynomial i).support ↔ ∃ e ∈ p.support, Finsupp.single i e = c := by
+  simp only [support_toMvPolynomial, Finset.mem_map, Function.Embedding.coeFn_mk]
 
 end Polynomial

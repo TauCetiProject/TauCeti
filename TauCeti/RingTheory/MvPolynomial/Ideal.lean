@@ -85,10 +85,9 @@ its graph equations `Y i - f i`. These formulas need no monomial order.
   the contraction of an ideal in one more variable, and the contraction from the localization.
 * `Ideal.adjoin_range_quotient_mk_X_eq_top`: the residue classes of the variables generate any
   quotient `MvPolynomial σ R ⧸ I` as an `R`-algebra.
-  So evaluation at the residue class of one variable `Xⱼ` is onto exactly when every residue
-  class of a variable is in its range (`Ideal.aeval_quotient_mk_X_surjective_iff`).
-* `Ideal.Quotient.mk_toMvPolynomial`, `Ideal.toMvPolynomial_mem_iff` and
-  `Ideal.X_sub_toMvPolynomial_mem_iff`: modulo `I`, a polynomial `p(Xᵢ)` in one variable is `p`
+  So evaluation at an element `x` of the quotient is onto exactly when every residue class of a
+  variable is in its range (`Ideal.aeval_surjective_iff_forall_quotient_mk_X_mem_range`).
+* `Ideal.Quotient.mk_toMvPolynomial`: modulo `I`, a polynomial `p(Xᵢ)` in one variable is `p`
   evaluated at the residue class of `Xᵢ`.
 * `Module.IsTorsionBySet.ker_mvPolynomial_map`: an `MvPolynomial σ A`-module annihilated by
   `RingHom.ker f` over `A` is annihilated by `RingHom.ker (MvPolynomial.map f)`.
@@ -605,11 +604,12 @@ theorem adjoin_range_quotient_mk_X_eq_top (I : Ideal (MvPolynomial σ R)) :
   rw [Algebra.adjoin_range_eq_range_aeval, ← mkₐ_eq_aeval, AlgHom.range_eq_top]
   exact Quotient.mk_surjective
 
-/-- Evaluation at the residue class of `Xⱼ` maps `R[X]` onto `MvPolynomial σ R ⧸ I` exactly when
-the residue class of every variable is in its range. -/
-theorem aeval_quotient_mk_X_surjective_iff (I : Ideal (MvPolynomial σ R)) (j : σ) :
-    Function.Surjective (Polynomial.aeval (R := R) (Quotient.mk I (X j))) ↔
-      ∀ i, Quotient.mk I (X i) ∈ (Polynomial.aeval (R := R) (Quotient.mk I (X j))).range := by
+/-- Evaluation at an element `x` of the quotient maps `R[X]` onto `MvPolynomial σ R ⧸ I` exactly
+when the residue class of every variable is in its range. -/
+theorem aeval_surjective_iff_forall_quotient_mk_X_mem_range {I : Ideal (MvPolynomial σ R)}
+    (x : MvPolynomial σ R ⧸ I) :
+    Function.Surjective (Polynomial.aeval (R := R) x) ↔
+      ∀ i, Quotient.mk I (X i) ∈ (Polynomial.aeval (R := R) x).range := by
   refine ⟨fun h i ↦ (AlgHom.mem_range _).2 (h _), fun h ↦ ?_⟩
   rw [← AlgHom.range_eq_top, eq_top_iff, ← adjoin_range_quotient_mk_X_eq_top,
     Algebra.adjoin_le_iff]
@@ -617,23 +617,10 @@ theorem aeval_quotient_mk_X_surjective_iff (I : Ideal (MvPolynomial σ R)) (j : 
 
 /-- In the quotient by `I`, a polynomial `p(Xᵢ)` in one variable becomes `p` evaluated at the
 residue class of `Xᵢ`. -/
+@[simp]
 theorem Quotient.mk_toMvPolynomial (I : Ideal (MvPolynomial σ R)) (p : Polynomial R) (i : σ) :
     Quotient.mk I (p.toMvPolynomial i) = Polynomial.aeval (Quotient.mk I (X i)) p := by
   rw [← Quotient.mkₐ_eq_mk R, mkₐ_eq_aeval, aeval_toMvPolynomial, aeval_X]
-
-/-- A polynomial `p(Xᵢ)` in one variable lies in `I` exactly when `p` vanishes at the residue class
-of `Xᵢ`. -/
-theorem toMvPolynomial_mem_iff {I : Ideal (MvPolynomial σ R)} {p : Polynomial R} {i : σ} :
-    p.toMvPolynomial i ∈ I ↔ Polynomial.aeval (Quotient.mk I (X i)) p = 0 := by
-  rw [← Quotient.eq_zero_iff_mem, Quotient.mk_toMvPolynomial]
-
-/-- The polynomial `Xᵢ - p(Xⱼ)` lies in `I` exactly when the residue class of `Xᵢ` is `p`
-evaluated at the residue class of `Xⱼ`. -/
-theorem X_sub_toMvPolynomial_mem_iff {I : Ideal (MvPolynomial σ R)} {p : Polynomial R}
-    {i j : σ} :
-    X i - p.toMvPolynomial j ∈ I ↔
-      Quotient.mk I (X i) = Polynomial.aeval (Quotient.mk I (X j)) p := by
-  rw [← Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero, Quotient.mk_toMvPolynomial]
 
 end Ideal
 

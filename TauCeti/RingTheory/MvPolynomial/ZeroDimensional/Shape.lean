@@ -8,10 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced
-import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.RingTheory.Adjoin.PowerBasis
 import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
-import TauCeti.Data.Finsupp.Fin
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
@@ -24,8 +22,8 @@ for the class of the last variable `X_n` in `A`. Order the monomials lexicograph
 `Ideal.exists_isReducedGroebnerBasis_lex_shape_iff_isIntegral_and_aeval_mk_X_last_surjective`:
 `x_n` is integral over `k` and generates `A` as a `k`-algebra exactly when the reduced
 lexicographic Gröbner basis of `I` has the *shape* `{X_i - q_i(X_n) | i < n} ∪ {r(X_n)}`, with `r`
-monic of degree `dim A` and every `q_i` of degree less than that of `r`. Then `A` is
-finite-dimensional.
+monic of natural degree `dim A` and every `q_i` of natural degree less than that of `r`. Then `A`
+is finite-dimensional.
 
 Given that `x_n` is integral and generates `A`, take `r` the minimal polynomial of `x_n`, whose
 degree is `dim A` because the powers of `x_n` form a power basis of `A`, and `q_i` the remainder on
@@ -36,8 +34,9 @@ with `s(x_n) = 0`; then `deg r ≤ deg s` and `X_n ^ deg r` divides the leading 
 of `p`. Hence the shape set is a Gröbner basis, and it is visibly reduced.
 
 This is the shape lemma of Sturmfels, *Solving Systems of Polynomial Equations*, Proposition 2.3,
-once one knows that `x_n` generates `A`. That holds, for instance, when `I` has `dim A` points
-over some field extension of `k`, with pairwise distinct last coordinates.
+once one knows that `x_n` generates `A`. That holds, for instance, when `A` is finite-dimensional
+and `I` has `dim A` points over some field extension of `k`, with pairwise distinct last
+coordinates.
 
 ## References
 
@@ -54,7 +53,7 @@ namespace Ideal
 variable {k : Type*} [Field k] {n : ℕ}
 
 /-- No term of a member of the shape set `{r(X_n)} ∪ {X_i - q_i(X_n) | i < n}` is divisible by the
-leading monomial of another member, when every `q_i` has smaller degree than `r`. -/
+leading monomial of another member, when every `q_i` has smaller natural degree than `r`. -/
 private theorem not_degree_le_lex_shape {r : Polynomial k} {q : Fin n → Polynomial k}
     (hq : ∀ i, (q i).natDegree < r.natDegree) :
     ∀ g ∈ insert (r.toMvPolynomial (Fin.last n))
@@ -64,39 +63,42 @@ private theorem not_degree_le_lex_shape {r : Polynomial k} {q : Fin n → Polyno
       h ≠ g → ¬ lex.degree h ≤ c := by
   classical
   have hdr := degree_toMvPolynomial lex r (Fin.last n)
-  have hdq (i : Fin n) := degree_X_sub_toMvPolynomial (Fin.castSucc_lt_last i) (q i)
+  have hdq (i : Fin n) := lex_degree_X_sub_toMvPolynomial (Fin.castSucc_lt_last i) (q i)
   -- The leading exponents are those of the monomials `X_i` and `X_n ^ deg r`. The other
   -- exponents of `X_i - q_i(X_n)` are those of monomials `X_n ^ e` with `e < deg r`, and those
   -- of `r(X_n)` are those of powers of `X_n`.
+  have hsub (i : Fin n) {c : Fin (n + 1) →₀ ℕ}
+      (hc : c ∈ (X i.castSucc - (q i).toMvPolynomial (Fin.last n)).support) :
+      c = Finsupp.single i.castSucc 1 ∨
+        ∃ e ∈ (q i).support, Finsupp.single (Fin.last n) e = c := by
+    rcases Finset.mem_union.1 (support_sub _ _ _ hc) with hc | hc
+    · rw [support_X, Finset.mem_singleton] at hc
+      exact .inl hc
+    · exact .inr (Polynomial.mem_support_toMvPolynomial.1 hc)
   rintro g hg c hc h hh hne hle
   rcases hh with rfl | ⟨j, rfl⟩
   · rcases hg with rfl | ⟨i, rfl⟩
     · exact hne rfl
     rw [hdr, Finsupp.single_le_iff] at hle
-    rcases Finset.mem_insert.1
-      (Polynomial.support_X_sub_toMvPolynomial_subset _ _ _ hc) with rfl | hc
+    rcases hsub i hc with rfl | ⟨e, he, rfl⟩
     · have h0 : Finsupp.single i.castSucc 1 (Fin.last n) = 0 := by
         simp [(Fin.castSucc_lt_last i).ne']
       exact ((Nat.zero_le _).trans_lt (hq i)).not_ge (h0 ▸ hle)
-    · obtain ⟨e, he, rfl⟩ := Finset.mem_map.1 hc
-      rw [Function.Embedding.coeFn_mk, Finsupp.single_eq_same] at hle
+    · rw [Finsupp.single_eq_same] at hle
       exact (hle.trans (Polynomial.le_natDegree_of_mem_supp e he)).not_gt (hq i)
   · rw [hdq j, Finsupp.single_le_iff] at hle
     rcases hg with rfl | ⟨i, rfl⟩
-    · rw [Polynomial.support_toMvPolynomial, Finset.mem_map] at hc
-      obtain ⟨e, -, rfl⟩ := hc
+    · obtain ⟨e, -, rfl⟩ := Polynomial.mem_support_toMvPolynomial.1 hc
       simp at hle
-    · rcases Finset.mem_insert.1
-        (Polynomial.support_X_sub_toMvPolynomial_subset _ _ _ hc) with rfl | hc
+    · rcases hsub i hc with rfl | ⟨e, -, rfl⟩
       · rcases eq_or_ne i j with rfl | hij
         · exact hne rfl
         · simp [Fin.castSucc_inj, hij] at hle
-      · obtain ⟨e, -, rfl⟩ := Finset.mem_map.1 hc
-        simp at hle
+      · simp at hle
 
 /-- The shape set `{r(X_n)} ∪ {X_i - q_i(X_n) | i < n}` is a reduced lexicographic Gröbner basis
-of an ideal `I` containing it, when `r` is monic, every `q_i` has smaller degree, and every
-nonzero polynomial in `X_n` alone lying in `I` has degree at least that of `r`. -/
+of an ideal `I` containing it, when `r` is monic, every `q_i` has smaller natural degree, and every
+nonzero polynomial in `X_n` alone lying in `I` has natural degree at least that of `r`. -/
 private theorem isReducedGroebnerBasis_lex_shape_of_le_natDegree
     {I : Ideal (MvPolynomial (Fin (n + 1)) k)} {r : Polynomial k} {q : Fin n → Polynomial k}
     (hr : r.Monic) (hq : ∀ i, (q i).natDegree < r.natDegree)
@@ -107,12 +109,12 @@ private theorem isReducedGroebnerBasis_lex_shape_of_le_natDegree
     lex.IsReducedGroebnerBasis (insert (r.toMvPolynomial (Fin.last n))
       (Set.range fun i ↦ X i.castSucc - (q i).toMvPolynomial (Fin.last n))) I := by
   have hdr := degree_toMvPolynomial lex r (Fin.last n)
-  have hdq (i : Fin n) := degree_X_sub_toMvPolynomial (Fin.castSucc_lt_last i) (q i)
+  have hdq (i : Fin n) := lex_degree_X_sub_toMvPolynomial (Fin.castSucc_lt_last i) (q i)
   have hmonic : ∀ g ∈ insert (r.toMvPolynomial (Fin.last n))
       (Set.range fun i ↦ X i.castSucc - (q i).toMvPolynomial (Fin.last n)), lex.Monic g := by
     rintro g (rfl | ⟨i, rfl⟩)
     · exact lex.monic_toMvPolynomial_iff.2 hr
-    · exact monic_X_sub_toMvPolynomial (Fin.castSucc_lt_last i) (q i)
+    · exact lex_monic_X_sub_toMvPolynomial (Fin.castSucc_lt_last i) (q i)
   refine ⟨(isGroebnerBasis_iff_forall_exists_degree_le_degree fun g hg _ ↦ ?_).2
     ⟨Set.insert_subset hrI (Set.range_subset_iff.2 hqI), fun p hp hp0 ↦ ?_⟩,
     fun g hg ↦ (hmonic g hg).ne_zero, hmonic, not_degree_le_lex_shape hq⟩
@@ -127,14 +129,20 @@ private theorem isReducedGroebnerBasis_lex_shape_of_le_natDegree
       rw [hdq i, Finsupp.single_le_iff]
       exact Nat.one_le_iff_ne_zero.2 hi
     · push Not at h
-      have hc := Finsupp.eq_single_last_of_forall_castSucc h
-      obtain ⟨s, hs, rfl⟩ := exists_toMvPolynomial_eq_of_degree_eq (fun b _ ↦ Fin.le_last b) hc
+      have hc : lex.degree p = Finsupp.single (Fin.last n) (lex.degree p (Fin.last n)) := by
+        refine Finsupp.support_subset_singleton.1 fun l hl ↦ ?_
+        rcases Fin.eq_castSucc_or_eq_last l with ⟨i, rfl⟩ | rfl
+        · exact absurd (h i) (Finsupp.mem_support_iff.1 hl)
+        · exact Finset.mem_singleton_self _
+      obtain ⟨s, hs, rfl⟩ :=
+        exists_toMvPolynomial_eq_of_lex_degree_eq_single (fun b _ ↦ Fin.le_last b) hc
       have hs0 : s ≠ 0 := by
         rintro rfl
         exact hp0 (map_zero _)
       refine ⟨_, Set.mem_insert _ _, (hmonic _ (Set.mem_insert _ _)).ne_zero, ?_⟩
       rw [hdr, hc, Finsupp.single_le_iff, Finsupp.single_eq_same]
       exact (hmin s hs0 hp).trans hs.le
+
 /-- If the class `x_n` of the last variable is integral and generates the quotient `A` by a proper
 ideal `I`, then `I` has a reduced lexicographic Gröbner basis in shape position, whose polynomial
 in `X_n` alone is the minimal polynomial of `x_n`, of degree `dim A`. -/
@@ -162,18 +170,19 @@ private theorem exists_isReducedGroebnerBasis_lex_shape_of_surjective
   choose p hp using fun i : Fin n ↦ hsurj (Ideal.Quotient.mk I (X i.castSucc))
   refine ⟨_, fun i ↦ p i %ₘ minpoly k (Ideal.Quotient.mk I (X (Fin.last n))), minpoly.monic hint,
     hdim, fun i ↦ hlt (p i), isReducedGroebnerBasis_lex_shape_of_le_natDegree (minpoly.monic hint)
-      (fun i ↦ hlt (p i)) (toMvPolynomial_mem_iff.2 (minpoly.aeval k _)) (fun i ↦ ?_)
-      fun s hs0 hs ↦ ?_⟩
-  · rw [X_sub_toMvPolynomial_mem_iff,
+      (fun i ↦ hlt (p i)) ?_ (fun i ↦ ?_) fun s hs0 hs ↦ ?_⟩
+  · rw [← Ideal.Quotient.eq_zero_iff_mem, Ideal.Quotient.mk_toMvPolynomial]
+    exact minpoly.aeval k _
+  · rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero, Ideal.Quotient.mk_toMvPolynomial,
       Polynomial.aeval_modByMonic_eq_self_of_root (minpoly.aeval k _), hp]
-  · exact Polynomial.natDegree_le_natDegree
-      (minpoly.degree_le_of_ne_zero k _ hs0 (toMvPolynomial_mem_iff.1 hs))
+  · rw [← Ideal.Quotient.eq_zero_iff_mem, Ideal.Quotient.mk_toMvPolynomial] at hs
+    exact Polynomial.natDegree_le_natDegree (minpoly.degree_le_of_ne_zero k _ hs0 hs)
 
 /-- **Ideals in shape position.** Let `I` be a proper ideal of `k[X_0, …, X_n]` with quotient `A`,
 and `x_n` the class of the last variable in `A`. Then `x_n` is integral over `k` and generates `A`
 as a `k`-algebra if and only if the reduced Gröbner basis of `I` for the lexicographic order
-`X_0 > ⋯ > X_n` is `{X_i - q_i(X_n) | i < n} ∪ {r(X_n)}` for a monic `r` of degree `dim A` and
-polynomials `q_i` of degree less than that of `r`. -/
+`X_0 > ⋯ > X_n` is `{X_i - q_i(X_n) | i < n} ∪ {r(X_n)}` for a monic `r` of natural degree `dim A`
+and polynomials `q_i` of natural degree less than that of `r`. -/
 theorem exists_isReducedGroebnerBasis_lex_shape_iff_isIntegral_and_aeval_mk_X_last_surjective
     (I : Ideal (MvPolynomial (Fin (n + 1)) k)) (hI : I ≠ ⊤) :
     (∃ (r : Polynomial k) (q : Fin n → Polynomial k),
@@ -185,21 +194,20 @@ theorem exists_isReducedGroebnerBasis_lex_shape_iff_isIntegral_and_aeval_mk_X_la
         I) ↔
       IsIntegral k (Ideal.Quotient.mk I (X (Fin.last n))) ∧
         Function.Surjective (Polynomial.aeval (R := k) (Ideal.Quotient.mk I (X (Fin.last n)))) := by
-  -- `Polynomial.toMvPolynomial i` is by definition `Polynomial.aeval (X i)`.
-  have hto : (Polynomial.aeval (X (Fin.last n)) :
-      Polynomial k →ₐ[k] MvPolynomial (Fin (n + 1)) k) = Polynomial.toMvPolynomial (Fin.last n) :=
-    rfl
-  simp only [hto]
+  simp only [Polynomial.aeval_X_eq_toMvPolynomial]
   constructor
   · rintro ⟨r, q, hr, -, -, hG⟩
     -- `r(X_n) ∈ I` with `r` monic makes `x_n` integral, and `X_i - q_i(X_n) ∈ I` says
     -- `x_i = q_i(x_n)`.
-    refine ⟨⟨r, hr, ?_⟩, (aeval_quotient_mk_X_surjective_iff I _).2 fun j ↦ ?_⟩
-    · rw [← Polynomial.aeval_def, ← toMvPolynomial_mem_iff]
+    refine ⟨⟨r, hr, ?_⟩, (aeval_surjective_iff_forall_quotient_mk_X_mem_range _).2 fun j ↦ ?_⟩
+    · rw [← Polynomial.aeval_def, ← Ideal.Quotient.mk_toMvPolynomial,
+        Ideal.Quotient.eq_zero_iff_mem]
       exact hG.isGroebnerBasis.subset (Set.mem_insert _ _)
     · rcases Fin.eq_castSucc_or_eq_last j with ⟨i, rfl⟩ | rfl
-      · exact ⟨q i, (X_sub_toMvPolynomial_mem_iff.1 (hG.isGroebnerBasis.subset
-          (Set.mem_insert_of_mem _ (Set.mem_range_self i)))).symm⟩
+      · have hi := hG.isGroebnerBasis.subset (Set.mem_insert_of_mem _ (Set.mem_range_self i))
+        rw [SetLike.mem_coe, ← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero,
+          Ideal.Quotient.mk_toMvPolynomial] at hi
+        exact ⟨q i, hi.symm⟩
       · exact ⟨Polynomial.X, Polynomial.aeval_X _⟩
   · rintro ⟨hint, hsurj⟩
     exact exists_isReducedGroebnerBasis_lex_shape_of_surjective hI hint hsurj

@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 public import TauCeti.Algebra.MvPolynomial.Variables
 public import TauCeti.Data.Finsupp.MonomialOrder.Refinement
 import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
+import TauCeti.Data.Finsupp.MonomialOrder.Basic
 
 /-!
 # Leading monomials for a monomial order
@@ -86,14 +87,13 @@ the images of the generators of the Lazard ring in a polynomial ring.
   exponent `Finsupp.single i p.natDegree` and leading coefficient `p.leadingCoeff`.
 * `MonomialOrder.coe_support_subset_of_lex_le`: monomials supported in an upper set of variables
   form a lower set for the lexicographic order.
-* `MonomialOrder.single_lex_lt_single_of_lt`: for the lexicographic order, every power of a
-  variable `Xⱼ` lies below every power `Xᵢ ^ d`, `d ≠ 0`, of a larger variable (`i < j`).
-* `MonomialOrder.exists_toMvPolynomial_eq_of_degree_eq`: for the lexicographic order, a polynomial
-  whose leading monomial is `Xⱼ ^ e` for the smallest variable `Xⱼ` is a polynomial of degree `e`
-  in `Xⱼ` alone.
-* `MonomialOrder.degree_X_sub_toMvPolynomial` and `MonomialOrder.monic_X_sub_toMvPolynomial`: for
-  the lexicographic order and `i < j`, the polynomial `Xᵢ - q(Xⱼ)` has leading monomial `Xᵢ` and is
-  monic.
+* `MonomialOrder.exists_toMvPolynomial_eq_of_lex_degree_eq_single`: for the lexicographic order,
+  a polynomial whose leading monomial is `Xⱼ ^ e` for the smallest variable `Xⱼ` is a polynomial
+  of natural degree `e` in `Xⱼ` alone.
+* `MonomialOrder.lex_degree_X_sub_toMvPolynomial` and
+  `MonomialOrder.lex_monic_X_sub_toMvPolynomial`: for the lexicographic order and `i < j`, the
+  polynomial `Xᵢ - q(Xⱼ)` is monic, and it has leading monomial `Xᵢ` when the coefficient ring is
+  nontrivial.
 * `MonomialOrder.weight_degree_weightRefinement`: the refined leading exponent has maximal
   weight. `MonomialOrder.degree_weightRefinement`, `MonomialOrder.leadingCoeff_weightRefinement`
   and `MonomialOrder.leadingTerm_weightRefinement` identify its leading data with those of the
@@ -562,8 +562,7 @@ theorem degree_toMvPolynomial (p : Polynomial R) (i : σ) :
   · simp
   apply m.toSyn.injective
   refine le_antisymm (m.degree_le_iff.2 fun c hc ↦ ?_) (m.le_degree ?_)
-  · rw [Polynomial.support_toMvPolynomial, Finset.mem_map] at hc
-    obtain ⟨e, he, rfl⟩ := hc
+  · obtain ⟨e, he, rfl⟩ := Polynomial.mem_support_toMvPolynomial.1 hc
     exact m.toSyn_monotone (Finsupp.single_mono (Polynomial.le_natDegree_of_mem_supp e he))
   · rw [MvPolynomial.mem_support_iff, Polynomial.coeff_toMvPolynomial_single]
     exact Polynomial.leadingCoeff_ne_zero.2 hp
@@ -607,18 +606,9 @@ theorem coe_support_subset_of_lex_le [LinearOrder σ] [WellFoundedGT σ] {s : Se
 
 variable [LinearOrder σ] [WellFoundedGT σ]
 
-/-- For the lexicographic order, every power of a variable `Xⱼ` lies below every power `Xᵢ ^ d`,
-`d ≠ 0`, of a larger variable `Xᵢ`, that is, one with `i < j`. -/
-theorem single_lex_lt_single_of_lt {i j : σ} (hij : i < j) (e : ℕ) {d : ℕ} (hd : d ≠ 0) :
-    Finsupp.single j e ≺[lex] Finsupp.single i d := by
-  rw [lex_lt_iff, Finsupp.Lex.lt_iff]
-  refine ⟨i, fun l hl ↦ ?_, ?_⟩
-  · simp [hl.ne', (hl.trans hij).ne']
-  · simpa [hij.ne'] using Nat.pos_of_ne_zero hd
-
 /-- For the lexicographic order, a polynomial whose leading exponent is `Finsupp.single j e`, for
-the smallest variable `Xⱼ`, is a polynomial of degree `e` in `Xⱼ` alone. -/
-theorem exists_toMvPolynomial_eq_of_degree_eq [CommSemiring R] {j : σ} (hj : IsMax j)
+the smallest variable `Xⱼ`, is a polynomial of natural degree `e` in `Xⱼ` alone. -/
+theorem exists_toMvPolynomial_eq_of_lex_degree_eq_single [CommSemiring R] {j : σ} (hj : IsMax j)
     {p : MvPolynomial σ R} {e : ℕ} (hp : lex.degree p = Finsupp.single j e) :
     ∃ s : Polynomial R, s.natDegree = e ∧ s.toMvPolynomial j = p := by
   -- The monomials below a power of `Xⱼ` are powers of `Xⱼ`, so `p` is renamed from one variable.
@@ -641,15 +631,17 @@ theorem exists_toMvPolynomial_eq_of_degree_eq [CommSemiring R] {j : σ} (hj : Is
 
 variable [CommRing R]
 
-/-- For the lexicographic order and `i < j`, the leading exponent of `Xᵢ - q(Xⱼ)` is that of
-`Xᵢ`. -/
-theorem degree_X_sub_toMvPolynomial [Nontrivial R] {i j : σ} (hij : i < j) (q : Polynomial R) :
+/-- For the lexicographic order, `i < j` and a nontrivial coefficient ring, the leading exponent of
+`Xᵢ - q(Xⱼ)` is that of `Xᵢ`. -/
+@[simp]
+theorem lex_degree_X_sub_toMvPolynomial [Nontrivial R] {i j : σ} (hij : i < j) (q : Polynomial R) :
     lex.degree (X i - q.toMvPolynomial j) = Finsupp.single i 1 := by
   have hlt := single_lex_lt_single_of_lt hij q.natDegree one_ne_zero
   rw [degree_sub_of_lt (by simpa [degree_X] using hlt), degree_X]
 
 /-- For the lexicographic order and `i < j`, the polynomial `Xᵢ - q(Xⱼ)` is monic. -/
-theorem monic_X_sub_toMvPolynomial {i j : σ} (hij : i < j) (q : Polynomial R) :
+@[simp]
+theorem lex_monic_X_sub_toMvPolynomial {i j : σ} (hij : i < j) (q : Polynomial R) :
     lex.Monic (X i - q.toMvPolynomial j) := by
   nontriviality R
   have hlt := single_lex_lt_single_of_lt hij q.natDegree one_ne_zero
