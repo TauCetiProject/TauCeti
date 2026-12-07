@@ -189,16 +189,18 @@ theorem apply_eq_zero_of_mem_ker_of_comp_augmentation {V S k : Type*} [CommSemir
 /-- If `ε : A →ₐ[R] R` is an augmentation and `φ : A →ₐ[R] B` is an `R`-algebra map with
 `RingHom.ker ε ≤ RingHom.ker φ`, then `φ` factors as `(Algebra.ofId R B).comp ε`. -/
 theorem eq_ofId_comp_of_ker_le {R A B : Type*} [CommSemiring R] [Ring A] [Algebra R A]
-    [Ring B] [Algebra R B] (ε : A →ₐ[R] R) {φ : A →ₐ[R] B}
+    [Semiring B] [Algebra R B] (ε : A →ₐ[R] R) {φ : A →ₐ[R] B}
     (h_ker : RingHom.ker ε ≤ RingHom.ker φ) :
     φ = (Algebra.ofId R B).comp ε := by
   ext a
   have h_zero : φ (a - algebraMap R A (ε a)) = 0 :=
     RingHom.mem_ker.mp (h_ker (ε.sub_algebraMap_apply_mem_ker a))
-  simpa [sub_eq_zero] using h_zero
+  calc φ a = φ ((a - algebraMap R A (ε a)) + algebraMap R A (ε a)) := by rw [sub_add_cancel]
+    _ = 0 + algebraMap R B (ε a) := by rw [map_add, h_zero, AlgHom.commutes]
+    _ = (Algebra.ofId R B).comp ε a := by simp
 
 /-- Two augmentations `ε₁, ε₂ : A →ₐ[R] R` with `RingHom.ker ε₁ ≤ RingHom.ker ε₂` are equal. -/
-theorem eq_of_ker_le_ker {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+theorem eq_of_ker_le_ker {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
     (ε₁ : A →ₐ[R] R) {ε₂ : A →ₐ[R] R} (h_ker : RingHom.ker ε₁ ≤ RingHom.ker ε₂) :
     ε₁ = ε₂ := by
   simpa [Algebra.ofId_self] using (ε₁.eq_ofId_comp_of_ker_le h_ker).symm
