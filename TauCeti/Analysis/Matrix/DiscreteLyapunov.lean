@@ -38,9 +38,9 @@ positive definiteness.
 
 * `Matrix.isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul`: if `A` is positive
   semidefinite and `A - Gᴴ * A * G` is positive definite, then `G ^ k → 0`.
-* `Matrix.eq_zero_of_isTopologicallyNilpotent_of_conjTranspose_mul_mul_eq`: if `G ^ k → 0`, then
+* `IsTopologicallyNilpotent.eq_zero_of_conjTranspose_mul_mul_eq`: if `G ^ k → 0`, then
   `Gᴴ * S * G = S` forces `S = 0`, over any Hausdorff topological star semiring.
-* `Matrix.posDef_of_isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul`: conversely, if
+* `IsTopologicallyNilpotent.posDef_of_posDef_sub_conjTranspose_mul_mul`: conversely, if
   `G ^ k → 0` and `A - Gᴴ * A * G` is positive definite, then `A` is positive definite.
 
 ## References
@@ -84,7 +84,7 @@ theorem isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul [DecidableE
   exact hG.tendsto_re_dotProduct_mulVec_nhds_zero_iff.1 hsum.tendsto_atTop_zero
 
 /-- If the powers of `G` tend to zero, then the only matrix `S` with `Gᴴ * S * G = S` is zero. -/
-theorem eq_zero_of_isTopologicallyNilpotent_of_conjTranspose_mul_mul_eq {R : Type*}
+theorem _root_.IsTopologicallyNilpotent.eq_zero_of_conjTranspose_mul_mul_eq {R : Type*}
     [Semiring R] [StarRing R] [TopologicalSpace R] [IsTopologicalSemiring R]
     [ContinuousStar R] [T2Space R] [DecidableEq ι] {G S : Matrix ι ι R}
     (hG : IsTopologicallyNilpotent G) (hS : Gᴴ * S * G = S) : S = 0 := by
@@ -110,12 +110,12 @@ theorem eq_zero_of_isTopologicallyNilpotent_of_conjTranspose_mul_mul_eq {R : Typ
 powers of `G` tend to zero and `A - Gᴴ * A * G` is positive definite, then `A` is positive
 definite. No separate Hermitian or positive semidefinite hypothesis on `A` is needed: that `A` is
 Hermitian is part of the conclusion. -/
-theorem posDef_of_isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul [DecidableEq ι]
+theorem _root_.IsTopologicallyNilpotent.posDef_of_posDef_sub_conjTranspose_mul_mul [DecidableEq ι]
     {A G : Matrix ι ι 𝕜} (hG : IsTopologicallyNilpotent G) (hP : (A - Gᴴ * A * G).PosDef) :
     A.PosDef := by
   -- The skew part `Aᴴ - A` satisfies `Gᴴ * (Aᴴ - A) * G = Aᴴ - A`, so it is zero.
   have hA : A.IsHermitian := by
-    refine sub_eq_zero.1 (eq_zero_of_isTopologicallyNilpotent_of_conjTranspose_mul_mul_eq hG ?_)
+    refine sub_eq_zero.1 (hG.eq_zero_of_conjTranspose_mul_mul_eq ?_)
     have h := hP.isHermitian.eq
     simp only [conjTranspose_sub, conjTranspose_mul, conjTranspose_conjTranspose,
       Matrix.mul_assoc] at h

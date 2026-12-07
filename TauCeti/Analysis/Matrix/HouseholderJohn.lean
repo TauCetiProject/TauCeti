@@ -34,7 +34,7 @@ is invertible, so `A - Gᴴ * A * G` is positive definite, and the powers of `G`
 `Matrix.isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul`. Conversely, if the powers
 of `G` tend to zero, then `Q = 1 - G` is invertible, `A - Gᴴ * A * G` is again positive definite,
 and `A` is positive definite by
-`Matrix.posDef_of_isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul`.
+`IsTopologicallyNilpotent.posDef_of_posDef_sub_conjTranspose_mul_mul`.
 
 For a positive definite matrix `A` with diagonal part `D`, the Jacobi splitting `M = D`,
 `N = D - A` has `Mᴴ + N = 2 • D - A`, and the splitting `2 • D - A = D - (A - D)` has
@@ -119,7 +119,7 @@ theorem isTopologicallyNilpotent_inv_mul_iff_posDef {A M N : Matrix ι ι 𝕜} 
     rw [sub_conjTranspose_inv_mul_mul_mul_inv_mul hAMN hM hA]
     exact hMN.conjTranspose_mul_mul_same (mulVec_injective_of_isUnit hu)
   refine ⟨fun hG ↦ ?_, fun hA' ↦ ?_⟩
-  · refine posDef_of_isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul hG (hP ?_)
+  · refine hG.posDef_of_posDef_sub_conjTranspose_mul_mul (hP ?_)
     rw [hQ]
     exact hG.isUnit_one_sub_of_isOpenUnits
   · exact isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul hA'.posSemidef
