@@ -28,9 +28,11 @@ so its mass under `κ x` is at most the latter section's mass under `η y`.
 measurable section-mass functions. The layer-cake comparison `TauCeti.StochasticLE.lintegral_le`
 then orders their integrals, giving the comparison of composition-product measures.
 
-Products of ordered laws, and hence nondecreasing measurable functions of independent ordered
-random variables (with `TauCeti.StochasticLE.map`), are `TauCeti.StochasticLE.prod` and
-`TauCeti.StochasticLE.pi`.
+Products of ordered laws are compared by `TauCeti.StochasticLE.prod` and
+`TauCeti.StochasticLE.pi`. Consequently, for two finite families of real random variables,
+each independent within itself, coordinatewise stochastic comparison of their marginal laws
+implies stochastic comparison of the output laws under the same measurable coordinatewise
+nondecreasing function (`TauCeti.StochasticLE.map`; Shaked–Shanthikumar, Theorem 1.A.3(b), p. 6).
 
 ## Main results
 
@@ -38,7 +40,8 @@ random variables (with `TauCeti.StochasticLE.map`), are `TauCeti.StochasticLE.pr
 
 ## References
 
-* M. Shaked and J. G. Shanthikumar, *Stochastic Orders*, Springer, 2007, Theorem 6.B.3, p. 268.
+* M. Shaked and J. G. Shanthikumar, *Stochastic Orders*, Springer, 2007,
+  Theorem 1.A.3(b), p. 6, and Theorem 6.B.3, p. 268.
 -/
 
 public section
@@ -52,8 +55,7 @@ preorder and measurable open sets, and let `μ₁ ≤st ν₁` with `μ₁` inne
 Let `κ`, `η` be kernels from `α` into a preordered measurable space `β`, with `η` s-finite,
 such that `κ x ≤st η y` whenever `x ≤ y`. Then `μ₁ ⊗ₘ κ ≤st ν₁ ⊗ₘ η` for the product order
 on `α × β`. If `μ₁` or `κ` is not s-finite, the left composition-product is zero and the
-comparison is trivial; otherwise its mass on a measurable set is the integral of the section
-masses. -/
+comparison is trivial. -/
 theorem StochasticLE.compProd {α β : Type*} [TopologicalSpace α]
     [MeasurableSpace α] [OpensMeasurableSpace α] [Preorder α] [OrderClosedTopology α]
     [MeasurableSpace β] [Preorder β] {μ₁ ν₁ : Measure α} [μ₁.InnerRegular] [SFinite ν₁]
