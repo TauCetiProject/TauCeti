@@ -415,18 +415,9 @@ theorem cutoffPushforwardSchwartz_cutoffFrameCoeff_complexification
   · simp [hφ]
   -- On the support of `φ`, the point `e⁻¹ y` lies in the base set of `t` and `ρ = 1` there.
   have hx : e.symm y ∈ t.baseSet := ht (e.map_target (φ.tsupport_subset (subset_tsupport _ hφ)))
-  have hx' : e.symm y ∈ t.complexification.baseSet := by simpa using hx
-  rw [hρφ y (subset_tsupport _ hφ), one_smul, LinearMap.coe_toContinuousLinearMap',
-    Module.Basis.coord_isBaseChange_basis_complexification,
-    ← t.complexification.coe_continuousLinearEquivAt_eq hx',
-    ← t.coe_continuousLinearEquivAt_eq hx]
-  have hre : (t.complexification.continuousLinearEquivAt ℂ _ hx' (u (e.symm y))).re =
-      t.continuousLinearEquivAt ℝ _ hx (realPart _ (u (e.symm y))) := by
-    simp [t.continuousLinearEquivAt_complexification hx]
-  have him : (t.complexification.continuousLinearEquivAt ℂ _ hx' (u (e.symm y))).im =
-      t.continuousLinearEquivAt ℝ _ hx (imaginaryPart _ (u (e.symm y))) := by
-    simp [t.continuousLinearEquivAt_complexification hx]
-  rw [hre, him, Complex.real_smul]
+  rw [hρφ y (subset_tsupport _ hφ), one_smul, LinearMap.coe_toContinuousLinearMap']
+  simp only [Module.Basis.coord_apply, Module.Basis.repr_isBaseChange_basis_complexification,
+    t.continuousLinearMapAt_complexification ℂ hx, Complex.real_smul]
   push_cast
   ring
 
@@ -463,36 +454,24 @@ theorem sectionComplexCutoffPullback_ofContDiff_eq_sum_smul_cutoffFrameSection
       Trivialization.continuousLinearMapAt_symmL _ hxt']
   have hc' (r : ℝ) (v : Complexification F) : t.complexification.continuousLinearMapAt ℂ x
       (r • t.complexification.symm x v) = (r : ℂ) • v := by
-    rw [← algebraMap_smul ℂ r (t.complexification.symm x v), map_smul, hc]
-    rfl
-  -- The real and imaginary parts of the coordinates in `t ⊗ ℂ` are the coordinates in `t` of the
-  -- real and imaginary parts.
-  have hre (w : ℂ ⊗[ℝ] V x) : (t.complexification.continuousLinearMapAt ℂ x w).re =
-      t.continuousLinearMapAt ℝ x (realPart _ w) := by
-    rw [← t.complexification.coe_continuousLinearEquivAt_eq hxt',
-      ← t.coe_continuousLinearEquivAt_eq hxt]
-    simp [t.continuousLinearEquivAt_complexification hxt]
-  have him (w : ℂ ⊗[ℝ] V x) : (t.complexification.continuousLinearMapAt ℂ x w).im =
-      t.continuousLinearMapAt ℝ x (imaginaryPart _ w) := by
-    rw [← t.complexification.coe_continuousLinearEquivAt_eq hxt',
-      ← t.coe_continuousLinearEquivAt_eq hxt]
-    simp [t.continuousLinearEquivAt_complexification hxt]
+    rw [← algebraMap_smul ℂ r (t.complexification.symm x v), map_smul, hc, Complex.coe_algebraMap]
   rw [← Module.Basis.coord_apply, ← Module.Basis.coord_apply]
   simp only [map_sum, map_smul, Trivialization.cutoffFrameSection_apply,
     Trivialization.coe_continuousLinearEquivAt_eq, hc', Module.Basis.coord_apply,
     Module.Basis.repr_self, ContMDiffMap.coe_ofContDiff, smul_eq_mul,
     e.complexCutoffPullback_apply_of_mem he _ _ hx]
-  rw [← Module.Basis.coord_apply, Module.Basis.coord_isBaseChange_basis_complexification, hre, him,
+  rw [Module.Basis.repr_isBaseChange_basis_complexification,
+    t.continuousLinearMapAt_complexification ℂ hxt,
     OpenPartialHomeomorph.realPart_sectionComplexCutoffPullback_apply_of_mem he t ht b θ _ hx,
     OpenPartialHomeomorph.imaginaryPart_sectionComplexCutoffPullback_apply_of_mem he t ht b θ _ hx,
     Trivialization.continuousLinearMapAt_symmL _ hxt,
     Trivialization.continuousLinearMapAt_symmL _ hxt]
-  simp only [map_sum, map_smul, Module.Basis.coord_apply, Module.Basis.repr_self,
-    Finsupp.single_apply, ContMDiffMap.coe_ofContDiff, smul_eq_mul, mul_ite, mul_one, mul_zero]
+  simp only [map_sum, map_smul, Module.Basis.repr_self, Finsupp.single_apply,
+    ContMDiffMap.coe_ofContDiff, mul_ite, mul_one, mul_zero]
   by_cases hθ : θ (e x) = 0
   · simp [hθ]
   have hρx : ρ x = 1 := by simpa [e.left_inv hx] using hρθ (e x) (subset_tsupport _ hθ)
-  apply Complex.ext <;> simp [hρx]
+  apply Complex.ext <;> simp [hρx, Finsupp.single_apply]
 
 end OpenPartialHomeomorph
 

@@ -42,11 +42,13 @@ conjugating with the coordinates in `b_ℂ`.
 **The parametrix**, in the namespace `TauCeti`:
 `exists_sectionChartSobolevExtension_comp_sectionChartSobolevQuantization_sub_smul_eq_add`.
 With `G(z) : H^r(M; ℂ ⊗ V) → H^{r + 2}(M; ℂ ⊗ V)` the chart quantization of the conjugated symbols
-`Qᵢ(z) = ψᵢ Bₙ,ᵢ(z)` through the `φᵢ` and `θᵢ`, there are remainder symbols `Tᵢ(z)` of order `-N`
-such that, with `R(z) : H^r(M; ℂ ⊗ V) → H^{r + N}(M; ℂ ⊗ V)` their chart quantization through the
-`ψᵢ` and `θᵢ`, for every real `r`:
+`Qᵢ(z) = ψᵢ Bₙ,ᵢ(z)` through the `φᵢ` and `θᵢ`, for `N ≥ 1` there are remainder symbols `Tᵢ(z)` of
+order `-N` such that, with `R(z) : H^r(M; ℂ ⊗ V) → H^{r + N}(M; ℂ ⊗ V)` their chart quantization
+through the `ψᵢ` and `θᵢ`, for every real `r`:
 
-* `(P - z) G(z) = 1 + R(z)` for every spectral parameter `z` in a set `Λ` as above, where
+* `(P - z) G(z) = 1 + R(z)` for every spectral parameter `z` in an open set `Λ` contained in a half
+  plane `Re z ≤ r₀` with `8 r₀ ≤ 1` and `4 r₀ ≤ μ`, where `μ > 0` bounds the principal symbols of
+  `P` read in the charts from below, as in the smooth-section theorem, and where
   `P : H^{r + 2}(M; ℂ ⊗ V) → H^r(M; ℂ ⊗ V)` is the extension of `P`
   (`TauCeti.sectionChartSobolevExtension`);
 * the operators `R(z)` are bounded uniformly in `z ∈ Λ`;
@@ -117,17 +119,6 @@ variable {e : OpenPartialHomeomorph M (CoordinateSpace n)}
   (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
   (t : Trivialization F (π F V)) [MemTrivializationAtlas t] (ht : e.source ⊆ t.baseSet)
 
-/-- The entries of a matrix symbol `a`, conjugated by the coordinates in `b_ℂ`, along the basis
-`b_ℂ` are its matrix entries. -/
-private theorem map_map_entryMap {m : ℝ} (a : Symbol n (ι → ℂ) (ι → ℂ) m) (l k : ι) :
-    (a.map Ψ).map (Symbol.entryMap ((bℂ).coord l).toContinuousLinearMap ((bℂ) k)) =
-      a.map (Symbol.entryMap ((Pi.basisFun ℂ ι).coord l).toContinuousLinearMap
-        (Pi.basisFun ℂ ι k)) := by
-  classical
-  refine Symbol.ext (funext fun p ↦ ContinuousLinearMap.ext fun c ↦ ?_)
-  simp [Symbol.coefficient_map, Symbol.entryMap_apply, Finsupp.single_eq_pi_single,
-    Finsupp.single_apply]
-
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **Entrywise chart quantization in the complexified frame.** If `ρ = 1` on `e⁻¹(supp φ)` and on
 `e⁻¹(supp θ)`, quantizing the entries along `b_ℂ` of a matrix symbol `a` conjugated by the
@@ -156,15 +147,19 @@ private theorem sum_sum_complexCutoffPullback_smul_cutoffFrameSection {m : ℝ}
   congr 2
   ext y
   simp only [ContMDiffMap.coe_ofContDiff, ContMDiffMap.coe_sum, Finset.sum_apply,
-    map_map_entryMap,
+    Symbol.map_arrowCongr_map_entryMap_basis,
     cutoffPushforwardSchwartz_cutoffFrameCoeff_complexification he t ht b φ hρ hρφ]
   have := Symbol.apply_quantizeSchwartzValue_eq_sum a (Pi.basisFun ℂ ι)
     ((Pi.basisFun ℂ ι).coord l).toContinuousLinearMap
     (e.sectionComplexCutoffPushforwardSchwartz he t ht b φ u) y
   simp only [LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply,
     Pi.basisFun_repr] at this
+  -- The coordinates in the standard basis of `ℂ^ι` are the projections.
+  have hproj (k : ι) : ((Pi.basisFun ℂ ι).coord k).toContinuousLinearMap =
+      ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : ι ↦ ℂ) k :=
+    ContinuousLinearMap.ext fun c ↦ by simp
   rw [this]
-  rfl
+  simp only [hproj]
 
 
 end Chart
@@ -289,34 +284,6 @@ private theorem exists_forall_norm_sectionChartSobolevQuantization_map_le {α : 
   refine (Symbol.seminorm_map_le (ContinuousLinearMap.opNorm_nonneg _) hΨ _ _ _ _).trans ?_
   gcongr
   exact hC ⟨a, ha, rfl⟩
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- **Continuity in the spectral parameter.** For parameter-dependent matrix symbols `Bᵢ` of order
-`m` vanishing at the positions outside compact sets `Kᵢ`, and `m < m'`, the chart quantizations on
-the Sobolev scale of `ℂ ⊗ V` of their symbols `Bᵢ(z)` conjugated by the coordinates in `b_ℂ`,
-followed by the inclusion `H^{r - m} ⊆ H^{r - m'}`, depend continuously on `z ∈ Λ`. -/
-private theorem continuousOn_sectionChartSobolevInclusion_comp_sectionChartSobolevQuantization_map
-    {Λ : Opens ℂ} {m : ℝ} (B : κ → ParameterSymbol n Λ (ι → ℂ) (ι → ℂ) m) {m' : ℝ} (h : m < m')
-    (hB : ∀ z i, ((B i).toSymbol z).HasCompactSpatialSupport) (K : κ → Compacts (CoordinateSpace n))
-    (hBK : ∀ i z, ∀ x ∉ K i, ∀ ξ, ((B i).toSymbol z).coefficient (x, ξ) = 0) (r : ℝ) :
-    ContinuousOn (fun z ↦ sectionChartSobolevInclusion he φ (fun i ↦ (t i).complexification) ρ hρ
-      bℂ (sub_le_sub_left h.le r) ∘L sectionChartSobolevQuantization he φ
-        (fun i ↦ (t i).complexification) ρ hρ bℂ he φ (fun i ↦ (t i).complexification) ρ hρ bℂ
-        he θ φ (fun i ↦ (t i).complexification) ρ hρ (fun i ↦ (t i).complexification) ρ hρ
-        (fun i ↦ ((B i).toSymbol z).map Ψ) (fun i ↦ (hB z i).map _) r) Λ := by
-  have hK (z : ℂ) (i : κ) (x : CoordinateSpace n) (hx : x ∉ K i) (ξ : CoordinateSpace n) :
-      ((Symbol.inclusion h.le ((B i).toSymbol z)).map Ψ).coefficient (x, ξ) = 0 :=
-    Symbol.coefficient_map_eq_zero_of_coefficient_eq_zero _
-      (by rw [Symbol.coefficient_inclusion]; exact hBK i z x hx ξ)
-  -- Viewed as symbols of order `m'`, the conjugated `Bᵢ(z)` depend continuously on `z ∈ Λ`.
-  refine (continuousOn_sectionChartSobolevQuantization he φ _ ρ hρ _ he φ _ ρ hρ _ he θ φ _ ρ hρ
-    _ ρ hρ (fun z i ↦ Symbol.hasCompactSpatialSupport_iff.2 ⟨_, (K i).isCompact, hK z i⟩) K
-    (fun z _ ↦ hK z) (fun i ↦ (Symbol.continuous_map _).comp_continuousOn
-      ((B i).continuousOn_inclusion_toSymbol h)) r).congr fun z _ ↦ ?_
-  rw [sectionChartSobolevInclusion_comp_sectionChartSobolevQuantization he φ _ ρ hρ _ he φ _ ρ hρ
-    _ he θ φ _ ρ hρ _ ρ hρ h.le _ (fun i ↦ (hB z i).map _)
-    (fun i ↦ ((hB z i).map _).inclusion h.le) r]
-  simp only [Symbol.map_inclusion]
 
 open ParameterSymbol in
 /-- **Seeley's resolvent parametrix on the Sobolev scale of a vector bundle.** Let `P` be a real
@@ -451,8 +418,8 @@ theorem exists_sectionChartSobolevExtension_comp_sectionChartSobolevQuantization
     refine ⟨C, ?_⟩
     rintro _ ⟨z, hz, rfl⟩
     simpa [hT', show z ∈ Λ from hz] using hC ⟨⟨z, hz⟩, rfl⟩
-  · exact continuousOn_sectionChartSobolevInclusion_comp_sectionChartSobolevQuantization_map b
-      he t hρ B (by norm_num) hQ Kψ (fun i z ↦ hBψ i z) r
+  · exact continuousOn_sectionChartSobolevInclusion_comp_sectionChartSobolevQuantization_toSymbol
+      he φ _ ρ hρ _ he φ _ ρ hρ _ he θ φ _ ρ hρ _ ρ hρ B Ψ (by norm_num) hQ Kψ (fun i z ↦ hBψ i z) r
   · -- On smooth sections this is the parametrix identity on `M`.
     have hTz : T' z = fun i ↦ T i z := funext fun i ↦ by simp [hT', hz]
     simp only [hTz]
