@@ -108,6 +108,13 @@ def totalGrading : Γ → Submodule R ((S : Finset ι) → C S) :=
   Graded.piShift Cg fun S ↦ (#S : ℤ) • e
 
 omit [Fintype ι] in
+variable (Cg e) in
+/-- The total grading is the weighted product grading `TauCeti.Graded.piShift` for the weights
+`S ↦ |S| • e`, so the generic `piShift` API applies to it. -/
+theorem totalGrading_def : totalGrading Cg e = Graded.piShift Cg fun S ↦ (#S : ℤ) • e :=
+  (rfl)
+
+omit [Fintype ι] in
 @[simp]
 theorem mem_totalGrading {k : Γ} {x : (S : Finset ι) → C S} :
     x ∈ totalGrading Cg e k ↔ ∀ S, x S ∈ Cg S (k + (#S : ℤ) • e) :=
@@ -171,7 +178,7 @@ theorem isHomogeneous_arrow_of_covBy (hH : H.IsGraded Cg e) {S T : Finset ι} (h
 grading. -/
 theorem isHomogeneous_vertexDifferential (hH : H.IsGraded Cg e) :
     H.vertexDifferential.IsHomogeneous (totalGrading Cg e) (totalGrading Cg e) (-e) := by
-  rw [vertexDifferential_def]
+  rw [vertexDifferential_def, totalGrading_def]
   exact LinearMap.isHomogeneous_piMap_piShift hH.isHomogeneous_arrow_self
 
 end IsGraded
