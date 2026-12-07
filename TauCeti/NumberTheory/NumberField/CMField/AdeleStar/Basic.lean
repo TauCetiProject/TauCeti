@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Star.Subsemiring
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import TauCeti.NumberTheory.NumberField.CMType.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.CMField.ConjCompletion
+public import TauCeti.NumberTheory.NumberField.CMField.FractionalIdeal
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
@@ -69,7 +70,9 @@ infinite adeles only needs `E` to be an algebraic CM field.
 * `IsDedekindDomain.FiniteAdeleRing.star_unit_eq_map`: conjugation on finite ideles is
   `Units.map` of the finite adele equivalence induced by `complexConj`.
 * `IsDedekindDomain.FiniteAdeleRing.star_mem_toFractionalIdeal_iff`: conjugation transports
-  membership in the fractional ideal of a finite idele.
+  membership in the fractional ideal of a finite idele, and
+  `IsDedekindDomain.FiniteAdeleRing.toFractionalIdeal_star`: the fractional ideal of `conj a` is
+  the conjugate of that of `a`.
 * `IsDedekindDomain.FiniteAdeleRing.unitsProj_star_eq_one_iff`: the corresponding criterion
   for a conjugate finite idele to have component `1` at a place, via `coe_unitsProj_apply`.
 * `IsDedekindDomain.finiteAdeleExtension_star`: extension of finite adeles commutes with star.
@@ -247,6 +250,18 @@ theorem star_mem_toFractionalIdeal_iff {a : 𝔸ᶠ[E]ˣ} {x : E} :
     mem_finiteAdelicIdeal_iff (star a) rfl, mem_finiteAdelicIdeal_iff a rfl]
   simpa only [star_mul', ← algebraMap_star_comm, Units.coe_star_inv] using
     (star_mem_integralAdeles_iff (a := (↑a⁻¹ : 𝔸ᶠ[E]) * algebraMap E 𝔸ᶠ[E] x))
+
+open scoped nonZeroDivisors in
+/-- The fractional ideal of the conjugate of a finite idele is the conjugate of its fractional
+ideal. -/
+@[simp]
+theorem toFractionalIdeal_star (a : 𝔸ᶠ[E]ˣ) :
+    (toFractionalIdeal (star a) : FractionalIdeal (𝓞 E)⁰ E) =
+      TauCeti.NumberField.IsCMField.conjugateFractionalIdeal E (toFractionalIdeal a) := by
+  ext x
+  have h := star_mem_toFractionalIdeal_iff (a := a) (x := complexConj E x)
+  rwa [star_eq_complexConj, complexConj_apply_apply,
+    ← TauCeti.NumberField.IsCMField.mem_conjugateFractionalIdeal_iff] at h
 
 /-- **Conjugation of finite adeles at a place.** The component at the conjugate place `conj w` of
 the conjugate of a finite adele `a` is the image of the component `a_w` under the isomorphism
