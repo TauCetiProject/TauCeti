@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Cohomology.Kronecker.ModTwo
 public import TauCeti.AlgebraicTopology.DGLocalSystem.RankOne
 public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.TorusClass
 public import TauCeti.Data.ZMod.IntUnitsPower
@@ -26,7 +27,11 @@ coefficients in any commutative ring `R`. For `c = ⟨w₂(TQ), -⟩` this is th
 degree-zero twist `η₀ = σ ⊗ ev₀^*(o_Q^{-1}) ⊗ ev₀^*(o_Q^{-w})` of Barraud–Damian–Humilière–Oancea
 (§§1.5 and 4.1), which enters their Viterbo isomorphism with DG coefficients for `T^*Q`; the
 other two factors are `TauCeti.RankOneLocalSystem.viterboOrientationTwist`. The sign only depends
-on `c` through its values on torus classes.
+on `c` through its values on torus classes. A mod-two class `w ∈ H²(Q; 𝔽₂)` gives such a `c`, the
+evaluation `⟨w, ρ -⟩` of `w` on the reduction modulo two of integral classes
+(`TopCat.modTwoKronecker`), and its torus sign is natural in `w`: pulling back along the free loop
+map of `f : P → Q` gives the torus sign of `f^*w`
+(`TauCeti.RankOneLocalSystem.pullback_map_torusSign_modTwoKronecker`).
 
 The torus sign is additive in `c`: `σ_{c + c'} = σ_c ⊗ σ_{c'}` and `σ_0 = 1`
 (`TauCeti.RankOneLocalSystem.torusSign_add`, `TauCeti.RankOneLocalSystem.torusSign_zero`), and it is
@@ -75,6 +80,8 @@ singular torus class `TauCeti.freeLoopTorusClassHom` is.
   loop.
 * `TauCeti.MooreFreeLoopSpace.torusSignCharacter_comp_mapOfEq`,
   `TauCeti.RankOneLocalSystem.pullback_map_torusSign`: it is natural under free loop maps.
+* `TauCeti.RankOneLocalSystem.pullback_map_torusSign_modTwoKronecker`: the torus sign of a mod-two
+  class pulls back to the torus sign of the pulled-back class.
 
 ## References
 
@@ -238,6 +245,20 @@ theorem pullback_map_torusSign {P : Type} [TopologicalSpace P] (f : C(P, Q))
         (ModuleCat.of ℤ ℤ)).map (TopCat.ofHom f)).hom.toAddMonoidHom) γ :=
   RankOneLocalSystem.ext <| MonoidHom.ext fun Λ ↦ by
     simp [torusSign_ρ_apply, torusClassHom_map f hf]
+
+open CategoryTheory MonoidalCategory in
+/-- **The torus sign of a mod-two class is natural under free loop maps**: for a class
+`w ∈ H²(Q; 𝔽₂)`, such as the second Stiefel–Whitney class of a manifold, the pullback along the
+free loop map of `f : P → Q` of the torus sign of `⟨w, ρ -⟩` (`TopCat.modTwoKronecker`) is the torus
+sign of `⟨f^*w, ρ -⟩`. -/
+theorem pullback_map_torusSign_modTwoKronecker {P : Type} [TopologicalSpace P] (f : C(P, Q))
+    (w : (TopCat.of Q).singularCohomology (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2)
+      (𝟙_ (ModuleCat.{0} (ZMod 2))) 2)
+    {γ : MooreFreeLoopSpace P} {δ : MooreFreeLoopSpace Q} (hf : map f γ = δ) :
+    pullback (map f) hf (torusSign R ((TopCat.of Q).modTwoKronecker 2 w) δ) =
+      torusSign R ((TopCat.of P).modTwoKronecker 2
+        (TopCat.singularCohomologyMap (TopCat.ofHom f) 2 w)) γ := by
+  rw [pullback_map_torusSign, TopCat.modTwoKronecker_singularCohomologyMap]
 
 /-- **The torus sign is defined over `ℤ`**: extending its coefficients along a ring homomorphism
 `φ : R →+* R'` gives the torus sign with coefficients in `R'`. -/
