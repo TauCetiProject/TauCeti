@@ -88,15 +88,12 @@ theorem isPositiveDefiniteSub_fourierInv_of_nonneg {f : V → ℂ} (hn : ∀ x, 
     rw [Real.fourierInv_eq_fourier_neg, fourier_eq_integral_fourierAtom_mul]
     congr 1
     funext x
-    rw [mul_comm, fourierAtom_apply, fourierAtom_apply,
-      inner_neg_right, inner_neg_right, real_inner_comm x v]
+    simp only [fourierAtom_eq_fourierChar, inner_neg_right]
+    rw [real_inner_comm x v, mul_comm]
   rw [funext heq]
   apply isPositiveDefiniteSub_integral
   · intro x
-    have hp := (continuous_and_isPositiveDefiniteSub_fourierAtom (-x)).2
-    have hswap (v : V) : fourierAtom v (-x) = fourierAtom (-x) v := by
-      rw [fourierAtom_apply, fourierAtom_apply, real_inner_comm v (-x)]
-    simpa only [hswap] using hp.const_mul (hn x)
+    exact (IsPositiveDefiniteSub.of_posSemidef (posSemidef_fourierAtom (-x))).const_mul (hn x)
   · intro v
     refine (hi.fourierChar_smul (φ := fun x ↦ -⟪v, -x⟫) (by fun_prop)).congr
       (ae_of_all _ fun x ↦ ?_)
@@ -138,16 +135,21 @@ theorem ae_exists_fourier_fst_of_isPositiveDefiniteSub {C : V × W → ℂ} (hc 
   let e := WithLp.addEquiv 2 (V × W)
   let G : WithLp 2 (V × W) → ℂ := C ∘ e
   let P (ξ : V) (u : W) := 𝓕 (fun h ↦ C (h, u)) ξ
-  have hGc : Continuous G := hc.comp (WithLp.prod_continuous_ofLp 2 V W)
-  have hGi : Integrable G := (WithLp.volume_preserving_ofLp V W).integrable_comp_of_integrable hi
+  have hGc : Continuous G := by
+    simpa only [G, e, Function.comp_def, WithLp.addEquiv_apply] using
+      hc.comp (WithLp.prod_continuous_ofLp 2 V W)
+  have hGi : Integrable G := by
+    simpa only [G, e, Function.comp_def, WithLp.addEquiv_apply] using
+      (WithLp.volume_preserving_ofLp V W).integrable_comp_of_integrable hi
   have hG (ξ : V) (τ : W) : 𝓕 G (e.symm (ξ, τ)) = 𝓕 (P ξ) τ :=
     Real.fourier_comp_addEquiv_symm_apply hi ξ τ
-  have hpd : IsPositiveDefiniteSub G := h.comp_addMonoidHom e.toAddMonoidHom
+  have hpd : IsPositiveDefiniteSub G := (e.isPositiveDefiniteSub_comp_iff).mpr h
   have hint := integrable_fourier_of_posSemidef G hpd.posSemidef hGi hGc
   have hprod : Integrable (fun q : V × W ↦ 𝓕 G (e.symm q))
       ((volume : Measure V).prod (volume : Measure W)) := by
     rw [← Measure.volume_eq_prod]
-    exact (WithLp.volume_preserving_toLp V W).integrable_comp_of_integrable hint
+    simpa only [e, WithLp.addEquiv_symm_apply, Function.comp_def] using
+      (WithLp.volume_preserving_toLp V W).integrable_comp_of_integrable hint
   filter_upwards [hprod.prod_right_ae] with ξ hξ
   have hfft : Integrable (𝓕 (P ξ)) := hξ.congr <| ae_of_all _ (hG ξ)
   have hn (τ : W) : 0 ≤ 𝓕 (P ξ) τ := by
@@ -167,8 +169,12 @@ theorem isPositiveDefiniteSub_of_ae_exists_fourier_fst {C : V × W → ℂ} (hc 
     IsPositiveDefiniteSub C := by
   let e := WithLp.addEquiv 2 (V × W)
   let G : WithLp 2 (V × W) → ℂ := C ∘ e
-  have hGc : Continuous G := hc.comp (WithLp.prod_continuous_ofLp 2 V W)
-  have hGi : Integrable G := (WithLp.volume_preserving_ofLp V W).integrable_comp_of_integrable hi
+  have hGc : Continuous G := by
+    simpa only [G, e, Function.comp_def, WithLp.addEquiv_apply] using
+      hc.comp (WithLp.prod_continuous_ofLp 2 V W)
+  have hGi : Integrable G := by
+    simpa only [G, e, Function.comp_def, WithLp.addEquiv_apply] using
+      (WithLp.volume_preserving_ofLp V W).integrable_comp_of_integrable hi
   have hneg (τ : W) : ∀ᵐ ξ : V, 0 ≤ 𝓕 G (e.symm (ξ, τ)) := by
     filter_upwards [h] with ξ hξ
     obtain ⟨F, hFc, hF, heq⟩ := hξ
@@ -176,18 +182,17 @@ theorem isPositiveDefiniteSub_of_ae_exists_fourier_fst {C : V × W → ℂ} (hc 
       ((Real.fourier_comp_addEquiv_symm_apply hi ξ τ).trans (Real.fourier_congr_ae heq τ)).symm
   -- a continuous function that is nonnegative almost everywhere is nonnegative
   have hpt (τ : W) (ξ : V) : 0 ≤ 𝓕 G (e.symm (ξ, τ)) := by
-    have hcont : Continuous (fun ξ : V ↦ 𝓕 G (e.symm (ξ, τ))) :=
-      hGi.continuous_fourier.comp ((WithLp.prod_continuous_toLp 2 V W).comp
-        (continuous_id.prodMk continuous_const))
+    have hcont : Continuous (fun ξ : V ↦ 𝓕 G (e.symm (ξ, τ))) := by
+      simpa only [e, WithLp.addEquiv_symm_apply, Function.comp_def, id_eq] using
+        hGi.continuous_fourier.comp ((WithLp.prod_continuous_toLp 2 V W).comp
+          (continuous_id.prodMk continuous_const))
     exact (Continuous.ae_le_iff_le volume continuous_const hcont).mp (hneg τ) ξ
   have hGpd : IsPositiveDefiniteSub G := by
     apply isPositiveDefiniteSub_of_fourier_nonneg hGi hGc
     intro w
     have h := hpt (e w).2 (e w).1
     rwa [Prod.mk.eta, e.symm_apply_apply] at h
-  convert hGpd.comp_addMonoidHom e.symm.toAddMonoidHom using 1
-  funext x
-  simp only [G, Function.comp_apply, AddEquiv.coe_toAddMonoidHom, e.apply_symm_apply]
+  exact (e.isPositiveDefiniteSub_comp_iff).mp hGpd
 
 /-- **Partial-Fourier criterion** on a product: a continuous integrable `C` on `V × W` is
 positive definite if and only if, for almost every `ξ`, the partial Fourier transform

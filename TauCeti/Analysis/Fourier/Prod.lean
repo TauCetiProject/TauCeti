@@ -28,8 +28,10 @@ either composite of the two is the full transform `𝓕 f`
 `Real.fourier_eq_partialFourierSnd_partialFourierFst`), so that the two partial transforms commute
 (`Real.partialFourierFst_partialFourierSnd_comm`). On the plain product `E × D`, the transform
 of an integrable function in the first variable at a fixed frequency is integrable in the second
-(`Real.integrable_fourier_fst`), and the transform of such a function transported to
-`WithLp 2 (E × D)` is the iterated transform (`Real.fourier_comp_addEquiv_symm_apply`). A partial
+(`Real.integrable_fourier_fst`, and `Real.integrable_fourier_snd` for the other order), and the
+transform of such a function transported to `WithLp 2 (E × D)` is the iterated transform
+(`Real.fourier_comp_addEquiv_symm_apply`, and `Real.fourier_comp_addEquiv_symm_apply_snd` for the
+other order). A partial
 transform sends a tensor product to the tensor product with the transformed factor
 (`Real.partialFourierSnd_prod_smul`). For complete `F`, applied twice it reflects its own
 variable at a point (`Real.partialFourierSnd_partialFourierSnd`) by Fourier inversion on the fibre
@@ -224,17 +226,42 @@ theorem integrable_fourier_fst {C : E × D → F} (hC : Integrable C) (ξ : E) :
     exact hC.fourierChar_smul (by fun_prop)
   simpa only [fourier_eq] using h.integral_prod_right
 
+/-- For an integrable `C` on `E × D`, the Fourier transform in the second variable at a fixed
+frequency `η` is integrable as a function of the first variable. -/
+theorem integrable_fourier_snd {C : E × D → F} (hC : Integrable C) (η : D) :
+    Integrable (fun x ↦ 𝓕 (fun y ↦ C (x, y)) η) := by
+  have h : Integrable (fun q : E × D ↦ 𝐞 (-⟪q.2, η⟫) • C q)
+      ((volume : Measure E).prod (volume : Measure D)) := by
+    rw [Measure.volume_eq_prod] at hC
+    exact hC.fourierChar_smul (by fun_prop)
+  simpa only [fourier_eq] using h.integral_prod_left
+
 /-- For an integrable `C` on `E × D`, the Fourier transform of `C` transported to the Euclidean
 product `WithLp 2 (E × D)`, at `(ξ, η)`, is the iterated transform: in the first variable at `ξ`,
 then in the second at `η`. -/
 theorem fourier_comp_addEquiv_symm_apply {C : E × D → F} (hC : Integrable C) (ξ : E) (η : D) :
     𝓕 (C ∘ WithLp.addEquiv 2 (E × D)) ((WithLp.addEquiv 2 (E × D)).symm (ξ, η)) =
       𝓕 (fun y ↦ 𝓕 (fun x ↦ C (x, y)) ξ) η := by
-  have hi : Integrable (C ∘ WithLp.addEquiv 2 (E × D)) :=
-    (WithLp.volume_preserving_ofLp E D).integrable_comp_of_integrable hC
+  have hi : Integrable (C ∘ WithLp.addEquiv 2 (E × D)) := by
+    simpa only [Function.comp_def, WithLp.addEquiv_apply] using
+      (WithLp.volume_preserving_ofLp E D).integrable_comp_of_integrable hC
   simpa only [partialFourierSnd_apply, partialFourierFst_apply, toLp_fst, toLp_snd,
     Function.comp_apply, WithLp.addEquiv_apply, WithLp.addEquiv_symm_apply, ofLp_toLp] using
     congrFun (fourier_eq_partialFourierSnd_partialFourierFst hi) (toLp 2 (ξ, η))
+
+/-- For an integrable `C` on `E × D`, the Fourier transform of `C` transported to the Euclidean
+product `WithLp 2 (E × D)`, at `(ξ, η)`, is the iterated transform: in the second variable at `η`,
+then in the first at `ξ`. -/
+theorem fourier_comp_addEquiv_symm_apply_snd {C : E × D → F} (hC : Integrable C)
+    (ξ : E) (η : D) :
+    𝓕 (C ∘ WithLp.addEquiv 2 (E × D)) ((WithLp.addEquiv 2 (E × D)).symm (ξ, η)) =
+      𝓕 (fun x ↦ 𝓕 (fun y ↦ C (x, y)) η) ξ := by
+  have hi : Integrable (C ∘ WithLp.addEquiv 2 (E × D)) := by
+    simpa only [Function.comp_def, WithLp.addEquiv_apply] using
+      (WithLp.volume_preserving_ofLp E D).integrable_comp_of_integrable hC
+  simpa only [partialFourierSnd_apply, partialFourierFst_apply, toLp_fst, toLp_snd,
+    Function.comp_apply, WithLp.addEquiv_apply, WithLp.addEquiv_symm_apply, ofLp_toLp] using
+    congrFun (fourier_eq_partialFourierFst_partialFourierSnd hi) (toLp 2 (ξ, η))
 
 variable [CompleteSpace F]
 

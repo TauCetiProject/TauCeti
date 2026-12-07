@@ -78,6 +78,11 @@ theorem fourierAtom_apply (q : V) (v : V) :
   norm_num [Complex.ofReal_mul, Complex.ofReal_neg]
   ring
 
+/-- Fourier atoms are symmetric in their frequency and evaluation arguments over a real
+inner product space. -/
+theorem fourierAtom_comm (q v : V) : fourierAtom q v = fourierAtom v q := by
+  simp only [fourierAtom_eq_fourierChar, real_inner_comm]
+
 /-- A Fourier atom at the zero frequency is `1`.
 
 Not a `@[simp]` lemma: `simp` already proves it through `fourierAtom_apply`, and the simpNF
@@ -256,7 +261,7 @@ definite. -/
 theorem continuous_and_isPositiveDefiniteSub_fourierAtom (ξ : V) :
     Continuous (fun v => fourierAtom v ξ) ∧ IsPositiveDefiniteSub (fun v => fourierAtom v ξ) := by
   have h : (fun v => fourierAtom v ξ) = fourierAtom ξ :=
-    funext fun v => by simp only [fourierAtom, real_inner_comm]
+    funext fun v => fourierAtom_comm v ξ
   rw [h]
   exact ⟨continuous_fourierAtom ξ, .of_posSemidef (posSemidef_fourierAtom ξ)⟩
 

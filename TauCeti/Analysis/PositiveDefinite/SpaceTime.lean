@@ -20,6 +20,7 @@ import TauCeti.Analysis.Bochner.Fourier.Criterion
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.HausdorffBernsteinWidder
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.Power
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
+import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.PositiveDefinite.CompletelyMonotone
 import TauCeti.Analysis.PositiveDefinite.Integral
 
@@ -85,12 +86,10 @@ theorem isPositiveDefiniteSub_iff_forall_exp_mul
         ((Real.exp (-a * ‖z.1‖ - b * |z.2|) * C z : ℝ) : ℂ) := by
   constructor
   · intro h a b ha hb
-    have hsp := (isPositiveDefiniteSub_exp_neg_mul_norm (E := EuclideanSpace ℝ (Fin d))
-      ha.le).comp_addMonoidHom (AddMonoidHom.fst (EuclideanSpace ℝ (Fin d)) ℝ)
-    have htm := (isPositiveDefiniteSub_exp_neg_mul_norm (E := ℝ) hb.le).comp_addMonoidHom
-      (AddMonoidHom.snd (EuclideanSpace ℝ (Fin d)) ℝ)
-    simpa only [AddMonoidHom.coe_fst, AddMonoidHom.coe_snd, Real.norm_eq_abs,
-      sub_eq_add_neg, neg_mul, Real.exp_add, ofReal_mul] using (hsp.mul htm).mul h
+    have hsp := isPositiveDefiniteSub_exp_neg_mul_norm (E := EuclideanSpace ℝ (Fin d)) ha.le
+    have htm := isPositiveDefiniteSub_exp_neg_mul_norm (E := ℝ) hb.le
+    simpa only [Real.norm_eq_abs, sub_eq_add_neg, neg_mul, Real.exp_add, ofReal_mul] using
+      (hsp.mul_comp_fst_snd htm).mul h
   · intro h
     -- Use TauCeti's pointwise-limit theorem as both damping parameters tend to zero.
     apply IsPositiveDefiniteSub.of_tendsto (l := 𝓝[>] (0 : ℝ)) (F := fun a z ↦
@@ -103,18 +102,6 @@ theorem isPositiveDefiniteSub_iff_forall_exp_mul
       simpa only [neg_zero, zero_mul, sub_zero, Real.exp_zero, one_mul] using
         (hcont.continuousAt (x := (0 : ℝ))).tendsto.mono_left
           (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
-
-/-- Convert the spatial Fourier integral from angular to ordinary frequency. -/
-private theorem angularSpatialFourier_eq_fourier {C : EuclideanSpace ℝ (Fin d) × ℝ → ℝ}
-    (ξ : EuclideanSpace ℝ (Fin d)) (u : ℝ) :
-    (∫ h : EuclideanSpace ℝ (Fin d), exp (-(⟪h, (2 * Real.pi) • ξ⟫ : ℂ) * I) * C (h, u)) =
-      𝓕 (fun h : EuclideanSpace ℝ (Fin d) ↦ (C (h, u) : ℂ)) ξ := by
-  rw [fourier_eq_integral_fourierAtom_mul]
-  apply integral_congr_ae <| ae_of_all _ fun h ↦ ?_
-  rw [fourierAtom_apply, real_inner_smul_right, ofReal_mul]
-  push_cast
-  congr 2
-  ring
 
 /-- **The Cressie–Huang criterion**: a continuous integrable real `C` on `ℝ^d × ℝ` is positive
 definite if and only if, for almost every `ω`, the spatial Fourier transform
@@ -138,10 +125,8 @@ theorem isPositiveDefiniteSub_iff_ae_spatialFourier
     rcases hξ with ⟨F, hFc, hFpd, hF⟩
     refine ⟨F, hFc, hFpd, ?_⟩
     filter_upwards [hF] with u hu
-    have he : (2 * Real.pi) • ((2 * Real.pi)⁻¹ • ξ) = ξ := by
-      rw [smul_smul, mul_inv_cancel₀ hpos.ne', one_smul]
-    rw [← he, angularSpatialFourier_eq_fourier]
-    exact hu
+    simpa only [smul_eq_mul, neg_mul] using
+      (integral_exp_smul_eq_fourier (fun h ↦ (C (h, u) : ℂ)) ξ).trans hu
   · intro h
     have hscale := Measure.quasiMeasurePreserving_smul
       (volume : Measure (EuclideanSpace ℝ (Fin d))) hpos.ne'
@@ -149,8 +134,10 @@ theorem isPositiveDefiniteSub_iff_ae_spatialFourier
     rcases hξ with ⟨F, hFc, hFpd, hF⟩
     refine ⟨F, hFc, hFpd, ?_⟩
     filter_upwards [hF] with u hu
-    rw [← angularSpatialFourier_eq_fourier]
-    exact hu
+    have he := integral_exp_smul_eq_fourier (fun h ↦ (C (h, u) : ℂ)) ((2 * Real.pi) • ξ)
+    simp only [smul_smul, inv_mul_cancel₀ hpos.ne', one_smul, smul_eq_mul] at he
+    apply he.symm.trans
+    simpa only [neg_mul] using hu
 
 /-- The spatial Gaussian Fourier integral with a Bernstein function in the temporal factor. -/
 private theorem isPositiveDefiniteSub_integral_gaussian {ψ : ℝ → ℝ}
@@ -182,9 +169,9 @@ private theorem isPositiveDefiniteSub_integral_gaussian {ψ : ℝ → ℝ}
       congr 1
       push_cast
       ring
-    simpa only [exp_add, AddMonoidHom.coe_fst, AddMonoidHom.coe_snd] using
-      (htm.comp_addMonoidHom (AddMonoidHom.snd (EuclideanSpace ℝ (Fin d)) ℝ)).mul
-        (hsp.comp_addMonoidHom (AddMonoidHom.fst (EuclideanSpace ℝ (Fin d)) ℝ))
+    convert hsp.mul_comp_fst_snd htm using 1
+    funext z
+    rw [exp_add, mul_comm]
   · intro z
     exact GaussianFourier.integrable_cexp_neg_mul_sq_norm_add
       (by simpa only [ofReal_re] using hψpos (z.2 ^ 2) (sq_nonneg z.2)) _ _
@@ -211,18 +198,12 @@ private theorem isPositiveDefiniteSub_gneiting_gaussian {ψ : ℝ → ℝ}
     ring
   have hc : (Real.pi / (b : ℂ)) ^ ((d : ℂ) / 2) =
       ((Real.pi / b) ^ ((d : ℝ) / 2) : ℝ) := by
-    rw [ofReal_cpow (by positivity : 0 ≤ Real.pi / b), ofReal_div, ofReal_div, ofReal_natCast]
-    norm_num
-  rw [he, hc, ← ofReal_exp, ← ofReal_mul, ← ofReal_mul]
-  apply congrArg Complex.ofReal
-  have hnum : b ^ (-(d : ℝ) / 2) =
-      Real.pi ^ (-(d : ℝ) / 2) * (Real.pi / b) ^ ((d : ℝ) / 2) := by
-    rw [neg_div, Real.div_rpow Real.pi_pos.le hb.le, Real.rpow_neg Real.pi_pos.le,
-      Real.rpow_neg hb.le]
-    field_simp [(Real.rpow_pos_of_pos Real.pi_pos ((d : ℝ) / 2)).ne',
-      (Real.rpow_pos_of_pos hb ((d : ℝ) / 2)).ne']
-  rw [← mul_assoc]
-  exact congrArg (· * Real.exp (-(‖z.1‖ ^ 2 / b * r))) hnum
+    simpa using (ofReal_cpow (by positivity : 0 ≤ Real.pi / b) ((d : ℝ) / 2)).symm
+  simp only [he, hc, ← ofReal_exp, ← ofReal_mul, ofReal_inj]
+  dsimp only [b] at *
+  simp only [neg_div, Real.div_rpow Real.pi_pos.le hb.le,
+    Real.rpow_neg Real.pi_pos.le, Real.rpow_neg hb.le]
+  field_simp
 
 /-- **Gneiting's construction**: for `φ` continuous completely monotone, `ψ` continuous and
 positive on `[0, ∞)` and differentiable on `(0, ∞)` with completely monotone derivative, and
