@@ -139,8 +139,7 @@ instance isHausdorff_span_p : IsHausdorff (Ideal.span {(p : 𝕎 k)}) (𝕎 k) w
     rw [mul_comm, zero_coeff]
     exact mul_pow_charP_coeff_zero u (Nat.lt_succ_self n)
 
-/-- Any ring homomorphism `ℤ_[p] →+* W(k)` equals `padicConstants p k`, because both agree modulo
-`p ^ (n + 1)` for every `n` and `W(k)` is `p`-adically separated in characteristic `p`. -/
+/-- Any ring homomorphism `ℤ_[p] →+* W(k)` equals `padicConstants p k`. -/
 theorem ringHom_eq_padicConstants (f : ℤ_[p] →+* 𝕎 k) : f = padicConstants p k :=
   PadicInt.ringHom_eq_of_isHausdorff f (padicConstants p k)
 
