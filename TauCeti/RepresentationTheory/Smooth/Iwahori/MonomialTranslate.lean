@@ -30,8 +30,6 @@ an exponent `ℓ : V →ₗ[R] W` for `I₁` and the dominant diagonal submonoid
   `ρ (diagGL s * permutationGL σ) y` for every dominant `d`.
 * `Representation.IsExponent.map_apply_diagGL_mul_permutationGL`: when `ξ` extends to a character
   `ξ' : (m → Kˣ) →* R`, `ℓ (ρ (diagGL t * permutationGL σ) y) = ξ' t • ℓ (ρ (permutationGL σ) y)`.
-* `TauCeti.mem_map_iwahoriOne_of_mem_map_parahoricSubgroup_toDual`: an element of the
-  `OrderDual.toDual`-parahoric subgroup with diagonal entries `≡ 1` mod `𝔪` lies in `I₁`.
 
 ## References
 
@@ -170,16 +168,3 @@ theorem IsExponent.map_apply_diagGL_mul_permutationGL
   simpa [smul_smul, ← map_mul] using congrArg (ξ' d⁻¹ • ·) hmul
 
 end Representation
-
-/-- Every element of `TauCeti.parahoricSubgroup OrderDual.toDual (IsLocalRing.maximalIdeal A)` in
-`GL m K` whose diagonal entries satisfy `A.valuation (g i i - 1) < 1` lies in the pro-`p` Iwahori
-subgroup `I₁`. -/
-theorem TauCeti.mem_map_iwahoriOne_of_mem_map_parahoricSubgroup_toDual {K m : Type*} [Field K]
-    [Fintype m] [LinearOrder m] (A : ValuationSubring K) {g : GL m K}
-    (hg : g ∈ (TauCeti.parahoricSubgroup (fun i : m ↦ OrderDual.toDual i)
-      (IsLocalRing.maximalIdeal A)).map (GeneralLinearGroup.map (algebraMap A K)))
-    (hdiag : ∀ i : m, A.valuation ((g : Matrix m m K) i i - 1) < 1) :
-    g ∈ (TauCeti.iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) := by
-  obtain ⟨h1, hlow, _⟩ := (TauCeti.mem_map_parahoricSubgroup_iff A).mp hg
-  exact (TauCeti.mem_map_iwahoriOne_iff A).mpr
-    ⟨h1, fun i j hji ↦ hlow i j (OrderDual.toDual_lt_toDual.mpr hji), hdiag⟩

@@ -23,7 +23,8 @@ representation `ρ` of `GL_m(K)` with `I₁` compact of invertible pro-order and
 
 * `Representation.IsExponent.map_apply_permutationGL_eq_zero_of_map_eq_zero`: under
   `[NoZeroSMulDivisors R W]`, vanishing of `ℓ` on a permutation translate `ρ (permutationGL σ) x`
-  of a unit-diagonal eigenvector `x` when `ℓ x = 0`.
+  of a unit-diagonal eigenvector `x` that is scaled by `σ` whenever `σ` preserves `ξ` on
+  single-coordinate unit diagonals, when `ℓ x = 0`.
 * `Representation.IsExponent.eventually_map_apply_diagGL_pow_eq_zero`: for each
   `z ∈ ρ.cyclicSubrepresentation x`, `ℓ (ρ (diagGL (s ^ n)) z) = 0` for all sufficiently large `n`.
 * `Representation.IsExponent.map_eq_zero_of_mem_cyclicSubrepresentation_iwahoriOne`: vanishing of
