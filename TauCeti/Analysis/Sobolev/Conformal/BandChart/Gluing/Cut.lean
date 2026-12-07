@@ -608,6 +608,43 @@ private theorem slowCutoff_two_mul_props {c L : ℝ} (hc : 0 < c)
   · refine (abs_deriv_slowCutoff_le h2c hL s).trans (le_of_eq_of_le ?_ (le_max_right _ _))
     field_simp
 
+/-- **The reading along the chart.** If `r √ρ ≥ 1` beyond the height `a`, sections of `U` are
+read along a `C²` chart leaving every compact subset of `U` with the cutoff `χ = β_{c}`, for
+`c = 2 (|a| + 1)`, which vanishes below `c / 2 ≥ a`, where `r √ρ` may be small, and is locally `1`
+beyond `c`. The reading is a bounded operator `y₀` whose jet coefficient and norm are bounded by
+the same constant `K`. -/
+private theorem exists_restrictH1_cutoff (hρm : Measurable ρ) (hφ : ContDiff ℝ 2 Φ.chart)
+    (hφK : ∀ K ⊆ U, IsCompact K → ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → Φ.chart ζ ∉ K) {a : ℝ}
+    (hρ : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ))) :
+    ∃ c : ℝ, ∃ χ : ℝ → ℝ, 0 < c ∧ a ≤ c ∧ (∀ s, c < s → χ =ᶠ[𝓝 s] fun _ ↦ 1) ∧
+      MemLp (Φ.restrictCoeff (V := V) ρ χ) ∞ stripMeasure ∧
+      ∃ K, 0 ≤ K ∧ (∀ ζ, ‖Φ.restrictCoeff (V := V) ρ χ ζ‖ ≤ K) ∧
+      ∃ y₀ : ConformalSobolev.H1 V U ρ →L[ℝ] CylinderSobolev.H1 V,
+        (∀ x, (y₀ x : Lp (V × V × V) 2 stripMeasure) =
+          Φ.restrict ρ χ (x : Lp (V × V × V) 2 (volume.restrict U))) ∧
+        ∀ x, ‖y₀ x‖ ≤ K * ‖x‖ := by
+  obtain ⟨L, hL⟩ := Real.smoothTransition.exists_forall_norm_deriv_le
+  obtain ⟨c, hc⟩ : ∃ c, c = |a| + 1 := ⟨_, rfl⟩
+  have hc0 : 0 < c := hc ▸ by positivity
+  have hac : a ≤ c := hc ▸ by linarith [le_abs_self a]
+  obtain ⟨hχs, hχ1, hχB, hχB'⟩ := slowCutoff_two_mul_props hc0 hL
+  have hrc : ∀ ζ : ℝ × ℝ, ζ.1 ∈ tsupport (slowCutoff (2 * c)) →
+      1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)) := fun ζ hζ ↦ hρ ζ (hac.trans (hχs hζ))
+  have hend : ∀ K ⊆ U, IsCompact K → ∃ N, ∀ ζ : ℝ × ℝ, N ≤ |ζ.1| →
+      slowCutoff (2 * c) ζ.1 = 0 ∨ Φ.chart ζ ∉ K := by
+    intro K hKU hK
+    obtain ⟨N₀, hN₀⟩ := hφK K hKU hK
+    refine ⟨max N₀ 0, fun ζ hζ ↦ ?_⟩
+    rcases le_or_gt 0 ζ.1 with h0 | h0
+    · exact Or.inr (hN₀ ζ (by rw [abs_of_nonneg h0] at hζ; exact (le_max_left _ _).trans hζ))
+    · exact Or.inl (slowCutoff_eq_zero (by linarith) (by linarith))
+  exact ⟨2 * c, slowCutoff (2 * c), by linarith, by linarith, hχ1,
+    Φ.memLp_restrictCoeff hρm ((contDiff_slowCutoff _).of_le one_le_two) one_pos hrc hχB hχB',
+    max 1 (L / c) * (1⁻¹ + 2), by positivity, Φ.norm_restrictCoeff_le one_pos hrc hχB hχB',
+    Φ.restrictH1 hρm hφ (contDiff_slowCutoff (2 * c)) hend one_pos hrc hχB hχB',
+    fun x ↦ Φ.coe_restrictH1 hρm hφ _ hend one_pos hrc hχB hχB' x,
+    Φ.norm_restrictH1_apply_le hρm hφ _ hend one_pos hrc hχB hχB'⟩
+
 /-- **The kernel of a cylinder operator glued into the end of an operator on a band-chart domain is
 at most as large as the kernels of the pieces.** Let `Φ` be a conformal band chart of a domain `U`
 of the plane, whose chart `φ` is `C²` and leaves every compact subset of `U` as `s → +∞`, and let
@@ -677,32 +714,8 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le (hρm : 
             (CylinderSobolev.H1 V).subtypeL).coprod ι₂).ker := by
   obtain ⟨L, hL⟩ := Real.smoothTransition.exists_forall_norm_deriv_le
   have hτ0 : 0 ≤ τ := (norm_nonneg _).trans (hτ 0)
-  -- Sections of `U` are read along the chart with the cutoff `χ = β_{2c}`, `c = |a| + 1`, which
-  -- vanishes below `c ≥ a`, where `r √ρ` may be small, and is `1` beyond `2c`.
-  obtain ⟨c, hc⟩ : ∃ c, c = |a| + 1 := ⟨_, rfl⟩
-  have hc0 : 0 < c := hc ▸ by positivity
-  have hac : a ≤ c := hc ▸ by linarith [le_abs_self a]
-  obtain ⟨hχs, hχ1, hχB, hχB'⟩ := slowCutoff_two_mul_props hc0 hL
-  have hrc : ∀ ζ : ℝ × ℝ, ζ.1 ∈ tsupport (slowCutoff (2 * c)) →
-      1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)) := fun ζ hζ ↦ hρ ζ (hac.trans (hχs hζ))
-  have hend : ∀ K ⊆ U, IsCompact K → ∃ N, ∀ ζ : ℝ × ℝ, N ≤ |ζ.1| →
-      slowCutoff (2 * c) ζ.1 = 0 ∨ Φ.chart ζ ∉ K := by
-    intro K hKU hK
-    obtain ⟨N₀, hN₀⟩ := hφK K hKU hK
-    refine ⟨max N₀ 0, fun ζ hζ ↦ ?_⟩
-    rcases le_or_gt 0 ζ.1 with h0 | h0
-    · exact Or.inr (hN₀ ζ (by rw [abs_of_nonneg h0] at hζ; exact (le_max_left _ _).trans hζ))
-    · exact Or.inl (slowCutoff_eq_zero (by linarith) (by linarith))
-  obtain ⟨K, hK⟩ : ∃ K, K = max 1 (L / c) * (1⁻¹ + 2) := ⟨_, rfl⟩
-  have hK0 : 0 ≤ K := hK ▸ by positivity
-  set y₀ : ConformalSobolev.H1 V U ρ →L[ℝ] CylinderSobolev.H1 V :=
-    Φ.restrictH1 hρm hφ (contDiff_slowCutoff (2 * c)) hend one_pos hrc hχB hχB'
-  have hχN : MemLp (Φ.restrictCoeff (V := V) ρ (slowCutoff (2 * c))) ∞ stripMeasure :=
-    Φ.memLp_restrictCoeff hρm ((contDiff_slowCutoff _).of_le one_le_two) one_pos hrc hχB hχB'
-  have hχK : ∀ ζ, ‖Φ.restrictCoeff (V := V) ρ (slowCutoff (2 * c)) ζ‖ ≤ K :=
-    hK ▸ Φ.norm_restrictCoeff_le one_pos hrc hχB hχB'
-  have hy₀K : ∀ x, ‖y₀ x‖ ≤ K * ‖x‖ := hK ▸ Φ.norm_restrictH1_apply_le hρm hφ _ hend one_pos hrc
-    hχB hχB'
+  obtain ⟨c, χ, hc0, hac, hχ1, hχN, K, hK0, hχK, y₀, hy₀, hy₀K⟩ :=
+    Φ.exists_restrictH1_cutoff (V := V) hρm hφ hφK hρ
   -- Opaque names for the constants keep the arithmetic away from the operator norms.
   obtain ⟨K₁, hK₁⟩ : ∃ K, K = ‖Q₁‖ := ⟨_, rfl⟩
   obtain ⟨K₂, hK₂⟩ : ∃ K', K' = K * ((τ + 1) * ‖Q₂‖) := ⟨_, rfl⟩
@@ -720,7 +733,7 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le (hρm : 
   have hε₀0 : 0 < ε₀ := hε₀ ▸ by positivity
   obtain ⟨T₁, hT₁⟩ := eventually_atTop.1 (Metric.tendstoUniformlyOn_iff.1 hMG ε₀ hε₀0)
   obtain ⟨T₂, hT₂⟩ := eventually_atBot.1 (Metric.tendstoUniformlyOn_iff.1 hNG ε₀ hε₀0)
-  refine ⟨δ, hδ0, max (max (4 * c + 1) (2 * T)) (max (max (2 * T₁) (-T₂))
+  refine ⟨δ, hδ0, max (max (2 * c + 1) (2 * T)) (max (max (2 * T₁) (-T₂))
     (max (2 * L) (8 * L * (K * K₁ * B + K₂ * B') + 1))), fun R hR M' hM' hcore hend' ↦ ?_⟩
   simp only [ge_iff_le, max_le_iff] at hR
   obtain ⟨⟨hRc, hRT⟩, ⟨hRT₁, hRT₂⟩, hRL, hRB⟩ := hR
@@ -729,9 +742,8 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le (hρm : 
   have hGN := Φ.ae_norm_comp_transferCoeff_sub_le hβ1 hτ (M := M) hR0 (by linarith) hRT₁ hRT₂
     hδ0.le hT₁ hT₂ hcore hend'
   refine Φ.finiteDimensional_and_finrank_ker_endGluing_le_of_small hTr hβN hτ hβ1 hρ hχ1 hχN hK0
-    hχK (fun x ↦ Φ.coe_restrictH1 hρm hφ _ hend one_pos hrc hχB hχB' x) hy₀K hR0 (by linarith)
-    (by linarith) hRT hβ (abs_deriv_slowCutoff_le hR0 hL) hδ0.le (by positivity) hB0 hB'0 hM hM'
-    hN hMB hNB hι₁ hι₂ hcore hGN hQ₁ hQ₂ ?_
+    hχK hy₀ hy₀K hR0 (by linarith) (by linarith) hRT hβ (abs_deriv_slowCutoff_le hR0 hL) hδ0.le
+    (by positivity) hB0 hB'0 hM hM' hN hMB hNB hι₁ hι₂ hcore hGN hQ₁ hQ₂ ?_
   rw [← hK₁, ← hK₂]
   exact cut_arith hK₁0 hK₂0 hτ0 hR0 hδ hε₀ hRB
 

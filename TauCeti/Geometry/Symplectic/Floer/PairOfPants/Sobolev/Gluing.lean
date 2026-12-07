@@ -68,40 +68,6 @@ variable {V W S₁ S₂ : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup W] [NormedSpace ℝ W]
   [NormedAddCommGroup S₁] [NormedSpace ℝ S₁] [NormedAddCommGroup S₂] [NormedSpace ℝ S₂]
 
-/-- **The coefficient field of the glued operator on the neck of the end `q`.** Where the slow
-cutoff is nonzero, the coefficient field of `D'` read along the end chart is within
-`δ (τ + 1) + 2 ε₀` of the translated cylinder field: beyond `R` by hypothesis, and between `R / 2`
-and `R` because there `M'` is within `δ` of `M`, whose reading is within `ε₀` of the common limit
-`G`, as is the translated cylinder field. This is
-`TauCeti.ConformalBandChart.ae_norm_comp_transferCoeff_sub_le` for the far-end transfer of the end
-`q`. -/
-theorem ae_norm_comp_transferCoeff_sub_le {q : Puncture}
-    {M M' : ℝ × ℝ → V × V × V →L[ℝ] W} {N : ℝ × ℝ → V × V × V →L[ℝ] W}
-    {G : ℝ → V × V × V →L[ℝ] W} {R δ ε₀ τ T₁ T₂ : ℝ} (hR : 4 ≤ R) (hRT₁ : 2 * T₁ ≤ R)
-    (hRT₂ : -T₂ ≤ R) (hδ : 0 ≤ δ)
-    (hτ : ∀ ζ,
-      ‖(positiveEndBandChart q).transferCoeff (V := V) cylindricalWeight (endCutoff q 1) ζ‖ ≤ τ)
-    (hT₁ : ∀ s ≥ T₁, ∀ t ∈ Icc (0 : ℝ) 1, dist (G t)
-      ((M (positiveEndChart q (s, t))).comp
-          ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) (s, t))) < ε₀)
-    (hT₂ : ∀ s ≤ T₂, ∀ t ∈ Icc (0 : ℝ) 1, dist (G t) (Function.curry N s t) < ε₀)
-    (hcore : ∀ᵐ z ∂(volume.restrict thricePuncturedSphereReal),
-      (positiveEndCoord q z).1 < R → ‖M' z - M z‖ ≤ δ)
-    (hend : ∀ᵐ ζ ∂stripMeasure, R ≤ ζ.1 →
-      ‖(M' (positiveEndChart q ζ)).comp
-          ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ) -
-        N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) :
-    ∀ᵐ ζ ∂stripMeasure, slowCutoff R ζ.1 ≠ 0 →
-      ‖(M' (positiveEndChart q ζ)).comp
-          ((positiveEndBandChart q).transferCoeff cylindricalWeight (endCutoff q 1) ζ) -
-        N (ζ + (-(2 * R), 0))‖ ≤ δ * (τ + 1) + 2 * ε₀ := by
-  simpa only [positiveEndBandChart_chart] using
-    (positiveEndBandChart q).ae_norm_comp_transferCoeff_sub_le (a := 1 + 1)
-      (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ) hτ (M := M) (by linarith)
-      (by linarith) hRT₁ hRT₂ hδ (by simpa only [positiveEndBandChart_chart] using hT₁) hT₂
-      (by simpa only [positiveEndBandChart_bandCoord, endBandCoord_apply] using hcore)
-      (by simpa only [positiveEndBandChart_chart] using hend)
-
 variable [CompleteSpace W]
 
 /-- **Gluing a stabilized cylinder operator into an end of a stabilized pair-of-pants operator.**

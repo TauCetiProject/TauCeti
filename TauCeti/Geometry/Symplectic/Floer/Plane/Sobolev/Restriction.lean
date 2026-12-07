@@ -47,13 +47,15 @@ the cylinder either the cutoff vanishes or the end lift misses a given compact s
   `s`-derivative slot
   (`TauCeti.Floer.PSSPlane.transferCoeff_endCutoff_restrictCoeff_of_add_one_le`).
 
-This is the cutting operation of linear gluing at the end of a PSS plane. An element of the kernel
-of an operator glued from a plane operator and a cylinder operator along a long neck is cut into a
-piece on the plane and the piece on the cylinder read along the end lift and cut off by the slowly
-varying cutoff `TauCeti.slowCutoff R`, which vanishes below `R / 2`. The cut is carried out for
-every band chart in
-`TauCeti.ConformalBandChart.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le`, and
-for the end lift of the plane in
+The cutting operation of linear gluing at the end of a PSS plane reads sections in this way. An
+element of the kernel of an operator glued from a plane operator and a cylinder operator along a
+long neck is cut into a piece on the plane and the piece on the cylinder read along the end lift
+and cut off by the slowly varying cutoff `TauCeti.slowCutoff R`, which vanishes below `R / 2`. The
+cut is carried out for every band chart in
+`TauCeti.ConformalBandChart.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le`, which
+reads sections with `TauCeti.ConformalBandChart.restrictH1` directly, for a fixed slow cutoff
+vanishing near the start of the band, rather than through `TauCeti.Floer.PSSPlane.endRestrictL`;
+the end lift of the plane is an instance of it in
 `TauCeti.Floer.PSSPlane.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le`.
 
 ## Main definitions

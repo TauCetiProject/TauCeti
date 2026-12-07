@@ -35,9 +35,7 @@ the end chart and the constant cutoff `1`.
   bounded operator `TauCeti.Floer.endRestrictL` from `W^{1,2}_0(S, V)` to `W^{1,2}(ℝ × S¹, V)`, of
   norm at most `1 / (2π) + 2 ≤ 3` (`TauCeti.Floer.norm_endRestrictL_apply_le`). On the conformal jet
   of a test section `ξ` of `S` it is the jet of `ξ ∘ φ'_q`
-  (`TauCeti.Floer.endRestrictL_jet_ae_eq`), and beyond the height `T + 1` the transfer
-  with the end cutoff at the height `T` inverts it on jets
-  (`TauCeti.Floer.transferCoeff_endCutoff_restrictCoeff_one_of_add_one_le`).
+  (`TauCeti.Floer.endRestrictL_jet_ae_eq`).
 * **Transfer after restriction.** Reading a section along the chart and transferring it back with a
   cutoff `β` is multiplication by `β`: on a test section, `β · ((ξ ∘ φ'_q) ∘ ψ) = β ξ` for the
   inverse `ψ` of the chart. So for the cutoffs accepted by the transfer
@@ -56,6 +54,11 @@ and `TauCeti.Floer.transfer_endRestrictL` show that every element `x` of `W^{1,2
 sum of its product with `β₁` and of the transfer with `β₂` of its restriction. The analogue for
 two cylinders, where the pieces are translated sections of the cylinder, is in
 `TauCeti.Analysis.Sobolev.Strip.Glued.Kernel`.
+The kernel bound for long necks
+(`TauCeti.Floer.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le`) is derived from
+the cut for every band chart, which reads sections with a cutoff vanishing near the start of the
+band, where `r √ρ` may degenerate; on the pair of pants `r √ρ ≥ 2π` everywhere, so the constant
+cutoff `1` is admissible, and `TauCeti.Floer.endRestrictL` is this reading of a whole section.
 
 ## References
 
@@ -97,15 +100,6 @@ theorem two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight (q :
     _ ≤ 2 * π * d * √(cylindricalWeight (positiveEndChart q ζ)) :=
       mul_le_mul_of_nonneg_left hρ (by positivity)
 
-/-- The product `r √ρ(w)` of the conformal scale of the end chart at `ζ` and the square root of the
-cylindrical weight at `w = φ'_q(ζ)` does not vanish. -/
-theorem positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_ne_zero (q : Puncture)
-    (ζ : ℝ × ℝ) :
-    (positiveEndBandChart q).scale ζ *
-      √(cylindricalWeight ((positiveEndBandChart q).chart ζ)) ≠ 0 :=
-  (two_pi_pos.trans_le
-    (two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)).ne'
-
 /-- For every cutoff `χ` and compact subset `K` of `S`, far out on the cylinder either `χ(s)`
 vanishes or the end chart misses `K`: the end chart alone leaves `K`
 (`TauCeti.Floer.exists_forall_le_abs_positiveEndBandChart_chart_notMem`). -/
@@ -120,34 +114,6 @@ at most `3`. -/
 private theorem one_mul_inv_two_mul_pi_add_two_le_three : 1 * ((2 * π)⁻¹ + 2) ≤ 3 := by
   have h2 : (2 * π)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith [two_le_pi])
   linarith
-
-/-- The coefficient field of the restriction along the end chart with the cutoff `1` has norm at
-most `1 / (2π) + 2 ≤ 3`. -/
-theorem norm_restrictCoeff_one_positiveEndBandChart_le (q : Puncture) (ζ : ℝ × ℝ) :
-    ‖(positiveEndBandChart q).restrictCoeff (V := V) cylindricalWeight (fun _ ↦ 1) ζ‖ ≤ 3 :=
-  ((positiveEndBandChart q).norm_restrictCoeff_le two_pi_pos
-    (fun ζ _ ↦ two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) (B := 1)
-    (fun _ ↦ abs_one.le) (fun _ ↦ by simp) ζ).trans one_mul_inv_two_mul_pi_add_two_le_three
-
-/-- The coefficient field of the restriction along the end chart with the cutoff `1` is essentially
-bounded. -/
-theorem memLp_restrictCoeff_one_positiveEndBandChart (q : Puncture) :
-    MemLp ((positiveEndBandChart q).restrictCoeff (V := V) cylindricalWeight (fun _ ↦ 1)) ∞
-      StripSobolev.stripMeasure :=
-  (positiveEndBandChart q).memLp_restrictCoeff measurable_cylindricalWeight contDiff_const
-    two_pi_pos (fun ζ _ ↦ two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)
-    (B := 1) (fun _ ↦ abs_one.le) (fun _ ↦ by simp)
-
-/-- **The far-end transfer inverts the restriction on jets.** Beyond the height `T + 1`, a
-conformal jet read along the end chart with the cutoff `1` and transferred back with the end cutoff
-at the height `T` is the jet itself. -/
-theorem transferCoeff_endCutoff_restrictCoeff_one_of_add_one_le {q : Puncture} {T : ℝ}
-    {ζ : ℝ × ℝ} (hζ : T + 1 ≤ ζ.1) (v : V × V × V) :
-    (positiveEndBandChart q).transferCoeff cylindricalWeight (endCutoff q T) ζ
-      ((positiveEndBandChart q).restrictCoeff cylindricalWeight (fun _ ↦ 1) ζ v) = v := by
-  rw [transferCoeff_endCutoff_of_add_one_le hζ]
-  exact (positiveEndBandChart q).transferCoeff_one_restrictCoeff_one_apply
-    (positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_ne_zero q ζ) v
 
 /-- **Test sections of `S` read along an end chart.** A test section `ξ` of `S` read in the
 positive end chart of an end is a test section of the cylinder. -/
