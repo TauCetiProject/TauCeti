@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Hypercube.QuasiIso
+public import TauCeti.Algebra.Homology.Hypercube.Hom
 
 /-!
 # Lifting obstructions for maps of hypercubes of chain complexes
@@ -39,9 +39,9 @@ relation as in Manolescu and Ozsváth. When these complexes have no homology in 
 spot for all pairs of length at least `k`, every family satisfying the relation below length `k`
 extends to a map of hypercubes (`TauCeti.ChainHypercube.exists_hom_of_homObstruction_eq_zero`).
 In particular chain maps between the vertex complexes extend
-(`TauCeti.ChainHypercube.Hom.exists_arrow_self_eq`), and vertexwise quasi-isomorphisms extend to
-quasi-isomorphisms of the total complexes
-(`TauCeti.ChainHypercube.Hom.exists_arrow_self_eq_and_bijective_homologyMap_total`).
+(`TauCeti.ChainHypercube.Hom.exists_arrow_self_eq`). When these vertex maps are
+quasi-isomorphisms, `TauCeti.ChainHypercube.Hom.bijective_homologyMap_total` applied to the
+extension shows that its total map is a quasi-isomorphism of the total complexes.
 
 ## Main definitions
 
@@ -59,8 +59,8 @@ quasi-isomorphisms of the total complexes
 * `TauCeti.ChainHypercube.exists_hom_of_homObstruction_eq_zero`: if the obstruction complexes
   have no homology from length `k` on, a family satisfying the relation below length `k` extends
   to a map of hypercubes.
-* `TauCeti.ChainHypercube.Hom.exists_arrow_self_eq_and_bijective_homologyMap_total`: in that
-  case vertexwise quasi-isomorphisms extend to quasi-isomorphisms of total complexes.
+* `TauCeti.ChainHypercube.Hom.exists_arrow_self_eq`: in that case chain maps between the vertex
+  complexes extend to maps of hypercubes.
 
 ## References
 
@@ -97,6 +97,18 @@ theorem homObstruction_eq_zero_of_not_subset {f : ∀ S T, C S →ₗ[R] C' T}
     homObstruction H H' f S T = 0 := by
   rw [homObstruction_def, sum_comp_eq_zero_of_not_subset hf H'.arrow_eq_zero h,
     sum_comp_eq_zero_of_not_subset H.arrow_eq_zero hf h, sub_zero]
+
+@[simp]
+theorem homObstruction_zero : homObstruction H H' (0 : ∀ S T, C S →ₗ[R] C' T) = 0 := by
+  funext S T
+  simp [homObstruction_def]
+
+@[simp]
+theorem homObstruction_neg (f : ∀ S T, C S →ₗ[R] C' T) :
+    homObstruction H H' (-f) = -homObstruction H H' f := by
+  funext S T
+  simp only [homObstruction_def, Pi.neg_apply, comp_neg, neg_comp, sum_neg_distrib]
+  abel
 
 @[simp]
 theorem homObstruction_add (f g : ∀ S T, C S →ₗ[R] C' T) :
@@ -143,11 +155,26 @@ section Length
 
 variable [DecidableEq ι]
 
+omit [Fintype ι] in
+/-- Raising the bottom of a pair `S ⊂ U ⊆ T` shortens it: `#(T \ U) < #(T \ S)`. -/
+private theorem card_sdiff_lt_card_sdiff_of_ssubset_left {S U T : Finset ι} (hSU : S ⊂ U)
+    (hUT : U ⊆ T) : #(T \ U) < #(T \ S) := by
+  have := card_lt_card hSU
+  have := card_le_card hUT
+  rw [card_sdiff_of_subset hUT, card_sdiff_of_subset (hSU.subset.trans hUT)]
+  omega
+
+omit [Fintype ι] in
+/-- Lowering the top of a pair `S ⊆ U ⊂ T` shortens it: `#(U \ S) < #(T \ S)`. -/
+private theorem card_sdiff_lt_card_sdiff_of_ssubset_right {S U T : Finset ι} (hSU : S ⊆ U)
+    (hUT : U ⊂ T) : #(U \ S) < #(T \ S) :=
+  card_lt_card (sdiff_lt_sdiff_right hUT hSU)
+
 /-- **The first obstructions are cycles**: if the obstructions of a family of components
 vanishing off `S ⊆ T` vanish on all pairs shorter than `(S, T)`, then the obstruction `O` at
 `(S, T)` satisfies `D'_{T,T} ∘ O + O ∘ D_{S,S} = 0`. -/
 theorem arrow_comp_homObstruction_add_homObstruction_comp_arrow {f : ∀ S T, C S →ₗ[R] C' T}
-    (hf : ∀ ⦃S T⦄, ¬S ⊆ T → f S T = 0) {S T : Finset ι} (hST : S ⊆ T)
+    (hf : ∀ ⦃S T⦄, ¬S ⊆ T → f S T = 0) {S T : Finset ι}
     (hk : ∀ ⦃S' T'⦄, S' ⊆ T' → #(T' \ S') < #(T \ S) → homObstruction H H' f S' T' = 0) :
     H'.arrow T T ∘ₗ homObstruction H H' f S T + homObstruction H H' f S T ∘ₗ H.arrow S S =
       0 := by
@@ -157,28 +184,25 @@ theorem arrow_comp_homObstruction_add_homObstruction_comp_arrow {f : ∀ S T, C 
     intro U hU
     by_cases hSU : S ⊆ U
     · by_cases hUT : U ⊆ T
-      · rw [hk hUT, zero_comp]
-        have := card_lt_card (lt_of_le_of_ne hSU (Ne.symm hU))
-        have := card_le_card hUT
-        rw [card_sdiff_of_subset hUT, card_sdiff_of_subset hST]
-        omega
+      · rw [hk hUT (card_sdiff_lt_card_sdiff_of_ssubset_left (hSU.ssubset_of_ne (Ne.symm hU)) hUT),
+          zero_comp]
       · rw [homObstruction_eq_zero_of_not_subset hf hUT, zero_comp]
     · rw [H.arrow_eq_zero hSU, comp_zero]
   · -- The terms `D'_{U,T} ∘ O_{S,U}` with `U ≠ T` vanish.
     intro U hU
     by_cases hUT : U ⊆ T
     · by_cases hSU : S ⊆ U
-      · rw [hk hSU (card_lt_card (sdiff_lt_sdiff_right (lt_of_le_of_ne hUT hU) hSU)), comp_zero]
+      · rw [hk hSU (card_sdiff_lt_card_sdiff_of_ssubset_right hSU (hUT.ssubset_of_ne hU)),
+          comp_zero]
       · rw [homObstruction_eq_zero_of_not_subset hf hSU, comp_zero]
     · rw [H'.arrow_eq_zero hUT, zero_comp]
 
 /-- **Changing the components of one length**: if the family `g` vanishes except on the pairs
-`S ⊆ T` of length `#(T \ S) = m`, then at a pair `S ⊆ T` of length at most `m` its obstruction is
+`S ⊆ T` of length `#(T \ S) = m`, then at a pair `(S, T)` with `#(T \ S) ≤ m` its obstruction is
 `D'_{T,T} ∘ g_{S,T} - g_{S,T} ∘ D_{S,S}`. So changing the components of length `m` of a family
 leaves the shorter obstructions unchanged and changes those of length `m` by such a term. -/
 theorem homObstruction_eq_arrow_comp_sub_comp_arrow {m : ℕ} {g : ∀ S T, C S →ₗ[R] C' T}
-    (hg : ∀ ⦃S T⦄, ¬(S ⊆ T ∧ #(T \ S) = m) → g S T = 0) {S T : Finset ι} (hST : S ⊆ T)
-    (hm : #(T \ S) ≤ m) :
+    (hg : ∀ ⦃S T⦄, ¬(S ⊆ T ∧ #(T \ S) = m) → g S T = 0) {S T : Finset ι} (hm : #(T \ S) ≤ m) :
     homObstruction H H' g S T = H'.arrow T T ∘ₗ g S T - g S T ∘ₗ H.arrow S S := by
   rw [homObstruction_def, Fintype.sum_eq_single T, Fintype.sum_eq_single S]
   · -- The terms `g_{U,T} ∘ D_{S,U}` with `U ≠ S` vanish.
@@ -186,10 +210,7 @@ theorem homObstruction_eq_arrow_comp_sub_comp_arrow {m : ℕ} {g : ∀ S T, C S 
     by_cases hSU : S ⊆ U
     · refine (congrArg (· ∘ₗ H.arrow S U) (hg ?_)).trans (zero_comp _)
       rintro ⟨hUT, hcard⟩
-      have := card_lt_card (lt_of_le_of_ne hSU (Ne.symm hU))
-      have := card_le_card hUT
-      rw [card_sdiff_of_subset hUT] at hcard
-      rw [card_sdiff_of_subset hST] at hm
+      have := card_sdiff_lt_card_sdiff_of_ssubset_left (hSU.ssubset_of_ne (Ne.symm hU)) hUT
       omega
     · rw [H.arrow_eq_zero hSU, comp_zero]
   · -- The terms `D'_{U,T} ∘ g_{S,U}` with `U ≠ T` vanish.
@@ -197,7 +218,7 @@ theorem homObstruction_eq_arrow_comp_sub_comp_arrow {m : ℕ} {g : ∀ S T, C S 
     by_cases hUT : U ⊆ T
     · refine (congrArg (H'.arrow U T ∘ₗ ·) (hg ?_)).trans (comp_zero _)
       rintro ⟨hSU, hcard⟩
-      have := card_lt_card (sdiff_lt_sdiff_right (lt_of_le_of_ne hUT hU) hSU)
+      have := card_sdiff_lt_card_sdiff_of_ssubset_right hSU (hUT.ssubset_of_ne hU)
       omega
     · rw [H'.arrow_eq_zero hUT, zero_comp]
 
@@ -217,7 +238,7 @@ theorem exists_homObstruction_eq_zero_iff {m : ℕ} {f : ∀ S T, C S →ₗ[R] 
     refine ⟨f S T - f' S T, ?_⟩
     have hg : ∀ ⦃S T⦄, ¬(S ⊆ T ∧ #(T \ S) = m) → (f - f') S T = 0 := fun S T h ↦ by
       rw [Pi.sub_apply, Pi.sub_apply, hf' h, sub_self]
-    have h := homObstruction_eq_arrow_comp_sub_comp_arrow (H := H) (H' := H') hg hST hcard.le
+    have h := homObstruction_eq_arrow_comp_sub_comp_arrow (H := H) (H' := H') hg hcard.le
     simp only [homObstruction_sub, Pi.sub_apply, hf'm hST hcard.le, sub_zero] at h
     exact h.symm
   · intro h
@@ -232,7 +253,7 @@ theorem exists_homObstruction_eq_zero_iff {m : ℕ} {f : ∀ S T, C S →ₗ[R] 
     refine ⟨f - g', fun S T h ↦ by rw [Pi.sub_apply, Pi.sub_apply, hg' h, sub_zero],
       fun S T hST hcard ↦ ?_⟩
     rw [homObstruction_sub, Pi.sub_apply, Pi.sub_apply,
-      homObstruction_eq_arrow_comp_sub_comp_arrow hg' hST hcard, sub_eq_zero]
+      homObstruction_eq_arrow_comp_sub_comp_arrow hg' hcard, sub_eq_zero]
     rcases hcard.lt_or_eq with hcard | hcard
     · rw [hm hST hcard, hg' fun h ↦ hcard.ne h.2, comp_zero, zero_comp, sub_zero]
     · rw [← hg S T hST hcard]
@@ -260,7 +281,7 @@ theorem exists_hom_of_homObstruction_eq_zero (k : ℕ) {f : ∀ S T, C S →ₗ[
       obtain ⟨f', hf', hff', hk'⟩ := ih
       obtain ⟨f'', hf''f', hk''⟩ := (exists_homObstruction_eq_zero_iff hk').2
         fun S T hST hcard ↦ hH hST (by omega) _
-          (arrow_comp_homObstruction_add_homObstruction_comp_arrow hf' hST
+          (arrow_comp_homObstruction_add_homObstruction_comp_arrow hf'
             fun _ _ h h' ↦ hk' h (hcard ▸ h'))
       refine ⟨f'', fun S T h ↦ ?_, fun S T h ↦ ?_, fun S T hST h ↦ hk'' hST (by omega)⟩
       · rw [hf''f' fun h' ↦ h h'.1, hf' h]
@@ -314,28 +335,6 @@ theorem exists_arrow_self_eq (φ : ∀ S, C S →ₗ[R] C' S)
         sum_comp_self H.arrow_eq_zero hf', hfS, hφ, sub_self])
     fun S T hST hcard ↦ hH (hST.ssubset_of_ne fun h ↦ by simp [h] at hcard)
   exact ⟨F, fun S ↦ by rw [hF (by simp), hfS]⟩
-
-/-- **Vanishing obstructions and vertexwise quasi-isomorphisms give a quasi-isomorphism of total
-complexes**: if for every pair `S ⊂ T` each linear map `g : C S → C' T` with
-`D'_{T,T} ∘ g + g ∘ D_{S,S} = 0` has the form `D'_{T,T} ∘ h - h ∘ D_{S,S}`, then every family of
-chain maps `φ_S` between the vertex complexes inducing bijections on homology extends to a map of
-hypercubes whose total map induces a bijection on the homology of the total complexes. -/
-theorem exists_arrow_self_eq_and_bijective_homologyMap_total {R : Type*} [Ring R]
-    {C C' : Finset ι → Type*} [∀ S, AddCommGroup (C S)] [∀ S, Module R (C S)]
-    [∀ S, AddCommGroup (C' S)] [∀ S, Module R (C' S)] {H : ChainHypercube R C}
-    {H' : ChainHypercube R C'} (φ : ∀ S, C S →ₗ[R] C' S)
-    (hφ : ∀ S, H'.arrow S S ∘ₗ φ S = φ S ∘ₗ H.arrow S S)
-    (hφH : ∀ S, Bijective (homologyMap (φ S) (H.arrow_comp_arrow_self S)
-      (H'.arrow_comp_arrow_self S) (hφ S).symm))
-    (hH : ∀ ⦃S T⦄, S ⊂ T → ∀ g : C S →ₗ[R] C' T,
-      H'.arrow T T ∘ₗ g + g ∘ₗ H.arrow S S = 0 →
-        ∃ h : C S →ₗ[R] C' T, H'.arrow T T ∘ₗ h - h ∘ₗ H.arrow S S = g) :
-    ∃ F : Hom H H', (∀ S, F.arrow S S = φ S) ∧
-      Bijective (homologyMap F.total H.total_comp_total H'.total_comp_total F.total_comm.symm) := by
-  obtain ⟨F, hF⟩ := exists_arrow_self_eq φ hφ hH
-  refine ⟨F, hF, F.bijective_homologyMap_total fun S ↦ ?_⟩
-  convert hφH S using 3
-  exact hF S
 
 end Hom
 
