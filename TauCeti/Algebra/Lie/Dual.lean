@@ -323,7 +323,7 @@ theorem _root_.LinearMap.BilinForm.nondegenerate_of_lieInvariant_of_ne_zero
       _root_.LieModule.toLinearMap_maxTrivLinearMapEquivLieModuleHom _
     rw [← hcoe]
     change (f x) y = 0
-    simp only [hf0, zero_apply]
+    simp only [hf0, zero_apply, LinearMap.zero_apply]
   apply LinearMap.BilinForm.Nondegenerate.ofSeparatingLeft
   intro x hx
   have hfx : f x = f 0 := by
