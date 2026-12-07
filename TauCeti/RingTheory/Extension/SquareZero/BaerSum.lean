@@ -131,8 +131,7 @@ noncomputable def baerSum : SquareZeroExtension.{w} A B M where
     intro m hm
     rw [← add_zero m, ← mk'_prod_ι, ← map_zero (mk' E F), mk'_eq_mk'_iff] at hm
     obtain ⟨n, hn⟩ := hm
-    simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, ZeroMemClass.coe_zero, sub_zero,
-      Prod.mk.injEq] at hn
+    rw [ZeroMemClass.coe_zero, sub_zero, coe_prod_ι, Prod.mk.injEq] at hn
     have hn' : F.ι n = 0 := by simpa using hn.2.symm
     rw [← E.ι_injective.eq_iff, hn.1, (F.ι_eq_zero_iff n).1 hn', map_zero]
   exact := by
