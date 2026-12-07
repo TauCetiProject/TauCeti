@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
@@ -17,6 +18,9 @@ import TauCeti.Analysis.Distribution.TestFunction.Inner
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Holder.Jet.Bounds
+import TauCeti.Analysis.InnerProductSpace.Laplacian.PlaneWave
+import TauCeti.Analysis.PDE.ClassicalSolution
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.Drift
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
@@ -68,7 +72,18 @@ different solution set; here the coordinates are `x₀, x₁` and `∂₁` diffe
 energy form is not symmetric on `H¹₀(Ω)` for nonempty bounded `Ω`
 (`TauCeti.PDE.exists_energyFormH1_one_add_coord_smul_skew_ne`): on a test function `ψ` and its
 derivative `∂₁ψ` the two orders differ by `2 ∫_Ω (∂₁ψ)²`
-(`TauCeti.PDE.energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq`).
+(`TauCeti.PDE.energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq`). The solution sets differ
+too: a function `u ∈ H¹(Ω)` represented by `exp x₁` solves `div ((1 + x₀ J) ∇u) = 0`, that is
+`Δu - ∂₁u = 0`, weakly
+(`TauCeti.PDE.energyFormH1_one_add_coord_smul_skew_eq_zero_of_value_ae_eq_exp`), but not `Δu = 0`
+(`TauCeti.PDE.exists_energyFormH1_one_zero_zero_ne_zero_of_value_ae_eq_exp`), and on every nonempty
+bounded open set such a `u` exists
+(`TauCeti.PDE.exists_forall_energyFormH1_one_add_coord_smul_skew_eq_zero_and_exists_ne_zero`). So
+the coefficient `1 + x₀ J`, whose quadratic form is that of the Laplacian, defines a drifted
+equation. Its inverse-coercive constants on the unit disc are `(1, 2)`
+(`TauCeti.PDE.isLeast_isUniformlyEllipticAE_one_add_coord_smul_skew_ball`), and these are the
+constants with which the divergence-form regularity theory under inverse-coercive ellipticity
+applies to that equation.
 
 ## The argument
 
@@ -117,6 +132,10 @@ All in the `TauCeti.PDE` namespace, except
   witnesses `1 + k J` and `1 + x₀ J`.
 * `exists_energyFormH1_one_add_coord_smul_skew_ne`: the energy form of `1 + x₀ J` is not
   symmetric.
+* `energyFormH1_one_add_coord_smul_skew_eq_zero_of_value_ae_eq_exp`,
+  `exists_energyFormH1_one_zero_zero_ne_zero_of_value_ae_eq_exp` and
+  `exists_forall_energyFormH1_one_add_coord_smul_skew_eq_zero_and_exists_ne_zero`: `exp x₁` solves
+  the equation of `1 + x₀ J` but not Laplace's equation.
 
 ## References
 
@@ -129,7 +148,7 @@ All in the `TauCeti.PDE` namespace, except
 
 public section
 
-open MeasureTheory Set TopologicalSpace TestFunction Filter
+open MeasureTheory Set TopologicalSpace TestFunction Filter Laplacian
 open scoped ContDiff Distributions InnerProductSpace Gradient LineDeriv Matrix NNReal Topology
 
 namespace TauCeti
@@ -172,17 +191,17 @@ private theorem divergenceCLM_sum_sub_eq_zero (hK : ∀ i j, ContDiffOn ℝ ∞ 
       (EuclideanSpace.single i 1)) x, WithLp.toLp 2 (K x i)⟫_ℝ = 0 := by
     rw [← sum_sum_smul_fderiv_fderiv_apply_eq_zero_of_transpose_eq_neg
       (ψ.contDiff.contDiffAt (x := x)) (by simp) (fun j ↦ EuclideanSpace.single j 1) (hKt x hx)]
-    simp [-inner_gradient_left, TestFunction.lineDeriv_eq_fderiv ψ, PiLp.inner_apply,
+    simp [-inner_gradient_left, TestFunction.lineDeriv_eq_fderiv ψ le_top, PiLp.inner_apply,
       gradient_apply_eq_fderiv_apply_single,
       (ψ.contDiff.contDiffAt.hasFDerivAt_fderiv_apply (by simp) _).fderiv]
   have hgrad : ⟪∇ (ψ : EuclideanSpace ℝ ι → ℝ) x, g x⟫_ℝ =
       ∑ i, lineDeriv ℝ (ψ : EuclideanSpace ℝ ι → ℝ) x (EuclideanSpace.single i 1) * g x i := by
     simp [-inner_gradient_left, PiLp.inner_apply, gradient_apply_eq_fderiv_apply_single,
-      TestFunction.lineDeriv_eq_fderiv ψ, mul_comm]
+      TestFunction.lineDeriv_eq_fderiv ψ le_top, mul_comm]
   rw [map_sub, map_sum, sub_apply, sum_apply, Finset.sum_congr rfl fun i _ ↦
       divergenceCLM_smulTestField (hr i) _ hx, divergenceCLM_smulTestField hgs ψ hx,
     Finset.sum_add_distrib]
-  simp only [coe_lineDerivCLM]
+  simp only [coe_lineDerivCLM _ le_top]
   rw [hhess, htrg, hgrad]
   simp [htr]
 
@@ -264,8 +283,8 @@ theorem energyFormH1_ofTestFunctionₗ_eq_of_transpose_eq_neg
     filter_upwards [gradientTestFunctionLp_apply_ae (mu := mu) 2 ψ] with x hx
     rw [W1p.gradient_ofTestFunctionₗ, hx, matrixBilinearForm_apply]
     simp [Φ, sum_apply, sum_inner, inner_smul_left, dotProduct, Matrix.mulVec,
-      gradient_apply_eq_fderiv_apply_single, TestFunction.lineDeriv_eq_fderiv ψ, PiLp.inner_apply,
-      mul_comm]
+      gradient_apply_eq_fderiv_apply_single, TestFunction.lineDeriv_eq_fderiv ψ le_top,
+      PiLp.inner_apply, mul_comm (K _ _ _)]
   have hΨ : energyFormH1 0 g 0 u (W1p.ofTestFunctionₗ mu Ω 2 ψ) =
       ∫ x, ⟪Ψ x, W1p.gradient u x⟫_ℝ ∂mu := by
     rw [energyFormH1_def, ← hpair]
@@ -278,7 +297,8 @@ theorem energyFormH1_ofTestFunctionₗ_eq_of_transpose_eq_neg
   rw [hΦ, hΨ, ← sub_eq_zero, ← integral_sub (TestFunction.integrable_inner hloc Φ)
     (TestFunction.integrable_inner hloc Ψ), ← hzero]
   refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
-  simp only [innerSL_apply_apply, sub_apply, inner_sub_right, real_inner_comm]
+  simp only [innerSL_apply_apply, sub_apply, inner_sub_right]
+  rw [real_inner_comm (Φ x), real_inner_comm (Ψ x)]
 
 /-- Integration by parts of the products `(∂ⱼf) Kᵢⱼ` against a test function `ψ`, for `f` smooth
 and `K` with entries locally Lipschitz on `Ω`: by the Leibniz rule, `(∂ⱼf) Kᵢⱼ` has the weak
@@ -374,7 +394,7 @@ private theorem energyFormH1_ofTestFunctionₗ_eq_of_contDiffOn
     have h0 : (ψ : EuclideanSpace ℝ ι → ℝ) =ᶠ[𝓝 x] 0 :=
       notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hx (ψ.tsupport_subset h)
     refine ⟨h0.eq_of_nhds, fun v ↦ ?_⟩
-    rw [TestFunction.lineDeriv_eq_fderiv ψ, h0.fderiv_eq]
+    rw [TestFunction.lineDeriv_eq_fderiv ψ le_top, h0.fderiv_eq]
     simp
   have hgradu := W1p.gradient_ae_eq_of_contDiffOn u (hf.of_le (by simp)) hu
   -- The left side is `∫ ∑ᵢⱼ ∂ᵢψ (∂ⱼf) Kᵢⱼ`; the integrand vanishes off `Ω`.
@@ -390,7 +410,7 @@ private theorem energyFormH1_ofTestFunctionₗ_eq_of_contDiffOn
     filter_upwards [gradientTestFunctionLp_apply_ae (mu := mu) 2 ψ, hgradu] with x hx hxu
     rw [W1p.gradient_ofTestFunctionₗ, hx, hxu, matrixBilinearForm_apply]
     simp [dotProduct, Matrix.mulVec, gradient_apply_eq_fderiv_apply_single,
-      TestFunction.lineDeriv_eq_fderiv ψ, Finset.mul_sum, mul_comm, mul_left_comm]
+      TestFunction.lineDeriv_eq_fderiv ψ le_top, Finset.mul_sum, mul_comm, mul_left_comm]
   -- The right side is `∫ ψ ⟪g, ∇f⟫`, again with an integrand vanishing off `Ω`.
   have hR : energyFormH1 0 g 0 u (W1p.ofTestFunctionₗ mu Ω 2 ψ) =
       -∫ x, ∑ i, ∑ j, (ψ : EuclideanSpace ℝ ι → ℝ) x •
@@ -766,15 +786,130 @@ theorem exists_energyFormH1_one_add_coord_smul_skew_ne
   -- A nonzero test function `ψ` on `Ω`; its derivative `∂₁ψ` is nonzero too.
   obtain ⟨ψ, -, -, hψ⟩ := TestFunction.exists_nonneg_integral_eq_one (n := ⊤) (μ := mu) Ω.isOpen
     hne subset_rfl
-  have hψ' : ∂_{e} ψ ≠ 0 := fun h0 ↦ by
-    obtain ⟨z, hz⟩ := exists_lineDerivOp_apply_ne_zero (φ := ψ) (v := e)
-      (fun h ↦ by simp [h] at hψ) (by simp [e])
-    exact hz (by rw [h0]; simp)
+  have hψ' : ∂_{e} ψ ≠ 0 :=
+    (lineDerivOp_eq_zero_iff (by simp [e])).not.2 fun h ↦ by simp [h] at hψ
   refine ⟨⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule ψ⟩,
     ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule (∂_{e} ψ)⟩, fun h ↦ ?_⟩
   have hsub := energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq (mu := mu) hΩ ψ
   rw [h, sub_self] at hsub
   linarith [setIntegral_sq_pos (μ := mu) hψ']
+
+/-- The function `exp x₁` is the plane wave `exp ⟪e₁, ·⟫`. -/
+private theorem exp_coord_one_eq :
+    (fun x : EuclideanSpace ℝ (Fin 2) ↦ Real.exp (x 1)) =
+      fun x ↦ Real.exp ⟪EuclideanSpace.single (1 : Fin 2) (1 : ℝ), x⟫_ℝ := by
+  funext x
+  simp [EuclideanSpace.inner_single_left]
+
+/-- The derivative of `exp x₁` is `v ↦ exp x₁ * v₁`. -/
+private theorem fderiv_exp_coord_one_apply (x v : EuclideanSpace ℝ (Fin 2)) :
+    fderiv ℝ (fun x : EuclideanSpace ℝ (Fin 2) ↦ Real.exp (x 1)) x v = Real.exp (x 1) * v 1 := by
+  simp [exp_coord_one_eq, fderiv_comp_inner, EuclideanSpace.inner_single_left, mul_comm]
+
+/-- On a bounded open set of the plane, a function `u ∈ H¹(Ω)` represented by `exp x₁` has
+Dirichlet form `∫_Ω ∇u · ∇v = -∫_Ω exp x₁ v` against every `v ∈ H¹₀(Ω)`, since
+`Δ exp x₁ = exp x₁`. -/
+private theorem energyFormH1_one_zero_zero_eq_setIntegral_neg_exp_mul
+    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin 2)))) {u : W1p mu Ω 2}
+    (hu : W1p.value u =ᵐ[mu.restrict Ω] fun x ↦ Real.exp (x 1)) (v : W1p0 mu Ω 2) :
+    energyFormH1 1 0 0 u (v : W1p mu Ω 2) =
+      ∫ x in Ω, -Real.exp (x 1) * W1p.value (v : W1p mu Ω 2) x ∂mu := by
+  have hΔ : Δ (fun x : EuclideanSpace ℝ (Fin 2) ↦ Real.exp (x 1)) = fun x ↦ Real.exp (x 1) := by
+    funext x
+    simp [exp_coord_one_eq, laplacian_comp_inner, EuclideanSpace.inner_single_left]
+  have hw : ContDiff ℝ 2 fun x : EuclideanSpace ℝ (Fin 2) ↦ Real.exp (x 1) := by fun_prop
+  have h := energyFormH1_one_zero_zero_eq_setIntegral_neg_laplacian_mul hw.contDiffOn hu ?_ v
+  · rwa [hΔ] at h
+  rw [hΔ]
+  exact (hw.continuous.continuousOn.mono subset_closure).memLp_restrict_of_subset_isCompact
+    hΩ.isCompact_closure Ω.isOpen.measurableSet subset_closure 2
+
+/-- **A solution of the drifted equation of `1 + x₀ J`.** On a bounded open set of the plane, a
+function `u ∈ H¹(Ω)` represented by `exp x₁` is a weak solution of `div ((1 + x₀ J) ∇u) = 0`, that
+is of `Δu - ∂₁u = 0`, since `Δ exp x₁ = ∂₁ exp x₁ = exp x₁`. -/
+theorem energyFormH1_one_add_coord_smul_skew_eq_zero_of_value_ae_eq_exp
+    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin 2)))) {u : W1p mu Ω 2}
+    (hu : W1p.value u =ᵐ[mu.restrict Ω] fun x ↦ Real.exp (x 1)) (v : W1p0 mu Ω 2) :
+    energyFormH1 (fun x ↦ 1 + x 0 • !![0, -1; 1, 0]) 0 0 u (v : W1p mu Ω 2) = 0 := by
+  set e : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single (1 : Fin 2) (1 : ℝ)
+  have hD : MemLp (fun x ↦ energyIntegrand
+      ((0 : EuclideanSpace ℝ (Fin 2) → Matrix (Fin 2) (Fin 2) ℝ) x) ((fun _ ↦ e) x)
+      ((0 : EuclideanSpace ℝ (Fin 2) → ℝ) x)) ⊤ (mu.restrict Ω) := by
+    simpa using memLp_top_const (μ := mu.restrict Ω) (energyIntegrand 0 e 0)
+  -- The form is that of `-Δ + ∂₁`: split it into the Dirichlet part and the drift part.
+  have hsplit := energyFormH1_add (a := 1) (b := 0) (c := 0) (a' := 0) (b' := fun _ ↦ e)
+    (c' := 0) (memLp_energyIntegrand_const_zero_zero 1) hD u v
+  simp only [add_zero, zero_add] at hsplit
+  -- The drift part is `∫_Ω ∂₁u v = ∫_Ω exp x₁ v`.
+  have hgrad := W1p.gradient_ae_eq_of_contDiffOn u
+    ((by fun_prop : ContDiff ℝ 1 fun x : EuclideanSpace ℝ (Fin 2) ↦ Real.exp (x 1)).contDiffOn) hu
+  have hdrift : energyFormH1 0 (fun _ ↦ e) 0 u (v : W1p mu Ω 2) =
+      ∫ x in Ω, Real.exp (x 1) * W1p.value (v : W1p mu Ω 2) x ∂mu := by
+    rw [energyFormH1_def]
+    refine integral_congr_ae ?_
+    filter_upwards [hgrad] with x hx
+    simp [energyIntegrand_apply, jetField_apply, driftForm_apply, hx, real_inner_comm _ e,
+      inner_gradient_left, fderiv_exp_coord_one_apply, e]
+  rw [energyFormH1_one_add_coord_smul_skew hΩ, hsplit, hdrift,
+    energyFormH1_one_zero_zero_eq_setIntegral_neg_exp_mul hΩ hu]
+  simp only [neg_mul, integral_neg, neg_add_cancel]
+
+/-- **`1 + x₀ J` and the Laplacian have different weak solutions.** On a nonempty bounded open set
+of the plane, a function `u ∈ H¹(Ω)` represented by `exp x₁`, which solves
+`div ((1 + x₀ J) ∇u) = 0` weakly
+(`TauCeti.PDE.energyFormH1_one_add_coord_smul_skew_eq_zero_of_value_ae_eq_exp`), is not a weak
+solution of `Δu = 0`. -/
+theorem exists_energyFormH1_one_zero_zero_ne_zero_of_value_ae_eq_exp
+    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin 2))))
+    (hne : (Ω : Set (EuclideanSpace ℝ (Fin 2))).Nonempty) {u : W1p mu Ω 2}
+    (hu : W1p.value u =ᵐ[mu.restrict Ω] fun x ↦ Real.exp (x 1)) :
+    ∃ v : W1p0 mu Ω 2, energyFormH1 1 0 0 u (v : W1p mu Ω 2) ≠ 0 := by
+  -- Test against a nonnegative `ψ` with `∫ ψ = 1`; on `Ω ⊆ B(0, R)`, `exp x₁ ≥ exp (-R)`.
+  obtain ⟨ψ, -, hψ0, hψ⟩ := TestFunction.exists_nonneg_integral_eq_one (n := ⊤) (μ := mu)
+    Ω.isOpen hne subset_rfl
+  obtain ⟨R, hR⟩ := hΩ.subset_closedBall 0
+  refine ⟨⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule ψ⟩, fun h ↦ ?_⟩
+  rw [energyFormH1_one_zero_zero_eq_setIntegral_neg_exp_mul hΩ hu] at h
+  have hψΩ : ∫ x in Ω, ψ x ∂mu = 1 := by
+    rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦
+      image_eq_zero_of_notMem_tsupport fun hx' ↦ hx (ψ.tsupport_subset hx'), hψ]
+  have hv := W1p.value_ofTestFunctionₗ_ae (mu := mu) (p := 2) ψ
+  have hint : IntegrableOn (fun x ↦ Real.exp (x 1) * ψ x) Ω mu :=
+    ((by fun_prop : Continuous fun x : EuclideanSpace ℝ (Fin 2) ↦ Real.exp (x 1)).mul
+      ψ.continuous).integrable_of_hasCompactSupport ψ.hasCompactSupport.mul_left |>.integrableOn
+  have hle : Real.exp (-R) * ∫ x in Ω, ψ x ∂mu ≤
+      ∫ x in Ω, Real.exp (x 1) * W1p.value (W1p.ofTestFunctionₗ mu Ω 2 ψ) x ∂mu := by
+    rw [← integral_const_mul]
+    refine setIntegral_mono_on_ae
+      ((ψ.continuous.integrable_of_hasCompactSupport ψ.hasCompactSupport).integrableOn.const_mul _)
+      (hint.congr_fun_ae (hv.mono fun x hx ↦ by simp only [hx])) Ω.isOpen.measurableSet ?_
+    filter_upwards [(ae_restrict_iff' Ω.isOpen.measurableSet).1 hv] with x hx hxΩ
+    rw [hx hxΩ]
+    have hx1 : -R ≤ x 1 := (abs_le.1 ((PiLp.norm_apply_le x 1).trans
+      (mem_closedBall_zero_iff.1 (hR hxΩ)))).1
+    exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 hx1) (hψ0 x)
+  have hpos : 0 < ∫ x in Ω, Real.exp (x 1) * W1p.value (W1p.ofTestFunctionₗ mu Ω 2 ψ) x ∂mu :=
+    lt_of_lt_of_le (by rw [hψΩ, mul_one]; positivity) hle
+  simp only [neg_mul, integral_neg, neg_eq_zero] at h
+  exact hpos.ne' h
+
+/-- **`1 + x₀ J` and the Laplacian have different weak solutions.** On a nonempty bounded open set
+of the plane, the function `exp x₁` lies in `H¹(Ω)`, solves `div ((1 + x₀ J) ∇u) = 0` weakly, and
+does not solve `Δu = 0` weakly, although `ξ · (1 + x₀ J) ξ = ‖ξ‖²` is the quadratic form of the
+Laplacian. -/
+theorem exists_forall_energyFormH1_one_add_coord_smul_skew_eq_zero_and_exists_ne_zero
+    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin 2))))
+    (hne : (Ω : Set (EuclideanSpace ℝ (Fin 2))).Nonempty) :
+    ∃ u : W1p mu Ω 2, W1p.value u =ᵐ[mu.restrict Ω] (fun x ↦ Real.exp (x 1)) ∧
+      (∀ v : W1p0 mu Ω 2,
+        energyFormH1 (fun x ↦ 1 + x 0 • !![0, -1; 1, 0]) 0 0 u (v : W1p mu Ω 2) = 0) ∧
+      ∃ v : W1p0 mu Ω 2, energyFormH1 1 0 0 u (v : W1p mu Ω 2) ≠ 0 := by
+  obtain ⟨u, hu, -⟩ := W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact (mu := mu)
+    (p := 2) isOpen_univ
+    (by fun_prop : ContDiff ℝ 1 fun x : EuclideanSpace ℝ (Fin 2) ↦ Real.exp (x 1)).contDiffOn
+    hΩ.isCompact_closure subset_closure (subset_univ _)
+  exact ⟨u, hu, energyFormH1_one_add_coord_smul_skew_eq_zero_of_value_ae_eq_exp hΩ hu,
+    exists_energyFormH1_one_zero_zero_ne_zero_of_value_ae_eq_exp hΩ hne hu⟩
 
 end Plane
 

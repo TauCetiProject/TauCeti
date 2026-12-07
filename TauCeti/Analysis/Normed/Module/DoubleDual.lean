@@ -21,6 +21,9 @@ to transfer Banach–Alaoglu compactness back to the weak topology.
 In particular, in a reflexive seminormed space over a proper field, where the canonical map is
 surjective, every norm-bounded set has weakly compact closure
 (`TauCeti.isCompact_closure_toWeakSpace_of_isBounded`).
+
+Finally, a continuous linear map into the bidual with all its values in the canonical image lifts
+to a continuous linear map into the space (`ContinuousLinearMap.liftDoubleDual`).
 -/
 
 public section
@@ -94,3 +97,50 @@ theorem isCompact_closure_toWeakSpace_of_isBounded
       StrongDual.toStrongDual_toWeakDual] using hx
 
 end TauCeti
+
+namespace ContinuousLinearMap
+
+open NormedSpace
+
+variable {𝕜 E V : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [TopologicalSpace V] [AddCommGroup V] [Module 𝕜 V]
+  (L : V →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E))
+  (hL : ∀ v, L v ∈ Set.range (inclusionInDoubleDual 𝕜 E))
+
+/-- A continuous linear map `L : V → E**` with all its values in the canonical image of `E` lifts
+to the continuous linear map `L.liftDoubleDual hL : V →L[𝕜] E` with
+`inclusionInDoubleDual 𝕜 E (L.liftDoubleDual hL v) = L v`. It is continuous because the canonical
+embedding is isometric. -/
+noncomputable def liftDoubleDual : V →L[𝕜] E where
+  toLinearMap := LinearMap.codRestrictOfInjective (L : V →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E))
+    (inclusionInDoubleDual 𝕜 E : E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E))
+    -- `inclusionInDoubleDualLi` is `inclusionInDoubleDual` bundled as a linear isometry
+    (inclusionInDoubleDualLi 𝕜 (E := E)).injective hL
+  cont := (inclusionInDoubleDualLi 𝕜 (E := E)).isometry.isEmbedding.isInducing.continuous_iff.2 <|
+    L.continuous.congr fun v ↦ (LinearMap.codRestrictOfInjective_comp_apply
+      (L : V →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E))
+      (inclusionInDoubleDual 𝕜 E : E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) _ hL v).symm
+
+/-- The canonical image of the lift `L.liftDoubleDual hL v` is `L v`. -/
+@[simp]
+theorem inclusionInDoubleDual_liftDoubleDual (v : V) :
+    inclusionInDoubleDual 𝕜 E (L.liftDoubleDual hL v) = L v :=
+  LinearMap.codRestrictOfInjective_comp_apply (L : V →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E))
+    (inclusionInDoubleDual 𝕜 E : E →ₗ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E)) _ hL v
+
+/-- The lift `L.liftDoubleDual hL v` is the unique `x` with canonical image `L v`. -/
+theorem liftDoubleDual_apply_eq_iff (v : V) (x : E) :
+    L.liftDoubleDual hL v = x ↔ inclusionInDoubleDual 𝕜 E x = L v := by
+  rw [← inclusionInDoubleDual_liftDoubleDual L hL v]
+  -- `inclusionInDoubleDualLi` is `inclusionInDoubleDual` bundled as a linear isometry
+  exact ⟨fun h ↦ h ▸ rfl, fun h ↦ ((inclusionInDoubleDualLi 𝕜 (E := E)).injective h).symm⟩
+
+/-- The lift `L.liftDoubleDual hL v` has the norm of `L v`, since the canonical embedding into the
+bidual is isometric. -/
+@[simp]
+theorem norm_liftDoubleDual_apply (v : V) : ‖L.liftDoubleDual hL v‖ = ‖L v‖ := by
+  rw [← inclusionInDoubleDual_liftDoubleDual L hL v]
+  -- `inclusionInDoubleDualLi` is `inclusionInDoubleDual` bundled as a linear isometry
+  exact ((inclusionInDoubleDualLi 𝕜).norm_map _).symm
+
+end ContinuousLinearMap

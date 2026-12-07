@@ -11,7 +11,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Analysis.Normed.Lp.GraphDomain
-import TauCeti.LinearAlgebra.Prod
+import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!

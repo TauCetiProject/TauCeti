@@ -88,10 +88,15 @@ first leaf agree.
   of cochains is the restriction of the cup product of their extensions by zero.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseCochainCupProduct_hom_single`: its value at a
   critical point is a count of Y-flow lines.
+* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseCochainExtension_morseCochainCupProduct`: the
+  extension by zero of the cup product of cochains is the cup product of their extensions.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple.morseCochainComplex_d_morseCochainCupProduct`:
   the Leibniz rule for the cup product of cochains.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple.morseCohomologyCupProduct_homologyπ`: the cup
   product of the classes of two cocycles is the class of their cup product.
+* In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple`,
+  `morseCohomologyCupProduct_eq_zero_of_finrank_lt`: the cup product vanishes in degrees above the
+  dimension.
 * In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple`,
   `morseCochainCupProduct_morseCochainUnit_left` and `_right`: the unit laws for the cup product of
   cochains, and `morseCohomologyCupProduct_morseCohomologyUnit_left` and `_right`: the unit laws on
@@ -149,6 +154,16 @@ def morseCochainCupProduct (i j n : ℕ) (_hn : i + j = n) :
   ((morseCupProduct f₀ hf₁ hf₂ (hX₀.morseYSlice hX₁ hX₂)).compl₁₂ (h₁.morseCochainExtension hf₁ i)
     (h₂.morseCochainExtension hf₂ j)).compr₂ (h₀.morseCochainRestriction hf₀ n)
 
+/-- The cup product of cochains is the restriction to the chains of index `n` of the cup product of
+their extensions by zero to linear forms on all Morse chains. -/
+theorem morseCochainCupProduct_apply {i j n : ℕ} (hn : i + j = n)
+    (a : (h₁.morseCochainComplex hf₁).X i) (b : (h₂.morseCochainComplex hf₂).X j) :
+    morseCochainCupProduct h₀ h₁ h₂ hf₀ hf₁ hf₂ i j n hn a b =
+      h₀.morseCochainRestriction hf₀ n
+        (morseCupProduct f₀ hf₁ hf₂ (hX₀.morseYSlice hX₁ hX₂) (h₁.morseCochainExtension hf₁ i a)
+          (h₂.morseCochainExtension hf₂ j b)) :=
+  (rfl)
+
 /-- **The cup product of cochains on a chain.** The value of `a ∪ b` on a chain `c` of index `n` is
 the value on `c` of the cup product of the extensions of `a` and `b` by zero to linear forms on all
 Morse chains. -/
@@ -197,6 +212,32 @@ theorem morseCochainCupProduct_hom_single {i j n : ℕ} (hn : i + j = n)
       rw [p.property, q.property, r.property, hn]
     rw [h₁.morseCochainExtension_single_of_eq hf₁ i a q.property,
       h₂.morseCochainExtension_single_of_eq hf₂ j b r.property, morseDiagonalCoeff_eq_ncard hind]
+
+/-- **The extension of a cup product of cochains.** The extension by zero of the cup product
+`a ∪ b` of cochains of degrees `i` and `j` is the cup product of the extensions of `a` and `b`: the
+latter already vanishes at the critical points of index other than `i + j`, since the Morse diagonal
+preserves the total index. -/
+theorem morseCochainExtension_morseCochainCupProduct {i j n : ℕ} (hn : i + j = n)
+    (a : (h₁.morseCochainComplex hf₁).X i) (b : (h₂.morseCochainComplex hf₂).X j) :
+    h₀.morseCochainExtension hf₀ n (morseCochainCupProduct h₀ h₁ h₂ hf₀ hf₁ hf₂ i j n hn a b) =
+      morseCupProduct f₀ hf₁ hf₂ (hX₀.morseYSlice hX₁ hX₂) (h₁.morseCochainExtension hf₁ i a)
+        (h₂.morseCochainExtension hf₂ j b) := by
+  classical
+  rw [morseCochainCupProduct_apply]
+  refine h₀.morseCochainExtension_morseCochainRestriction hf₀ n fun p hp ↦ ?_
+  have := hf₁.finite_criticalPoints.to_subtype
+  have := hf₂.finite_criticalPoints.to_subtype
+  let := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₁)
+  let := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₂)
+  rw [morseCupProduct_apply_single]
+  refine Finset.sum_eq_zero fun x _ ↦ ?_
+  -- A pair `(q, r)` contributes only if `ind q = i` and `ind r = j`, and then the diagonal
+  -- coefficient vanishes since `ind p ≠ i + j`.
+  by_cases hq : manifoldMorseIndex 𝓘(ℝ, E) f₁ x.1 = i
+  · by_cases hr : manifoldMorseIndex 𝓘(ℝ, E) f₂ x.2 = j
+    · rw [morseDiagonalCoeff_eq_zero_of_manifoldMorseIndex_ne (by omega), zero_mul]
+    · rw [h₂.morseCochainExtension_single_of_ne hf₂ j b hr, mul_zero, mul_zero]
+  · rw [h₁.morseCochainExtension_single_of_ne hf₁ i a hq, zero_mul, mul_zero]
 
 end Cochain
 
@@ -333,6 +374,17 @@ theorem morseCohomologyCupProduct_homologyπ {i j n : ℕ} (hn : i + j = n)
             h.morseCochainComplex_d_morseCochainCupProduct h₀ h₁ h₂ hf₀ hf₁ hf₂ hn a b)
           i j n hn a b) :=
   CochainComplex.moduleCatHomologyMap₂_homologyπ _ _ i j n hn a b
+
+/-- **The cup product vanishes above the dimension.** For `i + j = n` with `n` greater than the
+dimension of `M`, the Morse cup product of classes of degrees `i` and `j` is zero, since the Morse
+cohomology of degree `n` vanishes. -/
+theorem morseCohomologyCupProduct_eq_zero_of_finrank_lt {i j n : ℕ} (hn : i + j = n)
+    (hlt : Module.finrank ℝ E < n) (x : (h₁.morseCochainComplex hf₁).homology i)
+    (y : (h₂.morseCochainComplex hf₂).homology j) :
+    h.morseCohomologyCupProduct h₀ h₁ h₂ hf₀ hf₁ hf₂ i j n hn x y = 0 :=
+  have := ModuleCat.subsingleton_of_isZero
+    (h₀.isZero_homology_morseCochainComplex_of_finrank_lt hf₀ hlt)
+  Subsingleton.elim _ _
 
 /-! ### The unit laws -/
 

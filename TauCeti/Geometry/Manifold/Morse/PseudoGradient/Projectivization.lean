@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Projectivization
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.EuclideanMetric
+public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Diffeomorph
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Gradient
 public import TauCeti.Geometry.Manifold.Projectivization.Map
 public import TauCeti.Geometry.Manifold.Riemannian.Invariant
@@ -54,6 +55,10 @@ Morse charts of the moment function in which they do.
 * **An invariant pseudo-gradient.** The negative gradient of this metric is an adapted
   pseudo-gradient (`TauCeti.isAdaptedPseudoGradient_neg_mgradient`), and, as the gradient of an
   invariant function for an invariant metric, it commutes with the sign changes.
+* **Invariant hyperplanes.** For a pseudo-gradient commuting with the reflection negating the
+  `i`-th coordinate and resting at `[eᵢ]`, the flow preserves the hyperplane `v i = 0` of fixed
+  points of the reflection other than `[eᵢ]`, so trajectories through this closed hyperplane
+  converge on it.
 
 ## Main declarations
 
@@ -63,6 +68,9 @@ Morse charts of the moment function in which they do.
   invariant under the sign changes and Euclidean in Morse charts at the critical points.
 * `TauCeti.exists_isAdaptedPseudoGradient_projectiveMomentFunction_mfderiv_smul`: an adapted
   pseudo-gradient invariant under the sign changes.
+* `TauCeti.IsAdaptedPseudoGradient.notMem_affineOpen_of_notMem_affineOpen_of_mem_stableSet`: for a
+  pseudo-gradient commuting with the reflection negating the `i`-th coordinate and resting at
+  `[eᵢ]`, the trajectories through the hyperplane `v i = 0` converge to points of it.
 
 ## References
 
@@ -419,5 +427,51 @@ theorem exists_isAdaptedPseudoGradient_projectiveMomentFunction_mfderiv_smul
   rw [show projectiveMomentFunction ℝ w ∘ (ε • ·) = projectiveMomentFunction ℝ w from
     funext (projectiveMomentFunction_smul w ε)] at h
   rw [map_neg, h]
+
+
+/-! ### Invariant coordinate hyperplanes -/
+
+namespace IsAdaptedPseudoGradient
+
+variable {g : ℙ ℝ (Fin (n + 1) → ℝ) → ℝ}
+  {Y : (x : ℙ ℝ (Fin (n + 1) → ℝ)) → TangentSpace 𝓘(ℝ, Fin n → ℝ) x}
+
+/-- **Trajectories through an invariant coordinate hyperplane converge on it.** Let `Y` be a
+pseudo-gradient on `ℝℙⁿ` which commutes with the reflection negating the `i`-th homogeneous
+coordinate and which rests at `[eᵢ]`. If a point `z` of the hyperplane `v i = 0` lies on the stable
+manifold of `m`, then `m` lies on that hyperplane too: the flow preserves the fixed points of the
+reflection other than its rest point `[eᵢ]`, which form this closed hyperplane. -/
+theorem notMem_affineOpen_of_notMem_affineOpen_of_mem_stableSet (hY : IsAdaptedPseudoGradient g Y)
+    {i : Fin (n + 1)}
+    (hi : mfderiv 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ) g
+      (Projectivization.mk ℝ (Pi.single i 1 : Fin (n + 1) → ℝ) (by simp)) = 0)
+    (hYi : ∀ x, mfderiv 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ, Fin n → ℝ)
+      ((Pi.mulSingle i (-1) : Fin (n + 1) → ℤˣ) • ·) x (Y x) =
+        Y ((Pi.mulSingle i (-1) : Fin (n + 1) → ℤˣ) • x))
+    {z m : ℙ ℝ (Fin (n + 1) → ℝ)} (hz : z ∉ affineOpen i) (hzm : z ∈ hY.flow.stableSet m) :
+    m ∉ affineOpen i := by
+  set ρ : ℙ ℝ (Fin (n + 1) → ℝ) ≃ₘ^∞⟮𝓘(ℝ, Fin n → ℝ), 𝓘(ℝ, Fin n → ℝ)⟯ ℙ ℝ (Fin (n + 1) → ℝ) :=
+    Diffeomorph.constSmul 𝓘(ℝ, Fin n → ℝ) ∞ (Pi.mulSingle i (-1) : Fin (n + 1) → ℤˣ)
+  have hρ (y : ℙ ℝ (Fin (n + 1) → ℝ)) :
+      mfderiv 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ, Fin n → ℝ) ρ y (Y y) = Y (ρ y) := by
+    rw [Diffeomorph.coe_constSmul]
+    exact hYi y
+  have hfix : ρ z = z := by
+    rw [Diffeomorph.constSmul_apply]
+    exact mulSingle_neg_one_smul_eq_of_notMem_affineOpen hz
+  -- The flow carries `z` through fixed points of `ρ`, none of which is the rest point `[eᵢ]`.
+  have hout (t : ℝ) : hY.flow t z ∈ (affineOpen i)ᶜ := fun hmem ↦ by
+    have hσt : ρ (hY.flow t z) = hY.flow t z := by
+      rw [← flow_apply_diffeomorph hY hY hρ, hfix]
+    rw [Diffeomorph.constSmul_apply] at hσt
+    have hq := eq_mk_single_of_mulSingle_neg_one_smul_eq hσt hmem
+    have hzi : z = Projectivization.mk ℝ (Pi.single i 1 : Fin (n + 1) → ℝ) (by simp) := by
+      rw [← hY.flow_apply_of_mfderiv_eq_zero hi (-t), ← hq, ← Flow.map_add, neg_add_cancel,
+        Flow.map_zero_apply]
+    exact hz (hzi ▸ (mk_single_mem_affineOpen_iff i i).2 rfl)
+  exact (isOpen_affineOpen i).isClosed_compl.mem_of_tendsto (Flow.mem_stableSet.1 hzm)
+    (Filter.Eventually.of_forall hout)
+
+end IsAdaptedPseudoGradient
 
 end TauCeti

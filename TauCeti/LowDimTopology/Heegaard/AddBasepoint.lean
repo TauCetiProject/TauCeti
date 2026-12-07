@@ -60,12 +60,22 @@ the sphere bounding the ball around the new basepoint
 Maslov index of its restriction, so the periodic Maslov indices are unchanged, and since a
 nonzero multiple of `C_α - C_β` has coefficients of both signs, weak admissibility, weak
 admissibility at a generator and strong admissibility are each preserved and reflected. In a
-domain from `(x, i)` to itself the crescents and the remainder of `R₀` cancel in the index
-formula, while the lens contributes `2 n_L` to the Maslov index and `n_L` at the new basepoint.
-So the normalization under which the relative grading `μ(D) - 2 ∑ᵢ n_{zᵢ}(D)` is well defined
-passes to the new diagram, and its relative grading is
+domain from `(x, i)` to `(y, j)` the crescents and the remainder of `R₀` enter the index formula
+with the signs of the boundary condition, while the lens contributes `n_L` to the Maslov index
+and is counted twice through the multiplicity at the new basepoint, so
+`μ(D) - 2 ∑ᵢ n_{zᵢ}(D)` is that of the restriction plus
+`j - i` (`TauCeti.HeegaardRegionSystem.maslovIndex_sub_two_mul_sum_addBasepoint`). So the
+normalization under which the relative grading `μ(D) - 2 ∑ᵢ n_{zᵢ}(D)` is well defined passes to
+the new diagram, and its relative grading is
 `gr((x, i), (y, j)) = gr(x, y) + j - i` modulo the periodic Maslov indices
 (`TauCeti.HeegaardRegionSystem.IsDomainBetween.coe_relativeGrading_addBasepoint`).
+
+The move is the nice type-`b` stabilization of Ozsváth, Stipsicz and Szabó when `r₀` contains a
+basepoint. The crescents and the lens are bigons, and `r₀` gains the two corners of its remainder
+at the new points (`TauCeti.HeegaardRegionSystem.cornerCount_addBasepoint_inl`,
+`TauCeti.HeegaardRegionSystem.cornerCount_addBasepoint_inr`). Since the lens and the remainder of
+`r₀` contain basepoints, the new diagram is nice exactly when the old one is
+(`TauCeti.HeegaardRegionSystem.isNice_addBasepoint_iff`).
 
 ## Main definitions
 
@@ -100,6 +110,11 @@ passes to the new diagram, and its relative grading is
   `TauCeti.HeegaardRegionSystem.weaklyAdmissibleAt_addBasepoint_iff` and
   `TauCeti.HeegaardRegionSystem.stronglyAdmissible_addBasepoint_iff`: adding a basepoint preserves
   and reflects each kind of admissibility.
+* `TauCeti.HeegaardRegionSystem.isNice_addBasepoint_iff`: adding a basepoint in a region
+  containing one preserves and reflects niceness.
+* `TauCeti.HeegaardRegionSystem.maslovIndex_sub_two_mul_sum_addBasepoint`: the quantity
+  `μ(D) - 2 ∑ᵢ n_{zᵢ}(D)` of a domain from `(x, i)` to `(y, j)` is that of its restriction plus
+  `j - i`.
 * `TauCeti.HeegaardRegionSystem.maslovIndex_sub_two_mul_sum_mem_periodicMaslovIndices_addBasepoint`:
   the normalization of the relative grading passes to the new diagram.
 * `TauCeti.HeegaardRegionSystem.IsDomainBetween.coe_relativeGrading_addBasepoint`,
@@ -112,7 +127,8 @@ passes to the new diagram, and its relative grading is
 * P. Ozsváth, A. Stipsicz and Z. Szabó, *Combinatorial Heegaard Floer homology and nice Heegaard
   diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830)
   (multipointed nice diagrams, whose hat homology is that of a singly pointed diagram tensored
-  with one two-dimensional factor for each additional basepoint).
+  with one two-dimensional factor for each additional basepoint; Definition 3.5 and Theorem 3.8,
+  nice type-`b` stabilizations preserve niceness).
 * P. Ozsváth and Z. Szabó, *Holomorphic disks, link invariants and the multi-variable Alexander
   polynomial*, Algebr. Geom. Topol. **8** (2008),
   [arXiv:math/0512286](https://arxiv.org/abs/math/0512286), §3 (periodic domains, admissibility
@@ -492,6 +508,16 @@ theorem isDomainBetween_addBasepoint_iff {D : Region ⊕ Fin 3 → ℤ} :
   · rintro ⟨⟨hα, hβ⟩, hs⟩
     exact ⟨⟨hα, by omega, by omega⟩, hβ, by omega, by omega⟩
 
+/-- A domain `D` from `x` to `y` extends to a domain of the diagram with an added basepoint from
+`(x, i)` to `(y, j)`: put the multiplicity `D(r₀) + j - i` on the `α`-crescent and zero on the
+other new regions. -/
+theorem IsDomainBetween.addBasepoint {H : HeegaardRegionSystem n Point Region Basepoint}
+    {r₀ : Region} {x y : H.Generator} {D : Region → ℤ}
+    (hD : H.IsDomainBetween x y D) (i j : Fin 2) :
+    (H.addBasepoint r₀).IsDomainBetween (H.addBasepointGenerator r₀ x i)
+      (H.addBasepointGenerator r₀ y j) (Sum.elim D ![D r₀ + (j - i), 0, 0]) :=
+  (H.isDomainBetween_addBasepoint_iff r₀).mpr ⟨hD, by simp⟩
+
 end Domain
 
 section MaslovIndex
@@ -566,6 +592,45 @@ theorem maslovIndex_addBasepoint (χ : Region → ℤ) (x y : H.Generator) (i j 
 end Euler
 
 end MaslovIndex
+
+section Nice
+
+variable [Fintype Point] [DecidableEq Region] (r₀ : Region)
+
+/-- An old region keeps its corners, except that `r₀` gains the two corners of its remainder at
+the new points. -/
+@[simp]
+theorem cornerCount_addBasepoint_inl (r : Region) :
+    (H.addBasepoint r₀).cornerCount (Sum.inl r) = H.cornerCount r + if r₀ = r then 2 else 0 := by
+  simp only [cornerCount_eq_card, Finset.card_filter, Fintype.sum_prod_type,
+    Fintype.sum_sum_type, Fin.sum_univ_two, Fin.sum_univ_four]
+  by_cases h : r₀ = r <;> simp [cornerRegion_eq, h]
+
+/-- The two crescents and the lens are bigons, with their corners at the two new points. -/
+@[simp]
+theorem cornerCount_addBasepoint_inr (k : Fin 3) :
+    (H.addBasepoint r₀).cornerCount (Sum.inr k) = 2 := by
+  simp only [cornerCount_eq_card, Finset.card_filter, Fintype.sum_prod_type,
+    Fintype.sum_sum_type, Fin.sum_univ_two, Fin.sum_univ_four]
+  fin_cases k <;> simp [cornerRegion_eq]
+
+/-- **Nice type-`b` stabilization.** When `r₀` contains a basepoint, the diagram with a basepoint
+added in `r₀` is nice exactly when the original one is: the two crescents are bigons, the lens
+contains the new basepoint, the remainder of `r₀` keeps its basepoint, and the other regions keep
+their Euler characteristics and corners. -/
+theorem isNice_addBasepoint_iff {χ : Region → ℤ} (hr₀ : r₀ ∈ Set.range H.basepoint) :
+    (H.addBasepoint r₀).IsNice (addBasepointEuler χ r₀) ↔ H.IsNice χ := by
+  obtain ⟨z₀, rfl⟩ := hr₀
+  simp only [isNice_iff, Sum.forall, addBasepoint_basepoint, Sum.elim_inl, Sum.elim_inr,
+    Function.comp_apply, ne_eq, Sum.inl.injEq, reduceCtorEq, not_false_eq_true, implies_true,
+    and_true, cornerCount_addBasepoint_inr, addBasepointEuler_inr, true_and]
+  -- The crescents are bigons and the lens contains the new basepoint.
+  rw [and_iff_left fun k hk => by fin_cases k <;> simp_all]
+  refine forall_congr' fun r => forall_congr' fun hr => ?_
+  have hne : H.basepoint z₀ ≠ r := hr z₀
+  simp [cornerCount_addBasepoint_inl, hne]
+
+end Nice
 
 section Hat
 
@@ -991,6 +1056,29 @@ section RelativeGrading
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype Basepoint] (r₀ : Region)
   {χ : Region → ℤ}
 
+/-- **The grading quantity of a domain after adding a basepoint.** For a domain `D` of the diagram
+with an added basepoint from `(x, i)` to `(y, j)`, the quantity `μ(D) - 2 ∑ᵢ n_{zᵢ}(D)` is that of
+its restriction to the old regions plus `j - i`: the crescents and the remainder of `r₀` enter
+the Maslov index with the signs of the boundary condition, and the lens contributes `n_L` to the
+Maslov index and is counted twice through the multiplicity at the new basepoint. -/
+theorem maslovIndex_sub_two_mul_sum_addBasepoint {x y : H.Generator} {i j : Fin 2}
+    {D : Region ⊕ Fin 3 → ℤ}
+    (hD : (H.addBasepoint r₀).IsDomainBetween (H.addBasepointGenerator r₀ x i)
+      (H.addBasepointGenerator r₀ y j) D) :
+    (H.addBasepoint r₀).maslovIndex (addBasepointEuler χ r₀) (H.addBasepointGenerator r₀ x i)
+        (H.addBasepointGenerator r₀ y j) D -
+        2 * ∑ z, (D ((H.addBasepoint r₀).basepoint z) : ℚ) =
+      H.maslovIndex χ x y (D ∘ Sum.inl) - 2 * ∑ z, ((D ∘ Sum.inl) (H.basepoint z) : ℚ) +
+        (j - i : ℚ) := by
+  obtain ⟨-, hs⟩ := (H.isDomainBetween_addBasepoint_iff r₀).mp hD
+  have hs' : (D (Sum.inr 0) : ℚ) + D (Sum.inr 1) - D (Sum.inl r₀) - D (Sum.inr 2) =
+      (j - i : ℚ) := by
+    exact_mod_cast hs
+  rw [maslovIndex_addBasepoint]
+  simp only [addBasepoint_basepoint, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
+    Function.comp_apply, Finset.univ_unique, Finset.sum_singleton]
+  linarith
+
 /-- **The grading normalization survives adding a basepoint.** Suppose every domain `E` from a
 generator of the original diagram to itself has `μ(E) - 2 ∑ᵢ n_{zᵢ}(E)` among the periodic Maslov
 indices, the normalization under which its relative grading is well defined. Then so does every
@@ -1003,19 +1091,12 @@ theorem maslovIndex_sub_two_mul_sum_mem_periodicMaslovIndices_addBasepoint
         (H.addBasepoint r₀).maslovIndex (addBasepointEuler χ r₀) x x E -
             2 * ∑ z, (E ((H.addBasepoint r₀).basepoint z) : ℚ) ∈
           (H.addBasepoint r₀).periodicMaslovIndices (addBasepointEuler χ r₀) x := by
-  intro x' E hE
+  intro x' E hE'
   obtain ⟨⟨x, i⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective x'
-  rw [addBasepointGeneratorEquiv_apply] at hE ⊢
-  obtain ⟨hE, hs⟩ := (H.isDomainBetween_addBasepoint_iff r₀).mp hE
-  have hs' : (E (Sum.inr 0) : ℚ) + E (Sum.inr 1) - E (Sum.inl r₀) - E (Sum.inr 2) = 0 := by
-    exact_mod_cast hs.trans (sub_self _)
-  rw [periodicMaslovIndices_addBasepoint, maslovIndex_addBasepoint]
-  -- The crescents and the remainder of `r₀` cancel, and the lens contributes `2 n_L` to the
-  -- Maslov index and `n_L` to the multiplicity at the new basepoint.
-  convert hself x _ hE using 1
-  simp only [addBasepoint_basepoint, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
-    Function.comp_apply, Finset.univ_unique, Finset.sum_singleton]
-  linarith
+  rw [addBasepointGeneratorEquiv_apply] at hE' ⊢
+  rw [periodicMaslovIndices_addBasepoint, H.maslovIndex_sub_two_mul_sum_addBasepoint r₀ hE',
+    sub_self, add_zero]
+  exact hself x _ ((H.isDomainBetween_addBasepoint_iff r₀).mp hE').1
 
 variable {H}
 variable (hself : ∀ (x : H.Generator) (E : Region → ℤ), H.IsDomainBetween x x E →
@@ -1034,21 +1115,13 @@ theorem IsDomainBetween.coe_relativeGrading_addBasepoint {x y : H.Generator} {D 
         (H.addBasepointGenerator r₀ y j) : ℚ ⧸ H.periodicMaslovIndices χ x) =
       ((H.relativeGrading χ x y + (j - i : ℚ) : ℚ) : ℚ ⧸ H.periodicMaslovIndices χ x) := by
   -- Extend `D` by `D(r₀) + j - i` on the `α`-crescent and by zero on the other new regions.
-  have hD' : (H.addBasepoint r₀).IsDomainBetween (H.addBasepointGenerator r₀ x i)
-      (H.addBasepointGenerator r₀ y j) (Sum.elim D ![D r₀ + (j - i), 0, 0]) :=
-    (H.isDomainBetween_addBasepoint_iff r₀).mpr ⟨hD, by simp⟩
+  have hD' := hD.addBasepoint (r₀ := r₀) i j
   have h' := hD'.coe_relativeGrading_eq
     (H.maslovIndex_sub_two_mul_sum_mem_periodicMaslovIndices_addBasepoint r₀ hself)
   rw [periodicMaslovIndices_addBasepoint] at h'
   rw [h', QuotientAddGroup.mk_add, hD.coe_relativeGrading_eq hself, ← QuotientAddGroup.mk_add]
   congr 1
-  rw [maslovIndex_addBasepoint]
-  simp only [addBasepoint_basepoint, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
-    Function.comp_apply, Finset.univ_unique, Finset.sum_singleton, Sum.elim_comp_inl,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons,
-    Matrix.head_cons]
-  push_cast
-  ring
+  rw [H.maslovIndex_sub_two_mul_sum_addBasepoint r₀ hD', Sum.elim_comp_inl]
 
 /-- **The relative grading after adding a basepoint**: when the original diagram satisfies the
 relative-grading normalization `hself` (`μ(E) - 2 ∑ᵢ n_{zᵢ}(E)` is a periodic Maslov index for

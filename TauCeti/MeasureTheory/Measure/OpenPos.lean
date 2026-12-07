@@ -13,7 +13,8 @@ public import Mathlib.MeasureTheory.Measure.OpenPos
 Mathlib's `Metric.measure_ball_pos` says that a measure positive on nonempty open sets gives
 positive measure to every ball of positive radius. In a proper space, where balls are bounded and
 so have finite measure under a measure finite on compact sets, the same holds for the real-valued
-measure `μ.real`, and likewise for closed balls. For a locally finite measure, closed balls of
+measure `μ.real`, and likewise for closed balls; so a set `S` with density at least `c` in a ball,
+`c μ(ball x R) ≤ μ(ball x R ∩ S)`, has `c ≤ 1`. For a locally finite measure, closed balls of
 small positive radius around a point have positive finite measure, so proportions of sets in
 shrinking balls are well behaved. Since a property holding almost everywhere holds on a dense
 set, an almost everywhere inequality between continuous functions holds everywhere. On a linear
@@ -37,6 +38,8 @@ set whose closure contains the point, for any measure positive on nonempty open 
 
 * `IsOpen.subset_closure_of_ae_le`: an open set lies in the closure of any set containing it a.e.
 * `IsOpen.closure_eq_of_ae_eq`: a.e. equal open sets have equal closures.
+* `TauCeti.Icc_subset_closure_of_ae_restrict_Ioo`: a set containing almost every point of `(a, b)`
+  is dense in `[a, b]`.
 * `IsOpen.neBot_nhdsWithin_inf_ae`: the essential limit filter `𝓝[s] x ⊓ ae μ` at a point of the
   closure of an open set `s` is nontrivial.
 * `IsOpen.ext_closure_of_ae_eq`: a continuous function on the closure of an open set is determined
@@ -53,6 +56,10 @@ set whose closure contains the point, for any measure positive on nonempty open 
   have positive finite measure.
 * `MeasureTheory.Measure.restrict_closedBall_ne_zero_of_mul_le`: a closed ball of positive radius
   in which a set has positive density charges the restriction of the measure to that set.
+* `MeasureTheory.Measure.pos_of_lt_mul_measure_ball`: a quantity below `ε μ(ball x R)` forces
+  `R > 0`, since the ball is empty otherwise.
+* `MeasureTheory.Measure.le_one_of_mul_measure_ball_le`: in a proper space, a lower density
+  bound `c μ(ball x R) ≤ μ(ball x R ∩ S)` at a positive radius forces `c ≤ 1`.
 * `Continuous.ae_le_iff_le`: continuous functions satisfy `f ≤ᵐ[μ] g` if and only if `f ≤ g`.
 * `ContinuousOn.le_of_ae_le`: an almost everywhere inequality on an open set `U` between functions
   continuous on `U` holds at every point of `U`.
@@ -169,6 +176,16 @@ theorem IsOpen.eqOn_diag_of_forall_ae_eq {X Y : Type*} [PseudoMetricSpace X] [Me
 
 namespace TauCeti
 
+/-- A set containing almost every point of a nonempty open interval `(a, b)` is dense in `[a, b]`,
+for a measure positive on nonempty open sets. -/
+theorem Icc_subset_closure_of_ae_restrict_Ioo {α : Type*} [TopologicalSpace α] [LinearOrder α]
+    [OrderTopology α] [DenselyOrdered α] [MeasurableSpace α] [OpensMeasurableSpace α]
+    {μ : Measure α} [μ.IsOpenPosMeasure] {a b : α} {S : Set α} (hab : a < b)
+    (hS : ∀ᵐ t ∂μ.restrict (Ioo a b), t ∈ S) : Icc a b ⊆ closure S := by
+  rw [← closure_Ioo hab.ne]
+  exact closure_minimal (isOpen_Ioo.subset_closure_of_ae_le
+    ((ae_restrict_iff' isOpen_Ioo.measurableSet).1 hS)) isClosed_closure
+
 /-- Regular open sets are determined by their almost-everywhere classes for a measure positive
 on nonempty open sets. Regular openness is expressed by `interior (closure s) = s`; ordinary
 openness alone does not suffice. -/
@@ -215,6 +232,25 @@ theorem _root_.MeasureTheory.Measure.restrict_closedBall_ne_zero_of_mul_le
   rw [Measure.restrict_apply Metric.isClosed_closedBall.measurableSet]
   exact ((ENNReal.mul_pos (by exact_mod_cast hc.ne')
     (Metric.measure_closedBall_pos μ y hε).ne').trans_le hd).ne'
+
+/-- A quantity below `ε μ(ball x R)` forces `R > 0`, since the ball is empty otherwise. -/
+theorem _root_.MeasureTheory.Measure.pos_of_lt_mul_measure_ball {X : Type*} [PseudoMetricSpace X]
+    [MeasurableSpace X] (μ : Measure X) {a ε : ℝ≥0∞} {x : X} {R : ℝ}
+    (h : a < ε * μ (Metric.ball x R)) : 0 < R := by
+  by_contra! hR
+  simp [Metric.ball_eq_empty.2 hR] at h
+
+/-- A density constant is at most `1`: if `c μ(ball x R) ≤ μ(ball x R ∩ S)` at a positive radius,
+for a measure positive on nonempty open sets and finite on compact sets of a proper space, then
+`c ≤ 1`, since the ball has positive finite measure. -/
+theorem _root_.MeasureTheory.Measure.le_one_of_mul_measure_ball_le {X : Type*}
+    [PseudoMetricSpace X] [ProperSpace X] [MeasurableSpace X] (μ : Measure X) [μ.IsOpenPosMeasure]
+    [IsFiniteMeasureOnCompacts μ] {S : Set X} {x : X} {R : ℝ} {c : ℝ≥0∞} (hR : 0 < R)
+    (h : c * μ (Metric.ball x R) ≤ μ (Metric.ball x R ∩ S)) : c ≤ 1 := by
+  have h0 := (Metric.measure_ball_pos μ x hR).ne'
+  have ht := (measure_ball_lt_top (μ := μ) (x := x) (r := R)).ne
+  simpa [ENNReal.div_self h0 ht] using (ENNReal.le_div_iff_mul_le (Or.inl h0) (Or.inl ht)).2
+    (h.trans (measure_mono Set.inter_subset_left))
 
 /-- Under a measure positive on nonempty open sets, an almost everywhere inequality on an open set
 `U` between functions continuous on `U` into an order-closed space holds at every point of `U`. -/

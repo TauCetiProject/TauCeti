@@ -50,6 +50,8 @@ finite-measure sets.
   finite-measure set.
 * `TauCeti.setIntegral_norm_le_toReal_eLpNorm_restrict`: on a set of measure at most one, the
   integral of the norm is at most the `Lᵖ` norm.
+* `TauCeti.eNorm_setIntegral_le_rpow_mul_eLpNorm`: Hölder's inequality on a set `s`,
+  `‖∫_s g‖ ≤ μ(s) ^ (1 - 1 / p) ‖g‖_{Lᵖ(s)}` for `1 ≤ p`.
 * `MeasureTheory.MemLp.coeFn_toLp_indicator_restrict`: recover a function from its zero extension
   on a measurable subset.
 * `MeasureTheory.Lp.toReal_eLpNorm_restrict_mono`: the `Lᵖ` seminorm of an element of `Lᵖ(Ω)` on
@@ -64,6 +66,11 @@ finite-measure sets.
   `MeasureTheory.Lp.coeFn_restrictOfSubsetL`, the bound
   `MeasureTheory.Lp.norm_restrictOfSubsetL_le` and its compatibility
   `MeasureTheory.Lp.restrictOfSubsetL_LpToLpRestrictCLM` with `MeasureTheory.LpToLpRestrictCLM`.
+* `MeasureTheory.Lp.norm_le_norm_restrictOfSubsetL_add_norm_restrictOfSubsetL`: if `s, t ⊆ u`
+  cover `u`, then `‖f‖ ≤ ‖f|s‖ + ‖f|t‖` for `f ∈ Lᵖ(μ|u)`, the case of two sets of gluing `Lᵖ`
+  classes along a finite cover (`MeasureTheory.Lp.exists_ae_eq_norm_le_sum_of_subset_iUnion`). So
+  an operator into `Lᵖ(μ|u)` is dominated by its two restrictions, and is compact as soon as they
+  are (`IsCompactOperator.of_norm_le_mul_sum`).
 * `MeasureTheory.MemLp.integrableOn_of_subset` and
   `MeasureTheory.MemLp.integrableOn_norm_sub_sq_of_subset`: a function in `Lᵖ(t)`, `1 ≤ p`, is
   integrable on every subset of `t` of finite measure, and for `p = 2` so is its squared distance
@@ -298,6 +305,19 @@ theorem setIntegral_norm_le_toReal_eLpNorm_restrict (hp : 1 ≤ p) {s : Set α} 
       (ENNReal.one_div_toReal_sub_one_div_toReal_nonneg one_ne_zero hp))
   rwa [Measure.restrict_apply_univ]
 
+/-- Hölder's inequality on a set `s` against the integral: for `1 ≤ p`,
+`‖∫_s g‖ ≤ μ(s) ^ (1 - 1 / p) ‖g‖_{Lᵖ(s)}`, with the `Lᵖ` norm taken on `s`. -/
+theorem eNorm_setIntegral_le_rpow_mul_eLpNorm [NormedSpace ℝ F] (hp : 1 ≤ p) {s : Set α}
+    {g : α → F} (hg : AEStronglyMeasurable g (μ.restrict s)) :
+    ‖∫ x in s, g x ∂μ‖ₑ ≤ μ s ^ (1 - 1 / p.toReal) * eLpNorm g p (μ.restrict s) := by
+  calc ‖∫ x in s, g x ∂μ‖ₑ ≤ eLpNorm g 1 (μ.restrict s) := by
+        rw [eLpNorm_one_eq_lintegral_eNorm hg]
+        exact eNorm_integral_le_lintegral_eNorm _
+    _ ≤ eLpNorm g p (μ.restrict s) * μ.restrict s univ ^ (1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal) :=
+        eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp hg
+    _ = _ := by
+        rw [Measure.restrict_apply_univ, ENNReal.toReal_one, div_one, mul_comm]
+
 end TauCeti
 
 namespace MeasureTheory
@@ -503,6 +523,21 @@ theorem Lp.restrictOfSubsetL_LpToLpRestrictCLM {𝕜 : Type*} [NormedRing 𝕜] 
     ae_restrict_of_ae_restrict_of_subset hst (LpToLpRestrictCLM_coeFn 𝕜 t f),
     LpToLpRestrictCLM_coeFn 𝕜 s f] with x h₁ h₂ h₃
   rw [h₁, h₂, h₃]
+
+/-- **The `Lᵖ` norm over a cover by two sets.** If `s, t ⊆ u` cover `u`, the norm of
+`f ∈ Lᵖ(μ|u)` is at most the sum of the norms of its restrictions to `s` and to `t`. The sets need
+not be disjoint or measurable. -/
+theorem Lp.norm_le_norm_restrictOfSubsetL_add_norm_restrictOfSubsetL {u : Set X} (hs : s ⊆ u)
+    (ht : t ⊆ u) (hu : u ⊆ s ∪ t) (f : Lp F p (μ.restrict u)) :
+    ‖f‖ ≤ ‖Lp.restrictOfSubsetL hs f‖ + ‖Lp.restrictOfSubsetL ht f‖ := by
+  -- Glue the two restrictions back along the cover `{s, t}` of `u`; the glued class is `f`.
+  obtain ⟨G, hG, hGle⟩ := Lp.exists_ae_eq_norm_le_sum_of_subset_iUnion (u := fun b => cond b s t)
+    (fun x hx => by simpa [or_comm] using hu hx)
+    (fun b => Bool.rec (motive := fun b => Lp F p (μ.restrict (cond b s t)))
+      (Lp.restrictOfSubsetL ht f) (Lp.restrictOfSubsetL hs f) b)
+    (fun b => by cases b <;> exact Lp.coeFn_restrictOfSubsetL _ f)
+  rw [Fintype.sum_bool] at hGle
+  exact (congrArg norm (Lp.ext hG)).ge.trans hGle
 
 end RestrictOfSubset
 

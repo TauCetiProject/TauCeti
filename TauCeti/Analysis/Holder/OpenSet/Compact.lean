@@ -5,24 +5,46 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Analysis.Holder.Inclusion
 public import TauCeti.Analysis.Holder.OpenSet.Zero
 import TauCeti.Analysis.Holder.OpenSet.Closure
+import TauCeti.Analysis.Normed.Operator.Compact.Domination
+import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.UniformSpace.UniformEmbedding
 
 /-!
-# Compactness of the inclusion `C^{1,α}(Ω) → C^{0,α}(Ω)`
+# Compactness of the Hölder inclusions on open sets
 
 Let `Ω` be a totally bounded convex open set of a real normed space `E`, such as a bounded convex
 open set of a finite-dimensional space, for instance the open unit disc. Let `F` be a proper normed
 space, such as a finite-dimensional one, and `α < 1`. This file proves that the inclusion
 `C^{1,α}(Ω, F) → C^{0,α}(Ω, F)` (`TauCeti.CkHolderSpaceOn.inclusionSuccL`) is a compact operator
-(`TauCeti.CkHolderSpaceOn.isCompactOperator_inclusionSuccL`).
+(`TauCeti.CkHolderSpaceOn.isCompactOperator_inclusionSuccL`). It also proves that on a totally
+bounded open set `Ω` the inclusion `C^{0,α}(Ω, F) → C^{0,β}(Ω, F)` of a smaller exponent `β < α`
+is compact (`TauCeti.CkHolderSpaceOn.isCompactOperator_inclusionL`), by the Arzelà–Ascoli
+compactness of the Hölder inclusion of bounded functions
+(`TauCeti.HolderSpace.isCompactOperator_inclusionL_of_totallyBounded`). For `E` and `F`
+finite-dimensional, `Ω` moreover convex and `α ≤ 1`, the inclusion
+`C^{k,α}(Ω, F) → C^{k,β}(Ω, F)` is compact for every order `k`
+(`TauCeti.CkHolderSpaceOn.isCompactOperator_inclusionL_of_convex`).
 
 On a convex set an element `f` of `C^{1,α}(Ω)` is Lipschitz on `Ω` with constant `‖f‖`
 (`TauCeti.CkHolderSpaceOn.lipschitzOnWith_extend`), so the inclusion factors through the space
 `C^{0,1}(Ω)` of bounded Lipschitz functions on `Ω`. The inclusion `C^{0,1}(Ω) → C^{0,α}(Ω)` is
 compact on the totally bounded space `Ω`
 (`TauCeti.HolderSpace.isCompactOperator_inclusionL_of_totallyBounded`).
+
+For the higher orders, every derivative field `D^i f`, `i ≤ k`, of an element `f` of `C^{k,α}(Ω)`
+is `α`-Hölder on the convex set `Ω`, with constant `3 ‖f‖`
+(`TauCeti.CkHolderSpaceOn.holderOnWith_iteratedFDeriv_of_le`). So `f ↦ D^i f` is a bounded map
+into the Hölder space `C^{0,α}(Ω, E [×i]→L[ℝ] F)` of bounded functions
+(`TauCeti.CkHolderSpaceOn.iteratedFDerivHolderOfConvexL`), which is followed by the
+compact inclusion into `C^{0,β}(Ω, E [×i]→L[ℝ] F)`; its codomain is proper because `E` and `F` are
+finite-dimensional. The `C^{k,β}(Ω)` norm of `f` is at most twice the sum of the norms of these
+`k + 1` compact images, so the inclusion is compact
+(`IsCompactOperator.of_norm_le_mul_sum`). Convexity is used only for the fields below the top
+order; across a slit the bound on `D^{i+1} f` does not control the oscillation of `D^i f`.
 
 This is what makes a zero-order term a compact perturbation of a first-order operator in Hölder
 spaces: multiplication by a coefficient `B ∈ C^{0,α}(Ω, F →L[ℝ] F)` is bounded on `C^{0,α}(Ω, F)`,
@@ -40,6 +62,11 @@ height of the bump from each other.
 
 * `TauCeti.CkHolderSpaceOn.isCompactOperator_inclusionSuccL`: the inclusion
   `C^{1,α}(Ω, F) → C^{0,α}(Ω, F)` is compact.
+* `TauCeti.CkHolderSpaceOn.isCompactOperator_inclusionL`: on a totally bounded open set, the
+  inclusion `C^{0,α}(Ω, F) → C^{0,β}(Ω, F)` is compact for `β < α`.
+* `TauCeti.CkHolderSpaceOn.isCompactOperator_inclusionL_of_convex`: on a totally bounded convex
+  open set of a finite-dimensional space, with finite-dimensional values and `α ≤ 1`, the
+  inclusion `C^{k,α}(Ω, F) → C^{k,β}(Ω, F)` is compact for `β < α` and every `k`.
 
 ## References
 
@@ -105,9 +132,7 @@ operator. -/
 theorem isCompactOperator_inclusionSuccL [ProperSpace F] (hΩ : TotallyBounded (Ω : Set E))
     (hconv : Convex ℝ (Ω : Set E)) (hα : α < 1) :
     IsCompactOperator (inclusionSuccL (k := 0) (F := F) hconv hα.le) := by
-  have hΩ' : TotallyBounded (univ : Set Ω) := by
-    have h := totallyBounded_preimage (isUniformInducing_val (Ω : Set E)) hΩ
-    rwa [Subtype.coe_preimage_self] at h
+  have hΩ' := hΩ.totallyBounded_univ
   -- The inclusion is `C^{1,α}(Ω) → C^{0,1}(Ω) → C^{0,α}(Ω)`, read back in `C^{0,α}(Ω)`.
   have h : inclusionSuccL (k := 0) (F := F) hconv hα.le =
       (zeroEquivHolderSpace.symm.toLinearIsometry.toContinuousLinearMap ∘L
@@ -116,5 +141,54 @@ theorem isCompactOperator_inclusionSuccL [ProperSpace F] (hΩ : TotallyBounded (
   rw [h, ContinuousLinearMap.coe_comp]
   exact ((HolderSpace.isCompactOperator_inclusionL_of_totallyBounded hΩ' hα).comp_clm
     (toLipschitzL hconv)).clm_comp _
+
+/-- **Compactness of `C^{0,α}(Ω) → C^{0,β}(Ω)`.** On a totally bounded open set `Ω`, with values
+in a proper space, the inclusion `C^{0,α}(Ω, F) → C^{0,β}(Ω, F)` is a compact operator for every
+`β < α`. -/
+theorem isCompactOperator_inclusionL [ProperSpace F] (hΩ : TotallyBounded (Ω : Set E))
+    {β : ℝ≥0} (hβα : β < α) :
+    IsCompactOperator (inclusionL (k := 0) (Ω := Ω) (F := F) hβα.le) := by
+  have hΩ' := hΩ.totallyBounded_univ
+  -- The inclusion is the Hölder inclusion of bounded functions on `Ω`, read in `C^{0,·}(Ω)`.
+  have h : inclusionL (k := 0) (Ω := Ω) (F := F) hβα.le =
+      (zeroEquivHolderSpace.symm.toLinearIsometry.toContinuousLinearMap ∘L
+        HolderSpace.inclusionL (X := Ω) (Y := F) hβα.le ∘L
+          zeroEquivHolderSpace.toLinearIsometry.toContinuousLinearMap) :=
+    ContinuousLinearMap.ext fun f ↦ ext fun x ↦ by simp
+  rw [h, ContinuousLinearMap.coe_comp]
+  exact ((HolderSpace.isCompactOperator_inclusionL_of_totallyBounded hΩ' hβα).comp_clm _).clm_comp _
+
+/-- **Compactness of `C^{k,α}(Ω) → C^{k,β}(Ω)`.** On a totally bounded convex open set `Ω` of a
+finite-dimensional space, with values in a finite-dimensional space and for `α ≤ 1`, the inclusion
+`C^{k,α}(Ω, F) → C^{k,β}(Ω, F)` is a compact operator for every `β < α` and every order `k`. -/
+theorem isCompactOperator_inclusionL_of_convex [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
+    {k : ℕ} (hΩ : TotallyBounded (Ω : Set E)) (hconv : Convex ℝ (Ω : Set E)) (hα : α ≤ 1)
+    {β : ℝ≥0} (hβα : β < α) :
+    IsCompactOperator (inclusionL (k := k) (Ω := Ω) (F := F) hβα.le) := by
+  have hΩ' := hΩ.totallyBounded_univ
+  -- Each derivative field, read in the Hölder space of exponent `β`, is a compact operator.
+  let K (i : Fin (k + 1)) : CkHolderSpaceOn k α Ω F →L[ℝ] HolderSpace β Ω (E [×i]→L[ℝ] F) :=
+    HolderSpace.inclusionL hβα.le ∘L iteratedFDerivHolderOfConvexL hconv hα i
+  have hK (i : Fin (k + 1)) : IsCompactOperator (K i) :=
+    (HolderSpace.isCompactOperator_inclusionL_of_totallyBounded hΩ' hβα).comp_clm _
+  have hKf (i : Fin (k + 1)) (f : CkHolderSpaceOn k α Ω F) :
+      (K i f).toBoundedContinuousFunction = (inclusionL hβα.le f).iteratedFDeriv i := by
+    ext x
+    simp [K]
+  refine IsCompactOperator.of_norm_le_mul_sum (C := 2) (inclusionL hβα.le).toLinearMap K hK
+    fun f ↦ ?_
+  have hsup (i : Fin (k + 1)) : ‖(inclusionL hβα.le f).iteratedFDeriv i‖ ≤ ‖K i f‖ :=
+    hKf i f ▸ (K i f).norm_toBoundedContinuousFunction_le
+  have hlast : (nnHolderNorm β ((inclusionL hβα.le f).iteratedFDeriv (Fin.last k) :
+      Ω → E [×k]→L[ℝ] F) : ℝ) ≤ ‖K (Fin.last k) f‖ :=
+    hKf (Fin.last k) f ▸ (K (Fin.last k) f).nnHolderNorm_le
+  rw [ContinuousLinearMap.coe_coe, norm_eq]
+  calc ∑ i, ‖(inclusionL hβα.le f).iteratedFDeriv i‖ +
+        (nnHolderNorm β ((inclusionL hβα.le f).iteratedFDeriv (Fin.last k) :
+          Ω → E [×k]→L[ℝ] F) : ℝ)
+      ≤ ∑ i, ‖K i f‖ + ∑ i, ‖K i f‖ :=
+        add_le_add (Finset.sum_le_sum fun i _ ↦ hsup i) (hlast.trans
+          (Finset.single_le_sum (fun i _ ↦ norm_nonneg (K i f)) (Finset.mem_univ _)))
+    _ = 2 * ∑ i, ‖K i f‖ := by ring
 
 end TauCeti.CkHolderSpaceOn

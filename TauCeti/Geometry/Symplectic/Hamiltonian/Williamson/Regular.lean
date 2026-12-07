@@ -853,7 +853,8 @@ private theorem exists_hasRegularSpectrum_of_isSymplectic (h : ω.IsNondegenerat
   have hR : R ∈ Submodule.span ℝ (Set.range Q) := (h.mem_span_range_iff_exists_prod hL hQL).2
     ⟨P₁, hP₁, c • P₂, Submodule.smul_mem _ c hP₂, by
       ext x
-      simp only [R, QuadraticMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]⟩
+      simp only [R, QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap,
+          LinearEquiv.symm_apply_apply]⟩
   -- `A_R` preserves `L` and `L^ω`, on which `R` restricts to `P₁` and `c P₂`.
   have hRL := ω.hamiltonianEnd_apply_mem_of_mem_span
     (fun i _ hv ↦ (Module.End.mem_invtSubmodule _).1 (hQL i) hv) hR

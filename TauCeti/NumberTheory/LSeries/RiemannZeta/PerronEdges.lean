@@ -13,7 +13,7 @@ import Mathlib.NumberTheory.LSeries.Nonvanishing
 import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Horizontal
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.Basic
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.Window

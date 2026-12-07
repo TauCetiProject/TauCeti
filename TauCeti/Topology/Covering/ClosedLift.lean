@@ -1,27 +1,39 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Giada Franz
+Authors: Giada Franz, The Tau Ceti contributors
 -/
 module
 
 public import Mathlib.Order.Preorder.Finite
+public import Mathlib.Topology.Homotopy.Contractible
 public import Mathlib.Topology.Homotopy.Lifting
+public import Mathlib.Topology.Instances.AddCircle.Defs
 public import Mathlib.Topology.Order.IntermediateValue
 
 /-!
-# Closed lifts through coverings with ordered fibers
+# Closed lifts of loops through coverings
 
-A lift of a loop is closed if the initial fiber is finite and a continuous height in a
-linearly ordered space with closed order separates points in each fiber along the loop.
-Distinct lifts never meet, so their heights keep their order. A strictly monotone self-map of a
-finite linear order fixes each point.
+This file gives two criteria for the lift of a loop through a covering map to be closed.
+
+* **Ordered fibres.** A lift of a loop is closed if the initial fiber is finite and a continuous
+  height in a linearly ordered space with closed order separates points in each fiber along the
+  loop (`IsCoveringMap.apply_one_eq_apply_zero_of_injOn_fiber`). Distinct lifts never meet, so
+  their heights keep their order. A strictly monotone self-map of a finite linear order fixes each
+  point.
+* **Null-homotopic loops.** If a `T`-periodic map `ℝ → B` is a null-homotopic loop
+  `ℝ / Tℤ → B`, then every continuous lift of it through a covering map is `T`-periodic
+  (`IsCoveringMap.periodic_of_nullhomotopic`). Lift the null-homotopy, read on `ℝ`, starting at the
+  given lift: at its end it lifts a constant map, so it is constant, and for each `t` the lifted
+  paths through `t` and `t + T` lift the same path and agree at their ends, hence at their starts.
 
 Adapted from Giada Franz's formalization in
 [ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory/blob/b30e86b2c963e206ab7ee1435ab5665fe7db0cce/ForTauCeti/Topology/Covering/ClosedLift.lean).
 
 ## References
 
+* A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Proposition 1.30 (the
+  homotopy lifting property of covering spaces).
 * T. H. Colding and W. P. Minicozzi II, *The space of embedded minimal surfaces of fixed genus
   in a 3-manifold II; Multi-valued graphs in disks*, Ann. of Math. 160 (2004), 69–92,
   proof of Lemma 1.10. The real-valued height is the coordinate normal to the projection plane.
@@ -68,5 +80,32 @@ theorem apply_one_eq_apply_zero_of_injOn_fiber {E B : Type*} [TopologicalSpace E
   have hΓL : Γ = L y₀ := (hp.eq_liftPath_iff' _).mpr ⟨rfl, rfl⟩
   exact (congrArg (fun f : C(I, E) ↦ f 1) hΓL).trans
     (congrArg Subtype.val (hmono.apply_eq (x := y₀)))
+
+/-- **Lifts of null-homotopic loops are closed.** Let `p` be a covering map and `Γ : ℝ → E` a
+continuous lift through `p` of a loop `g : ℝ / Tℤ → B`, read on `ℝ`. If `g` is null-homotopic, then
+`Γ` is `T`-periodic. -/
+theorem periodic_of_nullhomotopic {E B : Type*} [TopologicalSpace E] [TopologicalSpace B]
+    {p : E → B} (hp : IsCoveringMap p) {T : ℝ} {g : C(AddCircle T, B)} (hg : g.Nullhomotopic)
+    {Γ : ℝ → E} (hΓ : Continuous Γ) (hlift : ∀ t : ℝ, p (Γ t) = g t) :
+    Function.Periodic Γ T := by
+  obtain ⟨c, ⟨H⟩⟩ := hg
+  -- The null-homotopy, read on `ℝ` through the quotient map `ℝ → ℝ / Tℤ`.
+  let K : C(I × ℝ, B) := H.toContinuousMap.comp
+    ((ContinuousMap.id I).prodMap ⟨((↑) : ℝ → AddCircle T), continuous_quotient_mk'⟩)
+  have hK (s : I) (t : ℝ) : K (s, t) = H (s, (t : AddCircle T)) := (rfl)
+  let L := hp.liftHomotopy K ⟨Γ, hΓ⟩ fun t ↦ by simp [hK, hlift]
+  have hL (s : I) (t : ℝ) : p (L (s, t)) = H (s, (t : AddCircle T)) := by
+    rw [← hK]
+    exact congrFun (hp.liftHomotopy_lifts K ⟨Γ, hΓ⟩ _) (s, t)
+  -- At the end of the null-homotopy the lift lifts a constant map, so it is constant.
+  have hend (t : ℝ) : L (1, t) = L (1, 0) :=
+    hp.const_of_comp (g := fun t ↦ L (1, t)) (by fun_prop) (fun a a' ↦ by simp [hL]) t 0
+  intro t
+  -- The lifted paths through `t + T` and `t` lift the same path and agree at their ends.
+  have h := hp.eq_of_comp_eq (g₁ := fun s : I ↦ L (s, t + T)) (g₂ := fun s ↦ L (s, t))
+    (by fun_prop) (by fun_prop) (funext fun s ↦ by simp [hL]) 1
+    ((hend _).trans (hend t).symm)
+  have h0 := congrFun h 0
+  simpa only [L, hp.liftHomotopy_zero, ContinuousMap.coe_mk] using h0
 
 end IsCoveringMap

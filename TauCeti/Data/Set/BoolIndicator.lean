@@ -18,7 +18,11 @@ sets is a sum over those functions.
 
 ## Main statements
 
+* `Set.setOf_ne_eq_symmDiff`: two Boolean functions disagree on the symmetric difference of their
+  sets.
 * `TauCeti.setOf_eq_true_injective`: `ω ↦ {a | ω a = true}` is injective.
+* `TauCeti.equivSetOfEqTrue`: the Boolean functions whose sets satisfy `P` correspond to the sets
+  satisfying `P`.
 * `TauCeti.finite_setOf_setOf_eq_true`: finitely many sets satisfying `P` give finitely many
   Boolean functions whose sets satisfy `P`.
 * `TauCeti.finsum_mem_setOf_eq_sum_setOf_eq_true`: a sum over finitely many sets as a sum over
@@ -34,6 +38,15 @@ variable {X : Type*}
 /-- The Boolean indicator of a preimage is the original indicator composed with the map. -/
 theorem boolIndicator_preimage {Y : Type*} (f : X → Y) (s : Set Y) :
     (f ⁻¹' s).boolIndicator = s.boolIndicator ∘ f := rfl
+
+open scoped symmDiff in
+/-- The set where two Boolean functions disagree is the symmetric difference of the sets where they
+are `true`. -/
+theorem setOf_ne_eq_symmDiff (a b : X → Bool) :
+    {x | a x ≠ b x} = {x | a x = true} ∆ {x | b x = true} := by
+  ext x
+  simp only [mem_ofPred_eq, mem_symmDiff]
+  cases a x <;> cases b x <;> decide
 
 end Set
 
@@ -51,6 +64,28 @@ theorem setOf_decide_mem_eq (M : Set α) [DecidablePred (· ∈ M)] :
     {a | decide (a ∈ M) = true} = M := by
   ext a
   simp
+
+open Classical in
+/-- The Boolean functions `ω : α → Bool` whose sets `{a | ω a = true}` satisfy `P` correspond to
+the sets satisfying `P`, via `ω ↦ {a | ω a = true}` with inverse `M ↦ (a ↦ decide (a ∈ M))`. -/
+noncomputable def equivSetOfEqTrue (P : Set α → Prop) :
+    {ω : α → Bool // P {a | ω a = true}} ≃ {M : Set α // P M} where
+  toFun ω := ⟨{a | ω.val a = true}, ω.property⟩
+  invFun M := ⟨fun a => decide (a ∈ M.val), (setOf_decide_mem_eq M.val).symm ▸ M.property⟩
+  left_inv ω := Subtype.ext (funext fun a => by simp)
+  right_inv M := Subtype.ext (setOf_decide_mem_eq M.val)
+
+@[simp] theorem coe_equivSetOfEqTrue_apply (P : Set α → Prop)
+    (ω : {ω : α → Bool // P {a | ω a = true}}) :
+    (equivSetOfEqTrue P ω : Set α) = {a | ω.val a = true} :=
+  (rfl)
+
+@[simp] theorem coe_equivSetOfEqTrue_symm_apply (P : Set α → Prop) (M : {M : Set α // P M})
+    [DecidablePred (· ∈ M.val)] :
+    ((equivSetOfEqTrue P).symm M : α → Bool) = fun a => decide (a ∈ M.val) :=
+  setOf_eq_true_injective <| by
+    simp only
+    rw [setOf_decide_mem_eq, ← coe_equivSetOfEqTrue_apply, Equiv.apply_symm_apply]
 
 /-- If finitely many sets satisfy `P`, then finitely many Boolean functions `ω : α → Bool` have a
 set `{a | ω a = true}` satisfying `P`. -/

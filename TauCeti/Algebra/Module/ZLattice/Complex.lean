@@ -131,12 +131,9 @@ theorem isIsogeny_iff :
     IsIsogeny L L' a N ↔ a • L ≤ L' ∧ ‖a‖ ^ 2 * covolume L = N * covolume L' :=
   ⟨fun h ↦ ⟨h.smul_le, h.norm_sq_mul_covolume⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
-/-- The complex-linear map of an isogeny carries the source lattice into the target lattice. -/
-theorem IsIsogeny.mapsTo_mul (h : IsIsogeny L L' a N) :
-    Set.MapsTo (ContinuousLinearMap.mul ℂ ℂ a) L L' := by
-  intro l hl
-  rw [ContinuousLinearMap.mul_apply']
-  exact h.smul_le (Submodule.smul_mem_pointwise_smul l a L hl)
+/-- An isogeny by `a` maps each `l ∈ L` to `a * l ∈ L'`. -/
+theorem IsIsogeny.mul_mem (h : IsIsogeny L L' a N) {l : ℂ} (hl : l ∈ L) : a * l ∈ L' :=
+  h.smul_le (smul_mem_pointwise_smul l a L hl)
 
 variable [DiscreteTopology L] [IsZLattice ℝ L] [DiscreteTopology L'] [IsZLattice ℝ L']
 

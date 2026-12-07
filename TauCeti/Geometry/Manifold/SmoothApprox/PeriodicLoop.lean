@@ -83,12 +83,6 @@ private theorem loopRamp_mem (s : ℝ) : loopRamp s ∈ Icc (0 : ℝ) 1 :=
 private theorem contDiff_loopRamp {n : ℕ∞} : ContDiff ℝ n loopRamp :=
   Real.smoothTransition.contDiff.comp ((contDiff_const.mul contDiff_id).sub contDiff_const)
 
-/-- The reparametrization `(s, t) ↦ τ_{r s} t` is `C^n` for a `C^n` weight `r`. -/
-private theorem contDiff_lineMap_comp {n : ℕ∞} {r : ℝ → ℝ} (hr : ContDiff ℝ n r) :
-    ContDiff ℝ n fun z : ℝ × ℝ ↦ collaredSmoothTransitionLineMap (r z.1) z.2 :=
-  (contDiff_collaredSmoothTransitionLineMap (WithTop.coe_le_coe.2 le_top)).comp
-    ((hr.comp contDiff_fst).prodMk contDiff_snd)
-
 end Reparam
 
 /-! ### A model of the path of loops which is smooth near the boundary of a rectangle -/
@@ -181,9 +175,9 @@ private theorem loopModel_eq_of_mem (s t : unitInterval) :
 private theorem continuous_loopModel (hg₀ : Continuous g₀) (hg₁ : Continuous g₁) :
     Continuous (loopModel g₀ g₁ P) := by
   have hr₀ : Continuous fun z : ℝ × ℝ ↦ collaredSmoothTransitionLineMap (loopRamp z.1) z.2 :=
-    (contDiff_lineMap_comp (n := 0) contDiff_loopRamp).continuous
+    (contDiff_collaredSmoothTransitionLineMap_comp le_rfl contDiff_loopRamp).continuous
   have hr₁ : Continuous fun z : ℝ × ℝ ↦ collaredSmoothTransitionLineMap (loopRamp (1 - z.1)) z.2 :=
-    (contDiff_lineMap_comp (n := 0)
+    (contDiff_collaredSmoothTransitionLineMap_comp le_rfl
       (contDiff_loopRamp.comp (contDiff_const.sub contDiff_id))).continuous
   have hP : Continuous fun z : ℝ × ℝ ↦ P.extend (3 * z.1 - 1) (collaredSmoothTransitionUnit z.2) :=
     (Path.continuous_uncurry_iff.2 P.continuous_extend).comp
@@ -262,13 +256,15 @@ private theorem contMDiffOn_loopModel {E H : Type*} [NormedAddCommGroup E] [Norm
         g₀ (collaredSmoothTransitionLineMap (loopRamp w.1) w.2) := by
       filter_upwards [(isOpen_lt continuous_fst continuous_const).mem_nhds hz] with w hw
       exact loopModel_of_le (le_of_lt hw)
-    exact ((hg₀.comp (contDiff_lineMap_comp contDiff_loopRamp).contMDiff).contMDiffAt
+    exact ((hg₀.comp
+      (contDiff_collaredSmoothTransitionLineMap_comp
+        (WithTop.coe_le_coe.2 le_top) contDiff_loopRamp).contMDiff).contMDiffAt
       |>.congr_of_eventuallyEq h).contMDiffWithinAt
   · have h : loopModel g₀ g₁ P =ᶠ[𝓝 z] fun w : ℝ × ℝ ↦
         g₁ (collaredSmoothTransitionLineMap (loopRamp (1 - w.1)) w.2) := by
       filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hz] with w hw
       exact loopModel_of_gt hw
-    exact ((hg₁.comp (contDiff_lineMap_comp
+    exact ((hg₁.comp (contDiff_collaredSmoothTransitionLineMap_comp (WithTop.coe_le_coe.2 le_top)
       (contDiff_loopRamp.comp (contDiff_const.sub contDiff_id))).contMDiff).contMDiffAt
       |>.congr_of_eventuallyEq h).contMDiffWithinAt
   · have h : loopModel g₀ g₁ P =ᶠ[𝓝 z] fun _ ↦ x := by

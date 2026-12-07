@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.RiemannSurface.BelyiPair
+public import TauCeti.Analysis.Complex.RiemannSurface.BelyiPair.Basic
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Place
 public import TauCeti.FieldTheory.FunctionField.Belyi.Bundled
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -59,7 +59,7 @@ open RiemannSurface RiemannSurface.MeromorphicFunction
 /-- The algebraic Belyi pair associated to an analytic Belyi pair. Its field is the field of
 meromorphic functions on the surface and its `ℂ(t)`-algebra structure is pullback along `β`. -/
 def toAlgebraicBelyiPair (P : AnalyticBelyiPair.{0}) : AlgebraicBelyiPair ℂ :=
-  letI := ((comapₐ P.β P.β.holomorphic P.β.nonconstant).comp
+  letI := ((comap P.β P.β.holomorphic P.β.nonconstant).comp
     ratFuncEquiv.toAlgHom).toRingHom.toAlgebra
   haveI := isScalarTower_ratFunc P.β rfl
   haveI := finiteDimensional_ratFunc P.β rfl
@@ -68,8 +68,7 @@ def toAlgebraicBelyiPair (P : AnalyticBelyiPair.{0}) : AlgebraicBelyiPair ℂ :=
       fun {Q} hQ ↦ (place_surjective Q).elim fun x hx ↦
         have hrestrict := restrict_place P.β rfl x
         have hval : P.β x ∉ P.β.branchValues := fun hy ↦
-          have hmarked := ThricePuncturedSphere.mem_marked.mpr (P.branchValues_subset hy)
-          have hplace := map_place_mem_zeroOneInfty_iff.mpr hmarked
+          have hplace := map_place_mem_zeroOneInfty_iff.mpr (P.branchValues_subset hy)
           hQ (hx ▸ hrestrict.symm ▸ hplace)
         hx ▸ (ramificationIdx_place P.β rfl x).trans
           ((P.β.notMem_branchValues_iff _).mp hval x rfl)⟩ }
@@ -84,7 +83,7 @@ def toAlgebraicBelyiPairEquiv (P : AnalyticBelyiPair.{0}) :
 theorem toAlgebraicBelyiPair_algebraMap (P : AnalyticBelyiPair.{0}) (r : RatFunc ℂ) :
     P.toAlgebraicBelyiPairEquiv (algebraMap (RatFunc ℂ) P.toAlgebraicBelyiPair r) =
       comap P.β P.β.holomorphic P.β.nonconstant (ratFuncEquiv r) :=
-  comapₐ_apply _ _ _ _
+  (rfl)
 
 /-- The inverse identification sends a pulled-back rational function to the corresponding
 element of the algebraic Belyi pair. -/

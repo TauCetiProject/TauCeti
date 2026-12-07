@@ -56,7 +56,8 @@ theorem exists_toMatrix'_eq_smul {A : Type*} [Group A] {φ : A →* MulAut (Quat
   have hb (g : QuaternionGroup 2) (x : Fin 2 → ℂ) :
       Matrix.toLin' T (quaternionGroupTwoRep g x) =
         quaternionGroupTwoRep (φ s g) (Matrix.toLin' T x) := by
-    simp only [quaternionGroupTwoRep_apply, Matrix.toLin'_apply, Matrix.mulVec_mulVec, hTg]
+    simp only [quaternionGroupTwoRep_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply,
+      Matrix.mulVec_mulVec, hTg]
   obtain ⟨c, hc⟩ := Representation.exists_unit_smul_of_intertwines
     exists_eq_algebraMap_of_commute_quaternionGroupTwoRep
     (σ := quaternionGroupTwoRep.comp (φ s).toMonoidHom)
@@ -65,7 +66,7 @@ theorem exists_toMatrix'_eq_smul {A : Type*} [Group A] {φ : A →* MulAut (Quat
     (fun g x ↦ LinearMap.congr_fun (Representation.extension_inr_mul h s g) x)
     (fun g x ↦ hb g x)
   refine ⟨c, ?_⟩
-  rw [← LinearMap.toMatrix'_toLin' T, ← map_smul]
+  rw [← Matrix.toMatrix'_mulVecLin T, ← map_smul]
   congr 1
   exact LinearMap.ext hc
 
@@ -182,6 +183,11 @@ example (s : conjIGroup) : Nonempty (quaternionGroupTwoRep.Equiv
 /-- The generator `quaternionCycle` of `quaternionCycleGroup`. -/
 abbrev cycleGen : quaternionCycleGroup := ⟨Automorphism.quaternionCycle, Subgroup.mem_zpowers _⟩
 
+/-- The generator of `quaternionCycleGroup` has order dividing `3`. -/
+theorem cycleGen_pow_three : cycleGen ^ 3 = 1 := by
+  rw [← Automorphism.orderOf_quaternionCycle]
+  exact Subtype.ext (pow_orderOf_eq_one _)
+
 /-- **The normalized extension sends the generator of `C₃` to `ω⁻¹`**, for
 `ω = binaryTetrahedralOmega`: an extension `ρ'` of `quaternionGroupTwoRep` to `Q₈ ⋊ C₃` in which
 the generator acts with determinant `1` sends it to the matrix `ω⁻¹`, of order `3`, trace `-1` and
@@ -196,11 +202,8 @@ theorem toMatrix'_inr_cycleGen
   -- The matrix is `c ω⁻¹` with `c³ = 1`, as `ω³ = 1`, and `c² = 1`, as `det ω⁻¹ = 1`; so `c = 1`.
   obtain ⟨c, hc⟩ := exists_toMatrix'_eq_smul ρ' h cycleGen (by simp [hdet])
     binaryTetrahedralOmega_inv_mul_quaternionGroupTwoMatrix
-  have hpow : cycleGen ^ 3 = 1 := by
-    rw [← Automorphism.orderOf_quaternionCycle]
-    exact Subtype.ext (pow_orderOf_eq_one _)
   have h3 : ρ' (inr cycleGen) ^ 3 = 1 := by
-    simp [← map_pow, hpow]
+    simp only [← map_pow, cycleGen_pow_three, map_one]
   replace h3 : LinearMap.toMatrix' (ρ' (inr cycleGen)) ^ 3 = 1 :=
     (map_pow LinearMap.toMatrixAlgEquiv' _ 3).symm.trans (by rw [h3, map_one])
   rw [hc, smul_pow, ← SubmonoidClass.coe_pow, inv_pow, binaryTetrahedralOmega_pow_three, inv_one,
@@ -210,18 +213,20 @@ theorem toMatrix'_inr_cycleGen
   have hc2 : c ^ 2 = 1 := by
     rw [← LinearMap.det_toMatrix', hc, Matrix.det_smul, hdet] at hd
     simpa using hd
-  have hc1 : c = 1 := by
-    rw [← hc3, pow_succ, hc2, one_mul]
+  have hc1 : c = 1 := (pow_eq_one_iff_of_coprime (by norm_num : Nat.Coprime 3 2)).1 ⟨hc3, hc2⟩
   rw [hc, hc1, one_smul]
 
-/-- The generator of `C₃` acts in the normalized extension with trace `-1`. -/
-example (ρ' : Representation ℂ (QuaternionGroup 2 ⋊[quaternionCycleGroup.subtype]
+/-- **The generator of `C₃` acts in the normalized extension with trace `-1`**: the character of
+an extension `ρ'` of `quaternionGroupTwoRep` to `Q₈ ⋊ C₃`, on which the generator acts with
+determinant `1`, is `-1` at the generator. -/
+theorem character_inr_cycleGen
+    (ρ' : Representation ℂ (QuaternionGroup 2 ⋊[quaternionCycleGroup.subtype]
       quaternionCycleGroup) (Fin 2 → ℂ))
-    (h : ∀ g, ρ' (inl g) = quaternionGroupTwoRep g) (hd : ∀ s, (ρ' (inr s)).det = 1) :
-    LinearMap.trace ℂ _ (ρ' (inr cycleGen)) = -1 := by
-  rw [LinearMap.trace_eq_matrix_trace ℂ (Pi.basisFun ℂ (Fin 2)), LinearMap.toMatrix_eq_toMatrix',
-    toMatrix'_inr_cycleGen ρ' h (hd _), coe_binaryTetrahedralOmega_inv,
-    Quaternion.trace_toComplexMatrix]
+    (h : ∀ g, ρ' (inl g) = quaternionGroupTwoRep g) (hd : (ρ' (inr cycleGen)).det = 1) :
+    ρ'.character (inr cycleGen) = -1 := by
+  rw [Representation.character, LinearMap.trace_eq_matrix_trace ℂ (Pi.basisFun ℂ (Fin 2)),
+    LinearMap.toMatrix_eq_toMatrix', toMatrix'_inr_cycleGen ρ' h hd,
+    coe_binaryTetrahedralOmega_inv, Quaternion.trace_toComplexMatrix]
   norm_num
 
 end TauCeti.Examples.RepresentationTheory.NormalizedExtensionQuaternion

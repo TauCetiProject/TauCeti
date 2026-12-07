@@ -5,7 +5,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.RicciFlow.ReducedAction
+public import TauCeti.Geometry.RicciFlow.ReducedAction.Basic
 public import TauCeti.Geometry.RicciFlow.ParabolicRescale
 import TauCeti.Geometry.Manifold.ContMDiff.AddSmul
 import TauCeti.Geometry.Manifold.Riemannian.Curve.Reparametrization
@@ -60,11 +60,13 @@ theorem backwardReducedAction_parabolicRescale (t₀ T : ℝ) {Q : ℝ} (hQ : 0 
       intro s _
       have hpair := (g (T - s)).toRiemannianMetric.inner_curveVelocity_comp_div γ Q (Q * s)
       simp only [ContMDiffRiemannianMetric.toRiemannianMetric_inner] at hpair
-      simp only [parabolicRescale_inner, scalarCurvature_parabolicRescale, htime,
+      simp only [backwardReducedActionDensity_def, parabolicRescale_inner,
+        scalarCurvature_parabolicRescale, htime,
         hpair, Real.sqrt_mul hQ.le]
       rw [hparameter]
       field_simp [hQ.ne']
     _ = _ := by
+      simp only [backwardReducedActionDensity_def]
       rw [intervalIntegral.integral_const_mul, ← mul_assoc,
         mul_div_cancel₀ _ hQ.ne']
 

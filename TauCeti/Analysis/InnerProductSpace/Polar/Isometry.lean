@@ -37,6 +37,8 @@ perturbation theory.
 * `LinearMap.coe_polarIsometry`: the isometric factor is `LinearMap.polarFactor`, so the
   factorization `A = W |A|` comes from the polar-factor API.
 * `LinearMap.range_polarIsometry`: the isometric factor has the same range as `A`.
+* `LinearMap.exists_linearIsometry_eq_polarFactor_iff`: the canonical polar factor is an isometric
+  embedding exactly when `A` is injective.
 * `LinearMap.IsPositive.eq_operatorAbs_of_comp_eq`, `LinearMap.eq_polarIsometry_of_comp_eq`:
   uniqueness of the factorization, including the invertible endomorphism case `A = U P`
   with `U` unitary and `P` positive.
@@ -115,6 +117,13 @@ theorem polarIsometry_apply (y : E) :
     A.polarIsometry hA y = A ((A.operatorAbsEquiv hA).symm y) := by
   rw [coe_polarIsometry, ← A.polarFactor_operatorAbs_apply,
     operatorAbs_operatorAbsEquiv_symm_apply]
+
+/-- The canonical polar factor is an isometric embedding exactly when the map is injective. -/
+theorem exists_linearIsometry_eq_polarFactor_iff :
+    (∃ W : E →ₗᵢ[𝕜] F, W.toLinearMap = A.polarFactor) ↔ Function.Injective A := by
+  refine ⟨fun ⟨W, hW⟩ ↦ ?_, fun h ↦ ⟨A.polarIsometry h, A.polarIsometry_toLinearMap h⟩⟩
+  rw [← ker_eq_bot, ← A.ker_polarFactor, ← hW]
+  exact ker_eq_bot.mpr W.injective
 
 variable {A}
 

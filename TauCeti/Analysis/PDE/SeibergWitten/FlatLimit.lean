@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Line
 public import TauCeti.Analysis.PDE.SeibergWitten.CutoffCurrent
 public import TauCeti.Analysis.PDE.Vortex.Dilation.Basic
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
+public import TauCeti.Analysis.InnerProductSpace.Projection.NormalDilation
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Complex.Euclidean.Four
@@ -36,8 +37,9 @@ forcing. These are the leading-order equations of a large-parameter solution in 
 When the spinor lies on the canonical line, `χ = α u₀`, this file identifies these equations with
 the plane vortex equations, and the parameter `r` with a dilation of the plane:
 
-* **Curvature.** Since `q(√r α u₀) = (r |α|² / 4) ω`, the curvature equation says
-  `F + ⋆F = (r (1 - |α|²) / 4) ω` (`add_hodgeStar_eq_sub_quadraticTwoForm_iff`). In particular
+* **Curvature.** Since `q(√r α u₀) = (r |α|² / 4) ω`
+  (`coe_quadraticTwoForm_sqrt_smul_of_cliffordProjection_apply_eq_self`), the curvature equation
+  says `F + ⋆F = (r (1 - |α|²) / 4) ω` (`add_hodgeStar_eq_sub_quadraticTwoForm_iff`). In particular
   the self-dual part of `F` is a multiple of `ω`: its `(0,2)` component vanishes.
 * **Dirac.** Since `u₀` is constant, `∑ₖ c(eₖ) ∇_{eₖ}(α u₀) = ∑ₖ (∇_a α)(eₖ) c(eₖ) u₀`, and by the
   Clifford algebra of the canonical line this vanishes exactly when `∂bar_a α = 0`
@@ -76,6 +78,9 @@ with its base and normal planes swapped. The derivative along `v` of a function 
 the sum of the derivatives of its base and normal slices along `w(v)` and `z(v)`
 (`fderiv_comp_baseCoord_normalCoord_apply`). The frame coordinates `y ↦ (w(y), z(y))` identify `V`
 isometrically with the `L²` product `ℂ × ℂ` (`baseNormalCoordEquiv`, `baseNormalCoordHomeomorph`).
+The normal dilation along the two-dimensional normal plane `span {e₂, e₃}`
+(`Submodule.normalDilation`, `finrank_span_normal`) fixes `w` and multiplies `z` by its factor
+(`baseCoord_normalDilation`, `normalCoord_normalDilation`): it rescales the normal coordinate.
 
 For a solution `(b, α u₀)` that is not assumed base independent:
 
@@ -146,6 +151,17 @@ variable {ω : ⋀[ℝ]^2 V} (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = fin
   (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
 
 include hQ hω h₂ hρ in
+/-- **The quadratic two-form on the canonical line**: if `P_α ψ = ψ` and `0 ≤ r`, then
+`q(√r ψ) = (r ‖ψ‖² / 4) ω`. -/
+theorem coe_quadraticTwoForm_sqrt_smul_of_cliffordProjection_apply_eq_self {r : ℝ} (hr : 0 ≤ r)
+    {ψ : positiveHalfSpinors o ρ} (hψ : cliffordProjection o ρ ω ψ = ψ) :
+    (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • ψ) : ⋀[ℝ]^2 V) = (r / 4 * ‖ψ‖ ^ 2) • ω := by
+  rw [quadraticTwoForm_sqrt_smul o ρ hkl hr, Submodule.coe_smul,
+    coe_quadraticTwoForm_of_cliffordProjection_apply_eq_self o hQ hkl hω h₂ hρ hψ, smul_smul]
+  congr 1
+  ring
+
+include hQ hω h₂ hρ in
 /-- **The flat curvature equation on the canonical line**: if `P_α ψ = ψ` and `0 ≤ r`, then
 `F + ⋆F = (r / 4) ω - q(√r ψ)` if and only if `F + ⋆F = (r (1 - ‖ψ‖²) / 4) ω`. -/
 theorem add_hodgeStar_eq_sub_quadraticTwoForm_iff {r : ℝ} (hr : 0 ≤ r)
@@ -153,9 +169,8 @@ theorem add_hodgeStar_eq_sub_quadraticTwoForm_iff {r : ℝ} (hr : 0 ≤ r)
     F + o.hodgeStar hkl F =
         (r / 4) • ω - (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • ψ) : ⋀[ℝ]^2 V) ↔
       F + o.hodgeStar hkl F = (r * (1 - ‖ψ‖ ^ 2) / 4) • ω := by
-  rw [quadraticTwoForm_sqrt_smul o ρ hkl hr, Submodule.coe_smul,
-    coe_quadraticTwoForm_of_cliffordProjection_apply_eq_self o hQ hkl hω h₂ hρ hψ, smul_smul,
-    ← sub_smul, show r / 4 - r * (‖ψ‖ ^ 2 / 4) = r * (1 - ‖ψ‖ ^ 2) / 4 by ring]
+  rw [coe_quadraticTwoForm_sqrt_smul_of_cliffordProjection_apply_eq_self hQ hkl hω h₂ hρ hr hψ,
+    ← sub_smul, show r / 4 - r / 4 * ‖ψ‖ ^ 2 = r * (1 - ‖ψ‖ ^ 2) / 4 by ring]
 
 end Curvature
 
@@ -396,7 +411,7 @@ theorem normalConnection_dilateField (t : ℝ) (x : ℂ → EuclideanSpace ℝ (
     normalConnection e (Vortex.dilateField t x) y = t • normalConnection e x (t • y) := by
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
   rw [show v = fun _ ↦ v 0 from funext fun i ↦ by rw [Subsingleton.elim i 0]]
-  simp only [ContinuousAlternatingMap.smul_apply, normalConnection_apply,
+  simp only [smul_apply, normalConnection_apply,
     Vortex.dilateField_apply, map_smul, smul_eq_mul, real_smul, Fin.isValue, Matrix.cons_val_zero,
     Matrix.cons_val_one, normalCoord_re, normalCoord_im]
   ring
@@ -463,6 +478,50 @@ theorem norm_normalCoord (y : V) :
   rw [← ha, ← hc]
   ring
 
+omit [FiniteDimensional ℝ V] in
+variable (e) in
+/-- The normal plane `span {e₂, e₃}` of the frame is two-dimensional. -/
+theorem finrank_span_normal : finrank ℝ (Submodule.span ℝ {e 2, e 3}) = 2 := by
+  have hsub : ({e 2, e 3} : Set V) ⊆ Set.range e := by
+    simp [Set.insert_subset_iff]
+  rw [finrank_span_set_eq_ncard (e.orthonormal.linearIndependent.linearIndepOn_id.mono hsub),
+    Set.ncard_pair (e.orthonormal.linearIndependent.injective.ne (by decide))]
+
+omit [FiniteDimensional ℝ V] in
+/-- The base coordinate vanishes on the normal plane `span {e₂, e₃}`. -/
+private theorem baseCoord_eq_zero_of_mem_span {v : V} (hv : v ∈ Submodule.span ℝ {e 2, e 3}) :
+    baseCoord e v = 0 := by
+  obtain ⟨a, c, rfl⟩ := Submodule.mem_span_pair.1 hv
+  simp [baseCoord_apply_two, baseCoord_apply_three]
+
+omit [FiniteDimensional ℝ V] in
+/-- The normal coordinate vanishes on the orthogonal complement of the normal plane. -/
+private theorem normalCoord_eq_zero_of_mem_orthogonal {v : V}
+    (hv : v ∈ (Submodule.span ℝ {e 2, e 3})ᗮ) : normalCoord e v = 0 := by
+  have h₂ := Submodule.inner_right_of_mem_orthogonal
+    (Submodule.subset_span (by simp) : e 2 ∈ Submodule.span ℝ {e 2, e 3}) hv
+  have h₃ := Submodule.inner_right_of_mem_orthogonal
+    (Submodule.subset_span (by simp) : e 3 ∈ Submodule.span ℝ {e 2, e 3}) hv
+  apply Complex.ext <;> simp [h₂, h₃]
+
+/-- **The normal dilation along the normal plane fixes the base coordinate.** -/
+theorem baseCoord_normalDilation (t : ℝ) (y : V) :
+    baseCoord e ((Submodule.span ℝ {e 2, e 3}).normalDilation t y) = baseCoord e y := by
+  set K := Submodule.span ℝ {e 2, e 3}
+  conv_rhs => rw [← K.starProjection_add_starProjection_orthogonal y]
+  rw [Submodule.normalDilation_apply, map_add, map_add, map_smul,
+    baseCoord_eq_zero_of_mem_span (K.starProjection_apply_mem y), smul_zero, add_zero, zero_add]
+
+/-- **The normal dilation along the normal plane by `t` multiplies the normal coordinate by
+`t`.** So `y ↦ (w(y), z(y) / h)`, the frame coordinates in the normal coordinate rescaled by
+`h ≠ 0`, are the frame coordinates of the normal dilation by `h⁻¹`. -/
+theorem normalCoord_normalDilation (t : ℝ) (y : V) :
+    normalCoord e ((Submodule.span ℝ {e 2, e 3}).normalDilation t y) = t • normalCoord e y := by
+  set K := Submodule.span ℝ {e 2, e 3}
+  conv_rhs => rw [← K.starProjection_add_starProjection_orthogonal y]
+  rw [Submodule.normalDilation_apply, map_add, map_add, map_smul,
+    normalCoord_eq_zero_of_mem_orthogonal (Kᗮ.starProjection_apply_mem y), add_zero, zero_add]
+
 /-- **`∂bar_a α` of a pulled-back field**: in a unitary frame,
 `∂bar_a α (v) = conj (z v) (E₁ + i E₂)`, where `z` is the normal coordinate and `E₁`, `E₂` are the
 complex-equation defects of the plane field at the normal coordinate of the point. -/
@@ -521,7 +580,7 @@ theorem alternatingFormEquiv_symm_neg_extDeriv_normalConnection
     ring
   refine ext_inner_ιMulti_two fun u w ↦ ?_
   rw [inner_alternatingFormEquiv_symm_ιMulti, real_inner_smul_left, inner_ιMulti_two,
-    ContinuousAlternatingMap.neg_apply, extDeriv_apply_pair_of_differentiableAt
+    neg_apply, extDeriv_apply_pair_of_differentiableAt
       (differentiableAt_normalConnection hx), key, key,
     Vortex.curvature_apply]
   -- Expand each derivative of a plane coefficient in the frame `(1, i)`.
@@ -538,7 +597,7 @@ theorem extDeriv_normalConnection_apply_two_three (hx : DifferentiableAt ℝ x (
   have h := congrArg (⟪·, ιMulti ℝ 2 ![e 2, e 3]⟫)
     (alternatingFormEquiv_symm_neg_extDeriv_normalConnection hx)
   rw [inner_alternatingFormEquiv_symm_ιMulti, real_inner_smul_left, inner_ιMulti_two,
-    ContinuousAlternatingMap.neg_apply] at h
+    neg_apply] at h
   simp [e.orthonormal.inner_eq_zero (by decide : (2 : Fin 4) ≠ 3)] at h
   linarith
 
@@ -587,12 +646,9 @@ theorem sum_covariantDeriv_smul_ι_apply_eq_zero_and_add_hodgeStar_eq_iff {r : �
       simp at hu₀₁
     simpa using hu
   have hω := AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂₃ hkl he
-  have hω₀ : J.kahlerForm ≠ 0 := by
-    intro h
-    have h2 := AlmostComplexStructure.norm_kahlerForm_sq_eq_two (J := J)
-      (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃)
-    rw [h, norm_zero] at h2
-    norm_num at h2
+  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ V = 4)
+  have hω₀ := AlmostComplexStructure.kahlerForm_ne_zero
+    (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃)
   -- The self-dual part of `c e₂ ∧ e₃` is `c ω`, since `⋆(e₂ ∧ e₃) = e₀ ∧ e₁`.
   have hsd (c : ℝ) : c • ιMulti ℝ 2 ![e 2, e 3] + o.hodgeStar hkl (c • ιMulti ℝ 2 ![e 2, e 3]) =
       c • J.kahlerForm := by
@@ -700,7 +756,7 @@ theorem extDeriv_apply_apply_eq_of_add_hodgeStar_eq_smul
   have h := (AlmostComplexStructure.lieMap_eq_zero_iff_forall_inner_ιMulti_apply
     (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃) _).1
     (AlmostComplexStructure.lieMap_eq_zero_of_add_hodgeStar_eq_smul h₀ h₂₃ hkl he hF) u w
-  simpa only [inner_alternatingFormEquiv_symm_ιMulti, ContinuousAlternatingMap.neg_apply,
+  simpa only [inner_alternatingFormEquiv_symm_ιMulti, neg_apply,
     neg_inj] using h
 
 include he h₀ h₂₃ in
@@ -714,7 +770,7 @@ theorem sum_extDeriv_apply_eq_of_add_hodgeStar_eq_smul {ι : Type*} [Fintype ι]
   have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃
   set F := (alternatingFormEquiv V 2).symm (-extDeriv b y)
   have hFv (u w : V) : ⟪F, ιMulti ℝ 2 ![u, w]⟫ = -extDeriv b y ![u, w] := by
-    rw [inner_alternatingFormEquiv_symm_ιMulti, ContinuousAlternatingMap.neg_apply]
+    rw [inner_alternatingFormEquiv_symm_ιMulti, neg_apply]
   -- `⟪ω, F⟫ = c`, since `⟪ω, ⋆F⟫ = ⟪ω, F⟫` and `‖ω‖² = 2`.
   have hω : ⟪J.kahlerForm, F⟫ = c := by
     have h := congrArg (⟪J.kahlerForm, ·⟫) hF

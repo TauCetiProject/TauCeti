@@ -38,6 +38,8 @@ under the module structure `Module.compHom M ρ`, the element `a ∈ R` acts as 
 * `LinearMap.map_eq_zero_of_mem_ker_smul_top`: a map semilinear along `σ` kills `ker σ • P`.
 * `LinearMap.CompatibleSMul.of_compHom`: `S`-linear maps between modules on which `R` acts through
   `σ` commute with the action of `R`.
+* `LinearMap.map_smul_of_tower_of_map_algebraMap`: a `σ`-semilinear map commutes with the
+  scalars of `F` when `σ` is compatible with the `F`-algebra structures.
 * `DistribSMul.toLinearMap_compHom`: under the module structure `Module.compHom M ρ` given by a
   representation `ρ : R →+* End_S(M)`, whose action commutes with that of `S`
   (`SMul.comp.smulCommClass`), `a ∈ R` acts as `ρ a`.
@@ -129,6 +131,21 @@ theorem semilinearEquivLinearOfCompHom_symm_apply (K : Type*) [Semiring K] [Modu
 theorem CompatibleSMul.of_compHom (hM : ∀ (a : R) (m : M), a • m = σ a • m)
     (hN : ∀ (a : R) (n : N), a • n = σ a • n) : CompatibleSMul M N R S :=
   ⟨fun g a m ↦ by rw [hM, hN, g.map_smul]⟩
+
+end LinearMap
+
+namespace LinearMap
+
+variable {F E E₂ M N : Type*} [CommSemiring F] [Semiring E] [Semiring E₂] [Algebra F E]
+  [Algebra F E₂] [AddCommMonoid M] [Module E M] [Module F M] [IsScalarTower F E M]
+  [AddCommMonoid N] [Module E₂ N] [Module F N] [IsScalarTower F E₂ N] {σ : E →+* E₂}
+
+/-- A `σ`-semilinear map commutes with the scalars of `F` when `σ` is compatible with the
+`F`-algebra structures, for instance when `σ` is an `F`-algebra homomorphism. -/
+theorem map_smul_of_tower_of_map_algebraMap (f : M →ₛₗ[σ] N)
+    (hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E₂ a) (a : F) (x : M) :
+    f (a • x) = a • f x := by
+  rw [← algebraMap_smul E a x, f.map_smulₛₗ, hσ, algebraMap_smul]
 
 end LinearMap
 

@@ -26,6 +26,8 @@ with zero and divisibility rigidity in discrete archimedean ordered groups with 
 * trading one factor `c` for two factors `b ≥ 0` with `c ≤ b ^ 2` does not decrease
   `c ^ s * b ^ (L - 2 * s)`; this needs only a preorder. In a linearly ordered semifield, this
   bounds the weight of a trace word in the Füredi–Komlós enumeration;
+* a strict comparison `c * a ^ k < d * b ^ k` with `0 ≤ a ≤ b` and `0 < b` persists for all
+  larger exponents, which propagates an explicit base case to all large `n`;
 * in a `MulArchimedean` `LinearOrderedCommGroupWithZero` admitting a largest element strictly
   below `1`, no nonzero element other than `1` is a `k`-th power for arbitrarily large `k : ℕ`
   (`TauCeti.eq_one_of_forall_exists_le_pow_eq`).
@@ -41,6 +43,8 @@ with zero and divisibility rigidity in discrete archimedean ordered groups with 
 * `TauCeti.le_one_sup_of_pow_le_pow_mul`: if `n < m` and `x ^ m ≤ x ^ n * K`, then `x ≤ 1 ⊔ K`.
 * `TauCeti.pow_mul_pow_sub_two_mul_le`: for `0 ≤ c ≤ b ^ 2` and `0 ≤ b`, the product
   `c ^ s * b ^ (L - 2 * s)` does not increase with `s` while `2 * s ≤ L`.
+* `TauCeti.mul_pow_lt_mul_pow_of_le`: `c * a ^ k < d * b ^ k` implies `c * a ^ m < d * b ^ m`
+  for `k ≤ m`, `0 ≤ c`, `0 ≤ a ≤ b` and `0 < b`.
 * `TauCeti.pow_mul_pow_sub_le_mul_pow_div_pow`: for `0 ≤ c ≤ b ^ 2`, `c ≤ A ^ 2 / m`,
   `0 ≤ b ≤ A * γ ^ 2` and `m > 0`, a word of length `L` with `e` distinct edges, `2 * e ≤ L`, and
   `1 ≤ t ≤ e + 1` vertices has weight `c ^ e * b ^ (L - 2 * e)` at most
@@ -126,6 +130,20 @@ theorem pow_mul_pow_sub_two_mul_le {M₀ : Type*} [MonoidWithZero M₀] [Preorde
         rw [← pow_mul, ← pow_add]
         congr 2
         omega
+
+/-- A strict comparison `c * a ^ k < d * b ^ k` persists for all larger exponents when
+`0 ≤ a ≤ b`, `0 < b` and `0 ≤ c`: in an ordered monoid with zero, each further factor `a` on the
+left is at most the factor `b` on the right. -/
+theorem mul_pow_lt_mul_pow_of_le {M₀ : Type*} [MonoidWithZero M₀] [Preorder M₀]
+    [ZeroLEOneClass M₀] [PosMulMono M₀] [MulPosStrictMono M₀] {a b c d : M₀} {k m : ℕ}
+    (hc : 0 ≤ c) (ha : 0 ≤ a) (hab : a ≤ b) (hb : 0 < b) (hk : k ≤ m)
+    (h : c * a ^ k < d * b ^ k) : c * a ^ m < d * b ^ m := by
+  induction m, hk using Nat.le_induction with
+  | base => exact h
+  | succ m _ ih =>
+    rw [pow_succ, pow_succ, ← mul_assoc, ← mul_assoc]
+    exact (mul_le_mul_of_nonneg_left hab (mul_nonneg hc (pow_nonneg ha _))).trans_lt
+      (mul_lt_mul_of_pos_right ih hb)
 
 /-- **Weight of a trace word.** In a linearly ordered semifield, let `0 ≤ c ≤ b ^ 2`,
 `c ≤ A ^ 2 / m` and `0 ≤ b ≤ A * γ ^ 2` with `m > 0`. Then a word of length `L` with `e` distinct

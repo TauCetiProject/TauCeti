@@ -17,8 +17,6 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Etale
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.SpecialLinear
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Center.FiniteFlat
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
-import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # The central kernel of an integrated `sl₂` triple and `PGL₂` factorization
@@ -78,11 +76,12 @@ theorem moduleFinite_quotient_kernelHopfIdeal_sl2CoordinateMap (t : IsSl2Triple 
 /-- **The scheme-theoretic kernel of `t.sl2CoordinateMap` is central in `SL₂`.** -/
 theorem isCentral_kernelHopfIdeal_sl2CoordinateMap (t : IsSl2Triple h e f) :
     (CommHopfAlgCat.kernelHopfIdeal t.sl2CoordinateMap).IsCentral := by
-  let A := SpecialLinear.coordinateHopfAlgebra k 2
   let _ := t.moduleFinite_quotient_kernelHopfIdeal_sl2CoordinateMap
   let _ := t.algebraEtale_quotient_kernelHopfIdeal_sl2CoordinateMap
-  exact HopfIdeal.IsNormal.isCentral_of_finite_of_isGeometricallyReduced
-    (H := ⟨A, inferInstanceAs (Algebra.FiniteType k _)⟩)
+  have := Algebra.FormallyUnramified.isReduced_of_field k
+    (SpecialLinear.coordinateHopfAlgebra k 2 ⧸
+      (CommHopfAlgCat.kernelHopfIdeal t.sl2CoordinateMap).toIdeal)
+  exact HopfIdeal.IsNormal.isCentral_of_finite_of_isReduced
     (CommHopfAlgCat.isNormal_kernelHopfIdeal t.sl2CoordinateMap)
     (SpecialLinear.geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra k 2)
 

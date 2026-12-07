@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
-import Mathlib.RingTheory.GradedAlgebra.AlgHom
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
@@ -38,8 +37,6 @@ are the degrees of the group.
 
 ## Main results
 
-* `TauCeti.GradedAlgebra.aeval_weightedHomogeneousComponent`: evaluation at homogeneous elements
-  carries weighted homogeneous components to homogeneous components.
 * `TauCeti.GradedAlgebra.map_aeval_weightedHomogeneousSubmodule`: the weighted homogeneous
   polynomials of weight `n` map onto `𝒜 n` under a surjective evaluation at homogeneous elements.
 * `TauCeti.GradedAlgebra.finrank_eq_natCard_weight`: for a polynomial presentation,
@@ -68,25 +65,6 @@ namespace TauCeti.GradedAlgebra
 
 variable {R A ι : Type*} [CommRing R] [CommRing A] [Algebra R A] (𝒜 : ℕ → Submodule R A)
   [GradedAlgebra 𝒜] {f : ι → A} {d : ι → ℕ}
-
-/-- **Evaluation at homogeneous elements is graded.** If `f i ∈ 𝒜 (d i)`, then evaluating at `f`
-the weighted homogeneous component of weight `n` of a polynomial `φ`, for the weights `d`, gives
-the degree-`n` component of the evaluation of `φ`. -/
-theorem aeval_weightedHomogeneousComponent (hf : ∀ i, f i ∈ 𝒜 (d i)) (φ : MvPolynomial ι R)
-    (n : ℕ) :
-    aeval f (weightedHomogeneousComponent d n φ) = DirectSum.decompose 𝒜 (aeval f φ) n := by
-  classical
-  -- Evaluation is a homomorphism of graded algebras for the weighted grading.
-  let := weightedGradedAlgebra R d
-  let F : weightedHomogeneousSubmodule R d →ₐᵍ[R] 𝒜 :=
-    ⟨aeval f, fun hφ ↦ (mem_weightedHomogeneousSubmodule ..).1 hφ |>.aeval_mem hf⟩
-  calc aeval f (weightedHomogeneousComponent d n φ)
-      = F (DirectSum.decompose (weightedHomogeneousSubmodule R d) φ n) := by
-        -- `DirectSum.decompose` unfolds to the `decompose'` field of `weightedDecomposition`.
-        rw [← weightedDecomposition.decompose'_apply]
-        rfl
-    _ = DirectSum.decompose 𝒜 (F φ) n :=
-      map_directSumDecompose (weightedHomogeneousSubmodule R d) 𝒜 F
 
 /-- If evaluation at homogeneous elements `f i ∈ 𝒜 (d i)` is surjective, it maps the polynomials
 that are weighted homogeneous of weight `n` for the weights `d` onto `𝒜 n`. -/

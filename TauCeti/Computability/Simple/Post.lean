@@ -154,7 +154,7 @@ theorem ncard_postSimpleSet_inter_Iic_le (n : ℕ) :
 
 /-- The complement of Post's set is infinite. -/
 theorem infinite_compl_postSimpleSet : postSimpleSetᶜ.Infinite :=
-  Set.infinite_compl_of_ncard_inter_Iic_le ncard_postSimpleSet_inter_Iic_le
+  Set.infinite_compl_of_ncard_inter_Iic_le fun n ↦ ⟨n, le_rfl, ncard_postSimpleSet_inter_Iic_le n⟩
 
 /-- **Post's requirements are met**: Post's set meets the domain of every code whose domain is
 infinite. -/

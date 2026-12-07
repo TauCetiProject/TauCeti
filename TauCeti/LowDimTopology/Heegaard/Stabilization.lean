@@ -63,8 +63,8 @@ changes.
 * `TauCeti.HeegaardRegionSystem.stabilizeGenerator`: the generator `x ∪ {x₀}`.
 * `TauCeti.HeegaardRegionSystem.stabilizeGeneratorEquiv`: the generators of the stabilized
   diagram are those of the original one.
-* `TauCeti.HeegaardRegionSystem.stabilizeChainEquiv`: the resulting identification of hat chain
-  groups.
+* `TauCeti.HeegaardRegionSystem.stabilizeChainEquiv`: the resulting identification of chain
+  groups, with any coefficients; with coefficients `ZMod 2`, of the hat chain groups.
 
 ## Main results
 
@@ -577,20 +577,37 @@ end Hat
 
 section Differential
 
-variable (r₀ : Region)
+variable (R : Type*) [Semiring R] (r₀ : Region)
 
-/-- The identification of the hat chain group of the original diagram with that of the stabilized
-diagram, sending a generator `x` to `x ∪ {x₀}`. -/
+/-- The identification of the chain group with coefficients in `R` of the original diagram with
+that of the stabilized diagram, sending a generator `x` to `x ∪ {x₀}`. With `R = ZMod 2` it
+identifies the hat chain groups. -/
 noncomputable def stabilizeChainEquiv :
-    (H.Generator →₀ ZMod 2) ≃ₗ[ZMod 2] ((H.stabilize r₀).Generator →₀ ZMod 2) :=
+    (H.Generator →₀ R) ≃ₗ[R] ((H.stabilize r₀).Generator →₀ R) :=
   Finsupp.domLCongr (H.stabilizeGeneratorEquiv r₀)
+
+variable {R}
 
 /-- The identification sends the generator `x` to the generator `x ∪ {x₀}`. -/
 @[simp]
-theorem stabilizeChainEquiv_single (x : H.Generator) (a : ZMod 2) :
-    H.stabilizeChainEquiv r₀ (Finsupp.single x a) =
+theorem stabilizeChainEquiv_single (x : H.Generator) (a : R) :
+    H.stabilizeChainEquiv R r₀ (Finsupp.single x a) =
       Finsupp.single (H.stabilizeGenerator r₀ x) a := by
   simp [stabilizeChainEquiv]
+
+/-- The coefficient of `x ∪ {x₀}` in the image of a chain is that of `x`. -/
+@[simp]
+theorem stabilizeChainEquiv_apply_stabilizeGenerator (c : H.Generator →₀ R)
+    (x : H.Generator) :
+    H.stabilizeChainEquiv R r₀ c (H.stabilizeGenerator r₀ x) = c x := by
+  simp [stabilizeChainEquiv, Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply,
+    ← stabilizeGeneratorEquiv_apply]
+
+/-- The coefficient of `x` in the preimage of a chain is that of `x ∪ {x₀}`. -/
+@[simp]
+theorem stabilizeChainEquiv_symm_apply (c : (H.stabilize r₀).Generator →₀ R) (x : H.Generator) :
+    (H.stabilizeChainEquiv R r₀).symm c x = c (H.stabilizeGenerator r₀ x) := by
+  rw [← stabilizeChainEquiv_apply_stabilizeGenerator, LinearEquiv.apply_symm_apply]
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] {χ : Region → ℤ}
 
@@ -599,8 +616,8 @@ variable [Fintype Point] [DecidableEq Region] [Fintype Region] {χ : Region → 
 is that of the original diagram. -/
 theorem hatDifferential_comp_stabilizeChainEquiv :
     (H.stabilize r₀).hatDifferential (stabilizeEuler χ r₀) ∘ₗ
-        (H.stabilizeChainEquiv r₀).toLinearMap =
-      (H.stabilizeChainEquiv r₀).toLinearMap ∘ₗ H.hatDifferential χ := by
+        (H.stabilizeChainEquiv (ZMod 2) r₀).toLinearMap =
+      (H.stabilizeChainEquiv (ZMod 2) r₀).toLinearMap ∘ₗ H.hatDifferential χ := by
   ext x g
   obtain ⟨y, rfl⟩ := (H.stabilizeGeneratorEquiv r₀).surjective g
   simp [stabilizeChainEquiv, Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply]

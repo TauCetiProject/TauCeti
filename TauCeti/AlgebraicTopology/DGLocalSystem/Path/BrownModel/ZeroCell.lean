@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Bimodule
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CoefficientPairing
-public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.HomotopyInvariance
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.WeakHomotopyEquivalence
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ZeroSkeleton
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 public import TauCeti.Topology.CWComplex.Classical.Zero
@@ -39,8 +39,9 @@ of the fibres over the points of the zero-cells
 space in `TauCeti.AlgebraicTopology.DGLocalSystem.Path.ZeroCell`.
 Over a single zero-cell, `append_*(σ × [τ q])` is the push-forward of `σ` along appending `τ q`,
 `F'_b → F'_{x_q}`, a homotopy equivalence (`TauCeti.MooreReplacement.Fiber.appendHomotopyEquiv`),
-which is a quasi-isomorphism on chains
-(`ContinuousMap.HomotopyEquiv.exists_cubicalChainModuleDifferential_eq_and_linearMap_add_eq`).
+hence a weak homotopy equivalence and a quasi-isomorphism on chains (in the namespace
+`ContinuousMap.IsWeakHomotopyEquivalence`,
+`exists_cubicalChainModuleDifferential_eq_and_linearMap_add_eq`).
 
 ## Main results
 
@@ -100,12 +101,12 @@ private theorem cubicalChainPairing_appendFromMap_pathChainPoint {x : B}
 /-- On a single zero-cell `q`, pairing with the point chain of `τ q` is the push-forward along
 appending `τ q` to the fibre, read in the total space. -/
 private theorem coefficientPairing_pathChainPoint_single
-    (τ : ∀ q : cell C 0, MoorePathBetween B b (zeroCellPoint C q)) (q : cell C 0)
+    (τ : ∀ q : cell C 0, MoorePathBetween B b (zeroCellCenter C q)) (q : cell C 0)
     (x : cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R) :
     coefficientPairing (fun q ↦ cubicalChainModuleLinearMap (G' := H) R
         (MoorePathBetween.toMoorePathFrom b _) (pathChainPoint R (τ q)))
         (Fiber.appendFromMap p b) (single q x) =
-      cubicalChainModuleLinearMap (G' := H) R (fiberVal (p := p) (zeroCellPoint C q : B))
+      cubicalChainModuleLinearMap (G' := H) R (fiberVal (p := p) (zeroCellCenter C q : B))
         (cubicalChainModuleLinearMap (G' := MooreLoopSpace B b) R
           (Fiber.appendHomotopyEquiv (τ q)).toFun x) := by
   rw [coefficientPairing_single, cubicalChainPairing_appendFromMap_pathChainPoint]
@@ -115,28 +116,28 @@ point chains of the paths `τ q` bounds a chain `w` over the zero-skeleton, then
 of chains `W q` of the fibres over the zero-cells, on a finite set `s` containing the support of
 `c`, and over each zero-cell appending `τ q` to `c q` bounds `W q`. -/
 private theorem exists_eq_sum_and_forall_cubicalChainModuleLinearMap_eq
-    (τ : ∀ q : cell C 0, MoorePathBetween B b (zeroCellPoint C q))
+    (τ : ∀ q : cell C 0, MoorePathBetween B b (zeroCellCenter C q))
     {c : cell C 0 →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R}
     {w : cubicalChainModule (MooreReplacement p) H R}
     (hw : w ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) 0))
     (hcw : coefficientPairing (fun q ↦ cubicalChainModuleLinearMap (G' := H) R
         (MoorePathBetween.toMoorePathFrom b _) (pathChainPoint R (τ q)))
         (Fiber.appendFromMap p b) c = cubicalChainModuleDifferential (MooreReplacement p) H R w) :
-    ∃ (W : ∀ q : cell C 0, cubicalChainModule (Fiber p (zeroCellPoint C q)) (MooreLoopSpace B b) R)
+    ∃ (W : ∀ q : cell C 0, cubicalChainModule (Fiber p (zeroCellCenter C q)) (MooreLoopSpace B b) R)
       (s : Finset (cell C 0)), c.support ⊆ s ∧
         w = ∑ q ∈ s, cubicalChainModuleLinearMap (G' := H) R
-          (fiberVal (p := p) (zeroCellPoint C q : B)) (W q) ∧
+          (fiberVal (p := p) (zeroCellCenter C q : B)) (W q) ∧
         ∀ q ∈ s, cubicalChainModuleLinearMap (G' := MooreLoopSpace B b) R
           (Fiber.appendHomotopyEquiv (τ q)).toFun (c q) =
             cubicalChainModuleDifferential _ _ R (W q) := by
   classical
   obtain ⟨W, t, hWt, rfl⟩ := exists_eq_sum_cubicalChainModuleLinearMap_of_mem_preimageSkeleton_zero
-    (G := fun _ ↦ MooreLoopSpace B b) (g := fun q ↦ fiberVal (p := p) (zeroCellPoint C q : B))
+    (G := fun _ ↦ MooreLoopSpace B b) (g := fun q ↦ fiberVal (p := p) (zeroCellCenter C q : B))
     (fun _ ↦ Fiber.isEmbedding_val) (fun _ ↦ Fiber.range_val) hw
   have hws : ∑ q ∈ t, cubicalChainModuleLinearMap (G' := H) R
-      (fiberVal (p := p) (zeroCellPoint C q : B)) (W q) =
+      (fiberVal (p := p) (zeroCellCenter C q : B)) (W q) =
         ∑ q ∈ t ∪ c.support, cubicalChainModuleLinearMap (G' := H) R
-          (fiberVal (p := p) (zeroCellPoint C q : B)) (W q) :=
+          (fiberVal (p := p) (zeroCellCenter C q : B)) (W q) :=
     Finset.sum_subset Finset.subset_union_left fun q _ hq ↦ by rw [hWt q hq, map_zero]
   have hcs : coefficientPairing (fun q ↦ cubicalChainModuleLinearMap (G' := H) R
         (MoorePathBetween.toMoorePathFrom b _) (pathChainPoint R (τ q)))
@@ -152,7 +153,7 @@ private theorem exists_eq_sum_and_forall_cubicalChainModuleLinearMap_eq
   -- Chains over distinct zero-cells are independent.
   refine sub_eq_zero.1
     (eq_zero_of_sum_cubicalChainModuleLinearMap_eq_zero_of_range_subset (H := H)
-      (g := fun q ↦ fiberVal (p := p) (zeroCellPoint C q : B))
+      (g := fun q ↦ fiberVal (p := p) (zeroCellCenter C q : B))
       (fun _ ↦ Fiber.isEmbedding_val.injective)
       (fun _ ↦ Fiber.range_val.le)
       (x := fun q ↦ cubicalChainModuleLinearMap (G' := MooreLoopSpace B b) R
@@ -169,7 +170,7 @@ along the append map `F'_b × P_b B → E'`. Every relative cycle `(σ, w)` of t
 `(d σ', ∑_q append_*(σ'_q × [τ q]) + d w')` with `w'` over the zero-skeleton, modulo the chains
 over the stage `-1` of the skeletal filtration, which are zero. -/
 theorem exists_mapRange_eq_and_coefficientPairing_add_differential_sub_mem_preimageSkeleton_zero
-    (τ : ∀ q : cell C 0, MoorePathBetween B b (zeroCellPoint C q))
+    (τ : ∀ q : cell C 0, MoorePathBetween B b (zeroCellCenter C q))
     (c : cell C 0 →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R)
     (w : cubicalChainModule (MooreReplacement p) H R)
     (hc : mapRange.linearMap
@@ -197,12 +198,12 @@ theorem exists_mapRange_eq_and_coefficientPairing_add_differential_sub_mem_preim
   -- Split `w` over the zero-cells, where appending `τ q` is a homotopy equivalence of fibres.
   obtain ⟨W, s, hcs, rfl, heq⟩ := exists_eq_sum_and_forall_cubicalChainModuleLinearMap_eq τ hw hcw
   choose! c' W' hc' hW' using fun q hq ↦
-    ContinuousMap.HomotopyEquiv.exists_cubicalChainModuleDifferential_eq_and_linearMap_add_eq
-      (Fiber.appendHomotopyEquiv (p := p) (τ q)) (by simpa using DFunLike.congr_fun hc q)
-      (heq q hq)
+    (Fiber.appendHomotopyEquiv (p := p) (τ q)).isWeakHomotopyEquivalence
+      |>.exists_cubicalChainModuleDifferential_eq_and_linearMap_add_eq
+        (by simpa using DFunLike.congr_fun hc q) (heq q hq)
   refine ⟨∑ q ∈ s, single q (c' q),
     ∑ q ∈ s, cubicalChainModuleLinearMap (G' := H) R
-      (fiberVal (p := p) (zeroCellPoint C q : B)) (W' q),
+      (fiberVal (p := p) (zeroCellCenter C q : B)) (W' q),
     Submodule.sum_mem _ fun q _ ↦ cubicalChainModuleLinearMap_mem_preimageSkeleton_zero
       Fiber.range_val.le _, ?_, ?_⟩
   · refine Finsupp.ext fun q ↦ ?_

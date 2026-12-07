@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Order.Filter.Ultrafilter.Basic
 public import Mathlib.Topology.Compactness.Compact
 public import TauCeti.Topology.Algebra.Group.Separation
+import Mathlib.Analysis.Calculus.FDeriv.Add
 
 /-!
 # The exponential of a compact commutative group with one chart
@@ -20,7 +21,7 @@ Let `G` be a compact commutative topological group and `V` a real normed space, 
 continuous near `0`, `ψ` is continuous at `0`, and addition read in the chart,
 `m (p, q) = φ (ψ p + ψ q)`, satisfies `‖m (p, q) - p - q‖ ≤ C ‖p‖ ‖q‖` near `0`. Then the
 exponential `e = chartExp ψ : V →+ G` is a continuous additive homomorphism with
-`ψ (φ (e v)) = e v` near `0` and `φ (e v) = v + O(‖v‖²)`, so that `φ ∘ e` has derivative the
+`ψ (φ (e v)) = e v` near `0` and `φ (e v) = v + O(‖v‖²)`, and `φ ∘ e` has strict derivative the
 identity at `0`.
 
 No Lie group structure on `G` is used. The value `e v` is a limit, along the ultrafilter
@@ -37,9 +38,15 @@ additive. `G` is Hausdorff because `φ` separates the points of a neighbourhood 
   `Filter.hyperfilter ℕ`; `tendsto_nsmul_chartExp_of_tendsto`: also of `n • ψ (u n)` when
   `n • u n → v`; `chartExp_eq_of_tendsto`: an additive homomorphism to which `n • ψ (v / n)`
   tends is `chartExp ψ`; `chartExp_congr`: `chartExp ψ` depends only on the germ of `ψ` at `0`.
+* `ChartExponential.eventually_φ_ψ`: `φ ∘ ψ` is the identity near `0`, from `ψ 0 = 0` and the
+  bound on addition in the chart.
 * `continuous_chartExp`, `eventually_ψ_φ_chartExp`, `isBigO_φ_chartExp_sub`,
-  `hasFDerivAt_φ_chartExp`: `chartExp ψ` is continuous, `ψ (φ (e v)) = e v` near `0`,
-  `φ (e v) - v = O(‖v‖²)`, and `φ ∘ e` has derivative the identity at `0`.
+  `hasStrictFDerivAt_φ_chartExp`: `chartExp ψ` is continuous, `ψ (φ (e v)) = e v` near `0`,
+  `φ (e v) - v = O(‖v‖²)`, and `φ ∘ e` has strict derivative the identity at `0`
+  (`hasFDerivAt_φ_chartExp` is the derivative).
+* `hasFDerivAt_φ_chartExp_of_hasFDerivAt`: for every `u`, if the translation by `e u` read in the
+  chart, `q ↦ φ (e u + ψ q)`, has derivative `g'` at `0`, over any normed field over which `V` is
+  a normed space, then `φ ∘ e` has derivative `g'` at `u`.
 
 ## References
 
@@ -269,6 +276,17 @@ private theorem Good.tendsto_nsmul_sub_approxSum (h : Good φ ψ R r C S) (hψ :
   rw [h.ψ_zero] at hψz
   exact hψz.congr' (key.mono fun n hn ↦ hn.1.symm)
 
+omit [TopologicalSpace G] [NormedSpace ℝ V] in
+/-- If `ψ 0 = 0` and `‖φ (ψ p + ψ q) - p - q‖ ≤ C ‖p‖ ‖q‖` for `(p, q)` near `0`, then
+`φ (ψ p) = p` for `p` near `0`. -/
+theorem eventually_φ_ψ (hψ0 : ψ 0 = 0)
+    (hm : ∃ C : ℝ, ∀ᶠ x : V × V in 𝓝 0, ‖φ (ψ x.1 + ψ x.2) - x.1 - x.2‖ ≤ C * ‖x.1‖ * ‖x.2‖) :
+    ∀ᶠ p in 𝓝 (0 : V), φ (ψ p) = p := by
+  obtain ⟨C, hC⟩ := hm
+  -- the bound at `q = 0`
+  filter_upwards [((Continuous.prodMk_left (0 : V)).tendsto' 0 0 rfl).eventually hC] with p hp
+  simpa [hψ0, sub_eq_zero] using hp
+
 variable [IsTopologicalAddGroup G]
 
 omit [NormedSpace ℝ V] in
@@ -281,13 +299,14 @@ private theorem exists_good (hφ0 : φ 0 = 0) (hψφ : ∀ᶠ x in 𝓝 (0 : G),
   set C := max C₀ 0
   have hC : 0 ≤ C := le_max_right _ _
   have hψ0 : ψ 0 = 0 := by simpa [hφ0] using hψφ.self_of_nhds
-  obtain ⟨R, hR, hRm⟩ := Metric.eventually_nhds_iff.1 hm
+  -- a radius `R` for the bound and for `φ ∘ ψ = id`
+  obtain ⟨R, hR, hRm⟩ := Metric.eventually_nhds_iff.1 <| hm.and <|
+    (continuous_fst.tendsto (0 : V × V)).eventually (eventually_φ_ψ hψ0 ⟨C₀, hm⟩)
   have hRb : ∀ p q : V, ‖p‖ < R → ‖q‖ < R → ‖φ (ψ p + ψ q) - p - q‖ ≤ C * ‖p‖ * ‖q‖ :=
-    fun p q hp hq ↦ (@hRm (p, q) (by simpa [Prod.norm_def] using max_lt hp hq)).trans
+    fun p q hp hq ↦ (@hRm (p, q) (by simpa [Prod.norm_def] using max_lt hp hq)).1.trans
       (by gcongr; exact le_max_left _ _)
-  -- `φ ∘ ψ = id` on the `R`-ball is the case `q = 0` of the bound
-  have hφψ : ∀ p : V, ‖p‖ < R → φ (ψ p) = p := fun p hp ↦ by
-    simpa [hψ0, sub_eq_zero] using hRb p 0 hp (by simpa using hR)
+  have hφψ : ∀ p : V, ‖p‖ < R → φ (ψ p) = p := fun p hp ↦
+    (@hRm (p, 0) (by simpa [Prod.norm_def] using hp)).2
   obtain ⟨S, hS, hSc, hSW⟩ := exists_mem_nhds_isClosed_subset (hψφ.and hφ)
   have hW : ∀ᶠ x in 𝓝 (0 : G), ψ (φ x) = x ∧ ‖φ x‖ < R :=
     hψφ.and (hφ.self_of_nhds.norm.eventually (gt_mem_nhds (by simpa [hφ0] using hR)))
@@ -379,6 +398,42 @@ theorem chartExp_congr {ψ₁ ψ₂ : V → G} (h : ψ₁ =ᶠ[𝓝 (0 : V)] ψ�
     simp only [limApprox, hU]
   rw [chartExp, chartExp, hl]
 
+/-- Suppose that on the `δ`-ball `ψ ∘ φ` fixes the values of `e = chartExp ψ`,
+`‖φ (e u) - u‖ ≤ C ‖u‖²`, and addition in the chart satisfies its bound with the constant `C`.
+Then for `w` and `u` of norm less than `δ / 2` with `C ‖w‖ ≤ 1` and `C ‖u‖ ≤ 1`,
+`‖φ (e (w + u)) - φ (e w) - u‖ ≤ 4 C ‖w‖ ‖u‖ + C ‖u‖²`. -/
+private theorem norm_φ_chartExp_add_sub_sub_le {φ : G → V} {ψ : V → G} {δ C : ℝ} (hC : 0 ≤ C)
+    (hb : ∀ u : V, ‖u‖ < δ →
+      ψ (φ (chartExp ψ u)) = chartExp ψ u ∧ ‖φ (chartExp ψ u) - u‖ ≤ C * ‖u‖ ^ 2)
+    (hadd : ∀ p q : V, ‖p‖ < δ → ‖q‖ < δ → ‖φ (ψ p + ψ q) - p - q‖ ≤ C * ‖p‖ * ‖q‖)
+    {w u : V} (hw : 2 * ‖w‖ < δ) (hu : 2 * ‖u‖ < δ) (hCw : C * ‖w‖ ≤ 1) (hCu : C * ‖u‖ ≤ 1) :
+    ‖φ (chartExp ψ (w + u)) - φ (chartExp ψ w) - u‖ ≤ 4 * C * ‖w‖ * ‖u‖ + C * ‖u‖ ^ 2 := by
+  -- `‖φ (e x)‖ ≤ 2 ‖x‖` for the two vectors
+  have h2 (x : V) (hx : 2 * ‖x‖ < δ) (hCx : C * ‖x‖ ≤ 1) : ‖φ (chartExp ψ x)‖ ≤ 2 * ‖x‖ :=
+    calc ‖φ (chartExp ψ x)‖ ≤ ‖x‖ + ‖φ (chartExp ψ x) - x‖ := norm_le_insert' _ _
+      _ ≤ ‖x‖ + C * ‖x‖ ^ 2 := by gcongr; exact (hb x (by linarith [norm_nonneg x])).2
+      _ = ‖x‖ + C * ‖x‖ * ‖x‖ := by ring
+      _ ≤ ‖x‖ + 1 * ‖x‖ := by gcongr
+      _ = 2 * ‖x‖ := by ring
+  have hw' := hb w (by linarith [norm_nonneg w])
+  have hu' := hb u (by linarith [norm_nonneg u])
+  -- `e (w + u) = e w + e u`, read in the chart
+  have key : φ (chartExp ψ (w + u)) = φ (ψ (φ (chartExp ψ w)) + ψ (φ (chartExp ψ u))) := by
+    rw [hw'.1, hu'.1, map_add]
+  have h1 := hadd (φ (chartExp ψ w)) (φ (chartExp ψ u)) ((h2 w hw hCw).trans_lt hw)
+    ((h2 u hu hCu).trans_lt hu)
+  rw [← key] at h1
+  calc ‖φ (chartExp ψ (w + u)) - φ (chartExp ψ w) - u‖
+      = ‖(φ (chartExp ψ (w + u)) - φ (chartExp ψ w) - φ (chartExp ψ u))
+          + (φ (chartExp ψ u) - u)‖ := by rw [sub_add_sub_cancel]
+    _ ≤ ‖φ (chartExp ψ (w + u)) - φ (chartExp ψ w) - φ (chartExp ψ u)‖
+          + ‖φ (chartExp ψ u) - u‖ := norm_add_le _ _
+    _ ≤ C * ‖φ (chartExp ψ w)‖ * ‖φ (chartExp ψ u)‖ + C * ‖u‖ ^ 2 := add_le_add h1 hu'.2
+    _ ≤ C * (2 * ‖w‖) * (2 * ‖u‖) + C * ‖u‖ ^ 2 := by
+      gcongr
+      exacts [h2 w hw hCw, h2 u hu hCu]
+    _ = 4 * C * ‖w‖ * ‖u‖ + C * ‖u‖ ^ 2 := by ring
+
 section Chart
 
 /- The hypotheses on the chart: `G` is compact, `φ 0 = 0`, `ψ ∘ φ = id` near `0`, `φ` is
@@ -397,8 +452,7 @@ private theorem exists_chartExp : ∃ (C : ℝ) (S : Set G),
     (∀ v, Tendsto (approxSum ψ · v) (hyperfilter ℕ) (𝓝 (chartExp ψ v))) ∧
     (∀ x ∈ S, ψ (φ x) = x ∧ ContinuousAt φ x) ∧
     ∀ᶠ v in 𝓝 (0 : V), chartExp ψ v ∈ S ∧ ‖φ (chartExp ψ v) - v‖ ≤ C * ‖v‖ ^ 2 := by
-  have := IsTopologicalAddGroup.t2Space_of_continuousAt_of_eventually_ne hφ.self_of_nhds <|
-    hψφ.mono fun x hx hx0 he ↦ hx0 (by rw [← hx, he, hψφ.self_of_nhds])
+  have := IsTopologicalAddGroup.t2Space_of_continuousAt_of_eventually_eq hφ.self_of_nhds hψφ
   obtain ⟨C₀, hC₀⟩ := hm
   obtain ⟨R, r, C, S, h⟩ := exists_good hφ0 hψφ hφ hψ hC₀
   have hU : ((hyperfilter ℕ : Ultrafilter ℕ) : Filter ℕ) ≤ atTop := Nat.hyperfilter_le_atTop
@@ -452,13 +506,85 @@ theorem isBigO_φ_chartExp_sub : (fun v ↦ φ (chartExp ψ v) - v) =O[𝓝 0] f
   obtain ⟨C, S, -, -, h⟩ := exists_chartExp hφ0 hψφ hφ hψ hm
   exact IsBigO.of_bound C (h.mono fun v hv ↦ by rw [norm_pow, norm_norm]; exact hv.2)
 
+/-- For a chart as in `tendsto_nsmul_chartExp`, there are a radius `δ` and a constant `C` such
+that on the `δ`-ball `ψ ∘ φ` fixes the values of `e = chartExp ψ`, `‖φ (e u) - u‖ ≤ C ‖u‖²`, and
+addition in the chart satisfies `‖φ (ψ p + ψ q) - p - q‖ ≤ C ‖p‖ ‖q‖`. -/
+private theorem exists_chartExp_bounds : ∃ δ > 0, ∃ C ≥ 0,
+    (∀ u : V, ‖u‖ < δ →
+      ψ (φ (chartExp ψ u)) = chartExp ψ u ∧ ‖φ (chartExp ψ u) - u‖ ≤ C * ‖u‖ ^ 2) ∧
+    ∀ p q : V, ‖p‖ < δ → ‖q‖ < δ → ‖φ (ψ p + ψ q) - p - q‖ ≤ C * ‖p‖ * ‖q‖ := by
+  obtain ⟨C₁, h₁⟩ := isBigO_iff.1 (isBigO_φ_chartExp_sub hφ0 hψφ hφ hψ hm)
+  obtain ⟨δ₁, hδ₁, hb₁⟩ := Metric.eventually_nhds_iff_ball.1
+    ((eventually_ψ_φ_chartExp hφ0 hψφ hφ hψ hm).and h₁)
+  -- the bound on addition in the chart, on the `R`-ball with a constant `C₂ ≥ 0`
+  obtain ⟨C₀, hC₀⟩ := hm
+  obtain ⟨R, r, C₂, S, hg⟩ := exists_good hφ0 hψφ hφ hψ hC₀
+  refine ⟨min δ₁ R, lt_min hδ₁ (hg.r_pos.trans_le hg.r_le), max C₁ C₂,
+    le_max_of_le_right hg.C_nonneg, fun u hu ↦ ?_, fun p q hp hq ↦ ?_⟩
+  · obtain ⟨h, h'⟩ := hb₁ u (mem_ball_zero_iff.2 (hu.trans_le (min_le_left _ _)))
+    rw [norm_pow, norm_norm] at h'
+    exact ⟨h, h'.trans (by gcongr; exact le_max_left _ _)⟩
+  · exact (hg.bound p q (hp.trans_le (min_le_right _ _)) (hq.trans_le (min_le_right _ _))).trans
+      (by gcongr; exact le_max_right _ _)
+
+/-- For a chart as in `tendsto_nsmul_chartExp`, `φ ∘ chartExp ψ` has strict derivative the
+identity at `0`. -/
+theorem hasStrictFDerivAt_φ_chartExp :
+    HasStrictFDerivAt (fun v ↦ φ (chartExp ψ v)) (ContinuousLinearMap.id ℝ V) 0 := by
+  obtain ⟨δ, hδ, C, hC, hb, hadd⟩ := exists_chartExp_bounds hφ0 hψφ hφ hψ hm
+  rw [hasStrictFDerivAt_iff_isLittleO, isLittleO_iff]
+  intro c hc
+  -- `N p = ‖p.2‖ + ‖p.1 - p.2‖` is small near `(0, 0)`
+  have hN : Tendsto (fun p : V × V ↦ ‖p.2‖ + ‖p.1 - p.2‖) (𝓝 (0, 0)) (𝓝 0) :=
+    Continuous.tendsto' (by fun_prop) _ _ (by simp)
+  have hN' : Tendsto (fun p : V × V ↦ 4 * C * (‖p.2‖ + ‖p.1 - p.2‖)) (𝓝 (0, 0)) (𝓝 0) := by
+    simpa only [mul_zero] using hN.const_mul (4 * C)
+  filter_upwards [hN.eventually (eventually_lt_nhds (half_pos hδ)),
+    hN'.eventually (eventually_lt_nhds (lt_min hc one_pos))] with p hp hp'
+  obtain ⟨hpc, hp1⟩ := lt_min_iff.1 hp'
+  have hw := norm_nonneg p.2
+  have hu := norm_nonneg (p.1 - p.2)
+  have hCw : C * ‖p.2‖ ≤ 1 := by linarith [mul_nonneg hC hw, mul_nonneg hC hu]
+  have hCu : C * ‖p.1 - p.2‖ ≤ 1 := by linarith [mul_nonneg hC hw, mul_nonneg hC hu]
+  -- with `w = p.2` and `u = p.1 - p.2`: `‖h p.1 - h p.2 - u‖ ≤ 4 C ‖w‖ ‖u‖ + C ‖u‖²`
+  have h := norm_φ_chartExp_add_sub_sub_le hC hb hadd (w := p.2) (u := p.1 - p.2)
+    (by linarith) (by linarith) hCw hCu
+  rw [add_sub_cancel] at h
+  rw [ContinuousLinearMap.id_apply]
+  calc ‖φ (chartExp ψ p.1) - φ (chartExp ψ p.2) - (p.1 - p.2)‖
+      ≤ 4 * C * ‖p.2‖ * ‖p.1 - p.2‖ + C * ‖p.1 - p.2‖ ^ 2 := h
+    _ ≤ 4 * C * (‖p.2‖ + ‖p.1 - p.2‖) * ‖p.1 - p.2‖ := by
+      linarith [mul_nonneg (mul_nonneg hC hu) hu]
+    _ ≤ c * ‖p.1 - p.2‖ := by gcongr
+
 /-- For a chart as in `tendsto_nsmul_chartExp`, `φ ∘ chartExp ψ` has derivative the identity at
 `0`. -/
 theorem hasFDerivAt_φ_chartExp :
-    HasFDerivAt (fun v ↦ φ (chartExp ψ v)) (ContinuousLinearMap.id ℝ V) 0 := by
-  rw [hasFDerivAt_iff_isLittleO_nhds_zero]
-  simpa [hφ0] using (isBigO_φ_chartExp_sub hφ0 hψφ hφ hψ hm).trans_isLittleO
-    (isLittleO_norm_pow_id one_lt_two)
+    HasFDerivAt (fun v ↦ φ (chartExp ψ v)) (ContinuousLinearMap.id ℝ V) 0 :=
+  (hasStrictFDerivAt_φ_chartExp hφ0 hψφ hφ hψ hm).hasFDerivAt
+
+/-- **The derivative of the exponential of a compact commutative group with one chart, read in
+the chart.** For a chart as in `tendsto_nsmul_chartExp` and any `u : V`, if the translation by
+`chartExp ψ u` read in the chart, `q ↦ φ (chartExp ψ u + ψ q)`, has derivative `g'` at `0` over a
+normed field `𝕜` over which `V` is a normed space, then `φ ∘ chartExp ψ` has derivative `g'` at
+`u`. No compatibility between the `𝕜`-structure of `V` and its real structure is assumed. -/
+theorem hasFDerivAt_φ_chartExp_of_hasFDerivAt {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedSpace 𝕜 V] {u : V} {g' : V →L[𝕜] V}
+    (hg : HasFDerivAt (fun q ↦ φ (chartExp ψ u + ψ q)) g' 0) :
+    HasFDerivAt (fun v ↦ φ (chartExp ψ v)) g' u := by
+  -- the derivative at `0` is the identity over `𝕜` too: `φ (e v) - φ (e 0) - (v - 0) = o(v - 0)`
+  -- does not involve the scalars
+  have h₀ : HasFDerivAt (fun v ↦ φ (chartExp ψ v)) (ContinuousLinearMap.id 𝕜 V) 0 := by
+    have h := hasFDerivAt_iff_isLittleO.1 (hasFDerivAt_φ_chartExp hφ0 hψφ hφ hψ hm)
+    rw [hasFDerivAt_iff_isLittleO]
+    simpa using h
+  -- `φ (e (u + v)) = φ (e u + ψ (φ (e v)))` for `v` near `0`
+  have heq : (fun v ↦ φ (chartExp ψ (u + v))) =ᶠ[𝓝 0]
+      fun v ↦ φ (chartExp ψ u + ψ (φ (chartExp ψ v))) :=
+    (eventually_ψ_φ_chartExp hφ0 hψφ hφ hψ hm).mono fun v hv ↦ by simp only [map_add, hv]
+  have hg' : HasFDerivAt (fun q ↦ φ (chartExp ψ u + ψ q)) g' (φ (chartExp ψ 0)) := by
+    rwa [map_zero, hφ0]
+  simpa using (hasFDerivAt_comp_add_left u).1 ((hg'.comp 0 h₀).congr_of_eventuallyEq heq)
 
 /-- For a chart as in `tendsto_nsmul_chartExp`, `chartExp ψ` is continuous. -/
 theorem continuous_chartExp : Continuous (chartExp ψ) :=

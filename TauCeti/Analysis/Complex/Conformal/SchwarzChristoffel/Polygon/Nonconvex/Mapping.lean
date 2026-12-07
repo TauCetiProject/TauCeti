@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.Vert
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.ClosingHeight
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.FilledInterior
 import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.EdgeIntersection.Converse
-import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 
 /-!
 # A Schwarz--Christoffel map onto a nonconvex polygon

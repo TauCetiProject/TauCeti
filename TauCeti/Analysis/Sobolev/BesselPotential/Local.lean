@@ -248,10 +248,9 @@ defining it. -/
 theorem isLocallyMemSobolevAt_ofFun_iff_volume (μ : Measure E) [μ.IsAddHaarMeasure] {f : E → ℂ} :
     (ofFun Ω f μ ⊤).IsLocallyMemSobolevAt s p x ↔
       (ofFun Ω f volume ⊤).IsLocallyMemSobolevAt s p x := by
-  have hc := Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ (volume : Measure E)
-  rw [Measure.isAddLeftInvariant_eq_smul μ volume, ENNReal.smul_def, ofFun_smul_measure,
-    ← Complex.coe_smul]
-  exact isLocallyMemSobolevAt_smul_iff (by exact_mod_cast hc.ne')
+  rw [ofFun_addHaar_eq_smul f μ volume, ← Complex.coe_smul]
+  exact isLocallyMemSobolevAt_smul_iff <| Complex.ofReal_ne_zero.2 <| NNReal.coe_ne_zero.2
+    (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ volume).ne'
 
 /-- The sum of two distributions `H^{s,p}` near `x` is `H^{s,p}` near `x`. -/
 theorem IsLocallyMemSobolevAt.add {S : 𝓓'(Ω, ℂ)} (hS : S.IsLocallyMemSobolevAt s p x)
@@ -260,6 +259,13 @@ theorem IsLocallyMemSobolevAt.add {S : 𝓓'(Ω, ℂ)} (hS : S.IsLocallyMemSobol
   let ⟨V, hV, _, hTV⟩ := hT
   ⟨U ∩ V, inter_mem hU hV, inter_subset_left.trans hUΩ, fun φ hφ ↦ by
     simpa using (hSU φ (hφ.trans inter_subset_left)).add (hTV φ (hφ.trans inter_subset_right))⟩
+
+/-- A finite sum of distributions `H^{s,p}` near a point `x ∈ Ω` is `H^{s,p}` near `x`. -/
+theorem IsLocallyMemSobolevAt.sum {ι : Type*} {t : Finset ι} {T : ι → 𝓓'(Ω, ℂ)} (hx : x ∈ Ω)
+    (h : ∀ i ∈ t, (T i).IsLocallyMemSobolevAt s p x) :
+    (∑ i ∈ t, T i).IsLocallyMemSobolevAt s p x :=
+  Finset.sum_induction _ (fun S : 𝓓'(Ω, ℂ) ↦ S.IsLocallyMemSobolevAt s p x) (fun _ _ ↦ .add)
+    (isLocallyMemSobolevAt_zero_iff.2 hx) h
 
 /-- The difference of two distributions `H^{s,p}` near `x` is `H^{s,p}` near `x`. -/
 theorem IsLocallyMemSobolevAt.sub {S : 𝓓'(Ω, ℂ)} (hS : S.IsLocallyMemSobolevAt s p x)

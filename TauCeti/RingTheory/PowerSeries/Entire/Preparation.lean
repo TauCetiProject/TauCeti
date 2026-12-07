@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.PowerSeries.Entire.Division
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.Normalization
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.PowerSeries.Map
 import TauCeti.RingTheory.PowerSeries.Weierstrass.Nested
 
 /-!
@@ -59,6 +60,8 @@ entire factor.
   coprime factorization `P = g * a` is coprime to `a * G` in the ring of entire series.
 * `TauCeti.PowerSeries.IsEntirePreparation.mono`: a normalised preparation at `c` is one at every
   smaller radius.
+* `TauCeti.PowerSeries.IsEntirePreparation.map`: a bounded coefficient map to a nontrivial ring
+  transports a normalised preparation at the same radius and degree.
 * `TauCeti.PowerSeries.IsEntirePreparation.dvd_of_le`: over a coefficient ring with multiplicative
   norm, the polynomial factor at a smaller radius divides the polynomial factor at a larger one.
 
@@ -169,6 +172,28 @@ same degree, agree. -/
 theorem IsEntirePreparation.mono (h : IsEntirePreparation c d F P G) (hc' : |c'| ≤ |c|) :
     IsEntirePreparation c' d F P G :=
   { h with isUnit := h.isUnit.map (Subring.inclusion (isRestrictedSubring_le_of_abs_le hc')) }
+
+/-- A bounded coefficient map to a nontrivial ultrametric ring sends a normalised entire
+preparation to a normalised entire preparation at the same radius and degree. -/
+theorem IsEntirePreparation.map {S : Type*} [NormedCommRing S] [IsUltrametricDist S] [Nontrivial S]
+    (h : IsEntirePreparation c d F P G) (φ : R →+* S) {C : ℝ} (hφ : ∀ a, ‖φ a‖ ≤ C * ‖a‖) :
+    IsEntirePreparation c d (PowerSeries.map φ F) (P.map φ) (PowerSeries.map φ G) := by
+  have hG := h.isEntire.map φ hφ
+  let g : IsRestricted.subring (R := R) c := ⟨G, h.isEntire.isRestricted c⟩
+  let Φ : IsRestricted.subring (R := R) c →+* IsRestricted.subring (R := S) c :=
+    TauCeti.MvPowerSeries.restrictedMap φ hφ
+  have hg : Φ g = ⟨PowerSeries.map φ G, hG.isRestricted c⟩ :=
+    Subtype.ext (coe_restrictedMap_powerSeries φ hφ g)
+  refine ⟨by simp [h.coeff_zero_eq_one],
+    (Polynomial.natDegree_map_eq_of_isUnit_leadingCoeff φ h.isUnit_leadingCoeff).trans
+      h.natDegree_eq,
+    ?_, hG, ?_, hg ▸ h.isUnit.map Φ, ?_⟩
+  · rw [Polynomial.leadingCoeff_map_eq_of_isUnit_leadingCoeff φ h.isUnit_leadingCoeff]
+    exact h.isUnit_leadingCoeff.map φ
+  · rw [← coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
+      coeff_zero_eq_constantCoeff_apply, h.constantCoeff_eq_one, map_one]
+  · simpa only [map_mul, Polynomial.polynomial_map_coe] using
+      congrArg (PowerSeries.map φ) h.eq_mul
 
 /-- **Normalised preparation of entire series.** Over a complete ultrametric normed commutative
 ring, an entire series `F` with `F(0) = 1` which is multiplicatively distinguished of degree `d`

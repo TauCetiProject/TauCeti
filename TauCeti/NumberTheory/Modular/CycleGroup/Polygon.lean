@@ -43,6 +43,8 @@ centres `(n.take k).sum` and `(n.take (k + 1)).sum` is `n[k]`.
 * `TauCeti.ModularGroup.disjoint_setOf_normSq_sub_take_sum_le_one`: for digits at least `2`,
   distinct centres are at least `2` apart (`List.sum_take_add_le_sum_take`), so their closed unit
   discs are disjoint in `ℍ`.
+* `TauCeti.ModularGroup.mem_cyclePolygon_of_normSq_sub_eq_one`: for digits at least `2`, a point
+  of the strip on the unit circle about a prefix centre lies in the polygon.
 * `TauCeti.ModularGroup.cyclePolygon_inter_setOf_lt_im` and
   `volume_cyclePolygon_inter_setOf_lt_im`: above height `Y ≥ 1` the polygon is the full strip,
   of area `m / Y`; `take_sum_vadd_I_mem_cyclePolygon`: the points `N_k + i` lie in it.
@@ -64,6 +66,7 @@ public section
 noncomputable section
 
 open UpperHalfPlane MeasureTheory Set
+open _root_.UpperHalfPlane (I)
 open scoped ENNReal NNReal
 
 namespace TauCeti.ModularGroup
@@ -154,6 +157,17 @@ theorem disjoint_setOf_normSq_sub_take_sum_le_one (hn : ∀ a ∈ n, 2 ≤ a) {j
   rcases hjk.lt_or_gt with h | h
   · exact key (List.sum_take_add_le_sum_take hn h (h.trans_le hk)) z hzj hzk
   · exact key (List.sum_take_add_le_sum_take hn h (h.trans_le hj)) z hzk hzj
+
+/-- If every digit is at least `2`, a point of the strip `0 ≤ Re z ≤ m` on the unit circle about
+a prefix sum `N_i` lies in the Ford polygon: the other centres are at least `2` away from `N_i`. -/
+theorem mem_cyclePolygon_of_normSq_sub_eq_one (hn : ∀ a ∈ n, 2 ≤ a) {i : ℕ}
+    (hi : i ≤ n.length) (h0 : 0 ≤ z.re) (hm : z.re ≤ n.sum)
+    (hz : Complex.normSq ((z : ℂ) - ((n.take i).sum : ℂ)) = 1) : z ∈ cyclePolygon n := by
+  refine mem_cyclePolygon.2 ⟨h0, hm, fun j hj ↦ ?_⟩
+  rcases eq_or_ne i j with rfl | hij
+  · exact hz.ge
+  · exact (not_le.1 fun h ↦
+      Set.disjoint_left.1 (disjoint_setOf_normSq_sub_take_sum_le_one hn hij hi hj) hz.le h).le
 
 /-! ### The cusp strip -/
 

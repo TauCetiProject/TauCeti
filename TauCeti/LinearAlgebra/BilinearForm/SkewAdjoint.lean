@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.LinearAlgebra.Trace
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # Traces of endomorphisms times their adjoints
@@ -59,13 +60,8 @@ private theorem exists_positive_basis_adjoint (B : LinearMap.BilinForm F V)
   let M' := LinearMap.toMatrix b b A'
   have hd (i) : 0 < d i := by
     simpa only [d, LinearMap.BilinMap.toQuadraticMap_apply] using hpos (b i) (b.ne_zero i)
-  have hJ : LinearMap.toMatrix₂ b b B = Matrix.diagonal d := by
-    ext i j
-    by_cases hij : i = j
-    · subst j
-      simp only [LinearMap.toMatrix₂_apply, Matrix.diagonal_apply_eq, d]
-    · simp only [LinearMap.toMatrix₂_apply, Matrix.diagonal_apply_ne _ hij]
-      exact (LinearMap.BilinForm.iIsOrtho_def.mp hb) i j hij
+  have hJ : LinearMap.toMatrix₂ b b B = Matrix.diagonal d :=
+    LinearMap.IsOrthoᵢ.toMatrix₂_eq_diagonal hb
   have hB : Matrix.toLinearMap₂ b b (Matrix.diagonal d) = B := by
     rw [← hJ]
     exact Matrix.toLinearMap₂_toMatrix₂ b b B

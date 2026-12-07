@@ -8,9 +8,13 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
 public import TauCeti.Analysis.Complex.Conformal.Reflection.LogDeriv
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
-# Conjugation of gamma logarithmic derivatives
+# Conjugation of the Gamma function: Gauss's sequence and logarithmic derivatives
+
+Gauss's sequence `Complex.GammaSeq`, whose limit is `Γ`, commutes with conjugation
+(`Complex.GammaSeq_conj`), the finite analogue of Mathlib's `Complex.Gamma_conj`.
 
 Digamma and the logarithmic derivatives of the real and complex archimedean gamma factors
 commute with conjugation. The identities hold at all points, including poles, since Mathlib's
@@ -25,6 +29,13 @@ public section
 open ComplexConjugate
 
 namespace Complex
+
+/-- Gauss's sequence for the Gamma function commutes with complex conjugation. -/
+@[simp] theorem GammaSeq_conj (z : ℂ) (n : ℕ) :
+    GammaSeq (conj z) n = conj (GammaSeq z n) := by
+  unfold GammaSeq
+  rw [← ofReal_natCast n, TauCeti.ofReal_cpow_conj (Nat.cast_nonneg n)]
+  simp
 
 /-- Digamma commutes with complex conjugation, including at gamma poles. -/
 @[simp] theorem digamma_conj (s : ℂ) : digamma (conj s) = conj (digamma s) := by

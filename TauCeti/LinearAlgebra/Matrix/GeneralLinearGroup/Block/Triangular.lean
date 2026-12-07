@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.LDU
 
@@ -37,8 +38,20 @@ standard subgroups of `GL n R` cut out by entry conditions.
   are block upper triangular.
 * `TauCeti.conj_mem_unitriangularSubgroup`: block upper triangular matrices normalize the block
   upper unitriangular subgroup.
+* `TauCeti.comap_generalLinearGroupMap_blockTriangularGroup` and
+  `TauCeti.comap_generalLinearGroupMap_residue_blockTriangularGroup`: preimage of the block lower
+  triangular subgroup under `GeneralLinearGroup.map f` (and under `IsLocalRing.residue R`) is the
+  parahoric subgroup modulo `RingHom.ker f` (resp. `IsLocalRing.maximalIdeal R`).
 * `TauCeti.leviSubgroup_le_parahoricSubgroup`: the Levi subgroup is contained in the parahoric
   subgroup for any ideal `I`.
+* `TauCeti.parahoricSubgroup_le_of_lt_imp_lt`: monotonicity of `parahoricSubgroup` under
+  refinements of the labelling.
+* `TauCeti.leviSubgroup_le_blockTriangularGroup`: the Levi subgroup is contained in the block
+  upper triangular subgroup.
+* `TauCeti.blockTriangularGroup_inf_leviSubgroup_le`: a block-diagonal block triangular element
+  stays block triangular for any ranking `b'` whose strict inequalities between indices with the
+  same label are strict inequalities of `b`.
+* `TauCeti.diagGL_mem_leviSubgroup`: every invertible diagonal matrix lies in the Levi subgroup.
 * `TauCeti.leviSubgroup_const`, `TauCeti.parahoricSubgroup_const`: for a constant labelling the
   Levi and parahoric subgroups are all of `GL n R`.
 
@@ -49,6 +62,9 @@ The definitions are adapted from the Lean project grh-lean, also called riemann-
 `src/Lib/General/Groups/BesselGroups.lean` (declarations `New.parabolic`, `New.agreeWithOneOn`,
 `New.unitriangular`, `New.levi`, `New.parahoric`). Here the Levi and parahoric subgroups are
 stated for any index type, commutative ring, and ideal.
+`TauCeti.blockTriangularGroup_inf_leviSubgroup_le` is adapted from
+`New.IsBorelMatrix.of_mem_blockDiagAlg` in `src/Lib/DiscreteSeries/Holomorphic/ModelFunction.lean`
+of the same project (commit `72fead1`).
 -/
 
 public section
@@ -125,10 +141,8 @@ theorem conj_mem_unitriangularSubgroup {u d : GL n R} (hd : d ∈ blockTriangula
   have hd_bt : (d : Matrix n n R).BlockTriangular lev := mem_blockTriangularGroup_iff.1 hd
   have hd_inv : ((d⁻¹ : GL n R) : Matrix n n R).BlockTriangular lev :=
     mem_blockTriangularGroup_iff.1 ((blockTriangularGroup R lev).inv_mem hd)
-  have hu_entry : ∀ k l : n, lev l ≤ lev k → u.val k l = (1 : Matrix n n R) k l := fun k l h ↦ by
-    rcases h.lt_or_eq with hlt | heq
-    · rw [hu.blockTriangular hlt, one_apply_ne fun hkl ↦ hlt.ne (congrArg lev hkl.symm)]
-    · exact hu.apply_of_eq heq.symm
+  have hu_entry : ∀ k l : n, lev l ≤ lev k → u.val k l = (1 : Matrix n n R) k l :=
+    blockUnitriangular_iff_forall_le.1 hu
   have h_term : ∀ k l : n, d⁻¹.val i k * u.val k l * d.val l j =
       d⁻¹.val i k * (1 : Matrix n n R) k l * d.val l j := fun k l ↦ by
     grind [@hd_inv i k, @hd_bt l j, hu_entry k l, not_le, not_lt]
@@ -168,9 +182,60 @@ def parahoricSubgroup [LinearOrder α] (I : Ideal R) : Subgroup (GL n R) :=
     g ∈ parahoricSubgroup τ I ↔ ∀ i j : n, τ i < τ j → (g : Matrix n n R) i j ∈ I := by
   simp [parahoricSubgroup, BlockTriangular, Ideal.Quotient.eq_zero_iff_mem]
 
+/-- For any ring homomorphism `f : R →+* S`, the preimage of the block lower triangular subgroup
+over `S` under `GeneralLinearGroup.map f` is the parahoric subgroup modulo `RingHom.ker f`. -/
+theorem comap_generalLinearGroupMap_blockTriangularGroup {S : Type*} [CommRing S] [LinearOrder α]
+    (f : R →+* S) :
+    (blockTriangularGroup S (OrderDual.toDual ∘ τ)).comap (GeneralLinearGroup.map f) =
+      parahoricSubgroup τ (RingHom.ker f) := by
+  ext g
+  simp [mem_parahoricSubgroup, mem_blockTriangularGroup_iff, Matrix.BlockTriangular,
+    RingHom.mem_ker]
+
+/-- Over a local ring `R`, the preimage of the block-triangular subgroup of `GL n` over
+`IsLocalRing.ResidueField R` under the residue map is the parahoric subgroup modulo
+`IsLocalRing.maximalIdeal R`. -/
+theorem comap_generalLinearGroupMap_residue_blockTriangularGroup [IsLocalRing R] [LinearOrder α] :
+    (blockTriangularGroup (IsLocalRing.ResidueField R) (OrderDual.toDual ∘ τ)).comap
+        (GeneralLinearGroup.map (IsLocalRing.residue R)) =
+      parahoricSubgroup τ (IsLocalRing.maximalIdeal R) := by
+  rw [comap_generalLinearGroupMap_blockTriangularGroup, IsLocalRing.ker_residue]
+
+/-- If every strict inequality `τ i < τ j` implies `τ' i < τ' j`, then
+`parahoricSubgroup τ' I ≤ parahoricSubgroup τ I`. -/
+theorem parahoricSubgroup_le_of_lt_imp_lt {β : Type*} [LinearOrder α] [LinearOrder β]
+    {τ : n → α} {τ' : n → β} (h : ∀ i j : n, τ i < τ j → τ' i < τ' j) (I : Ideal R) :
+    parahoricSubgroup τ' I ≤ parahoricSubgroup τ I :=
+  fun _ hg ↦ (mem_parahoricSubgroup τ I).mpr fun i j hij ↦
+    (mem_parahoricSubgroup τ' I).mp hg i j (h i j hij)
+
 theorem leviSubgroup_le_parahoricSubgroup [LinearOrder α] (I : Ideal R) :
     leviSubgroup τ R ≤ parahoricSubgroup τ I := fun _ hg ↦
   (mem_parahoricSubgroup τ I).2 fun i j hij ↦ hg i j hij.ne ▸ I.zero_mem
+
+variable {τ} in
+/-- The Levi subgroup `leviSubgroup τ R` is contained in `blockTriangularGroup R τ`. -/
+theorem leviSubgroup_le_blockTriangularGroup [LinearOrder α] :
+    leviSubgroup τ R ≤ blockTriangularGroup R τ :=
+  fun _ hg ↦ mem_blockTriangularGroup_iff.mpr fun _ _ hji ↦ (mem_leviSubgroup τ).mp hg _ _ hji.ne'
+
+variable {τ} in
+/-- A block-diagonal element of `blockTriangularGroup R b` for the labelling `τ` lies in
+`blockTriangularGroup R b'` for every ranking `b'` whose strict inequalities between indices with
+the same label are strict inequalities of `b`. -/
+theorem blockTriangularGroup_inf_leviSubgroup_le {β γ : Type*} [LinearOrder β] [LinearOrder γ]
+    {b : n → β} {b' : n → γ} (h : ∀ i j, τ i = τ j → b' j < b' i → b j < b i) :
+    blockTriangularGroup R b ⊓ leviSubgroup τ R ≤ blockTriangularGroup R b' := by
+  rintro g ⟨hg, hl⟩
+  refine mem_blockTriangularGroup_iff.mpr fun i j hij ↦ ?_
+  by_cases hτ : τ i = τ j
+  · exact mem_blockTriangularGroup_iff.mp hg (h i j hτ hij)
+  · exact (mem_leviSubgroup τ).mp hl i j hτ
+
+/-- Every invertible diagonal matrix lies in `leviSubgroup τ R`. -/
+theorem diagGL_mem_leviSubgroup (t : n → Rˣ) :
+    diagGL t ∈ leviSubgroup τ R :=
+  (mem_leviSubgroup τ).mpr fun _ _ hij ↦ by simp [ne_of_apply_ne τ hij]
 
 /-- For a constant labelling, the Levi subgroup is all of `GL n R`. -/
 @[simp]

@@ -64,6 +64,8 @@ defined by holomorphic curves is not part of this file.
 * `TauCeti.SimplifiedKnotComplex.typeD`: the type `D` structure with framing `n` built from these
   data, on the generators `TauCeti.SimplifiedKnotComplex.Gen`.
 * `TauCeti.SimplifiedKnotComplex.unknot`: the data of the knot Floer complex of the unknot.
+* `TauCeti.SimplifiedKnotComplex.rightHandedTrefoil`: the data of the knot Floer complex of the
+  right-handed trefoil.
 
 ## Main results
 
@@ -303,11 +305,7 @@ def typeD : TypeDStructure (matchedSummandDifferential R genusOne.pair 1)
   map_coeff_add_coeff_mul_coeff := by
     -- The torus algebra has no differential, and the only nonzero products of chords are
     -- `ρ₁ ρ₂ = ρ₁₂`, `ρ₂ ρ₃ = ρ₂₃` and `ρ₁ ρ₂₃ = ρ₁₂ ρ₃ = ρ₁₂₃`, whose coefficient matrices vanish.
-    have hd (M : Matrix (C.Gen n) (C.Gen n) (matchedSummand R genusOne.pair 1)) :
-        M.map (matchedSummandDifferential R genusOne.pair 1) = 0 := by
-      ext
-      simp
-    rw [hd, zero_add]
+    rw [Matrix.map_matchedSummandDifferential_of_le_one _ le_rfl, zero_add]
     simp (disch := decide) only [Matrix.add_mul, Matrix.mul_add, Matrix.map_smul_mul_map_smul,
       oneStrandChord_mul_oneStrandChord, oneStrandChord_mul_oneStrandChord_of_ne, mat₁_mul_mat₂,
       mat₁_mul_mat₂₃, mat₁₂_mul_mat₃, mat₂_mul_mat₃]
@@ -682,6 +680,69 @@ theorem not_isBounded_typeD_unknot [Nontrivial R] (n : ℕ) :
     (fun i _ ↦ coeff_unknotCycle_eq_zero n i) fun _ ↦
       tprod_ne_zero_of_forall_eq_oneStrandChord _ _ fun t ↦ by
         simpa using exists_coeff_unknotCycle_eq_oneStrandChord n t
+
+/-! ### The right-handed trefoil -/
+
+variable (R) in
+/-- **The right-handed trefoil**: the arrow data of its knot Floer complex `CFK⁻(T_{2,3})`, with
+generators `a = ξ 0`, `b = ξ 1` and `c = ξ 2` of Alexander gradings `1`, `0` and `-1` and
+differential `∂ b = U a + c`. The basis is both vertically and horizontally simplified: the
+vertical arrow `b → c` and the horizontal arrow `b → a` have length `1`, `ξ₀ = a`, `η₀ = c`, and
+`τ = 1`, the invariant `τ` of the right-handed trefoil. -/
+def rightHandedTrefoil : SimplifiedKnotComplex R (Fin 3) Unit Unit where
+  basisChange := 1
+  vertSource _ := 1
+  vertTarget _ := 2
+  vertLength _ := 1
+  horizSource _ := 1
+  horizTarget _ := 0
+  horizLength _ := 1
+  vertUnpaired := 0
+  horizUnpaired := 2
+  tau := 1
+  horizTarget_ne_horizSource _ _ := by decide
+  horizSource_ne_horizUnpaired _ := by decide
+  horizTarget_ne_horizUnpaired _ := by decide
+
+@[simp]
+theorem rightHandedTrefoil_basisChange : (rightHandedTrefoil R).basisChange = 1 :=
+  (rfl)
+
+@[simp]
+theorem rightHandedTrefoil_tau : (rightHandedTrefoil R).tau = 1 :=
+  (rfl)
+
+@[simp]
+theorem rightHandedTrefoil_vertSource (u : Unit) : (rightHandedTrefoil R).vertSource u = 1 :=
+  (rfl)
+
+@[simp]
+theorem rightHandedTrefoil_vertTarget (u : Unit) : (rightHandedTrefoil R).vertTarget u = 2 :=
+  (rfl)
+
+@[simp]
+theorem rightHandedTrefoil_vertLength (u : Unit) : (rightHandedTrefoil R).vertLength u = 1 :=
+  (rfl)
+
+@[simp]
+theorem rightHandedTrefoil_horizSource (u : Unit) : (rightHandedTrefoil R).horizSource u = 1 :=
+  (rfl)
+
+@[simp]
+theorem rightHandedTrefoil_horizTarget (u : Unit) : (rightHandedTrefoil R).horizTarget u = 0 :=
+  (rfl)
+
+@[simp]
+theorem rightHandedTrefoil_horizLength (u : Unit) : (rightHandedTrefoil R).horizLength u = 1 :=
+  (rfl)
+
+@[simp]
+theorem rightHandedTrefoil_vertUnpaired : (rightHandedTrefoil R).vertUnpaired = 0 :=
+  (rfl)
+
+@[simp]
+theorem rightHandedTrefoil_horizUnpaired : (rightHandedTrefoil R).horizUnpaired = 2 :=
+  (rfl)
 
 end SimplifiedKnotComplex
 

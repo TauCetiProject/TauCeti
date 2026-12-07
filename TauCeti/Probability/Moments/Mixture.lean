@@ -176,6 +176,16 @@ namespace ProbabilityTheory.Kernel
 variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
   {μ : Measure α} {X Y : β → ℝ}
 
+/-- For a finite kernel, the component Bochner integrals of a normed-space observable in
+`Lᵖ` of the composition are in `Lᵖ` of the mixing measure when `1 ≤ p`. -/
+theorem memLp_integral (κ : Kernel α β) [IsFiniteKernel κ]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : β → E} {p : ℝ≥0∞}
+    (hp : 1 ≤ p) (hf : MemLp f p (κ ∘ₘ μ)) :
+    MemLp (fun a ↦ ∫ x, f x ∂κ a) p μ :=
+  Measure.memLp_integral_bind hp (c := κ.bound.toNNReal) κ.aemeasurable
+    (ae_of_all _ fun a ↦ (κ.measure_le_bound a _).trans_eq
+      (ENNReal.coe_toNNReal κ.bound_ne_top).symm) hf
+
 /-- For a finite kernel and a real observable that is square-integrable under the composition,
 the component variances are integrable under the measure. -/
 theorem integrable_variance (κ : Kernel α β) [IsFiniteKernel κ] (hX : MemLp X 2 (κ ∘ₘ μ)) :
