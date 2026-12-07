@@ -35,9 +35,7 @@ cells, the component `u_j ∈ C_*(F'_b)` of a cycle `u` at an `n`-cell `j` is a 
 (`TauCeti.RowFiniteTwistingCocycle.dM_apply_eq_zero_of_coefficientDifferential_eq_zero`), and these
 components decide whether the class of `Ψ u` comes from the part of `E'` over the
 `(n - 1)`-skeleton: it does exactly when every `u_j` is a boundary of `C_*(F'_b)`
-(`TauCeti.forall_mem_range_iff_exists_sub_brownModel_fibrationComparison_mem`). With a single
-`n`-cell `j` it does exactly when the class of the component `u_j` vanishes in the homology of
-the fibre (`TauCeti.mem_range_iff_exists_sub_brownModel_fibrationComparison_mem`).
+(`TauCeti.forall_mem_range_iff_exists_sub_brownModel_fibrationComparison_mem`).
 
 The same holds for every Brown model `M` at `b` whose generators have index at most `n`, with the
 generators of index `n` in place of the `n`-cells, whatever the generators are: for instance the
@@ -65,8 +63,6 @@ is nonzero in the homology of the fibre
 * `TauCeti.forall_mem_range_iff_exists_sub_brownModel_fibrationComparison_mem`: for a CW complex
   of dimension at most `n`, the image of a cycle is homologous to a chain over the preimage of
   the `(n - 1)`-skeleton exactly when its components at the `n`-cells are boundaries.
-* `TauCeti.mem_range_iff_exists_sub_brownModel_fibrationComparison_mem`: the same with a single
-  `n`-cell.
 * `TauCeti.BrownModel.forall_mem_range_iff_exists_sub_fibrationComparison_mem`: the same for every
   Brown model with generators of index at most `n`, at its generators of index `n`.
 * `TauCeti.BrownModel.mem_range_iff_exists_sub_fibrationComparison_mem`: the same with a single
@@ -127,27 +123,6 @@ theorem forall_mem_range_iff_exists_sub_brownModel_fibrationComparison_mem
         (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
         (fun _ _ ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le) (htop u)).symm
     _ ↔ _ := ⟨fun ⟨v, _, hv⟩ ↦ ⟨v, hv⟩, fun ⟨v, hv⟩ ↦ ⟨v, htop v, hv⟩⟩
-
-/-- **The component at the only top cell detects the classes over the lower skeleton.** Let `C`
-be a CW complex of dimension at most `n` with a single `n`-cell `j`, containing the path component
-of `b`, and `p` a map whose Moore-path replacement has its end points in `C`. For a cycle `u` of
-the twisted complex of Brown's model with coefficients in the chains on the fibre, the image `Ψ u`
-under the fibration comparison is homologous to a chain over the preimage of the
-`(n - 1)`-skeleton of `C` exactly when the component of `u` at `j` is a boundary of the chains on
-the fibre. -/
-theorem mem_range_iff_exists_sub_brownModel_fibrationComparison_mem
-    (hpC : range (endpoint p) ⊆ C) {n : ℕ} (hn : ∀ x : Σ k, cell C k, x.1 ≤ n)
-    [Subsingleton (cell C n)] (j : cell C n)
-    {u : (Σ n, cell C n) →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R}
-    (hu : (brownModel H R τ hC).cocycle.coefficientDifferential
-      (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u = 0) :
-    u ⟨n, j⟩ ∈
-        LinearMap.range (cubicalChainModuleDifferential (Fiber p b) (MooreLoopSpace B b) R) ↔
-      ∃ w, (brownModel H R τ hC).fibrationComparison p u -
-          cubicalChainModuleDifferential (MooreReplacement p) H R w ∈
-        cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) ((n : ℤ) - 1)) := by
-  rw [← forall_mem_range_iff_exists_sub_brownModel_fibrationComparison_mem τ hC hpC hn hu]
-  exact ⟨fun h j' ↦ Subsingleton.elim j j' ▸ h, fun h ↦ h j⟩
 
 /-! ### Every Brown model -/
 
