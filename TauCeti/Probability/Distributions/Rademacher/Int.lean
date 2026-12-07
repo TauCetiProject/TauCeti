@@ -6,12 +6,17 @@ Authors: Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Rademacher.Basic
+public import Mathlib.Probability.Distributions.Uniform
+import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # The fair-sign law on the integers
 
 The integer Rademacher law `signLaw` assigns half the mass to each of `1` and `-1`.
 It is invariant under negation, and its image in the reals is `rademacherMeasure`.
+It is the image of the uniform law on the signs `ℤˣ`, and on a finite product the image of the
+uniform law on sign vectors is the product of copies of `signLaw`.
 -/
 
 public section
@@ -72,5 +77,27 @@ instance : signLaw.IsNegInvariant :=
   congr 2
   ext
   norm_num
+
+/-- The uniform law on the signs `ℤˣ`, viewed in `ℤ`, is the fair-sign law. -/
+theorem uniformOfFinset_univ_map_val :
+    (Measure.uniformOfFinset (Finset.univ : Finset ℤˣ)).map Units.val = signLaw := by
+  simp only [Measure.uniformOfFinset,
+    Measure.map_finset_sum Measurable.of_discrete.aemeasurable,
+    Measure.map_smul _ Measurable.of_discrete.aemeasurable,
+    Measure.map_dirac' Measurable.of_discrete]
+  ext s
+  simp [UnitsInt.univ, signLaw_eq, add_comm, ENNReal.smul_def]
+
+/-- The uniform law on sign vectors indexed by a finite type, viewed in `ℤ`, is the product of
+copies of the fair-sign law. -/
+theorem uniformOfFinset_univ_map_pi_val {ι : Type*} [Fintype ι] [DecidableEq ι] :
+    (Measure.uniformOfFinset (Finset.univ : Finset (ι → ℤˣ))).map (fun ε i ↦ (ε i : ℤ)) =
+      Measure.pi fun _ : ι ↦ signLaw := by
+  have hpi : Measure.pi (fun _ : ι ↦ Measure.uniformOfFinset (Finset.univ : Finset ℤˣ)) =
+      Measure.uniformOfFinset (Finset.univ : Finset (ι → ℤˣ)) := by
+    simpa only [← Finset.coe_univ, Finset.uniformOn_coe_finset_eq_uniformOfFinset]
+      using (uniformOn_univ_pi (Ω := fun _ : ι ↦ ℤˣ)).symm
+  rw [← hpi, Measure.pi_map_pi (fun _ ↦ Measurable.of_discrete.aemeasurable)]
+  simp only [uniformOfFinset_univ_map_val]
 
 end TauCeti.Probability

@@ -8,8 +8,8 @@ module
 public import TauCeti.Probability.RandomWalk.Simple
 public import TauCeti.Probability.IndependentSeries.PartialSum
 import TauCeti.Analysis.Normed.Module.RademacherSum.SimpleRandomWalk
-import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Algebra.BigOperators.Ring.Int
+import TauCeti.MeasureTheory.Group.Arithmetic
 
 /-!
 # Endpoint probabilities of a simple random walk
@@ -42,24 +42,8 @@ theorem IsSimpleRandomWalk.measure_steps (h : IsSimpleRandomWalk P ξ) (n : ℕ)
       (Finset.univ.filter fun ε : Fin n → ℤˣ ↦ (fun i ↦ (ε i : ℤ)) ∈ s).card /
         (2 : ℝ≥0∞) ^ n := by
   classical
-  let : MeasurableSpace ℤˣ := ⊤
-  let μ : Measure ℤˣ := Measure.uniformOfFinset Finset.univ
-  have hμ : μ.map (fun u : ℤˣ ↦ (u : ℤ)) = signLaw := by
-    simp only [μ, Measure.uniformOfFinset,
-      Measure.map_finset_sum Measurable.of_discrete.aemeasurable,
-      Measure.map_smul _ Measurable.of_discrete.aemeasurable,
-      Measure.map_dirac' Measurable.of_discrete]
-    ext s
-    simp [UnitsInt.univ, signLaw_eq, add_comm, ENNReal.smul_def]
-  have hfin : Measure.pi (fun _ : Fin n ↦ μ) =
-      Measure.uniformOfFinset (Finset.univ : Finset (Fin n → ℤˣ)) := by
-    simpa only [μ, ← Finset.coe_univ, Finset.uniformOn_coe_finset_eq_uniformOfFinset]
-      using (uniformOn_univ_pi (Ω := fun _ : Fin n ↦ ℤˣ)).symm
-  have hmap : (Measure.uniformOfFinset (Finset.univ : Finset (Fin n → ℤˣ))).map
-      (fun ε i ↦ (ε i : ℤ)) = Measure.pi (fun _ : Fin n ↦ signLaw) := by
-    rw [← hfin, Measure.pi_map_pi (fun _ ↦ Measurable.of_discrete.aemeasurable)]
-    simp only [hμ]
-  rw [(h.hasLaw_steps_fin n).measure_eq (MeasurableSet.of_discrete), ← hmap,
+  rw [(h.hasLaw_steps_fin n).measure_eq (MeasurableSet.of_discrete),
+    ← uniformOfFinset_univ_map_pi_val,
     Measure.map_apply Measurable.of_discrete (MeasurableSet.of_discrete),
     Measure.uniformOfFinset_apply]
   simp
