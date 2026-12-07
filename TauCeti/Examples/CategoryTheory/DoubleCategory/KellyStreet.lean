@@ -9,7 +9,6 @@ public import Mathlib.CategoryTheory.Monoidal.Closed.Types
 public import Mathlib.CategoryTheory.Category.ULift
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Cat
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Comparison
-public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Extraction.Cat
 
 /-!
 # The Kelly–Street isomorphism on currying adjunctions
@@ -63,47 +62,47 @@ noncomputable def tensorLeftHom (A : Type u) : typeCat.{u} ⟶ typeCat.{u} :=
 noncomputable def curryingAdj (A : Type u) : Adj.Hom typeCat.{u} typeCat.{u} :=
   Adj.Hom.mk (Types.tensorProductAdjunction A).toCat
 
-/-- Precomposing a currying adjunction with the identity adjunction recovers the full
+/- Precomposing a currying adjunction with the identity adjunction recovers the full
 specified adjunction, including unit and counit. -/
-theorem id_comp_curryingAdj (A : Type u) :
+example (A : Type u) :
     ((𝟙 (⟨typeCat.{u}⟩ : Adj Cat.{u, u + 1}) ≫ curryingAdj A :
       (⟨typeCat.{u}⟩ : Adj Cat.{u, u + 1}) ⟶ ⟨typeCat.{u}⟩)) = curryingAdj A :=
   Adj.id_comp (curryingAdj A)
 
-/-- Postcomposing a currying adjunction with the identity adjunction recovers the full
+/- Postcomposing a currying adjunction with the identity adjunction recovers the full
 specified adjunction. -/
-theorem comp_id_curryingAdj (A : Type u) :
+example (A : Type u) :
     ((curryingAdj A ≫ 𝟙 (⟨typeCat.{u}⟩ : Adj Cat.{u, u + 1}) :
       (⟨typeCat.{u}⟩ : Adj Cat.{u, u + 1}) ⟶ ⟨typeCat.{u}⟩)) = curryingAdj A :=
   Adj.comp_id (curryingAdj A)
 
-/-- Reassociating three currying adjunctions produces strictly equal specified
+/- Reassociating three currying adjunctions produces strictly equal specified
 adjunctions. -/
-theorem assoc_curryingAdj (A B C : Type u) :
+example (A B C : Type u) :
     (((curryingAdj A ≫ curryingAdj B) ≫ curryingAdj C :
       (⟨typeCat.{u}⟩ : Adj Cat.{u, u + 1}) ⟶ ⟨typeCat.{u}⟩)) =
       curryingAdj A ≫ (curryingAdj B ≫ curryingAdj C) :=
   Adj.assoc (curryingAdj A) (curryingAdj B) (curryingAdj C)
 
-/-- The two parenthesized triple composites of currying adjunctions have equal units. -/
-theorem assoc_curryingAdj_unit (A B C : Type u) :
+/- The two parenthesized triple composites of currying adjunctions have equal units. -/
+example (A B C : Type u) :
     HEq (((curryingAdj A ≫ curryingAdj B) ≫ curryingAdj C :
         (⟨typeCat.{u}⟩ : Adj Cat.{u, u + 1}) ⟶ ⟨typeCat.{u}⟩).adj.unit)
       ((curryingAdj A ≫ (curryingAdj B ≫ curryingAdj C) :
         (⟨typeCat.{u}⟩ : Adj Cat.{u, u + 1}) ⟶ ⟨typeCat.{u}⟩).adj.unit) :=
   congr_arg_heq
     (fun f : (⟨typeCat.{u}⟩ : Adj Cat.{u, u + 1}) ⟶ ⟨typeCat.{u}⟩ ↦ f.adj.unit)
-    (assoc_curryingAdj A B C)
+    (Adj.assoc (curryingAdj A) (curryingAdj B) (curryingAdj C))
 
-/-- The two parenthesized triple composites of currying adjunctions have equal counits. -/
-theorem assoc_curryingAdj_counit (A B C : Type u) :
+/- The two parenthesized triple composites of currying adjunctions have equal counits. -/
+example (A B C : Type u) :
     HEq (((curryingAdj A ≫ curryingAdj B) ≫ curryingAdj C :
         (⟨typeCat.{u}⟩ : Adj Cat.{u, u + 1}) ⟶ ⟨typeCat.{u}⟩).adj.counit)
       ((curryingAdj A ≫ (curryingAdj B ≫ curryingAdj C) :
         (⟨typeCat.{u}⟩ : Adj Cat.{u, u + 1}) ⟶ ⟨typeCat.{u}⟩).adj.counit) :=
   congr_arg_heq
     (fun f : (⟨typeCat.{u}⟩ : Adj Cat.{u, u + 1}) ⟶ ⟨typeCat.{u}⟩ ↦ f.adj.counit)
-    (assoc_curryingAdj A B C)
+    (Adj.assoc (curryingAdj A) (curryingAdj B) (curryingAdj C))
 
 /-- The currying adjunction for `Bool` is not the identity adjunction. -/
 theorem curryingAdj_bool_ne_id :
@@ -149,17 +148,17 @@ noncomputable def curryingSquare {A B M N : Type u} (h : B × M → N × A) :
   (ordinaryLeftAdjointDoubleCategory.cellEquiv (tensorLeftHom M) (tensorLeftHom N)
     (curryingAdj A) (curryingAdj B)).symm (curryingNatTrans h).toCatHom₂
 
-/-- Both composites of `ordinaryMatesDoubleIso Cat` with its inverse are the identity
-strict double functor. -/
-theorem ordinaryMates_inv_comp_hom :
+/- The inverse ordinary mates functor followed by the forward one is the identity
+strict double functor on right-adjoint squares. -/
+example :
     (ordinaryMatesDoubleIso Cat.{u, u + 1}).inv.comp
       (ordinaryMatesDoubleIso Cat.{u, u + 1}).hom =
       StrictDoubleFunctor.id (ordinaryRightAdjointDoubleCategory Cat.{u, u + 1}) :=
   (ordinaryMatesDoubleIso Cat.{u, u + 1}).inv_hom_id
 
-/-- The forward ordinary mates functor followed by its inverse is the identity strict
+/- The forward ordinary mates functor followed by its inverse is the identity strict
 double functor. -/
-theorem ordinaryMates_hom_comp_inv :
+example :
     (ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.comp
       (ordinaryMatesDoubleIso Cat.{u, u + 1}).inv =
       StrictDoubleFunctor.id (ordinaryLeftAdjointDoubleCategory Cat.{u, u + 1}) :=
@@ -170,9 +169,9 @@ theorem ordinaryMates_curryingSquare_toNatTrans {A B M N : Type u} (h : B × M �
     ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h)).toNatTrans =
       CategoryTheory.mateEquiv (Types.tensorProductAdjunction A)
         (Types.tensorProductAdjunction B) (curryingNatTrans h) := by
-  rw [curryingSquare, ordinaryRightAdjointDoubleCategory.toNatTrans_mates_map]
-  erw [Equiv.apply_symm_apply]
-  rfl
+  exact CategoryTheory.Adjunction.toNatTrans_ordinaryMates_map
+    (a := typeCat.{u}) (b := typeCat.{u}) (c := typeCat.{u}) (d := typeCat.{u})
+    (Types.tensorProductAdjunction A) (Types.tensorProductAdjunction B) (curryingNatTrans h)
 
 /-- Component formula for the Kelly–Street mate of `curryingSquare h`. -/
 theorem ordinaryMates_curryingSquare_app {A B M N Y : Type u} (h : B × M → N × A) :
@@ -182,17 +181,17 @@ theorem ordinaryMates_curryingSquare_app {A B M N Y : Type u} (h : B × M → N 
   rw [ordinaryMates_curryingSquare_toNatTrans]
   rfl
 
-/-- Applying the inverse Kelly–Street functor after the forward functor fixes
+/- Applying the inverse Kelly–Street functor after the forward functor fixes
 `curryingSquare h`. -/
-theorem ordinaryMates_inv_hom_curryingSquare {A B M N : Type u} (h : B × M → N × A) :
+example {A B M N : Type u} (h : B × M → N × A) :
     (ordinaryMatesDoubleIso Cat.{u, u + 1}).inv.map
       ((ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h)) =
       curryingSquare h :=
   ordinaryRightAdjointDoubleCategory.mates_inv_map_map (curryingSquare h)
 
-/-- Applying the forward Kelly–Street functor after the inverse functor fixes any
+/- Applying the forward Kelly–Street functor after the inverse functor fixes any
 right-adjoint square on the same boundary. -/
-theorem ordinaryMates_hom_inv_curryingSquare {A B M N : Type u}
+example {A B M N : Type u}
     (β : (ordinaryRightAdjointDoubleCategory Cat.{u, u + 1}).Cell
       (tensorLeftHom M) (tensorLeftHom N) (curryingAdj A) (curryingAdj B)) :
     (ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map
@@ -207,18 +206,7 @@ theorem extract_representedMates_curryingSquare {A B M N : Type u} (h : B × M �
         ((leftAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).inv.map
           (curryingSquare h))) =
       (ordinaryMatesDoubleIso Cat.{u, u + 1}).hom.map (curryingSquare h) := by
-  have hc := StrictDoubleFunctor.hcongr_map
-    (congrArg StrictDoubleIso.hom (extract_mates_trans_extractOrdinaryIso Cat.{u, u + 1}))
-    ((leftAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).inv.map (curryingSquare h))
-  apply eq_of_heq
-  refine hc.trans ?_
-  have hl : (leftAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).hom.map
-      ((leftAdjointDoubleCategory.extractOrdinaryIso Cat.{u, u + 1}).inv.map
-        (curryingSquare h)) = curryingSquare h := by
-    erw [leftAdjointDoubleCategory.extractOrdinaryIso_hom_map,
-      leftAdjointDoubleCategory.extractOrdinaryIso_inv_map, Equiv.apply_symm_apply]
-  erw [StrictDoubleIso.trans_hom, StrictDoubleFunctor.comp_map, hl]
-  rfl
+  exact extract_representedMates_map (curryingSquare h)
 
 /-- Extracted `representedMatesDoubleIso` satisfies the same component formula on
 `curryingSquare h`. -/
@@ -240,7 +228,9 @@ theorem ordinaryMates_hId_curryingAdj_app {A Y : Type u} :
         (curryingAdj A))).toNatTrans.app Y =
       TypeCat.ofHom fun g : A ⟶ Y ↦ g := by
   rw [StrictDoubleFunctor.map_hId]
+  -- The mates functor fixes edges; `erw` reduces its edge maps so the boundary casts vanish.
   erw [DoubleCategoryStruct.Cell.cast_rfl, ordinaryRightAdjointDoubleCategory.toNatTrans_hId]
+  -- The identity TwoSquare on the exponential functor evaluates to the identity function.
   rfl
 
 /-- Vertical identity squares under `ordinaryMatesDoubleIso` evaluate to the identity on
@@ -251,7 +241,9 @@ theorem ordinaryMates_vId_tensorLeft_app {M X : Type u} :
         (tensorLeftHom M))).toNatTrans.app X =
       TypeCat.ofHom fun p : M × X ↦ p := by
   rw [StrictDoubleFunctor.map_vId]
+  -- The mates functor fixes edges; `erw` reduces its edge maps so the boundary casts vanish.
   erw [DoubleCategoryStruct.Cell.cast_rfl, ordinaryRightAdjointDoubleCategory.toNatTrans_vId]
+  -- The identity TwoSquare on the product functor evaluates to the identity function.
   rfl
 
 /-- Horizontal pasting of two currying squares under `ordinaryMatesDoubleIso`, computed
@@ -266,8 +258,10 @@ theorem ordinaryMates_hComp_curryingSquare_app {A B C M₁ M₂ N₁ N₂ Y : Ty
           ((h₂ (c, p.1)).1, (h₁ ((h₂ (c, p.1)).2, p.2.1)).1,
             p.2.2 (h₁ ((h₂ (c, p.1)).2, p.2.1)).2) := by
   rw [StrictDoubleFunctor.map_hComp]
+  -- The mates functor fixes edges; `erw` reduces its edge maps so the boundary casts vanish.
   erw [DoubleCategoryStruct.Cell.cast_rfl, ordinaryRightAdjointDoubleCategory.toNatTrans_hComp,
     TwoSquare.vComp_app, ordinaryMates_curryingSquare_app, ordinaryMates_curryingSquare_app]
+  -- Whiskering and composition of these Type-valued maps reduce to the displayed nested pairs.
   rfl
 
 /-- Vertical pasting of two currying squares under `ordinaryMatesDoubleIso`, exhibiting the
@@ -283,13 +277,15 @@ theorem ordinaryMates_vComp_curryingSquare_app {A₁ A₂ B₁ B₂ M N P Y : Ty
             ((h₃ (b₂, (h₁ (b₁, p.1)).1)).1,
               (p.2 (h₁ (b₁, p.1)).2) (h₃ (b₂, (h₁ (b₁, p.1)).1)).2) := by
   rw [StrictDoubleFunctor.map_vComp]
+  -- The mates functor fixes edges; `erw` reduces its edge maps so the boundary casts vanish.
   erw [DoubleCategoryStruct.Cell.cast_rfl, ordinaryRightAdjointDoubleCategory.toNatTrans_vComp,
     TwoSquare.hComp_app, ordinaryMates_curryingSquare_app, ordinaryMates_curryingSquare_app]
+  -- Whiskering the exponential functors reduces to the displayed nested functions.
   rfl
 
-/-- Taking `ordinaryMatesDoubleIso` across a `2 × 2` grid of currying squares commutes with
+/- Taking `ordinaryMatesDoubleIso` across a `2 × 2` grid of currying squares commutes with
 middle-four interchange. -/
-theorem ordinaryMates_interchange_curryingSquare {A₁ A₂ B₁ B₂ C₁ C₂ M₁ M₂ N₁ N₂ P₁ P₂ : Type u}
+example {A₁ A₂ B₁ B₂ C₁ C₂ M₁ M₂ N₁ N₂ P₁ P₂ : Type u}
     (h₁ : B₁ × M₁ → N₁ × A₁) (h₂ : C₁ × M₂ → N₂ × B₁)
     (h₃ : B₂ × N₁ → P₁ × A₂) (h₄ : C₂ × N₂ → P₂ × B₂) :
     (ordinaryRightAdjointDoubleCategory Cat.{u, u + 1}).vComp
@@ -352,7 +348,8 @@ theorem concrete_vComp_mate_value :
   rw [ordinaryMates_vComp_curryingSquare_app]
   decide
 
-/-- Distinct currying squares have distinct Kelly–Street mates. -/
+/-- The mates of `curryingSquare map₁` and `curryingSquare map₂` differ, as evaluation
+at `(1, 10 * · + 1)` and `2` shows. -/
 theorem concrete_mates_ne :
     (ordinaryMatesDoubleIso Cat.{0, 1}).hom.map (curryingSquare map₁) ≠
       (ordinaryMatesDoubleIso Cat.{0, 1}).hom.map (curryingSquare map₂) := by
@@ -423,8 +420,9 @@ noncomputable def liftedCurryingNatTrans.{va, vb, vc, vd, ua, ub, uc, ud}
       ((congrArg liftedTypeEquiv.{vd, ud}.functor.map hn).trans
         (liftedTypeEquiv.{vd, ud}.functor.map_comp _ _))
 
-/-- Across four categories with eight independent universe parameters, `CategoryTheory.mateEquiv`
-evaluates to the same component map as `ordinaryMatesDoubleIso` in fixed `Cat.{0, 1}`. -/
+/-- Across four categories with eight independent universe parameters, the mate component,
+transported back to `Type 0`, sends `p` and `b` to
+`((h (b, p.1)).1, p.2 (h (b, p.1)).2)`. -/
 theorem independentUniverse_mateEquiv_app {A B M N Y : Type 0} (h : B × M → N × A) :
     liftedTypeEquiv.{v₂, u₂}.inverse.map
       ((CategoryTheory.mateEquiv
