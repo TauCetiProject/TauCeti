@@ -628,7 +628,7 @@ theorem setLIntegral_Ioc_decreasingRearrangement_eq_zero_iff (ht : 0 < t) :
         (hzero s hs).symm))
   · simp [μ.decreasingRearrangement_congr_ae h]
 
-/-- For every level `c`,`∫₀ᵗ f* ≤ ∫ (f - c) + t c`. -/
+/-- For every level `c`, `∫₀ᵗ f* ≤ ∫ (f - c) + t c`. -/
 theorem lintegral_decreasingRearrangement_le_lintegral_sub (hf : AEMeasurable f μ) (t : ℝ)
     (c : ℝ≥0∞) :
     ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s ≤

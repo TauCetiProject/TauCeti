@@ -19,9 +19,10 @@ where `f*` is the decreasing rearrangement of `f` with respect to `μ`. In `ℝ�
 and concave on `(0, ∞)`, but no hypothesis on `ψ` is needed for `‖·‖_{M_ψ}` to be a function
 norm: at a point where `ψ(t) ≤ 0` the quotient is infinite unless `∫₀ᵗ f* = 0`.
 
-The Marcinkiewicz norm is a fully symmetric function norm with the Fatou property: subadditivity
-of `t ↦ ∫₀ᵗ f*` gives the triangle inequality, monotone convergence of the rearrangement gives
-the Fatou property, and full symmetry holds by construction. Hence the Marcinkiewicz space
+The Marcinkiewicz norm is a fully symmetric function norm with the Fatou property: the
+subadditivity `∫₀ᵗ (f + g)* ≤ ∫₀ᵗ f* + ∫₀ᵗ g*` gives the triangle inequality, monotone
+convergence of the rearrangement gives the Fatou property, and full symmetry holds by
+construction. Hence the Marcinkiewicz space
 `M_ψ(μ) = (marcinkiewicz μ ψ).space` is a Banach lattice for every gauge and every measure. The
 bound `t f*(t) ≤ ψ(t) ‖f‖_{M_ψ}`, obtained from the monotonicity of `f*`, bounds the weak-type
 quantity `sup_{t > 0} t f*(t) / ψ(t)` by `‖f‖_{M_ψ}`; for the power gauge `ψ(t) = t ^ (1 - 1 / p)`
@@ -96,7 +97,6 @@ def marcinkiewicz (μ : Measure α) (ψ : ℝ → ℝ) : FunctionNorm μ where
 
 variable {ψ : ℝ → ℝ} {f g : α →ₘ[μ] ℝ≥0∞} {t : ℝ}
 
-@[simp]
 theorem marcinkiewicz_apply (ψ : ℝ → ℝ) (f : α →ₘ[μ] ℝ≥0∞) :
     marcinkiewicz μ ψ f = ⨆ (t : ℝ) (_ : 0 < t),
       (∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s) / ENNReal.ofReal (ψ t) :=
