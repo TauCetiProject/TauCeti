@@ -174,7 +174,7 @@ theorem mahlerDerivation_binomialSeries (r : S) :
     rw [hrec]
     rw [nsmul_eq_mul]
     ring
-  simpa only [add_smul, smul_smul, mul_smul, nsmul_eq_mul, Nat.cast_add, Nat.cast_one] using
+  simpa only [add_smul, nsmul_smul, mul_smul, nsmul_eq_mul, Nat.cast_add, Nat.cast_one] using
     congrArg (fun s : S => s • (1 : R)) h
 
 end Binomial
