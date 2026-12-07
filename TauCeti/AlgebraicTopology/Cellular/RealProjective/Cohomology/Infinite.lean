@@ -52,6 +52,11 @@ With the truncated polynomial ring `H*(RPᴺ; 𝔽₂) ≅ 𝔽₂[a] / (a ^ (N 
 * `TauCeti.RealProjectiveSpace.Infinite.finrank_modTwoCohomology`: `Hᵈ(RP∞; 𝔽₂) ≅ 𝔽₂`.
 * `TauCeti.RealProjectiveSpace.Infinite.span_singleton_eq_top_iff`: a class spans `H¹(RP∞; 𝔽₂)`
   exactly when it is nonzero.
+* `TauCeti.RealProjectiveSpace.Infinite.generator`,
+  `TauCeti.RealProjectiveSpace.Infinite.eq_generator_iff`: the generator `a`, the unique nonzero
+  class of `H¹(RP∞; 𝔽₂)`.
+* `TauCeti.RealProjectiveSpace.Infinite.singularCohomologyMap_generator_ne_zero`: it restricts to a
+  nonzero class on `RPᴺ` for `N ≥ 1`.
 * `TauCeti.RealProjectiveSpace.Infinite.of_one_pow_ne_zero`: its powers are all nonzero.
 * `TauCeti.RealProjectiveSpace.Infinite.singularCohomologyAlgEquiv`:
   `𝔽₂[X] ≃ₐ[𝔽₂] H*(RP∞; 𝔽₂)`, sending `X` to `a`.
@@ -136,6 +141,36 @@ theorem exists_ne_zero : ∃ a : ModTwoCohomology 1, a ≠ 0 := by
   have := Module.nontrivial_of_finrank_pos (R := ZMod 2)
     ((finrank_modTwoCohomology 1).symm ▸ Nat.one_pos)
   exact exists_ne 0
+
+/-- **The generator `a ∈ H¹(RP∞; 𝔽₂)`**: the nonzero class of this one-dimensional group, which is
+unique (`TauCeti.RealProjectiveSpace.Infinite.eq_generator_iff`). Its pullbacks along classifying
+maps are the first Stiefel–Whitney classes of real line bundles. -/
+def generator : ModTwoCohomology 1 :=
+  exists_ne_zero.choose
+
+theorem generator_ne_zero : generator ≠ 0 :=
+  exists_ne_zero.choose_spec
+
+theorem span_generator : Submodule.span (ZMod 2) {generator} = ⊤ :=
+  span_singleton_eq_top_iff.2 generator_ne_zero
+
+/-- **`H¹(RP∞; 𝔽₂)` has a single nonzero class**: a class is the generator exactly when it is
+nonzero. -/
+theorem eq_generator_iff {a : ModTwoCohomology 1} : a = generator ↔ a ≠ 0 := by
+  refine ⟨fun h ↦ h ▸ generator_ne_zero, fun ha ↦ ?_⟩
+  obtain ⟨c, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' generator generator_ne_zero).1
+    (finrank_modTwoCohomology 1) a
+  have hc : c ≠ 0 := by rintro rfl; exact ha (zero_smul _ _)
+  fin_cases c
+  · exact absurd rfl hc
+  · exact one_smul _ _
+
+/-- **The generator of `H¹(RP∞; 𝔽₂)` restricts to a nonzero class on `RPᴺ`** for `N ≥ 1`, since
+restriction along the stage `RPᴺ → RP∞` is injective on `H¹`. -/
+theorem singularCohomologyMap_generator_ne_zero {N : ℕ} (hN : N ≠ 0) :
+    TopCat.singularCohomologyMap (TopCat.ofHom (toInfiniteGrassmannian N)) 1 generator ≠ 0 :=
+  fun h ↦ generator_ne_zero (injective_restrict (Nat.one_le_iff_ne_zero.2 hN)
+    (h.trans (map_zero _).symm))
 
 /-- **The powers of the generator of `H¹(RP∞; 𝔽₂)` are all nonzero.** For a class `a` spanning
 `H¹(RP∞; 𝔽₂)`, that is, the nonzero class, every power `aᵈ` in the mod `2` cohomology ring of

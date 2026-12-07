@@ -78,44 +78,39 @@ private theorem exists_polynomial_mul_mul_conjTranspose_eq_one [IsProfiniteRing 
       simp [starRingEnd_apply]
     rw [hQ_def, ← charpoly_map, ← charpoly_transpose, ← transpose_map, h_conj]
   -- `O[X] ⧸ (Q)` is profinite, as a finite free `O`-module
-  have := (charpoly_monic h).free_adjoinRoot
-  have := (charpoly_monic h).finite_adjoinRoot
-  have : IsProfiniteRing (AdjoinRoot Q) := IsProfiniteRing.of_free_of_finite O
-  let θ : AdjoinRoot Q →+* AdjoinRoot Q := AdjoinRoot.map τ Q Q (by rw [hQτ])
+  have : IsProfiniteRing (AdjoinRoot Q) := (charpoly_monic h).isProfiniteRing_adjoinRoot
   let ρ : AdjoinRoot Q →+* AdjoinRoot Q := AdjoinRoot.map (starRingEnd O) Q Q (by rw [hQ_star])
-  have h_semiconj : Function.Semiconj (AdjoinRoot.of Q) τ θ := fun a ↦ by simp [θ]
-  have hθ_of (i : ℕ) (a : O) : (θ ^ i) (AdjoinRoot.of Q a) = AdjoinRoot.of Q ((τ ^ i) a) :=
-    AdjoinRoot.ringHom_pow_apply_of h_semiconj i a
-  have hθ_pow : θ ^ p = 1 :=
-    AdjoinRoot.ringHom_pow_eq_one_of_pow_eq_one h_semiconj (by simp [θ]) hτ
-  obtain ⟨g, y₀, hθg, rfl, hg⟩ := exists_fixed_mul_mul_map_eq_one (ρ := ρ) hθ_pow
-    (e := AdjoinRoot.of Q e) (by simp only [hθ_of, ← map_sum, he, map_one])
+  obtain ⟨g, y₀, hθg, rfl, hg⟩ :=
+    exists_fixed_mul_mul_map_eq_one (ρ := ρ)
+      (AdjoinRoot.map_pow_eq_one_of_pow_eq_one hτ (dvd_of_eq hQτ.symm))
+      (e := AdjoinRoot.of Q e)
+      (by rw [AdjoinRoot.sum_map_pow_of (dvd_of_eq hQτ.symm), he, map_one])
     (AdjoinRoot.ringHom_ext (RingHom.ext fun a ↦ by simp [ρ]) (by simp [ρ]))
-    (AdjoinRoot.ringHom_ext (RingHom.ext fun a ↦ by simp [θ, ρ, hτ_star, starRingEnd_apply])
-      (by simp [θ, ρ]))
-    (γ := AdjoinRoot.of Q c) (by simp [θ, hc])
+    (AdjoinRoot.ringHom_ext (RingHom.ext fun a ↦ by simp [ρ, hτ_star, starRingEnd_apply])
+      (by simp [ρ]))
+    (γ := AdjoinRoot.of Q c) (by simp [hc])
     (by simpa [ρ, starRingEnd_apply] using hc_unit.map (AdjoinRoot.of Q))
-    (ξ := AdjoinRoot.root Q) (AdjoinRoot.isUnit_root_charpoly hh_unit) (by simp [θ]) (by simp [ρ])
+    (ξ := AdjoinRoot.root Q) (AdjoinRoot.isUnit_root_charpoly hh_unit) (by simp) (by simp [ρ])
   obtain ⟨y, rfl⟩ := AdjoinRoot.mk_surjective y₀
   -- evaluation at `h` turns `θ` into `τ` on entries and `ρ` into `ᴴ`
   let ev : AdjoinRoot Q →ₐ[O] Matrix n n O :=
     (AdjoinRoot.algHomEquiv (Matrix n n O) Q).symm ⟨h, aeval_self_charpoly h⟩
-  have hev (q : O[X]) : ev (AdjoinRoot.mk Q q) = aeval h q := by
-    rw [AdjoinRoot.algHom_mk, AdjoinRoot.algHomEquiv_symm_apply_root]
   have hg_mk : 1 + (AdjoinRoot.root Q - 1) * AdjoinRoot.mk Q y =
       AdjoinRoot.mk Q (1 + (X - 1) * y) := by simp
   rw [hg_mk] at hθg hg
-  simp only [θ, AdjoinRoot.map_mk] at hθg
+  simp only [AdjoinRoot.map_mk] at hθg
   refine ⟨y, ?_, ?_⟩
   · have h_map := map_aeval_eq_aeval_map (φ := τ) (ψ := τ.mapMatrix) (RingHom.ext fun a ↦ by
       simp [Matrix.algebraMap_eq_diagonal, Matrix.diagonal_map]) (1 + (X - 1) * y) h
     rw [RingHom.mapMatrix_apply, RingHom.mapMatrix_apply, hh_fix] at h_map
-    rw [h_map, ← hev, ← hev, hθg]
+    rw [h_map, ← AdjoinRoot.algHomEquiv_symm_apply_mk ⟨h, aeval_self_charpoly h⟩,
+      ← AdjoinRoot.algHomEquiv_symm_apply_mk ⟨h, aeval_self_charpoly h⟩, hθg]
   · have h_star :
         aeval h ((1 + (X - 1) * y).map (starRingEnd O)) = (aeval h (1 + (X - 1) * y))ᴴ := by
       rw [← star_eq_conjTranspose, star_aeval, star_eq_conjTranspose, hh.eq]
     have h_val := congrArg ev hg
-    rwa [map_mul, map_mul, AdjoinRoot.map_mk, hev, hev, h_star, map_one,
+    rwa [map_mul, map_mul, AdjoinRoot.map_mk, AdjoinRoot.algHomEquiv_symm_apply_mk,
+      AdjoinRoot.algHomEquiv_symm_apply_mk, h_star, map_one,
       AdjoinRoot.algHomEquiv_symm_apply_root] at h_val
 
 /-- **Orthonormal frames fixed by `τ`.** Let `O` be a profinite ring with an involution, and `τ` a

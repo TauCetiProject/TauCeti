@@ -5,6 +5,7 @@ Authors: Claude Code
 -/
 module
 
+public import TauCeti.Probability.MarkovChain.DirichletForm
 public import TauCeti.Probability.MarkovChain.FundamentalMatrix
 public import Mathlib.Probability.Moments.Variance
 import TauCeti.Probability.Moments.Variance
@@ -33,6 +34,11 @@ have the same `π`-mean, the right side is the `π`-average of the variances of 
 in `f₀`, its invariance under adding constants, its scaling, and its value `2 σ²(f) + Var_π f` for
 the lazy chain.
 
+Through the Dirichlet form `E` and the spectral gap `γ`, the asymptotic variance is
+`σ²(f) = 2 E(Z f) - Var_π f` for every stationary probability `π` of a Markov kernel, and it
+satisfies the **spectral bound** `σ²(f) ≤ (2 / γ - 1) Var_π f`, which needs neither reversibility
+nor irreducibility.
+
 The identities that involve the Poisson equation hold for a Markov kernel with a stationary
 probability `π` such that `1 - P + Π` is invertible, as is the case for every irreducible kernel
 (`ProbabilityTheory.Kernel.isUnit_one_sub_transitionMatrix_add_stationaryMatrix`). Where
@@ -49,13 +55,23 @@ probability `π` such that `1 - P + Π` is invertible, as is the case for every 
 * `ProbabilityTheory.Kernel.asymptoticVariance_eq_sum_measureReal_mul_sub_sq`: the Poisson
   formula as the `π`-average `Σ_x π {x} (P (g ^ 2) x - (P g x) ^ 2)` of the row variances of `g`.
 * `ProbabilityTheory.Kernel.asymptoticVariance_nonneg`: `σ²(f) ≥ 0`.
+* `ProbabilityTheory.Kernel.Invariant.integral_variance_eq_sum_measureReal_mul_sub_sq`: for a
+  stationary `π`, the `π`-mean of the row variances `Var[g; κ x]` is
+  `Σ_x π {x} (g x ^ 2 - (P g x) ^ 2)`.
 * `ProbabilityTheory.Kernel.asymptoticVariance_lazyKernel`: the lazy chain has asymptotic variance
   `2 σ²(f) + Var_π f`.
+* `ProbabilityTheory.Kernel.asymptoticVariance_eq_two_mul_dirichletForm`:
+  `σ²(f) = 2 E(Z f) - Var_π f`.
+* `ProbabilityTheory.Kernel.asymptoticVariance_le_two_div_spectralGap_sub_one_mul_variance`: the
+  spectral bound `σ²(f) ≤ (2 / γ - 1) Var_π f`.
 
 ## References
 
 * D. Aldous and J. A. Fill, *Reversible Markov chains and random walks on graphs*, Chapter 2,
   Section 2.3, (2.11) and (2.12), for the asymptotic variance through the fundamental matrix.
+* D. Aldous and J. A. Fill, *Reversible Markov chains and random walks on graphs*, Chapter 4,
+  Section 4.4.1, Proposition 4.29, for the spectral bound of a reversible chain in the form
+  `σ²(f) ≤ (1 + λ₂) / (1 - λ₂) · Var_π f` with `λ₂ = 1 - γ`.
 -/
 
 public section
@@ -229,5 +245,113 @@ theorem asymptoticVariance_lazyKernel (hπ : κ.Invariant π)
   ring
 
 end Poisson
+
+section DirichletForm
+
+variable {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S} [IsProbabilityMeasure π]
+
+/-- The Dirichlet form of the Poisson solution `Z f` is `⟨f₀, Z f₀⟩_π`, where `f₀ = f - E_π f`,
+for every stationary probability `π` of a Markov kernel. Where `1 - P + Π` is singular, both sides
+vanish: `Z f` is then constant and `Z f₀ = 0`. -/
+theorem dirichletForm_fundamentalMatrix_mulVec (hπ : κ.Invariant π) (f : S → ℝ) :
+    κ.dirichletForm π (κ.fundamentalMatrix π *ᵥ f) =
+      ∑ x, π.real {x} * (f x - ∫ y, f y ∂π) *
+        (κ.fundamentalMatrix π *ᵥ fun y => f y - ∫ z, f z ∂π) x := by
+  by_cases hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)
+  · -- `E(u) = ⟨u, u - P u⟩_π` for `u = Z f`, and `u - P u = f₀` by the Poisson equation.
+    have hu (x : S) : (κ.fundamentalMatrix π *ᵥ f) x -
+        (κ.transitionMatrix *ᵥ (κ.fundamentalMatrix π *ᵥ f)) x = f x - ∫ y, f y ∂π := by
+      simpa using congrFun (fundamentalMatrix_mulVec_sub_transitionMatrix_mulVec hπ hA f) x
+    rw [hπ.dirichletForm_eq_sum_sub_sum_mulVec, fundamentalMatrix_mulVec_sub_const hA,
+      ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    rw [← hu x]
+    ring
+  · have h0 : ∫ y, (f y - ∫ z, f z ∂π) ∂π = 0 := by
+      simp [integral_sub Integrable.of_finite (integrable_const _)]
+    simp [fundamentalMatrix_mulVec_of_not_isUnit hA, h0]
+
+/-- **The asymptotic variance through the Dirichlet form.** For every stationary probability `π`
+of a Markov kernel, irreducible or not, `σ²(f) = 2 E(Z f) - Var_π f`, where `E` is the Dirichlet
+form and `Z f` the Poisson solution. -/
+theorem asymptoticVariance_eq_two_mul_dirichletForm (hπ : κ.Invariant π) (f : S → ℝ) :
+    κ.asymptoticVariance π f =
+      2 * κ.dirichletForm π (κ.fundamentalMatrix π *ᵥ f) - Var[f; π] := by
+  rw [dirichletForm_fundamentalMatrix_mulVec hπ, asymptoticVariance_def]
+
+/-- For every stationary probability `π` of a Markov kernel, the Dirichlet form of the Poisson
+solution is at most `Var_π f / γ`, where `γ` is the spectral gap (and `Var_π f / 0 = 0`). -/
+theorem dirichletForm_fundamentalMatrix_mulVec_le (hπ : κ.Invariant π) (f : S → ℝ) :
+    κ.dirichletForm π (κ.fundamentalMatrix π *ᵥ f) ≤ Var[f; π] / κ.spectralGap π := by
+  have hdiv : 0 ≤ Var[f; π] / κ.spectralGap π :=
+    div_nonneg (variance_nonneg f π) spectralGap_nonneg
+  by_cases hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)
+  swap
+  · simpa [fundamentalMatrix_mulVec_of_not_isUnit hA] using hdiv
+  -- With `u = Z f` of mean zero and `a = E(u) = ⟨f₀, u⟩_π`, Cauchy–Schwarz gives
+  -- `a ^ 2 ≤ Var_π f · Var_π u`, and the Poincaré inequality gives `γ Var_π u ≤ a`.
+  have ha := dirichletForm_fundamentalMatrix_mulVec hπ f
+  rw [fundamentalMatrix_mulVec_sub_const hA] at ha
+  set u := κ.fundamentalMatrix π *ᵥ f
+  set a := κ.dirichletForm π u
+  have hVu : Var[u; π] = ∑ x, π.real {x} * u x ^ 2 := by
+    simp [TauCeti.variance_fintype, u, integral_fundamentalMatrix_mulVec hπ hA]
+  have hCS : a ^ 2 ≤ Var[f; π] * Var[u; π] := by
+    rw [ha, hVu, TauCeti.variance_fintype]
+    exact Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul _ (fun x _ => by positivity)
+      (fun x _ => by positivity) fun x _ => le_of_eq (by ring)
+  have hP := spectralGap_mul_variance_le_dirichletForm (κ := κ) (π := π) u
+  have ha0 : 0 ≤ a := dirichletForm_nonneg κ π u
+  rcases (spectralGap_nonneg (κ := κ) (π := π)).eq_or_lt with hγ | hγ
+  · -- A zero gap forces every variance to vanish, so `a ^ 2 ≤ 0`.
+    have hVu0 : Var[u; π] = 0 := by
+      by_contra hne
+      exact (hπ.spectralGap_pos hA ⟨u, hne⟩).ne hγ
+    rw [hVu0, mul_zero] at hCS
+    rw [← hγ, div_zero]
+    nlinarith
+  · rw [le_div_iff₀ hγ]
+    rcases ha0.eq_or_lt with ha0 | ha0
+    · rw [← ha0, zero_mul]
+      exact variance_nonneg f π
+    · nlinarith [variance_nonneg f π]
+
+/-- **The spectral bound.** For every stationary probability `π` of a Markov kernel, reversible or
+not and irreducible or not, `σ²(f) ≤ (2 / γ - 1) Var_π f`, where `γ` is the spectral gap (and
+`2 / 0 = 0`). -/
+theorem asymptoticVariance_le_two_div_spectralGap_sub_one_mul_variance (hπ : κ.Invariant π)
+    (f : S → ℝ) :
+    κ.asymptoticVariance π f ≤ (2 / κ.spectralGap π - 1) * Var[f; π] := by
+  have h := dirichletForm_fundamentalMatrix_mulVec_le hπ f
+  rw [asymptoticVariance_eq_two_mul_dirichletForm hπ]
+  calc 2 * κ.dirichletForm π (κ.fundamentalMatrix π *ᵥ f) - Var[f; π]
+      ≤ 2 * (Var[f; π] / κ.spectralGap π) - Var[f; π] := by linarith
+    _ = (2 / κ.spectralGap π - 1) * Var[f; π] := by ring
+
+end DirichletForm
+
+section RowVariance
+
+variable {κ : Kernel S S} [IsMarkovKernel κ]
+
+omit [DecidableEq S] in
+/-- For a stationary finite measure `π` of a Markov kernel on a finite state space with transition
+matrix `P`, the `π`-mean of the variances of `g` under the rows of the kernel is
+`∑_x π {x} (g x ^ 2 - (P g x) ^ 2)`. -/
+theorem Invariant.integral_variance_eq_sum_measureReal_mul_sub_sq {π : Measure S}
+    [IsFiniteMeasure π] (hπ : κ.Invariant π) (g : S → ℝ) :
+    ∫ x, Var[g; κ x] ∂π = ∑ x, π.real {x} * (g x ^ 2 - (κ.transitionMatrix *ᵥ g) x ^ 2) := by
+  have hvar (x : S) : Var[g; κ x] =
+      (κ.transitionMatrix *ᵥ fun y => g y ^ 2) x - (κ.transitionMatrix *ᵥ g) x ^ 2 := by
+    simp only [variance_eq_sub (MemLp.of_discrete (μ := κ x) (f := g)), transitionMatrix_mulVec,
+      Pi.pow_apply]
+  have hsum : ∑ x, π.real {x} * (κ.transitionMatrix *ᵥ fun y => g y ^ 2) x =
+      ∑ x, π.real {x} * g x ^ 2 := by
+    simpa only [integral_fintype Integrable.of_finite, smul_eq_mul] using
+      hπ.integral_transitionMatrix_mulVec fun y => g y ^ 2
+  simp only [integral_fintype Integrable.of_finite, smul_eq_mul, hvar, mul_sub,
+    Finset.sum_sub_distrib, hsum]
+
+end RowVariance
 
 end ProbabilityTheory.Kernel

@@ -278,6 +278,11 @@ theorem intervalBot_obj (X : EndpointPreserving) (Y : BotPreserving) :
 theorem topInterval_obj (X : TopPreserving) (Y : EndpointPreserving) :
     topInterval.obj (X, Y) = TopPreserving.mk (X.obj.len + Y.obj.len) := (rfl)
 
+/-- The dimension of a bottom-interval gluing is the sum of the dimensions. -/
+theorem len_intervalBot_obj (I : EndpointPreserving) (X : BotPreserving) :
+    (intervalBot.obj (I, X)).obj.len = I.obj.len + X.obj.len := by
+  simp only [intervalBot_obj, len_mk]
+
 /-- The dimension of a top-interval gluing is the sum of the dimensions. -/
 theorem len_topInterval_obj (X : TopPreserving) (Y : EndpointPreserving) :
     (topInterval.obj (X, Y)).obj.len = X.obj.len + Y.obj.len := by
@@ -298,6 +303,33 @@ theorem topInterval_map_hom {X X' : TopPreserving} {Y Y' : EndpointPreserving}
     (topInterval.map (X := (X, Y)) (Y := (X', Y')) (f, g)).hom =
       map f (Y := ⟨Y.obj⟩) (Y' := ⟨Y'.obj⟩)
         ⟨g.hom, ((preservesEndpoints_iff _).1 g.property).1⟩ := (rfl)
+
+/-- On vertices in the interval block, `intervalBot.map` evaluates the first factor. -/
+theorem intervalBot_map_toOrderHom_val_of_le {I I' : EndpointPreserving} {X X' : BotPreserving}
+    (f : I ⟶ I') (g : X ⟶ X') (j : Fin ((intervalBot.obj (I, X)).obj.len + 1))
+    (hj : j.val ≤ I.obj.len) :
+    ((intervalBot.map (X := (I, X)) (Y := (I', X')) (f, g)).hom.toOrderHom j).val =
+      (f.hom.toOrderHom ⟨j.val, by omega⟩).val := by
+  rw [intervalBot_map_hom]
+  -- `intervalBot` is `@[expose]`, so `(intervalBot.obj (I, X)).obj.len` is definitionally
+  -- `I.obj.len + X.obj.len`, matching the vertex domain of `map`.
+  exact map_toOrderHom_val_of_le (X := ⟨I.obj⟩) (X' := ⟨I'.obj⟩)
+    ⟨f.hom, ((preservesEndpoints_iff _).1 f.property).2⟩ g j hj
+
+/-- On vertices at or after the gluing vertex, `intervalBot.map` evaluates the shifted
+bottom-preserving map. -/
+theorem intervalBot_map_toOrderHom_val_of_ge {I I' : EndpointPreserving} {X X' : BotPreserving}
+    (f : I ⟶ I') (g : X ⟶ X') (j : Fin ((intervalBot.obj (I, X)).obj.len + 1))
+    (hj : I.obj.len ≤ j.val) :
+    ((intervalBot.map (X := (I, X)) (Y := (I', X')) (f, g)).hom.toOrderHom j).val =
+      I'.obj.len + (g.hom.toOrderHom ⟨j.val - I.obj.len, by
+        have := lt_of_lt_of_eq j.isLt (congrArg (· + 1) (len_intervalBot_obj I X))
+        omega⟩).val := by
+  rw [intervalBot_map_hom]
+  -- `intervalBot` is `@[expose]`, so `(intervalBot.obj (I, X)).obj.len` is definitionally
+  -- `I.obj.len + X.obj.len`, matching the vertex domain of `map`.
+  exact map_toOrderHom_val_of_ge (X := ⟨I.obj⟩) (X' := ⟨I'.obj⟩)
+    ⟨f.hom, ((preservesEndpoints_iff _).1 f.property).2⟩ g j hj
 
 /-- On vertices in the top-preserving block, `topInterval.map` evaluates the first factor. -/
 theorem topInterval_map_toOrderHom_val_of_le {X X' : TopPreserving} {I I' : EndpointPreserving}

@@ -61,14 +61,11 @@ theorem directionAmount_mem_Icc : D.directionAmount ∈
   have hc := D.log_auxiliaryLevel_div_jetScale_mem_Icc
   have hcap (τ σ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
       (D.cutoffWeight τ : ℝ) ≤ D.x₁ * D.cutoffWeight σ := by
-    have hd : D.x₁ ∣ x * D.b :=
-      ((dvd_mul_left D.x₁ _).trans D.order_mul_dvd_b).mul_left x
-    have hmul := Nat.mul_le_mul_left D.x₁ (D.cutoffWeight_mem_Icc σ).1
-    rw [Nat.mul_div_cancel' hd] at hmul
-    exact_mod_cast (D.cutoffWeight_mem_Icc τ).2.trans
-      ((Nat.le_mul_of_pos_left _ D.x_pos).trans hmul)
+    rw [mul_comm (D.x₁ : ℝ)]
+    exact (D.cast_cutoffWeight_mem_Icc τ).2.trans
+      ((div_le_iff₀ (Nat.cast_pos.mpr D.x₁_pos)).mp (D.cast_cutoffWeight_mem_Icc σ).1)
   unfold directionAmount
-  simp only [Parameters.primeSum_def, ← cutoffWeight_def, Parameters.placePrimeSum_eq_sum_Ioc]
+  simp only [Parameters.primeSum_def, Parameters.placePrimeSum_eq_sum_Ioc]
   simpa only [card_univ] using directionAmount_mem_Icc_of_primeWeight P.d
     (s := univ) (κ := D.cutoffWeight) (N := x * D.b) (X := (D.x₁ : ℝ))
     (fun τ n ↦ P.placeOfInt (22 * D.e) (-(n : ℤ)) * τ) (subset_univ D.bPlaces)
@@ -88,15 +85,13 @@ theorem mainAmount_def :
 
 /-- Express the main amount using the capped place prime sums in the row-cost comparison. -/
 theorem mainAmount_eq_rank_mul_directionAmount :
-    let s := 22 * D.e
-    let m := (2 : ℕ) ^ D.e
-    let k := (3 : ℕ) ^ D.e' + 1 - m
-    let c := log ((D.p₀ : ℝ) * D.p₁ / P.jetScale (P.hostField s))
-    D.mainAmount = (m : ℝ) * k * OneSidedBound.directionAmount univ D.cutoffWeight c
-      (fun τ ↦ P.placePrimeSum s (x * D.b) (fun σ ↦ (D.cutoffWeight σ : ℝ))
-        (D.cutoffWeight τ) τ) := by
-  simp only [mainAmount_def, directionAmount, Parameters.primeSum_def, cutoffWeight_def,
-    Nat.cast_pow, Nat.cast_ofNat]
+    D.mainAmount =
+      ((2 ^ D.e : ℕ) : ℝ) * ((3 ^ D.e' + 1 - 2 ^ D.e : ℕ) : ℝ) *
+        OneSidedBound.directionAmount univ D.cutoffWeight
+          (log ((D.p₀ : ℝ) * D.p₁ / P.jetScale (P.hostField (22 * D.e))))
+          (fun τ ↦ P.placePrimeSum (22 * D.e) (x * D.b) (fun σ ↦ (D.cutoffWeight σ : ℝ))
+            (D.cutoffWeight τ) τ) := by
+  simp only [mainAmount_def, directionAmount, Parameters.primeSum_def, Nat.cast_pow, Nat.cast_ofNat]
 
 /-- The main amount dominates `x⁴fa`, where `f` counts the places and `a = xb`. -/
 theorem le_mainAmount :
@@ -124,10 +119,9 @@ theorem le_mainAmount :
     ((dvd_mul_left D.x₁ _).trans D.order_mul_dvd_b) hl hsep D.four_mul_log_x₁_le_log_b hc
     D.towerDeg_le (by rw [card_univ, ZMod.card_units_eq_totient, P.totient_q₁, mul_comm]) hF
     (by exact_mod_cast hm) hk
-  rw [D.mainAmount_eq_rank_mul_directionAmount,
-    show D.cutoffWeight = (fun τ ↦ if τ ∈ D.bPlaces then D.b else x * D.b / D.x₁) from
-      funext D.cutoffWeight_def]
-  simpa only [Parameters.placePrimeSum_eq_sum_Ioc, card_univ] using h
+  simpa only [mainAmount_eq_rank_mul_directionAmount, Parameters.placePrimeSum_eq_sum_Ioc,
+    OneSidedBound.directionAmount_def, D.cutoffWeight_def, card_univ, Nat.cast_pow,
+    Nat.cast_ofNat] using h
 
 /-- In particular the common main amount in the covolume comparison is nonnegative. -/
 theorem mainAmount_nonneg : 0 ≤ D.mainAmount := (by positivity : 0 ≤

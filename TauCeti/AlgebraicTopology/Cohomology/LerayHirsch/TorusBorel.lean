@@ -62,9 +62,8 @@ universe w u
 
 namespace TauCeti.ComplexProjectiveSpace
 
-/-- The total space `(S²ⁿ⁺¹)^ι` of the finite torus model, with the right action of the torus. -/
-local notation "ET" ι:max n:max => LeftToRightAction (ι → sphere (0 : ℂ) 1)
-  (ι → sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1)
+/-- The total space `(S²ⁿ⁺¹)^ι` of the finite torus model. -/
+local notation "ET" ι:max n:max => ι → sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1
 
 variable {ι : Type w} [Finite ι] {n : ℕ} {M : Type w} [TopologicalSpace M]
   [MulAction (ι → sphere (0 : ℂ) 1) M] [ContinuousSMul (ι → sphere (0 : ℂ) 1) M]
