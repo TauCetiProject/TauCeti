@@ -10,6 +10,7 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Log.OneSubExpNeg
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.ClosedDisc
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
@@ -127,21 +128,6 @@ private lemma hasDerivAt_dilogExpNeg {t : ℝ} (ht : 0 < t) :
     (Real.exp_pos _).ne').comp t (hasDerivAt_neg t).exp).congr_deriv ?_
   field_simp
 
-/-- As `t → 0⁺`, the derivative `log (1 - exp (-t))` of `t ↦ Li₂(exp (-t))` tends to `-∞`. -/
-private lemma tendsto_log_one_sub_exp_neg :
-    Tendsto (fun t ↦ Real.log (1 - Real.exp (-t))) (𝓝[>] 0) atBot := by
-  refine Real.tendsto_log_nhdsGT_zero.comp
-    (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_)
-  · have : Continuous fun t : ℝ ↦ 1 - Real.exp (-t) := by fun_prop
-    simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
-  · filter_upwards [self_mem_nhdsWithin] with t ht
-    exact Real.one_sub_exp_neg_pos ht
-
-private lemma log_one_sub_exp_neg_le {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) :
-    Real.log (1 - Real.exp (-s)) ≤ Real.log (1 - Real.exp (-t)) :=
-  Real.log_le_log (Real.one_sub_exp_neg_pos hs)
-    (sub_le_sub_left (Real.exp_le_exp.2 (neg_le_neg hst)) 1)
-
 /-- If `t = 0` minimises the increment `t a + t² b / 2 + Li₂(e^{-(σ + t)}) - Li₂(e^{-σ})` of the
 Nahm potential along a coordinate line over `t ≥ -σ`, then `σ > 0`. -/
 private lemma pos_of_forall_nonneg {a b σ : ℝ} (hσ : 0 ≤ σ)
@@ -152,7 +138,7 @@ private lemma pos_of_forall_nonneg {a b σ : ℝ} (hσ : 0 ≤ σ)
   have hlim : Tendsto (fun t ↦ (a + t * b / 2) + Real.log (1 - Real.exp (-t))) (𝓝[>] 0) atBot :=
     Tendsto.add_atBot (C := a + 0 * b / 2)
       ((Continuous.tendsto (by fun_prop) 0).mono_left nhdsWithin_le_nhds)
-      tendsto_log_one_sub_exp_neg
+      Real.tendsto_log_one_sub_exp_neg_nhdsGT_zero
   obtain ⟨t, hneg, ht⟩ := ((hlim.eventually (eventually_lt_atBot 0)).and self_mem_nhdsWithin).exists
   obtain ⟨c, hc, hslope⟩ := exists_hasDerivAt_eq_slope dilogExpNeg
     (fun t ↦ Real.log (1 - Real.exp (-t))) ht (continuousOn_dilogExpNeg.mono Icc_subset_Ici_self)
@@ -160,7 +146,8 @@ private lemma pos_of_forall_nonneg {a b σ : ℝ} (hσ : 0 ≤ σ)
   rw [sub_zero, eq_div_iff ht.ne'] at hslope
   have hle : dilogExpNeg t - dilogExpNeg 0 ≤ t * Real.log (1 - Real.exp (-t)) := by
     rw [← hslope, mul_comm]
-    exact mul_le_mul_of_nonneg_left (log_one_sub_exp_neg_le hc.1 hc.2.le) ht.le
+    exact mul_le_mul_of_nonneg_left
+      (Real.strictMonoOn_log_one_sub_exp_neg.monotoneOn hc.1 ht hc.2.le) ht.le
   have h0 := h t (by simpa using ht.le)
   have hprod := mul_neg_of_pos_of_neg ht hneg
   simp only [zero_add] at h0
