@@ -193,6 +193,31 @@ variable {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGr
   (ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet)
   (b : Module.Basis κ ℂ V)
 
+/-- **Reduction to a Hermitian fibre metric.** A statement holds as soon as it holds whenever the
+fibre inner products are those of a smooth fibre metric `g` invariant under multiplication by `i`,
+`M` carries a smooth Riemannian metric, and `M` carries its Borel σ-algebra. -/
+private theorem of_forall_hermitianMetric {p : Prop}
+    (h : ∀ [RiemannianBundle E] [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E]
+      [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+      [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+        (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+      [MeasurableSpace M] [BorelSpace M]
+      (g : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ V E),
+      (∀ x (v w : E x), g.inner x v w = ⟪v, w⟫) →
+      (∀ x (v w : E x), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w) → p) : p := by
+  have : ∀ x, ContinuousConstSMul ℂ (E x) := fun x ↦
+    have := VectorBundle.continuousSMul ℂ V E x
+    inferInstance
+  obtain ⟨g, hgI⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := V) (V := E)
+  let : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E :=
+    Bundle.instIsContMDiffRiemannianBundle g
+  refine of_forall_riemannianBundle (I := 𝓘(ℝ, CoordinateSpace n)) (M := M) fun {_ _} ↦ ?_
+  borelize M
+  -- The fibre inner products are those of the metric `g` just installed.
+  exact h g (fun _ _ _ ↦ rfl) hgI
+
 /-- The pairing `u ↦ ∫ φ (u)` of the smooth sections of `E` with a dual-density test `φ`, as a real
 linear functional. -/
 private def ofSectionApplyₗ (φ : DualDensityTest 𝓘(ℝ, CoordinateSpace n) M V E) :
@@ -225,19 +250,8 @@ private theorem exists_norm_ofSectionApplyₗ_le (s : ℝ)
     refine ⟨C, fun u ↦ ?_⟩
     rw [LinearMap.coe_restrictScalars, ← Submodule.norm_coe, LinearMap.coe_toRangeClosure]
     exact hC u
-  have : ∀ x, ContinuousConstSMul ℂ (E x) := fun x ↦
-    have := VectorBundle.continuousSMul ℂ V E x
-    inferInstance
-  obtain ⟨g, -⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
-    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := V) (V := E)
-  let : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
-  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E :=
-    Bundle.instIsContMDiffRiemannianBundle g
-  refine of_forall_riemannianBundle (I := 𝓘(ℝ, CoordinateSpace n)) (M := M) fun {_ _} ↦ ?_
-  borelize M
-  -- The fibre inner products are those of the metric `g` just installed.
-  exact exists_norm_ofSection_apply_le_of_metric (t := t) (hρ := hρ) (b := b) g
-    (fun _ _ _ ↦ rfl) hψ hρψ s φ
+  exact of_forall_hermitianMetric (V := V) (E := E) fun g hg _ ↦
+    exists_norm_ofSection_apply_le_of_metric (t := t) (hρ := hρ) (b := b) g hg hψ hρψ s φ
 
 variable (he ψ t ρ hρ b) in
 /-- The continuous extension to `H^s(M; E)` of the pairing `u ↦ ∫ φ (u)` with a dual-density
@@ -254,21 +268,8 @@ private theorem dualDensityPairing_toSectionChartSobolevSpace
       BundleDistribution.ofSection _ V (⇑u) φ :=
   LinearMap.extendOfNorm_eq (f := ofSectionApplyₗ φ)
     (e := (toSectionChartSobolevSpace he ψ t ρ hρ b s).restrictScalars ℝ)
-    (sectionChartReading he ψ t ρ hρ b s).denseRange_toRangeClosure
+    (denseRange_toSectionChartSobolevSpace he ψ t ρ hρ b s)
     (exists_norm_ofSectionApplyₗ_le hψ hρψ s φ) u
-
-omit [T2Space M] [CompactSpace M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-  [∀ x, IsScalarTower ℝ ℂ (E x)] [∀ x, IsTopologicalAddGroup (E x)]
-  [∀ x, ContinuousSMul ℝ (E x)] in
-/-- Two continuous real linear functionals on `H^s(M; E)` agreeing on the smooth sections are
-equal. -/
-private theorem ext_toSectionChartSobolevSpace {s : ℝ}
-    {f g : sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℝ] ℝ}
-    (h : ∀ u, f (toSectionChartSobolevSpace he ψ t ρ hρ b s u) =
-      g (toSectionChartSobolevSpace he ψ t ρ hρ b s u)) : f = g :=
-  DFunLike.coe_injective <|
-    (sectionChartReading he ψ t ρ hρ b s).denseRange_toRangeClosure.equalizer
-    f.continuous g.continuous (funext h)
 
 variable (he ψ t ρ hρ b) in
 /-- The pairing of an element of `H^s(M; E)` with the dual-density tests, as a linear functional. -/
@@ -278,13 +279,15 @@ private def dualDensityPairingₗ {s : ℝ} (x : sectionChartSobolevSpace he ψ 
   map_add' φ φ' := by
     rw [← add_apply]
     congr 1
-    refine ext_toSectionChartSobolevSpace fun u ↦ ?_
+    refine DFunLike.coe_injective <| ext_toSectionChartSobolevSpace (map_continuous _)
+      (map_continuous _) fun u ↦ ?_
     simp only [add_apply, dualDensityPairing_toSectionChartSobolevSpace hψ hρψ,
       map_add]
   map_smul' c φ := by
     rw [RingHom.id_apply, smul_eq_mul, ← smul_eq_mul, ← smul_apply]
     congr 1
-    refine ext_toSectionChartSobolevSpace fun u ↦ ?_
+    refine DFunLike.coe_injective <| ext_toSectionChartSobolevSpace (map_continuous _)
+      (map_continuous _) fun u ↦ ?_
     simp only [smul_apply, dualDensityPairing_toSectionChartSobolevSpace hψ hρψ,
       map_smul]
 
@@ -296,7 +299,7 @@ private theorem continuous_dualDensityPairingₗ {s : ℝ}
     (x : sectionChartSobolevSpace he ψ t ρ hρ b s) :
     Continuous (dualDensityPairingₗ he ψ t ρ hρ b hψ hρψ x) := by
   obtain ⟨y, hy, hyx⟩ := mem_closure_iff_seq_limit.1
-    ((sectionChartReading he ψ t ρ hρ b s).denseRange_toRangeClosure.closure_range ▸ mem_univ x)
+    ((denseRange_toSectionChartSobolevSpace he ψ t ρ hρ b s).closure_range ▸ mem_univ x)
   choose u hu using hy
   refine BundleTest.continuous_of_tendsto
     (fun k ↦ (BundleDistribution.ofSection _ V ⇑(u k) :
@@ -358,9 +361,9 @@ theorem sectionChartSobolevToBundleDistribution_sectionChartSobolevInclusion {r 
       sectionChartSobolevToBundleDistribution he ψ t ρ hρ b hψ hρψ s x := by
   ext φ
   have := ext_toSectionChartSobolevSpace
-    (f := (dualDensityPairing he ψ t ρ hρ b φ r).comp
-      ((sectionChartSobolevInclusion he ψ t ρ hρ b h).restrictScalars ℝ))
-    (g := dualDensityPairing he ψ t ρ hρ b φ s) fun u ↦ by
+    (f := ⇑((dualDensityPairing he ψ t ρ hρ b φ r).comp
+      ((sectionChartSobolevInclusion he ψ t ρ hρ b h).restrictScalars ℝ)))
+    (g := ⇑(dualDensityPairing he ψ t ρ hρ b φ s)) (map_continuous _) (map_continuous _) fun u ↦ by
       simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
         LinearMap.rangeClosureMap_toRangeClosure,
         dualDensityPairing_toSectionChartSobolevSpace hψ hρψ]
@@ -403,10 +406,10 @@ private theorem sectionChartSobolevToBundleDistribution_dualDensityCLE_apply
           (BundleTest.ofCompactSpace _ V E v)) =
       (sectionChartSobolevPairing (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M) he ψ t ρ hρ b v s
         x).re := by
-  refine congrFun ((sectionChartReading he ψ t ρ hρ b s).denseRange_toRangeClosure.equalizer
+  refine congrFun (ext_toSectionChartSobolevSpace
     (continuous_sectionChartSobolevToBundleDistribution_apply hψ hρψ s _)
     (Complex.continuous_re.comp (sectionChartSobolevPairing _ he ψ t ρ hρ b v s).continuous)
-    (funext fun u ↦ ?_)) x
+    fun u ↦ ?_) x
   simp only [Function.comp_apply,
     sectionChartSobolevToBundleDistribution_toSectionChartSobolevSpace,
     sectionChartSobolevPairing_toSectionChartSobolevSpace hasSmoothPositiveDensity_riemannianVolume
@@ -462,20 +465,9 @@ cutoffs read on `M` add up to `1` with each `ρᵢ = 1` on `eᵢ⁻¹(supp ψᵢ
 of `H^s(M; E)` to its distributional section is injective, for every real order `s`. So `H^s(M; E)`
 is a space of distributional sections of `E`. -/
 theorem sectionChartSobolevToBundleDistribution_injective (s : ℝ) :
-    Function.Injective (sectionChartSobolevToBundleDistribution he ψ t ρ hρ b hψ hρψ s) := by
-  have : ∀ x, ContinuousConstSMul ℂ (E x) := fun x ↦
-    have := VectorBundle.continuousSMul ℂ V E x
-    inferInstance
-  obtain ⟨g, hgI⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
-    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := V) (V := E)
-  let : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
-  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E :=
-    Bundle.instIsContMDiffRiemannianBundle g
-  refine of_forall_riemannianBundle (I := 𝓘(ℝ, CoordinateSpace n)) (M := M) fun {_ _} ↦ ?_
-  borelize M
-  -- The fibre inner products are those of the metric `g` just installed.
-  exact sectionChartSobolevToBundleDistribution_injective_of_metric hψ hρψ g (fun _ _ _ ↦ rfl)
-    hgI s
+    Function.Injective (sectionChartSobolevToBundleDistribution he ψ t ρ hρ b hψ hρψ s) :=
+  of_forall_hermitianMetric (V := V) (E := E) fun g hg hgI ↦
+    sectionChartSobolevToBundleDistribution_injective_of_metric hψ hρψ g hg hgI s
 
 end Injective
 

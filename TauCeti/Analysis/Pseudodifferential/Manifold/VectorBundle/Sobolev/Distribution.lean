@@ -110,11 +110,10 @@ theorem sectionChartSobolevToBundleDistribution_sectionChartSobolevExtension
   ext θ
   rw [ContinuousLinearMap.extendBundleDistributionCLM_apply]
   -- Both sides pair with `θ` continuously in `x`, and agree on the dense smooth sections.
-  refine congrFun ((sectionChartReading he ψ t ρ hρ b s).denseRange_toRangeClosure.equalizer
+  refine congrFun (ext_toSectionChartSobolevSpace
     ((continuous_sectionChartSobolevToBundleDistribution_apply hφ hχφ q θ).comp
       (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s q).continuous)
-    (continuous_sectionChartSobolevToBundleDistribution_apply hψ hρψ s _)
-    (funext fun u ↦ ?_)) x
+    (continuous_sectionChartSobolevToBundleDistribution_apply hψ hρψ s _) fun u ↦ ?_) x
   simp only [Function.comp_apply]
   rw [sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hP hψ hρψ hq,
     sectionChartSobolevToBundleDistribution_toSectionChartSobolevSpace,

@@ -23,16 +23,14 @@ sections is a distributional section.
 This is the **Banach–Steinhaus theorem** for the test topology. That topology is the final locally
 convex topology of the fixed-compact support stages, so `f` is continuous as soon as it is on each
 stage. The stage of the sections supported in a compact set `K` is closed in the compact derivative
-topology of all smooth sections (`ContMDiffSection.isClosed_supportedIn`), because it is cut out by
-the vanishing of the continuous point evaluations off `K`. That topology is completely metrizable
-over a Lindelöf base (`ContMDiffSection.isCompletelyMetrizableSpace_frameTopology`), so the stage is
-completely metrizable, hence a Baire space, hence barrelled; and on a barrelled space a pointwise
-limit of continuous linear maps is continuous (`continuousLinearMapOfTendsto`).
+topology of all smooth sections (`ContMDiffSection.isClosed_supportedIn`). That topology is
+completely metrizable over a Lindelöf base
+(`ContMDiffSection.isCompletelyMetrizableSpace_frameTopology`), so the stage is completely
+metrizable, hence a Baire space, hence barrelled; and on a barrelled space a pointwise limit of
+continuous linear maps is continuous (`continuousLinearMapOfTendsto`).
 
-## Main results
+## Main result
 
-* `ContMDiffSection.isClosed_supportedIn`: the sections supported in a closed set form a closed
-  subspace of the smooth sections, for the compact derivative topology of a covering frame system.
 * `TauCeti.BundleTest.continuous_of_tendsto`: the Banach–Steinhaus theorem for bundle tests.
 
 ## References
@@ -49,42 +47,6 @@ noncomputable section
 
 open Bundle Set TopologicalSpace Filter Topology
 open scoped ContDiff Manifold
-
-namespace ContMDiffSection
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)]
-  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
-  [FiberBundle F V] [VectorBundle 𝕜 F V]
-  {n : ℕ∞ω} [ContMDiffVectorBundle n F V I] [IsManifold I n M]
-  {ι : Type*} (e : ι → Trivialization F (π F V))
-  [∀ i, MemTrivializationAtlas (e i)]
-  (U : ι → Opens M) (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet)
-
-/-- **The fixed-support stages are closed.** For the compact derivative topology of a covering
-frame system, the `C^n` sections whose closed support lies in a closed set `K` form a closed
-subspace: they are the sections vanishing at every point off `K`, and point evaluations are
-continuous. -/
-theorem isClosed_supportedIn (hcover : ∀ x, ∃ i, x ∈ U i) {K : Set M} (hK : IsClosed K) :
-    let _ := frameTopology (I := I) (n := n) e U hU
-    IsClosed (supportedIn I F n V K : Set Cₛ^n⟮I; F, V⟯) := by
-  let _ := frameTopology (I := I) (n := n) e U hU
-  have h : (supportedIn I F n V K : Set Cₛ^n⟮I; F, V⟯) =
-      ⋂ x ∈ Kᶜ, {s : Cₛ^n⟮I; F, V⟯ | s x = 0} := by
-    ext s
-    simp [tsupport_subset_iff hK]
-  rw [h]
-  refine isClosed_biInter fun x _ ↦ ?_
-  -- The fibre `V x` is Hausdorff, being linearly homeomorphic to the model fibre.
-  have : T2Space (V x) := ((trivializationAt F V x).continuousLinearEquivAt 𝕜 x
-    (FiberBundle.mem_baseSet_trivializationAt' x)).toHomeomorph.isEmbedding.t2Space
-  exact isClosed_eq (continuous_eval_const e U hU hcover x) continuous_const
-
-end ContMDiffSection
 
 namespace TauCeti.BundleTest
 
