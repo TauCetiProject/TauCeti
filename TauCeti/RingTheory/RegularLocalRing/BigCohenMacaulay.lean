@@ -152,8 +152,11 @@ theorem flat_of_forall_isWeaklyRegular (C : Type v) [AddCommGroup C] [Module A C
   have : IsRegularLocalRing (ULift.{v} A) := .of_ringEquiv e.symm
   have hC' : ∀ xs : List (ULift.{v} A), IsSystemOfParameters (ULift.{v} A) xs →
       IsWeaklyRegular (ULift.{u} C) xs := fun xs hxs ↦
+    -- `ULift C` is a `ULift A`-module through `ULift.smul_down` and `ULift.smul_def`; what remains
+    -- holds because `e` is `ULift.down` and `AddEquiv.ulift.symm` is `ULift.up` by definition.
     (AddEquiv.isWeaklyRegular_congr (e := AddEquiv.ulift.symm) (as := xs.map e) (bs := xs)
-      (List.forall₂_map_left_iff.2 (List.forall₂_same.2 fun _ _ _ ↦ rfl))).1
+      (List.forall₂_map_left_iff.2 (List.forall₂_same.2 fun _ _ _ ↦
+        ULift.ext (by rw [ULift.smul_down, ULift.smul_def]; rfl)))).1
       (hC _ (hxs.map_ringEquiv e))
   have := flat_of_forall_isWeaklyRegular_of_univ (ULift.{u} C) hC'
   have : Module.Flat A (ULift.{u} C) := Module.Flat.trans A (ULift.{v} A) (ULift.{u} C)
