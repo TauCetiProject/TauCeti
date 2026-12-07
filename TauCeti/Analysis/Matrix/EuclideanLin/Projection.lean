@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Algebra.Module.Projective.Schanuel
+import TauCeti.Analysis.InnerProductSpace.RangeProjection
 
 /-!
 # The orthogonal projector onto the column space of a matrix
@@ -52,9 +53,10 @@ theorem isStarProjection_rangeProj (Y : Matrix n m 𝕜) : IsStarProjection (ran
 @[simp]
 theorem rangeProj_mul_self (Y : Matrix n m 𝕜) : rangeProj Y * Y = Y := by
   apply toEuclideanLin.injective
-  ext v
-  simp [toLpLin_mul_same, Submodule.starProjection_eq_self_iff.2
-    (LinearMap.mem_range_self (toEuclideanLin Y) v)]
+  simpa only [toLpLin_mul_same, toEuclideanLin_rangeProj,
+    ContinuousLinearMap.toLinearMap_comp, LinearMap.coe_toContinuousLinearMap] using
+    congrArg ContinuousLinearMap.toLinearMap
+      (ContinuousLinearMap.starProjection_range_comp (toEuclideanLin Y).toContinuousLinearMap)
 
 /-- A star projection is the column-space projector exactly when it has the same column space. -/
 theorem _root_.IsStarProjection.eq_rangeProj_iff {P : Matrix n n 𝕜} (hP : IsStarProjection P)

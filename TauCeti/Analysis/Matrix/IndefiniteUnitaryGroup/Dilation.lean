@@ -33,15 +33,16 @@ So, for every `c ≥ 0` and every `x`, the elements of `U(J)` that dilate the co
 under which idempotent kernels kill the functions invariant under the unipotent radical
 (`TauCeti.rightRegularIntegral_apply_eq_zero`).
 
-The element `y` is written down from the orthogonal projector `P` onto the column space of
-`B = x⁻¹ * A` (`Matrix.exists_rangeProj_eq_mul`) and from
+The element `y` is written down from the orthogonal projector `P = Matrix.rangeProj B` onto the
+column space of `B = x⁻¹ * A` and from
 `Q = J * P * J`, the orthogonal projector onto the image of that space under `J`:
 
 ```text
 y = 1 + c • P - (c / (1 + c)) • Q.
 ```
 
-As the column space of `B` is totally isotropic, `P * J * P = 0`, so `P` and `Q` are orthogonal
+Using `P = B * M` from `Matrix.exists_rangeProj_eq_mul` and total isotropy of the column space
+of `B` gives `P * J * P = 0`, so `P` and `Q` are orthogonal
 projectors with `P * Q = Q * P = 0` (`IsStarProjection.conjugate`,
 `IsSelfAdjoint.isStarOrtho_conjugate`). Then `J * y = y' * J` with
 `y' = 1 - (c / (1 + c)) • P + c • Q` and `y * y' = 1`, so that `star y * J * y = J`. For the norm,
