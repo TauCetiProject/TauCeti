@@ -47,7 +47,10 @@ ellipticity ratio `Λ / λ` tends to infinity.
 * **The test functions.** Every `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` has the gradient of an element of
   `W^{1,q}_0(Ω)`, so a function solves the equation against all such `v` exactly when it solves it
   against `W^{1,q}_0(Ω)` (`TauCeti.PDE.forall_energyFormIntegral_eq_iff_of_laplaceRegular`).
-* **Below `2`.** Every `u ∈ W^{1,p}_0(Ω)` with `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every
+* **Below `2`.** Every `u ∈ W^{1,p}_0(Ω)` with `∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` for every
+  `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` has `‖∇u‖_p ≤ C ‖F‖_p`; as above `2`, only the bound
+  `‖∇w‖_s ≤ K ‖G‖_s` is needed (`TauCeti.PDE.eLpNorm_gradient_le_of_laplaceGradientBound`).
+  Every `u ∈ W^{1,p}_0(Ω)` with `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every
   `v ∈ W^{1,q}_0(Ω)` has `‖∇u‖_p ≤ C ‖F‖_p`
   (`TauCeti.PDE.eLpNorm_gradient_le_of_laplaceRegular`), and for every `F ∈ Lᵖ(Ω; ℝⁿ)` there is
   exactly one such `u`
@@ -664,8 +667,10 @@ theorem memLp_gradient_and_eLpNorm_le_of_laplaceGradientBound (hfin : mu Omega �
 /-- **The estimate below `2` against `H¹₀(Ω)` test functions.** Under the hypotheses of
 `TauCeti.PDE.memLp_gradient_and_eLpNorm_le_of_laplaceGradientBound`, every `u ∈ W^{1,p}_0(Ω)` with
 `∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` satisfies Meyers'
-estimate, by duality from the estimate above `2` for the transposed coefficients. -/
-private theorem eLpNorm_gradient_le_of_laplaceGradientBound_of_forall_memLp_gradient
+estimate, by duality from the estimate above `2` for the transposed coefficients. Only the bound
+on the Laplace solutions (`TauCeti.PDE.LaplaceGradientBound`) is needed; with the test class of
+`W^{1,q}_0(Ω)` this is `TauCeti.PDE.eLpNorm_gradient_le_of_laplaceRegular`. -/
+theorem eLpNorm_gradient_le_of_laplaceGradientBound
     (hfin : mu Omega ≠ ∞) {s : ℝ≥0∞} (hs : 2 ≤ s) {K : ℝ≥0}
     (hLap : LaplaceGradientBound mu Omega s K)
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
@@ -813,7 +818,7 @@ theorem eLpNorm_gradient_le_of_laplaceRegular (hfin : mu Omega ≠ ∞) {s : ℝ
   · simp only [eLpNorm_of_subsingleton_codomain, zero_le]
   -- By duality from the estimate above `2` for the transposed coefficients, in the test class of
   -- `TauCeti.PDE.forall_energyFormIntegral_eq_iff_of_laplaceRegular`.
-  exact eLpNorm_gradient_le_of_laplaceGradientBound_of_forall_memLp_gradient hfin hs
+  exact eLpNorm_gradient_le_of_laplaceGradientBound hfin hs
     hLap.laplaceGradientBound h ha hθ hq hsmall
     ((forall_energyFormIntegral_eq_iff_of_laplaceRegular hfin hs hLap hθ hq a F _).1 hu)
 
@@ -841,7 +846,7 @@ theorem existsUnique_forall_energyFormIntegral_eq_divergence_of_laplaceRegular [
     forall_energyFormIntegral_eq_iff_of_laplaceRegular hfin hs hLap hθ hq a F _).2 ?_
   exact existsUnique_forall_setIntegral_matrixBilinearForm_eq_of_eLpNorm_gradient_le
     (ENNReal.HolderConjugate.le_two hq2) hfin h ha ENNReal.ofReal_ne_top
-    (fun _ _ hu => eLpNorm_gradient_le_of_laplaceGradientBound_of_forall_memLp_gradient hfin hs
+    (fun _ _ hu => eLpNorm_gradient_le_of_laplaceGradientBound hfin hs
       hLap.laplaceGradientBound h ha hθ hq hsmall hu) hF
 
 end TauCeti.PDE
