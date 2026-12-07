@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.FixedPointIndex
+public import TauCeti.Geometry.Manifold.FixedPointIndex.Basic
 public import TauCeti.Geometry.Manifold.VectorField.ZeroIndex
 import TauCeti.Dynamics.Flow.Basic
 import TauCeti.Geometry.Manifold.EuclideanNeighborhoodRetract

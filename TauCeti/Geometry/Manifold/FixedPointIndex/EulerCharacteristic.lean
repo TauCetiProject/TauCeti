@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.FixedPointIndex
+public import TauCeti.Geometry.Manifold.FixedPointIndex.Basic
 import TauCeti.Geometry.Manifold.Morse.Generic.Basic
 import TauCeti.Geometry.Manifold.Morse.PoincareHopf
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
