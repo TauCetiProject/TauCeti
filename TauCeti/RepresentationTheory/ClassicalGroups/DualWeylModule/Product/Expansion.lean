@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Produc
 
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.Topology.Algebra.Monoid
+import TauCeti.Logic.Equiv.Sigma
 
 /-!
 # Multi-place bideterminant expansion, uniqueness, polynomiality, and continuity
@@ -140,80 +141,57 @@ theorem prodMvPolynomialMulLeft_rename {Φ : Type*} {N N' n : Φ → ℕ}
     simp [mvPolynomialMulLeft_X, map_sum, map_mul]
   exact AlgHom.congr_fun h f
 
-/-- Canonical equivalence splitting a dependent sum over `Option Φ` into the `none` fiber and the
-dependent sum over `Φ`. -/
-private def sigmaOptionEquivSum {Φ : Type*} (p : Option Φ → Type*) :
-    (Σ τ : Option Φ, p τ) ≃ p none ⊕ (Σ τ : Φ, p (some τ)) where
-  toFun
-    | ⟨none, x⟩ => Sum.inl x
-    | ⟨some τ, x⟩ => Sum.inr ⟨τ, x⟩
-  invFun
-    | Sum.inl x => ⟨none, x⟩
-    | Sum.inr ⟨τ, x⟩ => ⟨some τ, x⟩
-  left_inv
-    | ⟨none, _⟩ => rfl
-    | ⟨some _, _⟩ => rfl
-  right_inv
-    | Sum.inl _ => rfl
-    | Sum.inr ⟨_, _⟩ => rfl
-
-@[local simp]
-private theorem sigmaOptionEquivSum_none {Φ : Type*} (p : Option Φ → Type*) (x : p none) :
-    sigmaOptionEquivSum p ⟨none, x⟩ = Sum.inl x := rfl
-
-@[local simp]
-private theorem sigmaOptionEquivSum_some {Φ : Type*} (p : Option Φ → Type*) (τ : Φ)
-    (x : p (some τ)) :
-    sigmaOptionEquivSum p ⟨some τ, x⟩ = Sum.inr ⟨τ, x⟩ := rfl
-
 /-- Splitting a multi-place bideterminant over `Option Φ` along `sumAlgEquiv`: under
-`sigmaOptionEquivSum`, `prodBideterminant R μ hμ T` becomes the `none`-place bideterminant scaled
-by the `some`-places bideterminant. -/
+`Equiv.sigmaOptionEquivSum`, `prodBideterminant R μ hμ T` becomes the `none`-place bideterminant
+scaled by the `some`-places bideterminant. -/
 private theorem sumAlgEquiv_rename_prodBideterminant (R : Type*) [CommRing R] {Φ : Type*}
     [Fintype Φ] {N n : Option Φ → ℕ} (μ : Option Φ → YoungDiagram)
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ) (T : ∀ τ : Option Φ, BoundedSSYT (N τ) (μ τ)) :
-    let S := MvPolynomial (Σ τ : Φ, Fin ((N ∘ some) τ) × Fin ((n ∘ some) τ)) R
-    ((renameEquiv R (sigmaOptionEquivSum (fun τ ↦ Fin (N τ) × Fin (n τ)))).trans
+    ((renameEquiv R (Equiv.sigmaOptionEquivSum (fun τ ↦ Fin (N τ) × Fin (n τ)))).trans
         (sumAlgEquiv R _ _))
         (prodBideterminant R (N := N) μ hμ T) =
-      prodBideterminant R (N := N ∘ some) (n := n ∘ some) (μ ∘ some)
-        (fun τ ↦ hμ (some τ)) (fun τ ↦ T (some τ)) •
-        bideterminant S (μ none) (hμ none) (ssytFilling (T none)) := by
-  intro S
+      prodBideterminant R (N := fun τ ↦ N (some τ)) (n := fun τ ↦ n (some τ))
+        (fun τ ↦ μ (some τ)) (fun τ ↦ hμ (some τ)) (fun τ ↦ T (some τ)) •
+        bideterminant (MvPolynomial (Σ τ : Φ, Fin (N (some τ)) × Fin (n (some τ))) R)
+          (μ none) (hμ none) (ssytFilling (T none)) := by
   simp only [prodBideterminant_def, Fintype.prod_option, map_mul, AlgEquiv.trans_apply,
     renameEquiv_apply, rename_rename, map_prod]
   have hnone_eq :
-      sigmaOptionEquivSum (fun τ ↦ Fin (N τ) × Fin (n τ)) ∘
-        @Sigma.mk _ (fun τ ↦ Fin (N τ) × Fin (n τ)) none = Sum.inl := funext fun _ ↦ rfl
+      Equiv.sigmaOptionEquivSum (fun τ ↦ Fin (N τ) × Fin (n τ)) ∘
+        @Sigma.mk _ (fun τ ↦ Fin (N τ) × Fin (n τ)) none = Sum.inl :=
+    funext fun _ ↦ Equiv.sigmaOptionEquivSum_none _ _
   have hsome_eq : ∀ τ : Φ,
-      sigmaOptionEquivSum (fun τ ↦ Fin (N τ) × Fin (n τ)) ∘
+      Equiv.sigmaOptionEquivSum (fun τ ↦ Fin (N τ) × Fin (n τ)) ∘
         @Sigma.mk _ (fun τ ↦ Fin (N τ) × Fin (n τ)) (some τ) =
-          Sum.inr ∘ @Sigma.mk _ (fun τ' ↦ Fin ((N ∘ some) τ') × Fin ((n ∘ some) τ')) τ :=
-    fun _ ↦ funext fun _ ↦ rfl
-  have hnone : sumAlgEquiv R _ _ (rename (sigmaOptionEquivSum (fun τ ↦ Fin (N τ) × Fin (n τ)) ∘
-      @Sigma.mk _ (fun τ ↦ Fin (N τ) × Fin (n τ)) none)
-      (bideterminant R (μ none) (hμ none) (ssytFilling (T none)))) =
-      bideterminant S (μ none) (hμ none) (ssytFilling (T none)) := by
+          Sum.inr ∘ @Sigma.mk _ (fun τ' ↦ Fin (N (some τ')) × Fin (n (some τ'))) τ :=
+    fun τ ↦ funext fun _ ↦ Equiv.sigmaOptionEquivSum_some _ τ _
+  have hnone : sumAlgEquiv R _ _
+      (rename (Equiv.sigmaOptionEquivSum (fun τ ↦ Fin (N τ) × Fin (n τ)) ∘
+        @Sigma.mk _ (fun τ ↦ Fin (N τ) × Fin (n τ)) none)
+        (bideterminant R (μ none) (hμ none) (ssytFilling (T none)))) =
+      bideterminant (MvPolynomial (Σ τ : Φ, Fin (N (some τ)) × Fin (n (some τ))) R)
+        (μ none) (hμ none) (ssytFilling (T none)) := by
     rw [hnone_eq]
-    simpa only [S, Function.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, mapAlgHom_apply,
-      map_bideterminant]
+    simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, mapAlgHom_apply, map_bideterminant]
       using AlgHom.congr_fun (sumAlgEquiv_comp_rename_inl R (Fin (N none) × Fin (n none))
         (Σ τ : Φ, Fin (N (some τ)) × Fin (n (some τ))))
         (bideterminant R (μ none) (hμ none) (ssytFilling (T none)))
   have hsome : ∀ τ : Φ, sumAlgEquiv R _ _ (rename
-      (sigmaOptionEquivSum (fun τ ↦ Fin (N τ) × Fin (n τ)) ∘
+      (Equiv.sigmaOptionEquivSum (fun τ ↦ Fin (N τ) × Fin (n τ)) ∘
         @Sigma.mk _ (fun τ ↦ Fin (N τ) × Fin (n τ)) (some τ))
       (bideterminant R (μ (some τ)) (hμ (some τ)) (ssytFilling (T (some τ))))) =
       C (rename (Sigma.mk τ)
         (bideterminant R (μ (some τ)) (hμ (some τ)) (ssytFilling (T (some τ))))) := fun τ ↦ by
     rw [hsome_eq τ, ← rename_rename]
-    exact AlgHom.congr_fun (sumAlgEquiv_comp_rename_inr R (Fin (N none) × Fin (n none))
-      (Σ τ : Φ, Fin (N (some τ)) × Fin (n (some τ))))
-      (rename (Sigma.mk τ)
-        (bideterminant R (μ (some τ)) (hμ (some τ)) (ssytFilling (T (some τ)))))
+    simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, IsScalarTower.toAlgHom_apply,
+      algebraMap_eq]
+      using AlgHom.congr_fun (sumAlgEquiv_comp_rename_inr R (Fin (N none) × Fin (n none))
+        (Σ τ : Φ, Fin (N (some τ)) × Fin (n (some τ))))
+        (rename (Sigma.mk τ)
+          (bideterminant R (μ (some τ)) (hμ (some τ)) (ssytFilling (T (some τ)))))
   rw [hnone]
   simp_rw [hsome]
-  simp only [← map_prod, smul_eq_C_mul, Function.comp_apply]
+  simp only [← map_prod, smul_eq_C_mul]
   exact mul_comm _ _
 
 /-- Induction step for `linearIndependent_prodBideterminant`: adjoining a new place `none`
@@ -221,27 +199,27 @@ preserves linear independence of multi-place standard bideterminants over any co
 private theorem linearIndependent_prodBideterminant_option (R : Type*) [CommRing R] {Φ : Type*}
     [Fintype Φ] {N n : Option Φ → ℕ} (μ : Option Φ → YoungDiagram)
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
-    (ih : LinearIndependent R (prodBideterminant R (N := N ∘ some) (n := n ∘ some)
-      (μ ∘ some) (fun τ ↦ hμ (some τ)))) :
+    (ih : LinearIndependent R (prodBideterminant R (N := fun τ ↦ N (some τ))
+      (n := fun τ ↦ n (some τ)) (fun τ ↦ μ (some τ)) (fun τ ↦ hμ (some τ)))) :
     LinearIndependent R (prodBideterminant R (N := N) μ hμ) := by
   classical
   let p := fun τ : Option Φ ↦ Fin (N τ) × Fin (n τ)
-  let S := MvPolynomial (Σ τ : Φ, Fin ((N ∘ some) τ) × Fin ((n ∘ some) τ)) R
+  let S := MvPolynomial (Σ τ : Φ, Fin (N (some τ)) × Fin (n (some τ))) R
   let φ : MvPolynomial (Σ τ : Option Φ, Fin (N τ) × Fin (n τ)) R ≃ₐ[R]
       MvPolynomial (Fin (N none) × Fin (n none)) S :=
-    (renameEquiv R (sigmaOptionEquivSum p)).trans (sumAlgEquiv R _ _)
+    (renameEquiv R (Equiv.sigmaOptionEquivSum p)).trans (sumAlgEquiv R _ _)
   rw [Fintype.linearIndependent_iff]; intro g hg
   have hφ := congrArg φ hg; rw [map_sum, map_zero] at hφ
   have hterm : ∀ T, φ (g T • prodBideterminant R (N := N) μ hμ T) =
-      (g T • prodBideterminant R (N := N ∘ some) (n := n ∘ some) (μ ∘ some)
-        (fun τ ↦ hμ (some τ)) (fun τ ↦ T (some τ))) •
+      (g T • prodBideterminant R (N := fun τ ↦ N (some τ)) (n := fun τ ↦ n (some τ))
+        (fun τ ↦ μ (some τ)) (fun τ ↦ hμ (some τ)) (fun τ ↦ T (some τ))) •
         bideterminant S (μ none) (hμ none) (ssytFilling (T none)) := fun T ↦ by
     rw [map_smul, sumAlgEquiv_rename_prodBideterminant R μ hμ T, smul_assoc]
   simp_rw [hterm] at hφ
   let eT := (Equiv.piOptionEquivProd (β := fun τ ↦ BoundedSSYT (N τ) (μ τ))).symm
   rw [← Fintype.sum_equiv eT _ _ (fun _ ↦ rfl), Fintype.sum_prod_type] at hφ
-  have hφ' : ∑ T₀, (∑ T', g (eT (T₀, T')) • prodBideterminant R (N := N ∘ some) (n := n ∘ some)
-      (μ ∘ some) (fun τ ↦ hμ (some τ)) T') •
+  have hφ' : ∑ T₀, (∑ T', g (eT (T₀, T')) • prodBideterminant R (N := fun τ ↦ N (some τ))
+      (n := fun τ ↦ n (some τ)) (fun τ ↦ μ (some τ)) (fun τ ↦ hμ (some τ)) T') •
       bideterminant S (μ none) (hμ none) (ssytFilling T₀) = 0 := by
     simpa only [Finset.sum_smul, eT, Equiv.piOptionEquivProd_symm_apply] using hφ
   have hinner := (Fintype.linearIndependent_iff.mp
@@ -292,7 +270,8 @@ theorem linearIndependent_prodBideterminant (R : Type*) [CommRing R] {Φ : Type*
     simpa [hs] using hev
   · intro _ _ ih N n μ hμ
     exact linearIndependent_prodBideterminant_option R μ hμ
-      (ih (N := N ∘ some) (n := n ∘ some) (μ ∘ some) (fun τ ↦ hμ (some τ)))
+      (ih (N := fun τ ↦ N (some τ)) (n := fun τ ↦ n (some τ)) (fun τ ↦ μ (some τ))
+        (fun τ ↦ hμ (some τ)))
 
 /-- **Multi-place bideterminant expansion.** Left multiplication by `z` expands
 `prodBideterminant R μ hμ T` as a linear combination of the multi-place standard bideterminants
@@ -342,8 +321,8 @@ theorem prodBideterminant_eq_prod_pow_mul {Φ : Type*} [Fintype Φ] {N n : Φ �
           (Equiv.piCongrRight (fun τ ↦ BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)) V) := by
   simp only [prodBideterminant_def, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun τ _ ↦ ?_
-  rw [bideterminant_ssytFilling_eq_pow_mul (hμ τ) (hν τ) (h τ) (hN τ), map_mul, map_pow]
-  rfl
+  rw [bideterminant_ssytFilling_eq_pow_mul (hμ τ) (hν τ) (h τ) (hN τ), map_mul, map_pow,
+    Equiv.piCongrRight_apply, Pi.map_apply]
 
 /-- **Uniqueness of the multi-place Schur matrix with full columns split off.** If `ν τ` is `μ τ`
 with `d τ` columns of full height `N τ` prepended at each place `τ`, and `e` deletes the full
