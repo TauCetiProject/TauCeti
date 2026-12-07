@@ -25,8 +25,9 @@ negative PSS plane with Hamiltonian `H_1` into the input end at `1` of the pair 
 end at `1`. Solutions of the family with bounded energy converge off finitely many bubbling points,
 over a compact window of neck lengths, to a solution with an asymptotic orbit at each end
 (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.LimitOrbit`), and at the
-long-neck end `L → ∞` to a pair of pants and a plane
-(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.LongNeck.LimitOrbit`). In
+long-neck end `L → ∞` to a pair of pants
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.LongNeck.LimitOrbit`) and a
+plane (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.LongNeck.Plane`). In
 both cases energy may also escape along either end, where Floer cylinders of `H_0` or of `H_∞`
 break off. This file finds them, with no bound on the neck lengths.
 

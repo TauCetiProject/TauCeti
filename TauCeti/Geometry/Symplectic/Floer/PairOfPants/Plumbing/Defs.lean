@@ -129,10 +129,9 @@ theorem plumbedPerturbation_of_re_endCoord_le (hq : q ≠ inf) (hab : Hb q = Ha 
       mul_inv_cancel_left₀ (q.plumbingFactor_ne_zero L)]
   · rfl
 
-/-- **The plumbed perturbation on the other ends.** For neck length `L ≥ 0`, beyond the height
-`2` of an end `r ≠ q` of the receiving pair of pants, the plumbed perturbation is the cylindrical
-datum `H_r(t) dt` of that end, whatever the neck length: the longitudinal coordinate of the end `q`
-is not positive there, so the point is off the half-neck `Re z > L/2`. -/
+/-- **The plumbed perturbation on the other ends.** For a plumbing into an end `q ≠ ∞` with neck
+length `L ≥ 0`, beyond the height `2` of an end `r ≠ q` of the receiving pair of pants, the plumbed
+perturbation is the cylindrical datum `H_r(t) dt` of that end. -/
 theorem plumbedPerturbation_eq_smul_endAngularForm_of_ne (hq : q ≠ inf) (hL : 0 ≤ L)
     {r : Puncture} (hrq : r ≠ q) {w : ℂ} (hw : 2 ≤ r.endSign * (r.endCoord w).re) (x : M) :
     plumbedPerturbation Ha Hb q L w x = Hb r (r.endCoord w).im x • r.endAngularForm w := by
