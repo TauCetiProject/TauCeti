@@ -15,13 +15,18 @@ A linear map `f : M →ₗ[R] MultilinearMap R E N` is the same as a multilinear
 `LinearMap.flipMultilinear`, the algebraic analogue of Mathlib's
 `ContinuousLinearMap.flipMultilinear`. Flipping twice, a linear map with values in multilinear
 maps with values in multilinear maps is a multilinear map with values in multilinear maps with
-values in linear maps (`LinearMap.flipMultilinear₂`).
+values in linear maps (`LinearMap.flipMultilinear₂`). The inverse flip, from multilinear maps with
+values in linear maps back to linear maps with values in multilinear maps, is
+`MultilinearMap.flipLinear`, the algebraic analogue of Mathlib's
+`ContinuousMultilinearMap.flipLinear`.
 
 ## Main definitions
 
 * `LinearMap.flipMultilinear`: the multilinear map `m ↦ (x ↦ f x m)` with values in linear maps.
 * `LinearMap.flipMultilinear₂`: the multilinear map `m ↦ (n ↦ (x ↦ f x m n))` with values in
   multilinear maps with values in linear maps.
+* `MultilinearMap.flipLinear`: the linear map `x ↦ (m ↦ f m x)` with values in multilinear maps,
+  inverse to `LinearMap.flipMultilinear`.
 -/
 
 public section
@@ -65,5 +70,51 @@ theorem flipMultilinear₂_apply_apply_apply
     (f : M →ₗ[R] MultilinearMap (RingHom.id R) E (MultilinearMap (RingHom.id R) F N))
     (m : ∀ i, E i) (n : ∀ k, F k) (x : M) : f.flipMultilinear₂ m n x = f x m n :=
   (rfl)
+
+end LinearMap
+
+namespace MultilinearMap
+
+variable {R ι M N : Type*} {E : ι → Type*} [CommSemiring R] [∀ i, AddCommMonoid (E i)]
+  [∀ i, Module R (E i)] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+
+/-- Flipping a multilinear map `f` with values in linear maps: the linear map sending `x` to the
+multilinear map `m ↦ f m x`. It is inverse to `LinearMap.flipMultilinear`
+(`MultilinearMap.flipMultilinear_flipLinear`, `LinearMap.flipLinear_flipMultilinear`). This is
+the algebraic analogue of `ContinuousMultilinearMap.flipLinear`. -/
+def flipLinear (f : MultilinearMap (RingHom.id R) E (M →ₗ[R] N)) :
+    M →ₗ[R] MultilinearMap (RingHom.id R) E N where
+  toFun x :=
+    { toFun m := f m x
+      map_update_add' m i u v := by simp
+      map_update_smul' m i c u := by simp }
+  map_add' x y := by ext m; simp
+  map_smul' c x := by ext m; simp
+
+@[simp]
+theorem flipLinear_apply_apply (f : MultilinearMap (RingHom.id R) E (M →ₗ[R] N)) (x : M)
+    (m : ∀ i, E i) : f.flipLinear x m = f m x :=
+  (rfl)
+
+/-- Flipping a multilinear map with values in linear maps and flipping back recovers it. -/
+@[simp]
+theorem flipMultilinear_flipLinear (f : MultilinearMap (RingHom.id R) E (M →ₗ[R] N)) :
+    f.flipLinear.flipMultilinear = f := by
+  ext m x
+  simp
+
+end MultilinearMap
+
+namespace LinearMap
+
+variable {R ι M N : Type*} {E : ι → Type*} [CommSemiring R] [∀ i, AddCommMonoid (E i)]
+  [∀ i, Module R (E i)] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+
+/-- Flipping a linear map with values in multilinear maps and flipping back recovers it. -/
+@[simp]
+theorem flipLinear_flipMultilinear (f : M →ₗ[R] MultilinearMap (RingHom.id R) E N) :
+    f.flipMultilinear.flipLinear = f := by
+  ext x m
+  simp
 
 end LinearMap

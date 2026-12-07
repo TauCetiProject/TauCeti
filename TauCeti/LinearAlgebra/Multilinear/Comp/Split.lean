@@ -32,7 +32,8 @@ is how operations of `A∞` modules compose on matrix modules and on box tensor 
 
 ## Main definitions and results
 
-* `MultilinearMap.compSplit`: `(a₁, …, aₙ) ↦ G (aᵢ₊₁, …, aₙ) ∘ F (a₁, …, aᵢ)`.
+* `MultilinearMap.compSplit`: `(a₁, …, aₙ) ↦ G (aᵢ₊₁, …, aₙ) ∘ F (a₁, …, aᵢ)`, and
+  `MultilinearMap.compSplitₗ`, the same composite as a bilinear map in `G` and `F`.
 * `MultilinearMap.mulSplit`: `(a₁, …, aₙ) ↦ F (a₁, …, aᵢ) * G (aᵢ₊₁, …, aₙ)` for matrices.
 * `MultilinearMap.sum_ite_apply_sum_ite_eq_sum`: composing two path sums of multilinear maps
   along matrices.
@@ -72,6 +73,22 @@ theorem compSplit_apply {i j n : ℕ}
   -- `Fin.cast h (Fin.natAdd i l)` and `Fin.cast h (Fin.castAdd j l)` are `⟨i + l, _⟩` and
   -- `⟨l, _⟩` by definition.
   rfl
+
+/-- `MultilinearMap.compSplit` as a bilinear map in `G` and `F`. -/
+noncomputable def compSplitₗ {i j n : ℕ} (h : i + j = n) :
+    MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (N →ₗ[R] P) →ₗ[R]
+      MultilinearMap (RingHom.id R) (fun _ : Fin i => A) (M →ₗ[R] N) →ₗ[R]
+        MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] P) :=
+  LinearMap.mk₂ R (fun G F => G.compSplit F h)
+    (fun _ _ _ => by ext; simp) (fun _ _ _ => by ext; simp)
+    (fun _ _ _ => by ext; simp) (fun _ _ _ => by ext; simp)
+
+@[simp]
+theorem compSplitₗ_apply {i j n : ℕ} (h : i + j = n)
+    (G : MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (N →ₗ[R] P))
+    (F : MultilinearMap (RingHom.id R) (fun _ : Fin i => A) (M →ₗ[R] N)) :
+    compSplitₗ h G F = G.compSplit F h :=
+  (rfl)
 
 section Matrix
 

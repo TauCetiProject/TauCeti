@@ -91,16 +91,14 @@ theorem fixedPointIndex_eq_degree_of_forall_sphere_eq (f : C(U, E)) {x : E} {r :
     exact fun z hz ↦ hfix z hz
   have hball : IsOpen {z : U | dist (z : E) x < r} := isOpen_ball.preimage continuous_subtypeVal
   -- On the open set of points of `U` in the open ball, `g` is the displacement of `f`.
-  let ι : C(U, E) := ⟨(↑), continuous_subtypeVal⟩
-  have hι (z : U) : ι z = z := rfl
   rw [f.fixedPointIndex_eq_localDegree o hE,
-    (o.comap U.isOpenEmbedding').localDegree_congr o hE hE (g := g.comp ι)
+    (o.comap U.isOpenEmbedding').localDegree_congr o hE hE (g := g.comp U.subtypeVal)
       (Filter.eventually_of_mem (hball.mem_nhdsSet.2 hdisp) fun z hz ↦ by
-        simp [g, hι, hπ z (le_of_lt hz)])
+        simp [g, hπ z (le_of_lt hz)])
       fun z hz ↦ by
         have hz' : dist (z : E) x < r := hg z hz
-        simpa [g, hι, hπ z hz'.le] using hz]
-  refine (o.localDegree_comap o hE hE (j := ι) U.isOpenEmbedding' g
+        simpa [g, hπ z hz'.le] using hz]
+  refine (o.localDegree_comap o hE hE (j := U.subtypeVal) U.isOpenEmbedding' g
     fun z hz ↦ ⟨⟨z, hU (le_of_lt (hg z hz))⟩, rfl⟩).trans
     (HomologicalOrientation.localDegree_eq_degree_of_forall_sphere_eq o oS hr
       (fun z hz hgz ↦ (hg z hgz).not_ge (by rwa [dist_eq_norm])) fun v ↦ ?_)

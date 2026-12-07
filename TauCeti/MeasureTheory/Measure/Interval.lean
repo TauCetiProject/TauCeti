@@ -61,6 +61,9 @@ longer windows linearly in their length, and so makes the measure locally finite
   `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_Icc_add_one_le`: a measure on `ℝ`
   whose unit windows `[a, a + 1]` have mass at most `C` gives `[a, a + n]` mass at most
   `(n + 1) * C`, and is locally finite.
+* `MeasureTheory.Measure.measureReal_inter_Iio_add_one`,
+  `MeasureTheory.Measure.measureReal_Iio_add_one`: for a finite measure on `ℕ`, moving the cut from
+  `k` to `k + 1` adds the mass at `k`.
 -/
 
 public section
@@ -372,6 +375,22 @@ theorem isLocallyFiniteMeasure_of_measure_Icc_add_one_le {η : Measure ℝ} {C :
     (hC : ∀ a : ℝ, η (Icc a (a + 1)) ≤ C) : IsLocallyFiniteMeasure η :=
   ⟨fun x ↦ ⟨Icc (x - 2⁻¹) (x - 2⁻¹ + 1), Icc_mem_nhds (by linarith) (by linarith),
     (hC _).trans_lt ENNReal.coe_lt_top⟩⟩
+
+/-- For a finite measure on `ℕ`, moving the cut of `A` from `k` to `k + 1` adds the mass of
+`A ∩ {k}`. -/
+theorem measureReal_inter_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (A : Set ℕ) (k : ℕ) :
+    μ.real (A ∩ Iio (k + 1)) = μ.real (A ∩ Iio k) + μ.real (A ∩ {k}) := by
+  rw [← measureReal_union (Set.disjoint_left.2 fun n h₁ h₂ ↦ by
+    simp only [mem_inter_iff, mem_Iio, mem_singleton_iff] at h₁ h₂; omega) .of_discrete]
+  congr 1
+  ext n
+  simp only [mem_inter_iff, mem_Iio, mem_union, mem_singleton_iff]
+  grind
+
+/-- For a finite measure on `ℕ`, moving the cut from `k` to `k + 1` adds the mass of `{k}`. -/
+theorem measureReal_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (k : ℕ) :
+    μ.real (Iio (k + 1)) = μ.real (Iio k) + μ.real {k} := by
+  simpa using measureReal_inter_Iio_add_one μ univ k
 
 end Measure
 

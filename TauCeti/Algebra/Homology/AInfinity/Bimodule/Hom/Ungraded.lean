@@ -7,6 +7,12 @@ module
 
 public import TauCeti.Algebra.Homology.AInfinity.Bimodule.Ungraded
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Ungraded
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.LinearAlgebra.Multilinear.TensorProduct
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.Homology.AInfinity.Module.Right.Block
+import TauCeti.LinearAlgebra.Multilinear.Comp.Split
 
 /-!
 # Morphisms of ungraded `A∞` bimodules
@@ -55,6 +61,34 @@ for the bimodules themselves. Over DG algebras in characteristic two, morphisms 
   Over DG algebras in characteristic two, homotopies of Tau Ceti's `ℤ`-graded `A∞` bimodule
   morphisms forget to homotopies of this kind
   (`TauCeti.AInfinityBimoduleHom.Homotopy.toUngradedHomotopy`).
+* **Matrices.** For a finite type `X`, the path sums `TauCeti.ungradedMatrixAct` of the components
+  of `f` form a morphism of the matrix bimodules of row vectors `X → M` and `X → M'` over `B` and
+  `Matrix X X A` (`TauCeti.UngradedAInfinityBimoduleHom.matrix`), its relations being those of `f`
+  along each path; the identity goes to the identity, and homotopies go to homotopies
+  (`TauCeti.UngradedAInfinityBimoduleHom.Homotopy.matrix`, with components
+  `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.matrix_map_apply`). Twisted by the coefficient
+  matrix of a type `D` structure, these give the morphisms of box tensor products of type `AA`
+  bimodules with type `D` structures.
+* **Composition.** Over a ring of characteristic two, the composite `g ∘ f` has components
+  `(g ∘ f)_{i,1,j}(b₁, …, bᵢ, m, a₁, …, aⱼ) = ∑ g_{p,1,j-q}(b₁, …, b_p,`
+  `f_{i-p,1,q}(b_{p+1}, …, bᵢ, m, a₁, …, a_q), a_{q+1}, …, aⱼ)`, the composite terms of `g` after
+  `f` (`TauCeti.UngradedAInfinityBimoduleHom.comp`). Its relation with `N` left and `T` right
+  inputs is the sum of the relations of `f` with `N - u` left and `v` right inputs followed by
+  `g`, and of the relations of `g` with `u` left and `T - v` right inputs following `f`: the terms
+  with an operation of `M'` between `f` and `g` occur in both and cancel. Composition is
+  associative and unital, sends strict morphisms to the strict morphism of the composite linear
+  map, and commutes with forgetting the left action. The relations are checked on inputs written as
+  blocks of two sequences (`TauCeti.seqBlock`), as for right modules.
+* **Composites of homotopies with morphisms.** Over a ring of characteristic two, a homotopy `H`
+  between `f` and `g` gives a homotopy between `l ∘ f` and `l ∘ g`
+  (`TauCeti.UngradedAInfinityBimoduleHom.Homotopy.compRight`) and one between `f ∘ l` and `g ∘ l`
+  (`TauCeti.UngradedAInfinityBimoduleHom.Homotopy.compLeft`), whose components are the composite
+  terms of `l` after `H` and of `H` after `l`. Both rest on one identity for arbitrary families of
+  components: the relation of the composite terms of `φ` after `ψ` is the sum of the relations of
+  `ψ` followed by `φ` and of those of `φ` following `ψ`. For a composite of morphisms both vanish;
+  for a composite of a homotopy with a morphism, the defects `f + g` of `H` give the components of
+  the two composites. These operations commute with reversal and concatenation of homotopies and
+  send the zero homotopy to the zero homotopy.
 
 ## Main definitions
 
@@ -68,6 +102,27 @@ for the bimodules themselves. Over DG algebras in characteristic two, morphisms 
   `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.refl`, `symm` and `trans`.
 * `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.toRightModuleHomotopy`: the homotopy of the
   underlying right modules.
+* `TauCeti.UngradedAInfinityBimoduleHom.matrix` and
+  `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.matrix`: the morphism and the homotopy of matrix
+  bimodules.
+* `TauCeti.UngradedAInfinityBimoduleHom.comp`: the composite of two morphisms.
+* `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.compRight`,
+  `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.compLeft`: a homotopy postcomposed and
+  precomposed with a morphism.
+
+## Main results
+
+* `TauCeti.UngradedAInfinityBimoduleHom.comp_map_apply`: the components of a composite.
+* `TauCeti.UngradedAInfinityBimoduleHom.comp_id`, `TauCeti.UngradedAInfinityBimoduleHom.id_comp`
+  and `TauCeti.UngradedAInfinityBimoduleHom.comp_assoc`: composition is unital and associative.
+* `TauCeti.UngradedAInfinityBimoduleHom.toRightModuleHom_comp`: forgetting the left action
+  preserves composition.
+* `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.compRight_map_apply`,
+  `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.compLeft_map_apply`: the components of composites
+  of homotopies with morphisms.
+* `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.trans_compRight`,
+  `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.trans_compLeft`: these composites commute with
+  concatenation of homotopies.
 
 ## References
 
@@ -478,6 +533,638 @@ theorem toRightModuleHomotopy_trans [CharP R 2] (H : Homotopy f g) (H' : Homotop
   simp
 
 end Homotopy
+
+/-! ### Morphisms of matrix bimodules -/
+
+section Matrix
+
+variable (X : Type*) [Fintype X] [DecidableEq X]
+
+/-- The left-hand side of the relations of the path sums of a family of components is the sum,
+over the paths `x₀ → ⋯ → xⱼ = z`, of the left-hand sides of the relations of the family. -/
+private theorem relationLHS_ungradedMatrixAct
+    (F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M')))
+    (i j : ℕ) (b : Fin i → B) (G : Fin j → Matrix X X A) (χ : X → M) (z : X) :
+    relationLHS (Mm.matrix X) (Mm'.matrix X)
+        (fun i j => (ungradedMatrixAct X j).compMultilinearMap (F i j)) i j b G χ z =
+      ∑ x : Fin (j + 1) → X, if x (Fin.last j) = z then
+        relationLHS Mm Mm' F i j b (fun l => G l (x l.castSucc) (x l.succ)) (χ (x 0))
+      else 0 := by
+  have hR : (fun n => (ungradedMatrixAct X n).compMultilinearMap (F i n) b) =
+      fun n => ungradedMatrixAct X n (F i n b) :=
+    funext fun n => LinearMap.compMultilinearMap_apply _ _ b
+  simp only [relationLHS, Pi.add_apply, UngradedAInfinityBimodule.matrix_act,
+    UngradedAInfinityBimodule.matrixAct_def]
+  rw [ungradedBimoduleComp_ungradedMatrixAct, ungradedBimoduleComp_ungradedMatrixAct,
+    ungradedStasheffDiff_left_ungradedMatrixAct, ungradedStasheffMul_left_ungradedMatrixAct, hR,
+    ungradedStasheffDiff_ungradedMatrixAct, ungradedStasheffMul_ungradedMatrixAct]
+  simp only [← sum_add_distrib]
+  refine sum_congr rfl fun x _ => ?_
+  split_ifs <;> simp
+
+/-- The **morphism of matrix bimodules** of a morphism `f` of `A∞` bimodules from `M` to `M'`: on
+the row vectors `X → M`, the component `f_{i,1,j}(b, φ, G₁, …, Gⱼ)` has `z`-component the sum,
+over the paths `x₀ → ⋯ → xⱼ = z` in `X`, of `f_{i,1,j}(b, φ x₀, G₁ x₀ x₁, …, Gⱼ xⱼ₋₁ xⱼ)`
+(`TauCeti.UngradedAInfinityBimoduleHom.matrix_map_apply`). It is a morphism between the matrix
+bimodules over `B` and `Matrix X X A` (`TauCeti.UngradedAInfinityBimodule.matrix`), its relations
+being those of `f` along each path. -/
+noncomputable def matrix (f : UngradedAInfinityBimoduleHom Mm Mm') :
+    UngradedAInfinityBimoduleHom (Mm.matrix X) (Mm'.matrix X) where
+  map i j := (ungradedMatrixAct X j).compMultilinearMap (f.map i j)
+  -- The field `stasheff` is by definition `relationLHS` of the components.
+  stasheff i j b G χ := funext fun z => (relationLHS_ungradedMatrixAct X f.map i j b G χ z).trans
+    (sum_eq_zero fun x _ => by split_ifs; exacts [f.stasheff i j b _ _, rfl])
+
+@[simp]
+theorem matrix_map (f : UngradedAInfinityBimoduleHom Mm Mm') (i j : ℕ) :
+    (f.matrix X).map i j = (ungradedMatrixAct X j).compMultilinearMap (f.map i j) :=
+  (rfl)
+
+/-- The `z`-component of `f_{i,1,j}(b, φ, G₁, …, Gⱼ)` in the morphism of matrix bimodules is the
+sum over the paths `x₀ → ⋯ → xⱼ = z` of `f_{i,1,j}(b, φ x₀, G₁ x₀ x₁, …, Gⱼ xⱼ₋₁ xⱼ)`. -/
+theorem matrix_map_apply (f : UngradedAInfinityBimoduleHom Mm Mm') (i j : ℕ) (b : Fin i → B)
+    (G : Fin j → Matrix X X A) (φ : X → M) (z : X) :
+    (f.matrix X).map i j b G φ z = ∑ x : Fin (j + 1) → X,
+      if x (Fin.last j) = z then f.map i j b (fun l => G l (x l.castSucc) (x l.succ)) (φ (x 0))
+      else 0 := by
+  rw [matrix_map, LinearMap.compMultilinearMap_apply, ungradedMatrixAct_apply]
+
+/-- If the component `f_{i,1,j}` of `f` vanishes, so does that of the morphism of matrix
+bimodules. -/
+theorem matrix_map_eq_zero_of_map_eq_zero (f : UngradedAInfinityBimoduleHom Mm Mm') {i j : ℕ}
+    (h : f.map i j = 0) : (f.matrix X).map i j = 0 := by
+  rw [matrix_map, h, LinearMap.compMultilinearMap_zero]
+
+/-- The morphism of matrix bimodules of the identity is the identity. -/
+@[simp]
+theorem matrix_id [CharP R 2] : (id Mm).matrix X = id (Mm.matrix X) := by
+  refine UngradedAInfinityBimoduleHom.ext (funext fun i => funext fun j => MultilinearMap.ext
+    fun b => MultilinearMap.ext fun G => LinearMap.ext fun φ => funext fun z => ?_)
+  rw [matrix_map_apply]
+  rcases i with _ | i
+  · rcases j with _ | j
+    · rw [Fintype.sum_eq_single (fun _ => z) fun x hx => ite_eq_right fun h =>
+        hx (funext fun t => by rw [Fin.fin_one_eq_zero t]; exact h), ite_eq_left rfl,
+        id_map_zero_zero, id_map_zero_zero]
+    · simp
+  · simp
+
+/-- The **homotopy of matrix bimodules** of a homotopy `H` between morphisms `f` and `g`: its
+components are the path sums of those of `H`, and it is a homotopy between the morphisms of
+matrix bimodules of `f` and `g`. -/
+noncomputable def Homotopy.matrix {f g : UngradedAInfinityBimoduleHom Mm Mm'} (H : Homotopy f g) :
+    Homotopy (f.matrix X) (g.matrix X) where
+  map i j := (ungradedMatrixAct X j).compMultilinearMap (H.map i j)
+  -- The field `stasheff` is by definition `relationLHS` of the components.
+  stasheff i j b G χ := funext fun z =>
+    (relationLHS_ungradedMatrixAct X H.map i j b G χ z).trans <| by
+    rw [Pi.add_apply, matrix_map_apply, matrix_map_apply, ← sum_add_distrib]
+    refine sum_congr rfl fun x _ => ?_
+    split_ifs
+    · exact H.stasheff i j b _ _
+    · rw [add_zero]
+
+@[simp]
+theorem Homotopy.matrix_map {f g : UngradedAInfinityBimoduleHom Mm Mm'} (H : Homotopy f g)
+    (i j : ℕ) : (H.matrix X).map i j = (ungradedMatrixAct X j).compMultilinearMap (H.map i j) :=
+  (rfl)
+
+/-- The `z`-component of `h_{i,1,j}(b, φ, G₁, …, Gⱼ)` in the homotopy of matrix bimodules is the
+sum over the paths `x₀ → ⋯ → xⱼ = z` of `h_{i,1,j}(b, φ x₀, G₁ x₀ x₁, …, Gⱼ xⱼ₋₁ xⱼ)`. -/
+theorem Homotopy.matrix_map_apply {f g : UngradedAInfinityBimoduleHom Mm Mm'} (H : Homotopy f g)
+    (i j : ℕ) (b : Fin i → B) (G : Fin j → Matrix X X A) (φ : X → M) (z : X) :
+    (H.matrix X).map i j b G φ z = ∑ x : Fin (j + 1) → X,
+      if x (Fin.last j) = z then H.map i j b (fun l => G l (x l.castSucc) (x l.succ)) (φ (x 0))
+      else 0 := by
+  rw [Homotopy.matrix_map, LinearMap.compMultilinearMap_apply, ungradedMatrixAct_apply]
+
+/-- If the component `h_{i,1,j}` of `H` vanishes, so does that of the homotopy of matrix
+bimodules. -/
+theorem Homotopy.matrix_map_eq_zero_of_map_eq_zero {f g : UngradedAInfinityBimoduleHom Mm Mm'}
+    (H : Homotopy f g) {i j : ℕ} (h : H.map i j = 0) : (H.matrix X).map i j = 0 := by
+  rw [Homotopy.matrix_map, h, LinearMap.compMultilinearMap_zero]
+
+end Matrix
+
+/-! ### Composition -/
+
+section Comp
+
+/-! The relations of a composite are checked on inputs written as blocks `bᵢ, …, bᵢ₊ₛ₋₁` and
+`aₖ, …, aₖ₊ₜ₋₁` of two sequences `b : ℕ → B` and `a : ℕ → A` (`TauCeti.seqBlock`). Splitting the
+inputs on either side then only moves the endpoints of blocks, and the arities of the components
+become natural numbers on which no tuple depends. -/
+
+variable {N P : Type*} [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
+
+/-- The component `φ_{s,1,t}` of a family on the block of length `s` of `b` starting at `bᵢ` and the
+block of length `t` of `a` starting at `aₖ`. -/
+private def blockOp
+    (φ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] N)))
+    (b : ℕ → B) (i s : ℕ) (a : ℕ → A) (k t : ℕ) : M →ₗ[R] N :=
+  φ s t (seqBlock b i s) (seqBlock a k t)
+
+/-- The composite terms of a relation on blocks. -/
+private theorem ungradedBimoduleComp_seqBlock
+    (φ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (N →ₗ[R] P)))
+    (ψ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] N)))
+    (b : ℕ → B) (i s : ℕ) (a : ℕ → A) (k t : ℕ) (m : M) :
+    ungradedBimoduleComp φ ψ s t (seqBlock b i s) (seqBlock a k t) m =
+      ∑ p ∈ range (s + 1), ∑ q ∈ range (t + 1),
+        blockOp φ b i p a (k + q) (t - q) (blockOp ψ b (i + p) (s - p) a k q m) := by
+  rw [ungradedBimoduleComp_def, ← Fin.sum_univ_eq_sum_range]
+  refine sum_congr rfl fun p _ => ?_
+  rw [← Fin.sum_univ_eq_sum_range]
+  refine sum_congr rfl fun q _ => ?_
+  have h₁ : (fun l : Fin p => seqBlock b i s ⟨l, by have := l.isLt; have := p.isLt; omega⟩) =
+      seqBlock b i p := funext fun l => by simp
+  have h₂ : (fun l : Fin (t - q) => seqBlock a k t ⟨q + l, by have := l.isLt; omega⟩) =
+      seqBlock a (k + q) (t - q) := funext fun l => by simp [add_assoc]
+  have h₃ : (fun l : Fin (s - p) => seqBlock b i s ⟨p + l, by have := l.isLt; omega⟩) =
+      seqBlock b (i + p) (s - p) := funext fun l => by simp [add_assoc]
+  have h₄ : (fun l : Fin q => seqBlock a k t ⟨l, by have := l.isLt; have := q.isLt; omega⟩) =
+      seqBlock a k q := funext fun l => by simp
+  rw [h₁, h₂, h₃, h₄, blockOp, blockOp]
+
+/-- **Regrouping three nested components.** The sum over the ways of applying `χ`, then `ψ` and
+then `φ` to blocks, written by first splitting the inputs of `χ` from those of `φ ∘ ψ`, equals the
+same sum written by first splitting the inputs of `ψ ∘ χ` from those of `φ`. This is the
+reindexing behind associativity and the relation of a composite. -/
+private theorem sum_blockOp_blockOp_blockOp_comm {Q : Type*} [AddCommGroup Q] [Module R Q]
+    (φ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (P →ₗ[R] Q)))
+    (ψ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (N →ₗ[R] P)))
+    (χ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] N)))
+    (b : ℕ → B) (a : ℕ → A) (n t : ℕ) (m : M) :
+    ∑ s ∈ range (n + 1), ∑ q ∈ range (t + 1), ∑ k ∈ range (s + 1), ∑ r ∈ range (t - q + 1),
+        blockOp φ b 0 k a (q + r) (t - q - r)
+          (blockOp ψ b k (s - k) a q r (blockOp χ b s (n - s) a 0 q m)) =
+      ∑ k ∈ range (n + 1), ∑ v ∈ range (t + 1), ∑ j ∈ range (n - k + 1), ∑ q ∈ range (v + 1),
+        blockOp φ b 0 k a v (t - v)
+          (blockOp ψ b k j a q (v - q) (blockOp χ b (k + j) (n - k - j) a 0 q m)) := by
+  rw [sum_range_succ_sum_range_succ_sum_range_succ_sum_range_succ_comm]
+  refine sum_congr rfl fun k _ => sum_congr rfl fun v _ => sum_congr rfl fun j _ =>
+    sum_congr rfl fun q hq => ?_
+  simp only [Nat.sub_sub, Nat.add_sub_cancel' (mem_range_succ_iff.mp hq), Nat.add_sub_cancel_left]
+
+variable {M'' : Type*} [AddCommGroup M''] [Module R M''] {Mm : UngradedAInfinityBimodule dB dA M}
+  {Mm' : UngradedAInfinityBimodule dB dA M'} {Mm'' : UngradedAInfinityBimodule dB dA M''}
+
+/-- The left-hand side of a relation on blocks, with the arities and positions of all its
+terms. -/
+private theorem relationLHS_seqBlock
+    (F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M')))
+    (b : ℕ → B) (i s : ℕ) (a : ℕ → A) (k t : ℕ) (m : M) :
+    relationLHS Mm Mm' F s t (seqBlock b i s) (seqBlock a k t) m =
+      ∑ p ∈ range (s + 1), ∑ q ∈ range (t + 1),
+          blockOp F b i p a (k + q) (t - q) (blockOp Mm.act b (i + p) (s - p) a k q m) +
+        ∑ p ∈ range (s + 1), ∑ q ∈ range (t + 1),
+          blockOp Mm'.act b i p a (k + q) (t - q) (blockOp F b (i + p) (s - p) a k q m) +
+        ∑ l ∈ range s, blockOp F (Function.update b (i + l) (dB (b (i + l)))) i s a k t m +
+        ∑ l ∈ range (s - 1), blockOp F (seqContract b (i + l)) i (s - 1) a k t m +
+        ∑ l ∈ range t, blockOp F b i s (Function.update a (k + l) (dA (a (k + l)))) k t m +
+        ∑ l ∈ range (t - 1), blockOp F b i s (seqContract a (k + l)) k (t - 1) m := by
+  rw [relationLHS, ungradedBimoduleComp_seqBlock, ungradedBimoduleComp_seqBlock,
+    ungradedStasheffDiff_seqBlock, ungradedStasheffMul_seqBlock, ungradedStasheffDiff_seqBlock,
+    ungradedStasheffMul_seqBlock]
+  simp only [LinearMap.sum_apply, ungradedBimoduleLeftFamily_apply, ← blockOp.eq_1]
+
+/-- The relation of a morphism, through `relationLHS`, which is by definition the left-hand side of
+the field `TauCeti.UngradedAInfinityBimoduleHom.stasheff`. -/
+private theorem relationLHS_eq_zero (f : UngradedAInfinityBimoduleHom Mm Mm') (i j : ℕ)
+    (b : Fin i → B) (a : Fin j → A) (m : M) : relationLHS Mm Mm' f.map i j b a m = 0 :=
+  f.stasheff i j b a m
+
+/-- The composite terms of two families `φ` after `ψ`: the component with `i` left and `j` right
+inputs is the sum over the splits of the left inputs after the `p`-th and of the right inputs after
+the `q`-th of `φ_{p,1,j-q}(b₁, …, b_p, ψ_{i-p,1,q}(b_{p+1}, …, bᵢ, m, a₁, …, a_q), a_{q+1}, …, aⱼ)`.
+These are the components of composites of morphisms and of composites of homotopies with
+morphisms. -/
+private noncomputable def compMap
+    (φ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M' →ₗ[R] M'')))
+    (ψ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M'))) (i j : ℕ) :
+    MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M'')) :=
+  ∑ p : Fin (i + 1), ∑ q : Fin (j + 1),
+    ((TensorProduct.lift (MultilinearMap.compSplitₗ (by omega : (q : ℕ) + (j - q) = j)))
+      |>.compMultilinearMap ((φ p (j - q)).domCoprod (ψ (i - p) q))).domDomCongr
+      (finSumFinEquiv.trans (finCongr (by omega : (p : ℕ) + (i - p) = i)))
+
+private theorem compMap_apply
+    (φ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M' →ₗ[R] M'')))
+    (ψ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M')))
+    (i j : ℕ) (b : Fin i → B) (a : Fin j → A) (m : M) :
+    compMap φ ψ i j b a m = ungradedBimoduleComp φ ψ i j b a m := by
+  simp only [compMap, _root_.sum_apply, LinearMap.sum_apply, MultilinearMap.domDomCongr_apply,
+    LinearMap.compMultilinearMap_apply, MultilinearMap.domCoprod_apply, TensorProduct.lift.tmul,
+    MultilinearMap.compSplitₗ_apply, MultilinearMap.compSplit_apply, ungradedBimoduleComp_def,
+    Equiv.trans_apply, finSumFinEquiv_apply_left, finSumFinEquiv_apply_right, finCongr_apply]
+  -- `Fin.cast _ (Fin.castAdd _ l)` and `Fin.cast _ (Fin.natAdd _ l)` are `⟨l, _⟩` and `⟨p + l, _⟩`
+  -- by definition.
+  rfl
+
+private theorem blockOp_compMap
+    (φ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M' →ₗ[R] M'')))
+    (ψ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M')))
+    (b : ℕ → B) (i s : ℕ) (a : ℕ → A) (k t : ℕ) (m : M) :
+    blockOp (compMap φ ψ) b i s a k t m =
+      ∑ p ∈ range (s + 1), ∑ q ∈ range (t + 1),
+        blockOp φ b i p a (k + q) (t - q) (blockOp ψ b (i + p) (s - p) a k q m) := by
+  rw [blockOp, compMap_apply, ungradedBimoduleComp_seqBlock]
+
+variable (φ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+    (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M' →ₗ[R] M'')))
+  (ψ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+    (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M')))
+  (b : ℕ → B) (a : ℕ → A) (N T : ℕ) (m : M)
+
+/-- The terms of the relation of a composite in which an operation of `M` is followed by the
+composite are those of the relations of `ψ` followed by `φ`. -/
+private theorem sum_blockOp_compMap_act :
+    ∑ p ∈ range (N + 1), ∑ q ∈ range (T + 1),
+        blockOp (compMap φ ψ) b 0 p a q (T - q) (blockOp Mm.act b p (N - p) a 0 q m) =
+      ∑ u ∈ range (N + 1), ∑ v ∈ range (T + 1), blockOp φ b 0 u a v (T - v)
+        (∑ p ∈ range (N - u + 1), ∑ q ∈ range (v + 1),
+          blockOp ψ b u p a q (v - q) (blockOp Mm.act b (u + p) (N - u - p) a 0 q m)) := by
+  simp only [blockOp_compMap, zero_add, map_sum]
+  exact sum_blockOp_blockOp_blockOp_comm φ ψ Mm.act b a N T m
+
+/-- The terms of the relation of a composite in which the composite is followed by an operation
+of `M''` are those of the relations of `φ` following `ψ`. -/
+private theorem sum_act_blockOp_compMap :
+    ∑ p ∈ range (N + 1), ∑ q ∈ range (T + 1),
+        blockOp Mm''.act b 0 p a q (T - q) (blockOp (compMap φ ψ) b p (N - p) a 0 q m) =
+      ∑ u ∈ range (N + 1), ∑ v ∈ range (T + 1), ∑ p ∈ range (u + 1), ∑ q ∈ range (T - v + 1),
+        blockOp Mm''.act b 0 p a (v + q) (T - v - q)
+          (blockOp φ b p (u - p) a v q (blockOp ψ b u (N - u) a 0 v m)) := by
+  simp only [blockOp_compMap, zero_add, map_sum]
+  exact (sum_blockOp_blockOp_blockOp_comm Mm''.act φ ψ b a N T m).symm
+
+/-- The terms with an operation of `M'` between `ψ` and `φ`, which occur both in the relations of
+`ψ` followed by `φ` and in those of `φ` following `ψ`. -/
+private theorem sum_blockOp_act_blockOp :
+    ∑ u ∈ range (N + 1), ∑ v ∈ range (T + 1), blockOp φ b 0 u a v (T - v)
+        (∑ p ∈ range (N - u + 1), ∑ q ∈ range (v + 1),
+          blockOp Mm'.act b u p a q (v - q) (blockOp ψ b (u + p) (N - u - p) a 0 q m)) =
+      ∑ u ∈ range (N + 1), ∑ v ∈ range (T + 1), ∑ p ∈ range (u + 1), ∑ q ∈ range (T - v + 1),
+        blockOp φ b 0 p a (v + q) (T - v - q)
+          (blockOp Mm'.act b p (u - p) a v q (blockOp ψ b u (N - u) a 0 v m)) := by
+  simp only [map_sum]
+  exact (sum_blockOp_blockOp_blockOp_comm φ Mm'.act ψ b a N T m).symm
+
+/-- The differential terms of a composite in the left inputs split into those of `ψ` and those of
+`φ`. -/
+private theorem sum_blockOp_compMap_update_left :
+    ∑ l ∈ range N, blockOp (compMap φ ψ) (Function.update b l (dB (b l))) 0 N a 0 T m =
+      ∑ u ∈ range (N + 1), ∑ v ∈ range (T + 1), blockOp φ b 0 u a v (T - v)
+          (∑ l ∈ range (N - u),
+            blockOp ψ (Function.update b (u + l) (dB (b (u + l)))) u (N - u) a 0 v m) +
+        ∑ u ∈ range (N + 1), ∑ v ∈ range (T + 1), ∑ l ∈ range u,
+          blockOp φ (Function.update b l (dB (b l))) 0 u a v (T - v)
+            (blockOp ψ b u (N - u) a 0 v m) := by
+  simp only [blockOp_compMap, zero_add]
+  rw [sum_comm, ← sum_add_distrib]
+  refine sum_congr rfl fun u hu => ?_
+  rw [sum_comm, ← sum_add_distrib]
+  refine sum_congr rfl fun v _ => ?_
+  rw [map_sum, ← sum_range_add_sum_Ico _ (mem_range_succ_iff.mp hu), sum_Ico_eq_sum_range,
+    add_comm]
+  congr 1
+  · refine sum_congr rfl fun l _ => ?_
+    simp only [blockOp, seqBlock_update_of_le _ (by omega : 0 + u ≤ u + l)]
+  · refine sum_congr rfl fun l hl => ?_
+    simp only [blockOp, seqBlock_update_of_lt (N - u) _ (mem_range.mp hl)]
+
+/-- The product terms of a composite in the left inputs split into those of `ψ` and those of
+`φ`. -/
+private theorem sum_blockOp_compMap_contract_left :
+    ∑ l ∈ range (N - 1), blockOp (compMap φ ψ) (seqContract b l) 0 (N - 1) a 0 T m =
+      ∑ u ∈ range (N + 1), ∑ v ∈ range (T + 1), blockOp φ b 0 u a v (T - v)
+          (∑ l ∈ range (N - u - 1), blockOp ψ (seqContract b (u + l)) u (N - u - 1) a 0 v m) +
+        ∑ u ∈ range (N + 1), ∑ v ∈ range (T + 1), ∑ l ∈ range (u - 1),
+          blockOp φ (seqContract b l) 0 (u - 1) a v (T - v)
+            (blockOp ψ b u (N - u) a 0 v m) := by
+  cases N with
+  | zero => simp
+  | succ n =>
+    rw [sum_range_succ _ (n + 1), sum_range_succ' _ (n + 1)]
+    simp only [Nat.add_sub_cancel, Nat.sub_self, Nat.zero_sub, range_zero, sum_empty, map_zero,
+      sum_const_zero, add_zero, Nat.add_sub_add_right, blockOp_compMap, zero_add,
+      show ∀ k, n + 1 - k - 1 = n - k by omega]
+    rw [sum_comm, ← sum_add_distrib]
+    refine sum_congr rfl fun u hu => ?_
+    rw [sum_comm, ← sum_add_distrib]
+    refine sum_congr rfl fun v _ => ?_
+    rw [map_sum, ← sum_range_add_sum_Ico _ (mem_range_succ_iff.mp hu), sum_Ico_eq_sum_range,
+      add_comm]
+    congr 1
+    · refine sum_congr rfl fun l _ => ?_
+      simp only [blockOp, seqBlock_seqContract_of_le (by omega : 0 + u ≤ u + l)]
+    · refine sum_congr rfl fun l hl => ?_
+      simp only [blockOp, seqBlock_seqContract_of_lt (n - u) (mem_range.mp hl)]
+
+/-- The differential terms of a composite in the right inputs split into those of `ψ` and those
+of `φ`. -/
+private theorem sum_blockOp_compMap_update_right :
+    ∑ l ∈ range T, blockOp (compMap φ ψ) b 0 N (Function.update a l (dA (a l))) 0 T m =
+      ∑ u ∈ range (N + 1), ∑ v ∈ range (T + 1), blockOp φ b 0 u a v (T - v)
+          (∑ l ∈ range v, blockOp ψ b u (N - u) (Function.update a l (dA (a l))) 0 v m) +
+        ∑ u ∈ range (N + 1), ∑ v ∈ range (T + 1), ∑ l ∈ range (T - v),
+          blockOp φ b 0 u (Function.update a (v + l) (dA (a (v + l)))) v (T - v)
+            (blockOp ψ b u (N - u) a 0 v m) := by
+  simp only [blockOp_compMap, zero_add]
+  rw [sum_comm, ← sum_add_distrib]
+  refine sum_congr rfl fun u _ => ?_
+  rw [sum_comm, ← sum_add_distrib]
+  refine sum_congr rfl fun v hv => ?_
+  rw [map_sum, ← sum_range_add_sum_Ico _ (mem_range_succ_iff.mp hv), sum_Ico_eq_sum_range]
+  congr 1
+  · refine sum_congr rfl fun l hl => ?_
+    simp only [blockOp, seqBlock_update_of_lt (T - v) _ (mem_range.mp hl)]
+  · refine sum_congr rfl fun l _ => ?_
+    simp only [blockOp, seqBlock_update_of_le _ (by omega : 0 + v ≤ v + l)]
+
+/-- The product terms of a composite in the right inputs split into those of `ψ` and those of
+`φ`. -/
+private theorem sum_blockOp_compMap_contract_right :
+    ∑ l ∈ range (T - 1), blockOp (compMap φ ψ) b 0 N (seqContract a l) 0 (T - 1) m =
+      ∑ u ∈ range (N + 1), ∑ v ∈ range (T + 1), blockOp φ b 0 u a v (T - v)
+          (∑ l ∈ range (v - 1), blockOp ψ b u (N - u) (seqContract a l) 0 (v - 1) m) +
+        ∑ u ∈ range (N + 1), ∑ v ∈ range (T + 1), ∑ l ∈ range (T - v - 1),
+          blockOp φ b 0 u (seqContract a (v + l)) v (T - v - 1)
+            (blockOp ψ b u (N - u) a 0 v m) := by
+  simp only [blockOp_compMap, zero_add]
+  rw [sum_comm, ← sum_add_distrib]
+  refine sum_congr rfl fun u _ => ?_
+  cases T with
+  | zero => simp
+  | succ t =>
+    rw [sum_range_succ' _ (t + 1), sum_range_succ _ (t + 1)]
+    simp only [Nat.add_sub_cancel, Nat.sub_self, Nat.zero_sub, range_zero, sum_empty, map_zero,
+      add_zero, Nat.add_sub_add_right, show ∀ k, t + 1 - k - 1 = t - k by omega]
+    rw [sum_comm, ← sum_add_distrib]
+    refine sum_congr rfl fun q hq => ?_
+    rw [map_sum, ← sum_range_add_sum_Ico _ (mem_range_succ_iff.mp hq), sum_Ico_eq_sum_range]
+    congr 1
+    · refine sum_congr rfl fun l hl => ?_
+      simp only [blockOp, seqBlock_seqContract_of_lt (t - q) (mem_range.mp hl)]
+    · refine sum_congr rfl fun l _ => ?_
+      simp only [blockOp, seqBlock_seqContract_of_le (by omega : 0 + q ≤ q + l)]
+
+/-- **The relation of a composite family.** On blocks, the left-hand side of the relation of
+`φ ∘ ψ` with `N` left and `T` right inputs is the sum of the left-hand sides of the relations of
+`ψ` with `N - u` left and `v` right inputs followed by `φ`, and of those of `φ` with `u` left and
+`T - v` right inputs following `ψ`, for `u ≤ N` and `v ≤ T`. The terms with an operation of `M'`
+between `ψ` and `φ` occur in both and cancel in characteristic two. -/
+private theorem relationLHS_compMap_seqBlock [CharP R 2] :
+    relationLHS Mm Mm'' (compMap φ ψ) N T (seqBlock b 0 N) (seqBlock a 0 T) m =
+      ∑ u ∈ range (N + 1), ∑ v ∈ range (T + 1), blockOp φ b 0 u a v (T - v)
+          (relationLHS Mm Mm' ψ (N - u) v (seqBlock b u (N - u)) (seqBlock a 0 v) m) +
+        ∑ u ∈ range (N + 1), ∑ v ∈ range (T + 1), relationLHS Mm' Mm'' φ u (T - v)
+          (seqBlock b 0 u) (seqBlock a v (T - v)) (blockOp ψ b u (N - u) a 0 v m) := by
+  simp only [relationLHS_seqBlock, zero_add]
+  -- Regroup each family of terms as terms of the relations of `ψ` and of `φ`.
+  rw [sum_blockOp_compMap_act, sum_act_blockOp_compMap, sum_blockOp_compMap_update_left,
+    sum_blockOp_compMap_contract_left, sum_blockOp_compMap_update_right,
+    sum_blockOp_compMap_contract_right]
+  simp only [map_add, sum_add_distrib]
+  rw [sum_blockOp_act_blockOp]
+  -- The terms common to both families of relations cancel.
+  generalize ∑ u ∈ range (N + 1), ∑ v ∈ range (T + 1), ∑ p ∈ range (u + 1),
+    ∑ q ∈ range (T - v + 1), blockOp φ b 0 p a (v + q) (T - v - q)
+      (blockOp Mm'.act b p (u - p) a v q (blockOp ψ b u (N - u) a 0 v m)) = c
+  linear_combination (norm := abel) -add_self_eq_zero_of_charTwo R c
+
+variable (g : UngradedAInfinityBimoduleHom Mm' Mm'') (f : UngradedAInfinityBimoduleHom Mm Mm')
+
+/-- The relations of a composite: on blocks, the relation of `g ∘ f` with `N` left and `T` right
+inputs is the sum of the relations of `f` followed by `g` and of the relations of `g` following
+`f` (`relationLHS_compMap_seqBlock`), all of which vanish. -/
+private theorem compMap_stasheff [CharP R 2] (N T : ℕ) (b : Fin N → B) (a : Fin T → A) (m : M) :
+    relationLHS Mm Mm'' (compMap g.map f.map) N T b a m = 0 := by
+  obtain ⟨b, rfl⟩ := exists_eq_seqBlock b
+  obtain ⟨a, rfl⟩ := exists_eq_seqBlock a
+  rw [relationLHS_compMap_seqBlock, sum_eq_zero fun u _ => sum_eq_zero fun v _ => by
+      rw [relationLHS_eq_zero f, map_zero],
+    sum_eq_zero fun u _ => sum_eq_zero fun v _ => relationLHS_eq_zero g _ _ _ _ _, add_zero]
+
+/-- The **composite** `g ∘ f` of morphisms of ungraded `A∞` bimodules, over a ring of
+characteristic two. Its component `(g ∘ f)_{i,1,j}(b₁, …, bᵢ, m, a₁, …, aⱼ)` is the sum over
+`p ≤ i` and `q ≤ j` of
+`g_{p,1,j-q}(b₁, …, b_p, f_{i-p,1,q}(b_{p+1}, …, bᵢ, m, a₁, …, a_q), a_{q+1}, …, aⱼ)`, the composite
+terms `TauCeti.ungradedBimoduleComp` of `g` after `f`
+(`TauCeti.UngradedAInfinityBimoduleHom.comp_map_apply`). -/
+noncomputable def comp [CharP R 2] (g : UngradedAInfinityBimoduleHom Mm' Mm'')
+    (f : UngradedAInfinityBimoduleHom Mm Mm') : UngradedAInfinityBimoduleHom Mm Mm'' where
+  map := compMap g.map f.map
+  -- The field `stasheff` is by definition `relationLHS` of the components.
+  stasheff := compMap_stasheff g f
+
+/-- The components of a composite are the composite terms of `g` after `f`. -/
+theorem comp_map_apply [CharP R 2] (i j : ℕ) (b : Fin i → B) (a : Fin j → A) (m : M) :
+    (g.comp f).map i j b a m = ungradedBimoduleComp g.map f.map i j b a m :=
+  compMap_apply g.map f.map i j b a m
+
+/-- The component of a composite with no algebra inputs is the composite of the components with
+no algebra inputs. -/
+@[simp]
+theorem comp_map_zero_zero [CharP R 2] (b : Fin 0 → B) (a : Fin 0 → A) (m : M) :
+    (g.comp f).map 0 0 b a m = g.map 0 0 b a (f.map 0 0 b a m) := by
+  rw [comp_map_apply, ungradedBimoduleComp_zero_left, Fin.sum_univ_one]
+  -- The empty tuples of inputs are identified by `congr!` as elements of subsingletons.
+  congr!
+
+/-- The composite with the identity on the source is the morphism itself. -/
+@[simp]
+theorem comp_id [CharP R 2] : f.comp (id Mm) = f := by
+  ext i j b a m
+  exact (comp_map_apply f (id Mm) i j b a m).trans
+    (ungradedBimoduleComp_strictMap_right LinearMap.id f.map i j b a m)
+
+/-- The composite with the identity on the target is the morphism itself. -/
+@[simp]
+theorem id_comp [CharP R 2] : (id Mm'').comp g = g := by
+  ext i j b a m
+  exact (comp_map_apply (id Mm'') g i j b a m).trans
+    (ungradedBimoduleComp_strictMap_left LinearMap.id g.map i j b a m)
+
+/-- The composite of strict morphisms is the strict morphism of the composite linear map. -/
+@[simp]
+theorem ofLinearMap_comp_ofLinearMap [CharP R 2] (L : M →ₗ[R] M') (L' : M' →ₗ[R] M'')
+    (hL : ∀ i j b a m, L (Mm.act i j b a m) = Mm'.act i j b a (L m))
+    (hL' : ∀ i j b a m, L' (Mm'.act i j b a m) = Mm''.act i j b a (L' m)) :
+    (ofLinearMap Mm' Mm'' L' hL').comp (ofLinearMap Mm Mm' L hL) =
+      ofLinearMap Mm Mm'' (L' ∘ₗ L) fun i j b a m => by
+        simp only [LinearMap.comp_apply, hL, hL'] := by
+  ext i j b a m
+  rw [comp_map_apply]
+  refine (ungradedBimoduleComp_strictMap_right L _ i j b a m).trans ?_
+  by_cases h : i + j = 0
+  · obtain ⟨rfl, rfl⟩ : i = 0 ∧ j = 0 := by omega
+    simp only [ofLinearMap_map_zero_zero, LinearMap.comp_apply]
+  · rw [ofLinearMap_map_eq_zero L' hL' h, ofLinearMap_map_eq_zero _ _ h]
+    simp only [zero_apply, LinearMap.zero_apply]
+
+private theorem blockOp_comp [CharP R 2] {Q Q' : Type*} [AddCommGroup Q] [Module R Q]
+    [AddCommGroup Q'] [Module R Q'] {Mq : UngradedAInfinityBimodule dB dA Q}
+    {Mq' : UngradedAInfinityBimodule dB dA Q'} (g : UngradedAInfinityBimoduleHom Mq Mq')
+    (f : UngradedAInfinityBimoduleHom Mm Mq) (b : ℕ → B)
+    (i s : ℕ) (a : ℕ → A) (k t : ℕ) (m : M) :
+    blockOp (g.comp f).map b i s a k t m =
+      ∑ p ∈ range (s + 1), ∑ q ∈ range (t + 1),
+        blockOp g.map b i p a (k + q) (t - q) (blockOp f.map b (i + p) (s - p) a k q m) :=
+  blockOp_compMap g.map f.map b i s a k t m
+
+/-- Composition of morphisms is associative. -/
+@[simp]
+theorem comp_assoc [CharP R 2] {Q : Type*} [AddCommGroup Q] [Module R Q]
+    {Mq : UngradedAInfinityBimodule dB dA Q} (h : UngradedAInfinityBimoduleHom Mm'' Mq) :
+    (h.comp g).comp f = h.comp (g.comp f) := by
+  ext N T b a m
+  obtain ⟨b, rfl⟩ := exists_eq_seqBlock b
+  obtain ⟨a, rfl⟩ := exists_eq_seqBlock a
+  rw [comp_map_apply, comp_map_apply, ungradedBimoduleComp_seqBlock,
+    ungradedBimoduleComp_seqBlock]
+  simp only [blockOp_comp, zero_add, map_sum]
+  exact sum_blockOp_blockOp_blockOp_comm h.map g.map f.map b a N T m
+
+/-- The morphism of right modules of a composite is the composite of the morphisms of right
+modules: the components with no left input of `g ∘ f` only involve those of `g` and `f`. -/
+@[simp]
+theorem toRightModuleHom_comp [CharP R 2] :
+    (g.comp f).toRightModuleHom = g.toRightModuleHom.comp f.toRightModuleHom := by
+  ext n a m
+  rw [toRightModuleHom_map, comp_map_apply, ungradedBimoduleComp_zero_left,
+    UngradedAInfinityRightModuleHom.comp_map_apply]
+  simp only [toRightModuleHom_map]
+
+end Comp
+
+/-! ### Composites of homotopies with morphisms -/
+
+section HomotopyComp
+
+variable {L M'' : Type*} [AddCommGroup L] [Module R L] [AddCommGroup M''] [Module R M'']
+  {Ml : UngradedAInfinityBimodule dB dA L} {Mm : UngradedAInfinityBimodule dB dA M}
+  {Mm' : UngradedAInfinityBimodule dB dA M'} {Mm'' : UngradedAInfinityBimodule dB dA M''}
+
+namespace Homotopy
+
+variable {f g k : UngradedAInfinityBimoduleHom Mm Mm'}
+
+/-- **Postcomposing a homotopy with a morphism**, over a ring of characteristic two. A homotopy `H`
+between `f` and `g` gives a homotopy between `l ∘ f` and `l ∘ g`, with the composite terms
+`TauCeti.ungradedBimoduleComp` of `l` after `H` as components
+(`TauCeti.UngradedAInfinityBimoduleHom.Homotopy.compRight_map_apply`). -/
+noncomputable def compRight [CharP R 2] (H : Homotopy f g)
+    (l : UngradedAInfinityBimoduleHom Mm' Mm'') : Homotopy (l.comp f) (l.comp g) where
+  map := compMap l.map H.map
+  stasheff N T b a m := by
+    obtain ⟨b, rfl⟩ := exists_eq_seqBlock b
+    obtain ⟨a, rfl⟩ := exists_eq_seqBlock a
+    -- The field `stasheff` is by definition `relationLHS` of the components.
+    change relationLHS Mm Mm'' (compMap l.map H.map) N T _ _ m = _
+    -- On blocks, the relation is the sum of the relations of `H` followed by `l`, whose defects
+    -- give the components of `l ∘ f` and `l ∘ g`, and of the relations of `l` following `H`,
+    -- which vanish.
+    rw [relationLHS_compMap_seqBlock,
+      sum_eq_zero fun u _ => sum_eq_zero fun v _ => relationLHS_eq_zero l _ _ _ _ _, add_zero,
+      comp_map_apply, comp_map_apply, ungradedBimoduleComp_seqBlock, ungradedBimoduleComp_seqBlock]
+    simp only [H.relationLHS_eq, map_add, sum_add_distrib, zero_add, blockOp]
+
+/-- The components of a postcomposed homotopy are the composite terms of the morphism after the
+homotopy. -/
+theorem compRight_map_apply [CharP R 2] (H : Homotopy f g)
+    (l : UngradedAInfinityBimoduleHom Mm' Mm'') (i j : ℕ) (b : Fin i → B) (a : Fin j → A)
+    (m : M) : (H.compRight l).map i j b a m = ungradedBimoduleComp l.map H.map i j b a m :=
+  compMap_apply l.map H.map i j b a m
+
+/-- **Precomposing a homotopy with a morphism**, over a ring of characteristic two. A homotopy `H`
+between `f` and `g` gives a homotopy between `f ∘ l` and `g ∘ l`, with the composite terms
+`TauCeti.ungradedBimoduleComp` of `H` after `l` as components
+(`TauCeti.UngradedAInfinityBimoduleHom.Homotopy.compLeft_map_apply`). -/
+noncomputable def compLeft [CharP R 2] (H : Homotopy f g)
+    (l : UngradedAInfinityBimoduleHom Ml Mm) : Homotopy (f.comp l) (g.comp l) where
+  map := compMap H.map l.map
+  stasheff N T b a m := by
+    obtain ⟨b, rfl⟩ := exists_eq_seqBlock b
+    obtain ⟨a, rfl⟩ := exists_eq_seqBlock a
+    -- The field `stasheff` is by definition `relationLHS` of the components.
+    change relationLHS Ml Mm' (compMap H.map l.map) N T _ _ m = _
+    -- On blocks, the relation is the sum of the relations of `l` followed by `H`, which vanish,
+    -- and of the relations of `H` following `l`, whose defects give the components of `f ∘ l` and
+    -- `g ∘ l`.
+    rw [relationLHS_compMap_seqBlock, sum_eq_zero fun u _ => sum_eq_zero fun v _ => by
+        rw [relationLHS_eq_zero l, map_zero],
+      zero_add, comp_map_apply, comp_map_apply, ungradedBimoduleComp_seqBlock,
+      ungradedBimoduleComp_seqBlock]
+    simp only [H.relationLHS_eq, sum_add_distrib, zero_add, blockOp]
+
+/-- The components of a precomposed homotopy are the composite terms of the homotopy after the
+morphism. -/
+theorem compLeft_map_apply [CharP R 2] (H : Homotopy f g)
+    (l : UngradedAInfinityBimoduleHom Ml Mm) (i j : ℕ) (b : Fin i → B) (a : Fin j → A) (m : L) :
+    (H.compLeft l).map i j b a m = ungradedBimoduleComp H.map l.map i j b a m :=
+  compMap_apply H.map l.map i j b a m
+
+/-- Postcomposing the zero homotopy gives the zero homotopy. -/
+@[simp]
+theorem refl_compRight [CharP R 2] (l : UngradedAInfinityBimoduleHom Mm' Mm'') :
+    (refl f).compRight l = refl (l.comp f) := by
+  ext i j b a m
+  simp [compRight_map_apply, ungradedBimoduleComp_def]
+
+/-- Precomposing the zero homotopy gives the zero homotopy. -/
+@[simp]
+theorem refl_compLeft [CharP R 2] (l : UngradedAInfinityBimoduleHom Ml Mm) :
+    (refl f).compLeft l = refl (f.comp l) := by
+  ext i j b a m
+  simp [compLeft_map_apply, ungradedBimoduleComp_def]
+
+/-- Postcomposition commutes with reversal of homotopies. -/
+@[simp]
+theorem symm_compRight [CharP R 2] (H : Homotopy f g)
+    (l : UngradedAInfinityBimoduleHom Mm' Mm'') : H.symm.compRight l = (H.compRight l).symm :=
+  (rfl)
+
+/-- Precomposition commutes with reversal of homotopies. -/
+@[simp]
+theorem symm_compLeft [CharP R 2] (H : Homotopy f g) (l : UngradedAInfinityBimoduleHom Ml Mm) :
+    H.symm.compLeft l = (H.compLeft l).symm :=
+  (rfl)
+
+/-- Postcomposition commutes with concatenation of homotopies. -/
+@[simp]
+theorem trans_compRight [CharP R 2] (H : Homotopy f g) (H' : Homotopy g k)
+    (l : UngradedAInfinityBimoduleHom Mm' Mm'') :
+    (H.trans H').compRight l = (H.compRight l).trans (H'.compRight l) := by
+  ext i j b a m
+  simp [compRight_map_apply, ungradedBimoduleComp_def, sum_add_distrib]
+
+/-- Precomposition commutes with concatenation of homotopies. -/
+@[simp]
+theorem trans_compLeft [CharP R 2] (H : Homotopy f g) (H' : Homotopy g k)
+    (l : UngradedAInfinityBimoduleHom Ml Mm) :
+    (H.trans H').compLeft l = (H.compLeft l).trans (H'.compLeft l) := by
+  ext i j b a m
+  simp [compLeft_map_apply, ungradedBimoduleComp_def, sum_add_distrib]
+
+end Homotopy
+
+end HomotopyComp
 
 end UngradedAInfinityBimoduleHom
 
