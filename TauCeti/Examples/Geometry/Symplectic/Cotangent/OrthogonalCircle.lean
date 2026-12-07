@@ -12,9 +12,9 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Ortho
 # Examples: the orthogonal group of the plane acting on the cotangent bundle of the circle
 
 Let `V` be a two-dimensional real inner product space and `S¹ ⊆ V` its unit circle. The orthogonal
-group `O(2) = O(V)` acts smoothly on `S¹` (`Unitary.instContMDiffSMulUnitSphere`), and its
-cotangent lift acts on the cylinder `T*S¹ = S¹ × ℝ` preserving the canonical symplectic form
-`ω = -dλ`, with coadjoint-equivariant moment map
+group `O(2) = O(V)` acts smoothly on `S¹` (`TauCeti.Sphere.instContMDiffSMulOfIsIsometricSMul`),
+and its cotangent lift acts on the cylinder `T*S¹ = S¹ × ℝ` preserving the canonical symplectic
+form `ω = -dλ`, with coadjoint-equivariant moment map
 
 `⟨μ(x, p), ξ⟩ = p(ξ_{S¹}(x))`  (`TauCeti.CotangentBundle.momentMap`).
 
@@ -81,8 +81,8 @@ theorem momentMap_smul_of_mem_specialOrthogonalGroup {g : O(V)}
     (hg : g ∈ specialOrthogonalGroup V) (z : CotangentBundle (𝓡 1) S¹) :
     momentMap (Unitary.model (V →L[ℝ] V)) O(V) (g • z) =
       momentMap (Unitary.model (V →L[ℝ] V)) O(V) z := by
-  rw [isEquivariantMomentMap_momentMap.apply_smul_eq_det_smul_of_finrank_eq_two finrank_eq_two,
-    (mem_specialOrthogonalGroup_iff.1 hg), one_smul]
+  rw [isEquivariantMomentMap_momentMap.apply_smul_eq_det_smul_of_finrank_eq_two
+      finrank_eq_two g z, (mem_specialOrthogonalGroup_iff.1 hg), one_smul]
 
 /-- **Reflections negate the angular momentum.** A reflection `r` of the plane `V`, an orthogonal
 map of determinant `-1`, negates the moment map of the cotangent-lifted action of `O(2)` on
@@ -91,7 +91,8 @@ theorem momentMap_smul_of_det_eq_neg_one {r : O(V)} (hr : (r : V →L[ℝ] V).de
     (z : CotangentBundle (𝓡 1) S¹) :
     momentMap (Unitary.model (V →L[ℝ] V)) O(V) (r • z) =
       -momentMap (Unitary.model (V →L[ℝ] V)) O(V) z := by
-  rw [isEquivariantMomentMap_momentMap.apply_smul_eq_det_smul_of_finrank_eq_two finrank_eq_two, hr]
+  rw [isEquivariantMomentMap_momentMap.apply_smul_eq_det_smul_of_finrank_eq_two
+      finrank_eq_two r z, hr]
   exact neg_one_smul ℝ (momentMap (Unitary.model (V →L[ℝ] V)) O(V) z)
 
 /-- **Shifted moment maps on `T*S¹` have vanishing cocycle.** For every constant `ν ∈ so(2)*`, the
