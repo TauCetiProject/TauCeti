@@ -64,6 +64,8 @@ The finite-support moment determinacy theorem
 * `TauCeti.represents_dirac`, `TauCeti.represents_zero`, `TauCeti.RepresentsUpTo.add`,
   `TauCeti.RepresentsUpTo.smul`, `TauCeti.RepresentsUpTo.sum`: Dirac masses represent the
   sequences of powers, and representing measures add, scale and sum.
+* `TauCeti.represents_sum_smul_dirac`: the atomic measure `∑_{x ∈ s} w x δ_x` represents
+  `k ↦ ∑_{x ∈ s} w x * x ^ k`.
 * `TauCeti.eq_of_representsUpTo_of_not_posDef`: uniqueness of the representing measure for a
   singular moment section.
 
@@ -203,6 +205,17 @@ theorem Represents.sum {ι : Type*} {s : Finset ι} {μ : ι → Measure ℝ} {m
     (h : ∀ i ∈ s, Represents (μ i) (m i)) : Represents (∑ i ∈ s, μ i) (∑ i ∈ s, m i) :=
   represents_iff_forall_representsUpTo.mpr fun d =>
     RepresentsUpTo.sum fun i hi => (h i hi).representsUpTo d
+
+/-- The atomic measure `∑_{x ∈ s} w x δ_x` with nonnegative weights represents the sequence
+`k ↦ ∑_{x ∈ s} w x * x ^ k`. -/
+theorem represents_sum_smul_dirac (s : Finset ℝ) {w : ℝ → ℝ} (hw : ∀ x ∈ s, 0 ≤ w x) :
+    Represents (∑ x ∈ s, ENNReal.ofReal (w x) • Measure.dirac x)
+      fun k => ∑ x ∈ s, w x * x ^ k := by
+  convert Represents.sum (s := s) (m := fun x k => (ENNReal.ofReal (w x)).toReal * x ^ k)
+    fun x _ => (represents_dirac x).smul ENNReal.ofReal_ne_top using 1
+  ext k
+  rw [Finset.sum_apply]
+  exact Finset.sum_congr rfl fun x hx => by rw [ENNReal.toReal_ofReal (hw x hx)]
 
 end Constructions
 
