@@ -28,10 +28,8 @@ on the primes in `S`.
   anti-invariant vectors.
 * `TauCeti.End.exists_mem_ker_one_add_apply_eq`: if `2` is invertible, `σ ^ 2 = 1` and `f` is
   surjective, every anti-invariant vector of `N` is the image of an anti-invariant vector of `M`.
-* `TauCeti.End.disjoint_ker_ker_one_add`: if `2` is invertible and `ker f ≤ ker (1 - σ)`, then `f`
-  is injective on `ker (1 + σ)`.
-* `TauCeti.End.bijective_restrict_ker_one_add`: under all these hypotheses, the restriction of `f`
-  is a bijection `ker (1 + σ) → ker (1 + τ)`.
+* `TauCeti.End.bijective_restrict_ker_one_add`: if moreover every vector killed by `f` is fixed by
+  `σ`, the restriction of `f` is a bijection `ker (1 + σ) → ker (1 + τ)`.
 -/
 
 public section
@@ -62,20 +60,7 @@ theorem exists_mem_ker_one_add_apply_eq [Invertible (2 : R)] (hσ : σ ^ 2 = 1)
   have hy' : τ (f v) = -f v := by
     rw [mem_ker, LinearMap.add_apply, one_apply_eq_self, add_eq_zero_iff_neg_eq] at hy
     exact hy.symm
-  rw [map_smul, LinearMap.sub_apply, one_apply_eq_self, map_sub, hfv, hy', sub_neg_eq_add,
-    ← two_smul R, smul_smul, invOf_mul_self, one_smul]
-
-/-- If `2` is invertible and every vector killed by `f` is fixed by `σ`, then `f` kills no nonzero
-vector of `ker (1 + σ)`. -/
-theorem disjoint_ker_ker_one_add [Invertible (2 : R)] (hker : ker f ≤ ker (1 - σ)) :
-    Disjoint (ker f) (ker (1 + σ)) := by
-  rw [Submodule.disjoint_def]
-  intro x hx hx'
-  have h₁ : σ x = x := (sub_eq_zero.1 (by simpa using hker hx)).symm
-  have h₂ : (2 : R) • x = 0 := by
-    rw [two_smul]
-    simpa [h₁] using hx'
-  simpa [smul_smul] using congrArg ((⅟2 : R) • ·) h₂
+  simp [hfv, hy', ← two_smul R, smul_smul]
 
 /-- **A surjection whose kernel is fixed by an involution is bijective on anti-invariants.** If
 `2` is invertible, `σ ^ 2 = 1`, `f` is a surjection intertwining `σ` with `τ` and every vector
@@ -87,7 +72,8 @@ theorem bijective_restrict_ker_one_add [Invertible (2 : R)] (hσ : σ ^ 2 = 1)
   · intro x y hxy
     have hx : (x : M) - y ∈ ker f := by
       simpa [sub_eq_zero] using congrArg Subtype.val hxy
-    exact Subtype.ext <| sub_eq_zero.1 <| Submodule.disjoint_def.1 (disjoint_ker_ker_one_add hker)
+    exact Subtype.ext <| sub_eq_zero.1 <| Submodule.disjoint_def.1
+      (disjoint_ker_one_sub_ker_one_add.mono_left hker)
       _ hx (mem_ker.2 (by rw [map_sub, mem_ker.1 x.property, mem_ker.1 y.property, sub_zero]))
   · obtain ⟨x, hx, hxy⟩ := exists_mem_ker_one_add_apply_eq hσ h hf y.property
     exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩

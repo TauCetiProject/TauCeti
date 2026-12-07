@@ -63,6 +63,9 @@ localization at every generator is zero. This identifies modules supported on th
 * `LinearMap.ker_baseChange_le_ker_baseChange`: if such an algebra is flat, and `g` sends the
   kernel of `f` into `S`-torsion, then the base change of `g` kills the kernel of the base change
   of `f`.
+* `TauCeti.isUnit_algebraMap_int_of_mem_nonZeroDivisors`: every nonzero integer becomes a unit in
+  a `ℚ`-algebra, so the last two results apply to `ℚ`-algebras over `ℤ` with `S` the nonzero
+  integers.
 * `Module.IsTorsion.of_isLocalizedModule`, `Module.IsTorsion.localizedModule`: the localization of
   a torsion module is torsion.
 * `Submodule.localized'_torsionBySet_ideal`: localization commutes with taking the
@@ -126,6 +129,12 @@ theorem Module.isTorsion_iff_subsingleton_tensorProduct {R : Type*} [CommSemirin
 theorem isAddTorsion_iff_subsingleton_rat_tensorProduct {G : Type*} [AddCommGroup G] :
     IsAddTorsion G ↔ Subsingleton (ℚ ⊗[ℤ] G) :=
   isAddTorsion_iff_isTorsion_int.trans (Module.isTorsion_iff_subsingleton_tensorProduct ℚ)
+
+/-- In a `ℚ`-algebra every nonzero integer becomes a unit. -/
+theorem isUnit_algebraMap_int_of_mem_nonZeroDivisors {R : Type*} [Ring R] [Algebra ℚ R] {s : ℤ}
+    (hs : s ∈ nonZeroDivisors ℤ) : IsUnit (algebraMap ℤ R s) := by
+  rw [eq_intCast, ← map_intCast (algebraMap ℚ R)]
+  exact (IsUnit.mk0 _ (Int.cast_ne_zero.2 (nonZeroDivisors.ne_zero hs))).map _
 
 end TauCeti
 
@@ -222,8 +231,8 @@ theorem ker_baseChange_le_ker_baseChange [Module.Flat R B] {P : Type*} [AddCommG
   | tmul b z =>
     obtain ⟨s, hs, hsz⟩ := h z z.property
     obtain ⟨u, hu⟩ := hS s hs
-    rw [lTensor_tmul, Submodule.subtype_apply, baseChange_tmul,
-      TensorProduct.tmul_eq_inv_mul_tmul_smul hu.symm, hsz, TensorProduct.tmul_zero]
+    simp only [lTensor_tmul, Submodule.subtype_apply, baseChange_tmul]
+    rw [TensorProduct.tmul_eq_inv_mul_tmul_smul hu.symm, hsz, TensorProduct.tmul_zero]
   | add y z hy hz => rw [map_add, map_add, hy, hz, add_zero]
 
 end Inverting

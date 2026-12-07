@@ -7,12 +7,10 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.SUnitsValuation
-import Mathlib.NumberTheory.NumberField.ClassNumber
 import Mathlib.RingTheory.Flat.Domain
 import Mathlib.RingTheory.Flat.Stability
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.LinearAlgebra.End.AntiInvariant
-import TauCeti.RingTheory.DedekindDomain.SInteger.Rank
 
 /-!
 # The valuation of S-units of a CM field on minus parts
@@ -35,7 +33,8 @@ well defined: it identifies the `χ`-components of the `p`-units and of the divi
 for a totally odd character `χ`. The proof has three inputs:
 
 * `o` has finite cokernel, because the class number of `L` kills the class group
-  (`TauCeti.finiteIndex_range_unitValuation`), so `R ⊗ o` is surjective;
+  (`TauCeti.finiteIndex_range_unitValuation`), so `R ⊗ o` is surjective
+  (`TauCeti.ClassFieldTheory.baseChange_sUnitsValuation_surjective`);
 * the kernel of `o` is the group of units of `𝓞 L` (`Set.unitValuation_ker`), and a unit `u` of a
   CM field satisfies `u / c(u) ∈ μ(L)` (Mathlib's `IsCMField.unitsMulComplexConjInv`), so after
   tensoring with `R`, which is flat over `ℤ`, the kernel of `R ⊗ o` is fixed by `c`;
@@ -44,13 +43,8 @@ for a totally odd character `χ`. The proof has three inputs:
 
 ## Main definitions and results
 
-* `TauCeti.ClassFieldTheory.sUnitsValuation_hom_apply_eq_zero_iff`: an `S`-unit has zero
-  valuation vector exactly when it is a unit at every prime of `L`.
-* `TauCeti.ClassFieldTheory.exists_nsmul_eq_sUnitsValuation_hom_apply`: every vector of `X` has
-  a nonzero multiple which is the valuation vector of an `S`-unit.
-* `TauCeti.ClassFieldTheory.exists_pow_smul_eq_pow_of_mem_unit_empty`: an `S`-unit which is a
+* `TauCeti.ClassFieldTheory.exists_smul_pow_eq_pow_of_mem_unit_empty`: an `S`-unit which is a
   unit of `𝓞 L` has a nonzero power fixed by the complex conjugation.
-* `TauCeti.ClassFieldTheory.surjective_baseChange_sUnitsValuation`: `R ⊗ o` is surjective.
 * `TauCeti.ClassFieldTheory.ker_baseChange_sUnitsValuation_le`: the kernel of `R ⊗ o` is fixed by
   the complex conjugation.
 * `TauCeti.ClassFieldTheory.sUnitsValuationMinusEquiv`: the isomorphism `(R ⊗ U)⁻ ≃ (R ⊗ X)⁻`
@@ -74,60 +68,13 @@ namespace TauCeti.ClassFieldTheory
 variable {K L : Type} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
   (S : Finset (HeightOneSpectrum (𝓞 K)))
 
-/-- An `S`-unit has zero valuation vector exactly when it is a unit at every prime of `L`, that is,
-when it lies in the `∅`-units. -/
-theorem sUnitsValuation_hom_apply_eq_zero_iff
-    (u : Additive ((primesAbove (𝓞 K) (𝓞 L) ↑S).unit L)) :
-    (sUnitsValuation S).hom u = 0 ↔
-      ((u.toMul : _) : Lˣ) ∈ (∅ : Set (HeightOneSpectrum (𝓞 L))).unit L := by
-  rw [← Subgroup.mem_subgroupOf, ← Set.unitValuation_ker, MonoidHom.mem_ker,
-    MonoidAlgebra.ext_iff, Finsupp.ext_iff, funext_iff]
-  refine forall_congr' fun w ↦ ?_
-  rw [coeff_sUnitsValuation]
-  simp
-
-/-- **The valuation of `S`-units has finite cokernel**: every vector of the free module on the
-primes above `S` has a nonzero multiple which is the valuation vector of an `S`-unit. -/
-theorem exists_nsmul_eq_sUnitsValuation_hom_apply
-    (y : MonoidAlgebra ℤ (primesAbove (𝓞 K) (𝓞 L) ↑S)) :
-    ∃ n : ℕ, n ≠ 0 ∧ ∃ u : Additive ((primesAbove (𝓞 K) (𝓞 L) ↑S).unit L),
-      (sUnitsValuation S).hom u = n • y := by
-  have := (primesAbove_finite (𝓞 K) (𝓞 L) S.finite_toSet).to_subtype
-  have hfin := TauCeti.finiteIndex_range_unitValuation (𝓞 L) L (primesAbove (𝓞 K) (𝓞 L) ↑S)
-  let t : primesAbove (𝓞 K) (𝓞 L) ↑S → Multiplicative ℤ := fun w ↦ .ofAdd (y.coeff w)
-  obtain ⟨u, hu⟩ := (Set.unitValuation (primesAbove (𝓞 K) (𝓞 L) ↑S) L).range.pow_index_mem t
-  refine ⟨_, hfin.index_ne_zero, Additive.ofMul u, MonoidAlgebra.ext <| Finsupp.ext fun w ↦ ?_⟩
-  rw [coeff_sUnitsValuation, toMul_ofMul, hu]
-  simp [t]
-
-variable (R : Type*) [CommRing R] [Algebra ℚ R]
-
-/-- In a `ℚ`-algebra every nonzero integer is a unit. -/
-private theorem isUnit_algebraMap_int {s : ℤ} (hs : s ∈ nonZeroDivisors ℤ) :
-    IsUnit (algebraMap ℤ R s) := by
-  rw [eq_intCast, ← map_intCast (algebraMap ℚ R)]
-  exact (IsUnit.mk0 _ (Int.cast_ne_zero.2 (nonZeroDivisors.ne_zero hs))).map _
-
-/-- After tensoring with a `ℚ`-algebra `R`, the valuation of `S`-units is surjective. -/
-theorem surjective_baseChange_sUnitsValuation :
-    Function.Surjective ((sUnitsValuation (L := L) S).hom.toLinearMap.baseChange R) := by
-  refine baseChange_surjective_of_isTorsion'_coker _ (S := nonZeroDivisors ℤ)
-    (fun s hs ↦ isUnit_algebraMap_int R hs) ?_
-  intro y
-  induction y using Submodule.Quotient.induction_on with
-  | H y =>
-    obtain ⟨n, hn, u, hu⟩ := exists_nsmul_eq_sUnitsValuation_hom_apply S y
-    refine ⟨⟨n, mem_nonZeroDivisors_of_ne_zero (by exact_mod_cast hn)⟩, ?_⟩
-    rw [Submonoid.mk_smul, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
-    exact ⟨u, by simpa using hu⟩
-
-variable [IsCMField L] {c : L ≃ₐ[K] L}
+variable (R : Type*) [CommRing R] [Algebra ℚ R] [IsCMField L] {c : L ≃ₐ[K] L}
 
 omit [NumberField K] in
 /-- **The complex conjugation fixes the units modulo torsion**: if `c` acts on the CM field `L` as
 its complex conjugation, then an `S`-unit `u` which is a unit at every prime of `L` has a nonzero
 power fixed by `c`. Indeed `u / c(u)` is a root of unity. -/
-theorem exists_pow_smul_eq_pow_of_mem_unit_empty (hc : ∀ x, c x = IsCMField.complexConj L x)
+theorem exists_smul_pow_eq_pow_of_mem_unit_empty (hc : ∀ x, c x = IsCMField.complexConj L x)
     {u : (primesAbove (𝓞 K) (𝓞 L) ↑S).unit L}
     (hu : (u : Lˣ) ∈ (∅ : Set (HeightOneSpectrum (𝓞 L))).unit L) :
     ∃ n : ℕ, 0 < n ∧ (c • u) ^ n = u ^ n := by
@@ -152,17 +99,17 @@ theorem ker_baseChange_sUnitsValuation_le (hc : ∀ x, c x = IsCMField.complexCo
   have : Module.Flat ℤ R := Module.Flat.trans ℤ ℚ R
   rw [← baseChange_one, ← baseChange_sub]
   refine ker_baseChange_le_ker_baseChange _ (S := nonZeroDivisors ℤ)
-    (fun s hs ↦ isUnit_algebraMap_int R hs) fun u hu ↦ ?_
+    (fun s hs ↦ TauCeti.isUnit_algebraMap_int_of_mem_nonZeroDivisors hs) fun u hu ↦ ?_
   obtain ⟨n, hn, hpow⟩ :=
-    exists_pow_smul_eq_pow_of_mem_unit_empty S hc ((sUnitsValuation_hom_apply_eq_zero_iff S u).1 hu)
+    exists_smul_pow_eq_pow_of_mem_unit_empty S hc ((sUnitsValuation_hom_apply_eq_zero_iff S u).1 hu)
   refine ⟨n, mem_nonZeroDivisors_of_ne_zero (by exact_mod_cast hn.ne'), ?_⟩
-  have hpow := congrArg Additive.ofMul hpow
+  have hpow := congrArg Additive.ofMul hpow.symm
   rw [ofMul_pow, ofMul_pow] at hpow
-  rw [LinearMap.sub_apply, one_apply_eq_self, smul_sub, sub_eq_zero]
-  -- `(sUnitsRep L S).ρ c u` is `Additive.ofMul (c • u.toMul)`
-  -- (`Representation.ofMulDistribMulAction_apply_apply`) and `u` is `Additive.ofMul u.toMul`, so
-  -- this is `hpow` with integer scalars.
-  exact_mod_cast hpow.symm
+  have hρ : (sUnitsRep L ↑S).ρ c u =
+      Additive.ofMul (c • Additive.toMul (α := (primesAbove (𝓞 K) (𝓞 L) ↑S).unit L) u) :=
+    Rep.ofMulDistribMulAction_ρ_apply_apply (G := (primesAbove (𝓞 K) (𝓞 L) ↑S).unit L) c u
+  rw [LinearMap.sub_apply, one_apply_eq_self, smul_sub, sub_eq_zero, hρ]
+  exact_mod_cast hpow
 
 /-- **The valuation isomorphism on minus parts.** Let `L` be a CM field and `c ∈ Aut(L/K)` its
 complex conjugation. After tensoring with a `ℚ`-algebra `R`, the valuation of `S`-units restricts
@@ -180,10 +127,10 @@ def sUnitsValuationMinusEquiv (hc : ∀ x, c x = IsCMField.complexConj L x) :
       -- `c` is an involution, since it acts on `L` as the complex conjugation.
       have hcc : c * c = 1 := AlgEquiv.ext fun x ↦ by
         rw [AlgEquiv.mul_apply, hc, hc, IsCMField.complexConj_apply_apply, AlgEquiv.one_apply]
-      rw [sq, Module.End.mul_eq_comp, ← baseChange_comp, ← Module.End.mul_eq_comp, ← map_mul, hcc,
-        map_one, baseChange_one])
+      rw [← baseChange_pow, ← map_pow, sq, hcc]
+      simp)
     (by rw [← baseChange_comp, ← baseChange_comp, (sUnitsValuation S).hom.isIntertwining' c])
-    (surjective_baseChange_sUnitsValuation S R) (ker_baseChange_sUnitsValuation_le S R hc)
+    (baseChange_sUnitsValuation_surjective S R) (ker_baseChange_sUnitsValuation_le S R hc)
 
 /-- The isomorphism of minus parts is the restriction of the rationalized valuation map. -/
 @[simp]
