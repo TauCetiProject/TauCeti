@@ -49,7 +49,7 @@ needs no hypothesis, since changing the `2`-part of an exponent prime to `n` the
   elements.
 * `TauCeti.rootAdjacent_iff_isHausdorff_span_sub`: two roots of unity in a domain are adjacent
   exactly when the domain is separated at their difference.
-* `TauCeti.rootAdjacent_iff_eq`: over a nonzero `ℚ`-algebra adjacency is equality.
+* `TauCeti.rootAdjacent_iff_eq`: over a `ℚ`-algebra adjacency is equality.
 * `TauCeti.isChainConnectedOn_setOf_isPrimitiveRoot`: the primitive `n`-th roots of unity in a
   domain separated at every odd prime dividing `n`, and at `2` when `4 ∣ n`, are connected.
 
@@ -107,15 +107,15 @@ theorem RootAdjacent.of_pow_prime_pow_eq {p e : ℕ} (hp : p.Prime) {ζ ζ' : R}
     RootAdjacent R ζ ζ' :=
   .inr ⟨p, hp, ⟨e, h⟩, hR⟩
 
-/-- Over a nonzero `ℚ`-algebra adjacency is equality: every prime is a unit, so no prime
-separates the ring. -/
+/-- Over a `ℚ`-algebra adjacency is equality: every prime is a unit, so only the zero ring is
+separated at a prime, and there any two elements are equal. -/
 @[simp]
-theorem rootAdjacent_iff_eq [Algebra ℚ R] [Nontrivial R] {ζ ζ' : R} :
-    RootAdjacent R ζ ζ' ↔ ζ = ζ' := by
+theorem rootAdjacent_iff_eq [Algebra ℚ R] {ζ ζ' : R} : RootAdjacent R ζ ζ' ↔ ζ = ζ' := by
   refine ⟨fun h ↦ ?_, fun h ↦ .inl h⟩
   obtain h | ⟨p, hp, -, hR⟩ := h
   · exact h
-  · refine absurd ?_ hR.not_isUnit_of_span_singleton
+  · nontriviality R
+    refine absurd ?_ hR.not_isUnit_of_span_singleton
     simpa using (IsUnit.mk0 (p : ℚ) (Nat.cast_ne_zero.2 hp.ne_zero)).map (algebraMap ℚ R)
 
 /-- The ring is separated at the difference of two adjacent elements: if
