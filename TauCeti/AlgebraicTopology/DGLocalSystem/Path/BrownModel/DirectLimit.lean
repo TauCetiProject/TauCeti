@@ -289,12 +289,21 @@ def isColimitPullbackDirectSystemCocone {c : Cocone F} (hc : IsColimit c)
   -- `Fₙ ×_X E'_q → E'_q`; composing with `E'_q → E` gives the leg of the cocone.
   rw [pullbackDirectSystemCocone_ι_app, pullbackDirectSystemCoconeι, TopCat.ofHom_comp,
     Functor.map_comp, homologyMap_comp]
-  rfl
+  simp only [Cocone.precompose_obj_ι, NatTrans.comp_app, asIso_hom, Functor.mapCocone_ι_app,
+    Cocone.pullback_ι_app, isoOfQuasiIsoAt_hom]
+  -- What remains is associativity up to two unfoldings that `rw` and `simp` cannot perform, since
+  -- the type of the base change depends on them: `α.app n` is Brown's isomorphism
+  -- (`NatTrans.ofSequence_app`), and `H_k` of `TopCat.pullbackSnd (d.ι.app n) _` is
+  -- `homologyMap` of `TopCat.pullbackSnd (TopCat.ofHom (d.ι.app n).hom) _`
+  -- (`Functor.comp_map`, `TopCat.ofHom_hom`).
+  exact Category.assoc _ _ _
 
 /-- **The direct-limit form of Brown's fibration theorem, with chosen models.** In the setting of
-`TauCeti.BrownModel.isColimitPullbackDirectSystemCocone`, Brown models of the path-connected stages
-and continuation cocycles lifting the stage maps, with their homotopies, exist, and for any such
-choice `H_k(E)` is the colimit of the homologies `H(Fₙ; dₙ^* C_*(F'_q))` in degree `-k`. -/
+`TauCeti.BrownModel.isColimitPullbackDirectSystemCocone`, there exist Brown models of the
+path-connected stages and continuation cocycles lifting the stage maps, with their homotopies, for
+which `TauCeti.BrownModel.pullbackDirectSystemCocone` is a colimit: `H_k(E)` is the colimit of the
+homologies `H(Fₙ; dₙ^* C_*(F'_q))` in degree `-k`. That the cocone is a colimit for every such
+choice is `TauCeti.BrownModel.isColimitPullbackDirectSystemCocone`. -/
 theorem exists_isColimit_pullbackDirectSystemCocone {c : Cocone F} (hc : IsColimit c)
     [∀ n, T1Space (F.obj n)]
     (hι : ∀ n, IsEmbedding (c.ι.app n)) (hd : (hc.desc d).hom.IsWeakHomotopyEquivalence)
