@@ -5,7 +5,7 @@ Authors: Leonardo Rastelli, Fedor K. Popov, jcguu95
 -/
 module
 
-public import TauCeti.Algebra.Vertex.TensorProduct
+public import TauCeti.Algebra.Vertex.TensorProduct.Basic
 public import TauCeti.Algebra.Vertex.Module.Pullback
 
 /-!
