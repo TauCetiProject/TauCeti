@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Probability.MDP.HistoryPolicy
 public import TauCeti.Probability.Kernel.IonescuTulcea.Traj
+public import TauCeti.Probability.Process.MarkovChain
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
+import Mathlib.Probability.Kernel.Composition.IntegralCompProd
+import Mathlib.Probability.ProbabilityMassFunction.Integrals
 
 /-!
 # State-action trajectories under a history-dependent policy
@@ -20,7 +23,9 @@ The joint-law identities describe this sequential sampling on arbitrary measurab
 On nonempty standard Borel state and action spaces, they identify the regular conditional laws
 of the next state given the history and of the next action given the history and the new state.
 Under a deterministic Markov policy, the action at every time is almost surely the prescribed
-function of the current state.
+function of the current state. Under a stationary policy, the trajectory law is the Markov chain
+on state-action pairs that draws the next state from the kernel and then the next action from the
+policy at that state.
 
 See Puterman, *Markov Decision Processes* (1994), §2.1.6, for the history-dependent trajectory law.
 -/
@@ -29,7 +34,7 @@ public section
 
 noncomputable section
 
-open Finset MeasureTheory Preorder ProbabilityTheory
+open Finset MeasureTheory Preorder ProbabilityTheory TauCeti.Probability
 open scoped ProbabilityTheory
 
 namespace TauCeti.HistoryPolicy
@@ -159,21 +164,6 @@ theorem trajLaw_map_eval_state_succ (n : ℕ) :
     Measure.map_prodMap_compProd_comap _ _ hlast,
     Measure.map_map hlast (measurable_frestrictLe n)] at h
 
-/-- Under the Markov policy `ofMarkov π`, the pair at time `n + 1` has the law of the state at
-time `n + 1` followed by `π (n + 1)`: given that state, the action is drawn from `π (n + 1)`. -/
-theorem trajLaw_ofMarkov_map_eval_succ [Countable S] [MeasurableSingletonClass S]
-    {π : ℕ → S → PMF A} (n : ℕ) :
-    ((ofMarkov π).trajLaw κ s).map (fun x ↦ x (n + 1)) =
-      ((ofMarkov π).trajLaw κ s).map (fun x ↦ (x (n + 1)).1) ⊗ₘ Kernel.ofPMF (π (n + 1)) := by
-  have hmeas : Measurable
-      fun x : ℕ → S × A ↦ ((frestrictLe n x, (x (n + 1)).1), (x (n + 1)).2) := by
-    fun_prop
-  have h := congrArg (Measure.map (Prod.map Prod.snd id))
-    ((ofMarkov π).trajLaw_map_history_state_action_succ κ s n)
-  rwa [Measure.map_map (measurable_snd.prodMap measurable_id) hmeas, ofMarkov_next,
-    Measure.map_prodMap_compProd_comap _ _ measurable_snd,
-    Measure.map_map measurable_snd (by fun_prop)] at h
-
 /-- Under the Markov policy `ofMarkov π`, the pair at every time `n` has the law of the state at
 time `n` followed by `π n`: given that state, the action is drawn from `π n`. -/
 theorem trajLaw_ofMarkov_map_eval [Countable S] [MeasurableSingletonClass S]
@@ -182,7 +172,15 @@ theorem trajLaw_ofMarkov_map_eval [Countable S] [MeasurableSingletonClass S]
       ((ofMarkov π).trajLaw κ s).map (fun x ↦ (x n).1) ⊗ₘ Kernel.ofPMF (π n) := by
   cases n with
   | zero => rw [trajLaw_map_eval_zero, trajLaw_map_state_zero, ofMarkov_first]
-  | succ n => exact trajLaw_ofMarkov_map_eval_succ κ s n
+  | succ n =>
+    have hmeas : Measurable
+        fun x : ℕ → S × A ↦ ((frestrictLe n x, (x (n + 1)).1), (x (n + 1)).2) := by
+      fun_prop
+    have h := congrArg (Measure.map (Prod.map Prod.snd id))
+      ((ofMarkov π).trajLaw_map_history_state_action_succ κ s n)
+    rwa [Measure.map_map (measurable_snd.prodMap measurable_id) hmeas, ofMarkov_next,
+      Measure.map_prodMap_compProd_comap _ _ measurable_snd,
+      Measure.map_map measurable_snd (by fun_prop)] at h
 
 /-- Under a deterministic Markov policy, playing `PMF.pure (d n s)` at time `n` in the state `s`,
 the action at every time `n` is almost surely `d n` of the state at time `n`. -/
@@ -195,5 +193,45 @@ theorem trajLaw_ofMarkov_ae_action_eq [Countable S] [MeasurableSingletonClass S]
     (μ := ((ofMarkov π).trajLaw κ s).map (fun x ↦ (x n).1)) (hπ n)
   rw [← trajLaw_ofMarkov_map_eval κ s n] at h
   exact ae_of_ae_map (measurable_pi_apply n).aemeasurable h
+
+/-- Under the Markov policy `ofMarkov π`, the expected value of a bounded function of the pair at
+time `n` is the expected value of its average over the actions drawn from `π n` at the state at
+time `n`. -/
+theorem integral_comp_eval_ofMarkov [Countable S] [MeasurableSingletonClass S] [Fintype A]
+    [MeasurableSingletonClass A] (π : ℕ → S → PMF A) (n : ℕ) {f : S × A → ℝ} {C : ℝ}
+    (hf : ∀ x, |f x| ≤ C) :
+    ∫ ω, f (ω n) ∂((ofMarkov π).trajLaw κ s) =
+      ∫ ω, ∑ a, (π n (ω n).1 a).toReal * f ((ω n).1, a) ∂((ofMarkov π).trajLaw κ s) := by
+  set μ := (ofMarkov π).trajLaw κ s
+  have hint : Integrable f (μ.map (fun x ↦ (x n).1) ⊗ₘ Kernel.ofPMF (π n)) :=
+    Integrable.of_bound (measurable_of_countable f).aestronglyMeasurable C
+      (Filter.Eventually.of_forall fun x ↦ (Real.norm_eq_abs _).trans_le (hf x))
+  rw [← integral_map (measurable_pi_apply n).aemeasurable
+      (measurable_of_countable f).aestronglyMeasurable,
+    trajLaw_ofMarkov_map_eval, Measure.integral_compProd hint,
+    integral_map (measurable_pi_apply n).fst.aemeasurable
+      (measurable_of_countable _).aestronglyMeasurable]
+  simp only [Kernel.ofPMF_apply, PMF.integral_eq_sum, smul_eq_mul]
+
+/-- Under a stationary policy, the joint step from a history applies to its last pair the
+kernel that draws the next state from `κ` and then the next action from `π` at that state. -/
+theorem step_ofStationary [Countable S] [MeasurableSingletonClass S] (π : S → PMF A) (n : ℕ) :
+    (ofStationary π).step κ n =
+      chainStep (fun _ ↦ κ ⊗ₖ (Kernel.ofPMF π).comap Prod.snd measurable_snd) n := by
+  ext h t ht
+  rw [step_def, chainStep_def, Kernel.comap_compProd, Kernel.compProd_apply ht,
+    Kernel.compProd_apply ht]
+  simp [Kernel.comap_apply, ofStationary_next]
+
+/-- **The trajectory law of a stationary policy** is the law of the Markov chain on state-action
+pairs started from `dirac s ⊗ₘ π` that draws the next state from `κ` and then the next action
+from `π` at that state. -/
+theorem trajLaw_ofStationary [Countable S] [MeasurableSingletonClass S] (π : S → PMF A) :
+    (ofStationary π).trajLaw κ s =
+      markovChainLaw (Measure.dirac s ⊗ₘ Kernel.ofPMF π)
+        (κ ⊗ₖ (Kernel.ofPMF π).comap Prod.snd measurable_snd) := by
+  rw [trajLaw_def, Measure.markovChainLaw_eq_trajMeasure, ofStationary_first]
+  congr 1
+  exact funext (step_ofStationary κ π)
 
 end TauCeti.HistoryPolicy
