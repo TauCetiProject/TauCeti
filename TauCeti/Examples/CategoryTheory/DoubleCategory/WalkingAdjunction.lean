@@ -137,6 +137,32 @@ theorem extension_map_f : extension.{u}.map f = doubleSum.{u}.toCatHom :=
 theorem extension_map_g : extension.{u}.map g = diagProd.{u}.toCatHom :=
   doubleSumAdj.{u}.toCat.walkingExtension_map_g
 
+-- In this concrete example both endpoint categories are Type u. Keep the
+-- identity endpoint reductions here, rather than unfolding them at each use.
+private theorem extension_map_id_plus :
+    extension.{u}.map (𝟙 plus) = 𝟙 (Cat.of (Type u)) := by
+  rw [extension.map_id]
+  rfl
+
+private theorem extension_map_id_minus :
+    extension.{u}.map (𝟙 minus) = 𝟙 (Cat.of (Type u)) := by
+  rw [extension.map_id]
+  rfl
+
+private theorem extension_map_fg_toFunctor :
+    (extension.{u}.map (f ≫ g)).toFunctor = doubleSum.{u} ⋙ diagProd.{u} := by
+  rw [extension.map_comp, extension_map_f, extension_map_g]
+  -- The hom-category instance on the interpreted endpoints unfolds to Cat's instance.
+  -- Fix those endpoints explicitly so Mathlib's composition lemma can match.
+  exact Cat.Hom.comp_toFunctor _ _
+
+private theorem extension_map_gf_toFunctor :
+    (extension.{u}.map (g ≫ f)).toFunctor = diagProd.{u} ⋙ doubleSum.{u} := by
+  rw [extension.map_comp, extension_map_f, extension_map_g]
+  -- The hom-category instance on the interpreted endpoints unfolds to Cat's instance.
+  -- Fix those endpoints explicitly so Mathlib's composition lemma can match.
+  exact Cat.Hom.comp_toFunctor _ _
+
 /-- The universal extension sends the generating unit to `x ↦ (Sum.inl x, Sum.inr x)`. -/
 @[simp]
 theorem extension_map₂_unit_app (X : Type u) :
@@ -156,8 +182,7 @@ theorem extension_map₂_counit_app (Y : Type u) :
 /-- In the positive endo-hom `Δ₊`, the empty ordinal realizes to the identity functor. -/
 theorem extension_map_plusSimplex_star :
     extension.{u}.map (plusSimplex.obj .star) = 𝟙 (Cat.of (Type u)) := by
-  rw [plusSimplex_obj_star, extension.map_id]
-  rfl
+  rw [plusSimplex_obj_star, extension_map_id_plus]
 
 private theorem extension_map₂_app_heq {a b : TauCeti.WalkingAdjunction}
     {p p' q q' : a ⟶ b} (hp : p = p') (hq : q = q') {α : p ⟶ q} {β : p' ⟶ q'}
@@ -173,23 +198,28 @@ private theorem extension_map₂_app_heq {a b : TauCeti.WalkingAdjunction}
 theorem extension_map₂_plusSimplex_unit_app (X : Type u) :
     (extension.{u}.map₂ (plusSimplex.map
       (WithInitial.starInitial.to (WithInitial.incl.obj ⦋0⦌)))).toNatTrans.app X =
-      eqToHom (by rw [plusSimplex_obj_star, extension.map_id]; rfl) ≫
+      eqToHom (by rw [plusSimplex_obj_star, extension_map_id_plus, Cat.Hom.id_obj]) ≫
         (↾fun x : X ↦ (Sum.inl x, Sum.inr x) : X ⟶ (X ⊕ X) × (X ⊕ X)) ≫
         eqToHom (by
-          erw [plusSimplex_obj_of, Quiver.Path.loopPow_one, extension.map_comp,
-            extension_map_f, extension_map_g]; rfl) := by
+          erw [plusSimplex_obj_of, Quiver.Path.loopPow_one, extension_map_fg_toFunctor,
+            Functor.comp_obj, doubleSum_obj, diagProd_obj]) := by
   have hSimp : plusSimplex.map (WithInitial.starInitial.to (WithInitial.incl.obj ⦋0⦌)) ≍
       unit := by
     rw [plusSimplex_map_unit]
     simp only [id_whiskerLeft, Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso,
       Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv]
+    -- The strict unitors and associator have propositionally equal path boundaries;
+    -- erw unfolds the hom-category wrappers so the transport cancellation lemmas match.
     erw [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
   have hp : plusSimplex.obj .star = 𝟙 plus := plusSimplex_obj_star
   have hq : plusSimplex.obj (WithInitial.incl.obj ⦋0⦌) = f ≫ g := by
+    -- The one-fold loop is the path f ≫ g after unfolding loopPow.
     erw [plusSimplex_obj_of, Quiver.Path.loopPow_one]
   apply eq_of_heq
   refine (extension_map₂_app_heq hp hq hSimp X).trans ?_
   rw [extension_map₂_unit_app]
+  -- Cat components live in the functor hom-category; erw unfolds that instance
+  -- to match the ordinary categorical transport cancellation lemmas.
   erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
 
 /-- In `Δ₊`, `unit ▷ (f ≫ g)` acts on `(X ⊕ X) × (X ⊕ X)` by applying the unit on each
@@ -202,11 +232,8 @@ theorem extension_map₂_unit_whiskerRight_app (X : Type u) :
         (X ⊕ X) × (X ⊕ X) ⟶
           ((X ⊕ X) × (X ⊕ X) ⊕ (X ⊕ X) × (X ⊕ X)) ×
             ((X ⊕ X) × (X ⊕ X) ⊕ (X ⊕ X) × (X ⊕ X))) := by
-  have hfg : (extension.{u}.map (f ≫ g)).toFunctor = doubleSum.{u} ⋙ diagProd.{u} := by
-    rw [extension.map_comp, extension_map_f, extension_map_g]
-    rfl
   apply eq_of_heq
-  refine (extension.map₂_whiskerRight_app_heq unit (f ≫ g) _ hfg X).trans ?_
+  refine (extension.map₂_whiskerRight_app_heq unit (f ≫ g) _ extension_map_fg_toFunctor X).trans ?_
   rw [extension_map₂_unit_app]
   apply heq_of_eq
   -- Unfold the Cat endpoint coercions to apply the functor composition formula.
@@ -227,6 +254,8 @@ theorem extension_map₂_whiskerLeft_unit_app (X : Type u) :
   refine (extension.map₂_whiskerLeft_app_heq (f ≫ g) unit X).trans ?_
   -- The concrete endpoint is hidden behind the Cat object coercion, so use erw.
   erw [extension_map₂_unit_app]
+  -- Evaluating doubleSum ⋙ diagProd at X reduces to (X ⊕ X) × (X ⊕ X),
+  -- so the component is the displayed function on that product.
   rfl
 
 /-- The two unit insertions `[0] → [1]` in `Δ₊` remain distinct under `extension`. -/
@@ -237,6 +266,8 @@ theorem extension_map₂_unit_whiskerRight_ne_whiskerLeft_unit :
   intro h
   have hApp := congrArg (fun α ↦ α.toNatTrans.app PUnit.{u + 1}) h
   rw [extension_map₂_unit_whiskerRight_app] at hApp
+  -- The mapped path boundaries are definitionally the concrete Cat functors;
+  -- erw exposes their component types before cancelling the remaining transport.
   erw [Cat.Hom₂.comp_app, Cat.eqToHom_app, extension_map₂_whiskerLeft_unit_app] at hApp
   let M : Type u := (PUnit.{u + 1} ⊕ PUnit.{u + 1}) × (PUnit.{u + 1} ⊕ PUnit.{u + 1})
   have hEq : @Eq (M ⟶ (M ⊕ M) × (M ⊕ M))
@@ -253,14 +284,12 @@ theorem extension_map₂_unit_whiskerRight_ne_whiskerLeft_unit :
 /-- In the negative endo-hom `Δ₊ᵒᵖ`, the opposite empty ordinal realizes to `𝟙`. -/
 theorem extension_map_minusSimplex_star :
     extension.{u}.map (minusSimplex.obj (op .star)) = 𝟙 (Cat.of (Type u)) := by
-  rw [minusSimplex_obj_star, extension.map_id]
-  rfl
+  rw [minusSimplex_obj_star, extension_map_id_minus]
 
 /-- In the interval model `Δ_∂`, the one-vertex ordinal `[0]` realizes to `𝟙`. -/
 theorem extension_map_intervalSimplex_zero :
     extension.{u}.map (intervalSimplex.obj (EndpointPreserving.mk 0)) = 𝟙 (Cat.of (Type u)) := by
-  rw [intervalSimplex_obj_zero, extension.map_id]
-  rfl
+  rw [intervalSimplex_obj_zero, extension_map_id_minus]
 
 private theorem extension_map₂_cast_counit_app {p q : minus ⟶ minus}
     (hp : p = g ≫ f) (hq : 𝟙 minus = q) (Y : Type u) :
@@ -275,12 +304,14 @@ theorem extension_map₂_minusSimplex_counit_app (Y : Type u) :
     (extension.{u}.map₂ (minusSimplex.map
       (WithInitial.starInitial.to (WithInitial.incl.obj ⦋0⦌)).op)).toNatTrans.app Y =
       eqToHom (by
-        erw [minusSimplex_obj_of, Quiver.Path.loopPow_one, extension.map_comp,
-          extension_map_g, extension_map_f]; rfl) ≫
+        erw [minusSimplex_obj_of, Quiver.Path.loopPow_one, extension_map_gf_toFunctor,
+          Functor.comp_obj, diagProd_obj, doubleSum_obj]) ≫
         (↾Sum.elim Prod.fst Prod.snd : (Y × Y) ⊕ (Y × Y) ⟶ Y) ≫
-        eqToHom (by rw [minusSimplex_obj_star, extension.map_id]; rfl) := by
+        eqToHom (by rw [minusSimplex_obj_star, extension_map_id_minus, Cat.Hom.id_obj]) := by
   rw [minusSimplex_map_counit]
   apply eq_of_heq
+  -- Cat components live in the functor hom-category; erw unfolds that instance
+  -- to match the ordinary categorical transport cancellation lemmas.
   erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
   exact extension_map₂_cast_counit_app _ _ Y
 
@@ -289,12 +320,14 @@ theorem extension_map₂_intervalSimplex_toZero_app (Y : Type u) :
     (extension.{u}.map₂ (intervalSimplex.map
       (EndpointPreserving.toZero (EndpointPreserving.mk 1)))).toNatTrans.app Y =
       eqToHom (by
-        rw [intervalSimplex_obj_mk, Quiver.Path.loopPow_one, extension.map_comp,
-          extension_map_g, extension_map_f]; rfl) ≫
+        rw [intervalSimplex_obj_mk, Quiver.Path.loopPow_one, extension_map_gf_toFunctor,
+          Functor.comp_obj, diagProd_obj, doubleSum_obj]) ≫
         (↾Sum.elim Prod.fst Prod.snd : (Y × Y) ⊕ (Y × Y) ⟶ Y) ≫
-        eqToHom (by rw [intervalSimplex_obj_zero, extension.map_id]; rfl) := by
+        eqToHom (by rw [intervalSimplex_obj_zero, extension_map_id_minus, Cat.Hom.id_obj]) := by
   rw [intervalSimplex_map_counit]
   apply eq_of_heq
+  -- Cat components live in the functor hom-category; erw unfolds that instance
+  -- to match the ordinary categorical transport cancellation lemmas.
   erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
   exact extension_map₂_cast_counit_app _ _ Y
 
@@ -344,6 +377,8 @@ noncomputable def pathAdjunction :
         map_preimage := fun {X Y} α ↦ by
           dsimp only [PrelaxFunctor.mapFunctor]
           rw [TauCeti.Bicategory.Paths.pathEvaluation_map₂]
+          -- The HorizontalGlobular cell wrapper reduces to the chosen preimage
+          -- only after unfolding mapFunctor, so rw does not match this round trip.
           erw [Equiv.apply_symm_apply]
         preimage_map := fun α ↦ StrictDoubleCategory.HorizontalGlobular.hom_ext
           ((TauCeti.Bicategory.Paths.pathCellEquiv _ _).symm_apply_apply α.cell) })
@@ -389,6 +424,17 @@ private theorem implicitExt_map₂_app_heq {a b : TauCeti.WalkingAdjunction}
       TauCeti.Bicategory.Paths.pathCellEquiv (K.map p).edge (K.map q).edge (K.map₂ α).cell)
       hExt) (X := X) HEq.rfl
 
+private theorem pathEvaluation_map₂_cast_heq
+    {a b : (TauCeti.Bicategory.Paths.implicitDoubleCategory Cat.{u, u + 1}).HorizontalBicategory}
+    {p p' q q' : a ⟶ b} (hp : p' = p) (α : p ⟶ q) (hq : q = q') :
+    (TauCeti.Bicategory.Paths.pathEvaluation Cat.{u, u + 1}).map₂
+        (eqToHom hp ≫ α ≫ eqToHom hq) ≍
+      (TauCeti.Bicategory.Paths.pathEvaluation Cat.{u, u + 1}).map₂ α := by
+  exact
+    (TauCeti.Bicategory.Paths.pathEvaluation Cat.{u, u + 1}).toPrelaxFunctorStruct.map₂_congr_heq
+    rfl rfl (heq_of_eq hp) (heq_of_eq hq.symm)
+    ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _))
+
 /-- Evaluating the implicit extension on the generating unit recovers
 `x ↦ (Sum.inl x, Sum.inr x)`. -/
 theorem implicitExt_map₂_unit_app (X : Type u) :
@@ -399,14 +445,15 @@ theorem implicitExt_map₂_unit_app (X : Type u) :
   have hWalk : (TauCeti.Bicategory.Paths.pathEvaluation Cat.{u, u + 1}).map₂
       (pathAdjunction.{u}.walkingExtension.map₂ unit) ≍ doubleSumAdj.{u}.toCat.unit := by
     rw [Bicategory.Adjunction.walkingExtension_map₂_unit]
-    -- Unfold the unexposed `GlobularDouble.doubleCategory` instance to distribute `map₂`.
-    erw [PrelaxFunctor.map₂_comp, PrelaxFunctor.map₂_comp, PrelaxFunctor.map₂_eqToHom,
-      PrelaxFunctor.map₂_eqToHom]
+    refine (pathEvaluation_map₂_cast_heq _ _ _).trans ?_
     dsimp only [pathAdjunction]
+    -- The lifted cell uses the HorizontalGlobular hom instance; erw exposes it
+    -- so the pseudofunctor's preimage formula matches.
     erw [Pseudofunctor.map₂_liftAdjunction_unit]
     simp only [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, eqToIso.hom,
       CategoryTheory.Bicategory.Adjunction.toPaths_unit]
-    exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+    refine (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ ?_)
+    exact ((TauCeti.Bicategory.Paths.pathEvaluation Cat.{u, u + 1}).map_comp _ _).symm
   refine (implicitExt_map₂_app_heq unit X).trans ?_
   exact Cat.Hom₂.app_heq rfl rfl (by congr 1) (by congr 1) hWalk (X := X) HEq.rfl
 
@@ -420,14 +467,15 @@ theorem implicitExt_map₂_counit_app (Y : Type u) :
   have hWalk : (TauCeti.Bicategory.Paths.pathEvaluation Cat.{u, u + 1}).map₂
       (pathAdjunction.{u}.walkingExtension.map₂ counit) ≍ doubleSumAdj.{u}.toCat.counit := by
     rw [Bicategory.Adjunction.walkingExtension_map₂_counit]
-    -- Unfold the unexposed `GlobularDouble.doubleCategory` instance to distribute `map₂`.
-    erw [PrelaxFunctor.map₂_comp, PrelaxFunctor.map₂_comp, PrelaxFunctor.map₂_eqToHom,
-      PrelaxFunctor.map₂_eqToHom]
+    refine (pathEvaluation_map₂_cast_heq _ _ _).trans ?_
     dsimp only [pathAdjunction]
+    -- The lifted cell uses the HorizontalGlobular hom instance; erw exposes it
+    -- so the pseudofunctor's preimage formula matches.
     erw [Pseudofunctor.map₂_liftAdjunction_counit]
     simp only [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, eqToIso.inv,
       CategoryTheory.Bicategory.Adjunction.toPaths_counit]
-    exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+    refine (eqToHom_comp_heq _ ?_).trans (comp_eqToHom_heq _ _)
+    exact (TauCeti.Bicategory.Paths.pathEvaluation Cat.{u, u + 1}).map_comp _ _
   refine (implicitExt_map₂_app_heq counit Y).trans ?_
   exact Cat.Hom₂.app_heq rfl rfl (by congr 1) (by congr 1) hWalk (X := Y) HEq.rfl
 

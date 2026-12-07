@@ -224,6 +224,8 @@ private theorem plusOrdinal_map_toOrderHom_zero_of_eq_coface
   have hval := congrArg (fun β : (.of ⦋0⦌ : _root_.AugmentedSimplexCategory) ⟶ .of ⦋1⦌ ↦
     (toOrderHom β (0 : Fin 1)).val) h
   apply Fin.ext
+  -- The augmented ordinal cardinalities reduce to the concrete Fin bounds only after
+  -- unfolding the inclusion and toOrderHom wrappers; rw does not match through them.
   erw [hval, toOrderHom_inclusion_map, SimplexCategory.δ_apply]
   fin_cases i <;> decide
 
@@ -242,18 +244,23 @@ interpreted unit insertions `(f ≫ g) ⟶ (f ≫ g) ≫ (f ≫ g)`. -/
 theorem hom_of_zero_one_eq_unit_insertions
     (α : (.of ⦋0⦌ : _root_.AugmentedSimplexCategory) ⟶ .of ⦋1⦌) :
     α = plusOrdinal.map (unit ▷ (f ≫ g)) ∨ α = plusOrdinal.map ((f ≫ g) ◁ unit) := by
-  have hinj : Function.Injective (fun β :
-      (.of ⦋0⦌ : _root_.AugmentedSimplexCategory) ⟶ .of ⦋1⦌ ↦ toOrderHom β (0 : Fin 1)) := by
-    intro β γ h
-    apply _root_.AugmentedSimplexCategory.hom_ext
-    ext i : 2
-    simpa only [Fin.eq_zero i] using h
   have hlt : (toOrderHom α (0 : Fin 1)).val < 2 := (toOrderHom α (0 : Fin 1)).isLt
   have hval : (toOrderHom α (0 : Fin 1)).val = 0 ∨ (toOrderHom α (0 : Fin 1)).val = 1 := by omega
-  exact hval.imp
-    (fun h ↦ hinj (Fin.ext (h.trans
-      (congrArg Fin.val plusOrdinal_map_unit_whiskerRight_toOrderHom).symm)))
-    (fun h ↦ hinj (Fin.ext (h.trans
-      (congrArg Fin.val plusOrdinal_map_whiskerLeft_unit_toOrderHom).symm)))
+  rcases hval with h | h
+  · left
+    apply SimplexCategory.Hom.ext_zero_left
+    have h0 := Fin.ext (h.trans
+      (congrArg Fin.val plusOrdinal_map_unit_whiskerRight_toOrderHom).symm)
+    -- The interpreted path boundaries are concrete ordinals only after unfolding
+    -- plusOrdinal.obj, so erw is needed to apply the augmented-to-simplex bridge.
+    erw [toOrderHom_of, toOrderHom_of] at h0
+    exact h0
+  · right
+    apply SimplexCategory.Hom.ext_zero_left
+    have h0 := Fin.ext (h.trans
+      (congrArg Fin.val plusOrdinal_map_whiskerLeft_unit_toOrderHom).symm)
+    -- As above, expose the concrete ordinal boundaries before using the bridge.
+    erw [toOrderHom_of, toOrderHom_of] at h0
+    exact h0
 
 end TauCeti.WalkingAdjunction

@@ -496,6 +496,8 @@ theorem toCat_walkingExtension_map₂_unit_app (X : C) :
     (adj.toCat.walkingExtension.map₂ TauCeti.WalkingAdjunction.unit).toNatTrans.app X =
       adj.unit.app X := by
   rw [Bicategory.Adjunction.walkingExtension_map₂_unit]
+  -- Adjunction.toCat wraps the ordinary unit/counit with NatTrans.toCatHom₂;
+  -- taking toNatTrans and app cancels that wrapper definitionally.
   exact eq_of_heq (Cat.Hom₂.eqToHom_comp_app_heq (C := Cat.of C) (D := Cat.of C) _ _ _ X)
 
 /-- The component of the universal extension's counit is the chosen ordinary counit. -/
@@ -503,6 +505,8 @@ theorem toCat_walkingExtension_map₂_counit_app (Y : D) :
     (adj.toCat.walkingExtension.map₂ TauCeti.WalkingAdjunction.counit).toNatTrans.app Y =
       adj.counit.app Y := by
   rw [Bicategory.Adjunction.walkingExtension_map₂_counit]
+  -- Adjunction.toCat wraps the ordinary unit/counit with NatTrans.toCatHom₂;
+  -- taking toNatTrans and app cancels that wrapper definitionally.
   exact eq_of_heq (Cat.Hom₂.eqToHom_comp_app_heq (C := Cat.of D) (D := Cat.of D) _ _ _ Y)
 
 end CategoryTheory.Adjunction
