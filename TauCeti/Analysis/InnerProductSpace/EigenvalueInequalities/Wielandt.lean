@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.Order.Interval.Finset.Fin
 public import TauCeti.Analysis.InnerProductSpace.CourantFischer
 public import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
+public import TauCeti.Analysis.InnerProductSpace.Trace.Projection
 
 /-!
 # Wielandt's minimax principle

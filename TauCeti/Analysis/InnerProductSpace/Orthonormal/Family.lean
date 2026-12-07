@@ -30,9 +30,6 @@ identifies the changes of orthonormal frame with the unitary group
 preserves and reflects orthonormality (`TauCeti.orthonormal_sum_smul_iff_of_mem_unitaryGroup`).
 In particular two real orthonormal frames of the same subspace differ by the orthogonal overlap
 matrix `(⟪τ i, τ' j⟫)`, of determinant `±1` (`Orthonormal.det_inner_eq_one_or_eq_neg_one`).
-Two finite orthonormal families with the same span give the same sum `∑ ⟪T x, x⟫` for every linear
-map `T`, the trace of its compression to the span
-(`Orthonormal.sum_inner_apply_self_eq_of_span_eq`).
 
 A `k`-dimensional subspace `U` that meets each member `X j` of a family of subspaces in dimension
 at least `j + 1` is spanned by an orthonormal family `v` with `v j ∈ X j`
@@ -213,27 +210,6 @@ theorem sum_inner_smul_eq_of_mem_span (hv : Orthonormal 𝕜 v) {x : E}
     (hx : x ∈ Submodule.span 𝕜 (Set.range v)) : ∑ i, ⟪v i, x⟫_𝕜 • v i = x := by
   obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun 𝕜).1 hx
   simp_rw [hv.inner_right_fintype]
-
-/-- Two finite orthonormal families with the same span give the same sum of diagonal entries
-`⟪T x, x⟫` of a linear map `T`: both sums are the trace of the compression of `T` to the span. -/
-theorem sum_inner_apply_self_eq_of_span_eq {κ : Type*} [Fintype κ] {w : κ → E}
-    (hv : Orthonormal 𝕜 v) (hw : Orthonormal 𝕜 w)
-    (h : Submodule.span 𝕜 (Set.range v) = Submodule.span 𝕜 (Set.range w)) (T : E →ₗ[𝕜] E) :
-    ∑ i, ⟪T (v i), v i⟫_𝕜 = ∑ j, ⟪T (w j), w j⟫_𝕜 := by
-  have hvw (i : ι) : v i ∈ Submodule.span 𝕜 (Set.range w) := h ▸ Submodule.subset_span ⟨i, rfl⟩
-  have hwv (j : κ) : w j ∈ Submodule.span 𝕜 (Set.range v) := h ▸ Submodule.subset_span ⟨j, rfl⟩
-  calc ∑ i, ⟪T (v i), v i⟫_𝕜 = ∑ i, ∑ j, ⟪w j, v i⟫_𝕜 * ⟪T (v i), w j⟫_𝕜 := by
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        have hi : ⟪T (v i), v i⟫_𝕜 = ⟪T (v i), ∑ j, ⟪w j, v i⟫_𝕜 • w j⟫_𝕜 := by
-          rw [hw.sum_inner_smul_eq_of_mem_span (hvw i)]
-        simp [hi, inner_sum, inner_smul_right]
-    _ = ∑ j, ∑ i, ⟪w j, v i⟫_𝕜 * ⟪T (v i), w j⟫_𝕜 := Finset.sum_comm
-    _ = ∑ j, ⟪T (w j), w j⟫_𝕜 := by
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        have hj : ⟪T (w j), w j⟫_𝕜 = ⟪T (∑ i, ⟪v i, w j⟫_𝕜 • v i), w j⟫_𝕜 := by
-          rw [hv.sum_inner_smul_eq_of_mem_span (hwv j)]
-        rw [hj]
-        simp [map_sum, sum_inner, inner_smul_left, inner_conj_symm]
 
 /-- The overlap matrix `(⟪τ i, τ' j⟫)` of two real orthonormal families with the same index, the
 second in the span of the first, is orthogonal, so its determinant is `±1`. -/
