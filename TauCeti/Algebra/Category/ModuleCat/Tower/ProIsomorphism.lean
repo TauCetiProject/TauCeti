@@ -52,18 +52,11 @@ variable {R : Type u} [Ring R] {K F G C : ModuleTower.{v} R}
 theorem limMap_injective_of_exact_of_isProZero (i : K ⟶ F) (f : F ⟶ G)
     (hif : ∀ n, Function.Exact (i.app (op n)).hom (f.app (op n)).hom)
     (hK : K.IsProZero) : Function.Injective (limMap f) := by
-  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
+  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ Subtype.ext (funext fun n ↦ ?_)
   -- Every component lifts from `K` at a later level whose transition kills it.
-  apply Subtype.ext
-  funext n
   obtain ⟨m, hnm, hm⟩ := K.isProZero_iff_exists_transitionOfLE_eq_zero.mp hK n
-  have hxm : (f.app (op m)).hom ((x : F.Product) m) = 0 := by
-    simpa only [coe_limMap_apply, productMap_apply, Submodule.coe_zero, Pi.zero_apply] using
-      congrArg (fun y : G.lim ↦ (y : G.Product) m) hx
-  obtain ⟨z, hz⟩ := (hif m _).mp hxm
-  rw [Submodule.coe_zero, Pi.zero_apply, ← F.transitionOfLE_coe_lim x hnm, ← hz,
-    ← LinearMap.comp_apply, ← app_comp_transitionOfLE, LinearMap.comp_apply, hm,
-    LinearMap.zero_apply, map_zero]
+  obtain ⟨k, hk⟩ := exists_app_transitionOfLE_eq_of_limMap_eq_zero hif hx hnm
+  simp [← hk, hm]
 
 /-- Pro-zero error towers in a levelwise exact sequence `K → F → G → C` do not affect
 the inverse limit. No levelwise injectivity or surjectivity assumptions are needed. -/

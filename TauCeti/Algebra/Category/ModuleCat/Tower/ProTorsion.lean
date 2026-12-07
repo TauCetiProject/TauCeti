@@ -115,12 +115,8 @@ theorem smul_eq_zero_of_limMap_eq_zero
     {x : F.lim} (hx : limMap f x = 0) : r • x = 0 := by
   refine Subtype.ext (funext fun n ↦ ?_)
   obtain ⟨m, h, hm⟩ := isProTorsionBy_iff_exists_smul_transitionOfLE_eq_zero.mp hK n
-  -- The component of `x` at level `m` comes from `K`, whose transition to level `n` `r` kills.
-  obtain ⟨k, hk⟩ := (hif m _).mp (by
-    simpa using congrArg (fun y : G.lim ↦ (y : G.Product) m) hx)
-  have hn : (i.app (op n)).hom (K.transitionOfLE h k) = (x : F.Product) n := by
-    rw [← LinearMap.comp_apply, app_comp_transitionOfLE, LinearMap.comp_apply, hk,
-      F.transitionOfLE_coe_lim x h]
+  -- The component of `x` at level `n` comes from `K` at level `m`, whose transition `r` kills.
+  obtain ⟨k, hn⟩ := exists_app_transitionOfLE_eq_of_limMap_eq_zero hif hx h
   simpa [hn] using congrArg (i.app (op n)).hom (LinearMap.congr_fun hm k)
 
 /-- In a levelwise exact sequence `K → A → B → C` with `K` pro-`s`-torsion and `C`
@@ -136,14 +132,13 @@ theorem smul_mem_range_limMap
       (coe_limMap_apply g y ▸ (limMap g y).property)
   -- The shift of `x` comes from a family `k` of `K`.
   obtain ⟨k, hk⟩ : ∃ k, productMap i k = F.shift x := (exact_productMap hif _).mp (by
-    rw [← shift_natural_apply, hx, map_smul, LinearMap.mem_ker.mp (G.lim_eq_ker ▸ y.property),
-      smul_zero])
+    simp [← shift_natural_apply, hx,
+      show G.shift y = 0 from LinearMap.mem_ker.mp (G.lim_eq_ker ▸ y.property)])
   -- Since `s` kills `lim¹ K`, the family `s • k` is a shift, and correcting `s • x` by its
   -- preimage gives a compatible family.
   obtain ⟨κ, hκ⟩ := smul_mem_range_shift_of_isProTorsionBy hK k
   have hmem : s • x - productMap i κ ∈ F.lim := by
-    rw [lim_eq_ker, LinearMap.mem_ker, map_sub, map_smul, shift_natural_apply, hκ, ← hk,
-      map_smul, sub_self]
+    simp [lim_eq_ker, shift_natural_apply, hκ, hk]
   refine ⟨⟨_, hmem⟩, Subtype.ext ?_⟩
   simp [coe_limMap_apply, hx, smul_smul, (exact_productMap hif).apply_apply_eq_zero]
 
@@ -159,12 +154,11 @@ theorem smul_eq_zero_of_limOneMap_eq_zero
   obtain ⟨z, hz⟩ := hx
   -- The image of `z` in `C` is a compatible family, so `r` kills it and `r • z` lifts to `A`.
   have hgz : productMap g z ∈ C.lim := by
-    rw [lim_eq_ker, LinearMap.mem_ker, shift_natural_apply, hz,
-      (exact_productMap hfg).apply_apply_eq_zero]
+    simp [lim_eq_ker, shift_natural_apply, hz, (exact_productMap hfg).apply_apply_eq_zero]
   obtain ⟨w, hw⟩ := exists_productMap_eq_smul_of_isProTorsionBy hfg hC hgz
   -- Then `r • x - shift w` comes from a family `k` of `K`, and `s • k` is a shift.
   obtain ⟨k, hk⟩ : ∃ k, productMap i k = r • x - F.shift w := (exact_productMap hif _).mp (by
-    rw [map_sub, map_smul, ← shift_natural_apply, hw, map_smul, hz, sub_self])
+    simp [← shift_natural_apply, hw, hz])
   obtain ⟨κ, hκ⟩ := smul_mem_range_shift_of_isProTorsionBy hK k
   rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
   refine ⟨s • w + productMap i κ, ?_⟩
