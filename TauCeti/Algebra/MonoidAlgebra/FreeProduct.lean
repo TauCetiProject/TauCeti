@@ -93,7 +93,7 @@ theorem eq_zero_of_forall_finsum_coeff_mul_eq_zero (e : CoprodI M ≃* G) {i j :
 /-- The coefficients of an element of the left ideal `R[G] (1 - a)`, `a ∈ Mᵢ`, sum to zero over
 every left coset `g Mᵢ`. -/
 theorem finsum_coeff_mul_one_sub_single_eq_zero (e : CoprodI M ≃* G) {i : ι} (a : M i)
-    {R : Type*} [Ring R] (y : MonoidAlgebra R G) (g : G) :
+    {R : Type*} [Ring R] {y : MonoidAlgebra R G} (g : G) :
     ∑ᶠ m : M i, (y * (1 - single (e (CoprodI.of a)) 1)).coeff (g * e (CoprodI.of m)) = 0 := by
   set f : M i → R := fun m ↦ y.coeff (g * e (CoprodI.of m))
   have hf : (Function.support f).Finite :=
@@ -114,8 +114,8 @@ theorem mul_one_sub_single_eq_zero_of_eq (e : CoprodI M ≃* G) {i j : ι} (hij 
     (h : x * (1 - single (e (CoprodI.of a)) 1) = y * (1 - single (e (CoprodI.of b)) 1)) :
     x * (1 - single (e (CoprodI.of a)) 1) = 0 :=
   eq_zero_of_forall_finsum_coeff_mul_eq_zero e hij
-    (finsum_coeff_mul_one_sub_single_eq_zero e a x)
-    (h ▸ finsum_coeff_mul_one_sub_single_eq_zero e b y)
+    (finsum_coeff_mul_one_sub_single_eq_zero e a (y := x))
+    (h ▸ finsum_coeff_mul_one_sub_single_eq_zero e b (y := y))
 
 /-- **Wiese's Proposition 3.2.** Let `G` be a free product, and `σ`, `τ` elements of finite order
 of two distinct factors. If `x (1 - σ) = y (1 - τ σ)` in `R[G]`, then `x` lies in the left ideal
