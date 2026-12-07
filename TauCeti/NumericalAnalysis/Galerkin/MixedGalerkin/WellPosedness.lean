@@ -165,15 +165,8 @@ theorem existsUnique_isDiscreteMixedSolution_iff [FiniteDimensional 𝕜 Vh] :
     Submodule.finiteDimensional_of_le (S₂ := Vh) fun _ hv ↦ (mem_discreteKernel.1 hv).1
   -- The inf-sup conditions say that the restricted forms are nondegenerate; for `b` this makes
   -- `Q_h` finite-dimensional.
-  have hβ : (∃ βh > (0 : ℝ), ∀ q : Qh, βh * ‖q‖ ≤ ‖(B.flip q).comp Vh.subtypeL‖) ↔
-      ∀ q ∈ Qh, (∀ v ∈ Vh, B v q = 0) → q = 0 := by
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · exact (B.flip.forall_comp_eq_zero_imp_iff Qh Vh).1
-        (eq_zero_of_exists_infSup_restrict h)
-    · have := B.flip.finiteDimensional_of_restrict_injective Qh Vh h
-      rw [ContinuousLinearMap.exists_infSup_restrict_iff]
-      exact (B.flip.forall_comp_eq_zero_imp_iff Qh Vh).2 h
-  rw [hβ, ContinuousLinearMap.exists_infSup_restrict_iff]
+  rw [B.flip.exists_infSup_restrict_iff_of_finiteDimensional_right Qh Vh,
+    ContinuousLinearMap.exists_infSup_restrict_iff]
   rw [A.forall_comp_eq_zero_imp_iff]
   refine ⟨fun h ↦ ?_, fun ⟨hA, hB⟩ f g ↦ ?_⟩
   · -- The discrete problem with zero data has only the zero solution.

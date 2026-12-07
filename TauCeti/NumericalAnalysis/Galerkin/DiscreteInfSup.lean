@@ -29,6 +29,9 @@ is `α ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖` for every `v ∈ X`.
   only for `v = 0`.
 * `ContinuousLinearMap.finiteDimensional_of_restrict_injective`: nondegeneracy in the trial
   space and finite-dimensionality of the test space imply finite-dimensionality of the trial space.
+* `ContinuousLinearMap.exists_infSup_restrict_iff_of_finiteDimensional_right`: for a
+  finite-dimensional test space, the discrete inf-sup condition is equivalent to nondegeneracy
+  in the trial space, without a dimension assumption on the trial space.
 * `ContinuousLinearMap.bijective_restrict_iff`: over a complete field, for finite-dimensional
   `Y` and any `X`, the discrete problem is uniquely solvable for all data if and only if `X` and
   `Y` have the same dimension and the discrete inf-sup condition holds with some `α > 0`.
@@ -136,6 +139,19 @@ theorem finiteDimensional_of_restrict_injective (A : V →L[𝕜] StrongDual �
     (hA : ∀ v ∈ X, (∀ w ∈ Y, A v w = 0) → v = 0) : FiniteDimensional 𝕜 X := by
   exact FiniteDimensional.of_injective (A.restrictPairing X Y)
     ((A.injective_restrictPairing_iff X Y).2 hA)
+
+/-- For a finite-dimensional test space `Y` and any trial space `X`, the discrete inf-sup
+condition holds with some `α > 0` exactly when the restricted bilinear form is nondegenerate
+in `X`. Either side forces `X` to be finite-dimensional; no completeness of `𝕜` is needed. -/
+theorem exists_infSup_restrict_iff_of_finiteDimensional_right
+    (A : V →L[𝕜] StrongDual 𝕜 W) (X : Submodule 𝕜 V) (Y : Submodule 𝕜 W)
+    [FiniteDimensional 𝕜 Y] :
+    (∃ α > 0, ∀ v : X, α * ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖) ↔
+      ∀ v ∈ X, (∀ w ∈ Y, A v w = 0) → v = 0 := by
+  refine ⟨fun h ↦ (A.forall_comp_eq_zero_imp_iff X Y).1
+    (eq_zero_of_exists_infSup_restrict h), fun h ↦ ?_⟩
+  have := A.finiteDimensional_of_restrict_injective X Y h
+  exact (A.exists_infSup_restrict_iff X Y).2 ((A.forall_comp_eq_zero_imp_iff X Y).2 h)
 
 /-- **Discrete well-posedness.** For a finite-dimensional test space `Y ≤ W` and any trial space
 `X ≤ V`, the discrete operator `v ↦ (A v).comp Y.subtypeL` from `X` to `Y⋆` is bijective if and
