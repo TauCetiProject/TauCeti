@@ -135,6 +135,7 @@ theorem IntertwiningMap.coe_smoothDualMap_apply (f : IntertwiningMap ρ σ)
   ext v
   simp [smoothDualMap]
 
+omit [TopologicalSpace G] [SeparatelyContinuousMul G] in
 private theorem dualMap_injective_of_surjective (f : IntertwiningMap ρ σ)
     (hf : Function.Surjective f) : Function.Injective f.dualMap := by
   rw [← IntertwiningMap.coe_toLinearMap, IntertwiningMap.toLinearMap_dualMap]
