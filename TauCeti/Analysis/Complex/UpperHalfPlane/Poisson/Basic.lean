@@ -561,16 +561,16 @@ theorem _root_.Complex.memLp_upperHalfPlanePoissonKernel_ofReal (z : ℂ) {q : �
     MemLp (fun x : ℝ ↦ (upperHalfPlanePoissonKernel z x : ℂ)) q volume := by
   refine upperHalfPlanePoissonKernel_induction
     (P := fun f ↦ MemLp (fun x : ℝ ↦ (f x : ℂ)) q volume)
-    (fun f hf ↦ by simpa [Pi.neg_def] using hf.neg) (fun z hz ↦ ?_) z
-  let k := upperHalfPlanePoissonKernel z
-  let C := 2 * (1 + z.re ^ 2) * max z.im z.im⁻¹ / Real.pi
+    (fun f hf ↦ by simpa [Pi.neg_def] using hf.neg) (fun w hw ↦ ?_) z
+  let k := upperHalfPlanePoissonKernel w
+  let C := 2 * (1 + w.re ^ 2) * max w.im w.im⁻¹ / Real.pi
   have hC : 0 ≤ C := by dsimp only [C]; positivity
-  have hdecay (x : ℝ) : k x ≤ C / (1 + x ^ 2) := upperHalfPlanePoissonKernel_le hz x
+  have hdecay (x : ℝ) : k x ≤ C / (1 + x ^ 2) := upperHalfPlanePoissonKernel_le hw x
   have hmax (x : ℝ) : k x ≤ C := (hdecay x).trans (div_le_self hC (by nlinarith [sq_nonneg x]))
-  have hn (x : ℝ) : 0 ≤ k x := upperHalfPlanePoissonKernel_nonneg hz x
+  have hn (x : ℝ) : 0 ≤ k x := upperHalfPlanePoissonKernel_nonneg hw x
   have hm : AEStronglyMeasurable (fun x : ℝ ↦ (k x : ℂ)) :=
     Complex.continuous_ofReal.comp_aestronglyMeasurable
-      (isPoissonFinite_volume.integrable_upperHalfPlanePoissonKernel z).aestronglyMeasurable
+      (measurable_upperHalfPlanePoissonKernel w).aestronglyMeasurable
   have hnorm (x : ℝ) : ‖(k x : ℂ)‖ = k x := by rw [Complex.norm_real, Real.norm_of_nonneg (hn x)]
   rcases eq_or_ne q ∞ with rfl | hq_top
   · exact memLp_top_of_bound hm C (.of_forall fun x ↦ (hnorm x).trans_le (hmax x))

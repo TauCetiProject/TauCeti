@@ -287,8 +287,8 @@ theorem isPreconnected_setOf_abs_arg_lt_and_lt_norm {α r : ℝ} :
   exact ((Set.ordConnected_Ici.inter Set.ordConnected_Ioi).isPreconnected.prod
     isPreconnected_Ioo).image φ hφ.continuousOn
 
-/-- **Sharp tangent-angle bound on `ball 1 (sin δ)`.** If `0 ≤ δ` and `‖u‖ < sin δ`, then
-`|(1 + u).arg| < δ`. -/
+/-- **Tangent-angle bound on `ball 1 (sin δ)`.** If `0 ≤ δ` and `‖u‖ < sin δ`, then
+`|(1 + u).arg| < δ`; the bound is sharp for `δ ≤ π / 2`. -/
 theorem abs_arg_one_add_lt_of_norm_lt_sin {u : ℂ} {δ : ℝ}
     (hδ₀ : 0 ≤ δ) (hu : ‖u‖ < Real.sin δ) :
     |(1 + u).arg| < δ := by
