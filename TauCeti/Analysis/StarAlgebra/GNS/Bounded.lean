@@ -136,8 +136,7 @@ theorem apply_star_mul_star_mul_mul_le_iff_re (a b : A) (r : ℝ) :
       (φ (star b * star a * a * b)).re ≤ r * (φ (star b * b)).re := by
   have him : (φ (star b * star a * a * b)).im = 0 := by
     simpa [mul_assoc] using φ.im_apply_star_mul_self (a * b)
-  rw [Complex.le_def, Complex.re_ofReal_mul, Complex.im_ofReal_mul, him,
-    φ.im_apply_star_mul_self, mul_zero, eq_self, and_true]
+  simp [Complex.le_def, him, φ.im_apply_star_mul_self]
 
 /-- The quadratic-form inequality `φ (star b * star a * a * b) ≤ (R : ℂ) ^ 2 * φ (star b * b)` is
 the squared GNS norm bound for `φ.leftMul a` at `φ.classMap b`. -/
