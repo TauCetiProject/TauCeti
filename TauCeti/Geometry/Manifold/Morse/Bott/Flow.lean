@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.LinearSlice
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 
 /-!
@@ -94,8 +94,8 @@ critical point `p` is the centre of the chart.
 * `TauCeti.IsBottAdaptedPseudoGradient.apply_lt_of_mem_unstableSet_of_ne`,
   `TauCeti.IsBottAdaptedPseudoGradient.lt_apply_of_mem_stableSet_of_ne`: `f` drops strictly along
   a trajectory leaving or entering a critical point.
-* `TauCeti.IsBottAdaptedPseudoGradient.isClosed_setOf_mfderiv_eq_zero`,
-  `TauCeti.IsBottAdaptedPseudoGradient.finite_image_setOf_mfderiv_eq_zero`: the critical set is
+* `TauCeti.IsBottAdaptedPseudoGradient.isClosed_criticalPoints`,
+  `TauCeti.IsBottAdaptedPseudoGradient.finite_image_criticalPoints`: the critical set is
   closed, the set of fixed points of the flow, and `f` has finitely many critical values.
 * `TauCeti.IsBottAdaptedPseudoGradient.biUnion_unstableSet_preimage_singleton_eq_setOf_lt`,
   `TauCeti.IsBottAdaptedPseudoGradient.biUnion_stableSet_preimage_singleton_eq_setOf_lt`: for a
@@ -684,9 +684,7 @@ theorem apply_lt_of_mem_unstableSet_of_ne {z : M} (hz : z ∈ hX.flow.unstableSe
     have hfix : ∀ τ, hX.flow τ z = z := fun τ ↦ by
       have := hX.flow_apply_of_mfderiv_eq_zero ht τ
       rwa [hz'] at this
-    refine hzx (tendsto_nhds_unique ?_ (Flow.mem_unstableSet.1 hz))
-    simp only [hfix]
-    exact tendsto_const_nhds
+    exact hzx (Flow.eq_of_mem_unstableSet hfix hz)
   have hanti := hX.strictAnti_comp (hX.isMIntegralCurve_flow z) hcrit (neg_lt_zero.2 one_pos)
   have hle := Flow.le_of_mem_unstableSet_of_antitone
     (Flow.isInvariant_unstableSet _ _ (-1) hz) (hX.mdifferentiable x).continuousAt
@@ -704,11 +702,10 @@ theorem lt_apply_of_mem_stableSet_of_ne {z : M} (hz : z ∈ hX.flow.stableSet x)
 
 include hX in
 /-- The critical set of `f` is closed: it is the set of fixed points of the flow. -/
-theorem isClosed_setOf_mfderiv_eq_zero :
-    IsClosed {p : M | mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0} := by
-  have h : {p : M | mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0} = ⋂ t, {p | hX.flow t p = p} := by
+theorem isClosed_criticalPoints : IsClosed (criticalPoints 𝓘(ℝ, E) f) := by
+  have h : criticalPoints 𝓘(ℝ, E) f = ⋂ t, {p | hX.flow t p = p} := by
     ext p
-    simp only [mem_ofPred_eq, mem_iInter]
+    simp only [mem_criticalPoints_iff_mfderiv_eq_zero, mem_ofPred_eq, mem_iInter]
     exact ⟨fun hp t ↦ hX.flow_apply_of_mfderiv_eq_zero hp t,
       fun hp ↦ hX.mfderiv_eq_zero_of_forall_eq fun t ↦ by rw [hp t]⟩
   rw [h]
@@ -718,23 +715,24 @@ include hX in
 /-- **A Morse–Bott function on a compact manifold has finitely many critical values**: the critical
 set is compact, and in a Morse–Bott chart at a critical point `x` every critical point lies on the
 level of `x`. -/
-theorem finite_image_setOf_mfderiv_eq_zero :
-    (f '' {p : M | mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0}).Finite := by
+theorem finite_image_criticalPoints : (f '' criticalPoints 𝓘(ℝ, E) f).Finite := by
   classical
   set U : M → Set M := fun p ↦
     if hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0 then (hX.exists_morseBottChart p hp).choose.toChart.source
     else univ
-  obtain ⟨t, hts, hcover⟩ := hX.isClosed_setOf_mfderiv_eq_zero.isCompact.elim_nhds_subcover U
+  obtain ⟨t, hts, hcover⟩ := hX.isClosed_criticalPoints.isCompact.elim_nhds_subcover U
     fun p hp ↦ by
-      simp only [U, show mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0 from hp, ↓reduceDIte]
+      have hp := mem_criticalPoints_iff_mfderiv_eq_zero.1 hp
+      simp only [U, hp, ↓reduceDIte]
       exact (hX.exists_morseBottChart p hp).choose.toChart.open_source.mem_nhds
         (hX.exists_morseBottChart p hp).choose.mem_source
   refine (t.finite_toSet.image f).subset ?_
   rintro _ ⟨q, hq, rfl⟩
   obtain ⟨p, hpt, hqp⟩ := mem_iUnion₂.1 (hcover hq)
-  have hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0 := hts p hpt
+  have hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0 := mem_criticalPoints_iff_mfderiv_eq_zero.1 (hts p hpt)
   simp only [U, hp, ↓reduceDIte] at hqp
-  exact ⟨p, hpt, ((hX.exists_morseBottChart p hp).choose.apply_eq_of_mfderiv_eq_zero hqp hq).symm⟩
+  exact ⟨p, hpt, ((hX.exists_morseBottChart p hp).choose.apply_eq_of_mfderiv_eq_zero hqp
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 hq)).symm⟩
 
 /-- **The unstable manifold of the top level** of a function with two critical values. If `a < b`
 and every critical point of `f` lies at the level `a` or `b`, then the unstable set of the level

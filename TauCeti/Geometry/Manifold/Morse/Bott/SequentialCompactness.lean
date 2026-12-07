@@ -39,7 +39,7 @@ not isolated.
 
 No transversality is assumed, so the chain is bounded only through the values of `f`: a Morse–Bott
 function on a compact manifold has finitely many critical values
-(`TauCeti.IsBottAdaptedPseudoGradient.finite_image_setOf_mfderiv_eq_zero`), and the values
+(`TauCeti.IsBottAdaptedPseudoGradient.finite_image_criticalPoints`), and the values
 `f (x i)` are distinct critical values. In particular, when `f` has no critical value strictly
 between the levels of `C` and `D`, nothing can break, and the trajectories from `C` to `D` are
 sequentially compact up to time translation
@@ -109,7 +109,7 @@ theorem exists_subseq_tendsto_broken_of_tendsto_mem_stableSet {D : Set M} (hD : 
       ∀ i, Tendsto (fun j ↦ hX.flow (s i j) (v (n j))) atTop (𝓝 (z i)) := by
   -- Break the limit at `b`, follow the outgoing orbit to its forward endpoint `b'`, on a lower
   -- level, and continue from there by induction on the number of critical values below `f b`.
-  set V := hX.finite_image_setOf_mfderiv_eq_zero.toFinset
+  set V := hX.finite_image_criticalPoints.toFinset
   induction hm : (V.filter (· < f b)).card using Nat.strong_induction_on
     generalizing b y v with
   | _ m ih =>
@@ -128,7 +128,8 @@ theorem exists_subseq_tendsto_broken_of_tendsto_mem_stableSet {D : Set M} (hD : 
       (hX.apply_stableEndpoint_le w).trans_lt (hX.apply_lt_of_mem_unstableSet_of_ne hwU hwb)
     -- There are fewer critical values below `f (stableEndpoint w)` than below `f b`.
     have hV : f (hX.stableEndpoint w) ∈ V := by
-      simpa [V] using ⟨_, hX.mfderiv_stableEndpoint_eq_zero w, rfl⟩
+      exact hX.finite_image_criticalPoints.mem_toFinset.2
+        ⟨_, mem_criticalPoints_iff_mfderiv_eq_zero.2 (hX.mfderiv_stableEndpoint_eq_zero w), rfl⟩
     have hcard : (V.filter (· < f (hX.stableEndpoint w))).card < m :=
       hm ▸ Finset.card_lt_card ((Finset.ssubset_iff_of_subset (by grind)).2
         ⟨f (hX.stableEndpoint w), by simp [hV, hlt], by simp⟩)
@@ -185,8 +186,9 @@ theorem exists_subseq_tendsto_broken {C D : Set M} (hC : IsClosed C) (hD : IsClo
   -- point `p` of `C`, a critical point.
   obtain ⟨p, hpC, σ, hσ, hpσ⟩ := hC.isCompact.tendsto_subseq
     (x := fun j ↦ hX.unstableEndpoint (u j)) fun j ↦ hX.mem_biUnion_unstableSet_iff.1 (hu j).1
-  have hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0 := hX.isClosed_setOf_mfderiv_eq_zero.mem_of_tendsto hpσ
-    (.of_forall fun j ↦ hX.mfderiv_unstableEndpoint_eq_zero _)
+  have hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0 := mem_criticalPoints_iff_mfderiv_eq_zero.1 <|
+    hX.isClosed_criticalPoints.mem_of_tendsto hpσ <| .of_forall fun j ↦
+      mem_criticalPoints_iff_mfderiv_eq_zero.2 (hX.mfderiv_unstableEndpoint_eq_zero _)
   -- Flow each `u (σ j)` backward until it is `1 / (j + 1)`-close to its backward endpoint. The
   -- resulting points converge to `p`, a point of `W^s(p)`, and break forward along the chain.
   have hτ (j : ℕ) : ∃ τ, dist (hX.flow τ (u (σ j))) (hX.unstableEndpoint (u (σ j))) < 1 / (j + 1) :=
