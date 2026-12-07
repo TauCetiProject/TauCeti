@@ -52,10 +52,11 @@ the weighted adjoint can differ from the flat one already at order `m - 1`, thro
 `(∂_{ξⱼ} a)† ∂ⱼ k`.
 
 The terms of the expansion are local in the position: at `x` they only depend on `a` near `x`
-(`TauCeti.Symbol.coefficient_weightedAdjointTerm_congr`). So the terms make sense for a symbol `a`
-without compact spatial support, and an asymptotic sum `c ∼ ∑ⱼ weightedAdjointTerm a j` describes
-the weighted adjoint of `a` locally: if `p` has compact spatial support and agrees with `a` near the
-support of a smooth function `θ`, then `θ (p^♯ - c)` is smoothing
+(`TauCeti.Symbol.coefficient_weightedAdjointTerm_congr_of_eventually`). So the terms make sense
+for a symbol `a` without compact spatial support, and an asymptotic sum
+`c ∼ ∑ⱼ weightedAdjointTerm a j` describes the weighted adjoint of `a` locally: if `p` has compact
+spatial support and agrees with `a` near the support of a smooth function `θ`, then
+`θ (p^♯ - c)` is smoothing
 (`TauCeti.Symbol.isSmoothing_smulLeft_weightedAdjoint_sub_of_isAsymptoticSum`). This is how full
 symbols of formal adjoints are computed in charts.
 
@@ -84,7 +85,7 @@ For a classical symbol `a` the weighted adjoint symbol is classical, with princi
   `TauCeti.Symbol.isAsymptoticSum_weightedAdjoint`.
 * `TauCeti.Symbol.coefficient_weightedAdjointTerm_zero`,
   `TauCeti.Symbol.coefficient_weightedAdjointTerm_one`: the first two terms.
-* `TauCeti.Symbol.coefficient_weightedAdjointTerm_congr`,
+* `TauCeti.Symbol.coefficient_weightedAdjointTerm_congr_of_eventually`,
   `TauCeti.Symbol.isSmoothing_smulLeft_weightedAdjoint_sub_of_isAsymptoticSum`: locality of the
   expansion.
 * `TauCeti.Symbol.weightedAdjoint_add`, `TauCeti.Symbol.weightedAdjoint_smul` and their analogues
@@ -334,7 +335,8 @@ variable (hg : ContDiff ℝ ∞ g) (hgi : ∀ x, (g x).IsInvertible) (hk : ContD
 
 /-- **The terms of the weighted adjoint expansion are local in the position:** at a position `x`,
 they only depend on the symbol at positions near `x`. -/
-theorem coefficient_weightedAdjointTerm_congr {a b : Symbol n V W m} {x : CoordinateSpace n}
+theorem coefficient_weightedAdjointTerm_congr_of_eventually {a b : Symbol n V W m}
+    {x : CoordinateSpace n}
     (h : ∀ᶠ y in nhds x, ∀ ξ, a.coefficient (y, ξ) = b.coefficient (y, ξ)) (j : ℕ)
     (ξ : CoordinateSpace n) :
     (weightedAdjointTerm a hg hgi hk j).coefficient (x, ξ) =
@@ -371,7 +373,7 @@ theorem isSmoothing_smulLeft_weightedAdjoint_sub_of_isAsymptoticSum {a : Symbol 
   have hT (j : ℕ) : θ x • (weightedAdjointTerm p hg hgi hk j).coefficient (x, ξ) =
       θ x • (weightedAdjointTerm a hg hgi hk j).coefficient (x, ξ) := by
     by_cases hx : x ∈ tsupport θ
-    · rw [coefficient_weightedAdjointTerm_congr hg hgi hk
+    · rw [coefficient_weightedAdjointTerm_congr_of_eventually hg hgi hk
         (hpa.filter_mono (nhds_le_nhdsSet hx))]
     · simp [image_eq_zero_of_notMem_tsupport hx]
   simp only [coefficient_inclusion, coefficient_smulLeft, coefficient_sub, Pi.sub_apply,

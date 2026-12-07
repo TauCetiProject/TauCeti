@@ -77,6 +77,18 @@ noncomputable section
 open MeasureTheory Set Filter TauCeti
 open scoped ContDiff Manifold Distributions SchwartzMap Topology ENNReal
 
+namespace TauCeti
+
+/-- A real function `ρ` which agrees on `s` with a continuous family `g` of complex scalar
+multiplications, `g y = ρ y • id`, is continuous on `s`: a density read off a continuous weight. -/
+theorem continuousOn_of_eq_smul_id {X : Type*} [TopologicalSpace X] {g : X → ℂ →L[ℂ] ℂ}
+    (hg : Continuous g) {ρ : X → ℝ} {s : Set X}
+    (hgρ : ∀ y ∈ s, g y = (ρ y : ℂ) • ContinuousLinearMap.id ℂ ℂ) : ContinuousOn ρ s :=
+  (Complex.continuous_re.comp (hg.clm_apply (continuous_const (y := (1 : ℂ))))).continuousOn.congr
+    fun y hy ↦ by simp [hgρ y hy]
+
+end TauCeti
+
 namespace OpenPartialHomeomorph
 
 section Adjoint
@@ -265,10 +277,7 @@ theorem integral_inner_chartQuantization_weightedAdjoint (hρ0 : ∀ y ∈ e.tar
     (u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     ∫ p, inner ℂ (e.chartQuantization he φ ψ a u p) (v p) ∂μ =
       ∫ p, inner ℂ (u p) (e.chartQuantization he ψ φ (a.weightedAdjoint ha hg hgi hg) v p) ∂μ := by
-  -- `ρ` is continuous on the chart target, where it is `g(y) 1`.
-  have hρ : ContinuousOn ρ e.target :=
-    (Complex.continuous_re.comp (hg.continuous.clm_apply
-      (continuous_const (y := (1 : ℂ))))).continuousOn.congr fun y hy ↦ by simp [hgρ y hy]
+  have hρ : ContinuousOn ρ e.target := continuousOn_of_eq_smul_id hg.continuous hgρ
   obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
     φ.hasCompactSupport.isCompact φ.tsupport_subset
   have hχ1 : EqOn χ 1 (tsupport φ) := fun y hy ↦ hχ.self_of_nhdsSet y hy

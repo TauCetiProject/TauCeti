@@ -166,10 +166,6 @@ private theorem integral_inner_mulLeft_comp_comp_mulLeft_eq {ρ : CoordinateSpac
         LinearMap.mulLeft ℂ (e.complexCutoffPullback he φ 1)) v x) ∂μ := by
   set Φ := e.complexCutoffPullback he φ 1
   set Ψ := e.complexCutoffPullback he ψ 1
-  have hc (χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
-      HasCompactSupport (e.complexCutoffPullback he χ 1) :=
-    (e.hasCompactSupport_and_tsupport_subset_source_of_subset χ
-      (e.tsupport_complexCutoffPullback_subset he χ _)).1
   -- The pairings vanish off the supports of `Φ` and `Ψ` respectively.
   have hzero (χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {x : M} (hx : x ∉ e.symm '' tsupport χ) :
       e.complexCutoffPullback he χ 1 x = 0 :=
@@ -185,21 +181,14 @@ private theorem integral_inner_mulLeft_comp_comp_mulLeft_eq {ρ : CoordinateSpac
         have h : Ψ x = 0 := hzero ψ hx
         simp [h]), ?_⟩
   -- The cutoffs are real, so they move from one side of the pairing to the other.
-  have hmove (χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (w z : ℂ) (x : M) :
-      inner ℂ (e.complexCutoffPullback he χ 1 x * w) z =
-        inner ℂ w (e.complexCutoffPullback he χ 1 x * z) := by
-    simp only [e.complexCutoffPullback_one_apply he, RCLike.inner_apply, map_mul,
-      Complex.conj_ofReal]
-    ring
   calc ∫ x, inner ℂ ((LinearMap.mulLeft ℂ Φ ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ Ψ) u x) (v x) ∂μ
       _ = ∫ x, inner ℂ (P (Ψ * u) x) ((Φ * v) x) ∂μ := integral_congr_ae
-        (Eventually.of_forall fun x ↦ hmove φ _ _ x)
+        (Eventually.of_forall fun x ↦ (inner_mul_complexCutoffPullback_apply he φ _ _ x).symm)
       _ = ∫ x, inner ℂ ((Ψ * u) x) (Q (Φ * v) x) ∂μ :=
-        hPQ _ _ ((hc ψ).mul_right) ((hc φ).mul_right)
-      _ = _ := integral_congr_ae (Eventually.of_forall fun x ↦ by
-        simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul,
-          Pi.mul_apply]
-        exact hmove ψ _ _ x)
+        hPQ _ _ (e.hasCompactSupport_complexCutoffPullback he ψ 1).mul_right
+          (e.hasCompactSupport_complexCutoffPullback he φ 1).mul_right
+      _ = _ := integral_congr_ae (Eventually.of_forall fun x ↦
+        (inner_mul_complexCutoffPullback_apply he ψ _ _ x).symm)
 
 /-- **The full symbol of a formal adjoint.** Let `μ` be a measure on `M` with a smooth positive
 density, reading in the chart `e` as `ρ(y) dy`, and let `g` be a smooth function on `ℝⁿ` with
@@ -223,9 +212,7 @@ theorem HasChartFullSymbol.of_forall_integral_inner_eq
       (Symbol.weightedAdjointTerm a.toSymbol hg hgi hg)) :
     HasChartFullSymbol Q he c := by
   refine (hasChartFullSymbol_iff he c).2 fun φ ψ ↦ ?_
-  have hρ : ContinuousOn ρ e.target :=
-    (Complex.continuous_re.comp (hg.continuous.clm_apply
-      (continuous_const (y := (1 : ℂ))))).continuousOn.congr fun y hy ↦ by simp [hgρ y hy]
+  have hρ : ContinuousOn ρ e.target := continuousOn_of_eq_smul_id hg.continuous hgρ
   -- A cutoff `θ` equal to `1` near the supports of `φ` and `ψ`.
   obtain ⟨θ, hθ, -⟩ := TestFunction.exists_eventually_eq_one (Ω := ⟨e.target, e.open_target⟩)
     (n := ⊤) (φ.hasCompactSupport.isCompact.union ψ.hasCompactSupport.isCompact)
@@ -237,10 +224,6 @@ theorem HasChartFullSymbol.of_forall_integral_inner_eq
   set d := p.weightedAdjoint hp hg hgi hg
   set Φ := e.complexCutoffPullback he φ 1
   set Ψ := e.complexCutoffPullback he ψ 1
-  have hcs (χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
-      HasCompactSupport (e.complexCutoffPullback he χ 1) :=
-    (e.hasCompactSupport_and_tsupport_subset_source_of_subset χ
-      (e.tsupport_complexCutoffPullback_subset he χ _)).1
   -- `ψ P φ - Op_e(p)` has order `-∞`, since `θ = 1` on the support of `ψ`.
   have hR : LinearMap.mulLeft ℂ Ψ ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ Φ - e.chartQuantization he ψ φ p ∈
       smoothingPseudodifferentialOperators := by
@@ -255,7 +238,9 @@ theorem HasChartFullSymbol.of_forall_integral_inner_eq
         (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators m' hR) ?_
         fun u v _ _ ↦ ?_
     · have h := (isProperlySupported_mulLeft_comp_comp_mulLeft (P := Q) (f := Φ) (g := Ψ)
-        (hcs φ) (hcs ψ)).add ((e.isProperlySupported_chartQuantization he φ ψ d).smul (-1))
+        (e.hasCompactSupport_complexCutoffPullback he φ 1)
+        (e.hasCompactSupport_complexCutoffPullback he ψ 1)).add
+        ((e.isProperlySupported_chartQuantization he φ ψ d).smul (-1))
       convert h using 1
       ext u x
       simp [sub_eq_add_neg]

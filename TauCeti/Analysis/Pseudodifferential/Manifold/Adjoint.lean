@@ -177,12 +177,8 @@ private theorem quantizeSchwartzValue_weightedAdjoint_eq_complexChartCompression
   set w := v.hasCompactSupport.toSchwartzMap v.contDiff
   set G := e.complexCutoffPullback he ψ (ContMDiffMap.ofContDiff u (u.smooth ⊤))
   set H := e.complexCutoffPullback he φ' (ContMDiffMap.ofContDiff w (w.smooth ⊤))
-  have hG : HasCompactSupport G :=
-    (e.hasCompactSupport_and_tsupport_subset_source_of_subset ψ
-      (e.tsupport_complexCutoffPullback_subset he ψ _)).1
-  have hH : HasCompactSupport H :=
-    (e.hasCompactSupport_and_tsupport_subset_source_of_subset φ'
-      (e.tsupport_complexCutoffPullback_subset he φ' _)).1
+  have hG : HasCompactSupport G := e.hasCompactSupport_complexCutoffPullback he ψ _
+  have hH : HasCompactSupport H := e.hasCompactSupport_complexCutoffPullback he φ' _
   have hφ0 (z : CoordinateSpace n) (hz : z ∉ e.target) : φ z = 0 :=
     image_eq_zero_of_notMem_tsupport fun h ↦ hz (φ.tsupport_subset h)
   calc ∫ z, inner ℂ (v z) (quantizeSchwartzValue
@@ -469,7 +465,7 @@ private theorem integral_inner_locallyFiniteSum_eq_sum {κ : Type*}
 omit [MeasurableSpace M] [BorelSpace M] [IsFiniteMeasureOnCompacts μ]
   [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- Multiplication by a real cutoff read on `M` moves across the pairing. -/
-private theorem inner_mul_complexCutoffPullback_apply
+theorem inner_mul_complexCutoffPullback_apply
     {e : OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     (χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (a b : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
