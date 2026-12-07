@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.Pairwise.Lattice
 public import Mathlib.Order.Zorn
 public import Mathlib.SetTheory.Cardinal.Aleph
+public import TauCeti.SetTheory.Forcing.ChainCondition
 public import TauCeti.SetTheory.Forcing.RegularCompletion
 
 /-!
@@ -44,6 +45,8 @@ of nonzero, pairwise disjoint elements.
   the sets with pairwise disjoint images.
 * `TauCeti.Forcing.CompletionMap.iSup₂_eq_top_iff`: predensity in terms of suprema. Predensity
   below a condition is `TauCeti.Forcing.CompletionMap.le_iSup₂_iff`.
+* `TauCeti.Forcing.CompletionMap.forall_isAntichain_small`: antichains of conditions are small when
+  `B` is.
 * `TauCeti.Forcing.CompletionMap.exists_isAntichain_iSup₂_eq`,
   `TauCeti.Forcing.CompletionMap.exists_pairwise_iSup_eq_of_small`: every element is the supremum
   of the images of an antichain of conditions, indexed in a given universe when antichains are
@@ -93,6 +96,13 @@ theorem injOn_of_isAntichain (hA : IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r
   intro p hp q hq hpq
   by_contra hne
   exact (e.disjoint_iff.2 (hA hp hq hne)).ne (e.ne_bot p) hpq
+
+include e in
+/-- When `B` is `w`-small, so is every antichain of conditions, since a completion map is injective
+on it. -/
+theorem forall_isAntichain_small [Small.{w} B] :
+    ∀ A : Set P, IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) A → Small.{w} A :=
+  fun _ hA ↦ small_of_injective (e.injOn_of_isAntichain hA).injective
 
 /-- Zero is not the image of a condition. -/
 theorem bot_notMem_image (A : Set P) : ⊥ ∉ e '' A :=
@@ -178,9 +188,11 @@ theorem exists_isAntichain_iSup₂_eq (b : B) :
   have hrA : r ∈ A := hA.eq_of_subset hins (subset_insert r A) ▸ mem_insert r A
   exact h r hrA r le_rfl le_rfl
 
-/-- If every antichain of conditions is `w`-small, for instance when `P` or `B` is `w`-small or
-when every antichain is countable, then every element `b` is the supremum of the images of a family
-of pairwise incompatible conditions indexed by a type in the universe `w`. -/
+/-- If every antichain of conditions is `w`-small, then every element `b` is the supremum of the
+images of a family of pairwise incompatible conditions indexed by a type in the universe `w`. The
+hypothesis holds when `P` is `w`-small (`TauCeti.Forcing.forall_isAntichain_small`), when `B` is
+(`TauCeti.Forcing.CompletionMap.forall_isAntichain_small`), and under the countable chain condition
+(`TauCeti.Forcing.IsCCC.forall_isAntichain_small`). -/
 theorem exists_pairwise_iSup_eq_of_small
     (h : ∀ A : Set P, IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) A → Small.{w} A) (b : B) :
     ∃ (ι : Type w) (r : ι → P), Pairwise (fun j k ↦ ¬∃ s, s ≤ r j ∧ s ≤ r k) ∧
