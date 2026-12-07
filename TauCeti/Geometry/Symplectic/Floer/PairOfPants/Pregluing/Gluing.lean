@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Error
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
-public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton
-import TauCeti.Analysis.Calculus.FDeriv.Puncture
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Newton
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 
 /-!
@@ -43,14 +41,12 @@ the namespace `TauCeti.SymplecticForm`,
 `exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd`; their `W^{1,p}`
 counterpart for `p > 2` is not treated here.
 
-**The derivative in an end chart.** The positive end chart `φ'_q` is conformal, with derivative
-the multiplication by `a + i b` of modulus the conformal scale `r` of the chart
-(`TauCeti.Floer.positiveEndChartScale`). So the derivative of a map `w` at `φ'_q(ζ)` in the
-direction `(0, 1)` is the derivative of `w ∘ φ'_q` at `ζ` on the vector `(b, a) / r²`, of norm
-`1 / r`, and `2π ≤ r √ρ` on the end: `ρ^(-1/2) ‖∂t w‖ ≤ ‖d(w ∘ φ'_q)‖ / 2π`
-(`TauCeti.Floer.norm_inv_sqrt_smul_fderiv_positiveEndChart_apply_le`). Conversely `ρ r² ≤ 20π²`
-on the part `s ≥ 0` of the end, so a derivative bounded by `B` in the metric gives
-`‖d(w ∘ φ'_q)‖ ≤ 10π B` (`TauCeti.Floer.norm_fderiv_comp_positiveEndChart_le`).
+**The derivative in an end chart.** The derivative in the cylindrical metric and the derivative in
+an end chart `φ'_q` control each other: `ρ^(-1/2) ‖∂t w‖ ≤ ‖d(w ∘ φ'_q)‖ / 2π`
+(`TauCeti.Floer.norm_inv_sqrt_smul_fderiv_positiveEndChart_apply_le`), and a derivative bounded by
+`B` in the metric gives `‖d(w ∘ φ'_q)‖ ≤ 10π B` on the part `s ≥ 0` of the end
+(`TauCeti.Floer.norm_fderiv_comp_positiveEndChart_le`), both in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction`.
 
 **The bound on the derivative.** Below the height `R - 1` the pre-glued map is `u`, whose
 derivative is bounded in the metric by hypothesis. Beyond it, read `w_R` in the end chart, at a
@@ -65,23 +61,15 @@ the convergence of `u ∘ φ'_q` and `v` to `x`, which also bounds `x'` on `[0, 
 including the two punctures `0` and `1`, where `w_R` is not a solution and its derivative, if any,
 need not be bounded in `R`. On the pair of pants the iteration therefore needs the bound on `S`
 only (in the namespace `TauCeti.SymplecticForm`,
-`exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal`): it is applied to a map equal
-to `w` on `S` whose derivative vanishes at the punctures, obtained by changing `w` there to values
-at which it is not continuous (`TauCeti.exists_fderiv_update_eq_zero`). On `S` the two maps have
-the same germs, hence the same linearized operator and the same defect, and the area measure of the
-metric is carried by `S`.
+`exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal`, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Newton`): it is applied to a map equal to
+`w` on `S` whose derivative vanishes at the punctures.
 
 ## Main results
 
-* `TauCeti.Floer.norm_inv_sqrt_smul_fderiv_positiveEndChart_apply_le` and
-  `TauCeti.Floer.norm_fderiv_comp_positiveEndChart_le`: the derivative in the cylindrical metric
-  and the derivative in an end chart control each other.
 * `TauCeti.Floer.exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le`: the
   `t`-derivative of the pre-glued pair of pants in the cylindrical metric is bounded uniformly in
   the gluing parameter.
-* `TauCeti.SymplecticForm.exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal`: the
-  Newton iteration on the pair of pants, for a map continuous on `S` with the bound on
-  `ρ^(-1/2) ∂t w` on `S`.
 * `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add`: given
   uniformly bounded right inverses of `D_{w_R}` on `W^{1,p}_0(S)`, the pre-glued pair of pants is
   within `C' e^{-κ R}` of a solution of the Floer equation, for every large `R`.
@@ -108,136 +96,7 @@ namespace Floer
 
 open Real
 
-/-! ### The derivative in the cylindrical metric and in an end chart -/
-
-/-- The derivative of the positive end chart is multiplication by `a + i b`, of modulus the
-conformal scale `r`: it sends the vector `(b, a) / r²`, of norm at most `1 / r`, to `(0, 1)`. -/
-private theorem exists_fderiv_positiveEndChart_eq_zero_one (q : Puncture) (ζ : ℝ × ℝ) :
-    ∃ y : ℝ × ℝ, fderiv ℝ (positiveEndChart q) ζ y = (0, 1) ∧
-      ‖y‖ ≤ (positiveEndChartScale q ζ)⁻¹ := by
-  set a := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).1
-  set b := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2
-  set r := positiveEndChartScale q ζ
-  have hr : 0 < r := positiveEndChartScale_pos q ζ
-  have hab : a ^ 2 + b ^ 2 = r ^ 2 := (sq_positiveEndChartScale_eq_sq_add_sq q ζ).symm
-  refine ⟨(r ^ 2)⁻¹ • (b, a), ?_, ?_⟩
-  · have hsplit : ((r ^ 2)⁻¹ • (b, a) : ℝ × ℝ) =
-        ((r ^ 2)⁻¹ * b) • ((1 : ℝ), (0 : ℝ)) + ((r ^ 2)⁻¹ * a) • ((0 : ℝ), (1 : ℝ)) := by
-      ext <;> simp
-    rw [hsplit, map_add, map_smul, map_smul, fderiv_positiveEndChart_apply_zero_one]
-    ext
-    · simp only [Prod.fst_add, Prod.smul_fst, smul_eq_mul]
-      ring
-    · simp only [Prod.snd_add, Prod.smul_snd, smul_eq_mul]
-      field_simp
-      linarith
-  · have hmax : ‖((b, a) : ℝ × ℝ)‖ ≤ r := by
-      rw [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs]
-      exact max_le (abs_snd_fderiv_positiveEndChart_le q ζ) (abs_fst_fderiv_positiveEndChart_le q ζ)
-    rw [norm_smul, Real.norm_of_nonneg (by positivity)]
-    calc (r ^ 2)⁻¹ * ‖((b, a) : ℝ × ℝ)‖ ≤ (r ^ 2)⁻¹ * r := by gcongr
-      _ = r⁻¹ := by field_simp
-
-/-- The derivative of the positive end chart has norm at most twice its conformal scale. -/
-private theorem norm_fderiv_positiveEndChart_le (q : Puncture) (ζ : ℝ × ℝ) :
-    ‖fderiv ℝ (positiveEndChart q) ζ‖ ≤ 2 * positiveEndChartScale q ζ := by
-  set r := positiveEndChartScale q ζ
-  have hr : 0 < r := positiveEndChartScale_pos q ζ
-  refine opNorm_le_bound _ (by positivity) fun y ↦ ?_
-  have hsplit : y = y.1 • ((1 : ℝ), (0 : ℝ)) + y.2 • ((0 : ℝ), (1 : ℝ)) := by
-    ext <;> simp
-  have h10 : ‖fderiv ℝ (positiveEndChart q) ζ (1, 0)‖ ≤ r := by
-    rw [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs]
-    exact max_le (abs_fst_fderiv_positiveEndChart_le q ζ) (abs_snd_fderiv_positiveEndChart_le q ζ)
-  have h01 : ‖fderiv ℝ (positiveEndChart q) ζ (0, 1)‖ ≤ r := by
-    rw [fderiv_positiveEndChart_apply_zero_one, Prod.norm_def, Real.norm_eq_abs,
-      Real.norm_eq_abs, abs_neg]
-    exact max_le (abs_snd_fderiv_positiveEndChart_le q ζ) (abs_fst_fderiv_positiveEndChart_le q ζ)
-  have hy1 : ‖y.1‖ ≤ ‖y‖ := norm_fst_le y
-  have hy2 : ‖y.2‖ ≤ ‖y‖ := norm_snd_le y
-  rw [hsplit, map_add, map_smul, map_smul]
-  calc ‖y.1 • fderiv ℝ (positiveEndChart q) ζ (1, 0) +
-        y.2 • fderiv ℝ (positiveEndChart q) ζ (0, 1)‖ ≤ ‖y.1‖ * r + ‖y.2‖ * r := by
-        refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_smul] <;> gcongr
-    _ ≤ 2 * r * ‖y.1 • ((1 : ℝ), (0 : ℝ)) + y.2 • ((0 : ℝ), (1 : ℝ))‖ := by
-        rw [← hsplit]
-        nlinarith
-
-/-- **The `t`-derivative in the cylindrical metric, read in an end chart.** At the point
-`φ'_q(ζ)` of the end `q`, the derivative of any map `w` in the direction `(0, 1)`, measured in the
-cylindrical metric `ρ (ds² + dt²)` of the pair of pants, is at most `1 / 2π` times the derivative
-of `w ∘ φ'_q` at `ζ`. -/
-theorem norm_inv_sqrt_smul_fderiv_positiveEndChart_apply_le (q : Puncture)
-    (w : ℝ × ℝ → V) (ζ : ℝ × ℝ) :
-    ‖(√(cylindricalWeight (positiveEndChart q ζ)))⁻¹ •
-        fderiv ℝ w (positiveEndChart q ζ) (0, 1)‖ ≤
-      ‖fderiv ℝ (w ∘ positiveEndChart q) ζ‖ / (2 * π) := by
-  by_cases hw : DifferentiableAt ℝ w (positiveEndChart q ζ)
-  swap
-  · rw [fderiv_zero_of_not_differentiableAt hw, zero_apply, smul_zero, norm_zero]
-    positivity
-  set r := positiveEndChartScale q ζ
-  set ρ := cylindricalWeight (positiveEndChart q ζ)
-  obtain ⟨y, hy, hyr⟩ := exists_fderiv_positiveEndChart_eq_zero_one q ζ
-  have heq : fderiv ℝ w (positiveEndChart q ζ) (0, 1) = fderiv ℝ (w ∘ positiveEndChart q) ζ y := by
-    rw [fderiv_comp ζ hw (hasFDerivAt_positiveEndChart q ζ).differentiableAt,
-      ContinuousLinearMap.comp_apply, hy]
-  have hr : 0 < r := positiveEndChartScale_pos q ζ
-  have hρ : 2 * π ≤ r * √ρ := by
-    simpa only [positiveEndBandChart_scale, positiveEndBandChart_chart] using
-      two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ
-  have hsq : 0 < √ρ := sqrt_cylindricalWeight_positiveEndChart_pos q ζ
-  rw [heq, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hsq.le)]
-  calc (√ρ)⁻¹ * ‖fderiv ℝ (w ∘ positiveEndChart q) ζ y‖ ≤
-      (√ρ)⁻¹ * (‖fderiv ℝ (w ∘ positiveEndChart q) ζ‖ * r⁻¹) := by
-        gcongr
-        exact (le_opNorm _ _).trans (by gcongr)
-    _ = ‖fderiv ℝ (w ∘ positiveEndChart q) ζ‖ / (r * √ρ) := by field_simp
-    _ ≤ ‖fderiv ℝ (w ∘ positiveEndChart q) ζ‖ / (2 * π) := by gcongr
-
-/-- **The derivative in an end chart is bounded by the derivative in the cylindrical metric.** If
-the derivative of `w` at the point `φ'_q(ζ)` of the end `q`, with `ζ.1 ≥ 0`, is at most `B` in the
-cylindrical metric `ρ (ds² + dt²)` of the pair of pants, then the derivative of `w ∘ φ'_q` at `ζ`
-is at most `10π B`. -/
-theorem norm_fderiv_comp_positiveEndChart_le (q : Puncture) {w : ℝ × ℝ → V} {ζ : ℝ × ℝ}
-    (hζ : 0 ≤ ζ.1) (hw : DifferentiableAt ℝ w (positiveEndChart q ζ)) {B : ℝ}
-    (hB : ‖(√(cylindricalWeight (positiveEndChart q ζ)))⁻¹ •
-      fderiv ℝ w (positiveEndChart q ζ)‖ ≤ B) :
-    ‖fderiv ℝ (w ∘ positiveEndChart q) ζ‖ ≤ 10 * π * B := by
-  set r := positiveEndChartScale q ζ
-  set ρ := cylindricalWeight (positiveEndChart q ζ)
-  have hr : 0 < r := positiveEndChartScale_pos q ζ
-  have hB0 : 0 ≤ B := (norm_nonneg _).trans hB
-  -- On the end `ρ r² ≤ 20π²`, so `r √ρ ≤ 5π`.
-  have hρr : r * √ρ ≤ 5 * π := by
-    have h := cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le q hζ
-    have hρ0 : 0 ≤ ρ := cylindricalWeight_nonneg _
-    rw [← Real.sqrt_le_sqrt_iff (by positivity), Real.sqrt_mul hρ0, Real.sqrt_sq hr.le] at h
-    calc r * √ρ = √ρ * r := mul_comm _ _
-      _ ≤ √(20 * π ^ 2) := h
-      _ ≤ √((5 * π) ^ 2) := Real.sqrt_le_sqrt (by nlinarith [Real.pi_pos])
-      _ = 5 * π := Real.sqrt_sq (by positivity)
-  have hdw : ‖fderiv ℝ w (positiveEndChart q ζ)‖ ≤ √ρ * B := by
-    have hρpos : 0 < √ρ := sqrt_cylindricalWeight_positiveEndChart_pos q ζ
-    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hρpos.le)] at hB
-    calc ‖fderiv ℝ w (positiveEndChart q ζ)‖ =
-          √ρ * ((√ρ)⁻¹ * ‖fderiv ℝ w (positiveEndChart q ζ)‖) := by field_simp
-      _ ≤ √ρ * B := by gcongr
-  rw [fderiv_comp ζ hw (hasFDerivAt_positiveEndChart q ζ).differentiableAt]
-  calc ‖(fderiv ℝ w (positiveEndChart q ζ)).comp (fderiv ℝ (positiveEndChart q) ζ)‖ ≤
-        ‖fderiv ℝ w (positiveEndChart q ζ)‖ * ‖fderiv ℝ (positiveEndChart q) ζ‖ :=
-        opNorm_comp_le _ _
-    _ ≤ (√ρ * B) * (2 * r) := by gcongr; exact norm_fderiv_positiveEndChart_le q ζ
-    _ = 2 * B * (r * √ρ) := by ring
-    _ ≤ 2 * B * (5 * π) := by gcongr
-    _ = 10 * π * B := by ring
-
 /-! ### The derivative of the pre-glued pair of pants -/
-
-/-- `C e^a ≤ |C|` for `a ≤ 0`. -/
-private theorem mul_exp_le_abs {C a : ℝ} (ha : a ≤ 0) : C * exp a ≤ |C| :=
-  (mul_le_mul_of_nonneg_right (le_abs_self C) (exp_pos a).le).trans
-    (mul_le_of_le_one_right (abs_nonneg C) (exp_le_one_iff.2 ha))
 
 /-- A map differentiable on `S` with derivative at most `B` in the cylindrical metric is, read in
 the end chart `φ'_q` at a point `ζ` with `ζ.1 > 0`, differentiable with derivative at most
@@ -301,6 +160,10 @@ private theorem exists_eventually_forall_norm_fderiv_preglue_comp_positiveEndCha
   obtain ⟨Bc, hBc⟩ := exists_abs_deriv_pregluingCutoff_le
   obtain ⟨s₁, hs₁⟩ := eventually_atTop.1 (hux.and (hdux.and (eventually_ge_atTop 1)))
   obtain ⟨s₂, hs₂⟩ := eventually_atBot.1 hvx
+  -- The exponential bounds are at most `|C|` where their exponent is nonpositive.
+  have hCe {a : ℝ} (ha : a ≤ 0) : C * exp a ≤ |C| :=
+    (mul_le_mul_of_nonneg_right (le_abs_self C) (exp_pos a).le).trans
+      (mul_le_of_le_one_right (abs_nonneg C) (exp_le_one_iff.2 ha))
   -- On the end, `u ∘ φ'_q` is differentiable with derivative at most `10π B`.
   have huφ {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :=
     differentiableAt_and_norm_fderiv_comp_positiveEndChart_le (q := q) hu huB hζ
@@ -313,7 +176,7 @@ private theorem exists_eventually_forall_norm_fderiv_preglue_comp_positiveEndCha
           ‖fderiv ℝ (u ∘ positiveEndChart q) (s₁, t) - (snd ℝ ℝ ℝ).smulRight (X t)‖ :=
           norm_le_norm_add_norm_sub _ _
       _ ≤ D := add_le_add (huφ (ζ := (s₁, t)) (by simp; linarith)).2
-          ((hd t ht).trans (mul_exp_le_abs (by nlinarith)))
+          ((hd t ht).trans (hCe (by nlinarith)))
   have hs₁1 : 1 ≤ s₁ := (hs₁ s₁ le_rfl).2.2
   set Bc' := max Bc 0
   refine ⟨D + (Bc' * |C| + (10 * π * B + D)) + (Bc' * |C| + (B + D)), ?_⟩
@@ -335,7 +198,7 @@ private theorem exists_eventually_forall_norm_fderiv_preglue_comp_positiveEndCha
   -- `v` is near `x` on the neck, off which the cutoff is constant.
   · rw [hz'u, hz'2]
     exact mul_le_mul ((hBc _).trans (le_max_left _ _)) (((hs₁ ζ.1 (by linarith)).1 ζ.2 hζ₂).trans
-      (mul_exp_le_abs (by nlinarith [(hs₁ ζ.1 (by linarith)).2.2]))) (norm_nonneg _)
+      (hCe (by nlinarith [(hs₁ ζ.1 (by linarith)).2.2]))) (norm_nonneg _)
       (le_max_right _ _)
   · rw [hz'v, hz'2]
     by_cases hn : 1 < |-z'.1|
@@ -346,7 +209,7 @@ private theorem exists_eventually_forall_norm_fderiv_preglue_comp_positiveEndCha
         simp only [z', Prod.fst_sub] at this
         linarith
       exact mul_le_mul ((hBc _).trans (le_max_left _ _))
-        ((hs₂ (ζ.1 - 2 * R) (by linarith) ζ.2 hζ₂).trans (mul_exp_le_abs (by nlinarith)))
+        ((hs₂ (ζ.1 - 2 * R) (by linarith) ζ.2 hζ₂).trans (hCe (by nlinarith)))
         (norm_nonneg _) (le_max_right _ _)
 
 /-- **The `t`-derivative of the pre-glued pair of pants is bounded uniformly in the gluing
@@ -393,7 +256,7 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le {
         fun t ↦ positiveEndChart_add_one q ζ₀.1 t
       have h := hper.sub_int_mul_eq (x := ζ₀.2) ⌊ζ₀.2⌋
       simp only [mul_one] at h
-      simp only [ζ, Int.fract, h]
+      simp only [ζ, ← Int.self_sub_floor, h]
       exact positiveEndChart_positiveEndCoord q hzc
     rw [← hζz]
     refine (norm_inv_sqrt_smul_fderiv_positiveEndChart_apply_le q _ ζ).trans ?_
@@ -402,141 +265,12 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le {
     rw [preglueEnd_comp_positiveEndChart hxp hvp (by linarith), fderiv_comp_sub]
     exact hR ζ hge ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩
 
-/-! ### Removing the punctures -/
-
-/-- **Removing the punctures.** Every map `w` of the plane agrees on the pair of pants `S` with a
-map whose derivative vanishes at the two punctures `0` and `1`, the points of the plane off `S`:
-change `w` there to values at which it is not continuous (`TauCeti.exists_fderiv_update_eq_zero`).
--/
-private theorem exists_eqOn_thricePuncturedSphereReal_and_fderiv_eq_zero (w : ℝ × ℝ → V) :
-    ∃ w' : ℝ × ℝ → V, EqOn w' w thricePuncturedSphereReal ∧
-      ∀ z ∉ thricePuncturedSphereReal, fderiv ℝ w' z = 0 := by
-  set c₀ : ℝ × ℝ := Complex.equivRealProdCLM 0
-  set c₁ : ℝ × ℝ := Complex.equivRealProdCLM 1
-  have hc : c₀ ≠ c₁ := fun h ↦ zero_ne_one (Complex.equivRealProdCLM.injective h)
-  obtain ⟨a₀, ha₀⟩ := exists_fderiv_update_eq_zero (𝕜 := ℝ) w c₀
-  obtain ⟨a₁, ha₁⟩ := exists_fderiv_update_eq_zero (𝕜 := ℝ) (update w c₀ a₀) c₁
-  refine ⟨update (update w c₀ a₀) c₁ a₁, fun z hz ↦ ?_, fun z hz ↦ ?_⟩
-  · obtain ⟨h₀, h₁⟩ := mem_thricePuncturedSphereReal_iff.1 hz
-    have hz₀ : z ≠ c₀ := by
-      rintro rfl
-      exact h₀ (Complex.equivRealProdCLM.symm_apply_apply 0)
-    have hz₁ : z ≠ c₁ := by
-      rintro rfl
-      exact h₁ (Complex.equivRealProdCLM.symm_apply_apply 1)
-    rw [update_of_ne hz₁, update_of_ne hz₀]
-  · rw [mem_thricePuncturedSphereReal_iff, not_and_or, not_not, not_not] at hz
-    rcases hz with h | h
-    · have hz : z = c₀ := by rw [← Complex.equivRealProdCLM.apply_symm_apply z, h]
-      subst hz
-      rw [fderiv_update_of_ne hc]
-      exact ha₀
-    · have hz : z = c₁ := by rw [← Complex.equivRealProdCLM.apply_symm_apply z, h]
-      subst hz
-      exact ha₁
-
 end Floer
 
 namespace SymplecticForm
 
 open Floer Real
 
-/-! ### The Newton iteration on the pair of pants -/
-
-section Newton
-
-variable [FiniteDimensional ℝ V] {p : ℝ≥0∞} [Fact (1 ≤ p)] {ω : SymplecticForm V}
-  {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V}
-  {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
-
-/-- **Floer solutions near an approximate solution on the pair of pants.** This is the Newton
-iteration `TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floerConformal_add` for the
-cylindrical metric `ρ (ds² + dt²)` of `S = ℂ ∖ {0, 1}`, with the bound `B` on `ρ^(-1/2) ∂t w`
-required only on `S`, for a map `w` continuous on `S`, and the differentiability of the Hamiltonian
-vector fields at every target point. Let `Q` be a right inverse of the realization `D_w` of the
-linearized Floer operator on `W^{1,p}_0(S)`, `2 < p < ∞`, and let the defect `ρ^(-1/2) F(w)` lie
-in `Lᵖ(S, ρ ds dt)` with `2 ‖Q‖² Λ ‖ρ^(-1/2) F(w)‖ < 1`, where `Λ = ‖e‖ (2 K + M B + N)` with `e`
-the Sobolev embedding. Then some `ξ`, of norm at most `2 ‖Q‖ ‖ρ^(-1/2) F(w)‖`, makes `w + ξ` a
-solution of the Floer equation in jet form, read in the orthonormal frame, almost everywhere on
-`S`. The values of `w` at the punctures do not matter. -/
-theorem exists_norm_le_ae_floerConformal_add_of_thricePuncturedSphereReal (hp : 2 < p)
-    (hpt : p ≠ ∞) (hJc : ContinuousOn (uncurry J) (thricePuncturedSphereReal ×ˢ univ))
-    (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder cylindricalWeight J Ks Kt))
-      (thricePuncturedSphereReal ×ˢ univ))
-    (hJ'c : ContinuousOn (uncurry J') (thricePuncturedSphereReal ×ˢ univ))
-    (hG'c : ContinuousOn (uncurry G') (thricePuncturedSphereReal ×ˢ univ))
-    (hw : ContinuousOn w thricePuncturedSphereReal) {B C : ℝ} {K L M N : ℝ≥0}
-    (hwB : ∀ z ∈ thricePuncturedSphereReal,
-      ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
-    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
-    (hJ'L : ∀ z, LipschitzWith M (J' z))
-    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight J Ks Kt z) (G' z y) y)
-    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
-    (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
-    {Q : Lp V p (areaMeasure thricePuncturedSphereReal cylindricalWeight) →L[ℝ]
-      W1p V thricePuncturedSphereReal cylindricalWeight p}
-    (hQ : (ω.floerConformalW1pOperator thricePuncturedSphereReal cylindricalWeight p J Ks Kt
-      w).comp Q = ContinuousLinearMap.id ℝ _)
-    (hF : MemLp (fun z ↦ (√(cylindricalWeight z))⁻¹ • ω.floerOperator J Ks Kt w z) p
-      (areaMeasure thricePuncturedSphereReal cylindricalWeight))
-    (hsmall : 2 * ‖Q‖ ^ 2 *
-        (‖continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight‖ *
-          (2 * K + M * max B 0 + N)) *
-      (eLpNorm (fun z ↦ (√(cylindricalWeight z))⁻¹ • ω.floerOperator J Ks Kt w z) p
-        (areaMeasure thricePuncturedSphereReal cylindricalWeight)).toReal < 1) :
-    ∃ ξ : W1p V thricePuncturedSphereReal cylindricalWeight p,
-      ‖ξ‖ ≤ 2 * ‖Q‖ * (eLpNorm (fun z ↦ (√(cylindricalWeight z))⁻¹ • ω.floerOperator J Ks Kt w z)
-        p (areaMeasure thricePuncturedSphereReal cylindricalWeight)).toReal ∧
-      ∀ᵐ z ∂(areaMeasure thricePuncturedSphereReal cylindricalWeight),
-        (√(cylindricalWeight z))⁻¹ • fderiv ℝ w z (1, 0) +
-            ((ξ : Lp (V × V × V) p (areaMeasure thricePuncturedSphereReal cylindricalWeight))
-              z).2.1 +
-          J z (w z + continuousValue p hasBoundedGeometry_cylindricalWeight ξ z)
-            ((√(cylindricalWeight z))⁻¹ • fderiv ℝ w z (0, 1) +
-              ((ξ : Lp (V × V × V) p (areaMeasure thricePuncturedSphereReal cylindricalWeight))
-                z).2.2) +
-          ω.floerConformalZerothOrder cylindricalWeight J Ks Kt z
-            (w z + continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) = 0 := by
-  have hSm : MeasurableSet thricePuncturedSphereReal :=
-    isOpen_thricePuncturedSphereReal.measurableSet
-  -- The iteration reads the derivative of the map at every point of the plane, so apply it to a
-  -- map equal to `w` on `S` whose derivative vanishes at the punctures. On `S` the two maps have
-  -- the same germs, hence the same linearized operator and defect, and the area measure is
-  -- carried by `S`.
-  obtain ⟨w', hw'S, hw'0⟩ := exists_eqOn_thricePuncturedSphereReal_and_fderiv_eq_zero w
-  have hgerm (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) : w' =ᶠ[𝓝 z] w :=
-    eventuallyEq_of_mem (isOpen_thricePuncturedSphereReal.mem_nhds hz) hw'S
-  have hfd (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) : fderiv ℝ w' z = fderiv ℝ w z :=
-    (hgerm z hz).fderiv_eq
-  have hw'B (z : ℝ × ℝ) : ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ w' z (0, 1)‖ ≤ max B 0 := by
-    by_cases hz : z ∈ thricePuncturedSphereReal
-    · rw [hfd z hz]
-      exact (hwB z hz).trans (le_max_left _ _)
-    · rw [hw'0 z hz, zero_apply, smul_zero, norm_zero]
-      exact le_max_right _ _
-  have hw'm : AEStronglyMeasurable w' (areaMeasure thricePuncturedSphereReal cylindricalWeight) :=
-    ((hw.congr hw'S).aestronglyMeasurable hSm).mono_ac
-      (by rw [areaMeasure_def]; exact withDensity_absolutelyContinuous _ _)
-  have hD : ω.floerConformalW1pOperator thricePuncturedSphereReal cylindricalWeight p J Ks Kt w' =
-      ω.floerConformalW1pOperator thricePuncturedSphereReal cylindricalWeight p J Ks Kt w := by
-    rw [floerConformalW1pOperator_def, floerConformalW1pOperator_def, jetOperator_congr_ae]
-    filter_upwards [ae_areaMeasure_mem hSm] with z hz
-    exact ω.floerConformalJetCoeff_congr_of_eventuallyEq cylindricalWeight J Ks Kt (hgerm z hz)
-  have hFae : (fun z ↦ (√(cylindricalWeight z))⁻¹ • ω.floerOperator J Ks Kt w' z) =ᵐ[
-      areaMeasure thricePuncturedSphereReal cylindricalWeight]
-      fun z ↦ (√(cylindricalWeight z))⁻¹ • ω.floerOperator J Ks Kt w z := by
-    filter_upwards [ae_areaMeasure_mem hSm] with z hz
-    simp only [floerOperator_def, hfd z hz, hw'S hz]
-  obtain ⟨ξ, -, hξn, hξ⟩ := exists_mem_range_norm_le_ae_floerConformal_add
-    hasBoundedGeometry_cylindricalWeight hp hpt hJc hGc hJ'c hG'c hw'm hw'B hJC hJ hJ'K hJ'L hG
-    hG'K hG'L (fun z ↦ hKs z _) (fun z ↦ hKt z _) (Q := Q) (by rwa [hD])
-    ((memLp_congr_ae hFae).2 hF) (by rwa [eLpNorm_congr_ae hFae])
-  refine ⟨ξ, by rwa [eLpNorm_congr_ae hFae] at hξn, ?_⟩
-  filter_upwards [hξ, ae_areaMeasure_mem hSm] with z hz hzS
-  rwa [hfd z hzS, hw'S hzS] at hz
-
-end Newton
 
 /-! ### Gluing -/
 

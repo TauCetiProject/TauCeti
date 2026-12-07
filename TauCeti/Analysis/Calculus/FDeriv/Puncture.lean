@@ -42,8 +42,8 @@ singularities. They do not assert differentiability of the extension. The centra
 `TauCeti.tendsto_diam_image_sphere_nhdsGT_zero_of_tendsto`, together with its half-plane form
 `TauCeti.tendsto_diam_image_inter_sphere_nhdsGT_zero_of_tendsto`.
 
-Conversely, changing a map at a point to a value at which it is not continuous makes its
-derivative there vanish (`TauCeti.exists_fderiv_update_eq_zero`): a derivative read at every
+Conversely, on a nontrivial normed space every map can be changed at a point so that its
+derivative there vanishes (`TauCeti.exists_fderiv_update_eq_zero`): a derivative read at every
 point can be made to ignore an isolated point where the map is not controlled.
 
 ## References
@@ -66,9 +66,7 @@ theorem fderiv_update_of_ne {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [N
   EventuallyEq.fderiv_eq ((eventually_ne_nhds h).mono fun _ hw ↦ Function.update_of_ne hw _ _)
 
 /-- **Changing a map at one point can make its derivative there vanish.** On a nontrivial normed
-space, at most one value `a` makes `Function.update f x₀ a` continuous at `x₀`, its limit along
-the punctured neighbourhoods of `x₀`, so for some `a` the updated map is not differentiable at
-`x₀` and its derivative there is `0`. -/
+space `E`, every map `f` can be changed at `x₀` so that its Fréchet derivative there is `0`. -/
 theorem exists_fderiv_update_eq_zero {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Nontrivial E] [NormedAddCommGroup F]
     [NormedSpace 𝕜 F] [DecidableEq E] (f : E → F) (x₀ : E) :
