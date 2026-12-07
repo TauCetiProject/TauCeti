@@ -183,6 +183,13 @@ theorem toMatrix_nativeLieEquiv_torusGenerator :
   ext i j
   fin_cases i <;> fin_cases j <;> simp <;> ring
 
+/-- `TauCeti.SU2.torusGenerator`, the element `diag(i, -i)`, is nonzero. -/
+theorem torusGenerator_ne_zero : torusGenerator ≠ 0 := by
+  intro h
+  have h' := toMatrix_nativeLieEquiv_torusGenerator
+  rw [h, map_zero, map_zero] at h'
+  exact Complex.I_ne_zero (by simpa using (congrFun (congrFun h' 0) 0).symm)
+
 /-- **The one-parameter subgroup of `diag(i, -i)` is the diagonal torus of `SU(2)`**:
 `exp(s diag(i, -i)) = diag(e^{is}, e^{-is})`. -/
 theorem lieExp_smul_torusGenerator (s : ℝ) :
