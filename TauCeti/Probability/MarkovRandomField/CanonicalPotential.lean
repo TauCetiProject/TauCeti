@@ -87,7 +87,9 @@ theorem canonicalPotential_eq_sum_log_sub_log (π : (∀ i, E i) → ℝ≥0) (a
         ∑ B ∈ A.powerset, (-1) ^ (A.card - B.card) * Real.log (π (B.piecewise x a)) := by
       simp only [canonicalPotential_def]
       -- Identify the defining if-then-else configuration with Finset.piecewise.
-      rfl
+      refine sum_congr rfl fun B _ ↦ congrArg (fun u ↦
+        (-1) ^ (A.card - B.card) * Real.log (π u)) (funext fun j ↦ ?_)
+      by_cases hj : j ∈ B <;> simp [hj]
     _ = _ := by
       conv_lhs => rw [← insert_erase hi]
       refine (sum_powerset_insert_neg_one_pow_mul (notMem_erase i A)
