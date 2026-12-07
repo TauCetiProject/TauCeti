@@ -52,7 +52,8 @@ theorem descFactorial_mul_apply_basis_rev_of_lieInvariant (i : Fin (n + 1)) :
     (n.descFactorial (i : ℕ) : K) * B (basis K n i) (basis K n i.rev) =
       (-1 : K) ^ (i : ℕ) * ((i : ℕ).factorial : K) *
         B (basis K n 0) (basis K n (Fin.last n)) := by
-  have hadj : LinearMap.IsAdjointPair B B (lower K n) (-(lower K n)) := by
+  have hadj : LinearMap.IsAdjointPair B B (lower K n)
+      (-(lower K n) : Module.End K (Sl2Std K n)) := by
     intro v w
     simpa only [lie_slFinTwoBasis_one, LinearMap.neg_apply, map_neg] using
       hB (slFinTwoBasis K 1) v w
@@ -123,8 +124,7 @@ theorem apply_basis_eq_zero_of_lieInvariant (hreg : IsRegular (n.factorial : K))
   rcases Nat.lt_or_ge n 2 with hsmall | hlarge
   · interval_cases n
     · omega
-    · have hlast : Fin.last 1 = (1 : Fin 2) := by apply Fin.ext; simp
-      have hr : raise K 1 (basis K 1 (Fin.last 1)) = basis K 1 0 := by
+    · have hr : raise K 1 (basis K 1 (Fin.last 1)) = basis K 1 0 := by
         have hindex : (⟨(Fin.last 1 : ℕ) - 1, by decide⟩ : Fin 2) = 0 := by
           apply Fin.ext; simp
         rw [raise_basis, hindex]
@@ -144,7 +144,9 @@ theorem apply_basis_eq_zero_of_lieInvariant (hreg : IsRegular (n.factorial : K))
       · exact he0
       · exact False.elim (hij rfl)
       · exact False.elim (hij rfl)
-      · simpa only [hlast] using hf1
+      · have hindex : (⟨1, by decide⟩ : Fin 2) = Fin.last 1 := by apply Fin.ext; rfl
+        rw [hindex]
+        exact hf1
   · apply apply_basis_eq_zero_of_lieInvariant_of_isRegular B hB i j
     have htwo : IsRegular (2 : K) :=
       isRegular_natCast_of_dvd (Nat.dvd_factorial (by decide) hlarge) hreg
