@@ -117,10 +117,6 @@ variable {a b c : ℝ}
 
 /-! ### The action of the torus -/
 
-/-- The torus `(S¹)³` acts on `ℂ³` coordinatewise, commuting with complex scalars, so it acts on
-`ℂP²` through the action of linear groups on projectivizations. -/
-local instance : SMulCommClass (Fin 3 → Circle) ℂ (Fin 3 → ℂ) := .symm _ _ _
-
 /-- The **action of the torus `(S¹)³`** on triples of points of `ℂP²`: `z` sends
 `([v₁], [m], [v])` to `([z v₁], [z⁻¹ m], [z v])`, with coordinatewise products
 (`TauCeti.BottSamelson.torusMap_mk`). Reading `[v₁]` and `[v]` as lines and `[m]` as the plane
@@ -130,6 +126,11 @@ def torusMap (z : Fin 3 → Circle)
     (x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)) :
     ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) :=
   (z • x.1, z⁻¹ • x.2.1, z • x.2.2)
+
+/-- The torus map is the product of the actions of `z`, `z⁻¹` and `z` on the three factors. -/
+theorem torusMap_eq_prodMap (z : Fin 3 → Circle) :
+    torusMap z = Prod.map (z • ·) (Prod.map (z⁻¹ • ·) (z • ·)) :=
+  (rfl)
 
 /-- The torus action in homogeneous coordinates. -/
 @[simp]
@@ -195,23 +196,17 @@ theorem torusMap_circleExp (θ : Fin 3 → ℝ) (t : ℝ) :
     torusMap (fun j ↦ Circle.exp (θ j * t)) =
       Prod.map (projectiveDiagonalAction θ t)
         (Prod.map (projectiveDiagonalAction (-θ) t) (projectiveDiagonalAction θ t)) := by
-  funext ⟨x₁, x₂, x₃⟩
-  induction x₁ with | h v₁ hv₁ => ?_
-  induction x₂ with | h m hm => ?_
-  induction x₃ with | h v hv => ?_
-  simp only [torusMap_mk, Prod.map_apply, projectiveDiagonalAction_mk, Prod.mk.injEq]
-  refine ⟨?_, ?_, ?_⟩ <;> congr 1 <;> funext j <;>
-    simp [Circle.coe_exp, ← Complex.exp_neg, neg_mul]
+  have hinv : (fun j ↦ Circle.exp (θ j * t))⁻¹ = fun j ↦ Circle.exp ((-θ) j * t) :=
+    funext fun j ↦ by rw [Pi.inv_apply, ← Circle.exp_neg, Pi.neg_apply, neg_mul]
+  simp only [torusMap_eq_prodMap, hinv, circleExp_smul_eq_projectiveDiagonalAction]
 
 /-- The torus acts on `ℂP² × ℂP² × ℂP²` by smooth maps. -/
 theorem contMDiff_torusMap (z : Fin 3 → Circle) :
     ContMDiff (𝓘(ℝ, Fin 2 → ℂ).prod (𝓘(ℝ, Fin 2 → ℂ).prod 𝓘(ℝ, Fin 2 → ℂ)))
       (𝓘(ℝ, Fin 2 → ℂ).prod (𝓘(ℝ, Fin 2 → ℂ).prod 𝓘(ℝ, Fin 2 → ℂ))) ∞ (torusMap z) := by
-  obtain ⟨θ, hθ⟩ := Circle.exp_surjective.comp_left z
-  obtain rfl : z = fun j ↦ Circle.exp (θ j * 1) := by simp [← hθ, Function.comp_def]
-  rw [torusMap_circleExp]
-  exact (contMDiff_projectiveDiagonalAction θ 1).prodMap
-    ((contMDiff_projectiveDiagonalAction (-θ) 1).prodMap (contMDiff_projectiveDiagonalAction θ 1))
+  rw [torusMap_eq_prodMap]
+  exact (contMDiff_const_smul_projectivization z).prodMap
+    ((contMDiff_const_smul_projectivization z⁻¹).prodMap (contMDiff_const_smul_projectivization z))
 
 /-- The torus acts on the variety by smooth maps. -/
 theorem contMDiff_const_smul_variety (z : Fin 3 → Circle) :
@@ -224,18 +219,15 @@ variable (a b c) in
 theorem mpullback_torusMap_kahlerAmbientForm (z : Fin 3 → Circle) :
     SmoothForm.mpullback (torusMap z) (contMDiff_torusMap z) (kahlerAmbientForm a b c) =
       kahlerAmbientForm a b c := by
-  obtain ⟨θ, hθ⟩ := Circle.exp_surjective.comp_left z
-  obtain rfl : z = fun j ↦ Circle.exp (θ j * 1) := by simp [← hθ, Function.comp_def]
-  have h₂₃ := SmoothTwoForm.mpullback_prodMap_prod (contMDiff_projectiveDiagonalAction (-θ) 1)
-    (contMDiff_projectiveDiagonalAction θ 1) (b • projectivizationFubiniStudyForm 2)
+  have h₂₃ := SmoothTwoForm.mpullback_prodMap_prod (contMDiff_const_smul_projectivization z⁻¹)
+    (contMDiff_const_smul_projectivization z) (b • projectivizationFubiniStudyForm 2)
     (c • projectivizationFubiniStudyForm 2)
-  have h := SmoothTwoForm.mpullback_prodMap_prod (contMDiff_projectiveDiagonalAction θ 1)
-    ((contMDiff_projectiveDiagonalAction (-θ) 1).prodMap (contMDiff_projectiveDiagonalAction θ 1))
+  have h := SmoothTwoForm.mpullback_prodMap_prod (contMDiff_const_smul_projectivization z)
+    ((contMDiff_const_smul_projectivization z⁻¹).prodMap (contMDiff_const_smul_projectivization z))
     (a • projectivizationFubiniStudyForm 2)
     ((b • projectivizationFubiniStudyForm 2).prod (c • projectivizationFubiniStudyForm 2))
-  simp only [SmoothForm.mpullback_smul,
-    mpullback_projectiveDiagonalAction_projectivizationFubiniStudyForm] at h₂₃ h
-  simp only [kahlerAmbientForm_def, SmoothForm.mpullback_smul, torusMap_circleExp, h, h₂₃]
+  simp only [SmoothForm.mpullback_smul, mpullback_smul_projectivizationFubiniStudyForm] at h₂₃ h
+  simp only [kahlerAmbientForm_def, SmoothForm.mpullback_smul, torusMap_eq_prodMap, h, h₂₃]
 
 variable (a b c) in
 /-- **The torus acts on the variety by symplectomorphisms**: every `z ∈ (S¹)³` preserves the form
@@ -288,7 +280,9 @@ theorem forall_smul_eq_self_iff {z : Fin 3 → Circle} :
     induction x₃ with | h v hv => ?_
     refine Subtype.ext ?_
     simp only [coe_smul, torusMap_mk, Prod.mk.injEq]
-    refine ⟨?_, ?_, ?_⟩ <;> refine (mk_eq_mk_iff' ℂ _ _ _ _).2 ⟨_, rfl⟩
+    exact ⟨(mk_eq_mk_iff' ℂ _ _ _ _).2 ⟨(w : ℂ), funext fun j ↦ by simp⟩,
+      (mk_eq_mk_iff' ℂ _ _ _ _).2 ⟨((w⁻¹ : Circle) : ℂ), funext fun j ↦ by simp⟩,
+      (mk_eq_mk_iff' ℂ _ _ _ _).2 ⟨(w : ℂ), funext fun j ↦ by simp⟩⟩
 
 /-! ### The velocity of the action -/
 
@@ -301,18 +295,22 @@ theorem coe_circleExp_smul (θ : Fin 3 → ℝ) (t : ℝ) (x : variety) :
       (projectiveDiagonalAction θ t x.val.1,
         projectiveDiagonalAction (-θ) t x.val.2.1,
         projectiveDiagonalAction θ t x.val.2.2) := by
-  rw [coe_smul, torusMap_circleExp]
-  rfl
+  rw [coe_smul, torusMap_circleExp, Prod.map_apply', Prod.map_apply']
+
+/-- The orbit of a point of the variety under the one-parameter subgroup `t ↦ exp(i t θ)`, as a
+curve in `ℂP² × ℂP² × ℂP²`, is the triple of its orbits under the diagonal circle actions with
+weights `θ`, `-θ` and `θ`. -/
+theorem subtypeVal_comp_circleExp_smul (θ : Fin 3 → ℝ) (x : variety) :
+    Subtype.val ∘ (fun t ↦ (fun j ↦ Circle.exp (θ j * t)) • x) = fun t ↦
+      (projectiveDiagonalAction θ t x.val.1, projectiveDiagonalAction (-θ) t x.val.2.1,
+        projectiveDiagonalAction θ t x.val.2.2) :=
+  funext (coe_circleExp_smul θ · x)
 
 /-- The orbits of the one-parameter subgroups of the torus are smooth curves in the variety. -/
 theorem contMDiff_circleExp_smul (θ : Fin 3 → ℝ) (x : variety) :
     ContMDiff 𝓘(ℝ) 𝓘(ℝ, Fin 3 → ℂ) ∞ fun t ↦ (fun j ↦ Circle.exp (θ j * t)) • x := by
   refine (isSmoothEmbedding_subtypeVal_variety_real ∞).contMDiff_iff_comp.2 ?_
-  rw [show Subtype.val ∘ (fun t ↦ (fun j ↦ Circle.exp (θ j * t)) • x) = fun t ↦
-      (projectiveDiagonalAction θ t x.val.1,
-        projectiveDiagonalAction (-θ) t x.val.2.1,
-        projectiveDiagonalAction θ t x.val.2.2) from
-    funext fun t ↦ coe_circleExp_smul θ t x]
+  rw [subtypeVal_comp_circleExp_smul]
   exact (contMDiff_projectiveDiagonalAction_apply _ _).prodMk
     ((contMDiff_projectiveDiagonalAction_apply _ _).prodMk
       (contMDiff_projectiveDiagonalAction_apply _ _))
@@ -355,9 +353,7 @@ theorem mfderiv_subtypeVal_torusVectorField (θ : Fin 3 → ℝ) (x : variety) :
   have h₁₂₃ := Manifold.tangentSpaceProdEquiv_curveVelocityWithin_prod (s := Set.univ) (t := 0)
     hγ₁.mdifferentiableWithinAt (hγ₂.prodMk hγ₃).mdifferentiableWithinAt
   simp only [Manifold.curveVelocityWithin_univ, ← projectiveDiagonalVectorField_def] at h₂₃ h₁₂₃
-  rw [torusVectorField_def, ← h₁, show Subtype.val ∘ (fun t ↦ (fun j ↦ Circle.exp (θ j * t)) • x) =
-      fun t ↦ (projectiveDiagonalAction θ t x.val.1, projectiveDiagonalAction (-θ) t x.val.2.1,
-        projectiveDiagonalAction θ t x.val.2.2) from funext fun t ↦ coe_circleExp_smul θ t x]
+  rw [torusVectorField_def, ← h₁, subtypeVal_comp_circleExp_smul]
   have hP := Manifold.tangentSpaceProdEquiv_prodVectorField (projectiveDiagonalVectorField θ)
     (Manifold.prodVectorField (projectiveDiagonalVectorField (-θ))
       (projectiveDiagonalVectorField θ)) x.val
@@ -394,6 +390,7 @@ variable (a b c) in
 /-- **The moment map in homogeneous coordinates.** At `([v₁], [m], [v])`, the projector diagonals
 of the lines `ℂ v₁` and `ℂ v` are `|v₁ᵢ|² / ∑ⱼ |v₁ⱼ|²` and `|vᵢ|² / ∑ⱼ |vⱼ|²`, and that of the
 plane `ker m` is `1 - |mᵢ|² / ∑ⱼ |mⱼ|²`. -/
+@[simp]
 theorem varietyMoment_mk {v₁ m v : Fin 3 → ℂ} (hv₁ : v₁ ≠ 0) (hm : m ≠ 0) (hv : v ≠ 0)
     (hx : (Projectivization.mk ℂ v₁ hv₁, Projectivization.mk ℂ m hm, Projectivization.mk ℂ v hv) ∈
       variety) (i : Fin 3) :
@@ -438,8 +435,8 @@ theorem range_varietyMoment (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) :
   exact ⟨fun ⟨x, hx⟩ ↦ ⟨x, x.property, hx⟩, fun ⟨x, hx, hμ⟩ ↦ ⟨⟨x, hx⟩, hμ⟩⟩
 
 variable (a b c) in
-/-- The component of the moment map along `θ` is, up to the constant `b ∑ₖ θₖ`, the sum of the
-moment functions `-(∑ⱼ kⱼ |zⱼ|²) / ∑ⱼ |zⱼ|²` of the diagonal circle actions with weights `θ`,
+/-- The component of the moment map along `θ` is, up to the constant `b ∑ₖ θₖ`, minus the sum of
+the moment functions `-(∑ⱼ kⱼ |zⱼ|²) / ∑ⱼ |zⱼ|²` of the diagonal circle actions with weights `θ`,
 `-θ` and `θ` on the three factors, weighted by `a`, `b` and `c`. -/
 private theorem sum_mul_varietyMoment (θ : Fin 3 → ℝ) (x : variety) :
     ∑ k, θ k * varietyMoment a b c x k =
