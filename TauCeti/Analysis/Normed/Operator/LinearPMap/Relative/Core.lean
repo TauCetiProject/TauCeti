@@ -81,13 +81,14 @@ theorem isRelativelyBounded_of_graph_subset_closure (A : E →ₗ.[R] F)
     let T := A.domRestrict D
     let M := Filter.comap (fun s : T.domain ↦ ((s : E), T s)) (𝓝 ((x : E), A x))
     have := A.graph_comap_neBot_of_graph_subset_closure hD x
-    have hlim := A.graph_comap_tendsto D x
+    have hlim : Tendsto
+        (fun s : T.domain ↦ ((s : E), T s)) M (𝓝 ((x : E), A x)) := tendsto_comap
     have hfst := hlim.fst_nhds
     have hsnd := hlim.snd_nhds
     have hC := hbound.cauchy_map_apply (fun s : T.domain ↦ s)
       hfst.cauchy_map hsnd.cauchy_map
-    obtain ⟨hx, hy⟩ := A.exists_mem_domain_tendsto_of_graph_subset_closure
-      hbound.domain_le hD hB x hC
+    obtain ⟨hx, hy⟩ := A.exists_mem_domain_tendsto_of_cauchy_graph_map
+      hbound.domain_le hB x hC
     have hR : Tendsto (fun s : T.domain ↦ a * ‖(s : E)‖ + b * ‖T s‖) M
         (𝓝 (a * ‖(x : E)‖ + b * ‖A x‖)) :=
       (hfst.norm.const_mul a).add (hsnd.norm.const_mul b)
