@@ -9,7 +9,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Canonical
 public import TauCeti.Probability.Distributions.Gaussian.Conditional.Coordinate
 public import TauCeti.Probability.Distributions.Gaussian.Conditional.Precision
 
-import TauCeti.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 
 /-!
 # Conditioning Gaussian vectors in canonical parametrization

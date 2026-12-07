@@ -5,18 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
 
 /-!
 # Inertia of generalized Schur complements
 
-Let `M = [[A, B], [Bᵀ, D]]` be a symmetric block matrix with `A U = B`, for instance `U = G B`
-for a generalized inverse `G` of `A` when the columns of `B` lie in the column space of `A`.
-Then the quadratic form of `M` is equivalent to the product of the forms of `A` and of
-`D - Bᵀ U` (`Matrix.equivalent_toQuadraticForm'_fromBlocks`). Over a linearly ordered field this
-gives Haynsworth's inertia formula: the positive and the negative index of `M` are the sums of
-those of `A` and of `D - Bᵀ U`.
+Let `M = [[A, B], [Bᵀ, D]]` be a block matrix with a symmetric block `A` and `A U = B`, for
+instance `U = G B` for a generalized inverse `G` of `A` when the columns of `B` lie in the column
+space of `A`. The block `D` need not be symmetric. The isometry
+`Matrix.isometryEquivFromBlocksOfMulEq` shows that the quadratic form of `M` is equivalent to the
+product of the quadratic forms of `A` and of `D - Bᵀ U`. Over a linearly ordered field this gives
+Haynsworth's inertia formula: the positive and the negative index of the quadratic form of `M` are
+the sums of those of the quadratic forms of `A` and of `D - Bᵀ U`.
 
 ## Main statements
 
@@ -48,7 +48,9 @@ theorem sigPos_sigNeg_fromBlocks_of_mul_eq {K : Type*} [Field K] [LinearOrder K]
         sigPos A.toQuadraticForm' + sigPos (D - Bᵀ * U).toQuadraticForm' ∧
       sigNeg (fromBlocks A B Bᵀ D).toQuadraticForm' =
         sigNeg A.toQuadraticForm' + sigNeg (D - Bᵀ * U).toQuadraticForm' := by
-  have h := equivalent_toQuadraticForm'_fromBlocks A D hA hU
+  have h : (fromBlocks A B Bᵀ D).toQuadraticForm'.Equivalent
+      (A.toQuadraticForm'.prod (D - Bᵀ * U).toQuadraticForm') :=
+    ⟨isometryEquivFromBlocksOfMulEq A D hA hU⟩
   rw [h.sigPos_eq, h.sigNeg_eq, QuadraticForm.sigPos_prod, QuadraticForm.sigNeg_prod]
   exact ⟨rfl, rfl⟩
 

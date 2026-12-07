@@ -49,7 +49,10 @@ blocks (`Matrix.toBlocks₁₁_mul_of_toBlocks₂₁_eq_zero`). The blocks of th
 the identity and zero (`Matrix.toBlocks₁₁_one` and its companions), and taking a block commutes with
 entrywise maps (`Matrix.toBlocks₁₁_map` and its companions). If `A U = B` and `L A = C`, then
 `fromBlocks A B C D` is a lower unitriangular matrix times `fromBlocks A 0 0 (D - C U)` times an
-upper unitriangular matrix (`Matrix.fromBlocks_eq_mul_fromBlocks_zero_mul`).
+upper unitriangular matrix (`Matrix.fromBlocks_eq_mul_fromBlocks_zero_mul`). If only `A U = B`,
+then `fromBlocks A B C D` is `fromBlocks A 0 C (D - C U)` times an upper unitriangular matrix
+(`Matrix.fromBlocks_eq_fromBlocks_zero₁₂_mul`). If moreover `A` is symmetric and `C = Bᵀ`, the
+factorization is a congruence (`Matrix.fromBlocks_eq_mul_mul_transpose`).
 
 For an upper two-block matrix, the diagonal blocks of its powers are the powers of the diagonal
 blocks. Its off-diagonal block is the finite convolution of the powers of the two diagonal
@@ -95,6 +98,9 @@ them.
   block-diagonal matrix is blockwise congruence.
 * `Matrix.diagonal_comp_sumElim`: the diagonal matrix of concatenated entries is block diagonal.
 * `Matrix.fromBlocks_mul_sub_mul`: the four blocks of a difference of products.
+* `Matrix.fromBlocks_eq_fromBlocks_zero₁₂_mul`, `Matrix.fromBlocks_eq_mul_fromBlocks_zero_mul`
+  and `Matrix.fromBlocks_eq_mul_mul_transpose`: elimination through a generalized Schur
+  complement.
 * `Matrix.toCols₁_eq_fromRows_iff`, `Matrix.toCols₂_eq_fromRows_iff`: a block of columns is given
   by its two blocks.
 * `IsIdempotentElem.fromBlocks_zero₁₂_zero₂₁` and `IsStarProjection.fromBlocks_zero₁₂_zero₂₁`:
@@ -722,20 +728,46 @@ end FromBlocksOne
 
 section SchurFactorization
 
+section OneSided
+
+variable {m n p q R : Type*} [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [Ring R]
+
+/-- **Right elimination through a generalized Schur complement.** If `A U = B`, then
+`[[A, B], [C, D]]` is `[[A, 0], [C, D - C U]]` times `[[1, U], [0, 1]]`. Only the column indices
+`p` and `q` are finite. -/
+public theorem fromBlocks_eq_fromBlocks_zero₁₂_mul (A : Matrix m p R) {B : Matrix m q R}
+    (C : Matrix n p R) (D : Matrix n q R) {U : Matrix p q R} (hU : A * U = B) :
+    fromBlocks A B C D = fromBlocks A 0 C (D - C * U) * fromBlocks 1 U 0 1 := by
+  subst hU
+  simp [fromBlocks_multiply]
+
+end OneSided
+
 variable {m n p q R : Type*} [Fintype m] [Fintype n] [Fintype p] [Fintype q]
-  [DecidableEq m] [DecidableEq n] [DecidableEq p] [DecidableEq q] [Ring R]
+  [DecidableEq m] [DecidableEq n] [DecidableEq p] [DecidableEq q]
 
 /-- **Factorization through a generalized Schur complement.** If `A U = B` and `L A = C`, then
 `[[A, B], [C, D]]` is the product of `[[1, 0], [L, 1]]`, `[[A, 0], [0, D - C U]]` and
 `[[1, U], [0, 1]]`. For a square invertible `A`, `L = C ⅟A` and `U = ⅟A B` this is Mathlib's
 `Matrix.fromBlocks_eq_of_invertible₁₁`. -/
-public theorem fromBlocks_eq_mul_fromBlocks_zero_mul (A : Matrix m p R) {B : Matrix m q R}
-    {C : Matrix n p R} (D : Matrix n q R) {L : Matrix n m R} {U : Matrix p q R}
-    (hU : A * U = B) (hL : L * A = C) :
+public theorem fromBlocks_eq_mul_fromBlocks_zero_mul [Ring R] (A : Matrix m p R)
+    {B : Matrix m q R} {C : Matrix n p R} (D : Matrix n q R) {L : Matrix n m R}
+    {U : Matrix p q R} (hU : A * U = B) (hL : L * A = C) :
     fromBlocks A B C D =
       fromBlocks 1 0 L 1 * fromBlocks A 0 0 (D - C * U) * fromBlocks 1 U 0 1 := by
-  subst hU hL
-  simp [fromBlocks_multiply, Matrix.mul_assoc]
+  rw [fromBlocks_eq_fromBlocks_zero₁₂_mul A C D hU]
+  subst hL
+  simp [fromBlocks_multiply]
+
+/-- If `A` is symmetric and `A U = B`, then `[[A, B], [Bᵀ, D]]` is the congruence
+`P [[A, 0], [0, D - Bᵀ U]] Pᵀ` with `P = [[1, 0], [Uᵀ, 1]]`. -/
+public theorem fromBlocks_eq_mul_mul_transpose [CommRing R] (A : Matrix m m R)
+    {B : Matrix m n R} (D : Matrix n n R) {U : Matrix m n R} (hA : Aᵀ = A) (hU : A * U = B) :
+    fromBlocks A B Bᵀ D =
+      fromBlocks 1 0 Uᵀ 1 * fromBlocks A 0 0 (D - Bᵀ * U) * (fromBlocks 1 0 Uᵀ 1)ᵀ := by
+  have hL : Uᵀ * A = Bᵀ := by rw [← hU, Matrix.transpose_mul, hA]
+  rw [fromBlocks_transpose, transpose_one, transpose_zero, transpose_one, transpose_transpose,
+    ← fromBlocks_eq_mul_fromBlocks_zero_mul A D hU hL]
 
 end SchurFactorization
 
