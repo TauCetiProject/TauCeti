@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Data.Finsupp.SMulWithZero
-public import Mathlib.LinearAlgebra.Finsupp.Defs
 public import Mathlib.RingTheory.Ideal.Maps
 
 /-!
@@ -27,9 +26,6 @@ it is a multiple of `u` (`Finsupp.exact_smul_mapRange_of_ker_eq_span_singleton`)
 * `Finsupp.exact_mapRange`: `Finsupp.mapRange` preserves exactness.
 * `Finsupp.exact_smul_mapRange_of_ker_eq_span_singleton`: if `RingHom.ker φ = Ideal.span {u}`,
   multiplication by `u` then reduction along `φ` is exact on finitely supported functions.
-* `Finsupp.mapRangeEndHom`: coordinatewise lift of `R`-linear endomorphisms from `M` to `α →₀ M`
-  as a ring homomorphism `Module.End R M →+* Module.End R (α →₀ M)` (with
-  `Finsupp.mapRangeEndHom_apply`).
 -/
 
 public section
@@ -59,25 +55,5 @@ theorem exact_smul_mapRange_of_ker_eq_span_singleton {A B : Type*} [CommSemiring
   refine exact_mapRange _ _ fun a ↦ ?_
   rw [← RingHom.mem_ker, h, Ideal.mem_span_singleton']
   exact exists_congr fun b ↦ by simp only [smul_eq_mul, mul_comm b u]
-
-section EndHom
-
-variable {α R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
-
-/-- Coordinatewise lift of `R`-linear endomorphisms from `M` to `α →₀ M` as a ring homomorphism. -/
-noncomputable def mapRangeEndHom : Module.End R M →+* Module.End R (α →₀ M) where
-  toFun := mapRange.linearMap
-  map_one' := LinearMap.ext fun _ ↦ Finsupp.ext fun _ ↦ by simp
-  map_mul' _ _ := LinearMap.ext fun _ ↦ Finsupp.ext fun _ ↦ by simp [mul_apply_eq_comp]
-  map_zero' := LinearMap.ext fun _ ↦ Finsupp.ext fun _ ↦ by simp
-  map_add' _ _ := LinearMap.ext fun _ ↦ Finsupp.ext fun _ ↦ by simp
-
-/-- Evaluation of `Finsupp.mapRangeEndHom` at a coordinate. -/
-@[simp]
-theorem mapRangeEndHom_apply (f : Module.End R M) (x : α →₀ M) (a : α) :
-    mapRangeEndHom f x a = f (x a) := by
-  simp [mapRangeEndHom]
-
-end EndHom
 
 end Finsupp

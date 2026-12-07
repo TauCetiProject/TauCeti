@@ -134,22 +134,6 @@ variable {F R S G V ι : Type*} [Field F] [CommSemiring R] [Algebra F R]
   [Monoid G] (B : Type*) [CommRing B] [Algebra F B] [MulSemiringAction G B]
   [SMulCommClass G F B]
 
-/-- `periodBaseChangeEquiv` intertwines the diagonal period action on `S ⊗[R] V` with the
-coordinatewise diagonal period action on `V`. -/
-@[simp]
-theorem periodBaseChangeEquiv_periodAction (bS : Module.Basis ι R S) (ρ : Representation R G V)
-    (g : G) (x : B ⊗[F] (S ⊗[R] V)) (i : ι) :
-    periodBaseChangeEquiv B bS (((ρ.baseChange S).restrictScalars F).periodAction B g x) i =
-      (ρ.restrictScalars F).periodAction B g (periodBaseChangeEquiv B bS x i) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul b w =>
-    induction w using TensorProduct.inductionOn with
-    | tmul s v => simp [periodAction_tmul, map_smul]
-    | add w₁ w₂ hw₁ hw₂ =>
-      simp only [TensorProduct.tmul_add, map_add, Finsupp.add_apply, hw₁, hw₂]
-  | add x y hx hy =>
-    simp only [map_add, Finsupp.add_apply, hx, hy]
-
 /-- `periodBaseChangeEquiv` intertwines `φ ⊗ f.baseChange S` on `B ⊗[F] (S ⊗[R] V)` with the
 coordinatewise action of `φ ⊗ f` on `B ⊗[F] V`. -/
 @[simp]
@@ -164,6 +148,27 @@ theorem periodBaseChangeEquiv_tensorMap_baseChange (bS : Module.Basis ι R S)
     | tmul s v => simp
     | add _ _ hw₁ hw₂ => simp only [TensorProduct.tmul_add, map_add, Finsupp.add_apply, hw₁, hw₂]
   | add _ _ hx₁ hx₂ => simp [hx₁, hx₂]
+
+/-- `periodBaseChangeEquiv` intertwines the diagonal period action on `S ⊗[R] V` with the
+coordinatewise diagonal period action on `V`. -/
+@[simp]
+theorem periodBaseChangeEquiv_periodAction (bS : Module.Basis ι R S) (ρ : Representation R G V)
+    (g : G) (x : B ⊗[F] (S ⊗[R] V)) (i : ι) :
+    periodBaseChangeEquiv B bS (((ρ.baseChange S).restrictScalars F).periodAction B g x) i =
+      (ρ.restrictScalars F).periodAction B g (periodBaseChangeEquiv B bS x i) := by
+  have hS : ((ρ.baseChange S).restrictScalars F).periodAction B g x =
+      TensorProduct.map (MulSemiringAction.toAlgHom F B g).toLinearMap
+        (((ρ g).baseChange S).restrictScalars F) x :=
+    TensorProduct.inductionOn x (fun _ _ ↦ by simp [periodAction_tmul])
+      fun _ _ h₁ h₂ ↦ by simp only [map_add, h₁, h₂]
+  have hV : (ρ.restrictScalars F).periodAction B g (periodBaseChangeEquiv B bS x i) =
+      TensorProduct.map (MulSemiringAction.toAlgHom F B g).toLinearMap
+        ((ρ g).restrictScalars F) (periodBaseChangeEquiv B bS x i) :=
+    TensorProduct.inductionOn (periodBaseChangeEquiv B bS x i)
+      (fun _ _ ↦ by simp [periodAction_tmul]) fun _ _ h₁ h₂ ↦ by simp only [map_add, h₁, h₂]
+  rw [hS, hV]
+  exact periodBaseChangeEquiv_tensorMap_baseChange B bS
+    (MulSemiringAction.toAlgHom F B g) (ρ g) x i
 
 /-- `periodBaseChangeEquiv` intertwines scalar multiplication by `algebraMap R S r` on
 `B ⊗[F] (S ⊗[R] V)` with coordinatewise scalar multiplication by `r` on `B ⊗[F] V`. -/
