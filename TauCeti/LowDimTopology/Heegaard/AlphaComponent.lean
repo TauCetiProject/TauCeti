@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.MapRegion
 public import TauCeti.LowDimTopology.Heegaard.MaslovIndex
-public import TauCeti.LowDimTopology.Heegaard.Swap
+public import TauCeti.LowDimTopology.Heegaard.Swap.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Tactic.Ring

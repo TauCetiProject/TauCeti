@@ -420,6 +420,13 @@ theorem minusToHat_homologyπ {c : H.Generator →₀ (ZMod 2)[X]}
         LinearMap.map_mem_ker_of_comp_eq _ (reduceU_comp_minusDifferential hfin) hc⟩ :=
   LinearMap.homologyMap_homologyπ _ _ _ _ hc
 
+/-- `HF⁻ → HF̂` is the map induced on homology by setting `U = 0`, in the form consumed by the
+generic `LinearMap.homologyMap` API outside this module. -/
+theorem homologyMap_reduceU_eq_minusToHat :
+    LinearMap.homologyMap H.reduceU h (hatDifferential_comp_self_eq_zero hfin h)
+      (reduceU_comp_minusDifferential hfin) = H.minusToHat hfin h :=
+  (rfl)
+
 variable (H) in
 /-- The **Bockstein map** `HF̂ → HF⁻`, the connecting map of `0 → CF⁻ --U--> CF⁻ → CF̂ → 0`: the
 class of the reduction of `b` modulo `U`, where `∂⁻ b = U a`, goes to the class of `a`
@@ -437,6 +444,12 @@ theorem hatToMinus_homologyπ {a b : H.Generator →₀ (ZMod 2)[X]}
     H.hatToMinus hfin h ((H.hatDifferential χ).homologyπ _ ⟨H.reduceU b, hb⟩) =
       (H.minusDifferential χ).homologyπ h ⟨a, ha⟩ :=
   homologyHatToMinus_homologyπ _ _ hab hb ha
+
+/-- `HF̂ → HF⁻` is the Bockstein map `TauCeti.HeegaardRegionSystem.homologyHatToMinus` for the
+minus differential, in the form consumed by the generic API outside this module. -/
+theorem homologyHatToMinus_eq_hatToMinus :
+    H.homologyHatToMinus (mapRange_constantCoeff_minusDifferential hfin) h = H.hatToMinus hfin h :=
+  (rfl)
 
 /-- **Exactness at the source of `HF⁻ → HF̂`.** A class of `HF⁻` vanishes in `HF̂` exactly when it
 is divisible by `U`. -/
@@ -502,6 +515,13 @@ theorem hatToPlusHomology_homologyπ {c : H.Generator →₀ ZMod 2}
   rw [LinearMap.homologyπ_apply, LinearMap.homologyπ_apply]
   exact hatToPlusHomology_mk hfin h ⟨c, hc⟩
 
+/-- `HF̂ → HF⁺` is the map `TauCeti.HeegaardRegionSystem.homologyHatToPlus` for the mod-two
+differentials, in the form consumed by the generic API outside this module. -/
+theorem homologyHatToPlus_eq_hatToPlusHomology :
+    H.homologyHatToPlus infinityDifferential_mapRange_toLaurent plusDifferential_mk
+      (mapRange_constantCoeff_minusDifferential hfin) h = H.hatToPlusHomology hfin h :=
+  (rfl)
+
 variable (H) in
 /-- The connecting map `HF⁺ → HF̂` of `0 → CF̂ → CF⁺ --U--> CF⁺ → 0`: the class of `U b`, where
 `∂⁺ b = hatToPlus a`, goes to the class of `a`
@@ -521,6 +541,13 @@ theorem plusToHat_homologyπ {a : H.Generator →₀ ZMod 2}
     H.plusToHat hfin h ((H.plusDifferential χ).homologyπ _ ⟨H.plusXSMul b, hb⟩) =
       (H.hatDifferential χ).homologyπ _ ⟨a, ha⟩ :=
   homologyPlusToHat_homologyπ _ _ _ _ hab hb ha
+
+/-- `HF⁺ → HF̂` is the connecting map `TauCeti.HeegaardRegionSystem.homologyPlusToHat` for the
+mod-two differentials, in the form consumed by the generic API outside this module. -/
+theorem homologyPlusToHat_eq_plusToHat :
+    H.homologyPlusToHat infinityDifferential_mapRange_toLaurent plusDifferential_mk
+      (mapRange_constantCoeff_minusDifferential hfin) h = H.plusToHat hfin h :=
+  (rfl)
 
 /-- **Exactness at the source of `U` on `HF⁺`.** A class of `HF⁺` is killed by `U` exactly when it
 comes from `HF̂`. -/
@@ -571,6 +598,13 @@ theorem plusToMinus_homologyπ {a : H.Generator →₀ (ZMod 2)[X]}
     H.plusToMinus h ((H.plusDifferential χ).homologyπ _ ⟨Submodule.Quotient.mk b, hb⟩) =
       (H.minusDifferential χ).homologyπ h ⟨a, ha⟩ :=
   homologyPlusToMinus_homologyπ _ _ _ hab hb ha
+
+/-- `HF⁺ → HF⁻` is the connecting map `TauCeti.HeegaardRegionSystem.homologyPlusToMinus` for the
+mod-two differentials, in the form consumed by the generic API outside this module. -/
+theorem homologyPlusToMinus_eq_plusToMinus :
+    H.homologyPlusToMinus infinityDifferential_mapRange_toLaurent plusDifferential_mk h =
+      H.plusToMinus h :=
+  (rfl)
 
 /-- **Exactness at `HF⁺`.** A class of `HF⁺` comes from `HF^∞` exactly when its image in `HF⁻`
 under the connecting map vanishes. -/
