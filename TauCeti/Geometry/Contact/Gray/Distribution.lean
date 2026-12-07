@@ -37,8 +37,11 @@ contact hyperplanes (`TauCeti.IsContactDistributionFamily.distributionGrayVector
 jointly smooth in time and point
 (`TauCeti.IsContactDistributionFamily.contMDiff_distributionGrayVectorField`), and vanishes at a
 point where the hyperplane does not move with time
-(`TauCeti.IsContactDistributionFamily.distributionGrayVectorField_eq_zero`). For the kernels of a
-smooth family of contact forms on `M` it is the Gray vector field of the forms
+(`TauCeti.IsContactDistributionFamily.distributionGrayVectorField_eq_zero`). Both statements are
+local: they hold near any time and point at which `ξ` has a local defining family
+(`TauCeti.IsLocalContactFormFamily.contMDiffAt_distributionGrayVectorField`,
+`TauCeti.IsLocalContactFormFamily.distributionGrayVectorField_eq_zero_of_nhdsWithin`). For the
+kernels of a smooth family of contact forms on `M` it is the Gray vector field of the forms
 (`TauCeti.SmoothForm.distributionGrayVectorField_kerDistribution`). Its flow carries `ξ_s` to `ξ_t`
 (`TauCeti.IsContactDistributionFamily.map_mfderiv_timeDependentFlowOf`, in
 `TauCeti.Geometry.Contact.Gray.Relative`).
@@ -68,6 +71,11 @@ carried along a smooth reparametrization of time
   a smooth family of contact structures on `W`.
 * `TauCeti.IsContactDistributionFamily.contMDiff_distributionGrayVectorField`: the Gray vector
   field is smooth.
+* `TauCeti.IsLocalContactFormFamily.contMDiffAt_distributionGrayVectorField`,
+  `TauCeti.IsLocalContactFormFamily.distributionGrayVectorField_eq_zero_of_nhdsWithin`: the Gray
+  vector field is smooth near every time and point at which `ξ` has a local defining family, and
+  vanishes there if the hyperplane is stationary at the times of an interval, even when `ξ` is not
+  a family of contact structures at all times.
 * `TauCeti.IsContMDiffDistribution.exists_isLocalContactFormFamily`: a jointly smooth family of
   hyperplane fields has local defining families near every time at which it is contact.
 
@@ -270,47 +278,34 @@ theorem IsLocalContactFormFamily.grayVectorField_eq_distributionGrayVectorField
   rw [Manifold.mfderiv_subtype_val_apply] at h
   exact h.symm
 
-namespace IsContactDistributionFamily
+namespace IsLocalContactFormFamily
 
-variable [FiniteDimensional ℝ E] [I.Boundaryless] (hξ : IsContactDistributionFamily ξ)
-include hξ
+variable [FiniteDimensional ℝ E] [I.Boundaryless] {U : Opens M}
+  {α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × U) ℝ 1} {t₀ : ℝ}
 
-/-- The Gray vector field of a smooth family of contact structures is horizontal: at time `t` it
-lies in the contact hyperplane `ξ_t`. -/
-theorem distributionGrayVectorField_mem (t : ℝ) (x : M) :
-    distributionGrayVectorField ξ t x ∈ ξ t x := by
-  obtain ⟨U, hx, α, hα⟩ := hξ t x
-  have hmem : α.grayVectorField t ⟨x, hx⟩ ∈
-      (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution
-        ⟨x, hx⟩ :=
-    mem_kerDistribution.2 (apply_grayVectorField hα.self_of_nhds.1 _)
-  rw [hα.self_of_nhds.2] at hmem
-  rw [hα.distributionGrayVectorField_eq hx]
-  exact hmem
-
-/-- **The Gray vector field vanishes where the contact hyperplane is stationary.** If the
-hyperplane `ξ_u` at `x` is the same for all times `u` near `t`, then the Gray vector field of a
-smooth family of contact structures vanishes at `x` at time `t`. -/
-theorem distributionGrayVectorField_eq_zero {t : ℝ} {x : M} (hx : ∀ᶠ u in 𝓝 t, ξ u x = ξ t x) :
-    distributionGrayVectorField ξ t x = 0 := by
-  obtain ⟨U, hxU, α, hα⟩ := hξ t x
-  rw [hα.distributionGrayVectorField_eq hxU, grayVectorField_eq_zero hα.self_of_nhds.1, map_zero]
-  filter_upwards [hα, hx] with u hu hux
+/-- **The Gray vector field vanishes where the hyperplane is stationary within a set of times.**
+If `ξ` has a local defining family near `t₀` on an open set containing `x`, and the hyperplane
+`ξ_u` at `x` is the same for all times `u` of a set `S` near `t₀`, at which `S` has unique
+derivatives (for instance an interval `[a, b]` containing `t₀`), then the Gray vector field of `ξ`
+vanishes at `x` at time `t₀`. -/
+theorem distributionGrayVectorField_eq_zero_of_nhdsWithin
+    (hα : IsLocalContactFormFamily ξ U α t₀) {x : M} (hx : x ∈ U) {S : Set ℝ}
+    (hS : UniqueDiffWithinAt ℝ S t₀)
+    (hξx : ∀ᶠ u in 𝓝[S] t₀, ξ u x = ξ t₀ x) :
+    distributionGrayVectorField ξ t₀ x = 0 := by
+  rw [hα.distributionGrayVectorField_eq hx,
+    grayVectorField_eq_zero_of_nhdsWithin hα.self_of_nhds.1 hS, map_zero]
+  filter_upwards [nhdsWithin_le_nhds hα, hξx] with u hu hux
   rw [hu.2, hα.self_of_nhds.2, hux]
 
-/-- At a point at which the contact hyperplane `ξ_u` is the same for all times, the Gray vector
-field of a smooth family of contact structures vanishes at all times. -/
-theorem distributionGrayVectorField_eq_zero_of_forall_eq {x : M} {t₀ : ℝ}
-    (hx : ∀ u, ξ u x = ξ t₀ x) (u : ℝ) : distributionGrayVectorField ξ u x = 0 :=
-  hξ.distributionGrayVectorField_eq_zero (.of_forall fun v ↦ (hx v).trans (hx u).symm)
-
-/-- **The Gray vector field of a smooth family of contact structures is smooth**: the map
-`(t, x) ↦ (x, Y_t(x))` into the tangent bundle is smooth. -/
-theorem contMDiff_distributionGrayVectorField :
-    ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
-      (fun p : ℝ × M ↦ (⟨p.2, distributionGrayVectorField ξ p.1 p.2⟩ : TangentBundle I M)) := by
-  rintro ⟨t₀, x₀⟩
-  obtain ⟨U, hx₀, α, hα⟩ := hξ t₀ x₀
+/-- **The Gray vector field is smooth near a local defining family.** If `ξ` has a local defining
+family near `t₀` on an open set containing `x₀`, then the map `(t, x) ↦ (x, Y_t(x))` into the
+tangent bundle is smooth at `(t₀, x₀)`. Nothing is assumed about `ξ` away from `(t₀, x₀)`. -/
+theorem contMDiffAt_distributionGrayVectorField (hα : IsLocalContactFormFamily ξ U α t₀)
+    {x₀ : M} (hx₀ : x₀ ∈ U) :
+    ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent ∞
+      (fun p : ℝ × M ↦ (⟨p.2, distributionGrayVectorField ξ p.1 p.2⟩ : TangentBundle I M))
+      (t₀, x₀) := by
   obtain ⟨T, hT, hTo, ht₀⟩ := eventually_nhds_iff.1 hα
   -- The local Gray field, as a map to the tangent bundle of `U`, is smooth on `T × U`.
   have hloc : ContMDiffOn (𝓘(ℝ, ℝ).prod I) I.tangent ∞
@@ -337,6 +332,50 @@ theorem contMDiff_distributionGrayVectorField :
   exact (((contMDiff_subtypeVal (n := ω)).contMDiff_tangentMap le_top).contMDiffAt).comp _
     ((hloc.contMDiffAt (x := e ⟨(t₀, x₀), ht₀, hx₀⟩)
       (prod_mem_nhds (hTo.mem_nhds ht₀) Filter.univ_mem)).comp _ he.contMDiffAt)
+
+end IsLocalContactFormFamily
+
+namespace IsContactDistributionFamily
+
+variable [FiniteDimensional ℝ E] [I.Boundaryless] (hξ : IsContactDistributionFamily ξ)
+include hξ
+
+/-- The Gray vector field of a smooth family of contact structures is horizontal: at time `t` it
+lies in the contact hyperplane `ξ_t`. -/
+theorem distributionGrayVectorField_mem (t : ℝ) (x : M) :
+    distributionGrayVectorField ξ t x ∈ ξ t x := by
+  obtain ⟨U, hx, α, hα⟩ := hξ t x
+  have hmem : α.grayVectorField t ⟨x, hx⟩ ∈
+      (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution
+        ⟨x, hx⟩ :=
+    mem_kerDistribution.2 (apply_grayVectorField hα.self_of_nhds.1 _)
+  rw [hα.self_of_nhds.2] at hmem
+  rw [hα.distributionGrayVectorField_eq hx]
+  exact hmem
+
+/-- **The Gray vector field vanishes where the contact hyperplane is stationary.** If the
+hyperplane `ξ_u` at `x` is the same for all times `u` near `t`, then the Gray vector field of a
+smooth family of contact structures vanishes at `x` at time `t`. -/
+theorem distributionGrayVectorField_eq_zero {t : ℝ} {x : M} (hx : ∀ᶠ u in 𝓝 t, ξ u x = ξ t x) :
+    distributionGrayVectorField ξ t x = 0 := by
+  obtain ⟨U, hxU, α, hα⟩ := hξ t x
+  exact hα.distributionGrayVectorField_eq_zero_of_nhdsWithin hxU uniqueDiffWithinAt_univ
+    (by rwa [nhdsWithin_univ])
+
+/-- At a point at which the contact hyperplane `ξ_u` is the same for all times, the Gray vector
+field of a smooth family of contact structures vanishes at all times. -/
+theorem distributionGrayVectorField_eq_zero_of_forall_eq {x : M} {t₀ : ℝ}
+    (hx : ∀ u, ξ u x = ξ t₀ x) (u : ℝ) : distributionGrayVectorField ξ u x = 0 :=
+  hξ.distributionGrayVectorField_eq_zero (.of_forall fun v ↦ (hx v).trans (hx u).symm)
+
+/-- **The Gray vector field of a smooth family of contact structures is smooth**: the map
+`(t, x) ↦ (x, Y_t(x))` into the tangent bundle is smooth. -/
+theorem contMDiff_distributionGrayVectorField :
+    ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
+      (fun p : ℝ × M ↦ (⟨p.2, distributionGrayVectorField ξ p.1 p.2⟩ : TangentBundle I M)) := by
+  rintro ⟨t₀, x₀⟩
+  obtain ⟨U, hx₀, α, hα⟩ := hξ t₀ x₀
+  exact hα.contMDiffAt_distributionGrayVectorField hx₀
 
 end IsContactDistributionFamily
 
