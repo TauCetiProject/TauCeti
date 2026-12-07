@@ -95,13 +95,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W : Set M} {Z : (x : M) → TangentSpace I x}
   {J : ℂ → SmoothAlmostComplexStructure I M} {u : ℂ → M} {K : ℂ → M → ℝ} {a b : ℂ → ℝ}
 
-/-- A point of the region `{r > R}`, `R ≥ 1`, lies outside the Liouville domain `W`, where the
-radial coordinate `r` is smooth. -/
-private theorem notMem_of_lt (h : IsLiouvilleCompletion ω α W)
-    (hZ : RoughForm.interior Z ω.val = α.val) {R : ℝ} (hR : 1 ≤ R) {x : M}
-    (hx : R < liouvilleRadialCoordinate Z W x) : x ∉ W :=
-  (h.one_lt_liouvilleRadialCoordinate_iff hZ).1 (hR.trans_lt hx)
-
 /-- **No escape for Floer cylinders whose Hamiltonian vector fields are radial.** Let `r` be the
 radial coordinate of a completion of the Liouville domain `W`, let `R ≥ 1`, and let `J_w` be a
 family of almost complex structures which on `{r > R}` are of contact type, `dr ∘ J_w = -α`, and
@@ -136,7 +129,7 @@ theorem liouvilleRadialCoordinate_le_of_hamiltonianVectorField_eq_smul
     (hends : ∀ z : ℂ, T ≤ |z.re| → liouvilleRadialCoordinate Z W (u z) ≤ R) (z : ℂ) :
     liouvilleRadialCoordinate Z W (u z) ≤ R := by
   set r := liouvilleRadialCoordinate Z W
-  have hW (x : M) (hx : R < r x) : x ∉ W := h.notMem_of_lt hZ hR hx
+  have hW (x : M) (hx : R < r x) : x ∉ W := h.notMem_of_lt_liouvilleRadialCoordinate hZ hR hx
   refine Pseudoholomorphic.comp_le_of_mfderiv_eq_add_smul_of_mul_fderiv_le_of_comp_le_cylinder_ends
     (zero_le_one.trans hR) hper hf hu (fun w hw ↦ (hF w hw).trans (by rw [hX w hw])) hc hk hcs
     (fun x hx ↦ (h.contMDiffAt_liouvilleRadialCoordinate hZ (hW x hx)).of_le (by simp))
@@ -288,8 +281,8 @@ theorem liouvilleRadialCoordinate_le_of_le_cylinder_ends_of_eq_comp
   have hc (w : ℂ) (hw : R < r (u w)) :
       HasFDerivAt (deriv φ ∘ r ∘ u) (deriv (deriv φ) (r (u w)) • fderiv ℝ (r ∘ u) w) w := by
     have hfd : DifferentiableAt ℝ (r ∘ u) w := (contMDiffAt_iff_contDiffAt.1
-      (((h.contMDiffAt_liouvilleRadialCoordinate hZ (h.notMem_of_lt hZ hR hw)).of_le
-        (by simp)).comp
+      (((h.contMDiffAt_liouvilleRadialCoordinate hZ
+        (h.notMem_of_lt_liouvilleRadialCoordinate hZ hR hw)).of_le (by simp)).comp
           w (hu w hw))).differentiableAt (n := 2) two_ne_zero
     exact ((hφ'.differentiable one_ne_zero _).hasDerivAt).comp_hasFDerivAt w hfd.hasFDerivAt
   -- The drift coefficient `φ'' ∘ r ∘ u` is continuous and periodic, so bounded on every band.
