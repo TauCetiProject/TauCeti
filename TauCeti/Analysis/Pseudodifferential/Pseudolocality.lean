@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Composition.Sobolev
 public import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
+import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 
 /-!
 # Pseudolocality of pseudodifferential operators
@@ -46,6 +47,11 @@ bounded seminorms:
   the operators `ψ Op(a i) χ : H^s → H^t` have norms bounded uniformly in `i`, for all real `s`
   and `t`. This is what makes the parts of local parametrices away from their localization
   harmless uniformly in a parameter, for instance in the spectral parameter of a resolvent.
+* `TauCeti.Symbol.exists_norm_quantizeSobolev_sharpRemainder_smulLeft_ofSpatial_le`,
+  `TauCeti.Symbol.quantizeSchwartzValue_sharpRemainder_smulLeft_ofSpatial`: the same operators as
+  quantizations of symbols of arbitrarily low order, the remainders `R_N(ψ a i, χ)` of the
+  composition expansion of `(ψ a i) # χ`, with uniformly bounded Sobolev norms. On Schwartz
+  functions `Op(R_N(ψ a, χ)) v = ψ Op(a) (χ v)`.
 
 The qualitative statement for a single symbol, that `ψ Op(a) χ` is the quantization of a smoothing
 symbol, is the case of the identity change of coordinates of
@@ -192,6 +198,63 @@ section Separated
 
 variable {ψ χ : 𝓢(CoordinateSpace n, ℂ)}
 
+/-- **The separated composition `(ψ a) # χ` as a symbol of low order, uniformly.** Let `ψ` and `χ`
+be compactly supported Schwartz functions with disjoint supports, and let `a i` be a family of
+symbols of order `m` with every seminorm bounded uniformly in `i`. For every `N`, the remainders
+`R_N(ψ a i, χ)` of the composition expansion, symbols of order `m - N` whose coefficients are those
+of `(ψ a i) # χ` (`TauCeti.Symbol.coefficient_smulLeft_sharp_ofSpatial_eq_sharpRemainder`), have
+compact spatial support, and their quantizations `H^s → H^{s - m + N}` have operator norms
+bounded uniformly in `i`. -/
+theorem exists_norm_quantizeSobolev_sharpRemainder_smulLeft_ofSpatial_le {ι : Type*}
+    {a : ι → Symbol n V W m}
+    (ha : ∀ K α β, BddAbove (Set.range fun i ↦ Symbol.seminorm K α β (a i)))
+    (hψ : HasCompactSupport ψ) (hχ : HasCompactSupport χ)
+    (hψχ : Disjoint (tsupport ψ) (tsupport χ)) (N : ℕ) (s : ℝ) :
+    ∃ C, ∀ i, ∃ hc : ((smulLeft (ψ.smooth ⊤) (a i)).sharpRemainder _
+        (hasCompactSpatialSupport_ofSpatial_smul_id (V := V) hχ) N).HasCompactSpatialSupport,
+      ‖quantizeSobolev _ hc s‖ ≤ C := by
+  have hb := hasCompactSpatialSupport_ofSpatial_smul_id (V := V) hχ
+  set b := ofSpatial (fun x ↦ χ x • ContinuousLinearMap.id ℂ V) ((χ.smooth ⊤).smul contDiff_const)
+  set c := fun i ↦ (smulLeft (ψ.smooth ⊤) (a i)).sharpRemainder b hb N
+  -- The remainders vanish at the positions outside the support of `ψ`, like `ψ a i`, since they
+  -- are the compositions `(ψ a i) # χ`.
+  set K : TopologicalSpace.Compacts (CoordinateSpace n) := ⟨tsupport ψ, hψ⟩
+  have hcK (i : ι) : ∀ x ∉ K, ∀ ξ, (c i).coefficient (x, ξ) = 0 := fun x hx ξ ↦ by
+    rw [← coefficient_smulLeft_sharp_ofSpatial_eq_sharpRemainder (a i) (ψ.smooth ⊤)
+      (χ.smooth ⊤) hb hψχ N, coefficient_sharp_of_coefficient_eq_smul
+        (a := smulLeft (ψ.smooth ⊤) (a i)) (t := 0) hb
+        (fun η ↦ by simp [image_eq_zero_of_notMem_tsupport hx]), zero_smul]
+  have hc (i : ι) : (c i).HasCompactSpatialSupport :=
+    hasCompactSpatialSupport_iff.2 ⟨K, K.isCompact, hcK i⟩
+  -- Their seminorms are bounded uniformly in `i`.
+  obtain ⟨u, D, hD, hop⟩ :=
+    exists_norm_quantizeSobolev_le_sum_seminorm (V := V) (W := W) (m := m + 0 - N) K s
+  choose M hM using fun α : List (Fin n) ↦ bddAbove_seminorm_sharpRemainder
+    (fun K ↦ bddAbove_seminorm_smulLeft (ha K) (ψ.smooth ⊤)) hb N K α []
+  exact ⟨D * ∑ α ∈ u, M α, fun i ↦ ⟨hc i, (hop _ (hc i) (hcK i)).trans
+    (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun α _ ↦ hM α ⟨i, rfl⟩) hD)⟩⟩
+
+/-- **The separated composition on Schwartz functions.** If `ψ` and `χ` have disjoint supports,
+the remainder `R_N(ψ a, χ)` of the composition expansion of `(ψ a) # χ` quantizes to
+`ψ Op(a) χ`: for Schwartz functions `v` and `w` with `w = χ v`,
+`Op(R_N(ψ a, χ)) v = ψ Op(a) w`. -/
+theorem quantizeSchwartzValue_sharpRemainder_smulLeft_ofSpatial (a : Symbol n V W m)
+    (hχ : HasCompactSupport χ) (hψχ : Disjoint (tsupport ψ) (tsupport χ)) (N : ℕ)
+    {v w : 𝓢(CoordinateSpace n, V)} (hw : ∀ x, w x = χ x • v x) (x : CoordinateSpace n) :
+    quantizeSchwartzValue ((smulLeft (ψ.smooth ⊤) a).sharpRemainder _
+        (hasCompactSpatialSupport_ofSpatial_smul_id (V := V) hχ) N).coefficient v x =
+      ψ x • quantizeSchwartzValue a.coefficient w x := by
+  have hb := hasCompactSpatialSupport_ofSpatial_smul_id (V := V) hχ
+  rw [quantizeSchwartzValue_congr_left (b := ((smulLeft (ψ.smooth ⊤) a).sharp _ hb).coefficient)
+      (fun ξ ↦ congrFun (coefficient_smulLeft_sharp_ofSpatial_eq_sharpRemainder a (ψ.smooth ⊤)
+        (χ.smooth ⊤) hb hψχ N).symm (x, ξ)) v,
+    quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue, quantizeSchwartzValue_smulLeft]
+  -- `Op(χ) v` is multiplication by `χ`, which is `w`.
+  congr 2
+  ext y
+  rw [HasCompactSupport.toSchwartzMap_toFun, quantizeSchwartzValue_ofSpatial, hw]
+  simp
+
 /-- **Uniform pseudolocality.** Let `ψ` and `χ` be compactly supported Schwartz functions with
 disjoint supports, and let `a i` be a family of symbols of order `m` with every seminorm bounded
 uniformly in `i`. Then for all real `s` and `t` the operators `v ↦ ψ Op(a i) (χ v)` map `H^s` into
@@ -212,38 +275,23 @@ theorem exists_norm_toDistr_quantizeSobolev_smulLeft_smulLeftCLM_le {ι : Type*}
         (hasCompactSpatialSupport_smulLeft (ψ.smooth ⊤) hψ (a i)) s
           (BesselPotentialSpace.smulLeftCLM s χ v)).toDistr := by
   have hb := hasCompactSpatialSupport_ofSpatial_smul_id (V := V) hχ
-  set b := ofSpatial (fun x ↦ χ x • ContinuousLinearMap.id ℂ V) ((χ.smooth ⊤).smul contDiff_const)
   obtain ⟨N, hN⟩ := exists_nat_ge (t - s + m)
   have hst : t ≤ s - (m + 0 - N) := by linarith
-  set c := fun i ↦ (smulLeft (ψ.smooth ⊤) (a i)).sharpRemainder b hb N
-  have hcoef (i : ι) : (c i).coefficient = ((smulLeft (ψ.smooth ⊤) (a i)).sharp b hb).coefficient :=
-    (coefficient_smulLeft_sharp_ofSpatial_eq_sharpRemainder (a i) (ψ.smooth ⊤)
-      (χ.smooth ⊤) hb hψχ N).symm
-  -- The remainders vanish at the positions outside the support of `ψ`, like `ψ a i`.
-  set K : TopologicalSpace.Compacts (CoordinateSpace n) := ⟨tsupport ψ, hψ⟩
-  have hcK (i : ι) : ∀ x ∉ K, ∀ ξ, (c i).coefficient (x, ξ) = 0 := fun x hx ξ ↦ by
-    rw [hcoef, coefficient_sharp_of_coefficient_eq_smul (a := smulLeft (ψ.smooth ⊤) (a i))
-      (t := 0) hb (fun η ↦ by simp [image_eq_zero_of_notMem_tsupport hx]), zero_smul]
-  have hc (i : ι) : (c i).HasCompactSpatialSupport :=
-    hasCompactSpatialSupport_iff.2 ⟨K, K.isCompact, hcK i⟩
-  -- Their seminorms are bounded uniformly in `i`.
-  obtain ⟨u, D, hD, hop⟩ :=
-    exists_norm_quantizeSobolev_le_sum_seminorm (V := V) (W := W) (m := m + 0 - N) K s
-  choose M hM using fun α : List (Fin n) ↦ bddAbove_seminorm_sharpRemainder
-    (fun K ↦ bddAbove_seminorm_smulLeft (ha K) (ψ.smooth ⊤)) hb N K α []
+  obtain ⟨C, hC⟩ :=
+    exists_norm_quantizeSobolev_sharpRemainder_smulLeft_ofSpatial_le ha hψ hχ hψχ N s
+  choose hc hCi using hC
   set E := ‖(BesselPotentialSpace.inclusion hst : H^{s - (m + 0 - N)}(CoordinateSpace n, W) →L[ℂ]
     H^{t}(CoordinateSpace n, W))‖
-  refine ⟨E * (D * ∑ α ∈ u, M α), fun i ↦
-    ⟨BesselPotentialSpace.inclusion hst ∘L (c i).quantizeSobolev (hc i) s, ?_, fun v ↦ ?_⟩⟩
-  · refine (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_left
-      ((hop _ (hc i) (hcK i)).trans (mul_le_mul_of_nonneg_left
-        (Finset.sum_le_sum fun α _ ↦ hM α ⟨i, rfl⟩) hD)) (norm_nonneg _))
-  · -- `Op(c i) = Op((ψ a i) # χ) = Op(ψ a i) ∘ Op(χ)`, and `Op(χ)` is multiplication by `χ`.
-    rw [ContinuousLinearMap.comp_apply, BesselPotentialSpace.toDistr_inclusion,
-      toDistr_quantizeSobolev_congr (hcoef i) (hc i)
-        ((hasCompactSpatialSupport_smulLeft (ψ.smooth ⊤) hψ (a i)).sharp hb) rfl,
-      toDistr_quantizeSobolev_sharp (hasCompactSpatialSupport_smulLeft (ψ.smooth ⊤) hψ (a i)) hb]
-    exact toDistr_quantizeSobolev_congr rfl _ _ (toDistr_quantizeSobolev_ofSpatial_smul_id χ hb s v)
+  refine ⟨E * C, fun i ↦ ⟨BesselPotentialSpace.inclusion hst ∘L quantizeSobolev _ (hc i) s,
+    (ContinuousLinearMap.opNorm_comp_le _ _).trans
+      (mul_le_mul_of_nonneg_left (hCi i) (norm_nonneg _)), fun v ↦ ?_⟩⟩
+  -- `Op(R_N) = Op((ψ a i) # χ) = Op(ψ a i) ∘ Op(χ)`, and `Op(χ)` is multiplication by `χ`.
+  rw [ContinuousLinearMap.comp_apply, BesselPotentialSpace.toDistr_inclusion,
+    toDistr_quantizeSobolev_congr (coefficient_smulLeft_sharp_ofSpatial_eq_sharpRemainder (a i)
+      (ψ.smooth ⊤) (χ.smooth ⊤) hb hψχ N).symm (hc i)
+      ((hasCompactSpatialSupport_smulLeft (ψ.smooth ⊤) hψ (a i)).sharp hb) rfl,
+    toDistr_quantizeSobolev_sharp (hasCompactSpatialSupport_smulLeft (ψ.smooth ⊤) hψ (a i)) hb]
+  exact toDistr_quantizeSobolev_congr rfl _ _ (toDistr_quantizeSobolev_ofSpatial_smul_id χ hb s v)
 
 end Separated
 
