@@ -55,6 +55,8 @@ cocycle lifts in the cover colimit.
 * `TauCeti.CategoryTheory.isIso_cechHypercohomology_map_g_of_isZero` and
   `TauCeti.CategoryTheory.isIso_cechHypercohomology_map_f_of_isZero`: a coefficient with zero
   hypercohomology in every degree does not change the hypercohomology of the other two.
+* `TauCeti.CategoryTheory.isIso_cechHypercohomologyδ_of_isZero`: if the middle coefficient has zero
+  hypercohomology in every degree, the connecting maps are isomorphisms.
 
 ## References
 
@@ -287,6 +289,19 @@ theorem isIso_cechHypercohomology_map_f_of_isZero
   have : Mono ((cechHypercohomology A E hE n).map S.f) :=
     (ShortComplex.exact_iff_mono _ ((h₃ (n - 1)).eq_zero_of_src _)).1
       (cechHypercohomology_exact₁ E hE hS (n - 1) n (by omega))
+  exact isIso_of_mono_of_epi _
+
+/-- If the middle coefficient has zero hypercohomology in every degree, the connecting maps are
+isomorphisms. -/
+theorem isIso_cechHypercohomologyδ_of_isZero
+    (h₂ : ∀ n, IsZero ((cechHypercohomology A E hE n).obj S.X₂)) (n₀ n₁ : ℤ) (h : n₀ + 1 = n₁) :
+    IsIso (cechHypercohomologyδ E hE hS n₀ n₁ h) := by
+  have : Mono (cechHypercohomologyδ E hE hS n₀ n₁ h) :=
+    (ShortComplex.exact_iff_mono _ ((h₂ n₀).eq_zero_of_src _)).1
+      (cechHypercohomology_exact₃ E hE hS n₀ n₁ h)
+  have : Epi (cechHypercohomologyδ E hE hS n₀ n₁ h) :=
+    (ShortComplex.exact_iff_epi _ ((h₂ n₁).eq_zero_of_tgt _)).1
+      (cechHypercohomology_exact₁ E hE hS n₀ n₁ h)
   exact isIso_of_mono_of_epi _
 
 end TauCeti.CategoryTheory

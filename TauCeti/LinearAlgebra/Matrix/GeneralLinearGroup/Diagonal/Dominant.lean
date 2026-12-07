@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Basic
 
 /-!
@@ -111,6 +112,14 @@ def unitDiag : (m → Aˣ) →* A.valuation.dominantDiagSubmonoid m where
 theorem unitDiag_coe (d : m → Aˣ) :
     (A.unitDiag d : GL m K) = diagGL fun i ↦ Units.map (algebraMap A K : A →* K) (d i) := by
   rfl
+
+/-- Moving an integral unit diagonal matrix `A.unitDiag d` past `permutationGL σ` permutes its
+diagonal entries to `d ∘ ⇑σ`. -/
+theorem unitDiag_mul_permutationGL (d : m → Aˣ) (σ : Equiv.Perm m) :
+    (A.unitDiag d : GL m K) * permutationGL σ =
+      permutationGL σ * (A.unitDiag (d ∘ ⇑σ) : GL m K) := by
+  rw [unitDiag_coe, unitDiag_coe]
+  exact diagGL_mul_permutationGL (k := K) σ (fun i ↦ Units.map (algebraMap A K : A →* K) (d i))
 
 end ValuationSubring
 

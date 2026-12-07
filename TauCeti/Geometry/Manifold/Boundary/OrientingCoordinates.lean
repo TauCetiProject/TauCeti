@@ -592,6 +592,23 @@ theorem IsOrientingCoordinates.isLocalMax_iff_not_isLocalMin_of_forall_exists_ho
   obtain ⟨C, hC⟩ := exists_chartedSpace_euclideanHalfSpace_one_boundary_eq hF hB hX
   exact hφ.isLocalMax_iff_not_isLocalMin (hC ▸ hx)
 
+/-- **Reading off the direction of an orientation at an endpoint.** For a space `X` described by
+local models as in `TauCeti.exists_chartedSpace_euclideanHalfSpace_one_boundary_eq` and oriented by
+local coordinates `φ`, let `x ∈ B` and let `A` and `A'` be conditions, one of which holds, with `A`
+forcing a local maximum of `φ x` at `x` and `A'` a local minimum. Then `φ x` has a local maximum
+at `x` exactly when `A` holds and a local minimum exactly when `A'` holds. -/
+theorem IsOrientingCoordinates.isLocalMax_iff_and_isLocalMin_iff_of_forall_exists_homeomorph_Ico
+    (hF : Module.finrank ℝ F = 1)
+    (hB : ∀ x ∈ B, ∃ N ∈ 𝓝 x, ∃ (ε : ℝ) (hε : 0 < ε) (e : Ico (0 : ℝ) ε ≃ₜ N),
+      (e ⟨0, left_mem_Ico.2 hε⟩ : X) = x)
+    (hX : ∀ x ∉ B, ∃ N ∈ 𝓝 x, ∃ V : Set F, IsOpen V ∧ Nonempty (V ≃ₜ N)) {U : X → Set X}
+    {φ : X → X → ℝ} (hφ : IsOrientingCoordinates U φ) {x : X} (hx : x ∈ B) {A A' : Prop}
+    (hAA : A ∨ A') (hA : A → IsLocalMax (φ x) x) (hA' : A' → IsLocalMin (φ x) x) :
+    (IsLocalMax (φ x) x ↔ A) ∧ (IsLocalMin (φ x) x ↔ A') := by
+  have hex := hφ.isLocalMax_iff_not_isLocalMin_of_forall_exists_homeomorph_Ico hF hB hX hx
+  exact ⟨⟨fun hmax ↦ hAA.resolve_right fun h' ↦ hex.1 hmax (hA' h'), hA⟩,
+    ⟨fun hmin ↦ hAA.resolve_left fun h' ↦ hex.1 (hA h') hmin, hA'⟩⟩
+
 /-- **At an endpoint, whether an orientation points out does not depend on the coordinate.** For a
 space `X` described by local models as in
 `TauCeti.exists_chartedSpace_euclideanHalfSpace_one_boundary_eq` and oriented by local coordinates
