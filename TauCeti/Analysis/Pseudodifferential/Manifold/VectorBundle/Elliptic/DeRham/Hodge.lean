@@ -65,6 +65,30 @@ sections has complex dimension the Betti number `dim H^{k+1}_{dR}(M)`
 of elliptic complexes and the Hodge theory of the Hodge Laplacian on forms thus describe the same
 objects.
 
+At the two ends of the complex only one of `d_ℂ` and `d*_ℂ` acts nontrivially: the Hodge Laplacian
+is `Δ_ℂ = d*_ℂ d_ℂ` on functions and `Δ_ℂ = d_ℂ d*_ℂ` on `m`-forms, and the same theory applies
+with the zero operator in place of the missing neighbour. In positive dimension, the harmonic
+functions are those with `d_ℂ h = 0`, which also make up the de Rham cohomology in degree `0`:
+
+* every complex function `f` is `Δ_ℂ w + h` with `d_ℂ h = 0`
+  (`TauCeti.exists_sub_complexifyLinearMap_hodgeLaplacianSection_mem_ker_mextDerivSection`);
+* the complex functions with `d_ℂ h = 0` form a finite-dimensional space
+  (`TauCeti.finiteDimensional_ker_complexifyLinearMap_mextDerivSection_zero`).
+
+Every `m`-form is closed, the harmonic `m`-forms are those with `d*_ℂ h = 0`, and the de Rham
+cohomology in degree `m` is the quotient `Γ(ℂ ⊗ Λᵐ T*M) ⧸ range d_ℂ`:
+
+* every complex `m`-form `f` is `Δ_ℂ w + h` with `d*_ℂ h = 0`
+  (`TauCeti.exists_sub_complexifyLinearMap_hodgeLaplacianSection_mem_ker_codifferentialSection`);
+* the harmonic `m`-forms form a finite-dimensional space
+  (`TauCeti.finiteDimensional_ker_complexifyLinearMap_codifferentialSection`);
+* every complex `m`-form is the sum of an exact form and a harmonic form
+  (`TauCeti.range_complexifyLinearMap_mextDerivSection_sup_ker_codifferentialSection_eq_top`);
+* the de Rham cohomology in degree `m` is finite dimensional
+  (`TauCeti.finiteDimensional_quotient_range_complexifyLinearMap_mextDerivSection`), of the
+  dimension of the space of harmonic `m`-forms
+  (`TauCeti.finrank_quotient_range_complexifyLinearMap_mextDerivSection`).
+
 ## Main results
 
 * `TauCeti.finiteDimensional_ker_complexifyLinearMap_codifferentialSection_inf_ker`: the harmonic
@@ -452,5 +476,288 @@ theorem finrank_complexifiedDeRhamCohomologySucc_eq_finrank_deRhamCohomology
     (harmonicFormsEquivDeRhamCohomology o hkl).finrank_eq]
 
 end HarmonicForms
+
+/-! ### Degree `0` and the top degree
+
+At the two ends of the de Rham complex only one of `d_ℂ` and `d*_ℂ` acts nontrivially, and the
+Hodge Laplacian is `Δ_ℂ = d*_ℂ d_ℂ` on functions and `Δ_ℂ = d_ℂ d*_ℂ` on top forms. The smooth
+Hodge theory of elliptic complexes applies with the zero operator in place of the missing
+neighbour. -/
+
+section Ends
+
+omit [T2Space M] [CompactSpace M] in
+/-- The zero operator on the smooth sections of `ℂ ⊗ Λʲ T*M`, read with the complexified Gram
+metric, is formally self-adjoint for every measure. -/
+private theorem integral_inner_zero_complexifiedGramMetric {_ : MeasurableSpace M} (μ : Measure M)
+    (j : ℕ) :
+    letI := (gramMetric (n := n) M j).complexificationNormedAddCommGroup
+    letI := (gramMetric (n := n) M j).complexificationInnerProductSpace
+    ∀ u v, ∫ x, ⟪(0 : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ),
+        fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)⟯ →ₗ[ℂ]
+          Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ),
+            fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)⟯) u x, v x⟫_ℂ ∂μ =
+        ∫ x, ⟪u x, (0 : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ),
+          fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)⟯ →ₗ[ℂ]
+          Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ),
+            fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)⟯) v x⟫_ℂ ∂μ := by
+  intro u v
+  let := (gramMetric (n := n) M j).complexificationNormedAddCommGroup
+  let := (gramMetric (n := n) M j).complexificationInnerProductSpace
+  simp only [LinearMap.zero_apply, ContMDiffSection.coe_zero, Pi.zero_apply]
+  exact integral_congr_ae (.of_forall fun x ↦ (inner_zero_left _).trans (inner_zero_right _).symm)
+
+omit [CompactSpace M] in
+/-- On functions, the Laplacian `0 + d*_ℂ d_ℂ` of the complexified de Rham complex, extended by
+the zero operator on the left, is elliptic of order `2 * 1`. -/
+private theorem isSectionClassicalElliptic_zero_add_comp (hkl : 0 + (l + 1) = m)
+    (hkl' : 0 + 1 + l = m) :
+    IsSectionClassicalElliptic (2 * 1)
+      ((0 : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ),
+          fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x)⟯ →ₗ[ℂ]
+          Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ),
+            fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x)⟯) ∘ₗ 0 +
+        complexifyLinearMap (codifferentialSection o hkl') ∘ₗ
+          complexifyLinearMap (mextDerivSection I₀ M 0)) := by
+  rw [LinearMap.zero_comp, zero_add,
+    ← complexifyLinearMap_hodgeLaplacianSection_zero_add_one_eq_comp o hkl hkl', mul_one]
+  exact isSectionClassicalElliptic_complexifyLinearMap_hodgeLaplacianSection o hkl
+
+omit [CompactSpace M] in
+/-- In the top degree, the Laplacian `d_ℂ d*_ℂ + 0` of the complexified de Rham complex, extended
+by the zero operator on the right, is elliptic of order `2 * 1`. -/
+private theorem isSectionClassicalElliptic_comp_add_zero (hkl : k + 1 + 0 = m) :
+    IsSectionClassicalElliptic (2 * 1)
+      (complexifyLinearMap (mextDerivSection I₀ M k) ∘ₗ
+          complexifyLinearMap (codifferentialSection o hkl) +
+        (0 : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+            fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯ →ₗ[ℂ]
+            Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+              fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯) ∘ₗ
+          0) := by
+  rw [LinearMap.zero_comp, add_zero,
+    ← complexifyLinearMap_hodgeLaplacianSection_add_one_zero_eq_comp o hkl, mul_one]
+  exact isSectionClassicalElliptic_complexifyLinearMap_hodgeLaplacianSection o hkl
+
+/-- The elliptic-complex form of
+`TauCeti.exists_sub_complexifyLinearMap_hodgeLaplacianSection_mem_ker_mextDerivSection`. -/
+private theorem exists_sub_zero_comp_add_comp_mem_ker_inf_ker
+    (hkl : 0 + (l + 1) = m) (hkl' : 0 + 1 + l = m)
+    (f : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ),
+      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x)⟯) :
+    ∃ w, f - ((0 : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ),
+          fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x)⟯ →ₗ[ℂ]
+        Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ),
+          fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x)⟯) ∘ₗ 0 +
+        complexifyLinearMap (codifferentialSection o hkl') ∘ₗ
+          complexifyLinearMap (mextDerivSection I₀ M 0) :
+        _ →ₗ[ℂ] Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ),
+          fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x)⟯) w ∈
+      LinearMap.ker (0 : _ →ₗ[ℂ] Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ),
+          fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x)⟯) ⊓
+        LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M 0)) := by
+  have hΔ := isSectionClassicalElliptic_zero_add_comp o hkl hkl'
+  have h0 : (0 : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ),
+        fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x)⟯ →ₗ[ℂ]
+      Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ),
+        fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x)⟯) ∈
+      sectionClassicalPseudodifferentialOperators 1 := zero_mem _
+  complexified_gram_metrics n M
+  exact hΔ.exists_sub_mem_ker_inf_ker hasSmoothPositiveDensity_riemannianVolume
+    (gramMetric M 0).isContMDiffRiemannianBundle_rclikeToReal_complexification h0 h0
+    (complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators M 0)
+    (complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o
+      hkl') (integral_inner_zero_complexifiedGramMetric _ 0)
+    (integral_inner_complexifyLinearMap_mextDerivSection o hkl') one_pos f
+
+/-- **The Hodge decomposition of complex-valued functions.** On a compact oriented Riemannian
+manifold of positive dimension `m`, every smooth complex-valued function, read as a complex
+`0`-form `f`, is `Δ_ℂ w + h` for a smooth complex `0`-form `w` and a `0`-form `h` with
+`d_ℂ h = 0`. -/
+theorem exists_sub_complexifyLinearMap_hodgeLaplacianSection_mem_ker_mextDerivSection
+    (hkl : 0 + (l + 1) = m)
+    (f : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ),
+      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x)⟯) :
+    ∃ w, f - complexifyLinearMap (hodgeLaplacianSection o hkl) w ∈
+      LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M 0)) := by
+  have hkl' : 0 + 1 + l = m := by omega
+  obtain ⟨w, hw⟩ := exists_sub_zero_comp_add_comp_mem_ker_inf_ker o hkl hkl' f
+  rw [LinearMap.zero_comp, zero_add (complexifyLinearMap (codifferentialSection o hkl') ∘ₗ
+    complexifyLinearMap (mextDerivSection I₀ M 0))] at hw
+  refine ⟨w, ?_⟩
+  rw [complexifyLinearMap_hodgeLaplacianSection_zero_add_one_eq_comp o hkl hkl']
+  exact (Submodule.mem_inf.1 hw).2
+
+include o in
+/-- **Complex-valued functions with vanishing differential form a finite-dimensional space.** On
+a compact oriented Riemannian manifold of positive dimension `m`, the smooth complex `0`-forms `h`
+with `d_ℂ h = 0`, which are the harmonic `0`-forms and the de Rham cohomology of the complex forms
+in degree `0`, form a finite-dimensional complex vector space. -/
+theorem finiteDimensional_ker_complexifyLinearMap_mextDerivSection_zero (hkl : 0 + (l + 1) = m) :
+    FiniteDimensional ℂ ↥(LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M 0))) := by
+  have hkl' : 0 + 1 + l = m := by omega
+  have hΔ := isSectionClassicalElliptic_zero_add_comp o hkl hkl'
+  have h0 : (0 : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ),
+        fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x)⟯ →ₗ[ℂ]
+      Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ),
+        fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x)⟯) ∈
+      sectionClassicalPseudodifferentialOperators 1 := zero_mem _
+  suffices h : FiniteDimensional ℂ
+      ↥(LinearMap.ker (0 : _ →ₗ[ℂ]
+          Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ),
+            fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x)⟯) ⊓
+        LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M 0))) by
+    rwa [LinearMap.ker_zero, top_inf_eq] at h
+  complexified_gram_metrics n M
+  exact hΔ.finiteDimensional_ker_inf_ker hasSmoothPositiveDensity_riemannianVolume
+    (gramMetric M 0).isContMDiffRiemannianBundle_rclikeToReal_complexification h0 h0
+    (complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators M 0)
+    (complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o
+      hkl') (integral_inner_zero_complexifiedGramMetric _ 0)
+    (integral_inner_complexifyLinearMap_mextDerivSection o hkl') one_pos
+
+/-- The elliptic-complex form of
+`TauCeti.exists_sub_complexifyLinearMap_hodgeLaplacianSection_mem_ker_codifferentialSection`. -/
+private theorem exists_sub_comp_add_zero_comp_mem_ker_inf_ker
+    (hkl : k + 1 + 0 = m)
+    (f : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯) :
+    ∃ w, f - (complexifyLinearMap (mextDerivSection I₀ M k) ∘ₗ
+          complexifyLinearMap (codifferentialSection o hkl) +
+        (0 : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+          fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯ →ₗ[ℂ]
+        Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+          fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯) ∘ₗ 0 :
+        _ →ₗ[ℂ] Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+          fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯) w ∈
+      LinearMap.ker (complexifyLinearMap (codifferentialSection o hkl)) ⊓
+        LinearMap.ker (0 : _ →ₗ[ℂ]
+          Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+            fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯) := by
+  have hΔ := isSectionClassicalElliptic_comp_add_zero o hkl
+  have h0 : (0 : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+        fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯ →ₗ[ℂ]
+      Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+        fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯) ∈
+      sectionClassicalPseudodifferentialOperators 1 := zero_mem _
+  complexified_gram_metrics n M
+  exact hΔ.exists_sub_mem_ker_inf_ker hasSmoothPositiveDensity_riemannianVolume
+    (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification
+    (complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators M k)
+    (complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o
+      hkl) h0 h0 (integral_inner_complexifyLinearMap_mextDerivSection o hkl)
+    (integral_inner_zero_complexifiedGramMetric _ (k + 1)) one_pos f
+
+/-- **The Hodge decomposition of complex-valued top forms.** On a compact oriented Riemannian
+manifold of dimension `m = k + 1`, every smooth complex `m`-form `f` is `Δ_ℂ w + h` for a smooth
+complex `m`-form `w` and an `m`-form `h` with `d*_ℂ h = 0`. -/
+theorem exists_sub_complexifyLinearMap_hodgeLaplacianSection_mem_ker_codifferentialSection
+    (hkl : k + 1 + 0 = m)
+    (f : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯) :
+    ∃ w, f - complexifyLinearMap (hodgeLaplacianSection o hkl) w ∈
+      LinearMap.ker (complexifyLinearMap (codifferentialSection o hkl)) := by
+  obtain ⟨w, hw⟩ := exists_sub_comp_add_zero_comp_mem_ker_inf_ker o hkl f
+  rw [LinearMap.zero_comp, add_zero (complexifyLinearMap (mextDerivSection I₀ M k) ∘ₗ
+    complexifyLinearMap (codifferentialSection o hkl))] at hw
+  refine ⟨w, ?_⟩
+  rw [complexifyLinearMap_hodgeLaplacianSection_add_one_zero_eq_comp o hkl]
+  exact (Submodule.mem_inf.1 hw).1
+
+/-- **Harmonic complex-valued top forms form a finite-dimensional space.** On a compact oriented
+Riemannian manifold of dimension `m = k + 1`, the smooth complex `m`-forms `h` with `d*_ℂ h = 0`
+form a finite-dimensional complex vector space. -/
+theorem finiteDimensional_ker_complexifyLinearMap_codifferentialSection (hkl : k + 1 + 0 = m) :
+    FiniteDimensional ℂ ↥(LinearMap.ker (complexifyLinearMap (codifferentialSection o hkl))) := by
+  have hΔ := isSectionClassicalElliptic_comp_add_zero o hkl
+  have h0 : (0 : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+        fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯ →ₗ[ℂ]
+      Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+        fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯) ∈
+      sectionClassicalPseudodifferentialOperators 1 := zero_mem _
+  suffices h : FiniteDimensional ℂ
+      ↥(LinearMap.ker (complexifyLinearMap (codifferentialSection o hkl)) ⊓
+        LinearMap.ker (0 : _ →ₗ[ℂ]
+          Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+            fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯)) by
+    rwa [LinearMap.ker_zero, inf_top_eq] at h
+  complexified_gram_metrics n M
+  exact hΔ.finiteDimensional_ker_inf_ker hasSmoothPositiveDensity_riemannianVolume
+    (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification
+    (complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators M k)
+    (complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o
+      hkl) h0 h0 (integral_inner_complexifyLinearMap_mextDerivSection o hkl)
+    (integral_inner_zero_complexifiedGramMetric _ (k + 1)) one_pos
+
+/-- **Complex-valued top forms are exact up to harmonic forms.** On a compact oriented Riemannian
+manifold of dimension `m = k + 1`, every smooth complex `m`-form is `d_ℂ u + h` for a smooth
+complex `k`-form `u` and an `m`-form `h` with `d*_ℂ h = 0`. -/
+theorem range_complexifyLinearMap_mextDerivSection_sup_ker_codifferentialSection_eq_top
+    (hkl : k + 1 + 0 = m) :
+    LinearMap.range (complexifyLinearMap (mextDerivSection I₀ M k)) ⊔
+        LinearMap.ker (complexifyLinearMap (codifferentialSection o hkl)) = ⊤ := by
+  have hΔ := isSectionClassicalElliptic_comp_add_zero o hkl
+  have h0 : (0 : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+        fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯ →ₗ[ℂ]
+      Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+        fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯) ∈
+      sectionClassicalPseudodifferentialOperators 1 := zero_mem _
+  suffices h : LinearMap.ker (0 : _ →ₗ[ℂ]
+          Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+            fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯) =
+      LinearMap.range (complexifyLinearMap (mextDerivSection I₀ M k)) ⊔
+        (LinearMap.ker (complexifyLinearMap (codifferentialSection o hkl)) ⊓ LinearMap.ker 0) by
+    rw [LinearMap.ker_zero, inf_top_eq] at h
+    exact h.symm
+  complexified_gram_metrics n M
+  exact hΔ.ker_eq_range_sup_ker_inf_ker hasSmoothPositiveDensity_riemannianVolume
+    (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification
+    (complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators M k)
+    (complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators o
+      hkl) h0 h0 (integral_inner_complexifyLinearMap_mextDerivSection o hkl)
+    (integral_inner_zero_complexifiedGramMetric _ (k + 1)) (LinearMap.zero_comp _) one_pos
+
+/-- In the top degree, the exact complex `m`-forms and the harmonic ones, killed by `d*_ℂ`, are
+complementary subspaces of the smooth complex `m`-forms. -/
+private theorem isCompl_range_complexifyLinearMap_mextDerivSection_ker_codifferentialSection
+    (hkl : k + 1 + 0 = m) :
+    IsCompl (LinearMap.range (complexifyLinearMap (mextDerivSection I₀ M k)))
+      (LinearMap.ker (complexifyLinearMap (codifferentialSection o hkl))) :=
+  ⟨disjoint_range_complexifyLinearMap_mextDerivSection_ker_complexifyLinearMap_codifferentialSection
+      o hkl,
+    codisjoint_iff.2
+      (range_complexifyLinearMap_mextDerivSection_sup_ker_codifferentialSection_eq_top o hkl)⟩
+
+include o in
+/-- **The top-degree de Rham cohomology of complex-valued forms is finite dimensional.** On a
+compact oriented Riemannian manifold of dimension `m = k + 1`, the de Rham cohomology
+`Γ(ℂ ⊗ Λᵐ T*M) ⧸ range d_ℂ` of the smooth complex forms in the top degree, where every form is
+closed, is finite dimensional. -/
+theorem finiteDimensional_quotient_range_complexifyLinearMap_mextDerivSection
+    (hkl : k + 1 + 0 = m) :
+    FiniteDimensional ℂ
+      (Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+          fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯ ⧸
+        LinearMap.range (complexifyLinearMap (mextDerivSection I₀ M k))) :=
+  have := finiteDimensional_ker_complexifyLinearMap_codifferentialSection o hkl
+  (Submodule.quotientEquivOfIsCompl _ _
+    (isCompl_range_complexifyLinearMap_mextDerivSection_ker_codifferentialSection o hkl)
+    ).symm.finiteDimensional
+
+/-- **The top-degree de Rham cohomology of complex-valued forms has the dimension of the harmonic
+forms.** On a compact oriented Riemannian manifold of dimension `m = k + 1`, the de Rham
+cohomology `Γ(ℂ ⊗ Λᵐ T*M) ⧸ range d_ℂ` of the smooth complex forms in the top degree has the
+dimension of the space of harmonic `m`-forms `h`, with `d*_ℂ h = 0`. -/
+theorem finrank_quotient_range_complexifyLinearMap_mextDerivSection (hkl : k + 1 + 0 = m) :
+    Module.finrank ℂ
+      (Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
+          fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯ ⧸
+        LinearMap.range (complexifyLinearMap (mextDerivSection I₀ M k))) =
+      Module.finrank ℂ ↥(LinearMap.ker (complexifyLinearMap (codifferentialSection o hkl))) :=
+  (Submodule.quotientEquivOfIsCompl _ _
+    (isCompl_range_complexifyLinearMap_mextDerivSection_ker_codifferentialSection o hkl)
+    ).finrank_eq
+
+end Ends
 
 end TauCeti
