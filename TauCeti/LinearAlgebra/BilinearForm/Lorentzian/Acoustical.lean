@@ -31,8 +31,8 @@ Over `ℝ`, for finite-dimensional `V`, the acoustical form is Lorentzian exactl
 spacelike, so every causal vector has nonzero time component, and the vector `(1, Y)` is
 timelike, null or causal according as `h (Y - v) (Y - v)` is less than, equal to or at most `c²`.
 In particular `∂ₜ = (1, 0)` is timelike exactly when the flow is subsonic, `h v v < c²`, while
-`B` is timelike whenever `c ≠ 0`. For an inner product space and constant `c`, `v`, the
-acoustical form is the pullback of the Minkowski form along `(a, X) ↦ (c a, X - a v)`.
+`B` is timelike whenever `c ≠ 0`. For an inner product space, the acoustical form is the
+pullback of the Minkowski form along `(a, X) ↦ (c a, X - a v)`.
 
 ## Main definitions
 
@@ -283,7 +283,7 @@ section LinearOrder
 variable {R V : Type*} [CommRing R] [LinearOrder R] [AddCommGroup V] [Module R V]
   {h : LinearMap.BilinForm R V} {c : R} {v : V}
 
-/-- **`B` orients time.** The material direction `B = (1, v)` is timelike for the acoustical form
+/-- **`B` is timelike.** The material direction `B = (1, v)` is timelike for the acoustical form
 exactly when `c ≠ 0`. -/
 theorem isTimelike_acousticalForm_mk_one_velocity_iff [IsStrictOrderedRing R] :
     (h.acousticalForm c v).IsTimelike (1, v) ↔ c ≠ 0 := by
@@ -322,9 +322,9 @@ open scoped InnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- **Acoustical forms of constant flows are Minkowskian.** Over the inner product, the acoustical
-form of speed `c` and velocity `v` is the pullback of the Minkowski form along the linear map
-`(a, X) ↦ (c a, X - a v)`, which carries `B = (1, v)` to `(c, 0)`. -/
+/-- **The acoustical form is a pullback of the Minkowski form.** Over the inner product, the
+acoustical form of speed `c` and velocity `v` is the pullback of the Minkowski form along the
+linear map `(a, X) ↦ (c a, X - a v)`, which carries `B = (1, v)` to `(c, 0)`. -/
 theorem acousticalForm_innerₗ (c : ℝ) (v : E) :
     acousticalForm (innerₗ E) c v = (TauCeti.minkowskiForm E).compl₁₂
       ((c • LinearMap.fst ℝ ℝ E).prod (LinearMap.snd ℝ ℝ E - (LinearMap.fst ℝ ℝ E).smulRight v))
