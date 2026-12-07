@@ -44,8 +44,8 @@ characteristic.
 
 * `MulChar.liftNorm_apply`: for a finite-dimensional extension of fields,
   `χ.liftNorm E x = χ (Algebra.norm F x)` for every `x`.
-* `MulChar.apply_algEquiv_of_eq_comp_norm`: any multiplicative character factoring through
-  `Algebra.norm F` on units is invariant under every `F`-algebra automorphism of `E`.
+* `MulChar.liftNorm_apply_algEquiv`: the norm lift of any multiplicative character is invariant
+  under every `F`-algebra automorphism of `E`.
 * `MulChar.liftNorm_injective`: over finite fields, lifting is injective.
 * `MulChar.orderOf_liftNorm`: over finite fields, lifting preserves the order of a character.
 * `MulChar.exists_liftNorm_eq_iff_forall_norm_eq_one` and `MulChar.exists_liftNorm_eq_iff`: a
@@ -89,13 +89,12 @@ theorem liftNorm_apply_coe (χ : MulChar F R) (x : Eˣ) :
     χ.liftNorm E x = χ (Algebra.norm F (x : E)) := by
   rw [liftNorm, ofUnitHom_coe, MonoidHom.comp_apply, coe_toUnitHom, TauCeti.Algebra.coe_normUnits]
 
-/-- A multiplicative character `χ' : MulChar E R` factoring through `Algebra.norm F` on units is
-invariant under every `F`-algebra automorphism `σ : E ≃ₐ[F] E`. -/
-theorem apply_algEquiv_of_eq_comp_norm {χ : MulChar F R} {χ' : MulChar E R}
-    (hnorm : ∀ y : Eˣ, χ' y = χ (Algebra.norm F (y : E))) (σ : E ≃ₐ[F] E) (y : Eˣ) :
-    χ' (Units.map σ.toMonoidHom y) = χ' y := by
-  rw [hnorm y, ← Algebra.norm_eq_of_algEquiv σ (y : E)]
-  simpa [Units.coe_map] using hnorm (Units.map σ.toMonoidHom y)
+/-- The lift of a multiplicative character through the norm is invariant under every `F`-algebra
+automorphism `σ : E ≃ₐ[F] E`. -/
+theorem liftNorm_apply_algEquiv (χ : MulChar F R) (σ : E ≃ₐ[F] E) (y : Eˣ) :
+    χ.liftNorm E (Units.map σ.toMonoidHom y) = χ.liftNorm E y := by
+  rw [liftNorm_apply_coe, liftNorm_apply_coe, Units.coe_map]
+  exact congrArg χ (Algebra.norm_eq_of_algEquiv σ (y : E))
 
 variable (E)
 
