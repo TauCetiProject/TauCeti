@@ -59,7 +59,7 @@ then shown to be the weak derivative of the previous highest field.
 As for the scalar `TauCeti.Wkp`, the stages are bundled in a structure so that the recursion can
 change the carrier type. `TauCeti.SobolevGraphStage.base` and `TauCeti.SobolevGraphStage.next` are
 reducible, so the carrier of `(sobolevGraph μ Ω p X k).next` is literally a `TauCeti.WeakDerivStep`
-and its API applies. The recursion `TauCeti.sobolevGraph` itself is semireducible; use
+and its API applies. The body of the recursion `TauCeti.sobolevGraph` is not exposed; use
 `TauCeti.sobolevGraph_zero` and `TauCeti.sobolevGraph_succ` to unfold it.
 
 ## References
@@ -187,7 +187,7 @@ direction. -/
 
 /-- The iterated weak-derivative graph of order `k`, whose carrier is the Banach-valued Sobolev
 space `W^{k,p}(Ω; X)`. -/
-@[expose] def sobolevGraph (μ : Measure E) [IsFiniteMeasureOnCompacts μ] (Ω : Opens E)
+def sobolevGraph (μ : Measure E) [IsFiniteMeasureOnCompacts μ] (Ω : Opens E)
     (p : ℝ≥0∞) [Fact (1 ≤ p)] (X : Type v) [NormedAddCommGroup X] [NormedSpace ℝ X]
     [CompleteSpace X] : (k : ℕ) → SobolevGraphStage μ Ω p X k
   | 0 => SobolevGraphStage.base
@@ -195,12 +195,12 @@ space `W^{k,p}(Ω; X)`. -/
 
 /-- The graph of order zero is `Lᵖ(Ω; X)`. -/
 theorem sobolevGraph_zero : sobolevGraph μ Ω p X 0 = SobolevGraphStage.base :=
-  rfl
+  (rfl)
 
 /-- The graph of order `k + 1` adjoins a weak derivative to the graph of order `k`. -/
 theorem sobolevGraph_succ (k : ℕ) :
     sobolevGraph μ Ω p X (k + 1) = (sobolevGraph μ Ω p X k).next :=
-  rfl
+  (rfl)
 
 /-- The value of an element of the next stage is the value of its preceding component. -/
 theorem SobolevGraphStage.next_value_apply (S : SobolevGraphStage μ Ω p X n)
@@ -275,6 +275,15 @@ theorem hasWeakIteratedLineDerivOn_sobolevGraph_highest {k : ℕ}
       (fun x => (sobolevGraph μ Ω p X k).highest u x v) v :=
   sobolevGraph_hasWeakIteratedLineDerivOn_aux k u v
 
+/-- The value of an element of the graph of order `k` has an `Lᵖ` iterated weak derivative along
+all directions `v : Fin k → E`, namely its highest field evaluated at `v`. -/
+private theorem exists_memLp_hasWeakIteratedLineDerivOn_sobolevGraph_value {k : ℕ}
+    (u : (sobolevGraph μ Ω p X k).Carrier) (v : Fin k → E) :
+    ∃ u' : E → X, MemLp u' p (μ.restrict Ω) ∧
+      HasWeakIteratedLineDerivOn μ Ω ((sobolevGraph μ Ω p X k).value u) u' v :=
+  ⟨_, (Lp.memLp _).continuousLinearMap_comp (ContinuousMultilinearMap.apply ℝ _ X v),
+    hasWeakIteratedLineDerivOn_sobolevGraph_highest u v⟩
+
 private theorem memWkp_sobolevGraph_value_aux (k : ℕ) :
     ∀ u : (sobolevGraph μ Ω p X k).Carrier, MemWkp k p Ω ((sobolevGraph μ Ω p X k).value u) μ := by
   induction k with
@@ -282,8 +291,7 @@ private theorem memWkp_sobolevGraph_value_aux (k : ℕ) :
     intro u
     refine ⟨Lp.memLp _, fun n hn v => ?_⟩
     obtain rfl : n = 0 := Nat.le_zero.1 hn
-    exact ⟨_, (Lp.memLp _).continuousLinearMap_comp (ContinuousMultilinearMap.apply ℝ _ X v),
-      hasWeakIteratedLineDerivOn_sobolevGraph_highest u v⟩
+    exact exists_memLp_hasWeakIteratedLineDerivOn_sobolevGraph_value u v
   | succ k ih =>
     intro u
     refine ⟨Lp.memLp _, fun n hn v => ?_⟩
@@ -293,8 +301,7 @@ private theorem memWkp_sobolevGraph_value_aux (k : ℕ) :
       intro u
       rw [SobolevGraphStage.next_value_apply]
       exact (ih _).exists_hasWeakIteratedLineDerivOn (Nat.lt_succ_iff.1 hn) v
-    · exact ⟨_, (Lp.memLp _).continuousLinearMap_comp (ContinuousMultilinearMap.apply ℝ _ X v),
-        hasWeakIteratedLineDerivOn_sobolevGraph_highest u v⟩
+    · exact exists_memLp_hasWeakIteratedLineDerivOn_sobolevGraph_value u v
 
 /-- The value of an element of the graph of order `k` lies in `W^{k,p}(Ω; X)`. -/
 theorem memWkp_sobolevGraph_value {k : ℕ} (u : (sobolevGraph μ Ω p X k).Carrier) :
@@ -337,12 +344,14 @@ private theorem exists_memLp_hasWeakFDerivOn {f : E → X} (hf : MemWkp (n + 1) 
       T y w v = ∑ i, (∏ j, b.repr ((Fin.cons w v : Fin (n + 1) → E) j) (i j)) • y i := by
     simp only [hTdef, sum_apply]
     refine Finset.sum_congr rfl fun i _ => ?_
-    rw [← hc]
-    -- Each summand is `curry (L (c i) (y i)) w v = L (c i) (y i) (Fin.cons w v)`, which is
-    -- `c i (Fin.cons w v) • y i` by the defining formulas of currying and `smulRightL`.
-    rfl
-  have hDLp : MemLp (fun x => T fun i => g i x) p (μ.restrict Ω) :=
-    (memLp_pi_iff.2 hgLp).continuousLinearMap_comp (𝕜 := ℝ) (F := E →L[ℝ] E [×n]→L[ℝ] X) T
+    rw [← hc, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.proj_apply, ContinuousLinearEquiv.coe_coe,
+      LinearIsometryEquiv.coe_toContinuousLinearEquiv, continuousMultilinearCurryLeftEquiv_apply,
+      ContinuousMultilinearMap.smulRightL_apply, ContinuousMultilinearMap.smulRight_apply]
+  -- The type of `hDLp` is left to the lemma: ascribing `MemLp (fun x => T fun i => g i x) ..`
+  -- forces a costly unification of the two topologies on the operator space.
+  have hDLp := (memLp_pi_iff.2 hgLp).continuousLinearMap_comp (𝕜 := ℝ)
+    (F := E →L[ℝ] E [×n]→L[ℝ] X) T
   refine ⟨fun x => T fun i => g i x, hDLp, hasWeakFDerivOn_iff.2 fun w => ?_⟩
   have hDloc : LocallyIntegrableOn (fun x => (T fun i => g i x) w) Ω μ :=
     locallyIntegrableOn_of_locallyIntegrable_restrict
