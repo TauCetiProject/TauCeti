@@ -253,7 +253,8 @@ theorem sign_of_parts_partition (σ : Equiv.Perm α) :
   have hle : σ.supportFinset.card ≤ Fintype.card α := by
     simpa using σ.supportFinset.card_le_univ
   have h : Fintype.card α + Multiset.card σ.partition.parts =
-      σ.cycleType.sum + Multiset.card σ.cycleType + 2 * (Fintype.card α - σ.supportFinset.card) := by
+      σ.cycleType.sum + Multiset.card σ.cycleType +
+        2 * (Fintype.card α - σ.supportFinset.card) := by
     rw [card_parts_partition, sum_cycleType]
     omega
   rw [h, pow_add, pow_mul, sign_of_cycleType]
@@ -705,7 +706,8 @@ theorem cycleFactorOrFixedPoint_of_apply_eq {x : α} (hx : σ x = x) :
 @[simp]
 theorem cycleFactorOrFixedPoint_of_apply_ne {x : α} (hx : σ x ≠ x) :
     σ.cycleFactorOrFixedPoint x =
-      Sum.inl ⟨σ.cycleOf x, cycleOf_mem_cycleFactorsFinset_iff.mpr (mem_supportFinset_iff.mpr hx)⟩ :=
+      Sum.inl ⟨σ.cycleOf x,
+        cycleOf_mem_cycleFactorsFinset_iff.mpr (mem_supportFinset_iff.mpr hx)⟩ :=
   dite_eq_right hx
 
 /-- The orbits of a permutation are its nontrivial cycle factors together with its fixed points.
@@ -738,7 +740,8 @@ noncomputable def orbitQuotientEquivCycleFactorsSumFixedPoints :
             (mem_supportFinset_iff.mpr hx))).1).choose_spec).symm
   right_inv := by
     rintro (c | x)
-    · have hc := (IsCycle.nonempty_supportFinset (mem_cycleFactorsFinset_iff.mp c.property).1).choose_spec
+    · have hc :=
+        (IsCycle.nonempty_supportFinset (mem_cycleFactorsFinset_iff.mp c.property).1).choose_spec
       rw [Sum.elim_inl, Quotient.lift_mk, cycleFactorOrFixedPoint_of_apply_ne σ
         (mem_supportFinset_iff.mp (mem_cycleFactorsFinset_supportFinset_le c.property hc))]
       exact congrArg Sum.inl (Subtype.ext (cycle_is_cycleOf hc c.property).symm)
