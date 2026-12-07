@@ -42,9 +42,9 @@ for long necks and that its action on orientations is independent of the choices
   `TauCeti.SymplecticForm`), so the isomorphism exists. For two choices of stabilizers and
   right inverses of norm at most `C`, the two isomorphisms
   `det D_u ⊗ det D_v ≃ det D_{w_R}` differ by a positive factor for every large `R`
-  (`eventually_exists_pos_floerCylinderEndGluingDetLineEquiv_preglueEnd_eq_smul`, in the namespace
-  `TauCeti.SymplecticForm`): the orientation of `det D_{w_R}` glued from orientations of `det D_u`
-  and `det D_v` depends neither on the stabilizers nor on the right inverses.
+  (`eventually_exists_pos_floerCylinderEndGluingDetLineEquiv_preglueEnd_apply_eq_smul`, in the
+  namespace `TauCeti.SymplecticForm`): the orientation of `det D_{w_R}` glued from orientations of
+  `det D_u` and `det D_v` depends neither on the stabilizers nor on the right inverses.
 
 The hypotheses on `u`, `v` and the Floer data are those of
 `TauCeti.SymplecticForm.exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued`,
@@ -194,7 +194,7 @@ stabilized by the glued stabilizers of the first and of the second choice, the g
 induce (`TauCeti.SymplecticForm.floerCylinderEndGluingDetLineEquiv`) differ by a positive factor.
 So over `ℝ` they transport an orientation of `det D_u ⊗ det D_v` to the same orientation of
 `det D_{w_R}`. -/
-theorem eventually_exists_pos_floerCylinderEndGluingDetLineEquiv_preglueEnd_eq_smul
+theorem eventually_exists_pos_floerCylinderEndGluingDetLineEquiv_preglueEnd_apply_eq_smul
     {S₁' S₂' : Type*} [NormedAddCommGroup S₁'] [NormedSpace ℝ S₁'] [FiniteDimensional ℝ S₁']
     [NormedAddCommGroup S₂'] [NormedSpace ℝ S₂'] [FiniteDimensional ℝ S₂']
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
