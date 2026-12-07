@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.RingTheory.TensorProduct.Quotient
 public import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Artinian.Finite
 
 /-!
 # Dimensions over a field of modules over a finite algebra, computed locally
@@ -140,8 +141,7 @@ theorem finrank_quotient_add_finrank_quotient_of_forall {k A : Type*} [Field k] 
   refine finsum_congr fun q ↦ ?_
   -- Each localization `A_q` is a quotient of `A`, hence finite-dimensional.
   have : Module.Finite k (Localization.AtPrime q.asIdeal) :=
-    .of_surjective (IsScalarTower.toAlgHom k A (Localization.AtPrime q.asIdeal)).toLinearMap
-      (IsArtinianRing.localization_surjective q.asIdeal.primeCompl _)
+    .of_isArtinianRing_of_isLocalization q.asIdeal.primeCompl _
   obtain ⟨a, ha, hb⟩ := h q
   obtain ⟨ha, hb⟩ :=
     (IsLocalization.algEquiv q.asIdeal.primeCompl (Localization.AtPrime q.asIdeal)
