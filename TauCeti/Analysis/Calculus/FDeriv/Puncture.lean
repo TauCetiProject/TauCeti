@@ -42,6 +42,10 @@ singularities. They do not assert differentiability of the extension. The centra
 `TauCeti.tendsto_diam_image_sphere_nhdsGT_zero_of_tendsto`, together with its half-plane form
 `TauCeti.tendsto_diam_image_inter_sphere_nhdsGT_zero_of_tendsto`.
 
+Conversely, changing a map at a point to a value at which it is not continuous makes its
+derivative there vanish (`TauCeti.exists_fderiv_update_eq_zero`): a derivative read at every
+point can be made to ignore an isolated point where the map is not controlled.
+
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed.,
@@ -60,6 +64,26 @@ theorem fderiv_update_of_ne {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [N
     {x₀ x : E} (h : x ≠ x₀) (y : F) :
     fderiv 𝕜 (Function.update f x₀ y) x = fderiv 𝕜 f x :=
   EventuallyEq.fderiv_eq ((eventually_ne_nhds h).mono fun _ hw ↦ Function.update_of_ne hw _ _)
+
+/-- **Changing a map at one point can make its derivative there vanish.** On a nontrivial normed
+space, at most one value `a` makes `Function.update f x₀ a` continuous at `x₀`, its limit along
+the punctured neighbourhoods of `x₀`, so for some `a` the updated map is not differentiable at
+`x₀` and its derivative there is `0`. -/
+theorem exists_fderiv_update_eq_zero {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Nontrivial E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [DecidableEq E] (f : E → F) (x₀ : E) :
+    ∃ a, fderiv 𝕜 (Function.update f x₀ a) x₀ = 0 := by
+  rcases subsingleton_or_nontrivial F with hF | hF
+  · exact ⟨0, ContinuousLinearMap.ext fun _ ↦ Subsingleton.elim _ _⟩
+  · obtain ⟨e, he⟩ := exists_ne (0 : F)
+    have := Module.punctured_nhds_neBot 𝕜 E x₀
+    by_contra! h
+    have hlim (a : F) : Tendsto f (𝓝[≠] x₀) (𝓝 a) := by
+      have hd : DifferentiableAt 𝕜 (Function.update f x₀ a) x₀ := by
+        by_contra hd
+        exact h a (fderiv_zero_of_not_differentiableAt hd)
+      exact continuousAt_update_same.1 hd.continuousAt
+    exact he (tendsto_nhds_unique (hlim e) (hlim 0))
 
 variable {E V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 variable [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
