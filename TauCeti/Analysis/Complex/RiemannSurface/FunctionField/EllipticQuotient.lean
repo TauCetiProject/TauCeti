@@ -37,7 +37,7 @@ variable (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)]
 local notation "E" => ℂˣ ⧸ Subgroup.zpowers q
 local notation "πq" => QuotientGroup.mk (s := Subgroup.zpowers q)
 
-private theorem exists_ne_quotientZpowers :
+private theorem exists_ne_quotientZPowers :
     ∃ x y : ℂˣ, πq x ≠ πq y := by
   refine ⟨1, -1, fun h ↦ notMem_zpowers_of_norm_eq_one (u := (-1 : ℂˣ))
     (Fact.out : ‖(q : ℂ)‖ < 1).ne (by simp) ?_ (by simpa using QuotientGroup.eq.mp h)⟩
@@ -47,24 +47,24 @@ private theorem exists_ne_quotientZpowers :
 
 /-- Pull a meromorphic function on the multiplicative elliptic quotient back to the punctured
 plane along the quotient projection. -/
-def comapQuotientZpowers : MeromorphicFunction E →ₐ[ℂ] MeromorphicFunction ℂˣ :=
+def comapQuotientZPowers : MeromorphicFunction E →ₐ[ℂ] MeromorphicFunction ℂˣ :=
   comap πq ((Subgroup.zpowers q).isLocalDiffeomorph_quotientMk (n := ω)
-    |>.contMDiff.mdifferentiable (by simp)) (exists_ne_quotientZpowers q)
+    |>.contMDiff.mdifferentiable (by simp)) (exists_ne_quotientZPowers q)
 
 /-- The pullback is evaluated on the class of the given point. -/
 @[simp]
-theorem comapQuotientZpowers_apply (f : MeromorphicFunction E) (x : ℂˣ) :
-    comapQuotientZpowers q f x = f (πq x) := by
-  rw [comapQuotientZpowers, comap_apply]
+theorem comapQuotientZPowers_apply (f : MeromorphicFunction E) (x : ℂˣ) :
+    comapQuotientZPowers q f x = f (πq x) := by
+  rw [comapQuotientZPowers, comap_apply]
 
-private def descendQuotientZpowers (f : MeromorphicFunction ℂˣ) (hf : rescale q f = f) :
+private def descendQuotientZPowers (f : MeromorphicFunction ℂˣ) (hf : rescale q f = f) :
     MeromorphicFunction E := by
   let g : E → OnePoint ℂ := Quotient.lift f fun a b hab ↦ by
     obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp
       (QuotientGroup.eq.mp (Quotient.sound hab))
     have hb : b = q ^ n * a := by rw [hn, mul_comm, mul_inv_cancel_left]
     rw [hb, (rescale_eq_self_iff_forall_zpow q f).mp hf n a]
-  have hg : g ∘ πq = f := funext fun _ ↦ rfl
+  have hg : g ∘ πq = f := Quotient.lift_comp_mk _ _
   refine ⟨g, ?_, ?_⟩
   · intro y
     obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective y
@@ -73,53 +73,58 @@ private def descendQuotientZpowers (f : MeromorphicFunction ℂˣ) (hf : rescale
   · intro h
     exact f.coe_ne_infty (hg.symm.trans (congrArg (· ∘ πq) h))
 
-private theorem comapQuotientZpowers_descend (f : MeromorphicFunction ℂˣ)
+private theorem descendQuotientZPowers_mk (f : MeromorphicFunction ℂˣ)
+    (hf : rescale q f = f) (x : ℂˣ) :
+    descendQuotientZPowers q f hf (πq x) = f x := by
+  change (descendQuotientZPowers q f hf).toFun (πq x) = f x
+  dsimp only [descendQuotientZPowers, QuotientGroup.mk]
+  rw [Quotient.lift_mk]
+
+private theorem comapQuotientZPowers_descend (f : MeromorphicFunction ℂˣ)
     (hf : rescale q f = f) :
-    comapQuotientZpowers q (descendQuotientZpowers q f hf) = f := by
+    comapQuotientZPowers q (descendQuotientZPowers q f hf) = f := by
   ext x
-  rw [comapQuotientZpowers_apply]
-  unfold descendQuotientZpowers
-  rfl
+  rw [comapQuotientZPowers_apply, descendQuotientZPowers_mk]
 
 /-- The pullbacks of meromorphic functions from the multiplicative elliptic quotient are exactly
 the meromorphic functions fixed by the shift. -/
-theorem fieldRange_comapQuotientZpowers :
-    (comapQuotientZpowers q).fieldRange = IntermediateField.fixedField
+theorem fieldRange_comapQuotientZPowers :
+    (comapQuotientZPowers q).fieldRange = IntermediateField.fixedField
       (Subgroup.zpowers (rescale q)) := by
   ext f
   rw [AlgHom.mem_fieldRange, IntermediateField.mem_fixedField_zpowers_iff]
   constructor
   · rintro ⟨g, rfl⟩
     ext x
-    rw [rescale_apply, comapQuotientZpowers_apply, comapQuotientZpowers_apply]
+    rw [rescale_apply, comapQuotientZPowers_apply, comapQuotientZPowers_apply]
     congr 1
     simpa only [mul_comm q x] using
       QuotientGroup.mk_mul_of_mem x (Subgroup.mem_zpowers q)
   · intro hf
-    exact ⟨descendQuotientZpowers q f hf, comapQuotientZpowers_descend q f hf⟩
+    exact ⟨descendQuotientZPowers q f hf, comapQuotientZPowers_descend q f hf⟩
 
 /-- The meromorphic function field on the multiplicative elliptic quotient is the fixed
 field of rescaling on the punctured plane. -/
-def quotientZpowersFixedFieldEquiv :
+def quotientZPowersFixedFieldEquiv :
     MeromorphicFunction E ≃ₐ[ℂ]
       IntermediateField.fixedField (Subgroup.zpowers (rescale q)) :=
-  (comapQuotientZpowers q).equivFieldRange.trans
-    (IntermediateField.equivOfEq (fieldRange_comapQuotientZpowers q))
+  (comapQuotientZPowers q).equivFieldRange.trans
+    (IntermediateField.equivOfEq (fieldRange_comapQuotientZPowers q))
 
 /-- The fixed-field equivalence is given by pullback. -/
 @[simp]
-theorem coe_quotientZpowersFixedFieldEquiv (f : MeromorphicFunction E) :
-    (quotientZpowersFixedFieldEquiv q f : MeromorphicFunction ℂˣ) = comapQuotientZpowers q f := by
-  rw [quotientZpowersFixedFieldEquiv, AlgEquiv.trans_apply]
+theorem coe_quotientZPowersFixedFieldEquiv (f : MeromorphicFunction E) :
+    (quotientZPowersFixedFieldEquiv q f : MeromorphicFunction ℂˣ) = comapQuotientZPowers q f := by
+  rw [quotientZPowersFixedFieldEquiv, AlgEquiv.trans_apply]
   simp
 
 /-- A descended meromorphic function takes its original value at any representative. -/
 @[simp]
-theorem quotientZpowersFixedFieldEquiv_symm_apply_mk
+theorem quotientZPowersFixedFieldEquiv_symm_apply_mk
     (f : IntermediateField.fixedField (Subgroup.zpowers (rescale q))) (x : ℂˣ) :
-    (quotientZpowersFixedFieldEquiv q).symm f (πq x) = (f : MeromorphicFunction ℂˣ) x := by
-  have h := congrArg Subtype.val ((quotientZpowersFixedFieldEquiv q).apply_symm_apply f)
-  rw [coe_quotientZpowersFixedFieldEquiv] at h
-  rw [← comapQuotientZpowers_apply, h]
+    (quotientZPowersFixedFieldEquiv q).symm f (πq x) = (f : MeromorphicFunction ℂˣ) x := by
+  have h := congrArg Subtype.val ((quotientZPowersFixedFieldEquiv q).apply_symm_apply f)
+  rw [coe_quotientZPowersFixedFieldEquiv] at h
+  rw [← comapQuotientZPowers_apply, h]
 
 end TauCeti.RiemannSurface.MeromorphicFunction
