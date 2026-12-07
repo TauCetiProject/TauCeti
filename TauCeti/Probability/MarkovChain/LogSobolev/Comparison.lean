@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.MarkovChain.LogSobolev.Basic
 public import TauCeti.MeasureTheory.Integral.Entropy.Finite.Comparison
 
-import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
@@ -73,16 +72,13 @@ theorem logSobolevConstant_le_of_dirichletForm_le (κ κ' : Kernel S S)
   swap
   · have hzero : ∀ f : S → ℝ, μ.entropy (fun x => f x ^ 2) = 0 := by simpa using ht
     have hform := dirichletForm_eq_zero_of_forall_entropy_sq_eq_zero hμ hzero
-    have hform' (f : S → ℝ) : κ'.dirichletForm ν f = 0 :=
-      le_antisymm (by simpa [hform f] using hE f) (κ'.dirichletForm_nonneg ν f)
+    have hform' := dirichletForm_eq_zero_of_forall_eq_zero_of_le_mul hE hform
     rw [κ.logSobolevConstant_eq_zero_of_forall_entropy_sq_eq_zero μ hzero,
       κ'.logSobolevConstant_eq_zero_of_forall_dirichletForm_eq_zero ν hform', mul_zero]
   obtain ⟨f, hf⟩ := ht
-  let c := M * a
-  change κ'.logSobolevConstant ν ≤ c * κ.logSobolevConstant μ
   have hbound (g : S → ℝ) :
-      κ'.logSobolevConstant ν * μ.entropy (fun x => g x ^ 2) ≤ c * κ.dirichletForm μ g := by
-    have hcomp := μ.entropy_le_iSup_singleton_mass_ratio_mul_entropy ν hμν
+      κ'.logSobolevConstant ν * μ.entropy (fun x => g x ^ 2) ≤ (M * a) * κ.dirichletForm μ g := by
+    have hcomp := μ.entropy_le_iSup_measureReal_div_mul_entropy ν hμν
       (Filter.Eventually.of_forall fun x => sq_nonneg (g x))
     calc
       _ ≤ κ'.logSobolevConstant ν * (M * ν.entropy (fun x => g x ^ 2)) :=
@@ -90,18 +86,18 @@ theorem logSobolevConstant_le_of_dirichletForm_le (κ κ' : Kernel S S)
       _ = M * (κ'.logSobolevConstant ν * ν.entropy (fun x => g x ^ 2)) := by ring
       _ ≤ M * κ'.dirichletForm ν g :=
         mul_le_mul_of_nonneg_left (κ'.logSobolevConstant_mul_entropy_sq_le_dirichletForm ν g) hM
-      _ ≤ c * κ.dirichletForm μ g := by
-        simpa only [c, mul_assoc] using mul_le_mul_of_nonneg_left (hE g) hM
+      _ ≤ (M * a) * κ.dirichletForm μ g := by
+        simpa only [mul_assoc] using mul_le_mul_of_nonneg_left (hE g) hM
   rcases (mul_nonneg hM ha).eq_or_lt with hc | hc
   · have hpos := (μ.entropy_sq_nonneg_finite f).lt_of_ne' hf
     have h := hbound f
-    simp only [c, ← hc, zero_mul] at h
+    simp only [← hc, zero_mul] at h
     have hα : κ'.logSobolevConstant ν ≤ 0 := le_of_mul_le_mul_right (by simpa using h) hpos
-    simpa only [c, ← hc, zero_mul] using hα
+    simpa only [← hc, zero_mul] using hα
   have hdiv := κ.le_logSobolevConstant_of_mul_entropy_sq_le_dirichletForm μ ⟨f, hf⟩
-    (c := κ'.logSobolevConstant ν / c) (fun g => by
+    (c := κ'.logSobolevConstant ν / (M * a)) (fun g => by
       rw [div_mul_eq_mul_div]
-      exact (div_le_iff₀ hc).mpr (by simpa only [c, mul_comm] using hbound g))
-  simpa only [c, mul_comm] using (div_le_iff₀ hc).mp hdiv
+      exact (div_le_iff₀ hc).mpr (by simpa only [mul_comm] using hbound g))
+  simpa only [mul_comm] using (div_le_iff₀ hc).mp hdiv
 
 end ProbabilityTheory.Kernel

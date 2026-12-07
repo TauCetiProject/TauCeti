@@ -23,7 +23,7 @@ and the domination coefficient can be any real number.
 * `MeasureTheory.integral_comp_eq_sum_measureReal_preimage_singleton`.
 * `MeasureTheory.Measure.integral_le_mul_integral_of_measureReal_le`.
 
-The statement is adapted from the lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>),
+The first statement is adapted from the lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>),
 file `CKSD/Bayes/Basic.lean`.
 -/
 

@@ -10,7 +10,6 @@ public import TauCeti.MeasureTheory.Integral.Entropy.Duality
 
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -41,7 +40,7 @@ variable {S : Type*} [Finite S] [MeasurableSpace S] [MeasurableSingletonClass S]
 measure under one finite probability
 measure is at most its entropy under the second multiplied by the largest singleton-mass ratio.
 Both measures may be supported on a proper subset of the state space. -/
-theorem entropy_le_iSup_singleton_mass_ratio_mul_entropy (μ ν : Measure S)
+theorem entropy_le_iSup_measureReal_div_mul_entropy (μ ν : Measure S)
     [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (hμν : μ ≪ ν)
     {g : S → ℝ} (hg : 0 ≤ᵐ[ν] g) :
     μ.entropy g ≤ (⨆ x, μ.real {x} / ν.real {x}) * ν.entropy g := by
@@ -55,10 +54,10 @@ theorem entropy_le_iSup_singleton_mass_ratio_mul_entropy (μ ν : Measure S)
     · exact (div_le_iff₀ (ENNReal.toReal_pos hx (measure_ne_top _ _))).mp
         (le_ciSup (f := fun z => μ.real {z} / ν.real {z}) (Set.finite_range _).bddAbove x)
   by_cases hm : m = 0
-  · have hzero : g =ᵐ[ν] 0 :=
-      (integral_eq_zero_iff_of_nonneg_ae hg Integrable.of_finite).mp hm
+  · have hzero : g =ᵐ[ν] fun _ => 0 := by
+      simpa only [Pi.zero_def] using
+        (integral_eq_zero_iff_of_nonneg_ae hg Integrable.of_finite).mp hm
     rw [entropy_congr_ae μ (hμν.ae_eq hzero), entropy_congr_ae ν hzero]
-    change μ.entropy (fun _ => 0) ≤ M * ν.entropy (fun _ => 0)
     rw [entropy_zero, entropy_zero, mul_zero]
   · have hmpos : 0 < m := (integral_nonneg_of_ae hg).lt_of_ne' hm
     have hgap : ∀ᵐ x ∂ν, 0 ≤ g x * (Real.log (g x) - Real.log m) - (g x - m) := by

@@ -106,6 +106,15 @@ theorem dirichletForm_nonneg : 0 ≤ κ.dirichletForm π f := by
   exact div_nonneg (Finset.sum_nonneg fun x _ => Finset.sum_nonneg fun y _ => by positivity)
     zero_le_two
 
+/-- Domination by a multiple of an identically zero Dirichlet form forces zero energy. -/
+theorem dirichletForm_eq_zero_of_forall_eq_zero_of_le_mul
+    {κ κ' : Kernel S S} {μ ν : Measure S} {a : ℝ}
+    (hE : ∀ f, κ'.dirichletForm ν f ≤ a * κ.dirichletForm μ f)
+    (hform : ∀ f, κ.dirichletForm μ f = 0) :
+    ∀ f, κ'.dirichletForm ν f = 0 := by
+  intro f
+  exact le_antisymm (by simpa [hform f] using hE f) (κ'.dirichletForm_nonneg ν f)
+
 /-- A negative domination coefficient forces both Dirichlet forms to vanish identically. -/
 theorem dirichletForms_eq_zero_of_neg {κ κ' : Kernel S S} {μ ν : Measure S}
     {a : ℝ} (ha : a < 0)
@@ -116,8 +125,7 @@ theorem dirichletForms_eq_zero_of_neg {κ κ' : Kernel S S} {μ ν : Measure S}
     by_contra h
     have hneg := mul_neg_of_neg_of_pos ha (lt_of_not_ge h)
     exact (not_lt_of_ge (κ'.dirichletForm_nonneg ν f)) ((hE f).trans_lt hneg)
-  refine ⟨hform, fun f => ?_⟩
-  exact le_antisymm (by simpa [hform f] using hE f) (κ'.dirichletForm_nonneg ν f)
+  exact ⟨hform, dirichletForm_eq_zero_of_forall_eq_zero_of_le_mul hE hform⟩
 
 /-- The Dirichlet form vanishes exactly when each of its terms `(f x - f y)² π {x} κ x {y}`
 does. -/
@@ -234,10 +242,7 @@ theorem Invariant.dirichletForm_eq_zero_of_ae_eq_const
     (hf : f =ᵐ[π] fun _ => c) : κ.dirichletForm π f = 0 := by
   have hconst := ae_iff_of_countable.mp hf
   have htargets : ∀ᵐ x ∂π, ∀ᵐ y ∂κ x, f y = c :=
-    Measure.ae_ae_of_ae_comp (by
-      change ∀ᵐ y ∂π.bind κ, f y = c
-      rw [hπ.def]
-      exact hf)
+    Measure.ae_ae_of_ae_comp (by rw [hπ.def]; exact hf)
   have htarget := ae_iff_of_countable.mp htargets
   rw [dirichletForm_eq_zero_iff]
   intro x y
