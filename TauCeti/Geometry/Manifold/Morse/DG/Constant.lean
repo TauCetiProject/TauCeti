@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.Constant
+public import TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.Constant.Basic
 public import TauCeti.Geometry.Manifold.Morse.DG.Classical
 
 /-!

@@ -79,8 +79,9 @@ Unlike the dual complex `Hom_S(C_*(f; L), S)` of
 coefficients in `L^∨ ⊗ o(TM)`, these cochains take their values in `L` itself, which is what the
 cohomology `H^*(M; L)` with local coefficients is built from; identifying `L` with `L^∨∨` would
 need the fibres to be reflexive. For the constant system with fibre `R` the coboundary is that of
-the integral Morse cochains `Hom_ℤ(CM_*(f; ℤ), R)`, whose duality with the Morse homology of `-f`
-with coefficients in `o(TM)` is
+the integral Morse cochains `Hom_ℤ(CM_*(f; ℤ), R)`, and the two cochain complexes are identified in
+`TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.Constant.Cochain`; the duality of the
+integral Morse cochains with the Morse homology of `-f` with coefficients in `o(TM)` is
 `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseCohomologyEquivNegSignLocalSystemHomology`.
 
 ## Main definitions
@@ -90,7 +91,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `twistedMorseCoboundaryMap`: the component `L(q) → L(p)` of the coboundary with values in `L`.
 * `twistedMorseCoboundary`: the Morse coboundary of `f` with values in `L`.
 * `twistedMorseCochainComplex`: the Morse cochain complex of `f` with values in `L`, when the
-  coboundary squares to zero.
+  coboundary squares to zero; it vanishes in negative degrees
+  (`isZero_twistedMorseCochainComplex_X_of_neg`).
 
 In the namespace `TauCeti`:
 
@@ -431,6 +433,18 @@ theorem twistedMorseCochainComplexXEquiv_d_of_add_one_eq {k k' : ℤ} (hk : k + 
       hX.twistedMorseCoboundary 𝔬 L hf (twistedMorseCochainComplexXEquiv hf hδ k a) := by
   unfold twistedMorseCochainComplexXEquiv twistedMorseCochainComplex
   exact gradedCochainComplexXEquiv_d_of_add_one_eq hk a
+
+/-- The Morse cochain complex with values in `L` vanishes in negative degrees, since Morse indices
+are natural numbers. -/
+theorem isZero_twistedMorseCochainComplex_X_of_neg {k : ℤ} (hk : k < 0) :
+    IsZero ((hX.twistedMorseCochainComplex 𝔬 L hf hδ).X k) := by
+  rw [ModuleCat.isZero_iff_subsingleton]
+  refine ⟨fun a b ↦ (twistedMorseCochainComplexXEquiv hf hδ k).injective
+    (Subtype.ext (funext fun p ↦ ?_))⟩
+  rw [mem_twistedMorseCochainGrading_iff.1 (twistedMorseCochainComplexXEquiv hf hδ k a).property p
+      (by omega),
+    mem_twistedMorseCochainGrading_iff.1 (twistedMorseCochainComplexXEquiv hf hδ k b).property p
+      (by omega)]
 
 end Complex
 

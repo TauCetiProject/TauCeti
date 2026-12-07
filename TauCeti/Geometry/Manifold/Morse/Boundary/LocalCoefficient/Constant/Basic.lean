@@ -50,6 +50,10 @@ With the comparison of the DG Morse complex with the Morse complex with local co
 reduces DG Morse homology with coefficients in the trivial local system `R` to integral Morse
 homology.
 
+The same identification for the Morse cochains with values in the constant system `R` and the
+integral Morse cochains `Hom_ℤ(CM_*(f; ℤ), R)` is
+`TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.Constant.Cochain`.
+
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
