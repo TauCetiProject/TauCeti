@@ -117,6 +117,15 @@ lemma ext {a b c d : C} {S₁ : Span Wₗ Wᵣ a b} {S₂ : Span Wₗ Wᵣ c d} 
   cases β
   grind
 
+/-- Transport a framed morphism along equalities of its two frames. -/
+@[expose, simps]
+def congr {a b c d : C} {S₁ : Span Wₗ Wᵣ a b} {S₂ : Span Wₗ Wᵣ c d}
+    {f f' : a ⟶ c} {g g' : b ⟶ d} (α : FramedHom S₁ S₂ f g)
+    (hf : f = f') (hg : g = g') : FramedHom S₁ S₂ f' g' where
+  hom := α.hom
+  hom_l := by rw [α.hom_l, hf]
+  hom_r := by rw [α.hom_r, hg]
+
 /-- Globular framed span morphisms (`f = 𝟙 a`, `g = 𝟙 b`) are equivalent to span morphisms
 `S₁ ⟶ S₂`. -/
 @[expose, simps]
@@ -248,6 +257,18 @@ lemma id_hcomp_id {a b c : C} (S₁ : Span Wₗ Wᵣ a b) (S₂ : Span Wₗ Wᵣ
   apply FramedHom.ext
   apply SpanBicat.comp_hom_ext_apex (X := ⟨a⟩) (Y := ⟨b⟩) (Z := ⟨c⟩) <;> simp
 
+open CategoryTheory.Bicategory in
+/-- The globular comparison preserves horizontal composition as bicategorical whiskering. -/
+@[simp]
+lemma globularEquiv_hcomp {X Y Z : SpanBicat C Wₗ Wᵣ}
+    {S₁ T₁ : X ⟶ Y} {S₂ T₂ : Y ⟶ Z}
+    (α : FramedHom S₁ T₁ (𝟙 X.of) (𝟙 Y.of))
+    (β : FramedHom S₂ T₂ (𝟙 Y.of) (𝟙 Z.of)) :
+    globularEquiv _ _ (hcomp α β) =
+      (globularEquiv S₁ T₁ α ▷ S₂) ≫ (T₁ ◁ globularEquiv S₂ T₂ β) := by
+  apply SpanBicat.hom₂_ext
+  apply SpanBicat.comp_hom_ext_apex <;> simp
+
 /-- Interchange law for tight and horizontal composition of framed span morphisms. -/
 lemma interchange {a b c a' b' c' a'' b'' c'' : C}
     {S₁ : Span Wₗ Wᵣ a b} {S₂ : Span Wₗ Wᵣ b c}
@@ -312,6 +333,7 @@ lemma associator_naturality {a b c d a' b' c' d' : C}
           (@Bicategory.associator (SpanBicat C Wₗ Wᵣ) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ S₁ S₂ S₃).hom)
         (hcomp α (hcomp β γ)) (Category.id_comp f) (Category.id_comp k) := by
   apply FramedHom.ext
+  -- Explicit endpoints align hcomp's reconstructed wrappers with the bicategory projections.
   apply SpanBicat.comp_hom_ext_apex (X := ⟨a'⟩) (Y := ⟨b'⟩) (Z := ⟨d'⟩)
     (S₁ := T₁) (S₂ := (T₂ : (⟨b'⟩ : SpanBicat C Wₗ Wᵣ) ⟶ ⟨c'⟩) ≫ T₃)
   · simp

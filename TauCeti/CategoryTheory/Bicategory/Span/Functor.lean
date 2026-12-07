@@ -112,6 +112,16 @@ def map (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage F) (hᵣ : Wᵣ ≤ W�
   hom_l := by simp only [Span.map_l, ← F.map_comp, φ.hom_l]
   hom_r := by simp only [Span.map_r, ← F.map_comp, φ.hom_r]
 
+/-- On identity frames, mapping a framed cell agrees with mapping its globular morphism. -/
+@[simp]
+lemma globularEquiv_map (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage F)
+    (hᵣ : Wᵣ ≤ Wᵣ'.inverseImage F) {a b : C} {S₁ S₂ : Span Wₗ Wᵣ a b}
+    (φ : FramedHom S₁ S₂ (𝟙 a) (𝟙 b)) :
+    globularEquiv _ _ ((φ.map F hₗ hᵣ).congr (F.map_id a) (F.map_id b)) =
+      mapHom F hₗ hᵣ (globularEquiv S₁ S₂ φ) := by
+  ext
+  simp
+
 @[simp]
 lemma map_vcomp (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage F) (hᵣ : Wᵣ ≤ Wᵣ'.inverseImage F)
     {a₁ b₁ a₂ b₂ a₃ b₃ : C}
@@ -196,55 +206,89 @@ lemma mapComp_hom_πᵣ (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage F) (h�
       F.map (πᵣ S₁ S₂) :=
   compLiftApex_πᵣ _ _ _
 
+-- These coherence proofs fix the endpoints explicitly: simp cannot infer the SpanBicat wrappers
+-- from the underlying spans in the hom-functor construction.
+private lemma mapOplax_naturality_left (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage F)
+    (hᵣ : Wᵣ ≤ Wᵣ'.inverseImage F)
+    {X Y Z : SpanBicat C Wₗ Wᵣ} {S₁ S₁' : X ⟶ Y} (η : S₁ ⟶ S₁') (S₂ : Y ⟶ Z) :
+    mapHom F hₗ hᵣ (η ▷ S₂) ≫ mapComp F hₗ hᵣ S₁' S₂ =
+      mapComp F hₗ hᵣ S₁ S₂ ≫ mapHom F hₗ hᵣ η ▷ mapSpan F hₗ hᵣ S₂ := by
+  apply hom₂_ext
+  apply comp_hom_ext_apex
+  · simp only [hom₂_comp_hom (X := ⟨F.obj X.of⟩) (Y := ⟨F.obj Z.of⟩),
+      mapHom_hom, mapComp_hom_πₗ, Category.assoc, whiskerRight_hom_πₗ,
+      mapComp_hom_πₗ_assoc]
+    simp only [← F.map_comp, whiskerRight_hom_πₗ]
+  · simp only [hom₂_comp_hom (X := ⟨F.obj X.of⟩) (Y := ⟨F.obj Z.of⟩),
+      mapHom_hom, mapComp_hom_πᵣ, Category.assoc, whiskerRight_hom_πᵣ]
+    simp only [← F.map_comp, whiskerRight_hom_πᵣ]
+
+private lemma mapOplax_naturality_right (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage F)
+    (hᵣ : Wᵣ ≤ Wᵣ'.inverseImage F)
+    {X Y Z : SpanBicat C Wₗ Wᵣ} (S₁ : X ⟶ Y) {S₂ S₂' : Y ⟶ Z} (η : S₂ ⟶ S₂') :
+    mapHom F hₗ hᵣ (S₁ ◁ η) ≫ mapComp F hₗ hᵣ S₁ S₂' =
+      mapComp F hₗ hᵣ S₁ S₂ ≫ mapSpan F hₗ hᵣ S₁ ◁ mapHom F hₗ hᵣ η := by
+  apply hom₂_ext
+  apply comp_hom_ext_apex
+  · simp only [hom₂_comp_hom (X := ⟨F.obj X.of⟩) (Y := ⟨F.obj Z.of⟩),
+      mapHom_hom, mapComp_hom_πₗ, Category.assoc, whiskerLeft_hom_πₗ]
+    simp only [← F.map_comp, whiskerLeft_hom_πₗ]
+  · simp only [hom₂_comp_hom (X := ⟨F.obj X.of⟩) (Y := ⟨F.obj Z.of⟩),
+      mapHom_hom, mapComp_hom_πᵣ, Category.assoc, whiskerLeft_hom_πᵣ,
+      mapComp_hom_πᵣ_assoc]
+    simp only [← F.map_comp, whiskerLeft_hom_πᵣ]
+
+private lemma mapOplax_associator (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage F)
+    (hᵣ : Wᵣ ≤ Wᵣ'.inverseImage F)
+    {X Y Z T : SpanBicat C Wₗ Wᵣ} (S₁ : X ⟶ Y) (S₂ : Y ⟶ Z) (S₃ : Z ⟶ T) :
+    mapHom F hₗ hᵣ (α_ S₁ S₂ S₃).hom ≫ mapComp F hₗ hᵣ S₁ (S₂ ≫ S₃) ≫
+        mapSpan F hₗ hᵣ S₁ ◁ mapComp F hₗ hᵣ S₂ S₃ =
+      mapComp F hₗ hᵣ (S₁ ≫ S₂) S₃ ≫ mapComp F hₗ hᵣ S₁ S₂ ▷ mapSpan F hₗ hᵣ S₃ ≫
+        (α_ (mapSpan F hₗ hᵣ S₁) (mapSpan F hₗ hᵣ S₂) (mapSpan F hₗ hᵣ S₃)).hom := by
+  apply hom₂_ext
+  apply comp_hom_ext_apex
+  · simp only [hom₂_comp_hom (X := ⟨F.obj X.of⟩) (Y := ⟨F.obj T.of⟩),
+      mapHom_hom, Category.assoc, whiskerLeft_hom_πₗ,
+      mapComp_hom_πₗ, mapComp_hom_πₗ_assoc, associator_hom_hom_πₗ, whiskerRight_hom_πₗ_assoc]
+    simp only [← F.map_comp, associator_hom_hom_πₗ]
+  · apply comp_hom_ext_apex
+    · simp only [hom₂_comp_hom (X := ⟨F.obj X.of⟩) (Y := ⟨F.obj T.of⟩),
+        mapHom_hom, Category.assoc, whiskerLeft_hom_πᵣ_assoc,
+        mapComp_hom_πₗ, mapComp_hom_πᵣ_assoc, associator_hom_hom_πᵣ_πₗ,
+        whiskerRight_hom_πₗ_assoc, mapComp_hom_πᵣ, mapComp_hom_πₗ_assoc]
+      simp only [← F.map_comp, associator_hom_hom_πᵣ_πₗ]
+    · simp only [hom₂_comp_hom (X := ⟨F.obj X.of⟩) (Y := ⟨F.obj T.of⟩),
+        mapHom_hom, Category.assoc, whiskerLeft_hom_πᵣ_assoc,
+        mapComp_hom_πᵣ, mapComp_hom_πᵣ_assoc, associator_hom_hom_πᵣ_πᵣ,
+        whiskerRight_hom_πᵣ]
+      simp only [← F.map_comp, associator_hom_hom_πᵣ_πᵣ]
+
 /-- The normal oplax functor `SpanBicat C Wₗ Wᵣ ⥤ᵒᵖᴸ SpanBicat D Wₗ' Wᵣ'` induced by a functor
 `F : C ⥤ D` with `Wₗ ≤ Wₗ'.inverseImage F` and `Wᵣ ≤ Wᵣ'.inverseImage F`. -/
 @[expose, simps]
 noncomputable def mapOplax (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage F)
     (hᵣ : Wᵣ ≤ Wᵣ'.inverseImage F) :
     SpanBicat C Wₗ Wᵣ ⥤ᵒᵖᴸ SpanBicat D Wₗ' Wᵣ' where
-  obj X := ⟨F.obj X.of⟩
-  map S := mapSpan F hₗ hᵣ S
-  map₂ φ := mapHom F hₗ hᵣ φ
-  map₂_id S := mapHom_id F hₗ hᵣ S
-  map₂_comp φ ψ := mapHom_comp F hₗ hᵣ φ ψ
+  toPrelaxFunctor := PrelaxFunctor.mkOfHomFunctors (fun X ↦ ⟨F.obj X.of⟩)
+    (fun X Y ↦ Span.mapFunctor F hₗ hᵣ X.of Y.of)
   mapId X := (mapIdIso F hₗ hᵣ X).hom
   mapComp S₁ S₂ := mapComp F hₗ hᵣ S₁ S₂
   mapComp_naturality_left η S := by
-    apply hom₂_ext
-    apply comp_hom_ext_apex
-    · simp only [hom₂_comp_hom, mapHom_hom, mapComp_hom_πₗ, Category.assoc, whiskerRight_hom_πₗ,
-        mapComp_hom_πₗ_assoc]
-      rw [← F.map_comp, whiskerRight_hom_πₗ, F.map_comp]
-    · simp only [hom₂_comp_hom, mapHom_hom, mapComp_hom_πᵣ, Category.assoc, whiskerRight_hom_πᵣ]
-      rw [← F.map_comp, whiskerRight_hom_πᵣ]
-  mapComp_naturality_right := by
-    intro a b c S g g' η
-    apply hom₂_ext
-    apply comp_hom_ext_apex
-    · simp only [hom₂_comp_hom, mapHom_hom, mapComp_hom_πₗ, Category.assoc, whiskerLeft_hom_πₗ]
-      rw [← F.map_comp, whiskerLeft_hom_πₗ]
-    · simp only [hom₂_comp_hom, mapHom_hom, mapComp_hom_πᵣ, Category.assoc, whiskerLeft_hom_πᵣ,
-        mapComp_hom_πᵣ_assoc]
-      rw [← F.map_comp, whiskerLeft_hom_πᵣ, F.map_comp]
+    exact mapOplax_naturality_left F hₗ hᵣ η S
+  mapComp_naturality_right {a b c} S {g g'} η := by
+    exact mapOplax_naturality_right F hₗ hᵣ S η
   map₂_associator S₁ S₂ S₃ := by
-    apply hom₂_ext
-    apply comp_hom_ext_apex
-    · simp only [hom₂_comp_hom, mapHom_hom, Category.assoc, whiskerLeft_hom_πₗ,
-        mapComp_hom_πₗ, mapComp_hom_πₗ_assoc, associator_hom_hom_πₗ, whiskerRight_hom_πₗ_assoc]
-      rw [← F.map_comp, ← F.map_comp, associator_hom_hom_πₗ]
-    · apply comp_hom_ext_apex
-      · simp only [hom₂_comp_hom, mapHom_hom, Category.assoc, whiskerLeft_hom_πᵣ_assoc,
-          mapComp_hom_πₗ, mapComp_hom_πᵣ_assoc, associator_hom_hom_πᵣ_πₗ,
-          whiskerRight_hom_πₗ_assoc, mapComp_hom_πᵣ, mapComp_hom_πₗ_assoc]
-        rw [← F.map_comp, ← F.map_comp, ← F.map_comp, associator_hom_hom_πᵣ_πₗ]
-      · simp only [hom₂_comp_hom, mapHom_hom, Category.assoc, whiskerLeft_hom_πᵣ_assoc,
-          mapComp_hom_πᵣ, mapComp_hom_πᵣ_assoc, associator_hom_hom_πᵣ_πᵣ,
-          whiskerRight_hom_πᵣ]
-        rw [← F.map_comp, ← F.map_comp, associator_hom_hom_πᵣ_πᵣ]
-  map₂_leftUnitor S := by
+    exact mapOplax_associator F hₗ hᵣ S₁ S₂ S₃
+  map₂_leftUnitor {a b} S := by
+    -- Expose the wrapper types for the unitor's projection equation.
+    change mapHom F hₗ hᵣ (λ_ S).hom = mapComp F hₗ hᵣ (𝟙 a) S ≫
+      (mapIdIso F hₗ hᵣ a).hom ▷ mapSpan F hₗ hᵣ S ≫ (λ_ (mapSpan F hₗ hᵣ S)).hom
     apply hom₂_ext
     simp
-  map₂_rightUnitor S := by
+  map₂_rightUnitor {a b} S := by
+    -- Expose the wrapper types for the unitor's projection equation.
+    change mapHom F hₗ hᵣ (ρ_ S).hom = mapComp F hₗ hᵣ S (𝟙 b) ≫
+      mapSpan F hₗ hᵣ S ◁ (mapIdIso F hₗ hᵣ b).hom ≫ (ρ_ (mapSpan F hₗ hᵣ S)).hom
     apply hom₂_ext
     simp
 
@@ -373,10 +417,10 @@ lemma map_hcomp_vcomp_mapComp (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage 
   apply SpanBicat.comp_hom_ext_apex
   · simp only [vcomp_hom, map_hom, FramedHom.globularEquiv_symm_apply_hom, Category.assoc,
       SpanBicat.mapComp_hom_πₗ, SpanBicat.mapComp_hom_πₗ_assoc, FramedHom.hcomp_hom_πₗ]
-    rw [← F.map_comp, hcomp_hom_πₗ, F.map_comp]
+    simp only [← F.map_comp, hcomp_hom_πₗ]
   · simp only [vcomp_hom, map_hom, FramedHom.globularEquiv_symm_apply_hom, Category.assoc,
       SpanBicat.mapComp_hom_πᵣ, SpanBicat.mapComp_hom_πᵣ_assoc, FramedHom.hcomp_hom_πᵣ]
-    rw [← F.map_comp, hcomp_hom_πᵣ, F.map_comp]
+    simp only [← F.map_comp, hcomp_hom_πᵣ]
 
 end OplaxCells
 

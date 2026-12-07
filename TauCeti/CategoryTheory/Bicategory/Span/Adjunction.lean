@@ -168,6 +168,7 @@ lemma ofHomUnit_hcomp_ofHomCounit {a b : C} (f : a ⟶ b) (hf : Wᵣ f := by tri
   ext
   simp only [vcomp_hom, FramedHom.globularEquiv_symm_apply_hom, SpanBicat.rightUnitor_hom_hom,
     Category.assoc]
+  -- Explicit endpoints align the reconstructed SpanBicat wrappers in hcomp's projection API.
   have h1 : (hcomp (ofHomUnit (Wₗ := Wₗ) f hf) (ofHomCounit f hf)).hom ≫
         SpanBicat.πₗ (X := ⟨a⟩) (Y := ⟨b⟩) (Z := ⟨b⟩)
           (ofHom (Wₗ := Wₗ) f hf) (𝟙 (⟨b⟩ : SpanBicat C Wₗ Wᵣ)) =
@@ -196,6 +197,7 @@ lemma ofHomRevCounit_hcomp_ofHomRevUnit {a b : C} (f : a ⟶ b) (hf : Wₗ f := 
   ext
   simp only [vcomp_hom, FramedHom.globularEquiv_symm_apply_hom, SpanBicat.leftUnitor_hom_hom,
     Category.assoc]
+  -- Explicit endpoints align the reconstructed SpanBicat wrappers in hcomp's projection API.
   have h1 : (hcomp (ofHomRevCounit (Wᵣ := Wᵣ) f hf) (ofHomRevUnit f hf)).hom ≫
         SpanBicat.πᵣ (X := ⟨b⟩) (Y := ⟨b⟩) (Z := ⟨a⟩)
           (𝟙 (⟨b⟩ : SpanBicat C Wₗ Wᵣ)) (ofHomRev (Wᵣ := Wᵣ) f hf) =
@@ -360,13 +362,7 @@ noncomputable def adjunctionOfIso {X Y : SpanBicat C Wₗ Wᵣ} {L : X ⟶ Y} {R
       (by simp)
     counit := mkHom₂ (πₗ R L ≫ R.l)
       (by simp)
-      (by
-        simp only [Category.assoc, comp_r, id_r]
-        have hc : πₗ R L ≫ R.l ≫ 𝟙 Y.of = πᵣ R L ≫ L.r := by
-          have hc' : πₗ R L ≫ R.r = πᵣ R L ≫ L.l := comp_comm R L
-          simp only [Category.comp_id, ← hr]
-          rw [← Category.assoc (πₗ R L) R.r f, hc', Category.assoc, hl]
-        exact hc)
+      (by simp [← hl, ← hr, comp_comm_assoc])
     left_triangle := by
       have hcomm : πₗ (𝟙 X) L = πᵣ (𝟙 X) L ≫ L.l := by
         simpa using comp_comm (𝟙 X) L
@@ -383,6 +379,27 @@ noncomputable def adjunctionOfIso {X Y : SpanBicat C Wₗ Wᵣ} {L : X ⟶ Y} {R
       · simp only [Bicategory.rightZigzag, bicategoricalComp, hom₂_comp_hom, Category.assoc]
         simp [hcomm, hRr] }
 
+@[reassoc (attr := simp)]
+lemma adjunctionOfIso_unit_hom_πₗ {X Y : SpanBicat C Wₗ Wᵣ} {L : X ⟶ Y} {R : Y ⟶ X}
+    {f : X.of ⟶ Y.of} {hᵣ : Wᵣ f} {hₗ : Wₗ f}
+    (eL : L ≅ ofHom (Wₗ := Wₗ) f hᵣ) (eR : R ≅ ofHomRev (Wᵣ := Wᵣ) f hₗ) :
+    (adjunctionOfIso eL eR).unit.hom ≫ πₗ L R = eL.inv.hom :=
+  compLiftApex_πₗ _ _ _
+
+@[reassoc (attr := simp)]
+lemma adjunctionOfIso_unit_hom_πᵣ {X Y : SpanBicat C Wₗ Wᵣ} {L : X ⟶ Y} {R : Y ⟶ X}
+    {f : X.of ⟶ Y.of} {hᵣ : Wᵣ f} {hₗ : Wₗ f}
+    (eL : L ≅ ofHom (Wₗ := Wₗ) f hᵣ) (eR : R ≅ ofHomRev (Wᵣ := Wᵣ) f hₗ) :
+    (adjunctionOfIso eL eR).unit.hom ≫ πᵣ L R = eR.inv.hom :=
+  compLiftApex_πᵣ _ _ _
+
+@[simp]
+lemma adjunctionOfIso_counit_hom {X Y : SpanBicat C Wₗ Wᵣ} {L : X ⟶ Y} {R : Y ⟶ X}
+    {f : X.of ⟶ Y.of} {hᵣ : Wᵣ f} {hₗ : Wₗ f}
+    (eL : L ≅ ofHom (Wₗ := Wₗ) f hᵣ) (eR : R ≅ ofHomRev (Wᵣ := Wᵣ) f hₗ) :
+    (adjunctionOfIso eL eR).counit.hom = πₗ R L ≫ R.l :=
+  (rfl)
+
 /-- Every companion span `ofHom f` is left adjoint to the conjoint span `ofHomRev f` in
 `SpanBicat`. -/
 noncomputable def ofHomAdjunction {X Y : SpanBicat C Wₗ Wᵣ} (f : X.of ⟶ Y.of)
@@ -396,21 +413,21 @@ lemma ofHomAdjunction_unit_hom_πₗ {X Y : SpanBicat C Wₗ Wᵣ} (f : X.of ⟶
     (hᵣ : Wᵣ f) (hₗ : Wₗ f) :
     (ofHomAdjunction (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hᵣ hₗ).unit.hom ≫
       πₗ (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hᵣ) (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hₗ) = 𝟙 X.of :=
-  compLiftApex_πₗ _ _ _
+  adjunctionOfIso_unit_hom_πₗ (Iso.refl _) (Iso.refl _)
 
 @[reassoc (attr := simp)]
 lemma ofHomAdjunction_unit_hom_πᵣ {X Y : SpanBicat C Wₗ Wᵣ} (f : X.of ⟶ Y.of)
     (hᵣ : Wᵣ f) (hₗ : Wₗ f) :
     (ofHomAdjunction (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hᵣ hₗ).unit.hom ≫
       πᵣ (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hᵣ) (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hₗ) = 𝟙 X.of :=
-  compLiftApex_πᵣ _ _ _
+  adjunctionOfIso_unit_hom_πᵣ (Iso.refl _) (Iso.refl _)
 
 @[simp]
 lemma ofHomAdjunction_counit_hom {X Y : SpanBicat C Wₗ Wᵣ} (f : X.of ⟶ Y.of)
     (hᵣ : Wᵣ f) (hₗ : Wₗ f) :
     (ofHomAdjunction (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hᵣ hₗ).counit.hom =
       πₗ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hₗ) (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hᵣ) ≫ f :=
-  (rfl)
+  adjunctionOfIso_counit_hom (Iso.refl _) (Iso.refl _)
 
 section AdjunctionClassification
 
@@ -550,11 +567,10 @@ lemma unit_comp_leftIsoOfHom_rightIsoOfHomRev (adj : Bicategory.Adjunction L R) 
       (ofHomAdjunction (Wₗ := Wₗ) (Wᵣ := Wᵣ) (adjToHom adj)
         (adjToHom_mem_right adj) (adjToHom_mem_left adj)).unit := by
   ext
-  · simp only [hom₂_comp_hom, Category.assoc, whiskerLeft_hom_πₗ, ofHomAdjunction_unit_hom_πₗ]
-    rw [whiskerRight_hom_πₗ, leftIsoOfHom_hom_hom, ← Category.assoc, unit_πₗ_comp_left_l adj]
-  · simp only [hom₂_comp_hom, Category.assoc, whiskerLeft_hom_πᵣ, ofHomAdjunction_unit_hom_πᵣ]
-    rw [rightIsoOfHomRev_hom_hom, whiskerRight_hom_πᵣ_assoc, ← Category.assoc,
-      unit_πᵣ_comp_right_r adj]
+  · simp
+    simpa only [Category.assoc] using unit_πₗ_comp_left_l adj
+  · simp
+    simpa only [Category.assoc] using unit_πᵣ_comp_right_r adj
 
 /-- The canonical companion and conjoint isomorphisms carry the counit of
 `ofHomAdjunction (adjToHom adj)` to the original adjunction counit. -/
@@ -613,10 +629,7 @@ noncomputable def commSqComparison (hf : Wₗ f) (hh : Wᵣ h) (hu : Wᵣ u) (hp
       ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) u hu ≫ ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) p hp :=
   compLift (πₗ _ _ ≫ f) (πᵣ _ _ ≫ h)
     (by simp)
-    (by
-      rw [Category.assoc, Category.assoc, Span.ofHom_r u hu, Span.ofHomRev_l p hp, w,
-        ← Category.assoc, ← Category.assoc]
-      simp)
+    (by simp [w])
     (by simp)
 
 @[reassoc (attr := simp)]
@@ -659,24 +672,10 @@ theorem isIso_commSqComparison_iff_isPullback (hf : Wₗ f) (hh : Wᵣ h) (hu : 
       (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) h hh)) :=
     (isPullback_compPullbackCone _ _).isIso_fst_of_isIso
   rw [isIso_iff_isIso_hom, hfac]
-  constructor
-  · intro _
-    have : IsIso (compLiftApex
-        (S₁ := ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) u hu)
-        (S₂ := ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) p hp) f h hw) :=
-      IsIso.of_isIso_comp_left
-        (πₗ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) h hh)) _
-    simpa using (isIso_compLiftApex_iff_isPullback
-      (S₁ := ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) u hu)
-      (S₂ := ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) p hp) f h hw).mp inferInstance
-  · intro hpb
-    have : IsIso (compLiftApex
-        (S₁ := ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) u hu)
-        (S₂ := ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) p hp) f h hw) :=
-      (isIso_compLiftApex_iff_isPullback
-        (S₁ := ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) u hu)
-        (S₂ := ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) p hp) f h hw).mpr (by simpa using hpb)
-    infer_instance
+  rw [isIso_comp_left_iff]
+  simpa using isIso_compLiftApex_iff_isPullback
+    (S₁ := ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) u hu)
+    (S₂ := ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) p hp) f h hw
 
 /-- The composite isomorphism `ofHom h ≫ ofHom p ≅ ofHom f ≫ ofHom u` induced by a commutative
 square `f ≫ u = h ≫ p`. -/

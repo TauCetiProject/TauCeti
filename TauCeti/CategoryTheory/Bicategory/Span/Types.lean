@@ -36,7 +36,7 @@ open CategoryTheory
 section Examples
 
 /-- The span `PUnit ← ULift Bool → PUnit` in `Type u`. -/
-@[expose, implicit_reducible]
+@[expose, implicit_reducible, simps]
 def boolSpan : Span (⊤ : MorphismProperty (Type u)) ⊤ PUnit.{u + 1} PUnit.{u + 1} where
   apex := ULift.{u} Bool
   l := ↾fun _ ↦ PUnit.unit
@@ -45,7 +45,7 @@ def boolSpan : Span (⊤ : MorphismProperty (Type u)) ⊤ PUnit.{u + 1} PUnit.{u
   wr := trivial
 
 /-- Globular endomorphisms of `boolSpan` in `Type u` are in bijection with `Bool → Bool`. -/
-@[expose, simps!]
+@[expose, simps! apply symm_apply_hom]
 def boolSpanEndEquiv : (boolSpan.{u} ⟶ boolSpan.{u}) ≃ (Bool → Bool) where
   toFun φ b := (φ.hom ⟨b⟩).down
   invFun f := { hom := ↾fun x ↦ ⟨f x.down⟩ }
@@ -57,7 +57,7 @@ lemma not_subsingleton_boolSpan_end : ¬ Subsingleton (boolSpan.{u} ⟶ boolSpan
   have h1 : (boolSpanEndEquiv.{u}.symm (fun _ ↦ true)) =
       (boolSpanEndEquiv.{u}.symm (fun _ ↦ false)) := Subsingleton.elim _ _
   have h2 := congrFun (congrArg boolSpanEndEquiv.{u} h1) true
-  simp at h2
+  exact Bool.noConfusion h2
 
 /-- The category of spans from `PUnit` to `PUnit` in `Type u` is not thin. -/
 theorem not_isThin_span_type :
@@ -65,7 +65,7 @@ theorem not_isThin_span_type :
   fun _ ↦ not_subsingleton_boolSpan_end.{u} inferInstance
 
 /-- The product span `X ← X × Y → Y` in `Type u`. -/
-@[expose, implicit_reducible]
+@[expose, implicit_reducible, simps]
 def prodSpan (X Y : Type u) : Span (⊤ : MorphismProperty (Type u)) ⊤ X Y where
   apex := X × Y
   l := ↾_root_.Prod.fst
@@ -78,16 +78,20 @@ instance _root_.CategoryTheory.Span.subsingleton_hom_prodSpan {X Y : Type u}
     (S : Span (⊤ : MorphismProperty (Type u)) ⊤ X Y) :
     Subsingleton (S ⟶ TauCeti.Span.prodSpan X Y) := by
   refine ⟨fun φ ψ ↦ ?_⟩
-  ext s
-  have hl : (φ.hom s).1 = (ψ.hom s).1 := by
-    have h1 := congrArg (fun k : S.apex ⟶ X ↦ k s) φ.hom_l
-    have h2 := congrArg (fun k : S.apex ⟶ X ↦ k s) ψ.hom_l
-    simpa [prodSpan] using h1.trans h2.symm
-  have hr : (φ.hom s).2 = (ψ.hom s).2 := by
-    have h1 := congrArg (fun k : S.apex ⟶ Y ↦ k s) φ.hom_r
-    have h2 := congrArg (fun k : S.apex ⟶ Y ↦ k s) ψ.hom_r
-    simpa [prodSpan] using h1.trans h2.symm
-  exact Prod.ext hl hr
+  apply CategoryTheory.Span.hom_ext
+  apply Limits.BinaryFan.IsLimit.hom_ext (Limits.Types.binaryProductLimit X Y)
+  · exact φ.hom_l.trans ψ.hom_l.symm
+  · exact φ.hom_r.trans ψ.hom_r.symm
+
+/-- The canonical map from a span of types to the product span pairs its two legs. -/
+@[expose, simps]
+def _root_.CategoryTheory.Span.toProdSpan {X Y : Type u}
+    (S : Span (⊤ : MorphismProperty (Type u)) ⊤ X Y) : S ⟶ prodSpan X Y where
+  hom := ↾fun s ↦ (S.l s, S.r s)
+
+/-- The product span is terminal in the category of spans with fixed endpoints. -/
+def isTerminalProdSpan (X Y : Type u) : Limits.IsTerminal (prodSpan X Y) :=
+  Limits.IsTerminal.ofUniqueHom (fun S ↦ S.toProdSpan) (fun _ _ ↦ Subsingleton.elim _ _)
 
 /-- The product span `X ← X × Y → Y` has a unique globular endomorphism (the identity). -/
 @[instance_reducible]
