@@ -115,7 +115,7 @@ private theorem exists_profile [Nontrivial E] {r : ℝ} (hr : 0 < r) (l : ℕ) :
   refine ⟨fun z => L z ^ l * b z, (L.contDiff.pow l).mul b.contDiff,
     fun z hz => by simp [hb0 z hz.le], fun h => ?_, fun i hi z hz => ⟨?_, ?_⟩⟩
   · -- `Dˡ (L ^ l)(0)` takes the value `l! ‖v‖ ^ (2 l) ≠ 0` on `(v, …, v)`.
-    have h1 := iteratedFDeriv_pow_apply L l 0 v
+    have h1 := iteratedFDeriv_pow_apply L l 0 fun _ => v
     rw [← hloc (by simpa using hr) l, h] at h1
     simp [L, hv, Nat.factorial_ne_zero] at h1
   · by_contra! hlt

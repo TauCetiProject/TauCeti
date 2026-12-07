@@ -20,7 +20,7 @@ the product `x ↦ ∏ⱼ ℓⱼ x` of `k` continuous linear maps with values in
 algebra (`TauCeti.iteratedFDeriv_prod_eq_zero`), such as the symbol `∏ⱼ i ⟪ξ, vⱼ⟫` of the
 directional derivative `∂_{v₁} ⋯ ∂_{vₖ}`, which is a polynomial of degree `k` in the frequency `ξ`.
 At its degree, the `k`-th derivative of the power `x ↦ (L x) ^ k` of a continuous linear form `L`
-takes the value `k! (L v) ^ k` on `(v, …, v)` (`TauCeti.iteratedFDeriv_pow_apply`).
+takes the value `k! ∏ᵢ L mᵢ` on `(m₁, …, mₖ)` (`TauCeti.iteratedFDeriv_pow_apply`).
 -/
 
 public section
@@ -63,10 +63,10 @@ theorem iteratedFDeriv_prod_eq_zero {k N : ℕ} (ℓ : Fin k → E →L[𝕜] A)
   simpa using h
 
 /-- **The top derivative of a power of a linear form.** The `k`-th derivative of
-`x ↦ (L x) ^ k`, for a continuous linear form `L`, takes the value `k! (L v) ^ k` on
-`(v, …, v)`, at every point. -/
-theorem iteratedFDeriv_pow_apply (L : E →L[𝕜] 𝕜) (k : ℕ) (x v : E) :
-    iteratedFDeriv 𝕜 k (fun x ↦ L x ^ k) x (fun _ ↦ v) = k.factorial * L v ^ k := by
+`x ↦ (L x) ^ k`, for a continuous linear form `L`, takes the value `k! ∏ᵢ L mᵢ` on
+`(m₁, …, mₖ)`, at every point. -/
+theorem iteratedFDeriv_pow_apply (L : E →L[𝕜] 𝕜) (k : ℕ) (x : E) (m : Fin k → E) :
+    iteratedFDeriv 𝕜 k (fun x ↦ L x ^ k) x m = k.factorial * ∏ i, L (m i) := by
   have h := L.iteratedFDeriv_comp_right (f := fun t : 𝕜 ↦ t ^ k) (n := ∞) (by fun_prop) x
     (i := k) (by exact_mod_cast le_top)
   simp only [Function.comp_def] at h
