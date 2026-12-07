@@ -198,15 +198,8 @@ theorem knotInfinitySurgerySubmodule_le_comap_knotInfinityDifferential
     H.knotInfinitySurgerySubmodule A s ≤ (H.knotInfinitySurgerySubmodule A s).comap
       ((H.knotInfinityDifferential χ w z).restrict
         (knotInfinityAlexanderSubmodule_le_comap_knotInfinityDifferential hA)) :=
-  fun _ hc => by
-    have hS : IsLowerSet {p : ℤ × ℤ | p.1 ≤ 0 ∧ p.2 ≤ s} :=
-      fun _ _ hpq hq => ⟨hpq.1.trans hq.1, hpq.2.trans hq.2⟩
-    -- `A_s` is the preimage of a filtration level under the inclusion of `CFK^∞`, and the
-    -- restricted differential acts on the underlying chains.
-    rw [knotInfinitySurgerySubmodule, Submodule.mem_comap, Submodule.coe_subtype] at hc
-    rw [Submodule.mem_comap, LinearMap.restrict_apply, knotInfinitySurgerySubmodule,
-      Submodule.mem_comap, Submodule.coe_subtype]
-    exact knotInfinityFiltration_le_comap_knotInfinityDifferential hS hc
+  comap_knotInfinityFiltration_le_comap_knotInfinityDifferential
+    (S := {p | p.1 ≤ 0 ∧ p.2 ≤ s}) (fun _ _ hpq hq => ⟨hpq.1.trans hq.1, hpq.2.trans hq.2⟩) hA
 
 end Submodule
 
