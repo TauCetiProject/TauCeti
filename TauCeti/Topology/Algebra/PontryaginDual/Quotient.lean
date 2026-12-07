@@ -48,8 +48,8 @@ def quotientEquivAnnihilator (H : Subgroup G) [H.Normal] :
   left_inv χ := by
     refine (ContinuousMonoidHom.quotientLift_unique _ H _ χ ?_).symm
     intro x
-    simp only [ContinuousMonoidHom.coe_ofClass, map_apply,
-      Subgroup.quotientMkContinuousMonoidHom_apply]
+    simpa only [Subgroup.quotientMkContinuousMonoidHom_apply] using
+      (map_apply (Subgroup.quotientMkContinuousMonoidHom H) χ x).symm
   right_inv χ := by
     apply Subtype.ext
     exact ContinuousMonoidHom.quotientLift_comp_quotientMk χ.val H _
