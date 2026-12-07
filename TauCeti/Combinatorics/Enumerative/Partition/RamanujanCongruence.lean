@@ -21,9 +21,9 @@ For every `n`, the number of partitions satisfies `p(5n + 4) ≡ 0 (mod 5)` and
 
 ## Proof
 
-Ramanujan's argument, read in `𝔽_ℓ⟦X⟧`. Write `Π` for the partition series and `E` for the Euler
-product, so `Π E = 1`, and let `J = E³` be Jacobi's series. Then `Π = Π^ℓ E^{ℓ-1}`
-(`TauCeti.partitionSeries_eq_pow_mul_pentagonalSeries_pow`), and since
+Ramanujan's argument, read in `𝔽_ℓ⟦X⟧`. Write `Π` for the partition series
+(`Nat.Partition.partCountGenFun 1`) and `E` for the Euler product, so `Π E = 1`, and let `J = E³`
+be Jacobi's series. Then `Π = Π^ℓ E^{ℓ-1}`, and since
 `Π^ℓ` is a series in `X^ℓ` over `𝔽_ℓ`, the Cartier operator extracting the coefficients at
 `ℓ n + r` gives `C(Π) = Π · C(E^{ℓ-1})` (`PowerSeries.cartier_pow_card_mul`, packaged as
 `TauCeti.dvd_card_partition_mul_add_of_cartier_eq_zero`). It remains to see
