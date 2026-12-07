@@ -138,8 +138,7 @@ theorem map_additiveJucysMurphy {S : Type*} [CommRing S] [Algebra R S] {q' : Sˣ
     map n h (additiveJucysMurphy q i) = additiveJucysMurphy q' i := by
   have hinv : algebraMap R S ↑q⁻¹ = ↑q'⁻¹ := by
     have hq : Units.map (algebraMap R S : R →* S) q = q' := Units.ext h
-    rw [← hq, Units.coe_map_inv]
-    rfl
+    rw [← hq, Units.coe_map_inv, MonoidHom.coe_ofClass]
   obtain ⟨i, hi⟩ := i
   induction i with
   | zero =>

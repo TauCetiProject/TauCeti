@@ -13,8 +13,7 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Combinatorics.Young.StandardTableau.Reading
 import TauCeti.Algebra.Polynomial.Laurent.Units
 import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.Seminormal
-import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
-import Mathlib.RingTheory.Localization.FractionRing
+import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Polynomial
 
 /-!
 # Jucys–Murphy elements on Murphy's Specht modules
@@ -96,66 +95,67 @@ private theorem charpoly_cellRep_murphyCellularBasis_eq_of_seminormal {K : Type*
     C_ne_zero.mpr ((Matrix.isUnit_iff_isUnit_det P).mp hP).ne_zero
   exact mul_left_cancel₀ hdet (Matrix.C_det_mul_charpoly_of_mul_eq_mul (hPa a).symm).symm
 
-/-- The image of the generic parameter in the fraction field of `ℤ[v, v⁻¹]`. -/
-private noncomputable abbrev fractionParameter :
-    (FractionRing (LaurentPolynomial ℤ))ˣ :=
-  Units.map (algebraMap (LaurentPolynomial ℤ) (FractionRing (LaurentPolynomial ℤ))).toMonoidHom
-    (genericUnit ℤ)
-
-private theorem algebraMap_genericUnit :
-    algebraMap (LaurentPolynomial ℤ) (FractionRing (LaurentPolynomial ℤ)) (genericUnit ℤ) =
-      (fractionParameter : FractionRing (LaurentPolynomial ℤ)) := (rfl)
-
-/-- At the generic parameter every `Q`-integer `[d]_Q`, `d > 0`, is nonzero. -/
-private theorem additiveContent_fractionParameter_ne_zero (d : ℕ) (hd : 0 < d) :
-    additiveContent ((fractionParameter : FractionRing (LaurentPolynomial ℤ)) ^ 2) d ≠ 0 := by
-  have hv : (fractionParameter : FractionRing (LaurentPolynomial ℤ)) =
-      laurentParameter (FractionRing (LaurentPolynomial ℤ)) := by
-    simp only [fractionParameter, Units.coe_map, RingHom.toMonoidHom_eq_coe,
-      MonoidHom.coe_ofClass, genericUnit_val, laurentParameter_def]
-  rw [hv]
-  exact additiveContent_ne_zero_of_isGenericQuantumParameter
-    ((isGenericQuantumParameter_laurentParameter _).pow (by decide : 0 < 2)) hd
-
 /-- **The generic characteristic polynomial.** Over `ℤ[v, v⁻¹]` at the generic parameter, if the
 seminormal matrix of `a` on the shape of `p` is diagonal with entries `d t` read in the fraction
 field, then the characteristic polynomial of `a` on `S^p` is `∏_t (X - d t)`. -/
 private theorem charpoly_cellRep_murphyCellularBasis_generic (p : (n.Partition)ᵒᵈ)
     (a : TypeAHeckeAlgebra (LaurentPolynomial ℤ) (genericUnit ℤ) n)
     (d : StandardYoungTableau (ofPartition (ofDual p)) → LaurentPolynomial ℤ)
-    (hd : seminormalPiEquiv (fun d hd _ ↦ additiveContent_fractionParameter_ne_zero d hd)
-        (map n algebraMap_genericUnit a) (ofDual p) =
+    (hd : seminormalPiEquiv (fun _ hd _ ↦ additiveContent_fractionGenericUnit_ne_zero hd)
+        (map n val_fractionGenericUnit.symm a) (ofDual p) =
       Matrix.diagonal fun t ↦ algebraMap (LaurentPolynomial ℤ)
         (FractionRing (LaurentPolynomial ℤ)) (d t)) :
     ((murphyCellularBasis (genericUnit ℤ) n).cellRep p a).charpoly =
       ∏ t, (X - C (d t)) := by
   apply Polynomial.map_injective _ (IsFractionRing.injective (LaurentPolynomial ℤ)
     (FractionRing (LaurentPolynomial ℤ)))
-  rw [← Matrix.charpoly_map, ← cellRep_murphyCellularBasis_map algebraMap_genericUnit,
+  rw [← Matrix.charpoly_map, ← cellRep_murphyCellularBasis_map val_fractionGenericUnit.symm,
     charpoly_cellRep_murphyCellularBasis_eq_of_seminormal
-      (fun d hd _ ↦ additiveContent_fractionParameter_ne_zero d hd), hd, Matrix.charpoly_diagonal,
-    Polynomial.map_prod]
+      (fun _ hd _ ↦ additiveContent_fractionGenericUnit_ne_zero hd), hd,
+    Matrix.charpoly_diagonal, Polynomial.map_prod]
   simp only [Polynomial.map_sub, map_X, map_C]
 
-/-- **Specialization of the generic characteristic polynomial.** If the characteristic
-polynomial of a generic element `a` on `S^p` over `ℤ[v, v⁻¹]` is `∏_t (X - d t)`, then for every
-`ℤ[v, v⁻¹]`-algebra `R` in which `v` maps to `q`, the characteristic polynomial of the image of `a`
-in `H_n(q)` is `∏_t (X - d t (q))`. -/
-private theorem charpoly_cellRep_murphyCellularBasis_specialize {R : Type*} [CommRing R]
-    [Algebra (LaurentPolynomial ℤ) R] {q : Rˣ}
-    (h : algebraMap (LaurentPolynomial ℤ) R (genericUnit ℤ) = q) (p : (n.Partition)ᵒᵈ)
-    (a : TypeAHeckeAlgebra (LaurentPolynomial ℤ) (genericUnit ℤ) n)
+/-- **Specialization of the generic characteristic polynomial.** Let `a` be a generic element over
+`ℤ[v, v⁻¹]` whose seminormal matrix on the shape of `p` is diagonal with entries `d t`, and let
+`b ∈ H_n(q)` be its image along every specialization `v ↦ q`. Then the characteristic polynomial
+of `b` on `S^p` is `∏_t (X - d t (q))`. -/
+private theorem charpoly_cellRep_murphyCellularBasis_of_generic {R : Type*} [CommRing R]
+    (q : Rˣ) (p : (n.Partition)ᵒᵈ) (a : TypeAHeckeAlgebra (LaurentPolynomial ℤ) (genericUnit ℤ) n)
+    (b : TypeAHeckeAlgebra R q n)
+    (hab : ∀ [Algebra (LaurentPolynomial ℤ) R]
+      (h : algebraMap (LaurentPolynomial ℤ) R (genericUnit ℤ) = q), map n h a = b)
     (d : StandardYoungTableau (ofPartition (ofDual p)) → LaurentPolynomial ℤ)
-    (ha : ((murphyCellularBasis (genericUnit ℤ) n).cellRep p a).charpoly =
-      ∏ t, (X - C (d t))) :
-    ((murphyCellularBasis q n).cellRep p (map n h a)).charpoly =
-      ∏ t, (X - C (algebraMap (LaurentPolynomial ℤ) R (d t))) := by
-  rw [cellRep_murphyCellularBasis_map, Matrix.charpoly_map, ha, Polynomial.map_prod]
-  simp only [Polynomial.map_sub, map_X, map_C]
+    (hd : seminormalPiEquiv (fun _ hd _ ↦ additiveContent_fractionGenericUnit_ne_zero hd)
+        (map n val_fractionGenericUnit.symm a) (ofDual p) =
+      Matrix.diagonal fun t ↦ algebraMap (LaurentPolynomial ℤ)
+        (FractionRing (LaurentPolynomial ℤ)) (d t)) :
+    ((murphyCellularBasis q n).cellRep p b).charpoly =
+      ∏ t, (X - C (laurentEval (R := ℤ) q (d t))) := by
+  let : Algebra (LaurentPolynomial ℤ) R := (laurentEval (R := ℤ) q).toRingHom.toAlgebra
+  rw [← hab (laurentEval_genericUnit q), cellRep_murphyCellularBasis_map, Matrix.charpoly_map,
+    charpoly_cellRep_murphyCellularBasis_generic p a d hd, Polynomial.map_prod]
+  simp only [Polynomial.map_sub, map_X, map_C, RingHom.algebraMap_toAlgebra,
+    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+
+/-- If the characteristic polynomial of a square matrix is `∏_t (X - d t)`, then its trace is
+`∑_t d t`. -/
+private theorem trace_eq_sum_of_charpoly_eq_prod {R ι : Type*} [CommRing R] [Fintype ι]
+    [DecidableEq ι] [Nonempty ι] {M : Matrix ι ι R} {d : ι → R}
+    (h : M.charpoly = ∏ t, (X - C (d t))) : M.trace = ∑ t, d t := by
+  rw [Matrix.trace_eq_neg_charpoly_coeff, h, Fintype.card,
+    prod_X_sub_C_coeff_card_pred _ _ Finset.univ_nonempty.card_pos, neg_neg]
 
 end Generic
 
 /-! ### The normalized Jucys–Murphy elements -/
+
+/-- A monoid homomorphism sending a unit `u` to a unit `v` sends `u ^ k` to `v ^ k`. -/
+private theorem map_val_zpow {A B G : Type*} [Monoid A] [Monoid B] [FunLike G A B]
+    [MonoidHomClass G A B] {g : G} {u : Aˣ} {v : Bˣ} (h : g u = v) (k : ℤ) :
+    g ((u ^ k : Aˣ) : A) = ((v ^ k : Bˣ) : B) := by
+  have hu : Units.map (g : A →* B) u = v :=
+    Units.ext (by rw [Units.coe_map, MonoidHom.coe_ofClass, h])
+  rw [← hu, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- The multiplicative content `v^(2c)` of the label `i` in a standard tableau, as a Laurent
 polynomial. -/
@@ -174,24 +174,15 @@ theorem charpoly_cellRep_murphyCellularBasis_jucysMurphy {R : Type*} [CommRing R
       ∏ t : StandardYoungTableau (ofPartition (ofDual p)),
         (X - C ((q ^ (2 * YoungTableau.labelContent t.toTableau
           (Fin.cast (card_ofPartition (ofDual p)).symm i)) : Rˣ) : R)) := by
-  have hgen := charpoly_cellRep_murphyCellularBasis_generic p (jucysMurphy _ i)
-    (genericContent i) (by
+  rw [charpoly_cellRep_murphyCellularBasis_of_generic q p (jucysMurphy _ i) _
+    (fun h ↦ map_jucysMurphy h i) (genericContent i) (by
       rw [map_jucysMurphy, seminormalPiEquiv_jucysMurphy]
       congr 1
       funext t
-      rw [genericContent, fractionParameter, ← map_zpow, Units.coe_map,
-        RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass])
-  -- Specialize along the evaluation `ℤ[v, v⁻¹] → R` at `v = q`.
-  let : Algebra (LaurentPolynomial ℤ) R := (laurentEval (R := ℤ) q).toRingHom.toAlgebra
-  have hq : algebraMap (LaurentPolynomial ℤ) R (genericUnit ℤ) = q := laurentEval_genericUnit q
-  have h := charpoly_cellRep_murphyCellularBasis_specialize hq p _ _ hgen
-  rw [map_jucysMurphy] at h
-  rw [h]
+      rw [genericContent, map_val_zpow val_fractionGenericUnit.symm])]
   congr 1
   funext t
-  have hu : Units.map (algebraMap (LaurentPolynomial ℤ) R : LaurentPolynomial ℤ →* R)
-      (genericUnit ℤ) = q := Units.ext hq
-  rw [genericContent, ← hu, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
+  rw [genericContent, map_val_zpow (laurentEval_genericUnit q)]
 
 /-- **The trace of `J_i` on the Specht modules.** Over every commutative ring and at every unit
 parameter, the trace of `J_i` on `S^p` is the sum of `Q^(c_t(i))` over the standard
@@ -201,9 +192,8 @@ theorem trace_cellRep_murphyCellularBasis_jucysMurphy {R : Type*} [CommRing R] (
     ((murphyCellularBasis q n).cellRep p (jucysMurphy q i)).trace =
       ∑ t : StandardYoungTableau (ofPartition (ofDual p)),
         ((q ^ (2 * YoungTableau.labelContent t.toTableau
-          (Fin.cast (card_ofPartition (ofDual p)).symm i)) : Rˣ) : R) := by
-  rw [Matrix.trace_eq_neg_charpoly_coeff, charpoly_cellRep_murphyCellularBasis_jucysMurphy,
-    Fintype.card, prod_X_sub_C_coeff_card_pred _ _ Finset.univ_nonempty.card_pos, neg_neg]
+          (Fin.cast (card_ofPartition (ofDual p)).symm i)) : Rˣ) : R) :=
+  trace_eq_sum_of_charpoly_eq_prod (charpoly_cellRep_murphyCellularBasis_jucysMurphy q p i)
 
 /-! ### The additive Jucys–Murphy elements -/
 
@@ -217,8 +207,8 @@ private noncomputable def genericAdditiveContent : ℤ → LaurentPolynomial ℤ
 
 /-- A ring homomorphism to a field sends the generic additive content to the additive content
 at the square of the image of the generic parameter. -/
-private theorem map_genericAdditiveContent {K : Type*} [Field K]
-    (g : LaurentPolynomial ℤ →+* K) (c : ℤ) :
+private theorem map_genericAdditiveContent {K G : Type*} [Field K]
+    [FunLike G (LaurentPolynomial ℤ) K] [RingHomClass G (LaurentPolynomial ℤ) K] (g : G) (c : ℤ) :
     g (genericAdditiveContent c) = additiveContent (g (genericUnit ℤ) ^ 2) c := by
   have hsq : g ((genericUnit ℤ ^ 2 : (LaurentPolynomial ℤ)ˣ) : LaurentPolynomial ℤ) =
       g (genericUnit ℤ) ^ 2 := by
@@ -232,7 +222,7 @@ private theorem map_genericAdditiveContent {K : Type*} [Field K]
       additiveContent_neg_natCast, map_neg, map_sum]
     have hinv : g (((genericUnit ℤ ^ 2)⁻¹ : (LaurentPolynomial ℤ)ˣ) : LaurentPolynomial ℤ) =
         (g ((genericUnit ℤ ^ 2 : (LaurentPolynomial ℤ)ˣ) : LaurentPolynomial ℤ))⁻¹ :=
-      map_units_inv (g : LaurentPolynomial ℤ →* K) _
+      map_units_inv g _
     simp only [map_pow, hinv, hsq]
 
 /-- **The eigenvalues of `L_i` on the Specht modules.** Over every field and at every nonzero
@@ -246,22 +236,17 @@ theorem charpoly_cellRep_murphyCellularBasis_additiveJucysMurphy {K : Type*} [Fi
       ∏ t : StandardYoungTableau (ofPartition (ofDual p)),
         (X - C (additiveContent ((q : K) ^ 2) (YoungTableau.labelContent t.toTableau
           (Fin.cast (card_ofPartition (ofDual p)).symm i)))) := by
-  have hgen := charpoly_cellRep_murphyCellularBasis_generic p (additiveJucysMurphy _ i)
+  rw [charpoly_cellRep_murphyCellularBasis_of_generic q p (additiveJucysMurphy _ i) _
+    (fun h ↦ map_additiveJucysMurphy h i)
     (fun t ↦ genericAdditiveContent (YoungTableau.labelContent t.toTableau
       (Fin.cast (card_ofPartition (ofDual p)).symm i))) (by
       rw [map_additiveJucysMurphy, seminormalPiEquiv_additiveJucysMurphy]
       congr 1
       funext t
-      rw [map_genericAdditiveContent, algebraMap_genericUnit])
-  -- Specialize along the evaluation `ℤ[v, v⁻¹] → K` at `v = q`.
-  let : Algebra (LaurentPolynomial ℤ) K := (laurentEval (R := ℤ) q).toRingHom.toAlgebra
-  have hq : algebraMap (LaurentPolynomial ℤ) K (genericUnit ℤ) = q := laurentEval_genericUnit q
-  have h := charpoly_cellRep_murphyCellularBasis_specialize hq p _ _ hgen
-  rw [map_additiveJucysMurphy] at h
-  rw [h]
+      rw [map_genericAdditiveContent, ← val_fractionGenericUnit])]
   congr 1
   funext t
-  rw [map_genericAdditiveContent, hq]
+  rw [map_genericAdditiveContent, laurentEval_genericUnit]
 
 /-- **The trace of `L_i` on the Specht modules.** Over every field and at every nonzero parameter,
 the trace of `L_i` on `S^p` is the sum of `[c_t(i)]_Q` over the standard `p`-tableaux `t`. At
@@ -271,9 +256,7 @@ theorem trace_cellRep_murphyCellularBasis_additiveJucysMurphy {K : Type*} [Field
     ((murphyCellularBasis q n).cellRep p (additiveJucysMurphy q i)).trace =
       ∑ t : StandardYoungTableau (ofPartition (ofDual p)),
         additiveContent ((q : K) ^ 2) (YoungTableau.labelContent t.toTableau
-          (Fin.cast (card_ofPartition (ofDual p)).symm i)) := by
-  rw [Matrix.trace_eq_neg_charpoly_coeff,
-    charpoly_cellRep_murphyCellularBasis_additiveJucysMurphy, Fintype.card,
-    prod_X_sub_C_coeff_card_pred _ _ Finset.univ_nonempty.card_pos, neg_neg]
+          (Fin.cast (card_ofPartition (ofDual p)).symm i)) :=
+  trace_eq_sum_of_charpoly_eq_prod (charpoly_cellRep_murphyCellularBasis_additiveJucysMurphy q p i)
 
 end TauCeti.TypeAHeckeAlgebra

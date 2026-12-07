@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+public import Mathlib.RingTheory.Localization.FractionRing
+public import TauCeti.Algebra.Polynomial.Laurent.Basic
+public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Content
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Finite
 public import TauCeti.Combinatorics.Young.Partitions
 public import TauCeti.Combinatorics.Young.StandardTableau.Content
 import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Split
 import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
 import TauCeti.LinearAlgebra.Matrix.Polynomial
-import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.FieldTheory.Minpoly.Field
 
 /-!
@@ -130,25 +132,34 @@ private theorem aeval_jucysMurphyContentPolynomial_of_separated {K : Type*} [Fie
     exact (eval_jucysMurphyContentPolynomial_eq_zero_iff q i _).mpr ⟨μ, t, rfl⟩
   exact (congrArg Matrix.diagonal hzero).trans Matrix.diagonal_zero
 
+/-- The generic parameter `v` of `ℤ[v, v⁻¹]`, as a unit of the fraction field `ℚ(v)`. -/
+noncomputable def fractionGenericUnit : (FractionRing (LaurentPolynomial ℤ))ˣ :=
+  Units.map (algebraMap (LaurentPolynomial ℤ) (FractionRing (LaurentPolynomial ℤ)) :
+    LaurentPolynomial ℤ →* FractionRing (LaurentPolynomial ℤ)) (LaurentPolynomial.genericUnit ℤ)
+
+/-- The value of `fractionGenericUnit` is the image of the generic unit `v`. -/
+theorem val_fractionGenericUnit :
+    (fractionGenericUnit : FractionRing (LaurentPolynomial ℤ)) =
+      algebraMap (LaurentPolynomial ℤ) (FractionRing (LaurentPolynomial ℤ))
+        (LaurentPolynomial.genericUnit ℤ) := by
+  rw [fractionGenericUnit, Units.coe_map, MonoidHom.coe_ofClass]
+
+/-- At the generic parameter `Q = v²` every `Q`-integer `[d]_Q`, `d > 0`, is nonzero, so the
+seminormal construction applies at every rank. -/
+theorem additiveContent_fractionGenericUnit_ne_zero {d : ℕ} (hd : 0 < d) :
+    additiveContent ((fractionGenericUnit : FractionRing (LaurentPolynomial ℤ)) ^ 2) d ≠ 0 := by
+  rw [val_fractionGenericUnit, LaurentPolynomial.genericUnit_val, ← laurentParameter_def]
+  exact additiveContent_ne_zero_of_isGenericQuantumParameter
+    ((isGenericQuantumParameter_laurentParameter _).pow (by decide : 0 < 2)) hd
+
 private theorem aeval_jucysMurphyContentPolynomial_generic (i : Fin n) :
     aeval (jucysMurphy (LaurentPolynomial.genericUnit ℤ) i)
       (jucysMurphyContentPolynomial (LaurentPolynomial.genericUnit ℤ) i) = 0 := by
-  let A := LaurentPolynomial ℤ
-  let F := FractionRing A
-  let u := LaurentPolynomial.genericUnit ℤ
-  let v := Units.map (algebraMap A F).toMonoidHom u
-  have hv : algebraMap A F (u : A) = (v : F) := by simp [v]
-  apply map_injective hv (IsFractionRing.injective A F)
+  apply map_injective val_fractionGenericUnit.symm
+    (IsFractionRing.injective (LaurentPolynomial ℤ) (FractionRing (LaurentPolynomial ℤ)))
   rw [map_zero, map_aeval_jucysMurphyContentPolynomial]
-  apply aeval_jucysMurphyContentPolynomial_of_separated v
-  have hv' : (v : F) = laurentParameter F := by
-    simp only [v, u, A, F, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-      LaurentPolynomial.genericUnit_val, laurentParameter_def]
-  have hg : IsGenericQuantumParameter (v : F) := by
-    rw [hv']
-    exact isGenericQuantumParameter_laurentParameter F
-  exact fun d hd _ => additiveContent_ne_zero_of_isGenericQuantumParameter
-    (hg.pow (by decide : 0 < 2)) hd
+  exact aeval_jucysMurphyContentPolynomial_of_separated fractionGenericUnit
+    (fun _ hd _ ↦ additiveContent_fractionGenericUnit_ne_zero hd) i
 
 /-- The content polynomial annihilates the actual Jucys–Murphy element over every
 commutative ring and unit parameter. No semisimplicity or separated-root assumption is needed. -/
