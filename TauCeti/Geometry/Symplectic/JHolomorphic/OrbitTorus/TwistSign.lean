@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Data.ZMod.IntUnitsPower
 import TauCeti.Analysis.Complex.Inner
-import TauCeti.Topology.Order.IntermediateValue
+import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight.Real
 
 /-!
 # The degenerate twists of the normal operator of an orbit torus
@@ -120,12 +120,9 @@ from a complex-linear loop, where that sign is `+`, it would have to vanish.
   the return map.
 * `TauCeti.torusTwistSign_eq_of_forall_orbitTorusTwistSign_ne_zero`: the twisted signs are constant
   along a segment of loops whose prescribed signs never vanish.
-* `TauCeti.orbitTorusTwistSign_eq_of_forall_ne_zero`: so are the prescribed signs, along any
-  continuous path of return maps.
 * `TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_forall_ne_zero`: the identification of the
   twisted signs with the prescribed signs propagates along such a segment.
-* `TauCeti.orbitTorusTwistSign_ne_neg_one_of_commute`,
-  `TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_complexLinear`: for a complex-linear loop the
+* `TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_complexLinear`: for a complex-linear loop the
   twisted signs are the prescribed signs.
 
 ## References
@@ -523,28 +520,6 @@ theorem torusTwistSign_eq_of_forall_orbitTorusTwistSign_ne_zero {S' : ℝ → �
   · simp only [add_apply, smul_apply, sub_apply, hνμ, hνμ', Complex.real_smul]
     ring
 
-/-- **The signs prescribed by a return map are constant along nondegenerate paths.** If `M` is a
-path of real `2 × 2` matrices, continuous on `[a, b]`, along which the sign
-`TauCeti.orbitTorusTwistSign (M t) χ` never vanishes, then it takes the same value at both ends:
-`det (1 ∓ M t)` keeps its sign by the intermediate value theorem. -/
-theorem orbitTorusTwistSign_eq_of_forall_ne_zero {M : ℝ → Matrix (Fin 2) (Fin 2) ℝ} {a b : ℝ}
-    (hab : a ≤ b) (hM : ContinuousOn M (Set.Icc a b)) {χ : ℤ × ℤ →+ ZMod 2}
-    (h : ∀ t ∈ Set.Icc a b, orbitTorusTwistSign (M t) χ ≠ 0) :
-    orbitTorusTwistSign (M a) χ = orbitTorusTwistSign (M b) χ := by
-  -- A continuous function without zeros on `[a, b]` has the same sign at both ends.
-  have key {g : ℝ → ℝ} (hg : ContinuousOn g (Set.Icc a b)) (hg0 : ∀ t ∈ Set.Icc a b, g t ≠ 0) :
-      SignType.sign (g a) = SignType.sign (g b) := by
-    rcases isPreconnected_Icc.forall_lt_or_forall_lt hg continuousOn_const hg0 with h | h
-    · rw [sign_neg (h a (Set.left_mem_Icc.2 hab)), sign_neg (h b (Set.right_mem_Icc.2 hab))]
-    · rw [sign_pos (h a (Set.left_mem_Icc.2 hab)), sign_pos (h b (Set.right_mem_Icc.2 hab))]
-  simp only [orbitTorusTwistSign_def] at h ⊢
-  split_ifs at h ⊢ with h₁ h₂
-  · exact key (continuous_id.matrix_det.comp_continuousOn (continuousOn_const.sub hM))
-      fun t ht ↦ sign_ne_zero.1 (h t ht)
-  · exact key (continuous_id.matrix_det.comp_continuousOn (continuousOn_const.add hM))
-      fun t ht ↦ sign_ne_zero.1 (h t ht)
-  · rfl
-
 /-- **The identification of the twisted signs with the return map propagates along nondegenerate
 segments.** Under the hypotheses of
 `TauCeti.torusTwistSign_eq_of_forall_orbitTorusTwistSign_ne_zero`, if the twisted determinant sign
@@ -585,47 +560,14 @@ theorem torusTwistSign_eq_orbitTorusTwistSign_of_forall_ne_zero {S' : ℝ → �
       LinearMap.toMatrix basisOneI basisOneI (f : ℂ →ₗ[ℝ] ℂ) :=
     ((LinearMap.toMatrix basisOneI basisOneI).toLinearMap ∘ₗ
       ContinuousLinearMap.coeLM ℝ).continuous_of_finiteDimensional
-  have hM := orbitTorusTwistSign_eq_of_forall_ne_zero zero_le_one
+  have hM := orbitTorusTwistSign_eq_of_forall_ne_zero isPreconnected_Icc
     ((hmat.comp ((continuous_parametric_dysonSeriesLeft hgen).comp
       (continuous_id.prodMk continuous_const))).pow n).continuousOn h
+    (Set.left_mem_Icc.2 zero_le_one) (Set.right_mem_Icc.2 zero_le_one)
   have h₀S (s : ℝ) : S s + (0 : ℝ) • (S' s - S s) = S s := by
     rw [zero_smul ℝ (S' s - S s), add_zero]
   simp only [Pi.pow_apply, Function.comp_apply, id, h₀S, one_smul, add_sub_cancel] at hM
   exact hM
-
-/-- **Complex-linear return maps prescribe no negative sign.** A real-linear map `f` of `ℂ` which
-commutes with multiplication by `i` is multiplication by `f 1`. So, for the matrix `P` of `f` in
-the basis `(1, i)`, `det (1 ∓ P ^ n)` is the norm `|1 ∓ (f 1) ^ n|²`, which is nonnegative, and
-the signs `TauCeti.orbitTorusTwistSign (P ^ n) χ` are never `-1`. -/
-theorem orbitTorusTwistSign_ne_neg_one_of_commute {f : ℂ →L[ℝ] ℂ}
-    (hf : Commute (I • ContinuousLinearMap.id ℝ ℂ) f) (n : ℕ) (χ : ℤ × ℤ →+ ZMod 2) :
-    orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI (f : ℂ →ₗ[ℝ] ℂ) ^ n) χ ≠ -1 := by
-  -- `f` is multiplication by `f 1`.
-  have hI : f I = I * f 1 := by
-    simpa using (congrArg (fun g : ℂ →L[ℝ] ℂ ↦ g 1) hf.eq).symm
-  have hlin : (f : ℂ →ₗ[ℝ] ℂ) = LinearMap.mulLeft ℝ (f 1) := by
-    refine LinearMap.ext fun w ↦ ?_
-    have hw : w = w.re • (1 : ℂ) + w.im • I := by simp
-    rw [ContinuousLinearMap.coe_coe, hw, map_add, map_smul, map_smul, hI]
-    simp only [LinearMap.mulLeft_apply, Complex.real_smul]
-    ring
-  -- The determinant of the matrix of a multiplication is its norm, which is nonnegative.
-  have hnorm (z : ℂ) : 0 ≤ (Algebra.leftMulMatrix basisOneI z).det := by
-    rw [← Algebra.norm_eq_matrix_det, Algebra.norm_complex_apply]
-    exact Complex.normSq_nonneg z
-  have hsub (z : ℂ) : (1 : Matrix (Fin 2) (Fin 2) ℝ) - Algebra.leftMulMatrix basisOneI z =
-      Algebra.leftMulMatrix basisOneI (1 - z) := by
-    rw [map_sub, map_one]
-  have hadd (z : ℂ) : (1 : Matrix (Fin 2) (Fin 2) ℝ) + Algebra.leftMulMatrix basisOneI z =
-      Algebra.leftMulMatrix basisOneI (1 + z) := by
-    rw [map_add, map_one]
-  rw [hlin, Algebra.toMatrix_lmul_eq, ← map_pow, orbitTorusTwistSign_def]
-  split_ifs
-  · rw [hsub, Ne, sign_eq_neg_one_iff, not_lt]
-    exact hnorm _
-  · rw [hadd, Ne, sign_eq_neg_one_iff, not_lt]
-    exact hnorm _
-  · decide
 
 /-- **The twisted signs of a complex-linear orbit torus are those of its return map.** Under the
 hypotheses of `TauCeti.torusTwistSign_eq_zero_iff_orbitTorusTwistSign_eq_zero`, suppose that

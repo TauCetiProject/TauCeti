@@ -342,6 +342,12 @@ theorem index_torusCauchyRiemannSobolevL_eq {ν' μ' : ℂ ⧸ Λ → ℂ}
   rw [torusCauchyRiemannSobolevL_def, torusCauchyRiemannSobolevL_def]
   exact IsRealCauchyRiemannOperator.index_sobolevL_eq A _ _ _ _ hp hp_top
 
+/-- The coefficients `f + t (g - f)` of a segment of normal operators are smooth. -/
+theorem contMDiff_add_mul_sub {f g : ℂ ⧸ Λ → ℂ} (hf : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ f)
+    (hg : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ g) (t : ℝ) :
+    ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ fun x ↦ f x + t * (g x - f x) :=
+  hf.add (contDiff_mul.comp_contMDiff (contMDiff_const.prodMk_space (hg.sub hf)))
+
 /-- **Segments between two normal operators.** For real `t`, the realization of the normal
 operator with coefficients `ν + t (ν' - ν)` and `μ + t (μ' - μ)` is the point at `t` of the
 segment from the realization with coefficients `ν`, `μ` to that with coefficients `ν'`, `μ'`
@@ -372,9 +378,7 @@ theorem torusCauchyRiemannSobolevL_ofReal_mul (t : ℝ) :
         t • (torusCauchyRiemannSobolevL A hν hμ p -
           torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p) := by
   have h := torusCauchyRiemannSobolevL_add_smul_sub A hν (μ := fun _ ↦ 0) contMDiff_const p hν hμ t
-    (hν.add (contDiff_mul.comp_contMDiff (contMDiff_const.prodMk_space (hν.sub hν))))
-    (contMDiff_const.add
-      (contDiff_mul.comp_contMDiff (contMDiff_const.prodMk_space (hμ.sub contMDiff_const))))
+    (contMDiff_add_mul_sub hν hν t) (contMDiff_add_mul_sub contMDiff_const hμ t)
   simp only [sub_self, mul_zero, add_zero, zero_add, sub_zero] at h
   exact h
 

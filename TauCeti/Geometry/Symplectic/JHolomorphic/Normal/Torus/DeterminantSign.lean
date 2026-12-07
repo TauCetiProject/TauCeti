@@ -419,13 +419,6 @@ theorem detLineSign_torusCanonicalDetLineOrientation_ne_neg_one (h : ∀ x, μ x
   exact IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_ne_neg_one A _ _
     (isComplexLinearOperator_torusCauchyRiemannOperator ν) hp hp_top
 
-/-- A segment of operators is continuous. It is stated for abstract normed spaces, where instance
-synthesis is cheap; at the Sobolev spaces of a torus the search for `ContinuousAdd` times out. -/
-private theorem continuous_add_smul_sub {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] (T T' : E →L[ℝ] F) :
-    Continuous fun t : ℝ ↦ T + t • (T' - T) := by
-  fun_prop
-
 /-- **The determinant sign is constant along nondegenerate segments.** Let `D` and `D'` be the
 realizations of the normal operators `∂bar + ν + μ conj` and `∂bar + ν' + μ' conj` of a torus,
 `1 < p < ∞`. If every operator `D + t (D' - D)`, `0 ≤ t ≤ 1`, the realization of the normal
@@ -442,18 +435,16 @@ theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_forall_bijective {ν'
     (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign =
       (torusCanonicalDetLineOrientation A hν' hμ' hp hp_top).detLineSign := by
   -- The segment of coefficients, whose realizations are the segment of operators.
-  have hνt (t : ℝ) : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ fun x ↦ ν x + t * (ν' x - ν x) :=
-    hν.add (contDiff_mul.comp_contMDiff (contMDiff_const.prodMk_space (hν'.sub hν)))
-  have hμt (t : ℝ) : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ fun x ↦ μ x + t * (μ' x - μ x) :=
-    hμ.add (contDiff_mul.comp_contMDiff (contMDiff_const.prodMk_space (hμ'.sub hμ)))
+  have hνt := contMDiff_add_mul_sub hν hν'
+  have hμt := contMDiff_add_mul_sub hμ hμ'
   have hseg (t : ℝ) := torusCauchyRiemannSobolevL_add_smul_sub A hν hμ p hν' hμ' t (hνt t) (hμt t)
-  simp only [torusCauchyRiemannSobolevL_def] at hseg hb
-  have hc : ContinuousOn (fun t : ℝ ↦
-      (isRealCauchyRiemannOperator_torusCauchyRiemannOperator _ _).sobolevL A
-        (contMDiffCovariantDerivativeOn_torusCauchyRiemannOperator le_rfl (hνt t) (hμt t)) volume p)
+  have hc : ContinuousOn (fun t : ℝ ↦ torusCauchyRiemannSobolevL A (hνt t) (hμt t) p)
       (uIcc 0 1) := by
-    simp only [hseg]
-    exact (continuous_add_smul_sub _ _).continuousOn
+    have hl : Continuous (AffineMap.lineMap (k := ℝ) (torusCauchyRiemannSobolevL A hν hμ p)
+        (torusCauchyRiemannSobolevL A hν' hμ' p)) := AffineMap.lineMap_continuous
+    refine hl.continuousOn.congr fun t _ ↦ ?_
+    rw [hseg, AffineMap.lineMap_apply_module', add_comm]
+  simp only [torusCauchyRiemannSobolevL_def] at hseg hb hc
   have key :=
     IsRealCauchyRiemannOperator.detLineSign_canonicalDetLineOrientation_eq_of_forall_bijective A
     (fun t ↦ isRealCauchyRiemannOperator_torusCauchyRiemannOperator _ _)

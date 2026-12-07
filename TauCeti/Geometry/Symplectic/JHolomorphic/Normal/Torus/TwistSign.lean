@@ -258,10 +258,6 @@ theorem torusTwistSign_eq_of_forall_eq_bot {ν' μ' : ℂ ⧸ Λ → ℂ}
     torusTwistSign A hν hμ hp hp_top χ = torusTwistSign A hν' hμ' hp hp_top χ := by
   have hd := cexp_neg_two_smul_signCharacterLift χ
   have he := contMDiff_torusLinearPhase hd
-  have hseg {ν₁ μ₁ : ℂ ⧸ Λ → ℂ} (hν₁ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν₁)
-      (hμ₁ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ₁) (t : ℝ) :
-      ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ fun x ↦ ν₁ x + t * (μ₁ x - ν₁ x) :=
-    hν₁.add (contDiff_mul.comp_contMDiff (contMDiff_const.prodMk_space (hμ₁.sub hν₁)))
   -- The coefficients in the phase frame of the lift of `χ`.
   have hφν {ν₁ : ℂ ⧸ Λ → ℂ} (hν₁ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν₁) :
       ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ fun x ↦
@@ -274,15 +270,19 @@ theorem torusTwistSign_eq_of_forall_eq_bot {ν' μ' : ℂ ⧸ Λ → ℂ}
   rw [torusTwistSign_def, torusTwistSign_def]
   refine detLineSign_torusCanonicalDetLineOrientation_eq_of_forall_bijective (hφν hν') (hφμ hμ')
     hp hp_top fun t ht ↦ ?_
-  rw [← torusCauchyRiemannSobolevL_add_smul_sub A (hφν hν) (hφμ hμ) p (hφν hν') (hφμ hμ') t
-    (hseg (hφν hν) (hφν hν') t) (hseg (hφμ hμ) (hφμ hμ') t)]
+  have hνt := contMDiff_add_mul_sub hν hν' t
+  have hμt := contMDiff_add_mul_sub hμ hμ' t
+  have hφνt := contMDiff_add_mul_sub (hφν hν) (hφν hν') t
+  have hφμt := contMDiff_add_mul_sub (hφμ hμ) (hφμ hμ') t
+  rw [← torusCauchyRiemannSobolevL_add_smul_sub A (hφν hν) (hφμ hμ) p (hφν hν') (hφμ hμ') t hφνt
+    hφμt]
   -- The operator at `t` in the phase frame is the operator at `t` twisted by `χ`, which is
   -- nondegenerate.
-  have hsign := torusTwistSign_eq_detLineSign A (hseg hν hν' t) (hseg hμ hμ' t) hp hp_top
-    (signCharacterLift χ) (cexp_signCharacterLift χ) (hseg (hφν hν) (hφν hν') t)
-    (hseg (hφμ hμ) (hφμ hμ') t) (fun z ↦ by ring) (fun z ↦ by rw [torusLinearPhase_mk]; ring)
-  have hne : torusTwistSign A (hseg hν hν' t) (hseg hμ hμ' t) hp hp_top χ ≠ 0 := fun h0 ↦
-    (torusTwistSign_eq_zero_iff A (hseg hν hν' t) (hseg hμ hμ' t) hp hp_top χ).1 h0 (h t ht)
+  have hsign := torusTwistSign_eq_detLineSign A hνt hμt hp hp_top (signCharacterLift χ)
+    (cexp_signCharacterLift χ) hφνt hφμt (fun z ↦ by ring)
+    (fun z ↦ by rw [torusLinearPhase_mk]; ring)
+  have hne : torusTwistSign A hνt hμt hp hp_top χ ≠ 0 := fun h0 ↦
+    (torusTwistSign_eq_zero_iff A hνt hμt hp hp_top χ).1 h0 (h t ht)
   rw [hsign] at hne
   by_contra hnb
   exact hne ((Module.Ray.detLineSign_eq_zero_iff _).2 hnb)
