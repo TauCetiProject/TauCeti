@@ -7,12 +7,16 @@ module
 
 public import TauCeti.RingTheory.LaurentSeries.Basic
 public import Mathlib.RingTheory.Algebraic.Defs
+import Mathlib.RingTheory.Algebraic.Basic
+import TauCeti.RingTheory.HahnSeries.Inverse
 
 /-!
-# Laurent series of negative order are transcendental
+# Laurent series of nonzero order are transcendental
 
 For a Laurent series of negative order over a commutative ring without zero divisors,
 the leading term of a polynomial in the series cannot cancel against the lower powers.
+Over a field, a series of positive order has an inverse of negative order, so every Laurent
+series of nonzero order is transcendental over the coefficient field.
 
 ## Provenance
 
@@ -43,5 +47,17 @@ theorem transcendental_of_orderTop_lt_zero {k : Type*} [CommRing k] [NoZeroDivis
   rw [hF, HahnSeries.leadingCoeff_zero] at hc
   exact (mul_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr hne)
     (pow_ne_zero _ (HahnSeries.leadingCoeff_ne_zero.mpr hJ))) hc.symm
+
+/-- A Laurent series of nonzero order is transcendental over its coefficient field. -/
+theorem transcendental_of_order_ne_zero {K : Type*} [Field K] {J : LaurentSeries K}
+    (h : J.order ≠ 0) : Transcendental K J := by
+  have hJ : J ≠ 0 := fun he ↦ h (by simp [he])
+  rcases h.lt_or_gt with hneg | hpos
+  · exact transcendental_of_orderTop_lt_zero <| by
+      rw [← HahnSeries.order_eq_orderTop_of_ne_zero hJ]
+      exact_mod_cast hneg
+  · refine fun halg ↦ transcendental_of_orderTop_lt_zero (k := K) (J := J⁻¹) ?_ halg.inv
+    rw [← HahnSeries.order_eq_orderTop_of_ne_zero (inv_ne_zero hJ), HahnSeries.order_inv]
+    exact_mod_cast neg_neg_of_pos hpos
 
 end TauCeti.LaurentSeries
