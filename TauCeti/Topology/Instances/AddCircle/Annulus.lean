@@ -9,7 +9,6 @@ import Mathlib.Algebra.Field.Periodic
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Instances.AddCircle.Real
 import Mathlib.Topology.Order.IntermediateValue
-import TauCeti.Algebra.Order.Archimedean.Basic
 public import TauCeti.Topology.Instances.AddCircle.Coe
 import TauCeti.Topology.Instances.AddCircle.Lift
 
@@ -118,21 +117,8 @@ translation and continuous along a horizontal line takes every real value along 
 theorem surjective_fst_apply_of_apply_add {F : ℝ × Y → ℝ × Y} (hℓ : ℓ ≠ 0)
     (hF : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2)) {y : Y}
     (hc : Continuous fun x : ℝ => (F (x, y)).1) :
-    Surjective fun x : ℝ => (F (x, y)).1 := by
-  intro z
-  have hg (n : ℤ) : (F (n * ℓ, y)).1 = (F (0, y)).1 + n * ℓ := by
-    simpa using congrArg Prod.fst (apply_add_int_mul_of_apply_add hF n 0 y)
-  obtain ⟨k, hk⟩ := exists_lt_zsmul hℓ |z - (F (0, y)).1|
-  rw [zsmul_eq_mul] at hk
-  have hk' := hg (-k)
-  have hkk := hg k
-  push_cast at hk'
-  have hk0 : 0 ≤ (k : ℝ) * ℓ := (abs_nonneg _).trans hk.le
-  obtain ⟨x, -, hx⟩ := intermediate_value_Icc (show (-k : ℝ) * ℓ ≤ k * ℓ by linarith)
-    hc.continuousOn (show z ∈ Icc (F (-k * ℓ, y)).1 (F (k * ℓ, y)).1 by
-      rw [hk', hkk]
-      constructor <;> linarith [neg_abs_le (z - (F (0, y)).1), le_abs_self (z - (F (0, y)).1)])
-  exact ⟨x, hx⟩
+    Surjective fun x : ℝ => (F (x, y)).1 :=
+  AddCircle.surjective_of_add_period_eq hℓ hc fun x ↦ congrArg Prod.fst (hF (x, y))
 
 /-- For a nonzero period, a map of the strip commuting with the deck translation, continuous along
 the horizontal line at height `y` and mapping that line into itself, maps it onto itself. -/

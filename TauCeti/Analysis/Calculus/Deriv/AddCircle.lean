@@ -76,11 +76,11 @@ constant. -/
 theorem iteratedFDeriv_lift_add_zsmul {p q : ℝ} {f : AddCircle p → AddCircle q}
     (hF : Continuous F) (hfF : ∀ x : ℝ, f x = F x) {m : ℕ} (hm : m ≠ 0) (j : ℤ) (v : ℝ) :
     iteratedFDeriv ℝ m F (v + j • p) = iteratedFDeriv ℝ m F v := by
-  obtain ⟨c, hc⟩ := exists_forall_eq_add_of_lift (T := q) (F₁ := fun v ↦ F (v + j • p))
+  obtain ⟨k, hk⟩ := exists_int_forall_eq_add_mul_of_lift (T := q) (F₁ := fun v ↦ F (v + j • p))
     (by fun_prop) hF fun v ↦ by rw [← hfF, ← hfF, coe_add, coe_zsmul, coe_period, smul_zero,
       add_zero]
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
-  have hshift : (fun v ↦ F (v + j • p)) = fun v ↦ F v + c := funext hc
+  have hshift : (fun v ↦ F (v + j • p)) = fun v ↦ F v + k * q := funext hk
   rw [← iteratedFDeriv_comp_add_right, hshift, TauCeti.iteratedFDeriv_succ_add_const]
 
 /-- The derivative `F'` of a lift `F`, `F (x + T) = F x + T`, regarded as a continuous complex
@@ -195,8 +195,10 @@ theorem exists_inverse_of_lift {φ : AddCircle T → AddCircle T} {c M : ℝ}
   have hmono : StrictMono F := strictMono_of_hasDerivAt_pos hF hpos
   have hFc : Continuous F := continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt
   obtain ⟨G, hGF, hFG, hperG, hG⟩ := exists_lift_inverse hF hper hpos
-  set e := homeomorphOfLift φ hmono hFc hper hφ
-  have hψφ : Function.LeftInverse e.symm φ := homeomorphOfLift_symm_apply_apply hmono hFc hper hφ
+  have hper1 (x : ℝ) : F (x + T) = F x + (1 : ℤ) * T := by simpa using hper x
+  set e := homeomorphOfLift φ hT.out.ne' (d := 1) rfl hmono.injective hFc hper1 hφ
+  have hψφ : Function.LeftInverse e.symm φ :=
+    homeomorphOfLift_symm_apply_apply hT.out.ne' rfl hmono.injective hFc hper1 hφ
   refine ⟨e.symm, G, hψφ, hGF, hFG, hperG, fun y ↦ ?_, hG, fun y ↦ inv_anti₀ (hpos _) (hMF _),
     fun y ↦ inv_anti₀ hc (hcF _)⟩
   calc e.symm y = e.symm (φ (G y)) := by rw [hφ, hFG y]

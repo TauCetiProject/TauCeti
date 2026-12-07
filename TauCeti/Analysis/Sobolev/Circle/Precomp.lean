@@ -202,16 +202,18 @@ variable {F F' : ℝ → ℝ} {c M : ℝ} (hF : ∀ x, HasDerivAt F (F' x) x)
 
 /-- The inverse map of the circle, for `φ` with lift `F`, `0 < c ≤ F'`. -/
 private def symmOfLift : AddCircle T ≃ₜ AddCircle T :=
-  (homeomorphOfLift φ (strictMono_of_hasDerivAt_pos hF fun x ↦ hc.trans_le (hcF x))
-    (continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt) hper hφ).symm
+  (homeomorphOfLift φ hT.out.ne' (d := 1) rfl
+    (strictMono_of_hasDerivAt_pos hF fun x ↦ hc.trans_le (hcF x)).injective
+    (continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt)
+    (fun x ↦ by simpa using hper x) hφ).symm
 
 private theorem symmOfLift_apply_apply (x : AddCircle T) :
     symmOfLift hF hper hφ hc hcF (φ x) = x :=
-  homeomorphOfLift_symm_apply_apply _ _ _ _ x
+  homeomorphOfLift_symm_apply_apply _ _ _ _ _ _ x
 
 private theorem apply_symmOfLift_apply (x : AddCircle T) :
     φ (symmOfLift hF hper hφ hc hcF x) = x :=
-  apply_homeomorphOfLift_symm_apply _ _ _ _ x
+  apply_homeomorphOfLift_symm_apply _ _ _ _ _ _ x
 
 /-- **Circle diffeomorphisms act on `H⁰`.** Let `φ` be the map of the circle with lift `F`, so that
 `F (x + T) = F x + T` and `φ x = F x`, and suppose that `F` is differentiable with
@@ -262,9 +264,10 @@ theorem toLpₗᵢ_precompEquivOfLift_symm {ψ : AddCircle T → AddCircle T}
     toLpₗᵢ T ((precompEquivOfLift hF hper hφ hc hcF hMF).symm a) =ᵐ[haarAddCircle]
       toLpₗᵢ T a ∘ ψ := by
   have hψ : ψ = symmOfLift hF hper hφ hc hcF :=
-    eq_homeomorphOfLift_symm_of_leftInverse
-      (strictMono_of_hasDerivAt_pos hF fun x ↦ hc.trans_le (hcF x))
-      (continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt) hper hφ hψφ
+    eq_homeomorphOfLift_symm_of_leftInverse hT.out.ne' (d := 1) rfl
+      (strictMono_of_hasDerivAt_pos hF fun x ↦ hc.trans_le (hcF x)).injective
+      (continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt)
+      (fun x ↦ by simpa using hper x) hφ hψφ
   subst hψ
   rw [precompEquivOfLift_symm_apply]
   exact toLpₗᵢ_precomp _ _ _ a
