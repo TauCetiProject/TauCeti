@@ -35,7 +35,9 @@ group `sliceSubgroup S` (`TauCeti.Diffeotopy.homotopicWithCon`), and its quotien
 at the same diffeomorphism, so the final diffeomorphism descends to a homomorphism
 (`TauCeti.Diffeotopy.PathClass.final`), whose image is the group of final diffeomorphisms of
 diffeotopies through `S` (`TauCeti.Diffeotopy.PathClass.range_final`) and whose kernel consists of
-the classes of loops.
+the classes of loops. Correcting a diffeotopy `φ_t` by a diffeotopy `ψ_t` contractible through
+`S` does not change its class: `φ_t` is homotopic through `S` to `ψ_t⁻¹ ∘ φ_t`
+(`TauCeti.Diffeotopy.HomotopicWith.homotopicWith_trans_symm`).
 
 Homotopy through `S` also respects the temporal operations of
 `TauCeti.Geometry.Diffeomorphism.Diffeotopy.Reparam`, which keep a diffeotopy through `S` inside
@@ -215,6 +217,14 @@ theorem HomotopicWith.symm_congr (h : HomotopicWith S Φ Φ') : HomotopicWith S 
   have key := ((HomotopicWith.refl (inv_mem h.mem_sliceSubgroup_left)).mul_congr h.symm).mul_congr
     (HomotopicWith.refl (inv_mem h.mem_sliceSubgroup_right))
   rwa [mul_inv_cancel_right, inv_mul_cancel, one_mul, inv_def, inv_def] at key
+
+/-- **Correcting by a contractible diffeotopy.** If `Ψ` is homotopic through `S` to the constant
+diffeotopy and the corrected diffeotopy `ψ_t⁻¹ ∘ φ_t` runs through `S`, then `φ_t` is homotopic
+through `S` to `ψ_t⁻¹ ∘ φ_t`, since `φ_t = ψ_t ∘ (ψ_t⁻¹ ∘ φ_t)`. -/
+theorem HomotopicWith.homotopicWith_trans_symm (hΨ : HomotopicWith S Ψ (Diffeotopy.refl J n M))
+    (hΦΨ : Φ.trans Ψ.symm ∈ sliceSubgroup S) : HomotopicWith S Φ (Φ.trans Ψ.symm) := by
+  have key := hΨ.mul_congr (HomotopicWith.refl hΦΨ)
+  rwa [← one_def, one_mul, mul_def, trans_assoc, symm_trans_self, trans_refl] at key
 
 /-! ### Reparametrization, reversal and concatenation through `S` -/
 

@@ -20,7 +20,12 @@ or not, for instance a symplectic form. The compactly supported endpoint flux
 supported Hamiltonian group `Ham_c(M, σ)` (`TauCeti.SmoothForm.compactHamiltonianGroup`). This
 file proves that when the compactly supported cohomology `H¹_c(M)` vanishes, every compactly
 supported `σ`-preserving isotopy is itself a compactly supported Hamiltonian isotopy, after a
-reparametrization fixing its endpoint, so the two groups agree:
+reparametrization fixing its endpoint. The reparametrization is homotopic to the isotopy, relative
+to both time ends, through time slices of the isotopy, so through diffeomorphisms preserving `σ`
+and equal to the identity outside one compact set
+(`TauCeti.Diffeotopy.exists_hasHamiltonian_homotopicWith`): this is the path-kernel statement with
+common compact support, in which every path class of compactly supported symplectic isotopies
+contains a compactly supported Hamiltonian isotopy. On final maps the two groups agree:
 
 `Ham_c(M, σ) = Symp_(c,0)(M, σ)`
 
@@ -70,6 +75,9 @@ identity outside a compact set `K`.
 * `TauCeti.Diffeotopy.final_mem_compactHamiltonianGroup_of_forall_hasCompactSupport`,
   `TauCeti.Diffeotopy.compactFlux_eq_zero_of_forall_hasCompactSupport`: such an isotopy ends in
   `Ham_c(M, σ)` if it preserves `σ`, and it has zero compactly supported flux.
+* `TauCeti.Diffeotopy.exists_hasHamiltonian_homotopicWith`: when `H¹_c(M) = 0`, every compactly
+  supported isotopy preserving `σ` is homotopic, with a common compact support, to a compactly
+  supported Hamiltonian isotopy.
 * `TauCeti.compactHamiltonianGroup_eq_compactIsotopyStabilizer`: `Ham_c(M, σ) = Symp_(c,0)(M, σ)`
   when `H¹_c(M) = 0`.
 * `TauCeti.compactHamiltonianGroup_eq_compactIsotopyStabilizer_of_finrank_ne_one`: the same on a
@@ -262,6 +270,50 @@ theorem Diffeotopy.compactFlux_eq_zero_of_forall_hasCompactSupport {σ : closedF
   obtain ⟨F, L, hF, hL, hFL⟩ := Φ.exists_hasHamiltonian_of_forall_hasCompactSupport hK hΦK hG
   exact hF.compactFlux_eq_zero hL hFL hΦ hc
 
+/-- **Compactly supported symplectic isotopies are compactly supported Hamiltonian isotopies up to
+homotopy with common support, when `H¹_c(M) = 0`.** On a connected boundaryless
+finite-dimensional manifold `M`, compact or not, with `H¹_c(M) = 0` and a closed two-form `σ`, let
+`φ_t` be a diffeotopy preserving `σ` at every time and equal to the identity outside a compact
+set. Then there are a compact set `L` and a diffeotopy `ψ_t` with a Hamiltonian, read along the
+motion, vanishing outside `L` at every time, such that `φ_t` is homotopic to `ψ_t` relative to both
+time ends through diffeomorphisms preserving `σ` and equal to the identity outside `L`. Here `ψ_t`
+is a reparametrization of `φ_t`. -/
+theorem Diffeotopy.exists_hasHamiltonian_homotopicWith
+    [Subsingleton (compactlySupportedDeRhamCohomology I M 1)] {σ : SmoothTwoForm I M}
+    (hσ : σ.IsClosed) {Φ : Diffeotopy I ∞ M} {K : Set M} (hK : IsCompact K)
+    (hΦK : ∀ t, EqOn (fun x ↦ Φ (t, x)) id Kᶜ)
+    (hΦσ : ∀ t, Φ.timeSlice t ∈ diffeomorphStabilizer σ) :
+    ∃ (L : Set M) (Ψ : Diffeotopy I ∞ M) (F : M × unitInterval → ℝ), IsCompact L ∧
+      Ψ.HasHamiltonian σ F ∧ (∀ x ∉ L, ∀ t, F (x, t) = 0) ∧
+      Diffeotopy.HomotopicWith (diffeomorphStabilizer σ ⊓ Diffeomorph.fixingSubgroup Lᶜ) Φ Ψ := by
+  -- Read the motion at all real times as a smooth family `φ_u` of time slices of `Φ`, by a
+  -- reparametrization `Φ.reparam ρ` fixing both ends; these are the identity outside `K`.
+  obtain ⟨Φ', φ, -, ⟨ρ, hρ₀, hρ₁, rfl⟩, -, hφΦ', hφΦ, hφ, hφ', hφσ⟩ :=
+    Diffeotopy.exists_homotopicWith_apply_eq hΦσ
+  have hφK (u : ℝ) (x : M) (hx : x ∉ K) : φ u x = x := by
+    obtain ⟨s, hs⟩ := hφΦ u
+    exact (hs x).trans (hΦK s hx)
+  have hΦ'K (t : unitInterval) : EqOn (fun x ↦ Φ.reparam ρ (t, x)) id Kᶜ := fun x hx ↦
+    (hφΦ' t x).symm.trans (hφK t x hx)
+  have hvel (t : unitInterval) : (Φ.reparam ρ).velocity t = eulerianField I φ t := funext fun x ↦
+    (Φ.reparam ρ).velocity_eq_eulerianField (by simp) hφΦ'
+      ((hφ.comp (contMDiff_id.prodMk contMDiff_const)).mdifferentiableAt (by simp))
+  -- The velocity fields of the reparametrization have compactly supported Hamiltonians, hence so
+  -- does the reparametrization, outside one compact set `L`.
+  obtain ⟨F, L, hF, hL, hFL⟩ :=
+    (Φ.reparam ρ).exists_hasHamiltonian_of_forall_hasCompactSupport hK hΦ'K fun t ↦ by
+      obtain ⟨G, hG, hGc, hGX⟩ :=
+        exists_hasCompactSupport_isHamiltonianVectorField_eulerianField hσ hφ hφ' hφσ hK hφK t
+      exact ⟨G, hG, hGc, hvel t ▸ hGX⟩
+  -- The straight-line homotopy of the reparametrization passes through time slices of `Φ`, which
+  -- preserve `σ` and fix `(K ∪ L)ᶜ`.
+  refine ⟨K ∪ L, Φ.reparam ρ, F, hK.union hL, hF, fun x hx t ↦ hFL x (fun h ↦ hx (.inr h)) t,
+    (Diffeotopy.reparam_homotopicWith
+      (S := diffeomorphStabilizer σ ⊓ Diffeomorph.fixingSubgroup (K ∪ L)ᶜ)
+      (Diffeotopy.mem_sliceSubgroup.2 fun t ↦
+      ⟨hΦσ t, Diffeomorph.mem_fixingSubgroup_iff.2 fun x hx ↦
+        (Φ.timeSlice_apply t x).trans (hΦK t fun h ↦ hx (.inl h))⟩) hρ₀ hρ₁).symm⟩
+
 /-- **`Ham_c(M, σ) = Symp_(c,0)(M, σ)` when `H¹_c(M) = 0`.** On a connected boundaryless
 finite-dimensional manifold `M`, compact or not, with `H¹_c(M) = 0` and a closed two-form `σ`, every
 final map of a diffeotopy preserving `σ` and equal to the identity outside one compact set is
@@ -272,25 +324,14 @@ theorem compactHamiltonianGroup_eq_compactIsotopyStabilizer
     compactHamiltonianGroup σ = compactIsotopyStabilizer σ := by
   refine le_antisymm compactHamiltonianGroup_le_compactIsotopyStabilizer fun φ₁ hφ₁ ↦ ?_
   obtain ⟨Φ, ⟨K, hK, hΦK⟩, hΦσ, rfl⟩ := mem_compactIsotopyStabilizer.1 hφ₁
-  -- Read the motion at all real times as a smooth family `φ_u` of time slices of `Φ`; these are
-  -- the identity outside `K`.
-  obtain ⟨Φ', φ, hhom, -, hΦ'σ, hφΦ', hφΦ, hφ, hφ', hφσ⟩ :=
-    Diffeotopy.exists_homotopicWith_apply_eq hΦσ
-  have hφK (u : ℝ) (x : M) (hx : x ∉ K) : φ u x = x := by
-    obtain ⟨s, hs⟩ := hφΦ u
-    exact (hs x).trans (hΦK s hx)
-  have hΦ'K (t : unitInterval) : EqOn (fun x ↦ Φ' (t, x)) id Kᶜ := fun x hx ↦
-    (hφΦ' t x).symm.trans (hφK t x hx)
-  have hvel (t : unitInterval) : Φ'.velocity t = eulerianField I φ t := funext fun x ↦
-    Φ'.velocity_eq_eulerianField (by simp) hφΦ'
-      ((hφ.comp (contMDiff_id.prodMk contMDiff_const)).mdifferentiableAt (by simp))
-  -- The velocity fields have compactly supported Hamiltonians.
-  rw [← hhom.final_eq]
-  refine Diffeotopy.final_mem_compactHamiltonianGroup_of_forall_hasCompactSupport hK hΦ'K hΦ'σ
-    fun t ↦ ?_
-  obtain ⟨G, hG, hGc, hGX⟩ :=
-    exists_hasCompactSupport_isHamiltonianVectorField_eulerianField hσ hφ hφ' hφσ hK hφK t
-  exact ⟨G, hG, hGc, hvel t ▸ hGX⟩
+  obtain ⟨L, Ψ, F, hL, hF, hFL, hhom⟩ := Φ.exists_hasHamiltonian_homotopicWith hσ hK hΦK hΦσ
+  -- The maps of `Ψ` preserve `σ` and are the identity outside `L`.
+  have hΨ := Diffeotopy.mem_sliceSubgroup.1 hhom.mem_sliceSubgroup_right
+  rw [hhom.final_eq]
+  exact final_mem_compactHamiltonianGroup hL
+    (fun t x hx ↦ (Ψ.timeSlice_apply t x).symm.trans
+      (Diffeomorph.mem_fixingSubgroup_iff.1 (hΨ t).2 x hx))
+    (fun t ↦ (hΨ t).1) hF hL hFL
 
 /-- **`Ham_c(V, σ) = Symp_(c,0)(V, σ)` on vector spaces.** On a finite-dimensional real vector
 space `V` of dimension other than one, for instance `ℝ²ⁿ` with `n ≥ 1` and its standard symplectic

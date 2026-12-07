@@ -46,10 +46,13 @@ of the exact sequence
 whose surjectivity, for a symplectic form `σ`, is `TauCeti.compactEndpointFlux_surjective`. The
 reverse inclusion, that a compactly supported symplectic isotopy with zero compactly supported
 flux is homotopic with common support to a compactly supported Hamiltonian isotopy, is not proved
-here. When `H¹_c(M) = 0` both groups agree
-(`TauCeti.compactHamiltonianGroup_eq_compactIsotopyStabilizer`, in
+here for a general manifold. When `H¹_c(M) = 0` both groups agree
+(`TauCeti.compactHamiltonianGroup_eq_compactIsotopyStabilizer`, from the path statement
+`TauCeti.Diffeotopy.exists_hasHamiltonian_homotopicWith`, in
 `TauCeti.Geometry.Symplectic.Flux.CompactSupport.Kernel`), and on a cylinder `ℝ × N` with a
-symplectic form `Ham_c` is the whole kernel (`TauCeti.ker_compactEndpointFlux_prod_real`, in
+symplectic form the path statement holds
+(`TauCeti.Diffeotopy.compactFlux_eq_zero_iff_exists_hasHamiltonian_homotopicWith_prod_real`), so
+`Ham_c` is the whole kernel (`TauCeti.ker_compactEndpointFlux_prod_real`, both in
 `TauCeti.Geometry.Symplectic.Flux.CompactSupport.Kernel.Cylinder`).
 
 Vanishing of the ordinary flux is a weaker condition: on the cylinder, a compactly supported shear
