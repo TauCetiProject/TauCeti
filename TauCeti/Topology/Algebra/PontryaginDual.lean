@@ -172,7 +172,7 @@ theorem isOpen_pontryaginAnnihilator {H : Subgroup G} (hH : IsCompact (H : Set G
 
 section Quotient
 
-variable (H : Subgroup G) [H.Normal]
+variable (H : Subgroup G)
 
 private theorem le_ker_iff_mem_pontryaginAnnihilator (χ : PontryaginDual G) :
     H ≤ (χ : G →* Circle).ker ↔ χ ∈ H.pontryaginAnnihilator := by
@@ -182,6 +182,8 @@ private theorem le_ker_iff_mem_pontryaginAnnihilator (χ : PontryaginDual G) :
     exact MonoidHom.mem_ker.mp (h hx)
   · intro h x hx
     exact MonoidHom.mem_ker.mpr (h x hx)
+
+variable [H.Normal]
 
 open Set Filter Topology in
 private theorem continuous_quotientLift_of_compactLifts
@@ -250,6 +252,9 @@ def pontryaginDualQuotientEquivAnnihilator
   { quotientCharacterEquiv H with
     map_mul' := fun χ ψ ↦ by
       apply Subtype.ext
+      -- Express the inherited Equiv.toFun fields as bundled applications before rewriting.
+      change (quotientCharacterEquiv H (χ * ψ) : PontryaginDual G) =
+        (↑(quotientCharacterEquiv H χ * quotientCharacterEquiv H ψ) : PontryaginDual G)
       simp only [Subgroup.coe_mul, quotientCharacterEquiv_coe, map_mul]
     continuous_toFun :=
       ((PontryaginDual.map (quotientMkContinuousMonoidHom H)).continuous.subtype_mk
