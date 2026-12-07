@@ -43,6 +43,8 @@ set with unique derivatives), Leibniz's rule
   `(f g)'' = f'' g + 2 f' g' + f g''` for `f`, `g` that are `C²` at `x`.
 * `TauCeti.iteratedDeriv_succ_id_smul`: Leibniz's rule for `z ↦ z • h z`,
   `(z • h z)⁽ⁿ⁺¹⁾ = x • h⁽ⁿ⁺¹⁾ + (n + 1) • h⁽ⁿ⁾`.
+* `TauCeti.inv_factorial_smul_iteratedDeriv_succ_pow_smul`: Leibniz's rule for `z ↦ zⁿ • h z`
+  at order `n + 1`, `(1/n!) (zⁿ • h z)⁽ⁿ⁺¹⁾ = ∑_{k ≤ n} (n + 1 choose k + 1) (xᵏ/k!) • h⁽ᵏ⁺¹⁾`.
 * `ContinuousLinearMap.iteratedDerivWithin_of_bilinear`: Leibniz's rule within a set for a
   continuous bilinear map.
 * `ContinuousLinearMap.iteratedDeriv_of_bilinear`: the same rule for the plain iterated
@@ -178,6 +180,39 @@ theorem iteratedDeriv_succ_id_smul (n : ℕ) {h : 𝕜 → E} {x : 𝕜}
   rw [hfun, hL, Finset.sum_range_succ', Finset.sum_range_succ',
     Finset.sum_eq_zero fun i _ ↦ by simp [iteratedDeriv_fun_id]]
   simp [iteratedDeriv_fun_id, add_comm]
+
+/-- **Leibniz's rule for multiplication by `zⁿ`, in Li's normalization**: for `h` that is `Cⁿ⁺¹`
+at `x`, `(1/n!) (zⁿ • h z)⁽ⁿ⁺¹⁾ = ∑_{k ≤ n} (n + 1 choose k + 1) (xᵏ/k!) • h⁽ᵏ⁺¹⁾` at `x`. The
+term differentiating `zⁿ` more than `n` times vanishes, and `h` itself never appears
+undifferentiated. -/
+theorem inv_factorial_smul_iteratedDeriv_succ_pow_smul [CharZero 𝕜] (n : ℕ) {h : 𝕜 → E}
+    {x : 𝕜} (hh : ContDiffAt 𝕜 (n + 1) h x) :
+    (n.factorial : 𝕜)⁻¹ • iteratedDeriv (n + 1) (fun z ↦ z ^ n • h z) x =
+      ∑ k ∈ Finset.range (n + 1),
+        ((n + 1).choose (k + 1) * x ^ k / k.factorial : 𝕜) • iteratedDeriv (k + 1) h x := by
+  have hL := iteratedDerivWithin_smul (Set.mem_univ x) uniqueDiffOn_univ (n := n + 1)
+    (f := fun z : 𝕜 ↦ z ^ n) (by fun_prop) hh.contDiffWithinAt
+  simp only [iteratedDerivWithin_univ] at hL
+  have hfun : (fun z ↦ z ^ n • h z) = (fun z : 𝕜 ↦ z ^ n) • h := by
+    ext z
+    simp only [Pi.smul_apply']
+  -- drop the term `i = n + 1`, then reindex `i = n - k`
+  rw [hfun, hL, Finset.sum_range_succ, iteratedDeriv_pow,
+    Nat.descFactorial_of_lt (Nat.lt_succ_self n), Nat.cast_zero, zero_mul, zero_smul, smul_zero,
+    add_zero, ← Finset.sum_range_reflect, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+  have hd := Nat.factorial_mul_descFactorial (Nat.sub_le n k)
+  rw [Nat.sub_sub_self hkn] at hd
+  rw [iteratedDeriv_pow, add_tsub_cancel_right, Nat.sub_sub_self hkn,
+    show n + 1 - (n - k) = k + 1 by omega,
+    Nat.choose_symm_of_eq_add (by omega : n + 1 = (n - k) + (k + 1)),
+    ← Nat.cast_smul_eq_nsmul 𝕜, smul_smul, smul_smul]
+  congr 1
+  have hk0 : (k.factorial : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
+  rw [← hd]
+  push_cast
+  field_simp
 
 end TauCeti
 

@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Polygamma
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
 # Logarithmic derivatives of the archimedean gamma factors
@@ -16,6 +19,9 @@ Deligne's factors have logarithmic derivatives
 `Γℂ'/Γℂ(s) = ψ(s) - log(2π)`, where `ψ = Complex.digamma`.
 The identities hold away from the corresponding poles. The factor two in Mathlib's
 complex-place normalization contributes no logarithmic derivative.
+
+On the right half-plane the higher derivatives of the real-place one are polygamma values,
+`(Γℝ'/Γℝ)⁽ᵐ⁾(s) = ψ⁽ᵐ⁾(s/2)/2ᵐ⁺¹` for `m ≥ 1` (`Complex.iteratedDeriv_logDeriv_Gammaℝ`).
 
 The logarithmic derivatives are analytic wherever the factors are nonzero. On every
 compact subset of the positive half-plane they have a uniform norm bound. Taking the
@@ -125,6 +131,39 @@ theorem analyticAt_logDeriv_Gammaℂ {s : ℂ} (hs : Gammaℂ s ≠ 0) :
     AnalyticAt ℂ (logDeriv Gammaℂ) s := by
   have ha := analyticAt_Gammaℂ_of_ne_zero hs
   exact ha.deriv.div ha hs
+
+/-- For `m ≥ 1`, the `m`-th derivative of `Γℝ'/Γℝ` on the right half-plane is
+`ψ⁽ᵐ⁾(s/2)/2ᵐ⁺¹`, where `ψ⁽ᵐ⁾ = Complex.polygamma m`. -/
+theorem iteratedDeriv_logDeriv_Gammaℝ {m : ℕ} (hm : 1 ≤ m) {s : ℂ} (hs : 0 < s.re) :
+    iteratedDeriv m (logDeriv Gammaℝ) s = polygamma m (s / 2) / 2 ^ (m + 1) := by
+  have hU : IsOpen {z : ℂ | 0 < z.re} := isOpen_lt continuous_const continuous_re
+  have hpole {z : ℂ} (hz : 0 < z.re) : ∀ n : ℕ, z / 2 ≠ -n :=
+    ne_neg_natCast_of_re_pos (by simpa using hz)
+  -- the derivatives of `z ↦ ψ(z/2)/2` form the tower `z ↦ ψ⁽ᵏ⁾(z/2)/2ᵏ⁺¹`
+  have htower : Set.EqOn (iteratedDeriv m fun z ↦ polygamma 0 (z / 2) / 2 ^ (0 + 1))
+      (fun z ↦ polygamma m (z / 2) / 2 ^ (m + 1)) {z | 0 < z.re} :=
+    TauCeti.iteratedDeriv_eqOn_of_derivative_tower
+      (F := fun k z ↦ polygamma k (z / 2) / 2 ^ (k + 1)) hU fun k _ z hz ↦ by
+        convert ((hasDerivAt_polygamma k (hpole hz)).comp z
+          ((hasDerivAt_id z).div_const 2)).div_const (2 ^ (k + 1)) using 1
+        · funext t
+          simp only [Function.comp_apply, id]
+        · ring
+  have heq : logDeriv Gammaℝ =ᶠ[nhds s]
+      fun z ↦ polygamma 0 (z / 2) / 2 ^ (0 + 1) - (Real.log Real.pi : ℂ) / 2 := by
+    filter_upwards [hU.mem_nhds hs] with z hz
+    have hp : ∀ n : ℕ, z ≠ -(2 * n) := by
+      rintro n rfl
+      simp only [neg_re, mul_re, re_ofNat, natCast_re, im_ofNat, natCast_im,
+        mul_zero, sub_zero] at hz
+      linarith [n.cast_nonneg (α := ℝ)]
+    rw [logDeriv_Gammaℝ hp, polygamma_zero, zero_add, pow_one]
+  have hψ : ContDiffAt ℂ m (fun z ↦ polygamma 0 (z / 2) / 2 ^ (0 + 1)) s :=
+    (((analyticAt_polygamma 0 (hpole hs)).comp (f := fun z : ℂ ↦ z / 2) (x := s)
+      (by fun_prop)).div_const).contDiffAt
+  rw [heq.iteratedDeriv_eq, iteratedDeriv_fun_sub hψ contDiffAt_const, iteratedDeriv_const,
+    htower hs]
+  simp only [show m ≠ 0 by omega, ↓reduceIte, sub_zero]
 
 /-- The real-place logarithmic derivative is continuous on the positive half-plane. -/
 theorem continuousOn_logDeriv_Gammaℝ :
