@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.GradedModule.EulerCharacteristic
+public import TauCeti.Algebra.Module.GradedModule.Dual.Pairing
 public import TauCeti.Algebra.Module.GradedModule.Finsupp
 import TauCeti.LinearAlgebra.Finsupp.LSum
-import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Graded homology of complexes with transposed matrices
@@ -29,15 +28,14 @@ dimension count behind the duality between the homology of the transposed comple
 cohomology of the original one, degree by degree: over a field the cohomology of a complex of
 finite-dimensional spaces in degree `-q` has the dimension of its homology in degree `-q`.
 
-The proof compares blocks. The block of `d` from the degree-`p` generators to the
-degree-`(p + r)` generators and the block of `d'` from the degree-`(-(p + r))` generators to the
-degree-`(-p)` generators have transposed matrices, so they have the same rank
-(`TauCeti.InternalGrading.finrank_map_finsupp_piece_neg_eq_of_transpose`, through Mathlib's
-`Matrix.rank_transpose`). The homology in each degree is the number of generators of that degree
-minus the ranks of the two blocks meeting it
-(`TauCeti.InternalGrading.finrank_piece_eq_finrank_homology_piece_add`), and the negation of
-degrees exchanges the two blocks meeting degree `q` for `d'` with the two blocks meeting degree
-`-q` for `d`.
+The proof is the special case of complexes in duality
+(`TauCeti.Algebra.Module.GradedModule.Dual.Pairing`). The coordinate pairing
+`⟨v, w⟩ = ∑ i', v i' * w (e i')` of `I' →₀ K` with `I →₀ K` pairs the degree-`q` generators of
+`I'` for the negated grading with the degree-`(-q)` generators of `I` along `e`, so it is
+nondegenerate between those pieces, and a map and its transpose are adjoint for it. The rank of
+the blocks (`TauCeti.InternalGrading.finrank_map_finsupp_piece_neg_eq_of_transpose`) and the
+homology count then come from `TauCeti.InternalGrading.finrank_map_piece_eq_of_pairing` and
+`TauCeti.InternalGrading.finrank_homology_piece_eq_of_pairing` with the shift `c = 0`.
 
 ## Main results
 
@@ -80,40 +78,77 @@ theorem isHomogeneous_finsupp_neg_of_transpose
   rw [← hc j' (left_ne_zero_of_mul hj'), hdeg]
   abel
 
+/-- The coordinate pairing `⟨v, w⟩ = ∑ i', v i' * w (e i')` of `I' →₀ K` with `I →₀ K`, for which
+a map and its transpose along `e` are adjoint. -/
+private noncomputable def transposePairing : (I' →₀ K) →ₗ[K] (I →₀ K) →ₗ[K] K :=
+  Finsupp.linearCombination K fun i' => Finsupp.lapply (e i')
+
+/-- The coordinate pairing with a basis vector of `I →₀ K` reads off a coordinate. -/
+private theorem transposePairing_single_right (v : I' →₀ K) (i' : I') :
+    transposePairing e v (Finsupp.single (e i') 1) = v i' := by
+  classical
+  simp [transposePairing, Finsupp.linearCombination_apply, Finsupp.single_apply_left e.injective,
+    Finsupp.single_apply, eq_comm]
+
+/-- The coordinate pairing of a basis vector of `I' →₀ K` reads off a coordinate. -/
+private theorem transposePairing_single_left (i' : I') (w : I →₀ K) :
+    transposePairing e (Finsupp.single i' 1) w = w (e i') := by
+  simp [transposePairing]
+
+/-- A map and its transpose along `e` are adjoint for the coordinate pairing. -/
+private theorem transposePairing_map
+    (htr : ∀ i' j', d' (Finsupp.single j' 1) i' = d (Finsupp.single (e i') 1) (e j'))
+    (v : I' →₀ K) (w : I →₀ K) : transposePairing e (d' v) w = transposePairing e v (d w) := by
+  suffices (transposePairing e).comp d' = (transposePairing e).compl₂ d from
+    LinearMap.congr_fun₂ this v w
+  ext j' i
+  obtain ⟨i', rfl⟩ := e.surjective i
+  simp only [LinearMap.comp_apply, LinearMap.compl₂_apply, Finsupp.lsingle_apply,
+    transposePairing_single_left, transposePairing_single_right, htr]
+
+/-- The coordinate pairing is nondegenerate on the degree-`q` piece of `I' →₀ K` for the negated
+grading: a vector of that piece is detected by the basis vectors of degree `-q` of `I →₀ K`. -/
+private theorem eq_zero_of_forall_transposePairing_eq_zero_left {q : ι} {v : I' →₀ K}
+    (hv : v ∈ (finsupp K fun i' => -g (e i')).piece q)
+    (h : ∀ w ∈ (finsupp K g).piece (0 - q), transposePairing e v w = 0) : v = 0 := by
+  ext i'
+  by_contra hi'
+  have hdeg : g (e i') = 0 - q := by
+    rw [zero_sub, ← mem_finsupp_piece_iff.mp hv i' hi', neg_neg]
+  have h₀ := h _ (hdeg ▸ single_mem_finsupp_piece (g := g) (e i') (1 : K))
+  rw [transposePairing_single_right] at h₀
+  exact hi' h₀
+
+/-- The coordinate pairing is nondegenerate on the degree-`(-q)` piece of `I →₀ K`: a vector of
+that piece is detected by the basis vectors of degree `q` of `I' →₀ K` for the negated grading. -/
+private theorem eq_zero_of_forall_transposePairing_eq_zero_right {q : ι} {w : I →₀ K}
+    (hw : w ∈ (finsupp K g).piece (0 - q))
+    (h : ∀ v ∈ (finsupp K fun i' => -g (e i')).piece q, transposePairing e v w = 0) :
+    w = 0 := by
+  ext i
+  by_contra hi
+  have hdeg : -g (e (e.symm i)) = q := by
+    rw [e.apply_symm_apply, mem_finsupp_piece_iff.mp hw i hi, zero_sub, neg_neg]
+  have h₀ := h _ (hdeg ▸ single_mem_finsupp_piece (g := fun i' => -g (e i')) (e.symm i) (1 : K))
+  rw [transposePairing_single_left, e.apply_symm_apply] at h₀
+  exact hi h₀
+
 /-- **Transposed blocks have the same rank.** If `d` is homogeneous of degree `r` for the grading
 by `g` and `d'` is its transpose along `e`, then the image under `d'` of the generators of degree
 `-(p + r)` for the negated grading has the dimension of the image under `d` of the generators of
 degree `p`: the two blocks, from degree `p` to degree `p + r` and from the generators of degree
-`p + r` back to those of degree `p`, have transposed matrices. -/
+`p + r` back to those of degree `p`, are adjoint for the coordinate pairing. -/
 theorem finrank_map_finsupp_piece_neg_eq_of_transpose [Finite I]
     (hhom : LinearMap.IsHomogeneous d (finsupp K g).piece (finsupp K g).piece r)
     (htr : ∀ i' j', d' (Finsupp.single j' 1) i' = d (Finsupp.single (e i') 1) (e j')) (p : ι) :
     finrank K (((finsupp K fun i' => -g (e i')).piece (-(p + r))).map d') =
       finrank K (((finsupp K g).piece p).map d) := by
-  classical
-  have := Finite.of_equiv I e.symm
-  have := Fintype.ofFinite I
-  have := Fintype.ofFinite I'
-  have hhom' := isHomogeneous_finsupp_neg_of_transpose e hhom htr
-  have hmem : ∀ x ∈ (finsupp K g).piece p, d x ∈ (finsupp K g).piece (p + r) :=
-    fun _ hx => hhom.map_mem hx
-  have hmem' : ∀ x ∈ (finsupp K fun i' => -g (e i')).piece (-(p + r)),
-      d' x ∈ (finsupp K fun i' => -g (e i')).piece (-p) := fun _ hx => by
-    simpa using hhom'.map_mem hx
-  -- The ranks of the restrictions of `d` and `d'` to the pieces are those of the blocks.
-  rw [← (Submodule.comapSubtypeEquivOfLe (Submodule.map_le_iff_le_comap.2 hmem)).finrank_eq,
-    ← (Submodule.comapSubtypeEquivOfLe (Submodule.map_le_iff_le_comap.2 hmem')).finrank_eq,
-    ← LinearMap.range_restrict d hmem, ← LinearMap.range_restrict d' hmem']
-  -- The generators of degree `-p` and `-(p + r)` for the negated grading are relabelled along `e`
-  -- as the generators of degree `p` and `p + r`.
-  let σ : {i' // -g (e i') = -p} ≃ {i // g i = p} := e.subtypeEquiv fun _ => neg_inj
-  let τ : {i' // -g (e i') = -(p + r)} ≃ {i // g i = p + r} := e.subtypeEquiv fun _ => neg_inj
-  refine LinearMap.finrank_range_eq_of_toMatrix_eq_transpose (c := finsuppPieceBasis K g p)
-    (c' := finsuppPieceBasis K g (p + r))
-    (e := (finsuppPieceBasis K (fun i' => -g (e i')) (-p)).reindex σ)
-    (e' := (finsuppPieceBasis K (fun i' => -g (e i')) (-(p + r))).reindex τ) ?_
-  ext i j
-  simp [LinearMap.toMatrix_apply, σ, τ, htr]
+  have h := finrank_map_piece_eq_of_pairing
+    (fun _ _ hv => eq_zero_of_forall_transposePairing_eq_zero_left e hv)
+    (fun _ _ hw => eq_zero_of_forall_transposePairing_eq_zero_right e hw)
+    (fun _ => inferInstance) (isHomogeneous_finsupp_neg_of_transpose e hhom htr) hhom
+    (transposePairing_map e htr) (-(p + r))
+  rwa [show (0 : ι) - (-(p + r) + r) = p by abel] at h
 
 /-- **The graded homology of the transposed complex.** Let `d` be a square-zero endomorphism of
 `I →₀ K`, homogeneous of degree `r` for the grading by `g`, and let `d'` be its transpose along
@@ -128,31 +163,10 @@ theorem finrank_homology_finsupp_piece_neg_eq_of_transpose [Finite I]
     finrank K (((finsupp K fun i' => -g (e i')).homology
         (isHomogeneous_finsupp_neg_of_transpose e hhom htr) hd').piece q) =
       finrank K (((finsupp K g).homology hhom hd).piece (-q)) := by
-  have := Finite.of_equiv I e.symm
-  have hhom' := isHomogeneous_finsupp_neg_of_transpose e hhom htr
-  have h' := (finsupp K fun i' => -g (e i')).finrank_piece_eq_finrank_homology_piece_add hhom' hd' q
-  have h := (finsupp K g).finrank_piece_eq_finrank_homology_piece_add hhom hd (-q)
-  -- The boundaries of each degree are the images of the pieces one step below.
-  have hB₁' : (finsupp K fun i' => -g (e i')).piece q ⊓ LinearMap.range d' =
-      ((finsupp K fun i' => -g (e i')).piece (-(-q + r))).map d' := by
-    rw [hhom'.map_piece_eq_inf_range, neg_add, neg_neg, neg_add_cancel_right]
-  have hB₂' : (finsupp K fun i' => -g (e i')).piece (q + r) ⊓ LinearMap.range d' =
-      ((finsupp K fun i' => -g (e i')).piece (-(-q - r + r))).map d' := by
-    rw [hhom'.map_piece_eq_inf_range, sub_add_cancel, neg_neg]
-  have hB₁ :
-      (finsupp K g).piece (-q) ⊓ LinearMap.range d = ((finsupp K g).piece (-q - r)).map d := by
-    rw [hhom.map_piece_eq_inf_range, sub_add_cancel]
-  have hB₂ :
-      (finsupp K g).piece (-q + r) ⊓ LinearMap.range d = ((finsupp K g).piece (-q)).map d := by
-    rw [hhom.map_piece_eq_inf_range]
-  -- The generators of degree `q` for the negated grading are those of degree `-q` for `g`.
-  have hV : finrank K ((finsupp K fun i' => -g (e i')).piece q) =
-      finrank K ((finsupp K g).piece (-q)) := by
-    rw [finrank_finsupp_piece, finrank_finsupp_piece]
-    exact Nat.card_congr (e.subtypeEquiv fun _ => neg_eq_iff_eq_neg)
-  rw [hB₁', hB₂', finrank_map_finsupp_piece_neg_eq_of_transpose e hhom htr,
-    finrank_map_finsupp_piece_neg_eq_of_transpose e hhom htr] at h'
-  rw [hB₁, hB₂] at h
-  omega
+  rw [← zero_sub]
+  exact finrank_homology_piece_eq_of_pairing
+    (fun _ _ hv => eq_zero_of_forall_transposePairing_eq_zero_left e hv)
+    (fun _ _ hw => eq_zero_of_forall_transposePairing_eq_zero_right e hw)
+    (fun _ => inferInstance) _ hhom hd' hd (transposePairing_map e htr) q
 
 end TauCeti.InternalGrading

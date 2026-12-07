@@ -38,7 +38,9 @@ the sum over the generators of the coefficient of `U⁻¹` in the product of the
 has no negative powers of `U`, so it pairs to zero with every `b`, and the pairing descends to
 `CF⁺ = CF^∞ ⧸ CF⁻`
 (`TauCeti.HeegaardRegionSystem.swapPlusMinusPairing_mk`). On the bases it pairs the class of
-`U⁻ᵏ⁻¹ x` with `Uᵏ x` and kills all other pairs of basis chains.
+`U⁻ᵏ⁻¹ x` with `Uᵏ x` and kills all other pairs of basis chains
+(`TauCeti.HeegaardRegionSystem.swapPlusMinusPairing_mk_single_single`), and `U` is self-adjoint
+for it (`TauCeti.HeegaardRegionSystem.swapPlusMinusPairing_X_smul`).
 
 * **Degrees.** With the negated grading on `-Y`, the class of `U⁻ᵏ⁻¹ x` has degree
   `-gr(x) + 2 k + 2`, and `Uᵏ x` has degree `gr(x) - 2 k`; their degrees add up to `2`. So the
@@ -66,6 +68,11 @@ domains, and `∂⁻ ∘ ∂⁻ = 0` is a hypothesis.
 ## Main results
 
 * `TauCeti.HeegaardRegionSystem.swapPlusMinusPairing_mk`: the pairing on representatives.
+* `TauCeti.HeegaardRegionSystem.swapPlusMinusPairing_mk_single_X_pow`,
+  `TauCeti.HeegaardRegionSystem.swapPlusMinusPairing_mk_single_T` and
+  `TauCeti.HeegaardRegionSystem.swapPlusMinusPairing_mk_single_single`: the pairing on basis
+  chains, which reads off coefficients.
+* `TauCeti.HeegaardRegionSystem.swapPlusMinusPairing_X_smul`: `U` is self-adjoint for the pairing.
 * `TauCeti.HeegaardRegionSystem.swapPlusMinusPairing_plusDifferential`: the plus differential of
   `-Y` is adjoint to the minus differential of `Y`.
 * `TauCeti.HeegaardRegionSystem.eq_zero_of_forall_swapPlusMinusPairing_eq_zero_left` and
@@ -143,6 +150,54 @@ theorem swapPlusMinusPairing_mk (a : H.swap.Generator →₀ R[T;T⁻¹]) (b : H
       ∑ x, (a (H.swapGeneratorEquiv x) * toLaurent (b x)).coeff (-1) := by
   simp [swapPlusMinusPairing, swapInfinityMinusPairing]
 
+/-- Pairing the class of a chain `a` of `CF^∞` with the basis chain `Uᵏ y` of `CF⁻` reads off the
+coefficient of `U⁻ᵏ⁻¹` in the coefficient of `a` at `y`. -/
+theorem swapPlusMinusPairing_mk_single_X_pow (a : H.swap.Generator →₀ R[T;T⁻¹]) (y : H.Generator)
+    (k : ℕ) :
+    H.swapPlusMinusPairing R (Submodule.Quotient.mk a) (Finsupp.single y (X ^ k)) =
+      (a (H.swapGeneratorEquiv y)).coeff (-1 - k) := by
+  rw [swapPlusMinusPairing_mk, Finset.sum_eq_single y
+    (fun x _ hx => by simp [Finsupp.single_eq_of_ne hx]) (by simp)]
+  simp [coeff_mul_T, sub_eq_add_neg]
+
+/-- Pairing the class of the basis chain `U⁻ᵏ⁻¹ x` of `CF^∞` with a chain `b` of `CF⁻` reads off
+the coefficient of `Uᵏ` in the coefficient of `b` at `x`. -/
+theorem swapPlusMinusPairing_mk_single_T (x : H.Generator) (k : ℕ) (b : H.Generator →₀ R[X]) :
+    H.swapPlusMinusPairing R
+        (Submodule.Quotient.mk (Finsupp.single (H.swapGeneratorEquiv x) (T (-1 - k)))) b =
+      (b x).coeff k := by
+  rw [swapPlusMinusPairing_mk, Finset.sum_eq_single x
+    (fun y _ hy => by simp [Finsupp.single_eq_of_ne (H.swapGeneratorEquiv.injective.ne hy)])
+    (by simp)]
+  simp only [Finsupp.single_eq_same, T_mul, coeff_mul_T, sub_sub_cancel, coeff_toLaurent_natCast]
+
+/-- **The pairing on the bases.** The class of `Uʲ x` pairs with `Uᵏ y` to `1` when `x = y` and
+`j + k = -1`, and to `0` otherwise. -/
+theorem swapPlusMinusPairing_mk_single_single [DecidableEq H.Generator] (x y : H.Generator)
+    (j : ℤ) (k : ℕ) :
+    H.swapPlusMinusPairing R
+        (Submodule.Quotient.mk (Finsupp.single (H.swapGeneratorEquiv x) (T j)))
+        (Finsupp.single y (X ^ k)) =
+      if x = y ∧ j + k = -1 then 1 else 0 := by
+  rw [swapPlusMinusPairing_mk_single_X_pow]
+  by_cases hxy : x = y
+  · subst hxy
+    simp [T_apply, eq_sub_iff_add_eq]
+  · simp [hxy, Finsupp.single_eq_of_ne (H.swapGeneratorEquiv.injective.ne hxy).symm]
+
+/-- **`U` is self-adjoint for the pairing**: `⟨U v, b⟩ = ⟨v, U b⟩`, the action of `U` on `CF⁺` of
+`-Y` and on `CF⁻` of `Y` being that of `X`. -/
+theorem swapPlusMinusPairing_X_smul (v : (H.swap.Generator →₀ R[T;T⁻¹]) ⧸ H.swap.minusLattice R)
+    (b : H.Generator →₀ R[X]) :
+    H.swapPlusMinusPairing R ((X : R[X]) • v) b =
+      H.swapPlusMinusPairing R v ((X : R[X]) • b) := by
+  induction v using Submodule.Quotient.induction_on with | H a => ?_
+  rw [← Submodule.Quotient.mk_smul, swapPlusMinusPairing_mk, swapPlusMinusPairing_mk]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  simp only [Finsupp.smul_apply, Algebra.smul_def, map_mul, algebraMap_eq_toLaurent,
+    Algebra.algebraMap_self, RingHom.id_apply]
+  rw [mul_left_comm, mul_assoc]
+
 /-! ### Nondegeneracy in each degree -/
 
 variable {gr : H.Generator → ℚ} {q : ℚ}
@@ -168,9 +223,7 @@ theorem eq_zero_of_forall_swapPlusMinusPairing_eq_zero_left
     convert single_X_pow_mem_minusGradedPiece (R := R) (gr := gr) _ m using 2
     push_cast at hdeg
     linarith)
-  rwa [swapPlusMinusPairing_mk, Finset.sum_eq_single (H.swapGeneratorEquiv.symm x')
-    (fun y _ hy => by simp [Finsupp.single_eq_of_ne hy]) (by simp), Equiv.apply_symm_apply,
-    Finsupp.single_eq_same, Polynomial.toLaurent_X_pow, coeff_mul_T, sub_eq_add_neg] at hpair
+  rwa [swapPlusMinusPairing_mk_single_X_pow, Equiv.apply_symm_apply] at hpair
 
 /-- **The pairing is nondegenerate on `CF⁻` of `Y`.** Grade the diagram of `-Y` by the negated
 grading. A chain of `CF⁻` of degree `2 - q` which pairs to zero with every class of `CF⁺` of degree
@@ -193,10 +246,7 @@ theorem eq_zero_of_forall_swapPlusMinusPairing_eq_zero_right {w : H.Generator �
       simp only [Equiv.symm_apply_apply]
       push_cast
       linarith))
-  rwa [swapPlusMinusPairing_mk, Finset.sum_eq_single x
-    (fun y _ hy => by simp [Finsupp.single_eq_of_ne (H.swapGeneratorEquiv.injective.ne hy)])
-    (by simp), Finsupp.single_eq_same, T_mul, coeff_mul_T, sub_sub_cancel,
-    coeff_toLaurent_natCast] at hpair
+  rwa [swapPlusMinusPairing_mk_single_T] at hpair
 
 end Pairing
 

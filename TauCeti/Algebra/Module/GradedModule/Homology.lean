@@ -154,6 +154,10 @@ theorem map_homology_restrictScalars_piece
   ext y
   simp only [Submodule.mem_map, G.mem_homology_piece_iff, LinearEquiv.coe_toLinearMap,
     LinearMap.homologyπ_apply]
+  -- The cycles of `d.restrictScalars R` and of `d` have the same carrier, `d.restrictScalars R`
+  -- being `d` as a function (`LinearMap.ker_restrictScalars`), so `⟨z, z.property⟩` moves a cycle
+  -- from one kernel to the other. The degree condition `hz` is on the underlying element of `M`,
+  -- so it is the same statement for both.
   constructor
   · rintro ⟨-, ⟨z, hz, rfl⟩, rfl⟩
     exact ⟨⟨z, z.property⟩, hz, (d.homologyRestrictScalarsEquiv_mk R hd z).symm⟩
