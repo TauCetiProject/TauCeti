@@ -408,14 +408,8 @@ inner product**: `⟨h_μ, m_ν⟩ = δ_(μν)` for partitions `μ` and `ν` of 
 @[simp]
 theorem stableHallInner_stableHsymmPart_stableMsymm (μ ν : n.Partition) :
     stableHallInner R n (stableHsymmPart R μ) (stableMsymm R ν) = if μ = ν then 1 else 0 := by
-  have hh : stableSymmetricProj R n n (stableHsymmPart R μ) =
-      ⟨hsymmPart (Fin n) R μ, hsymmPart_mem_symmetricHomogeneousSubmodule μ⟩ :=
-    Subtype.ext (coe_stableSymmetricProj_stableHsymmPart R μ n)
-  have hm : stableSymmetricProj R n n (stableMsymm R ν) =
-      ⟨msymm (Fin n) R ν, msymm_mem_symmetricHomogeneousSubmodule ν⟩ :=
-    Subtype.ext (coe_stableSymmetricProj_stableMsymm n ν)
-  rw [← hallInner_stableSymmetricProj le_rfl, hh, hm]
-  exact hallInner_hsymmPart_msymm μ ν (by simpa using μ.card_parts_le)
+  rw [stableHallInner_stableHsymmPart_left, ← stableMsymmBasis_apply, Module.Basis.repr_self,
+    Finsupp.single_eq_pi_single, Pi.single_apply]
 
 /-- **The elementary products and the forgotten symmetric functions are dual for the Hall inner
 product**: `⟨e_μ, f_ν⟩ = δ_(μν)` for partitions `μ` and `ν` of `n`, the image under the isometry
