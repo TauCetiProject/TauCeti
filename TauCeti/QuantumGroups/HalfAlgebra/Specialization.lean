@@ -9,8 +9,6 @@ public import TauCeti.QuantumGroups.HalfAlgebra.GramMatrix
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 
-import TauCeti.LinearAlgebra.Matrix.Rank
-
 /-!
 # Specialization of the Cartan half algebra
 
@@ -48,9 +46,12 @@ theorem CartanDatum.finrank_half_wordSpan_le {X Y K L : Type*}
   have hg : (fun i j => g (χ i j)) = cartanBraiding D (laurentParameter L) := by
     funext i j
     simp [g, χ, ← zpow_natCast, zpow_mul]
-  rw [← rank_halfWordGram, ← rank_halfWordGram, ← hf, ← hg, ← map_halfWordGram, ← map_halfWordGram]
+  have hχ : ∀ i j, χ i j = χ j i :=
+    fun i j => congrArg LaurentPolynomial.T (D.symmetrizer_mul_cartan i j)
   have hker : RingHom.ker g = ⊥ :=
     (RingHom.injective_iff_ker_eq_bot g).mp (FaithfulSMul.algebraMap_injective _ _)
-  exact (halfWordGram χ ν).rank_map_le_rank_map_of_ker_le f g (hker.le.trans bot_le)
+  -- The symmetry proofs depend on the braidings being rewritten.
+  rw! [← hf, ← hg]
+  exact finrank_half_wordSpan_le_of_specialization χ hχ f g (hker.le.trans bot_le) ν
 
 end TauCeti

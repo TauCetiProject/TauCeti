@@ -23,8 +23,8 @@ Together with `halfPairing_nondegenerate`, this lets the words detect vectors in
 
 The permutation formula `freePairing_prod_ofFn_prod_ofFn` makes the Gram matrix commute
 with coefficient maps. The criterion `Matrix.rank_le_iff_forall_det_submatrix_eq_zero` then
-bounds the dimension after specialization by the dimension over any field into which the common
-coefficient ring embeds.
+bounds the dimension after specialization by the dimension for a field-valued coefficient map
+whose kernel is contained in the kernel of the specialization.
 
 ## References
 
@@ -148,9 +148,9 @@ section Specialization
 variable {K L A : Type*} [Field K] [Field L] [CommRing A]
 
 /-- The dimension of a word span in Lusztig's half after coefficient specialization is at most
-its dimension at an injective realization of the same braiding coefficients. -/
+its dimension for a coefficient map whose kernel is contained in the specialization's kernel. -/
 theorem finrank_half_wordSpan_le_of_specialization (χ : I → I → A) (hχ : ∀ i j, χ i j = χ j i)
-    (f : A →+* K) (g : A →+* L) (hg : Function.Injective g) (ν : I →₀ ℕ) :
+    (f : A →+* K) (g : A →+* L) (hker : RingHom.ker g ≤ RingHom.ker f) (ν : I →₀ ℕ) :
     Module.finrank K (GradedAlgebra.wordSpan K
       (halfGenerator (fun i j => f (χ i j)) (fun i j => congrArg f (hχ i j)))
       (fun i => Finsupp.single i 1) ν) ≤
@@ -158,8 +158,7 @@ theorem finrank_half_wordSpan_le_of_specialization (χ : I → I → A) (hχ : �
       (halfGenerator (fun i j => g (χ i j)) (fun i j => congrArg g (hχ i j)))
       (fun i => Finsupp.single i 1) ν) := by
   rw [← rank_halfWordGram, ← rank_halfWordGram, ← map_halfWordGram, ← map_halfWordGram]
-  exact (halfWordGram χ ν).rank_map_le_rank_map_of_ker_le f g
-    (((RingHom.injective_iff_ker_eq_bot g).mp hg).le.trans bot_le)
+  exact (halfWordGram χ ν).rank_map_le_rank_map_of_ker_le f g hker
 
 end Specialization
 
