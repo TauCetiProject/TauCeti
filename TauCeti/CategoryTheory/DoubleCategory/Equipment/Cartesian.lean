@@ -105,7 +105,7 @@ theorem lift_unique {a b c d : D} {m : Loose a b} {n : Loose c d} {f : a ⟶ c} 
   (Classical.choose_spec (IsCartesianCell.universal_property (α := α) θ hf hg)).2 φ hφ
 
 /-- Right cancellation for tight composition with a cartesian cell. -/
-theorem ext {a b c d : D} {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d}
+theorem vcomp_ext {a b c d : D} {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d}
     (α : Cell m n f g) [IsCartesianCell α] {a' b' : D} {p : Loose a' b'}
     {h : a' ⟶ a} {k : b' ⟶ b} {f' : a' ⟶ c} {g' : b' ⟶ d}
     {φ ψ : Cell p m h k} (hf : h ≫ f = f' := by cat_disch) (hg : k ≫ g = g' := by cat_disch)
@@ -183,7 +183,7 @@ theorem desc_unique {a b c d : D} {m : Loose a b} {n : Loose c d} {f : a ⟶ c} 
   (Classical.choose_spec (IsOpcartesianCell.universal_property (α := α) θ hf hg)).2 φ hφ
 
 /-- Left cancellation for tight composition with an opcartesian cell. -/
-theorem ext {a b c d : D} {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d}
+theorem vcomp_ext {a b c d : D} {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d}
     (α : Cell m n f g) [IsOpcartesianCell α] {c' d' : D} {p : Loose c' d'}
     {h : c ⟶ c'} {k : d ⟶ d'} {f' : a ⟶ c'} {g' : b ⟶ d'}
     {φ ψ : Cell n p h k} (hf : f ≫ h = f' := by cat_disch) (hg : g ≫ k = g' := by cat_disch)
@@ -258,35 +258,32 @@ theorem isCartesianCell_iff_isStronglyCartesian {a b c d : D} {m : Loose a b} {n
     obtain ⟨ψ, hψ, huniq⟩ := IsCartesianCell.universal_property (α := α) θ hf'.symm hg'.symm
     refine ⟨⟨h, k, ψ⟩,
       ⟨LooseArrow.isHomLift_srcTgt_mk (X := ⟨a', b', p⟩) (Y := ⟨a, b, m⟩) h k ψ, ?_⟩, ?_⟩
-    · exact LooseArrow.Hom.ext hf'.symm hg'.symm (by
-        rw [LooseArrow.comp_cell, PseudoDoubleCategory.cast_vcomp]
-        exact hψ)
+    · exact (LooseArrow.mk_comp_mk_eq_mk_iff hf'.symm hg'.symm).mpr hψ
     · rintro ⟨hl, hr, χ⟩ ⟨hχ₁, hχ₂⟩
       obtain ⟨rfl, rfl⟩ := (LooseArrow.isHomLift_srcTgt_iff h k ⟨hl, hr, χ⟩).mp hχ₁
       have hcomp : vcomp χ α hf'.symm hg'.symm = θ := by
-        have hc := LooseArrow.cell_cast_eq_of_eq hχ₂
-        simpa only [LooseArrow.comp_cell, PseudoDoubleCategory.cast_vcomp] using hc
+        exact (LooseArrow.mk_comp_mk_eq_mk_iff hf'.symm hg'.symm).mp hχ₂
       exact congrArg (LooseArrow.Hom.mk hl hr) (huniq χ hcomp)
   · intro hα
     refine IsCartesianCell.mk' α fun {a' b' p h k} θ => ?_
     let φ' : (⟨a', b', p⟩ : LooseArrow.{u, v, w, x} D) ⟶ ⟨c, d, n⟩ := ⟨h ≫ f, k ≫ g, θ⟩
-    have hlift : (PseudoDoubleCategory.srcTgt D).IsHomLift
+    have : (PseudoDoubleCategory.srcTgt D).IsHomLift
         (CategoryTheory.Prod.mkHom h k ≫ CategoryTheory.Prod.mkHom f g) φ' :=
       LooseArrow.isHomLift_srcTgt_mk (X := ⟨a', b', p⟩) (Y := ⟨c, d, n⟩) (h ≫ f) (k ≫ g) θ
     obtain ⟨χ, ⟨hχ₁, hχ₂⟩, huniq⟩ :=
-      @Functor.IsStronglyCartesian.universal_property' _ _ _ _ _ _ _ _ _ _ _ hα
-        (⟨a', b', p⟩ : LooseArrow.{u, v, w, x} D) (CategoryTheory.Prod.mkHom h k) φ' hlift
+      Functor.IsStronglyCartesian.universal_property (PseudoDoubleCategory.srcTgt D)
+        (CategoryTheory.Prod.mkHom f g)
+        (⟨f, g, α⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨c, d, n⟩)
+        (CategoryTheory.Prod.mkHom h k) _ rfl φ'
     rcases χ with ⟨hl', hr', χc⟩
     obtain ⟨rfl, rfl⟩ := (LooseArrow.isHomLift_srcTgt_iff h k ⟨hl', hr', χc⟩).mp hχ₁
     refine ⟨χc, ?_, ?_⟩
-    · have hc := LooseArrow.cell_cast_eq_of_eq hχ₂
-      simpa only [LooseArrow.comp_cell, PseudoDoubleCategory.cast_vcomp] using hc
+    · exact (LooseArrow.mk_comp_mk_eq_mk_iff rfl rfl).mp hχ₂
     · intro ψ hψ
       have hχψ : (⟨hl', hr', ψ⟩ : (⟨a', b', p⟩ : LooseArrow D) ⟶ ⟨a, b, m⟩) = ⟨hl', hr', χc⟩ :=
         huniq ⟨hl', hr', ψ⟩ ⟨LooseArrow.isHomLift_srcTgt_mk (X := ⟨a', b', p⟩)
-          (Y := ⟨a, b, m⟩) hl' hr' ψ, LooseArrow.Hom.ext rfl rfl (by
-            rw [LooseArrow.comp_cell, PseudoDoubleCategory.cast_vcomp]
-            exact hψ)⟩
+          (Y := ⟨a, b, m⟩) hl' hr' ψ,
+          (LooseArrow.mk_comp_mk_eq_mk_iff rfl rfl).mpr hψ⟩
       simpa using LooseArrow.cell_cast_eq_of_eq hχψ
 
 instance IsCartesianCell.isStronglyCartesian {a b c d : D} {m : Loose a b} {n : Loose c d}
@@ -336,35 +333,32 @@ theorem isOpcartesianCell_iff_isStronglyCocartesian {a b c d : D} {m : Loose a b
     obtain ⟨ψ, hψ, huniq⟩ := IsOpcartesianCell.universal_property (α := α) θ hf'.symm hg'.symm
     refine ⟨⟨h, k, ψ⟩,
       ⟨LooseArrow.isHomLift_srcTgt_mk (X := ⟨c, d, n⟩) (Y := ⟨c', d', p⟩) h k ψ, ?_⟩, ?_⟩
-    · exact LooseArrow.Hom.ext hf'.symm hg'.symm (by
-        rw [LooseArrow.comp_cell, PseudoDoubleCategory.cast_vcomp]
-        exact hψ)
+    · exact (LooseArrow.mk_comp_mk_eq_mk_iff hf'.symm hg'.symm).mpr hψ
     · rintro ⟨hl, hr, χ⟩ ⟨hχ₁, hχ₂⟩
       obtain ⟨rfl, rfl⟩ := (LooseArrow.isHomLift_srcTgt_iff h k ⟨hl, hr, χ⟩).mp hχ₁
       have hcomp : vcomp α χ hf'.symm hg'.symm = θ := by
-        have hc := LooseArrow.cell_cast_eq_of_eq hχ₂
-        simpa only [LooseArrow.comp_cell, PseudoDoubleCategory.cast_vcomp] using hc
+        exact (LooseArrow.mk_comp_mk_eq_mk_iff hf'.symm hg'.symm).mp hχ₂
       exact congrArg (LooseArrow.Hom.mk hl hr) (huniq χ hcomp)
   · intro hα
     refine IsOpcartesianCell.mk' α fun {c' d' p h k} θ => ?_
     let φ' : (⟨a, b, m⟩ : LooseArrow.{u, v, w, x} D) ⟶ ⟨c', d', p⟩ := ⟨f ≫ h, g ≫ k, θ⟩
-    have hlift : (PseudoDoubleCategory.srcTgt D).IsHomLift
+    have : (PseudoDoubleCategory.srcTgt D).IsHomLift
         (CategoryTheory.Prod.mkHom f g ≫ CategoryTheory.Prod.mkHom h k) φ' :=
       LooseArrow.isHomLift_srcTgt_mk (X := ⟨a, b, m⟩) (Y := ⟨c', d', p⟩) (f ≫ h) (g ≫ k) θ
     obtain ⟨χ, ⟨hχ₁, hχ₂⟩, huniq⟩ :=
-      @Functor.IsStronglyCocartesian.universal_property' _ _ _ _ _ _ _ _ _ _ _ hα
-        (⟨c', d', p⟩ : LooseArrow.{u, v, w, x} D) (CategoryTheory.Prod.mkHom h k) φ' hlift
+      Functor.IsStronglyCocartesian.universal_property (PseudoDoubleCategory.srcTgt D)
+        (CategoryTheory.Prod.mkHom f g)
+        (⟨f, g, α⟩ : (⟨a, b, m⟩ : LooseArrow D) ⟶ ⟨c, d, n⟩)
+        (CategoryTheory.Prod.mkHom h k) _ rfl φ'
     rcases χ with ⟨hl', hr', χc⟩
     obtain ⟨rfl, rfl⟩ := (LooseArrow.isHomLift_srcTgt_iff h k ⟨hl', hr', χc⟩).mp hχ₁
     refine ⟨χc, ?_, ?_⟩
-    · have hc := LooseArrow.cell_cast_eq_of_eq hχ₂
-      simpa only [LooseArrow.comp_cell, PseudoDoubleCategory.cast_vcomp] using hc
+    · exact (LooseArrow.mk_comp_mk_eq_mk_iff rfl rfl).mp hχ₂
     · intro ψ hψ
       have hχψ : (⟨hl', hr', ψ⟩ : (⟨c, d, n⟩ : LooseArrow D) ⟶ ⟨c', d', p⟩) = ⟨hl', hr', χc⟩ :=
         huniq ⟨hl', hr', ψ⟩ ⟨LooseArrow.isHomLift_srcTgt_mk (X := ⟨c, d, n⟩)
-          (Y := ⟨c', d', p⟩) hl' hr' ψ, LooseArrow.Hom.ext rfl rfl (by
-            rw [LooseArrow.comp_cell, PseudoDoubleCategory.cast_vcomp]
-            exact hψ)⟩
+          (Y := ⟨c', d', p⟩) hl' hr' ψ,
+          (LooseArrow.mk_comp_mk_eq_mk_iff rfl rfl).mpr hψ⟩
       simpa using LooseArrow.cell_cast_eq_of_eq hχψ
 
 /-- A cell `α : Cell m n f g` is opcartesian iff the opposite of `⟨f, g, α⟩` in `(LooseArrow D)ᵒᵖ`
@@ -527,31 +521,6 @@ theorem isIsoCell_iff_isCartesianCell {a b c d : D} {m : Loose a b} {n : Loose c
     IsIsoCell α ↔ IsCartesianCell α :=
   ⟨fun _ => inferInstance, fun _ => IsCartesianCell.isIsoCell_of_isIso α⟩
 
-/-- Bundle a cartesian cell over tight isomorphisms as a `CellIso`. -/
-noncomputable def IsCartesianCell.toCellIso {a b c d : D} {m : Loose a b} {n : Loose c d}
-    {e₁ : a ≅ c} {e₂ : b ≅ d} (α : Cell m n e₁.hom e₂.hom) [IsCartesianCell α] :
-    CellIso m n e₁ e₂ :=
-  letI : IsIsoCell α := IsCartesianCell.isIsoCell_of_isIso α
-  { hom := α
-    inv := (invCell α).cast (IsIso.inv_eq_of_hom_inv_id e₁.hom_inv_id)
-      (IsIso.inv_eq_of_hom_inv_id e₂.hom_inv_id)
-    hom_inv_id := by simp
-    inv_hom_id := by simp }
-
-@[simp]
-theorem IsCartesianCell.toCellIso_hom {a b c d : D} {m : Loose a b} {n : Loose c d}
-    {e₁ : a ≅ c} {e₂ : b ≅ d} (α : Cell m n e₁.hom e₂.hom) [IsCartesianCell α] :
-    (IsCartesianCell.toCellIso α).hom = α := (rfl)
-
-/-- Bundle a cartesian globular cell as a `GlobularIso`. -/
-noncomputable def IsCartesianCell.toGlobularIso {a b : D} {m n : Loose a b} (α : Globular m n)
-    [IsCartesianCell α] : GlobularIso m n :=
-  IsCartesianCell.toCellIso α
-
-@[simp]
-theorem IsCartesianCell.toGlobularIso_hom {a b : D} {m n : Loose a b} (α : Globular m n)
-    [IsCartesianCell α] : (IsCartesianCell.toGlobularIso α).hom = α := (rfl)
-
 /-- The tight composite of two opcartesian cells is opcartesian. -/
 theorem isOpcartesianCell_vcomp_of_eq {a b c d e e' : D} {m : Loose a b} {n : Loose c d}
     {p : Loose e e'} {f : a ⟶ c} {g : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'}
@@ -649,31 +618,6 @@ theorem isIsoCell_iff_isOpcartesianCell {a b c d : D} {m : Loose a b} {n : Loose
     {f : a ⟶ c} {g : b ⟶ d} [IsIso f] [IsIso g] (α : Cell m n f g) :
     IsIsoCell α ↔ IsOpcartesianCell α :=
   ⟨fun _ => inferInstance, fun _ => IsOpcartesianCell.isIsoCell_of_isIso α⟩
-
-/-- Bundle an opcartesian cell over tight isomorphisms as a `CellIso`. -/
-noncomputable def IsOpcartesianCell.toCellIso {a b c d : D} {m : Loose a b} {n : Loose c d}
-    {e₁ : a ≅ c} {e₂ : b ≅ d} (α : Cell m n e₁.hom e₂.hom) [IsOpcartesianCell α] :
-    CellIso m n e₁ e₂ :=
-  letI : IsIsoCell α := IsOpcartesianCell.isIsoCell_of_isIso α
-  { hom := α
-    inv := (invCell α).cast (IsIso.inv_eq_of_hom_inv_id e₁.hom_inv_id)
-      (IsIso.inv_eq_of_hom_inv_id e₂.hom_inv_id)
-    hom_inv_id := by simp
-    inv_hom_id := by simp }
-
-@[simp]
-theorem IsOpcartesianCell.toCellIso_hom {a b c d : D} {m : Loose a b} {n : Loose c d}
-    {e₁ : a ≅ c} {e₂ : b ≅ d} (α : Cell m n e₁.hom e₂.hom) [IsOpcartesianCell α] :
-    (IsOpcartesianCell.toCellIso α).hom = α := (rfl)
-
-/-- Bundle an opcartesian globular cell as a `GlobularIso`. -/
-noncomputable def IsOpcartesianCell.toGlobularIso {a b : D} {m n : Loose a b} (α : Globular m n)
-    [IsOpcartesianCell α] : GlobularIso m n :=
-  IsOpcartesianCell.toCellIso α
-
-@[simp]
-theorem IsOpcartesianCell.toGlobularIso_hom {a b : D} {m n : Loose a b} (α : Globular m n)
-    [IsOpcartesianCell α] : (IsOpcartesianCell.toGlobularIso α).hom = α := (rfl)
 
 end CompositionAndIso
 

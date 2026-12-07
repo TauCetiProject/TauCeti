@@ -97,14 +97,6 @@ theorem ext {a b c d : D} {f : a ⟶ c} {n : Loose c d} {g : b ⟶ d}
   funext a' b' p h k f' g' θ hf hg
   exact (hu₁ θ hf hg (lift₂ θ hf hg) (hv₂ θ hf hg)).symm
 
-/-- Right cancellation for tight composition with the universal cell of a restriction. -/
-theorem vcomp_ext {a b c d a' b' : D} {f : a ⟶ c} {n : Loose c d} {g : b ⟶ d}
-    (R : Restriction f n g) {p : Loose a' b'} {h : a' ⟶ a} {k : b' ⟶ b}
-    {f' : a' ⟶ c} {g' : b' ⟶ d} {φ ψ : Cell p R.loose h k}
-    (hf : h ≫ f = f' := by cat_disch) (hg : k ≫ g = g' := by cat_disch)
-    (heq : vcomp φ R.cell hf hg = vcomp ψ R.cell hf hg) : φ = ψ :=
-  (R.lift_unique _ hf hg φ heq).trans (R.lift_unique _ hf hg ψ rfl).symm
-
 @[simp]
 theorem lift_vcomp_self {a b c d a' b' : D} {f : a ⟶ c} {n : Loose c d} {g : b ⟶ d}
     (R : Restriction f n g) {p : Loose a' b'} {h : a' ⟶ a} {k : b' ⟶ b}
@@ -163,6 +155,14 @@ theorem ofIsCartesianCell_cell {a b c d : D} {f : a ⟶ c} {n : Loose c d} {g : 
     {m : Loose a b} (α : Cell m n f g) [IsCartesianCell α] :
     (ofIsCartesianCell α).cell = α := (rfl)
 
+@[simp]
+theorem ofIsCartesianCell_lift {a b c d a' b' : D}
+    {f : a ⟶ c} {n : Loose c d} {g : b ⟶ d} {m : Loose a b}
+    (α : Cell m n f g) [IsCartesianCell α]
+    {p : Loose a' b'} {h : a' ⟶ a} {k : b' ⟶ b} {f' : a' ⟶ c} {g' : b' ⟶ d}
+    (θ : Cell p n f' g') (hf : h ≫ f = f') (hg : k ≫ g = g') :
+    (ofIsCartesianCell α).lift θ hf hg = IsCartesianCell.lift α θ hf hg := (rfl)
+
 /-- Transport a restriction along equalities of its tight frames.
 Its body is exposed so the restricted loose arrow retains its definitional type. -/
 @[expose]
@@ -192,6 +192,16 @@ theorem cast_loose {a b c d : D} {f f' : a ⟶ c} {n : Loose c d} {g g' : b ⟶ 
 theorem cast_cell {a b c d : D} {f f' : a ⟶ c} {n : Loose c d} {g g' : b ⟶ d}
     (R : Restriction f n g) (hf : f = f') (hg : g = g') :
     (R.cast hf hg).cell = R.cell.cast hf hg := (rfl)
+
+@[simp]
+theorem cast_lift {a b c d a' b' : D}
+    {f f' : a ⟶ c} {n : Loose c d} {g g' : b ⟶ d}
+    (R : Restriction f n g) (hf : f = f') (hg : g = g')
+    {p : Loose a' b'} {h : a' ⟶ a} {k : b' ⟶ b} {f'' : a' ⟶ c} {g'' : b' ⟶ d}
+    (θ : Cell p n f'' g'')
+    (hf' : h ≫ f' = f'') (hg' : k ≫ g' = g'') :
+    (R.cast hf hg).lift θ hf' hg' =
+      R.lift θ (by rw [hf, ← hf']) (by rw [hg, ← hg']) := (rfl)
 
 end Restriction
 
@@ -240,14 +250,6 @@ theorem ext {a b c d : D} {f : a ⟶ c} {m : Loose a b} {g : b ⟶ d}
   congr
   funext c' d' p h k f' g' θ hf hg
   exact (hu₁ θ hf hg (desc₂ θ hf hg) (hv₂ θ hf hg)).symm
-
-/-- Left cancellation for tight composition with the universal cell of an extension. -/
-theorem vcomp_ext {a b c d c' d' : D} {f : a ⟶ c} {m : Loose a b} {g : b ⟶ d}
-    (E : Extension f m g) {p : Loose c' d'} {h : c ⟶ c'} {k : d ⟶ d'}
-    {f' : a ⟶ c'} {g' : b ⟶ d'} {φ ψ : Cell E.loose p h k}
-    (hf : f ≫ h = f' := by cat_disch) (hg : g ≫ k = g' := by cat_disch)
-    (heq : vcomp E.cell φ hf hg = vcomp E.cell ψ hf hg) : φ = ψ :=
-  (E.desc_unique _ hf hg φ heq).trans (E.desc_unique _ hf hg ψ rfl).symm
 
 @[simp]
 theorem desc_vcomp_self {a b c d c' d' : D} {f : a ⟶ c} {m : Loose a b} {g : b ⟶ d}
@@ -307,6 +309,14 @@ theorem ofIsOpcartesianCell_cell {a b c d : D} {f : a ⟶ c} {m : Loose a b} {g 
     {n : Loose c d} (α : Cell m n f g) [IsOpcartesianCell α] :
     (ofIsOpcartesianCell α).cell = α := (rfl)
 
+@[simp]
+theorem ofIsOpcartesianCell_desc {a b c d c' d' : D}
+    {f : a ⟶ c} {m : Loose a b} {g : b ⟶ d} {n : Loose c d}
+    (α : Cell m n f g) [IsOpcartesianCell α]
+    {p : Loose c' d'} {h : c ⟶ c'} {k : d ⟶ d'} {f' : a ⟶ c'} {g' : b ⟶ d'}
+    (θ : Cell m p f' g') (hf : f ≫ h = f') (hg : g ≫ k = g') :
+    (ofIsOpcartesianCell α).desc θ hf hg = IsOpcartesianCell.desc α θ hf hg := (rfl)
+
 /-- Transport an extension along equalities of its tight frames.
 Its body is exposed so the extended loose arrow retains its definitional type. -/
 @[expose]
@@ -337,6 +347,16 @@ theorem cast_cell {a b c d : D} {f f' : a ⟶ c} {m : Loose a b} {g g' : b ⟶ d
     (E : Extension f m g) (hf : f = f') (hg : g = g') :
     (E.cast hf hg).cell = E.cell.cast hf hg := (rfl)
 
+@[simp]
+theorem cast_desc {a b c d c' d' : D}
+    {f f' : a ⟶ c} {m : Loose a b} {g g' : b ⟶ d}
+    (E : Extension f m g) (hf : f = f') (hg : g = g')
+    {p : Loose c' d'} {h : c ⟶ c'} {k : d ⟶ d'} {f'' : a ⟶ c'} {g'' : b ⟶ d'}
+    (θ : Cell m p f'' g'')
+    (hf' : f' ≫ h = f'') (hg' : g' ≫ k = g'') :
+    (E.cast hf hg).desc θ hf' hg' =
+      E.desc θ (by rw [hf, ← hf']) (by rw [hg, ← hg']) := (rfl)
+
 end Extension
 
 /-- An extension of `m` along `(f, g)` exists iff `m` admits an opcartesian cell with frames
@@ -365,7 +385,7 @@ theorem lift_self {a b c d : D} {f : a ⟶ c} {n : Loose c d} {g : b ⟶ d}
   (R.lift_unique R.cell hf hg (cellId R.loose) (PseudoDoubleCategory.id_vcomp R.cell)).symm
 
 /-- Tight composition with a lift factors as a single lift. -/
-theorem lift_vcomp_lift {a b c d a' b' a'' b'' : D}
+theorem vcomp_lift {a b c d a' b' a'' b'' : D}
     {f : a ⟶ c} {n : Loose c d} {g : b ⟶ d} (R : Restriction f n g)
     {p : Loose a' b'} {q : Loose a'' b''}
     {h : a' ⟶ a} {k : b' ⟶ b} {f' : a' ⟶ c} {g' : b' ⟶ d}
@@ -389,13 +409,13 @@ def uniqueUpToIso {a b c d : D} {f : a ⟶ c} {n : Loose c d} {g : b ⟶ d}
   hom := R₂.lift R₁.cell
   inv := R₁.lift R₂.cell
   hom_inv_id := by
-    refine R₁.vcomp_ext (Category.id_comp f) (Category.id_comp g) ?_
+    refine IsCartesianCell.vcomp_ext R₁.cell (Category.id_comp f) (Category.id_comp g) ?_
     rw [PseudoDoubleCategory.vcomp_assoc (R₂.lift R₁.cell) (R₁.lift R₂.cell) R₁.cell
       (Category.id_comp _) (Category.id_comp _) (Category.id_comp _) (Category.id_comp _)
       (Category.id_comp _) (Category.id_comp _) (Category.id_comp _) (Category.id_comp _)]
     simp
   inv_hom_id := by
-    refine R₂.vcomp_ext (Category.id_comp f) (Category.id_comp g) ?_
+    refine IsCartesianCell.vcomp_ext R₂.cell (Category.id_comp f) (Category.id_comp g) ?_
     rw [PseudoDoubleCategory.vcomp_assoc (R₁.lift R₂.cell) (R₂.lift R₁.cell) R₂.cell
       (Category.id_comp _) (Category.id_comp _) (Category.id_comp _) (Category.id_comp _)
       (Category.id_comp _) (Category.id_comp _) (Category.id_comp _) (Category.id_comp _)]
@@ -435,7 +455,7 @@ theorem uniqueUpToIso_trans {a b c d : D} {f : a ⟶ c} {n : Loose c d} {g : b �
     (R₁.uniqueUpToIso R₂).trans (R₂.uniqueUpToIso R₃) = R₁.uniqueUpToIso R₃ := by
   apply CellIso.ext_hom
   simp only [CellIso.trans_hom, Iso.refl_hom, uniqueUpToIso_hom]
-  rw [R₃.lift_vcomp_lift (R₂.lift R₁.cell) R₂.cell (Category.id_comp f) (Category.id_comp g)
+  rw [R₃.vcomp_lift (R₂.lift R₁.cell) R₂.cell (Category.id_comp f) (Category.id_comp g)
     (Category.id_comp _) (Category.id_comp _) (Category.id_comp f) (Category.id_comp g)
     (Category.id_comp f) (Category.id_comp g), R₂.lift_vcomp]
 
@@ -514,8 +534,8 @@ theorem id_lift {c d a' b' : D} (n : Loose c d) {p : Loose a' b'}
   have hf' : h = f' := by rw [← hf, Category.comp_id]
   have hg' : k = g' := by rw [← hg, Category.comp_id]
   subst hf' hg'
-  simp [Restriction.id]
-  rfl
+  simp only [Restriction.id, ofCellIso, CellIso.refl_inv,
+    PseudoDoubleCategory.vcomp_id, Cell.cast_rfl]
 
 /-- A restriction along tight isomorphisms gives an invertible cell. -/
 def toCellIso {a b c d : D} {e₁ : a ≅ c} {e₂ : b ≅ d} {n : Loose c d}
@@ -523,7 +543,7 @@ def toCellIso {a b c d : D} {e₁ : a ≅ c} {e₂ : b ≅ d} {n : Loose c d}
   hom := R.cell
   inv := R.lift (cellId n) e₁.inv_hom_id e₂.inv_hom_id
   hom_inv_id := by
-    refine R.vcomp_ext (Category.id_comp e₁.hom) (Category.id_comp e₂.hom) ?_
+    refine IsCartesianCell.vcomp_ext R.cell (Category.id_comp e₁.hom) (Category.id_comp e₂.hom) ?_
     rw [PseudoDoubleCategory.vcomp_assoc R.cell (R.lift (cellId n) e₁.inv_hom_id e₂.inv_hom_id)
       R.cell (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b) (f₂₃ := 𝟙 c) (g₂₃ := 𝟙 d)
       (f₁₂₃ := e₁.hom) (g₁₂₃ := e₂.hom), R.lift_vcomp]
@@ -661,7 +681,7 @@ theorem desc_self {a b c d : D} {f : a ⟶ c} {m : Loose a b} {g : b ⟶ d}
   (E.desc_unique E.cell hf hg (cellId E.loose) (PseudoDoubleCategory.vcomp_id E.cell)).symm
 
 /-- Tight composition with a desc factors as a single desc. -/
-theorem vcomp_desc_desc {a b c d c' d' c'' d'' : D}
+theorem desc_vcomp {a b c d c' d' c'' d'' : D}
     {f : a ⟶ c} {m : Loose a b} {g : b ⟶ d} (E : Extension f m g)
     {p : Loose c' d'} {q : Loose c'' d''}
     {h : c ⟶ c'} {k : d ⟶ d'} {f' : a ⟶ c'} {g' : b ⟶ d'}
@@ -685,13 +705,13 @@ def uniqueUpToIso {a b c d : D} {f : a ⟶ c} {m : Loose a b} {g : b ⟶ d}
   hom := E₁.desc E₂.cell
   inv := E₂.desc E₁.cell
   hom_inv_id := by
-    refine E₁.vcomp_ext (Category.comp_id f) (Category.comp_id g) ?_
+    refine IsOpcartesianCell.vcomp_ext E₁.cell (Category.comp_id f) (Category.comp_id g) ?_
     rw [← PseudoDoubleCategory.vcomp_assoc E₁.cell (E₁.desc E₂.cell) (E₂.desc E₁.cell)
       (Category.comp_id _) (Category.comp_id _) (Category.id_comp _) (Category.id_comp _)
       (Category.comp_id _) (Category.comp_id _) (Category.comp_id _) (Category.comp_id _)]
     simp
   inv_hom_id := by
-    refine E₂.vcomp_ext (Category.comp_id f) (Category.comp_id g) ?_
+    refine IsOpcartesianCell.vcomp_ext E₂.cell (Category.comp_id f) (Category.comp_id g) ?_
     rw [← PseudoDoubleCategory.vcomp_assoc E₂.cell (E₂.desc E₁.cell) (E₁.desc E₂.cell)
       (Category.comp_id _) (Category.comp_id _) (Category.id_comp _) (Category.id_comp _)
       (Category.comp_id _) (Category.comp_id _) (Category.comp_id _) (Category.comp_id _)]
@@ -731,7 +751,7 @@ theorem uniqueUpToIso_trans {a b c d : D} {f : a ⟶ c} {m : Loose a b} {g : b �
     (E₁.uniqueUpToIso E₂).trans (E₂.uniqueUpToIso E₃) = E₁.uniqueUpToIso E₃ := by
   apply CellIso.ext_hom
   simp only [CellIso.trans_hom, Iso.refl_hom, uniqueUpToIso_hom]
-  rw [E₁.vcomp_desc_desc E₂.cell (E₂.desc E₃.cell) (Category.comp_id f) (Category.comp_id g)
+  rw [E₁.desc_vcomp E₂.cell (E₂.desc E₃.cell) (Category.comp_id f) (Category.comp_id g)
     (Category.id_comp _) (Category.id_comp _) (Category.comp_id f) (Category.comp_id g)
     (Category.comp_id f) (Category.comp_id g), E₂.vcomp_desc]
 
@@ -810,8 +830,8 @@ theorem id_desc {a b c' d' : D} (m : Loose a b) {p : Loose c' d'}
   have hf' : h = f' := by rw [← hf, Category.id_comp]
   have hg' : k = g' := by rw [← hg, Category.id_comp]
   subst hf' hg'
-  simp [Extension.id]
-  rfl
+  simp only [Extension.id, ofCellIso, CellIso.refl_inv,
+    PseudoDoubleCategory.id_vcomp, Cell.cast_rfl]
 
 /-- An extension along tight isomorphisms gives an invertible cell. -/
 def toCellIso {a b c d : D} {e₁ : a ≅ c} {e₂ : b ≅ d} {m : Loose a b}
@@ -820,7 +840,7 @@ def toCellIso {a b c d : D} {e₁ : a ≅ c} {e₂ : b ≅ d} {m : Loose a b}
   inv := E.desc (cellId m) e₁.hom_inv_id e₂.hom_inv_id
   hom_inv_id := E.vcomp_desc (cellId m) e₁.hom_inv_id e₂.hom_inv_id
   inv_hom_id := by
-    refine E.vcomp_ext (Category.comp_id e₁.hom) (Category.comp_id e₂.hom) ?_
+    refine IsOpcartesianCell.vcomp_ext E.cell (Category.comp_id e₁.hom) (Category.comp_id e₂.hom) ?_
     rw [← PseudoDoubleCategory.vcomp_assoc E.cell (E.desc (cellId m) e₁.hom_inv_id e₂.hom_inv_id)
       E.cell (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b) (f₂₃ := 𝟙 c) (g₂₃ := 𝟙 d)
       (f₁₂₃ := e₁.hom) (g₁₂₃ := e₂.hom), E.vcomp_desc]
