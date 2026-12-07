@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.LocallyConvex.SeparatingDual
+public import TauCeti.Analysis.Convex.AffineOn
 public import TauCeti.GroupTheory.Amenable.Basic
 public import TauCeti.Topology.Algebra.Group.UCB.Orbit
 
@@ -14,7 +15,8 @@ public import TauCeti.Topology.Algebra.Group.UCB.Orbit
 
 Let a topological group `G` act on a compact convex subset `K` of a real vector space `E` with a
 topology, with the action map `G × K → K` jointly continuous. A function `a : K → ℝ` is *affine*
-when `a (s • y + t • z) = s * a y + t * a z` for all `y, z ∈ K` and `s, t ≥ 0` with `s + t = 1`.
+when `a (s • y + t • z) = s * a y + t * a z` for all `y, z ∈ K` and `s, t ≥ 0` with `s + t = 1`
+(`TauCeti.IsAffineOn`).
 
 For a mean `m` on `UCB G` and a point `x₀ ∈ K`, some point `x ∈ K` is a barycenter of the orbit
 of `x₀` with respect to `m`: every continuous affine `a : K → ℝ` satisfies
@@ -59,13 +61,6 @@ namespace TauCeti
 variable {G E : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] {K : Set E}
 
-/-- A real function `a` on a convex set `K` is *affine* if it preserves convex combinations of two
-points: `a (s • y + t • z) = s * a y + t * a z` for all `y, z ∈ K` and `s, t ≥ 0` with
-`s + t = 1`. -/
-def IsAffineOn (hKc : Convex ℝ K) (a : K → ℝ) : Prop :=
-  ∀ (y z : K) (s t : ℝ) (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t = 1),
-    a ⟨s • (y : E) + t • (z : E), hKc y.property z.property hs ht hst⟩ = s * a y + t * a z
-
 namespace Mean
 
 /-- **Barycenters of orbits.** Let `G` act jointly continuously on a compact convex set `K`. For a
@@ -95,7 +90,7 @@ theorem exists_forall_apply_compOrbitAlgHom_eq [CompactSpace K] (hKc : Convex �
   have hconv : Convex ℝ (Set.range A) := by
     rintro _ ⟨y, rfl⟩ _ ⟨z, rfl⟩ s t hs ht hst
     exact ⟨⟨_, hKc y.property z.property hs ht hst⟩,
-      funext fun i => i.val.property y z s t hs ht hst⟩
+      funext fun i => isAffineOn_iff.1 i.val.property y z s t hs ht hst⟩
   have hclosed : IsClosed (Set.range A) :=
     (isCompact_range (continuous_pi fun i => i.val.val.continuous)).isClosed
   obtain ⟨f, c, hfv, hfA⟩ := geometric_hahn_banach_point_closed hconv hclosed hv
@@ -135,12 +130,9 @@ theorem exists_forall_smul_eq_of_amenable [Amenable G] [SeparatingDual ℝ E] (h
   refine ⟨x, fun h => Subtype.ext <| (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun φ => ?_⟩
   -- Both `φ` and `y ↦ φ (h • y)` are continuous affine functions on `K`.
   let a : C(K, ℝ) := ⟨fun y => φ y, by fun_prop⟩
-  have ha : IsAffineOn hKc a := by
-    intro y z s t _ _ _
-    simp [a]
+  have ha : IsAffineOn hKc a := (φ : E →ₗ[ℝ] ℝ).isAffineOn hKc
   let ah : C(K, ℝ) := a.comp (Homeomorph.smul h : K ≃ₜ K).toContinuousMap
-  have hah : IsAffineOn hKc ah := by
-    intro y z s t hs ht hst
+  have hah : IsAffineOn hKc ah := isAffineOn_iff.2 fun y z s t hs ht hst => by
     simp [ah, a, haff h y z s t hs ht hst]
   -- The orbit function of `y ↦ φ (h • y)` is a left translate of that of `φ`.
   have htr : UCB.compOrbitAlgHom ⟨y₀, hy₀⟩ ah =
