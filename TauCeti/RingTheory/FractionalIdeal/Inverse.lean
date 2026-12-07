@@ -62,7 +62,6 @@ theorem mul_inv_of_isUnit (I : FractionalIdeal R⁰ K) {J : FractionalIdeal R⁰
     calc
       (J⁻¹ * I⁻¹) * (J * I) = (J * J⁻¹) * (I * I⁻¹) := by ac_rfl
       _ = I * I⁻¹ := by rw [hcancel, one_mul]
-      -- `I⁻¹` is `1 / I` by definition (`FractionalIdeal.inv_eq`).
       _ ≤ 1 := mul_one_div_le_one
 
 /-- The product of an element of `I⁻¹` and an element of `I` lies in the unit fractional ideal
