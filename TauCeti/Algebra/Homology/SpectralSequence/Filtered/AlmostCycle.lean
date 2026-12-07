@@ -435,76 +435,55 @@ section FirstPage
 
 /-- The image of an almost cycle of depth `1` in the graded piece `F^s/F^{s+1}`. -/
 def toGr (s : ℤ) (n : ℕ) : 𝓕.almostCycles 1 s n →ₗ[R] (𝓕.gr s).X n :=
-  Submodule.mkQ _ ∘ₗ Submodule.inclusion fun _ hx ↦ 𝓕.mem_F_of_mem_almostCycles hx
+  𝓕.toQuotientX (b := s + 1) fun _ hx ↦ 𝓕.mem_F_of_mem_almostCycles hx
 
 theorem toGr_apply (s : ℤ) (n : ℕ) (x : 𝓕.almostCycles 1 s n) :
     𝓕.toGr s n x = (Submodule.Quotient.mk ⟨x, 𝓕.mem_F_of_mem_almostCycles x.property⟩ :
       𝓕.QuotientX s (s + 1) n) :=
-  (rfl)
+  𝓕.toQuotientX_apply _ x
 
 /-- The image of an almost cycle of depth `1` in `F^s/F^{s+1}` is a cycle. -/
 theorem d_toGr (s : ℤ) (n : ℕ) (x : 𝓕.almostCycles 1 s n) :
-    (𝓕.gr s).d n (n + 1) (𝓕.toGr s n x) = 0 := by
-  rw [toGr_apply, quotient_d_mk, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
-    Submodule.coe_subtype, coe_restrictD_apply]
-  exact 𝓕.d_mem_F_of_mem_almostCycles x.property
+    (𝓕.gr s).d n (n + 1) (𝓕.toGr s n x) = 0 :=
+  𝓕.d_toQuotientX _ (fun _ hx ↦ 𝓕.d_mem_F_of_mem_almostCycles hx) x
 
 /-- The cohomology class in `Hⁿ(F^s/F^{s+1})` of the image of an almost cycle of depth `1`. -/
 def toFirstPage (s : ℤ) (n : ℕ) : 𝓕.almostCycles 1 s n →ₗ[R] 𝓕.firstPage s n :=
-  (𝓕.gr s).moduleCatHomologyClass (CochainComplex.next ℕ n) (𝓕.toGr s n) (𝓕.d_toGr s n)
+  𝓕.quotientHomologyClass (fun _ hx ↦ 𝓕.mem_F_of_mem_almostCycles hx)
+    fun _ hx ↦ 𝓕.d_mem_F_of_mem_almostCycles hx
 
 theorem toFirstPage_apply (s : ℤ) (n : ℕ) (x : 𝓕.almostCycles 1 s n) :
     𝓕.toFirstPage s n x = (𝓕.gr s).homologyπ n
       ((𝓕.gr s).moduleCatCyclesMk (𝓕.toGr s n x) (n + 1) (CochainComplex.next ℕ n)
         (𝓕.d_toGr s n x)) :=
-  (𝓕.gr s).moduleCatHomologyClass_apply _ _ _ x
+  𝓕.quotientHomologyClass_apply _ _ x
 
-theorem toFirstPage_surjective (s : ℤ) (n : ℕ) : Function.Surjective (𝓕.toFirstPage s n) := by
-  refine (𝓕.gr s).moduleCatHomologyClass_surjective _ _ _ fun y hy ↦ ?_
-  obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ y
-  -- A cycle of `F^s/F^{s+1}` is the image of `x ∈ F^s` with `dx ∈ F^{s+1}`.
-  rw [Submodule.mkQ_apply, quotient_d_mk, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
-    Submodule.coe_subtype, coe_restrictD_apply] at hy
-  exact ⟨⟨x, 𝓕.mem_almostCycles_iff.2 ⟨x.property, hy⟩⟩, rfl⟩
+theorem toFirstPage_surjective (s : ℤ) (n : ℕ) : Function.Surjective (𝓕.toFirstPage s n) :=
+  𝓕.quotientHomologyClass_surjective _ _ fun _ hx hdx ↦ 𝓕.mem_almostCycles_iff.2 ⟨hx, hdx⟩
 
 /-- An almost cycle of depth `1` has zero class in `Hⁿ(F^s/F^{s+1})` exactly when it vanishes on
 page `1`, that is, when it lies in `F^{s+1} + d F^s`. -/
 theorem toFirstPage_eq_zero_iff {s : ℤ} {n : ℕ} (x : 𝓕.almostCycles 1 s n) :
     𝓕.toFirstPage s n x = 0 ↔
       (x : K.X n) ∈ 𝓕.almostCycles 0 (s + 1) n ⊔ 𝓕.almostBoundaries 0 s n := by
-  have hx : 𝓕.toGr s n x = 0 ↔ (x : K.X n) ∈ 𝓕.F (s + 1) n := by
-    rw [toGr_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.coe_subtype]
   rw [𝓕.almostCycles_eq_F_of_nonpos le_rfl]
   cases n with
   | zero =>
-    -- No differential enters degree `0`: `x` must vanish in `F^s/F^{s+1}`.
-    rw [toFirstPage, (𝓕.gr s).moduleCatHomologyClass_eq_zero_iff _ _ _ CochainComplex.prev_nat_zero,
-      almostBoundaries_zero, sup_bot_eq, ← hx]
-    have hd (y : (𝓕.gr s).X 0) : (𝓕.gr s).d 0 0 y = 0 := by
-      rw [(𝓕.gr s).shape 0 0 (by simp)]
-      simp
-    simp only [hd, exists_const]
-    exact eq_comm
+    rw [toFirstPage, quotientHomologyClass_eq_zero_iff_mem_F, almostBoundaries_zero, sup_bot_eq]
   | succ n =>
-    rw [toFirstPage, (𝓕.gr s).moduleCatHomologyClass_eq_zero_iff _ _ _
-      (CochainComplex.prev_nat_succ n)]
+    rw [toFirstPage, quotientHomologyClass_eq_zero_iff_exists_sub_d_mem]
     constructor
-    · -- `x - d w ∈ F^{s+1}` for some `w ∈ F^s`.
-      rintro ⟨y, hy⟩
-      obtain ⟨w, rfl⟩ := Submodule.mkQ_surjective _ y
-      rw [Submodule.mkQ_apply, quotient_d_mk, toGr_apply, quotientX_mk_eq_mk_iff,
-        coe_restrictD_apply] at hy
-      refine Submodule.mem_sup.2 ⟨_, neg_mem hy, _, ⟨w, ?_, rfl⟩, by simp⟩
-      rw [sub_zero, 𝓕.almostCycles_eq_F_of_nonpos le_rfl]
-      exact w.property
+    · -- `x = (x - dw) + dw` with `x - dw ∈ F^{s+1}` and `w ∈ F^s`.
+      rintro ⟨w, hw, hxw⟩
+      refine Submodule.mem_sup.2 ⟨_, hxw, _, (𝓕.mem_almostBoundaries_succ_iff).2 ⟨w, ?_, rfl⟩,
+        sub_add_cancel _ _⟩
+      rwa [sub_zero, 𝓕.almostCycles_eq_F_of_nonpos le_rfl]
     · intro h
       obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.1 h
       obtain ⟨w, hw, rfl⟩ := (𝓕.mem_almostBoundaries_succ_iff).1 hb
       rw [sub_zero, 𝓕.almostCycles_eq_F_of_nonpos le_rfl] at hw
-      refine ⟨Submodule.Quotient.mk ⟨w, hw⟩, ?_⟩
-      rw [quotient_d_mk, toGr_apply, quotientX_mk_eq_mk_iff, coe_restrictD_apply, ← hab,
-        sub_add_cancel_right]
-      exact neg_mem ha
+      refine ⟨w, hw, ?_⟩
+      rwa [← hab, add_sub_cancel_right]
 
 /-- **The first page** is the cohomology of the graded pieces: the image in `F^s/F^{s+1}` of an
 almost cycle of depth `1` induces an isomorphism `E₁^{s,n} ≅ Hⁿ(F^s K / F^{s+1} K)`. -/

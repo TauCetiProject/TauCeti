@@ -13,7 +13,7 @@ public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Indexing
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Page
 
 /-!
-# The almost-cycle pages are the pages of the spectral sequence of the filtration
+# The objects of the almost-cycle pages are those of the spectral sequence of the filtration
 
 Let `K` be an `ℕ`-indexed cochain complex of modules over a commutative ring `R` with a decreasing
 filtration `F^s K` by subcomplexes (`CochainComplex.SubmoduleFiltration`). Its pages were built in
@@ -22,9 +22,10 @@ filtration `F^s K` by subcomplexes (`CochainComplex.SubmoduleFiltration`). Its p
 `E_r^{s,n} = Z_r^{s,n} / (Z_{r-1}^{s+1,n} + B_{r-1}^{s,n})`
 (`CochainComplex.SubmoduleFiltration.page`),
 
-so that products of representatives can be checked elementwise. This file identifies them with the
-pages of the spectral sequence of the filtration in the sense of `CochainComplex.spectralSequence`,
-on which the convergence and naturality theorems of Tau Ceti's filtered complexes are proved.
+so that products of representatives can be checked elementwise. This file identifies their objects
+with those of the pages of the spectral sequence of the filtration in the sense of
+`CochainComplex.spectralSequence`, on which the convergence and naturality theorems of Tau Ceti's
+filtered complexes are proved.
 
 * **The almost-cycle page between two cohomology groups.** For `r ≥ 1`, sending an almost cycle
   `x ∈ Z_r^{s,n}` to its class in `Hⁿ(F^s/F^{s+r})` is onto, and its class on page `r` only depends
@@ -85,126 +86,41 @@ namespace SubmoduleFiltration
 
 variable {K : CochainComplex (ModuleCat.{v} R) ℕ} (𝓕 : SubmoduleFiltration K)
 
-/-! ### Classes in the cohomology of the quotient complexes -/
-
-section QuotientHomology
-
-variable {a b : ℤ} {n : ℕ} {S : Submodule R (K.X n)} (hS : S ≤ 𝓕.F a n)
-  (hd : ∀ x ∈ S, (K.d n (n + 1)).hom x ∈ 𝓕.F b (n + 1))
-
-/-- The image in `(F^a/F^b)ⁿ` of an element of a submodule `S ≤ F^a Kⁿ`. -/
-def toQuotientX : S →ₗ[R] (𝓕.quotient a b).X n :=
-  Submodule.mkQ _ ∘ₗ Submodule.inclusion hS
-
-theorem toQuotientX_apply (x : S) :
-    𝓕.toQuotientX hS x =
-      (Submodule.Quotient.mk ⟨x, hS x.property⟩ : 𝓕.QuotientX a b n) :=
-  (rfl)
-
-include hd in
-/-- The image in `F^a/F^b` of an element `x ∈ F^a` with `dx ∈ F^b` is a cycle. -/
-theorem d_toQuotientX (x : S) :
-    (𝓕.quotient a b).d n (n + 1) (𝓕.toQuotientX hS x) = 0 := by
-  rw [toQuotientX_apply, quotient_d_mk, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
-    Submodule.coe_subtype, coe_restrictD_apply]
-  exact hd x x.property
-
-/-- The cohomology class in `Hⁿ(F^a/F^b)` of the image of an element `x` of a submodule
-`S ≤ F^a Kⁿ` all of whose elements have their differential in `F^b`. -/
-def quotientHomologyClass : S →ₗ[R] (𝓕.quotient a b).homology n :=
-  (𝓕.quotient a b).moduleCatHomologyClass (CochainComplex.next ℕ n) (𝓕.toQuotientX hS)
-    (𝓕.d_toQuotientX hS hd)
-
-/-- The class of `x` is the cohomology class of the cycle of `F^a/F^b` given by the image of `x`. -/
-theorem quotientHomologyClass_apply (x : S) :
-    𝓕.quotientHomologyClass hS hd x =
-      (𝓕.quotient a b).homologyπ n ((𝓕.quotient a b).moduleCatCyclesMk (𝓕.toQuotientX hS x)
-        (n + 1) (CochainComplex.next ℕ n) (𝓕.d_toQuotientX hS hd x)) :=
-  (𝓕.quotient a b).moduleCatHomologyClass_apply _ _ _ x
-
-/-- Every class of `Hⁿ(F^a/F^b)` is the class of an element of `S` as soon as `S` contains every
-`x ∈ F^a` with `dx ∈ F^b`. -/
-theorem quotientHomologyClass_surjective
-    (hS' : ∀ x ∈ 𝓕.F a n, (K.d n (n + 1)).hom x ∈ 𝓕.F b (n + 1) → x ∈ S) :
-    Function.Surjective (𝓕.quotientHomologyClass hS hd) := by
-  refine (𝓕.quotient a b).moduleCatHomologyClass_surjective _ _ _ fun y hy ↦ ?_
-  obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ y
-  rw [Submodule.mkQ_apply, quotient_d_mk, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
-    Submodule.coe_subtype, coe_restrictD_apply] at hy
-  exact ⟨⟨x, hS' x x.property hy⟩, rfl⟩
-
-/-- In degree `0` the class of `x` vanishes exactly when `x ∈ F^b`. -/
-theorem quotientHomologyClass_eq_zero_iff_zero {S : Submodule R (K.X 0)} (hS : S ≤ 𝓕.F a 0)
-    (hd : ∀ x ∈ S, (K.d 0 (0 + 1)).hom x ∈ 𝓕.F b (0 + 1)) (x : S) :
-    𝓕.quotientHomologyClass hS hd x = 0 ↔ (x : K.X 0) ∈ 𝓕.F b 0 := by
-  rw [quotientHomologyClass,
-    (𝓕.quotient a b).moduleCatHomologyClass_eq_zero_iff _ _ _ CochainComplex.prev_nat_zero]
-  have hd0 (y : (𝓕.quotient a b).X 0) : (𝓕.quotient a b).d 0 0 y = 0 := by
-    rw [(𝓕.quotient a b).shape 0 0 (by simp)]
-    simp
-  simp only [hd0, exists_const]
-  rw [eq_comm, toQuotientX_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
-    Submodule.coe_subtype]
-
-/-- In degree `n + 1` the class of `x` vanishes exactly when `x - dw ∈ F^b` for some `w ∈ F^a`. -/
-theorem quotientHomologyClass_eq_zero_iff_succ {m : ℕ} {S : Submodule R (K.X (m + 1))}
-    (hS : S ≤ 𝓕.F a (m + 1)) (hd : ∀ x ∈ S, (K.d (m + 1) (m + 1 + 1)).hom x ∈ 𝓕.F b (m + 1 + 1))
-    (x : S) :
-    𝓕.quotientHomologyClass hS hd x = 0 ↔
-      ∃ w ∈ 𝓕.F a m, (x : K.X (m + 1)) - (K.d m (m + 1)).hom w ∈ 𝓕.F b (m + 1) := by
-  rw [quotientHomologyClass,
-    (𝓕.quotient a b).moduleCatHomologyClass_eq_zero_iff _ _ _ (CochainComplex.prev_nat_succ m)]
-  constructor
-  · rintro ⟨y, hy⟩
-    obtain ⟨w, rfl⟩ := Submodule.mkQ_surjective _ y
-    rw [Submodule.mkQ_apply, quotient_d_mk, toQuotientX_apply, quotientX_mk_eq_mk_iff,
-      coe_restrictD_apply] at hy
-    refine ⟨w, w.property, ?_⟩
-    rw [← neg_sub]
-    exact neg_mem hy
-  · rintro ⟨w, hw, hxw⟩
-    refine ⟨Submodule.Quotient.mk ⟨w, hw⟩, ?_⟩
-    rw [quotient_d_mk, toQuotientX_apply, quotientX_mk_eq_mk_iff, coe_restrictD_apply, ← neg_sub]
-    exact neg_mem hxw
-
-/-- The map `Hⁿ(F^a/F^b) → Hⁿ(F^{a'}/F^{b'})` induced by the inclusions sends the class of `x` to
-the class of `x`. -/
-theorem homologyMap_quotientMap_quotientHomologyClass {a' b' : ℤ} (ha : a' ≤ a) (hb : b' ≤ b)
-    {S' : Submodule R (K.X n)} (hS' : S' ≤ 𝓕.F a' n)
-    (hd' : ∀ x ∈ S', (K.d n (n + 1)).hom x ∈ 𝓕.F b' (n + 1)) (hSS' : S ≤ S') (x : S) :
-    homologyMap (𝓕.quotientMap ha hb) n (𝓕.quotientHomologyClass hS hd x) =
-      𝓕.quotientHomologyClass hS' hd' (Submodule.inclusion hSS' x) :=
-  homologyMap_moduleCatHomologyClass (CochainComplex.next ℕ n) (𝓕.toQuotientX hS)
-    (𝓕.d_toQuotientX hS hd) (𝓕.quotientMap ha hb) (𝓕.toQuotientX hS') (𝓕.d_toQuotientX hS' hd')
-    (Submodule.inclusion hSS') (fun _ ↦ by rw [toQuotientX_apply, quotientMap_f_mk]; rfl) x
-
-end QuotientHomology
-
 /-! ### Page `r` between the cohomology of two quotient complexes -/
 
 section Page
 
 variable {r s : ℤ} (hr : 1 ≤ r)
 
-/-- The class in `Hⁿ(F^a/F^b)`, `a = s` and `b = s + r`, of an almost cycle of filtration `s` and
-depth `r`. -/
-def toQuotientHomology (a b : ℤ) (ha : a = s) (hb : b = s + r) (n : ℕ) :
+/-- The class in `Hⁿ(F^a/F^b)` of an almost cycle of filtration `s` and depth `r`, for `a ≤ s` and
+`b ≤ s + r`. -/
+def toQuotientHomology (a b : ℤ) (ha : a ≤ s) (hb : b ≤ s + r) (n : ℕ) :
     𝓕.almostCycles r s n →ₗ[R] (𝓕.quotient a b).homology n :=
-  𝓕.quotientHomologyClass (fun _ hx ↦ ha ▸ 𝓕.mem_F_of_mem_almostCycles hx)
-    fun _ hx ↦ hb ▸ 𝓕.d_mem_F_of_mem_almostCycles hx
+  𝓕.quotientHomologyClass (fun _ hx ↦ 𝓕.antitone n ha (𝓕.mem_F_of_mem_almostCycles hx))
+    fun _ hx ↦ 𝓕.antitone (n + 1) hb (𝓕.d_mem_F_of_mem_almostCycles hx)
 
 /-- Every class of `Hⁿ(F^s/F^{s+r})` is the class of an almost cycle of depth `r`. -/
 theorem toQuotientHomology_surjective (a b : ℤ) (ha : a = s) (hb : b = s + r) (n : ℕ) :
-    Function.Surjective (𝓕.toQuotientHomology a b ha hb n) := by
+    Function.Surjective (𝓕.toQuotientHomology a b ha.le hb.le n) := by
   subst a b
   exact 𝓕.quotientHomologyClass_surjective _ _ fun x hx hdx ↦
     𝓕.mem_almostCycles_iff.2 ⟨hx, hdx⟩
+
+/-- The map `Hⁿ(F^a/F^b) → Hⁿ(F^c/F^d)` induced by the inclusions sends the class of an almost
+cycle to its class. -/
+theorem homologyMap_quotientMap_toQuotientHomology {a b c d : ℤ} (hca : c ≤ a) (hdb : d ≤ b)
+    (ha : a ≤ s) (hb : b ≤ s + r) (n : ℕ) (x : 𝓕.almostCycles r s n) :
+    homologyMap (𝓕.quotientMap hca hdb) n (𝓕.toQuotientHomology a b ha hb n x) =
+      𝓕.toQuotientHomology c d (hca.trans ha) (hdb.trans hb) n x := by
+  unfold toQuotientHomology
+  rw [homologyMap_quotientMap_quotientHomologyClass _ _ _ _ _ _ _ le_rfl]
+  exact congrArg _ (Subtype.ext (Submodule.coe_inclusion le_rfl x))
 
 include hr in
 /-- An almost cycle whose class in `Hⁿ(F^s/F^{s+r})` vanishes vanishes on page `r`: it is
 `a + dw` with `a ∈ F^{s+r}` and `w ∈ F^s`. -/
 theorem mem_sup_of_toQuotientHomology_eq_zero (a b : ℤ) (ha : a = s) (hb : b = s + r) {n : ℕ}
-    (x : 𝓕.almostCycles r s n) (hx : 𝓕.toQuotientHomology a b ha hb n x = 0) :
+    (x : 𝓕.almostCycles r s n) (hx : 𝓕.toQuotientHomology a b ha.le hb.le n x = 0) :
     (x : K.X n) ∈ 𝓕.almostCycles (r - 1) (s + 1) n ⊔ 𝓕.almostBoundaries (r - 1) s n := by
   subst a b
   -- An element of `F^{s+r}` whose differential lies in `F^{s+r}` is an almost cycle of
@@ -216,10 +132,10 @@ theorem mem_sup_of_toQuotientHomology_eq_zero (a b : ℤ) (ha : a = s) (hb : b =
       ⟨𝓕.antitone n (by omega) hy, by rwa [show s + 1 + (r - 1) = s + r by omega]⟩
   cases n with
   | zero =>
-    rw [toQuotientHomology, quotientHomologyClass_eq_zero_iff_zero] at hx
+    rw [toQuotientHomology, quotientHomologyClass_eq_zero_iff_mem_F] at hx
     exact Submodule.mem_sup_left (hmem hx (𝓕.d_mem_F_of_mem_almostCycles x.property))
   | succ m =>
-    rw [toQuotientHomology, quotientHomologyClass_eq_zero_iff_succ] at hx
+    rw [toQuotientHomology, quotientHomologyClass_eq_zero_iff_exists_sub_d_mem] at hx
     obtain ⟨w, hw, hxw⟩ := hx
     refine Submodule.mem_sup.2 ⟨_, hmem hxw ?_, _, (𝓕.mem_almostBoundaries_succ_iff).2
       ⟨w, 𝓕.mem_almostCycles_iff.2 ⟨𝓕.antitone m (by omega) hw, ?_⟩, rfl⟩, sub_add_cancel _ _⟩
@@ -235,18 +151,19 @@ def quotientHomologyToPage (a b : ℤ) (ha : a = s) (hb : b = s + r) (n : ℕ) :
   Submodule.factor (fun x hx ↦ by
       rw [Submodule.mem_comap, Submodule.coe_subtype]
       exact 𝓕.mem_sup_of_toQuotientHomology_eq_zero hr a b ha hb x hx) ∘ₗ
-    ((𝓕.toQuotientHomology a b ha hb n).quotKerEquivOfSurjective
+    ((𝓕.toQuotientHomology a b ha.le hb.le n).quotKerEquivOfSurjective
       (𝓕.toQuotientHomology_surjective a b ha hb n)).symm.toLinearMap
 
 @[simp]
 theorem quotientHomologyToPage_toQuotientHomology (a b : ℤ) (ha : a = s) (hb : b = s + r)
     (n : ℕ) (x : 𝓕.almostCycles r s n) :
-    𝓕.quotientHomologyToPage hr a b ha hb n (𝓕.toQuotientHomology a b ha hb n x) =
+    𝓕.quotientHomologyToPage hr a b ha hb n (𝓕.toQuotientHomology a b ha.le hb.le n x) =
       Submodule.Quotient.mk x := by
   rw [quotientHomologyToPage, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearMap.quotKerEquivOfSurjective_symm_apply]
   exact Submodule.factor_mk _ x
 
+/-- Every element of page `r` comes from a class of `Hⁿ(F^s/F^{s+r})`. -/
 theorem quotientHomologyToPage_surjective (a b : ℤ) (ha : a = s) (hb : b = s + r) (n : ℕ) :
     Function.Surjective (𝓕.quotientHomologyToPage hr a b ha hb n) := by
   intro y
@@ -256,20 +173,19 @@ theorem quotientHomologyToPage_surjective (a b : ℤ) (ha : a = s) (hb : b = s +
 include hr in
 /-- The class in `Hⁿ(F^{s-r+1}/F^{s+1})` of an almost cycle of filtration `s` and depth `r` vanishes
 exactly when the almost cycle vanishes on page `r`. -/
-theorem quotientHomologyClass_eq_zero_iff_mem_sup (c d : ℤ) (hc : c = s - r + 1) (hd : d = s + 1)
+theorem toQuotientHomology_eq_zero_iff_mem_sup (c d : ℤ) (hc : c = s - r + 1) (hd : d = s + 1)
     {n : ℕ} (x : 𝓕.almostCycles r s n) :
-    𝓕.quotientHomologyClass (a := c) (b := d)
-        (fun _ hy ↦ 𝓕.antitone n (by omega) (𝓕.mem_F_of_mem_almostCycles hy))
-        (fun _ hy ↦ 𝓕.antitone (n + 1) (by omega) (𝓕.d_mem_F_of_mem_almostCycles hy)) x = 0 ↔
+    𝓕.toQuotientHomology c d (by omega) (by omega) n x = 0 ↔
       (x : K.X n) ∈ 𝓕.almostCycles (r - 1) (s + 1) n ⊔ 𝓕.almostBoundaries (r - 1) s n := by
   subst c d
   cases n with
   | zero =>
-    rw [quotientHomologyClass_eq_zero_iff_zero, almostBoundaries_zero, sup_bot_eq]
+    rw [toQuotientHomology, quotientHomologyClass_eq_zero_iff_mem_F, almostBoundaries_zero,
+      sup_bot_eq]
     exact ⟨fun h ↦ 𝓕.mem_almostCycles_iff.2 ⟨h, 𝓕.antitone 1 (by omega)
       (𝓕.d_mem_F_of_mem_almostCycles x.property)⟩, 𝓕.mem_F_of_mem_almostCycles⟩
   | succ m =>
-    rw [quotientHomologyClass_eq_zero_iff_succ]
+    rw [toQuotientHomology, quotientHomologyClass_eq_zero_iff_exists_sub_d_mem]
     constructor
     · -- `x = (x - dw) + dw`, with `x - dw ∈ Z_{r-1}^{s+1}` and `w ∈ Z_{r-1}^{s-r+1}`.
       rintro ⟨w, hw, hxw⟩
@@ -297,28 +213,24 @@ filtration `s` and depth `r` on page `r` is sent to its class in `Hⁿ(F^c/F^d)`
 `d = s + 1`. -/
 def pageToQuotientHomology (c d : ℤ) (hc : c = s - r + 1) (hd : d = s + 1) (n : ℕ) :
     𝓕.page r s n →ₗ[R] (𝓕.quotient c d).homology n :=
-  Submodule.liftQ _ (𝓕.quotientHomologyClass (a := c) (b := d)
-      (fun _ hy ↦ 𝓕.antitone n (by omega) (𝓕.mem_F_of_mem_almostCycles hy))
-      (fun _ hy ↦ 𝓕.antitone (n + 1) (by omega) (𝓕.d_mem_F_of_mem_almostCycles hy)))
-    fun x hx ↦ by
-      rw [Submodule.mem_comap, Submodule.coe_subtype] at hx
-      exact (𝓕.quotientHomologyClass_eq_zero_iff_mem_sup hr c d hc hd x).2 hx
+  Submodule.liftQ _ (𝓕.toQuotientHomology c d (by omega) (by omega) n) fun x hx ↦ by
+    rw [Submodule.mem_comap, Submodule.coe_subtype] at hx
+    exact (𝓕.toQuotientHomology_eq_zero_iff_mem_sup hr c d hc hd x).2 hx
 
 @[simp]
 theorem pageToQuotientHomology_mk (c d : ℤ) (hc : c = s - r + 1) (hd : d = s + 1) (n : ℕ)
     (x : 𝓕.almostCycles r s n) :
     𝓕.pageToQuotientHomology hr c d hc hd n (Submodule.Quotient.mk x) =
-      𝓕.quotientHomologyClass (a := c) (b := d)
-        (fun _ hy ↦ 𝓕.antitone n (by omega) (𝓕.mem_F_of_mem_almostCycles hy))
-        (fun _ hy ↦ 𝓕.antitone (n + 1) (by omega) (𝓕.d_mem_F_of_mem_almostCycles hy)) x :=
+      𝓕.toQuotientHomology c d (by omega) (by omega) n x :=
   (rfl)
 
+/-- Page `r` embeds into `Hⁿ(F^{s-r+1}/F^{s+1})`. -/
 theorem pageToQuotientHomology_injective (c d : ℤ) (hc : c = s - r + 1) (hd : d = s + 1)
     (n : ℕ) : Function.Injective (𝓕.pageToQuotientHomology hr c d hc hd n) := by
   rw [← LinearMap.ker_eq_bot, pageToQuotientHomology]
   refine Submodule.ker_liftQ_eq_bot _ _ _ fun x hx ↦ ?_
   rw [Submodule.mem_comap, Submodule.coe_subtype]
-  exact (𝓕.quotientHomologyClass_eq_zero_iff_mem_sup hr c d hc hd x).1 hx
+  exact (𝓕.toQuotientHomology_eq_zero_iff_mem_sup hr c d hc hd x).1 hx
 
 /-- **Page `r` is the image of `Hⁿ(F^s/F^{s+r}) → Hⁿ(F^{s-r+1}/F^{s+1})`**: the map induced by the
 inclusions factors as the projection onto page `r` followed by the inclusion of page `r`. -/
@@ -329,8 +241,7 @@ theorem pageToQuotientHomology_comp_quotientHomologyToPage (a b c d : ℤ) (ha :
   refine LinearMap.ext fun y ↦ ?_
   obtain ⟨x, rfl⟩ := 𝓕.toQuotientHomology_surjective a b ha hb n y
   rw [LinearMap.comp_apply, quotientHomologyToPage_toQuotientHomology, pageToQuotientHomology_mk,
-    toQuotientHomology, homologyMap_quotientMap_quotientHomologyClass _ _ _ _ _ _ _ le_rfl]
-  rfl
+    homologyMap_quotientMap_toQuotientHomology]
 
 end Page
 
@@ -341,16 +252,20 @@ section Subobject
 /-- The filtration `F^s K` of `K`, read as a decreasing filtration by subcomplexes of the cochain
 complex `K.extend ComplexShape.embeddingUpNat` indexed by `ℤ`. -/
 def extendSubobject (s : ℤ) : Subobject (K.extend ComplexShape.embeddingUpNat) :=
-  Subobject.mk (extendMap (𝓕.subcomplexι s) ComplexShape.embeddingUpNat)
+  (Subobject.mk (𝓕.subcomplexι s)).extend ComplexShape.embeddingUpNat
 
-theorem extendSubobject_def (s : ℤ) :
+theorem extendSubobject_eq_mk (s : ℤ) :
     𝓕.extendSubobject s =
       Subobject.mk (extendMap (𝓕.subcomplexι s) ComplexShape.embeddingUpNat) :=
-  (rfl)
+  Subobject.extend_mk _ _
 
 theorem antitone_extendSubobject : Antitone 𝓕.extendSubobject := fun _ _ h ↦
-  Subobject.mk_le_mk_of_comm (extendMap (𝓕.subcomplexMap h) _) (by
-    rw [← extendMap_comp, subcomplexMap_comp_subcomplexι])
+  Subobject.extend_mono _
+    (Subobject.mk_le_mk_of_comm (𝓕.subcomplexMap h) (𝓕.subcomplexMap_comp_subcomplexι h))
+
+/-- The filtration `t ↦ F^{-t}` by subobjects is increasing. -/
+theorem monotone_extendSubobject_comp_neg : Monotone (𝓕.extendSubobject ∘ fun t ↦ -t) :=
+  𝓕.antitone_extendSubobject.comp fun _ _ h ↦ neg_le_neg h
 
 /-- **The spectral sequence of the filtration**, the spectral sequence
 `CochainComplex.decreasingFiltrationSpectralSequence` of the filtration by subcomplexes
@@ -361,11 +276,10 @@ abbrev spectralSequence : CohomologicalSpectralSequence (ModuleCat.{v} R) 1 :=
 /-- The increasing filtration `t ↦ F^{-t}` behind
 `CochainComplex.SubmoduleFiltration.spectralSequence`, as a functor. -/
 abbrev extendFiltrationFunctor : EInt ⥤ CochainComplex (ModuleCat.{v} R) ℤ :=
-  filtrationFunctor (𝓕.extendSubobject ∘ fun t ↦ -t)
-    (𝓕.antitone_extendSubobject.comp fun _ _ h ↦ neg_le_neg h)
+  filtrationFunctor (𝓕.extendSubobject ∘ fun t ↦ -t) 𝓕.monotone_extendSubobject_comp_neg
 
-/-- The quotient `F^{-p}/F^{-q}` of the increasing filtration `t ↦ F^{-t}`, for `p ≤ q`, is the
-quotient complex `F^{-q}/F^{-p}`, read in degrees `ℤ`. -/
+/-- The quotient `G_q/G_p` of the increasing filtration `G_t = F^{-t}`, for `p ≤ q`, is the quotient
+complex `F^{-q}/F^{-p}`, read in degrees `ℤ`. -/
 def cokernelExtendIso {p q : ℤ} (hpq : p ≤ q) :
     cokernel (𝓕.extendFiltrationFunctor.map (TauCeti.eIntHomOfLE hpq)) ≅
       (𝓕.quotient (-q) (-p)).extend ComplexShape.embeddingUpNat :=
@@ -373,7 +287,7 @@ def cokernelExtendIso {p q : ℤ} (hpq : p ≤ q) :
   have := hS.epi_g
   cokernelFiltrationFunctorMapIsoOfIsColimit _ _
     (fun p ↦ extendMap (𝓕.subcomplexι (-p)) ComplexShape.embeddingUpNat)
-    (fun p ↦ 𝓕.extendSubobject_def (-p)) hpq
+    (fun p ↦ 𝓕.extendSubobject_eq_mk (-p)) hpq
     (extendMap (𝓕.subcomplexMap (neg_le_neg hpq)) _)
     (by rw [← extendMap_comp, subcomplexMap_comp_subcomplexι])
     (extendMap (𝓕.subcomplexπ (-q) (-p)) _)
@@ -386,8 +300,8 @@ projection onto the cokernel with the projection `F^{-q} ⟶ F^{-q}/F^{-p}`. -/
 theorem π_cokernelExtendIso_hom {p q : ℤ} (hpq : p ≤ q) :
     cokernel.π _ ≫ (𝓕.cokernelExtendIso hpq).hom =
       (filtrationFunctorObjIsoOfEqMk (𝓕.extendSubobject ∘ fun t ↦ -t)
-          (𝓕.antitone_extendSubobject.comp fun _ _ h ↦ neg_le_neg h) (p := q)
-          (extendMap (𝓕.subcomplexι (-q)) _) (𝓕.extendSubobject_def (-q))).hom ≫
+          𝓕.monotone_extendSubobject_comp_neg (p := q)
+          (extendMap (𝓕.subcomplexι (-q)) _) (𝓕.extendSubobject_eq_mk (-q))).hom ≫
         extendMap (𝓕.subcomplexπ (-q) (-p)) ComplexShape.embeddingUpNat := by
   rw [cokernelExtendIso]
   exact π_cokernelFiltrationFunctorMapIsoOfIsColimit_hom _ _ _ _ _ _ _ _ _ _
@@ -408,12 +322,12 @@ theorem cokernel_map_comp_cokernelExtendIso_hom {i₀ i₁ i₂ i₃ : ℤ} (h�
   rw [← cancel_epi (cokernel.π _), cokernel.map, cokernel.π_desc_assoc, Category.assoc,
     π_cokernelExtendIso_hom, π_cokernelExtendIso_hom_assoc,
     filtrationFunctor_map_comp_objIsoOfEqMk_hom_assoc (𝓕.extendSubobject ∘ fun t ↦ -t)
-      (𝓕.antitone_extendSubobject.comp fun _ _ h ↦ neg_le_neg h)
+      𝓕.monotone_extendSubobject_comp_neg
       (fun p ↦ extendMap (𝓕.subcomplexι (-p)) ComplexShape.embeddingUpNat)
-      (fun p ↦ 𝓕.extendSubobject_def (-p)) h₂₃
+      (fun p ↦ 𝓕.extendSubobject_eq_mk (-p)) h₂₃
       (extendMap (𝓕.subcomplexMap (neg_le_neg h₂₃)) _)
       (by rw [← extendMap_comp, subcomplexMap_comp_subcomplexι]),
-    ← extendMap_comp, ← extendMap_comp, subcomplexMap_comp_subcomplexπ_eq]
+    ← extendMap_comp, ← extendMap_comp, subcomplexπ_comp_quotientMap]
 
 end Subobject
 
@@ -443,6 +357,8 @@ theorem hom_cokernelHomologyToPage :
         (homologyMap (𝓕.cokernelExtendIso (show -(s + r) ≤ -s by omega)).hom (n : ℤ)).hom :=
   (rfl)
 
+/-- Every element of page `r` comes from a class of `Hⁿ(F^s/F^{s+r})`, read as the cohomology of a
+quotient of the increasing filtration `t ↦ F^{-t}`. -/
 theorem cokernelHomologyToPage_surjective :
     Function.Surjective (𝓕.cokernelHomologyToPage hr s n).hom := by
   have h₁ : Function.Surjective
@@ -451,7 +367,7 @@ theorem cokernelHomologyToPage_surjective :
   have h₂ : Function.Surjective ((𝓕.quotient (-(-s)) (-(-(s + r)))).extendHomologyIso
       ComplexShape.embeddingUpNat (rfl : ComplexShape.embeddingUpNat.f n = n)).hom.hom :=
     (ModuleCat.epi_iff_surjective _).1 inferInstance
-  exact (𝓕.quotientHomologyToPage_surjective hr _ _ _ _ n).comp (h₂.comp h₁)
+  exact (𝓕.quotientHomologyToPage_surjective hr _ _ (neg_neg s) (neg_neg _) n).comp (h₂.comp h₁)
 
 instance : Epi (𝓕.cokernelHomologyToPage hr s n) :=
   (ModuleCat.epi_iff_surjective _).2 (𝓕.cokernelHomologyToPage_surjective hr s n)
@@ -477,6 +393,8 @@ theorem hom_pageToCokernelHomology :
         𝓕.pageToQuotientHomology hr (-(-s - 1 + r)) (-(-s - 1)) (by omega) (by omega) n :=
   (rfl)
 
+/-- Page `r` embeds into `Hⁿ(F^{s-r+1}/F^{s+1})`, read as the cohomology of a quotient of the
+increasing filtration `t ↦ F^{-t}`. -/
 theorem pageToCokernelHomology_injective :
     Function.Injective (𝓕.pageToCokernelHomology hr s n).hom := by
   have h₁ : Function.Injective
@@ -500,10 +418,14 @@ theorem cokernelHomologyToPage_comp_pageToCokernelHomology :
         (𝓕.extendFiltrationFunctor.map (TauCeti.eIntHomOfLE (show -s - 1 ≤ -s - 1 + r by omega)))
         (𝓕.extendFiltrationFunctor.map (TauCeti.eIntHomOfLE (show -(s + r) ≤ -s - 1 by omega)))
         (𝓕.extendFiltrationFunctor.map (TauCeti.eIntHomOfLE (show -s ≤ -s - 1 + r by omega)))
-        (by simp only [← Functor.map_comp]; rfl)) (n : ℤ) := by
+        (by
+          rw [← Functor.map_comp, ← Functor.map_comp]
+          exact congrArg _ (Subsingleton.elim _ _))) (n : ℤ) := by
   have hmap := 𝓕.cokernel_map_comp_cokernelExtendIso_hom (show -(s + r) ≤ -s - 1 by omega)
     (show -(s + r) ≤ -s by omega) (show -s - 1 ≤ -s - 1 + r by omega)
-    (show -s ≤ -s - 1 + r by omega) (by simp only [← Functor.map_comp]; rfl)
+    (show -s ≤ -s - 1 + r by omega) (by
+      rw [← Functor.map_comp, ← Functor.map_comp]
+      exact congrArg _ (Subsingleton.elim _ _))
   rw [← Iso.eq_comp_inv] at hmap
   have hcomp := 𝓕.pageToQuotientHomology_comp_quotientHomologyToPage hr (-(-s)) (-(-(s + r)))
     (-(-s - 1 + r)) (-(-s - 1)) (neg_neg s) (neg_neg _) (by omega) (by omega) n
@@ -517,8 +439,8 @@ theorem cokernelHomologyToPage_comp_pageToCokernelHomology :
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
   rw [← LinearMap.comp_apply (𝓕.pageToQuotientHomology _ _ _ _ _ n), hcomp]
 
-/-- **The pages of the spectral sequence of a filtration by submodules are its almost-cycle
-pages.** On every page `r ≥ 1`, the object at `(s, t)` of the spectral sequence
+/-- **The objects of the pages of the spectral sequence of a filtration by submodules are its
+almost-cycle pages.** On every page `r ≥ 1`, the object at `(s, t)` of the spectral sequence
 `CochainComplex.SubmoduleFiltration.spectralSequence` of the filtration, in total degree
 `n = s + t`, is the page `E_r^{s,n} = Z_r^{s,n} / (Z_{r-1}^{s+1,n} + B_{r-1}^{s,n})` built from
 almost cycles (`CochainComplex.SubmoduleFiltration.page`). -/
