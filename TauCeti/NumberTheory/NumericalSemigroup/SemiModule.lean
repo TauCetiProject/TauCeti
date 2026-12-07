@@ -356,10 +356,10 @@ theorem IsSemiModule.existsUnique_isNormalizedSemiModule_vadd (hA : IsSemiModule
   exact ⟨_, (key _).mpr rfl, fun t ht => (key t).mp ht⟩
 
 /-- The supremum of the `n : ℕ` with `a + m - n h ∈ A` ([Vie06, Lemma 3.3 and Definition 3.4]).
-For `a` in a semi-module with `0 < h` the set of such `n` is a nonempty finite initial segment of
-`ℕ`, so this is the largest such `n`; see
-`TauCeti.IsSemiModule.add_sub_mul_mem_iff_le_semiModuleJump`. Otherwise it is the junk value of
-`sSup` on `ℕ`. -/
+Whenever this set of `n` is nonempty and bounded above, it is its largest element. For `a` in a
+semi-module with `0 < h` the set is moreover a finite initial segment of `ℕ`; see
+`TauCeti.IsSemiModule.add_sub_mul_mem_iff_le_semiModuleJump`. If the set is empty or unbounded,
+`sSup` on `ℕ` returns `0`. -/
 noncomputable def semiModuleJump (m h : ℕ) (A : Set ℤ) (a : ℤ) : ℕ :=
   sSup {n : ℕ | a + m - (n : ℤ) * h ∈ A}
 
