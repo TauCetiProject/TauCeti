@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
 public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 public import TauCeti.Analysis.CStarAlgebra.Matrix.SquareFunction
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten
@@ -20,7 +21,8 @@ import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 For a finite type `n` and `0 < p`, the **Schatten `p`-gauge** on `CStarMatrix n n ℂ` is
 `matrixLpGauge p x = (tr(|x|^p)).re ^ (1 / p)` with `|x| = √(x⋆ x)`. Via
 `CStarMatrix.toEuclideanCLM` and the right singular basis, `matrixLpGauge p x = (∑ᵢ σᵢ(x)^p)^(1/p)`
-for `0 < p`; at `p = 0`, `matrixLpGauge 0 x = 1` is a totalization convention from Lean's
+for `0 < p`, and `matrixLpGauge p x ^ p = Re tr (x⋆ x)^(p / 2)` in the functional calculus of
+`Matrix n n ℂ`; at `p = 0`, `matrixLpGauge 0 x = 1` is a totalization convention from Lean's
 `1 / 0 = 0` and `r ^ 0 = 1`. Star invariance holds for all `p`; faithfulness, complex homogeneity,
 operator-norm comparison, and the two-sided ideal bounds hold for `0 < p`; for `1 ≤ p`, agreement
 with `UnitarilyInvariantSeminorm.schatten` gives subadditivity and `matrixLpSeminorm`. At `p = 1`,
@@ -33,6 +35,7 @@ at `p = 1`.
 ## Main declarations
 
 * `TauCeti.matrixLpGauge`, `TauCeti.matrixLpGauge_eq_singularValues_sum`,
+  `TauCeti.matrixLpGauge_rpow_eq_sum_eigenvalues`, `TauCeti.matrixLpGauge_rpow_eq_re_trace_cfc`,
   `TauCeti.matrixLpGauge_of_isStarProjection`
 * `TauCeti.matrixLpGauge_eq_schatten`, `TauCeti.matrixLpGauge_one_eq_nuclear`,
   `TauCeti.matrixLpSeminorm`
@@ -144,6 +147,30 @@ theorem matrixLpGauge_rpow {p : ℝ≥0} (hp : 0 < p) (x : CStarMatrix n n ℂ) 
   rw [matrixLpGauge_def, one_div,
     Real.rpow_inv_rpow (re_trace_nnrpow_sqrt_star_mul_self_nonneg p x) (NNReal.coe_pos.mpr hp).ne']
 
+/-- **Trace form of the Schatten gauge.** For `0 < p`, `‖x‖ₚᵖ = Re tr (x⋆x) ^ (p / 2)`, where
+`x⋆x` is read as an ordinary matrix and `t ↦ t ^ (p / 2)` is applied through the continuous
+functional calculus of Hermitian matrices. -/
+theorem matrixLpGauge_rpow_eq_re_trace_cfc [DecidableEq n] {p : ℝ≥0} (hp : 0 < p)
+    (x : CStarMatrix n n ℂ) :
+    matrixLpGauge p x ^ (p : ℝ) =
+      (cfc (fun t : ℝ ↦ t ^ ((p : ℝ) / 2))
+        (CStarMatrix.ofMatrix.symm (star x * x))).trace.re := by
+  have hp2 : (0 : ℝ) < ((p / 2 : ℝ≥0) : ℝ) := by positivity
+  have hcont := (Real.continuous_rpow_const hp2.le).continuousOn (s := Set.univ)
+  -- Transport the non-unital functional calculus of `CStarMatrix n n ℂ` to `Matrix n n ℂ` along
+  -- the star algebra isomorphism `CStarMatrix.ofMatrix.symm`.
+  have h : CStarMatrix.ofMatrix.symm
+      (cfcₙ (fun t : ℝ ↦ t ^ ((p / 2 : ℝ≥0) : ℝ)) (star x * x)) =
+      cfcₙ (fun t : ℝ ↦ t ^ ((p / 2 : ℝ≥0) : ℝ)) (CStarMatrix.ofMatrix.symm (star x * x)) :=
+    NonUnitalStarAlgHomClass.map_cfcₙ (CStarMatrix.ofMatrixStarAlgEquiv (n := n) (A := ℂ)).symm _
+      (star x * x) (hcont.mono (Set.subset_univ _)) (Real.zero_rpow hp2.ne')
+      CStarMatrix.ofMatrixL.symm.continuous (IsSelfAdjoint.star_mul_self x)
+      ((IsSelfAdjoint.star_mul_self x).map _)
+  rw [matrixLpGauge_rpow hp, CFC.nnrpow_eq_pow, CFC.nnrpow_sqrt,
+    CFC.nnrpow_eq_cfcₙ_real (star x * x) (p / 2), h, cfcₙ_eq_cfc (hcont.mono (Set.subset_univ _))
+      (Real.zero_rpow hp2.ne')]
+  simp
+
 /-- At exponent `0`, `matrixLpGauge 0 x` evaluates to `1` through `1 / 0 = 0` and `r ^ 0 = 1`. -/
 @[simp] theorem matrixLpGauge_zero_left (x : CStarMatrix n n ℂ) : matrixLpGauge 0 x = 1 := by
   simp [matrixLpGauge_def]
@@ -188,6 +215,20 @@ theorem matrixLpGauge_eq_singularValues_sum [DecidableEq n] {p : ℝ≥0} (hp : 
     matrixLpGauge p x = ((CStarMatrix.toEuclideanCLM x).toLinearMap.singularValues.sum
       fun _ s => s ^ (p : ℝ)) ^ (1 / (p : ℝ)) := by
   rw [matrixLpGauge_def, re_trace_nnrpow_sqrt_star_mul_self hp x]
+
+/-- **Eigenvalue formula for `matrixLpGauge`.** For `0 < p`, `matrixLpGauge p x ^ p` is the sum
+of the `p / 2`-th powers of the eigenvalues of `T⋆ T`, for `T` the Euclidean operator of `x`. -/
+theorem matrixLpGauge_rpow_eq_sum_eigenvalues [DecidableEq n] {p : ℝ≥0} (hp : 0 < p)
+    (x : CStarMatrix n n ℂ) :
+    matrixLpGauge p x ^ (p : ℝ) = ∑ i : Fin (Module.finrank ℂ (EuclideanSpace ℂ n)),
+      (CStarMatrix.toEuclideanCLM x).toLinearMap.isSymmetric_adjoint_comp_self.eigenvalues rfl i ^
+        ((p : ℝ) / 2) := by
+  set A := (CStarMatrix.toEuclideanCLM x).toLinearMap
+  rw [matrixLpGauge_rpow hp, re_trace_nnrpow_sqrt_star_mul_self hp,
+    ← A.sum_fin_singularValues (· ^ (p : ℝ)) (Real.zero_rpow (NNReal.coe_pos.mpr hp).ne')]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [← A.sq_singularValues_fin rfl i, ← Real.rpow_natCast,
+    ← Real.rpow_mul (A.singularValues_nonneg _), Nat.cast_ofNat, mul_div_cancel₀ _ two_ne_zero]
 
 /-- For `1 ≤ p`, `matrixLpGauge p` agrees with the Schatten `p`-seminorm on
 `EuclideanSpace ℂ n`. -/

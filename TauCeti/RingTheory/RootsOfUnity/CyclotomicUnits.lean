@@ -5,12 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.NNRat.Defs
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.RingTheory.Valuation.Basic
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
+import Mathlib.RingTheory.Valuation.Quotient
+import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.RingTheory.RootsOfUnity.PrimeOrder
 
 /-!
 # The element `ζ - 1` up to units
@@ -18,11 +23,16 @@ import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
 Let `p` be a prime and `ζ` a primitive `p ^ (k + 1)`-th root of unity in a domain `A`.
 Evaluating the cyclotomic polynomial `Φ_{p ^ (k + 1)} = ∏ (X - η)`, the product over the primitive
 `p ^ (k + 1)`-th roots `η`, at `1` gives `p = ∏ (1 - η)`, and each `1 - η` is associated to
-`ζ - 1`. Hence `p` is associated to `(ζ - 1) ^ φ(p ^ (k + 1))`, and `ζ - 1` is a unit exactly
-when `p` is; in a domain of characteristic zero integral over `ℤ`, such as a ring of integers, it
-is therefore not a unit. When `ζ` has order `p` the exponent is `p - 1`, and every valuation of
-`A` takes the value `v(ζ - 1) ^ (p - 1)` at `p`, which is how the valuation normalised by
-`v(p) = 1` is read off from one normalised by `v(ζ - 1) = 1`.
+`ζ - 1`. Hence `p` is associated to `(ζ - 1) ^ φ(p ^ (k + 1))`. That `ζ - 1` divides `p` and is a
+unit exactly when `p` is holds more generally at any root of `Φ_{p ^ (k + 1)}` in a commutative
+ring (`Polynomial.sub_one_dvd_natCast_of_isRoot_cyclotomic`,
+`Polynomial.isUnit_sub_one_iff_of_isRoot_cyclotomic`); in a domain of characteristic zero
+integral over `ℤ`, such as a ring of integers, `ζ - 1` is therefore not a unit. When `ζ` has order
+`p` the exponent is `p - 1`, and every valuation of `A` takes the value `v(ζ - 1) ^ (p - 1)` at
+`p`, which is how the valuation normalised by `v(p) = 1` is read off from one normalised by
+`v(ζ - 1) = 1`. The same identity holds for an element `ζ` with `ζ ^ p = 1` of an arbitrary
+commutative ring and a valuation `v` with `v(ζ - 1) ≠ 0`, since `v` factors through the domain
+`A ⧸ supp v`.
 
 Mathlib proves the prime-level case for the ring of integers of a `p`-th cyclotomic field
 (`IsCyclotomicExtension.Rat.associated_zeta_sub_one_pow_prime`); here it is proved at prime-power
@@ -38,16 +48,37 @@ Invertibility of `n` is needed: `1 - (-1) = 2` is not a unit of `ℤ_[2]`.
 
 * `IsPrimitiveRoot.associated_sub_one_pow_totient_prime_pow`: for a primitive `p ^ (k + 1)`-th
   root of unity, `(ζ - 1) ^ φ(p ^ (k + 1))` is associated to `p`.
-* `IsPrimitiveRoot.sub_one_dvd_natCast_of_prime_pow`: for such a root, `ζ - 1` divides `p`.
-* `IsPrimitiveRoot.isUnit_sub_one_iff_isUnit_natCast`: for a primitive `p ^ (k + 1)`-th root of
-  unity, `ζ - 1` is a unit exactly when `p` is.
 * `IsPrimitiveRoot.not_isUnit_sub_one`: for a primitive `p ^ (k + 1)`-th root of unity in a
   domain of characteristic zero integral over `ℤ`, `ζ - 1` is not a unit.
 * `IsPrimitiveRoot.associated_sub_one_pow_prime`: `(ζ - 1) ^ (p - 1)` is associated to `p`.
+* `IsPrimitiveRoot.of_pow_eq_one_of_valuation_sub_one_ne_zero`: for a prime `p`, an element `ζ`
+  with `ζ ^ p = 1` and `v(ζ - 1) ≠ 0` for a valuation `v` is a primitive `p`-th root of unity.
 * `IsPrimitiveRoot.valuation_natCast_eq_valuation_sub_one_pow`: a valuation `v ≤ 1` on `A`
   satisfies `v(p) = v(ζ - 1) ^ (p - 1)`.
+* `Valuation.map_natCast_eq_map_sub_one_pow_of_pow_eq_one`: for `ζ ^ p = 1` in a
+  commutative ring and a valuation `v` with `v(ζ - 1) ≠ 0`, `v(p) = v(ζ - 1) ^ (p - 1)`.
+* `Valuation.map_natCast_eq_exp_of_pow_eq_one`: if moreover `v` has values in `ℤᵐ⁰` and
+  `v(ζ - 1) = exp(-1)`, then `v(p) = exp(-(p - 1))`.
+* `Valuation.map_sub_one_lt_one_of_pow_eq_one`: if `ℓ` is prime, `v ℓ < 1` and `z ^ ℓ = 1`, then
+  `v (z - 1) < 1`.
 * `TauCeti.isUnit_sub_one_of_pow_eq_one`, `TauCeti.isUnit_one_sub_of_pow_eq_one`: `ζ - 1` and
   `1 - ζ` are units for a root of unity `ζ ≠ 1` of invertible order.
+* `RingHom.isUnit_geom_sum_of_isLocalHom`: pulling back `IsPrimitiveRoot.geom_sum_isUnit`
+  along a local ring homomorphism.
+* `RingHom.mul_pow_sub_one_dvd_pow_sub_one_of_isLocalHom`,
+  `RingHom.mul_apply_ofAdd_sub_one_dvd_apply_ofAdd_one_sub_one`: coprime and `ℚ≥0`-indexed
+  cyclotomic divisibility pulled back along a local ring homomorphism.
+
+## Provenance
+
+* `RingHom.isUnit_geom_sum_of_isLocalHom`,
+  `RingHom.mul_pow_sub_one_dvd_pow_sub_one_of_isLocalHom`, and
+  `RingHom.mul_apply_ofAdd_sub_one_dvd_apply_ofAdd_one_sub_one` are adapted and generalized from
+  `grh-lean`
+  (https://github.com/lsernau/grh-lean at commit `cf8d57980d503952316f62ee86a46790e7d60e8c`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/PadicComparison/Crystalline/ComparisonMap.lean`
+  (`New.Variety.CrysPeriodAlgebra.p_mul_teichmuller_sub_one_dvd`).
 -/
 
 public section
@@ -67,22 +98,6 @@ theorem IsPrimitiveRoot.associated_sub_one_pow_totient_prime_pow {A : Type*} [Co
   obtain ⟨i, -, hi, rfl⟩ := hζ.isPrimitiveRoot_iff.mp (isPrimitiveRoot_of_mem_primitiveRoots hη)
   simpa using (hζ.associated_sub_one_pow_sub_one_of_coprime hi).neg_right
 
-/-- If `ζ` is a primitive `p ^ (k + 1)`-th root of unity and `p` is prime, then `ζ - 1` divides
-`p` in the ambient domain. -/
-theorem IsPrimitiveRoot.sub_one_dvd_natCast_of_prime_pow {A : Type*} [CommRing A] [IsDomain A]
-    {p k : ℕ} [hp : Fact p.Prime] {ζ : A} (hζ : IsPrimitiveRoot ζ (p ^ (k + 1))) :
-    ζ - 1 ∣ (p : A) :=
-  (dvd_pow_self _ (Nat.totient_pos.mpr (pow_pos hp.out.pos _)).ne').trans
-    hζ.associated_sub_one_pow_totient_prime_pow.dvd
-
-/-- If `ζ` is a primitive `p ^ (k + 1)`-th root of unity in a domain `A` and `p` is prime, then
-`ζ - 1` is a unit exactly when `p` is. -/
-theorem IsPrimitiveRoot.isUnit_sub_one_iff_isUnit_natCast {A : Type*} [CommRing A] [IsDomain A]
-    {p k : ℕ} [hp : Fact p.Prime] {ζ : A} (hζ : IsPrimitiveRoot ζ (p ^ (k + 1))) :
-    IsUnit (ζ - 1) ↔ IsUnit (p : A) := by
-  rw [← hζ.associated_sub_one_pow_totient_prime_pow.isUnit_iff,
-    isUnit_pow_iff (Nat.totient_pos.2 (pow_pos hp.out.pos _)).ne']
-
 /-- If `ζ` is a primitive `p ^ (k + 1)`-th root of unity in a domain `A` of characteristic zero
 that is integral over `ℤ`, such as the ring of integers of a field of characteristic zero, and `p`
 is prime, then `ζ - 1` is not a unit, because `p` is not a unit of `ℤ`. -/
@@ -90,8 +105,9 @@ theorem IsPrimitiveRoot.not_isUnit_sub_one {A : Type*} [CommRing A] [IsDomain A]
     [Algebra.IsIntegral ℤ A] {p k : ℕ} [hp : Fact p.Prime] {ζ : A}
     (hζ : IsPrimitiveRoot ζ (p ^ (k + 1))) : ¬IsUnit (ζ - 1) := by
   -- `ℤ → A` is injective and integral, so it reflects units.
-  rw [hζ.isUnit_sub_one_iff_isUnit_natCast, ← map_natCast (algebraMap ℤ A), isUnit_map_iff,
-    Int.isUnit_iff_natAbs_eq, Int.natAbs_natCast]
+  rw [Polynomial.isUnit_sub_one_iff_of_isRoot_cyclotomic
+      (hζ.isRoot_cyclotomic (pow_pos hp.out.pos _)), ← map_natCast (algebraMap ℤ A),
+    isUnit_map_iff, Int.isUnit_iff_natAbs_eq, Int.natAbs_natCast]
   exact hp.out.ne_one
 
 /-- If `ζ` is a primitive `p`-th root of unity in a domain `A` and `p` is prime, then
@@ -102,10 +118,17 @@ theorem IsPrimitiveRoot.associated_sub_one_pow_prime {A : Type*} [CommRing A] [I
   have hζ' : IsPrimitiveRoot ζ (p ^ (0 + 1)) := by simpa using hζ
   simpa [Nat.totient_prime hp.out] using hζ'.associated_sub_one_pow_totient_prime_pow
 
+/-- For a prime `p`, an element `ζ` of a commutative ring with `ζ ^ p = 1` and `v(ζ - 1) ≠ 0`
+for a valuation `v` is a primitive `p`-th root of unity. -/
+theorem IsPrimitiveRoot.of_pow_eq_one_of_valuation_sub_one_ne_zero {A Γ₀ : Type*} [CommRing A]
+    [LinearOrderedCommMonoidWithZero Γ₀] {p : ℕ} [Fact p.Prime] {ζ : A} (v : Valuation A Γ₀)
+    (h : ζ ^ p = 1) (hv : v (ζ - 1) ≠ 0) : IsPrimitiveRoot ζ p :=
+  of_pow_eq_one_of_ne_one h fun h1 ↦ hv (by rw [h1, sub_self, map_zero])
+
 /-- If `ζ` is a primitive `p`-th root of unity in a domain `A` and `p` is prime, then every
 valuation `v` of `A` bounded by `1` satisfies `v(p) = v(ζ - 1) ^ (p - 1)`. -/
 theorem IsPrimitiveRoot.valuation_natCast_eq_valuation_sub_one_pow {A : Type*} [CommRing A]
-    [IsDomain A] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {p : ℕ} [Fact p.Prime] {ζ : A}
+    [IsDomain A] {Γ₀ : Type*} [LinearOrderedCommMonoidWithZero Γ₀] {p : ℕ} [Fact p.Prime] {ζ : A}
     (hζ : IsPrimitiveRoot ζ p) (v : Valuation A Γ₀) (hv : ∀ a, v a ≤ 1) :
     v (p : A) = v (ζ - 1) ^ (p - 1) := by
   obtain ⟨u, hu⟩ := hζ.associated_sub_one_pow_prime
@@ -114,6 +137,67 @@ theorem IsPrimitiveRoot.valuation_natCast_eq_valuation_sub_one_pow {A : Type*} [
     calc (1 : Γ₀) = v (u : A) * v (u⁻¹ : Aˣ) := by rw [← map_mul, Units.mul_inv, map_one]
       _ ≤ v (u : A) := mul_le_of_le_one_right' (hv _)
   rw [← hu, map_mul, hu1, mul_one, map_pow]
+
+namespace Valuation
+
+/-- For a prime `p`, if `ζ ^ p = 1` in a commutative ring `A` and a valuation `v` does not vanish
+at `ζ - 1`, then `v(p) = v(ζ - 1) ^ (p - 1)`. -/
+theorem map_natCast_eq_map_sub_one_pow_of_pow_eq_one {A Γ₀ : Type*} [CommRing A]
+    [LinearOrderedCommMonoidWithZero Γ₀] {p : ℕ} [hp : Fact p.Prime] {ζ : A}
+    (v : Valuation A Γ₀) (h : ζ ^ p = 1) (hv : v (ζ - 1) ≠ 0) :
+    v (p : A) = v (ζ - 1) ^ (p - 1) := by
+  have : Nontrivial Γ₀ := ⟨⟨_, _, hv⟩⟩
+  set w := v.onQuot le_rfl
+  have hw (a : A) : w (Ideal.Quotient.mk v.supp a) = v a := by
+    rw [← Valuation.comap_apply, Valuation.onQuot_comap_eq]
+  -- `v ζ = 1`, since `v ζ ^ p = 1`, so `w ≤ 1` on the subring `O` generated by the image of `ζ`.
+  have hζ : w (Ideal.Quotient.mk v.supp ζ) ≤ 1 := by
+    rw [hw, ← pow_le_one_iff hp.out.ne_zero, ← map_pow, h, map_one]
+  set O := Subring.closure {Ideal.Quotient.mk v.supp ζ}
+  have hle (x : A ⧸ v.supp) (hx : x ∈ O) : w x ≤ 1 := by
+    induction hx using Subring.closure_induction with
+    | mem x hx => rwa [Set.mem_singleton_iff.1 hx]
+    | zero => simp
+    | one => simp
+    | add x y _ _ hx hy => exact (w.map_add x y).trans (max_le hx hy)
+    | neg x _ hx => rwa [Valuation.map_neg]
+    | mul x y _ _ hx hy => rw [map_mul]; exact mul_le_one' hx hy
+  set η : O := ⟨_, Subring.subset_closure rfl⟩ with hη
+  set u := w.comap O.subtype
+  have hu (x : O) : u x = w x := by rw [Valuation.comap_apply, Subring.coe_subtype]
+  have hu1 : u (η - 1) = v (ζ - 1) := by
+    rw [hu, AddSubgroupClass.coe_sub, OneMemClass.coe_one, hη,
+      ← _root_.map_one (Ideal.Quotient.mk v.supp), ← _root_.map_sub, hw]
+  have hup : u (p : O) = v (p : A) := by
+    rw [hu, Subring.coe_natCast, ← _root_.map_natCast (Ideal.Quotient.mk v.supp), hw]
+  have hηp : IsPrimitiveRoot η p :=
+    IsPrimitiveRoot.of_pow_eq_one_of_valuation_sub_one_ne_zero u
+      (Subtype.ext (by simp [η, ← _root_.map_pow, h])) (hu1 ▸ hv)
+  rw [← hup, ← hu1, hηp.valuation_natCast_eq_valuation_sub_one_pow u
+    fun x ↦ hu x ▸ hle _ x.property]
+
+open scoped WithZero in
+/-- For a prime `p`, if `ζ ^ p = 1` in a commutative ring `A` and a valuation `v` with values in
+`ℤᵐ⁰` gives `ζ - 1` the value `exp(-1)`, then `v(p) = exp(-(p - 1))`: `p` has additive valuation
+`p - 1`. -/
+theorem map_natCast_eq_exp_of_pow_eq_one {A : Type*} [CommRing A] {p : ℕ} [Fact p.Prime]
+    {ζ : A} (v : Valuation A ℤᵐ⁰) (h : ζ ^ p = 1) (hv : v (ζ - 1) = WithZero.exp (-1)) :
+    v (p : A) = WithZero.exp (-((p - 1 : ℕ) : ℤ)) := by
+  rw [map_natCast_eq_map_sub_one_pow_of_pow_eq_one v h (hv ▸ WithZero.exp_ne_zero),
+    hv, ← WithZero.exp_nsmul, smul_neg, nsmul_one]
+
+/-- A root of unity `z` of prime order `ℓ` is congruent to `1` modulo the maximal ideal of `v`
+when `v ℓ < 1`, since `v ℓ = v (z - 1) ^ (ℓ - 1)` unless `v (z - 1) = 0`. -/
+theorem map_sub_one_lt_one_of_pow_eq_one {A Γ₀ : Type*} [CommRing A]
+    [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation A Γ₀) {ℓ : ℕ} (hℓ : ℓ.Prime)
+    (hvℓ : v ℓ < 1) {z : A} (hz : z ^ ℓ = 1) : v (z - 1) < 1 := by
+  have := Fact.mk hℓ
+  rcases eq_or_ne (v (z - 1)) 0 with h | h
+  · exact h ▸ zero_le.trans_lt hvℓ
+  · rw [v.map_natCast_eq_map_sub_one_pow_of_pow_eq_one hz h] at hvℓ
+    exact (pow_lt_one_iff_of_nonneg zero_le (by have := hℓ.two_le; omega)).1 hvℓ
+
+end Valuation
 
 namespace TauCeti
 
@@ -130,3 +214,50 @@ theorem isUnit_one_sub_of_pow_eq_one {A : Type*} [CommRing A] [IsDomain A] {ζ :
   simpa using (isUnit_sub_one_of_pow_eq_one hζ hζ1 hn).neg
 
 end TauCeti
+
+namespace RingHom
+
+section LocalHom
+
+variable {A R Q : Type*} [CommRing A] [IsDomain A] [Semiring Q]
+
+/-- If a local ring homomorphism `π : R →+* Q` satisfies `π x = q ζ` for a primitive `l`-th root
+of unity `ζ` (`1 < l`) in a domain `A` and `m` is coprime to `l`, then `∑ i < m, x ^ i` is a unit
+in `R`. -/
+theorem isUnit_geom_sum_of_isLocalHom [Semiring R] (π : R →+* Q) [IsLocalHom π]
+    (q : A →+* Q) {x : R} {ζ : A} {m l : ℕ} (hπx : π x = q ζ) (hζ : IsPrimitiveRoot ζ l)
+    (hl : 1 < l) (hcop : m.Coprime l) :
+    IsUnit (∑ i ∈ Finset.range m, x ^ i) := by
+  refine isUnit_of_map_unit π _ ?_
+  simpa only [map_sum, map_pow, hπx] using (hζ.geom_sum_isUnit hl hcop).map q
+
+/-- If a local homomorphism `π : R →+* Q` satisfies `π x = q ζ` for a primitive `l`-th root of
+unity `ζ` (`1 < l`) in a domain `A`, `m` is coprime to `l`, and `c ∣ ∑ i < l, x ^ i`, then
+`c * (x ^ m - 1) ∣ x ^ l - 1`. -/
+theorem mul_pow_sub_one_dvd_pow_sub_one_of_isLocalHom [CommRing R] (π : R →+* Q) [IsLocalHom π]
+    (q : A →+* Q) {c x : R} {ζ : A} {m l : ℕ} (hπx : π x = q ζ) (hζ : IsPrimitiveRoot ζ l)
+    (hl : 1 < l) (hcop : m.Coprime l) (hc : c ∣ ∑ i ∈ Finset.range l, x ^ i) :
+    c * (x ^ m - 1) ∣ x ^ l - 1 :=
+  TauCeti.mul_pow_sub_one_dvd_pow_sub_one hc
+    (π.isUnit_geom_sum_of_isLocalHom q hπx hζ hl hcop)
+
+/-- Rational-exponent cyclotomic divisibility: for `r : Multiplicative ℚ≥0 →* R` and a non-integer
+`a : ℚ≥0` (`1 < a.den`), if `π (r (1 / a.den)) = q ζ` for a primitive `a.den`-th root of unity `ζ`
+in a domain `A` and `c ∣ ∑ i < a.den, r (1 / a.den) ^ i`, then `c * (r a - 1) ∣ r 1 - 1`. -/
+theorem mul_apply_ofAdd_sub_one_dvd_apply_ofAdd_one_sub_one [CommRing R] (π : R →+* Q)
+    [IsLocalHom π] (q : A →+* Q) (r : Multiplicative ℚ≥0 →* R) {c : R} {ζ : A} {a : ℚ≥0}
+    (ha : 1 < a.den)
+    (hπx : π (r (.ofAdd (a.den : ℚ≥0)⁻¹)) = q ζ) (hζ : IsPrimitiveRoot ζ a.den)
+    (hc : c ∣ ∑ i ∈ Finset.range a.den, r (.ofAdd (a.den : ℚ≥0)⁻¹) ^ i) :
+    c * (r (.ofAdd a) - 1) ∣ r (.ofAdd 1) - 1 := by
+  have hnum : r (.ofAdd (a.den : ℚ≥0)⁻¹) ^ a.num = r (.ofAdd a) := by
+    rw [← map_pow, ← ofAdd_nsmul, nsmul_eq_mul, ← div_eq_mul_inv, NNRat.num_div_den]
+  have hden : r (.ofAdd (a.den : ℚ≥0)⁻¹) ^ a.den = r (.ofAdd 1) := by
+    rw [← map_pow, ← ofAdd_nsmul, nsmul_eq_mul,
+      mul_inv_cancel₀ (Nat.cast_ne_zero.mpr a.den_pos.ne')]
+  rw [← hnum, ← hden]
+  exact π.mul_pow_sub_one_dvd_pow_sub_one_of_isLocalHom q hπx hζ ha a.coprime_num_den hc
+
+end LocalHom
+
+end RingHom

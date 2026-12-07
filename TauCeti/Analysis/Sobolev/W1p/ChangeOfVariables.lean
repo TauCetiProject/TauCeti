@@ -17,6 +17,7 @@ import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
+import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -46,6 +47,11 @@ the inverse map is needed. When `U = Φ⁻¹(V)` and `Φ` is proper, for instanc
 precomposition also preserves zero boundary values: a test function on `V` composed with `Φ`
 vanishes off the compact set `Φ⁻¹(tsupport φ) ⊆ U`.
 
+A linear automorphism `e` needs no density argument, so precomposition with it is bounded on
+`W^{1,p}` for every exponent `1 ≤ p ≤ ∞`, including `p = ∞`: the weak chain rule
+`TauCeti.HasWeakFDerivOn.comp_continuousLinearEquiv_of_isAddHaarMeasure` gives the weak gradient
+`e* (∇u ∘ e)` directly, and `e` multiplies `Lᵖ` norms by `|det e| ^ (-1/p)`.
+
 The same change of variables at exponent one, applied on small balls, gives the chain rule for
 weak derivatives under a `C¹` map `Φ` with invertible derivative on `U` and mapping it into `V`,
 with no bound on `DΦ` or on the Jacobian and no injectivity: if `Du` is a weak derivative of `u`
@@ -54,7 +60,11 @@ inverse function theorem `Φ` is injective on a small ball around each point of 
 whose closure lies in `U` the derivative of `Φ` is bounded and its Jacobian is bounded below, so
 `TauCeti.W1p.compL` applies to each scalar component `ℓ ∘ u`; the local identities glue
 (`TauCeti.hasWeakFDerivOn_iff_locally`) and continuous linear functionals detect the
-vector-valued identity (`TauCeti.hasWeakFDerivOn_of_forall_strongDual`).
+vector-valued identity (`TauCeti.hasWeakFDerivOn_of_forall_strongDual`). The chain rule needs no
+inner product on the source: a linear equivalence with a Euclidean space of the same dimension
+carries weak derivatives for any pair of additive Haar measures
+(`TauCeti.HasWeakFDerivOn.comp_continuousLinearEquiv_of_isAddHaarMeasure`), so it holds on every
+finite-dimensional real normed space with an additive Haar measure.
 
 Such changes of variables are the standard tool for flattening the boundary of a domain that is
 locally the region above a graph, which reduces trace and extension problems there to the
@@ -71,12 +81,15 @@ half-space, where `TauCeti.W1p.halfSpaceTrace` and `TauCeti.W1p.extendByReflecti
   dilation `x ↦ r⁻¹ • x` from `U = r • V` onto `V`, the norms of the value and of the gradient
   are multiplied exactly by `|r| ^ (n / p)` and `|r| ^ (n / p - 1)`, where `n` is the dimension.
 * `TauCeti.W1p.compL_mem_w1p0Submodule`: precomposition maps `W^{1,p}_0(V)` into `W^{1,p}_0(U)`.
-* `TauCeti.W1p.compContinuousLinearEquivL`: precomposition with a linear automorphism `e`.
+* `TauCeti.W1p.compContinuousLinearEquivL`: precomposition with a linear automorphism `e`, for
+  every exponent `1 ≤ p ≤ ∞`, with the norm bound
+  `TauCeti.W1p.opNorm_compContinuousLinearEquivL_le`. For `p < ∞` it agrees with
+  `TauCeti.W1p.compL` (`TauCeti.W1p.compContinuousLinearEquivL_eq_compL`).
 * `TauCeti.W1p.norm_value_compContinuousLinearEquivL`,
   `TauCeti.W1p.norm_gradient_compContinuousLinearEquivL_le`: the `Lᵖ` norm of the value scales by
   `|det e| ^ (-1/p)`, and that of the gradient by at most `‖e‖ |det e| ^ (-1/p)`.
 * `TauCeti.HasWeakFDerivOn.comp_contDiffOn_diffeo`: the chain rule for weak derivatives under a
-  `C¹` change of variables.
+  `C¹` change of variables, on every finite-dimensional real normed source.
 * `TauCeti.HasWeakFDerivOn.comp_continuousLinearEquiv_add`: its affine case `x ↦ A x + b`.
 
 ## References
@@ -439,78 +452,189 @@ end ChangeOfVariables
 
 section LinearChangeOfVariables
 
-variable [mu.IsAddHaarMeasure] (hp : p ≠ ⊤) (e : E ≃L[ℝ] E) (hUV : (U : Set E) = e ⁻¹' V)
+variable [mu.IsAddHaarMeasure] (e : E ≃L[ℝ] E) (hUV : (U : Set E) = e ⁻¹' V)
 
-/-- **Linear changes of variables in `W^{1,p}`.** Precomposition with a continuous linear
-automorphism `e` of `E`, as the operator `TauCeti.W1p.compL` from `W^{1,p}(V)` to `W^{1,p}(U)` for
-`U = e⁻¹(V)`, with the bounds `‖De‖ ≤ ‖e‖` and `|det e| ≤ |det De|`. -/
+include hUV in
+/-- The value `u ∘ e` lies in `Lᵖ(U)`. -/
+private theorem memLp_value_comp_continuousLinearEquiv (u : W1p mu V p) :
+    MemLp (fun x => W1p.value u (e x)) p (mu.restrict U) := by
+  rw [hUV]
+  exact (Lp.memLp (W1p.value u)).comp_continuousLinearEquiv_restrict_preimage e
+
+include hUV in
+/-- The transported gradient `e* (∇u ∘ e)` lies in `Lᵖ(U)`. -/
+private theorem memLp_adjoint_gradient_comp_continuousLinearEquiv (u : W1p mu V p) :
+    MemLp (fun x => (e : E →L[ℝ] E).adjoint (W1p.gradient u (e x))) p (mu.restrict U) := by
+  rw [hUV]
+  exact (e : E →L[ℝ] E).adjoint.comp_memLp'
+    ((Lp.memLp (W1p.gradient u)).comp_continuousLinearEquiv_restrict_preimage e)
+
+/-- The element `u ∘ e` of `W^{1,p}(U)`, before linearity and boundedness are proved. -/
+private def compContinuousLinearEquivAux (u : W1p mu V p) : W1p mu U p :=
+  W1p.mk ((memLp_value_comp_continuousLinearEquiv e hUV u).toLp _)
+    ((memLp_adjoint_gradient_comp_continuousLinearEquiv e hUV u).toLp _) <| by
+      refine (((W1p.hasWeakFDerivOn u).comp_continuousLinearEquiv_of_isAddHaarMeasure e
+        (hUV ▸ mapsTo_preimage e V)).congr_ae
+          (memLp_value_comp_continuousLinearEquiv e hUV u).coeFn_toLp.symm).congr_ae_deriv ?_
+      filter_upwards [(memLp_adjoint_gradient_comp_continuousLinearEquiv e hUV u).coeFn_toLp]
+        with x hx
+      ext v
+      simp [hx, ContinuousLinearMap.adjoint_inner_left]
+
+private theorem value_compContinuousLinearEquivAux_ae (u : W1p mu V p) :
+    W1p.value (compContinuousLinearEquivAux e hUV u) =ᵐ[mu.restrict U]
+      fun x => W1p.value u (e x) := by
+  rw [compContinuousLinearEquivAux, W1p.value_mk]
+  exact MemLp.coeFn_toLp _
+
+private theorem gradient_compContinuousLinearEquivAux_ae (u : W1p mu V p) :
+    W1p.gradient (compContinuousLinearEquivAux e hUV u) =ᵐ[mu.restrict U]
+      fun x => (e : E →L[ℝ] E).adjoint (W1p.gradient u (e x)) := by
+  rw [compContinuousLinearEquivAux, W1p.gradient_mk]
+  exact MemLp.coeFn_toLp _
+
+/-- The norm bound behind `TauCeti.W1p.compContinuousLinearEquivL`: pointwise the jet of `u ∘ e`
+is at most `max 1 ‖e‖` times the jet of `u` at `e x`, and the change of variables `e` multiplies
+`Lᵖ` norms by `|det e| ^ (-1/p)`. -/
+private theorem norm_compContinuousLinearEquivAux_le (u : W1p mu V p) :
+    ‖compContinuousLinearEquivAux e hUV u‖ ≤
+      max 1 ‖(e : E →L[ℝ] E)‖ * |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| ^ (1 / p).toReal * ‖u‖ := by
+  have hqmp := e.quasiMeasurePreserving_restrict mu (hUV ▸ mapsTo_preimage e V)
+  have h := Measure.eLpNorm_comp_continuousLinearEquiv_restrict_preimage mu
+    (u : Sobolev1JetLp mu V p) e p (s := V)
+  rw [← hUV] at h
+  have hle : eLpNorm (compContinuousLinearEquivAux e hUV u : Sobolev1JetLp mu U p) p
+      (mu.restrict U) ≤ ENNReal.ofReal (max 1 ‖(e : E →L[ℝ] E)‖) *
+        eLpNorm ((u : Sobolev1JetLp mu V p) ∘ e) p (mu.restrict U) := by
+    refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul (Lp.aestronglyMeasurable _) ?_ p
+    filter_upwards [W1p.coe_ae_eq_toLp_value_gradient (compContinuousLinearEquivAux e hUV u),
+      value_compContinuousLinearEquivAux_ae e hUV u,
+      gradient_compContinuousLinearEquivAux_ae e hUV u,
+      hqmp.ae (W1p.coe_ae_eq_toLp_value_gradient u)] with x h1 h2 h3 h4
+    rw [Function.comp_apply, h1, h4, h2, h3]
+    exact Sobolev1Jet.norm_toLp_le_max_one_mul _
+      (((e : E →L[ℝ] E).adjoint.le_opNorm _).trans_eq (by simp))
+  rw [h] at hle
+  rw [← Submodule.norm_coe, ← Submodule.norm_coe u, Lp.norm_def, Lp.norm_def]
+  refine (ENNReal.toReal_mono (by finiteness) hle).trans_eq ?_
+  rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
+    ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (abs_nonneg _), mul_assoc]
+
+/-- **Linear changes of variables in `W^{1,p}`.** For every exponent `1 ≤ p ≤ ∞`, precomposition
+with a continuous linear automorphism `e` of `E` is a bounded operator from `W^{1,p}(V)` to
+`W^{1,p}(U)` for `U = e⁻¹(V)`, with value `u ∘ e`
+(`TauCeti.W1p.value_compContinuousLinearEquivL_ae`) and weak gradient `e* (∇u ∘ e)`
+(`TauCeti.W1p.gradient_compContinuousLinearEquivL_ae`). -/
 def W1p.compContinuousLinearEquivL : W1p mu V p →L[ℝ] W1p mu U p :=
-  W1p.compL e hp (L := ‖(e : E →L[ℝ] E)‖) (c := |(e : E →L[ℝ] E).det|)
-    e.differentiable.differentiableOn e.injective.injOn (hUV ▸ mapsTo_preimage e V)
-    (fun x _ => by rw [e.fderiv]) (abs_pos.2 (LinearEquiv.isUnit_det' e.toLinearEquiv).ne_zero)
-    (fun x _ => by rw [e.fderiv])
+  LinearMap.mkContinuous
+    { toFun := compContinuousLinearEquivAux e hUV
+      map_add' u v := by
+        have hqmp := e.quasiMeasurePreserving_restrict mu (hUV ▸ mapsTo_preimage e V)
+        refine W1p.ext_value (Lp.ext ?_)
+        filter_upwards [value_compContinuousLinearEquivAux_ae e hUV (u + v),
+          W1p.value_add_ae (compContinuousLinearEquivAux e hUV u)
+            (compContinuousLinearEquivAux e hUV v),
+          value_compContinuousLinearEquivAux_ae e hUV u,
+          value_compContinuousLinearEquivAux_ae e hUV v, hqmp.ae (W1p.value_add_ae u v)]
+          with x h1 h2 h3 h4 h5
+        rw [h1, h2, Pi.add_apply, h3, h4, h5, Pi.add_apply]
+      map_smul' a u := by
+        have hqmp := e.quasiMeasurePreserving_restrict mu (hUV ▸ mapsTo_preimage e V)
+        refine W1p.ext_value (Lp.ext ?_)
+        filter_upwards [value_compContinuousLinearEquivAux_ae e hUV (a • u),
+          W1p.value_smul_ae a (compContinuousLinearEquivAux e hUV u),
+          value_compContinuousLinearEquivAux_ae e hUV u, hqmp.ae (W1p.value_smul_ae a u)]
+          with x h1 h2 h3 h4
+        rw [h1, RingHom.id_apply, h2, Pi.smul_apply, h3, h4, Pi.smul_apply] }
+    _ (norm_compContinuousLinearEquivAux_le e hUV)
 
-/-- Precomposition with a linear automorphism `e` is the change of variables `W1p.compL` along
-`e`, with the bounds `‖De‖ ≤ ‖e‖` and `|det e| ≤ |det De|`. -/
-theorem W1p.compContinuousLinearEquivL_eq_compL :
-    W1p.compContinuousLinearEquivL (mu := mu) hp e hUV =
+/-- The value of `W1p.compContinuousLinearEquivL e hUV u` is `u ∘ e`, almost everywhere on `U`. -/
+theorem W1p.value_compContinuousLinearEquivL_ae (u : W1p mu V p) :
+    W1p.value (W1p.compContinuousLinearEquivL e hUV u) =ᵐ[mu.restrict U]
+      fun x => W1p.value u (e x) :=
+  value_compContinuousLinearEquivAux_ae e hUV u
+
+/-- The weak gradient of `W1p.compContinuousLinearEquivL e hUV u` is `e* (∇u ∘ e)`, almost
+everywhere on `U`. -/
+theorem W1p.gradient_compContinuousLinearEquivL_ae (u : W1p mu V p) :
+    W1p.gradient (W1p.compContinuousLinearEquivL e hUV u) =ᵐ[mu.restrict U]
+      fun x => (e : E →L[ℝ] E).adjoint (W1p.gradient u (e x)) :=
+  gradient_compContinuousLinearEquivAux_ae e hUV u
+
+/-- Precomposition with a linear automorphism multiplies the `W^{1,p}` norm by at most
+`max 1 ‖e‖ |det e| ^ (-1/p)`. -/
+theorem W1p.opNorm_compContinuousLinearEquivL_le :
+    ‖(W1p.compContinuousLinearEquivL e hUV : W1p mu V p →L[ℝ] W1p mu U p)‖ ≤
+      max 1 ‖(e : E →L[ℝ] E)‖ * |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| ^ (1 / p).toReal :=
+  LinearMap.mkContinuous_norm_le _ (by positivity) _
+
+/-- For `p < ∞`, precomposition with a linear automorphism `e` is the change of variables
+`W1p.compL` along `e`, with the bounds `‖De‖ ≤ ‖e‖` and `|det e| ≤ |det De|`. -/
+theorem W1p.compContinuousLinearEquivL_eq_compL (hp : p ≠ ⊤) :
+    W1p.compContinuousLinearEquivL (mu := mu) e hUV =
       W1p.compL e hp (L := ‖(e : E →L[ℝ] E)‖) (c := |(e : E →L[ℝ] E).det|)
         e.differentiable.differentiableOn e.injective.injOn (hUV ▸ mapsTo_preimage e V)
         (fun x _ => by rw [e.fderiv])
         (abs_pos.2 (LinearEquiv.isUnit_det' e.toLinearEquiv).ne_zero)
         (fun x _ => by rw [e.fderiv]) := by
-  rw [W1p.compContinuousLinearEquivL]
+  ext u : 1
+  refine W1p.ext_value (Lp.ext ?_)
+  filter_upwards [W1p.value_compContinuousLinearEquivL_ae e hUV u,
+    W1p.value_compL_ae e hp _ _ _ _ _ _ u] with x h1 h2
+  rw [h1, h2]
 
-/-- The value of `W1p.compContinuousLinearEquivL hp e hUV u` is `u ∘ e`, almost everywhere on
-`U`. -/
-theorem W1p.value_compContinuousLinearEquivL_ae (u : W1p mu V p) :
-    W1p.value (W1p.compContinuousLinearEquivL hp e hUV u) =ᵐ[mu.restrict U]
-      fun x => W1p.value u (e x) :=
-  W1p.value_compL_ae e hp _ _ _ _ _ _ u
-
-/-- The weak gradient of `W1p.compContinuousLinearEquivL hp e hUV u` is `e* (∇u ∘ e)`, almost
-everywhere on `U`. -/
-theorem W1p.gradient_compContinuousLinearEquivL_ae (u : W1p mu V p) :
-    W1p.gradient (W1p.compContinuousLinearEquivL hp e hUV u) =ᵐ[mu.restrict U]
-      fun x => (e : E →L[ℝ] E).adjoint (W1p.gradient u (e x)) := by
-  filter_upwards [W1p.gradient_compL_ae e hp _ _ _ _ _ _ u] with x hx
-  rw [W1p.compContinuousLinearEquivL, hx, e.fderiv]
-
-/-- Precomposition with a linear automorphism maps `W^{1,p}_0(V)` into `W^{1,p}_0(U)`. -/
+open scoped Distributions in
+/-- Precomposition with a linear automorphism maps `W^{1,p}_0(V)` into `W^{1,p}_0(U)`, for every
+exponent `1 ≤ p ≤ ∞`: the composite `φ ∘ e` of a test function is again a test function. -/
 theorem W1p.compContinuousLinearEquivL_mem_w1p0Submodule {u : W1p mu V p}
     (hu : u ∈ w1p0Submodule mu V p) :
-    W1p.compContinuousLinearEquivL hp e hUV u ∈ w1p0Submodule mu U p :=
-  W1p.compL_mem_w1p0Submodule e hp _ _ _ _ _ _ e.toHomeomorph.isProperMap hUV hu
+    W1p.compContinuousLinearEquivL e hUV u ∈ w1p0Submodule mu U p := by
+  refine w1p0Submodule_subset_of_isClosed (p := p)
+    ((w1p0Submodule mu U p).isClosed.preimage
+      (W1p.compContinuousLinearEquivL (mu := mu) (p := p) e hUV).continuous)
+    (fun φ => ?_) hu
+  let ψ : 𝓓(U, ℝ) := φ.compOfIsProperMap e.contDiff.contDiffOn e.toHomeomorph.isProperMap hUV.ge
+  have heq : W1p.compContinuousLinearEquivL e hUV (W1p.ofTestFunctionₗ mu V p φ) =
+      W1p.ofTestFunctionₗ mu U p ψ := by
+    refine W1p.ext_value (Lp.ext ?_)
+    filter_upwards [W1p.value_compContinuousLinearEquivL_ae (p := p) e hUV _,
+      (e.quasiMeasurePreserving_restrict mu (hUV ▸ mapsTo_preimage e V)).ae
+        (testFunctionLp_apply_ae (mu := mu) p φ),
+      testFunctionLp_apply_ae (mu := mu) p ψ] with x h1 h2 h3
+    rw [h1, W1p.value_ofTestFunctionₗ, h2, W1p.value_ofTestFunctionₗ, h3]
+    exact (congrFun (TestFunction.compOfIsProperMap_apply _ _ _ _) x).symm
+  rw [Set.mem_preimage, heq]
+  exact W1p.ofTestFunctionₗ_mem_w1p0Submodule ψ
 
 /-- **Linear changes of variables scale the `Lᵖ` norm.** For a linear automorphism `e` of `E` and
 `U = e⁻¹(V)`, the value of `u ∘ e` has `Lᵖ(U)` norm `|det e| ^ (-1/p)` times the `Lᵖ(V)` norm of
 the value of `u`. -/
 theorem W1p.norm_value_compContinuousLinearEquivL (u : W1p mu V p) :
-    ‖W1p.value (W1p.compContinuousLinearEquivL hp e hUV u)‖ =
+    ‖W1p.value (W1p.compContinuousLinearEquivL e hUV u)‖ =
       |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| ^ (1 / p).toReal * ‖W1p.value u‖ := by
   have h := Measure.eLpNorm_comp_continuousLinearEquiv_restrict_preimage mu (W1p.value u) e p
     (s := V)
   rw [← hUV] at h
   rw [Lp.norm_def, Lp.norm_def,
-    eLpNorm_congr_ae (W1p.value_compContinuousLinearEquivL_ae hp e hUV u), ← Function.comp_def, h,
+    eLpNorm_congr_ae (W1p.value_compContinuousLinearEquivL_ae e hUV u), ← Function.comp_def, h,
     ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (abs_nonneg _)]
 
 /-- **Linear changes of variables and the weak gradient.** For a linear automorphism `e` of `E`
 and `U = e⁻¹(V)`, the weak gradient of `u ∘ e` has `Lᵖ(U)` norm at most `‖e‖ |det e| ^ (-1/p)`
 times the `Lᵖ(V)` norm of the weak gradient of `u`. -/
 theorem W1p.norm_gradient_compContinuousLinearEquivL_le (u : W1p mu V p) :
-    ‖W1p.gradient (W1p.compContinuousLinearEquivL hp e hUV u)‖ ≤
+    ‖W1p.gradient (W1p.compContinuousLinearEquivL e hUV u)‖ ≤
       ‖(e : E →L[ℝ] E)‖ *
         (|(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| ^ (1 / p).toReal * ‖W1p.gradient u‖) := by
   have h := Measure.eLpNorm_comp_continuousLinearEquiv_restrict_preimage mu (W1p.gradient u) e p
     (s := V)
   rw [← hUV] at h
   -- Pointwise, `∇(u ∘ e) = e* (∇u ∘ e)` and `‖e*‖ = ‖e‖`.
-  have hle : eLpNorm (W1p.gradient (W1p.compContinuousLinearEquivL hp e hUV u)) p
+  have hle : eLpNorm (W1p.gradient (W1p.compContinuousLinearEquivL e hUV u)) p
       (mu.restrict U) ≤ ENNReal.ofReal ‖(e : E →L[ℝ] E)‖ * eLpNorm (W1p.gradient u ∘ e) p
         (mu.restrict U) := by
     refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul (Lp.aestronglyMeasurable _) ?_ p
-    filter_upwards [W1p.gradient_compContinuousLinearEquivL_ae hp e hUV u] with x hx
+    filter_upwards [W1p.gradient_compContinuousLinearEquivL_ae e hUV u] with x hx
     rw [hx]
     exact ((e : E →L[ℝ] E).adjoint.le_opNorm _).trans_eq (by simp)
   rw [h] at hle
@@ -651,12 +775,10 @@ private theorem hasWeakFDerivOn_comp_ball {u : E → ℝ} {Du : E → E →L[ℝ
     ext v
     simp [ContinuousLinearMap.adjoint_inner_left]
 
-/-- **The chain rule for weak derivatives under a `C¹` change of variables.** Let `Φ` be `C¹` on
-an open set `U`, with invertible derivative there, mapping `U` into an open set `V`. If `Du` is a
-weak derivative of `u` on `V`, then `x ↦ Du(Φ x) ∘ DΦ(x)` is a weak derivative of `u ∘ Φ` on `U`.
-The map `Φ` need not be injective, its derivative need not be bounded on `U`, nor its Jacobian
-bounded below, and the codomain may be any complete real normed space. -/
-theorem HasWeakFDerivOn.comp_contDiffOn_diffeo {u : E → F} {Du : E → E →L[ℝ] F}
+/-- The chain rule for weak derivatives under a `C¹` change of variables on an inner product
+space; `TauCeti.HasWeakFDerivOn.comp_contDiffOn_diffeo` transfers it to every finite-dimensional
+normed source. -/
+private theorem hasWeakFDerivOn_comp_contDiffOn_diffeo_of_inner {u : E → F} {Du : E → E →L[ℝ] F}
     (hu : HasWeakFDerivOn mu V u Du) (hΦ : ContDiffOn ℝ 1 Φ U)
     (hdet : ∀ x ∈ (U : Set E), (fderiv ℝ Φ x).det ≠ 0) (hmaps : MapsTo Φ U V) :
     HasWeakFDerivOn mu U (fun x => u (Φ x)) (fun x => (Du (Φ x)).comp (fderiv ℝ Φ x)) := by
@@ -678,18 +800,66 @@ theorem HasWeakFDerivOn.comp_contDiffOn_diffeo {u : E → F} {Du : E → E →L[
     hasWeakFDerivOn_comp_ball (hu.clm_comp ℓ) hΦ hdet hmaps (hrUW.trans inter_subset_left)
       (hinj.mono (Metric.ball_subset_closedBall.trans (hrUW.trans inter_subset_right)))
 
+end ChainRule
+
+/-! ### The chain rule on a finite-dimensional normed source -/
+
+/-- **The chain rule for weak derivatives under a `C¹` change of variables.** Let `Φ` be `C¹` on
+an open subset `U` of a finite-dimensional real normed space, with invertible derivative there,
+mapping `U` into an open set `V`. If `Du` is a weak derivative of `u` on `V`, then
+`x ↦ Du(Φ x) ∘ DΦ(x)` is a weak derivative of `u ∘ Φ` on `U`, for every additive Haar measure.
+The map `Φ` need not be injective, its derivative need not be bounded on `U`, nor its Jacobian
+bounded below, the source carries no inner product, and the codomain may be any complete real
+normed space. -/
+theorem HasWeakFDerivOn.comp_contDiffOn_diffeo {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {μ : Measure E} [μ.IsAddHaarMeasure] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {U V : Opens E} {Φ : E → E} {u : E → F} {Du : E → E →L[ℝ] F}
+    (hu : HasWeakFDerivOn μ V u Du) (hΦ : ContDiffOn ℝ 1 Φ U)
+    (hdet : ∀ x ∈ (U : Set E), (fderiv ℝ Φ x).det ≠ 0) (hmaps : MapsTo Φ U V) :
+    HasWeakFDerivOn μ U (fun x => u (Φ x)) (fun x => (Du (Φ x)).comp (fderiv ℝ Φ x)) := by
+  -- Transport `Φ` to a Euclidean space of the same dimension, which has an inner product.
+  let e : E ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) :=
+    ContinuousLinearEquiv.ofFinrankEq finrank_euclideanSpace_fin.symm
+  let U₀ : Opens (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) :=
+    ⟨e.symm ⁻¹' U, U.isOpen.preimage e.symm.continuous⟩
+  let V₀ : Opens (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) :=
+    ⟨e.symm ⁻¹' V, V.isOpen.preimage e.symm.continuous⟩
+  have hfd : ∀ y, fderiv ℝ (fun y => e (Φ (e.symm y))) y =
+      (e : E →L[ℝ] _).comp ((fderiv ℝ Φ (e.symm y)).comp (e.symm : _ →L[ℝ] E)) := fun y => by
+    rw [show (fun y => e (Φ (e.symm y))) = e ∘ (Φ ∘ e.symm) from rfl, e.comp_fderiv,
+      e.symm.comp_right_fderiv]
+  have hv := hu.comp_continuousLinearEquiv_of_isAddHaarMeasure (μ := volume) (U := V₀) e.symm
+    fun y hy => hy
+  have h₀ := hasWeakFDerivOn_comp_contDiffOn_diffeo_of_inner (U := U₀) hv
+    (Φ := fun y => e (Φ (e.symm y)))
+    (e.contDiff.comp_contDiffOn (hΦ.comp e.symm.contDiff.contDiffOn fun y hy => hy))
+    (fun y hy => by
+      rw [hfd, ContinuousLinearMap.det]
+      exact (LinearMap.det_conj (fderiv ℝ Φ (e.symm y) : E →ₗ[ℝ] E) e.toLinearEquiv).trans_ne
+        (hdet _ hy))
+    fun y hy => by simpa [V₀] using hmaps hy
+  have h₁ := h₀.comp_continuousLinearEquiv_of_isAddHaarMeasure (μ := μ) e
+    fun x hx => by simpa [U₀] using hx
+  convert h₁ using 1
+  · ext x
+    simp
+  · ext x v
+    simp [hfd]
+
 /-- **Affine changes of variables.** For `A : E ≃L[ℝ] E` and `b : E` with `x ↦ A x + b` mapping `U`
 into `V`, a weak derivative `Du` of `u` on `V` gives the weak derivative `x ↦ Du (A x + b) ∘ A` of
 `x ↦ u (A x + b)` on `U`. -/
-theorem HasWeakFDerivOn.comp_continuousLinearEquiv_add {u : E → F} {Du : E → E →L[ℝ] F}
-    (hu : HasWeakFDerivOn mu V u Du) (A : E ≃L[ℝ] E) (b : E)
+theorem HasWeakFDerivOn.comp_continuousLinearEquiv_add {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {μ : Measure E} [μ.IsAddHaarMeasure] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {U V : Opens E} {u : E → F} {Du : E → E →L[ℝ] F}
+    (hu : HasWeakFDerivOn μ V u Du) (A : E ≃L[ℝ] E) (b : E)
     (hmaps : MapsTo (fun x => A x + b) U V) :
-    HasWeakFDerivOn mu U (fun x => u (A x + b)) (fun x => (Du (A x + b)).comp (A : E →L[ℝ] E)) := by
+    HasWeakFDerivOn μ U (fun x => u (A x + b)) (fun x => (Du (A x + b)).comp (A : E →L[ℝ] E)) := by
   simpa only [fderiv_add_const, A.fderiv] using hu.comp_contDiffOn_diffeo (Φ := fun x => A x + b)
     (A.contDiff.add contDiff_const).contDiffOn
     (fun x _ => by rw [fderiv_add_const, A.fderiv]; exact A.toLinearEquiv.isUnit_det'.ne_zero)
     hmaps
-
-end ChainRule
 
 end TauCeti

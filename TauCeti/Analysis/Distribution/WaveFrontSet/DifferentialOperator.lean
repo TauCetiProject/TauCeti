@@ -17,6 +17,7 @@ import TauCeti.Analysis.Distribution.WaveFrontSet.LineDeriv
 import TauCeti.Analysis.Distribution.WaveFrontSet.Localization
 import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.LineDeriv
 import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Basic
+import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
 # Differential operators on `C^∞(E)` and wave front sets
@@ -68,6 +69,7 @@ frames, a differential operator between vector bundles is such a system.
 * `Distribution.exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOperators`:
   a differential operator of order at most `m` on `C^∞(E)` acts on distributions by transposition,
   costing at most `m` orders of microlocal and of local Sobolev regularity.
+* `Distribution.eq_of_forall_apply_eq_of_mem_differentialOperators`: this transpose is unique.
 * `Distribution.exists_eq_sum_smul_smulLeftCLM_iteratedLineDerivOp_of_mem_differentialOperators`:
   this action in coordinates, as an operator `∑ i, g i ∂^(v i)` with smooth coefficients whose
   principal symbol is `(-1) ^ m σ(D)`.
@@ -142,7 +144,7 @@ private theorem comp {D₁ D₂ : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^
     fun s x ξ hS ↦ by simpa [sub_sub] using hR'' _ x ξ (hR₁'' s x ξ hS)⟩
   -- The intermediate test function `D₂ φ`.
   obtain ⟨χ, hχ⟩ := TestFunction.exists_coe_eq_of_tsupport_subset
-    (contMDiff_iff_contDiff.1 (D₂ f).contMDiff) (hf ▸ h₂.1 f)
+    (contMDiff_iff_contDiff.1 (D₂ f).contMDiff).contDiffOn (hf ▸ h₂.1 f)
   rw [hR φ χ f hf hχ, hR₁ χ ψ (D₂ f) hχ.symm hψ]
 
 private theorem add {D₁ D₂ : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), E; ℝ⟯} {k : ℕ}
@@ -154,9 +156,9 @@ private theorem add {D₁ D₂ : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^�
   refine ⟨R₁ + R₂, fun φ ψ f hf hψ ↦ ?_, fun x ξ hS ↦ (hR₁' x ξ hS).add (hR₂' x ξ hS),
     fun s x ξ hS ↦ (hR₁'' s x ξ hS).add (hR₂'' s x ξ hS)⟩
   obtain ⟨ψ₁, hψ₁⟩ := TestFunction.exists_coe_eq_of_tsupport_subset
-    (contMDiff_iff_contDiff.1 (D₁ f).contMDiff) (hf ▸ h₁.1 f)
+    (contMDiff_iff_contDiff.1 (D₁ f).contMDiff).contDiffOn (hf ▸ h₁.1 f)
   obtain ⟨ψ₂, hψ₂⟩ := TestFunction.exists_coe_eq_of_tsupport_subset
-    (contMDiff_iff_contDiff.1 (D₂ f).contMDiff) (hf ▸ h₂.1 f)
+    (contMDiff_iff_contDiff.1 (D₂ f).contMDiff).contDiffOn (hf ▸ h₂.1 f)
   have hψ' : ψ = ψ₁ + ψ₂ := TestFunction.ext fun x ↦ by simp [hψ, hψ₁, hψ₂]
   simp [hR₁ φ ψ₁ f hf hψ₁, hR₂ φ ψ₂ f hf hψ₂, hψ']
 
@@ -268,6 +270,34 @@ theorem exists_forall_apply_eq_and_isMicrolocallySmoothAt_of_mem_differentialOpe
   have : BorelSpace E := ⟨rfl⟩
   obtain ⟨R, hR, hR', -⟩ := (hasMicrolocalTranspose_of_mem_differentialOperators hD).2 S
   exact ⟨R, hR, hR'⟩
+
+/-- A differential operator `D` on `C^∞(E)` sends a smooth function `f` agreeing with a test
+function `φ` on `Ω` to a function agreeing with a test function on `Ω`, since `D` does not enlarge
+supports. -/
+theorem _root_.TestFunction.exists_coe_eq_apply_of_mem_differentialOperators
+    {D : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), E; ℝ⟯} {m : ℕ}
+    (hD : D ∈ TauCeti.differentialOperators ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ C^∞⟮𝓘(ℝ, E), E; ℝ⟯
+      C^∞⟮𝓘(ℝ, E), E; ℝ⟯ m)
+    {φ : 𝓓(Ω, ℝ)} {f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯} (hf : ⇑f = φ) : ∃ ψ : 𝓓(Ω, ℝ), ⇑ψ = D f :=
+  TestFunction.exists_coe_eq_of_tsupport_subset
+    (contMDiff_iff_contDiff.1 (D f).contMDiff).contDiffOn
+    (hf ▸ TauCeti.tsupport_differentialOperators_apply_subset hD f)
+
+/-- **Uniqueness of transposes by differential operators.** For a differential operator `D` on
+`C^∞(E)` and a distribution `T` on `Ω`, there is at most one distribution `P` on `Ω` with
+`P φ = T (D φ)` for every test function `φ`. -/
+theorem eq_of_forall_apply_eq_of_mem_differentialOperators
+    {D : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), E; ℝ⟯} {m : ℕ}
+    (hD : D ∈ TauCeti.differentialOperators ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ C^∞⟮𝓘(ℝ, E), E; ℝ⟯
+      C^∞⟮𝓘(ℝ, E), E; ℝ⟯ m)
+    {T P₁ P₂ : 𝓓'(Ω, ℂ)}
+    (h₁ : ∀ (φ ψ : 𝓓(Ω, ℝ)) (f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯), ⇑f = φ → ⇑ψ = D f → P₁ φ = T ψ)
+    (h₂ : ∀ (φ ψ : 𝓓(Ω, ℝ)) (f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯), ⇑f = φ → ⇑ψ = D f → P₂ φ = T ψ) :
+    P₁ = P₂ := by
+  ext φ
+  obtain ⟨ψ, hψ⟩ := TestFunction.exists_coe_eq_apply_of_mem_differentialOperators hD
+    (f := ⟨φ, contMDiff_iff_contDiff.2 φ.contDiff⟩) rfl
+  rw [h₁ φ ψ _ rfl hψ, h₂ φ ψ _ rfl hψ]
 
 /-! ### Microlocal elliptic regularity -/
 
@@ -440,17 +470,7 @@ theorem IsMicrolocallySmoothAt.of_forall_mem_differentialOperators {ι : Type*} 
     rw [principalSymbol_multiIndexWord, h₃]
     push_cast
     ring
-  have hmat : (Matrix.of fun i j ↦ TauCeti.principalSymbol (multiIndicesLE _ m)
-      (fun α y ↦ 1 * (d i j α.2 y : ℂ)) (fun α ↦ b ∘ TauCeti.multiIndexWord α.2 ∘ Fin.rev) m x ξ) =
-        ((-1 : ℂ) ^ m) • (Matrix.of fun i j ↦ TauCeti.smoothPrincipalSymbol 𝓘(ℝ, E) (x := x)
-          BoundarylessManifold.isInteriorPoint ⟨D i j, hD i j⟩
-            (innerSL ℝ ξ : E →L[ℝ] ℝ)).map (algebraMap ℝ ℂ) := by
-    ext i j
-    rw [Matrix.of_apply, hσ]
-    simp
-  rw [hmat, Matrix.det_smul, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
-  exact mul_ne_zero (pow_ne_zero _ (pow_ne_zero _ (by norm_num)))
-    ((map_ne_zero (algebraMap ℝ ℂ)).2 hξ)
+  exact Matrix.det_ne_zero_of_forall_eq_mul_ofReal (pow_ne_zero _ (by norm_num)) hσ hξ
 
 /-- **Microlocal elliptic regularity for systems of differential operators on `C^∞(E)`**: if
 `R j` is the transpose `φ ↦ ∑ i, S i (D i j φ)` of distributions `S i` on `Ω` by differential

@@ -26,6 +26,11 @@ Finally, a nonsquare integer `a` is a quadratic nonresidue modulo some odd prime
 `J(a | p) = -1`. This is what makes the Kronecker character `(D / ·)` of a nonsquare discriminant
 `D` nontrivial.
 
+At the even denominator `2`, Mathlib's Jacobi symbol is the Legendre symbol modulo `2`, so
+`J(a | 2)` is `0` for even `a` and `1` for odd `a`. This is the convention of Skorobogatov and
+Sofos (§6.1) for quadratic symbols with a prime denominator, and it is not the Kronecker symbol at
+`2`.
+
 The proof of the reflection law for a natural numerator is adapted from the proof of Mathlib's
 `jacobiSym.mod_right'`: both split off the power of `2` and apply quadratic reciprocity to the odd
 part.
@@ -41,6 +46,9 @@ part.
   `a ≡ 1 (mod 4)` and odd `b`.
 * `TauCeti.jacobiSym_sq_mul_of_isCoprime`: `J(x² y | b) = J(y | b)` for `x` prime to `b`, and
   `TauCeti.jacobiSym_mul_pow_two_mul_mul_of_isCoprime`, its form `J(s x^(2k) y | b) = J(s y | b)`.
+* `TauCeti.jacobiSym_prod_left`: the Jacobi symbol of a `Finset` product of numerators is the
+  product of the symbols.
+* `TauCeti.jacobiSym_eq_one_of_isSquare`: a nonzero Jacobi symbol of a square numerator is `1`.
 * `TauCeti.exists_prime_jacobiSym_eq_neg_one`: a nonsquare integer is a quadratic nonresidue
   modulo some odd prime.
 * `TauCeti.jacobiSym_val_eq_of_intCast_eq`: `J(x.val | b) = J(a | b)` for an integer `a`
@@ -48,10 +56,17 @@ part.
 * `TauCeti.exists_modEq_one_jacobiSym_eq_neg_one_of_prime`: for an odd prime `p` coprime to `n`,
   some `u ≡ 1 (mod n)` has `J(u | p) = -1` (the Chinese remainder step of
   `TauCeti.exists_prime_jacobiSym_eq_neg_one`).
+* `TauCeti.jacobiSym_two_right`: `J(a | 2)` is `0` for even `a` and `1` for odd `a`. So at a prime
+  denominator `p`, including `p = 2`, the Jacobi symbol vanishes exactly at the multiples of `p`
+  and is the principal character at `p = 2`; this is the convention of Skorobogatov and Sofos,
+  §6.1, for quadratic symbols with prime denominator in sieve arguments for conics, and it differs
+  from the Kronecker symbol at `2`.
 
 ## References
 
 * H. Cohen, *A Course in Computational Algebraic Number Theory*, §1.4.
+* A. N. Skorobogatov and E. Sofos, *Schinzel Hypothesis on average and rational points*,
+  Invent. Math. 231 (2023), §6.1.
 -/
 
 public section
@@ -174,6 +189,22 @@ theorem jacobiSym_mul_pow_two_mul_mul_of_isCoprime {x : ℤ} {b : ℕ} (hx : IsC
   rw [show s * (x ^ (2 * k) * y) = (x ^ k) ^ 2 * (s * y) by ring,
     jacobiSym_sq_mul_of_isCoprime hx.pow_left]
 
+/-- The Jacobi symbol `(∏ i ∈ S, d i / n)` is the product of the symbols `(d i / n)`: the `Finset`
+form of Mathlib's `jacobiSym.list_prod_left`. -/
+theorem jacobiSym_prod_left {ι : Type*} (S : Finset ι) (d : ι → ℤ) (n : ℕ) :
+    jacobiSym (∏ i ∈ S, d i) n = ∏ i ∈ S, jacobiSym (d i) n := by
+  classical
+  induction S using Finset.induction_on with
+  | empty => simp
+  | insert j S hj ih => rw [Finset.prod_insert hj, Finset.prod_insert hj, jacobiSym.mul_left, ih]
+
+/-- A nonzero Jacobi symbol `J(a | b)` of a square numerator `a` is `1`. -/
+theorem jacobiSym_eq_one_of_isSquare {a : ℤ} {b : ℕ} (ha : IsSquare a) (h : jacobiSym a b ≠ 0) :
+    jacobiSym a b = 1 := by
+  obtain ⟨x, rfl⟩ := ha
+  rw [jacobiSym.mul_left] at h ⊢
+  rcases jacobiSym.trichotomy x b with hx | hx | hx <;> simp_all
+
 /-- For `x : ZMod b` and any integer `a` with `(a : ZMod b) = x`, `J(x.val | b) = J(a | b)`. For
 `b ≠ 0`, `x.val` is the canonical representative of `x` in `[0, b)`; for `b = 0` the equality
 holds because both symbols are `J(· | 0) = 1`. -/
@@ -255,5 +286,28 @@ theorem exists_prime_jacobiSym_eq_neg_one {a : ℤ} (ha : ¬ IsSquare a) :
   obtain ⟨n, hn, h⟩ := exists_odd_jacobiSym_eq_neg_one ha
   obtain ⟨p, hp, hpn, hp'⟩ := jacobiSym.eq_neg_one_at_prime_divisor_of_eq_neg_one h
   exact ⟨p, hp, fun h2 ↦ (Nat.not_even_iff_odd.mpr hn) (even_iff_two_dvd.mpr (h2 ▸ hpn)), hp'⟩
+
+/-- **The Jacobi symbol at the denominator `2`** is `0` for even numerators and `1` for odd ones:
+it is the Legendre symbol modulo `2`, and every nonzero class modulo `2` is a square. This is the
+convention of Skorobogatov and Sofos, *Schinzel Hypothesis on average and rational points*, §6.1,
+and not the Kronecker symbol at `2`, which is `χ₈`. -/
+@[simp]
+theorem jacobiSym_two_right (a : ℤ) : jacobiSym a 2 = if Even a then 0 else 1 := by
+  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+  rw [← jacobiSym.legendreSym.to_jacobiSym]
+  split_ifs with h
+  · rw [legendreSym.eq_zero_iff, ZMod.intCast_zmod_eq_zero_iff_dvd]
+    exact_mod_cast even_iff_two_dvd.1 h
+  · rw [legendreSym, quadraticChar_eq_one_of_char_two (ZMod.ringChar_zmod_n 2)]
+    rw [Ne, ZMod.intCast_zmod_eq_zero_iff_dvd]
+    exact fun hdvd ↦ h (even_iff_two_dvd.2 (by exact_mod_cast hdvd))
+
+/-- `3` is odd, so `J(3 | 2) = 1`; the Kronecker symbol of `3` at `2` is `-1`. -/
+example : jacobiSym 3 2 = 1 := by
+  rw [jacobiSym_two_right, ite_eq_right (by decide)]
+
+/-- `6` is even, so `J(6 | 2) = 0`. -/
+example : jacobiSym 6 2 = 0 := by
+  rw [jacobiSym_two_right, ite_eq_left (by decide)]
 
 end TauCeti

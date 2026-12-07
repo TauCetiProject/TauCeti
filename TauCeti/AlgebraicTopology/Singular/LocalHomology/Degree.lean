@@ -9,6 +9,8 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FundamentalClass
+import Mathlib.Topology.Homotopy.Affine
+import TauCeti.Analysis.InnerProductSpace.Sphere.Trigonometric
 
 /-!
 # The degree of a proper map between oriented manifolds
@@ -86,6 +88,12 @@ classes along the parts.
 * `TauCeti.HomologicalOrientation.degree_eq_of_homotopy`: the degree is invariant under proper
   homotopies, and the local degree at `y` under homotopies whose fibre over `y` is compact
   (`TauCeti.HomologicalOrientation.localDegree_eq_of_homotopy_of_isCompact`).
+  So the antipodal map of a sphere with a unit tangent field has degree `1`
+  (`TauCeti.HomologicalOrientation.degree_neg_id_of_inner_eq_zero`).
+* `TauCeti.HomologicalOrientation.localDegree_eq_of_homotopy_of_norm_le`: for maps of
+  finite-dimensional real normed spaces a bounded fibre of the homotopy suffices, so maps which far
+  out are nonzero positive multiples of each other have the same local degree at `0`
+  (`TauCeti.HomologicalOrientation.localDegree_eq_of_eq_smul`).
 * `TauCeti.HomologicalOrientation.mapFundamentalClass_eq_degree_smul`: for compact `M` and `N`,
   `f_*[M] = deg f • [N]` in `Hₙ(N; ℤ)`, and more generally
   `TauCeti.HomologicalOrientation.mapFundamentalClass_comp_eq_degree_smul`:
@@ -571,6 +579,38 @@ theorem localDegree_eq_of_homotopy_of_isCompact (hF : finrank ℝ F = n) {f₀ f
   rw [hmap, hdeg f₁ h₁] at h
   exact o'.zsmul_left_injective hF y h.symm
 
+/-- Two maps of finite-dimensional real normed spaces joined by a homotopy whose solutions of
+`H (t, z) = y` stay in a bounded set have the same local degree at `y`. -/
+theorem localDegree_eq_of_homotopy_of_norm_le (o : HomologicalOrientation E E n)
+    (o' : HomologicalOrientation F F n) (hE : finrank ℝ E = n) (hF : finrank ℝ F = n)
+    {f₀ f₁ : C(E, F)} (H : f₀.Homotopy f₁) {y : F}
+    (R : ℝ) (hR : ∀ p : unitInterval × E, H p = y → ‖p.2‖ ≤ R) :
+    o.localDegree o' hE f₀ y = o.localDegree o' hE f₁ y :=
+  o.localDegree_eq_of_homotopy_of_isCompact o' hE hF H <|
+    (isCompact_univ.prod (isCompact_closedBall (0 : E) R)).of_isClosed_subset
+      (isClosed_singleton.preimage H.continuous) fun p hp ↦
+        ⟨mem_univ _, mem_closedBall_zero_iff.2 (hR p hp)⟩
+
+/-- Two maps of finite-dimensional real normed spaces which outside the closed ball of radius `R`
+are nonzero and positive multiples of each other have the same local degree at `0`: the
+straight-line homotopy between them has no zero there. -/
+theorem localDegree_eq_of_eq_smul (o : HomologicalOrientation E E n)
+    (o' : HomologicalOrientation F F n) (hE : finrank ℝ E = n) (hF : finrank ℝ F = n)
+    {f₀ f₁ : C(E, F)} (R : ℝ)
+    (h : ∀ z, R < ‖z‖ → f₀ z ≠ 0 ∧ ∃ c : ℝ, 0 < c ∧ f₁ z = c • f₀ z) :
+    o.localDegree o' hE f₀ 0 = o.localDegree o' hE f₁ 0 := by
+  let H := ContinuousMap.Homotopy.affine f₀ f₁
+  refine o.localDegree_eq_of_homotopy_of_norm_le o' hE hF H R fun ⟨s, z⟩ hsz ↦ not_lt.1 fun hz ↦ ?_
+  obtain ⟨h₀, c, hc, h₁⟩ := h z hz
+  have hpos : 0 < 1 - (s : ℝ) + s * c := by
+    rcases s.property.1.eq_or_lt with hs | hs
+    · simp [← hs]
+    · nlinarith [s.property.2, mul_pos hs hc]
+  have hsum : (1 - (s : ℝ) + s * c) • f₀ z = 0 := by
+    rw [← hsz, ContinuousMap.Homotopy.affine_apply, AffineMap.lineMap_apply_module, h₁, smul_smul,
+      ← add_smul]
+  exact h₀ ((smul_eq_zero.1 hsum).resolve_left hpos.ne')
+
 /-- **Invariance of the local degree under proper homotopies**: if `H` is a homotopy from `f₀`
 to `f₁` which is proper as a map `[0, 1] × M → N`, then `f₀` and `f₁` have the same local degree at
 every point. -/
@@ -587,6 +627,23 @@ theorem degree_eq_of_homotopy (hF : finrank ℝ F = n) {f₀ f₁ : C(M, N)} (H 
   · rw [degree_of_isEmpty, degree_of_isEmpty]
   · rw [degree_eq_localDegree_some o o' hE f₀ h, degree_eq_localDegree_some o o' hE f₁ h,
       o.localDegree_eq_of_homotopy o' hE hF H hH]
+
+/-- **The antipodal map of a sphere with a unit tangent field has degree `1`.** Let `S` be the unit
+sphere of a nontrivial finite-dimensional real inner product space, with a continuous field
+`v : S → S` orthogonal to the identity. Then the antipodal map of `S` is homotopic to the identity,
+through the half great circles from `x` to `-x` in the direction `v x`
+(`ContinuousMap.homotopic_neg_of_inner_eq_zero`), so it has degree `1`. For instance the rotation
+by a right angle is such a field on the circle. -/
+theorem degree_neg_id_of_inner_eq_zero {V : Type} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    [FiniteDimensional ℝ V] [Nontrivial V] [ChartedSpace E (Metric.sphere (0 : V) 1)]
+    (o : HomologicalOrientation (Metric.sphere (0 : V) 1) E n)
+    (v : C(Metric.sphere (0 : V) 1, Metric.sphere (0 : V) 1))
+    (hv : ∀ x : Metric.sphere (0 : V) 1, inner ℝ (x : V) (v x : V) = 0) :
+    o.degree o hE (-ContinuousMap.id (Metric.sphere (0 : V) 1)) = 1 := by
+  have : Nonempty (Metric.sphere (0 : V) 1) :=
+    (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
+  obtain ⟨H⟩ := ContinuousMap.homotopic_neg_of_inner_eq_zero (ContinuousMap.id _) v hv
+  rw [← o.degree_eq_of_homotopy o _ hE H H.continuous.isProperMap, o.degree_id]
 
 section CompactSpace
 

@@ -100,7 +100,8 @@ private theorem isInvertible_floerSobolevOperator_const_mul_norm_sq
   have hinv := ω.isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_compatible hL
     (contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)) (fun _ ↦ rfl) (x := fun _ ↦ 0)
     (fun t ↦ by simpa only [hX, map_zero] using hasDerivAt_const t (0 : V)) (fun _ ↦ rfl)
-    (J := fun _ _ ↦ J) hg hΦ hΦω (fun _ ↦ hJ) contDiff_const (fun _ ↦ rfl) hnd
+    (J := fun _ _ ↦ J) hg hΦ hΦω (fun _ ↦ hJ) contDiff_const (fun _ ↦ rfl) (p := 2) le_rfl
+    ENNReal.ofNat_ne_top hnd
   convert hinv using 1
   rw [floerSobolevOperator_def, floerSobolevOperator_def]
   congr 2

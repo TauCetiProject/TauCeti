@@ -13,6 +13,7 @@ import TauCeti.Analysis.FunctionalSpaces.BesovSpace.SingleBlock
 import TauCeti.Analysis.Normed.Lp.Holder
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!

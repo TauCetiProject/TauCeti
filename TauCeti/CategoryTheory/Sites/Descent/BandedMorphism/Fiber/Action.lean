@@ -37,8 +37,8 @@ In the namespace `CategoryTheory.Pseudofunctor.BandedMorphism`:
   `fiberIsomActionFunctor_map_homIso_inv`.
 * `selfTransportActionIso`: transport along `e : x ≅ x'`, with
   `selfTransportActionIso_hom_hom`, `selfTransportActionIso_inv_hom`,
-  `selfTransportActionIso_refl`, `selfTransportActionIso_trans` and
-  `selfTransportActionIso_independent`.
+  `selfTransportActionIso_refl`, `selfTransportActionIso_trans`,
+  `selfTransportActionIso_hom_hom_trans` and `selfTransportActionIso_independent`.
 * `selfTransportNatIso`: the natural transport, with `selfTransportNatIso_app`,
   `selfTransportNatIso_hom_app`, `selfTransportNatIso_inv_app`, `selfTransportNatIso_refl`,
   `selfTransportNatIso_trans` and `selfTransportNatIso_independent`.
@@ -187,6 +187,17 @@ theorem selfTransportActionIso_trans (X : HomCategory b b) (e : x ≅ x') (f : x
   refine (selfTransportActionIso_hom_hom X _ p).trans (Eq.trans ?_
     (selfTransportActionIso_hom_hom X f ((selfTransportActionIso X e).hom.hom p)).symm)
   rw [selfTransportActionIso_hom_hom]
+  refine Iso.ext ?_
+  simp
+
+/-- Transport along `e` followed by transport along `f`, applied to an isomorphism `p`, is
+transport along `e ≪≫ f` applied to `p`. -/
+theorem selfTransportActionIso_hom_hom_trans (X : HomCategory b b) (e : x ≅ x') (f : x' ≅ x'')
+    (p : x ≅ (X.obj.app (.mk (op U))).toFunctor.obj x) :
+    (selfTransportActionIso X f).hom.hom ((selfTransportActionIso X e).hom.hom p) =
+      (selfTransportActionIso X (e ≪≫ f)).hom.hom p := by
+  rw [selfTransportActionIso_hom_hom, selfTransportActionIso_hom_hom,
+    selfTransportActionIso_hom_hom]
   refine Iso.ext ?_
   simp
 

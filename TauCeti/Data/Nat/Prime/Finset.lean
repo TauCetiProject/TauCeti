@@ -16,7 +16,8 @@ import Mathlib.Data.Nat.GCD.Prime
 By unique factorization, a natural number `s` has at most two ordered factorizations `s = p * q`
 into two primes, namely `(p, q)` and `(q, p)`. Also, the smallest prime factor of any `1 < n ≤ N`
 is a prime in `[1, N]`. The prime factors of the least common multiple of two nonzero natural
-numbers are exactly those of its two inputs.
+numbers are exactly those of its two inputs, so for any predicate at most the two filtered counts
+add up.
 
 ## Main results
 
@@ -66,5 +67,17 @@ theorem primeFactors_lcm {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) :
   by_cases hp : p.Prime
   · simp [mem_primeFactors, hp, hm, hn, lcm_ne_zero hm hn, hp.dvd_lcm]
   · simp [mem_primeFactors, hp]
+
+/-- For any predicate `P`, the prime factors of `m.lcm n` satisfying `P` number at most those of
+`m` plus those of `n`. -/
+theorem card_filter_primeFactors_lcm_le (m n : ℕ) (P : ℕ → Prop) [DecidablePred P] :
+    ((m.lcm n).primeFactors.filter P).card ≤
+      (m.primeFactors.filter P).card + (n.primeFactors.filter P).card := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  rw [primeFactors_lcm hm hn, Finset.filter_union]
+  exact Finset.card_union_le _ _
 
 end Nat

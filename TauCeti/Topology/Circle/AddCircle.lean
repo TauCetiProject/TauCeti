@@ -9,6 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import TauCeti.Algebra.AddCircle
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Topology.UnitInterval
+import Mathlib.Analysis.Complex.Isometry
 
 /-!
 # The additive circle and the complex unit circle
@@ -17,20 +19,28 @@ For a nonzero real period `T`, Mathlib's `AddCircle.homeomorphCircle` identifies
 with the complex unit circle `Circle`. This file records where that identification sends the
 distinguished points: `0 : AddCircle T` is the point `1 : Circle`, so the inverse homeomorphism
 carries `1` back to `0`; more generally it carries `exp (2πix / T)` back to the class of `x`.
+For every topological space `X`, applying the circle exponential in the second factor gives
+a quotient map `X × ℝ → X × Circle`.
 In the other direction, `AddCircle.toCircle` sends the class of `t` to
 `cos (2πt / T) + i sin (2πt / T)`, and the only points it sends to the real points `±1` of `Circle`
 are `0` and the half period `T / 2`.
 Applied to both factors, it identifies the torus `S¹ × S¹` with the standard torus
 `UnitAddTorus (Fin 2) = ℝ² / ℤ²`. Applied coordinatewise, it identifies the standard torus
 `UnitAddTorus ι` with the product of circles `ι → Circle` as topological groups.
+Read through `AddCircle.toCircle`, the isometries `θ ↦ a ± θ` of `AddCircle T` are exactly the
+restrictions of the real linear isometries of `ℂ`.
 A real function whose classes in `AddCircle p` tend to a point along a filter with a basis of
 preconnected sets, such as a one-sided neighborhood filter in `ℝ`, tends to one of its lifts: on a
 connected set where the classes stay near a point, the function stays near one lift.
+Near a point of continuity of a map to `AddCircle p`, the representatives in `[a, a + p)` of its
+differences from that value, for `a` nonzero in the circle, vary continuously.
 Finally, a continuous family `ψ (θ, ·)` of maps of `AddCircle T` starting at the identity, with
 `ψ (-θ, ·)` a right inverse of `ψ (θ, ·)` and without fixed points at small positive times, moves,
 at some small time, every point forward by a small continuous amount, and the short secants
 `(q τ, q (τ + w))` of a loop `q` stay near the diagonal.
 A real number vanishes in `UnitAddCircle = ℝ/ℤ` exactly when it is an integer.
+The quotient map `[0, 1] → ℝ/ℤ` identifies only the two endpoints, and it is an open embedding
+on `(0, 1)`.
 
 ## Main definitions
 
@@ -40,6 +50,7 @@ A real number vanishes in `UnitAddCircle = ℝ/ℤ` exactly when it is an intege
 
 ## Main results
 
+* `TauCeti.isQuotientMap_prodMap_id_circleExp` — the map `id × Circle.exp` is a quotient map.
 * `AddCircle.homeomorphCircle_symm_one` — the inverse circle homeomorphism sends `1` to `0` for
   every nonzero real period.
 * `AddCircle.homeomorphCircle_symm_exp` — it sends `exp (2πix / T)` to the class of `x`.
@@ -60,12 +71,18 @@ A real number vanishes in `UnitAddCircle = ℝ/ℤ` exactly when it is an intege
   `AddCircle.exists_tendsto_add_int_mul_of_tendsto_coe` — a real function whose classes in the
   circle stay near, or tend to, a point lifts near, or tends to, one of its lifts, on a
   preconnected set or along a filter with a preconnected basis.
+* `AddCircle.continuousAt_equivIco_sub` — the representative in `[a, a + p)` of `f y - f x`
+  depends continuously on `y` at a point `x` where `f` is continuous, when `a` is nonzero in the
+  circle.
 * `Function.Periodic.exists_uniformContinuous_eq_comp_circleExp` — a continuous function of nonzero
   period `T` factors through `t ↦ exp (2πit / T)` by a uniformly continuous function on `Circle`.
 * `Function.Injective.secant_ne_zero` — a short forward secant of an injective circle map is nonzero
   when its defining function has no zeros off the diagonal.
 * `UnitAddCircle.coe_eq_zero_iff` — a real number vanishes in `ℝ/ℤ` exactly when it is an
   integer.
+* `unitInterval.eq_of_coe_addCircle_eq_of_mem_Ioo`,
+  `unitInterval.isOpenEmbedding_coe_addCircle_Ioo` — the quotient map `[0, 1] → ℝ/ℤ` is injective
+  at the points of `(0, 1)`, and an open embedding on `(0, 1)`.
 * `ContinuousMap.exists_pos_forall_secant_mem` — the short secants `(q τ, q (τ + w))` of a loop
   `q` lie in any given open neighborhood of the diagonal.
 * `TauCeti.circleProdHomeomorphUnitAddTorus_apply`,
@@ -73,12 +90,21 @@ A real number vanishes in `UnitAddCircle = ℝ/ℤ` exactly when it is an intege
   act factorwise through `AddCircle.homeomorphCircle`.
 * `TauCeti.circleProdHomeomorphUnitAddTorus_exp` — the torus homeomorphism sends
   `(exp (2πia), exp (2πib))` to the class of `(a, b)`.
+* `AddCircle.exists_eq_add_zsmul_iff_exists_linearIsometryEquiv` — a self-map of `AddCircle T` is
+  one of the isometries `θ ↦ a ± θ` exactly when, read through `AddCircle.toCircle`, it is the
+  restriction of a real linear isometry of `ℂ`.
 * `TauCeti.toMul_unitAddTorusEquivPiCircle_apply`,
   `TauCeti.unitAddTorusEquivPiCircle_symm_apply` — the torus isomorphism and its inverse act
   coordinatewise through `AddCircle.homeomorphCircle`.
 -/
 
 public section
+
+/-- Applying the circle exponential in the second factor is a quotient map. -/
+theorem TauCeti.isQuotientMap_prodMap_id_circleExp {X : Type*} [TopologicalSpace X] :
+    Topology.IsQuotientMap (Prod.map (id : X → X) Circle.exp) :=
+  (IsOpenQuotientMap.id.prodMap
+    Circle.isAddQuotientCoveringMap_exp.isOpenQuotientMap).isQuotientMap
 
 namespace AddCircle
 
@@ -269,6 +295,15 @@ theorem exists_tendsto_add_int_mul_of_tendsto_coe (hp : 0 < p) {l : Filter X}
 
 end Lift
 
+/-- For a map `f` to `AddCircle p` continuous at `x`, and `a` with nonzero class, the representative
+in `[a, a + p)` of `f y - f x` depends continuously on `y` at `x`. -/
+theorem continuousAt_equivIco_sub {X : Type*} [TopologicalSpace X] {p : ℝ} [Fact (0 < p)]
+    {f : X → AddCircle p} {x : X} (hf : ContinuousAt f x) {a : ℝ}
+    (ha : (a : AddCircle p) ≠ 0) :
+    ContinuousAt (fun y ↦ (equivIco p a (f y - f x) : ℝ)) x :=
+  continuous_subtypeVal.continuousAt.comp <|
+    (continuousAt_equivIco p a ha.symm).comp_of_eq (hf.sub continuousAt_const) (sub_self _)
+
 end AddCircle
 
 /-- A real number is zero in `ℝ/ℤ` exactly when it is an integer. -/
@@ -276,6 +311,11 @@ theorem UnitAddCircle.coe_eq_zero_iff {a : ℝ} :
     (a : UnitAddCircle) = 0 ↔ ∃ n : ℤ, a = n := by
   rw [AddCircle.coe_eq_zero_iff]
   simp only [zsmul_one, eq_comm]
+
+/-- Two real numbers are equal in `ℝ/ℤ` exactly when their difference is an integer. -/
+theorem UnitAddCircle.coe_eq_coe_iff {a b : ℝ} :
+    (a : UnitAddCircle) = b ↔ ∃ n : ℤ, a - b = n := by
+  rw [← sub_eq_zero, ← AddCircle.coe_sub, UnitAddCircle.coe_eq_zero_iff]
 
 namespace ContinuousMap
 
@@ -403,3 +443,58 @@ theorem unitAddTorusEquivPiCircle_symm_apply {ι : Type*} (z : ι → Circle) (i
     ← toMul_unitAddTorusEquivPiCircle_apply, ContinuousAddEquiv.apply_symm_apply, toMul_ofMul]
 
 end TauCeti
+
+namespace AddCircle
+
+/-- A self-map `f` of the circle `AddCircle T`, `T ≠ 0`, is one of the isometries `θ ↦ a + e • θ`,
+`e = ±1`, exactly when, read through `AddCircle.toCircle : AddCircle T → Circle ⊆ ℂ`, it is the
+restriction of a real linear isometry of `ℂ`: a rotation `z ↦ u * z` for `θ ↦ a + θ`, and a
+rotation composed with conjugation for `θ ↦ a - θ`, where `u = toCircle a`. -/
+theorem exists_eq_add_zsmul_iff_exists_linearIsometryEquiv {T : ℝ} (hT : T ≠ 0)
+    (f : AddCircle T → AddCircle T) :
+    (∃ (a : AddCircle T) (e : ℤ), e * e = 1 ∧ ∀ θ, f θ = a + e • θ) ↔
+      ∃ L : ℂ ≃ₗᵢ[ℝ] ℂ, ∀ θ, ((f θ).toCircle : ℂ) = L θ.toCircle := by
+  constructor
+  · rintro ⟨a, e, he, hf⟩
+    rcases Int.eq_one_or_neg_one_of_mul_eq_one he with rfl | rfl
+    · exact ⟨rotation a.toCircle, fun θ ↦ by simp [hf, toCircle_add]⟩
+    · exact ⟨Complex.conjLIE.trans (rotation a.toCircle), fun θ ↦ by
+        simp [hf, toCircle_add, toCircle_neg, Complex.inv_eq_conj]⟩
+  · rintro ⟨L, hL⟩
+    obtain ⟨u, hu⟩ := linear_isometry_complex L
+    -- Every point of the circle is `toCircle a` for some `a`.
+    obtain ⟨a, rfl⟩ : ∃ a : AddCircle T, a.toCircle = u := by
+      simpa only [homeomorphCircle_apply] using (homeomorphCircle hT).surjective u
+    rcases hu with rfl | rfl
+    · exact ⟨a, 1, rfl, fun θ ↦ injective_toCircle hT (Circle.ext (by simp [hL, toCircle_add]))⟩
+    · exact ⟨a, -1, rfl, fun θ ↦ injective_toCircle hT (Circle.ext (by
+        simp [hL, toCircle_add, toCircle_neg, Complex.inv_eq_conj]))⟩
+
+end AddCircle
+
+namespace unitInterval
+
+open Set Topology
+
+/-- The quotient map `[0, 1] → ℝ / ℤ` identifies only the two endpoints: a point of `(0, 1)` is
+the only point of `[0, 1]` with its image. -/
+theorem eq_of_coe_addCircle_eq_of_mem_Ioo {s t : I} (ht : t ∈ Ioo (0 : I) 1)
+    (h : ((s : ℝ) : AddCircle (1 : ℝ)) = ((t : ℝ) : AddCircle (1 : ℝ))) : s = t := by
+  have ht' : (t : ℝ) ∈ Ico (0 : ℝ) (0 + 1) := ⟨t.prop.1, (zero_add (1 : ℝ)).symm ▸ ht.2⟩
+  rcases eq_or_ne s 1 with rfl | hs
+  · -- The endpoint `1` has the image `[0]` of `0`, which no point of `(0, 1)` has.
+    refine absurd (AddCircle.injOn_coe_Ico 1 0 (left_mem_Ico.2 (lt_add_one 0)) ht' ?_)
+      (ne_of_lt (show (0 : ℝ) < t from ht.1))
+    rw [← h, Set.Icc.coe_one, QuotientAddGroup.mk_zero, AddCircle.coe_period]
+  · exact Subtype.ext (AddCircle.injOn_coe_Ico 1 0
+      ⟨s.prop.1, (zero_add (1 : ℝ)).symm ▸ lt_of_le_of_ne s.prop.2 fun h ↦ hs (Subtype.ext h)⟩
+      ht' h)
+
+/-- The quotient map `[0, 1] → ℝ / ℤ` is an open embedding on `(0, 1)`. -/
+theorem isOpenEmbedding_coe_addCircle_Ioo :
+    IsOpenEmbedding fun s : Ioo (0 : I) 1 ↦ (((s : I) : ℝ) : AddCircle (1 : ℝ)) :=
+  .of_continuous_injective_isOpenMap (by fun_prop)
+    (fun s s' hss' ↦ Subtype.ext (eq_of_coe_addCircle_eq_of_mem_Ioo s'.prop hss'))
+    (QuotientAddGroup.isOpenMap_coe.comp isOpenEmbedding_coe_Ioo.isOpenMap)
+
+end unitInterval

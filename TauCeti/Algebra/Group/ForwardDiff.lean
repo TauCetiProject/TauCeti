@@ -44,11 +44,17 @@ these natural numbers is zero.
   binomial sum of translates.
 * `TauCeti.neg_one_pow_mul_fwdDiff_iter_succ` and
   `TauCeti.neg_one_pow_mul_fwdDiff_iter_eq_alternating_sum`: the ring-valued forms.
+* `TauCeti.fwdDiff_nsmul_eq_sum`: a difference with step `m • h` as a sum of `m` translated
+  differences with step `h`.
+* `TauCeti.fwdDiff_iter_nsmul_eq_sum`: an iterated difference with step `m • h` as a sum of
+  `m ^ r` translated iterated differences with step `h`.
 * `TauCeti.sum_neg_one_pow_mul_choose_succ`: the successor step for alternating binomial sums.
 * `TauCeti.fwdDiff_iter_smul`: the discrete Leibniz rule, with the second factor shifted by
   the order of the difference on the first factor.
 * `TauCeti.fwdDiff_iter_smul_eq_sum_range_sum_range`: the unshifted discrete Leibniz rule, using
   differences at the input point only.
+* `TauCeti.sum_range_smul_fwdDiff`: summation by parts for the forward difference on
+  `{0, …, n - 1}`.
 * `TauCeti.fwdDiff_iter_pow_apply_zero`: `Δᵏ (t ↦ t ^ m) (0) = k! S(m, k)`.
 * `TauCeti.fwdDiff_iter_pow_eq_sum`: the `k`-th difference of `y ↦ y ^ m` with step `h` at `x`
   as `∑ₗ C(m, l) x ^ (m - l) h ^ l k! S(l, k)`.
@@ -82,6 +88,35 @@ theorem neg_one_pow_smul_fwdDiff_iter_eq_alternating_sum (n : ℕ) (F : M → G)
     rw [← pow_add, show n + (n - k) = 2 * (n - k) + k by grind, pow_add, pow_mul]
     simp
   rw [smul_smul, ← mul_assoc, hsign]
+
+/-- A forward difference with step `m • h` telescopes into `m` forward differences with step `h`:
+`Δ_{m h} F (x) = ∑_{i < m} Δ_h F (x + i h)`. -/
+theorem fwdDiff_nsmul_eq_sum (F : M → G) (m : ℕ) (h x : M) :
+    Δ_[m • h] F x = ∑ i ∈ Finset.range m, Δ_[h] F (x + i • h) := by
+  have hsum := Finset.sum_range_sub (fun i ↦ F (x + i • h)) m
+  simp only [zero_smul, add_zero, succ_nsmul, ← add_assoc] at hsum
+  simpa only [fwdDiff] using hsum.symm
+
+/-- An iterated forward difference with step `m • h` is a sum of `m ^ r` translates of the one with
+step `h`: `Δ_{m h}^r F (x) = ∑_{i ∈ {0, …, m - 1}^r} Δ_h^r F (x + (i₁ + ⋯ + iᵣ) h)`. The shifts
+`(i₁ + ⋯ + iᵣ) h` take only the `r (m - 1) + 1` values `k h` with `k ≤ r (m - 1)`. -/
+theorem fwdDiff_iter_nsmul_eq_sum (F : M → G) (m r : ℕ) (h x : M) :
+    Δ_[m • h]^[r] F x = ∑ i : Fin r → Fin m, Δ_[h]^[r] F (x + (∑ j, (i j : ℕ)) • h) := by
+  induction r generalizing F x with
+  | zero => simp
+  | succ r ih =>
+    have hstep : Δ_[m • h] F = ∑ a ∈ Finset.range m, fun y ↦ Δ_[h] F (y + a • h) := by
+      ext y
+      rw [fwdDiff_nsmul_eq_sum, Finset.sum_apply]
+    -- split a tuple in `Fin (r + 1) → Fin m` into its first entry `a` and the remaining tuple
+    rw [Function.iterate_succ_apply, hstep, fwdDiff_iter_finsetSum, Finset.sum_apply,
+      ← Fin.sum_univ_eq_sum_range (fun a : ℕ ↦ Δ_[m • h]^[r] (fun y ↦ Δ_[h] F (y + a • h)) x),
+      ← (Fin.consEquiv fun _ ↦ Fin m).sum_comp, Fintype.sum_prod_type]
+    refine Fintype.sum_congr _ _ fun a ↦ ?_
+    rw [fwdDiff_iter_comp_add, ih]
+    refine Fintype.sum_congr _ _ fun i ↦ ?_
+    simp [Fin.sum_univ_succ, add_nsmul, add_assoc, add_comm ((a : ℕ) • h),
+      Function.iterate_succ_apply]
 
 section Ring
 
@@ -155,6 +190,16 @@ theorem fwdDiff_iter_smul_eq_sum_range_sum_range [Module R G] (h : M) (f : M →
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [← Function.iterate_add_apply, Nat.add_comm j (n - i), smul_comm, smul_smul,
     smul_comm]
+
+/-- **Summation by parts for the forward difference** on `{0, …, n - 1}`:
+`∑_{x=0}^{n-1} f(x) Δg(x) = f(n) g(n) - f(0) g(0) - ∑_{x=0}^{n-1} Δf(x) g(x + 1)`. -/
+theorem sum_range_smul_fwdDiff [Module R G] (f : ℕ → R) (g : ℕ → G) (n : ℕ) :
+    ∑ x ∈ Finset.range n, f x • Δ_[1] g x =
+      f n • g n - f 0 • g 0 - ∑ x ∈ Finset.range n, Δ_[1] f x • g (x + 1) := by
+  rw [eq_sub_iff_add_eq, ← Finset.sum_add_distrib, ← Finset.sum_range_sub (fun k ↦ f k • g k)]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  simp only [fwdDiff, smul_sub, sub_smul]
+  abel
 
 end Ring
 

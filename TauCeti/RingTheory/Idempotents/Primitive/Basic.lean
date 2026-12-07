@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Span
+public import TauCeti.Algebra.Group.Idempotent
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 
 /-!
@@ -53,6 +54,8 @@ indecomposability of the left ideal it generates.
   (`TauCeti.isIndecomposableModule_iff_isLocalRing_end`) read through the previous theorem.
 * `TauCeti.isPrimitiveIdempotent_one_iff` and `TauCeti.isPrimitiveIdempotent_one`: `1` is primitive
   exactly when the ring has no idempotents besides `0` and `1`, which holds in a local ring.
+* `TauCeti.IsPrimitiveIdempotent.prodMk_zero` and `TauCeti.IsPrimitiveIdempotent.zero_prodMk`:
+  `(e, 0)` and `(0, e)` are primitive in `R × S` when `e` is primitive in the corresponding factor.
 
 ## Implementation notes
 
@@ -385,6 +388,59 @@ theorem isPrimitiveIdempotent_one [IsLocalRing A] : IsPrimitiveIdempotent (1 : A
   isPrimitiveIdempotent_one_iff.2 fun _ hf ↦
     IsIdempotentElem.eq_zero_or_eq_one_of_isLocalRing hf
 
+/-- The left ideals `Ay` and `A(1 - y)` of an idempotent `y` are complementary. -/
+theorem _root_.IsIdempotentElem.isCompl_span_singleton_one_sub {y : A} (hy : IsIdempotentElem y) :
+    IsCompl (Ideal.span {y} : Ideal A) (Ideal.span {1 - y}) := by
+  refine ⟨Submodule.disjoint_def.2 fun z hz hz' ↦ ?_, codisjoint_iff.2 ?_⟩
+  · obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.mp hz
+    obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.mp hz'
+    -- `z y = z` as `z ∈ Ay`, and `z y = 0` as `z ∈ A(1 - y)`.
+    have h₁ : b * (1 - y) * y = 0 := by rw [mul_assoc, hy.one_sub_mul_self, mul_zero]
+    rwa [hb, mul_assoc, hy.eq] at h₁
+  · refine Ideal.eq_top_of_isUnit_mem _ ?_ isUnit_one
+    simpa using Submodule.add_mem_sup (Ideal.mem_span_singleton_self y)
+      (Ideal.mem_span_singleton_self (1 - y))
+
 end Ring
+
+universe w
+
+namespace IsPrimitiveIdempotent
+
+variable {R : Type u} {S : Type w} [Semiring R] [Semiring S]
+
+/-- `(e, 0)` is a primitive idempotent of `R × S` when `e` is primitive in `R`: in a decomposition
+of `(e, 0)` into orthogonal idempotents, the first components decompose `e`, and the second
+components vanish. -/
+theorem prodMk_zero {e : R} (h : IsPrimitiveIdempotent e) :
+    IsPrimitiveIdempotent ((e, 0) : R × S) where
+  isIdempotentElem := h.isIdempotentElem.prodMk .zero
+  ne_zero h0 := h.ne_zero congr(Prod.fst $h0)
+  eq_zero_or_eq_zero_of_add {e₁ e₂} h₁ h₂ h₁₂ h₂₁ hsum := by
+    -- The second components `b`, `d` are idempotents with `b + d = 0` and `b * d = d * b = 0`, so
+    -- `b = b * (b + d) = 0` and likewise `d = 0`.
+    have h12 : e₁.2 * e₂.2 = 0 := congr(Prod.snd $h₁₂)
+    have h21 : e₂.2 * e₁.2 = 0 := congr(Prod.snd $h₂₁)
+    have hs : e₁.2 + e₂.2 = 0 := congr(Prod.snd $hsum)
+    have hb : e₁.2 = 0 := calc
+      e₁.2 = e₁.2 * e₁.2 := congr(Prod.snd $(h₁.eq)).symm
+      _ = e₁.2 * (e₁.2 + e₂.2) := by rw [mul_add, h12, add_zero]
+      _ = 0 := by rw [hs, mul_zero]
+    have hd : e₂.2 = 0 := calc
+      e₂.2 = e₂.2 * e₂.2 := congr(Prod.snd $(h₂.eq)).symm
+      _ = e₂.2 * (e₁.2 + e₂.2) := by rw [mul_add, h21, zero_add]
+      _ = 0 := by rw [hs, mul_zero]
+    rcases h.eq_zero_or_eq_zero_of_add (Prod.ext_iff.1 h₁.eq).1 (Prod.ext_iff.1 h₂.eq).1
+      (Prod.ext_iff.1 h₁₂).1 (Prod.ext_iff.1 h₂₁).1 (Prod.ext_iff.1 hsum).1 with ha | hc
+    · exact .inl (Prod.ext ha hb)
+    · exact .inr (Prod.ext hc hd)
+
+/-- `(0, e)` is a primitive idempotent of `R × S` when `e` is primitive in `S`, by swapping the
+factors. -/
+theorem zero_prodMk {e : S} (h : IsPrimitiveIdempotent e) :
+    IsPrimitiveIdempotent ((0, e) : R × S) := by
+  simpa using (h.prodMk_zero (S := R)).map (RingEquiv.prodComm (R := S) (S := R))
+
+end IsPrimitiveIdempotent
 
 end TauCeti

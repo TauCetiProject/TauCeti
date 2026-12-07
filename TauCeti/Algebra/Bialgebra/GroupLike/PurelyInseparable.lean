@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
 public import TauCeti.Algebra.Coalgebra.GroupLike.BaseChange
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
 import TauCeti.FieldTheory.PurelyInseparable.BaseChange
-import TauCeti.RingTheory.Flat.Amitsur
+import TauCeti.RingTheory.Flat.Amitsur.Basic
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
@@ -66,7 +66,7 @@ private theorem map_includeLeft_val_eq_map_includeRight_val
   let σ : B ≃ₐ[k] B := Algebra.TensorProduct.comm k L L
   have hswap (x : L ⊗[k] A) : σ • δ₁ x = δ₂ x := by
     induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, smul_add, hx, hy]
+    | add x y hx hy => simp only [map_add, ScalarAut.smul_add_tensor, hx, hy]
     | tmul l a => simp [δ₁, δ₂, σ]
   have hg₂ : IsGroupLikeElem B (δ₂ g.val) := by
     rw [← hswap]

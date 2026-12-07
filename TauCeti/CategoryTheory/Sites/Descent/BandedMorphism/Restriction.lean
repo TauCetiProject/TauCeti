@@ -33,7 +33,8 @@ Definitions 31.1 and Remarks 31.2, 31.5; Groechenig, Wyss and Ziegler, Definitio
 
 * `CategoryTheory.Pseudofunctor.BandedMorphism.restrictionIso`, with `restrictionIso_hom`,
   `restrictionIso_inv`, `restrictionIso_hom_modification`, `restrictionIso_modification`,
-  `restrictionIso_naturality`, `restrictionIso_id` and `restrictionIso_comp`.
+  `restrictionIso_naturality`, `restrictionIso_id`, `restrictionIso_comp` and
+  `restrictionIso_comp_hom_comp_map_mapComp'_hom`.
 * `CategoryTheory.Pseudofunctor.BandedMorphism.fiberIsomRestriction`, with
   `fiberIsomRestriction_hom_apply`, `fiberIsomRestriction_id` and `fiberIsomRestriction_comp`.
 
@@ -127,6 +128,23 @@ theorem restrictionIso_comp {W : C} (g : W ⟶ V) (X : F ⟶ G) (x : F.obj (.mk 
   refine Iso.inv_ext ?_
   rw [StrongTrans.naturalityObjIso_hom_comp' X f.op.toLoc g.op.toLoc (g ≫ f).op.toLoc rfl x]
   simp [restrictionIso, ← Functor.map_comp, ← Functor.map_comp_assoc]
+
+/-- **The restriction comparison along a composite**, with the composition isomorphism of `F`
+moved to the left: the comparison along `g ≫ f` followed by the image under `X_W` of the
+composition isomorphism of `F` at `x` is the composition isomorphism of `G` at `X_U x`, then the
+pullback along `g` of the comparison along `f`, then the comparison along `g` at `F(f) x`. -/
+@[reassoc]
+theorem restrictionIso_comp_hom_comp_map_mapComp'_hom {W : C} (g : W ⟶ V) (X : F ⟶ G)
+    (x : F.obj (.mk (op U))) :
+    (restrictionIso (g ≫ f) X x).hom ≫ (X.app (.mk (op W))).toFunctor.map
+        ((F.mapComp' f.op.toLoc g.op.toLoc (g ≫ f).op.toLoc).hom.toNatTrans.app x) =
+      (G.mapComp' f.op.toLoc g.op.toLoc (g ≫ f).op.toLoc).hom.toNatTrans.app
+          ((X.app (.mk (op U))).toFunctor.obj x) ≫
+        (G.map g.op.toLoc).toFunctor.map (restrictionIso f X x).hom ≫
+          (restrictionIso g X ((F.map f.op.toLoc).toFunctor.obj x)).hom := by
+  rw [restrictionIso_comp f g X x]
+  simp only [Category.assoc, ← Functor.map_comp, Cat.Hom.comp_toFunctor]
+  simp
 
 /-- **Modifications commute with the restriction comparisons**, on morphisms: for a modification
 `Γ : X ⟶ Y` of strong transformations, pulling back the component of `Γ` at `x` along `f` and

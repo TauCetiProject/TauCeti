@@ -1,0 +1,204 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.Finance.MarketImpact.FeedbackVolatility
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.IteratedFDeriv.DirectionList
+
+/-!
+# First variation of feedback prices
+
+Program traders hedging finitely many claims `i` at feedback scale `ρ`, with deterministic weights
+`w_j(t)`, demand `H = ρ ∑ⱼ wⱼ(t) ∂ₓCⱼ` units of the asset. The prices `C_i^ρ(x, t)` then solve the
+coupled feedback pricing equations
+
+`∂ₜCᵢ + σ_fb² ∂ₓₓCᵢ / 2 + r (x ∂ₓCᵢ - Cᵢ) = 0`,  `σ_fb = σ x (1 - H) / (1 - H - x ∂ₓH)`,
+
+whose residuals are `TauCeti.Finance.linearFeedbackResidual`. At `ρ = 0` there is no feedback and
+each equation is the Black–Scholes equation. This file differentiates a smooth family of solutions
+in `ρ` at `ρ = 0`: the first variation `C_i¹ = ∂_ρ C_i^ρ |_{ρ=0}` solves the Black–Scholes equation
+with the source
+
+`L_BS C_i¹ = -σ² x³ Γᵢ ∑ⱼ wⱼ(t) Γⱼ`,  `Γⱼ = ∂ₓₓCⱼ⁰`,
+
+which contains every cross-claim gamma term
+(`TauCeti.Finance.blackScholesResidual_deriv_eq_neg_mul_sum_of_linearFeedbackResidual`). For a
+single claim hedged with unit weight the source is the gamma square `-σ² x³ (∂ₓₓC⁰)²`
+(`TauCeti.Finance.blackScholesResidual_deriv_eq_neg_sq_of_linearFeedbackResidual`).
+
+The family is assumed jointly `C³` in `(ρ, x, t)` near `(0, x, t)`; this is what makes the
+derivative in `ρ` commute with the derivatives in `x` and `t`. No positive-margin hypothesis is
+needed: at `ρ = 0` the clearing denominator is `1`.
+
+## References
+
+* R. Sircar, G. Papanicolaou, *General Black–Scholes models accounting for increased market
+  volatility from hedging strategies*, Applied Mathematical Finance 5 (1998), 45–82, §3,
+  equations (3.1)–(3.3) and (3.15).
+-/
+
+public section
+
+noncomputable section
+
+open Filter Topology
+
+namespace TauCeti.Finance
+
+/-- The Black–Scholes residual of the first variation `(y, u) ↦ ∂_ρ C(0, y, u)` of a family
+`C(ρ, y, u)` which is `C³` at `(0, x, t)`, written with iterated directional derivatives in which
+the derivative in `ρ` is taken first. -/
+private theorem blackScholesResidual_deriv_eq_iteratedFDerivAlong {C : ℝ → ℝ → ℝ → ℝ} {r σ x t : ℝ}
+    (hC : ContDiffAt ℝ 3 (fun q : ℝ × ℝ × ℝ ↦ C q.1 q.2.1 q.2.2) (0, x, t)) :
+    BlackScholes.residual r σ (fun y u ↦ deriv (fun ρ ↦ C ρ y u) 0) x t =
+      iteratedFDerivAlong ℝ [(1, 0, 0), (0, 0, 1)] (fun q ↦ C q.1 q.2.1 q.2.2) (0, x, t) +
+        σ ^ 2 * x ^ 2 / 2 * iteratedFDerivAlong ℝ [(1, 0, 0), (0, 1, 0), (0, 1, 0)]
+          (fun q ↦ C q.1 q.2.1 q.2.2) (0, x, t) +
+        r * (x * iteratedFDerivAlong ℝ [(1, 0, 0), (0, 1, 0)]
+            (fun q ↦ C q.1 q.2.1 q.2.2) (0, x, t) -
+          iteratedFDerivAlong ℝ [(1, 0, 0)] (fun q ↦ C q.1 q.2.1 q.2.2) (0, x, t)) := by
+  set g : ℝ × ℝ × ℝ → ℝ := fun q ↦ C q.1 q.2.1 q.2.2
+  -- The parameter derivative `C' s y u = ∂_ρ C(s, y, u)` agrees near `(0, x, t)` with the
+  -- directional derivative of `g` along the first axis, which is `C²` there.
+  set C' : ℝ → ℝ → ℝ → ℝ := fun s y u ↦ deriv (fun ρ ↦ C ρ y u) s
+  have hC' : (fun q : ℝ × ℝ × ℝ ↦ C' q.1 q.2.1 q.2.2) =ᶠ[𝓝 (0, x, t)]
+      iteratedFDerivAlong ℝ [(1, 0, 0)] g := by
+    filter_upwards [hC.eventually (by simp)] with ⟨s, y, u⟩ hq
+    rw [iteratedFDerivAlong_cons_apply, iteratedFDerivAlong_nil]
+    exact (hasDerivAt_slice_left (hq.differentiableAt (by simp))).deriv
+  have hC'2 : ContDiffAt ℝ 2 (fun q : ℝ × ℝ × ℝ ↦ C' q.1 q.2.1 q.2.2) (0, x, t) :=
+    (hC.iteratedFDerivAlong [(1, 0, 0)] (by norm_num)).congr_of_eventuallyEq hC'
+  have hA (l : List (ℝ × ℝ × ℝ)) (hl : l.length ≤ 2) :
+      iteratedFDerivAlong ℝ l (fun q : ℝ × ℝ × ℝ ↦ C' q.1 q.2.1 q.2.2) (0, x, t) =
+        iteratedFDerivAlong ℝ ((1, 0, 0) :: l) g (0, x, t) := by
+    rw [(hC'.iteratedFDerivAlong l).eq_of_nhds, ← iteratedFDerivAlong_append]
+    refine (List.perm_middle.trans (by simp)).iteratedFDerivAlong_eq_of_contDiffAt hC ?_
+    rw [minSmoothness_of_isRCLikeNormedField, List.length_append, List.length_singleton]
+    exact_mod_cast (by omega : l.length + 1 ≤ 3)
+  have h₁ : HasDerivAt (fun y ↦ C' 0 y t)
+      (iteratedFDerivAlong ℝ [(0, 1, 0)] (fun q ↦ C' q.1 q.2.1 q.2.2) (0, x, t)) x := by
+    rw [iteratedFDerivAlong_cons_apply, iteratedFDerivAlong_nil]
+    exact hasDerivAt_slice_right_left (hC'2.differentiableAt (by simp))
+  have h₂ : HasDerivAt (fun u ↦ C' 0 x u)
+      (iteratedFDerivAlong ℝ [(0, 0, 1)] (fun q ↦ C' q.1 q.2.1 q.2.2) (0, x, t)) t := by
+    rw [iteratedFDerivAlong_cons_apply, iteratedFDerivAlong_nil]
+    exact hasDerivAt_slice_right_right (hC'2.differentiableAt (by simp))
+  have h₁₁ := hC'2.eventually_hasDerivAt_deriv_slice_right_left.self_of_nhds
+  have h₀ : deriv (fun ρ ↦ C ρ x t) 0 = iteratedFDerivAlong ℝ [(1, 0, 0)] g (0, x, t) :=
+    hC'.self_of_nhds
+  simp only [C'] at h₁ h₁₁ h₂
+  rw [BlackScholes.residual_def, h₂.deriv, h₁₁.deriv, h₁.deriv, h₀, hA _ (by simp),
+    hA _ (by simp), hA _ (by simp)]
+
+/-! ### The first-variation equation -/
+
+section FiniteFamily
+
+variable {ι : Type*} [Fintype ι] {r σ x t : ℝ} {w : ι → ℝ → ℝ} {F : ℝ → ι → ℝ → ℝ → ℝ} {i : ι}
+
+/-- Differentiating the feedback residual of claim `i` in the feedback scale `ρ` at `ρ = 0`, for a
+family of prices which is `C³` at `(0, x, t)` and solves the coupled feedback equation of claim `i`
+for `ρ` near `0`, with all derivatives written as iterated directional derivatives. -/
+private theorem iteratedFDerivAlong_feedback_eq_zero
+    (hF : ∀ j, ContDiffAt ℝ 3 (fun p : ℝ × ℝ × ℝ ↦ F p.1 j p.2.1 p.2.2) (0, x, t))
+    (hres : ∀ᶠ ρ in 𝓝 0, linearFeedbackResidual r σ
+      (fun z u ↦ ρ * ∑ j, w j u * deriv (fun y ↦ F ρ j y u) z) (F ρ i) x t = 0) :
+    iteratedFDerivAlong ℝ [(1, 0, 0), (0, 0, 1)] (fun p ↦ F p.1 i p.2.1 p.2.2) (0, x, t) +
+      σ ^ 2 * x ^ 3 *
+        iteratedFDerivAlong ℝ [(0, 1, 0), (0, 1, 0)] (fun p ↦ F p.1 i p.2.1 p.2.2) (0, x, t) *
+        ∑ j, w j t *
+          iteratedFDerivAlong ℝ [(0, 1, 0), (0, 1, 0)] (fun p ↦ F p.1 j p.2.1 p.2.2) (0, x, t) +
+      σ ^ 2 * x ^ 2 / 2 * iteratedFDerivAlong ℝ [(1, 0, 0), (0, 1, 0), (0, 1, 0)]
+        (fun p ↦ F p.1 i p.2.1 p.2.2) (0, x, t) +
+      r * (x * iteratedFDerivAlong ℝ [(1, 0, 0), (0, 1, 0)]
+          (fun p ↦ F p.1 i p.2.1 p.2.2) (0, x, t) -
+        iteratedFDerivAlong ℝ [(1, 0, 0)] (fun p ↦ F p.1 i p.2.1 p.2.2) (0, x, t)) = 0 := by
+  set g : ι → ℝ × ℝ × ℝ → ℝ := fun j p ↦ F p.1 j p.2.1 p.2.2
+  set A : ι → List (ℝ × ℝ × ℝ) → ℝ → ℝ := fun j l ρ ↦ iteratedFDerivAlong ℝ l (g j) (ρ, x, t)
+  -- Along `ρ ↦ (ρ, x, t)` each iterated derivative of order at most two is differentiable.
+  have hA (j : ι) (l : List (ℝ × ℝ × ℝ)) (hl : l.length ≤ 2) :
+      HasDerivAt (A j l) (iteratedFDerivAlong ℝ ((1, 0, 0) :: l) (g j) (0, x, t)) 0 := by
+    rw [iteratedFDerivAlong_cons_apply]
+    refine hasDerivAt_slice_left
+      (((hF j).iteratedFDerivAlong (m := 1) l ?_).differentiableAt one_ne_zero)
+    have hl' : l.length + 1 ≤ 3 := by omega
+    rw [add_comm]
+    exact_mod_cast hl'
+  -- The residual of claim `i` at `(x, t)`, as a function of `ρ` near `0`.
+  set Φ : ℝ → ℝ := fun ρ ↦ A i [(0, 0, 1)] ρ +
+    linearFeedbackVolatility σ x (ρ * ∑ j, w j t * A j [(0, 1, 0)] ρ)
+      (ρ * ∑ j, w j t * A j [(0, 1, 0), (0, 1, 0)] ρ) ^ 2 / 2 * A i [(0, 1, 0), (0, 1, 0)] ρ +
+    r * (x * A i [(0, 1, 0)] ρ - A i [] ρ)
+  have hΦ : Φ =ᶠ[𝓝 0] 0 := by
+    filter_upwards [hres, ((by fun_prop : Continuous fun ρ : ℝ ↦ (ρ, x, t)).tendsto 0).eventually
+      (eventually_all.2 fun j ↦ ((hF j).eventually (by simp)).and
+        ((hF j).of_le (by norm_num)).eventually_hasDerivAt_deriv_slice_right_left)] with ρ hρ hq
+    have hx (j : ι) : HasDerivAt (fun y ↦ F ρ j y t) (A j [(0, 1, 0)] ρ) x := by
+      simp only [A, g, iteratedFDerivAlong_cons_apply, iteratedFDerivAlong_nil]
+      exact hasDerivAt_slice_right_left ((hq j).1.differentiableAt (by simp))
+    have ht : HasDerivAt (fun u ↦ F ρ i x u) (A i [(0, 0, 1)] ρ) t := by
+      simp only [A, g, iteratedFDerivAlong_cons_apply, iteratedFDerivAlong_nil]
+      exact hasDerivAt_slice_right_right ((hq i).1.differentiableAt (by simp))
+    have hH : HasDerivAt (fun z ↦ ρ * ∑ j, w j t * deriv (fun y ↦ F ρ j y t) z)
+        (ρ * ∑ j, w j t * A j [(0, 1, 0), (0, 1, 0)] ρ) x :=
+      (HasDerivAt.fun_sum fun j _ ↦ (hq j).2.const_mul (w j t)).const_mul ρ
+    rw [Pi.zero_apply, ← hρ, linearFeedbackResidual_def, hH.deriv, ht.deriv, (hq i).2.deriv]
+    simp only [(hx _).deriv, Φ, A, iteratedFDerivAlong_nil, g]
+  have hsum (l : List (ℝ × ℝ × ℝ)) (hl : l.length ≤ 2) :
+      HasDerivAt (fun ρ ↦ ρ * ∑ j, w j t * A j l ρ) (∑ j, w j t * A j l 0) 0 := by
+    convert (hasDerivAt_id' (0 : ℝ)).mul
+      (HasDerivAt.fun_sum fun j _ ↦ (hA j l hl).const_mul (w j t)) using 1
+    simp
+  have hV := hasDerivAt_linearFeedbackVolatility_of_eq_zero (σ := σ) (x := x)
+    (hsum [(0, 1, 0)] (by simp)) (hsum [(0, 1, 0), (0, 1, 0)] (by simp)) (by simp) (by simp)
+  have hdiff := (hA i [(0, 0, 1)] (by simp)).add
+    ((((hV.pow 2).div_const 2).mul (hA i [(0, 1, 0), (0, 1, 0)] (by simp))).add
+      ((((hA i [(0, 1, 0)] (by simp)).const_mul x).sub (hA i [] (by simp))).const_mul r))
+  have hΦ' := (hdiff.congr_of_eventuallyEq (f₁ := Φ) (Eventually.of_forall fun _ ↦ by
+    simp only [Φ, Pi.add_apply, Pi.mul_apply, Pi.pow_apply, Pi.sub_apply, add_assoc])).unique
+    ((hasDerivAt_const (0 : ℝ) (0 : ℝ)).congr_of_eventuallyEq hΦ)
+  simp only [A, zero_mul, Pi.pow_apply, linearFeedbackVolatility_zero_zero, Nat.add_one_sub_one,
+    pow_one, Nat.cast_ofNat] at hΦ'
+  linear_combination hΦ'
+
+/-- **First variation of coupled feedback prices.** Let `C_j^ρ(x, t) = F ρ j x t` be a finite family
+of prices, jointly `C³` in `(ρ, x, t)` at `(0, x, t)`, such that for `ρ` near `0` claim `i` solves
+the feedback pricing equation at `(x, t)` with program-trader demand `ρ ∑ⱼ wⱼ(t) ∂ₓC_j^ρ`. Then the
+first variation `C_i¹ = ∂_ρ C_i^ρ |_{ρ=0}` satisfies the Black–Scholes equation at `(x, t)` with
+source `-σ² x³ Γᵢ ∑ⱼ wⱼ(t) Γⱼ`, where `Γⱼ = ∂ₓₓC_j⁰` are the gammas without feedback. -/
+theorem blackScholesResidual_deriv_eq_neg_mul_sum_of_linearFeedbackResidual
+    (hF : ∀ j, ContDiffAt ℝ 3 (fun p : ℝ × ℝ × ℝ ↦ F p.1 j p.2.1 p.2.2) (0, x, t))
+    (hres : ∀ᶠ ρ in 𝓝 0, linearFeedbackResidual r σ
+      (fun z u ↦ ρ * ∑ j, w j u * deriv (fun y ↦ F ρ j y u) z) (F ρ i) x t = 0) :
+    BlackScholes.residual r σ (fun y u ↦ deriv (fun ρ ↦ F ρ i y u) 0) x t =
+      -(σ ^ 2 * x ^ 3 * deriv (deriv fun y ↦ F 0 i y t) x *
+        ∑ j, w j t * deriv (deriv fun y ↦ F 0 j y t) x) := by
+  have hΓ (j : ι) : deriv (deriv fun y ↦ F 0 j y t) x =
+      iteratedFDerivAlong ℝ [(0, 1, 0), (0, 1, 0)] (fun p ↦ F p.1 j p.2.1 p.2.2) (0, x, t) :=
+    ((hF j).of_le (by norm_num)).eventually_hasDerivAt_deriv_slice_right_left.self_of_nhds.deriv
+  rw [blackScholesResidual_deriv_eq_iteratedFDerivAlong (C := fun s y u ↦ F s i y u) (hF i)]
+  simp only [hΓ]
+  linear_combination iteratedFDerivAlong_feedback_eq_zero hF hres
+
+end FiniteFamily
+
+/-- **First variation of a single feedback price.** Let `C^ρ(x, t) = F ρ x t` be jointly `C³` in
+`(ρ, x, t)` at `(0, x, t)` and, for `ρ` near `0`, solve at `(x, t)` the feedback pricing equation
+of a single claim hedged with demand `ρ ∂ₓC^ρ`. Then the first variation `C¹ = ∂_ρ C^ρ |_{ρ=0}`
+satisfies the Black–Scholes equation at `(x, t)` with the gamma-square source `-σ² x³ (∂ₓₓC⁰)²`. -/
+theorem blackScholesResidual_deriv_eq_neg_sq_of_linearFeedbackResidual {r σ x t : ℝ}
+    {F : ℝ → ℝ → ℝ → ℝ}
+    (hF : ContDiffAt ℝ 3 (fun p : ℝ × ℝ × ℝ ↦ F p.1 p.2.1 p.2.2) (0, x, t))
+    (hres : ∀ᶠ ρ in 𝓝 0, linearFeedbackResidual r σ
+      (fun z u ↦ ρ * deriv (fun y ↦ F ρ y u) z) (F ρ) x t = 0) :
+    BlackScholes.residual r σ (fun y u ↦ deriv (fun ρ ↦ F ρ y u) 0) x t =
+      -(σ ^ 2 * x ^ 3 * deriv (deriv fun y ↦ F 0 y t) x ^ 2) := by
+  have := blackScholesResidual_deriv_eq_neg_mul_sum_of_linearFeedbackResidual (ι := Unit)
+    (w := fun _ _ ↦ 1) (F := fun ρ _ ↦ F ρ) (i := ()) (fun _ ↦ hF) (by simpa using hres)
+  simpa [sq, mul_assoc] using this
+
+end TauCeti.Finance

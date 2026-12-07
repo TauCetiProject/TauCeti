@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.Invertible
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Basic
-public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSystemHomotopy
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSystem.Homotopy
 public import TauCeti.Geometry.Manifold.Morse.DG.BarraudCornea
 
 /-!
@@ -37,7 +37,9 @@ condition the trajectory spaces between distinct critical points of equal index 
 the chains of `T` vanish there, the continuation cocycle is unitriangular for the order by index,
 and its continuation map is an isomorphism of DG Morse complexes
 (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexIsoOfHomotopy`); for the zero homotopy it is the
-identity (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexIsoOfHomotopy_refl`). Two representing
+identity (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexIsoOfHomotopy_refl`), and for a composite
+of homotopies (`TauCeti.TwistingChainSystem.Homotopy.trans`) it is the composite of the two
+isomorphisms (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexIsoOfHomotopy_trans`). Two representing
 chain systems of the same relative classes are joined by a homotopy
 (`TauCeti.TwistingChainSystem.IsRepresenting.nonempty_homotopy`) as soon as the trajectory spaces
 satisfy that theorem's injectivity hypothesis on relative homology, which holds for compact
@@ -54,10 +56,17 @@ manifolds with corners of the right dimension.
 
 ## Main results
 
+* `TauCeti.IsAdaptedPseudoGradient.barraudCorneaContinuationCocycle_ν_eq_zero_of_lt`: the
+  continuation cocycle of a homotopy vanishes from `x` to `y` when `f x < f y`.
+* `TauCeti.IsAdaptedPseudoGradient.barraudCorneaContinuationCocycle_ν_eq_one_of_le`: under the
+  Morse–Smale condition, it is the Kronecker symbol between critical points of nondecreasing index.
 * `TauCeti.IsAdaptedPseudoGradient.isUnit_barraudCorneaContinuationCocycle`: under the
   Morse–Smale condition, the continuation cocycle of a homotopy is invertible.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexIsoOfHomotopy_refl`: the continuation isomorphism
   of the zero homotopy is the identity.
+* `TauCeti.IsAdaptedPseudoGradient.barraudCorneaContinuationCocycle_trans`,
+  `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexIsoOfHomotopy_trans`: the continuation cocycle and
+  the continuation isomorphism of a composite of homotopies are the composites.
 
 ## References
 
@@ -151,6 +160,17 @@ theorem barraudCorneaContinuationCocycle_ν (T : S.Homotopy S') (x y : criticalP
           (ContinuousMap.inclusion (morseBrokenTrajectorySpace_subset _ _))) (T.chain x y) :=
   TwistingChainSystem.Homotopy.continuationCocycle_ν ..
 
+/-- **The continuation cocycle of a homotopy of chain systems does not raise the value of `f`**:
+its entry from `x` to `y` vanishes when `f x < f y`. -/
+theorem barraudCorneaContinuationCocycle_ν_eq_zero_of_lt (T : S.Homotopy S')
+    {x y : criticalPoints 𝓘(ℝ, E) f} (hxy : f x < f y) :
+    (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T).ν x y = 0 := by
+  have : IsEmpty (hX.morseBrokenTrajectorySpace c x y) := by
+    rw [hX.morseBrokenTrajectorySpace_eq_empty_of_value_le hxy.le]
+    infer_instance
+  rw [barraudCorneaContinuationCocycle_ν, Matrix.one_apply_ne fun h ↦ hxy.ne (by rw [h]),
+    Subsingleton.elim (T.chain x y) 0, map_zero, add_zero]
+
 /-- The continuation cocycle of the zero homotopy is the Kronecker cocycle. -/
 @[simp]
 theorem barraudCorneaContinuationCocycle_refl :
@@ -158,6 +178,23 @@ theorem barraudCorneaContinuationCocycle_refl :
       .refl (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero _ := by
   ext x y
   simp
+
+/-- The continuation cocycle of a composite of homotopies of chain systems is the product of their
+continuation cocycles. -/
+@[simp]
+theorem barraudCorneaContinuationCocycle_trans
+    {S'' : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R} (T : S.Homotopy S')
+    (T' : S'.Homotopy S'') :
+    hX.barraudCorneaContinuationCocycle hf hdense hθ hc
+        (T.trans T' (hX.morseBrokenTrajectorySpaceComp_assoc hc)) =
+      (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T).comp (loopChain_isDGAlgebra Y y₀ R)
+        (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T') := by
+  have h := T.continuationCocycle_trans T' (hX.morseBrokenTrajectorySpaceComp_assoc hc)
+    (hX.morseLoopEvaluation_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hθ hc)
+  refine ContinuationCocycle.ext fun x y ↦ ?_
+  -- The general composition law `h`, transported along the unfolding of both sides to entries.
+  simpa only [barraudCorneaContinuationCocycle_ν, ContinuationCocycle.comp_ν, Matrix.mul_apply,
+    Matrix.of_apply, TwistingChainSystem.Homotopy.continuationCocycle_ν] using congrArg (·.ν x y) h
 
 end Continuation
 
@@ -168,19 +205,26 @@ section Invariance
 variable {S S' : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
   (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R}
 
+/-- Under the Morse–Smale condition, **the continuation cocycle of a homotopy of chain systems
+graded by the Morse index is the Kronecker symbol between critical points of nondecreasing
+index**, since the trajectory space from `x` to `y` is empty when `ind x ≤ ind y`. -/
+theorem barraudCorneaContinuationCocycle_ν_eq_one_of_le (hMS : hX.IsMorseSmale)
+    (T : S.Homotopy S') {x y : criticalPoints 𝓘(ℝ, E) f}
+    (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y) :
+    (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T).ν x y =
+      (1 : Matrix _ _ (loopChainAlgebra Y y₀ R)) x y := by
+  have : IsEmpty (hX.morseBrokenTrajectorySpace c x y) := by
+    rw [hMS.morseBrokenTrajectorySpace_eq_empty_of_le hf hxy]
+    infer_instance
+  rw [barraudCorneaContinuationCocycle_ν, Subsingleton.elim (T.chain x y) 0, map_zero, add_zero]
+
 /-- **The continuation cocycle of a homotopy is invertible** under the Morse–Smale condition, for
-chain systems graded by the Morse index: the trajectory spaces between critical points of equal
-index are empty, so the chains of the homotopy vanish there and the cocycle is unitriangular
-(`TauCeti.TwistingChainSystem.Homotopy.isUnit_continuationCocycle`). -/
+chain systems graded by the Morse index: it is unitriangular for the order by index
+(`TauCeti.IsAdaptedPseudoGradient.barraudCorneaContinuationCocycle_ν_eq_one_of_le`). -/
 theorem isUnit_barraudCorneaContinuationCocycle (hMS : hX.IsMorseSmale) (T : S.Homotopy S') :
     IsUnit (Matrix.of (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T).ν) :=
-  T.isUnit_continuationCocycle
-    (hX.morseLoopEvaluation_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hθ hc)
-    fun x y heq ↦ by
-      have : IsEmpty (hX.morseBrokenTrajectorySpace c x y) := by
-        rw [hMS.morseBrokenTrajectorySpace_eq_empty_of_le hf (by exact_mod_cast heq.le)]
-        infer_instance
-      exact Subsingleton.elim _ _
+  ContinuationCocycle.isUnit_of_eq_one_of_le _ fun _ _ hxy ↦
+    hX.barraudCorneaContinuationCocycle_ν_eq_one_of_le hf hdense hθ hc hMS T (by exact_mod_cast hxy)
 
 /-- **The continuation isomorphism of DG Morse complexes** induced by a homotopy `T` from the chain
 system `S` to `S'`, under the Morse–Smale condition: the continuation map of
@@ -227,6 +271,25 @@ theorem dgMorseComplexIsoOfHomotopy_refl (hMS : hX.IsMorseSmale) (𝓕 : DGLocal
   rw [dgMorseComplexIsoOfHomotopy_hom, barraudCorneaContinuationCocycle_refl,
     ContinuationCocycle.continuationHom_refl, Iso.refl_hom]
   -- `dgMorseComplex` is by definition the twisted complex, so the two identities agree.
+  rfl
+
+/-- **The continuation isomorphisms compose**: the continuation isomorphism of a composite of
+homotopies of chain systems is the composite of their continuation isomorphisms. -/
+@[simp]
+theorem dgMorseComplexIsoOfHomotopy_trans (hMS : hX.IsMorseSmale)
+    {S'' : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+      (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R}
+    (T : S.Homotopy S') (T' : S'.Homotopy S'') (𝓕 : DGLocalSystem Y y₀ R) :
+    hX.dgMorseComplexIsoOfHomotopy hf hdense hθ hc hMS
+        (T.trans T' (hX.morseBrokenTrajectorySpaceComp_assoc hc)) 𝓕 =
+      hX.dgMorseComplexIsoOfHomotopy hf hdense hθ hc hMS T 𝓕 ≪≫
+        hX.dgMorseComplexIsoOfHomotopy hf hdense hθ hc hMS T' 𝓕 := by
+  ext : 1
+  rw [dgMorseComplexIsoOfHomotopy_hom, barraudCorneaContinuationCocycle_trans,
+    ContinuationCocycle.continuationHom_comp, Iso.trans_hom, dgMorseComplexIsoOfHomotopy_hom,
+    dgMorseComplexIsoOfHomotopy_hom]
+  -- The two sides compose the same maps, in the category of twisted complexes on the left and
+  -- through `dgMorseComplex`, by definition the twisted complex, on the right.
   rfl
 
 end Invariance

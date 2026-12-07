@@ -37,6 +37,12 @@ dimension of `k ⊗ M`, by a submodule of `𝔪 • R ^ μ`: lifting a `k`-basis
 generators of `M` (Nakayama) whose relations all have coefficients in `𝔪`. Iterating such minimal
 covers is how minimal free resolutions are built.
 
+A submodule `L` spanned by two vectors has `L ⧸ 𝔪 L` of dimension at most two over `k`, so a
+submodule `A` between `𝔪 L` and `L`, other than `L`, is spanned modulo `𝔪 L` by any one of its
+elements outside `𝔪 L`. Hence two distinct such submodules meet in `𝔪 L`: distinct lines of a
+plane meet only at the origin. This is the step in Serre's proof that the lattice classes of a
+plane over a discrete valuation ring form a tree.
+
 Over a possibly noncommutative local ring with Jacobson radical `J`, the ideal of nonunits, an
 element of a projective module `M` is unimodular, that is some linear functional takes the value
 `1` at it, exactly when it lies outside `J • M`. By Nakayama's lemma a finitely generated nonzero
@@ -54,6 +60,10 @@ Splitting off these summands one at a time shows that `M` is free.
   `ι` finite, spans exactly when its reduction spans over the residue field.
 * `TauCeti.IsLocalRing.exists_surjective_ker_le_maximalIdeal_smul`: a finite module over a local
   ring `(R, 𝔪, k)` is a quotient of `R ^ dim_k (k ⊗ M)` by a submodule of `𝔪 • R ^ dim_k (k ⊗ M)`.
+* `TauCeti.IsLocalRing.le_span_singleton_sup_maximalIdeal_smul`: for `L` spanned by two vectors,
+  a submodule `A < L` lies in `R ∙ x ⊔ 𝔪 L` for each `x ∈ A` outside `𝔪 L`.
+* `TauCeti.IsLocalRing.inf_le_maximalIdeal_smul`: for `L` spanned by two vectors, two distinct
+  submodules between `𝔪 L` and `L`, both other than `L`, meet in `𝔪 L`.
 * `TauCeti.IsLocalRing.exists_linearMap_quotient_eq_one`: an element of a module `M` outside
   `𝔪 • M` is sent to `1` by a linear map `M → R ⧸ 𝔪`.
 * `Module.isUnimodular_iff_notMem_jacobson_smul_top`: over a possibly noncommutative local ring,
@@ -66,6 +76,8 @@ Splitting off these summands one at a time shows that `M` is free.
   value `1` on a finite projective module is free of rank one less.
 * `Module.free_of_projective_of_isLocalRing`: a finitely generated projective module over a
   possibly noncommutative local ring is free, for any `AddCommMonoid` module.
+* `Submodule.exists_mem_notMem_maximalIdeal_smul_span`: a set spanning a nonzero finitely
+  generated submodule `N` over a local ring has an element outside `𝔪 • N`.
 
 ## References
 
@@ -263,6 +275,67 @@ theorem mem_maximalIdeal_of_smul_eq_zero {R M : Type*} [CommSemiring R] [_root_.
   by_contra hr
   exact hm (((_root_.IsLocalRing.notMem_maximalIdeal.mp hr).smul_eq_zero).mp h)
 
+/-- **A submodule of a two-generated module, modulo `𝔪`.** Let `L` be spanned by two vectors over
+a local ring with maximal ideal `𝔪`, and let `A < L`. Every element `x ∈ A` outside `𝔪 L` spans
+`A` modulo `𝔪 L`: `A ≤ R ∙ x ⊔ 𝔪 L`. -/
+theorem le_span_singleton_sup_maximalIdeal_smul {e f x : M} {L A : Submodule R M}
+    (hL : Submodule.span R {e, f} = L) (hA : A < L) (hxA : x ∈ A)
+    (hx : x ∉ _root_.IsLocalRing.maximalIdeal R • L) :
+    A ≤ R ∙ x ⊔ _root_.IsLocalRing.maximalIdeal R • L := by
+  subst hL
+  obtain ⟨a, b, rfl⟩ := Submodule.mem_span_pair.1 (hA.le hxA)
+  have he : e ∈ Submodule.span R {e, f} := Submodule.subset_span (by simp)
+  have hf : f ∈ Submodule.span R {e, f} := Submodule.subset_span (by simp)
+  -- One coordinate `a` or `b` of `x` is a unit, since `x ∉ 𝔪 L`.
+  have hab : IsUnit a ∨ IsUnit b := by
+    by_contra! h
+    rw [← _root_.IsLocalRing.notMem_maximalIdeal, ← _root_.IsLocalRing.notMem_maximalIdeal,
+      not_not, not_not] at h
+    exact hx (add_mem (Submodule.smul_mem_smul h.1 he) (Submodule.smul_mem_smul h.2 hf))
+  intro y hyA
+  obtain ⟨c, d, rfl⟩ := Submodule.mem_span_pair.1 (hA.le hyA)
+  -- The determinant `δ = a d - b c` of `x` and `y` is not a unit: otherwise `δ e = d x - b y` and
+  -- `δ f = a y - c x` would put `e` and `f` in `A`, and `A` would contain `L`.
+  have hδ : a * d - b * c ∈ _root_.IsLocalRing.maximalIdeal R := by
+    refine not_not.1 fun hδ => hA.not_ge ?_
+    have hδ := _root_.IsLocalRing.notMem_maximalIdeal.1 hδ
+    rw [Submodule.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
+    constructor
+    · rw [SetLike.mem_coe, ← Submodule.smul_mem_iff_of_isUnit A hδ]
+      convert sub_mem (A.smul_mem d hxA) (A.smul_mem b hyA) using 1
+      module
+    · rw [SetLike.mem_coe, ← Submodule.smul_mem_iff_of_isUnit A hδ]
+      convert sub_mem (A.smul_mem a hyA) (A.smul_mem c hxA) using 1
+      module
+  have hx' : ∀ r : R, r • (a • e + b • f) ∈ R ∙ (a • e + b • f) ⊔
+      _root_.IsLocalRing.maximalIdeal R • Submodule.span R {e, f} := fun r =>
+    Submodule.mem_sup_left (Submodule.smul_mem _ r (Submodule.mem_span_singleton_self _))
+  rcases hab with ha | hb
+  · -- `a y = c x + δ f`.
+    rw [← Submodule.smul_mem_iff_of_isUnit _ ha]
+    convert add_mem (hx' c) (Submodule.mem_sup_right (Submodule.smul_mem_smul hδ hf)) using 1
+    module
+  · -- `b y = d x - δ e`.
+    rw [← Submodule.smul_mem_iff_of_isUnit _ hb]
+    convert sub_mem (hx' d) (Submodule.mem_sup_right (Submodule.smul_mem_smul hδ he)) using 1
+    module
+
+/-- **Distinct lines of a plane meet at the origin.** Let `L` be spanned by two vectors over a
+local ring with maximal ideal `𝔪`. Two distinct submodules `A` and `B` between `𝔪 L` and `L`, both
+other than `L`, meet in `𝔪 L`. -/
+theorem inf_le_maximalIdeal_smul {e f : M} {L A B : Submodule R M}
+    (hL : Submodule.span R {e, f} = L) (hA : _root_.IsLocalRing.maximalIdeal R • L ≤ A)
+    (hAL : A < L) (hB : _root_.IsLocalRing.maximalIdeal R • L ≤ B) (hBL : B < L) (hAB : A ≠ B) :
+    A ⊓ B ≤ _root_.IsLocalRing.maximalIdeal R • L := by
+  rintro x ⟨hxA, hxB⟩
+  by_contra hx
+  -- Both `A` and `B` are `R ∙ x ⊔ 𝔪 L`.
+  refine hAB (le_antisymm ?_ ?_)
+  · exact (le_span_singleton_sup_maximalIdeal_smul hL hAL hxA hx).trans
+      (sup_le ((Submodule.span_singleton_le_iff_mem _ _).2 hxB) hB)
+  · exact (le_span_singleton_sup_maximalIdeal_smul hL hBL hxB hx).trans
+      (sup_le ((Submodule.span_singleton_le_iff_mem _ _).2 hxA) hA)
+
 end TauCeti.IsLocalRing
 
 namespace Module
@@ -361,3 +434,13 @@ theorem isUnimodular_iff_notMem_maximalIdeal_smul_top [Module.Projective R M] {m
 end Commutative
 
 end Module
+
+/-- **Nakayama's lemma for generators.** If a set `s` spans a finitely generated, nonzero
+submodule `N` over a local ring, then some element of `s` lies outside `𝔪 N`. -/
+theorem Submodule.exists_mem_notMem_maximalIdeal_smul_span {R M : Type*} [CommRing R]
+    [IsLocalRing R] [AddCommGroup M] [Module R M] {s : Set M} (hfg : (Submodule.span R s).FG)
+    (hne : Submodule.span R s ≠ ⊥) :
+    ∃ x ∈ s, x ∉ IsLocalRing.maximalIdeal R • Submodule.span R s := by
+  by_contra! hall
+  exact hne (Submodule.eq_bot_of_le_smul_of_le_jacobson _ _ hfg (Submodule.span_le.mpr hall)
+    (Ideal.jacobson_bot (R := R) ▸ IsLocalRing.maximalIdeal_le_jacobson ⊥))

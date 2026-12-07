@@ -9,6 +9,7 @@ public import Mathlib.Analysis.MellinInversion
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 import TauCeti.Analysis.MellinTransform
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
 # The complex Gamma function on vertical lines
@@ -38,8 +39,11 @@ its coefficients.
 ## Main results
 
 * `Complex.norm_Gamma_le_Gamma_re`: `‖Γ(s)‖ ≤ Γ(Re s)` for `Re s > 0`.
+* `Complex.norm_Gamma_le_one_of_re_mem_Icc`: `‖Γ(s)‖ ≤ 1` for `1 ≤ Re s ≤ 2`.
 * `Complex.norm_Gamma_mul_prod_norm_le`: `‖Γ(s)‖ ∏_{k < n} ‖s + k‖ ≤ Γ(Re s + n)` whenever
   `Re s + n > 0`.
+* `Complex.norm_Gamma_mul_abs_im_le_one`: `‖Γ(s)‖ |Im s| ≤ 1` on the vertical line `Re s = -k`
+  through a pole of `Γ`.
 * `Complex.exists_norm_Gamma_le_mul_inv_one_add_sq_pow`: `‖Γ(σ + i t)‖ ≤ C (1 + t²)⁻ᵐ` for every
   `m` on every vertical line `Re s = σ` with `σ` not a nonpositive integer.
 * `Complex.norm_Gamma_le_of_re_mem_Ioo`: explicit bound
@@ -87,6 +91,11 @@ theorem norm_Gamma_le_Gamma_re {s : ℂ} (hs : 0 < s.re) : ‖Gamma s‖ ≤ Rea
   rw [norm_mul, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
     norm_cpow_eq_rpow_re_of_pos hx, sub_re, one_re]
 
+/-- The bound `‖Γ(s)‖ ≤ 1` holds at every height in the closed strip `1 ≤ Re s ≤ 2`. -/
+theorem norm_Gamma_le_one_of_re_mem_Icc {s : ℂ} (hs : s.re ∈ Icc 1 2) : ‖Gamma s‖ ≤ 1 := by
+  have hre : 0 < s.re := zero_lt_one.trans_le hs.1
+  exact (norm_Gamma_le_Gamma_re hre).trans (Real.Gamma_le_one_of_mem_Icc hs)
+
 /-- The polynomial decay of the Gamma function on vertical lines:
 `‖Γ(s)‖ ‖s‖ ‖s + 1‖ ⋯ ‖s + n - 1‖ ≤ Γ(Re s + n)` whenever `Re s + n > 0`. This holds also at the
 poles of `Γ` in the half-plane `Re s > -n`, where one of the factors `s + k` vanishes. -/
@@ -107,6 +116,30 @@ theorem norm_Gamma_mul_prod_norm_le {s : ℂ} {n : ℕ} (hs : 0 < s.re + n) :
       show s.re + ((n + 1 : ℕ) : ℝ) = (s + 1).re + n by simp; ring]
     calc _ = ‖Gamma (s + 1)‖ * ∏ k ∈ Finset.range n, ‖s + 1 + k‖ := by rw [hΓ]; simp; ring
       _ ≤ _ := h
+
+/-- On the vertical line `Re s = -k` through a pole of the Gamma function, `‖Γ(s)‖ |Im s| ≤ 1`,
+so `Γ` grows at most like `1 / |Im s|` as `s` approaches the pole vertically. At the pole itself
+both factors vanish. -/
+theorem norm_Gamma_mul_abs_im_le_one {s : ℂ} {k : ℕ} (hs : s.re = -k) :
+    ‖Gamma s‖ * |s.im| ≤ 1 := by
+  have h := norm_Gamma_mul_prod_norm_le (s := s) (n := k + 1) (by rw [hs]; push_cast; linarith)
+  rw [hs, show -(k : ℝ) + ((k + 1 : ℕ) : ℝ) = 1 by push_cast; ring, Real.Gamma_one,
+    Finset.prod_range_succ] at h
+  have hk : ‖s + k‖ = |s.im| := by
+    have : s + k = (s.im : ℂ) * I := by apply Complex.ext <;> simp [hs]
+    rw [this, norm_mul, norm_I, mul_one, norm_real, Real.norm_eq_abs]
+  -- the factors `s + j` with `j < k` have real part `j - k ≤ -1`
+  have hone : 1 ≤ ∏ j ∈ Finset.range k, ‖s + j‖ := by
+    refine Finset.one_le_prod₀ fun j hj ↦ ?_
+    have hj : (j : ℝ) + 1 ≤ k := by exact_mod_cast Finset.mem_range.mp hj
+    refine le_trans ?_ (abs_re_le_norm _)
+    rw [add_re, hs, natCast_re, abs_of_neg (by linarith)]
+    linarith
+  rw [hk] at h
+  calc ‖Gamma s‖ * |s.im| = ‖Gamma s‖ * |s.im| * 1 := (mul_one _).symm
+    _ ≤ ‖Gamma s‖ * |s.im| * ∏ j ∈ Finset.range k, ‖s + j‖ :=
+      mul_le_mul_of_nonneg_left hone (by positivity)
+    _ ≤ 1 := by linarith
 
 /-- On a vertical line `Re s = σ` avoiding the poles of the Gamma function, `Γ(σ + i t)` decays
 faster than every power of `|t|`: for every `m`, `‖Γ(σ + i t)‖` is bounded by a constant multiple

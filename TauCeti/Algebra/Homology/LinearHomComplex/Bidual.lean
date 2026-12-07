@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.HomotopyCategory.HomComplexSingle
-public import Mathlib.LinearAlgebra.Dual.Defs
+public import Mathlib.LinearAlgebra.Dual.Basis
 public import TauCeti.Algebra.Homology.LinearHomComplex.Basic
 
 /-!
@@ -16,7 +16,8 @@ Let `K` be a cochain complex of modules over a commutative ring `R`. Its dual co
 `K∨ = Hom(K, R)` (`CochainComplex.linearDual`) is Mathlib's Hom complex into `R` placed in degree
 `0`. Its term of degree `n` is the dual of `K⁻ⁿ` (`CochainComplex.linearDualXEquiv`), and its
 differential is `d f = (-1)^(n + 1) f ∘ d_K` on a form `f` of degree `n`
-(`CochainComplex.linearDualXEquiv_d_apply`).
+(`CochainComplex.linearDualXEquiv_d_apply`), expanded in a dual basis by
+`CochainComplex.linearDual_d_linearDualXEquiv_symm_eq_sum`.
 
 Evaluation `x ↦ (f ↦ f x)` sends `Kᵖ` to the linear forms on `(K∨)⁻ᵖ`, that is, to the term of
 degree `p` of the double dual `K∨∨` (`CochainComplex.bidualEval`). With this sign convention for
@@ -100,6 +101,25 @@ theorem linearDualXEquiv_d_apply {p p' n n' : ℤ} (h : p + n = 0) (h' : p' + n'
   rw [linearDualXEquiv_symm_apply, linearHomComplex_d_hom_apply,
     Cochain.δ_toSingleMk (h' := h')]
   simp
+
+/-- **The differential of the dual complex on a basis.** For a form `f` on `Kᵖ`, of degree `-p`,
+and a finite basis `(bⱼ)` of `Kᵖ⁻¹` with dual basis `(bⱼ*)`, the differential is
+`d f = (-1)^(-p + 1) ∑ⱼ f(d bⱼ) • bⱼ*`. -/
+theorem linearDual_d_linearDualXEquiv_symm_eq_sum {p : ℤ} {κ : Type*} [Fintype κ]
+    (b : Module.Basis κ R (K.X (p - 1))) (f : Module.Dual R (K.X p)) :
+    ((linearDual R K).d (-p) (-p + 1)).hom ((linearDualXEquiv K (add_neg_cancel p)).symm f) =
+      (-p + 1).negOnePow • ∑ j, f ((K.d (p - 1) p).hom (b j)) •
+        (linearDualXEquiv K (show p - 1 + (-p + 1) = 0 by omega)).symm (b.coord j) := by
+  have h' : p - 1 + (-p + 1) = 0 := by omega
+  apply (linearDualXEquiv K h').injective
+  rw [Units.smul_def, map_zsmul, map_sum]
+  simp only [map_smul, LinearEquiv.apply_symm_apply]
+  have hsum := b.sum_dual_apply_smul_coord (f ∘ₗ (K.d (p - 1) p).hom)
+  simp only [LinearMap.comp_apply] at hsum
+  rw [hsum]
+  ext x
+  rw [linearDualXEquiv_d_apply (add_neg_cancel p) h', LinearEquiv.apply_symm_apply,
+    Units.smul_def, LinearMap.smul_apply, LinearMap.comp_apply]
 
 /-- Precomposition by a morphism `φ : K ⟶ L` acts on the dual complexes by the transpose of `φ`. -/
 theorem linearDualXEquiv_linearHomComplexPrecomp_f_apply (φ : K ⟶ L) {p n : ℤ} (h : p + n = 0)

@@ -10,7 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 public import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
 public import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Superlevel
 public import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
-public import TauCeti.MeasureTheory.Integral.Prod
+public import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # The off-diagonal Marcinkiewicz interpolation theorem
@@ -64,12 +64,17 @@ The case `p₁ < p₀` follows by exchanging the endpoints.
 
 With `qᵢ = pᵢ` and `γ = 1` the distributional estimate and the truncation argument specialise to
 their diagonal forms, and `TauCeti.MeasureTheory.Integral.Marcinkiewicz.General` derives the
-diagonal theorem from them.
+diagonal theorem from them. With `p₀ = q₀ = 1`, `γ = 1` and the second constant `A₁ = 0`, the
+distributional estimate is also the diagonal weak `(1,1)` and `L^∞` estimate
+`TauCeti.lintegral_rpow_le_of_mul_meas_ofReal_lt_le`, proved here with auxiliary second exponents
+`p₁ = q₁ = 2 p` that only serve to satisfy the exponent relations.
 
 ## Main declarations
 
 * `TauCeti.lintegral_rpow_le_of_meas_ofReal_lt_le_rpow`: the distributional interpolation estimate
   between two off-diagonal endpoints.
+* `TauCeti.lintegral_rpow_le_of_mul_meas_ofReal_lt_le`: its diagonal case between weak type
+  `(1,1)` and `L^∞`.
 * `TauCeti.meas_ofReal_lt_le_add_setLIntegral_rpow`: the truncation argument from subadditivity
   and two off-diagonal weak-type bounds.
 * `TauCeti.lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow`: the **off-diagonal Marcinkiewicz
@@ -290,6 +295,44 @@ theorem lintegral_rpow_le_of_meas_ofReal_lt_le_rpow
   rw [← hset (ENNReal.ofReal (c * t ^ γ) < ·), ← hset (· ≤ ENNReal.ofReal (c * t ^ γ))]
   exact h t ht
 
+/-- **Marcinkiewicz interpolation**, the diagonal case `p₀ = 1`, `p₁ = ∞`, in distributional form.
+
+If for every height `t > 0` the superlevel set `{u > t}` obeys the weak-type bound
+
+`t * ν {u > t} ≤ A * ∫⁻ x in {f > c * t}, f ∂μ`
+
+against the part of `f` above `c * t`, then for every `1 < p < ∞`
+
+`∫⁻ u ^ p ∂ν ≤ (p * c ^ (1 - p) / (p - 1)) * A * ∫⁻ f ^ p ∂μ`.
+
+Applied with `u = T f` for a sublinear `T`, the hypothesis is what the weak `(1,1)` and `L^∞`
+endpoint bounds for `T` give after splitting `f` at the height `c * t`, and the conclusion is the
+strong type `(p,p)` bound. The constant degenerates as `p → 1`, as it must.
+
+This is the case `p₀ = q₀ = 1`, `γ = 1`, `A₁ = 0` of
+`TauCeti.lintegral_rpow_le_of_meas_ofReal_lt_le_rpow` above; its second exponents `(2 p, 2 p)`
+only serve to satisfy that estimate's exponent relations. -/
+theorem lintegral_rpow_le_of_mul_meas_ofReal_lt_le {A : ℝ≥0∞}
+    (hf : AEMeasurable f μ) (hu : AEMeasurable u ν) (hp : 1 < p) (hc : 0 < c)
+    (h : ∀ t : ℝ, 0 < t → ENNReal.ofReal t * ν {y | ENNReal.ofReal t < u y} ≤
+      A * ∫⁻ x in {x | ENNReal.ofReal (c * t) < f x}, f x ∂μ) :
+    ∫⁻ y, u y ^ p ∂ν ≤
+      ENNReal.ofReal (p * c ^ (1 - p) / (p - 1)) * A * ∫⁻ x, f x ^ p ∂μ := by
+  refine (lintegral_rpow_le_of_meas_ofReal_lt_le_rpow (p₀ := 1) (q₀ := 1) (q := p)
+    (p₁ := 2 * p) (q₁ := 2 * p) (γ := 1) (A₀ := A) (A₁ := 0) hf hu one_pos hp (by linarith)
+    le_rfl le_rfl (by ring) (by field_simp) hc fun t ht => ?_).trans_eq ?_
+  · simp only [Real.rpow_one, ENNReal.rpow_one, div_one, Real.rpow_neg_one, zero_mul, add_zero]
+    calc ν {y | ENNReal.ofReal t < u y}
+        = ENNReal.ofReal t⁻¹ * (ENNReal.ofReal t * ν {y | ENNReal.ofReal t < u y}) := by
+          rw [← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 ht.le), inv_mul_cancel₀ ht.ne',
+            ENNReal.ofReal_one, one_mul]
+      _ ≤ ENNReal.ofReal t⁻¹ * (A * ∫⁻ x in {x | ENNReal.ofReal (c * t) < f x}, f x ∂μ) :=
+          mul_le_mul_right (h t ht) _
+      _ = A * ENNReal.ofReal t⁻¹ * ∫⁻ x in {x | ENNReal.ofReal (c * t) < f x}, f x ∂μ := by
+          ring
+  · simp only [mul_zero, zero_mul, add_zero, one_mul, div_one, ENNReal.rpow_one,
+      abs_of_pos (sub_pos.2 hp)]
+
 section Operator
 
 variable {G : Type*} [MeasurableSpace G] [TopologicalSpace G] [OpensMeasurableSpace G]
@@ -397,7 +440,7 @@ private theorem interpolation_exponents (hp₀ : 0 < p₀) (hp₁ : 0 < p₁) (h
 
 /-- For the height constant `c = N ^ ((1 - γ) / p)` of a finite nonzero `N`, the power of `c` and
 the power `N ^ (qᵢ / pᵢ)` of one endpoint term combine to `N ^ (q / p)`. -/
-private theorem ofReal_mul_rpow_div_mul_rpow_eq {pᵢ qᵢ k : ℝ} (hp : 0 < p) (hpᵢ : 0 < pᵢ)
+theorem ofReal_mul_rpow_div_mul_rpow_eq {pᵢ qᵢ k : ℝ} (hp : 0 < p) (hpᵢ : 0 < pᵢ)
     (hγ : γ ≠ 0) (hq : 0 < q) (hk : 0 ≤ k) (A : ℝ≥0∞) (hγᵢ : (q - qᵢ) / γ = qᵢ * (p - pᵢ) / pᵢ)
     {N : ℝ≥0∞} (hN0 : N ≠ 0) (hNt : N ≠ ∞) :
     ENNReal.ofReal (q * (N.toReal ^ ((1 - γ) / p)) ^ (qᵢ * (pᵢ - p) / pᵢ) / k) * A *

@@ -19,7 +19,9 @@ import TauCeti.Analysis.Convolution.Young
 The one-sided exponential of rate `rate > 0` has integral `1 / rate`. Convolution by this
 kernel gives a causal Volterra operator on the real line, bounded on each `Lᵖ` for
 `1 ≤ p ≤ ∞`. For input extended by zero from the positive half-line, the operator
-agrees at every nonnegative time with the integral starting at zero.
+agrees at every nonnegative time with the integral starting at zero. A function dominated on a
+measurable set by a multiple of the causal integral of an input's norm, extended by zero from that
+set, inherits the `Lᵖ` bound of the input on the set.
 -/
 
 public section
@@ -147,43 +149,24 @@ theorem eLpNorm_causalExpVolterra_sub_le {rate : ℝ} (hrate : 0 < rate)
   exact eLpNorm_causalExpVolterra_le hrate hp (hf.sub hg).aestronglyMeasurable
 
 omit [NormedSpace ℝ E] in
-/-- On a bounded time interval, a function dominated by a multiple of the causal exponential
-integral of the input norm belongs to the same `Lᵖ` space with norm at most `c / rate` times the
-input norm. The comparison is only required almost everywhere on that interval. -/
-theorem memLp_and_lpNorm_le_of_causalExpVolterra_bound {F : Type*} [NormedAddCommGroup F]
-    {rate c T : ℝ} (hrate : 0 < rate) (hc : 0 ≤ c) {p : ℝ≥0∞} (hp : 1 ≤ p)
-    {f : ℝ → F} {g : ℝ → E} (hf : MemLp f p (volume.restrict (Icc 0 T)))
-    (hg : AEStronglyMeasurable g (volume.restrict (Icc 0 T)))
-    (h : ∀ᵐ t ∂volume.restrict (Icc 0 T), ‖g t‖ ≤
-      c * ∫ s in (0 : ℝ)..t, Real.exp (-rate * (t - s)) * ‖f s‖) :
-    MemLp g p (volume.restrict (Icc 0 T)) ∧
-      lpNorm g p (volume.restrict (Icc 0 T)) ≤
-        (c / rate) * lpNorm f p (volume.restrict (Icc 0 T)) := by
-  let S := Icc (0 : ℝ) T
+/-- On a measurable set `S`, a function dominated by a multiple of the causal exponential integral
+of the input norm extended by zero from `S` belongs to the same `Lᵖ` space on `S`, with norm at most
+`c / rate` times the input norm. The comparison is only required almost everywhere on `S`. -/
+theorem memLp_and_lpNorm_le_of_causalExpVolterra_indicator_bound {F : Type*}
+    [NormedAddCommGroup F] {rate c : ℝ} (hrate : 0 < rate) (hc : 0 ≤ c) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    {S : Set ℝ} (hS : MeasurableSet S) {f : ℝ → F} {g : ℝ → E}
+    (hf : MemLp f p (volume.restrict S)) (hg : AEStronglyMeasurable g (volume.restrict S))
+    (h : ∀ᵐ t ∂volume.restrict S, ‖g t‖ ≤
+      c * causalExpVolterra rate (S.indicator fun s ↦ ‖f s‖) t) :
+    MemLp g p (volume.restrict S) ∧
+      lpNorm g p (volume.restrict S) ≤ (c / rate) * lpNorm f p (volume.restrict S) := by
   let u := S.indicator (fun s ↦ ‖f s‖)
   have hu : MemLp u p volume :=
-    (memLp_indicator_iff_restrict measurableSet_Icc.nullMeasurableSet).mpr hf.norm
+    (memLp_indicator_iff_restrict hS.nullMeasurableSet).mpr hf.norm
   let v := c • causalExpVolterra rate u
   have hv : MemLp v p volume := (memLp_causalExpVolterra hrate hp hu).const_smul c
-  have hpoint {t : ℝ} (ht : t ∈ S) :
-      v t = c * ∫ s in (0 : ℝ)..t, Real.exp (-rate * (t - s)) * ‖f s‖ := by
-    have hzero : (Ici (0 : ℝ)).indicator u = u := by
-      ext s
-      by_cases hs : s ∈ Ici (0 : ℝ)
-      · exact indicator_of_mem hs _
-      · have hS : s ∉ Icc 0 T := fun hS ↦ hs (mem_Ici.mpr (mem_Icc.mp hS).1)
-        simp only [u, S, indicator_of_notMem hs, indicator_of_notMem hS]
-    simp only [v, Pi.smul_apply, smul_eq_mul]
-    rw [← hzero, causalExpVolterra_indicator_Ici ht.1]
-    congr 1
-    refine intervalIntegral.integral_congr fun s hs ↦ ?_
-    rw [uIcc_of_le ht.1] at hs
-    have hsS : s ∈ Icc 0 T := mem_Icc.mpr ⟨hs.1, hs.2.trans ht.2⟩
-    simp only [u, S, indicator_of_mem hsS, smul_eq_mul]
   have hdom : ∀ᵐ t ∂volume.restrict S, ‖g t‖ ≤ v t := by
-    filter_upwards [h, ae_restrict_mem (s := S) measurableSet_Icc] with t ht htS
-    rwa [hpoint htS]
-  have hvr := hv.restrict S
+    simpa only [v, Pi.smul_apply, smul_eq_mul] using h
   have hn : eLpNorm g p (volume.restrict S) ≤ eLpNorm v p volume :=
     (eLpNorm_mono_ae_real hg hdom).trans
       (eLpNorm_mono_measure _ Measure.restrict_le_self)
@@ -199,13 +182,46 @@ theorem memLp_and_lpNorm_le_of_causalExpVolterra_bound {F : Type*} [NormedAddCom
         exact eLpNorm_causalExpVolterra_le hrate hp hu.aestronglyMeasurable
       _ = _ := by
         rw [← mul_assoc, ← ENNReal.ofReal_mul hc, ← div_eq_mul_inv]
-        have hS : NullMeasurableSet S volume := measurableSet_Icc.nullMeasurableSet
         dsimp only [u]
-        rw [eLpNorm_indicator_eq_eLpNorm_restrict hS, eLpNorm_norm _ hf.aestronglyMeasurable]
-  refine ⟨hvr.mono' hg hdom, ?_⟩
+        rw [eLpNorm_indicator_eq_eLpNorm_restrict hS.nullMeasurableSet,
+          eLpNorm_norm _ hf.aestronglyMeasurable]
+  refine ⟨(hv.restrict S).mono' hg hdom, ?_⟩
   simpa only [toReal_eLpNorm, ENNReal.toReal_mul, ENNReal.toReal_ofReal (div_nonneg hc hrate.le)]
     using ENNReal.toReal_mono
       (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hf.eLpNorm_ne_top) (hn.trans hvnorm)
+
+omit [NormedSpace ℝ E] in
+/-- On a bounded time interval, a function dominated by a multiple of the causal exponential
+integral of the input norm belongs to the same `Lᵖ` space with norm at most `c / rate` times the
+input norm. The comparison is only required almost everywhere on that interval. -/
+theorem memLp_and_lpNorm_le_of_causalExpVolterra_bound {F : Type*} [NormedAddCommGroup F]
+    {rate c T : ℝ} (hrate : 0 < rate) (hc : 0 ≤ c) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    {f : ℝ → F} {g : ℝ → E} (hf : MemLp f p (volume.restrict (Icc 0 T)))
+    (hg : AEStronglyMeasurable g (volume.restrict (Icc 0 T)))
+    (h : ∀ᵐ t ∂volume.restrict (Icc 0 T), ‖g t‖ ≤
+      c * ∫ s in (0 : ℝ)..t, Real.exp (-rate * (t - s)) * ‖f s‖) :
+    MemLp g p (volume.restrict (Icc 0 T)) ∧
+      lpNorm g p (volume.restrict (Icc 0 T)) ≤
+        (c / rate) * lpNorm f p (volume.restrict (Icc 0 T)) := by
+  let S := Icc (0 : ℝ) T
+  let u := S.indicator (fun s ↦ ‖f s‖)
+  have hpoint {t : ℝ} (ht : t ∈ S) :
+      causalExpVolterra rate u t = ∫ s in (0 : ℝ)..t, Real.exp (-rate * (t - s)) * ‖f s‖ := by
+    have hzero : (Ici (0 : ℝ)).indicator u = u := by
+      ext s
+      by_cases hs : s ∈ Ici (0 : ℝ)
+      · exact indicator_of_mem hs _
+      · have hS : s ∉ Icc 0 T := fun hS ↦ hs (mem_Ici.mpr (mem_Icc.mp hS).1)
+        simp only [u, S, indicator_of_notMem hs, indicator_of_notMem hS]
+    rw [← hzero, causalExpVolterra_indicator_Ici ht.1]
+    refine intervalIntegral.integral_congr fun s hs ↦ ?_
+    rw [uIcc_of_le ht.1] at hs
+    have hsS : s ∈ Icc 0 T := mem_Icc.mpr ⟨hs.1, hs.2.trans ht.2⟩
+    simp only [u, S, indicator_of_mem hsS, smul_eq_mul]
+  refine memLp_and_lpNorm_le_of_causalExpVolterra_indicator_bound hrate hc hp measurableSet_Icc
+    hf hg ?_
+  filter_upwards [h, ae_restrict_mem (s := S) measurableSet_Icc] with t ht htS
+  rwa [hpoint htS]
 
 omit [NormedSpace ℝ E] in
 /-- The `L²` pairing of a potential with a field controlled by its causal exponential envelope

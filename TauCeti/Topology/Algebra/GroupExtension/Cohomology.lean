@@ -435,11 +435,8 @@ private theorem exists_equiv_continuous_of_contCohomologyClass_factorSet_eq
   obtain ⟨x, hx, hxe⟩ := (FactorSet.isContCohomologous_iff _ _).1
     ((FactorSet.contCohomologyClass_eq_iff _ _ _ _).1 h)
   have hx' : ∀ g h : G, factorSet σ hσ hact (g, h) * x (g * h) =
-      factorSet σ' hσ' hact' (g, h) * (g • x h * x g) := by
-    intro g h
-    have key := hxe g h
-    rw [div_mul_eq_mul_div, div_eq_div_iff_mul_eq_mul] at key
-    rw [← key, mul_comm]
+      factorSet σ' hσ' hact' (g, h) * (g • x h * x g) :=
+    fun g h => (FactorSet.smul_div_mul_eq_div_iff _ _).1 (hxe g h)
   -- the composite equivalence `E → E_α → E_β → E'` and its inverse, as composites of functions
   let φ := factorSetToGroupExtensionEquiv σ hσ hact
   let ρ := FactorSet.rescaleEquiv _ _ x hx'

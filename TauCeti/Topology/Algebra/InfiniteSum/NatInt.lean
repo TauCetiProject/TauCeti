@@ -30,6 +30,9 @@ the two-sided partial sums `∑_{a < j ≤ b} f j`.
 * `TauCeti.hasSum_int_iff_natCast_sub`: reindex a family supported in `[-k, ∞)` by `n ↦ n - k`.
 * `TauCeti.hasSum_mul_zpow_natCast_sub_iff`: move an integer-power shift between the summands and
   their sum.
+* `TauCeti.hasSum_conditional_nat_iff`, `TauCeti.summable_conditional_nat_iff`: a sequence is
+  summable for `SummationFilter.conditional ℕ` exactly when its partial sums `∑_{n < N} f n`
+  converge, and its conditional sum is their limit.
 * `TauCeti.tsum_Ioi_eq_tsum_nat_add`: the tail `∑_{m > n} f m` is the sum of the family shifted
   by `n + 1`.
 * `Summable.tsum_Ioi_eq_add`: the tail `∑_{m > n} f m` splits off its first term `f (n + 1)`,
@@ -112,6 +115,21 @@ theorem _root_.Summable.tsum_int_eq_sum_zmod_tsum {E : Type*} [AddCommGroup E] [
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   have hr : (ZMod.finEquiv M).toEquiv r = (r.val : ZMod M) := ZMod.finEquiv_apply r
   simp only [hr, ZMod.val_natCast_of_lt r.isLt]
+
+/-- A sequence has conditional sum `a` exactly when its partial sums `∑_{n < N} f n` tend to
+`a`. -/
+theorem hasSum_conditional_nat_iff {α : Type*} [AddCommMonoid α] [TopologicalSpace α]
+    {f : ℕ → α} {a : α} : HasSum f a (SummationFilter.conditional ℕ) ↔
+      Filter.Tendsto (fun N ↦ ∑ n ∈ Finset.range N, f n) Filter.atTop (nhds a) := by
+  rw [HasSum, SummationFilter.conditional_filter_eq_map_range, Filter.tendsto_map'_iff,
+    Function.comp_def]
+
+/-- A sequence is conditionally summable exactly when its partial sums `∑_{n < N} f n`
+converge. -/
+theorem summable_conditional_nat_iff {α : Type*} [AddCommMonoid α] [TopologicalSpace α]
+    {f : ℕ → α} : Summable f (SummationFilter.conditional ℕ) ↔
+      ∃ a, Filter.Tendsto (fun N ↦ ∑ n ∈ Finset.range N, f n) Filter.atTop (nhds a) :=
+  exists_congr fun _ ↦ hasSum_conditional_nat_iff
 
 /-- A sum over the natural numbers greater than `n` is the sum of the family shifted by
 `n + 1`. -/

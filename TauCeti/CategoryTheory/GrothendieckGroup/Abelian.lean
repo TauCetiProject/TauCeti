@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Exact.Functor
 public import TauCeti.CategoryTheory.GrothendieckGroup.Exact
+public import TauCeti.CategoryTheory.ObjectProperty.AdditiveFunction
 
 /-!
 # Abelian `K₀` of an essentially small abelian category
@@ -37,7 +38,8 @@ coimage and its image and uses that the two agree.
 * `TauCeti.AbelianK0.toExactK0`: the identification of abelian `K₀` with that exact `K₀`, along
   which the exact-`K₀` API transfers.
 * `TauCeti.AbelianK0.AdditiveInvariant C G`: a function on objects which is additive on short exact
-  sequences, and `TauCeti.AbelianK0.lift` the homomorphism it induces.
+  sequences, and `TauCeti.AbelianK0.lift` the bijection between such invariants and homomorphisms
+  out of `K₀`.
 * `TauCeti.AbelianK0.map` and `TauCeti.AbelianK0.mapEquiv`: functoriality for an additive functor
   preserving finite limits and finite colimits, and invariance under an additive equivalence.
 * `TauCeti.AbelianK0.fromSplit`: the canonical comparison out of split `K₀`.
@@ -49,7 +51,7 @@ coimage and its image and uses that the two agree.
   consequences for a monomorphism and for an epimorphism.
 * `TauCeti.AbelianK0.of_sub_of_eq_of_kernel_sub_of_cokernel`: for *every* morphism `f : X ⟶ Y`,
   `[X] - [Y] = [ker f] - [coker f]`.
-* `TauCeti.AbelianK0.liftEquiv`: the universal property. Invariants additive on short exact
+* `TauCeti.AbelianK0.lift`: the universal property. Invariants additive on short exact
   sequences correspond bijectively to homomorphisms `AbelianK0 C →+ G`.
 * `TauCeti.AbelianK0.map_comp_fromSplit`: naturality of the comparison out of split `K₀` in an
   exact functor.
@@ -210,7 +212,7 @@ end KernelCokernel
 variable (C) in
 /-- An additive invariant for abelian `K₀`: a function on objects of `C`, additive on short exact
 sequences. These are exactly the data that factor through `TauCeti.AbelianK0 C`; see
-`TauCeti.AbelianK0.liftEquiv`. It is then constant on isomorphism classes
+`TauCeti.AbelianK0.lift`. It is then constant on isomorphism classes
 (`TauCeti.AbelianK0.AdditiveInvariant.map_iso`). -/
 @[ext]
 structure AdditiveInvariant (G : Type*) [AddCommGroup G] where
@@ -237,10 +239,28 @@ theorem AdditiveInvariant.map_iso (a : AdditiveInvariant C G) ⦃X Y : C⦄ (e :
     a.obj X = a.obj Y :=
   a.toExact.map_iso e
 
-/-- The homomorphism out of abelian `K₀` induced by an invariant additive on short exact
-sequences. -/
-noncomputable def lift (a : AdditiveInvariant C G) : AbelianK0 C →+ G :=
-  ExactK0.lift a.toExact
+omit [EssentiallySmall.{w} C] in
+/-- An additive invariant for abelian `K₀` is additive on every object property `P` (in particular
+on `⊤`). -/
+lemma AdditiveInvariant.isAdditiveOn (a : AdditiveInvariant C G) (P : ObjectProperty C) :
+    P.IsAdditiveOn a.obj :=
+  (ObjectProperty.isAdditiveOn_iff P a.obj).2 fun _ hS _ _ _ ↦ a.map_shortExact hS
+
+omit [EssentiallySmall.{w} C] in
+/-- An additive invariant for abelian `K₀` vanishes on zero objects. -/
+theorem AdditiveInvariant.obj_eq_zero_of_isZero (a : AdditiveInvariant C G) {X : C}
+    (hX : IsZero X) : a.obj X = 0 :=
+  (a.isAdditiveOn ⊤).eq_zero_of_isZero hX
+
+/-- **The universal property of abelian `K₀`**: invariants additive on short exact sequences with
+values in `G` correspond bijectively to additive homomorphisms `AbelianK0 C →+ G`. -/
+noncomputable def lift : AdditiveInvariant C G ≃ (AbelianK0 C →+ G) where
+  toFun a := ExactK0.lift a.toExact
+  invFun f :=
+    { obj := fun X => f (of X)
+      map_shortExact := fun _ hS => by rw [of_shortExact hS, map_add] }
+  left_inv a := by ext X; exact ExactK0.lift_of a.toExact X
+  right_inv f := hom_ext fun X => ExactK0.lift_of _ X
 
 @[simp]
 lemma lift_of (a : AdditiveInvariant C G) (X : C) : lift a (of X) = a.obj X :=
@@ -251,22 +271,9 @@ theorem lift_unique (a : AdditiveInvariant C G) (f : AbelianK0 C →+ G)
     (hf : ∀ X : C, f (of X) = a.obj X) : f = lift a :=
   hom_ext fun X => by rw [hf, lift_of]
 
-/-- **The universal property of abelian `K₀`**: invariants additive on short exact sequences with
-values in `G` correspond bijectively to additive homomorphisms `AbelianK0 C →+ G`. -/
-noncomputable def liftEquiv : AdditiveInvariant C G ≃ (AbelianK0 C →+ G) where
-  toFun := lift
-  invFun f :=
-    { obj := fun X => f (of X)
-      map_shortExact := fun _ hS => by rw [of_shortExact hS, map_add] }
-  left_inv a := by ext X; exact lift_of a X
-  right_inv f := (lift_unique _ f fun _ => rfl).symm
-
 @[simp]
-lemma liftEquiv_apply (a : AdditiveInvariant C G) : liftEquiv a = lift a := (rfl)
-
-@[simp]
-lemma liftEquiv_symm_apply_obj (f : AbelianK0 C →+ G) (X : C) :
-    ((liftEquiv (C := C) (G := G)).symm f).obj X = f (of X) := (rfl)
+lemma lift_symm_apply_obj (f : AbelianK0 C →+ G) (X : C) :
+    ((lift (C := C) (G := G)).symm f).obj X = f (of X) := (rfl)
 
 section Functoriality
 

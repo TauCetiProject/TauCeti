@@ -69,6 +69,12 @@ variable {R : Type uR} {A : Type uA} {P : Type uP}
 def rowFiniteIndexFiltration (p : ℤ) : Submodule R (P →₀ A) :=
   Finsupp.supported A R {x | ind x ≤ p}
 
+/-- The stage `p` of the index filtration is the submodule of vectors supported on the generators
+of index at most `p`. -/
+theorem rowFiniteIndexFiltration_eq_supported (p : ℤ) :
+    rowFiniteIndexFiltration (R := R) (A := A) ind p = Finsupp.supported A R {x | ind x ≤ p} :=
+  (rfl)
+
 @[simp]
 theorem mem_rowFiniteIndexFiltration_iff {p : ℤ} {f : P →₀ A} :
     f ∈ rowFiniteIndexFiltration (R := R) ind p ↔ ∀ x, p < ind x → f x = 0 := by
@@ -89,6 +95,12 @@ theorem iSup_rowFiniteIndexFiltration_eq_top :
     exact ⟨ind x, le_rfl⟩
   simpa only [rowFiniteIndexFiltration, hs, Finsupp.supported_univ] using
     (Finsupp.supported_iUnion (M := A) (R := R) fun p : ℤ ↦ {x | ind x ≤ p}).symm
+
+/-- An upper bound on generator indices makes every later filtration stage everything. -/
+theorem rowFiniteIndexFiltration_eq_top {p : ℤ} (hp : ∀ x, ind x ≤ p) :
+    rowFiniteIndexFiltration (R := R) (A := A) ind p = ⊤ := by
+  have hs : {x | ind x ≤ p} = (Set.univ : Set P) := Set.eq_univ_of_forall hp
+  rw [rowFiniteIndexFiltration_eq_supported, hs, Finsupp.supported_univ]
 
 /-- A lower bound on generator indices makes every earlier filtration stage zero. -/
 theorem rowFiniteIndexFiltration_eq_bot {p : ℤ} (hp : ∀ x, p < ind x) :
@@ -207,6 +219,42 @@ theorem rowFiniteTotalGrading_le_rowFiniteIndexFiltration (hℳ : ∀ k, 0 < k �
   rwa [hℳ _ (by omega), Submodule.mem_bot] at h
 
 end IndexGrading
+
+section HomogeneousStage
+
+variable {R : Type uR} {M : Type uM} {P : Type uP} [Ring R] [AddCommGroup M] [Module R M]
+  (ℳ : ℤ → Submodule R M) [DirectSum.Decomposition ℳ] (ind : P → ℤ)
+
+/-- **The stages of the index filtration are homogeneous**: the homogeneous components, for the
+total grading, of a vector carried by generators of index at most `p` are carried by the same
+generators. -/
+theorem decompose_mem_rowFiniteIndexFiltration {p : ℤ} {f : P →₀ M}
+    (hf : f ∈ rowFiniteIndexFiltration (R := R) ind p) (n : ℤ) :
+    (DirectSum.decompose (rowFiniteTotalGrading ℳ ind) f n : P →₀ M) ∈
+      rowFiniteIndexFiltration (R := R) ind p := by
+  -- Restricting to the generators of index at most `p` preserves total degrees, fixes `f` and
+  -- lands in the stage `p`; so it fixes the components of `f` too.
+  let r := (Finsupp.supported M R {x | ind x ≤ p}).subtype ∘ₗ
+    Finsupp.restrictDom M R {x | ind x ≤ p}
+  have hr : LinearMap.IsHomogeneous r (rowFiniteTotalGrading ℳ ind)
+      (rowFiniteTotalGrading ℳ ind) 0 :=
+    LinearMap.isHomogeneous_def.mpr fun _ g hg ↦ by
+      rw [add_zero, mem_rowFiniteTotalGrading_iff]
+      intro x
+      simp only [r, LinearMap.comp_apply, Submodule.subtype_apply, Finsupp.restrictDom_apply,
+        Finsupp.filter_apply]
+      split_ifs
+      · exact (mem_rowFiniteTotalGrading_iff ℳ ind).1 hg x
+      · exact zero_mem _
+  rw [rowFiniteIndexFiltration_eq_supported] at hf ⊢
+  have hrf : r f = f := congrArg Subtype.val
+    (LinearMap.congr_fun (Finsupp.restrictDom_comp_subtype (M := M) (R := R) _) ⟨f, hf⟩)
+  have key := hr.map_decompose n f
+  rw [add_zero, hrf] at key
+  rw [← key]
+  exact (Finsupp.restrictDom M R {x | ind x ≤ p} _).property
+
+end HomogeneousStage
 
 section Quotient
 
@@ -610,6 +658,12 @@ theorem indexSubobject_eq_top {p : ℤ} (hp : ∀ x, ind x ≤ p) :
   have := HomologicalComplex.Hom.isIso_of_components (m.indexCochainComplexι hM hm p)
   exact Subobject.mk_eq_top_of_isIso _
 
+/-- Above every generator index the inclusion of the stage `F_p` into the coefficient complex is
+an isomorphism. -/
+theorem isIso_indexCochainComplexι {p : ℤ} (hp : ∀ x, ind x ≤ p) :
+    IsIso (m.indexCochainComplexι hM hm p) :=
+  (Subobject.isIso_iff_mk_eq_top _).2 (m.indexSubobject_eq_top hM hm hp)
+
 /-! ### The graded pieces of the index filtration -/
 
 /-- The restriction `F_p ⟶ ⊕_{ind x = p} ℳ` from the `p`th stage of the index filtration to the
@@ -630,7 +684,8 @@ noncomputable def indexCochainComplexProj (p : ℤ) :
       (rowFiniteIndexGradedPieceComplexXEquiv hM p (i + 1)).injective (Subtype.ext ?_))
     ext x
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
-      rowFiniteIndexGradedPieceComplexXEquiv_d, indexCochainComplexXEquiv_d, LinearEquiv.coe_coe,
+      rowFiniteIndexGradedPieceComplexXEquiv_d, indexCochainComplexXEquiv_d,
+          LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply, rowFiniteIndexProjection_apply,
       Submodule.coe_inclusion, Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply]
     exact (m.coefficientDifferential_apply_of_eq hM hm
@@ -644,7 +699,7 @@ theorem indexCochainComplexProj_f_apply (p n : ℤ) (f : (m.indexCochainComplex 
       rowFiniteIndexProjection ind p ⟨_, rowFiniteIndexGrading_le_rowFiniteIndexFiltration p n
         (m.indexCochainComplexXEquiv hM hm p n f).property⟩ := by
   simp only [indexCochainComplexProj, ModuleCat.hom_ofHom, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply,
     Submodule.inclusion_apply]
 
 @[reassoc (attr := simp)]

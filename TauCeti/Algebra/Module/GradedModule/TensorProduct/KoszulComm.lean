@@ -89,7 +89,7 @@ theorem isHomogeneous_koszulComm (G : InternalGrading R M ℤ) (H : InternalGrad
   have hyx : y ⊗ₜ[R] x ∈ (H.tensorProduct G).piece n := by
     rw [← hpq, add_comm p q]
     exact H.tmul_mem_tensorProduct G hy hx
-  simpa only [Submodule.mem_comap, LinearEquiv.coe_coe, G.koszulComm_tmul H hx hy,
+  simpa only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, G.koszulComm_tmul H hx hy,
     Units.smul_def] using zsmul_mem hyx ((p * q).negOnePow : ℤ)
 
 /-- The Koszul swap is natural for degree-zero linear maps. -/
@@ -105,7 +105,7 @@ theorem koszulComm_natural {M' N' : Type*} [AddCommGroup M'] [Module R M']
   rintro ⟨⟨p, q⟩, ⟨x, hx⟩, ⟨y, hy⟩⟩
   have hfx : f x ∈ G'.piece p := by simpa only [add_zero] using hf.map_mem hx
   have hgy : g y ∈ H'.piece q := by simpa only [add_zero] using hg.map_mem hy
-  simp only [LinearMap.comp_apply, TensorProduct.map_tmul, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap,
     koszulComm_tmul _ _ hx hy, koszulComm_tmul _ _ hfx hgy, map_zsmul_unit]
 
 end TauCeti.InternalGrading

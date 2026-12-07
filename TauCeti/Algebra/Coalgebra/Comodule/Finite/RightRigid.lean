@@ -210,16 +210,12 @@ noncomputable instance instExactPairingDual
               dualEvaluation k H M ▷ dual k H M).hom).toLinearMap =
           (((ρ_ (dual k H M)).hom ≫ (λ_ (dual k H M)).inv).hom).toLinearMap := by
       rw [← id_tensorHom, ← tensorHom_id]
-      simp only [ObjectProperty.FullSubcategory.comp_hom, ComoduleCat.toLinearMap_comp,
-        tensorHom_toLinearMap, ObjectProperty.FullSubcategory.id_hom,
-        ComoduleCat.toLinearMap_id, dualCoevaluation_toLinearMap,
-        dualEvaluation_toLinearMap, associator_inv_toLinearMap,
+      simp only [toLinearMap_comp, tensorHom_toLinearMap, toLinearMap_id,
+        dualCoevaluation_toLinearMap, dualEvaluation_toLinearMap, associator_inv_toLinearMap,
         rightUnitor_hom_toLinearMap, leftUnitor_inv_toLinearMap,
         dual_coe, LinearMap.comp_assoc]
       exact contractLeft_assoc_coevaluation k M
-    apply ObjectProperty.hom_ext
-    apply ComoduleCat.hom_ext
-    exact fun x => LinearMap.congr_fun h x
+    exact hom_ext_toLinearMap h
   evaluation_coevaluation' := by
     have h :
         ((dualCoevaluation k H M ▷ M ≫
@@ -227,16 +223,12 @@ noncomputable instance instExactPairingDual
               M ◁ dualEvaluation k H M).hom).toLinearMap =
           (((λ_ M).hom ≫ (ρ_ M).inv).hom).toLinearMap := by
       rw [← tensorHom_id, ← id_tensorHom]
-      simp only [ObjectProperty.FullSubcategory.comp_hom, ComoduleCat.toLinearMap_comp,
-        tensorHom_toLinearMap, ObjectProperty.FullSubcategory.id_hom,
-        ComoduleCat.toLinearMap_id, dualCoevaluation_toLinearMap,
-        dualEvaluation_toLinearMap, associator_hom_toLinearMap,
+      simp only [toLinearMap_comp, tensorHom_toLinearMap, toLinearMap_id,
+        dualCoevaluation_toLinearMap, dualEvaluation_toLinearMap, associator_hom_toLinearMap,
         leftUnitor_hom_toLinearMap, rightUnitor_inv_toLinearMap,
         dual_coe, LinearMap.comp_assoc]
       exact contractLeft_assoc_coevaluation' k M
-    apply ObjectProperty.hom_ext
-    apply ComoduleCat.hom_ext
-    exact fun x => LinearMap.congr_fun h x
+    exact hom_ext_toLinearMap h
 
 /-- Every finite-dimensional comodule has the antipode-twisted linear dual as a right dual. -/
 noncomputable instance instHasRightDual (M : FGComoduleCat.{u, v, u} k H) : HasRightDual M :=

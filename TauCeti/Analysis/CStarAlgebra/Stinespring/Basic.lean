@@ -14,7 +14,6 @@ public import TauCeti.Analysis.CStarAlgebra.Representation.Nondegenerate
 import Mathlib.Analysis.InnerProductSpace.Positive
 import Mathlib.Analysis.Normed.Operator.Completeness
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
-import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 
 /-!
 # Stinespring's dilation theorem
@@ -22,7 +21,8 @@ import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 Every completely positive map `φ : A →CP (H →L[ℂ] H)` from a (possibly nonunital) C⋆-algebra `A`
 into `H →L[ℂ] H` dilates to a nondegenerate `⋆`-representation `π` on a Hilbert space `K`
 compressed by `V : H →L[ℂ] K`: `φ a = V† ∘L π a ∘L V`, with `‖V‖ ^ 2 = ‖φ‖` and minimal spanning
-subspace `closure (span {π a (V ξ)}) = ⊤`.
+subspace `closure (span {π a (V ξ)}) = ⊤`. For a unital domain, `V` is an isometry exactly when
+`φ` is unital.
 
 Here `φ.PreStinespring` is `A ⊗[ℂ] H` with semi-inner product
 `⟪a ⊗ ξ, b ⊗ η⟫ = ⟪ξ, φ (star a * b) η⟫_ℂ`, completed to `φ.Stinespring`; `φ.stinespringOp` is the
@@ -213,39 +213,14 @@ theorem denseRange_toStinespringLinearMap : DenseRange φ.toStinespringLinearMap
   UniformSpace.Completion.denseRange_coe.comp φ.toPreStinespring.surjective.denseRange
     (UniformSpace.Completion.continuous_coe _)
 
-/-- The bounded linear class map `ξ ↦ [a ⊗ ξ]` into `φ.Stinespring` for fixed `a : A`. -/
-noncomputable def toStinespring (a : A) : H →L[ℂ] φ.Stinespring :=
-  (φ.toStinespringLinearMap.comp (TensorProduct.mk ℂ A H a)).mkContinuous
-    (Real.sqrt ‖φ.toContinuousLinearMap‖ * ‖a‖) fun ξ => by
+/-- The bounded bilinear class map `(a, ξ) ↦ [a ⊗ ξ]` into `φ.Stinespring`. -/
+noncomputable def toStinespring : A →L[ℂ] H →L[ℂ] φ.Stinespring :=
+  ((TensorProduct.mk ℂ A H).compr₂ φ.toStinespringLinearMap).mkContinuous₂
+    (Real.sqrt ‖φ.toContinuousLinearMap‖) fun a ξ => by
       simpa using φ.norm_toPreStinespring_tmul_le a ξ
 
 @[simp] theorem toStinespring_apply (a : A) (ξ : H) :
     φ.toStinespring a ξ = (φ.toPreStinespring (a ⊗ₜ[ℂ] ξ) : φ.Stinespring) := (rfl)
-
-@[simp] theorem toStinespring_zero : φ.toStinespring 0 = 0 := by
-  ext ξ
-  simp [toStinespring_apply, zero_tmul]
-
-@[simp] theorem toStinespring_add (a b : A) :
-    φ.toStinespring (a + b) = φ.toStinespring a + φ.toStinespring b := by
-  ext ξ
-  simp [toStinespring_apply, add_tmul, UniformSpace.Completion.coe_add]
-
-@[simp] theorem toStinespring_smul (c : ℂ) (a : A) :
-    φ.toStinespring (c • a) = c • φ.toStinespring a := by
-  ext ξ
-  rw [toStinespring_apply, smul_apply, toStinespring_apply, ← smul_tmul',
-    map_smul, UniformSpace.Completion.coe_smul]
-
-@[simp] theorem toStinespring_neg (a : A) :
-    φ.toStinespring (-a) = -φ.toStinespring a := by
-  ext ξ
-  simp [toStinespring_apply, neg_tmul, UniformSpace.Completion.coe_neg]
-
-@[simp] theorem toStinespring_sub (a b : A) :
-    φ.toStinespring (a - b) = φ.toStinespring a - φ.toStinespring b := by
-  ext ξ
-  simp [toStinespring_apply, sub_tmul, UniformSpace.Completion.coe_sub]
 
 theorem inner_toStinespring (a b : A) (ξ η : H) :
     ⟪φ.toStinespring a ξ, φ.toStinespring b η⟫_ℂ = ⟪ξ, φ (star a * b) η⟫_ℂ := by
@@ -255,14 +230,6 @@ theorem norm_toStinespring_le (a : A) :
     ‖φ.toStinespring a‖ ≤ Real.sqrt ‖φ.toContinuousLinearMap‖ * ‖a‖ :=
   (φ.toStinespring a).opNorm_le_bound (by positivity) fun ξ => by
     simpa using φ.norm_toPreStinespring_tmul_le a ξ
-
-theorem continuous_toStinespring_left (ξ : H) : Continuous fun a : A => φ.toStinespring a ξ := by
-  let L : A →ₗ[ℂ] φ.Stinespring :=
-    { toFun a := φ.toStinespring a ξ
-      map_add' a b := by rw [toStinespring_add, add_apply]
-      map_smul' c a := by rw [toStinespring_smul, smul_apply, RingHom.id_apply] }
-  exact (L.mkContinuous (Real.sqrt ‖φ.toContinuousLinearMap‖ * ‖ξ‖) fun a => by
-    simpa [L, mul_right_comm] using φ.norm_toPreStinespring_tmul_le a ξ).continuous
 
 private theorem norm_leftMulPreStinespring_sum_le {n : ℕ} (c : A) (a : Fin n → A)
     (ξ : Fin n → H) :
@@ -381,7 +348,7 @@ private theorem norm_toStinespring_sub_sq_le (ξ : H) {e₀ e : A}
     rw [(IsSelfAdjoint.of_nonneg hd₀).star_eq]
     exact CStarAlgebra.mul_self_le_of_nonneg_of_norm_le_one hd₀ hd₁
   have hsub : φ.toStinespring e ξ - φ.toStinespring e₀ ξ = φ.toStinespring (e - e₀) ξ := by
-    rw [toStinespring_sub, sub_apply]
+    rw [map_sub, sub_apply]
   have hre : ‖φ.toStinespring (e - e₀) ξ‖ ^ 2 =
       (diagFunctional φ ξ (star (e - e₀) * (e - e₀))).re := by
     rw [toStinespring_apply, UniformSpace.Completion.norm_coe]
@@ -468,7 +435,7 @@ theorem tendsto_toStinespring_approximateUnit (ξ : H) :
     ((φ.stinespringHom a).continuous.tendsto _).comp (φ.tendsto_toStinespring_approximateUnit ξ)
   have h₂ : Tendsto (fun e => φ.toStinespring (a * e) ξ)
       (CStarAlgebra.approximateUnit A) (𝓝 (φ.toStinespring a ξ)) :=
-    ((φ.continuous_toStinespring_left ξ).tendsto a).comp (hl.tendsto_mul_left a)
+    ((φ.toStinespring.flip ξ).continuous.tendsto a).comp (hl.tendsto_mul_left a)
   exact tendsto_nhds_unique h₁ (by simpa only [stinespringHom_toStinespring] using h₂)
 
 /-- The Stinespring dilation identity: `φ a = V† ∘L π a ∘L V`. -/
@@ -650,15 +617,18 @@ theorem norm_stinespringOp_sq_eq_norm_map_one : ‖φ.stinespringOp‖ ^ 2 = ‖
 theorem isometry_stinespringOp_iff : Isometry φ.stinespringOp ↔ φ 1 = 1 := by
   rw [ContinuousLinearMap.isometry_iff_adjoint_comp_self, φ.stinespringOp_adjoint_comp_self]
 
-/-- **Stinespring's dilation theorem** (Stinespring 1955, Theorem 1; Blackadar II.6.9.7). -/
+/-- **Stinespring's dilation theorem (unital domain)**. The implementing operator `V` of the
+minimal dilation is an isometry exactly when `φ 1 = 1`
+(Stinespring 1955, Theorem 1 and §3, p. 213; Blackadar II.6.9.7). -/
 theorem stinespring :
     ∃ (K : Type (max u v)) (_ : NormedAddCommGroup K) (_ : InnerProductSpace ℂ K)
       (_ : CompleteSpace K) (π : D →⋆ₐ[ℂ] (K →L[ℂ] K)) (V : H →L[ℂ] K),
       (∀ a, φ a = V.adjoint.comp ((π a).comp V)) ∧ ‖V‖ ^ 2 = ‖φ 1‖ ∧
-      (Submodule.span ℂ {x : K | ∃ (a : D) (ξ : H), x = π a (V ξ)}).topologicalClosure = ⊤ :=
+      (Submodule.span ℂ {x : K | ∃ (a : D) (ξ : H), x = π a (V ξ)}).topologicalClosure = ⊤ ∧
+      (Isometry V ↔ φ 1 = 1) :=
   ⟨φ.Stinespring, inferInstance, inferInstance, inferInstance, φ.stinespringStarAlgHom,
     φ.stinespringOp, fun a => (φ.stinespring_eq a).symm, φ.norm_stinespringOp_sq_eq_norm_map_one,
-    φ.topologicalClosure_span_stinespring⟩
+    φ.topologicalClosure_span_stinespring, φ.isometry_stinespringOp_iff⟩
 
 end Unital
 

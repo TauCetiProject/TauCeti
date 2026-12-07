@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.KrullDimension.Field
 public import TauCeti.AlgebraicGeometry.Chow.ClosedImmersion
 public import TauCeti.AlgebraicGeometry.Chow.TopDimension
 public import TauCeti.RingTheory.Length.Support
 import Mathlib.Algebra.Module.LocalizedModule.Exact
-import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.RingTheory.Length.Localization
 import TauCeti.RingTheory.Length
 
@@ -26,6 +27,13 @@ scalars restricted to the ambient ring.
 
 The grading uses the dimension of the closure of a point in the ambient spectrum,
 `dim (R ⧸ p)`. The module and the ring may have different dimensions.
+`moduleCycle_apply_comap` computes the original cycle's coefficient at the contraction of a prime
+of a localization. It is the localized length when the original dimension is `d`, and zero
+otherwise. The comparison uses `Submonoid.length_localizedModule_under`.
+`moduleCycle_apply_length` computes the zero-dimensional cycle coefficients of a finite-length
+module over a local ring: the module length at the closed point and zero elsewhere.
+`moduleCycle_apply_finrank` gives the coefficient of the zero-dimensional module cycle
+of a finite-dimensional vector space at the unique point: it is the vector space's `finrank`.
 
 ## References
 
@@ -78,6 +86,32 @@ theorem moduleCycle_apply (hM : Module.supportDim R M ≤ d) {p : PrimeSpectrum 
   unfold moduleCycle
   exact cyclesOfDimensionEquivFinsupp_symm_apply (Spec (.of R)) d _ q
 
+open TensorProduct in
+/-- If `S` is a localization of `R` and `q` is a prime of `S` with contraction `p`, the
+original cycle's coefficient at `p` is the local length of `S ⊗[R] M` at `q` when
+`dim (R ⧸ p) = d`, and zero otherwise.
+See [Stacks, Section 42.10](https://stacks.math.columbia.edu/tag/02QV). -/
+theorem moduleCycle_apply_comap {S : Type*} [CommRing S] [Algebra R S]
+    (U : Submonoid R) [IsLocalization U S] (hM : Module.supportDim R M ≤ d)
+    (q : PrimeSpectrum S) :
+    (moduleCycle M hM : AlgebraicCycle (Spec (.of R)) ℤ)
+        (PrimeSpectrum.comap (algebraMap R S) q) =
+      if ringKrullDim (R ⧸ q.asIdeal.under R) = d then
+        (Module.length (Localization.AtPrime q.asIdeal)
+          (LocalizedModule.AtPrime q.asIdeal (S ⊗[R] M))).toNat
+      else 0 := by
+  let p : PrimeSpectrum R := ⟨q.asIdeal.under R, inferInstance⟩
+  have hp : PrimeSpectrum.comap (algebraMap R S) q = p :=
+    PrimeSpectrum.ext (PrimeSpectrum.comap_asIdeal _ _)
+  rw [hp]
+  by_cases hd : ringKrullDim (R ⧸ q.asIdeal.under R) = d
+  · rw [ite_eq_left hd, moduleCycle_apply M hM (p := p) hd]
+    exact congrArg (fun n : ℕ∞ ↦ (n.toNat : ℤ))
+      (U.length_localizedModule_under M q.asIdeal)
+  · rw [ite_eq_right hd]
+    refine apply_eq_zero_of_notMem_pointsOfDimension (moduleCycle M hM).property ?_
+    exact fun h ↦ hd (mem_pointsOfDimension_spec_iff (p := p) (d := d) |>.mp h)
+
 /-- For a finite module with zero-dimensional or empty support over a local ring, the
 coefficient at the closed point is its length over the original ring. -/
 @[simp]
@@ -90,6 +124,28 @@ theorem moduleCycle_apply_closedPoint [IsLocalRing R] (hM : Module.supportDim R 
   refine (moduleCycle_apply M hM (p := IsLocalRing.closedPoint R) (d := 0) hd).trans ?_
   exact congrArg (fun n : ℕ∞ ↦ (n.toNat : ℤ)) (Module.length_localizedModule_of_le_isUnit M
     (S := (IsLocalRing.maximalIdeal R).primeCompl) fun _ hx ↦ IsLocalRing.notMem_maximalIdeal.mp hx)
+
+open Classical in
+/-- The zero-dimensional module cycle of a finite-length module over a local ring has
+coefficient `Module.length R M` at `IsLocalRing.closedPoint R` and zero elsewhere.
+The bound `hM` is equivalent to finite length by `Module.isFiniteLength_iff_supportDim_le_zero`.
+See [Stacks, Section 42.10](https://stacks.math.columbia.edu/tag/02QV). -/
+theorem moduleCycle_apply_length [IsLocalRing R] (hM : Module.supportDim R M ≤ 0)
+    (p : PrimeSpectrum R) :
+    (moduleCycle M (d := 0) hM : AlgebraicCycle (Spec (.of R)) ℤ) (p : Spec (.of R)) =
+      if p = IsLocalRing.closedPoint R then ((Module.length R M).toNat : ℤ) else 0 := by
+  by_cases hp : p = IsLocalRing.closedPoint R
+  · rw [ite_eq_left hp, hp]
+    exact moduleCycle_apply_closedPoint M hM
+  · have hnot : (p : Spec (.of R)) ∉ pointsOfDimension (Spec (.of R)) 0 := by
+      intro h
+      have hd : ringKrullDim (R ⧸ p.asIdeal) = 0 := mem_pointsOfDimension_spec_iff.mp h
+      have hcoheight : Order.coheight p = 0 :=
+        WithBot.coe_inj.mp (p.coheight_eq_ringKrullDim_quotient.trans hd)
+      have hmax : IsMax p := Order.coheight_eq_zero.mp hcoheight
+      exact hp hmax.eq_top
+    rw [ite_eq_right hp]
+    exact apply_eq_zero_of_notMem_pointsOfDimension (moduleCycle M hM).property hnot
 
 /-- The module cycle is effective. -/
 theorem moduleCycle_nonneg (hM : Module.supportDim R M ≤ d) : 0 ≤ moduleCycle M hM := by
@@ -230,5 +286,24 @@ theorem cyclesPushforward_moduleCycle {R S : Type u} [CommRing R] [CommRing S] [
     rw [range_comap_of_surjective S (algebraMap R S) hs]
     exact ((Ideal.ker_le_comap (algebraMap R S)).trans_eq Module.comap_annihilator).trans
       (Module.annihilator_le_of_mem_support hxM)
+
+section Field
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [Module.Finite K V]
+
+/-- The zero-dimensional module cycle of a finite-dimensional `K`-vector space `V` has
+coefficient `Module.finrank K V` at the unique point of `Spec K`.
+See [Stacks, Section 42.10](https://stacks.math.columbia.edu/tag/02QV). -/
+@[simp]
+theorem moduleCycle_apply_finrank {p : PrimeSpectrum K} :
+    (moduleCycle V (d := 0)
+      ((Module.supportDim_le_ringKrullDim K V).trans (ringKrullDim_eq_zero_of_field K).le) :
+      AlgebraicCycle (Spec (.of K)) ℤ) (p : Spec (.of K)) = (Module.finrank K V : ℤ) := by
+  have hp : p = IsLocalRing.closedPoint K := Subsingleton.elim _ _
+  rw [hp]
+  refine (moduleCycle_apply_closedPoint V _).trans ?_
+  rw [Module.length_eq_finrank, ENat.toNat_natCast]
+
+end Field
 
 end TauCeti.AlgebraicGeometry.Chow

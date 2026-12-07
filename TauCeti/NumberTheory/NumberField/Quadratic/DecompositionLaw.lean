@@ -53,7 +53,7 @@ public section
 
 open NumberField Ideal Module
 open TauCeti.Multiquadratic (fundamentalDiscriminantChar isFundamentalDiscr_discr
-  fundamentalDiscriminantChar_isQuadratic fundamentalDiscriminantChar_discr_eq_zero_iff
+  fundamentalDiscriminantChar_isQuadratic fundamentalDiscriminantChar_discr_eq_zero_iff_dvd
   fundamentalDiscriminantChar_discr_eq_one_iff fundamentalDiscriminantChar_discr_eq_neg_one_iff)
 
 namespace QuadraticAlgebra
@@ -82,20 +82,13 @@ private theorem isPrime_span_natCast_iff_isMaximal :
   rw [Ne, span_singleton_eq_bot]
   exact_mod_cast (Fact.out : p.Prime).ne_zero
 
-/-- The character `χ_D` of a quadratic field vanishes at `p` exactly when `p` divides `D`. -/
-private theorem fundamentalDiscriminantChar_discr_eq_zero_iff_dvd :
-    fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = 0 ↔
-      (p : ℤ) ∣ NumberField.discr K :=
-  (fundamentalDiscriminantChar_discr_eq_zero_iff hK p).trans
-    (mem_ramifiedPrimes_iff_dvd_discr Fact.out)
-
 include hmax hPmax hP'max hprod heq hram in
 /-- **Inert primes from an explicit factorization.** `χ_D(p) = -1` exactly when `p 𝓞 K` is prime:
 then `p 𝓞 K` is the only prime above `p`, while over a root `r` lie the two primes `P r ≠ P' r`. -/
 private theorem fundamentalDiscriminantChar_discr_eq_neg_one_iff_isPrime_of_factorization :
     fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = -1 ↔
       (span {(p : 𝓞 K)}).IsPrime := by
-  have hzero := fundamentalDiscriminantChar_discr_eq_zero_iff_dvd (p := p) hK
+  have hzero := fundamentalDiscriminantChar_discr_eq_zero_iff_dvd hK p
   -- A prime of `𝓞 K` lies over `p` exactly when it contains `p`.
   have hover : ∀ Q : Ideal (𝓞 K), Q.IsPrime →
       (Q ∈ primesOver (span {(p : ℤ)}) (𝓞 K) ↔ (p : 𝓞 K) ∈ Q) := fun Q hQ =>
@@ -145,7 +138,7 @@ include hPmax hprod heq hram in
 private theorem fundamentalDiscriminantChar_discr_eq_zero_iff_exists_sq :
     fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = 0 ↔
       ∃ r, root r ∧ P r ^ 2 = span {(p : 𝓞 K)} := by
-  rw [fundamentalDiscriminantChar_discr_eq_zero_iff_dvd hK]
+  rw [fundamentalDiscriminantChar_discr_eq_zero_iff_dvd hK p]
   refine ⟨fun h => ?_, fun ⟨r, hr, hsq⟩ => (heq r hr).mp ?_⟩
   · obtain ⟨r, hr⟩ := hram h
     exact ⟨r, hr, by rw [sq, ← hprod r hr, (heq r hr).mpr h]⟩
@@ -158,7 +151,7 @@ include hmax hPmax hP'max hprod heq hram in
 private theorem fundamentalDiscriminantChar_discr_eq_one_iff_exists_mul :
     fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p = 1 ↔
       ∃ r, root r ∧ P r ≠ P' r ∧ P r * P' r = span {(p : 𝓞 K)} := by
-  have h0 := fundamentalDiscriminantChar_discr_eq_zero_iff_dvd (p := p) hK
+  have h0 := fundamentalDiscriminantChar_discr_eq_zero_iff_dvd hK p
   have h1 := (fundamentalDiscriminantChar_discr_eq_neg_one_iff_isPrime_of_factorization hK hmax
     hPmax hP'max hprod heq hram).trans (isPrime_span_natCast_iff_isMaximal.trans hmax)
   constructor
@@ -284,15 +277,6 @@ private theorem dvd_sq_sub_sub_of_dvd_discr_of_mod_four_eq_one
   rw [hk, show (2 * k + 1) ^ 2 - (2 * k + 1) - k = k * d by rw [hd]; ring]
   exact dvd_mul_of_dvd_right hp _
 
-/-- For `d ≡ 1 (mod 4)` and a root `r` of `X² - X - (d - 1)/4` modulo `p`, the ideal
-`(p, η - (1 - r))` is maximal: `1 - r` is the other root. -/
-private theorem isMaximal_span_natCast_halfGen_sub_one_sub {r : ℤ}
-    (hr : (p : ℤ) ∣ r ^ 2 - r - (d - 1) / 4) :
-    (span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)),
-      halfGen minpoly_integralSqrt_omega hd4 - (1 - r : ℤ)}).IsMaximal :=
-  isMaximal_span_natCast_halfGen_sub hsf hd4 <| by
-    rwa [show (1 - r) ^ 2 - (1 - r) - (d - 1) / 4 = r ^ 2 - r - (d - 1) / 4 by ring]
-
 /-- **Ramified primes for `d ≡ 1 (mod 4)`.** The character `χ_D` of `ℚ(√d)` vanishes at a prime
 `p` exactly when `p 𝓞 ℚ(√d) = (p, η - r) ^ 2` for some root `r` of `X² - X - (d - 1)/4` modulo
 `p`, where `η = (1 + √d)/2`. -/
@@ -328,7 +312,7 @@ theorem fundamentalDiscriminantChar_discr_eq_one_iff_of_mod_four_eq_one :
   fundamentalDiscriminantChar_discr_eq_one_iff_exists_mul (finrank_eq_two (d : ℚ) 0)
     (isMaximal_span_natCast_iff_of_mod_four_eq_one hsf hd4)
     (fun _ hr => isMaximal_span_natCast_halfGen_sub hsf hd4 hr)
-    (fun _ hr => isMaximal_span_natCast_halfGen_sub_one_sub hsf p hd4 hr)
+    (fun _ hr => isMaximal_span_natCast_halfGen_sub_one_sub hsf hd4 hr)
     (fun _ hr => span_natCast_halfGen_sub_mul_span_natCast_halfGen_sub hsf hd4 hr)
     (fun _ hr => span_natCast_halfGen_sub_eq_span_natCast_halfGen_sub_iff hsf hd4 hr)
     (fun h => ⟨_, dvd_sq_sub_sub_of_dvd_discr_of_mod_four_eq_one hsf p hd4 h⟩)
@@ -344,7 +328,7 @@ private theorem fundamentalDiscriminantChar_discr_eq_neg_one_iff_of_mod_four_eq_
     (finrank_eq_two (d : ℚ) 0)
     (isMaximal_span_natCast_iff_of_mod_four_eq_one hsf hd4)
     (fun _ hr => isMaximal_span_natCast_halfGen_sub hsf hd4 hr)
-    (fun _ hr => isMaximal_span_natCast_halfGen_sub_one_sub hsf p hd4 hr)
+    (fun _ hr => isMaximal_span_natCast_halfGen_sub_one_sub hsf hd4 hr)
     (fun _ hr => span_natCast_halfGen_sub_mul_span_natCast_halfGen_sub hsf hd4 hr)
     (fun _ hr => span_natCast_halfGen_sub_eq_span_natCast_halfGen_sub_iff hsf hd4 hr)
     (fun h => ⟨_, dvd_sq_sub_sub_of_dvd_discr_of_mod_four_eq_one hsf p hd4 h⟩)

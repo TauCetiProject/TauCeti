@@ -19,7 +19,9 @@ attracts every initial probability in total variation.
 The singleton limit has a uniform expression in all recurrence regimes: the mass at `y`
 converges to `(κ.meanReturnTime y)⁻¹.toReal`. The inverse is taken before conversion to a real
 number, so infinite mean gives zero. This includes both null recurrence and transience,
-without asserting total-variation convergence to the zero measure in those cases.
+without asserting total-variation convergence to the zero measure in those cases. In particular,
+an irreducible aperiodic chain with no invariant probability has all its time-`n` masses tending
+to zero.
 
 Both conclusions transfer to arbitrary realizations through their path laws. No topology on
 the sample space or separate choice of a stationary distribution is needed.
@@ -86,6 +88,24 @@ theorem tendsto_pow_comp_real_singleton_of_isAperiodic
       congrArg ENNReal.toReal (hπ.apply_singleton_eq_inv_meanReturnTime y)
     simpa only [sub_add_cancel, zero_add, hmass] using hlim.add_const (π.real {y})
 
+/-- **Vanishing of the transition masses without an invariant probability.** For an irreducible
+aperiodic chain with no invariant probability, the time-`n` mass of every state tends to zero,
+from every initial probability. This covers both the null recurrent and the transient case. It
+is a pointwise statement: the time-`n` laws are probability measures, so they stay at total
+variation distance one from the zero measure. -/
+theorem tendsto_pow_comp_apply_singleton_of_not_exists_invariant
+    (κ : Kernel α α) [IsMarkovKernel κ] [IsIrreducible Measure.count κ] (hκ : κ.IsAperiodic)
+    (hπ : ¬ ∃ π : Measure α, IsProbabilityMeasure π ∧ κ.Invariant π)
+    (ν : Measure α) [IsProbabilityMeasure ν] (y : α) :
+    Tendsto (fun n : ℕ => ((κ ^ n) ∘ₘ ν) {y}) atTop (𝓝 0) := by
+  have hy : κ.meanReturnTime y = ⊤ := by
+    by_contra hy
+    exact hπ ((exists_invariant_probability_iff_exists_isPositiveRecurrent κ).mpr
+      ⟨y, (isPositiveRecurrent_iff κ y).mpr (lt_top_iff_ne_top.mpr hy)⟩)
+  have h := κ.tendsto_pow_comp_real_singleton_of_isAperiodic hκ ν y
+  rw [hy, ENNReal.inv_top] at h
+  exact (ENNReal.tendsto_toReal_iff (fun n => measure_ne_top _ _) ENNReal.zero_ne_top).mp h
+
 end ProbabilityTheory.Kernel
 
 namespace ProbabilityTheory.HasLaw
@@ -116,5 +136,16 @@ theorem tendsto_measureReal_apply_eq_of_isAperiodic
     (hX.eval_markovChainLaw ν κ n).measureReal_eq (measurableSet_singleton y)
   simp_rw [heq]
   exact κ.tendsto_pow_comp_real_singleton_of_isAperiodic hκ ν y
+
+/-- On any realization of an irreducible aperiodic chain with no invariant probability, the
+probability of occupying any fixed state tends to zero. -/
+theorem tendsto_measure_apply_eq_of_not_exists_invariant
+    (hX : HasLaw (fun ω n => X n ω) (markovChainLaw ν κ) P) (hκ : κ.IsAperiodic)
+    (hπ : ¬ ∃ π : Measure α, IsProbabilityMeasure π ∧ κ.Invariant π) (y : α) :
+    Tendsto (fun n : ℕ => P {ω | X n ω = y}) atTop (𝓝 0) := by
+  have heq (n : ℕ) : P {ω | X n ω = y} = ((κ ^ n) ∘ₘ ν) {y} :=
+    (hX.eval_markovChainLaw ν κ n).measure_eq (measurableSet_singleton y)
+  simp_rw [heq]
+  exact κ.tendsto_pow_comp_apply_singleton_of_not_exists_invariant hκ hπ ν y
 
 end ProbabilityTheory.HasLaw

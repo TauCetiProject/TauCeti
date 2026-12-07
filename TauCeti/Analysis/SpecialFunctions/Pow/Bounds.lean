@@ -13,6 +13,7 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Algebra.Order.Floor.Semifield
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
 /-!
 # Elementary bounds on real powers
@@ -28,10 +29,17 @@ denominator `1 - y ^ (-s)` stays bounded below. For a base `q ≥ 1` and natural
 `2n < M`, `q ^ n √q ≤ q ^ (M / 2)`: this is how a count of at most `q ^ n √q` objects, each weighted
 by `q ^ (-M / 2)`, is bounded by `1`, as for the step weights of Kneser's neighbour method.
 
+The weight `t ^ (1 / log z) / log t` is antitone on `(1, z]`
+(`Real.antitoneOn_rpow_inv_log_div_log`): as `t` grows to `z` the power grows by a factor at most
+`exp (1 - log s / log t)`, which is at most `log t / log s`.
+
 A negative power reverses a comparison up to a constant: if `0 < x ≤ a y` with `a ≥ 0` (so that
 `a` and `y` are positive), then `y ^ (-q) ≤ a ^ q x ^ (-q)` for `q ≥ 0`. This dominates a
 power `y ^ (-q)` by a shifted power such as `(T + |s|) ^ (-q)` when `T + |s|` is at most a
 multiple of `y`, as in splitting an integral of a decaying integrand.
+
+The pointwise bound `TauCeti.one_add_abs_rpow_mul_exp_neg_le` controls an exponential weight
+under a logarithmic lower bound by a real power of `1 + |x|`.
 
 For any `θ < 1` and any exponent `β`, some base `τ ∈ (0, 1)` has `θ < τ ^ β`. This is how a
 geometric ratio is chosen in iteration arguments, such as the absorption lemma.
@@ -98,6 +106,11 @@ For `x ≥ 0`, `a > 0`, and either `x ≥ 1` or `⌊y⌋₊ < a`, the sum of roo
 for `x ≥ 1`, while for `⌊y⌋₊ < a` the sum is empty. In particular, taking `y = Real.logb b x`
 with `1 < b` satisfies `⌊y⌋₊ = 0 < a` automatically when `0 ≤ x < 1`.
 
+For `0 < δ ≤ 1 / 2`, `δ ≤ ε / 2` and `θ ≤ 1`, `1 - ε ≤ (1 + δ)⁻¹ ^ θ` and
+`((1 - δ) ^ θ)⁻¹ ≤ 1 + ε`. This turns a two-sided relative bound `(1 - δ) A ≤ B ≤ (1 + δ) A`
+between positive quantities into a relative bound of size `ε` between their powers of exponent
+`θ ≤ 1`, such as the negative powers of comparable operators.
+
 For `0 ≤ x` and `0 < ε ≤ 1`, `log (x + 1) ≤ x ^ ε / ε`. Unlike Mathlib's `Real.log_le_rpow_div`
 for `log x`, the shifted logarithm is dominated by the power of `x` itself, so a coefficient bound
 `log (n + 1)` becomes a power bound `n ^ ε / ε` at every `n ≥ 0`. Applying `Real.log_le_rpow_div`
@@ -139,12 +152,17 @@ both for `0 ≤ log x` and for the case `p = 0`, where the statement reduces to 
 * `Real.rpow_le_rpow_sub_sub_one_rpow_div` and `Real.add_one_rpow_sub_rpow_div_le_rpow`: unit
   backward- and forward-difference bounds on `t ↦ t ^ (α + 1) / (α + 1)` comparing with `x ^ α`
   for `α ≤ 0`.
+* `Real.rpow_add_one_sub_one_le_mul_sum_range`: the telescoped forward-difference bound
+  `(n + 1) ^ β - 1 ≤ β ∑_{k < n} (k + 1) ^ (β - 1)` for `0 ≤ β ≤ 1`.
 * `Real.add_rpow_le_max_two_rpow_mul`: `(x + t) ^ β ≤ max 1 (2 ^ β) * x ^ β` for `0 ≤ t ≤ x`
   and every real `β`.
 * `Real.rpow_sub_rpow_neg_le`: `b ^ ε - b ^ (-ε) ≤ 2 (b - 1) ε` for `0 < b` and `0 ≤ ε ≤ 1`.
 * `Real.natCast_rpow_le_max_one_rpow`: `n ^ p ≤ max 1 (x ^ p)` for a natural number `n ≤ x` and
   every real `p`.
 * `Real.log_add_one_le_rpow_div`: `log (x + 1) ≤ x ^ ε / ε` for `0 ≤ x` and `0 < ε ≤ 1`.
+* `Real.one_sub_le_inv_rpow_and_inv_rpow_le`: `1 - ε ≤ (1 + δ)⁻¹ ^ θ` and
+  `((1 - δ) ^ θ)⁻¹ ≤ 1 + ε` for `0 < δ ≤ 1 / 2`, `δ ≤ ε / 2` and `θ ≤ 1`.
+* `Real.antitoneOn_rpow_inv_log_div_log`: `t ^ (1 / log z) / log t` is antitone on `(1, z]`.
 * `TauCeti.log_rpow_le_div_rpow_mul_rpow` and `TauCeti.log_pow_le_div_pow_mul_rpow`:
   `(log x) ^ p ≤ (p / ε) ^ p * x ^ ε` for `1 ≤ x`, `0 < ε` and a real `p ≥ 0` or a natural `p`.
 * `TauCeti.sqrt_mul_log_sq_le_div_sq_mul_rpow`: `√x * (log x) ^ 2 ≤ (2 / ε) ^ 2 * x ^ (1 / 2 + ε)`
@@ -157,6 +175,9 @@ both for `0 ≤ log x` and for the case `p = 0`, where the statement reduces to 
 * `TauCeti.one_add_norm_rpow_le_two_rpow_mul_of_norm_sub_le_one` and
   `TauCeti.one_add_norm_rpow_le_two_rpow_abs_mul_of_norm_sub_le_one`:
   `(1 + ‖x‖) ^ p ≤ 2 ^ |p| (1 + ‖y‖) ^ p` when `x` and `y` are at distance at most `1`.
+* `TauCeti.abs_norm_add_rpow_sub_norm_rpow_le`: the elementary Brezis–Lieb inequality
+  `|‖a + b‖ ^ p - ‖b‖ ^ p| ≤ ((1 + δ) ^ p - 1) ‖b‖ ^ p + (1 + δ⁻¹) ^ p ‖a‖ ^ p` for `0 ≤ p` and
+  `0 < δ`.
 * `TauCeti.rpow_mul_rpow_le_max`, `Prod.norm_fst_rpow_mul_norm_snd_rpow_le`, and
   `TauCeti.le_rpow_mul_rpow_mul_of_forall_pos`: `a ^ (1 - x) * b ^ x ≤ max a b` on `[0, 1]`, its
   product-seminorm corollary `‖p.1‖ ^ (1 - x) * ‖p.2‖ ^ x ≤ ‖p‖`, and right-continuity at `ε = 0`
@@ -349,6 +370,19 @@ theorem rpow_le_rpow_add_mul_rpow_sub_one_mul_sub {p u v : ℝ} (hp₀ : 0 ≤ p
   calc u ^ p ≤ (1 + p * ((u - v) / v)) * v ^ p := h
     _ = v ^ p + p * (v ^ p / v) * (u - v) := by field_simp
 
+/-- For `0 ≤ β ≤ 1`, `(n + 1) ^ β - 1 ≤ β ∑_{k < n} (k + 1) ^ (β - 1)`,
+obtained by summing the concave tangent-line inequality over unit intervals. -/
+theorem rpow_add_one_sub_one_le_mul_sum_range {β : ℝ} (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (n : ℕ) :
+    ((n : ℝ) + 1) ^ β - 1 ≤ β * ∑ k ∈ Finset.range n, ((k : ℝ) + 1) ^ (β - 1) := by
+  have htel := Finset.sum_range_sub (fun k : ℕ ↦ ((k : ℝ) + 1) ^ β) n
+  simp only [Nat.cast_add, Nat.cast_one, Nat.cast_zero, zero_add, one_rpow] at htel
+  rw [← htel, Finset.mul_sum]
+  refine Finset.sum_le_sum fun k _ ↦ ?_
+  have h := rpow_le_rpow_add_mul_rpow_sub_one_mul_sub
+    (u := (k : ℝ) + 1 + 1) (v := (k : ℝ) + 1) hβ0 hβ1 (by positivity) (by positivity)
+  rw [add_sub_cancel_left, mul_one] at h
+  linarith
+
 /-- For `t ∈ [0, 1]` and any exponent `r`, `(1 - t) ^ r + t ^ r` is positive: at least one of the
 two bases is positive. -/
 theorem one_sub_rpow_add_rpow_pos (r : ℝ) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
@@ -536,9 +570,107 @@ theorem log_add_one_le_rpow_div {x ε : ℝ} (hx : 0 ≤ x) (hε : 0 < ε) (hε�
   rw [le_div_iff₀ hε, mul_comm, ← log_rpow (by linarith)]
   linarith [log_le_sub_one_of_pos (rpow_pos_of_pos (by linarith : 0 < x + 1) ε)]
 
+/-- The weight `t ^ (1 / log z) / log t` is antitone on `(1, z]`. This is the weight of Rankin's
+trick at the exponent `1 / log z`, divided by `log t`. -/
+theorem antitoneOn_rpow_inv_log_div_log (z : ℝ) :
+    AntitoneOn (fun t : ℝ ↦ t ^ (1 / Real.log z) / Real.log t) (Set.Ioc 1 z) := by
+  intro s hs' t ht' hst
+  have hs : 1 < s := hs'.1
+  have htz : t ≤ z := ht'.2
+  beta_reduce
+  have ha : 0 < Real.log s := Real.log_pos hs
+  have hab : Real.log s ≤ Real.log t := Real.log_le_log (by linarith) hst
+  have hb : 0 < Real.log t := ha.trans_le hab
+  have hbL : Real.log t ≤ Real.log z := Real.log_le_log (by linarith) htz
+  -- With `r = log s / log t ≤ 1`: `exp ((log t - log s) / log z) ≤ exp (1 - r) ≤ 1 / r`.
+  have h1 : Real.exp (Real.log t * (1 / Real.log z)) =
+      Real.exp (Real.log s * (1 / Real.log z)) *
+        Real.exp ((Real.log t - Real.log s) / Real.log z) := by
+    rw [← Real.exp_add]
+    congr 1
+    ring
+  have h2 : (Real.log t - Real.log s) / Real.log z ≤ 1 - Real.log s / Real.log t := by
+    rw [one_sub_div hb.ne']
+    exact div_le_div_of_nonneg_left (sub_nonneg.2 hab) hb hbL
+  have h3 : Real.exp (1 - Real.log s / Real.log t) * (Real.log s / Real.log t) ≤ 1 :=
+    calc Real.exp (1 - Real.log s / Real.log t) * (Real.log s / Real.log t)
+        ≤ Real.exp (1 - Real.log s / Real.log t) * Real.exp (Real.log s / Real.log t - 1) :=
+          mul_le_mul_of_nonneg_left
+            (by linarith [Real.add_one_le_exp (Real.log s / Real.log t - 1)]) (Real.exp_pos _).le
+      _ = 1 := by rw [← Real.exp_add, sub_add_sub_cancel, sub_self, Real.exp_zero]
+  rw [div_le_div_iff₀ hb ha, Real.rpow_def_of_pos (by linarith), Real.rpow_def_of_pos (by linarith),
+    h1, mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
+  calc Real.exp ((Real.log t - Real.log s) / Real.log z) * Real.log s
+      ≤ Real.exp (1 - Real.log s / Real.log t) * Real.log s :=
+        mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 h2) ha.le
+    _ = Real.exp (1 - Real.log s / Real.log t) * (Real.log s / Real.log t) * Real.log t := by
+        field_simp
+    _ ≤ Real.log t := mul_le_of_le_one_left hb.le h3
+
+/-- **Relative closeness of the powers of `1 ± δ`.** For `0 < δ ≤ 1 / 2`, `δ ≤ ε / 2` and
+`θ ≤ 1`, `1 - ε ≤ (1 + δ)⁻¹ ^ θ` and `((1 - δ) ^ θ)⁻¹ ≤ 1 + ε`: a two-sided relative bound of
+size `δ` survives a power of exponent at most `1` as a two-sided relative bound of size `ε`. -/
+theorem one_sub_le_inv_rpow_and_inv_rpow_le {δ ε θ : ℝ} (hδ : 0 < δ) (hδ2 : δ ≤ 1 / 2)
+    (hδε : δ ≤ ε / 2) (hθ : θ ≤ 1) :
+    1 - ε ≤ (1 + δ)⁻¹ ^ θ ∧ ((1 - δ) ^ θ)⁻¹ ≤ 1 + ε := by
+  have hδ1 : 0 < 1 - δ := by linarith
+  constructor
+  · calc 1 - ε ≤ (1 + δ)⁻¹ := by
+          rw [inv_eq_one_div, le_div_iff₀ (by positivity)]
+          nlinarith
+      _ = (1 + δ)⁻¹ ^ (1 : ℝ) := (Real.rpow_one _).symm
+      _ ≤ _ := Real.rpow_le_rpow_of_exponent_ge (by positivity)
+          (inv_le_one_of_one_le₀ (by linarith)) hθ
+  · calc ((1 - δ) ^ θ)⁻¹ ≤ (1 - δ)⁻¹ := by
+          refine inv_anti₀ hδ1 ?_
+          calc 1 - δ = (1 - δ) ^ (1 : ℝ) := (Real.rpow_one _).symm
+            _ ≤ _ := Real.rpow_le_rpow_of_exponent_ge hδ1 (by linarith) hθ
+      _ ≤ 1 + ε := by
+          rw [inv_eq_one_div, div_le_iff₀ hδ1]
+          nlinarith
+
 end Real
 
 namespace TauCeti
+
+open _root_.Real in
+/-- A logarithmic lower bound on a potential bounds its exponential weight by a power. -/
+theorem one_add_abs_rpow_mul_exp_neg_le {p a c x vx : ℝ}
+    (ha : 0 ≤ a)
+    (hx : 1 ≤ |x|) (hVx : c * log |x| ≤ vx) :
+    (1 + |x|) ^ p * exp (-a * vx) ≤
+      2 ^ max (a * c) 0 * (1 + |x|) ^ (p - a * c) := by
+  have hxabs : 0 < |x| := lt_of_lt_of_le zero_lt_one hx
+  have hexp : exp (-a * vx) ≤ |x| ^ (-(a * c)) := by
+    rw [Real.rpow_def_of_pos hxabs]
+    apply exp_le_exp.mpr
+    have hmul := mul_le_mul_of_nonpos_left hVx (by linarith : -a ≤ 0)
+    nlinarith [hmul]
+  have hbase : 0 < 1 + |x| := by positivity
+  have hpow : |x| ^ (-(a * c)) ≤
+      2 ^ max (a * c) 0 * (1 + |x|) ^ (-(a * c)) := by
+    by_cases hac : 0 ≤ a * c
+    · calc
+        _ ≤ ((1 + |x|) / 2) ^ (-(a * c)) :=
+          Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) (by linarith)
+        _ = _ := by
+          rw [max_eq_left hac, Real.div_rpow_eq_rpow_neg_mul_rpow hbase.le
+            (by norm_num : (0 : ℝ) < 2)]
+          simp only [neg_neg]
+    · calc
+        _ ≤ (1 + |x|) ^ (-(a * c)) :=
+          Real.rpow_le_rpow hxabs.le (by linarith) (by linarith)
+        _ = _ := by simp [max_eq_right (le_of_not_ge hac)]
+  calc
+    _ ≤ (1 + |x|) ^ p * |x| ^ (-(a * c)) :=
+      mul_le_mul_of_nonneg_left hexp (by positivity)
+    _ ≤ (1 + |x|) ^ p *
+        (2 ^ max (a * c) 0 * (1 + |x|) ^ (-(a * c))) :=
+      mul_le_mul_of_nonneg_left hpow (Real.rpow_nonneg hbase.le _)
+    _ = _ := by
+      rw [mul_left_comm, ← Real.rpow_add hbase]
+      congr 2
 
 /-- For `1 ≤ x`, `0 < ε`, and `0 ≤ p`, the `p`-th real power of `log x` is bounded by
 `(p / ε) ^ p * x ^ ε`. -/
@@ -646,6 +778,42 @@ theorem one_add_norm_rpow_le_two_rpow_abs_mul_of_norm_sub_le_one {E : Type*}
     _ ≤ (2 : ℝ) ^ |p| * (1 + ‖y‖) ^ p := by
         gcongr
         linarith
+
+/-- **The elementary Brezis–Lieb inequality.** For `0 ≤ p` and `δ > 0`, the `p`-th power of the
+norm changes by at most `((1 + δ) ^ p - 1) ‖b‖ ^ p + (1 + δ⁻¹) ^ p ‖a‖ ^ p` when `a` is added to
+`b`. The first coefficient tends to `0` with `δ`. -/
+theorem abs_norm_add_rpow_sub_norm_rpow_le {E : Type*} [SeminormedAddGroup E] {p δ : ℝ}
+    (hp : 0 ≤ p) (hδ : 0 < δ) (a b : E) :
+    |‖a + b‖ ^ p - ‖b‖ ^ p| ≤ ((1 + δ) ^ p - 1) * ‖b‖ ^ p + (1 + δ⁻¹) ^ p * ‖a‖ ^ p := by
+  -- `(s + t) ^ p ≤ (1 + δ) ^ p s ^ p + (1 + δ⁻¹) ^ p t ^ p`: one of `s + t ≤ (1 + δ) s` and
+  -- `s + t ≤ (1 + δ⁻¹) t` holds.
+  have key {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) :
+      (s + t) ^ p ≤ (1 + δ) ^ p * s ^ p + (1 + δ⁻¹) ^ p * t ^ p := by
+    rcases le_or_gt t (δ * s) with h | h
+    · calc (s + t) ^ p ≤ ((1 + δ) * s) ^ p := Real.rpow_le_rpow (by positivity) (by linarith) hp
+        _ = (1 + δ) ^ p * s ^ p := Real.mul_rpow (by positivity) hs
+        _ ≤ _ := le_add_of_nonneg_right (by positivity)
+    · have h' : s < δ⁻¹ * t := (lt_inv_mul_iff₀ hδ).2 h
+      calc (s + t) ^ p ≤ ((1 + δ⁻¹) * t) ^ p :=
+            Real.rpow_le_rpow (by positivity) (by linarith) hp
+        _ = (1 + δ⁻¹) ^ p * t ^ p := Real.mul_rpow (by positivity) ht
+        _ ≤ _ := le_add_of_nonneg_left (by positivity)
+  have hη : 0 ≤ (1 + δ) ^ p - 1 := sub_nonneg.2 (Real.one_le_rpow (by linarith) hp)
+  rw [abs_sub_le_iff]
+  constructor
+  · have hab : ‖a + b‖ ≤ ‖b‖ + ‖a‖ := (norm_add_le a b).trans_eq (add_comm _ _)
+    have h := (Real.rpow_le_rpow (norm_nonneg _) hab hp).trans (key (norm_nonneg b) (norm_nonneg a))
+    linarith
+  · rcases le_total ‖a + b‖ ‖b‖ with hab | hab
+    · have hb : ‖b‖ ≤ ‖a + b‖ + ‖a‖ := by
+        simpa [add_comm ‖a + b‖] using norm_add_le (-a) (a + b)
+      have h := (Real.rpow_le_rpow (norm_nonneg _) hb hp).trans
+        (key (norm_nonneg (a + b)) (norm_nonneg a))
+      have h' := mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (norm_nonneg _) hab hp) hη
+      linarith
+    · have := Real.rpow_le_rpow (norm_nonneg _) hab hp
+      have : 0 ≤ ((1 + δ) ^ p - 1) * ‖b‖ ^ p + (1 + δ⁻¹) ^ p * ‖a‖ ^ p := by positivity
+      linarith
 
 /-- For `0 ≤ a`, `0 ≤ b`, and `x ∈ [0, 1]`, the geometric interpolant `a ^ (1 - x) * b ^ x` is at
 most `max a b`. -/

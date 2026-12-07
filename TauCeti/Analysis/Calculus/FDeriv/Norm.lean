@@ -16,6 +16,7 @@ import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Derivatives and norms
@@ -31,9 +32,13 @@ function that is nonincreasing in the norm has derivatives of equal norm at any 
 level where they do not vanish (`TauCeti.norm_fderiv_eq_of_antitone_norm`). Likewise, the
 `0`-homogeneous radial extension `TauCeti.sphereExtend f` has vanishing radial derivative everywhere
 (`TauCeti.fderiv_sphereExtend_self`). The norm itself, being `1`-Lipschitz, has derivative of norm
-at most `1` everywhere (`TauCeti.norm_fderiv_norm_le`). In any real normed space, a curve whose
-derivative is a multiple `c • f a` of its value has norm with derivative
-`c * ‖f a‖` (`HasDerivAt.norm_of_smul_self`).
+at most `1` everywhere (`TauCeti.norm_fderiv_norm_le`), and the squared norm of a map `f` into a
+real inner product space has derivative of norm at most `2 ‖f x‖ ‖D f(x)‖`
+(`TauCeti.norm_fderiv_norm_sq_le`). In any real normed space, a curve whose derivative is a
+multiple `c • f a` of its value has norm with derivative `c * ‖f a‖`
+(`HasDerivAt.norm_of_smul_self`). In a real inner product space, a map `f` with derivative `f'`
+and `f x ≠ 0` has norm with derivative `‖f x‖⁻¹ ⟪f x, f' ·⟫` (`HasFDerivAt.norm`); for a curve
+this is `⟪f a, f'⟫ / ‖f a‖` (`HasDerivAt.norm`).
 
 The squared norm of the derivative of a map from `ℂ` to a Euclidean space is at most twice the
 sum of the squared partial derivatives of its components along `1` and `I`
@@ -47,7 +52,10 @@ origin. Over the open unit ball the height `√(1 - ‖x‖²)` of the unit hemi
 (`TauCeti.sqrt_one_sub_norm_sq_pos`). The regularized distance `y ↦ √(b + ‖y - x₀‖²)` to a point
 `x₀` has derivative `(√(b + ‖x - x₀‖²))⁻¹ ⟪x - x₀, ·⟫`, of norm `‖x - x₀‖ / √(b + ‖x - x₀‖²)`,
 wherever `b + ‖x - x₀‖² ≠ 0` (`TauCeti.hasFDerivAt_sqrt_add_norm_sub_sq`,
-`TauCeti.norm_fderiv_sqrt_add_norm_sub_sq`).
+`TauCeti.norm_fderiv_sqrt_add_norm_sub_sq`). It exceeds `‖x - x₀‖` by at most `√b`
+(`TauCeti.sqrt_add_norm_sub_sq_le_norm_sub_add_sqrt`), and for `b > 0` it is smooth with
+derivative of operator norm strictly less than `1` (`TauCeti.contDiff_sqrt_add_norm_sub_sq`,
+`TauCeti.contDiff_sqrt_add_norm_sq`, `TauCeti.norm_fderiv_sqrt_add_norm_sub_sq_lt_one`).
 
 On a finite product `ι → ℝ` equipped with the supremum norm, `‖·‖` is Fréchet differentiable at
 any point `x` where a single nonzero coordinate strictly dominates (`|x j| < |x i|` for all
@@ -135,6 +143,15 @@ norm is not differentiable and its derivative is `0` by definition. -/
 theorem norm_fderiv_norm_le (x : E) : ‖fderiv ℝ (‖·‖ : E → ℝ) x‖ ≤ 1 := by
   simpa using norm_fderiv_le_of_lipschitz ℝ (lipschitzWith_one_norm (E := E))
 
+/-- The squared norm of a map `f` into a real inner product space has derivative of norm at most
+`2 ‖f x‖ ‖D f(x)‖`, since that derivative is `2 ⟪f x, D f(x) ·⟫`. -/
+theorem norm_fderiv_norm_sq_le {f : E → F} {x : E} (hf : DifferentiableAt ℝ f x) :
+    ‖fderiv ℝ (fun y ↦ ‖f y‖ ^ 2) x‖ ≤ 2 * ‖f x‖ * ‖fderiv ℝ f x‖ := by
+  rw [hf.hasFDerivAt.norm_sq.fderiv, two_nsmul]
+  have := (innerSL ℝ (f x)).opNorm_comp_le (fderiv ℝ f x)
+  rw [innerSL_apply_norm] at this
+  exact (norm_add_le _ _).trans (by linarith)
+
 /-- At a local extremum `w` of `‖ψ‖`, the Fréchet derivative of `ψ` is orthogonal to `ψ w`. This
 covers a map whose norm is constant near `w`: the derivative of a map into a sphere is tangent to
 the sphere. At nondifferentiable points, the Fréchet derivative is zero by definition. -/
@@ -165,6 +182,27 @@ theorem _root_.HasDerivAt.norm_of_smul_self {f : ℝ → E} {a c : ℝ} (hf : Ha
         ring_nf
     _ ≤ ‖f (a + t) - (1 + t * c) • f a‖ := abs_norm_sub_norm_le _ _
     _ = ‖f (a + t) - f a - t • c • f a‖ := by congr 1; module
+
+/-- Away from the origin, the norm of a map `f` into a real inner product space has derivative
+`‖f x‖⁻¹ ⟪f x, f' ·⟫` at `x`, the component of `f'` along the unit vector `‖f x‖⁻¹ f x`. -/
+theorem _root_.HasFDerivAt.norm {f : E → F} {f' : E →L[ℝ] F} {x : E} (hf : HasFDerivAt f f' x)
+    (h0 : f x ≠ 0) :
+    HasFDerivAt (fun y ↦ ‖f y‖) (‖f x‖⁻¹ • (innerSL ℝ (f x)).comp f') x := by
+  have hn : ‖f x‖ ≠ 0 := norm_ne_zero_iff.2 h0
+  have h := hf.norm_sq.sqrt (pow_ne_zero 2 hn)
+  simp only [Real.sqrt_sq (norm_nonneg _)] at h
+  convert h using 1
+  ext v
+  simp only [smul_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply,
+    smul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat]
+  field_simp
+
+/-- Away from the origin, the norm of a curve `f` in a real inner product space has derivative
+`⟪f a, f'⟫ / ‖f a‖` at `a`, the component of the velocity `f'` along the unit vector
+`‖f a‖⁻¹ f a`. -/
+theorem _root_.HasDerivAt.norm {f : ℝ → F} {f' : F} {a : ℝ} (hf : HasDerivAt f f' a)
+    (h0 : f a ≠ 0) : HasDerivAt (fun t ↦ ‖f t‖) (⟪f a, f'⟫ / ‖f a‖) a := by
+  simpa [div_eq_inv_mul] using (hf.hasFDerivAt.norm h0).hasDerivAt
 
 /-- The squared operator norm of the derivative of a map from `ℂ` to a Euclidean space is at most
 twice the sum, over the components, of the squared partial derivatives along `1` and `I`. -/
@@ -217,6 +255,18 @@ theorem hasFDerivAt_norm_sq_sub (x₀ x : F) :
     HasFDerivAt (fun y => ‖y - x₀‖ ^ 2) (2 • innerSL ℝ (x - x₀)) x := by
   simpa using ((hasFDerivAt_id x).sub_const x₀).norm_sq
 
+/-- The regularized distance `√(b + ‖x - x₀‖²)` exceeds `‖x - x₀‖` by at most `√b`. -/
+theorem sqrt_add_norm_sub_sq_le_norm_sub_add_sqrt {G : Type*} [SeminormedAddCommGroup G]
+    (b : ℝ) (x₀ x : G) : √(b + ‖x - x₀‖ ^ 2) ≤ ‖x - x₀‖ + √b := by
+  calc √(b + ‖x - x₀‖ ^ 2) ≤ √b + √(‖x - x₀‖ ^ 2) := Real.sqrt_add_le_add_sqrt b _
+    _ = ‖x - x₀‖ + √b := by rw [Real.sqrt_sq (norm_nonneg _), add_comm]
+
+/-- For `b > 0` the factor `‖z‖ / √(b + ‖z‖²)` is strictly less than `1`. -/
+theorem norm_div_sqrt_add_norm_sq_lt_one {G : Type*} [SeminormedAddCommGroup G] {b : ℝ}
+    (hb : 0 < b) (z : G) : ‖z‖ / √(b + ‖z‖ ^ 2) < 1 :=
+  (div_lt_one (Real.sqrt_pos.2 (by positivity))).2
+    ((Real.lt_sqrt (norm_nonneg z)).2 (lt_add_of_pos_left _ hb))
+
 /-- The regularized distance `y ↦ √(b + ‖y - x₀‖²)` to a point `x₀` has derivative
 `(√(b + ‖x - x₀‖²))⁻¹ ⟪x - x₀, ·⟫` at every point `x` with `b + ‖x - x₀‖² ≠ 0`, in particular
 everywhere when `b > 0`. -/
@@ -234,6 +284,23 @@ theorem norm_fderiv_sqrt_add_norm_sub_sq {b : ℝ} {x₀ x : F} (hx : b + ‖x -
     ‖fderiv ℝ (fun y : F ↦ √(b + ‖y - x₀‖ ^ 2)) x‖ = ‖x - x₀‖ / √(b + ‖x - x₀‖ ^ 2) := by
   rw [(hasFDerivAt_sqrt_add_norm_sub_sq hx).fderiv, norm_smul, innerSL_apply_norm,
     Real.norm_eq_abs, abs_inv, abs_of_nonneg (Real.sqrt_nonneg _), inv_mul_eq_div]
+
+/-- The regularized distance `√(b + ‖t - a‖²)` is smooth for `b > 0`. -/
+theorem contDiff_sqrt_add_norm_sub_sq {b : ℝ} (hb : 0 < b) (a : F) {n : WithTop ℕ∞} :
+    ContDiff ℝ n fun t : F ↦ √(b + ‖t - a‖ ^ 2) :=
+  (contDiff_const.add ((contDiff_id.sub contDiff_const).norm_sq ℝ)).sqrt fun t ↦ by positivity
+
+/-- The regularized norm `√(b + ‖t‖²)` is smooth for `b > 0`. -/
+theorem contDiff_sqrt_add_norm_sq {b : ℝ} (hb : 0 < b) {n : WithTop ℕ∞} :
+    ContDiff ℝ n fun t : F ↦ √(b + ‖t‖ ^ 2) :=
+  (contDiff_const.add (contDiff_id.norm_sq ℝ)).sqrt fun t ↦ by positivity
+
+/-- For `b > 0` the derivative of the regularized distance `y ↦ √(b + ‖y - x₀‖²)` has operator
+norm strictly less than `1` everywhere. -/
+theorem norm_fderiv_sqrt_add_norm_sub_sq_lt_one {b : ℝ} (hb : 0 < b) (x₀ x : F) :
+    ‖fderiv ℝ (fun y : F ↦ √(b + ‖y - x₀‖ ^ 2)) x‖ < 1 := by
+  rw [norm_fderiv_sqrt_add_norm_sub_sq (by positivity)]
+  exact norm_div_sqrt_add_norm_sq_lt_one hb (x - x₀)
 
 /-- The radial directional derivative of `sphereExtend f` at `x` along `x` vanishes unconditionally,
 as `sphereExtend f` is constant on positive rays. -/

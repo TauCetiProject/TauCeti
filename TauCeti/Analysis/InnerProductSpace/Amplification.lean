@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+public import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 
 import TauCeti.Analysis.InnerProductSpace.PiL2
 
@@ -68,28 +69,25 @@ theorem piLpEntry_zero (i j : ι) :
     (0 : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H)).piLpEntry i j = 0 := by ext; simp
 
 @[simp]
-theorem piLpEntry_add [IsTopologicalAddGroup (PiLp 2 (fun _ : ι => H))]
-    (S T : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H)) (i j : ι) :
+theorem piLpEntry_add (S T : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H)) (i j : ι) :
     (S + T).piLpEntry i j = S.piLpEntry i j + T.piLpEntry i j := by ext; simp
 
 @[simp]
-theorem piLpEntry_neg [IsTopologicalAddGroup (PiLp 2 (fun _ : ι => H))]
-    (T : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H)) (i j : ι) :
+theorem piLpEntry_neg (T : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H)) (i j : ι) :
     (-T).piLpEntry i j = -T.piLpEntry i j := by ext; simp
 
 @[simp]
-theorem piLpEntry_sub [IsTopologicalAddGroup (PiLp 2 (fun _ : ι => H))]
-    (S T : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H)) (i j : ι) :
+theorem piLpEntry_sub (S T : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H)) (i j : ι) :
     (S - T).piLpEntry i j = S.piLpEntry i j - T.piLpEntry i j := by ext; simp
 
 @[simp]
-theorem piLpEntry_smul {R : Type*} [Semiring R] [Module R H] [SMulCommClass 𝕜 R H]
-    [ContinuousConstSMul R H] [ContinuousConstSMul R (PiLp 2 (fun _ : ι => H))] (c : R)
-    (T : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H)) (i j : ι) :
+theorem piLpEntry_smul {R : Type*} [Monoid R] [DistribMulAction R H] [SMulCommClass 𝕜 R H]
+    [ContinuousConstSMul R H] (c : R) (T : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H))
+    (i j : ι) :
     (c • T).piLpEntry i j = c • T.piLpEntry i j := by ext; simp
 
 @[simp]
-theorem piLpEntry_sum [IsTopologicalAddGroup (PiLp 2 (fun _ : ι => H))] {α : Type*} (s : Finset α)
+theorem piLpEntry_sum {α : Type*} (s : Finset α)
     (T : α → PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H)) (i j : ι) :
     (∑ a ∈ s, T a).piLpEntry i j = ∑ a ∈ s, (T a).piLpEntry i j := by ext; simp [sum_apply]
 
@@ -224,27 +222,23 @@ theorem _root_.ContinuousLinearMap.piLpEntry_singleEntryCLM (i j k l : ι) (s : 
 theorem singleEntryCLM_zero (i j : ι) : singleEntryCLM i j (0 : H →L[𝕜] H) = 0 := by ext w k; simp
 
 @[simp]
-theorem singleEntryCLM_add [IsTopologicalAddGroup (PiLp 2 (fun _ : ι => H))] (i j : ι)
-    (s t : H →L[𝕜] H) :
+theorem singleEntryCLM_add (i j : ι) (s t : H →L[𝕜] H) :
     singleEntryCLM i j (s + t) = singleEntryCLM i j s + singleEntryCLM i j t := by
   ext w k; simp [PiLp.single_add]
 
 @[simp]
-theorem singleEntryCLM_neg [IsTopologicalAddGroup (PiLp 2 (fun _ : ι => H))] (i j : ι)
-    (s : H →L[𝕜] H) :
+theorem singleEntryCLM_neg (i j : ι) (s : H →L[𝕜] H) :
     singleEntryCLM i j (-s) = -singleEntryCLM i j s := by
   ext w k; by_cases hki : k = i <;> simp [hki]
 
 @[simp]
-theorem singleEntryCLM_sub [IsTopologicalAddGroup (PiLp 2 (fun _ : ι => H))] (i j : ι)
-    (s t : H →L[𝕜] H) :
+theorem singleEntryCLM_sub (i j : ι) (s t : H →L[𝕜] H) :
     singleEntryCLM i j (s - t) = singleEntryCLM i j s - singleEntryCLM i j t := by
   ext w k; simp [PiLp.single_sub]
 
 @[simp]
-theorem singleEntryCLM_smul {R : Type*} [Semiring R] [Module R H] [SMulCommClass 𝕜 R H]
-    [ContinuousConstSMul R H] [ContinuousConstSMul R (PiLp 2 (fun _ : ι => H))] (i j : ι)
-    (c : R) (s : H →L[𝕜] H) :
+theorem singleEntryCLM_smul {R : Type*} [Monoid R] [DistribMulAction R H] [SMulCommClass 𝕜 R H]
+    [ContinuousConstSMul R H] (i j : ι) (c : R) (s : H →L[𝕜] H) :
     singleEntryCLM i j (c • s) = c • singleEntryCLM i j s := by
   ext w m; by_cases hm : m = i <;> simp [hm]
 

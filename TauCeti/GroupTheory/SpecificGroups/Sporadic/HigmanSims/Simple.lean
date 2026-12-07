@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.GroupAction.RegularNormal
+public import TauCeti.GroupTheory.GroupAction.Regular.Normal
 public import TauCeti.GroupTheory.GroupAction.Simple.Suborbit
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.HigmanSims.Order
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.HigmanSims.Perfect
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.HigmanSims.Primitive
 public import TauCeti.GroupTheory.Subgroup.NormalGeneration
+import TauCeti.Algebra.Group.Subgroup.Closure
 
 /-!
 # Simplicity of the Higman--Sims permutation model
@@ -52,14 +53,7 @@ namespace TauCeti.Sporadic
 
 /-- The canonical 100-point permutation model of the Higman--Sims group is simple. -/
 instance isSimpleGroup_HS : IsSimpleGroup HS := by
-  have hgen : Subgroup.closure ({⟨HS.a, HS.a_mem⟩, ⟨HS.b, HS.b_mem⟩} : Set HS) = ⊤ := by
-    have h : Subgroup.closure (HS.subtype ⁻¹' {HS.a, HS.b}) = ⊤ := by
-      rw [HS_def]
-      exact Subgroup.closure_preimage_eq_top _
-    rw [← h]
-    congr 1
-    ext x
-    simp [Subtype.ext_iff]
+  have hgen := Subgroup.closure_pair_eq_top_of_eq_closure HS.a_mem HS.b_mem HS_def
   have : MulAction.IsPreprimitive (MulAction.stabilizer HS (0 : Fin 100))
       (MulAction.orbit (MulAction.stabilizer HS (0 : Fin 100)) (4 : Fin 100)) :=
     MulAction.isPreprimitive_of_is_two_pretransitive HS.isMultiplyPretransitive_stabilizer_orbit

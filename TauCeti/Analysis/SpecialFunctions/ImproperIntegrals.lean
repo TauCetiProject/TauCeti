@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 import TauCeti.Analysis.SpecialFunctions.Integrals.MellinWeight
 import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.MeasureTheory.Integral.RpowLaplace
@@ -34,7 +34,6 @@ zero and one.
 * `TauCeti.one_div_sqrt_mul_sqrt_le_inv_min_sq_add_sq` and
   `TauCeti.integrable_one_div_sqrt_mul_sqrt`: the inverse product of two quadratic square
   roots is dominated by a Cauchy integrand and is integrable for positive radii.
-
 * `TauCeti.integrableOn_rpow_mul_sin` and `TauCeti.integral_Ioi_rpow_mul_sin`: integrability
   and the value of `∫ x in Ioi 0, x ^ (-(alpha + 1)) * sin x` for `0 < alpha < 1`.
 
@@ -42,6 +41,9 @@ zero and one.
   integrand being the density of the hyperbolic area measure.
 * `TauCeti.integral_Ioi_inv_pow_succ` and `TauCeti.integrableOn_Ioi_inv_pow_succ`:
   `∫_c^∞ dx / x^(k+1) = 1 / (k c^k)`, and integrability, for `k ≥ 1` and `0 < c`.
+* `TauCeti.integrableOn_Ioi_inv_sq`, `TauCeti.integral_Ioi_inv_sq` and
+  `TauCeti.integral_Ioc_inv_sq`: the case `k = 1`, `∫_c^∞ dx / x ^ 2 = 1 / c` (for `0 ≤ c`),
+  and its windowed form `∫_a^b dx / x ^ 2 = 1 / a - 1 / b` for `0 < a ≤ b`.
 * `TauCeti.lintegral_Iic_ofReal_exp_mul`, `TauCeti.lintegral_Ioi_ofReal_exp_neg_mul`:
   `∫⁻ s in Iic 0, ofReal (exp (a s)) = ∫⁻ s in Ioi 0, ofReal (exp (-a s)) = ofReal a⁻¹`
   for `0 < a`.
@@ -65,6 +67,8 @@ zero and one.
 * `TauCeti.integrableOn_exp_neg_div_Ioi` and `TauCeti.integrableOn_exp_div_Iic`:
   tail integrability of `exp (-t) / t` on `(a, ∞)` for `a > 0` and `exp u / u` on `(-∞, y]`
   for `y < 0`.
+* `TauCeti.integrableOn_rpow_mul_sqrt_div_sub_one`: `w ↦ w ^ a √(w / (w - 1))` is integrable
+  on `(1, ∞)` for `a < -1`.
 -/
 
 public section
@@ -412,6 +416,29 @@ theorem integrableOn_Ioi_inv_pow_succ {k : ℕ} (hk : 1 ≤ k) {c : ℝ} (hc : 0
   exact (integrableOn_Ioi_rpow_of_lt (by linarith) hc).congr_fun (eqOn_rpow_neg_inv_pow k hc)
     measurableSet_Ioi
 
+/-- For `0 < c`, the function `x ↦ 1 / x ^ 2` is integrable on `(c, ∞)`: the case `k = 1` of
+`TauCeti.integrableOn_Ioi_inv_pow_succ`. -/
+theorem integrableOn_Ioi_inv_sq {c : ℝ} (hc : 0 < c) :
+    IntegrableOn (fun x : ℝ => (x ^ 2)⁻¹) (Ioi c) := by
+  simpa using integrableOn_Ioi_inv_pow_succ le_rfl hc
+
+/-- **The improper integral of `1 / x ^ 2`**: `∫_c^∞ dx / x ^ 2 = 1 / c` for `0 ≤ c`, the case
+`k = 1` of `TauCeti.integral_Ioi_inv_pow_succ`. At `c = 0` both sides are `0`, the integrand
+not being integrable near `0`. -/
+theorem integral_Ioi_inv_sq {c : ℝ} (hc : 0 ≤ c) : ∫ x in Ioi c, (x ^ 2)⁻¹ = c⁻¹ := by
+  rcases hc.eq_or_lt with rfl | hc
+  · refine (integral_undef fun h ↦ not_integrableOn_Ioi_rpow (-2) ?_).trans inv_zero.symm
+    refine IntegrableOn.congr_fun h (fun x (hx : 0 < x) ↦ ?_) measurableSet_Ioi
+    simp [Real.rpow_neg hx.le]
+  · simpa using integral_Ioi_inv_pow_succ le_rfl hc
+
+/-- `∫_a^b dx / x ^ 2 = 1 / a - 1 / b` over `(a, b]` for `0 < a ≤ b`. -/
+theorem integral_Ioc_inv_sq {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+    ∫ x in Ioc a b, (x ^ 2)⁻¹ = a⁻¹ - b⁻¹ := by
+  rw [← intervalIntegral.integral_of_le hab,
+    ← intervalIntegral.integral_Ioi_sub_Ioi (integrableOn_Ioi_inv_sq ha) hab,
+    integral_Ioi_inv_sq ha.le, integral_Ioi_inv_sq (ha.le.trans hab)]
+
 /-- `∫_{-∞}^0 e^{a s} ds = 1 / a` for `0 < a`, as a Lebesgue integral. -/
 theorem lintegral_Iic_ofReal_exp_mul {a : ℝ} (ha : 0 < a) :
     ∫⁻ s in Iic 0, ENNReal.ofReal (Real.exp (a * s)) = ENNReal.ofReal a⁻¹ := by
@@ -508,5 +535,36 @@ theorem integrableOn_exp_div_Iic {y : ℝ} (hy : y < 0) :
     simpa [Function.comp_def, div_neg] using hcomp.neg
   rw [integrableOn_Iic_iff_integrableOn_Iio]
   exact hIio
+
+/-- For `a < -1`, the function `w ↦ w ^ a √(w / (w - 1))` is integrable on `(1, ∞)`: near `1`
+it is `O((w - 1) ^ (-1 / 2))`, and on `(2, ∞)` it is at most `√2 w ^ a`. -/
+theorem integrableOn_rpow_mul_sqrt_div_sub_one {a : ℝ} (ha : a < -1) :
+    IntegrableOn (fun w : ℝ ↦ w ^ a * √(w / (w - 1))) (Ioi 1) := by
+  have hmeas : AEStronglyMeasurable (fun w : ℝ ↦ w ^ a * √(w / (w - 1))) :=
+    (by fun_prop : Measurable fun w : ℝ ↦ w ^ a * √(w / (w - 1))).aestronglyMeasurable
+  rw [← Ioc_union_Ioi_eq_Ioi one_le_two]
+  refine IntegrableOn.union ?_ ?_
+  · have hi : IntegrableOn (fun w : ℝ ↦ √2 * (w - 1) ^ (-1 / 2 : ℝ)) (Ioc 1 2) := by
+      refine (intervalIntegrable_iff_integrableOn_Ioc_of_le one_le_two).1 ?_
+      simpa [one_add_one_eq_two] using ((intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := 1)
+        (by norm_num : (-1 : ℝ) < -1 / 2)).comp_sub_right 1).const_mul √2
+    refine hi.mono' hmeas.restrict ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with w ⟨hw1, hw2⟩
+    have hw0 : 0 < w - 1 := by linarith
+    rw [Real.norm_of_nonneg (by positivity)]
+    have hpow : w ^ a ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos hw1.le (by linarith)
+    have hsq : √(w / (w - 1)) ≤ √2 * (w - 1) ^ (-1 / 2 : ℝ) := by
+      rw [Real.sqrt_div' _ hw0.le, div_eq_mul_inv, Real.sqrt_eq_rpow (w - 1),
+        ← Real.rpow_neg hw0.le, show -(1 / 2 : ℝ) = -1 / 2 by ring]
+      gcongr
+    calc w ^ a * √(w / (w - 1)) ≤ 1 * (√2 * (w - 1) ^ (-1 / 2 : ℝ)) := by gcongr
+      _ = _ := one_mul _
+  · refine ((integrableOn_Ioi_rpow_of_lt ha two_pos).const_mul √2).mono' hmeas.restrict ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with w hw
+    have hw2 : (2 : ℝ) < w := hw
+    rw [Real.norm_of_nonneg (by positivity), mul_comm]
+    gcongr
+    rw [div_le_iff₀ (by linarith)]
+    linarith
 
 end TauCeti

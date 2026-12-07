@@ -58,8 +58,9 @@ The file also records the characterization `laplacian_eq_traceL` of the Laplacia
 `traceL` of the second Fréchet derivative and the base second-derivative computation
 `laplacian_norm_sq` (`Δ ‖x‖² = 2 · dim E`), a reusable characteristic value of the Laplacian on
 the squared norm, its chain-rule generalization `ContDiffAt.laplacian_comp_norm_sq` to radial
-functions `x ↦ ρ (‖x‖²)`, the Leibniz rules `ContDiffAt.laplacian_fun_mul` and
-`ContDiffAt.laplacian_fun_smul` for products with a scalar function, the chain rule
+functions `x ↦ ρ (‖x‖²)` and its product form `ContDiffAt.laplacian_mul_comp_norm_sq`, the
+Leibniz rules `ContDiffAt.laplacian_fun_mul` and `ContDiffAt.laplacian_fun_smul` for products
+with a scalar function, the chain rule
 `ContDiffAt.laplacian_comp` for a real function of a scalar function and its instance
 `ContDiffAt.laplacian_log` for the logarithm of a nonvanishing function, the companion rule
 `ContDiffAt.laplacian_norm_sq` for the squared norm of a vector-valued function, the commutation
@@ -97,7 +98,8 @@ statement `tsupport_laplacian_subset` that `Δ f` vanishes wherever `f` vanishes
   `TauCeti.norm_laplacian_le_norm_iteratedFDeriv_two` states the first bound with the second
   iterated derivative.
 * `ContDiffOn.continuousOn_laplacian`: the Laplacian of a `C²` function on an open set is
-  continuous there, and `ContDiff.continuous_laplacian` its global form.
+  continuous there, `ContDiffAt.continuousAt_laplacian` its pointwise form and
+  `ContDiff.continuous_laplacian` its global form.
 * `TauCeti.laplacian_eq_sum_fderiv_fderiv_apply`: the Laplacian as the sum of the second
   directional derivatives along an orthonormal basis.
 * `TauCeti.laplacian_eq_fderiv_fderiv_apply_one_add_fderiv_fderiv_apply_I`: its planar form in
@@ -108,8 +110,11 @@ statement `tsupport_laplacian_subset` that `Δ f` vanishes wherever `f` vanishes
   `Δ (Dⁿ f) = Dⁿ (Δ f)`.
 * `TauCeti.laplacian_norm_sq`: `Δ (fun x => ‖x‖ ^ 2) x = 2 * dim E`, the Laplacian of the
   squared norm.
+* `TauCeti.laplacian_norm_sub_sq`: its translate, `Δ (fun x => ‖x - c‖ ^ 2) x = 2 * dim E`.
 * `ContDiffAt.laplacian_comp_norm_sq`: the Laplacian of a radial function `x ↦ ρ (‖x‖ ^ 2)` is
   `4 ‖x‖² ρ'' (‖x‖²) + 2 (dim E) ρ' (‖x‖²)`.
+* `ContDiffAt.laplacian_mul_comp_norm_sq`: the Laplacian of a product `h(x) ρ (‖x‖²)` of a scalar
+  function and a radial function.
 * `ContDiff.laplacian`: the Laplacian loses two derivatives at every regularity order.
 * `ContDiffAt.laplacian_fun_mul_complex`: the planar product rule in directions `1` and `I`,
   for functions with values in a normed commutative `ℝ`-algebra such as `ℝ` or `ℂ`.
@@ -203,6 +208,13 @@ theorem _root_.ContDiffOn.continuousOn_laplacian {f : E → F} {s : Set E} (hf :
   ((ContinuousLinearMap.continuous _).comp_continuousOn
     ((hf.fderiv_of_isOpen hs (by norm_num)).continuousOn_fderiv_of_isOpen hs le_rfl)).congr
     fun x _ => laplacian_eq_traceL f x
+
+/-- The Laplacian of a function of class `C²` at a point is continuous at that point. -/
+theorem _root_.ContDiffAt.continuousAt_laplacian {f : E → F} {x : E} (hf : ContDiffAt ℝ 2 f x) :
+    ContinuousAt (Δ f) x := by
+  obtain ⟨u, hu, hfu⟩ := hf.contDiffOn le_rfl (by simp)
+  obtain ⟨t, hts, ht, hxt⟩ := mem_nhds_iff.1 hu
+  exact ((hfu.mono hts).continuousOn_laplacian ht).continuousAt (ht.mem_nhds hxt)
 
 /-- The Laplacian of a function of class `C²` is continuous. -/
 theorem _root_.ContDiff.continuous_laplacian {f : E → F} (hf : ContDiff ℝ 2 f) :
@@ -515,6 +527,14 @@ theorem laplacian_norm_sq (x : E) :
   rw [laplacian_eq_traceL, fderiv_fderiv_norm_sq, map_nsmul, traceL_innerSL, nsmul_eq_mul,
     Nat.cast_ofNat]
 
+/-- The Laplacian of the squared distance to a point `c` is twice the dimension, by translation
+invariance of `TauCeti.laplacian_norm_sq`. -/
+@[simp]
+theorem laplacian_norm_sub_sq (c x : E) :
+    Δ (fun y : E => ‖y - c‖ ^ 2) x = 2 * (Module.finrank ℝ E : ℝ) := by
+  simp only [sub_eq_add_neg]
+  rw [congrFun (laplacian_comp_add_right (fun y : E => ‖y‖ ^ 2) (-c)) x, laplacian_norm_sq]
+
 open Gradient in
 /-- **The Leibniz rule for the Laplacian.** For scalar functions twice differentiable at `x`,
 `Δ (f g) = f Δg + 2 ⟪∇f, ∇g⟫ + g Δf` at `x`. -/
@@ -616,6 +636,36 @@ theorem _root_.ContDiffAt.laplacian_comp_norm_sq {ρ : ℝ → ℝ} {x : E}
     (contDiff_norm_sq ℝ).contDiffAt
   simp only [Function.comp_def] at h
   rw [h, hgrad, laplacian_norm_sq, norm_smul, Real.norm_two]
+  ring
+
+open Gradient in
+/-- **The Laplacian of a function times a radial function.** For a scalar function `h` that is
+`C²` at `x` and a function `ρ : ℝ → ℝ` that is `C²` at `‖x‖²`, the Laplacian of
+`y ↦ h y ρ (‖y‖ ^ 2)` at `x` is
+`h (4 ‖x‖² ρ'' + 2 (dim E) ρ') + 4 ρ' Dh(x) x + ρ Δh`, with `ρ`, `ρ'`, `ρ''` evaluated at `‖x‖²`.
+When `h` is harmonic and homogeneous of degree `k`, so that `Dh(x) x = k h(x)`, this is
+`h (4 ‖x‖² ρ'' + (2 dim E + 4 k) ρ')`. -/
+theorem _root_.ContDiffAt.laplacian_mul_comp_norm_sq {h : E → ℝ} {ρ : ℝ → ℝ} {x : E}
+    (hh : ContDiffAt ℝ 2 h x) (hρ : ContDiffAt ℝ 2 ρ (‖x‖ ^ 2)) :
+    Δ (fun y : E ↦ h y * ρ (‖y‖ ^ 2)) x =
+      h x * (4 * ‖x‖ ^ 2 * deriv (deriv ρ) (‖x‖ ^ 2) +
+          2 * (Module.finrank ℝ E : ℝ) * deriv ρ (‖x‖ ^ 2)) +
+        4 * deriv ρ (‖x‖ ^ 2) * fderiv ℝ h x x + ρ (‖x‖ ^ 2) * Δ h x := by
+  have hR : ContDiffAt ℝ 2 (fun y : E ↦ ρ (‖y‖ ^ 2)) x :=
+    hρ.comp x (contDiff_norm_sq ℝ).contDiffAt
+  have hRd : HasFDerivAt (fun y : E ↦ ρ (‖y‖ ^ 2)) (deriv ρ (‖x‖ ^ 2) • (2 : ℝ) • innerSL ℝ x)
+      x := by
+    have hn := (hasStrictFDerivAt_norm_sq x).hasFDerivAt
+    rw [← ofNat_smul_eq_nsmul ℝ 2] at hn
+    exact (hρ.differentiableAt two_ne_zero).hasDerivAt.comp_hasFDerivAt x hn
+  -- The cross term `2 ⟪∇h, ∇(ρ ∘ ‖·‖²)⟫ = 4 ρ' ⟪∇h, x⟫`.
+  have hinner : ⟪∇ h x, ∇ (fun y : E ↦ ρ (‖y‖ ^ 2)) x⟫_ℝ =
+      2 * deriv ρ (‖x‖ ^ 2) * fderiv ℝ h x x := by
+    rw [real_inner_comm, inner_gradient_left, hRd.fderiv]
+    simp only [smul_apply, innerSL_apply_apply, smul_eq_mul]
+    rw [real_inner_comm, inner_gradient_left]
+    ring
+  rw [hh.laplacian_fun_mul hR, hρ.laplacian_comp_norm_sq, hinner]
   ring
 
 open Gradient in

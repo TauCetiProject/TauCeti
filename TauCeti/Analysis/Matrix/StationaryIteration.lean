@@ -19,6 +19,8 @@ iteration matrix of a splitting of `A`.
 This file gives the closed form of the iterates and of their errors, and proves the convergence
 criterion: the iterates converge for every `c` and every starting vector if and only if the powers
 of `G` tend to zero, and then `1 - G` is invertible and the iterates tend to `(1 - G)⁻¹ *ᵥ c`.
+For a splitting `M * G = M - A` with `M` invertible, the fixed points of `x ↦ G *ᵥ x + M⁻¹ *ᵥ b`
+are the solutions of `A *ᵥ x = b`.
 The criterion holds over any commutative topological ring with open units, in particular over
 `ℝ` and `ℂ`, with the entrywise topology on vectors and matrices. No norm is needed, and `G`
 need not have norm less than one in a given operator norm: `!![1/2, 1; 0, 1/2]` has row-sum norm
@@ -30,6 +32,10 @@ need not have norm less than one in a given operator norm: `!![1/2, 1; 0, 1/2]` 
 * `Matrix.stationaryIterate_eq`: `x k = G ^ k *ᵥ x₀ + (∑ i ∈ range k, G ^ i) *ᵥ c`.
 * `Matrix.stationaryIterate_sub_of_isFixedPt`: for a fixed point `x` of `y ↦ G *ᵥ y + c`, the
   error is `x k - x = G ^ k *ᵥ (x₀ - x)`.
+* `Matrix.isFixedPt_mulVec_add_nonsing_inv_mulVec_iff`: for a splitting `M * G = M - A` with `M`
+  invertible, the fixed points of `x ↦ G *ᵥ x + M⁻¹ *ᵥ b` are the solutions of `A *ᵥ x = b`.
+* `Matrix.tendsto_stationaryIterate_of_isFixedPt`: if `G` is topologically nilpotent, the iterates
+  tend to every fixed point of `y ↦ G *ᵥ y + c`.
 * `Matrix.tendsto_stationaryIterate`: if `G` is topologically nilpotent, that is `G ^ k → 0`,
   the iterates tend to `(1 - G)⁻¹ *ᵥ c` from
   every starting vector.
@@ -131,7 +137,37 @@ theorem isTopologicallyNilpotent_of_forall_exists_tendsto_stationaryIterate [Dec
   rw [zero_mulVec]
   exact hlim.congr hdiff
 
+/-- If `G` is topologically nilpotent, that is its powers tend to zero, and `x` is a fixed point
+of `y ↦ G *ᵥ y + c`, then the stationary iterates tend to `x` from every starting vector. -/
+theorem tendsto_stationaryIterate_of_isFixedPt [DecidableEq ι] (hG : IsTopologicallyNilpotent G)
+    {x : ι → R} (hx : Function.IsFixedPt (G *ᵥ · + c) x) :
+    Tendsto (stationaryIterate G c x₀) atTop (𝓝 x) := by
+  have h := tendsto_iff_forall_tendsto_mulVec.1 hG (x₀ - x)
+  rw [zero_mulVec] at h
+  exact tendsto_sub_nhds_zero_iff.1
+    (h.congr fun k ↦ (stationaryIterate_sub_of_isFixedPt G c x₀ hx k).symm)
+
 end Ring
+
+section Splitting
+
+variable [CommRing R] [DecidableEq ι]
+
+/-- The fixed points of the stationary iteration of a splitting: if `M` is invertible and
+`M * G = M - A`, the fixed points of `x ↦ G *ᵥ x + M⁻¹ *ᵥ b` are exactly the solutions of
+`A *ᵥ x = b`. -/
+theorem isFixedPt_mulVec_add_nonsing_inv_mulVec_iff {M G A : Matrix ι ι R} (hM : IsUnit M.det)
+    (hG : M * G = M - A) (b x : ι → R) :
+    Function.IsFixedPt (G *ᵥ · + M⁻¹ *ᵥ b) x ↔ A *ᵥ x = b := by
+  -- Multiply the fixed-point equation by the invertible matrix `M`.
+  have h : M *ᵥ (G *ᵥ x + M⁻¹ *ᵥ b) = M *ᵥ x - A *ᵥ x + b := by
+    rw [mulVec_add, mulVec_mulVec, hG, sub_mulVec, mulVec_mulVec, mul_nonsing_inv _ hM,
+      one_mulVec]
+  rw [Function.IsFixedPt, ← (mulVec_injective_of_isUnit ((isUnit_iff_isUnit_det M).mpr hM)).eq_iff,
+    h]
+  grind
+
+end Splitting
 
 section CommRing
 

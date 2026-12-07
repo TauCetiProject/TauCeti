@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Map
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Normal
-import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
+public import TauCeti.Topology.VectorBundle.Complex.Structure
+import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Polar
 
 /-!
 # The symplectic normal bundle as a smooth bundle of symplectic forms
@@ -22,12 +23,19 @@ intrinsic normal bundle a smooth symplectic vector bundle, and that they are nat
 * **Smoothness.** The normal symplectic forms, read as continuous bilinear forms
   (`TauCeti.SmoothEmbedding.symplecticNormalFlat`), form a `C^m` section of the bundle of
   bilinear forms on the intrinsic normal bundle, for a `C^n` embedding with `m + 1 ≤ n`
-  (`TauCeti.SmoothEmbedding.contMDiff_symplecticNormalFlat`). The proof tests the section on
-  two copies of a local normal frame: each evaluation is `σ` applied to the symplectic
-  representatives of two frame sections, which are smooth ambient tangent fields along `f` by
+  (`TauCeti.SmoothEmbedding.contMDiff_symplecticNormalFlat`). This is an instance of a general
+  fact (`TauCeti.SmoothTwoForm.contMDiff_precomp_comp_flat_comp`): pulling `σ` back to a smooth
+  vector bundle along fibrewise linear maps into `TN` that are `C^m` on total spaces gives a `C^m`
+  section of bilinear forms. Here the maps are the symplectic representatives, which are `C^m` by
   `TauCeti.SmoothEmbedding.contMDiff_symplecticNormalRepresentative`. This is the symplectic
   counterpart of the induced Riemannian metric on the normal bundle
   (`TauCeti.SmoothEmbedding.normalContMDiffRiemannianMetric`).
+* **Compatible complex structures.** For a smooth embedding of a σ-compact Hausdorff manifold,
+  the normal bundle carries a smooth complex structure compatible with the normal symplectic forms
+  (`TauCeti.SmoothEmbedding.exists_compatible_symplecticNormalForm_contMDiff`): the polar
+  normalization of the normal symplectic forms for a smooth normal metric
+  (`TauCeti.Bundle.exists_compatible_contMDiff`). It is the complex structure of the symplectic
+  vector bundle that models a neighbourhood of the submanifold.
 * **Naturality.** Let `v : N → N'` carry `σ` to a nondegenerate form `τ` at `f x`, and let it
   restrict near `x` to a map `u` between symplectic submanifolds, `v ∘ f = g ∘ u`, whose
   differential at `x` is surjective. Then `dv` carries symplectic representatives to symplectic
@@ -58,6 +66,8 @@ normal maps preserving their normal symplectic forms. No compactness of `M` and 
   form.
 * `TauCeti.SmoothEmbedding.contMDiff_symplecticNormalFlat`: it is a `C^m` section of the bundle
   of bilinear forms on the intrinsic normal bundle.
+* `TauCeti.SmoothEmbedding.exists_compatible_symplecticNormalForm_contMDiff`: the normal bundle
+  carries a smooth complex structure compatible with the normal symplectic forms.
 * `TauCeti.SmoothEmbedding.symplecticNormalRepresentative_normalMap`: a symplectic map restricting
   to a map of symplectic submanifolds with surjective differential carries symplectic
   representatives to symplectic representatives.
@@ -67,7 +77,8 @@ normal maps preserving their normal symplectic forms. No compactness of `M` and 
 ## References
 
 * D. McDuff and D. Salamon, *Introduction to Symplectic Topology*, third edition, Oxford
-  University Press, 2017, Section 3.4 (the symplectic normal bundle).
+  University Press, 2017, Section 2.6 (compatible complex structures on symplectic vector
+  bundles) and Section 3.4 (the symplectic normal bundle).
 * J. M. Lee, *Introduction to Smooth Manifolds*, second edition, Theorem 6.24.
 -/
 
@@ -141,24 +152,32 @@ theorem contMDiff_symplecticNormalFlat (f : SmoothEmbedding I J n M N)
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   let := f.normalSpaceContMDiffVectorBundle hn hm hdim
-  intro x
-  let e := trivializationAt P (fun x ↦ f.isImmersion.NormalSpace x hn) x
-  let b := Module.Basis.ofVectorSpace ℝ P
-  -- The symplectic representatives of the frame sections are `C^m` tangent fields along `f`.
-  have hrep (i) : ContMDiffOn I J.tangent m
-      (fun y ↦ TotalSpace.mk' V (f y)
-        (f.symplecticNormalRepresentative h y hn (e.localFrame b i y))) e.baseSet :=
-    (f.contMDiff_symplecticNormalRepresentative h hn hm hm' hdim).comp_contMDiffOn
-      (e.contMDiffOn_localFrame_baseSet m b i)
-  -- Test the bilinear section on two copies of the local normal frame.
-  have hform := TauCeti.Manifold.contMDiffOn_bilinear_of_localFrame (I := I) (n := m) b
-    (e := e) subset_rfl (A := fun y ↦ f.symplecticNormalFlat h y hn) fun i j y hy ↦ by
-    have hpair := (σ.contMDiffAt_eval₂ ((hrep i y hy).contMDiffAt
-      (e.open_baseSet.mem_nhds hy)) ((hrep j y hy).contMDiffAt
-      (e.open_baseSet.mem_nhds hy))).contMDiffWithinAt (s := e.baseSet)
-    rw [Bundle.contMDiffWithinAt_totalSpace_iff] at hpair
-    simpa [Trivial.fiberBundle_trivializationAt'] using hpair.2
-  exact hform.contMDiffAt (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt _ _ x))
+  exact σ.contMDiff_precomp_comp_flat_comp (fun x ↦ f.symplecticNormalRepresentative h x hn)
+    (f.contMDiff_symplecticNormalRepresentative h hn hm hm' hdim)
+
+/-- **The symplectic normal bundle carries a smooth compatible complex structure.** For a smooth
+embedding of a σ-compact Hausdorff symplectic submanifold, the intrinsic normal bundle carries a
+continuous complex structure, compatible with the normal symplectic form on every normal space,
+which is a smooth section of the endomorphism bundle of the intrinsic normal bundle. -/
+theorem exists_compatible_symplecticNormalForm_contMDiff [T2Space M] [SigmaCompactSpace M]
+    (f : SmoothEmbedding I J n M N) (h : hσ.HasSymplecticTangentImages I f) (hn : n ≠ 0)
+    (hn' : ∞ ≤ n) (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    ∃ Jν : Bundle.ContinuousComplexStructure P (fun x ↦ f.isImmersion.NormalSpace x hn),
+      (∀ x, (f.symplecticNormalForm h x hn).Compatible (Jν.almostComplexStructureAt x)) ∧
+      ContMDiff I (I.prod 𝓘(ℝ, P →L[ℝ] P)) ∞ (fun x ↦ TotalSpace.mk' (P →L[ℝ] P)
+        (E := fun x ↦ f.isImmersion.NormalSpace x hn →L[ℝ] f.isImmersion.NormalSpace x hn) x
+          (Jν x)) := by
+  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
+  have : IsManifold J (∞ + 1) N := by simpa using (inferInstance : IsManifold J ∞ N)
+  have hm : (∞ : ℕ∞ω) + 1 ≤ n := by simpa using hn'
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := f.normalSpaceContMDiffVectorBundle hn hm hdim
+  exact Bundle.exists_compatible_contMDiff
+    (f.contMDiff_symplecticNormalFlat h hn hm (by simp) hdim) (f.symplecticNormalForm h · hn)
+    (f.symplecticNormalFlat_apply h · hn)
 
 end Smooth
 
@@ -196,11 +215,12 @@ theorem symplecticNormalRepresentative_normalMap (hn : n ≠ 0) (hn' : n' ≠ 0)
   refine (g.symplecticNormalRepresentative_eq_iff hg (u x) hn' _ _).2 ⟨?_, ?_⟩
   · -- `dv` maps the tangent space of `f` onto that of `g` and preserves the forms, so it maps
     -- the symplectic complement of the first into that of the second.
+    rw [symplecticNormalSpace_def]
     refine SymplecticForm.mem_orthogonal_iff.2 fun t ht ↦ ?_
     rw [← f.map_tangentRange_mfderiv g hn hn' hv h hsurj] at ht
     obtain ⟨t, ht, rfl⟩ := ht
-    have hw := SymplecticForm.mem_orthogonal_iff.1
-      (f.symplecticNormalRepresentative_mem_orthogonal hf x hn ν) t ht
+    have hw := SymplecticForm.mem_orthogonal_iff.1 ((f.symplecticNormalSpace_def hσ x hn).le
+      (f.symplecticNormalRepresentative_mem_symplecticNormalSpace hf x hn ν)) t ht
     simp only [IsNondegenerate.symplecticFormAt_apply, ContinuousLinearMap.coe_coe,
       ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe] at hw ⊢
     rw [SmoothForm.eval₂_tangentSpaceCast τ hfx, hvσ, hw]

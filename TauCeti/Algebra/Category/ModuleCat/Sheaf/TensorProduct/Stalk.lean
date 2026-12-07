@@ -152,54 +152,6 @@ theorem tensorStalkEquiv_symm_tmul_germ (U : Opens X) (hx : x ∈ U)
   apply (tensorStalkEquiv R M N x).symm_apply_eq.mpr
   exact (tensorStalkComparison_germ_unit_tmul R M N x U hx m n).symm
 
-private theorem tensorStalkEquiv_map_germ_unit_tmul
-    {M' N' : SheafOfModules.{u} (ringCatSheaf R)} (f : M ⟶ M') (g : N ⟶ N')
-    (U : Opens X) (hx : x ∈ U) (m : M.val.obj (op U)) (n : N.val.obj (op U)) :
-    dsimp% only [PresheafOfModules.presheaf_obj_coe, Functor.id_obj, Functor.comp_obj]
-    (tensorStalkEquiv R M' N' x
-      (PresheafOfModules.stalkMapCommRing (S := R.obj) x
-        ((tensorProductIso R M N).hom ≫
-          (PresheafOfModules.sheafification (𝟙 (ringCatSheaf R).obj)).map (f.val ⊗ₘ g.val) ≫
-            (tensorProductIso R M' N').inv).val
-        (TopCat.Presheaf.germ (tensorProduct R M N).val.presheaf U x hx
-          ((tensorProductIso R M N).inv.val.app (op U)
-            (((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app
-              (M.val ⊗ N.val)).app (op U) (m ⊗ₜ[R.obj.obj (op U)] n))))) =
-      TopCat.Presheaf.germ M'.val.presheaf U x hx (f.val.app (op U) m) ⊗ₜ[
-        ↑(TopCat.Presheaf.stalk R.obj x)]
-        TopCat.Presheaf.germ N'.val.presheaf U x hx (g.val.app (op U) n)) := by
-  -- Give the unit its underlying-presheaf codomain, eliminating the identity scalar
-  -- restriction in the adjunction's right functor before applying categorical naturality.
-  let η (P : PresheafOfModules.{u} (ringCatSheaf R).obj) :
-      P ⟶ ((PresheafOfModules.sheafification (𝟙 (ringCatSheaf R).obj)).obj P).val :=
-    (PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app P
-  have hη : η (M.val ⊗ N.val) ≫
-      ((PresheafOfModules.sheafification (𝟙 (ringCatSheaf R).obj)).map (f.val ⊗ₘ g.val)).val =
-      (f.val ⊗ₘ g.val) ≫ η (M'.val ⊗ N'.val) :=
-    (PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit_naturality _
-  have hi : (tensorProductIso R M N).inv.val ≫ (tensorProductIso R M N).hom.val = 𝟙 _ :=
-    ((_root_.SheafOfModules.forget _).mapIso (tensorProductIso R M N)).inv_hom_id
-  have h :
-      η (M.val ⊗ N.val) ≫ (tensorProductIso R M N).inv.val ≫
-        ((tensorProductIso R M N).hom ≫
-          (PresheafOfModules.sheafification (𝟙 (ringCatSheaf R).obj)).map (f.val ⊗ₘ g.val) ≫
-            (tensorProductIso R M' N').inv).val =
-      (f.val ⊗ₘ g.val) ≫
-        η (M'.val ⊗ N'.val) ≫ (tensorProductIso R M' N').inv.val := by
-    simp only [_root_.SheafOfModules.comp_val]
-    rw [← Category.assoc (tensorProductIso R M N).inv.val, hi,
-      Category.id_comp, ← Category.assoc, hη, Category.assoc]
-  -- `erw` unfolds `PresheafOfModules.presheaf` to identify the germ
-  -- section types `.val.presheaf.obj` and `.val.obj` in the stalk-map equation.
-  erw [PresheafOfModules.stalkMapCommRing_germ]
-  have hs := congrArg (fun k ↦ k.app (op U) (m ⊗ₜ[R.obj.obj (op U)] n)) h
-  simp only [PresheafOfModules.comp_app] at hs
-  dsimp only [η] at hs
-  refine (congrArg (fun s ↦ tensorStalkEquiv R M' N' x
-    (TopCat.Presheaf.germ (tensorProduct R M' N').val.presheaf U x hx s)) hs).trans ?_
-  exact tensorStalkComparison_germ_unit_tmul R M' N' x U hx
-    (f.val.app (op U) m) (g.val.app (op U) n)
-
 /-- The tensor stalk equivalence commutes with morphisms in both factors. The map on the sheaf
 tensor product is the sheafification of the sectionwise tensor map, read through
 `tensorProductIso`. -/
@@ -222,36 +174,46 @@ theorem tensorStalkEquiv_naturality
           ↑(TopCat.Presheaf.stalk N'.val.presheaf x) from
           PresheafOfModules.stalkMapCommRing (S := R.obj) x g.val)).comp
           (tensorStalkEquiv R M N x).toLinearMap := by
-  apply (LinearMap.cancel_right (tensorStalkEquiv R M N x).symm.surjective).mp
-  apply TensorProduct.ext'
-  intro m n
-  -- Expand the linear-map compositions on the left; the equivalence and stalk map have
-  -- definitionally equal presheaf and sheaf module structures.
-  change tensorStalkEquiv R M' N' x
-      (PresheafOfModules.stalkMapCommRing (S := R.obj) x
-        ((tensorProductIso R M N).hom ≫
-          (PresheafOfModules.sheafification (𝟙 (ringCatSheaf R).obj)).map
-            (f.val ⊗ₘ g.val) ≫ (tensorProductIso R M' N').inv).val
-          ((tensorStalkEquiv R M N x).symm
-            (m ⊗ₜ[↑(TopCat.Presheaf.stalk R.obj x)] n))) =
-    _
-  conv_rhs =>
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
-  have hmap := TensorProduct.map_tmul
-    (show ↑(TopCat.Presheaf.stalk M.val.presheaf x) →ₗ[↑(TopCat.Presheaf.stalk R.obj x)]
-      ↑(TopCat.Presheaf.stalk M'.val.presheaf x) from
-      PresheafOfModules.stalkMapCommRing (S := R.obj) x f.val)
-    (show ↑(TopCat.Presheaf.stalk N.val.presheaf x) →ₗ[↑(TopCat.Presheaf.stalk R.obj x)]
-      ↑(TopCat.Presheaf.stalk N'.val.presheaf x) from
-      PresheafOfModules.stalkMapCommRing (S := R.obj) x g.val) m n
-  rw [hmap]
-  obtain ⟨U, hxU, m, rfl⟩ := TopCat.Presheaf.exists_germ_eq M.val.presheaf m
-  obtain ⟨V, hVU, hxV, n, rfl⟩ := TopCat.Presheaf.exists_le_germ_eq N.val.presheaf n hxU
-  rw [← TopCat.Presheaf.germ_res_apply M.val.presheaf (homOfLE hVU) x hxV m]
-  erw [tensorStalkEquiv_symm_tmul_germ, tensorStalkEquiv_map_germ_unit_tmul]
-  conv_rhs =>
-    erw [PresheafOfModules.stalkMapCommRing_germ (S := R.obj) x f.val,
-      PresheafOfModules.stalkMapCommRing_germ (S := R.obj) x g.val]
+  let P := PresheafOfModulesOfCommRing.Monoidal.tensorObj M.val N.val
+  let Q := PresheafOfModulesOfCommRing.Monoidal.tensorObj M'.val N'.val
+  let eM := (_root_.SheafOfModules.forget (ringCatSheaf R)).mapIso (tensorProductIso R M N)
+  let eN := (_root_.SheafOfModules.forget (ringCatSheaf R)).mapIso (tensorProductIso R M' N')
+  let pM := P.sheafificationStalkEquiv R x
+  let pN := Q.sheafificationStalkEquiv R x
+  let d := PresheafOfModules.stalkMapCommRing (S := R.obj) x
+    ((PresheafOfModules.sheafification (𝟙 (ringCatSheaf R).obj)).map (f.val ⊗ₘ g.val)).val
+  -- Identify the sheaf stalk module instances with the underlying presheaf instances.
+  erw [_root_.SheafOfModules.comp_val, _root_.SheafOfModules.comp_val,
+    PresheafOfModules.stalkMapCommRing_comp, PresheafOfModules.stalkMapCommRing_comp]
+  apply LinearMap.ext
+  intro t
+  let s := pM.symm (PresheafOfModules.stalkMapCommRing (S := R.obj) x eM.hom t)
+  have hu := LinearMap.congr_fun (P.sheafificationStalkEquiv_naturality R x (f.val ⊗ₘ g.val)) s
+  have hp := LinearMap.congr_fun (PresheafOfModules.tensorStalkEquiv_naturality
+    M.val N.val x f.val g.val) s
+  -- These composites carry definitionally equal sheaf and presheaf stalk actions.
+  unfold tensorStalkEquiv tensorStalkComparison
+  change PresheafOfModules.tensorStalkComparison M'.val N'.val x
+      (pN.symm (PresheafOfModules.stalkMapCommRing (S := R.obj) x eN.hom
+        (PresheafOfModules.stalkMapCommRing (S := R.obj) x eN.inv
+          (d (PresheafOfModules.stalkMapCommRing (S := R.obj) x eM.hom t))))) =
+    TensorProduct.map (PresheafOfModules.stalkMapCommRing (S := R.obj) x f.val)
+      (PresheafOfModules.stalkMapCommRing (S := R.obj) x g.val)
+      (PresheafOfModules.tensorStalkComparison M.val N.val x s)
+  -- The inverse formula presents the stalk through the forgetful functor.
+  erw [← PresheafOfModules.stalkLinearEquivCommRing_apply x eN,
+    ← PresheafOfModules.stalkLinearEquivCommRing_symm_apply x eN,
+    LinearEquiv.apply_symm_apply]
+  -- Naturality's unit target includes restriction along the identity ring map.
+  change pN (PresheafOfModules.stalkMapCommRing (S := R.obj) x (f.val ⊗ₘ g.val) s) = d (pM s) at hu
+  have hM : pM s = PresheafOfModules.stalkMapCommRing (S := R.obj) x eM.hom t :=
+    pM.apply_symm_apply _
+  rw [← hM, ← hu, LinearEquiv.symm_apply_apply]
+  have hfg : PresheafOfModulesOfCommRing.Monoidal.tensorHom f.val g.val = f.val ⊗ₘ g.val := by
+    rfl
+  rw [hfg] at hp
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    PresheafOfModules.tensorStalkEquiv_apply] using hp
 
 /-- The stalk of the monoidal tensor product of sheaves of modules is canonically the tensor
 product of their stalks over the ring stalk. -/

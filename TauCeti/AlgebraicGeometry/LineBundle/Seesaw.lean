@@ -11,7 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.Cohomology.Genus.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Cohomology.Grauert
@@ -314,7 +314,7 @@ private theorem surjective_lTensor_sectionPullbackLinear (L : InvertibleSheaf X)
     T.obj.globalSectionsModuleSpecΓLinearEquiv.finrank_eq.trans
       (Module.Invertible.finrank_eq_one k V)
   have hs' : (E.toLinearMap.comp (F.baseChange k)) (1 ⊗ₜ s) ≠ 0 := by
-    rw [LinearMap.comp_apply, LinearMap.baseChange_tmul, LinearEquiv.coe_coe,
+    rw [LinearMap.comp_apply, LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap,
       hE (F s), hF s]
     exact hs
   have hs'' : E.toLinearMap.comp (F.baseChange k) ≠ 0 :=

@@ -12,11 +12,17 @@ public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import TauCeti.Analysis.Sobolev.JetOperator
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+public import TauCeti.MeasureTheory.Function.MemLpLoc
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
+import TauCeti.Analysis.Sobolev.Mollification.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Connected
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
+import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 import TauCeti.MeasureTheory.Function.Lp.FrechetKolmogorov
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Analysis.Normed.Operator.Prod
@@ -54,7 +60,13 @@ elliptic estimate on such a domain into finite-dimensional kernel and closed ran
   closed subspace of `L²` and hence complete. An element is an `L²` jet `(η, ξ_s, ξ_t)` whose
   **weighted value** `η = √ρ ξ` determines it
   (`TauCeti.ConformalSobolev.weightedValueL_injective`): the derivative components are the weak
-  derivatives of `ξ = η / √ρ` on `U`, which vanish where `η` does.
+  derivatives of `ξ = η / √ρ` on `U` in the sense of `TauCeti.HasWeakFDerivOn`
+  (`TauCeti.ConformalSobolev.hasWeakFDerivOn_of_mem_H1`), which vanish where `η` does. On the
+  whole plane, an element whose derivative components vanish is a constant: `η = √ρ c`
+  (`TauCeti.ConformalSobolev.exists_ae_fst_eq_sqrt_smul_of_mem_H1`). For an alternating bilinear
+  form `b` on `V`, the area `∫_U b(ξ_s, ξ_t)` of every element vanishes, as it does for the
+  pullback of a constant two-form along a compactly supported map
+  (`TauCeti.ConformalSobolev.integral_bilinForm_eq_zero_of_mem_H1`).
 * **Rellich's theorem.** On a compact set `K ⊆ U` the weighted value is a compact operator from
   `H1` to `L²(K)`
   (`TauCeti.ConformalSobolev.isCompactOperator_restrictWeightedValue_comp_subtypeL`). A smooth
@@ -70,7 +82,10 @@ elliptic estimate on such a domain into finite-dimensional kernel and closed ran
   `U`, acts on `L²` jets by `f ↦ M f` (`TauCeti.jetOperator 2 (volume.restrict U) M`). On the jet
   of a test section `ξ` this is the first-order operator `ξ ↦ M (√ρ ξ, ∂s ξ, ∂t ξ)`
   (`TauCeti.ConformalSobolev.jetOperator_toLp_jet_ae_eq`), and its restriction to `H1` is the
-  realization of that operator from `W^{1,2}_0(U, V)` to `L²(U, W)`.
+  realization of that operator from `W^{1,2}_0(U, V)` to `L²(U, W)`. When `M` acts on weighted
+  values only and vanishes off a compact set `K ⊆ U`, this realization is controlled by the
+  weighted value on `K`, so it is compact by Rellich's theorem
+  (`TauCeti.ConformalSobolev.isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero`).
 * **Peetre's argument.** An operator `D` on `H1` satisfying an estimate
   `‖x‖ ≤ C (‖D x‖ + ‖√ρ ξ‖_{L²(K)})` on the jets `x` of test sections `ξ` has finite-dimensional
   kernel (`TauCeti.ConformalSobolev.finiteDimensional_ker_of_estimate`) and closed range
@@ -148,6 +163,12 @@ theorem jet_add (hξ : Differentiable ℝ ξ) (hη : Differentiable ℝ η) :
 theorem jet_smul (c : ℝ) (ξ : ℝ × ℝ → V) : jet ρ (c • ξ) = c • jet ρ ξ := by
   funext z
   simp [jet, fderiv_const_smul_field, smul_comm c]
+
+/-- The jet of a constant section `v` is `(√ρ v, 0, 0)`. -/
+@[simp]
+theorem jet_const (v : V) : jet ρ (fun _ ↦ v) = fun z ↦ (√(ρ z) • v, 0, 0) := by
+  funext z
+  simp [jet]
 
 /-- The jet of a map vanishes outside its topological support. -/
 theorem jet_eq_zero_of_notMem_tsupport {z : ℝ × ℝ} (hz : z ∉ tsupport ξ) : jet ρ ξ z = 0 := by
@@ -444,6 +465,111 @@ theorem weightedValueL_injective [CompleteSpace V]
   filter_upwards [hx₁, h₂, h₃] with z h₁ h₂ h₃
   exact Prod.ext h₁ (Prod.ext h₂ h₃)
 
+/-- The section `ξ = x₁ / √ρ` of an `L²` jet `x = (√ρ ξ, ξ_s, ξ_t)` over `U` is locally square
+integrable on `U`, since `x₁` is square integrable and `1 / √ρ` is continuous on `U`. -/
+theorem memLpLoc_inv_sqrt_smul_fst (hρ : IsWeight U ρ) (x : Lp (V × V × V) 2 (volume.restrict U)) :
+    MemLpLoc 2 U (fun z ↦ (√(ρ z))⁻¹ • (x z).1) :=
+  ((ContinuousLinearMap.fst ℝ V (V × V)).comp_memLp' (Lp.memLp x)).memLpLoc.continuousOn_smul
+    (hρ.continuousOn.sqrt.inv₀ fun z hz ↦ (Real.sqrt_pos.2 (hρ.pos z hz)).ne')
+
+/-- If `ξ` agrees almost everywhere on `U` with the section `x₁ / √ρ` of an `L²` jet `x`, then the
+weighted value of `x` is `x₁ = √ρ ξ` almost everywhere on `U`. -/
+theorem fst_ae_eq_sqrt_smul_of_ae_eq (hρ : IsWeight U ρ)
+    {x : Lp (V × V × V) 2 (volume.restrict U)} {ξ : ℝ × ℝ → V}
+    (h : (fun z ↦ (√(ρ z))⁻¹ • (x z).1) =ᵐ[volume.restrict U] ξ) :
+    (fun z ↦ (x z).1) =ᵐ[volume.restrict U] fun z ↦ √(ρ z) • ξ z := by
+  filter_upwards [h, ae_restrict_mem hρ.isOpen.measurableSet] with z hz hzU
+  rw [← hz, smul_smul, mul_inv_cancel₀ (Real.sqrt_pos.2 (hρ.pos z hzU)).ne', one_smul]
+
+/-- **Elements of `H1` have weak derivatives.** For an `L²` jet
+`x = (√ρ ξ, ξ_s, ξ_t) ∈ W^{1,2}_0(U, V)`, the section `ξ = x₁ / √ρ` has on `U` the weak
+derivative `v ↦ v.1 ξ_s + v.2 ξ_t`. -/
+theorem hasWeakFDerivOn_of_mem_H1 [CompleteSpace V] (hρ : IsWeight U ρ)
+    {x : Lp (V × V × V) 2 (volume.restrict U)} (hx : x ∈ H1 V U ρ) :
+    HasWeakFDerivOn volume ⟨U, hρ.isOpen⟩ (fun z ↦ (√(ρ z))⁻¹ • (x z).1)
+      (fun z ↦ (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight (x z).2.1 +
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (x z).2.2) := by
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
+  have hUm := hρ.isOpen.measurableSet
+  -- Test functions are supported in `U`, so it suffices to integrate over `U`.
+  refine hasWeakFDerivOn_iff.2 fun v ↦ HasWeakLineDerivOn.of_restrict hUm subset_rfl ?_
+  -- The derivative in the direction `v` is a fixed linear image `P` of the jet.
+  set P : V × V × V →L[ℝ] V := v.1 • (ContinuousLinearMap.fst ℝ V V).comp
+    (ContinuousLinearMap.snd ℝ V (V × V)) + v.2 • (ContinuousLinearMap.snd ℝ V V).comp
+    (ContinuousLinearMap.snd ℝ V (V × V))
+  have hDP : (fun z ↦ ((ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight (x z).2.1 +
+      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (x z).2.2) v) = fun z ↦ P (x z) := by
+    funext z
+    simp [P]
+  have hP (η : ℝ × ℝ → V) (z : ℝ × ℝ) : P (jet ρ η z) = fderiv ℝ η z v := by
+    have hv : v = v.1 • ((1 : ℝ), (0 : ℝ)) + v.2 • ((0 : ℝ), (1 : ℝ)) := by ext <;> simp
+    conv_rhs => rw [hv, map_add, map_smul, map_smul]
+    simp [P, jet_apply]
+  rw [hDP]
+  refine (hasWeakLineDerivOn_iff
+    ((memLpLoc_restrict_iff.2 (memLpLoc_inv_sqrt_smul_fst hρ x)).locallyIntegrableOn
+      (by norm_num) hρ.isOpen.isLocallyClosed)
+    (((P.comp_memLp' (Lp.memLp x)).locallyIntegrable (by norm_num)).locallyIntegrableOn _)).2
+    fun φ hφ hφc hφU ↦ ?_
+  have hint := integral_smul_add_eq_zero_of_mem_H1 hρ hx (hφ.of_le (by simp)) hφc hφU hP
+  rw [add_eq_zero_iff_eq_neg'] at hint
+  refine (integral_congr_ae (Eventually.of_forall fun z ↦ ?_)).trans hint
+  rw [((hφ.differentiable (by simp)) z).lineDeriv_eq_fderiv, smul_smul, div_eq_mul_inv]
+
+/-- **An element of `H1` over the plane with vanishing derivatives is a constant.** If the
+derivative components of an `L²` jet `x = (√ρ ξ, ξ_s, ξ_t) ∈ W^{1,2}(ℝ², V)` vanish, then `ξ` is
+almost everywhere a constant `c`, so the weighted value of `x` is `√ρ c`. -/
+theorem exists_ae_fst_eq_sqrt_smul_of_mem_H1 [CompleteSpace V] (hρ : IsWeight univ ρ)
+    {x : Lp (V × V × V) 2 (volume.restrict univ)} (hx : x ∈ H1 V univ ρ)
+    (hd : ∀ᵐ z ∂(volume.restrict univ), (x z).2 = 0) :
+    ∃ c : V, ∀ᵐ z ∂(volume.restrict univ), (x z).1 = √(ρ z) • c := by
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
+  -- The weak derivative of `ξ` vanishes.
+  have hweak : HasWeakFDerivOn volume ⟨univ, hρ.isOpen⟩ (fun z ↦ (√(ρ z))⁻¹ • (x z).1) 0 := by
+    refine (hasWeakFDerivOn_of_mem_H1 hρ hx).congr_ae_deriv ?_
+    filter_upwards [hd] with z hz
+    refine ContinuousLinearMap.ext fun v ↦ ?_
+    simp [hz]
+  obtain ⟨c, hc⟩ := hweak.exists_ae_eq_const (by simpa using isPreconnected_univ)
+  exact ⟨c, fst_ae_eq_sqrt_smul_of_ae_eq hρ hc⟩
+
+/-- **The symplectic area of an element of `H1` vanishes.** For an alternating bilinear form `b`
+on `V`, the integral `∫_U b(ξ_s, ξ_t)` vanishes for every `L²` jet
+`(√ρ ξ, ξ_s, ξ_t) ∈ W^{1,2}_0(U, V)`, as it does for the jet of every test section
+(`TauCeti.integral_bilinForm_fderiv_apply_eq_zero_of_isAlt`). -/
+theorem integral_bilinForm_eq_zero_of_mem_H1 [FiniteDimensional ℝ V]
+    {b : LinearMap.BilinForm ℝ V} (hb : b.IsAlt) {x : Lp (V × V × V) 2 (volume.restrict U)}
+    (hx : x ∈ H1 V U ρ) : ∫ z in U, b (x z).2.1 (x z).2.2 = 0 := by
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
+  set B : V →L[ℝ] V →L[ℝ] ℝ := b.toContinuousBilinearMap
+  set P₁ : V × V × V →L[ℝ] V :=
+    (ContinuousLinearMap.fst ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))
+  set P₂ : V × V × V →L[ℝ] V :=
+    (ContinuousLinearMap.snd ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))
+  set Λ : Lp (V × V × V) 2 (volume.restrict U) → ℝ := fun f ↦
+    B.lpPairing (volume.restrict U) 2 2 (P₁.compLpL 2 _ f) (P₂.compLpL 2 _ f)
+  have hΛ (f : Lp (V × V × V) 2 (volume.restrict U)) :
+      Λ f = ∫ z in U, b (f z).2.1 (f z).2.2 := by
+    simp only [Λ, ContinuousLinearMap.lpPairing_eq_integral]
+    refine integral_congr_ae ?_
+    filter_upwards [P₁.coeFn_compLpL f, P₂.coeFn_compLpL f] with z h₁ h₂
+    rw [h₁, h₂]
+    simp [B, P₁, P₂, LinearMap.toContinuousBilinearMap_apply]
+  have hcont : Continuous Λ := by
+    fun_prop
+  -- `Λ` vanishes on the jets of test sections, hence on their closure `H1`.
+  have hjet :
+      (jetSubmodule V U ρ : Set (Lp (V × V × V) 2 (volume.restrict U))) ⊆ {f | Λ f = 0} := by
+    rintro f ⟨ξ, hξ, hf⟩
+    obtain ⟨hξ2, hξc, hξU⟩ := mem_testSection_iff.1 hξ
+    rw [mem_ofPred_eq, hΛ, integral_congr_ae (hf.mono fun z hz ↦ by rw [hz])]
+    simp only [jet_apply]
+    rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by
+      simp [fderiv_of_notMem_tsupport ℝ fun h ↦ hz (hξU h)]]
+    exact integral_bilinForm_fderiv_apply_eq_zero_of_isAlt hb hξ2 hξc _ _
+  have h := H1_subset_of_isClosed (isClosed_eq hcont continuous_const) hjet hx
+  rwa [mem_ofPred_eq, hΛ] at h
+
 end Value
 
 /-! ### Rellich's theorem on compact subsets of `U` -/
@@ -690,6 +816,29 @@ theorem jetOperator_toLp_jet_ae_eq (hρ : IsWeight U ρ) {M : ℝ × ℝ → V �
   filter_upwards [coeFn_jetOperator hM ((memLp_jet hρ hξ).toLp (jet ρ ξ)),
     (memLp_jet hρ hξ).coeFn_toLp] with z h₁ h₂
   rw [h₁, h₂]
+
+/-- **Zeroth-order operators with compactly supported coefficients are compact on `W^{1,2}_0`.**
+If the coefficient field `G` is essentially bounded on `U`, acts on weighted values only,
+`G z (0, a, b) = 0`, and vanishes off a compact set `K ⊆ U`, then the operator
+`ξ ↦ (z ↦ G z (√ρ ξ z))`, that is `(jetOperator 2 (volume.restrict U) G).comp (H1 V U ρ).subtypeL`,
+is compact from `W^{1,2}_0(U, V)` to `L²(U, W)`. It is controlled by the weighted value on `K`,
+which is compact by Rellich's theorem. -/
+theorem isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero [FiniteDimensional ℝ V]
+    [CompleteSpace W] (hρ : IsWeight U ρ) {G : ℝ × ℝ → V × V × V →L[ℝ] W}
+    (hG : MemLp G ∞ (volume.restrict U))
+    (hval : ∀ᵐ z ∂volume.restrict U, ∀ a b : V, G z (0, a, b) = 0) {K : Set (ℝ × ℝ)}
+    (hK : IsCompact K) (hKU : K ⊆ U) (hout : ∀ᵐ z ∂volume.restrict U, z ∉ K → G z = 0) :
+    IsCompactOperator ((jetOperator 2 (volume.restrict U) G).comp (H1 V U ρ).subtypeL) := by
+  refine IsCompactOperator.of_norm_le_mul_norm
+    (T₀ := ((restrictWeightedValue V U K).comp (H1 V U ρ).subtypeL).toLinearMap)
+    (isCompactOperator_restrictWeightedValue_comp_subtypeL hρ hK hKU)
+    (T := ((jetOperator 2 (volume.restrict U) G).comp (H1 V U ρ).subtypeL).toLinearMap)
+    (C := lpNorm G ∞ (volume.restrict U)) fun x ↦ ?_
+  simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
+  rw [Lp.norm_def (restrictWeightedValue V U K _),
+    eLpNorm_congr_ae (coeFn_restrictWeightedValue K _)]
+  exact norm_jetOperator_apply_le_mul_eLpNorm_restrict hG hval hK.measurableSet hout
+    lpNorm_nonneg (ae_le_lpNorm_exponent_top hG) _
 
 end Operator
 

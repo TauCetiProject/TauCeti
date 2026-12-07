@@ -30,6 +30,10 @@ which Mathlib's duality theory for finite abelian groups states its results, wit
 * `AddMonoidHom.toMultiplicativeLeftAddEquiv_apply`: applying
   `AddMonoidHom.toMultiplicativeLeftAddEquiv` evaluates to `Additive.ofMul` of
   `AddMonoidHom.toMultiplicativeLeft`.
+* `AddMonoidHom.map_ofMul_conj`: an additive character of a group with values in a commutative
+  monoid is invariant under conjugation.
+* `AddMonoidHom.toMultiplicative_injective_iff`: reading an additive homomorphism
+  multiplicatively preserves and reflects injectivity.
 * `MonoidHom.toAdditive_surjective_iff`: a monoid homomorphism read additively, through
   `MonoidHom.toAdditive`, is surjective exactly when the homomorphism is.
 * `MonoidHom.toAdditive_comp`: viewing a composite of monoid homomorphisms additively gives the
@@ -39,6 +43,12 @@ which Mathlib's duality theory for finite abelian groups states its results, wit
 public section
 
 namespace AddMonoidHom
+
+/-- An additive homomorphism read multiplicatively is injective exactly when it is injective
+as an additive homomorphism. -/
+theorem toMultiplicative_injective_iff {M N : Type*} [AddZeroClass M] [AddZeroClass N]
+    (f : M →+ N) : Function.Injective f.toMultiplicative ↔ Function.Injective f := by
+  rw [coe_toMultiplicative, Equiv.comp_injective, Equiv.injective_comp]
 
 section
 
@@ -74,6 +84,14 @@ theorem toMultiplicativeLeftAddEquiv_apply {M N : Type*} [AddMonoid M] [CommMono
     (f : M →+ Additive N) :
     toMultiplicativeLeftAddEquiv f = Additive.ofMul (toMultiplicativeLeft f) :=
   (rfl)
+
+/-- **Characters are invariant under conjugation**: an additive character `Additive G →+ A` of a
+group `G` with values in a commutative monoid takes the same value at `g * x * g⁻¹` and at `x`. -/
+theorem map_ofMul_conj {G A : Type*} [Group G] [AddCommMonoid A] (φ : Additive G →+ A)
+    (g x : G) : φ (Additive.ofMul (g * x * g⁻¹)) = φ (Additive.ofMul x) := by
+  -- `φ (g x g⁻¹) = φ g + φ x + φ g⁻¹ = φ x + φ (g g⁻¹)`
+  rw [ofMul_mul, ofMul_mul, map_add, map_add, add_right_comm, ← map_add, ← ofMul_mul]
+  simp
 
 end AddMonoidHom
 

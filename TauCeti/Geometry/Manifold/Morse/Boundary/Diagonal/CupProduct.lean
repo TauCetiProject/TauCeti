@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Basic
 import TauCeti.LinearAlgebra.DirectSum.Finsupp
 
 /-!
@@ -28,7 +28,8 @@ the pairs `(q, r)` with `ind q + ind r = ind p`, of the signed count of the Y-sl
 and `r` times `a q * b r` (`signedMorseCupProduct_apply_single`). It is `R`-bilinear and of degree
 zero: if `a` has degree `k` and `b` has degree `l`, that is, they vanish on the critical points of
 index other than `k` and `l`, then `a ∪ b` vanishes on the critical points of index other than
-`k + l` (`signedMorseCupProduct_apply_single_eq_zero`).
+`k + l` (`signedMorseCupProduct_apply_single_eq_zero`). In particular it vanishes when `k + l`
+exceeds the dimension of `M` (`signedMorseCupProduct_eq_zero_of_finrank_lt_add`).
 
 **Orientations and coefficients.** Reversing the orientations at the critical points of sets
 `S₀`, `S₁` and `S₂` changes the cup product by the involutions `Finsupp.signReversal`
@@ -48,8 +49,8 @@ complex of a product (`morseChainProdEquiv_comp_signedMorseBoundary` in the name
 for all linear forms `a` and `b` exactly when the diagonal is a chain map for this differential,
 `Δ ∘ ∂₀ = (∂₁ ⊗ 1 + σ₁ ⊗ ∂₂) ∘ Δ`
 (`signedMorseCupProduct_comp_signedMorseBoundary_eq_iff_signedMorseDiagonalMap_comp_eq`).
-For `a` of degree `k`, `a ∘ σ₁` is `(-1) ^ k a` (`LinearMap.comp_signEquiv_eq_smul`), so this is
-the graded Leibniz rule
+For `a` of degree `k`, `a ∘ σ₁` is `(-1) ^ k a` (`LinearMap.comp_signEquiv_neg_one_pow_eq_smul`),
+so this is the graded Leibniz rule
 
 `δ(a ∪ b) = δa ∪ b + (-1) ^ k a ∪ δb`
 
@@ -62,11 +63,13 @@ the criterion has the form of the one for the mod-two cup product,
 coboundary, in either order, is a coboundary
 (`signedMorseCupProduct_comp_signedMorseBoundary_left`,
 `signedMorseCupProduct_comp_signedMorseBoundary_right`). These are the identities by which the cup
-product descends to Morse cohomology; the induced product on cohomology is not built here.
+product descends to Morse cohomology; the induced product on cohomology is
+`TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct`, in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Cohomology`.
 
 That the integral diagonal is a chain map, which needs the oriented ends of the one-dimensional
 spaces of Y-flow lines, is not proved here. The file
-`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedBroken` reduces it, and the Leibniz rule,
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Broken` reduces it, and the Leibniz rule,
 to signed counts of broken Y-flow lines.
 
 ## Main definitions
@@ -79,6 +82,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `signedMorseCupProduct_apply`, `signedMorseCupProduct_apply_single`: its values.
 * `signedMorseCupProduct_apply_single_eq_zero`: it has degree zero.
+* `signedMorseCupProduct_eq_zero_of_finrank_lt_add`: it vanishes above the dimension.
 * `signedMorseCupProduct_reverse`: change of orientations.
 * `signedMorseCupProduct_zmod_two`: the mod-two reduction.
 * `signedMorseCupProduct_comp_signedMorseBoundary_eq_iff_signedMorseDiagonalMap_comp_eq`:
@@ -187,6 +191,22 @@ theorem signedMorseCupProduct_apply_single_eq_zero {k l : ℕ}
     · rw [hb _ hr, mul_zero, mul_zero]
   · rw [ha _ hq, zero_mul, mul_zero]
 
+/-- **The cup product vanishes above the dimension.** If the linear form `a` vanishes on the
+critical points of `f₁` of index other than `k`, `b` on those of `f₂` of index other than `l`, and
+`k + l` exceeds the dimension of `M`, then `a ∪ b = 0`: every critical point of `f₀` has index at
+most the dimension. -/
+theorem signedMorseCupProduct_eq_zero_of_finrank_lt_add {k l : ℕ}
+    {a : (criticalPoints 𝓘(ℝ, E) f₁ →₀ R) →ₗ[R] R} {b : (criticalPoints 𝓘(ℝ, E) f₂ →₀ R) →ₗ[R] R}
+    (ha : ∀ q : criticalPoints 𝓘(ℝ, E) f₁, manifoldMorseIndex 𝓘(ℝ, E) f₁ q ≠ k →
+      a (Finsupp.single q 1) = 0)
+    (hb : ∀ r : criticalPoints 𝓘(ℝ, E) f₂, manifoldMorseIndex 𝓘(ℝ, E) f₂ r ≠ l →
+      b (Finsupp.single r 1) = 0)
+    (hkl : Module.finrank ℝ E < k + l) :
+    hX₀.signedMorseCupProduct hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R a b = 0 :=
+  Finsupp.lhom_ext' fun _ ↦ LinearMap.ext_ring <|
+    signedMorseCupProduct_apply_single_eq_zero hf₁ hf₂ ha hb
+      (manifoldMorseIndex_le_finrank.trans_lt hkl).ne
+
 /-- **Reversing orientations changes the cup product by sign reversals.** For the orientations
 reversed at the critical points of `S₀`, `S₁` and `S₂`, the cup product of `a` and `b` is the cup
 product, for the original orientations, of `a` and `b` composed with the involutions
@@ -286,14 +306,8 @@ theorem signedMorseCupProduct_comp_signedMorseBoundary_of_degree {k : ℕ}
           (a ∘ₗ hX₁.signedMorseBoundary 𝔬₁ hf₁ R) b +
         (-1 : ℤ) ^ k • hX₀.signedMorseCupProduct hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R a
           (b ∘ₗ hX₂.signedMorseBoundary 𝔬₂ hf₂ R) := by
-  -- On the critical points where `a` does not vanish, the parity sign is `(-1) ^ k`.
-  have hσ : a ∘ₗ (Finsupp.signEquiv (A := R) R fun q : criticalPoints 𝓘(ℝ, E) f₁ ↦
-      (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f₁ q).toLinearMap = (-1 : ℤ) ^ k • a := by
-    refine (a.comp_signEquiv_eq_smul (u := (-1) ^ k) fun q hq c ↦ ?_).trans (by
-      rw [Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one])
-    rw [← Finsupp.smul_single_one, map_smul, ha q fun hk ↦ hq (by rw [hk]), smul_zero]
   rw [(signedMorseCupProduct_comp_signedMorseBoundary_eq_iff_signedMorseDiagonalMap_comp_eq
-    hf₁ hf₂ hf₀).2 hΔ a b, hσ,
+    hf₁ hf₂ hf₀).2 hΔ a b, a.comp_signEquiv_neg_one_pow_eq_smul ha,
     LinearMap.map_smul_of_tower, LinearMap.smul_apply]
 
 /-- **The cup product of two cocycles is a cocycle.** When the integral Morse diagonal is a chain

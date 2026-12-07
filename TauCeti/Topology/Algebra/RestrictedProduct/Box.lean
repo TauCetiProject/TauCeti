@@ -350,6 +350,19 @@ theorem isOpen_box_of_eventually_eq {C : ∀ i, Set (R i)} (hC : ∀ i, IsOpen (
     IsOpen (box C : Set (Πʳ i, [R i, A i])) :=
   isOpen_box hC (hCA.mono fun _ h ↦ h.symm.subset)
 
+/-- If `A i` is open for every `i` outside a set `S` and `x i ∈ A i` for every such `i`, then
+every point near `x` in `Πʳ i, [R i, A i]` also has its coordinates outside `S` in `A i`. -/
+theorem eventually_forall_notMem_mem_of_isOpen {S : Set ι} (hA : ∀ i ∉ S, IsOpen (A i))
+    {x : Πʳ i, [R i, A i]} (hx : ∀ i ∉ S, x i ∈ A i) :
+    ∀ᶠ y in 𝓝 x, ∀ i ∉ S, y i ∈ A i := by
+  classical
+  have hopen : IsOpen (box (fun i ↦ if i ∈ S then univ else A i) : Set (Πʳ i, [R i, A i])) :=
+    isOpen_box (fun i ↦ by split_ifs with hi; exacts [isOpen_univ, hA i hi])
+      (.of_forall fun i ↦ by split_ifs <;> simp)
+  filter_upwards [hopen.mem_nhds (mem_box.mpr fun i ↦ by
+    split_ifs with hi; exacts [mem_univ _, hx i hi])] with y hy i hi
+  simpa [hi] using mem_box.mp hy i
+
 /-- When `A i ⊆ interior (C i)` for all but finitely many `i`, the box of interiors `interior (C i)`
 lies inside the interior of `box C`. -/
 theorem box_interior_subset_interior_box {C : ∀ i, Set (R i)}

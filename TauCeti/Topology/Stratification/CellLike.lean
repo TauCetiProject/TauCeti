@@ -10,7 +10,9 @@ public import Mathlib.Topology.Order.UpperLowerSetTopology
 public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 import TauCeti.Data.Set.Restrict
 import TauCeti.Geometry.Manifold.Boundary.Charts
+import TauCeti.Geometry.Manifold.Boundary.Corner
 import TauCeti.Geometry.Manifold.Instances.Icc.Boundary
+import TauCeti.Order.Interval.Set.Prod
 import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
@@ -22,6 +24,9 @@ A *stratification* of a topological space `X` by a poset `S` (Pardon, Definition
 and more generally the preimages of all lower sets, are closed as well
 (`TauCeti.IsStratification.isClosed_preimage`), so a stratification by a finite poset is a
 continuous map to `S` with the upper set topology (`TauCeti.isStratification_iff_continuous`).
+In such a stratification, if the closed stratum `X^≤s` of an `s ≥ σ x` is not a neighbourhood of
+`x`, then `x` lies strictly below a stratum not below `s`
+(`TauCeti.IsStratification.exists_lt_of_preimage_Iic_notMem_nhds`).
 Stratifications pull back along continuous maps (`TauCeti.IsStratification.comp`).
 
 A stratification with a dimension function `dim : S → ℤ` is *cell-like* (Pardon, Definition 6.1.2)
@@ -42,15 +47,29 @@ smaller moduli spaces. A consequence of cell-likeness is that a point lying stri
 stratum `t` is a boundary point of `X^≤t`, so `dim t ≥ 1`
 (`TauCeti.IsCellLikeOn.one_le_of_lt`).
 
-A manifold with boundary contained in a subspace is one in the subspace
-(`TauCeti.IsManifoldBoundaryPair.preimage_subtypeVal`). Stratifications and cell-like
-stratifications restrict to the preimage `σ⁻¹(L)` of a lower set `L`, stratified by `L`
-(`TauCeti.IsStratification.restrictPreimage`, `TauCeti.IsCellLike.restrictPreimage`), since the
-closed strata of the elements of `L` lie in `σ⁻¹(L)`. A chart with values in a product `F × G`
+The preimage of a manifold with boundary under an embedding whose range contains it is one
+(`TauCeti.IsManifoldBoundaryPair.preimage_isEmbedding`). In particular, a manifold with boundary
+contained in a subspace is one in the subspace
+(`TauCeti.IsManifoldBoundaryPair.preimage_subtypeVal`), and the preimage of a manifold with
+boundary under a homeomorphism is one (`TauCeti.IsManifoldBoundaryPair.preimage_homeomorph`).
+Stratifications and cell-like stratifications restrict to the preimage `σ⁻¹(L)` of a lower set
+`L`, stratified by `L` (`TauCeti.IsStratification.restrictPreimage`,
+`TauCeti.IsCellLike.restrictPreimage`), since the closed strata of the elements of `L` lie in
+`σ⁻¹(L)`. A chart with values in a product `F × G`
 that reads a subset `P` as `Y × G`, for a manifold with boundary `(Y, B)` in `F`, gives charts of
 `P` as a manifold with boundary times `G`
 (`TauCeti.IsManifoldBoundaryPair.exists_openPartialHomeomorph_prod`); this is how the local product
 models of a cell-like stratified implicit atlas restrict to its closed strata.
+
+Products of manifolds with boundary are manifolds with boundary: `(Y₁ × Y₂, B₁ × Y₂ ∪ Y₁ × B₂)`
+has dimension `n₁ + n₂` (`TauCeti.IsManifoldBoundaryPair.prod`), the corner `B₁ × B₂` being
+smoothed into a half-space by `TauCeti.euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph`. Hence
+the product `σ₁ × σ₂` of stratifications by `S₁` and `S₂` is a stratification by the product poset
+`S₁ × S₂` (`TauCeti.IsStratification.prodMap`), whose closed stratum of `(s₁, s₂)` is the product
+of the closed strata and whose open-boundary stratum is `X₁^<s₁ × X₂^≤s₂ ∪ X₁^≤s₁ × X₂^<s₂`; it is
+cell-like for the dimensions `dim₁ s₁ + dim₂ s₂` when both factors are
+(`TauCeti.IsCellLikeOn.prodMap`, `TauCeti.IsCellLike.prodMap`). This is the corner structure of
+products of compactified moduli spaces, such as the square `[0, 1]²` with its vertices and edges.
 
 The interval `[0, 1]` stratified by its two endpoints and its interior, with dimensions `0`, `0`
 and `1`, is cell-like (`TauCeti.isCellLike_unitIntervalStratum`). The strata are indexed by the
@@ -108,6 +127,20 @@ closed. -/
 theorem IsStratification.isClosed_preimage_Iio [Finite S] {σ : X → S} (hσ : IsStratification σ)
     (s : S) : IsClosed (σ ⁻¹' Iio s) :=
   hσ.isClosed_preimage (IsLowerSet.Iio s)
+
+/-- In a stratification by a finite poset, let `σ x ≤ s`. If the closed stratum `X^≤s` is not a
+neighbourhood of `x`, then `x` lies strictly below a stratum `r` that is not below `s`: the points
+off `X^≤s` lie in the finitely many closed strata `X^≤r` with `r ≰ s`, whose union is closed. -/
+theorem IsStratification.exists_lt_of_preimage_Iic_notMem_nhds [Finite S] {σ : X → S}
+    (hσ : IsStratification σ) {x : X} {s : S} (hxs : σ x ≤ s) (h : σ ⁻¹' Iic s ∉ 𝓝 x) :
+    ∃ r, σ x < r ∧ ¬r ≤ s := by
+  have hC := hσ.isClosed_preimage (lowerClosure {r : S | ¬r ≤ s}).lower
+  obtain ⟨r, hrs, hxr⟩ : ∃ r ∈ {r : S | ¬r ≤ s}, σ x ≤ r := by
+    refine mem_lowerClosure.1 (by_contra fun hx ↦ h ?_)
+    refine Filter.mem_of_superset (hC.isOpen_compl.mem_nhds hx) fun y hy ↦ ?_
+    by_contra hys
+    exact hy (subset_lowerClosure (s := {r : S | ¬r ≤ s}) hys)
+  exact ⟨r, lt_of_le_not_ge hxr fun hrx ↦ hrs (hrx.trans hxs), hrs⟩
 
 /-- For a finite poset, a stratification is exactly a continuous map to `S` with the upper set
 topology (`Topology.WithUpperSet`), whose closed sets are the lower sets. -/
@@ -175,17 +208,35 @@ theorem boundary_eq_empty_of_nonpos (h : IsManifoldBoundaryPair Y B n) (hn : n �
 
 end IsManifoldBoundaryPair
 
+/-- **Manifolds with boundary pull back along embeddings.** The preimage of a manifold with
+boundary `(Y, B)` of dimension `n` under a topological embedding `f` whose range contains `Y` is a
+manifold with boundary `(f⁻¹(Y), f⁻¹(B))` of the same dimension. -/
+theorem IsManifoldBoundaryPair.preimage_isEmbedding {X' : Type*} [TopologicalSpace X']
+    {Y B : Set X'} {n : ℤ} (h : IsManifoldBoundaryPair Y B n) {f : X → X'} (hf : IsEmbedding f)
+    (hY : Y ⊆ range f) : IsManifoldBoundaryPair (f ⁻¹' Y) (f ⁻¹' B) n := by
+  -- Read the charts of the subspace `Y` on the subspace `f⁻¹(Y)` through `f`.
+  let ψ := hf.homeomorphOfSubsetRange hY
+  have hψ (z : f ⁻¹' Y) : ψ z = ⟨f z, z.property⟩ :=
+    Subtype.ext (hf.homeomorphOfSubsetRange_apply_coe hY z)
+  refine ⟨preimage_mono h.1, fun y hy ↦ ?_⟩
+  rcases h.2 (f y) hy with ⟨m, hm, c, hyc, hcB⟩ | ⟨m, hm, c, hyc, hcB⟩ <;> [left; right] <;>
+    exact ⟨m, hm, ψ.toOpenPartialHomeomorph.trans c, by simpa [hψ] using hyc,
+      fun z hz ↦ by simpa [hψ] using hcB (ψ z) (by simpa using hz)⟩
+
 /-- A manifold with boundary `(Y, B)` contained in a subset `Z` of `X` is a manifold with boundary
 of the same dimension in the subspace `Z`. -/
 theorem IsManifoldBoundaryPair.preimage_subtypeVal {Y B Z : Set X} {n : ℤ}
     (h : IsManifoldBoundaryPair Y B n) (hYZ : Y ⊆ Z) :
-    IsManifoldBoundaryPair (Subtype.val ⁻¹' Y : Set Z) (Subtype.val ⁻¹' B) n := by
-  -- Read the charts of the subspace `Y` of `X` on the subspace `Y` of `Z`.
-  let φ := Homeomorph.Set.preimageVal hYZ
-  refine ⟨fun y hy ↦ h.1 hy, fun y hy ↦ ?_⟩
-  rcases h.2 y.val hy with ⟨m, hm, c, hyc, hcB⟩ | ⟨m, hm, c, hyc, hcB⟩ <;> [left; right] <;>
-    exact ⟨m, hm, φ.toOpenPartialHomeomorph.trans c, by simpa [φ] using hyc,
-      fun z hz ↦ by simpa [φ] using hcB (φ z) (by simpa using hz)⟩
+    IsManifoldBoundaryPair (Subtype.val ⁻¹' Y : Set Z) (Subtype.val ⁻¹' B) n :=
+  h.preimage_isEmbedding IsEmbedding.subtypeVal (by rwa [Subtype.range_val])
+
+/-- **Manifolds with boundary are invariant under homeomorphisms.** The preimage of a manifold
+with boundary `(Y, B)` of dimension `n` under a homeomorphism `φ` is a manifold with boundary
+`(φ⁻¹(Y), φ⁻¹(B))` of the same dimension. -/
+theorem IsManifoldBoundaryPair.preimage_homeomorph {X' : Type*} [TopologicalSpace X']
+    {Y B : Set X'} {n : ℤ} (h : IsManifoldBoundaryPair Y B n) (φ : X ≃ₜ X') :
+    IsManifoldBoundaryPair (φ ⁻¹' Y) (φ ⁻¹' B) n :=
+  h.preimage_isEmbedding φ.isEmbedding (by simp)
 
 /-- The empty set is a manifold with empty boundary in every dimension. -/
 theorem isManifoldBoundaryPair_empty (n : ℤ) : IsManifoldBoundaryPair (∅ : Set X) ∅ n :=
@@ -347,6 +398,87 @@ theorem IsCellLike.restrictPreimage {dim : S → ℤ} (h : IsCellLike σ dim) (h
 end RestrictPreimage
 
 end CellLike
+
+/-! ### Products -/
+
+section Prod
+
+variable {X₁ X₂ : Type*} [TopologicalSpace X₁] [TopologicalSpace X₂]
+
+open OpenPartialHomeomorph in
+/-- **Products of manifolds with boundary.** If `(Y₁, B₁)` is a topological manifold with
+boundary of dimension `n₁` in `X₁` and `(Y₂, B₂)` one of dimension `n₂` in `X₂`, then
+`(Y₁ × Y₂, B₁ × Y₂ ∪ Y₁ × B₂)` is a topological manifold with boundary of dimension `n₁ + n₂` in
+`X₁ × X₂`. At a point of the corner `B₁ × B₂` the two half-space charts combine into a half-space
+chart by `TauCeti.euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph`, which carries the union of
+the two boundary faces onto the boundary hyperplane. -/
+theorem IsManifoldBoundaryPair.prod {Y₁ B₁ : Set X₁} {Y₂ B₂ : Set X₂} {n₁ n₂ : ℤ}
+    (h₁ : IsManifoldBoundaryPair Y₁ B₁ n₁) (h₂ : IsManifoldBoundaryPair Y₂ B₂ n₂) :
+    IsManifoldBoundaryPair (Y₁ ×ˢ Y₂) (B₁ ×ˢ Y₂ ∪ Y₁ ×ˢ B₂) (n₁ + n₂) := by
+  refine ⟨union_subset (prod_mono h₁.1 subset_rfl) (prod_mono subset_rfl h₂.1), fun y hy ↦ ?_⟩
+  rcases h₁.2 y.1 hy.1 with ⟨m₁, hm₁, c₁, hc₁, hB₁⟩ | ⟨m₁, hm₁, c₁, hc₁, hB₁⟩ <;>
+  rcases h₂.2 y.2 hy.2 with ⟨m₂, hm₂, c₂, hc₂, hB₂⟩ | ⟨m₂, hm₂, c₂, hc₂, hB₂⟩
+  · -- Two Euclidean charts: the product chart misses the boundary.
+    refine Or.inl ⟨m₁ + m₂, by push_cast; omega,
+      (c₁.subtypeProd c₂).transHomeomorph
+        (EuclideanSpace.finAddEquivProd.symm.toHomeomorph : _ ≃ₜ EuclideanSpace ℝ (Fin (m₁ + m₂))),
+      by simp [hc₁, hc₂], fun z hz hzB ↦ ?_⟩
+    obtain ⟨hz₁, hz₂⟩ := (mem_subtypeProd_source c₁ c₂).1 hz
+    rcases hzB with ⟨hzB, -⟩ | ⟨-, hzB⟩
+    exacts [hB₁ _ hz₁ hzB, hB₂ _ hz₂ hzB]
+  · -- A Euclidean chart and a half-space chart: the boundary is that of the second factor.
+    refine Or.inr ⟨m₁ + m₂, by push_cast; omega,
+      (c₁.subtypeProd c₂).transHomeomorph (euclideanSpaceProdEuclideanHalfSpaceHomeomorph m₁ m₂),
+      by simp [hc₁, hc₂], fun z hz ↦ ?_⟩
+    obtain ⟨hz₁, hz₂⟩ := (mem_subtypeProd_source c₁ c₂).1 hz
+    simp [euclideanSpaceProdEuclideanHalfSpaceHomeomorph_apply_zero, ← hB₂ _ hz₂, hB₁ _ hz₁,
+      z.property.1, z.property.2]
+  · -- A half-space chart and a Euclidean chart: the boundary is that of the first factor.
+    refine Or.inr ⟨m₁ + m₂, by push_cast; omega,
+      (c₁.subtypeProd c₂).transHomeomorph (euclideanHalfSpaceProdEuclideanSpaceHomeomorph m₁ m₂),
+      by simp [hc₁, hc₂], fun z hz ↦ ?_⟩
+    obtain ⟨hz₁, hz₂⟩ := (mem_subtypeProd_source c₁ c₂).1 hz
+    simp [euclideanHalfSpaceProdEuclideanSpaceHomeomorph_apply_zero, ← hB₁ _ hz₁, hB₂ _ hz₂,
+      z.property.1, z.property.2]
+  · -- Two half-space charts: the corner is smoothed, and the boundary is the union of the faces.
+    refine Or.inr ⟨m₁ + m₂ + 1, by push_cast; omega,
+      (c₁.subtypeProd c₂).transHomeomorph
+        (euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph m₁ m₂),
+      by simp [hc₁, hc₂], fun z hz ↦ ?_⟩
+    obtain ⟨hz₁, hz₂⟩ := (mem_subtypeProd_source c₁ c₂).1 hz
+    simp [← hB₁ _ hz₁, ← hB₂ _ hz₂, z.property.1, z.property.2]
+
+variable {S₁ S₂ : Type*} [Preorder S₁] [Preorder S₂] {σ₁ : X₁ → S₁} {σ₂ : X₂ → S₂}
+
+/-- The product of stratifications `σ₁` of `X₁` by `S₁` and `σ₂` of `X₂` by `S₂` is a
+stratification of `X₁ × X₂` by `S₁ × S₂`: its closed stratum of `(s₁, s₂)` is
+`X₁^≤s₁ × X₂^≤s₂`. -/
+theorem IsStratification.prodMap (h₁ : IsStratification σ₁) (h₂ : IsStratification σ₂) :
+    IsStratification (Prod.map σ₁ σ₂) := fun s ↦ by
+  rw [Iic_prod_eq, preimage_prod_map_prod]
+  exact (h₁ s.1).prod (h₂ s.2)
+
+/-- **Products of cell-like stratifications.** If `σ₁` is cell-like on `U₁` for `dim₁` and `σ₂`
+is cell-like on `U₂` for `dim₂`, then the product stratification of `X₁ × X₂` by `S₁ × S₂` is
+cell-like on `U₁ × U₂` for the dimensions `dim₁ s₁ + dim₂ s₂`: the closed stratum of `(s₁, s₂)`
+is the product of the closed strata, with boundary the union of the products of each closed
+stratum with the boundary of the other. -/
+theorem IsCellLikeOn.prodMap {U₁ : Set X₁} {U₂ : Set X₂} {dim₁ : S₁ → ℤ} {dim₂ : S₂ → ℤ}
+    (h₁ : IsCellLikeOn σ₁ U₁ dim₁) (h₂ : IsCellLikeOn σ₂ U₂ dim₂) :
+    IsCellLikeOn (Prod.map σ₁ σ₂) (U₁ ×ˢ U₂) fun s ↦ dim₁ s.1 + dim₂ s.2 := fun s ↦ by
+  simp only [Iic_prod_eq, Iio_prod_eq, preimage_union, preimage_prod_map_prod,
+    inter_union_distrib_left, prod_inter_prod]
+  exact (h₁ s.1).prod (h₂ s.2)
+
+/-- **Products of cell-like stratifications.** The product of cell-like stratifications `σ₁` of
+`X₁` and `σ₂` of `X₂` is a cell-like stratification of `X₁ × X₂` by `S₁ × S₂`, for the dimensions
+`dim₁ s₁ + dim₂ s₂`. -/
+theorem IsCellLike.prodMap {dim₁ : S₁ → ℤ} {dim₂ : S₂ → ℤ} (h₁ : IsCellLike σ₁ dim₁)
+    (h₂ : IsCellLike σ₂ dim₂) : IsCellLike (Prod.map σ₁ σ₂) fun s ↦ dim₁ s.1 + dim₂ s.2 :=
+  ⟨h₁.isStratification.prodMap h₂.isStratification, by
+    simpa using h₁.isCellLikeOn_univ.prodMap h₂.isCellLikeOn_univ⟩
+
+end Prod
 
 /-! ### The interval -/
 

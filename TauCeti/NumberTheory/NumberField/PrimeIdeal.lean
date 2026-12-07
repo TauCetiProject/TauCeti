@@ -17,7 +17,7 @@ import Mathlib.RingTheory.KrullDimension.Basic
 import Mathlib.RingTheory.RamificationInertia.Basic
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.RamificationInertia.Inert
-import TauCeti.RingTheory.Ideal.Span
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Prime ideals of rings of integers
@@ -193,6 +193,14 @@ theorem map_asIdeal_heightOneSpectrumPrimesOverFinset :
     Function.Embedding.subtype_apply]
   exact heightOneSpectrumOfLiesOver_asIdeal p q.val
 
+/-- Counting primes above `p` as ideals agrees with counting them as height-one primes. -/
+@[simp]
+theorem card_heightOneSpectrumPrimesOverFinset_eq_ncard :
+    (heightOneSpectrumPrimesOverFinset K p).card =
+      ((span {(p : ℤ)}).primesOver (𝓞 K)).ncard := by
+  rw [← coe_primesOverFinset (span_singleton_natCast_ne_bot hp.out.ne_zero),
+    Set.ncard_coe_finset, ← map_asIdeal_heightOneSpectrumPrimesOverFinset, Finset.card_map]
+
 /-- A height-one prime `P` belongs to `heightOneSpectrumPrimesOverFinset K p` iff
 `(p : 𝓞 K) ∈ P.asIdeal`. -/
 @[simp]
@@ -277,6 +285,14 @@ theorem card_primesOverFinset_le_finrank {p : Ideal ℤ} [p.IsMaximal] :
           (Ideal.inertiaDeg_pos q.val ℤ).ne')
     _ = Module.finrank ℤ (𝓞 K) := Ideal.sum_ramification_inertia_eq_finrank p (𝓞 K)
     _ = Module.finrank ℚ K := _root_.NumberField.RingOfIntegers.rank K
+
+/-- At most `[K : ℚ]` height-one primes lie above a rational prime. -/
+theorem card_heightOneSpectrumPrimesOverFinset_le_finrank {p : ℕ} [Fact p.Prime] :
+    (heightOneSpectrumPrimesOverFinset K p).card ≤ Module.finrank ℚ K := by
+  have hcard := congrArg Finset.card (map_asIdeal_heightOneSpectrumPrimesOverFinset (K := K)
+    (p := p))
+  rw [Finset.card_map] at hcard
+  exact hcard.trans_le card_primesOverFinset_le_finrank
 
 /-- **An unramified rational prime is the product of the primes above it.** If every prime `P` of
 `𝓞 K` above the rational prime `p` is unramified, then `p` generates the squarefree product of

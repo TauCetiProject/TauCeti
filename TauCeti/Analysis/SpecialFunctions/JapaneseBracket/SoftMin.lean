@@ -8,9 +8,10 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Analysis.Calculus.FDeriv.Norm
-import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Exp
 
 /-!
@@ -46,6 +47,20 @@ at most `|c|` everywhere (`TauCeti.norm_fderiv_exp_mul_softMinDist_le`) and arbi
 (`TauCeti.exists_pos_forall_norm_fderiv_softMinDist_le`). Such weights measure exponential decay
 away from a finite configuration of points that may spread apart, for instance away from the
 zeros of a plane vortex uniformly over its moduli space.
+
+All its higher derivatives are bounded too, by constants depending only on `b` and the order, not
+on `s` (`TauCeti.exists_forall_norm_iteratedFDeriv_softMinDist_le`). The derivative of `Φ` is
+`∑ p_a dρ_a`, where `ρ_a = √(b + ‖· - a‖²)` has bounded derivatives of every positive order
+(`TauCeti.exists_forall_norm_iteratedFDeriv_sqrt_add_norm_sub_sq_le`) and the weights
+`p_a = exp (Φ - ρ_a)` sum to one; by Faà di Bruno's formula each derivative of `p_a` is `p_a` times
+a quantity controlled by lower derivatives of `Φ` and `ρ_a`, so an induction on the order closes
+with no dependence on the number or position of the points. Hence the weight `exp (c Φ)` commutes
+with first-order differential operators up to multiplication by coefficients with bounded
+derivatives of every order, as weighted elliptic estimates need.
+
+Since the two weights are comparable, a weighted `Lᵖ` bound for `exp (c · infDist z s)` passes to
+the smooth weight `exp (c Φ)` at the cost of the factor `exp (|c| (√b + log m))²` for sets of at
+most `m` points (`TauCeti.eLpNorm_exp_mul_softMinDist_smul_le`).
 -/
 
 public section
@@ -55,6 +70,7 @@ noncomputable section
 namespace TauCeti
 
 open Metric
+open scoped ContDiff
 
 variable {E : Type*} [NormedAddCommGroup E] {b L : ℝ} {s : Finset E} {z a : E}
 
@@ -81,6 +97,14 @@ theorem softMinDist_singleton (b : ℝ) (a z : E) : softMinDist b {a} z = √(b 
 private theorem sum_exp_pos (hs : s.Nonempty) :
     0 < ∑ a ∈ s, Real.exp (-√(b + ‖z - a‖ ^ 2)) :=
   Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) hs
+
+/-- The soft minimum is continuous for every `b`; for `b > 0` it is even smooth
+(`contDiff_softMinDist`). -/
+theorem continuous_softMinDist (b : ℝ) (s : Finset E) : Continuous (softMinDist b s) := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simpa [funext fun z : E ↦ softMinDist_empty b z] using continuous_const (y := (0 : ℝ))
+  rw [funext (softMinDist_def b s)]
+  exact (Continuous.log (by fun_prop) fun t ↦ (sum_exp_pos hs).ne').neg
 
 /-- The weight `exp (Φ(z) - √(b + ‖z - a‖²))` of a center `a` is its exponential
 `exp (-√(b + ‖z - a‖²))` divided by the sum inside `softMinDist`. -/
@@ -143,8 +167,7 @@ theorem softMinDist_le_infDist_add_sqrt :
     (Finset.coe_nonempty.2 hs) z
   refine (softMinDist_le_sqrt (Finset.mem_coe.1 ha)).trans ?_
   rw [hd, dist_eq_norm]
-  calc √(b + ‖z - a‖ ^ 2) ≤ √b + √(‖z - a‖ ^ 2) := Real.sqrt_add_le_add_sqrt b _
-    _ = ‖z - a‖ + √b := by rw [Real.sqrt_sq (norm_nonneg _), add_comm]
+  exact sqrt_add_norm_sub_sq_le_norm_sub_add_sqrt b a z
 
 /-- The soft minimum of the regularized distances to a set of at most `m` points is within
 `√b + log m` of the distance to the set. -/
@@ -171,6 +194,62 @@ theorem le_norm_sub_of_sqrt_add_le_softMinDist {r : ℝ} (h : √b + r ≤ softM
   rw [dist_eq_norm] at h₂
   linarith
 
+/-- Where the soft minimum over a set `s` of at most `m` points differs from `√b + r` by more than
+`r + log m`, every point of `s` is at distance at least `r`. -/
+theorem le_norm_sub_of_lt_abs_softMinDist_sub {m : ℕ} (hs : s.card ≤ m) {r : ℝ}
+    (h : r + Real.log m < |softMinDist b s z - (√b + r)|) (ha : a ∈ s) : r ≤ ‖z - a‖ := by
+  rcases lt_or_ge r 0 with hr | hr
+  · exact hr.le.trans (norm_nonneg _)
+  have hne : s.Nonempty := ⟨a, ha⟩
+  have h₁ := sqrt_sub_log_card_le_softMinDist (b := b) (z := z) hne
+  have hk : Real.log s.card ≤ Real.log m :=
+    Real.log_le_log (by exact_mod_cast hne.card_pos) (by exact_mod_cast hs)
+  have hlm : 0 ≤ Real.log m := Real.log_natCast_nonneg m
+  refine le_norm_sub_of_sqrt_add_le_softMinDist (b := b) ?_ ha
+  rcases lt_abs.1 h with h | h <;> linarith
+
+/-! ### Weighted norms -/
+
+section Weighted
+
+open MeasureTheory
+open scoped NNReal ENNReal
+
+variable [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E}
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- **From weights by the distance to weights by the soft minimum.** Let `s` be a set of at most
+`m` points and `b ≥ 0`. If `‖exp(c d_s) g‖_p ≤ K ‖exp(c d_s) f‖_p` for the distance `d_s` to `s`,
+then the same bound holds for the weight `exp(c Φ)`, `Φ = softMinDist b s`, with the
+constant `exp(|c| (√b + log m))² K`, since `|Φ - d_s| ≤ √b + log m`. Either side may be
+infinite. -/
+theorem eLpNorm_exp_mul_softMinDist_smul_le (hb : 0 ≤ b) {m : ℕ} (hs : s.card ≤ m) {c : ℝ}
+    {K : ℝ≥0} {f g : E → F} (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g μ)
+    {p : ℝ≥0∞}
+    (h : eLpNorm (fun z ↦ Real.exp (c * infDist z (s : Set E)) • g z) p μ ≤
+      K * eLpNorm (fun z ↦ Real.exp (c * infDist z (s : Set E)) • f z) p μ) :
+    eLpNorm (fun z ↦ Real.exp (c * softMinDist b s z) • g z) p μ ≤
+      (Real.toNNReal (Real.exp (|c| * (√b + Real.log m))) ^ 2 * K : ℝ≥0) *
+        eLpNorm (fun z ↦ Real.exp (c * softMinDist b s z) • f z) p μ := by
+  have hcmp := abs_softMinDist_sub_infDist_le hb hs
+  calc _ ≤ ENNReal.ofReal (Real.exp (|c| * (√b + Real.log m))) *
+        eLpNorm (fun z ↦ Real.exp (c * infDist z (s : Set E)) • g z) p μ :=
+        eLpNorm_exp_mul_smul_le_of_abs_sub_le
+          (continuous_softMinDist b s).aestronglyMeasurable hg hcmp p
+    _ ≤ ENNReal.ofReal (Real.exp (|c| * (√b + Real.log m))) * (K *
+        (ENNReal.ofReal (Real.exp (|c| * (√b + Real.log m))) *
+          eLpNorm (fun z ↦ Real.exp (c * softMinDist b s z) • f z) p μ)) := by
+        gcongr
+        refine h.trans ?_
+        gcongr
+        exact eLpNorm_exp_mul_smul_le_of_abs_sub_le (continuous_infDist_pt _).aestronglyMeasurable
+          hf (fun z ↦ by rw [abs_sub_comm]; exact hcmp z) p
+    _ = _ := by
+        simp only [ENNReal.ofReal, ENNReal.coe_mul, ENNReal.coe_pow]
+        ring
+
+end Weighted
+
 /-! ### The derivative -/
 
 variable [InnerProductSpace ℝ E]
@@ -189,8 +268,7 @@ theorem contDiff_softMinDist (hb : 0 < b) (s : Finset E) {n : WithTop ℕ∞} :
   rcases s.eq_empty_or_nonempty with rfl | hs
   · simpa [funext fun z : E ↦ softMinDist_empty b z] using contDiff_const (c := (0 : ℝ))
   have hS : ContDiff ℝ n fun t : E ↦ ∑ a ∈ s, Real.exp (-√(b + ‖t - a‖ ^ 2)) :=
-    ContDiff.sum fun a _ ↦ ((contDiff_const.add
-      ((contDiff_id.sub contDiff_const).norm_sq ℝ)).sqrt fun t ↦ by positivity).neg.exp
+    ContDiff.sum fun a _ ↦ (contDiff_sqrt_add_norm_sub_sq hb a).neg.exp
   exact (hS.log fun t ↦ (sum_exp_pos hs).ne').neg
 
 /-- **The derivative of the soft minimum.** It is the convex combination of the derivatives
@@ -322,5 +400,114 @@ theorem norm_fderiv_exp_mul_softMinDist_sq_le (hb : 0 < b) (s : Finset E) (c : �
       c ^ 2 * Real.exp (c * softMinDist b s z) ^ 2 := by
   simpa only [mul_pow, sq_abs] using
     pow_le_pow_left₀ (norm_nonneg _) (norm_fderiv_exp_mul_softMinDist_le hb s c z) 2
+
+/-! ### Higher derivatives -/
+
+/-- The derivative of the soft minimum is `∑ p_a dρ_a`, where `ρ_a = √(b + ‖· - a‖²)` are the
+regularized distances and `p_a = exp (Φ - ρ_a)` their weights. -/
+private theorem fderiv_softMinDist (hb : 0 < b) (s : Finset E) :
+    fderiv ℝ (softMinDist b s) = fun z ↦ ∑ a ∈ s,
+      Real.exp (softMinDist b s z - √(b + ‖z - a‖ ^ 2)) •
+        fderiv ℝ (fun t ↦ √(b + ‖t - a‖ ^ 2)) z := by
+  funext z
+  rw [(hasFDerivAt_softMinDist hb s z).fderiv]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [(hasFDerivAt_sqrt_add_norm_sub_sq (by positivity : b + ‖z - a‖ ^ 2 ≠ 0)).fderiv]
+
+/-- The weights `p_a = exp (Φ - ρ_a)` in the derivative of the soft minimum: if the derivatives of
+`Φ - ρ_a` of orders `1` through `i` at `z` are bounded by the powers `D ^ j`, then the `i`-th
+derivative of `p_a` at `z` is at most `i! p_a(z) D ^ i`, by Faà di Bruno's formula, since every
+derivative of `exp` is `exp`. -/
+private theorem norm_iteratedFDeriv_exp_softMinDist_sub_le (hb : 0 < b) (s : Finset E) (a z : E)
+    {i : ℕ} {D : ℝ}
+    (hD : ∀ j, 1 ≤ j → j ≤ i →
+      ‖iteratedFDeriv ℝ j (fun t ↦ softMinDist b s t - √(b + ‖t - a‖ ^ 2)) z‖ ≤ D ^ j) :
+    ‖iteratedFDeriv ℝ i (fun t ↦ Real.exp (softMinDist b s t - √(b + ‖t - a‖ ^ 2))) z‖ ≤
+      i.factorial * Real.exp (softMinDist b s z - √(b + ‖z - a‖ ^ 2)) * D ^ i :=
+  norm_iteratedFDeriv_comp_le (g := Real.exp) Real.contDiff_exp
+    ((contDiff_softMinDist hb s).sub (contDiff_sqrt_add_norm_sub_sq hb a))
+    (by exact_mod_cast le_top) z (fun j _ ↦ by
+      rw [norm_iteratedFDeriv_eq_norm_iteratedDeriv, iteratedDeriv_eq_iterate,
+        Real.iter_deriv_exp, Real.norm_of_nonneg (Real.exp_pos _).le]) hD
+
+/-- One term `p_a dρ_a` of the derivative of the soft minimum, by the Leibniz rule: if the
+derivatives of `Φ` of orders `1` through `n` at `z` are at most `C` and those of `ρ_a` of orders
+`1` through `n + 1` at most `M`, then the `n`-th derivative of `p_a dρ_a` at `z` is at most
+`p_a(z) 2ⁿ n! Dⁿ M` with `D = max (C + M) 1`. -/
+private theorem norm_iteratedFDeriv_exp_softMinDist_sub_smul_le (hb : 0 < b) (s : Finset E)
+    (a z : E) {n : ℕ} {C M : ℝ}
+    (hC : ∀ j, 1 ≤ j → j ≤ n → ‖iteratedFDeriv ℝ j (softMinDist b s) z‖ ≤ C)
+    (hM : ∀ j, 1 ≤ j → j ≤ n + 1 →
+      ‖iteratedFDeriv ℝ j (fun t : E ↦ √(b + ‖t - a‖ ^ 2)) z‖ ≤ M) :
+    ‖iteratedFDeriv ℝ n (fun t ↦ Real.exp (softMinDist b s t - √(b + ‖t - a‖ ^ 2)) •
+        fderiv ℝ (fun t ↦ √(b + ‖t - a‖ ^ 2)) t) z‖ ≤
+      Real.exp (softMinDist b s z - √(b + ‖z - a‖ ^ 2)) *
+        (2 ^ n * n.factorial * max (C + M) 1 ^ n * M) := by
+  set D := max (C + M) 1
+  have hD1 : 1 ≤ D := le_max_right _ _
+  set p := Real.exp (softMinDist b s z - √(b + ‖z - a‖ ^ 2))
+  have hρ : ContDiff ℝ ∞ fun t : E ↦ √(b + ‖t - a‖ ^ 2) := contDiff_sqrt_add_norm_sub_sq hb a
+  refine (norm_iteratedFDeriv_smul_le ((contDiff_softMinDist hb s).sub hρ).exp
+    (hρ.fderiv_right (m := ∞) le_rfl) z (by exact_mod_cast le_top)).trans ?_
+  calc ∑ i ∈ Finset.range (n + 1), (n.choose i : ℝ) *
+        ‖iteratedFDeriv ℝ i (fun t ↦ Real.exp (softMinDist b s t - √(b + ‖t - a‖ ^ 2))) z‖ *
+        ‖iteratedFDeriv ℝ (n - i) (fderiv ℝ fun t : E ↦ √(b + ‖t - a‖ ^ 2)) z‖
+      ≤ ∑ i ∈ Finset.range (n + 1), (n.choose i : ℝ) * (n.factorial * p * D ^ n) * M := by
+        refine Finset.sum_le_sum fun i hi ↦ ?_
+        have hin : i ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+        -- The derivatives of `Φ - ρ_a` of orders `1` through `i` are at most `D ≤ Dʲ`.
+        have hpi := norm_iteratedFDeriv_exp_softMinDist_sub_le hb s a z (i := i) (D := D)
+          fun j hj hji ↦ by
+            rw [← Pi.sub_def, iteratedFDeriv_sub_apply (contDiff_softMinDist hb s).contDiffAt
+                (contDiff_sqrt_add_norm_sub_sq hb a).contDiffAt]
+            calc _ ≤ ‖iteratedFDeriv ℝ j (softMinDist b s) z‖ +
+                  ‖iteratedFDeriv ℝ j (fun t : E ↦ √(b + ‖t - a‖ ^ 2)) z‖ := norm_sub_le _ _
+              _ ≤ C + M := add_le_add (hC j hj (hji.trans hin)) (hM j hj (by omega))
+              _ ≤ D := le_max_left _ _
+              _ ≤ D ^ j := le_self_pow₀ hD1 (by omega)
+        gcongr
+        · calc ‖iteratedFDeriv ℝ i _ z‖ ≤ i.factorial * p * D ^ i := hpi
+            _ ≤ n.factorial * p * D ^ n := by gcongr
+        · rw [norm_iteratedFDeriv_fderiv]
+          exact hM _ (by omega) (by omega)
+    _ = p * (2 ^ n * n.factorial * D ^ n * M) := by
+        rw [← Finset.sum_mul, ← Finset.sum_mul, ← Nat.cast_sum, Nat.sum_range_choose]
+        push_cast
+        ring
+
+/-- **The soft minimum has bounded derivatives, uniformly in the set.** For `b > 0` and every order
+`n`, the derivatives of `softMinDist b s` of orders `1` through `n` are bounded by one constant,
+for every finite set `s`, however many points it has and wherever they lie. -/
+theorem exists_forall_norm_iteratedFDeriv_softMinDist_le (hb : 0 < b) (n : ℕ) :
+    ∃ C, ∀ (s : Finset E) (z : E) (j : ℕ), 1 ≤ j → j ≤ n →
+      ‖iteratedFDeriv ℝ j (softMinDist b s) z‖ ≤ C := by
+  induction n with
+  | zero => exact ⟨0, fun s z j hj hj0 ↦ by omega⟩
+  | succ n ih =>
+  obtain ⟨C, hC⟩ := ih
+  obtain ⟨M, hM⟩ := exists_forall_norm_iteratedFDeriv_sqrt_add_norm_sub_sq_le (E := E) hb (n + 1)
+  set K := 2 ^ n * n.factorial * max (C + M) 1 ^ n * M
+  refine ⟨max C K, fun s z j hj hjn ↦ ?_⟩
+  rcases Nat.lt_or_eq_of_le hjn with hjn | rfl
+  · exact (hC s z j hj (by omega)).trans (le_max_left _ _)
+  refine le_trans ?_ (le_max_right _ _)
+  have hK : 0 ≤ K := by
+    have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM z z 1 le_rfl (by omega))
+    positivity
+  -- `D^(n+1) Φ = D^n (∑ p_a dρ_a)`, each term is at most `p_a K`, and the `p_a` sum to one.
+  rw [← norm_iteratedFDeriv_fderiv, fderiv_softMinDist hb s,
+    iteratedFDeriv_sum (f := fun a t ↦ Real.exp (softMinDist b s t - √(b + ‖t - a‖ ^ 2)) •
+      fderiv ℝ (fun t ↦ √(b + ‖t - a‖ ^ 2)) t) fun a _ ↦
+      (((contDiff_softMinDist hb s).sub (contDiff_sqrt_add_norm_sub_sq hb a)).exp.smul
+        ((contDiff_sqrt_add_norm_sub_sq hb a).fderiv_right (m := ∞) le_rfl)).of_le
+        (by exact_mod_cast le_top),
+    Finset.sum_apply]
+  refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun a _ ↦
+    norm_iteratedFDeriv_exp_softMinDist_sub_smul_le hb s a z (fun j hj hjn ↦ hC s z j hj hjn)
+      (fun j hj hjn ↦ hM a z j hj hjn)).trans ?_)
+  rw [← Finset.sum_mul]
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simpa using hK
+  rw [sum_exp_softMinDist_sub_sqrt hs b z, one_mul]
 
 end TauCeti

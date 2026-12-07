@@ -13,6 +13,7 @@ public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Car
 public import TauCeti.Geometry.Lie.Exponential.Matrix.SpecialLinear
 public import TauCeti.Geometry.Manifold.Instances.Unitary
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.TraceZero
+public import TauCeti.Topology.Algebra.Star.Unitary
 import TauCeti.Analysis.Matrix.Polar.Deformation
 import TauCeti.Analysis.Calculus.ContDiff.Star
 import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
@@ -53,6 +54,12 @@ under conjugate transpose and contains the whole line `exp (t X)` once it contai
   `Matrix.GeneralLinearGroup.coe_cartanHomeomorph_symm_apply_snd`: the map and its inverse, whose
   factors are the unitary polar factor `g.polarUnitary` and the logarithm `log √(gᴴ g)` of the
   positive polar factor, written `cfc Real.log`.
+* `Matrix.GeneralLinearGroup.unitaryCartanHomeomorph`: the same decomposition with its compact
+  factor the unitary subgroup of `GL n 𝕜`, on which `g ↦ (gᴴ)⁻¹` sends `k * exp X` to
+  `k * (exp X)⁻¹` (`Matrix.GeneralLinearGroup.starInv_mul_unitaryCartanHomeomorph`). Its inverse
+  has the same factors `g.polarUnitary` and `log √(gᴴ g)`
+  (`Matrix.GeneralLinearGroup.val_unitaryCartanHomeomorph_symm_apply_fst`,
+  `Matrix.GeneralLinearGroup.coe_unitaryCartanHomeomorph_symm_apply_snd`).
 * `Matrix.GeneralLinearGroup.cartanDiffeomorph`: the global real smooth diffeomorphism with
   the native unitary-group manifold structure, with `cartanDiffeomorph_toHomeomorph`,
   `val_cartanDiffeomorph_apply`, `cartanDiffeomorph_symm_apply_fst` and
@@ -118,6 +125,64 @@ theorem coe_cartanHomeomorph_symm_apply_snd (g : GL n 𝕜) :
   -- `CFC.log` is `cfc Real.log`; it is only defined for normed algebras, and matrices carry a
   -- norm only in the `ℓ²` operator norm scope, so the statement uses `cfc Real.log` directly.
   exact TauCeti.coe_cartanHomeomorph_symm_apply_snd g
+
+/-! ### The Cartan decomposition with the unitary subgroup -/
+
+variable (n 𝕜) in
+/-- The Cartan decomposition `(k, X) ↦ k * exp X` of `GL n 𝕜`, with its compact factor the unitary
+subgroup of `GL n 𝕜`. -/
+def unitaryCartanHomeomorph :
+    unitarySubgroup (GL n 𝕜) × selfAdjoint (Matrix n n 𝕜) ≃ₜ GL n 𝕜 :=
+  ((TauCeti.unitarySubgroupUnitsContinuousMulEquiv (Matrix n n 𝕜)).toHomeomorph.prodCongr
+    (Homeomorph.refl _)).trans (cartanHomeomorph n 𝕜)
+
+/-- The Cartan decomposition sends `(k, X)` to `k * exp X`. -/
+@[simp]
+theorem val_unitaryCartanHomeomorph_apply
+    (p : unitarySubgroup (GL n 𝕜) × selfAdjoint (Matrix n n 𝕜)) :
+    (unitaryCartanHomeomorph n 𝕜 p : Matrix n n 𝕜) =
+      ((p.1 : GL n 𝕜) : Matrix n n 𝕜) * NormedSpace.exp (p.2 : Matrix n n 𝕜) := by
+  rw [unitaryCartanHomeomorph, Homeomorph.trans_apply, val_cartanHomeomorph_apply]
+  congr 1
+  exact (congrArg Subtype.val (TauCeti.unitarySubgroupUnitsContinuousMulEquiv_apply p.1)).trans
+    (unitarySubgroupUnitsEquiv_apply_coe _)
+
+/-- The unitary coordinate of `g` in the Cartan decomposition is its polar unitary factor. -/
+@[simp]
+theorem val_unitaryCartanHomeomorph_symm_apply_fst (g : GL n 𝕜) :
+    ((((unitaryCartanHomeomorph n 𝕜).symm g).1 : GL n 𝕜) : Matrix n n 𝕜) = g.polarUnitary := by
+  simp [unitaryCartanHomeomorph, ContinuousMulEquiv.symm_toHomeomorph,
+    TauCeti.unitarySubgroupUnitsContinuousMulEquiv_symm_apply]
+
+/-- The Hermitian coordinate of `g` in the Cartan decomposition is the logarithm of `√(gᴴ g)`. -/
+@[simp]
+theorem coe_unitaryCartanHomeomorph_symm_apply_snd (g : GL n 𝕜) :
+    (((unitaryCartanHomeomorph n 𝕜).symm g).2 : Matrix n n 𝕜) =
+      cfc Real.log (CFC.sqrt (star (g : Matrix n n 𝕜) * g)) := by
+  simp [unitaryCartanHomeomorph]
+
+/-- The Cartan decomposition is `k` times its value at `(1, X)`. -/
+theorem unitaryCartanHomeomorph_apply_eq_mul
+    (p : unitarySubgroup (GL n 𝕜) × selfAdjoint (Matrix n n 𝕜)) :
+    unitaryCartanHomeomorph n 𝕜 p =
+      p.1 * unitaryCartanHomeomorph n 𝕜 (1, p.2) := by
+  apply Units.ext
+  simp only [val_unitaryCartanHomeomorph_apply, Units.val_mul, OneMemClass.coe_one,
+    Units.val_one, one_mul]
+
+/-- The Cartan involution `g ↦ (gᴴ)⁻¹` sends `k * exp X` to `k * (exp X)⁻¹`. -/
+theorem starInv_mul_unitaryCartanHomeomorph (k : unitarySubgroup (GL n 𝕜))
+    (X : selfAdjoint (Matrix n n 𝕜)) :
+    TauCeti.starInv (GL n 𝕜) (k * unitaryCartanHomeomorph n 𝕜 (1, X)) =
+      k * (unitaryCartanHomeomorph n 𝕜 (1, X))⁻¹ := by
+  have hk : TauCeti.starInv (GL n 𝕜) k = k :=
+    (TauCeti.mem_unitarySubgroup_iff_starInv_eq _).1 k.property
+  have he : star (unitaryCartanHomeomorph n 𝕜 (1, X)) = unitaryCartanHomeomorph n 𝕜 (1, X) := by
+    apply Units.ext
+    simp only [Units.coe_star, val_unitaryCartanHomeomorph_apply, OneMemClass.coe_one,
+      Units.val_one, one_mul]
+    exact (Matrix.IsHermitian.exp X.property).eq
+  rw [map_mul, hk, TauCeti.starInv_apply, he]
 
 section Smooth
 

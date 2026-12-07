@@ -188,8 +188,8 @@ private theorem gradient_w1pMotion_ae
     (W1p.gradient (W1p.compAffineIsometryEquivL g (U := ⊤) (V := ⊤) (p := 2) rfl (y k)))
   filter_upwards [ae_all_iff.2 hs, ae_all_iff.2 fun i ↦ ae_all_iff.2 (hc i),
     ae_all_iff.2 fun k ↦ W1p.gradient_compAffineIsometryEquivL_ae g rfl (y k)] with z h₁ h₂ h₃ i
-  rw [w1pMotion_apply, W1p.gradient_sum]
-  simp only [W1p.gradient_smul]
+  rw [w1pMotion_apply, map_sum]
+  simp only [map_smul]
   rw [h₁ i]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [h₂ i k, Pi.smul_apply, h₃ k]

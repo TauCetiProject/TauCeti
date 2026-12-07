@@ -10,7 +10,10 @@ public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Opens
 import TauCeti.Geometry.Manifold.VectorBundle.MaximalAtlas
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
+import TauCeti.Topology.FiberBundle.Separation
 
 /-!
 # The sheaf of holomorphic sections of a holomorphic vector bundle
@@ -37,12 +40,16 @@ vector spaces has exactly this underlying presheaf of types, which gives its she
   model coordinate identify native bundle sections with native holomorphic functions inside
   its base set; this commutes with restriction and makes no integrability assertion.
 
+* `TauCeti.holomorphicSectionSheaf.contMDiff_mk_iff_extendSection`: analyticity of a section over
+  an open set, read through its extension by zero `TauCeti.extendSectionByZero`.
 * `TauCeti.holomorphicBundleSections`: the holomorphic sections of `V` over an open set, as a
   complex subspace of all sections.
 * `TauCeti.holomorphicBundleSections.topEquivContMDiffSection`: global holomorphic sections
   identified with native analytic sections, preserving their values in the original fibres.
 * `TauCeti.holomorphicSectionSheaf`: the sheaf of holomorphic sections, as a
   `TopCat.Sheaf (ModuleCat.{max u v} ℂ)`.
+* `TauCeti.holomorphicSectionSheaf.sectionEval`: evaluation of the sections over an open set at
+  one of its points, a linear map to the fibre.
 * `TauCeti.holomorphicSectionSheaf.homOfLinearMap`: the sheaf morphism induced by a fibrewise
   linear map whose total-space map is analytic.
 * `TauCeti.holomorphicSectionSheaf.isoOfLinearEquiv`: the sheaf isomorphism induced by an
@@ -57,9 +64,18 @@ vector spaces has exactly this underlying presheaf of types, which gives its she
 
 * `TauCeti.holomorphicSectionSheaf.existsUnique_gluing`: holomorphic sections that agree on
   overlaps glue uniquely; restriction is `TauCeti.holomorphicSectionSheaf.map_apply`.
+  `TauCeti.holomorphicSectionSheaf.exists_gluing_of_le` restricts the glued section to any open
+  set covered by the family.
+* `TauCeti.holomorphicSectionSheaf.eq_of_forall_ne`: over a base without isolated points,
+  sections over an open set that agree off one point are equal.
+* `Bundle.Trivialization.sectionEval_surjective`: in a holomorphic frame, sections over an open
+  set in the frame domain take every value in each fibre.
 * `TauCeti.holomorphicSectionSheaf.sum_hom_app_apply` and
   `TauCeti.holomorphicSectionSheaf.comp_hom_app_apply`: finite sums and composites of morphisms of
   sheaves of holomorphic sections act pointwise on values.
+* `TauCeti.holomorphicSectionSheaf.sectionEval_surjective_iff_of_linearEquiv`: isomorphic
+  holomorphic vector bundles have sections taking every value at the same points; a bundle whose
+  global sections take every value at every point is globally generated.
 * `TauCeti.holomorphicSectionSheaf.prodBiconeIsBilimit`: the sheaf of sections of a direct sum
   `V₁ ×ᵇ V₂` is the biproduct of the two sheaves of sections.
 * `TauCeti.holomorphicSectionSheaf.prodIso`: the resulting isomorphism with `⊞`. Finite direct
@@ -73,7 +89,7 @@ vector spaces has exactly this underlying presheaf of types, which gives its she
 public noncomputable section
 
 open Bundle CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 universe u v
 
@@ -111,47 +127,39 @@ theorem holomorphicSectionLocalPredicate_pred {U : Opens (TopCat.of X)} (s : (x 
 
 variable [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V]
 
-/-- Extension by zero of a section over an open set, used to apply Mathlib's lemmas about
-sections defined on all of `X`. -/
-private def extendSection {U : Opens X} (s : (x : U) → V x) : (x : X) → V x :=
-  open Classical in fun x ↦ if h : x ∈ U then s ⟨x, h⟩ else 0
+namespace holomorphicSectionSheaf
 
-omit [NormedAddCommGroup F] [NormedSpace ℂ F] [TopologicalSpace (TotalSpace F V)]
-  [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V] in
-private theorem mk_extendSection {U : Opens X} (s : (x : U) → V x) :
-    (fun x : U ↦ TotalSpace.mk' F (x : X) (s x)) =
-      fun x : U ↦ TotalSpace.mk' F (x : X) (extendSection V s x) := by
-  funext x
-  simp [extendSection, x.property]
+variable {I F V}
 
 omit [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V] in
 /-- A section over an open set is analytic exactly when its extension by zero is analytic at
 every point of the open set. -/
-private theorem contMDiff_mk_iff {U : Opens X} (s : (x : U) → V x) :
+theorem contMDiff_mk_iff_extendSection {U : Opens X} (s : (x : U) → V x) :
     ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : U ↦ TotalSpace.mk' F (x : X) (s x)) ↔
       ∀ x : U, ContMDiffAt I (I.prod 𝓘(ℂ, F)) ω
-        (fun y : X ↦ TotalSpace.mk' F y (extendSection V s y)) x := by
-  rw [mk_extendSection]
-  exact forall_congr' fun x ↦
-    contMDiffAt_subtype_iff (f := fun y : X ↦ TotalSpace.mk' F y (extendSection V s y))
+        (fun y : X ↦ TotalSpace.mk' F y (extendSectionByZero s y)) x :=
+  forall_congr' (contMDiffAt_mk_subtype_iff_extendSectionByZero s)
 
+end holomorphicSectionSheaf
+
+open holomorphicSectionSheaf in
 /-- The holomorphic sections of `V` over an open set `U`, as a complex subspace of all sections:
 those whose bundled map into the total space is complex analytic. -/
 def holomorphicBundleSections (U : Opens X) : Submodule ℂ ((x : U) → V x) where
   carrier := {s | ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : U ↦ TotalSpace.mk' F (x : X) (s x))}
   zero_mem' := (contMDiff_zeroSection ℂ V).comp contMDiff_subtypeVal
   add_mem' {s t} hs ht := by
-    refine (contMDiff_mk_iff I F V _).2 fun x ↦ ?_
-    refine (((contMDiff_mk_iff I F V s).1 hs x).add_section
-      ((contMDiff_mk_iff I F V t).1 ht x)).congr_of_eventuallyEq ?_
+    refine (contMDiff_mk_iff_extendSection _).2 fun x ↦ ?_
+    refine (((contMDiff_mk_iff_extendSection s).1 hs x).add_section
+      ((contMDiff_mk_iff_extendSection t).1 ht x)).congr_of_eventuallyEq ?_
     filter_upwards [U.isOpen.mem_nhds x.property] with y (hy : y ∈ U)
-    simp [extendSection, hy]
+    simp [extendSectionByZero_of_mem _ hy]
   smul_mem' c s hs := by
-    refine (contMDiff_mk_iff I F V _).2 fun x ↦ ?_
-    refine (((contMDiff_mk_iff I F V s).1 hs x).const_smul_section (a := c)).congr_of_eventuallyEq
-      ?_
+    refine (contMDiff_mk_iff_extendSection _).2 fun x ↦ ?_
+    refine (((contMDiff_mk_iff_extendSection s).1 hs x).const_smul_section
+      (a := c)).congr_of_eventuallyEq ?_
     filter_upwards [U.isOpen.mem_nhds x.property] with y (hy : y ∈ U)
-    simp [extendSection, hy]
+    simp [extendSectionByZero_of_mem _ hy]
 
 namespace holomorphicBundleSections
 
@@ -233,6 +241,25 @@ theorem contMDiff {U : (Opens (TopCat.of X))ᵒᵖ} (s : (holomorphicSectionShea
     ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : ↥(unop U) ↦ TotalSpace.mk' F (x : X) (s x)) :=
   s.property
 
+/-- Over a base without isolated points, two sections of the sheaf over an open set that agree
+off a point are equal. This is the sheaf analogue of `ContMDiffSection.eq_of_forall_ne`; both
+apply `Bundle.apply_eq_of_eventually_nhdsNE`, here to the extensions by zero. -/
+theorem eq_of_forall_ne [PerfectSpace X] {U : (Opens (TopCat.of X))ᵒᵖ}
+    {s t : (holomorphicSectionSheaf I F V).obj.obj U} {x : X}
+    (h : ∀ z : ↥(unop U), (z : X) ≠ x → s z = t z) : s = t := by
+  refine ext fun z ↦ ?_
+  by_cases hzx : (z : X) = x
+  · have hev : ∀ᶠ y in 𝓝[≠] (z : X),
+        extendSectionByZero (toFun I F V s) y = extendSectionByZero (toFun I F V t) y := by
+      filter_upwards [nhdsWithin_le_nhds ((unop U).isOpen.mem_nhds z.property),
+        self_mem_nhdsWithin] with y hyU hy
+      rw [extendSectionByZero_of_mem _ hyU, extendSectionByZero_of_mem _ hyU]
+      exact h ⟨y, hyU⟩ fun hyx ↦ hy (hyx.trans hzx.symm)
+    simpa only [extendSectionByZero_apply_coe] using Bundle.apply_eq_of_eventually_nhdsNE
+      ((contMDiff_mk_iff_extendSection _).1 (contMDiff s) z).continuousAt
+      ((contMDiff_mk_iff_extendSection _).1 (contMDiff t) z).continuousAt hev
+  · exact h z hzx
+
 /-- A section of `V` over `U` whose bundled map is complex analytic, as a section of the sheaf. -/
 def ofContMDiff {U : Opens X} (s : (x : U) → V x)
     (hs : ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : U ↦ TotalSpace.mk' F (x : X) (s x))) :
@@ -243,6 +270,12 @@ def ofContMDiff {U : Opens X} (s : (x : U) → V x)
 theorem ofContMDiff_apply {U : Opens X} (s : (x : U) → V x)
     (hs : ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : U ↦ TotalSpace.mk' F (x : X) (s x))) (x : U) :
     ofContMDiff s hs x = s x := (rfl)
+
+/-- The underlying section of `ofContMDiff s hs` is `s`. -/
+@[simp]
+theorem coe_ofContMDiff {U : Opens X} (s : (x : U) → V x)
+    (hs : ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : U ↦ TotalSpace.mk' F (x : X) (s x))) :
+    ⇑(ofContMDiff s hs) = s := (rfl)
 
 @[simp]
 theorem zero_apply {U : (Opens (TopCat.of X))ᵒᵖ} (x : ↥(unop U)) :
@@ -285,6 +318,33 @@ theorem existsUnique_gluing {ι : Type*} (U : ι → Opens X)
   obtain ⟨t, ht, hu⟩ := (holomorphicSectionSheaf I F V).existsUnique_gluing U s hc
   refine ⟨t, fun i x ↦ congrArg (fun r ↦ toFun I F V r x) (ht i), fun t' ht' ↦ hu t' ?_⟩
   exact fun i ↦ ext fun x ↦ ht' i x
+
+/-- **Gluing over a covered open set.** Holomorphic sections over the members of a family of open
+sets that agree on all overlaps glue to a holomorphic section over any open set `W` covered by the
+family, agreeing with each member of the family on its part of `W`. -/
+theorem exists_gluing_of_le {ι : Type*} (U : ι → Opens X)
+    (s : ∀ i, (holomorphicSectionSheaf I F V).obj.obj (op (U i)))
+    (h : ∀ i j (x : X) (hi : x ∈ U i) (hj : x ∈ U j), s i ⟨x, hi⟩ = s j ⟨x, hj⟩)
+    {W : Opens X} (hW : W ≤ iSup U) :
+    ∃ t : (holomorphicSectionSheaf I F V).obj.obj (op W),
+      ∀ i (x : X) (hxW : x ∈ W) (hx : x ∈ U i), t ⟨x, hxW⟩ = s i ⟨x, hx⟩ := by
+  obtain ⟨t, ht, -⟩ := existsUnique_gluing U s h
+  exact ⟨(holomorphicSectionSheaf I F V).obj.map (homOfLE hW).op t, fun i x _ hx ↦
+    (map_apply _ t _).trans (ht i ⟨x, hx⟩)⟩
+
+variable (I F V) in
+/-- Evaluation of holomorphic sections of `V` over an open set `U` at a point `x ∈ U`, as a linear
+map to the fibre `V x`. -/
+def sectionEval (U : Opens X) (x : X) (hx : x ∈ U) :
+    (holomorphicSectionSheaf I F V).obj.obj (op U) →ₗ[ℂ] V x where
+  toFun s := s ⟨x, hx⟩
+  map_add' _ _ := add_apply _ _ _
+  map_smul' _ _ := smul_apply _ _ _
+
+@[simp]
+theorem sectionEval_apply (U : Opens X) (x : X) (hx : x ∈ U)
+    (s : (holomorphicSectionSheaf I F V).obj.obj (op U)) :
+    sectionEval I F V U x hx s = s ⟨x, hx⟩ := (rfl)
 
 section LocalCoordinates
 
@@ -370,6 +430,25 @@ theorem _root_.Bundle.Trivialization.holomorphicSectionLinearEquiv_restrict
     Trivialization.holomorphicSectionLinearEquiv_apply, map_apply]
 
 end LocalCoordinates
+
+/-- In a holomorphic frame, sections over any open in the frame domain take every value in
+each fibre. -/
+theorem _root_.Bundle.Trivialization.sectionEval_surjective [ContMDiffVectorBundle ω F V I]
+    (τ : Trivialization F (π F V)) [MemTrivializationAtlas τ] {U : Opens X}
+    (hU : (U : Set X) ⊆ τ.baseSet) (p : X) (hp : p ∈ U) :
+    Function.Surjective (sectionEval I F V U p hp) := by
+  intro v
+  let c := (τ ⟨p, v⟩).2
+  refine ⟨ofContMDiff (fun y ↦ τ.symm y c) ?_, ?_⟩
+  · intro y
+    rw [contMDiffAt_mk_subtype_iff _ (fun z ↦ τ.symm z c) (fun _ ↦ rfl)]
+    rw [τ.contMDiffAt_section_iff (hU y.property)]
+    refine (contMDiffAt_const (c := c)).congr_of_eventuallyEq ?_
+    filter_upwards [τ.open_baseSet.mem_nhds (hU y.property)] with z hz
+    rw [τ.apply_mk_symm hz]
+  · -- `rw` cannot see through the carrier `obj (op U)` to apply `ofContMDiff_apply`.
+    rw [sectionEval_apply]
+    exact (ofContMDiff_apply _ _ _).trans (τ.symm_apply_apply_mk (hU hp) v)
 
 variable {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁]
   {V₁ : X → Type v} [TopologicalSpace (TotalSpace F₁ V₁)] [∀ x, TopologicalSpace (V₁ x)]
@@ -518,6 +597,33 @@ theorem isoOfLinearEquiv_inv_app_apply (φ : ∀ x, V₁ x ≃ₗ[ℂ] V₂ x)
     {U : (Opens (TopCat.of X))ᵒᵖ} (s : (holomorphicSectionSheaf I F₂ V₂).obj.obj U)
     (x : ↥(unop U)) :
     (isoOfLinearEquiv φ hφ hφ').inv.hom.app U s x = (φ x).symm (s x) := (rfl)
+
+/-- If the sections of `V₁` over `U` take every value at `x`, and a fibrewise linear map
+`φ : V₁ → V₂` with analytic total-space map is onto at `x`, then the sections of `V₂` over `U`
+take every value at `x`. -/
+theorem sectionEval_surjective_of_homOfLinearMap (φ : ∀ x, V₁ x →ₗ[ℂ] V₂ x)
+    (hφ : ContMDiff (I.prod 𝓘(ℂ, F₁)) (I.prod 𝓘(ℂ, F₂)) ω
+      (fun v : TotalSpace F₁ V₁ ↦ TotalSpace.mk' F₂ v.proj (φ v.proj v.snd)))
+    {U : Opens X} {x : X} (hx : x ∈ U) (hφx : Function.Surjective (φ x))
+    (h : Function.Surjective (sectionEval I F₁ V₁ U x hx)) :
+    Function.Surjective (sectionEval I F₂ V₂ U x hx) := by
+  intro w
+  obtain ⟨v, rfl⟩ := hφx w
+  obtain ⟨s, rfl⟩ := h v
+  exact ⟨(homOfLinearMap φ hφ).hom.app (op U) s, homOfLinearMap_app_apply φ hφ s ⟨x, hx⟩⟩
+
+/-- Isomorphic holomorphic vector bundles have sections taking every value at the same points. -/
+theorem sectionEval_surjective_iff_of_linearEquiv (φ : ∀ x, V₁ x ≃ₗ[ℂ] V₂ x)
+    (hφ : ContMDiff (I.prod 𝓘(ℂ, F₁)) (I.prod 𝓘(ℂ, F₂)) ω
+      (fun v : TotalSpace F₁ V₁ ↦ TotalSpace.mk' F₂ v.proj (φ v.proj v.snd)))
+    (hφ' : ContMDiff (I.prod 𝓘(ℂ, F₂)) (I.prod 𝓘(ℂ, F₁)) ω
+      (fun v : TotalSpace F₂ V₂ ↦ TotalSpace.mk' F₁ v.proj ((φ v.proj).symm v.snd)))
+    {U : Opens X} {x : X} (hx : x ∈ U) :
+    Function.Surjective (sectionEval I F₁ V₁ U x hx) ↔
+      Function.Surjective (sectionEval I F₂ V₂ U x hx) :=
+  ⟨sectionEval_surjective_of_homOfLinearMap (fun x ↦ (φ x).toLinearMap) hφ hx (φ x).surjective,
+    sectionEval_surjective_of_homOfLinearMap (fun x ↦ (φ x).symm.toLinearMap) hφ' hx
+      (φ x).symm.surjective⟩
 
 /-! ### The trivial line bundle -/
 

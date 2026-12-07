@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.Witten
-public import TauCeti.Geometry.Manifold.Riemannian.Codifferential
+public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Symbol
+public import TauCeti.Geometry.Manifold.DifferentialForm.Tensoriality
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.DeRham.DegreeZero
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Divergence.Basic
 
@@ -56,9 +59,16 @@ smooth functions (`TauCeti.wittenHessianTerm_funSMulₗ`), since the first-order
 the Leibniz rules for `d` and `d^*` cancel. On functions it is multiplication by `Δf`
 (`TauCeti.wittenHessianTerm_ofFunction`) and on top-degree forms multiplication by `-Δf`
 (`TauCeti.wittenHessianTerm_apply_top`). For `f = x²` on the line these are the harmonic
-oscillators `-∂² + 4 t² x² - 2 t` on functions and `-∂² + 4 t² x² + 2 t` on one-forms. In an
-orthonormal frame `(eᵢ)` the Hessian term is classically `∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_(eⱼ)]`;
-that frame formula is not proved here.
+oscillators `-∂² + 4 t² x² - 2 t` on functions and `-∂² + 4 t² x² + 2 t` on one-forms. Being
+linear over smooth functions, the Hessian term acts pointwise (on a Hausdorff manifold): there is
+an endomorphism `K_f(x)` of the alternating `k`-forms on the tangent space at each point `x`
+(`TauCeti.wittenHessianEnd`) with `(K_f α)(x) = K_f(x) (α(x))`
+(`TauCeti.wittenHessianTerm_apply_eq_wittenHessianEnd`), so that in
+`(Δ_t α)(x) = (Δα)(x) + t K_f(x) (α(x)) + t² |df(x)|² α(x)` only the Hodge Laplacian involves
+derivatives of `α` (`TauCeti.wittenLaplacian_apply_eq_wittenHessianEnd`). It is multiplication by
+`(Δf)(x)` in degree `0` and by `-(Δf)(x)` in the top degree (`TauCeti.wittenHessianEnd_zero`,
+`TauCeti.wittenHessianEnd_top`). In an orthonormal frame `(eᵢ)` the Hessian term is classically
+`∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_(eⱼ)]`; that frame formula is not proved here.
 
 This file proves the formal properties of `Δ_t` on smooth forms. Since `Δ_t` is the Laplacian
 `TauCeti.SmoothForm.laplacian` of the pair `(d_t, d_t^*)`, they follow, exactly as for the Hodge
@@ -82,6 +92,8 @@ The Hilbert-space realization of `Δ_t` as a self-adjoint operator and its spect
 * `TauCeti.wittenCodifferential`: the Witten codifferential `d_t^* = e^{t f} d^* e^{-t f}`.
 * `TauCeti.wittenLaplacian`: the Witten Laplacian `Δ_t = d_t^* d_t + d_t d_t^*`.
 * `TauCeti.wittenHessianTerm`: the Hessian term `K_f`, the coefficient of `t` in `Δ_t`.
+* `TauCeti.wittenHessianEnd`: the Hessian term at a point, an endomorphism of the alternating forms
+  on the tangent space there.
 
 ## Main results
 
@@ -97,6 +109,11 @@ The Hilbert-space realization of `Δ_t` as a self-adjoint operator and its spect
 * `TauCeti.wittenHessianTerm_funSMulₗ`: the Hessian term is linear over smooth functions.
 * `TauCeti.wittenHessianTerm_ofFunction`, `TauCeti.wittenHessianTerm_apply_top`: on functions the
   Hessian term is multiplication by `Δf`, and on top-degree forms by `-Δf`.
+* `TauCeti.wittenHessianTerm_apply_eq_wittenHessianEnd`,
+  `TauCeti.wittenLaplacian_apply_eq_wittenHessianEnd`: the Hessian term acts pointwise, and
+  Witten's expansion with the pointwise Hessian term.
+* `TauCeti.wittenHessianEnd_zero`, `TauCeti.wittenHessianEnd_top`: in degree `0` and in the top
+  degree the Hessian term at `x` is multiplication by `(Δf)(x)` and by `-(Δf)(x)`.
 * `TauCeti.integralTopForm_inner_wittenCodifferential_wittenExtDerivₗ`,
   `TauCeti.integralTopForm_inner_wittenExtDerivₗ_wittenCodifferential`: Green's formulas for
   `d_t^* d_t` and `d_t d_t^*`.
@@ -372,7 +389,7 @@ theorem wittenCodifferential_eq_add_smul_gradInteriorₗ (o : Manifold.Orientati
   have h1 := ContMDiffMap.expMul_mul_expMul_neg f t
   simp only [ContMDiffMap.expMul_apply] at h1
   have he := LinearMap.congr_fun (expSMulEquiv_eq_funSMulₗ (k := k + 1) f (-t)) β
-  rw [LinearEquiv.coe_coe] at he
+  rw [LinearEquiv.coe_toLinearMap] at he
   rw [wittenCodifferential_def, he, SmoothForm.codifferential_funSMulₗ]
   apply Subtype.ext
   funext x
@@ -551,6 +568,69 @@ theorem wittenHessianTerm_apply_top (o : Manifold.Orientation I M (Fin m)) (f : 
       SmoothForm.ofFunction_apply_zero]
   conv_lhs => rw [hα, wittenHessianTerm_funSMulₗ, SmoothForm.coe_funSMulₗ]
   rw [hK, hΔ0, neg_neg, hα, SmoothForm.coe_funSMulₗ, hvol, smul_comm]
+
+/-! ### The Hessian term at a point -/
+
+section Pointwise
+
+variable [T2Space M]
+
+/-- **The Hessian term at a point**: the endomorphism of the alternating `k`-forms on the tangent
+space at `x` by which the Hessian term `K_f` (`TauCeti.wittenHessianTerm`) acts at `x`,
+`(K_f α)(x) = K_f(x) (α(x))` (`TauCeti.wittenHessianTerm_apply_eq_wittenHessianEnd`). It exists
+because `K_f` is linear over smooth functions (`TauCeti.wittenHessianTerm_funSMulₗ`), and it is
+the only linear map with this property (`TauCeti.SmoothForm.fiberMap_eq_of_forall`). Classically it
+is `∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_(eⱼ)]` in an orthonormal basis `(eᵢ)` of the tangent space
+at `x`; that formula is not proved here. -/
+def wittenHessianEnd (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (hkl : k + l = m)
+    (x : M) : (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) →ₗ[ℝ] (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) :=
+  SmoothForm.fiberMap x (wittenHessianTerm o f hkl) (wittenHessianTerm_funSMulₗ o f hkl)
+
+/-- **The Hessian term acts pointwise**: `(K_f α)(x) = K_f(x) (α(x))`, so `(K_f α)(x)` only
+depends on the value of `α` at `x`. -/
+theorem wittenHessianTerm_apply_eq_wittenHessianEnd (o : Manifold.Orientation I M (Fin m))
+    (f : C^∞⟮I, M; ℝ⟯) (hkl : k + l = m) (α : SmoothForm I M ℝ k) (x : M) :
+    (wittenHessianTerm o f hkl α).val x = wittenHessianEnd o f hkl x (α.val x) :=
+  SmoothForm.apply_eq_fiberMap (wittenHessianTerm_funSMulₗ o f hkl) α x
+
+/-- **Witten's formula with a pointwise Hessian term**:
+`(Δ_t α)(x) = (Δα)(x) + t K_f(x) (α(x)) + t² |df(x)|² α(x)`. Only the Hodge Laplacian `Δα` involves
+derivatives of `α`; the other two terms are endomorphisms of the fibre at `x` applied to `α(x)`. -/
+theorem wittenLaplacian_apply_eq_wittenHessianEnd (o : Manifold.Orientation I M (Fin m))
+    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + l = m) (α : SmoothForm I M ℝ k) (x : M) :
+    (wittenLaplacian o f t hkl α).val x =
+      (SmoothForm.hodgeLaplacian o hkl α).val x + t • wittenHessianEnd o f hkl x (α.val x) +
+        (t ^ 2 * ‖Manifold.mgradient I f x‖ ^ 2) • α.val x := by
+  rw [wittenLaplacian_apply, wittenHessianTerm_apply_eq_wittenHessianEnd]
+
+/-- **In degree `0` the Hessian term at a point is multiplication by `(Δf)(x)`**, for the Hodge
+Laplacian `Δf = d^* df` of `f`. -/
+theorem wittenHessianEnd_zero (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯)
+    (hl : 0 + l = m) (x : M) :
+    wittenHessianEnd o f hl x =
+      ((SmoothForm.hodgeLaplacian o hl (SmoothForm.ofFunction f)).val x 0) • LinearMap.id := by
+  refine SmoothForm.fiberMap_eq_smul_id_of_forall _ fun α ↦ ?_
+  -- A smooth `0`-form is the `0`-form of a function `g`, and `K_f g = (Δf) g`.
+  set g : C^∞⟮I, M; ℝ⟯ := ⟨_, α.contMDiff_apply_zero⟩
+  have hα : α = SmoothForm.ofFunction g := SmoothForm.eq_ofFunction α
+  refine ContinuousAlternatingMap.ext fun v ↦ ?_
+  rw [Subsingleton.elim v 0]
+  conv_lhs => rw [hα, wittenHessianTerm_ofFunction, SmoothForm.coe_funSMulₗ]
+  -- `g x` is `α(x)` at the empty tuple, by `ContMDiffMap.coeFn_mk`.
+  have hg : g x = α.val x 0 := congrFun (ContMDiffMap.coeFn_mk _ α.contMDiff_apply_zero) x
+  simp only [smul_apply, smul_eq_mul, hg, mul_comm]
+
+/-- **In the top degree the Hessian term at a point is multiplication by `-(Δf)(x)`**, for the
+Hodge Laplacian `Δf = -div grad f` of `f`. -/
+theorem wittenHessianEnd_top (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯)
+    (hkl : k + 0 = m) (x : M) :
+    wittenHessianEnd o f hkl x =
+      (-(SmoothForm.hodgeLaplacian o (zero_add m) (SmoothForm.ofFunction f)).val x 0) •
+        LinearMap.id :=
+  SmoothForm.fiberMap_eq_smul_id_of_forall _ fun α ↦
+    wittenHessianTerm_apply_top o f hkl (zero_add m) α x
+
+end Pointwise
 
 /-! ### Green's formulas -/
 

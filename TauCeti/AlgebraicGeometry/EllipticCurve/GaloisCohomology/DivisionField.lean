@@ -273,8 +273,6 @@ the Galois group of the finite extension `K(E[m]) / K` and `E(Kˢ)[m]` are finit
 theorem finite_ker_explicitRes1_divisionField [W.IsElliptic] [NeZero m] :
     Finite (explicitRes1 (AbsoluteGaloisGroup K) (W.TorsionCoeff m)
       (W.divisionField m).fixingSubgroup).ker :=
-  have : (W.divisionField m).fixingSubgroup.FiniteIndex :=
-    ⟨by rw [← IntermediateField.finrank_eq_fixingSubgroup_index]; exact Module.finrank_pos.ne'⟩
   finite_ker_explicitRes1 _ _ _
 
 end WeierstrassCurve

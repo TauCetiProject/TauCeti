@@ -166,8 +166,9 @@ theorem nonempty_linearEquiv_tensor_cohomology_pullback (R' : Type u) [CommRing 
   have := (hP (n + 1)).2
   obtain ⟨e⟩ := hPX n
   obtain ⟨e'⟩ := hPY R' Y g H n
-  obtain ⟨e''⟩ := P.nonempty_linearEquiv_tensor_homology (CochainComplex.prev ℤ n)
-    (CochainComplex.next ℤ n) (isLocallyConstant_finrank_homology_extendScalars M P hPY h) R'
+  let e'' := LinearEquiv.ofBijective _ (P.homologyBaseChange_bijective_of_isLocallyConstant
+    (CochainComplex.prev ℤ n) (CochainComplex.next ℤ n)
+    (isLocallyConstant_finrank_homology_extendScalars M P hPY h) R')
   exact ⟨(LinearEquiv.baseChange R R' _ _ e).symm ≪≫ₗ e'' ≪≫ₗ e'⟩
 
 omit h in
@@ -193,9 +194,10 @@ theorem nonempty_linearEquiv_tensor_cohomology_pullback_of_succ
   have := (hP ((n + 1 : ℕ) + 1 : ℤ)).2
   obtain ⟨e⟩ := hPX n
   obtain ⟨e'⟩ := hPY R' Y g H n
-  obtain ⟨e''⟩ := P.nonempty_linearEquiv_tensor_homology_prev (i := (n : ℤ)) (by simp)
-    (CochainComplex.next ℤ _) (isLocallyConstant_finrank_homology_extendScalars M P hPY h)
-    (CochainComplex.prev ℤ n) (by simp) R'
+  let e'' := LinearEquiv.ofBijective _
+    (P.homologyBaseChange_bijective_prev_of_isLocallyConstant (i := (n : ℤ)) (by simp)
+      (CochainComplex.next ℤ _) (isLocallyConstant_finrank_homology_extendScalars M P hPY h)
+      (CochainComplex.prev ℤ n) (by simp) R')
   exact ⟨(LinearEquiv.baseChange R R' _ _ e).symm ≪≫ₗ e'' ≪≫ₗ e'⟩
 
 omit h in
@@ -458,7 +460,7 @@ private lemma bijective_cohomologyBaseChange_zero_of_sectionsPullbackExtend
         rw [smul_tmul', smul_eq_mul, mul_one], _root_.map_smul, _root_.map_smul]
       congr 1
       apply eY.injective
-      rw [LinearEquiv.coe_coe, cohomologyBaseChange_tmul, one_smul]
+      rw [LinearEquiv.coe_toLinearMap, cohomologyBaseChange_tmul, one_smul]
       have hφ := extendRestrictScalarsAdj_homEquiv_sectionsPullbackExtend_app_hom_apply
         H.toCommSq M (op ⊤) (eX x)
       rw [ModuleCat.extendRestrictScalarsAdj_homEquiv_apply] at hφ
