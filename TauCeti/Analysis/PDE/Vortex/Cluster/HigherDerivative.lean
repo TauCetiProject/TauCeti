@@ -95,8 +95,7 @@ variable {y : ℂ → EuclideanSpace ℝ (Fin 4)}
 /-- The section of a smooth field is `Cⁿ` for every finite order `n`. -/
 private theorem contDiff_sectionValue_of_contDiff_top {n : ℕ} (hy : ContDiff ℝ ∞ y) :
     ContDiff ℝ n (sectionValue y) :=
-  (contDiff_sectionValue (contDiff_euclidean.1 hy 2) (contDiff_euclidean.1 hy 3)).of_le
-    (by exact_mod_cast le_top)
+  contDiff_sectionValue_of_contDiff (hy.of_le (by exact_mod_cast le_top))
 
 /-- If the derivatives of order `1` to `n` of the section `α` of a `C²` vortex with `|α| → 1` at
 infinity are at most `B` everywhere, its derivatives of order at most `n` are at most `max 1 B`,
@@ -106,11 +105,9 @@ private theorem norm_iteratedFDeriv_sectionValue_le_max_one {n : ℕ} {B : ℝ} 
     (hylim : Tendsto (fun z ↦ 4 * (y z 2 ^ 2 + y z 3 ^ 2)) (cocompact ℂ) (𝓝 1))
     (hB : ∀ j, 1 ≤ j → j ≤ n → ∀ z, ‖iteratedFDeriv ℝ j (sectionValue y) z‖ ≤ B) (z : ℂ)
     (p : ℕ) (hp : p ≤ n) :
-    ‖iteratedFDeriv ℝ p (sectionValue y) z‖ ≤ max 1 B := by
-  rcases p with _ | p
-  · rw [norm_iteratedFDeriv_zero]
-    exact (norm_sectionValue_le_one hy hysol hylim z).trans (le_max_left 1 B)
-  · exact (hB (p + 1) (by omega) hp z).trans (le_max_right 1 B)
+    ‖iteratedFDeriv ℝ p (sectionValue y) z‖ ≤ max 1 B :=
+  (TauCeti.norm_iteratedFDeriv_le_max_of_norm_le (norm_sectionValue_le_one hy hysol hylim z)
+    (fun j h1 hj ↦ hB j h1 hj z) hp).trans_eq (max_comm B 1)
 
 /-- If the derivatives of order `1` to `n` of the section `α` of a smooth vortex with `|α| → 1` at
 infinity are at most `B` everywhere, those of `|α|²` of order at most `n` are at most
