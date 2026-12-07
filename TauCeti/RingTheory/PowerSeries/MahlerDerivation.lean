@@ -167,8 +167,10 @@ theorem mahlerDerivation_binomialSeries (r : S) :
   -- Act by `r` on coefficients first, then write both scalar actions through `algebraMap`.
   simp only [coeff_mahlerDerivation, binomialSeries_coeff, coeff_smul]
   simp only [Algebra.smul_def, mul_one]
-  have h := congrArg (algebraMap S R) (TauCeti.Ring.add_one_nsmul_choose_add_one r n)
-  rw [nsmul_eq_mul, map_mul, map_mul, map_sub, map_natCast] at h
+  have h := congrArg (algebraMap S R)
+    (_root_.Ring.choose_smul_choose r (n := n + 1) (k := n) (Nat.le_succ n))
+  rw [Nat.choose_succ_self_right, _root_.Ring.choose_one_right, Nat.add_sub_cancel_left,
+    nsmul_eq_mul, map_mul, map_mul, map_sub, map_natCast] at h
   push_cast at h
   linear_combination h
 

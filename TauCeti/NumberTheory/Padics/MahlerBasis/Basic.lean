@@ -61,7 +61,10 @@ theorem id_mul_mahler (n : ℕ) :
   refine ContinuousMap.ext fun x => ?_
   simp only [ContinuousMap.mul_apply, ContinuousMap.add_apply, ContinuousMap.smul_apply,
     ContinuousMap.id_apply, mahler_apply]
-  rw [Ring.add_one_nsmul_choose_add_one x n, nsmul_eq_mul]
+  have hrec := _root_.Ring.choose_smul_choose x (n := n + 1) (k := n) (Nat.le_succ n)
+  simp only [Nat.choose_succ_self_right, _root_.Ring.choose_one_right,
+    Nat.add_sub_cancel_left] at hrec
+  rw [hrec, nsmul_eq_mul]
   ring
 
 /-- `n !` times the Mahler function `x choose n` is the descending Pochhammer polynomial

@@ -45,7 +45,7 @@ example {x y : R} (hxy : Commute x y) :
       (4 : ℕ) • Ring.choose x 2 - (2 : ℕ) • (x * y) +
         Ring.choose y 2 + (3 : ℕ) • x := by
   have hchoose (a : R) : (2 : ℕ) • Ring.choose a 2 = a * (a - 1) := by
-    simpa using Ring.add_one_nsmul_choose_add_one a 1
+    simpa using _root_.Ring.choose_smul_choose a (n := 2) (k := 1) (by omega)
   let := BinomialRing.toHasUniqueDiv (R := R)
   apply nsmul_right_injective (by decide : (2 : ℕ) ≠ 0)
   simp only [smul_add, smul_sub]

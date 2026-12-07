@@ -395,7 +395,9 @@ theorem hasDerivAt_factorial_mul_choose_mul_cpow (α : ℂ) (i : ℕ) {x : ℝ} 
     (ofReal_mem_slitPlane.2 hx)).hasDerivAt.comp_ofReal).const_mul
     ((i.factorial : ℂ) * Ring.choose α i)
   convert h using 1
-  have hrec := Ring.add_one_nsmul_choose_add_one α i
+  have hrec := _root_.Ring.choose_smul_choose α (n := i + 1) (k := i) (Nat.le_succ i)
+  simp only [Nat.choose_succ_self_right, _root_.Ring.choose_one_right,
+    Nat.add_sub_cancel_left] at hrec
   rw [nsmul_eq_mul] at hrec
   push_cast at hrec ⊢
   have hexp : α - (i + 1) = α - i - 1 := by ring

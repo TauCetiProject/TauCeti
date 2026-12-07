@@ -461,7 +461,10 @@ private theorem sum_Ico_cpow_sub_eq_integral {α : ℂ} (hα : α ≠ -1) {p : �
     rw [h]
     ring
   -- The recursion `2p C(α, 2p) = C(α, 2p - 1) (α - (2p - 1))`.
-  have hrec := Ring.add_one_nsmul_choose_add_one α (2 * p - 1)
+  have hrec := _root_.Ring.choose_smul_choose α (n := 2 * p - 1 + 1)
+    (k := 2 * p - 1) (Nat.le_succ _)
+  simp only [Nat.choose_succ_self_right, _root_.Ring.choose_one_right,
+    Nat.add_sub_cancel_left] at hrec
   rw [nsmul_eq_mul, Nat.sub_add_cancel (by omega)] at hrec
   have h2p' : ((2 * p - 1 : ℕ) : ℂ) = (2 * p : ℕ) - 1 := by
     rw [Nat.cast_sub (by omega), Nat.cast_one]
@@ -511,8 +514,12 @@ private noncomputable def evenRemainder (α c : ℝ) (p : ℕ) : ℝ :=
 private theorem mul_choose_two_mul_add_one (α : ℝ) (m : ℕ) :
     ((2 * m + 1) * (2 * m + 2) : ℝ) * Ring.choose α (2 * (m + 1)) =
       Ring.choose α (2 * m) * ((α - 2 * m) * (α - (2 * m + 1))) := by
-  have hc1 := Ring.add_one_nsmul_choose_add_one α (2 * m)
-  have hc2 := Ring.add_one_nsmul_choose_add_one α (2 * m + 1)
+  have hc1 := _root_.Ring.choose_smul_choose α (n := 2 * m + 1) (k := 2 * m)
+    (Nat.le_succ _)
+  have hc2 := _root_.Ring.choose_smul_choose α (n := 2 * m + 1 + 1) (k := 2 * m + 1)
+    (Nat.le_succ _)
+  simp only [Nat.choose_succ_self_right, _root_.Ring.choose_one_right,
+    Nat.add_sub_cancel_left] at hc1 hc2
   rw [nsmul_eq_mul] at hc1 hc2
   have h2 : 2 * (m + 1) = 2 * m + 1 + 1 := by ring
   rw [h2]

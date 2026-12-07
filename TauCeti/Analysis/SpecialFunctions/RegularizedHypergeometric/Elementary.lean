@@ -69,11 +69,14 @@ private theorem choose_neg_two_mul_two_mul (a : ℂ) (k : ℕ) :
   | succ k ih =>
     have hrec := add_one_mul_mul_coeff_regularizedGaussHGFunSeries_add_one a (a + 1 / 2)
       (1 / 2) k
-    have h₁ := TauCeti.Ring.add_one_nsmul_choose_add_one (-2 * a) (2 * k)
-    have h₂ := TauCeti.Ring.add_one_nsmul_choose_add_one (-2 * a) (2 * k + 1)
+    have h₁ := Ring.choose_smul_choose (-2 * a) (n := 2 * k + 1) (k := 2 * k)
+      (Nat.le_succ _)
+    have h₂ := Ring.choose_smul_choose (-2 * a) (n := 2 * k + 1 + 1) (k := 2 * k + 1)
+      (Nat.le_succ _)
     have hk := add_one_mul_add_natCast_ne_zero (c := 1 / 2) (by norm_num) k
     rw [show 2 * (k + 1) = 2 * k + 2 by ring]
-    simp only [nsmul_eq_mul] at h₁ h₂
+    simp only [Nat.choose_succ_self_right, Ring.choose_one_right, Nat.add_sub_cancel_left,
+      nsmul_eq_mul] at h₁ h₂
     push_cast at hrec h₁ h₂ ⊢
     refine mul_left_cancel₀ (mul_ne_zero (two_ne_zero' ℂ) (mul_ne_zero (two_ne_zero' ℂ) hk)) ?_
     -- Two steps of the binomial recurrence against one step of the Gauss recurrence.
@@ -121,11 +124,14 @@ private theorem two_mul_choose_one_sub_two_mul_two_mul_add_one (a : ℂ) (k : �
   | succ k ih =>
     have hrec := add_one_mul_mul_coeff_regularizedGaussHGFunSeries_add_one a (a + 1 / 2)
       (3 / 2) k
-    have h₁ := TauCeti.Ring.add_one_nsmul_choose_add_one (1 - 2 * a) (2 * k + 1)
-    have h₂ := TauCeti.Ring.add_one_nsmul_choose_add_one (1 - 2 * a) (2 * k + 2)
+    have h₁ := Ring.choose_smul_choose (1 - 2 * a) (n := 2 * k + 1 + 1) (k := 2 * k + 1)
+      (Nat.le_succ _)
+    have h₂ := Ring.choose_smul_choose (1 - 2 * a) (n := 2 * k + 2 + 1) (k := 2 * k + 2)
+      (Nat.le_succ _)
     have hk := add_one_mul_add_natCast_ne_zero (c := 3 / 2) (by norm_num) k
     rw [show 2 * (k + 1) + 1 = 2 * k + 1 + 2 by ring]
-    simp only [nsmul_eq_mul] at h₁ h₂
+    simp only [Nat.choose_succ_self_right, Ring.choose_one_right, Nat.add_sub_cancel_left,
+      nsmul_eq_mul] at h₁ h₂
     push_cast at hrec h₁ h₂ ⊢
     refine mul_left_cancel₀ (mul_ne_zero (two_ne_zero' ℂ) (mul_ne_zero (two_ne_zero' ℂ) hk)) ?_
     -- Two steps of the binomial recurrence against one step of the Gauss recurrence.
