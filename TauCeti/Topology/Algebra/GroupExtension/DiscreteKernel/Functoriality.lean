@@ -109,18 +109,15 @@ noncomputable def map : TopologicalGroupExtension G N :=
 /-- **The canonical homomorphism from an extension to its pushout**, `X.E → (X.map f).E`: identify
 `X.E` with the twisted product of the factor set of its chosen section, by the inverse of
 `TauCeti.GroupExtension.factorSetToGroupExtensionEquiv`, and apply `f` to the `M`-coordinate
-(`TauCeti.FactorSet.mapExtension`). It is continuous
+(`TauCeti.GroupExtension.toFactorSetMapHom`). It is continuous
 (`TauCeti.TopologicalGroupExtension.continuous_mapHom`), covers the identity of `G`
 (`TauCeti.TopologicalGroupExtension.rightHom_mapHom`) and restricts to `f` on the kernels
 (`TauCeti.TopologicalGroupExtension.mapHom_inl`). -/
 noncomputable def mapHom : X.E →* (X.map f).E :=
-  ((GroupExtension.factorSet X.continuousSection X.continuousSection_one
-      X.inducesAction).mapExtension f).comp
-    (GroupExtension.factorSetToGroupExtensionEquiv X.continuousSection X.continuousSection_one
-      X.inducesAction).symm.toMulEquiv.toMonoidHom
+  GroupExtension.toFactorSetMapHom X.continuousSection X.continuousSection_one X.inducesAction f
 
--- The bodies of `map` and `mapHom` are visible only inside this module, so the two unfolding
--- lemmas that the properties of `mapHom` rewrite with are private to it.
+-- The body of `map` is visible only inside this module, so the unfolding lemma that the properties
+-- of `mapHom` rewrite with is private to it.
 
 private theorem map_toGroupExtension :
     (X.map f).toGroupExtension =
@@ -128,35 +125,26 @@ private theorem map_toGroupExtension :
         X.inducesAction).map f).groupExtension :=
   (rfl)
 
-private theorem mapHom_apply (x : X.E) :
-    X.mapHom f x = (GroupExtension.factorSet X.continuousSection X.continuousSection_one
-      X.inducesAction).mapExtension f
-        ((GroupExtension.factorSetToGroupExtensionEquiv X.continuousSection
-          X.continuousSection_one X.inducesAction).symm x) :=
-  (rfl)
-
 theorem continuous_mapHom : Continuous (X.mapHom f) :=
-  (FactorSet.continuous_mapExtension _ f continuous_of_discreteTopology).comp
+  ((FactorSet.continuous_mapExtension _ f continuous_of_discreteTopology).comp
     (GroupExtension.continuous_factorSetToGroupExtensionEquiv_symm X.isEmbedding_inl
       X.continuous_rightHom X.continuous_continuousSection X.continuousSection_one
-      X.inducesAction)
+      X.inducesAction)).congr
+    (congrFun (GroupExtension.coe_toFactorSetMapHom _ _ _ f).symm)
 
 /-- The canonical homomorphism to the pushout restricts to `f` on the kernels. -/
 @[simp]
 theorem mapHom_inl (m : M) :
     X.mapHom f (X.toGroupExtension.inl m) = (X.map f).toGroupExtension.inl (f m) := by
-  rw [mapHom_apply, GroupExtension.Equiv.map_inl, map_toGroupExtension,
-    FactorSet.groupExtension_inl, FactorSet.groupExtension_inl]
-  exact DFunLike.congr_fun (FactorSet.mapExtension_comp_inl _ f) m
+  rw [map_toGroupExtension, FactorSet.groupExtension_inl]
+  exact DFunLike.congr_fun (GroupExtension.toFactorSetMapHom_comp_inl _ _ _ f) m
 
 /-- The canonical homomorphism to the pushout covers the identity of `G`. -/
 @[simp]
 theorem rightHom_mapHom (x : X.E) :
     (X.map f).toGroupExtension.rightHom (X.mapHom f x) = X.toGroupExtension.rightHom x := by
-  rw [mapHom_apply, map_toGroupExtension, ← GroupExtension.Equiv.rightHom_map
-    (GroupExtension.factorSetToGroupExtensionEquiv X.continuousSection X.continuousSection_one
-      X.inducesAction).symm x, FactorSet.groupExtension_rightHom, FactorSet.groupExtension_rightHom]
-  exact DFunLike.congr_fun (FactorSet.rightHom_comp_mapExtension _ f) _
+  rw [map_toGroupExtension, FactorSet.groupExtension_rightHom]
+  exact DFunLike.congr_fun (GroupExtension.rightHom_comp_toFactorSetMapHom _ _ _ f) x
 
 theorem mapHom_comp_inl :
     (X.mapHom f).comp X.toGroupExtension.inl = (X.map f).toGroupExtension.inl.comp f.toMonoidHom :=
@@ -281,8 +269,8 @@ private theorem exists_section_of_continuous_monoidHom (Y : TopologicalGroupExte
     ((Y.isEmbedding_inl.continuous.comp hbc.inv).mul Y.continuous_continuousSection).congr
       fun h => (τ.gauge_apply _ h).symm,
     (τ.gauge_one_eq_one_iff Y.continuousSection_one _).2 (by simp [hb1]), fun h => ?_⟩
-  rw [GroupExtension.Section.gauge_apply, map_mul, ← MonoidHom.comp_apply ψ, hinl, map_inv, hb,
-    mul_inv_rev, inv_inv, inv_mul_cancel_right]
+  rw [GroupExtension.Section.gauge_apply, map_mul, ← MonoidHom.comp_apply ψ, hinl, map_inv, hb]
+  group
 
 variable [ContinuousSMul H M] (hφ : ∀ (h : H) (m : M), h • m = φ h • m)
 
@@ -302,18 +290,17 @@ noncomputable def comap : TopologicalGroupExtension H M :=
 /-- **The canonical homomorphism from the pullback to the extension**, `(X.comap φ hφ).E → X.E`:
 the homomorphism of twisted products `TauCeti.FactorSet.comapExtension` over `φ`, followed by the
 identification `TauCeti.GroupExtension.factorSetToGroupExtensionEquiv` of the twisted product of
-the factor set of the chosen section with `X.E`. It is continuous
+the factor set of the chosen section with `X.E` (`TauCeti.GroupExtension.ofFactorSetComapHom`).
+It is continuous
 (`TauCeti.TopologicalGroupExtension.continuous_comapHom`), covers `φ`
 (`TauCeti.TopologicalGroupExtension.rightHom_comapHom`) and is the identity on the kernels
 (`TauCeti.TopologicalGroupExtension.comapHom_inl`). -/
 noncomputable def comapHom : (X.comap φ hφ).E →* X.E :=
-  (GroupExtension.factorSetToGroupExtensionEquiv X.continuousSection X.continuousSection_one
-      X.inducesAction).toMulEquiv.toMonoidHom.comp
-    ((GroupExtension.factorSet X.continuousSection X.continuousSection_one
-      X.inducesAction).comapExtension (φ : H →* G) hφ)
+  GroupExtension.ofFactorSetComapHom X.continuousSection X.continuousSection_one X.inducesAction
+    (φ : H →* G) hφ
 
--- As for `map` and `mapHom`, the bodies of `comap` and `comapHom` are visible only inside this
--- module, so the two unfolding lemmas used below are private to it.
+-- As for `map`, the body of `comap` is visible only inside this module, so the unfolding lemma
+-- used below is private to it.
 
 private theorem comap_toGroupExtension :
     (X.comap φ hφ).toGroupExtension =
@@ -321,39 +308,27 @@ private theorem comap_toGroupExtension :
         X.inducesAction).comap (φ : H →* G) hφ).groupExtension :=
   (rfl)
 
-private theorem comapHom_apply (x : (X.comap φ hφ).E) :
-    X.comapHom φ hφ x = GroupExtension.factorSetToGroupExtensionEquiv X.continuousSection
-      X.continuousSection_one X.inducesAction
-        ((GroupExtension.factorSet X.continuousSection X.continuousSection_one
-          X.inducesAction).comapExtension (φ : H →* G) hφ x) :=
-  (rfl)
-
 theorem continuous_comapHom : Continuous (X.comapHom φ hφ) :=
-  (GroupExtension.continuous_factorSetToGroupExtensionEquiv X.isEmbedding_inl.continuous
+  ((GroupExtension.continuous_factorSetToGroupExtensionEquiv X.isEmbedding_inl.continuous
     X.continuous_continuousSection X.continuousSection_one X.inducesAction).comp
-    (FactorSet.continuous_comapExtension _ φ hφ)
+    (FactorSet.continuous_comapExtension _ φ hφ)).congr
+    (congrFun (GroupExtension.coe_ofFactorSetComapHom _ _ _ (φ : H →* G) hφ).symm)
 
 /-- The canonical homomorphism from the pullback is the identity on the kernels. -/
 @[simp]
 theorem comapHom_inl (m : M) :
     X.comapHom φ hφ ((X.comap φ hφ).toGroupExtension.inl m) = X.toGroupExtension.inl m := by
-  have h := DFunLike.congr_fun (FactorSet.comapExtension_comp_inl
-    (GroupExtension.factorSet X.continuousSection X.continuousSection_one X.inducesAction)
-    (φ : H →* G) hφ) m
-  rw [MonoidHom.comp_apply] at h
-  rw [comapHom_apply, comap_toGroupExtension, FactorSet.groupExtension_inl]
-  refine (congrArg (GroupExtension.factorSetToGroupExtensionEquiv X.continuousSection
-    X.continuousSection_one X.inducesAction) h).trans ?_
-  rw [← FactorSet.groupExtension_inl, GroupExtension.Equiv.map_inl]
+  rw [comap_toGroupExtension, FactorSet.groupExtension_inl]
+  exact DFunLike.congr_fun (GroupExtension.ofFactorSetComapHom_comp_inl _ _ _ (φ : H →* G) hφ) m
 
 /-- The canonical homomorphism from the pullback covers `φ`. -/
 @[simp]
 theorem rightHom_comapHom (x : (X.comap φ hφ).E) :
     X.toGroupExtension.rightHom (X.comapHom φ hφ x) =
       φ ((X.comap φ hφ).toGroupExtension.rightHom x) := by
-  rw [comapHom_apply, GroupExtension.Equiv.rightHom_map, comap_toGroupExtension,
-    FactorSet.groupExtension_rightHom, FactorSet.groupExtension_rightHom]
-  exact DFunLike.congr_fun (FactorSet.rightHom_comp_comapExtension _ (φ : H →* G) hφ) x
+  rw [comap_toGroupExtension, FactorSet.groupExtension_rightHom]
+  exact DFunLike.congr_fun
+    (GroupExtension.rightHom_comp_ofFactorSetComapHom _ _ _ (φ : H →* G) hφ) x
 
 theorem comapHom_comp_inl :
     (X.comapHom φ hφ).comp (X.comap φ hφ).toGroupExtension.inl = X.toGroupExtension.inl :=
@@ -457,8 +432,8 @@ theorem exists_continuous_lift_iff_explicitMap2_eq_zero :
     have hkey (g h : H) : b g * (g • b h) * GroupExtension.factorSet X.continuousSection
         X.continuousSection_one X.inducesAction (φ g, φ h) = b (g * h) := by
       refine X.toGroupExtension.inl_injective ?_
-      rw [map_mul, map_mul, hφ, X.continuousSection.inl_smul X.inducesAction,
-        GroupExtension.inl_factorSet, hb, hb, hb, map_mul ℓ, map_mul φ]
+      simp only [map_mul, hφ, X.continuousSection.inl_smul X.inducesAction,
+        GroupExtension.inl_factorSet, hb]
       group
     rw [comap, contCohomologyClass_ofFactorSet, FactorSet.contCohomologyClass_eq_zero_iff]
     refine ⟨fun h => (b h)⁻¹, hbc.inv, fun g h => ?_⟩

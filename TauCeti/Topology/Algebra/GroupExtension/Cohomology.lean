@@ -794,18 +794,15 @@ section Lift
 /-- **The canonical homomorphism from a profinite extension to its pushforward**,
 `X.E → (X.map f hf).E`: identify `X.E` with the twisted product of the factor set of its chosen
 section, by the inverse of `TauCeti.GroupExtension.factorSetToGroupExtensionEquiv`, and apply `f`
-to the `M`-coordinate (`TauCeti.FactorSet.mapExtension`). It is continuous
+to the `M`-coordinate (`TauCeti.GroupExtension.toFactorSetMapHom`). It is continuous
 (`TauCeti.ProfiniteGroupExtension.continuous_mapHom`), covers the identity of `G`
 (`TauCeti.ProfiniteGroupExtension.rightHom_mapHom`) and restricts to `f` on the kernels
 (`TauCeti.ProfiniteGroupExtension.mapHom_inl`). -/
 noncomputable def mapHom : X.E →* (X.map f hf).E :=
-  ((GroupExtension.factorSet X.continuousSection X.continuousSection_one
-      X.inducesAction).mapExtension f).comp
-    (GroupExtension.factorSetToGroupExtensionEquiv X.continuousSection X.continuousSection_one
-      X.inducesAction).symm.toMulEquiv.toMonoidHom
+  GroupExtension.toFactorSetMapHom X.continuousSection X.continuousSection_one X.inducesAction f
 
--- The bodies of `map` and `mapHom` are visible only inside this module, so the two unfolding
--- lemmas that the properties of `mapHom` rewrite with are private to it.
+-- The body of `map` is visible only inside this module, so the unfolding lemma that the properties
+-- of `mapHom` rewrite with is private to it.
 
 private theorem map_toGroupExtension :
     (X.map f hf).toGroupExtension =
@@ -813,36 +810,27 @@ private theorem map_toGroupExtension :
         X.inducesAction).map f).groupExtension :=
   (rfl)
 
-private theorem mapHom_apply (x : X.E) :
-    X.mapHom f hf x = (GroupExtension.factorSet X.continuousSection X.continuousSection_one
-      X.inducesAction).mapExtension f
-        ((GroupExtension.factorSetToGroupExtensionEquiv X.continuousSection
-          X.continuousSection_one X.inducesAction).symm x) :=
-  (rfl)
-
 theorem continuous_mapHom : Continuous (X.mapHom f hf) :=
-  (FactorSet.continuous_mapExtension _ f hf).comp
+  ((FactorSet.continuous_mapExtension _ f hf).comp
     (GroupExtension.continuous_factorSetToGroupExtensionEquiv_symm
       (X.continuous_inl.isClosedEmbedding X.toGroupExtension.inl_injective).isEmbedding
       X.continuous_rightHom X.continuous_continuousSection X.continuousSection_one
-      X.inducesAction)
+      X.inducesAction)).congr
+    (congrFun (GroupExtension.coe_toFactorSetMapHom _ _ _ f).symm)
 
 /-- The canonical homomorphism to the pushforward restricts to `f` on the kernels. -/
 @[simp]
 theorem mapHom_inl (m : M) :
     X.mapHom f hf (X.toGroupExtension.inl m) = (X.map f hf).toGroupExtension.inl (f m) := by
-  rw [mapHom_apply, GroupExtension.Equiv.map_inl, map_toGroupExtension,
-    FactorSet.groupExtension_inl, FactorSet.groupExtension_inl]
-  exact DFunLike.congr_fun (FactorSet.mapExtension_comp_inl _ f) m
+  rw [map_toGroupExtension, FactorSet.groupExtension_inl]
+  exact DFunLike.congr_fun (GroupExtension.toFactorSetMapHom_comp_inl _ _ _ f) m
 
 /-- The canonical homomorphism to the pushforward covers the identity of `G`. -/
 @[simp]
 theorem rightHom_mapHom (x : X.E) :
     (X.map f hf).toGroupExtension.rightHom (X.mapHom f hf x) = X.toGroupExtension.rightHom x := by
-  rw [mapHom_apply, map_toGroupExtension, ← GroupExtension.Equiv.rightHom_map
-    (GroupExtension.factorSetToGroupExtensionEquiv X.continuousSection X.continuousSection_one
-      X.inducesAction).symm x, FactorSet.groupExtension_rightHom, FactorSet.groupExtension_rightHom]
-  exact DFunLike.congr_fun (FactorSet.rightHom_comp_mapExtension _ f) _
+  rw [map_toGroupExtension, FactorSet.groupExtension_rightHom]
+  exact DFunLike.congr_fun (GroupExtension.rightHom_comp_toFactorSetMapHom _ _ _ f) x
 
 theorem mapHom_comp_inl :
     (X.mapHom f hf).comp X.toGroupExtension.inl =
