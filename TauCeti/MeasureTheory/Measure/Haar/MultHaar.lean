@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
+import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Group.Arithmetic
 
 /-!
@@ -83,6 +84,10 @@ disjoint, each of `dt / t`-measure `|μ| log b`. Integrating over them compares 
 function that dominates its `j`-th term on the `j`-th interval: the sum of the sequence is at most
 `(|μ| log b)⁻¹` times the integral (`TauCeti.ofReal_mul_tsum_le_lintegral_multHaar`), and likewise
 for `ℓ^q` and `L^q(dt / t)` norms (`TauCeti.ofReal_rpow_mul_eLpNorm_count_le_eLpNorm_multHaar`).
+Conversely a function that is a.e. strongly measurable on the union of the intervals and is
+dominated on the `j`-th interval by the `j`-th term of a sequence has `L^q(dt / t)` norm on their
+union at most `(|μ| log b) ^ (1 / q)` times the `ℓ^q` norm of the sequence
+(`TauCeti.eLpNorm_multHaar_restrict_iUnion_le_ofReal_rpow_mul_eLpNorm_count`).
 The intervals with `j ∈ ℤ` give the same comparison for two-sided sequences
 (`TauCeti.ofReal_mul_tsum_int_le_lintegral_multHaar`). This is how dyadic sums are bounded by
 integrals against `dt / t`.
@@ -564,6 +569,24 @@ theorem ofReal_rpow_mul_eLpNorm_count_le_eLpNorm_multHaar {b c μ : ℝ} {q : �
       (inv_nonneg.2 hr.le)
     simp only [eNorm_eq_self]
     exact ENNReal.rpow_le_rpow (h j r hr') hr.le
+
+/-- The converse of `ofReal_rpow_mul_eLpNorm_count_le_eLpNorm_multHaar`: for `1 ≤ b` and
+`0 < c`, if `f` is a.e. strongly measurable on the union of the intervals
+`[c b ^ (μ j), c b ^ (μ j + |μ|))`, `j ∈ ℕ`, and `‖f‖ ≤ g j` on the `j`-th interval, then the
+`L^q(dt / t)` norm of `f` on their union is at most `(|μ| log b) ^ (1 / q)` times the `ℓ^q` norm
+of `g`, written as its `L^q` seminorm for the counting measure. This is
+`MeasureTheory.eLpNorm_restrict_iUnion_le_rpow_mul_eLpNorm_count` for these intervals. -/
+theorem eLpNorm_multHaar_restrict_iUnion_le_ofReal_rpow_mul_eLpNorm_count {b c μ : ℝ}
+    {q : ℝ≥0∞} (hb : 1 ≤ b) (hc : 0 < c) {ε : Type*} [TopologicalSpace ε] [ENorm ε]
+    {f : ℝ → ε}
+    (hf : AEStronglyMeasurable f
+      (multHaar.restrict (⋃ j : ℕ, Ico (c * b ^ (μ * j)) (c * b ^ (μ * j + |μ|)))))
+    {g : ℕ → ℝ≥0∞} (h : ∀ j : ℕ, ∀ r ∈ Ico (c * b ^ (μ * j)) (c * b ^ (μ * j + |μ|)),
+      ‖f r‖ₑ ≤ g j) :
+    eLpNorm f q (multHaar.restrict (⋃ j : ℕ, Ico (c * b ^ (μ * j)) (c * b ^ (μ * j + |μ|)))) ≤
+      ENNReal.ofReal (|μ| * Real.log b) ^ q.toReal⁻¹ * eLpNorm g q count :=
+  eLpNorm_restrict_iUnion_le_rpow_mul_eLpNorm_count (fun _ ↦ measurableSet_Ico)
+    (fun _ ↦ (multHaar_Ico_mul_rpow hb hc _ μ).le) hf h
 
 end GeometricIntervals
 
