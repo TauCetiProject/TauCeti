@@ -442,7 +442,7 @@ private theorem map_ker_eq_span_of_comp_map_symm {S : Type*} [CommRing S]
     RingHom.ext fun w ↦ (WittVector.mapEquiv_apply e w).symm
   have hsymm : (eW.symm : WittVector p P.plus →+* WittVector p S) =
       WittVector.map e.symm.toRingHom :=
-    RingHom.ext fun w ↦ by simp [eW, WittVector.mapEquiv_apply]
+    RingHom.ext fun w ↦ by simp [eW]
   rw [hmap, Ideal.map_comap_of_equiv eW, ← Ideal.comap_coe, RingHom.comap_ker, hsymm, hf,
     RingHom.ker_comp_of_injective _ (quotientEquivUntiltPlus hξ).injective, Ideal.mk_ker]
 

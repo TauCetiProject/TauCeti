@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Category.TopCat.Basic
 public import TauCeti.Analysis.Normed.Operator.BoundedLinearMaps
 public import TauCeti.LinearAlgebra.Projectivization.Action
 public import TauCeti.Topology.Algebra.Projectivization.Action
@@ -61,6 +62,7 @@ projectivization of the trivial bundle `B × V` is the product `B × ℙ 𝕜 V`
   `P(E) × E` over a Hausdorff base.
 * `TauCeti.ProjectiveBundle.isProperMap_proj`: `P(E)` is proper over `B`.
 * `TauCeti.ProjectiveBundle.projHomeomorphOfFinrankEqOne`: in rank one `P(E)` is the base.
+* `TauCeti.ProjectiveBundle.projHom`: the projection `P(E) → B` as a morphism of `TopCat`.
 
 ## References
 
@@ -449,3 +451,22 @@ theorem tautologicalLine_trivialHomeomorph_symm (x : B × ℙ 𝕜 V) :
 end ProjectiveBundle
 
 end TauCeti
+
+namespace TauCeti.ProjectiveBundle
+
+universe u
+
+variable (𝕜 : Type*) [RCLike 𝕜] {B : Type u} [TopologicalSpace B] (F : Type*)
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] (E : B → Type u) [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace 𝕜 (E x)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
+  [VectorBundle 𝕜 F E] [ContinuousFiberNorm F E] [FiniteDimensional 𝕜 F]
+  (V : Type u) [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [CompleteSpace V]
+  [FiniteDimensional 𝕜 V] [Fact (finrank 𝕜 V = finrank 𝕜 F)]
+
+/-- The projection `P(E) → B` of the projectivization of a vector bundle, as a morphism of
+`TopCat`. -/
+abbrev projHom :
+    TopCat.of (TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)) ⟶ TopCat.of B :=
+  TopCat.ofHom ⟨TotalSpace.proj, FiberBundle.continuous_proj (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)⟩
+
+end TauCeti.ProjectiveBundle

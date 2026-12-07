@@ -114,6 +114,10 @@ finite set `T` has cardinality `(if P then 1 else 0) + ∑ a ∈ hT.toFinset, (S
 The preimage of a finite set `S` with finite fibres is counted fibrewise as
 `∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard` (`Set.ncard_preimage_eq_sum_ncard_preimage_singleton`).
 
+The `Set.encard` of a union of pairwise disjoint sets indexed by a finset is the sum of their
+`Set.encard`s (`Finset.set_encard_biUnion`), the equality case of Mathlib's
+`Finset.set_encard_biUnion_le`.
+
 When each of finitely many sets `T a` lies in a finset `s` and has `k` elements, the pairs of an
 element `b ∈ s` and an index `a` with `b ∉ T a` number `(#s - k) * Nat.card α`
 (`Finset.sum_natCard_notMem_of_subset`): each index misses exactly `#s - k` elements of `s`. For
@@ -632,6 +636,12 @@ theorem Equiv.ncard_fiber_eq_of_preimage {A X Y : Type*} {p : X → Y} {q : A �
   Set.ncard_congr' (k.fiberEquivOfPreimage hk hy)
 
 namespace Finset
+
+/-- The `Set.encard` of a union of pairwise disjoint sets indexed by a finset is the sum of their
+`Set.encard`s: the equality case of `Finset.set_encard_biUnion_le`. -/
+theorem set_encard_biUnion {ι α : Type*} (t : Finset ι) {s : ι → Set α}
+    (hs : (t : Set ι).PairwiseDisjoint s) : (⋃ i ∈ t, s i).encard = ∑ i ∈ t, (s i).encard := by
+  rw [← set_biUnion_coe, t.finite_toSet.encard_biUnion hs, finsum_mem_coe_finset]
 
 /-- **Double counting.** When each of finitely many sets `T a` is contained in the finset `s` and
 has `k` elements, the pairs of an element `b ∈ s` and an index `a` with `b ∉ T a` number

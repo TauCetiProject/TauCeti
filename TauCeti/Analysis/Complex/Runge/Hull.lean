@@ -628,7 +628,7 @@ theorem _root_.Bornology.IsBounded.holomorphicHull_univ_eq_self_iff_isPolynomial
   · obtain ⟨w, hw, hwz⟩ := h hz
     exact Function.const_injective hwz ▸ hw
   · intro z hz
-    exact subset_polynomialHull _ (mem_image_of_mem _ hz)
+    exact polynomialHull.le_closure _ (mem_image_of_mem _ hz)
 
 /-- The entire holomorphic hull of the real axis `ℝ ⊆ ℂ` is `ℝ` itself. -/
 @[simp]

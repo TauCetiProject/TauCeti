@@ -62,6 +62,9 @@ Bernstein's notes onto `V^U`.
   invertible pro-order, `e_K e_H = e_H e_K = e_K`.
 * `Representation.smoothAverage_eq_averageMap`: for a finite group of invertible order (with any
   topology for which `σ` is smooth), `e_K` is Mathlib's `Representation.averageMap`.
+* `Representation.smoothAverage_apply_comm_of_mem_normalizer`,
+  `Representation.smoothAverage_apply_comm_of_normal`: `e_C` commutes with `ρ g` whenever `g`
+  normalizes `C` (in particular when `C` is normal).
 
 ## References
 
@@ -351,6 +354,29 @@ theorem map_apply_smoothAverage_of_factor {G W' : Type*} [Group G] [TopologicalS
         = φ (ρ (t * c.val) v) := by simp [map_mul]
     _ = φ (ρ (t * a * t⁻¹) (ρ t v)) := by simp [hmul, map_mul, hb]
     _ = (φ ∘ₗ ρ t) v := hφ _ ha (ρ t v)
+
+/-- If `g` normalizes `C`, then the averaging projector `e_C` commutes with `ρ g`. -/
+theorem smoothAverage_apply_comm_of_mem_normalizer {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] (ρ : Representation A G V) [IsSmooth ρ] (C : Subgroup G)
+    [CompactSpace C] (hC : TauCeti.HasUnitProOrder A C) {g : G}
+    (hg : g ∈ Subgroup.normalizer (C : Set G)) (v : V) :
+    smoothAverage (ρ.comp C.subtype) hC (ρ g v) = ρ g (smoothAverage (ρ.comp C.subtype) hC v) := by
+  have h1 := map_apply_smoothAverage_of_factor ρ C hC (smoothAverage (ρ.comp C.subtype) hC)
+    (fun c hc w ↦ smoothAverage_apply_apply (ρ.comp C.subtype) hC ⟨c, hc⟩ w)
+    (t := g) (v := v)
+    (fun c hc ↦ ⟨c, 1, (mul_one c).symm, (Subgroup.mem_normalizer_iff.mp hg c).mp hc, by simp⟩)
+  rw [← h1, smoothAverage_apply_of_mem_invariants (ρ.comp C.subtype) hC
+    (apply_mem_invariants_of_mem_normalizer hg
+      (smoothAverage_apply_mem_invariants (ρ.comp C.subtype) hC v))]
+
+/-- If `C` is normal in `G`, then the averaging projector `e_C` commutes with `ρ g` for every
+`g : G`. -/
+theorem smoothAverage_apply_comm_of_normal {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] (ρ : Representation A G V) [IsSmooth ρ] (C : Subgroup G)
+    [hC_norm : C.Normal] [CompactSpace C] (hC : TauCeti.HasUnitProOrder A C) (g : G) (v : V) :
+    smoothAverage (ρ.comp C.subtype) hC (ρ g v) = ρ g (smoothAverage (ρ.comp C.subtype) hC v) :=
+  smoothAverage_apply_comm_of_mem_normalizer ρ C hC
+    (by rw [Subgroup.normalizer_eq_top_iff.mpr hC_norm]; exact Subgroup.mem_top g) v
 
 /-- For a finite group of order invertible in `A`, the averaging projector of a smooth
 representation is Mathlib's `Representation.averageMap`. The topology on the group need not be
