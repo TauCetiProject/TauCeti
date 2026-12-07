@@ -38,6 +38,7 @@ and `q` that are not both zero, which holds because the product is the nonzero i
 * `TauCeti.inv_goldenRatio_pow_add_two_add_pow_add_one`,
   `TauCeti.goldenRatio_sq_mul_inv_goldenRatio_pow_add_two`:
   `φ⁻¹ ^ (n + 2) + φ⁻¹ ^ (n + 1) = φ⁻¹ ^ n` and `φ ^ 2 * φ⁻¹ ^ (n + 2) = φ⁻¹ ^ n`.
+* `TauCeti.inv_goldenRatio_pow_lt_pow_of_lt`: the powers of `φ⁻¹` are strictly decreasing.
 * `TauCeti.goldenEval_apply`: the evaluation at `φ` sends `a + b ω` to `a + b φ`.
 * `TauCeti.log_goldenRatio_lt_one_half`: `Real.log Real.goldenRatio < 1 / 2`.
 * `TauCeti.one_le_abs_mul_goldenRatio_sub_mul_abs_mul_goldenConj_sub`: for integers `p` and `q`
@@ -73,6 +74,11 @@ theorem goldenRatio_sq_mul_inv_goldenRatio_pow_add_two (n : ℕ) :
   rw [inv_pow, inv_pow]
   field_simp [Real.goldenRatio_ne_zero]
   ring
+
+/-- The powers of `φ⁻¹` are strictly decreasing: `φ⁻¹ ^ j < φ⁻¹ ^ i` for `i < j`. -/
+theorem inv_goldenRatio_pow_lt_pow_of_lt {i j : ℕ} (h : i < j) : φ⁻¹ ^ j < φ⁻¹ ^ i :=
+  pow_lt_pow_right_of_lt_one₀ (inv_pos.2 Real.goldenRatio_pos)
+    (inv_lt_one_of_one_lt₀ Real.one_lt_goldenRatio) h
 
 /-- Evaluation of `ℤ[φ] = QuadraticAlgebra ℤ 1 1`, whose generator `ω` satisfies `ω² = 1 + ω`, at
 the golden ratio. -/

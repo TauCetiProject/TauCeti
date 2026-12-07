@@ -153,11 +153,8 @@ and `3` otherwise. -/
 private theorem card_toFinset_gaps_goldenRatio (hlo : Nat.fib (k + 2) < N)
     (hup : N ≤ Nat.fib (k + 3)) :
     #(gaps φ N).toFinset = if N = Nat.fib (k + 3) then 2 else 3 := by
-  have hanti {i j : ℕ} (h : i < j) : φ⁻¹ ^ j < φ⁻¹ ^ i :=
-    pow_lt_pow_right_of_lt_one₀ (inv_pos.2 goldenRatio_pos)
-      (inv_lt_one_of_one_lt₀ one_lt_goldenRatio) h
-  have h₁ : φ⁻¹ ^ (k + 2) < φ⁻¹ ^ (k + 1) := hanti (by omega)
-  have h₂ : φ⁻¹ ^ (k + 1) < φ⁻¹ ^ k := hanti (by omega)
+  have h₁ : φ⁻¹ ^ (k + 2) < φ⁻¹ ^ (k + 1) := inv_goldenRatio_pow_lt_pow_of_lt (by omega)
+  have h₂ : φ⁻¹ ^ (k + 1) < φ⁻¹ ^ k := inv_goldenRatio_pow_lt_pow_of_lt (by omega)
   rw [gaps_goldenRatio_toFinset hlo hup]
   split_ifs
   · exact Finset.card_pair h₁.ne
@@ -201,11 +198,8 @@ theorem gaps_goldenRatio_le_sq_mul (N : ℕ) :
       subst hs ht
       nlinarith [one_lt_goldenRatio]
   obtain ⟨k, hlo, hup⟩ := Nat.exists_fib_add_two_lt_and_le_fib_add_three hN2
-  have hanti {i j : ℕ} (h : i < j) : φ⁻¹ ^ j < φ⁻¹ ^ i :=
-    pow_lt_pow_right_of_lt_one₀ (inv_pos.2 goldenRatio_pos)
-      (inv_lt_one_of_one_lt₀ one_lt_goldenRatio) h
-  have h₁ : φ⁻¹ ^ (k + 2) < φ⁻¹ ^ (k + 1) := hanti (by omega)
-  have h₂ : φ⁻¹ ^ (k + 1) < φ⁻¹ ^ k := hanti (by omega)
+  have h₁ : φ⁻¹ ^ (k + 2) < φ⁻¹ ^ (k + 1) := inv_goldenRatio_pow_lt_pow_of_lt (by omega)
+  have h₂ : φ⁻¹ ^ (k + 1) < φ⁻¹ ^ k := inv_goldenRatio_pow_lt_pow_of_lt (by omega)
   -- Every gap lies between `φ⁻¹ ^ (k + 2)` and `φ⁻¹ ^ k = φ ^ 2 * φ⁻¹ ^ (k + 2)`.
   rw [gaps_goldenRatio hlo hup] at hs ht
   simp only [Multiset.mem_add, Multiset.mem_replicate] at hs ht
