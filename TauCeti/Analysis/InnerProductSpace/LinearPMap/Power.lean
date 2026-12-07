@@ -887,54 +887,6 @@ theorem exists_negPow_eq_integral_sub_negPow_mul (s : ℝ≥0) {σ : ℝ≥0} (h
     integral_rpow_neg_smul_neg_resolvent_mul_negPow_mul hpos hker s hσ' hσ1' hRm hRC, smul_sub,
     mul_smul_comm]
 
-/-- **Negative powers from approximate resolvents with remainders in a space carried by
-`A^{-s}`.** In the setting of `LinearPMap.exists_negPow_eq_integral_sub_negPow_mul`, let `A^{-s}`,
-read in `H` through a bounded map `ι : X → H`, be an isomorphism `L : H ≃ X`. If the remainders
-take values in `X`, `(A + t) B t = 1 + ι R t` with `R t : H → X` a.e. strongly measurable and
-essentially bounded on `(0, ∞)`, then there is a bounded `S : H → X` with
-
-`A^{-σ} = (sin (π σ) / π) ∫₀^∞ t ^ (-σ) B t dt - ι S`.
-
-For an elliptic operator of order `m`, `X` is the Sobolev space `H^{s m}` and `ι` its inclusion
-into `L²`. -/
-theorem exists_negPow_eq_integral_sub_comp_of_negPow_eq {X : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℂ X] (s : ℝ≥0) {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 : σ < 1) (ι : X →L[ℂ] H)
-    (L : H ≃L[ℂ] X) (hL : ∀ f, ι (L f) = A.negPow hA h s f) {B : ℝ → H →L[ℂ] H}
-    {R : ℝ → H →L[ℂ] X}
-    (hBR : ∀ t > 0, ∀ f, ∃ hf : B t f ∈ A.domain,
-      A ⟨B t f, hf⟩ + (t : ℂ) • B t f = f + ι (R t f))
-    (hRm : AEStronglyMeasurable R (volume.restrict (Ioi 0))) {C : ℝ}
-    (hRC : ∀ᵐ t ∂volume.restrict (Ioi (0 : ℝ)), ‖R t‖ ≤ C) :
-    ∃ S : H →L[ℂ] X, A.negPow hA h σ = (Real.sin (Real.pi * σ) / Real.pi) •
-      (∫ t in Ioi (0 : ℝ), t ^ (-(σ : ℝ)) • B t) - ι ∘L S := by
-  -- `ι R t = A^{-s} L⁻¹ R t`, of the form of `exists_negPow_eq_integral_sub_negPow_mul`.
-  set L' : X →L[ℂ] H := L.symm.toContinuousLinearMap
-  obtain ⟨S, hS⟩ := exists_negPow_eq_integral_sub_negPow_mul hpos hker s hσ hσ1
-    (R := fun t ↦ L'.comp (R t)) (fun t ht f ↦ by simpa [L', ← hL] using hBR t ht f)
-    ((ContinuousLinearMap.compL ℂ _ _ _ L').continuous.comp_aestronglyMeasurable hRm)
-    (C := ‖L'‖ * C) (hRC.mono fun t ht ↦ (L'.opNorm_comp_le _).trans (by gcongr))
-  refine ⟨(L : H →L[ℂ] X).comp S, ?_⟩
-  rw [hS]
-  congr 1
-  ext f : 1
-  simp [hL]
-
-/-- **Negative powers from continuous approximate resolvents.** The form of
-`LinearPMap.exists_negPow_eq_integral_sub_comp_of_negPow_eq` for remainders `R t : H → X` that
-depend continuously on `t > 0` and are bounded uniformly there, as the remainders of a continuous
-family of resolvent parametrices are. -/
-theorem exists_negPow_eq_integral_sub_comp_of_continuousOn {X : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℂ X] (s : ℝ≥0) {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 : σ < 1) (ι : X →L[ℂ] H)
-    (L : H ≃L[ℂ] X) (hL : ∀ f, ι (L f) = A.negPow hA h s f) {B : ℝ → H →L[ℂ] H}
-    {R : ℝ → H →L[ℂ] X}
-    (hBR : ∀ t > 0, ∀ f, ∃ hf : B t f ∈ A.domain,
-      A ⟨B t f, hf⟩ + (t : ℂ) • B t f = f + ι (R t f))
-    (hRc : ContinuousOn R (Ioi 0)) {C : ℝ} (hRC : ∀ t > 0, ‖R t‖ ≤ C) :
-    ∃ S : H →L[ℂ] X, A.negPow hA h σ = (Real.sin (Real.pi * σ) / Real.pi) •
-      (∫ t in Ioi (0 : ℝ), t ^ (-(σ : ℝ)) • B t) - ι ∘L S :=
-  exists_negPow_eq_integral_sub_comp_of_negPow_eq hpos hker s hσ hσ1 ι L hL hBR
-    (hRc.aestronglyMeasurable measurableSet_Ioi) (ae_restrict_of_forall_mem measurableSet_Ioi hRC)
-
 /-! ### Approximate resolvents for large spectral parameters -/
 
 /-- **The Neumann expansion of the resolvent in the Green operator.** For `t ≥ 0` and every `K`,
@@ -1023,7 +975,8 @@ theorem integral_Ioc_rpow_neg_smul_neg_resolvent (K : ℕ) {σ : ℝ} (hσ1 : σ
       (-1) ^ k * T ^ ((k : ℝ) + 1 - σ) / ((k : ℝ) + 1 - σ) := by
     rw [setIntegral_congr_fun measurableSet_Ioc fun t ht ↦ hcoe k ht.1, integral_const_mul,
       ← intervalIntegral.integral_of_le hT, integral_rpow (Or.inl (hk k)),
-      Real.zero_rpow (by linarith [hk k]), sub_zero, mul_div_assoc, sub_add_eq_add_sub]
+      Real.zero_rpow (by linarith [hk k]), sub_add_eq_add_sub]
+    ring
   -- The remainder `(-t) ^ K t ^ (-σ) (A + t)⁻¹` is integrable, as `|(-t) ^ K| ≤ T ^ K` there.
   have hrem : IntegrableOn (fun t : ℝ ↦ ((-t) ^ K * t ^ (-σ)) • -A.resolvent (-(t : ℂ)))
       (Ioc 0 T) := by
@@ -1052,6 +1005,17 @@ theorem integral_Ioc_rpow_neg_smul_neg_resolvent (K : ℕ) {σ : ℝ} (hσ1 : σ
   congr 1
   exact Finset.sum_congr rfl fun k _ ↦ by rw [integral_smul_const, hcoef_eq k]
 
+omit hpos hker in
+/-- For the threshold `T = 0` the combination `∑_{k < K} c_k A^{-(k + 1)}` of
+`LinearPMap.integral_Ioc_rpow_neg_smul_neg_resolvent` vanishes: for `σ < 1` every coefficient
+`c_k = (-1) ^ k 0 ^ (k + 1 - σ) / (k + 1 - σ)` is `0`. -/
+theorem sum_range_zero_rpow_smul_negPow_eq_zero (K : ℕ) {σ : ℝ} (hσ1 : σ < 1) :
+    ∑ k ∈ Finset.range K, ((-1) ^ k * (0 : ℝ) ^ ((k : ℝ) + 1 - σ) / ((k : ℝ) + 1 - σ)) •
+      A.negPow hA h (k + 1) = 0 := by
+  refine Finset.sum_eq_zero fun k _ ↦ ?_
+  have : (0 : ℝ) < k + 1 - σ := by have := k.cast_nonneg (α := ℝ); linarith
+  rw [Real.zero_rpow this.ne', mul_zero, zero_div, zero_smul]
+
 /-- Approximate resolvents of `A + t` given for `t > T`, completed by the resolvent itself for
 `0 < t ≤ T`, with remainder `0` there, are approximate resolvents for every `t > 0`. -/
 private theorem apply_add_smul_eq_of_forall_gt (s : ℝ≥0) {T : ℝ} {B R : ℝ → H →L[ℂ] H}
@@ -1069,7 +1033,7 @@ private theorem apply_add_smul_eq_of_forall_gt (s : ℝ≥0) {T : ℝ} {B R : �
   have hA' : A ⟨-A.resolvent (-(t : ℂ)) f, A.domain.neg_mem (resolvent_mem_domain hmem f)⟩ =
       -A ⟨A.resolvent (-(t : ℂ)) f, resolvent_mem_domain hmem f⟩ := by
     rw [← A.map_neg]
-    rfl
+    congr 1
   rw [hA', apply_resolvent hmem, indicator_of_notMem (show t ∉ Ioi T from htT), _root_.zero_apply,
     (A.negPow hA h s).map_zero, add_zero]
   module
@@ -1194,6 +1158,49 @@ theorem exists_negPow_eq_integral_Ioi_add_sum_sub_comp_of_continuousOn {X : Type
         ∑ k ∈ Finset.range K, ((-1) ^ k * T ^ ((k : ℝ) + 1 - σ) / ((k : ℝ) + 1 - σ)) •
           A.negPow hA h (k + 1)) - ι ∘L S :=
   exists_negPow_eq_integral_Ioi_add_sum_sub_comp_of_negPow_eq hpos hker s hsK hσ hσ1 hT ι L hL hBR
+    (hRc.aestronglyMeasurable measurableSet_Ioi) (ae_restrict_of_forall_mem measurableSet_Ioi hRC)
+
+/-- **Negative powers from approximate resolvents with remainders in a space carried by
+`A^{-s}`.** In the setting of `LinearPMap.exists_negPow_eq_integral_sub_negPow_mul`, let `A^{-s}`,
+read in `H` through a bounded map `ι : X → H`, be an isomorphism `L : H ≃ X`. If the remainders
+take values in `X`, `(A + t) B t = 1 + ι R t` with `R t : H → X` a.e. strongly measurable and
+essentially bounded on `(0, ∞)`, then there is a bounded `S : H → X` with
+
+`A^{-σ} = (sin (π σ) / π) ∫₀^∞ t ^ (-σ) B t dt - ι S`.
+
+For an elliptic operator of order `m`, `X` is the Sobolev space `H^{s m}` and `ι` its inclusion
+into `L²`. This is the case `T = 0` of
+`LinearPMap.exists_negPow_eq_integral_Ioi_add_sum_sub_comp_of_negPow_eq`, where the integer powers
+drop out. -/
+theorem exists_negPow_eq_integral_sub_comp_of_negPow_eq {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℂ X] (s : ℝ≥0) {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 : σ < 1) (ι : X →L[ℂ] H)
+    (L : H ≃L[ℂ] X) (hL : ∀ f, ι (L f) = A.negPow hA h s f) {B : ℝ → H →L[ℂ] H}
+    {R : ℝ → H →L[ℂ] X}
+    (hBR : ∀ t > 0, ∀ f, ∃ hf : B t f ∈ A.domain,
+      A ⟨B t f, hf⟩ + (t : ℂ) • B t f = f + ι (R t f))
+    (hRm : AEStronglyMeasurable R (volume.restrict (Ioi 0))) {C : ℝ}
+    (hRC : ∀ᵐ t ∂volume.restrict (Ioi (0 : ℝ)), ‖R t‖ ≤ C) :
+    ∃ S : H →L[ℂ] X, A.negPow hA h σ = (Real.sin (Real.pi * σ) / Real.pi) •
+      (∫ t in Ioi (0 : ℝ), t ^ (-(σ : ℝ)) • B t) - ι ∘L S := by
+  obtain ⟨S, hS⟩ := exists_negPow_eq_integral_Ioi_add_sum_sub_comp_of_negPow_eq hpos hker s
+    (Nat.le_ceil s) hσ hσ1 le_rfl ι L hL hBR hRm hRC
+  rw [sum_range_zero_rpow_smul_negPow_eq_zero ⌈s⌉₊ (NNReal.coe_lt_one.2 hσ1), add_zero] at hS
+  exact ⟨S, hS⟩
+
+/-- **Negative powers from continuous approximate resolvents.** The form of
+`LinearPMap.exists_negPow_eq_integral_sub_comp_of_negPow_eq` for remainders `R t : H → X` that
+depend continuously on `t > 0` and are bounded uniformly there, as the remainders of a continuous
+family of resolvent parametrices are. -/
+theorem exists_negPow_eq_integral_sub_comp_of_continuousOn {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℂ X] (s : ℝ≥0) {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 : σ < 1) (ι : X →L[ℂ] H)
+    (L : H ≃L[ℂ] X) (hL : ∀ f, ι (L f) = A.negPow hA h s f) {B : ℝ → H →L[ℂ] H}
+    {R : ℝ → H →L[ℂ] X}
+    (hBR : ∀ t > 0, ∀ f, ∃ hf : B t f ∈ A.domain,
+      A ⟨B t f, hf⟩ + (t : ℂ) • B t f = f + ι (R t f))
+    (hRc : ContinuousOn R (Ioi 0)) {C : ℝ} (hRC : ∀ t > 0, ‖R t‖ ≤ C) :
+    ∃ S : H →L[ℂ] X, A.negPow hA h σ = (Real.sin (Real.pi * σ) / Real.pi) •
+      (∫ t in Ioi (0 : ℝ), t ^ (-(σ : ℝ)) • B t) - ι ∘L S :=
+  exists_negPow_eq_integral_sub_comp_of_negPow_eq hpos hker s hσ hσ1 ι L hL hBR
     (hRc.aestronglyMeasurable measurableSet_Ioi) (ae_restrict_of_forall_mem measurableSet_Ioi hRC)
 
 end ApproximateResolvent

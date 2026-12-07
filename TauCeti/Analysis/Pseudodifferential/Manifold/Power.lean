@@ -933,14 +933,11 @@ theorem IsClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add
           chartSobolevToLp μ hc ψ hμ hψ (mul_nonneg s.coe_nonneg hm) ∘L S := by
   obtain ⟨S, hS⟩ := hPe.exists_negPow_eq_integral_Ioi_add_sum_sub_of_sub_smul_eq_add hA h hpos hP
     hker s (Nat.le_ceil s) hσ hσ1 le_rfl hms' hr' hρs' hρm hsr' hΛ hGV hV hG
-  refine ⟨S, ?_⟩
-  -- For `T = 0` the coefficients `0 ^ (k + 1 - σ)` of the integer powers vanish.
-  rw [hS, Finset.sum_eq_zero fun k _ ↦ ?_, add_zero]
-  have : (0 : ℝ) < k + 1 - σ := by
-    have := NNReal.coe_lt_one.2 hσ1
-    have := k.cast_nonneg (α := ℝ)
-    linarith
-  rw [Real.zero_rpow this.ne', mul_zero, zero_div, zero_smul]
+  refine ⟨S, hS.trans ?_⟩
+  -- For `T = 0` the integer powers drop out.
+  congr 2
+  exact add_eq_left.2 (LinearPMap.sum_range_zero_rpow_smul_negPow_eq_zero ⌈s⌉₊
+    (NNReal.coe_lt_one.2 hσ1))
 
 end ApproximateResolvent
 
