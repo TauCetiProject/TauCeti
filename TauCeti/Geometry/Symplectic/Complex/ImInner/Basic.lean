@@ -189,7 +189,8 @@ theorem det_orthonormalBasisOneI_eq_imInnerSymplecticForm (u v : ℂ) :
     Complex.orthonormalBasisOneI.toBasis.det ![u, v] = imInnerSymplecticForm ℂ u v := by
   rw [Complex.toBasis_orthonormalBasisOneI, Module.Basis.det_apply, Matrix.det_fin_two,
     imInnerSymplecticForm_apply]
-  simp [Module.Basis.toMatrix_apply]
+  simp only [Module.Basis.toMatrix_apply, Complex.coe_basisOneI_repr, Matrix.cons_val_zero,
+    Matrix.cons_val_one, RCLike.inner_apply, Complex.mul_im, Complex.conj_re, Complex.conj_im]
   ring
 
 end InnerProductSpace

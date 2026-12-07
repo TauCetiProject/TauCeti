@@ -187,7 +187,10 @@ theorem polarCovector_polarRadialUnit_eq_zeroSection {h : ℝ → ℝ} (hh : h 1
     (one_smul ℝ _).symm
   rw [hθ, (polarCovector_eq_zeroSection_iff b h _).2
       (by rw [b.norm_smul_polarRadialUnit zero_le_one, hh]),
-    ← proj_polarCovector b h, polarCovector_smul_polarRadialUnit b one_pos, proj_actionAngleCover]
+    b.polarAngle_smul_polarRadialUnit one_pos]
+  -- The polar angle of `1 • e_r(θ)` is `θ`; `Real.Angle` is `AddCircle (2 * π)`, with the same
+  -- coercion from `ℝ`, so `Real.Angle.coe_toReal` says the base point is `θ`.
+  exact congrArg _ (funext fun _ ↦ Real.Angle.coe_toReal θ)
 
 /-! ### The pullback of the canonical form -/
 
