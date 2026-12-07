@@ -233,9 +233,8 @@ theorem _root_.IsSelfAdjoint.sqrtPosPart_eq_of_adjointComp_eq {A Q : H →ₗ.[�
     (hsq : Q.adjointComp = A) : A.sqrtPosPart hA = Q := by
   let P := Q.spectralPVM hQ
   have hF : P.map (fun t : ℝ ↦ t ^ 2) (measurable_id.pow_const 2) = A.spectralPVM hA := by
-    have he := hQ.spectralPVM_adjointComp_eq_map_sq
-    rw [hsq] at he
-    exact he.symm
+    subst A
+    exact hQ.spectralPVM_adjointComp_eq_map_sq.symm
   have hae : Real.sqrtSymbol ∘ (fun t : ℝ ↦ t ^ 2) =ᶠ[P.ae]
       (fun t : ℝ ↦ (t : ℂ)) := by
     filter_upwards [(hQ.spectralPVM_ae_ge_iff 0).2 (by simpa only [zero_mul] using hposQ)] with t ht
