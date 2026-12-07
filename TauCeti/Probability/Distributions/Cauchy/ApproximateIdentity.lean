@@ -92,9 +92,9 @@ theorem tendsto_integral_cauchyPDFReal_smul [CompleteSpace E] {g : ℝ → E}
   rw [← neg_sub t x, mul_neg, neg_sq, ← div_eq_inv_mul]
   ring
 
-/-- **The Poisson kernel `ε / ((t - x)² + ε²)` is an approximate identity.** Integrating an
-integrable function against it tends to `π` times its value at a point of continuity as
-`ε → 0⁺`. -/
+/-- **The unnormalized Poisson kernel `ε / ((t - x)² + ε²)` is `π` times an approximate
+identity.** Integrating an integrable function against it tends to `π` times its value at a
+point of continuity as `ε → 0⁺`. -/
 theorem tendsto_integral_div_sub_sq_add_sq_smul [CompleteSpace E] {g : ℝ → E}
     (hg : Integrable g) {x : ℝ} (hx : ContinuousAt g x) :
     Tendsto (fun ε : ℝ ↦ ∫ t, (ε / ((t - x) ^ 2 + ε ^ 2)) • g t)
