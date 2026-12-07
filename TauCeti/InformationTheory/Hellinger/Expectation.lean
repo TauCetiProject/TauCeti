@@ -70,7 +70,7 @@ private theorem memLp_sqrt_rnDeriv_add_mul_norm_and_integral_sq_le {W : Type*}
     have hpq : (√(p x) + √(q x)) ^ 2 ≤ 2 * (p x + q x) := by
       have hp : 0 ≤ p x := ENNReal.toReal_nonneg
       have hq : 0 ≤ q x := ENNReal.toReal_nonneg
-      nlinarith [sq_nonneg (√(p x) - √(q x)), Real.sq_sqrt hp, Real.sq_sqrt hq]
+      exact add_sq_le.trans_eq (by rw [Real.sq_sqrt hp, Real.sq_sqrt hq])
     calc ((√(p x) + √(q x)) * ‖f x‖) ^ 2 = (√(p x) + √(q x)) ^ 2 * ‖f x‖ ^ 2 := mul_pow _ _ _
       _ ≤ 2 * (p x + q x) * ‖f x‖ ^ 2 := by gcongr
       _ = _ := by ring
