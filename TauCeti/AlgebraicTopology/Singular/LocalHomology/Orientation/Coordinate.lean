@@ -67,6 +67,8 @@ turns the first kind of orientation into the second.
   `TauCeti.IsOrientingCoordinates.homologicalOrientation_apply_eq_of_eventually_lt_iff`: the local
   orientation of the homological orientation of orienting coordinates at `x` is that of the
   coordinate `φ x`, or of any coordinate ordering the manifold like `φ x` near `x`.
+* `TauCeti.IsOrientingCoordinates.homologicalOrientation_apply_of_mem`: it is also that of the
+  coordinate `φ y` of every chart domain `U y` containing `x`.
 
 ## References
 
@@ -355,6 +357,15 @@ theorem IsOrientingCoordinates.homologicalOrientation_apply_eq_of_eventually_lt_
     hφ.homologicalOrientation hE x = localOrientationOfCoordinate hE hW hg hinj hx := by
   rw [homologicalOrientation_apply]
   exact localOrientationOfCoordinate_eq_of_eventually_lt_iff hE _ _ _ hW hg hinj _ hx h
+
+/-- The local orientation at `x` of the homological orientation of orienting coordinates is the
+one selected by the coordinate `φ y` of any chart domain `U y` containing `x`. -/
+theorem IsOrientingCoordinates.homologicalOrientation_apply_of_mem
+    (hφ : IsOrientingCoordinates U φ) {x y : M} (hx : x ∈ U y) :
+    hφ.homologicalOrientation hE x = localOrientationOfCoordinate hE (hφ.isOpen y)
+      (hφ.continuousOn y) (hφ.injOn y) hx :=
+  hφ.homologicalOrientation_apply_eq_of_eventually_lt_iff hE _ _ _ hx
+    (hφ.coherent x y x ⟨hφ.mem x, hx⟩)
 
 /-- **The homological orientation of orienting coordinates, on paths.** Its local orientation at
 `x` is minus the class in `H₁(M, M ∖ {x}; ℤ)` of any path `γ` in `U x` with
