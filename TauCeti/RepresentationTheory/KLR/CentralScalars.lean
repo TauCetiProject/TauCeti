@@ -276,6 +276,18 @@ theorem invariantPolynomialFamiliesEquivPi_symm_apply_out_comp
       rename ⇑w⁻¹ (g O).val :=
   ofOrbitValues_out_comp g O w
 
+open MulAction in
+/-- The invariant family with prescribed components takes the value `g O` at the representative
+of `O`. -/
+@[simp]
+theorem invariantPolynomialFamiliesEquivPi_symm_apply_out
+    (g : ∀ O : orbitRel.Quotient (Equiv.Perm σ)ᵈᵐᵃ (σ → I),
+      permInvariants k (fiberSubgroup O.out))
+    (O : orbitRel.Quotient (Equiv.Perm σ)ᵈᵐᵃ (σ → I)) :
+    ((invariantPolynomialFamiliesEquivPi I σ k).symm g : (σ → I) → MvPolynomial σ k) O.out =
+      (g O).val := by
+  simpa using invariantPolynomialFamiliesEquivPi_symm_apply_out_comp g O 1
+
 end Orbit
 
 end Semiring
