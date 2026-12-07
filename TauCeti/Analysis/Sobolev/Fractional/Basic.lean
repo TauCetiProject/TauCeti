@@ -53,6 +53,7 @@ compared with the `K`-method in the theory of Banach-valued function spaces.
 ## Main statements
 
 * `TauCeti.slobodeckijEnergy_congr_ae`: the energy depends only on the a.e. class of `f`.
+* `TauCeti.slobodeckijEnergy_eq_zero_of_subsingleton`: in dimension zero the energy vanishes.
 * `TauCeti.slobodeckijEnergy_eq_lintegral_lintegral`: the energy as an iterated integral.
 * `TauCeti.slobodeckijEnergy_eq_lintegral_eLpNorm_rpow`: for a translation-invariant measure, the
   energy is `∫ ‖f(· + h) - f‖ₚᵖ / ‖h‖ ^ (d + s p) dh`.
@@ -134,6 +135,13 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.slobodeckijMeasure_sub
     (hf : AEStronglyMeasurable f μ) :
     AEStronglyMeasurable (fun z : E × E => f z.1 - f z.2) (slobodeckijMeasure μ s p) :=
   (hf.comp_fst.sub hf.comp_snd).mono_ac (withDensity_absolutelyContinuous _ _)
+
+/-- In dimension zero every difference `f x - f y` vanishes, and so does the energy. -/
+theorem slobodeckijEnergy_eq_zero_of_subsingleton [Subsingleton E] (hp : 0 < p.toReal) :
+    slobodeckijEnergy μ s p f = 0 := by
+  rw [slobodeckijEnergy_def]
+  refine lintegral_eq_zero_of_ae_eq_zero (ae_of_all _ fun z ↦ ?_)
+  simp [Subsingleton.elim z.1 z.2, ENNReal.zero_rpow_of_pos hp]
 
 variable [OpensMeasurableSpace E] [SecondCountableTopology E]
 
