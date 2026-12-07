@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.GradedMatrix
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Dual
+public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.SignRefined
 public import TauCeti.Data.Matrix.OrientationChange
 
 /-!
@@ -48,6 +49,17 @@ the torsion itself and with no sign
 (`TauCeti.componentwiseParityTorsion_gradedMatrixComplex_transpose`,
 `TauCeti.gradedMatrixTorsionClass_transpose`): the complex of the transpose is the dual complex.
 
+The same holds for the componentwise sign-refined torsion
+(`HomologicalComplex.componentwiseSignRefinedParityTorsion`), which in each field component of `Q`
+multiplies the torsion by `(-1) ^ (r₀ r₁)` for the ranks `r₀` and `r₁` of the two differentials
+there. Its class `TauCeti.gradedMatrixSignRefinedTorsionClass e D f m'` does not depend on the
+order of the generators (`TauCeti.gradedMatrixSignRefinedTorsionClass_eq_mk`), and does not change
+when the generators are rescaled by units with trivial classes
+(`TauCeti.gradedMatrixSignRefinedTorsionClass_eq_of_apply_eq_mul_mul`), when orientations are
+reversed (`TauCeti.gradedMatrixSignRefinedTorsionClass_orientationChange`) or when the generators
+are relabelled (`TauCeti.gradedMatrixSignRefinedTorsionClass_submatrix`): the ranks do not depend on
+the bases, so a change of bases changes both torsions by the same determinants.
+
 Two normalizations fix the conventions. The complex without generators has torsion class `1`
 (`TauCeti.gradedMatrixTorsionClass_of_isEmpty`). The complex `0 → A → A → 0` with one odd
 generator sent to `a` times one even generator has the class of the componentwise inverse of
@@ -58,6 +70,8 @@ where `f a` does not vanish, and `0` on the others.
 
 * `TauCeti.gradedMatrixTorsionClass e D f m'`: the componentwise torsion of
   `gradedMatrixComplex e D` along `f`, modulo signed deck monomials.
+* `TauCeti.gradedMatrixSignRefinedTorsionClass e D f m'`: the componentwise sign-refined torsion
+  of `gradedMatrixComplex e D` along `f`, modulo signed deck monomials.
 
 ## Main results
 
@@ -78,6 +92,12 @@ where `f a` does not vanish, and `0` on the others.
   inverse of the torsion and of its class.
 * `TauCeti.gradedMatrixTorsionClass_of_isEmpty`, `TauCeti.gradedMatrixTorsionClass_elementary`:
   the empty complex has class `1`, and `0 → A → A → 0` given by `a` has the class of `(f a)⁻¹`.
+* `TauCeti.gradedMatrixSignRefinedTorsionClass_eq_mk`,
+  `TauCeti.gradedMatrixSignRefinedTorsionClass_eq_of_apply_eq_mul_mul`,
+  `TauCeti.gradedMatrixSignRefinedTorsionClass_orientationChange`,
+  `TauCeti.gradedMatrixSignRefinedTorsionClass_submatrix`: the sign-refined torsion class does not
+  depend on the order, the rescaling by units of trivial class, the orientations or the labels of
+  the generators.
 
 ## References
 
@@ -115,6 +135,15 @@ def gradedMatrixTorsionClass : TorsionClass m' :=
 
 variable {e D hD hDD f m'}
 
+/-- The generator bases enumerated by bijections `σ a` are the generator bases enumerated by
+`Fintype.equivFin`, reordered by the permutations `(Fintype.equivFin _).symm.trans (σ a)`. -/
+private theorem reindex_gradedMatrixComplexBasis_eq
+    (σ : ∀ a, {i // e i = a} ≃ Fin (Fintype.card {i // e i = a})) :
+    (fun a ↦ (gradedMatrixComplexBasis e D hD hDD a).reindex (σ a)) = fun a ↦
+      ((gradedMatrixComplexBasis e D hD hDD a).reindex (Fintype.equivFin _)).reindex
+        ((Fintype.equivFin _).symm.trans (σ a)) :=
+  funext fun a ↦ Basis.eq_of_apply_eq fun r ↦ by simp [Basis.reindex_apply]
+
 /-- **The torsion class in any order of the generators.** The torsion class of `D` is the class of
 the componentwise torsion of `gradedMatrixComplex e D` in the bases of generators of each parity,
 ordered by any bijections `σ a` with `Fin (n a)`. -/
@@ -124,50 +153,52 @@ theorem gradedMatrixTorsionClass_eq_mk {n : ZMod 2 → ℕ} (σ : ∀ a, {i // e
         (fun a ↦ (gradedMatrixComplexBasis e D hD hDD a).reindex (σ a)) f) := by
   obtain rfl : n = fun a ↦ Fintype.card {i // e i = a} :=
     funext fun a ↦ by simpa using (Fintype.card_congr (σ a)).symm
-  have hσ : (fun a ↦ (gradedMatrixComplexBasis e D hD hDD a).reindex (σ a)) = fun a ↦
-      ((gradedMatrixComplexBasis e D hD hDD a).reindex (Fintype.equivFin _)).reindex
-        ((Fintype.equivFin _).symm.trans (σ a)) :=
-    funext fun a ↦ Basis.eq_of_apply_eq fun r ↦ by simp [Basis.reindex_apply]
-  rw [hσ, TorsionClass.mk_componentwiseParityTorsion_reindex, gradedMatrixTorsionClass]
+  rw [reindex_gradedMatrixComplexBasis_eq, TorsionClass.mk_componentwiseParityTorsion_reindex,
+    gradedMatrixTorsionClass]
 
-/-- **Rescaling the generators.** If `D' i k = u i * D i k * (u k)⁻¹` for units `u i` whose images
-under `f` have trivial classes modulo signed deck monomials, and the parities `e'` and `e` agree,
-then `D'` and `D` have the same torsion class. -/
-theorem gradedMatrixTorsionClass_eq_of_apply_eq_mul_mul {e' : ι → ZMod 2} {D' : Matrix ι ι A}
+/-- If `D' i k = u i * D i k * (u k)⁻¹` and the parities `e'` and `e` agree, then in the generator
+bases of `D'` enumerated along those of `D`, the differentials of `D'` have the matrices of the
+differentials of `D` in its generator bases rescaled by `u`. -/
+private theorem toMatrix_gradedMatrixComplex_d_eq_unitsSMul {e' : ι → ZMod 2} {D' : Matrix ι ι A}
     {hD' : ∀ i k, D' i k ≠ 0 → e' k = e' i + 1} {hDD' : D' * D' = 0} (he : ∀ i, e' i = e i)
-    (u : ι → Aˣ) (hu : ∀ i k, D' i k = u i * D i k * ↑(u k)⁻¹)
-    (hm : ∀ i, TorsionClass.mk m' (f (u i)) = 1) :
-    gradedMatrixTorsionClass e' D' hD' hDD' f m' = gradedMatrixTorsionClass e D hD hDD f m' := by
-  -- The generator bases of `D`, in a fixed order, and the same bases rescaled by `u`.
-  let τ (a : ZMod 2) := Fintype.equivFin {i // e i = a}
-  let c (a : ZMod 2) := (gradedMatrixComplexBasis e D hD hDD a).reindex (τ a)
-  let w (a : ZMod 2) (r : Fin (Fintype.card {i // e i = a})) : Aˣ := u ((τ a).symm r)
-  let σ (a : ZMod 2) : {i // e' i = a} ≃ Fin (Fintype.card {i // e i = a}) :=
-    (Equiv.subtypeEquivRight fun i ↦ by rw [he i]).trans (τ a)
-  -- In the rescaled bases, the differential of `D` has the matrix of the differential of `D'`.
-  have hd (a b : ZMod 2) :
-      LinearMap.toMatrix ((gradedMatrixComplexBasis e' D' hD' hDD' a).reindex (σ a))
-        ((gradedMatrixComplexBasis e' D' hD' hDD' b).reindex (σ b))
+    (u : ι → Aˣ) (hu : ∀ i k, D' i k = u i * D i k * ↑(u k)⁻¹) (a b : ZMod 2) :
+    LinearMap.toMatrix ((gradedMatrixComplexBasis e' D' hD' hDD' a).reindex
+          ((Equiv.subtypeEquivRight fun i ↦ by rw [he i]).trans (Fintype.equivFin _)))
+        ((gradedMatrixComplexBasis e' D' hD' hDD' b).reindex
+          ((Equiv.subtypeEquivRight fun i ↦ by rw [he i]).trans (Fintype.equivFin _)))
         ((gradedMatrixComplex e' D' hD' hDD').d a b).hom =
-      (LinearMap.toMatrix ((c a).unitsSMul (w a)) ((c b).unitsSMul (w b))
+      (LinearMap.toMatrix
+        (((gradedMatrixComplexBasis e D hD hDD a).reindex (Fintype.equivFin _)).unitsSMul
+          fun r ↦ u ↑((Fintype.equivFin {i // e i = a}).symm r))
+        (((gradedMatrixComplexBasis e D hD hDD b).reindex (Fintype.equivFin _)).unitsSMul
+          fun r ↦ u ↑((Fintype.equivFin {i // e i = b}).symm r))
         ((gradedMatrixComplex e D hD hDD).d a b).hom).map (RingHom.id A) := by
-    ext r s
-    rw [map_apply, RingHom.id_apply,
-      toMatrix_gradedMatrixComplex_d_reindex_apply (κ := fun a ↦ Fin _) σ,
-      LinearMap.toMatrix_apply]
-    simp only [Basis.unitsSMul_apply, Basis.repr_unitsSMul, Units.smul_def, map_smul,
-      Finsupp.smul_apply, smul_eq_mul]
-    rw [← LinearMap.toMatrix_apply,
-      toMatrix_gradedMatrixComplex_d_reindex_apply (κ := fun a ↦ Fin _) τ, hu]
-    simp only [σ, Equiv.symm_trans_apply, Equiv.subtypeEquivRight_symm_apply_coe, w]
-    ring
-  -- The two rescalings have determinants with trivial classes.
+  ext r s
+  rw [map_apply, RingHom.id_apply,
+    toMatrix_gradedMatrixComplex_d_reindex_apply (κ := fun a ↦ Fin _) fun a ↦
+      (Equiv.subtypeEquivRight fun i ↦ by rw [he i]).trans (Fintype.equivFin {i // e i = a}),
+    LinearMap.toMatrix_apply]
+  simp only [Basis.unitsSMul_apply, Basis.repr_unitsSMul, Units.smul_def, map_smul,
+    Finsupp.smul_apply, smul_eq_mul]
+  rw [← LinearMap.toMatrix_apply,
+    toMatrix_gradedMatrixComplex_d_reindex_apply (κ := fun a ↦ Fin _) (fun _ ↦ Fintype.equivFin _),
+    hu]
+  simp only [Equiv.symm_trans_apply, Equiv.subtypeEquivRight_symm_apply_coe]
+  ring
+
+omit [IsArtinianRing Q] [IsReduced Q] in
+/-- Rescaling bases `c a` of a two-periodic complex by units `w a r` whose images under `f` have
+trivial classes changes its componentwise torsions by the determinants of the base changes, whose
+images under `f` have trivial classes as well. -/
+private theorem mk_map_det_unitsSMul_mul_map_det_unitsSMul
+    {C : HomologicalComplex (ModuleCat A) (ComplexShape.up (ZMod 2))} {n : ZMod 2 → ℕ}
+    (c : ∀ a, Basis (Fin (n a)) A (C.X a)) (w : ∀ a, Fin (n a) → Aˣ)
+    (hw : ∀ a r, TorsionClass.mk m' (f (w a r)) = 1) :
+    TorsionClass.mk m' (f ((c 0).det ((c 0).unitsSMul (w 0))) *
+      f (((c 1).unitsSMul (w 1)).det (c 1))) = 1 := by
   have hprod (a : ZMod 2) : TorsionClass.mk m' (f ↑(∏ r, w a r)) = 1 := by
-    simp [w, map_prod, hm]
-  rw [gradedMatrixTorsionClass_eq_mk σ,
-    componentwiseParityTorsion_eq_of_toMatrix_eq (RingHom.id A) hd, RingHom.comp_id,
-    componentwiseParityTorsion_eq_mul_det (c := c), gradedMatrixTorsionClass]
-  -- The base changes have determinants `∏ r, w 0 r` and `(∏ r, w 1 r)⁻¹`, of trivial classes.
+    simp [map_prod, hw]
+  -- The base changes have determinants `∏ r, w 0 r` and `(∏ r, w 1 r)⁻¹`.
   have h₀ : (c 0).det ((c 0).unitsSMul (w 0)) = ↑(∏ r, w 0 r) := by
     rw [Basis.det_unitsSMul_self, Units.coe_prod]
   have h₁ : ((c 1).unitsSMul (w 1)).det (c 1) = ↑(∏ r, w 1 r)⁻¹ := by
@@ -177,7 +208,27 @@ theorem gradedMatrixTorsionClass_eq_of_apply_eq_mul_mul {e' : ι → ZMod 2} {D'
     have h := (TorsionClass.mk_inv_eq_one_iff m' (Units.map (f : A →* Q) (∏ r, w 1 r))).2
       (by rw [Units.coe_map, MonoidHom.coe_ofClass]; exact hprod 1)
     rwa [Units.coe_map_inv, MonoidHom.coe_ofClass] at h
-  rw [map_mul, map_mul, h₀, h₁, hprod, hinv, mul_one, mul_one]
+  rw [map_mul, h₀, h₁, hprod, hinv, mul_one]
+
+/-- **Rescaling the generators.** If `D' i k = u i * D i k * (u k)⁻¹` for units `u i` whose images
+under `f` have trivial classes modulo signed deck monomials, and the parities `e'` and `e` agree,
+then `D'` and `D` have the same torsion class. -/
+theorem gradedMatrixTorsionClass_eq_of_apply_eq_mul_mul {e' : ι → ZMod 2} {D' : Matrix ι ι A}
+    {hD' : ∀ i k, D' i k ≠ 0 → e' k = e' i + 1} {hDD' : D' * D' = 0} (he : ∀ i, e' i = e i)
+    (u : ι → Aˣ) (hu : ∀ i k, D' i k = u i * D i k * ↑(u k)⁻¹)
+    (hm : ∀ i, TorsionClass.mk m' (f (u i)) = 1) :
+    gradedMatrixTorsionClass e' D' hD' hDD' f m' = gradedMatrixTorsionClass e D hD hDD f m' := by
+  rw [gradedMatrixTorsionClass_eq_mk fun a ↦
+      (Equiv.subtypeEquivRight fun i ↦ by rw [he i]).trans (Fintype.equivFin {i // e i = a}),
+    componentwiseParityTorsion_eq_of_toMatrix_eq (RingHom.id A)
+      (toMatrix_gradedMatrixComplex_d_eq_unitsSMul (hD := hD) (hDD := hDD) he u hu),
+    RingHom.comp_id,
+    componentwiseParityTorsion_eq_mul_det
+      (c := fun a ↦ (gradedMatrixComplexBasis e D hD hDD a).reindex (Fintype.equivFin _)),
+    map_mul, mk_map_det_unitsSMul_mul_map_det_unitsSMul
+      (fun a ↦ (gradedMatrixComplexBasis e D hD hDD a).reindex (Fintype.equivFin _))
+      (fun a r ↦ u ↑((Fintype.equivFin {i // e i = a}).symm r)) fun _ _ ↦ hm _, mul_one,
+    gradedMatrixTorsionClass]
 
 /-- **Negating the differential.** `-D` has the torsion class of `D`: rescaling the odd generators
 by `-1` negates `D`, since `D` changes the parity of the generators. -/
@@ -303,6 +354,26 @@ theorem gradedMatrixTorsionClass_transpose {A' : Type*} [CommRing A'] (h : A →
   rw [gradedMatrixTorsionClass, gradedMatrixTorsionClass, TorsionClass.componentwiseInv_mk,
     componentwiseParityTorsion_gradedMatrixComplex_transpose (hD := hD) (hDD := hDD)]
 
+/-- Relabelling the generators along `σ : κ ≃ ι` and enumerating them along `σ` gives the same
+matrices of the differentials. -/
+private theorem toMatrix_gradedMatrixComplex_submatrix_d {κ : Type*} [Fintype κ] (σ : κ ≃ ι)
+    {hD' : ∀ i k, D.submatrix σ σ i k ≠ 0 → (e ∘ σ) k = (e ∘ σ) i + 1}
+    {hDD' : D.submatrix σ σ * D.submatrix σ σ = 0} (a b : ZMod 2) :
+    LinearMap.toMatrix ((gradedMatrixComplexBasis (e ∘ σ) _ hD' hDD' a).reindex
+          ((σ.subtypeEquiv fun _ ↦ Iff.rfl).trans (Fintype.equivFin {i // e i = a})))
+        ((gradedMatrixComplexBasis (e ∘ σ) _ hD' hDD' b).reindex
+          ((σ.subtypeEquiv fun _ ↦ Iff.rfl).trans (Fintype.equivFin {i // e i = b})))
+        ((gradedMatrixComplex (e ∘ σ) _ hD' hDD').d a b).hom =
+      (LinearMap.toMatrix ((gradedMatrixComplexBasis e D hD hDD a).reindex (Fintype.equivFin _))
+        ((gradedMatrixComplexBasis e D hD hDD b).reindex (Fintype.equivFin _))
+        ((gradedMatrixComplex e D hD hDD).d a b).hom).map (RingHom.id A) := by
+  ext r s
+  rw [map_apply, RingHom.id_apply,
+    toMatrix_gradedMatrixComplex_d_reindex_apply (e := e ∘ σ) (κ := fun a ↦ Fin _)
+      (fun a ↦ (σ.subtypeEquiv fun _ ↦ Iff.rfl).trans (Fintype.equivFin {i // e i = a})),
+    toMatrix_gradedMatrixComplex_d_reindex_apply (κ := fun a ↦ Fin _) (fun _ ↦ Fintype.equivFin _)]
+  simp
+
 /-- **Relabelling the generators.** Relabelling the generators along an equivalence `σ : κ ≃ ι`
 does not change the torsion class. -/
 theorem gradedMatrixTorsionClass_submatrix {κ : Type*} [Fintype κ] (σ : κ ≃ ι)
@@ -310,25 +381,10 @@ theorem gradedMatrixTorsionClass_submatrix {κ : Type*} [Fintype κ] (σ : κ �
     {hDD' : D.submatrix σ σ * D.submatrix σ σ = 0} :
     gradedMatrixTorsionClass (e ∘ σ) (D.submatrix σ σ) hD' hDD' f m' =
       gradedMatrixTorsionClass e D hD hDD f m' := by
-  let τ (a : ZMod 2) := Fintype.equivFin {i // e i = a}
-  let ρ (a : ZMod 2) : {k // (e ∘ σ) k = a} ≃ Fin (Fintype.card {i // e i = a}) :=
-    (σ.subtypeEquiv fun _ ↦ Iff.rfl).trans (τ a)
-  -- Ordered along `σ`, the generators of the relabelled complex give the same matrices.
-  have hd (a b : ZMod 2) :
-      LinearMap.toMatrix ((gradedMatrixComplexBasis (e ∘ σ) _ hD' hDD' a).reindex (ρ a))
-        ((gradedMatrixComplexBasis (e ∘ σ) _ hD' hDD' b).reindex (ρ b))
-        ((gradedMatrixComplex (e ∘ σ) _ hD' hDD').d a b).hom =
-      (LinearMap.toMatrix ((gradedMatrixComplexBasis e D hD hDD a).reindex (τ a))
-        ((gradedMatrixComplexBasis e D hD hDD b).reindex (τ b))
-        ((gradedMatrixComplex e D hD hDD).d a b).hom).map (RingHom.id A) := by
-    ext r s
-    rw [map_apply, RingHom.id_apply,
-      toMatrix_gradedMatrixComplex_d_reindex_apply (κ := fun a ↦ Fin _) ρ,
-      toMatrix_gradedMatrixComplex_d_reindex_apply (κ := fun a ↦ Fin _) τ]
-    simp [ρ]
-  rw [gradedMatrixTorsionClass_eq_mk ρ,
-    componentwiseParityTorsion_eq_of_toMatrix_eq (RingHom.id A) hd, RingHom.comp_id,
-    gradedMatrixTorsionClass]
+  rw [gradedMatrixTorsionClass_eq_mk (e := e ∘ σ) fun a ↦
+      (σ.subtypeEquiv fun _ ↦ Iff.rfl).trans (Fintype.equivFin {i // e i = a}),
+    componentwiseParityTorsion_eq_of_toMatrix_eq (RingHom.id A)
+      (toMatrix_gradedMatrixComplex_submatrix_d σ), RingHom.comp_id, gradedMatrixTorsionClass]
 
 /-- The complex without generators has torsion class `1`. -/
 @[simp]
@@ -381,5 +437,95 @@ theorem gradedMatrixTorsionClass_elementary (a : A)
   rw [IsArtinianRing.mk_componentwiseInv, parityTorsion_of_d_zero_one hd rfl, Basis.det_apply,
     Matrix.det_unique, Basis.toMatrix_apply, ← LinearMap.toMatrix_apply,
     toMatrix_matrixBaseChange_d, map_apply, hd₁₀, RingHom.comp_apply]
+
+/-! ### The sign-refined torsion class of a graded matrix -/
+
+variable (e D hD hDD f m') in
+/-- **The sign-refined torsion class of a graded matrix.** The componentwise sign-refined torsion
+(`HomologicalComplex.componentwiseSignRefinedParityTorsion`) of the two-periodic complex
+`gradedMatrixComplex e D` along `f : A →+* Q`, in the bases of generators of each parity, modulo
+signed deck monomials `m'`. It does not depend on the order of the generators
+(`TauCeti.gradedMatrixSignRefinedTorsionClass_eq_mk`). -/
+def gradedMatrixSignRefinedTorsionClass : TorsionClass m' :=
+  TorsionClass.mk m' ((gradedMatrixComplex e D hD hDD).componentwiseSignRefinedParityTorsion
+    (fun a ↦ (gradedMatrixComplexBasis e D hD hDD a).reindex (Fintype.equivFin _)) f)
+
+/-- **The sign-refined torsion class in any order of the generators.** The sign-refined torsion
+class of `D` is the class of the componentwise sign-refined torsion of `gradedMatrixComplex e D`
+in the bases of generators of each parity, ordered by any bijections `σ a` with `Fin (n a)`. -/
+theorem gradedMatrixSignRefinedTorsionClass_eq_mk {n : ZMod 2 → ℕ}
+    (σ : ∀ a, {i // e i = a} ≃ Fin (n a)) :
+    gradedMatrixSignRefinedTorsionClass e D hD hDD f m' =
+      TorsionClass.mk m' ((gradedMatrixComplex e D hD hDD).componentwiseSignRefinedParityTorsion
+        (fun a ↦ (gradedMatrixComplexBasis e D hD hDD a).reindex (σ a)) f) := by
+  obtain rfl : n = fun a ↦ Fintype.card {i // e i = a} :=
+    funext fun a ↦ by simpa using (Fintype.card_congr (σ a)).symm
+  rw [reindex_gradedMatrixComplexBasis_eq,
+    TorsionClass.mk_componentwiseSignRefinedParityTorsion_reindex,
+    gradedMatrixSignRefinedTorsionClass]
+
+/-- **Rescaling the generators.** If `D' i k = u i * D i k * (u k)⁻¹` for units `u i` whose images
+under `f` have trivial classes modulo signed deck monomials, and the parities `e'` and `e` agree,
+then `D'` and `D` have the same sign-refined torsion class. -/
+theorem gradedMatrixSignRefinedTorsionClass_eq_of_apply_eq_mul_mul {e' : ι → ZMod 2}
+    {D' : Matrix ι ι A} {hD' : ∀ i k, D' i k ≠ 0 → e' k = e' i + 1} {hDD' : D' * D' = 0}
+    (he : ∀ i, e' i = e i) (u : ι → Aˣ) (hu : ∀ i k, D' i k = u i * D i k * ↑(u k)⁻¹)
+    (hm : ∀ i, TorsionClass.mk m' (f (u i)) = 1) :
+    gradedMatrixSignRefinedTorsionClass e' D' hD' hDD' f m' =
+      gradedMatrixSignRefinedTorsionClass e D hD hDD f m' := by
+  rw [gradedMatrixSignRefinedTorsionClass_eq_mk fun a ↦
+      (Equiv.subtypeEquivRight fun i ↦ by rw [he i]).trans (Fintype.equivFin {i // e i = a}),
+    componentwiseSignRefinedParityTorsion_eq_of_toMatrix_eq (RingHom.id A)
+      (toMatrix_gradedMatrixComplex_d_eq_unitsSMul (hD := hD) (hDD := hDD) he u hu),
+    RingHom.comp_id, componentwiseSignRefinedParityTorsion_eq_mul_det
+      (c := fun a ↦ (gradedMatrixComplexBasis e D hD hDD a).reindex (Fintype.equivFin _)),
+    map_mul, mk_map_det_unitsSMul_mul_map_det_unitsSMul
+      (fun a ↦ (gradedMatrixComplexBasis e D hD hDD a).reindex (Fintype.equivFin _))
+      (fun a r ↦ u ↑((Fintype.equivFin {i // e i = a}).symm r)) fun _ _ ↦ hm _, mul_one,
+    gradedMatrixSignRefinedTorsionClass]
+
+/-- **Reversing orientations.** Multiplying each entry `D i k` by the sign `ε i * ε k`, which
+reverses the orientations of the generators `i` with `ε i = -1`, does not change the sign-refined
+torsion class: it is the rescaling of each generator `i` by `ε i`. -/
+theorem gradedMatrixSignRefinedTorsionClass_orientationChange (ε : ι → ℤˣ)
+    {hD' : ∀ i k, D.orientationChange ε i k ≠ 0 → e k = e i + 1}
+    {hDD' : D.orientationChange ε * D.orientationChange ε = 0} :
+    gradedMatrixSignRefinedTorsionClass e (D.orientationChange ε) hD' hDD' f m' =
+      gradedMatrixSignRefinedTorsionClass e D hD hDD f m' :=
+  gradedMatrixSignRefinedTorsionClass_eq_of_apply_eq_mul_mul (fun _ ↦ rfl)
+    (fun i ↦ Units.map (Int.castRingHom A).toMonoidHom (ε i))
+    (fun i k ↦ by simp [Int.units_inv_eq_self, zsmul_eq_mul]; ring) fun i ↦ by simp
+
+/-- **Relabelling the generators.** Relabelling the generators along an equivalence `σ : κ ≃ ι`
+does not change the sign-refined torsion class. -/
+theorem gradedMatrixSignRefinedTorsionClass_submatrix {κ : Type*} [Fintype κ] (σ : κ ≃ ι)
+    {hD' : ∀ i k, D.submatrix σ σ i k ≠ 0 → (e ∘ σ) k = (e ∘ σ) i + 1}
+    {hDD' : D.submatrix σ σ * D.submatrix σ σ = 0} :
+    gradedMatrixSignRefinedTorsionClass (e ∘ σ) (D.submatrix σ σ) hD' hDD' f m' =
+      gradedMatrixSignRefinedTorsionClass e D hD hDD f m' := by
+  rw [gradedMatrixSignRefinedTorsionClass_eq_mk (e := e ∘ σ) fun a ↦
+      (σ.subtypeEquiv fun _ ↦ Iff.rfl).trans (Fintype.equivFin {i // e i = a}),
+    componentwiseSignRefinedParityTorsion_eq_of_toMatrix_eq (RingHom.id A)
+      (toMatrix_gradedMatrixComplex_submatrix_d σ), RingHom.comp_id,
+    gradedMatrixSignRefinedTorsionClass]
+
+/-- **Congruence.** Two graded matrix complexes with equal parities and equal matrices have the
+same componentwise sign-refined torsion in their bases of generators. -/
+theorem componentwiseSignRefinedParityTorsion_gradedMatrixComplex_congr {e' : ι → ZMod 2}
+    {D' : Matrix ι ι A} {hD' : ∀ i k, D' i k ≠ 0 → e' k = e' i + 1} {hDD' : D' * D' = 0}
+    (he : e' = e) (hM : D' = D) :
+    (gradedMatrixComplex e' D' hD' hDD').componentwiseSignRefinedParityTorsion
+        (fun a ↦ (gradedMatrixComplexBasis e' D' hD' hDD' a).reindex (Fintype.equivFin _)) f =
+      (gradedMatrixComplex e D hD hDD).componentwiseSignRefinedParityTorsion
+        (fun a ↦ (gradedMatrixComplexBasis e D hD hDD a).reindex (Fintype.equivFin _)) f := by
+  subst he hM
+  rfl
+
+/-- The complex without generators has sign-refined torsion class `1`. -/
+@[simp]
+theorem gradedMatrixSignRefinedTorsionClass_of_isEmpty [IsEmpty ι] :
+    gradedMatrixSignRefinedTorsionClass e D hD hDD f m' = 1 := by
+  rw [gradedMatrixSignRefinedTorsionClass,
+    componentwiseSignRefinedParityTorsion_eq_one (by simp) (by simp), map_one]
 
 end TauCeti
