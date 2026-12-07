@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
+public import TauCeti.Algebra.DirectSum.Shift
 public import TauCeti.LinearAlgebra.Finsupp.Supported
 public import TauCeti.LowDimTopology.Plumbing.ChainComplex
 public import TauCeti.LowDimTopology.Plumbing.Cube.Boundary
@@ -513,13 +514,12 @@ theorem sublevelCubeBoundary_comp_self (n : ℤ) :
   apply Subtype.ext
   simp
 
-/-- The inclusion `S_n ⊆ S_{n + 1}`, shifting the weight by one: the map on the direct sum of the
-chains of the sublevel sets which multiplication by `U` induces. -/
+/-- The inclusion `S_n ⊆ S_{n + 1}`, shifting the weight by one (a `DirectSum.shiftLinearMap`): the
+map on the direct sum of the chains of the sublevel sets which multiplication by `U` induces. -/
 noncomputable def sublevelCubeShift :
     (⨁ n : ℤ, P.sublevelCubeChains k n) →ₗ[ZMod 2] ⨁ n : ℤ, P.sublevelCubeChains k n :=
-  DirectSum.toModule (ZMod 2) ℤ _ fun n =>
-    (DirectSum.lof (ZMod 2) ℤ (fun n => P.sublevelCubeChains k n) (n + 1)).comp
-      (Submodule.inclusion (P.sublevelCubeChains_mono k (Int.le_add_one le_rfl)))
+  DirectSum.shiftLinearMap 1 fun _ =>
+    Submodule.inclusion (P.sublevelCubeChains_mono k (Int.le_add_one le_rfl))
 
 /-- The shift sends the chain `c` of `S_n`, placed in summand `n`, to the same chain placed in
 summand `n + 1`. -/
@@ -528,7 +528,7 @@ theorem sublevelCubeShift_lof (n : ℤ) (c : P.sublevelCubeChains k n) :
     P.sublevelCubeShift k (DirectSum.lof (ZMod 2) ℤ (fun n => P.sublevelCubeChains k n) n c) =
       DirectSum.lof (ZMod 2) ℤ (fun n => P.sublevelCubeChains k n) (n + 1)
         (Submodule.inclusion (P.sublevelCubeChains_mono k (Int.le_add_one le_rfl)) c) :=
-  DirectSum.toModule_lof _ _ _
+  DirectSum.shiftLinearMap_lof _ _ _ _
 
 /-- **`U` is induced by the inclusions `S_n ⊆ S_{n + 1}`.** Under the weight decomposition,
 multiplication by `U` is the inclusion of the chains of each sublevel set into the next. -/

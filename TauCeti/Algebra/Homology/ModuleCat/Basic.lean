@@ -983,7 +983,7 @@ noncomputable def homologyLinearEquivOfSubmodule : K.homology q ≃ₗ[R] N :=
         moduleCatHomologyClassOfSubmodule_moduleCatKerToSubmodule,
         moduleCatKerHomologyClass,
         moduleCatHomologyClass_eq_zero_iff _ _ _ _ (ChainComplex.prev ℕ q), LinearMap.mem_range]
-      rfl
+      simp only [Submodule.subtype_apply]
 
 /-- The equivalence `HomologicalComplex.homologyLinearEquivOfSubmodule` sends the class of a
 cycle `z` to `ψ z`. -/
