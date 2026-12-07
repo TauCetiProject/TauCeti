@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.ContinuousMap.CocompactMap
 public import Mathlib.Topology.Sets.Compacts
+public import Mathlib.Topology.Spectral.Hom
 public import Mathlib.Topology.Spectral.Prespectral
 public import TauCeti.Topology.LocallyConstant.Compact
 public import TauCeti.Topology.LocallyConstant.Fiber
@@ -28,6 +29,12 @@ The preimage of a compact open subset of a Hausdorff space under a cocompact map
 continuous map or a homeomorphism, is again compact open (`TopologicalSpace.CompactOpens.comap`);
 this is how finitely additive functions on compact open sets are pushed forward.
 
+In a quasi-separated space the compact open sets form a distributive lattice under union and
+intersection (`TopologicalSpace.CompactOpens.instDistribLattice`), bounded when the space is
+compact, and preimage along a spectral map of compact quasi-separated spaces is a bounded lattice
+homomorphism (`SpectralMap.compactOpensComap`). This is the lattice of Stone duality for spectral
+spaces.
+
 In a prespectral space, whose compact open sets form a basis of the topology, every compact set
 `K` inside an open set `V` lies in a compact open set between them (Mathlib's
 `PrespectralSpace.exists_isCompact_and_isOpen_between`), and so every compact open subset of a
@@ -44,6 +51,8 @@ space contained in `U` (`TopologicalSpace.CompactOpens.exists_subset_preimage_su
   `K ⊆ X × Y`.
 * `TopologicalSpace.CompactOpens.comap`: the preimage `f⁻¹(K)` of a compact open subset `K` of a
   Hausdorff space under a cocompact map `f`.
+* `SpectralMap.compactOpensComap`: preimage along a spectral map, as a bounded lattice
+  homomorphism of compact open sets.
 
 ## Main results
 
@@ -306,6 +315,17 @@ theorem exists_subset_preimage_subtypeVal_eq {Z U : Set X} (hU : IsOpen U) (hZU 
 
 end Prespectral
 
+section DistribLattice
+
+variable [QuasiSeparatedSpace X]
+
+/-- In a quasi-separated space the compact open sets form a distributive lattice under union and
+intersection, a sublattice of the lattice of all subsets. -/
+instance instDistribLattice : DistribLattice (CompactOpens X) :=
+  fast_instance% SetLike.coe_injective.distribLattice _ .rfl .rfl coe_sup coe_inf
+
+end DistribLattice
+
 section Disjoint
 
 variable [QuasiSeparatedSpace X]
@@ -318,3 +338,43 @@ theorem disjoint_coe_iff (K L : CompactOpens X) : Disjoint (K : Set X) L ↔ Dis
 end Disjoint
 
 end TopologicalSpace.CompactOpens
+
+namespace SpectralMap
+
+open TopologicalSpace
+
+variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
+  [CompactSpace X] [QuasiSeparatedSpace X] [CompactSpace Y] [QuasiSeparatedSpace Y]
+  [CompactSpace Z] [QuasiSeparatedSpace Z]
+
+/-- The preimage of compact open sets along a spectral map `f : X → Y` of compact quasi-separated
+spaces, a bounded lattice homomorphism from the compact opens of `Y` to those of `X`. -/
+def compactOpensComap (f : SpectralMap X Y) :
+    BoundedLatticeHom (CompactOpens Y) (CompactOpens X) where
+  toFun U := ⟨⟨f ⁻¹' U, (map_spectral f).isCompact_preimage_of_isOpen U.isOpen U.isCompact⟩,
+    U.isOpen.preimage (map_continuous f)⟩
+  map_sup' _ _ := (rfl)
+  map_inf' _ _ := (rfl)
+  map_top' := (rfl)
+  map_bot' := (rfl)
+
+@[simp]
+theorem coe_compactOpensComap (f : SpectralMap X Y) (U : CompactOpens Y) :
+    (f.compactOpensComap U : Set X) = f ⁻¹' U :=
+  (rfl)
+
+@[simp]
+theorem mem_compactOpensComap {f : SpectralMap X Y} {U : CompactOpens Y} {x : X} :
+    x ∈ f.compactOpensComap U ↔ f x ∈ U :=
+  Iff.rfl
+
+@[simp]
+theorem compactOpensComap_id :
+    (SpectralMap.id X).compactOpensComap = BoundedLatticeHom.id (CompactOpens X) :=
+  (rfl)
+
+theorem compactOpensComap_comp (g : SpectralMap Y Z) (f : SpectralMap X Y) :
+    (g.comp f).compactOpensComap = f.compactOpensComap.comp g.compactOpensComap :=
+  (rfl)
+
+end SpectralMap
