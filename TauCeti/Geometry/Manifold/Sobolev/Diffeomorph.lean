@@ -206,11 +206,17 @@ theorem chartSobolevCompEquiv_symm {s : ℝ} :
   ext x
   simp
 
-/-- The identity of `M` acts on the Sobolev spaces of a chart partition as the identity. -/
+/-- The identity of `M` acts between the Sobolev spaces of two chart partitions of `M` as the
+isomorphism `TauCeti.chartSobolevSpaceCongr` between them, and so as the identity when the two
+partitions agree. -/
 @[simp]
-theorem chartSobolevCompEquiv_refl {s : ℝ} :
-    (Diffeomorph.refl 𝓘(ℝ, CoordinateSpace n) M ∞).chartSobolevCompEquiv hψ hψ s =
-      ContinuousLinearEquiv.refl ℂ _ :=
+theorem chartSobolevCompEquiv_refl {ι₂ : Type*} [Fintype ι₂]
+    {e₂ : ι₂ → OpenPartialHomeomorph M (CoordinateSpace n)}
+    {he₂ : ∀ i, e₂ i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+    {ψ₂ : ∀ i, 𝓓(⟨(e₂ i).target, (e₂ i).open_target⟩, ℝ)}
+    (hψ₂ : ∀ x, ∑ i, (e₂ i).cutoffPullback (he₂ i) (ψ₂ i) 1 x = 1) {s : ℝ} :
+    (Diffeomorph.refl 𝓘(ℝ, CoordinateSpace n) M ∞).chartSobolevCompEquiv hψ hψ₂ s =
+      chartSobolevSpaceCongr he₂ ψ₂ he ψ hψ₂ hψ s :=
   ContinuousLinearEquiv.coe_injective
     (LinearMap.rangeClosure_ext _ fun u ↦ by simp)
 
