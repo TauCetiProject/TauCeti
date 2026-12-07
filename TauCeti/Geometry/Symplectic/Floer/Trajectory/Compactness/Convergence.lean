@@ -388,17 +388,19 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_isWeaklyExact
   -- translates of each other or separated by diverging shifts.
   obtain ⟨φ, hφ, g, hgood, hlim, hgap⟩ := exists_subseq_forall_translate_or_tendsto_atTop hω hωe
     hH₃ hHper hJ₂ hJper hJt hJ₀ he he_inj hu hper hfl hint (fun k ↦ (hE k).le) hcap hvΛ hσ hσσ'
+  simp only [forall_and] at hgood hlim
+  obtain ⟨hgC, hgper, hgfl, hgint, hgns⟩ := hgood
+  obtain ⟨hlimU, hlimPt, hlimD⟩ := hlim
   -- The first limit starts at `x₀`, and the last one ends at `x₁`.
   have hstart := tendstoUniformlyOn_atBot_of_isWeaklyExact hω hωe hH hHper hJ hJper hJt hJ₀ he
     he_inj hde hc hJc hiso (u := fun k ↦ u (φ k)) (fun _ ↦ hu₃ _) (fun _ ↦ hper _)
     (fun _ ↦ hfl _) (fun _ ↦ hcap _) (fun _ ↦ hu₀ _) (fun _ ↦ hx₀ _) (σ := fun k ↦ σ 0 (φ k))
-    (fun _ ↦ hσ _ _) hv0 (hgood 0).1 (hgood 0).2.1 (hlim 0).1 (hlim 0).2.2 (hgood 0).2.2.1
-    (hgood 0).2.2.2.1
+    (fun _ ↦ hσ _ _) hv0 (hgC 0) (hgper 0) (hlimU 0) (hlimD 0) (hgfl 0) (hgint 0)
   have hend := tendstoUniformlyOn_atTop_of_isWeaklyExact hω hωe hH hHper hJ hJper hJt hJ₀ he
     he_inj hde hc hJc hiso (u := fun k ↦ u (φ k)) (fun _ ↦ hu₃ _) (fun _ ↦ hper _)
     (fun _ ↦ hfl _) (fun _ ↦ hcap _) (fun _ ↦ hu₁ _) (fun _ ↦ hx₁ _)
-    (σ := fun k ↦ σ (Fin.last m) (φ k)) (fun _ ↦ hσ _ _) hvm (hgood _).1 (hgood _).2.1 (hlim _).1
-    (hlim _).2.2 (hgood _).2.2.1 (hgood _).2.2.2.1
+    (σ := fun k ↦ σ (Fin.last m) (φ k)) (fun _ ↦ hσ _ _) hvm (hgC _) (hgper _) (hlimU _)
+    (hlimD _) (hgfl _) (hgint _)
   -- Keep one limit out of each run of translates.
   obtain ⟨ℓ, r, y, hy0, hyl, -, hends, hdiv, -⟩ :=
     Floer.exists_levels_of_translate_or_neck (P := fun _ ↦ True)
@@ -419,13 +421,12 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_isWeaklyExact
             exists_tendstoUniformlyOn_atTop_and_tendstoUniformlyOn_atBot_of_isWeaklyExact hω hωe hH
               hHper hJ hJper hJt hJ₀ he he_inj hde hc hJc hiso (u := fun k ↦ u (φ k))
               (fun _ ↦ hu₃ _) (fun _ ↦ hper _) (fun _ ↦ hfl _) (fun _ ↦ hcap _) hdiv
-              (fun _ ↦ hσ _ _) (fun _ ↦ hσ _ _) (hspec i) (hgood _).1 (hgood _).2.1 (hlim _).1
-              (hlim _).2.2 (hgood _).2.2.1 (hgood _).2.2.2.1 (hgood _).1 (hgood _).2.1 (hlim _).1
-              (hlim _).2.2 (hgood _).2.2.1 (hgood _).2.2.2.1
+              (fun _ ↦ hσ _ _) (fun _ ↦ hσ _ _) (hspec i) (hgC _) (hgper _) (hlimU _) (hlimD _)
+              (hgfl _) (hgint _) (hgC _) (hgper _) (hlimU _) (hlimD _) (hgfl _) (hgint _)
           exact ⟨hdiv, y, trivial, hy, hy'⟩
   exact ⟨φ, hφ, ℓ, fun j n ↦ σ (r j) (φ n), fun j ↦ g (r j), y, hy0, hyl,
-    fun j ↦ hlim (r j), hdiv,
-    fun j ↦ ⟨(hgood _).1, (hgood _).2.1, (hgood _).2.2.1, (hgood _).2.2.2.1, (hgood _).2.2.2.2⟩,
+    fun j ↦ ⟨hlimU (r j), hlimPt (r j), hlimD (r j)⟩, hdiv,
+    fun j ↦ ⟨hgC (r j), hgper (r j), hgfl (r j), hgint (r j), hgns (r j)⟩,
     hends⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
