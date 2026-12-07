@@ -554,22 +554,35 @@ theorem floerJetCoeff_comp_sub_eq (ω : SymplecticForm V) (J : ℝ → V → V �
   simpa [hw, ← sub_eq_add_neg] using ω.floerJetCoeff_comp_add_right (fun p ↦ J p.2)
     (fun _ _ ↦ 0) (fun p ↦ H p.2) w (-R, 0) (s, t)
 
+/-- The slice velocity of the stationary cylinder `(s, t) ↦ x t` over an orbit `x` of `X_{H_t}` is
+`X_{H_t}(x t)`. -/
+private theorem fderiv_stationary_stdComplexLineImag (ω : SymplecticForm V)
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (z : ℝ × ℝ) :
+    fderiv ℝ (fun p : ℝ × ℝ ↦ x p.2) z stdComplexLineImag =
+      ω.hamiltonianVectorField (H z.2) (x z.2) := by
+  have h : HasFDerivAt (fun p : ℝ × ℝ ↦ x p.2) _ z := (hx z.2).hasFDerivAt.comp z hasFDerivAt_snd
+  rw [h.fderiv]
+  simp [stdComplexLineImag]
+
 /-- **The coefficients on an end converge to those along the orbit.** If `u` converges in `C¹` to
-the stationary cylinder over the orbit `x` along a filter `l` of `s`, uniformly in `t`, then the
-coefficient field on jets of the linearized operator along `u` at `(s, t)` converges along `l`,
-uniformly in `t ∈ [0, 1]`, to that along the stationary cylinder. -/
-private theorem tendstoUniformlyOn_curry_floerJetCoeff (ω : SymplecticForm V)
+the stationary cylinder `(s, t) ↦ x t` over the orbit `x` along a filter `l` of `s`, uniformly in
+`t`, then the coefficient field on jets of the linearized operator of the datum `K = H_t dt` along
+`u` at `(s, t)` converges along `l`, uniformly in `t ∈ [0, 1]`, to that along the stationary
+cylinder at `(0, t)`. -/
+theorem tendstoUniformlyOn_curry_floerJetCoeff (ω : SymplecticForm V)
     (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1)
-    (hHp : Periodic H 1) (hx : Continuous x) (hxp : Periodic x 1) {l : Filter ℝ}
+    (hHp : Periodic H 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hxp : Periodic x 1) {l : Filter ℝ}
     (hux : TendstoUniformly (fun s t ↦ u (s, t)) x l)
     (hdux : TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t))
       (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) l) :
     TendstoUniformlyOn
       (Function.curry (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u))
-      (fun t ↦ firstOrderJetCoeff (J t (x t))
-        (cylCoeff ω J H t (x t) (ω.hamiltonianVectorField (H t) (x t)))) l (Icc 0 1) := by
+      (fun t ↦ ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (fun p ↦ x p.2)
+        (0, t)) l (Icc 0 1) := by
+  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
   refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
-  obtain ⟨δ, hδ, hjet⟩ := exists_pos_forall_cylCoeff_sub_lt ω hJ hH hJp hHp hx hxp (half_pos hε)
+  obtain ⟨δ, hδ, hjet⟩ := exists_pos_forall_cylCoeff_sub_lt ω hJ hH hJp hHp hxc hxp (half_pos hε)
   filter_upwards [Metric.tendstoUniformly_iff.1 hux δ hδ,
     Metric.tendstoUniformly_iff.1 hdux δ hδ] with s hu hdu t _
   have hy : ‖u (s, t) - x t‖ < δ := by
@@ -581,7 +594,8 @@ private theorem tendstoUniformlyOn_curry_floerJetCoeff (ω : SymplecticForm V)
       exact hdu t)
   obtain ⟨hJt, hC⟩ := hjet t (u (s, t)) (x t) _ (ω.hamiltonianVectorField (H t) (x t)) hy
     (by simpa using hδ) hη (by simpa using hδ)
-  rw [dist_eq_norm, Function.curry_apply, floerJetCoeff_eq_cylCoeff, norm_sub_rev]
+  rw [dist_eq_norm, Function.curry_apply, floerJetCoeff_eq_cylCoeff, floerJetCoeff_eq_cylCoeff,
+    fderiv_stationary_stdComplexLineImag ω hx, norm_sub_rev]
   dsimp only
   exact (norm_firstOrderJetCoeff_sub_le _ _ _ _).trans_lt (by linarith)
 
@@ -626,7 +640,7 @@ theorem eventually_forall_norm_floerJetCoeff_preglue_sub_le (ω : SymplecticForm
 
 /-- The coefficient field on jets of the linearized operator of the datum `K = H_t dt` along a `C¹`
 map is continuous. -/
-private theorem continuous_floerJetCoeff_snd (ω : SymplecticForm V)
+theorem continuous_floerJetCoeff_snd (ω : SymplecticForm V)
     (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) {w : ℝ × ℝ → V}
     (hw : ContDiff ℝ 1 w) :
     Continuous (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w) :=
@@ -808,11 +822,10 @@ theorem eventually_exists_rightInverse_coprod_floerSobolevOperator_preglue
           (preglue x u v R)).coprod (gluedStabilizer ι₁ ι₂ R)).comp Q =
           ContinuousLinearMap.id ℝ _ ∧
         ‖Q‖ ≤ 8 * (‖Q₁‖ + ‖Q₂‖) := by
-  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
   -- The stabilized operators of the glued coefficient fields have right inverses bounded by `4 K`.
   obtain ⟨R₀, hR₀⟩ := exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff hMu hMv
-    (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hxc hxp hux hdux)
-    (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hxc hxp hvx hdvx) hι₁ hι₂
+    (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hx hxp hux hdux)
+    (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hx hxp hvx hdvx) hι₁ hι₂
     (by rw [← floerSobolevOperator_def ω q]; exact hQ₁)
     (by rw [← floerSobolevOperator_def ω q]; exact hQ₂)
   obtain ⟨K, hK⟩ : ∃ K, K = ‖Q₁‖ + ‖Q₂‖ := ⟨_, rfl⟩
@@ -934,14 +947,13 @@ theorem eventually_isFredholm_and_index_floerSobolevOperator_preglue (ω : Sympl
             (preglue x u v R)).index =
           (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u).index +
             (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).index := by
-  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
   rw [floerSobolevOperator_def] at hDu hDv
   -- Every operator within `ε` of the glued operators has the sum of the indices, for long necks.
   obtain ⟨ε, hε, R₀, hR₀⟩ :=
     exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_norm_sub_jetOperator_gluedCoeff_le
       hq hMu hMv
-      (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hxc hxp hux hdux)
-      (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hxc hxp hvx hdvx) hDu hDv
+      (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hx hxp hux hdux)
+      (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hx hxp hvx hdvx) hDu hDv
   filter_upwards [eventually_ge_atTop R₀, ω.eventually_norm_floerSobolevOperator_preglue_sub_le
     (q := q) hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx hMu hMv hε] with R hR hS
   simpa only [floerSobolevOperator_def] using hR₀ R hR _ hS
@@ -1074,7 +1086,6 @@ theorem eventually_forall_projKerOfRightInverse_gluingKerMap_bijective_preglue
         Function.Bijective fun k ↦ ((ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0)
           (fun p ↦ H p.2) (preglue x u v R)).coprod (gluedStabilizer ι₁ ι₂ R)).projKerOfRightInverse
             Q' hQ' (gluingKerMap hQ k : W1p V q × (S₁ × S₂)) := by
-  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
   -- For long necks the gluing map of the glued coefficient field is a bijection.
   have : FiniteDimensional ℝ (((jetOperator q stripMeasure
       (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u)).comp
@@ -1088,8 +1099,8 @@ theorem eventually_forall_projKerOfRightInverse_gluingKerMap_bijective_preglue
     infer_instance
   obtain ⟨R₀, hR₀⟩ := exists_forall_ge_forall_gluingKerMap_bijective
     hq hMu hMv
-    (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hxc hxp hux hdux)
-    (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hxc hxp hvx hdvx) hι₁ hι₂
+    (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hx hxp hux hdux)
+    (tendstoUniformlyOn_curry_floerJetCoeff ω hJ hH hJp hHp hx hxp hvx hdvx) hι₁ hι₂
     (by rw [← floerSobolevOperator_def ω q]; exact hQ₁)
     (by rw [← floerSobolevOperator_def ω q]; exact hQ₂) C
   -- The stabilized operators along `w_R` and of the glued coefficient field are within
