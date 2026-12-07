@@ -746,10 +746,10 @@ theorem exists_norm_iteratedFDeriv_gaugeTransform_sub_mulField_le_mul_exp (m₁ 
   have hlim₁ := tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₁
   have hlim₂ := tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₂
   -- The connection rows and the section of the difference are `Cⁿ`.
-  set G := fun w ↦ connectionDifferenceCLM (gaugeTransform u x w, mulField y₁ y₂ w)
+  set G := fun w ↦ connectionDifferenceCLM (gaugeTransform u x w, mulField y₁ y₂ w) with hG_def
   have hG : ContDiff ℝ n G := by
-    rw [show G = _ from connectionDifferenceCLM_gaugeTransform_mulField_eq_halfHodgeStar hx hy₁
-      hy₂ hxsol hy₁sol hy₂sol hD₁ hD₂ hh₂ hh₀ hα hu]
+    rw [hG_def, connectionDifferenceCLM_gaugeTransform_mulField_eq_halfHodgeStar hx hy₁ hy₂ hxsol
+      hy₁sol hy₂sol hD₁ hD₂ hh₂ hh₀ hα hu]
     exact halfHodgeStar.contDiff.comp
       ((hh.log_norm_sq ℝ hh₀).fderiv_right
         (by exact_mod_cast (by omega : n + 1 ≤ n + 4)))
