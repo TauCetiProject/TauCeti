@@ -97,6 +97,19 @@ private theorem congr_apply_eq_of_totalSpaceMk_eq {a b c : M} (hab : a = b)
   obtain rfl : φ₂ = ψ₂ := LinearEquiv.ext fun u ↦ h₂ u u rfl
   rfl
 
+omit [TopologicalSpace M] [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [NormedAddCommGroup F₂]
+  [NormedSpace 𝕜 F₂] [FiberBundle F₁ E₁] [VectorBundle 𝕜 F₁ E₁] [FiberBundle F₂ E₂]
+  [VectorBundle 𝕜 F₂ E₂] in
+/-- On one fibre, the fibrewise tensor product of the fibre maps of `g` is the tensor product of
+the two linear equivalences. -/
+private theorem bundleTensorCongr_apply_eq_congr (g : G) (y : M)
+    (t : E₁ (g⁻¹ • y) ⊗[𝕜] E₂ (g⁻¹ • y)) :
+    bundleTensorCongr (E₁ := fun x ↦ E₁ (g⁻¹ • x)) (E₂ := fun x ↦ E₂ (g⁻¹ • x)) (Φ₁ g) (Φ₂ g) y t =
+      _root_.TensorProduct.congr (Φ₁ g y).toLinearEquiv (Φ₂ g y).toLinearEquiv t := by
+  induction t using _root_.TensorProduct.inductionOn with
+  | tmul v w => simp
+  | add t t' ht ht' => simp only [map_add, ht, ht']
+
 /-- **Continuity of the action on the tensor product.** For bundles of finite rank over a complete
 field, the map sending `g` and a tensor `t` over `y` to the tensor
 `((Φ₁ g y)⁻¹ ⊗ (Φ₂ g y)⁻¹) t` over `g⁻¹ • y` is continuous on `G` times the total space of the
@@ -105,8 +118,8 @@ private theorem continuous_tensorProductSymm [CompleteSpace 𝕜] [FiniteDimensi
     [FiniteDimensional 𝕜 F₂] :
     Continuous fun q : G × TotalSpace PF₁F₂ TE₁E₂ ↦
       TotalSpace.mk' PF₁F₂ (E := TE₁E₂) (q.1⁻¹ • q.2.proj)
-        ((_root_.TensorProduct.congr (Φ₁ q.1 q.2.proj).toLinearEquiv
-          (Φ₂ q.1 q.2.proj).toLinearEquiv).symm q.2.snd) := by
+        (bundleTensorCongr (E₁' := fun x ↦ E₁ (q.1⁻¹ • x)) (E₂' := fun x ↦ E₂ (q.1⁻¹ • x))
+          (fun x ↦ (Φ₁ q.1 x).symm) (fun x ↦ (Φ₂ q.1 x).symm) q.2.proj q.2.snd) := by
   refine continuous_iff_continuousAt.2 fun q₀ ↦ ?_
   rw [continuousAt_tensorProduct_bundle]
   have hproj : Continuous fun q : G × TotalSpace PF₁F₂ TE₁E₂ ↦ (q.1, q.2.proj) :=
@@ -146,7 +159,7 @@ private theorem continuous_tensorProductSymm [CompleteSpace 𝕜] [FiniteDimensi
   induction t using _root_.TensorProduct.inductionOn with
   | tmul v w =>
     simp only [ProjectiveTensor.mapLBilinear_apply, TensorProduct.inCoordinates_tmul,
-      ProjectiveTensor.mapL_tmul, _root_.TensorProduct.congr_symm_tmul]
+      ProjectiveTensor.mapL_tmul, bundleTensorCongr_tmul]
     simp [b₁.symmL_apply hy₁, b₂.symmL_apply hy₂, b₁.symm_linearMapAt hy₁,
       b₂.symm_linearMapAt hy₂, b₁, b₂, a₁, a₂, x₀, y₀]
   | add t t' ht ht' => simp only [map_add, ht, ht']
@@ -157,21 +170,18 @@ variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F₁] [FiniteDimensional �
 `E₁` and `E₂` of finite rank over a complete field, `g` maps a tensor over `g⁻¹ • y` to its image
 under the tensor product `Φ₁ g y ⊗ Φ₂ g y` of the fibre maps, so `v ⊗ w ↦ Φ₁ g y v ⊗ Φ₂ g y w`. -/
 def tensorProduct : LinearBundleAction 𝕜 PF₁F₂ TE₁E₂ G where
-  toFun g y := (_root_.TensorProduct.congr (Φ₁ g y).toLinearEquiv
-    (Φ₂ g y).toLinearEquiv).toContinuousLinearEquivOfIsModuleTopology
+  toFun g := bundleTensorCongr (E₁ := fun x ↦ E₁ (g⁻¹ • x)) (E₂ := fun x ↦ E₂ (g⁻¹ • x))
+    (Φ₁ g) (Φ₂ g)
   map_one' s y := by
     have hy : (1 : G)⁻¹ • y = y := by rw [inv_one, one_smul]
     -- Compare with the identity of the fibre over `y`, using that `1` acts trivially on vectors.
     have h := congr_apply_eq_of_totalSpaceMk_eq (F₁ := F₁) (F₂ := F₂) hy
       (Φ₁ 1 y).toLinearEquiv (.refl 𝕜 _) (Φ₂ 1 y).toLinearEquiv (.refl 𝕜 _)
-      (fun u u' huu' ↦ by
-        rw [TotalSpace.mk_inj.1 (huu'.trans (Φ₁.totalSpaceMk_symm_one y u').symm)]
-        simp)
-      (fun u u' huu' ↦ by
-        rw [TotalSpace.mk_inj.1 (huu'.trans (Φ₂.totalSpaceMk_symm_one y u').symm)]
-        simp)
+      (fun u u' huu' ↦ Φ₁.apply_one_of_totalSpaceMk_eq y huu')
+      (fun u u' huu' ↦ Φ₂.apply_one_of_totalSpaceMk_eq y huu')
       (congrArg (fun x ↦ TotalSpace.mk' PF₁F₂ (E := TE₁E₂) x (s x)) hy)
-    simpa using h
+    simpa only [bundleTensorCongr_apply_eq_congr, _root_.TensorProduct.congr_refl_refl,
+      LinearEquiv.refl_apply] using h
   map_mul' g h s y := by
     have hgh : (g * h)⁻¹ • y = h⁻¹ • g⁻¹ • y := by rw [mul_inv_rev, mul_smul]
     have key := congr_apply_eq_of_totalSpaceMk_eq (F₁ := F₁) (F₂ := F₂) hgh
@@ -181,19 +191,26 @@ def tensorProduct : LinearBundleAction 𝕜 PF₁F₂ TE₁E₂ G where
       (fun u u' huu' ↦ Φ₂.apply_mul_of_totalSpaceMk_eq g h y huu')
       (congrArg (fun x ↦ TotalSpace.mk' PF₁F₂ (E := TE₁E₂) x (s x)) hgh)
     rw [_root_.TensorProduct.congr_trans] at key
-    simpa only [LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology,
-      LinearEquiv.trans_apply] using key
+    simpa only [bundleTensorCongr_apply_eq_congr, LinearEquiv.trans_apply] using key
   continuous_symm' := by
-    simpa only [LinearEquiv.symm_toContinuousLinearEquivOfIsModuleTopology,
-      LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology] using
-      Φ₁.continuous_tensorProductSymm Φ₂
+    simpa only [bundleTensorCongr_symm] using Φ₁.continuous_tensorProductSymm Φ₂
 
-/-- The fibre maps of the tensor product are the tensor products of the fibre maps of the
-factors. -/
+/-- The fibre maps of the tensor product are the fibrewise tensor products of the fibre maps of
+the factors. -/
 theorem tensorProduct_apply (g : G) (y : M) (t : E₁ (g⁻¹ • y) ⊗[𝕜] E₂ (g⁻¹ • y)) :
     Φ₁.tensorProduct Φ₂ g y t =
-      _root_.TensorProduct.congr (Φ₁ g y).toLinearEquiv (Φ₂ g y).toLinearEquiv t :=
-  congrFun (LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology _) t
+      bundleTensorCongr (E₁ := fun x ↦ E₁ (g⁻¹ • x)) (E₂ := fun x ↦ E₂ (g⁻¹ • x))
+        (Φ₁ g) (Φ₂ g) y t :=
+  (rfl)
+
+/-- The inverse fibre maps of the tensor product are the fibrewise tensor products of the inverse
+fibre maps of the factors. -/
+theorem tensorProduct_symm_apply (g : G) (y : M) (t : E₁ y ⊗[𝕜] E₂ y) :
+    (Φ₁.tensorProduct Φ₂ g y).symm t =
+      bundleTensorCongr (E₁' := fun x ↦ E₁ (g⁻¹ • x)) (E₂' := fun x ↦ E₂ (g⁻¹ • x))
+        (fun x ↦ (Φ₁ g x).symm) (fun x ↦ (Φ₂ g x).symm) y t :=
+  DFunLike.congr_fun (bundleTensorCongr_symm (E₁ := fun x ↦ E₁ (g⁻¹ • x))
+    (E₂ := fun x ↦ E₂ (g⁻¹ • x)) (Φ₁ g) (Φ₂ g) y) t
 
 /-- The fibre map of the tensor product on a pure tensor. -/
 @[simp]
@@ -205,8 +222,7 @@ theorem tensorProduct_apply_tmul (g : G) (y : M) (v : E₁ (g⁻¹ • y)) (w : 
 @[simp]
 theorem tensorProduct_symm_apply_tmul (g : G) (y : M) (v : E₁ y) (w : E₂ y) :
     (Φ₁.tensorProduct Φ₂ g y).symm (v ⊗ₜ[𝕜] w) = (Φ₁ g y).symm v ⊗ₜ[𝕜] (Φ₂ g y).symm w := by
-  rw [ContinuousLinearEquiv.symm_apply_eq, tensorProduct_apply_tmul,
-    ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply]
+  simp [tensorProduct_symm_apply]
 
 /-- **Swapping the factors is equivariant.** The fibrewise symmetry `E₁ ⊗ E₂ ≅ E₂ ⊗ E₁` intertwines
 the actions on the two tensor products. -/
