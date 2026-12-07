@@ -33,7 +33,8 @@ variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
   (F : B ⥤ᵖ C)
 
 /-- The composition comparison is natural jointly in its two arguments. -/
-@[simps! hom_app inv_app]
+-- The exported rfl component lemmas require this definition to be exposed.
+@[expose, simps! hom_app inv_app]
 def mapCompNatIso (a b c : B) :
     Functor.uncurry.obj (precomposing a b c) ⋙ F.mapFunctor a c ≅
       (F.mapFunctor a b).prod (F.mapFunctor b c) ⋙

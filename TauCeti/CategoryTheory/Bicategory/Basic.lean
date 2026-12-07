@@ -62,7 +62,8 @@ universe w v u
 variable {B : Type u} [Bicategory.{w, v} B]
 
 /-- The associator is natural jointly on the product of three hom-categories. -/
-@[simps! hom_app inv_app]
+-- The exported rfl component lemmas require this definition to be exposed.
+@[expose, simps! hom_app inv_app]
 def associatorNatIso (a b c d : B) :
     (Functor.uncurry.obj (precomposing a b c)).prod (𝟭 (c ⟶ d)) ⋙
       Functor.uncurry.obj (precomposing a c d) ≅
