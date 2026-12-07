@@ -49,8 +49,8 @@ theorem models_insert_or_models_update (hl : l ∈ C)
   have hlfalse : τ v ≠ b := fun h ↦ hC (satisfies_of_mem hl h)
   apply models_iff.mpr
   intro D hD
-  have hs : Satisfies τ (D.erase (v, b).negate) := by
-    by_cases hn : (v, b).negate ∈ D
+  have hs : Satisfies τ (D.erase (Literal.negate (v, b))) := by
+    by_cases hn : Literal.negate (v, b) ∈ D
     · exact (satisfies_union.mp ((hR D hD hn).satisfies hτ)).resolve_left hC
     · rw [Finset.erase_eq_of_notMem hn]
       exact hτ.satisfies hD
