@@ -310,8 +310,8 @@ theorem summable_norm_four_mul_mul_sin_div (hQ : ‖Q‖ < 1) (z : ℂ) :
         1 - 2 * (b * Q ^ k) * cos (2 * z) + (b * Q ^ k) ^ 2 := by ring
     rw [norm_one, norm_neg, e] at h1
     linarith [norm_sq_sub_two_mul_cos_le (b := b) hQ.le z k]
-  rw [norm_norm, norm_div, norm_mul, norm_mul, Complex.norm_ofNat, norm_mul, norm_pow,
-    div_le_iff₀ (by linarith)]
+  simp only [norm_norm, norm_div, norm_mul, norm_pow]
+  rw [Complex.norm_ofNat, div_le_iff₀ (by linarith)]
   have hs : 0 ≤ ‖b‖ * ‖Q‖ ^ k * ‖sin (2 * z)‖ := by positivity
   nlinarith
 
@@ -434,8 +434,8 @@ private theorem logDeriv_jacobiThetaOne_sub_cot {z τ : ℂ} (hτ : 0 < τ.im)
     mul_ne_zero (mul_ne_zero two_ne_zero (exp_ne_zero _)) (tprod_one_sub_pow_ne_zero hq2)
   rw [funext (jacobiThetaOne_eq_mul_sin_mul_tprod_cos hτ), logDeriv_const_mul _ _ hC]
   by_cases hs : sin z = 0
-  · rw [(hasSum_logDeriv_tprod_cos hq2 hz).unique (a₂ := 0) (by simp [sin_two_mul, hs]),
-      logDeriv_apply, hs, zero_mul, div_zero, cot_eq_cos_div_sin, hs, div_zero, sub_zero]
+  · rw [(hasSum_logDeriv_tprod_cos hq2 hz).unique (a₂ := 0) (by simp [sin_two_mul, hs])]
+    simp [logDeriv_apply, cot_eq_cos_div_sin, hs]
   · rw [logDeriv_fun_mul z hs (tprod_cos_ne_zero hq2 hz) differentiable_sin.differentiableAt
       (differentiable_tprod_cos hq2 z), logDeriv_apply, Complex.deriv_sin, cot_eq_cos_div_sin]
     ring
@@ -477,8 +477,7 @@ theorem hasSum_logDeriv_jacobiThetaOne_sub_cot {z τ : ℂ}
       rcases le_or_gt τ.im 0 with hτ | hτ
       · exact jacobiThetaOne_undef z hτ
       · rw [jacobiThetaOne_eq_mul_sin_mul_tprod_cos hτ, hs, zero_mul, mul_zero]
-    rw [logDeriv_apply, hθ, div_zero, cot_eq_cos_div_sin, hs, div_zero, sub_zero]
-    simp [sin_two_mul, hs]
+    simp [logDeriv_apply, cot_eq_cos_div_sin, hθ, hs, sin_two_mul]
   have hτ : 0 < τ.im := lt_of_not_ge fun h ↦ hs (hz (jacobiThetaOne_undef z h))
   have hk : ∀ k : ℕ, 1 - 2 * (cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * z) +
       (cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) ^ 2 ≠ 0 := fun k hk ↦ hs (hz (by
@@ -588,8 +587,8 @@ private theorem logDeriv_jacobiThetaTwo_add_tan {z τ : ℂ} (hτ : 0 < τ.im)
     mul_ne_zero (mul_ne_zero two_ne_zero (exp_ne_zero _)) (tprod_one_sub_pow_ne_zero hq2)
   rw [funext (jacobiThetaTwo_eq_mul_cos_mul_tprod_cos hτ), logDeriv_const_mul _ _ hC]
   by_cases hc : cos z = 0
-  · rw [(hasSum_logDeriv_tprod_cos hq2 hz).unique (a₂ := 0) (by simp [sin_two_mul, hc]),
-      logDeriv_apply, hc, zero_mul, div_zero, tan_eq_sin_div_cos, hc, div_zero, add_zero]
+  · rw [(hasSum_logDeriv_tprod_cos hq2 hz).unique (a₂ := 0) (by simp [sin_two_mul, hc])]
+    simp [logDeriv_apply, tan_eq_sin_div_cos, hc]
   · rw [logDeriv_fun_mul z hc (tprod_cos_ne_zero hq2 hz) differentiable_cos.differentiableAt
       (differentiable_tprod_cos hq2 z), logDeriv_apply, Complex.deriv_cos, tan_eq_sin_div_cos]
     ring
@@ -634,8 +633,7 @@ theorem hasSum_logDeriv_jacobiThetaTwo_add_tan {z τ : ℂ}
       rcases le_or_gt τ.im 0 with hτ | hτ
       · exact jacobiThetaTwo_undef z hτ
       · rw [jacobiThetaTwo_eq_mul_cos_mul_tprod_cos hτ, hs, zero_mul, mul_zero]
-    rw [logDeriv_apply, hθ, div_zero, tan_eq_sin_div_cos, hs, div_zero, add_zero]
-    simp [sin_two_mul, hs]
+    simp [logDeriv_apply, tan_eq_sin_div_cos, hθ, hs, sin_two_mul]
   have hτ : 0 < τ.im := lt_of_not_ge fun h ↦ hs (hz (jacobiThetaTwo_undef z h))
   have hk : ∀ k : ℕ, 1 - 2 * (-cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) * cos (2 * z) +
       (-cexp (π * I * τ) ^ 2 * (cexp (π * I * τ) ^ 2) ^ k) ^ 2 ≠ 0 := fun k hk ↦ hs (hz (by
