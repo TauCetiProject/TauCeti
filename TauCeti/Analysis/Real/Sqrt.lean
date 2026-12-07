@@ -65,7 +65,8 @@ of two rays. Finally, `c √u` tends to `0` as `u → 0` (and through positive v
 
 The natural floor of a square root is the integer square root of the natural floor, also after
 dividing by a natural number `k`: `⌊√(x / k)⌋₊ = Nat.sqrt (⌊x⌋₊ / k)`, which extends Mathlib's
-`Real.nat_floor_real_sqrt_eq_nat_sqrt` from natural numbers to real arguments.
+`Real.nat_floor_real_sqrt_eq_nat_sqrt` from natural numbers to real arguments. In particular
+`√2` has integer part `1` and fractional part `√2 - 1`.
 
 ## Main results
 
@@ -143,6 +144,8 @@ dividing by a natural number `k`: `⌊√(x / k)⌋₊ = Nat.sqrt (⌊x⌋₊ / 
 * `Real.nat_sqrt_floor_le_real_sqrt`, `Real.real_sqrt_lt_nat_sqrt_floor_add_one`,
   `Real.nat_floor_real_sqrt_eq_nat_sqrt_floor`: for every real `x`, the natural square root of
   `⌊x⌋₊` satisfies `Nat.sqrt ⌊x⌋₊ ≤ √x < Nat.sqrt ⌊x⌋₊ + 1`, so `⌊√x⌋₊ = Nat.sqrt ⌊x⌋₊`.
+* `Real.floor_sqrt_two`, `Real.fract_sqrt_two`: the integer part `1` and the fractional part
+  `√2 - 1` of `√2`.
 * `TauCeti.sum_range_inv_sqrt_add_one_le`: the sum of the reciprocal square roots of `1` through
   `n` is at most `2√n`.
 * `TauCeti.tendsto_sqrt_natCast_add_one_atTop`: `√(n + 1) → ∞` along the natural numbers, the
@@ -936,6 +939,16 @@ Mathlib's `Real.nat_floor_real_sqrt_eq_nat_sqrt` from natural to real `x`. -/
 theorem nat_floor_real_sqrt_eq_nat_sqrt_floor (x : ℝ) : ⌊√x⌋₊ = ⌊x⌋₊.sqrt :=
   (Nat.floor_eq_iff (sqrt_nonneg x)).2
     ⟨nat_sqrt_floor_le_real_sqrt x, real_sqrt_lt_nat_sqrt_floor_add_one x⟩
+
+/-- The integer part of `√2` is `1`. -/
+@[simp]
+theorem floor_sqrt_two : ⌊√2⌋ = 1 := by
+  simpa using floor_real_sqrt_eq_nat_sqrt (a := 2)
+
+/-- The fractional part of `√2` is `√2 - 1`. -/
+@[simp]
+theorem fract_sqrt_two : Int.fract √2 = √2 - 1 := by
+  rw [← Int.self_sub_floor, floor_sqrt_two, Int.cast_one]
 
 end Real
 
