@@ -93,29 +93,7 @@ private theorem sum_sum_Ioi_smul_inv_sq_sub_inv_sq {z : ℂ} (hz : z.im ≠ 0) {
       ∑ i, ∑ j ∈ Finset.Ioi i, (r i + r j) * r i * r j :=
     Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j hj ↦
       hpair i j (Finset.mem_Ioi.1 hj).ne
-  have hoff : ∑ i, ∑ j ∈ Finset.univ.erase i, (r i + r j) * r i * r j =
-      2 * ((∑ i, r i) * (∑ i, r i ^ 2) - ∑ i, r i ^ 3) := by
-    simp_rw [add_mul, Finset.sum_add_distrib]
-    have h₁ : ∑ i, ∑ j ∈ Finset.univ.erase i, r i * r i * r j =
-        ∑ i, r i ^ 2 * ((∑ k, r k) - r i) := by
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [← Finset.sum_erase_eq_sub (Finset.mem_univ i), Finset.mul_sum]
-      exact Finset.sum_congr rfl fun j _ ↦ by ring
-    have h₂ : ∑ i, ∑ j ∈ Finset.univ.erase i, r j * r i * r j =
-        ∑ i, r i * ((∑ k, r k ^ 2) - r i ^ 2) := by
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [← Finset.sum_erase_eq_sub (Finset.mem_univ i), Finset.mul_sum]
-      exact Finset.sum_congr rfl fun j _ ↦ by ring
-    rw [h₁, h₂, ← Finset.sum_add_distrib]
-    have h₃ (i : Fin n) : r i ^ 2 * ((∑ k, r k) - r i) + r i * ((∑ k, r k ^ 2) - r i ^ 2) =
-        (∑ k, r k) * r i ^ 2 + (∑ k, r k ^ 2) * r i - 2 * r i ^ 3 := by
-      ring
-    simp_rw [h₃, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
-    ring
-  rw [hsum]
-  refine mul_left_cancel₀ (two_ne_zero (α := ℂ)) ?_
-  rw [← hoff, Finset.sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi _ fun i j ↦ by ring,
-    two_nsmul, two_mul]
+  rw [hsum, Finset.sum_mul_sum_sq_eq_sum_pow_three_add_sum_sum_Ioi, add_sub_cancel_left]
 
 variable [NeZero n]
 
