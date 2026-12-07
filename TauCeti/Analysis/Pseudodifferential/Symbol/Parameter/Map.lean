@@ -30,7 +30,9 @@ At each spectral parameter, the image is the image of the symbol at that paramet
 
 ## Main results
 
-* `TauCeti.ParameterSymbol.coefficient_map`: its coefficient.
+* `TauCeti.ParameterSymbol.coefficient_map`: its coefficient, which vanishes wherever that of the
+  symbol does (`TauCeti.ParameterSymbol.coefficient_map_eq_zero_of_coefficient_eq_zero`).
+* `TauCeti.ParameterSymbol.map_inclusion`: the image commutes with raising the order.
 * `TauCeti.ParameterSymbol.toSymbol_map`: taking the symbol at a spectral parameter commutes with
   the image.
 -/
@@ -80,6 +82,19 @@ theorem coefficient_map (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) (a : 
     (p : (CoordinateSpace n × CoordinateSpace n) × ℂ) :
     (a.map Φ).coefficient p = Φ (a.coefficient p) :=
   (rfl)
+
+/-- The image under a continuous linear map of a parameter-dependent symbol vanishes wherever the
+symbol does. -/
+theorem coefficient_map_eq_zero_of_coefficient_eq_zero (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W'))
+    {a : ParameterSymbol n Λ V W m} {p : (CoordinateSpace n × CoordinateSpace n) × ℂ}
+    (ha : a.coefficient p = 0) : (a.map Φ).coefficient p = 0 := by
+  rw [coefficient_map, ha, map_zero]
+
+/-- Taking the image under a continuous linear map commutes with raising the order. -/
+@[simp]
+theorem map_inclusion (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) {m' : ℝ} (h : m ≤ m')
+    (a : ParameterSymbol n Λ V W m) : (inclusion h a).map Φ = inclusion h (a.map Φ) :=
+  ParameterSymbol.ext (funext fun p ↦ by simp)
 
 /-- The symbol of the image at a spectral parameter is the image of the symbol at that
 parameter. -/

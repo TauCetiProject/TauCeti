@@ -105,15 +105,6 @@ variable [CompleteSpace W] {G G' : Type*} [NormedAddCommGroup G] [NormedSpace �
   (hBK : ∀ x ∉ K, ∀ ξ z, B.coefficient ((x, ξ), z) = 0) (ℓ : W →L[ℂ] ℂ) (v : V) (r : ℝ)
   (P : H^{r - m'}(CoordinateSpace n, ℂ) →L[ℂ] G) (R : G' →L[ℂ] H^{r}(CoordinateSpace n, ℂ))
 
-omit [CompleteSpace W] in
-/-- The entry map `T ↦ ℓ ∘ T ∘ v` is complex-linear: the restriction of scalars of the
-complex-linear map `T ↦ ℓ ∘ T ∘ v`. -/
-private theorem exists_entryMap_eq_restrictScalars :
-    ∃ L : (V →L[ℂ] W) →L[ℂ] (ℂ →L[ℂ] ℂ), Symbol.entryMap ℓ v = L.restrictScalars ℝ :=
-  ⟨(ContinuousLinearMap.compL ℂ ℂ W ℂ ℓ).comp
-      ((ContinuousLinearMap.compL ℂ ℂ V W).flip (ContinuousLinearMap.toSpanSingleton ℂ v)),
-    ContinuousLinearMap.ext fun T ↦ by simp⟩
-
 omit [CompleteSpace W] [CompleteSpace G] in
 include hΛ hσ hm'0 in
 /-- For one scalar entry `ℓ ∘ B ∘ v`, the operators `t ^ (-σ) P Op(ℓ ∘ B(-t) ∘ v) R` are
@@ -123,14 +114,12 @@ private theorem integrableOn_rpow_smul_comp_quantizeSobolev_map_comp :
       (B.toSymbol (-(τ : ℂ)))).map (Symbol.entryMap ℓ v)).quantizeSobolev
         (((B.hasCompactSpatialSupport_toSymbol _ K.isCompact fun x hx ξ ↦ hBK x hx ξ _).inclusion
           (by linarith)).map _) r ∘L R)) (Ioi 0) := by
-  obtain ⟨L, hL⟩ := exists_entryMap_eq_restrictScalars ℓ v
-  have hBK' : ∀ x ∉ K, ∀ ξ z, (B.map (L.restrictScalars ℝ)).coefficient ((x, ξ), z) = 0 :=
-    fun x hx ξ z ↦ by simp [hBK x hx ξ z]
-  refine IntegrableOn.congr_fun (((B.map (L.restrictScalars ℝ)
-    ).integrableOn_rpow_smul_quantizeSobolev_toSymbol hΛ hσ hm' hm'0 K hBK' r).clm_comp_comp P R)
-    (fun τ _ ↦ ?_) measurableSet_Ioi
+  refine IntegrableOn.congr_fun (((B.map (Symbol.entryMap ℓ v)
+    ).integrableOn_rpow_smul_quantizeSobolev_toSymbol hΛ hσ hm' hm'0 K
+      (fun x hx ξ z ↦ ParameterSymbol.coefficient_map_eq_zero_of_coefficient_eq_zero _
+        (hBK x hx ξ z)) r).clm_comp_comp P R) (fun τ _ ↦ ?_) measurableSet_Ioi
   simp only [ContinuousLinearMap.comp_smul, ContinuousLinearMap.smul_comp, Symbol.map_inclusion,
-    hL, ParameterSymbol.toSymbol_map]
+    ParameterSymbol.toSymbol_map]
 
 include hΛ hσ hm hm'0 in
 /-- For one scalar entry `ℓ ∘ B ∘ v`, the quantization of the entry of the Balakrishnan integral,
@@ -145,15 +134,14 @@ private theorem comp_quantizeSobolev_map_balakrishnanIntegral_comp :
           (B.toSymbol (-(τ : ℂ)))).map (Symbol.entryMap ℓ v)).quantizeSobolev
             (((B.hasCompactSpatialSupport_toSymbol _ K.isCompact
               fun x hx ξ ↦ hBK x hx ξ _).inclusion (by linarith)).map _) r ∘L R) := by
-  obtain ⟨L, hL⟩ := exists_entryMap_eq_restrictScalars ℓ v
-  have hBK' : ∀ x ∉ K, ∀ ξ z, (B.map (L.restrictScalars ℝ)).coefficient ((x, ξ), z) = 0 :=
-    fun x hx ξ z ↦ by simp [hBK x hx ξ z]
-  have hint := (B.map (L.restrictScalars ℝ)).integrableOn_rpow_smul_quantizeSobolev_toSymbol hΛ hσ
-    hm' hm'0 K hBK' r
+  have hBK' (x) (hx : x ∉ K) (ξ z) := ParameterSymbol.coefficient_map_eq_zero_of_coefficient_eq_zero
+    ((Symbol.entryMapL ℓ v).restrictScalars ℝ) (hBK x hx ξ z)
+  have hint := (B.map ((Symbol.entryMapL ℓ v).restrictScalars ℝ)
+    ).integrableOn_rpow_smul_quantizeSobolev_toSymbol hΛ hσ hm' hm'0 K hBK' r
   -- The entry of the Balakrishnan integral is the Balakrishnan integral of the entry.
-  simp only [Symbol.map_inclusion, hL, ← ParameterSymbol.balakrishnanIntegral_map,
-    ← ParameterSymbol.toSymbol_map]
-  rw [(B.map (L.restrictScalars ℝ)).quantizeSobolev_balakrishnanIntegral hΛ hσ hm hm' hm'0 K hBK' r,
+  simp only [Symbol.map_inclusion, Symbol.entryMap_eq_restrictScalars,
+    ← ParameterSymbol.balakrishnanIntegral_map, ← ParameterSymbol.toSymbol_map]
+  rw [(B.map _).quantizeSobolev_balakrishnanIntegral hΛ hσ hm hm' hm'0 K hBK' r,
     ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul,
     ← ContinuousLinearMap.integral_comp_comp _ _ hint]
   simp only [ContinuousLinearMap.comp_smul, ContinuousLinearMap.smul_comp]
