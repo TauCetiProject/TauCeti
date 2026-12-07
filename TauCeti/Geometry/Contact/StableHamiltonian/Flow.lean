@@ -9,9 +9,12 @@ public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import TauCeti.Geometry.Contact.StableHamiltonian.Distribution
 public import TauCeti.Geometry.Contact.StableHamiltonian.Flat
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow
+public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
+public import TauCeti.Geometry.Manifold.Flow.Monodromy
+public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Manifold.TwoForm.Characteristic
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
-import TauCeti.Geometry.Manifold.Flow.Monodromy
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # The characteristic flow of a stable Hamiltonian structure
@@ -53,6 +56,19 @@ The characteristic vector field is smooth
   (`IsStableHamiltonian.charpoly_mfderiv_flowOf_characteristicVectorField`). So whether `1` is an
   eigenvalue of the linearized return map, the nondegeneracy condition that the compactness
   theorem imposes on closed orbits, depends only on the orbit and not on the base point.
+* **Poincaré sections.** For a local function `g` transverse to `R` at `p`, the normal return
+  derivative of the section `{g = g p}` has the same characteristic polynomial as the linearized
+  return map (`IsStableHamiltonian.charpoly_normalReturnDerivative_eq`), and the return
+  derivative on all of `T_p M` has the same nonzero eigenvalues
+  (`IsStableHamiltonian.hasEigenvalue_returnDerivative_iff`). So the linearized return map has no
+  eigenvalue `1` exactly when some transverse section has a return derivative without eigenvalue
+  `1`.
+* **Complete flows and action.** When `R` is complete, as on a compact manifold
+  (`IsStableHamiltonian.isCompleteVectorField_characteristicVectorField`), its flow is a global
+  flow without rest points (`IsStableHamiltonian.characteristicFlow`,
+  `IsStableHamiltonian.exists_characteristicFlow_ne`). Since `α(R) = 1`, the integral of `α` along
+  an integral curve of `R` over `a..b` is `b - a`
+  (`IsStableHamiltonian.pathIntegral_of_isMIntegralCurve`).
 
 For a contact form `α`, the characteristic vector field of `(α, dα)` is by definition the Reeb
 vector field (`TauCeti.SmoothForm.characteristicVectorField_mextDerivₗ`). The Reeb-flow API of
@@ -69,6 +85,12 @@ and their lemmas) is the case `ω = dα` of the one here, and is derived from it
 * `TauCeti.SmoothForm.IsStableHamiltonian.linearizedReturn`,
   `TauCeti.SmoothForm.IsStableHamiltonian.linearizedReturnEquiv`: the linearized return map of a
   closed orbit.
+* `TauCeti.SmoothForm.IsStableHamiltonian.hasEigenvalue_returnDerivative_iff`: comparison with
+  the return derivative of a transverse section.
+* `TauCeti.SmoothForm.IsStableHamiltonian.characteristicFlow`: the global flow of a complete
+  characteristic vector field.
+* `TauCeti.SmoothForm.IsStableHamiltonian.pathIntegral_of_isMIntegralCurve`: the action along an
+  integral curve of `R` is the elapsed time.
 
 ## References
 
@@ -420,8 +442,151 @@ theorem charpoly_mfderiv_flowOf_characteristicVectorField {T : ℝ} {p : M}
     (isCompl_kerDistribution_span_characteristicVectorField (h.isContact p))
     (h.coe_linearizedReturn_apply hT hp)
 
+/-! ### Poincaré sections -/
+
+/-- **Poincaré section comparison.** For any local scalar function `g` at `p` transverse to the
+characteristic vector field (`dg_p(R(p)) ≠ 0`), the normal return derivative on `ker dg_p` has the
+same characteristic polynomial as the linearized return map on `ξ_p`. -/
+theorem charpoly_normalReturnDerivative_eq {g : M → ℝ} {T : ℝ} {p : M}
+    (hT : (T, p) ∈ flowDomain (α.characteristicVectorField ω))
+    (hp : flowOf (α.characteristicVectorField ω) T p = p) (hg : ContMDiffAt I 𝓘(ℝ) 1 g p)
+    (hgv : mvfderiv I g p (α.characteristicVectorField ω p) ≠ 0)
+    {hr : LinearMap.range (returnDerivative (α.characteristicVectorField ω) g T p) ≤
+      LinearMap.ker (mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ)} :
+    (normalReturnDerivative (α.characteristicVectorField ω) g T p hr).charpoly =
+      (h.linearizedReturn hT hp).charpoly := by
+  refine mul_left_cancel₀ (X_sub_C_ne_zero (1 : ℝ)) ?_
+  rw [map_one, ← charpoly_mfderiv_flowOf_eq_X_sub_one_mul
+    (contMDiff_one_characteristicVectorField h) hT hp hg hgv,
+    h.charpoly_mfderiv_flowOf_characteristicVectorField hT hp]
+
+/-- Every eigenvalue (including `1`) of the normal return derivative of a transverse section is an
+eigenvalue of the linearized return map on `ξ_p`, and conversely. -/
+theorem hasEigenvalue_normalReturnDerivative_iff {g : M → ℝ} {T : ℝ} {p : M}
+    (hT : (T, p) ∈ flowDomain (α.characteristicVectorField ω))
+    (hp : flowOf (α.characteristicVectorField ω) T p = p) (hg : ContMDiffAt I 𝓘(ℝ) 1 g p)
+    (hgv : mvfderiv I g p (α.characteristicVectorField ω p) ≠ 0)
+    {hr : LinearMap.range (returnDerivative (α.characteristicVectorField ω) g T p) ≤
+      LinearMap.ker (mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ)} (μ : ℝ) :
+    (normalReturnDerivative (α.characteristicVectorField ω) g T p hr).HasEigenvalue μ ↔
+      (h.linearizedReturn hT hp).HasEigenvalue μ := by
+  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Module.End.hasEigenvalue_iff_isRoot_charpoly,
+    h.charpoly_normalReturnDerivative_eq hT hp hg hgv]
+
+/-- Every nonzero eigenvalue (in particular `μ = 1`) of the full section return derivative on
+`T_p M` is an eigenvalue of the linearized return map on `ξ_p`, and conversely. -/
+theorem hasEigenvalue_returnDerivative_iff {g : M → ℝ} {T : ℝ} {p : M}
+    (hT : (T, p) ∈ flowDomain (α.characteristicVectorField ω))
+    (hp : flowOf (α.characteristicVectorField ω) T p = p) (hg : ContMDiffAt I 𝓘(ℝ) 1 g p)
+    (hgv : mvfderiv I g p (α.characteristicVectorField ω p) ≠ 0) {μ : ℝ} (hμ : μ ≠ 0) :
+    (returnDerivative (α.characteristicVectorField ω) g T p).HasEigenvalue μ ↔
+      (h.linearizedReturn hT hp).HasEigenvalue μ := by
+  have hr := range_returnDerivative_le_ker (contMDiff_one_characteristicVectorField h) hT hp hg hgv
+  rw [← h.hasEigenvalue_normalReturnDerivative_iff hT hp hg hgv (hr := hr) μ,
+    Module.End.hasEigenvalue_iff_isRoot_charpoly, Module.End.hasEigenvalue_iff_isRoot_charpoly,
+    charpoly_returnDerivative_eq_X_mul hgv (h := hr), IsRoot.def, IsRoot.def, eval_mul, eval_X,
+    mul_eq_zero, or_iff_right hμ]
+
+/-- The linearized return map at a return time `T` has no eigenvalue `1` iff some local transverse
+section through `p` has a return derivative without eigenvalue `1` for the branch at time `T`.
+The branch uses the specified return time, which need not be the least period. -/
+theorem not_hasEigenvalue_one_linearizedReturn_iff_exists_not_hasEigenvalue_returnDerivative
+    {T : ℝ} {p : M} (hT : (T, p) ∈ flowDomain (α.characteristicVectorField ω))
+    (hp : flowOf (α.characteristicVectorField ω) T p = p) :
+    ¬(h.linearizedReturn hT hp).HasEigenvalue 1 ↔
+      ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g p ∧
+        mvfderiv I g p (α.characteristicVectorField ω p) ≠ 0 ∧
+        ¬(returnDerivative (α.characteristicVectorField ω) g T p).HasEigenvalue 1 := by
+  constructor
+  · intro hnd
+    obtain ⟨g, hg, hgv⟩ :=
+      exists_contMDiffAt_mvfderiv_eq_one (characteristicVectorField_ne_zero (h.isContact p)) 1
+    have hgv0 : mvfderiv I g p (α.characteristicVectorField ω p) ≠ 0 := hgv ▸ one_ne_zero
+    exact ⟨g, hg, hgv0, mt (h.hasEigenvalue_returnDerivative_iff hT hp hg hgv0 one_ne_zero).1 hnd⟩
+  · rintro ⟨g, hg, hgv, hnd⟩
+    exact mt (h.hasEigenvalue_returnDerivative_iff hT hp hg hgv one_ne_zero).2 hnd
+
+/-! ### Complete characteristic flows -/
+
+/-- **The characteristic flow** of a stable Hamiltonian structure whose characteristic vector
+field is complete, as a global flow. -/
+def characteristicFlow (hc : IsCompleteVectorField (α.characteristicVectorField ω)) : Flow ℝ M :=
+  globalFlow (α.characteristicVectorField ω) (contMDiff_one_characteristicVectorField h) hc
+
+/-- The global characteristic flow agrees with the maximal flow `flowOf`. -/
+@[simp]
+theorem characteristicFlow_apply (hc : IsCompleteVectorField (α.characteristicVectorField ω))
+    (t : ℝ) (x : M) :
+    h.characteristicFlow hc t x = flowOf (α.characteristicVectorField ω) t x := by
+  rw [characteristicFlow, ← flowOf_eq_globalFlow]
+
+/-- The characteristic flow has no rest points, since the characteristic vector field vanishes
+nowhere. -/
+theorem exists_characteristicFlow_ne (hc : IsCompleteVectorField (α.characteristicVectorField ω))
+    (x : M) : ∃ t, h.characteristicFlow hc t x ≠ x := by
+  by_contra! hx
+  exact characteristicVectorField_ne_zero (h.isContact x)
+    ((forall_globalFlow_eq_self_iff (contMDiff_one_characteristicVectorField h) hc x).1 hx)
+
+/-- Every orbit of the characteristic flow is an integral curve of the characteristic vector
+field. -/
+theorem isMIntegralCurve_characteristicFlow
+    (hc : IsCompleteVectorField (α.characteristicVectorField ω)) (x : M) :
+    IsMIntegralCurve (fun t ↦ h.characteristicFlow hc t x) (α.characteristicVectorField ω) :=
+  isMIntegralCurve_globalFlow (contMDiff_one_characteristicVectorField h) hc x
+
+/-- Every integral curve of the characteristic vector field is an orbit of the characteristic
+flow. -/
+theorem characteristicFlow_eq_of_isMIntegralCurve
+    (hc : IsCompleteVectorField (α.characteristicVectorField ω)) {γ : ℝ → M}
+    (hγ : IsMIntegralCurve γ (α.characteristicVectorField ω)) (t : ℝ) :
+    h.characteristicFlow hc t (γ 0) = γ t :=
+  globalFlow_eq_of_isMIntegralCurve _ hc hγ t
+
+/-- On a compact boundaryless manifold, the characteristic vector field of a stable Hamiltonian
+structure is complete. -/
+theorem isCompleteVectorField_characteristicVectorField [CompactSpace M] :
+    IsCompleteVectorField (α.characteristicVectorField ω) :=
+  isCompleteVectorField_of_compactSpace (contMDiff_one_characteristicVectorField h)
+
 end IsStableHamiltonian
 
 end Flow
+
+/-! ### Action along characteristic integral curves -/
+
+section Action
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I 2 M] {α : SmoothForm I M ℝ 1} {ω : SmoothForm I M ℝ 2}
+
+namespace IsStableHamiltonian
+
+/-- **Action along a characteristic integral curve.** Since `α(R) = 1`, the line integral of `α`
+along an integral curve `γ` of the characteristic vector field over `a..b` is the elapsed time
+`b - a`. -/
+theorem pathIntegral_of_isMIntegralCurve (h : α.IsStableHamiltonian ω) {γ : ℝ → M}
+    (hγ : IsMIntegralCurve γ (α.characteristicVectorField ω)) (a b : ℝ) :
+    pathIntegral α.val γ a b = b - a := by
+  rw [pathIntegral_def]
+  have hint (t : ℝ) : α.val (γ t) (fun _ ↦ Manifold.curveVelocity I γ t) = 1 := by
+    have hvel : Manifold.curveVelocity I γ t = α.characteristicVectorField ω (γ t) := by
+      simpa only [Manifold.curveVelocityWithin_univ] using
+        Manifold.curveVelocityWithin_eq_of_hasMFDerivWithinAt (hγ t).hasMFDerivWithinAt
+          uniqueDiffWithinAt_univ
+    rw [hvel, ← Matrix.vec_single_eq_const, apply_characteristicVectorField (h.isContact _)]
+  simp_rw [hint]
+  exact (intervalIntegral.integral_const (1 : ℝ)).trans (by simp)
+
+/-- The action `∫_0^T γ^* α` of a characteristic integral curve over `0..T` is `T`. -/
+theorem pathIntegral_zero_of_isMIntegralCurve (h : α.IsStableHamiltonian ω) {γ : ℝ → M}
+    (hγ : IsMIntegralCurve γ (α.characteristicVectorField ω)) (T : ℝ) :
+    pathIntegral α.val γ 0 T = T := by
+  rw [h.pathIntegral_of_isMIntegralCurve hγ, sub_zero]
+
+end IsStableHamiltonian
+
+end Action
 
 end TauCeti.SmoothForm
