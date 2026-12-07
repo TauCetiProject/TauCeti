@@ -1,0 +1,533 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.Crystal.Abstract.Basic
+
+/-!
+# Morphisms, embeddings, and isomorphisms of abstract crystals
+
+This file develops morphisms and isomorphisms of abstract crystals over `(α, h)` (Kashiwara,
+Banff §7.2, §7.6):
+
+* `TauCeti.AbstractCrystal.Hom`: morphisms `B ∪ {0} → B' ∪ {0}` sending `0` to `0`, preserving `wt`,
+  `ε`, and `φ` at defined values, and commuting with defined `e` and `f` transitions;
+* `TauCeti.AbstractCrystal.Hom.IsStrict`: strict morphisms commuting everywhere on `B ∪ {0}` with
+  both `e i` and `f i`, hence with iterated root operators `eIter` and `fIter`;
+* `TauCeti.AbstractCrystal.Hom.IsEmbedding`: injective morphisms on `B ∪ {0}`;
+* `TauCeti.AbstractCrystal.Iso`: crystal isomorphisms, together with `Hom.toIso` (bijective strict
+  morphisms are isomorphisms) and `IsSeminormal.isoOfBijectiveE` (bijective maps between
+  seminormal crystals preserving `wt` and commuting with `e` are isomorphisms).
+
+## References
+
+* M. Kashiwara, *On crystal bases*, CMS Conf. Proc. 16 (1995), §7.2, §7.6.
+-/
+
+public section
+
+namespace TauCeti
+
+namespace AbstractCrystal
+
+universe u v x₁ x₂ x₃
+
+variable {ι : Type u} {X : Type v} [AddCommGroup X] {α : ι → X} {h : ι → X →ₗ[ℤ] ℤ}
+  {B : Type x₁} {B' : Type x₂} {B'' : Type x₃}
+
+/-! ### Morphisms, strict morphisms, embeddings, and isomorphisms -/
+
+/-- A **morphism** of abstract crystals `B ∪ {0} → B' ∪ {0}` sending `0` to `0` (Banff §7.2,
+(7.6)–(7.9)): a map `B → Option B'` preserving weights and `ε` (hence `φ`) at defined values, and
+commuting with defined raising (hence lowering) transitions. -/
+structure Hom (c : AbstractCrystal α h B) (d : AbstractCrystal α h B') where
+  /-- The underlying map `B → Option B'`, with `none` representing `0`. -/
+  toFun : B → Option B'
+  /-- Defined values preserve weights. -/
+  wt_of_eq_some {x : B} {y : B'} : toFun x = some y → d.wt y = c.wt x
+  /-- Defined values preserve `ε i`. -/
+  ε_of_eq_some (i : ι) {x : B} {y : B'} : toFun x = some y → d.ε i y = c.ε i x
+  /-- Defined raising transitions commute with the morphism. -/
+  e_of_eq_some (i : ι) {x x' : B} {y y' : B'} :
+    toFun x = some y → c.e i x = some x' → toFun x' = some y' → d.e i y = some y'
+
+namespace Hom
+
+variable {c : AbstractCrystal α h B} {d : AbstractCrystal α h B'} {d' : AbstractCrystal α h B''}
+
+instance : FunLike (Hom c d) B (Option B') where
+  coe := toFun
+  coe_injective ψ χ hfun := by cases ψ; cases χ; congr
+
+@[simp]
+theorem toFun_eq_coe (ψ : Hom c d) : ψ.toFun = ψ := (rfl)
+
+@[simp]
+theorem coe_mk (g : B → Option B') (hwt hε he) : ⇑(⟨g, hwt, hε, he⟩ : Hom c d) = g := (rfl)
+
+@[ext]
+theorem ext {ψ χ : Hom c d} (hfun : ∀ x, ψ x = χ x) : ψ = χ :=
+  DFunLike.ext _ _ hfun
+
+variable (ψ : Hom c d) (i : ι)
+
+/-- Defined values preserve `φ i`. -/
+theorem φ_of_eq_some {x : B} {y : B'} (hxy : ψ x = some y) : d.φ i y = c.φ i x := by
+  rw [d.φ_eq, c.φ_eq, ψ.wt_of_eq_some hxy, ψ.ε_of_eq_some i hxy]
+
+/-- Defined lowering transitions commute with a morphism. -/
+theorem f_of_eq_some {x x' : B} {y y' : B'} (hxy : ψ x = some y) (hf : c.f i x = some x')
+    (hxy' : ψ x' = some y') : d.f i y = some y' :=
+  d.f_eq_some_iff.mpr (ψ.e_of_eq_some i hxy' (c.f_eq_some_iff.mp hf) hxy)
+
+variable (c) in
+/-- The identity crystal morphism. -/
+def id : Hom c c where
+  toFun x := some x
+  wt_of_eq_some := fun hxy => by cases hxy; rfl
+  ε_of_eq_some _ := fun hxy => by cases hxy; rfl
+  e_of_eq_some _ := fun h1 h2 h3 => by cases h1; cases h3; exact h2
+
+@[simp]
+theorem id_apply (x : B) : Hom.id c x = some x := (rfl)
+
+/-- Composition of crystal morphisms, via `Option.bind`. -/
+def comp (χ : Hom d d') (ψ : Hom c d) : Hom c d' where
+  toFun x := (ψ x).bind χ
+  wt_of_eq_some := fun hxy => by
+    rw [Option.bind_eq_some_iff] at hxy
+    obtain ⟨z, hz, hzy⟩ := hxy
+    rw [χ.wt_of_eq_some hzy, ψ.wt_of_eq_some hz]
+  ε_of_eq_some i := fun hxy => by
+    rw [Option.bind_eq_some_iff] at hxy
+    obtain ⟨z, hz, hzy⟩ := hxy
+    rw [χ.ε_of_eq_some i hzy, ψ.ε_of_eq_some i hz]
+  e_of_eq_some i := fun h1 h2 h3 => by
+    rw [Option.bind_eq_some_iff] at h1 h3
+    obtain ⟨z, hz, hzy⟩ := h1
+    obtain ⟨z', hz', hzy'⟩ := h3
+    exact χ.e_of_eq_some i hzy (ψ.e_of_eq_some i hz h2 hz') hzy'
+
+@[simp]
+theorem comp_apply (χ : Hom d d') (ψ : Hom c d) (x : B) : χ.comp ψ x = (ψ x).bind χ := (rfl)
+
+@[simp]
+theorem comp_id : ψ.comp (Hom.id c) = ψ :=
+  ext fun _ => by simp
+
+@[simp]
+theorem id_comp : (Hom.id d).comp ψ = ψ :=
+  ext fun _ => by simp
+
+theorem comp_assoc {B''' : Type*} {d'' : AbstractCrystal α h B'''} (θ : Hom d' d'')
+    (χ : Hom d d') : (θ.comp χ).comp ψ = θ.comp (χ.comp ψ) :=
+  ext fun _ => by simp [Option.bind_assoc]
+
+/-- A morphism of crystals is also a morphism between the reversed crystals. -/
+def dual : Hom c.dual d.dual where
+  toFun := ψ
+  wt_of_eq_some := fun hxy => by simp [ψ.wt_of_eq_some hxy]
+  ε_of_eq_some i := fun hxy => by simpa using ψ.φ_of_eq_some i hxy
+  e_of_eq_some i := fun h1 h2 h3 => by simpa using ψ.f_of_eq_some i h1 (by simpa using h2) h3
+
+@[simp]
+theorem dual_apply (x : B) : ψ.dual x = ψ x := (rfl)
+
+/-- A morphism `ψ : Hom c d` is **strict** (Banff §7.2) when it commutes with both `e i` and
+`f i` everywhere on `B ∪ {0}`: `(ψ x).bind (d.e i) = (c.e i x).bind ψ` and similarly for `f i`. -/
+structure IsStrict (ψ : Hom c d) : Prop where
+  /-- Commutation with `e i` on `B ∪ {0}`. -/
+  e_bind (i : ι) (x : B) : (ψ x).bind (d.e i) = (c.e i x).bind ψ
+  /-- Commutation with `f i` on `B ∪ {0}`. -/
+  f_bind (i : ι) (x : B) : (ψ x).bind (d.f i) = (c.f i x).bind ψ
+
+theorem isStrict_id (c : AbstractCrystal α h B) : (Hom.id c).IsStrict :=
+  ⟨fun i x => by simp, fun i x => by simp⟩
+
+theorem IsStrict.comp {χ : Hom d d'} (hχ : χ.IsStrict) (hψ : ψ.IsStrict) :
+    (χ.comp ψ).IsStrict := by
+  refine ⟨fun i x => ?_, fun i x => ?_⟩
+  · simp only [comp_apply]
+    rw [← Option.bind_assoc]
+    have h1 := fun y => hχ.e_bind i y
+    have h2 := hψ.e_bind i x
+    cases hψx : ψ x with
+    | none => simp only [hψx, Option.bind_none] at h2; simp [← h2]
+    | some y => simp only [hψx, Option.bind_some] at h2 ⊢; rw [h1 y, h2]
+  · simp only [comp_apply]
+    rw [← Option.bind_assoc]
+    have h1 := fun y => hχ.f_bind i y
+    have h2 := hψ.f_bind i x
+    cases hψx : ψ x with
+    | none => simp only [hψx, Option.bind_none] at h2; simp [← h2]
+    | some y => simp only [hψx, Option.bind_some] at h2 ⊢; rw [h1 y, h2]
+
+section StrictAndEmbedding
+
+variable {ψ}
+
+theorem IsStrict.dual (hψ : ψ.IsStrict) : ψ.dual.IsStrict :=
+  ⟨fun i x => by simpa using hψ.f_bind i x, fun i x => by simpa using hψ.e_bind i x⟩
+
+theorem IsStrict.eIter_bind (hψ : ψ.IsStrict) (i : ι) (n : ℕ) (x : B) :
+    (ψ x).bind (d.eIter i n) = (c.eIter i n x).bind ψ := by
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    cases hψx : ψ x with
+    | none =>
+      have h0 : (c.e i x).bind ψ = none := by simpa [hψx] using (hψ.e_bind i x).symm
+      rw [eIter_succ, Option.bind_assoc]
+      simp only [Option.bind_none]
+      cases hcx : c.e i x with
+      | none => simp
+      | some z =>
+        simp only [hcx, Option.bind_some] at h0 ⊢
+        have hiz := ih z
+        rw [h0, Option.bind_none] at hiz
+        exact hiz
+    | some y =>
+      simp only [Option.bind_some]
+      have h1 : d.e i y = (c.e i x).bind ψ := by simpa [hψx] using hψ.e_bind i x
+      rw [eIter_succ, eIter_succ, h1]
+      cases hcx : c.e i x with
+      | none => simp
+      | some z =>
+        simp only [Option.bind_some]
+        cases hψz : ψ z with
+        | none => simpa [hψz] using ih z
+        | some w => simpa [hψz] using ih z
+
+theorem IsStrict.fIter_bind (hψ : ψ.IsStrict) (i : ι) (n : ℕ) (x : B) :
+    (ψ x).bind (d.fIter i n) = (c.fIter i n x).bind ψ := by
+  simpa using hψ.dual.eIter_bind i n x
+
+/-- A morphism `ψ : Hom c d` is an **embedding** (Banff §7.2) when the induced map
+`B ∪ {0} → B' ∪ {0}` is injective, equivalently `∀ x, ψ x ≠ none` and `Function.Injective ψ`. -/
+def IsEmbedding (ψ : Hom c d) : Prop :=
+  Function.Injective (fun o : Option B => o.bind ψ)
+
+theorem isEmbedding_iff (ψ : Hom c d) :
+    ψ.IsEmbedding ↔ (∀ x, ψ x ≠ none) ∧ Function.Injective ψ := by
+  constructor
+  · intro hinj
+    refine ⟨fun x hx => ?_, fun x₁ x₂ eq => ?_⟩
+    · have h0 : (some x).bind ψ = none.bind ψ := by simpa using hx
+      exact Option.some_ne_none x (hinj h0)
+    · exact Option.some.inj (hinj (by simpa using eq))
+  · rintro ⟨hne, hinj⟩ o₁ o₂ ho
+    cases o₁ with
+    | none =>
+      cases o₂ with
+      | none => rfl
+      | some x₂ => exact (hne x₂ (by simpa using ho.symm)).elim
+    | some x₁ =>
+      cases o₂ with
+      | none => exact (hne x₁ (by simpa using ho)).elim
+      | some x₂ => exact congrArg some (hinj (by simpa using ho))
+
+theorem isEmbedding_id (c : AbstractCrystal α h B) : (Hom.id c).IsEmbedding :=
+  (isEmbedding_iff _).mpr ⟨fun _ => Option.some_ne_none _, fun _ _ eq => Option.some.inj eq⟩
+
+theorem IsEmbedding.comp {χ : Hom d d'} (hχ : χ.IsEmbedding) (hψ : ψ.IsEmbedding) :
+    (χ.comp ψ).IsEmbedding := by
+  intro o₁ o₂ ho
+  apply hψ
+  apply hχ
+  simpa [Option.bind_assoc] using ho
+
+theorem IsEmbedding.dual (hψ : ψ.IsEmbedding) : ψ.dual.IsEmbedding :=
+  hψ
+
+end StrictAndEmbedding
+
+end Hom
+
+/-- An **isomorphism** of abstract crystals (Banff §7.2): a bijection `B ≃ B'` preserving `wt`
+and `ε` (hence `φ`) and commuting with `e` (hence `f`). -/
+structure Iso (c : AbstractCrystal α h B) (d : AbstractCrystal α h B') extends B ≃ B' where
+  /-- An isomorphism preserves weights. -/
+  wt_toFun (x : B) : d.wt (toFun x) = c.wt x
+  /-- An isomorphism preserves `ε i`. -/
+  ε_toFun (i : ι) (x : B) : d.ε i (toFun x) = c.ε i x
+  /-- An isomorphism commutes with the raising operators. -/
+  e_toFun (i : ι) (x : B) : d.e i (toFun x) = (c.e i x).map toFun
+
+namespace Iso
+
+variable {c : AbstractCrystal α h B} {d : AbstractCrystal α h B'} {d' : AbstractCrystal α h B''}
+
+instance : EquivLike (Iso c d) B B' where
+  coe ψ := ψ.toFun
+  inv ψ := ψ.invFun
+  left_inv ψ := ψ.left_inv
+  right_inv ψ := ψ.right_inv
+  coe_injective' ψ χ eq _ := by
+    obtain ⟨ψ, _, _, _⟩ := ψ
+    obtain ⟨χ, _, _, _⟩ := χ
+    congr
+    exact Equiv.coe_fn_injective eq
+
+@[simp]
+theorem coe_toEquiv (ψ : Iso c d) : ⇑ψ.toEquiv = ψ := (rfl)
+
+@[simp]
+theorem coe_mk (g : B ≃ B') (hwt hε he) : ⇑(⟨g, hwt, hε, he⟩ : Iso c d) = g := (rfl)
+
+@[ext]
+theorem ext {ψ χ : Iso c d} (eq : ∀ x, ψ x = χ x) : ψ = χ :=
+  DFunLike.ext _ _ eq
+
+variable (ψ : Iso c d) (i : ι) (x : B)
+
+@[simp]
+theorem wt_apply : d.wt (ψ x) = c.wt x := ψ.wt_toFun x
+
+@[simp]
+theorem ε_apply : d.ε i (ψ x) = c.ε i x := ψ.ε_toFun i x
+
+@[simp]
+theorem e_apply : d.e i (ψ x) = (c.e i x).map ψ := ψ.e_toFun i x
+
+@[simp]
+theorem φ_apply : d.φ i (ψ x) = c.φ i x := by
+  rw [d.φ_eq, c.φ_eq, ψ.wt_apply, ψ.ε_apply]
+
+@[simp]
+theorem f_apply : d.f i (ψ x) = (c.f i x).map ψ := by
+  cases hf : c.f i x with
+  | none =>
+    by_contra hne
+    obtain ⟨y, hy⟩ := Option.ne_none_iff_exists'.mp hne
+    have hmem := d.f_eq_some_iff.mp hy
+    obtain ⟨x', hx'⟩ : ∃ x', ψ x' = y := ψ.toEquiv.surjective y
+    subst hx'
+    have he : d.e i (ψ x') = some (ψ x) := hmem
+    rw [ψ.e_apply] at he
+    obtain ⟨z, hz, hzx⟩ := Option.map_eq_some_iff.mp he
+    have := ψ.toEquiv.injective hzx
+    subst this
+    rw [c.f_eq_some_iff.mpr hz] at hf
+    exact Option.some_ne_none _ hf
+  | some x' =>
+    rw [Option.map_some, d.f_eq_some_iff, ψ.e_apply, c.f_eq_some_iff.mp hf, Option.map_some]
+
+@[simp]
+theorem eIter_apply (n : ℕ) : d.eIter i n (ψ x) = (c.eIter i n x).map ψ := by
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    rw [eIter_succ, eIter_succ, e_apply]
+    cases c.e i x <;> simp [ih]
+
+@[simp]
+theorem fIter_apply (n : ℕ) : d.fIter i n (ψ x) = (c.fIter i n x).map ψ := by
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    rw [fIter_succ, fIter_succ, f_apply]
+    cases c.f i x <;> simp [ih]
+
+/-- View an isomorphism as a crystal morphism. -/
+def toHom : Hom c d where
+  toFun x := some (ψ x)
+  wt_of_eq_some := fun hxy => by cases hxy; exact ψ.wt_apply _
+  ε_of_eq_some i := fun hxy => by cases hxy; exact ψ.ε_apply i _
+  e_of_eq_some i := fun h1 h2 h3 => by
+    cases h1; cases h3
+    rw [ψ.e_apply, h2, Option.map_some]
+
+@[simp]
+theorem toHom_apply : ψ.toHom x = some (ψ x) := (rfl)
+
+theorem toHom_isStrict : ψ.toHom.IsStrict :=
+  ⟨fun i x => by simp [Option.map_eq_bind], fun i x => by simp [Option.map_eq_bind]⟩
+
+theorem toHom_isEmbedding : ψ.toHom.IsEmbedding :=
+  (Hom.isEmbedding_iff _).mpr ⟨fun _ => Option.some_ne_none _,
+    fun _ _ eq => ψ.toEquiv.injective (Option.some.inj eq)⟩
+
+variable (c) in
+/-- The identity crystal isomorphism. -/
+def refl : Iso c c where
+  toEquiv := Equiv.refl B
+  wt_toFun _ := rfl
+  ε_toFun _ _ := rfl
+  e_toFun _ x := by simp
+
+@[simp]
+theorem refl_apply : Iso.refl c x = x := (rfl)
+
+/-- The inverse of a crystal isomorphism. -/
+def symm : Iso d c where
+  toEquiv := ψ.toEquiv.symm
+  wt_toFun y := by
+    obtain ⟨x, rfl⟩ := ψ.toEquiv.surjective y
+    rw [Equiv.toFun_as_coe, Equiv.symm_apply_apply, coe_toEquiv, wt_apply]
+  ε_toFun i y := by
+    obtain ⟨x, rfl⟩ := ψ.toEquiv.surjective y
+    rw [Equiv.toFun_as_coe, Equiv.symm_apply_apply, coe_toEquiv, ε_apply]
+  e_toFun i y := by
+    obtain ⟨x, rfl⟩ := ψ.toEquiv.surjective y
+    rw [Equiv.toFun_as_coe, Equiv.symm_apply_apply, coe_toEquiv, e_apply, Option.map_map]
+    simp [← coe_toEquiv, Function.comp_def]
+
+@[simp]
+theorem toEquiv_symm : ψ.symm.toEquiv = ψ.toEquiv.symm := (rfl)
+
+@[simp]
+theorem coe_toEquiv_symm : ⇑ψ.toEquiv.symm = ψ.symm := (rfl)
+
+theorem symm_apply (y : B') : ψ.symm y = ψ.toEquiv.symm y := (rfl)
+
+@[simp]
+theorem symm_apply_apply : ψ.symm (ψ x) = x := ψ.toEquiv.symm_apply_apply x
+
+@[simp]
+theorem apply_symm_apply (y : B') : ψ (ψ.symm y) = y := ψ.toEquiv.apply_symm_apply y
+
+@[simp]
+theorem symm_symm : ψ.symm.symm = ψ := (rfl)
+
+/-- Composition of crystal isomorphisms. -/
+def trans (χ : Iso d d') : Iso c d' where
+  toEquiv := ψ.toEquiv.trans χ.toEquiv
+  wt_toFun _ := by simp
+  ε_toFun _ _ := by simp
+  e_toFun _ _ := by simp [Option.map_map, Function.comp_def]
+
+@[simp]
+theorem trans_apply (χ : Iso d d') : ψ.trans χ x = χ (ψ x) := (rfl)
+
+@[simp]
+theorem self_trans_symm : ψ.trans ψ.symm = Iso.refl c := ext fun _ => by simp
+
+@[simp]
+theorem symm_trans_self : ψ.symm.trans ψ = Iso.refl d := ext fun _ => by simp
+
+/-- An isomorphism of crystals is also an isomorphism of the reversed crystals. -/
+def dual : Iso c.dual d.dual where
+  toEquiv := ψ.toEquiv
+  wt_toFun x := by simp
+  ε_toFun i x := by simp
+  e_toFun i x := by simp
+
+@[simp]
+theorem dual_apply : ψ.dual x = ψ x := (rfl)
+
+end Iso
+
+/-- A strict morphism of abstract crystals that is bijective on `B ∪ {0}` is an isomorphism. -/
+noncomputable def Hom.toIso {c : AbstractCrystal α h B} {d : AbstractCrystal α h B'}
+    (ψ : Hom c d) (hstrict : ψ.IsStrict)
+    (hbij : Function.Bijective (fun o : Option B => o.bind ψ)) : Iso c d := by
+  have hemb : ψ.IsEmbedding := hbij.injective
+  obtain ⟨hne, hinj⟩ := (Hom.isEmbedding_iff ψ).mp hemb
+  let g : B → B' := fun x => (ψ x).get (Option.isSome_iff_ne_none.mpr (hne x))
+  have hg_some : ∀ x, ψ x = some (g x) := fun x => (Option.some_get _).symm
+  have hg_bij : Function.Bijective g := by
+    refine ⟨fun x₁ x₂ hx => hinj (by rw [hg_some, hg_some, hx]), fun y => ?_⟩
+    obtain ⟨o, ho⟩ := hbij.surjective (some y)
+    cases o with
+    | none => simp at ho
+    | some x => exact ⟨x, Option.some.inj (by rw [← hg_some, ← ho]; rfl)⟩
+  refine ⟨Equiv.ofBijective g hg_bij, fun x => ψ.wt_of_eq_some (hg_some x),
+    fun i x => ψ.ε_of_eq_some i (hg_some x), fun i x => ?_⟩
+  have h1 := hstrict.e_bind i x
+  rw [hg_some x, Option.bind_some] at h1
+  dsimp only [Equiv.ofBijective]
+  rw [h1]
+  cases c.e i x with
+  | none => simp
+  | some x' => simp [hg_some x']
+
+/-! ### Seminormal morphism criteria -/
+
+namespace IsSeminormal
+
+variable {c : AbstractCrystal α h B} {d : AbstractCrystal α h B'}
+
+/-- A map between seminormal crystals commuting with `e i` preserves `ε i`. -/
+theorem ε_apply_eq_of_e_map (hc : c.IsSeminormal) (hd : d.IsSeminormal) {i : ι} {g : B → B'}
+    (hg : ∀ x, d.e i (g x) = (c.e i x).map g) (x : B) : d.ε i (g x) = c.ε i x := by
+  obtain ⟨n, hn⟩ := hc.exists_nat_ε i x
+  induction n generalizing x with
+  | zero =>
+    have he : c.e i x = none := (hc.ε_eq_zero_iff i x).mp (by simpa using hn)
+    have hd0 : d.ε i (g x) = 0 := (hd.ε_eq_zero_iff i (g x)).mpr (by rw [hg, he, Option.map_none])
+    rw [hn, Nat.cast_zero, WithBot.coe_zero, hd0]
+  | succ n ih =>
+    have hsome : (c.e i x).isSome := by
+      rw [← c.eIter_one, hc.isSome_eIter_iff, hn]
+      simp only [Nat.cast_one, WithBot.coe_le_coe]
+      omega
+    obtain ⟨y, hy⟩ := Option.isSome_iff_exists.mp hsome
+    have hdy : d.e i (g x) = some (g y) := by rw [hg, hy, Option.map_some]
+    have hcy : c.ε i y = (n : ℤ) := by
+      have hε := c.ε_of_e_eq_some hy
+      rw [hn] at hε
+      cases hcε : c.ε i y with
+      | bot => exact absurd hcε (hc.ε_ne_bot i y)
+      | coe a =>
+        rw [hcε] at hε
+        simp only [← WithBot.coe_one, ← WithBot.coe_add, WithBot.coe_inj] at hε
+        rw [WithBot.coe_inj]
+        omega
+    rw [← d.ε_of_e_eq_some hdy, ih y hcy, hn, hcy]
+    simp [← WithBot.coe_one, ← WithBot.coe_add]
+
+/-- A map between seminormal crystals preserving weights and commuting with `e i` preserves
+`φ i`. -/
+theorem φ_apply_eq_of_e_map (hc : c.IsSeminormal) (hd : d.IsSeminormal) {i : ι} {g : B → B'}
+    (x : B) (hwt : d.wt (g x) = c.wt x) (hg : ∀ x, d.e i (g x) = (c.e i x).map g) :
+    d.φ i (g x) = c.φ i x := by
+  rw [d.φ_eq, c.φ_eq, hwt, hc.ε_apply_eq_of_e_map hd hg x]
+
+/-- A map between seminormal crystals preserving weights and commuting with `e i` commutes with
+`f i`. -/
+theorem f_apply_eq_of_e_map (hc : c.IsSeminormal) (hd : d.IsSeminormal) {i : ι} {g : B → B'}
+    (x : B) (hwt : d.wt (g x) = c.wt x) (hg : ∀ x, d.e i (g x) = (c.e i x).map g) :
+    d.f i (g x) = (c.f i x).map g := by
+  cases hf : c.f i x with
+  | none =>
+    rw [Option.map_none, ← hd.φ_eq_zero_iff, hc.φ_apply_eq_of_e_map hd x hwt hg,
+      hc.φ_eq_zero_iff, hf]
+  | some y =>
+    rw [Option.map_some, d.f_eq_some_iff, hg, c.f_eq_some_iff.mp hf, Option.map_some]
+
+/-- A total map between seminormal crystals preserving weights and commuting with `e` is a strict
+morphism. -/
+def strictHomOfMapE (hc : c.IsSeminormal) (hd : d.IsSeminormal) (g : B → B')
+    (hwt : ∀ x, d.wt (g x) = c.wt x) (hg : ∀ i x, d.e i (g x) = (c.e i x).map g) :
+    Hom c d where
+  toFun x := some (g x)
+  wt_of_eq_some := fun hxy => by cases hxy; exact hwt _
+  ε_of_eq_some i := fun hxy => by cases hxy; exact hc.ε_apply_eq_of_e_map hd (hg i) _
+  e_of_eq_some i := fun h1 h2 h3 => by
+    cases h1; cases h3
+    rw [hg, h2, Option.map_some]
+
+theorem strictHomOfMapE_isStrict (hc : c.IsSeminormal) (hd : d.IsSeminormal) (g : B → B')
+    (hwt : ∀ x, d.wt (g x) = c.wt x) (hg : ∀ i x, d.e i (g x) = (c.e i x).map g) :
+    (strictHomOfMapE hc hd g hwt hg).IsStrict := by
+  refine ⟨fun i x => by simp [strictHomOfMapE, hg, Option.map_eq_bind], fun i x => ?_⟩
+  simp [strictHomOfMapE, hc.f_apply_eq_of_e_map hd x (hwt x) (hg i), Option.map_eq_bind]
+
+/-- A bijective map between seminormal crystals preserving weights and commuting with `e` is an
+isomorphism. -/
+noncomputable def isoOfBijectiveE (hc : c.IsSeminormal) (hd : d.IsSeminormal) (g : B → B')
+    (hbij : Function.Bijective g) (hwt : ∀ x, d.wt (g x) = c.wt x)
+    (hg : ∀ i x, d.e i (g x) = (c.e i x).map g) : Iso c d where
+  toEquiv := Equiv.ofBijective g hbij
+  wt_toFun := hwt
+  ε_toFun i x := hc.ε_apply_eq_of_e_map hd (hg i) x
+  e_toFun i x := hg i x
+
+end IsSeminormal
+
+end AbstractCrystal
+
+end TauCeti
