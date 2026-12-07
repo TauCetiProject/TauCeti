@@ -86,10 +86,9 @@ private theorem exists_meromorphicOrderAt_sub_weierstrassP_pow_ge {f : ℂ → �
   have hord : meromorphicOrderAt W 0 = (↑(-2 * (n + 1 : ℤ)) : WithTop ℤ) := by
     dsimp only [W]
     rw [fun_meromorphicOrderAt_pow (L.meromorphic_weierstrassP 0),
-      L.order_weierstrassP 0 (zero_mem L.lattice), ← WithTop.coe_natCast,
-      show (-2 : WithTop ℤ) = ↑(-2 : ℤ) by rfl, ← WithTop.coe_mul, WithTop.coe_inj]
-    push_cast
-    ring
+      L.order_weierstrassP 0 (zero_mem L.lattice), mul_comm, ← Nat.cast_succ]
+    push_cast [WithTop.coe_ofNat]
+    simp
   have hW' : meromorphicOrderAt W 0 ≠ ⊤ := hord.trans_ne WithTop.coe_ne_top
   have hdiv := hf.fun_div hW
   have hn' : 0 ≤ meromorphicOrderAt (fun z ↦ f z / W z) 0 := by
