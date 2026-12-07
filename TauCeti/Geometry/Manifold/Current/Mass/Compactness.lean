@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Current.Boundary
 public import TauCeti.Geometry.Manifold.Current.Mass.FormCurrent
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Analysis.InnerProductSpace.Comass
-import Mathlib.Topology.Order.Compact
+import TauCeti.Topology.Compactness.Normed
 
 /-!
 # Weak compactness of mass-bounded currents on a manifold
@@ -81,57 +81,9 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [ChartedSpace H M] [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   {k : ℕ}
 
-namespace TestForm
-
-/-- A linear functional on test forms bounded by `C` on the tests of comass at most one is
-bounded by `C c` on the tests of comass at most `c`. -/
-theorem abs_apply_le_mul_of_forall_norm_formEquiv_le {t : TestForm I M k →ₗ[ℝ] ℝ} {C : ℝ}
-    (ht : ∀ s : TestForm I M k, (∀ x, ‖formEquiv s x‖ ≤ 1) → |t s| ≤ C) {s : TestForm I M k}
-    {c : ℝ≥0} (hc : ∀ x, ‖formEquiv s x‖ ≤ c) : |t s| ≤ C * c := by
-  obtain rfl | hc₀ := eq_zero_or_pos c
-  · have hz : s = 0 := by
-      apply formEquiv.injective
-      rw [formEquiv.map_zero]
-      refine BundleTest.ext fun x ↦ ?_
-      rw [BundleTest.zero_apply]
-      exact (norm_le_zero_iff (a := formEquiv s x)).mp (hc x)
-    rw [hz, map_zero, abs_zero, NNReal.coe_zero, mul_zero]
-  have hc' : 0 < (c : ℝ) := hc₀
-  have hb (x : M) : ‖formEquiv ((c : ℝ)⁻¹ • s) x‖ ≤ 1 := by
-    rw [formEquiv.map_smul, BundleTest.smul_apply,
-      norm_smul_of_nonneg (inv_nonneg.2 hc'.le) (formEquiv s x), inv_mul_le_one₀ hc']
-    exact hc x
-  have h := ht _ hb
-  rw [map_smul, smul_eq_mul, abs_mul, abs_inv, abs_of_pos hc', inv_mul_le_iff₀ hc'] at h
-  linarith
-
-end TestForm
-
 namespace Current
 
 variable [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-
-/-- A real function `f` on `X` is continuous at `σ₀` if `|f σ - f σ₀| ≤ C c` whenever `c` bounds
-`N (σ, ·)` on a compact set `K`, for a nonnegative continuous function `N` on `X × Y` which
-vanishes at `σ₀`. -/
-private theorem continuousAt_of_abs_sub_le_mul {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] {K : Set Y} (hK : IsCompact K) {N : X × Y → ℝ} (hN : Continuous N)
-    (hN_nonneg : ∀ p, 0 ≤ N p) {f : X → ℝ} {σ₀ : X} {C : ℝ} (hN₀ : ∀ y, N (σ₀, y) = 0)
-    (hf : ∀ σ (c : ℝ≥0), (∀ y ∈ K, N (σ, y) ≤ c) → |f σ - f σ₀| ≤ C * c) :
-    ContinuousAt f σ₀ := by
-  set q : X → ℝ := fun σ ↦ sSup ((fun y ↦ N (σ, y)) '' K)
-  have hq : Continuous q := hK.continuous_sSup (f := fun σ y ↦ N (σ, y)) hN
-  have hq_nonneg (σ : X) : 0 ≤ q σ := Real.sSup_nonneg fun _ ⟨_, _, h⟩ ↦ h ▸ hN_nonneg _
-  have hq₀ : q σ₀ = 0 := le_antisymm
-    (Real.sSup_nonpos fun _ ⟨y, _, h⟩ ↦ h ▸ (hN₀ y).le) (hq_nonneg σ₀)
-  have hlim : Tendsto (fun σ ↦ C * q σ) (𝓝 σ₀) (𝓝 0) := by
-    have h := (tendsto_const_nhds (x := C)).mul (hq.tendsto σ₀)
-    rwa [hq₀, mul_zero] at h
-  rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
-  refine squeeze_zero_norm (fun σ ↦ ?_) hlim
-  rw [norm_norm, Real.norm_eq_abs]
-  exact hf σ ⟨q σ, hq_nonneg σ⟩ fun y hy ↦
-    le_csSup (hK.image (hN.comp (continuous_const.prodMk continuous_id))).bddAbove ⟨y, hy, rfl⟩
 
 /-- A linear functional on test forms bounded on the unit-comass tests is continuous along every
 continuous linear family of test forms supported in a fixed compact set. Its increments are
@@ -165,16 +117,18 @@ private theorem continuous_comp_of_abs_apply_le {X : Type*} [AddCommGroup X] [Mo
       (fun x ↦ ⟨_, (trivializationAt (E [⋀^Fin k]→L[ℝ] ℝ)
         (fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) x).open_baseSet⟩)
       (fun _ ↦ subset_rfl) fun x ↦ ⟨x, mem_baseSet_trivializationAt _ _ x⟩
-  have hsub : Continuous fun σ ↦ ι σ - ι σ₀ :=
-    (@continuous_sub _ _ _ (@IsTopologicalAddGroup.to_continuousSub _ _ _
-      BundleTest.instIsTopologicalAddGroup)).comp (hι.prodMk continuous_const)
+  -- Instance search for `ContinuousSub (TestForm I M k)` times out, so it is derived directly
+  -- from the topological group structure of the test forms.
+  have : ContinuousSub (TestForm I M k) :=
+    @IsTopologicalAddGroup.to_continuousSub _ _ _ BundleTest.instIsTopologicalAddGroup
+  have hsub : Continuous fun σ ↦ ι σ - ι σ₀ := hι.sub continuous_const
   have hv : Continuous fun p : X × M ↦
       TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] ℝ) (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)
         p.2 (TestForm.formEquiv (ι p.1 - ι σ₀) p.2) :=
     hev.comp ((hval.comp (TestForm.formEquiv.continuous.comp hsub)).prodMap
       continuous_id)
   -- The pointwise Gram norm of the increment of the forms bounds its comass.
-  refine continuousAt_of_abs_sub_le_mul (C := C) hK
+  refine hK.continuousAt_of_abs_sub_le_mul (C := C)
     (Real.continuous_sqrt.comp (continuous_alternatingFormInner_of_continuous hv hv))
     (fun _ ↦ Real.sqrt_nonneg _) (fun x ↦ ?_) fun σ c hc ↦ ?_
   · rw [Function.comp_apply, sub_self, TestForm.formEquiv.map_zero, BundleTest.zero_apply,
@@ -222,15 +176,6 @@ theorem mass_mkOfBound_le (t : TestForm I M k →ₗ[ℝ] ℝ) (C : ℝ≥0)
   refine mass_le_iff.2 fun s hs ↦ ?_
   rw [mkOfBound_apply, Real.eNorm_eq_ofReal_abs]
   exact ENNReal.ofReal_le_of_le_toReal (by simpa using ht s hs)
-
-omit [IsContinuousRiemannianBundle E fun x : M ↦ TangentSpace I x] in
-/-- A current has mass at most `C` exactly when it is bounded by `C` on the tests of pointwise
-comass at most one. -/
-theorem mass_le_coe_iff {T : Current I M k} {C : ℝ≥0} :
-    mass T ≤ C ↔ ∀ s : TestForm I M k, (∀ x, ‖TestForm.formEquiv s x‖ ≤ 1) → |T s| ≤ C := by
-  refine mass_le_iff.trans <| forall_congr' fun s ↦ imp_congr_right fun _ ↦ ?_
-  rw [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_le_iff_le_toReal ENNReal.coe_ne_top,
-    ENNReal.coe_toReal]
 
 /-- The evaluation functions of the currents of mass at most `C` are exactly the linear functions
 on test forms bounded by `C` on the unit-comass tests. -/
@@ -299,13 +244,14 @@ theorem isCompact_image_coe_mass_le_boundaryCLM_eq_zero (C : ℝ≥0) :
   ext t
   constructor
   · rintro ⟨T, ⟨hT, hdT⟩, rfl⟩
-    refine ⟨⟨T, hT, rfl⟩, fun s ↦ ?_⟩
-    change T (TestForm.extDerivCLM s) = 0
+    refine ⟨⟨T, hT, rfl⟩, ?_⟩
+    simp only [mem_ofPred_eq]
+    intro s
     rw [← boundaryCLM_apply, hdT, zero_apply]
   · rintro ⟨⟨T, hT, rfl⟩, hdT⟩
+    simp only [mem_ofPred_eq] at hdT
     refine ⟨T, ⟨hT, DFunLike.ext _ _ fun s ↦ ?_⟩, rfl⟩
-    rw [boundaryCLM_apply]
-    exact hdT s
+    rw [boundaryCLM_apply, hdT s, zero_apply]
 
 /-- **Weak limits of mass-bounded closed currents.** A family of closed `(k + 1)`-currents of mass
 at most `C` along a nontrivial filter has a weak cluster point, for convergence on each test form,
@@ -334,7 +280,8 @@ oriented by `o`, with a continuous Riemannian metric, let `F i` be closed `C¹` 
 comasses have integral at most `C`. Along a nontrivial filter, their currents `[F i] ζ = ∫ F i ∧ ζ`
 have a weak cluster point, for convergence on each test form, which is a closed current of mass at
 most `(j + (k + 1)).choose j * C`. For the curvature forms of Hermitian connections, scaled by
-`(2π)⁻¹`, this is the closed weak limit of their curvature currents. -/
+`(2π)⁻¹` and bounded in `L¹`, this gives a closed weak cluster point of their curvature
+currents. -/
 theorem exists_mapClusterPt_formCurrent (o : Manifold.Orientation I M (Fin (j + (k + 1))))
     {ι : Type*} {f : Filter ι} [f.NeBot] {F : ι → RoughForm I M ℝ j}
     (hF : ∀ i, IsSmoothForm I 1 (F i)) (hdF : ∀ i, mextDeriv (F i) = 0) {C : ℝ≥0}
