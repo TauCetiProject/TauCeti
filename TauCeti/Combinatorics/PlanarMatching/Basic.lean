@@ -45,9 +45,9 @@ lemma: on at least one boundary point, some arc joins two consecutive points.
 
 ## Main results
 
-* `TauCeti.PlanarMatching.exists_val_apply_eq_val_add_one`: the innermost cup lemma.
 * `TauCeti.PlanarMatching.exists_le_val_apply_eq_val_add_one`: every arc encloses an innermost
-  arc.
+  arc; its corollary `TauCeti.PlanarMatching.exists_val_apply_eq_val_add_one` is the innermost cup
+  lemma.
 * `TauCeti.PlanarMatching.rotate_pow_self`: `rotate k ^ k = 1`.
 * `TauCeti.PlanarMatching.reflect_mul_self`: `reflect k * reflect k = 1`.
 * `TauCeti.PlanarMatching.reflect_mul_rotate_mul_reflect`: the dihedral relation
@@ -99,19 +99,6 @@ theorem val_apply_mem_Ioo (x : PlanarMatching k) {a b : Fin k} (hab : a < b)
     (hb : b < x.val.val a) : x.val.val b ∈ Set.Ioo a (x.val.val a) :=
   x.property.apply_mem_Ioo x.val.property.involutive hab hb
 
-/-- **The innermost cup lemma.** A planar matching of at least one point joins some point `a` to
-the next point `a + 1`. Equivalently, its diagram has an arc enclosing no other boundary point. -/
-theorem exists_val_apply_eq_val_add_one (x : PlanarMatching k) (hk : k ≠ 0) :
-    ∃ a : Fin k, (x.val.val a : ℕ) = a + 1 := by
-  have h1 : x.val.val ≠ 1 := fun h => x.val.apply_ne ⟨0, Nat.pos_of_ne_zero hk⟩ (by simp [h])
-  obtain ⟨a, ha, hin⟩ := x.property.exists_forall_apply_eq_self x.val.prop.involutive h1
-  refine ⟨a, le_antisymm ?_ (Fin.lt_def.mp ha)⟩
-  -- A point strictly inside the innermost arc would be a fixed point of the matching.
-  by_contra! h
-  have hlt : (a : ℕ) + 1 < k := h.trans (x.val.val a).isLt
-  exact x.val.apply_ne ⟨a + 1, hlt⟩ <| hin _ (Fin.lt_def.mpr (Nat.lt_succ_self _))
-    (Fin.lt_def.mpr h)
-
 private theorem exists_le_val_apply_eq_val_add_one_aux (x : PlanarMatching k) (d : ℕ) :
     ∀ a : Fin k, (x.val.val a : ℕ) ≤ a + d → (a : ℕ) < x.val.val a →
       ∃ c : Fin k, a ≤ c ∧ (c : ℕ) + 1 ≤ x.val.val a ∧ (x.val.val c : ℕ) = c + 1 := by
@@ -137,12 +124,22 @@ private theorem exists_le_val_apply_eq_val_add_one_aux (x : PlanarMatching k) (d
 
 /-- **Every arc encloses an innermost arc.** If a planar matching joins `a` to a later point
 `x a`, then some point `c` with `a ≤ c` and `c + 1 ≤ x a` is joined to the next point `c + 1`.
-This refines the innermost cup lemma `TauCeti.PlanarMatching.exists_val_apply_eq_val_add_one`
-by locating the innermost arc inside a given one. -/
+Applied to the arc at `0`, it gives the innermost cup lemma
+`TauCeti.PlanarMatching.exists_val_apply_eq_val_add_one`. -/
 theorem exists_le_val_apply_eq_val_add_one (x : PlanarMatching k) {a : Fin k}
     (ha : a < x.val.val a) :
     ∃ c : Fin k, a ≤ c ∧ (c : ℕ) + 1 ≤ x.val.val a ∧ (x.val.val c : ℕ) = c + 1 :=
   exists_le_val_apply_eq_val_add_one_aux x k a (by omega) ha
+
+/-- **The innermost cup lemma.** A planar matching of at least one point joins some point `a` to
+the next point `a + 1`. Equivalently, its diagram has an arc enclosing no other boundary point. -/
+theorem exists_val_apply_eq_val_add_one (x : PlanarMatching k) (hk : k ≠ 0) :
+    ∃ a : Fin k, (x.val.val a : ℕ) = a + 1 := by
+  have h0 : (x.val.val ⟨0, Nat.pos_of_ne_zero hk⟩ : ℕ) ≠ 0 := fun h =>
+    x.val.apply_ne _ (Fin.ext h)
+  obtain ⟨c, -, -, hc⟩ := x.exists_le_val_apply_eq_val_add_one
+    (a := ⟨0, Nat.pos_of_ne_zero hk⟩) (Fin.lt_def.mpr (Nat.pos_of_ne_zero h0))
+  exact ⟨c, hc⟩
 
 /-! ### Rotation -/
 

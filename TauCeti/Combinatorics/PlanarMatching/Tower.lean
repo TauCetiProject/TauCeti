@@ -63,9 +63,6 @@ open PlanarMatching
 
 variable {n m a b : ℕ}
 
-private theorem cap_matching : cap.matching = nested 1 :=
-  PlanarMatching.ext fun i => by fin_cases i <;> simp [nested_val]
-
 /-- **Splitting off a straight strand.** A diagram `n + 1 → m + 1` that joins its bottom-right
 point to its top-right point is a diagram `n → m` with a straight strand on its right. -/
 theorem exists_eq_tensor_id_one (f : TLDiagram (n + 1) (m + 1))
@@ -193,20 +190,6 @@ end TLDiagram
 namespace TLDiagCat
 
 variable {n : ℕ}
-
-/-- The last generator on `n + 2` points is the composite `cap ≫ cup` to the right of `n`
-straight strands. -/
-theorem e_last : e (n + 2) (Fin.last n) = of n ◁ (cap ≫ cup) := by
-  ext1
-  -- The generator has `n + 2 - 2 - n` straight strands on its right: none, but not by definition.
-  have key : ∀ (k : ℕ), k = 0 → ∀ (D : TLDiagram (n + 2) (n + 2)) (h₁ : n + 2 + k = n + 2)
-      (h₂ : n + 2 + k = n + 2), TLDiagram.cast h₁ h₂ (D.tensor (TLDiagram.id k)) = D := by
-    rintro _ rfl D h₁ h₂
-    simp
-  rw [diagram_e]
-  simp only [Fin.val_last]
-  refine (key _ (by simp) _ _ _).trans ?_
-  simp [TLDiagram.tensor_comp_tensor]
 
 /-- **The tower decomposition of diagrams.** Every diagram on `n + 2` strands either has a straight
 last strand, and is then a diagram on `n + 1` strands with a straight strand on its right, or is
