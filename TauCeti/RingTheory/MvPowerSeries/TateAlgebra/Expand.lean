@@ -18,42 +18,37 @@ import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Module.Basic
 /-!
 # Restricted series at radii in the divisible hull of the value group
 
-Substituting `X i ↦ X i ^ p` multiplies every exponent by `p`, so a series is restricted at the
-polyradii `r ^ p` exactly when its expansion is restricted at `r`
-(`MvPowerSeries.isRestricted_expand_iff`), with the same Gauss norm. The expansion is therefore
+Substituting `X i ↦ X i ^ s i`, for exponents `s i ≠ 0` chosen per variable, multiplies the
+`i`-th entry of every exponent by `s i`, so a series is restricted at the polyradii
+`t = (i ↦ r i ^ s i)` exactly when its expansion is restricted at `r`
+(`MvPowerSeries.isRestricted_expandPi_iff`), with the same Gauss norm. The expansion is therefore
 an isometric algebra map
 
 ```text
-R{X/r^p} → R{X/r},   f(X) ↦ f(X^p).
+R{X/t} → R{X/r},   f(X) ↦ f(X^s).
 ```
 
 The coefficient components and their norm estimates work over any ultrametric normed ring. For
 any set of variables and any exponent `ν`, the component `f_ν` of a restricted series `f` at `r`,
-with coefficients `coeff μ f_ν = coeff (p • μ + ν) f`, is restricted at `r ^ p` and satisfies
-`‖f_ν‖ r^ν ≤ ‖f‖`, with equality for some `ν` with `ν i < p` for all `i`. With commutative
+with coefficients `coeff μ f_ν = coeff (s • μ + ν) f`, is restricted at `t` and satisfies
+`‖f_ν‖ r^ν ≤ ‖f‖`, with equality for some `ν` with `ν i < s i` for all `i`. With commutative
 coefficients and finitely many variables, every restricted series at `r` is uniquely a sum
-`∑ X^ν f_ν(X^p)` over the finitely many exponents `ν` with `ν i < p`, so the expansion is a
-finite injective map and the algebra at `r` is free over the algebra at `r ^ p` on these
-monomials.
+`∑ X^ν f_ν(X^s)` over the finitely many exponents `ν` with `ν i < s i`, with Gauss norm the
+largest of the weighted norms `‖f_ν‖ r^ν`. So the expansion is a finite injective map and the
+algebra at `r` is free over the algebra at `t` on these monomials. With the same exponent `p` for
+every variable, these are the expansion `f(X) ↦ f(X^p)` from `R{X/r^p}` and its components,
+`TauCeti.MvPowerSeries.restrictedExpand` and `TauCeti.MvPowerSeries.restrictedExpandComponent`,
+whose API is obtained from the per-variable one.
 
 Combined with the rescaling `X i ↦ u i * X i` by multiplicative units, this gives the classical
-presentation of Tate algebras at radii in the divisible hull of `|K×|`: if `‖u i‖ * r i ^ p = 1`,
-then `Y i ↦ u i X i ^ p` is an injective isometric algebra map from the unit-radius Tate algebra
-`R⟨Y⟩` to `R{X/r}`, which is finite in finitely many variables. Over a nonarchimedean normed
-field `K` and finitely many variables, such `p` and `u` exist as soon as every `r i` has a
-positive power in `|K×|`.
-
-The exponent can also be chosen separately for each variable. For `s i ≠ 0`, substituting
-`X i ↦ X i ^ s i` is an isometric algebra map `R{X/t} → R{X/r}` for `t i = r i ^ s i`, and
-every restricted series at `r` in finitely many variables is uniquely a sum `∑ X^ν f_ν(X^s)` over
-the exponents with `ν i < s i`, with Gauss norm the largest of the weighted norms `‖f_ν‖ r^ν`. If
-`‖u i‖ * r i ^ s i = 1` for multiplicative units `u i`, then `Y i ↦ u i X i ^ s i` is an
-injective, isometric and finite algebra map from `R⟨Y⟩` to `R{X/r}`, along which every series
-decomposes uniquely as `∑ X^ν g_ν(u X^s)` with `‖f‖ = max_ν ‖g_ν‖ r^ν`. Over a nonarchimedean
-normed field, the exponent `s i` and the scalar `u i` with `‖u i‖ * r i ^ s i = 1` can be chosen
-for each radius separately, with no common exponent. Every series at radii in the divisible
-hull of `|K×|` is then uniquely a combination of the finitely many monomials `X^ν` with
-coefficients from the unit Tate algebra, and its Gauss norm is computed termwise.
+presentation of Tate algebras at radii in the divisible hull of `|K×|`: if
+`‖u i‖ * r i ^ s i = 1`, then `Y i ↦ u i X i ^ s i` is an injective, isometric and finite algebra
+map from the unit-radius Tate algebra `R⟨Y⟩` to `R{X/r}`, along which every series decomposes
+uniquely as `∑ X^ν g_ν(u X^s)` with `‖f‖ = max_ν ‖g_ν‖ r^ν`. Over a nonarchimedean normed field,
+the exponent `s i` and the scalar `u i` with `‖u i‖ * r i ^ s i = 1` can be chosen for each
+radius separately, as soon as every `r i` has a positive power in `|K×|`. Every series at radii
+in the divisible hull of `|K×|` is then uniquely a combination of the finitely many monomials
+`X^ν` with coefficients from the unit Tate algebra, and its Gauss norm is computed termwise.
 
 Over a normed field `K` and an ultrametric normed `K`-algebra `K'`, combining coefficient base
 change along `algebraMap K K'` with variable expansion `X i ↦ X i ^ q` gives an algebra map
@@ -72,8 +67,6 @@ functionals separate `E`.
   `R{X/r^p} → R{X/r}`, `f(X) ↦ f(X^p)`.
 * `TauCeti.MvPowerSeries.restrictedExpandComponent`: the component `f_ν` of `f`, with
   coefficients `coeff μ f_ν = coeff (p • μ + ν) f`.
-* `TauCeti.MvPowerSeries.restrictedRescaleExpand`: the algebra map `R⟨Y⟩ → R{X/r}`,
-  `Y i ↦ u i X i ^ p`.
 * `TauCeti.MvPowerSeries.restrictedExpandPi`: the isometric algebra map `R{X/t} → R{X/r}`,
   `f(X) ↦ f(X^s)`, for exponents `s i ≠ 0` and `t i = r i ^ s i`.
 * `TauCeti.MvPowerSeries.restrictedExpandPiComponent`: the component `f_ν` of `f`, with
@@ -98,15 +91,16 @@ functionals separate `E`.
   is the largest of the weighted norms `‖f_ν‖ r^ν`.
 * `TauCeti.MvPowerSeries.restrictedExpandComponent_restrictedExpand_mul`: multiplying by an
   expanded series `g(X^p)` commutes with extracting the `ν`-th component when `ν i < p`.
-* `TauCeti.MvPowerSeries.restrictedExpand_finite` and
-  `TauCeti.MvPowerSeries.restrictedRescaleExpand_finite`: in finitely many variables, both maps
-  are finite.
+* `TauCeti.MvPowerSeries.restrictedExpand_finite`: in finitely many variables, the expansion is
+  finite.
 * `TauCeti.MvPowerSeries.norm_restrictedExpandPi`,
   `TauCeti.MvPowerSeries.sum_monomial_mul_restrictedExpandPi_restrictedExpandPiComponent`,
   `TauCeti.MvPowerSeries.restrictedExpandPiComponent_sum_monomial_mul_restrictedExpandPi`,
-  `TauCeti.MvPowerSeries.norm_sum_monomial_mul_restrictedExpandPi` and
+  `TauCeti.MvPowerSeries.norm_sum_monomial_mul_restrictedExpandPi`,
+  `TauCeti.MvPowerSeries.restrictedExpandPiComponent_restrictedExpandPi_mul` and
   `TauCeti.MvPowerSeries.restrictedExpandPi_finite`: the same facts for exponents chosen per
-  variable, with the norm identity `‖∑ X^ν g_ν(X^s)‖ = max_ν ‖g_ν‖ r^ν`.
+  variable, with the norm identity `‖∑ X^ν g_ν(X^s)‖ = max_ν ‖g_ν‖ r^ν`; the common-exponent
+  results above are their special cases.
 * `TauCeti.MvPowerSeries.restrictedRescaleExpandPi_injective`,
   `TauCeti.MvPowerSeries.norm_restrictedRescaleExpandPi`,
   `TauCeti.MvPowerSeries.restrictedRescaleExpandPi_finite`,
@@ -146,338 +140,6 @@ open _root_.MvPowerSeries
 
 variable {σ R : Type*} {r t : σ → ℝ}
 
-section Expand
-
-variable [NormedCommRing R] [IsUltrametricDist R] (p : ℕ) (hp : p ≠ 0)
-  (ht : ∀ i, r i ^ p = t i)
-
-/-- **Expansion of restricted series.** Substituting `X i ↦ X i ^ p` is an algebra map
-`R{X/r^p} → R{X/r}`. -/
-noncomputable def restrictedExpand :
-    IsRestricted.subring (R := R) t →ₐ[R] IsRestricted.subring (R := R) r where
-  toFun f := ⟨expand p hp f, (isRestricted_expand_iff p hp ht).mpr f.property⟩
-  map_one' := Subtype.ext (map_one (expand p hp))
-  map_mul' f g := Subtype.ext (map_mul (expand p hp) (f : MvPowerSeries σ R) g)
-  map_zero' := Subtype.ext (map_zero (expand p hp))
-  map_add' f g := Subtype.ext (map_add (expand p hp) (f : MvPowerSeries σ R) g)
-  commutes' a := Subtype.ext <| by
-    simp only [coe_algebraMap_isRestrictedSubring, expand_C]
-
-/-- The underlying formal series of `restrictedExpand` is Mathlib's expansion. -/
-@[simp]
-theorem coe_restrictedExpand (f : IsRestricted.subring (R := R) t) :
-    (restrictedExpand p hp ht f : MvPowerSeries σ R) = expand p hp f :=
-  (rfl)
-
-/-- The expansion sends `X i` to `X i ^ p`. -/
-@[simp]
-theorem restrictedExpand_X (i : σ) :
-    restrictedExpand p hp ht
-        (⟨X i, isRestricted_X t i⟩ : IsRestricted.subring (R := R) t) =
-      (⟨X i, isRestricted_X r i⟩ : IsRestricted.subring (R := R) r) ^ p :=
-  Subtype.ext (by simp)
-
-/-- The expansion is injective. -/
-theorem restrictedExpand_injective :
-    Function.Injective (restrictedExpand (R := R) p hp ht) := fun f g h ↦ by
-  ext μ : 2
-  simpa using congr(coeff (p • μ) ($h : MvPowerSeries σ R))
-
-variable [∀ i, Fact (0 < r i)] [∀ i, Fact (0 < t i)]
-
-/-- The expansion preserves the Gauss norms. -/
-@[simp]
-theorem norm_restrictedExpand (f : IsRestricted.subring (R := R) t) :
-    ‖restrictedExpand p hp ht f‖ = ‖f‖ := by
-  refine le_antisymm (norm_le_iff.2 fun α ↦ ?_)
-    (norm_le_iff.2 fun μ ↦ ?_)
-  · rw [coe_restrictedExpand]
-    by_cases hα0 : coeff α (expand p hp (f : MvPowerSeries σ R)) = 0
-    · simp [hα0]
-    · obtain ⟨μ, -, rfl⟩ := support_expand_subset p hp _ (a := α) hα0
-      rw [coeff_expand_smul, prod_pow_nsmul p ht]
-      exact norm_coeff_mul_prod_le f μ
-  · simpa [prod_pow_nsmul p ht] using norm_coeff_mul_prod_le (restrictedExpand p hp ht f) (p • μ)
-
-/-- The expansion is an isometry for the Gauss norms. -/
-theorem isometry_restrictedExpand : Isometry (restrictedExpand (R := R) p hp ht) :=
-  AddMonoidHomClass.isometry_iff_norm _ |>.mpr (norm_restrictedExpand p hp ht)
-
-end Expand
-
-section Component
-
-variable [NormedRing R] [IsUltrametricDist R] {p : ℕ} (hp : p ≠ 0)
-  (ht : ∀ i, r i ^ p = t i) [∀ i, Fact (0 < r i)]
-
-/-- The component `f_ν` in the decomposition `f = ∑ X^ν f_ν(X^p)` of a restricted series at the
-polyradii `r`: the restricted series at the polyradii `r ^ p` whose coefficient at `μ` is the
-coefficient of `f` at `p • μ + ν`. -/
-noncomputable def restrictedExpandComponent (ν : σ →₀ ℕ) (f : IsRestricted.subring (R := R) r) :
-    IsRestricted.subring (R := R) t :=
-  ⟨fun μ ↦ coeff (p • μ + ν) (f : MvPowerSeries σ R), f.property.coeff_nsmul_add hp ht ν⟩
-
-/-- The coefficients of the component `f_ν`. -/
-@[simp]
-theorem coeff_restrictedExpandComponent (ν μ : σ →₀ ℕ) (f : IsRestricted.subring (R := R) r) :
-    coeff μ (restrictedExpandComponent hp ht ν f : MvPowerSeries σ R) =
-      coeff (p • μ + ν) (f : MvPowerSeries σ R) :=
-  coeff_apply _ μ
-
-/-- Extracting a component sends `0` to `0`. -/
-@[simp]
-theorem restrictedExpandComponent_zero (ν : σ →₀ ℕ) :
-    restrictedExpandComponent hp ht ν (0 : IsRestricted.subring (R := R) r) = 0 := by
-  ext μ : 2
-  simp
-
-/-- Extracting a component commutes with addition. -/
-@[simp]
-theorem restrictedExpandComponent_add (ν : σ →₀ ℕ)
-    (f g : IsRestricted.subring (R := R) r) :
-    restrictedExpandComponent hp ht ν (f + g) =
-      restrictedExpandComponent hp ht ν f + restrictedExpandComponent hp ht ν g := by
-  ext μ : 2
-  simp
-
-/-- Extracting a component commutes with finite sums. -/
-theorem restrictedExpandComponent_sum {ι : Type*} (ν : σ →₀ ℕ) (s : Finset ι)
-    (f : ι → IsRestricted.subring (R := R) r) :
-    restrictedExpandComponent hp ht ν (∑ i ∈ s, f i) =
-      ∑ i ∈ s, restrictedExpandComponent hp ht ν (f i) := by
-  ext μ : 2
-  simp
-
-variable [∀ i, Fact (0 < t i)]
-
-/-- **Norm estimate for the components.** The weighted norm `‖f_ν‖ r^ν` of each component is at
-most the Gauss norm of `f`. -/
-theorem norm_restrictedExpandComponent_mul_prod_le (ν : σ →₀ ℕ)
-    (f : IsRestricted.subring (R := R) r) :
-    ‖restrictedExpandComponent hp ht ν f‖ * ν.prod (r · ^ ·) ≤ ‖f‖ := by
-  rw [← le_div_iff₀ (prod_pow_pos ν), norm_le_iff]
-  intro μ
-  rw [le_div_iff₀ (prod_pow_pos ν), coeff_restrictedExpandComponent, mul_assoc,
-    ← prod_pow_nsmul p ht, ← prod_pow_add]
-  exact norm_coeff_mul_prod_le f _
-
-/-- **The Gauss norm is attained by a component.** Some exponent `ν` with `ν i < p` for all `i`
-has `‖f_ν‖ r^ν = ‖f‖`; with `norm_restrictedExpandComponent_mul_prod_le`, the Gauss norm of
-`f` is the largest of the weighted norms of its components. -/
-theorem exists_norm_restrictedExpandComponent_mul_prod_eq
-    (f : IsRestricted.subring (R := R) r) :
-    ∃ ν : σ →₀ ℕ, (∀ i, ν i < p) ∧
-      ‖restrictedExpandComponent hp ht ν f‖ * ν.prod (r · ^ ·) = ‖f‖ := by
-  obtain ⟨α, hα⟩ := f.property.exists_achievesGaussNorm
-  set ν := α.mapRange (· % p) (Nat.zero_mod p)
-  set μ := α.mapRange (· / p) (Nat.zero_div p)
-  refine ⟨ν, fun i ↦ Nat.mod_lt _ (Nat.pos_of_ne_zero hp),
-    le_antisymm (norm_restrictedExpandComponent_mul_prod_le hp ht ν f) ?_⟩
-  have hμν : p • μ + ν = α := Finsupp.nsmul_mapRange_div_add_mapRange_mod p α
-  calc ‖f‖ = ‖coeff α (f : MvPowerSeries σ R)‖ * α.prod (r · ^ ·) := hα.symm
-    _ = ‖coeff μ (restrictedExpandComponent hp ht ν f : MvPowerSeries σ R)‖ *
-          μ.prod (t · ^ ·) * ν.prod (r · ^ ·) := by
-      rw [coeff_restrictedExpandComponent, hμν, ← prod_pow_nsmul p ht, mul_assoc,
-        ← prod_pow_add, hμν]
-    _ ≤ ‖restrictedExpandComponent hp ht ν f‖ * ν.prod (r · ^ ·) :=
-      mul_le_mul_of_nonneg_right (norm_coeff_mul_prod_le _ μ) (prod_pow_pos ν).le
-
-end Component
-
-/-- If `p • μ₁ = pq.1` and `pq.1 + pq.2 = p • μ + ν` with `ν i < p` for all `i`, then `μ₁ ≤ μ`
-and `p • (μ - μ₁) + ν = pq.2`. -/
-private theorem le_and_nsmul_tsub_add_eq_snd {p : ℕ} {μ ν μ₁ : σ →₀ ℕ}
-    {pq : (σ →₀ ℕ) × (σ →₀ ℕ)} (hν : ∀ i, ν i < p) (hμ₁ : p • μ₁ = pq.1)
-    (hpq : pq.1 + pq.2 = p • μ + ν) :
-    μ₁ ≤ μ ∧ p • (μ - μ₁) + ν = pq.2 := by
-  have hcoord (i : σ) : p * μ₁ i + pq.2 i = p * μ i + ν i := by
-    have hi := congrArg (· i) hpq
-    have hμ₁_i := congrArg (· i) hμ₁
-    simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply,
-      smul_eq_mul] at hi hμ₁_i
-    omega
-  have hle : μ₁ ≤ μ := fun i ↦ by
-    have := hcoord i
-    have := hν i
-    have hlt : p * μ₁ i < p * (μ i + 1) := by rw [mul_add, mul_one]; omega
-    exact Nat.lt_succ_iff.mp (Nat.lt_of_mul_lt_mul_left hlt)
-  refine ⟨hle, Finsupp.ext fun i ↦ ?_⟩
-  have := hcoord i
-  have := Nat.mul_le_mul_left p (hle i)
-  simp only [Finsupp.coe_add, Finsupp.coe_smul, Finsupp.coe_tsub, Pi.add_apply, Pi.smul_apply,
-    Pi.sub_apply, smul_eq_mul, Nat.mul_sub_left_distrib]
-  omega
-
-/-- Multiplying on the left by an expanded series `g(X^p)` commutes with extracting the `ν`-th
-component whenever `ν i < p` for all `i`. -/
-theorem restrictedExpandComponent_restrictedExpand_mul [NormedCommRing R] [IsUltrametricDist R]
-    {p : ℕ} (hp : p ≠ 0) (ht : ∀ i, r i ^ p = t i) [∀ i, Fact (0 < r i)]
-    {ν : σ →₀ ℕ} (hν : ∀ i, ν i < p)
-    (g : IsRestricted.subring (R := R) t) (f : IsRestricted.subring (R := R) r) :
-    restrictedExpandComponent hp ht ν (restrictedExpand p hp ht g * f) =
-      g * restrictedExpandComponent hp ht ν f := by
-  classical
-  apply Subtype.ext
-  ext μ
-  rw [coeff_restrictedExpandComponent, Subring.coe_mul, coe_restrictedExpand, coeff_mul,
-    Subring.coe_mul, coeff_mul]
-  -- Reindex `Finset.antidiagonal μ` into `Finset.antidiagonal (p • μ + ν)` along `emb`.
-  let emb : (σ →₀ ℕ) × (σ →₀ ℕ) → (σ →₀ ℕ) × (σ →₀ ℕ) := fun ab ↦ (p • ab.1, p • ab.2 + ν)
-  have hemb_inj : Function.Injective emb := by
-    rintro ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ h
-    simp only [emb, Prod.mk.injEq, add_left_inj] at h
-    exact Prod.ext (nsmul_right_injective hp h.1) (nsmul_right_injective hp h.2)
-  have hsub : (Finset.antidiagonal μ).image emb ⊆ Finset.antidiagonal (p • μ + ν) := by
-    rintro _ hpq
-    obtain ⟨⟨a, b⟩, hab, rfl⟩ := Finset.mem_image.mp hpq
-    rw [Finset.mem_antidiagonal] at hab ⊢
-    dsimp only [emb]
-    rw [← add_assoc, ← smul_add, hab]
-  rw [← Finset.sum_subset hsub]
-  · rw [Finset.sum_image hemb_inj.injOn]
-    refine Finset.sum_congr rfl fun ab _ ↦ ?_
-    dsimp only [emb]
-    rw [coeff_expand_smul, coeff_restrictedExpandComponent]
-  -- Extra antidiagonal terms vanish since `expand p` is supported on multiples of `p`.
-  · intro pq hpq hnot
-    by_cases h0 : coeff pq.1 (expand p hp (g : MvPowerSeries σ R)) = 0
-    · rw [h0, zero_mul]
-    · exfalso
-      obtain ⟨μ₁, -, hμ₁⟩ := support_expand_subset p hp _ (a := pq.1) h0
-      obtain ⟨hle, hpq2⟩ :=
-        le_and_nsmul_tsub_add_eq_snd hν hμ₁ (Finset.mem_antidiagonal.mp hpq)
-      exact hnot (Finset.mem_image.mpr
-        ⟨(μ₁, μ - μ₁), Finset.mem_antidiagonal.mpr (add_tsub_cancel_of_le hle),
-          Prod.ext hμ₁ hpq2⟩)
-
-section Decomposition
-
-variable [NormedCommRing R] [IsUltrametricDist R] [Fintype σ] [DecidableEq σ] {p : ℕ}
-  (hp : p ≠ 0) (ht : ∀ i, r i ^ p = t i) [∀ i, Fact (0 < r i)]
-
-/-- **Existence of the decomposition.** Every restricted series at the polyradii `r` in finitely
-many variables is the sum `∑ X^ν f_ν(X^p)` over the exponents `ν` with `ν i < p`, where `f_ν`
-are its components. -/
-theorem sum_monomial_mul_restrictedExpand_restrictedExpandComponent
-    (f : IsRestricted.subring (R := R) r) :
-    ∑ ν : σ → Fin p, (⟨monomial (Finsupp.equivFunOnFinite.symm (Fin.val ∘ ν)) 1,
-      isRestricted_monomial r _ 1⟩ : IsRestricted.subring (R := R) r) * restrictedExpand p hp ht
-      (restrictedExpandComponent hp ht (Finsupp.equivFunOnFinite.symm (Fin.val ∘ ν)) f) = f := by
-  apply Subtype.ext
-  ext α
-  set ν : σ → Fin p := fun i ↦ ⟨α i % p, Nat.mod_lt _ (Nat.pos_of_ne_zero hp)⟩
-  have hα : p • α.mapRange (· / p) (Nat.zero_div p) +
-      Finsupp.equivFunOnFinite.symm (Fin.val ∘ ν) = α := by
-    convert Finsupp.nsmul_mapRange_div_add_mapRange_mod p α using 2
-    ext i
-    simp [ν]
-  push_cast
-  simp only [coe_restrictedExpand]
-  conv_lhs => rw [← hα]
-  rw [coeff_sum_monomial_mul_expand p hp, coeff_restrictedExpandComponent, hα]
-
-/-- **Uniqueness of the decomposition.** The components of a sum `∑ X^ν g_ν(X^p)` over the
-exponents `ν` with `ν i < p` are the series `g_ν`. -/
-theorem restrictedExpandComponent_sum_monomial_mul_restrictedExpand
-    (g : (σ → Fin p) → IsRestricted.subring (R := R) t) (ν : σ → Fin p) :
-    restrictedExpandComponent hp ht (Finsupp.equivFunOnFinite.symm (Fin.val ∘ ν))
-      (∑ ν', (⟨monomial (Finsupp.equivFunOnFinite.symm (Fin.val ∘ ν')) 1,
-        isRestricted_monomial r _ 1⟩ : IsRestricted.subring (R := R) r) *
-          restrictedExpand p hp ht (g ν')) = g ν := by
-  apply Subtype.ext
-  ext μ
-  rw [coeff_restrictedExpandComponent]
-  push_cast
-  simp only [coe_restrictedExpand]
-  exact coeff_sum_monomial_mul_expand p hp (fun ν' ↦ (g ν' : MvPowerSeries σ R)) μ ν
-
-end Decomposition
-
-section Finite
-
-variable [NormedCommRing R] [IsUltrametricDist R] {p : ℕ} (hp : p ≠ 0)
-  (ht : ∀ i, r i ^ p = t i) [∀ i, Fact (0 < r i)]
-
-/-- **The expansion is finite.** In finitely many variables, the algebra of restricted series at
-the polyradii `r` is generated as a module over the algebra at the polyradii `r ^ p` by the
-monomials `X^ν` with `ν i < p`. -/
-theorem restrictedExpand_finite [Finite σ] : (restrictedExpand (R := R) p hp ht).Finite := by
-  classical
-  have := Fintype.ofFinite σ
-  let _ := (restrictedExpand (R := R) p hp ht).toRingHom.toAlgebra
-  refine ⟨⟨Finset.univ.image fun ν : σ → Fin p ↦
-    (⟨monomial (Finsupp.equivFunOnFinite.symm (Fin.val ∘ ν)) 1, isRestricted_monomial r _ 1⟩ :
-      IsRestricted.subring (R := R) r), ?_⟩⟩
-  refine Submodule.eq_top_iff'.mpr fun f ↦ ?_
-  rw [← sum_monomial_mul_restrictedExpand_restrictedExpandComponent hp ht f]
-  refine Submodule.sum_mem _ fun ν _ ↦ ?_
-  rw [mul_comm]
-  -- for the module structure induced by the expansion, `g • m` is `restrictedExpand g * m` by
-  -- `RingHom.smul_toAlgebra`, which holds by definition
-  exact Submodule.smul_mem _ _ (Submodule.subset_span (by simp))
-
-end Finite
-
-section Rescale
-
-variable [NormedCommRing R] [IsUltrametricDist R] (p : ℕ) (hp : p ≠ 0) (u : σ → Rˣ)
-  (hu : ∀ i, IsNormMulUnit (u i : R)) (hr : ∀ i, ‖(u i : R)‖ * r i ^ p = 1)
-
-/-- If the multiplicative units `u i` satisfy `‖u i‖ * r i ^ p = 1`, substituting
-`Y i ↦ u i * X i ^ p` is an algebra map from the unit-radius algebra `R⟨Y⟩` to the restricted
-series `R{X/r}`: the rescaling by `u` from the unit radii to the radii `r ^ p`, followed by the
-expansion. In finitely many variables it is finite (`restrictedRescaleExpand_finite`). -/
-noncomputable def restrictedRescaleExpand :
-    IsRestricted.subring (R := R) (fun _ : σ ↦ (1 : ℝ)) →ₐ[R] IsRestricted.subring (R := R) r :=
-  (restrictedExpand p hp fun _ ↦ rfl).comp (restrictedRescaleEquiv u hu hr).toAlgHom
-
-/-- The underlying formal series of `restrictedRescaleExpand u f` is `f(u X^p)`. -/
-@[simp]
-theorem coe_restrictedRescaleExpand (f : IsRestricted.subring (R := R) (fun _ : σ ↦ (1 : ℝ))) :
-    (restrictedRescaleExpand p hp u hu hr f : MvPowerSeries σ R) =
-      expand p hp (MvPowerSeries.rescale (fun i ↦ (u i : R)) f) := by
-  simp [restrictedRescaleExpand]
-
-/-- The map `restrictedRescaleExpand` sends `Y i` to `u i * X i ^ p`. -/
-@[simp]
-theorem restrictedRescaleExpand_X (i : σ) :
-    restrictedRescaleExpand p hp u hu hr
-        (⟨X i, isRestricted_X _ i⟩ : IsRestricted.subring (R := R) (fun _ : σ ↦ (1 : ℝ))) =
-      algebraMap R (IsRestricted.subring (R := R) r) (u i : R) *
-        (⟨X i, isRestricted_X r i⟩ : IsRestricted.subring (R := R) r) ^ p := by
-  simp [restrictedRescaleExpand]
-
-/-- The map `restrictedRescaleExpand` is injective. -/
-theorem restrictedRescaleExpand_injective :
-    Function.Injective (restrictedRescaleExpand (R := R) p hp u hu hr) := by
-  simpa only [restrictedRescaleExpand, AlgHom.coe_comp, AlgEquiv.coe_toAlgHom] using
-    (restrictedExpand_injective (r := r) p hp fun _ ↦ rfl).comp
-      (restrictedRescaleEquiv u hu hr).injective
-
-variable [∀ i, Fact (0 < r i)]
-
-/-- The map `restrictedRescaleExpand` preserves the Gauss norms. -/
-@[simp]
-theorem norm_restrictedRescaleExpand
-    (f : IsRestricted.subring (R := R) (fun _ : σ ↦ (1 : ℝ))) :
-    ‖restrictedRescaleExpand p hp u hu hr f‖ = ‖f‖ := by
-  let (i : σ) : Fact (0 < r i ^ p) := ⟨pow_pos Fact.out p⟩
-  simp [restrictedRescaleExpand]
-
-/-- The map `restrictedRescaleExpand` is an isometry for the Gauss norms. -/
-theorem isometry_restrictedRescaleExpand :
-    Isometry (restrictedRescaleExpand (R := R) p hp u hu hr) :=
-  AddMonoidHomClass.isometry_iff_norm _ |>.mpr (norm_restrictedRescaleExpand p hp u hu hr)
-
-/-- **The restricted series at `r` are finite over the unit Tate algebra** through
-`Y i ↦ u i * X i ^ p`, in finitely many variables. -/
-theorem restrictedRescaleExpand_finite [Finite σ] :
-    (restrictedRescaleExpand (R := R) p hp u hu hr).Finite := by
-  exact (restrictedExpand_finite hp fun _ ↦ rfl).comp
-    (AlgHom.Finite.of_surjective _ (restrictedRescaleEquiv u hu hr).surjective)
-
-end Rescale
-
 section ExpandPi
 
 variable [NormedCommRing R] [IsUltrametricDist R] (s : σ → ℕ) (hs : ∀ i, s i ≠ 0)
@@ -502,11 +164,6 @@ noncomputable def restrictedExpandPi :
 theorem coe_restrictedExpandPi (f : IsRestricted.subring (R := R) t) :
     (restrictedExpandPi s hs ht f : MvPowerSeries σ R) = expandPi s hs f :=
   (rfl)
-
-/-- With the same exponent `p` for every variable, `restrictedExpandPi` is `restrictedExpand`. -/
-theorem restrictedExpandPi_const {p : ℕ} (hp : p ≠ 0) (ht : ∀ i, r i ^ p = t i) :
-    restrictedExpandPi (R := R) (fun _ ↦ p) (fun _ ↦ hp) ht = restrictedExpand p hp ht :=
-  AlgHom.ext fun _ ↦ Subtype.ext (by simp [expandPi_const])
 
 /-- The expansion sends `X i` to `X i ^ s i`. -/
 @[simp]
@@ -578,6 +235,14 @@ theorem restrictedExpandPiComponent_add (ν : σ →₀ ℕ) (f g : IsRestricted
   ext μ : 2
   simp
 
+/-- Extracting a component commutes with finite sums. -/
+theorem restrictedExpandPiComponent_sum {ι : Type*} (ν : σ →₀ ℕ) (u : Finset ι)
+    (f : ι → IsRestricted.subring (R := R) r) :
+    restrictedExpandPiComponent hs ht ν (∑ i ∈ u, f i) =
+      ∑ i ∈ u, restrictedExpandPiComponent hs ht ν (f i) := by
+  ext μ : 2
+  simp
+
 variable [∀ i, Fact (0 < t i)]
 
 /-- **Norm estimate for the components.** The weighted norm `‖f_ν‖ r^ν` of each component is at
@@ -611,6 +276,73 @@ theorem exists_norm_restrictedExpandPiComponent_mul_prod_eq
 
 end ComponentPi
 
+/-- If `s • μ₁ = pq.1` and `pq.1 + pq.2 = s • μ + ν` with `ν i < s i` for all `i`, then `μ₁ ≤ μ`
+and `s • (μ - μ₁) + ν = pq.2`. -/
+private theorem le_and_pointwise_smul_tsub_add_eq_snd {s : σ → ℕ} {μ ν μ₁ : σ →₀ ℕ}
+    {pq : (σ →₀ ℕ) × (σ →₀ ℕ)} (hν : ∀ i, ν i < s i) (hμ₁ : s • μ₁ = pq.1)
+    (hpq : pq.1 + pq.2 = s • μ + ν) :
+    μ₁ ≤ μ ∧ s • (μ - μ₁) + ν = pq.2 := by
+  have hcoord (i : σ) : s i * μ₁ i + pq.2 i = s i * μ i + ν i := by
+    have hi := congrArg (· i) hpq
+    have hμ₁_i := congrArg (· i) hμ₁
+    simp only [Finsupp.coe_add, Finsupp.coe_pointwise_smul, Pi.add_apply, smul_eq_mul,
+      Pi.mul_apply] at hi hμ₁_i
+    omega
+  have hle : μ₁ ≤ μ := fun i ↦ by
+    have := hcoord i
+    have := hν i
+    have hlt : s i * μ₁ i < s i * (μ i + 1) := by rw [mul_add, mul_one]; omega
+    exact Nat.lt_succ_iff.mp (Nat.lt_of_mul_lt_mul_left hlt)
+  refine ⟨hle, Finsupp.ext fun i ↦ ?_⟩
+  have := hcoord i
+  have := Nat.mul_le_mul_left (s i) (hle i)
+  simp only [Finsupp.coe_add, Finsupp.coe_pointwise_smul, Finsupp.coe_tsub, Pi.add_apply,
+    Pi.sub_apply, smul_eq_mul, Pi.mul_apply, Nat.mul_sub_left_distrib]
+  omega
+
+/-- Multiplying on the left by an expanded series `g(X^s)` commutes with extracting the `ν`-th
+component whenever `ν i < s i` for all `i`. -/
+theorem restrictedExpandPiComponent_restrictedExpandPi_mul [NormedCommRing R]
+    [IsUltrametricDist R] {s : σ → ℕ} (hs : ∀ i, s i ≠ 0) (ht : ∀ i, r i ^ s i = t i)
+    [∀ i, Fact (0 < r i)] {ν : σ →₀ ℕ} (hν : ∀ i, ν i < s i)
+    (g : IsRestricted.subring (R := R) t) (f : IsRestricted.subring (R := R) r) :
+    restrictedExpandPiComponent hs ht ν (restrictedExpandPi s hs ht g * f) =
+      g * restrictedExpandPiComponent hs ht ν f := by
+  classical
+  apply Subtype.ext
+  ext μ
+  rw [coeff_restrictedExpandPiComponent, Subring.coe_mul, coe_restrictedExpandPi, coeff_mul,
+    Subring.coe_mul, coeff_mul]
+  -- Reindex `Finset.antidiagonal μ` into `Finset.antidiagonal (s • μ + ν)` along `emb`.
+  let emb : (σ →₀ ℕ) × (σ →₀ ℕ) → (σ →₀ ℕ) × (σ →₀ ℕ) := fun ab ↦ (s • ab.1, s • ab.2 + ν)
+  have hemb_inj : Function.Injective emb := by
+    rintro ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ h
+    simp only [emb, Prod.mk.injEq, add_left_inj] at h
+    exact Prod.ext (Finsupp.pointwise_smul_right_injective hs h.1)
+      (Finsupp.pointwise_smul_right_injective hs h.2)
+  have hsub : (Finset.antidiagonal μ).image emb ⊆ Finset.antidiagonal (s • μ + ν) := by
+    rintro _ hpq
+    obtain ⟨⟨a, b⟩, hab, rfl⟩ := Finset.mem_image.mp hpq
+    rw [Finset.mem_antidiagonal] at hab ⊢
+    dsimp only [emb]
+    rw [← add_assoc, ← smul_add, hab]
+  rw [← Finset.sum_subset hsub]
+  · rw [Finset.sum_image hemb_inj.injOn]
+    refine Finset.sum_congr rfl fun ab _ ↦ ?_
+    dsimp only [emb]
+    rw [coeff_expandPi_pointwise_smul, coeff_restrictedExpandPiComponent]
+  -- Extra antidiagonal terms vanish since `expandPi s` is supported on the exponents `s • μ₁`.
+  · intro pq hpq hnot
+    by_cases h0 : coeff pq.1 (expandPi s hs (g : MvPowerSeries σ R)) = 0
+    · rw [h0, zero_mul]
+    · exfalso
+      obtain ⟨μ₁, hμ₁⟩ := exists_pointwise_smul_eq_of_coeff_expandPi_ne_zero s hs _ h0
+      obtain ⟨hle, hpq2⟩ :=
+        le_and_pointwise_smul_tsub_add_eq_snd hν hμ₁ (Finset.mem_antidiagonal.mp hpq)
+      exact hnot (Finset.mem_image.mpr
+        ⟨(μ₁, μ - μ₁), Finset.mem_antidiagonal.mpr (add_tsub_cancel_of_le hle),
+          Prod.ext hμ₁ hpq2⟩)
+
 section DecompositionPi
 
 variable [NormedCommRing R] [IsUltrametricDist R] [Fintype σ] [DecidableEq σ] {s : σ → ℕ}
@@ -628,9 +360,8 @@ theorem sum_monomial_mul_restrictedExpandPi_restrictedExpandPiComponent
   apply Subtype.ext
   ext α
   obtain ⟨μ, ν, hν, rfl⟩ := Finsupp.exists_pointwise_smul_add_eq hs α
-  have hν' : (Finsupp.equivFunOnFinite.symm fun i ↦ ((⟨ν i, hν i⟩ : Fin (s i)) : ℕ)) = ν := by
-    ext i
-    simp
+  have hν' : (Finsupp.equivFunOnFinite.symm fun i ↦ ((⟨ν i, hν i⟩ : Fin (s i)) : ℕ)) = ν :=
+    Finsupp.equivFunOnFinite.symm_apply_apply ν
   push_cast
   simp only [coe_restrictedExpandPi]
   conv_lhs => rw [← hν']
@@ -665,9 +396,8 @@ theorem norm_sum_monomial_mul_restrictedExpandPi [∀ i, Fact (0 < t i)]
       (∑ ν, (⟨monomial (Finsupp.equivFunOnFinite.symm fun i ↦ (ν i : ℕ)) 1,
         isRestricted_monomial r _ 1⟩ : IsRestricted.subring (R := R) r) *
           restrictedExpandPi s hs ht (g ν))
-    have hν' : (Finsupp.equivFunOnFinite.symm fun i ↦ ((⟨ν i, hν i⟩ : Fin (s i)) : ℕ)) = ν := by
-      ext i
-      simp
+    have hν' : (Finsupp.equivFunOnFinite.symm fun i ↦ ((⟨ν i, hν i⟩ : Fin (s i)) : ℕ)) = ν :=
+      Finsupp.equivFunOnFinite.symm_apply_apply ν
     rw [← hnorm, ← hν', restrictedExpandPiComponent_sum_monomial_mul_restrictedExpandPi]
     exact le_ciSup (f := fun ν : (i : σ) → Fin (s i) ↦
       ‖g ν‖ * (Finsupp.equivFunOnFinite.symm fun i ↦ (ν i : ℕ)).prod (r · ^ ·))
@@ -806,6 +536,163 @@ theorem norm_sum_monomial_mul_restrictedRescaleExpandPi
   simp
 
 end RescalePi
+
+section Expand
+
+variable [NormedCommRing R] [IsUltrametricDist R] (p : ℕ) (hp : p ≠ 0)
+  (ht : ∀ i, r i ^ p = t i)
+
+/-- **Expansion of restricted series.** Substituting `X i ↦ X i ^ p` is an algebra map
+`R{X/r^p} → R{X/r}`: the expansion `TauCeti.MvPowerSeries.restrictedExpandPi` with the same
+exponent `p` for every variable. -/
+noncomputable def restrictedExpand :
+    IsRestricted.subring (R := R) t →ₐ[R] IsRestricted.subring (R := R) r :=
+  restrictedExpandPi (fun _ ↦ p) (fun _ ↦ hp) ht
+
+/-- With the same exponent `p` for every variable, `restrictedExpandPi` is `restrictedExpand`. -/
+theorem restrictedExpandPi_const :
+    restrictedExpandPi (R := R) (fun _ ↦ p) (fun _ ↦ hp) ht = restrictedExpand p hp ht :=
+  (rfl)
+
+/-- The underlying formal series of `restrictedExpand` is Mathlib's expansion. -/
+@[simp]
+theorem coe_restrictedExpand (f : IsRestricted.subring (R := R) t) :
+    (restrictedExpand p hp ht f : MvPowerSeries σ R) = expand p hp f :=
+  DFunLike.congr_fun (expandPi_const p hp) _
+
+/-- The expansion sends `X i` to `X i ^ p`. -/
+@[simp]
+theorem restrictedExpand_X (i : σ) :
+    restrictedExpand p hp ht
+        (⟨X i, isRestricted_X t i⟩ : IsRestricted.subring (R := R) t) =
+      (⟨X i, isRestricted_X r i⟩ : IsRestricted.subring (R := R) r) ^ p :=
+  restrictedExpandPi_X _ _ ht i
+
+/-- The expansion is injective. -/
+theorem restrictedExpand_injective :
+    Function.Injective (restrictedExpand (R := R) p hp ht) :=
+  restrictedExpandPi_injective _ _ ht
+
+variable [∀ i, Fact (0 < r i)] [∀ i, Fact (0 < t i)]
+
+/-- The expansion preserves the Gauss norms. -/
+@[simp]
+theorem norm_restrictedExpand (f : IsRestricted.subring (R := R) t) :
+    ‖restrictedExpand p hp ht f‖ = ‖f‖ :=
+  norm_restrictedExpandPi _ _ ht f
+
+/-- The expansion is an isometry for the Gauss norms. -/
+theorem isometry_restrictedExpand : Isometry (restrictedExpand (R := R) p hp ht) :=
+  isometry_restrictedExpandPi _ _ ht
+
+end Expand
+
+section Component
+
+variable [NormedRing R] [IsUltrametricDist R] {p : ℕ} (hp : p ≠ 0)
+  (ht : ∀ i, r i ^ p = t i) [∀ i, Fact (0 < r i)]
+
+/-- The component `f_ν` in the decomposition `f = ∑ X^ν f_ν(X^p)` of a restricted series at the
+polyradii `r`: the restricted series at the polyradii `r ^ p` whose coefficient at `μ` is the
+coefficient of `f` at `p • μ + ν`. It is `TauCeti.MvPowerSeries.restrictedExpandPiComponent` with
+the same exponent `p` for every variable. -/
+noncomputable def restrictedExpandComponent (ν : σ →₀ ℕ) (f : IsRestricted.subring (R := R) r) :
+    IsRestricted.subring (R := R) t :=
+  restrictedExpandPiComponent (fun _ ↦ hp) ht ν f
+
+/-- The coefficients of the component `f_ν`. -/
+@[simp]
+theorem coeff_restrictedExpandComponent (ν μ : σ →₀ ℕ) (f : IsRestricted.subring (R := R) r) :
+    coeff μ (restrictedExpandComponent hp ht ν f : MvPowerSeries σ R) =
+      coeff (p • μ + ν) (f : MvPowerSeries σ R) := by
+  rw [restrictedExpandComponent, coeff_restrictedExpandPiComponent,
+    Finsupp.const_pointwise_smul]
+
+/-- Extracting a component sends `0` to `0`. -/
+@[simp]
+theorem restrictedExpandComponent_zero (ν : σ →₀ ℕ) :
+    restrictedExpandComponent hp ht ν (0 : IsRestricted.subring (R := R) r) = 0 :=
+  restrictedExpandPiComponent_zero _ ht ν
+
+/-- Extracting a component commutes with addition. -/
+@[simp]
+theorem restrictedExpandComponent_add (ν : σ →₀ ℕ)
+    (f g : IsRestricted.subring (R := R) r) :
+    restrictedExpandComponent hp ht ν (f + g) =
+      restrictedExpandComponent hp ht ν f + restrictedExpandComponent hp ht ν g :=
+  restrictedExpandPiComponent_add _ ht ν f g
+
+/-- Extracting a component commutes with finite sums. -/
+theorem restrictedExpandComponent_sum {ι : Type*} (ν : σ →₀ ℕ) (s : Finset ι)
+    (f : ι → IsRestricted.subring (R := R) r) :
+    restrictedExpandComponent hp ht ν (∑ i ∈ s, f i) =
+      ∑ i ∈ s, restrictedExpandComponent hp ht ν (f i) :=
+  restrictedExpandPiComponent_sum _ ht ν s f
+
+variable [∀ i, Fact (0 < t i)]
+
+/-- **Norm estimate for the components.** The weighted norm `‖f_ν‖ r^ν` of each component is at
+most the Gauss norm of `f`. -/
+theorem norm_restrictedExpandComponent_mul_prod_le (ν : σ →₀ ℕ)
+    (f : IsRestricted.subring (R := R) r) :
+    ‖restrictedExpandComponent hp ht ν f‖ * ν.prod (r · ^ ·) ≤ ‖f‖ :=
+  norm_restrictedExpandPiComponent_mul_prod_le _ ht ν f
+
+/-- **The Gauss norm is attained by a component.** Some exponent `ν` with `ν i < p` for all `i`
+has `‖f_ν‖ r^ν = ‖f‖`; with `norm_restrictedExpandComponent_mul_prod_le`, the Gauss norm of
+`f` is the largest of the weighted norms of its components. -/
+theorem exists_norm_restrictedExpandComponent_mul_prod_eq
+    (f : IsRestricted.subring (R := R) r) :
+    ∃ ν : σ →₀ ℕ, (∀ i, ν i < p) ∧
+      ‖restrictedExpandComponent hp ht ν f‖ * ν.prod (r · ^ ·) = ‖f‖ :=
+  exists_norm_restrictedExpandPiComponent_mul_prod_eq _ ht f
+
+end Component
+
+/-- Multiplying on the left by an expanded series `g(X^p)` commutes with extracting the `ν`-th
+component whenever `ν i < p` for all `i`. -/
+theorem restrictedExpandComponent_restrictedExpand_mul [NormedCommRing R] [IsUltrametricDist R]
+    {p : ℕ} (hp : p ≠ 0) (ht : ∀ i, r i ^ p = t i) [∀ i, Fact (0 < r i)]
+    {ν : σ →₀ ℕ} (hν : ∀ i, ν i < p)
+    (g : IsRestricted.subring (R := R) t) (f : IsRestricted.subring (R := R) r) :
+    restrictedExpandComponent hp ht ν (restrictedExpand p hp ht g * f) =
+      g * restrictedExpandComponent hp ht ν f :=
+  restrictedExpandPiComponent_restrictedExpandPi_mul _ ht hν g f
+
+section Decomposition
+
+variable [NormedCommRing R] [IsUltrametricDist R] [Fintype σ] [DecidableEq σ] {p : ℕ}
+  (hp : p ≠ 0) (ht : ∀ i, r i ^ p = t i) [∀ i, Fact (0 < r i)]
+
+/-- **Existence of the decomposition.** Every restricted series at the polyradii `r` in finitely
+many variables is the sum `∑ X^ν f_ν(X^p)` over the exponents `ν` with `ν i < p`, where `f_ν`
+are its components. -/
+theorem sum_monomial_mul_restrictedExpand_restrictedExpandComponent
+    (f : IsRestricted.subring (R := R) r) :
+    ∑ ν : σ → Fin p, (⟨monomial (Finsupp.equivFunOnFinite.symm (Fin.val ∘ ν)) 1,
+      isRestricted_monomial r _ 1⟩ : IsRestricted.subring (R := R) r) * restrictedExpand p hp ht
+      (restrictedExpandComponent hp ht (Finsupp.equivFunOnFinite.symm (Fin.val ∘ ν)) f) = f :=
+  sum_monomial_mul_restrictedExpandPi_restrictedExpandPiComponent (fun _ ↦ hp) ht f
+
+/-- **Uniqueness of the decomposition.** The components of a sum `∑ X^ν g_ν(X^p)` over the
+exponents `ν` with `ν i < p` are the series `g_ν`. -/
+theorem restrictedExpandComponent_sum_monomial_mul_restrictedExpand
+    (g : (σ → Fin p) → IsRestricted.subring (R := R) t) (ν : σ → Fin p) :
+    restrictedExpandComponent hp ht (Finsupp.equivFunOnFinite.symm (Fin.val ∘ ν))
+      (∑ ν', (⟨monomial (Finsupp.equivFunOnFinite.symm (Fin.val ∘ ν')) 1,
+        isRestricted_monomial r _ 1⟩ : IsRestricted.subring (R := R) r) *
+          restrictedExpand p hp ht (g ν')) = g ν :=
+  restrictedExpandPiComponent_sum_monomial_mul_restrictedExpandPi (fun _ ↦ hp) ht g ν
+
+end Decomposition
+
+/-- **The expansion is finite.** In finitely many variables, the algebra of restricted series at
+the polyradii `r` is generated as a module over the algebra at the polyradii `r ^ p` by the
+monomials `X^ν` with `ν i < p`. -/
+theorem restrictedExpand_finite [NormedCommRing R] [IsUltrametricDist R] {p : ℕ} (hp : p ≠ 0)
+    (ht : ∀ i, r i ^ p = t i) [∀ i, Fact (0 < r i)] [Finite σ] :
+    (restrictedExpand (R := R) p hp ht).Finite :=
+  restrictedExpandPi_finite _ ht
 
 /-- **Tate algebras at radii in the divisible hull of the value group.** Over a nonarchimedean
 normed field `K` and finitely many variables, if every radius `r i` has a positive power
