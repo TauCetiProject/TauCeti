@@ -27,7 +27,7 @@ solution is obtained by back substitution in `R x = Qᴴ b`.
 
 The argument is adapted from B. Braams, `lean-NASC` (<https://github.com/bjbraams/lean-NASC>),
 commit 8efdbf7, `NASC/DirectMethods.lean` (`NASC.minimizesLeastSquares_iff_of_thinQR`), here
-stated for main's `LinearMap.IsLeastSquares`, for any finite row index type, and for a general
+stated for `LinearMap.IsLeastSquares`, for any finite row index type, and for a general
 nonsingular `R` (no triangularity).
 
 ## References
