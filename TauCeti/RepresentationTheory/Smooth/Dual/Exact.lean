@@ -54,10 +54,12 @@ theorem shortExact_map_smoothDualFunctor (hG : HasCofinalUnitProOrder k G)
   apply (ShortComplex.shortExact_iff_unop _).mpr
   have hf : ((S.map (smoothDualFunctor k G)).unop.f).hom.hom =
       S.g.hom.hom.smoothDualMap := by
-    simp only [ShortComplex.unop_f, ShortComplex.map_g, smoothDualFunctor_map_unop_hom_hom]
+    rw [ShortComplex.unop_f, ShortComplex.map_g]
+    exact smoothDualFunctor_map_unop_hom_hom S.g
   have hg : ((S.map (smoothDualFunctor k G)).unop.g).hom.hom =
       S.f.hom.hom.smoothDualMap := by
-    simp only [ShortComplex.unop_g, ShortComplex.map_f, smoothDualFunctor_map_unop_hom_hom]
+    rw [ShortComplex.unop_g, ShortComplex.map_f]
+    exact smoothDualFunctor_map_unop_hom_hom S.f
   refine { exact := (exact_iff_function_exact _).mpr ?_,
            mono_f := (mono_iff_injective _).mpr ?_,
            epi_g := (epi_iff_surjective _).mpr ?_ }
