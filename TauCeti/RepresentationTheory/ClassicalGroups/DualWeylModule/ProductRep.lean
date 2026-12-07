@@ -42,7 +42,9 @@ alternant identity for `prodSchurMatrix`, and identifying `Matrix.trace (prodSch
   `TauCeti.DualWeylModule.prodSchurMatrix_smul`: identity, rectangular multiplicativity,
   right-multiplication with full-column determinant factors, and factorwise homogeneity
   `∏ τ, t τ ^ (μ τ).card`.
-* `TauCeti.DualWeylModule.prodSchurMatrix_diagonal`, `TauCeti.DualWeylModule.trace_prodSchurMatrix`,
+* `TauCeti.DualWeylModule.prodSchurMatrix_diagonal`,
+  `TauCeti.DualWeylModule.prodSchurMatrix_diagonal_mulVec_evalVector_one`,
+  `TauCeti.DualWeylModule.trace_prodSchurMatrix`,
   `TauCeti.DualWeylModule.trace_prodSchurMatrix_diagonal_mul_prod_det`: diagonal action by
   products of tableau content monomials, trace factorization, and the untwisted Weyl character
   alternant identity for arbitrary (possibly singular) diagonal families.
@@ -163,6 +165,23 @@ theorem prodSchurMatrix_diagonal (μ : Φ → YoungDiagram)
       diagonal fun T : ∀ τ : Φ, BoundedSSYT (N τ) (μ τ) ↦
         ∏ τ : Φ, ∏ a : Fin (N τ), x τ a ^ BoundedSSYT.weight (T τ) a := by
   simp only [prodSchurMatrix, schurMatrix_diagonal, kroneckerPi_diagonal]
+
+/-- Diagonal families act on the multi-place identity evaluation vector by the weight
+`∏ τ, ∏ a, x τ a ^ (μ τ).rowLen a`. -/
+theorem prodSchurMatrix_diagonal_mulVec_evalVector_one [DecidableEq Φ] (μ : Φ → YoungDiagram)
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (x : ∀ τ : Φ, Fin (N τ) → R) :
+    prodSchurMatrix μ (fun τ ↦ diagonal (x τ)) *ᵥ
+        (fun T : ∀ τ, BoundedSSYT (N τ) (μ τ) ↦
+          ∏ τ, evalVector (μ τ) (hμ τ) (1 : Matrix (Fin (N τ)) (Fin (N τ)) R) (T τ)) =
+      (∏ τ, ∏ a : Fin (N τ), x τ a ^ (μ τ).rowLen a) •
+        fun T : ∀ τ, BoundedSSYT (N τ) (μ τ) ↦
+          ∏ τ, evalVector (μ τ) (hμ τ) (1 : Matrix (Fin (N τ)) (Fin (N τ)) R) (T τ) := by
+  rw [prodSchurMatrix, kroneckerPi_mulVec_prod]
+  ext T
+  simp only [Pi.smul_apply, smul_eq_mul, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun τ _ ↦ ?_
+  simpa only [Pi.smul_apply, smul_eq_mul] using
+    congrFun (schurMatrix_diagonal_mulVec_evalVector_one (μ τ) (hμ τ) (x τ)) (T τ)
 
 /-- The trace of `prodSchurMatrix μ z` is the product over `τ` of the factor traces
 `trace (schurMatrix (μ τ) (z τ))`. -/

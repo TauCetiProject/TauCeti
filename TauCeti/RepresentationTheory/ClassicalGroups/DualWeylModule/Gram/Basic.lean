@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor
 import Mathlib.Algebra.Order.Star.Rat
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
@@ -59,6 +60,9 @@ and that of its transpose `gᵀ` are adjoint, `⟨v, S(g) *ᵥ w⟩ = ⟨S(gᵀ)
 * `TauCeti.DualWeylModule.posDef_gramMatrix`: the Gram matrix is positive definite over every
   commutative star ring with a translation-invariant partial order in which `0 < star x * x` for
   every nonzero `x`, for instance `ℤ`, `ℚ`, `ℝ` and `ℂ`.
+* `TauCeti.DualWeylModule.kroneckerPi_tensorEmbedding_mulVec_injective` and
+  `TauCeti.DualWeylModule.posDef_kroneckerPi_gramMatrix`: injectivity of the multi-place tensor
+  embedding and positive definiteness of the multi-place Weyl Gram matrix.
 * `TauCeti.DualWeylModule.star_dotProduct_gramMatrix_mulVec_eq_sum_normSq`: over `ℂ`, the Gram
   pairing `star w ⬝ᵥ G *ᵥ w` equals `∑ k, Complex.normSq ((ι *ᵥ w) k)`.
 * `TauCeti.DualWeylModule.gramMatrix_mul_schurMatrix`: `G * S(g) = S(gᵀ)ᵀ * G`.
@@ -237,6 +241,45 @@ theorem posDef_gramMatrix [PartialOrder R] [StarRing R] [IsOrderedAddMonoid R]
     (h : ∀ x : R, x ≠ 0 → 0 < star x * x) : (gramMatrix R N μ).PosDef := by
   rw [gramMatrix_def, ← conjTranspose_tensorEmbedding]
   exact PosDef.conjTranspose_mul_self_of_star_mul_self_pos h _ tensorEmbedding_mulVec_injective
+
+/-- The multi-place tensor embedding `kroneckerPi (fun τ ↦ tensorEmbedding R (N τ) (μ τ))` has
+injective `mulVec` over every commutative ring `R`. -/
+theorem kroneckerPi_tensorEmbedding_mulVec_injective {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
+    {N : Φ → ℕ} {μ : Φ → YoungDiagram} :
+    Function.Injective (kroneckerPi (fun τ ↦ tensorEmbedding R (N τ) (μ τ))).mulVec := by
+  classical
+  let emb : (∀ τ, BoundedSSYT (N τ) (μ τ)) → (∀ τ, ColumnStrictFilling (N τ) (μ τ)) :=
+    fun T τ ↦ ColumnStrictFilling.ofBoundedSSYT (T τ)
+  have h1 : (kroneckerPi (fun τ ↦ tensorEmbedding R (N τ) (μ τ))).submatrix emb id = 1 :=
+    (Matrix.kroneckerPi_submatrix
+      (e := fun τ ↦ ColumnStrictFilling.ofBoundedSSYT (N := N τ) (μ := μ τ))
+      (f := fun _ ↦ id) (fun τ ↦ tensorEmbedding R (N τ) (μ τ))).symm.trans
+      (by simp only [submatrix_tensorEmbedding_ofBoundedSSYT, kroneckerPi_one])
+  intro v₁ v₂ hv
+  have hsub₁ := submatrix_mulVec_equiv (kroneckerPi (fun τ ↦ tensorEmbedding R (N τ) (μ τ)))
+    v₁ emb (Equiv.refl _)
+  have hsub₂ := submatrix_mulVec_equiv (kroneckerPi (fun τ ↦ tensorEmbedding R (N τ) (μ τ)))
+    v₂ emb (Equiv.refl _)
+  rw [Equiv.coe_refl, h1, one_mulVec] at hsub₁ hsub₂
+  rw [hsub₁, hsub₂]
+  simpa using congrArg (· ∘ emb) hv
+
+/-- **Multi-place positive definiteness of the Weyl Gram matrix:** over any commutative star ring
+with a translation-invariant partial order in which `0 < star x * x` for every `x ≠ 0` (such as
+`ℤ`, `ℚ`, `ℝ`, or `ℂ`), `kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ))` is positive definite. -/
+theorem posDef_kroneckerPi_gramMatrix {Φ : Type*} [Fintype Φ] {N : Φ → ℕ} {μ : Φ → YoungDiagram}
+    [PartialOrder R] [StarRing R] [IsOrderedAddMonoid R] (h : ∀ x : R, x ≠ 0 → 0 < star x * x) :
+    (kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ))).PosDef := by
+  classical
+  have hG_eq : kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) =
+      (kroneckerPi (fun τ ↦ tensorEmbedding R (N τ) (μ τ)))ᴴ *
+        kroneckerPi (fun τ ↦ tensorEmbedding R (N τ) (μ τ)) := by
+    rw [conjTranspose_kroneckerPi, ← kroneckerPi_mul]
+    refine congrArg kroneckerPi (funext fun τ ↦ ?_)
+    rw [gramMatrix_def, ← conjTranspose_tensorEmbedding]
+  rw [hG_eq]
+  exact PosDef.conjTranspose_mul_self_of_star_mul_self_pos h _
+    kroneckerPi_tensorEmbedding_mulVec_injective
 
 /-- Over `ℂ`, the Gram pairing `star w ⬝ᵥ G_μ *ᵥ w` equals the sum of squared norms of the entries
 of `tensorEmbedding ℂ N μ *ᵥ w`. -/

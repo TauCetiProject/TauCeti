@@ -10,8 +10,8 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Unitar
 import Mathlib.Analysis.Complex.Order
 import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
-import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.ProductRep
 
 /-!
 # Uniqueness of the unitary-invariant Hermitian form on dual Weyl modules
@@ -25,11 +25,6 @@ Schur's lemma (`TauCeti.DualWeylModule.exists_eq_smul_one_of_commute_kroneckerPi
 
 ## Main results
 
-* `TauCeti.DualWeylModule.kroneckerPi_tensorEmbedding_mulVec_injective` and
-  `TauCeti.DualWeylModule.posDef_kroneckerPi_gramMatrix`: injectivity of the multi-place tensor
-  embedding and positive definiteness of the multi-place Weyl Gram matrix.
-* `TauCeti.DualWeylModule.kroneckerPi_schurMatrix_inv_mul`: the multi-place Schur matrix of `u⁻¹`
-  is a left inverse of the multi-place Schur matrix of `u` for `u ∈ ∏_τ U(N_τ)`.
 * `exists_eq_real_smul_kroneckerPi_gramMatrix_of_isHermitian_of_conjTranspose_mul_mul_eq` (in
   `TauCeti.DualWeylModule`): every `∏_τ U(N_τ)`-invariant Hermitian matrix is a real multiple of
   the multi-place Gram matrix.
@@ -60,65 +55,7 @@ open scoped ComplexOrder
 
 namespace TauCeti.DualWeylModule
 
-section MultiPlacePosDef
-
-variable {R : Type*} [CommRing R] {Φ : Type*} [Fintype Φ] {N : Φ → ℕ} {μ : Φ → YoungDiagram}
-
-/-- The multi-place tensor embedding `kroneckerPi (fun τ ↦ tensorEmbedding R (N τ) (μ τ))` has
-injective `mulVec` over every commutative ring `R`. -/
-theorem kroneckerPi_tensorEmbedding_mulVec_injective [DecidableEq Φ] :
-    Function.Injective (kroneckerPi (fun τ ↦ tensorEmbedding R (N τ) (μ τ))).mulVec := by
-  classical
-  let emb : (∀ τ, BoundedSSYT (N τ) (μ τ)) → (∀ τ, ColumnStrictFilling (N τ) (μ τ)) :=
-    fun T τ ↦ ColumnStrictFilling.ofBoundedSSYT (T τ)
-  have h1 : (kroneckerPi (fun τ ↦ tensorEmbedding R (N τ) (μ τ))).submatrix emb id = 1 :=
-    (Matrix.kroneckerPi_submatrix
-      (e := fun τ ↦ ColumnStrictFilling.ofBoundedSSYT (N := N τ) (μ := μ τ))
-      (f := fun _ ↦ id) (fun τ ↦ tensorEmbedding R (N τ) (μ τ))).symm.trans
-      (by simp only [submatrix_tensorEmbedding_ofBoundedSSYT, kroneckerPi_one])
-  intro v₁ v₂ hv
-  have hsub₁ := submatrix_mulVec_equiv (kroneckerPi (fun τ ↦ tensorEmbedding R (N τ) (μ τ)))
-    v₁ emb (Equiv.refl _)
-  have hsub₂ := submatrix_mulVec_equiv (kroneckerPi (fun τ ↦ tensorEmbedding R (N τ) (μ τ)))
-    v₂ emb (Equiv.refl _)
-  rw [Equiv.coe_refl, h1, one_mulVec] at hsub₁ hsub₂
-  rw [hsub₁, hsub₂]
-  simpa using congrArg (· ∘ emb) hv
-
-/-- **Multi-place positive definiteness of the Weyl Gram matrix:** over any commutative star ring
-with a translation-invariant partial order in which `0 < star x * x` for every `x ≠ 0` (such as
-`ℤ`, `ℚ`, `ℝ`, or `ℂ`), `kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ))` is positive definite. -/
-theorem posDef_kroneckerPi_gramMatrix [PartialOrder R] [StarRing R] [IsOrderedAddMonoid R]
-    (h : ∀ x : R, x ≠ 0 → 0 < star x * x) :
-    (kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ))).PosDef := by
-  classical
-  have hG_eq : kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) =
-      (kroneckerPi (fun τ ↦ tensorEmbedding R (N τ) (μ τ)))ᴴ *
-        kroneckerPi (fun τ ↦ tensorEmbedding R (N τ) (μ τ)) := by
-    rw [conjTranspose_kroneckerPi, ← kroneckerPi_mul]
-    refine congrArg kroneckerPi (funext fun τ ↦ ?_)
-    rw [gramMatrix_def, ← conjTranspose_tensorEmbedding]
-  rw [hG_eq]
-  exact PosDef.conjTranspose_mul_self_of_star_mul_self_pos h _
-    kroneckerPi_tensorEmbedding_mulVec_injective
-
-end MultiPlacePosDef
-
 variable {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N : Φ → ℕ} {μ : Φ → YoungDiagram}
-
-/-- For any family of unitary matrices `u ∈ ∏_τ U(N_τ)`, the multi-place Schur matrix of `u⁻¹` is
-a left inverse of the multi-place Schur matrix of `u`. -/
-theorem kroneckerPi_schurMatrix_inv_mul {R : Type*} [CommRing R] [StarRing R]
-    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] (u : ∀ τ, unitaryGroup (Fin (N τ)) R) :
-    kroneckerPi (fun τ ↦ schurMatrix (μ τ) ((u⁻¹) τ : Matrix (Fin (N τ)) (Fin (N τ)) R)) *
-        kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ : Matrix (Fin (N τ)) (Fin (N τ)) R)) = 1 := by
-  rw [← kroneckerPi_mul, ← kroneckerPi_one]
-  refine congrArg kroneckerPi (funext fun τ ↦ ?_)
-  rw [← schurMatrix_mul]
-  have hτ : ((u⁻¹) τ : Matrix (Fin (N τ)) (Fin (N τ)) R) *
-      (u τ : Matrix (Fin (N τ)) (Fin (N τ)) R) = 1 := by
-    simp [Pi.inv_apply]
-  rw [hτ, schurMatrix_one]
 
 /-- **Uniqueness of the unitary-invariant Hermitian form (matrix form):** over `ℂ`, every
 Hermitian matrix `A` on `∀ τ, BoundedSSYT (N τ) (μ τ)` invariant under `∏_τ U(N_τ)` acting by
@@ -147,8 +84,21 @@ theorem exists_eq_real_smul_kroneckerPi_gramMatrix_of_isHermitian_of_conjTranspo
       rw [conjTranspose_kroneckerPi_mul_mul]
       exact congrArg kroneckerPi (funext fun τ ↦
         conjTranspose_schurMatrix_mul_gramMatrix_mul_of_mem_unitaryGroup ((u⁻¹) τ).prop)
-    exact Matrix.commute_inv_mul_of_mul_mul_eq hG_unit
-      (kroneckerPi_schurMatrix_inv_mul u) hG_inv (hinv u⁻¹)
+    have hSu_mul :
+        kroneckerPi (fun τ ↦ schurMatrix (μ τ) ((u⁻¹) τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)) *
+          kroneckerPi (fun τ ↦ schurMatrix (μ τ) (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)) = 1 := by
+      have hmul := (prodSchurMatrix_mul μ
+        (fun τ ↦ ((u⁻¹) τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ))
+        (fun τ ↦ (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ))).symm
+      have hone : (fun τ ↦ ((u⁻¹) τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ) *
+          (u τ : Matrix (Fin (N τ)) (Fin (N τ)) ℂ)) = fun _ ↦ 1 := by
+        funext τ; simp [Pi.inv_apply]
+      rw [hone, prodSchurMatrix_one] at hmul
+      have hkr : ∀ z : ∀ τ, Matrix (Fin (N τ)) (Fin (N τ)) ℂ,
+          prodSchurMatrix μ z = kroneckerPi (fun τ ↦ schurMatrix (μ τ) (z τ)) := fun z ↦ by
+        ext T U; simp [prodSchurMatrix_apply, kroneckerPi_apply]
+      simpa only [hkr] using hmul
+    exact Matrix.commute_inv_mul_of_mul_mul_eq hG_unit hSu_mul hG_inv (hinv u⁻¹)
   obtain ⟨c, hc⟩ := exists_eq_smul_one_of_commute_kroneckerPi_schurMatrix hcomm
   refine hA.exists_eq_real_smul_of_eq_smul (c := c) hG_pos.isHermitian ?_
   calc A = G * (G⁻¹ * A) := by rw [← Matrix.mul_assoc, Matrix.mul_nonsing_inv G hG_unit,

@@ -85,6 +85,8 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
   `TauCeti.DualWeylModule.schurMatrix_smul`: `S(1) = 1`, `S(g * z) = S(g) * S(z)` for rectangular
   matrices, and `S(t • z) = t ^ |μ| • S(z)`.
 * `TauCeti.DualWeylModule.schurMatrix_mulVec_evalVector`: `S(z) *ᵥ ev_y = ev_{z * y}`.
+* `TauCeti.DualWeylModule.schurMatrix_diagonal_mulVec_evalVector_one`: diagonal matrices act on
+  `evalVector μ hμ 1` by the weight `μ.rowLen`.
 * `TauCeti.DualWeylModule.schurMatrix_diagonal`: a diagonal matrix acts diagonally, by the monomial
   of the content of each tableau.
 * `TauCeti.DualWeylModule.trace_schurMatrix_diagonal` and
@@ -315,6 +317,15 @@ theorem schurMatrix_mulVec_evalVector (hμ : μ.colLen 0 ≤ n) (z : Matrix (Fin
   rw [evalVector_apply, ← eval_mvPolynomialMulLeft, mvPolynomialMulLeft_bideterminant μ hμ,
     map_sum]
   simp [mulVec, dotProduct, smul_eval]
+
+/-- Diagonal matrices act on the identity evaluation vector `evalVector μ hμ 1` by the weight
+`μ.rowLen`. -/
+theorem schurMatrix_diagonal_mulVec_evalVector_one (hμ : μ.colLen 0 ≤ N) (x : Fin N → R) :
+    schurMatrix μ (Matrix.diagonal x) *ᵥ evalVector μ hμ (1 : Matrix (Fin N) (Fin N) R) =
+      (∏ a : Fin N, x a ^ μ.rowLen a) • evalVector μ hμ (1 : Matrix (Fin N) (Fin N) R) := by
+  rw [schurMatrix_mulVec_evalVector, Matrix.mul_one]
+  simpa [Matrix.diagonal_apply_eq] using
+    evalVector_of_blockTriangular hμ (Matrix.blockTriangular_diagonal x)
 
 /-! ### Diagonal matrices and the character -/
 
