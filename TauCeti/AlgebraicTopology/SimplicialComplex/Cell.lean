@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.Data.Finset.Sort
+public import Mathlib.Data.Set.Card
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Basic
+import Mathlib.Data.Fintype.Powerset
 import TauCeti.Data.Fin.Tuple.Sort
 
 /-!
@@ -43,6 +45,18 @@ variable {ι : Type*}
 /-- The `n`-dimensional cells of `K`: its faces with `n + 1` vertices. -/
 abbrev RealizationCell (K : AbstractSimplicialComplex ι) (n : ℕ) :=
   {σ : TauCeti.SetLike.Face K // σ.val.card = n + 1}
+
+/-- The number of `n`-cells of a complex is the number of its faces with `n + 1` vertices. -/
+theorem card_realizationCell (K : AbstractSimplicialComplex ι) (n : ℕ) :
+    Nat.card (RealizationCell K n) = {σ | σ ∈ K ∧ σ.card = n + 1}.ncard := by
+  rw [← Nat.card_coe_set_eq]
+  exact Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ K) (·.card = n + 1))
+
+/-- A complex on a finite vertex type has finitely many `n`-cells. -/
+instance finite_realizationCell [Finite ι] (K : AbstractSimplicialComplex ι) (n : ℕ) :
+    Finite (RealizationCell K n) := by
+  have := Fintype.ofFinite ι
+  infer_instance
 
 namespace RealizationCell
 

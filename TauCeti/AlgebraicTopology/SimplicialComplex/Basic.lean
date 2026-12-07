@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialComplex.Basic
 public import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Data.Finset.Union
+import Mathlib.Data.Fintype.Powerset
 
 /-!
 # Basic abstract simplicial complex API
@@ -45,6 +46,11 @@ identified. -/
 theorem mem_toPreAbstractSimplicialComplex {ι : Type*} {K : AbstractSimplicialComplex ι}
     {σ : Finset ι} : σ ∈ K.toPreAbstractSimplicialComplex ↔ σ ∈ K :=
   Iff.rfl
+
+/-- A complex on a finite vertex type has finitely many faces. -/
+theorem finite_faces {ι : Type*} [Finite ι] (K : AbstractSimplicialComplex ι) : K.faces.Finite := by
+  have := Fintype.ofFinite ι
+  exact Set.toFinite _
 
 end AbstractSimplicialComplex
 

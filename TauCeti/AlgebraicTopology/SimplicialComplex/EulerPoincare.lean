@@ -11,7 +11,7 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.LinearAlgebra.InvariantBasisNumber
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.AlgebraicTopology.SimplicialComplex.InducedChainMap
-import Mathlib.Data.Fintype.Powerset
+import TauCeti.Algebra.Category.ModuleCat.Basic
 import TauCeti.Algebra.Homology.EulerCharacteristic.ChainComplex
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
 
@@ -108,26 +108,7 @@ end PreAbstractSimplicialComplex
 
 namespace AbstractSimplicialComplex
 
-variable {ι : Type u}
-
-/-- The number of `n`-cells of a complex is the number of its faces with `n + 1` vertices. -/
-theorem card_realizationCell (K : AbstractSimplicialComplex ι) (n : ℕ) :
-    Nat.card (RealizationCell K n) = {σ | σ ∈ K ∧ σ.card = n + 1}.ncard := by
-  rw [← Nat.card_coe_set_eq]
-  exact Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ K) (·.card = n + 1))
-
-/-- A complex on a finite vertex type has finitely many `n`-cells. -/
-instance finite_realizationCell [Finite ι] (K : AbstractSimplicialComplex ι) (n : ℕ) :
-    Finite (RealizationCell K n) := by
-  have := Fintype.ofFinite ι
-  infer_instance
-
-/-- A complex on a finite vertex type has finitely many faces. -/
-theorem finite_faces [Finite ι] (K : AbstractSimplicialComplex ι) : K.faces.Finite := by
-  have := Fintype.ofFinite ι
-  exact Set.toFinite _
-
-variable [LinearOrder ι]
+variable {ι : Type u} [LinearOrder ι]
 
 section Ring
 
@@ -198,33 +179,6 @@ theorem eulerChar_eq_sum_betti [Finite ι] (K : AbstractSimplicialComplex ι) {N
     betti_def]
   exact h
 
-/-- The inclusion of a subcomplex is injective on every set of vertices. -/
-private theorem injOn_inclusion {K L : AbstractSimplicialComplex ι}
-    (hKL : K.toPreAbstractSimplicialComplex ≤ L.toPreAbstractSimplicialComplex) (s : Set ι) :
-    Set.InjOn (PreAbstractSimplicialComplex.SimplicialMap.inclusion hKL) s := by
-  rw [PreAbstractSimplicialComplex.SimplicialMap.coe_inclusion]
-  exact Set.injOn_id s
-
-/-- A linear map of modules is injective when it is read through equalities of objects of
-`ModuleCat` and is injective. -/
-private theorem injective_hom_eqToHom_comp {R : Type*} [Ring R] {A B : ModuleCat.{v} R}
-    {V W : Type v} [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
-    (h : A = ModuleCat.of R V) (h' : ModuleCat.of R W = B) {g : V →ₗ[R] W}
-    (hg : Function.Injective g) :
-    Function.Injective (eqToHom h ≫ ModuleCat.ofHom g ≫ eqToHom h').hom := by
-  subst h h'
-  simpa using hg
-
-/-- A linear map of modules is surjective when it is read through equalities of objects of
-`ModuleCat` and is surjective. -/
-private theorem surjective_hom_eqToHom_comp {R : Type*} [Ring R] {A B : ModuleCat.{v} R}
-    {V W : Type v} [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
-    (h : A = ModuleCat.of R V) (h' : ModuleCat.of R W = B) {g : V →ₗ[R] W}
-    (hg : Function.Surjective g) :
-    Function.Surjective (eqToHom h ≫ ModuleCat.ofHom g ≫ eqToHom h').hom := by
-  subst h h'
-  simpa using hg
-
 /-- The chain map induced by the inclusion of `K` into a complex with more faces sends a cell to
 the cell with the same vertices. -/
 private theorem map_inclusion_eq_lmapDomain {K L : AbstractSimplicialComplex ι}
@@ -233,7 +187,7 @@ private theorem map_inclusion_eq_lmapDomain {K L : AbstractSimplicialComplex ι}
         (PreAbstractSimplicialComplex.SimplicialMap.inclusion hKL) n =
       lmapDomain 𝕜 𝕜 fun c : RealizationCell K n ↦
         c.map (PreAbstractSimplicialComplex.SimplicialMap.inclusion hKL)
-          (injOn_inclusion hKL _) := by
+          (PreAbstractSimplicialComplex.SimplicialMap.injOn_inclusion hKL _) := by
   refine lhom_ext' fun c ↦ LinearMap.ext_ring ?_
   simp only [LinearMap.comp_apply, lsingle_apply, lmapDomain_apply, mapDomain_single]
   refine TauCeti.OrderedSimplicialChain.map_single_of_strictMonoOn _ c ?_ 1
@@ -255,7 +209,8 @@ theorem betti_insert_face [Finite ι] {K L : AbstractSimplicialComplex ι} {σ :
   set j := PreAbstractSimplicialComplex.SimplicialMap.inclusion hKL
   set f := TauCeti.orderedSimplicialChainComplexMap 𝕜 j
   have hval : ∀ {n} (c : RealizationCell K n),
-      (c.map j (injOn_inclusion hKL _)).val.val = c.val.val :=
+      (c.map j (PreAbstractSimplicialComplex.SimplicialMap.injOn_inclusion hKL _)).val.val =
+        c.val.val :=
     fun c ↦ Finset.coe_injective (by simp [j])
   have hset : ∀ n, {τ | τ ∈ L ∧ τ.card = n + 1} =
       if n = p + 1 then insert σ {τ | τ ∈ K ∧ τ.card = n + 1}
@@ -274,13 +229,13 @@ theorem betti_insert_face [Finite ι] {K L : AbstractSimplicialComplex ι} {σ :
   refine ChainComplex.finrank_homology_eq_add_one_or_add_one_eq _ f (m := p)
     (fun n ↦ by
       rw [TauCeti.orderedSimplicialChainComplexMap_f]
-      refine injective_hom_eqToHom_comp _ _ ?_
+      refine (ModuleCat.injective_hom_eqToHom_comp_ofHom_comp_eqToHom _ _ _).2 ?_
       rw [map_inclusion_eq_lmapDomain]
       exact mapDomain_injective fun c d hcd ↦
         RealizationCell.ext (by rw [← hval c, ← hval d, hcd]))
     (fun n hn ↦ by
       rw [TauCeti.orderedSimplicialChainComplexMap_f]
-      refine surjective_hom_eqToHom_comp _ _ ?_
+      refine (ModuleCat.surjective_hom_eqToHom_comp_ofHom_comp_eqToHom _ _ _).2 ?_
       rw [map_inclusion_eq_lmapDomain]
       refine mapDomain_surjective fun d ↦ ?_
       have hd : d.val.val ∈ K := by
