@@ -84,6 +84,13 @@ theorem isStrictlyAccretive_iff_posDef : A.IsStrictlyAccretive ↔ (A + Aᴴ).Po
 theorem PosDef.isStrictlyAccretive (hA : A.PosDef) : A.IsStrictlyAccretive :=
   isStrictlyAccretive_iff_posDef.mpr (hA.add hA.conjTranspose)
 
+/-- The quadratic form of `A + Aᴴ` is the quadratic form of `A` plus its conjugate, that is
+`2 Re (v* A v)`. -/
+private theorem star_dotProduct_add_conjTranspose_mulVec [Fintype ι] (A : Matrix ι ι ℂ)
+    (v : ι → ℂ) : star v ⬝ᵥ (A + Aᴴ) *ᵥ v = star v ⬝ᵥ A *ᵥ v + star (star v ⬝ᵥ A *ᵥ v) := by
+  rw [add_mulVec, dotProduct_add, mulVec_conjTranspose, dotProduct_star, ← dotProduct_mulVec,
+    star_star]
+
 /-- Every strictly accretive matrix has nonzero determinant. -/
 theorem IsStrictlyAccretive.det_ne_zero [Fintype ι] [DecidableEq ι] (hA : A.IsStrictlyAccretive) :
     A.det ≠ 0 := by
@@ -92,8 +99,7 @@ theorem IsStrictlyAccretive.det_ne_zero [Fintype ι] [DecidableEq ι] (hA : A.Is
   have hpos : 0 < star v ⬝ᵥ (A + Aᴴ) *ᵥ v :=
     (isStrictlyAccretive_iff_posDef.mp hA).dotProduct_mulVec_pos hv_ne
   have hzero : star v ⬝ᵥ (A + Aᴴ) *ᵥ v = 0 := by
-    rw [add_mulVec, dotProduct_add, hv, dotProduct_zero, zero_add, mulVec_conjTranspose,
-      dotProduct_star, ← dotProduct_mulVec, star_star, hv, dotProduct_zero, star_zero]
+    rw [star_dotProduct_add_conjTranspose_mulVec, hv, dotProduct_zero, star_zero, add_zero]
   exact hpos.ne' hzero
 
 /-- A strictly accretive matrix `A` is congruent to a diagonal matrix whose entries have strictly
@@ -134,8 +140,7 @@ theorem IsStrictlyAccretive.re_pos_of_mem_spectrum [Fintype ι] [DecidableEq ι]
   have hAv : A *ᵥ v = μ • v := by simpa using hv.apply_eq_smul
   have hpos : 0 < star v ⬝ᵥ (A + Aᴴ) *ᵥ v :=
     (isStrictlyAccretive_iff_posDef.mp hA).dotProduct_mulVec_pos hv.2
-  rw [add_mulVec, dotProduct_add, mulVec_conjTranspose, dotProduct_star, ← dotProduct_mulVec,
-    star_star, hAv, dotProduct_smul, smul_eq_mul] at hpos
+  rw [star_dotProduct_add_conjTranspose_mulVec, hAv, dotProduct_smul, smul_eq_mul] at hpos
   obtain ⟨hs_re, hs_im⟩ := Complex.pos_iff.mp (dotProduct_star_self_pos_iff.mpr hv.2)
   have hre := (Complex.pos_iff.mp hpos).1
   rw [star_def, add_re, conj_re, mul_re, ← hs_im] at hre

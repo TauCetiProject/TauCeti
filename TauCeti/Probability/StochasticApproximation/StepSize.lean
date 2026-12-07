@@ -149,41 +149,47 @@ theorem not_summable : ¬ Summable γ := by
   linarith [mul_comm (t : ℝ) (γ t)]
 
 end IsSlowlyDecayingStepSize
-/-- The relative decrement of the power schedule `c s ^ (-α)` from `s` to `s + 1` is
-`1 - (s / (s + 1)) ^ α`. -/
-private theorem mul_rpow_neg_sub_div {c s : ℝ} (hc : c ≠ 0) (hs : 0 < s) (α : ℝ) :
-    (c * s ^ (-α) - c * (s + 1) ^ (-α)) / (c * s ^ (-α)) = 1 - (s / (s + 1)) ^ α := by
-  have hs1 : 0 < s + 1 := by linarith
-  rw [Real.div_rpow hs.le hs1.le, Real.rpow_neg hs.le, Real.rpow_neg hs1.le]
+
+/-- The relative decrement of the power schedule `c (t + 1) ^ (-α)` from `t` to `t + 1` is
+`1 - ((t + 1) / (t + 2)) ^ α`. -/
+private theorem mul_rpow_neg_sub_div {c : ℝ} (hc : c ≠ 0) (t : ℕ) (α : ℝ) :
+    (c * ((t : ℝ) + 1) ^ (-α) - c * (((t + 1 : ℕ) : ℝ) + 1) ^ (-α)) /
+        (c * ((t : ℝ) + 1) ^ (-α)) = 1 - (((t : ℝ) + 1) / ((t : ℝ) + 1 + 1)) ^ α := by
+  have hs : (0 : ℝ) < (t : ℝ) + 1 := by positivity
+  have hs1 : (0 : ℝ) < (t : ℝ) + 1 + 1 := by positivity
+  rw [Nat.cast_add_one, Real.div_rpow hs.le hs1.le, Real.rpow_neg hs.le, Real.rpow_neg hs1.le]
   have := Real.rpow_pos_of_pos hs α
   have := Real.rpow_pos_of_pos hs1 α
   field_simp
+
+/-- For `s > 0`, the ratio `s / (s + 1)` lies in `(0, 1]`. -/
+private theorem div_add_one_mem_Ioc {s : ℝ} (hs : 0 < s) : s / (s + 1) ∈ Set.Ioc 0 1 :=
+  ⟨by positivity, (div_le_one (by linarith)).mpr (by linarith)⟩
+
+/-- For `s > 0`, `1 - s / (s + 1) = 1 / (s + 1)`. -/
+private theorem one_sub_div_add_one {s : ℝ} (hs : 0 < s) : 1 - s / (s + 1) = (s + 1)⁻¹ := by
+  have : s + 1 ≠ 0 := by linarith
+  field_simp
+  ring
 
 /-- For `s > 0` and `0 ≤ α ≤ 1`, `0 ≤ 1 - (s / (s + 1)) ^ α ≤ 1 / (s + 1)`, since
 `s / (s + 1) ≤ (s / (s + 1)) ^ α ≤ 1`. -/
 private theorem one_sub_div_rpow_mem_Icc {s α : ℝ} (hs : 0 < s) (hα0 : 0 ≤ α) (hα1 : α ≤ 1) :
     0 ≤ 1 - (s / (s + 1)) ^ α ∧ 1 - (s / (s + 1)) ^ α ≤ (s + 1)⁻¹ := by
-  have hq0 : 0 < s / (s + 1) := by positivity
-  have hq1 : s / (s + 1) ≤ 1 := (div_le_one (by linarith)).mpr (by linarith)
+  obtain ⟨hq0, hq1⟩ := div_add_one_mem_Ioc hs
   have hle : s / (s + 1) ≤ (s / (s + 1)) ^ α := by
     simpa using Real.rpow_le_rpow_of_exponent_ge hq0 hq1 hα1
-  have hsub : 1 - s / (s + 1) = (s + 1)⁻¹ := by
-    field_simp
-    ring
+  have hsub := one_sub_div_add_one hs
   exact ⟨by linarith [Real.rpow_le_one hq0.le hq1 hα0], by linarith⟩
 
 /-- For `s > 0` and `α ≥ 1`, `1 / (s + 1) ≤ 1 - (s / (s + 1)) ^ α`, since
 `(s / (s + 1)) ^ α ≤ s / (s + 1)`. -/
 private theorem inv_le_one_sub_div_rpow {s α : ℝ} (hs : 0 < s) (hα : 1 ≤ α) :
     (s + 1)⁻¹ ≤ 1 - (s / (s + 1)) ^ α := by
-  have hq0 : 0 < s / (s + 1) := by positivity
-  have hq1 : s / (s + 1) ≤ 1 := (div_le_one (by linarith)).mpr (by linarith)
+  obtain ⟨hq0, hq1⟩ := div_add_one_mem_Ioc hs
   have hle : (s / (s + 1)) ^ α ≤ s / (s + 1) := by
     simpa using Real.rpow_le_rpow_of_exponent_ge hq0 hq1 hα
-  have hsub : 1 - s / (s + 1) = (s + 1)⁻¹ := by
-    field_simp
-    ring
-  linarith
+  linarith [one_sub_div_add_one hs]
 
 /-- The power schedule `γ t = c (t + 1) ^ (-α)` with `c > 0` and `0 < α < 1` is slowly
 decaying: its relative decrement is at most `1 / (t + 2)`, which is `o((t + 1) ^ (-α))`. -/
@@ -199,13 +205,9 @@ theorem isSlowlyDecayingStepSize_mul_rpow {c α : ℝ} (hc : 0 < c) (hα0 : 0 < 
   rw [isLittleO_iff_tendsto fun t ht ↦ absurd ht (hpos t).ne']
   have hup : Tendsto (fun t : ℕ ↦ ((t : ℝ) + 1) ^ (α - 1) / c) atTop (𝓝 0) := by
     simpa using ((tendsto_rpow_neg_atTop (by linarith : 0 < 1 - α)).comp htend).div_const c
-  have hratio (t : ℕ) : (c * ((t : ℝ) + 1) ^ (-α) - c * (((t + 1 : ℕ) : ℝ) + 1) ^ (-α)) /
-      (c * ((t : ℝ) + 1) ^ (-α)) = 1 - (((t : ℝ) + 1) / ((t : ℝ) + 1 + 1)) ^ α := by
-    push_cast
-    exact mul_rpow_neg_sub_div hc.ne' (hs t) α
   -- squeeze the decrement divided by the step between `0` and `(t + 1) ^ (α - 1) / c`
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hup (fun t ↦ ?_)
-    (fun t ↦ ?_) <;> rw [hratio] <;>
+    (fun t ↦ ?_) <;> rw [mul_rpow_neg_sub_div hc.ne'] <;>
     obtain ⟨hlo, hhi⟩ := one_sub_div_rpow_mem_Icc (hs t) hα0.le hα1.le
   · exact div_nonneg hlo (hpos t).le
   · have h1 := hs t
@@ -240,8 +242,7 @@ theorem isSlowlyDecayingStepSize_mul_rpow_iff {c α : ℝ} (hc : 0 < c) :
       have hs1 : (1 : ℝ) ≤ (t : ℝ) + 1 := by linarith [(t.cast_nonneg : (0 : ℝ) ≤ t)]
       have hsα : (t : ℝ) + 1 ≤ ((t : ℝ) + 1) ^ α := Real.self_le_rpow_of_one_le hs1 hα
       have hpos : 0 < c * ((t : ℝ) + 1) ^ (-α) := by positivity
-      push_cast
-      rw [mul_rpow_neg_sub_div hc.ne' h1]
+      rw [mul_rpow_neg_sub_div hc.ne']
       calc (2 * c)⁻¹ ≤ ((t : ℝ) + 1 + 1)⁻¹ / (c * ((t : ℝ) + 1) ^ (-α)) := by
             rw [Real.rpow_neg h1.le, le_div_iff₀ (by positivity)]
             have := Real.rpow_pos_of_pos h1 α

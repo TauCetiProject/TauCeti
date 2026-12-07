@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Matrix.Accretive
 import TauCeti.LinearAlgebra.Matrix.OfReal
 
@@ -61,18 +62,6 @@ approximation.
 public section
 
 open Filter Topology
-
-/-- For a positive real step `η`, the complex number `1 - η μ` lies in the open unit disc exactly
-when `η ‖μ‖ ^ 2 < 2 Re μ`, since `‖1 - η μ‖ ^ 2 = 1 - 2 η Re μ + η ^ 2 ‖μ‖ ^ 2`. -/
-theorem Complex.norm_one_sub_ofReal_mul_lt_one_iff {η : ℝ} (hη : 0 < η) {μ : ℂ} :
-    ‖1 - (η : ℂ) * μ‖ < 1 ↔ η * ‖μ‖ ^ 2 < 2 * μ.re := by
-  have hsq : ‖1 - (η : ℂ) * μ‖ ^ 2 = 1 - 2 * η * μ.re + η ^ 2 * ‖μ‖ ^ 2 := by
-    simp only [Complex.sq_norm, Complex.normSq_apply, Complex.sub_re, Complex.one_re,
-      Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, Complex.sub_im, Complex.one_im,
-      Complex.mul_im]
-    ring
-  rw [← sq_lt_one_iff₀ (norm_nonneg _), hsq]
-  constructor <;> intro h <;> nlinarith
 
 namespace Matrix
 
