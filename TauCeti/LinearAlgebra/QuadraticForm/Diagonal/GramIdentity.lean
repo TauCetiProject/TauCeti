@@ -19,7 +19,7 @@ import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 Let `N` be an `n × n` matrix over a field with `N Nᵀ = m I + ℓ J`, where `J` is the all-ones
 matrix, `m ≠ 0`, `n ≠ 0` and `m + n ℓ` is a nonzero square `k²`. Then the diagonal forms
 `⟨1, …, 1, m n⟩` and `⟨m, …, m, n⟩` of rank `n + 1` are equivalent
-(`QuadraticMap.equivalent_weightedSumSquares_of_mul_transpose_eq`). The incidence matrix of a
+(`TauCeti.equivalent_weightedSumSquares_of_mul_transpose_eq`). The incidence matrix of a
 symmetric design is the motivating example: there this is the rational congruence behind the odd
 case of the Bruck–Ryser–Chowla theorem.
 
@@ -30,7 +30,7 @@ first because `(det N)² = m ^ (n - 1) k²` (`Matrix.det_sq_of_mul_transpose_eq`
 
 ## Main results
 
-* `QuadraticMap.equivalent_weightedSumSquares_of_mul_transpose_eq`: if `N Nᵀ = m I + ℓ J` and
+* `TauCeti.equivalent_weightedSumSquares_of_mul_transpose_eq`: if `N Nᵀ = m I + ℓ J` and
   `m + n ℓ = k²`, then `⟨1, …, 1, m n⟩ ≅ ⟨m, …, m, n⟩`.
 
 ## References
@@ -41,9 +41,9 @@ first because `(det N)² = m ^ (n - 1) k²` (`Matrix.det_sq_of_mul_transpose_eq`
 
 public section
 
-open Matrix
+open Matrix QuadraticMap
 
-namespace QuadraticMap
+namespace TauCeti
 
 variable {K : Type*} [Field K] {n : ℕ}
 
@@ -69,9 +69,10 @@ private def shiftMap (k : K) : (Fin (n + 1) → K) →ₗ[K] Fin (n + 1) → K w
 @[simp]
 private theorem gramMap_apply_castSucc (N : Matrix (Fin n) (Fin n) K) (z : Fin (n + 1) → K)
     (j : Fin n) : gramMap N z j.castSucc = (Nᵀ *ᵥ Fin.init z) j := by
-  simp [gramMap, mulVec_transpose]
-  -- `LinearMap.funLeft K K Fin.castSucc z` is `Fin.init z` by definition.
-  rfl
+  have hinit : LinearMap.funLeft K K Fin.castSucc z = Fin.init z := by
+    ext i
+    rw [LinearMap.funLeft_apply, Fin.init_def]
+  simp [gramMap, mulVec_transpose, hinit]
 
 /-- The last coordinate of `gramMap N z` is `t`. -/
 @[simp]
@@ -188,4 +189,4 @@ theorem equivalent_weightedSumSquares_of_mul_transpose_eq {N : Matrix (Fin n) (F
   simp only [LinearEquiv.toFun_eq_coe, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
   rw [h₁, h₂, weightedSumSquares_shiftMap hn hrel, weightedSumSquares_gramMap hN]
 
-end QuadraticMap
+end TauCeti

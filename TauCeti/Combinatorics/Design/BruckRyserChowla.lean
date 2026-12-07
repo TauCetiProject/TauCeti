@@ -26,7 +26,7 @@ solvability of `x² = m y² + (-1) ^ ((v - 1) / 2) ℓ z²`.
 
 The congruence holds for every square matrix `N` over a field with `N Nᵀ = m I + ℓ J`, where
 `m ≠ 0`, `n ≠ 0` and `m + n ℓ` is a nonzero square `k²`
-(`QuadraticMap.equivalent_weightedSumSquares_of_mul_transpose_eq`); this file applies it to the
+(`TauCeti.equivalent_weightedSumSquares_of_mul_transpose_eq`); this file applies it to the
 square incidence matrix of the design.
 
 ## Main results
