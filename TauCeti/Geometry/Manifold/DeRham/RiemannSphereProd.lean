@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Category.TopCat.Sphere
+public import Mathlib.Topology.Compactification.OnePoint.Sphere
 public import TauCeti.Geometry.Manifold.DeRham.Map
 public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.RiemannSphere
@@ -81,6 +82,25 @@ namespace TauCeti
 `TopCat.sphere 2`, the unit sphere of `ℝ³`. -/
 def onePointHomeomorphTopCatSphere : OnePoint ℂ ≃ₜ TopCat.sphere.{0} 2 :=
   (onePointEquivSphereOfFinrankEq (by simp)).trans Homeomorph.ulift.symm
+
+/-- The point of the unit sphere of `ℝ³` underlying the image of `x` under the stereographic
+homeomorphism `S² ≃ₜ TopCat.sphere 2` is its image under Mathlib's
+`onePointEquivSphereOfFinrankEq`. -/
+@[simp]
+theorem onePointHomeomorphTopCatSphere_apply_down (x : OnePoint ℂ) :
+    ULift.down (α := Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)
+        (onePointHomeomorphTopCatSphere x) =
+      onePointEquivSphereOfFinrankEq (by simp) x :=
+  (rfl)
+
+/-- The inverse of the stereographic homeomorphism `S² ≃ₜ TopCat.sphere 2` sends a point of the
+unit sphere of `ℝ³` to its preimage under Mathlib's `onePointEquivSphereOfFinrankEq`. -/
+@[simp]
+theorem onePointHomeomorphTopCatSphere_symm_apply_up
+    (y : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
+    onePointHomeomorphTopCatSphere.symm (ULift.up y) =
+      (onePointEquivSphereOfFinrankEq (by simp)).symm y :=
+  (rfl)
 
 /-- **The second de Rham cohomology of `S² × S²` is two-dimensional.** The de Rham isomorphism
 identifies it with the real singular cohomology of the product of two standard `2`-spheres, which

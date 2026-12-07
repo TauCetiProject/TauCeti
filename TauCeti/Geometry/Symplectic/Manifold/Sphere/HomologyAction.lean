@@ -95,7 +95,9 @@ private theorem exists_deRhamHom_prod_self_eq_smul {σ : SmoothTwoForm 𝓘(ℝ,
     (hσ : integralTopForm onePointOrientation σ.val ≠ 0) :
     ∃ c : ℝ, c ≠ 0 ∧
       deRhamHom (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ) 2
-          (mk _ 2 ⟨σ.prod σ, SmoothTwoForm.prod_mem_closedForms_onePoint σ σ⟩) =
+          (mk _ 2 ⟨σ.prod σ, (SmoothTwoForm.isClosed_prod_of_finrank_le
+            Complex.finrank_real_complex.le
+            Complex.finrank_real_complex.le σ σ).mem_closedForms⟩) =
         TopCat.singularCohomologyMap (R := ModuleCat.of ℝ ℝ) (k := ℝ) (M := ModuleCat.of ℝ ℝ)
           onePointProdIso.hom 2
           (c • (singularCohomologySphereSelfProdBasis ℝ 1 0 +
@@ -126,7 +128,9 @@ private theorem exists_deRhamHom_prod_self_eq_smul {σ : SmoothTwoForm 𝓘(ℝ,
     simpa using congrArg (integral onePointOrientation) h
   refine ⟨c, hc, ?_⟩
   -- The class of `σ ⊕ σ` is `pr₁^*[σ] + pr₂^*[σ]`.
-  have hcls : (mk _ 2 ⟨σ.prod σ, SmoothTwoForm.prod_mem_closedForms_onePoint σ σ⟩ :
+  have hcls : (mk _ 2 ⟨σ.prod σ, (SmoothTwoForm.isClosed_prod_of_finrank_le
+        Complex.finrank_real_complex.le
+        Complex.finrank_real_complex.le σ σ).mem_closedForms⟩ :
       deRhamCohomology (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ) 2) =
       map Prod.fst contMDiff_fst 2 (mk _ 2 ⟨σ, hσc⟩) +
         map Prod.snd contMDiff_snd 2 (mk _ 2 ⟨σ, hσc⟩) := by
@@ -163,9 +167,13 @@ theorem singularCohomologyMap_onePointProd_eq_id_or_eq_swap
     {g : TopCat.of (OnePoint ℂ × OnePoint ℂ) ⟶ TopCat.of (OnePoint ℂ × OnePoint ℂ)}
     (hg : TopCat.singularCohomologyMap g 2
         (deRhamHom (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ) 2
-          (mk _ 2 ⟨σ.prod σ, SmoothTwoForm.prod_mem_closedForms_onePoint σ σ⟩)) =
+          (mk _ 2 ⟨σ.prod σ, (SmoothTwoForm.isClosed_prod_of_finrank_le
+            Complex.finrank_real_complex.le
+            Complex.finrank_real_complex.le σ σ).mem_closedForms⟩)) =
       deRhamHom (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ) 2
-        (mk _ 2 ⟨σ.prod σ, SmoothTwoForm.prod_mem_closedForms_onePoint σ σ⟩)) :
+        (mk _ 2 ⟨σ.prod σ, (SmoothTwoForm.isClosed_prod_of_finrank_le
+            Complex.finrank_real_complex.le
+            Complex.finrank_real_complex.le σ σ).mem_closedForms⟩)) :
     TopCat.singularCohomologyMap (R := ModuleCat.of ℝ ℝ) (k := ℝ) (M := ModuleCat.of ℝ ℝ) g 2 =
         𝟙 _ ∨
       TopCat.singularCohomologyMap (R := ModuleCat.of ℝ ℝ) (k := ℝ) (M := ModuleCat.of ℝ ℝ) g 2 =
@@ -215,9 +223,13 @@ theorem singularHomologyMap_onePointProd_eq_id_or_eq_swap
     {g : TopCat.of (OnePoint ℂ × OnePoint ℂ) ⟶ TopCat.of (OnePoint ℂ × OnePoint ℂ)}
     (hg : TopCat.singularCohomologyMap g 2
         (deRhamHom (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ) 2
-          (mk _ 2 ⟨σ.prod σ, SmoothTwoForm.prod_mem_closedForms_onePoint σ σ⟩)) =
+          (mk _ 2 ⟨σ.prod σ, (SmoothTwoForm.isClosed_prod_of_finrank_le
+            Complex.finrank_real_complex.le
+            Complex.finrank_real_complex.le σ σ).mem_closedForms⟩)) =
       deRhamHom (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ) 2
-        (mk _ 2 ⟨σ.prod σ, SmoothTwoForm.prod_mem_closedForms_onePoint σ σ⟩)) :
+        (mk _ 2 ⟨σ.prod σ, (SmoothTwoForm.isClosed_prod_of_finrank_le
+            Complex.finrank_real_complex.le
+            Complex.finrank_real_complex.le σ σ).mem_closedForms⟩)) :
     ((singularHomologyFunctor (ModuleCat.{0} ℝ) 2).obj (ModuleCat.of ℝ ℝ)).map g = 𝟙 _ ∨
       ((singularHomologyFunctor (ModuleCat.{0} ℝ) 2).obj (ModuleCat.of ℝ ℝ)).map g =
         ((singularHomologyFunctor (ModuleCat.{0} ℝ) 2).obj (ModuleCat.of ℝ ℝ)).map
@@ -237,9 +249,13 @@ private theorem singularCohomologyMap_deRhamHom_prod_self
       exactForms (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ) 2) :
     TopCat.singularCohomologyMap (TopCat.ofHom ⟨g, hg.continuous⟩) 2
         (deRhamHom (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ) 2
-          (mk _ 2 ⟨σ.prod σ, SmoothTwoForm.prod_mem_closedForms_onePoint σ σ⟩)) =
+          (mk _ 2 ⟨σ.prod σ, (SmoothTwoForm.isClosed_prod_of_finrank_le
+            Complex.finrank_real_complex.le
+            Complex.finrank_real_complex.le σ σ).mem_closedForms⟩)) =
       deRhamHom (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ) 2
-        (mk _ 2 ⟨σ.prod σ, SmoothTwoForm.prod_mem_closedForms_onePoint σ σ⟩) := by
+        (mk _ 2 ⟨σ.prod σ, (SmoothTwoForm.isClosed_prod_of_finrank_le
+            Complex.finrank_real_complex.le
+            Complex.finrank_real_complex.le σ σ).mem_closedForms⟩) := by
   rw [← deRhamHom_map hg 2, map_mk]
   congr 1
   rw [← sub_eq_zero, ← map_sub, mk_eq_zero_iff]
@@ -327,18 +343,20 @@ theorem relIndex_homologicallyTrivialStabilizer_prod_self_onePoint
       (Diffeomorph.toHomeomorphHom (Diffeomorph.prodComm 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (OnePoint ℂ) (OnePoint ℂ)
         ∞)) :=
     MonoidHom.comp_apply _ _ _
-  -- The swap acts nontrivially, since `H₂(S²; ℝ)` is nontrivial, being isomorphic to that of the
-  -- unit sphere of `ℝ³`; and its square is the identity.
+  -- The swap acts nontrivially, since `H₂(S²; ℝ)` is nontrivial, being isomorphic through the
+  -- stereographic homeomorphism to `H₂(TopCat.sphere 2; ℝ) ≅ ℝ`; and its square is the identity.
   have hτ : A τ ≠ 1 := by
+    have : Nontrivial (ModuleCat.of ℝ ℝ) := inferInstanceAs (Nontrivial ℝ)
     have : Nontrivial (((singularHomologyFunctor (ModuleCat.{0} ℝ) 2).obj
-        (ModuleCat.of ℝ ℝ)).obj (TopCat.of (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1))) :=
-      nontrivial_singularHomology_sphere ℝ (n := 1) (by simp)
+        (ModuleCat.of ℝ ℝ)).obj (TopCat.sphere.{0} 2)) :=
+      (((reducedSingularHomologySuccIso (ModuleCat.of ℝ ℝ) 1).app (TopCat.sphere.{0} 2)).symm ≪≫
+        reducedSingularHomologyTopCatSphereIso (ModuleCat.of ℝ ℝ) 2).toLinearEquiv.toEquiv
+        |>.nontrivial
     have : Nontrivial (((singularHomologyFunctor (ModuleCat.{0} ℝ) 2).obj
         (ModuleCat.of ℝ ℝ)).obj (TopCat.of (OnePoint ℂ))) :=
       (((singularHomologyFunctor (ModuleCat.{0} ℝ) 2).obj (ModuleCat.of ℝ ℝ)).mapIso
         (TopCat.isoOfHomeo (X := TopCat.of (OnePoint ℂ))
-          (Y := TopCat.of (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1))
-          (onePointEquivSphereOfFinrankEq (by simp)))).toLinearEquiv.toEquiv.nontrivial
+          onePointHomeomorphTopCatSphere)).toLinearEquiv.toEquiv.nontrivial
     rw [hAτ]
     exact Diffeomorph.singularHomologyAction_toHomeomorphHom_prodComm_ne_one two_ne_zero
   have hττ : A τ * A τ = 1 := by
