@@ -31,7 +31,11 @@ critical points; choosing orientations identifies it with the free module on the
 
 A linear isomorphism `e : M ≃ₗ[𝕜] N` transports orientations, and hence orientation lines
 (`LinearEquiv.orientationLineCongr`): a function on the orientations of `M` goes to the function
-on those of `N` taking the value `g o` at the image of `o`.
+on those of `N` taking the value `g o` at the image of `o`. More generally, any map `φ` from the
+orientations of `M` to those of `N` with `φ (-o) = -φ o` transports orientation lines
+(`TauCeti.orientationLineCongrOfMap`), the transported function taking the value `g o` at
+`φ o`. This covers, for instance, the orientation induced on a hyperplane by a transverse vector
+(`Orientation.transverse`), which is not induced by a linear isomorphism.
 
 ## Main definitions
 
@@ -39,6 +43,8 @@ on those of `N` taking the value `g o` at the image of `o`.
   that change sign with the orientation.
 * `Orientation.orientationLineEquiv`: evaluation at an orientation, an isomorphism with `R`.
 * `LinearEquiv.orientationLineCongr`: transport of orientation lines along a linear isomorphism.
+* `TauCeti.orientationLineCongrOfMap`: transport of orientation lines along a map of
+  orientations commuting with negation.
 
 ## Main results
 
@@ -49,6 +55,12 @@ on those of `N` taking the value `g o` at the image of `o`.
 * `LinearEquiv.orientationLineCongr_symm`, `LinearEquiv.orientationLineCongr_refl` and
   `LinearEquiv.orientationLineCongr_trans`: transport along the inverse isomorphism, the identity
   and a composite.
+* `TauCeti.orientationLine_apply_neg_one_pow_smul`: the value at `(-1) ^ n • o` is `(-1) ^ n` times
+  the value at `o`.
+* `TauCeti.orientationLineCongrOfMap_apply_map`: the transported function at `φ o` is the
+  original function at `o`.
+* `TauCeti.orientationLineCongrOfMap_map`: transport along the map of orientations induced by
+  a linear isomorphism is `LinearEquiv.orientationLineCongr`.
 
 ## References
 
@@ -114,6 +126,18 @@ theorem orientationLine_ext [Fintype ι] (h : Fintype.card ι = finrank 𝕜 M)
     (o : Orientation 𝕜 M ι) {g g' : orientationLine R 𝕜 M ι}
     (hg : (g : Orientation 𝕜 M ι → R) o = (g' : Orientation 𝕜 M ι → R) o) : g = g' :=
   (orientationLine_eval_bijective h o).1 hg
+
+/-- An element of the orientation line, evaluated at `(-1) ^ n • o`, is `(-1) ^ n` times its value
+at `o`. -/
+theorem orientationLine_apply_neg_one_pow_smul (g : orientationLine R 𝕜 M ι) (n : ℕ)
+    (o : Orientation 𝕜 M ι) :
+    (g : Orientation 𝕜 M ι → R) ((-1 : 𝕜ˣ) ^ n • o) = (-1 : R) ^ n * (g : Orientation 𝕜 M ι → R) o
+    := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', mul_smul, Module.Ray.neg_units_smul, one_smul, orientationLine_apply_neg, ih,
+      pow_succ', neg_one_mul, neg_mul]
 
 end Field
 
@@ -217,3 +241,71 @@ theorem orientationLineCongr_trans {P : Type*} [AddCommGroup P] [Module 𝕜 P] 
   LinearEquiv.ext fun g ↦ Subtype.ext (funext fun o ↦ by simp [Orientation.map_trans])
 
 end LinearEquiv
+
+namespace TauCeti
+
+/-! ### Transport along maps of orientations commuting with negation -/
+
+section MapNeg
+
+variable {R : Type*} [Ring R] {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+  {M N : Type*} [AddCommGroup M] [Module 𝕜 M] [AddCommGroup N] [Module 𝕜 N]
+  {ι κ : Type*} [Fintype ι] [Fintype κ]
+
+/-- A finite-dimensional space has an orientation indexed by any type of its dimension. -/
+theorem _root_.Orientation.nonempty_of_card_eq_finrank [FiniteDimensional 𝕜 M]
+    (h : Fintype.card ι = finrank 𝕜 M) : Nonempty (Orientation 𝕜 M ι) := by
+  classical
+  exact ⟨((Module.finBasisOfFinrankEq 𝕜 M h.symm).reindex (Fintype.equivFin ι).symm).orientation⟩
+
+variable [FiniteDimensional 𝕜 M] (φ : Orientation 𝕜 M ι → Orientation 𝕜 N κ)
+  (hM : Fintype.card ι = finrank 𝕜 M) (hN : Fintype.card κ = finrank 𝕜 N)
+
+variable (R) in
+/-- **Transport of orientation lines along a map of orientations.** For a map `φ` from the
+orientations of `M` to those of `N` with `φ (-o) = -φ o`, a function `g` on the orientations of `M`
+goes to the function on those of `N` whose value at `φ o` is `g o`
+(`TauCeti.orientationLineCongrOfMap_apply_map`). Since each space has exactly two opposite
+orientations, such a `φ` is a bijection, and this characterizes the transport. For other maps `φ`
+the definition is not meaningful. -/
+noncomputable def orientationLineCongrOfMap :
+    orientationLine R 𝕜 M ι ≃ₗ[R] orientationLine R 𝕜 N κ :=
+  ((Orientation.nonempty_of_card_eq_finrank hM).some.orientationLineEquiv R hM).trans
+    ((φ (Orientation.nonempty_of_card_eq_finrank hM).some).orientationLineEquiv R hN).symm
+
+/-- The function transported along `φ` takes the value `g o` at `φ o`. -/
+@[simp]
+theorem orientationLineCongrOfMap_apply_map (hφ : ∀ o, φ (-o) = -φ o) (g : orientationLine R 𝕜 M ι)
+    (o : Orientation 𝕜 M ι) :
+    (orientationLineCongrOfMap R φ hM hN g : Orientation 𝕜 N κ → R) (φ o) =
+      (g : Orientation 𝕜 M ι → R) o := by
+  set o₀ := (Orientation.nonempty_of_card_eq_finrank hM).some
+  rcases o.eq_or_eq_neg_of_card_eq_finrank o₀ hM with rfl | rfl
+  · simp [orientationLineCongrOfMap, o₀]
+  · rw [hφ, orientationLine_apply_neg, orientationLine_apply_neg]
+    simp [orientationLineCongrOfMap, o₀]
+
+/-- The inverse transport along `φ`, evaluated at `o`, is the value at `φ o`. -/
+@[simp]
+theorem orientationLineCongrOfMap_symm_apply (hφ : ∀ o, φ (-o) = -φ o)
+    (g : orientationLine R 𝕜 N κ) (o : Orientation 𝕜 M ι) :
+    ((orientationLineCongrOfMap R φ hM hN).symm g : Orientation 𝕜 M ι → R) o =
+      (g : Orientation 𝕜 N κ → R) (φ o) := by
+  conv_rhs => rw [← (orientationLineCongrOfMap R φ hM hN).apply_symm_apply g]
+  rw [orientationLineCongrOfMap_apply_map φ hM hN hφ]
+
+/-- Transport along the map of orientations induced by a linear isomorphism `e` is the transport
+`LinearEquiv.orientationLineCongr` along `e`. -/
+@[simp]
+theorem orientationLineCongrOfMap_map (e : M ≃ₗ[𝕜] N) (hN' : Fintype.card ι = finrank 𝕜 N) :
+    orientationLineCongrOfMap R (Orientation.map ι e) hM hN' = e.orientationLineCongr (ι := ι) R
+    := by
+  refine LinearEquiv.ext fun g ↦ ?_
+  obtain ⟨o₀⟩ := Orientation.nonempty_of_card_eq_finrank hM
+  exact orientationLine_ext hN' (Orientation.map ι e o₀) (by
+    rw [orientationLineCongrOfMap_apply_map (Orientation.map ι e) hM hN' (Orientation.map_neg e),
+      LinearEquiv.orientationLineCongr_apply_map])
+
+end MapNeg
+
+end TauCeti
