@@ -69,7 +69,8 @@ The real and imaginary parts of `exp (θ * I) ^ j` are `cos (j θ)` and `sin (j 
 Inversion preserves both the open and closed right half-planes: `z⁻¹` has positive
 (respectively nonnegative) real part exactly when `z` does (`Complex.inv_re_pos`,
 `Complex.inv_re_nonneg`). An upper bound for `|z.re|` gives an upper bound for `|z⁻¹.re|`
-after dividing by `‖z‖ ^ 2` (`Complex.abs_inv_re_le_div_norm_sq`). Under a reflection symmetry
+after dividing by `‖z‖ ^ 2` (`Complex.abs_inv_re_le_div_norm_sq`), and `|Re z⁻¹| ≤ |Re z|⁻¹`
+(`Complex.abs_inv_re_le`). Under a reflection symmetry
 `f (a - z) = c * conj (f (conj z))`, a one-sided upper bound `Re ρ ≤ B` on all zeros of `f`
 confines every zero to the vertical strip `|Re ρ| ≤ max B |Re a - B|`
 (`TauCeti.abs_re_le_max_of_re_le_of_sub_conj`).
@@ -203,6 +204,17 @@ theorem Complex.abs_inv_re_le_div_norm_sq {z : ℂ} {B : ℝ} (h : |z.re| ≤ B)
     |z⁻¹.re| ≤ B / ‖z‖ ^ 2 := by
   rw [Complex.inv_re, abs_div, abs_of_nonneg (Complex.normSq_nonneg z), Complex.normSq_eq_norm_sq]
   exact div_le_div_of_nonneg_right h (sq_nonneg ‖z‖)
+
+/-- `|Re (1 / w)| ≤ 1 / |Re w|` for every complex number `w`: the real part of a reciprocal is
+small where the real part is large. -/
+theorem Complex.abs_inv_re_le (w : ℂ) : |(w⁻¹).re| ≤ |w.re|⁻¹ := by
+  rcases eq_or_ne w.re 0 with h | h
+  · simp [Complex.inv_re, h]
+  rw [Complex.inv_re, abs_div, abs_of_nonneg (Complex.normSq_nonneg w)]
+  have hpos : 0 < |w.re| := abs_pos.2 h
+  rw [div_le_iff₀ (Complex.normSq_pos.2 fun hw ↦ h (by simp [hw])), inv_mul_eq_div,
+    le_div_iff₀ hpos, Complex.normSq_apply]
+  nlinarith [sq_abs w.re, mul_self_nonneg w.im]
 
 /-- The scalar Cayley expression has unit norm at real `r`, including when `z = r`
 under the totalized inverse convention. -/

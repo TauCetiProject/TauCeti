@@ -37,6 +37,8 @@ functions over a commutative ring. In finitely many variables this is Mathlib's
 
 * `TauCeti.stableSchur_ones`, `TauCeti.stableSchur_indiscrete`: `s_{(1ⁿ)} = e_n` and
   `s_{(n)} = h_n`.
+* `TauCeti.aeval_snoc_zero_esymm`: setting the last variable to `0` turns `e_d` in `n + 1`
+  variables into `e_d` in `n` variables.
 * `TauCeti.SymmetricFunction.of_stablePsumPart`: `p_μ = p_(μ₁) p_(μ₂) ⋯` in `Λ_R`.
 * `TauCeti.SymmetricFunction.aeval_esymmAlgEquiv_symm`,
   `TauCeti.SymmetricFunction.eval₂_esymmAlgEquiv_symm`: substituting the elementary symmetric
@@ -73,6 +75,15 @@ polynomial. -/
 theorem coe_stableSymmetricProj_stableEsymm (n d : ℕ) :
     (stableSymmetricProj R n d (stableEsymm R n) : MvPolynomial (Fin d) R) = esymm (Fin d) R n := by
   rw [stableEsymm, coe_stableSymmetricProj_stableSchur, schurPoly_ones]
+
+/-- **Stability of the elementary symmetric polynomials**: setting the last of `n + 1` variables to
+`0` turns `e_d` in `n + 1` variables into `e_d` in `n` variables.
+
+Not a `simp` lemma, for the reason recorded at `TauCeti.aeval_snoc_zero_stableSymmetricProj`. -/
+theorem aeval_snoc_zero_esymm (n d : ℕ) :
+    aeval (Fin.snoc (X : Fin n → MvPolynomial (Fin n) R) 0) (esymm (Fin (n + 1)) R d) =
+      esymm (Fin n) R d := by
+  simpa using aeval_snoc_zero_stableSymmetricProj n (stableEsymm R d)
 
 /-- `e_0` is the unit of the symmetric functions. -/
 @[simp]

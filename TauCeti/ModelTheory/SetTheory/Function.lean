@@ -1,0 +1,270 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.SetTheory.ZFC.Cardinal
+public import TauCeti.ModelTheory.SetTheory.Pair
+
+/-!
+# Formulas for functions, injections and surjections, and their absoluteness
+
+A function from a set `x` to a set `y` is coded, as in Mathlib's `ZFSet.IsFunc`, by its graph: a
+set `f` of Kuratowski ordered pairs `⟨a, b⟩` with `a ∈ x` and `b ∈ y`, containing exactly one pair
+with first entry `a` for each `a ∈ x`. This file adds the injective and surjective functions
+(`ZFSet.IsInjFunc`, `ZFSet.IsSurjFunc`), compares them with cardinalities, and writes the three
+assertions as formulas of the first-order language of set theory.
+
+The cardinality comparison is the usual one: an injection from `x` to `y` exists exactly when
+`ZFSet.card x ≤ ZFSet.card y` (`ZFSet.exists_isInjFunc_iff_card_le`), and a surjection bounds the
+cardinality of its target by that of its source (`ZFSet.IsSurjFunc.card_le`).
+
+The formulas are written with every quantifier bounded by `x`, by `y` or by the graph `f`, so that
+they are absolute for transitive sets: in a transitive set `M` with the inherited membership, the
+formula holds of three elements of `M` exactly when the third is the graph of a function (an
+injection, a surjection) from the first to the second. A transitive set computes cardinalities
+through these formulas: it regards `x` as no larger than `y` when it contains the graph of an
+injection from `x` to `y`, and such a graph is an injection in the universe of sets, while an
+injection in the universe of sets need not belong to `M`.
+
+## Main declarations
+
+* `ZFSet.isFunc_iff_forall_mem`: functions with bounded quantifiers.
+* `ZFSet.IsInjFunc`, `ZFSet.IsSurjFunc`: injective and surjective functions between sets.
+* `ZFSet.IsFunc.exists_fun`: a function between sets has an underlying function of types.
+* `ZFSet.IsInjFunc.card_le`, `ZFSet.IsSurjFunc.card_le`, `ZFSet.exists_isInjFunc_iff_card_le`:
+  comparison with cardinalities.
+* `FirstOrder.Language.set.isFuncFormula`, `FirstOrder.Language.set.isInjFuncFormula`,
+  `FirstOrder.Language.set.isSurjFuncFormula`: the formulas.
+* `ZFSet.IsTransitive.realize_isFuncFormula`, `ZFSet.IsTransitive.realize_isInjFuncFormula`,
+  `ZFSet.IsTransitive.realize_isSurjFuncFormula`: their absoluteness for transitive sets.
+
+## References
+
+* Kenneth Kunen, *Set Theory: An Introduction to Independence Proofs*, North-Holland (1980),
+  Chapter I (functions as sets of ordered pairs) and Chapter IV (absoluteness of functions,
+  injections and surjections for transitive models).
+-/
+
+public section
+
+universe u
+
+open Cardinal
+
+namespace ZFSet
+
+variable {x y f : ZFSet.{u}}
+
+/-- `ZFSet.IsFunc` with its quantifiers bounded: `f` is a set of pairs in `x × y`, every element of
+`x` is related to an element of `y`, and to at most one. -/
+theorem isFunc_iff_forall_mem : IsFunc x y f ↔ f ⊆ prod x y ∧ (∀ a ∈ x, ∃ b ∈ y, pair a b ∈ f) ∧
+    ∀ a ∈ x, ∀ b ∈ y, ∀ b' ∈ y, pair a b ∈ f → pair a b' ∈ f → b = b' := by
+  refine ⟨fun ⟨hsub, h⟩ ↦ ⟨hsub, fun a ha ↦ ?_, fun a ha b _ b' _ hb hb' ↦ (h a ha).unique hb hb'⟩,
+    fun ⟨hsub, htot, huniq⟩ ↦ ⟨hsub, fun a ha ↦ ?_⟩⟩
+  · obtain ⟨b, hb, -⟩ := h a ha
+    exact ⟨b, (pair_mem_prod.1 (hsub hb)).2, hb⟩
+  · obtain ⟨b, hby, hb⟩ := htot a ha
+    exact ⟨b, hb, fun b' hb' ↦ huniq a ha b' (pair_mem_prod.1 (hsub hb')).2 b hby hb' hb⟩
+
+/-- The graph of a function from `x` to `y` relates each element of `x` to an element of `y`. -/
+theorem IsFunc.exists_mem (hf : IsFunc x y f) {a : ZFSet.{u}} (ha : a ∈ x) :
+    ∃ b ∈ y, pair a b ∈ f :=
+  (isFunc_iff_forall_mem.1 hf).2.1 a ha
+
+/-- The graph of a function relates each element of its domain to at most one element. -/
+theorem IsFunc.eq_of_pair_mem (hf : IsFunc x y f) {a b b' : ZFSet.{u}} (hb : pair a b ∈ f)
+    (hb' : pair a b' ∈ f) : b = b' :=
+  (hf.2 a (pair_mem_prod.1 (hf.1 hb)).1).unique hb hb'
+
+/-- A function from `x` to `y`, coded by its graph, has an underlying function of types from the
+elements of `x` to the elements of `y`. -/
+theorem IsFunc.exists_fun (hf : IsFunc x y f) : ∃ g : x → y, ∀ a : x, pair a (g a) ∈ f := by
+  choose g hgy hg using fun a : x ↦ hf.exists_mem a.prop
+  exact ⟨fun a ↦ ⟨g a, hgy a⟩, hg⟩
+
+/-- `IsInjFunc x y f` is the assertion that `f` is the graph of an injective function from `x` to
+`y`: a function, in the sense of `ZFSet.IsFunc`, taking distinct values at distinct points. -/
+def IsInjFunc (x y f : ZFSet.{u}) : Prop :=
+  IsFunc x y f ∧ ∀ a a' b, pair a b ∈ f → pair a' b ∈ f → a = a'
+
+/-- `IsSurjFunc x y f` is the assertion that `f` is the graph of a surjective function from `x`
+onto `y`: a function, in the sense of `ZFSet.IsFunc`, taking every element of `y` as a value. -/
+def IsSurjFunc (x y f : ZFSet.{u}) : Prop :=
+  IsFunc x y f ∧ ∀ b ∈ y, ∃ a, pair a b ∈ f
+
+/-- An injective function, restated. -/
+theorem isInjFunc_iff :
+    IsInjFunc x y f ↔ IsFunc x y f ∧ ∀ a a' b, pair a b ∈ f → pair a' b ∈ f → a = a' :=
+  Iff.rfl
+
+/-- A surjective function, restated. -/
+theorem isSurjFunc_iff : IsSurjFunc x y f ↔ IsFunc x y f ∧ ∀ b ∈ y, ∃ a, pair a b ∈ f :=
+  Iff.rfl
+
+/-- An injective function is a function. -/
+theorem IsInjFunc.isFunc (hf : IsInjFunc x y f) : IsFunc x y f :=
+  hf.1
+
+/-- An injective function relates each element of its target to at most one element. -/
+theorem IsInjFunc.eq_of_pair_mem (hf : IsInjFunc x y f) {a a' b : ZFSet.{u}} (ha : pair a b ∈ f)
+    (ha' : pair a' b ∈ f) : a = a' :=
+  hf.2 a a' b ha ha'
+
+/-- A surjective function is a function. -/
+theorem IsSurjFunc.isFunc (hf : IsSurjFunc x y f) : IsFunc x y f :=
+  hf.1
+
+/-- `ZFSet.IsInjFunc` with its quantifiers bounded by `x` and `y`. -/
+theorem isInjFunc_iff_forall_mem : IsInjFunc x y f ↔
+    IsFunc x y f ∧ ∀ a ∈ x, ∀ a' ∈ x, ∀ b ∈ y, pair a b ∈ f → pair a' b ∈ f → a = a' := by
+  refine and_congr_right fun hf ↦ ⟨fun h a _ a' _ b _ ↦ h a a' b, fun h a a' b hab ha'b ↦ ?_⟩
+  have hab' := pair_mem_prod.1 (hf.1 hab)
+  exact h a hab'.1 a' (pair_mem_prod.1 (hf.1 ha'b)).1 b hab'.2 hab ha'b
+
+/-- `ZFSet.IsSurjFunc` with its quantifiers bounded by `x` and `y`. -/
+theorem isSurjFunc_iff_forall_mem :
+    IsSurjFunc x y f ↔ IsFunc x y f ∧ ∀ b ∈ y, ∃ a ∈ x, pair a b ∈ f := by
+  refine and_congr_right fun hf ↦ forall₂_congr fun b _ ↦
+    ⟨fun ⟨a, ha⟩ ↦ ⟨a, (pair_mem_prod.1 (hf.1 ha)).1, ha⟩, fun ⟨a, _, ha⟩ ↦ ⟨a, ha⟩⟩
+
+/-- A surjective function relates each element of its target to some element of its source. -/
+theorem IsSurjFunc.exists_mem (hf : IsSurjFunc x y f) {b : ZFSet.{u}} (hb : b ∈ y) :
+    ∃ a ∈ x, pair a b ∈ f :=
+  (isSurjFunc_iff_forall_mem.1 hf).2 b hb
+
+/-- Cardinalities of sets compare as the cardinalities of their types of elements. -/
+theorem card_le_card_iff_mk_le : card x ≤ card y ↔ #x ≤ #y := by
+  simp [cardinalMk_coe_sort]
+
+/-- The source of an injective function has cardinality at most that of its target. -/
+theorem IsInjFunc.card_le (hf : IsInjFunc x y f) : card x ≤ card y := by
+  obtain ⟨g, hg⟩ := hf.isFunc.exists_fun
+  rw [card_le_card_iff_mk_le]
+  exact mk_le_of_injective (f := g) fun a a' h ↦
+    Subtype.ext <| hf.eq_of_pair_mem (hg a) (by rw [h]; exact hg a')
+
+/-- The target of a surjective function has cardinality at most that of its source. -/
+theorem IsSurjFunc.card_le (hf : IsSurjFunc x y f) : card y ≤ card x := by
+  obtain ⟨g, hg⟩ := hf.isFunc.exists_fun
+  rw [card_le_card_iff_mk_le]
+  refine mk_le_of_surjective (f := g) fun b ↦ ?_
+  obtain ⟨a, hax, hab⟩ := hf.exists_mem b.prop
+  exact ⟨⟨a, hax⟩, Subtype.ext <| hf.isFunc.eq_of_pair_mem (hg ⟨a, hax⟩) hab⟩
+
+/-- An injection from `x` to `y` exists exactly when `x` has cardinality at most that of `y`. -/
+theorem exists_isInjFunc_iff_card_le : (∃ f, IsInjFunc x y f) ↔ card x ≤ card y := by
+  refine ⟨fun ⟨f, hf⟩ ↦ hf.card_le, fun h ↦ ?_⟩
+  rw [card_le_card_iff_mk_le, le_def] at h
+  obtain ⟨g⟩ := h
+  have hmem {c : ZFSet.{u}} : c ∈ range (fun a : x ↦ pair a (g a)) ↔ ∃ a : x, pair a (g a) = c :=
+    mem_range
+  refine ⟨range fun a : x ↦ pair a (g a), ⟨⟨fun c hc ↦ ?_, fun a ha ↦ ?_⟩, ?_⟩⟩
+  · obtain ⟨a, rfl⟩ := hmem.1 hc
+    exact pair_mem_prod.2 ⟨a.prop, (g a).prop⟩
+  · refine ⟨g ⟨a, ha⟩, hmem.2 ⟨⟨a, ha⟩, rfl⟩, fun b hb ↦ ?_⟩
+    obtain ⟨a', h⟩ := hmem.1 hb
+    obtain ⟨rfl, rfl⟩ := pair_injective h
+    rfl
+  · intro a a' b ha ha'
+    obtain ⟨c, hc⟩ := hmem.1 ha
+    obtain ⟨c', hc'⟩ := hmem.1 ha'
+    obtain ⟨rfl, hcb⟩ := pair_injective hc
+    obtain ⟨rfl, hcb'⟩ := pair_injective hc'
+    exact congrArg Subtype.val (g.injective (Subtype.ext (hcb.trans hcb'.symm)))
+
+end ZFSet
+
+namespace FirstOrder
+
+namespace Language
+
+open Structure BoundedFormula
+
+namespace set
+
+/-- The formula saying that `f` (variable `2`) is the graph of a function from `x` (variable `0`)
+to `y` (variable `1`): every element of `f` is an ordered pair `⟨a, b⟩` with `a ∈ x` and `b ∈ y`,
+every `a ∈ x` is related by `f` to some `b ∈ y`, and to at most one. -/
+def isFuncFormula : Language.set.Formula (Fin 3) :=
+  ∀' (mem.boundedFormula₂ &0 (var (Sum.inl 2)) ⟹
+      ∃' (mem.boundedFormula₂ &1 (var (Sum.inl 0)) ⊓ ∃' (mem.boundedFormula₂ &2 (var (Sum.inl 1)) ⊓
+        BoundedFormula.relabel (k := 0) ![Sum.inr 1, Sum.inr 2, Sum.inr 0] pairFormula))) ⊓
+    ∀' (mem.boundedFormula₂ &0 (var (Sum.inl 0)) ⟹
+      ∃' (mem.boundedFormula₂ &1 (var (Sum.inl 1)) ⊓
+        BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inr 1, Sum.inl 2] pairMemFormula)) ⊓
+    ∀' (mem.boundedFormula₂ &0 (var (Sum.inl 0)) ⟹
+      ∀' (mem.boundedFormula₂ &1 (var (Sum.inl 1)) ⟹ ∀' (mem.boundedFormula₂ &2 (var (Sum.inl 1)) ⟹
+        BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inr 1, Sum.inl 2] pairMemFormula ⟹
+        BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inr 2, Sum.inl 2] pairMemFormula ⟹
+        &1 =' &2)))
+
+/-- The formula saying that `f` (variable `2`) is the graph of an injective function from `x`
+(variable `0`) to `y` (variable `1`): it is the graph of a function, and two elements of `x`
+related by `f` to the same element of `y` are equal. -/
+def isInjFuncFormula : Language.set.Formula (Fin 3) :=
+  isFuncFormula ⊓
+    ∀' (mem.boundedFormula₂ &0 (var (Sum.inl 0)) ⟹
+      ∀' (mem.boundedFormula₂ &1 (var (Sum.inl 0)) ⟹ ∀' (mem.boundedFormula₂ &2 (var (Sum.inl 1)) ⟹
+        BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inr 2, Sum.inl 2] pairMemFormula ⟹
+        BoundedFormula.relabel (k := 0) ![Sum.inr 1, Sum.inr 2, Sum.inl 2] pairMemFormula ⟹
+        &0 =' &1)))
+
+/-- The formula saying that `f` (variable `2`) is the graph of a surjective function from `x`
+(variable `0`) onto `y` (variable `1`): it is the graph of a function, and every element of `y` is
+related by `f` to some element of `x`. -/
+def isSurjFuncFormula : Language.set.Formula (Fin 3) :=
+  isFuncFormula ⊓
+    ∀' (mem.boundedFormula₂ &0 (var (Sum.inl 1)) ⟹
+      ∃' (mem.boundedFormula₂ &1 (var (Sum.inl 0)) ⊓
+        BoundedFormula.relabel (k := 0) ![Sum.inr 1, Sum.inr 0, Sum.inl 2] pairMemFormula))
+
+end set
+
+end Language
+
+end FirstOrder
+
+namespace ZFSet
+
+open FirstOrder Language Structure BoundedFormula
+
+variable {M : ZFSet.{u}}
+
+/-- **Absoluteness of functions**: in a transitive set, `f` is the graph of a function from `x` to
+`y` in the sense of the set exactly when it is. -/
+theorem IsTransitive.realize_isFuncFormula (hM : M.IsTransitive) (v : Fin 3 → M) :
+    set.isFuncFormula.Realize v ↔
+      IsFunc (v 0 : ZFSet.{u}) (v 1 : ZFSet.{u}) (v 2 : ZFSet.{u}) := by
+  rw [set.isFuncFormula, Formula.Realize, isFunc_iff_forall_mem]
+  simp [Formula.boundedFormula_realize_relabel, hM.realize_pairFormula, hM.realize_pairMemFormula,
+    Matrix.empty_eq (default : Fin 0 → M), hM.forall_mem_imp_iff_forall_mem (v 0).prop,
+    hM.forall_mem_imp_iff_forall_mem (v 1).prop, hM.forall_mem_imp_iff_forall_mem (v 2).prop,
+    hM.exists_mem_mem_and_iff_exists_mem (v 0).prop,
+    hM.exists_mem_mem_and_iff_exists_mem (v 1).prop, subset_def, and_assoc]
+
+/-- **Absoluteness of injections**: in a transitive set, `f` is the graph of an injective function
+from `x` to `y` in the sense of the set exactly when it is. -/
+theorem IsTransitive.realize_isInjFuncFormula (hM : M.IsTransitive) (v : Fin 3 → M) :
+    set.isInjFuncFormula.Realize v ↔
+      IsInjFunc (v 0 : ZFSet.{u}) (v 1 : ZFSet.{u}) (v 2 : ZFSet.{u}) := by
+  rw [set.isInjFuncFormula, Formula.realize_inf, hM.realize_isFuncFormula,
+    isInjFunc_iff_forall_mem, Formula.Realize]
+  simp [Formula.boundedFormula_realize_relabel, hM.realize_pairMemFormula,
+    Matrix.empty_eq (default : Fin 0 → M), hM.forall_mem_imp_iff_forall_mem (v 0).prop,
+    hM.forall_mem_imp_iff_forall_mem (v 1).prop]
+
+/-- **Absoluteness of surjections**: in a transitive set, `f` is the graph of a surjective function
+from `x` onto `y` in the sense of the set exactly when it is. -/
+theorem IsTransitive.realize_isSurjFuncFormula (hM : M.IsTransitive) (v : Fin 3 → M) :
+    set.isSurjFuncFormula.Realize v ↔
+      IsSurjFunc (v 0 : ZFSet.{u}) (v 1 : ZFSet.{u}) (v 2 : ZFSet.{u}) := by
+  rw [set.isSurjFuncFormula, Formula.realize_inf, hM.realize_isFuncFormula,
+    isSurjFunc_iff_forall_mem, Formula.Realize]
+  simp [Formula.boundedFormula_realize_relabel, hM.realize_pairMemFormula,
+    Matrix.empty_eq (default : Fin 0 → M), hM.forall_mem_imp_iff_forall_mem (v 1).prop,
+    hM.exists_mem_mem_and_iff_exists_mem (v 0).prop]
+
+end ZFSet

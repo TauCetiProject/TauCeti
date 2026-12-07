@@ -48,9 +48,8 @@ reverse inclusion, that a compactly supported symplectic isotopy with zero compa
 flux is homotopic with common support to a compactly supported Hamiltonian isotopy, is not proved
 here. When `H¹_c(M) = 0` both groups agree
 (`TauCeti.compactHamiltonianGroup_eq_compactIsotopyStabilizer`, in
-`TauCeti.Geometry.Symplectic.Flux.CompactSupport.Kernel`), and on a cylinder `ℝ × N` with an exact
-symplectic form `Ham_c` is the whole kernel
-(`TauCeti.ker_compactEndpointFlux_prod_real_of_mem_exactForms`, in
+`TauCeti.Geometry.Symplectic.Flux.CompactSupport.Kernel`), and on a cylinder `ℝ × N` with a
+symplectic form `Ham_c` is the whole kernel (`TauCeti.ker_compactEndpointFlux_prod_real`, in
 `TauCeti.Geometry.Symplectic.Flux.CompactSupport.Kernel.Cylinder`).
 
 Vanishing of the ordinary flux is a weaker condition: on the cylinder, a compactly supported shear

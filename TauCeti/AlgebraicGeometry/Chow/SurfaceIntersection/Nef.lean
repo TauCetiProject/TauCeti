@@ -39,6 +39,8 @@ recovers the condition `D · Dᵢ = 0` defining Okamoto–Painlevé pairs from t
   it meets every prime divisor nonnegatively.
 * `Chow.isNef_iff_classIntersectionNumber_inv_mk_toInvertibleSheaf_nonneg`: a class is nef exactly
   when it meets every effective Cartier divisor nonnegatively.
+* `Chow.classIntersectionNumber_weilToLineBundleClassHom_primeDivisorClass_nonneg`: an effective
+  divisor meets every prime divisor other than its components nonnegatively.
 * `LineBundleClass.IsNef.classIntersectionNumber_weilToLineBundleClassHom_nonneg`: a nef class
   meets every effective Weil divisor nonnegatively.
 * `LineBundleClass.IsNef.classIntersectionNumber_inv_mk_toInvertibleSheaf_nonneg`: a nef class
@@ -90,6 +92,17 @@ theorem classIntersectionNumber_weilToLineBundleClassHom_nonneg
       (Scheme.CartierDivisor.weilToLineBundleClassHom X D).toMul a := by
   rw [classIntersectionNumber_weilToLineBundleClassHom_left k hdim]
   exact Finsupp.sum_nonneg fun η hη ↦ mul_nonneg (hD η) (ha η hη)
+
+/-- **Prime divisors off an effective divisor.** On an integral projective scheme of dimension at
+most two over `k` with factorial local rings, an effective Weil divisor `D` meets every prime
+divisor `C` that is not one of its components nonnegatively: `D · C ≥ 0`. -/
+theorem classIntersectionNumber_weilToLineBundleClassHom_primeDivisorClass_nonneg
+    (hdim : topologicalKrullDim X ≤ 2) {D : SchemeWeilDivisor X} (hD : 0 ≤ D)
+    {η : CodimensionOnePoint X} (hη : η ∉ D.support) :
+    0 ≤ classIntersectionNumber k X (Scheme.CartierDivisor.weilToLineBundleClassHom X D).toMul
+      (LineBundleClass.primeDivisorClass η) :=
+  classIntersectionNumber_weilToLineBundleClassHom_nonneg k hdim hD fun _ hη' ↦
+    classIntersectionNumber_primeDivisorClass_nonneg_of_ne k hdim (ne_of_mem_of_not_mem hη' hη)
 
 /-- An effective Cartier divisor `D` is the class of the effective Weil divisor
 `D.toWeilDivisor`, so a class meeting every prime divisor nonnegatively meets `D` nonnegatively. -/
@@ -162,10 +175,8 @@ theorem isNef_weilToLineBundleClassHom_iff (hX : topologicalKrullDim X = 2)
   refine ⟨fun h η _ ↦ h η, fun h η ↦ ?_⟩
   by_cases hη : η ∈ D.support
   · exact h η hη
-  · -- A prime divisor outside the support meets every component of `D` nonnegatively.
-    rw [classIntersectionNumber_comm]
-    exact classIntersectionNumber_weilToLineBundleClassHom_nonneg k hX.le hD fun η' hη' ↦
-      classIntersectionNumber_primeDivisorClass_nonneg_of_ne k hX.le (ne_of_mem_of_not_mem hη' hη)
+  · rw [classIntersectionNumber_comm]
+    exact classIntersectionNumber_weilToLineBundleClassHom_primeDivisorClass_nonneg k hX.le hD hη
 
 /-- **Nef prime divisors.** On an integral projective scheme of dimension two over `k` with
 factorial local rings, the class of a prime divisor `C` is nef exactly when `C · C ≥ 0`. -/

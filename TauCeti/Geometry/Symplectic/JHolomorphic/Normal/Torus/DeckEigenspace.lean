@@ -60,9 +60,10 @@ by `e` carries `D'₊` to the part of `D` on the `-1`-eigenspaces
 On the double cover, with `e` the phase frame of a lift of `ι`, the `1`-eigenspaces consist of the
 sections and forms pulled back from `C`, and `D'` is the pullback of the operator on `C` twisted by
 `ι` in its phase frame. The comparison of `D₊` with `D` on `C`, and of `D'₊` with the twisted
-operator on `C`, through the pullback along the covering map, is not made here; with it, the sign
-of the normal operator of the double cover is the product of the untwisted and the `ι`-twisted
-signs of `C`.
+operator on `C`, through the pullback along the covering map, is made in
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DoubleCover`: there the sign of the normal
+operator of the double cover is the product of the untwisted and the `ι`-twisted signs of `C`
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker`).
 
 ## Main definitions
 
@@ -233,6 +234,7 @@ complex-linear realization of `∂bar + ν`
 (`TauCeti.IsComplexLinearMap.restrictEigenspaceOneDetLineSign`). On the double cover of a torus,
 with `τ_a` the deck transformation, `D₊` is the part of `D` on the sections and forms invariant
 under the deck transformation. -/
+@[expose]
 def torusDeckDetLineSign (ha : a + a = 0) (hνa : ∀ x, ν (a + x) = ν x)
     (hμa : ∀ x, μ (a + x) = μ x) (hp : 1 < p) (hp_top : p ≠ ⊤) : SignType :=
   (isComplexLinearMap_torusCauchyRiemannSobolevL A hν p).restrictEigenspaceOneDetLineSign
@@ -328,8 +330,8 @@ theorem detLineSign_torusCanonicalDetLineOrientation_eq_mul (ha : a + a = 0)
       hν' hμ' hp_top)
     (compDiffeomorphL_constVAdd_comp_torusFrameSobolevEquiv A p he he₀ hea)
     (torusZeroOneTranslateL_comp_torusFrameZeroOneEquiv A p he he₀ hea)
-    (torusFrameSobolevEquiv_almostComplexStructure he he₀ hp_top)
-    (torusFrameZeroOneEquiv_almostComplexStructure he he₀ hp_top)
+    (torusFrameSobolevEquiv_almostComplexStructure he he₀)
+    (torusFrameZeroOneEquiv_almostComplexStructure he he₀)
     (torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv A hν contMDiff_const hν's
       contMDiff_const he he₀ hν' (fun x ↦ by rw [zero_mul, zero_div]) hp_top)
     (torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv A hν hμ hν's hμ's he he₀ hν' hμ'

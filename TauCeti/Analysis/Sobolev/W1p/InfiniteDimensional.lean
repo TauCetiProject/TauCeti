@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.ContDiff.Operations

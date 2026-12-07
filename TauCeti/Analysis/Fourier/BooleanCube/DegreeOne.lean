@@ -20,6 +20,8 @@ on the noise stability of functions of mean zero, reduce to this classification.
 
 ## Main results
 
+* `TauCeti.walshCoeff_sum_mul_walsh_singleton_add_eq_zero`: a constant plus a combination of the
+  coordinate functions has degree at most one.
 * `TauCeti.forall_walshCoeff_eq_zero_iff_exists_eq_walsh`: a sign-valued function has degree at
   most one if and only if it is `walsh S` or `-walsh S` for a set `S` with `#S ≤ 1`.
 
@@ -36,6 +38,21 @@ open Finset
 namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- A constant plus a combination of the coordinate functions `walsh {i}` has degree at most one:
+its Walsh coefficients vanish at every set with at least two elements. -/
+theorem walshCoeff_sum_mul_walsh_singleton_add_eq_zero (a : ι → ℝ) (c : ℝ) {S : Finset ι}
+    (hS : 1 < #S) : walshCoeff (fun x ↦ ∑ i, a i * walsh {i} x + c) S = 0 := by
+  have hf : (fun x ↦ ∑ i, a i * walsh {i} x + c) = (∑ i, a i • walsh {i}) + fun _ ↦ c := by
+    ext x
+    simp
+  have hS₀ : S ≠ ∅ := by
+    rintro rfl
+    simp at hS
+  have hS₁ (i : ι) : S ≠ {i} := by
+    rintro rfl
+    simp at hS
+  simp [hf, walshCoeff_sum, hS₀, hS₁]
 
 /-- For a sign-valued function of degree at most one, the Walsh coefficient at a singleton is
 `0` or has square `1`. -/

@@ -416,6 +416,36 @@ end TauCeti
 
 namespace Matrix.PosDef
 
+/-- The principal block of a positive definite matrix along an injective map is invertible. -/
+theorem isUnit_det_submatrix {ι m K : Type*} [Fintype m] [DecidableEq m] [Field K]
+    [PartialOrder K] [StarRing K] {M : Matrix ι ι K} (hM : M.PosDef) {e : m → ι}
+    (he : Function.Injective e) : IsUnit (M.submatrix e e).det :=
+  (isUnit_iff_isUnit_det _).mp (hM.submatrix he).isUnit
+
+/-- On an index type covered by two indices, an entry of the inverse of a positive definite
+matrix vanishes exactly when the corresponding entry does. This also covers coinciding indices,
+when both diagonal entries are positive. -/
+theorem inv_apply_eq_zero_iff_of_eq_or_eq {ι K : Type*} [Fintype ι] [DecidableEq ι]
+    [Field K] [PartialOrder K] [StarRing K] {Q : Matrix ι ι K} (hQ : Q.PosDef)
+    (i j : ι) (hι : ∀ k, k = i ∨ k = j) : Q⁻¹ i j = 0 ↔ Q i j = 0 := by
+  by_cases hij : i = j
+  · subst j
+    exact iff_of_false hQ.inv.diag_pos.ne' hQ.diag_pos.ne'
+  have hrow : Q i i * Q⁻¹ i j + Q i j * Q⁻¹ j j = 0 := by
+    have h := congrArg (fun M : Matrix ι ι K ↦ M i j)
+      (mul_nonsing_inv Q ((isUnit_iff_isUnit_det Q).mp hQ.isUnit))
+    rw [Matrix.mul_apply, Finset.sum_eq_add i j hij (fun k _ hk ↦ ?_)
+      (by simp) (by simp), one_apply_ne hij] at h
+    · exact h
+    · exact False.elim ((hι k).elim hk.1 hk.2)
+  constructor
+  · intro h0
+    rw [h0, mul_zero, zero_add] at hrow
+    exact (mul_eq_zero.1 hrow).resolve_right hQ.inv.diag_pos.ne'
+  · intro h0
+    rw [h0, zero_mul, add_zero] at hrow
+    exact (mul_eq_zero.1 hrow).resolve_left hQ.diag_pos.ne'
+
 section TrivialStar
 
 variable {B K : Type*} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] [StarRing K]

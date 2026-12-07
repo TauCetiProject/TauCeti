@@ -7,7 +7,7 @@ module
 
 public import TauCeti.InformationTheory.CondExpPartitionEntropy.SupInformation.Basic
 public import TauCeti.InformationTheory.PartitionEntropy
-import TauCeti.Analysis.SpecialFunctions.Exp.ENNRealGeometric
+import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Geometric
 import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 import TauCeti.Probability.Martingale.MaximalInequality.Indicator
 

@@ -17,8 +17,9 @@ import TauCeti.Analysis.Convex.EffectiveDomain
 When the extended-real conjugate is finite everywhere, its real representative is convex.
 It is continuous on a Baire real inner product space. On a proper real inner product space,
 upper semicontinuity of the original function implies superlinear growth of its finite conjugate.
-Superlinear growth of the Lagrangian makes the Hopf–Lax objective coercive at positive times for
-Lipschitz initial data. The half squared norm is its own Legendre transform.
+A bound on the original function over the closed ball of radius `K` bounds its transform below
+by `K ‖q‖` up to a constant; this is the growth that keeps the Hopf–Lax formula finite for
+`K`-Lipschitz initial data. The half squared norm is its own Legendre transform.
 
 Attainment for lower semicontinuous superlinear functions on proper spaces is in
 `TauCeti.Analysis.Convex.Superlinear`. Involution for lower semicontinuous convex functions
@@ -71,6 +72,26 @@ theorem continuous_legendreTransformToReal [BaireSpace E]
   exact continuousOn_univ.1 (hcont.mp
     ⟨q, mem_univ _, (n : ℝ), mem_interior_iff_mem_nhds.1 hq⟩)
 
+/-- If `H ≤ M` on the closed ball of radius `K ≥ 0`, the real Legendre transform grows at least
+with slope `K` wherever the conjugate is finite: `K ‖q‖ - M ≤ L q`. -/
+theorem mul_norm_sub_le_legendreTransformToReal {K M : ℝ} (hK : 0 ≤ K)
+    (hH : ∀ p, ‖p‖ ≤ K → H p ≤ M) {q : E}
+    (hq : fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q ≠ ⊤) :
+    K * ‖q‖ - M ≤ legendreTransformToReal H q := by
+  rcases eq_or_ne q 0 with rfl | hq0
+  · have h0 := inner_le_add_legendreTransformToReal hq 0
+    rw [inner_zero_left] at h0
+    rw [norm_zero, mul_zero]
+    linarith [hH 0 (by rwa [norm_zero])]
+  -- Test the conjugate against the point of norm `K` in the direction of `q`.
+  have hn : 0 < ‖q‖ := norm_pos_iff.2 hq0
+  have hp : ‖(K / ‖q‖) • q‖ = K := by
+    rw [norm_smul, Real.norm_of_nonneg (div_nonneg hK hn.le), div_mul_cancel₀ _ hn.ne']
+  have hinner : ⟪(K / ‖q‖) • q, q⟫_ℝ = K * ‖q‖ := by
+    rw [real_inner_smul_left, real_inner_self_eq_norm_sq]
+    field_simp
+  linarith [inner_le_add_legendreTransformToReal hq ((K / ‖q‖) • q), hH _ hp.le]
+
 /-- On a proper space the finite conjugate of an upper semicontinuous function is superlinear. -/
 theorem _root_.UpperSemicontinuous.tendsto_legendreTransformToReal_div_norm_cocompact_atTop
     [ProperSpace E]
@@ -87,16 +108,8 @@ theorem _root_.UpperSemicontinuous.tendsto_legendreTransformToReal_div_norm_coco
     (isCompact_closedBall (0 : E) R)
   filter_upwards [tendsto_norm_cocompact_atTop.eventually_ge_atTop (max 1 C)] with q hq
   have hn : 0 < ‖q‖ := zero_lt_one.trans_le ((le_max_left 1 C).trans hq)
-  let p : E := (R / ‖q‖) • q
-  have hp : ‖p‖ = R := by
-    simpa only [p, div_eq_mul_inv, RCLike.ofReal_real_eq_id, id_eq] using
-      norm_smul_inv_norm' (𝕜 := ℝ) hR (norm_pos_iff.1 hn)
-  have hHp : H p ≤ C := hC ⟨p, mem_closedBall_zero_iff.2 hp.le, rfl⟩
-  have hinner : ⟪p, q⟫_ℝ = R * ‖q‖ := by
-    dsimp only [p]
-    rw [real_inner_smul_self_left, ← mul_assoc, div_mul_cancel₀ _ hn.ne']
-  have hFenchel := inner_le_add_legendreTransformToReal (hfin q) p
-  rw [hinner] at hFenchel
+  have hFenchel := mul_norm_sub_le_legendreTransformToReal hR
+    (fun p hp ↦ hC ⟨p, mem_closedBall_zero_iff.2 hp, rfl⟩) (hfin q)
   apply (le_div_iff₀ hn).2
   have hCq : C ≤ ‖q‖ := (le_max_right 1 C).trans hq
   linarith [mul_le_mul_of_nonneg_right hAR (norm_nonneg q)]

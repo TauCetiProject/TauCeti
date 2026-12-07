@@ -7,7 +7,7 @@ module
 
 public import TauCeti.ModelTheory.Infinitary.EM.Template
 public import TauCeti.ModelTheory.Infinitary.Fragment
-public import TauCeti.ModelTheory.Infinitary.SubstBounds
+public import TauCeti.ModelTheory.Infinitary.Subst.Bounds
 
 import Mathlib.Data.Finset.Sort
 

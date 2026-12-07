@@ -73,6 +73,8 @@ particular never `⊥`.
 * `TauCeti.klDiv_eq_boltzmannEntropy_add_sub`: `klDiv μ m = Ent_m(μ) + m(X) - μ(X)` for finite
   measures.
 * `TauCeti.boltzmannEntropy_eq_potentialEnergy_llr`: for `μ ≪ m`, the entropy is `∫ log ρ dμ`.
+* `TauCeti.boltzmannEntropy_smul_left`: rescaling the reference by `c` shifts the entropy by
+  `-μ(X) log c`.
 * `TauCeti.boltzmannEntropy_tilted`, `TauCeti.klDiv_tilted_eq_boltzmannEntropy`: change of
   reference to a Gibbs measure.
 * `TauCeti.boltzmannEntropy_ne_bot_of_integrable_exp`: the entropy is not `⊥` when some `exp f`
@@ -382,6 +384,28 @@ theorem boltzmannEntropy_eq_potentialEnergy_llr [SigmaFinite μ] [SigmaFinite m]
   · rw [potentialEnergy_eq_top_iff.2 hA, potentialEnergy_eq_top_iff.2 (hpos.trans hA)]
   rw [potentialEnergy_of_lintegral_ne_top hA, potentialEnergy_of_lintegral_ne_top (hpos ▸ hA),
     hpos, hneg]
+
+/-- **Rescaling the reference measure.** For a positive finite constant `c`, a σ-finite reference
+`m` and a finite measure `μ`, `Ent_{c • m}(μ) = Ent_m(μ) - μ(X) log c`, including the infinite
+values. -/
+theorem boltzmannEntropy_smul_left [SigmaFinite m] [IsFiniteMeasure μ] {c : ℝ≥0∞} (hc : c ≠ 0)
+    (hc_top : c ≠ ∞) :
+    boltzmannEntropy (c • m) μ =
+      boltzmannEntropy m μ - ((μ.real univ * Real.log c.toReal : ℝ) : EReal) := by
+  have : SigmaFinite (c • m) := by
+    rw [← ENNReal.coe_toNNReal hc_top, Measure.coe_nnreal_smul]
+    infer_instance
+  by_cases hac : μ ≪ m
+  swap
+  · have hac' : ¬ μ ≪ c • m := fun h ↦ hac (h.trans Measure.smul_absolutelyContinuous)
+    rw [boltzmannEntropy_of_not_absolutelyContinuous hac,
+      boltzmannEntropy_of_not_absolutelyContinuous hac', EReal.top_sub_coe]
+  have hac' : μ ≪ c • m := hac.trans (Measure.absolutelyContinuous_smul hc)
+  rw [boltzmannEntropy_eq_potentialEnergy_llr hac', boltzmannEntropy_eq_potentialEnergy_llr hac,
+    potentialEnergy_congr_ae (llr_smul_right hac c hc hc_top)]
+  simp_rw [sub_eq_add_neg]
+  rw [potentialEnergy_add_of_integrable (measurable_llr μ m).aestronglyMeasurable
+    (integrable_const _), integral_const, smul_eq_mul, mul_neg, EReal.coe_neg]
 
 /-- **Change of reference for the Boltzmann entropy.** If `exp f` is integrable against `m`, so
 that the tilted measure `m.tilted f = Z⁻¹ exp(f) m` with `Z = ∫ exp f dm` is a finite reference
