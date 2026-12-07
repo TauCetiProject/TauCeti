@@ -207,6 +207,16 @@ theorem mem_finiteLattice_one_iff (y : ι → E) :
     (algebraMap E 𝔸ᶠ[E] ∘ y) ∈ V.finiteLattice 1 ↔ y ∈ V.lattice := by
   simp only [mem_finiteLattice_iff, mem_lattice_iff, OneMemClass.coe_one, mul_one]
 
+/-- The hermitian pairing of two vectors in the lattice of a framed hermitian space is an
+algebraic integer. -/
+theorem isIntegral_star_dotProduct_gram_mulVec {y y' : ι → E} (hy : y ∈ V.lattice)
+    (hy' : y' ∈ V.lattice) : IsIntegral ℤ (star y' ⬝ᵥ V.gram *ᵥ y) := by
+  have h := V.finiteForm_mem_integralAdeles 1
+    ((V.mem_finiteLattice_one_iff y').2 hy') ((V.mem_finiteLattice_one_iff y).2 hy)
+  rw [finiteForm_algebraMap, FiniteAdeleRing.algebraMap_mem_integralAdeles_iff] at h
+  obtain ⟨a, ha⟩ := h
+  exact ha ▸ a.isIntegral_coe
+
 /-- **The point lattices are compact**: the lattice of `g` is the image of the compact set `Ôⁿ`
 under the moved frame `x_f g`. -/
 theorem isCompact_finiteLattice (g : finiteAdelicUnitaryGroup E ι) :

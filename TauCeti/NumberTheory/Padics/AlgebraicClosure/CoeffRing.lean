@@ -24,7 +24,7 @@ import TauCeti.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.NumberTheory.Padics.NormedAlgebra
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.Topology.Algebra.Valued.Integer
 
 /-!

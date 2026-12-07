@@ -40,6 +40,7 @@ subgroup-valued definition of the derived series cannot be compared pointwise in
 
 * `MulEquiv.isSolvable_congr`: isomorphic groups are solvable together.
 * `TauCeti.isSolvable_prod_iff`: `G × H` is solvable if and only if both `G` and `H` are.
+* `Pi.isSolvable`: a product of finitely many solvable groups is solvable.
 * `Group.IsSolvable.exists_normal_index_prime`: a nontrivial finite solvable group has a normal
   subgroup of prime index.
 * `Subgroup.exists_normal_le_index_prime`: a proper normal subgroup with finite solvable
@@ -88,6 +89,18 @@ theorem isSolvable_prod_iff {G H : Type*} [Group G] [Group H] :
   ⟨fun _ ↦ ⟨Group.isSolvable_of_surjective (f := MonoidHom.fst G H) fun x ↦ ⟨(x, 1), rfl⟩,
       Group.isSolvable_of_surjective (f := MonoidHom.snd G H) fun x ↦ ⟨(1, x), rfl⟩⟩,
     fun ⟨_, _⟩ ↦ inferInstance⟩
+
+/-- A product of finitely many solvable groups is solvable: its derived series is bounded, in
+each coordinate, by the derived series of the factor. -/
+instance _root_.Pi.isSolvable {ι : Type*} [Finite ι] {G : ι → Type*} [∀ i, Group (G i)]
+    [∀ i, Group.IsSolvable (G i)] : Group.IsSolvable (∀ i, G i) := by
+  cases nonempty_fintype ι
+  choose n hn using fun i ↦ (‹∀ i, Group.IsSolvable (G i)› i).solvable
+  refine ⟨⟨Finset.univ.sup n, eq_bot_iff.mpr fun x hx ↦ Subgroup.mem_bot.mpr (funext fun i ↦ ?_)⟩⟩
+  have hi := Subgroup.map_derivedSeries_le_derivedSeries (Pi.evalMonoidHom G i) (Finset.univ.sup n)
+    (Subgroup.mem_map_of_mem _ hx)
+  rw [Pi.one_apply, ← Subgroup.mem_bot, ← hn i]
+  exact Subgroup.derivedSeries_antitone _ (Finset.le_sup (Finset.mem_univ i)) hi
 
 /-- A nontrivial finite solvable group has a normal subgroup of prime index. It is the first step of
 a composition series with cyclic factors of prime order, and is what an induction on the order of a

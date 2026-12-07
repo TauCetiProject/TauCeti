@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import Mathlib.Analysis.Normed.Group.Tannery
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.Analysis.Sobolev.Trace.Reflection.HalfSpace
-import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 
 /-!
 # Seeley's extension of smooth functions across a half-space boundary
@@ -34,7 +34,8 @@ cutoff makes the series converge with all its derivatives. Unlike the finite ref
 `TauCeti.HalfSpaceExtension.halfSpaceReflection`, which preserve `Cⁿ` regularity only for bounded
 `n`, one operator works for every order at once: it sends `Cⁿ` inputs to `Cⁿ` functions for every
 `n : ℕ∞` (`TauCeti.HalfSpaceExtension.contDiff_seeleyExtension`). The extension depends only on
-the values of `f` on the closed half-space, and it is linear on the inputs continuous there.
+the values of `f` on the closed half-space, and it is linear: at each negative time only finitely
+many terms of the series are nonzero.
 
 The coefficients are Seeley's `aₖ = ∏_{j ≠ k} (1 + 2ʲ) / (2ʲ - 2ᵏ)`. For finitely many nodes
 `2⁰, …, 2ᴺ` the products over `j ≤ N` are the Lagrange weights which evaluate an interpolating
@@ -501,18 +502,38 @@ private theorem summable_seeleyCoeff_smul_seeleyCutoff [CompleteSpace F] {f : �
   gcongr
   exact hC.self_of_nhds hz k
 
-/-- For inputs continuous on the closed upper half-space, the extension is additive. -/
-theorem seeleyExtension_add [CompleteSpace F] {f g : ℝ × E → F}
-    (hf : ContinuousOn f (upperHalfSpace E)) (hg : ContinuousOn g (upperHalfSpace E)) :
+/-- At a point of the open lower half-space only finitely many terms of the series defining the
+extension are nonzero, so it is summable for every input. -/
+private theorem summable_seeleyCoeff_smul_of_neg (f : ℝ × E → F) {z : ℝ × E} (hz : z.1 < 0) :
+    Summable fun k ↦
+      seeleyCoeff k • Real.smoothTransition (2 + 2 ^ k * z.1) • f (timeScale (-2 ^ k) z) := by
+  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (2 / -z.1) one_lt_two
+  refine summable_of_ne_finset_zero (s := Finset.range N) fun k hk ↦ ?_
+  have hkN : N ≤ k := by simpa using hk
+  have h2 : 2 < 2 ^ k * -z.1 :=
+    (div_lt_iff₀ (neg_pos.2 hz)).1 (hN.trans_le (pow_le_pow_right₀ one_le_two hkN))
+  rw [Real.smoothTransition.zero_of_nonpos (by linarith), zero_smul, smul_zero]
+
+/-- The extension is additive. -/
+theorem seeleyExtension_add (f g : ℝ × E → F) :
     seeleyExtension (f + g) = seeleyExtension f + seeleyExtension g := by
   funext x
   by_cases hx : 0 ≤ x.1
   · simp only [seeleyExtension_of_nonneg _ hx, Pi.add_apply]
   · have hneg : x.1 < 0 := lt_of_not_ge hx
     simp only [seeleyExtension_of_neg _ hneg, Pi.add_apply]
-    rw [← (summable_seeleyCoeff_smul_seeleyCutoff hf hneg.le).tsum_add
-      (summable_seeleyCoeff_smul_seeleyCutoff hg hneg.le)]
+    rw [← (summable_seeleyCoeff_smul_of_neg f hneg).tsum_add
+      (summable_seeleyCoeff_smul_of_neg g hneg)]
     exact tsum_congr fun k ↦ by simp only [smul_add]
+
+/-- Seeley extension commutes with negation. -/
+theorem seeleyExtension_neg (f : ℝ × E → F) : seeleyExtension (-f) = -seeleyExtension f := by
+  rw [← neg_one_smul ℝ f, seeleyExtension_smul, neg_one_smul]
+
+/-- Seeley extension commutes with subtraction. -/
+theorem seeleyExtension_sub (f g : ℝ × E → F) :
+    seeleyExtension (f - g) = seeleyExtension f - seeleyExtension g := by
+  rw [sub_eq_add_neg, seeleyExtension_add, seeleyExtension_neg, ← sub_eq_add_neg]
 
 /-- **Seeley's reflection of a Taylor series.** Let `g` have a Taylor series `p` up to order `n` on
 the closed upper half-space whose coefficients vanish at normal coordinates `t > 2`. If the
@@ -668,6 +689,21 @@ theorem norm_iteratedFDeriv_seeleyExtension_le_of_neg [CompleteSpace F] {n : ℕ
   exact hC _ (timeScale_neg_two_pow_mem_upperHalfSpace k hx.le)
 
 open Metric in
+/-- A bump supported inside an open set gives an ambient Seeley extension of the local half-space
+input on the bump's inner ball. -/
+theorem contDiff_seeleyExtension_contDiffBump_smul_eqOn_upperHalfSpace
+    [HasContDiffBump (ℝ × E)] [CompleteSpace F] {n : ℕ∞}
+    {f : ℝ × E → F} {a : ℝ × E} {U : Set (ℝ × E)} (χ : ContDiffBump a)
+    (hU : IsOpen U) (hχU : tsupport χ ⊆ U)
+    (hf : ContDiffOn ℝ n f (upperHalfSpace E ∩ U)) :
+    ContDiff ℝ n (seeleyExtension fun x ↦ χ x • f x) ∧
+      EqOn (seeleyExtension fun x ↦ χ x • f x) f (upperHalfSpace E ∩ ball a χ.rIn) := by
+  refine ⟨contDiff_seeleyExtension
+    (contDiffOn_smul_of_tsupport_subset χ.contDiff.contDiffOn hf hU hχU), fun x hx ↦ ?_⟩
+  rw [seeleyExtension_eqOn_upperHalfSpace _ hx.1,
+    χ.one_of_mem_closedBall (ball_subset_closedBall hx.2), one_smul]
+
+open Metric in
 /-- **Local Seeley extension.** A function `Cⁿ` on the part of a neighbourhood `s` of `a` in the
 closed upper half-space agrees, on the half-space near `a`, with a function `Cⁿ` on the whole space:
 cut it off by a bump function supported near `a`, which makes it `Cⁿ` on the whole closed
@@ -679,22 +715,12 @@ theorem exists_contDiff_eqOn_upperHalfSpace [FiniteDimensional ℝ E] [CompleteS
       ContDiff ℝ n g ∧ EqOn g f (ball a r ∩ upperHalfSpace E) := by
   obtain ⟨R, hR, hRs⟩ := nhds_basis_ball.mem_iff.mp hs
   let χ : ContDiffBump a := ⟨R / 4, R / 2, by positivity, by linarith⟩
-  have hg : ContDiffOn ℝ n (fun y ↦ χ y • f y) (upperHalfSpace E) := by
-    refine contDiffOn_of_locally_contDiffOn fun y _ ↦ ?_
-    by_cases hy : y ∈ ball a R
-    · refine ⟨ball a R, isOpen_ball, hy, ?_⟩
-      exact χ.contDiff.contDiffOn.smul (hf.mono fun z hz ↦ ⟨hRs hz.2, hz.1⟩)
-    · -- Outside the ball of radius `R` the cut-off function vanishes near `y`.
-      have hy' : y ∉ closedBall a (R / 2) := fun h ↦
-        hy (closedBall_subset_ball (by linarith) h)
-      refine ⟨(closedBall a (R / 2))ᶜ, isClosed_closedBall.isOpen_compl, hy', ?_⟩
-      refine (contDiffOn_const (c := (0 : F))).congr fun z hz ↦ ?_
-      have hz' : R / 2 < dist z a := by simpa [mem_closedBall] using hz.2
-      rw [χ.zero_of_le_dist hz'.le, zero_smul]
-  refine ⟨seeleyExtension fun y ↦ χ y • f y, R / 4, by positivity,
-    (ball_subset_ball (by linarith)).trans hRs, contDiff_seeleyExtension hg, fun y hy ↦ ?_⟩
-  rw [seeleyExtension_eqOn_upperHalfSpace _ hy.2,
-    χ.one_of_mem_closedBall (ball_subset_closedBall hy.1), one_smul]
+  have hχU : tsupport χ ⊆ ball a R :=
+    χ.tsupport_eq.subset.trans (closedBall_subset_ball (by dsimp [χ]; linarith))
+  obtain ⟨hCD, hEq⟩ := contDiff_seeleyExtension_contDiffBump_smul_eqOn_upperHalfSpace χ
+    isOpen_ball hχU (hf.mono fun z hz ↦ ⟨hRs hz.2, hz.1⟩)
+  exact ⟨seeleyExtension fun y ↦ χ y • f y, R / 4, by positivity,
+    (ball_subset_ball (by linarith)).trans hRs, hCD, fun y hy ↦ hEq ⟨hy.2, hy.1⟩⟩
 
 /-! ### Extension from closed half-spaces and slabs -/
 

@@ -54,6 +54,10 @@ commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
 * `Module.End.locallyNilpotentExp_symm`: the inverse is the exponential of `-f`.
 * `Module.End.map_locallyNilpotentExp`: an additive map intertwining two locally nilpotent
   endomorphisms intertwines their exponentials.
+* `Module.End.locallyNilpotentExp_add_of_commute`: the exponential of a sum of commuting locally
+  nilpotent endomorphisms is the composite of their exponentials.
+* `Module.End.locallyNilpotentExp_lsmul_add_smul`: for `t` acting locally nilpotently,
+  `e^{(y + z) t} = e^{y t} e^{z t}`.
 * `Module.End.locallyNilpotentExp_eq_exp`: for nilpotent `f` the exponential is
   `IsNilpotent.exp f`.
 * `Module.End.map_exp`: an additive map intertwining two nilpotent endomorphisms intertwines
@@ -78,32 +82,9 @@ variable {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M] [Module ℚ M]
 
 variable (hf : ∀ x, ∃ n, (f ^ n) x = 0)
 
-/-- The exponential series of `f` at `x`, truncated at some power of `f` that kills `x`. -/
-private noncomputable def expFun (x : M) : M :=
-  ∑ i ∈ range (hf x).choose, (i.factorial : ℚ)⁻¹ • (f ^ i) x
-
-private theorem expFun_eq_sum {x : M} {k : ℕ} (hk : (f ^ k) x = 0) :
-    expFun f hf x = ∑ i ∈ range k, (i.factorial : ℚ)⁻¹ • (f ^ i) x := by
-  rw [expFun, ← sum_range_smul_pow_apply_eq_of_le f _ (hf x).choose_spec (le_max_left _ k),
-    sum_range_smul_pow_apply_eq_of_le f _ hk (le_max_right _ k)]
-
-/-- The truncated exponential series is `R`-linear. -/
-private noncomputable def expLinearMap : M →ₗ[R] M where
-  toFun := expFun f hf
-  map_add' x y := by
-    obtain ⟨k, hx⟩ := hf x
-    obtain ⟨l, hy⟩ := hf y
-    have hx' := pow_map_zero_of_le (le_max_left k l) hx
-    have hy' := pow_map_zero_of_le (le_max_right k l) hy
-    have hxy : (f ^ max k l) (x + y) = 0 := by rw [map_add, hx', hy', add_zero]
-    rw [expFun_eq_sum f hf hx', expFun_eq_sum f hf hy', expFun_eq_sum f hf hxy,
-      ← sum_add_distrib]
-    simp only [map_add, smul_add]
-  map_smul' c x := by
-    obtain ⟨k, hx⟩ := hf x
-    have hcx : (f ^ k) (c • x) = 0 := by rw [map_smul, hx, smul_zero]
-    rw [expFun_eq_sum f hf hx, expFun_eq_sum f hf hcx, RingHom.id_apply, smul_sum]
-    exact sum_congr rfl fun i _ ↦ by rw [map_smul, smul_comm]
+/-- The truncated exponential series `∑ (fⁱ x) / i!`, as a linear map. -/
+private noncomputable abbrev expLinearMap : M →ₗ[R] M :=
+  locallyNilpotentSeries f hf fun i ↦ (i.factorial : ℚ)⁻¹
 
 /-- Viewing `f` as a `ℚ`-linear map does not change its values. -/
 private theorem toRatLinearMap_apply (v : M) : f.toAddMonoidHom.toRatLinearMap v = f v := by
@@ -115,46 +96,49 @@ private theorem toRatLinearMap_pow_apply (n : ℕ) (v : M) :
   rw [_root_.pow_apply_eq_iterate, _root_.pow_apply_eq_iterate, AddMonoidHom.coe_toRatLinearMap,
     LinearMap.toAddMonoidHom_coe]
 
+/-- The kernel of `f ^ n`, viewed as a `ℚ`-linear map, consists of the vectors killed by
+`f ^ n`. -/
+private theorem mem_ker_toRatLinearMap_pow_iff {n : ℕ} {x : M} :
+    x ∈ LinearMap.ker (f.toAddMonoidHom.toRatLinearMap ^ n) ↔ (f ^ n) x = 0 := by
+  rw [LinearMap.mem_ker, toRatLinearMap_pow_apply]
+
 /-- On an `f`-stable `ℚ`-subspace `V` on which `f` is nilpotent, the exponential series of `f` at
 a vector of `V` is Mathlib's `IsNilpotent.exp` of the restriction of `f` to `V`. -/
 private theorem coe_exp_restrict_apply {V : Submodule ℚ M}
     (hV : ∀ v ∈ V, f.toAddMonoidHom.toRatLinearMap v ∈ V) {n : ℕ}
     (hn : f.toAddMonoidHom.toRatLinearMap.restrict hV ^ n = 0) (v : V) :
-    (IsNilpotent.exp (f.toAddMonoidHom.toRatLinearMap.restrict hV) v : M) = expFun f hf v := by
+    (IsNilpotent.exp (f.toAddMonoidHom.toRatLinearMap.restrict hV) v : M) =
+      expLinearMap f hf v := by
   have hpow (i : ℕ) :
       ((f.toAddMonoidHom.toRatLinearMap.restrict hV ^ i) v : M) = (f ^ i) v := by
     rw [Module.End.pow_restrict, LinearMap.coe_restrict_apply, toRatLinearMap_pow_apply]
   have hv : (f ^ n) v = 0 := by rw [← hpow, hn, LinearMap.zero_apply, Submodule.coe_zero]
-  rw [IsNilpotent.exp_eq_sum hn, expFun_eq_sum f hf hv, LinearMap.sum_apply, Submodule.coe_sum]
+  rw [IsNilpotent.exp_eq_sum hn, locallyNilpotentSeries_apply_eq_sum f hf _ hv,
+    LinearMap.sum_apply, Submodule.coe_sum]
   exact sum_congr rfl fun i _ ↦ by rw [LinearMap.smul_apply, Submodule.coe_smul, hpow]
 
 /-- The exponential series of `-f` inverts that of `f`. At a vector killed by `f ^ n`, this is
 Mathlib's `IsNilpotent.exp_neg_mul_exp_self` for the restriction of `f` to the `f`-stable
 `ℚ`-subspace `ker (f ^ n)`, where `f` is nilpotent. The endomorphism `-f` is passed as any `g`
 equal to it, so that both composites of the two series are instances. -/
-private theorem expFun_expFun_of_eq_neg {g : Module.End R M} (hfg : g = -f)
-    (hg : ∀ x, ∃ n, (g ^ n) x = 0) (x : M) : expFun g hg (expFun f hf x) = x := by
+private theorem expLinearMap_expLinearMap_of_eq_neg {g : Module.End R M} (hfg : g = -f)
+    (hg : ∀ x, ∃ n, (g ^ n) x = 0) (x : M) : expLinearMap g hg (expLinearMap f hf x) = x := by
   subst hfg
   obtain ⟨n, hn⟩ := hf x
   set V := LinearMap.ker (f.toAddMonoidHom.toRatLinearMap ^ n)
-  have hV : ∀ v ∈ V, f.toAddMonoidHom.toRatLinearMap v ∈ V := fun v hv ↦ by
-    rw [LinearMap.mem_ker, ← _root_.mul_apply_eq_comp, ← pow_succ, pow_succ',
-      _root_.mul_apply_eq_comp,
-      LinearMap.mem_ker.1 hv, map_zero]
+  have hV : ∀ v ∈ V, f.toAddMonoidHom.toRatLinearMap v ∈ V := fun _ hv ↦
+    apply_mem_ker_pow_of_commute (Commute.refl _) hv
   have hV' : ∀ v ∈ V, (-f).toAddMonoidHom.toRatLinearMap v ∈ V := fun v hv ↦ V.neg_mem (hV v hv)
   have hneg : (-f).toAddMonoidHom.toRatLinearMap.restrict hV' =
       -f.toAddMonoidHom.toRatLinearMap.restrict hV := by
     ext v
     simp only [LinearMap.coe_restrict_apply, LinearMap.neg_apply, Submodule.coe_neg,
       toRatLinearMap_apply]
-  have hnil : f.toAddMonoidHom.toRatLinearMap.restrict hV ^ n = 0 := by
-    ext v
-    rw [Module.End.pow_restrict, LinearMap.coe_restrict_apply, LinearMap.zero_apply,
-      Submodule.coe_zero]
-    exact v.property
+  have hnil : f.toAddMonoidHom.toRatLinearMap.restrict hV ^ n = 0 :=
+    restrict_pow_eq_zero_of_le_ker hV le_rfl
   have hnil' : (-f).toAddMonoidHom.toRatLinearMap.restrict hV' ^ n = 0 := by
     rw [hneg, neg_pow (R := Module.End ℚ V), hnil, mul_zero]
-  have hx : x ∈ V := by rwa [LinearMap.mem_ker, toRatLinearMap_pow_apply]
+  have hx : x ∈ V := (mem_ker_toRatLinearMap_pow_iff f).2 hn
   rw [← coe_exp_restrict_apply f hf hV hnil ⟨x, hx⟩, ← coe_exp_restrict_apply (-f) hg hV' hnil',
     hneg, ← _root_.mul_apply_eq_comp, IsNilpotent.exp_neg_mul_exp_self ⟨n, hnil⟩,
     _root_.one_apply_eq_self]
@@ -166,16 +150,17 @@ noncomputable def locallyNilpotentExp : M ≃ₗ[R] M :=
   LinearEquiv.ofLinearMap (expLinearMap f hf)
     (expLinearMap (-f) (by simpa only [neg_pow_apply_eq_zero_iff] using hf))
     (LinearMap.ext fun x ↦
-      expFun_expFun_of_eq_neg (-f) (by simpa only [neg_pow_apply_eq_zero_iff] using hf)
+      expLinearMap_expLinearMap_of_eq_neg (-f) (by simpa only [neg_pow_apply_eq_zero_iff] using hf)
         (neg_neg f).symm hf x)
     (LinearMap.ext fun x ↦
-      expFun_expFun_of_eq_neg f hf rfl (by simpa only [neg_pow_apply_eq_zero_iff] using hf) x)
+      expLinearMap_expLinearMap_of_eq_neg f hf rfl
+        (by simpa only [neg_pow_apply_eq_zero_iff] using hf) x)
 
 /-- **The exponential as a truncated series.** At a vector killed by `f ^ k`, the exponential of
 `f` is its exponential series truncated at length `k`. -/
 theorem locallyNilpotentExp_apply_eq_sum {x : M} {k : ℕ} (hk : (f ^ k) x = 0) :
     locallyNilpotentExp f hf x = ∑ i ∈ range k, (i.factorial : ℚ)⁻¹ • (f ^ i) x :=
-  expFun_eq_sum f hf hk
+  locallyNilpotentSeries_apply_eq_sum f hf _ hk
 
 /-- **The exponential on a nilpotent piece.** On an `f`-stable `ℚ`-subspace `V` on which `f` is
 nilpotent, the exponential of `f` at a vector of `V` is Mathlib's `IsNilpotent.exp` of the
@@ -191,7 +176,7 @@ theorem locallyNilpotentExp_apply_eq_exp_restrict {V : Submodule ℚ M}
 exponential of `f` is the exponential series of `-f` truncated at length `k`. -/
 theorem locallyNilpotentExp_symm_apply_eq_sum {x : M} {k : ℕ} (hk : (f ^ k) x = 0) :
     (locallyNilpotentExp f hf).symm x = ∑ i ∈ range k, (i.factorial : ℚ)⁻¹ • ((-f) ^ i) x :=
-  expFun_eq_sum (-f) (by simpa only [neg_pow_apply_eq_zero_iff] using hf)
+  locallyNilpotentSeries_apply_eq_sum (-f) (by simpa only [neg_pow_apply_eq_zero_iff] using hf) _
     ((neg_pow_apply_eq_zero_iff f k x).2 hk)
 
 /-- **The inverse of the exponential is the exponential of `-f`.** -/
@@ -218,6 +203,64 @@ theorem map_locallyNilpotentExp {S N F : Type*} [Semiring S] [AddCommGroup N] [M
     locallyNilpotentExp_apply_eq_sum f' hf' (k := k) (by rw [hpow, hk, map_zero]), map_sum]
   exact sum_congr rfl fun i _ ↦ by rw [hpow, map_rat_smul]
 
+/-- The exponential depends only on the endomorphism, not on the proof of its local nilpotence. -/
+theorem locallyNilpotentExp_congr {f' : Module.End R M} (hf' : ∀ x, ∃ n, (f' ^ n) x = 0)
+    (h : f = f') : locallyNilpotentExp f hf = locallyNilpotentExp f' hf' := by
+  subst h
+  rfl
+
+/-- **The exponential of zero is the identity.** -/
+@[simp]
+theorem locallyNilpotentExp_zero (h : ∀ x, ∃ n, ((0 : Module.End R M) ^ n) x = 0) :
+    locallyNilpotentExp (0 : Module.End R M) h = LinearEquiv.refl R M := by
+  ext x
+  rw [locallyNilpotentExp_apply_eq_sum _ h (k := 1) (by simp)]
+  simp
+
+/-- **The exponential of a sum of commuting endomorphisms.** If `f` and `g` are commuting
+locally nilpotent endomorphisms, the exponential of `f + g` is the composite of the exponentials
+of `f` and `g`. -/
+theorem locallyNilpotentExp_add_of_commute {g : Module.End R M} (hfg : Commute f g)
+    (hg : ∀ x, ∃ n, (g ^ n) x = 0) (x : M) :
+    locallyNilpotentExp (f + g) (exists_pow_add_apply_eq_zero_of_commute hfg hf hg) x =
+      locallyNilpotentExp f hf (locallyNilpotentExp g hg x) := by
+  -- At a vector `x` killed by `f ^ k` and `g ^ m`, this is Mathlib's
+  -- `IsNilpotent.exp_add_of_commute` for the restrictions of `f` and `g` to the `ℚ`-subspace
+  -- `ker (f ^ k) ⊓ ker (g ^ m)`, which both preserve and on which both are nilpotent.
+  obtain ⟨k, hk⟩ := hf x
+  obtain ⟨m, hm⟩ := hg x
+  set F := f.toAddMonoidHom.toRatLinearMap
+  set G := g.toAddMonoidHom.toRatLinearMap
+  have hFG : Commute F G := LinearMap.ext fun v ↦ by
+    simpa [F, G] using LinearMap.congr_fun hfg.eq v
+  set V := LinearMap.ker (F ^ k) ⊓ LinearMap.ker (G ^ m)
+  have hVF : ∀ v ∈ V, F v ∈ V := fun _ ↦
+    apply_mem_ker_pow_inf_ker_pow_of_commute (Commute.refl F) hFG.symm
+  have hVG : ∀ v ∈ V, G v ∈ V := fun _ ↦
+    apply_mem_ker_pow_inf_ker_pow_of_commute hFG (Commute.refl G)
+  have hsum : (f + g).toAddMonoidHom.toRatLinearMap = F + G := LinearMap.ext fun v ↦ by
+    simp [F, G]
+  have hVFG : ∀ v ∈ V, (f + g).toAddMonoidHom.toRatLinearMap v ∈ V := fun v hv ↦ by
+    rw [hsum]
+    exact V.add_mem (hVF v hv) (hVG v hv)
+  have hres : (f + g).toAddMonoidHom.toRatLinearMap.restrict hVFG =
+      F.restrict hVF + G.restrict hVG := by
+    ext v
+    simp [F, G]
+  have hFk : F.restrict hVF ^ k = 0 := restrict_pow_eq_zero_of_le_ker hVF inf_le_left
+  have hGm : G.restrict hVG ^ m = 0 := restrict_pow_eq_zero_of_le_ker hVG inf_le_right
+  have hc := LinearMap.restrict_commute hFG hVF hVG
+  have hn := ker_pow_inf_ker_pow_le_ker_add_pow_of_commute hFG k m
+  rw [← hsum] at hn
+  have hx : x ∈ V :=
+    Submodule.mem_inf.2 ⟨(mem_ker_toRatLinearMap_pow_iff f).2 hk,
+      (mem_ker_toRatLinearMap_pow_iff g).2 hm⟩
+  rw [locallyNilpotentExp_apply_eq_exp_restrict (f + g) _ hVFG
+    (restrict_pow_eq_zero_of_le_ker hVFG hn) ⟨x, hx⟩, hres,
+    IsNilpotent.exp_add_of_commute hc ⟨k, hFk⟩ ⟨m, hGm⟩, _root_.mul_apply_eq_comp,
+    ← locallyNilpotentExp_apply_eq_exp_restrict f hf hVF hFk,
+    ← locallyNilpotentExp_apply_eq_exp_restrict g hg hVG hGm]
+
 /-- For a nilpotent endomorphism, the exponential is Mathlib's `IsNilpotent.exp`. -/
 theorem locallyNilpotentExp_eq_exp (hnil : IsNilpotent f) :
     (locallyNilpotentExp f hnil.exists_pow_apply_eq_zero : Module.End R M) = IsNilpotent.exp f := by
@@ -239,6 +282,30 @@ theorem map_exp {S N F : Type*} [Semiring S] [AddCommGroup N] [Module S N] [Modu
     ← LinearMap.congr_fun (locallyNilpotentExp_eq_exp f' hnil') (g x), LinearEquiv.coe_toLinearMap,
     LinearEquiv.coe_toLinearMap]
   exact map_locallyNilpotentExp f _ _ g hg x
+
+section Lsmul
+
+variable {F K X : Type*} [CommSemiring F] [CommSemiring K] [Algebra F K] [AddCommGroup X]
+  [Module K X] [Module ℚ X] {t : K} (ht : ∀ v : X, ∃ n, t ^ n • v = 0)
+
+include ht in
+/-- **`e^{(y + z) t} = e^{y t} e^{z t}`.** For `t ∈ K` acting locally nilpotently on `X` and
+scalars `y`, `z` of a `K`-algebra structure, the exponential of `(y + z) • t`, acting through
+`Algebra.lsmul`, is the composite of the exponentials of `y • t` and `z • t`. -/
+theorem locallyNilpotentExp_lsmul_add_smul (y z : F) (v : X) :
+    locallyNilpotentExp _ (Algebra.exists_pow_lsmul_smul_apply_eq_zero ht (y + z)) v =
+      locallyNilpotentExp _ (Algebra.exists_pow_lsmul_smul_apply_eq_zero ht y)
+        (locallyNilpotentExp _ (Algebra.exists_pow_lsmul_smul_apply_eq_zero ht z) v) := by
+  have hc : Commute (Algebra.lsmul K K X (y • t)) (Algebra.lsmul K K X (z • t)) :=
+    (Commute.all _ _).map _
+  have hyz : Algebra.lsmul K K X ((y + z) • t) =
+      Algebra.lsmul K K X (y • t) + Algebra.lsmul K K X (z • t) := by
+    rw [add_smul, map_add]
+  rw [locallyNilpotentExp_congr _ _ (hyz ▸ Algebra.exists_pow_lsmul_smul_apply_eq_zero ht (y + z))
+    hyz]
+  exact locallyNilpotentExp_add_of_commute _ _ hc _ v
+
+end Lsmul
 
 end Module.End
 

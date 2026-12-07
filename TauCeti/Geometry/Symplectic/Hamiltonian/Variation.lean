@@ -10,7 +10,9 @@ public import TauCeti.Analysis.Calculus.ParametricFDeriv
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.ODE.Regularity
+import TauCeti.Topology.UniformSpace.HeineCantor
 
 /-!
 # Variations of Hamiltonian vector fields
@@ -21,7 +23,10 @@ parameter and target derivatives. We also record joint regularity of the vector 
 one derivative lost. These are the coefficient calculus needed to differentiate inhomogeneous
 Cauchy–Riemann equations in local coordinates. For a jointly `C²`, `1`-periodic family the vector
 fields `X_{H_t}` are Lipschitz on each bounded set with a constant independent of `t`
-(`TauCeti.SymplecticForm.exists_forall_lipschitzOnWith_hamiltonianVectorField`).
+(`TauCeti.SymplecticForm.exists_forall_lipschitzOnWith_hamiltonianVectorField`), and for a family
+`H_{p,t}` jointly `C²` in a parameter `p` as well, the vector fields `X_{H_{p,t}}` and their
+derivatives converge as `p → lam`, uniformly over `(t, y)` in a compact set
+(`TauCeti.SymplecticForm.eventually_forall_norm_hamiltonianVectorField_sub_le`).
 
 The contraction convention is `ω(X_H, ·) = dH`. See McDuff–Salamon, *Introduction to Symplectic
 Topology*, the discussion of Hamiltonian vector fields. Mixed derivatives use
@@ -147,5 +152,45 @@ theorem fderiv_hamiltonianVectorField_comp_apply (ω : SymplecticForm V)
   simp only [comp_apply, inl_apply] at hparam
   rw [fderiv_comp_graph_apply (f := fun w ↦ ω.hamiltonianVectorField (K w.1) w.2) hu hX,
     ← hparam, ω.fderiv_hamiltonianVectorField_parameter_apply hK, add_comm]
+
+/-- **Uniform convergence of the vector fields of a family.** For Hamiltonians `H_{p,t}` jointly
+`C²` in the parameter `p`, the time `t` and the point, the vector fields `X_{H_{p,t}}` and their
+derivatives converge to those of `H_{lam,t}` as `p → lam`, uniformly over the pairs `(t, y)` of a
+compact set `k`. -/
+theorem eventually_forall_norm_hamiltonianVectorField_sub_le (ω : SymplecticForm V)
+    {H : P → ℝ → V → ℝ} (hH : ContDiff ℝ 2 fun r : P × ℝ × V ↦ H r.1 r.2.1 r.2.2) (lam : P)
+    {k : Set (ℝ × V)} (hk : IsCompact k) {η : ℝ} (hη : 0 < η) :
+    ∀ᶠ p in nhds lam, ∀ ty ∈ k,
+      ‖ω.hamiltonianVectorField (H p ty.1) ty.2 - ω.hamiltonianVectorField (H lam ty.1) ty.2‖ ≤
+          η ∧
+        ‖fderiv ℝ (ω.hamiltonianVectorField (H p ty.1)) ty.2 -
+            fderiv ℝ (ω.hamiltonianVectorField (H lam ty.1)) ty.2‖ ≤ η := by
+  -- The Hamiltonians, as a family over the parameter and the time.
+  set G : P × ℝ → V → ℝ := fun r ↦ H r.1 r.2
+  have hG : ContDiff ℝ 2 (Function.uncurry G) :=
+    hH.comp (contDiff_fst.fst.prodMk (contDiff_fst.snd.prodMk contDiff_snd))
+  have hX := ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hG
+  have hdX := continuous_fderiv_slice_right (f := fun r ↦ ω.hamiltonianVectorField (G r)) hX
+  -- The distance `Φ p` to the vector fields of `lam` and their derivatives is jointly continuous,
+  -- and vanishes at `lam`, so it converges to zero uniformly on the compact set `k`.
+  set Φ : P → ℝ × V → ℝ := fun p ty ↦
+    ‖ω.hamiltonianVectorField (G (p, ty.1)) ty.2 - ω.hamiltonianVectorField (G (lam, ty.1)) ty.2‖ +
+      ‖fderiv ℝ (ω.hamiltonianVectorField (G (p, ty.1))) ty.2 -
+        fderiv ℝ (ω.hamiltonianVectorField (G (lam, ty.1))) ty.2‖
+  have hΦ : Continuous (Function.uncurry Φ) := by
+    have hπ : Continuous fun r : P × ℝ × V ↦ ((r.1, r.2.1), r.2.2) :=
+      (continuous_fst.prodMk continuous_snd.fst).prodMk continuous_snd.snd
+    have hπ' : Continuous fun r : P × ℝ × V ↦ ((lam, r.2.1), r.2.2) :=
+      (continuous_const.prodMk continuous_snd.fst).prodMk continuous_snd.snd
+    exact ((hX.continuous.comp hπ).sub (hX.continuous.comp hπ')).norm.add
+      ((hdX.comp hπ).sub (hdX.comp hπ')).norm
+  have hunif := hk.tendstoUniformlyOn_of_continuousAt (Φ := Φ) (q := lam)
+    fun _ _ ↦ hΦ.continuousAt
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 hunif η hη] with p hp ty hty
+  have h := hp ty hty
+  simp only [Φ, G, sub_self, norm_zero, add_zero, Real.dist_eq, zero_sub, abs_neg] at h
+  rw [abs_of_nonneg (by positivity)] at h
+  exact ⟨(le_add_of_nonneg_right (norm_nonneg _)).trans h.le,
+    (le_add_of_nonneg_left (norm_nonneg _)).trans h.le⟩
 
 end TauCeti.SymplecticForm

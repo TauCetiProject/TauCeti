@@ -14,7 +14,11 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.LinearAlgebra.End.Invariant
 import Mathlib.Algebra.Module.PID
 import Mathlib.Algebra.Polynomial.Module.FiniteDimensional
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.BilinearForm.PolynomialQuotient
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
 # Similarity classes of square matrices of all sizes
@@ -33,11 +37,22 @@ These classes index the class functions on all square matrices of the Hall algeb
 * `TauCeti.SimilarityClass.ofEnd g`: the class of an endomorphism `g`.
 * `TauCeti.SimilarityClass.rep c`: a chosen endomorphism of `Fin c.dim → k` in the class `c`.
 * `TauCeti.SimilarityClass.charpoly c`: the characteristic polynomial of a class.
+* `TauCeti.SimilarityClass.map σ`: entrywise transport `SimilarityClass k₁ ≃ SimilarityClass k₂`
+  along a field isomorphism `σ : k₁ ≃+* k₂`.
 
 ## Main results
 
 * `TauCeti.SimilarityClass.ofEnd_eq_iff`: two endomorphisms have the same class if and only if a
   linear isomorphism intertwines them.
+* `TauCeti.SimilarityClass.ofEnd_toLin'_leftMulMatrix`: the left-multiplication matrix
+  `Algebra.leftMulMatrix b x` in a finite basis has the same similarity class as
+  `Algebra.lmul k L x`.
+* `TauCeti.SimilarityClass.ofEnd_prodMap_congr`, `TauCeti.SimilarityClass.ofEnd_prodMap_comm`,
+  `TauCeti.SimilarityClass.ofEnd_prodMap_rep_left`,
+  `TauCeti.SimilarityClass.ofEnd_prodMap_rep_right`,
+  `TauCeti.SimilarityClass.ofEnd_prodMap_mulLeft_cons`: direct sums of endomorphisms respect
+  similarity classes, commute, absorb chosen representatives, and combine left multiplications along
+  `Fin.cons`.
 * `TauCeti.SimilarityClass.ofEnd_invtRestrict_eq_of_injective`,
   `TauCeti.SimilarityClass.ofEnd_invtQuot_eq_of_surjective`: classes of the endomorphisms induced
   on invariant subspaces and quotients (`Module.End.invtRestrict`, `Module.End.invtQuot`), computed
@@ -62,6 +77,14 @@ These classes index the class functions on all square matrices of the Hall algeb
   `C = ker T` of `g`, a block triangular map with diagonal blocks `g|_C` and `g|_{V / C}` whose
   corner `x` is `g|_C ∘ y - y ∘ g|_{V / C}` for some `y` is similar to `g`; by
   `Module.End.exists_sylvester_eq` every corner has this form.
+* `TauCeti.SimilarityClass.map_mk`, `TauCeti.SimilarityClass.dim_map`,
+  `TauCeti.SimilarityClass.map_refl`, `TauCeti.SimilarityClass.map_trans`,
+  `TauCeti.SimilarityClass.map_symm`, `TauCeti.SimilarityClass.map_ofEnd_of_semilinear`,
+  `TauCeti.SimilarityClass.map_ofEnd_mulVecLin`,
+  `TauCeti.SimilarityClass.map_ofEnd_invtRestrict`,
+  `TauCeti.SimilarityClass.map_ofEnd_invtQuot`: functoriality of `SimilarityClass.map` and
+  compatibility with semilinearly intertwined endomorphisms, invariant restrictions, and
+  invariant quotients.
 
 ## References
 
@@ -83,6 +106,13 @@ These classes index the class functions on all square matrices of the Hall algeb
   of the Sylvester equation on a Fitting component, from the proof of
   `New.Hall.IsCuspidal.exists_charpoly_eq_pow`, here with `Submodule.liftQ` instead of
   `quotKerEquivRange`.
+* Adapted from grh-lean as above (commit `72fead102f663d5c7a407964a13dc0cf9d977207`):
+  `simClassOf_prodMap_mulLeft` in `src/Lib/LocalGL/Shintani/LiftingGreenCharacters.lean`, for
+  `ofEnd_prodMap_mulLeft_cons` and the accompanying `ofEnd_prodMap` helper lemmas.
+* Adapted from grh-lean as above (commit `72fead102f663d5c7a407964a13dc0cf9d977207`):
+  `New.evalGL_labelChar_map` in `src/Lib/LocalGL/Shintani/LiftingGreenCharacters.lean`,
+  extracting `SimilarityClass.map` and its semilinear-intertwining and invariant-subspace
+  functoriality lemmas for arbitrary field isomorphisms `σ : k₁ ≃+* k₂`.
 -/
 
 public section
@@ -183,12 +213,67 @@ theorem ofEnd_eq_iff {g : Module.End k V} {g' : Module.End k V'} :
     exact hP
   exact LinearMap.congr_fun hcomp x
 
+/-- Identity endomorphisms of finite-dimensional spaces of equal dimension have the same
+similarity class. -/
+theorem ofEnd_one_eq_ofEnd_one (h : finrank k V = finrank k V') :
+    ofEnd (1 : Module.End k V) = ofEnd (1 : Module.End k V') :=
+  ofEnd_eq_of_apply_eq (LinearEquiv.ofFinrankEq V V' h) fun _ ↦ rfl
+
+/-- The similarity class of `LinearMap.id` is the identity class `ofEnd 1`. -/
+@[simp]
+theorem ofEnd_id : ofEnd (LinearMap.id : Module.End k V) = ofEnd (1 : Module.End k V) :=
+  rfl
+
 /-- Endomorphisms of a zero-dimensional space all have the same class. -/
 theorem ofEnd_eq_of_finrank_eq_zero {g : Module.End k V} {g' : Module.End k V'}
     (h : finrank k V = 0) (h' : finrank k V' = 0) : ofEnd g = ofEnd g' := by
   have := finrank_zero_iff.1 h
   have := finrank_zero_iff.1 h'
   exact ofEnd_eq_of_apply_eq (LinearEquiv.ofSubsingleton V V') (fun _ ↦ Subsingleton.elim _ _)
+
+/-- Expressing left multiplication by `x : L` in a finite `k`-basis `b : Module.Basis ι k L` via
+`Algebra.leftMulMatrix b` preserves its similarity class. -/
+theorem ofEnd_toLin'_leftMulMatrix {L ι : Type*} [Ring L] [Algebra k L] [Module.Finite k L]
+    [Fintype ι] [DecidableEq ι] (b : Module.Basis ι k L) (x : L) :
+    ofEnd (Matrix.toLin' (Algebra.leftMulMatrix b x)) = ofEnd (Algebra.lmul k L x) :=
+  ofEnd_eq_of_apply_eq b.equivFun.symm fun v ↦ b.equivFun.injective <| by
+    have hv : (b.repr (b.equivFun.symm v) : ι → k) = v :=
+      funext fun j ↦ by rw [← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply]
+    rw [LinearEquiv.apply_symm_apply]; ext i
+    rw [Module.Basis.equivFun_apply, ← LinearMap.toMatrix_mulVec_repr b b, hv,
+      Algebra.leftMulMatrix_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
+
+/-- Direct sum of endomorphisms respects similarity classes. -/
+theorem ofEnd_prodMap_congr {V₁ V₂ W₁ W₂ : Type*}
+    [AddCommGroup V₁] [Module k V₁] [FiniteDimensional k V₁]
+    [AddCommGroup V₂] [Module k V₂] [FiniteDimensional k V₂]
+    [AddCommGroup W₁] [Module k W₁] [FiniteDimensional k W₁]
+    [AddCommGroup W₂] [Module k W₂] [FiniteDimensional k W₂]
+    {f₁ : Module.End k V₁} {f₂ : Module.End k V₂} {g₁ : Module.End k W₁} {g₂ : Module.End k W₂}
+    (hf : ofEnd f₁ = ofEnd f₂) (hg : ofEnd g₁ = ofEnd g₂) :
+    ofEnd (f₁.prodMap g₁) = ofEnd (f₂.prodMap g₂) := by
+  obtain ⟨e₁, he₁⟩ := ofEnd_eq_iff.mp hf
+  obtain ⟨e₂, he₂⟩ := ofEnd_eq_iff.mp hg
+  exact ofEnd_eq_of_apply_eq (e₁.prodCongr e₂) fun ⟨v, w⟩ ↦ by
+    simp only [LinearEquiv.prodCongr_apply, LinearMap.prodMap_apply, he₁, he₂]
+
+/-- Swapping the factors of a direct sum of endomorphisms does not change the similarity class. -/
+theorem ofEnd_prodMap_comm {V W : Type*} [AddCommGroup V] [Module k V] [FiniteDimensional k V]
+    [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+    (f : Module.End k V) (g : Module.End k W) :
+    ofEnd (f.prodMap g) = ofEnd (g.prodMap f) :=
+  ofEnd_eq_of_apply_eq (LinearEquiv.prodComm k V W) fun ⟨_, _⟩ ↦ rfl
+
+/-- The direct sum of left multiplication by `a₀` on `A 0` and componentwise left multiplication
+by `a` on `∀ j : Fin b, A j.succ` has the same similarity class as componentwise left
+multiplication by `Fin.cons a₀ a` on `∀ j : Fin (b + 1), A j`. -/
+theorem ofEnd_prodMap_mulLeft_cons {b : ℕ} (A : Fin (b + 1) → Type*)
+    [∀ j, Ring (A j)] [∀ j, Algebra k (A j)] [∀ j, FiniteDimensional k (A j)]
+    (a₀ : A 0) (a : ∀ j : Fin b, A j.succ) :
+    ofEnd ((LinearMap.mulLeft k a₀).prodMap (LinearMap.mulLeft k a)) =
+      ofEnd (LinearMap.mulLeft k (Fin.cons a₀ a)) :=
+  ofEnd_eq_of_apply_eq (Fin.consLinearEquiv k A) fun ⟨_, _⟩ ↦ by
+    ext j; cases j using Fin.cases <;> simp
 
 end OfEnd
 
@@ -200,6 +285,32 @@ noncomputable def rep (c : SimilarityClass k) : Module.End k (Fin c.dim → k) :
 @[simp]
 theorem ofEnd_rep (c : SimilarityClass k) : ofEnd c.rep = c := by
   rw [rep, ofEnd_toLin', Classical.choose_spec (ConjClasses.exists_rep c.2)]
+
+/-- Replacing the left factor of a direct sum by its chosen representative does not change the
+similarity class. -/
+@[simp]
+theorem ofEnd_prodMap_rep_left {V W : Type*} [AddCommGroup V] [Module k V] [FiniteDimensional k V]
+    [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+    (f : Module.End k V) (g : Module.End k W) :
+    ofEnd ((ofEnd f).rep.prodMap g) = ofEnd (f.prodMap g) :=
+  ofEnd_prodMap_congr (ofEnd_rep (ofEnd f)) rfl
+
+/-- Replacing the right factor of a direct sum by its chosen representative does not change the
+similarity class. -/
+@[simp]
+theorem ofEnd_prodMap_rep_right {V W : Type*} [AddCommGroup V] [Module k V] [FiniteDimensional k V]
+    [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+    (f : Module.End k V) (g : Module.End k W) :
+    ofEnd (f.prodMap (ofEnd g).rep) = ofEnd (f.prodMap g) :=
+  ofEnd_prodMap_congr rfl (ofEnd_rep (ofEnd g))
+
+/-- The chosen representative of the class of `g` is the identity exactly when `g` is. -/
+@[simp]
+theorem rep_ofEnd_eq_one_iff {V : Type*} [AddCommGroup V] [Module k V] [Module.Finite k V]
+    {g : Module.End k V} : (ofEnd g).rep = 1 ↔ g = 1 :=
+  let ⟨e, he⟩ := ofEnd_eq_iff.1 (ofEnd_rep (ofEnd g))
+  ⟨fun h ↦ LinearMap.ext fun x ↦ by simpa [h] using (he (e.symm x)).symm,
+    fun h ↦ LinearMap.ext fun y ↦ e.injective (by simpa [h] using he y)⟩
 
 /-- Two classes of size `0` are equal. -/
 theorem eq_of_dim_eq_zero {c c' : SimilarityClass k} (h : c.dim = 0) (h' : c'.dim = 0) :
@@ -402,8 +513,7 @@ theorem ofEnd_blockTriangular_eq_of_sylvester (hgT : Commute g T)
   have hι (v : V) : ι (Submodule.Quotient.mk v) = T v := Submodule.liftQ_apply _ _ _
   have hι_inj : Function.Injective ι := by
     rw [← LinearMap.ker_eq_bot, Submodule.ker_liftQ_eq_bot' _ _ hCT.symm]
-  have hTg (v : V) : T (g v) = g (T v) := by
-    rw [← mul_apply_eq_comp, ← hgT.eq, mul_apply_eq_comp]
+  have hTg (v : V) : T (g v) = g (T v) := (hgT.apply_apply v).symm
   let E : (C × (V ⧸ C)) →ₗ[k] V := C.subtype.coprod (C.subtype ∘ₗ y + ι)
   have hE_inj : Function.Injective E := by
     refine (injective_iff_map_eq_zero E).2 fun p hp ↦ ?_
@@ -498,4 +608,193 @@ theorem SimilarityClass.ofEnd_invtQuot_dualAnnihilator {V : Type*} [AddCommGroup
 
 end Transpose
 
+section FieldEquiv
+
+namespace SimilarityClass
+
+variable {k₁ k₂ : Type*} [Field k₁] [Field k₂]
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
+
+/-- Entrywise application of a field isomorphism `σ : k₁ ≃+* k₂` on similarity classes. -/
+def map (σ : k₁ ≃+* k₂) : SimilarityClass k₁ ≃ SimilarityClass k₂ where
+  toFun c := ⟨c.fst, ConjClasses.map (RingHom.mapMatrix σ.toRingHom).toMonoidHom c.snd⟩
+  invFun c := ⟨c.fst, ConjClasses.map (RingHom.mapMatrix σ.symm.toRingHom).toMonoidHom c.snd⟩
+  left_inv := fun ⟨_, c⟩ ↦ by
+    obtain ⟨M, rfl⟩ := ConjClasses.mk_surjective c
+    exact Sigma.ext rfl (heq_of_eq (congrArg ConjClasses.mk (by ext i j; simp)))
+  right_inv := fun ⟨_, c⟩ ↦ by
+    obtain ⟨M, rfl⟩ := ConjClasses.mk_surjective c
+    exact Sigma.ext rfl (heq_of_eq (congrArg ConjClasses.mk (by ext i j; simp)))
+
+/-- `SimilarityClass.map σ` acts entrywise on a matrix representative `⟨n, ConjClasses.mk M⟩`. -/
+@[simp]
+theorem map_mk (σ : k₁ ≃+* k₂) {n : ℕ} (M : Matrix (Fin n) (Fin n) k₁) :
+    map σ ⟨n, ConjClasses.mk M⟩ = ⟨n, ConjClasses.mk (M.map σ)⟩ := by rfl
+
+/-- `SimilarityClass.map σ` preserves matrix dimension. -/
+@[simp]
+theorem dim_map (σ : k₁ ≃+* k₂) (c : SimilarityClass k₁) : (map σ c).dim = c.dim := by
+  rcases c with ⟨n, c⟩
+  obtain ⟨M, rfl⟩ := ConjClasses.mk_surjective c
+  rw [map_mk]
+
+/-- `SimilarityClass.map` sends the identity ring isomorphism to the identity equivalence. -/
+@[simp]
+theorem map_refl : map (RingEquiv.refl k₁) = Equiv.refl (SimilarityClass k₁) := by
+  refine Equiv.ext fun ⟨n, c⟩ ↦ ?_
+  obtain ⟨M, rfl⟩ := ConjClasses.mk_surjective c
+  simp [map_mk]
+
+/-- `SimilarityClass.map` respects composition of field isomorphisms. -/
+@[simp]
+theorem map_trans {k₃ : Type*} [Field k₃] (σ : k₁ ≃+* k₂) (τ : k₂ ≃+* k₃) :
+    map (σ.trans τ) = (map σ).trans (map τ) := by
+  refine Equiv.ext fun ⟨n, c⟩ ↦ ?_
+  obtain ⟨M, rfl⟩ := ConjClasses.mk_surjective c
+  simp [map_mk, Matrix.map_map]
+
+/-- The inverse of `SimilarityClass.map σ` is `SimilarityClass.map σ.symm`. -/
+@[simp]
+theorem map_symm (σ : k₁ ≃+* k₂) : (map σ).symm = map σ.symm := Equiv.ext fun _ ↦ rfl
+
+/-- Applying `SimilarityClass.map σ.symm` after `SimilarityClass.map σ` is the identity. -/
+@[simp]
+theorem map_symm_map (σ : k₁ ≃+* k₂) (c : SimilarityClass k₁) :
+    map σ.symm (map σ c) = c := by
+  rw [← map_symm, Equiv.symm_apply_apply]
+
+/-- Applying `SimilarityClass.map σ` after `SimilarityClass.map σ.symm` is the identity. -/
+@[simp]
+theorem map_map_symm (σ : k₁ ≃+* k₂) (c : SimilarityClass k₂) :
+    map σ (map σ.symm c) = c := by
+  rw [← map_symm, Equiv.apply_symm_apply]
+
+/-- Endomorphisms intertwined by a bijective `σ`-semilinear map have `map σ`-related classes. -/
+theorem map_ofEnd_of_semilinear {σ : k₁ ≃+* k₂}
+    {V₁ V₂ : Type*} [AddCommGroup V₁] [Module k₁ V₁] [Module.Finite k₁ V₁]
+    [AddCommGroup V₂] [Module k₂ V₂] [Module.Finite k₂ V₂]
+    {g₁ : Module.End k₁ V₁} {g₂ : Module.End k₂ V₂} (e : V₁ →ₛₗ[(σ : k₁ →+* k₂)] V₂)
+    (he_bij : Function.Bijective e) (he : ∀ x, e (g₁ x) = g₂ (e x)) :
+    map σ (ofEnd g₁) = ofEnd g₂ := by
+  let e' : V₁ ≃ₛₗ[(σ : k₁ →+* k₂)] V₂ := LinearEquiv.ofBijective e he_bij
+  let b₁ := finBasis k₁ V₁
+  let eC := LinearEquiv.piCongrRightₛₗ fun _ : Fin (finrank k₁ V₁) ↦ σ.toSemilinearEquiv
+  let φ : V₂ ≃ₗ[k₂] (Fin (finrank k₁ V₁) → k₂) := (e'.symm.trans b₁.equivFun).trans eC
+  let b₂ : Basis (Fin (finrank k₁ V₁)) k₂ V₂ := Basis.ofEquivFun φ
+  rw [ofEnd_eq_mk_toMatrix b₁ g₁, ofEnd_eq_mk_toMatrix b₂ g₂, map_mk]
+  refine Sigma.ext rfl (heq_of_eq (congrArg ConjClasses.mk ?_))
+  ext i j
+  have hrep (v : V₁) (t : Fin (finrank k₁ V₁)) : b₂.repr (e' v) t = σ (b₁.repr v t) := by
+    rw [Basis.ofEquivFun_repr_apply]
+    simp [φ, eC]
+  have hb₂ : b₂ j = e' (b₁ j) := b₂.repr.injective <| Finsupp.ext fun t ↦ by
+    rw [b₂.repr_self, hrep, b₁.repr_self]
+    by_cases ht : j = t <;> simp [ht]
+  have he' : g₂ (e' (b₁ j)) = e' (g₁ (b₁ j)) := (he (b₁ j)).symm
+  rw [LinearMap.toMatrix_apply, hb₂, he', hrep]
+  simp [LinearMap.toMatrix_apply]
+
+/-- `SimilarityClass.map σ` sends the class of `M.mulVecLin` to the class of
+`(M.map σ).mulVecLin`. -/
+@[simp]
+theorem map_ofEnd_mulVecLin (σ : k₁ ≃+* k₂) {n : Type*} [Fintype n] (M : Matrix n n k₁) :
+    map σ (ofEnd M.mulVecLin) = ofEnd (M.map σ).mulVecLin :=
+  let e := LinearEquiv.piCongrRightₛₗ fun _ : n ↦ σ.toSemilinearEquiv
+  map_ofEnd_of_semilinear e.toLinearMap e.bijective (Matrix.piCongrRightₛₗ_mulVecLin σ M)
+
+/-- `SimilarityClass.map σ` maps the characteristic polynomial by `σ`. -/
+@[simp]
+theorem charpoly_map (σ : k₁ ≃+* k₂) (c : SimilarityClass k₁) :
+    (map σ c).charpoly = c.charpoly.map (σ : k₁ →+* k₂) := by
+  rcases c with ⟨n, c⟩
+  obtain ⟨M, rfl⟩ := ConjClasses.mk_surjective c
+  simpa [← ofEnd_mulVecLin, charpoly_ofEnd, Matrix.charpoly_mulVecLin] using
+    Matrix.charpoly_map M (σ : k₁ →+* k₂)
+
+/-- `SimilarityClass.map σ` carries the class of `g₁.invtRestrict` on `W` to the class of
+`g₂.invtRestrict` on `Module.End.invtSubmoduleEquiv e he W`. -/
+theorem map_ofEnd_invtRestrict {σ : k₁ ≃+* k₂}
+    {V₁ V₂ : Type*} [AddCommGroup V₁] [Module k₁ V₁] [Module.Finite k₁ V₁]
+    [AddCommGroup V₂] [Module k₂ V₂] [Module.Finite k₂ V₂]
+    {g₁ : Module.End k₁ V₁} {g₂ : Module.End k₂ V₂}
+    (e : V₁ ≃ₛₗ[(σ : k₁ →+* k₂)] V₂) (he : ∀ x, e (g₁ x) = g₂ (e x)) (W : g₁.invtSubmodule) :
+    map σ (ofEnd (g₁.invtRestrict W.prop)) =
+      ofEnd (g₂.invtRestrict (Module.End.invtSubmoduleEquiv e he W).prop) :=
+  let eW := (e.submoduleMap W.val).trans
+    (LinearEquiv.ofEq _ _ (Module.End.invtSubmoduleEquiv_apply e he W).symm)
+  map_ofEnd_of_semilinear eW.toLinearMap eW.bijective fun ⟨x, hx⟩ ↦ Subtype.ext <| by
+    simp [eW, Module.End.coe_invtRestrict_apply, he]
+
+/-- `SimilarityClass.map σ` carries the class of `g₁.invtQuot` on `W` to the class of
+`g₂.invtQuot` on `Module.End.invtSubmoduleEquiv e he W`. -/
+theorem map_ofEnd_invtQuot {σ : k₁ ≃+* k₂}
+    {V₁ V₂ : Type*} [AddCommGroup V₁] [Module k₁ V₁] [Module.Finite k₁ V₁]
+    [AddCommGroup V₂] [Module k₂ V₂] [Module.Finite k₂ V₂]
+    {g₁ : Module.End k₁ V₁} {g₂ : Module.End k₂ V₂}
+    (e : V₁ ≃ₛₗ[(σ : k₁ →+* k₂)] V₂) (he : ∀ x, e (g₁ x) = g₂ (e x)) (W : g₁.invtSubmodule) :
+    map σ (ofEnd (g₁.invtQuot W.prop)) =
+      ofEnd (g₂.invtQuot (Module.End.invtSubmoduleEquiv e he W).prop) :=
+  let eQ := Submodule.Quotient.equiv W.val (Module.End.invtSubmoduleEquiv e he W).val e
+    (Module.End.invtSubmoduleEquiv_apply e he W).symm
+  map_ofEnd_of_semilinear eQ.toLinearMap eQ.bijective fun q ↦
+    Submodule.Quotient.induction_on W.val q fun x ↦ by
+      simp [eQ, Module.End.invtQuot_mk, Submodule.Quotient.equiv_apply, he]
+
+end SimilarityClass
+
+end FieldEquiv
+
 end TauCeti
+
+namespace TauCeti.SimilarityClass
+
+/-- The similarity class of an `n × n` matrix `M` has dimension `Fintype.card n`. -/
+theorem dim_ofEnd_toLin' {k n : Type*} [Field k] [Fintype n] [DecidableEq n] (M : Matrix n n k) :
+    (ofEnd (Matrix.toLin' M)).dim = Fintype.card n := by
+  rw [dim_ofEnd, Module.finrank_fintype_fun_eq_card]
+
+/-- An endomorphism `f` is invertible if and only if the representative of its similarity class
+`ofEnd f` is invertible. -/
+@[simp]
+theorem isUnit_rep_ofEnd_iff {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
+    [Module.Finite k V] (f : Module.End k V) :
+    IsUnit (ofEnd f).rep ↔ IsUnit f := by
+  obtain ⟨e, he⟩ := ofEnd_eq_iff.mp (ofEnd_rep (ofEnd f))
+  have hconj : f = LinearEquiv.conjRingEquiv e (ofEnd f).rep :=
+    LinearMap.ext fun x ↦ by
+      simpa [LinearEquiv.conj_apply] using (he (e.symm x)).symm
+  exact (isUnit_map_iff (LinearEquiv.conjRingEquiv e) _).symm.trans (by rw [← hconj])
+
+/-- The similarity class of an invertible matrix `g : GL n k` has an invertible representative. -/
+theorem isUnit_rep_ofEnd_toLin' {k n : Type*} [Field k] [Fintype n] [DecidableEq n] (g : GL n k) :
+    IsUnit (ofEnd (Matrix.toLin' (g : Matrix n n k))).rep := by
+  rw [isUnit_rep_ofEnd_iff, Matrix.toLin'_apply', ← Matrix.GeneralLinearGroup.coe_toLin]
+  exact (Matrix.GeneralLinearGroup.toLin g).isUnit
+
+/-- A similarity class `c` has an invertible representative if and only if it is the class of some
+`g : GL (Fin c.dim) k`. -/
+theorem isUnit_rep_iff {k : Type*} [Field k] (c : SimilarityClass k) :
+    IsUnit c.rep ↔
+      ∃ g : GL (Fin c.dim) k, ofEnd (Matrix.toLin' (g : Matrix (Fin c.dim) (Fin c.dim) k)) = c := by
+  refine ⟨fun hc ↦ ?_, ?_⟩
+  · refine ⟨(Matrix.GeneralLinearGroup.toLin (R := k) (n := Fin c.dim)).symm hc.unit, ?_⟩
+    rw [Matrix.toLin'_apply', ← Matrix.GeneralLinearGroup.coe_toLin, MulEquiv.apply_symm_apply,
+      IsUnit.unit_spec, ofEnd_rep]
+  · rintro ⟨g, hg⟩
+    rw [← hg]
+    exact isUnit_rep_ofEnd_toLin' g
+
+/-- If a block upper-triangular matrix `fromBlocks A M 0 B` has an invertible similarity-class
+representative, then both diagonal blocks `A` and `B` are invertible. -/
+theorem isUnit_of_isUnit_rep_ofEnd_fromBlocks_zero₂₁ {k n₁ n₂ : Type*} [Field k]
+    [Fintype n₁] [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂]
+    {A : Matrix n₁ n₁ k} {M : Matrix n₁ n₂ k} {B : Matrix n₂ n₂ k}
+    (hu : IsUnit (ofEnd (Matrix.toLin' (Matrix.fromBlocks A M 0 B))).rep) :
+    IsUnit A ∧ IsUnit B := by
+  have hlin := (isUnit_rep_ofEnd_iff _).mp hu
+  have hmat : IsUnit (Matrix.fromBlocks A M 0 B) := by
+    simpa using hlin.map Matrix.toLinAlgEquiv'.symm.toRingEquiv
+  exact Matrix.isUnit_fromBlocks_zero₂₁.mp hmat
+
+end TauCeti.SimilarityClass

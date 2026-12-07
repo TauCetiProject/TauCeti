@@ -300,7 +300,7 @@ is. No openness of the set of objects is needed. -/
 theorem isProperMap_source_target_fullSubcategory
     (hp : IsProperMap (fun a : Quiver.Total C ↦ (a.left, a.right))) :
     IsProperMap (fun a : Quiver.Total P.FullSubcategory ↦ (a.left, a.right)) := by
-  refine hp.of_isEmbedding_of_range_eq isEmbedding_total_fullSubcategory
+  refine hp.of_isEmbedding_of_range_eq isEmbedding_total_fullSubcategory.isInducing
     (isEmbedding_obj_fullSubcategory.prodMap isEmbedding_obj_fullSubcategory) rfl ?_
   rw [range_total_fullSubcategory]
   ext a

@@ -96,6 +96,11 @@ theorem unitizationKZeroEquiv_symm_apply (e : StarHomotopyEquiv A B)
     e.unitizationKZeroEquiv.symm x = UnitizationKZero.map e.invFun x :=
   (rfl)
 
+/-- The `K₀`-map of the forward map of a homotopy equivalence is bijective. -/
+theorem unitizationKZero_map_toFun_bijective (e : StarHomotopyEquiv A B) :
+    Function.Bijective (UnitizationKZero.map e.toFun) :=
+  e.unitizationKZeroEquiv.bijective
+
 /-- A homotopy equivalence of C⋆-algebras induces an isomorphism of `K₁`-groups. -/
 noncomputable def unitizationKOneEquiv (e : StarHomotopyEquiv A B) :
     UnitizationKOne ℂ A ≃* UnitizationKOne ℂ B :=
@@ -114,6 +119,11 @@ theorem unitizationKOneEquiv_apply (e : StarHomotopyEquiv A B) (x : UnitizationK
 theorem unitizationKOneEquiv_symm_apply (e : StarHomotopyEquiv A B) (x : UnitizationKOne ℂ B) :
     e.unitizationKOneEquiv.symm x = UnitizationKOne.map e.invFun x :=
   (rfl)
+
+/-- The `K₁`-map of the forward map of a homotopy equivalence is bijective. -/
+theorem unitizationKOne_map_toFun_bijective (e : StarHomotopyEquiv A B) :
+    Function.Bijective (UnitizationKOne.map e.toFun) :=
+  e.unitizationKOneEquiv.bijective
 
 end StarHomotopyEquiv
 

@@ -69,7 +69,8 @@ The real and imaginary parts of `exp (θ * I) ^ j` are `cos (j θ)` and `sin (j 
 Inversion preserves both the open and closed right half-planes: `z⁻¹` has positive
 (respectively nonnegative) real part exactly when `z` does (`Complex.inv_re_pos`,
 `Complex.inv_re_nonneg`). An upper bound for `|z.re|` gives an upper bound for `|z⁻¹.re|`
-after dividing by `‖z‖ ^ 2` (`Complex.abs_inv_re_le_div_norm_sq`). Under a reflection symmetry
+after dividing by `‖z‖ ^ 2` (`Complex.abs_inv_re_le_div_norm_sq`), and `|Re z⁻¹| ≤ |Re z|⁻¹`
+(`Complex.abs_inv_re_le`). Under a reflection symmetry
 `f (a - z) = c * conj (f (conj z))`, a one-sided upper bound `Re ρ ≤ B` on all zeros of `f`
 confines every zero to the vertical strip `|Re ρ| ≤ max B |Re a - B|`
 (`TauCeti.abs_re_le_max_of_re_le_of_sub_conj`).
@@ -81,9 +82,11 @@ The scalar Cayley expression `1 + (z - conj z) / (r - z)` has unit norm for real
 When `z ≠ r`, it is the quotient `(r - conj z) / (r - z)` of a complex number's conjugate
 by itself; at `z = r`, Lean's totalized inverse gives value one.
 
-Two integers whose images in `ℂ` are at distance less than `1` are equal, and on any compact
-subset of `ℂ` avoiding the nonpositive integers `-ℕ`, the shifted norms `‖(n : ℂ) + c‖` have a
-positive uniform lower bound (`IsCompact.exists_pos_le_norm_natCast_add`). Moreover, the natural
+Two integers whose images in `ℂ` are at distance less than `1` are equal
+(`TauCeti.eq_of_dist_intCast_lt_one`), so the unit ball around an integer `n` contains no other
+integer (`TauCeti.ne_intCast_of_mem_ball`). On any compact subset of `ℂ` avoiding the nonpositive
+integers `-ℕ`, the shifted norms `‖(n : ℂ) + c‖` have a positive uniform lower bound
+(`IsCompact.exists_pos_le_norm_natCast_add`). Moreover, the natural
 numbers embedded in `ℂ` form a closed set (`Complex.isClosed_range_natCast`), and negating
 `x + y * I` reflects both real coordinates (`Complex.neg_ofReal_add_mul_I`).
 
@@ -103,6 +106,8 @@ number `s ≥ 1`, then `‖s + β‖ ≥ c s` for some `c > 0` and all `s ≥ 1`
 
 The imaginary parts of a point in a ball of radius `r` around `z` have absolute value greater
 than `|z.im| - r` (`Complex.abs_im_sub_lt_abs_im_of_mem_ball`).
+A point `z` no longer than `w` has `|Im (z / w)| ≤ 1`
+(`Complex.abs_im_div_le_one_of_norm_le`).
 
 The real coordinates `equivRealProdCLM : ℂ ≃L[ℝ] ℝ × ℝ` do not increase distances, so they map the
 disc of radius `r` about `equivRealProdCLM.symm z₀` into the square `B_r(z₀)` of `ℝ × ℝ`
@@ -199,6 +204,17 @@ theorem Complex.abs_inv_re_le_div_norm_sq {z : ℂ} {B : ℝ} (h : |z.re| ≤ B)
     |z⁻¹.re| ≤ B / ‖z‖ ^ 2 := by
   rw [Complex.inv_re, abs_div, abs_of_nonneg (Complex.normSq_nonneg z), Complex.normSq_eq_norm_sq]
   exact div_le_div_of_nonneg_right h (sq_nonneg ‖z‖)
+
+/-- `|Re (1 / w)| ≤ 1 / |Re w|` for every complex number `w`: the real part of a reciprocal is
+small where the real part is large. -/
+theorem Complex.abs_inv_re_le (w : ℂ) : |(w⁻¹).re| ≤ |w.re|⁻¹ := by
+  rcases eq_or_ne w.re 0 with h | h
+  · simp [Complex.inv_re, h]
+  rw [Complex.inv_re, abs_div, abs_of_nonneg (Complex.normSq_nonneg w)]
+  have hpos : 0 < |w.re| := abs_pos.2 h
+  rw [div_le_iff₀ (Complex.normSq_pos.2 fun hw ↦ h (by simp [hw])), inv_mul_eq_div,
+    le_div_iff₀ hpos, Complex.normSq_apply]
+  nlinarith [sq_abs w.re, mul_self_nonneg w.im]
 
 /-- The scalar Cayley expression has unit norm at real `r`, including when `z = r`
 under the totalized inverse convention. -/
@@ -384,6 +400,12 @@ theorem eq_of_dist_intCast_lt_one {m n : ℤ} (h : dist (m : ℂ) (n : ℂ) < 1)
     rw [Complex.isometry_intCast.dist_eq]; exact Int.pairwise_one_le_dist hne
   linarith
 
+/-- The unit ball around an integer `n` contains no integer other than `n`. -/
+theorem ne_intCast_of_mem_ball {z : ℂ} {n : ℤ} (hz : z ∈ Metric.ball (n : ℂ) 1) (hne : z ≠ n)
+    (m : ℤ) : z ≠ m := by
+  rintro rfl
+  exact hne (congrArg _ (eq_of_dist_intCast_lt_one hz))
+
 open Complex in
 /-- `2 i Im (conj ω₁ ω₂) = ω₂ conj ω₁ - ω₁ conj ω₂`. -/
 theorem two_mul_I_mul_im_conj_mul {ω₁ ω₂ : ℂ} :
@@ -446,6 +468,10 @@ theorem div_im_eq_im_mul_conj_div_normSq (z w : ℂ) :
     (z / w).im = (z * conj w).im / normSq w := by
   simp only [div_im, mul_im, conj_re, conj_im, mul_neg]
   ring
+
+/-- A point no longer than `w` satisfies `|Im (z / w)| ≤ 1`, since `|Im (z / w)| ≤ ‖z / w‖`. -/
+theorem abs_im_div_le_one_of_norm_le {z w : ℂ} (h : ‖z‖ ≤ ‖w‖) : |(z / w).im| ≤ 1 :=
+  (abs_im_le_norm _).trans (by rw [norm_div]; exact div_le_one_of_le₀ h (norm_nonneg _))
 
 /-- The real part of `exp (θ * I) ^ j` is `cos (j θ)`: the real part of de Moivre's formula. -/
 @[simp]

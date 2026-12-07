@@ -296,16 +296,9 @@ omit [FiniteDimensional ℝ F] [K.Boundaryless] [IsManifold K ∞ X] [SigmaCompa
 support of `S ⊠ T`. -/
 theorem IsProperOnSupport.tensorProduct (hS : IsProperOnSupport ⇑S f)
     (hT : IsProperOnSupport ⇑T g) : IsProperOnSupport ⇑(tensorProduct S T) (f.prodMap g) := by
-  rw [isProperOnSupport_iff]
-  intro L hL
-  refine ((hS.isCompact (hL.image continuous_fst)).prod
-    (hT.isCompact (hL.image continuous_snd))).of_isClosed_subset
-    ((isClosed_dsupport _).inter (hL.isClosed.preimage (f.prodMap g).contMDiff.continuous))
-    fun z hz ↦ ?_
-  obtain ⟨hz, hzL⟩ := hz
-  obtain ⟨hzS, hzT⟩ := dsupport_tensorProduct_subset S T hz
-  exact ⟨⟨hzS, _, hzL, by rw [ContMDiffMap.prodMap_apply]⟩,
-    ⟨hzT, _, hzL, by rw [ContMDiffMap.prodMap_apply]⟩⟩
+  rw [ContMDiffMap.coe_prodMap]
+  exact hS.prodMap hT (dsupport_tensorProduct_subset S T) f.contMDiff.continuous
+    g.contMDiff.continuous
 
 /-- **Pushforward commutes with the tensor product.** If `f` is proper on the support of `S` and
 `g` on that of `T`, then `(f × g)_* (S ⊠ T) = f_* S ⊠ g_* T`. -/

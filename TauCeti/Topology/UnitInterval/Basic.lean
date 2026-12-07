@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Order.Lattice
 public import Mathlib.Topology.UnitInterval
+import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.Order.Interval.Set.Inclusion
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -30,6 +31,9 @@ ring `R`, whose algebraic structure Mathlib provides in
   `unitInterval.symmHomeomorph`, and its compatibility with `unitInterval.symm` for `R = ℝ`.
 
 ## Main declarations
+
+* `Set.Icc.convexComb_injective`: convex interpolation between distinct points of a real
+  closed interval is injective in its unit-interval parameter.
 
 * `TauCeti.tent`: the tent map `t ↦ min (2 t) (2 - 2 t)` on `Set.Icc (0 : R) 1`.
 * `TauCeti.coe_tent`, `TauCeti.continuous_tent`, `TauCeti.tent_zero`, `TauCeti.tent_one`: the
@@ -55,6 +59,17 @@ public section
 
 open Set Topology
 open scoped unitInterval
+
+/-- For distinct points `x` and `y` of a real closed interval, `Set.Icc.convexComb x y` is injective
+in its unit-interval parameter. -/
+theorem Set.Icc.convexComb_injective {a b : ℝ} {x y : Icc a b} (h : x ≠ y) :
+    Function.Injective (Icc.convexComb x y) := by
+  have hxy : (x : ℝ) ≠ (y : ℝ) := fun hxy => h (Subtype.ext hxy)
+  intro u v huv
+  apply Subtype.ext
+  apply AffineMap.lineMap_injective ℝ hxy
+  simpa only [AffineMap.lineMap_apply_ring, Icc.coe_convexComb] using
+    congrArg (fun z : Icc a b => (z : ℝ)) huv
 
 namespace TauCeti
 

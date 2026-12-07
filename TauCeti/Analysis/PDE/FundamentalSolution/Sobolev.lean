@@ -14,6 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
 import TauCeti.Analysis.PDE.Regularity.Hessian.Poisson
 import TauCeti.Analysis.Sobolev.WeakDeriv.Convolution
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # Potentials of a fundamental solution of the Laplacian lie in `W^{2,p}_loc`
@@ -25,9 +26,11 @@ against `K` holds across its singularity,
 `∫ ∂ᵥg (x) K(x - t) dx = -∫ g(x) K'(x - t) v dx`,
 
 and `-ΔK = δ`, in the form `∫ Δφ (x) K(x - t) dx = -φ(t)`, for every pole `t` and all
-smooth functions `g` and `φ` with compact support. This file proves that for
-`1 < p < ∞` and `f ∈ Lᵖ(E)` with compact support the potential `K ⋆ f` has second weak derivatives
-in `Lᵖ` on every bounded open set `U`: it is the value of an element `w` of `W^{2,p}(U)`, and `w`
+smooth functions `g` and `φ` with compact support. For `1 ≤ p` and `f ∈ Lᵖ(E)` with compact
+support, the potential `K ⋆ f` lies in `W^{1,p}(U)` on every bounded open set `U`, with weak
+gradient `K' ⋆ f` (`TauCeti.exists_w1p_value_gradient_ae_eq_convolution`); this needs only the
+integration by parts. For `1 < p < ∞` the potential moreover has second weak derivatives in `Lᵖ`
+on every bounded open set `U`: it is the value of an element `w` of `W^{2,p}(U)`, and `w`
 solves Poisson's equation `-Δw = f` strongly, the trace of its weak Hessian being `-f` almost
 everywhere in `U` (`TauCeti.exists_wkp_two_value_ae_eq_convolution`).
 
@@ -71,6 +74,29 @@ open scoped Convolution ContDiff Distributions Laplacian
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
+/-- **The potential of a locally integrable kernel lies in `W^{1,p}_loc`.** Let `K` be locally
+integrable with locally integrable weak derivative `K'`, in the sense that
+`∫ ∂ᵥg (x) K(x - t) dx = -∫ g(x) K'(x - t) v dx` for every smooth `g` with compact support. Let
+`1 ≤ p` and let `f ∈ Lᵖ(E)` have compact support. On every bounded open set `U`, the potential
+`K ⋆ f` is the value of an element `u` of `W^{1,p}(U)` whose weak gradient is the potential
+`K' ⋆ f`. -/
+theorem exists_w1p_value_gradient_ae_eq_convolution {K : E → ℝ} {K' : E → E →L[ℝ] ℝ}
+    (hK : LocallyIntegrable K) (hK' : LocallyIntegrable K')
+    (hibp : ∀ g : E → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g → ∀ v t,
+      ∫ x, fderiv ℝ g x v * K (x - t) = -∫ x, g x * K' (x - t) v)
+    {p : ENNReal} [Fact (1 ≤ p)] {f : E → ℝ} (hf : MemLp f p) (hfc : HasCompactSupport f)
+    {U : Opens E} (hU : Bornology.IsBounded (U : Set E)) :
+    ∃ u : W1p volume U p, W1p.value u =ᵐ[volume.restrict U] K ⋆ f ∧
+      W1p.gradient u =ᵐ[volume.restrict U]
+        fun x ↦ (toDual ℝ E).symm ((K' ⋆[(ContinuousLinearMap.lsmul ℝ ℝ).flip, volume] f) x) := by
+  -- `f` is integrable, being `Lᵖ` on the compact set carrying it.
+  have hfi : Integrable f := hf.integrable_of_ae_notMem_eq_zero Fact.out
+    hfc.isCompact.measure_lt_top.ne (ae_of_all _ fun _ ↦ image_eq_zero_of_notMem_tsupport)
+  exact W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn
+    (hfc.memLp_convolution_right_of_isBounded _ hK hf Fact.out hU)
+    (hfc.memLp_convolution_right_of_isBounded _ hK' hf Fact.out hU)
+    (hasWeakFDerivOn_convolution_of_forall_integral_fderiv_mul_sub hK hK' hibp hfi hfc U)
+
 /-- **The potential of a fundamental solution of `-Δ` lies in `W^{2,p}_loc`.** Let `K` be locally
 integrable with locally integrable weak derivative `K'`, in the sense that
 `∫ ∂ᵥg (x) K(x - t) dx = -∫ g(x) K'(x - t) v dx` for every smooth `g` with compact support,
@@ -95,13 +121,11 @@ theorem exists_wkp_two_value_ae_eq_convolution {K : E → ℝ} {K' : E → E →
   have hUΩ : closure (U : Set E) ⊆ Ω :=
     (closure_minimal hR isClosed_closedBall).trans (closedBall_subset_ball (by linarith))
   -- `f` is integrable, being `Lᵖ` on the compact set carrying it.
-  have hfi : Integrable f := (integrableOn_iff_integrable_of_support_subset (subset_tsupport f)).1
-    ((hf.locallyIntegrable hp.le).integrableOn_isCompact hfc.isCompact)
-  -- The potential lies in `W^{1,p}(Ω)`, with weak gradient `K' ⋆ f`.
-  obtain ⟨u, hu, -⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn
-    (hfc.memLp_convolution_right_of_isBounded _ hK hf hp.le isBounded_ball)
-    (hfc.memLp_convolution_right_of_isBounded _ hK' hf hp.le isBounded_ball)
-    (hasWeakFDerivOn_convolution_of_forall_integral_fderiv_mul_sub hK hK' hibp hfi hfc Ω)
+  have hfi : Integrable f := hf.integrable_of_ae_notMem_eq_zero hp.le
+    hfc.isCompact.measure_lt_top.ne (ae_of_all _ fun _ ↦ image_eq_zero_of_notMem_tsupport)
+  -- The potential lies in `W^{1,p}(Ω)`.
+  obtain ⟨u, hu, -⟩ := exists_w1p_value_gradient_ae_eq_convolution hK hK' hibp hf hfc
+    (U := Ω) isBounded_ball
   -- It solves `Δu = -f` against the test functions on `Ω`.
   have heq : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : E → ℝ) x • W1p.value u x =
       ∫ x, (φ : E → ℝ) x • (-f) x := fun φ ↦ by

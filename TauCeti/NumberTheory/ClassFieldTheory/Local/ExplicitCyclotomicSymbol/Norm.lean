@@ -20,7 +20,7 @@ import TauCeti.NumberTheory.NumberField.Global.Approximation.Weak
 import TauCeti.NumberTheory.NumberField.SignApproximation
 import TauCeti.NumberTheory.NumberField.TotallyPositive
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # The explicit cyclotomic symbol kills local norms

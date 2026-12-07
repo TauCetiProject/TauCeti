@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
 import TauCeti.NumberTheory.NumberField.CMField.IntegralNormOne
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
@@ -48,6 +49,7 @@ statement that norm-one ideles have module `1` is `New.ideleAbs_eq_one_of_mem_un
 public section
 
 open IsDedekindDomain NumberField NumberField.IsCMField FiniteAdeleRing
+  NumberField.InfinitePlace NumberField.InfinitePlace.Completion
 open scoped AdeleGaloisAction
 
 namespace TauCeti.GlobalNumberFields
@@ -155,15 +157,33 @@ theorem coe_ideleDivConj_ofAdicCompletion (v : HeightOneSpectrum (𝓞 E))
     apply Units.ext
     rw [IdeleGroup.val_ofAdicCompletion_apply, IdeleGroup.coe_ofFiniteIdele,
       coe_unitsOfAdicCompletion_apply]
-  have hconj : Units.map
-      (finiteAdeleGaloisAction (maximalRealSubfield E) E (complexConj E) : _ →* _) a =
-        star a := by
+  have hconj : star a = Units.map
+      (finiteAdeleGaloisAction (maximalRealSubfield E) E (complexConj E) : _ →* _) a := by
+    rw [star_unit_eq_map]
     apply Units.ext
-    simpa only [Units.coe_map, MonoidHom.coe_ofClass, ← finiteAdeleConj_def,
-      finiteAdeleConj_apply, Units.coe_star] using finiteAdeleGaloisAction_apply
-        (maximalRealSubfield E) E (complexConj E) (a : FiniteAdeleRing (𝓞 E) E)
-  rw [hlocal, coe_ideleDivConj_apply, ← ofFiniteIdele_map_finiteAdeleGaloisAction, hconj,
+    exact (finiteAdeleGaloisAction_apply (maximalRealSubfield E) E (complexConj E) a).symm
+  rw [hlocal, coe_ideleDivConj_apply, ← ofFiniteIdele_map_finiteAdeleGaloisAction, ← hconj,
     ← map_div]
+
+/-- The conjugate of an idele has the conjugate complex coordinate at each infinite place. -/
+theorem _root_.NumberField.InfinitePlace.extensionEmbedding_ideleInfiniteCoord_complexConj_smul
+    (w : InfinitePlace E) (y : IdeleGroup (𝓞 E) E) :
+    extensionEmbedding w (w.ideleInfiniteCoord (complexConj E • y) : w.Completion) =
+      (starRingEnd ℂ) (extensionEmbedding w (w.ideleInfiniteCoord y : w.Completion)) := by
+  simp only [coe_ideleInfiniteCoord, coe_idele_smul, adeleGaloisAction_fst]
+  rw [infiniteAdeleGaloisAction_apply, ← infiniteAdeleConj_def, infiniteAdeleConj_apply]
+  exact InfiniteAdeleRing.extensionEmbedding_star_apply _ w
+
+/-- At a complex place, division by conjugation squares the unit-modulus part of the idele
+coordinate. The complex coordinate is oriented by the place's chosen embedding. -/
+theorem _root_.NumberField.InfinitePlace.extensionEmbedding_ideleInfiniteCoord_ideleDivConj
+    (w : InfinitePlace E) (y : IdeleGroup (𝓞 E) E) :
+    extensionEmbedding w (w.ideleInfiniteCoord (ideleDivConj y).val : w.Completion) =
+      (extensionEmbedding w (w.ideleInfiniteCoord y : w.Completion) /
+        ‖extensionEmbedding w (w.ideleInfiniteCoord y : w.Completion)‖) ^ 2 := by
+  rw [coe_ideleDivConj_apply, map_div, Units.val_div_eq_div_val, map_div₀,
+    w.extensionEmbedding_ideleInfiniteCoord_complexConj_smul]
+  exact RCLike.div_conj_eq_div_norm_sq _
 
 /-- Every adelic point of the CM norm-one torus is a quotient by complex conjugation. -/
 theorem ideleDivConj_surjective : Function.Surjective (ideleDivConj (E := E)) := by

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Finite
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Finite.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Infinite.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Topology.Algebra.Support
@@ -54,6 +54,8 @@ At the real place `ψ` is `x ↦ exp (-2πix)`, so `ψ` is Tate's standard chara
 * `TauCeti.GlobalNumberFields.adeleTensor_mem_adeleSchwartzBruhat`,
   `TauCeti.GlobalNumberFields.adeleSchwartzBruhat_eq_span`: tensors with test functions on `𝔸_f`
   are Schwartz–Bruhat, and span `S(𝔸_K)`.
+* `TauCeti.GlobalNumberFields.mem_adeleSchwartzBruhat_iff`: the functions in `S(𝔸_K)` are the
+  finite sums of such tensors.
 * `TauCeti.GlobalNumberFields.exists_mem_adeleSchwartzBruhat_ne_zero`: some Schwartz–Bruhat
   function does not vanish at `0`.
 * `TauCeti.GlobalNumberFields.integrable_of_mem_adeleSchwartzBruhat`: Schwartz–Bruhat functions
@@ -200,6 +202,23 @@ theorem adeleSchwartzBruhat_eq_span :
       hL.hasCompactSupport_indicator_sub 1 a, rfl⟩
   · rintro _ ⟨φ, g, hg, hgc, rfl⟩
     exact adeleTensor_mem_adeleSchwartzBruhat φ hg hgc
+
+open scoped Classical in
+/-- **Membership in `S(𝔸_K)` by finite tensor expansions**: `f ∈ S(𝔸_K)` exactly when `f` is a
+finite sum `∑ⱼ φⱼ ⊗ gⱼ` of tensors with test functions `gⱼ` on `𝔸_f`. Scalar coefficients are
+absorbed into the Schwartz factors `φⱼ`. -/
+theorem mem_adeleSchwartzBruhat_iff {f : 𝔸[K] → ℂ} :
+    f ∈ adeleSchwartzBruhat K ↔ ∃ (n : ℕ) (φ : Fin n → 𝓢(mixedSpace K, ℂ)) (g : Fin n → 𝔸f → ℂ),
+      (∀ j, IsLocallyConstant (g j)) ∧ (∀ j, HasCompactSupport (g j)) ∧
+        f = ∑ j, adeleTensor K (φ j) (g j) := by
+  refine ⟨fun hf ↦ ?_, ?_⟩
+  · obtain ⟨n, c, t, rfl⟩ := Submodule.mem_span_set'.mp (adeleSchwartzBruhat_eq_span (K := K) ▸ hf)
+    choose φ g hg hgc ht using fun j ↦ (t j).property
+    refine ⟨n, fun j ↦ c j • φ j, g, hg, hgc, ?_⟩
+    ext x
+    simp [ht, mul_assoc]
+  · rintro ⟨n, φ, g, hg, hgc, rfl⟩
+    exact sum_mem fun j _ ↦ adeleTensor_mem_adeleSchwartzBruhat (φ j) (hg j) (hgc j)
 
 /-! ### The adelic Fourier transform -/
 

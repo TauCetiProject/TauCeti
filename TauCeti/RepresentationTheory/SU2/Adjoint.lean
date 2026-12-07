@@ -17,6 +17,7 @@ import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.Real.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.Real.Three
 import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.WeightedSumSquares
 import Mathlib.Algebra.Star.UnitaryStarAlgAut
+import Mathlib.Algebra.Order.Star.Real
 
 /-!
 # The double cover `SU(2) → SO(3)`
@@ -81,6 +82,8 @@ The Pauli map is a covering map (`TauCeti.SU2.isCoveringMap_toSO3`).
 * `TauCeti.SU2.toSO3_mulVec_single_two_eq_self_iff`: the rotation `toSO3 g` fixes the north pole
   `(0, 0, 1)` exactly when `g` lies in the maximal torus.
 * `TauCeti.SU2.toSO3_surjective`: `SU(2) → SO(3)` is surjective.
+* `TauCeti.SU2.exists_toSO3_mulVec_eq_smul_single_two`: every nonzero vector is carried to a
+  positive multiple of `e₃` by the rotation of some element of `SU(2)`.
 * `TauCeti.SU2.isCoveringMap_toSO3`: the Pauli map is a covering map.
 
 ## References
@@ -504,6 +507,20 @@ theorem toSO3_surjective : Function.Surjective toSO3 := by
     Subtype.ext ((pauliRotation_eq_iff _).mpr fun x => ?_)⟩
   rw [Submonoid.coe_inclusion, pauli_eq_smul_toComplexMatrix, pauli_eq_smul_toComplexMatrix,
     ← hsx, realSpinThreeEquivSpecialUnitary_action, mul_smul_comm, smul_mul_assoc]
+
+/-- **`SU(2)` moves every axis to the axis `e₃`**: for a nonzero vector `v` of `ℝ³` there is
+`u ∈ SU(2)` whose rotation sends `v` to a positive multiple of `e₃`. -/
+theorem exists_toSO3_mulVec_eq_smul_single_two {v : Fin 3 → ℝ} (hv : v ≠ 0) :
+    ∃ u : SU2, ∃ c : ℝ, 0 < c ∧
+      (toSO3 u : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ v = c • Pi.single 2 1 := by
+  have hpos : 0 < v ⬝ᵥ v := by simpa using dotProduct_star_self_pos_iff.mpr hv
+  set c := Real.sqrt (v ⬝ᵥ v)
+  -- A rotation of `ℝ³` carries `v` to the vector `c e₃` of the same length; lift it to `SU(2)`.
+  obtain ⟨B, hB, hBv⟩ := Matrix.exists_mem_specialOrthogonalGroup_mulVec_eq
+    (by simp : 2 ≤ Fintype.card (Fin 3)) (x := v) (y := c • Pi.single 2 1)
+    (by simp [c, Real.mul_self_sqrt hpos.le])
+  obtain ⟨u, hu⟩ := toSO3_surjective ⟨B, hB⟩
+  exact ⟨u, c, Real.sqrt_pos.mpr hpos, by rw [hu]; exact hBv⟩
 
 /-- The double cover `SU(2) → SO(3)` is continuous. -/
 theorem continuous_toSO3 : Continuous toSO3 := by

@@ -11,7 +11,7 @@ public import TauCeti.CategoryTheory.Monoidal.Functor
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
-# The composition isomorphisms of extension of scalars are monoidal
+# The composition and unit isomorphisms of extension of scalars are monoidal
 
 For morphisms of commutative rings `f₁₂ : R₁ →+* R₂` and `f₂₃ : R₂ →+* R₃`, Mathlib's
 `ModuleCat.extendScalarsComp f₁₂ f₂₃` identifies extension of scalars along `f₂₃.comp f₁₂` with
@@ -27,7 +27,12 @@ The same holds for the variant `ModuleCat.extendScalarsComp'` along a ring morph
 propositionally equal to a composite, and hence for the comparison isomorphisms
 `CategoryTheory.Functor.scalarExtensionCompIso` and
 `CategoryTheory.Functor.scalarExtensionIsoOfIso` of scalar extensions of lax monoidal
-module-valued functors (`TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comp`).
+module-valued functors (`TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comp`). In terms of the
+comonoidal maps `δ`, this is `ModuleCat.δ_extendScalarsComp'_hom_app`.
+
+The unitor `ModuleCat.extendScalarsId'`, identifying extension of scalars along a ring morphism
+propositionally equal to the identity with the identity functor, is also a monoidal natural
+isomorphism, with the `δ`-form `ModuleCat.δ_extendScalarsId'_hom_app`.
 -/
 
 public section
@@ -74,6 +79,52 @@ instance : NatTrans.IsMonoidal (extendScalarsComp' f₁₂ f₂₃ f₁₃ h).ho
   subst h
   rw [extendScalarsComp'_rfl]
   infer_instance
+
+/-- `extendScalarsComp'` commutes with the comonoidal structure maps `δ` of extension of scalars:
+this is its monoidality, in terms of `δ`. -/
+@[reassoc]
+theorem δ_extendScalarsComp'_hom_app (M N : ModuleCat.{u} R₁) :
+    δ (extendScalars.{u, u, u} f₁₃) M N ≫
+        ((extendScalarsComp' f₁₂ f₂₃ f₁₃ h).hom.app M ⊗ₘ
+          (extendScalarsComp' f₁₂ f₂₃ f₁₃ h).hom.app N) =
+      (extendScalarsComp' f₁₂ f₂₃ f₁₃ h).hom.app (M ⊗ N) ≫
+        (extendScalars f₂₃).map (δ (extendScalars f₁₂) M N) ≫
+          δ (extendScalars f₂₃) ((extendScalars f₁₂).obj M) ((extendScalars f₁₂).obj N) := by
+  rw [NatTrans.IsMonoidal.δ_comp_tensorHom_app, Functor.OplaxMonoidal.comp_δ]
+
+/-- The unitor `extendScalarsId'` is a monoidal natural isomorphism. -/
+instance {R : Type u} [CommRing R] {f : R →+* R} (hf : f = RingHom.id R) :
+    NatTrans.IsMonoidal (extendScalarsId'.{u} hf).hom := by
+  subst hf
+  simp only [extendScalarsId'_rfl]
+  refine NatTrans.IsMonoidal.of_oplax _ ?_ fun M N ↦ ?_
+  · ext r
+    -- `erw`: the element `1 ⊗ₜ r` is typed in extension of scalars along `RingHom.id R`, while
+    -- the evaluation lemmas are stated through `f.toAlgebra`; the two agree up to unfolding.
+    erw [ConcreteCategory.comp_apply, extendScalarsId_hom_app_one_tmul]
+    let := (RingHom.id R).toAlgebra
+    exact ((ConcreteCategory.congr_hom (extendScalars_η (RingHom.id R)) _).trans
+      ((TensorProduct.AlgebraTensorModule.rid_tmul R r (1 : R)).trans (mul_one r))).symm
+  · ext t
+    induction t using TensorProduct.inductionOn with
+    | tmul m n =>
+      -- `erw` for the same reason as above.
+      erw [ConcreteCategory.comp_apply, extendScalarsId_hom_app_one_tmul,
+        ConcreteCategory.comp_apply, extendScalars_δ_tmul, MonoidalCategory.tensorHom_tmul,
+        extendScalarsId_hom_app_one_tmul, extendScalarsId_hom_app_one_tmul]
+    | add t t' ht ht' =>
+      erw [TensorProduct.tmul_add, map_add, map_add, ht, ht']
+
+/-- The unitor `extendScalarsId'` commutes with the comonoidal structure maps `δ` of extension of
+scalars. -/
+@[reassoc]
+theorem δ_extendScalarsId'_hom_app {R : Type u} [CommRing R] {f : R →+* R}
+    (hf : f = RingHom.id R) (M N : ModuleCat.{u} R) :
+    δ (extendScalars.{u, u, u} f) M N ≫
+        ((extendScalarsId' hf).hom.app M ⊗ₘ (extendScalarsId' hf).hom.app N) =
+      (extendScalarsId' hf).hom.app (M ⊗ N) := by
+  rw [NatTrans.IsMonoidal.δ_comp_tensorHom_app]
+  exact Category.comp_id _
 
 end ModuleCat
 

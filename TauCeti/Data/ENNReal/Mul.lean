@@ -21,6 +21,8 @@ The file also records how real linear combinations convert to `ℝ≥0∞` via `
 ## Main declarations
 
 * `ENNReal.lt_two_mul_of_le`: `a < 2 p` whenever `a ≤ p` with `p` finite and nonzero.
+* `ENNReal.fact_one_le_coe_two_mul`: the instance `Fact (1 ≤ 2 p)` from `Fact (1 ≤ p)`, for
+  exponents `p ∈ ℝ≥0`, so that `L^{2p}` and `W^{1,2p}` are normed spaces.
 * `ENNReal.le_mul_of_ne_top_imp_le`: the reduction of `L ≤ a * b` to finite `a` and `b`.
 * `ENNReal.le_mul_mul_of_ne_top_imp_le`: the reduction of `L ≤ c * a * b` to finite `c`, `a`
   and `b`.
@@ -28,11 +30,16 @@ The file also records how real linear combinations convert to `ℝ≥0∞` via `
   positive factor in a natural power.
 * `ENNReal.eq_zero_of_forall_le_mul`: a quantity bounded by a fixed finite multiple of every
   positive `ε` vanishes.
+* `ENNReal.mul_le_mul_sq_add_inv_mul_sq`: Young's inequality `x y ≤ k x² + k⁻¹ y²` for every
+  `k`.
 * `ENNReal.add_le_coe_mul`, `ENNReal.coe_mul_le_coe_mul`, `ENNReal.le_coe_mul_of_le_mul_mul`,
   `ENNReal.le_coe_mul_add_of_le_mul_add_mul`,
   `ENNReal.le_coe_mul_add_add_of_le_mul_add_mul_add_mul`,
   `ENNReal.coe_mul_le_coe_add_mul_add_mul`, `ENNReal.sum_natCast_mul_le_coe_mul`:
   bookkeeping for linear bounds `x ≤ c A` with coefficients in `ℝ≥0`.
+* `ENNReal.le_mul_add_mul_of_le`: combines a chain of `ℝ≥0∞` bounds `X ≤ L Y`,
+  `Y ≤ C₀ (g' + W w')`, `g' ≤ L g`, `W ≤ c V`, and `w' ≤ L w` (with `1 ≤ c`) into
+  `X ≤ L² C₀ c (g + V w)`.
 * `ENNReal.le_ofReal_mul_add_ofReal_mul_of_toReal_le`: a real linear bound between finite
   extended reals, read in `ℝ≥0∞` with coefficients `ENNReal.ofReal c`.
 * `ENNReal.mul_ofReal_mul_add_ofReal_mul_le_ofReal`: conversely, a real upper bound for a finite
@@ -57,6 +64,14 @@ theorem lt_two_mul_of_le {a p : ℝ≥0∞} (hp0 : p ≠ 0) (hp_top : p ≠ ∞)
   h.trans_lt (by
     rw [two_mul]
     exact lt_add_right hp_top hp0)
+
+/-- The exponent `2 p` is at least `1` whenever `p` is: the instance that makes `L^{2p}` and
+`W^{1,2p}` normed spaces, for instance in the Sobolev embedding `W^{2,p} → W^{1,2p}`. -/
+instance fact_one_le_coe_two_mul {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] :
+    Fact (1 ≤ ((2 * p : ℝ≥0) : ℝ≥0∞)) :=
+  ⟨(Fact.out : (1 : ℝ≥0∞) ≤ p).trans (by
+    rw [ENNReal.coe_mul, ENNReal.coe_ofNat]
+    exact le_mul_of_one_le_left zero_le one_le_two)⟩
 
 /-- To bound `L` by `a * b`, it suffices to treat finite `a` and `b`, provided `L` vanishes when
 `a` or `b` does: otherwise the right side is infinite. -/
@@ -109,6 +124,27 @@ theorem eq_zero_of_forall_le_mul {x C : ℝ≥0∞} (hC : C ≠ ∞) (h : ∀ ε
   · calc x ≤ C * (δ / C) := h _ (ENNReal.div_ne_zero.2 ⟨by exact_mod_cast hδ.ne', hC⟩)
       _ = δ := ENNReal.mul_div_cancel hC0 hC
 
+/-- **Young's inequality with a parameter**: `x y ≤ k x² + k⁻¹ y²` for every `k`. -/
+theorem mul_le_mul_sq_add_inv_mul_sq (k x y : ℝ≥0∞) : x * y ≤ k * x ^ 2 + k⁻¹ * y ^ 2 := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · rcases eq_or_ne y 0 with rfl | hy
+    · simp
+    · simp [hy]
+  rcases eq_or_ne k ∞ with rfl | hk'
+  · rcases eq_or_ne x 0 with rfl | hx
+    · simp
+    · simp [hx]
+  rcases le_total x (k⁻¹ * y) with h | h
+  · calc x * y ≤ k⁻¹ * y * y := mul_le_mul_left h y
+      _ = k⁻¹ * y ^ 2 := by rw [mul_assoc, sq]
+      _ ≤ _ := le_add_self
+  · have hy : y ≤ k * x := by
+      calc y = k * (k⁻¹ * y) := by rw [← mul_assoc, ENNReal.mul_inv_cancel hk hk', one_mul]
+        _ ≤ k * x := mul_le_mul_right h k
+    calc x * y ≤ x * (k * x) := mul_le_mul_right hy x
+      _ = k * x ^ 2 := by ring
+      _ ≤ _ := le_self_add
+
 /-- Adding two linear bounds `x ≤ c A` and `y ≤ d A`, with coefficients in `ℝ≥0`. -/
 theorem add_le_coe_mul {x y A : ℝ≥0∞} {c d : ℝ≥0} (hx : x ≤ c * A) (hy : y ≤ d * A) :
     x + y ≤ ↑(c + d) * A := by
@@ -128,6 +164,23 @@ theorem le_coe_mul_of_le_mul_mul {x a b A : ℝ≥0∞} {C M c : ℝ≥0} (h : x
   refine h.trans ?_
   rw [show (↑(C * M * c) : ℝ≥0∞) * A = C * M * (c * A) by push_cast; ring]
   gcongr
+
+/-- Combining `X ≤ L * Y`, `Y ≤ C₀ * (g' + W * w')`, `g' ≤ L * g`, `W ≤ c * V` and `w' ≤ L * w`
+with `1 ≤ c` into `X ≤ L ^ 2 * C₀ * c * (g + V * w)`. -/
+theorem le_mul_add_mul_of_le {X Y g g' W V w w' L C₀ c : ℝ≥0∞} (hc : 1 ≤ c)
+    (hX : X ≤ L * Y) (hY : Y ≤ C₀ * (g' + W * w')) (hg : g' ≤ L * g) (hW : W ≤ c * V)
+    (hw : w' ≤ L * w) :
+    X ≤ L ^ 2 * C₀ * c * (g + V * w) := by
+  have hsum : L * g + c * V * (L * w) ≤ L * c * (g + V * w) := by
+    rw [mul_add]
+    refine add_le_add ?_ (le_of_eq (by ring))
+    calc L * g = L * 1 * g := by rw [mul_one]
+      _ ≤ L * c * g := by gcongr
+  calc X ≤ L * (C₀ * (L * g + c * V * (L * w))) :=
+        hX.trans (mul_le_mul_right (hY.trans (mul_le_mul_right
+          (add_le_add hg (mul_le_mul' hW hw)) _)) _)
+    _ ≤ L * (C₀ * (L * c * (g + V * w))) := by gcongr
+    _ = L ^ 2 * C₀ * c * (g + V * w) := by ring
 
 /-- Absorbing a finite weight `W` into a linear bound: `x ≤ C (a' + W b')` with `a' ≤ a` and
 `b' ≤ b` gives `x ≤ (C max 1 W) (a + b)`, with coefficient in `ℝ≥0`. -/

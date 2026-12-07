@@ -294,7 +294,7 @@ theorem mpullback_eq_of_forall_mlieDerivForm_eq_zero {ψ : ℝ → M → M}
   have hderiv (u : ℝ) :
       HasDerivAt (F := E [⋀^Fin k]→L[ℝ] F) (fun u ↦ mpullback I I (ψ u) α x) 0 u := by
     have h := hd u x
-    rwa [hV u, mpullback_zero] at h
+    rwa [hV u, _root_.map_zero] at h
   exact is_const_of_deriv_eq_zero (fun u ↦ (hderiv u).differentiableAt)
     (fun u ↦ (hderiv u).deriv) s t
 

@@ -11,6 +11,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Data.Fin.Tuple.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Basic.ENNReal.Real
 import TauCeti.Data.ENNReal.Inv
 
 /-!
@@ -19,6 +20,9 @@ import TauCeti.Data.ENNReal.Inv
 A series in `ℝ≥0∞` with a finite sum has a convergent real-valued series obtained by applying
 `ENNReal.toReal` termwise. The real sum is the `toReal` of the original sum. This converts
 nonnegative mass series into real probability formulas without repeating the finiteness argument.
+In particular, the `ℓ¹` distance `∑' i, |(f i).toReal - (g i).toReal|` of two families of finite
+terms is the `toReal` of `∑' i, (f i - g i + (g i - f i))`, a sum of nonnegative terms that needs
+no summability bookkeeping and is finite when `f` and `g` have finite sums.
 
 Summing the indicator of a set `s` with value one counts its elements: the sum is `s.encard`.
 This is the indicator form of `ENNReal.tsum_set_one`.
@@ -32,6 +36,10 @@ with the series `∑ₖ N^{kp} 1{Nᵏ < t}` from both sides:
 A finite product of infinite sums in `ℝ≥0∞` expands as the infinite sum over the dependent
 product type of the products of terms (`ENNReal.prod_tsum`), and a fiber-constant series over `A`
 regroups by fiber cardinalities (`ENNReal.tsum_encard_sep_eq_mul`).
+Grouping `∑' i, v i` along a map `f : I → Y` in this way bounds each fibre by a weight
+`w y ≥ v i` times its cardinality, or by a cardinality bound `c y`; the same holds for a covering
+relation `R : I → Y → Prop` in place of `f`, and for an injective map into pairs `P × P` landing
+in squares `S y ×ˢ S y`, with fibre bound `(c y) ^ 2` when `(S y).encard ≤ c y`.
 
 A family of finite terms bounded outside a finite set of indices by a family with finite sum has
 finite sum. This is the comparison test for eventual majorants of tail probabilities.
@@ -44,16 +52,38 @@ bound in the Caffarelli–Peral approach to `W^{1,p}` estimates.
 ## Main declarations
 
 * `HasSum.toReal`: a series in `ℝ≥0∞` with finite sum has the termwise `toReal` sum.
+* `ENNReal.tsum_sub_add_sub_ne_top`, `ENNReal.toReal_tsum_sub_add_sub`: the `ℓ¹` distance of two
+  families written in `ℝ≥0∞` with truncated differences, and read in `ℝ`.
 * `Filter.EventuallyLE.ennreal_tsum_lt_top`: comparison with a cofinitely larger family of finite
   sum.
 * `ENNReal.tsum_indicator_one`: summing the indicator of `s` with value one gives `s.encard`.
 * `ENNReal.le_one_add_tsum_pow_indicator`: `y ≤ 1 + ∑ₖ 2^k 1{2^k < y}`.
 * `ENNReal.rpow_le_one_add_mul_tsum_indicator`: `tᵖ ≤ 1 + Nᵖ ∑ₖ N^{kp} 1{Nᵏ < t}`.
 * `ENNReal.tsum_indicator_le_mul_rpow`: `∑ₖ N^{kp} 1{Nᵏ < t} ≤ (1 - N⁻ᵖ)⁻¹ tᵖ`.
+* `ENNReal.sum_range_pow_sub_le_inv_one_sub`: `∑_{j ≤ m} a ^ (m - j) ≤ (1 - a)⁻¹`.
 * `ENNReal.prod_tsum`: `∏ i, ∑' y, f i y = ∑' x : ∀ i, κ i, ∏ i, f i (x i)`.
 * `ENNReal.tsum_encard_sep_eq_mul`: regrouping a `tsum` over `A` by fiber `encard`.
+* `ENNReal.tsum_le_tsum_mul_encard`: if `v i ≤ w (f i)` for every `i`, then
+  `∑' i, v i ≤ ∑' y, w y * (f ⁻¹' {y}).encard`.
+* `ENNReal.tsum_le_tsum_mul_of_map_encard_le`: with a fibre bound `(f ⁻¹' {y}).encard ≤ c y`,
+  `∑' i, v i ≤ ∑' y, w y * c y`.
+* `ENNReal.tsum_le_tsum_mul_of_rel_encard_le`: for a covering relation `R : I → Y → Prop` with
+  `∀ i, ∃ y, R i y ∧ v i ≤ w y` and fibre bound `{i | R i y}.encard ≤ c y`,
+  `∑' i, v i ≤ ∑' y, w y * c y`.
+* `ENNReal.tsum_le_tsum_mul_sq_of_inj_mem_prod`: when an injective map `ι : I → P × P` lands each
+  index `i` in a product `S y ×ˢ S y` with `v i ≤ w y` and `(S y).encard ≤ c y`, then
+  `∑' i, v i ≤ ∑' y, w y * (c y) ^ 2`.
 * `ENNReal.tsum_pow_mul_le_of_le_mul_add`: summing a decay `aₖ₊₁ ≤ q (aₖ + bₖ)` against the
   weights `Mᵏ`, with `q M < 1`.
+
+## Provenance
+
+The four fibre-cardinality upper bounds above are adapted from `grh-lean`
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+PBC), `src/New/Spanning/RemainingTerms/Count.lean`: `New.Filling.tsum_le_tsum_mul_of_encard_le`
+and the pair-over-lattice counting step of `New.Filling.sum_pairDiscriminant_inv_le_tsum`,
+generalized to arbitrary universes, inequality weight bounds `v i ≤ w y`, and variable fibre
+bounds `c : Y → ℝ≥0∞`.
 -/
 
 public section
@@ -67,6 +97,26 @@ theorem HasSum.toReal {ι : Type*} {f : ι → ℝ≥0∞} {s : ℝ≥0∞}
   have hfin : ∑' i, f i ≠ ∞ := by rwa [h.tsum_eq]
   simpa only [← ENNReal.tsum_toReal_eq (_root_.ne_top_of_tsum_ne_top hfin), h.tsum_eq]
     using ENNReal.hasSum_toReal hfin
+
+/-- The sum of the two truncated differences `f i - g i` and `g i - f i` over all `i` is finite
+when `f` and `g` have finite sums. -/
+@[simp]
+theorem ENNReal.tsum_sub_add_sub_ne_top {ι : Type*} {f g : ι → ℝ≥0∞} (hf : ∑' i, f i ≠ ∞)
+    (hg : ∑' i, g i ≠ ∞) : ∑' i, (f i - g i + (g i - f i)) ≠ ∞ := by
+  rw [_root_.tsum_add]
+  exact ENNReal.add_ne_top.2
+    ⟨ne_top_of_le_ne_top hf (_root_.tsum_le_tsum fun _ ↦ tsub_le_self),
+      ne_top_of_le_ne_top hg (_root_.tsum_le_tsum fun _ ↦ tsub_le_self)⟩
+
+/-- For families of finite terms, the sum in `ℝ≥0∞` of the two truncated differences
+`f i - g i` and `g i - f i`, read in `ℝ`, is the `ℓ¹` distance
+`∑' i, |(f i).toReal - (g i).toReal|`. Both sides vanish when the sum is infinite. -/
+theorem ENNReal.toReal_tsum_sub_add_sub {ι : Type*} {f g : ι → ℝ≥0∞} (hf : ∀ i, f i ≠ ∞)
+    (hg : ∀ i, g i ≠ ∞) :
+    (∑' i, (f i - g i + (g i - f i))).toReal = ∑' i, |(f i).toReal - (g i).toReal| := by
+  rw [ENNReal.tsum_toReal_eq fun i ↦
+    ENNReal.add_ne_top.2 ⟨ENNReal.sub_ne_top (hf i), ENNReal.sub_ne_top (hg i)⟩]
+  exact tsum_congr fun i ↦ ENNReal.toReal_sub_add_sub_eq_abs (hf i) (hg i)
 
 /-- A family of finite extended nonnegative reals has finite sum if, outside a finite set of
 indices, it is bounded by a family with finite sum. -/
@@ -195,6 +245,16 @@ theorem ENNReal.tsum_indicator_le_mul_rpow {N : ℝ≥0∞} {p : ℝ} (hp : 0 < 
         · exact (sum_le_tsum _).trans (ENNReal.tsum_geometric _).le
     _ = (1 - M⁻¹)⁻¹ * t ^ p := mul_comm _ _
 
+/-- A reflected finite geometric sum is at most the full geometric series:
+`∑_{j ≤ m} a ^ (m - j) ≤ (1 - a)⁻¹`. -/
+theorem ENNReal.sum_range_pow_sub_le_inv_one_sub (a : ℝ≥0∞) (m : ℕ) :
+    ∑ j ∈ Finset.range (m + 1), a ^ (m - j) ≤ (1 - a)⁻¹ := by
+  rw [← ENNReal.tsum_geometric]
+  have hreflect := Finset.sum_range_reflect (fun j ↦ a ^ j) (m + 1)
+  simp only [add_tsub_cancel_right] at hreflect
+  rw [hreflect]
+  exact sum_le_tsum _
+
 private theorem ENNReal.prod_tsum_fin :
     ∀ {m : ℕ} {κ : Fin m → Type*} (f : ∀ i, κ i → ℝ≥0∞),
       ∏ i, ∑' y : κ i, f i y = ∑' x : ∀ i, κ i, ∏ i, f i (x i)
@@ -231,6 +291,60 @@ theorem ENNReal.tsum_encard_sep_eq_mul {α β : Type*} (A : Set α) (f : α → 
       ∑' _ : {x ∈ A | f x = j}, w j :=
     (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ A) fun x ↦ f x = j).tsum_eq fun _ ↦ w j
   rw [tsum_congr hconst, heq, ENNReal.tsum_set_const]
+
+namespace ENNReal
+
+variable {I Y : Type*} {v : I → ℝ≥0∞} {w : Y → ℝ≥0∞}
+
+/-- **Fibre-cardinality bound along a map.** If `v i ≤ w (f i)` for every `i : I`, then
+`∑' i, v i ≤ ∑' y, w y * (f ⁻¹' {y}).encard`. -/
+theorem tsum_le_tsum_mul_encard (f : I → Y) (hvw : ∀ i : I, v i ≤ w (f i)) :
+    ∑' i : I, v i ≤ ∑' y : Y, w y * ((f ⁻¹' {y}).encard : ℝ≥0∞) := by
+  refine (tsum_le_tsum hvw).trans_eq ?_
+  rw [← tsum_univ (f := fun i ↦ w (f i))]
+  simpa only [Set.mem_univ, true_and, mul_comm, Set.preimage, Set.mem_singleton_iff] using
+    (ENNReal.tsum_encard_sep_eq_mul (Set.univ : Set I) f w).symm
+
+/-- If `v i ≤ w (f i)` for every `i` and each fibre `f ⁻¹' {y}` has cardinality at most `c y`, then
+`∑' i, v i ≤ ∑' y, w y * c y`. -/
+theorem tsum_le_tsum_mul_of_map_encard_le (f : I → Y) {c : Y → ℝ≥0∞}
+    (hvw : ∀ i : I, v i ≤ w (f i)) (hc : ∀ y : Y, ((f ⁻¹' {y}).encard : ℝ≥0∞) ≤ c y) :
+    ∑' i : I, v i ≤ ∑' y : Y, w y * c y :=
+  (tsum_le_tsum_mul_encard f hvw).trans <|
+    tsum_le_tsum fun y ↦ mul_le_mul' le_rfl (hc y)
+
+/-- **Relation-covering fibre bound.** If every `i : I` is related by `R` to some `y : Y` with
+`v i ≤ w y`, and at most `c y` indices are related to each `y`, then
+`∑' i, v i ≤ ∑' y, w y * c y`. -/
+theorem tsum_le_tsum_mul_of_rel_encard_le (R : I → Y → Prop) {c : Y → ℝ≥0∞}
+    (h_cover : ∀ i : I, ∃ y : Y, R i y ∧ v i ≤ w y)
+    (h_fibre : ∀ y : Y, ({i : I | R i y}.encard : ℝ≥0∞) ≤ c y) :
+    ∑' i : I, v i ≤ ∑' y : Y, w y * c y := by
+  choose f hf hvw using h_cover
+  refine tsum_le_tsum_mul_of_map_encard_le f hvw fun y ↦ ?_
+  have hsub : f ⁻¹' {y} ⊆ {i : I | R i y} := fun i hi ↦
+    (Set.mem_singleton_iff.mp (Set.mem_preimage.mp hi)) ▸ hf i
+  exact (ENat.toENNReal_mono (Set.encard_le_encard hsub)).trans (h_fibre y)
+
+/-- **Pair-over-set counting bound.** If `ι : I → P × P` is injective, every `i : I` has some
+`y : Y` with `ι i ∈ S y ×ˢ S y` and `v i ≤ w y`, and `(S y).encard ≤ c y` for every `y`, then
+`∑' i, v i ≤ ∑' y, w y * (c y) ^ 2`. -/
+theorem tsum_le_tsum_mul_sq_of_inj_mem_prod {P : Type*} {ι : I → P × P}
+    (hι : Function.Injective ι) (S : Y → Set P) {c : Y → ℝ≥0∞}
+    (h_cover : ∀ i : I, ∃ y : Y, ι i ∈ S y ×ˢ S y ∧ v i ≤ w y)
+    (h_card : ∀ y : Y, ((S y).encard : ℝ≥0∞) ≤ c y) :
+    ∑' i : I, v i ≤ ∑' y : Y, w y * (c y) ^ 2 := by
+  refine tsum_le_tsum_mul_of_rel_encard_le (fun i y ↦ ι i ∈ S y ×ˢ S y) h_cover fun y ↦ ?_
+  calc
+    ({i : I | ι i ∈ S y ×ˢ S y}.encard : ℝ≥0∞) ≤ ((S y ×ˢ S y).encard : ℝ≥0∞) := by
+      exact ENat.toENNReal_mono
+        (Set.encard_le_encard_of_injOn (Set.mapsTo_preimage ι (S y ×ˢ S y)) hι.injOn)
+    _ = ((S y).encard : ℝ≥0∞) * ((S y).encard : ℝ≥0∞) := by
+      rw [Set.encard_prod, ENat.toENNReal_mul]
+    _ ≤ c y * c y := mul_le_mul' (h_card y) (h_card y)
+    _ = (c y) ^ 2 := (sq (c y)).symm
+
+end ENNReal
 
 /-- Summing the decay `a (k + 1) ≤ q (a k + b k)` against the weights `Mᵏ`, with `q M < 1`:
 `∑ₖ Mᵏ aₖ ≤ (1 - q M)⁻¹ (a₀ + q M ∑ₖ Mᵏ bₖ)`. -/

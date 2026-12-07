@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import TauCeti.Data.ENat.Monoid
+public import TauCeti.Geometry.Diffeomorphism.Group
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
@@ -32,7 +33,9 @@ differential of `h` complex linear, `dh_x ((h^* J)_x v) = J_(h x) (dh_x v)`
 from `h^* J` to `J` (`TauCeti.SmoothAlmostComplexStructure.isPseudoholomorphic_pullback`). Pulling
 back is contravariantly functorial. At the smooth endpoint, it carries structures tamed by,
 invariant under, or compatible with a two-form `σ` on `N` to structures with the same relation to
-`h^* σ`.
+`h^* σ`. These are special cases of the corresponding facts for pullbacks of forms along
+arbitrary pseudoholomorphic maps `u`, with injective derivative for tameness, which hold because
+`du` intertwines the two structures.
 
 For a symplectomorphism `φ` of `(M, σ)` this gives the structure `φ^* J` that a time-dependent
 family of almost complex structures on a mapping torus has to reach after one turn of the seam
@@ -59,6 +62,14 @@ family of almost complex structures on a mapping torus has to reach after one tu
   `TauCeti.ContMDiffAlmostComplexStructure.pullback_neg`: regularity downgrade and negation.
 * The corresponding `TauCeti.SmoothAlmostComplexStructure` theorems are the infinite-order
   specializations of these results.
+* `TauCeti.SmoothAlmostComplexStructure.pullback_mul`,
+  `TauCeti.SmoothAlmostComplexStructure.pullback_one`: pullback is a right action of the group of
+  self-diffeomorphisms.
+* `TauCeti.SmoothAlmostComplexStructure.pullback_zpow_pullback_of_semiconj`: a diffeomorphism
+  conjugating `φ` to `ψ` intertwines the pullbacks along their powers.
+* `TauCeti.SmoothTwoForm.Invariant.mpullback`, `TauCeti.SmoothTwoForm.Tames.mpullback`,
+  `TauCeti.SmoothTwoForm.Compatible.mpullback`: invariance, tameness and compatibility pull back
+  along pseudoholomorphic maps, with injective derivative for tameness.
 * `TauCeti.SmoothTwoForm.Tames.pullback`, `TauCeti.SmoothTwoForm.Invariant.pullback`,
   `TauCeti.SmoothTwoForm.Compatible.pullback`: tameness, invariance and compatibility pass to
   the pullbacks of the form and of the structure.
@@ -76,6 +87,49 @@ open Bundle
 open scoped Manifold ContDiff
 
 namespace TauCeti
+
+namespace SmoothTwoForm
+
+section Pseudoholomorphic
+
+variable {E H M E' H' M' : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  [TopologicalSpace M'] [ChartedSpace H' M'] [IsManifold I' ∞ M']
+  {σ : SmoothTwoForm I M} {J : SmoothAlmostComplexStructure I M}
+  {j : SmoothAlmostComplexStructure I' M'} {u : M' → M}
+
+/-- **Invariance pulls back along pseudoholomorphic maps.** If `σ` is invariant under `J` and `u`
+is pseudoholomorphic for `j` and `J`, then `u^* σ` is invariant under `j`. -/
+theorem Invariant.mpullback (hσ : σ.Invariant J) (hu : ContMDiff I' I ∞ u)
+    (hJ : IsPseudoholomorphic j J u) : Invariant (SmoothForm.mpullback u hu σ) j :=
+  invariant_iff.2 fun x v w ↦ by
+    rw [SmoothForm.eval₂_mpullback, SmoothForm.eval₂_mpullback,
+      (hJ.isPseudoholomorphicAt x).mfderiv_apply_commute,
+      (hJ.isPseudoholomorphicAt x).mfderiv_apply_commute, invariant_iff.1 hσ]
+
+/-- **Tameness pulls back along pseudoholomorphic immersions.** If `σ` tames `J` and `u` is
+pseudoholomorphic for `j` and `J` with injective derivative at every point, then `u^* σ` tames
+`j`. -/
+theorem Tames.mpullback (hσ : σ.Tames J) (hu : ContMDiff I' I ∞ u)
+    (hJ : IsPseudoholomorphic j J u) (hinj : ∀ x, Function.Injective (mfderiv I' I u x)) :
+    Tames (SmoothForm.mpullback u hu σ) j :=
+  tames_iff.2 fun x v hv ↦ by
+    rw [SmoothForm.eval₂_mpullback, (hJ.isPseudoholomorphicAt x).mfderiv_apply_commute]
+    exact tames_iff.1 hσ _ _ fun h ↦ hv (hinj x (h.trans (map_zero _).symm))
+
+/-- **Compatibility pulls back along pseudoholomorphic immersions.** If `σ` is compatible with `J`
+and `u` is pseudoholomorphic for `j` and `J` with injective derivative at every point, then `u^* σ`
+is compatible with `j`. -/
+theorem Compatible.mpullback (hσ : σ.Compatible J) (hu : ContMDiff I' I ∞ u)
+    (hJ : IsPseudoholomorphic j J u) (hinj : ∀ x, Function.Injective (mfderiv I' I u x)) :
+    Compatible (SmoothForm.mpullback u hu σ) j :=
+  ⟨hσ.invariant.mpullback hu hJ, hσ.tames.mpullback hu hJ hinj⟩
+
+end Pseudoholomorphic
+
+end SmoothTwoForm
 
 variable {E H M E' H' N E'' H'' P : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -375,6 +429,39 @@ theorem pullback_trans (g : N ≃ₘ⟮I', I''⟯ P) (J : SmoothAlmostComplexStr
     ContMDiffAlmostComplexStructure.pullback_trans h (by simp) g
       (J.toContMDiff ⊤)
 
+/-- Pulling back along a product of self-diffeomorphisms pulls back along each factor in turn:
+`(f * g)^* K = g^* (f^* K)`. -/
+theorem pullback_mul (f g : M ≃ₘ⟮I, I⟯ M) (K : SmoothAlmostComplexStructure I M) :
+    pullback (f * g) K = pullback g (pullback f K) := by
+  rw [Diffeomorph.mul_def, pullback_trans]
+
+/-- Pulling back along the identity element `1` of the diffeomorphism group does nothing. -/
+@[simp]
+theorem pullback_one (K : SmoothAlmostComplexStructure I M) : pullback 1 K = K := by
+  rw [Diffeomorph.one_def, pullback_refl]
+
+/-- Pulling back along `h` and then along its inverse does nothing. -/
+@[simp]
+theorem pullback_symm_pullback (K : SmoothAlmostComplexStructure I' N) :
+    pullback h.symm (pullback h K) = K := by
+  rw [← pullback_trans, Diffeomorph.symm_trans_self, pullback_refl]
+
+/-- Pulling back along the inverse of `h` and then along `h` does nothing. -/
+@[simp]
+theorem pullback_pullback_symm (K : SmoothAlmostComplexStructure I M) :
+    pullback h (pullback h.symm K) = K := by
+  rw [← pullback_trans, Diffeomorph.self_trans_symm, pullback_refl]
+
+/-- If `h` conjugates the self-diffeomorphism `φ` of `M` to the self-diffeomorphism `ψ` of `N`,
+then pulling back along `h` intertwines pulling back along the powers `φ ^ k` and `ψ ^ k`:
+`(φ ^ k)^* (h^* K) = h^* ((ψ ^ k)^* K)`. -/
+theorem pullback_zpow_pullback_of_semiconj {φ : M ≃ₘ⟮I, I⟯ M} {ψ : N ≃ₘ⟮I', I'⟯ N}
+    (hφψ : Function.Semiconj h φ ψ) (k : ℤ) (K : SmoothAlmostComplexStructure I' N) :
+    pullback (φ ^ k) (pullback h K) = pullback h (pullback (ψ ^ k) K) := by
+  have htrans : (φ ^ k).trans h = h.trans (ψ ^ k) :=
+    Diffeomorph.ext fun x ↦ by simp [hφψ.diffeomorph_zpow_right k x]
+  rw [← pullback_trans, ← pullback_trans, htrans]
+
 end SmoothAlmostComplexStructure
 
 namespace ContMDiffAlmostComplexStructure
@@ -396,20 +483,14 @@ variable {σ : SmoothTwoForm I' N} {J : SmoothAlmostComplexStructure I' N}
 
 /-- If `σ` tames `J`, then `h^* σ` tames `h^* J`. -/
 theorem Tames.pullback (hJ : σ.Tames J) (h : M ≃ₘ⟮I, I'⟯ N) :
-    SmoothTwoForm.Tames (SmoothForm.mpullback h h.contMDiff σ) (J.pullback h) := by
-  rw [tames_iff]
-  intro x v hv
-  rw [SmoothForm.eval₂_mpullback, SmoothAlmostComplexStructure.mfderiv_pullback_apply]
-  refine tames_iff.1 hJ (h x) _ fun h0 ↦ hv ?_
-  rw [← (h.isInvertible_mfderiv (n := ∞) (x := x) (by simp)).inverse_apply_self v, h0, map_zero]
+    SmoothTwoForm.Tames (SmoothForm.mpullback h h.contMDiff σ) (J.pullback h) :=
+  hJ.mpullback h.contMDiff (SmoothAlmostComplexStructure.isPseudoholomorphic_pullback h J)
+    fun _ ↦ (h.isInvertible_mfderiv (by simp)).injective
 
 /-- If `σ` is invariant under `J`, then `h^* σ` is invariant under `h^* J`. -/
 theorem Invariant.pullback (hJ : σ.Invariant J) (h : M ≃ₘ⟮I, I'⟯ N) :
-    SmoothTwoForm.Invariant (SmoothForm.mpullback h h.contMDiff σ) (J.pullback h) := by
-  rw [invariant_iff]
-  intro x v w
-  simp only [SmoothForm.eval₂_mpullback, SmoothAlmostComplexStructure.mfderiv_pullback_apply]
-  exact invariant_iff.1 hJ (h x) _ _
+    SmoothTwoForm.Invariant (SmoothForm.mpullback h h.contMDiff σ) (J.pullback h) :=
+  hJ.mpullback h.contMDiff (SmoothAlmostComplexStructure.isPseudoholomorphic_pullback h J)
 
 /-- If `σ` is compatible with `J`, then `h^* σ` is compatible with `h^* J`. -/
 theorem Compatible.pullback (hJ : σ.Compatible J) (h : M ≃ₘ⟮I, I'⟯ N) :

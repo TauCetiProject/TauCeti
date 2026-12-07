@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.Analysis.Calculus.Deriv.Prod
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
 /-!
@@ -21,6 +23,11 @@ which gives `J_ν′(z) = (ν / z) J_ν(z) − J_{ν+1}(z)`; Mathlib's three-ter
 that `J_ν` solves Bessel's equation `z² w'' + z w′ + (z² − ν²) w = 0` on the slit plane, for every
 complex order `ν`, and they express every iterated derivative of `J_ν` through the `J_μ` with
 `μ − ν` an integer.
+
+Since the regularized `₀F₁(; b; x)` is jointly analytic in `(b, x)`, `J_ν(z)` is jointly analytic
+in the order and the argument on `ℂ × slitPlane`, and an entire function of the order for every
+`z ≠ 0`. Its derivative in the order is therefore holomorphic in `z`; this is what the Bessel
+function of the second kind is built from at integer orders.
 
 The ladder relations `(z⁻¹ d/dz)ᵏ (z^ν J_ν(z)) = z^{ν−k} J_{ν−k}(z)` and
 `(z⁻¹ d/dz)ᵏ (z^{−ν} J_ν(z)) = (−1)ᵏ z^{−ν−k} J_{ν+k}(z)` are the form of the recurrences used for
@@ -39,6 +46,9 @@ the spherical Bessel functions. The operator `z⁻¹ d/dz` is written
   (DLMF 10.6.7).
 * `Complex.hasDerivAt_cpow_mul_besselJ`, `Complex.hasDerivAt_cpow_neg_mul_besselJ`: the
   derivatives of `z^ν J_ν(z)` and `z^{−ν} J_ν(z)`.
+* `Complex.analyticAt_uncurry_besselJ`, `Complex.differentiable_besselJ_left`: `J_ν(z)` is jointly
+  analytic in `(ν, z)` for `z` in the slit plane, and entire in `ν` for every `z ≠ 0`.
+* `Complex.analyticOnNhd_deriv_besselJ_left`: `∂J_ν(z)/∂ν` is holomorphic in `z` on the slit plane.
 * `Complex.iterate_inv_mul_deriv_cpow_mul_besselJ`,
   `Complex.iterate_inv_mul_deriv_cpow_neg_mul_besselJ`: the ladder relations (DLMF 10.6.6).
 
@@ -64,7 +74,7 @@ namespace Complex
 `J_ν′(z) = (ν / z) J_ν(z) − J_{ν+1}(z)`. -/
 theorem hasDerivAt_besselJ (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     HasDerivAt (besselJ ν) (ν / z * besselJ ν z - besselJ (ν + 1) z) z := by
-  have hz2 : z / 2 ∈ slitPlane := by simpa [slitPlane] using hz
+  have hz2 : z / 2 ∈ slitPlane := by simpa using TauCeti.div_ofReal_mem_slitPlane hz two_pos
   have hz0 : z / 2 ≠ 0 := slitPlane_ne_zero hz2
   have hd : HasDerivAt (fun w : ℂ => w / 2) (1 / 2) z := (hasDerivAt_id' z).div_const 2
   have hpow : HasDerivAt (fun w : ℂ => (w / 2) ^ ν) (ν * (z / 2) ^ (ν - 1) * (1 / 2)) z :=
@@ -222,5 +232,40 @@ theorem iterate_inv_mul_deriv_cpow_neg_mul_besselJ (ν : ℂ) (k : ℕ) {z : ℂ
       ((hasDerivAt_cpow_neg_mul_besselJ (ν + k) hz).const_mul _).deriv, hk₁, hk₂,
       cpow_sub (-(ν + k)) 1 (slitPlane_ne_zero hz), cpow_one, pow_succ]
     ring
+
+/-! ### Dependence on the order -/
+
+/-- `J_ν(z)` is jointly analytic in the order `ν` and the argument `z`, for `z` in the slit
+plane. -/
+theorem analyticAt_uncurry_besselJ {p : ℂ × ℂ} (hp : p.2 ∈ slitPlane) :
+    AnalyticAt ℂ (fun q : ℂ × ℂ => besselJ q.1 q.2) p := by
+  have h2 : p.2 / 2 ∈ slitPlane := by simpa using TauCeti.div_ofReal_mem_slitPlane hp two_pos
+  have hfst : AnalyticAt ℂ (fun q : ℂ × ℂ => q.1) p := analyticAt_fst
+  have hsnd : AnalyticAt ℂ (fun q : ℂ × ℂ => q.2 / 2) p := analyticAt_snd.div_const
+  rw [besselJ_def]
+  exact (hsnd.cpow hfst h2).mul
+    ((hfst.add analyticAt_const).regularizedHGFun_zero_singleton (hsnd.pow 2).neg)
+
+/-- For `z ≠ 0`, `J_ν(z)` is an entire function of the order `ν`. -/
+theorem differentiable_besselJ_left {z : ℂ} (hz : z ≠ 0) :
+    Differentiable ℂ fun ν => besselJ ν z := fun ν =>
+  (differentiableAt_id.const_cpow (Or.inl (div_ne_zero hz two_ne_zero))).mul
+    ((differentiable_id.add_const 1).regularizedHGFun_zero_singleton (differentiable_const _) ν)
+
+/-- The derivative `∂J_ν(z)/∂ν` in the order is holomorphic in `z` on the slit plane. -/
+theorem analyticOnNhd_deriv_besselJ_left (ν : ℂ) :
+    AnalyticOnNhd ℂ (fun z => deriv (fun μ => besselJ μ z) ν) slitPlane := by
+  set F : ℂ × ℂ → ℂ := fun q => besselJ q.1 q.2
+  -- The derivative in the order is the partial derivative `fderiv ℂ F (ν, z) (1, 0)`.
+  have heq (z : ℂ) (hz : z ∈ slitPlane) :
+      fderiv ℂ F (ν, z) (1, 0) = deriv (fun μ => besselJ μ z) ν :=
+    ((analyticAt_uncurry_besselJ (p := (ν, z)) hz).differentiableAt.hasFDerivAt.comp_hasDerivAt ν
+      ((hasDerivAt_id ν).prodMk (hasDerivAt_const ν z))).deriv.symm
+  intro z hz
+  have hF : AnalyticAt ℂ (fderiv ℂ F) (ν, z) := (analyticAt_uncurry_besselJ (p := (ν, z)) hz).fderiv
+  have hA : AnalyticAt ℂ (fun w => fderiv ℂ F (ν, w) (1, 0)) z :=
+    ((ContinuousLinearMap.apply ℂ ℂ ((1 : ℂ), (0 : ℂ))).analyticAt _).comp
+      (hF.comp (analyticAt_const.prod analyticAt_id))
+  exact hA.congr (Filter.eventually_of_mem (isOpen_slitPlane.mem_nhds hz) heq)
 
 end Complex

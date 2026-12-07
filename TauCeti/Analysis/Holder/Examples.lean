@@ -12,10 +12,13 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.Topology.Instances.ENNReal.Lemmas
+import Mathlib.Analysis.LocallyConvex.SeparatingDual
+import TauCeti.Analysis.Holder.CompLinear
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecialFunctions.Pow.Regularity
 import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Log
 import TauCeti.MeasureTheory.Function.Campanato.BoundedMeanOscillation
 import TauCeti.Topology.Instances.Real.Sign
@@ -42,6 +45,16 @@ hypotheses of the general theorems are needed.
   (`TauCeti.CkHolderSpaceOn.inclusionSuccL`), fails on this non-convex set.
 * **Boundedness.** `1/x` is smooth on `(0, 1)` but lies in no `C^{k,α}((0, 1))`, being unbounded
   (`TauCeti.not_exists_ckHolderSpaceOn_eq_inv`).
+* **The supremum bound makes the exponents comparable.** For `β ≤ α` the inclusion
+  `C^{k,α} ⊆ C^{k,β}` holds for functions with bounded derivatives on every normed space
+  (`TauCeti.CkHolderSpace.inclusionL`). Without the supremum bound it fails on the whole space:
+  for `0 < α ≤ 1` and a nonzero continuous linear functional `ℓ`, the `k`-th derivative of
+  `|ℓ x| ^ (k + α)` is `β`-Hölder on the whole space exactly for `β = α`
+  (`ContinuousLinearMap.exists_holderWith_iteratedFDeriv_abs_apply_rpow_iff`). So on every
+  nontrivial real normed space, for instance `ℝⁿ` with `n ≥ 1`, some `Cᵏ` function has `α`-Hölder
+  `k`-th derivative and is `β`-Hölder for no other exponent
+  (`TauCeti.exists_contDiff_and_forall_exists_holderWith_iteratedFDeriv_iff`): for `β < α` the
+  Hölder bound fails at infinity, for `β > α` at the origin.
 * **The dimension in Campanato's exponent.** For `n = 1` and `p = 2`, Campanato's
   characterization `𝓛^{p,n + p α} = C^{0,α}` predicts that `|x|^α` lies in `𝓛^{2,1+2α}((-1, 1))`
   (`TauCeti.campanatoSeminormPow_abs_rpow_Ioo_ne_top`) and not in `𝓛^{2,2+2α}((-1, 1))`
@@ -386,3 +399,59 @@ theorem campanatoSeminormPow_univ_log_norm_eq_top [Nontrivial E] {α : ℝ≥0} 
 end LogNorm
 
 end TauCeti
+
+/-! ### Hölder bounds without a supremum bound -/
+
+section Unbounded
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- For a nonzero continuous linear functional `ℓ`, `k : ℕ` and `0 < α ≤ 1`, the `k`-th derivative
+of `x ↦ |ℓ x| ^ (k + α)` is `β`-Hölder on the whole space, with some constant, exactly when
+`β = α`. Precomposition with `ℓ`, and with a linear section `t ↦ t • v` of `ℓ`, transfers Hölder
+bounds on `k`-th derivatives both ways, so this is the case of the real line,
+`TauCeti.exists_holderWith_iteratedFDeriv_abs_rpow_iff`. -/
+theorem ContinuousLinearMap.exists_holderWith_iteratedFDeriv_abs_apply_rpow_iff
+    (ℓ : E →L[ℝ] ℝ) (hℓ : ℓ ≠ 0) (k : ℕ) {α β : ℝ≥0} (hα0 : 0 < α) (hα1 : α ≤ 1) :
+    (∃ C, HolderWith C β (iteratedFDeriv ℝ k fun x ↦ |ℓ x| ^ ((k : ℝ) + α))) ↔ β = α := by
+  have hg : ContDiff ℝ k fun t : ℝ ↦ |t| ^ ((k : ℝ) + α) :=
+    TauCeti.contDiff_abs_rpow_of_lt (lt_add_of_pos_right (k : ℝ) (by positivity))
+  rw [← TauCeti.exists_holderWith_iteratedFDeriv_abs_rpow_iff k (γ := β) hα0 hα1]
+  obtain ⟨v, hv⟩ : ∃ v, ℓ v = 1 := by
+    obtain ⟨x, hx⟩ := ℓ.exists_ne_zero hℓ
+    exact ⟨(ℓ x)⁻¹ • x, by rw [map_smul, smul_eq_mul, inv_mul_cancel₀ hx]⟩
+  -- `s t = t • v` is a linear section of `ℓ`, so `|ℓ (s t)| ^ (k + α) = |t| ^ (k + α)`.
+  let s : ℝ →L[ℝ] E := (ContinuousLinearMap.id ℝ ℝ).smulRight v
+  have hs : (fun x ↦ |ℓ x| ^ ((k : ℝ) + α)) ∘ s = fun t ↦ |t| ^ ((k : ℝ) + α) := by
+    funext t
+    simp [s, hv]
+  constructor
+  · rintro ⟨C, hC⟩
+    exact ⟨_, hs ▸ s.holderWith_iteratedFDeriv_comp_right (hg.comp ℓ.contDiff) hC⟩
+  · rintro ⟨C, hC⟩
+    have h := ℓ.holderWith_iteratedFDeriv_comp_right hg hC
+    simp only [Function.comp_def] at h
+    exact ⟨_, h⟩
+
+namespace TauCeti
+
+/-- **Without a supremum bound, Hölder classes of different exponents are incomparable.** On every
+nontrivial real normed space, for instance `ℝⁿ` with `n ≥ 1`, every `k : ℕ` and `0 < α ≤ 1`, there
+is a `Cᵏ` function whose `k`-th derivative is `β`-Hölder on the whole space, with some constant,
+exactly for `β = α`; for instance `x ↦ |ℓ x| ^ (k + α)` with `ℓ` a nonzero continuous linear
+functional. So the inclusion `C^{k,α} ⊆ C^{k,β}`, `β < α`, which holds for functions with bounded
+derivatives (`TauCeti.CkHolderSpace.inclusionL`), fails for the Hölder seminorm alone on an
+unbounded space. -/
+theorem exists_contDiff_and_forall_exists_holderWith_iteratedFDeriv_iff [Nontrivial E] (k : ℕ)
+    {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α ≤ 1) :
+    ∃ f : E → ℝ, ContDiff ℝ k f ∧
+      ∀ β : ℝ≥0, (∃ C, HolderWith C β (iteratedFDeriv ℝ k f)) ↔ β = α := by
+  obtain ⟨ℓ, hℓ⟩ := exists_ne (0 : E →L[ℝ] ℝ)
+  have hg : ContDiff ℝ k fun t : ℝ ↦ |t| ^ ((k : ℝ) + α) :=
+    contDiff_abs_rpow_of_lt (lt_add_of_pos_right (k : ℝ) (by positivity))
+  exact ⟨fun x ↦ |ℓ x| ^ ((k : ℝ) + α), hg.comp ℓ.contDiff,
+    fun β ↦ ℓ.exists_holderWith_iteratedFDeriv_abs_apply_rpow_iff hℓ k hα0 hα1⟩
+
+end TauCeti
+
+end Unbounded

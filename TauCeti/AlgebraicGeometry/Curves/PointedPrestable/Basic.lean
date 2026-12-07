@@ -27,7 +27,7 @@ Pointed prestable families pull back along arbitrary morphisms `T ⟶ S`: the ba
 markings stays pairwise disjoint and in the smooth locus. Markings can be reindexed along an
 injection `Fin m ↪ Fin n`, which covers both reordering and forgetting markings. A smooth proper
 relative curve with geometrically connected fibres and pairwise disjoint sections is a pointed
-prestable family.
+prestable family, and so is a prestable family with no markings.
 
 ## Main definitions
 
@@ -37,6 +37,8 @@ prestable family.
 * `TauCeti.AlgebraicGeometry.PointedPrestableFamily.reindex`: reindexing the markings.
 * `TauCeti.AlgebraicGeometry.PointedPrestableFamily.ofSmooth`: a smooth proper relative curve with
   geometrically connected fibres and pairwise disjoint sections.
+* `TauCeti.AlgebraicGeometry.PointedPrestableFamily.ofPrestableFamily`: a prestable family with no
+  markings.
 * `TauCeti.AlgebraicGeometry.PointedPrestableFamily.markingPoint`: the point of a pointed
   prestable curve over a field at a marking, as a point of the smooth locus.
 
@@ -205,6 +207,17 @@ def reindex (e : Fin m ↪ Fin n) : PointedPrestableFamily S m where
 theorem reindex_pullback (e : Fin m ↪ Fin n) (g : T ⟶ S) :
     (P.reindex e).pullback g = (P.pullback g).reindex e :=
   rfl
+
+/-- A prestable family, regarded as a pointed prestable family with no markings. -/
+@[expose, simps total toBase]
+def ofPrestableFamily {X : Scheme.{u}} (f : X ⟶ S) [PrestableFamily f] :
+    PointedPrestableFamily S 0 where
+  total := X
+  toBase := f
+  marking := Fin.elim0
+  marking_comp_toBase i := i.elim0
+  pairwise_disjoint_range i := i.elim0
+  range_marking_subset_smoothLocus i := i.elim0
 
 /-- A smooth proper relative curve with geometrically connected fibres, equipped with `n`
 sections with pairwise disjoint images, is an `n`-pointed prestable family. -/

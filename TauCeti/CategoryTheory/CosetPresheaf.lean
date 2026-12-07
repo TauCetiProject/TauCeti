@@ -34,7 +34,9 @@ functor of cosets without a lift is the case `w' = 0`, up to `ULift`.
 * `TauCeti.CategoryTheory.cosetPresheaf.homEquiv`: the universal property, with inverse
   `cosetPresheaf.desc`.
 * `TauCeti.CategoryTheory.cosetPresheaf.map`: the map induced by a morphism `G ⟶ G'` that carries
-  the image of `N` into the image of `N'`.
+  the image of `N` into the image of `N'`, equivariant for the left actions
+  (`cosetPresheaf.map_app_smul`), and injective at `X` exactly when `β` pulls the image of `N'`
+  back into the image of `N` (`cosetPresheaf.map_app_injective_iff`).
 * `TauCeti.CategoryTheory.cosetPresheaf.instMulAction`: the left action of `G(X)`.
 -/
 
@@ -254,6 +256,22 @@ theorem map_comp_map (β : G ⟶ G') (β' : G' ⟶ G'')
   induction q using induction_on i with
   | h g => simp
 
+/-- The induced map of coset presheaves is injective at `X` exactly when `β` pulls the image of
+`N'` back into the image of `N`. -/
+theorem map_app_injective_iff (β : G ⟶ G')
+    (h : ∀ X, ∀ n ∈ (i.app X).hom.range, β.app X n ∈ (i'.app X).hom.range) (X : D) :
+    Function.Injective ((map.{w'} β h).app X) ↔
+      ∀ g : G.obj X, β.app X g ∈ (i'.app X).hom.range → g ∈ (i.app X).hom.range := by
+  refine ⟨fun hβ g hg ↦ ?_, fun hβ q q' hqq' ↦ ?_⟩
+  · have h1 : (map.{w'} β h).app X (mk i X 1) = (map β h).app X (mk i X g) := by
+      rw [map_app_mk, map_app_mk, mk_eq_mk_iff, map_one, inv_one, one_mul]
+      exact hg
+    simpa using (mk_eq_mk_iff i X 1 g).1 (hβ h1)
+  · induction q using induction_on i with | h g =>
+    induction q' using induction_on i with | h g' =>
+    rw [map_app_mk, map_app_mk, mk_eq_mk_iff, ← map_inv, ← map_mul] at hqq'
+    exact (mk_eq_mk_iff i X g g').2 (hβ _ hqq')
+
 end map
 
 /-- `G(X)` acts on the left cosets by left multiplication. -/
@@ -269,6 +287,16 @@ theorem smul_mk (X : D) (x g : G.obj X) : x • mk.{w'} i X g = mk i X (x * g) :
 @[simp]
 theorem map_smul {X Y : D} (f : X ⟶ Y) (x : G.obj X) (q : (cosetPresheaf.{w'} i).obj X) :
     (cosetPresheaf i).map f (x • q) = G.map f x • (cosetPresheaf i).map f q := by
+  induction q using induction_on i with
+  | h g => simp
+
+variable {i} in
+/-- Induced maps of coset presheaves are equivariant. -/
+@[simp]
+theorem map_app_smul {N' G' : D ⥤ GrpCat.{w}} {i' : N' ⟶ G'} (β : G ⟶ G')
+    (h : ∀ X, ∀ n ∈ (i.app X).hom.range, β.app X n ∈ (i'.app X).hom.range) (X : D)
+    (x : G.obj X) (q : (cosetPresheaf.{w'} i).obj X) :
+    (map β h).app X (x • q) = β.app X x • (map β h).app X q := by
   induction q using induction_on i with
   | h g => simp
 

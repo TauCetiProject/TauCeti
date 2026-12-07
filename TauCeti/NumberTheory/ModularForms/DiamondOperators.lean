@@ -5,12 +5,17 @@ Authors: Chris Birkbeck, The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.NumberTheory.ModularForms.CuspFormSubmodule
 public import TauCeti.NumberTheory.ModularForms.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Units
 public import TauCeti.NumberTheory.ModularForms.SlashActionRat
+import TauCeti.Algebra.Group.Semiconj
+import TauCeti.NumberTheory.ModularForms.Cusps.Basic
+import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Diamond operators and modular forms with character
@@ -334,6 +339,37 @@ theorem diamondOpCusp_apply_of_mem_cuspFormCharSpace (k : ℤ) (χ : (ZMod N)ˣ 
     (hf : f ∈ cuspFormCharSpace k χ) :
     diamondOpCusp k d f = (↑(χ d) : ℂ) • f :=
   (mem_cuspFormCharSpace_iff k χ f).mp hf d
+
+/-- Compatibility with every diamond translate includes the ordinary expansion at infinity. -/
+theorem qExpansion_eq_map_of_diamondOpCusp_eq_map {k : ℤ} {σ : ℂ →+* ℂ}
+    {f F : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
+    (hd : ∀ d : (ZMod N)ˣ, qExpansion 1 (diamondOpCusp k d F) =
+      PowerSeries.map σ (qExpansion 1 (diamondOpCusp k d f))) :
+    qExpansion 1 F = PowerSeries.map σ (qExpansion 1 f) := by
+  simpa only [diamondOpCusp_one, LinearMap.id_apply] using hd 1
+
+/-- If a coefficient map intertwines the expansions of all diamond translates, it transports
+the nebentypus of a cusp form by composition with the induced map on units.
+The argument follows David Kurniadi Angdinata's Apache-2.0
+[LeanBridge](https://github.com/CBirkbeck/LeanBridge) proof in `GaloisAction/Gamma1.lean`,
+commit `ac7c63720660`. -/
+theorem mem_cuspFormCharSpace_of_qExpansion_diamond_eq_map {k : ℤ} (σ : ℂ →+* ℂ)
+    {χ : (ZMod N)ˣ →* ℂˣ}
+    {f F : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ cuspFormCharSpace k χ)
+    (hd : ∀ d : (ZMod N)ˣ, qExpansion 1 (diamondOpCusp k d F) =
+      PowerSeries.map σ (qExpansion 1 (diamondOpCusp k d f))) :
+    F ∈ cuspFormCharSpace k ((Units.map (σ : ℂ →* ℂ)).comp χ) := by
+  rw [mem_cuspFormCharSpace_iff]
+  intro d
+  have hper := one_mem_strictPeriods_Gamma1_map N
+  have hF : qExpansion 1 F = PowerSeries.map σ (qExpansion 1 f) :=
+    qExpansion_eq_map_of_diamondOpCusp_eq_map hd
+  have hQ : qExpansion 1 (diamondOpCusp k d F) = qExpansion 1 (σ (χ d : ℂ) • F) := by
+    simpa only [diamondOpCusp_apply_of_mem_cuspFormCharSpace k χ d hf, FunLike.coe_smul,
+      _root_.ModularForm.qExpansion_smul one_pos hper, PowerSeries.map_smul_eq_smul_map, hF]
+      using hd d
+  simp only [diamondOpCuspHom_apply, MonoidHom.comp_apply, Units.coe_map, MonoidHom.coe_ofClass]
+  exact CuspForm.qExpansion_injective one_pos hper hQ
 
 /-- **A nonzero cusp form determines its nebentypus**: the character spaces of two distinct
 characters meet only in `0`, since `⟨d⟩ f = χ(d) • f = χ'(d) • f` forces `χ(d) = χ'(d)`. -/
@@ -715,8 +751,8 @@ theorem projection_mem_modFormCharSpace {k : ℤ}
     F.projection _ hF f ∈ modFormCharSpace k χ := by
   rw [mem_modFormCharSpace_iff]
   intro d
-  rw [diamondOpHom_apply, ← mul_apply_eq_comp, ← (commute_projection_diamondOp hF (hd d)).eq,
-    mul_apply_eq_comp, diamondOp_apply_of_mem_modFormCharSpace k χ d hf, map_smul]
+  rw [diamondOpHom_apply, ← (commute_projection_diamondOp hF (hd d)).apply_apply,
+    diamondOp_apply_of_mem_modFormCharSpace k χ d hf, map_smul]
 
 /-- **A diamond-stable complement of the cusp forms splits each nebentypus space.** If `F` is a
 complement of the cusp forms in `M_k(Γ₁(N))` stable under the diamond operators, then its forms of

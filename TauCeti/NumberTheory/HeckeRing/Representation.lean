@@ -224,7 +224,7 @@ theorem invariantsHecke_comp (D₁ : HeckeCoset Δ Γ₁ Γ₂) (D₂ : HeckeCos
           (fun i _ ↦ QuotientGroup.finite_support_comp_inv_mul hg hgfin (a i))
     rw [LinearMap.comp_apply, invariantsHecke_apply, hsum]
     simp only [LinearMap.sum_apply,
-      heckeOperator_apply_comp_inv_mul hg hgfin hv, coe_invariantsHecke, a, g]
+      heckeOperator_apply_comp_inv_mul hg hv, coe_invariantsHecke, a, g]
   rw [hcomp, hconv, heckeOperator_sum _ _ _ fun E _ ↦
     Subgroup.finite_support_doubleCoset_indicator Γ₁ Γ₃ (E.rep : G)]
   simp only [HeckeCosetModule.sum_def, LinearMap.sum_apply, LinearMap.smul_apply, Submodule.coe_sum,

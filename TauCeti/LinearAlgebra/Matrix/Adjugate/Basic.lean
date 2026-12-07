@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.Matrix.Module
 import Mathlib.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Congruence
 
 /-!
 # Matrix adjugation
@@ -42,7 +43,11 @@ the corresponding column of `adj A` with `x` (`Matrix.det_updateRow_eq_dotProduc
 Summing over the replaced row, or over the replaced column, gives in both cases
 `trace (adj A * B)` (`Matrix.sum_det_updateRow_eq_trace_adjugate_mul` and
 `Matrix.sum_det_updateCol_eq_trace_adjugate_mul`): Jacobi's formula for the derivative of `det` at
-`A` in the direction `B`, read row by row or column by column.
+`A` in the direction `B`, read row by row or column by column. Replacing a single column of the
+identity matrix by `a` has determinant `a i` (`Matrix.det_one_updateCol`); combined with
+multiplicativity of the determinant, a column relation `W *ᵥ a = c • v` yields
+`W.det * a i = c * (W.updateCol i v).det`
+(`Matrix.det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul`).
 
 For a matrix indexed by `Fin (n + 1)`, the corner entry of the adjugate is the leading principal
 minor of order `n` (`Matrix.adjugate_last_last_eq_det_submatrix_castSucc`). Over any finite index
@@ -51,6 +56,41 @@ type, a diagonal entry `adj A i i` is the principal minor of `A` away from `i`
 `0`, column `j` of the adjugate is constant
 (`Matrix.adjugate_apply_eq_adjugate_apply_self_of_sum_eq_zero`); this is how the adjugate of a
 Laplacian is computed from its principal minors.
+
+Transporting the determinant trick along a ring homomorphism `ψ : S →+* T` shows that if `ψ` kills
+every entry of `M *ᵥ s` and maps some coordinate `s ν` into `nonZeroDivisors T`, then `ψ M.det = 0`
+(`RingHom.map_det_eq_zero_of_map_mulVec_eq_zero`).
+
+When `Q.det` is a non-zero-divisor, `Q * L = X` has a solution `L : Matrix d n R` if and only if
+`Q.det` divides every entry of `Q.adjugate * X`
+(`Matrix.exists_mul_eq_iff_forall_det_dvd_adjugate_mul`), equivalently if and only if every left
+relation `l ᵥ* Q = Q.det • g` forces `Q.det` to divide `l ⬝ᵥ X.col j`
+(`Matrix.exists_mul_eq_iff_forall_vecMul_eq_smul_dvd`).
+
+For an `A`-algebra homomorphism `O : S →ₐ[A] B`, if `U * U' = e • 1` and
+`U * O y` semiconjugates a matrix `P : Matrix ι ι A` to `Q`, then `O.mapMatrix` sends
+`U * y * P * adj y * U'` to `(O.mapMatrix y).det • e • Q`
+(`AlgHom.mapMatrix_mul_adjugate_mul_eq_smul`).
+
+## Provenance
+
+- `RingHom.map_det_eq_zero_of_map_mulVec_eq_zero` is adapted from `grh-lean`
+  (https://github.com/lsernau/grh-lean at commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/PadicHodge/Kisin/PeriodMatrixFrame.lean`, generalized to arbitrary non-zero-divisor
+  coordinates.
+- `Matrix.exists_mul_eq_iff_forall_det_dvd_adjugate_mul` and
+  `Matrix.exists_mul_eq_iff_forall_vecMul_eq_smul_dvd` are adapted from `grh-lean`
+  (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/PadicHodge/Kisin/PeriodMatrixFrame.lean` (`exists_mul_eq_of_mul_eq_smul`).
+- `AlgHom.mapMatrix_mul_adjugate_mul_eq_smul` is adapted and generalized from `grh-lean`
+  (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), file `src/Lib/PadicHodge/Limit/TraceLimit.lean`
+  (`New.Period.map_mulVec_apply_eq_smul_of_isHodgeFrame`).
+- `Matrix.det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul` is adapted from `grh-lean`
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean`.
 -/
 
 public section
@@ -192,6 +232,22 @@ theorem sum_det_updateCol_eq_trace_adjugate_mul {n : Type*} [Fintype n] [Decidab
   simp only [← cramer_apply, cramer_eq_adjugate_mulVec, trace, diag_apply, Matrix.mul_apply, mulVec,
     dotProduct]
 
+/-- Replacing column `i` of the identity matrix by `a` has determinant `a i`. -/
+@[simp]
+theorem det_one_updateCol {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι) (a : ι → R) :
+    ((1 : Matrix ι ι R).updateCol i a).det = a i := by
+  simp [← cramer_apply]
+
+/-- Cramer's rule for one column: if `W *ᵥ a = c • v`, then replacing column `i` of `W` by `v`
+yields a matrix whose determinant times `c` equals `W.det * a i`. -/
+theorem det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {W : Matrix ι ι R} {a v : ι → R} {c : R} {i : ι} (h : W *ᵥ a = c • v) :
+    W.det * a i = c * (W.updateCol i v).det := by
+  calc W.det * a i = (W * (1 : Matrix ι ι R).updateCol i a).det := by
+        rw [Matrix.det_mul, Matrix.det_one_updateCol]
+    _ = c * (W.updateCol i v).det := by
+        rw [Matrix.mul_updateCol, Matrix.mul_one, h, Matrix.det_updateCol_smul]
+
 /-- The corner entry of the adjugate of a matrix indexed by `Fin (n + 1)` is its leading principal
 minor of order `n`. -/
 theorem adjugate_last_last_eq_det_submatrix_castSucc {n : ℕ}
@@ -235,6 +291,48 @@ theorem adjugate_apply_eq_adjugate_apply_self_of_sum_eq_zero {n : Type*} [Fintyp
       congr_fun (congr_arg (B.adjugate *ᵥ ·) hB) j
   rw [adjugate_apply, hdet, adjugate_apply, updateRow_idem, ← adjugate_apply]
 
+/-- Over a commutative ring `R`, if `Q.det` is a non-zero-divisor, then `Q * L = X` for some
+`L : Matrix d n R` if and only if `Q.det` divides every entry of `Q.adjugate * X`. -/
+theorem exists_mul_eq_iff_forall_det_dvd_adjugate_mul {d n : Type*} [Fintype d] [DecidableEq d]
+    {Q : Matrix d d R} {X : Matrix d n R} (hQ : Q.det ∈ nonZeroDivisors R) :
+    (∃ L : Matrix d n R, Q * L = X) ↔ ∀ (i : d) (j : n), Q.det ∣ (Q.adjugate * X) i j := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨L, rfl⟩ i j
+    rw [← Matrix.mul_assoc, adjugate_mul, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_apply,
+      smul_eq_mul]
+    exact dvd_mul_right _ _
+  · choose L hL using h
+    have hadj : Q.adjugate * X = Q.det • of L :=
+      Matrix.ext fun i j ↦ by rw [Matrix.smul_apply, of_apply, smul_eq_mul, hL]
+    have hmul : Q.det • (Q * of L) = Q.det • X := by
+      rw [← Matrix.mul_smul, ← hadj, ← Matrix.mul_assoc, mul_adjugate, Matrix.smul_mul,
+        Matrix.one_mul]
+    refine ⟨of L, Matrix.ext fun i j ↦ ?_⟩
+    have hij : Q.det * (Q * of L) i j = Q.det * X i j := by
+      simpa only [Matrix.smul_apply, smul_eq_mul] using
+        congrArg (fun M : Matrix d n R ↦ M i j) hmul
+    exact (mul_cancel_left_mem_nonZeroDivisors hQ).mp hij
+
+/-- If `Q.det` is a non-zero-divisor, then `Q * L = X` for some `L : Matrix d n R` if and only if
+every left relation `l ᵥ* Q = Q.det • g` forces `Q.det` to divide `l ⬝ᵥ fun k ↦ X k j`. -/
+theorem exists_mul_eq_iff_forall_vecMul_eq_smul_dvd {d n : Type*} [Fintype d] [DecidableEq d]
+    {Q : Matrix d d R} {X : Matrix d n R} (hQ : Q.det ∈ nonZeroDivisors R) :
+    (∃ L : Matrix d n R, Q * L = X) ↔
+      ∀ (l g : d → R), l ᵥ* Q = Q.det • g → ∀ j : n, Q.det ∣ l ⬝ᵥ fun k ↦ X k j := by
+  refine ⟨?_, fun hdvd ↦ ?_⟩
+  · rintro ⟨L, rfl⟩ l g hlg j
+    refine ⟨g ⬝ᵥ fun k ↦ L k j, ?_⟩
+    calc l ⬝ᵥ (fun k ↦ (Q * L) k j)
+        = l ⬝ᵥ (Q *ᵥ fun k ↦ L k j) :=
+          congrArg (l ⬝ᵥ ·) (Matrix.col_mul_eq_mulVec_col (M := Q) (N := L) (i := j))
+      _ = (l ᵥ* Q) ⬝ᵥ fun k ↦ L k j := Matrix.dotProduct_mulVec l Q (fun k ↦ L k j)
+      _ = (Q.det • g) ⬝ᵥ fun k ↦ L k j := by rw [hlg]
+      _ = Q.det * (g ⬝ᵥ fun k ↦ L k j) := by rw [smul_dotProduct, smul_eq_mul]
+  · exact (exists_mul_eq_iff_forall_det_dvd_adjugate_mul hQ).mpr fun i j ↦
+      hdvd (Q.adjugate i) ((1 : Matrix d d R) i)
+        (funext fun k ↦ by
+          rw [← Matrix.mul_apply_eq_vecMul, adjugate_mul, Matrix.smul_apply, Pi.smul_apply]) j
+
 end Matrix
 
 namespace Matrix
@@ -263,3 +361,63 @@ theorem map_mul_eq_smul_one_iff {n R S : Type*} [Fintype n] [DecidableEq n]
    map_mul_eq_smul_one f⟩
 
 end Matrix
+
+namespace RingHom
+
+open scoped Matrix
+
+/-- If a ring homomorphism `ψ : S →+* T` kills every entry of `M *ᵥ s` and maps some coordinate
+`s ν` into `nonZeroDivisors T`, then `ψ M.det = 0`. -/
+theorem map_det_eq_zero_of_map_mulVec_eq_zero {d S T : Type*} [CommRing S] [CommRing T]
+    [Fintype d] [DecidableEq d] (ψ : S →+* T) {M : Matrix d d S} {s : d → S}
+    (hMs : ∀ k : d, ψ ((M *ᵥ s) k) = 0) {ν : d} (hν : ψ (s ν) ∈ nonZeroDivisors T) :
+    ψ M.det = 0 := by
+  have hmul : M.map ψ *ᵥ (ψ ∘ s) = 0 :=
+    funext fun k ↦ (ψ.map_mulVec M s k).symm.trans (hMs k)
+  exact (ψ.map_det M).trans (Matrix.det_eq_zero_of_mulVec_eq_zero_of_mem_nonZeroDivisors hmul hν)
+
+end RingHom
+
+namespace AlgHom
+
+open Matrix
+
+/-- Integral lift of a semiconjugated matrix: if `U * U' = e • 1` and `U * O(y)` semiconjugates
+`P` (mapped from `A` to `B`) to `Q`, then `O.mapMatrix` sends `U * y * P * adj y * U'` to
+`(O.mapMatrix y).det • e • Q`. -/
+theorem mapMatrix_mul_adjugate_mul_eq_smul
+    {A S B ι : Type*} [CommSemiring A] [CommRing S] [CommRing B] [Algebra A S] [Algebra A B]
+    [Fintype ι] [DecidableEq ι] (O : S →ₐ[A] B) {e : A} {U U' P : Matrix ι ι A}
+    (hUU' : U * U' = e • (1 : Matrix ι ι A)) {y : Matrix ι ι S}
+    {Q : Matrix ι ι B}
+    (hconj : SemiconjBy ((algebraMap A B).mapMatrix U * O.mapMatrix y)
+      ((algebraMap A B).mapMatrix P) Q) :
+    O.mapMatrix ((algebraMap A S).mapMatrix U * y * (algebraMap A S).mapMatrix P * y.adjugate *
+      (algebraMap A S).mapMatrix U') = (O.mapMatrix y).det • e • Q := by
+  have hmap (X : Matrix ι ι A) :
+      O.mapMatrix ((algebraMap A S).mapMatrix X) = (algebraMap A B).mapMatrix X := by
+    simpa only [AlgHom.mapMatrix_apply, RingHom.mapMatrix_apply] using
+      Matrix.map_map_algebraMap O X
+  have h1 : O.mapMatrix ((algebraMap A S).mapMatrix U * y * (algebraMap A S).mapMatrix P *
+        y.adjugate * (algebraMap A S).mapMatrix U') =
+      ((algebraMap A B).mapMatrix U * O.mapMatrix y) *
+        (algebraMap A B).mapMatrix P * (O.mapMatrix y).adjugate *
+        (algebraMap A B).mapMatrix U' := by
+    simp only [map_mul, O.map_adjugate, hmap]
+  have hUU'_B : (algebraMap A B).mapMatrix U * (algebraMap A B).mapMatrix U' =
+      e • (1 : Matrix ι ι B) := by
+    simpa only [RingHom.mapMatrix_apply, algebraMap_smul] using
+      Matrix.map_mul_eq_smul_one (algebraMap A B) hUU'
+  calc
+    O.mapMatrix ((algebraMap A S).mapMatrix U * y * (algebraMap A S).mapMatrix P * y.adjugate *
+        (algebraMap A S).mapMatrix U')
+        = Q * ((algebraMap A B).mapMatrix U * (O.mapMatrix y * (O.mapMatrix y).adjugate)) *
+            (algebraMap A B).mapMatrix U' := by
+          rw [h1, hconj.eq]; simp only [mul_assoc]
+    _ = (O.mapMatrix y).det •
+          (Q * ((algebraMap A B).mapMatrix U * (algebraMap A B).mapMatrix U')) := by
+          simp only [Matrix.mul_adjugate, mul_smul_comm, smul_mul_assoc, mul_one, mul_assoc]
+    _ = (O.mapMatrix y).det • e • Q := by
+          rw [hUU'_B, mul_smul_comm, mul_one]
+
+end AlgHom

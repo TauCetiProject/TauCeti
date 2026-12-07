@@ -48,6 +48,7 @@ space used in the definition of a triangulation (`TauCeti.IsTriangulable`).
   a closed coordinate simplex form its convex hull.
 * `mem_range_faceInclusion_carrier`, `iUnion_range_faceInclusion`: closed faces cover the
   realization, with each point in the face of its carrier.
+* `isClosedEmbedding_faceInclusion`: every closed simplex is closed embedded in the realization.
 * `isQuotientMap_sigma_faceInclusion`: the closed faces present the realization as a quotient.
   By Mathlib's `compactlyGeneratedSpace_of_coinduced`, the realization is compactly generated.
 * `isClosedMap_of_locallyFinite_faceInclusion`: a continuous map into a Hausdorff space is closed
@@ -264,6 +265,17 @@ barycentric coordinates. -/
 instance instT2SpaceRealization (K : AbstractSimplicialComplex ι) : T2Space (Realization K) :=
   T2Space.of_injective_continuous
     (injective_realization_coe K) (continuous_realization_coe K)
+
+/-- A face inclusion is injective: it does not change barycentric coordinates. -/
+theorem faceInclusion_injective (K : AbstractSimplicialComplex ι) (σ : Face K) :
+    Function.Injective (faceInclusion K σ) := fun x y hxy =>
+  Subtype.ext <| by simpa only [faceInclusion_val] using congrArg Subtype.val hxy
+
+/-- Every closed simplex is closed embedded in the weak realization, since it is compact and the
+realization is Hausdorff. -/
+theorem isClosedEmbedding_faceInclusion (K : AbstractSimplicialComplex ι) (σ : Face K) :
+    Topology.IsClosedEmbedding (faceInclusion K σ) :=
+  (continuous_faceInclusion K σ).isClosedEmbedding (faceInclusion_injective K σ)
 
 /-- The coordinate image of every abstract face is a face of the geometric complex. -/
 theorem image_single_mem_standardGeometricComplex_faces {K : AbstractSimplicialComplex ι}

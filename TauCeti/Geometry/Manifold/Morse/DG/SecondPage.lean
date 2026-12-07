@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Homology.HomologicalComplex.HomologyIsoOfScMap
 public import TauCeti.AlgebraicTopology.DGLocalSystem.SecondPage
-public import TauCeti.AlgebraicTopology.LocalCoefficient.Representation
 public import TauCeti.Geometry.Manifold.Morse.DG.LocalSystem
 
 /-!
@@ -399,7 +398,7 @@ theorem dgMorseSpectralSequenceSecondPageXIso_eq [DecidableEq (criticalPoints �
 include h hS in
 /-- **The second page with coefficients in the local system of `H^k(𝓕)`.** On a path-connected
 space `Y`, the representation of the fundamental group on `H^{a + 2b + 1}(𝓕)` is the monodromy of
-its local system (`TauCeti.LocalCoefficientSystem.ofRepresentation`), so the object at `(a, b)` of
+its local system (`TauCeti.DGRightModuleCat.cohomologyLocalSystem`), so the object at `(a, b)` of
 the second page of the index spectral sequence of the DG Morse complex is the Morse homology in
 degree `b + 1` with coefficients in the pullback along `θ` of that local system. -/
 noncomputable def dgMorseSpectralSequenceSecondPageXIsoOfRepresentation [PathConnectedSpace Y]
@@ -407,16 +406,11 @@ noncomputable def dgMorseSpectralSequenceSecondPageXIsoOfRepresentation [PathCon
     (((hX.barraudCorneaCocycle hf hdense hθ hc S).indexSpectralSequence 𝓕.differential
         𝓕.isDGRightModule).page 3).X (a, b) ≅
       (hX.twistedMorseComplex 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj
-        (LocalCoefficientSystem.ofRepresentation y₀
-          (𝓕.isDGRightModule.cohomologyGradingRepresentation (a + 2 * b + 1)))) hf
+        (𝓕.cohomologyLocalSystem (a + 2 * b + 1))) hf
         (h.twistedMorseBoundary_comp_twistedMorseBoundary_pullback_eq_zero hf hdense hθ hc S 𝔬
           hS _)).homology (-(b + 1)) :=
   dgMorseSpectralSequenceSecondPageXIso hθ 𝓕 _ h hf hdense hc S 𝔬 hS
-    (.mk (LinearEquiv.refl R _) fun g ↦ by
-      rw [LocalCoefficientSystem.monodromyRepresentation_ofRepresentation]
-      -- Every fibre of the local system of a representation on `V` is `V` by definition, so both
-      -- sides are the action of `g` composed with the identity of `V`.
-      rfl)
+    (𝓕.cohomologyLocalSystemMonodromyEquiv (a + 2 * b + 1))
 
 include h hS in
 /-- The second-page isomorphism with coefficients in the local system of `H^{a + 2b + 1}(𝓕)` is
@@ -424,15 +418,16 @@ include h hS in
 `H^{a + 2b + 1}(𝓕)` that is the identity of the underlying module. -/
 theorem dgMorseSpectralSequenceSecondPageXIsoOfRepresentation_eq [PathConnectedSpace Y]
     [DecidableEq (criticalPoints 𝓘(ℝ, E) f)] (a b : ℤ)
-    (e : ((LocalCoefficientSystem.ofRepresentation y₀
-      (𝓕.isDGRightModule.cohomologyGradingRepresentation (a + 2 * b + 1))).monodromyRepresentation
-        y₀).Equiv (𝓕.isDGRightModule.cohomologyGradingRepresentation (a + 2 * b + 1)))
+    (e : ((𝓕.cohomologyLocalSystem (a + 2 * b + 1)).monodromyRepresentation y₀).Equiv
+      (𝓕.isDGRightModule.cohomologyGradingRepresentation (a + 2 * b + 1)))
     (he : ∀ v, e v = v) :
     dgMorseSpectralSequenceSecondPageXIsoOfRepresentation hθ 𝓕 h hf hdense hc S 𝔬 hS a b =
       dgMorseSpectralSequenceSecondPageXIso hθ 𝓕 _ h hf hdense hc S 𝔬 hS e := by
   rw [dgMorseSpectralSequenceSecondPageXIsoOfRepresentation]
   congr 1
-  exact Representation.Equiv.ext (funext fun v ↦ (he v).symm)
+  exact Representation.Equiv.ext (funext fun v ↦ Subtype.ext
+    ((𝓕.coe_cohomologyLocalSystemMonodromyEquiv_apply _ v).trans
+      (congrArg Subtype.val (he v)).symm))
 
 end IsAdaptedPseudoGradient.IsMorseSmale
 

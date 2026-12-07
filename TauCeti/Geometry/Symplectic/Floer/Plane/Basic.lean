@@ -49,7 +49,9 @@ Given a period-one Hamiltonian `H`, the perturbation `TauCeti.Floer.PSSPlane.per
 * `TauCeti.Floer.PSSPlane.contMDiff_perturbation`: it is smooth on the whole of `ℂ × M`,
   including across the pole, and its components in the real coordinates `ℝ × ℝ ≃ ℂ` are `C^n`
   for a `C^n` Hamiltonian (`TauCeti.Floer.PSSPlane.contDiff_uncurry_perturbation`, and
-  `TauCeti.Floer.PSSPlane.contMDiff_uncurry_perturbation` for a manifold target);
+  `TauCeti.Floer.PSSPlane.contMDiff_uncurry_perturbation` for a manifold target), jointly in a
+  parameter for a family of Hamiltonians
+  (`TauCeti.Floer.PSSPlane.contDiff_uncurry_perturbation_family`);
 * `TauCeti.Floer.PSSPlane.perturbation_cylindricalEndLift`: its pullback along the end lift is the
   continuation datum `β(ε s - 1) H(t) dt` at every point of the cylinder;
 * `TauCeti.Floer.PSSPlane.perturbation_cylindricalEndLift_of_two_le` and
@@ -619,6 +621,31 @@ theorem contDiff_uncurry_perturbation {V : Type*} [NormedAddCommGroup V] [Normed
       (contMDiff_prod_modelWithCornersSelf_iff.2 hHs.contMDiff))).contDiff.comp
     ((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_fst).prodMk contDiff_snd)).clm_apply
     contDiff_const
+
+/-- **The perturbations of a family of Hamiltonians.** For period-one Hamiltonians `H_a` jointly
+`C^n` in the parameter `a`, the time and the point, the component of the perturbation of a PSS
+plane given by `H_a` along a tangent vector `v`, in the real coordinates `ℝ × ℝ ≃ ℂ` of the plane,
+is `C^n` jointly in the parameter, the domain point and the target point. -/
+theorem contDiff_uncurry_perturbation_family {V P : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [NormedAddCommGroup P] [NormedSpace ℝ P] {n : ℕ∞} {H : P → ℝ → V → ℝ}
+    (hH : ∀ a, Function.Periodic (H a) 1)
+    (hHs : ContDiff ℝ n fun r : P × ℝ × V ↦ H r.1 r.2.1 r.2.2) (v : ℂ) :
+    ContDiff ℝ n (Function.uncurry fun (q : P × (ℝ × ℝ)) x ↦
+      p.perturbation (H q.1) (Complex.equivRealProdCLM.symm q.2) x v) := by
+  -- The parameter is carried along as a coordinate of the target point.
+  set G : ℝ → P × V → ℝ := fun t y ↦ H y.1 t y.2
+  have hG : Function.Periodic G 1 := fun t ↦ funext fun y ↦ by simp only [G, hH y.1 t]
+  have hGs : ContDiff ℝ n (Function.uncurry G) :=
+    hHs.comp (contDiff_snd.fst.prodMk (contDiff_fst.prodMk contDiff_snd.snd))
+  have hfun : (Function.uncurry fun (q : P × (ℝ × ℝ)) x ↦
+      p.perturbation (H q.1) (Complex.equivRealProdCLM.symm q.2) x v) =
+      (Function.uncurry fun z y ↦ p.perturbation G (Complex.equivRealProdCLM.symm z) y v) ∘
+        fun r : (P × (ℝ × ℝ)) × V ↦ (r.1.2, (r.1.1, r.2)) := by
+    funext ⟨⟨a, z⟩, x⟩
+    simp only [Function.comp_apply, Function.uncurry_apply_pair, perturbation_def, G]
+  rw [hfun]
+  exact (contDiff_uncurry_perturbation hG hGs v).comp
+    (contDiff_fst.snd.prodMk (contDiff_fst.fst.prodMk contDiff_snd))
 
 /-- In the end coordinates of the plane, the component of the perturbation of a PSS plane along a
 tangent vector `v` is `C^n` jointly in the domain point and the target point, for a period-one

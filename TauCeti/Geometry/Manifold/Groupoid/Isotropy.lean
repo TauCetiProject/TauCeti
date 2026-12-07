@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.ConstantRank.Level
 public import TauCeti.Geometry.Manifold.Groupoid.AnchorRank
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
 public import TauCeti.Topology.CategoryTheory.Groupoid.Isotropy
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 
 /-!
@@ -174,11 +175,10 @@ theorem range_mfderiv_isotropyToSourceFiber (x : C) (g : Isotropy C x) :
   let := levelChartedSpace I J x
   let := isotropyChartedSpace I J x
   -- `toSourceFiber` is the level inclusion after the pulled-back diffeomorphism onto the level.
-  have h := Diffeomorph.range_mfderiv_comp_diffeomorph
-    (K := 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ))
-    ((Isotropy.homeomorphLevel x).pullbackDiffeomorph
-      𝓘(ℝ, Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) - anchorRank I J x) → ℝ) ∞)
-    (by simp) Subtype.val g
+  have h := (((Isotropy.homeomorphLevel x).pullbackDiffeomorph
+      𝓘(ℝ, Fin (finrank ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ) - anchorRank I J x) → ℝ)
+      ∞).isLocalDiffeomorph g).range_mfderiv_comp
+    (I' := 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ)) (g := Subtype.val) (by simp)
   rw [Homeomorph.coe_pullbackDiffeomorph, Isotropy.val_comp_homeomorphLevel,
     range_mfderiv_coe_level, Isotropy.coe_homeomorphLevel_apply] at h
   exact h

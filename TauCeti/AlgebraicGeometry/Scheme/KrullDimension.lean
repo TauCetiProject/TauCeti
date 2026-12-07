@@ -11,6 +11,8 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 public import TauCeti.RingTheory.KrullDimension.Equidimensional
 public import TauCeti.Topology.KrullDimension.ClosedCover
+import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import Mathlib.RingTheory.KrullDimension.Polynomial
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 
@@ -56,6 +58,8 @@ an irreducibility assumption on the group.
 
 ## Main declarations
 
+* `topologicalKrullDim_preimage_pullback_fst_eq_of_field`: the preimage of a closed subset under
+  extension of the ground field has the same dimension as the subset.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_Spec`: the Krull dimension of an affine scheme
   `Spec R` equals `ringKrullDim R`.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_eq_iSup_openCover`: the Krull dimension of a
@@ -66,6 +70,8 @@ an irreducibility assumption on the group.
   dimension of an open subscheme is the supremum of the dimensions of its local rings.
 * `TauCeti.AlgebraicGeometry.Scheme.coheight_lt_top`: coheights are finite on a locally
   Noetherian scheme.
+* `TauCeti.AlgebraicGeometry.Scheme.coheight_eq_of_ringKrullDim_stalk_eq`: a point whose local
+  ring has Krull dimension `n` has coheight `n`.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_preimage_SpecMap_eq_ringKrullDim_fiber`: the
   fibre over `p` of `Spec S ⟶ Spec R` has the Krull dimension of the fibre ring `κ(p) ⊗[R] S`.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_ne_top_of_locallyOfFiniteType`: a quasi-compact
@@ -145,6 +151,11 @@ theorem Scheme.coheight_lt_top {X : Scheme.{u}} [IsLocallyNoetherian X] (x : X) 
     Order.coheight x < ⊤ := by
   have h := ringKrullDim_lt_top (R := X.presheaf.stalk x)
   rwa [ringKrullDim_stalk_eq_coheight, ← WithBot.coe_top, WithBot.coe_lt_coe] at h
+
+/-- A point whose local ring has Krull dimension `n` has coheight `n`. -/
+theorem Scheme.coheight_eq_of_ringKrullDim_stalk_eq {X : Scheme.{u}} {x : X} {n : ℕ∞}
+    (h : ringKrullDim (X.presheaf.stalk x) = n) : Order.coheight x = n :=
+  WithBot.coe_injective ((ringKrullDim_stalk_eq_coheight x).symm.trans h)
 
 /-- The set-theoretic fibre over `p` of the morphism `Spec S ⟶ Spec R` induced by an `R`-algebra
 `S` has the Krull dimension of the fibre ring `κ(p) ⊗[R] S`. -/
@@ -229,6 +240,31 @@ theorem topologicalKrullDim_pullback_Spec_map_of_field {K L : Type u} [Field K] 
   have : LocallyOfFiniteType (X.affineOpenCover.openCover.f i ≫ f) := inferInstance
   exact topologicalKrullDim_pullback_Spec_of_field (A := X.affineOpenCover.X i) (hg := this) _
 
+/-- Pullback along the projection from a field extension preserves the dimension of a closed
+subset of a scheme locally of finite type over the original field. -/
+theorem topologicalKrullDim_preimage_pullback_fst_eq_of_field {k : Type u} [Field k]
+    (K : Type u) [Field K] [Algebra k K] (G : Over (Spec (.of k))) [LocallyOfFiniteType G.hom]
+    (Z : TopologicalSpace.Closeds G.left) :
+    topologicalKrullDim (pullback.fst G.hom (Spec.map (CommRingCat.ofHom (algebraMap k K)))
+      ⁻¹' (Z : Set G.left)) = topologicalKrullDim Z := by
+  let φ := Spec.map (CommRingCat.ofHom (algebraMap k K))
+  let π := pullback.fst G.hom φ
+  let I := Scheme.IdealSheafData.vanishingIdeal Z
+  have hr : Set.range I.subschemeι = (Z : Set G.left) := by
+    rw [I.range_subschemeι, Scheme.IdealSheafData.coe_support_vanishingIdeal]
+  have hl : Set.range (I.comap π).subschemeι = π ⁻¹' (Z : Set G.left) := by
+    rw [Scheme.IdealSheafData.range_subschemeι, Scheme.IdealSheafData.support_comap]
+    exact congrArg (Set.preimage π) (Scheme.IdealSheafData.coe_support_vanishingIdeal Z)
+  calc
+    _ = topologicalKrullDim (Set.range (I.comap π).subschemeι) :=
+      congrArg (fun W : Set _ ↦ topologicalKrullDim W) hl.symm
+    _ = topologicalKrullDim (I.comap π).subscheme :=
+      topologicalKrullDim_range_of_isPreimmersion _
+    _ = _ := (I.comapPullbackFstIso G.hom φ).hom.homeomorph.isHomeomorph.topologicalKrullDim_eq
+    _ = _ := topologicalKrullDim_pullback_Spec_map_of_field (L := K) (I.subschemeι ≫ G.hom)
+    _ = _ := (topologicalKrullDim_range_of_isPreimmersion I.subschemeι).symm.trans
+      (congrArg (fun W : Set G.left ↦ topologicalKrullDim W) hr)
+
 /-- **Dimension under extension of the base field, for a cartesian square.** If `X'` is the base
 change of a scheme `X` locally of finite type over a field `K` along `Spec K' ⟶ Spec K`, then
 `X'` has the Krull dimension of `X`. -/
@@ -252,12 +288,12 @@ theorem topologicalKrullDim_inter_eq_of_locallyOfFiniteType {K : Type u} [Field 
   have he (i : 𝒰.I₀) : IsOpenEmbedding (𝒰.f i) := (𝒰.f i).isOpenEmbedding
   -- `Z` is covered by its preimages in the affine charts that meet it.
   let ι := {i : 𝒰.I₀ // (Z ∩ Set.range (𝒰.f i)).Nonempty}
-  rw [topologicalKrullDim_eq_iSup_of_isOpenEmbedding (Y := fun i : ι ↦ (𝒰.f i.val) ⁻¹' Z)
-    (fun i ↦ Z.restrictPreimage (𝒰.f i.val)) (fun i ↦ (he i.val).restrictPreimage Z) ?_]
+  rw [topologicalKrullDim_eq_iSup_preimage_of_isOpenEmbedding Z (fun i : ι ↦ 𝒰.f i.val)
+    (fun i ↦ he i.val) ?_]
   swap
-  · intro z
-    obtain ⟨i, y, hy⟩ := 𝒰.exists_eq z.val
-    exact ⟨⟨i, z.val, z.property, y, hy⟩, ⟨y, by simp [hy]⟩, Subtype.ext (by simp [hy])⟩
+  · intro z hz
+    obtain ⟨i, y, hy⟩ := 𝒰.exists_eq z
+    exact ⟨⟨i, z, hz, y, hy⟩, y, hy⟩
   refine iSup_le fun ⟨i, hi⟩ ↦ ?_
   -- Reduce the projection `↑⟨i, hi⟩` to `i`.
   dsimp only

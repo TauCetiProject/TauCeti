@@ -11,9 +11,13 @@ public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
+public import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.Algebra.Module.Submodule.EqLocus
+import Mathlib.RingTheory.Noetherian.Basic
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.Trace.Exact
 import TauCeti.RepresentationTheory.Coset
+import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
@@ -44,6 +48,8 @@ provided each element of its image lifts through `red`. The resulting representa
 
 * `Representation.weightSpace ρ c`: the vectors on which `G` acts through `c`.
 * `Representation.weightSpaceLift`: the action by lifts on the pulled-back weight space.
+* `Representation.quotientToKerInvariants`: the quotient representation on kernel invariants induced
+  by a surjective homomorphism from a subgroup.
 
 ## Main results
 
@@ -64,6 +70,12 @@ provided each element of its image lifts through `red`. The resulting representa
   if and only if every element of `K` fixes it.
 * `Subrepresentation.mem_weightSpace_toRepresentation_iff`: a vector of a subrepresentation lies
   in a restricted weight space if and only if its ambient coercion does.
+* `Subrepresentation.weightSpaceInclusion`, `Subrepresentation.coe_weightSpaceInclusion`,
+  `Subrepresentation.weightSpaceInclusion_injective`: the canonical injective linear inclusion
+  from a subrepresentation's restricted weight space into the ambient restricted weight space.
+* `Subrepresentation.isNoetherian_weightSpace_toRepresentation`,
+  `Subrepresentation.isNoetherian_invariants_toRepresentation`: restricted weight spaces and
+  invariants of a subrepresentation are noetherian whenever the ambient ones are.
 * `Representation.weightSpace_comp_toSubmonoid_subtype`: restricting to `K.toSubmonoid` gives
   the same weight space as restricting to `K`.
 * `Representation.mem_weightSpace_comp_subgroup_subtype_one_iff`: a vector is fixed by a subgroup
@@ -83,6 +95,11 @@ development (`src/Lib/Adelic/Unitary/CongruenceLevels.lean`).
 splitting in `New.isCommutingHeckeFamily_of_isLocalRetraction` in
 `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean at commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
+`Representation.quotientToKerInvariants` and its supporting lemmas adapt the quotient representation
+in `New.exists_representation_heckeFun_inflateConj`
+(`src/Lib/GaloisRep/BaseChange/ShintaniLift.lean` of `grh-lean`,
+https://github.com/lsernau/grh-lean, commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
@@ -165,7 +182,7 @@ theorem Equiv.apply_mem_weightSpace_iff {W : Type*} [AddCommMonoid W] [Module k 
 theorem map_mem_weightSpace_of_commute {ρ : Representation k G V} {c : G →* k} {v : V}
     {a : Module.End k V} (hv : v ∈ ρ.weightSpace c) (h_comm : ∀ g, Commute (ρ g) a) :
     a v ∈ ρ.weightSpace c := mem_weightSpace.mpr fun g ↦ by
-  rw [← mul_apply_eq_comp, (h_comm g).eq, mul_apply_eq_comp, mem_weightSpace.mp hv g, map_smul]
+  rw [(h_comm g).apply_apply, mem_weightSpace.mp hv g, map_smul]
 
 /-- The trace of `ρ g` splits along the vectors on which `G` acts through `c`. -/
 theorem trace_eq_finrank_weightSpace_mul_add {F V : Type*} [Field F] [AddCommGroup V]
@@ -216,6 +233,49 @@ theorem _root_.Subrepresentation.mem_weightSpace_toRepresentation_iff {H : Type*
     x ∈ weightSpace (S.toRepresentation.comp f) c ↔ (x : V) ∈ weightSpace (ρ.comp f) c := by
   simp only [mem_weightSpace, MonoidHom.comp_apply, Subtype.ext_iff,
     Subrepresentation.coe_toRepresentation_apply, Submodule.coe_smul]
+
+/-- The canonical linear inclusion from a restricted weight space of a subrepresentation into the
+ambient restricted weight space. -/
+def _root_.Subrepresentation.weightSpaceInclusion {H : Type*} [Monoid H]
+    {ρ : Representation k G V} (S : Subrepresentation ρ) (f : H →* G) (c : H →* k) :
+    weightSpace (S.toRepresentation.comp f) c →ₗ[k] weightSpace (ρ.comp f) c :=
+  LinearMap.restrict S.toSubmodule.subtype fun _ hx ↦
+    Subrepresentation.mem_weightSpace_toRepresentation_iff.mp hx
+
+/-- Applying `Subrepresentation.weightSpaceInclusion` forgets the subrepresentation membership. -/
+@[simp]
+theorem _root_.Subrepresentation.coe_weightSpaceInclusion {H : Type*} [Monoid H]
+    {ρ : Representation k G V} (S : Subrepresentation ρ) (f : H →* G) (c : H →* k)
+    (x : weightSpace (S.toRepresentation.comp f) c) :
+    (S.weightSpaceInclusion f c x : V) = x.val := by
+  rfl
+
+/-- The inclusion of a subrepresentation's restricted weight space into the ambient restricted
+weight space is injective. -/
+theorem _root_.Subrepresentation.weightSpaceInclusion_injective {H : Type*} [Monoid H]
+    {ρ : Representation k G V} (S : Subrepresentation ρ) (f : H →* G) (c : H →* k) :
+    Function.Injective (S.weightSpaceInclusion f c) :=
+  (Set.MapsTo.restrict_inj (f := S.toSubmodule.subtype)
+    (fun _ hx ↦ Subrepresentation.mem_weightSpace_toRepresentation_iff.mp hx)).mpr
+    S.toSubmodule.injective_subtype.injOn
+
+/-- A restricted weight space of a subrepresentation is noetherian whenever the ambient restricted
+weight space is noetherian. -/
+instance _root_.Subrepresentation.isNoetherian_weightSpace_toRepresentation {H : Type*} [Monoid H]
+    {ρ : Representation k G V} (S : Subrepresentation ρ) (f : H →* G) (c : H →* k)
+    [IsNoetherian k (weightSpace (ρ.comp f) c)] :
+    IsNoetherian k (weightSpace (S.toRepresentation.comp f) c) :=
+  isNoetherian_of_injective (S.weightSpaceInclusion f c) (S.weightSpaceInclusion_injective f c)
+
+/-- The invariants of a restricted subrepresentation are noetherian whenever the ambient restricted
+invariants are noetherian. -/
+instance _root_.Subrepresentation.isNoetherian_invariants_toRepresentation {k G H V : Type*}
+    [CommRing k] [Monoid G] [Group H] [AddCommGroup V] [Module k V]
+    {ρ : Representation k G V} (S : Subrepresentation ρ) (f : H →* G)
+    [IsNoetherian k (invariants (ρ.comp f))] :
+    IsNoetherian k (invariants (S.toRepresentation.comp f)) := by
+  rw [← weightSpace_one] at *
+  infer_instance
 
 end Basic
 
@@ -373,5 +433,71 @@ theorem weightSpaceLift_apply (s : S)
     ((map_chooseLift red φ hlift s).trans hg.symm)
 
 end Reduction
+
+section Quotient
+
+variable {k G Q V : Type*} [CommSemiring k] [Group G] [Group Q] [AddCommMonoid V] [Module k V]
+
+/-- The invariants of `red.ker.map H.subtype` under `ρ` coincide with the pulled-back weight space
+of `ρ.comp H.subtype` along `red` for the trivial subgroup and trivial character. -/
+theorem weightSpace_comp_ker_map_subtype_one (ρ : Representation k G V) {H : Subgroup G}
+    (red : H →* Q) :
+    weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1 =
+      weightSpace ((ρ.comp H.subtype).comp ((⊥ : Subgroup Q).comap red).subtype)
+        ((1 : (⊥ : Subgroup Q) →* k).comp (red.subgroupComap ⊥)) := by
+  rw [MonoidHom.one_comp, MonoidHom.comap_bot, ← weightSpace_comp_toSubmonoid_subtype_one,
+    ← weightSpace_comp_toSubmonoid_subtype_one]
+  exact ρ.weightSpace_comp_map_subtype_one H.subtype red.ker.toSubmonoid
+
+private theorem conj_mem_bot_one {k Q : Type*} [CommSemiring k] [Group Q]
+    (q : Q) (x : (⊥ : Subgroup Q)) :
+    ∃ x' : (⊥ : Subgroup Q), q⁻¹ * x * q = x' ∧
+      (1 : (⊥ : Subgroup Q) →* k) x' = (1 : (⊥ : Subgroup Q) →* k) x :=
+  ⟨1, by simp [Subgroup.mem_bot.mp x.property], rfl⟩
+
+/-- Elements of `H` preserve the invariants of `red.ker.map H.subtype`. -/
+theorem apply_mem_weightSpace_comp_ker_map_subtype_one (ρ : Representation k G V) {H : Subgroup G}
+    (red : H →* Q) (h : H) {v : V}
+    (hv : v ∈ weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) :
+    ρ h v ∈ weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1 := by
+  rw [ρ.weightSpace_comp_ker_map_subtype_one red] at hv ⊢
+  exact apply_mem_weightSpace_comp_subgroupComap (ρ.comp H.subtype) red (1 : (⊥ : Subgroup Q) →* k)
+    (g := h) (conj_mem_bot_one (red h)) hv
+
+/-- The quotient representation of `Q` on the invariants of `red.ker.map H.subtype`, induced by a
+surjective homomorphism `red : H →* Q` from a subgroup `H ≤ G`. -/
+noncomputable def quotientToKerInvariants (ρ : Representation k G V) {H : Subgroup G}
+    (red : H →* Q) (hred : Function.Surjective red) :
+    Representation k Q (weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) :=
+  let e :
+      weightSpace ((ρ.comp H.subtype).comp ((⊥ : Subgroup Q).comap red).subtype)
+        ((1 : (⊥ : Subgroup Q) →* k).comp (red.subgroupComap ⊥)) ≃ₗ[k]
+      weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1 :=
+    LinearEquiv.ofEq _ _ (ρ.weightSpace_comp_ker_map_subtype_one red).symm
+  let ρ' := Representation.weightSpaceLift (ρ.comp H.subtype) red (1 : (⊥ : Subgroup Q) →* k)
+    (MonoidHom.id Q) hred conj_mem_bot_one
+  ρ'.transport e
+
+/-- Evaluating `ρ.quotientToKerInvariants red hred` at `q : Q` agrees with applying `ρ` to any lift
+`h : H` of `q`. -/
+theorem quotientToKerInvariants_apply (ρ : Representation k G V) {H : Subgroup G}
+    (red : H →* Q) (hred : Function.Surjective red) (q : Q)
+    (v : weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) {h : H} (hh : red h = q) :
+    (ρ.quotientToKerInvariants red hred q v : V) = ρ h v := by
+  simp only [quotientToKerInvariants, Representation.transport_apply, LinearEquiv.coe_ofEq_apply]
+  rw [Representation.weightSpaceLift_apply (ρ.comp H.subtype) red (1 : (⊥ : Subgroup Q) →* k)
+    (MonoidHom.id Q) hred conj_mem_bot_one q _ hh]
+  simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, LinearEquiv.ofEq_symm,
+    LinearEquiv.coe_ofEq_apply]
+
+/-- Evaluating `ρ.quotientToKerInvariants red hred` at `red h` agrees with `ρ h`. -/
+@[simp]
+theorem quotientToKerInvariants_apply_red (ρ : Representation k G V) {H : Subgroup G}
+    (red : H →* Q) (hred : Function.Surjective red) (h : H)
+    (v : weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) :
+    (ρ.quotientToKerInvariants red hred (red h) v : V) = ρ h v :=
+  ρ.quotientToKerInvariants_apply red hred (red h) v rfl
+
+end Quotient
 
 end Representation

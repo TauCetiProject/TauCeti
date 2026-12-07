@@ -273,8 +273,9 @@ theorem natural (h : IsFilteredPoissonProcess ℱ α N P)
 /-- Adjoining ambient-measurable null events to the filtration preserves the Poisson property,
 without completing the ambient measurable space. -/
 theorem ambientNullAugmentation (h : IsFilteredPoissonProcess ℱ α N P) :
-    IsFilteredPoissonProcess (ℱ.ambientNullAugmentation P) α N P where
-  stronglyAdapted t := (h.stronglyAdapted t).mono (ℱ.le_ambientNullAugmentation P t)
+    IsFilteredPoissonProcess (Filtration.ambientNullAugmentation P ℱ) α N P where
+  stronglyAdapted t :=
+    (h.stronglyAdapted t).mono ((Filtration.ambientNullAugmentation P).le_closure ℱ t)
   eval_zero_ae_eq_zero := h.eval_zero_ae_eq_zero
   hasLaw_sub _ _ hst := h.hasLaw_sub hst
   indep_sub _ _ hst := (h.indep_sub hst).ambientNullAugmentation_right

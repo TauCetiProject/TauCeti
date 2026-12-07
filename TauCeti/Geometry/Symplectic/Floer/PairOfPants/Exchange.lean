@@ -523,7 +523,7 @@ theorem contDiff_uncurry_negativePlanePerturbation_sub {n : ℕ∞} {Hp : ℝ �
     (hH : Periodic Hp 1) (hHs : ContDiff ℝ n (uncurry Hp)) (c : ℝ) (v : ℂ) :
     ContDiff ℝ n (uncurry fun z x ↦
       negativePlanePerturbation Hp (Complex.equivRealProdCLM.symm z - c) x v) := by
-  have h := (SymplecticForm.contDiff_negativePlanePerturbation_apply hH hHs v).comp
+  have h := (contDiff_negativePlanePerturbation_apply hH hHs v).comp
     (f := fun p : (ℝ × ℝ) × V ↦ (p.1 - (c, 0), p.2)) (by fun_prop)
   simp only [Function.comp_def, uncurry,
     TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero] at h

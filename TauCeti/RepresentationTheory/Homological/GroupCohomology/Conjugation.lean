@@ -18,6 +18,11 @@ coefficients. In degree zero it sends an `H`-invariant vector to its translate b
 The identity and composition laws `Subgroup.groupCohomologyConj_one` and
 `Subgroup.groupCohomologyConj_mul` give `c_1 = id` and `c_g ∘ c_h = c_{gh}` after
 identifying the target subgroups. These laws give the conjugation action on subgroup cohomology.
+
+For a normal subgroup `N`, conjugation preserves `N`, so every `g ∈ G` acts on `Hⁿ(N, A)` itself:
+`TauCeti.groupCohomology.conjNormalMap N A g n` is the map induced by `n ↦ g⁻¹ n g` on `N` and by
+`A.ρ g` on coefficients (`TauCeti.groupCohomology.conjNormalCoeff`), and
+`TauCeti.groupCohomology.conjNormalRepresentation N A n` makes `Hⁿ(N, A)` a representation of `G`.
 -/
 
 open CategoryTheory Rep
@@ -121,3 +126,72 @@ public theorem groupCohomologyConj_mul (g h : G) (n : ℕ) :
       Rep.resMap_hom_toLinearMap, map_mul, Module.End.mul_eq_comp]
 
 end Subgroup
+
+namespace TauCeti.groupCohomology
+
+open _root_.groupCohomology
+
+variable (N : Subgroup G) [N.Normal] (A : Rep k G)
+
+/-- The coefficient morphism of conjugation by `g ∈ G` on the cohomology of the normal subgroup
+`N`: the action of `g`, from the pullback of `A|_N` along `n ↦ g⁻¹ n g` to `A|_N`. -/
+public def conjNormalCoeff (g : G) :
+    res (MulAut.conjNormal g⁻¹).toMonoidHom (res N.subtype A) ⟶ res N.subtype A :=
+  Rep.ofHom ⟨A.ρ g, fun n ↦ by
+    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Subgroup.coe_subtype,
+      MulAut.conjNormal_apply, inv_inv, ← Module.End.mul_eq_comp, ← map_mul]
+    congr 1
+    group⟩
+
+/-- The coefficient morphism of conjugation by `g` acts by `A.ρ g`. -/
+@[simp]
+public theorem conjNormalCoeff_hom_apply (g : G) (a : A) :
+    (conjNormalCoeff N A g).hom a = A.ρ g a :=
+  (rfl)
+
+/-- The action of `g ∈ G` on `Hⁿ(N, A)` for a normal subgroup `N`: the map induced by the
+conjugation `n ↦ g⁻¹ n g` of `N` and the action of `g` on coefficients. -/
+public noncomputable def conjNormalMap (g : G) (n : ℕ) :
+    _root_.groupCohomology (res N.subtype A) n ⟶ _root_.groupCohomology (res N.subtype A) n :=
+  map (MulAut.conjNormal g⁻¹).toMonoidHom (conjNormalCoeff N A g) n
+
+/-- The action of `g` on `Hⁿ(N, A)` is the map induced by inverse conjugation and the coefficient
+morphism `conjNormalCoeff`. -/
+public theorem conjNormalMap_def (g : G) (n : ℕ) :
+    conjNormalMap N A g n =
+      map (MulAut.conjNormal g⁻¹).toMonoidHom (conjNormalCoeff N A g) n :=
+  (rfl)
+
+/-- The representation of `G` on `Hⁿ(N, A)` by conjugation, for a normal subgroup `N`. -/
+public noncomputable def conjNormalRepresentation (n : ℕ) :
+    Representation k G (_root_.groupCohomology (res N.subtype A) n) where
+  toFun g := (conjNormalMap N A g n).hom
+  map_one' := by
+    rw [conjNormalMap_def, Module.End.one_eq_id, ← ModuleCat.hom_id, ← map_id]
+    refine congrArg ModuleCat.Hom.hom (map_congr (MonoidHom.ext fun m ↦ ?_) ?_ n)
+    · ext
+      simp
+    · ext a
+      simp only [Representation.IntertwiningMap.coe_toLinearMap]
+      refine (conjNormalCoeff_hom_apply N A 1 a).trans ?_
+      rw [map_one, one_apply_eq_self]
+      exact (Rep.id_apply (A := res N.subtype A) a).symm
+  map_mul' g h := by
+    rw [Module.End.mul_eq_comp, ← ModuleCat.hom_comp, conjNormalMap_def,
+      conjNormalMap_def, conjNormalMap_def, ← map_comp]
+    refine congrArg ModuleCat.Hom.hom (map_congr (MonoidHom.ext fun m ↦ ?_) ?_ n)
+    · ext
+      simp [mul_assoc]
+    · ext a
+      simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap, LinearMap.comp_apply,
+        Representation.IntertwiningMap.coe_toLinearMap]
+      rw [conjNormalCoeff_hom_apply, conjNormalCoeff_hom_apply, conjNormalCoeff_hom_apply,
+        map_mul, mul_apply_eq_comp]
+
+/-- The representation of `G` on `Hⁿ(N, A)` acts by `conjNormalMap`. -/
+@[simp]
+public theorem conjNormalRepresentation_apply (n : ℕ) (g : G) :
+    conjNormalRepresentation N A n g = (conjNormalMap N A g n).hom :=
+  (rfl)
+
+end TauCeti.groupCohomology

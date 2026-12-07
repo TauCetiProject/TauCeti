@@ -117,9 +117,10 @@ every point of `M`, which beyond `T₀` on each end `q` are structures `J_q(t, x
 coordinates. Let `e : M → F` be an injective `C¹` map into a normed space, such as the Whitney
 embedding. There is a threshold `δ > 0` with the following property. Let `uₖ` be smooth solutions
 of `(du - X_K)^{0,1} = 0` on `S` for `J(z, u)`, whose end loops `t ↦ uₖ(φ_q(±R + i t))` converge
-pointwise to loops `xₖ(q)` as `R → ∞`, with integrable energy and area densities and topological
-energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`. Then there are a subsequence `φ`, a finite
-set `Z ⊆ S` with `#Z * δ ≤ A + B_0 + B_1 + B_∞` and a map `v` such that, along `φ`,
+pointwise to loops `xₖ(q)` as `R → ∞`, with integrable area density and topological energy
+`∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`; finiteness of their energy is not assumed.
+Then there are a subsequence `φ`, a finite set `Z ⊆ S` with `#Z * δ ≤ A + B_0 + B_1 + B_∞` and a
+map `v` such that, along `φ`,
 
 * every disc about a point of `Z` eventually carries energy at least `δ`;
 * the energy densities are uniformly bounded on every compact subset of `S \ Z`;
@@ -151,10 +152,6 @@ theorem
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u k))
-        thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -194,9 +191,9 @@ theorem
   obtain ⟨δ, hδ, h0⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_thricePuncturedSphereReal
       hω hH hHs hB hJ hJt hJe he he_inj
-  refine ⟨δ, hδ, fun u x A hu hfl hx hE hA htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun u x A hu hfl hx hA htop ↦ ?_⟩
   obtain ⟨φ, Z, v, hφ, hZ, hcard, hconc, hbd, hv, hconv, hpt⟩ :=
-    h0 (fun k ↦ (hu k).of_le (by norm_cast)) hfl hx hE hA htop
+    h0 (fun k ↦ (hu k).of_le (by norm_cast)) hfl hx hA htop
   -- Off the bubbling points, the limit is a `C¹` Floer solution, and the energy densities are
   -- bounded on compact sets along the whole subsequence: the case of the constant family over `ℝ`.
   have hT (α : M) : MapsTo (fun q : (ℝ × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))

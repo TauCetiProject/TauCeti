@@ -1,0 +1,84 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Measure.GiryMonad
+import TauCeti.MeasureTheory.Measure.GiryMonad
+
+/-!
+# The intensity measure of a random measure
+
+A random measure on `X` is a map `N : Ω → Measure X` on a measure space `(Ω, P)`. Its
+**intensity** is the mixture `P.bind N`, which gives a measurable set `B` the mean mass `𝔼 N(B)`.
+
+## Main definitions
+
+* `MeasureTheory.Measure.intensity P N`: the intensity measure `P.bind N`.
+
+## Main results
+
+* `MeasureTheory.Measure.lintegral_intensity`: Campbell's formula
+  `∫ f d(intensity) = 𝔼 ∫ f dN`.
+* `MeasureTheory.Measure.exists_partition_intensity_ne_top`: for σ-finite intensity, a countable
+  measurable partition of `X` into sets of finite intensity on each of which almost every `N ω`
+  is finite.
+
+## References
+
+* F. Baccelli, B. Błaszczyszyn and M. Karray, *Random Measures, Point Processes, and Stochastic
+  Geometry*, 2024, Lemma 3.1.1.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Set Function
+open scoped ENNReal
+
+namespace MeasureTheory.Measure
+
+variable {Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X] {P : Measure Ω}
+  {N N' : Ω → Measure X}
+
+/-- The **intensity measure** of a random measure `N` on `(Ω, P)`: the mixture `P.bind N`, so
+that `intensity P N B = 𝔼 N(B)` for measurable `B` and measurable `N`. -/
+def intensity (P : Measure Ω) (N : Ω → Measure X) : Measure X :=
+  P.bind N
+
+theorem intensity_def (P : Measure Ω) (N : Ω → Measure X) : intensity P N = P.bind N :=
+  (rfl)
+
+/-- The intensity of a measurable set is the mean mass `𝔼 N(B)`. -/
+theorem intensity_apply (hN : AEMeasurable N P) {B : Set X} (hB : MeasurableSet B) :
+    intensity P N B = ∫⁻ ω, N ω B ∂P :=
+  bind_apply hB hN
+
+/-- **Campbell's formula**: `∫ f d(intensity P N) = 𝔼 ∫ f dN` for `f ≥ 0`, an identity in
+`ℝ≥0∞` with no integrability assumption. -/
+theorem lintegral_intensity (hN : AEMeasurable N P) {f : X → ℝ≥0∞}
+    (hf : AEMeasurable f (intensity P N)) :
+    ∫⁻ x, f x ∂intensity P N = ∫⁻ ω, ∫⁻ x, f x ∂N ω ∂P :=
+  lintegral_bind hN hf
+
+/-- Almost everywhere equal random measures have the same intensity. -/
+theorem intensity_congr (h : N =ᵐ[P] N') : intensity P N = intensity P N' :=
+  bind_congr_right h
+
+/-- For σ-finite intensity there is a countable measurable partition of `X` into sets of finite
+intensity on each of which almost every `N ω` is finite. -/
+theorem exists_partition_intensity_ne_top (hN : AEMeasurable N P)
+    [SigmaFinite (intensity P N)] :
+    ∃ C : ℕ → Set X, (∀ n, MeasurableSet (C n)) ∧ Pairwise (Disjoint on C) ∧
+      ⋃ n, C n = univ ∧ (∀ n, intensity P N (C n) ≠ ∞) ∧ ∀ᵐ ω ∂P, ∀ n, N ω (C n) ≠ ∞ := by
+  set C := disjointed (spanningSets (intensity P N))
+  have hcm : ∀ n, MeasurableSet (C n) := .disjointed (measurableSet_spanningSets _)
+  have hfin (n : ℕ) : intensity P N (C n) ≠ ∞ :=
+    ((measure_mono (disjointed_subset _ n)).trans_lt (measure_spanningSets_lt_top _ n)).ne
+  exact ⟨C, hcm, disjoint_disjointed _, iUnion_disjointed.trans (iUnion_spanningSets _), hfin,
+    (ae_forall_measure_lt_top_of_bind hN fun n ↦ (hfin n).lt_top).mono fun _ h n ↦ (h n).ne⟩
+
+end MeasureTheory.Measure

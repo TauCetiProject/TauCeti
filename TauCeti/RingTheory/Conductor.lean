@@ -224,6 +224,26 @@ zero. -/
 theorem ker_algebraMap_le_conductor : RingHom.ker (algebraMap A B) ≤ conductor A B :=
   fun a ha ↦ mem_conductor_iff.mpr fun _ ↦ ⟨0, by simp [(RingHom.mem_ker).mp ha]⟩
 
+/-- Commuting ring equivalences on the base ring and the algebra transport the conductor
+by extension along the base ring equivalence. -/
+theorem conductor_eq_map_of_ringEquiv {A' B' : Type*} [CommRing A'] [Ring B'] [Algebra A' B']
+    (eA : A ≃+* A') (eB : B ≃+* B')
+    (h : ∀ a : A, algebraMap A' B' (eA a) = eB (algebraMap A B a)) :
+    conductor A' B' = (conductor A B).map eA.toRingHom := by
+  rw [RingEquiv.toRingHom_eq_coe, Ideal.map_comap_of_equiv eA]
+  ext a'
+  obtain ⟨a, rfl⟩ := eA.surjective a'
+  simp only [Ideal.mem_comap, RingEquiv.symm_apply_apply, mem_conductor_iff]
+  constructor
+  · intro ha b
+    obtain ⟨c', hc⟩ := ha (eB b)
+    obtain ⟨c, rfl⟩ := eA.surjective c'
+    exact ⟨c, eB.injective (by simpa only [h, map_mul] using hc)⟩
+  · intro ha b'
+    obtain ⟨b, rfl⟩ := eB.surjective b'
+    obtain ⟨c, hc⟩ := ha b
+    exact ⟨eA c, by simpa only [h, map_mul] using congrArg eB hc⟩
+
 section BaseChange
 
 variable (A) {B : Type*} [CommRing B] [Algebra A B]

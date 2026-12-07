@@ -10,11 +10,12 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Bas
 /-!
 # Tame local components of a norm-one pullback
 
-A character of a CM norm-one torus can be read on finite integral ideles through a family
-of residue characters. Its pullback along `x ↦ x / conj x` takes a quotient of the two
-residue evaluations on local units. In particular the pullback is tame. At a selected
-place whose conjugate is not selected, its conductor has exponent one exactly when the
-specified residue character is nontrivial.
+Suppose a character of a CM norm-one torus is given on integral finite ideles, with trivial
+infinite component, by a product of residue characters. Its pullback along `x ↦ x / conj x`
+takes the quotient of the two residue evaluations on local units. The pullback is tame even
+under the weaker assumption that the character kills ideles with trivial reduction at all the
+selected places. At a selected place whose conjugate is not selected, its conductor exponent
+is one exactly when the specified residue character is nontrivial.
 
 The pullback is the one used for characters of theta lifts in
 `New.Data.charUnramifiedAt_rankTwist_of_N_mem` in `New/UpperBound/Objects/CharactersAtLevel.lean`
@@ -24,7 +25,7 @@ of [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1/grh).
 public section
 
 open IsDedekindDomain NumberField NumberField.IsCMField FiniteAdeleRing
-open scoped AdeleGaloisAction BigOperators WithZero
+open scoped BigOperators WithZero
 
 namespace TauCeti.GlobalNumberFields.HeckeCharacter
 
@@ -41,62 +42,48 @@ theorem finiteComponent_ofNormOne_apply_unit
       x.val = IdeleGroup.ofFiniteIdele (𝓞 E) E z →
       χ x = ∏ w : Q, ψ w (w.val.integralUnitsReduction z))
     (v : HeightOneSpectrum (𝓞 E)) (u : (v.adicCompletionIntegers E).unitGroup) :
-    let a : integralUnits (𝓞 E) E := ⟨unitsOfAdicCompletion E v u.val,
-      unitsOfAdicCompletion_mem_integralUnits_iff.mpr
-        ((Valuation.mem_unitGroup_iff _ Valued.v _).mp u.property)⟩
-    let b : integralUnits (𝓞 E) E := ⟨star a.val, star_mem_integralUnits_iff.mpr a.property⟩
     (ofNormOne χ hχ).finiteComponent v u.val =
-      (∏ w : Q, ψ w (w.val.integralUnitsReduction a)) /
-        (∏ w : Q, ψ w (w.val.integralUnitsReduction b)) := by
-  intro a b
+      (∏ w : Q, ψ w (w.val.integralUnitsReduction (integralUnitsOfAdicCompletion E v u))) /
+        (∏ w : Q, ψ w (w.val.integralUnitsReduction
+          ⟨star (integralUnitsOfAdicCompletion E v u).val,
+            star_mem_integralUnits_iff.mpr (integralUnitsOfAdicCompletion E v u).property⟩)) := by
+  let a := integralUnitsOfAdicCompletion E v u
+  let b : integralUnits (𝓞 E) E := ⟨star a.val, star_mem_integralUnits_iff.mpr a.property⟩
   rw [finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply, ofNormOne_apply_mk,
-    hψ _ (a / b) (coe_ideleDivConj_ofAdicCompletion v u.val)]
-  simp only [map_div, Finset.prod_div_distrib]
+    hψ _ (a / b) (by
+      simpa only [Subgroup.coe_div, a, b, coe_integralUnitsOfAdicCompletion] using
+        coe_ideleDivConj_ofAdicCompletion v u.val)]
+  simp only [map_div, Finset.prod_div_distrib, a, b]
 
-/-- A residue character presentation on the finite integral ideles makes a norm-one pullback
-trivial on all principal local units, even at a place fixed by conjugation. -/
+/-- Suppose a norm-one character is trivial on integral finite ideles that have infinite
+component `1` and reduce to `1` at the places of `Q`. Its pullback is then trivial on all
+principal local units, including at a conjugation-fixed place. -/
 theorem conductorExponent_ofNormOne_le_one
     (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) (hχ)
     {Q : Finset (HeightOneSpectrum (𝓞 E))}
-    (ψ : (w : Q) → (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* ℂˣ)
-    (hψ : ∀ (x : normOneIdeles (maximalRealSubfield E) E) (z : integralUnits (𝓞 E) E),
-      x.val = IdeleGroup.ofFiniteIdele (𝓞 E) E z →
-      χ x = ∏ w : Q, ψ w (w.val.integralUnitsReduction z))
+    (htame : ∀ (x : normOneIdeles (maximalRealSubfield E) E) (a : integralUnits (𝓞 E) E),
+      x.val = IdeleGroup.ofFiniteIdele (𝓞 E) E a →
+      (∀ w ∈ Q, w.integralUnitsReduction a = 1) → χ x = 1)
     (v : HeightOneSpectrum (𝓞 E)) : (ofNormOne χ hχ).conductorExponent v ≤ 1 := by
   rw [conductorExponent_le_iff]
   intro u hu
   obtain ⟨hu₀, hu₁⟩ := v.mem_unitFiltration_adicCompletion_iff.mp hu
   let t : (v.adicCompletionIntegers E).unitGroup :=
     ⟨u, (Valuation.mem_unitGroup_iff _ Valued.v _).mpr hu₀⟩
-  have he := finiteComponent_ofNormOne_apply_unit χ hχ ψ hψ v t
-  dsimp only at he
-  rw [he]
-  have hproj (w : HeightOneSpectrum (𝓞 E)) :
-      Valued.v (((unitsProj E w (unitsOfAdicCompletion E v u) : (w.adicCompletion E)ˣ) :
-        w.adicCompletion E) - 1) < 1 := by
+  let a := integralUnitsOfAdicCompletion E v t
+  let b : integralUnits (𝓞 E) E := ⟨star a.val, star_mem_integralUnits_iff.mpr a.property⟩
+  have hred (w : HeightOneSpectrum (𝓞 E)) : w.integralUnitsReduction a = 1 := by
     obtain rfl | hw := eq_or_ne w v
-    · rw [unitsProj_unitsOfAdicCompletion]
+    · rw [HeightOneSpectrum.integralUnitsReduction_eq_one_iff, coe_integralUnitsOfAdicCompletion,
+        unitsProj_unitsOfAdicCompletion]
       exact hu₁.trans_lt (by simp)
-    · simp [unitsProj_unitsOfAdicCompletion_of_ne hw]
-  have hproj' (w : HeightOneSpectrum (𝓞 E)) :
-      Valued.v (((unitsProj E w (star (unitsOfAdicCompletion E v u)) : (w.adicCompletion E)ˣ) :
-        w.adicCompletion E) - 1) < 1 := by
-    rw [coe_unitsProj_apply, Units.coe_star]
-    have H (w : HeightOneSpectrum (𝓞 E)) :
-        Valued.v (star (↑(unitsOfAdicCompletion E v u) : FiniteAdeleRing (𝓞 E) E)
-          w.conjPlace - 1) < 1 := by
-      have he := HeightOneSpectrum.valued_adicCompletionCongr
-        (σ := (complexConj E).toRingEquiv) (HeightOneSpectrum.valuation_conjPlace w)
-        ((↑(unitsOfAdicCompletion E v u) : FiniteAdeleRing (𝓞 E) E) w - 1)
-      rw [map_sub, map_one] at he
-      rw [star_apply_conjPlace, he]
-      simpa only [coe_unitsProj_apply] using hproj w
-    have hj := H w.conjPlace
-    rwa [HeightOneSpectrum.conjPlace_conjPlace] at hj
-  rw [Finset.prod_eq_one (fun w _ ↦ (map_one (ψ w)).symm ▸
-    congrArg (ψ w) ((w.val.integralUnitsReduction_eq_one_iff _).2 (hproj w.val))),
-    Finset.prod_eq_one (fun w _ ↦ (map_one (ψ w)).symm ▸
-      congrArg (ψ w) ((w.val.integralUnitsReduction_eq_one_iff _).2 (hproj' w.val))), div_one]
+    · exact w.integralUnitsReduction_integralUnitsOfAdicCompletion_of_ne hw t
+  rw [finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply, ofNormOne_apply_mk]
+  refine htame _ (a / b) ?_ fun w _ ↦ ?_
+  · simpa only [Subgroup.coe_div, a, b, coe_integralUnitsOfAdicCompletion, t] using
+      coe_ideleDivConj_ofAdicCompletion v u
+  · rw [map_div, hred w, (w.integralUnitsReduction_star_eq_one_iff a).mpr (hred w.conjPlace),
+      div_one]
 
 /-- At a selected place whose conjugate is not selected, the local component of the
 pullback on units is precisely the specified residue character. -/
@@ -111,26 +98,17 @@ theorem finiteComponent_ofNormOne_apply_of_mem
     (ofNormOne χ hχ).finiteComponent v.val u.val =
       ψ v ((v.val.adicCompletionIntegers E).unitGroupToResidueFieldUnits u) := by
   classical
-  have h := finiteComponent_ofNormOne_apply_unit χ hχ ψ hψ v.val u
-  let a : integralUnits (𝓞 E) E := ⟨unitsOfAdicCompletion E v.val u.val,
-    unitsOfAdicCompletion_mem_integralUnits_iff.mpr
-      ((Valuation.mem_unitGroup_iff _ Valued.v _).mp u.property)⟩
-  let b : integralUnits (𝓞 E) E := ⟨star a.val, star_mem_integralUnits_iff.mpr a.property⟩
-  have hred (w : Q) (hw : w ≠ v) : w.val.integralUnitsReduction a = 1 := by
-    have hp := unitsProj_unitsOfAdicCompletion_of_ne (mt Subtype.ext hw) u.val
-    rw [w.val.integralUnitsReduction_eq_of_unitsProj_eq a 1 hp, map_one]
-  have hred' (w : Q) : w.val.integralUnitsReduction b = 1 := by
-    have hn : w.val.conjPlace ≠ v.val := fun e ↦ hvc (by
-      simpa only [← e, HeightOneSpectrum.conjPlace_conjPlace] using w.property)
-    have hp := unitsProj_star_eq_one_iff.mpr (unitsProj_unitsOfAdicCompletion_of_ne hn u.val)
-    rw [w.val.integralUnitsReduction_eq_of_unitsProj_eq b 1 hp, map_one]
-  -- Use the same named integral ideles on both sides of the residue calculation.
-  change (ofNormOne χ hχ).finiteComponent v.val u.val =
-    (∏ w : Q, ψ w (w.val.integralUnitsReduction a)) /
-      (∏ w : Q, ψ w (w.val.integralUnitsReduction b)) at h
-  rw [h, Finset.prod_eq_single v (fun w _ hw ↦ by rw [hred w hw, map_one]) (by simp),
-    Finset.prod_eq_one (fun w _ ↦ by rw [hred' w, map_one]), div_one,
-    v.val.integralUnitsReduction_eq_of_unitsProj_eq a u (unitsProj_unitsOfAdicCompletion _ _)]
+  rw [finiteComponent_ofNormOne_apply_unit χ hχ ψ hψ v.val u,
+    Finset.prod_eq_single v (fun w _ hw ↦ by
+      rw [w.val.integralUnitsReduction_integralUnitsOfAdicCompletion_of_ne (mt Subtype.ext hw) u,
+        map_one]) (by simp), v.val.integralUnitsReduction_integralUnitsOfAdicCompletion]
+  have hconj (w : Q) : w.val.conjPlace ≠ v.val := fun h ↦ hvc (by
+    simpa only [← h, HeightOneSpectrum.conjPlace_conjPlace] using w.property)
+  rw [Finset.prod_eq_one (fun w _ ↦ by
+    rw [(w.val.integralUnitsReduction_star_eq_one_iff
+      (integralUnitsOfAdicCompletion E v.val u)).mpr
+      (w.val.conjPlace.integralUnitsReduction_integralUnitsOfAdicCompletion_of_ne (hconj w) u),
+      map_one]), div_one]
 
 /-- At a selected place whose conjugate is not selected, the norm-one pullback has conductor
 exponent one precisely when that residue character is nontrivial. -/
@@ -156,7 +134,8 @@ theorem conductorExponent_ofNormOne_eq_one_iff
           (v.val.mem_unitFiltration_zero_adicCompletion_iff.mp hu)⟩
       have ht := finiteComponent_ofNormOne_apply_of_mem χ hχ ψ hψ v hvc t
       simpa only [h, MonoidHom.one_apply, t] using ht
-  have hle := conductorExponent_ofNormOne_le_one χ hχ ψ hψ v.val
+  have hle := conductorExponent_ofNormOne_le_one χ hχ (Q := Q) (fun x z hx hz ↦ by
+    rw [hψ x z hx, Finset.prod_eq_one (fun w _ ↦ by rw [hz w.val w.property, map_one])]) v.val
   rw [ne_eq, ← hz]
   omega
 

@@ -28,6 +28,8 @@ probability measures `μ i` on the coordinates, the cylinder set of `x` on `U` h
 * `SymbolicDynamics.FullShift.isPiSystem_cylinder`
 * `SymbolicDynamics.FullShift.isPiSystem_cylinder_fixed`
 * `SymbolicDynamics.FullShift.infinitePi_cylinder`
+* `SymbolicDynamics.FullShift.measure_ext_of_cylinder`: over a countable alphabet with measurable
+  singletons, a finite measure is determined by its values on the cylinder sets.
 -/
 
 public section
@@ -93,5 +95,27 @@ theorem infinitePi_cylinder [MeasurableSpace A] [MeasurableSingletonClass A] (μ
     Measure.infinitePi μ (FullShift.cylinder U x) = ∏ i ∈ U, μ i {x i} := by
   rw [cylinder_eq_set_pi]
   exact Measure.infinitePi_pi _ fun i _ ↦ measurableSet_singleton (x i)
+
+/-- **A finite measure is determined by its cylinder sets.** Over a countable alphabet with
+measurable singletons, two measures, the first finite, that agree on every cylinder set are equal:
+the law of the restriction to a finite set `U` of coordinates is determined by its values on
+singletons, whose preimages are cylinder sets on `U`, and a finite measure on `G → A` is the
+projective limit of these laws. -/
+theorem measure_ext_of_cylinder [MeasurableSpace A] [MeasurableSingletonClass A] [Countable A]
+    {μ ν : Measure (G → A)} [IsFiniteMeasure μ]
+    (h : ∀ (U : Finset G) (x : G → A), μ (FullShift.cylinder U x) = ν (FullShift.cylinder U x)) :
+    μ = ν := by
+  refine IsProjectiveLimit.unique (μ := μ) (ν := ν) (P := fun U : Finset G => μ.map U.restrict)
+    (fun U => rfl) fun U => Measure.ext_of_singleton fun y => ?_
+  rw [Measure.map_apply (Finset.measurable_restrict U) (measurableSet_singleton y),
+    Measure.map_apply (Finset.measurable_restrict U) (measurableSet_singleton y)]
+  -- The preimage of `y` is empty or the cylinder set on `U` of any of its points.
+  rcases (U.restrict ⁻¹' {y} : Set (G → A)).eq_empty_or_nonempty with hy | ⟨x, hx⟩
+  · rw [hy, measure_empty, measure_empty]
+  · obtain rfl := mem_singleton_iff.1 (mem_preimage.1 hx)
+    -- `MeasureTheory.cylinder U S` is by definition the preimage of `S` under `U.restrict`.
+    have hxy : (U.restrict ⁻¹' {U.restrict x} : Set (G → A)) = FullShift.cylinder U x :=
+      (cylinder_eq_cylinder_singleton U x).symm
+    rw [hxy, h]
 
 end SymbolicDynamics.FullShift

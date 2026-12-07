@@ -51,6 +51,8 @@ The classes are natural in the periodic orbit:
   `TauCeti.SmoothMappingTorus.orbitTorusHomologyClass_const_mul`: traversing an orbit `k` times
   multiplies its class by `k`.
 * `TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_eq_nsmul`: the same for any period `k * e`.
+* `TauCeti.SmoothMappingTorus.singularHomologyMap_proj_closedOrbitHomologyClass`: the projection
+  to the base circle sends the class of a closed orbit of period `d` to `d` times its circuit class.
 * `TauCeti.SmoothMappingTorus.singularHomologyMap_fundamentalClass_of_apply_eq_mk`: a loop
   `t ↦ [t, x]` of `ℝ/ℤ` through a fixed point `x` represents the closed orbit through `x`.
 * `TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_apply_iterate`,
@@ -166,6 +168,23 @@ theorem closedOrbitHomologyClass_eq_nsmul {e k : ℕ} (hx : Function.IsPeriodicP
     closedOrbitHomologyClass hx = k • closedOrbitHomologyClass he := by
   subst hk
   exact closedOrbitHomologyClass_const_mul he k
+
+/-- The projection of the mapping torus to the base circle `ℝ / ℤ` sends the integral class of
+the closed orbit through a point of period `d` to `d` times the circuit class of `ℝ / ℤ`: the
+projection of the closed orbit is the `d`-fold cover `AddCircle d → ℝ / ℤ`. -/
+@[simp]
+theorem singularHomologyMap_proj_closedOrbitHomologyClass (hx : Function.IsPeriodicPt φ d x) :
+    ContinuousMap.singularHomologyMap ℤ 1 ⟨proj φ, continuous_proj φ⟩
+      (closedOrbitHomologyClass hx) = (d : ℤ) • AddCircle.fundamentalClass 1 := by
+  have hd : (d : ℝ) ∈ AddSubgroup.zmultiples (1 : ℝ) := ⟨d, by simp⟩
+  have hcomp : (⟨proj φ, continuous_proj φ⟩ : C(SmoothMappingTorus φ, UnitAddCircle)).comp
+      ⟨closedOrbit φ hx, continuous_closedOrbit hx⟩ =
+      ⟨AddCircle.coverMap hd, AddCircle.continuous_coverMap hd⟩ := by
+    ext θ
+    induction θ using QuotientAddGroup.induction_on with
+    | H t => simp [closedOrbit_coe, proj_mk]
+  rw [closedOrbitHomologyClass_def, ← ContinuousMap.singularHomologyMap_comp, hcomp,
+    AddCircle.singularHomologyMap_coverMap_fundamentalClass hd d (by simp)]
 
 /-- Repeated traversal multiplies the integral orbit-torus class. For `k > 0` the orbit
 tori have the same image, while their parametrized classes retain the factor `k`. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.FiberedCategory.BasedCategory
 public import TauCeti.CategoryTheory.FiberedCategory.Cleavage
+public import TauCeti.CategoryTheory.FiberedCategory.Fibered.InGroupoids
 
 /-!
 # Cartesian functors and their action on fibres
@@ -27,6 +28,8 @@ functors compatible with these isomorphisms.
 ## Main declarations
 
 * `CategoryTheory.BasedFunctor.IsCartesian`: the based functor `F` preserves cartesian morphisms.
+* `CategoryTheory.BasedFunctor.isCartesian_of_isFiberedInGroupoids`: every based functor into a
+  category fibred in groupoids is cartesian.
 * `CategoryTheory.BasedFunctor.IsCartesian.of_cleavage`: it suffices to check this on the chosen
   lifts of a cleavage of the source.
 * `CategoryTheory.BasedFunctor.fiberFunctor`: the functor `Fiber 𝒳.p S ⥤ Fiber 𝒴.p S` induced by
@@ -73,6 +76,12 @@ instance isCartesian_id (𝒳 : BasedCategory.{v₂, u₂} 𝒮) : (𝟭 𝒳).I
 instance isCartesian_comp {𝒵 : BasedCategory.{v₄, u₄} 𝒮} (F : 𝒳 ⥤ᵇ 𝒴) (G : 𝒴 ⥤ᵇ 𝒵)
     [F.IsCartesian] [G.IsCartesian] : (F ⋙ G).IsCartesian where
   isCartesian_map f φ _ := inferInstanceAs (𝒵.p.IsCartesian f (G.map (F.map φ)))
+
+/-- Every based functor into a category fibred in groupoids is cartesian, since all morphisms of
+the target are strongly cartesian. -/
+instance isCartesian_of_isFiberedInGroupoids (F : 𝒳 ⥤ᵇ 𝒴) [𝒴.p.IsFiberedInGroupoids] :
+    F.IsCartesian where
+  isCartesian_map _ _ _ := inferInstance
 
 /-- A based functor is cartesian as soon as it sends the chosen lifts of one cleavage of the
 source to cartesian morphisms. -/

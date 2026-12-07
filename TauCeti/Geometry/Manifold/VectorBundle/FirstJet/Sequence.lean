@@ -7,6 +7,10 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.Submersion
+import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.MFDeriv
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # The first-jet exact sequence is smooth
@@ -20,7 +24,9 @@ of total spaces (`TauCeti.FirstJetBundle.contMDiff_totalSpace_value`,
 `TauCeti.FirstJetBundle.contMDiff_totalSpace_ofDeriv`). No connection is needed: in the first-jet
 chart at `x₀` they read `(w, A) ↦ w` and `L ↦ (0, L)`
 (`TauCeti.FirstJetBundle.trivializationAt_value`,
-`TauCeti.FirstJetBundle.trivializationAt_ofDeriv`).
+`TauCeti.FirstJetBundle.trivializationAt_ofDeriv`). In particular the derivative of the projection,
+read in these charts, is `(u, w, B) ↦ (u, w)`
+(`TauCeti.FirstJetBundle.mfderiv_totalSpace_value_apply`).
 
 ## References
 
@@ -84,6 +90,42 @@ theorem contMDiff_totalSpace_value :
     (contMDiffAt_totalSpace_iff.1 contMDiffAt_id).2).congr_of_eventuallyEq ?_
   filter_upwards [eventually_proj_mem_baseSet (H := H) F V p₀] with p hp
   exact trivializationAt_value hp p.snd
+
+/-- **The derivative of the projection `J¹V → V`.** Read in the chart of `J¹V` at a first jet `j`
+and in the chart of `V` at its value, the derivative of the value map `J¹V → V` sends a tangent
+vector `(u, w, B)` to `(u, w)`. -/
+@[simp]
+theorem mfderiv_totalSpace_value_apply (j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V))
+    (ζ : TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) j) :
+    mfderiv (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) (I.prod 𝓘(𝕜, F))
+        (fun p : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V) ↦
+          TotalSpace.mk' F p.proj (value I F p.proj p.snd)) j ζ =
+      ((ζ.1, ζ.2.1) : E × F) := by
+  set e := trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) j.proj
+  have hf := (contMDiff_totalSpace_value (I := I) (F := F) (V := V) (n := 1) j).mdifferentiableAt
+    one_ne_zero
+  have h := TauCeti.Manifold.hasMFDerivAt_totalSpace_iff.1 hf.hasMFDerivAt
+  -- The base component is the derivative of the projection of `J¹V`.
+  have h₁ := congrArg (fun T ↦ T ζ) h.1.mfderiv
+  rw [Bundle.mfderiv_proj_apply] at h₁
+  -- Near `j`, the value coordinate in the trivialization of `V` at the base point of `j` is the
+  -- value coordinate of the first-jet chart there, whose derivative is the value component.
+  have hev : (fun p : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V) ↦
+      (trivializationAt F V j.proj ⟨p.proj, value I F p.proj p.snd⟩).2) =ᶠ[𝓝 j]
+        fun p ↦ (e p).2.1 := by
+    filter_upwards [eventually_proj_mem_baseSet (H := H) F V j] with p hp
+    exact trivializationAt_value hp p.snd
+  have he : MDifferentiableAt (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) 𝓘(𝕜, F × (E →L[𝕜] F))
+      (fun p ↦ (e p).2) j :=
+    (Bundle.TotalSpace.contMDiffAt_trivializationAt_snd (n := 1) j).mdifferentiableAt one_ne_zero
+  have h₂ : mvfderiv (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) (fun p ↦ (e p).2.1) j ζ = ζ.2.1 := by
+    rw [he.mvfderiv_fst_apply, mvfderiv_apply_eq_mfderiv_apply,
+      Bundle.TotalSpace.mfderiv_trivializationAt_snd]
+    exact congrArg Prod.fst
+      (congrFun (ContinuousLinearMap.coe_snd' (R := 𝕜) (M₁ := E) (M₂ := F × (E →L[𝕜] F))) ζ)
+  have h₂' := congrArg (fun T ↦ T ζ) h.2.mfderiv
+  rw [← mvfderiv_apply_eq_mfderiv_apply, hev.mvfderiv_eq, h₂] at h₂'
+  exact Prod.ext h₁.symm h₂'.symm
 
 /-- **The inclusion `Hom(TM, V) → J¹V` is smooth**: the first jets `ofDeriv L` of homomorphisms
 form a `C^n` map of total spaces, for every `n`. -/

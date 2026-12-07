@@ -139,6 +139,13 @@ def relativeDeRhamIntegration : relativeDeRhamComplex I W ⟶ relativeSmoothCoch
   (CochainComplex.mappingCone.map _ _ _ _
     (deRhamRestriction_comp_extendMap_deRhamIntegration I W))⟦(-1 : ℤ)⟧'
 
+/-- Relative integration is the shift by `-1` of the map of mapping cones induced by integration on
+`M` and on `W`. -/
+theorem relativeDeRhamIntegration_def :
+    relativeDeRhamIntegration I W = (CochainComplex.mappingCone.map _ _ _ _
+      (deRhamRestriction_comp_extendMap_deRhamIntegration I W))⟦(-1 : ℤ)⟧' :=
+  (rfl)
+
 /-- In relative coordinates, relative integration integrates both components. -/
 @[simp]
 theorem relativeCoordinates_relativeDeRhamIntegration_f (p q : ℤ) (hpq : p + -1 = q)

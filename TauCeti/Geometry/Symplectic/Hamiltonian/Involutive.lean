@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.RegularValue.Rank
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 public import TauCeti.Geometry.Symplectic.Lagrangian.Manifold
 
+import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -29,6 +30,11 @@ parametrization satisfying the hypotheses described below:
 * hence `ker dF_x` is coisotropic exactly when the `F_i` pairwise Poisson-commute at `x`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.isCoisotropic_ker_mfderiv_iff`), and `X_{F_j}(x)` is
   in `ker dF_x` exactly when `F_j` Poisson-commutes at `x` with every `F_i`;
+* more generally, for a map `F : M → G` into any normed space, the symplectic complement of
+  `ker dF_x` is spanned by the vectors `X_{ℓ ∘ F}(x)`, for `ℓ` a continuous linear functional on
+  `G` (`TauCeti.SmoothTwoForm.IsNondegenerate.orthogonal_ker_mvfderiv`), so `ker dF_x` is
+  coisotropic exactly when the functions `ℓ ∘ F` Poisson-commute at `x`
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.isCoisotropic_ker_mvfderiv_iff`);
 * functions whose differentials at `x` vanish on `ker dF_x`, such as functions of `F`, then
   Poisson-commute at `x` as well
   (`TauCeti.SmoothTwoForm.IsNondegenerate.poissonBracket_eq_zero_of_ker_le`);
@@ -349,6 +355,51 @@ theorem isLagrangianMap_of_forall_eq (hg : ∀ p, F (g p) = c)
     (by rw [Module.finrank_fintype_fun_eq_card]; omega)
   rw [hrange]
   exact (hσ.isLagrangian_ker_mfderiv_iff (hreg p) (hcomm p)).2 hdim
+
+end IsNondegenerate
+
+/-! ### Maps into a normed space -/
+
+namespace IsNondegenerate
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
+  [ChartedSpace H M] [IsManifold I ∞ M] {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate)
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {F : M → G} {x : M}
+
+/-- The Hamiltonian vector `X_{ℓ ∘ F}(x)` pairs with `v` to `ℓ (dF_x v)`. -/
+theorem symplecticFormAt_hamiltonianVectorField_comp (ℓ : G →L[ℝ] ℝ)
+    (hF : MDifferentiableAt I 𝓘(ℝ, G) F x) (v : TangentSpace I x) :
+    hσ.symplecticFormAt x (σ.hamiltonianVectorField (ℓ ∘ F) x) v = ℓ (mvfderiv I F x v) := by
+  rw [symplecticFormAt_apply, hσ.eval₂_hamiltonianVectorField, ℓ.mvfderiv_comp_apply hF]
+
+/-- **The symplectic complement of `ker dF_x`** is spanned by the Hamiltonian vectors
+`X_{ℓ ∘ F}(x)` of the functions `ℓ ∘ F`, for `ℓ` a continuous linear functional on `G`. -/
+theorem orthogonal_ker_mvfderiv (hF : MDifferentiableAt I 𝓘(ℝ, G) F x) :
+    (hσ.symplecticFormAt x).orthogonal (mvfderiv I F x).ker =
+      Submodule.span ℝ (Set.range fun ℓ : G →L[ℝ] ℝ ↦ σ.hamiltonianVectorField (ℓ ∘ F) x) := by
+  -- The symplectic complement of the span is `ker dF_x`; take complements again.
+  have h : (hσ.symplecticFormAt x).orthogonal (Submodule.span ℝ
+      (Set.range fun ℓ : G →L[ℝ] ℝ ↦ σ.hamiltonianVectorField (ℓ ∘ F) x)) =
+        (mvfderiv I F x).ker := by
+    ext v
+    rw [SymplecticForm.mem_orthogonal_span_iff, Set.forall_mem_range, LinearMap.mem_ker,
+      ContinuousLinearMap.coe_coe]
+    simp only [hσ.symplecticFormAt_hamiltonianVectorField_comp _ hF]
+    exact ⟨SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ), fun h ℓ ↦ by rw [h, map_zero]⟩
+  rw [← h, SymplecticForm.orthogonal_orthogonal]
+
+/-- **`ker dF_x` is coisotropic exactly when the functions `ℓ ∘ F` Poisson-commute at `x`.** -/
+theorem isCoisotropic_ker_mvfderiv_iff (hF : MDifferentiableAt I 𝓘(ℝ, G) F x) :
+    (hσ.symplecticFormAt x).IsCoisotropic (mvfderiv I F x).ker ↔
+      ∀ ℓ ℓ' : G →L[ℝ] ℝ, σ.poissonBracket (ℓ ∘ F) (ℓ' ∘ F) x = 0 := by
+  rw [SymplecticForm.isCoisotropic_iff_le, hσ.orthogonal_ker_mvfderiv hF, Submodule.span_le,
+    Set.range_subset_iff, forall_comm]
+  refine forall_congr' fun ℓ' ↦ ?_
+  -- `{ℓ ∘ F, ℓ' ∘ F}(x) = ℓ (dF_x X_{ℓ' ∘ F}(x))`.
+  simp only [poissonBracket_eq_mvfderiv, ContinuousLinearMap.mvfderiv_comp_apply _ hF,
+    SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
+  exact ⟨fun h ℓ ↦ by rw [h, map_zero], SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ)⟩
 
 end IsNondegenerate
 

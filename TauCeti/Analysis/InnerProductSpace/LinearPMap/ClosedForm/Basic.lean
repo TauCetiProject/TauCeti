@@ -444,15 +444,20 @@ section ScalarForm
 
 variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
 
-/-- **The represented operator of a scalar form.** Along `j = a • id` with `a ≠ 0`, the form
-`q(u, v) = b ⟪u, v⟫_𝕜` represents the everywhere defined operator `(conj b / ‖a‖ ^ 2) • id`: for
-`x = a u` the representative `h` must satisfy `b ⟪u, v⟫ = ⟪h, a v⟫` for all `v`, so
-`h = conj (b / a) • u = (conj b / ‖a‖ ^ 2) • x`. -/
-theorem closedFormOperator_smul_id_smul_innerSL {a : 𝕜} (ha : a ≠ 0) (b : 𝕜)
+/-- **The represented operator of a scalar form.** Along `j = a • id`, which is injective only for
+`a ≠ 0` unless `H` is trivial, the form `q(u, v) = b ⟪u, v⟫_𝕜` represents the everywhere defined
+operator `(conj b / ‖a‖ ^ 2) • id`: for `x = a u` the representative `h` must satisfy
+`b ⟪u, v⟫ = ⟪h, a v⟫` for all `v`, so `h = conj (b / a) • u = (conj b / ‖a‖ ^ 2) • x`. -/
+theorem closedFormOperator_smul_id_smul_innerSL {a : 𝕜} (b : 𝕜)
     (hj : Function.Injective (a • ContinuousLinearMap.id 𝕜 H))
     (hdense : DenseRange (a • ContinuousLinearMap.id 𝕜 H)) :
     closedFormOperator (a • ContinuousLinearMap.id 𝕜 H) hj hdense (b • innerSL 𝕜) =
       ((starRingEnd 𝕜 b / ((‖a‖ ^ 2 : ℝ) : 𝕜)) • LinearMap.id).toPMap ⊤ := by
+  by_cases ha : a = 0
+  · -- `a • id` is injective, so `H` is trivial and the two operators agree.
+    subst ha
+    have : Subsingleton H := ⟨fun x y ↦ hj (by simp)⟩
+    exact LinearPMap.ext (Subsingleton.elim _ _) fun _ _ _ ↦ Subsingleton.elim _ _
   have ha' : starRingEnd 𝕜 a ≠ 0 := (map_ne_zero _).2 ha
   have hnorm : ((‖a‖ ^ 2 : ℝ) : 𝕜) = starRingEnd 𝕜 a * a := by
     rw [RCLike.conj_mul, RCLike.ofReal_pow]

@@ -36,9 +36,18 @@ Two conditions `p` and `q` are compatible when they have a common strengthening,
 * `TauCeti.Forcing.regularConditionEmbedding`: for a separative partial order, the canonical map
   is an order embedding.
 * `TauCeti.Forcing.nontrivial_regularCompletion_iff`: `RO(P)` is nontrivial exactly when `P` is
-  nonempty.
+  nonempty, and `TauCeti.Forcing.subsingleton_regularCompletion_iff`: it is the one-element
+  algebra exactly when `P` is empty.
 * `TauCeti.Forcing.CompletionMap`: a dense, compatibility-reflecting map into the nonzero elements
   of a Boolean algebra.
+* `TauCeti.Forcing.CompletionMap.apply_le_apply_iff_of_separative`: for a separative preorder, a
+  completion map is an order embedding.
+* `TauCeti.Forcing.CompletionMap.apply_le_himp_iff`,
+  `TauCeti.Forcing.CompletionMap.apply_le_iSup_apply_inf_iff`: the image of `p` lies below an
+  implication, or below a supremum of images weighted by elements of `B`, exactly when the
+  corresponding condition holds for (densely many) strengthenings of `p`.
+* `TauCeti.Forcing.CompletionMap.le_iSup₂_iff`: a set of conditions is predense below `p` exactly
+  when the image of `p` lies below the supremum of its images.
 * `TauCeti.Forcing.CompletionMap.regularCompletionOrderIso`: a completion map into a complete
   Boolean algebra induces an order isomorphism from `RO(P)` agreeing with it on conditions; it is
   the unique such isomorphism (`TauCeti.Forcing.CompletionMap.eq_regularCompletionOrderIso`).
@@ -151,6 +160,13 @@ theorem nontrivial_regularCompletion_iff : Nontrivial (RegularCompletion P) ↔ 
 
 instance [Nonempty P] : Nontrivial (RegularCompletion P) :=
   nontrivial_regularCompletion_iff.2 ‹_›
+
+/-- `RO(P)` is the one-element algebra exactly when `P` is empty. -/
+theorem subsingleton_regularCompletion_iff : Subsingleton (RegularCompletion P) ↔ IsEmpty P := by
+  rw [← not_nontrivial_iff_subsingleton, nontrivial_regularCompletion_iff, not_nonempty_iff]
+
+instance [IsEmpty P] : Subsingleton (RegularCompletion P) :=
+  subsingleton_regularCompletion_iff.2 ‹_›
 
 /-- An element of `RO(P)` contains a condition `p` if and only if every strengthening of `p` can be
 strengthened into it. -/
@@ -274,6 +290,41 @@ theorem le_iff : e p ≤ e q ↔ ∀ r ≤ p, ∃ s, s ≤ r ∧ s ≤ q := by
     fun h ↦ e.le_of_forall_le_exists_le fun r hr ↦
       (h r hr).imp fun s hs ↦ ⟨hs.1, OrderHomClass.mono e hs.2⟩⟩
 
+/-- For a separative preorder, a completion map is an order embedding: the image of `p` lies below
+the image of `q` if and only if `p ≤ q`. -/
+theorem apply_le_apply_iff_of_separative
+    (hsep : ∀ p q : P, (∀ r ≤ p, ∃ s, s ≤ r ∧ s ≤ q) → p ≤ q) : e p ≤ e q ↔ p ≤ q :=
+  ⟨fun h ↦ hsep p q (e.le_iff.1 h), fun h ↦ OrderHomClass.mono e h⟩
+
+/-- If the image of `p` meets `b`, some strengthening of `p` has its image below `b`. -/
+theorem exists_le_apply_le_of_inf_ne_bot (h : e p ⊓ b ≠ ⊥) : ∃ q ≤ p, e q ≤ b := by
+  obtain ⟨r, hr⟩ := e.exists_le h
+  obtain ⟨q, hqr, hqp⟩ := e.le_iff.1 (hr.trans inf_le_left) r le_rfl
+  exact ⟨q, hqp, (OrderHomClass.mono e hqr).trans (hr.trans inf_le_right)⟩
+
+/-- A nonzero element below the image of `p` lies above the image of a strengthening of `p`. -/
+theorem exists_le_apply_le_of_le (hb : b ≠ ⊥) (h : b ≤ e p) : ∃ q ≤ p, e q ≤ b :=
+  e.exists_le_apply_le_of_inf_ne_bot (by rwa [inf_eq_right.2 h])
+
+/-- The image of `p` lies below `b ⇨ c` if and only if every strengthening of `p` whose image lies
+below `b` has its image below `c`. -/
+theorem apply_le_himp_iff : e p ≤ b ⇨ c ↔ ∀ q ≤ p, e q ≤ b → e q ≤ c := by
+  refine ⟨fun h q hq hb ↦ (le_inf hb ((OrderHomClass.mono e hq).trans h)).trans inf_himp_le,
+    fun h ↦ le_himp_iff.2 <| e.le_of_forall_le_imp_le fun r hr ↦
+      e.le_of_forall_le_exists_le fun s hs ↦ ?_⟩
+  -- A strengthening `s` of `r` is compatible with `p`, as the image of `r` lies below that of `p`.
+  obtain ⟨t, hts, htp⟩ := e.le_iff.1 (hr.trans inf_le_left) s hs
+  exact ⟨t, hts, h t htp (((OrderHomClass.mono e (hts.trans hs)).trans hr).trans inf_le_right)⟩
+
+/-- The image of `p` lies below `e q ⇨ b` if and only if every common strengthening of `p` and `q`
+has its image below `b`. -/
+theorem apply_le_apply_himp_iff : e p ≤ e q ⇨ b ↔ ∀ r ≤ p, r ≤ q → e r ≤ b := by
+  rw [apply_le_himp_iff]
+  refine ⟨fun h r hrp hrq ↦ h r hrp (OrderHomClass.mono e hrq),
+    fun h r hrp hrq ↦ e.le_of_forall_le_exists_le fun s hs ↦ ?_⟩
+  obtain ⟨t, hts, htq⟩ := e.le_iff.1 hrq s hs
+  exact ⟨t, hts, h t ((hts.trans hs).trans hrp) htq⟩
+
 /-- The regular lower set of conditions whose image lies below `b`. -/
 def regularLowerSet (b : B) : RegularCompletion P :=
   ⟨⟨{p | e p ≤ b}, fun _ _ h hp ↦ (OrderHomClass.mono e h).trans hp⟩, le_antisymm
@@ -299,13 +350,55 @@ end BooleanAlgebra
 
 section CompleteBooleanAlgebra
 
-variable [CompleteBooleanAlgebra B] (e : CompletionMap P B)
+variable [CompleteBooleanAlgebra B] (e : CompletionMap P B) {p : P} {A : Set P}
 
 /-- Every element of `B` is the supremum of the images of the conditions below it. -/
 theorem iSup₂_regularLowerSet (b : B) :
     ⨆ p ∈ (e.regularLowerSet b : LowerSet P), e p = b :=
   le_antisymm (iSup₂_le fun _ hp ↦ e.mem_regularLowerSet.1 hp)
     (e.le_of_forall_le_imp_le fun p hp ↦ le_iSup₂_of_le p (e.mem_regularLowerSet.2 hp) le_rfl)
+
+/-- The image of `p` lies below the weighted supremum `⨆ k, e (t k) ⊓ c k` if and only if densely
+many strengthenings `q` of `p` lie below some `t k` with the image of `q` below `c k`. -/
+theorem apply_le_iSup_apply_inf_iff {ι : Sort*} {t : ι → P} {c : ι → B} :
+    e p ≤ ⨆ k, e (t k) ⊓ c k ↔ ∀ r ≤ p, ∃ q ≤ r, ∃ k, q ≤ t k ∧ e q ≤ c k := by
+  refine ⟨fun h r hr ↦ ?_, fun h ↦ e.le_of_forall_le_exists_le fun r hr ↦ ?_⟩
+  · -- The image of `r` is nonzero and below the supremum, so it meets one of its terms.
+    obtain ⟨k, hk⟩ : ∃ k, e r ⊓ (e (t k) ⊓ c k) ≠ ⊥ := by
+      by_contra! hk
+      exact e.inf_ne_bot_of_le ((OrderHomClass.mono e hr).trans h)
+        (by rw [inf_iSup_eq, iSup_eq_bot]; exact hk)
+    obtain ⟨q, hqr, hq⟩ := e.exists_le_apply_le_of_inf_ne_bot hk
+    obtain ⟨q', hq'q, hq't⟩ := e.le_iff.1 (hq.trans inf_le_left) q le_rfl
+    exact ⟨q', hq'q.trans hqr, k, hq't, (OrderHomClass.mono e hq'q).trans (hq.trans inf_le_right)⟩
+  · obtain ⟨q, hqr, k, hqt, hqc⟩ := h r hr
+    exact ⟨q, hqr, le_iSup_of_le k (le_inf (OrderHomClass.mono e hqt) hqc)⟩
+
+/-- The image of `p` lies below `e s ⇨ ⨆ k, e (t k) ⊓ c k` if and only if densely many
+strengthenings `q` of `p` satisfy: if `q ≤ s`, then `q` lies below some `t k` with the image of `q`
+below `c k`. -/
+theorem apply_le_apply_himp_iSup_apply_inf_iff {s : P} {ι : Sort*} {t : ι → P} {c : ι → B} :
+    e p ≤ e s ⇨ ⨆ k, e (t k) ⊓ c k ↔ ∀ r ≤ p, ∃ q ≤ r, q ≤ s → ∃ k, q ≤ t k ∧ e q ≤ c k := by
+  simp only [e.apply_le_apply_himp_iff, e.apply_le_iSup_apply_inf_iff]
+  refine ⟨fun h r hr ↦ ?_, fun h q hq hqs r hrq ↦ ?_⟩
+  · -- Strengthen `r` below `s` if possible; otherwise `r` itself satisfies the implication.
+    by_cases hrs : ∃ r', r' ≤ r ∧ r' ≤ s
+    · obtain ⟨r', hr'r, hr's⟩ := hrs
+      obtain ⟨q, hqr', hq⟩ := h r' (hr'r.trans hr) hr's r' le_rfl
+      exact ⟨q, hqr'.trans hr'r, fun _ ↦ hq⟩
+    · exact ⟨r, le_rfl, fun hrs' ↦ (hrs ⟨r, le_rfl, hrs'⟩).elim⟩
+  · obtain ⟨q', hq'r, hq'⟩ := h r (hrq.trans hq)
+    exact ⟨q', hq'r, hq' ((hq'r.trans hrq).trans hqs)⟩
+
+/-- A set `A` of conditions is predense below `p`, in the sense that every strengthening of `p` is
+compatible with a member of `A`, if and only if the image of `p` lies below the supremum of the
+images of the members of `A`. -/
+theorem le_iSup₂_iff : e p ≤ ⨆ a ∈ A, e a ↔ ∀ r ≤ p, ∃ a ∈ A, ∃ s, s ≤ r ∧ s ≤ a := by
+  have h : ⨆ a ∈ A, e a = ⨆ a : A, e a ⊓ ⊤ := by simp only [inf_top_eq, iSup_subtype']
+  rw [h, e.apply_le_iSup_apply_inf_iff]
+  simp only [le_top, and_true, Subtype.exists, exists_prop]
+  exact forall₂_congr fun r _ ↦ ⟨fun ⟨s, hsr, a, ha, hsa⟩ ↦ ⟨a, ha, s, hsr, hsa⟩,
+    fun ⟨a, ha, s, hsr, hsa⟩ ↦ ⟨s, hsr, a, ha, hsa⟩⟩
 
 /-- An element of `RO(P)` consists of the conditions whose image lies below the supremum of the
 images of its members. -/
@@ -315,12 +408,7 @@ theorem regularLowerSet_iSup₂ (U : RegularCompletion P) :
     ⟨fun h ↦ ?_, fun hp ↦ e.mem_regularLowerSet.2 (le_iSup₂_of_le p hp le_rfl)⟩
   rw [RegularCompletion.mem_iff_forall_le_exists_le_mem]
   intro r hr
-  have hr' : ¬Disjoint (e r) (⨆ q ∈ (U : LowerSet P), e q) := fun hd ↦
-    e.inf_ne_bot_of_le ((OrderHomClass.mono e hr).trans (e.mem_regularLowerSet.1 h)) hd.eq_bot
-  rw [disjoint_iSup₂_iff] at hr'
-  push Not at hr'
-  obtain ⟨q, hq, hrq⟩ := hr'
-  obtain ⟨s, hsr, hsq⟩ := e.inf_ne_bot_iff.1 (disjoint_iff.not.1 hrq)
+  obtain ⟨q, hq, s, hsr, hsq⟩ := e.le_iSup₂_iff.1 (e.mem_regularLowerSet.1 h) r hr
   exact ⟨s, hsr, (U : LowerSet P).lower hsq hq⟩
 
 /-- A completion map into a complete Boolean algebra `B` identifies `RO(P)` with `B`: a regular

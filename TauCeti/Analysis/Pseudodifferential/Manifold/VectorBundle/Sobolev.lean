@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev
+public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartPatching
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartQuantization
 public import TauCeti.Analysis.Pseudodifferential.UniformSobolev
@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Pseudodifferential.Lp.BesselPotentialSpace
 import TauCeti.Analysis.Sobolev.BesselPotential.LocalizedChangeOfVariables
 
 /-!
@@ -37,15 +38,17 @@ charts `e'ᵢ`, trivializations `tᵢ` and cutoffs `ψᵢ` whose readings `ψᵢ
 data, together with the functions `ρᵢ`, exist on every compact manifold
 (`TauCeti.exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff`).
 
-This file proves that `P` loses `m` orders in these norms: for every real `s` there is a constant
-`C` such that
+This file proves that `P` loses `m` orders in these norms: for every real `s` and `1 < p < ∞` there
+is a constant `C` such that
 
-`∑ⱼ ∑ₗ ‖φⱼ · (χⱼ ℓₗ(t'ⱼ (P u)) ∘ eⱼ⁻¹)‖_{H^{s - m}} ≤ C ∑ᵢ ∑ₖ ‖ψᵢ · (b_k*(tᵢ u) ∘ e'ᵢ⁻¹)‖_{H^s}`
+`∑ⱼ ∑ₗ ‖φⱼ · (χⱼ ℓₗ(t'ⱼ (P u)) ∘ eⱼ⁻¹)‖_{H^{s - m,p}} ≤`
+`  C ∑ᵢ ∑ₖ ‖ψᵢ · (b_k*(tᵢ u) ∘ e'ᵢ⁻¹)‖_{H^{s,p}}`
 
 for every smooth section `u` of `E`, where `(eⱼ, t'ⱼ, χⱼ, φⱼ)` is any finite family of charts,
 trivializations of `F`, smooth functions `χⱼ` supported in their base sets and cutoffs, and `ℓₗ`
 any finite family of functionals on `W` (the theorem
 `exists_sum_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum`).
+The remaining estimates of this file are stated for `p = 2`.
 This is the a priori estimate through which `P` extends to a bounded operator
 `H^s(M; E) → H^{s - m}(M; F)`, the starting point of the Fredholm theory of elliptic operators
 between bundles on a compact manifold. It is the bundle form of the scalar estimate
@@ -84,13 +87,16 @@ one frame coefficient of `u` in any chart `c` by the norm of `u`, so this readin
 ## The argument
 
 The estimates are instances of the patching theorems of
-`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartPatching` for the source norm
-`H^s` and the target norm `H^{s - m}`. Their hypotheses hold because the inclusion of Schwartz
-functions in `H^s` is injective (`SchwartzMap.toBesselPotentialSpaceCLM_injective`), localized
-changes of variables are bounded on `H^s`
-(`BesselPotentialSpace.exists_norm_toBesselPotentialSpaceCLM_le_of_eq_smul_comp`), and
-`Op(a)` is bounded `H^s → H^{s - m}` for every uniform symbol `a` of order `m`
-(`TauCeti.Symbol.hasSobolevExtension_quantizeUniformCLM`).
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartPatching`. For the general estimate
+`exists_sum_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum` the
+source norm is `H^{s,p}` and the target norm `H^{s - m,p}`, `1 < p < ∞`; the `p = 2` estimates use
+`H^s` and `H^{s - m}`. The hypotheses hold because the inclusion of Schwartz functions in `H^{s,p}`
+is injective (`SchwartzMap.toBesselPotentialSpaceCLM_injective`), localized changes of variables
+are bounded on `H^{s,p}`
+(`BesselPotentialSpace.exists_norm_toBesselPotentialSpaceCLM_le_of_eq_smul_comp`), and `Op(a)` is
+bounded `H^{s,p} → H^{s - m,p}` for every uniform symbol `a` of order `m`
+(`TauCeti.Symbol.IsUniform.exists_norm_toBesselPotentialSpaceCLM_quantizeUniformCLM_le`; for
+`p = 2`, `TauCeti.Symbol.hasSobolevExtension_quantizeUniformCLM`).
 
 ## Main results
 
@@ -100,7 +106,8 @@ changes of variables are bounded on `H^s`
   frame coefficient of `P u`, read in one chart, is bounded in `H^{s - m}` by the `H^s` norm
   of `u` for a partition.
 * `exists_sum_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum`:
-  the Sobolev estimate `‖P u‖_{H^{s - m}} ≤ C ‖u‖_{H^s}` in these norms. Its left side is such a
+  the Sobolev estimate `‖P u‖_{H^{s - m,p}} ≤ C ‖u‖_{H^{s,p}}` in these norms, for
+  `1 < p < ∞`. Its left side is such a
   Sobolev norm of `P u` when the `φⱼ ∘ eⱼ` add up to `1`, each `χⱼ` equals `1` on
   `eⱼ⁻¹(supp φⱼ)` and the `ℓₗ` are the coordinate functionals of a basis of `W` (so `W` is
   finite-dimensional). For other data it bounds the readings `φⱼ · (χⱼ ℓₗ(t'ⱼ (P u)) ∘ eⱼ⁻¹)`
@@ -301,12 +308,13 @@ classical pseudodifferential operator of order `m` between bundles, and let `ψ�
 cutoffs in charts `e'ᵢ` whose readings `Ψᵢ = ψᵢ ∘ e'ᵢ` on `M`, extended by `0`, add up to `1`,
 which forces `M` to be compact, with trivializations `tᵢ` of `E` and smooth functions `ρᵢ`
 supported in their base sets and equal to `1` on `e'ᵢ⁻¹(supp ψᵢ)`. Let `(b_k)` be a basis of `V`.
-In the norm `∑ᵢ ∑ₖ ‖ψᵢ · (ρᵢ b_k*(tᵢ u) ∘ e'ᵢ⁻¹)‖_{H^s}`, `P` loses `m` orders: for finitely
-many cutoffs `φⱼ` in charts `eⱼ`, trivializations `t'ⱼ` of `F` with cutoffs `χⱼ`, finitely many
-functionals `ℓₗ` on `W` and every real `s`, there is a constant `C` such that every smooth section
-`u` of `E` satisfies
+For `1 < p < ∞`, in the norm `∑ᵢ ∑ₖ ‖ψᵢ · (ρᵢ b_k*(tᵢ u) ∘ e'ᵢ⁻¹)‖_{H^{s,p}}`, `P` loses `m`
+orders: for finitely many cutoffs `φⱼ` in charts `eⱼ`, trivializations `t'ⱼ` of `F` with cutoffs
+`χⱼ`, finitely many functionals `ℓₗ` on `W` and every real `s`, there is a constant `C` such that
+every smooth section `u` of `E` satisfies
 
-`∑ⱼ ∑ₗ ‖φⱼ · (χⱼ ℓₗ(t'ⱼ (P u)) ∘ eⱼ⁻¹)‖_{H^{s - m}} ≤ C ∑ᵢ ∑ₖ ‖ψᵢ · (ρᵢ b_k*(tᵢ u) ∘ e'ᵢ⁻¹)‖_{H^s}`.
+`∑ⱼ ∑ₗ ‖φⱼ · (χⱼ ℓₗ(t'ⱼ (P u)) ∘ eⱼ⁻¹)‖_{H^{s - m,p}} ≤`
+`  C ∑ᵢ ∑ₖ ‖ψᵢ · (ρᵢ b_k*(tᵢ u) ∘ e'ᵢ⁻¹)‖_{H^{s,p}}`.
 -/
 theorem exists_sum_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {ν : Type*} [Fintype ν]
@@ -322,21 +330,22 @@ theorem exists_sum_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_cuto
     (t : κ → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (t i)]
     (ρ : κ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet)
     (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e' i).symm y) = 1) (b : Module.Basis ι ℂ V)
-    (s : ℝ) :
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) (s : ℝ) :
     ∃ C, ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
-      ∑ j, ∑ l, ‖SchwartzMap.toBesselPotentialSpaceCLM (s - m) 2
+      ∑ j, ∑ l, ‖SchwartzMap.toBesselPotentialSpaceCLM (s - m) p
           ((e j).cutoffPushforwardSchwartz (he j) (φ j)
             ((t' j).cutoffFrameCoeff (χ j) (hχ j) (ℓ l) (P u)))‖ ≤
-        C * ∑ i, ∑ k, ‖SchwartzMap.toBesselPotentialSpaceCLM s 2
+        C * ∑ i, ∑ k, ‖SchwartzMap.toBesselPotentialSpaceCLM s p
           ((e' i).cutoffPushforwardSchwartz (he' i) (ψ i)
             ((t i).cutoffFrameCoeff (ρ i) (hρ i) (b.coord k).toContinuousLinearMap u))‖ :=
   exists_sum_norm_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum hP
-    (SchwartzMap.toBesselPotentialSpaceCLM_injective s 2)
+    (SchwartzMap.toBesselPotentialSpaceCLM_injective s p)
     (fun hκ hκ' _ hθ hθc hθs ↦
       BesselPotentialSpace.exists_norm_toBesselPotentialSpaceCLM_le_of_eq_smul_comp hκ hκ' hθ
-        hθc hθs ENNReal.one_lt_two ENNReal.ofNat_ne_top s)
-    _ (fun a ha ↦ (SchwartzMap.hasSobolevExtension_iff_exists_norm_le.1
-      (Symbol.hasSobolevExtension_quantizeUniformCLM a ha.isUniform s)).imp fun _ h ↦ h.2)
+        hθc hθs hp hp_top s)
+    _ (fun _ ha ↦ let ⟨C, hC⟩ :=
+      ha.isUniform.exists_norm_toBesselPotentialSpaceCLM_quantizeUniformCLM_le s hp hp_top
+      ⟨C, hC⟩)
     he φ t' χ hχ ℓ he' ψ hψ t ρ hρ hρψ b
 
 /-! ### The Sobolev estimates for readings with values in the model fibres -/
@@ -522,7 +531,8 @@ theorem exists_norm_sectionChartReading_apply_le
       C * ‖sectionChartReading he ψ t ρ hρ b s u‖ := by
   obtain ⟨C, hC⟩ :=
     exists_sum_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum hP
-      he' φ t' χ hχ (fun l ↦ (b'.coord l).toContinuousLinearMap) he ψ hψ t ρ hρ hρψ b s
+      he' φ t' χ hχ (fun l ↦ (b'.coord l).toContinuousLinearMap) he ψ hψ t ρ hρ hρψ b
+      ENNReal.one_lt_two ENNReal.ofNat_ne_top s
   refine PiLp.exists_norm_le_mul_norm_of_sum_norm_le
     (f := fun u ↦ sectionChartReading he' φ t' χ hχ b' q (P u)) (C := C) fun u ↦ ?_
   simp only [sectionChartReading_apply, Fintype.sum_prod_type]
@@ -781,7 +791,8 @@ theorem exists_norm_chartReading_cutoffFrameCoeff_le
   obtain ⟨C, hC⟩ :=
     exists_sum_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_cutoffFrameCoeff_le_sum
       id_mem_sectionClassicalPseudodifferentialOperators hc φ₀ (fun _ ↦ t₀) (fun _ ↦ ρ₀)
-      (fun _ ↦ hρ₀) (fun _ : Unit ↦ ℓ) he ψ hψ t ρ hρ hρψ b s
+      (fun _ ↦ hρ₀) (fun _ : Unit ↦ ℓ) he ψ hψ t ρ hρ hρψ b ENNReal.one_lt_two
+      ENNReal.ofNat_ne_top s
   refine PiLp.exists_norm_le_mul_norm_of_sum_norm_le
     (f := fun u ↦ chartReading hc φ₀ s (t₀.cutoffFrameCoeff ρ₀ hρ₀ ℓ u)) (C := C) fun u ↦ ?_
   have h := hC u

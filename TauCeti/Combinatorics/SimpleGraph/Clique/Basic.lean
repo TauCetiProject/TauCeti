@@ -13,7 +13,8 @@ public import TauCeti.Combinatorics.SimpleGraph.Maps
 
 Facts about cliques missing from Mathlib's clique API.
 
-A vertex lies in a triangle exactly when it has two adjacent neighbours, and a copy of a graph
+A vertex lies in a triangle exactly when it has two adjacent neighbours, so a graph has no triangle
+exactly when no two neighbours of a vertex are adjacent, and a copy of a graph
 (an injective homomorphism, such as an isomorphism) maps `n`-cliques to `n`-cliques, so that
 lying in an `n`-clique is an isomorphism invariant of a vertex. Such invariants let an isomorphism
 of graphs be recognised to respect a distinguished set of vertices, for instance the vertices of
@@ -27,6 +28,8 @@ These are used to count the principal minors of an adjacency matrix.
 
 ## Main results
 
+* `SimpleGraph.isIndepSet_fromRel_iff`: independence in `SimpleGraph.fromRel r` is pairwise
+  avoidance of `r`.
 * `SimpleGraph.isClique_range_iff_pairwise`: the range of an injective family is a clique exactly
   when its members are pairwise adjacent.
 * `SimpleGraph.sum_powersetCard_ite_isClique`: summing a constant over the `k`-sets of vertices
@@ -34,14 +37,22 @@ These are used to count the principal minors of an adjacency matrix.
 * `SimpleGraph.card_cliqueFinset_two`: a finite graph has as many `2`-cliques as edges.
 * `SimpleGraph.exists_isNClique_three_mem_iff`: a vertex lies in a triangle exactly when it has
   two adjacent neighbours.
+* `SimpleGraph.cliqueFree_three_iff`: a graph has no triangle exactly when no two neighbours of a
+  vertex are adjacent.
 * `SimpleGraph.IsNClique.map_copy`: a copy of a graph, for instance a graph isomorphism, maps
   `n`-cliques to `n`-cliques.
 * `SimpleGraph.Hom.isIndepSet_preimage`: a graph homomorphism pulls cocliques (independent sets)
   back to cocliques.
+* `SimpleGraph.isClique_fromRel_iff`: the cliques of the graph `SimpleGraph.fromRel r` of a
+  relation are the chains of `r`.
 * `SimpleGraph.Iso.exists_isNClique_mem_iff`: a graph isomorphism maps the vertices lying in an
   `n`-clique to the vertices lying in an `n`-clique.
 * `SimpleGraph.cliqueNum_congr`, `SimpleGraph.indepNum_congr`: isomorphic graphs have the same
   clique number and the same independence number.
+* `SimpleGraph.Copy.cliqueNum_le`: a copy of a graph in a finite graph does not lower the clique
+  number.
+* `SimpleGraph.IsIndepSet.encard_le_indepNum`: on a finite vertex type, the extended cardinality
+  of an independent set is at most the independence number.
 * `SimpleGraph.CliqueFree.cliqueNum_lt`: a graph without `n`-cliques has clique number less than
   `n`.
 -/
@@ -52,7 +63,18 @@ namespace SimpleGraph
 
 open scoped Finset
 
-variable {V W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W}
+variable {V W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W} {r : V → V → Prop} {s : Set V}
+
+/-- A set is independent in `SimpleGraph.fromRel r` exactly when no distinct
+ordered pair of its vertices satisfies `r`. -/
+theorem isIndepSet_fromRel_iff (r : V → V → Prop) (S : Set V) :
+    (fromRel r).IsIndepSet S ↔ S.Pairwise (fun x y ↦ ¬ r x y) := by
+  simp only [isIndepSet_iff, fromRel_adj]
+  constructor
+  · intro h x hx y hy hne hxy
+    exact h hx hy hne ⟨hne, Or.inl hxy⟩
+  · intro h x hx y hy hne hadj
+    exact hadj.2.elim (h hx hy hne) (h hy hx hne.symm)
 
 /-- A vertex lies in a triangle exactly when it has two adjacent neighbours. -/
 theorem exists_isNClique_three_mem_iff {v : V} :
@@ -69,6 +91,14 @@ theorem exists_isNClique_three_mem_iff {v : V} :
   · rintro ⟨a, b, ha, hb, hab⟩
     exact ⟨{v, a, b}, is3Clique_triple_iff.2 ⟨ha, hb, hab⟩, Finset.mem_insert_self _ _⟩
 
+/-- A graph has no triangle exactly when no two neighbours of a vertex are adjacent. -/
+theorem cliqueFree_three_iff :
+    G.CliqueFree 3 ↔ ∀ a b, G.Adj a b → ∀ c, G.Adj a c → ¬G.Adj b c := by
+  classical
+  refine ⟨fun h a b hab c hac hbc ↦ h _ (is3Clique_triple_iff.2 ⟨hab, hac, hbc⟩), fun h s hs ↦ ?_⟩
+  obtain ⟨a, b, c, hab, hac, hbc, -⟩ := is3Clique_iff.1 hs
+  exact h a b hab c hac hbc
+
 /-- A copy of `G` in `G'`, that is an injective graph homomorphism, maps `n`-cliques to
 `n`-cliques. -/
 theorem IsNClique.map_copy {n : ℕ} {s : Finset V} (hs : G.IsNClique n s) (f : Copy G G') :
@@ -82,6 +112,13 @@ theorem IsNClique.map_copy {n : ℕ} {s : Finset V} (hs : G.IsNClique n s) (f : 
 theorem Hom.isIndepSet_preimage (f : G →g G') {s : Set W} (hs : G'.IsIndepSet s) :
     G.IsIndepSet (f ⁻¹' s) :=
   fun _ hx _ hy _ hadj ↦ hs hx hy (f.map_adj hadj).ne (f.map_adj hadj)
+
+/-- A set of vertices is a clique in the graph of a relation exactly when it is a chain of the
+relation. -/
+theorem isClique_fromRel_iff : (fromRel r).IsClique s ↔ IsChain r s := by
+  rw [isClique_iff]
+  exact ⟨fun h _ ha _ hb hab ↦ ((fromRel_adj ..).1 (h ha hb hab)).2,
+    fun h _ ha _ hb hab ↦ (fromRel_adj ..).2 ⟨hab, h ha hb hab⟩⟩
 
 /-- A graph isomorphism maps the vertices lying in an `n`-clique to the vertices lying in an
 `n`-clique. -/
@@ -98,10 +135,27 @@ theorem cliqueNum_congr (ψ : G ≃g G') : G.cliqueNum = G'.cliqueNum := by
   ext n
   exact ⟨fun ⟨_, hs⟩ ↦ ⟨_, hs.map_copy ψ.toCopy⟩, fun ⟨_, hs⟩ ↦ ⟨_, hs.map_copy ψ.symm.toCopy⟩⟩
 
+/-- A copy of `G` in a finite graph `G'` does not lower the clique number: it maps a maximum
+clique of `G` to a clique of `G'` of the same size. -/
+theorem Copy.cliqueNum_le [Finite W] (f : Copy G G') : G.cliqueNum ≤ G'.cliqueNum := by
+  obtain ⟨s, hs⟩ := G.exists_isNClique_cliqueNum
+  have hs' := hs.map_copy f
+  exact hs'.card_eq ▸ hs'.isClique.card_le_cliqueNum
+
 /-- Isomorphic graphs have the same independence number: an isomorphism of graphs is also one of
 their complements, whose clique numbers are the independence numbers. -/
 theorem indepNum_congr (ψ : G ≃g G') : G.indepNum = G'.indepNum := by
   rw [← cliqueNum_compl, ← cliqueNum_compl, cliqueNum_congr ψ.compl]
+
+/-- The extended cardinality of an independent set on a finite vertex type is at most
+`G.indepNum`. -/
+theorem IsIndepSet.encard_le_indepNum [Finite V] {s : Set V} (hs : G.IsIndepSet s) :
+    s.encard ≤ (G.indepNum : ℕ∞) := by
+  have hfin : s.Finite := Set.toFinite _
+  have hi : G.IsIndepSet (hfin.toFinset : Set V) := by
+    simpa only [hfin.coe_toFinset] using hs
+  rw [hfin.encard_eq_coe_toFinset_card, ENat.natCast_le_natCast]
+  exact hi.card_le_indepNum
 
 /-- A graph without `n`-cliques has clique number less than `n`. -/
 theorem CliqueFree.cliqueNum_lt {n : ℕ} (h : G.CliqueFree n) : G.cliqueNum < n := by

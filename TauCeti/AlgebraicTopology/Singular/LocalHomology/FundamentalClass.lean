@@ -98,6 +98,8 @@ homology isomorphism directly, without requiring Poincaré duality.
   orientation is the negated fundamental class.
 * `TauCeti.HomologicalOrientation.mapFundamentalClass_eq_of_homotopic`: homotopic maps carry the
   fundamental class to the same class.
+* `TauCeti.HomologicalOrientation.mapFundamentalClass_const`: in positive dimension, constant maps
+  carry the fundamental class to zero.
 * `TauCeti.HomologicalOrientation.singularHomologyπ_mapFundamentalClass`: the image of `f_*[M]`
   in `Hₙ(X, X ∖ X; ℤ)` is the image of the fundamental class along `M` under the map of pairs `f`.
 * `TauCeti.HomologicalOrientation.mapFundamentalClass_comap`: a homeomorphism carries the
@@ -336,14 +338,11 @@ variable {Z : Set M}
 
 /-- The local orientation `o z ∈ Hₙ(M, M ∖ {z}; ℤ)`, read in `Hₙ(U, U ∖ {z}; ℤ)` through excision
 for an open neighbourhood `U` of `z`, and pushed into `Hₙ(M, M ∖ Z; ℤ)` along the inclusion of
-`U`, for a set `Z` meeting `U` at most in `z`. -/
+`U`, for a set `Z` meeting `U` at most in `z` (`TauCeti.localHomologyAlong`). -/
 def localOrientationAlong {z : M} {U : Set M} (hU : IsOpen U) (hz : z ∈ U)
     (hUZ : ∀ x ∈ U, x ∈ Z → x = z) :
     localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) Z n :=
-  localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ⟨Subtype.val, continuous_subtypeVal⟩
-    (S := {(⟨z, hz⟩ : U)}) (fun x hx ↦ Subtype.ext (hUZ x.val x.property hx)) n
-    ((localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ))
-      hU.isOpenEmbedding_subtypeVal ⟨z, hz⟩ n).inv (o z).val)
+  localHomologyAlong (ModuleCat.of ℤ (ULift.{0} ℤ)) hU hz hUZ n (o z).val
 
 /-- The class `o.localOrientationAlong` is the image of the local orientation `o z` under the
 inverse of the excision isomorphism of `U`, followed by the map induced by the inclusion of `U`. -/
@@ -353,21 +352,18 @@ theorem localOrientationAlong_def {z : M} {U : Set M} (hU : IsOpen U) (hz : z �
       localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ⟨Subtype.val, continuous_subtypeVal⟩
         (S := {(⟨z, hz⟩ : U)}) (fun x hx ↦ Subtype.ext (hUZ x.val x.property hx)) n
         ((localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ))
-          hU.isOpenEmbedding_subtypeVal ⟨z, hz⟩ n).inv (o z).val) :=
-  (rfl)
+          hU.isOpenEmbedding_subtypeVal ⟨z, hz⟩ n).inv (o z).val) := by
+  rw [localOrientationAlong,
+    localHomologyAlong_def _ _ _ _ fun x hx ↦ Subtype.ext (hUZ x.val x.property hx),
+    ConcreteCategory.comp_apply]
 
 /-- The class `o.localOrientationAlong` at `z ∈ Z` restricts to the local orientation at `z`. -/
 @[simp]
 theorem localHomologyRestriction_localOrientationAlong_self {z : M} {U : Set M} (hU : IsOpen U)
     (hz : z ∈ U) (hUZ : ∀ x ∈ U, x ∈ Z → x = z) (hzZ : z ∈ Z) :
     localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) (singleton_subset_iff.2 hzZ) n
-      (o.localOrientationAlong hU hz hUZ) = (o z).val := by
-  have h := localHomologyMap_comp_localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
-    ⟨Subtype.val, continuous_subtypeVal⟩ (S := {(⟨z, hz⟩ : U)}) (singleton_subset_iff.2 hzZ)
-    (fun x hx ↦ Subtype.ext (hUZ x.val x.property hx)) n
-  rw [localOrientationAlong, ← ConcreteCategory.comp_apply, h]
-  exact localHomologyIsoOfIsOpenEmbedding_inv_comp_localHomologyMap_apply
-    (ModuleCat.of ℤ (ULift.{0} ℤ)) hU.isOpenEmbedding_subtypeVal ⟨z, hz⟩ _ n (o z).val
+      (o.localOrientationAlong hU hz hUZ) = (o z).val :=
+  localHomologyAlong_comp_localHomologyRestriction_self_apply _ hU hz hUZ hzZ n (o z).val
 
 /-- The class `o.localOrientationAlong` at `z` restricts to `0` at every point of `Z` other than
 `z`. -/
@@ -375,12 +371,8 @@ theorem localHomologyRestriction_localOrientationAlong_of_ne {z : M} {U : Set M}
     (hz : z ∈ U) (hUZ : ∀ x ∈ U, x ∈ Z → x = z) {x : M} (hx : x ∈ Z) (hxz : x ≠ z) :
     localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) (singleton_subset_iff.2 hx) n
       (o.localOrientationAlong hU hz hUZ) = 0 := by
-  -- No point of `U` lies over `x ≠ z`.
-  have h := localHomologyMap_comp_localHomologyRestriction_eq_zero_of_notMem_range
-    (ModuleCat.of ℤ (ULift.{0} ℤ)) ⟨Subtype.val, continuous_subtypeVal⟩ (S := {(⟨z, hz⟩ : U)})
-    (fun x hx ↦ Subtype.ext (hUZ x.val x.property hx)) hx
-    (by rintro ⟨y, rfl⟩; exact hxz (hUZ y.val y.property hx)) n
-  rw [localOrientationAlong, ← ConcreteCategory.comp_apply, h]
+  rw [localOrientationAlong,
+    localHomologyAlong_comp_localHomologyRestriction_of_ne_apply _ hU hz hUZ hx hxz]
   simp
 
 /-- **The fundamental class along a finite set is a sum of local orientations.** For a finite set
@@ -561,6 +553,14 @@ theorem mapFundamentalClass_eq_of_homotopic {f g : C(M, X)} (h : f.Homotopic g) 
   rw [mapFundamentalClass_def, mapFundamentalClass_def]
   congr 2
   exact h.homologyMap_eq _ n
+
+/-- **Constant maps carry the fundamental class to zero** in positive dimension: a constant map
+factors through a point, whose homology vanishes in positive degrees. -/
+@[simp]
+theorem mapFundamentalClass_const (hn₀ : n ≠ 0) (x : X) :
+    o.mapFundamentalClass hn (ContinuousMap.const M x) = 0 := by
+  rw [mapFundamentalClass_def, singularHomologyFunctor_map_const_eq_zero _ x hn₀]
+  exact LinearMap.zero_apply _
 
 /-- Reversing the orientation negates the image of the fundamental class. -/
 @[simp]
@@ -802,6 +802,17 @@ theorem homologyMap_comp_uliftIntHomologyIso_hom {X Y : TopCat.{0}} (f : X ⟶ Y
         (uliftIntHomologyIso Y k).hom =
       (uliftIntHomologyIso X k).hom ≫ SSet.homologyMap (TopCat.toSSet.map f) (ModuleCat.of ℤ ℤ) k :=
   ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) k).map uliftIntIso.hom).naturality f
+
+/-- A continuous map kills a class with coefficients `ULift ℤ` if and only if it kills the
+corresponding class with coefficients `ℤ`. -/
+theorem homologyMap_apply_eq_zero_iff_uliftIntHomologyIso_hom {X Y : TopCat.{0}} (f : X ⟶ Y)
+    (k : ℕ) (x : (TopCat.toSSet.obj X).homology (C := ModuleCat.{0} ℤ)
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) k) :
+    (SSet.homologyMap (TopCat.toSSet.map f) (ModuleCat.of ℤ (ULift.{0} ℤ)) k).hom x = 0 ↔
+      (SSet.homologyMap (TopCat.toSSet.map f) (ModuleCat.of ℤ ℤ) k).hom
+        ((uliftIntHomologyIso X k).hom.hom x) = 0 := by
+  rw [← (uliftIntHomologyIso Y k).toLinearEquiv.map_eq_zero_iff, Iso.toLinearEquiv_apply,
+    ← ModuleCat.comp_apply, homologyMap_comp_uliftIntHomologyIso_hom, ModuleCat.comp_apply]
 
 namespace HomologicalOrientation
 

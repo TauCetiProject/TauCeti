@@ -71,7 +71,9 @@ the opcycles in degree `i` to the cycles in degree `j` is an isomorphism when th
 in both degrees (`HomologicalComplex.isIso_opcyclesToCycles`).
 For chain complexes indexed by the natural numbers, the identification of zero chains with
 cycles is natural (`ChainComplex.cycles₀Iso_inv_naturality`), and so is the passage from zero
-chains to zeroth homology (`ChainComplex.pOpcycles_comp_isoHomologyι₀_inv_comp_homologyMap`).
+chains to zeroth homology (`ChainComplex.pOpcycles_comp_isoHomologyι₀_inv_comp_homologyMap`);
+the class of a zero cycle is its image in the opcycles
+(`ChainComplex.homologyπ_zero_eq_iCycles_comp_pOpcycles_comp_isoHomologyι₀_inv`).
 Their homology in degree zero is the cokernel of the first differential
 (`ChainComplex.homologyZeroIsoCokernel`).
 The isomorphisms `homologyIsoSc'`
@@ -151,6 +153,23 @@ vanishes. -/
 lemma iCycles_toCycles (i j : ι) [K.HasHomology i] [K.HasHomology j] :
     K.iCycles i ≫ K.toCycles i j = 0 := by
   rw [← cancel_mono (K.iCycles j), Category.assoc, toCycles_i, iCycles_d, zero_comp]
+
+/-- The kernel of the corestricted differential `Kᵢ ⟶ Zⱼ` is the cycles in degree `i`,
+when `j` is the next degree. -/
+noncomputable def kernelToCyclesIso (i j : ι) [K.HasHomology i] [K.HasHomology j]
+    [HasKernel (K.toCycles i j)] (hij : c.next i = j) :
+    kernel (K.toCycles i j) ≅ K.cycles i :=
+  (kernelIsKernel _).conePointUniqueUpToIso
+    (isKernelOfComp (K.iCycles j) (K.d i j) (K.cyclesIsKernel i j hij)
+      (K.iCycles_toCycles i j) (K.toCycles_i i j))
+
+/-- The identification of the kernel of the corestricted differential with cycles respects the
+inclusion into the term of the complex. -/
+@[reassoc (attr := simp)]
+lemma kernelToCyclesIso_hom_iCycles (i j : ι) [K.HasHomology i] [K.HasHomology j]
+    [HasKernel (K.toCycles i j)] (hij : c.next i = j) :
+    (K.kernelToCyclesIso i j hij).hom ≫ K.iCycles i = kernel.ι (K.toCycles i j) := by
+  exact IsLimit.conePointUniqueUpToIso_hom_comp _ _ WalkingParallelPair.zero
 
 /-- The map from the opcycles in degree `i` to `K.X j`, followed by the projection onto the
 opcycles in degree `j`, vanishes. -/
@@ -572,6 +591,14 @@ lemma pOpcycles_comp_isoHomologyι₀_inv_comp_homologyMap (φ : K ⟶ L) :
   rw [ChainComplex.isoHomologyι₀_inv_naturality, HomologicalComplex.p_opcyclesMap_assoc]
 
 variable (K) in
+/-- The class of a degree-zero cycle is its image in the opcycles, read through the
+identification of the homology in degree zero with the opcycles. -/
+lemma homologyπ_zero_eq_iCycles_comp_pOpcycles_comp_isoHomologyι₀_inv :
+    K.homologyπ 0 = K.iCycles 0 ≫ K.pOpcycles 0 ≫ K.isoHomologyι₀.inv := by
+  rw [← Category.assoc, ← HomologicalComplex.homology_π_ι, Category.assoc,
+    HomologicalComplex.isoHomologyι_hom_inv_id, Category.comp_id]
+
+variable (K) in
 /-- The homology in degree zero of a chain complex indexed by `ℕ` is the cokernel of its first
 differential `K.d 1 0`. The hypothesis `K.HasHomology 1` is inherited from Mathlib's
 `HomologicalComplex.opcyclesIsCokernel`; it holds in any category with homology. -/
@@ -895,4 +922,27 @@ lemma cyclesComparison_homologyπ [CategoryWithHomology C] [CategoryWithHomology
   exact congrArg (fun f ↦ ((K.sc i).mapCyclesIso G).inv ≫
     HomologicalComplex.cyclesMap φ i ≫ f)
     ((L.sc i).homologyπ_comp_mapHomologyIso_hom H)
+end HomologicalComplex
+
+namespace HomologicalComplex
+
+/-- A functor preserving the homology of the short complexes in degree `i` of two homological
+complexes sends a map between them which is a quasi-isomorphism in degree `i` to a
+quasi-isomorphism in degree `i`. -/
+lemma quasiIsoAt_map_of_preservesLeftHomologyOf {C D ι : Type*} [Category* C] [Category* D]
+    [HasZeroMorphisms C] [HasZeroMorphisms D] {c : ComplexShape ι} (F : C ⥤ D)
+    [F.PreservesZeroMorphisms] {K L : HomologicalComplex C c} (f : K ⟶ L) (i : ι) [K.HasHomology i]
+    [L.HasHomology i] [((F.mapHomologicalComplex c).obj K).HasHomology i]
+    [((F.mapHomologicalComplex c).obj L).HasHomology i] [F.PreservesLeftHomologyOf (K.sc i)]
+    [F.PreservesLeftHomologyOf (L.sc i)] [QuasiIsoAt f i] :
+    QuasiIsoAt ((F.mapHomologicalComplex c).map f) i := by
+  rw [quasiIsoAt_iff] at *
+  -- Evaluating the mapped complex at its three adjacent degrees gives the same short complex
+  -- as mapping `K.sc i`: both constructions apply F to the same objects and differentials.
+  have : (F.mapShortComplex.obj ((shortComplexFunctor C c i).obj K)).HasHomology :=
+    ‹((F.mapHomologicalComplex c).obj K).HasHomology i›
+  have : (F.mapShortComplex.obj ((shortComplexFunctor C c i).obj L)).HasHomology :=
+    ‹((F.mapHomologicalComplex c).obj L).HasHomology i›
+  exact ShortComplex.quasiIso_map_of_preservesLeftHomology F ((shortComplexFunctor C c i).map f)
+
 end HomologicalComplex

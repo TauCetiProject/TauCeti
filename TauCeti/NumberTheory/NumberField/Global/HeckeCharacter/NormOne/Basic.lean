@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Residue
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 
 /-!
 # Hecke characters from the CM norm-one torus
@@ -15,8 +15,8 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 `HeckeCharacter.ofNormOne` pulls an automorphic character of the CM norm-one torus back to
 the idele class group along `ideleDivConj`.
 `HeckeCharacter.conductorExponent_ofNormOne_eq_zero` gives unramifiedness away from the
-tame support and its conjugate. The local calculation uses
-`FiniteAdeleRing.unitsProj_star_eq_one_iff` to locate the two possible nontrivial coordinates.
+tame support and its conjugate. Reduction of a conjugate finite idele at a place is
+trivial exactly when reduction of the original idele at the conjugate place is trivial.
 
 This is the character calculation used in
 `New.Data.charUnramifiedAt_rankTwist_of_N_mem` in
@@ -65,26 +65,19 @@ theorem conductorExponent_ofNormOne_eq_zero
     (ofNormOne χ hχ).conductorExponent v = 0 := by
   rw [conductorExponent_eq_zero_iff]
   intro u hu
-  let a := unitsOfAdicCompletion E v u
-  have ha : a ∈ integralUnits (𝓞 E) E := unitsOfAdicCompletion_mem_integralUnits_iff.mpr
-    ((v.mem_unitFiltration_zero_adicCompletion_iff).mp hu)
-  have hstar : star a ∈ integralUnits (𝓞 E) E := star_mem_integralUnits_iff.mpr ha
-  let z : integralUnits (𝓞 E) E := ⟨a / star a, (integralUnits (𝓞 E) E).div_mem ha hstar⟩
-  have hz : (ideleDivConj (IdeleGroup.ofAdicCompletion (𝓞 E) E v u)).val =
-      IdeleGroup.ofFiniteIdele (𝓞 E) E z := coe_ideleDivConj_ofAdicCompletion v u
-  have hred (w : HeightOneSpectrum (𝓞 E)) (hw : w ∈ Q) :
-      w.integralUnitsReduction z = 1 := by
-    have hwv : w ≠ v := fun h ↦ hv (h ▸ hw)
-    have hwc : w.conjPlace ≠ v :=
-      fun h ↦ hvc ((w.conjPlace_conjPlace.symm.trans (congrArg HeightOneSpectrum.conjPlace h)) ▸ hw)
-    have hleft : unitsProj E w a = 1 := unitsProj_unitsOfAdicCompletion_of_ne hwv u
-    have hright : unitsProj E w (star a) = 1 :=
-      unitsProj_star_eq_one_iff.mpr (unitsProj_unitsOfAdicCompletion_of_ne hwc u)
-    have hproj : unitsProj E w z = 1 := by
-      simp only [z, map_div, hleft, hright, div_one]
-    simpa only [Subgroup.coe_one, map_one] using
-      w.integralUnitsReduction_eq_of_unitsProj_eq z 1 hproj
+  let t : (v.adicCompletionIntegers E).unitGroup :=
+    ⟨u, (Valuation.mem_unitGroup_iff _ Valued.v _).mpr
+      (v.mem_unitFiltration_zero_adicCompletion_iff.mp hu)⟩
+  let a := integralUnitsOfAdicCompletion E v t
+  let b : integralUnits (𝓞 E) E := ⟨star a.val, star_mem_integralUnits_iff.mpr a.property⟩
   rw [finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply, ofNormOne_apply_mk]
-  exact htame _ z hz hred
+  refine htame _ (a / b) ?_ fun w hw ↦ ?_
+  · simpa only [Subgroup.coe_div, a, b, coe_integralUnitsOfAdicCompletion, t] using
+      coe_ideleDivConj_ofAdicCompletion v u
+  · have hwc : w.conjPlace ≠ v := fun h ↦ hvc (by
+      simpa only [← h, HeightOneSpectrum.conjPlace_conjPlace] using hw)
+    rw [map_div, w.integralUnitsReduction_integralUnitsOfAdicCompletion_of_ne
+      (ne_of_mem_of_not_mem hw hv) t, (w.integralUnitsReduction_star_eq_one_iff a).mpr
+      (w.conjPlace.integralUnitsReduction_integralUnitsOfAdicCompletion_of_ne hwc t), div_one]
 
 end TauCeti.GlobalNumberFields.HeckeCharacter

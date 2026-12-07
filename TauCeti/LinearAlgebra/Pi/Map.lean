@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.RingTheory.Idempotents
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.LinearAlgebra.Quotient.Pi.Basic
 
 /-!
 # Coordinatewise linear and semilinear maps
@@ -18,12 +20,20 @@ A semilinear map `f : M →ₛₗ[σ] N` acts on function spaces by applying `f`
 For a family of linear maps `f i : M i → N i`, the coordinatewise map
 `LinearMap.piMap f : (∀ i, M i) → (∀ i, N i)` acts on each coordinate separately. Its kernel and
 its range are therefore the products of the kernels and of the ranges of the `f i`
-(`LinearMap.ker_piMap`, `LinearMap.range_piMap`). This gives the kernel splitting
+(`LinearMap.ker_piMap`, `LinearMap.range_piMap`), and it maps a product of submodules onto the
+product of their images (`LinearMap.piMap_map_pi`). This gives the kernel splitting
 `ker (piMap f) ≃ ∀ i, ker (f i)` (`LinearMap.kerPiMapEquiv`) and, over a ring, the cokernel
 splitting `(∀ i, N i) ⧸ range (piMap f) ≃ ∀ i, N i ⧸ range (f i)` (`LinearMap.cokerPiMapEquiv`),
 for any index type. In particular a finite family of maps with finite kernels and cokernels has a
 coordinatewise map with finite kernel and cokernel, and when these are free their ranks add
 (`LinearMap.finrank_ker_piMap`, `LinearMap.finrank_quotient_range_piMap`).
+
+A family of linear equivalences assembled coordinatewise is the coordinatewise map of the family
+(`LinearEquiv.toLinearMap_piCongrRight`). Read as a map over a smaller ring of scalars, it
+carries a product of submodules onto the product of their images
+(`LinearEquiv.restrictScalars_piCongrRight_map_pi`). Multiplication by a scalar on the product
+is the coordinatewise map of the multiplications on the factors
+(`LinearMap.lsmul_restrictScalars_piMap`).
 
 These are the finite-family analogues of the kernel and cokernel of a direct sum
 `LinearMap.prodMap`, and they compute the determinant line of a coordinatewise map of Fredholm
@@ -33,7 +43,17 @@ The endomorphisms `single i ∘ proj i` of a finite product `∀ i, M i`, which 
 and kill the others, form a complete family of orthogonal idempotents
 (`LinearMap.completeOrthogonalIdempotents_single_comp_proj`), and coordinatewise maps intertwine
 them (`LinearMap.piMap_comp_single_comp_proj`, `LinearMap.commute_single_comp_proj_piMap`). They
-split an endomorphism of the product into its block components `proj j ∘ f ∘ single i`.
+split an endomorphism of the product into its block components `proj j ∘ f ∘ single i`; for a
+coordinatewise map these are `f i` on the diagonal and zero elsewhere
+(`LinearMap.proj_comp_piMap_comp_single_same`, `LinearMap.proj_comp_piMap_comp_single_ne`).
+
+For identifications `eᵢ : Mᵢ ≃ Π k, Aᵢ k`, the conjugates `eⱼ⁻¹ ∘ piMap f ∘ eᵢ` of coordinatewise
+maps compose like their components
+(`LinearEquiv.symm_comp_piMap_comp_comp_symm_comp_piMap_comp`), and over a division ring the
+homology `ker G ⧸ range F` of two such conjugates has the dimension
+`∑ k, dim (ker (g k) ⧸ range (f k))`, when it is finite dimensional
+(`LinearEquiv.finrank_ker_symm_comp_piMap_comp_quotient_range`). These are the block-diagonal
+maps of decompositions of modules into finite products.
 
 For a subalgebra `S` of `A`, the range of the coordinatewise inclusion `S^κ → A^κ` consists of the
 vectors with entries in `S` (`Subalgebra.mem_range_compLeft_algebraLinearMap_iff`).
@@ -77,6 +97,21 @@ variable {R : Type*} [Semiring R] {ι : Type*} {M N : ι → Type*} [∀ i, AddC
 
 theorem mem_ker_piMap {x : ∀ i, M i} : x ∈ ker (piMap f) ↔ ∀ i, x i ∈ ker (f i) := by
   simp [funext_iff, Pi.map_apply]
+
+/-- The image of a product of submodules under a coordinatewise map is the product of the
+images. -/
+theorem piMap_map_pi (p : ∀ i, Submodule R (M i)) :
+    (Submodule.pi Set.univ p).map (piMap f) = Submodule.pi Set.univ fun i ↦ (p i).map (f i) :=
+  SetLike.coe_injective <| by
+    simpa only [Submodule.map_coe, coe_piMap, Submodule.coe_pi] using
+      Set.piMap_image_univ_pi (fun i ↦ ⇑(f i)) fun i ↦ (p i : Set (M i))
+
+/-- A family of linear equivalences, assembled coordinatewise into `LinearEquiv.piCongrRight` and
+read as a linear map, is the coordinatewise map of the family. -/
+theorem _root_.LinearEquiv.toLinearMap_piCongrRight (e : ∀ i, M i ≃ₗ[R] N i) :
+    (LinearEquiv.piCongrRight e : (∀ i, M i) →ₗ[R] ∀ i, N i) =
+      piMap fun i ↦ (e i : M i →ₗ[R] N i) :=
+  (rfl)
 
 /-- The kernel of a coordinatewise map is the product of the kernels. -/
 @[simp]
@@ -134,6 +169,16 @@ theorem piMap_comp_single [DecidableEq ι] (i : ι) :
   ext x : 1
   funext j
   exact Pi.apply_single (fun j ↦ ⇑(f j)) (fun j ↦ (f j).map_zero) i x j
+
+/-- The diagonal component of a coordinatewise map at the coordinate `i` is `f i`. -/
+theorem proj_comp_piMap_comp_single_same [DecidableEq ι] (i : ι) :
+    proj i ∘ₗ piMap f ∘ₗ single R M i = f i := by
+  rw [piMap_comp_single, ← comp_assoc, proj_comp_single_same, id_comp]
+
+/-- A coordinatewise map has no component between distinct coordinates. -/
+theorem proj_comp_piMap_comp_single_ne [DecidableEq ι] {i j : ι} (h : i ≠ j) :
+    proj j ∘ₗ piMap f ∘ₗ single R M i = 0 := by
+  rw [piMap_comp_single, ← comp_assoc, proj_comp_single_ne R N j i h.symm, zero_comp]
 
 /-- A coordinatewise map intertwines the coordinate idempotents `single i ∘ proj i` of its source
 and of its target. -/
@@ -203,4 +248,128 @@ theorem finrank_quotient_range_piMap [Fintype ι] [StrongRankCondition R]
 
 end Ring
 
+section RestrictScalars
+
+variable {R S : Type*} [Semiring R] [Semiring S] [SMul R S] {ι : Type*} {M N : ι → Type*}
+  [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] [∀ i, Module S (M i)]
+  [∀ i, IsScalarTower R S (M i)] [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
+  [∀ i, Module S (N i)] [∀ i, IsScalarTower R S (N i)]
+
+/-- A family of `S`-linear equivalences, assembled coordinatewise and read as an `R`-linear map,
+carries a product of `R`-submodules onto the product of their images. -/
+theorem _root_.LinearEquiv.restrictScalars_piCongrRight_map_pi (e : ∀ i, M i ≃ₗ[S] N i)
+    (p : ∀ i, Submodule R (M i)) :
+    (Submodule.pi Set.univ p).map
+        ((LinearEquiv.piCongrRight e : (∀ i, M i) →ₗ[S] ∀ i, N i).restrictScalars R) =
+      Submodule.pi Set.univ fun i ↦ (p i).map ((e i : M i →ₗ[S] N i).restrictScalars R) := by
+  rw [LinearEquiv.toLinearMap_piCongrRight]
+  exact piMap_map_pi (fun i ↦ (e i : M i →ₗ[S] N i).restrictScalars R) p
+
+end RestrictScalars
+
+section Lsmul
+
+variable {R S : Type*} [Semiring R] [CommSemiring S] [SMul R S] {ι : Type*} {M : ι → Type*}
+  [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] [∀ i, Module S (M i)]
+  [∀ i, IsScalarTower R S (M i)]
+
+/-- **Multiplication by a scalar on a product of a family of modules is carried out
+coordinatewise.** Read as an `R`-linear map, multiplication by `c : S` on `∀ i, M i` is the
+coordinatewise map of the multiplications by `c` on the factors. -/
+theorem lsmul_restrictScalars_piMap (c : S) :
+    (lsmul S (∀ i, M i) c).restrictScalars R = piMap fun i ↦ (lsmul S (M i) c).restrictScalars R :=
+  (rfl)
+
+end Lsmul
+
 end LinearMap
+
+/-! ### Conjugated coordinatewise maps -/
+
+namespace LinearEquiv
+
+open LinearMap
+
+/-- **Composition of block-diagonal maps.** For identifications `eᵢ : Mᵢ ≃ Π k, Aᵢ k`, the
+composition of the conjugates `e₂⁻¹ ∘ piMap f ∘ e₁` and `e₃⁻¹ ∘ piMap g ∘ e₂` of two componentwise
+maps is the conjugate `e₃⁻¹ ∘ piMap (g ∘ f) ∘ e₁` of the componentwise composition. -/
+theorem symm_comp_piMap_comp_comp_symm_comp_piMap_comp {R ι : Type*} [Semiring R]
+    {M₁ M₂ M₃ : Type*} [AddCommMonoid M₁] [AddCommMonoid M₂] [AddCommMonoid M₃] [Module R M₁]
+    [Module R M₂] [Module R M₃] {A₁ A₂ A₃ : ι → Type*} [∀ k, AddCommMonoid (A₁ k)]
+    [∀ k, AddCommMonoid (A₂ k)] [∀ k, AddCommMonoid (A₃ k)] [∀ k, Module R (A₁ k)]
+    [∀ k, Module R (A₂ k)] [∀ k, Module R (A₃ k)]
+    (e₁ : M₁ ≃ₗ[R] ∀ k, A₁ k) (e₂ : M₂ ≃ₗ[R] ∀ k, A₂ k) (e₃ : M₃ ≃ₗ[R] ∀ k, A₃ k)
+    (f : ∀ k, A₁ k →ₗ[R] A₂ k) (g : ∀ k, A₂ k →ₗ[R] A₃ k) :
+    (e₃.symm.toLinearMap ∘ₗ LinearMap.piMap g ∘ₗ e₂.toLinearMap) ∘ₗ
+        (e₂.symm.toLinearMap ∘ₗ LinearMap.piMap f ∘ₗ e₁.toLinearMap) =
+      e₃.symm.toLinearMap ∘ₗ LinearMap.piMap (fun k ↦ g k ∘ₗ f k) ∘ₗ e₁.toLinearMap := by
+  ext u : 1
+  simp [funext_iff]
+
+section Homology
+
+variable {ι : Type*} {M₁ M₂ M₃ : Type*} [AddCommGroup M₁] [AddCommGroup M₂] [AddCommGroup M₃]
+  {A₁ A₂ A₃ : ι → Type*} [∀ k, AddCommGroup (A₁ k)] [∀ k, AddCommGroup (A₂ k)]
+  [∀ k, AddCommGroup (A₃ k)]
+
+/-- **The homology of block-diagonal maps.** For identifications `eᵢ : Mᵢ ≃ Π k, Aᵢ k` and the
+conjugates `F = e₂⁻¹ ∘ piMap f ∘ e₁` and `G = e₃⁻¹ ∘ piMap g ∘ e₂` of two componentwise maps, over
+a division ring, if `ker G ⧸ range F` is finite dimensional then its dimension is
+`∑ k, dim (ker (g k) ⧸ range (f k))`. -/
+theorem finrank_ker_symm_comp_piMap_comp_quotient_range [Fintype ι] {K : Type*} [DivisionRing K]
+    [Module K M₁] [Module K M₂] [Module K M₃] [∀ k, Module K (A₁ k)] [∀ k, Module K (A₂ k)]
+    [∀ k, Module K (A₃ k)] (e₁ : M₁ ≃ₗ[K] ∀ k, A₁ k) (e₂ : M₂ ≃ₗ[K] ∀ k, A₂ k)
+    (e₃ : M₃ ≃ₗ[K] ∀ k, A₃ k) (f : ∀ k, A₁ k →ₗ[K] A₂ k) (g : ∀ k, A₂ k →ₗ[K] A₃ k)
+    [Module.Finite K (ker (e₃.symm.toLinearMap ∘ₗ LinearMap.piMap g ∘ₗ e₂.toLinearMap) ⧸
+      (range (e₂.symm.toLinearMap ∘ₗ LinearMap.piMap f ∘ₗ e₁.toLinearMap)).comap
+        (ker (e₃.symm.toLinearMap ∘ₗ LinearMap.piMap g ∘ₗ e₂.toLinearMap)).subtype)] :
+    Module.finrank K
+        (ker (e₃.symm.toLinearMap ∘ₗ LinearMap.piMap g ∘ₗ e₂.toLinearMap) ⧸
+          (range (e₂.symm.toLinearMap ∘ₗ LinearMap.piMap f ∘ₗ e₁.toLinearMap)).comap
+            (ker (e₃.symm.toLinearMap ∘ₗ LinearMap.piMap g ∘ₗ e₂.toLinearMap)).subtype) =
+      ∑ k, Module.finrank K (ker (g k) ⧸ (range (f k)).comap (ker (g k)).subtype) := by
+  set G := e₃.symm.toLinearMap ∘ₗ LinearMap.piMap g ∘ₗ e₂.toLinearMap
+  set F := e₂.symm.toLinearMap ∘ₗ LinearMap.piMap f ∘ₗ e₁.toLinearMap
+  -- The components of an element `u` of `ker G` lie in the kernels of the `g k`.
+  have hmem (k : ι) (u : ker G) :
+      (LinearMap.proj k ∘ₗ e₂.toLinearMap ∘ₗ (ker G).subtype) u ∈ ker (g k) := by
+    have hu := LinearMap.mem_ker.1 u.property
+    simp only [G, coe_comp, Function.comp_apply, coe_toLinearMap, map_eq_zero_iff,
+      coe_piMap] at hu
+    simpa using congr_fun hu k
+  -- The map sending `u ∈ ker G` to its components.
+  let ψ : ker G →ₗ[K] ∀ k, ker (g k) := LinearMap.pi fun k ↦
+    (LinearMap.proj k ∘ₗ e₂.toLinearMap ∘ₗ (ker G).subtype).codRestrict (ker (g k)) (hmem k)
+  have hψ (u : ker G) (k : ι) : (ψ u k : A₂ k) = e₂ u k := (rfl)
+  have hsurj : Function.Surjective ψ := fun y ↦ by
+    -- Assemble the components `y k` into an element of `ker G`.
+    refine ⟨⟨e₂.symm fun k ↦ y k, ?_⟩, funext fun k ↦ Subtype.ext ?_⟩
+    · simp only [G, mem_ker, coe_comp, Function.comp_apply, coe_toLinearMap, apply_symm_apply,
+        map_eq_zero_iff]
+      funext k
+      simp
+    · simp [hψ]
+  -- `u` lies in the range of `F` exactly when each component lies in the range of `f k`.
+  have hS (u : ker G) : u ∈ (range F).comap (ker G).subtype ↔
+      ∀ k, ψ u k ∈ (range (f k)).comap (ker (g k)).subtype := by
+    simp only [Submodule.mem_comap, Submodule.coe_subtype, mem_range, hψ, F, coe_comp,
+      Function.comp_apply, coe_toLinearMap, coe_piMap]
+    constructor
+    · rintro ⟨x, hx⟩ k
+      exact ⟨e₁ x k, by simp [← hx]⟩
+    · intro h
+      choose x hx using h
+      refine ⟨e₁.symm x, ?_⟩
+      rw [apply_symm_apply, show Pi.map (fun k ↦ ⇑(f k)) x = e₂ u from funext hx,
+        symm_apply_apply]
+  -- Each component quotient is finite dimensional, as an image of `ker G ⧸ range F`.
+  have (k : ι) : Module.Finite K (ker (g k) ⧸ (range (f k)).comap (ker (g k)).subtype) :=
+    .of_surjective (((range F).comap (ker G).subtype).mapQ _ (LinearMap.proj k ∘ₗ ψ)
+        fun u hu ↦ Submodule.mem_comap.2 ((hS u).1 hu k))
+      (.of_comp (g := Submodule.mkQ _)
+        ((Submodule.mkQ_surjective _).comp ((Function.surjective_eval k).comp hsurj)))
+  exact TauCeti.finrank_quotient_eq_sum_of_surjective_pi K ψ hsurj _ _ hS
+
+end Homology
+
+end LinearEquiv
