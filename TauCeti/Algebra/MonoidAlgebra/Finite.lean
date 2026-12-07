@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.Submonoid.Finiteness
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
+public import TauCeti.Algebra.MonoidAlgebra.CosetBasis
 public import TauCeti.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Defs
@@ -153,6 +154,17 @@ theorem mapDomainRingHom_moduleFinite_of_finite {R : Type*} [Semiring R] {M N : 
   have : IsScalarTower R (MonoidAlgebra R M) (MonoidAlgebra R N) := ⟨fun c a b ↦ by
     simp [RingHom.toModule_smul, mapDomain_smul, smul_mul_assoc]⟩
   exact Module.Finite.of_restrictScalars_finite R (MonoidAlgebra R M) (MonoidAlgebra R N)
+
+/-- **Projectivity over the algebra of an injective group homomorphism.** For an injective
+homomorphism `p : M →* N` of groups, `R[N]` is a projective `R[M]`-module through
+`mapDomainRingHom R p`: the coset basis (`TauCeti.MonoidAlgebra.basisCosets`) exhibits it
+as a free module. -/
+theorem mapDomainRingHom_moduleProjective_of_injective {R : Type*} [Semiring R] {M N : Type*}
+    [Group M] [Group N] (p : M →* N) (hp : Function.Injective p) :
+    letI := (mapDomainRingHom R p).toModule
+    Module.Projective (MonoidAlgebra R M) (MonoidAlgebra R N) := by
+  let := (mapDomainRingHom R p).toModule
+  exact Module.Projective.of_basis (basisCosets R p hp)
 
 end TauCeti.MonoidAlgebra
 

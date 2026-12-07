@@ -22,7 +22,7 @@ tensor of the inverse monomial.
 
 ## Main results
 
-* `TauCeti.balancedExtensionEquivIndAsModule`: the balanced extension of a `k[S]`-module
+* `TauCeti.indAsModuleEquivBalancedExtension`: the balanced extension of a `k[S]`-module
   along the inclusion `k[S] →+* k[G]` is the module of the induced representation.
 -/
 
@@ -316,7 +316,7 @@ private theorem indInvK0_apply (x : (Representation.ind S.subtype
 `S` of `G` and a `k[S]`-module `M`, the balanced extension of `M` along the inclusion
 `k[S] →+* k[G]` is isomorphic, as a `k[G]`-module, to the module of the representation of
 `G` induced from the representation of `S` on `M`. -/
-noncomputable def balancedExtensionEquivIndAsModule :
+noncomputable def indAsModuleEquivBalancedExtension :
     (Representation.ind S.subtype (Representation.ofModule' (k := k) (G := S) M)).asModule
       ≃ₗ[k[G]] BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) M :=
   LinearEquiv.ofLinearMap (indInvK0 S) (indFwd S)
@@ -363,6 +363,31 @@ noncomputable def balancedExtensionEquivIndAsModule :
       apply LinearMap.ext
       intro x
       exact LinearMap.congr_fun key' x)
+
+omit [Finite G] in
+/-- The identification of the balanced extension with the induced representation, on a
+generator of the induced representation: `IndV.mk S.subtype _ h m` maps to the balanced
+tensor of the inverse monomial `single h⁻¹ 1` with `m`. -/
+@[simp]
+theorem indAsModuleEquivBalancedExtension_mk (h : G) (m : M) :
+    indAsModuleEquivBalancedExtension S
+        (Representation.IndV.mk S.subtype (Representation.ofModule' (k := k) (G := S) M) h m) =
+      BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k S.subtype)
+        (MonoidAlgebra.single h⁻¹ 1) m :=
+  indInv_mk S h m
+
+omit [Finite G] in
+/-- The inverse of the identification of the balanced extension with the induced
+representation, on a pure balanced tensor: `s ⊗ m` maps to the action of `s` on the
+generator `IndV.mk S.subtype _ 1 m` of the induced representation. -/
+@[simp]
+theorem indAsModuleEquivBalancedExtension_symm_tmul (s : k[G]) (m : M) :
+    (indAsModuleEquivBalancedExtension S).symm
+        (BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k S.subtype) s m) =
+      (Representation.ind S.subtype (Representation.ofModule' (k := k) (G := S) M)).asAlgebraHom
+        s (Representation.IndV.mk S.subtype (Representation.ofModule' (k := k) (G := S) M)
+          1 m) :=
+  indFwd_tmul S s m
 
 end BalancedExtensionInd
 
