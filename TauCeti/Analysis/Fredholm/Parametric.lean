@@ -128,6 +128,9 @@ spaces or of the scalar field is required.
   projection is surjective exactly when `D₁` is.
 * `ContinuousLinearMap.index_parameterProj`: for a surjective total linearization, the
   projection has the same index as `D₁`.
+* `ContinuousLinearMap.surjective_of_surjective_coprod_of_finrank_eq_zero` and
+  `ContinuousLinearMap.finrank_ker_coprod_of_finrank_eq_zero`: for a zero-dimensional `Λ`, `D₁` is
+  onto when `D₁.coprod D₂` is, and the two kernels have the same dimension.
 * `ContinuousLinearMap.finrank_ker_add_finrank_range_parameterProj` and
   `ContinuousLinearMap.finrank_range_parameterProj_add_finrank_quotient_range`: the dimension
   counts of the kernel of the total linearization and, when it is onto, of the parameters.
@@ -787,6 +790,29 @@ theorem finiteDimensional_ker_of_finiteDimensional_ker_coprod
     [FiniteDimensional 𝕜 (D₁.coprod D₂).ker] : FiniteDimensional 𝕜 D₁.ker :=
   Module.Finite.of_injective (kerCoprodHom D₁ D₂ : D₁.ker →ₗ[𝕜] (D₁.coprod D₂).ker)
     (kerCoprodHom_injective D₁ D₂)
+
+variable {D₁ D₂} in
+/-- **A stabilization by no directions.** If `Λ` is zero-dimensional and `D₁.coprod D₂` is onto,
+then so is `D₁`, since `D₂` is zero. -/
+theorem surjective_of_surjective_coprod_of_finrank_eq_zero [FiniteDimensional 𝕜 Λ]
+    (h : Function.Surjective (D₁.coprod D₂)) (hΛ : finrank 𝕜 Λ = 0) : Function.Surjective D₁ := by
+  have : Subsingleton Λ := Module.finrank_zero_iff.mp hΛ
+  intro y
+  obtain ⟨⟨x, l⟩, rfl⟩ := h y
+  exact ⟨x, by simp [Subsingleton.elim l 0]⟩
+
+/-- **The kernel of a stabilization by no directions.** If `Λ` is zero-dimensional, the embedding
+`x ↦ (x, 0)` (`ContinuousLinearMap.kerCoprodHom`) of the kernel of `D₁` into that of
+`D₁.coprod D₂` is onto, so the two kernels have the same dimension. -/
+theorem finrank_ker_coprod_of_finrank_eq_zero [FiniteDimensional 𝕜 Λ] (hΛ : finrank 𝕜 Λ = 0) :
+    finrank 𝕜 (D₁.coprod D₂).ker = finrank 𝕜 D₁.ker := by
+  have : Subsingleton Λ := Module.finrank_zero_iff.mp hΛ
+  refine (LinearEquiv.ofBijective (kerCoprodHom D₁ D₂ : D₁.ker →ₗ[𝕜] (D₁.coprod D₂).ker)
+    ⟨kerCoprodHom_injective D₁ D₂, fun v ↦ ?_⟩).finrank_eq.symm
+  have hv : v ∈ LinearMap.range (kerCoprodHom D₁ D₂ : D₁.ker →ₗ[𝕜] (D₁.coprod D₂).ker) := by
+    rw [range_kerCoprodHom]
+    exact LinearMap.mem_ker.mpr (Subsingleton.elim _ _)
+  exact LinearMap.mem_range.mp hv
 
 /-- The cokernel of the parameter projection is finite dimensional as soon as that of `D₁` is;
 surjectivity of the total linearization is not needed. -/
