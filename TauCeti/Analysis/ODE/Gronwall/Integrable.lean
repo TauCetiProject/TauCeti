@@ -20,7 +20,8 @@ Let `β` be integrable and almost everywhere nonnegative on `[a, b]`, and let `u
 `u s ≤ α + ∫ₐˢ β u` at almost every `s ∈ [a, b]`, with `β u` integrable there. Then
 `u t ≤ α exp (∫ₐᵗ β)` at every `t ∈ [a, b]` where the inequality itself holds
 (`TauCeti.le_mul_exp_integral_of_le_add_integral_mul`); in particular at every `t ∈ [a, b]` if it
-holds everywhere there. The backward form, with `∫ₜᵇ` in place of `∫ₐᵗ`, is
+holds everywhere there. If moreover `0 ≤ α` and `∫ₐᵇ β ≤ B`, then `u t ≤ α exp B`
+(`TauCeti.le_mul_exp_of_le_add_integral_mul`). The backward form, with `∫ₜᵇ` in place of `∫ₐᵗ`, is
 `TauCeti.le_mul_exp_integral_of_le_add_integral_mul_rev`, and
 `TauCeti.le_mul_exp_abs_integral_of_le_add_abs_integral_mul` combines the two on either side of a
 base point. The kernel need not be bounded, nor `u` continuous.
@@ -100,6 +101,23 @@ theorem le_mul_exp_integral_of_le_add_integral_mul {u β : ℝ → ℝ} {a b α 
     sub_nonpos] at hle hut ⊢
   rw [exp_neg, ← div_eq_mul_inv, div_le_iff₀ (exp_pos _)] at hle
   linarith
+
+/-- **Grönwall's inequality with a bound on the kernel's integral.** Under the hypotheses of
+`le_mul_exp_integral_of_le_add_integral_mul`, if moreover `0 ≤ α` and `∫ₐᵇ β ≤ B`, then
+`u t ≤ α exp B`: the bound no longer depends on `t`. -/
+theorem le_mul_exp_of_le_add_integral_mul {u β : ℝ → ℝ} {a b α B t : ℝ}
+    (hβ : IntegrableOn β (Icc a b)) (hβ₀ : ∀ᵐ s ∂volume.restrict (Icc a b), 0 ≤ β s)
+    (hβu : IntegrableOn (fun s ↦ β s * u s) (Icc a b))
+    (h : ∀ᵐ s ∂volume.restrict (Icc a b), u s ≤ α + ∫ r in a..s, β r * u r)
+    (hα : 0 ≤ α) (hβB : ∫ s in a..b, β s ≤ B)
+    (ht : t ∈ Icc a b) (hut : u t ≤ α + ∫ s in a..t, β s * u s) :
+    u t ≤ α * exp B := by
+  refine (le_mul_exp_integral_of_le_add_integral_mul hβ hβ₀ hβu h ht hut).trans ?_
+  gcongr
+  -- `∫ₐᵗ β ≤ ∫ₐᵇ β` because `β ≥ 0` on `[t, b]`.
+  exact (intervalIntegral.integral_mono_interval le_rfl ht.1 ht.2
+    (ae_restrict_of_ae_restrict_of_subset Ioc_subset_Icc_self hβ₀)
+    ((intervalIntegrable_iff_integrableOn_Icc_of_le (ht.1.trans ht.2)).2 hβ)).trans hβB
 
 /-- **Grönwall's inequality with an integrable kernel, backward form.** Let `β` be integrable and
 almost everywhere nonnegative on `[a, b]`, and let `u` be such that `β u` is integrable on
