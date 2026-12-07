@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.TemperedDistribution.VanishingAtLowFrequencies
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
+import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 
@@ -23,10 +24,11 @@ tempered distributions. Its composition with a block does: the symbol
 
 `(2π‖ξ‖)^s ψⱼ ξ`
 
-is smooth and compactly supported, because `ψⱼ` vanishes near the origin
-(`ContDiffBump.contDiff_rpow_mul_littlewoodPaley`). The resulting operator
-`|D|^s Pⱼ` on `𝓢'(E, F)` is `TemperedDistribution.rieszDerivBlock F φ s j`. These operators are
-how the realised homogeneous Sobolev spaces `\dot W^{s,p}` are defined
+is a Schwartz function: the Riesz symbol is smooth away from the origin
+(`TauCeti.contDiffOn_ofReal_two_pi_mul_norm_rpow`) and `ψⱼ` vanishes near it, so the product is the
+Littlewood–Paley piece `ContDiffBump.littlewoodPaleyPiece` of the Riesz symbol. The resulting
+operator `|D|^s Pⱼ` on `𝓢'(E, F)` is `TemperedDistribution.rieszDerivBlock F φ s j`. These
+operators are how the realised homogeneous Sobolev spaces `\dot W^{s,p}` are defined
 (`TauCeti.HomogeneousSobolevSpace`): a distribution `u` vanishing at low frequencies has Riesz
 derivative `g` when `Pⱼ g = |D|^s Pⱼ u` for every `j`.
 
@@ -66,65 +68,21 @@ public section
 open FourierTransform Distribution
 open scoped SchwartzMap ENNReal
 
-namespace ContDiffBump
+namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (φ : ContDiffBump (0 : E))
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- **The Riesz-weighted cutoffs are smooth.** For every real `s`, the symbol
-`ξ ↦ (2π‖ξ‖)^s ψⱼ ξ` is smooth: `ψⱼ` vanishes near the origin, where the power is singular. -/
-theorem contDiff_rpow_mul_littlewoodPaley {n : ℕ∞} (s : ℝ) (j : ℤ) :
-    ContDiff ℝ n fun ξ : E ↦ (2 * Real.pi * ‖ξ‖) ^ s * φ.littlewoodPaley j ξ := by
-  refine contDiff_iff_contDiffAt.2 fun ξ ↦ ?_
-  rcases eq_or_ne ξ 0 with rfl | hξ
-  · refine (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq ?_
-    filter_upwards [notMem_tsupport_iff_eventuallyEq.1
-      (φ.zero_notMem_tsupport_littlewoodPaley j)] with η hη
-    simp only [hη, Pi.zero_apply, mul_zero]
-  · have hpos : 0 < 2 * Real.pi * ‖ξ‖ := by positivity
-    exact ((contDiffAt_const.mul (contDiffAt_norm ℝ hξ)).rpow_const_of_ne hpos.ne').mul
-      (φ.contDiff_littlewoodPaley j).contDiffAt
+/-- The **Riesz symbol** `ξ ↦ (2π‖ξ‖)^s` of order `s ∈ ℝ`, as a complex-valued function, is smooth
+away from the origin. -/
+theorem contDiffOn_ofReal_two_pi_mul_norm_rpow {n : WithTop ℕ∞} (s : ℝ) :
+    ContDiffOn ℝ n (fun ξ : E ↦ (((2 * Real.pi * ‖ξ‖) ^ s : ℝ) : ℂ)) {0}ᶜ := fun ξ hξ ↦ by
+  have hpos : 0 < 2 * Real.pi * ‖ξ‖ := by
+    have := norm_pos_iff.2 hξ
+    positivity
+  exact (Complex.ofRealCLM.contDiff.contDiffAt.comp ξ
+    ((contDiffAt_const.mul (contDiffAt_norm ℝ hξ)).rpow_const_of_ne hpos.ne')).contDiffWithinAt
 
-/-- **Products of Riesz-weighted cutoffs.** The weights multiply, including at the origin, where
-the cutoffs vanish: `(2π‖ξ‖)^t ψᵢ ξ · (2π‖ξ‖)^s ψⱼ ξ = (2π‖ξ‖)^{s + t} ψᵢ ξ ψⱼ ξ`. -/
-theorem rpow_mul_littlewoodPaley_mul_rpow_mul_littlewoodPaley (s t : ℝ) (i j : ℤ) (ξ : E) :
-    (2 * Real.pi * ‖ξ‖) ^ t * φ.littlewoodPaley i ξ *
-        ((2 * Real.pi * ‖ξ‖) ^ s * φ.littlewoodPaley j ξ) =
-      (2 * Real.pi * ‖ξ‖) ^ (s + t) * (φ.littlewoodPaley i ξ * φ.littlewoodPaley j ξ) := by
-  rcases eq_or_ne ξ 0 with rfl | hξ
-  · simp
-  · rw [Real.rpow_add (by positivity)]
-    ring
-
-variable [FiniteDimensional ℝ E]
-
-/-- The Riesz-weighted cutoff `ξ ↦ (2π‖ξ‖)^s ψⱼ ξ` has compact support. -/
-theorem hasCompactSupport_rpow_mul_littlewoodPaley (s : ℝ) (j : ℤ) :
-    HasCompactSupport fun ξ : E ↦ (2 * Real.pi * ‖ξ‖) ^ s * φ.littlewoodPaley j ξ :=
-  (φ.hasCompactSupport_littlewoodPaley j).mul_left
-
-/-- The Riesz-weighted cutoff `ξ ↦ (2π‖ξ‖)^s ψⱼ ξ`, as a complex-valued symbol, has temperate
-growth. -/
-theorem hasTemperateGrowth_ofReal_rpow_mul_littlewoodPaley (s : ℝ) (j : ℤ) :
-    (fun ξ : E ↦ (((2 * Real.pi * ‖ξ‖) ^ s * φ.littlewoodPaley j ξ : ℝ) : ℂ)).HasTemperateGrowth :=
-  ((φ.hasCompactSupport_rpow_mul_littlewoodPaley s j).comp_left
-    Complex.ofReal_zero).hasTemperateGrowth
-    (Complex.ofRealCLM.contDiff.comp (φ.contDiff_rpow_mul_littlewoodPaley s j))
-
-/-- **Dyadic scaling of the Riesz-weighted cutoffs.** The weighted cutoff at scale `2^j` is the one
-at scale `1`, rescaled to frequency `2^j` and multiplied by `(2^j)^s`:
-`(2π‖ξ‖)^s ψⱼ ξ = (2^j)^s ((2π‖2^{-j} ξ‖)^s ψ₀ (2^{-j} ξ))`. -/
-theorem rpow_mul_littlewoodPaley_eq_rpow_mul_littlewoodPaley_zero (s : ℝ) (j : ℤ) (ξ : E) :
-    (2 * Real.pi * ‖ξ‖) ^ s * φ.littlewoodPaley j ξ =
-      ((2 : ℝ) ^ j) ^ s * ((2 * Real.pi * ‖((2 : ℝ) ^ j)⁻¹ • ξ‖) ^ s *
-        φ.littlewoodPaley 0 (((2 : ℝ) ^ j)⁻¹ • ξ)) := by
-  have h2 : (0 : ℝ) < 2 ^ j := zpow_pos two_pos j
-  rw [← φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply, norm_smul,
-    Real.norm_of_nonneg (inv_nonneg.2 h2.le),
-    show 2 * Real.pi * (((2 : ℝ) ^ j)⁻¹ * ‖ξ‖) = ((2 : ℝ) ^ j)⁻¹ * (2 * Real.pi * ‖ξ‖) by ring,
-    Real.mul_rpow (inv_nonneg.2 h2.le) (by positivity), Real.inv_rpow h2.le, ← mul_assoc,
-    ← mul_assoc, mul_inv_cancel₀ (Real.rpow_pos_of_pos h2 s).ne', one_mul]
-
-end ContDiffBump
+end TauCeti
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
@@ -138,15 +96,26 @@ Fourier multiplier by the Riesz symbol `(2π‖ξ‖)^s` of order `s ∈ ℝ` ti
 `|D|^s Pⱼ` acts on every tempered distribution. -/
 noncomputable def rieszDerivBlock (φ : ContDiffBump (0 : E)) (s : ℝ) (j : ℤ) :
     𝓢'(E, F) →L[ℂ] 𝓢'(E, F) :=
-  fourierMultiplierCLM F fun ξ ↦ (((2 * Real.pi * ‖ξ‖) ^ s * φ.littlewoodPaley j ξ : ℝ) : ℂ)
+  fourierMultiplierCLM F
+    (φ.littlewoodPaleyPiece (TauCeti.contDiffOn_ofReal_two_pi_mul_norm_rpow s) j)
 
 variable (φ : ContDiffBump (0 : E))
+
+/-- `TemperedDistribution.rieszDerivBlock` is the Fourier multiplier by the Littlewood–Paley piece
+of the Riesz symbol `(2π‖ξ‖)^s`. -/
+theorem rieszDerivBlock_eq_fourierMultiplierCLM_littlewoodPaleyPiece (s : ℝ) (j : ℤ) :
+    rieszDerivBlock F φ s j = fourierMultiplierCLM F
+      (φ.littlewoodPaleyPiece (TauCeti.contDiffOn_ofReal_two_pi_mul_norm_rpow s) j) :=
+  (rfl)
 
 /-- Unfolding `TemperedDistribution.rieszDerivBlock`. -/
 theorem rieszDerivBlock_eq_fourierMultiplierCLM (s : ℝ) (j : ℤ) :
     rieszDerivBlock F φ s j = fourierMultiplierCLM F
-      fun ξ ↦ (((2 * Real.pi * ‖ξ‖) ^ s * φ.littlewoodPaley j ξ : ℝ) : ℂ) :=
-  (rfl)
+      fun ξ ↦ (((2 * Real.pi * ‖ξ‖) ^ s * φ.littlewoodPaley j ξ : ℝ) : ℂ) := by
+  rw [rieszDerivBlock_eq_fourierMultiplierCLM_littlewoodPaleyPiece, φ.coe_littlewoodPaleyPiece]
+  congr 1
+  funext ξ
+  rw [Complex.real_smul, ← Complex.ofReal_mul, mul_comm]
 
 /-- At order `0` the Riesz derivative of a block is the block itself: `|D|^0 Pⱼ = Pⱼ`. -/
 @[simp]
@@ -160,22 +129,17 @@ theorem rieszDerivBlock_zero_left (j : ℤ) :
 theorem rieszDerivBlock_rieszDerivBlock (s t : ℝ) (i j : ℤ) (u : 𝓢'(E, F)) :
     rieszDerivBlock F φ t i (rieszDerivBlock F φ s j u) =
       rieszDerivBlock F φ (s + t) i (homogeneousLittlewoodPaleyBlock F φ j u) := by
-  rw [rieszDerivBlock_eq_fourierMultiplierCLM, rieszDerivBlock_eq_fourierMultiplierCLM,
-    rieszDerivBlock_eq_fourierMultiplierCLM,
-    homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM,
-    fourierMultiplierCLM_fourierMultiplierCLM_apply
-      (φ.hasTemperateGrowth_ofReal_rpow_mul_littlewoodPaley s j)
-      (φ.hasTemperateGrowth_ofReal_rpow_mul_littlewoodPaley t i),
-    fourierMultiplierCLM_fourierMultiplierCLM_apply
-      (φ.hasTemperateGrowth_ofReal_littlewoodPaley j)
-      (φ.hasTemperateGrowth_ofReal_rpow_mul_littlewoodPaley (s + t) i)]
+  simp only [rieszDerivBlock_eq_fourierMultiplierCLM_littlewoodPaleyPiece,
+    homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM]
+  rw [fourierMultiplierCLM_fourierMultiplierCLM_apply (SchwartzMap.hasTemperateGrowth _)
+      (SchwartzMap.hasTemperateGrowth _),
+    fourierMultiplierCLM_fourierMultiplierCLM_apply (φ.hasTemperateGrowth_ofReal_littlewoodPaley j)
+      (SchwartzMap.hasTemperateGrowth _)]
   congr 2
   funext ξ
-  simp only [Pi.mul_apply, ← Complex.ofReal_mul]
-  rw [mul_comm ((2 * Real.pi * ‖ξ‖) ^ s * _),
-    φ.rpow_mul_littlewoodPaley_mul_rpow_mul_littlewoodPaley]
+  simp only [Pi.mul_apply, φ.littlewoodPaleyPiece_apply, Complex.real_smul, ← Complex.ofReal_mul]
   congr 1
-  ring
+  linear_combination φ.rpow_mul_littlewoodPaley_mul_rpow_mul_littlewoodPaley s t i j ξ
 
 /-- **`|D|^{-s}` undoes `|D|^s` on blocks:** `|D|^{-s} Pᵢ (|D|^s Pⱼ u) = Pᵢ (Pⱼ u)`. -/
 theorem rieszDerivBlock_neg_rieszDerivBlock (s : ℝ) (i j : ℤ) (u : 𝓢'(E, F)) :
@@ -187,12 +151,11 @@ theorem rieszDerivBlock_neg_rieszDerivBlock (s : ℝ) (i j : ℤ) (u : 𝓢'(E, 
 theorem rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm (s : ℝ) (i j : ℤ) (u : 𝓢'(E, F)) :
     rieszDerivBlock F φ s i (homogeneousLittlewoodPaleyBlock F φ j u) =
       homogeneousLittlewoodPaleyBlock F φ j (rieszDerivBlock F φ s i u) := by
-  rw [rieszDerivBlock_eq_fourierMultiplierCLM,
+  rw [rieszDerivBlock_eq_fourierMultiplierCLM_littlewoodPaleyPiece,
     homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM,
     fourierMultiplierCLM_fourierMultiplierCLM_apply (φ.hasTemperateGrowth_ofReal_littlewoodPaley j)
-      (φ.hasTemperateGrowth_ofReal_rpow_mul_littlewoodPaley s i),
-    fourierMultiplierCLM_fourierMultiplierCLM_apply
-      (φ.hasTemperateGrowth_ofReal_rpow_mul_littlewoodPaley s i)
+      (SchwartzMap.hasTemperateGrowth _),
+    fourierMultiplierCLM_fourierMultiplierCLM_apply (SchwartzMap.hasTemperateGrowth _)
       (φ.hasTemperateGrowth_ofReal_littlewoodPaley j), mul_comm]
 
 /-- **The block weight can be moved between the indices:**
@@ -200,23 +163,22 @@ theorem rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm (s : ℝ) (i j : �
 theorem rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq (s : ℝ) (i j : ℤ) (u : 𝓢'(E, F)) :
     rieszDerivBlock F φ s i (homogeneousLittlewoodPaleyBlock F φ j u) =
       rieszDerivBlock F φ s j (homogeneousLittlewoodPaleyBlock F φ i u) := by
-  rw [rieszDerivBlock_eq_fourierMultiplierCLM, rieszDerivBlock_eq_fourierMultiplierCLM,
-    homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM,
-    homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM,
-    fourierMultiplierCLM_fourierMultiplierCLM_apply (φ.hasTemperateGrowth_ofReal_littlewoodPaley j)
-      (φ.hasTemperateGrowth_ofReal_rpow_mul_littlewoodPaley s i),
+  simp only [rieszDerivBlock_eq_fourierMultiplierCLM_littlewoodPaleyPiece,
+    homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM]
+  rw [fourierMultiplierCLM_fourierMultiplierCLM_apply
+      (φ.hasTemperateGrowth_ofReal_littlewoodPaley j) (SchwartzMap.hasTemperateGrowth _),
     fourierMultiplierCLM_fourierMultiplierCLM_apply (φ.hasTemperateGrowth_ofReal_littlewoodPaley i)
-      (φ.hasTemperateGrowth_ofReal_rpow_mul_littlewoodPaley s j)]
+      (SchwartzMap.hasTemperateGrowth _)]
   congr 2
   funext ξ
-  simp only [Pi.mul_apply, ← Complex.ofReal_mul]
-  congr 1
+  simp only [Pi.mul_apply, φ.littlewoodPaleyPiece_apply, Complex.real_smul]
   ring
 
 /-- **The Riesz derivatives of blocks vanish at low frequencies.** For every tempered distribution
 `u`, `|D|^s Pⱼ u ∈ 𝓢'_h`. -/
 theorem rieszDerivBlock_mem_vanishingAtLowFrequencies (s : ℝ) (j : ℤ) (u : 𝓢'(E, F)) :
     rieszDerivBlock F φ s j u ∈ vanishingAtLowFrequencies F φ := by
+  rw [rieszDerivBlock_eq_fourierMultiplierCLM]
   refine mem_vanishingAtLowFrequencies_of_isVanishingOn_ball φ
     (mul_pos (zpow_pos two_pos (j - 1)) φ.rIn_pos)
     (isVanishingOn_fourier_fourierMultiplierCLM (fun ξ hξ ↦ ?_) u)
@@ -239,22 +201,18 @@ theorem exists_rieszDerivBlock_eq_and_norm_le (s : ℝ) :
         rieszDerivBlock F φ s j (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ C * 2 ^ (s * j) * ‖f‖ := by
   set m : E → ℂ := fun ξ ↦ (((2 * Real.pi * ‖ξ‖) ^ s * φ.littlewoodPaley 0 ξ : ℝ) : ℂ)
   refine ⟨∫ x, ‖𝓕⁻ m x‖, fun {p} _ j f ↦ ?_⟩
-  -- The symbol `(2π‖ξ‖)^s ψⱼ ξ`, as a Schwartz function.
-  set σ : 𝓢(E, ℂ) := ((φ.hasCompactSupport_rpow_mul_littlewoodPaley s j).comp_left
-    Complex.ofReal_zero).toSchwartzMap
-      (Complex.ofRealCLM.contDiff.comp (φ.contDiff_rpow_mul_littlewoodPaley s j))
-  have hcoe : ⇑σ = fun ξ ↦ (((2 * Real.pi * ‖ξ‖) ^ s * φ.littlewoodPaley j ξ : ℝ) : ℂ) :=
-    funext fun ξ ↦ HasCompactSupport.toSchwartzMap_toFun _ _ ξ
-  obtain ⟨g, hg, hgf⟩ := exists_fourierMultiplierCLM_eq_and_norm_le σ f
-  rw [hcoe] at hg hgf
+  obtain ⟨g, hg, hgf⟩ := exists_fourierMultiplierCLM_eq_and_norm_le
+    (φ.littlewoodPaleyPiece (TauCeti.contDiffOn_ofReal_two_pi_mul_norm_rpow s) j) f
+  rw [← rieszDerivBlock_eq_fourierMultiplierCLM_littlewoodPaleyPiece] at hg
   refine ⟨g, hg, hgf.trans_eq ?_⟩
+  rw [φ.coe_littlewoodPaleyPiece]
   have h2 : (0 : ℝ) < 2 ^ j := zpow_pos two_pos j
   -- The symbol at scale `2^j` is `(2^j)^s` times the dilate of the symbol `m` at scale `1`.
-  have hsymb : (fun ξ ↦ (((2 * Real.pi * ‖ξ‖) ^ s * φ.littlewoodPaley j ξ : ℝ) : ℂ)) =
+  have hsymb : (fun ξ ↦ φ.littlewoodPaley j ξ • (((2 * Real.pi * ‖ξ‖) ^ s : ℝ) : ℂ)) =
       ((((2 : ℝ) ^ j) ^ s : ℝ) : ℂ) • fun ξ ↦ m (((2 : ℝ) ^ j)⁻¹ • ξ) := by
     funext ξ
-    simp only [m, Pi.smul_apply, smul_eq_mul, ← Complex.ofReal_mul,
-      φ.rpow_mul_littlewoodPaley_eq_rpow_mul_littlewoodPaley_zero s j ξ]
+    simp only [m, Pi.smul_apply, smul_eq_mul, Complex.real_smul, ← Complex.ofReal_mul, mul_comm _
+      ((2 * Real.pi * ‖ξ‖) ^ s), φ.rpow_mul_littlewoodPaley_eq_rpow_mul_littlewoodPaley_zero s j ξ]
   rw [hsymb, Real.fourierInv_const_smul]
   simp only [Pi.smul_apply, norm_smul, integral_const_mul]
   rw [TauCeti.integral_norm_fourierInv_comp_smul m (inv_ne_zero h2.ne'), Complex.norm_real,

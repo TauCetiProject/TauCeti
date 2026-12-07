@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.RieszDerivBlock
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecificLimits.DyadicSum
 
 /-!
 # Realised homogeneous Sobolev spaces `\dot W^{s,p}`
@@ -38,8 +38,8 @@ have the same blocks, and only the first vanishes at low frequencies.
 So `u ↦ |D|^s u` is an injective linear map into `Lᵖ`, the space is a complex normed space for the
 induced norm, and `TauCeti.HomogeneousSobolevSpace.rieszDerivₗᵢ` is a linear isometry into `Lᵖ`.
 At order `0` the Riesz derivative is the distribution itself
-(`TauCeti.HomogeneousSobolevSpace.coe_rieszDeriv_eq_toDistr`), and for `p < ∞` on a nontrivial
-space, where every `Lᵖ` function vanishes at low frequencies, `\dot W^{0,p}` is `Lᵖ`
+(`TauCeti.HomogeneousSobolevSpace.toTemperedDistribution_rieszDeriv_zero`), and for `p < ∞` on a
+nontrivial space, where every `Lᵖ` function vanishes at low frequencies, `\dot W^{0,p}` is `Lᵖ`
 (`TauCeti.HomogeneousSobolevSpace.orderZeroEquivLp`).
 
 On a single dyadic block the norm is explicit up to constants. Since `|D|^s Pⱼ` is bounded on
@@ -59,8 +59,8 @@ envelopes in `\dot W^{s,p}` may be formed with either quantity.
   `\dot W^{s,p} → Lᵖ`.
 * `TauCeti.HomogeneousSobolevSpace.orderZeroEquivLp`: `\dot W^{0,p} = Lᵖ` for `p < ∞`.
 * `TauCeti.HomogeneousSobolevSpace.exists_toDistr_eq_and_norm_le` and
-  `TauCeti.HomogeneousSobolevSpace.exists_coe_eq_toDistr_and_norm_le`: on a single block `Pₖ v`,
-  the norm of `\dot W^{s,p}` is comparable to `2^{ks} ‖·‖_p`.
+  `TauCeti.HomogeneousSobolevSpace.exists_toTemperedDistribution_eq_toDistr_and_norm_le`: on a
+  single block `Pₖ v`, the norm of `\dot W^{s,p}` is comparable to `2^{ks} ‖·‖_p`.
 
 ## References
 
@@ -276,24 +276,6 @@ theorem rieszDerivₗᵢ_apply (u : HomogeneousSobolevSpace F φ s p) :
 
 /-! ### Single blocks -/
 
-/-- A window index `j ∈ [k - L, k + L)` is at distance at most `L` from `k`. -/
-private theorem abs_sub_le_of_mem_Ico {k j : ℤ} {L : ℕ} (hj : j ∈ Finset.Ico (k - L) (k + L)) :
-    |(j : ℝ) - k| ≤ L := by
-  rw [Finset.mem_Ico] at hj
-  rw [abs_sub_le_iff]
-  constructor
-  · have : j - k ≤ L := by omega
-    exact_mod_cast this
-  · have : k - j ≤ L := by omega
-    exact_mod_cast this
-
-/-- A window `[k - L, k + L)` of indices has `2L` elements. -/
-private theorem card_Ico_sub_add (k : ℤ) (L : ℕ) :
-    ((Finset.Ico (k - L) (k + L)).card : ℝ) = 2 * L := by
-  rw [Int.card_Ico, show (k + L - (k - L)).toNat = 2 * L by omega]
-  push_cast
-  ring
-
 /-- **Single blocks of `Lᵖ` functions lie in `\dot W^{s,p}`.** There is `C`, depending only on `φ`
 and `s`, such that every `Lᵖ` function `f`, `1 ≤ p ≤ ∞`, that is a homogeneous block `Pₖ v` of a
 tempered distribution is an element of `\dot W^{s,p}` with
@@ -304,14 +286,11 @@ theorem exists_toDistr_eq_and_norm_le (s : ℝ) :
       (f : 𝓢'(E, F)) = homogeneousLittlewoodPaleyBlock F φ k v →
         ∃ u : HomogeneousSobolevSpace F φ s p, u.toDistr = f ∧
           ‖u‖ ≤ C * 2 ^ (s * k) * ‖f‖ := by
-  obtain ⟨L, hL⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico (F := F) φ φ
+  obtain ⟨L, hL⟩ := exists_eq_sum_Ico_of_eq_homogeneousLittlewoodPaleyBlock (F := F) φ φ
   obtain ⟨C, hC⟩ := exists_rieszDerivBlock_eq_and_norm_le (F := F) φ s
   refine ⟨2 * L * max C 0 * 2 ^ (|s| * L), fun {p} _ k v f hf ↦ ?_⟩
   -- `f = Pₖ v` is the sum of its own blocks `Pⱼ f` with `|j - k| ≤ L`.
-  have hfsum : (f : 𝓢'(E, F)) =
-      ∑ j ∈ Finset.Ico (k - L) (k + L), homogeneousLittlewoodPaleyBlock F φ j f := by
-    conv_lhs => rw [hf, hL k v]
-    simp_rw [homogeneousLittlewoodPaleyBlock_comm φ φ k, ← hf]
+  have hfsum := hL k v f hf
   -- Its Riesz derivative is `∑ⱼ |D|^s Pⱼ f`, a sum of `Lᵖ` functions.
   choose h hh hhn using fun j : ℤ ↦ hC j f
   have hblock (i : ℤ) : homogeneousLittlewoodPaleyBlock F φ i
@@ -330,38 +309,28 @@ theorem exists_toDistr_eq_and_norm_le (s : ℝ) :
   refine ⟨⟨f, hf ▸ homogeneousLittlewoodPaleyBlock_mem_vanishingAtLowFrequencies φ k v,
     ∑ j ∈ Finset.Ico (k - L) (k + L), h j, hmem, hblock⟩, rfl, ?_⟩
   rw [← norm_rieszDeriv]
-  calc ‖∑ j ∈ Finset.Ico (k - L) (k + L), h j‖
-      ≤ ∑ j ∈ Finset.Ico (k - L) (k + L), ‖h j‖ := norm_sum_le _ _
-    _ ≤ ∑ _j ∈ Finset.Ico (k - L) (k + L), max C 0 * (2 ^ (|s| * L) * 2 ^ (s * k)) * ‖f‖ := by
-        refine Finset.sum_le_sum fun j hj ↦ (hhn j).trans ?_
-        gcongr
-        · exact le_max_left C 0
-        · exact Real.rpow_mul_le_rpow_abs_mul_mul_rpow_mul one_le_two s
-            (abs_sub_le_of_mem_Ico hj)
-    _ = 2 * L * max C 0 * 2 ^ (|s| * L) * 2 ^ (s * k) * ‖f‖ := by
-        rw [Finset.sum_const, nsmul_eq_mul, card_Ico_sub_add]
-        ring
+  refine (TauCeti.norm_sum_Ico_le_of_norm_le_mul_rpow (s := s) (C := max C 0 * ‖f‖)
+    (by positivity) fun j _ ↦ (hhn j).trans ?_).trans_eq (by ring)
+  rw [mul_right_comm]
+  gcongr
+  exact le_max_left C 0
 
 /-- **Single blocks of `\dot W^{s,p}` are `Lᵖ` functions.** There is `C`, depending only on `φ` and
 `s`, such that every element `u` of `\dot W^{s,p}`, `1 ≤ p ≤ ∞`, that is a homogeneous block
 `Pₖ v` of a tempered distribution is an `Lᵖ` function with `‖u‖_p ≤ C 2^{-ks} ‖u‖_{\dot W^{s,p}}`.
 With the reverse bound `TauCeti.HomogeneousSobolevSpace.exists_toDistr_eq_and_norm_le`, on a
 single block the norm of `\dot W^{s,p}` is comparable to `2^{ks} ‖·‖_p`. -/
-theorem exists_coe_eq_toDistr_and_norm_le
-    (s : ℝ) :
+theorem exists_toTemperedDistribution_eq_toDistr_and_norm_le (s : ℝ) :
     ∃ C : ℝ, ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (k : ℤ) (v : 𝓢'(E, F))
       (u : HomogeneousSobolevSpace F φ s p),
       u.toDistr = homogeneousLittlewoodPaleyBlock F φ k v →
         ∃ f : Lp F p (volume : Measure E), (f : 𝓢'(E, F)) = u.toDistr ∧
           ‖f‖ ≤ C * 2 ^ (-(s * k)) * ‖u‖ := by
-  obtain ⟨L, hL⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico (F := F) φ φ
+  obtain ⟨L, hL⟩ := exists_eq_sum_Ico_of_eq_homogeneousLittlewoodPaleyBlock (F := F) φ φ
   obtain ⟨C, hC⟩ := exists_rieszDerivBlock_eq_and_norm_le (F := F) φ (-s)
   refine ⟨2 * L * max C 0 * 2 ^ (|-s| * L), fun {p} _ k v u hu ↦ ?_⟩
   -- `u = Pₖ v` is the sum of its own blocks `Pⱼ u` with `|j - k| ≤ L`.
-  have husum : u.toDistr =
-      ∑ j ∈ Finset.Ico (k - L) (k + L), homogeneousLittlewoodPaleyBlock F φ j u.toDistr := by
-    conv_lhs => rw [hu, hL k v]
-    simp_rw [homogeneousLittlewoodPaleyBlock_comm φ φ k, ← hu]
+  have husum := hL k v u.toDistr hu
   -- So `u = ∑ⱼ |D|^{-s} Pⱼ (|D|^s u)`, a sum of `Lᵖ` functions.
   choose h hh hhn using fun j : ℤ ↦ hC j u.rieszDeriv
   have heq : ((∑ j ∈ Finset.Ico (k - L) (k + L), h j : Lp F p (volume : Measure E)) :
@@ -379,24 +348,17 @@ theorem exists_coe_eq_toDistr_and_norm_le
     rw [← map_sum, ← husum]
   refine ⟨∑ j ∈ Finset.Ico (k - L) (k + L), h j, heq, ?_⟩
   rw [← norm_rieszDeriv]
-  calc ‖∑ j ∈ Finset.Ico (k - L) (k + L), h j‖
-      ≤ ∑ j ∈ Finset.Ico (k - L) (k + L), ‖h j‖ := norm_sum_le _ _
-    _ ≤ ∑ _j ∈ Finset.Ico (k - L) (k + L),
-          max C 0 * (2 ^ (|-s| * L) * 2 ^ (-s * k)) * ‖u.rieszDeriv‖ := by
-        refine Finset.sum_le_sum fun j hj ↦ (hhn j).trans ?_
-        gcongr
-        · exact le_max_left C 0
-        · exact Real.rpow_mul_le_rpow_abs_mul_mul_rpow_mul one_le_two (-s)
-            (abs_sub_le_of_mem_Ico hj)
-    _ = 2 * L * max C 0 * 2 ^ (|-s| * L) * 2 ^ (-(s * k)) * ‖u.rieszDeriv‖ := by
-        rw [Finset.sum_const, nsmul_eq_mul, card_Ico_sub_add, neg_mul]
-        ring
+  refine (TauCeti.norm_sum_Ico_le_of_norm_le_mul_rpow (s := -s) (C := max C 0 * ‖u.rieszDeriv‖)
+    (by positivity) fun j _ ↦ (hhn j).trans ?_).trans_eq (by rw [neg_mul]; ring)
+  rw [mul_right_comm]
+  gcongr
+  exact le_max_left C 0
 
 /-! ### Order zero -/
 
 /-- At order `0` the Riesz derivative of `u` is `u` itself: `\dot W^{0,p}` consists of the `Lᵖ`
 functions vanishing at low frequencies. -/
-theorem coe_rieszDeriv_eq_toDistr (u : HomogeneousSobolevSpace F φ 0 p) :
+theorem toTemperedDistribution_rieszDeriv_zero (u : HomogeneousSobolevSpace F φ 0 p) :
     (u.rieszDeriv : 𝓢'(E, F)) = u.toDistr :=
   eq_of_forall_homogeneousLittlewoodPaleyBlock_eq φ u.mem_vanishingAtLowFrequencies_rieszDeriv
     u.mem_vanishingAtLowFrequencies_toDistr fun j ↦ by
@@ -438,7 +400,7 @@ theorem orderZeroEquivLp_apply [Nontrivial E] (hp : p ≠ ∞)
 theorem toDistr_orderZeroEquivLp_symm [Nontrivial E] (hp : p ≠ ∞)
     (g : Lp F p (volume : Measure E)) :
     ((orderZeroEquivLp F φ p hp).symm g).toDistr = g := by
-  rw [← coe_rieszDeriv_eq_toDistr, ← orderZeroEquivLp_apply hp,
+  rw [← toTemperedDistribution_rieszDeriv_zero, ← orderZeroEquivLp_apply hp,
     LinearIsometryEquiv.apply_symm_apply]
 
 end HomogeneousSobolevSpace

@@ -113,7 +113,9 @@ annulus carrying `ψⱼ`, the form in which Bernstein's inequalities on annuli a
 * `TemperedDistribution.exists_homogeneousLittlewoodPaleyBlock_compL_eq_zero`: almost
   orthogonality, also between the blocks of two bump functions, and
   `TemperedDistribution.exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico`: the blocks of a second
-  bump function are window sums `P'ⱼ u = ∑_{j - L ≤ k < j + L} P'ⱼ Pₖ u`.
+  bump function are window sums `P'ⱼ u = ∑_{j - L ≤ k < j + L} P'ⱼ Pₖ u`, and
+  `TemperedDistribution.exists_eq_sum_Ico_of_eq_homogeneousLittlewoodPaleyBlock`:
+  a block `w = P'ⱼ u` is the sum `∑_{j - L ≤ k < j + L} Pₖ w` of its own nearby blocks.
 * `TemperedDistribution.exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le`: the blocks are
   bounded on `Lᵖ`, uniformly in `j ∈ ℤ`,
   `TemperedDistribution.exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le`: Bernstein's
@@ -599,6 +601,18 @@ theorem exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico (φ' : ContDiffBump (0
     · simpa using DFunLike.congr_fun (hL₁ k j (by omega)).1 u
     · simpa using DFunLike.congr_fun (hL₂ j k (by omega)).2 u
 
+/-- **A block is the sum of its neighbouring blocks.** There is `L`, depending only on `φ` and
+`φ'`, such that every tempered distribution `w` that is a block `P'ⱼ u` of `φ'` is the finite sum
+`w = ∑_{j - L ≤ k < j + L} Pₖ w` of its own blocks for `φ`. -/
+theorem exists_eq_sum_Ico_of_eq_homogeneousLittlewoodPaleyBlock (φ' : ContDiffBump (0 : E)) :
+    ∃ L : ℕ, ∀ (j : ℤ) (u w : 𝓢'(E, F)), w = homogeneousLittlewoodPaleyBlock F φ' j u →
+      w = ∑ k ∈ Finset.Ico (j - L) (j + L), homogeneousLittlewoodPaleyBlock F φ k w := by
+  obtain ⟨L, hL⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico (F := F) φ φ'
+  refine ⟨L, fun j u w hw ↦ ?_⟩
+  subst hw
+  conv_lhs => rw [hL j u]
+  simp only [homogeneousLittlewoodPaleyBlock_comm φ' φ j]
+
 /-! ### Bounds on `Lᵖ` and the reconstruction of `Lᵖ` functions -/
 
 section Lp
@@ -854,13 +868,12 @@ theorem exists_eq_sum_fourierMultiplierCLM_of_eq_homogeneousLittlewoodPaleyBlock
       ∀ (f : Lp G 2 (volume : Measure E)) (v : 𝓢'(E, G)),
         (f : 𝓢'(E, G)) = homogeneousLittlewoodPaleyBlock G φ j v →
           f = ∑ k ∈ Finset.Ico (j - L) (j + L), Lp.fourierMultiplierCLM G (m k) f := by
-  obtain ⟨L, hL⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico (F := G) φ φ
+  obtain ⟨L, hL⟩ := exists_eq_sum_Ico_of_eq_homogeneousLittlewoodPaleyBlock (F := G) φ φ
   refine ⟨L, fun j m hm f v hv ↦ Lp.toTemperedDistribution_injective ?_⟩
   dsimp only
   rw [Lp.toTemperedDistribution_sum]
-  simp_rw [← homogeneousLittlewoodPaleyBlock_toTemperedDistribution φ (hm _), hv]
-  conv_lhs => rw [hL j v]
-  simp only [homogeneousLittlewoodPaleyBlock_comm φ φ j]
+  simp_rw [← homogeneousLittlewoodPaleyBlock_toTemperedDistribution φ (hm _)]
+  exact hL j v _ hv
 
 end L2
 
