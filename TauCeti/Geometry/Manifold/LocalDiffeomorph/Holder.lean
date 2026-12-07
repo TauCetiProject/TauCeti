@@ -22,10 +22,10 @@ Combined with the inverse function theorem for manifolds,
 `TauCeti.isLocalDiffeomorphAt_of_mfderiv_eq`, this gives the inverse function theorems in the
 `C^{k,α}` class.
 
-* *Local.* A map that is `C^{k,α}` on an open set `s` and has invertible differential at an
-  interior point `x ∈ s` is a local `C^{k,α}` diffeomorphism at `x`: there is a `C^k` partial
-  diffeomorphism whose source contains `x` and lies in `s`, which agrees with the map on its source
-  and whose inverse is `C^{k,α}` on its target
+* *Local.* A map that is `C^{k,α}` on an open set `s` and has invertible differential at a
+  point `x ∈ s` in the manifold interior of `M` (`I.IsInteriorPoint x`) is a local `C^{k,α}`
+  diffeomorphism at `x`: there is a `C^k` partial diffeomorphism whose source contains `x` and lies
+  in `s`, which agrees with the map on its source and whose inverse is `C^{k,α}` on its target
   (`TauCeti.exists_partialDiffeomorph_contMDiffHolderOn_symm`). The same holds near any point where
   the map is a `C^k` local diffeomorphism, boundary points included
   (`IsLocalDiffeomorphAt.exists_partialDiffeomorph_contMDiffHolderOn_symm`).
@@ -63,9 +63,8 @@ inverse is `C^{k,α}` at `y`. Boundary and corners are allowed. -/
 theorem contMDiffHolderAt_symm (hk : 1 ≤ k) (hα : α ≤ 1) {y : N} (hy : y ∈ Φ.target)
     (hΦ : ContMDiffHolderAt I J k α Φ (Φ.symm y)) : ContMDiffHolderAt J I k α Φ.symm y :=
   hΦ.of_local_inverse hk hα ((Φ.symm.contMDiffOn y hy).contMDiffAt (Φ.open_target.mem_nhds hy))
-    (Filter.eventually_of_mem (Φ.open_source.mem_nhds (Φ.map_target hy))
-      fun _ hx ↦ Φ.symm_apply_apply hx)
-    (Filter.eventually_of_mem (Φ.open_target.mem_nhds hy) fun _ hw ↦ Φ.right_inv hw)
+    (Φ.toOpenPartialHomeomorph.eventually_left_inverse' hy)
+    (Φ.toOpenPartialHomeomorph.eventually_right_inverse hy)
 
 /-- **The inverse of a `C^{k,α}` partial diffeomorphism.** For `1 ≤ k` and `α ≤ 1`, if a `C^k`
 partial diffeomorphism is `C^{k,α}` on its source, then its inverse is `C^{k,α}` on its target. -/
@@ -99,10 +98,12 @@ namespace TauCeti
 variable [CompleteSpace E] [IsManifold I k M] [IsManifold J k N]
 
 /-- **The local inverse function theorem in the `C^{k,α}` class.** For `1 ≤ k` and `α ≤ 1`, let
-`f` be `C^{k,α}` on an open set `s` and let `x ∈ s` be an interior point at which the differential
-of `f` is a continuous linear equivalence. Then `f` is a local `C^{k,α}` diffeomorphism at `x`:
-there is a `C^k` partial diffeomorphism whose source contains `x` and lies in `s`, which agrees
-with `f` on its source and whose inverse is `C^{k,α}` on its target. -/
+`f` be `C^{k,α}` on an open set `s` and let `x ∈ s` be a point in the manifold interior of `M`
+(`I.IsInteriorPoint x`: not a boundary or corner point) at which the differential of `f` is a
+continuous linear equivalence. Then `f` is a local `C^{k,α}` diffeomorphism at `x`: there is a
+`C^k` partial diffeomorphism whose source contains `x` and lies in `s`, which agrees with `f` on
+its source and whose inverse is `C^{k,α}` on its target. For boundary points, see
+`IsLocalDiffeomorphAt.exists_partialDiffeomorph_contMDiffHolderOn_symm`. -/
 theorem exists_partialDiffeomorph_contMDiffHolderOn_symm {f : M → N} {s : Set M} {x : M}
     (hk : 1 ≤ k) (hα : α ≤ 1) (hf : ContMDiffHolderOn I J k α f s) (hs : IsOpen s) (hx : x ∈ s)
     (hIx : I.IsInteriorPoint x) {e : TangentSpace I x ≃L[ℝ] TangentSpace J (f x)}

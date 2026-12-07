@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.ContMDiff.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.ExtChartAt.WrittenInModelSpace
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
@@ -228,9 +229,7 @@ theorem ContMDiffHolderAt.exists_chartBall_subset {U : Set M} (hf : ContMDiffHol
         (extChartAt I x).symm ⁻¹' (f ⁻¹' (extChartAt J (f x)).source ∩ U) ∧
       ContDiffOn ℝ k (writtenInExtChartAt I J x f) s ∧
       HolderOnWith C α (iteratedFDerivWithin ℝ k (writtenInExtChartAt I J x f) s) s := by
-  rw [← map_extChartAt_symm_nhdsWithin_range (I := I) x, Filter.mem_map,
-    Metric.mem_nhdsWithin_iff] at hU
-  obtain ⟨ε, hε, hεU⟩ := hU
+  obtain ⟨ε, hε, hεU⟩ := exists_ball_inter_range_subset_extChartAt (I := I) hU
   obtain ⟨-, r, hr, C, hdom, hd, hH⟩ := hf
   have hsub : range I ∩ Metric.ball (extChartAt I x x) (min r ε) ⊆
       range I ∩ Metric.ball (extChartAt I x x) r :=
@@ -238,7 +237,7 @@ theorem ContMDiffHolderAt.exists_chartBall_subset {U : Set M} (hf : ContMDiffHol
   refine ⟨min r ε, lt_min hr hε, C, fun z hz ↦ ?_, hd.mono hsub,
     holderOnWith_iteratedFDerivWithin_inter_ball_of_le (min_le_left _ _) hd (hH.mono hsub)⟩
   obtain ⟨hz₁, hz₂⟩ := hdom (hsub hz)
-  exact ⟨hz₁, hz₂, hεU ⟨Metric.ball_subset_ball (min_le_right _ _) hz.2, hz.1⟩⟩
+  exact ⟨hz₁, hz₂, (hεU ⟨Metric.ball_subset_ball (min_le_right _ _) hz.2, hz.1⟩).2⟩
 
 /-- One additional continuous derivative gives a Lipschitz bound for the top derivative
 in a neighborhood of the point. -/
