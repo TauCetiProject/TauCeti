@@ -108,8 +108,8 @@ theorem exchangePerturbation_add_one_mul_comp_eq_and_eq_and_realChart_positiveEn
           thricePuncturedSphereReal := by
   refine ⟨fun w x hw ↦ exchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm hc₀ hc₁ w x
     ((le_max_right T₀ 2).trans hw), fun s t x hs ↦ ?_, fun ζ hζ ↦ ?_⟩
-  · simpa only [realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf, neg_one_smul,
-      Prod.neg_mk] using hJe s (-t) x ((le_max_left T₀ 2).trans hs)
+  · simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf, Prod.neg_mk] using
+      hJe s (-t) x ((le_max_left T₀ 2).trans hs)
   · rw [realChart_ofReal_add_one_mul]
     exact positiveEndChart_inf_add_mem_thricePuncturedSphereReal (abs_le.2 ⟨by linarith, hc₁⟩)
       ((one_le_two.trans (le_max_right T₀ 2)).trans hζ.le)
@@ -204,7 +204,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_endCha
     (K := fun k ↦ exchangePerturbation H (c k)) (U := fun _ ↦ thricePuncturedSphereReal)
     (fun _ ↦ one_ne_zero) (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1)
     (fun _ ↦ isOpen_thricePuncturedSphereReal) (fun k ↦ (hk k).2.2) hR hu hfl hE0 hE
-  simpa only [realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf, neg_one_smul,
+  simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf,
     positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using h'
 
 /-- **The translated recentred output ends of solutions of the input-exchange family in a closed
@@ -291,7 +291,7 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_off_translates_endChart_i
     (K := fun k ↦ exchangePerturbation H (c k)) (U := fun _ ↦ thricePuncturedSphereReal)
     (fun _ ↦ one_ne_zero) (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1)
     (fun _ ↦ isOpen_thricePuncturedSphereReal) (fun k ↦ (hk k).2.2) hR hu hfl hE0 hE
-  simpa only [realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf, neg_one_smul,
+  simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf,
     positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using h'
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

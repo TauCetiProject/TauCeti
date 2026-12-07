@@ -404,6 +404,17 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
   {e : M → F} {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {q : Puncture}
 
+/-- No energy lost along the necks between the heights `ρ` and `Rₖ - ρ` means none lost along the
+necks between `T + ρ'` and `Rₖ - ρ'`, past a fixed height `T`: take `ρ' = ρ + |T|`. -/
+private theorem exists_eventually_setLIntegral_Ioo_add_lt {ι : Type*} {l : Filter ι}
+    {f : ι → ℝ × ℝ → ℝ≥0∞} {R : ι → ℝ} {ε : ℝ≥0∞} (T : ℝ)
+    (h : ∃ ρ, ∀ᶠ k in l, ∫⁻ z in Ioo ρ (R k - ρ) ×ˢ Icc 0 1, f k z < ε) :
+    ∃ ρ, ∀ᶠ k in l, ∫⁻ z in Ioo (T + ρ) (R k - ρ) ×ˢ Icc 0 1, f k z < ε := by
+  obtain ⟨ρ, hρ⟩ := h
+  exact ⟨ρ + |T|, hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
+    (Ioo_subset_Ioo (by linarith [le_abs_self T, neg_abs_le T]) (by linarith [abs_nonneg T]))
+    subset_rfl)).trans_lt hk⟩
+
 /-- **The first level along an end read through affine maps starts at the end orbit of the
 limit.** Let `ω`, `H_q`, `J_q(t)` and `e` be as in
 `tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_positiveEndChart`. Let `Aₖ(w) = cₖ + aₖ w`,
@@ -469,14 +480,11 @@ theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_realChart_add_mul_positiv
     (σ := fun _ ↦ T) (σ' := R) (fun k ↦ (hr k).1.mono (prod_mono Ioo_subset_Ioi_self subset_rfl))
     (fun k s _ t ↦ by simp only [comp_apply, positiveEndChart_add_one])
     (fun k z hz ↦ (hr k).2.1 z hz.1.1) (tendsto_atTop_add_const_right atTop (-T) hR)
-    (fun δ hδ ↦ ?_) (g := fun z ↦ v (z.1 + T, z.2))
+    -- No energy is lost on the neck past the height `T`.
+    (fun δ hδ ↦ exists_eventually_setLIntegral_Ioo_add_lt T (hE δ hδ))
+    (g := fun z ↦ v (z.1 + T, z.2))
     ((tendsto_atTop_add_const_right atTop T tendsto_id).eventually hv) hg
     (hvx.comp_tendsto (tendsto_atTop_add_const_right atTop T tendsto_id))
-  -- No energy is lost on the neck past the height `T`.
-  obtain ⟨ρ, hρ⟩ := hE δ hδ
-  exact ⟨ρ + |T|, hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
-    (Ioo_subset_Ioo (by linarith [le_abs_self T, neg_abs_le T]) (by linarith [abs_nonneg T]))
-    subset_rfl)).trans_lt hk⟩
 
 /-- **The limit along an end read through affine maps ends at the start of the first level.**
 Under the hypotheses of
@@ -536,12 +544,9 @@ theorem tendstoUniformlyOn_realChart_add_mul_positiveEndChart_of_tendstoUniforml
       (σ := fun _ ↦ T) (σ' := R) (fun k ↦ (hr k).1.mono (prod_mono Ioo_subset_Ioi_self subset_rfl))
       (fun k s _ t ↦ by simp only [comp_apply, positiveEndChart_add_one])
       (fun k z hz ↦ (hr k).2.1 z hz.1.1) (tendsto_atTop_add_const_right atTop (-T) hR)
-      (fun δ hδ ↦ ?_) (g := fun z ↦ v (z.1 + T, z.2))
+      (fun δ hδ ↦ exists_eventually_setLIntegral_Ioo_add_lt T (hE δ hδ))
+      (g := fun z ↦ v (z.1 + T, z.2))
       ((tendsto_atTop_add_const_right atTop T tendsto_id).eventually hv) hg hgx
-    obtain ⟨ρ, hρ⟩ := hE δ hδ
-    exact ⟨ρ + |T|, hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
-      (Ioo_subset_Ioo (by linarith [le_abs_self T, neg_abs_le T]) (by linarith [abs_nonneg T]))
-      subset_rfl)).trans_lt hk⟩
   simpa only [comp_def, id_eq, neg_add_cancel_right] using
     hlev.comp_tendsto (tendsto_atTop_add_const_right atTop (-T) tendsto_id)
 

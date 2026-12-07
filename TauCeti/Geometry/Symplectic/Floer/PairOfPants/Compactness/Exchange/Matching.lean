@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Matching
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Exchange.OutputBreaking
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 
 /-!
 # Matching the levels along the output end of the input-exchange family with its end orbits
@@ -72,7 +73,6 @@ open scoped ENNReal Manifold
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
 open Floer
-open TauCeti.Complex (realChart_ofReal_add_one_mul)
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
@@ -144,12 +144,10 @@ theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_endChart_inf_exchange
     (fun k ↦ (hk k).2.1) (fun _ ↦ isOpen_thricePuncturedSphereReal) (fun k ↦ (hk k).2.2) hu hfl hR
     ?_ ?_ ?_ hvx
   -- Read in the original coordinates, the readings are `z ↦ uₖ(φ_∞(-z) + (cₖ, 0))`.
-  · simpa only [comp_def, realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf,
-      neg_one_smul, positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using hE
-  · simpa only [realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf,
-      neg_one_smul] using hv
-  · simpa only [realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf,
-      neg_one_smul] using hg
+  · simpa only [comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf,
+      positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using hE
+  · simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf] using hv
+  · simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf] using hg
 
 /-- **The limit along the output end of the input-exchange family ends at the start of the first
 level.** Under the hypotheses of
@@ -203,12 +201,10 @@ theorem tendstoUniformlyOn_endChart_inf_exchange_of_tendstoUniformlyOn_atBot
     (fun k ↦ (hk k).2.1) (fun _ ↦ isOpen_thricePuncturedSphereReal) (fun k ↦ (hk k).2.2) hu hfl
     hR ?_ ?_ ?_ hgx
   -- Read in the original coordinates, the readings are `z ↦ uₖ(φ_∞(-z) + (cₖ, 0))`.
-  · simpa only [comp_def, realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf,
-      neg_one_smul, positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using hE
-  · simpa only [realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf,
-      neg_one_smul] using hv
-  · simpa only [realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf,
-      neg_one_smul] using hg
+  · simpa only [comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf,
+      positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using hE
+  · simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf] using hv
+  · simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf] using hg
 
 /-- **The last level along the output end of the input-exchange family ends at the end orbit of the
 solutions.** Under the hypotheses on the data of
@@ -264,12 +260,10 @@ theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_endChart_inf_excha
     (fun k ↦ (hk k).2.1) (fun _ ↦ isOpen_thricePuncturedSphereReal) (fun k ↦ (hk k).2.2) hu hfl
     ?_ hR ?_ ?_
   -- Read in the original coordinates, the readings are `z ↦ uₖ(φ_∞(-z) + (cₖ, 0))`.
-  · simpa only [realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf,
-      neg_one_smul] using hux
-  · simpa only [comp_def, realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf,
-      neg_one_smul, positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using hE
-  · simpa only [realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf,
-      neg_one_smul] using hg
+  · simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf] using hux
+  · simpa only [comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf,
+      positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using hE
+  · simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf] using hg
 
 /-- **Without breaking along the output end of the input-exchange family, the limit keeps the end
 orbit.** Under the hypotheses on the data of
@@ -323,11 +317,9 @@ theorem tendstoUniformlyOn_endChart_inf_exchange_of_forall_tendstoUniformlyOn
     (fun k ↦ (hk k).2.1) (fun _ ↦ isOpen_thricePuncturedSphereReal) (fun k ↦ (hk k).2.2) hu hfl
     ?_ ?_ ?_
   -- Read in the original coordinates, the readings are `z ↦ uₖ(φ_∞(-z) + (cₖ, 0))`.
-  · simpa only [realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf,
-      neg_one_smul] using hux
-  · simpa only [comp_def, realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf,
-      neg_one_smul, positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using hE
-  · simpa only [realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf,
-      neg_one_smul] using hv
+  · simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf] using hux
+  · simpa only [comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf,
+      positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using hE
+  · simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf] using hv
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
