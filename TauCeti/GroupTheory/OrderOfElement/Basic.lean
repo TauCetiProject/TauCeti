@@ -411,17 +411,6 @@ theorem exists_forall_pow_ne_of_not_isOfFinOrder {G : Type*} [LeftCancelMonoid G
     (injective_pow_iff_not_isOfFinOrder.2 hH).tendsto_cofinite.eventually
       (Filter.eventually_cofinite_ne a))
 
-/-- Integer exponents in `[0, orderOf x)` give distinct powers of `x`. This is Mathlib's
-`pow_injOn_Iio_orderOf` for integer exponents. -/
-@[to_additive /-- Integer coefficients in `[0, addOrderOf x)` give distinct multiples of `x`.
-This is Mathlib's `nsmul_injOn_Iio_addOrderOf` for integer coefficients. -/]
-theorem zpow_injOn_Ico_orderOf {G : Type*} [Group G] (x : G) :
-    (Set.Ico 0 (orderOf x : ℤ)).InjOn (x ^ ·) := by
-  intro s hs t ht heq
-  rw [Set.mem_Ico] at hs ht
-  exact (sub_eq_zero.mp (Int.eq_zero_of_abs_lt_dvd (zpow_eq_zpow_iff_modEq.mp heq).dvd
-    (by rw [abs_lt]; omega))).symm
-
 /-- Two integer powers of `x` whose exponents differ by less than `orderOf x` agree exactly when
 the exponents agree. -/
 @[to_additive /-- Two integer multiples of `x` whose coefficients differ by less than
@@ -432,6 +421,16 @@ theorem zpow_eq_zpow_iff_of_natAbs_sub_lt_orderOf {G : Type*} [Group G] {x : G} 
   -- `orderOf x` divides `j - i`, which is shorter than `orderOf x`
   exact (sub_eq_zero.mp (Int.eq_zero_of_abs_lt_dvd (zpow_eq_zpow_iff_modEq.mp heq).dvd
     (by rw [Int.abs_eq_natAbs]; omega))).symm
+
+/-- Integer exponents in `[0, orderOf x)` give distinct powers of `x`. This is Mathlib's
+`pow_injOn_Iio_orderOf` for integer exponents. -/
+@[to_additive /-- Integer coefficients in `[0, addOrderOf x)` give distinct multiples of `x`.
+This is Mathlib's `nsmul_injOn_Iio_addOrderOf` for integer coefficients. -/]
+theorem zpow_injOn_Ico_orderOf {G : Type*} [Group G] (x : G) :
+    (Set.Ico 0 (orderOf x : ℤ)).InjOn (x ^ ·) := by
+  intro s hs t ht heq
+  rw [Set.mem_Ico] at hs ht
+  exact (zpow_eq_zpow_iff_of_natAbs_sub_lt_orderOf (by omega)).mp heq
 
 /-- For a prime `p`, if `p ^ 2` does not divide the order of a group, then a normal subgroup
 whose order is divisible by `p` contains every element whose `p`-th power is `1`. -/
