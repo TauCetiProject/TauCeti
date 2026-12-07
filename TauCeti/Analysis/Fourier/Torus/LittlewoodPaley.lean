@@ -77,8 +77,8 @@ probability measures on the circle factors.
 * `TauCeti.UnitAddTorus.littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero_of_mul_eq_zero`:
   blocks whose pieces have disjoint supports compose to zero, so
   `TauCeti.UnitAddTorus.exists_littlewoodPaleyBlock_comp_eq_zero`: almost orthogonality, and
-  `TauCeti.UnitAddTorus.littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero`: with width two
-  between the blocks of `φ` and `φ'` when `φ.rOut ≤ 2 φ'.rIn`;
+  `TauCeti.UnitAddTorus.littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero_of_le_two_mul`:
+  with width two between the blocks of `φ` and `φ'` when `φ.rOut ≤ 2 φ'.rIn`;
   `littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero_of_add_two_le_or_add_two_le`: the
   single-family form `Δⱼ Δₖ = 0` for `|j - k| ≥ 2` when `φ.rOut ≤ 2 φ.rIn`.
 * `TauCeti.UnitAddTorus.sum_littlewoodPaleyBlock_littlewoodPaleyBlock`: the blocks of nearby index
@@ -291,7 +291,7 @@ theorem exists_littlewoodPaleyBlock_comp_eq_zero (φ' : ContDiffBump (0 : Euclid
 
 /-- **Almost orthogonality with width two.** If `φ.rOut ≤ 2 φ'.rIn`, then `Δⱼ Δ'ₖ = Δ'ₖ Δⱼ = 0`
 whenever `j + 2 ≤ k`, where `Δⱼ` are the blocks of `φ` and `Δ'ₖ` those of `φ'`. -/
-theorem littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero
+theorem littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero_of_le_two_mul
     (φ' : ContDiffBump (0 : EuclideanSpace ℝ d)) (h : φ.rOut ≤ 2 * φ'.rIn) {j k : ℕ}
     (hjk : j + 2 ≤ k) :
     littlewoodPaleyBlock φ j ∘L littlewoodPaleyBlock φ' k = 0 ∧

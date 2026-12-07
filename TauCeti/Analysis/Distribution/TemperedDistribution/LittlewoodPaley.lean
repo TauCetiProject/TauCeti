@@ -121,9 +121,9 @@ blocks `Δⱼ u`.
   whose terms have `Δₖ uⱼ = 0` unless `k - L ≤ j < k + L` is the finite sum over that window.
 * `TemperedDistribution.littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero_of_mul_eq_zero`:
   blocks whose pieces have disjoint supports compose to zero.
-* `TemperedDistribution.littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero`: almost
-  orthogonality with width two between the blocks of `φ` and `φ'` when `φ.rOut ≤ 2 φ'.rIn`, and,
-  when `φ.rOut ≤ 2 φ.rIn`,
+* `TemperedDistribution.littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero_of_le_two_mul`:
+  almost orthogonality with width two between the blocks of `φ` and `φ'` when
+  `φ.rOut ≤ 2 φ'.rIn`, and, when `φ.rOut ≤ 2 φ.rIn`,
   `littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero_of_add_two_le_or_add_two_le` and
   `TemperedDistribution.sum_Icc_littlewoodPaleyBlock_compL_littlewoodPaleyBlock`: `Δⱼ Δₖ = 0` for
   `|j - k| ≥ 2`, and the three neighbouring blocks reproducing `Δⱼ`.
@@ -533,8 +533,8 @@ theorem exists_littlewoodPaleyBlock_compL_eq_zero (φ' : ContDiffBump (0 : E)) :
 
 /-- **Almost orthogonality with width two.** If `φ.rOut ≤ 2 φ'.rIn`, then `Δⱼ Δ'ₖ = Δ'ₖ Δⱼ = 0`
 whenever `j + 2 ≤ k`, where `Δ` and `Δ'` are the blocks built from `φ` and `φ'`. -/
-theorem littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero (φ' : ContDiffBump (0 : E))
-    (h : φ.rOut ≤ 2 * φ'.rIn) {j k : ℕ} (hjk : j + 2 ≤ k) :
+theorem littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero_of_le_two_mul
+    (φ' : ContDiffBump (0 : E)) (h : φ.rOut ≤ 2 * φ'.rIn) {j k : ℕ} (hjk : j + 2 ≤ k) :
     littlewoodPaleyBlock F φ j ∘L littlewoodPaleyBlock F φ' k = 0 ∧
       littlewoodPaleyBlock F φ' k ∘L littlewoodPaleyBlock F φ j = 0 :=
   littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero_of_mul_eq_zero φ φ'
