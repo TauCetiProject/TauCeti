@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 import TauCeti.ConsumerTheoryDuality.Shephard
+import TauCeti.Topology.Order.Pi
 
 /-!
 # The Slutsky matrix, the Slutsky equation and the properties of the matrix
@@ -214,7 +215,7 @@ theorem isSymm_slutskyMatrix (hu : UpperSemicontinuousOn u (Ici 0)) (hp : ∀ i,
   have hf : ∀ᶠ q in 𝓝 p, HasFDerivAt (fun q => expenditure u q ū)
       (∑ i, x q (expenditure u q ū) i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i)
       q := by
-    filter_upwards [hh, eventually_forall_pos_nhds hp] with q hq hqpos
+    filter_upwards [hh, eventually_forall_gt_nhds hp] with q hq hqpos
     exact hasFDerivAt_expenditure hu hqpos hq
   -- ... whose derivative at `p` is the Slutsky matrix, by the Slutsky equation.
   have hD := hasFDerivAt_slutskyMatrix_of_hicksianDemand_eq_singleton hu hp hh.self_of_nhds hd
@@ -300,7 +301,7 @@ theorem slutskyMatrix_isSymm_negSemidef (hu : ContinuousOn u (Ici 0))
     (slutskyMatrix x p (expenditure u p ū)).IsSymm ∧
       (∀ w, w ⬝ᵥ (slutskyMatrix x p (expenditure u p ū) *ᵥ w) ≤ 0) ∧
       slutskyMatrix x p (expenditure u p ū) *ᵥ p = 0 := by
-  have hpos := eventually_forall_pos_nhds hp
+  have hpos := eventually_forall_gt_nhds hp
   -- The Slutsky matrix `0` has the three properties.
   have hzero : slutskyMatrix x p (expenditure u p ū) = 0 →
       (slutskyMatrix x p (expenditure u p ū)).IsSymm ∧
