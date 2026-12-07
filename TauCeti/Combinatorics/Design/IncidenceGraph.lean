@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Design.Basic
+public import TauCeti.Combinatorics.Design.Determinant
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 public import TauCeti.Data.Matrix.SupportGraph
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
@@ -36,8 +36,6 @@ has spectrum `k¹ (-k)¹ (√(k - ℓ))^(v - 1) (-√(k - ℓ))^(v - 1)`.
   incidence matrix over any nontrivial coefficients.
 * `TauCeti.Design.isBipartite_incidenceGraph`: the incidence graph is bipartite.
 * `TauCeti.Design.adjMatrix_incidenceGraph`: its adjacency matrix is `[[0, N], [Nᵀ, 0]]`.
-* `TauCeti.Design.IsTwoDesign.charpoly_incMatrix_mul_transpose`: the characteristic polynomial
-  `(X - r k) (X - (r - ℓ))^(v - 1)` of `N Nᵀ` for a `2`-design.
 * `TauCeti.Design.IsSymmetricDesign.charpoly_adjMatrix_incidenceGraph`: the characteristic
   polynomial `(X² - k²) (X² - (k - ℓ))^(v - 1)` of the incidence graph of a symmetric design,
   over any commutative ring.
@@ -123,34 +121,6 @@ theorem adjMatrix_incidenceGraph [DecidableRel inc] (R : Type*) [Zero R] [One R]
   ext (p | l) (q | m) <;> simp [SimpleGraph.adjMatrix_apply]
 
 /-! ### Characteristic polynomials -/
-
-/-- **The characteristic polynomial of `N Nᵀ`** for a `2`-`(v, k, ℓ)` design with replication
-number `r`: by the Gram identity `N Nᵀ = (r - ℓ) I + ℓ J` it is `(X - r k) (X - (r - ℓ))^(v - 1)`,
-over any commutative ring. -/
-theorem IsTwoDesign.charpoly_incMatrix_mul_transpose [Fintype P] [Fintype L] [DecidableEq P]
-    [DecidableRel inc] {R : Type*} [CommRing R] (h : IsTwoDesign inc v k ℓ) :
-    (incMatrix R inc * (incMatrix R inc)ᵀ).charpoly =
-      (X - C ((replication v k ℓ * k : ℕ) : R)) *
-        (X - C ((replication v k ℓ : R) - ℓ)) ^ (v - 1) := by
-  obtain ⟨v, rfl⟩ : ∃ v', v = v' + 1 := ⟨v - 1, by have := h.lt_card; omega⟩
-  obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by have := h.two_le; omega⟩
-  set r := replication (v + 1) (k + 1) ℓ
-  have hv : Fintype.card P = v + 1 := by rw [← Nat.card_eq_fintype_card, h.card_points]
-  have hrk : ((r * (k + 1) : ℕ) : R) = (r : R) - ℓ + (v + 1 : ℕ) * ℓ := by
-    have h' := h.replication_mul_sub_one
-    simp only [add_tsub_cancel_right] at h'
-    rw [Nat.mul_add_one, h']
-    push_cast
-    ring
-  have hM : incMatrix R inc * (incMatrix R inc)ᵀ =
-      vecMulVec (fun _ ↦ (ℓ : R)) 1 - scalar P (-((r : R) - ℓ)) := by
-    rw [h.incMatrix_mul_transpose]
-    ext p q
-    by_cases hpq : p = q <;> simp [hpq, add_comm, r]
-  have hdot : (fun _ : P ↦ (ℓ : R)) ⬝ᵥ 1 = (v + 1 : ℕ) * ℓ := by simp [dotProduct_one, hv]
-  rw [hM, charpoly_sub_scalar, charpoly_vecMulVec, hv, hrk, hdot]
-  simp [smul_eq_C_mul]
-  ring
 
 /-- **The characteristic polynomial of the incidence graph** of a symmetric `2`-`(v, k, ℓ)` design
 is `(X² - k²) (X² - (k - ℓ))^(v - 1)`, over any commutative ring. -/
