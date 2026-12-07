@@ -36,9 +36,9 @@ theorem derivedLength_le_compositionLength (G : Type u) [Group G] [Finite G] :
   | ind n ih =>
     intro H _ _ hcard
     by_cases hsolv : Group.IsSolvable H
-    · letI := hsolv
+    · let := hsolv
       by_cases htriv : Subsingleton H
-      · letI := htriv
+      · let := htriv
         exact derivedLength_le_of_derivedSeries_eq_bot
           (Subsingleton.elim _ _ : Subgroup.derivedSeries H (compositionLength H) = ⊥)
       have : Nontrivial H := not_subsingleton_iff_nontrivial.mp htriv
