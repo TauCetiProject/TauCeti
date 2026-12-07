@@ -282,7 +282,7 @@ theorem twistedLeftAct_stasheff (hβ : dA β + β * β = 0) {U : Set A} (hβU : 
       ungradedStasheffDiff (Mm.twistedLeftAct β) dB i b m +
       ungradedStasheffMul (Mm.twistedLeftAct β) i b m = 0 := by
   -- One bound `K` serves for all numbers of left inputs up to `i`.
-  obtain ⟨K, hv⟩ := exists_forall_le_eq_zero Mm.act hU i
+  obtain ⟨K, hv⟩ := exists_forall_le_forall_ge_act_apply_eq_zero Mm.act hU i
   have hc (p : ℕ) (hp : p ≤ i) (n : ℕ) (hn : K ≤ n) (b' : Fin p → B) :
       Mm.act p n b' (fun _ => β) = 0 :=
     hv p hp n hn b' _ fun _ => hβU
@@ -519,9 +519,9 @@ private theorem exists_forall_le_eq_zero₃ {U : Set A}
         Mm'.act p n b u = 0) ∧
       ∀ p ≤ i, ∀ n, K ≤ n → ∀ (b : Fin p → B) (u : Fin n → A), (∀ l, u l ∈ U) →
         F p n b u = 0 := by
-  obtain ⟨K₁, h₁⟩ := exists_forall_le_eq_zero Mm.act hU i
-  obtain ⟨K₂, h₂⟩ := exists_forall_le_eq_zero Mm'.act hU' i
-  obtain ⟨K₃, h₃⟩ := exists_forall_le_eq_zero F hUF i
+  obtain ⟨K₁, h₁⟩ := exists_forall_le_forall_ge_act_apply_eq_zero Mm.act hU i
+  obtain ⟨K₂, h₂⟩ := exists_forall_le_forall_ge_act_apply_eq_zero Mm'.act hU' i
+  obtain ⟨K₃, h₃⟩ := exists_forall_le_forall_ge_act_apply_eq_zero F hUF i
   exact ⟨max K₀ (max K₁ (max K₂ K₃)), le_max_left _ _,
     fun p hp n hn => h₁ p hp n (by omega), fun p hp n hn => h₂ p hp n (by omega),
     fun p hp n hn => h₃ p hp n (by omega)⟩
@@ -644,8 +644,8 @@ theorem twistedLeftMap_comp [CharP R 2] (g : UngradedAInfinityBimoduleHom Mm' Mm
       ∑ p : Fin (i + 1), g.twistedLeftMap β p (fun l => b ⟨l, by omega⟩)
         (f.twistedLeftMap β (i - p) (fun l => b ⟨p + l, by omega⟩) m) := by
   -- One bound `K` serves `f` and `g` for all numbers of left inputs up to `i`.
-  obtain ⟨Kf, hKf⟩ := exists_forall_le_eq_zero f.map hUf i
-  obtain ⟨Kg, hKg⟩ := exists_forall_le_eq_zero g.map hUg i
+  obtain ⟨Kf, hKf⟩ := exists_forall_le_forall_ge_act_apply_eq_zero f.map hUf i
+  obtain ⟨Kg, hKg⟩ := exists_forall_le_forall_ge_act_apply_eq_zero g.map hUg i
   have hf (p : ℕ) (hp : p ≤ i) (n : ℕ) (hn : max Kf Kg ≤ n) (b' : Fin p → B) :
       f.map p n b' (fun _ => β) = 0 :=
     hKf p hp n (le_of_max_le_left hn) b' _ fun _ => hβU

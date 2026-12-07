@@ -221,7 +221,7 @@ end Stasheff
 /-- A bound for the number of right inputs from `U` from which a family vanishes, uniform in the
 number `p ≤ i` of left inputs: the specialization of Mathlib's `Set.Finite.eventually_all` to
 `Filter.atTop` and the finitely many `p ≤ i`. -/
-theorem exists_forall_le_eq_zero {P Q : Type*} [AddCommGroup P] [Module R P]
+theorem exists_forall_le_forall_ge_act_apply_eq_zero {P Q : Type*} [AddCommGroup P] [Module R P]
     [AddCommGroup Q] [Module R Q]
     (act : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
       (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (P →ₗ[R] Q))) {U : Set A}

@@ -1021,8 +1021,8 @@ theorem exists_comp_map_apply_eq_zero [CharP R 2] {U : Set A}
     (i : ℕ) : ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (u : Fin n → A), (∀ l, u l ∈ U) →
       (g.comp f).map i n b u = 0 := by
   -- One bound serves all numbers `p ≤ i` of left inputs, for `f` and for `g`.
-  obtain ⟨K, hK⟩ := exists_forall_le_eq_zero f.map hf i
-  obtain ⟨K', hK'⟩ := exists_forall_le_eq_zero g.map hg i
+  obtain ⟨K, hK⟩ := exists_forall_le_forall_ge_act_apply_eq_zero f.map hf i
+  obtain ⟨K', hK'⟩ := exists_forall_le_forall_ge_act_apply_eq_zero g.map hg i
   exact ⟨K + K', fun n hn => comp_map_apply_eq_zero g f hK hK' hn⟩
 
 /-- If, for each number of left inputs, the components of `f` and of `g` vanish from some number
