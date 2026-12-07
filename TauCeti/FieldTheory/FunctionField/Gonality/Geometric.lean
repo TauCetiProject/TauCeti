@@ -26,8 +26,6 @@ over `ℝ` and one over `ℂ`.
 
 ## Main results
 
-* `TauCeti.gonality_eq_of_ringEquiv`: a ring isomorphism `F₁ ≃+* F₂` matching the constant
-  fields along a ring isomorphism `k₁ ≃+* k₂` preserves the gonality.
 * `TauCeti.gonality_le_gonality_of_constantCompositum_eq_top`: extending the constants does not
   increase the gonality.
 * `TauCeti.gonality_eq_gonality_of_algEquiv`: constant field extensions by `k`-isomorphic
@@ -48,24 +46,6 @@ open scoped IntermediateField TensorProduct
 
 namespace TauCeti
 
-/-- **Gonality is invariant under semilinear isomorphisms**: if `τ : F₁ ≃+* F₂` carries the
-constant field `k₁` onto `k₂` along a ring isomorphism `σ : k₁ ≃+* k₂`, then
-`gonality k₁ F₁ = gonality k₂ F₂`. Unlike `AlgEquiv.gonality_eq`, the two fields need not be
-algebras over a common base; this is the gonality analogue of `TauCeti.genus_eq_of_ringEquiv`. -/
-theorem gonality_eq_of_ringEquiv {k₁ k₂ F₁ F₂ : Type*} [Field k₁] [Field k₂] [Field F₁]
-    [Field F₂] [Algebra k₁ F₁] [Algebra k₂ F₂] (σ : k₁ ≃+* k₂) (τ : F₁ ≃+* F₂)
-    (h : ∀ c, τ (algebraMap k₁ F₁ c) = algebraMap k₂ F₂ (σ c)) :
-    gonality k₁ F₁ = gonality k₂ F₂ := by
-  -- Make `k₂` and `F₂` algebras over `k₁` through `σ`; then `τ` is a `k₁`-algebra isomorphism and
-  -- `k₂ / k₁` has degree one.
-  let : Algebra k₁ k₂ := σ.toRingHom.toAlgebra
-  let : Algebra k₁ F₂ := ((algebraMap k₂ F₂).comp σ.toRingHom).toAlgebra
-  have : IsScalarTower k₁ k₂ F₂ := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  let σ' : k₁ ≃ₐ[k₁] k₂ := AlgEquiv.ofCommutes σ fun _ ↦ rfl
-  have : Module.Finite k₁ k₂ := .equiv σ'.toLinearEquiv
-  rw [(AlgEquiv.ofCommutes τ h).gonality_eq, gonality_eq_finrank_mul_gonality (K := k₂),
-    ← σ'.toLinearEquiv.finrank_eq, Module.finrank_self, one_mul]
-
 section Compositum
 
 variable {k k' F F' : Type*}
@@ -84,12 +64,8 @@ theorem gonality_le_gonality_of_constantCompositum_eq_top (hF : IsFunctionField 
   have : FiniteDimensional k'⟮algebraMap F F' x⟯ F' :=
     finiteDimensional_adjoin_simple_of_constantCompositum_eq_top (k := k) h x
   -- An element algebraic over `k'` would make `F'`, which is finite over it, algebraic over `k'`.
-  have hx' : Transcendental k' (algebraMap F F' x) := by
-    obtain ⟨y, hy⟩ := hF'.exists_transcendental
-    intro halg
-    have : Algebra.IsAlgebraic k' k'⟮algebraMap F F' x⟯ :=
-      IntermediateField.isAlgebraic_adjoin_simple halg.isIntegral
-    exact hy (Algebra.IsAlgebraic.trans k' k'⟮algebraMap F F' x⟯ F' |>.isAlgebraic y)
+  have : Algebra.Transcendental k' F' := Algebra.transcendental_def.2 hF'.exists_transcendental
+  have hx' : Transcendental k' (algebraMap F F' x) := transcendental_of_isAlgebraic_adjoin
   rw [← hrank]
   exact (gonality_le_finrank_adjoin hx').trans
     (finrank_over_adjoin_simple_le_of_constantCompositum_eq_top (k := k) h x)
