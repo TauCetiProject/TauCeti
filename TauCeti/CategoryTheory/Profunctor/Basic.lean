@@ -151,6 +151,7 @@ lemma whiskerLeft₂CompIso_hom_naturality {P Q : Profunctor.{w} E F'} (α : P �
   rfl
 
 /-- Restricting a profunctor along identity functors gives back the same profunctor. -/
+@[simp]
 theorem whiskerLeft₂_id {C D : Type*} [Category* C] [Category* D] (P : Profunctor.{w} C D) :
     P.whiskerLeft₂ (𝟭 C) (𝟭 D) = P := by
   refine Functor.ext (fun X => Functor.ext (fun Y => rfl) fun Y Y' g => ?_)
@@ -295,11 +296,13 @@ namespace CategoryTheory.Functor
 open Profunctor
 
 /-- The covariant profunctor of the identity functor is the identity profunctor. -/
+@[simp]
 theorem toProfunctor_id (C : Type*) [Category.{v} C] :
     (𝟭 C).toProfunctor = Profunctor.id :=
   whiskerLeft₂_id (Profunctor.id (C := C))
 
 /-- The contravariant profunctor of the identity functor is the identity profunctor. -/
+@[simp]
 theorem toProfunctorRev_id (C : Type*) [Category.{v} C] :
     (𝟭 C).toProfunctorRev = Profunctor.id :=
   whiskerLeft₂_id (Profunctor.id (C := C))

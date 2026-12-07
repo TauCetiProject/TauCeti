@@ -677,22 +677,8 @@ def looseHomIsoCat (C D : ProfDbl.{u}) :
 /-- A profunctor transformation is invertible exactly when its globular cell is invertible. -/
 @[simp]
 theorem isIso_globularOfNatTrans_iff {C D : ProfDbl.{u}} {P Q : Profunctor.{u} C D} (φ : P ⟶ Q) :
-    @IsIso (LooseHom C D) _ P Q (globularOfNatTrans φ) ↔ IsIso φ := by
-  constructor
-  · rintro ⟨⟨ψ, h1, h2⟩⟩
-    refine ⟨⟨natTransOfGlobular ψ, ?_, ?_⟩⟩
-    · erw [LooseHom.comp_def, LooseHom.id_def] at h1
-      have h1' := congrArg natTransOfGlobular h1
-      simpa [← vcomp_eq, ← cellId_eq, natTransOfGlobular_vcomp,
-        natTransOfGlobular_globularOfNatTrans, natTransOfGlobular_id] using h1'
-    · erw [LooseHom.comp_def, LooseHom.id_def] at h2
-      have h2' := congrArg natTransOfGlobular h2
-      simpa [← vcomp_eq, ← cellId_eq, natTransOfGlobular_vcomp,
-        natTransOfGlobular_globularOfNatTrans, natTransOfGlobular_id] using h2'
-  · rintro ⟨⟨ψ, h1, h2⟩⟩
-    refine ⟨⟨globularOfNatTrans ψ, ?_, ?_⟩⟩
-    · erw [LooseHom.comp_def, LooseHom.id_def, globularOfNatTrans_comp, h1, globularOfNatTrans_id]
-    · erw [LooseHom.comp_def, LooseHom.id_def, globularOfNatTrans_comp, h2, globularOfNatTrans_id]
+    @IsIso (LooseHom C D) _ P Q (globularOfNatTrans φ) ↔ IsIso φ :=
+  isIso_iff_of_reflects_iso φ (looseHomIsoCat C D).inverse
 
 /-- Extracting a profunctor transformation preserves and reflects invertibility. -/
 @[simp]
