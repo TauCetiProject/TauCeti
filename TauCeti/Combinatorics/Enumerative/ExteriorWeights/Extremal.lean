@@ -24,7 +24,8 @@ If the multiplicities of the `k`th exterior power form a shifted Eulerian row of
 weights of `k`-subsets are the two ends `s` and `s + n - 1` of the row. Subtracting the two
 extremal sums gives the width equation
 `∑_{w a < v} (v - w a) + ∑_{v' < w a} (w a - v') + k (v' - v) = n - 1`,
-in which every summand is nonnegative, and `v ≤ v'` once `2 k ≤ m`. In terms of the weight
+in which both sums are nonnegative, and so is `k (v' - v)` once `2 k ≤ m`, since then
+`v ≤ v'`. In terms of the weight
 histogram `h`, the two sums are `∑_{i < v} (v - i) h(i)` and `∑_{i > v'} (i - v') h(i)`. This
 equation bounds the shape of the histogram in the classification of exterior powers with
 Eulerian multiplicities.
@@ -36,9 +37,12 @@ Eulerian multiplicities.
 * `TauCeti.weightHistogram_eq_of_forall_sum_le`: subsets of least total weight and equal size
   have the same histogram; `TauCeti.weightHistogram_eq_of_forall_sum_le'` is the version for
   greatest total weight.
-* `TauCeti.le_of_isGreatest_of_isLeast`: if `2 k ≤ m`, the heaviest weight `v` of a lightest
-  `k`-subset is at most the lightest weight `v'` of a heaviest one; this needs only that the two
-  subsets have at most `m` elements together.
+* `TauCeti.weightHistogram_eq_card_weightFiber_of_lt` and
+  `TauCeti.weightHistogram_eq_zero_of_lt`: the histogram of a lightest subset is full below its
+  heaviest weight and zero above it; the primed versions are the duals for heaviest subsets.
+* `TauCeti.le_of_forall_sum_le_of_isGreatest_of_isLeast`: if `2 k ≤ m`, the heaviest weight
+  `v` of a lightest `k`-subset is at most the lightest weight `v'` of a heaviest one; this needs
+  only that the two subsets have at most `m` elements together.
 * `TauCeti.hasEulerianExteriorWeights.width_eq`: the width equation.
 
 ## References
@@ -157,10 +161,52 @@ theorem weightHistogram_eq_of_forall_sum_le' (hcard : T.card = S.card)
   exact le_antisymm (weight_le_of_forall_sum_le' hS hb.1 ha.2)
     (weight_le_of_forall_sum_le' hT ha.1 hb.2)
 
+/-- A subset of least total weight among those of its size fills every weight `j` below one of
+its member weights `v`: its histogram at `j` is the whole fiber of `j`. -/
+theorem weightHistogram_eq_card_weightFiber_of_lt
+    (hS : ∀ T : Finset (Fin m), T.card = S.card → ∑ a ∈ S, w a ≤ ∑ a ∈ T, w a)
+    {v : ℤ} (hv : v ∈ w '' S) {j : weightSupport w} (hj : j.val < v) :
+    (weightHistogram w S j : ℕ) = (weightFiber w j).card := by
+  obtain ⟨i, hi, rfl⟩ := hv
+  rw [weightHistogram_apply, weightFiber_def]
+  congr 1
+  ext a
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, and_iff_right_iff_imp]
+  exact fun ha => mem_of_weight_lt_of_forall_sum_le hS hi (ha ▸ hj)
+
+/-- A subset whose weights are at most `v` has zero histogram at every weight above `v`. -/
+theorem weightHistogram_eq_zero_of_lt {v : ℤ} (hv : v ∈ upperBounds (w '' S))
+    {j : weightSupport w} (hj : v < j.val) : (weightHistogram w S j : ℕ) = 0 := by
+  rw [weightHistogram_apply, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  intro a ha haj
+  have := hv (Set.mem_image_of_mem w ha)
+  omega
+
+/-- A subset of greatest total weight among those of its size fills every weight `j` above one
+of its member weights `v'`: its histogram at `j` is the whole fiber of `j`. -/
+theorem weightHistogram_eq_card_weightFiber_of_lt'
+    (hT : ∀ S : Finset (Fin m), S.card = T.card → ∑ a ∈ S, w a ≤ ∑ a ∈ T, w a)
+    {v' : ℤ} (hv' : v' ∈ w '' T) {j : weightSupport w} (hj : v' < j.val) :
+    (weightHistogram w T j : ℕ) = (weightFiber w j).card := by
+  obtain ⟨i, hi, rfl⟩ := hv'
+  rw [weightHistogram_apply, weightFiber_def]
+  congr 1
+  ext a
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, and_iff_right_iff_imp]
+  exact fun ha => mem_of_weight_lt_of_forall_sum_le' hT hi (ha ▸ hj)
+
+/-- A subset whose weights are at least `v'` has zero histogram at every weight below `v'`. -/
+theorem weightHistogram_eq_zero_of_lt' {v' : ℤ} (hv' : v' ∈ lowerBounds (w '' T))
+    {j : weightSupport w} (hj : j.val < v') : (weightHistogram w T j : ℕ) = 0 := by
+  rw [weightHistogram_apply, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  intro a ha haj
+  have := hv' (Set.mem_image_of_mem w ha)
+  omega
+
 /-- If `S` and `T` have at most `m` elements together, the heaviest weight `v` of a subset `S`
 of least total weight is at most the lightest weight `v'` of a subset `T` of greatest total
 weight. For `k`-subsets the size condition is `2 k ≤ m`. -/
-theorem le_of_isGreatest_of_isLeast (hcard : S.card + T.card ≤ m)
+theorem le_of_forall_sum_le_of_isGreatest_of_isLeast (hcard : S.card + T.card ≤ m)
     (hS : ∀ U : Finset (Fin m), U.card = S.card → ∑ a ∈ S, w a ≤ ∑ a ∈ U, w a)
     (hT : ∀ U : Finset (Fin m), U.card = T.card → ∑ a ∈ U, w a ≤ ∑ a ∈ T, w a)
     {v v' : ℤ} (hv : IsGreatest (w '' S) v) (hv' : IsLeast (w '' T) v') : v ≤ v' := by
@@ -269,7 +315,7 @@ theorem le_of_isGreatest_of_isLeast (h : hasEulerianExteriorWeights w k n d s)
     (hk : 2 * k ≤ m) (hS : S.card = k) (hSs : ∑ a ∈ S, w a = s) (hT : T.card = k)
     (hTs : ∑ a ∈ T, w a = s + n - 1) {v v' : ℤ} (hv : IsGreatest (w '' S) v)
     (hv' : IsLeast (w '' T) v') : v ≤ v' :=
-  TauCeti.le_of_isGreatest_of_isLeast (by omega) (h.forall_sum_le_of_sum_eq hS hSs)
+  le_of_forall_sum_le_of_isGreatest_of_isLeast (by omega) (h.forall_sum_le_of_sum_eq hS hSs)
     (h.forall_sum_le_of_sum_eq' hT hTs) hv hv'
 
 end hasEulerianExteriorWeights
