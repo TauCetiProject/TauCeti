@@ -316,7 +316,6 @@ theorem representedImplicitTwoFunctor_generatorPseudofunctor_comp_generatorEvalu
 
 /-- Strict two-sided inverse strict `2`-functors induce a represented implicit `2`-isomorphism
 between the canonical globular path presentations. -/
-@[expose]
 def representedImplicitTwoIso (F : StrictPseudofunctor B C) (G : StrictPseudofunctor C B)
     (hFG : F.comp G = StrictPseudofunctor.id B)
     (hGF : G.comp F = StrictPseudofunctor.id C) :
