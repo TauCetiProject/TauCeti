@@ -73,6 +73,8 @@ after their stronger level-preserving notion of non-ambient isotopy (Definition 
   isotopy and of its inverse undo each other on both sides.
 * `TauCeti.AmbientIsotopy.symm_apply_eq_self_iff`: the inverse ambient isotopy fixes exactly
   the points the original fixes at the same time.
+* `TauCeti.AmbientIsotopy.mem_iff_of_forall_notMem`: a motion fixing the complement of
+  `K ⊆ W` preserves membership in `W` at every time, supplying the native restriction API.
 * `TauCeti.AmbientIsotopy.mapsTo_final_of_forall_notMem`: an ambient isotopy fixing everything
   outside `K ⊆ W` at all times maps `W` into itself at the final time.
 * `TauCeti.Isotopy.isHomeomorph_totalMap_of_compactSpace`: the level-preserving total map of an
@@ -401,14 +403,28 @@ the inverse final map. -/
 theorem final_symm_final (y : Y) : Φ.final (Φ.symm.final y) = y := by
   simp only [final_apply, apply_symm_apply_slice]
 
+/-- An ambient isotopy fixing everything outside `K ⊆ W` preserves membership in `W` at
+all times, in both directions. No openness, closedness or compactness is required. -/
+theorem mem_iff_of_forall_notMem {Φ : AmbientIsotopy Y} {K W : Set Y} (hKW : K ⊆ W)
+    (hΦK : ∀ t x, x ∉ K → Φ.toContinuousMap (t, x) = x) (t : I) (x : Y) :
+    Φ.toContinuousMap (t, x) ∈ W ↔ x ∈ W := by
+  have hfix : Set.EqOn (fun y => Φ.toContinuousMap (t, y)) id Wᶜ := fun y hy =>
+    hΦK t y fun hyK => hy (hKW hyK)
+  have hmaps : Set.MapsTo (fun y => Φ.toContinuousMap (t, y)) W W := by
+    simpa only [compl_compl] using
+      ((Set.surjOn_id Wᶜ).congr hfix.symm).mapsTo_compl (Φ.isHomeomorph_apply t).injective
+  constructor
+  · intro hx
+    by_contra hnot
+    exact hnot ((hΦK t x fun hxK => hnot (hKW hxK)) ▸ hx)
+  · exact fun hx => hmaps hx
+
 /-- An ambient isotopy fixing every point outside `K ⊆ W` at all times maps `W` into itself at
 the final time. -/
 theorem mapsTo_final_of_forall_notMem {Φ : AmbientIsotopy Y} {K W : Set Y} (hKW : K ⊆ W)
     (hΦK : ∀ t x, x ∉ K → Φ.toContinuousMap (t, x) = x) : Set.MapsTo Φ.final W W := by
-  have hfix : Set.EqOn Φ.final id Wᶜ := fun x hx ↦ by
-    simpa only [final_apply, id_eq] using hΦK 1 x fun hxK ↦ hx (hKW hxK)
-  simpa only [compl_compl] using
-    ((Set.surjOn_id Wᶜ).congr hfix.symm).mapsTo_compl Φ.isHomeomorph_final.injective
+  intro x hx
+  simpa only [final_apply] using (mem_iff_of_forall_notMem hKW hΦK 1 x).mpr hx
 
 /-- Every time slice of the inverse ambient isotopy is the inverse of the corresponding
 time slice. -/
