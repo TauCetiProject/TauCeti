@@ -27,6 +27,11 @@ infrastructure for the fixed subring `σ.eqLocus (RingHom.id R)`:
   `σ.eqLocus (RingHom.id R)` when `σ ^ p = 1` and `∑ i ∈ range p, (σ ^ i) e = 1`.
 * `RingHom.restrictEqLocus`, `RingHom.coe_restrictEqLocus`: restriction of a commuting ring
   endomorphism `ρ` to `θ.eqLocus (RingHom.id R)`.
+* `RingHom.eqLocusEquivOfFactor`, `RingHom.coe_eqLocusEquivOfFactor_apply`,
+  `RingHom.coe_eqLocusEquivOfFactor_symm_apply`, `RingHom.map_eqLocus_eq_of_factor`: whenever two
+  ring homomorphisms `ι : R →+* S` and `ψ : S →+* R` factor endomorphisms `φR = ψ ∘ ι` and
+  `φS = ι ∘ ψ`, `ι` and `ψ` restrict to inverse ring isomorphisms between
+  `φR.eqLocus (RingHom.id R)` and `φS.eqLocus (RingHom.id S)`.
 -/
 
 public section
@@ -111,5 +116,50 @@ theorem coe_restrictEqLocus {R : Type*} [Ring R] (ρ : R →+* R) {θ : R →+* 
     (h_comm : θ.comp ρ = ρ.comp θ) (x : θ.eqLocus (RingHom.id R)) :
     (ρ.restrictEqLocus h_comm x : R) = ρ x :=
   RingHom.coe_restrict_apply _ _ _ _ x
+
+/-- If `ι : R →+* S` and `ψ : S →+* R` factor two ring endomorphisms as `φS = ι.comp ψ` and
+`φR = ψ.comp ι`, then `ι` and `ψ` restrict to inverse ring isomorphisms between the fixed subrings
+`φR.eqLocus (RingHom.id R)` and `φS.eqLocus (RingHom.id S)`. No injectivity hypothesis is needed. -/
+def eqLocusEquivOfFactor {R S : Type*} [Ring R] [Ring S] (ι : R →+* S) (ψ : S →+* R)
+    {φR : R →+* R} {φS : S →+* S} (hιψ : ι.comp ψ = φS) (hψι : ψ.comp ι = φR) :
+    φR.eqLocus (RingHom.id R) ≃+* φS.eqLocus (RingHom.id S) where
+  toFun y := ⟨ι y, by
+    have hy : ψ (ι y) = y := by simpa [← hψι] using y.property
+    simpa [← hιψ] using congrArg ι hy⟩
+  invFun x := ⟨ψ x, by
+    have hx : ι (ψ x) = x := by simpa [← hιψ] using x.property
+    simpa [← hψι] using congrArg ψ hx⟩
+  left_inv y := Subtype.ext (by simpa [← hψι] using y.property)
+  right_inv x := Subtype.ext (by simpa [← hιψ] using x.property)
+  map_mul' _ _ := Subtype.ext (map_mul ι _ _)
+  map_add' _ _ := Subtype.ext (map_add ι _ _)
+
+/-- Coercion of `ι.eqLocusEquivOfFactor ψ hιψ hψι y` to `S` is `ι y`. -/
+@[simp]
+theorem coe_eqLocusEquivOfFactor_apply {R S : Type*} [Ring R] [Ring S] (ι : R →+* S) (ψ : S →+* R)
+    {φR : R →+* R} {φS : S →+* S} (hιψ : ι.comp ψ = φS) (hψι : ψ.comp ι = φR)
+    (y : φR.eqLocus (RingHom.id R)) :
+    (ι.eqLocusEquivOfFactor ψ hιψ hψι y : S) = ι y := by
+  simp [eqLocusEquivOfFactor]
+
+/-- Coercion of `(ι.eqLocusEquivOfFactor ψ hιψ hψι).symm x` to `R` is `ψ x`. -/
+@[simp]
+theorem coe_eqLocusEquivOfFactor_symm_apply {R S : Type*} [Ring R] [Ring S] (ι : R →+* S)
+    (ψ : S →+* R) {φR : R →+* R} {φS : S →+* S} (hιψ : ι.comp ψ = φS) (hψι : ψ.comp ι = φR)
+    (x : φS.eqLocus (RingHom.id S)) :
+    ((ι.eqLocusEquivOfFactor ψ hιψ hψι).symm x : R) = ψ x := by
+  simp [eqLocusEquivOfFactor]
+
+/-- Under `ι.comp ψ = φS` and `ψ.comp ι = φR`, the image of `φR.eqLocus (RingHom.id R)` under `ι`
+equals `φS.eqLocus (RingHom.id S)`. -/
+theorem map_eqLocus_eq_of_factor {R S : Type*} [Ring R] [Ring S] (ι : R →+* S) (ψ : S →+* R)
+    {φR : R →+* R} {φS : S →+* S} (hιψ : ι.comp ψ = φS) (hψι : ψ.comp ι = φR) :
+    (φR.eqLocus (RingHom.id R)).map ι = φS.eqLocus (RingHom.id S) := by
+  ext x
+  refine ⟨?_, fun hx ↦ ?_⟩
+  · rintro ⟨y, hy, rfl⟩
+    exact (ι.eqLocusEquivOfFactor ψ hιψ hψι ⟨y, hy⟩).property
+  · exact ⟨_, ((ι.eqLocusEquivOfFactor ψ hιψ hψι).symm ⟨x, hx⟩).property,
+      congrArg Subtype.val ((ι.eqLocusEquivOfFactor ψ hιψ hψι).apply_symm_apply ⟨x, hx⟩)⟩
 
 end RingHom
