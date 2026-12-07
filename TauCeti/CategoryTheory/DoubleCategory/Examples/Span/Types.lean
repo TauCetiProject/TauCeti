@@ -35,51 +35,24 @@ open PseudoDoubleCategoryStruct
 
 namespace SpanDbl.Types
 
--- The concrete apex must reduce to apply its maps to lifted Booleans.
-/-- The Boolean span `PUnit ← ULift Bool → PUnit` as a loose arrow in `SpanDbl (Type u)`. -/
-@[expose]
-def boolSpan :
-    Loose (⟨PUnit.{u + 1}⟩ : SpanDbl (Type u)) ⟨PUnit.{u + 1}⟩ :=
-  TauCeti.Span.boolSpan.{u}
-
-/-- Globular endomorphisms of `boolSpan` in `SpanDbl (Type u)` are in bijection with
-`Bool → Bool`. -/
-def boolSpanEndEquiv : Globular boolSpan.{u} boolSpan.{u} ≃ (Bool → Bool) :=
-  (FramedHom.globularEquiv _ _).trans TauCeti.Span.boolSpanEndEquiv.{u}
-
-@[simp]
-theorem boolSpanEndEquiv_apply (α : Globular boolSpan.{u} boolSpan.{u}) (b : Bool) :
-    boolSpanEndEquiv.{u} α b = (FramedHom.hom α ⟨b⟩).down := (rfl)
-
-@[simp]
-theorem boolSpanEndEquiv_symm_apply_hom (g : Bool → Bool) :
-    FramedHom.hom (boolSpanEndEquiv.{u}.symm g) = ↾fun x => ⟨g x.down⟩ := (rfl)
-
 /-- `Globular boolSpan boolSpan` is not a subsingleton, witnessing non-flatness of
 `SpanDbl (Type u)`. -/
-theorem not_subsingleton_boolSpan_end : ¬ Subsingleton (Globular boolSpan.{u} boolSpan.{u}) := by
-  intro _
-  have h : (boolSpanEndEquiv.{u}.symm fun _ => true) =
-      (boolSpanEndEquiv.{u}.symm fun _ => false) := Subsingleton.elim _ _
-  exact Bool.noConfusion (congrFun (congrArg boolSpanEndEquiv.{u} h) true)
+theorem not_subsingleton_boolSpan_end :
+    ¬ Subsingleton (Globular (D := SpanDbl (Type u))
+      TauCeti.Span.boolSpan.{u} TauCeti.Span.boolSpan.{u}) :=
+  fun h ↦ TauCeti.Span.not_subsingleton_boolSpan_end
+    ((FramedHom.globularEquiv _ _).subsingleton_congr.mp h)
 
 /-- The globular hom-category `LooseHom ⟨PUnit⟩ ⟨PUnit⟩` in `SpanDbl (Type u)` is not thin. -/
 theorem not_isThin_looseHom_type :
     ¬ Quiver.IsThin (LooseHom (⟨PUnit.{u + 1}⟩ : SpanDbl (Type u)) ⟨PUnit.{u + 1}⟩) :=
   fun _ => not_subsingleton_boolSpan_end.{u} inferInstance
 
-/-- The product span `X ← X × Y → Y` as a loose arrow in `SpanDbl (Type u)`. -/
-def prodSpan (X Y : Type u) : Loose (⟨X⟩ : SpanDbl (Type u)) ⟨Y⟩ := TauCeti.Span.prodSpan X Y
-
-/-- The product span `X ← X × Y → Y` has a unique globular endomorphism (the identity). -/
-@[instance_reducible]
-noncomputable def uniqueEndProdSpan (X Y : Type u) :
-    Unique (Globular (prodSpan X Y) (prodSpan X Y)) :=
-  @Equiv.unique _ _ (TauCeti.Span.uniqueEndProdSpan X Y) (FramedHom.globularEquiv _ _)
-
-theorem eq_cellId_of_endProdSpan {X Y : Type u} (α : Globular (prodSpan X Y) (prodSpan X Y)) :
-    α = cellId (prodSpan X Y) :=
-  letI := uniqueEndProdSpan X Y; Subsingleton.elim _ _
+theorem eq_cellId_of_endProdSpan {X Y : Type u}
+    (α : Globular (D := SpanDbl (Type u)) (TauCeti.Span.prodSpan X Y)
+      (TauCeti.Span.prodSpan X Y)) :
+    α = cellId (D := SpanDbl (Type u)) (TauCeti.Span.prodSpan X Y) :=
+  (FramedHom.globularEquiv _ _).injective ((TauCeti.Span.isTerminalProdSpan X Y).hom_ext _ _)
 
 end SpanDbl.Types
 

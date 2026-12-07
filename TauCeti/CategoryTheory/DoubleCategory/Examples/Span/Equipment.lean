@@ -168,7 +168,6 @@ theorem restrict_r {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loose c d) (g : b �
   simp [conjoint]
 
 /-- The canonical cartesian cell from `restrict f S g` to `S` over frames `(f, g)`. -/
-@[expose]
 noncomputable def restrictCell {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loose c d) (g : b ⟶ d) :
     Cell (restrict f S g) S f g where
   hom :=
@@ -229,6 +228,13 @@ noncomputable def restrictApexEquiv {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loo
     · simp [← Category.assoc]
     · simp [restrictCell_hom, looseComp, companion, conjoint, ← Category.assoc]
     · simp
+
+@[simp]
+theorem restrictApexEquiv_apply_coe {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loose c d)
+    (g : b ⟶ d) (w : C) (u : w ⟶ (restrict f S g).apex) :
+    ((restrictApexEquiv f S g w) u).val =
+      (u ≫ (restrict f S g).l, u ≫ FramedHom.hom (restrictCell f S g),
+        u ≫ (restrict f S g).r) := (rfl)
 
 @[reassoc]
 theorem restrictApexEquiv_symm_l {a b c d : SpanDbl C} (f : a ⟶ c) (S : Loose c d) (g : b ⟶ d)

@@ -154,10 +154,22 @@ def isoCat : IsoCat (SpanDbl C) C where
   unit_eq := rfl
   counit_eq := rfl
 
+@[simp]
+theorem isoCat_functor : (isoCat C).functor = toCat C := (rfl)
+
+@[simp]
+theorem isoCat_inverse : (isoCat C).inverse = ofCat C := (rfl)
+
 variable (C) in
 /-- The tight category `SpanDbl C` is equivalent to `C`. -/
 def equiv : SpanDbl C ≌ C :=
   (isoCat C).toEquivalence
+
+@[simp]
+theorem equiv_functor : (equiv C).functor = toCat C := (rfl)
+
+@[simp]
+theorem equiv_inverse : (equiv C).inverse = ofCat C := (rfl)
 
 instance isIso_hom_of_isIso {a b : SpanDbl C} (f : a ⟶ b) [IsIso f] : IsIso f.hom :=
   (toCat C).map_isIso f
@@ -174,13 +186,8 @@ theorem inv_hom {a b : SpanDbl C} (f : a ⟶ b) [IsIso f] : (inv f).hom = inv f.
   (toCat C).map_inv f
 
 /-- A tight morphism in `SpanDbl C` is a monomorphism iff its underlying morphism in `C` is. -/
-theorem mono_iff {a b : SpanDbl C} (f : a ⟶ b) : Mono f ↔ Mono f.hom := by
-  constructor
-  · intro _
-    refine ⟨fun g₁ g₂ h => ?_⟩
-    exact congrArg Hom.hom ((cancel_mono f).mp (hom_ext (by simpa using h)))
-  · intro _
-    refine ⟨fun g₁ g₂ h => hom_ext ((cancel_mono f.hom).mp (congrArg Hom.hom h))⟩
+theorem mono_iff {a b : SpanDbl C} (f : a ⟶ b) : Mono f ↔ Mono f.hom :=
+  ((equiv C).functor.mono_map_iff_mono f).symm
 
 end Tight
 
