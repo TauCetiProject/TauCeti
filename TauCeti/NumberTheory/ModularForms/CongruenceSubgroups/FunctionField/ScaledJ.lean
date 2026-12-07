@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Comap
-import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Affine
+import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 public import TauCeti.NumberTheory.ModularForms.Degeneracy
 public import TauCeti.NumberTheory.ModularForms.LevelOne.FunctionField
 
@@ -36,15 +36,8 @@ open TauCeti.RiemannSurface
 
 variable (n : ℕ) [NeZero n]
 
-private def projectiveScale : PSL(2, ℝ) :=
-  Matrix.SpecialLinearGroup.dilation (Real.log n)
-
-private theorem projectiveScale_smul (τ : ℍ) :
-    projectiveScale n • τ = scaleGL n • τ := by
-  apply _root_.UpperHalfPlane.ext
-  rw [projectiveScale, _root_.UpperHalfPlane.pslMk_smul, TauCeti.UpperHalfPlane.coe_dilation_smul,
-    Real.exp_log (show 0 < (n : ℝ) by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne n)),
-    coe_scaleGL_smul, Complex.ofReal_natCast]
+private abbrev projectiveScale : PSL(2, ℝ) :=
+  GLPos.toPSL ⟨scaleGL n, (mem_glpos _).2 val_det_scaleGL_pos⟩
 
 private abbrev gamma := (Gamma0 n).map sl2zToPSL2R
 private abbrev scaledGamma := ConjAct.toConjAct (projectiveScale n) • gamma n
@@ -60,7 +53,7 @@ private theorem scaledGamma_le : scaledGamma n ≤ psl2zToPSL2R.range := by
   rw [eq_mul_inv_iff_mul_eq]
   apply eq_of_smul_eq_smul (α := ℍ)
   intro τ
-  simp only [mul_smul, UpperHalfPlane.sl2zToPSL2R_smul, projectiveScale_smul]
+  simp only [mul_smul, UpperHalfPlane.sl2zToPSL2R_smul, GLPos.toPSL_smul, Subgroup.mk_smul]
   exact conjScale_smul_scaleGL_smul γ c hc τ
 
 private instance : DiscreteTopology (scaledGamma n) :=
@@ -79,6 +72,6 @@ def scaledJMeromorphicFunction :
 theorem scaledJMeromorphicFunction_ofQuotient_mk (τ : ℍ) :
     scaledJMeromorphicFunction n (ofQuotient (Quotient.mk _ τ)) =
       (ModularForm.j (scaleGL n • τ) : OnePoint ℂ) := by
-  simp [scaledJMeromorphicFunction, projectiveScale_smul]
+  simp [scaledJMeromorphicFunction, projectiveScale, GLPos.toPSL_smul]
 
 end TauCeti.ModularGroup
