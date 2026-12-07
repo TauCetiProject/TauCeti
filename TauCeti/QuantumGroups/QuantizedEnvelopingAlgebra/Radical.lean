@@ -95,7 +95,7 @@ variable (hfac : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.
 
 /-- The comparison from the Drinfeld–Jimbo presentation to the radical presentation. -/
 def ofSerre : QuantizedEnvelopingAlgebra D q →ₐ[K] RadicalQuotient D q := by
-  refine Presentation.map D q (H := serreElements D q) ?_
+  refine (Presentation.map D q ?_).comp (equivPresentation D q).toAlgHom
   intro x hx
   obtain ⟨i, j, hij, rfl⟩ := mem_serreElements.mp hx
   exact TwoSidedIdeal.subset_span (serreSum_mem_halfRadical D q hij (hfac i j hij))
@@ -105,27 +105,29 @@ relations. -/
 @[simp] theorem ofSerre_comp_ofWithoutSerre :
     (ofSerre D q hfac).comp (QuantizedEnvelopingAlgebra.ofWithoutSerre D q) =
       ofWithoutSerre D q := by
-  rw [QuantizedEnvelopingAlgebra.ofWithoutSerre_eq_presentation]
-  exact AlgHom.ext (Presentation.map_ofWithoutSerre D q _)
+  apply AlgHom.ext
+  intro u
+  simp only [ofSerre, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, equivPresentation_ofWithoutSerre]
+  exact Presentation.map_ofWithoutSerre D q _ u
 
 @[simp] theorem ofSerre_e (i : ι) :
     ofSerre D q hfac (QuantizedEnvelopingAlgebra.e D q i) = e D q i := by
-  rw [← Presentation.e_serreElements]
+  simp only [ofSerre, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, equivPresentation_e]
   exact Presentation.map_e D q _ i
 
 @[simp] theorem ofSerre_f (i : ι) :
     ofSerre D q hfac (QuantizedEnvelopingAlgebra.f D q i) = f D q i := by
-  rw [← Presentation.f_serreElements]
+  simp only [ofSerre, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, equivPresentation_f]
   exact Presentation.map_f D q _ i
 
 @[simp] theorem ofSerre_k (y : Y) :
     ofSerre D q hfac (QuantizedEnvelopingAlgebra.k D q y) = k D q y := by
-  rw [← Presentation.k_serreElements]
+  simp only [ofSerre, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, equivPresentation_k]
   exact Presentation.map_k D q _ y
 
 /-- The comparison from the Drinfeld–Jimbo presentation is surjective. -/
 theorem ofSerre_surjective : Function.Surjective (ofSerre D q hfac) :=
-  Presentation.map_surjective D q _
+  (Presentation.map_surjective D q _).comp (equivPresentation D q).surjective
 
 end Serre
 

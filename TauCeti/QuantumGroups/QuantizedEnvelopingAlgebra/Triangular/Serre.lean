@@ -166,8 +166,8 @@ theorem isTorusSkewStable_halfSerreIdeal [DecidableEq ι]
 on the two halves. -/
 theorem ofWithoutSerre_eq_zero_iff (u : WithoutSerre D q) :
     ofWithoutSerre D q u = 0 ↔ u ∈ Presentation.relationIdeal D q (halfSerreIdeal D q : Set _) := by
-  simpa only [ofWithoutSerre_eq_presentation, coe_halfSerreIdeal, Presentation.relationIdeal_span]
-    using! Presentation.ofWithoutSerre_eq_zero_iff D q (serreElements D q) u
+  rw [← (equivPresentation D q).injective.eq_iff, map_zero, equivPresentation_ofWithoutSerre,
+    coe_halfSerreIdeal, Presentation.relationIdeal_span, Presentation.ofWithoutSerre_eq_zero_iff]
 
 variable {D q}
 
