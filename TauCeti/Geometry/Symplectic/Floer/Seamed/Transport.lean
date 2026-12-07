@@ -26,8 +26,10 @@ A smooth reference cylinder `v` from `γ` to `γ'` is a path of seamed paths. Ru
 (`TauCeti.Floer.IsSmoothReferenceCylinder.referenceCylinderCoverTransport`). On the point of a
 reference cylinder `w` from `γ'` to `γ₀` this transport is the point of the glued reference
 cylinder from `γ` that runs through `v` and then through `w`
-(`referenceCylinderCoverTransport_toReferenceCylinderCover`), and it commutes with the deck action
-of the period group (`referenceCylinderCoverTransport_vadd`).
+(`referenceCylinderCoverTransport_toReferenceCylinderCover`). The transport along two glued
+reference cylinders is the composite of their transports
+(`referenceCylinderCoverTransport_rectangleTrans`), and it commutes with the deck action of the
+period group (`referenceCylinderCoverTransport_vadd`).
 
 Let `v` be the rescaled restriction to `[a, b] × ℝ` of a smooth seamed strip `u`. A point `e` of
 the fibre over the output path `γ' = u(b, ·)` is a lift of the output end, and its transport `T e`
@@ -68,6 +70,8 @@ vanishes on seamed tori.
 
 * `referenceCylinderCoverTransport_toReferenceCylinderCover`: the transport of the point of a
   reference cylinder is the point of the glued cylinder.
+* `referenceCylinderCoverTransport_rectangleTrans`: the transport along glued reference cylinders
+  is the composite of their transports.
 * `TauCeti.Floer.IsSmoothReferenceCylinder.referenceCylinderCoverTransport_vadd`: the transport
   commutes with the deck action of the period group.
 * `integral_floerEnergyDensity_eq_referenceCylinderCoverAction_sub_sub_integral`,
@@ -156,6 +160,19 @@ theorem referenceCylinderCoverTransport_toReferenceCylinderCover
   rw [referenceCylinderCoverTransport_def, hw', monodromy_subgroupQuotientProj_mk,
     coe_toReferenceCylinderCover, toUniversalCover_rectangleTrans hv hw,
     Path.Homotopic.Quotient.mk_trans]
+
+/-- **Transport along glued reference cylinders.** The transport along the concatenation of a
+reference cylinder `v` from `γ` to `γ'` and a reference cylinder `v'` from `γ'` to `γ''` is the
+transport along `v'`, followed by the transport along `v`. -/
+theorem referenceCylinderCoverTransport_rectangleTrans {γ'' : SeamedPath ψ} {v' : ℝ × ℝ → M}
+    (hv : IsSmoothReferenceCylinder I ψ γ γ' v) (hv' : IsSmoothReferenceCylinder I ψ γ' γ'' v')
+    (hγ'' : γ'' ∈ pathComponent γ₀) (e : referenceCylinderCoverProj γ₀ Iω Ic ⁻¹' {⟨γ'', hγ''⟩}) :
+    (hv.rectangleTrans hv').referenceCylinderCoverTransport Iω Ic hγ'' e =
+      hv.referenceCylinderCoverTransport Iω Ic (hv'.mem_pathComponent_of_mem_pathComponent hγ'')
+        (hv'.referenceCylinderCoverTransport Iω Ic hγ'' e) := by
+  rw [referenceCylinderCoverTransport_def, mk_componentPathOfMem_rectangleTrans,
+    Path.Homotopic.Quotient.mk_trans]
+  exact IsCoveringMap.monodromy_trans_apply _ _ _ e
 
 /-- **The transport commutes with the deck action of the period group**: transporting the
 translate of a point by a class `g` of the period group gives the translate by `g` of its
