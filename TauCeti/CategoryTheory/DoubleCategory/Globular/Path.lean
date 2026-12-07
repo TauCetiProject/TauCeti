@@ -229,6 +229,35 @@ theorem pathCellEquiv_eqToHom_comp_eqToHom
   subst hp hq
   simp
 
+variable (B) in
+/-- Heterogeneously equal evaluated path cells determine heterogeneously equal horizontal
+globular morphisms when their path boundaries agree. -/
+theorem hom_heq_of_pathCellEquiv_heq
+    {a b : (implicitDoubleCategory B).HorizontalBicategory}
+    {p₁ p₂ q₁ q₂ : a ⟶ b} (hp : p₁ = p₂) (hq : q₁ = q₂)
+    {α : p₁ ⟶ q₁} {β : p₂ ⟶ q₂}
+    (h : HEq (pathCellEquiv p₁.edge q₁.edge α.cell)
+      (pathCellEquiv p₂.edge q₂.edge β.cell)) :
+    HEq α β := by
+  subst hp hq
+  exact heq_of_eq (HorizontalGlobular.hom_ext ((pathCellEquiv _ _).injective (eq_of_heq h)))
+
+variable (B) in
+/-- Evaluation preserves heterogeneous equality of path cells with equal path boundaries. -/
+theorem pathCellEquiv_heq {a b : B}
+    {p₁ p₂ q₁ q₂ : Quiver.Path a b} (hp : p₁ = p₂) (hq : q₁ = q₂)
+    {α : (implicitDoubleCategory B).Cell p₁ q₁
+      (@Quiver.Path.nil B (GlobularDouble.emptyQuiver B) a)
+      (@Quiver.Path.nil B (GlobularDouble.emptyQuiver B) b)}
+    {β : (implicitDoubleCategory B).Cell p₂ q₂
+      (@Quiver.Path.nil B (GlobularDouble.emptyQuiver B) a)
+      (@Quiver.Path.nil B (GlobularDouble.emptyQuiver B) b)}
+    (h : HEq α β) :
+    HEq (pathCellEquiv p₁ q₁ α) (pathCellEquiv p₂ q₂ β) := by
+  subst hp hq
+  cases h
+  rfl
+
 /-- Left whiskering in the globular path 2-category evaluates to `Quiver.Path.whiskerLeftEval`. -/
 theorem pathCellEquiv_whiskerLeft
     {a b c : (implicitDoubleCategory B).HorizontalBicategory}

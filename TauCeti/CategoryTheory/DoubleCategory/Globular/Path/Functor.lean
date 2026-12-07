@@ -189,30 +189,6 @@ theorem pathCellEquiv_representedImplicitTwoFunctor_map₂ (F : StrictPseudofunc
         (Paths.pathCellEquiv p.edge q.edge α.cell) :=
   pathCellEquiv_symm_mapPaths F p.edge q.edge _
 
-private theorem horizontalGlobular_heq_of_pathCellEquiv (B : Type u₁) [Bicategory.{w₁, v₁} B]
-    {a b : (Paths.implicitDoubleCategory B).HorizontalBicategory}
-    {p₁ p₂ q₁ q₂ : a ⟶ b} (hp : p₁ = p₂) (hq : q₁ = q₂)
-    {α : p₁ ⟶ q₁} {β : p₂ ⟶ q₂}
-    (h : HEq (Paths.pathCellEquiv p₁.edge q₁.edge α.cell)
-      (Paths.pathCellEquiv p₂.edge q₂.edge β.cell)) :
-    HEq α β := by
-  subst hp hq
-  exact heq_of_eq (HorizontalGlobular.hom_ext ((Paths.pathCellEquiv _ _).injective (eq_of_heq h)))
-
-private theorem pathCellEquiv_heq_of_heq (C : Type u₂) [Bicategory.{w₂, v₂} C] {a b : C}
-    {p₁ p₂ q₁ q₂ : Path a b} (hp : p₁ = p₂) (hq : q₁ = q₂)
-    {α : (Paths.implicitDoubleCategory C).Cell p₁ q₁
-      (@Quiver.Path.nil C (GlobularDouble.emptyQuiver C) a)
-      (@Quiver.Path.nil C (GlobularDouble.emptyQuiver C) b)}
-    {β : (Paths.implicitDoubleCategory C).Cell p₂ q₂
-      (@Quiver.Path.nil C (GlobularDouble.emptyQuiver C) a)
-      (@Quiver.Path.nil C (GlobularDouble.emptyQuiver C) b)}
-    (h : HEq α β) :
-    HEq (Paths.pathCellEquiv p₁ q₁ α) (Paths.pathCellEquiv p₂ q₂ β) := by
-  subst hp hq
-  cases h
-  rfl
-
 /-- Lifting the identity strict `2`-functor gives the identity represented implicit
 `2`-functor. -/
 @[simp]
@@ -226,7 +202,7 @@ theorem id_representedImplicitTwoFunctor :
     · intro a b p
       exact heq_of_eq (HorizontalGlobular.ext (Prefunctor.mapPath_id p.edge))
     · intro a b p q α
-      refine horizontalGlobular_heq_of_pathCellEquiv B
+      refine Paths.hom_heq_of_pathCellEquiv_heq B
         ((HorizontalGlobular.ext (Prefunctor.mapPath_id p.edge)) :
           (StrictPseudofunctor.id B).representedImplicitTwoFunctor.map p =
             (RepresentedImplicitTwoFunctor.id (Paths.horizontalRepresentation B)).map p)
@@ -253,7 +229,7 @@ theorem comp_representedImplicitTwoFunctor (F : StrictPseudofunctor B C)
       exact heq_of_eq (HorizontalGlobular.ext
         (Prefunctor.mapPath_comp_apply F.toPrefunctor G.toPrefunctor p.edge))
     · intro a b p q α
-      refine horizontalGlobular_heq_of_pathCellEquiv E
+      refine Paths.hom_heq_of_pathCellEquiv_heq E
         ((HorizontalGlobular.ext
           (Prefunctor.mapPath_comp_apply F.toPrefunctor G.toPrefunctor p.edge)) :
           (F.comp G).representedImplicitTwoFunctor.map p =
@@ -302,7 +278,7 @@ theorem representedImplicitTwoFunctor_generatorPseudofunctor_comp_generatorEvalu
         (F.representedImplicitTwoFunctor.map₂ α.hom) :=
       (conj_eqToHom_iff_heq' ..).mp
         (ImplicitTwoFunctor.PreservesRepresentation.generatorPseudofunctor_map₂ _ α)
-    have hcell := pathCellEquiv_heq_of_heq C
+    have hcell := Paths.pathCellEquiv_heq C
       (congrArg HorizontalGlobular.edge
         (HorizontalGlobular.ext (F.representedImplicitTwoFunctor.map_singleton f)).symm)
       (congrArg HorizontalGlobular.edge
