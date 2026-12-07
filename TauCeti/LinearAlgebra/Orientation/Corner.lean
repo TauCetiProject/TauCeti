@@ -20,7 +20,7 @@ that face across the corner.
 The corner receives two iterated boundary orientations: orient `F₁` outward first from `V` with
 `v`, then `U` outward first from `F₁` with `w`; or orient `F₂` with `w`, then `U` with `v`. In
 terms of bases, a basis `b` of `U` is positive for the first exactly when `v, w, b` is positive in
-`V` (`Orientation.transverse_transverse_eq_orientation_iff`), and for the second exactly when
+`V` (`Orientation.map_transverse_transverse_eq_orientation_iff`), and for the second exactly when
 `w, v, b` is. These two bases differ by a transposition, so the two orientations of `U` are
 opposite (`Orientation.map_transverse_transverse_eq_neg`).
 
@@ -37,7 +37,7 @@ The orientations of `U` obtained inside `F₁` and inside `F₂` live on the sub
 
 ## Main results
 
-* `Orientation.transverse_transverse_eq_orientation_iff`: the iterated outward-first orientation
+* `Orientation.map_transverse_transverse_eq_orientation_iff`: the iterated outward-first orientation
   of the corner is positive on a basis `b` exactly when `v, w, b` is positive.
 * `Orientation.map_transverse_transverse_eq_neg`: the two iterated outward-first orientations of
   a codimension-two corner are opposite.
@@ -87,7 +87,7 @@ variable [LinearOrder R] [IsStrictOrderedRing R] (o : Orientation R V (Fin (k + 
 outside `U`. Orient `F` by `o` and `v`, then `U`, inside `F`, by that orientation and `w`
 (`Orientation.transverse`), and carry the result to `U`. A basis `b` of `U` is positive for this
 orientation exactly when the basis `v, w, b 0, …, b (k - 1)` of `V` is positive for `o`. -/
-theorem transverse_transverse_eq_orientation_iff (b : Basis (Fin k) R U)
+theorem map_transverse_transverse_eq_orientation_iff (b : Basis (Fin k) R U)
     (c : Basis (Fin (k + 1 + 1)) R V) (hc : ⇑c = Fin.cons v (Fin.cons w (U.subtype ∘ b))) :
     ((o.transverse hV hF hv).transverse hF
         ((Submodule.comapSubtypeEquivOfLe hUF).finrank_eq.trans hU)
@@ -126,9 +126,8 @@ theorem map_transverse_transverse_eq_neg :
   -- have opposite orientations.
   obtain ⟨-, c, -, -, hc⟩ := exists_basis_cons_cons hV hF₁ hUF₁ hv₁ hw₁ (fun h ↦ hw₂ (hUF₂ h)) b
   obtain ⟨-, c', -, -, hc'⟩ := exists_basis_cons_cons hV hF₂ hUF₂ hw₂ hv₂ (fun h ↦ hv₁ (hUF₁ h)) b
-  have hswap : ⇑c' = ⇑c ∘ Equiv.swap 0 1 := by
-    rw [hc, hc']
-    ext i
+  have hswap : c' = c.reindex (Equiv.swap 0 1) := Basis.eq_of_apply_eq fun i ↦ by
+    rw [Basis.reindex_apply, Equiv.symm_swap, hc, hc']
     refine Fin.cases ?_ (fun j ↦ Fin.cases ?_ (fun l ↦ ?_) j) i
     · simp
     · simp
@@ -137,37 +136,14 @@ theorem map_transverse_transverse_eq_neg :
         exact fun h ↦ Fin.succ_ne_zero l (Fin.succ_injective _ h)
       simp [Equiv.swap_apply_of_ne_of_ne (Fin.succ_ne_zero _) h₁]
   have hcc' : c'.orientation = -c.orientation := by
-    rw [← c.orientation_ne_iff_eq_neg, ne_comm, ne_eq, c.orientation_eq_iff_det_pos, hswap,
-      AlternatingMap.map_perm, Basis.det_self, Equiv.Perm.sign_swap Fin.zero_ne_one.symm.symm]
+    rw [hswap, Basis.orientation_reindex, Orientation.reindex_perm,
+      Equiv.Perm.sign_swap Fin.zero_ne_one]
     simp
-  have h₁ := transverse_transverse_eq_orientation_iff o hV hU hF₁ hUF₁ hv₁ hw₁
-    (fun h ↦ hw₂ (hUF₂ h)) b c hc
-  have h₂ := transverse_transverse_eq_orientation_iff o hV hU hF₂ hUF₂ hw₂ hv₂
-    (fun h ↦ hv₁ (hUF₁ h)) b c' hc'
-  set A := ((o.transverse hV hF₁ hv₁).transverse hF₁
-    ((Submodule.comapSubtypeEquivOfLe hUF₁).finrank_eq.trans hU)
-    ((Submodule.mem_comap (x := (⟨w, hw₁⟩ : F₁))).not.2 fun h ↦ hw₂ (hUF₂ h))).map (Fin k)
-    (Submodule.comapSubtypeEquivOfLe hUF₁)
-  set B := ((o.transverse hV hF₂ hw₂).transverse hF₂
-    ((Submodule.comapSubtypeEquivOfLe hUF₂).finrank_eq.trans hU)
-    ((Submodule.mem_comap (x := (⟨v, hv₂⟩ : F₂))).not.2 fun h ↦ hv₁ (hUF₁ h))).map (Fin k)
-    (Submodule.comapSubtypeEquivOfLe hUF₂)
-  rcases b.orientation_eq_or_eq_neg A with h | h
-  · -- `v, w, b` is positive, so `w, v, b` is negative.
-    have hne : c'.orientation ≠ o := by
-      rw [hcc', h₁.1 h]
-      exact (Module.Ray.ne_neg_self o).symm
-    rcases b.orientation_eq_or_eq_neg B with h' | h'
-    · exact absurd (h₂.1 h') hne
-    · rw [h, h']
-      exact (_root_.neg_neg b.orientation).symm
-  · -- `v, w, b` is negative, so `w, v, b` is positive.
-    have hco : c.orientation ≠ o := fun hco ↦ Module.Ray.ne_neg_self b.orientation
-      ((h₁.2 hco).symm.trans h)
-    have hc'o : c'.orientation = o := by
-      rcases c.orientation_eq_or_eq_neg o with h'' | h''
-      · exact absurd h''.symm hco
-      · rw [hcc', h'']
-    rw [h, h₂.2 hc'o]
+  -- So `b` is positive for the second orientation exactly when it is not for the first.
+  refine b.eq_neg_of_eq_orientation_iff (map_transverse_transverse_eq_orientation_iff o hV hU hF₁
+    hUF₁ hv₁ hw₁ (fun h ↦ hw₂ (hUF₂ h)) b c hc) ?_
+  rw [map_transverse_transverse_eq_orientation_iff o hV hU hF₂ hUF₂ hw₂ hv₂ (fun h ↦ hv₁ (hUF₁ h))
+    b c' hc', hcc', eq_comm, ← ne_iff_eq_neg_of_card_eq_finrank _ _ (finrank_eq_card_basis c).symm,
+    ne_comm]
 
 end Orientation
