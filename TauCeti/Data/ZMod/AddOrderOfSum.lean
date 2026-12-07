@@ -13,6 +13,7 @@ import Mathlib.Algebra.BigOperators.Ring.Nat
 import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.RingTheory.ZMod.LocalRing
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.RingTheory.LocalRing.Basic
 
 /-!
@@ -45,6 +46,8 @@ combined with the Chinese remainder theorem.
   commutative monoid sums to `0`, then leaving out one member does not change the `lcm` of the
   orders.
 * `ZMod.exists_addOrderOf_eq_and_sum_eq_zero_iff`: the existence criterion above.
+* `Nat.Prime.dvd_div_iff_not_ordProj_dvd`: for `m ∣ M ≠ 0`, a prime `p` divides `M / m` exactly
+  when `m` does not contain the full power of `p` in `M`.
 
 ## References
 
@@ -87,34 +90,20 @@ private theorem exists_isUnit_sum_mul_eq_zero {R ι : Type*} [CommRing R] [IsLoc
 
 namespace Nat
 
-variable {m M p : ℕ}
-
-/-- If `m ∣ M ≠ 0` and `m` does not contain the full power of the prime `p` in `M`, then `p`
-divides the cofactor `M / m`. -/
-private theorem prime_dvd_div_of_not_ordProj_dvd (hp : p.Prime) (hM : M ≠ 0) (hm : m ∣ M)
-    (h : ¬p ^ M.factorization p ∣ m) : p ∣ M / m := by
+/-- For a prime `p` and a divisor `m` of `M ≠ 0`, `p` divides the cofactor `M / m` exactly when
+`m` does not contain the full power of `p` in `M`. -/
+theorem Prime.dvd_div_iff_not_ordProj_dvd {p M m : ℕ} (hp : p.Prime) (hM : M ≠ 0) (hm : m ∣ M) :
+    p ∣ M / m ↔ ¬p ^ M.factorization p ∣ m := by
   obtain ⟨c, hc⟩ := hm
   have hm0 : m ≠ 0 := by rintro rfl; exact hM (by simpa using hc)
   rw [hc, Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero hm0)]
-  by_contra hpc
-  refine h (Nat.Coprime.dvd_of_dvd_mul_right ((hp.coprime_iff_not_dvd.2 hpc).pow_left _) ?_)
-  rw [← hc]
-  exact Nat.ordProj_dvd M p
-
-/-- If `m ∣ M ≠ 0` and `m` does not contain the full power of the prime `p` in `M`, then `m`
-divides `M / p`. -/
-private theorem dvd_div_prime_of_not_ordProj_dvd (hp : p.Prime) (hM : M ≠ 0) (hm : m ∣ M)
-    (h : ¬p ^ M.factorization p ∣ m) : m ∣ M / p := by
-  rw [← Nat.mul_div_cancel' hm, Nat.mul_div_assoc _ (prime_dvd_div_of_not_ordProj_dvd hp hM hm h)]
-  exact dvd_mul_right _ _
-
-/-- If `m ∣ M ≠ 0` and `m` contains the full power of the prime `p` in `M`, then `p` does not
-divide the cofactor `M / m`. -/
-private theorem not_prime_dvd_div_of_ordProj_dvd (hp : p.Prime) (hM : M ≠ 0) (hm : m ∣ M)
-    (h : p ^ M.factorization p ∣ m) : ¬p ∣ M / m := fun hpd =>
-  Nat.pow_succ_factorization_not_dvd hM hp <| by
-    have := Nat.mul_dvd_mul h hpd
-    rwa [Nat.mul_div_cancel' hm, ← pow_succ] at this
+  refine ⟨fun hpc h => Nat.pow_succ_factorization_not_dvd hM hp ?_, fun h => ?_⟩
+  · have := Nat.mul_dvd_mul h hpc
+    rwa [← pow_succ, ← hc] at this
+  · by_contra hpc
+    refine h (Nat.Coprime.dvd_of_dvd_mul_right ((hp.coprime_iff_not_dvd.2 hpc).pow_left _) ?_)
+    rw [← hc]
+    exact Nat.ordProj_dvd M p
 
 end Nat
 
@@ -124,22 +113,26 @@ section Family
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {m : ι → ℕ}
 
+omit [Fintype ι] in
 /-- If a finite family in an additive commutative monoid sums to `0`, then the `lcm` of the
 orders of all but one of its members is the `lcm` of all the orders. -/
-theorem TauCeti.lcm_erase_addOrderOf_eq_of_sum_eq_zero {G : Type*} [AddCommMonoid G] {x : ι → G}
-    (hx : ∑ j, x j = 0) (k : ι) :
-    (univ.erase k).lcm (fun j => addOrderOf (x j)) = univ.lcm fun j => addOrderOf (x j) := by
-  set L := (univ.erase k).lcm fun j => addOrderOf (x j)
-  have hL : ∀ j ∈ univ.erase k, L • x j = 0 := fun j hj =>
+theorem TauCeti.lcm_erase_addOrderOf_eq_of_sum_eq_zero {G : Type*} [AddCommMonoid G]
+    {s : Finset ι} {x : ι → G} (hx : ∑ j ∈ s, x j = 0) (k : ι) :
+    (s.erase k).lcm (fun j => addOrderOf (x j)) = s.lcm fun j => addOrderOf (x j) := by
+  by_cases hks : k ∈ s
+  swap
+  · rw [erase_eq_of_notMem hks]
+  set L := (s.erase k).lcm fun j => addOrderOf (x j)
+  have hL : ∀ j ∈ s.erase k, L • x j = 0 := fun j hj =>
     addOrderOf_dvd_iff_nsmul_eq_zero.1 (dvd_lcm hj)
   have hk : L • x k = 0 := by
-    rw [← add_sum_erase _ _ (mem_univ k)] at hx
+    rw [← add_sum_erase _ _ hks] at hx
     have := congrArg (L • ·) hx
     simpa only [smul_add, smul_sum, sum_eq_zero hL, add_zero, smul_zero] using this
-  refine Nat.dvd_antisymm (lcm_mono (erase_subset k univ)) (Finset.lcm_dvd fun j _ => ?_)
+  refine Nat.dvd_antisymm (lcm_mono (erase_subset k s)) (Finset.lcm_dvd fun j hj => ?_)
   by_cases hjk : j = k
   · exact hjk ▸ addOrderOf_dvd_of_nsmul_eq_zero hk
-  · exact dvd_lcm (mem_erase.2 ⟨hjk, mem_univ j⟩)
+  · exact dvd_lcm (mem_erase.2 ⟨hjk, hj⟩)
 
 omit [DecidableEq ι] in
 /-- If `p` divides `M = lcm m ≠ 0` and every member of `s` misses the full power of `p` in `M`,
@@ -148,8 +141,11 @@ private theorem lcm_ne_of_forall_not_ordProj_dvd {p : ℕ} (hp : p.Prime)
     (hM : univ.lcm m ≠ 0) (hpM : p ∣ univ.lcm m) {s : Finset ι}
     (hs : ∀ j ∈ s, ¬p ^ (univ.lcm m).factorization p ∣ m j) : s.lcm m ≠ univ.lcm m := by
   intro h
-  have hdvd : s.lcm m ∣ univ.lcm m / p := Finset.lcm_dvd fun j hj =>
-    Nat.dvd_div_prime_of_not_ordProj_dvd hp hM (dvd_lcm (mem_univ j)) (hs j hj)
+  have hdvd : s.lcm m ∣ univ.lcm m / p := Finset.lcm_dvd fun j hj => by
+    by_contra hd
+    refine hs j hj ?_
+    rw [← Nat.multiplicity_eq_factorization hp]
+    exact hp.pow_multiplicity_dvd_of_dvd_of_not_dvd_div (dvd_lcm (mem_univ j)) hd
   rw [h] at hdvd
   have hpos : 0 < univ.lcm m / p := Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hM) hpM) hp.pos
   exact absurd (Nat.le_of_dvd hpos hdvd) (not_le.2 (Nat.div_lt_self (Nat.pos_of_ne_zero hM)
@@ -177,9 +173,7 @@ private theorem even_sum_div_erase_erase (hM : univ.lcm m ≠ 0)
     Even (∑ k ∈ (univ.erase i).erase j, univ.lcm m / m k) := by
   have hodd : ∀ k, Odd (univ.lcm m / m k) ↔ 2 ^ (univ.lcm m).factorization 2 ∣ m k := fun k => by
     rw [← Nat.not_even_iff_odd, even_iff_two_dvd]
-    exact ⟨not_imp_comm.1
-        (Nat.prime_dvd_div_of_not_ordProj_dvd Nat.prime_two hM (dvd_lcm (mem_univ k))),
-      Nat.not_prime_dvd_div_of_ordProj_dvd Nat.prime_two hM (dvd_lcm (mem_univ k))⟩
+    exact (Nat.prime_two.dvd_div_iff_not_ordProj_dvd hM (dvd_lcm (mem_univ k))).not_left
   rw [even_sum_iff_even_card_odd]
   set T : Finset ι := {j | 2 ^ (univ.lcm m).factorization 2 ∣ m j}
   have hiT : i ∈ T := by simpa [T] using hi
@@ -208,7 +202,7 @@ private theorem exists_coprime_prime_pow_dvd_sum (h2 : ∀ j, (univ.erase j).lcm
   have hunit : ∀ l, p ^ (univ.lcm m).factorization p ∣ m l →
       IsUnit ((univ.lcm m / m l : ℕ) : ZMod (p ^ k)) := fun l hl =>
     (ZMod.isUnit_natCast_iff_not_dvd_pow hp hk).2
-      (Nat.not_prime_dvd_div_of_ordProj_dvd hp hM (dvd_lcm (mem_univ l)) hl)
+      fun hd => (hp.dvd_div_iff_not_ordProj_dvd hM (dvd_lcm (mem_univ l))).1 hd hl
   have h : IsUnit (2 : ZMod (p ^ k)) ∨
       ¬IsUnit (∑ l ∈ (univ.erase i).erase j, ((univ.lcm m / m l : ℕ) : ZMod (p ^ k))) := by
     by_cases hp2 : p = 2
@@ -280,15 +274,6 @@ namespace ZMod
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {n : ℕ} {m : ι → ℕ}
 
-/-- A nonzero element of `ZMod n` killed by `2` is `n / 2`, in the sense that twice its value
-is `n`. -/
-private theorem two_mul_val_eq (y : ZMod n) (hy : y ≠ 0) (hy2 : 2 • y = 0) : 2 * y.val = n := by
-  have hn : NeZero n := ⟨by rintro rfl; exact hy (by simpa using hy2)⟩
-  refine Nat.eq_of_dvd_of_lt_two_mul (by simpa [ZMod.val_pos] using hy) ?_
-    (by simpa using ZMod.val_lt y)
-  rw [← ZMod.natCast_eq_zero_iff]
-  simpa [nsmul_eq_mul, ZMod.natCast_zmod_val] using hy2
-
 omit [DecidableEq ι] in
 /-- Harvey's parity condition is necessary: if elements `x_j` of `ZMod n` of orders `m_j` sum to
 `0` and `M = lcm m` is even, then the number of `m_j` containing the full power of `2` in `M` is
@@ -298,13 +283,19 @@ private theorem even_card_of_sum_eq_zero [NeZero n] {x : ι → ZMod n}
     (h2 : 2 ∣ univ.lcm m) : Even #{j | 2 ^ (univ.lcm m).factorization 2 ∣ m j} := by
   set M := univ.lcm m
   set T : Finset ι := {j | 2 ^ M.factorization 2 ∣ m j}
+  have hval : ∀ y : ZMod n, y ≠ 0 → 2 • y = 0 → 2 * y.val = n := fun y hy h =>
+    ((ZMod.neg_eq_self_iff y).1 (neg_eq_iff_add_eq_zero.2 (by rwa [two_nsmul] at h))).resolve_left
+      hy
   have hy : ∀ j, (M / 2) • x j = 0 ↔ j ∉ T := fun j => by
     rw [← addOrderOf_dvd_iff_nsmul_eq_zero, hx j]
     simp only [T, mem_filter, mem_univ, true_and]
-    refine ⟨fun hd hj => Nat.pow_succ_factorization_not_dvd hM Nat.prime_two ?_,
-      Nat.dvd_div_prime_of_not_ordProj_dvd Nat.prime_two hM (dvd_lcm (mem_univ j))⟩
-    rw [pow_succ', ← Nat.dvd_div_iff_mul_dvd h2]
-    exact hj.trans hd
+    refine ⟨fun hd hj => Nat.pow_succ_factorization_not_dvd hM Nat.prime_two ?_, fun hj => ?_⟩
+    · rw [pow_succ', ← Nat.dvd_div_iff_mul_dvd h2]
+      exact hj.trans hd
+    · by_contra hd
+      refine hj ?_
+      rw [← Nat.multiplicity_eq_factorization Nat.prime_two]
+      exact Nat.prime_two.pow_multiplicity_dvd_of_dvd_of_not_dvd_div (dvd_lcm (mem_univ j)) hd
   have h2y : ∀ j, 2 • (M / 2) • x j = 0 := fun j => by
     rw [smul_smul, Nat.mul_div_cancel' h2, ← addOrderOf_dvd_iff_nsmul_eq_zero, hx j]
     exact dvd_lcm (mem_univ j)
@@ -316,7 +307,7 @@ private theorem even_card_of_sum_eq_zero [NeZero n] {x : ι → ZMod n}
   have hiy : (M / 2) • x i ≠ 0 := fun h => (hy i).1 h hi
   have hconst : ∀ j ∈ T, (M / 2) • x j = (M / 2) • x i := fun j hj => by
     refine ZMod.val_injective n (Nat.eq_of_mul_eq_mul_left two_pos ?_)
-    rw [two_mul_val_eq _ (fun h => (hy j).1 h hj) (h2y j), two_mul_val_eq _ hiy (h2y i)]
+    rw [hval _ (fun h => (hy j).1 h hj) (h2y j), hval _ hiy (h2y i)]
   rw [sum_congr rfl hconst, sum_const] at hsT
   rw [even_iff_two_dvd, ← addOrderOf_eq_prime (h2y i) hiy]
   exact addOrderOf_dvd_of_nsmul_eq_zero hsT

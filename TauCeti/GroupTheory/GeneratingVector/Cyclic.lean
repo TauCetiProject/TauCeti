@@ -38,7 +38,7 @@ follows from condition 2 and hyperbolicity.
 * `TauCeti.GenVector.nonempty_zmod_iff`: Harvey's conditions 1, 2 and 4 characterize the
   signatures of generating vectors of `Multiplicative (ZMod n)`.
 * `TauCeti.GenVector.nonempty_iff_of_isCyclic`: the same for every finite cyclic group.
-* `TauCeti.GenVector.harvey_iff`: Harvey's criterion for a hyperbolic signature.
+* `TauCeti.harvey_iff`: Harvey's criterion for a hyperbolic signature.
 
 ## References
 
@@ -147,6 +147,8 @@ private theorem r_ne_one_of_lcm_erase_eq (h2 : ∀ j, (univ.erase j).lcm σ.m = 
   have := Nat.le_of_dvd one_pos hj
   omega
 
+end GenVector
+
 /-- **Harvey's criterion** (Harvey 1966, Theorem 4). For `n > 0` and a hyperbolic signature
 `σ = (h; m₁, …, m_r)`, the cyclic group `Multiplicative (ZMod n)` has a generating vector of
 signature `σ` exactly when, with `M = lcm (m₁, …, m_r)`:
@@ -161,12 +163,11 @@ theorem harvey_iff (n : ℕ) (hn : 0 < n) (σ : Signature) (hσ : σ.IsHyperboli
         (∀ j, (univ.erase j).lcm σ.m = univ.lcm σ.m) ∧ σ.r ≠ 1 ∧ (σ.h = 0 → 3 ≤ σ.r) ∧
         (2 ∣ univ.lcm σ.m → Even #{j | 2 ^ (univ.lcm σ.m).factorization 2 ∣ σ.m j}) := by
   have : NeZero n := ⟨hn.ne'⟩
-  rw [nonempty_zmod_iff]
-  refine ⟨fun ⟨h1, h0, h2, h4⟩ => ⟨h1, h0, h2, r_ne_one_of_lcm_erase_eq h2, fun hh => ?_, h4⟩,
+  rw [GenVector.nonempty_zmod_iff]
+  refine ⟨fun ⟨h1, h0, h2, h4⟩ =>
+      ⟨h1, h0, h2, GenVector.r_ne_one_of_lcm_erase_eq h2, fun hh => ?_, h4⟩,
     fun ⟨h1, h0, h2, _, _, h4⟩ => ⟨h1, h0, h2, h4⟩⟩
   by_contra hr
   exact Signature.not_isHyperbolic_of_r_le_two hh (by omega) hσ
-
-end GenVector
 
 end TauCeti
