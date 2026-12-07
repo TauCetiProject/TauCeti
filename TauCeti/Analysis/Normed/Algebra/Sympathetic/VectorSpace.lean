@@ -11,9 +11,12 @@ public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.Analysis.Normed.Algebra.Sympathetic.Basic
+public import TauCeti.LinearAlgebra.Fin.Append
 
-import Mathlib.CategoryTheory.Functor.ReflectsIso.Exact
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Biproducts
+import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 import Mathlib.CategoryTheory.Preadditive.Biproducts
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Sympathetic Vector Spaces
@@ -21,11 +24,12 @@ import Mathlib.CategoryTheory.Preadditive.Biproducts
 Let `C` be a normed field which is a `ℚ_p`-algebra. A *sympathetic Vector Space* over `C` is a
 covariant functor from the category `TauCeti.SympatheticAlgebra p C` of sympathetic algebras to
 `ℚ_p`-vector spaces. These functors, with natural transformations as morphisms, form an abelian
-category in which a sequence is exact exactly when it is exact after evaluation at every
-sympathetic algebra. A Banach–Colmez space is the quotient, by a finite-dimensional constant
-Vector Space, of an extension of some `𝕍^d : Λ ↦ Λ^d` (`TauCeti.SympatheticVectorSpace.affine`) by
-a finite-dimensional constant Vector Space. The morphisms of Vector Spaces are only
-`ℚ_p`-linear: the `C`-structure of `Λ^d` is not part of the functor.
+category in which a short complex is short exact exactly when it is short exact after evaluation
+at every sympathetic algebra. A Banach–Colmez space is the quotient, by a finite-dimensional
+constant Vector Space, of an extension of some `𝕍^d : Λ ↦ Λ^d`
+(`TauCeti.SympatheticVectorSpace.affine`) by a finite-dimensional constant Vector Space. The
+morphisms of Vector Spaces are only `ℚ_p`-linear: the `C`-structure of `Λ^d` is not part of the
+functor.
 
 ## Main definitions
 
@@ -40,7 +44,11 @@ a finite-dimensional constant Vector Space. The morphisms of Vector Spaces are o
 * `TauCeti.SympatheticVectorSpace.shortExact_iff`: a short complex of sympathetic Vector Spaces is
   short exact if and only if it is short exact after evaluation at every sympathetic algebra.
 * `TauCeti.SympatheticVectorSpace.isZero_affine_zero`: `𝕍^0` is zero.
-* `TauCeti.SympatheticVectorSpace.affineAddIso`: `𝕍^(d + e) ≅ 𝕍^d ⊞ 𝕍^e`, coordinatewise.
+* `TauCeti.SympatheticVectorSpace.affineAddIso`: `𝕍^(d + e) ≅ 𝕍^d ⊞ 𝕍^e`, coordinatewise; its
+  components are described by `TauCeti.SympatheticVectorSpace.affineAddIso_hom_app_fst`,
+  `TauCeti.SympatheticVectorSpace.affineAddIso_hom_app_snd`,
+  `TauCeti.SympatheticVectorSpace.inl_app_affineAddIso_inv_app` and
+  `TauCeti.SympatheticVectorSpace.inr_app_affineAddIso_inv_app`.
 
 ## References
 
@@ -71,13 +79,13 @@ abbrev SympatheticVectorSpace :=
   SympatheticAlgebra.{u, v} p C ⥤ ModuleCat.{v} ℚ_[p]
 
 /-- **Exactness of sympathetic Vector Spaces is pointwise**: a short complex is short exact if and
-only if it is short exact after evaluation at every sympathetic algebra. -/
+only if it is short exact after evaluation at every sympathetic algebra. This is
+`CategoryTheory.ShortComplex.shortExact_iff_forall_evaluation` for this functor category. -/
 theorem SympatheticVectorSpace.shortExact_iff
     (S : ShortComplex (SympatheticVectorSpace.{u, v} p C)) :
     S.ShortExact ↔ ∀ Λ : SympatheticAlgebra.{u, v} p C,
       (S.map ((evaluation _ (ModuleCat.{v} ℚ_[p])).obj Λ)).ShortExact :=
-  JointlyReflectIsomorphisms.shortExact_iff
-    ⟨fun f h => @NatIso.isIso_of_isIso_app _ _ _ _ _ _ f h⟩ S
+  S.shortExact_iff_forall_evaluation
 
 end
 
@@ -91,26 +99,21 @@ abbrev affineModule (d : ℕ) : SympatheticAlgebra.{u, v} p C ⥤ ModuleCat.{v} 
   obj Λ := ModuleCat.of C (Fin d → Λ)
   map f := ModuleCat.ofHom ((f.hom : _ →ₐ[C] _).toLinearMap.compLeft (Fin d))
 
-/-- The splitting `Λ^(d + e) ≃ Λ^d × Λ^e` of coordinates into the first `d` and the last `e`. -/
-private abbrev appendEquiv (d e : ℕ) (Λ : SympatheticAlgebra.{u, v} p C) :
-    (Fin (d + e) → Λ) ≃ₗ[C] (Fin d → Λ) × (Fin e → Λ) :=
-  (LinearEquiv.funCongrLeft C Λ finSumFinEquiv).trans (LinearEquiv.sumArrowLequivProdArrow _ _ C Λ)
-
-/-- The coordinate splitting of `Λ^(d + e)` as a biproduct bicone of `C`-module-valued
-functors. -/
+/-- The coordinate splitting of `Λ^(d + e)` into its first `d` and its last `e` coordinates, as
+a biproduct bicone of `C`-module-valued functors. -/
 private abbrev affineModuleBicone (d e : ℕ) :
     BinaryBicone (affineModule.{u, v} p C d) (affineModule.{u, v} p C e) where
   pt := affineModule p C (d + e)
-  fst := { app Λ := ModuleCat.ofHom (LinearMap.fst C _ _ ∘ₗ (appendEquiv p C d e Λ).toLinearMap) }
-  snd := { app Λ := ModuleCat.ofHom (LinearMap.snd C _ _ ∘ₗ (appendEquiv p C d e Λ).toLinearMap) }
+  fst := { app Λ := ModuleCat.ofHom (LinearMap.funLeft C Λ (Fin.castAdd e)) }
+  snd := { app Λ := ModuleCat.ofHom (LinearMap.funLeft C Λ (Fin.natAdd d)) }
   inl :=
-    { app Λ := ModuleCat.ofHom ((appendEquiv p C d e Λ).symm.toLinearMap ∘ₗ LinearMap.inl C _ _)
+    { app Λ := ModuleCat.ofHom ((Fin.appendLinearEquiv C Λ d e).toLinearMap ∘ₗ LinearMap.inl C _ _)
       naturality _ _ f := ModuleCat.hom_ext <| LinearMap.ext fun x => funext fun j => by
-        refine Fin.addCases (fun i => ?_) (fun i => ?_) j <;> simp [appendEquiv] }
+        refine Fin.addCases (fun i => ?_) (fun i => ?_) j <;> simp }
   inr :=
-    { app Λ := ModuleCat.ofHom ((appendEquiv p C d e Λ).symm.toLinearMap ∘ₗ LinearMap.inr C _ _)
+    { app Λ := ModuleCat.ofHom ((Fin.appendLinearEquiv C Λ d e).toLinearMap ∘ₗ LinearMap.inr C _ _)
       naturality _ _ f := ModuleCat.hom_ext <| LinearMap.ext fun x => funext fun j => by
-        refine Fin.addCases (fun i => ?_) (fun i => ?_) j <;> simp [appendEquiv] }
+        refine Fin.addCases (fun i => ?_) (fun i => ?_) j <;> simp }
   inl_fst := by ext; simp
   inl_snd := by ext; simp
   inr_fst := by ext; simp
@@ -121,15 +124,9 @@ the identity. -/
 private theorem affineModuleBicone_total (d e : ℕ) :
     (affineModuleBicone p C d e).fst ≫ (affineModuleBicone p C d e).inl +
       (affineModuleBicone p C d e).snd ≫ (affineModuleBicone p C d e).inr = 𝟙 _ := by
-  refine NatTrans.ext <| funext fun Λ => ?_
-  rw [NatTrans.app_add, NatTrans.comp_app, NatTrans.comp_app]
-  refine ModuleCat.hom_ext <| LinearMap.ext fun x => ?_
-  simp only [affineModuleBicone, ModuleCat.hom_add, ModuleCat.hom_comp, ModuleCat.hom_ofHom,
-    LinearMap.add_apply, LinearMap.comp_apply, NatTrans.id_app, ModuleCat.hom_id,
-    LinearMap.id_apply]
-  rw [← map_add]
-  ext i
-  simp
+  refine NatTrans.ext <| funext fun Λ =>
+    ModuleCat.hom_ext <| LinearMap.ext fun x => funext fun j => ?_
+  refine Fin.addCases (fun i => ?_) (fun i => ?_) j <;> simp
 
 variable [Fact p.Prime] [Algebra ℚ_[p] C]
 
@@ -147,23 +144,63 @@ theorem affine_map_apply (d : ℕ) {Λ Λ' : SympatheticAlgebra.{u, v} p C} (f :
 
 /-- `𝕍^0` is the zero Vector Space. -/
 theorem isZero_affine_zero : IsZero (affine.{u, v} p C 0) :=
-  Functor.isZero _ fun Λ =>
-    @ModuleCat.isZero_of_subsingleton _ _ _ (inferInstanceAs (Subsingleton (Fin 0 → Λ)))
+  Functor.isZero _ fun Λ => (ModuleCat.restrictScalars _).map_isZero
+    (ModuleCat.isZero_of_subsingleton (ModuleCat.of C (Fin 0 → Λ)))
 
 /-- **`𝕍^(d + e) ≅ 𝕍^d ⊞ 𝕍^e`**: the first `d` and the last `e` coordinates split `Λ^(d + e)`
 naturally in the sympathetic algebra `Λ`. -/
 noncomputable def affineAddIso (d e : ℕ) :
     affine.{u, v} p C (d + e) ≅ affine.{u, v} p C d ⊞ affine.{u, v} p C e :=
-  let F := (Functor.whiskeringRight (SympatheticAlgebra.{u, v} p C) _ _).obj
-    (ModuleCat.restrictScalars.{v} (algebraMap ℚ_[p] C))
-  biprod.uniqueUpToIso (affine.{u, v} p C d) (affine.{u, v} p C e)
-    (b := F.mapBinaryBicone (affineModuleBicone p C d e)) <|
-    isBinaryBilimitOfTotal _ <| by
-      rw [Functor.mapBinaryBicone_fst, Functor.mapBinaryBicone_snd,
-        Functor.mapBinaryBicone_inl, Functor.mapBinaryBicone_inr, ← F.map_comp, ← F.map_comp,
-        ← F.map_add, affineModuleBicone_total, F.map_id]
-      -- The cone point of `F.mapBinaryBicone b` is `F.obj b.pt` by definition.
-      rfl
+  have := preservesBinaryBiproduct_of_preservesBiproduct
+    ((Functor.whiskeringRight _ _ _).obj (ModuleCat.restrictScalars.{v} (algebraMap ℚ_[p] C)))
+    (affineModule p C d) (affineModule p C e)
+  biprod.uniqueUpToIso _ _ <| isBinaryBilimitOfPreserves
+    ((Functor.whiskeringRight _ _ _).obj (ModuleCat.restrictScalars.{v} (algebraMap ℚ_[p] C)))
+    (isBinaryBilimitOfTotal _ (affineModuleBicone_total p C d e))
+
+/-- The first component of `TauCeti.SympatheticVectorSpace.affineAddIso` keeps the first `d`
+coordinates. -/
+@[reassoc (attr := simp)]
+theorem affineAddIso_hom_app_fst (d e : ℕ) (Λ : SympatheticAlgebra.{u, v} p C) :
+    (affineAddIso p C d e).hom.app Λ ≫
+        (biprod.fst : affine.{u, v} p C d ⊞ affine.{u, v} p C e ⟶ _).app Λ =
+      (ModuleCat.restrictScalars (algebraMap ℚ_[p] C)).map
+        (ModuleCat.ofHom (LinearMap.funLeft C Λ (Fin.castAdd e))) := by
+  rw [← NatTrans.comp_app]
+  simp [affineAddIso]
+
+/-- The second component of `TauCeti.SympatheticVectorSpace.affineAddIso` keeps the last `e`
+coordinates. -/
+@[reassoc (attr := simp)]
+theorem affineAddIso_hom_app_snd (d e : ℕ) (Λ : SympatheticAlgebra.{u, v} p C) :
+    (affineAddIso p C d e).hom.app Λ ≫
+        (biprod.snd : affine.{u, v} p C d ⊞ affine.{u, v} p C e ⟶ _).app Λ =
+      (ModuleCat.restrictScalars (algebraMap ℚ_[p] C)).map
+        (ModuleCat.ofHom (LinearMap.funLeft C Λ (Fin.natAdd d))) := by
+  rw [← NatTrans.comp_app]
+  simp [affineAddIso]
+
+/-- The inverse of `TauCeti.SympatheticVectorSpace.affineAddIso` sends `x ∈ Λ^d` in the first
+summand to `Fin.append x 0`. -/
+@[reassoc (attr := simp)]
+theorem inl_app_affineAddIso_inv_app (d e : ℕ) (Λ : SympatheticAlgebra.{u, v} p C) :
+    (biprod.inl : affine.{u, v} p C d ⟶ affine.{u, v} p C d ⊞ affine.{u, v} p C e).app Λ ≫
+        (affineAddIso p C d e).inv.app Λ =
+      (ModuleCat.restrictScalars (algebraMap ℚ_[p] C)).map
+        (ModuleCat.ofHom ((Fin.appendLinearEquiv C Λ d e).toLinearMap ∘ₗ LinearMap.inl C _ _)) := by
+  rw [← NatTrans.comp_app]
+  simp [affineAddIso]
+
+/-- The inverse of `TauCeti.SympatheticVectorSpace.affineAddIso` sends `y ∈ Λ^e` in the second
+summand to `Fin.append 0 y`. -/
+@[reassoc (attr := simp)]
+theorem inr_app_affineAddIso_inv_app (d e : ℕ) (Λ : SympatheticAlgebra.{u, v} p C) :
+    (biprod.inr : affine.{u, v} p C e ⟶ affine.{u, v} p C d ⊞ affine.{u, v} p C e).app Λ ≫
+        (affineAddIso p C d e).inv.app Λ =
+      (ModuleCat.restrictScalars (algebraMap ℚ_[p] C)).map
+        (ModuleCat.ofHom ((Fin.appendLinearEquiv C Λ d e).toLinearMap ∘ₗ LinearMap.inr C _ _)) := by
+  rw [← NatTrans.comp_app]
+  simp [affineAddIso]
 
 end SympatheticVectorSpace
 
