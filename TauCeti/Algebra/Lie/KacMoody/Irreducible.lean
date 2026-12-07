@@ -24,14 +24,16 @@ highest-weight module of highest weight `λ` up to isomorphism.
 
 The key point is that the sum of all proper submodules is again proper. A submodule `N` of `M` is
 compatible with the decomposition of `M` into weight spaces
-(`TauCeti.KacMoody.inf_iSup_weightSpace`), so it is the sum of its intersections with the weight
-spaces `M_μ`. The weight space `M_λ` is the line spanned by `v`, so a proper submodule, which misses
-`v`, meets `M_λ` trivially and lies in the sum of the weight spaces `M_μ` with `μ ≠ λ`. That sum
-does not contain `v`, by independence of the weight spaces, so neither does the sum of all proper
-submodules.
+(`LieSubmodule.inf_iSup_kacMoodyWeightSpace`), so it is the sum of its intersections with the
+weight spaces `M_μ`. The weight space `M_λ` is the line spanned by `v`, so a proper submodule,
+which misses `v`, meets `M_λ` trivially and lies in the sum of the weight spaces `M_μ` with
+`μ ≠ λ`. That sum does not contain `v`, by independence of the weight spaces, so neither does the
+sum of all proper submodules.
 
-Characteristic zero enters only through `M_λ = K ∙ v`
-(`TauCeti.KacMoody.weightSpace_self_eq_span_singleton`). That `M(λ)` is nonzero, so that `L(λ)` is
+In the construction of the greatest proper submodule, characteristic zero enters only through
+`M_λ = K ∙ v` (`TauCeti.KacMoody.weightSpace_self_eq_span_singleton`). The classification of the
+modules `L(λ)` uses it once more, for the antisymmetry of the root order
+(`TauCeti.CartanRealization.RootLE.antisymm`). That `M(λ)` is nonzero, so that `L(λ)` is
 nonzero and simple, needs `A` to be a generalized Cartan matrix
 (`TauCeti.KacMoody.vermaGenerator_ne_zero`). Neither symmetrizability nor finiteness of the index
 set is used, and `L(λ)` is in general infinite-dimensional.
@@ -98,7 +100,7 @@ theorem toSubmodule_le_iSup_weightSpace_ne_of_ne_top [CharZero K]
   have hvN : v ∉ N := (notMem_iff_ne_top_of_lieSpan_eq_top hgen).mpr hN
   -- `N` is the sum of its intersections with the weight spaces.
   have hN_eq : (N : Submodule K M) = ⨆ μ, (N : Submodule K M) ⊓ weightSpace R M μ := by
-    rw [← inf_iSup_weightSpace, iSup_weightSpace_eq_top hv hgen, inf_top_eq]
+    rw [← LieSubmodule.inf_iSup_kacMoodyWeightSpace, iSup_weightSpace_eq_top hv hgen, inf_top_eq]
   rw [hN_eq]
   refine iSup_le fun μ => ?_
   obtain rfl | hμ := eq_or_ne μ lam
@@ -281,7 +283,8 @@ omit [LieModule K (PresentedLieAlgebra R) N] in
 /-- **The kernel of a nonzero map from `M(lam)` onto a simple module is the maximal submodule.**
 If `N` is simple and `φ : M(lam) → N` sends `v_lam` to a nonzero vector, then the kernel of `φ` is
 the maximal submodule of `M(lam)`. -/
-theorem ker_eq_maximalSubmodule [LieModule.IsIrreducible K (PresentedLieAlgebra R) N]
+theorem _root_.LieModuleHom.ker_eq_kacMoodyMaximalSubmodule
+    [LieModule.IsIrreducible K (PresentedLieAlgebra R) N]
     (φ : VermaModule R lam →ₗ⁅K,PresentedLieAlgebra R⁆ N) (hφ : φ (vermaGenerator R lam) ≠ 0) :
     φ.ker = maximalSubmodule R lam := by
   have hgen := UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top (vermaIdeal R lam)
@@ -313,7 +316,7 @@ theorem nonempty_lieModuleEquiv_irreducibleModule
   obtain ⟨φ, hφ, hφv⟩ := exists_surjective_lieModuleHom_vermaModule R lam hv hpos
     (lieSpan_singleton_eq_top_of_ne_zero hv0)
   have e := φ.quotKerEquivOfSurjective hφ
-  rw [ker_eq_maximalSubmodule φ (hφv ▸ hv0)] at e
+  rw [φ.ker_eq_kacMoodyMaximalSubmodule (hφv ▸ hv0)] at e
   exact ⟨e⟩
 
 variable (hdiag : ∀ i, A i i = 2) (hneg : ∀ i j, i ≠ j → A i j ≤ 0)

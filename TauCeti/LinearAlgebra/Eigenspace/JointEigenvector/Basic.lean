@@ -60,7 +60,8 @@ components of `M_k(Γ₁(N))`.
 * `Submodule.mem_of_sum_mem_iInf_eigenspace`, `Submodule.inf_iSup_iInf_eigenspace`: over a
   field, a submodule invariant under any family of endomorphisms contains the components of each of
   its elements that is a sum of joint eigenvectors, so it meets a sum of joint eigenspaces in the
-  sum of its intersections with them; no commutation or finiteness is assumed.
+  sum of its intersections with them; no commutation, finiteness or distinctness of the
+  eigenvalue functions is assumed.
 * `iInf_eigenspace_eq_of_iSup_eq_top`, `iInf_eigenspace_eq_bot_of_iSup_eq_top`: if spanning
   summands carry pairwise distinct joint scalars of any family of endomorphisms, every summand is
   a joint eigenspace, and every other joint eigenspace is zero.
@@ -354,20 +355,22 @@ theorem _root_.Submodule.mem_of_sum_mem_iInf_eigenspace {ι κ : Type*}
 
 /-- **Invariant submodules are graded by joint eigenspaces.** If `p` is mapped into itself by
 every member of a family `f` of endomorphisms, then the part of `p` lying in a sum of joint
-eigenspaces of `f` with pairwise distinct eigenvalue functions `g j` is the sum of the parts of `p`
-lying in each of them. -/
+eigenspaces of `f`, with eigenvalue functions `g j`, is the sum of the parts of `p` lying in each of
+them. The functions `g j` need not be distinct. -/
 theorem _root_.Submodule.inf_iSup_iInf_eigenspace {ι κ : Type*} {f : ι → Module.End K V}
-    (p : Submodule K V) (hp : ∀ i, Set.MapsTo (f i) p p) {g : κ → ι → K}
-    (hg : Function.Injective g) :
+    (p : Submodule K V) (hp : ∀ i, Set.MapsTo (f i) p p) (g : κ → ι → K) :
     p ⊓ ⨆ j, ⨅ i, (f i).eigenspace (g j i) = ⨆ j, p ⊓ ⨅ i, (f i).eigenspace (g j i) := by
-  refine le_antisymm (fun m hm => ?_) (iSup_le fun j => inf_le_inf_left p
-    (le_iSup (fun j => ⨅ i, (f i).eigenspace (g j i)) j))
+  -- Repeated eigenvalue functions change neither supremum: reindex both by the range of `g`.
+  rw [← iSup_range' (fun c : ι → K => ⨅ i, (f i).eigenspace (c i)) g,
+    ← iSup_range' (fun c : ι → K => p ⊓ ⨅ i, (f i).eigenspace (c i)) g]
+  refine le_antisymm (fun m hm => ?_) (iSup_le fun c => inf_le_inf_left p
+    (le_iSup (fun c : Set.range g => ⨅ i, (f i).eigenspace ((c : ι → K) i)) c))
   obtain ⟨hmp, hm⟩ := Submodule.mem_inf.mp hm
   obtain ⟨s, hs⟩ := Submodule.mem_iSup_iff_exists_finset.mp hm
   obtain ⟨μ, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum _ _).mp hs
-  exact sum_mem fun j hj => Submodule.mem_iSup_of_mem j (Submodule.mem_inf.mpr
-    ⟨p.mem_of_sum_mem_iInf_eigenspace hp hg.injOn (fun j' _ => (μ j').property) hmp hj,
-      (μ j).property⟩)
+  exact sum_mem fun c hc => Submodule.mem_iSup_of_mem c (Submodule.mem_inf.mpr
+    ⟨p.mem_of_sum_mem_iInf_eigenspace hp Subtype.val_injective.injOn
+      (fun c' _ => (μ c').property) hmp hc, (μ c).property⟩)
 
 end InvariantSubmodule
 

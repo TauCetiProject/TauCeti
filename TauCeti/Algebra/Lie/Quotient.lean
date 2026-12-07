@@ -313,6 +313,12 @@ noncomputable def quotKerEquivOfSurjective (f : M →ₗ⁅R,L⁆ N) (hf : Funct
 theorem quotKerEquivOfSurjective_apply_mk (f : M →ₗ⁅R,L⁆ N) (hf : Function.Surjective f)
     (m : M) : f.quotKerEquivOfSurjective hf (LieSubmodule.Quotient.mk m) = f m := (rfl)
 
+/-- The inverse of the first isomorphism theorem for Lie modules sends `f m` to the class of `m`. -/
+@[simp]
+theorem quotKerEquivOfSurjective_symm_apply (f : M →ₗ⁅R,L⁆ N) (hf : Function.Surjective f)
+    (m : M) : (f.quotKerEquivOfSurjective hf).symm (f m) = LieSubmodule.Quotient.mk m :=
+  (LieModuleEquiv.symm_apply_eq _).mpr (quotKerEquivOfSurjective_apply_mk f hf m).symm
+
 end LieModuleHom
 
 namespace TauCeti
