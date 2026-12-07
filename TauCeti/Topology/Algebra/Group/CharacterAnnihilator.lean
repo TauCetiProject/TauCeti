@@ -52,6 +52,9 @@ smooth Stone–von Neumann theorem.
 * `AddSubgroup.isOpen_setOf_sub_mem_characterAnnihilator`: for compact `U`, each coset of the
   annihilator is open.
 * `AddSubgroup.isOpen_characterAnnihilator`: for compact `U`, the annihilator is open.
+* `LinearMap.HasCharacterReflexiveSubgroups.eq_zero_of_forall_apply_eq_one`: with enough
+  character-reflexive subgroups, the characters `v ↦ ψ (L v w)` separate the points of a T1
+  space `V`.
 -/
 
 public section
@@ -157,5 +160,16 @@ structure HasCharacterReflexiveSubgroups (L : V →ₗ[R] W →ₗ[R] R) (ψ : A
     ∃ U : AddSubgroup V, U.IsCharacterReflexive ψ L ∧ (U.characterAnnihilator ψ L : Set W) ⊆ N
   exists_subset_characterAnnihilator_of_isCompact {K : Set W} (hK : IsCompact K) :
     ∃ U : AddSubgroup V, U.IsCharacterReflexive ψ L ∧ K ⊆ U.characterAnnihilator ψ L
+
+/-- With enough character-reflexive subgroups in a T1 space `V`, the characters `v ↦ ψ (L v w)`
+separate the points of `V`: a vector `v` with `ψ (L v w) = 1` for every `w` is `0`. -/
+theorem HasCharacterReflexiveSubgroups.eq_zero_of_forall_apply_eq_one [T1Space V]
+    {L : V →ₗ[R] W →ₗ[R] R} {ψ : AddChar R M} (hL : L.HasCharacterReflexiveSubgroups ψ) {v : V}
+    (hv : ∀ w, ψ (L v w) = 1) : v = 0 := by
+  by_contra h
+  obtain ⟨U, hU, hUv⟩ := hL.exists_subset_of_mem_nhds (isOpen_compl_singleton.mem_nhds (Ne.symm h))
+  refine hUv ?_ rfl
+  rw [← hU.characterAnnihilator_characterAnnihilator_flip]
+  exact AddSubgroup.mem_characterAnnihilator.2 fun w _ ↦ hv w
 
 end LinearMap

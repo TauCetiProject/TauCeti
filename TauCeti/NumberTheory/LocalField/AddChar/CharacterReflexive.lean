@@ -62,43 +62,27 @@ end Submodule
 
 namespace LinearMap.BilinForm
 
-omit [TopologicalSpace V] [IsModuleTopology K V] in
-/-- The annihilator of the dual lattice `L^∨` of `L` for the transposed form is `L`, as additive
-subgroups: `L^∨` computed for `B.flip` has annihilator `L` for `B`. -/
-private theorem toAddSubgroup_characterAnnihilator_flip_characterAnnihilator
-    (h0 : {x | ψ x = 1} ∈ 𝓝 (0 : K)) (h1 : ψ ≠ 1) (hB : B.Nondegenerate)
-    (L : Submodule 𝒪[K] V) [L.IsFullLattice K] :
-    (L.characterAnnihilator ψ B.flip).toAddSubgroup.characterAnnihilator ψ B = L.toAddSubgroup := by
-  have hflip : B.flip.flip = B := LinearMap.flip_flip B
-  have h := Submodule.characterAnnihilator_characterAnnihilator_flip h0 h1 hB.flip L
-  rw [hflip] at h
-  rw [← Submodule.toAddSubgroup_characterAnnihilator, h]
-
 /-- **A nondegenerate form has enough character-reflexive subgroups.** Over a nonarchimedean
 local field, for a nontrivial character `ψ` trivial near `0`, lattices and their dual lattices
 are character-reflexive, form neighbourhood bases of `0`, and exhaust the compact sets. -/
 theorem Nondegenerate.hasCharacterReflexiveSubgroups [FiniteDimensional K V]
     (hB : B.Nondegenerate) (h0 : {x | ψ x = 1} ∈ 𝓝 (0 : K)) (h1 : ψ ≠ 1) :
-    B.HasCharacterReflexiveSubgroups ψ where
-  exists_subset_of_mem_nhds hN := by
-    obtain ⟨L, hL, hLN⟩ := Submodule.exists_isFullLattice_subset_of_mem_nhds (E := K) hN
+    B.HasCharacterReflexiveSubgroups ψ := by
+  -- The dual lattice of `L` for `B.flip` is character-reflexive, with annihilator `L` for `B`.
+  have key (L : Submodule 𝒪[K] V) [L.IsFullLattice K] :
+      (L.characterAnnihilator ψ B.flip).toAddSubgroup.IsCharacterReflexive ψ B ∧
+        ((L.characterAnnihilator ψ B.flip).toAddSubgroup.characterAnnihilator ψ B : Set V) = L := by
+    have := Submodule.isFullLattice_characterAnnihilator h0 h1 hB.flip L
+    refine ⟨Submodule.IsFullLattice.isCharacterReflexive h0 h1 hB _, ?_⟩
+    rw [← Submodule.toAddSubgroup_characterAnnihilator,
+      Submodule.characterAnnihilator_flip_characterAnnihilator h0 h1 hB L,
+      Submodule.coe_toAddSubgroup]
+  refine ⟨fun hN ↦ ?_, fun hN ↦ ?_, fun hK ↦ ?_⟩
+  · obtain ⟨L, hL, hLN⟩ := Submodule.exists_isFullLattice_subset_of_mem_nhds (E := K) hN
     exact ⟨L.toAddSubgroup, Submodule.IsFullLattice.isCharacterReflexive h0 h1 hB L, hLN⟩
-  exists_characterAnnihilator_subset_of_mem_nhds hN := by
-    -- The dual lattice of `L` for `B.flip` has annihilator `L ⊆ N` for `B`.
-    obtain ⟨L, hL, hLN⟩ := Submodule.exists_isFullLattice_subset_of_mem_nhds (E := K) hN
-    have := Submodule.isFullLattice_characterAnnihilator h0 h1 hB.flip L
-    refine ⟨_, Submodule.IsFullLattice.isCharacterReflexive h0 h1 hB
-      (L.characterAnnihilator ψ B.flip), ?_⟩
-    rw [toAddSubgroup_characterAnnihilator_flip_characterAnnihilator h0 h1 hB L,
-      Submodule.coe_toAddSubgroup]
-    exact hLN
-  exists_subset_characterAnnihilator_of_isCompact hK := by
-    obtain ⟨L, hL, hKL⟩ := Submodule.exists_isFullLattice_superset_of_isCompact (E := K) hK
-    have := Submodule.isFullLattice_characterAnnihilator h0 h1 hB.flip L
-    refine ⟨_, Submodule.IsFullLattice.isCharacterReflexive h0 h1 hB
-      (L.characterAnnihilator ψ B.flip), ?_⟩
-    rw [toAddSubgroup_characterAnnihilator_flip_characterAnnihilator h0 h1 hB L,
-      Submodule.coe_toAddSubgroup]
-    exact hKL
+  · obtain ⟨L, hL, hLN⟩ := Submodule.exists_isFullLattice_subset_of_mem_nhds (E := K) hN
+    exact ⟨_, (key L).1, (key L).2.subset.trans hLN⟩
+  · obtain ⟨L, hL, hKL⟩ := Submodule.exists_isFullLattice_superset_of_isCompact (E := K) hK
+    exact ⟨_, (key L).1, hKL.trans (key L).2.symm.subset⟩
 
 end LinearMap.BilinForm

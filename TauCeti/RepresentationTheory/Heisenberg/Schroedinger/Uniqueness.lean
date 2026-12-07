@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Induced
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
@@ -85,64 +86,6 @@ open Multiplicative TauCeti Set Function Topology Representation
 attribute [local instance] trivialMulDistribMulAction
 
 namespace LinearMap
-
-/-! ### Finite Fourier inversion for operators commuting up to a bicharacter -/
-
-section Fourier
-
-variable {k E P Q : Type*} [Field k] [AddCommGroup E] [Module k E] [CommGroup P] [CommGroup Q]
-  {σ : Representation k P E} {τ : Representation k Q E} {c : P → Q →* k}
-  {KP NP : Subgroup P} {KQ NQ : Subgroup Q}
-  [Fintype (KP ⧸ NP.subgroupOf KP)] [Fintype (KQ ⧸ NQ.subgroupOf KQ)]
-
-omit [CommGroup P] in
-/-- The character sum `∑_{b ∈ K_Q / N_Q} χ b` of a character `χ` of `Q` trivial on `N_Q` is
-`[K_Q : N_Q]` when `χ` is trivial on `K_Q`, and `0` otherwise. -/
-private theorem sum_out_eq {χ : Q →* k} (h₂ : ∀ q ∈ NQ, χ q = 1)
-    [Decidable (∀ q ∈ KQ, χ q = 1)] :
-    ∑ b : KQ ⧸ NQ.subgroupOf KQ, χ (b.out : Q) =
-      if ∀ q ∈ KQ, χ q = 1 then (Fintype.card (KQ ⧸ NQ.subgroupOf KQ) : k) else 0 := by
-  let χ' : KQ ⧸ NQ.subgroupOf KQ →* k :=
-    QuotientGroup.lift _ (χ.comp KQ.subtype) fun q hq ↦ h₂ q (Subgroup.mem_subgroupOf.1 hq)
-  have hχ' (b : KQ ⧸ NQ.subgroupOf KQ) : χ' b = χ (b.out : Q) := by
-    conv_lhs => rw [← QuotientGroup.out_eq' b]
-    rfl
-  simp_rw [← hχ']
-  split_ifs with hp
-  · have h1 (b : KQ ⧸ NQ.subgroupOf KQ) : χ' b = 1 := by rw [hχ']; exact hp _ b.out.property
-    simp [h1]
-  · refine sum_hom_units_eq_zero χ' fun hχ1 ↦ hp fun q hq ↦ ?_
-    exact (QuotientGroup.lift_mk _ _ (⟨q, hq⟩ : KQ)).symm.trans (DFunLike.congr_fun hχ1 _)
-
-/-- **Finite Fourier inversion.** Let `σ` and `τ` be representations of commutative groups `P` and
-`Q` on the same space with `σ(p) τ(q) = c (p, q) τ(q) σ(p)`. Let `N_P ≤ K_P` and `N_Q ≤ K_Q` be
-pairs of subgroups of finite index for which `c` is trivial on `N_P × K_Q` and on `K_P × N_Q`, and
-such that `N_P` is the subgroup of `K_P` orthogonal to `K_Q`. For `v` fixed by `σ(N_P)`,
-`∑_{b ∈ K_Q / N_Q} τ(b)⁻¹ ∑_{a ∈ K_P / N_P} σ(a) τ(b) v = [K_Q : N_Q] v`. -/
-private theorem sum_inv_relNorm_apply
-    (hc : ∀ p q (ξ : E), σ p (τ q ξ) = c p q • τ q (σ p ξ))
-    (h₁ : ∀ p ∈ NP, ∀ q ∈ KQ, c p q = 1) (h₂ : ∀ p ∈ KP, ∀ q ∈ NQ, c p q = 1)
-    (h₃ : ∀ p ∈ KP, (∀ q ∈ KQ, c p q = 1) → p ∈ NP) {v : E} (hv : ∀ p ∈ NP, σ p v = v) :
-    ∑ b : KQ ⧸ NQ.subgroupOf KQ,
-        τ (b.out : Q)⁻¹ (relNorm (σ.comp KP.subtype) (NP.subgroupOf KP) (τ (b.out : Q) v)) =
-      Fintype.card (KQ ⧸ NQ.subgroupOf KQ) • v := by
-  classical
-  have hconj (p : P) (q : Q) : τ q⁻¹ (σ p (τ q v)) = c p q • σ p v := by
-    rw [hc, map_smul, inv_self_apply]
-  -- The trivial coset is the only one whose representative is orthogonal to `K_Q`.
-  have hone (a : KP ⧸ NP.subgroupOf KP) : (∀ q ∈ KQ, c (a.out : P) q = 1) ↔ a = 1 := by
-    conv_rhs => rw [← QuotientGroup.out_eq' a]
-    rw [QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
-    exact ⟨h₃ _ a.out.property, fun h q hq ↦ h₁ _ h q hq⟩
-  simp_rw [relNorm_apply, map_sum, MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype,
-    hconj]
-  rw [Finset.sum_comm]
-  simp_rw [← Finset.sum_smul, sum_out_eq (h₂ _ (Subtype.prop _)), hone, ite_smul, zero_smul,
-    Finset.sum_ite_eq' Finset.univ (1 : KP ⧸ NP.subgroupOf KP), Finset.mem_univ, ite_true,
-    Nat.cast_smul_eq_nsmul]
-  rw [hv _ (h₃ _ (Subtype.prop _) ((hone 1).2 rfl))]
-
-end Fourier
 
 /-! ### Position and modulation elements of the Heisenberg group -/
 
@@ -329,9 +272,12 @@ private theorem exists_relNorm_apply_ne_zero [CharZero k]
       exact AddSubgroup.mem_characterAnnihilator.2 fun y hy ↦
         hx (ofAdd y) ((Multiplicative.mem_toSubgroup _ _).2 hy))
     (fun x hx ↦ hv₁ _ ((Multiplicative.mem_toSubgroup _ _).1 hx))
-  have hne := key ▸ (Nat.cast_smul_eq_nsmul k _ v) ▸
-    smul_ne_zero (Nat.cast_ne_zero.2 Fintype.card_ne_zero) hv
-  obtain ⟨b, -, hb⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
+  have hcard : Fintype.card (AddSubgroup.toSubgroup (L₁.characterAnnihilator ψ B) ⧸
+      (AddSubgroup.toSubgroup (L.characterAnnihilator ψ B)).subgroupOf
+        (AddSubgroup.toSubgroup (L₁.characterAnnihilator ψ B))) • v ≠ 0 := by
+    rw [← Nat.cast_smul_eq_nsmul k]
+    exact smul_ne_zero (Nat.cast_ne_zero.2 Fintype.card_ne_zero) hv
+  obtain ⟨b, -, hb⟩ := Finset.exists_ne_zero_of_sum_ne_zero (key.trans_ne hcard)
   refine ⟨_, (Multiplicative.mem_toSubgroup _ _).1 b.out.property, fun h ↦ hb ?_⟩
   simp only [ofAdd_toAdd] at h
   simp only [MonoidHom.comp_apply, h, map_zero]
@@ -360,41 +306,6 @@ private theorem setOf_apply_modulationHom_eq_mem_nhds [ρ.IsSmooth] (ξ : E) :
     {y : Y | ρ (modulationHom B (ofAdd y)) ξ = ξ} ∈ 𝓝 0 :=
   ((IsSmooth.isOpen_stabilizer (ρ := ρ) ξ).preimage
     ((continuous_modulationHom B).comp continuous_ofAdd)).mem_nhds (by simp)
-
-/-- A compact subgroup has finite index over its intersection with an open subgroup. -/
-private theorem finite_quotient_subgroupOf {A : Type*} [AddCommGroup A] [TopologicalSpace A]
-    [IsTopologicalAddGroup A] {K N : AddSubgroup A} (hK : IsCompact (K : Set A))
-    (hN : IsOpen (N : Set A)) :
-    Finite (AddSubgroup.toSubgroup K ⧸ (AddSubgroup.toSubgroup N).subgroupOf
-      (AddSubgroup.toSubgroup K)) := by
-  have : CompactSpace (AddSubgroup.toSubgroup K) :=
-    (isCompact_iff_compactSpace (s := (AddSubgroup.toSubgroup K : Set (Multiplicative A)))).1 hK
-  exact Subgroup.quotient_finite_of_isOpen (G := AddSubgroup.toSubgroup K) _
-    (hN.preimage continuous_subtypeVal)
-
-/-- For a smooth representation `τ` of `Y` and a vector `w` fixed by an open subgroup `N`, if `w`
-lies in the span of the `τ(y) ξ - ξ` with `y` in a compact subgroup `K`, then the sum of the
-`τ(b) w` over `b ∈ K / N` vanishes: it is a multiple of the average of `w` over `K`. -/
-private theorem relNorm_apply_eq_zero_of_mem_coinvariantsKer [CharZero k]
-    {τ : Representation k (Multiplicative Y) E} [τ.IsSmooth] [IsTopologicalAddGroup Y]
-    {K N : AddSubgroup Y} (hK : IsCompact (K : Set Y)) (hN : IsOpen (N : Set Y))
-    [Fintype (AddSubgroup.toSubgroup K ⧸
-      (AddSubgroup.toSubgroup N).subgroupOf (AddSubgroup.toSubgroup K))]
-    {w : E} (hwN : ∀ y ∈ N, τ (ofAdd y) w = w)
-    (hw : w ∈ Coinvariants.ker (τ.comp (AddSubgroup.toSubgroup K).subtype)) :
-    relNorm (τ.comp (AddSubgroup.toSubgroup K).subtype)
-      ((AddSubgroup.toSubgroup N).subgroupOf (AddSubgroup.toSubgroup K)) w = 0 := by
-  have : CompactSpace (AddSubgroup.toSubgroup K) :=
-    (isCompact_iff_compactSpace (s := (AddSubgroup.toSubgroup K : Set (Multiplicative Y)))).1 hK
-  have hU : HasUnitProOrder k (AddSubgroup.toSubgroup K) := hasUnitProOrder_of_algebra k
-  have h := smoothAverage_apply_eq_relNorm (τ.comp (AddSubgroup.toSubgroup K).subtype) hU
-    (hN.preimage continuous_subtypeVal) (v := w) fun h hh ↦ mem_stabilizer.2 <|
-      hwN _ ((Multiplicative.mem_toSubgroup _ _).1 (Subgroup.mem_subgroupOf.1 hh))
-  rw [show smoothAverage _ hU w = 0 from LinearMap.mem_ker.1 (by rwa [ker_smoothAverage])] at h
-  have hunit : IsUnit (Ring.inverse (((AddSubgroup.toSubgroup N).subgroupOf
-      (AddSubgroup.toSubgroup K)).index : k)) :=
-    (Ne.isUnit (Nat.cast_ne_zero.2 Subgroup.index_ne_zero_of_finite)).ringInverse
-  exact hunit.smul_eq_zero.1 h.symm
 
 omit [Invertible (2 : R)] [TopologicalSpace R] in
 /-- A vector in the span of the `τ(y) ξ - ξ` lies in the span of those with `y` in the
@@ -434,17 +345,22 @@ private theorem exists_ne_zero_forall_apply_eq [CharZero k] [ρ.IsSmooth] [Nontr
     (setOf_apply_modulationHom_eq_mem_nhds (ρ := ρ) v)
   obtain ⟨L₁, hL₁, hL₁v⟩ :=
     hrefl.exists_subset_of_mem_nhds (setOf_apply_positionHom_eq_mem_nhds (ρ := ρ) v)
-  let := @Fintype.ofFinite _ (finite_quotient_subgroupOf hL.isCompact hL₁.isOpen)
-  have := finite_quotient_subgroupOf hL₁.isCompact_characterAnnihilator
-    hL.isOpen_characterAnnihilator
+  have := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact (U := AddSubgroup.toSubgroup L)
+    (U' := AddSubgroup.toSubgroup L₁) hL₁.isOpen hL.isCompact
+  have := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact
+    (U := AddSubgroup.toSubgroup (L₁.characterAnnihilator ψ B))
+    (U' := AddSubgroup.toSubgroup (L.characterAnnihilator ψ B))
+    hL.isOpen_characterAnnihilator hL₁.isCompact_characterAnnihilator
+  let := Fintype.ofFinite (AddSubgroup.toSubgroup L ⧸
+    (AddSubgroup.toSubgroup L₁).subgroupOf (AddSubgroup.toSubgroup L))
   obtain ⟨b, hb, hbv⟩ := exists_relNorm_apply_ne_zero (L := L) hρ
-    hL₁.characterAnnihilator_characterAnnihilator_flip hv fun x hx ↦ hL₁v hx
+    hL₁.characterAnnihilator_characterAnnihilator_flip hv fun _ hx ↦ hL₁v hx
   -- `τ(b) v` is still fixed by `σ(L₁)`, as `b ∈ L₁^⊥`, and by `τ(L^⊥)`, as `Y` is commutative.
   refine ⟨L, hL, _, hbv, relNorm_apply_mem_fixed hρ (fun x hx ↦ ?_) fun y hy ↦ ?_⟩
   · rw [apply_positionHom_modulationHom hρ, AddSubgroup.mem_characterAnnihilator.1 hb x hx,
-      one_smul, show ρ (positionHom B (ofAdd x)) v = v from hL₁v hx]
+      one_smul, Set.mem_ofPred.1 (hL₁v hx)]
   · rw [← mul_apply_eq_comp, ← map_mul, ← map_mul, mul_comm (ofAdd y), map_mul, map_mul,
-      mul_apply_eq_comp, show ρ (modulationHom B (ofAdd y)) v = v from hLv hy]
+      mul_apply_eq_comp, Set.mem_ofPred.1 (hLv hy)]
 
 /-- **Step two.** A nonzero vector fixed by `σ(L)` and `τ(L^⊥)`, for a character-reflexive `L`,
 is not in the span of the vectors `τ(y) ξ - ξ`: averaging over a compact open subgroup `L₂^⊥` of
@@ -460,11 +376,27 @@ private theorem notMem_coinvariantsKer [CharZero k] [ρ.IsSmooth]
   intro hker
   have : IsSmooth (ρ.comp (modulationHom B)) := IsSmooth.comp (continuous_modulationHom B)
   obtain ⟨L₂, hL₂, hw₂⟩ := exists_mem_coinvariantsKer_comp hrefl hker
-  let := @Fintype.ofFinite _ (finite_quotient_subgroupOf hL₂.isCompact_characterAnnihilator
-    hL.isOpen_characterAnnihilator)
-  let := @Fintype.ofFinite _ (finite_quotient_subgroupOf hL.isCompact hL₂.isOpen)
-  have hrel := relNorm_apply_eq_zero_of_mem_coinvariantsKer hL₂.isCompact_characterAnnihilator
-    hL.isOpen_characterAnnihilator hwM hw₂
+  have := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact
+    (U := AddSubgroup.toSubgroup (L₂.characterAnnihilator ψ B))
+    (U' := AddSubgroup.toSubgroup (L.characterAnnihilator ψ B))
+    hL.isOpen_characterAnnihilator hL₂.isCompact_characterAnnihilator
+  have := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact (U := AddSubgroup.toSubgroup L)
+    (U' := AddSubgroup.toSubgroup L₂) hL₂.isOpen hL.isCompact
+  let := Fintype.ofFinite (AddSubgroup.toSubgroup (L₂.characterAnnihilator ψ B) ⧸
+    (AddSubgroup.toSubgroup (L.characterAnnihilator ψ B)).subgroupOf
+      (AddSubgroup.toSubgroup (L₂.characterAnnihilator ψ B)))
+  let := Fintype.ofFinite (AddSubgroup.toSubgroup L ⧸
+    (AddSubgroup.toSubgroup L₂).subgroupOf (AddSubgroup.toSubgroup L))
+  -- `w` is fixed by `τ(L^⊥)` and lies in the span of the `τ(y) ξ - ξ` with `y ∈ L₂^⊥`, so its
+  -- relative norm over `L₂^⊥ / L^⊥` vanishes.
+  have : CompactSpace (AddSubgroup.toSubgroup (L₂.characterAnnihilator ψ B)) :=
+    isCompact_iff_compactSpace.1 hL₂.isCompact_characterAnnihilator
+  have hrel := relNorm_apply_eq_zero_of_mem_coinvariantsKer
+    ((ρ.comp (modulationHom B)).comp (AddSubgroup.toSubgroup (L₂.characterAnnihilator ψ B)).subtype)
+    (hasUnitProOrder_of_algebra k)
+    (hL.isOpen_characterAnnihilator.preimage continuous_subtypeVal)
+    (fun _ hh ↦ mem_stabilizer.2 <|
+      hwM _ ((Multiplicative.mem_toSubgroup _ _).1 (Subgroup.mem_subgroupOf.1 hh))) hw₂
   have key := sum_inv_relNorm_apply (σ := ρ.comp (modulationHom B))
     (τ := ρ.comp (positionHom B)) (c := pairingCharNeg B ψ)
     (KP := AddSubgroup.toSubgroup (L₂.characterAnnihilator ψ B))
@@ -485,8 +417,9 @@ private theorem notMem_coinvariantsKer [CharZero k] [ρ.IsSmooth]
     (fun y hy ↦ hwM _ ((Multiplicative.mem_toSubgroup _ _).1 hy))
   -- Every `σ(a)` with `a ∈ L` fixes `w`, so the left side is `0`.
   rw [Finset.sum_eq_zero fun a _ ↦ by
-    rw [show ρ.comp (positionHom B) (a.out : Multiplicative X) w = w from
-      hwL _ ((Multiplicative.mem_toSubgroup _ _).1 a.out.property), hrel, map_zero],
+    have ha := hwL _ ((Multiplicative.mem_toSubgroup _ _).1 a.out.property)
+    rw [ofAdd_toAdd] at ha
+    rw [MonoidHom.comp_apply ρ (positionHom B) (a.out : Multiplicative X), ha, hrel, map_zero],
     ← Nat.cast_smul_eq_nsmul k] at key
   exact hw ((smul_eq_zero.1 key.symm).resolve_left (Nat.cast_ne_zero.2 Fintype.card_ne_zero))
 
@@ -553,8 +486,8 @@ private theorem coeffMap_injective [ρ.IsIrreducible]
     {w : E} (hfw : f w ≠ 0) :
     Function.Injective (coeffMap hρ f hf) := by
   refine (IsIrreducible.injective_or_eq_zero _).resolve_right fun h ↦ hfw ?_
-  rw [← coeffMap_apply_zero (hρ := hρ) (hf := hf), h]
-  rfl
+  rw [← coeffMap_apply_zero (hρ := hρ) (hf := hf), h, IntertwiningMap.coe_zero, Pi.zero_apply,
+    Pi.zero_apply]
 
 variable [TopologicalSpace X] [TopologicalSpace Y]
 
@@ -571,8 +504,8 @@ private theorem coeffMap_apply_eq_zero_of_notMem
   refine AddSubgroup.mem_characterAnnihilator.2 fun y hy ↦ ?_
   -- `f (σ(u) ξ) = f (σ(u) τ(y) ξ) = ψ (B u y) f (σ(u) ξ)`.
   have heq : coeffMap hρ f hf ξ u = ψ (B u y) * coeffMap hρ f hf ξ u := by
-    conv_lhs => rw [coeffMap_apply, ← hξ y hy, apply_positionHom_modulationHom hρ, map_smul, hf]
-    rfl
+    conv_lhs => rw [coeffMap_apply, ← hξ y hy, apply_positionHom_modulationHom hρ, map_smul, hf,
+      smul_eq_mul, ← coeffMap_apply (hρ := hρ) (hf := hf)]
   simpa using (mul_eq_right₀ h).1 heq.symm
 
 variable [TopologicalSpace R] [IsTopologicalAddGroup X]
@@ -588,7 +521,7 @@ private theorem isLocallyConstant_coeffMap_apply [ρ.IsSmooth]
   rw [sub_self] at h
   filter_upwards [h (setOf_apply_positionHom_eq_mem_nhds (ρ := ρ) ξ)] with z hz
   rw [coeffMap_apply, coeffMap_apply, ← add_sub_cancel u z, ofAdd_add, map_mul, map_mul,
-    mul_apply_eq_comp, show ρ (positionHom B (ofAdd (z - u))) ξ = ξ from hz]
+    mul_apply_eq_comp, Set.mem_ofPred.1 (Set.mem_preimage.1 hz)]
 
 /-- For a smooth `ρ`, the coefficients `u ↦ f (σ(u) ξ)` have compact support. -/
 private theorem hasCompactSupport_coeffMap_apply [ρ.IsSmooth]
@@ -647,19 +580,6 @@ variable {R X Y k E : Type*} [CommRing R] [Invertible (2 : R)] [AddCommGroup X] 
   [TopologicalSpace R] [TopologicalSpace X] [TopologicalSpace Y] [IsTopologicalAddGroup X]
   [IsTopologicalAddGroup Y] {B : X →ₗ[R] Y →ₗ[R] R} {ψ : AddChar R k}
 
-omit [Invertible (2 : R)] [CharZero k] [TopologicalSpace R] [IsTopologicalAddGroup X]
-  [IsTopologicalAddGroup Y] in
-/-- With enough character-reflexive subgroups in a T1 space `X`, the characters `u ↦ ψ (B u y)`
-separate the points of `X`. -/
-private theorem eq_zero_of_forall_apply_eq_one [T1Space X]
-    (hrefl : B.HasCharacterReflexiveSubgroups ψ) {u : X} (hu : ∀ y, ψ (B u y) = 1) : u = 0 := by
-  by_contra h
-  obtain ⟨L, hL, hLu⟩ := hrefl.exists_subset_of_mem_nhds (isOpen_compl_singleton.mem_nhds
-    (Ne.symm h : (0 : X) ≠ u))
-  refine hLu ?_ rfl
-  rw [← hL.characterAnnihilator_characterAnnihilator_flip]
-  exact AddSubgroup.mem_characterAnnihilator.2 fun y _ ↦ hu y
-
 /-- **Smooth Stone–von Neumann theorem.** Let `B : X × Y → R` be a pairing with enough
 character-reflexive subgroups for a locally constant character `ψ` with values in a field of
 characteristic zero (`LinearMap.HasCharacterReflexiveSubgroups`), for instance a nondegenerate
@@ -684,11 +604,11 @@ theorem nonempty_equiv_schroedingerCompactlySupported [T1Space X] (hψ : IsLocal
     coeffMap_injective hfw (by rw [← hΦ, ← hΦ, h])
   have hrange : Φ.range = ⊤ := by
     refine (subrepresentation_schroedingerCompactlySupported_eq_bot_or_eq_top
-      (fun u hu ↦ eq_zero_of_forall_apply_eq_one hrefl hu) Φ.range).resolve_left fun h ↦ ?_
+      (fun _ ↦ hrefl.eq_zero_of_forall_apply_eq_one) Φ.range).resolve_left fun h ↦ ?_
     rw [← IntertwiningMap.eq_zero_iff_range_eq_bot] at h
     refine hfw ?_
-    rw [← coeffMap_apply_zero (hρ := hρ) (hf := hf), ← hΦ, h]
-    rfl
+    rw [← coeffMap_apply_zero (hρ := hρ) (hf := hf), ← hΦ, h, IntertwiningMap.coe_zero,
+      Pi.zero_apply, ZeroMemClass.coe_zero, LocallyConstant.coe_zero, Pi.zero_apply]
   exact ⟨Φ.ofBijective ⟨hinj, (Φ.surjective_iff_range_eq_top).2 hrange⟩⟩
 
 /-- **Schur's lemma for the Heisenberg group.** Under the hypotheses of the smooth Stone–von
@@ -722,7 +642,8 @@ theorem exists_toLinearMap_eq_smul_id_of_isIrreducible
     · exact (div_mul_cancel₀ _ hfw).symm
     · rw [mul_zero]
   refine ⟨c, ?_⟩
-  suffices h : T = c • IntertwiningMap.id ρ by rw [h]; rfl
+  suffices h : T = c • IntertwiningMap.id ρ by
+    rw [h, IntertwiningMap.toLinearMap_smul, IntertwiningMap.toLinearMap_id]
   refine sub_eq_zero.1 <|
     (IsIrreducible.injective_or_eq_zero (T - c • IntertwiningMap.id ρ)).resolve_left fun h ↦ hfw ?_
   have h0 : (T - c • IntertwiningMap.id ρ) w = (T - c • IntertwiningMap.id ρ) 0 := by
