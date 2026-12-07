@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
+public import TauCeti.RepresentationTheory.Smooth.Dual.Functor
+public import TauCeti.RepresentationTheory.Smooth.Exact
+public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Exactness of the smooth dual
@@ -90,3 +93,30 @@ theorem IntertwiningMap.smoothDualMap_shortExact (f : IntertwiningMap ρ σ)
 end Field
 
 end Representation
+
+open CategoryTheory
+
+universe w u v
+
+namespace TauCeti.SmoothRep
+
+variable {k : Type u} [Field k] {G : Type v} [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G]
+
+/-- The contravariant smooth dual functor carries short exact sequences to short exact
+sequences when compact open subgroups of invertible pro-order are cofinal. -/
+theorem shortExact_map_smoothDualFunctor (hG : HasCofinalUnitProOrder k G)
+    {S : ShortComplex (SmoothRep.{max u w} k G)} (hS : S.ShortExact) :
+    (S.map (smoothDualFunctor k G)).ShortExact := by
+  apply (ShortComplex.shortExact_iff_unop _).mpr
+  obtain ⟨hi, he, hs⟩ := S.f.hom.hom.smoothDualMap_shortExact S.g.hom.hom
+    ((mono_iff_injective S.f).mp hS.mono_f) ((exact_iff_function_exact S).mp hS.exact)
+    ((epi_iff_surjective S.g).mp hS.epi_g) hG
+  refine { exact := (exact_iff_function_exact _).mpr ?_,
+           mono_f := (mono_iff_injective _).mpr ?_,
+           epi_g := (epi_iff_surjective _).mpr ?_ }
+  · exact he
+  · exact hi
+  · exact hs
+
+end TauCeti.SmoothRep

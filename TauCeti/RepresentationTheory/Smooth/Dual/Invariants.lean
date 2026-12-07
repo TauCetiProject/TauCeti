@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
+import TauCeti.RepresentationTheory.Dual
 
 /-!
 # Fixed vectors of the smooth dual
@@ -32,9 +33,9 @@ variable {A G V W : Type*} [CommRing A] [Group G] [AddCommGroup V] [Module A V]
 fixed vectors. This holds for every subgroup, without smoothness or averaging hypotheses. -/
 theorem IntertwiningMap.dualRestrict_invariantsMap (f : IntertwiningMap ρ σ)
     (U : Subgroup G) (l : Dual A W) :
-    (ρ.comp U.subtype).invariants.dualRestrict (f.dualMap l) =
+    (invariants (ρ.comp U.subtype)).dualRestrict (f.dualMap l) =
       (f.res U.subtype).invariantsMap.dualMap
-        ((σ.comp U.subtype).invariants.dualRestrict l) := by
+        ((invariants (σ.comp U.subtype)).dualRestrict l) := by
   ext v
   simp
 
