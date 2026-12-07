@@ -76,10 +76,7 @@ variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b :
 dimension, so its entry at a cell of dimension at least that of the first vanishes. -/
 theorem brownModel_cocycle_m_eq_zero {x y : Σ n, cell C n} (h : (x.1 : ℤ) ≤ y.1) :
     (brownModel H R τ hC).cocycle.m x y = 0 :=
-  Finsupp.notMem_support_iff.1 fun hy ↦ by
-    have := (Finsupp.mem_supported _ _).1 (brownModel_cocycle_m_mem_supported τ hC x) hy
-    simp only [mem_ofPred_eq] at this
-    omega
+  (brownModel H R τ hC).cocycle_m_eq_zero_of_le h
 
 variable {p : C(E, B)}
 
