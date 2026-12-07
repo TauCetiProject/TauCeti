@@ -19,7 +19,8 @@ this file solves the equation `a # b = c` for a classical symbol `b` of order `�
 outside the support of `χ`, modulo smoothing symbols, so that `Op(a) Op(b) = Op(c)` up to an
 operator of order `-∞`. When `a` is the symbol of an elliptic differential operator `P`, this is
 how the symbol of a solution `u = Op(b) f` of `P u = Op(c) f` is found. The support hypothesis
-excludes `c = 1`: only the formal quotient below specializes to the formal inverse
+excludes `c = 1`: only the formal quotient `TauCeti.ClassicalSymbol.rightDivisionTerms`, defined
+in `TauCeti.Analysis.Pseudodifferential.Symbol.Parametrix`, specializes to the formal inverse
 `TauCeti.ClassicalSymbol.rightInverseTerms`, and the right parametrix of `a` is
 `TauCeti.ClassicalSymbol.exists_sharpTerms_eq_right`.
 
@@ -31,9 +32,9 @@ excludes `c = 1`: only the formal quotient below specializes to the formal inver
   whose formal composition with the terms of `a` is the expansion of `c`
   (`TauCeti.ClassicalSymbol.sharpTerms_rightDivisionTerms`,
   `TauCeti.ClassicalSymbol.eq_rightDivisionTerms_iff`).
-* **Locality**, in the same file. Every term of the formal composition is computed pointwise
-  from derivatives in the position, so the terms `b_{μ-m-k}` vanish on every open set of positions
-  on which the terms of `c` vanish
+* **Locality**, also in `TauCeti.Analysis.Pseudodifferential.Symbol.Parametrix`. Every term of
+  the formal composition is computed pointwise from derivatives in the position, so the terms
+  `b_{μ-m-k}` vanish on every open set of positions on which the terms of `c` vanish
   (`TauCeti.ClassicalSymbol.coefficient_rightDivisionTerms_eq_zero`). In particular they vanish
   at the positions where the full symbol `c` vanishes nearby, since the terms of a classical symbol
   vanish wherever the symbol does
