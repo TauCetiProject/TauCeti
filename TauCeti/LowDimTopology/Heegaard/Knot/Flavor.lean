@@ -177,6 +177,14 @@ noncomputable def knotInfinityMinusSubmodule (A : H.Generator → ℤ) :
     Submodule (ZMod 2) (H.knotInfinityAlexanderSubmodule A) :=
   (H.knotInfinityFiltration {p | p.1 ≤ 0}).comap (H.knotInfinityAlexanderSubmodule A).subtype
 
+/-- A chain of `CFK^∞` lies in the filtration level `C{S}` exactly when every cell `[x, i, j]` of
+its support has `(i, j) ∈ S`. -/
+theorem mem_comap_knotInfinityFiltration_iff {S : Set (ℤ × ℤ)}
+    {c : H.knotInfinityAlexanderSubmodule A} :
+    c ∈ (H.knotInfinityFiltration S).comap (H.knotInfinityAlexanderSubmodule A).subtype ↔
+      ∀ g ∈ (c : H.Generator × ℤ × ℤ →₀ ZMod 2).support, g.2 ∈ S :=
+  mem_knotInfinityFiltration_iff
+
 /-- A chain of `CFK^∞` lies in `C{i ≤ 0}` exactly when it lies over the levels with `i ≤ 0`. -/
 theorem mem_knotInfinityMinusSubmodule_iff {c : H.knotInfinityAlexanderSubmodule A} :
     c ∈ H.knotInfinityMinusSubmodule A ↔

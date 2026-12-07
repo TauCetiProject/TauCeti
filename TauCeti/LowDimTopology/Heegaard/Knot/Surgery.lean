@@ -54,7 +54,10 @@ The results of this file are the following.
   of the diagram pointed at `z`
   (`knotSurgeryHorizontalMap_restrict_knotInfinityDifferential`).
 * The image of the vertical map is the level `F_s` of the Alexander filtration of `CF⁻(Y)`
-  (`range_knotSurgeryVerticalMap`), spanned by the chains `U ^ k x` with `A(x) - k ≤ s`.
+  (`range_knotSurgeryVerticalMap`), spanned by the chains `U ^ k x` with `A(x) - k ≤ s`. The image
+  of the horizontal map is the level `F_{-s}` of the Alexander filtration for the grading `-A` of
+  the diagram pointed at `z` (`range_knotSurgeryHorizontalMap`), spanned by the chains `U ^ k x`
+  with `-A(x) - k ≤ -s`.
 * **Large and small `s`.** The vertical map is onto exactly when `A(x) ≤ s` for every generator
   `x` (`knotSurgeryVerticalMap_surjective_iff`), and the horizontal map exactly when `s ≤ A(x)` for
   every generator `x` (`knotSurgeryHorizontalMap_surjective_iff`). Equivalently `A_s = B` exactly
@@ -108,14 +111,6 @@ noncomputable def knotInfinitySurgerySubmodule (A : H.Generator → ℤ) (s : �
     Submodule (ZMod 2) (H.knotInfinityAlexanderSubmodule A) :=
   (H.knotInfinityFiltration {p | p.1 ≤ 0 ∧ p.2 ≤ s}).comap
     (H.knotInfinityAlexanderSubmodule A).subtype
-
-/-- A chain of `CFK^∞` lies in the filtration level `C{S}` exactly when every cell `[x, i, j]` of
-its support has `(i, j) ∈ S`. -/
-theorem mem_comap_knotInfinityFiltration_iff {S : Set (ℤ × ℤ)}
-    {c : H.knotInfinityAlexanderSubmodule A} :
-    c ∈ (H.knotInfinityFiltration S).comap (H.knotInfinityAlexanderSubmodule A).subtype ↔
-      ∀ g ∈ (c : H.Generator × ℤ × ℤ →₀ ZMod 2).support, g.2 ∈ S :=
-  mem_knotInfinityFiltration_iff
 
 /-- A chain of `CFK^∞` lies in `A_s` exactly when every cell `[x, i, j]` of its support has `i ≤ 0`
 and `j ≤ s`. -/
@@ -296,22 +291,14 @@ end Vertical
 
 section Horizontal
 
-/-- Exchanging the indices and shifting by `(s, s)` carries `CFK^∞` for `A` onto `CFK^∞` for
-`-A`. -/
-private theorem map_knotInfinityAlexanderSubmodule (A : H.Generator → ℤ) (s : ℤ) :
-    (H.knotInfinityAlexanderSubmodule A).map
-        (H.knotInfinityIndexSwap ≪≫ₗ H.knotInfinityShift s s : _ →ₗ[ZMod 2] _) =
-      H.knotInfinityAlexanderSubmodule (-A) := by
-  ext d
-  simp [Submodule.mem_map_equiv]
-
 /-- Exchanging the indices and shifting by `(s, s)` carries `C{j ≤ s}` for `A` onto `C{i ≤ 0}` for
 `-A`, `[x, i, j] ↦ [x, j - s, i - s]`. -/
 private theorem map_comap_knotInfinityFiltration (A : H.Generator → ℤ) (s : ℤ) :
     ((H.knotInfinityFiltration {p | p.2 ≤ s}).comap
         (H.knotInfinityAlexanderSubmodule A).subtype).map
-        ((H.knotInfinityIndexSwap ≪≫ₗ H.knotInfinityShift s s).ofSubmodules _ _
-          (map_knotInfinityAlexanderSubmodule A s) : _ →ₗ[ZMod 2] _) =
+        ((H.knotInfinityIndexSwap.ofSubmodules _ _
+          (map_knotInfinityIndexSwap_knotInfinityAlexanderSubmodule A)).trans
+          (H.knotInfinityAlexanderShift (-A) s) : _ →ₗ[ZMod 2] _) =
       H.knotInfinityMinusSubmodule (-A) := by
   have hS : Prod.swap ⁻¹' {p : ℤ × ℤ | p.2 ≤ s} = (· + (-s, -s)) ⁻¹' {p | p.1 ≤ 0} := by
     ext p
@@ -319,7 +306,8 @@ private theorem map_comap_knotInfinityFiltration (A : H.Generator → ℤ) (s : 
   ext d
   -- The preimage of `d` is `d` shifted by `(-s, -s)`, with the indices exchanged.
   simp only [Submodule.mem_map_equiv, Submodule.mem_comap, Submodule.coe_subtype,
-    LinearEquiv.ofSubmodules_symm_apply, LinearEquiv.symm_trans_apply, knotInfinityShift_symm,
+    LinearEquiv.symm_trans_apply, knotInfinityAlexanderShift_symm,
+    LinearEquiv.ofSubmodules_symm_apply, coe_knotInfinityAlexanderShift_apply,
     knotInfinityIndexSwap_symm]
   rw [knotInfinityIndexSwap_mem_knotInfinityFiltration_iff, hS,
     knotInfinityShift_mem_knotInfinityFiltration_iff, mem_knotInfinityMinusSubmodule_iff]
@@ -332,9 +320,9 @@ indices. -/
 private noncomputable def knotSurgeryHorizontalEquiv (A : H.Generator → ℤ) (s : ℤ) :
     (H.knotInfinityFiltration {p | p.2 ≤ s}).comap (H.knotInfinityAlexanderSubmodule A).subtype
       ≃ₗ[ZMod 2] H.knotInfinityMinusSubmodule (-A) :=
-  ((H.knotInfinityIndexSwap ≪≫ₗ H.knotInfinityShift s s).ofSubmodules _ _
-    (map_knotInfinityAlexanderSubmodule A s)).ofSubmodules _ _
-    (map_comap_knotInfinityFiltration A s)
+  ((H.knotInfinityIndexSwap.ofSubmodules _ _
+    (map_knotInfinityIndexSwap_knotInfinityAlexanderSubmodule A)).trans
+    (H.knotInfinityAlexanderShift (-A) s)).ofSubmodules _ _ (map_comap_knotInfinityFiltration A s)
 
 @[simp]
 private theorem coe_coe_knotSurgeryHorizontalEquiv_apply
@@ -344,8 +332,8 @@ private theorem coe_coe_knotSurgeryHorizontalEquiv_apply
       H.Generator × ℤ × ℤ →₀ ZMod 2) =
       H.knotInfinityShift s s (H.knotInfinityIndexSwap
         ((c : H.knotInfinityAlexanderSubmodule A) : H.Generator × ℤ × ℤ →₀ ZMod 2)) := by
-  rw [knotSurgeryHorizontalEquiv, LinearEquiv.ofSubmodules_apply,
-    LinearEquiv.ofSubmodules_apply, LinearEquiv.trans_apply]
+  rw [knotSurgeryHorizontalEquiv, LinearEquiv.ofSubmodules_apply, LinearEquiv.trans_apply,
+    coe_knotInfinityAlexanderShift_apply, LinearEquiv.ofSubmodules_apply]
 
 variable (H) in
 /-- The **horizontal map** of the knot surgery mapping cone, from `A_s` to the chains of `CF⁻` of
@@ -377,6 +365,37 @@ theorem knotSurgeryHorizontalMap_injective :
     Function.Injective (H.knotSurgeryHorizontalMap A s) :=
   ((H.knotSurgeryHorizontalEquiv A s).trans (H.knotInfinityMinusEquiv (-A))).injective.comp
     (Submodule.inclusion_injective _)
+
+/-- **The image of the horizontal map is the Alexander filtration level `F_{-s}` of `CF⁻` of the
+diagram pointed at `z`**, for its Alexander grading `-A`: it is spanned by the chains `U ^ k x` with
+`-A(x) - k ≤ -s`. -/
+theorem range_knotSurgeryHorizontalMap :
+    LinearMap.range (H.knotSurgeryHorizontalMap A s) =
+      (H.knotMinusAlexanderFiltration (-A) (-s)).restrictScalars (ZMod 2) := by
+  ext d
+  obtain ⟨d, rfl⟩ := (H.knotInfinityMinusEquiv (-A)).surjective d
+  obtain ⟨c, rfl⟩ := (H.knotSurgeryHorizontalEquiv A s).surjective d
+  -- Every chain of `C{j ≤ s}` already has `j ≤ s` on its support, so it lies in `A_s` exactly when
+  -- it has `i ≤ 0` on its support, that is, when its image has `j ≤ -s` on its support.
+  have hc : (c : H.knotInfinityAlexanderSubmodule A) ∈ H.knotInfinitySurgerySubmodule A s ↔
+      ((H.knotSurgeryHorizontalEquiv A s c : H.knotInfinityAlexanderSubmodule (-A)) :
+        H.Generator × ℤ × ℤ →₀ ZMod 2) ∈ H.knotInfinityFiltration {p | p.2 ≤ -s} := by
+    have hj := mem_comap_knotInfinityFiltration_iff.mp c.property
+    have hS : {p : ℤ × ℤ | p.2 ≤ -s} = (· + (s, s)) ⁻¹' {p | p.2 ≤ 0} := by
+      ext p
+      simp [le_neg_iff_add_nonpos_right]
+    have hS' : Prod.swap ⁻¹' {p : ℤ × ℤ | p.2 ≤ 0} = {p | p.1 ≤ 0} := by
+      ext p
+      simp
+    rw [coe_coe_knotSurgeryHorizontalEquiv_apply, hS,
+      knotInfinityShift_mem_knotInfinityFiltration_iff,
+      knotInfinityIndexSwap_mem_knotInfinityFiltration_iff, hS',
+      mem_knotInfinitySurgerySubmodule_iff, mem_knotInfinityFiltration_iff]
+    exact ⟨fun h g hg => (h g hg).1, fun h g hg => ⟨h g hg, hj g hg⟩⟩
+  simp only [knotSurgeryHorizontalMap, LinearMap.range_comp, Submodule.range_inclusion,
+    Submodule.mem_map_equiv, LinearEquiv.symm_trans_apply, LinearEquiv.symm_apply_apply,
+    Submodule.restrictScalars_mem, knotInfinityMinusEquiv_mem_knotMinusAlexanderFiltration_iff,
+    Submodule.mem_comap, Submodule.coe_subtype, hc]
 
 /-- **The horizontal map is onto exactly for small `s`**: exactly when `s` is at most the Alexander
 grading of every generator. -/

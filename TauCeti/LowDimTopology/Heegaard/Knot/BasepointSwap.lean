@@ -27,7 +27,8 @@ the basepoints, so exchanging the roles of `w` and `z` exchanges the two indices
   those over its reflection;
 * it carries `CFK^∞` for an Alexander grading `A` of `(w, z)`, the chains on the cells with
   `j - i = A(x)`, onto `CFK^∞` for the Alexander grading `-A` of `(z, w)`
-  (`TauCeti.HeegaardRegionSystem.knotInfinityIndexSwap_mem_knotInfinityAlexanderSubmodule_iff`); the
+  (`TauCeti.HeegaardRegionSystem.knotInfinityIndexSwap_mem_knotInfinityAlexanderSubmodule_iff`,
+  `TauCeti.HeegaardRegionSystem.map_knotInfinityIndexSwap_knotInfinityAlexanderSubmodule`); the
   condition `A(x) - A(y) = n_z(D) - n_w(D)` on domains becomes the same condition for `-A` with
   the basepoints exchanged.
 
@@ -48,8 +49,9 @@ horizontal maps of the knot surgery mapping cone are read
 
 * `TauCeti.HeegaardRegionSystem.knotInfinityDifferential_knotInfinityIndexSwap`: exchanging the
   indices intertwines the infinity knot differentials of `(w, z)` and `(z, w)`.
-* `TauCeti.HeegaardRegionSystem.knotInfinityIndexSwap_mem_knotInfinityFiltration_iff` and
-  `TauCeti.HeegaardRegionSystem.knotInfinityIndexSwap_mem_knotInfinityAlexanderSubmodule_iff`: it
+* `TauCeti.HeegaardRegionSystem.knotInfinityIndexSwap_mem_knotInfinityFiltration_iff`,
+  `TauCeti.HeegaardRegionSystem.knotInfinityIndexSwap_mem_knotInfinityAlexanderSubmodule_iff` and
+  `TauCeti.HeegaardRegionSystem.map_knotInfinityIndexSwap_knotInfinityAlexanderSubmodule`: it
   reflects the filtration levels and carries `CFK^∞` for `A` onto `CFK^∞` for `-A`.
 
 ## References
@@ -155,6 +157,14 @@ theorem knotInfinityIndexSwap_mem_knotInfinityAlexanderSubmodule_iff {A : H.Gene
     omega
   · have := h x j i hc
     omega
+
+/-- Exchanging the indices carries `CFK^∞` for the Alexander grading `A` onto `CFK^∞` for `-A`. -/
+theorem map_knotInfinityIndexSwap_knotInfinityAlexanderSubmodule (A : H.Generator → ℤ) :
+    (H.knotInfinityAlexanderSubmodule A).map (H.knotInfinityIndexSwap : _ →ₗ[ZMod 2] _) =
+      H.knotInfinityAlexanderSubmodule (-A) := by
+  ext c
+  rw [Submodule.mem_map_equiv, knotInfinityIndexSwap_symm,
+    knotInfinityIndexSwap_mem_knotInfinityAlexanderSubmodule_iff]
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region]
 
