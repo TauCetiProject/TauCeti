@@ -127,13 +127,13 @@ theorem apply_basis_eq_zero_of_lieInvariant (hreg : IsRegular (n.factorial : K))
       have hr : raise K 1 (basis K 1 (Fin.last 1)) = basis K 1 0 := by
         have hindex : (⟨(Fin.last 1 : ℕ) - 1, by decide⟩ : Fin 2) = 0 := by
           apply Fin.ext; simp
-        rw [raise_basis]
-        simp [hindex]
+        rw [raise_basis, hindex]
+        simp
       have hl : lower K 1 (basis K 1 0) = basis K 1 (Fin.last 1) := by
         have hindex : (⟨((0 : Fin 2) : ℕ) + 1, by decide⟩ : Fin 2) = Fin.last 1 := by
           apply Fin.ext; simp
-        rw [lower_basis _ (by decide)]
-        simp [hindex]
+        rw [lower_basis _ (by decide), hindex]
+        simp
       have he := hB (slFinTwoBasis K 0) (basis K 1 (Fin.last 1)) (basis K 1 0)
       have hf := hB (slFinTwoBasis K 1) (basis K 1 0) (basis K 1 (Fin.last 1))
       have he0 : B (basis K 1 0) (basis K 1 0) = 0 := by
