@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
 
-import Mathlib.Topology.Algebra.Monoid
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MultiPlace
 
 /-!
@@ -35,19 +34,11 @@ polynomial-model properties of `TauCeti.DualWeylModule.prodSchurMatrix` over any
   `(prodSchurMatrix μ z)ᴴ = (prodSchurMatrix μ (fun τ ↦ (z τ).map star))ᵀ`
   (`conjTranspose_prodSchurMatrix`).
 
-## Main definitions
-
-* `TauCeti.DualWeylModule.prodMvPolynomialMulLeft`: multi-place left matrix action
-  `(z y)_{(τ, b), i} = ∑ a, z τ b a * y_{(τ, a), i}` on `MvPolynomial`.
-
 ## Main results
 
-* `TauCeti.DualWeylModule.prodMvPolynomialMulLeft_def`,
-  `TauCeti.DualWeylModule.prodMvPolynomialMulLeft_X`,
-  `TauCeti.DualWeylModule.prodMvPolynomialMulLeft_rename`: definition and evaluation of
-  `prodMvPolynomialMulLeft` on variables and on single-place renamed polynomials.
 * `TauCeti.DualWeylModule.prodMvPolynomialMulLeft_prod_rename_bideterminant`: expansion of
-  `prodMvPolynomialMulLeft z` on multi-place standard bideterminants via `prodSchurMatrix μ z`.
+  `Matrix.prodMvPolynomialMulLeft z` on multi-place standard bideterminants via
+  `prodSchurMatrix μ z`.
 * `TauCeti.DualWeylModule.prodSchurMatrix_eq_iff`: uniqueness characterization of
   `prodSchurMatrix μ z`.
 * `TauCeti.DualWeylModule.prod_rename_bideterminant_eq_prod_pow_mul`: factoring `d τ` full columns
@@ -80,50 +71,6 @@ public section
 open Matrix MvPolynomial
 
 namespace TauCeti.DualWeylModule
-
-section MulLeft
-
-variable {R : Type*} [CommSemiring R]
-
-/-- The multi-place left matrix action `(z y)_{(τ, b), i} = ∑ a, z τ b a * y_{(τ, a), i}` as an
-`R`-algebra homomorphism on `MvPolynomial`. -/
-noncomputable def prodMvPolynomialMulLeft {Φ : Type*} {N N' n : Φ → ℕ}
-    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
-    MvPolynomial (Σ τ : Φ, Fin (N' τ) × Fin (n τ)) R →ₐ[R]
-      MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) R :=
-  aeval fun p ↦ ∑ a : Fin (N p.fst), C (z p.fst p.snd.fst a) * X ⟨p.fst, a, p.snd.snd⟩
-
-/-- Defining formula for `prodMvPolynomialMulLeft`. -/
-theorem prodMvPolynomialMulLeft_def {Φ : Type*} {N N' n : Φ → ℕ}
-    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
-    prodMvPolynomialMulLeft (n := n) z =
-      aeval fun p ↦ ∑ a : Fin (N p.fst), C (z p.fst p.snd.fst a) * X ⟨p.fst, a, p.snd.snd⟩ := by
-  rfl
-
-@[simp]
-theorem prodMvPolynomialMulLeft_X {Φ : Type*} {N N' n : Φ → ℕ}
-    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R)
-    (p : Σ τ : Φ, Fin (N' τ) × Fin (n τ)) :
-    prodMvPolynomialMulLeft z (X p) =
-      ∑ a : Fin (N p.fst), C (z p.fst p.snd.fst a) * X ⟨p.fst, a, p.snd.snd⟩ :=
-  aeval_X _ p
-
-/-- On variables from a single place `τ`, `prodMvPolynomialMulLeft z` agrees with the one-place
-action `mvPolynomialMulLeft (z τ)`. -/
-@[simp]
-theorem prodMvPolynomialMulLeft_rename {Φ : Type*} {N N' n : Φ → ℕ}
-    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) (τ : Φ)
-    (f : MvPolynomial (Fin (N' τ) × Fin (n τ)) R) :
-    prodMvPolynomialMulLeft z (rename (Sigma.mk τ) f) =
-      rename (Sigma.mk τ) (mvPolynomialMulLeft (z τ) f) := by
-  have h : (prodMvPolynomialMulLeft (n := n) z).comp (rename (Sigma.mk τ)) =
-      (rename (Sigma.mk τ)).comp (mvPolynomialMulLeft (z τ)) := by
-    apply MvPolynomial.algHom_ext
-    intro ⟨b, i⟩
-    simp [mvPolynomialMulLeft_X, map_sum, map_mul]
-  exact AlgHom.congr_fun h f
-
-end MulLeft
 
 section Expansion
 
