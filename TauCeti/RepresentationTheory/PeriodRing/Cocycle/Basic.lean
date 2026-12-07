@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Coboundary
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 import Mathlib.RingTheory.Flat.Basic
+import TauCeti.RepresentationTheory.PeriodRing.Restrict
 
 /-!
 # Period-trivialized cocycles and admissible extensions
@@ -24,10 +25,14 @@ representation `W` by `ρ`, preserving surjectivity of `periodComparison B E`.
 
 * `Representation.periodCocycles`, `Representation.mem_periodCocycles_iff`: the `F`-submodule of
   maps `G → V` becoming coboundaries in `B ⊗[F] V`.
-* `Representation.coboundary_mem_periodCocycles`, `Representation.comp_mem_periodCocycles`:
-  inclusion of coboundaries and functoriality under `G`-equivariant linear maps.
-* `Representation.map_mul_of_mem_periodCocycles`, `Representation.map_one_of_mem_periodCocycles`:
-  the `1`-cocycle identities when `B` is nontrivial.
+* `Representation.coboundary_mem_periodCocycles`, `Representation.comp_mem_periodCocycles`,
+  `Representation.comp_hom_mem_periodCocycles`:
+  inclusion of coboundaries, functoriality under `G`-equivariant linear maps, and pullback along
+  compatible monoid homomorphisms.
+* `Representation.map_mul_of_mem_periodCocycles`, `Representation.map_one_of_mem_periodCocycles`,
+  `Representation.mem_periodCocycles_comp_iff_exists_comp`:
+  the `1`-cocycle identities when `B` is nontrivial, and surjectivity-induced pullback
+  characterization of `periodCocycles` for `ρ.comp φ`.
 * `Representation.cocycleExtension`, `Representation.cocycleExtension_apply`: the extension
   representation on `V × W` attached to `a : W →ₗ[F] ρ.periodCocycles B`.
 * `Representation.periodComparison_surjective_cocycleExtension`: surjectivity of
@@ -111,6 +116,15 @@ theorem comp_mem_periodCocycles {W : Type*} [AddCommGroup W] [Module F W]
     periodAction_baseChange (f.intertwiningMap_of_isIntertwiningMap ρ σ hf) g y
   simpa only [Function.comp_apply, LinearMap.baseChange_tmul, map_sub, hfB] using h
 
+/-- Pulling back a `B`-trivialized cocycle of `ρ` along a compatible monoid homomorphism
+`φ : G' →* G` gives a `B`-trivialized cocycle of `ρ.comp φ`. -/
+theorem comp_hom_mem_periodCocycles {G' : Type*} [Monoid G'] [MulSemiringAction G' B]
+    [SMulCommClass G' F B] {ρ : Representation F G V} (φ : G' →* G)
+    (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b) {c : G → V} (hc : c ∈ ρ.periodCocycles B) :
+    c ∘ φ ∈ periodCocycles B (ρ.comp φ) := by
+  obtain ⟨y, hy⟩ := hc
+  exact ⟨y, fun g' ↦ by simp [periodAction_comp ρ φ hφ, ← hy (φ g')]⟩
+
 end CommRing
 
 section Nontrivial
@@ -138,6 +152,26 @@ theorem map_mul_of_mem_periodCocycles {ρ : Representation F G V} {c : G → V}
 theorem map_one_of_mem_periodCocycles {ρ : Representation F G V} {c : G → V}
     (hc : c ∈ ρ.periodCocycles B) : c 1 = 0 := by
   simpa using map_mul_of_mem_periodCocycles hc 1 1
+
+/-- When `B` is nontrivial and `φ : G' →* G` is a surjective compatible monoid homomorphism, the
+`B`-trivialized cocycles of `ρ.comp φ` are precisely the pullbacks `c ∘ φ` of `B`-trivialized
+cocycles of `ρ`. -/
+theorem mem_periodCocycles_comp_iff_exists_comp {G' : Type*} [Monoid G'] [MulSemiringAction G' B]
+    [SMulCommClass G' F B] {ρ : Representation F G V} (φ : G' →* G)
+    (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b) (hφ_surj : Function.Surjective φ)
+    {c' : G' → V} :
+    c' ∈ periodCocycles B (ρ.comp φ) ↔ ∃ c ∈ ρ.periodCocycles B, c ∘ φ = c' := by
+  refine ⟨fun hc' ↦ ?_, fun ⟨c, hc, hcc'⟩ ↦ hcc' ▸ comp_hom_mem_periodCocycles φ hφ hc⟩
+  obtain ⟨y, hy⟩ := hc'
+  have : FaithfulSMul F B :=
+    (faithfulSMul_iff_algebraMap_injective F B).mpr (algebraMap F B).injective
+  have hdesc : ∀ g₁ g₂, φ g₁ = φ g₂ → c' g₁ = c' g₂ := fun g₁ g₂ h ↦
+    Module.Flat.tensorProduct_mk_injective F V B <| by
+      rw [TensorProduct.mk_apply, TensorProduct.mk_apply, hy g₁, hy g₂,
+        periodAction_comp ρ φ hφ, periodAction_comp ρ φ hφ, h]
+  refine ⟨fun g ↦ c' (hφ_surj g).choose, ⟨y, fun g ↦ ?_⟩, funext fun g' ↦
+    hdesc _ g' (hφ_surj (φ g')).choose_spec⟩
+  rw [hy (hφ_surj g).choose, periodAction_comp ρ φ hφ, (hφ_surj g).choose_spec]
 
 variable {W : Type*} [AddCommGroup W] [Module F W]
 
