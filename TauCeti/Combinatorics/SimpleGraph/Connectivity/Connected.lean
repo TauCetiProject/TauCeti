@@ -22,6 +22,9 @@ For a graph on a subset `s` of the vertices, the supports of distinct components
 images in `V`, and for the subgraph induced on `s` a neighbour in `s` of a vertex of a component
 lies in the same component.
 Deleting any vertex leaves each connected component not containing it as a single component.
+The functions on the connected components are the functions on the vertices that are constant
+along the edges; with finitely many components they number `Nat.card β` raised to the number of
+components.
 
 ## Main results
 

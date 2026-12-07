@@ -110,6 +110,7 @@ private lemma natCard_coloring_eq_card_inf [Fintype V] [DecidableEq V] (G : Simp
 /-- **Whitney's expansion counts colourings.** For every natural number `k`, `P_G(k)` is the
 number of proper colourings of `G` with `k` colours. The vertex type must be finite: on an
 infinite one `numComponents` takes the junk value `0`. -/
+@[simp]
 theorem eval_chromaticPolynomial [Finite V] (G : SimpleGraph V) [Fintype G.edgeSet] (k : ℕ) :
     G.chromaticPolynomial.eval (k : ℤ) = Nat.card (G.Coloring (Fin k)) := by
   classical
@@ -183,6 +184,7 @@ theorem chromaticPolynomial_of_isEmpty [IsEmpty V] (G : SimpleGraph V) [Fintype 
 
 /-- The complete graph on `n` vertices has chromatic polynomial the falling factorial
 `X (X - 1) ⋯ (X - n + 1)`. -/
+@[simp]
 theorem chromaticPolynomial_top [Fintype (⊤ : SimpleGraph V).edgeSet] :
     (⊤ : SimpleGraph V).chromaticPolynomial = descPochhammer ℤ (Nat.card V) := by
   classical
