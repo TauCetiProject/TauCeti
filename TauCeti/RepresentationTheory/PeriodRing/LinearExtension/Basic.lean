@@ -21,7 +21,10 @@ injective `E`-algebra homomorphism `Module.End E (D_B(V)) →ₐ[E] Module.End B
 multiplicative, intertwines `B`-linear maps preserving `D_B` (and their polynomial evaluations),
 and preserves annihilating polynomials. For a semilinear operator `φ ⊗ f` normalizing the
 `G`-action with `φ` fixing `E` pointwise (such as Fontaine's Weil–Deligne operators
-`sbar ∘ φ^m`), `φ ⊗ f` preserves `D_B(V)` and restricts to `ρ.periodInvariantsEnd`.
+`sbar ∘ φ^m`), `φ ⊗ f` preserves `D_B(V)` and restricts to `ρ.periodInvariantsEnd`. Along a
+compatible monoid homomorphism `φ : G' →* G`, the linear extensions for `ρ.comp φ` and `ρ` agree
+when the operators agree on `D_B(ρ)` (`Representation.periodLinearExt_comp_eq`), and in particular
+for `ψ ⊗ f` (`Representation.periodLinearExt_periodInvariantsEnd_comp`).
 
 ## References
 

@@ -283,6 +283,10 @@ end Functoriality
 def periodComparison : B ⊗[E] ρ.periodInvariants B E →ₗ[B] B ⊗[F] V :=
   (ρ.periodInvariants B E).subtype.liftBaseChange B
 
+/-- Unfolding lemma for `periodComparison`. -/
+theorem periodComparison_def :
+    ρ.periodComparison B E = (ρ.periodInvariants B E).subtype.liftBaseChange B := by rfl
+
 variable {B E} in
 /-- The comparison map on pure tensors. -/
 @[simp]

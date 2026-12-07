@@ -86,6 +86,36 @@ theorem periodInvariants_comp_of_surjective (E : Type*) [CommSemiring E] [Algebr
   simp only [mem_periodInvariants_iff, periodAction_comp ρ φ hφ]
   exact (hφ_surj.forall (p := fun g ↦ ρ.periodAction B g x = x)).symm
 
+/-- When `φ : G' →* G` is surjective, surjectivity of Fontaine's comparison map is equivalent for
+`ρ.comp φ` and `ρ`. -/
+theorem periodComparison_surjective_comp_iff_of_surjective (E : Type*) [CommSemiring E]
+    [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B] [SMulCommClass G' E B]
+    (hφ_surj : Function.Surjective φ) :
+    Function.Surjective (periodComparison B (ρ.comp φ) E) ↔
+      Function.Surjective (ρ.periodComparison B E) := by
+  rw [periodComparison_def, periodComparison_def,
+    periodInvariants_comp_of_surjective ρ φ hφ E hφ_surj]
+
+/-- When `φ : G' →* G` is surjective, injectivity of Fontaine's comparison map is equivalent for
+`ρ.comp φ` and `ρ`. -/
+theorem periodComparison_injective_comp_iff_of_surjective (E : Type*) [CommSemiring E]
+    [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B] [SMulCommClass G' E B]
+    (hφ_surj : Function.Surjective φ) :
+    Function.Injective (periodComparison B (ρ.comp φ) E) ↔
+      Function.Injective (ρ.periodComparison B E) := by
+  rw [periodComparison_def, periodComparison_def,
+    periodInvariants_comp_of_surjective ρ φ hφ E hφ_surj]
+
+/-- When `φ : G' →* G` is surjective, bijectivity of Fontaine's comparison map is equivalent for
+`ρ.comp φ` and `ρ`. -/
+theorem periodComparison_bijective_comp_iff_of_surjective (E : Type*) [CommSemiring E]
+    [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B] [SMulCommClass G' E B]
+    (hφ_surj : Function.Surjective φ) :
+    Function.Bijective (periodComparison B (ρ.comp φ) E) ↔
+      Function.Bijective (ρ.periodComparison B E) := by
+  rw [periodComparison_def, periodComparison_def,
+    periodInvariants_comp_of_surjective ρ φ hφ E hφ_surj]
+
 end Action
 
 variable {F G G' B V : Type*} [Field F] [CommRing B] [Algebra F B]
@@ -124,37 +154,6 @@ theorem periodComparison_bijective_comp {E' : Type*} [Field E'] [Algebra E' B]
     Function.Bijective (periodComparison B (ρ.comp φ) E') :=
   ⟨periodComparison_injective (ρ := ρ.comp φ) h',
     periodComparison_surjective_comp ρ φ hφ E E' hsurj⟩
-
-/-- When `φ : G' →* G` is surjective, surjectivity of Fontaine's comparison map is equivalent for
-`ρ.comp φ` and `ρ`. -/
-theorem periodComparison_surjective_comp_iff_of_surjective [SMulCommClass G' E B]
-    (hφ_surj : Function.Surjective φ) :
-    Function.Surjective (periodComparison B (ρ.comp φ) E) ↔
-      Function.Surjective (ρ.periodComparison B E) := by
-  simp only [← LinearMap.range_eq_top, range_periodComparison,
-    periodInvariants_comp_of_surjective ρ φ hφ E hφ_surj]
-
-/-- When `φ : G' →* G` is surjective, injectivity of Fontaine's comparison map is equivalent for
-`ρ.comp φ` and `ρ`. -/
-theorem periodComparison_injective_comp_iff_of_surjective [SMulCommClass G' E B]
-    (hφ_surj : Function.Surjective φ) :
-    Function.Injective (periodComparison B (ρ.comp φ) E) ↔
-      Function.Injective (ρ.periodComparison B E) := by
-  let e : B ⊗[E] periodInvariants B (ρ.comp φ) E ≃ₗ[B] B ⊗[E] ρ.periodInvariants B E :=
-    AlgebraTensorModule.congr (LinearEquiv.refl B B)
-      (LinearEquiv.ofEq _ _ (periodInvariants_comp_of_surjective ρ φ hφ E hφ_surj))
-  have hcomp : periodComparison B (ρ.comp φ) E = (ρ.periodComparison B E).comp e.toLinearMap :=
-    AlgebraTensorModule.ext fun b x ↦ by simp [e]
-  rw [hcomp, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, EquivLike.injective_comp]
-
-/-- When `φ : G' →* G` is surjective, bijectivity of Fontaine's comparison map is equivalent for
-`ρ.comp φ` and `ρ`. -/
-theorem periodComparison_bijective_comp_iff_of_surjective [SMulCommClass G' E B]
-    (hφ_surj : Function.Surjective φ) :
-    Function.Bijective (periodComparison B (ρ.comp φ) E) ↔
-      Function.Bijective (ρ.periodComparison B E) :=
-  and_congr (periodComparison_injective_comp_iff_of_surjective ρ φ hφ E hφ_surj)
-    (periodComparison_surjective_comp_iff_of_surjective ρ φ hφ E hφ_surj)
 end Invariants
 
 section BaseChange
