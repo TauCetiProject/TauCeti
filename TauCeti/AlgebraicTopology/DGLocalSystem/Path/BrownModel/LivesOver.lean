@@ -38,7 +38,7 @@ fundamental class exactly when the component of `u` at `x` is not a boundary
 `TauCeti.BrownModel.livesOverFundamentalClass_iff_notMem_range`). The generators of `M` need not be
 the cells of `C`; for the Barraud–Cornea cocycle of a Morse function with a unique maximum they are
 its critical points, and `x` is the maximum. Brown's model of `C` is the case `x = j`, where
-`TauCeti.brownModel_ind_le_of_subset_skeletonLT` bounds the indices of the generators.
+`TauCeti.le_of_subset_skeletonLT` bounds the indices of the generators.
 
 The proof joins three statements. Brown's theorem in the form
 `TauCeti.BrownModel.mem_range_iff_exists_sub_fibrationComparison_mem` says that `Ψ_M u` is
@@ -178,13 +178,6 @@ theorem BrownModel.livesOverFundamentalClass_iff_notMem_range {P : Type*} {ind :
   refine ((fiberHomotopyEquiv hp).livesOverFundamentalClass_homologyMap_iff _).symm.trans ?_
   rw [fiberHomotopyEquiv_toFun, hα]
   exact M.livesOverFundamentalClass_endpoint_iff_notMem_range τ hB j hind hx hxu hu z hz
-
-/-- If `C` lies in its `n`-skeleton, every generator of Brown's model, a cell of `C` of index its
-dimension, has index at most `n`. -/
-theorem brownModel_ind_le_of_subset_skeletonLT {n : ℕ}
-    (hCn : C ⊆ (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B)) (x : Σ k, cell C k) :
-    (x.1 : ℤ) ≤ n :=
-  Int.ofNat_le.2 (le_of_subset_skeletonLT hCn x.2)
 
 end TopCell
 
