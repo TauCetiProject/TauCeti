@@ -57,6 +57,9 @@ block (`LinearPMap.eq_hermitianDilation_evenToOddBlock`). The action on pure ten
 ## Main declarations
 
 * `HilbertBasis.externalProductBlock`: the even-to-odd block `K` of the split graded tensor sum.
+* `HilbertBasis.mem_graph_externalProductBlock_iff`: `K x = y` exactly when `D` sends the vector
+  `(x, 0)` of the even part to the vector `(0, y)` of the odd part.
+* `HilbertBasis.dense_externalProductBlock_domain`: `K` is densely defined.
 * `HilbertBasis.conj_gradedTensorSum_eq_hermitianDilation`: the splitting carries `D` to
   `[[0, K†], [K, 0]]`.
 * `HilbertBasis.mem_graph_externalProductBlock`: `K` on pure tensors is
@@ -84,14 +87,14 @@ variable {ι κ 𝕜 V₀ V₁ W₀ W₁ : Type*} [RCLike 𝕜]
   [NormedAddCommGroup W₀] [InnerProductSpace 𝕜 W₀] [CompleteSpace W₀]
   [NormedAddCommGroup W₁] [InnerProductSpace 𝕜 W₁]
 
-/-- **The external product block** of two operators `T : V₀ → V₁` and `S : W₀ → W₁` whose
-Hermitian dilations have the eigenbases `b` and `c` with eigenvalues `λ` and `μ`: the even-to-odd
+/-- **The external product block** built from the eigendata `b`, `c`, `λ`, `μ`: the even-to-odd
 block `K : (V₀ ⊗̂ W₀) ⊕ (V₁ ⊗̂ W₁) → (V₁ ⊗̂ W₀) ⊕ (V₀ ⊗̂ W₁)` of the graded tensor sum
-`D = D_T ⊗ 1 + Γ ⊗ D_S`, read through the splitting of `(V₀ ⊕ V₁) ⊗̂ (W₀ ⊕ W₁)` into its even and
-odd parts. The splitting carries `D` to `[[0, K†], [K, 0]]`
-(`HilbertBasis.conj_gradedTensorSum_eq_hermitianDilation`), and `K` is
-`[[T ⊗ 1, -(1 ⊗ S†)], [1 ⊗ S, T† ⊗ 1]]` on pure tensors
-(`HilbertBasis.mem_graph_externalProductBlock`). -/
+`D = b.gradedTensorSum c λ μ (1 ⊕ -1)`, read through the splitting of `(V₀ ⊕ V₁) ⊗̂ (W₀ ⊕ W₁)` into
+its even and odd parts. When `b` and `c` are Hilbert bases of eigenvectors of the Hermitian
+dilations `D_T` and `D_S` of densely defined operators `T : V₀ → V₁` and `S : W₀ → W₁`, the
+splitting carries `D` to `[[0, K†], [K, 0]]`
+(`HilbertBasis.conj_gradedTensorSum_eq_hermitianDilation`), and `K` acts on pure tensors as
+`[[T ⊗ 1, -(1 ⊗ S†)], [1 ⊗ S, T† ⊗ 1]]` (`HilbertBasis.mem_graph_externalProductBlock`). -/
 def externalProductBlock (b : HilbertBasis ι 𝕜 (WithLp 2 (V₀ × V₁)))
     (c : HilbertBasis κ 𝕜 (WithLp 2 (W₀ × W₁))) (lam : ι → ℝ) (mu : κ → ℝ) :
     WithLp 2 (Completion (V₀ ⊗[𝕜] W₀) × Completion (V₁ ⊗[𝕜] W₁)) →ₗ.[𝕜]
@@ -104,8 +107,10 @@ variable {T : V₀ →ₗ.[𝕜] V₁} {S : W₀ →ₗ.[𝕜] W₁}
   {b : HilbertBasis ι 𝕜 (WithLp 2 (V₀ × V₁))} {lam : ι → ℝ}
   {c : HilbertBasis κ 𝕜 (WithLp 2 (W₀ × W₁))} {mu : κ → ℝ}
 
-/-- **The split graded tensor sum is odd** for `1 ⊕ -1`, since `D` is odd for `Γ ⊗ Γ`. -/
-private theorem withLpProdMap_id_neg_mem_graph_conj_gradedTensorSum
+/-- **The split graded tensor sum is odd** for `1 ⊕ -1`, since `D` is odd for `Γ ⊗ Γ`. This is the
+oddness hypothesis of the general lemmas on `LinearPMap.evenToOddBlock` for the external product
+block. -/
+theorem withLpProdMap_id_neg_mem_graph_conj_gradedTensorSum
     (hT : Dense (T.domain : Set V₀))
     (hb : ∀ i, ∃ hi : b i ∈ T.hermitianDilation.domain,
       T.hermitianDilation ⟨b i, hi⟩ = (lam i : 𝕜) • b i)
@@ -138,6 +143,40 @@ private theorem withLpProdMap_id_neg_mem_graph_conj_gradedTensorSum
     (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hT hb)
     (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hS hc) h
   convert h' using 2 <;> simp [hΓ]
+
+/-- **The graph of the external product block.** `K x = y` exactly when the graded tensor sum `D`
+sends the vector of the even part `(x, 0)` to the vector of the odd part `(0, y)`, both read back
+through the splitting `e` of `(V₀ ⊕ V₁) ⊗̂ (W₀ ⊕ W₁)`. -/
+theorem mem_graph_externalProductBlock_iff (hT : Dense (T.domain : Set V₀))
+    (hb : ∀ i, ∃ hi : b i ∈ T.hermitianDilation.domain,
+      T.hermitianDilation ⟨b i, hi⟩ = (lam i : 𝕜) • b i)
+    (hS : Dense (S.domain : Set W₀))
+    (hc : ∀ j, ∃ hj : c j ∈ S.hermitianDilation.domain,
+      S.hermitianDilation ⟨c j, hj⟩ = (mu j : 𝕜) • c j)
+    {x : WithLp 2 (Completion (V₀ ⊗[𝕜] W₀) × Completion (V₁ ⊗[𝕜] W₁))}
+    {y : WithLp 2 (Completion (V₁ ⊗[𝕜] W₀) × Completion (V₀ ⊗[𝕜] W₁))} :
+    (x, y) ∈ (b.externalProductBlock c lam mu).graph ↔
+      ((evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).symm (WithLp.toLp 2 (x, 0)),
+        (evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).symm (WithLp.toLp 2 (0, y))) ∈
+        (b.gradedTensorSum c lam mu ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2
+          (-ContinuousLinearMap.id 𝕜 V₁))).graph := by
+  rw [externalProductBlock, mem_graph_evenToOddBlock_iff
+    (withLpProdMap_id_neg_mem_graph_conj_gradedTensorSum hT hb hS hc), mem_graph_conj_iff]
+  rfl
+
+/-- **The external product block is densely defined.** -/
+theorem dense_externalProductBlock_domain (hT : Dense (T.domain : Set V₀))
+    (hb : ∀ i, ∃ hi : b i ∈ T.hermitianDilation.domain,
+      T.hermitianDilation ⟨b i, hi⟩ = (lam i : 𝕜) • b i)
+    (hS : Dense (S.domain : Set W₀))
+    (hc : ∀ j, ∃ hj : c j ∈ S.hermitianDilation.domain,
+      S.hermitianDilation ⟨c j, hj⟩ = (mu j : 𝕜) • c j) :
+    Dense ((b.externalProductBlock c lam mu).domain :
+      Set (WithLp 2 (Completion (V₀ ⊗[𝕜] W₀) × Completion (V₁ ⊗[𝕜] W₁)))) := by
+  refine dense_evenToOddBlock_domain
+    (withLpProdMap_id_neg_mem_graph_conj_gradedTensorSum hT hb hS hc)
+    ((dense_conj_domain_iff (evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).toContinuousLinearEquiv).2
+      (dense_gradedTensorSum_domain b c lam mu _))
 
 /-- **The graded tensor sum is the Hermitian dilation of the external product block.** Let `T` and
 `S` be densely defined operators whose Hermitian dilations `D_T` and `D_S` have Hilbert bases `b`
