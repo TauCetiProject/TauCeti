@@ -471,24 +471,13 @@ theorem Diffeotopy.exists_hasHamiltonian_homotopicWith_prod_real_of_compactFlux_
       HomotopicWith (diffeomorphStabilizer σ.val ⊓ Diffeomorph.fixingSubgroup Lᶜ) Φ Ψ := by
   -- Read the motion at all real times as a smooth family `φ_u` of time slices of `Φ`, by a
   -- reparametrization `Φ.reparam ρ` fixing both ends; `compactFlux_reparam` keeps the flux.
-  obtain ⟨Φ', φ, -, ⟨ρ, hρ₀, hρ₁, rfl⟩, hΦ'σ, hφΦ', hφΦ, hφ, hφ', hφσ⟩ :=
-    exists_homotopicWith_apply_eq hΦ
-  have hφK (u : ℝ) (x : ℝ × N) (hx : x ∉ K) : φ u x = x := by
-    obtain ⟨s, hs⟩ := hφΦ u
-    exact (hs x).trans (hΦK s hx)
-  have hΦ'K (t : unitInterval) : EqOn (fun x ↦ Φ.reparam ρ (t, x)) id Kᶜ := fun x hx ↦
-    (hφΦ' t x).symm.trans (hφK t x hx)
+  obtain ⟨Φ', φ, hrep, ⟨ρ, hρ₀, hρ₁, rfl⟩, hΦ'σ, hΦ'K, hφΦ', hφK, hφ, hφ', hφσ⟩ :=
+    exists_homotopicWith_inf_fixingSubgroup_apply_eq hΦK hΦ
   obtain ⟨L, Ψ, F, hL, hKL, hF, hFL, hhom⟩ :=
     exists_hasHamiltonian_homotopicWith_of_apply_eq σ hσ hK hΦ'K hΦ'σ hφΦ' hφ hφ' hφσ hφK
       ((Φ.compactFlux_reparam σ hρ₀ hρ₁ (final_mem_diffeomorphStabilizer hΦ) _
         (Φ.fluxForm_mem_compactlySupportedForms σ.val hK hΦK) _ hK hΦK).trans h)
-  -- The straight-line homotopy of the reparametrization passes through time slices of `Φ`, which
-  -- preserve `σ` and fix `Lᶜ ⊆ Kᶜ`.
-  refine ⟨L, Ψ, F, hL, hF, hFL, HomotopicWith.trans ?_ hhom le_rfl⟩
-  exact (reparam_homotopicWith
-    (S := diffeomorphStabilizer σ.val ⊓ Diffeomorph.fixingSubgroup Lᶜ)
-    (mem_sliceSubgroup_inf.2 ⟨mem_sliceSubgroup.2 hΦ, mem_sliceSubgroup_fixingSubgroup_iff.2
-      fun t ↦ (hΦK t).mono (compl_subset_compl.2 hKL)⟩) hρ₀ hρ₁).symm
+  exact ⟨L, Ψ, F, hL, hF, hFL, (hrep L hKL).symm.trans hhom le_rfl⟩
 
 /-- **The path-kernel theorem for the compactly supported flux of a cylinder.** Let `N` be a compact
 connected boundaryless finite-dimensional manifold and `σ` a symplectic form on `ℝ × N`. A
