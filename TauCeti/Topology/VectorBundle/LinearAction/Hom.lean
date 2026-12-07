@@ -69,8 +69,8 @@ variable {𝕜 M : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace M]
 section Coordinates
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  {E : M → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
-  [∀ x, NormedSpace 𝕜 (E x)] [FiberBundle F E] [VectorBundle 𝕜 F E]
+  {E : M → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module 𝕜 (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle F E] [VectorBundle 𝕜 F E]
   (Φ : LinearBundleAction 𝕜 F E G)
 
 omit [VectorBundle 𝕜 F E] in
