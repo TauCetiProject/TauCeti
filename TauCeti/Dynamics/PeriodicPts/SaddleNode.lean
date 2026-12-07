@@ -80,11 +80,11 @@ namespace IsSaddleNode
 variable {H : φ₀.Homotopy φ₁} {U : Opens E} {p q : E}
 
 /-- The fixed point `p` lies in `U` and is fixed by `φ₁`. -/
-theorem mem_and_apply_left (hH : H.IsSaddleNode U p q) : p ∈ U ∧ φ₁ p = p :=
+theorem mem_and_apply_right_fst (hH : H.IsSaddleNode U p q) : p ∈ U ∧ φ₁ p = p :=
   (Set.ext_iff.1 hH.setOf_right p).2 (by simp)
 
 /-- The fixed point `q` lies in `U` and is fixed by `φ₁`. -/
-theorem mem_and_apply_right (hH : H.IsSaddleNode U p q) : q ∈ U ∧ φ₁ q = q :=
+theorem mem_and_apply_right_snd (hH : H.IsSaddleNode U p q) : q ∈ U ∧ φ₁ q = q :=
   (Set.ext_iff.1 hH.setOf_right q).2 (by simp)
 
 /-- No point of `U` is fixed by `φ₀`. -/
@@ -116,8 +116,8 @@ theorem sign_det_one_sub_eq_neg (hH : H.IsSaddleNode U p q) {P Q : E →L[ℝ] E
     (hQ' : (1 - Q).det ≠ 0) :
     SignType.sign (1 - Q).det = -SignType.sign (1 - P).det := by
   classical
-  obtain ⟨hpU, hp⟩ := hH.mem_and_apply_left
-  obtain ⟨hqU, hq⟩ := hH.mem_and_apply_right
+  obtain ⟨hpU, hp⟩ := hH.mem_and_apply_right_fst
+  obtain ⟨hqU, hq⟩ := hH.mem_and_apply_right_snd
   have h := hH.fixedPointIndex_right_eq_zero
   -- The fixed points of `φ₁` in `U` are `p` and `q`.
   have h₁ : {z | φ₁.comp U.subtypeVal z = z} = ↑({⟨p, hpU⟩, ⟨q, hqU⟩} : Finset U) := by
