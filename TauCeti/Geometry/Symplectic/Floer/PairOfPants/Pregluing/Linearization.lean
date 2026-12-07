@@ -584,7 +584,7 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_su
 coefficient field `D_v` on jets of the end datum is bounded, the rotation `a' + b' J_t(v)` of the
 end chart, its inverse `a' - b' J_t(v)` and the coefficient field of `D_v` are essentially
 bounded on the cylinder. -/
-private theorem memLp_endModelRotation_and_floerJetCoeff (ω : SymplecticForm V)
+theorem memLp_endModelRotation_and_floerJetCoeff (ω : SymplecticForm V)
     {H : Puncture → ℝ → V → ℝ} {q : Puncture} (hHs : ContDiff ℝ 2 (uncurry (H q)))
     {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
@@ -827,7 +827,7 @@ there is a bound `B` such that, for every `δ > 0` and every large `R`, the coef
 `D_{w_R}` is essentially bounded by `B`, within `δ` of that of `D_u` below the height `R` of the
 end `q`, and, read in the end chart, within `δ` of the translate `N(s - 2R, t)` beyond it: the
 hypotheses of the linear gluing theorems at the end `q`. -/
-private theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued
+theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (q : Puncture) (hHs : ContDiff ℝ 2 (uncurry (H q))) {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)

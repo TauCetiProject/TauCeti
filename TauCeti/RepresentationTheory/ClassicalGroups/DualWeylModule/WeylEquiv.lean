@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
 public import TauCeti.RepresentationTheory.ClassicalGroups.Rational
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Rational
@@ -47,6 +48,8 @@ particular `Representation.ofGL (schurRep (R := ℂ) (N := N) μ e)` is irreduci
   `Representation.ofGL (schurRep (R := ℂ) (N := N) μ 0)` with `weylRepOfShape ℂ N μ`.
 * `TauCeti.DualWeylModule.isIrreducible_ofGL_schurRep`:
   `Representation.ofGL (schurRep (R := ℂ) (N := N) μ e)` is irreducible whenever `μ.colLen 0 ≤ N`.
+* `TauCeti.DualWeylModule.isIrreducible_ofGL_schurRep_comp_toUnits`: its restriction to
+  `unitaryGroup (Fin N) ℂ` is irreducible whenever `μ.colLen 0 ≤ N`.
 
 ## References
 
@@ -133,5 +136,13 @@ theorem isIrreducible_ofGL_schurRep (hμ : μ.colLen 0 ≤ N) (e : ℤ) :
     (Representation.ofGL (schurRep (R := ℂ) (N := N) μ e)).IsIrreducible := by
   obtain ⟨eW⟩ := nonempty_equiv_ofGL_schurRep_rationalWeylRep N μ hμ e
   exact eW.symm.isIrreducible (isIrreducible_rationalWeylRep ℂ N ((weightOfShape N μ).shift e))
+
+/-- For any Young diagram `μ` with at most `N` rows and any `e : ℤ`, the restriction of
+`Representation.ofGL (schurRep μ e)` to `unitaryGroup (Fin N) ℂ` is irreducible. -/
+theorem isIrreducible_ofGL_schurRep_comp_toUnits (hμ : μ.colLen 0 ≤ N) (e : ℤ) :
+    Representation.IsIrreducible
+      ((Representation.ofGL (schurRep (R := ℂ) (N := N) μ e)).comp Unitary.toUnits) :=
+  (isRationalRep_ofGL_schurRep N μ e).isIrreducible_comp_toUnits_iff.mpr
+    (isIrreducible_ofGL_schurRep N μ hμ e)
 
 end TauCeti.DualWeylModule

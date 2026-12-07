@@ -129,6 +129,9 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
 * `TauCeti.hasDerivAt_slice_left`, `TauCeti.hasDerivAt_slice_right`: the partial derivatives of
   a function in a scalar first or second variable are its derivative applied to `(1, 0)` and
   `(0, 1)`.
+* `TauCeti.eventually_deriv_eq_fderiv_slice`: near `a`, the partial derivative in a scalar second
+  variable of a family that is `C¹` at `(a, t)` is the derivative of the uncurried family applied
+  to `(0, 1)`.
 * `TauCeti.hasDerivAt_slice_right_left`, `TauCeti.hasDerivAt_slice_right_right`: the partial
   derivatives of a function on a triple product in a scalar middle or last variable are its
   derivative applied to `(0, 1, 0)` and `(0, 0, 1)`.
@@ -612,6 +615,17 @@ theorem hasDerivAt_slice_right {u : E × 𝕜 → G} {a : E} {t : 𝕜}
     (hu : DifferentiableAt 𝕜 u (a, t)) :
     HasDerivAt (fun t ↦ u (a, t)) (fderiv 𝕜 u (a, t) (0, 1)) t :=
   hu.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_prodMk_right a t)
+
+/-- Near `a`, the partial derivative `(f s)'(t)` in the scalar second variable of a family `f`
+whose uncurried form is `C¹` at `(a, t)` is the derivative of `uncurry f` at `(s, t)` applied to
+`(0, 1)`. -/
+theorem eventually_deriv_eq_fderiv_slice {f : E → 𝕜 → G} {a : E} {t : 𝕜}
+    (hf : ContDiffAt 𝕜 1 (Function.uncurry f) (a, t)) :
+    (fun s ↦ deriv (f s) t) =ᶠ[nhds a] fun s ↦ fderiv 𝕜 (Function.uncurry f) (s, t) (0, 1) := by
+  have hdiff : ∀ᶠ s in nhds a, DifferentiableAt 𝕜 (Function.uncurry f) (s, t) :=
+    ((continuous_id.prodMk continuous_const).continuousAt (x := a)).preimage_mem_nhds
+      ((hf.eventually (by simp)).mono fun z hz ↦ hz.differentiableAt one_ne_zero)
+  exact hdiff.mono fun s hs ↦ (hasDerivAt_slice_right hs).deriv
 
 /-- Where `v = (v₁, v₂)` is differentiable, the partial derivative of `v₁` in the second variable
 is the first component of the derivative of `v` applied to `(0, 1)`. -/

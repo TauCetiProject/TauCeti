@@ -63,7 +63,7 @@ partition of unity and the cutoffs used to patch it:
   not depend on the partition of unity and the cutoffs modulo order `-∞`.
 
 These are the bundle versions of `TauCeti.HasChartFullSymbol`, `TauCeti.IsChartSymbolCompatible`
-and their properties (`Manifold/FullSymbol.lean`), and the proofs follow theirs.
+and their properties (`Manifold/FullSymbol/Basic.lean`), and the proofs follow theirs.
 
 ## Main definitions
 

@@ -38,6 +38,8 @@ representation with projective group-algebra module is a retract of Mathlib's fr
 * `Representation.isNoetherian_asModule`, `Representation.isArtinian_asModule`: the
   `k[G]`-module of a representation on a Noetherian (Artinian) `k`-module is Noetherian (Artinian),
   so the `k[G]`-module of a finite-dimensional representation over a field has finite length.
+* `Representation.finite_asModule`: the `k[G]`-module of a representation on a finite `k`-module
+  is finitely generated.
 * `Representation.IntertwiningMap.equivLinearMapAsModule_surjective_iff`: an intertwining map
   is surjective exactly when its attached `k[G]`-linear map is.
 * `Representation.finrank_moduleCat_asModule`: bundling the attached module and restricting
@@ -175,6 +177,11 @@ instance _root_.Representation.isNoetherian_asModule [IsNoetherian k V] :
 instance _root_.Representation.isArtinian_asModule [IsArtinian k V] :
     IsArtinian k[G] ρ.asModule :=
   isArtinian_of_tower k (isArtinian_of_linearEquiv ρ.asModuleEquiv.symm)
+
+/-- The `k[G]`-module of a representation on a finite `k`-module is finite. -/
+instance _root_.Representation.finite_asModule [Module.Finite k V] :
+    Module.Finite k[G] ρ.asModule :=
+  .of_restrictScalars_finite k k[G] ρ.asModule
 
 /-- **The action of `k[G]` on `V` is its action on `ρ.asModule`**, transported along
 `Representation.asModuleEquiv`. -/

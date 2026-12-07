@@ -330,6 +330,22 @@ theorem postcomp_comp_dualHom {a b c : WalkingAdjunction} (r : b ⟶ c) :
   -- Match the opposite `eqToHom` boundary across the swapped endpoint wrapper.
   erw [eqToHom_unop, heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
 
+/-- Cell reversal intertwines precomposition with opposite precomposition by the
+exchanged path. -/
+theorem precomp_comp_dualHom {a b c : WalkingAdjunction} (r : a ⟶ b) :
+    precomp c r ⋙ dualHom a c = dualHom b c ⋙ (precomp (swap c) (swapPath r)).op := by
+  refine CategoryTheory.Functor.ext (fun p ↦ congrArg Opposite.op (swapPath_comp r p)) ?_
+  intro p q α
+  apply Quiver.Hom.unop_inj
+  simp only [Functor.comp_map, Functor.op_map, unop_comp, eqToHom_unop]
+  -- Unfold the reversal and precomposition maps at their arbitrary endpoints.
+  dsimp only [dualHom, precomp]
+  rw [Quiver.Hom.unop_op, Quiver.Hom.unop_op, Quiver.Hom.unop_op, dualCell_whiskerLeft]
+  apply eq_of_heq
+  simp only [Category.assoc, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+  -- The opposite boundary transports use the exchanged endpoint instances.
+  erw [eqToHom_unop, heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
+
 /-- The inverse hom functor, using the same exchange a second time. -/
 def dualHomInverse : (a b : WalkingAdjunction) → (swap a ⟶ swap b)ᵒᵖ ⥤ (a ⟶ b)
   | Obj.plus, Obj.plus => (dualHom minus minus).leftOp
@@ -341,6 +357,11 @@ def dualHomInverse : (a b : WalkingAdjunction) → (swap a ⟶ swap b)ᵒᵖ ⥤
 the opposite moved from the target to the source. -/
 theorem dualHomInverse_minus_minus :
     dualHomInverse minus minus = (dualHom plus plus).leftOp := (rfl)
+
+/-- On the positive-to-negative hom-category, inverse cell reversal is
+negative-to-positive reversal with the opposite moved to the source. -/
+theorem dualHomInverse_plus_minus :
+    dualHomInverse plus minus = (dualHom minus plus).leftOp := (rfl)
 
 /-- The inverse exchanges generators again and transports the endpoint involutions. -/
 @[simp]

@@ -71,32 +71,24 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [TopologicalSp
 /-- The holomorphic hull of a subset `K` of a complex manifold `M`: the points at which every
 global holomorphic function `M → ℂ` satisfies every real modulus bound it satisfies on `K`. For
 compact `K` these are the points `x` with `‖f x‖ ≤ sup_K ‖f‖` for every holomorphic `f`
-(`IsCompact.mem_mholomorphicHull_iff`); the hull of the empty set is empty. -/
-def mholomorphicHull (K : Set M) : Set M :=
-  {x | ∀ f : M → ℂ, MDifferentiable I 𝓘(ℂ) f → ∀ B : ℝ, (∀ y ∈ K, ‖f y‖ ≤ B) → ‖f x‖ ≤ B}
+(`IsCompact.mem_mholomorphicHull_iff`); the hull of the empty set is empty. It is the closure
+operator `extentClosure` of the relation `‖f x‖ ≤ B` between points `x` and pairs `(f, B)`. -/
+def mholomorphicHull : ClosureOperator (Set M) :=
+  extentClosure fun x (fB : {f : M → ℂ // MDifferentiable I 𝓘(ℂ) f} × ℝ) ↦ ‖fB.1.val x‖ ≤ fB.2
 
-variable {I} {K L : Set M} {x : M}
+variable {I} {K : Set M} {x : M}
 
 /-- Membership in `TauCeti.mholomorphicHull`. -/
 theorem mem_mholomorphicHull_iff :
     x ∈ mholomorphicHull I K ↔
-      ∀ f : M → ℂ, MDifferentiable I 𝓘(ℂ) f → ∀ B : ℝ, (∀ y ∈ K, ‖f y‖ ≤ B) → ‖f x‖ ≤ B :=
-  Iff.rfl
+      ∀ f : M → ℂ, MDifferentiable I 𝓘(ℂ) f → ∀ B : ℝ, (∀ y ∈ K, ‖f y‖ ≤ B) → ‖f x‖ ≤ B := by
+  simp [mholomorphicHull, mem_lowerPolar_iff, mem_upperPolar_iff, Prod.forall]
 
 /-- Any modulus bound satisfied on `K` by a global holomorphic function also holds on the
 holomorphic hull of `K`. -/
 theorem norm_le_of_mem_mholomorphicHull (hx : x ∈ mholomorphicHull I K) {f : M → ℂ}
     (hf : MDifferentiable I 𝓘(ℂ) f) {B : ℝ} (hB : ∀ y ∈ K, ‖f y‖ ≤ B) : ‖f x‖ ≤ B :=
-  hx f hf B hB
-
-/-- A set is contained in its holomorphic hull. -/
-theorem subset_mholomorphicHull : K ⊆ mholomorphicHull I K :=
-  fun x hx _ _ _ hB ↦ hB x hx
-
-/-- The holomorphic hull is monotone. -/
-@[gcongr]
-theorem mholomorphicHull_mono (h : K ⊆ L) : mholomorphicHull I K ⊆ mholomorphicHull I L :=
-  fun _ hx f hf B hB ↦ hx f hf B fun y hy ↦ hB y (h hy)
+  mem_mholomorphicHull_iff.1 hx f hf B hB
 
 /-- The holomorphic hull of the empty set is empty. -/
 @[simp]
@@ -106,12 +98,6 @@ theorem mholomorphicHull_empty : mholomorphicHull I (∅ : Set M) = ∅ :=
     have := norm_le_of_mem_mholomorphicHull hx mdifferentiable_const (f := fun _ ↦ 1) (B := 0)
       (by simp)
     norm_num at this
-
-/-- The holomorphic hull is idempotent. -/
-@[simp]
-theorem mholomorphicHull_idem : mholomorphicHull I (mholomorphicHull I K) = mholomorphicHull I K :=
-  subset_mholomorphicHull.antisymm' fun _ hx f hf B hB ↦
-    hx f hf B fun _ hy ↦ hy f hf B hB
 
 /-- The holomorphic hull is closed, as an intersection of sublevel sets of the continuous
 functions `‖f‖`. -/
@@ -130,6 +116,7 @@ empty, the supremum of the empty set of reals being `0`. -/
 theorem _root_.IsCompact.mem_mholomorphicHull_iff (hK : IsCompact K) :
     x ∈ mholomorphicHull I K ↔
       ∀ f : M → ℂ, MDifferentiable I 𝓘(ℂ) f → ‖f x‖ ≤ sSup ((‖f ·‖) '' K) := by
+  rw [TauCeti.mem_mholomorphicHull_iff]
   refine ⟨fun hx f hf ↦ hx f hf _ fun y hy ↦ ?_, fun h f hf B hB ↦ ?_⟩
   · exact le_csSup ((hK.image hf.continuous.norm).bddAbove) (mem_image_of_mem _ hy)
   · rcases K.eq_empty_or_nonempty with rfl | hne
@@ -149,7 +136,7 @@ theorem mholomorphicHull_eq_holomorphicHull_univ (K : Set ℂ) :
 theorem mholomorphicHull_eq_self_of_subsingleton [Subsingleton E] (K : Set M) :
     mholomorphicHull I K = K := by
   classical
-  refine subset_antisymm (fun x hx ↦ ?_) subset_mholomorphicHull
+  refine subset_antisymm (fun x hx ↦ ?_) ((mholomorphicHull I).le_closure K)
   by_contra hxK
   -- Every function is holomorphic, in particular the indicator function of `x`, which vanishes
   -- on `K`.
