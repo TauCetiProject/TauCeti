@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.MinSpanningForest.Optimality
+public import TauCeti.Order.WellFounded.Basic
 
 /-!
 # Kruskal's forest
@@ -74,6 +75,14 @@ theorem kruskalForest_le (G : SimpleGraph V) (lt : Sym2 V → Sym2 V → Prop) :
     G.kruskalForest lt ≤ G :=
   fun _ _ h ↦ (kruskalForest_adj.mp h).1
 
+/-- The ends of an edge `uv` of `G` rejected by `G.kruskalForest lt` are joined by edges of `G`
+before `uv`. -/
+theorem reachable_deleteEdges_of_not_kruskalForest_adj {G : SimpleGraph V}
+    {lt : Sym2 V → Sym2 V → Prop} {u v : V} (h : G.Adj u v)
+    (hK : ¬(G.kruskalForest lt).Adj u v) :
+    (G.deleteEdges {e | ¬lt e s(u, v)}).Reachable u v :=
+  not_not.mp fun hr ↦ hK (kruskalForest_adj.mpr ⟨h, hr⟩)
+
 /-- An edge `uv` leaving `S` belongs to `G.kruskalForest lt` if no edge of `G`
 leaving `S` precedes it. This allows ties and requires no order assumptions on `lt`. -/
 theorem kruskalForest_adj_of_forall_not_lt {G : SimpleGraph V} {lt : Sym2 V → Sym2 V → Prop}
@@ -106,6 +115,15 @@ section Order
 
 variable {G : SimpleGraph V} {lt : Sym2 V → Sym2 V → Prop} {u v : V}
 
+/-- If the ends of every edge of `G₁` are joined in `G₂`, then so are any two vertices joined in
+`G₁`. -/
+private theorem reachable_of_forall_adj_reachable {G₁ G₂ : SimpleGraph V}
+    (h : ∀ ⦃a b⦄, G₁.Adj a b → G₂.Reachable a b) (huv : G₁.Reachable u v) :
+    G₂.Reachable u v := by
+  rw [reachable_iff_reflTransGen] at huv ⊢
+  exact Relation.ReflTransGen.lift' id
+    (fun a b hab ↦ (reachable_iff_reflTransGen a b).mp (h hab)) _ _ huv
+
 /-- For a transitive well-founded relation `lt` and any `e`, the edges of `G.kruskalForest lt`
 before `e` join the same vertices as the edges of `G` before `e`. -/
 theorem reachable_kruskalForest_deleteEdges_iff [IsTrans (Sym2 V) lt] [WellFounded lt]
@@ -115,20 +133,15 @@ theorem reachable_kruskalForest_deleteEdges_iff [IsTrans (Sym2 V) lt] [WellFound
   refine ⟨Reachable.mono (deleteEdges_mono (kruskalForest_le G lt)), ?_⟩
   induction e using (‹WellFounded lt›).induction generalizing u v with
   | _ e ih =>
-    rintro ⟨q⟩
-    induction q with
-    | nil => rfl
-    | @cons a b _ hab _ ihq =>
-      refine Reachable.trans ?_ ihq
-      obtain ⟨hab, hlt⟩ := deleteEdges_adj.mp hab
-      simp only [Set.mem_ofPred_eq, not_not] at hlt
-      by_cases hK : (G.kruskalForest lt).Adj a b
-      · exact (deleteEdges_adj.mpr ⟨hK, by simpa using hlt⟩).reachable
-      · -- The ends of a rejected edge `ab` are joined by edges before `ab`, hence before `e`.
-        have hreach : (G.deleteEdges {e' | ¬lt e' s(a, b)}).Reachable a b := by
-          simpa [hab] using hK
-        refine (ih _ hlt hreach).mono (deleteEdges_anti ?_)
-        exact fun _ he' h ↦ he' (_root_.trans h hlt)
+    refine reachable_of_forall_adj_reachable fun a b hab ↦ ?_
+    obtain ⟨hab, hlt⟩ := deleteEdges_adj.mp hab
+    simp only [Set.mem_ofPred_eq, not_not] at hlt
+    by_cases hK : (G.kruskalForest lt).Adj a b
+    · exact (deleteEdges_adj.mpr ⟨hK, by simpa using hlt⟩).reachable
+    · -- The ends of a rejected edge `ab` are joined by edges before `ab`, hence before `e`.
+      refine (ih _ hlt (reachable_deleteEdges_of_not_kruskalForest_adj hab hK)).mono
+        (deleteEdges_anti ?_)
+      exact fun _ he' h ↦ he' (_root_.trans h hlt)
 
 /-- For a strict total order `lt`, the graph `G.kruskalForest lt` is acyclic. No finiteness is
 assumed. -/
@@ -160,19 +173,15 @@ theorem isAcyclic_kruskalForest [IsStrictTotalOrder (Sym2 V) lt] :
 
 /-- For a transitive well-founded relation `lt`, two vertices are joined in
 `G.kruskalForest lt` exactly when they are joined in `G`. -/
+@[simp]
 theorem reachable_kruskalForest_iff [IsTrans (Sym2 V) lt] [WellFounded lt] :
     (G.kruskalForest lt).Reachable u v ↔ G.Reachable u v := by
-  refine ⟨Reachable.mono (kruskalForest_le G lt), ?_⟩
-  rintro ⟨q⟩
-  induction q with
-  | nil => rfl
-  | @cons a b _ hab _ ihq =>
-    refine Reachable.trans ?_ ihq
-    by_cases hK : (G.kruskalForest lt).Adj a b
-    · exact hK.reachable
-    · have hreach : (G.deleteEdges {e' | ¬lt e' s(a, b)}).Reachable a b := by
-        simpa [hab] using hK
-      exact ((reachable_kruskalForest_deleteEdges_iff _).mpr hreach).mono (deleteEdges_le _)
+  refine ⟨Reachable.mono (kruskalForest_le G lt),
+    reachable_of_forall_adj_reachable fun a b hab ↦ ?_⟩
+  by_cases hK : (G.kruskalForest lt).Adj a b
+  · exact hK.reachable
+  · exact ((reachable_kruskalForest_deleteEdges_iff _).mpr
+      (reachable_deleteEdges_of_not_kruskalForest_adj hab hK)).mono (deleteEdges_le _)
 
 /-- **Kruskal's forest is a spanning forest.** For a well-order `lt` on `Sym2 V`, for instance a
 strict total order on a finite type, `G.kruskalForest lt` is a spanning forest of `G`. -/
@@ -187,10 +196,9 @@ theorem lt_of_mem_edges_kruskalForest [IsWellOrder (Sym2 V) lt] (huv : G.Adj u v
     (hK : ¬(G.kruskalForest lt).Adj u v) {p : (G.kruskalForest lt).Walk u v} (hp : p.IsPath)
     {f : Sym2 V} (hf : f ∈ p.edges) : lt f s(u, v) := by
   by_contra hlt
-  have hreach : (G.deleteEdges {e' | ¬lt e' s(u, v)}).Reachable u v := by
-    simpa [huv] using hK
   refine (hp.mem_edges_iff_not_reachable_deleteEdges isAcyclic_kruskalForest).mp hf ?_
-  refine ((reachable_kruskalForest_deleteEdges_iff _).mpr hreach).mono (deleteEdges_anti ?_)
+  refine ((reachable_kruskalForest_deleteEdges_iff _).mpr
+    (reachable_deleteEdges_of_not_kruskalForest_adj huv hK)).mono (deleteEdges_anti ?_)
   simpa using hlt
 
 /-- **Uniqueness of Kruskal's forest.** For a well-order `lt`, `G.kruskalForest lt` is the only
@@ -208,21 +216,16 @@ theorem IsSpanningForest.eq_kruskalForest_iff [IsWellOrder (Sym2 V) lt] {F : Sim
   -- would be joined by edges of `F` before `uv`, and `uv` would not be a bridge of `F`.
   refine kruskalForest_adj.mpr ⟨hF.le huv, fun hreach ↦ ?_⟩
   refine isBridge_iff.mp (isAcyclic_iff_forall_adj_isBridge.mp hF.isAcyclic huv) ?_
-  have hlift : ∀ ⦃x y⦄, (G.deleteEdges {e | ¬lt e s(u, v)}).Reachable x y →
-      (F.deleteEdges {e | ¬lt e s(u, v)}).Reachable x y := by
-    rintro x y ⟨q⟩
-    induction q with
-    | nil => rfl
-    | @cons a b _ hab _ ihq =>
-      refine Reachable.trans ?_ ihq
-      obtain ⟨hab, hlt⟩ := deleteEdges_adj.mp hab
-      simp only [Set.mem_ofPred_eq, not_not] at hlt
-      by_cases hFab : F.Adj a b
-      · exact (deleteEdges_adj.mpr ⟨hFab, by simpa using hlt⟩).reachable
-      · obtain ⟨p, hp, -⟩ := hF.existsUnique_path hab.reachable
-        refine ⟨p.toDeleteEdges _ fun f hf hf' ↦ hf' ?_⟩
-        exact _root_.trans (h hab hFab p hp f hf) hlt
-  exact (hlift hreach).mono (deleteEdges_anti (Set.singleton_subset_iff.mpr (irrefl _)))
+  have hlift : (F.deleteEdges {e | ¬lt e s(u, v)}).Reachable u v := by
+    refine reachable_of_forall_adj_reachable (fun a b hab ↦ ?_) hreach
+    obtain ⟨hab, hlt⟩ := deleteEdges_adj.mp hab
+    simp only [Set.mem_ofPred_eq, not_not] at hlt
+    by_cases hFab : F.Adj a b
+    · exact (deleteEdges_adj.mpr ⟨hFab, by simpa using hlt⟩).reachable
+    · obtain ⟨p, hp, -⟩ := hF.existsUnique_path hab.reachable
+      refine ⟨p.toDeleteEdges _ fun f hf hf' ↦ hf' ?_⟩
+      exact _root_.trans (h hab hFab p hp f hf) hlt
+  exact hlift.mono (deleteEdges_anti (Set.singleton_subset_iff.mpr (irrefl _)))
 
 end Order
 
@@ -231,14 +234,13 @@ section Weight
 variable [Finite V] {R : Type*} [AddCommMonoid R] [LinearOrder R] [IsOrderedAddMonoid R]
   {w : Sym2 V → R} {G : SimpleGraph V} {lt : Sym2 V → Sym2 V → Prop}
 
-/-- **Kruskal's theorem.** If `lt` is a strict total order on `Sym2 V` in which every edge of `G`
-precedes the edges of `G` of greater weight, then `G.kruskalForest lt` is a minimum spanning
-forest of `G`. -/
+/-- **Kruskal's theorem.** On a finite vertex type, if `lt` is a strict total order on `Sym2 V`
+in which every edge of `G` precedes the edges of `G` of greater weight, then
+`G.kruskalForest lt` is a minimum spanning forest of `G`. -/
 theorem isMinSpanningForest_kruskalForest [IsStrictTotalOrder (Sym2 V) lt]
     (hw : ∀ ⦃e e'⦄, e ∈ G.edgeSet → e' ∈ G.edgeSet → w e < w e' → lt e e') :
     IsMinSpanningForest w (G.kruskalForest lt) G := by
-  have : IsWellOrder (Sym2 V) lt :=
-    { toTrichotomous := inferInstance, wf := Finite.wellFounded_of_trans_of_irrefl lt }
+  have := Finite.isWellOrder lt
   have hK := isSpanningForest_kruskalForest (G := G) (lt := lt)
   refine hK.isMinSpanningForest_of_cycle fun u v huv p hp f hf ↦ ?_
   by_cases hadj : (G.kruskalForest lt).Adj u v
