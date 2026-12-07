@@ -10,6 +10,7 @@ public import Mathlib.InformationTheory.Hamming
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import TauCeti.Basic.Real.Sign
 import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.Analysis.SpecialFunctions.Pow.FiniteSum
 import TauCeti.InformationTheory.Hamming
 
 /-!
@@ -77,6 +78,8 @@ approximation of `x` (Foucart–Rauhut, Def 2.2).
   coordinates of `|x|`, then `σₛ(x)₁` is the restricted norm of `x` on `Sᶜ`.
   `EuclideanSpace.exists_card_eq_and_forall_abs_le`: for `s` at most the number of coordinates,
   such a set exists.
+* `EuclideanSpace.sum_abs_rpow_compl_le`: if `S` is a nonempty set of largest coordinates of
+  `|x|`, then `∑_{j ∉ S} |xⱼ|^q ≤ (‖x_S‖₁ / #S)^{q - 1} ‖x_{Sᶜ}‖₁` for `1 ≤ q`.
 * `EuclideanSpace.exists_bestSparseL1Error_eq_restrictedL1Norm_sub`: the infimum defining
   `σₛ(x)₁` is attained.
 * `EuclideanSpace.bestSparseL1Error_eq_zero_iff`: `σₛ(x)₁ = 0` iff `x` is `s`-sparse.
@@ -660,6 +663,16 @@ theorem exists_card_eq_and_forall_abs_le (x : EuclideanSpace ℝ ι) {s : ℕ}
     omega⟩)
   rw [restrictedL1Norm_def, restrictedL1Norm_def, sum_insert hj', ← add_sum_erase S _ hi] at h
   linarith
+
+/-- If every coordinate of `|x|` on a nonempty set `S` dominates every coordinate off `S`, then
+for `1 ≤ q`, `∑_{j ∉ S} |xⱼ|^q ≤ (‖x_S‖₁ / #S)^{q - 1} ‖x_{Sᶜ}‖₁`: each coordinate off `S` is
+at most the arithmetic mean of `|x|` on `S`. -/
+theorem sum_abs_rpow_compl_le [DecidableEq ι] (x : EuclideanSpace ℝ ι) {q : ℝ} (hq : 1 ≤ q)
+    {S : Finset ι} (hS : S.Nonempty) (hmax : ∀ i ∈ S, ∀ j ∉ S, |x j| ≤ |x i|) :
+    ∑ j ∈ Sᶜ, |x j| ^ q ≤ (x.restrictedL1Norm S / #S) ^ (q - 1) * x.restrictedL1Norm Sᶜ := by
+  simpa only [restrictedL1Norm_def] using
+    S.sum_rpow_le_rpow_arith_mean_mul_sum Sᶜ (fun j ↦ |x j|) hq hS
+      (fun j _ ↦ abs_nonneg (x j)) (fun i hi j hj ↦ hmax i hi j (mem_compl.mp hj))
 
 /-- `σ₀(x)₁` is the `ℓ¹` norm of `x`. -/
 @[simp]

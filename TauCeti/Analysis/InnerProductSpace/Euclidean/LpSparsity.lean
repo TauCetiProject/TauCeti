@@ -6,16 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.Sparsity
-public import TauCeti.Analysis.SpecialFunctions.Pow.FiniteSum
 
 /-!
 # Restricted `ℓᵖ` quantities and Stechkin's bound
 
 For `x : EuclideanSpace ℝ ι`, a real `p` and a finite set `S` of coordinates, this file defines
 the restricted `ℓᵖ` quantity `(∑_{j ∈ S} |xⱼ|ᵖ)^{1/p}` and its value `lpNorm` on all coordinates.
-For `1 ≤ p` these are the `ℓᵖ` norm of `x` restricted to `S` and the `ℓᵖ` norm of `x`, the norm
-of `x` in `PiLp p` (`EuclideanSpace.lpNorm_eq_norm_toLp`); at `p = 1` they are the restricted
-`ℓ¹` norm `EuclideanSpace.restrictedL1Norm` and at `p = 2` the Euclidean norm.
+For `0 < p` the value on all coordinates is the `Norm` of `x` in `PiLp p`
+(`EuclideanSpace.lpNorm_eq_norm_toLp`): a quasi-norm for `0 < p < 1`, where the triangle
+inequality can fail, and a genuine norm for `1 ≤ p`. At `p = 1` these quantities are the
+restricted `ℓ¹` norm `EuclideanSpace.restrictedL1Norm` and at `p = 2` the Euclidean norm.
 
 Stechkin's bound estimates the tail of `x` off a set `S` of `s ≥ 1` largest coordinates of `|x|`:
 `‖x_{Sᶜ}‖_q ≤ s^{1/q - 1} ‖x‖₁` for `1 ≤ q`. Every coordinate off `S` is at most the average
@@ -33,9 +33,10 @@ weighted arithmetic-geometric mean inequality bounds
 
 * `EuclideanSpace.restrictedLpNorm_one`, `EuclideanSpace.lpNorm_two`,
   `EuclideanSpace.lpNorm_eq_norm_toLp`: the `ℓ¹` case is `restrictedL1Norm`, the `ℓ²` case is
-  the Euclidean norm, and for `0 < p` the value on all coordinates is the norm in `PiLp p`.
-* `EuclideanSpace.sum_abs_rpow_compl_le`: `∑_{j ∉ S} |xⱼ|^q ≤ (‖x_S‖₁ / #S)^{q - 1} ‖x_{Sᶜ}‖₁` for
-  `1 ≤ q` and a nonempty set `S` of largest coordinates.
+  the Euclidean norm, and for `0 < p` the value on all coordinates is the `PiLp p` `Norm`, a
+  quasi-norm for `0 < p < 1` and a norm for `1 ≤ p`.
+* `EuclideanSpace.restrictedLpNorm_add_le`, `EuclideanSpace.restrictedLpNorm_smul` and their
+  `lpNorm` versions: the triangle inequality for `1 ≤ p` and homogeneity for `p ≠ 0`.
 * `EuclideanSpace.restrictedLpNorm_compl_le`: Stechkin's bound
   `‖x_{Sᶜ}‖_q ≤ s^{1/q - 1} ‖x‖₁` (Foucart–Rauhut, Proposition 2.3 with `p = 1`).
 
@@ -114,7 +115,8 @@ theorem restrictedLpNorm_zero {p : ℝ} (hp : p ≠ 0) (S : Finset ι) :
     (0 : EuclideanSpace ℝ ι).restrictedLpNorm p S = 0 :=
   (restrictedLpNorm_eq_zero_iff hp).2 (by simp)
 
-/-- For `0 < p`, the restricted `ℓᵖ` quantity is the `PiLp` norm on the subtype of coordinates. -/
+/-- For `0 < p`, the restricted `ℓᵖ` quantity is the `PiLp p` `Norm` of `x` on the subtype of
+coordinates in `S`: a quasi-norm for `0 < p < 1` and a norm for `1 ≤ p`. -/
 theorem restrictedLpNorm_eq_norm_toLp (x : EuclideanSpace ℝ ι) {p : ℝ} (hp : 0 < p)
     (S : Finset ι) :
     x.restrictedLpNorm p S = ‖WithLp.toLp (ENNReal.ofReal p) (fun j : S ↦ x j)‖ := by
@@ -142,12 +144,21 @@ theorem restrictedLpNorm_smul (c : ℝ) (x : EuclideanSpace ℝ ι) {p : ℝ} (h
   rw [Real.mul_rpow (Real.rpow_nonneg (abs_nonneg c) _) (sum_nonneg fun _ _ ↦
     Real.rpow_nonneg (abs_nonneg _) _), Real.rpow_rpow_inv (abs_nonneg c) hp]
 
-/-- Truncating to `S` restricts the `ℓᵖ` quantity on `T` to `T ∩ S`, for `p ≠ 0`. -/
+/-- The restricted `ℓᵖ` quantity is invariant under negation. -/
+@[simp]
+theorem restrictedLpNorm_neg (x : EuclideanSpace ℝ ι) (p : ℝ) (S : Finset ι) :
+    (-x).restrictedLpNorm p S = x.restrictedLpNorm p S := by
+  simp [restrictedLpNorm_def]
+
+/-- Truncating to `S` restricts the `ℓᵖ` quantity on `T` to `T ∩ S`. -/
 @[simp]
 theorem restrictedLpNorm_toLp_indicator [DecidableEq ι] (x : EuclideanSpace ℝ ι)
-    {p : ℝ} (hp : p ≠ 0) (S T : Finset ι) :
+    (p : ℝ) (S T : Finset ι) :
     restrictedLpNorm (WithLp.toLp 2 ((S : Set ι).indicator (WithLp.ofLp x))) p T =
       x.restrictedLpNorm p (T ∩ S) := by
+  -- At `p = 0` both sides are a real number raised to the power `0⁻¹ = 0`.
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp [restrictedLpNorm_def]
   simp only [restrictedLpNorm_def, Set.indicator_apply, mem_coe, apply_ite,
     abs_zero]
   simp only [apply_ite (fun t : ℝ ↦ t ^ p), Real.zero_rpow hp, sum_ite_mem]
@@ -163,12 +174,42 @@ def lpNorm (x : EuclideanSpace ℝ ι) (p : ℝ) : ℝ :=
 theorem lpNorm_def (x : EuclideanSpace ℝ ι) (p : ℝ) : x.lpNorm p = x.restrictedLpNorm p univ :=
   (rfl)
 
+/-- The `ℓᵖ` quantity is nonnegative. -/
+theorem lpNorm_nonneg (x : EuclideanSpace ℝ ι) (p : ℝ) : 0 ≤ x.lpNorm p :=
+  x.restrictedLpNorm_nonneg p univ
+
+/-- For `p ≠ 0`, the `ℓᵖ` quantity vanishes exactly at the zero vector. -/
+theorem lpNorm_eq_zero_iff {x : EuclideanSpace ℝ ι} {p : ℝ} (hp : p ≠ 0) :
+    x.lpNorm p = 0 ↔ x = 0 := by
+  simp [lpNorm_def, restrictedLpNorm_eq_zero_iff hp, PiLp.ext_iff]
+
+/-- The `ℓᵖ` quantity of the zero vector vanishes for `p ≠ 0`. -/
+@[simp]
+theorem lpNorm_zero {p : ℝ} (hp : p ≠ 0) : (0 : EuclideanSpace ℝ ι).lpNorm p = 0 :=
+  restrictedLpNorm_zero hp univ
+
+/-- The `ℓᵖ` norm satisfies the triangle inequality for `1 ≤ p`. -/
+theorem lpNorm_add_le (x y : EuclideanSpace ℝ ι) {p : ℝ} (hp : 1 ≤ p) :
+    (x + y).lpNorm p ≤ x.lpNorm p + y.lpNorm p :=
+  restrictedLpNorm_add_le x y hp univ
+
+/-- For `p ≠ 0`, scalar multiplication scales the `ℓᵖ` quantity by `|c|`. -/
+theorem lpNorm_smul (c : ℝ) (x : EuclideanSpace ℝ ι) {p : ℝ} (hp : p ≠ 0) :
+    (c • x).lpNorm p = |c| * x.lpNorm p :=
+  restrictedLpNorm_smul c x hp univ
+
+/-- The `ℓᵖ` quantity is invariant under negation. -/
+@[simp]
+theorem lpNorm_neg (x : EuclideanSpace ℝ ι) (p : ℝ) : (-x).lpNorm p = x.lpNorm p :=
+  restrictedLpNorm_neg x p univ
+
 /-- The `ℓ¹` quantity is the `ℓ¹` norm `restrictedL1Norm univ`. -/
 @[simp]
 theorem lpNorm_one (x : EuclideanSpace ℝ ι) : x.lpNorm 1 = x.restrictedL1Norm univ :=
   restrictedLpNorm_one x univ
 
-/-- For `0 < p`, the `ℓᵖ` quantity is the norm of `x` in `PiLp p`. -/
+/-- For `0 < p`, the `ℓᵖ` quantity is the `PiLp p` `Norm` of `x`: a quasi-norm for `0 < p < 1`
+and a norm for `1 ≤ p`. -/
 theorem lpNorm_eq_norm_toLp (x : EuclideanSpace ℝ ι) {p : ℝ} (hp : 0 < p) :
     x.lpNorm p = ‖WithLp.toLp (ENNReal.ofReal p) (WithLp.ofLp x)‖ := by
   have hp' : 0 < (ENNReal.ofReal p).toReal := by rwa [ENNReal.toReal_ofReal hp.le]
@@ -183,24 +224,13 @@ theorem lpNorm_two (x : EuclideanSpace ℝ ι) : x.lpNorm 2 = ‖x‖ := by
 
 /-- The `ℓᵖ` quantity of the truncation to `S` is the restricted quantity on `S`. -/
 @[simp]
-theorem lpNorm_toLp_indicator (x : EuclideanSpace ℝ ι) {p : ℝ}
-    (hp : p ≠ 0) (S : Finset ι) :
+theorem lpNorm_toLp_indicator (x : EuclideanSpace ℝ ι) (p : ℝ) (S : Finset ι) :
     lpNorm (WithLp.toLp 2 ((S : Set ι).indicator (WithLp.ofLp x))) p =
       x.restrictedLpNorm p S := by
   classical
-  simp [lpNorm_def, restrictedLpNorm_toLp_indicator x hp]
+  simp [lpNorm_def]
 
 variable [DecidableEq ι]
-
-/-- If every coordinate of `|x|` on a nonempty set `S` dominates every coordinate off `S`, then
-for `1 ≤ q`, `∑_{j ∉ S} |xⱼ|^q ≤ (‖x_S‖₁ / #S)^{q - 1} ‖x_{Sᶜ}‖₁`: each coordinate off `S` is
-at most the average of `|x|` on `S`. -/
-theorem sum_abs_rpow_compl_le (x : EuclideanSpace ℝ ι) {q : ℝ} (hq : 1 ≤ q) {S : Finset ι}
-    (hS : S.Nonempty) (hmax : ∀ i ∈ S, ∀ j ∉ S, |x j| ≤ |x i|) :
-    ∑ j ∈ Sᶜ, |x j| ^ q ≤ (x.restrictedL1Norm S / #S) ^ (q - 1) * x.restrictedL1Norm Sᶜ := by
-  simpa only [restrictedL1Norm_def] using
-    S.sum_rpow_le_rpow_mean_mul_sum Sᶜ (fun j ↦ |x j|) hq hS
-      (fun j _ ↦ abs_nonneg (x j)) (fun i hi j hj ↦ hmax i hi j (mem_compl.mp hj))
 
 /-- **Stechkin's bound** (Foucart–Rauhut, Proposition 2.3 with `p = 1`). If `S` is a set of
 `s ≥ 1` largest coordinates of `|x|`, then for `1 ≤ q` the tail of `x` off `S` satisfies
@@ -243,6 +273,8 @@ theorem restrictedLpNorm_compl_le {q : ℝ} (hq : 1 ≤ q) {s : ℕ} (hs : 1 ≤
       (by ring)).trans ?_
     nlinarith
   rw [← restrictedL1Norm_add_restrictedL1Norm_compl x S]
-  exact h1.trans (h2 ▸ mul_le_mul_of_nonneg_left h3 (Real.rpow_nonneg hs'.le _))
+  calc x.restrictedLpNorm q Sᶜ ≤ _ := h1
+    _ = _ := h2
+    _ ≤ _ := mul_le_mul_of_nonneg_left h3 (Real.rpow_nonneg hs'.le _)
 
 end EuclideanSpace

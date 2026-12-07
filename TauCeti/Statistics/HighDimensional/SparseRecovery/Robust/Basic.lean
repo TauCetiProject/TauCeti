@@ -237,21 +237,20 @@ theorem norm_le (hA : A.HasRobustNullspace s ρ τ) (hs : 0 < s) (hρ : 0 ≤ ρ
     by_cases hfull : S = univ
     · simp [hfull, sq_nonneg]
     have hSs' : #S = s := by
-      have := card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨subset_univ S, hfull⟩)
-      rw [card_univ] at this
+      have := (card_lt_iff_ne_univ S).2 hfull
       omega
-    have hSne : S.Nonempty := card_pos.mp (by omega)
-    have hsum := v.sum_abs_rpow_compl_le (by norm_num : (1 : ℝ) ≤ 2) hSne hmax
-    norm_num [Real.rpow_two, abs_sq] at hsum
-    rw [hSs'] at hsum
-    rw [div_pow, Real.sq_sqrt hs'.le]
-    calc ∑ j ∈ Sᶜ, v j ^ 2 ≤ v.restrictedL1Norm S / s * v.restrictedL1Norm Sᶜ := by
-          simpa using hsum
-      _ ≤ L / s * L := mul_le_mul
-          (div_le_div_of_nonneg_right (v.restrictedL1Norm_mono (subset_univ S)) hs'.le)
-          (v.restrictedL1Norm_mono (subset_univ Sᶜ)) (v.restrictedL1Norm_nonneg Sᶜ)
-          (div_nonneg (v.restrictedL1Norm_nonneg univ) hs'.le)
-      _ = L ^ 2 / s := by ring
+    -- Stechkin's bound at `q = 2`, squared.
+    have hstk : v.restrictedLpNorm 2 Sᶜ ≤ (s : ℝ) ^ ((2 : ℝ)⁻¹ - 1) * L :=
+      restrictedLpNorm_compl_le (by norm_num) (Nat.one_le_of_lt hs) v S hSs' hmax
+    have hexp : (s : ℝ) ^ ((2 : ℝ)⁻¹ - 1) * L = L / √(s : ℝ) := by
+      rw [show (2 : ℝ)⁻¹ - 1 = -2⁻¹ by norm_num, Real.rpow_neg hs'.le, Real.sqrt_eq_rpow,
+        one_div, div_eq_mul_inv, mul_comm]
+    rw [hexp] at hstk
+    calc ∑ j ∈ Sᶜ, v j ^ 2 = v.restrictedLpNorm 2 Sᶜ ^ (2 : ℝ) := by
+          rw [restrictedLpNorm_rpow v two_ne_zero]
+          simp
+      _ = v.restrictedLpNorm 2 Sᶜ ^ 2 := Real.rpow_two _
+      _ ≤ _ := pow_le_pow_left₀ (v.restrictedLpNorm_nonneg 2 Sᶜ) hstk 2
   have hhead : √(∑ j ∈ S, v j ^ 2) ≤ ρ / √(s : ℝ) * L + τ * ‖toEuclideanLin A v‖ := by
     refine (hA v S hSs).trans ?_
     rw [mul_div_right_comm]
