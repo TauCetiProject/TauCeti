@@ -32,7 +32,9 @@ basis `1, I` as `L 1 • re ⊗ w + L I • im ⊗ w`
 (`ContinuousLinearMap.smulRight_eq_re_add_im`). A real-linear map `D` on `ℂ`
 precomposed with multiplication by `c = a + b i`, tested in the Cauchy–Riemann combination with an
 operator `A`, is `D (c * 1) + A D (c * I) = a (D 1 + A D i) + b (D i - A D 1)`
-(`ContinuousLinearMap.apply_mul_one_add_apply_mul_I`).
+(`ContinuousLinearMap.apply_mul_one_add_apply_mul_I`). For a real functional `c` this is
+`c (a·1) + i c (a·i) = conj a (c 1 + i c i)`
+(`ContinuousLinearMap.ofReal_apply_mul_one_add_I_mul_ofReal_apply_mul_I`).
 
 If two complex numbers `ω₁`, `ω₂` span a parallelogram of nonzero oriented area
 `Im (conj ω₁ ω₂)`, so that they are linearly independent over `ℝ`
@@ -249,5 +251,18 @@ theorem apply_mul_one_add_apply_mul_I {F : Type*} [AddCommGroup F] [Module ℝ F
   rw [h1, h2]
   simp only [map_add, map_sub, map_smul, smul_add, smul_sub]
   abel
+
+open ComplexConjugate in
+/-- A real functional `c` on `ℂ`, precomposed with multiplication by `a`, in the complex
+combination `c 1 + i c i`: `c (a·1) + i c (a·i) = conj a (c 1 + i c i)`. -/
+theorem ofReal_apply_mul_one_add_I_mul_ofReal_apply_mul_I (c : ℂ →L[ℝ] ℝ) (a : ℂ) :
+    (c (a * 1) : ℂ) + Complex.I * c (a * Complex.I) =
+      conj a * (c 1 + Complex.I * c Complex.I) := by
+  have h := (Complex.ofRealCLM.comp c).apply_mul_one_add_apply_mul_I
+    (Complex.I • ContinuousLinearMap.id ℝ ℂ) a
+  simp only [comp_apply, FunLike.coe_smul, Pi.smul_apply, id_apply, Complex.ofRealCLM_apply,
+    smul_eq_mul, Complex.real_smul] at h
+  rw [h]
+  apply Complex.ext <;> simp
 
 end ContinuousLinearMap
