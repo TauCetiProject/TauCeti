@@ -50,8 +50,6 @@ the index vanishes without a nondegeneracy assumption.
   formula under nondegeneracy of the preferred-chart Hessian.
 * `IsManifoldNondegenerateCriticalPoint.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank`:
   the critical-point specialization.
-* `IsManifoldNondegenerateCriticalPoint.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq`: the sums
-  of the indices of `f` and `-f` agree at two nondegenerate critical points.
 * `IsManifoldNondegenerateCriticalPoint.manifoldMorseIndex_neg_eq_add_one_of_eq_add_one`: critical
   points of consecutive index for `f` have consecutive index for `-f`, in the opposite order.
 * `IsManifoldNondegenerateCriticalPoint.manifoldMorseIndex_neg_ne_add_one_of_ne_add_one`: the
@@ -223,16 +221,6 @@ theorem manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
     manifoldMorseIndex I (-f) x + manifoldMorseIndex I f x = Module.finrank ℝ E := by
   exact TauCeti.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
     (((isManifoldNondegenerateCriticalPoint_iff I).mp h).hessianQuadraticForm_nondegenerate)
-
-/-- At two nondegenerate critical points, the sums of the Morse indices of a function and of its
-negation agree: both are the dimension of the manifold. -/
-theorem manifoldMorseIndex_neg_add_manifoldMorseIndex_eq {y : M}
-    (hx : IsManifoldNondegenerateCriticalPoint I f x)
-    (hy : IsManifoldNondegenerateCriticalPoint I f y) :
-    manifoldMorseIndex I (-f) x + manifoldMorseIndex I f x =
-      manifoldMorseIndex I (-f) y + manifoldMorseIndex I f y := by
-  rw [hx.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank,
-    hy.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank]
 
 /-- If the Morse index of `f` drops by one from a nondegenerate critical point `x` to another one
 `y`, then the Morse index of `-f` rises by one from `x` to `y`. -/

@@ -133,10 +133,11 @@ private theorem manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_of_mem
     (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (r : criticalPoints 𝓘(ℝ, E) f₁) {b : M}
     (hb : b ∈ criticalPoints 𝓘(ℝ, E) f₁) :
     manifoldMorseIndex 𝓘(ℝ, E) (-f₁) b + manifoldMorseIndex 𝓘(ℝ, E) f₁ b =
-      manifoldMorseIndex 𝓘(ℝ, E) (-f₁) r + manifoldMorseIndex 𝓘(ℝ, E) f₁ r :=
-  (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-    hb).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq
-      (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints r.property)
+      manifoldMorseIndex 𝓘(ℝ, E) (-f₁) r + manifoldMorseIndex 𝓘(ℝ, E) f₁ r := by
+  rw [(hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+      hb).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank,
+    (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+      r.property).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank]
 
 omit h h₀ h₁ hf₀ in
 /-- The end of a configuration lies on the stable manifold of `b` for `X₁` exactly when the end of
