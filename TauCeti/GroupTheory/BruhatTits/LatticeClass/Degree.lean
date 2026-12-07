@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Projectivization.Cardinality
-public import Mathlib.LinearAlgebra.TensorProduct.Quotient
-public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.Algebra.Module.Submodule.Quotient.Ioo
-public import TauCeti.Algebra.Module.Submodule.RestrictScalars
 public import TauCeti.GroupTheory.BruhatTits.LatticeClass
 public import TauCeti.LinearAlgebra.Dimension.ProperSubspace
+public import TauCeti.RingTheory.LocalRing.ResidueField.Submodule
 
 /-!
 # The degree of a vertex of the tree of lattice classes
@@ -69,30 +67,6 @@ theorem finrank_residueField_tensorProduct (L : fullLattices O K V) :
   have := Module.IsTorsionFree.trans K (S := O) (M := V)
   rw [finrank_baseChange, Submodule.IsFullLattice.finrank_eq K]
 
-/-- The copy `𝔪 • ⊤` of `𝔪 L` inside `L` maps onto `𝔪 L`. -/
-private theorem map_subtype_maximalIdeal_smul_top (L : Submodule O V) :
-    (maximalIdeal O • (⊤ : Submodule O L)).map L.subtype = maximalIdeal O • L := by
-  rw [Submodule.map_smul'', Submodule.map_subtype_top]
-
-/-- Every scalar of the residue field acts on `κ ⊗[O] L` as a scalar of `O`. -/
-private theorem exists_smul_eq_residue_smul (L : Submodule O V) (a : ResidueField O) :
-    ∃ r : O, ∀ x : ResidueField O ⊗[O] L, r • x = a • x := by
-  obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective a
-  exact ⟨r, fun x ↦ (algebraMap_smul (ResidueField O) r x).symm⟩
-
-/-- The `O`-submodules of `L ⧸ 𝔪 L` are the `κ`-subspaces of `κ ⊗[O] L`, through the
-identification `κ ⊗[O] L ≅ L ⧸ 𝔪 L` of `TensorProduct.quotTensorEquivQuotSMul`. -/
-private noncomputable def submoduleQuotientEquiv (L : Submodule O V) :
-    Submodule O (L ⧸ maximalIdeal O • (⊤ : Submodule O L)) ≃o
-      Submodule (ResidueField O) (ResidueField O ⊗[O] L) :=
-  -- Mathlib states this identification for the quotient ring `O ⧸ 𝔪`; the residue field
-  -- `ResidueField O` is by definition `O ⧸ maximalIdeal O`, which the `show` records.
-  (Submodule.orderIsoMapComap
-    (show ResidueField O ⊗[O] L ≃ₗ[O] L ⧸ maximalIdeal O • (⊤ : Submodule O L) from
-      TensorProduct.quotTensorEquivQuotSMul L (maximalIdeal O)).symm).trans
-    { Submodule.equivOfScalarAction (exists_smul_eq_residue_smul L) with
-      map_rel_iff' := by simp [le_iff_mem_imp_mem] }
-
 /-- **The neighbours of a lattice class as subspaces.** The classes adjacent to the class of a
 full lattice `L` correspond to the proper nonzero subspaces of the reduction `κ ⊗[O] L` of `L`
 over the residue field `κ`: the neighbour with representative `M` strictly between `𝔪 L` and `L`
@@ -101,9 +75,8 @@ noncomputable def neighborSubspaceEquiv (L : fullLattices O K V) :
     (graph O K V).neighborSet (mk L) ≃
       {W : Submodule (ResidueField O) (ResidueField O ⊗[O] L) // W ≠ ⊥ ∧ W ≠ ⊤} :=
   (neighborEquiv L).trans <|
-    (Submodule.iooOrderIsoQuotientOfMapEq _
-      (map_subtype_maximalIdeal_smul_top (L : Submodule O V))).toEquiv.trans <|
-    (submoduleQuotientEquiv (L : Submodule O V)).toEquiv.subtypeEquiv fun W ↦ by
+    (Submodule.iooOrderIsoQuotientOfMapEq _ (by simp)).toEquiv.trans <|
+    (IsLocalRing.submoduleQuotSMulTopOrderIso L).toEquiv.subtypeEquiv fun W ↦ by
       simp only [ne_eq, OrderIso.coe_toEquiv, map_eq_bot_iff, map_eq_top_iff]
 
 /-- **Membership in the subspace of a neighbour.** For `x ∈ L`, the vector `1 ⊗ x` of the
@@ -114,15 +87,9 @@ theorem one_tmul_mem_neighborSubspaceEquiv_iff (L : fullLattices O K V)
     (y : (graph O K V).neighborSet (mk L)) (x : (L : Submodule O V)) :
     (1 : ResidueField O) ⊗ₜ[O] x ∈ (neighborSubspaceEquiv L y).val ↔
       (x : V) ∈ (neighborEquiv L y : Submodule O V) := by
-  have h := Submodule.mk_mem_iooOrderIsoQuotientOfMapEq_iff _
-    (map_subtype_maximalIdeal_smul_top (L : Submodule O V)) (neighborEquiv L y) x
-  rw [← TensorProduct.quotTensorEquivQuotSMul_mk_one_tmul (maximalIdeal O) x] at h
-  simp only [neighborSubspaceEquiv, submoduleQuotientEquiv, Equiv.trans_apply,
-    Equiv.subtypeEquiv_apply, OrderIso.coe_toEquiv, OrderIso.trans_apply,
-    Submodule.orderIsoMapComap_apply, RelIso.coe_fn_mk, Submodule.mem_equivOfScalarAction,
-    Submodule.mem_map_equiv]
-  -- `h` is the goal: `(1 : ResidueField O)` is by definition `(1 : O ⧸ maximalIdeal O)`.
-  exact h
+  simp only [neighborSubspaceEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_apply,
+    OrderIso.coe_toEquiv, IsLocalRing.one_tmul_mem_submoduleQuotSMulTopOrderIso_iff]
+  exact Submodule.mk_mem_iooOrderIsoQuotientOfMapEq_iff _ _ _ x
 
 /-- **No leaves.** If `dim_K V ≥ 2`, every lattice class has a neighbour. -/
 theorem neighborSet_nonempty (hV : 2 ≤ finrank K V) (x : LatticeClass O K V) :
