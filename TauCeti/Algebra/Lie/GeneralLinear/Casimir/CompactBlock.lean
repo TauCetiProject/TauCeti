@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Filtration.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Unitary
 
 import Mathlib.LinearAlgebra.Matrix.StdBasis
+import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
 
 /-!
 # The compact block and its cyclic-span action
@@ -130,15 +131,17 @@ theorem glBlockSpan_projection_map_compact
     (glBlockSpan ρ ε x).orthogonalProjectionOnto (ρ (A : Matrix n n ℂ) y) =
       glCompactBlockSpanAction ρ ε x A ((glBlockSpan ρ ε x).orthogonalProjectionOnto y) := by
   let S := glBlockSpan ρ ε x
-  let P := S.orthogonalProjectionOnto
+  let T := ρ (A : Matrix n n ℂ)
+  have hS : S.IsReducing T := by
+    refine (S.isReducing_iff T).mpr ⟨(Module.End.mem_invtSubmodule T).mpr ?_,
+      (Module.End.mem_invtSubmodule T).mpr ?_⟩
+    · exact compactBlock_mapsTo (fun _ _ hab _ hv ↦ map_single_mem_glBlockSpan ρ hab hv) A
+    · exact compactBlock_mapsTo (fun a b hab v hv ↦
+        map_single_mem_orthogonal_of_compact_stable hρ hab
+          (fun _ hu ↦ map_single_mem_glBlockSpan ρ hab.symm hu) hv) A
+  have h := (S.isReducing_iff_commute_starProjection T).mp hS
   apply Subtype.ext
-  change S.starProjection (ρ (A : Matrix n n ℂ) y) = ρ (A : Matrix n n ℂ) (S.starProjection y)
-  apply S.eq_starProjection_of_mem_orthogonal
-  · exact (glCompactBlockSpanAction ρ ε x A (P y)).property
-  · rw [← map_sub]
-    exact compactBlock_mapsTo (fun a b hab v hv ↦
-      map_single_mem_orthogonal_of_compact_stable hρ hab
-        (fun _ hu ↦ map_single_mem_glBlockSpan ρ hab.symm hu) hv) A _
-      (S.sub_starProjection_mem_orthogonal y)
+  simpa only [mul_apply_eq_comp, ContinuousLinearMap.coe_coe, S, T,
+    coe_orthogonalProjectionOnto_apply, coe_glCompactBlockSpanAction_apply] using congr($(h.eq) y)
 
 end TauCeti

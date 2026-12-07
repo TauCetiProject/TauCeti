@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
 
-import Mathlib.Analysis.InnerProductSpace.Semisimple
+import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
 
 /-!
 # Spectral orthogonality along a filtration
@@ -31,27 +31,12 @@ private theorem eigenvector_in_layer {T : Module.End 𝕜 H} {a : H} {c : 𝕜} 
     (hstable : Set.MapsTo T M M) (ha : T a = c • a)
     (hperp : a ∈ Uᗮ) (hhit : a ∉ Mᗮ) :
     ∃ b ∈ M ⊓ Uᗮ, b ≠ 0 ∧ T b = c • b := by
-  obtain ⟨b, hb, d, hd, hab⟩ := M.exists_add_mem_mem_orthogonal a
-  have hdperp : d ∈ Uᗮ := orthogonal_le hUM hd
-  have hbperp : b ∈ Uᗮ := by
-    rw [hab, add_mem_cancel_right hdperp] at hperp
-    exact hperp
-  have hbne : b ≠ 0 := by
-    intro hzero
-    apply hhit
-    simpa only [hab, hzero, zero_add] using hd
-  have hdT : T d ∈ Mᗮ := hT.orthogonalComplement_mem_invtSubmodule hstable hd
-  have hmem : T b - c • b ∈ M := sub_mem (hstable hb) (smul_mem M _ hb)
-  have hsub : T b - c • b = c • d - T d := by
-    rw [hab, map_add, smul_add] at ha
-    calc
-      _ = (T b + T d) - c • b - T d := by abel
-      _ = _ := by rw [ha]; abel
-  have hsubperp : T b - c • b ∈ Mᗮ := by
-    rw [hsub]
-    exact sub_mem (smul_mem _ _ hd) hdT
-  exact ⟨b, ⟨hb, hbperp⟩, hbne, sub_eq_zero.mp
-    (inner_self_eq_zero.mp (hsubperp _ hmem))⟩
+  have hperp' := orthogonal_le hUM (M.sub_starProjection_mem_orthogonal a)
+  have hbperp : M.starProjection a ∈ Uᗮ := by
+    simpa only [sub_sub_cancel] using sub_mem hperp hperp'
+  refine ⟨M.starProjection a, ⟨M.starProjection_apply_mem a, hbperp⟩,
+    fun h ↦ hhit (M.starProjection_apply_eq_zero_iff.mp h), ?_⟩
+  rw [← hT.starProjection_apply_comm ((Module.End.mem_invtSubmodule T).mpr hstable), ha, map_smul]
 
 /-- For a symmetric endomorphism preserving a filtration `F`, an eigenvector with
 real eigenvalue below the threshold at step `s` is orthogonal to every step if
