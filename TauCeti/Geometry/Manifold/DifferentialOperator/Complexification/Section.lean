@@ -153,30 +153,21 @@ theorem finrank_eq_finrank_of_forall_mem_iff {P : Submodule ℂ Γℂ⟮F, V; r�
     {p : Submodule ℝ Cₛ^r⟮I; F, V⟯}
     (h : ∀ s, s ∈ P ↔ realPartLinearMap I F r V s ∈ p ∧ imaginaryPartLinearMap I F r V s ∈ p) :
     Module.finrank ℂ P = Module.finrank ℝ p := by
-  -- `z ⊗ a ↦ z • (1 ⊗ a)` is an isomorphism from `ℂ ⊗ p` onto `P`.
+  -- `ContMDiffSection.complexificationEquiv` maps `ℂ ⊗ p` isomorphically onto `P`.
   let f : ℂ ⊗[ℝ] p →ₗ[ℂ] Γℂ⟮F, V; r⟯ :=
-    ((oneTmulLinearMap I F r V).restrictScalars ℝ ∘ₗ p.subtype).liftBaseChange ℂ
-  have hf (a b : p) : f (1 ⊗ₜ a + Complex.I ⊗ₜ b) =
-      oneTmulLinearMap I F r V a + ITmulLinearMap I F r V b := by
-    simp [f, I_smul_oneTmulLinearMap]
-  have hinj : Function.Injective f := by
-    refine (injective_iff_map_eq_zero f).2 fun u hu ↦ ?_
-    obtain ⟨a, b, rfl⟩ := exists_one_tmul_add_I_tmul u
-    rw [hf] at hu
-    have ha := congrArg (realPartLinearMap I F r V) hu
-    have hb := congrArg (imaginaryPartLinearMap I F r V) hu
-    simp only [map_add, realPartLinearMap_oneTmulLinearMap, realPartLinearMap_ITmulLinearMap,
-      imaginaryPartLinearMap_oneTmulLinearMap, imaginaryPartLinearMap_ITmulLinearMap, map_zero,
-      add_zero, zero_add, ZeroMemClass.coe_eq_zero] at ha hb
-    simp [ha, hb]
+    (complexificationEquiv I F r V).toLinearMap ∘ₗ p.subtype.baseChange ℂ
+  have hinj : Function.Injective f :=
+    (complexificationEquiv I F r V).injective.comp
+      (Module.Flat.lTensor_preserves_injective_linearMap _ p.injective_subtype)
   have hrange : LinearMap.range f = P := by
     ext s
     refine ⟨?_, fun hs ↦ ?_⟩
     · rintro ⟨u, rfl⟩
       obtain ⟨a, b, rfl⟩ := exists_one_tmul_add_I_tmul u
-      simp [h, hf]
+      simp [f, h]
     · obtain ⟨ha, hb⟩ := (h s).1 hs
-      exact ⟨1 ⊗ₜ ⟨_, ha⟩ + Complex.I ⊗ₜ ⟨_, hb⟩, by simp [hf]⟩
+      refine ⟨1 ⊗ₜ ⟨_, ha⟩ + Complex.I ⊗ₜ ⟨_, hb⟩, ?_⟩
+      simp [f, ← complexificationEquiv_symm_apply]
   rw [← hrange, ← (LinearEquiv.ofInjective f hinj).finrank_eq, Module.finrank_baseChange]
 
 /-- Complexification commutes with composition of section operators. -/

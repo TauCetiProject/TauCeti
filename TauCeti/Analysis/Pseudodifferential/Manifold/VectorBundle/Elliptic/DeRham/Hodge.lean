@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.HodgeTheorem
 import TauCeti.Geometry.Manifold.DifferentialOperator.Codifferential.FormalAdjoint
+import TauCeti.Geometry.Manifold.DifferentialOperator.Codifferential.Harmonic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 
 /-!
@@ -25,9 +26,8 @@ Hodge theory of this elliptic complex with the Hodge theory of real differential
 `0 < k + 1 < m`.
 
 * **Harmonic sections.** A smooth section of `Λᵏ⁺¹ T*M` is killed by `d*` and `d` exactly when it is
-  a harmonic form (`TauCeti.mem_ker_codifferentialSection_inf_ker_mextDerivSection_iff`), so these
-  sections have the dimension of the harmonic forms
-  (`TauCeti.finrank_ker_codifferentialSection_inf_ker_mextDerivSection`). A section of
+  a harmonic form (`TauCeti.mem_ker_codifferentialSection_inf_ker_mextDerivSection_iff`, in
+  `TauCeti.Geometry.Manifold.DifferentialOperator.Codifferential.Harmonic`). So a section of
   `ℂ ⊗ Λᵏ⁺¹ T*M` is a harmonic section of the complexified complex, killed by `d*_ℂ` and `d_ℂ`,
   exactly when its real and imaginary parts are harmonic forms
   (`TauCeti.mem_ker_complexifyLinearMap_codifferentialSection_inf_ker_iff`).
@@ -69,31 +69,6 @@ local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
 /-! ### Harmonic sections -/
 
-/-- **Harmonic forms are the harmonic sections.** A smooth section of `Λᵏ⁺¹ T*M` is killed by the
-codifferential and the exterior derivative exactly when the corresponding smooth form is
-harmonic. -/
-theorem mem_ker_codifferentialSection_inf_ker_mextDerivSection_iff (hkl : k + 1 + l = m)
-    (s : Cₛ^∞⟮I₀; CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ,
-      fun x : M ↦ TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x⟯) :
-    s ∈ LinearMap.ker (codifferentialSection o hkl) ⊓
-        LinearMap.ker (mextDerivSection I₀ M (k + 1)) ↔
-      SmoothBundleForm.ofContMDiffSection s ∈ harmonicForms o hkl := by
-  rw [mem_harmonicForms_add_one_iff, Submodule.mem_inf, LinearMap.mem_ker, LinearMap.mem_ker,
-    ← ofContMDiffSection_mextDerivSection, ← ofContMDiffSection_codifferentialSection, and_comm]
-  simp only [← SmoothBundleForm.toContMDiffSectionEquiv_symm_apply, LinearEquiv.map_eq_zero_iff]
-
-/-- The smooth sections of `Λᵏ⁺¹ T*M` killed by the codifferential and the exterior derivative
-have the dimension of the harmonic `(k + 1)`-forms. -/
-theorem finrank_ker_codifferentialSection_inf_ker_mextDerivSection (hkl : k + 1 + l = m) :
-    finrank ℝ ↥(LinearMap.ker (codifferentialSection o hkl) ⊓
-      LinearMap.ker (mextDerivSection I₀ M (k + 1))) = finrank ℝ (harmonicForms o hkl) := by
-  refine (LinearEquiv.ofSubmodules
-    (SmoothBundleForm.toContMDiffSectionEquiv I₀ ℝ (Trivial M ℝ) (k + 1)).symm _ _ ?_).finrank_eq
-  ext α
-  rw [Submodule.mem_map_equiv, LinearEquiv.symm_symm,
-    mem_ker_codifferentialSection_inf_ker_mextDerivSection_iff]
-  simp
-
 /-- **The harmonic sections of the complexified de Rham complex.** A smooth section of the
 complexified bundle `ℂ ⊗ Λᵏ⁺¹ T*M` is killed by the complexified codifferential and exterior
 derivative exactly when its real and imaginary parts are harmonic forms. -/
@@ -126,11 +101,12 @@ complexified de Rham complex in an intermediate degree `0 < k + 1 < m`, where th
 is an elliptic complex of classical pseudodifferential operators, has complex dimension the real
 dimension of the de Rham cohomology `H^{k + 1}(M)`. -/
 theorem finrank_ker_complexifyLinearMap_mextDerivSection_quotient_range
-    (hkl : k + 1 + (l + 1) = m) (hkl' : k + 1 + 1 + l = m) :
+    (hkl : k + 1 + (l + 1) = m) :
     finrank ℂ (LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1))) ⧸
         (LinearMap.range (complexifyLinearMap (mextDerivSection I₀ M k))).comap
           (LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1)))).subtype) =
       finrank ℝ (deRhamCohomology I₀ M (k + 1)) := by
+  have hkl' : k + 1 + 1 + l = m := by omega
   borelize M
   have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
   -- `d*` is the formal adjoint of `d` for the Gram metrics of forms and the Riemannian volume.

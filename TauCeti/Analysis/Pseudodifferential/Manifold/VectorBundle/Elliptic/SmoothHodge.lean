@@ -127,6 +127,49 @@ open scoped ContDiff Manifold Distributions InnerProductSpace LinearPMap
 
 namespace TauCeti
 
+/-! ### The linear algebra of a complex with adjoints -/
+
+section LinearAlgebra
+
+variable {R V₁ V₂ V₃ : Type*} [Ring R] [AddCommGroup V₁] [Module R V₁] [AddCommGroup V₂]
+  [Module R V₂] [AddCommGroup V₃] [Module R V₃] {P : V₁ →ₗ[R] V₂} {P' : V₂ →ₗ[R] V₁}
+  {Q : V₂ →ₗ[R] V₃} {Q' : V₃ →ₗ[R] V₂}
+
+/-- In a complex `V₁ --P--> V₂ --Q--> V₃`, `Q ∘ P = 0`, with maps `P'` and `Q'` back such that the
+range of `Q'` meets the kernel of `Q` trivially, let `f` be killed by `Q` and `w` be such that
+`f - (P P' + Q' Q) w` is killed by `P'` and `Q`. Then `Q' (Q w) = 0`, so `f` is the sum of
+`P (P' w)` and an element killed by `P'` and `Q`. -/
+private theorem mem_range_sup_ker_inf_ker_of_sub_mem
+    (hd : Disjoint (LinearMap.range Q') (LinearMap.ker Q)) (hQP : Q ∘ₗ P = 0) {f w : V₂}
+    (hf : f ∈ LinearMap.ker Q)
+    (hw : f - (P ∘ₗ P' + Q' ∘ₗ Q) w ∈ LinearMap.ker P' ⊓ LinearMap.ker Q) :
+    f ∈ LinearMap.range P ⊔ (LinearMap.ker P' ⊓ LinearMap.ker Q) := by
+  -- `Q' (Q w)` lies in the range of `Q'` and, since `Q f = 0`, in the kernel of `Q`, so it is `0`.
+  have hQw : Q' (Q w) = 0 := by
+    refine Submodule.disjoint_def.1 hd _ ⟨_, rfl⟩ ?_
+    have h := LinearMap.mem_ker.1 hw.2
+    have hQPw : Q (P (P' w)) = 0 := by simpa using LinearMap.congr_fun hQP (P' w)
+    rw [LinearMap.mem_ker]
+    simpa [LinearMap.mem_ker.1 hf, hQPw] using h
+  have hf' : f = P (P' w) + (f - (P ∘ₗ P' + Q' ∘ₗ Q) w) := by simp [hQw]
+  rw [hf']
+  exact Submodule.add_mem_sup ⟨_, rfl⟩ hw
+
+/-- In a complex `V₁ --P--> V₂ --Q--> V₃` with a map `P'` back, if the range of `P` meets the
+kernel of `P'` trivially and `ker Q = range P ⊔ (ker P' ⊓ ker Q)`, then inside `ker Q` the range of
+`P` and the elements killed by `P'` and `Q` are complementary. -/
+private theorem isCompl_comap_range_comap_ker_inf_ker_of_disjoint
+    (hd : Disjoint (LinearMap.range P) (LinearMap.ker P'))
+    (hker : LinearMap.ker Q = LinearMap.range P ⊔ (LinearMap.ker P' ⊓ LinearMap.ker Q)) :
+    IsCompl ((LinearMap.range P).comap (LinearMap.ker Q).subtype)
+      ((LinearMap.ker P' ⊓ LinearMap.ker Q).comap (LinearMap.ker Q).subtype) := by
+  refine Submodule.isCompl_comap_subtype_iff.2 ⟨?_, ?_⟩
+  · exact Submodule.disjoint_def.2 fun x hx hx' ↦ Submodule.disjoint_def.1 hd _ hx.2 hx'.2.1
+  · rw [inf_eq_right.2 (le_sup_left.trans hker.ge), inf_eq_right.2 inf_le_right]
+    exact hker.le
+
+end LinearAlgebra
+
 section SmoothHodge
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
@@ -633,17 +676,9 @@ theorem IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   refine le_antisymm (fun f hf ↦ ?_) (sup_le (LinearMap.range_le_ker_iff.2 hQP) inf_le_right)
   obtain ⟨w, hw⟩ := hΔ.exists_sub_mem_ker_inf_ker hμ hF hP hP' hQ hQ' hPP' hQQ' hm f
-  -- `Q' (Q w)` lies in the range of `Q'` and, since `Q f = 0`, in the kernel of `Q`, so it is `0`.
-  have hQw : Q' (Q w) = 0 := by
-    refine Submodule.disjoint_def.1 (ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq
-      (ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq hQQ')) _ ⟨_, rfl⟩ ?_
-    have h := LinearMap.mem_ker.1 hw.2
-    have hQPw : Q (P (P' w)) = 0 := by simpa using LinearMap.congr_fun hQP (P' w)
-    rw [LinearMap.mem_ker]
-    simpa [LinearMap.mem_ker.1 hf, hQPw] using h
-  have hf' : f = P (P' w) + (f - (P ∘ₗ P' + Q' ∘ₗ Q) w) := by simp [hQw]
-  rw [hf']
-  exact Submodule.add_mem_sup ⟨_, rfl⟩ hw
+  exact mem_range_sup_ker_inf_ker_of_sub_mem
+    (ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq
+      (ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq hQQ')) hQP hf hw
 
 include hμ in
 /-- Under the hypotheses of `TauCeti.IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker`,
@@ -662,16 +697,9 @@ private theorem IsSectionClassicalElliptic.isCompl_comap_range_comap_ker_inf_ker
     IsCompl ((LinearMap.range P).comap (LinearMap.ker Q).subtype)
       ((LinearMap.ker P' ⊓ LinearMap.ker Q).comap (LinearMap.ker Q).subtype) := by
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  have hker := hΔ.ker_eq_range_sup_ker_inf_ker hμ hF hP hP' hQ hQ' hPP' hQQ' hQP hm
-  refine ⟨Submodule.disjoint_def.2 fun x hx hx' ↦ Subtype.ext ?_, codisjoint_iff.2 ?_⟩
-  · exact Submodule.disjoint_def.1
-      (ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq hPP') _ hx hx'.1
-  · refine eq_top_iff.2 fun x _ ↦ ?_
-    have hx : (x : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) ∈
-        LinearMap.range P ⊔ (LinearMap.ker P' ⊓ LinearMap.ker Q) := hker ▸ x.property
-    obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.1 hx
-    exact Submodule.mem_sup.2 ⟨⟨y, LinearMap.range_le_ker_iff.2 hQP hy⟩, hy, ⟨z, hz.2⟩, hz,
-      Subtype.ext hyz⟩
+  exact isCompl_comap_range_comap_ker_inf_ker_of_disjoint
+    (ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq hPP')
+    (hΔ.ker_eq_range_sup_ker_inf_ker hμ hF hP hP' hQ hQ' hPP' hQQ' hQP hm)
 
 include hμ in
 /-- **The smooth cohomology of an elliptic complex is represented by harmonic sections.** Under the
@@ -852,26 +880,25 @@ theorem IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker_of_isFormalAdjoi
     rw [LinearMap.restrictScalars_add, LinearMap.restrictScalars_comp,
       LinearMap.restrictScalars_comp]
     exact hPP'.isFormalAdjoint_comp_add_comp hQQ'
+  -- The kernel of `Δ` is `ker P' ⊓ ker Q`, read over `ℂ`.
+  have hΔker : LinearMap.ker (P ∘ₗ P' + Q' ∘ₗ Q) = LinearMap.ker P' ⊓ LinearMap.ker Q := by
+    have h := hPP'.ker_comp_add_comp_eq_inf_ker hQQ'
+    rw [← LinearMap.restrictScalars_comp, ← LinearMap.restrictScalars_comp,
+      ← LinearMap.restrictScalars_add, LinearMap.ker_restrictScalars, LinearMap.ker_restrictScalars,
+      LinearMap.ker_restrictScalars, ← Submodule.restrictScalars_inf] at h
+    exact Submodule.restrictScalars_injective ℝ _ _ h
+  -- The range of `Q'` meets the kernel of `Q` trivially, read over `ℂ`.
+  have hd : Disjoint (LinearMap.range Q') (LinearMap.ker Q) := by
+    have h := hQQ'.symm.disjoint_range_ker
+    rw [LinearMap.range_restrictScalars, LinearMap.ker_restrictScalars] at h
+    exact (Submodule.disjoint_restrictScalars_iff ℝ).1 h
   refine le_antisymm (fun f hf ↦ ?_) (sup_le (LinearMap.range_le_ker_iff.2 hQP) inf_le_right)
   -- Decompose `f = Δ w + h` with `Δ h = 0`, so that `P' h = 0` and `Q h = 0`.
   obtain ⟨_, ⟨w, rfl⟩, h, hh, rfl⟩ := Submodule.mem_sup.1
     ((hΔ.isCompl_range_ker_of_isFormalAdjoint hμ hF hF hΔr hΔΔ).sup_eq_top ▸
       Submodule.mem_top (x := f))
-  have hh' : h ∈ LinearMap.ker P' ⊓ LinearMap.ker Q := by
-    have h' : h ∈ LinearMap.ker (P.restrictScalars ℝ ∘ₗ P'.restrictScalars ℝ +
-        Q'.restrictScalars ℝ ∘ₗ Q.restrictScalars ℝ) := hh
-    rw [hPP'.ker_comp_add_comp_eq_inf_ker hQQ'] at h'
-    exact h'
-  -- `Q' (Q w)` lies in the range of `Q'` and, since `Q f = 0`, in the kernel of `Q`, so it is `0`.
-  have hQw : Q' (Q w) = 0 := by
-    refine Submodule.disjoint_def.1 hQQ'.symm.disjoint_range_ker _ ⟨Q w, rfl⟩ ?_
-    have hQPw : Q (P (P' w)) = 0 := by simpa using LinearMap.congr_fun hQP (P' w)
-    have h0 := LinearMap.mem_ker.1 hf
-    simp only [LinearMap.add_apply, LinearMap.comp_apply, map_add, hQPw, zero_add,
-      LinearMap.mem_ker.1 hh'.2, add_zero] at h0
-    simpa using h0
-  simp only [LinearMap.add_apply, LinearMap.comp_apply, hQw, add_zero]
-  exact Submodule.add_mem_sup ⟨_, rfl⟩ hh'
+  exact mem_range_sup_ker_inf_ker_of_sub_mem (w := w) hd hQP hf
+    (by rwa [add_sub_cancel_left, ← hΔker])
 
 omit [FiniteDimensional ℂ V] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
   [FiniteDimensional ℂ X] [ContMDiffVectorBundle ∞ X G 𝓘(ℝ, CoordinateSpace n)] in
@@ -891,17 +918,14 @@ theorem IsSectionClassicalElliptic.finrank_ker_quotient_range_of_isFormalAdjoint
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := W) (V := F)
-  have hker := hΔ.ker_eq_range_sup_ker_inf_ker_of_isFormalAdjoint hμ hF hΔr hPP' hQQ' hQP
+  -- The range of `P` meets the kernel of `P'` trivially, read over `ℂ`.
+  have hd : Disjoint (LinearMap.range P) (LinearMap.ker P') := by
+    have h := hPP'.disjoint_range_ker
+    rw [LinearMap.range_restrictScalars, LinearMap.ker_restrictScalars] at h
+    exact (Submodule.disjoint_restrictScalars_iff ℝ).1 h
   -- Inside `ker Q`, the range of `P` and the harmonic sections are complementary.
-  have hc : IsCompl ((LinearMap.range P).comap (LinearMap.ker Q).subtype)
-      ((LinearMap.ker P' ⊓ LinearMap.ker Q).comap (LinearMap.ker Q).subtype) := by
-    refine Submodule.isCompl_comap_subtype_iff.2 ⟨?_, ?_⟩
-    · refine Submodule.disjoint_def.2 fun x hx hx' ↦ ?_
-      obtain ⟨u, rfl⟩ := hx.2
-      exact Submodule.disjoint_def.1 hPP'.disjoint_range_ker _ ⟨u, rfl⟩ hx'.2.1
-    · rw [inf_eq_right.2 (LinearMap.range_le_ker_iff.2 hQP),
-        inf_eq_right.2 (inf_le_right : LinearMap.ker P' ⊓ LinearMap.ker Q ≤ _)]
-      exact hker.le
+  have hc := isCompl_comap_range_comap_ker_inf_ker_of_disjoint hd
+    (hΔ.ker_eq_range_sup_ker_inf_ker_of_isFormalAdjoint hμ hF hΔr hPP' hQQ' hQP)
   rw [(Submodule.quotientEquivOfIsCompl _ _ hc).finrank_eq,
     (Submodule.comapSubtypeEquivOfLe inf_le_right).finrank_eq]
 

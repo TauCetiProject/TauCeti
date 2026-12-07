@@ -117,15 +117,8 @@ theorem toContinuousRiemannianMetric_alternatingFormRiemannianMetric
       k).toContinuousRiemannianMetric = formMetric I M k := by
   let : ContMDiffVectorBundle n E (TangentSpace I : M → Type _) I :=
     TangentBundle.contMDiffVectorBundle
-  have h (x : M) : (alternatingFormRiemannianMetric E I (TangentSpace I : M → Type _) n k).inner x =
-      (formMetric I M k).inner x :=
-    ContinuousLinearMap.ext fun v ↦ ContinuousLinearMap.ext fun w ↦ by
-      rw [alternatingFormRiemannianMetric_inner, formMetric_inner]
-  rcases hg : formMetric I M k with ⟨inner, _, _, _, _⟩
-  rw [hg] at h
-  simp only [ContMDiffRiemannianMetric.toContinuousRiemannianMetric,
-    ContinuousRiemannianMetric.mk.injEq]
-  exact funext h
+  ext x v w
+  exact (alternatingFormRiemannianMetric_inner ..).trans (formMetric_inner ..).symm
 
 /-- The Gram pairing of continuous real forms on a manifold with a continuous Riemannian metric is
 continuous, without requiring orientability. -/
