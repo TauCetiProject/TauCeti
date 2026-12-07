@@ -44,7 +44,7 @@ continuous reference inner products on the fibres.
   and `b x₀ ∈ e.baseSet`.
 * `Bundle.Trivialization.continuousOn_innerSL_comp_symmL`: the covectors `⟪η x, ·⟫` of a
   section continuous on a subset of the base set of a trivialization, read in it, are continuous
-  there.
+  there, with `Bundle.Trivialization.continuousAt_innerSL_comp_symmL` its version at a point.
 * `IsOpen.norm_lt_bundle`: the vectors of norm less than `r` over an open set form an open subset
   of the total space.
 * `IsCompact.norm_le_bundle`: the vectors of norm at most `r` over a compact set form a compact
@@ -149,6 +149,24 @@ theorem Bundle.Trivialization.continuousOn_innerSL_comp_symmL [FiniteDimensional
       (continuousOn_id.prodMk continuousOn_const) fun x hx ↦ ⟨hx, mem_univ v⟩
   refine (hη.inner_bundle hv).congr fun x hx ↦ ?_
   rw [ContinuousLinearMap.comp_apply, innerSL_apply_apply, e.symmL_apply (hs hx)]
+
+/-- **Pairing with a section continuous at a point, in a trivialization.** For a section `η` of a
+continuous Riemannian bundle with finite-dimensional model fiber, continuous at a point `x₀` of the
+base set of a trivialization `e`, the covectors `⟪η x, ·⟫` read in `e`,
+`x ↦ ⟪η x, ·⟫ ∘L e.symmL ℝ x`, are continuous at `x₀`. -/
+theorem Bundle.Trivialization.continuousAt_innerSL_comp_symmL [FiniteDimensional ℝ F]
+    (e : Trivialization F (π F E)) [e.IsLinear ℝ] {η : ∀ x, E x} {x₀ : B}
+    (hx₀ : x₀ ∈ e.baseSet) (hη : ContinuousAt (fun x ↦ TotalSpace.mk' F x (η x)) x₀) :
+    ContinuousAt (fun x ↦ innerSL ℝ (η x) ∘L e.symmL ℝ x) x₀ := by
+  have hx : e.baseSet ∈ 𝓝 x₀ := e.open_baseSet.mem_nhds hx₀
+  refine continuousAt_clm_apply.2 fun v ↦ ?_
+  -- The section `x ↦ e.symm x v` is continuous at `x₀`.
+  have hv : ContinuousAt (fun x ↦ TotalSpace.mk' F x (e.symm x v)) x₀ :=
+    (e.continuousOn_symm.continuousAt (prod_mem_nhds hx univ_mem)).comp
+      (f := fun x ↦ (x, v)) (by fun_prop)
+  refine (hη.inner_bundle hv).congr ?_
+  filter_upwards [hx] with x hx
+  rw [ContinuousLinearMap.comp_apply, innerSL_apply_apply, e.symmL_apply hx]
 
 /-- In a continuous Riemannian bundle, the vectors of norm less than `r` lying over an open subset
 of the base form an open subset of the total space. -/

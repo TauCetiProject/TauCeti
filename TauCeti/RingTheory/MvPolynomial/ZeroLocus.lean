@@ -32,6 +32,7 @@ of `MvPolynomial σ k` over `K` are the `k`-algebra maps from the quotient by `I
   descriptions of the level-set zero locus.
 * `TauCeti.affineZeroLocus_map_eq_zeroLocus`: the level-set zero locus in `K^σ` of a family of
   polynomials over `k` is the zero locus of the ideal it generates.
+* `Ideal.finite_zeroLocus`: an ideal with finite-dimensional quotient has finitely many points.
 -/
 
 public section
@@ -112,5 +113,13 @@ theorem coe_zeroLocusEquivAlgHom_symm_apply (I : Ideal (MvPolynomial σ k))
     (φ : MvPolynomial σ k ⧸ I →ₐ[k] K) (i : σ) :
     ((zeroLocusEquivAlgHom I).symm φ : σ → K) i = φ (Ideal.Quotient.mk I (X i)) :=
   (rfl)
+
+variable (K) in
+/-- An ideal of `MvPolynomial σ k` with finite-dimensional quotient has finitely many points over
+`K`, since its points are the `k`-algebra maps from the quotient to `K`, of which there are
+finitely many (`Finite.algHom`). -/
+theorem finite_zeroLocus (I : Ideal (MvPolynomial σ k))
+    [Module.Finite k (MvPolynomial σ k ⧸ I)] : (zeroLocus K I).Finite :=
+  Set.finite_coe_iff.mp (Finite.of_equiv _ (zeroLocusEquivAlgHom I).symm)
 
 end Ideal

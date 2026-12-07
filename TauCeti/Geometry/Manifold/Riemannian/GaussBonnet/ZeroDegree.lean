@@ -14,9 +14,9 @@ public import TauCeti.Topology.Circle.Degree
 public import TauCeti.Topology.Circle.Loop
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Geometry.Manifold.MFDeriv.Tangent
-import TauCeti.Analysis.Complex.NondegenerateZeroDegree
 import TauCeti.Analysis.InnerProductSpace.TwoDim
-import TauCeti.Geometry.Manifold.VectorField.Chart.Riemannian
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Linearization.Inner
+import TauCeti.Geometry.Manifold.VectorField.Chart.Linearization
 
 /-!
 # The degree of a vector field around a nondegenerate zero of a surface
@@ -35,15 +35,17 @@ the zero, measured by any such loop in a positively oriented frame.
 
 The frame coefficients `c = ⟪t₀, X⟫ + ⟪t₁, X⟫ i` of `X`, composed with `g`, form a map of
 the plane vanishing at `0`. The metric-pairing product rule at a zero
-(`MDifferentiableAt.inner_bundle_of_eq_zero` and
-`MDifferentiableAt.mvfderiv_inner_bundle_apply_of_eq_zero`) gives the derivative of `c ∘ g` as
-`A ∘ DX ∘ dg`, where `DX = TauCeti.vectorFieldChartDerivative I X p` and
+(`MDifferentiableAt.hasFDerivAt_inner_add_inner_mul_I_comp_of_eq_zero`) gives the derivative of
+`c ∘ g` as `A ∘ DX ∘ dg`, where `DX` is the linearization of `X` at `p`, its chart derivative
+`TauCeti.vectorFieldChartDerivative I X p`
+(`TauCeti.sectionLinearization_apply_eq_vectorFieldChartDerivative`), and
 `A v = ⟪t₀ p, v⟫ + ⟪t₁ p, v⟫ i`. Only continuity of the frame and metric enters this rule.
 The determinant is `det DX` times the determinant of `dg` read in the frame at `p`. The second
 factor is positive, because `g` preserves orientation and the frame is positively oriented. The
-planar theorem `HasFDerivAt.eventually_degree_toBasedLoop_eq_sign_det` then computes the degree of
-the direction loops of `c ∘ g`. These are the loops above: such a loop is `c / ‖X‖` along the
-circle and has norm one, which forces `‖c‖ = ‖X‖` there.
+planar theorem `HasFDerivAt.eventually_degree_toBasedLoop_eq_sign_det`, in its form for
+sections (`MDifferentiableAt.eventually_degree_toBasedLoop_eq_sign_det_of_eq_zero`), then
+computes the degree of the direction loops of `c ∘ g`. These are the loops above: such a loop
+is `c / ‖X‖` along the circle and has norm one, which forces `‖c‖ = ‖X‖` there.
 
 This is the step of Chern's proof of the Gauss–Bonnet theorem that identifies the integral of the
 angle form around a zero of `X`, `-2π` times the degree of this loop
@@ -80,67 +82,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
 
-/-! ### Frame coefficients near a point -/
-
 variable {t : Fin 2 → (x : M) → TangentSpace I x} {p : M}
-
-/-- Combine the two metric-pairing derivatives at a zero into the complex coefficient map
-used by the planar degree theorem. -/
-private theorem hasFDerivAt_frame_pairing_comp [I.Boundaryless]
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-    {X : (x : M) → TangentSpace I x}
-    (hX : MDifferentiableAt I I.tangent (fun x ↦ (X x : TangentBundle I M)) p) (hXp : X p = 0)
-    (ht : ∀ i, ContinuousAt (fun x ↦ (t i x : TangentBundle I M)) p)
-    {γ : ℂ → M} (hγ : MDifferentiableAt 𝓘(ℝ, ℂ) I γ 0) (hγ₀ : γ 0 = p) :
-    let L : ℂ →L[ℝ] ℂ :=
-      ((innerSL ℝ (t 0 p)).smulRight (1 : ℂ) +
-        (innerSL ℝ (t 1 p)).smulRight Complex.I).comp
-          ((vectorFieldChartDerivative I X p).toContinuousLinearMap.comp
-            (mfderiv 𝓘(ℝ, ℂ) I γ 0))
-    HasFDerivAt
-      (fun w ↦ (inner ℝ (t 0 (γ w)) (X (γ w)) : ℂ) + inner ℝ (t 1 (γ w)) (X (γ w)) * Complex.I)
-      L 0 := by
-  subst hγ₀
-  have h (i : Fin 2) := hX.inner_bundle_of_eq_zero hXp (ht i)
-  have hd (i : Fin 2) : HasFDerivAt ((fun y ↦ inner ℝ (X y) (t i y)) ∘ γ)
-      ((mvfderiv I (fun y ↦ inner ℝ (X y) (t i y)) (γ 0)).comp
-        (mfderiv 𝓘(ℝ, ℂ) I γ 0) : ℂ →L[ℝ] ℝ) 0 :=
-    hasMFDerivAt_iff_hasFDerivAt.1 ((h i).hasMFDerivAt.comp 0 hγ.hasMFDerivAt)
-  have hc := (Complex.ofRealCLM.hasFDerivAt.comp 0 (hd 0)).add
-    ((Complex.ofRealCLM.hasFDerivAt.comp 0 (hd 1)).mul_const Complex.I)
-  dsimp only
-  -- The tangent-space module instances reduce to those of the model spaces.
-  convert! hc using 1
-  · ext w
-    simp only [Pi.add_apply, Function.comp_apply, Complex.ofRealCLM_apply, real_inner_comm]
-  · ext w
-    -- Expose evaluation through the tangent-space module instances.
-    change (inner ℝ (t 0 (γ 0)) _ : ℝ) • (1 : ℂ) +
-      inner ℝ (t 1 (γ 0)) _ • Complex.I =
-      (mvfderiv I (fun y ↦ inner ℝ (X y) (t 0 y)) (γ 0) _ : ℂ) +
-        Complex.I * mvfderiv I (fun y ↦ inner ℝ (X y) (t 1 y)) (γ 0) _
-    simp only [Complex.real_smul, mul_one]
-    rw [hX.mvfderiv_inner_bundle_apply_of_eq_zero hXp (ht 0),
-      hX.mvfderiv_inner_bundle_apply_of_eq_zero hXp (ht 1), mul_comm Complex.I]
-    rfl
-
-omit [FiniteDimensional ℝ E] [IsManifold I 1 M] in
-/-- A unit complex number given by the frame coordinates of the direction `v / ‖v‖` of a vector
-`v` is the direction `c / ‖c‖` of its frame coordinates `c = ⟪t₀, v⟫ + ⟪t₁, v⟫ i`; in particular
-`‖c‖ = ‖v‖`. -/
-private theorem eq_frameCoeff_div_norm {y : M} {v : TangentSpace I y} {z : ℂ} (hz : ‖z‖ = 1)
-    (h : z = inner ℝ (t 0 y) (‖v‖⁻¹ • v) + inner ℝ (t 1 y) (‖v‖⁻¹ • v) * Complex.I) :
-    z = ((inner ℝ (t 0 y) v : ℂ) + inner ℝ (t 1 y) v * Complex.I) /
-      ‖(inner ℝ (t 0 y) v : ℂ) + inner ℝ (t 1 y) v * Complex.I‖ := by
-  set c : ℂ := (inner ℝ (t 0 y) v : ℂ) + inner ℝ (t 1 y) v * Complex.I
-  have hzc : z = c / ‖v‖ := by
-    rw [h]
-    simp only [c, real_inner_smul_right]
-    push_cast
-    ring
-  have hv : ‖v‖ ≠ 0 := fun h ↦ by simp [hzc, h] at hz
-  rw [hzc, norm_div, Complex.norm_real, norm_norm, div_eq_one_iff_eq hv] at hz
-  rw [hzc, hz]
 
 /-! ### The degree around a nondegenerate zero -/
 
@@ -270,47 +212,40 @@ theorem eventually_degree_toBasedLoop_eq_zeroSign [I.Boundaryless]
   set e := Complex.orthonormalBasisOneI.repr
   have : Nontrivial E := Module.nontrivial_of_finrank_eq_succ (by simpa using o.card_eq.symm)
   have hX := mdifferentiableAt_of_zeroDet_ne_zero hdet
-  -- `g ∘ e` has derivative `D ∘ e` at `0`, where `D` preserves orientation.
+  -- `dg ∘ e = D ∘ e`, where `D` preserves orientation.
   obtain ⟨D, hDc, hDo⟩ := (Manifold.Orientation.isOrientationPreservingAt_iff _ _ _ _).1 hg
   rw [Manifold.Orientation.orientationAt_euclideanSpace] at hDo
-  have hge : HasMFDerivAt 𝓘(ℝ, ℂ) I (fun w ↦ g (e w)) 0
-      ((mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) I g 0).comp
-        (e.toContinuousLinearEquiv : ℂ →L[ℝ] EuclideanSpace ℝ (Fin 2))) := by
-    have h : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) I g (e 0) := by
-      rw [map_zero]
-      exact mdifferentiableAt_of_isInvertible_mfderiv hg.isInvertible_mfderiv
-    have h' := h.hasMFDerivAt.comp 0 e.toContinuousLinearEquiv.hasFDerivAt.hasMFDerivAt
-    rwa [map_zero] at h'
-  -- The frame coefficients `c` of `X` along `g ∘ e` vanish at `0`, with derivative `L` there.
-  set Dh := mfderiv 𝓘(ℝ, ℂ) I (fun w ↦ g (e w)) 0
-  set L : ℂ →L[ℝ] ℂ := ((innerSL ℝ (t 0 (g 0))).smulRight (1 : ℂ) +
-    (innerSL ℝ (t 1 (g 0))).smulRight Complex.I).comp
-    ((vectorFieldChartDerivative I X (g 0)).toContinuousLinearMap.comp Dh)
-  have hc : HasFDerivAt (fun w ↦ (inner ℝ (t 0 (g (e w))) (X (g (e w))) : ℂ) +
-      inner ℝ (t 1 (g (e w))) (X (g (e w))) * Complex.I) L 0 :=
-    hasFDerivAt_frame_pairing_comp hX hXp ht hge.mdifferentiableAt (by rw [map_zero])
-  have hc₀ : (inner ℝ (t 0 (g (e 0))) (X (g (e 0))) : ℂ) +
-      inner ℝ (t 1 (g (e 0))) (X (g (e 0))) * Complex.I = 0 := by
-    rw [map_zero, hXp]
-    simp
-  -- `det L` has the sign of `zeroDet I X (g 0)`.
+  set Dh := (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) I g 0).comp
+    (e.toContinuousLinearEquiv : ℂ →L[ℝ] EuclideanSpace ℝ (Fin 2))
   have hDh (w : ℂ) : Dh w = D (e w) := by
-    simp only [Dh, hge.mfderiv, ← hDc]
+    simp only [Dh, ← hDc]
     -- `D ∘ e` applied to `w`; the composition lemmas do not fire through the tangent-space
     -- instances of `TangentSpace I (g 0)`, which is the model space `E` by definition.
     rfl
+  -- The frame coefficients `c` of `X` along `g ∘ e` have derivative `L` at `0`.
+  set L : ℂ →L[ℝ] ℂ := ((innerSL ℝ (t 0 (g 0))).smulRight (1 : ℂ) +
+    (innerSL ℝ (t 1 (g 0))).smulRight Complex.I).comp
+    ((vectorFieldChartDerivative I X (g 0)).toContinuousLinearMap.comp Dh)
+  have hL (w : ℂ) : L w = ((innerSL ℝ (t 0 (g 0))).smulRight (1 : ℂ) +
+      (innerSL ℝ (t 1 (g 0))).smulRight Complex.I) (sectionLinearization (F := E) I id X (g 0)
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) I g 0 (e w))) := by
+    -- The linearization of `X` is its chart derivative.
+    rw [sectionLinearization_apply_eq_vectorFieldChartDerivative]
+    rfl
+  -- `det L` has the sign of `zeroDet I X (g 0)`.
   have hsign : SignType.sign L.det = SignType.sign (zeroDet I X (g 0)) := by
     rw [sign_det_frameCoeff_comp o hor D hDo _ hDh,
       zeroDet_eq_det_vectorFieldChartDerivative]
     rfl
   have hL₀ : L.det ≠ 0 := by
     rwa [← sign_ne_zero, hsign, sign_ne_zero]
-  -- By the planar theorem, small direction loops of `c` have degree `sign (det L)`. The loop `d`
-  -- is `c / ‖X‖` along the circle, and it has norm one, so `‖c‖ = ‖X‖` there and `d = c / ‖c‖`.
-  filter_upwards [hc.eventually_degree_toBasedLoop_eq_sign_det hc₀ hL₀] with r hr d hd
+  -- Small direction loops of `X` in the frame have degree `sign (det L)`. The bundle argument is
+  -- not inferred through `TangentSpace`, so it is given before the hypotheses.
+  have hdeg := (MDifferentiableAt.eventually_degree_toBasedLoop_eq_sign_det_of_eq_zero (F := E)
+    (V := fun x : M ↦ TangentSpace I x) (σ := X) (p := g 0)) hX hXp ht
+    (mdifferentiableAt_of_isInvertible_mfderiv hg.isInvertible_mfderiv) rfl hL hL₀
+  filter_upwards [hdeg] with r hr d hd
   rw [zeroSign_eq_sign hdet, ← hsign]
-  refine hr d fun ζ ↦ ?_
-  rw [zero_add]
-  exact eq_frameCoeff_div_norm (Circle.norm_coe (d ζ)) (hd ζ)
+  exact hr d hd
 
 end TauCeti

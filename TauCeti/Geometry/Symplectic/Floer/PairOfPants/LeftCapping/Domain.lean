@@ -28,9 +28,11 @@ ends.
 
 Both end charts are real charts of holomorphic maps
 (`TauCeti.Floer.cappedEndChart_true_eq_realChart`,
-`TauCeti.Floer.cappedEndChart_false_eq_realChart`) injective on the band `ℝ × [0, 1)`
-(`TauCeti.Floer.injOn_cappedEndChart`), and the core together with the images of the bands
-`(T, ∞) × [0, 1)` covers the capped surface
+`TauCeti.Floer.cappedEndChart_false_eq_realChart`,
+`TauCeti.Floer.isComplexLinearMap_fderiv_cappedEndChart`) injective on the band `ℝ × [0, 1)`
+(`TauCeti.Floer.injOn_cappedEndChart`). Beyond the height `0` they land in the capped surface
+(`TauCeti.Floer.cappedEndChart_mem_cappedDomain`), and the core together with the images of the
+bands `(T, ∞) × [0, 1)` covers the capped surface
 (`TauCeti.Floer.cappedDomain_subset_cappedCore_union_iUnion_image`). For `T ≥ 0` the core `Σ_T`
 is the set of points of the capped surface whose coordinate on each end is at most `T`
 (`TauCeti.Floer.mem_cappedCore_iff_forall_cappedEndCoord_le`), and beyond the height `0` the two
@@ -163,6 +165,25 @@ theorem contDiff_cappedEndChart (e : Bool) {n : WithTop ℕ∞} :
   cases e
   · exact (contDiff_positiveEndChart inf n).add contDiff_const
   · exact contDiff_positiveEndChart one n
+
+/-- Beyond the height `0`, the chart of each end lands in the capped surface, for `c ∈ [0, 1]`. -/
+theorem cappedEndChart_mem_cappedDomain (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (e : Bool) {ζ : ℝ × ℝ}
+    (hζ : 0 < ζ.1) : cappedEndChart c e ζ ∈ cappedDomain := by
+  cases e
+  · rw [cappedEndChart_false, mem_cappedDomain]
+    exact equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one hc₀ hc₁ hζ
+  · rw [cappedEndChart_true, mem_cappedDomain]
+    simpa [endCenter_one] using equivRealProdCLM_symm_positiveEndChart_ne_endCenter one ζ
+
+/-- The chart of each end of the capped surface is holomorphic. -/
+theorem isComplexLinearMap_fderiv_cappedEndChart (c : ℝ) (e : Bool) (ζ : ℝ × ℝ) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (AlmostComplexStructure.product ℝ)
+      (fderiv ℝ (cappedEndChart c e) ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) := by
+  cases e
+  · rw [cappedEndChart_false, fderiv_add_const]
+    exact isComplexLinearMap_fderiv_positiveEndChart inf ζ
+  · rw [cappedEndChart_true]
+    exact isComplexLinearMap_fderiv_positiveEndChart one ζ
 
 /-- Away from `c`, the coordinate of the output end exceeds `r` exactly off the closed disc
 `‖w - c‖ ≤ 2 exp (2πr)`. -/

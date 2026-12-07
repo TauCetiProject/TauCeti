@@ -66,6 +66,14 @@ the maps to a subspace `U` lowers the dimension of the span of their images by a
 of `A : V → W` to a subspace `F` adds `dim V - dim A⁻¹(F)` dimensions
 (`LinearMap.finrank_sup_range_add_finrank_comap`).
 
+An increasing family `V` and a decreasing family `W` of `k` subspaces with
+`dim (V l ⊓ W j) ≥ l - j + 1` for `j ≤ l` admit a `k`-dimensional subspace `U` meeting each `V j`
+in dimension at least `j + 1` and each `W j` in dimension at least `k - j`
+(`TauCeti.exists_submodule_le_finrank_inf`); this is the dimension count behind Wielandt's
+lemma on flags of complementary dimensions. Its step adds one vector `u ∉ U` to a
+finite-dimensional `U`, which raises the dimension by one in any ambient space
+(`TauCeti.finrank_sup_span_singleton_eq_add_one`).
+
 `TauCeti.finrank_biSup_range_le` is adapted from grh-lean (https://github.com/lsernau/grh-lean,
 Apache 2.0, Copyright 2026 Anthropic PBC), file `src/New/Spanning/SecondMoment/FewTranslates.lean`,
 `New.finrank_biSup_range_le`.
@@ -600,5 +608,77 @@ theorem finrank_ker_conj {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Mod
   rw [ker_conj, finrank_map_eq]
 
 end LinearEquiv
+
+namespace TauCeti
+
+variable {K E : Type*} [DivisionRing K] [AddCommGroup E] [Module K E]
+
+/-- Adding a vector `u ∉ U` to a finite-dimensional subspace `U` raises its dimension by one.
+Unlike `Submodule.finrank_sup_span_singleton`, the ambient space need not be finite-dimensional. -/
+theorem finrank_sup_span_singleton_eq_add_one {U : Submodule K E} [FiniteDimensional K U] {u : E}
+    (hu : u ∉ U) : finrank K (U ⊔ K ∙ u : Submodule K E) = finrank K U + 1 := by
+  have hu0 : u ≠ 0 := fun h0 ↦ hu (h0 ▸ U.zero_mem)
+  have h := Submodule.finrank_sup_add_finrank_inf_eq U (K ∙ u)
+  rw [((Submodule.disjoint_span_singleton' hu0).2 hu).eq_bot, finrank_bot,
+    finrank_span_singleton hu0] at h
+  omega
+
+/-- If an increasing family `V` and a decreasing family `W` of `k` subspaces satisfy
+`dim (V l ⊓ W j) ≥ l - j + 1` for `j ≤ l`, then some `k`-dimensional subspace `U`, contained in
+the largest `V j`, meets each `V j` in dimension at least `j + 1` and each `W j` in dimension at
+least `k - j`. -/
+theorem exists_submodule_le_finrank_inf : ∀ {k : ℕ} {V W : Fin k → Submodule K E},
+    (hV : Monotone V) → (hW : Antitone W) →
+    (h : ∀ j l : Fin k, j ≤ l → (l : ℕ) - j + 1 ≤ finrank K (V l ⊓ W j : Submodule K E)) →
+    ∃ U : Submodule K E, FiniteDimensional K U ∧ finrank K U = k ∧ U ≤ ⨆ j, V j ∧
+      ∀ j : Fin k, (j : ℕ) + 1 ≤ finrank K (U ⊓ V j : Submodule K E) ∧
+        k - j ≤ finrank K (U ⊓ W j : Submodule K E)
+  | 0, _, _, _, _, _ => ⟨⊥, inferInstance, by simp, bot_le, fun j ↦ j.elim0⟩
+  | k + 1, V, W, hV, hW, h => by
+    classical
+    obtain ⟨U, _, hU, hUV, hUj⟩ := exists_submodule_le_finrank_inf (V := V ∘ Fin.castSucc)
+      (W := W ∘ Fin.castSucc) (hV.comp Fin.strictMono_castSucc.monotone)
+      (hW.comp_monotone Fin.strictMono_castSucc.monotone) fun j l hjl ↦ by
+        simpa using h _ _ (Fin.castSucc_le_castSucc_iff.2 hjl)
+    have hUlast : U ≤ V (Fin.last k) := hUV.trans (iSup_le fun j ↦ hV (Fin.le_last _))
+    have hUW (j : Fin (k + 1)) : k - j ≤ finrank K (U ⊓ W j : Submodule K E) :=
+      Fin.lastCases (by simp) (fun j ↦ by simpa using (hUj j).2) j
+    have hS (j : Fin (k + 1)) :
+        k + 1 - j ≤ finrank K (V (Fin.last k) ⊓ W j : Submodule K E) := by
+      have := h j (Fin.last k) (Fin.le_last j)
+      simp only [Fin.val_last] at this
+      omega
+    -- The largest index `m` at which `V (last) ⊓ W m` is not contained in `U`.
+    obtain ⟨m, hm, hmax⟩ :=
+      (Finset.univ.filter fun j ↦ ¬ V (Fin.last k) ⊓ W j ≤ U).exists_max_image id
+        ⟨0, Finset.mem_filter.2 ⟨Finset.mem_univ _, fun hle ↦ by
+          have h1 := Submodule.finrank_mono hle
+          have h2 := hS 0
+          simp only [Fin.val_zero] at h2
+          omega⟩⟩
+    obtain ⟨u, ⟨huV, huW⟩, huU⟩ := not_le_iff_exists_mem_notMem.1 (Finset.mem_filter.1 hm).2
+    have hU'V : U ⊔ K ∙ u ≤ V (Fin.last k) :=
+      sup_le hUlast ((Submodule.span_singleton_le_iff_mem _ _).2 huV)
+    have hU' : finrank K (U ⊔ K ∙ u : Submodule K E) = k + 1 := by
+      rw [finrank_sup_span_singleton_eq_add_one huU, hU]
+    refine ⟨U ⊔ K ∙ u, inferInstance, hU', hU'V.trans (le_iSup V _), fun j ↦ ⟨?_, ?_⟩⟩
+    · refine Fin.lastCases ?_ (fun j ↦ ?_) j
+      · rw [inf_eq_left.2 hU'V, hU', Fin.val_last]
+      · simpa using (hUj j).1.trans (Submodule.finrank_mono (inf_le_inf_right _ le_sup_left))
+    · by_cases hjm : j ≤ m
+      · have hlt : U ⊓ W j < (U ⊔ K ∙ u) ⊓ W j :=
+          lt_iff_le_and_exists_mem_notMem.2 ⟨inf_le_inf_right _ le_sup_left, u,
+            Submodule.mem_inf.2 ⟨Submodule.mem_sup_right (Submodule.mem_span_singleton_self u),
+              hW hjm huW⟩, fun h' ↦ huU (Submodule.mem_inf.1 h').1⟩
+        have h1 := Submodule.finrank_lt_finrank_of_lt hlt
+        have h2 := hUW j
+        have := j.isLt
+        omega
+      · have hSU : V (Fin.last k) ⊓ W j ≤ U := by
+          by_contra hcon
+          exact hjm (hmax j (Finset.mem_filter.2 ⟨Finset.mem_univ _, hcon⟩))
+        exact (hS j).trans (Submodule.finrank_mono (le_inf (hSU.trans le_sup_left) inf_le_right))
+
+end TauCeti
 
 end

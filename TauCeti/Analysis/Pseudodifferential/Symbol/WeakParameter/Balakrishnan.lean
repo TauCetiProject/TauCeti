@@ -91,8 +91,10 @@ parametric calculus.
 * `TauCeti.WeakParameterSymbol.balakrishnanIntegral`: the symbol
   `(x, ξ) ↦ (sin (π σ) / π) ∫₀^∞ t ^ (-σ - 1) a(x, ξ, -t⁻¹) dt` of order `m - d σ`, with its
   coefficient (`TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral`) and mixed derivatives
-  (`TauCeti.WeakParameterSymbol.mixedDeriv_balakrishnanIntegral`). It is linear in `a`, and
-  spatially compactly supported when `a` is
+  (`TauCeti.WeakParameterSymbol.mixedDeriv_balakrishnanIntegral`). It is linear in `a`, commutes
+  with composition on the left by symbols that do not depend on the parameter
+  (`TauCeti.WeakParameterSymbol.balakrishnanIntegral_ofSymbol_comp`), and is spatially compactly
+  supported when `a` is
   (`TauCeti.WeakParameterSymbol.hasCompactSpatialSupport_balakrishnanIntegral`).
 * `TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral_eq_rpow`: where `a(x, ξ, -t⁻¹)`
   inverts `(A + t) / t` along the axis, for a strictly positive operator `A` on a Hilbert space, the
@@ -106,7 +108,9 @@ parametric calculus.
   in the parameter; such sums exist for every sequence of decaying symbols of orders decreasing to
   `-∞` (`TauCeti.WeakParameterSymbol.exists_isDecayingAsymptoticSum`), and the integral of such a
   sum is the asymptotic sum of the integrals
-  (`TauCeti.WeakParameterSymbol.IsDecayingAsymptoticSum.isAsymptoticSum_balakrishnanIntegral`).
+  (`TauCeti.WeakParameterSymbol.IsDecayingAsymptoticSum.isAsymptoticSum_balakrishnanIntegral`);
+  the integral of a truncation of the sum is that of the sum up to the integral of a remainder
+  (`TauCeti.WeakParameterSymbol.IsDecayingAsymptoticSum.exists_balakrishnanIntegral_sum_eq_sub`).
 * `TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove.isHomogeneousAbove_balakrishnanIntegral`:
   the integral of a symbol quasi-homogeneous at large frequencies is homogeneous there.
 * `TauCeti.WeakParameterSymbol.classicalBalakrishnanIntegral`: the integral of a quasi-homogeneous
@@ -603,6 +607,27 @@ theorem balakrishnanIntegral_inclusion {m' : ℝ} (h : m ≤ m') {a : WeakParame
     simp only [coefficient_balakrishnanIntegral, coefficient_inclusion,
       Symbol.coefficient_inclusion]
 
+/-- The Balakrishnan integral commutes with composition on the left by a symbol `f` that does not
+depend on the parameter: `B_σ(f ∘ a) = f ∘ B_σ(a)`. For `f` the multiplication by a smooth
+function `ψ(x)` of the position, this cuts the integral off in the position. -/
+@[simp]
+theorem balakrishnanIntegral_ofSymbol_comp {U : Type*} [NormedAddCommGroup U]
+    [NormedSpace ℂ U] [CompleteSpace U] [CompleteSpace W] {m' : ℝ} (f : Symbol n W U m')
+    {a : WeakParameterSymbol n R V W d m} (ha : a.HasParameterDecay) :
+    balakrishnanIntegral hR hσ0 hσ1 (HasParameterDecay.comp_right (ofSymbol f) ha) =
+      Symbol.inclusion (le_of_eq (by ring)) (f.comp (balakrishnanIntegral hR hσ0 hσ1 ha)) :=
+  Symbol.ext <| funext fun p ↦ by
+    simp only [coefficient_balakrishnanIntegral, Symbol.coefficient_inclusion,
+      Symbol.coefficient_comp, coefficient_comp]
+    -- Along the axis `f` is its own value; it is a fixed continuous linear map of the integrand.
+    rw [setIntegral_congr_fun measurableSet_Ioi (g := fun t : ℝ ↦
+        ContinuousLinearMap.compL ℂ V W U (f.coefficient p)
+          (t ^ (-σ - 1) • a.coefficient p (-(t : ℂ)⁻¹))) fun t (ht : 0 < t) ↦ by
+        simp [coefficient_ofSymbol f p (neg_inv_mem hR ht)],
+      ContinuousLinearMap.integral_comp_comm _ (integrableOn_integrand hR hσ0 hσ1 ha p)]
+    ext v
+    simp
+
 end Linear
 
 /-! ### Negative powers -/
@@ -857,6 +882,32 @@ theorem IsDecayingAsymptoticSum.isAsymptoticSum_balakrishnanIntegral (hms : Anti
   obtain ⟨c, hc, hbc⟩ := isDecayingAsymptoticSum_iff.1 hb N
   exact ⟨balakrishnanIntegral hR hσ0 hσ1 hc,
     coefficient_balakrishnanIntegral_sub_sum hR hσ0 hσ1 _ _ _ hc hbc⟩
+
+/-- **Truncating an expansion with decaying remainders.** Let `b ∼ ∑ⱼ tⱼ` with remainders decaying
+in the parameter, for symbols `tⱼ` of orders `mⱼ` that decay in the parameter, and let `a` be a
+symbol of an order `m` at least `m₀` and `m_N`, decaying in the parameter, whose coefficients are
+those of the truncation `∑_{j < N} tⱼ`. Then the Balakrishnan integral of `a` is that of `b`
+minus a symbol of order `m_N - d σ`, the integral of the remainder `b - ∑_{j < N} tⱼ`. -/
+theorem IsDecayingAsymptoticSum.exists_balakrishnanIntegral_sum_eq_sub
+    {b : WeakParameterSymbol n R V W d (ms 0)} {t : ∀ j, WeakParameterSymbol n R V W d (ms j)}
+    (hb : b.IsDecayingAsymptoticSum t) {N : ℕ} (h0 : ms 0 ≤ m) (hN : ms N ≤ m)
+    (ht : ∀ j, (t j).HasParameterDecay) {a : WeakParameterSymbol n R V W d m}
+    (ha : a.HasParameterDecay) (h : a.coefficient = ∑ j ∈ Finset.range N, (t j).coefficient) :
+    ∃ e : Symbol n V W (ms N - d * σ),
+      balakrishnanIntegral hR hσ0 hσ1 ha =
+        Symbol.inclusion (by linarith)
+            (balakrishnanIntegral hR hσ0 hσ1 hb.hasParameterDecay) -
+          Symbol.inclusion (by linarith) e := by
+  obtain ⟨c, hc, hbc⟩ := isDecayingAsymptoticSum_iff.1 hb N
+  refine ⟨balakrishnanIntegral hR hσ0 hσ1 hc, Symbol.ext ?_⟩
+  -- Both `b - ∑_{j < N} tⱼ = c` and `a - ∑_{j < N} tⱼ = 0` pass to the integrals.
+  have hb' := coefficient_balakrishnanIntegral_sub_sum hR hσ0 hσ1 (Finset.range N)
+    hb.hasParameterDecay ht hc hbc
+  have ha' := coefficient_balakrishnanIntegral_sub_sum hR hσ0 hσ1 (Finset.range N) ha ht
+    (hasParameterDecay_zero (m := 0)) (by rw [h, sub_self, coefficient_zero])
+  rw [balakrishnanIntegral_zero, Symbol.coefficient_zero, sub_eq_zero] at ha'
+  rw [Symbol.coefficient_sub, Symbol.coefficient_inclusion, Symbol.coefficient_inclusion, ← hb',
+    ha', sub_sub_cancel]
 
 variable {b : WeakParameterSymbol n R V W d m} {bs : ∀ j : ℕ, WeakParameterSymbol n R V W d (m - j)}
 

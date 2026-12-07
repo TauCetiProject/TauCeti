@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.LittlewoodPaley
 public import TauCeti.MeasureTheory.Function.Lp.SquareFunction
 import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Enlarged
+import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Fourier.LittlewoodPaley.Reconstruction
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.MeasureTheory.Function.Lp.Star
@@ -438,7 +439,7 @@ theorem fourierMultiplierCLM_besselLittlewoodPaley_toLp (φ : ContDiffBump (0 : 
   have h₁ : (fun ξ ↦ (φ.besselLittlewoodPaley s j ξ : ℂ)).HasTemperateGrowth :=
     hc.hasTemperateGrowth (Complex.ofRealCLM.contDiff.comp (φ.contDiff_besselLittlewoodPaley s j))
   have h₂ : (fun ξ : V ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth :=
-    Complex.ofRealCLM.hasTemperateGrowth.comp (Function.hasTemperateGrowth_one_add_norm_sq_rpow V _)
+    TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow _
   rw [toLp_fourierMultiplierCLM_eq h₁, fourierMultiplierCLM_fourierMultiplierCLM_apply h₁ h₂]
   congr 3
   funext ξ

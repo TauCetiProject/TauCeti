@@ -9,8 +9,9 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Adjoint
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SchwartzKernel
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.DensityTranspose
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.DensityTranspose
+public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DualDensity
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DualDensity
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Hermitian
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
@@ -64,7 +65,9 @@ dual-density test of `F` as `φ = ⟪w, ·⟫ ρ` with `w` a test of `F`,
 
 since integrating against `dV` is integrating the density `ρ`
 (`TauCeti.integral_riemannianVolume_eq_integralDensity`). So `φ ↦ ⟪Q w, ·⟫ ρ` is a density
-transpose of `P`; it is the only one (`ContinuousLinearMap.IsDensityTranspose.unique`).
+transpose of `P`; it is the only one (`ContinuousLinearMap.IsDensityTranspose.unique`), so it is
+the density transpose of `P` for every such choice of metrics and formal adjoint
+(`TauCeti.BundleTest.densityTranspose_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint`).
 
 ## References
 
@@ -175,6 +178,33 @@ private theorem integralDensity_apply_eq_of_isFormalAdjoint
         congr 1
         funext x
         rw [dualDensityCLE_apply_apply, hgE]
+
+/-- **The density transpose through a formal adjoint.** Let `gE` and `gF` be smooth fibre metrics
+given by the fibre inner products, with Riemannian density `ρ`. If `Q : Γ(F) → Γ(E)` is a
+classical pseudodifferential operator and a formal adjoint of `P` for the fibre inner products and
+the Riemannian volume, then the density transpose of `P` sends `⟪w, ·⟫ ρ` to `⟪Q w, ·⟫ ρ`: it is
+`Q` read through the identifications `v ↦ ⟪v, ·⟫ ρ` of the tests of `E` and `F` with their
+dual-density tests (`TauCeti.BundleTest.dualDensityCLE`). -/
+theorem densityTranspose_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint
+    (gE : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (gF : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ W F)
+    (hgE : ∀ x (v w : E x), gE.inner x v w = ⟪v, w⟫)
+    (hgF : ∀ x (v w : F x), gF.inner x v w = ⟪v, w⟫)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {m' : ℝ}
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m')
+    (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ)
+      (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M)) :
+    (sectionPseudodifferentialCLM P hP).densityTranspose =
+      (dualDensityCLE gE riemannianDensitySection_ne_zero).toContinuousLinearMap.comp
+        ((sectionPseudodifferentialCLM Q hQ).comp
+          (dualDensityCLE gF riemannianDensitySection_ne_zero).symm.toContinuousLinearMap) :=
+  ContinuousLinearMap.IsDensityTranspose.densityTranspose_eq <|
+    ContinuousLinearMap.isDensityTranspose_iff.2 fun φ t ↦ by
+      simpa only [ContinuousLinearMap.coe_comp, Function.comp_apply,
+        ContinuousLinearEquiv.coe_coe, sectionPseudodifferentialCLM_apply] using
+        (integralDensity_apply_eq_of_isFormalAdjoint gE gF hgE hgF hQ hPQ φ
+          ((ofCompactlySupported _ V E).symm t).val).symm
 
 end Riemannian
 

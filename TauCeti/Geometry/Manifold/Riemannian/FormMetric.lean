@@ -8,10 +8,11 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.AlternatingForm
 public import TauCeti.Geometry.Manifold.DifferentialForm.Smooth
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 import TauCeti.Analysis.InnerProductSpace.Comass
+import TauCeti.Analysis.InnerProductSpace.Covector
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Wedge
-import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
 # Regularity of the pointwise metric on differential forms
@@ -39,6 +40,9 @@ those fibres.
   continuous form is bounded on compact sets.
 * `TauCeti.RoughForm.norm_wedge_apply_le`: pointwise, the comass of `φ ∧ ψ` for a one-form `φ` is
   at most the product of the comasses.
+* `TauCeti.alternatingFormInner_tangentSpace_model`: on a real inner product space with its
+  standard Riemannian metric, the Gram pairing of forms on a tangent space is that of forms on the
+  space itself.
 -/
 
 public section
@@ -125,5 +129,60 @@ theorem IsSmoothForm.exists_bound_norm_of_isCompact
   obtain ⟨C, hC⟩ := hK.bddAbove_image hcont.continuousOn
   exact ⟨C.toNNReal, fun x hx ↦ (α x).norm_le_sqrt_alternatingFormInner_self.trans <|
     (hC (Set.mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal C)⟩
+
+
+section ModelSpace
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+
+/-- Pulling a continuous alternating map on `F` back along `TauCeti.fromTangentSpaceₗᵢ x` gives the
+same map, read on the tangent space at `x`. -/
+@[simp]
+theorem compContinuousLinearMap_fromTangentSpaceₗᵢ {ι G : Type*} [AddCommMonoid G]
+    [Module ℝ G] [TopologicalSpace G] (x : F) (a : F [⋀^ι]→L[ℝ] G) :
+    a.compContinuousLinearMap (fromTangentSpaceₗᵢ x).toLinearIsometry.toContinuousLinearMap = a :=
+  ContinuousAlternatingMap.ext fun v ↦ by
+    simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply,
+      LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
+      Function.comp_def, fromTangentSpaceₗᵢ_apply]
+    -- `NormedSpace.fromTangentSpace x` is the identity of the type synonym `TangentSpace`.
+    rfl
+
+/-- Pulling a continuous alternating map on a tangent space of `F` back along the inverse of
+`TauCeti.fromTangentSpaceₗᵢ x` gives the same map, read on `F`. -/
+@[simp]
+theorem compContinuousLinearMap_fromTangentSpaceₗᵢ_symm {ι G : Type*} [AddCommMonoid G]
+    [Module ℝ G] [TopologicalSpace G] (x : F) (a : TangentSpace 𝓘(ℝ, F) x [⋀^ι]→L[ℝ] G) :
+    a.compContinuousLinearMap (fromTangentSpaceₗᵢ x).symm.toLinearIsometry.toContinuousLinearMap =
+      a :=
+  ContinuousAlternatingMap.ext fun v ↦ by
+    simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply,
+      LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
+      Function.comp_def, fromTangentSpaceₗᵢ_symm_apply]
+    -- `NormedSpace.fromTangentSpace x` is the identity of the type synonym `TangentSpace`.
+    rfl
+
+/-- The Gram pairing of alternating forms on a tangent space of a real inner product space `F`,
+for its standard Riemannian metric, is the Gram pairing `TauCeti.alternatingFormInner` of forms on
+`F`. -/
+@[simp]
+theorem alternatingFormInner_tangentSpace_model [FiniteDimensional ℝ F] (x : F)
+    (a c : TangentSpace 𝓘(ℝ, F) x [⋀^Fin k]→L[ℝ] ℝ) :
+    alternatingFormInner (TangentSpace 𝓘(ℝ, F) x) k a c =
+      alternatingFormInner F k (a : F [⋀^Fin k]→L[ℝ] ℝ) (c : F [⋀^Fin k]→L[ℝ] ℝ) := by
+  -- The Gram pairing is natural under the isometry `fromTangentSpaceₗᵢ x`, along which pulling
+  -- back does not change a form.
+  have h := (fromTangentSpaceₗᵢ x).alternatingFormInner_compContinuousLinearMap
+    (a : F [⋀^Fin k]→L[ℝ] ℝ) (c : F [⋀^Fin k]→L[ℝ] ℝ)
+  -- That naturality pulls back along the continuous linear map of the underlying linear
+  -- equivalence, which is the continuous linear map of the isometry.
+  have hL : LinearMap.toContinuousLinearMap
+      ((fromTangentSpaceₗᵢ x).toLinearEquiv : TangentSpace 𝓘(ℝ, F) x →ₗ[ℝ] F) =
+        (fromTangentSpaceₗᵢ x).toLinearIsometry.toContinuousLinearMap :=
+    ContinuousLinearMap.ext fun _ ↦ rfl
+  rwa [hL, compContinuousLinearMap_fromTangentSpaceₗᵢ x (a : F [⋀^Fin k]→L[ℝ] ℝ),
+    compContinuousLinearMap_fromTangentSpaceₗᵢ x (c : F [⋀^Fin k]→L[ℝ] ℝ)] at h
+
+end ModelSpace
 
 end TauCeti

@@ -68,8 +68,11 @@ is the complex elliptic curve `ℂ / Λ` with origin `0` and with the marked poi
 * `PeriodPair.IsNormalizedPointed.X_sq_dvd_taylorSeries_translatedY_sub_X` and
   `PeriodPair.IsNormalizedPointed.X_pow_three_dvd_taylorSeries_translatedX_sub_X_sq`: the Taylor
   series at `0` satisfy `y = z + O(z²)` and `x = z² + O(z³)`.
-* `PeriodPair.IsNormalizedPointed.derivative_taylorSeries_translatedY`: the Taylor series at `0`
-  satisfy the formal differential equation `y' = 1 + 3 x² - a₁ y`.
+* `PeriodPair.derivative_taylorSeries_translatedX`,
+  `PeriodPair.IsNormalizedPointed.derivative_taylorSeries_translatedY`, and
+  `PeriodPair.IsNormalizedPointed.equation_orderTwoForm_taylorSeries`: the Taylor series at `0`
+  satisfy the formal differential equations `x' = 2 y + a₁ x` (for any `t ∉ Λ`) and
+  `y' = 1 + 3 x² - a₁ y`, and the curve equation `y² + a₁ x y = x³ + x`.
 * `PeriodPair.IsNormalizedPointed.nonsingular_orderTwoForm` and
   `PeriodPair.IsNormalizedPointed.weierstrassPointEquiv_mk_add`: for `z + t ∉ Λ`,
   `(x(z), y(z))` is nonsingular on `orderTwoForm a₁` and `φ_C(z + t) = (x(z), y(z))`.
@@ -90,9 +93,11 @@ is the complex elliptic curve `ℂ / Λ` with origin `0` and with the marked poi
   in `grh/src/Lib/CM/Integrality/LogTheta.lean` in `grh-lean` (same commit and license),
   generalized from the `p`-adic Taylor series of `CMLattice d` to the complex Taylor series of any
   `PeriodPair.IsNormalizedPointed`.
-* The formal differential equation of the Taylor series of `y` adapted from
-  `New.CMLattice.derivative_taylorVia_translatedY` in `grh/src/Lib/CM/Sigma/ThetaSections.lean`
-  in `grh-lean` (same commit and license), generalized in the same way.
+* The formal differential equations and curve equation of the Taylor series adapted from
+  `New.CMLattice.derivative_taylorVia_translatedX`,
+  `New.CMLattice.derivative_taylorVia_translatedY`, and `New.CMLattice.taylorVia_curve_eq` in
+  `grh/src/Lib/CM/Sigma/ThetaSections.lean` in `grh-lean` (same commit and license), generalized in
+  the same way.
 -/
 
 public section
@@ -316,7 +321,7 @@ theorem X_pow_three_dvd_taylorSeries_translatedX_sub_X_sq (h : L.IsNormalizedPoi
   -- the coefficient of `z²` is `x''(0) / 2`; near `0`, `x' = 2 y + a₁ x`, so
   -- `x''(0) = 2 y'(0) + a₁ x'(0) = 2` with `y'(0) = 1` and `x'(0) = 0`
   have hnhds : ∀ᶠ z in 𝓝 (0 : ℂ), z + t ∉ L.lattice :=
-    (L.isClosed_lattice.isOpen_compl.preimage (continuous_id.add continuous_const)).mem_nhds h0
+    (L.isOpen_setOf_add_notMem_lattice t).mem_nhds h0
   have hderiv : deriv (L.translatedX t) =ᶠ[𝓝 0]
       fun z ↦ 2 * L.translatedY t a₁ z + a₁ * L.translatedX t z :=
     hnhds.mono fun z hz ↦ L.deriv_translatedX a₁ hz
@@ -346,8 +351,7 @@ theorem derivative_taylorSeries_translatedY (h : L.IsNormalizedPointed t a₁) :
   have hy := L.analyticAt_translatedY a₁ h0
   have hev : deriv (L.translatedY t a₁) =ᶠ[𝓝 0] (fun _ ↦ (1 : ℂ)) +
       (fun _ ↦ (3 : ℂ)) * L.translatedX t ^ 2 - (fun _ ↦ a₁) * L.translatedY t a₁ := by
-    filter_upwards [(L.isClosed_lattice.isOpen_compl.preimage
-      (continuous_id.add continuous_const)).mem_nhds h0] with z hz
+    filter_upwards [(L.isOpen_setOf_add_notMem_lattice t).mem_nhds h0] with z hz
     simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Pi.pow_apply]
     exact h.deriv_translatedY hz
   rw [derivative_taylorSeries hy, taylorSeries_congr hev,
@@ -366,6 +370,26 @@ theorem nonsingular_orderTwoForm (h : L.IsNormalizedPointed t a₁) {z : ℂ}
   simpa only [translatedX_apply, translatedY_apply] using
     WeierstrassCurve.Affine.equation_iff_nonsingular.mp (h.equation_orderTwoForm hzt)
 
+/-- The Taylor series at `0` of `x = L.translatedX t` and `y = L.translatedY t a₁` satisfy the
+curve equation `y² + a₁ x y = x³ + x` of `orderTwoForm a₁`, over `ℂ⟦X⟧`. -/
+theorem equation_orderTwoForm_taylorSeries (h : L.IsNormalizedPointed t a₁) :
+    (orderTwoForm (PowerSeries.C a₁)).toAffine.Equation (taylorSeries (L.translatedX t) 0)
+      (taylorSeries (L.translatedY t a₁) 0) := by
+  have h0 : (0 : ℂ) + t ∉ L.lattice := by simpa using h.notMem
+  have hx := L.analyticAt_translatedX h0
+  have hy := L.analyticAt_translatedY a₁ h0
+  have hev : L.translatedY t a₁ ^ 2 + (fun _ ↦ a₁) * L.translatedX t * L.translatedY t a₁ =ᶠ[𝓝 0]
+      L.translatedX t ^ 3 + L.translatedX t := by
+    filter_upwards [(L.isOpen_setOf_add_notMem_lattice t).mem_nhds h0] with z hz
+    simp only [Pi.add_apply, Pi.mul_apply, Pi.pow_apply]
+    exact (orderTwoForm_equation_iff _ _ _).1 (h.nonsingular_orderTwoForm hz).1
+  have hseries := taylorSeries_congr hev
+  rw [taylorSeries_add (hy.pow 2) ((analyticAt_const.mul hx).mul hy), taylorSeries_pow hy,
+    taylorSeries_mul (analyticAt_const.mul hx) hy, taylorSeries_mul analyticAt_const hx,
+    taylorSeries_const] at hseries
+  rw [taylorSeries_add (hx.pow 3) hx, taylorSeries_pow hx] at hseries
+  exact (orderTwoForm_equation_iff _ _ _).2 hseries
+
 /-- For `z + t ∉ Λ`, the uniformization `φ_C` sends the class of `z + t` to `(x(z), y(z))`. -/
 theorem weierstrassPointEquiv_mk_add (h : L.IsNormalizedPointed t a₁) {z : ℂ}
     (hzt : z + t ∉ L.lattice) :
@@ -377,5 +401,24 @@ theorem weierstrassPointEquiv_mk_add (h : L.IsNormalizedPointed t a₁) {z : ℂ
   ring
 
 end IsNormalizedPointed
+
+/-- For `t ∉ Λ`, the Taylor series at `0` of `x = L.translatedX t` and `y = L.translatedY t a₁`
+satisfy the formal differential equation `x' = 2 y + a₁ x`. -/
+theorem derivative_taylorSeries_translatedX (ht : t ∉ L.lattice) :
+    PowerSeries.derivative (taylorSeries (L.translatedX t) 0) =
+      2 * taylorSeries (L.translatedY t a₁) 0 +
+        PowerSeries.C a₁ * taylorSeries (L.translatedX t) 0 := by
+  have h0 : (0 : ℂ) + t ∉ L.lattice := by simpa using ht
+  have hx := L.analyticAt_translatedX h0
+  have hy := L.analyticAt_translatedY a₁ h0
+  have hev : deriv (L.translatedX t) =ᶠ[𝓝 0]
+      (fun _ ↦ (2 : ℂ)) * L.translatedY t a₁ + (fun _ ↦ a₁) * L.translatedX t := by
+    filter_upwards [(L.isOpen_setOf_add_notMem_lattice t).mem_nhds h0] with z hz
+    simp only [Pi.add_apply, Pi.mul_apply]
+    exact L.deriv_translatedX a₁ hz
+  rw [derivative_taylorSeries hx, taylorSeries_congr hev,
+    taylorSeries_add (analyticAt_const.mul hy) (analyticAt_const.mul hx),
+    taylorSeries_mul analyticAt_const hy, taylorSeries_mul analyticAt_const hx,
+    taylorSeries_const, taylorSeries_const, map_ofNat]
 
 end PeriodPair

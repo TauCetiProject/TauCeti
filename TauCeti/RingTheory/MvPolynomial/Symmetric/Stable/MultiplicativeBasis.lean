@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.Partition.Multiplicity
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Monomial
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary.Monomial
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HallInner
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.JacobiTrudi
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Monomial
@@ -27,6 +29,13 @@ the `p_r` (`TauCeti.SymmetricFunction.esymmAlgEquiv`, `TauCeti.SymmetricFunction
 `R[X₀, X₁, …]`. The variable `X_r` stands for a generator of degree `r + 1`, so the monomial
 `∏ X_r ^ (s r)` is sent to the product over the partition with `s r` parts equal to `r + 1`, the
 correspondence `TauCeti.sigmaPartitionEquivFinsupp`.
+
+In the monomial basis, `e_μ = ∑_ν M_{μν} m_ν` and `h_μ = ∑_ν N_{μν} m_ν`, where `M_{μν}`
+(`Nat.Partition.zeroOneMatrixCount`) and `N_{μν}` (`Nat.Partition.natMatrixCount`) count the
+`0`-`1` matrices and the matrices of natural numbers with row sums the parts of `μ` and column sums
+the parts of `ν`; both hold in every finite alphabet
+(`TauCeti.esymmPart_eq_sum_zeroOneMatrixCount_smul_msymm`,
+`TauCeti.hsymmPart_eq_sum_natMatrixCount_smul_msymm`).
 
 The involution `ω` sends the bases to each other or to themselves: `ω(e_μ) = h_μ` and
 `ω(p_μ) = ε_μ p_μ` with the sign `ε_μ = (-1)^(|μ| - ℓ(μ))`
@@ -64,6 +73,12 @@ an integral combination of the `p_μ`.
 
 * `TauCeti.SymmetricFunction.of_stableEsymmPart`, `TauCeti.SymmetricFunction.of_stableHsymmPart`:
   `e_μ = ∏ᵢ e_{μᵢ}` and `h_μ = ∏ᵢ h_{μᵢ}` in `Λ_R`.
+* `TauCeti.stableEsymmPart_eq_sum_zeroOneMatrixCount_smul_stableMsymm`,
+  `TauCeti.stableMsymmBasis_repr_stableEsymmPart`: **`e_μ = ∑_ν M_{μν} m_ν`**, so the monomial
+  coordinates of `e_μ` are the numbers of `0`-`1` matrices with margins `μ` and `ν`.
+* `TauCeti.stableHsymmPart_eq_sum_natMatrixCount_smul_stableMsymm`,
+  `TauCeti.stableMsymmBasis_repr_stableHsymmPart`: **`h_μ = ∑_ν N_{μν} m_ν`**, so the monomial
+  coordinates of `h_μ` are the numbers of matrices of natural numbers with margins `μ` and `ν`.
 * `TauCeti.aeval_monomial_sigmaPartitionEquivFinsupp`: sending `X_r` to `g (r + 1)` evaluates the
   monomial of the multiplicity vector of `μ` to the product of `g` over the parts of `μ`.
 * `TauCeti.SymmetricFunction.esymmAlgHom_monomial_sigmaPartitionEquivFinsupp`,
@@ -95,7 +110,8 @@ an integral combination of the `p_μ`.
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
   Section 2: the bases `(e_λ)`, `(h_λ)` and, over `ℚ`, `(p_λ)`, the action of `ω` on them and the
   forgotten symmetric functions; Section 4: the duality (4.5) of the `h_λ` and the `m_λ`, and `ω`
-  is an isometry of the Hall inner product; Section 6: `h_μ = ∑_λ K_{λμ} s_λ` and
+  is an isometry of the Hall inner product; Section 6: the transition matrices `M(e, m)` and
+  `M(h, m)` count matrices with prescribed margins, `h_μ = ∑_λ K_{λμ} s_λ` and
   `e_μ = ∑_λ K_{λᵗμ} s_λ`.
 -/
 
@@ -180,6 +196,22 @@ theorem aeval_monomial_sigmaPartitionEquivFinsupp {A : Type*} [CommSemiring A] [
       (μ.2.parts.map g).prod := by
   rw [aeval_monomial, map_one, one_mul, prod_sigmaPartitionEquivFinsupp]
 
+/-- **The monomial expansion of `e_μ`**: `e_μ = ∑_ν M_{μν} m_ν` among the symmetric functions of
+degree `n`, the coefficients being the numbers of `0`-`1` matrices with row sums the parts of `μ`
+and column sums the parts of `ν`. -/
+theorem stableEsymmPart_eq_sum_zeroOneMatrixCount_smul_stableMsymm (μ : n.Partition) :
+    stableEsymmPart R μ = ∑ ν : n.Partition, (μ.zeroOneMatrixCount ν : R) • stableMsymm R ν :=
+  stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
+    simp [esymmPart_eq_sum_zeroOneMatrixCount_smul_msymm (Fin d) R μ]
+
+/-- **The monomial expansion of `h_μ`**: `h_μ = ∑_ν N_{μν} m_ν` among the symmetric functions of
+degree `n`, the coefficients being the numbers of matrices of natural numbers with row sums the
+parts of `μ` and column sums the parts of `ν`. -/
+theorem stableHsymmPart_eq_sum_natMatrixCount_smul_stableMsymm (μ : n.Partition) :
+    stableHsymmPart R μ = ∑ ν : n.Partition, (μ.natMatrixCount ν : R) • stableMsymm R ν :=
+  stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
+    simp [hsymmPart_eq_sum_natMatrixCount_smul_msymm (Fin d) R μ]
+
 namespace SymmetricFunction
 
 /-- **The elementary product symmetric function is the product of the elementary symmetric
@@ -233,6 +265,22 @@ end CommSemiring
 section CommRing
 
 variable (R : Type*) [CommRing R] {n : ℕ}
+
+/-- **The monomial coordinates of `e_μ` are the numbers `M_{μν}`**: the coordinate of `e_μ` at
+`m_ν` is the number of `0`-`1` matrices with row sums the parts of `μ` and column sums the parts of
+`ν`. -/
+@[simp]
+theorem stableMsymmBasis_repr_stableEsymmPart (μ ν : n.Partition) :
+    (stableMsymmBasis R n).repr (stableEsymmPart R μ) ν = μ.zeroOneMatrixCount ν := by
+  simp [stableEsymmPart_eq_sum_zeroOneMatrixCount_smul_stableMsymm, Finsupp.single_apply]
+
+/-- **The monomial coordinates of `h_μ` are the numbers `N_{μν}`**: the coordinate of `h_μ` at
+`m_ν` is the number of matrices of natural numbers with row sums the parts of `μ` and column sums
+the parts of `ν`. -/
+@[simp]
+theorem stableMsymmBasis_repr_stableHsymmPart (μ ν : n.Partition) :
+    (stableMsymmBasis R n).repr (stableHsymmPart R μ) ν = μ.natMatrixCount ν := by
+  simp [stableHsymmPart_eq_sum_natMatrixCount_smul_stableMsymm, Finsupp.single_apply]
 
 namespace SymmetricFunction
 

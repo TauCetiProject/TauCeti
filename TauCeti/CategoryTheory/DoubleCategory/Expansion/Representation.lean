@@ -238,6 +238,21 @@ theorem expandRepresentation_vertical_mul {a b c : O} (f : Edge V a b) (g : Edge
     D.expandRepresentation.vertical.mul f g = edgeComp V f g :=
   (rfl)
 
+/-- Recursive vertical path representation in an expansion is path evaluation in the
+original vertical category. -/
+@[simp]
+theorem expandRepresentation_vertical_rep {a b : O}
+    (l : Edge (pathCategory O V.toQuiver) a b) :
+    D.expandRepresentation.vertical.rep l = @composePath O V _ _ l := by
+  have transport {D₂ : StrictDoubleCategory.{s} O (pathCategory O V.toQuiver)
+      (pathCategory O H.toQuiver)} (e : D.transpose.expand = D₂)
+      (R : D.transpose.expand.HorizontalRepresentation) :
+      (e ▸ R).rep l = R.rep l := by
+    cases e
+    rfl
+  rw [expandRepresentation_vertical, transport D.expand_transpose]
+  exact D.transpose.expandHorizontalRepresentation_rep l
+
 /-- The canonical representation of expansion commutes with exchanging the two directions. -/
 theorem expandRepresentation_transpose :
     D.transpose.expandRepresentation = D.expandRepresentation.transpose := (rfl)
