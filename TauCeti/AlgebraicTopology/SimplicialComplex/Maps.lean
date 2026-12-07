@@ -297,6 +297,16 @@ theorem map_id [DecidableEq α] (c : RealizationCell K n) :
   apply Subtype.ext
   simp
 
+/-- The inclusion of a subcomplex keeps the vertices of each cell. -/
+theorem val_val_map_inclusion [DecidableEq α] {K' : AbstractSimplicialComplex α}
+    (h : K.toPreAbstractSimplicialComplex ≤ K'.toPreAbstractSimplicialComplex)
+    (c : RealizationCell K n) :
+    (c.map (PreAbstractSimplicialComplex.SimplicialMap.inclusion h)
+      (PreAbstractSimplicialComplex.SimplicialMap.injective_inclusion h).injOn).val.val =
+        c.val.val := by
+  refine Finset.coe_injective ?_
+  rw [coe_map_face, PreAbstractSimplicialComplex.SimplicialMap.coe_inclusion, Set.image_id]
+
 /-- Mapping a cell successively agrees with mapping it along the composite simplicial map. -/
 theorem map_map {γ : Type*} [DecidableEq γ] {P : AbstractSimplicialComplex γ}
     (c : RealizationCell K n)

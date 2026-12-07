@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.ChainComplex
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Category.Basic
+import TauCeti.Algebra.Category.ModuleCat.Basic
 
 /-!
 # Chain maps induced by simplicial maps
@@ -40,6 +41,9 @@ ordered chains.
   the alternating sum of the chains of its deleted-entry tuples.
 * `TauCeti.OrderedSimplicialChain.map_inclusion_eq_lmapDomain`: the inclusion of a subcomplex
   sends each cell to the cell with the same vertices.
+* `TauCeti.injective_orderedSimplicialChainComplexMap_inclusion_f`,
+  `TauCeti.surjective_orderedSimplicialChainComplexMap_inclusion_f`: the chain map of the
+  inclusion of a subcomplex is injective, and surjective in degrees without new faces.
 * `TauCeti.orderedSimplicialChainComplexMap_id`, `TauCeti.orderedSimplicialChainComplexMap_comp`:
   functoriality of the induced chain maps, packaged as the functor
   `TauCeti.OrderedSimplicialComplexCat.chains` on `TauCeti.OrderedSimplicialComplexCat`.
@@ -430,6 +434,37 @@ theorem orderedSimplicialChainComplexMap_comp
       orderedSimplicialChainComplexMap R f ≫ orderedSimplicialChainComplexMap R g := by
   simp only [orderedSimplicialChainComplexMap_def, orderedSimplicialChainComplexHomOfLinear_comp,
     ← OrderedSimplicialChain.map_comp]
+
+section Inclusion
+
+variable {K' : AbstractSimplicialComplex ι}
+  (h : K.toPreAbstractSimplicialComplex ≤ K'.toPreAbstractSimplicialComplex)
+
+/-- The chain map induced by the inclusion of a subcomplex is injective in every degree. -/
+theorem injective_orderedSimplicialChainComplexMap_inclusion_f (n : ℕ) :
+    Function.Injective ((orderedSimplicialChainComplexMap R
+      (PreAbstractSimplicialComplex.SimplicialMap.inclusion h)).f n).hom := by
+  rw [orderedSimplicialChainComplexMap_f]
+  refine (ModuleCat.injective_hom_eqToHom_comp_ofHom_comp_eqToHom _ _ _).2 ?_
+  rw [OrderedSimplicialChain.map_inclusion_eq_lmapDomain]
+  refine mapDomain_injective fun c d hcd ↦ RealizationCell.ext ?_
+  rw [← RealizationCell.val_val_map_inclusion h c, ← RealizationCell.val_val_map_inclusion h d,
+    hcd]
+
+/-- The chain map induced by the inclusion of a subcomplex is surjective in each degree `n` in
+which every face of the larger complex with `n + 1` vertices is a face of the subcomplex. -/
+theorem surjective_orderedSimplicialChainComplexMap_inclusion_f {n : ℕ}
+    (hn : ∀ σ ∈ K', σ.card = n + 1 → σ ∈ K) :
+    Function.Surjective ((orderedSimplicialChainComplexMap R
+      (PreAbstractSimplicialComplex.SimplicialMap.inclusion h)).f n).hom := by
+  rw [orderedSimplicialChainComplexMap_f]
+  refine (ModuleCat.surjective_hom_eqToHom_comp_ofHom_comp_eqToHom _ _ _).2 ?_
+  rw [OrderedSimplicialChain.map_inclusion_eq_lmapDomain]
+  refine mapDomain_surjective fun d ↦
+    ⟨⟨⟨d.val.val, hn _ d.val.property d.property⟩, d.property⟩, RealizationCell.ext ?_⟩
+  exact RealizationCell.val_val_map_inclusion h _
+
+end Inclusion
 
 namespace OrderedSimplicialComplexCat
 

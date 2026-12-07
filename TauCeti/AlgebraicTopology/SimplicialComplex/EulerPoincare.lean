@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Data.Set.Card
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.AlgebraicTopology.SimplicialComplex.InducedChainMap
-import TauCeti.Algebra.Category.ModuleCat.Basic
 import TauCeti.Algebra.Homology.EulerCharacteristic.ChainComplex
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
 
@@ -157,7 +156,8 @@ theorem eulerChar_eq_sum_betti [Finite ι] (K : AbstractSimplicialComplex ι) {N
   rw [betti_def] at hHN
   rw [Finset.sum_range_succ, Finset.sum_range_succ _ N, hXN, hHN] at h
   simp only [Nat.cast_zero, mul_zero, add_zero] at h
-  rw [K.toPreAbstractSimplicialComplex.eulerChar_eq_sum_ncard K.finite_faces hN]
+  rw [K.toPreAbstractSimplicialComplex.eulerChar_eq_sum_ncard
+    K.toPreAbstractSimplicialComplex.finite_faces hN]
   simp_rw [mem_toPreAbstractSimplicialComplex,
     ← TauCeti.finrank_orderedSimplicialChainComplex_X (K := K) 𝕜, betti_def]
   exact h
@@ -190,38 +190,21 @@ theorem betti_insert_face [Finite ι] {K L : AbstractSimplicialComplex ι} {σ :
     fun τ hτ ↦ by
       rw [hL]
       exact Set.mem_insert_of_mem _ hτ
-  set j := PreAbstractSimplicialComplex.SimplicialMap.inclusion hKL
-  set f := TauCeti.orderedSimplicialChainComplexMap 𝕜 j
-  have hval : ∀ {n} (c : RealizationCell K n),
-      (c.map j
-          (PreAbstractSimplicialComplex.SimplicialMap.injective_inclusion hKL).injOn).val.val =
-        c.val.val :=
-    fun c ↦ Finset.coe_injective (by simp [j])
-  refine ChainComplex.finrank_homology_eq_add_one_or_add_one_eq _ f (m := p)
-    (fun n ↦ by
-      rw [TauCeti.orderedSimplicialChainComplexMap_f]
-      refine (ModuleCat.injective_hom_eqToHom_comp_ofHom_comp_eqToHom _ _ _).2 ?_
-      rw [TauCeti.OrderedSimplicialChain.map_inclusion_eq_lmapDomain]
-      exact mapDomain_injective fun c d hcd ↦
-        RealizationCell.ext (by rw [← hval c, ← hval d, hcd]))
-    (fun n hn ↦ by
-      rw [TauCeti.orderedSimplicialChainComplexMap_f]
-      refine (ModuleCat.surjective_hom_eqToHom_comp_ofHom_comp_eqToHom _ _ _).2 ?_
-      rw [TauCeti.OrderedSimplicialChain.map_inclusion_eq_lmapDomain]
-      refine mapDomain_surjective fun d ↦ ?_
-      have hd : d.val.val ∈ K := by
-        have h := d.val.property
+  refine ChainComplex.finrank_homology_eq_add_one_or_add_one_eq _
+    (TauCeti.orderedSimplicialChainComplexMap 𝕜
+      (PreAbstractSimplicialComplex.SimplicialMap.inclusion hKL)) (m := p)
+    (TauCeti.injective_orderedSimplicialChainComplexMap_inclusion_f 𝕜 hKL)
+    (fun n hn ↦ TauCeti.surjective_orderedSimplicialChainComplexMap_inclusion_f 𝕜 hKL
+      fun τ hτ hτn ↦ by
         rw [← mem_toPreAbstractSimplicialComplex, ← PreAbstractSimplicialComplex.mem_faces,
-          hL] at h
-        refine h.resolve_left fun h' ↦ hn ?_
-        have := d.property
-        rw [h', hσ] at this
-        omega
-      exact ⟨⟨⟨d.val.val, hd⟩, d.property⟩, RealizationCell.ext (hval _)⟩) ?_
+          hL] at hτ
+        refine hτ.resolve_left fun h ↦ hn ?_
+        rw [h, hσ] at hτn
+        omega) ?_
   rw [TauCeti.finrank_orderedSimplicialChainComplex_X,
     TauCeti.finrank_orderedSimplicialChainComplex_X,
     setOf_mem_card_eq_of_faces_eq_insert hL (by omega : σ.card = p + 1 + 1)]
   exact Set.ncard_insert_of_notMem (fun h : σ ∈ {τ | τ ∈ K ∧ τ.card = p + 1 + 1} ↦ hσK h.1)
-    (K.finite_faces.subset fun τ hτ ↦ hτ.1)
+    (K.toPreAbstractSimplicialComplex.finite_faces.subset fun τ hτ ↦ hτ.1)
 
 end AbstractSimplicialComplex
