@@ -404,11 +404,8 @@ theorem simpleRootCoordinates_surjective (A : Type v) [CommRing A] :
   classical
   intro a
   obtain ⟨l, hl, hall⟩ := Finite.exists_univ_list PositiveRoot
-  have hinj : Function.Injective (pin (t := t) (ht := ht)) := by
-    intro i j h
-    apply (t.simpleSupportEquiv ht).injective
-    apply Subtype.ext
-    simpa only [coe_simpleSupportEquiv, pin] using congrArg Subtype.val h
+  have hinj : Function.Injective (pin (t := t) (ht := ht)) := fun _ _ h =>
+    t.simpleIndex_injective ht (congrArg Subtype.val h)
   let u : PositiveRoot → A := Function.extend (pin (ht := ht)) (fun i => (a i).toAdd) 0
   refine ⟨D.positiveRootEquiv l hl hall A u, funext fun i => ?_⟩
   rw [D.simpleRootCoordinates_apply, D.simpleRootCoordinate_positiveRootEquiv]

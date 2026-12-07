@@ -214,6 +214,15 @@ def simpleIndex (t : DynkinType) (ht : t.Valid) (i : Fin t.rank) : Fin t.numRoot
 @[simp] theorem val_simpleIndex (t : DynkinType) (ht : t.Valid) (i : Fin t.rank) :
     (t.simpleIndex ht i : ℕ) = i := (rfl)
 
+/-- Distinct Bourbaki nodes have distinct simple-root indices. -/
+theorem simpleIndex_injective (t : DynkinType) (ht : t.Valid) :
+    Function.Injective (t.simpleIndex ht) :=
+  Fin.castLE_injective (rank_le_numRoots ht)
+
+@[simp] theorem simpleIndex_inj (t : DynkinType) (ht : t.Valid) {i j : Fin t.rank} :
+    t.simpleIndex ht i = t.simpleIndex ht j ↔ i = j :=
+  (t.simpleIndex_injective ht).eq_iff
+
 /-! The families `A` to `E₈` each enumerate their own roots and name their own simple-root index.
 The equations below identify the dispatcher with those names, so a statement proved for one family
 about its own index transfers to the uniform one. The `F₄` and `G₂` modules name no such index;
