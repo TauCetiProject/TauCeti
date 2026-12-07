@@ -62,6 +62,10 @@ derivative formulas, as Bessel's equation does from DLMF 10.6.2.
 
 ## References
 
+* Prior formalization: [lean-DLMF](https://github.com/bjbraams/lean-DLMF), by Bastiaan J. Braams,
+  commit `28bd799902e10f02828e7b59a27fb5d6f5b23c14`, `DLMF/Struve/SeriesAndEquations.lean`
+  and `DLMF/Struve/Basic/Functions.lean`. The value-at-zero and reality results here build on
+  the author's Struve definitions and series formalization, with AI assistance (Claude).
 * *NIST Digital Library of Mathematical Functions*, §§11.2 and 11.4, <https://dlmf.nist.gov/11.2>.
 * F. W. J. Olver, *Asymptotics and Special Functions*, Academic Press, 1974, Ch. 7 §15.1.
 * I. S. Gradshteyn and I. M. Ryzhik, *Table of Integrals, Series, and Products*, 7th ed.,
