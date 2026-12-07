@@ -278,9 +278,8 @@ private theorem isPruferDomain_of_valuationRing_localization
       refine (FractionalIdeal.mem_one_iff R⁰).2 ⟨r, ?_⟩
       rw [div_mul_eq_mul_div, ← map_mul, hr, map_mul]
       field_simp
-    convert FractionalIdeal.mul_mem_mul ((FractionalIdeal.mem_coeIdeal _).2 ⟨a, ha, rfl⟩) hx
-      using 1
-    field_simp
+    rw [← mul_div_cancel₀ (algebraMap R (FractionRing R) s) hfa]
+    exact FractionalIdeal.mul_mem_mul ((FractionalIdeal.mem_coeIdeal _).2 ⟨a, ha, rfl⟩) hx
 
 variable (R)
 
