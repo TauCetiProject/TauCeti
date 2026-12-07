@@ -448,11 +448,11 @@ theorem isCycle_wordProd_permCoxeterSystem {ω : List (Fin (n - 1))}
   exact hL ▸ List.isCycle_formPerm hLnd (by rw [hLlen]; exact hn)
 
 /-- A Coxeter element of `S_n`, for `n ≥ 2`, moves every letter. -/
-theorem support_wordProd_permCoxeterSystem {ω : List (Fin (n - 1))}
+theorem supportFinset_wordProd_permCoxeterSystem {ω : List (Fin (n - 1))}
     (hω : ω.Perm (List.finRange (n - 1))) (hn : 2 ≤ n) :
-    ((permCoxeterSystem n).wordProd ω).support = Finset.univ := by
+    ((permCoxeterSystem n).wordProd ω).supportFinset = Finset.univ := by
   obtain ⟨L, hLnd, hLlen, hL⟩ := exists_formPerm_eq_wordProd_permCoxeterSystem hω (by omega)
-  rw [hL, List.support_formPerm_of_nodup L hLnd fun x hx ↦ by simp [hx] at hLlen; omega]
+  rw [hL, List.supportFinset_formPerm_of_nodup L hLnd fun x hx ↦ by simp [hx] at hLlen; omega]
   refine Finset.eq_univ_of_card _ ?_
   rw [List.toFinset_card_of_nodup hLnd, hLlen, Fintype.card_fin]
 
@@ -461,7 +461,7 @@ theorem cycleType_wordProd_permCoxeterSystem {ω : List (Fin (n - 1))}
     (hω : ω.Perm (List.finRange (n - 1))) (hn : 2 ≤ n) :
     ((permCoxeterSystem n).wordProd ω).cycleType = {n} := by
   rw [(isCycle_wordProd_permCoxeterSystem hω hn).cycleType,
-    support_wordProd_permCoxeterSystem hω hn, Finset.card_univ, Fintype.card_fin]
+    supportFinset_wordProd_permCoxeterSystem hω hn, Finset.card_univ, Fintype.card_fin]
 
 /-- Any two letters lie in the same cycle of a Coxeter element of `S_n`. -/
 theorem sameCycle_wordProd_permCoxeterSystem {ω : List (Fin (n - 1))}
@@ -470,10 +470,10 @@ theorem sameCycle_wordProd_permCoxeterSystem {ω : List (Fin (n - 1))}
   rcases lt_or_ge n 2 with hn | hn
   · obtain rfl : x = y := Fin.ext (by omega)
     exact Equiv.Perm.SameCycle.refl _ _
-  · have hsupp := support_wordProd_permCoxeterSystem hω hn
+  · have hsupp := supportFinset_wordProd_permCoxeterSystem hω hn
     exact (isCycle_wordProd_permCoxeterSystem hω hn).sameCycle
-      (Equiv.Perm.mem_support.mp (hsupp ▸ Finset.mem_univ x))
-      (Equiv.Perm.mem_support.mp (hsupp ▸ Finset.mem_univ y))
+      (Equiv.Perm.mem_supportFinset_iff.mp (hsupp ▸ Finset.mem_univ x))
+      (Equiv.Perm.mem_supportFinset_iff.mp (hsupp ▸ Finset.mem_univ y))
 
 /-- **The Coxeter number of type `A_{n-1}` is `n`.** Every Coxeter element of `S_n`, a product of
 all the adjacent transpositions each taken once in any order, has order `n`. -/
@@ -484,7 +484,7 @@ theorem orderOf_wordProd_permCoxeterSystem {ω : List (Fin (n - 1))}
   · obtain rfl : n = 1 := by omega
     rw [Subsingleton.elim ((permCoxeterSystem 1).wordProd ω) 1, orderOf_one]
   · rw [(isCycle_wordProd_permCoxeterSystem hω hn').orderOf,
-      support_wordProd_permCoxeterSystem hω hn', Finset.card_univ, Fintype.card_fin]
+      supportFinset_wordProd_permCoxeterSystem hω hn', Finset.card_univ, Fintype.card_fin]
 
 /-- The product `s 0 * ⋯ * s (k - 1)` of the first `k` adjacent transpositions is the cycle
 `(0 1 ⋯ k)`. -/
