@@ -123,8 +123,9 @@ private theorem covolume_modelLattice (hh : ∀ i, 0 < h i) (Λ : Submodule ℤ 
   classical
   -- The coordinate map `ofLp` preserves volume, and `(sqrtScale hh)⁻¹` has complex determinant
   -- `∏ᵢ (√hᵢ)⁻¹`.
-  have hofLp : MeasurePreserving (PiLp.continuousLinearEquiv 2 ℝ fun _ : ι ↦ ℂ) :=
-    PiLp.volume_preserving_symm_measurableEquiv_toLp fun _ : ι ↦ ℂ
+  have hofLp : MeasurePreserving (PiLp.continuousLinearEquiv 2 ℝ fun _ : ι ↦ ℂ) := by
+    simpa only [PiLp.coe_continuousLinearEquiv, MeasurableEquiv.coe_toLp_symm] using
+      PiLp.volume_preserving_symm_measurableEquiv_toLp fun _ : ι ↦ ℂ
   have hdet : LinearMap.det ((sqrtScale hh).symm.toLinearMap : (ι → ℂ) →ₗ[ℂ] (ι → ℂ)) =
       ∏ i, (((√(h i) : ℝ) : ℂ))⁻¹ := by
     have : ((sqrtScale hh).symm.toLinearMap : (ι → ℂ) →ₗ[ℂ] (ι → ℂ)) =
@@ -295,9 +296,8 @@ private theorem tsum_cexp_mul_rexp_eq_kroneckerTheta (hh : ∀ i, 0 < h i)
       exact neg_mem l.property
   refine (((hasSum_kroneckerTheta Λ 0 z w hh ht).add hsingle).congr_fun fun l ↦ ?_).tsum_eq
   by_cases hl : (l : ι → ℂ) = -z
-  · simp only [hl, kroneckerThetaTerm_neg_self, ↓reduceIte, zero_add, add_neg_cancel, map_zero,
-      zero_re, mul_zero, zero_mul, Real.exp_zero, ofReal_one, mul_one,
-      map_neg, LinearMap.neg_apply, neg_im, hc, im_hermitianPairing_swap h z w]
+  · simp [hl, hc, kroneckerThetaTerm_neg_self, im_hermitianPairing_swap h z w,
+      -hermitianPairing_apply]
   · simp [hl, kroneckerThetaTerm_of_ne _ z w t hl]
 
 open scoped Classical in
