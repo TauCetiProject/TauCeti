@@ -98,23 +98,11 @@ theorem isIso_localHomologyMap (hj : IsOpenEmbedding j) {S : Set M} {T : Set N}
     (h : j ⁻¹' T = S) (hT : IsClosed T) (hTj : T ⊆ range j) (k : ℕ) :
     IsIso (localHomologyMap R j h.subset k) := by
   rw [localHomologyMap_def]
-  -- The open sets `j(M)` and `N ∖ T` cover `N`; the first lies in the image of `j`, the second in
-  -- the subspace `N ∖ T` of the pair.
-  refine TopPair.isIso_singularHomologyMap_of_open_cover R _
-    (by rw [TopPair.ofSubsetMap_fst]; exact hj.isEmbedding) ?_
-    (fun b : Bool ↦ bif b then range j else Tᶜ)
-    (fun b ↦ by cases b; exacts [hT.isOpen_compl, hj.isOpen_range]) ?_ ?_ k
-  · intro x hx
-    rw [TopPair.range_ofSubset_map, TopPair.ofSubsetMap_fst] at hx
-    rw [TopPair.range_ofSubset_map]
-    exact fun hxS ↦ hx (h.symm.subset hxS)
-  · rw [← union_eq_iUnion]
-    exact eq_univ_of_forall fun y ↦ (em (y ∈ T)).imp (fun hy ↦ hTj hy) id
-  · rintro (_ | _)
-    · exact Or.inl TopPair.range_ofSubset_map.symm.subset
-    · refine Or.inr ?_
-      rw [TopPair.ofSubsetMap_fst]
-      exact subset_rfl
+  refine TopPair.isIso_singularHomologyMap_ofSubsetMap_of_isOpenEmbedding R
+    (f := TopCat.ofHom j) (S := Sᶜ) (T := Tᶜ) hj _ (fun x hx hxS ↦ hx (h.symm.subset hxS))
+    hT.isOpen_compl ?_ k
+  rw [compl_compl]
+  exact hTj
 
 /-- **Vanishing of local homology is invariant under excision along an open embedding.** Under
 the hypotheses of `TauCeti.isIso_localHomologyMap`, `Hₖ(M, M ∖ S)` vanishes if and only if
