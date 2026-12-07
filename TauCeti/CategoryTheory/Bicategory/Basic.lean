@@ -23,6 +23,9 @@ sources and targets agree with those of `B` only after unfolding definitions, su
 lemmas apply by unification. For the same reason the unit and composition conditions take the
 comparison `2`-cells `e` and `e'` as arguments, with hypotheses that they are identities.
 
+The isomorphism-conjugation formulas `Iso.conjugate_whiskerLeft` and
+`Iso.conjugate_whiskerRight` remove a whiskered arrow isomorphic to an identity.
+
 ## Main statements
 
 * `CategoryTheory.Bicategory.rightUnitor_trans_leftUnitor_symm_naturality`: naturality in `X`;
@@ -116,3 +119,35 @@ lemma rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor {a b : B} (X : a �
   simp
 
 end CategoryTheory.Bicategory
+
+namespace CategoryTheory.Iso
+
+open Bicategory
+
+/-- Conjugating left whiskering by an isomorphism to an identity gives unitor conjugation. -/
+theorem conjugate_whiskerLeft {B : Type*} [Bicategory B] {a d : B}
+    {i : a ⟶ a} (e : i ≅ 𝟙 a) {x y : a ⟶ d} (θ : x ⟶ y) :
+    e.inv ▷ x ≫ i ◁ θ ≫ e.hom ▷ y =
+      (λ_ x).hom ≫ θ ≫ (λ_ y).inv := by
+  rw [← whisker_exchange_assoc, ← comp_whiskerRight, Iso.inv_hom_id]
+  bicategory
+
+/-- Conjugating right whiskering on composite arrows by an isomorphism to an identity
+reduces to right unitors, with the displayed associators retained. -/
+theorem conjugate_whiskerRight {B : Type*} [Bicategory B] {a b c d : B}
+    {i : d ⟶ d} (e : i ≅ 𝟙 d) {x : a ⟶ b} {y : b ⟶ d}
+    {x' : a ⟶ c} {y' : c ⟶ d} (θ : x ≫ y ⟶ x' ≫ y') :
+    x ◁ (y ◁ e.inv) ≫ (α_ x y i).inv ≫ θ ▷ i ≫
+      (α_ x' y' i).hom ≫ x' ◁ (y' ◁ e.hom) =
+      (α_ x y (𝟙 d)).inv ≫ (ρ_ (x ≫ y)).hom ≫ θ ≫ (ρ_ (x' ≫ y')).inv ≫
+        (α_ x' y' (𝟙 d)).hom := by
+  calc
+    _ = 𝟙 _ ⊗≫ ((x ≫ y) ◁ e.inv ≫ θ ▷ i) ⊗≫
+          (x' ≫ y') ◁ e.hom ⊗≫ 𝟙 _ := by
+      bicategory
+    _ = 𝟙 _ ⊗≫ θ ▷ 𝟙 d ⊗≫
+          ((x' ≫ y') ◁ e.inv ≫ (x' ≫ y') ◁ e.hom) ⊗≫ 𝟙 _ := by
+      rw [whisker_exchange]; bicategory
+    _ = _ := by rw [← whiskerLeft_comp, Iso.inv_hom_id]; bicategory
+
+end CategoryTheory.Iso

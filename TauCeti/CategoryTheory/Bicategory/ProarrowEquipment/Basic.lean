@@ -5,18 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
 public import Mathlib.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import Mathlib.CategoryTheory.Core
-public import Mathlib.CategoryTheory.Functor.FullyFaithful
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.LocallyDiscrete
 
 /-!
 # Proarrow equipments
 
-A *proarrow equipment* (in the sense of Shulman [Sh, Definition C.1] and Wood [Wo, Axioms 2–4])
+A *proarrow equipment* (generalizing Shulman [Sh, Definition C.1] and Wood [Wo, Axioms 2–4])
 is a pseudofunctor `F : K ⥤ᵖ M` between bicategories that is bijective on objects, locally
 fully faithful (full and faithful on each hom-category functor `F.mapFunctor a b`), and maps
 every `1`-morphism `f : a ⟶ b` of `K` to a left adjoint `1`-morphism `F.map f` in `M`.
+
+The sources and Equipments roadmap §3.6 require identity on objects. Here bijectivity is a
+reindexing generalization: pull back `M` along `F.obj` to the bicategory with objects `K` and
+hom-categories `M(F.obj a, F.obj b)`. The induced pseudofunctor is identity on objects.
+The loose round-trip comparison to the original `M` has object map `F.obj`; the roadmap's
+identity-on-objects comparison is recovered with this reindexed codomain.
 
 In Shulman's convention, `K` is the bicategory of tight arrows and `M` is the bicategory of
 loose arrows (proarrows), and `F` sends each tight arrow to its companion.
@@ -26,15 +31,13 @@ loose arrows (proarrows), and `F` sends each tight arrow to its companion.
 * `CategoryTheory.Pseudofunctor.IsProarrowEquipment`: typeclass asserting that a pseudofunctor
   `F : K ⥤ᵖ M` is bijective on objects, locally full and faithful, and sends every `1`-morphism
   to a left adjoint.
-* `CategoryTheory.Pseudofunctor.fullyFaithfulMapFunctor`: the `Functor.FullyFaithful` witness
-  on `F.mapFunctor a b` from `[F.IsProarrowEquipment]`.
 
 ## Main results
 
 * `CategoryTheory.Pseudofunctor.IsProarrowEquipment.comp_of_fullyFaithful`: composition of a
   proarrow equipment with a locally fully faithful pseudofunctor that is bijective on objects is
   again a proarrow equipment (in particular, proarrow equipments compose).
-* `CategoryTheory.Pseudofunctor.isProarrowEquipment_toPseudofunctor` and
+* `CategoryTheory.Functor.isProarrowEquipment_toPseudofunctor` and
   `CategoryTheory.Pseudofunctor.isProarrowEquipment_coreInclusion`: nontrivial witnesses from
   faithful, object-bijective functors sending every morphism to an isomorphism, such as
   `Core.inclusion C`.
@@ -75,18 +78,17 @@ class IsProarrowEquipment (F : K ⥤ᵖ M) : Prop where
 
 variable (F : K ⥤ᵖ M) [F.IsProarrowEquipment]
 
+/-- A proarrow equipment is full on each hom-category. -/
 instance (a b : K) : (F.mapFunctor a b).Full :=
   IsProarrowEquipment.full_mapFunctor (F := F) a b
 
+/-- A proarrow equipment is faithful on each hom-category. -/
 instance (a b : K) : (F.mapFunctor a b).Faithful :=
   IsProarrowEquipment.faithful_mapFunctor (F := F) a b
 
+/-- Every mapped arrow of a proarrow equipment has a right adjoint. -/
 instance {a b : K} (f : a ⟶ b) : IsLeftAdjoint (F.map f) :=
   IsProarrowEquipment.isLeftAdjoint_map (F := F) f
-
-/-- The `Functor.FullyFaithful` witness on `F.mapFunctor a b` for a proarrow equipment `F`. -/
-noncomputable def fullyFaithfulMapFunctor (a b : K) : (F.mapFunctor a b).FullyFaithful :=
-  .ofFullyFaithful _
 
 end Definition
 
@@ -134,11 +136,19 @@ theorem IsProarrowEquipment.id_of_isLeftAdjoint
 
 end Closure
 
+end CategoryTheory.Pseudofunctor
+
+namespace CategoryTheory
+
+open Bicategory Pseudofunctor
+
+universe w₁ w₂ v₁ v₂ u₁ u₂
+
 section Witnesses
 
 /-- A faithful functor `Φ : C ⥤ D` that is bijective on objects and sends every morphism to an
 isomorphism induces a proarrow equipment between locally discrete bicategories. -/
-theorem isProarrowEquipment_toPseudofunctor
+theorem Functor.isProarrowEquipment_toPseudofunctor
     {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
     (Φ : C ⥤ D) (hobj : Function.Bijective Φ.obj) [Φ.Faithful]
     (hiso : ∀ {a b : C} (f : a ⟶ b), IsIso (Φ.map f)) :
@@ -157,31 +167,23 @@ theorem isProarrowEquipment_toPseudofunctor
   isLeftAdjoint_map {a b} f := by
     obtain ⟨f⟩ := f
     have : IsIso (Φ.map f) := hiso f
-    refine IsLeftAdjoint.mk (g := (inv (Φ.map f)).toLoc)
-      { unit := eqToHom (Discrete.ext (IsIso.hom_inv_id (Φ.map f)).symm)
-        counit := eqToHom (Discrete.ext (IsIso.inv_hom_id (Φ.map f)))
-        left_triangle := Subsingleton.elim _ _
-        right_triangle := Subsingleton.elim _ _ }
+    exact Quiver.Hom.isLeftAdjoint_toLoc (Φ.map f)
 
 /-- The inclusion of the core groupoid of any category induces a proarrow equipment on locally
 discrete bicategories. -/
-instance isProarrowEquipment_coreInclusion (C : Type u₁) [Category.{v₁} C] :
+instance Pseudofunctor.isProarrowEquipment_coreInclusion (C : Type u₁) [Category.{v₁} C] :
     (Core.inclusion C).toPseudofunctor.IsProarrowEquipment :=
-  isProarrowEquipment_toPseudofunctor (Core.inclusion C)
+  (Core.inclusion C).isProarrowEquipment_toPseudofunctor
     ⟨fun ⟨_⟩ ⟨_⟩ h ↦ congrArg Core.mk h, fun d ↦ ⟨⟨d⟩, rfl⟩⟩
     (fun f ↦ f.iso.isIso_hom)
 
 /-- The identity pseudofunctor on the locally discrete bicategory of a groupoid is a proarrow
 equipment. -/
-instance isProarrowEquipment_id_locallyDiscrete (G : Type u₁) [Groupoid.{v₁} G] :
+instance Pseudofunctor.isProarrowEquipment_id_locallyDiscrete (G : Type u₁) [Groupoid.{v₁} G] :
     (Pseudofunctor.id (LocallyDiscrete G)).IsProarrowEquipment :=
-  IsProarrowEquipment.id_of_isLeftAdjoint (LocallyDiscrete G) fun {a b} f ↦
-    IsLeftAdjoint.mk (g := (Groupoid.inv f.as).toLoc)
-      { unit := eqToHom (Discrete.ext (by simp))
-        counit := eqToHom (Discrete.ext (by simp))
-        left_triangle := Subsingleton.elim _ _
-        right_triangle := Subsingleton.elim _ _ }
+  IsProarrowEquipment.id_of_isLeftAdjoint (LocallyDiscrete G) fun f ↦
+    Quiver.Hom.isLeftAdjoint_toLoc f.as
 
 end Witnesses
 
-end CategoryTheory.Pseudofunctor
+end CategoryTheory
