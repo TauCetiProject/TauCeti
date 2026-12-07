@@ -95,27 +95,21 @@ instance (priority := 100) IsCATZeroSpace.contractibleSpace [Nonempty X] :
   set x₀ : X := default
   choose γ hγ using IsGeodesicSpace.exists_isGeodesicSegment (X := X) x₀
   set H : unitInterval × X → X := fun p ↦ γ p.2 p.1
-  -- Distances from `H p₀` are at most `d(y, y₀) + |t - t₀| d(x₀, y₀)` at `p = (t, y)`.
-  have hH : ∀ p p₀ : unitInterval × X,
-      dist (H p) (H p₀) ≤ dist p.2 p₀.2 + dist (p.1 : ℝ) (p₀.1 : ℝ) * dist x₀ p₀.2 := by
-    rintro ⟨⟨t, ht⟩, y⟩ ⟨⟨t₀, ht₀⟩, y₀⟩
-    have h1 := (hγ y).dist_le_of_isCATZeroSpace (hγ y₀) ht
-    rw [dist_self, mul_zero, zero_add] at h1
-    have h2 := (hγ y₀).dist_eq t ht t₀ ht₀
-    have := mul_le_of_le_one_left (dist_nonneg (x := y) (y := y₀)) ht.2
-    simp only [H, Real.dist_eq] at h1 h2 ⊢
-    linarith [dist_triangle (γ y t) (γ y₀ t) (γ y₀ t₀)]
-  have hc : Continuous H := continuous_iff_continuousAt.2 fun p₀ ↦
-    tendsto_iff_dist_tendsto_zero.2 <| squeeze_zero (fun _ ↦ dist_nonneg) (fun p ↦ hH p p₀) <| by
-      have : Continuous fun p : unitInterval × X ↦
-          dist p.2 p₀.2 + dist (p.1 : ℝ) (p₀.1 : ℝ) * dist x₀ p₀.2 := by
-        fun_prop
-      simpa using this.tendsto p₀
+  -- `H` is continuous in `t` and, by Busemann convexity, `1`-Lipschitz in `y`.
+  have hc : Continuous H := continuous_prod_of_continuous_lipschitzWith' H 1
+    (fun t ↦ LipschitzWith.of_dist_le_mul fun y y₀ ↦ by
+      have h := (hγ y).dist_le_of_isCATZeroSpace (hγ y₀) t.property
+      rw [dist_self, mul_zero, zero_add] at h
+      simpa only [H, NNReal.coe_one, one_mul] using
+        h.trans (mul_le_of_le_one_left dist_nonneg t.property.2))
+    (fun y ↦ (hγ y).continuousOn.comp_continuous continuous_subtypeVal Subtype.prop)
   let F : ContinuousMap.Homotopy (ContinuousMap.const X x₀) (ContinuousMap.id X) :=
     { toFun := H
       continuous_toFun := hc
-      map_zero_left := fun y ↦ (hγ y).source
-      map_one_left := fun y ↦ (hγ y).target }
+      map_zero_left := fun y ↦ by
+        simpa only [H, Icc.coe_zero, ContinuousMap.const_apply] using (hγ y).source
+      map_one_left := fun y ↦ by
+        simpa only [H, Icc.coe_one, ContinuousMap.id_apply] using (hγ y).target }
   exact (contractible_iff_id_nullhomotopic X).2 ⟨x₀, ⟨F.symm⟩⟩
 
 end TauCeti
