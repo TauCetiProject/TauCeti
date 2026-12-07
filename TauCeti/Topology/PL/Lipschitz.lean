@@ -26,11 +26,8 @@ metric estimates without requiring finite-dimensional coordinates.
 
 * C. P. Rourke, B. J. Sanderson, *Introduction to Piecewise-Linear Topology*, Chapters 1–2.
 * J. Munkres, *Elementary Differential Topology*, Chapter II, Section 9.
-* Formalization precursor: `TauCeti.IsPLOn.isPiecewiseAffineOn_of_isCompact` in
-  `TauCeti.Topology.PL.Compact` supplies the finite-dimensional compact decomposition.
-  The compact Lipschitz estimate uses Sébastien Gouëzel's
-  `LocallyLipschitzOn.exists_lipschitzOnWith_of_compact` in
-  `Mathlib.Topology.Algebra.MetricSpace.Lipschitz`.
+* Sébastien Gouëzel, the compact local-to-global Lipschitz theorem in
+  [Mathlib's metric-space Lipschitz module](https://github.com/leanprover-community/mathlib4/blob/9a422c5b432b4aff2bbb4f8c6a3dd49f0c778e52/Mathlib/Topology/Algebra/MetricSpace/Lipschitz.lean).
 -/
 
 public section
