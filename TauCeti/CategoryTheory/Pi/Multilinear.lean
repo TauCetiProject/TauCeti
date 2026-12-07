@@ -21,7 +21,7 @@ entry of the tuple, the others being fixed. Tensor products of several variables
 are the motivating examples.
 
 For such a functor, `Φ.map` is bundled as a multilinear map
-(`CategoryTheory.Functor.mapMultilinear`), so that Mathlib's API for multilinear maps applies:
+(`CategoryTheory.Functor.mapMultilinearMap`), so that Mathlib's API for multilinear maps applies:
 `Φ.map` sends a tuple of sums to the sum over all choices of one summand in each entry
 (`MultilinearMap.map_sum`), and vanishes on tuples with a zero entry
 (`MultilinearMap.map_coord_zero`). It sends a tuple of scalar multiples of identities to the
@@ -33,7 +33,9 @@ built from, its components at tuples of simple objects.
 
 * `CategoryTheory.Functor.Multilinear`: a functor out of a product category that is `R`-linear
   in each entry of a tuple of morphisms;
-* `CategoryTheory.Functor.mapMultilinear`: its action on morphisms, as a multilinear map;
+* `CategoryTheory.Functor.mapMultilinearMap`: its action on morphisms, as a multilinear map;
+* `CategoryTheory.Functor.map_pi_id` and `CategoryTheory.Functor.map_pi_comp`: the functoriality
+  of any functor out of a product category, stated for tuples of identities and of composites;
 * `CategoryTheory.Functor.instMultilinearComp`: multilinearity is preserved by composing with an
   `R`-linear functor.
 -/
@@ -45,6 +47,24 @@ open CategoryTheory
 universe w v₁ v₂ v₃ u₁ u₂ u₃
 
 namespace CategoryTheory.Functor
+
+section Pi
+
+variable {J : Type w} {C : J → Type u₁} [∀ j, Category.{v₁} (C j)] {D : Type u₂} [Category.{v₂} D]
+  (Φ : (∀ j, C j) ⥤ D)
+
+/-- A functor out of a product category sends the tuple of identities, which is the identity of
+the tuple, to the identity. -/
+theorem map_pi_id (X : ∀ j, C j) : Φ.map (fun j ↦ 𝟙 (X j)) = 𝟙 (Φ.obj X) :=
+  Φ.map_id X
+
+/-- A functor out of a product category sends the tuple of composites, which is the composite of
+the tuples, to the composite of the images. -/
+theorem map_pi_comp {X Y Z : ∀ j, C j} (f : ∀ j, X j ⟶ Y j) (g : ∀ j, Y j ⟶ Z j) :
+    Φ.map (fun j ↦ f j ≫ g j) = Φ.map f ≫ Φ.map g :=
+  Φ.map_comp f g
+
+end Pi
 
 section Semiring
 
@@ -70,15 +90,15 @@ variable (Φ : (∀ j, C j) ⥤ D) [Φ.Multilinear R]
 
 /-- The action on morphisms of an `R`-multilinear functor, as a multilinear map from tuples of
 morphisms `X j ⟶ Y j` to morphisms `Φ.obj X ⟶ Φ.obj Y`. -/
-def mapMultilinear (X Y : ∀ j, C j) :
+def mapMultilinearMap (X Y : ∀ j, C j) :
     (∀ j, X j ⟶ Y j) →ₘₗ[R] (Φ.obj X ⟶ Φ.obj Y) where
   toFun f := Φ.map f
   map_update_add' f j g h := Multilinear.map_update_add (R := R) f j g h
   map_update_smul' f j r g := Multilinear.map_update_smul f j r g
 
 @[simp]
-theorem mapMultilinear_apply (X Y : ∀ j, C j) (f : ∀ j, X j ⟶ Y j) :
-    Φ.mapMultilinear R X Y f = Φ.map f :=
+theorem mapMultilinearMap_apply (X Y : ∀ j, C j) (f : ∀ j, X j ⟶ Y j) :
+    Φ.mapMultilinearMap R X Y f = Φ.map f :=
   (rfl)
 
 /-- Composing an `R`-multilinear functor with an `R`-linear functor gives an `R`-multilinear
@@ -103,8 +123,9 @@ variable {R : Type*} [CommSemiring R] {J : Type w} [Fintype J] {C : J → Type u
 the scalars times the identity. -/
 theorem map_pi_smul_id (X : ∀ j, C j) (c : J → R) :
     Φ.map (fun j ↦ c j • 𝟙 (X j)) = (∏ j, c j) • 𝟙 (Φ.obj X) := by
-  rw [← mapMultilinear_apply R, MultilinearMap.map_smul_univ, mapMultilinear_apply]
-  exact congrArg _ (Φ.map_id X)
+  rw [← mapMultilinearMap_apply R, MultilinearMap.map_smul_univ, mapMultilinearMap_apply,
+    map_pi_id]
+  simp only [RingHom.id_apply]
 
 end CommSemiring
 

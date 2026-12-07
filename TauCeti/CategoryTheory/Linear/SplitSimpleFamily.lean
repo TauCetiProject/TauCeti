@@ -64,6 +64,8 @@ finitely many split simple objects are read off as coordinates in bases of Hom m
 * `Module.Basis.sum_dual_comp` and `Module.Basis.sum_dual_eq`: naturality and basis independence
   of the canonical element;
 * `TauCeti.IsSplitSimpleFamily`: the hypothesis on `S : ι → C`;
+* `TauCeti.IsSplitSimpleFamily.exists_sum_comp_eq_id`: the identity of every object is a finite
+  sum of composites through members;
 * `TauCeti.IsSplitSimpleFamily.exists_dual_bases`, `TauCeti.IsSplitSimpleFamily.free_finite_hom`
   and `TauCeti.IsSplitSimpleFamily.free_finite_homTo`: the Hom modules are free of finite rank, with
   mutually dual bases;
@@ -236,6 +238,20 @@ theorem hom_ext {X Y : C} {g g' : X ⟶ Y} (h : ∀ i (f : S i ⟶ X), f ≫ g =
   rw [← cancel_epi e.inv]
   exact biproduct.hom_ext' _ _ fun k ↦ by
     simpa using h (f k) (biproduct.ι (fun k ↦ S (f k)) k ≫ e.inv)
+
+/-- The identity of every object is a finite sum of composites `p k ≫ q k` factoring through
+members of the family. -/
+theorem exists_sum_comp_eq_id (X : C) :
+    ∃ (K : Type) (_ : Fintype K) (f : K → ι) (p : ∀ k, X ⟶ S (f k)) (q : ∀ k, S (f k) ⟶ X),
+      ∑ k, p k ≫ q k = 𝟙 X := by
+  obtain ⟨K, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct X
+  refine ⟨K, inferInstance, f, fun k ↦ e.hom ≫ biproduct.π (fun k ↦ S (f k)) k,
+    fun k ↦ biproduct.ι (fun k ↦ S (f k)) k ≫ e.inv, ?_⟩
+  calc ∑ k, (e.hom ≫ biproduct.π (fun k ↦ S (f k)) k) ≫ biproduct.ι (fun k ↦ S (f k)) k ≫ e.inv
+      = e.hom ≫ (∑ k, biproduct.π (fun k ↦ S (f k)) k ≫ biproduct.ι (fun k ↦ S (f k)) k) ≫
+          e.inv := by
+        simp only [Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc]
+    _ = 𝟙 X := by rw [biproduct.total, Category.id_comp, e.hom_inv_id]
 
 /-- The summands isomorphic to `S i` in a decomposition of `X`: morphisms `u k : S i ⟶ X` and
 `v k : X ⟶ S i` with `u k ≫ v l = δ k l • 𝟙`, such that `∑ k, v k ≫ u k` acts as the identity on

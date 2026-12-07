@@ -54,8 +54,8 @@ modules, so is every module of natural transformations between multilinear funct
 * `TauCeti.IsSplitSimpleFamily.map_comp_eq_comp_map`: every family of morphisms at the tuples of
   members is natural with respect to the morphisms between them;
 * `TauCeti.IsSplitSimpleFamily.natTransEquiv`: restriction of natural transformations to the
-  tuples of members, as an `R`-linear equivalence, with `natTransEquiv_apply` and
-  `natTransEquiv_symm_apply_app`;
+  tuples of members, as an `R`-linear equivalence, with `natTransEquiv_apply`,
+  `natTransEquiv_symm_apply_app_self` and `natTransEquiv_symm_apply_app`;
 * `TauCeti.IsSplitSimpleFamily.finite_natTrans`: finiteness of the module of natural
   transformations.
 
@@ -103,9 +103,9 @@ theorem map_comp_eq_comp_map [Finite J] (hS : ∀ j, IsSplitSimpleFamily R (S j)
       by_contra! h
       exact hst (funext h)
     have h0 : g j = 0 := (hS j).homOrthogonal.eq_zero hj (g j)
-    have hΦ := (Φ.mapMultilinear R _ _).map_coord_zero j h0
-    have hΨ := (Ψ.mapMultilinear R _ _).map_coord_zero j h0
-    rw [Functor.mapMultilinear_apply] at hΦ hΨ
+    have hΦ := (Φ.mapMultilinearMap R _ _).map_coord_zero j h0
+    have hΨ := (Ψ.mapMultilinearMap R _ _).map_coord_zero j h0
+    rw [Functor.mapMultilinearMap_apply] at hΦ hΨ
     rw [hΦ, hΨ, zero_comp, comp_zero]
 
 /-! ### Decompositions of the identity through members -/
@@ -128,18 +128,12 @@ private structure Decomp {C : Type u₁} [Category.{v₁} C] [Preadditive C] {ι
 
 attribute [instance] Decomp.fintype
 
-/-- A biproduct decomposition into members gives a decomposition of the identity. -/
+/-- A split simple family gives a decomposition of the identity of every object. -/
 private theorem nonempty_decomp {C : Type u₁} [Category.{v₁} C] [Preadditive C]
     [Linear R C] [HasFiniteBiproducts C] {ι : Type*} {S : ι → C} (hS : IsSplitSimpleFamily R S)
-    (X : C) : Nonempty (Decomp.{0} S X) := by
-  obtain ⟨K, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct X
-  refine ⟨⟨K, f, fun k ↦ e.hom ≫ biproduct.π (fun k ↦ S (f k)) k,
-    fun k ↦ biproduct.ι (fun k ↦ S (f k)) k ≫ e.inv, ?_⟩⟩
-  calc ∑ k, (e.hom ≫ biproduct.π (fun k ↦ S (f k)) k) ≫ biproduct.ι (fun k ↦ S (f k)) k ≫ e.inv
-      = e.hom ≫ (∑ k, biproduct.π (fun k ↦ S (f k)) k ≫ biproduct.ι (fun k ↦ S (f k)) k) ≫
-          e.inv := by
-        simp only [Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc]
-    _ = 𝟙 X := by rw [biproduct.total, Category.id_comp, e.hom_inv_id]
+    (X : C) : Nonempty (Decomp.{0} S X) :=
+  let ⟨K, _, f, p, q, hpq⟩ := hS.exists_sum_comp_eq_id X
+  ⟨⟨K, f, p, q, hpq⟩⟩
 
 /-- The trivial decomposition of the identity of a member. -/
 private abbrev Decomp.self {C : Type u₁} [Category.{v₁} C] [Preadditive C] {ι : Type*}
@@ -164,11 +158,9 @@ private theorem map_eq_sum_left {X Z : ∀ j, C j} (d : ∀ j, Decomp.{w'} (S j)
       Φ.map (fun j ↦ (d j).p (m j)) ≫ Φ.map (fun j ↦ (d j).q (m j) ≫ h j) := by
   have hh : h = fun j ↦ ∑ k, (d j).p k ≫ (d j).q k ≫ h j := funext fun j ↦ by
     simp_rw [← Category.assoc, ← Preadditive.sum_comp, (d j).sum_p_comp_q, Category.id_comp]
-  conv_lhs => rw [hh, ← Functor.mapMultilinear_apply R, MultilinearMap.map_sum]
+  conv_lhs => rw [hh, ← Functor.mapMultilinearMap_apply R, MultilinearMap.map_sum]
   exact Finset.sum_congr rfl fun m _ ↦
-    (Φ.mapMultilinear_apply R _ _ _).trans
-      (Φ.map_comp (Y := fun j ↦ S j ((d j).index (m j))) (fun j ↦ (d j).p (m j))
-        fun j ↦ (d j).q (m j) ≫ h j)
+    (Φ.mapMultilinearMap_apply R _ _ _).trans (Φ.map_pi_comp _ _)
 
 omit [∀ j, HasFiniteBiproducts (C j)] in
 /-- Through decompositions `d` of the entries of `Y`, `Ψ.map h` for `h : Z ⟶ Y` is the sum over
@@ -179,11 +171,9 @@ private theorem map_eq_sum_right {Y Z : ∀ j, C j} (d : ∀ j, Decomp.{w'} (S j
       Ψ.map (fun j ↦ h j ≫ (d j).p (m j)) ≫ Ψ.map (fun j ↦ (d j).q (m j)) := by
   have hh : h = fun j ↦ ∑ k, (h j ≫ (d j).p k) ≫ (d j).q k := funext fun j ↦ by
     simp_rw [Category.assoc, ← Preadditive.comp_sum, (d j).sum_p_comp_q, Category.comp_id]
-  conv_lhs => rw [hh, ← Functor.mapMultilinear_apply R, MultilinearMap.map_sum]
+  conv_lhs => rw [hh, ← Functor.mapMultilinearMap_apply R, MultilinearMap.map_sum]
   exact Finset.sum_congr rfl fun m _ ↦
-    (Ψ.mapMultilinear_apply R _ _ _).trans
-      (Ψ.map_comp (Y := fun j ↦ S j ((d j).index (m j))) (fun j ↦ h j ≫ (d j).p (m j))
-        fun j ↦ (d j).q (m j))
+    (Ψ.mapMultilinearMap_apply R _ _ _).trans (Ψ.map_pi_comp _ _)
 
 end Expansion
 
@@ -233,9 +223,7 @@ private theorem extendApp_self
     (η : ∀ s : ∀ j, ι j, Φ.obj (fun j ↦ S j (s j)) ⟶ Ψ.obj (fun j ↦ S j (s j))) (s : ∀ j, ι j) :
     extendApp Φ Ψ η (fun j ↦ Decomp.self (S j) (s j)) = η s := by
   rw [extendApp, Fintype.sum_unique]
-  -- The tuples of identities are the identity of the tuple `fun j ↦ S j (s j)`.
-  exact (congrArg (· ≫ _) (Φ.map_id _)).trans
-    ((Category.id_comp _).trans ((congrArg (_ ≫ ·) (Ψ.map_id _)).trans (Category.comp_id _)))
+  simp only [Decomp.self, Functor.map_pi_id, Category.id_comp, Category.comp_id]
 
 /-- The extension does not depend on the decompositions. -/
 private theorem extendApp_eq (hS : ∀ j, IsSplitSimpleFamily R (S j))
@@ -262,8 +250,7 @@ private theorem extendApp_app (α : Φ ⟶ Ψ) {X : ∀ j, C j} (d : ∀ j, Deco
         rw [extendApp, Preadditive.comp_sum]
         exact Finset.sum_congr rfl fun m _ ↦ by rw [← α.naturality_assoc]
     _ = α.app X := by
-        rw [← h]
-        exact (congrArg (_ ≫ ·) (Ψ.map_id X)).trans (Category.comp_id _)
+        rw [← h, Functor.map_pi_id, Category.comp_id]
 
 end
 
@@ -272,52 +259,83 @@ private def chosenDecomp (hS : ∀ j, IsSplitSimpleFamily R (S j)) (X : ∀ j, C
     ∀ j, Decomp.{0} (S j) (X j) :=
   fun j ↦ (nonempty_decomp (hS j) (X j)).some
 
-/-- The natural transformation extending a family `η` at the tuples of members. -/
-private def extend (hS : ∀ j, IsSplitSimpleFamily R (S j))
-    (η : ∀ s : ∀ j, ι j, Φ.obj (fun j ↦ S j (s j)) ⟶ Ψ.obj (fun j ↦ S j (s j))) : Φ ⟶ Ψ where
-  app X := extendApp Φ Ψ η (chosenDecomp hS X)
-  naturality _ _ f := map_comp_extendApp hS η _ _ f
+end Extension
+
+/-- The natural transformation extending a family `η` at the tuples of members, through chosen
+decompositions and with a chosen `Fintype` structure on the finite index type `J`. -/
+private def extend [Finite J] (hS : ∀ j, IsSplitSimpleFamily R (S j))
+    (η : ∀ s : ∀ j, ι j, Φ.obj (fun j ↦ S j (s j)) ⟶ Ψ.obj (fun j ↦ S j (s j))) : Φ ⟶ Ψ :=
+  letI := Fintype.ofFinite J
+  letI := Classical.decEq J
+  { app X := extendApp Φ Ψ η (chosenDecomp hS X)
+    naturality _ _ f := map_comp_extendApp hS η _ _ f }
+
+/-- The component of the extension at `X` may be computed through any decompositions of the
+entries of `X` and any `Fintype` structure on `J`. -/
+private theorem extend_app [Finite J] [Fintype J] [DecidableEq J]
+    (hS : ∀ j, IsSplitSimpleFamily R (S j))
+    (η : ∀ s : ∀ j, ι j, Φ.obj (fun j ↦ S j (s j)) ⟶ Ψ.obj (fun j ↦ S j (s j)))
+    {X : ∀ j, C j} (d : ∀ j, Decomp.{w'} (S j) (X j)) :
+    (extend hS η).app X = extendApp Φ Ψ η d := by
+  obtain rfl := Subsingleton.elim ‹Fintype J› (Fintype.ofFinite J)
+  obtain rfl := Subsingleton.elim ‹DecidableEq J› (Classical.decEq J)
+  exact letI := Fintype.ofFinite J
+    letI := Classical.decEq J
+    extendApp_eq hS η _ d
 
 variable (Φ Ψ) in
 /-- **Natural transformations on split semisimple products.** For `R`-multilinear functors
 `Φ Ψ : (∀ j, C j) ⥤ D` and split simple families `S j` of the categories `C j`, restricting a
 natural transformation to the tuples of members is an `R`-linear equivalence onto the product,
 over all tuples `s` of indices, of the morphism modules `Φ (S s) ⟶ Ψ (S s)`. -/
-def natTransEquiv (hS : ∀ j, IsSplitSimpleFamily R (S j)) :
+def natTransEquiv [Finite J] (hS : ∀ j, IsSplitSimpleFamily R (S j)) :
     (Φ ⟶ Ψ) ≃ₗ[R] ∀ s : ∀ j, ι j, Φ.obj (fun j ↦ S j (s j)) ⟶ Ψ.obj (fun j ↦ S j (s j)) where
   toFun α s := α.app (fun j ↦ S j (s j))
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun η := extend hS η
-  left_inv α := NatTrans.ext (funext fun X ↦ extendApp_app R α (chosenDecomp hS X))
-  right_inv η := funext fun s ↦ (extendApp_eq hS η _ _).trans (extendApp_self η s)
+  left_inv α := by
+    classical
+    have := Fintype.ofFinite J
+    exact NatTrans.ext (funext fun X ↦
+      (extend_app hS _ (chosenDecomp hS X)).trans (extendApp_app R α (chosenDecomp hS X)))
+  right_inv η := by
+    classical
+    have := Fintype.ofFinite J
+    exact funext fun s ↦
+      (extend_app hS η fun j ↦ Decomp.self (S j) (s j)).trans (extendApp_self η s)
 
 @[simp]
-theorem natTransEquiv_apply (hS : ∀ j, IsSplitSimpleFamily R (S j)) (α : Φ ⟶ Ψ)
+theorem natTransEquiv_apply [Finite J] (hS : ∀ j, IsSplitSimpleFamily R (S j)) (α : Φ ⟶ Ψ)
     (s : ∀ j, ι j) : natTransEquiv Φ Ψ hS α s = α.app (fun j ↦ S j (s j)) :=
   (rfl)
 
 /-- The natural transformation with prescribed components `η` at the tuples of members has
+component `η s` at the tuple of members indexed by `s`. -/
+@[simp]
+theorem natTransEquiv_symm_apply_app_self [Finite J] (hS : ∀ j, IsSplitSimpleFamily R (S j))
+    (η : ∀ s : ∀ j, ι j, Φ.obj (fun j ↦ S j (s j)) ⟶ Ψ.obj (fun j ↦ S j (s j)))
+    (s : ∀ j, ι j) : ((natTransEquiv Φ Ψ hS).symm η).app (fun j ↦ S j (s j)) = η s :=
+  congrFun ((natTransEquiv Φ Ψ hS).apply_symm_apply η) s
+
+/-- The natural transformation with prescribed components `η` at the tuples of members has
 component `∑ₘ Φ.map (pⱼ (mⱼ))ⱼ ≫ η (fⱼ (mⱼ))ⱼ ≫ Ψ.map (qⱼ (mⱼ))ⱼ` at `X`, for any decompositions
 `∑ₖ pⱼ k ≫ qⱼ k = 𝟙 (X j)` of the identities of the entries through members. -/
-theorem natTransEquiv_symm_apply_app (hS : ∀ j, IsSplitSimpleFamily R (S j))
+theorem natTransEquiv_symm_apply_app [Fintype J] [DecidableEq J]
+    (hS : ∀ j, IsSplitSimpleFamily R (S j))
     (η : ∀ s : ∀ j, ι j, Φ.obj (fun j ↦ S j (s j)) ⟶ Ψ.obj (fun j ↦ S j (s j)))
     {X : ∀ j, C j} {K : J → Type*} [∀ j, Fintype (K j)] (f : ∀ j, K j → ι j)
     (p : ∀ j k, X j ⟶ S j (f j k)) (q : ∀ j k, S j (f j k) ⟶ X j)
     (hpq : ∀ j, ∑ k, p j k ≫ q j k = 𝟙 (X j)) :
     ((natTransEquiv Φ Ψ hS).symm η).app X = ∑ m : ∀ j, K j,
       Φ.map (fun j ↦ p j (m j)) ≫ η (fun j ↦ f j (m j)) ≫ Ψ.map (fun j ↦ q j (m j)) :=
-  extendApp_eq hS η (chosenDecomp hS X) fun j ↦ ⟨K j, f j, p j, q j, hpq j⟩
-
-end Extension
+  extend_app hS η fun j ↦ ⟨K j, f j, p j, q j, hpq j⟩
 
 variable (Φ Ψ) in
 /-- When the split simple families are finite and the morphism modules of `D` are finite, the
 module of natural transformations between `R`-multilinear functors is finite. -/
 theorem finite_natTrans [Finite J] (hS : ∀ j, IsSplitSimpleFamily R (S j))
-    [∀ j, Finite (ι j)] [∀ X Y : D, Module.Finite R (X ⟶ Y)] : Module.Finite R (Φ ⟶ Ψ) := by
-  classical
-  have := Fintype.ofFinite J
-  exact Module.Finite.equiv (natTransEquiv Φ Ψ hS).symm
+    [∀ j, Finite (ι j)] [∀ X Y : D, Module.Finite R (X ⟶ Y)] : Module.Finite R (Φ ⟶ Ψ) :=
+  Module.Finite.equiv (natTransEquiv Φ Ψ hS).symm
 
 end TauCeti.IsSplitSimpleFamily

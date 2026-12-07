@@ -285,21 +285,20 @@ instance multilinear_tensorPow [F.Additive] [F.Linear R] (n : ℕ) :
     -- changes only the tensor power of the remaining entries, where `ih` applies.
     -- Both laws hold for any decidable equality on `Fin (n + 1)`; replace it by the canonical one,
     -- which `Fin.tail_update_succ` is stated with.
-    constructor
-    · intro inst X Y f j g h
-      obtain rfl := Subsingleton.elim inst (instDecidableEqFin (n + 1))
+    have hk {X Y : Fin (n + 1) → C} (f : ∀ j, X j ⟶ Y j) (k : Fin n) (x : X k.succ ⟶ Y k.succ) :
+        (fun j : Fin n ↦ Function.update f k.succ x j.succ) =
+          Function.update (fun j ↦ f j.succ) k x :=
+      Fin.tail_update_succ f k x
+    constructor <;> intro inst <;> obtain rfl := Subsingleton.elim inst (instDecidableEqFin (n + 1))
+    · intro X Y f j g h
       cases j using Fin.cases with
       | zero =>
         simp only [tensorPow_succ_map, Function.update_self, F.map_add,
           MonoidalPreadditive.add_tensor, Function.update_of_ne (Fin.succ_ne_zero _)]
       | succ k =>
         simp only [tensorPow_succ_map, Function.update_of_ne (Fin.succ_ne_zero k).symm]
-        have hk (x : X k.succ ⟶ Y k.succ) : (fun j : Fin n ↦ Function.update f k.succ x j.succ) =
-            Function.update (fun j ↦ f j.succ) k x :=
-          Fin.tail_update_succ f k x
         rw [hk, hk, hk, ih.map_update_add, MonoidalPreadditive.tensor_add]
-    · intro inst X Y f j r g
-      obtain rfl := Subsingleton.elim inst (instDecidableEqFin (n + 1))
+    · intro X Y f j r g
       cases j using Fin.cases with
       | zero =>
         simp only [tensorPow_succ_map, Function.update_self, F.map_smul,
@@ -307,9 +306,6 @@ instance multilinear_tensorPow [F.Additive] [F.Linear R] (n : ℕ) :
           MonoidalLinear.smul_whiskerRight, Linear.smul_comp]
       | succ k =>
         simp only [tensorPow_succ_map, Function.update_of_ne (Fin.succ_ne_zero k).symm]
-        have hk (x : X k.succ ⟶ Y k.succ) : (fun j : Fin n ↦ Function.update f k.succ x j.succ) =
-            Function.update (fun j ↦ f j.succ) k x :=
-          Fin.tail_update_succ f k x
         rw [hk, hk, ih.map_update_smul, tensorHom_def, tensorHom_def,
           MonoidalLinear.whiskerLeft_smul, Linear.comp_smul]
 
