@@ -68,7 +68,10 @@ stabilizer `Z_G(X) = {g | Ad_g X = X}` of `X ∈ t` from the roots that vanish a
   The same holds for a decomposition of the tangent Lie algebra `GroupLieAlgebra I G` over the image
   of `Lie(T)` (`stabilizer_adjointRepresentation_eq_iff`), and then, for an `Ad`-invariant
   separating form `B`, the coadjoint stabilizer of the covector `B X` is `T` exactly when `X` is
-  regular (`stabilizer_coadjointRepresentation_apply_eq_iff`). For a maximal torus, if the
+  regular (`stabilizer_coadjointRepresentation_apply_eq_iff`). More generally the stabilizers of
+  `X, Y ∈ t` in the tangent Lie algebra, and those of the covectors `B X` and `B Y`, compare by the
+  roots vanishing at `X` and `Y` (`stabilizer_adjointRepresentation_le_iff`,
+  `stabilizer_coadjointRepresentation_apply_le_iff`). For a maximal torus, if the
   covectors `B p` and `B q` of `p, q ∈ t` lie in one coadjoint orbit and `q` is regular, then so is
   `p`, since the stabilizer of `B p` contains `T` and is conjugate to `T`
   (`apply_ne_zero_of_orbitRel_coadjointRepresentation`).
@@ -98,6 +101,9 @@ starting with `IsRootPlane.` are in the namespace `TauCeti`.
   the stabilizer of `X` is the torus exactly when `X` is regular.
 * `stabilizer_coadjointRepresentation_apply_eq_iff`: the coadjoint stabilizer of `B X` is the torus
   exactly when `X` is regular.
+* `stabilizer_adjointRepresentation_le_iff`, `stabilizer_coadjointRepresentation_apply_le_iff`: the
+  same comparison of stabilizers by vanishing roots in the tangent Lie algebra and for the
+  covectors `B X`.
 * `apply_ne_zero_of_orbitRel_coadjointRepresentation`: for a maximal torus, regularity is constant
   on the points of `t` whose covectors lie in one coadjoint orbit.
 * `le_stabilizer_coadjointRepresentation_of_mem_dualAnnihilator`: the torus fixes the covectors
@@ -412,6 +418,65 @@ theorem stabilizer_coadjointRepresentation_apply_eq_iff [CompactSpace G] [Connec
   rw [stabilizer_coadjointRepresentation_eq_stabilizer_adjointRepresentation hB hsep]
   exact hD.stabilizer_adjointRepresentation_eq_iff hT ht
     (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep hα hV X
+
+/-- **Comparing the stabilizers of points of the tangent Lie algebra.** For a compact connected Lie
+group, decompose the tangent Lie algebra `GroupLieAlgebra I G` into `t` and nonzero root planes,
+for a separating invariant form. Then for `X, Y ∈ t`, `Z_G(X) ≤ Z_G(Y)` exactly when every root
+vanishing at `X` vanishes at `Y`. This is `stabilizer_continuousAdjointRepresentation_le_iff`,
+transported along evaluation at the identity. -/
+theorem stabilizer_adjointRepresentation_le_iff [CompactSpace G] [ConnectedSpace G]
+    {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)} {t : Submodule ℝ (GroupLieAlgebra I G)}
+    {α : ι → Dual ℝ t} {V : ι → Submodule ℝ (GroupLieAlgebra I G)}
+    {J : (i : ι) → Module.End ℝ (V i)} (hD : IsRootPlaneDecomposition B t α V J)
+    (hB : B.lieInvariant (GroupLieAlgebra I G)) (hsep : B.SeparatingLeft) (hV : ∀ i, V i ≠ ⊥)
+    (X Y : t) :
+    (adjointRepresentation ℝ I G).stabilizer (X : GroupLieAlgebra I G) ≤
+        (adjointRepresentation ℝ I G).stabilizer (Y : GroupLieAlgebra I G) ↔
+      ∀ i, α i X = 0 → α i Y = 0 := by
+  set e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint
+  -- Pull the decomposition back to the left-invariant derivations along `e`.
+  set B' : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G) :=
+    B.compl₁₂ e.toLinearMap e.toLinearMap
+  have hD' := hD.map e.symm (B' := B') fun x y ↦ by simp [B']
+  have hsep' : B'.SeparatingLeft := fun x hx ↦ e.injective <| by
+    rw [map_zero]
+    exact hsep _ fun y ↦ by simpa [B'] using hx (e.symm y)
+  set X' := e.symm.toLinearEquiv.submoduleMap t X
+  set Y' := e.symm.toLinearEquiv.submoduleMap t Y
+  have hX' : (X' : LeftInvariantDerivation I G) = e.symm X :=
+    LinearEquiv.submoduleMap_apply _ _ _
+  have hY' : (Y' : LeftInvariantDerivation I G) = e.symm Y :=
+    LinearEquiv.submoduleMap_apply _ _ _
+  have key := hD'.stabilizer_continuousAdjointRepresentation_le_iff (hB.compl₁₂ e.toLieHom)
+    hsep' (fun i ↦ by simpa using hV i) X' Y'
+  -- The evaluation map produced by the stabilizer comparison is `e`, up to the proof that `1` is
+  -- an interior point; `show` states the cancellation with that proof left implicit.
+  rw [stabilizer_continuousAdjointRepresentation_eq_stabilizer_adjointRepresentation,
+    stabilizer_continuousAdjointRepresentation_eq_stabilizer_adjointRepresentation, hX', hY',
+    show leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G) _ (e.symm X) = X from
+      e.apply_symm_apply _,
+    show leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G) _ (e.symm Y) = Y from
+      e.apply_symm_apply _] at key
+  simpa [X', Y'] using key
+
+/-- **Comparing coadjoint stabilizers of torus covectors.** For a compact connected Lie group,
+decompose the tangent Lie algebra into `t` and nonzero root planes, for a separating
+`Ad`-invariant form `B`. Then for `X, Y ∈ t` the coadjoint stabilizer of `B X` lies in that of
+`B Y` exactly when every root vanishing at `X` vanishes at `Y`. -/
+theorem stabilizer_coadjointRepresentation_apply_le_iff [CompactSpace G] [ConnectedSpace G]
+    {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)} {t : Submodule ℝ (GroupLieAlgebra I G)}
+    {α : ι → Dual ℝ t} {V : ι → Submodule ℝ (GroupLieAlgebra I G)}
+    {J : (i : ι) → Module.End ℝ (V i)} (hD : IsRootPlaneDecomposition B t α V J)
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hsep : B.SeparatingLeft) (hV : ∀ i, V i ≠ ⊥) (X Y : t) :
+    (coadjointRepresentation ℝ I G).stabilizer (B X) ≤
+        (coadjointRepresentation ℝ I G).stabilizer (B Y) ↔
+      ∀ i, α i X = 0 → α i Y = 0 := by
+  rw [stabilizer_coadjointRepresentation_eq_stabilizer_adjointRepresentation hB hsep,
+    stabilizer_coadjointRepresentation_eq_stabilizer_adjointRepresentation hB hsep]
+  exact hD.stabilizer_adjointRepresentation_le_iff
+    (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep hV X Y
 
 /-- **Regularity is constant along coadjoint orbits in `t`.** Let `T` be a maximal torus of a
 compact connected Lie group, and decompose the tangent Lie algebra into the image `t` of `Lie(T)`

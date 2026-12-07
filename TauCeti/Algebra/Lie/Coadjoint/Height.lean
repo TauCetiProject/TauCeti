@@ -66,9 +66,18 @@ of `B p`, `p ∈ t`, on the sum of the root planes: it is `Σ α_i(p) B(J_i u_i,
 `Σ v_i` (`TauCeti.IsRootPlaneDecomposition.apply_lie_sum_sum`), it pairs `t` with the planes to
 zero (`TauCeti.IsRootPlaneDecomposition.apply_lie_eq_zero_of_mem_iSup`), and it is nondegenerate on
 the planes when `p` is regular, `α_i(p) ≠ 0` for every `i`
-(`TauCeti.IsRootPlaneDecomposition.eq_zero_of_forall_apply_lie_eq_zero`). This is the linear
-algebra of the symplectic cross-section of a Hamiltonian action, in
-`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Basic`.
+(`TauCeti.IsRootPlaneDecomposition.eq_zero_of_forall_apply_lie_eq_zero`). More generally it is
+nondegenerate on the sum of the planes `E_i`, `i ∈ s`, whenever `α_i(p) ≠ 0` for `i ∈ s`
+(`TauCeti.IsRootPlaneDecomposition.eq_zero_of_forall_apply_lie_eq_zero_of_mem_biSup`). For an
+arbitrary `p ∈ t`, possibly on a wall of a Weyl chamber, the planes moved by `p` span the image of
+`ad p`, `⁅p, L⁆ = ⨆ {E_i | α_i(p) ≠ 0}`
+(`TauCeti.IsRootPlaneDecomposition.range_ad_eq_biSup`), the tangent space of the orbit of `p`.
+The covectors `B q`, `q ∈ t`, vanish on every sum of planes of nonzero roots
+(`TauCeti.IsRootPlaneDecomposition.apply_mem_dualAnnihilator_biSup`), and the centralizer of `p`
+preserves it (`TauCeti.IsRootPlaneDecomposition.lie_mem_biSup_of_lie_eq_zero`). This is the linear
+algebra of the symplectic cross-sections of a Hamiltonian action, in
+`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Basic` and
+`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Wall`.
 
 The decomposition of `so(3)` into a line and its orthogonal plane is worked out in
 `TauCeti.Algebra.Lie.Orthogonal.CrossProduct.RootPlane`. The descent of the Hessian to the
@@ -101,6 +110,14 @@ tangent model `L ⧸ L_ν` of the orbit, and the dimension of the orbit, are in
 * `TauCeti.IsRootPlaneDecomposition.apply_lie_sum_sum`,
   `TauCeti.IsRootPlaneDecomposition.eq_zero_of_forall_apply_lie_eq_zero`: the Kirillov form of a
   torus point on the root planes, nondegenerate when the point is regular.
+* `TauCeti.IsRootPlaneDecomposition.eq_zero_of_forall_apply_lie_eq_zero_of_mem_biSup`: the Kirillov
+  form of a torus point is nondegenerate on the planes of the roots not vanishing at it.
+* `TauCeti.IsRootPlaneDecomposition.range_ad_eq_biSup`: the image of `ad p` is the sum of the
+  planes of the roots not vanishing at `p`.
+* `TauCeti.IsRootPlaneDecomposition.lie_mem_biSup_of_lie_eq_zero`: the centralizer of `p`
+  preserves that sum.
+* `TauCeti.IsRootPlaneDecomposition.apply_mem_dualAnnihilator_biSup`: the covectors of `t` vanish
+  on every sum of planes of nonzero roots.
 * `TauCeti.IsRootPlaneDecomposition.apply_mem_dualAnnihilator`,
   `TauCeti.IsRootPlaneDecomposition.exists_eq_of_mem_dualAnnihilator`,
   `TauCeti.IsRootPlaneDecomposition.mem_dualAnnihilator_iff`: with nonzero roots and a separating
@@ -400,15 +417,24 @@ private theorem heightHessian_apply_add_sum [Fintype ι] (hD : IsRootPlaneDecomp
   rw [LinearMap.BilinForm.heightHessian_apply, add_lie, hD.lie_eq_zero hH X.property, zero_add]
   simp [sum_lie, hD.apply_lie_lie_of_mem p X a.property (b _).property]
 
+/-- **The covectors of `t` vanish on the planes of nonzero roots.** In a root-plane decomposition,
+for an invariant form `B` and a set `s` of indices whose roots are nonzero, the covector `B p` of
+every point `p ∈ t` vanishes on `⨆ i ∈ s, E_i`. -/
+theorem apply_mem_dualAnnihilator_biSup [NoZeroDivisors R]
+    (hD : IsRootPlaneDecomposition B t α E J) (hB : B.lieInvariant L) {s : Set ι}
+    (hs : ∀ i ∈ s, α i ≠ 0) (p : t) : B p ∈ (⨆ i ∈ s, E i).dualAnnihilator := by
+  refine (Submodule.mem_dualAnnihilator _).2 fun w hw ↦ LinearMap.mem_ker.1 <|
+    (iSup₂_le fun i hi v hv ↦ ?_ : (⨆ i ∈ s, E i) ≤ LinearMap.ker (B p)) hw
+  exact LinearMap.mem_ker.2 <| (hD.isRootPlane i).apply_eq_zero_of_forall_lie_eq_zero hB (hs i hi)
+    (fun H' ↦ hD.lie_eq_zero H'.property p.property) ⟨v, hv⟩
+
 /-- **The covectors of `t` vanish on the root planes.** In a root-plane decomposition
 `L = t + Σ E_i` with nonzero roots, for an invariant form `B`, the covector `B p` of every point
 `p ∈ t` vanishes on the sum of the root planes. -/
 theorem apply_mem_dualAnnihilator [NoZeroDivisors R] (hD : IsRootPlaneDecomposition B t α E J)
     (hB : B.lieInvariant L) (hα : ∀ i, α i ≠ 0) (p : t) : B p ∈ (⨆ i, E i).dualAnnihilator := by
-  rw [Submodule.dualAnnihilator_iSup_eq, Submodule.mem_iInf]
-  exact fun i ↦ (Submodule.mem_dualAnnihilator _).mpr fun v hv ↦
-    (hD.isRootPlane i).apply_eq_zero_of_forall_lie_eq_zero hB (hα i)
-      (fun H' ↦ hD.lie_eq_zero H'.property p.property) ⟨v, hv⟩
+  simpa only [Set.mem_univ, iSup_true] using
+    hD.apply_mem_dualAnnihilator_biSup hB (s := Set.univ) (fun i _ ↦ hα i) p
 
 end IsRootPlaneDecomposition
 
@@ -456,6 +482,49 @@ theorem mem_dualAnnihilator_iff [Finite ι] [FiniteDimensional K L]
   ⟨hD.exists_eq_of_mem_dualAnnihilator hB hsep hα, by
     rintro ⟨p, rfl⟩
     exact hD.apply_mem_dualAnnihilator hB hα p⟩
+
+end IsRootPlaneDecomposition
+
+/-! ### The planes moved by a torus point -/
+
+namespace IsRootPlaneDecomposition
+
+variable {K L : Type*} [Field K] [PartialOrder K] [LieRing L] [LieAlgebra K L] {ι : Type*}
+  {B : LinearMap.BilinForm K L} {t : Submodule K L} {α : ι → Dual K t} {E : ι → Submodule K L}
+  {J : ∀ i, Module.End K (E i)}
+
+/-- **The image of `ad p` is the sum of the planes of the roots not vanishing at `p`.** In a
+root-plane decomposition, `⁅p, L⁆ = ⨆ {E_i | α_i(p) ≠ 0}` for `p ∈ t`: the bracket with `p` kills
+`t` and acts on `E_i` by `α_i(p) J_i`, and `J_i` is invertible. -/
+theorem range_ad_eq_biSup [Finite ι] (hD : IsRootPlaneDecomposition B t α E J) (p : t) :
+    LinearMap.range (LieAlgebra.ad K L p) = ⨆ i ∈ {i | α i p ≠ 0}, E i := by
+  have := Fintype.ofFinite ι
+  refine le_antisymm ?_ (iSup₂_le fun i hi v hv ↦ LinearMap.mem_range.2 ?_)
+  · rintro _ ⟨x, rfl⟩
+    obtain ⟨H, hH, a, rfl⟩ := hD.exists_eq_add_sum x
+    rw [LieAlgebra.ad_apply, lie_add, hD.lie_eq_zero p.property hH, zero_add, lie_sum]
+    refine Submodule.sum_mem _ fun i _ ↦ ?_
+    rw [(hD.isRootPlane i).lie_apply p (a i)]
+    by_cases hi : α i p = 0
+    · rw [hi, zero_smul]
+      exact Submodule.zero_mem _
+    · exact Submodule.mem_iSup_of_mem i (Submodule.mem_iSup_of_mem hi
+        (Submodule.smul_mem _ _ (J i (a i)).property))
+  · -- `v = ⁅p, -α_i(p)⁻¹ J_i v⁆`, since `J_i² = -1`.
+    refine ⟨-(α i p)⁻¹ • (J i ⟨v, hv⟩ : L), ?_⟩
+    simp [lie_smul, (hD.isRootPlane i).lie_apply, (hD.isRootPlane i).apply_apply, smul_smul,
+      inv_mul_cancel₀ hi]
+
+/-- **The centralizer of a torus point preserves the planes it moves.** If `Y` commutes with
+`p ∈ t`, then `⁅Y, Z⁆ ∈ ⨆ {E_i | α_i(p) ≠ 0}` for every `Z` in this sum: the sum is the image of
+`ad p` (`TauCeti.IsRootPlaneDecomposition.range_ad_eq_biSup`), and `ad Y` commutes with `ad p`. -/
+theorem lie_mem_biSup_of_lie_eq_zero [Finite ι] (hD : IsRootPlaneDecomposition B t α E J)
+    {p : t} {Y : L} (hY : ⁅(p : L), Y⁆ = 0) {Z : L} (hZ : Z ∈ ⨆ i ∈ {i | α i p ≠ 0}, E i) :
+    ⁅Y, Z⁆ ∈ ⨆ i ∈ {i | α i p ≠ 0}, E i := by
+  rw [← hD.range_ad_eq_biSup p] at hZ ⊢
+  obtain ⟨W, rfl⟩ := LinearMap.mem_range.1 hZ
+  refine LinearMap.mem_range.2 ⟨⁅Y, W⁆, ?_⟩
+  rw [LieAlgebra.ad_apply, LieAlgebra.ad_apply, leibniz_lie, hY, zero_lie, zero_add]
 
 end IsRootPlaneDecomposition
 
@@ -614,27 +683,55 @@ theorem ker_heightHessian_eq_ker_ad_iff [Finite ι] (hD : IsRootPlaneDecompositi
   exact hker.elim hp fun h0 ↦ hv0 (congrArg Subtype.val h0)
 
 omit [Fintype ι] in
-/-- **The Kirillov form of a regular torus point is nondegenerate on the root planes.** For an
-invariant form and `p ∈ t` with `α_i(p) ≠ 0` for every `i`, an element `Z` of the sum of the root
-planes with `B p ⁅Z, Z'⁆ = 0` for every `Z'` there is zero: pairing `Z = Σ u_i` with
-`Σ α_i(p) J_i u_i` gives `Σ α_i(p)² B(u_i, u_i)`, positive unless `Z = 0`. -/
-theorem eq_zero_of_forall_apply_lie_eq_zero [Finite ι] (hD : IsRootPlaneDecomposition B t α E J)
-    (hB : B.lieInvariant L) {p : t} (hp : ∀ i, α i p ≠ 0) {Z : L} (hZ : Z ∈ ⨆ i, E i)
-    (h : ∀ Z' ∈ ⨆ i, E i, B p ⁅Z, Z'⁆ = 0) : Z = 0 := by
+/-- **The Kirillov form of a torus point is nondegenerate on the planes of its nonvanishing
+roots.** For an invariant form, a set `s` of indices and `p ∈ t` with `α_i(p) ≠ 0` for every
+`i ∈ s`, an element `Z` of `⨆ i ∈ s, E_i` with `B p ⁅Z, Z'⁆ = 0` for every `Z'` there is zero:
+pairing `Z = Σ u_i` with `Σ α_i(p) J_i u_i` gives `Σ α_i(p)² B(u_i, u_i)`, positive unless
+`Z = 0`. -/
+theorem eq_zero_of_forall_apply_lie_eq_zero_of_mem_biSup [Finite ι]
+    (hD : IsRootPlaneDecomposition B t α E J) (hB : B.lieInvariant L) {s : Set ι} {p : t}
+    (hp : ∀ i ∈ s, α i p ≠ 0) {Z : L} (hZ : Z ∈ ⨆ i ∈ s, E i)
+    (h : ∀ Z' ∈ ⨆ i ∈ s, E i, B p ⁅Z, Z'⁆ = 0) : Z = 0 := by
   classical
   have := Fintype.ofFinite ι
-  obtain ⟨u, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum (s := Finset.univ) E Z).1
-    (by simpa only [Finset.mem_univ, iSup_true] using hZ)
-  let v : ∀ i, E i := fun i ↦ α i p • J i (u i)
-  have hval := h (∑ i, (v i : L))
-    (Submodule.sum_mem _ fun i _ ↦ Submodule.mem_iSup_of_mem i (v i).property)
-  rw [hD.apply_lie_sum_sum hB] at hval
+  obtain ⟨u, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum (s := Finset.univ)
+    (fun i ↦ ⨆ (_ : i ∈ s), E i) Z).1 (by simpa only [Finset.mem_univ, iSup_true] using hZ)
+  -- Read the components in the planes `E_i`; those with `i ∉ s` vanish.
+  let w : ∀ i, E i := fun i ↦
+    ⟨u i, (show (⨆ (_ : i ∈ s), E i) ≤ E i from iSup_le fun _ ↦ le_rfl) (u i).property⟩
+  have hw (i : ι) (hi : i ∉ s) : w i = 0 :=
+    Subtype.ext ((Submodule.mem_bot K).1
+      ((show (⨆ (_ : i ∈ s), E i) = ⊥ from iSup_neg hi).le (u i).property))
+  let v : ∀ i, E i := fun i ↦ α i p • J i (w i)
+  have hv (i : ι) : (v i : L) ∈ ⨆ i ∈ s, E i := by
+    by_cases hi : i ∈ s
+    · exact Submodule.mem_iSup_of_mem i (Submodule.mem_iSup_of_mem hi (v i).property)
+    · simp [v, hw i hi]
+  have hval := h (∑ i, (v i : L)) (Submodule.sum_mem _ fun i _ ↦ hv i)
+  -- `w i` is `u i` read in `E i`, so the two sums agree by definition.
+  rw [show ∑ i, ((u i : _) : L) = ∑ i, (w i : L) from rfl, hD.apply_lie_sum_sum hB] at hval
   simp only [v, SetLike.val_smul, map_smul, smul_eq_mul, (hD.isRootPlane _).apply_map_map,
     ← mul_assoc, ← pow_two] at hval
   rw [Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦
-    mul_nonneg (sq_nonneg _) (hD.apply_self_nonneg (u i).property)] at hval
-  exact Finset.sum_eq_zero fun i hi ↦ hD.eq_zero_of_apply_self_eq_zero (u i).property <|
-    (mul_eq_zero.1 (hval i hi)).resolve_left (pow_ne_zero 2 (hp i))
+    mul_nonneg (sq_nonneg _) (hD.apply_self_nonneg (w i).property)] at hval
+  refine Finset.sum_eq_zero fun i hi ↦ ?_
+  by_cases his : i ∈ s
+  · exact hD.eq_zero_of_apply_self_eq_zero (w i).property <|
+      (mul_eq_zero.1 (hval i hi)).resolve_left (pow_ne_zero 2 (hp i his))
+  · exact congrArg Subtype.val (hw i his)
+
+omit [Fintype ι] in
+/-- **The Kirillov form of a regular torus point is nondegenerate on the root planes.** For an
+invariant form and `p ∈ t` with `α_i(p) ≠ 0` for every `i`, an element `Z` of the sum of the root
+planes with `B p ⁅Z, Z'⁆ = 0` for every `Z'` there is zero. This is
+`TauCeti.IsRootPlaneDecomposition.eq_zero_of_forall_apply_lie_eq_zero_of_mem_biSup` for the set of
+all indices. -/
+theorem eq_zero_of_forall_apply_lie_eq_zero [Finite ι] (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) {p : t} (hp : ∀ i, α i p ≠ 0) {Z : L} (hZ : Z ∈ ⨆ i, E i)
+    (h : ∀ Z' ∈ ⨆ i, E i, B p ⁅Z, Z'⁆ = 0) : Z = 0 :=
+  hD.eq_zero_of_forall_apply_lie_eq_zero_of_mem_biSup hB (s := Set.univ) (fun i _ ↦ hp i)
+    (by simpa only [Set.mem_univ, iSup_true] using hZ)
+    (by simpa only [Set.mem_univ, iSup_true] using h)
 
 end IsRootPlaneDecomposition
 
