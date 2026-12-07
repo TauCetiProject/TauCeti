@@ -49,8 +49,6 @@ embedding (`TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType`).
 
 ## Main results
 
-* `MulAction.stabilizer_smul_eq_iff_mem_normalizer`: a translate of a point with stabilizer `K`
-  has stabilizer `K` exactly when the translating element normalizes `K`.
 * `SubMulAction.orbitRelQuotientMap_stabilizerEq_injective`: two points of `S_K` in the same
   `G`-orbit lie in the same `N(K)`-orbit.
 * `SubMulAction.preimage_range_orbitRelQuotientMap_stabilizerEq`: the orbits of `S_K / N(K)` are

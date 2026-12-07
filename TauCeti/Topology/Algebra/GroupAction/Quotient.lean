@@ -182,10 +182,8 @@ theorem _root_.SubMulAction.isEmbedding_orbitRelQuotientMap {H : Subgroup G}
     obtain ⟨g, hg⟩ := mem_iUnion.mp hv
     obtain ⟨g₂, hg₂S, hg₂O⟩ := interior_subset hg ⟨(g * g₁)⁻¹, by simp [mul_smul]⟩
     rw [← mul_smul, ← mul_smul] at hg₂S hg₂O
-    have hH := hS _ _ y.property hg₂S
     convert (hOA ⟨_, hg₂S⟩).mp hg₂O using 1
-    exact Quotient.sound (orbitRel_apply.mpr
-      ⟨⟨_, hH⟩⁻¹, Subtype.ext (inv_smul_smul (⟨_, hH⟩ : H) (y : X))⟩)
+    exact Quotient.sound ((orbitRel H S).symm ((S.orbitRel_iff hS).mpr (mem_orbit _ _)))
   · -- A point `y ∈ S` over `A` lies in the interior of `E`, hence in `V`.
     exact fun hy ↦ ⟨y, mem_iUnion.mpr ⟨1, by simpa only [mem_preimage, one_smul] using hE y hy⟩,
       rfl⟩
