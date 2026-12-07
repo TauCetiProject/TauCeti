@@ -49,6 +49,61 @@ noncomputable abbrev ScalarExtensionModelOf (M : (isFiniteProjective τ).FullSub
   (extendScalarsFiniteProjective f hf).core ⊡
     (Functor.fromPUnit (Core.mk M) : Discrete PUnit.{1} ⥤ _)
 
+namespace ScalarExtensionModel
+
+variable {f hf}
+
+/-- A model with the given source, target, and scalar-extension comparison. -/
+-- The source and target must compute to N and M to type the comparison of this model.
+@[expose]
+noncomputable def mk (N : (isFiniteProjective σ).FullSubcategory)
+    (M : (isFiniteProjective τ).FullSubcategory)
+    (e : (extendScalarsFiniteProjective f hf).obj N ≅ M) : ScalarExtensionModel f hf :=
+  ⟨N, M, e⟩
+
+/-- The isomorphism identifying the scalar extension of the source with the target. -/
+def comparison (x : ScalarExtensionModel f hf) :
+    (extendScalarsFiniteProjective f hf).obj x.fst ≅ x.snd :=
+  x.iso
+
+/-- Constructing a model keeps the chosen comparison. -/
+@[simp]
+theorem comparison_mk (N : (isFiniteProjective σ).FullSubcategory)
+    (M : (isFiniteProjective τ).FullSubcategory)
+    (e : (extendScalarsFiniteProjective f hf).obj N ≅ M) :
+    (mk N M e).comparison = e :=
+  (rfl)
+
+/-- The source and target components of a model morphism commute with the comparisons. -/
+@[reassoc (attr := simp)]
+theorem map_fst_comp_comparison {x y : ScalarExtensionModel f hf} (a : x ⟶ y) :
+    (extendScalarsFiniteProjective f hf).map a.fst ≫ y.comparison.hom =
+      x.comparison.hom ≫ a.snd :=
+  a.w
+
+/-- Construct a model morphism from a pair of maps commuting with the comparisons.
+Use `CategoricalPullback.hom_ext` to compare morphisms by these components. -/
+def homMk {x y : ScalarExtensionModel f hf} (a : x.fst ⟶ y.fst) (b : x.snd ⟶ y.snd)
+    (w : (extendScalarsFiniteProjective f hf).map a ≫ y.comparison.hom =
+      x.comparison.hom ≫ b) : x ⟶ y :=
+  ⟨a, b, w⟩
+
+/-- The source component of a model morphism constructed from a pair of maps. -/
+@[simp]
+theorem homMk_fst {x y : ScalarExtensionModel f hf} (a : x.fst ⟶ y.fst) (b : x.snd ⟶ y.snd)
+    (w : (extendScalarsFiniteProjective f hf).map a ≫ y.comparison.hom =
+      x.comparison.hom ≫ b) : (homMk a b w).fst = a :=
+  (rfl)
+
+/-- The target component of a model morphism constructed from a pair of maps. -/
+@[simp]
+theorem homMk_snd {x y : ScalarExtensionModel f hf} (a : x.fst ⟶ y.fst) (b : x.snd ⟶ y.snd)
+    (w : (extendScalarsFiniteProjective f hf).map a ≫ y.comparison.hom =
+      x.comparison.hom ≫ b) : (homMk a b w).snd = b :=
+  (rfl)
+
+end ScalarExtensionModel
+
 namespace ScalarExtensionModelOf
 
 variable {f hf} {M : (isFiniteProjective τ).FullSubcategory}
@@ -73,15 +128,43 @@ theorem comparison_mk (N : (isFiniteProjective σ).FullSubcategory)
     (mk N e : ScalarExtensionModelOf f hf M).comparison = e :=
   (rfl)
 
+/-- The source of a constructed model is the given module, viewed in the core. -/
+@[simp]
+theorem mk_fst (N : (isFiniteProjective σ).FullSubcategory)
+    (e : (extendScalarsFiniteProjective f hf).obj N ≅ M) :
+    (mk N e : ScalarExtensionModelOf f hf M).fst = Core.mk N :=
+  (rfl)
+
+/-- Fixed-target models are determined by their source and comparison. -/
+@[ext]
+theorem ext {x y : ScalarExtensionModelOf f hf M}
+    (hfst : x.fst = y.fst) (hcomparison : HEq x.comparison y.comparison) : x = y := by
+  obtain ⟨N, ⟨⟨⟩⟩, e⟩ := x
+  obtain ⟨N', ⟨⟨⟩⟩, e'⟩ := y
+  dsimp only at hfst
+  subst N'
+  exact congrArg (fun e ↦ (⟨N, ⟨PUnit.unit⟩, e⟩ : ScalarExtensionModelOf f hf M))
+    (Iso.ext (CoreHom.ext (eq_of_heq hcomparison)))
+
+private theorem w_iff {x y : ScalarExtensionModelOf f hf M} (a : x.fst ⟶ y.fst)
+    (b : x.snd ⟶ y.snd) :
+    ((extendScalarsFiniteProjective f hf).core.map a ≫ y.iso.hom =
+      x.iso.hom ≫ (Functor.fromPUnit (Core.mk M)).map b) ↔
+      (extendScalarsFiniteProjective f hf).map a.iso.hom ≫ y.comparison.hom =
+        x.comparison.hom := by
+  rw [← (Core.inclusion _).map_injective.eq_iff]
+  simp only [Core.inclusion_map, coreCategory_comp_iso, Iso.trans_hom, Functor.core_map_iso_hom,
+    Functor.const_obj_map, coreCategory_id_iso, Iso.refl_hom, comparison]
+  -- The terminal functor's target object is definitionally M, independently of x.snd.
+  change (_ = x.comparison.hom ≫ 𝟙 M) ↔ (_ = x.comparison.hom)
+  rw [Category.comp_id]
+
 /-- A morphism of models lies over the identity of the target. -/
 @[reassoc (attr := simp)]
 theorem map_hom_comp_comparison {x y : ScalarExtensionModelOf f hf M} (a : x ⟶ y) :
     (extendScalarsFiniteProjective f hf).map a.fst.iso.hom ≫ y.comparison.hom =
-      x.comparison.hom := by
-  have hw : (extendScalarsFiniteProjective f hf).core.map a.fst ≫ y.iso.hom =
-      x.iso.hom :=
-    a.w.trans (Category.comp_id _)
-  exact ((Core.inclusion _).map_comp _ _).symm.trans (congrArg ((Core.inclusion _).map) hw)
+      x.comparison.hom :=
+  (w_iff a.fst a.snd).mp a.w
 
 /-- A morphism of fixed-target models is precisely a source isomorphism whose extension
 intertwines their comparisons. -/
@@ -94,8 +177,8 @@ def homEquiv (x y : ScalarExtensionModelOf f hf M) :
   invFun e :=
     { fst := ⟨e.val⟩
       snd := Discrete.eqToHom (Subsingleton.elim _ _)
-      w := Core.hom_ext (by simpa [comparison, Functor.fromPUnit] using e.property) }
-  left_inv a := CategoricalPullback.hom_ext rfl (Subsingleton.elim _ _)
+      w := (w_iff _ _).mpr e.property }
+  left_inv _ := CategoricalPullback.hom_ext rfl (Subsingleton.elim _ _)
   right_inv _ := rfl
 
 /-- The morphism equivalence reads off the source isomorphism. -/
@@ -103,6 +186,16 @@ def homEquiv (x y : ScalarExtensionModelOf f hf M) :
 theorem homEquiv_apply_coe {x y : ScalarExtensionModelOf f hf M} (a : x ⟶ y) :
     (x.homEquiv y a).val = a.fst.iso :=
   (rfl)
+
+/-- The identity model morphism corresponds to the identity source isomorphism. -/
+theorem homEquiv_id (x : ScalarExtensionModelOf f hf M) :
+    (x.homEquiv x (𝟙 x)).val = Iso.refl x.fst.of := by
+  simp only [homEquiv_apply_coe, CategoricalPullback.id_fst, coreCategory_id_iso]
+
+/-- A composite model morphism corresponds to the composite of the source isomorphisms. -/
+theorem homEquiv_comp {x y z : ScalarExtensionModelOf f hf M} (a : x ⟶ y) (b : y ⟶ z) :
+    (x.homEquiv z (a ≫ b)).val = (x.homEquiv y a).val ≪≫ (y.homEquiv z b).val := by
+  simp only [homEquiv_apply_coe, CategoricalPullback.comp_fst, coreCategory_comp_iso]
 
 /-- The map defined by a compatible source isomorphism has that source component. -/
 @[simp]
@@ -113,20 +206,24 @@ theorem homEquiv_symm_apply_fst {x y : ScalarExtensionModelOf f hf M}
   (rfl)
 
 /-- A module is a model of itself along the identity ring map. -/
--- The source computes to N so this model can serve as the right operand of trans.
+-- The source computes to N so this model can serve as the right operand of comp.
 @[expose]
-noncomputable def self (N : (isFiniteProjective σ).FullSubcategory) :
+noncomputable def id (N : (isFiniteProjective σ).FullSubcategory) :
     ScalarExtensionModelOf (σ := σ) (τ := σ) (RingHom.id R) rfl N :=
   mk N ((isFiniteProjective σ).isoMk ((extendScalarsId (σ := σ) rfl).app N.obj))
 
+/-- The source of an identity model is the given module, viewed in the core. -/
+@[simp]
+theorem id_fst (N : (isFiniteProjective σ).FullSubcategory) : (id N).fst = Core.mk N := rfl
+
 /-- The comparison of the identity model is the identity scalar-extension isomorphism. -/
 @[simp]
-theorem comparison_self_hom (N : (isFiniteProjective σ).FullSubcategory) :
-    (self N).comparison.hom.hom = (extendScalarsId (σ := σ) rfl).hom.app N.obj := by
-  simp only [self, comparison_mk]
-  rfl
+theorem comparison_id_hom (N : (isFiniteProjective σ).FullSubcategory) :
+    (id N).comparison.hom.hom = (extendScalarsId (σ := σ) rfl).hom.app N.obj := by
+  simp only [id, comparison_mk, ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom]
+  exact Iso.app_hom (extendScalarsId (σ := σ) rfl) N.obj
 
-section Trans
+section Comp
 
 variable {T : Type u} [CommRing T] {υ : T →+* T}
   {g : S →+* T} {hg : g.comp τ = υ.comp g}
@@ -136,7 +233,7 @@ variable {T : Type u} [CommRing T] {υ : T →+* T}
 The intermediate module is the source of the second model. -/
 -- Expose the source of this model so that it can be used as the target of an earlier model.
 @[expose]
-noncomputable def trans (y : ScalarExtensionModelOf g hg P)
+noncomputable def comp (y : ScalarExtensionModelOf g hg P)
     (x : ScalarExtensionModelOf f hf y.fst.of) :
     ScalarExtensionModelOf (g.comp f) (RingHom.comp_intertwines hf hg) P :=
   let e : (extendScalarsFiniteProjective (g.comp f) (RingHom.comp_intertwines hf hg)).obj
@@ -146,24 +243,33 @@ noncomputable def trans (y : ScalarExtensionModelOf g hg P)
       ((extendScalarsComp f hf g hg (RingHom.comp_intertwines hf hg)).app x.fst.of.obj)
   mk x.fst.of (e ≪≫ (extendScalarsFiniteProjective g hg).mapIso x.comparison ≪≫ y.comparison)
 
-/-- The composite comparison first uses the scalar-extension composition isomorphism. -/
-theorem comparison_trans_hom (y : ScalarExtensionModelOf g hg P)
+/-- The source of a composite model is the source of the first comparison. -/
+@[simp]
+theorem comp_fst (y : ScalarExtensionModelOf g hg P)
     (x : ScalarExtensionModelOf f hf y.fst.of) :
-    (y.trans x).comparison.hom.hom =
+    (y.comp x).fst = x.fst := rfl
+
+/-- The composite comparison first uses the scalar-extension composition isomorphism. -/
+@[simp]
+theorem comparison_comp_hom (y : ScalarExtensionModelOf g hg P)
+    (x : ScalarExtensionModelOf f hf y.fst.of) :
+    (y.comp x).comparison.hom.hom =
       (extendScalarsComp f hf g hg (RingHom.comp_intertwines hf hg)).hom.app x.fst.of.obj ≫
         (extendScalars g hg).map x.comparison.hom.hom ≫ y.comparison.hom.hom := by
-  simp only [trans, comparison_mk, Iso.trans_hom, Functor.mapIso_hom,
-    ObjectProperty.FullSubcategory.comp_hom]
+  simp only [comp, comparison_mk, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
+    ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.isoMk_hom,
+    ObjectProperty.homMk_hom]
+  -- The restricted scalar-extension functor lifts the original map to the full subcategory.
   rfl
 
 /-- Composition with a fixed model transports maps by their source isomorphisms. -/
 -- Expose the object map so the source projection of a mapped arrow has the original endpoints.
 @[expose]
-noncomputable def transFunctor (y : ScalarExtensionModelOf g hg P) :
+noncomputable def compFunctor (y : ScalarExtensionModelOf g hg P) :
     ScalarExtensionModelOf f hf y.fst.of ⥤
       ScalarExtensionModelOf (g.comp f) (RingHom.comp_intertwines hf hg) P where
-  obj := y.trans
-  map {x x'} a := (homEquiv (y.trans x) (y.trans x')).symm ⟨a.fst.iso, by
+  obj := y.comp
+  map {x x'} a := (homEquiv (y.comp x) (y.comp x')).symm ⟨a.fst.iso, by
     apply ObjectProperty.hom_ext
     have h : (extendScalars f hf).map a.fst.iso.hom.hom ≫ x'.comparison.hom.hom =
         x.comparison.hom.hom :=
@@ -171,78 +277,76 @@ noncomputable def transFunctor (y : ScalarExtensionModelOf g hg P) :
     have hn := (extendScalarsComp f hf g hg
       (RingHom.comp_intertwines hf hg)).hom.naturality a.fst.iso.hom.hom
     simp only [Functor.comp_map] at hn
-    simp only [ObjectProperty.FullSubcategory.comp_hom, comparison_trans_hom]
-    refine (Category.assoc ..).symm.trans ((congrArg (· ≫ _) hn).trans ?_)
-    rw [Category.assoc, ← Functor.map_comp_assoc, h]⟩
+    simp only [ObjectProperty.FullSubcategory.comp_hom, comparison_comp_hom]
+    dsimp only [comp_fst]
+    -- Take the underlying map of the restricted functor before applying naturality.
+    change (extendScalars (g.comp f) _).map a.fst.iso.hom.hom ≫
+        (extendScalarsComp f hf g hg _).hom.app x'.fst.of.obj ≫
+          (extendScalars g hg).map x'.comparison.hom.hom ≫ y.comparison.hom.hom = _
+    rw [reassoc_of% hn, ← Functor.map_comp_assoc, h]⟩
   map_id _ := CategoricalPullback.hom_ext
     (homEquiv_symm_apply_fst _) (Subsingleton.elim _ _)
   map_comp _ _ := CategoricalPullback.hom_ext
-    (by simp only [homEquiv_symm_apply_fst, comp_fst]; rfl) (Subsingleton.elim _ _)
+    (by
+      apply CoreHom.ext
+      simp only [homEquiv_symm_apply_fst, CategoricalPullback.comp_fst, coreCategory_comp_iso]
+      -- The composite models have the original sources, so these isomorphisms have the
+      -- same endpoints by the definitional equality in comp_fst.
+      rfl)
+    (Subsingleton.elim _ _)
 
 /-- The object part of composition is the composite of the model comparisons. -/
 @[simp]
-theorem transFunctor_obj (y : ScalarExtensionModelOf g hg P)
+theorem compFunctor_obj (y : ScalarExtensionModelOf g hg P)
     (x : ScalarExtensionModelOf f hf y.fst.of) :
-    (transFunctor y).obj x = y.trans x :=
+    (compFunctor y).obj x = y.comp x :=
   (rfl)
 
 /-- Composition with a fixed model keeps the source isomorphism of each map. -/
 @[simp]
-theorem transFunctor_map_fst (y : ScalarExtensionModelOf g hg P)
+theorem compFunctor_map_fst (y : ScalarExtensionModelOf g hg P)
     {x x' : ScalarExtensionModelOf f hf y.fst.of} (a : x ⟶ x') :
-    ((transFunctor y).map a).fst = a.fst := by
-  simp only [transFunctor, homEquiv_symm_apply_fst]
-  rfl
+    ((compFunctor y).map a).fst = a.fst := by
+  -- The CoreHom constructor rebuilds a.fst from its only field, the source isomorphism.
+  exact homEquiv_symm_apply_fst _
 
-/-- The left unit law for composing model comparisons. -/
-theorem comparison_trans_self_hom (y : ScalarExtensionModelOf f hf M) :
-    (y.trans (self y.fst.of)).comparison.hom.hom = y.comparison.hom.hom := by
-  have hc := congrArg (fun t ↦ t.app y.fst.of.obj) (extendScalars_id_comp f hf)
-  simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.leftUnitor_hom_app,
-    NatTrans.id_app] at hc
-  have hunit := (Category.comp_id _).symm.trans ((Category.assoc _ _ _).trans hc)
-  rw [comparison_trans_hom, comparison_self_hom]
-  exact (Category.assoc ..).symm.trans ((congrArg (· ≫ _) hunit).trans (Category.id_comp _))
+/-- Composing a model with the identity model of its source preserves the comparison. -/
+theorem comparison_comp_id_hom (y : ScalarExtensionModelOf f hf M) :
+    (y.comp (id y.fst.of)).comparison.hom.hom = y.comparison.hom.hom := by
+  refine (comparison_comp_hom y (id y.fst.of)).trans ?_
+  simp only [comparison_id_hom]
+  exact extendScalars_id_comp_app_assoc f hf y.fst.of.obj y.comparison.hom.hom
 
-/-- The right unit law for composing model comparisons. -/
-theorem comparison_self_trans_hom (x : ScalarExtensionModelOf f hf M) :
-    ((self M).trans x).comparison.hom.hom = x.comparison.hom.hom := by
-  have hc := congrArg (fun t ↦ t.app x.fst.of.obj) (extendScalars_comp_id f hf)
-  simp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.rightUnitor_hom_app,
-    NatTrans.id_app] at hc
-  have hunit := (Category.comp_id _).symm.trans ((Category.assoc _ _ _).trans hc)
+/-- Composing the identity model of the target with a model preserves the comparison. -/
+theorem comparison_id_comp_hom (x : ScalarExtensionModelOf f hf M) :
+    ((id M).comp x).comparison.hom.hom = x.comparison.hom.hom := by
   have hn := (extendScalarsId (σ := τ) rfl).hom.naturality x.comparison.hom.hom
-  refine (comparison_trans_hom (self M) x).trans ?_
-  rw [comparison_self_hom]
-  exact (congrArg (_ ≫ ·) hn).trans ((Category.assoc ..).symm.trans
-    ((congrArg (· ≫ _) hunit).trans (Category.id_comp _)))
+  simp only [Functor.id_map] at hn
+  refine (comparison_comp_hom (id M) x).trans ?_
+  simp only [comparison_id_hom]
+  dsimp only [id_fst, Functor.comp_obj, Functor.id_obj]
+  rw [hn]
+  exact extendScalars_comp_id_app_assoc f hf x.fst.of.obj x.comparison.hom.hom
 
 /-- Three successive model comparisons compose associatively. -/
-theorem comparison_trans_assoc_hom {U : Type u} [CommRing U] {ω : U →+* U}
+theorem comparison_comp_assoc_hom {U : Type u} [CommRing U] {ω : U →+* U}
     {k : T →+* U} {hk : k.comp υ = ω.comp k} {Q : (isFiniteProjective ω).FullSubcategory}
     (z : ScalarExtensionModelOf k hk Q) (y : ScalarExtensionModelOf g hg z.fst.of)
     (x : ScalarExtensionModelOf f hf y.fst.of) :
-    (z.trans (y.trans x)).comparison.hom.hom =
-      ((z.trans y).trans x).comparison.hom.hom := by
-  have hc := congrArg (fun t ↦ t.app x.fst.of.obj) (extendScalars_assoc f g k hf hg hk)
-  simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskerLeft_app,
-    Functor.associator_inv_app, Category.comp_id] at hc
+    (z.comp (y.comp x)).comparison.hom.hom =
+      ((z.comp y).comp x).comparison.hom.hom := by
   have hn := (extendScalarsComp g hg k hk (RingHom.comp_intertwines hg hk)).hom.naturality
     x.comparison.hom.hom
   simp only [Functor.comp_map] at hn
-  -- Apply the composition formulas explicitly since their sources involve iterated models.
-  refine (comparison_trans_hom z (y.trans x)).trans
-    ((Eq.trans ?_ (comparison_trans_hom (z.trans y) x).symm))
-  rw [comparison_trans_hom y x, comparison_trans_hom z y]
-  -- Reduce the source projections of the intermediate composite models before rewriting.
-  dsimp only [trans, mk]
-  simp only [Functor.map_comp, Category.assoc]
-  exact ((Category.assoc ..).symm.trans (congrArg (· ≫ _) hc)).trans (by
-    simp only [Category.assoc]
-    exact congrArg (_ ≫ ·) ((Category.assoc ..).symm.trans
-      ((congrArg (· ≫ _) hn.symm).trans (Category.assoc ..))))
+  dsimp only [extendScalarsFiniteProjective, ObjectProperty.lift, Functor.comp_obj,
+    ObjectProperty.ι_obj] at hn
+  refine (comparison_comp_hom z (y.comp x)).trans
+    (Eq.trans ?_ (comparison_comp_hom (z.comp y) x).symm)
+  dsimp only [comp_fst]
+  simp only [comparison_comp_hom, Functor.map_comp, Category.assoc]
+  rw [extendScalars_assoc_app_assoc, ← reassoc_of% hn]
 
-end Trans
+end Comp
 
 end ScalarExtensionModelOf
 
@@ -253,27 +357,6 @@ variable {R' S' : Type u} [CommRing R'] [CommRing S']
   {f hf} {f' : R' →+* S'} {hf' : f'.comp σ' = τ'.comp f'}
   {i : R →+* R'} {j : S →+* S'}
   {hi : i.comp σ = σ'.comp i} {hj : j.comp τ = τ'.comp j}
-
-private theorem extendScalars_eq {k l : R →+* S'}
-    (hk : k.comp σ = τ'.comp k) (hl : l.comp σ = τ'.comp l) (h : k = l) :
-    extendScalars k hk = extendScalars l hl := by
-  subst l
-  rfl
-
-/-- The two iterated scalar extensions of a finite projective module along a commuting square
-are canonically isomorphic. -/
-noncomputable def extendScalarsFiniteProjectiveSquareIso (hsq : f'.comp i = j.comp f) :
-    extendScalarsFiniteProjective i hi ⋙ extendScalarsFiniteProjective f' hf' ≅
-      extendScalarsFiniteProjective f hf ⋙ extendScalarsFiniteProjective j hj := by
-  let c : extendScalars i hi ⋙ extendScalars f' hf' ≅
-      extendScalars f hf ⋙ extendScalars j hj :=
-    (extendScalarsComp i hi f' hf' (RingHom.comp_intertwines hi hf')).symm ≪≫
-      eqToIso (extendScalars_eq (RingHom.comp_intertwines hi hf')
-        (RingHom.comp_intertwines hf hj) hsq) ≪≫
-      extendScalarsComp f hf j hj (RingHom.comp_intertwines hf hj)
-  refine NatIso.ofComponents (fun N ↦ (isFiniteProjective τ').isoMk (c.app N.obj)) ?_
-  intro N N' a
-  exact ObjectProperty.hom_ext _ (c.hom.naturality a.hom)
 
 namespace ScalarExtensionModel
 
@@ -288,16 +371,16 @@ noncomputable def baseChange (hsq : f'.comp i = j.comp f) :
   let F' := extendScalarsFiniteProjective f' hf'
   let e := extendScalarsFiniteProjectiveSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq
   refine (CatCommSqOver.toFunctorToCategoricalPullback F' (𝟭 _) _).obj
-    ⟨π₁ _ _ ⋙ I, π₂ _ _ ⋙ J, NatIso.ofComponents (fun x ↦ e.app x.fst ≪≫ J.mapIso x.iso) ?_⟩
+    ⟨π₁ _ _ ⋙ I, π₂ _ _ ⋙ J,
+      NatIso.ofComponents (fun x ↦ e.app x.fst ≪≫ J.mapIso x.comparison) ?_⟩
   intro x y a
+  -- The naturality square uses the pullback projections on both objects and morphisms.
+  change F'.map (I.map a.fst) ≫ (e.app y.fst ≪≫ J.mapIso y.comparison).hom =
+    (e.app x.fst ≪≫ J.mapIso x.comparison).hom ≫ J.map a.snd
   have hn := e.hom.naturality a.fst
-  have hw : (extendScalarsFiniteProjective f hf).map a.fst ≫ y.iso.hom =
-      x.iso.hom ≫ a.snd := a.w
   simp only [Functor.comp_map] at hn
-  simp only [Functor.comp_map, π₁_map, π₂_map, Functor.id_map]
-  refine (Category.assoc ..).symm.trans ((congrArg (· ≫ _) hn).trans ?_)
-  have hm := (J.map_comp _ _).symm.trans ((congrArg J.map hw).trans (J.map_comp _ _))
-  exact (congrArg (_ ≫ ·) hm).trans (Category.assoc ..).symm
+  simp only [Iso.trans_hom, Iso.app_hom, Functor.mapIso_hom, Category.assoc]
+  rw [reassoc_of% hn, ← J.map_comp, map_fst_comp_comparison, J.map_comp]
 
 end ScalarExtensionModel
 

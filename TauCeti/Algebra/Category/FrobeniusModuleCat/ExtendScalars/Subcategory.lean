@@ -89,4 +89,24 @@ noncomputable instance : (extendScalarsFiniteFree f h).Braided :=
 
 end Subcategories
 
+section Square
+
+variable {R S R' S' : Type u} [CommRing R] [CommRing S] [CommRing R'] [CommRing S']
+  {σ : R →+* R} {τ : S →+* S} {σ' : R' →+* R'} {τ' : S' →+* S'}
+  {f : R →+* S} {hf : f.comp σ = τ.comp f}
+  {f' : R' →+* S'} {hf' : f'.comp σ' = τ'.comp f'}
+  {i : R →+* R'} {hi : i.comp σ = σ'.comp i}
+  {j : S →+* S'} {hj : j.comp τ = τ'.comp j}
+
+/-- The square comparison restricted to finite projective linearized Frobenius modules. -/
+@[simps! hom_app_hom inv_app_hom]
+noncomputable def extendScalarsFiniteProjectiveSquareIso (hsq : f'.comp i = j.comp f) :
+    extendScalarsFiniteProjective i hi ⋙ extendScalarsFiniteProjective f' hf' ≅
+      extendScalarsFiniteProjective f hf ⋙ extendScalarsFiniteProjective j hj :=
+  let e := extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq
+  NatIso.ofComponents (fun M ↦ (isFiniteProjective τ').isoMk (e.app M.obj))
+    (fun a ↦ ObjectProperty.hom_ext _ (e.hom.naturality a.hom))
+
+end Square
+
 end TauCeti.FrobeniusModuleCat
