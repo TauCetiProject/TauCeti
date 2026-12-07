@@ -301,8 +301,6 @@ theorem HasWeakFDerivOn.integral_laplacian_smul_eq_neg_sum_integral [OpensMeasur
     ∫ x, Δ (φ : E → ℝ) x • u x ∂μ =
       -∑ i, ∫ x, fderiv ℝ (φ : E → ℝ) x (b i) • U x (b i) ∂μ := by
   have hφ1 : ContDiff ℝ 1 (fderiv ℝ (φ : E → ℝ)) := φ.contDiff.fderiv_right (by simp)
-  have hline : ∀ y v, lineDeriv ℝ (φ : E → ℝ) y v = fderiv ℝ (φ : E → ℝ) y v := fun y v ↦
-    (φ.contDiff.differentiable (by simp) y).lineDeriv_eq_fderiv
   -- The Laplacian as a sum of iterated directional derivatives over an orthonormal basis.
   have hΔφ : ∀ x, Δ (φ : E → ℝ) x =
       ∑ i, fderiv ℝ (fun y ↦ fderiv ℝ (φ : E → ℝ) y (b i)) x (b i) := fun x ↦
@@ -313,7 +311,8 @@ theorem HasWeakFDerivOn.integral_laplacian_smul_eq_neg_sum_integral [OpensMeasur
     have e := (h.hasWeakLineDerivOn (b i)).integral_lineDeriv_smul_eq_neg_integral_smul
       (TestFunction.lineDerivCLM ℝ (b i) φ)
     rw [TestFunction.coe_lineDerivCLM _ le_top] at e
-    simp_rw [TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv _ le_top, hline] at e
+    simp_rw [TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv _ le_top,
+      TestFunction.lineDeriv_eq_fderiv _ le_top] at e
     exact e
   have hint : ∀ i,
       Integrable (fun x ↦ fderiv ℝ (fun y ↦ fderiv ℝ (φ : E → ℝ) y (b i)) x (b i) • u x) μ := by
@@ -334,14 +333,12 @@ theorem HasWeakFDerivOn.integral_laplacian_smul_eq_neg_integral_apply_gradient
     [OpensMeasurableSpace E] {U : E → E →L[ℝ] F} (h : HasWeakFDerivOn μ Ω u U) (φ : 𝓓(Ω, ℝ)) :
     ∫ x, Δ (φ : E → ℝ) x • u x ∂μ = -∫ x, U x (∇ (φ : E → ℝ) x) ∂μ := by
   set b := stdOrthonormalBasis ℝ E
-  have hline : ∀ y v, lineDeriv ℝ (φ : E → ℝ) y v = fderiv ℝ (φ : E → ℝ) y v := fun y v ↦
-    (φ.contDiff.differentiable (by simp) y).lineDeriv_eq_fderiv
   have hint : ∀ i, Integrable (fun x ↦ fderiv ℝ (φ : E → ℝ) x (b i) • U x (b i)) μ := by
     intro i
     have := TestFunction.integrable_smul (TestFunction.lineDerivCLM ℝ (b i) φ : 𝓓(Ω, ℝ))
       (h.hasWeakLineDerivOn (b i)).locallyIntegrableOn_deriv
     rw [TestFunction.coe_lineDerivCLM _ le_top] at this
-    simpa only [hline] using this
+    simpa only [TestFunction.lineDeriv_eq_fderiv _ le_top] using this
   rw [h.integral_laplacian_smul_eq_neg_sum_integral b φ, ← integral_finsetSum _ fun i _ ↦ hint i]
   congr 1
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
@@ -361,15 +358,13 @@ theorem HasWeakFDerivOn.integral_laplacian_smul_eq_integral_smul_sum [OpensMeasu
     (b : OrthonormalBasis ι ℝ E) {g : ι → E → F}
     (hg : ∀ i, HasWeakLineDerivOn μ Ω (fun x ↦ U x (b i)) (g i) (b i)) (φ : 𝓓(Ω, ℝ)) :
     ∫ x, Δ (φ : E → ℝ) x • u x ∂μ = ∫ x, (φ : E → ℝ) x • ∑ i, g i x ∂μ := by
-  have hline : ∀ y v, lineDeriv ℝ (φ : E → ℝ) y v = fderiv ℝ (φ : E → ℝ) y v := fun y v ↦
-    (φ.contDiff.differentiable (by simp) y).lineDeriv_eq_fderiv
   simp_rw [h.integral_laplacian_smul_eq_neg_sum_integral b φ, Finset.smul_sum]
   rw [integral_finsetSum _ fun i _ ↦
     TestFunction.integrable_smul φ (hg i).locallyIntegrableOn_deriv, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   -- In each direction, `∫ ∂ᵢφ • U (b i) = -∫ φ • g i`.
   have e := (hg i).integral_lineDeriv_smul_eq_neg_integral_smul φ
-  simp only [hline] at e
+  simp only [TestFunction.lineDeriv_eq_fderiv _ le_top] at e
   rw [e, neg_neg]
 
 omit [μ.IsAddHaarMeasure] [BorelSpace E] in

@@ -461,7 +461,7 @@ private theorem continuousOn_energy_rhs (h : IsLerayHopfSolution ν f u₀ a b u
       (h.integrableOn_inner hf) (left_mem_Icc.2 hab)))).sub
     (continuousOn_const.mul
       (TauCeti.intervalIntegral.continuousOn_primitive_interval_of_integrableOn_Ioo
-        (((gradientForm μ).comp_memLp' h.memLp).integrable_apply h.memLp) (left_mem_Icc.2 hab)))
+        h.memLp.integrable_gradientForm_self (left_mem_Icc.2 hab)))
 
 /-- **The energy inequality at every time.** Let `w` be a representative of a Leray–Hopf solution
 that is weakly continuous on `[a, b]` with `w a = u₀`, as given by
@@ -886,7 +886,7 @@ theorem norm_sq_add_two_mul_integral_eq_of_memLp_convectiveFormL (hd : finrank �
   obtain ⟨hD, hD₂, hPf⟩ := h.hasWeakLineDerivOn_gelfandDual_and_memLp hd hf hB
   have hid := hD.norm_sq_sub_norm_sq_eq_of_gelfandDual_add h.memLp hD₂ hPf hw hwu hs ht
   have hD : IntegrableOn (fun r ↦ -(ν * gradientForm volume (u r) (u r))) (Ioo a b) :=
-    ((((gradientForm volume).comp_memLp' h.memLp).integrable_apply h.memLp).const_mul ν).neg
+    (h.memLp.integrable_gradientForm_self.const_mul ν).neg
   have hfw : IntegrableOn (fun r ↦ ⟪f r, (w r : Lp E 2 (volume : Measure E))⟫_ℝ) (Ioo a b) :=
     (innerSL ℝ).integrableOn_of_bilin_of_continuousOn_of_ae_mem hf
       (continuous_subtypeVal.comp_continuousOn hw) isCompact_Icc
@@ -1082,7 +1082,7 @@ theorem norm_sub_sq_le_mul_exp_of_finrank_eq_two (hd : finrank ℝ E = 2) (hν :
   set y : ℝ → ℝ := fun r ↦ ‖wᵤ r - wᵥ r‖ ^ 2
   have hβ : IntegrableOn β (Icc a b) := by
     rw [integrableOn_Icc_iff_integrableOn_Ioo]
-    exact (((gradientForm volume).comp_memLp' hv.memLp).integrable_apply hv.memLp).const_mul _
+    exact hv.memLp.integrable_gradientForm_self.const_mul _
   have hy : ContinuousOn y (Icc a b) := hw.norm.pow 2
   have hβy : IntegrableOn (fun r ↦ β r * y r) (Icc a b) := hβ.mul_continuousOn hy isCompact_Icc
   have hDz : IntegrableOn (fun r ↦ (-(ν • gradientForm volume) (u r - v r) -

@@ -87,7 +87,8 @@ time scales like `λ⁻²` under `u₀ ↦ λ u₀(λ ·)`. The interpolation in
 * `TauCeti.eq_six_of_finrank_eq_three`, `TauCeti.two_div_four_add_finrank_div_eq_one` and
   `TauCeti.WeakDerivStep.memLp_four_sobolevEmbeddingTopL`: in dimension three the Sobolev conjugate
   of `2` is `6`, and the class `L⁴(0, T; L⁶)` of the solutions is the Prodi–Serrin class
-  `2/4 + 3/6 = 1`.
+  `2/4 + 3/6 = 1`. Dimension three lies in the range `2 ≤ d ≤ 4` of the Prodi–Serrin results
+  (`TauCeti.finrank_mem_Icc_of_finrank_eq_three`).
 * `TauCeti.IsNavierStokesMildSolutionAE.ae_mem_solenoidalW1pSubmodule`: solutions with solenoidal
   initial data take values in `H¹_σ`.
 
@@ -454,6 +455,12 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Fact (1 ≤ r
 theorem finrank_lt_of_finrank_eq_three (hE : finrank ℝ E = 3) (hr : r ≠ ∞)
     (hexp : r⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) : (finrank ℝ E : ℝ≥0∞) < r := by
   rw [eq_six_of_finrank_eq_three hE hr hexp, hE]
+  norm_num
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- Dimension three lies in the range `2 ≤ d ≤ 4` of the Prodi–Serrin results. -/
+theorem finrank_mem_Icc_of_finrank_eq_three (hE : finrank ℝ E = 3) : finrank ℝ E ∈ Icc 2 4 := by
+  rw [hE]
   norm_num
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Fact (1 ≤ r)] in

@@ -173,7 +173,7 @@ theorem exists_isNavierStokesWeakSolution (hE : finrank ℝ E = 3) (hν : 0 < ν
     ∃ v : ℝ → SolenoidalW1p E 2 (volume : Measure E),
       (∀ᵐ t ∂volume.restrict (Ioo 0 T), subtypeₗᵢ E 2 volume (v t) = u t) ∧
       IsNavierStokesWeakSolution ν 0 u₀ 0 T v := by
-  have hd : finrank ℝ E ∈ Icc 2 4 := by rw [hE]; norm_num
+  have hd := finrank_mem_Icc_of_finrank_eq_three hE
   have hV : MemLp (fun t ↦ WeakDerivStep.toLpFourL hd (u t)) 4 (volume.restrict (Ioo 0 T)) :=
     (WeakDerivStep.toLpFourL (F := E) hd).comp_memLp' hu'
   have hF : MemLp (fun t ↦ -tensorLpL 2 (WeakDerivStep.toLpFourL hd (u t))
@@ -211,7 +211,7 @@ theorem exists_isLerayHopfSolution (hE : finrank ℝ E = 3) (hν : 0 < ν) (hT :
         (fun t ↦ toLpL E 2 volume (v t)) =ᵐ[volume.restrict (Ioo 0 T)] w ∧ w 0 = u₀ ∧
         ∀ t ∈ Icc 0 T, ‖w t‖ ^ 2 + 2 * ν * ∫ s in 0..t, gradientForm volume (v s) (v s) =
           ‖u₀‖ ^ 2 := by
-  have hd : finrank ℝ E ∈ Icc 2 4 := by rw [hE]; norm_num
+  have hd := finrank_mem_Icc_of_finrank_eq_three hE
   have hr' := finrank_lt_of_finrank_eq_three hE hr hexp
   have hqr := two_div_four_add_finrank_div_eq_one hE hr hexp
   have hW : MemLp (fun t ↦ sobolevEmbeddingTopL hr hexp (u t)) ((4 : ℝ≥0) : ℝ≥0∞)
@@ -224,7 +224,8 @@ theorem exists_isLerayHopfSolution (hE : finrank ℝ E = 3) (hν : 0 < ν) (hT :
     hw₀, fun t ht ↦ ?_⟩
   have h := hv.norm_sq_add_two_mul_integral_eq_of_memLp hd integrableOn_zero hr' hqr hW hvW hw hvw
     (left_mem_Icc.2 hT.le) ht
-  simpa [hw₀] using h
+  simpa only [hw₀, Pi.zero_apply, inner_zero_left, intervalIntegral.integral_zero, mul_zero,
+    add_zero] using h
 
 /-- **Leray–Hopf solutions agree with the Fujita–Kato solution.** Let `E` have dimension three, so
 that `r = 6` and `p = 3`, and let `ν > 0`. Let `u ∈ L⁴(0, T; H¹)` be a path whose image in `Lʳ` is
@@ -238,7 +239,7 @@ theorem ae_eq_of_isLerayHopfSolution (hE : finrank ℝ E = 3) (hν : 0 < ν)
     ∀ᵐ t ∂volume.restrict (Ioo 0 T), subtypeₗᵢ E 2 volume (v t) = u t := by
   rcases le_or_gt T 0 with hT | hT
   · simp [Ioo_eq_empty_of_le hT]
-  have hd : finrank ℝ E ∈ Icc 2 4 := by rw [hE]; norm_num
+  have hd := finrank_mem_Icc_of_finrank_eq_three hE
   have hr' := finrank_lt_of_finrank_eq_three hE hr hexp
   have hW : MemLp (fun t ↦ sobolevEmbeddingTopL hr hexp (u t)) ((4 : ℝ≥0) : ℝ≥0∞)
       (volume.restrict (Ioo 0 T)) := memLp_four_sobolevEmbeddingTopL hu'

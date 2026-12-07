@@ -81,7 +81,7 @@ theorem exists_isNavierStokesStrongSolution (hE : finrank ℝ E = 3) (hν : 0 < 
     ∃ v : ℝ → SolenoidalW1p E 2 (volume : Measure E),
       (∀ᵐ t ∂volume.restrict (Ioo 0 T), subtypeₗᵢ E 2 volume (v t) = u t) ∧
       IsNavierStokesStrongSolution ν 0 (toLpL E 2 volume u₀) 0 T v := by
-  have hd : finrank ℝ E ∈ Icc 2 4 := by rw [hE]; norm_num
+  have hd := finrank_mem_Icc_of_finrank_eq_three hE
   obtain ⟨v, hvu, hv⟩ := hu.exists_isNavierStokesWeakSolution hE hν hT hu'
   exact ⟨v, hvu, hv.isNavierStokesStrongSolution_of_memLp hd
     (finrank_lt_of_finrank_eq_three hE hr hexp) (two_div_four_add_finrank_div_eq_one hE hr hexp)

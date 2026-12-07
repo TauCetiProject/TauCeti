@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.Incompressible.MildSolution.Basic
 public import TauCeti.Analysis.PDE.Incompressible.WeakSolution
 public import TauCeti.Data.ENNReal.Holder
-import TauCeti.Analysis.ODE.WeaklySingular.Lp
 import TauCeti.Analysis.PDE.Incompressible.MildSolution.LinearStokes
 import TauCeti.Analysis.PDE.Incompressible.MildSolution.ProdiSerrin
 

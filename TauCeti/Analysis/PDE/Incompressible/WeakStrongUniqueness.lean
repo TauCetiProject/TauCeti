@@ -339,20 +339,19 @@ private theorem integral_two_mul_inner_sub_crossDeriv_le (hd : finrank ℝ E ∈
       (fun s ↦ ⟪f s, (toLpL E 2 volume (u s) : Lp E 2 (volume : Measure E))⟫_ℝ) (Ioo a b) :=
     (memLp_one_iff_integrable.2 hf).integrable_inner_of_holderConjugate (𝕜 := ℝ) hu.memLp_top
   have h₂ : IntegrableOn (fun s ↦ gradientForm volume (u s) (u s)) (Ioo a b) :=
-    ((gradientForm volume).comp_memLp' hu.memLp).integrable_apply hu.memLp
+    hu.memLp.integrable_gradientForm_self
   have h₃ : IntegrableOn
       (fun s ↦ ⟪f s, (toLpL E 2 volume (v s) : Lp E 2 (volume : Measure E))⟫_ℝ) (Ioo a b) :=
     (memLp_one_iff_integrable.2 hf).integrable_inner_of_holderConjugate (𝕜 := ℝ) hv.memLp_top
   have h₄ : IntegrableOn (fun s ↦ gradientForm volume (v s) (v s)) (Ioo a b) :=
-    ((gradientForm volume).comp_memLp' hv.memLp).integrable_apply hv.memLp
+    hv.memLp.integrable_gradientForm_self
   have i₁ := h₁.intervalIntegrable_of_mem_Icc hat htI
   have i₂ := h₂.intervalIntegrable_of_mem_Icc hat htI
   have i₃ := h₃.intervalIntegrable_of_mem_Icc hat htI
   have i₄ := h₄.intervalIntegrable_of_mem_Icc hat htI
   have i₅ := hP'.intervalIntegrable_of_mem_Icc hat htI
   have h₆ : IntegrableOn (fun s ↦ gradientForm volume (u s - v s) (u s - v s)) (Ioo a b) :=
-    ((gradientForm volume).comp_memLp' (hu.memLp.sub hv.memLp)).integrable_apply
-      (hu.memLp.sub hv.memLp)
+    (hu.memLp.sub hv.memLp).integrable_gradientForm_self
   have i₆ := hβy.intervalIntegrable_of_mem_Icc hat htI
   have i₇ := (h₆.intervalIntegrable_of_mem_Icc hat htI).const_mul (2 * (ν - κ))
   -- Split the integral of the combined integrand, then integrate the pointwise estimate.
@@ -475,15 +474,16 @@ theorem exists_ae_norm_sub_sq_add_integral_le_mul_exp_of_memLp (hd : finrank ℝ
   -- The dissipation `∫ₐᵗ ‖∇(u - v)‖²` is nonnegative and continuous on `[a, b]`; Grönwall.
   have hDi : IntegrableOn (fun s ↦ gradientForm volume (u s - v s) (u s - v s)) (uIcc a b) := by
     rw [uIcc_of_le hab.le, integrableOn_Icc_iff_integrableOn_Ioo]
-    exact ((gradientForm volume).comp_memLp' (hu.memLp.sub hv.memLp)).integrable_apply
-      (hu.memLp.sub hv.memLp)
+    exact (hu.memLp.sub hv.memLp).integrable_gradientForm_self
   have hDc : ContinuousOn (fun t ↦ ∫ s in a..t, gradientForm volume (u s - v s) (u s - v s))
       (Icc a b) := by
     simpa only [uIcc_of_le hab.le] using intervalIntegral.continuousOn_primitive_interval hDi
-  filter_upwards [ae_add_mul_le_mul_exp
+  filter_upwards [ae_add_le_mul_exp
     (y := fun t ↦ ‖toLpL E 2 volume (u t) - toLpL E 2 volume (v t)‖ ^ 2)
-    (β := fun s ↦ 2 * K * ‖w s‖ ^ (q : ℝ)) hab hν.le hβ₀ hβ hβy hDc
-    (fun t ht ↦ intervalIntegral.integral_nonneg ht fun s _ ↦ gradientForm_self_nonneg _)
+    (D := fun t ↦ ν * ∫ s in a..t, gradientForm volume (u s - v s) (u s - v s))
+    (β := fun s ↦ 2 * K * ‖w s‖ ^ (q : ℝ)) hab (.of_forall hβ₀) hβ hβy
+    (continuousOn_const.mul hDc) (fun t ht ↦ mul_nonneg hν.le
+      (intervalIntegral.integral_nonneg ht.1 fun s _ ↦ gradientForm_self_nonneg _))
     hgr] with t h
   simpa only [intervalIntegral.integral_const_mul, hK] using h
 

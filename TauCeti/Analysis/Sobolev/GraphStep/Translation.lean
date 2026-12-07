@@ -35,7 +35,9 @@ along a long neck.
 * `TauCeti.WeakDerivStep.topBaseL_translateLIE`,
   `TauCeti.WeakDerivStep.topWeakFDerivL_translateLIE`: the same for the field and its weak
   derivative as classes in `Lᵖ(mu)`.
-* `TauCeti.WeakDerivStep.norm_translateLp_topBaseL_sub_le`: the translation estimate in `W^{1,p}`.
+* `TauCeti.WeakDerivStep.norm_translateLp_topBaseL_sub_le_norm_topWeakFDerivL`,
+  `TauCeti.WeakDerivStep.norm_translateLp_topBaseL_sub_le`: the translation estimate in `W^{1,p}`,
+  by the `Lᵖ` norm of the weak derivative and by the Sobolev norm.
 
 ## References
 
@@ -204,33 +206,36 @@ theorem translateLIE_symm (h : E) :
     rw [LinearIsometryEquiv.apply_symm_apply, translateLIE_apply, translateLIE_apply]
     simpa using (translateL_neg_translateL (-h) u).symm
 
+/-- **The translation estimate in `W^{1,p}`, by the weak derivative.** On the whole space,
+translating a first-order Sobolev field by `h` moves it in `Lᵖ` by at most `‖h‖` times the `Lᵖ`
+norm of its weak derivative: `‖u(· + h) - u‖ₚ ≤ ‖h‖ ‖Du‖ₚ`, for every `1 ≤ p ≤ ∞` and every
+Banach space `F`. -/
+theorem norm_translateLp_topBaseL_sub_le_norm_topWeakFDerivL (h : E)
+    (u : WeakDerivStep mu ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict ((⊤ : Opens E) : Set E))))) :
+    ‖mu.translateLp p h (topBaseL _ u) - topBaseL _ u‖ ≤ ‖h‖ * ‖topWeakFDerivL _ u‖ := by
+  set D := topWeakFDerivL _ u
+  have hD : AEStronglyMeasurable (fun x ↦ D x h) mu :=
+    (ContinuousLinearMap.apply ℝ F h).continuous.comp_aestronglyMeasurable
+      (Lp.aestronglyMeasurable D)
+  have key :
+      ‖mu.translateLp p h (topBaseL _ u) - topBaseL _ u‖ₑ ≤ ENNReal.ofReal ‖h‖ * ‖D‖ₑ := by
+    rw [Measure.enorm_translateLp_sub, Lp.eNorm_def]
+    refine (((hasWeakFDerivOn_topBaseL _ u).hasWeakLineDerivOn h).eLpNorm_comp_add_sub_le
+      Fact.out).trans (eLpNorm_le_mul_eLpNorm_of_ae_le_mul hD (ae_of_all _ fun x ↦ ?_) p)
+    rw [mul_comm]
+    exact (D x).le_opNorm h
+  rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg h)] at key
+  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 key
+
 /-- **The translation estimate in `W^{1,p}`.** On the whole space, translating a first-order Sobolev
 field by `h` moves it in `Lᵖ` by at most `‖h‖` times its Sobolev norm:
 `‖u(· + h) - u‖ₚ ≤ ‖h‖ ‖u‖_{W^{1,p}}`, for every `1 ≤ p ≤ ∞` and every Banach space `F`. -/
 theorem norm_translateLp_topBaseL_sub_le (h : E)
     (u : WeakDerivStep mu ⊤ p
       (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict ((⊤ : Opens E) : Set E))))) :
-    ‖mu.translateLp p h (topBaseL _ u) - topBaseL _ u‖ ≤ ‖h‖ * ‖u‖ := by
-  set D := topWeakFDerivL _ u
-  have hD : AEStronglyMeasurable (fun x ↦ D x h) mu :=
-    (ContinuousLinearMap.apply ℝ F h).continuous.comp_aestronglyMeasurable
-      (Lp.aestronglyMeasurable D)
-  have key :
-      ‖mu.translateLp p h (topBaseL _ u) - topBaseL _ u‖ₑ ≤ ENNReal.ofReal (‖h‖ * ‖u‖) := by
-    calc ‖mu.translateLp p h (topBaseL _ u) - topBaseL _ u‖ₑ
-        ≤ eLpNorm (fun x ↦ D x h) p mu := by
-          rw [Measure.enorm_translateLp_sub]
-          exact ((hasWeakFDerivOn_topBaseL _ u).hasWeakLineDerivOn h).eLpNorm_comp_add_sub_le
-            Fact.out
-      _ ≤ ENNReal.ofReal ‖h‖ * eLpNorm D p mu :=
-          eLpNorm_le_mul_eLpNorm_of_ae_le_mul hD (ae_of_all _ fun x ↦ by
-            rw [mul_comm]
-            exact (D x).le_opNorm h) p
-      _ ≤ ENNReal.ofReal (‖h‖ * ‖u‖) := by
-          rw [ENNReal.ofReal_mul (norm_nonneg h), ← Lp.eNorm_def, ← ofReal_norm]
-          gcongr
-          exact (norm_topWeakFDerivL _ u).trans_le (norm_weakFDeriv_le _ u)
-  rw [← ofReal_norm] at key
-  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 key
+    ‖mu.translateLp p h (topBaseL _ u) - topBaseL _ u‖ ≤ ‖h‖ * ‖u‖ :=
+  (norm_translateLp_topBaseL_sub_le_norm_topWeakFDerivL h u).trans (mul_le_mul_of_nonneg_left
+    ((norm_topWeakFDerivL _ u).trans_le (norm_weakFDeriv_le _ u)) (norm_nonneg h))
 
 end TauCeti.WeakDerivStep

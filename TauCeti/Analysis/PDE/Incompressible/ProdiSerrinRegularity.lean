@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Incompressible.StrongSolution
-import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.Analysis.PDE.HeatKernel.Generator
 import TauCeti.Analysis.PDE.Incompressible.Convective.ProdiSerrin
 import TauCeti.Analysis.PDE.Incompressible.Translation
 import TauCeti.Analysis.PDE.Incompressible.WeakStrongUniqueness
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.RadonNikodym
+import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -81,13 +81,6 @@ open scoped ENNReal NNReal
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- A sum of `n` terms in `[0, ∞]`, each at most `ofReal c`, is at most `ofReal (n c)`. -/
-private theorem sum_le_ofReal_mul {n : ℕ} {f : Fin n → ℝ≥0∞} {c : ℝ}
-    (h : ∀ i, f i ≤ ENNReal.ofReal c) : ∑ i, f i ≤ ENNReal.ofReal (n * c) := by
-  refine (Finset.sum_le_card_nsmul _ _ _ fun i _ ↦ h i).trans_eq ?_
-  rw [Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ENNReal.ofReal_mul (Nat.cast_nonneg _),
-    ENNReal.ofReal_natCast]
-
 /-! ### Comparison with translates -/
 
 variable {ν a b : ℝ} {v₀ : SolenoidalW1p E 2 (volume : Measure E)}
@@ -115,10 +108,9 @@ time. -/
 private theorem integrableOn_gradientForm_sub_translateL
     (hv : MemLp v 2 (volume.restrict (Ioo a b))) (h : E) :
     IntegrableOn (fun s ↦ gradientForm volume (v s - translateL E 2 h (v s))
-      (v s - translateL E 2 h (v s))) (Ioo a b) := by
-  have hz : MemLp (fun s ↦ v s - translateL E 2 h (v s)) 2 (volume.restrict (Ioo a b)) :=
-    hv.sub ((translateL E 2 h).lipschitzWith.comp_memLp (map_zero _) hv)
-  exact ((gradientForm volume).comp_memLp' hz).integrable_apply hz
+      (v s - translateL E 2 h (v s))) (Ioo a b) :=
+  MemLp.integrable_gradientForm_self
+    (hv.sub ((translateL E 2 h).lipschitzWith.comp_memLp (map_zero _) hv))
 
 /-- **Translates stay close.** Let `u` be a Leray–Hopf solution in the Prodi–Serrin class with
 initial value `u₀ ∈ H¹_σ`, agreeing almost everywhere with a path `w` continuous on `[a, b]` with
@@ -218,17 +210,16 @@ private theorem memLp_weakFDerivL_top_of_forall_ae_le (hν : 0 < ν)
           _ = K := by field_simp
       calc ((n : ℝ) + 1) * D = √((((n : ℝ) + 1) * D) ^ 2) := (Real.sqrt_sq (by positivity)).symm
         _ ≤ √K := Real.sqrt_le_sqrt h3
-    obtain ⟨g, -, hgK, hg⟩ := (hasRNP_of_surjective_inclusionInDoubleDual (𝕜 := ℝ)
-      surjective_inclusionInDoubleDual_of_finiteDimensional :
-        HasRNP E).exists_hasWeakLineDerivOn_of_frequently_norm_translateLp_sub_le
-      ENNReal.one_lt_two _ (e i) (.of_forall hfr)
+    obtain ⟨g, -, hgK, hg⟩ :=
+      HasRNP.exists_hasWeakLineDerivOn_of_frequently_norm_translateLp_sub_le
+        (HasRNP.of_finiteDimensional (X := E)) ENNReal.one_lt_two _ (e i) (.of_forall hfr)
     have hae := ((hasWeakFDerivOn (v t)).hasWeakLineDerivOn (e i)).ae_eq hg
     rw [Measure.restrict_coe_opens_top] at hae
     rwa [eLpNorm_congr_ae hae]
   rw [Lp.norm_def]
   exact ENNReal.toReal_le_of_le_ofReal (by positivity)
     (((Lp.aestronglyMeasurable _).eLpNorm_le_sum_eLpNorm_apply e one_le_two).trans
-      (sum_le_ofReal_mul hi))
+      ((ENNReal.sum_le_ofReal_card_mul fun i _ ↦ hi i).trans_eq (by rw [Finset.card_fin])))
 
 /-! ### The Laplacian is square-integrable -/
 
@@ -283,10 +274,9 @@ private theorem exists_mem_graph_weakLaplacianLp_of_frequently
       (fun _ _ ↦ zero_le) (Finset.mem_univ i)).trans hn
     rw [ENNReal.ofReal_le_ofReal_iff hM₀, ← mul_pow] at h1
     exact (Real.sqrt_sq (by positivity)).symm.le.trans (Real.sqrt_le_sqrt h1)
-  choose H hHm hHM hH using fun i ↦ (hasRNP_of_surjective_inclusionInDoubleDual (𝕜 := ℝ)
-    surjective_inclusionInDoubleDual_of_finiteDimensional :
-      HasRNP (E →L[ℝ] E)).exists_hasWeakLineDerivOn_of_frequently_norm_translateLp_sub_le
-    ENNReal.one_lt_two G (e i) (hfreq i)
+  choose H hHm hHM hH using fun i ↦
+    HasRNP.exists_hasWeakLineDerivOn_of_frequently_norm_translateLp_sub_le
+      (HasRNP.of_finiteDimensional (X := E →L[ℝ] E)) ENNReal.one_lt_two G (e i) (hfreq i)
   have hg (i) : HasWeakLineDerivOn volume ⊤ (fun x ↦ G x (e i)) (fun x ↦ H i x (e i)) (e i) :=
     (hH i).clm_comp (ContinuousLinearMap.apply ℝ E (e i))
   have hgm (i) : MemLp (fun x ↦ H i x (e i)) 2 volume :=
@@ -302,7 +292,8 @@ private theorem exists_mem_graph_weakLaplacianLp_of_frequently
     ext x
     simp only [Finset.sum_apply]
   rw [hsum]
-  refine (eLpNorm_sum_le one_le_two).trans (sum_le_ofReal_mul fun i ↦ ?_)
+  refine (eLpNorm_sum_le one_le_two).trans ((ENNReal.sum_le_ofReal_card_mul fun i _ ↦ ?_).trans_eq
+    (by rw [Finset.card_fin]))
   exact (eLpNorm_mono ((hHm i).aestronglyMeasurable.apply_continuousLinearMap (e i)) fun x ↦ by
     simpa [e.orthonormal.1 i] using (H i x).le_opNorm (e i)).trans (hHM i)
 

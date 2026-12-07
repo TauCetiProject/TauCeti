@@ -165,17 +165,8 @@ theorem norm_translateLp_toLpL_sub_le (h : E) (u : SolenoidalW1p E p volume) :
     ‖(volume : Measure E).translateLp p h (toLpL E p volume u) -
         (toLpL E p volume u : Lp E p (volume : Measure E))‖ ≤
       ‖h‖ * ‖weakFDerivL E p volume u‖ := by
-  have key : ‖(volume : Measure E).translateLp p h (toLpL E p volume u) -
-      (toLpL E p volume u : Lp E p (volume : Measure E))‖ₑ ≤
-      ENNReal.ofReal ‖h‖ * ‖weakFDerivL E p volume u‖ₑ := by
-    rw [Measure.enorm_translateLp_sub, Lp.eNorm_def]
-    refine (((hasWeakFDerivOn u).hasWeakLineDerivOn h).eLpNorm_comp_add_sub_le
-      Fact.out).trans (eLpNorm_le_mul_eLpNorm_of_ae_le_mul
-        ((Lp.aestronglyMeasurable _).apply_continuousLinearMap h) (ae_of_all _ fun x ↦ ?_) p)
-    rw [mul_comm]
-    exact (weakFDerivL E p volume u x).le_opNorm h
-  rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg h)] at key
-  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 key
+  rw [coe_toLpL_apply, weakFDerivL_apply]
+  exact WeakDerivStep.norm_translateLp_topBaseL_sub_le_norm_topWeakFDerivL h _
 
 /-- Pairing a translated field in `L²` with `v ∈ H¹_σ(E)` is pairing the field with the translate
 of `v` in the opposite direction. -/
