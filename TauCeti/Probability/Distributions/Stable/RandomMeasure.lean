@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Stable.LinearCombination
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel.Transport
+import TauCeti.MeasureTheory.Measure.BooleanPartition
 import TauCeti.MeasureTheory.Measure.ProjectiveLimit.Countable
 
 /-!
@@ -83,17 +84,6 @@ private theorem indicatorVector_eq (x : S) :
   funext i
   by_cases h : x ∈ B i <;> simp [indicatorVector, cellVector, cellPattern, h]
 
-private theorem measurable_cellPattern (hB : ∀ i, MeasurableSet (B i)) :
-    Measurable (cellPattern B) := by
-  refine measurable_pi_iff.2 fun i ↦ measurable_to_countable' fun b ↦ ?_
-  cases b
-  · convert (hB i).compl using 1
-    ext x
-    simp [cellPattern]
-  · convert hB i using 1
-    ext x
-    simp [cellPattern]
-
 /-- A cell whose pattern is not identically false lies in one of the sets `B i`, so it has finite
 measure when they do. -/
 private theorem measure_cellPattern_preimage_ne_top (hfin : ∀ i, ν (B i) ≠ ∞) {σ : κ → Bool}
@@ -130,12 +120,13 @@ private theorem lintegral_enorm_rpow_indicatorVector (hα : 0 < α)
     (hB : ∀ i, MeasurableSet (B i)) (hfin : ∀ i, ν (B i) ≠ ∞) (L : StrongDual ℝ (κ → ℝ)) :
     ∫⁻ x, ‖L (indicatorVector B x)‖ₑ ^ α ∂ν =
       ↑(∑ σ, (‖L (cellVector σ)‖₊ * cellScale α ν B σ) ^ α) := by
+  have hcell : Measurable (cellPattern B) := TauCeti.measurable_pi_decide_mem hB
   simp_rw [indicatorVector_eq]
   rw [← lintegral_map (f := fun σ ↦ ‖L (cellVector σ)‖ₑ ^ α) (by fun_prop)
-    (measurable_cellPattern hB), lintegral_fintype]
+    hcell, lintegral_fintype]
   push_cast
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
-  rw [map_apply (measurable_cellPattern hB) (measurableSet_singleton σ)]
+  rw [map_apply hcell (measurableSet_singleton σ)]
   by_cases hσ : L (cellVector σ) = 0
   · simp [hσ, ENNReal.zero_rpow_of_pos hα, NNReal.zero_rpow hα.ne']
   have hne := measure_cellPattern_preimage_ne_top hfin fun h ↦ hσ (by rw [h, map_zero])
