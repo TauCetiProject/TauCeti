@@ -21,7 +21,8 @@ Pullback along a map with a local analytic inverse, such as a chart, is an equiv
 (`stalkPullbackEquiv`), with evaluation and function-germ laws in both directions.
 It is in particular bijective (`stalkPullback_bijective`), as is pullback along a continuous
 linear equivalence (`ContinuousLinearEquiv.holomorphicStalkPullback_bijective`) and along the
-inclusion of an open subset (`stalkPrecomp_subtypeVal_bijective`). For a boundaryless
+inclusion of an open subset (`stalkPrecomp_subtypeVal_bijective`, packaged as the ring
+isomorphism `stalkPrecompSubtypeValEquiv`). For a boundaryless
 model, `OpenPartialHomeomorph.holomorphicStalkEquivModelSpace` identifies a manifold stalk with a
 stalk on a continuously linearly equivalent model space using any analytic chart, and
 `OpenPartialHomeomorph.holomorphicStalkEquivFin` specializes this to `Fin d → ℂ` for a `C¹` chart;
@@ -255,6 +256,33 @@ theorem stalkPrecomp_subtypeVal_bijective (U : TopologicalSpace.Opens X) (x : U)
   rw [← stalkPullback_eq_stalkPrecomp]
   exact stalkPullback_bijective _ hg (Eventually.of_forall fun y ↦ by simp [g, y.property])
     (hU.mono fun y hy ↦ by simp [g, hy])
+
+variable (I) in
+omit [TopologicalSpace Y] [ChartedSpace H' Y] in
+/-- Pulling holomorphic germs back along the inclusion of an open subset `U` of `X`, as a ring
+isomorphism from the stalk of `X` at a point of `U` to the stalk of `U` there. -/
+def stalkPrecompSubtypeValEquiv (U : TopologicalSpace.Opens X) (x : U) :
+    (holomorphicStructureSheaf I X).presheaf.stalk x.val ≃+*
+      (holomorphicStructureSheaf I U).presheaf.stalk x :=
+  RingEquiv.ofBijective _ (stalkPrecomp_subtypeVal_bijective U x)
+
+omit [TopologicalSpace Y] [ChartedSpace H' Y] in
+/-- The stalk isomorphism along the inclusion of an open subset is pullback of germs. -/
+@[simp]
+theorem stalkPrecompSubtypeValEquiv_apply (U : TopologicalSpace.Opens X) (x : U)
+    (s : (holomorphicStructureSheaf I X).presheaf.stalk x.val) :
+    stalkPrecompSubtypeValEquiv I U x s = stalkPrecomp I U Subtype.val contMDiff_subtypeVal x s :=
+  (rfl)
+
+omit [TopologicalSpace Y] [ChartedSpace H' Y] in
+/-- The function germ of the restriction of a holomorphic germ to an open subset `U` is the
+composition of the function germ with the inclusion of `U`. -/
+theorem toFilterGerm_stalkPrecompSubtypeValEquiv (U : TopologicalSpace.Opens X) (x : U)
+    (s : (holomorphicStructureSheaf I X).presheaf.stalk x.val) :
+    toFilterGerm I U x (𝓝 x) le_rfl (stalkPrecompSubtypeValEquiv I U x s) =
+      (toFilterGerm I X x.val (𝓝 x.val) le_rfl s).compTendsto Subtype.val
+        (continuous_subtypeVal.tendsto x) := by
+  rw [stalkPrecompSubtypeValEquiv_apply, toFilterGerm_stalkPrecomp]
 
 end TauCeti.holomorphicStructureSheaf
 

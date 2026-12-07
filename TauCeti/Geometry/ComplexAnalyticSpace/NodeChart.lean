@@ -49,7 +49,7 @@ in `xy = b²`, where the total space is singular.
   reducedness assumption on the family.
 
 The stalk comparison pulls germs back along the inclusion of the open set `U × ℂ × ℂ`, which is
-bijective on stalks (`TauCeti.holomorphicStructureSheaf.stalkPrecomp_subtypeVal_bijective`), and
+a ring isomorphism on stalks (`TauCeti.holomorphicStructureSheaf.stalkPrecompSubtypeValEquiv`), and
 identifies the germ of `xy - s(b)` with the local equation through the function germs they
 represent.
 
@@ -73,10 +73,8 @@ namespace TauCeti.holomorphicStructureSheaf
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℂ E] {U : Opens E}
 
 /-- The open subset `U × ℂ × ℂ` of `E × ℂ × ℂ` lying over an open subset `U` of the base `E`: the
-preimage of `U` under the first projection.
-
-The body is exposed so that membership is definitionally membership of the base point. -/
-@[expose] def nodeChartAmbient (U : Opens E) : Opens (E × ℂ × ℂ) :=
+preimage of `U` under the first projection. -/
+def nodeChartAmbient (U : Opens E) : Opens (E × ℂ × ℂ) :=
   Opens.comap ContinuousMap.fst U
 
 omit [NormedSpace ℂ E] in
@@ -91,7 +89,7 @@ The body is exposed so that the underlying point of `nodeChartAmbient.base p` is
 the first coordinate of `p`, as the type of the local equation `smoothingEquation` at `p`
 requires. -/
 @[expose] def nodeChartAmbient.base (p : nodeChartAmbient U) : U :=
-  ⟨p.val.1, p.property⟩
+  ⟨p.val.1, mem_nodeChartAmbient.1 p.property⟩
 
 omit [NormedSpace ℂ E] in
 /-- The base point of `(b, x, y)` is `b`. -/
@@ -142,6 +140,7 @@ theorem nodeChartIdeal_fg : (nodeChartIdeal hs).FG :=
 
 /-- **The points of the node chart.** A point `(b, x, y)` of `U × ℂ × ℂ` lies on `N_s` exactly
 when `xy = s(b)`. -/
+@[simp high]
 theorem mem_zeroLocus_nodeChartIdeal_iff {p : nodeChartAmbient U} :
     p ∈ closedAnalyticSubspace.zeroLocus (nodeChartIdeal hs) ↔
       p.val.2.1 * p.val.2.2 = s (nodeChartAmbient.base p) := by
@@ -152,16 +151,23 @@ theorem mem_zeroLocus_nodeChartIdeal_iff {p : nodeChartAmbient U} :
 def nodeChartBaseGerm (b : U) : (holomorphicStructureSheaf 𝓘(ℂ, E) E).presheaf.stalk b.val :=
   (holomorphicStructureSheaf 𝓘(ℂ, E) E).presheaf.germ U b.val b.property (ofContMDiff s hs)
 
-/-- Pulling germs back along the inclusion of `U × ℂ × ℂ` into `E × ℂ × ℂ`, a ring isomorphism. -/
-private abbrev nodeChartAmbientStalkEquiv (p : nodeChartAmbient U) :
-    (holomorphicStructureSheaf 𝓘(ℂ, E × ℂ × ℂ) (E × ℂ × ℂ)).presheaf.stalk p.val ≃+*
-      (holomorphicStructureSheaf 𝓘(ℂ, E × ℂ × ℂ) (nodeChartAmbient U)).presheaf.stalk p :=
-  RingEquiv.ofBijective _ (stalkPrecomp_subtypeVal_bijective (nodeChartAmbient U) p)
+/-- The function germ of `nodeChartBaseGerm hs b` is the germ of any function on `E` that agrees
+with `s` on `U`. -/
+theorem toFilterGerm_nodeChartBaseGerm (b : U) {l : Filter E} (hl : l ≤ 𝓝 b.val) (S : E → ℂ)
+    (hS : ∀ c : U, s c = S c) :
+    toFilterGerm 𝓘(ℂ, E) E b.val l hl (nodeChartBaseGerm hs b) = S :=
+  toFilterGerm_germ hl b.property _ S fun c ↦ (ofContMDiff_apply _ _ c).trans (hS c)
+
+/-- The germ `nodeChartBaseGerm hs b` takes the value `s(b)` at `b`. -/
+@[simp]
+theorem eval_nodeChartBaseGerm (b : U) :
+    eval 𝓘(ℂ, E) E b.val (nodeChartBaseGerm hs b) = s b :=
+  (eval_germ _ _ _ _ _ _).trans (ofContMDiff_apply _ _ b)
 
 /-- The pullback of the local equation `xy - s(b)` at `p` along the inclusion of `U × ℂ × ℂ` is
 the germ of `nodeChartEquation hs`: both are represented by `xy - s(b)`. -/
-private theorem nodeChartAmbientStalkEquiv_smoothingEquation (p : nodeChartAmbient U) :
-    nodeChartAmbientStalkEquiv p
+private theorem stalkPrecompSubtypeValEquiv_smoothingEquation (p : nodeChartAmbient U) :
+    stalkPrecompSubtypeValEquiv 𝓘(ℂ, E × ℂ × ℂ) (nodeChartAmbient U) p
         (smoothingEquation p.val (nodeChartBaseGerm hs (nodeChartAmbient.base p))) =
       (holomorphicStructureSheaf 𝓘(ℂ, E × ℂ × ℂ) (nodeChartAmbient U)).presheaf.germ ⊤ p
         trivial (nodeChartEquation hs) := by
@@ -170,14 +176,15 @@ private theorem nodeChartAmbientStalkEquiv_smoothingEquation (p : nodeChartAmbie
   let S : E → ℂ := fun b ↦ if hb : b ∈ U then s ⟨b, hb⟩ else 0
   have hS : toFilterGerm 𝓘(ℂ, E) E p.val.1 (𝓝 p.val.1) le_rfl
       (nodeChartBaseGerm hs (nodeChartAmbient.base p)) = S :=
-    toFilterGerm_germ le_rfl _ _ S fun b ↦ by simp [S, b.property]
+    toFilterGerm_nodeChartBaseGerm hs (nodeChartAmbient.base p) le_rfl S fun c ↦ by
+      simp [S, c.property]
   refine toFilterGerm_nhds_injective p ?_
-  rw [RingEquiv.ofBijective_apply, toFilterGerm_stalkPrecomp, toFilterGerm_smoothingEquation hS,
+  rw [toFilterGerm_stalkPrecompSubtypeValEquiv, toFilterGerm_smoothingEquation hS,
     Germ.coe_compTendsto, toFilterGerm_germ le_rfl trivial _
       (fun q : nodeChartAmbient U ↦ q.val.2.1 * q.val.2.2 - s (nodeChartAmbient.base q))
       fun q ↦ nodeChartEquation_apply hs q]
   refine Germ.coe_eq.2 (Eventually.of_forall fun q ↦ ?_)
-  have hq : q.val.1 ∈ U := q.property
+  have hq : q.val.1 ∈ U := mem_nodeChartAmbient.1 q.property
   simp [S, nodeChartAmbient.base, hq]
 
 /-- **The local ring of the node chart.** At a point `p` of `U × ℂ × ℂ`, the quotient of the
@@ -189,11 +196,11 @@ def nodeChartQuotientEquiv (p : nodeChartAmbient U) :
           (nodeChartIdeal hs) p ≃+*
       (holomorphicStructureSheaf 𝓘(ℂ, E × ℂ × ℂ) (E × ℂ × ℂ)).presheaf.stalk p.val ⧸
         Ideal.span {smoothingEquation p.val (nodeChartBaseGerm hs (nodeChartAmbient.base p))} :=
-  (Ideal.quotientEquiv _ _ (nodeChartAmbientStalkEquiv p) (by
+  (Ideal.quotientEquiv _ _ (stalkPrecompSubtypeValEquiv 𝓘(ℂ, E × ℂ × ℂ) (nodeChartAmbient U) p) (by
     rw [nodeChartIdeal, TopCat.Presheaf.stalkIdeal_span, Set.image_singleton, Ideal.map_span,
       Set.image_singleton]
     exact congrArg (fun a ↦ Ideal.span {a})
-      (nodeChartAmbientStalkEquiv_smoothingEquation hs p).symm)).symm
+      (stalkPrecompSubtypeValEquiv_smoothingEquation hs p).symm)).symm
 
 /-- On classes of germs, `nodeChartQuotientEquiv` pulls a germ at `p` on `E × ℂ × ℂ` back to
 `U × ℂ × ℂ`, read backwards. -/
@@ -203,8 +210,8 @@ theorem nodeChartQuotientEquiv_symm_mk (p : nodeChartAmbient U)
       Ideal.Quotient.mk _
         (stalkPrecomp 𝓘(ℂ, E × ℂ × ℂ) (nodeChartAmbient U) Subtype.val contMDiff_subtypeVal p
           g) := by
-  rw [nodeChartQuotientEquiv, RingEquiv.symm_symm]
-  exact Ideal.quotientEquiv_mk _ _ _ _ _
+  rw [nodeChartQuotientEquiv, RingEquiv.symm_symm, Ideal.quotientEquiv_mk,
+    stalkPrecompSubtypeValEquiv_apply]
 
 end TauCeti.holomorphicStructureSheaf
 
@@ -255,8 +262,9 @@ theorem nodeChartProjection_base_apply
     ((nodeChartProjection.{u} hs).hom.left.base (ULift.up p)).down.val =
       nodeChartAmbient.base p.val := by
   rw [nodeChartProjection_hom, closedAnalyticSubspace.mapOver_left]
-  -- On points, the universe lift of a morphism is `ULift.map` of it.
-  exact closedAnalyticSubspace.map_base_apply _ _ p
+  exact (congrArg (fun z ↦ Subtype.val (ULift.down z))
+    (LocallyRingedSpace.uliftMap_base_apply (closedAnalyticSubspace.map _ _) p)).trans
+    (closedAnalyticSubspace.map_base_apply _ _ p)
 
 /-- **The stalks of the node chart.** The stalk of `N_s` at a point `p` is the local ring
 `𝒪_{E × ℂ × ℂ, p} ⧸ (xy - s(b))` of the hypersurface `xy = s(b)` in `E × ℂ × ℂ`. -/
@@ -274,10 +282,9 @@ theorem nodeChartStalkEquiv_symm_mk (p : closedAnalyticSubspace.zeroLocus (nodeC
     (nodeChartStalkEquiv.{u} hs p).symm (Ideal.Quotient.mk _ g) =
       (closedAnalyticSubspace.toOverStalkEquiv _ p).symm (Ideal.Quotient.mk _
         (stalkPrecomp 𝓘(ℂ, E × ℂ × ℂ) (nodeChartAmbient U) Subtype.val contMDiff_subtypeVal p.val
-          g)) := by
-  -- The inverse of a composite of ring equivalences applies the two inverses in turn.
-  exact congrArg (closedAnalyticSubspace.toOverStalkEquiv _ p).symm
-    (nodeChartQuotientEquiv_symm_mk hs p.val g)
+          g)) :=
+  (RingEquiv.symm_trans_apply _ _ _).trans
+    (congrArg _ (nodeChartQuotientEquiv_symm_mk hs p.val g))
 
 /-- **The node chart is reduced.** Every stalk of `N_s` is a reduced ring, for every holomorphic
 `s`, including permanent nodes `s = 0` and singular total spaces such as `xy = b²`. -/
