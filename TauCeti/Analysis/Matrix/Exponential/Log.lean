@@ -32,10 +32,11 @@ topology is the native matrix topology.
 
 ## Main results
 
-* `Matrix.IsHermitian.posDef_exp`: the exponential of a Hermitian matrix is positive definite.
-* `Matrix.IsHermitian.cfc_log_exp`, `Matrix.PosDef.exp_cfc_log`: the logarithm inverts the
-  exponential on the Hermitian matrices, and the exponential inverts the logarithm on the positive
-  definite matrices.
+* `Matrix.IsHermitian.posDef_exp`, `Matrix.IsHermitian.posDef_cfc_exp`: the exponential of a
+  Hermitian matrix, as a power series or in the functional calculus, is positive definite.
+* `Matrix.IsHermitian.cfc_log_exp`, `Matrix.IsHermitian.cfc_log_cfc_exp`,
+  `Matrix.PosDef.exp_cfc_log`: the logarithm inverts the exponential on the Hermitian matrices,
+  and the exponential inverts the logarithm on the positive definite matrices.
 * `Matrix.IsHermitian.exp_eq_exp_iff`: the exponential is injective on the Hermitian matrices.
 * `Matrix.IsHermitian.commute_exp_iff`: a matrix commutes with the exponential of a Hermitian
   matrix exactly when it commutes with the matrix.
@@ -77,6 +78,24 @@ theorem IsHermitian.cfc_log_exp {X : Matrix n n 𝕜} (hX : X.IsHermitian) :
     cfc Real.log (exp X) = X := by
   let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
   exact CFC.log_exp X hX.isSelfAdjoint
+
+/-- The exponential `cfc Real.exp X` of a Hermitian matrix in the continuous functional calculus
+is positive definite. -/
+theorem IsHermitian.posDef_cfc_exp {X : Matrix n n 𝕜} (hX : X.IsHermitian) :
+    (cfc Real.exp X).PosDef :=
+  isStrictlyPositive_iff_posDef.1 <|
+    (cfc_isStrictlyPositive_iff Real.exp X Real.continuous_exp.continuousOn
+      hX.isSelfAdjoint).2 fun x _ ↦ Real.exp_pos x
+
+/-- The logarithm of the exponential `cfc Real.exp X` of a Hermitian matrix is the matrix
+itself. -/
+@[simp, grind =]
+theorem IsHermitian.cfc_log_cfc_exp {X : Matrix n n 𝕜} (hX : X.IsHermitian) :
+    cfc Real.log (cfc Real.exp X) = X := by
+  rw [← cfc_comp' Real.log Real.exp X ((X.finite_real_spectrum.image _).continuousOn _)
+    Real.continuous_exp.continuousOn hX.isSelfAdjoint]
+  simp only [Real.log_exp]
+  exact cfc_id' ℝ X hX.isSelfAdjoint
 
 /-- The exponential is injective on the Hermitian matrices. -/
 @[simp]
