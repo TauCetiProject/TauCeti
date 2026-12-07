@@ -16,7 +16,13 @@ import Mathlib.Data.Nat.Factorization.Basic
 /-!
 # Counting in natural intervals
 
-The exact number of multiples of `d` in `(a, b]` is `b / d - a / d`.
+The exact number of multiples of `d` in `(a, b]` is `b / d - a / d` (`Nat.Ioc_filter_dvd_card`),
+and for `[a, b)` it is `b / d + 1` on `[0, b + 1)` (`Nat.Ico_zero_add_one_filter_dvd_card`) and
+`(b - 1) / d - a / d` on `[a + 1, b)` (`Nat.Ico_add_one_left_filter_dvd_card`). The quotient
+difference `b / d - a / d` lies between `(b - a) / d` and `(b - a) / d + 1`
+(`Nat.sub_div_le_div_sub_div`, `Nat.div_sub_div_le_sub_div_add_one`), and the same bounds hold for
+multiples of `d` in `[a, b)` (`Nat.sub_div_le_Ico_filter_dvd_card`,
+`Nat.Ico_filter_dvd_card_le_sub_div_add_one`).
 This supplies the exact local counts for interval sieves. Complementing Mathlib's
 `Nat.Ioc_filter_dvd_card_eq_div`, the non-multiples of `d` in `(0, n]` combine with `n / d` to
 give `n`, and those in `[1, n)` combine with `(n - 1) / d` to give `n - 1`. A sum over the
@@ -52,6 +58,80 @@ theorem Ioc_filter_dvd_card (a b d : ℕ) :
       Nat.Ioc_filter_dvd_card_eq_div, Nat.Ioc_filter_dvd_card_eq_div] at hcard
     omega
   · simp [Finset.Ioc_eq_empty_of_le h, Nat.div_le_div_right h]
+
+/-- Truncated quotient subtraction is at least the quotient of the difference:
+`(a - b) / d ≤ a / d - b / d`. -/
+theorem sub_div_le_div_sub_div (a b d : ℕ) : (a - b) / d ≤ a / d - b / d := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · simp
+  rcases le_or_gt b a with hab | hab
+  · have hmul : (b / d + (a - b) / d) * d ≤ a := by
+      rw [Nat.add_mul, Nat.mul_comm _ d, Nat.mul_comm _ d]
+      exact (Nat.add_le_add (Nat.mul_div_le b d) (Nat.mul_div_le (a - b) d)).trans_eq
+        (Nat.add_sub_of_le hab)
+    have hle : b / d + (a - b) / d ≤ a / d := (Nat.le_div_iff_mul_le hd).2 hmul
+    omega
+  · simp [Nat.sub_eq_zero_of_le hab.le]
+
+/-- Truncated quotient subtraction exceeds the quotient of the difference by at most `1`:
+`a / d - b / d ≤ (a - b) / d + 1`. -/
+theorem div_sub_div_le_sub_div_add_one (a b d : ℕ) : a / d - b / d ≤ (a - b) / d + 1 := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · simp
+  rcases le_or_gt b a with hab | hab
+  · have hlt : a < (b / d + (a - b) / d + 2) * d := by
+      calc
+        a = b + (a - b) := (Nat.add_sub_of_le hab).symm
+        _ < d * (b / d + 1) + d * ((a - b) / d + 1) :=
+            Nat.add_lt_add (Nat.lt_mul_div_succ b hd) (Nat.lt_mul_div_succ (a - b) hd)
+        _ = (b / d + (a - b) / d + 2) * d := by
+            rw [← Nat.mul_add, Nat.mul_comm]
+            congr 1; omega
+    have hle : a / d < b / d + (a - b) / d + 2 := (Nat.div_lt_iff_lt_mul hd).2 hlt
+    exact Nat.sub_le_iff_le_add'.2 ((Nat.lt_succ_iff.1 hle).trans_eq (add_assoc _ _ _))
+  · simp [Nat.sub_eq_zero_of_le (Nat.div_le_div_right hab.le)]
+
+/-- The number of multiples of `d` in `[0, b + 1)` is `b / d + 1`, counting `0` itself. This
+includes `d = 0`. -/
+theorem Ico_zero_add_one_filter_dvd_card (b d : ℕ) :
+    ((Finset.Ico 0 (b + 1)).filter (d ∣ ·)).card = b / d + 1 := by
+  have hIco : Finset.Ico 0 (b + 1) = insert 0 (Finset.Ioc 0 b) := by
+    ext x; simp only [Finset.mem_Ico, Finset.mem_insert, Finset.mem_Ioc]; omega
+  rw [hIco, Finset.filter_insert]
+  simp only [dvd_zero, ↓reduceIte]
+  rw [Finset.card_insert_of_notMem (by simp), Ioc_filter_dvd_card_eq_div]
+
+/-- The number of multiples of `d` in `[a + 1, b)` is `(b - 1) / d - a / d`. This includes a zero
+divisor and intervals whose endpoints are reversed. -/
+theorem Ico_add_one_left_filter_dvd_card (a b d : ℕ) :
+    ((Finset.Ico (a + 1) b).filter (d ∣ ·)).card = (b - 1) / d - a / d := by
+  have hIco : Finset.Ico (a + 1) b = Finset.Ioc a (b - 1) := by
+    ext x; simp only [Finset.mem_Ico, Finset.mem_Ioc]; omega
+  rw [hIco, Ioc_filter_dvd_card]
+
+/-- The number of multiples of `d` in `[a, b)` is at least `(b - a) / d`. -/
+theorem sub_div_le_Ico_filter_dvd_card (a b d : ℕ) :
+    (b - a) / d ≤ ((Finset.Ico a b).filter (d ∣ ·)).card := by
+  rcases a with _ | a
+  · rcases b with _ | b
+    · simp
+    · rw [Ico_zero_add_one_filter_dvd_card, Nat.sub_zero]
+      rcases Nat.eq_zero_or_pos d with rfl | hd
+      · simp
+      · exact Nat.div_le_of_le_mul (Nat.lt_mul_div_succ b hd)
+  · rw [Ico_add_one_left_filter_dvd_card]
+    simpa only [Nat.sub_sub, Nat.add_comm 1 a] using sub_div_le_div_sub_div (b - 1) a d
+
+/-- The number of multiples of `d` in `[a, b)` is at most `(b - a) / d + 1`. -/
+theorem Ico_filter_dvd_card_le_sub_div_add_one (a b d : ℕ) :
+    ((Finset.Ico a b).filter (d ∣ ·)).card ≤ (b - a) / d + 1 := by
+  rcases a with _ | a
+  · rcases b with _ | b
+    · simp
+    · rw [Ico_zero_add_one_filter_dvd_card, Nat.sub_zero]
+      exact Nat.add_le_add_right (Nat.div_le_div_right (Nat.le_succ b)) 1
+  · rw [Ico_add_one_left_filter_dvd_card]
+    simpa only [Nat.sub_sub, Nat.add_comm 1 a] using div_sub_div_le_sub_div_add_one (b - 1) a d
 
 /-- Among the naturals in `(0, n]`, those not divisible by `d` together with the `n / d`
 multiples of `d` account for all `n` elements. -/
