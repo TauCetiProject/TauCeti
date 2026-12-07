@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.ZeroDim.Cubical
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Integral
-public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Slice
 
