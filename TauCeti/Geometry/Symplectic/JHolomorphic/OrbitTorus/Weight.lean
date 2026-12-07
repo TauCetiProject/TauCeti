@@ -259,11 +259,42 @@ theorem orbitTorusTwistSign_zero (P : Matrix (Fin 2) (Fin 2) R) :
   simp [orbitTorusTwistSign_def]
 
 omit [IsStrictOrderedRing R] in
+/-- The sign of an orbit torus twisted by the character nontrivial on the orbit only is the sign of
+`det (1 + P)`. -/
+@[simp]
+theorem orbitTorusTwistSign_prodIntAddMonoidHomEquiv_zero_one (P : Matrix (Fin 2) (Fin 2) R) :
+    orbitTorusTwistSign P (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)) =
+      SignType.sign (1 + P).det := by
+  simp [orbitTorusTwistSign_def]
+
+omit [IsStrictOrderedRing R] in
 /-- The sign of an orbit torus twisted by a character nontrivial on the circle is `+`. -/
 @[simp]
 theorem orbitTorusTwistSign_eq_one_of_apply_ne_zero (P : Matrix (Fin 2) (Fin 2) R)
     {χ : ℤ × ℤ →+ ZMod 2} (h : χ (1, 0) ≠ 0) : orbitTorusTwistSign P χ = 1 := by
   simp [orbitTorusTwistSign_def, h]
+
+omit [IsStrictOrderedRing R] in
+/-- The signs that `Q` prescribes are those that `P` prescribes with the untwisted sign replaced by
+`sgn det (1 - Q)` and the sign of the character nontrivial on the orbit only replaced by
+`sgn det (1 + Q)`: both return maps prescribe `+` on the other two sign characters. -/
+theorem orbitTorusTwistSign_eq_update_update [DecidableEq (ℤ × ℤ →+ ZMod 2)]
+    (P Q : Matrix (Fin 2) (Fin 2) R) :
+    orbitTorusTwistSign Q = Function.update
+      (Function.update (orbitTorusTwistSign P) 0 (SignType.sign (1 - Q).det))
+      (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)) (SignType.sign (1 + Q).det) := by
+  funext χ
+  obtain ⟨⟨a, b⟩, rfl⟩ := (prodIntAddMonoidHomEquiv (ZMod 2)).surjective χ
+  simp only [Function.update_apply, EmbeddingLike.apply_eq_iff_eq, Prod.mk.injEq,
+    AddEquivClass.map_eq_zero_iff, Prod.mk_eq_zero, orbitTorusTwistSign_def,
+    prodIntAddMonoidHomEquiv_apply, one_smul, zero_smul, add_zero, zero_add]
+  -- A case check over the values of the character and the four signs.
+  generalize SignType.sign (1 - P).det = x
+  generalize SignType.sign (1 + P).det = y
+  generalize SignType.sign (1 - Q).det = x'
+  generalize SignType.sign (1 + Q).det = y'
+  revert a b x y x' y'
+  decide
 
 omit [IsStrictOrderedRing R] in
 /-- The twist index of an orbit torus is `1` if `det (1 + P) < 0` and `0` otherwise: of the three
