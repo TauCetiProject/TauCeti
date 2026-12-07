@@ -217,6 +217,15 @@ abbrev complexificationLp : Lp X 2 (volume : Measure E) →ₗᵢ[ℝ]
     Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E) :=
   (WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume
 
+omit [CompleteSpace X] in
+/-- The complexification of real `L²` fields is the postcomposition with the complexification
+map. -/
+theorem complexificationLp_eq_compLp (f : Lp X 2 (volume : Measure E)) :
+    complexificationLp E X f =
+      (WithLp.complexificationOfRealₗᵢ X).toContinuousLinearMap.compLp f :=
+  Lp.ext (((WithLp.complexificationOfRealₗᵢ X).coeFn_compLpₗᵢ f).trans
+    ((WithLp.complexificationOfRealₗᵢ X).toContinuousLinearMap.coeFn_compLp' f).symm)
+
 /-- The **`Hˢ` energy** `‖f‖²_{Hˢ} = ∫ (1 + ‖ξ‖²)^s ‖f̂(ξ)‖² dξ` of a real field `f ∈ L²`, computed
 through its complexification. It is infinite when `f ∉ Hˢ`. -/
 def besselEnergy (s : ℝ) (f : Lp X 2 (volume : Measure E)) : ℝ≥0∞ :=
@@ -253,12 +262,8 @@ theorem besselEnergy_mono {s t : ℝ} (hst : s ≤ t) (f : Lp X 2 (volume : Meas
 private theorem complexificationLp_convolutionLp (k : E → ℝ) (f : Lp X 2 (volume : Measure E)) :
     complexificationLp E X (convolutionLp (p := 2) ENNReal.ofNat_ne_top k volume f) =
       convolutionLp (p := 2) ENNReal.ofNat_ne_top k volume (complexificationLp E X f) := by
-  set L : X →L[ℝ] WithLp 2 (Complexification X) :=
-    (WithLp.complexificationOfRealₗᵢ X).toContinuousLinearMap
-  have hc (g : Lp X 2 (volume : Measure E)) : complexificationLp E X g = L.compLpL 2 volume g :=
-    Lp.ext (((WithLp.complexificationOfRealₗᵢ X).coeFn_compLpₗᵢ g).trans
-      (L.coeFn_compLp' g).symm)
-  rw [hc, hc, compLpL_convolutionLp]
+  rw [complexificationLp_eq_compLp, complexificationLp_eq_compLp]
+  exact compLpL_convolutionLp ENNReal.ofNat_ne_top k _ f
 
 /-- **Plancherel for the smoothed Bessel kernels**: `‖kₙ ⋆ f‖₂² = ∫ φₙ(ξ)² ‖f̂(ξ)‖² dξ`. -/
 theorem ofReal_norm_convolutionLp_gaussBesselKernel_sq (s : ℝ) (n : ℕ)
@@ -334,12 +339,11 @@ private theorem sum_enorm_fourier_complexificationLp_apply_sq_ae_eq {ι : Type*}
           (volume : Measure E)) ξ‖ₑ ^ 2 := by
   set L : X →L[ℝ] WithLp 2 (Complexification X) :=
     (WithLp.complexificationOfRealₗᵢ X).toContinuousLinearMap
-  have hc (g : Lp X 2 (volume : Measure E)) : complexificationLp E X g = L.compLp g :=
-    Lp.ext (((WithLp.complexificationOfRealₗᵢ X).coeFn_compLpₗᵢ g).trans (L.coeFn_compLp' g).symm)
   have hd (i : ι) : ∂_{b i} (Lp.toTemperedDistribution (complexificationLp E X f)) =
       Lp.toTemperedDistribution
         (complexificationLp E X ((ContinuousLinearMap.apply ℝ X (b i)).compLp D)) := by
-    rw [hc, hc, hD.lineDerivOp_toTemperedDistribution_compLp_eq (Lp.memLp D) L (b i)]
+    rw [complexificationLp_eq_compLp, complexificationLp_eq_compLp,
+      hD.lineDerivOp_toTemperedDistribution_compLp_eq (Lp.memLp D) L (b i)]
     congr 1
     refine Lp.ext ?_
     filter_upwards [(L.comp (ContinuousLinearMap.apply ℝ X (b i))).coeFn_compLp'

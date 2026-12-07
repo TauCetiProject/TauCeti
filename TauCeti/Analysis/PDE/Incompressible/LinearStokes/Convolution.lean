@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Incompressible.Convolution
 public import TauCeti.Analysis.PDE.Incompressible.LinearStokes
 public import TauCeti.Analysis.Sobolev.WeakDeriv.ConvolutionLp
+import TauCeti.MeasureTheory.Function.Lp.HilbertSchmidt
 
 /-!
 # Convolutions of weak solutions of the linear Stokes system
@@ -61,21 +62,6 @@ theorem inner_convolutionLp_left {H : Type*} [NormedAddCommGroup H] [InnerProduc
         (adjoint_inner_right _ f g).symm
     _ = _ := by rw [h]
 
-/-- The Hilbert–Schmidt pairing of two `L²` matrix fields is the sum of the `L²` pairings of their
-columns along an orthonormal basis. -/
-theorem integral_hilbertSchmidtInner_eq_sum {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ E) (G₁ G₂ : Lp (E →L[ℝ] E) 2 (volume : Measure E)) :
-    ∫ x, (G₁ x).hilbertSchmidtInner (G₂ x) =
-      ∑ i, ⟪(apply ℝ E (b i)).compLp G₁, (apply ℝ E (b i)).compLp G₂⟫_ℝ := by
-  have hae (i : ι) : (fun x ↦ ⟪(apply ℝ E (b i)).compLp G₁ x, (apply ℝ E (b i)).compLp G₂ x⟫_ℝ)
-      =ᵐ[volume] fun x ↦ ⟪G₁ x (b i), G₂ x (b i)⟫_ℝ := by
-    filter_upwards [(apply ℝ E (b i)).coeFn_compLp' G₁, (apply ℝ E (b i)).coeFn_compLp' G₂]
-      with x h₁ h₂
-    rw [h₁, h₂, apply_apply, apply_apply]
-  simp_rw [hilbertSchmidtInner_eq_sum _ _ b, L2.inner_def]
-  rw [integral_finsetSum _ fun i _ ↦ (L2.integrable_inner _ _).congr (hae i)]
-  exact Finset.sum_congr rfl fun i _ ↦ (integral_congr_ae (hae i)).symm
-
 /-- **Convolution with an even kernel is self-adjoint for the Hilbert–Schmidt pairing** of `L²`
 matrix fields: `∫ ⟪k ⋆ G₁, G₂⟫_HS = ∫ ⟪G₁, k ⋆ G₂⟫_HS`. -/
 theorem integral_hilbertSchmidtInner_convolutionLp (hke : ∀ x, k (-x) = k x)
@@ -83,14 +69,10 @@ theorem integral_hilbertSchmidtInner_convolutionLp (hke : ∀ x, k (-x) = k x)
     ∫ x, (convolutionLp ENNReal.ofNat_ne_top k volume G₁ x).hilbertSchmidtInner (G₂ x) =
       ∫ x, (G₁ x).hilbertSchmidtInner (convolutionLp ENNReal.ofNat_ne_top k volume G₂ x) := by
   set b := stdOrthonormalBasis ℝ E
-  rw [integral_hilbertSchmidtInner_eq_sum b, integral_hilbertSchmidtInner_eq_sum b]
+  rw [Lp.integral_hilbertSchmidtInner_eq_sum_inner _ _ b,
+    Lp.integral_hilbertSchmidtInner_eq_sum_inner _ _ b]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hc (G : Lp (E →L[ℝ] E) 2 (volume : Measure E)) :
-      (apply ℝ E (b i)).compLp (convolutionLp ENNReal.ofNat_ne_top k volume G) =
-        convolutionLp ENNReal.ofNat_ne_top k volume ((apply ℝ E (b i)).compLp G) := by
-    exact
-      compLpL_convolutionLp (μ := (volume : Measure E)) ENNReal.ofNat_ne_top k (apply ℝ E (b i)) G
-  rw [hc, hc]
+  rw [compLpL_convolutionLp, compLpL_convolutionLp]
   exact inner_convolutionLp_left hke _ _
 
 namespace SolenoidalW1p

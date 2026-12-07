@@ -52,15 +52,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E]
   {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [CompleteSpace X]
 
-omit [CompleteSpace X] in
-/-- The complexification of real `L²` fields is the postcomposition with the complexification
-map. -/
-private theorem complexificationLp_eq_compLp (f : Lp X 2 (volume : Measure E)) :
-    complexificationLp E X f =
-      (WithLp.complexificationOfRealₗᵢ X).toContinuousLinearMap.compLp f :=
-  Lp.ext (((WithLp.complexificationOfRealₗᵢ X).coeFn_compLpₗᵢ f).trans
-    ((WithLp.complexificationOfRealₗᵢ X).toContinuousLinearMap.coeFn_compLp' f).symm)
-
 /-- The `H⁰` energy of the zero field vanishes, so does every energy. -/
 theorem besselEnergy_zero_right (s : ℝ) : besselEnergy s (0 : Lp X 2 (volume : Measure E)) = 0 := by
   rw [← iSup_ofReal_norm_convolutionLp_gaussBesselKernel_sq]

@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.PDE.Incompressible.LinearStokes.Convolution
 public import TauCeti.Analysis.Sobolev.BesselPotential.Energy
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.HilbertSchmidt
 
 /-!
 # The `Hˢ` energy estimate for the linear Stokes system
@@ -60,8 +62,8 @@ theorem gradientForm_self_eq_sum_norm_sq (b : OrthonormalBasis ι ℝ E)
     (v : SolenoidalW1p E 2 (volume : Measure E)) :
     gradientForm volume v v =
       ∑ i, ‖(apply ℝ E (b i)).compLp (weakFDerivL E 2 volume v)‖ ^ 2 := by
-  rw [gradientForm_apply_apply, integral_hilbertSchmidtInner_eq_sum b]
-  simp only [real_inner_self_eq_norm_sq]
+  rw [gradientForm_apply_apply, Lp.integral_hilbertSchmidtInner_eq_sum_inner _ _ b]
+  simp only [compLpL_apply, real_inner_self_eq_norm_sq]
 
 /-- **Young's inequality for the force term**:
 `2 ⟨div F, v⟩ ≤ ν ‖∇v‖² + ν⁻¹ ∑ᵢ ‖F bᵢ‖²` for `ν > 0`. -/
@@ -69,10 +71,11 @@ theorem two_mul_divergenceL_le_sum {ν : ℝ} (hν : 0 < ν) (b : OrthonormalBas
     (F : Lp (E →L[ℝ] E) 2 (volume : Measure E)) (v : SolenoidalW1p E 2 (volume : Measure E)) :
     2 * divergenceL volume F v ≤
       ν * gradientForm volume v v + ν⁻¹ * ∑ i, ‖(apply ℝ E (b i)).compLp F‖ ^ 2 := by
-  rw [divergenceL_apply_apply, integral_hilbertSchmidtInner_eq_sum b,
+  rw [divergenceL_apply_apply, Lp.integral_hilbertSchmidtInner_eq_sum_inner _ _ b,
     gradientForm_self_eq_sum_norm_sq b, Finset.mul_sum, Finset.mul_sum, mul_neg, Finset.mul_sum,
     ← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
   refine Finset.sum_le_sum fun i _ ↦ ?_
+  rw [compLpL_apply, compLpL_apply]
   set x := (apply ℝ E (b i)).compLp F
   set y := (apply ℝ E (b i)).compLp (weakFDerivL E 2 volume v)
   have h₁ : -⟪x, y⟫_ℝ ≤ ‖x‖ * ‖y‖ := (neg_le_abs _).trans (abs_real_inner_le_norm x y)
