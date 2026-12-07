@@ -91,9 +91,7 @@ theorem exists_diffeotopy_final_eqOn_of_isPreconnected
       hΨL t (fun hiL => (hLU hiL).2 ⟨i, hi, rfl⟩)
     refine ⟨Φ.trans Ψ, K ∪ L, hK.union hL,
       union_subset hKU (hLU.trans sdiff_subset), ?_, ?_⟩
-    · intro t z hz
-      simp only [mem_compl_iff, mem_union, not_or] at hz
-      simp [hΦK t hz.1, hΨL t hz.2]
+    · exact Diffeotopy.eqOn_id_trans hΦK hΨL
     · intro i hi
       rcases Finset.mem_insert.mp hi with rfl | hi
       · simpa only [Diffeotopy.final_trans, Diffeomorph.coe_trans,
