@@ -36,7 +36,7 @@ Suppose `MvPowerSeries σ O` is factorial, for instance when `O` is a regular lo
 finite. Let `u₁` and `u₂` be units for which the crossing elements `X i * X j + C (ϖ ^ d) * u₁`
 and `X i * X j + C (ϖ ^ d) * u₂` generate different ideals, for instance units of different
 residues. Their product cuts out a hypersurface with two components: its ideal is radical and its
-minimal primes are the two crossing ideals. If moreover `O` is a factorial local domain, the
+minimal primes are the two crossing ideals. If moreover `O` is a factorial domain, the
 quotient by the product is torsion-free over `O` even without the assumption on the ideals, hence
 flat when `O` is a discrete valuation ring. For instance, if `p = ϖ ^ d * v` and `v`, `κ` and
 `κ - 1` are units of `O`, then `(x * y + p) * (x * y + κ * p)` is such a product, with
@@ -67,7 +67,7 @@ are divisible by `X i`, while their product is `X i * X j`, which is not divisib
   `MvPowerSeries σ O` is factorial, for instance over a regular local ring in finitely many
   variables, if two crossing elements generate different ideals, then their product generates a
   radical ideal whose minimal primes are the two crossing ideals.
-* `MvPowerSeries.not_X_mul_X_add_C_pow_mul_dvd_C`: over a factorial local domain whose power
+* `MvPowerSeries.not_X_mul_X_add_C_pow_mul_dvd_C`: over a factorial domain whose power
   series ring is factorial, for instance a regular local ring in finitely many variables, a
   crossing element divides no nonzero constant.
 * `MvPowerSeries.isTorsionFree_quotient_span_X_mul_X_add_C_pow_mul_mul_X_mul_X_add_C_pow_mul`:
@@ -260,19 +260,19 @@ theorem minimalPrimes_span_X_mul_X_add_C_pow_mul_mul_X_mul_X_add_C_pow_mul [IsDo
   Ideal.minimalPrimes_span_singleton_mul (prime_X_mul_X_add_C_pow_mul hϖ hij hd hu₁)
     (prime_X_mul_X_add_C_pow_mul hϖ hij hd hu₂) (h ∘ Ideal.span_singleton_eq_span_singleton.2)
 
-/-! ### Crossing elements over a factorial local domain
+/-! ### Crossing elements over a factorial domain
 
-Let `O` be a factorial local domain whose power series ring `MvPowerSeries σ O` is factorial. This
+Let `O` be a factorial domain whose power series ring `MvPowerSeries σ O` is factorial. This
 holds for a regular local ring `O` in finitely many variables: `O` is then factorial
 (`TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid`), and `MvPowerSeries σ O` is again a
 regular local ring (`TauCeti.MvPowerSeries.isRegularLocalRing`), hence factorial. -/
 
-section FactorialLocal
+section Factorial
 
-variable [IsDomain O] [IsLocalRing O] [UniqueFactorizationMonoid O]
+variable [IsDomain O] [UniqueFactorizationMonoid O]
   [UniqueFactorizationMonoid (MvPowerSeries σ O)] {ϖ : O} {i j : σ} {d : ℕ}
 
-/-- Let `O` be a factorial local domain whose power series ring `MvPowerSeries σ O` is factorial,
+/-- Let `O` be a factorial domain whose power series ring `MvPowerSeries σ O` is factorial,
 for instance a regular local ring in finitely many variables, and let `ϖ` be a prime of `O`. For
 `i ≠ j`, `d > 0` and a unit `u`, the crossing element `X i * X j + C (ϖ ^ d) * u` divides no
 nonzero constant `C a`. -/
@@ -290,21 +290,25 @@ theorem not_X_mul_X_add_C_pow_mul_dvd_C (hϖ : Prime ϖ) (hij : i ≠ j) (hd : 0
     intro _ h
     rw [map_mul] at h
     refine (hf.dvd_or_dvd h).elim (fun hπf ↦ ?_) (ih ha)
-    -- The crossing element would be associated to `C π`, so `π` would divide its coefficient
-    -- `1 + ϖ ^ d * c` at `X i * X j`, which is a unit.
-    have hc : π ∣ 1 + ϖ ^ d * coeff (Finsupp.single i 1 + Finsupp.single j 1) u := by
-      have := (C_dvd_iff_dvd_coeff _ _).1
-        (hf.associated_of_dvd (prime_C_iff.2 hπ) hπf).symm.dvd
-        (Finsupp.single i 1 + Finsupp.single j 1)
-      simpa [X_def, monomial_mul_monomial, coeff_C_mul, -map_pow] using this
-    have hm : ϖ ^ d * coeff (Finsupp.single i 1 + Finsupp.single j 1) u ∈ maximalIdeal O :=
-      Ideal.mul_mem_right _ _ (Ideal.pow_mem_of_mem _ ((mem_maximalIdeal _).2 hϖ.not_isUnit) d hd)
-    have h1 := (maximalIdeal O).sub_mem
-      (Ideal.mem_of_dvd _ hc ((mem_maximalIdeal _).2 hπ.not_isUnit)) hm
-    rw [add_sub_cancel_right] at h1
-    exact (maximalIdeal O).ne_top_iff_one.1 (maximalIdeal.isMaximal O).ne_top h1
+    -- The crossing element would be associated to `C π`, so `π` would divide its constant
+    -- coefficient `ϖ ^ d * constantCoeff u`, hence `ϖ`, as `constantCoeff u` is a unit.
+    have hπC := prime_C_iff (σ := σ).2 hπ
+    have hπf' := (hf.associated_of_dvd hπC hπf).symm.dvd
+    have h0 : π ∣ ϖ ^ d * constantCoeff u := by
+      simpa [coeff_zero_eq_constantCoeff_apply, -map_pow] using
+        (C_dvd_iff_dvd_coeff _ _).1 hπf' 0
+    have hπϖ : π ∣ ϖ := hπ.dvd_of_dvd_pow ((hu.map constantCoeff).dvd_mul_right.1 h0)
+    -- Then `C π` divides `X i * X j`, hence a variable, which is absurd.
+    have hXX : C π ∣ X i * X j := by
+      have := dvd_sub hπf' (dvd_mul_of_dvd_left (map_dvd C (dvd_pow hπϖ hd.ne')) u)
+      rwa [add_sub_cancel_right] at this
+    obtain ⟨k, hk⟩ : ∃ k, C π ∣ (X k : MvPowerSeries σ O) :=
+      (hπC.dvd_or_dvd hXX).elim (⟨i, ·⟩) (⟨j, ·⟩)
+    have := (C_dvd_iff_dvd_coeff _ _).1 hk (Finsupp.single k 1)
+    simp only [coeff_X, ite_true] at this
+    exact hπ.not_isUnit (isUnit_of_dvd_one this)
 
-/-- **The crossing hypersurface is torsion-free.** Let `O` be a factorial local domain whose power
+/-- **The crossing hypersurface is torsion-free.** Let `O` be a factorial domain whose power
 series ring `MvPowerSeries σ O` is factorial, for instance a regular local ring in finitely many
 variables, and let `ϖ` be a prime of `O`. Let `i ≠ j`, `d > 0` and let `u₁`, `u₂` be units.
 Then the quotient of `MvPowerSeries σ O` by
@@ -322,6 +326,6 @@ theorem isTorsionFree_quotient_span_X_mul_X_add_C_pow_mul_mul_X_mul_X_add_C_pow_
     (fun _ ha ↦ not_X_mul_X_add_C_pow_mul_dvd_C hϖ hij hd hu₁ (nonZeroDivisors.ne_zero ha))
     (fun _ ha ↦ not_X_mul_X_add_C_pow_mul_dvd_C hϖ hij hd hu₂ (nonZeroDivisors.ne_zero ha))
 
-end FactorialLocal
+end Factorial
 
 end MvPowerSeries
