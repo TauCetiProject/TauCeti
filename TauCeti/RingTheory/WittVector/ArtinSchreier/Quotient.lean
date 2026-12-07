@@ -372,8 +372,8 @@ variable {p R}
 @[simp]
 theorem equivTruncated_mk (x : 𝕎 p R) :
     equivTruncated p R n (QuotientAddGroup.mk x) =
-      QuotientAddGroup.mk (_root_.WittVector.truncate n x) :=
-  (rfl)
+      QuotientAddGroup.mk (_root_.WittVector.truncate n x) := by
+  simp [equivTruncated, QuotientAddGroup.quotientKerEquivOfSurjective]
 
 @[simp]
 theorem equivTruncated_symm_mk (x : 𝕎 p R) :
@@ -402,8 +402,8 @@ variable {p}
 @[simp]
 theorem zmodEquiv_mk (x : 𝕎 p (ZMod p)) :
     zmodEquiv p n (QuotientAddGroup.mk x) =
-      (TruncatedWittVector.zmodEquivTrunc p n).symm (_root_.WittVector.truncate n x) :=
-  (rfl)
+      (TruncatedWittVector.zmodEquivTrunc p n).symm (_root_.WittVector.truncate n x) := by
+  simp [zmodEquiv, QuotientAddGroup.quotientKerEquivOfSurjective]
 
 theorem zmodEquiv_mk_one : zmodEquiv p n (QuotientAddGroup.mk (1 : 𝕎 p (ZMod p))) = 1 := by
   rw [zmodEquiv_mk, map_one, map_one]
