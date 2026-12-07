@@ -279,11 +279,14 @@ theorem exists_finiteDimensional_eq_algebraMap_mul_of_eventually_mul_smul_eq
         (MulAction.injective (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)).ne hb
     have hg : b * (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) • a =
         (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) • b * a := hE g.property
-    rw [smul_div₀', div_eq_div_iff hgb hb, Subgroup.smul_def, Subgroup.smul_def, mul_comm _ b,
-      mul_comm a, hg]
+    rw [smul_div₀', div_eq_div_iff hgb hb]
+    simp only [Subgroup.smul_def]
+    grind
   obtain ⟨α, hα, hα_eq⟩ := (forall_smul_eq_iff_exists_eq_algebraMap E.fixingSubgroup.subtype hopen
-    (fun g r ↦ hmap g r) θ (fun g r ↦ hθ_smul g r) ι hθ_ι (fun g a ↦ hι_smul g a) ht
-    (fun g ↦ ht_smul g)).mp hfix
+    (fun g r ↦ by simpa only [Subgroup.smul_def] using hmap g r) θ
+    (fun g r ↦ by simpa only [Subgroup.smul_def, Subgroup.coe_subtype] using hθ_smul g r) ι hθ_ι
+    (fun g a ↦ by simpa only [Subgroup.smul_def, Subgroup.coe_subtype] using hι_smul g a) ht
+    (fun g ↦ by simpa only [Subgroup.smul_def, Subgroup.coe_subtype] using ht_smul g)).mp hfix
   rw [Subgroup.range_subtype, InfiniteGalois.fixedField_fixingSubgroup E] at hα
   exact ⟨E, hE_fin, α, hα, (div_eq_iff hb).mp hα_eq⟩
 

@@ -55,6 +55,7 @@ theorem TauCeti.exists_eq_pow_mul_and_eq_pow_mul_and_not_and_dvd {M : Type*} [Mo
     not_not.mp (Nat.find_min hex (Nat.sub_lt hm_pos Nat.zero_lt_one))
   refine ⟨Nat.find hex - 1, γ₀, γ₁, hγ₀, hγ₁, ?_⟩
   rintro ⟨⟨r₀, rfl⟩, ⟨r₁, rfl⟩⟩
+  have hpow : z ^ (Nat.find hex - 1) * z = z ^ Nat.find hex := by
+    rw [← pow_succ, Nat.sub_add_cancel hm_pos]
   exact Nat.find_spec hex
-    ⟨⟨r₀, hγ₀.trans (by rw [← mul_assoc, ← pow_succ, Nat.sub_add_cancel hm_pos])⟩,
-     ⟨r₁, hγ₁.trans (by rw [← mul_assoc, ← pow_succ, Nat.sub_add_cancel hm_pos])⟩⟩
+    ⟨⟨r₀, hγ₀.trans (by rw [← mul_assoc, hpow])⟩, ⟨r₁, hγ₁.trans (by rw [← mul_assoc, hpow])⟩⟩

@@ -193,6 +193,7 @@ theorem exists_pow_smul_eq_smul_of_localization_ratio {F W A B L ι : Type*}
       (by simpa only [map_add, ← IsScalarTower.algebraMap_apply W A L] using
         congrArg (algebraMap A L) hu₁')
   exact hϖ.exists_pow_smul_eq_smul_of_mul_eq (j := IsScalarTower.toAlgHom W B L)
-    (FaithfulSMul.algebraMap_injective B L) (fun h0 ↦ hw₁_ne (by rw [h0, map_zero])) hab h_aw
+    (FaithfulSMul.algebraMap_injective B L) (fun h0 ↦ hw₁_ne (by rw [h0, map_zero]))
+    (by simpa only [IsScalarTower.coe_toAlgHom'] using hab) h_aw
 
 end Irreducible
