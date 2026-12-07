@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.Stein.Basic
 public import TauCeti.Topology.Compactness.SigmaCompact
-import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 
 /-!
