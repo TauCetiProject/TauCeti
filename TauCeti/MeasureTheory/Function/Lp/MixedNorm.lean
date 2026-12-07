@@ -150,12 +150,12 @@ theorem eLpNorm_add_add_sub_add_add_le [Fact (1 ≤ r)] (u₁ u₂ u₃ : Lp F r
 
 /-- **Adding three families converging in mixed norm.** Let `A i = A₁ i + A₂ i + A₃ i` almost
 everywhere on `ρ`, simultaneously for all indices `i`, with each `A i` almost everywhere strongly
-measurable and `A i₀ = 0` for some `i₀`, and let `Aₖ i → Uₖ` in `L^q(ρ; L^r(μ))` along a countably
-generated filter, `1 ≤ q`. Then `A i → U₁ + U₂ + U₃` in `L^q(ρ; L^r(μ))`, and
-`‖U₁ + U₂ + U₃‖_{L^q(ρ; L^r(μ))}` is at most the sum of the `‖Uₖ‖_{L^q(ρ; L^r(μ))}`. -/
+measurable, and let `Aₖ i → Uₖ` in `L^q(ρ; L^r(μ))` along a countably generated filter, `1 ≤ q`.
+Then `A i → U₁ + U₂ + U₃` in `L^q(ρ; L^r(μ))`, and `‖U₁ + U₂ + U₃‖_{L^q(ρ; L^r(μ))}` is at most
+the sum of the `‖Uₖ‖_{L^q(ρ; L^r(μ))}`. -/
 theorem tendsto_eLpNorm_eLpNorm_add_add_sub [Fact (1 ≤ r)] (hq : 1 ≤ q) {ι : Type*}
     {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {A A₁ A₂ A₃ : ι → β → Lp F p μ}
-    (hAm : ∀ i, AEStronglyMeasurable (A i) ρ) {i₀ : ι} (hA₀ : A i₀ = 0)
+    (hAm : ∀ i, AEStronglyMeasurable (A i) ρ)
     (hA : ∀ᵐ b ∂ρ, ∀ i, A i b = A₁ i b + A₂ i b + A₃ i b) {U₁ U₂ U₃ : β → Lp F r μ}
     (h₁ : Tendsto (fun i ↦ eLpNorm (fun b ↦ eLpNorm (⇑(U₁ b) - ⇑(A₁ i b)) r μ) q ρ) l (𝓝 0))
     (h₂ : Tendsto (fun i ↦ eLpNorm (fun b ↦ eLpNorm (⇑(U₂ b) - ⇑(A₂ i b)) r μ) q ρ) l (𝓝 0))
@@ -182,9 +182,12 @@ theorem tendsto_eLpNorm_eLpNorm_add_add_sub [Fact (1 ≤ r)] (hq : 1 ≤ q) {ι 
   obtain ⟨ns, -, hae⟩ := exists_seq_tendsto_ae_zero_of_le_sum (zero_lt_one.trans_le hq).ne' hle hD
   have hem := TauCeti.aemeasurable_eLpNorm_sub_of_ae_tendsto hAm hae
   refine ⟨tendsto_eLpNorm_of_le_sum hq hem (fun i ↦ hle.mono fun b hb ↦ hb i) hD, ?_⟩
+  -- The norm is the distance to the zero member of the family extended by `0`.
   have hUm : AEMeasurable (fun b ↦ ‖U₁ b + U₂ b + U₃ b‖ₑ) ρ := by
-    refine (hem i₀).congr (.of_forall fun b ↦ ?_)
-    simp only [hA₀, Pi.zero_apply, Lp.eNorm_def]
+    refine (TauCeti.aemeasurable_eLpNorm_sub_of_ae_tendsto (A := fun o : Option ι ↦ o.elim 0 A)
+      (ns := some ∘ ns) (fun o ↦ o.casesOn aestronglyMeasurable_const hAm) hae none).congr
+      (.of_forall fun b ↦ ?_)
+    simp only [Option.elim_none, Pi.zero_apply, Lp.eNorm_def]
     refine eLpNorm_congr_ae ?_
     filter_upwards [Lp.coeFn_zero F p μ] with x hx
     rw [Pi.sub_apply, hx, Pi.zero_apply, sub_zero]

@@ -108,29 +108,6 @@ namespace ContDiffBump
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] (φ : ContDiffBump (0 : E))
 
-/-- For `G` integrable on `[0, T]`, the retarded integrand
-`τ ↦ D⁻¹ sin((t - τ)D) 1_{[0, T]}(τ) G(τ)` of the forcing restricted to `[0, T]` is integrable, at
-every time `t`. -/
-private theorem integrable_waveSinPropagator_sub_apply_indicator_Icc {T : ℝ}
-    {G : ℝ → Lp ℂ 2 (volume : Measure E)} (hG : IntegrableOn G (Set.Icc 0 T)) (t : ℝ) :
-    Integrable fun τ ↦ waveSinPropagator ℂ (t - τ) ((Set.Icc 0 T).indicator G τ) := by
-  have hf : Integrable ((Set.Icc 0 T).indicator G) :=
-    (integrable_indicator_iff measurableSet_Icc).2 hG
-  refine integrable_waveSinPropagator_sub_apply hf ?_ t
-  -- `‖D⁻¹ sin(τD)‖ ≤ |τ| ≤ |T|` on `[0, T]`.
-  have hm : AEStronglyMeasurable
-      (fun τ ↦ waveSinPropagator ℂ τ ((Set.Icc 0 T).indicator G τ)) volume := by
-    have := continuous_waveSinPropagator_uncurry.comp_aestronglyMeasurable
-      (aestronglyMeasurable_id.prodMk hf.aestronglyMeasurable)
-    exact this
-  refine (hf.norm.const_mul |T|).mono' hm (.of_forall fun τ ↦ ?_)
-  by_cases hτ : τ ∈ Set.Icc 0 T
-  · refine ((waveSinPropagator ℂ τ).le_opNorm _).trans
-      (mul_le_mul_of_nonneg_right ((norm_waveSinPropagator_le τ).trans ?_) (norm_nonneg _))
-    rw [abs_of_nonneg hτ.1, abs_of_nonneg (hτ.1.trans hτ.2)]
-    exact hτ.2
-  · simp [Set.indicator_of_notMem hτ]
-
 /-- Restricting a forcing to `[0, T]`: if `G(s) = L(F(s))` for `s ∈ [0, T]` and `L 0 = 0`, then
 `1_{[0, T]} G = L ∘ 1_{[0, T]} F` at every time. -/
 private theorem coe_indicator_Icc_eq {T : ℝ} {L : 𝓢'(E, ℂ) → 𝓢'(E, ℂ)} (hL : L 0 = 0)
@@ -251,7 +228,7 @@ private theorem exists_tendsto_of_exists_tendsto_sum_block_sq {q r p₁ r₁' : 
     (A₃ := fun s t ↦ ∑ j ∈ s, ∫ τ in Set.Iio t, waveSinPropagator ℂ (t - τ) (G' j τ)) hq
     (fun s ↦ s.aestronglyMeasurable_fun_sum fun j _ ↦
       aestronglyMeasurable_waveDuhamelSolution_restrict _ _ (hint j).aestronglyMeasurable)
-    (i₀ := ∅) (by simp only [Finset.sum_empty]; rfl) (by
+    (by
       filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht s
       simp only [G', ← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun j _ ↦ waveDuhamelSolution_eq_setIntegral_Iio _ _ _ ht.1 ht.2)

@@ -85,9 +85,9 @@ the solution satisfies the **weak formulation of the Cauchy problem**
 (`TauCeti.tendsto_add_setIntegral_mul_inner_of_tendsto_waveDuhamelSolution`), and for sums of series
 of solutions, such as the dyadic Duhamel series, the series of these terms has this sum
 (`TauCeti.hasSum_add_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution`); there convergence
-of the partial sums in mixed norm suffices, since along every sequence of finite sets a subsequence
-converges at almost every time. For `1 < r ≤ ∞` such a sum is the only weak solution of its
-Cauchy problem in `L¹(0, T; L^r_x)`
+of the partial sums in mixed norm suffices, since along every sequence of finite sets tending to
+`atTop` a subsequence of the partial sums converges to `U` at almost every time. For
+`1 < r ≤ ∞` such a sum is the only weak solution of its Cauchy problem in `L¹(0, T; L^r_x)`
 (`TauCeti.ae_eq_of_hasSum_add_setIntegral_smul_inner_of_tendsto_sum_waveDuhamelSolution`), by the
 uniqueness theorem of `TauCeti.Analysis.PDE.Wave.DistributionalUniqueness`.
 
@@ -876,7 +876,8 @@ series of the data and forcing terms converges:
 That is, `U` satisfies the weak formulation on `[0, T)` tested against `θ(t) φ(x)`, with the data
 and forcing terms summed jointly over `i`; the series of the `fᵢ`, `gᵢ` and `Gᵢ` themselves need not
 converge. Convergence in `L^r` at almost every `t` is not needed: along every sequence of finite
-sets, the partial sums have a subsequence converging at almost every `t`
+sets tending to `atTop`, the partial sums have a subsequence converging to `U` in `L^r` at almost
+every `t`
 (`MeasureTheory.exists_seq_tendsto_ae_zero_of_tendsto_eLpNorm`), along which
 `TauCeti.tendsto_add_setIntegral_mul_inner_of_tendsto_waveDuhamelSolution` applies. -/
 theorem hasSum_add_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution {ι : Type*}
