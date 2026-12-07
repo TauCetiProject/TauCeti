@@ -256,13 +256,10 @@ theorem isTrivial_ofModule'_comp_subtype {Q : Subgroup G} (hQ : IsPGroup p Q) [Q
     [IsScalarTower k k[G] S] [IsSimpleModule k[G] S] :
     Representation.IsTrivial
       ((Representation.ofModule' (k := k) (G := G) S).comp Q.subtype) := by
-  have hρ : (Representation.ofModule' (k := k) (G := G) S).IsIrreducible :=
-    (TauCeti.Representation.isIrreducible_ofModule'_iff S).mpr inferInstance
-  have htriv : (Representation.ofModule' (k := k) (G := G) S).comp Q.subtype =
-      Representation.trivial k Q S :=
-    hρ.comp_eq_trivial_of_isPGroup p Q hQ
-  exact ⟨fun q ↦ by
-    rw [htriv]
-    exact Representation.isTrivial_def _ q⟩
+  refine ⟨fun q ↦ ?_⟩
+  ext x
+  change (Representation.ofModule' (k := k) (G := G) S) (q : G) x = x
+  rw [TauCeti.Representation.ofModule'_apply]
+  exact hQ.of_smul_eq_self_of_isSimpleModule S q.property x
 
 end IsPGroup

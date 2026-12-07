@@ -51,19 +51,20 @@ variable {k : Type u} [Field k] {E : Type v} [Group E] {p : ℕ} [Fact p.Prime] 
   {Q : Subgroup E}
 
 /-- **The descent of a simple module is simple.** Let `Q` be a normal subgroup of `E` acting
-trivially on a simple `k[E]`-module `S`. Then the descent of `S` to the quotient group
-`E ⧸ Q`, on the same carrier, is simple as a `k[E ⧸ Q]`-module. -/
+trivially on a `k[E]`-module `S`. Then the descent of `S` to the quotient group
+`E ⧸ Q`, on the same carrier, is simple as a `k[E ⧸ Q]`-module if and only if `S` is
+simple as a `k[E]`-module. -/
+@[simp]
 theorem TauCeti.Representation.isSimpleModule_asModule_ofQuotient_ofModule' [Q.Normal]
     (S : Type w) [AddCommGroup S] [Module k S] [Module k[E] S] [IsScalarTower k k[E] S]
-    [IsSimpleModule k[E] S]
     [Representation.IsTrivial
       ((Representation.ofModule' (k := k) (G := E) S).comp Q.subtype)] :
     IsSimpleModule k[E ⧸ Q]
-      ((Representation.ofModule' (k := k) (G := E) S).ofQuotient Q).asModule := by
-  have hρ : (Representation.ofModule' (k := k) (G := E) S).IsIrreducible :=
-    (TauCeti.Representation.isIrreducible_ofModule'_iff S).mpr inferInstance
-  exact (Representation.irreducible_iff_isSimpleModule_asModule _).mp
-    ((Representation.isIrreducible_ofQuotient_iff _ Q).mpr hρ)
+      ((Representation.ofModule' (k := k) (G := E) S).ofQuotient Q).asModule ↔
+        IsSimpleModule k[E] S := by
+  rw [← Representation.irreducible_iff_isSimpleModule_asModule,
+    Representation.isIrreducible_ofQuotient_iff]
+  exact TauCeti.Representation.isIrreducible_ofModule'_iff S
 
 /-- **A simple module descends through a normal `p`-subgroup.** Let `Q` be a finite normal
 `p`-subgroup of `E` and let `S` be a simple `k[E]`-module over a field `k` of characteristic
@@ -79,8 +80,8 @@ theorem IsPGroup.exists_isSimpleModule_asModule_and_nonempty_linearEquiv_comp_mk
   have := IsPGroup.isTrivial_ofModule'_comp_subtype (k := k) (G := E) (p := p) (Q := Q)
     hQ S
   refine ⟨(Representation.ofModule' (k := k) (G := E) S).ofQuotient Q,
-    TauCeti.Representation.isSimpleModule_asModule_ofQuotient_ofModule' (k := k) (E := E)
-      (Q := Q) S, ⟨?_⟩⟩
+    (TauCeti.Representation.isSimpleModule_asModule_ofQuotient_ofModule' (k := k) (E := E)
+      (Q := Q) S).mpr inferInstance, ⟨?_⟩⟩
   rw [Representation.ofQuotient_comp_mk']
   exact (TauCeti.Representation.ofModule'AsModuleEquiv S).symm
 
