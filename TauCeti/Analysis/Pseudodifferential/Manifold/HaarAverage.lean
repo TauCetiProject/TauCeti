@@ -331,10 +331,10 @@ private theorem pushforwardOperator_mulLeft_comp_comp_mulLeft_apply_eq_smul [T2S
   · -- The transported quantization is the compression of `P` at `(ρ g)⁻¹ (ρ g₀ y)`.
     obtain ⟨hzs, hκy⟩ := hκL (e y) hyL
     rw [e.left_inv hy] at hzs hκy
-    rw [hφ' _ hyL, one_smul, hκy, ha, OpenPartialHomeomorph.complexChartCompression_apply,
-      e.left_inv hzs, OpenPartialHomeomorph.complexCutoffPullback_apply_of_mem he _ _ hzs,
+    rw [hκy, ha]
+    simp [hφ' _ hyL, OpenPartialHomeomorph.complexChartCompression_apply, e.left_inv hzs,
+      OpenPartialHomeomorph.complexCutoffPullback_apply_of_mem he _ _ hzs,
       complexCutoffPullback_ofContDiff_eq_mul_compRight he χ u hκL hκδ hδχ hv]
-    simp
   · -- Both sides vanish, since `e y` is farther than `δ` from the support of `r`.
     have hr0 : e.complexCutoffPullback he r 1 ((ρ g).symm (ρ g₀ y)) = 0 := by
       by_contra h
@@ -429,9 +429,8 @@ private theorem integrable_and_pushforwardOperator_chartQuantization_eq_integral
     by_cases hg : g ∈ tsupport θ
     · rw [pushforwardOperator_mulLeft_comp_comp_mulLeft_apply_eq_smul he ha u (hgood g hg).1
         (hgood g hg).2 (hκδ g) hδr hδχ hφ' (fun z hz ↦ ?_) hys]
-      rw [hv, Homeomorph.symm_apply_apply, hψ z hz, one_smul,
-        OpenPartialHomeomorph.cutoffPushforwardSchwartz_apply, compRightComplexAlgEquiv_apply,
-        hψ' z (subset_tsupport _ (by simp [hψ z hz])), one_smul]
+      simp [hv, hψ z hz, hψ' z (subset_tsupport _ (by simp [hψ z hz])),
+        OpenPartialHomeomorph.cutoffPushforwardSchwartz_apply]
     · rw [image_eq_zero_of_notMem_tsupport hg, zero_smul, zero_smul]
   refine ⟨((integrable_withDensity_iff_integrable_smul hθm).1 (hint.smul (φ' (e y)))).congr
     (.of_forall fun g ↦ (hpt g).symm), ?_⟩
