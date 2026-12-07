@@ -7,10 +7,14 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Algebra.Star.SelfAdjoint
+import TauCeti.Data.Int.SumSquares
 
 /-!
 # Dot products
@@ -34,7 +38,11 @@ ordered off-diagonal index pairs.
 For a matrix `J`, a vector orthogonal under `(u, v) ↦ u ⬝ᵥ J *ᵥ v`, or under the sesquilinear
 `(u, v) ↦ star u ⬝ᵥ J *ᵥ v`, to every element of a set is orthogonal to its span. For a
 self-adjoint unit `ρ`, the difference of two values of the sesquilinear form is `ρ` times a sum of
-two values at the differences divided by `ρ`.
+two values at the differences divided by `ρ`. A self-map preserving the sesquilinear form of an
+invertible matrix is multiplication by an invertible matrix, hence surjective.
+
+Over an ordered field, if the form of a symmetric matrix `M` is nonpositive at `z` and
+`(M *ᵥ z) u < 0`, then a small push of `z` at the coordinate `u` makes the form negative.
 
 ## Main results
 
@@ -47,6 +55,8 @@ two values at the differences divided by `ρ`.
 * `Matrix.comp_equiv_symm_dotProduct_reindex_mulVec`: relabelling the indices is an isometry.
 * `Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec`: the sesquilinear form of a compression
   `Aᴴ * M * A` is that of `M` pulled back along `A`.
+* `Matrix.dotProduct_transpose_mul_mul_mulVec`: the quadratic expression of a framed matrix
+  `Pᵀ * N * P` at `x` is that of `N` at `P *ᵥ x`.
 * `Matrix.star_dotProduct_conjTranspose_mul_mulVec`: the sesquilinear form of `Aᴴ * A` is the
   standard form pulled back along `A`.
 * `Matrix.star_smul_dotProduct_smul`: `(c x)* (c y) = c c* (x* y)`.
@@ -54,6 +64,13 @@ two values at the differences divided by `ρ`.
   skew-hermitian `S`.
 * `TauCeti.dotProduct_mem`: a dot product of vectors with coordinates in a subsemiring lies in it.
 * `Matrix.dotProduct_self_nonneg`: over an ordered ring `v ⬝ᵥ v` is nonnegative.
+* `Matrix.dotProduct_mem_neg_one_zero_one_of_dotProduct_self_eq_two`: over an ordered ring, two
+  vectors of squared length two with integral dot product, neither equal nor opposite, have dot
+  product `-1`, `0` or `1`.
+* `TauCeti.mem_signedCoordinateVectors_iff_dotProduct_self_eq_one`: the integral vectors of norm
+  one are the signed
+  coordinate vectors `±eₐ` (`TauCeti.signedCoordinateVectors`); there are `2 |ι|` of them and
+  they sum to zero.
 * `TauCeti.mul_dotProduct_eq_of_mulVec_eq_smul`: if `A *ᵥ x = a • x'` and `Aᵀ *ᵥ y' = b • y`,
   then `a * (x' ⬝ᵥ y') = b * (x ⬝ᵥ y)`.
 * `TauCeti.exists_dotProduct_self_eq_one_dotProduct_eq_zero`: over a field in which `2 ≠ 0`,
@@ -62,6 +79,12 @@ two values at the differences divided by `ρ`.
   `Matrix.star_dotProduct_mulVec_eq_zero_of_mem_span`: orthogonality to a set extends to its span.
 * `Matrix.star_dotProduct_mulVec_sub_eq`: with `D₁ = (u - u') / ρ` and `D₂ = (v - v') / ρ` for a
   self-adjoint unit `ρ`, `⟨u, v⟩ - ⟨u', v'⟩ = ρ (⟨D₁, v⟩ + ⟨u', D₂⟩)`.
+* `Matrix.IsSymm.exists_pos_dotProduct_mulVec_add_single_neg`: a nonpositive symmetric form at
+  `z` becomes negative after a small push of `z` at a coordinate where `M *ᵥ z` is negative.
+* `Matrix.surjective_of_isometry`: a self-map of `n → R` preserving the sesquilinear form of an
+  invertible matrix is surjective.
+* `Matrix.sum_mulVec_dotProduct`: `(∑ⱼ Aⱼ wⱼ) ⬝ᵥ u = ∑ⱼ wⱼ ⬝ᵥ Aⱼᵀ u` for a family of rectangular
+  matrices `Aⱼ`.
 -/
 
 public section
@@ -126,6 +149,13 @@ theorem Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec {k l α : Type*} [Fi
     (x y : l → α) : star x ⬝ᵥ (Aᴴ * M * A) *ᵥ y = star (A *ᵥ x) ⬝ᵥ M *ᵥ (A *ᵥ y) := by
   rw [← mulVec_mulVec, ← mulVec_mulVec, star_mulVec, dotProduct_mulVec]
 
+/-- The quadratic expression of a framed matrix `Pᵀ N P` at `x` is that of `N` at `P x`. -/
+theorem Matrix.dotProduct_transpose_mul_mul_mulVec {ι κ S : Type*} [CommSemiring S] [Fintype ι]
+    [Fintype κ] (N : Matrix ι ι S) (P : Matrix ι κ S) (x : κ → S) :
+    x ⬝ᵥ ((Pᵀ * N * P) *ᵥ x) = (P *ᵥ x) ⬝ᵥ (N *ᵥ (P *ᵥ x)) := by
+  rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec,
+    Matrix.vecMul_transpose]
+
 /-- The sesquilinear form of a Gram matrix `Aᴴ * A` is the form of the identity pulled back along
 `A`: `star x ⬝ᵥ (Aᴴ * A) *ᵥ y = star (A *ᵥ x) ⬝ᵥ A *ᵥ y`. -/
 theorem Matrix.star_dotProduct_conjTranspose_mul_mulVec {k l α : Type*} [Fintype k]
@@ -153,6 +183,125 @@ theorem TauCeti.dotProduct_mem {n α S : Type*} [Fintype n] [Mul α] [AddCommMon
 theorem Matrix.dotProduct_self_nonneg {n R : Type*} [Fintype n] [Ring R] [LinearOrder R]
     [IsStrictOrderedRing R] (v : n → R) : 0 ≤ v ⬝ᵥ v :=
   Fintype.sum_nonneg fun i ↦ mul_self_nonneg (v i)
+
+/-- **Cauchy–Schwarz** for the dot product over an ordered commutative semiring:
+`(u ⬝ᵥ v)² ≤ (u ⬝ᵥ u) (v ⬝ᵥ v)`. -/
+theorem Matrix.dotProduct_sq_le_dotProduct_self_mul_dotProduct_self {n R : Type*} [Fintype n]
+    [CommSemiring R] [LinearOrder R] [IsStrictOrderedRing R] [ExistsAddOfLE R] (u v : n → R) :
+    (u ⬝ᵥ v) ^ 2 ≤ (u ⬝ᵥ u) * (v ⬝ᵥ v) := by
+  simpa only [dotProduct, sq] using Finset.sum_mul_sq_le_sq_mul_sq Finset.univ u v
+
+/-- If `u ⬝ᵥ u ≤ Λ² (v ⬝ᵥ v)` with `Λ ≥ 0`, then `|v ⬝ᵥ u| ≤ Λ (v ⬝ᵥ v)`. -/
+theorem Matrix.abs_dotProduct_le_mul_dotProduct_self_of_dotProduct_self_le {n R : Type*}
+    [Fintype n] [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {u v : n → R} {Λ : R}
+    (hΛ : 0 ≤ Λ) (huv : u ⬝ᵥ u ≤ Λ ^ 2 * (v ⬝ᵥ v)) : |v ⬝ᵥ u| ≤ Λ * (v ⬝ᵥ v) := by
+  have hv := dotProduct_self_nonneg v
+  refine abs_le_of_sq_le_sq ?_ (mul_nonneg hΛ hv)
+  calc (v ⬝ᵥ u) ^ 2 ≤ (v ⬝ᵥ v) * (u ⬝ᵥ u) :=
+        dotProduct_sq_le_dotProduct_self_mul_dotProduct_self v u
+    _ ≤ (v ⬝ᵥ v) * (Λ ^ 2 * (v ⬝ᵥ v)) := mul_le_mul_of_nonneg_left huv hv
+    _ = (Λ * (v ⬝ᵥ v)) ^ 2 := by ring
+
+/-- A matrix whose entries are bounded by `M` in absolute value satisfies
+`|B ξ|² ≤ #m #n M² |ξ|²`. -/
+theorem Matrix.dotProduct_self_mulVec_le_of_abs_le {m n R : Type*} [Fintype m] [Fintype n]
+    [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {M : R} {B : Matrix m n R}
+    (hB : ∀ p q, |B p q| ≤ M) (ξ : n → R) :
+    (B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ) ≤ Fintype.card m * Fintype.card n * M ^ 2 * (ξ ⬝ᵥ ξ) := by
+  have hrow (p : m) : (B *ᵥ ξ) p * (B *ᵥ ξ) p ≤ Fintype.card n * M ^ 2 * (ξ ⬝ᵥ ξ) := by
+    have hsq : B p ⬝ᵥ B p ≤ Fintype.card n * M ^ 2 := by
+      calc B p ⬝ᵥ B p ≤ ∑ _q : n, M ^ 2 := Finset.sum_le_sum fun q _ ↦ by
+            rw [← sq, ← sq_abs]
+            exact pow_le_pow_left₀ (abs_nonneg _) (hB p q) 2
+        _ = Fintype.card n * M ^ 2 := by
+          rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    calc (B *ᵥ ξ) p * (B *ᵥ ξ) p = (B p ⬝ᵥ ξ) ^ 2 := by rw [mulVec_apply, row_apply', sq]
+      _ ≤ (B p ⬝ᵥ B p) * (ξ ⬝ᵥ ξ) := dotProduct_sq_le_dotProduct_self_mul_dotProduct_self _ _
+      _ ≤ Fintype.card n * M ^ 2 * (ξ ⬝ᵥ ξ) :=
+        mul_le_mul_of_nonneg_right hsq (dotProduct_self_nonneg ξ)
+  calc (B *ᵥ ξ) ⬝ᵥ (B *ᵥ ξ) = ∑ p, (B *ᵥ ξ) p * (B *ᵥ ξ) p := by rw [dotProduct]
+    _ ≤ ∑ _p : m, Fintype.card n * M ^ 2 * (ξ ⬝ᵥ ξ) := Finset.sum_le_sum fun p _ ↦ hrow p
+    _ = Fintype.card m * Fintype.card n * M ^ 2 * (ξ ⬝ᵥ ξ) := by
+      rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+      ring
+
+/-- **Two vectors of squared length two with integral dot product, neither equal nor opposite,
+have dot product `-1`, `0` or `1`.** This is the analogue of `Matrix.PosDef.dotProduct_mulVec_cases`
+for the standard dot product over an ordered ring, where `(v ∓ w) ⬝ᵥ (v ∓ w) = 4 ∓ 2 (v ⬝ᵥ w)` is
+positive, so the integer `v ⬝ᵥ w` lies strictly between `-2` and `2`. -/
+theorem Matrix.dotProduct_mem_neg_one_zero_one_of_dotProduct_self_eq_two {I R : Type*} [Fintype I]
+    [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {v w : I → R} (hv : v ⬝ᵥ v = 2)
+    (hw : w ⬝ᵥ w = 2) (hvw : ∃ z : ℤ, v ⬝ᵥ w = z) (hne : v ≠ w) (hneg : v ≠ -w) :
+    v ⬝ᵥ w ∈ ({-1, 0, 1} : Set R) := by
+  obtain ⟨z, hz⟩ := hvw
+  have hsub : 0 < (v - w) ⬝ᵥ (v - w) := (dotProduct_self_nonneg _).lt_of_ne'
+    (dotProduct_self_eq_zero.not.mpr (sub_ne_zero.mpr hne))
+  have hadd : 0 < (v + w) ⬝ᵥ (v + w) := (dotProduct_self_nonneg _).lt_of_ne'
+    (dotProduct_self_eq_zero.not.mpr fun h ↦ hneg (eq_neg_of_add_eq_zero_left h))
+  rw [sub_dotProduct, dotProduct_sub, dotProduct_sub, dotProduct_comm w v, hv, hw, hz] at hsub
+  rw [add_dotProduct, dotProduct_add, dotProduct_add, dotProduct_comm w v, hv, hw, hz] at hadd
+  have hlt : z < 2 := by exact_mod_cast (by linarith : (z : R) < 2)
+  have hgt : -2 < z := by exact_mod_cast (by linarith : (-2 : R) < z)
+  rw [hz]
+  obtain rfl | rfl | rfl : z = -1 ∨ z = 0 ∨ z = 1 := by omega
+  all_goals simp
+
+namespace TauCeti
+
+open Finset
+
+variable (ι : Type*) [Fintype ι] [DecidableEq ι]
+
+/-- The `2 |ι|` **signed coordinate vectors** `±eₐ` of `ι → ℤ`: the integral vectors of norm one
+(`TauCeti.mem_signedCoordinateVectors_iff_dotProduct_self_eq_one`). -/
+def signedCoordinateVectors : Finset (ι → ℤ) :=
+  univ.image (Pi.single · 1) ∪ univ.image (-Pi.single · 1)
+
+variable {ι}
+
+/-- A vector is a signed coordinate vector exactly when it is `eₐ` or `-eₐ`. -/
+theorem mem_signedCoordinateVectors {v : ι → ℤ} :
+    v ∈ signedCoordinateVectors ι ↔ ∃ a, v = Pi.single a 1 ∨ v = -Pi.single a 1 := by
+  simp only [signedCoordinateVectors, mem_union, mem_image, mem_univ, true_and]
+  exact ⟨fun h ↦ h.elim (fun ⟨a, ha⟩ ↦ ⟨a, .inl ha.symm⟩) fun ⟨a, ha⟩ ↦ ⟨a, .inr ha.symm⟩,
+    fun ⟨a, ha⟩ ↦ ha.imp (fun h ↦ ⟨a, h.symm⟩) fun h ↦ ⟨a, h.symm⟩⟩
+
+/-- **The signed coordinate vectors are the integral vectors of norm one.** -/
+theorem mem_signedCoordinateVectors_iff_dotProduct_self_eq_one {v : ι → ℤ} :
+    v ∈ signedCoordinateVectors ι ↔ v ⬝ᵥ v = 1 := by
+  rw [mem_signedCoordinateVectors, ← sum_sq_eq_one_iff, dotProduct]
+  simp only [sq]
+
+/-- The zero vector is not a signed coordinate vector. -/
+@[simp]
+theorem zero_notMem_signedCoordinateVectors : (0 : ι → ℤ) ∉ signedCoordinateVectors ι := by
+  rw [mem_signedCoordinateVectors_iff_dotProduct_self_eq_one, dotProduct_zero]
+  exact zero_ne_one
+
+/-- The coordinate vectors `eₐ` and the negated coordinate vectors `-e_b`, the two halves of the
+signed coordinate vectors, are disjoint. -/
+private theorem disjoint_image_single_image_neg_single :
+    Disjoint (univ.image (Pi.single · 1) : Finset (ι → ℤ)) (univ.image (-Pi.single · 1)) := by
+  simp only [disjoint_left, mem_image, mem_univ, true_and]
+  rintro _ ⟨a, rfl⟩ ⟨b, hb⟩
+  exact single_ne_neg_single (by decide) a b hb.symm
+
+/-- There are `2 |ι|` signed coordinate vectors. -/
+@[simp]
+theorem card_signedCoordinateVectors : #(signedCoordinateVectors ι) = 2 * Fintype.card ι := by
+  rw [signedCoordinateVectors, card_union_of_disjoint disjoint_image_single_image_neg_single]
+  simp [card_image_of_injective _ (Pi.single_left_injective one_ne_zero),
+    card_image_of_injective _ (neg_single_left_injective (one_ne_zero (α := ℤ))), two_mul]
+
+/-- The signed coordinate vectors sum to zero. -/
+@[simp]
+theorem sum_signedCoordinateVectors : ∑ v ∈ signedCoordinateVectors ι, v = 0 := by
+  rw [signedCoordinateVectors, sum_union disjoint_image_single_image_neg_single,
+    sum_image (Pi.single_left_injective one_ne_zero).injOn,
+    sum_image (neg_single_left_injective one_ne_zero).injOn]
+  simp
+
+end TauCeti
 
 /-- **Scaling by a matrix and by its transpose transforms the dot product.** If `A` sends `x` to
 `a • x'` and `Aᵀ` sends `y'` to `b • y`, then `a * (x' ⬝ᵥ y') = b * (x ⬝ᵥ y)`. For the
@@ -269,3 +418,64 @@ theorem Matrix.star_dotProduct_mulVec_sub_eq {m n R : Type*} [Fintype m] [Fintyp
   simp only [star_smul, hρ', star_sub, mulVec_smul, mulVec_sub, smul_dotProduct, dotProduct_smul,
     sub_dotProduct, dotProduct_sub, smul_eq_mul]
   linear_combination (-(star u ⬝ᵥ J *ᵥ v - star u' ⬝ᵥ J *ᵥ v')) * h1
+
+/-- **A small push at a coordinate makes a nonpositive form negative.** If the form of a
+symmetric matrix `M` over an ordered field is nonpositive at `z` and `(M *ᵥ z) u < 0`, then it is
+negative at `z + ε • Pi.single u 1` for some `ε > 0`: the push changes the form by
+`2 ε (M *ᵥ z) u + ε ^ 2 M u u`, which is negative for small `ε`. -/
+theorem Matrix.IsSymm.exists_pos_dotProduct_mulVec_add_single_neg {n R : Type*} [Fintype n]
+    [DecidableEq n] [Field R] [LinearOrder R] [IsStrictOrderedRing R] {M : Matrix n n R}
+    (hM : M.IsSymm) {z : n → R} (hz : z ⬝ᵥ M *ᵥ z ≤ 0) {u : n} (hu : (M *ᵥ z) u < 0) :
+    ∃ ε > (0 : R), (z + ε • Pi.single u 1) ⬝ᵥ M *ᵥ (z + ε • Pi.single u 1) < 0 := by
+  have hform (ε : R) : (z + ε • Pi.single u 1) ⬝ᵥ M *ᵥ (z + ε • Pi.single u 1) =
+      z ⬝ᵥ M *ᵥ z + 2 * ε * (M *ᵥ z) u + ε ^ 2 * (Pi.single u 1 ⬝ᵥ M *ᵥ Pi.single u 1) := by
+    simp only [mulVec_add, mulVec_smul, dotProduct_add, add_dotProduct, dotProduct_smul,
+      smul_dotProduct, smul_eq_mul]
+    rw [hM.dotProduct_mulVec_comm (x := z) (y := Pi.single u 1), single_one_dotProduct u (M *ᵥ z)]
+    ring
+  set r := (M *ᵥ z) u
+  set b := Pi.single u (1 : R) ⬝ᵥ M *ᵥ Pi.single u 1
+  set ε := -r / (|b| + 1)
+  have hε : 0 < ε := div_pos (neg_pos.mpr hu) (by positivity)
+  have hεb : ε * |b| ≤ -r := by
+    rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+    nlinarith [abs_nonneg b, neg_pos.mpr hu]
+  refine ⟨ε, hε, ?_⟩
+  rw [hform]
+  have : ε ^ 2 * b ≤ ε * (-r) := by
+    calc ε ^ 2 * b ≤ ε ^ 2 * |b| := mul_le_mul_of_nonneg_left (le_abs_self b) (sq_nonneg ε)
+      _ = ε * (ε * |b|) := by ring
+      _ ≤ ε * (-r) := mul_le_mul_of_nonneg_left hεb hε.le
+  nlinarith
+
+/-- **A map preserving a nondegenerate sesquilinear form is surjective**: if `J` is invertible
+and `T : (n → R) → (n → R)` satisfies `star (T u) ⬝ᵥ J *ᵥ T v = star u ⬝ᵥ J *ᵥ v` for all `u v`,
+then `T` is surjective (it is multiplication by an invertible matrix). -/
+theorem Matrix.surjective_of_isometry {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    [StarRing R] {J : Matrix n n R} (hJ : IsUnit J.det) {T : (n → R) → (n → R)}
+    (hiso : ∀ u v, star (T u) ⬝ᵥ J *ᵥ T v = star u ⬝ᵥ J *ᵥ v) : Function.Surjective T := by
+  let M : Matrix n n R := of fun i j ↦ T (Pi.single j 1) i
+  have hM : ∀ v, (Mᴴ * J) *ᵥ T v = J *ᵥ v := fun v ↦ by
+    ext i; rw [← mulVec_mulVec]
+    simpa [M, dotProduct, mulVec, Pi.single_apply, apply_ite star] using hiso (Pi.single i 1) v
+  have hMJM : Mᴴ * J * M = J := by
+    ext i j; rw [Matrix.mul_apply]
+    simpa [M, mulVec, dotProduct, Pi.single_apply] using congrFun (hM (Pi.single j 1)) i
+  have hdetM : IsUnit M.det ∧ IsUnit Mᴴ.det := by
+    have h1 : Mᴴ.det * M.det = 1 := hJ.mul_left_cancel <| by
+      simpa [det_mul, mul_assoc, mul_left_comm, mul_comm] using congrArg det hMJM
+    exact ⟨isUnit_iff_exists_inv'.mpr ⟨Mᴴ.det, h1⟩, isUnit_iff_exists_inv.mpr ⟨M.det, h1⟩⟩
+  have hMJ : IsUnit (Mᴴ * J).det := by rw [det_mul]; exact hdetM.2.mul hJ
+  have hT : ∀ v, T v = M *ᵥ v := fun v ↦ by
+    have h : (Mᴴ * J) *ᵥ T v = (Mᴴ * J) *ᵥ (M *ᵥ v) := by rw [hM, mulVec_mulVec, hMJM]
+    simpa [mulVec_mulVec, nonsing_inv_mul _ hMJ, nonsing_inv_mul_cancel_left _ _ hMJ] using
+      congrArg ((Mᴴ * J)⁻¹ *ᵥ ·) h
+  intro ζ; exact ⟨M⁻¹ *ᵥ ζ, by rw [hT, mulVec_mulVec, mul_nonsing_inv _ hdetM.1, one_mulVec]⟩
+
+/-- Pairing a sum `∑ⱼ Aⱼ wⱼ` of images under a family of rectangular matrices `Aⱼ` with a vector
+`u` gives the sum of the pairings `wⱼ ⬝ᵥ Aⱼᵀ u`. -/
+theorem Matrix.sum_mulVec_dotProduct {ι n R : Type*} [Fintype ι] [Fintype n] {m : ι → Type*}
+    [∀ j, Fintype (m j)] [CommSemiring R] (A : ∀ j, Matrix n (m j) R) (w : ∀ j, m j → R)
+    (u : n → R) : (∑ j, A j *ᵥ w j) ⬝ᵥ u = ∑ j, w j ⬝ᵥ ((A j)ᵀ *ᵥ u) := by
+  rw [sum_dotProduct]
+  exact Finset.sum_congr rfl fun j _ ↦ by rw [dotProduct_comm, dotProduct_transpose_mulVec]

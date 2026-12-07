@@ -195,9 +195,11 @@ def unknotZeroDehnFilling :
   range_union_range := by
     refine eq_univ_of_forall fun y ↦ ?_
     rcases le_total 0 ((y.2 : EuclideanSpace ℝ (Fin 3)) 2) with hy | hy
-    · obtain ⟨u, hu⟩ := exists_hemisphereGraph_eq (c := 1) (one_pow 2) y.2 (by simpa using hy)
+    · obtain ⟨u, hu⟩ :=
+        (exists_hemisphereGraph_eq_iff (c := 1) (one_pow 2) y.2).2 (by simpa using hy)
       exact Or.inl ⟨unknotExteriorHomeomorph.symm (u, y.1), by simp [capProd, hu]⟩
-    · obtain ⟨u, hu⟩ := exists_hemisphereGraph_eq (c := -1) (by norm_num) y.2 (by simpa using hy)
+    · obtain ⟨u, hu⟩ :=
+        (exists_hemisphereGraph_eq_iff (c := -1) (by norm_num) y.2).2 (by simpa using hy)
       exact Or.inr ⟨(u, y.1), by simp [capProd, hu]⟩
   range_inter_range_subset := by
     rintro _ ⟨⟨x, rfl⟩, ⟨p, hp⟩⟩
@@ -364,10 +366,10 @@ theorem nonempty_homeomorph_circle_prod_sphere_of_unknot_longitude
     (F : DehnFilling isSolidTorusNeighborhood_unknotSolidTorus
       isSolidTorusNeighborhood_unknotSolidTorus.framedBoundaryTorus.longitude Y)
     {A : GL (Fin 2) ℤ}
-    (hA : Isotopic (F.gluing : C(Circle × Circle, Circle × Circle)) A.torusHomeomorph) :
+    (hA : Isotopic F.gluing.toContinuousMap A.torusHomeomorph.toContinuousMap) :
     Nonempty (Y ≃ₜ Circle × sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) := by
-  have hswap : Isotopic (unknotZeroDehnFilling.gluing : C(Circle × Circle, Circle × Circle))
-      (Matrix.GeneralLinearGroup.swap ℤ (0 : Fin 2) 1).torusHomeomorph := by
+  have hswap : Isotopic unknotZeroDehnFilling.gluing.toContinuousMap
+      (Matrix.GeneralLinearGroup.swap ℤ (0 : Fin 2) 1).torusHomeomorph.toContinuousMap := by
     rw [unknotZeroDehnFilling_gluing, Matrix.GeneralLinearGroup.torusHomeomorph_swap]
     exact Isotopic.refl _ (Homeomorph.prodComm Circle Circle).isEmbedding
   obtain ⟨e, -⟩ := F.exists_homeomorph_of_isotopic_torusHomeomorph unknotZeroDehnFilling hA hswap

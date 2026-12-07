@@ -741,6 +741,98 @@ private theorem parametrizedChainSum_eq_sum_face
   · rw [← ha z, ← hb z, cubicalChainSumPairing_lof_lof_eq_subtypeVal _ _ (hκHC z) (hpq z)]
   · rw [← ha' w, ← hb' w, cubicalChainSumPairing_lof_lof_eq_subtypeVal _ _ (hκH'C w) (hpq' w)]
 
+omit [Fintype P] [Fintype Q] in
+/-- In the setting of `ParametrizedChainSystem.exists_isRepresenting_of_faces`, the face of `i'`
+misses the interior of the face of `i ≠ i'`. -/
+private theorem parametrized_disjoint_faces {x : P} {y : Q} (hxy : indQ y ≤ ind x)
+    (hj₀C : ∀ x y, indQ y ≤ ind x → ∀ p, j₀ x y p ∈ C x y)
+    (hj₁C : ∀ x y, indQ y ≤ ind x → ∀ p, j₁ x y p ∈ C x y)
+    (hκHC : ∀ x z y, indQ y ≤ ind z + 1 → ind z < ind x → ∀ p, κH x z y p ∈ C x y)
+    (hκH'C : ∀ x w y, indQ y < indQ w → indQ w ≤ ind x + 1 → ∀ p, κH' x w y p ∈ C x y)
+    (V₀ V₁ : ∀ x y, Set (H x y)) (U : ∀ x, P → ∀ y, Set (H x y))
+    (U' : ∀ x, Q → ∀ y, Set (H x y))
+    (hV₀j₁ : ∀ x y, indQ y ≤ ind x → Disjoint (Set.range (j₁ x y)) (V₀ x y))
+    (hV₀κH : ∀ x z y, indQ y ≤ ind z + 1 → ind z < ind x →
+      Disjoint (Set.range (κH x z y)) (V₀ x y))
+    (hV₀κH' : ∀ x w y, indQ y < indQ w → indQ w ≤ ind x + 1 →
+      Disjoint (Set.range (κH' x w y)) (V₀ x y))
+    (hV₁j₀ : ∀ x y, indQ y ≤ ind x → Disjoint (Set.range (j₀ x y)) (V₁ x y))
+    (hV₁κH : ∀ x z y, indQ y ≤ ind z + 1 → ind z < ind x →
+      Disjoint (Set.range (κH x z y)) (V₁ x y))
+    (hV₁κH' : ∀ x w y, indQ y < indQ w → indQ w ≤ ind x + 1 →
+      Disjoint (Set.range (κH' x w y)) (V₁ x y))
+    (hUj₀ : ∀ x z y, indQ y ≤ ind x → Disjoint (Set.range (j₀ x y)) (U x z y))
+    (hUj₁ : ∀ x z y, indQ y ≤ ind x → Disjoint (Set.range (j₁ x y)) (U x z y))
+    (hUκH : ∀ x z z' y, indQ y ≤ ind z' + 1 → ind z' < ind x → z' ≠ z →
+      Disjoint (Set.range (κH x z' y)) (U x z y))
+    (hUκH' : ∀ x z w y, indQ y < indQ w → indQ w ≤ ind x + 1 →
+      Disjoint (Set.range (κH' x w y)) (U x z y))
+    (hU'j₀ : ∀ x w y, indQ y ≤ ind x → Disjoint (Set.range (j₀ x y)) (U' x w y))
+    (hU'j₁ : ∀ x w y, indQ y ≤ ind x → Disjoint (Set.range (j₁ x y)) (U' x w y))
+    (hU'κH : ∀ x w z y, indQ y ≤ ind z + 1 → ind z < ind x →
+      Disjoint (Set.range (κH x z y)) (U' x w y))
+    (hU'κH' : ∀ x w w' y, indQ y < indQ w' → indQ w' ≤ ind x + 1 → w' ≠ w →
+      Disjoint (Set.range (κH' x w' y)) (U' x w y))
+    (i i' : Bool ⊕ ({z : P // indQ y ≤ ind z + 1 ∧ ind z < ind x} ⊕
+      {w : Q // indQ y < indQ w ∧ indQ w ≤ ind x + 1})) (hi : i' ≠ i) :
+    Disjoint
+      (Sum.elim (fun b ↦ cond b (Set.range ((j₁ x y).codRestrict (C x y) (hj₁C x y hxy)))
+          (Set.range ((j₀ x y).codRestrict (C x y) (hj₀C x y hxy))))
+        (Sum.elim (fun z ↦ (Set.range ((κH x z.val y).codRestrict (C x y)
+            (hκHC x z.val y z.prop.1 z.prop.2)) : Set (C x y)))
+          fun w ↦ Set.range ((κH' x w.val y).codRestrict (C x y)
+            (hκH'C x w.val y w.prop.1 w.prop.2))) i')
+      (Sum.elim (fun b ↦ cond b (Subtype.val ⁻¹' V₁ x y) (Subtype.val ⁻¹' V₀ x y))
+        (Sum.elim (fun z ↦ (Subtype.val ⁻¹' U x z.val y : Set (C x y)))
+          fun w ↦ Subtype.val ⁻¹' U' x w.val y) i) := by
+  have hcod {Y : Type u} [TopologicalSpace Y] (f : C(Y, H x y)) (hf : ∀ p, f p ∈ C x y) :
+      Set.range (f.codRestrict (C x y) hf) ⊆ Subtype.val ⁻¹' Set.range f :=
+    Set.range_subset_iff.2 fun p ↦ ⟨p, (ContinuousMap.coe_codRestrict_apply _ _ _ _).symm⟩
+  have hg₀ := hcod (j₀ x y) (hj₀C x y hxy)
+  have hg₁ := hcod (j₁ x y) (hj₁C x y hxy)
+  have hgκ (z : {z : P // indQ y ≤ ind z + 1 ∧ ind z < ind x}) :=
+    hcod (κH x z.val y) (hκHC x z.val y z.prop.1 z.prop.2)
+  have hgκ' (w : {w : Q // indQ y < indQ w ∧ indQ w ≤ ind x + 1}) :=
+    hcod (κH' x w.val y) (hκH'C x w.val y w.prop.1 w.prop.2)
+  rcases i with (_ | _) | z | w <;> rcases i' with (_ | _) | z' | w'
+  · exact absurd rfl hi
+  · exact ((hV₀j₁ x y hxy).preimage _).mono_left hg₁
+  · exact ((hV₀κH x z'.val y z'.prop.1 z'.prop.2).preimage _).mono_left (hgκ z')
+  · exact ((hV₀κH' x w'.val y w'.prop.1 w'.prop.2).preimage _).mono_left (hgκ' w')
+  · exact ((hV₁j₀ x y hxy).preimage _).mono_left hg₀
+  · exact absurd rfl hi
+  · exact ((hV₁κH x z'.val y z'.prop.1 z'.prop.2).preimage _).mono_left (hgκ z')
+  · exact ((hV₁κH' x w'.val y w'.prop.1 w'.prop.2).preimage _).mono_left (hgκ' w')
+  · exact ((hUj₀ x z.val y hxy).preimage _).mono_left hg₀
+  · exact ((hUj₁ x z.val y hxy).preimage _).mono_left hg₁
+  · exact ((hUκH x z.val z'.val y z'.prop.1 z'.prop.2 fun h ↦ hi (congrArg (Sum.inr ∘ Sum.inl)
+      (Subtype.ext h))).preimage _).mono_left (hgκ z')
+  · exact ((hUκH' x z.val w'.val y w'.prop.1 w'.prop.2).preimage _).mono_left (hgκ' w')
+  · exact ((hU'j₀ x w.val y hxy).preimage _).mono_left hg₀
+  · exact ((hU'j₁ x w.val y hxy).preimage _).mono_left hg₁
+  · exact ((hU'κH x w.val z'.val y z'.prop.1 z'.prop.2).preimage _).mono_left (hgκ z')
+  · exact ((hU'κH' x w.val w'.val y w'.prop.1 w'.prop.2 fun h ↦ hi
+      (congrArg (Sum.inr ∘ Sum.inr) (Subtype.ext h))).preimage _).mono_left (hgκ' w')
+
+omit [Fintype P] [Fintype Q] in
+/-- In the setting of `ParametrizedChainSystem.exists_isRepresenting_of_faces`, the interiors of
+the faces cover the dense set of the hypothesis. -/
+private theorem parametrized_dense_faces {x : P} {y : Q} (V₀ V₁ : ∀ x y, Set (H x y))
+    (U : ∀ x, P → ∀ y, Set (H x y)) (U' : ∀ x, Q → ∀ y, Set (H x y)) :
+    {a : C x y | (a : H x y) ∈ V₀ x y ∨ (a : H x y) ∈ V₁ x y ∨
+        (∃ z, indQ y ≤ ind z + 1 ∧ ind z < ind x ∧ (a : H x y) ∈ U x z y) ∨
+          ∃ w, indQ y < indQ w ∧ indQ w ≤ ind x + 1 ∧ (a : H x y) ∈ U' x w y} ⊆
+      ⋃ i, Sum.elim (fun b ↦ cond b (Subtype.val ⁻¹' V₁ x y) (Subtype.val ⁻¹' V₀ x y))
+        (Sum.elim (fun z : {z : P // indQ y ≤ ind z + 1 ∧ ind z < ind x} ↦
+          (Subtype.val ⁻¹' U x z.val y : Set (C x y)))
+          fun w : {w : Q // indQ y < indQ w ∧ indQ w ≤ ind x + 1} ↦
+            Subtype.val ⁻¹' U' x w.val y) i := by
+  rintro a (ha | ha | ⟨z, hyz, hzx, ha⟩ | ⟨w, hyw, hwx, ha⟩)
+  · exact Set.mem_iUnion.2 ⟨Sum.inl false, ha⟩
+  · exact Set.mem_iUnion.2 ⟨Sum.inl true, ha⟩
+  · exact Set.mem_iUnion.2 ⟨Sum.inr (Sum.inl ⟨z, hyz, hzx⟩), ha⟩
+  · exact Set.mem_iUnion.2 ⟨Sum.inr (Sum.inr ⟨w, hyw, hwx⟩), ha⟩
+
 /-- **Representing parametrized chain systems from a face-by-face condition.** Let `S` and `S'`
 be twisting chain systems representing classes `μ x y` of `H_{ind x - ind y - 1}(M x y, A x y)` and
 `μ' x y` of `H_{indQ x - indQ y - 1}(M' x y, A' x y)`, let `T₀` and `T₁` be continuation chain
@@ -925,14 +1017,6 @@ theorem ParametrizedChainSystem.exists_isRepresenting_of_faces (hS : S.IsReprese
     (κH x z.val y).codRestrict (C x y) (hκHC x z.val y z.prop.1 z.prop.2)
   let g' (w : T') : C(H x w.val × M' w.val y, C x y) :=
     (κH' x w.val y).codRestrict (C x y) (hκH'C x w.val y w.prop.1 w.prop.2)
-  have hg₀ : Set.range g₀ ⊆ Subtype.val ⁻¹' Set.range (j₀ x y) :=
-    Set.range_subset_iff.2 fun p ↦ ⟨p, (ContinuousMap.coe_codRestrict_apply _ _ _ _).symm⟩
-  have hg₁ : Set.range g₁ ⊆ Subtype.val ⁻¹' Set.range (j₁ x y) :=
-    Set.range_subset_iff.2 fun p ↦ ⟨p, (ContinuousMap.coe_codRestrict_apply _ _ _ _).symm⟩
-  have hgκ (z : T) : Set.range (g z) ⊆ Subtype.val ⁻¹' Set.range (κH x z.val y) :=
-    Set.range_subset_iff.2 fun p ↦ ⟨p, (ContinuousMap.coe_codRestrict_apply _ _ _ _).symm⟩
-  have hgκ' (w : T') : Set.range (g' w) ⊆ Subtype.val ⁻¹' Set.range (κH' x w.val y) :=
-    Set.range_subset_iff.2 fun p ↦ ⟨p, (ContinuousMap.coe_codRestrict_apply _ _ _ _).symm⟩
   -- The face chains: the end chains, with the sign `-1` on the end `j₀`, and the signed cross
   -- products of the representatives, carried to `C x y`.
   let c : Bool ⊕ (T ⊕ T') → NormalizedCubicalChain (C x y) k (ind x - indQ y).toNat :=
@@ -970,35 +1054,12 @@ theorem ParametrizedChainSystem.exists_isRepresenting_of_faces (hS : S.IsReprese
   · rcases i with (_ | _) | z | w
     · exact zsmul_mem (map_mem_supportedIn_range k g₀ _) _
     · exact map_mem_supportedIn_range k g₁ _
-    · simp only [c, Sum.elim_inr, Sum.elim_inl, Units.smul_def]
-      exact zsmul_mem (map_mem_supportedIn_range k (g z) _) _
-    · simp only [c, Sum.elim_inr, Units.smul_def]
-      exact zsmul_mem (map_mem_supportedIn_range k (g' w) _) _
+    · exact zsmul_mem (map_mem_supportedIn_range k (g z) _) _
+    · exact zsmul_mem (map_mem_supportedIn_range k (g' w) _) _
   · -- The face of `i'` misses the interior of the face of `i`.
-    rcases i with (_ | _) | z | w <;> rcases i' with (_ | _) | z' | w'
-    · exact absurd rfl hi
-    · exact ((hV₀j₁ x y hxy).preimage _).mono_left hg₁
-    · exact ((hV₀κH x z'.val y z'.prop.1 z'.prop.2).preimage _).mono_left (hgκ z')
-    · exact ((hV₀κH' x w'.val y w'.prop.1 w'.prop.2).preimage _).mono_left (hgκ' w')
-    · exact ((hV₁j₀ x y hxy).preimage _).mono_left hg₀
-    · exact absurd rfl hi
-    · exact ((hV₁κH x z'.val y z'.prop.1 z'.prop.2).preimage _).mono_left (hgκ z')
-    · exact ((hV₁κH' x w'.val y w'.prop.1 w'.prop.2).preimage _).mono_left (hgκ' w')
-    · exact ((hUj₀ x z.val y hxy).preimage _).mono_left hg₀
-    · exact ((hUj₁ x z.val y hxy).preimage _).mono_left hg₁
-    · exact ((hUκH x z.val z'.val y z'.prop.1 z'.prop.2 fun h ↦ hi (congrArg (Sum.inr ∘ Sum.inl)
-        (Subtype.ext h))).preimage _).mono_left (hgκ z')
-    · exact ((hUκH' x z.val w'.val y w'.prop.1 w'.prop.2).preimage _).mono_left (hgκ' w')
-    · exact ((hU'j₀ x w.val y hxy).preimage _).mono_left hg₀
-    · exact ((hU'j₁ x w.val y hxy).preimage _).mono_left hg₁
-    · exact ((hU'κH x w.val z'.val y z'.prop.1 z'.prop.2).preimage _).mono_left (hgκ z')
-    · exact ((hU'κH' x w.val w'.val y w'.prop.1 w'.prop.2 fun h ↦ hi
-        (congrArg (Sum.inr ∘ Sum.inr) (Subtype.ext h))).preimage _).mono_left (hgκ' w')
-  · rintro a (ha | ha | ⟨z, hyz, hzx, ha⟩ | ⟨w, hyw, hwx, ha⟩)
-    · exact Set.mem_iUnion.2 ⟨Sum.inl false, ha⟩
-    · exact Set.mem_iUnion.2 ⟨Sum.inl true, ha⟩
-    · exact Set.mem_iUnion.2 ⟨Sum.inr (Sum.inl ⟨z, hyz, hzx⟩), ha⟩
-    · exact Set.mem_iUnion.2 ⟨Sum.inr (Sum.inr ⟨w, hyw, hwx⟩), ha⟩
+    exact parametrized_disjoint_faces hxy hj₀C hj₁C hκHC hκH'C V₀ V₁ U U' hV₀j₁ hV₀κH hV₀κH' hV₁j₀
+      hV₁κH hV₁κH' hUj₀ hUj₁ hUκH hUκH' hU'j₀ hU'j₁ hU'κH hU'κH' i i' hi
+  · exact parametrized_dense_faces V₀ V₁ U U'
   · rcases i with (_ | _) | z | w
     · -- On the end `j₀` the sign of the face chain cancels the sign of the face condition. The
       -- helper types the pair of `{a}ᶜ` through `TopCat.of`, which unfolds to the pair in
@@ -1006,9 +1067,8 @@ theorem ParametrizedChainSystem.exists_isRepresenting_of_faces (hS : S.IsReprese
       have h := (isCubicalRepresentative_map hre₀ g₀ ((hV₀B x y hxy).mono_right
         (Set.compl_subset_compl.2 (Set.singleton_subset_iff.2 ha)))).zsmul (-1)
       rwa [hface₀ x y hxy a ha, neg_one_zsmul, neg_neg] at h
-    · have h := isCubicalRepresentative_map hre₁ g₁ ((hV₁B x y hxy).mono_right
+    · exact hface₁ x y hxy a ha ▸ isCubicalRepresentative_map hre₁ g₁ ((hV₁B x y hxy).mono_right
         (Set.compl_subset_compl.2 (Set.singleton_subset_iff.2 ha)))
-      rwa [hface₁ x y hxy a ha] at h
     · -- On a face, the sign of the face chain cancels the sign of the face condition. As on the
       -- ends, the helper's pair of `{a}ᶜ` unfolds to the pair in `hface`.
       exact isCubicalRepresentative_zsmul_map_crossProduct (hpq z) (hra z) (hrb z) (g z) _ _

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Evaluation
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.FullColumns
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.FullColumns.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
 import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Bialternant
@@ -73,8 +73,13 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
 * `TauCeti.DualWeylModule.schurMatrix_eq_iff`: the Schur matrix is the unique matrix of
   coefficients of the expansion.
 * `TauCeti.DualWeylModule.schurMatrix_map` and
-  `TauCeti.DualWeylModule.map_schurMatrix_mvPolynomialX`: base change; the entries are polynomials
-  with integer coefficients in the entries of `z`, the same over every ring.
+  `TauCeti.DualWeylModule.map_schurMatrix_mvPolynomialX`: base change for `schurMatrix`; its
+  entries are polynomials with integer coefficients in the entries of `z`, the same over every
+  ring.
+* `TauCeti.DualWeylModule.schurRep_map`: base change for the determinant-twisted representation
+  `schurRep`.
+* `TauCeti.DualWeylModule.conjTranspose_schurMatrix`: `S(z)ᴴ = S(z.map star)ᵀ` over a
+  commutative star ring.
 * `TauCeti.DualWeylModule.continuous_schurMatrix`: continuity over a topological ring.
 * `TauCeti.DualWeylModule.schurMatrix_one`, `TauCeti.DualWeylModule.schurMatrix_mul` and
   `TauCeti.DualWeylModule.schurMatrix_smul`: `S(1) = 1`, `S(g * z) = S(g) * S(z)` for rectangular
@@ -195,6 +200,16 @@ theorem schurMatrix_map {S : Type*} [CommRing S] (φ : R →+* S) (z : Matrix (F
   rw [map_mvPolynomialMulLeft, map_bideterminant, map_sum] at h
   simpa only [smul_eq_C_mul, map_mul, map_C, map_bideterminant, Matrix.map_apply] using h
 
+/-- The conjugate transpose of a Schur matrix is the transpose of the Schur matrix of the
+entrywise conjugate matrix, over every commutative star ring `R`. -/
+theorem conjTranspose_schurMatrix [StarRing R] (z : Matrix (Fin N') (Fin N) R) :
+    (schurMatrix μ z)ᴴ = (schurMatrix μ (z.map star))ᵀ := by
+  have h : (schurMatrix μ z).map (starRingEnd R) = schurMatrix μ (z.map (starRingEnd R)) :=
+    (schurMatrix_map μ (starRingEnd R) z).symm
+  have hstar : (starRingEnd R : R → R) = star := funext starRingEnd_apply
+  rw [hstar] at h
+  rw [← Matrix.transpose_transpose (schurMatrix μ z)ᴴ, Matrix.conjTranspose_transpose, h]
+
 /-- **The entries of a Schur matrix are integer polynomials in the entries of the matrix.** The
 Schur matrix of `z` is obtained from the Schur matrix of the generic `N' × N` matrix over
 `ℤ[x_{b,a}]` by evaluating its entries at `x_{b,a} = z b a`. -/
@@ -275,19 +290,20 @@ theorem coe_schurRep_apply [DecidableEq (BoundedSSYT N μ)] (e : ℤ) (g : GL (F
       ((GeneralLinearGroup.det g ^ e : Rˣ) : R) • schurMatrix μ (g : Matrix (Fin N) (Fin N) R) :=
   (rfl)
 
-/-- The determinant-twisted Schur representation commutes with extension of scalars. -/
-@[simp]
-theorem map_schurRep {S : Type*} [CommRing S] [DecidableEq (BoundedSSYT N μ)]
-    (e : ℤ) (f : R →+* S) (g : GL (Fin N) R) :
-    GeneralLinearGroup.map f (schurRep μ e g) = schurRep μ e (GeneralLinearGroup.map f g) := by
-  have hschur : schurMatrix μ (GeneralLinearGroup.map f g : Matrix (Fin N) (Fin N) S) =
-      (schurMatrix μ (g : Matrix (Fin N) (Fin N) R)).map f :=
-    schurMatrix_map μ f (g : Matrix (Fin N) (Fin N) R)
-  apply Units.ext
+/-- Base change of `schurRep` along any ring homomorphism `φ : R →+* S`. -/
+theorem schurRep_map {S : Type*} [CommRing S] [DecidableEq (BoundedSSYT N μ)]
+    (φ : R →+* S) (e : ℤ) (g : GL (Fin N) R) :
+    schurRep μ e (GeneralLinearGroup.map φ g) = GeneralLinearGroup.map φ (schurRep μ e g) := by
+  have hg : (GeneralLinearGroup.map φ g : Matrix (Fin N) (Fin N) S) =
+      (g : Matrix (Fin N) (Fin N) R).map φ := by
+    ext i j
+    simp only [GeneralLinearGroup.map_apply, Matrix.map_apply]
+  have hdet : ((GeneralLinearGroup.det (GeneralLinearGroup.map φ g) ^ e : Sˣ) : S) =
+      φ ((GeneralLinearGroup.det g ^ e : Rˣ) : R) := by
+    rw [GeneralLinearGroup.map_det, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
   ext i j
-  simp only [GeneralLinearGroup.map_apply, coe_schurRep_apply, Matrix.smul_apply,
-    smul_eq_mul, map_mul, hschur, Matrix.map_apply, GeneralLinearGroup.map_det, ← map_zpow,
-    Units.coe_map, MonoidHom.coe_ofClass]
+  simp only [coe_schurRep_apply, GeneralLinearGroup.map_apply, hg, hdet, schurMatrix_map,
+    Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, map_mul]
 
 /-! ### Evaluation vectors -/
 

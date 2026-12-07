@@ -239,8 +239,8 @@ theorem setIntegral_normed_halfSpace (f : ContDiffBump (0 : E)) (μ : Measure E)
     {L : E →L[ℝ] ℝ} (hL : L ≠ 0) :
     ∫ y in {y : E | 0 ≤ L y}, f.normed μ y ∂μ = (1 : ℝ) / 2 := by
   simpa [f.integral_normed, one_div] using
-    MeasureTheory.setIntegral_halfSpace_of_even (μ := μ) f.integrable_normed
-      (fun y ↦ f.normed_neg y) hL
+    MeasureTheory.setIntegral_halfSpace_of_even (μ := μ) (φ := f.normed μ)
+      (.of_forall fun y ↦ f.normed_neg y) hL
 
 /-- Explicit `O(f.rOut ^ (-finrank ℝ E))` pointwise bound on `f.normed μ` with respect to an
 additive Haar measure `μ` whenever `f.rOut ≤ K * f.rIn`. -/
@@ -288,7 +288,14 @@ an additive Haar measure `μ`, uniform in the center `x₀`, radius `ρ > 0`, an
 `y`. -/
 theorem norm_normed_ballBump_le [μ.IsAddHaarMeasure] (x₀ : E) {ρ : ℝ} (hρ : 0 < ρ) (y : E) :
     ‖(ballBump x₀ hρ).normed μ y‖ ≤
-      (4 ^ finrank ℝ E / μ.real (closedBall (0 : E) 1)) * ρ ^ (-(finrank ℝ E : ℝ)) := by
+      (4 ^ finrank ℝ E / μ.real (ball (0 : E) 1)) * ρ ^ (-(finrank ℝ E : ℝ)) := by
+  have hball : μ.real (closedBall (0 : E) 1) = μ.real (ball (0 : E) 1) := by
+    rcases subsingleton_or_nontrivial E with hE | hE
+    · congr 1
+      ext x
+      simp [Subsingleton.elim x 0]
+    · exact μ.addHaar_real_closedBall_eq_addHaar_real_ball 0 1
+  rw [← hball]
   refine ((ballBump x₀ hρ).norm_normed_le μ 2 (by simp; linarith) y).trans (le_of_eq ?_)
   rw [ballBump_rOut, Real.rpow_neg (by positivity), Real.rpow_neg hρ.le, Real.rpow_natCast,
     Real.rpow_natCast, div_pow, inv_div]
@@ -303,6 +310,6 @@ only on the ambient space and Haar measure `μ`, such that
 theorem exists_norm_normed_ballBump_le [μ.IsAddHaarMeasure] :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (x₀ : E) {ρ : ℝ} (hρ : 0 < ρ) (y : E),
       ‖(ballBump x₀ hρ).normed μ y‖ ≤ C * ρ ^ (-(finrank ℝ E : ℝ)) :=
-  ⟨4 ^ finrank ℝ E / μ.real (closedBall (0 : E) 1), by positivity, norm_normed_ballBump_le μ⟩
+  ⟨4 ^ finrank ℝ E / μ.real (ball (0 : E) 1), by positivity, norm_normed_ballBump_le μ⟩
 
 end TauCeti

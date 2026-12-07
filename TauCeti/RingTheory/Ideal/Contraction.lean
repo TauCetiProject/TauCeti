@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Ideal.GoingUp
 public import TauCeti.RingTheory.Ideal.LiesOver
 import Mathlib.Data.Set.Card
+import Mathlib.Order.Preorder.Finite
 import Mathlib.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -15,7 +16,9 @@ import Mathlib.RingTheory.Spectrum.Prime.Topology
 
 If the finite sets of prime ideals above `p` stabilize in size along an increasing union
 of integral algebras, contraction from the union to any stable stage is bijective.
-This gives a way to count primes in an infinite extension from its finite layers.
+This gives a way to count primes in an infinite extension from its finite layers. If the
+counts are only known to be finite and uniformly bounded, some stage attains the largest count,
+and contraction to that stage is bijective.
 -/
 
 public section
@@ -76,5 +79,27 @@ theorem bijOn_under_primesOver_of_stable_ncard {R B : Type*} [CommRing R] [CommR
   · intro P hP
     rw [← hsurj] at hP
     exact hP
+
+/-- Uniformly bounded finite prime counts in an increasing union of integral algebras
+stabilize. Contraction to a stage attaining the largest count is bijective. -/
+theorem exists_bijOn_under_primesOver_of_bounded_ncard {R B : Type*} [CommRing R] [CommRing B]
+    [Algebra R B] [Algebra.IsIntegral R B] (p : Ideal R) (S : ℕ → Subalgebra R B)
+    (hmono : Monotone S) (hcover : ∀ x : B, ∃ n, x ∈ S n) {d : ℕ}
+    (hbound : ∀ n, (p.primesOver (S n)).Finite ∧ (p.primesOver (S n)).ncard ≤ d) :
+    ∃ n, Set.BijOn (under (S n)) (p.primesOver B) (p.primesOver (S n)) := by
+  let c (n : ℕ) := (p.primesOver (S n)).ncard
+  have hf : (Set.range c).Finite := (Set.finite_le_nat d).subset (by
+    rintro _ ⟨n, rfl⟩
+    exact (hbound n).2)
+  obtain ⟨_, ⟨n₀, rfl⟩, hn₀⟩ := hf.exists_maximal (Set.range_nonempty c)
+  refine ⟨n₀, p.bijOn_under_primesOver_of_stable_ncard S hmono hcover n₀ fun n hn ↦ ?_⟩
+  let f := Subalgebra.inclusion (hmono hn)
+  have himg := p.image_comap_primesOver f (Subalgebra.inclusion_injective _) <|
+    RingHom.IsIntegral.tower_top (f := algebraMap R (S n₀)) (g := (f : S n₀ →+* S n))
+      (by rw [f.comp_algebraMap]; exact Algebra.IsIntegral.isIntegral)
+  have hle : c n₀ ≤ c n := by
+    simp only [c, ← himg]
+    exact Set.ncard_image_le (hbound n).1
+  exact ⟨(hbound n).1, (hn₀ (Set.mem_range_self n) hle).antisymm hle⟩
 
 end Ideal

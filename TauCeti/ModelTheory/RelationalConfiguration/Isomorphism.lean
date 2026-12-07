@@ -52,6 +52,8 @@ configurations that is equivariant for the logic action is isomorphism invariant
 * `TauCeti.RelationalConfiguration.isoSetoid_iff_exists_perm_smul_eq` and
   `TauCeti.RelationalConfiguration.isoSetoid_eq_orbitRel` — isomorphism is the orbit relation of
   the relabelling action of `Equiv.Perm V`;
+* `TauCeti.RelationalConfiguration.orbit_eq_setOf_isoSetoid` — the orbit of a configuration is its
+  isomorphism class;
 * `TauCeti.RelationalConfiguration.classIso_apply`,
   `TauCeti.RelationalConfiguration.classIso_iff_exists_perm_smul_eq`, and
   `TauCeti.RelationalConfiguration.comap_inclusion_classIso` — basic API for isomorphism restricted
@@ -157,6 +159,12 @@ theorem isoSetoid_eq_orbitRel :
   ext c d
   rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, ← (isoSetoid L V).comm',
     isoSetoid_iff_exists_perm_smul_eq]
+
+/-- The orbit of a configuration under relabelling is its isomorphism class. -/
+theorem orbit_eq_setOf_isoSetoid (c : RelationalConfiguration L V) :
+    MulAction.orbit (Equiv.Perm V) c = {d | isoSetoid L V c d} := by
+  ext d
+  rw [MulAction.mem_orbit_iff, Set.mem_ofPred_eq, isoSetoid_iff_exists_perm_smul_eq]
 
 section ClassIso
 

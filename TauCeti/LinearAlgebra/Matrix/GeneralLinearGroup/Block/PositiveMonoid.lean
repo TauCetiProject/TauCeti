@@ -141,6 +141,19 @@ theorem blockCocharacter_neg (ϖ : Lˣ) (a : β → ℤ) :
     blockCocharacter b ϖ (-a) = (blockCocharacter b ϖ a)⁻¹ := by
   simp only [blockCocharacter, ← map_inv, Pi.neg_apply, _root_.zpow_neg, Pi.inv_def]
 
+/-- Evaluation at `ϖ` sends an integer multiple of a block-central cocharacter to the
+corresponding power of its value. -/
+theorem blockCocharacter_zsmul (ϖ : Lˣ) (n : ℤ) (a : β → ℤ) :
+    blockCocharacter b ϖ (n • a) = blockCocharacter b ϖ a ^ n := by
+  simp only [blockCocharacter, ← map_zpow, Pi.smul_apply, smul_eq_mul, mul_comm n, _root_.zpow_mul,
+    Pi.pow_def]
+
+/-- Evaluation at `ϖ` sends a natural multiple of a block-central cocharacter to the
+corresponding power of its value. -/
+theorem blockCocharacter_nsmul (ϖ : Lˣ) (k : ℕ) (a : β → ℤ) :
+    blockCocharacter b ϖ (k • a) = blockCocharacter b ϖ a ^ k := by
+  rw [← natCast_zsmul, blockCocharacter_zsmul, zpow_natCast]
+
 /-- A constant cocharacter is central: its value is the scalar matrix `ϖ ^ c`. -/
 @[simp]
 theorem blockCocharacter_const (ϖ : Lˣ) (c : ℤ) :
@@ -337,7 +350,8 @@ theorem exists_eq_zpow_smul_map_of_mem_positiveParahoricMonoid (hK : K ≤ Ring.
     (hg : g ∈ positiveParahoricMonoid b K ϖ) {i₀ : I} (hi₀ : ∀ i, b i ≤ b i₀) :
     ∃ c : ℤ, ∃ h : Matrix I I O,
       (g : Matrix I I L) = ((ϖ ^ c : Lˣ) : L) • h.map (algebraMap O L) ∧
-        IsUnit ((h.toSquareBlockProp fun i ↦ b i = b i₀).map (Ideal.Quotient.mk K)).det := by
+        IsUnit ((h.toBlock (fun i ↦ b i = b i₀) (fun i ↦ b i = b i₀)).map
+          (Ideal.Quotient.mk K)).det := by
   obtain ⟨q₁, hq₁, q₂, hq₂, a, ha, rfl⟩ := (mem_positiveParahoricMonoid_iff hK hπ).mp hg
   set D : Matrix I I O := diagonal fun i ↦ π ^ (a (b i) - a (b i₀)).toNat
   refine ⟨a (b i₀), q₁ * D * q₂, ?_, ?_⟩
@@ -369,12 +383,12 @@ theorem exists_eq_zpow_smul_map_of_mem_positiveParahoricMonoid (hK : K ≤ Ring.
       simp [D, diagonal_apply_ne _ (ne_of_apply_ne (toDual ∘ toDual ∘ b) hij.ne')]
     have hp : ∀ ⦃i j⦄, toDual (b j) ≤ toDual (b i) → b i = b i₀ → b j = b i₀ :=
       fun i j hij hi ↦ le_antisymm (hi₀ j) (toDual_le_toDual.mp (hi ▸ hij))
-    have hDp : (D.map f).toSquareBlockProp (fun i ↦ b i = b i₀) = 1 := by
+    have hDp : (D.map f).toBlock (fun i ↦ b i = b i₀) (fun i ↦ b i = b i₀) = 1 := by
       ext i j
       by_cases hij : i = j
       · subst hij
-        simp [D, toSquareBlockProp_def, i.property]
-      · simp [D, toSquareBlockProp_def, one_apply_ne hij,
+        simp [D, i.property]
+      · simp [D, one_apply_ne hij,
           diagonal_apply_ne _ fun h ↦ hij (Subtype.ext h)]
     rw [← map_toSquareBlockProp, Matrix.map_mul, Matrix.map_mul,
       BlockTriangular.toSquareBlockProp_mul_of_toDual (b := toDual ∘ b) ((hq q₁ hq₁).mul hD) hp,

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Broken
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Unit
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.ExtremeIndex
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Prod.Integral
@@ -69,6 +70,27 @@ above its dimension
 The value of `a × b` on the cross product of chains `c ⊗ d` is `a c * b d`
 (`TauCeti.morseCrossProduct_apply_symm_tmul`).
 
+**The Leibniz rule.** The integral Morse cup product satisfies the graded Leibniz rule exactly
+when the integral Morse diagonal is a chain map for the Koszul differential
+`Δ ∘ ∂₀ = (∂₁ ⊗ 1 + ε₁ ⊗ ∂₂) ∘ Δ`
+(`signedMorseCupProduct_comp_signedMorseBoundary_eq_iff_signedMorseDiagonalMap_comp_eq`). For
+Morse–Smale pseudo-gradients, the boundaries of the product are the Koszul differentials of the
+factors (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseBoundaryCoeff_prod`), and with
+the formula for the coefficients of the diagonal the defects of the chain-map identity of the
+product (`TauCeti.IsAdaptedPseudoGradient.signedMorseDiagonalDefect`) are
+
+`D((p₁, p₂), (q₁, q₂), (r₁, r₂)) = (-1) ^ (ind r₁ * ind q₂) (D₁ Δ₂ + (-1) ^ ind p₁ Δ₁ D₂)`
+
+(`TauCeti.IsAdaptedPseudoGradient.signedMorseDiagonalDefect_prod`), for the coefficients `Δᵢ` and
+the defects `Dᵢ` of the factors at the same critical points. Moving the boundary of one factor past
+a leaf of the other produces the signs `(-1) ^ ind r₁` and `(-1) ^ ind q₂`, which recombine through
+`ind p₁ = ind q₁ + ind r₁` on the support of `Δ₁`. So if the diagonals of the factors are chain maps
+over a commutative ring, so is the diagonal of the product
+(`TauCeti.IsAdaptedPseudoGradient.signedMorseDiagonalMap_comp_signedMorseBoundary_prod`), and the
+integral Morse cup product of the product data satisfies the Leibniz rule; once the three integral
+Morse boundaries of the product also square to zero, it descends to Morse cohomology. On the
+two-torus this reduces the Leibniz rule to that of the circle.
+
 **Classes pulled back from the factors.** A linear form `a` on the Morse chains of a function on
 `M` pulls back to `M × N` as `a × ε`, with the augmentation `ε` of the other factor, and a linear
 form `b` on `N` as `ε × b`. By the formula above and the unit laws of the augmentation up to the
@@ -91,7 +113,8 @@ the chain `[M] × [N]`; on the two-torus they are evaluated in
 ## Main definitions
 
 * `TauCeti.morseCrossProduct`: the cross product of linear forms on Morse chains, with its value
-  `TauCeti.morseCrossProduct_apply_symm_tmul` on cross products of chains.
+  `TauCeti.morseCrossProduct_apply_symm_tmul` on cross products of chains, and its degree
+  `TauCeti.morseCrossProduct_apply_single_eq_zero`.
 
 ## Main results
 
@@ -102,6 +125,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   product.
 * `morseYSign_prod`, `signedMorseYCount_prod`: the signs and signed counts of a product.
 * `signedMorseDiagonalCoeff_prod`: the coefficients of the integral Morse diagonal of a product.
+* `signedMorseDiagonalDefect_prod`: the defects of the chain-map identity of the diagonal of a
+  product.
+* `signedMorseDiagonalMap_comp_signedMorseBoundary_prod`: the diagonal of a product is a chain map
+  when those of the factors are.
 * `signedMorseCupProduct_morseCrossProduct`: the cup product of cross products.
 * `signedMorseCupProduct_morseCrossProduct_eq_zero_of_finrank_left_lt_add`,
   `signedMorseCupProduct_morseCrossProduct_eq_zero_of_finrank_right_lt_add`: cup products of
@@ -157,6 +184,12 @@ noncomputable def morseCrossProduct :
 
 variable {f g R hf hg}
 
+/-- The cross product of Morse cochains is the cup product along the identification of the chains
+of the separated sum with the tensor product of the chains of the summands. -/
+theorem morseCrossProduct_def :
+    morseCrossProduct f g R hf hg = (morseChainProdEquiv f g R hf hg).toLinearMap.cupProduct :=
+  (rfl)
+
 /-- **The cross product on a critical point.** The value of `a × b` at the critical point `(p, q)`
 of the separated sum is `a p * b q`. -/
 @[simp]
@@ -167,7 +200,7 @@ theorem morseCrossProduct_apply_single (a : (criticalPoints 𝓘(ℝ, E) f →�
         (Finsupp.single ((criticalPointsCompFstAddCompSndEquiv f g hf hg).symm (p, q)) 1) =
       a (Finsupp.single p 1) * b (Finsupp.single q 1) := by
   rw [morseCrossProduct, LinearMap.cupProduct_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, morseChainProdEquiv_single, TensorProduct.map_tmul,
+    LinearEquiv.coe_toLinearMap, morseChainProdEquiv_single, TensorProduct.map_tmul,
     LinearMap.mul'_apply]
 
 /-- **The cross product on a cross product of chains.** The value of `a × b` on the chain of the
@@ -179,6 +212,29 @@ theorem morseCrossProduct_apply_symm_tmul (a : (criticalPoints 𝓘(ℝ, E) f �
     morseCrossProduct f g R hf hg a b ((morseChainProdEquiv f g R hf hg).symm (c ⊗ₜ d)) =
       a c * b d := by
   simp [morseCrossProduct, LinearMap.cupProduct_apply]
+
+/-- **The cross product has degree zero.** If `a` is a linear form of degree `k` on the Morse
+chains of `f`, vanishing at the critical points of index other than `k`, and `b` one of degree `l`
+on those of `g`, then `a × b` vanishes at the critical points of the separated sum of index other
+than `k + l`. -/
+theorem morseCrossProduct_apply_single_eq_zero [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+    (hf' : IsMorse 𝓘(ℝ, E) f) (hg' : IsMorse 𝓘(ℝ, E') g) {k l : ℕ}
+    {a : (criticalPoints 𝓘(ℝ, E) f →₀ R) →ₗ[R] R}
+    (ha : ∀ p : criticalPoints 𝓘(ℝ, E) f, manifoldMorseIndex 𝓘(ℝ, E) f p ≠ k →
+      a (Finsupp.single p 1) = 0)
+    {b : (criticalPoints 𝓘(ℝ, E') g →₀ R) →ₗ[R] R}
+    (hb : ∀ q : criticalPoints 𝓘(ℝ, E') g, manifoldMorseIndex 𝓘(ℝ, E') g q ≠ l →
+      b (Finsupp.single q 1) = 0)
+    {P : criticalPoints 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd)}
+    (hP : manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd) (P : M × N) ≠ k + l) :
+    morseCrossProduct f g R hf hg a b (Finsupp.single P 1) = 0 := by
+  obtain ⟨⟨p, q⟩, rfl⟩ := (criticalPointsCompFstAddCompSndEquiv f g hf hg).symm.surjective P
+  rw [manifoldMorseIndex_criticalPointsCompFstAddCompSndEquiv_symm
+    (hf'.contMDiff.of_le (by norm_num)) (hg'.contMDiff.of_le (by norm_num))] at hP
+  rw [morseCrossProduct_apply_single]
+  by_cases hp : manifoldMorseIndex 𝓘(ℝ, E) f p = k
+  · rw [hb q (by omega), mul_zero]
+  · rw [ha p hp, zero_mul]
 
 end CrossProduct
 
@@ -926,6 +982,295 @@ theorem signedMorseCupProduct_signedMorseAugmentation_snd_fst_signedMorseFundame
   ring
 
 end Augmentation
+
+/-! ### The Leibniz rule of a product -/
+
+section Leibniz
+
+variable (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
+  (hg₀ : IsMorse 𝓘(ℝ, E') g₀) (hg₁ : IsMorse 𝓘(ℝ, E') g₁) (hg₂ : IsMorse 𝓘(ℝ, E') g₂)
+  {𝔬₀ : MorseOrientation f₀ X₀} {𝔬₁ : MorseOrientation f₁ X₁} {𝔬₂ : MorseOrientation f₂ X₂}
+  {𝔬₀' : MorseOrientation g₀ Y₀} {𝔬₁' : MorseOrientation g₁ Y₁} {𝔬₂' : MorseOrientation g₂ Y₂}
+  (hX₀s : hX₀.IsMorseSmale) (hX₁s : hX₁.IsMorseSmale) (hX₂s : hX₂.IsMorseSmale)
+  (hY₀s : hY₀.IsMorseSmale) (hY₁s : hY₁.IsMorseSmale) (hY₂s : hY₂.IsMorseSmale)
+  (p₁ : criticalPoints 𝓘(ℝ, E) f₀) (q₁ : criticalPoints 𝓘(ℝ, E) f₁)
+  (r₁ : criticalPoints 𝓘(ℝ, E) f₂) (p₂ : criticalPoints 𝓘(ℝ, E') g₀)
+  (q₂ : criticalPoints 𝓘(ℝ, E') g₁) (r₂ : criticalPoints 𝓘(ℝ, E') g₂)
+
+include hf₀ hg₀ hX₀s hY₀s in
+/-- The term of the root in the defect of a product: the boundary of the product splits along the
+two factors. -/
+private theorem finsum_signedMorseBoundaryCoeff_mul_signedMorseDiagonalCoeff_prod :
+    ∑ᶠ P, (hX₀.prod hY₀).signedMorseBoundaryCoeff
+        (𝔬₀.prod 𝔬₀' hX₀.mdifferentiable hY₀.mdifferentiable)
+        ((criticalPointsCompFstAddCompSndEquiv f₀ g₀ hX₀.mdifferentiable hY₀.mdifferentiable).symm
+          (p₁, p₂)) P *
+        (hX₀.prod hY₀).signedMorseDiagonalCoeff (hX₁.prod hY₁) (hX₂.prod hY₂)
+          (𝔬₀.prod 𝔬₀' hX₀.mdifferentiable hY₀.mdifferentiable)
+          (𝔬₁.prod 𝔬₁' hX₁.mdifferentiable hY₁.mdifferentiable)
+          (𝔬₂.prod 𝔬₂' hX₂.mdifferentiable hY₂.mdifferentiable) P
+          ((criticalPointsCompFstAddCompSndEquiv f₁ g₁ hX₁.mdifferentiable hY₁.mdifferentiable).symm
+            (q₁, q₂))
+          ((criticalPointsCompFstAddCompSndEquiv f₂ g₂ hX₂.mdifferentiable hY₂.mdifferentiable).symm
+            (r₁, r₂)) =
+      (-1) ^ (manifoldMorseIndex 𝓘(ℝ, E) f₂ r₁ * manifoldMorseIndex 𝓘(ℝ, E') g₁ q₂) *
+        (hY₀.signedMorseDiagonalCoeff hY₁ hY₂ 𝔬₀' 𝔬₁' 𝔬₂' p₂ q₂ r₂ *
+            ∑ᶠ a, hX₀.signedMorseBoundaryCoeff 𝔬₀ p₁ a *
+              hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ a q₁ r₁ +
+          (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f₀ p₁ *
+            hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p₁ q₁ r₁ *
+              ∑ᶠ b, hY₀.signedMorseBoundaryCoeff 𝔬₀' p₂ b *
+                hY₀.signedMorseDiagonalCoeff hY₁ hY₂ 𝔬₀' 𝔬₁' 𝔬₂' b q₂ r₂) := by
+  classical
+  have := hf₀.finite_criticalPoints.to_subtype
+  have := hg₀.finite_criticalPoints.to_subtype
+  have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₀)
+  have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E') g₀)
+  rw [← finsum_comp_equiv
+    (criticalPointsCompFstAddCompSndEquiv f₀ g₀ hX₀.mdifferentiable
+      hY₀.mdifferentiable).symm]
+  simp only [finsum_eq_sum_of_fintype, Fintype.sum_prod_type,
+    hX₀s.signedMorseBoundaryCoeff_prod hf₀ hg₀ 𝔬₀ 𝔬₀' hY₀s,
+    signedMorseDiagonalCoeff_prod hX₀ hX₁ hX₂ hY₀ hY₁ hY₂ hf₀ hg₀, add_mul, ite_mul, zero_mul,
+    Finset.sum_add_distrib, Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq,
+    Finset.mem_univ, ite_true, Finset.mul_sum, mul_add]
+  rw [add_comm]
+  congr 1 <;> exact Finset.sum_congr rfl fun _ _ ↦ by ring
+
+include hf₀ hg₀ hf₁ hg₁ hX₁s hY₁s in
+/-- The term of the first leaf in the defect of a product: moving the boundary of the second factor
+past the leaf `r₁` costs the sign `(-1) ^ ind r₁`. -/
+private theorem finsum_signedMorseDiagonalCoeff_mul_signedMorseBoundaryCoeff_prod_firstLeaf :
+    ∑ᶠ Q, (hX₀.prod hY₀).signedMorseDiagonalCoeff (hX₁.prod hY₁) (hX₂.prod hY₂)
+          (𝔬₀.prod 𝔬₀' hX₀.mdifferentiable hY₀.mdifferentiable)
+          (𝔬₁.prod 𝔬₁' hX₁.mdifferentiable hY₁.mdifferentiable)
+          (𝔬₂.prod 𝔬₂' hX₂.mdifferentiable hY₂.mdifferentiable)
+          ((criticalPointsCompFstAddCompSndEquiv f₀ g₀ hX₀.mdifferentiable hY₀.mdifferentiable).symm
+            (p₁, p₂)) Q
+          ((criticalPointsCompFstAddCompSndEquiv f₂ g₂ hX₂.mdifferentiable hY₂.mdifferentiable).symm
+            (r₁, r₂)) *
+        (hX₁.prod hY₁).signedMorseBoundaryCoeff
+          (𝔬₁.prod 𝔬₁' hX₁.mdifferentiable hY₁.mdifferentiable) Q
+          ((criticalPointsCompFstAddCompSndEquiv f₁ g₁ hX₁.mdifferentiable hY₁.mdifferentiable).symm
+            (q₁, q₂)) =
+      (-1) ^ (manifoldMorseIndex 𝓘(ℝ, E) f₂ r₁ * manifoldMorseIndex 𝓘(ℝ, E') g₁ q₂) *
+        (hY₀.signedMorseDiagonalCoeff hY₁ hY₂ 𝔬₀' 𝔬₁' 𝔬₂' p₂ q₂ r₂ *
+            ∑ᶠ a, hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p₁ a r₁ *
+              hX₁.signedMorseBoundaryCoeff 𝔬₁ a q₁ +
+          (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f₀ p₁ *
+            hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p₁ q₁ r₁ *
+              ∑ᶠ b, hY₀.signedMorseDiagonalCoeff hY₁ hY₂ 𝔬₀' 𝔬₁' 𝔬₂' p₂ b r₂ *
+                hY₁.signedMorseBoundaryCoeff 𝔬₁' b q₂) := by
+  classical
+  have := hf₁.finite_criticalPoints.to_subtype
+  have := hg₁.finite_criticalPoints.to_subtype
+  have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₁)
+  have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E') g₁)
+  rw [← finsum_comp_equiv
+    (criticalPointsCompFstAddCompSndEquiv f₁ g₁ hX₁.mdifferentiable
+      hY₁.mdifferentiable).symm]
+  simp only [finsum_eq_sum_of_fintype, Fintype.sum_prod_type,
+    hX₁s.signedMorseBoundaryCoeff_prod hf₁ hg₁ 𝔬₁ 𝔬₁' hY₁s,
+    signedMorseDiagonalCoeff_prod hX₀ hX₁ hX₂ hY₀ hY₁ hY₂ hf₀ hg₀, mul_add, mul_ite, mul_zero,
+    Finset.sum_add_distrib, Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq',
+    Finset.mem_univ, ite_true, Finset.mul_sum]
+  rw [add_comm]
+  congr 1
+  · exact Finset.sum_congr rfl fun _ _ ↦ by ring
+  · refine Finset.sum_congr rfl fun b _ ↦ ?_
+    linear_combination
+      (hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p₁ q₁ r₁ *
+          hY₀.signedMorseDiagonalCoeff hY₁ hY₂ 𝔬₀' 𝔬₁' 𝔬₂' p₂ b r₂ *
+            (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f₁ q₁) *
+        neg_one_pow_mul_morseIndex_mul_signedMorseBoundaryCoeff (𝔬 := 𝔬₁')
+          (manifoldMorseIndex 𝓘(ℝ, E) f₂ r₁) b q₂ +
+      ((-1) ^ (manifoldMorseIndex 𝓘(ℝ, E) f₂ r₁ * manifoldMorseIndex 𝓘(ℝ, E') g₁ q₂) *
+          hY₀.signedMorseDiagonalCoeff hY₁ hY₂ 𝔬₀' 𝔬₁' 𝔬₂' p₂ b r₂ *
+            hY₁.signedMorseBoundaryCoeff 𝔬₁' b q₂) *
+        neg_one_pow_add_mul_signedMorseDiagonalCoeff (hX₀ := hX₀) (hX₁ := hX₁) (hX₂ := hX₂)
+          (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁) (𝔬₂ := 𝔬₂) p₁ q₁ r₁
+
+include hf₀ hg₀ hf₂ hg₂ hX₂s hY₂s in
+/-- The term of the second leaf in the defect of a product: moving the boundary of the first
+factor past the leaf `q₂` costs the sign `(-1) ^ ind q₂`. -/
+private theorem finsum_signedMorseDiagonalCoeff_mul_signedMorseBoundaryCoeff_prod_secondLeaf :
+    ∑ᶠ R', (hX₀.prod hY₀).signedMorseDiagonalCoeff (hX₁.prod hY₁) (hX₂.prod hY₂)
+          (𝔬₀.prod 𝔬₀' hX₀.mdifferentiable hY₀.mdifferentiable)
+          (𝔬₁.prod 𝔬₁' hX₁.mdifferentiable hY₁.mdifferentiable)
+          (𝔬₂.prod 𝔬₂' hX₂.mdifferentiable hY₂.mdifferentiable)
+          ((criticalPointsCompFstAddCompSndEquiv f₀ g₀ hX₀.mdifferentiable hY₀.mdifferentiable).symm
+            (p₁, p₂))
+          ((criticalPointsCompFstAddCompSndEquiv f₁ g₁ hX₁.mdifferentiable hY₁.mdifferentiable).symm
+            (q₁, q₂)) R' *
+        (hX₂.prod hY₂).signedMorseBoundaryCoeff
+          (𝔬₂.prod 𝔬₂' hX₂.mdifferentiable hY₂.mdifferentiable) R'
+          ((criticalPointsCompFstAddCompSndEquiv f₂ g₂ hX₂.mdifferentiable hY₂.mdifferentiable).symm
+            (r₁, r₂)) =
+      (-1) ^ (manifoldMorseIndex 𝓘(ℝ, E) f₂ r₁ * manifoldMorseIndex 𝓘(ℝ, E') g₁ q₂) *
+        ((-1) ^ manifoldMorseIndex 𝓘(ℝ, E') g₁ q₂ *
+            hY₀.signedMorseDiagonalCoeff hY₁ hY₂ 𝔬₀' 𝔬₁' 𝔬₂' p₂ q₂ r₂ *
+            ∑ᶠ a, hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p₁ q₁ a *
+              hX₂.signedMorseBoundaryCoeff 𝔬₂ a r₁ +
+          (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f₂ r₁ *
+            hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p₁ q₁ r₁ *
+              ∑ᶠ b, hY₀.signedMorseDiagonalCoeff hY₁ hY₂ 𝔬₀' 𝔬₁' 𝔬₂' p₂ q₂ b *
+                hY₂.signedMorseBoundaryCoeff 𝔬₂' b r₂) := by
+  classical
+  have := hf₂.finite_criticalPoints.to_subtype
+  have := hg₂.finite_criticalPoints.to_subtype
+  have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₂)
+  have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E') g₂)
+  rw [← finsum_comp_equiv
+    (criticalPointsCompFstAddCompSndEquiv f₂ g₂ hX₂.mdifferentiable
+      hY₂.mdifferentiable).symm]
+  simp only [finsum_eq_sum_of_fintype, Fintype.sum_prod_type,
+    hX₂s.signedMorseBoundaryCoeff_prod hf₂ hg₂ 𝔬₂ 𝔬₂' hY₂s,
+    signedMorseDiagonalCoeff_prod hX₀ hX₁ hX₂ hY₀ hY₁ hY₂ hf₀ hg₀, mul_add, mul_ite, mul_zero,
+    Finset.sum_add_distrib, Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq',
+    Finset.mem_univ, ite_true, Finset.mul_sum]
+  rw [add_comm]
+  congr 1
+  · refine Finset.sum_congr rfl fun a _ ↦ ?_
+    linear_combination
+      (hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p₁ q₁ a *
+          hY₀.signedMorseDiagonalCoeff hY₁ hY₂ 𝔬₀' 𝔬₁' 𝔬₂' p₂ q₂ r₂) *
+        neg_one_pow_mul_morseIndex_mul_signedMorseBoundaryCoeff (𝔬 := 𝔬₂)
+          (manifoldMorseIndex 𝓘(ℝ, E') g₁ q₂) a r₁
+  · exact Finset.sum_congr rfl fun _ _ ↦ by ring
+
+include hf₀ hf₁ hf₂ hg₀ hg₁ hg₂ hX₀s hX₁s hX₂s hY₀s hY₁s hY₂s in
+/-- **The defects of the integral Morse diagonal of a product.** For Morse–Smale pseudo-gradients
+and the product orientation data, the defect of the chain-map identity of the integral Morse
+diagonal of the product at `(p₁, p₂)`, `(q₁, q₂)` and `(r₁, r₂)` is
+`(-1) ^ (ind r₁ * ind q₂) (D₁ Δ₂ + (-1) ^ ind p₁ Δ₁ D₂)`, where `Δ₁ = Δ(p₁, q₁, r₁)` and
+`Δ₂ = Δ(p₂, q₂, r₂)` are the coefficients and `D₁` and `D₂` the defects
+(`signedMorseDiagonalDefect`) of the diagonals of the factors at the same critical points. This is
+the Leibniz rule for the Koszul differentials of the tensor products. -/
+theorem signedMorseDiagonalDefect_prod :
+    (hX₀.prod hY₀).signedMorseDiagonalDefect (hX₁.prod hY₁) (hX₂.prod hY₂)
+        (𝔬₀.prod 𝔬₀' hX₀.mdifferentiable hY₀.mdifferentiable)
+        (𝔬₁.prod 𝔬₁' hX₁.mdifferentiable hY₁.mdifferentiable)
+        (𝔬₂.prod 𝔬₂' hX₂.mdifferentiable hY₂.mdifferentiable)
+        ((criticalPointsCompFstAddCompSndEquiv f₀ g₀ hX₀.mdifferentiable hY₀.mdifferentiable).symm
+          (p₁, p₂))
+        ((criticalPointsCompFstAddCompSndEquiv f₁ g₁ hX₁.mdifferentiable hY₁.mdifferentiable).symm
+          (q₁, q₂))
+        ((criticalPointsCompFstAddCompSndEquiv f₂ g₂ hX₂.mdifferentiable hY₂.mdifferentiable).symm
+          (r₁, r₂)) =
+      (-1) ^ (manifoldMorseIndex 𝓘(ℝ, E) f₂ r₁ * manifoldMorseIndex 𝓘(ℝ, E') g₁ q₂) *
+        (hX₀.signedMorseDiagonalDefect hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p₁ q₁ r₁ *
+            hY₀.signedMorseDiagonalCoeff hY₁ hY₂ 𝔬₀' 𝔬₁' 𝔬₂' p₂ q₂ r₂ +
+          (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f₀ p₁ *
+            hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p₁ q₁ r₁ *
+              hY₀.signedMorseDiagonalDefect hY₁ hY₂ 𝔬₀' 𝔬₁' 𝔬₂' p₂ q₂ r₂) := by
+  have hA := finsum_signedMorseBoundaryCoeff_mul_signedMorseDiagonalCoeff_prod
+    (hX₀ := hX₀) (hX₁ := hX₁) (hX₂ := hX₂) (hY₀ := hY₀) (hY₁ := hY₁)
+    (hY₂ := hY₂) (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁) (𝔬₂ := 𝔬₂) (𝔬₀' := 𝔬₀') (𝔬₁' := 𝔬₁') (𝔬₂' := 𝔬₂')
+    hf₀ hg₀ hX₀s hY₀s p₁ q₁ r₁ p₂ q₂ r₂
+  have hB := finsum_signedMorseDiagonalCoeff_mul_signedMorseBoundaryCoeff_prod_firstLeaf
+    (hX₀ := hX₀) (hX₁ := hX₁) (hX₂ := hX₂) (hY₀ := hY₀) (hY₁ := hY₁)
+    (hY₂ := hY₂) (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁) (𝔬₂ := 𝔬₂) (𝔬₀' := 𝔬₀') (𝔬₁' := 𝔬₁') (𝔬₂' := 𝔬₂')
+    hf₀ hf₁ hg₀ hg₁ hX₁s hY₁s p₁ q₁ r₁ p₂ q₂ r₂
+  have hC := finsum_signedMorseDiagonalCoeff_mul_signedMorseBoundaryCoeff_prod_secondLeaf
+    (hX₀ := hX₀) (hX₁ := hX₁) (hX₂ := hX₂) (hY₀ := hY₀) (hY₁ := hY₁)
+    (hY₂ := hY₂) (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁) (𝔬₂ := 𝔬₂) (𝔬₀' := 𝔬₀') (𝔬₁' := 𝔬₁') (𝔬₂' := 𝔬₂')
+    hf₀ hf₂ hg₀ hg₂ hX₂s hY₂s p₁ q₁ r₁ p₂ q₂ r₂
+  have hind₁ : manifoldMorseIndex 𝓘(ℝ, E × E') (f₁ ∘ Prod.fst + g₁ ∘ Prod.snd)
+      ((criticalPointsCompFstAddCompSndEquiv f₁ g₁ hX₁.mdifferentiable hY₁.mdifferentiable).symm
+        (q₁, q₂) : M × N) =
+        manifoldMorseIndex 𝓘(ℝ, E) f₁ q₁ + manifoldMorseIndex 𝓘(ℝ, E') g₁ q₂ :=
+    manifoldMorseIndex_criticalPointsCompFstAddCompSndEquiv_symm
+      (hf₁.contMDiff.of_le (by norm_num)) (hg₁.contMDiff.of_le (by norm_num)) q₁ q₂
+  -- As in `signedMorseBoundaryCoeff_prod`, the defect of the product is unfolded through `Eq.trans`
+  -- rather than `rw`.
+  refine (signedMorseDiagonalDefect_def ..).trans ?_
+  rw [hA, hB, hC, hind₁, signedMorseDiagonalDefect_def, signedMorseDiagonalDefect_def]
+  set C₁ := ∑ᶠ a, hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p₁ q₁ a *
+    hX₂.signedMorseBoundaryCoeff 𝔬₂ a r₁
+  set C₂ := ∑ᶠ b, hY₀.signedMorseDiagonalCoeff hY₁ hY₂ 𝔬₀' 𝔬₁' 𝔬₂' p₂ q₂ b *
+    hY₂.signedMorseBoundaryCoeff 𝔬₂' b r₂
+  set s := (-1 : ℤ) ^ (manifoldMorseIndex 𝓘(ℝ, E) f₂ r₁ * manifoldMorseIndex 𝓘(ℝ, E') g₁ q₂)
+  -- Up to the sign of `Δ(p₁, q₁, r₁)` and `((-1) ^ ind q₂) ^ 2 = 1`, both sides agree.
+  have hsq : (-1 : ℤ) ^ manifoldMorseIndex 𝓘(ℝ, E') g₁ q₂ *
+      (-1) ^ manifoldMorseIndex 𝓘(ℝ, E') g₁ q₂ = 1 := by
+    rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
+  linear_combination
+    (-s * (-1) ^ manifoldMorseIndex 𝓘(ℝ, E') g₁ q₂ * C₂) *
+      neg_one_pow_add_mul_signedMorseDiagonalCoeff (hX₀ := hX₀) (hX₁ := hX₁) (hX₂ := hX₂)
+        (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁) (𝔬₂ := 𝔬₂) p₁ q₁ r₁ +
+    (-s * (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f₁ q₁ *
+      hY₀.signedMorseDiagonalCoeff hY₁ hY₂ 𝔬₀' 𝔬₁' 𝔬₂' p₂ q₂ r₂ * C₁) * hsq
+
+include hf₀ hf₁ hf₂ hg₀ hg₁ hg₂ hX₀s hX₁s hX₂s hY₀s hY₁s hY₂s
+
+/-- **The Leibniz rule for the integral Morse diagonal of a product.** For Morse–Smale
+pseudo-gradients, the product orientation data and a commutative ring `R`, if the integral Morse
+diagonals of `(X₀; X₁, X₂)` on `M` and of `(Y₀; Y₁, Y₂)` on `N` are chain maps for the Koszul
+differentials, `Δ ∘ ∂₀ = (∂₁ ⊗ 1 + ε₁ ⊗ ∂₂) ∘ Δ`, then so is the integral Morse diagonal of the
+product fields `((X₀, Y₀); (X₁, Y₁), (X₂, Y₂))` on `M × N`. By
+`signedMorseCupProduct_comp_signedMorseBoundary_eq_iff_signedMorseDiagonalMap_comp_eq`, the
+integral Morse cup product of the product data then satisfies the graded Leibniz rule. When the
+three integral Morse boundaries of the product also square to zero (the hypotheses `hsq₀`, `hsq₁`
+and `hsq₂` of `signedMorseCohomologyCupProduct`), it descends to Morse cohomology. -/
+theorem signedMorseDiagonalMap_comp_signedMorseBoundary_prod (R : Type*) [CommRing R]
+    (hΔX : hX₀.signedMorseDiagonalMap hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R ∘ₗ
+        hX₀.signedMorseBoundary 𝔬₀ hf₀ R =
+      ((hX₁.signedMorseBoundary 𝔬₁ hf₁ R).rTensor (criticalPoints 𝓘(ℝ, E) f₂ →₀ R) +
+          TensorProduct.map
+            (Finsupp.signEquiv (A := R) R fun q : criticalPoints 𝓘(ℝ, E) f₁ ↦
+              (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f₁ q).toLinearMap
+            (hX₂.signedMorseBoundary 𝔬₂ hf₂ R)) ∘ₗ
+        hX₀.signedMorseDiagonalMap hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R)
+    (hΔY : hY₀.signedMorseDiagonalMap hY₁ hY₂ 𝔬₀' 𝔬₁' 𝔬₂' hg₁ hg₂ R ∘ₗ
+        hY₀.signedMorseBoundary 𝔬₀' hg₀ R =
+      ((hY₁.signedMorseBoundary 𝔬₁' hg₁ R).rTensor (criticalPoints 𝓘(ℝ, E') g₂ →₀ R) +
+          TensorProduct.map
+            (Finsupp.signEquiv (A := R) R fun q : criticalPoints 𝓘(ℝ, E') g₁ ↦
+              (-1) ^ manifoldMorseIndex 𝓘(ℝ, E') g₁ q).toLinearMap
+            (hY₂.signedMorseBoundary 𝔬₂' hg₂ R)) ∘ₗ
+        hY₀.signedMorseDiagonalMap hY₁ hY₂ 𝔬₀' 𝔬₁' 𝔬₂' hg₁ hg₂ R) :
+    (hX₀.prod hY₀).signedMorseDiagonalMap (hX₁.prod hY₁) (hX₂.prod hY₂)
+        (𝔬₀.prod 𝔬₀' hX₀.mdifferentiable hY₀.mdifferentiable)
+        (𝔬₁.prod 𝔬₁' hX₁.mdifferentiable hY₁.mdifferentiable)
+        (𝔬₂.prod 𝔬₂' hX₂.mdifferentiable hY₂.mdifferentiable)
+        (hf₁.comp_fst_add_comp_snd_chartedSpaceProd hg₁)
+        (hf₂.comp_fst_add_comp_snd_chartedSpaceProd hg₂) R ∘ₗ
+        (hX₀.prod hY₀).signedMorseBoundary (𝔬₀.prod 𝔬₀' hX₀.mdifferentiable hY₀.mdifferentiable)
+          (hf₀.comp_fst_add_comp_snd_chartedSpaceProd hg₀) R =
+      (((hX₁.prod hY₁).signedMorseBoundary (𝔬₁.prod 𝔬₁' hX₁.mdifferentiable hY₁.mdifferentiable)
+            (hf₁.comp_fst_add_comp_snd_chartedSpaceProd hg₁) R).rTensor
+            (criticalPoints 𝓘(ℝ, E × E') (f₂ ∘ Prod.fst + g₂ ∘ Prod.snd) →₀ R) +
+          TensorProduct.map
+            (Finsupp.signEquiv (A := R) R
+              fun q : criticalPoints 𝓘(ℝ, E × E') (f₁ ∘ Prod.fst + g₁ ∘ Prod.snd) ↦
+                (-1) ^ manifoldMorseIndex 𝓘(ℝ, E × E') (f₁ ∘ Prod.fst + g₁ ∘ Prod.snd)
+                  (q : M × N)).toLinearMap
+            ((hX₂.prod hY₂).signedMorseBoundary
+              (𝔬₂.prod 𝔬₂' hX₂.mdifferentiable hY₂.mdifferentiable)
+              (hf₂.comp_fst_add_comp_snd_chartedSpaceProd hg₂) R)) ∘ₗ
+        (hX₀.prod hY₀).signedMorseDiagonalMap (hX₁.prod hY₁) (hX₂.prod hY₂)
+          (𝔬₀.prod 𝔬₀' hX₀.mdifferentiable hY₀.mdifferentiable)
+          (𝔬₁.prod 𝔬₁' hX₁.mdifferentiable hY₁.mdifferentiable)
+          (𝔬₂.prod 𝔬₂' hX₂.mdifferentiable hY₂.mdifferentiable)
+          (hf₁.comp_fst_add_comp_snd_chartedSpaceProd hg₁)
+          (hf₂.comp_fst_add_comp_snd_chartedSpaceProd hg₂) R := by
+  rw [signedMorseDiagonalMap_comp_signedMorseBoundary_eq_iff_signedMorseDiagonalDefect] at hΔX hΔY
+  -- As for the defects, the characterization of chain maps is applied to the product data through
+  -- `Iff.mpr` rather than `rw`.
+  refine (signedMorseDiagonalMap_comp_signedMorseBoundary_eq_iff_signedMorseDiagonalDefect _ _
+    _).2 fun P Q R' ↦ ?_
+  obtain ⟨⟨p₁, p₂⟩, rfl⟩ := (criticalPointsCompFstAddCompSndEquiv f₀ g₀
+    hX₀.mdifferentiable hY₀.mdifferentiable).symm.surjective P
+  obtain ⟨⟨q₁, q₂⟩, rfl⟩ := (criticalPointsCompFstAddCompSndEquiv f₁ g₁
+    hX₁.mdifferentiable hY₁.mdifferentiable).symm.surjective Q
+  obtain ⟨⟨r₁, r₂⟩, rfl⟩ := (criticalPointsCompFstAddCompSndEquiv f₂ g₂
+    hX₂.mdifferentiable hY₂.mdifferentiable).symm.surjective R'
+  rw [signedMorseDiagonalDefect_prod hf₀ hf₁ hf₂ hg₀ hg₁ hg₂ hX₀s hX₁s hX₂s hY₀s hY₁s hY₂s]
+  push_cast
+  rw [hΔX, hΔY]
+  ring
+
+end Leibniz
 
 end IsAdaptedPseudoGradient
 

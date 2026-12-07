@@ -77,21 +77,22 @@ theorem holderOnWith_iteratedFDeriv_one_iff {f : E → F} {s : Set E} {H α : �
     HolderOnWith H α (iteratedFDeriv ℝ 1 f) s ↔ HolderOnWith H α (fderiv ℝ f) s :=
   holderOnWith_iteratedFDeriv_succ_iff.trans holderOnWith_iteratedFDeriv_zero_iff
 
-/-- Within a set with unique derivatives, currying preserves the Hölder bound of the top
-derivative exactly. -/
-theorem holderOnWith_iteratedFDerivWithin_succ_iff {f : E → F} {s : Set E} {j : ℕ}
-    {H α : ℝ≥0} (hs : UniqueDiffOn ℝ s) :
-    HolderOnWith H α (iteratedFDerivWithin ℝ (j + 1) f s) s ↔
-      HolderOnWith H α (iteratedFDerivWithin ℝ j (fderivWithin ℝ f s) s) s := by
+/-- Within a set `s` with unique derivatives, currying preserves the Hölder bound of the top
+derivative exactly, on every subset `u` of `s`. -/
+theorem holderOnWith_iteratedFDerivWithin_succ_iff {f : E → F} {s u : Set E} {j : ℕ}
+    {H α : ℝ≥0} (hs : UniqueDiffOn ℝ s) (hu : u ⊆ s) :
+    HolderOnWith H α (iteratedFDerivWithin ℝ (j + 1) f s) u ↔
+      HolderOnWith H α (iteratedFDerivWithin ℝ j (fderivWithin ℝ f s) s) u := by
   simp only [holderOnWith_iff_dist_le]
   refine forall₂_congr fun x hx ↦ forall₂_congr fun y hy ↦ ?_
-  rw [iteratedFDerivWithin_succ_eq_comp_right hs hx, iteratedFDerivWithin_succ_eq_comp_right hs hy,
-    Function.comp_apply, Function.comp_apply, LinearIsometryEquiv.dist_map]
+  rw [iteratedFDerivWithin_succ_eq_comp_right hs (hu hx),
+    iteratedFDerivWithin_succ_eq_comp_right hs (hu hy), Function.comp_apply, Function.comp_apply,
+    LinearIsometryEquiv.dist_map]
 
-/-- The order-zero derivative field within a set has the same Hölder constant as the original
-function. -/
-theorem holderOnWith_iteratedFDerivWithin_zero_iff {f : E → F} {s : Set E} {H α : ℝ≥0} :
-    HolderOnWith H α (iteratedFDerivWithin ℝ 0 f s) s ↔ HolderOnWith H α f s := by
+/-- The order-zero derivative field within a set has the same Hölder constant on any set `u` as
+the original function. -/
+theorem holderOnWith_iteratedFDerivWithin_zero_iff {f : E → F} {s u : Set E} {H α : ℝ≥0} :
+    HolderOnWith H α (iteratedFDerivWithin ℝ 0 f s) u ↔ HolderOnWith H α f u := by
   simp only [holderOnWith_iff_dist_le, iteratedFDerivWithin_zero_eq_comp,
     Function.comp_apply, LinearIsometryEquiv.dist_map]
 

@@ -528,13 +528,18 @@ private theorem range_comp_eq : range (e ∘ ι) = range ι := by
 
 omit [T2Space M] in
 /-- The shriek map along `e` followed by the map induced by `e` is the identity. -/
-private theorem subdomainShriek_comp_localHomologyMap_eq_id (hκ : IsOpenEmbedding (e ∘ ι))
-    (hS' : range ((e : C(X, X)) ∘ ι) ⊆ range ι) :
-    subdomainShriek (ModuleCat.of ℤ (ULift.{0} ℤ)) (e.continuous.isClosedEmbedding e.injective) hι
-        hf hιf hκ hS' n ≫ localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (e : C(X, X)) hS n =
+private theorem subdomainShriek_comp_localHomologyMap_eq_id
+    (hκ : IsOpenEmbedding (e.toContinuousMap ∘ ι))
+    (hS' : range (e.toContinuousMap ∘ ι) ⊆ range ι) :
+    subdomainShriek (ModuleCat.of ℤ (ULift.{0} ℤ))
+        (by rw [Homeomorph.coe_toContinuousMap]; exact e.continuous.isClosedEmbedding e.injective)
+        hι hf hιf hκ hS' n ≫ localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) e.toContinuousMap hS
+            n =
       𝟙 _ := by
-  rw [← localHomologyMap_comp_localHomologyRestriction _ (e : C(X, X))
-      (range_comp_eq e g he).symm.subset (e.injective.preimage_range_comp ι).subset,
+  rw [← localHomologyMap_comp_localHomologyRestriction _ e.toContinuousMap
+      ((congrArg (fun φ : X → X ↦ range ι ⊆ range (φ ∘ ι)) e.coe_toContinuousMap).mpr
+        (range_comp_eq e g he).symm.subset)
+      (by rw [Homeomorph.coe_toContinuousMap]; exact (e.injective.preimage_range_comp ι).subset),
     subdomainShriek_comp_localHomologyMap_assoc, localHomologyRestriction_comp,
     localHomologyRestriction_refl]
 
@@ -542,7 +547,8 @@ omit [T2Space X] [CompactSpace X] [T2Space M] in
 /-- The map induced by `e` on the local homology along the interior is injective, by
 `TauCeti.isIso_localHomologyMap_homeomorph`: `e.symm` also keeps the interior in itself. -/
 private theorem localHomologyMap_injective :
-    Function.Injective (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (e : C(X, X)) hS n) := by
+    Function.Injective (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) e.toContinuousMap hS
+        n) := by
   have hS' : e.symm ⁻¹' range ι ⊆ range ι := by
     rintro y ⟨x, hx⟩
     refine ⟨g x, ?_⟩
@@ -555,17 +561,17 @@ class. The homeomorphisms of the ambient space and the open interior must commut
 This is `TauCeti.HomologicalOrientation.subdomainShriek_fundamentalClassRel` for the subdomain
 given by `e` itself. -/
 theorem localHomologyMap_fundamentalClassRel_comap :
-    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (e : C(X, X)) hS n
+    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) e.toContinuousMap hS n
       ((o.comap g.isOpenEmbedding).fundamentalClassRel hn hι hιf hf) =
         o.fundamentalClassRel hn hι hιf hf := by
-  rw [← o.subdomainShriek_fundamentalClassRel hn hι hιf hf (g := (e : C(X, X))) e.injective hι
+  rw [← o.subdomainShriek_fundamentalClassRel hn hι hιf hf (g := e.toContinuousMap) e.injective hι
       hιf hf g.isOpenEmbedding (comp_eq_comp e g he), ← ConcreteCategory.comp_apply,
     subdomainShriek_comp_localHomologyMap_eq_id hι hιf hf e g he, ModuleCat.id_apply]
 
 /-- A homeomorphism of the compact pair fixes the relative fundamental class exactly when
 its restriction to the interior preserves the orientation. -/
 theorem localHomologyMap_fundamentalClassRel_eq_iff :
-    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (e : C(X, X)) hS n
+    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) e.toContinuousMap hS n
       (o.fundamentalClassRel hn hι hιf hf) = o.fundamentalClassRel hn hι hιf hf ↔
       o.comap g.isOpenEmbedding = o := by
   have hmap := o.localHomologyMap_fundamentalClassRel_comap hn hι hιf hf e g he hS

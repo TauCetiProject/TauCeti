@@ -62,6 +62,7 @@ public section
 noncomputable section
 
 open MulAction UpperHalfPlane
+open _root_.UpperHalfPlane (I)
 open scoped MatrixGroups Real
 
 namespace TauCeti.ModularGroup

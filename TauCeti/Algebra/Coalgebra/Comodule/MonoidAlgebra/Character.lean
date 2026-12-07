@@ -374,10 +374,10 @@ For commutative groups this is the restriction of a representation of `D(G)` alo
 homomorphism `D(G') → D(G)` dual to `q`, for instance to a subtorus. -/
 theorem formalCharacter_corestrict_mapDomainBialgHom :
     letI : Comodule k (MonoidAlgebra k G') V := Corestrict (M := V)
-      (MonoidAlgebra.mapDomainBialgHom k q : MonoidAlgebra k G →ₗc[k] MonoidAlgebra k G')
+      (MonoidAlgebra.mapDomainBialgHom k q).toCoalgHom
     formalCharacter k G' V = MonoidAlgebra.mapDomain q (formalCharacter k G V) := by
   let : Comodule k (MonoidAlgebra k G') V := Corestrict (M := V)
-      (MonoidAlgebra.mapDomainBialgHom k q : MonoidAlgebra k G →ₗc[k] MonoidAlgebra k G')
+      (MonoidAlgebra.mapDomainBialgHom k q).toCoalgHom
   -- A weight basis for `k[G]` is a weight basis for `k[G']`, with weights pushed along `q`.
   obtain ⟨ι, _, b, wt, hb⟩ := exists_basis_mem_weightSpace k G V
   rw [b.comoduleFormalCharacter_eq_sum wt hb,

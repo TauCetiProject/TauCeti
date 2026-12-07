@@ -38,6 +38,7 @@ closed broken geodesic into the broken geodesics through its samples.
 * `TauCeti.MooreFreeLoopSpace.toUnitPath_reparam`: the reparametrization by `g`, read on the unit
   interval, is `γ ∘ g`.
 * `TauCeti.MooreFreeLoopSpace.reparam_mulTimeMap`: a loop is its reparametrization by `s ↦ L s`.
+* `TauCeti.MooreFreeLoopSpace.basepoint_reparam`: a reparametrization keeps the base point.
 * `TauCeti.MooreFreeLoopSpace.homotopic_map_reparam`: paths of reparametrizations along paths of
   time maps with the same end points are homotopic.
 -/
@@ -126,6 +127,11 @@ theorem toMoorePath_reparam (g : timeMaps γ.length) :
 @[simp]
 theorem length_reparam (g : timeMaps γ.length) : (γ.reparam g).length = γ.length := by
   rw [← length_toMoorePath, toMoorePath_reparam, MoorePath.length_rescale]
+
+/-- A reparametrization of `γ` starts where `γ` does, since a time map starts at `0`. -/
+@[simp]
+theorem basepoint_reparam (g : timeMaps γ.length) : (γ.reparam g).basepoint = γ.basepoint := by
+  simp [← source_toMoorePath, toMoorePath_reparam, g.property.1, MoorePath.source_def]
 
 /-- The reparametrization of `γ` by `g`, read on the unit interval, is `γ ∘ g`. -/
 @[simp]

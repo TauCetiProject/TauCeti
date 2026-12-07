@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Preadditive.Indecomposable
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Opposite
+import TauCeti.CategoryTheory.Endomorphism
 import TauCeti.CategoryTheory.Idempotents.Split
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
@@ -255,8 +256,7 @@ theorem _root_.CategoryTheory.Equivalence.isKrullSchmidt {C D : Type*} [Category
       ⟨(e.counitIso.app Y).symm ≪≫ e.functor.mapIso φ ≪≫ e.functor.mapBiproduct P⟩⟩
     have := hP i
     have : Nontrivial (End (e.functor.obj (P i))) :=
-      ⟨⟨0, 1, fun h ↦ zero_ne_one (α := End (P i)) (End.ext (e.functor.map_injective (by
-        simpa using congrArg End.asHom h)))⟩⟩
+      ((e.functor.mapEnd_injective_iff (P i)).2 e.functor.map_injective).nontrivial
     exact IsLocalRing.of_surjective' _ (e.functor.mapEndRingHom_surjective (P i))
 
 end TauCeti

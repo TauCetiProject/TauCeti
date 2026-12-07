@@ -531,8 +531,9 @@ private lemma exists_transplant_bounds (p : M) {R t η : ℝ} {U : Set M} (hn : 
   have hcv (k : EuclideanSpace ℝ (Fin (finrank ℝ E)) → ℝ) :
       ∫ y, k (Ψ y) ∂(finBasis ℝ E).addHaar =
         (chartVolumeDensity (I := I) p p)⁻¹ * (t ^ finrank ℝ E * ∫ z, k z) := by
-    simpa only [finrank_euclideanSpace_fin, smul_eq_mul, mul_assoc] using
-      integral_comp_rescale_eq (μ := (finBasis ℝ E).addHaar) hρp ht0 L hmap (extChartAt I p p) hΨ k
+    simpa only [finrank_euclideanSpace_fin, smul_eq_mul, mul_assoc, abs_of_pos ht0,
+      Real.coe_toNNReal _ (inv_pos.2 hρp).le] using
+      integral_comp_rescale_eq (μ := (finBasis ℝ E).addHaar) L hmap (extChartAt I p p) hΨ k
   exact ⟨u, hu, huc, huU, hu0, hsup,
     integral_norm_mgradient_sq_le p hn ht0 hη0 hρp hballt hv hu huc hsup
       (fun y hy ↦ (hρ y hy).2)

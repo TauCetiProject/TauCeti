@@ -180,6 +180,31 @@ theorem contDiff_hamiltonianVectorField (ω : SymplecticForm V) {H : V → ℝ}
   ω.toBilinForm.toContinuousBilinearMap.inverse.contDiff.comp
     (hH.fderiv_right le_rfl)
 
+/-- A Hamiltonian that is `C^(n+1)` near `x` has a Hamiltonian vector field that is `C^n` at `x`. -/
+theorem contDiffAt_hamiltonianVectorField (ω : SymplecticForm V) {H : V → ℝ} {x : V}
+    {n : WithTop ℕ∞} (hH : ContDiffAt ℝ (n + 1) H x) :
+    ContDiffAt ℝ n (ω.hamiltonianVectorField H) x :=
+  ω.toBilinForm.toContinuousBilinearMap.inverse.contDiff.contDiffAt.comp x
+    (hH.fderiv_right le_rfl)
+
+/-- The derivative of a Hamiltonian is the contraction of `ω` with its Hamiltonian vector field:
+`dH = ω♭ ∘ X_H`, where `ω♭ v = ω(v, ·)`. -/
+theorem fderiv_eq_toContinuousBilinearMap_comp_hamiltonianVectorField (ω : SymplecticForm V)
+    (H : V → ℝ) :
+    fderiv ℝ H = ω.toBilinForm.toContinuousBilinearMap ∘ ω.hamiltonianVectorField H :=
+  funext fun x ↦ ContinuousLinearMap.ext fun w ↦ by
+    rw [Function.comp_apply, LinearMap.toContinuousBilinearMap_apply]
+    exact (ω.apply_hamiltonianVectorField H x w).symm
+
+/-- The Hamiltonian vector field is differentiable at `x` exactly when the derivative of the
+Hamiltonian is. -/
+theorem differentiableAt_hamiltonianVectorField_iff (ω : SymplecticForm V) {H : V → ℝ} {x : V} :
+    DifferentiableAt ℝ (ω.hamiltonianVectorField H) x ↔ DifferentiableAt ℝ (fderiv ℝ H) x := by
+  refine ⟨fun h ↦ ?_,
+    fun h ↦ ω.toBilinForm.toContinuousBilinearMap.inverse.differentiableAt.comp x h⟩
+  rw [ω.fderiv_eq_toContinuousBilinearMap_comp_hamiltonianVectorField]
+  exact ω.toBilinForm.toContinuousBilinearMap.differentiableAt.comp x h
+
 /-- A Hamiltonian with compact support has a Hamiltonian vector field with compact support. -/
 theorem hasCompactSupport_hamiltonianVectorField (ω : SymplecticForm V) {H : V → ℝ}
     (hc : HasCompactSupport H) : HasCompactSupport (ω.hamiltonianVectorField H) := by

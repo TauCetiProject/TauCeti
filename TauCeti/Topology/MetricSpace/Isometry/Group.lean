@@ -134,14 +134,14 @@ variable {α β : Type*} [PseudoEMetricSpace α] [PseudoEMetricSpace β]
 /-- The compact-open topology on isometric equivalences, induced from `C(α, β)`. By
 `IsometryEquiv.isInducing_coe` it is also the topology of pointwise convergence. -/
 instance instTopologicalSpace : TopologicalSpace (α ≃ᵢ β) :=
-  .induced (fun e ↦ (e : C(α, β))) ContinuousMap.compactOpen
+  .induced (fun e ↦ ContinuousMap.ofClass e) ContinuousMap.compactOpen
 
 /-- The topology on `α ≃ᵢ β` is induced from the compact-open topology on `C(α, β)`. -/
-theorem isInducing_toContinuousMap : IsInducing fun e : α ≃ᵢ β ↦ (e : C(α, β)) :=
+theorem isInducing_toContinuousMap : IsInducing fun e : α ≃ᵢ β ↦ ContinuousMap.ofClass e :=
   ⟨rfl⟩
 
 /-- Forgetting to `C(α, β)` is a topological embedding. -/
-theorem isEmbedding_toContinuousMap : IsEmbedding fun e : α ≃ᵢ β ↦ (e : C(α, β)) :=
+theorem isEmbedding_toContinuousMap : IsEmbedding fun e : α ≃ᵢ β ↦ ContinuousMap.ofClass e :=
   ⟨isInducing_toContinuousMap, fun _ _ h ↦ ext fun x ↦ congr($h x)⟩
 
 /-- On isometric equivalences, the compact-open topology is the topology of pointwise

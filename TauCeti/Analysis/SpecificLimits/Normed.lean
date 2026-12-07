@@ -35,7 +35,9 @@ for `‖r‖ < 1`.
 
 Over a normed field, the evaluations below specialize Mathlib's binomial geometric-series
 formula to linear and quadratic coefficients, without requiring completeness or an ultrametric
-norm; the affine case `∑ (a k + b) xᵏ` holds more generally in a normed division ring.
+norm; the affine case `∑ (a k + b) xᵏ` holds more generally in a normed division ring. A power
+series with coefficients `a, b, c, c, …` sums to `a + b z + c z² / (1 - z)`
+(`TauCeti.hasSum_mul_pow_of_eq_add_two`).
 Finite products of geometric series converge unconditionally over all exponent vectors,
 giving the product Cauchy kernel expansion. Over a complete normed field, the Lambert series
 `∑_{n ≥ 1} f(qⁿw)` is the power series `∑_{k ≥ 1} c(k - 1) qᵏ wᵏ / (1 - qᵏ)` in `w` for every
@@ -272,6 +274,18 @@ theorem hasSum_affine_mul_geometric_of_norm_lt_one {D : Type*} [NormedDivisionRi
   · have hc : (1 - x) * ((1 - x) ^ 2)⁻¹ = (1 - x)⁻¹ := by
       rw [pow_two, mul_inv_rev, ← mul_assoc, mul_inv_cancel₀ hx1, one_mul]
     rw [div_eq_mul_inv, div_eq_mul_inv, ← hc]
+    noncomm_ring
+
+/-- A power series whose coefficients are `a, b, c, c, …` sums to `a + b z + c z² / (1 - z)` on
+the open unit ball of a normed division ring. -/
+theorem hasSum_mul_pow_of_eq_add_two {D : Type*} [NormedDivisionRing D] {u : ℕ → D} {c z : D}
+    (hz : ‖z‖ < 1) (hu : ∀ n, u (n + 2) = c) :
+    HasSum (fun s ↦ u s * z ^ s) (u 0 + u 1 * z + c * z ^ 2 / (1 - z)) := by
+  rw [← hasSum_nat_add_iff' 2]
+  convert (hasSum_geometric_of_norm_lt_one hz).mul_left (c * z ^ 2) using 1
+  · funext n
+    rw [hu, mul_assoc, ← pow_add, add_comm]
+  · simp only [Finset.sum_range_succ, Finset.sum_range_zero, div_eq_mul_inv]
     noncomm_ring
 
 /-- The geometric series with coefficient and exponent both shifted by one. -/

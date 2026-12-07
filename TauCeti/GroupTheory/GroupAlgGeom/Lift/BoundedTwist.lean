@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupAlgGeom.Lift.BasicSeq
+public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Solutions
 import Mathlib.GroupTheory.Commutator.Basic
 import Mathlib.Data.Set.Finite.Range
 import Mathlib.Tactic.FinCases

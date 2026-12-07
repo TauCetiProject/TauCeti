@@ -17,7 +17,8 @@ by their basis coefficient, which vanishes only for the zero form. Pullback by a
 linear endomorphism multiplies that coefficient by its determinant. Pullback along a continuous
 linear map `A : E → F` multiplies it by the determinant of `C⁻¹ ∘ A` for any continuous linear
 equivalence `C : E ≃ F`, the target coefficient being taken in the transported basis. Above the
-top degree, continuous alternating maps on a finite-dimensional space over a division ring vanish.
+top degree, continuous alternating maps on a finite-dimensional space over a division ring vanish,
+and so do their pullbacks along continuous linear maps of rank less than the degree.
 A top-degree form on a product `V × W` that agrees with a product of top-degree forms on `V` and
 `W` on one block basis `((B₁, 0), (0, B₂))` agrees with it on every block family
 `((u, 0), (0, w))`.
@@ -91,6 +92,21 @@ theorem eq_zero_of_finrank_lt [Module.Finite K E] [Fintype ι] (f : E [⋀^ι]�
     (h : Module.finrank K E < Fintype.card ι) : f = 0 := by
   ext v
   exact f.toAlternatingMap.map_linearDependent v fun hv ↦ hv.fintype_card_le_finrank.not_gt h
+
+/-- The pullback of a continuous alternating map along a continuous linear map whose range has
+dimension less than the number of variables is zero. -/
+theorem compContinuousLinearMap_eq_zero_of_finrank_range_lt {G : Type*} [AddCommGroup G]
+    [Module K G] [TopologicalSpace G] [Module.Finite K E] [Fintype ι] (f : F [⋀^ι]→L[K] G)
+    (A : E →L[K] F) (h : Module.finrank K (LinearMap.range (A : E →ₗ[K] F)) < Fintype.card ι) :
+    f.compContinuousLinearMap A = 0 := by
+  ext v
+  rw [compContinuousLinearMap_apply, FunLike.coe_zero, Pi.zero_apply]
+  refine f.toAlternatingMap.map_linearDependent _ fun hv ↦ ?_
+  -- The family `A ∘ v` lies in the range of `A`, whose dimension is too small.
+  have hv' : LinearIndependent K fun i ↦
+      (⟨A (v i), LinearMap.mem_range_self _ _⟩ : LinearMap.range (A : E →ₗ[K] F)) :=
+    LinearIndependent.of_comp (LinearMap.range (A : E →ₗ[K] F)).subtype hv
+  exact hv'.fintype_card_le_finrank.not_gt h
 
 end AboveTopDegree
 

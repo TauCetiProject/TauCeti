@@ -10,9 +10,13 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.NormalForms
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.PointCount
 public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Basic
+-- Proof-only: `deg Ψ₂Sq ≤ 3`.
+import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Degree
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Discriminant
 import TauCeti.AlgebraicGeometry.EllipticCurve.SingularPointCount
+-- Proof-only: `∑ x, g(x) = -g.coeff (q - 1)` for `deg g < 2 (q - 1)`.
+import TauCeti.FieldTheory.Finite.PowerSums
 
 /-!
 # Point counts of Weierstrass models over odd finite fields as character sums
@@ -30,6 +34,11 @@ This is an identity of projective equation counts (`WeierstrassCurve.pointCount`
 ellipticity, and a singular solution is counted like any other. For a model in the normal form
 `a₁ = a₃ = 0` one has `Ψ₂Sq = 4f` with `f = X³ + a₂X² + a₄X + a₆`, and `χ(4) = 1`, so the sum may be
 taken over `χ(f(x))` instead.
+
+In `F` the quadratic character is Euler's `χ(a) = a ^ ((q - 1) / 2)`, and summing the polynomial
+`Ψ₂Sq ^ ((q - 1) / 2)`, of degree below `2 (q - 1)`, over `F` picks out minus its coefficient of
+`X ^ (q - 1)`. Hence `a_q(W)` reduces modulo the characteristic to the coefficient of
+`X ^ (q - 1)` in `Ψ₂Sq ^ ((q - 1) / 2)` (Silverman V.4.1(a)).
 
 Two classical consequences follow from symmetries of the summand.
 
@@ -51,6 +60,8 @@ Two classical consequences follow from symmetries of the summand.
   `WeierstrassCurve.pointCount_eq_card_add_sum_quadraticChar_of_isCharNeTwoNF` and
   `WeierstrassCurve.frobeniusTrace_eq_neg_sum_quadraticChar_of_isCharNeTwoNF` over the cubic
   `x³ + a₂x² + a₄x + a₆`.
+* `WeierstrassCurve.intCast_frobeniusTrace_eq_coeff_Ψ₂Sq_pow`: in `F`, `a_q(W)` is the
+  coefficient of `X ^ (q - 1)` in `Ψ₂Sq ^ ((q - 1) / 2)`.
 * `WeierstrassCurve.frobeniusTrace_eq_zero_of_b₂_eq_zero_of_b₆_eq_zero` and
   `WeierstrassCurve.pointCount_eq_card_add_one_of_b₂_eq_zero_of_b₆_eq_zero`: when `-1` is a
   nonsquare, a model with odd `2`-division cubic has trace `0` and `q + 1` points.
@@ -64,7 +75,8 @@ Two classical consequences follow from symmetries of the summand.
 
 ## References
 
-* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], V.1.
+* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], V.1 and the proof of
+  V.4.1(a).
 * N. Koblitz, *Introduction to Elliptic Curves and Modular Forms*, Graduate Texts in Mathematics
   97, Springer, 1984, p. 41, for `y² = x³ - n²x` over `𝔽_p` with `p ≡ 3 mod 4`.
 -/
@@ -148,6 +160,25 @@ theorem frobeniusTrace_eq_neg_sum_quadraticChar_of_isCharNeTwoNF (hF : ringChar 
     W.sum_quadraticChar_eval_Ψ₂Sq_of_isCharNeTwoNF hF]
 
 end CharacterSum
+
+/-- **The trace of Frobenius modulo the characteristic**: over a finite field of odd
+characteristic with `q` elements, the image of `a_q(W)` in the field is the coefficient of
+`X ^ (q - 1)` in `Ψ₂Sq ^ ((q - 1) / 2)`, where `Ψ₂Sq = 4X³ + b₂X² + 2b₄X + b₆`. Singular models are
+included. -/
+theorem intCast_frobeniusTrace_eq_coeff_Ψ₂Sq_pow [Fintype F] (hF : ringChar F ≠ 2) :
+    (W.frobeniusTrace : F) =
+      (W.Ψ₂Sq ^ ((Fintype.card F - 1) / 2)).coeff (Fintype.card F - 1) := by
+  classical
+  have hq := FiniteField.odd_card_of_char_ne_two hF
+  have hq' := Fintype.one_lt_card (α := F)
+  -- Euler: `χ(a) = a ^ (q / 2)` in `F`, and `q / 2 = (q - 1) / 2` as `q` is odd
+  have hpow : Fintype.card F / 2 = (Fintype.card F - 1) / 2 := by omega
+  have hdeg : (W.Ψ₂Sq ^ ((Fintype.card F - 1) / 2)).natDegree < 2 * (Fintype.card F - 1) :=
+    (natDegree_pow_le_of_le _ W.natDegree_Ψ₂Sq_le).trans_lt (by omega)
+  rw [W.frobeniusTrace_eq_neg_sum_quadraticChar hF]
+  push_cast
+  simp_rw [quadraticChar_eq_pow_of_char_ne_two' hF, hpow, ← eval_pow]
+  rw [TauCeti.FiniteField.sum_eval_of_natDegree_lt hdeg, neg_neg]
 
 section Finite
 

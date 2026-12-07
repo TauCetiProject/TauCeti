@@ -21,8 +21,9 @@ on sections `ξ` of `V₁` in `W^{k,p}` by `x ↦ α x (ξ x)`, giving a section
 this is a bounded bilinear map (`TauCeti.SobolevSection.homMulOfFinrankLtL`). This is the
 algebra property of `W^{k,p}` on compact manifolds, in the form in which coefficients act on
 sections; for trivial line bundles, identifying `ℝ →L[ℝ] ℝ` with `ℝ`, it is multiplication of
-functions. The hypothesis `k p > n` forces `p < ∞`. When `p ≤ n` the intermediate derivatives of
-the factors need not be bounded.
+functions. The hypothesis `k p > n` forces `p < ∞`; the endpoint `p = ∞`, which holds at every
+order including `k = 0`, is `TauCeti.SobolevSection.homMulTopL`. When `p ≤ n` the intermediate
+derivatives of the factors need not be bounded.
 
 ## The argument
 
@@ -128,32 +129,12 @@ private theorem exists_value_ae_eq_repr_coord_hom_apply (hk : (finrank ℝ E : �
       ((A.ae_eq_sectionChartData_coord_iff volume).2 (hs j)) l).trans
         ((A.sectionChartData_coord_ae_eq volume j s).fun_comp fun v ↦ (finBasis ℝ F₁).repr v l)
   -- Each product of a coordinate of `φ` with a coordinate of `s` lies in `W^{k,p}(Q)`.
-  have hprod (al : Fin (finrank ℝ (F₁ →L[ℝ] F₂)) × Fin (finrank ℝ F₁)) :
-      ∃ w : Wkp (volume : Measure E) Q p k, (Wkp.value k w : E → ℝ)
-        =ᵐ[volume.restrict (Q : Set E)] fun y ↦
-          (finBasis ℝ (F₁ →L[ℝ] F₂)).repr ((A.hom (𝕜 := ℝ) h).coord j φ y) al.1 *
-            (finBasis ℝ F₁).repr (A.coord j s y) al.2 := by
-    obtain ⟨w, hw⟩ := Wkp.exists_value_ae_eq_mul_of_isCompact_closure hk hQc hQj (a al.1) (b al.2)
-    refine ⟨w, hw.trans ?_⟩
-    filter_upwards [ae_restrict_of_ae_restrict_of_subset hQj' (ha al.1),
-      ae_restrict_of_ae_restrict_of_subset hQj' (hb al.2)] with y h₁ h₂
-    rw [h₁, h₂]
-  choose w hw using hprod
-  -- The coordinates of `φ x (s x)` are combinations of these products with constant coefficients.
-  let c (al : Fin (finrank ℝ (F₁ →L[ℝ] F₂)) × Fin (finrank ℝ F₁)) : ℝ :=
-    (finBasis ℝ F₂).repr (finBasis ℝ (F₁ →L[ℝ] F₂) al.1 (finBasis ℝ F₁ al.2)) m
-  refine ⟨∑ al, c al • w al, ?_⟩
-  rw [← Wkp.valueL_apply, map_sum]
-  simp only [map_smul, Wkp.valueL_apply]
-  filter_upwards [Lp.coeFn_finsetSum Finset.univ fun al ↦ c al • Wkp.value k (w al),
-    ae_all_iff.2 fun al ↦ Lp.coeFn_smul (c al) (Wkp.value k (w al)), ae_all_iff.2 hw,
-    ae_restrict_mem Q.isOpen.measurableSet] with y hsum hsmul hwy hy
-  have hrepr := LinearMap.sum_repr_mul_repr_mul (finBasis ℝ (F₁ →L[ℝ] F₂)) (finBasis ℝ F₁)
-    (B := ContinuousLinearMap.coeLM ℝ) ((A.hom (𝕜 := ℝ) h).coord j φ y) (A.coord j s y)
-  rw [ContinuousLinearMap.coeLM_apply, ContinuousLinearMap.coe_coe] at hrepr
-  rw [hsum, ← A.coord_hom_apply h j φ s (hQj' hy), ← hrepr]
-  simp [hsmul, hwy, c, Finsupp.sum_fintype, Fintype.sum_prod_type, Finsupp.finsetSum_apply,
-    smul_smul, mul_comm]
+  refine exists_value_ae_eq_repr_coord_hom_apply_of_forall_mul A h hQj' (fun al ↦ ?_) m
+  obtain ⟨w, hw⟩ := Wkp.exists_value_ae_eq_mul_of_isCompact_closure hk hQc hQj (a al.1) (b al.2)
+  refine ⟨w, hw.trans ?_⟩
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset hQj' (ha al.1),
+    ae_restrict_of_ae_restrict_of_subset hQj' (hb al.2)] with y h₁ h₂
+  rw [h₁, h₂]
 
 /-- **Products lie in `W^{k,p}`.** For `1 ≤ p` and `k p > n`, a `W^{k,p}` section `α` of the hom
 bundle and a `W^{k,p}` section `ξ` of `V₁`, some `W^{k,p}` section of `V₂` has, in every chart,

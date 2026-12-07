@@ -678,6 +678,14 @@ variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] {ι : V →L[ℝ] H} {A : ℝ → V →L[ℝ] StrongDual ℝ V}
   {f : ℝ → StrongDual ℝ V} {a b α β Λ : ℝ}
 
+/-- Gårding's inequality `α ‖v‖² - β ‖ι v‖² ≤ A(t) v v` remains true if `β` is replaced by a larger
+`β'`. -/
+theorem ae_garding_mono {μ : Measure ℝ} {β' : ℝ}
+    (hA : ∀ᵐ t ∂μ, ∀ v, α * ‖v‖ ^ 2 - β * ‖ι v‖ ^ 2 ≤ A t v v) (hβ : β ≤ β') :
+    ∀ᵐ t ∂μ, ∀ v, α * ‖v‖ ^ 2 - β' * ‖ι v‖ ^ 2 ≤ A t v v := by
+  filter_upwards [hA] with t ht v
+  exact (sub_le_sub_left (mul_le_mul_of_nonneg_right hβ (sq_nonneg _)) _).trans (ht v)
+
 /-- If Gårding's inequality holds almost everywhere on a nonempty interval `(a, b)`, then it holds
 at some time, so its shift is a coercive form on `V`. -/
 theorem exists_isCoercive_of_ae_garding (hab : a < b) (hα : 0 < α)
@@ -705,19 +713,18 @@ private theorem exists_hasWeakLineDerivOn_gelfandDual_of_continuousLinearEquiv [
       w a = u₀ := by
   set T := (e : W →L[ℝ] V)
   set S := (e.symm : V →L[ℝ] W)
-  have hTS (v : V) : T (S v) = v := e.apply_symm_apply v
   have hST (v : W) : S (T v) = v := e.symm_apply_apply v
-  set T' : StrongDual ℝ V →L[ℝ] StrongDual ℝ W := ContinuousLinearMap.precomp ℝ T
-  set S' : StrongDual ℝ W →L[ℝ] StrongDual ℝ V := ContinuousLinearMap.precomp ℝ S
-  have hS' (φ : StrongDual ℝ V) : S' (T' φ) = φ := by
-    ext v
-    simp [S', T', hTS]
+  -- The transpose `φ ↦ φ ∘ T` of `e`, and its inverse.
+  set D : StrongDual ℝ V ≃L[ℝ] StrongDual ℝ W := e.symm.arrowCongr (.refl ℝ ℝ)
+  set T' : StrongDual ℝ V →L[ℝ] StrongDual ℝ W := ↑D
+  set S' : StrongDual ℝ W →L[ℝ] StrongDual ℝ V := ↑D.symm
+  have hS' (φ : StrongDual ℝ V) : S' (T' φ) = φ := D.symm_apply_apply φ
   obtain ⟨u, w, hu, hg, hd, hw, hae, hw₀⟩ :=
     exists_hasWeakLineDerivOn_gelfandDual_of_innerProductSpace
       (ι := ι.comp T) (A := fun t ↦ T'.comp ((A t).comp T)) (f := fun t ↦ T' (f t))
       (Λ := ‖T'‖ * (Λ * ‖T‖)) (α := α / (‖S‖ + 1) ^ 2) (β := β)
       (hι.comp e.surjective.denseRange ι.continuous) hab
-      (fun u v ↦ by simpa [T'] using hA (T u) (T v))
+      (fun u v ↦ by simpa [T', D, T] using hA (T u) (T v))
       (by
         filter_upwards [hA_bound] with t ht
         grw [ContinuousLinearMap.opNorm_comp_le, ContinuousLinearMap.opNorm_comp_le, ht])
@@ -732,7 +739,7 @@ private theorem exists_hasWeakLineDerivOn_gelfandDual_of_continuousLinearEquiv [
         have : α / (‖S‖ + 1) ^ 2 * ‖v‖ ^ 2 ≤ α * ‖T v‖ ^ 2 := by
           rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity), mul_assoc, mul_comm (‖T v‖ ^ 2)]
           gcongr
-        simpa [T'] using (sub_le_sub_right this _).trans (ht (T v)))
+        simpa [T', D, T] using (sub_le_sub_right this _).trans (ht (T v)))
       (T'.comp_memLp' hf) u₀
   refine ⟨fun t ↦ T (u t), w, T.comp_memLp' hu, ?_, ?_, hw, hae, hw₀⟩
   · simpa [Function.comp_def, hS'] using S'.comp_memLp' hg
@@ -740,7 +747,7 @@ private theorem exists_hasWeakLineDerivOn_gelfandDual_of_continuousLinearEquiv [
     simp only [map_sub, hS', ContinuousLinearMap.comp_apply] at h
     refine h.congr_ae (.of_forall fun t ↦ ?_)
     ext v
-    simp [S', hTS]
+    simp [S', D, T]
 
 /-- **Existence of weak solutions for linear parabolic equations.** Let `V ↪ H ↪ V*` be a Gelfand
 triple: `V` a separable Banach space, `H` a Hilbert space and `ι : V →L[ℝ] H` with dense range.

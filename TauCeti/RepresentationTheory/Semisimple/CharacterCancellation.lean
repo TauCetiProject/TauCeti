@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.WeightSpace
+import Mathlib.LinearAlgebra.DirectSum.Finite
 import TauCeti.RepresentationTheory.FDRep.Basic
 import TauCeti.RepresentationTheory.LinearCharacter.Semisimple
 import TauCeti.RepresentationTheory.LinearCharacter.WeightSpace

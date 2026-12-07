@@ -42,6 +42,8 @@ is the class of a path of the doubled quiver.
   a `TauCeti.signlessArrow`.
 * `TauCeti.sum_signlessArrow_mul_signlessArrow`: the relation at a vertex, as a sum over all
   vertices.
+* `TauCeti.sum_neighborFinset_signlessArrow_mul_signlessArrow`: the same relation, summed over the
+  neighbours of the vertex.
 * `TauCeti.sum_signlessArrow_mul_signlessArrow_of_forall_adj_mem`: the same relation, summed over
   any finite set of numbers containing the neighbours of the vertex.
 * `TauCeti.signlessWord_mul_signlessWord`: walk classes multiply by concatenation.
@@ -184,6 +186,16 @@ theorem sum_signlessArrow_mul_signlessArrow (v : Fin n) :
         refine Finset.sum_congr rfl fun w _ => ?_
         rw [← ofArrow_symm_mul_ofArrow _ k w.property, map_mul, ← signlessArrow_of_adj k w.property,
           ← signlessArrow_of_adj k (G.adj_symm w.property)]
+
+variable (G) in
+/-- **The signless relation at a vertex `v`, summed over its neighbours**: the backtracks
+`v → w → v` through the neighbours `w` of `v` sum to zero. -/
+theorem sum_neighborFinset_signlessArrow_mul_signlessArrow (v : Fin n) :
+    ∑ w ∈ G.neighborFinset v, signlessArrow k G w v * signlessArrow k G v w = 0 := by
+  rw [← sum_signlessArrow_mul_signlessArrow k G v]
+  refine Finset.sum_subset (Finset.subset_univ _) fun w _ hw ↦ ?_
+  rw [signlessArrow_eq_zero k (i := w) (j := v) fun _ _ h ↦ hw ?_, zero_mul]
+  exact (G.mem_neighborFinset _ _).2 (G.adj_symm h)
 
 variable (G) in
 /-- **The signless relation at a vertex `v`, summed over a finite set `S`** of numbers containing

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.BilinearMap.GramCongruence
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Hyperbolic
 public import Mathlib.RingTheory.Artinian.Module
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
 /-!
 # Gram determinants of signed hermitian spaces
@@ -23,7 +24,10 @@ under orthogonal sums (`TauCeti.SignedHermitianSpace.det_toMatrix₂_prod`). For
 the Gram determinant is fixed by `σ`, so for a quadratic extension `E/F` this is the determinant
 class `det V ∈ F^×/N(E^×)`. The hyperbolic space `H^ι` has Gram determinant `(-ε) ^ |ι|`
 (`TauCeti.SignedHermitianSpace.det_toMatrix₂_hyperbolic`); in particular the hyperbolic plane has
-Gram determinant `-ε`. Nondegeneracy makes the Gram matrix injective on coordinate vectors
+Gram determinant `-ε`. The diagonal space `⟨a₁, …, aₙ⟩` has Gram matrix `diag (a₁, …, aₙ)`
+in its standard basis (`TauCeti.SignedHermitianSpace.toMatrix₂_diagonal`), hence Gram determinant
+`a₁ ⋯ aₙ` (`TauCeti.SignedHermitianSpace.det_toMatrix₂_diagonal`). Nondegeneracy makes the
+Gram matrix injective on coordinate vectors
 (`TauCeti.SignedHermitianSpace.mulVec_toMatrix₂_injective`), hence invertible over an artinian
 ring such as a field or a quadratic étale algebra over a field
 (`TauCeti.SignedHermitianSpace.isUnit_toMatrix₂`).
@@ -36,6 +40,9 @@ ring such as a field or a quadratic étale algebra over a field
   sums.
 * `TauCeti.SignedHermitianSpace.apply_det_toMatrix₂`: `σ (det G_b) = ε ^ n • det G_b`.
 * `TauCeti.SignedHermitianSpace.det_toMatrix₂_hyperbolic`: `det H^ι = (-ε) ^ |ι|`.
+* `TauCeti.SignedHermitianSpace.toMatrix₂_diagonal`,
+  `TauCeti.SignedHermitianSpace.det_toMatrix₂_diagonal`: the Gram matrix of `⟨a₁, …, aₙ⟩` is
+  `diag (a₁, …, aₙ)`, with determinant `a₁ ⋯ aₙ`.
 * `TauCeti.SignedHermitianSpace.isUnit_toMatrix₂`: over an artinian ring the Gram matrix is
   invertible.
 * `TauCeti.SignedHermitianSpace.conjTranspose_toMatrix₂`: for a hermitian form, `Gᴴ = ε • G`.
@@ -123,6 +130,23 @@ theorem det_toMatrix₂_hyperbolic [RingHomInvPair σ σ] (ι : Type*) [Fintype 
       simp [he₀, he₁, blockDiagonal_apply, Pi.single_apply, eq_comm, Int.units_smul_eq_cast_mul]
   rw [this, det_blockDiagonal, det_fin_two_of, Finset.prod_const, Finset.card_univ]
   ring
+
+/-- The Gram matrix of the diagonal space `⟨a₁, …, aₙ⟩` in its standard basis is
+`diag (a₁, …, aₙ)`. -/
+@[simp]
+theorem toMatrix₂_diagonal [RingHomInvPair σ σ] (a : ι → K) (ha : ∀ i, σ (a i) = ε • a i)
+    (ha₀ : ∀ i, a i ∈ nonZeroDivisors K) :
+    LinearMap.toMatrix₂ (Pi.basisFun K ι) (Pi.basisFun K ι) (diagonal σ ε a ha ha₀).form =
+      Matrix.diagonal a := by
+  rw [diagonal_form, LinearMap.toMatrix₂_basisFun_toLinearMapₛₗ₂']
+
+/-- **The Gram determinant of the diagonal space `⟨a₁, …, aₙ⟩` is `a₁ ⋯ aₙ`**, in its standard
+basis. -/
+theorem det_toMatrix₂_diagonal [RingHomInvPair σ σ] (a : ι → K) (ha : ∀ i, σ (a i) = ε • a i)
+    (ha₀ : ∀ i, a i ∈ nonZeroDivisors K) :
+    (LinearMap.toMatrix₂ (Pi.basisFun K ι) (Pi.basisFun K ι) (diagonal σ ε a ha ha₀).form).det =
+      ∏ i, a i := by
+  rw [toMatrix₂_diagonal, det_diagonal]
 
 /-- The Gram matrix of a signed hermitian space is injective on coordinate vectors: `G w = 0`
 says that the vector with coordinates `w` is orthogonal to every basis vector. -/

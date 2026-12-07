@@ -17,14 +17,20 @@ import Mathlib.Data.Finset.Max
 /-!
 # Integer intervals: translation boundaries and absolute-value balls
 
-The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCast_natCast`).
+The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCast_natCast`), and
+every member `k` of `[c - n, c + n]` satisfies `|k| ≤ |c| + n` (`Int.natAbs_le_of_mem_Icc_sub_add`).
 Translating a finite integer interval by `k` changes at most `2 * k.natAbs` of its elements.
 This bound is independent of the endpoints, including when the interval is empty. It gives
 vanishing relative boundary for intervals whose lengths tend to infinity.
 
+A function invariant under adjacent integer steps on an interval is constant there
+(`TauCeti.eq_of_forall_eq_add_one`). With zero extension from the intersection of two intervals,
+`TauCeti.eq_ite_of_forall_eq_add_one` also describes when this constant must vanish.
+
 `Finset.cast_card_le_of_forall_sub_le` bounds the cardinality of a finite integer set by one
 plus an upper bound on its diameter, including when that bound is measured in an ordered
-additive group with an integer cast.
+additive group with an integer cast. If distinct elements are moreover at least `A > 0` apart,
+`Finset.cast_card_le_div_add_one_of_le_sub` divides the diameter bound by `A`.
 
 For a cutoff `Y` in an ordered ring with a floor, the integers `c` with `|c| < Y` form the
 interval `(-⌈Y⌉, ⌈Y⌉)` (`TauCeti.setOf_abs_intCast_lt_eq_Ioo`, with the membership form
@@ -78,6 +84,14 @@ theorem card_Icc_neg_natCast_natCast (n : ℕ) : #(Icc (-(n : ℤ)) n) = 2 * n +
   rw [card_Icc]
   omega
 
+/-- A member `k` of `Finset.Icc (c - n) (c + n)` satisfies `(k.natAbs : ℤ) ≤ |c| + n`. -/
+theorem natAbs_le_of_mem_Icc_sub_add {n : ℕ} {c k : ℤ}
+    (hk : k ∈ Finset.Icc (c - n) (c + n)) : (k.natAbs : ℤ) ≤ |c| + n := by
+  obtain ⟨hlo, hhi⟩ := Finset.mem_Icc.1 hk
+  have h₁ := neg_abs_le c
+  have h₂ := le_abs_self c
+  omega
+
 end Int
 
 /-- A finite set of integers whose pairwise differences are at most `d` has at most `d + 1`
@@ -104,7 +118,76 @@ theorem Finset.cast_card_le_of_forall_sub_le {R : Type*} [AddCommGroupWithOne R]
     _ = (s.max' hs : R) - s.min' hs + 1 := add_sub_right_comm ..
     _ ≤ d + 1 := add_le_add_left hspan 1
 
+/-- A finite set of integers whose distinct elements are at least `A > 0` apart and whose
+pairwise differences are at most `D`, where `-A ≤ D` (automatic when `s` is nonempty), has at
+most `D / A + 1` elements. -/
+theorem Finset.cast_card_le_div_add_one_of_le_sub {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [FloorSemiring K] (s : Finset ℤ) {A D : K} (hA : 0 < A)
+    (hD : -A ≤ D) (hsep : ∀ m ∈ s, ∀ n ∈ s, m < n → A ≤ (n : K) - m)
+    (h : ∀ m ∈ s, ∀ n ∈ s, m ≤ n → (n : K) - m ≤ D) : (#s : K) ≤ D / A + 1 := by
+  obtain rfl | hs := s.eq_empty_or_nonempty
+  · have : -1 ≤ D / A := by rw [le_div_iff₀ hA]; linarith
+    simp only [card_empty, Nat.cast_zero]
+    linarith
+  have hlo := s.isLeast_min' hs
+  -- The scaled distance to the least element, rounded down, labels the elements injectively.
+  let r (n : ℤ) : ℕ := ⌊((n : K) - s.min' hs) / A⌋₊
+  have hnonneg (n : ℤ) (hn : n ∈ s) : 0 ≤ ((n : K) - s.min' hs) / A :=
+    div_nonneg (sub_nonneg.mpr (Int.cast_le.mpr (hlo.2 hn))) hA.le
+  have hDA : 0 ≤ D / A := div_nonneg (by simpa using h _ hlo.1 _ hlo.1 le_rfl) hA.le
+  have hlt (m : ℤ) (hm : m ∈ s) (n : ℤ) (hn : n ∈ s) (hmn : m < n) : r m < r n := by
+    have hstep : ((m : K) - s.min' hs) / A + 1 ≤ ((n : K) - s.min' hs) / A := by
+      rw [div_add_one hA.ne', div_le_div_iff_of_pos_right hA]
+      linarith [hsep m hm n hn hmn]
+    have hfloor := Nat.floor_mono hstep
+    rw [Nat.floor_add_one (hnonneg m hm)] at hfloor
+    exact hfloor
+  have hcard : #s ≤ #(range (⌊D / A⌋₊ + 1)) := by
+    refine card_le_card_of_injOn r (fun n hn ↦ ?_) fun m hm n hn hmn ↦ ?_
+    · exact mem_range.mpr (Nat.lt_succ_of_le (Nat.floor_mono
+        (div_le_div_of_nonneg_right (h _ hlo.1 n hn (hlo.2 hn)) hA.le)))
+    · rcases lt_trichotomy m n with hlt' | rfl | hlt'
+      · exact absurd hmn (hlt m hm n hn hlt').ne
+      · rfl
+      · exact absurd hmn (hlt n hn m hm hlt').ne'
+  rw [card_range] at hcard
+  calc (#s : K) ≤ (⌊D / A⌋₊ : K) + 1 := by exact_mod_cast hcard
+    _ ≤ D / A + 1 := add_le_add_left (Nat.floor_le hDA) 1
+
 namespace TauCeti
+
+/-- A function on the integers which is invariant under the step `a ↦ a + 1` throughout the
+window `[lo, hi]` is constant on that window. -/
+theorem eq_of_forall_eq_add_one {α : Sort*} {φ : ℤ → α} {lo hi : ℤ}
+    (h : ∀ a, lo ≤ a → a < hi → φ a = φ (a + 1)) {a : ℤ} (hlo : lo ≤ a) (hhi : a ≤ hi) :
+    φ a = φ lo := by
+  induction a, hlo using Int.leInduction with
+  | base => rfl
+  | succ a ha ih => rw [← h a ha (by omega), ih (by omega)]
+
+/-- A function on the integers which vanishes outside `[t, u] ∩ [s + 1, v + 1]` and is invariant
+under the step `b ↦ b + 1` at every `b ∈ [t, u] ∩ [s, v]` is constant on `[t, v + 1]` when
+`s < t ≤ v + 1 ≤ u`, and vanishes identically otherwise. -/
+theorem eq_ite_of_forall_eq_add_one {α : Type*} [Zero α] {φ : ℤ → α} {s v t u : ℤ}
+    (hsupp : ∀ b, φ b ≠ 0 → (t ≤ b ∧ b ≤ u) ∧ s ≤ b - 1 ∧ b - 1 ≤ v)
+    (hstep : ∀ b, t ≤ b → b ≤ u → s ≤ b → b ≤ v → φ b = φ (b + 1)) (a : ℤ) :
+    φ a = if (s < t ∧ t ≤ v + 1 ∧ v < u) ∧ (t ≤ a ∧ a ≤ u) ∧ s ≤ a - 1 ∧ a - 1 ≤ v then φ t
+      else 0 := by
+  -- `φ` is constant on the window `[max s t, min u v + 1]`.
+  have hconst : ∀ b, max s t ≤ b → b ≤ min u v + 1 → φ b = φ (max s t) := fun b ↦
+    eq_of_forall_eq_add_one fun c hc hc' ↦ hstep c (by omega) (by omega) (by omega) (by omega)
+  split_ifs with h
+  · rw [hconst a (by omega) (by omega), max_eq_right (by omega)]
+  · -- If `φ a ≠ 0` then `a` lies in the window, at one of whose ends `φ` vanishes: at `s` when
+    -- `t ≤ s`, and at `u + 1` when `u ≤ v`.
+    by_contra ha
+    have := hsupp a ha
+    have hz : ∃ z, max s t ≤ z ∧ z ≤ min u v + 1 ∧ φ z = 0 := by
+      by_cases hst : t ≤ s
+      · exact ⟨s, by omega, by omega, by_contra fun hz ↦ by have := hsupp s hz; omega⟩
+      · exact ⟨u + 1, by omega, by omega, by_contra fun hz ↦ by have := hsupp (u + 1) hz; omega⟩
+    obtain ⟨z, hz₁, hz₂, hz₃⟩ := hz
+    exact ha (by rw [hconst a (by omega) (by omega), ← hconst z hz₁ hz₂, hz₃])
 
 /-- **The only integer in `(q - 1, q]` is `q`**, in any strictly ordered ring. -/
 theorem intCast_mem_Ioc_sub_one_iff {K : Type*} [Ring K] [LinearOrder K] [IsStrictOrderedRing K]

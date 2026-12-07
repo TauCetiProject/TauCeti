@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedCohomology
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Cohomology
 
 /-!
 # The integral Morse cup product under a change of orientations
@@ -49,7 +49,7 @@ other. It makes no orientability assumption on `M`.
 
 That the diagonal is a chain map, which needs the oriented ends of the one-dimensional spaces of
 Y-flow lines, remains a hypothesis, as in
-`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedCohomology`.
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Cohomology`.
 
 ## Main results
 
@@ -232,7 +232,8 @@ theorem signedMorseDiagonalMap_comp_signedMorseBoundary_eq_iff_eq :
     have hε : ε (Finsupp.signReversal R (𝔬₁.reversalSet 𝔬₁') x) =
         Finsupp.signReversal R (𝔬₁.reversalSet 𝔬₁') (ε x) :=
       Finsupp.ext fun q ↦ by
-        simp only [ε, LinearEquiv.coe_coe, Finsupp.signEquiv_apply, Finsupp.signReversal_apply]
+        simp only [ε, LinearEquiv.coe_toLinearMap, Finsupp.signEquiv_apply,
+            Finsupp.signReversal_apply]
         split_ifs <;> simp
     simp [T, signedMorseBoundary_eq_signReversal_comp 𝔬₁ 𝔬₁' hf₁,
       signedMorseBoundary_eq_signReversal_comp 𝔬₂ 𝔬₂' hf₂, hε]

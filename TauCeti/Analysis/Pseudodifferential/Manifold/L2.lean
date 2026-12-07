@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import TauCeti.LinearAlgebra.LinearPMap.CommonDomain
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Elliptic.Basic
-public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev
+public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic
 public import TauCeti.Geometry.Manifold.Sobolev.L2
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.CommonDomain
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain
@@ -181,7 +181,7 @@ theorem chartSobolevToLp_mem_domain_chartSobolevRealization (x : chartSobolevSpa
 /-- Smooth functions lie in the domain of the realization. -/
 theorem toLp_mem_domain_chartSobolevRealization
     (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)) ∈
+    ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u) ∈
       (chartSobolevRealization hμ hc ψ hψ P hm).domain := by
   rw [← chartSobolevToLp_toChartSobolevSpace hc ψ hμ hψ hm u]
   exact chartSobolevToLp_mem_domain_chartSobolevRealization hμ hc ψ hψ P hm _
@@ -192,9 +192,9 @@ class of `P u`. -/
 theorem chartSobolevRealization_toLp (hP : P ∈ classicalPseudodifferentialOperators m)
     (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     chartSobolevRealization hμ hc ψ hψ P hm
-        ⟨ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)),
+        ⟨ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u),
           toLp_mem_domain_chartSobolevRealization hμ hc ψ hψ P hm u⟩ =
-      ContinuousMap.toLp 2 μ ℂ (P u : C(M, ℂ)) := by
+      ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass (P u)) := by
   rw [chartSobolevRealization_apply hμ hc ψ hψ P hm
       (chartSobolevToLp_toChartSobolevSpace hc ψ hμ hψ hm u),
     chartSobolevExtension_toChartSobolevSpace_of_mem hP hψ (by linarith),
@@ -206,9 +206,9 @@ the realization of `P` sends the class of `u` in `L²` to `z` times that class. 
 theorem chartSobolevRealization_toLp_of_eq_smul (hP : P ∈ classicalPseudodifferentialOperators m)
     {u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {z : ℂ} (hPu : P u = z • u) :
     chartSobolevRealization hμ hc ψ hψ P hm
-        ⟨ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)),
+        ⟨ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u),
           toLp_mem_domain_chartSobolevRealization hμ hc ψ hψ P hm u⟩ =
-      z • ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)) := by
+      z • ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u) := by
   rw [chartSobolevRealization_toLp hμ hc ψ hψ P hm hP, hPu, ← ContMDiffMap.toL2_apply, map_smul,
     ContMDiffMap.toL2_apply]
 
@@ -397,8 +397,8 @@ private theorem inner_chartSobolevToLp_chartSobolevExtension_eq
     inner ℂ (chartSobolevToLp μ hc ψ hμ hψ hm
         (chartSobolevExtension hc ψ hc ψ T' 0 m
           ((chartSobolevSpaceZeroEquivLp μ hc ψ hμ hψ).symm g)))
-        (ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ))) =
-      inner ℂ g (ContinuousMap.toLp 2 μ ℂ (T u : C(M, ℂ))) := by
+        (ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u)) =
+      inner ℂ g (ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass (T u))) := by
   have hm' : m ≤ 0 - -m := by linarith
   have h := inner_chartSobolevToLp_eq_of_forall_integral_inner_eq hc ψ hμ hψ hTT' le_rfl hm le_rfl
     hm (chartSobolevExtension_toChartSobolevSpace_of_mem hT hψ hm')
@@ -420,8 +420,8 @@ the Sobolev space `H^m(M)`.
 theorem IsClassicalElliptic.exists_chartSobolevToLp_eq_of_forall_inner_eq
     (hPe : IsClassicalElliptic m P) {f g : Lp ℂ 2 μ}
     (hfg : ∀ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
-      inner ℂ f (ContinuousMap.toLp 2 μ ℂ (P u : C(M, ℂ))) =
-        inner ℂ g (ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)))) :
+      inner ℂ f (ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass (P u))) =
+        inner ℂ g (ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u))) :
     ∃ x : chartSobolevSpace hc ψ m, chartSobolevToLp μ hc ψ hμ hψ hm x = f := by
   -- A right parametrix `S` of order `-m`, with `R = P ∘ S - 1` of order `-∞`, and the formal
   -- adjoints `S'` and `R'` of `S` and `R`, of order `-m`.
@@ -440,8 +440,9 @@ theorem IsClassicalElliptic.exists_chartSobolevToLp_eq_of_forall_inner_eq
   refine (ContMDiffMap.denseRange_toLp (I := 𝓘(ℝ, CoordinateSpace n)) μ ℂ).induction_on w
     (isClosed_eq (by fun_prop) (by fun_prop)) fun u ↦ ?_
   -- Testing against `u`: `⟪f, u⟫ = ⟪f, P (S u)⟫ - ⟪f, R u⟫ = ⟪g, S u⟫ - ⟪f, R u⟫`.
-  have hRu : ContinuousMap.toLp 2 μ ℂ (R u : C(M, ℂ)) =
-      ContinuousMap.toLp 2 μ ℂ (P (S u) : C(M, ℂ)) - ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)) := by
+  have hRu : ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass (R u)) =
+      ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass (P (S u))) - ContinuousMap.toLp 2 μ ℂ
+          (ContinuousMap.ofClass u) := by
     simp only [← ContMDiffMap.toL2_apply, hR_def, LinearMap.sub_apply, LinearMap.comp_apply,
       LinearMap.id_apply, map_sub]
   rw [map_sub, inner_sub_left,

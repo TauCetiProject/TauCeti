@@ -35,7 +35,9 @@ The relative clutching number has the laws of a relative first Chern number:
   (`TauCeti.relativeClutchingNumber_eq_zero_of_continuous`);
 * **change of boundary frame:** replacing `τ` by `τ ∘ g` for a continuous family `g` of
   automorphisms of `F` along the boundary adds the winding number of `det g`
-  (`TauCeti.relativeClutchingNumber_trans`);
+  (`TauCeti.relativeClutchingNumber_trans`); equivalently, replacing `τ` by another boundary frame
+  `τ'` adds the winding number of `det (τ⁻¹ τ')`
+  (`TauCeti.relativeClutchingNumber_eq_add_squareBoundaryDegree`);
 * **homotopy:** it is invariant under homotopies of the map and of the boundary frame together
   (`TauCeti.relativeClutchingNumber_eq_of_homotopy`);
 * **subdivision:** cutting the square along the vertical segment `s = 1/2`, along which `τ` is also
@@ -74,7 +76,8 @@ point. When `τ` is the frame of the trivialization itself, the two numbers agre
   boundary.
 * `TauCeti.relativeClutchingNumber_eq_zero_of_continuous`: it vanishes for a boundary frame that
   extends over the square.
-* `TauCeti.relativeClutchingNumber_trans`: change of boundary frame.
+* `TauCeti.relativeClutchingNumber_trans`,
+  `TauCeti.relativeClutchingNumber_eq_add_squareBoundaryDegree`: change of boundary frame.
 * `TauCeti.relativeClutchingNumber_eq_of_homotopy`: homotopy invariance.
 * `TauCeti.relativeClutchingNumber_eq_add`: subdivision.
 * `TauCeti.relativeClutchingNumber_map_of_continuousLinearEquiv`,
@@ -175,6 +178,29 @@ theorem relativeClutchingNumber_trans (u : C(Fin 2 → I, X)) {τ : ∀ y, F ≃
     squareBoundaryDegree_mul hg.normalizedDet
       (continuousOn_normalizedDet_trans_symm hφ.continuousOn hτ),
     add_comm]
+
+/-- **Change of boundary frame, between two frames.** For two boundary frames `τ` and `τ'` along
+`u`, both continuous along the boundary of the square, the relative clutching number relative to
+`τ'` is that relative to `τ` plus the winding number around the boundary of the normalized
+determinant of the transition `(τ y)⁻¹ ∘ τ' y`. -/
+theorem relativeClutchingNumber_eq_add_squareBoundaryDegree (u : C(Fin 2 → I, X))
+    {τ τ' : ∀ y, F ≃L[ℂ] E (u y)}
+    (hτ : ContinuousOn (fun q : (Fin 2 → I) × F ↦ TotalSpace.mk' F (u q.1) (τ q.1 q.2))
+      (Cube.boundary (Fin 2) ×ˢ univ))
+    (hτ' : ContinuousOn (fun q : (Fin 2 → I) × F ↦ TotalSpace.mk' F (u q.1) (τ' q.1 q.2))
+      (Cube.boundary (Fin 2) ×ˢ univ)) :
+    relativeClutchingNumber u τ' = relativeClutchingNumber u τ +
+      squareBoundaryDegree fun y ↦ ((τ' y).trans (τ y).symm).normalizedDet := by
+  obtain ⟨φ, hφ⟩ := exists_continuous_frame (𝕜 := ℂ) (F := F) (E := E) (map_continuous u)
+  have h : (fun y ↦ ((τ' y).trans (φ y).symm).normalizedDet) =
+      (fun y ↦ ((τ' y).trans (τ y).symm).normalizedDet) *
+        fun y ↦ ((τ y).trans (φ y).symm).normalizedDet :=
+    funext fun y ↦
+      (ContinuousLinearEquiv.normalizedDet_trans_symm_mul_trans (τ' y) (τ y) (φ y).symm).symm
+  rw [relativeClutchingNumber_eq_squareBoundaryDegree u τ hφ,
+    relativeClutchingNumber_eq_squareBoundaryDegree u τ' hφ, h,
+    squareBoundaryDegree_mul (continuousOn_normalizedDet_trans_symm hτ hτ')
+      (continuousOn_normalizedDet_trans_symm hφ.continuousOn hτ), add_comm]
 
 /-- **Homotopy invariance.** Let `H : I × I² → X` be a homotopy and `T` a family of frames along
 `H` that is continuous over `I × ∂I²`. The relative clutching numbers of the two ends `H (0, ·)`

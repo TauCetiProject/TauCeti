@@ -249,7 +249,7 @@ private theorem coefficientCochainComplexXEquiv_inlX (t : ℤ)
     (α : (shiftedModuleComplex.{u, _, w, 0} 𝓕.isDGRightModule 0).X t) :
     (𝒦e t (inlX 𝓕 hx hdx t α) : Unit ⊕ Unit →₀ 𝓕) =
       Finsupp.single (Sum.inl ()) (shiftedModuleComplexXEquiv 𝓕.isDGRightModule 0 t α : 𝓕) := by
-  simp only [inlX, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [inlX, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply, Finsupp.lsingle_apply,
     Submodule.coe_subtype]
 
@@ -265,7 +265,7 @@ private def sndX (t : ℤ) :
 private theorem shiftedModuleComplexXEquiv_sndX (t : ℤ) (f : (𝒦).X t) :
     (shiftedModuleComplexXEquiv 𝓕.isDGRightModule ((n : ℤ) + 1) t (sndX 𝓕 hx hdx t f) : 𝓕) =
       (𝒦e t f : Unit ⊕ Unit →₀ 𝓕) (Sum.inr ()) := by
-  simp only [sndX, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [sndX, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     LinearEquiv.apply_symm_apply, LinearMap.codRestrict_apply, Finsupp.lapply_apply,
     Submodule.coe_subtype]
 
@@ -682,19 +682,6 @@ end ZeroAction
 /-! ### The trivial action of the chains on the loops -/
 
 section TrivialAction
-
-/- Instance search finds different, but definitionally equal, instances on the chain algebra of
-the loop space than those of the general instance on restrictions, and does not see through them.
-So the graded action of the chains on the loops on their restriction along the trivial action is
-restated here in the form instance search produces. -/
-/-- The action of `C_*(Ω_b B; R)` on its restriction along the trivial action
-`TauCeti.DGAlgAugmentation.trivialAction` respects degrees. -/
-instance : SetLike.GradedSMul
-    (InternalGrading.ofDecomposition (cubicalChainGrading (MooreLoopSpace B b) R)).opposite.piece
-    (IsDGRightModule.restrictScalarsGrading (ℳ := cubicalChainGrading (MooreLoopSpace B b) R)
-      (loopChainAugmentation B b R).trivialAction) :=
-  gradedSMul_restrictScalarsGrading (ℳ := cubicalChainGrading (MooreLoopSpace B b) R)
-    (loopChainAugmentation B b R).trivialAction
 
 variable {n : ℕ} {x : loopChainAlgebra B b R}
   (hx : x ∈ cubicalChainGrading (MooreLoopSpace B b) R (-(n : ℤ)))

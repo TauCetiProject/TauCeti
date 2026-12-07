@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Bordered.TypeDA.Basic
+public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA
+public import TauCeti.LowDimTopology.Bordered.TypeDA.Identity
+public import TauCeti.LowDimTopology.Bordered.TypeDA.Equivalence
 public import TauCeti.LowDimTopology.Bordered.TypeDD
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.BigOperators.Ring.List
-import TauCeti.LinearAlgebra.Multilinear.CompSplit
+import TauCeti.LinearAlgebra.Multilinear.Comp.Split
 import TauCeti.LinearAlgebra.Multilinear.ContractNth
 import TauCeti.LinearAlgebra.Multilinear.TensorProduct
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Invariance
@@ -64,15 +66,37 @@ the box tensor product of `N`, as a type `D` structure over `A ⊗ C`, with the 
   `P ⊠ id = id`, and that if `∂H = F * G + id` for homomorphisms `F` and `G`, then
   `(P ⊠ F) * (P ⊠ G) + id = ∂L` for a morphism `L` of `P ⊠ N`, when the operations of `P` vanish
   from some arity on or `N` and `N'` have heights. So a homotopy equivalence of type `DD`
-  structures induces a homotopy equivalence of their box tensor products with `P`. The invariance
-  in `P` is not treated here.
+  structures induces a homotopy equivalence of their box tensor products with `P`.
+* **Homotopy invariance in the type `DA` bimodule.** A homomorphism `f : P → P'` of type `DA`
+  bimodules extends to a homomorphism `f ⊗ [I_C]` from `P ⊗ [I_C]` to `P' ⊗ [I_C]`
+  (`TauCeti.TypeDAHom.rTensor`), with the coefficients of `f` placed in the idempotent blocks of
+  the products of the `C` inputs, and so does a homotopy (`TauCeti.TypeDAHom.Homotopy.rTensor`).
+  As for `P ⊗ [I_C]`, the relations of `f ⊗ [I_C]` on pure tensors are those of `f` plus twice a
+  Leibniz expansion. The extension respects composites and identities
+  (`TauCeti.TypeDAHom.rTensor_comp`, `TauCeti.TypeDAHom.rTensor_id`). The morphisms `f ⊠ N` and
+  `H ⊠ N` of `P ⊠ N` (`TauCeti.TypeDAHom.boxTensorTypeDDMorphism`) are `(f ⊗ [I_C]) ⊠_I N` and
+  `(H ⊗ [I_C]) ⊠_I N` relabelled, and the homotopy invariance of `Q ⊠_I N` in the type `DA`
+  bimodule `Q` (`TauCeti.LowDimTopology.Bordered.TypeDA.Equivalence`) gives
+  `∂(H ⊠ N) = (f ⊠ N) * (g ⊠ N) + id` for a homotopy `H` between `g ∘ f` and the identity, when
+  `N` is bounded or the operations of `P` and the coefficients of `f`, `g` and `H` vanish from
+  some arity on. So, with the idempotents of `A` and of `C` orthogonal, a homotopy equivalence of
+  type `DA` bimodules compatible with right idempotents induces a homotopy equivalence of their
+  box tensor products with `N`, when `N` is bounded or the operations of both bimodules and the
+  coefficients of both maps and both homotopies vanish from some arity on.
 
 ## Main definitions
 
 * `TauCeti.TypeDAStructure.rTensor`: the type `DA` bimodule `P ⊗ [I_C]` over `B ⊗ C` and `A ⊗ C`.
 * `TauCeti.TypeDAStructure.boxTensorTypeDD`: the type `DD` structure `P ⊠ N` over `B` and `C`.
+* `TauCeti.TypeDAStructure.boxTensorTypeDDEquiv`: the generators of `(P ⊗ [I_C]) ⊠_I N` are those
+  of `P ⊠ N`.
 * `TauCeti.TypeDAStructure.boxTensorTypeDDMorphism`: the morphism `P ⊠ F` from `P ⊠ N` to
   `P ⊠ N'`.
+* `TauCeti.TypeDAHom.rTensor` and `TauCeti.TypeDAHom.Homotopy.rTensor`: the extensions
+  `f ⊗ [I_C]` and `H ⊗ [I_C]` of a homomorphism and of a homotopy.
+* `TauCeti.TypeDAHom.boxTensorTypeDDMorphism` and
+  `TauCeti.TypeDAHom.Homotopy.boxTensorTypeDDMorphism`: the morphisms `f ⊠ N` and `H ⊠ N` from
+  `P ⊠ N` to `P' ⊠ N`.
 
 ## Main results
 
@@ -95,6 +119,16 @@ the box tensor product of `N`, as a type `D` structure over `A ⊗ C`, with the 
   and `exists_boxTensorTypeDDMorphism_mul_boxTensorTypeDDMorphism_add_idMorphism_of_lt`, in the
   namespace `TauCeti.TypeDAStructure`: homotopy invariance of `P ⊠ N` in the type `DD` structure
   `N`.
+* `TauCeti.TypeDAHom.rTensor_comp` and `TauCeti.TypeDAHom.rTensor_id`:
+  `(g ∘ f) ⊗ [I_C] = (g ⊗ [I_C]) ∘ (f ⊗ [I_C])` and `id ⊗ [I_C] = id`.
+* `TauCeti.TypeDAHom.morphismDifferential_boxTensorTypeDDMorphism_eq_zero` and
+  `TauCeti.TypeDAHom.Homotopy.morphismDifferential_boxTensorTypeDDMorphism_eq_add`: `f ⊠ N` is a
+  homomorphism of type `DD` structures, and `∂(H ⊠ N) = f ⊠ N + g ⊠ N`.
+* `TauCeti.TypeDAHom.boxTensorTypeDDMorphism_comp` and
+  `TauCeti.TypeDAHom.boxTensorTypeDDMorphism_id`: `(g ∘ f) ⊠ N = (f ⊠ N) * (g ⊠ N)` and
+  `id ⊠ N = id`.
+* `TauCeti.TypeDAHom.Homotopy.morphismDifferential_boxTensorTypeDDMorphism_eq_mul_add_idMorphism`:
+  homotopy invariance of `P ⊠ N` in the type `DA` bimodule `P`.
 
 ## References
 
@@ -116,7 +150,7 @@ namespace TypeDAStructure
 
 variable {R A B C : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra R B] [Ring C]
   [Algebra R C] {dA : A →ₗ[R] A} {dB : B →ₗ[R] B} {dC : C →ₗ[R] C} {S U : Type*} {ιB : S → B}
-  {ιC : U → C} {Y : Type*}
+  {ιC : U → C} {Y Y' Y'' : Type*}
 
 /-! ### Extending a type `DA` bimodule by the identity of a second algebra -/
 
@@ -124,29 +158,29 @@ section RTensor
 
 variable (ιC) in
 /-- The bilinear map `(M, c) ↦ M ⊗ₖₜ (ιC u * c * ιC u')_{u, u'}`, the Kronecker product of a
-coefficient matrix of `P` with the idempotent blocks of an element of `C`
-(`TauCeti.blockLinear`): a coefficient matrix of `P ⊗ [I_C]`. -/
+coefficient matrix of `P` or of a morphism with the idempotent blocks of an element of `C`
+(`TauCeti.blockLinear`): a coefficient matrix of `P ⊗ [I_C]` or of the extended morphism. -/
 private noncomputable def blockTensor :
-    Matrix Y Y B →ₗ[R] C →ₗ[R] Matrix (Y × U) (Y × U) (B ⊗[R] C) :=
+    Matrix Y Y' B →ₗ[R] C →ₗ[R] Matrix (Y × U) (Y' × U) (B ⊗[R] C) :=
   (Matrix.kroneckerTMulBilinear (R := R) R).compl₂ (blockLinear ιC)
 
-private theorem blockTensor_eq (M : Matrix Y Y B) (c : C) :
+private theorem blockTensor_eq (M : Matrix Y Y' B) (c : C) :
     blockTensor (R := R) ιC M c = M ⊗ₖₜ[R] blockLinear (R := R) ιC c :=
   (rfl)
 
-private theorem blockTensor_apply (M : Matrix Y Y B) (c : C) (p q : Y × U) :
+private theorem blockTensor_apply (M : Matrix Y Y' B) (c : C) (p : Y × U) (q : Y' × U) :
     blockTensor (R := R) ιC M c p q = M p.1 q.1 ⊗ₜ[R] (ιC p.2 * c * ιC q.2) := by
   rw [blockTensor_eq, Matrix.kroneckerMap_apply, blockLinear_apply]
 
-private theorem blockTensor_mul [Fintype Y] [Fintype U] (hιι : ∀ u, ιC u * ιC u = ιC u)
-    (hsum : ∑ u, ιC u = 1) (M M' : Matrix Y Y B) (c c' : C) :
+private theorem blockTensor_mul [Fintype Y'] [Fintype U] (hιι : ∀ u, ιC u * ιC u = ιC u)
+    (hsum : ∑ u, ιC u = 1) (M : Matrix Y Y' B) (M' : Matrix Y' Y'' B) (c c' : C) :
     blockTensor (R := R) ιC M c * blockTensor ιC M' c' = blockTensor ιC (M * M') (c * c') := by
   rw [blockTensor_eq, blockTensor_eq, ← Matrix.mul_kroneckerTMul_mul,
     blockLinear_mul_blockLinear hιι hsum, blockTensor_eq]
 
 /-- The differential `dB ⊗ 1 + 1 ⊗ dC` of a block: the idempotents of `C` are cycles. -/
 private theorem map_blockTensor (hC : IsUngradedDGAlgebra dC) (hι : ∀ u, dC (ιC u) = 0)
-    (M : Matrix Y Y B) (c : C) :
+    (M : Matrix Y Y' B) (c : C) :
     (blockTensor (R := R) ιC M c).map (ungradedTensorDifferential dB dC) =
       blockTensor ιC (M.map dB) c + blockTensor ιC M (dC c) := by
   have hblock : (blockLinear (R := R) ιC c).map dC = blockLinear (R := R) ιC (dC c) := by
@@ -155,43 +189,89 @@ private theorem map_blockTensor (hC : IsUngradedDGAlgebra dC) (hι : ∀ u, dC (
   rw [blockTensor_eq, Matrix.kroneckerTMul_map_ungradedTensorDifferential, hblock,
     blockTensor_eq, blockTensor_eq]
 
-variable [Fintype Y] (P : TypeDAStructure dA dB ιB Y)
-
 variable (ιC) in
-/-- The operations of `P ⊗ [I_C]`:
-`δ¹(y ⊗ u, a₁ ⊗ c₁, …, aₙ ⊗ cₙ) = ∑ (y', u'), δ¹(y, a₁, …, aₙ) ⊗ ιC u * c₁ ⋯ cₙ * ιC u'`. -/
-private noncomputable def rTensorCoeff (n : ℕ) :
-    MultilinearMap (RingHom.id R) (fun _ : Fin n => A ⊗[R] C) (Matrix (Y × U) (Y × U) (B ⊗[R] C)) :=
+/-- The extension of a family of coefficient matrices by the identity of `C`:
+`φ(a₁ ⊗ c₁, …, aₙ ⊗ cₙ)` from `y ⊗ u` to `y' ⊗ u'` is `φ(a₁, …, aₙ) y y' ⊗ ιC u * c₁ ⋯ cₙ * ιC u'`.
+For the operations of `P` these are the operations of `P ⊗ [I_C]`, and for the coefficients of a
+homomorphism `f` those of `f ⊗ [I_C]`. -/
+private noncomputable def rTensorFamily
+    (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Y Y' B)) (n : ℕ) :
+    MultilinearMap (RingHom.id R) (fun _ : Fin n => A ⊗[R] C)
+      (Matrix (Y × U) (Y' × U) (B ⊗[R] C)) :=
   (TensorProduct.lift (blockTensor ιC)).compMultilinearMap
-    ((P.coeff n).tensorMap (MultilinearMap.mkPiAlgebraFin R n C))
+    ((φ n).tensorMap (MultilinearMap.mkPiAlgebraFin R n C))
 
-private theorem rTensorCoeff_tmul (n : ℕ) (a : Fin n → A) (c : Fin n → C) :
-    rTensorCoeff ιC P n (fun i => a i ⊗ₜ[R] c i) =
-      blockTensor ιC (P.coeff n a) (List.ofFn c).prod := by
-  simp [rTensorCoeff, MultilinearMap.tensorMap_apply_tmul, MultilinearMap.mkPiAlgebraFin_apply]
+section Family
 
-/-- To compare linear images of an entry of the operations of `P ⊗ [I_C]`, it suffices to compare
+variable (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Y Y' B))
+
+private theorem rTensorFamily_tmul (n : ℕ) (a : Fin n → A) (c : Fin n → C) :
+    rTensorFamily ιC φ n (fun i => a i ⊗ₜ[R] c i) = blockTensor ιC (φ n a) (List.ofFn c).prod := by
+  simp [rTensorFamily, MultilinearMap.tensorMap_apply_tmul, MultilinearMap.mkPiAlgebraFin_apply]
+
+/-- To compare linear images of an entry of the extension of a family, it suffices to compare
 them on pure tensors. -/
-private theorem rTensorCoeff_entry_ext {W : Type*} [AddCommGroup W] [Module R W]
-    (L₁ L₂ : B ⊗[R] C →ₗ[R] W) {n : ℕ} (p q : Y × U)
+private theorem rTensorFamily_entry_ext {W : Type*} [AddCommGroup W] [Module R W]
+    (L₁ L₂ : B ⊗[R] C →ₗ[R] W) {n : ℕ} (p : Y × U) (q : Y' × U)
     (h : ∀ (a : Fin n → A) (c : Fin n → C),
-      L₁ (rTensorCoeff ιC P n (fun i => a i ⊗ₜ[R] c i) p q) =
-        L₂ (rTensorCoeff ιC P n (fun i => a i ⊗ₜ[R] c i) p q))
-    (x : Fin n → A ⊗[R] C) : L₁ (rTensorCoeff ιC P n x p q) = L₂ (rTensorCoeff ιC P n x p q) := by
+      L₁ (rTensorFamily ιC φ n (fun i => a i ⊗ₜ[R] c i) p q) =
+        L₂ (rTensorFamily ιC φ n (fun i => a i ⊗ₜ[R] c i) p q))
+    (x : Fin n → A ⊗[R] C) : L₁ (rTensorFamily ιC φ n x p q) = L₂ (rTensorFamily ιC φ n x p q) := by
   have := MultilinearMap.ext_tmul
-    (f := (L₁ ∘ₗ Matrix.entryLinearMap R (B ⊗[R] C) p q).compMultilinearMap (rTensorCoeff ιC P n))
-    (g := (L₂ ∘ₗ Matrix.entryLinearMap R (B ⊗[R] C) p q).compMultilinearMap (rTensorCoeff ιC P n))
+    (f := (L₁ ∘ₗ Matrix.entryLinearMap R (B ⊗[R] C) p q).compMultilinearMap (rTensorFamily ιC φ n))
+    (g := (L₂ ∘ₗ Matrix.entryLinearMap R (B ⊗[R] C) p q).compMultilinearMap (rTensorFamily ιC φ n))
     fun a c => by simpa using h a c
   simpa using congrArg (· x) this
 
-/-- The differential terms of `P ⊗ [I_C]` on pure tensors: those of `P`, and the Leibniz
-expansion of `dC (c₁ ⋯ cₙ)`. -/
-private theorem ungradedStasheffDiff_rTensorCoeff_tmul (hC : IsUngradedDGAlgebra dC) (n : ℕ)
+/-- The coefficients of the extension of a family from `y ⊗ u` lie in the summand of
+`ιB (idem y) ⊗ ιC u` on the left when those of the family from `y` lie in that of `ιB (idem y)`. -/
+private theorem idem_mul_rTensorFamily (hιι : ∀ u, ιC u * ιC u = ιC u) (idem : Y → S)
+    (h : ∀ n a y y', ιB (idem y) * φ n a y y' = φ n a y y') (n : ℕ) (x : Fin n → A ⊗[R] C)
+    (p : Y × U) (q : Y' × U) :
+    (ιB (idem p.1) ⊗ₜ[R] ιC p.2) * rTensorFamily ιC φ n x p q = rTensorFamily ιC φ n x p q := by
+  refine rTensorFamily_entry_ext φ (LinearMap.mulLeft R (ιB (idem p.1) ⊗ₜ[R] ιC p.2))
+    LinearMap.id p q (fun a c => ?_) x
+  simp only [rTensorFamily_tmul, blockTensor_apply, LinearMap.mulLeft_apply, LinearMap.id_apply,
+    Algebra.TensorProduct.tmul_mul_tmul, h, ← mul_assoc, hιι]
+
+/-- The coefficients of the extension of a family to `y' ⊗ u'` lie in the summand of
+`ιB (idem y') ⊗ ιC u'` on the right when those of the family to `y'` lie in that of
+`ιB (idem y')`. -/
+private theorem rTensorFamily_mul_idem (hιι : ∀ u, ιC u * ιC u = ιC u) (idem : Y' → S)
+    (h : ∀ n a y y', φ n a y y' * ιB (idem y') = φ n a y y') (n : ℕ) (x : Fin n → A ⊗[R] C)
+    (p : Y × U) (q : Y' × U) :
+    rTensorFamily ιC φ n x p q * (ιB (idem q.1) ⊗ₜ[R] ιC q.2) = rTensorFamily ιC φ n x p q := by
+  refine rTensorFamily_entry_ext φ (LinearMap.mulRight R (ιB (idem q.1) ⊗ₜ[R] ιC q.2))
+    LinearMap.id p q (fun a c => ?_) x
+  simp only [rTensorFamily_tmul, blockTensor_apply, LinearMap.mulRight_apply, LinearMap.id_apply,
+    Algebra.TensorProduct.tmul_mul_tmul, h, mul_assoc, hιι]
+
+/-- The extension of a family vanishes in arity `n` when the family does. -/
+private theorem rTensorFamily_eq_zero {n : ℕ} (h : φ n = 0) : rTensorFamily ιC φ n = 0 := by
+  rw [rTensorFamily, h, MultilinearMap.tensorMap_zero_left, LinearMap.compMultilinearMap_zero]
+
+variable {φ} in
+/-- The extension of a family vanishes from some arity on when the family does: the form of the
+boundedness hypotheses of box tensor products, with `p` the boundedness of the other factor. -/
+private theorem or_exists_rTensorFamily_eq_zero {p : Prop}
+    (h : p ∨ ∃ K, ∀ k, K ≤ k → φ k = 0) : p ∨ ∃ K, ∀ k, K ≤ k → rTensorFamily ιC φ k = 0 :=
+  h.imp_right fun ⟨K, hK⟩ => ⟨K, fun k hk => rTensorFamily_eq_zero φ (hK k hk)⟩
+
+/-- The extension of a family is additive in the family. -/
+private theorem rTensorFamily_add
+    (ψ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Y Y' B)) (n : ℕ) :
+    rTensorFamily ιC (fun k => φ k + ψ k) n = rTensorFamily ιC φ n + rTensorFamily ιC ψ n :=
+  MultilinearMap.ext_tmul fun a c => by
+    simp only [rTensorFamily_tmul, _root_.add_apply, map_add, LinearMap.add_apply]
+
+/-- The differential terms of the extension of a family on pure tensors: those of the family, and
+the Leibniz expansion of `dC (c₁ ⋯ cₙ)`. -/
+private theorem ungradedStasheffDiff_rTensorFamily_tmul (hC : IsUngradedDGAlgebra dC) (n : ℕ)
     (a : Fin n → A) (c : Fin n → C) :
-    ungradedStasheffDiff (rTensorCoeff ιC P) (ungradedTensorDifferential dA dC) n
+    ungradedStasheffDiff (rTensorFamily ιC φ) (ungradedTensorDifferential dA dC) n
         (fun i => a i ⊗ₜ[R] c i) =
-      blockTensor ιC (ungradedStasheffDiff P.coeff dA n a) (List.ofFn c).prod +
-        blockTensor ιC (P.coeff n a) (dC (List.ofFn c).prod) := by
+      blockTensor ιC (ungradedStasheffDiff φ dA n a) (List.ofFn c).prod +
+        blockTensor ιC (φ n a) (dC (List.ofFn c).prod) := by
   rw [ungradedStasheffDiff_def, ungradedStasheffDiff_def, map_prod_ofFn_of_leibniz dC hC.map_mul,
     map_sum, LinearMap.sum_apply, map_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun l _ => ?_
@@ -199,47 +279,115 @@ private theorem ungradedStasheffDiff_rTensorCoeff_tmul (hC : IsUngradedDGAlgebra
   have hu (x : A) (y : C) : Function.update (fun i => a i ⊗ₜ[R] c i) l (x ⊗ₜ[R] y) =
       fun i => Function.update a l x i ⊗ₜ[R] Function.update c l y i :=
     funext fun i => (Function.apply_update₂ (fun _ => (· ⊗ₜ[R] ·)) a c l x y i).symm
-  rw [ungradedTensorDifferential_tmul, MultilinearMap.map_update_add, hu, hu, rTensorCoeff_tmul,
-    rTensorCoeff_tmul, Function.update_eq_self, Function.update_eq_self]
+  rw [ungradedTensorDifferential_tmul, MultilinearMap.map_update_add, hu, hu, rTensorFamily_tmul,
+    rTensorFamily_tmul, Function.update_eq_self, Function.update_eq_self]
 
-/-- The product terms of `P ⊗ [I_C]` on pure tensors: contracting adjacent pure tensors multiplies
-adjacent entries of both factor tuples, and keeps the ordered product of the `C` entries. -/
-private theorem ungradedStasheffMul_rTensorCoeff_tmul (n : ℕ) (a : Fin n → A) (c : Fin n → C) :
-    ungradedStasheffMul (rTensorCoeff ιC P) n (fun i => a i ⊗ₜ[R] c i) =
-      blockTensor ιC (ungradedStasheffMul P.coeff n a) (List.ofFn c).prod := by
+/-- The product terms of the extension of a family on pure tensors: contracting adjacent pure
+tensors multiplies adjacent entries of both factor tuples, and keeps the ordered product of the
+`C` entries. -/
+private theorem ungradedStasheffMul_rTensorFamily_tmul (n : ℕ) (a : Fin n → A) (c : Fin n → C) :
+    ungradedStasheffMul (rTensorFamily ιC φ) n (fun i => a i ⊗ₜ[R] c i) =
+      blockTensor ιC (ungradedStasheffMul φ n a) (List.ofFn c).prod := by
   cases n with
   | zero => simp
   | succ n =>
     rw [ungradedStasheffMul_succ, ungradedStasheffMul_succ, map_sum, LinearMap.sum_apply]
     refine Finset.sum_congr rfl fun l _ => ?_
-    rw [funext (Algebra.TensorProduct.contractNth_tmul (R := R) l.castSucc a c), rTensorCoeff_tmul,
+    rw [funext (Algebra.TensorProduct.contractNth_tmul (R := R) l.castSucc a c), rTensorFamily_tmul,
       List.prod_ofFn_contractNth]
 
-variable [Fintype U]
+/-- The products of the extensions of two families along the splits of `n` inputs, on pure
+tensors: the extension of the products of the families. -/
+private theorem sum_rTensorFamily_mul_rTensorFamily_tmul [Fintype Y'] [Fintype U]
+    (hιι : ∀ u, ιC u * ιC u = ιC u) (hsum : ∑ u, ιC u = 1)
+    (ψ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Y' Y'' B)) (n : ℕ)
+    (a : Fin n → A) (c : Fin n → C) :
+    ∑ k : Fin (n + 1), rTensorFamily ιC φ k
+        (fun l => (fun i => a i ⊗ₜ[R] c i) ⟨l, l.isLt.trans_le k.is_le⟩) *
+      rTensorFamily ιC ψ (n - k)
+        (fun l => (fun i => a i ⊗ₜ[R] c i) ⟨k + l, lt_tsub_iff_left.mp l.isLt⟩) =
+      blockTensor ιC (∑ k : Fin (n + 1), φ k (fun l => a ⟨l, l.isLt.trans_le k.is_le⟩) *
+        ψ (n - k) (fun l => a ⟨k + l, lt_tsub_iff_left.mp l.isLt⟩)) (List.ofFn c).prod := by
+  rw [map_sum, LinearMap.sum_apply]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  simp only [rTensorFamily_tmul, blockTensor_mul hιι hsum,
+    List.prod_ofFn_mul_prod_ofFn (Nat.lt_succ_iff.mp k.isLt) c]
+
+/-- **Right idempotents of the extension of a family.** If a family is compatible with right
+idempotents `idemA` and `idemA'` and the idempotents of `C` are orthogonal, its extension by the
+identity of `C` is compatible with the right idempotents `(idemA y, u)` and `(idemA' y', u')` of
+the generators `y ⊗ u` and `y' ⊗ u'`, for the idempotents `ιA t ⊗ ιC u` of `A ⊗ C`. -/
+private theorem isRightIdemCompatibleFamily_rTensorFamily {T : Type*} {ιA : T → A}
+    {idemA : Y → T} {idemA' : Y' → T} (hφ : IsRightIdemCompatibleFamily φ ιA idemA idemA')
+    (hιι : ∀ u, ιC u * ιC u = ιC u) (hιo : ∀ u v, u ≠ v → ιC u * ιC v = 0) :
+    IsRightIdemCompatibleFamily (rTensorFamily ιC φ) (fun tu : T × U => ιA tu.1 ⊗ₜ[R] ιC tu.2)
+      (fun p => (idemA p.1, p.2)) (fun p => (idemA' p.1, p.2)) where
+  coeff_zero_eq_zero a {p q} h := by
+    rw [Subsingleton.elim a fun i => (0 : Fin 0 → A) i ⊗ₜ[R] (0 : Fin 0 → C) i,
+      rTensorFamily_tmul, blockTensor_apply, List.ofFn_zero, List.prod_nil, mul_one]
+    by_cases hy : idemA p.1 = idemA' q.1
+    · rw [hιo _ _ fun hu => h (Prod.ext hy hu), TensorProduct.tmul_zero]
+    · rw [hφ.coeff_zero_eq_zero _ hy, TensorProduct.zero_tmul]
+  coeff_update_last_mul n x p q := by
+    set e := ιA (idemA' q.1) ⊗ₜ[R] ιC q.2
+    -- Multiplying the last input on the right by `e` is a linear map in that input.
+    have hupd (x : Fin (n + 1) → A ⊗[R] C) : Function.update x (Fin.last n) (x (Fin.last n) * e) =
+        fun i => Function.update (fun _ => LinearMap.id) (Fin.last n)
+          (LinearMap.mulRight R e) i (x i) := by
+      funext i
+      by_cases hi : i = Fin.last n
+      · subst hi
+        simp
+      · simp [hi]
+    have hpure (a : Fin (n + 1) → A) (c : Fin (n + 1) → C) :
+        (fun i => Function.update (fun _ => LinearMap.id) (Fin.last n)
+          (LinearMap.mulRight R e) i (a i ⊗ₜ[R] c i)) =
+        fun i => Function.update a (Fin.last n) (a (Fin.last n) * ιA (idemA' q.1)) i ⊗ₜ[R]
+          Function.update c (Fin.last n) (c (Fin.last n) * ιC q.2) i := by
+      rw [← hupd]
+      funext i
+      by_cases hi : i = Fin.last n
+      · subst hi
+        simp [e, Algebra.TensorProduct.tmul_mul_tmul]
+      · simp [hi]
+    have hext := MultilinearMap.ext_tmul
+      (f := (Matrix.entryLinearMap R (B ⊗[R] C) p q).compMultilinearMap
+        ((rTensorFamily ιC φ (n + 1)).compLinearMap
+          (Function.update (fun _ => LinearMap.id) (Fin.last n) (LinearMap.mulRight R e))))
+      (g := (Matrix.entryLinearMap R (B ⊗[R] C) p q).compMultilinearMap
+        (rTensorFamily ιC φ (n + 1))) fun a c => by
+      simp only [LinearMap.compMultilinearMap_apply, MultilinearMap.compLinearMap_apply,
+        Matrix.entryLinearMap_apply, hpure, rTensorFamily_tmul, blockTensor_apply,
+        hφ.coeff_update_last_mul, List.prod_ofFn_update_last_mul, mul_assoc, hιι]
+    simpa [hupd] using congrArg (· x) hext
+
+end Family
+
+variable [Fintype Y] (P : TypeDAStructure dA dB ιB Y)
 
 /-- The composite terms of `P ⊗ [I_C]` on pure tensors. -/
-private theorem typeDAComp_rTensorCoeff_tmul (hιι : ∀ u, ιC u * ιC u = ιC u)
+private theorem typeDAComp_rTensorFamily_tmul [Fintype U] (hιι : ∀ u, ιC u * ιC u = ιC u)
     (hsum : ∑ u, ιC u = 1) (n : ℕ) (a : Fin n → A) (c : Fin n → C) :
-    typeDAComp (rTensorCoeff ιC P) n (fun i => a i ⊗ₜ[R] c i) =
+    typeDAComp (rTensorFamily ιC P.coeff) n (fun i => a i ⊗ₜ[R] c i) =
       blockTensor ιC (typeDAComp P.coeff n a) (List.ofFn c).prod := by
-  rw [typeDAComp_def, typeDAComp_def, map_sum, LinearMap.sum_apply]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  simp only [rTensorCoeff_tmul, blockTensor_mul hιι hsum,
-    List.prod_ofFn_mul_prod_ofFn (Nat.lt_succ_iff.mp k.isLt) c]
+  rw [typeDAComp_def, typeDAComp_def]
+  exact sum_rTensorFamily_mul_rTensorFamily_tmul P.coeff hιι hsum P.coeff n a c
+
+variable [Fintype U]
 
 /-- **The structure relations of `P ⊗ [I_C]`.** On pure tensors the relation of length `n` is the
 relation of `P` placed in the blocks of `c₁ ⋯ cₙ`, plus twice the Leibniz expansion of
 `dC (c₁ ⋯ cₙ)`, once from the differential of the coefficients and once from the differential
 terms; it vanishes in characteristic two. Every term is multilinear in the inputs, so the
 relation holds on all inputs. -/
-private theorem rTensorCoeff_stasheff [CharP R 2] (hC : IsUngradedDGAlgebra dC)
+private theorem rTensorFamily_stasheff [CharP R 2] (hC : IsUngradedDGAlgebra dC)
     (hι : ∀ u, dC (ιC u) = 0) (hιι : ∀ u, ιC u * ιC u = ιC u) (hsum : ∑ u, ιC u = 1) (n : ℕ)
     (x : Fin n → A ⊗[R] C) :
-    typeDAComp (rTensorCoeff ιC P) n x +
-          (rTensorCoeff ιC P n x).map (ungradedTensorDifferential dB dC) +
-        ungradedStasheffDiff (rTensorCoeff ιC P) (ungradedTensorDifferential dA dC) n x +
-      ungradedStasheffMul (rTensorCoeff ιC P) n x = 0 := by
-  set F := rTensorCoeff ιC P
+    typeDAComp (rTensorFamily ιC P.coeff) n x +
+          (rTensorFamily ιC P.coeff n x).map (ungradedTensorDifferential dB dC) +
+        ungradedStasheffDiff (rTensorFamily ιC P.coeff) (ungradedTensorDifferential dA dC) n x +
+      ungradedStasheffMul (rTensorFamily ιC P.coeff) n x = 0 := by
+  set F := rTensorFamily ιC P.coeff
   -- The relation as a multilinear map in the inputs.
   set Φ : MultilinearMap (RingHom.id R) (fun _ : Fin n => A ⊗[R] C)
       (Matrix (Y × U) (Y × U) (B ⊗[R] C)) :=
@@ -256,9 +404,9 @@ private theorem rTensorCoeff_stasheff [CharP R 2] (hC : IsUngradedDGAlgebra dC)
       LinearMap.mapMatrix_apply, ungradedStasheffDiffMultilinear_apply,
       ungradedStasheffMulMultilinear_apply, typeDAComp_def]
   have hzero : Φ = 0 := MultilinearMap.ext_tmul fun a c => by
-    rw [heval, _root_.zero_apply, typeDAComp_rTensorCoeff_tmul P hιι hsum,
-      rTensorCoeff_tmul, map_blockTensor hC hι, ungradedStasheffDiff_rTensorCoeff_tmul P hC,
-      ungradedStasheffMul_rTensorCoeff_tmul]
+    rw [heval, _root_.zero_apply, typeDAComp_rTensorFamily_tmul P hιι hsum,
+      rTensorFamily_tmul, map_blockTensor hC hι, ungradedStasheffDiff_rTensorFamily_tmul _ hC,
+      ungradedStasheffMul_rTensorFamily_tmul]
     -- The relation of `P` in the blocks of `c₁ ⋯ cₙ`, and the Leibniz term twice.
     calc _ = blockTensor ιC (typeDAComp P.coeff n a + (P.coeff n a).map dB +
             ungradedStasheffDiff P.coeff dA n a + ungradedStasheffMul P.coeff n a)
@@ -290,23 +438,15 @@ noncomputable def rTensor (hC : IsUngradedDGAlgebra dC) (hι : ∀ u, dC (ιC u)
     TypeDAStructure (ungradedTensorDifferential dA dC) (ungradedTensorDifferential dB dC)
       (fun su : S × U => ιB su.1 ⊗ₜ[R] ιC su.2) (Y × U) where
   idem p := (P.idem p.1, p.2)
-  coeff := rTensorCoeff ιC P
-  idem_mul_coeff n x p q := by
-    refine rTensorCoeff_entry_ext P (LinearMap.mulLeft R (ιB (P.idem p.1) ⊗ₜ[R] ιC p.2))
-      LinearMap.id p q (fun a c => ?_) x
-    simp only [rTensorCoeff_tmul, blockTensor_apply, LinearMap.mulLeft_apply, LinearMap.id_apply,
-      Algebra.TensorProduct.tmul_mul_tmul, P.idem_mul_coeff, ← mul_assoc, hιι]
-  coeff_mul_idem n x p q := by
-    refine rTensorCoeff_entry_ext P (LinearMap.mulRight R (ιB (P.idem q.1) ⊗ₜ[R] ιC q.2))
-      LinearMap.id p q (fun a c => ?_) x
-    simp only [rTensorCoeff_tmul, blockTensor_apply, LinearMap.mulRight_apply, LinearMap.id_apply,
-      Algebra.TensorProduct.tmul_mul_tmul, P.coeff_mul_idem, mul_assoc, hιι]
-  stasheff := rTensorCoeff_stasheff P hC hι hιι hsum
+  coeff := rTensorFamily ιC P.coeff
+  idem_mul_coeff := idem_mul_rTensorFamily P.coeff hιι P.idem P.idem_mul_coeff
+  coeff_mul_idem := rTensorFamily_mul_idem P.coeff hιι P.idem P.coeff_mul_idem
+  stasheff := rTensorFamily_stasheff P hC hι hιι hsum
 
 variable {hC : IsUngradedDGAlgebra dC} {hι : ∀ u, dC (ιC u) = 0} {hιι : ∀ u, ιC u * ιC u = ιC u}
   {hsum : ∑ u, ιC u = 1}
 
-private theorem rTensor_coeff : (P.rTensor ιC hC hι hιι hsum).coeff = rTensorCoeff ιC P :=
+private theorem rTensor_coeff : (P.rTensor ιC hC hι hιι hsum).coeff = rTensorFamily ιC P.coeff :=
   (rfl)
 
 @[simp]
@@ -320,7 +460,20 @@ theorem rTensor_idem (p : Y × U) : (P.rTensor ιC hC hι hιι hsum).idem p = (
 theorem rTensor_coeff_tmul_apply (n : ℕ) (a : Fin n → A) (c : Fin n → C) (p q : Y × U) :
     (P.rTensor ιC hC hι hιι hsum).coeff n (fun i => a i ⊗ₜ[R] c i) p q =
       P.coeff n a p.1 q.1 ⊗ₜ[R] (ιC p.2 * (List.ofFn c).prod * ιC q.2) := by
-  rw [rTensor_coeff, rTensorCoeff_tmul, blockTensor_apply]
+  rw [rTensor_coeff, rTensorFamily_tmul, blockTensor_apply]
+
+/-- The block matrix of `P ⊗ [I_C]` on pure tensors `aᵢ ⊗ cᵢ`: its entry from `y ⊗ u` to `y' ⊗ u'`
+between the cut points `x ≤ x'` is the entry of the block matrix of `P`, tensored with
+`ιC u * c_{x+1} ⋯ c_{x'} * ιC u'`. -/
+theorem blockMatrix_rTensor_tmul_apply {n : ℕ} (a : Fin n → A) (c : Fin n → C)
+    (x x' : Fin (n + 1)) (p p' : Y × U) :
+    (P.rTensor ιC hC hι hιι hsum).blockMatrix (fun i => a i ⊗ₜ[R] c i) x x' p p' =
+      P.blockMatrix a x x' p.1 p'.1 ⊗ₜ[R] (ιC p.2 * (List.ofFn fun l : Fin ((x' : ℕ) - x) =>
+        c ⟨x + l, by have := x'.isLt; have := l.isLt; omega⟩).prod * ιC p'.2) := by
+  by_cases h : (x : ℕ) ≤ x'
+  · rw [blockMatrix_apply_of_le _ _ h, blockMatrix_apply_of_le _ _ h, rTensor_coeff_tmul_apply]
+  · rw [blockMatrix_apply_of_lt _ _ (not_le.mp h), blockMatrix_apply_of_lt _ _ (not_le.mp h),
+      Matrix.zero_apply, Matrix.zero_apply, TensorProduct.zero_tmul]
 
 /-- **The operation `δ¹₁` of `P ⊗ [I_C]`**: from `y ⊗ u` to `y' ⊗ u'` it is
 `δ¹₁(y) y' ⊗ ιC u * ιC u'`. -/
@@ -334,8 +487,7 @@ theorem rTensor_coeff_zero_apply (a : Fin 0 → A ⊗[R] C) (p q : Y × U) :
 arity on. -/
 theorem rTensor_coeff_eq_zero {n : ℕ} (h : P.coeff n = 0) :
     (P.rTensor ιC hC hι hιι hsum).coeff n = 0 := by
-  rw [rTensor_coeff, rTensorCoeff, h, MultilinearMap.tensorMap_zero_left,
-    LinearMap.compMultilinearMap_zero]
+  rw [rTensor_coeff, rTensorFamily_eq_zero _ h]
 
 variable {P} in
 /-- **Right idempotents of `P ⊗ [I_C]`.** If `P` is compatible with right idempotents `idemA` and
@@ -344,44 +496,8 @@ the idempotents of `C` are orthogonal, then `P ⊗ [I_C]` is compatible with the
 theorem IsRightIdemCompatible.rTensor {T : Type*} {ιA : T → A} {idemA : Y → T}
     (hP : P.IsRightIdemCompatible ιA idemA) (hιo : ∀ u v, u ≠ v → ιC u * ιC v = 0) :
     (P.rTensor ιC hC hι hιι hsum).IsRightIdemCompatible
-      (fun tu : T × U => ιA tu.1 ⊗ₜ[R] ιC tu.2) (fun p => (idemA p.1, p.2)) where
-  coeff_zero_eq_zero a {p q} h := by
-    rw [rTensor_coeff_zero_apply]
-    by_cases hy : idemA p.1 = idemA q.1
-    · rw [hιo _ _ fun hu => h (Prod.ext hy hu), TensorProduct.tmul_zero]
-    · rw [hP.coeff_zero_eq_zero _ hy, TensorProduct.zero_tmul]
-  coeff_update_last_mul n x p q := by
-    set e := ιA (idemA q.1) ⊗ₜ[R] ιC q.2
-    -- Multiplying the last input on the right by `e` is a linear map in that input.
-    have hupd (x : Fin (n + 1) → A ⊗[R] C) : Function.update x (Fin.last n) (x (Fin.last n) * e) =
-        fun i => Function.update (fun _ => LinearMap.id) (Fin.last n)
-          (LinearMap.mulRight R e) i (x i) := by
-      funext i
-      by_cases hi : i = Fin.last n
-      · subst hi
-        simp
-      · simp [hi]
-    have hpure (a : Fin (n + 1) → A) (c : Fin (n + 1) → C) :
-        (fun i => Function.update (fun _ => LinearMap.id) (Fin.last n)
-          (LinearMap.mulRight R e) i (a i ⊗ₜ[R] c i)) =
-        fun i => Function.update a (Fin.last n) (a (Fin.last n) * ιA (idemA q.1)) i ⊗ₜ[R]
-          Function.update c (Fin.last n) (c (Fin.last n) * ιC q.2) i := by
-      rw [← hupd]
-      funext i
-      by_cases hi : i = Fin.last n
-      · subst hi
-        simp [e, Algebra.TensorProduct.tmul_mul_tmul]
-      · simp [hi]
-    have hext := MultilinearMap.ext_tmul
-      (f := (Matrix.entryLinearMap R (B ⊗[R] C) p q).compMultilinearMap
-        (((P.rTensor ιC hC hι hιι hsum).coeff (n + 1)).compLinearMap
-          (Function.update (fun _ => LinearMap.id) (Fin.last n) (LinearMap.mulRight R e))))
-      (g := (Matrix.entryLinearMap R (B ⊗[R] C) p q).compMultilinearMap
-        ((P.rTensor ιC hC hι hιι hsum).coeff (n + 1))) fun a c => by
-      simp only [LinearMap.compMultilinearMap_apply, MultilinearMap.compLinearMap_apply,
-        Matrix.entryLinearMap_apply, hpure, rTensor_coeff_tmul_apply, hP.coeff_update_last_mul,
-        List.prod_ofFn_update_last_mul, mul_assoc, hιι]
-    simpa [hupd] using congrArg (· x) hext
+      (fun tu : T × U => ιA tu.1 ⊗ₜ[R] ιC tu.2) (fun p => (idemA p.1, p.2)) :=
+  isRightIdemCompatibleFamily_rTensorFamily P.coeff hP hιι hιo
 
 variable {P} in
 /-- **Strict unitality of `P ⊗ [I_C]`.** If `P` is strictly unital for right idempotents `idemA`
@@ -415,7 +531,7 @@ theorem IsStrictlyUnital.rTensor [DecidableEq Y] [DecidableEq U] {T : Type*} [De
   coeff_eq_zero {n} hn x i s hi := by
     -- The operations of `P ⊗ [I_C]` are `P.coeff n` tensored with the product in `C`, and
     -- `P.coeff n` vanishes when its input `i` is `ιA s.1`.
-    rw [rTensor_coeff, rTensorCoeff, LinearMap.compMultilinearMap_apply,
+    rw [rTensor_coeff, rTensorFamily, LinearMap.compMultilinearMap_apply,
       MultilinearMap.tensorMap_apply_eq_zero _ (fun a ha => hPu.coeff_eq_zero hn a i s.1 ha) hi,
       map_zero]
 
@@ -431,13 +547,26 @@ variable [Fintype Y] [Fintype U] [DecidableEq U] [CharP R 2] {T : Type*} [Decida
 
 /-- The generators `(y ⊗ u) ⊗ x` of `(P ⊗ [I_C]) ⊠_I N` are the generators `y ⊗ x` with matching
 idempotents of `A`, the idempotent `u` of `C` being that of `x`. -/
-private def boxTensorTypeDDEquiv :
+def boxTensorTypeDDEquiv :
     {p : (Y × U) × X // (idemA p.1.1, p.1.2) = N.idem p.2} ≃
       {p : Y × X // idemA p.1 = (N.idem p.2).1} where
   toFun p := ⟨(p.val.1.1, p.val.2), congrArg Prod.fst p.property⟩
   invFun p := ⟨((p.val.1, (N.idem p.val.2).2), p.val.2), Prod.ext p.property rfl⟩
   left_inv p := Subtype.ext (Prod.ext (Prod.ext rfl (congrArg Prod.snd p.property).symm) rfl)
   right_inv _ := rfl
+
+omit [Fintype Y] [Fintype U] [DecidableEq U] [CharP R 2] [DecidableEq T] [DecidableEq X] in
+@[simp]
+theorem coe_boxTensorTypeDDEquiv_apply
+    (p : {p : (Y × U) × X // (idemA p.1.1, p.1.2) = N.idem p.2}) :
+    (boxTensorTypeDDEquiv N p : Y × X) = (p.val.1.1, p.val.2) :=
+  (rfl)
+
+omit [Fintype Y] [Fintype U] [DecidableEq U] [CharP R 2] [DecidableEq T] [DecidableEq X] in
+@[simp]
+theorem coe_boxTensorTypeDDEquiv_symm_apply (p : {p : Y × X // idemA p.1 = (N.idem p.2).1}) :
+    ((boxTensorTypeDDEquiv N).symm p : (Y × U) × X) = ((p.val.1, (N.idem p.val.2).2), p.val.2) :=
+  (rfl)
 
 /-- **The box tensor product `P ⊠ N` of a type `DA` bimodule with a type `DD` structure.** For a
 type `DA` bimodule `^B P_A` compatible with right idempotents `idemA`, and a type `DD` structure
@@ -547,8 +676,9 @@ variable [DecidableEq U] [DecidableEq T] {idemA P N N' hC hι hιι hsum}
   {hP : P.IsRightIdemCompatible ιA idemA} {hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0}
   {hdB : IsUngradedDGAlgebra dB} {hιo : ∀ u v, u ≠ v → ιC u * ιC v = 0}
 
-/-- `P ⊠ N` is the relabelled box tensor product over the idempotents of `P ⊗ [I_C]` with `N`. -/
-private theorem boxTensorTypeDD_eq_reindex (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
+/-- `P ⊠ N` is the box tensor product over the idempotents of `A ⊗ C` of `P ⊗ [I_C]` with `N`,
+relabelled along `TauCeti.TypeDAStructure.boxTensorTypeDDEquiv`. -/
+theorem boxTensorTypeDD_eq_reindex (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
     P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo h =
       ((P.rTensor ιC hC hι hιι hsum).boxTensorTypeD N (hP.rTensor hιo)
         (Algebra.TensorProduct.tmul_mul_tmul_eq_zero_of_ne hιA hιo) (hdB.tensorProduct hC)
@@ -797,6 +927,431 @@ theorem boxTensorTypeDD_identity_idem (hdA : IsUngradedDGAlgebra dA) (hιA : ∀
 
 end Identity
 
+/-! ### Extending morphisms by the identity of the second algebra -/
+
+section MorphismRTensor
+
+variable [Fintype Y] [Fintype Y'] (P : TypeDAStructure dA dB ιB Y)
+  (P' : TypeDAStructure dA dB ιB Y')
+  (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Y Y' B))
+  [Fintype U] [CharP R 2]
+
+/-- **The differential of morphisms of an extended family.** On pure tensors the differential of
+morphisms of the extension of `φ`, from `P ⊗ [I_C]` to `P' ⊗ [I_C]`, is the differential of
+morphisms of `φ` placed in the blocks of `c₁ ⋯ cₙ`, plus twice the Leibniz expansion of
+`dC (c₁ ⋯ cₙ)`, once from the differential of the coefficients and once from the differential
+terms; it vanishes in characteristic two. Both sides are multilinear in the inputs, so they agree
+on all inputs. -/
+private theorem morphismDifferential_rTensorFamily (hC : IsUngradedDGAlgebra dC)
+    (hι : ∀ u, dC (ιC u) = 0) (hιι : ∀ u, ιC u * ιC u = ιC u) (hsum : ∑ u, ιC u = 1) (n : ℕ)
+    (x : Fin n → A ⊗[R] C) :
+    (P.rTensor ιC hC hι hιι hsum).morphismDifferential (P'.rTensor ιC hC hι hιι hsum)
+        (rTensorFamily ιC φ) n x =
+      rTensorFamily ιC (morphismDifferentialMultilinear P P' φ) n x := by
+  rw [← morphismDifferentialMultilinear_apply]
+  refine DFunLike.congr_fun (MultilinearMap.ext_tmul fun a c => ?_) x
+  rw [morphismDifferentialMultilinear_apply, rTensorFamily_tmul,
+    morphismDifferentialMultilinear_apply]
+  -- The differential of morphisms of `φ` in the blocks of `c₁ ⋯ cₙ`, and the Leibniz term twice.
+  calc _ = blockTensor ιC (P.morphismDifferential P' φ n a) (List.ofFn c).prod +
+        (blockTensor ιC (φ n a) (dC (List.ofFn c).prod) +
+          blockTensor ιC (φ n a) (dC (List.ofFn c).prod)) := by
+        rw [morphismDifferential_def, morphismDifferential_def, Finset.sum_add_distrib,
+          Finset.sum_add_distrib, rTensor_coeff, rTensor_coeff,
+          sum_rTensorFamily_mul_rTensorFamily_tmul P.coeff hιι hsum φ,
+          sum_rTensorFamily_mul_rTensorFamily_tmul φ hιι hsum P'.coeff, rTensorFamily_tmul,
+          map_blockTensor hC hι, ungradedStasheffDiff_rTensorFamily_tmul φ hC,
+          ungradedStasheffMul_rTensorFamily_tmul]
+        simp only [map_add, LinearMap.add_apply]
+        abel
+    _ = _ := by rw [add_self_eq_zero_of_charTwo R, add_zero]
+
+end MorphismRTensor
+
 end TypeDAStructure
+
+namespace TypeDAHom
+
+variable {R A B C : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra R B] [Ring C]
+  [Algebra R C] {dA : A →ₗ[R] A} {dB : B →ₗ[R] B} {dC : C →ₗ[R] C} {S U : Type*} {ιB : S → B}
+  {ιC : U → C} {Y Y' Y'' : Type*} [Fintype Y] [Fintype Y'] [Fintype Y''] [Fintype U] [CharP R 2]
+  {P : TypeDAStructure dA dB ιB Y} {P' : TypeDAStructure dA dB ιB Y'}
+  {P'' : TypeDAStructure dA dB ιB Y''}
+
+open TypeDAStructure (rTensorFamily rTensorFamily_tmul blockTensor_apply
+  or_exists_rTensorFamily_eq_zero)
+
+section RTensor
+
+variable (ιC) in
+/-- **The extension `f ⊗ [I_C]` of a homomorphism of type `DA` bimodules by the identity of `C`**,
+a homomorphism from `P ⊗ [I_C]` to `P' ⊗ [I_C]` (`TauCeti.TypeDAStructure.rTensor`) with the
+coefficients
+
+`(f ⊗ [I_C])¹(y ⊗ u, a₁ ⊗ c₁, …, aₙ ⊗ cₙ) = ∑ (y', u'), f¹(y, a₁, …, aₙ) ⊗ ιC u * c₁ ⋯ cₙ * ιC u'`
+
+(`TauCeti.TypeDAHom.rTensor_coeff_tmul_apply`). -/
+noncomputable def rTensor (f : TypeDAHom P P') (hC : IsUngradedDGAlgebra dC)
+    (hι : ∀ u, dC (ιC u) = 0) (hιι : ∀ u, ιC u * ιC u = ιC u) (hsum : ∑ u, ιC u = 1) :
+    TypeDAHom (P.rTensor ιC hC hι hιι hsum) (P'.rTensor ιC hC hι hιι hsum) where
+  coeff := rTensorFamily ιC f.coeff
+  idem_mul_coeff := TypeDAStructure.idem_mul_rTensorFamily f.coeff hιι P.idem f.idem_mul_coeff
+  coeff_mul_idem := TypeDAStructure.rTensorFamily_mul_idem f.coeff hιι P'.idem f.coeff_mul_idem
+  morphismDifferential_eq_zero n x := by
+    have h0 : TypeDAStructure.morphismDifferentialMultilinear P P' f.coeff = fun _ => 0 :=
+      funext fun k => MultilinearMap.ext fun a => by
+        rw [TypeDAStructure.morphismDifferentialMultilinear_apply, f.morphismDifferential_eq_zero,
+          _root_.zero_apply]
+    rw [TypeDAStructure.morphismDifferential_rTensorFamily, h0,
+      TypeDAStructure.rTensorFamily_eq_zero _ rfl, _root_.zero_apply]
+
+variable {hC : IsUngradedDGAlgebra dC} {hι : ∀ u, dC (ιC u) = 0} {hιι : ∀ u, ιC u * ιC u = ιC u}
+  {hsum : ∑ u, ιC u = 1}
+
+private theorem rTensor_coeff (f : TypeDAHom P P') :
+    (f.rTensor ιC hC hι hιι hsum).coeff = rTensorFamily ιC f.coeff :=
+  (rfl)
+
+/-- **The coefficients of `f ⊗ [I_C]` on pure tensors**: from `y ⊗ u` to `y' ⊗ u'`, the
+coefficient of `f` from `y` to `y'` tensored with `ιC u * c₁ ⋯ cₙ * ιC u'`. -/
+@[simp]
+theorem rTensor_coeff_tmul_apply (f : TypeDAHom P P') (n : ℕ) (a : Fin n → A) (c : Fin n → C)
+    (p : Y × U) (q : Y' × U) :
+    (f.rTensor ιC hC hι hιι hsum).coeff n (fun i => a i ⊗ₜ[R] c i) p q =
+      f.coeff n a p.1 q.1 ⊗ₜ[R] (ιC p.2 * (List.ofFn c).prod * ιC q.2) := by
+  rw [rTensor_coeff, rTensorFamily_tmul, blockTensor_apply]
+
+/-- The coefficients of `f ⊗ [I_C]` of arity `n` vanish when those of `f` do. -/
+theorem rTensor_coeff_eq_zero {f : TypeDAHom P P'} {n : ℕ} (h : f.coeff n = 0) :
+    (f.rTensor ιC hC hι hιι hsum).coeff n = 0 :=
+  TypeDAStructure.rTensorFamily_eq_zero _ h
+
+/-- **Right idempotents of `f ⊗ [I_C]`.** If the coefficients of `f` are compatible with right
+idempotents `idemA` and `idemA'` and the idempotents of `C` are orthogonal, then those of
+`f ⊗ [I_C]` are compatible with the right idempotents `(idemA y, u)` and `(idemA' y', u')` of the
+generators `y ⊗ u` and `y' ⊗ u'`, for the idempotents `ιA t ⊗ ιC u` of `A ⊗ C`. -/
+theorem isRightIdemCompatibleFamily_rTensor {T : Type*} {ιA : T → A} {idemA : Y → T}
+    {idemA' : Y' → T} {f : TypeDAHom P P'}
+    (hf : IsRightIdemCompatibleFamily f.coeff ιA idemA idemA')
+    (hιo : ∀ u v, u ≠ v → ιC u * ιC v = 0) :
+    IsRightIdemCompatibleFamily (f.rTensor ιC hC hι hιι hsum).coeff
+      (fun tu : T × U => ιA tu.1 ⊗ₜ[R] ιC tu.2) (fun p => (idemA p.1, p.2))
+      (fun p => (idemA' p.1, p.2)) :=
+  TypeDAStructure.isRightIdemCompatibleFamily_rTensorFamily f.coeff hf hιι hιo
+
+/-- **Extending by the identity of `C` respects composites**: `(g ∘ f) ⊗ [I_C]` is
+`(g ⊗ [I_C]) ∘ (f ⊗ [I_C])`. -/
+theorem rTensor_comp (hdB : IsUngradedDGAlgebra dB) (g : TypeDAHom P' P'') (f : TypeDAHom P P') :
+    (g.comp f hdB).rTensor ιC hC hι hιι hsum =
+      (g.rTensor ιC hC hι hιι hsum).comp (f.rTensor ιC hC hι hιι hsum) (hdB.tensorProduct hC) := by
+  refine TypeDAHom.ext (funext fun n => MultilinearMap.ext_tmul fun a c => ?_)
+  rw [comp_coeff_apply, rTensor_coeff, rTensorFamily_tmul, comp_coeff_apply]
+  exact (TypeDAStructure.sum_rTensorFamily_mul_rTensorFamily_tmul f.coeff hιι hsum g.coeff n a
+    c).symm
+
+/-- **Extending by the identity of `C` preserves identities**: `id ⊗ [I_C]` is the identity
+homomorphism of `P ⊗ [I_C]`, when the idempotents of `C` are orthogonal. -/
+theorem rTensor_id [DecidableEq Y] [DecidableEq U] (hιB : ∀ s, IsIdempotentElem (ιB s))
+    (hdιB : ∀ s, dB (ιB s) = 0) (hιo : ∀ u v, u ≠ v → ιC u * ιC v = 0) :
+    (id P hιB hdιB).rTensor ιC hC hι hιι hsum =
+      id (P.rTensor ιC hC hι hιι hsum) (fun su : S × U => (hιB su.1).tmul (hιι su.2))
+        (fun su : S × U => ungradedTensorDifferential_tmul_eq_zero (hdιB su.1) (hι su.2)) := by
+  refine TypeDAHom.ext (funext fun n => MultilinearMap.ext_tmul fun a c => ?_)
+  ext p q
+  rw [rTensor_coeff_tmul_apply, id_coeff_apply, id_coeff_apply]
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp only [↓reduceIte, Matrix.diagonal_apply, TypeDAStructure.rTensor_idem, List.ofFn_zero,
+      List.prod_nil, mul_one]
+    by_cases hy : p.1 = q.1
+    · by_cases hu : p.2 = q.2
+      · rw [ite_eq_left hy, ite_eq_left (Prod.ext hy hu), hu, hιι]
+      · rw [ite_eq_right fun h => hu (congrArg Prod.snd h), hιo _ _ hu, TensorProduct.tmul_zero]
+    · rw [ite_eq_right hy, ite_eq_right fun h => hy (congrArg Prod.fst h), TensorProduct.zero_tmul]
+  · simp [hn]
+
+end RTensor
+
+namespace Homotopy
+
+variable {f g : TypeDAHom P P'}
+
+variable (ιC) in
+/-- **The extension `H ⊗ [I_C]` of a homotopy** between homomorphisms `f` and `g` of type `DA`
+bimodules: a homotopy between `f ⊗ [I_C]` and `g ⊗ [I_C]` (`TauCeti.TypeDAHom.rTensor`), with
+the coefficients of `H` placed in the idempotent blocks of the products of the `C` inputs. -/
+noncomputable def rTensor (H : f.Homotopy g) (hC : IsUngradedDGAlgebra dC)
+    (hι : ∀ u, dC (ιC u) = 0) (hιι : ∀ u, ιC u * ιC u = ιC u) (hsum : ∑ u, ιC u = 1) :
+    (f.rTensor ιC hC hι hιι hsum).Homotopy (g.rTensor ιC hC hι hιι hsum) where
+  coeff := rTensorFamily ιC H.coeff
+  idem_mul_coeff := TypeDAStructure.idem_mul_rTensorFamily H.coeff hιι P.idem H.idem_mul_coeff
+  coeff_mul_idem := TypeDAStructure.rTensorFamily_mul_idem H.coeff hιι P'.idem H.coeff_mul_idem
+  morphismDifferential_eq n x := by
+    have hfg : TypeDAStructure.morphismDifferentialMultilinear P P' H.coeff =
+        fun k => f.coeff k + g.coeff k :=
+      funext fun k => MultilinearMap.ext fun a => by
+        rw [TypeDAStructure.morphismDifferentialMultilinear_apply, H.morphismDifferential_eq,
+          _root_.add_apply]
+    rw [TypeDAStructure.morphismDifferential_rTensorFamily, hfg,
+      TypeDAStructure.rTensorFamily_add, _root_.add_apply, TypeDAHom.rTensor_coeff,
+      TypeDAHom.rTensor_coeff]
+
+variable {hC : IsUngradedDGAlgebra dC} {hι : ∀ u, dC (ιC u) = 0} {hιι : ∀ u, ιC u * ιC u = ιC u}
+  {hsum : ∑ u, ιC u = 1}
+
+private theorem rTensor_coeff (H : f.Homotopy g) :
+    (H.rTensor ιC hC hι hιι hsum).coeff = rTensorFamily ιC H.coeff :=
+  (rfl)
+
+/-- **The coefficients of `H ⊗ [I_C]` on pure tensors**: from `y ⊗ u` to `y' ⊗ u'`, the
+coefficient of `H` from `y` to `y'` tensored with `ιC u * c₁ ⋯ cₙ * ιC u'`. -/
+@[simp]
+theorem rTensor_coeff_tmul_apply (H : f.Homotopy g) (n : ℕ) (a : Fin n → A) (c : Fin n → C)
+    (p : Y × U) (q : Y' × U) :
+    (H.rTensor ιC hC hι hιι hsum).coeff n (fun i => a i ⊗ₜ[R] c i) p q =
+      H.coeff n a p.1 q.1 ⊗ₜ[R] (ιC p.2 * (List.ofFn c).prod * ιC q.2) := by
+  rw [rTensor_coeff, rTensorFamily_tmul, blockTensor_apply]
+
+/-- The coefficients of `H ⊗ [I_C]` of arity `n` vanish when those of `H` do. -/
+theorem rTensor_coeff_eq_zero {H : f.Homotopy g} {n : ℕ} (h : H.coeff n = 0) :
+    (H.rTensor ιC hC hι hιι hsum).coeff n = 0 :=
+  TypeDAStructure.rTensorFamily_eq_zero _ h
+
+/-- **Right idempotents of `H ⊗ [I_C]`.** If the coefficients of `H` are compatible with right
+idempotents `idemA` and `idemA'` and the idempotents of `C` are orthogonal, then those of
+`H ⊗ [I_C]` are compatible with the right idempotents `(idemA y, u)` and `(idemA' y', u')`. -/
+theorem isRightIdemCompatibleFamily_rTensor {T : Type*} {ιA : T → A} {idemA : Y → T}
+    {idemA' : Y' → T} {H : f.Homotopy g} (hH : IsRightIdemCompatibleFamily H.coeff ιA idemA idemA')
+    (hιo : ∀ u v, u ≠ v → ιC u * ιC v = 0) :
+    IsRightIdemCompatibleFamily (H.rTensor ιC hC hι hιι hsum).coeff
+      (fun tu : T × U => ιA tu.1 ⊗ₜ[R] ιC tu.2) (fun p => (idemA p.1, p.2))
+      (fun p => (idemA' p.1, p.2)) :=
+  TypeDAStructure.isRightIdemCompatibleFamily_rTensorFamily H.coeff hH hιι hιo
+
+end Homotopy
+
+/-! ### Homotopy invariance of `P ⊠ N` in the type `DA` bimodule -/
+
+section BoxTensorTypeDD
+
+variable {T : Type*} {ιA : T → A} {X : Type*} [Fintype X] [DecidableEq X]
+  (N : TypeDDStructure dA dC ιA ιC X) (idemA : Y → T) (idemA' : Y' → T)
+  (hC : IsUngradedDGAlgebra dC) (hι : ∀ u, dC (ιC u) = 0) (hιι : ∀ u, ιC u * ιC u = ιC u)
+  (hsum : ∑ u, ιC u = 1)
+
+/-- The **morphism `f ⊠ N`** from `P ⊠ N` to `P' ⊠ N` (`TauCeti.TypeDAStructure.boxTensorTypeDD`)
+induced by a homomorphism `f : P → P'` of type `DA` bimodules: the morphism `(f ⊗ [I_C]) ⊠_I N`
+(`TauCeti.TypeDAHom.boxTensorMorphism`) of the box tensor products over the idempotents of
+`A ⊗ C`, on the generators `y ⊗ x` with `idemA y = (idem x).1` and `y' ⊗ x'` with
+`idemA' y' = (idem x').1`, relabelled as for `TauCeti.TypeDAStructure.boxTensorTypeDD`. -/
+noncomputable def boxTensorTypeDDMorphism (f : TypeDAHom P P') :
+    Matrix {p : Y × X // idemA p.1 = (N.idem p.2).1} {q : Y' × X // idemA' q.1 = (N.idem q.2).1}
+      (B ⊗[R] C) :=
+  Matrix.reindex (TypeDAStructure.boxTensorTypeDDEquiv N) (TypeDAStructure.boxTensorTypeDDEquiv N)
+    ((f.rTensor ιC hC hι hιι hsum).boxTensorMorphism N (fun p => (idemA p.1, p.2))
+      (fun p => (idemA' p.1, p.2)))
+
+/-- **The coefficients of `f ⊠ N`** are those of `(f ⊗ [I_C]) ⊠ N`, at the generators
+`(y ⊗ (idem x).2) ⊗ x`. -/
+@[simp]
+theorem boxTensorTypeDDMorphism_apply (f : TypeDAHom P P')
+    (p : {p : Y × X // idemA p.1 = (N.idem p.2).1})
+    (q : {q : Y' × X // idemA' q.1 = (N.idem q.2).1}) :
+    f.boxTensorTypeDDMorphism N idemA idemA' hC hι hιι hsum p q =
+      (f.rTensor ιC hC hι hιι hsum).boxMorphism N ((p.val.1, (N.idem p.val.2).2), p.val.2)
+        ((q.val.1, (N.idem q.val.2).2), q.val.2) := by
+  rw [boxTensorTypeDDMorphism, Matrix.reindex_apply, Matrix.submatrix_apply,
+    boxTensorMorphism_apply]
+  -- The relabelling sends `y ⊗ x` back to `(y ⊗ (idem x).2) ⊗ x` by definition.
+  rfl
+
+/-- The **morphism `H ⊠ N`** from `P ⊠ N` to `P' ⊠ N` induced by a homotopy `H` between
+homomorphisms of type `DA` bimodules: the morphism `(H ⊗ [I_C]) ⊠_I N`
+(`TauCeti.TypeDAHom.Homotopy.boxTensorMorphism`), relabelled as for
+`TauCeti.TypeDAStructure.boxTensorTypeDD`. -/
+noncomputable def Homotopy.boxTensorTypeDDMorphism {f g : TypeDAHom P P'} (H : f.Homotopy g) :
+    Matrix {p : Y × X // idemA p.1 = (N.idem p.2).1} {q : Y' × X // idemA' q.1 = (N.idem q.2).1}
+      (B ⊗[R] C) :=
+  Matrix.reindex (TypeDAStructure.boxTensorTypeDDEquiv N) (TypeDAStructure.boxTensorTypeDDEquiv N)
+    ((H.rTensor ιC hC hι hιι hsum).boxTensorMorphism N (fun p => (idemA p.1, p.2))
+      (fun p => (idemA' p.1, p.2)))
+
+/-- **The coefficients of `H ⊠ N`** are those of `(H ⊗ [I_C]) ⊠ N`, at the generators
+`(y ⊗ (idem x).2) ⊗ x`. -/
+@[simp]
+theorem Homotopy.boxTensorTypeDDMorphism_apply {f g : TypeDAHom P P'} (H : f.Homotopy g)
+    (p : {p : Y × X // idemA p.1 = (N.idem p.2).1})
+    (q : {q : Y' × X // idemA' q.1 = (N.idem q.2).1}) :
+    H.boxTensorTypeDDMorphism N idemA idemA' hC hι hιι hsum p q =
+      (H.rTensor ιC hC hι hιι hsum).boxMorphism N ((p.val.1, (N.idem p.val.2).2), p.val.2)
+        ((q.val.1, (N.idem q.val.2).2), q.val.2) := by
+  rw [Homotopy.boxTensorTypeDDMorphism, Matrix.reindex_apply, Matrix.submatrix_apply,
+    Homotopy.boxTensorMorphism_apply]
+  -- The relabelling sends `y ⊗ x` back to `(y ⊗ (idem x).2) ⊗ x` by definition.
+  rfl
+
+variable [DecidableEq U] [DecidableEq T] {N idemA idemA' hC hι hιι hsum} {idemA'' : Y'' → T}
+  {hP : P.IsRightIdemCompatible ιA idemA}
+  {hP' : P'.IsRightIdemCompatible ιA idemA'} {hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0}
+  {hdB : IsUngradedDGAlgebra dB} {hιo : ∀ u v, u ≠ v → ιC u * ιC v = 0}
+
+/-- **`f ⊠ N` is a morphism** from `P ⊠ N` to `P' ⊠ N`. -/
+theorem boxTensorTypeDDMorphism_mem_morphisms (f : TypeDAHom P P')
+    (hNP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hNP' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0) :
+    f.boxTensorTypeDDMorphism N idemA idemA' hC hι hιι hsum ∈
+      TypeDStructure.morphisms (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo hNP)
+        (P'.boxTensorTypeDD N hP' hιA hdB hC hι hιι hsum hιo hNP') := by
+  rw [TypeDAStructure.boxTensorTypeDD_eq_reindex, TypeDAStructure.boxTensorTypeDD_eq_reindex,
+    boxTensorTypeDDMorphism, TypeDStructure.reindex_mem_morphisms_reindex_iff]
+  exact (f.rTensor ιC hC hι hιι hsum).boxTensorMorphism_mem_morphisms N _ _ _ _ _ _
+
+/-- **`H ⊠ N` is a morphism** from `P ⊠ N` to `P' ⊠ N`. -/
+theorem Homotopy.boxTensorTypeDDMorphism_mem_morphisms {f g : TypeDAHom P P'} (H : f.Homotopy g)
+    (hNP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hNP' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0) :
+    H.boxTensorTypeDDMorphism N idemA idemA' hC hι hιι hsum ∈
+      TypeDStructure.morphisms (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo hNP)
+        (P'.boxTensorTypeDD N hP' hιA hdB hC hι hιι hsum hιo hNP') := by
+  rw [TypeDAStructure.boxTensorTypeDD_eq_reindex, TypeDAStructure.boxTensorTypeDD_eq_reindex,
+    Homotopy.boxTensorTypeDDMorphism, TypeDStructure.reindex_mem_morphisms_reindex_iff]
+  exact (H.rTensor ιC hC hι hιι hsum).boxTensorMorphism_mem_morphisms N _ _ _ _ _ _
+
+/-- **A compatible homomorphism of type `DA` bimodules induces a homomorphism of type `DD`
+structures.** If the coefficients of `f : P → P'` are compatible with right idempotents `idemA`
+and `idemA'`, and `N` is bounded or the coefficients of `P`, `P'` and `f` vanish from some arity
+on, then `f ⊠ N` is a cycle of the differential of morphisms from `P ⊠ N` to `P' ⊠ N`. -/
+theorem morphismDifferential_boxTensorTypeDDMorphism_eq_zero (f : TypeDAHom P P')
+    (hf : IsRightIdemCompatibleFamily f.coeff ιA idemA idemA')
+    (hNP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hNP' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0)
+    (hNf : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.coeff k = 0) :
+    TypeDStructure.morphismDifferential (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo hNP)
+        (P'.boxTensorTypeDD N hP' hιA hdB hC hι hιι hsum hιo hNP')
+        (f.boxTensorTypeDDMorphism N idemA idemA' hC hι hιι hsum) = 0 := by
+  rw [TypeDAStructure.boxTensorTypeDD_eq_reindex, TypeDAStructure.boxTensorTypeDD_eq_reindex,
+    boxTensorTypeDDMorphism, TypeDStructure.morphismDifferential_reindex,
+    (f.rTensor ιC hC hι hιι hsum).morphismDifferential_boxTensorMorphism_eq_zero N _ _
+      (isRightIdemCompatibleFamily_rTensor hf hιo) _ _ _ _
+      (or_exists_rTensorFamily_eq_zero hNf)]
+  simp only [Matrix.reindex_apply, Matrix.submatrix_zero, Pi.zero_apply]
+
+omit [DecidableEq U] in
+/-- **`(g ∘ f) ⊠ N` is a product.** If the coefficients of `f` are compatible with right
+idempotents `idemA` and `idemA'`, the idempotents of `A` and of `C` are orthogonal, and `N` is
+bounded or the coefficients of `f` and `g` vanish from some arity on, then
+`(g ∘ f) ⊠ N = (f ⊠ N) * (g ⊠ N)`. -/
+theorem boxTensorTypeDDMorphism_comp (g : TypeDAHom P' P'') (f : TypeDAHom P P')
+    (hf : IsRightIdemCompatibleFamily f.coeff ιA idemA idemA')
+    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hιo : ∀ u v, u ≠ v → ιC u * ιC v = 0)
+    (hNf : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.coeff k = 0)
+    (hNg : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → g.coeff k = 0) :
+    (g.comp f hdB).boxTensorTypeDDMorphism N idemA idemA'' hC hι hιι hsum =
+      f.boxTensorTypeDDMorphism N idemA idemA' hC hι hιι hsum *
+        g.boxTensorTypeDDMorphism N idemA' idemA'' hC hι hιι hsum := by
+  classical
+  rw [boxTensorTypeDDMorphism, boxTensorTypeDDMorphism, boxTensorTypeDDMorphism, rTensor_comp,
+    boxTensorMorphism_comp N (hdB.tensorProduct hC) _ _
+      (isRightIdemCompatibleFamily_rTensor hf hιo)
+      (Algebra.TensorProduct.tmul_mul_tmul_eq_zero_of_ne hιA hιo)
+      (or_exists_rTensorFamily_eq_zero hNf) (or_exists_rTensorFamily_eq_zero hNg)]
+  simp only [Matrix.reindex_apply, Matrix.submatrix_mul_equiv]
+
+/-- **`id ⊠ N = id`**: the morphism induced by the identity homomorphism of `P` is the identity
+morphism of `P ⊠ N`. -/
+theorem boxTensorTypeDDMorphism_id [DecidableEq Y] (hιB : ∀ s, IsIdempotentElem (ιB s))
+    (hdιB : ∀ s, dB (ιB s) = 0) (hNP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
+    (id P hιB hdιB).boxTensorTypeDDMorphism N idemA idemA hC hι hιι hsum =
+      (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo hNP).idMorphism := by
+  rw [boxTensorTypeDDMorphism, rTensor_id hιB hdιB hιo, boxTensorMorphism_id,
+    TypeDAStructure.boxTensorTypeDD_eq_reindex, TypeDStructure.idMorphism_reindex]
+
+/-- **A compatible homotopy of type `DA` bimodules induces a homotopy of type `DD` structures.**
+If `H` is a homotopy between homomorphisms `f` and `g` from `P` to `P'` whose coefficients are
+compatible with right idempotents `idemA` and `idemA'`, the idempotents `ιB s` of `B` are
+idempotent cycles, and `N` is bounded or the coefficients of `P`, `P'`, `f`, `g` and `H` vanish
+from some arity on, then
+
+`∂(H ⊠ N) = f ⊠ N + g ⊠ N`
+
+for the differential of morphisms from `P ⊠ N` to `P' ⊠ N`. -/
+theorem Homotopy.morphismDifferential_boxTensorTypeDDMorphism_eq_add
+    (hιB : ∀ s, IsIdempotentElem (ιB s)) (hdιB : ∀ s, dB (ιB s) = 0) {f g : TypeDAHom P P'}
+    (H : f.Homotopy g) (hH : IsRightIdemCompatibleFamily H.coeff ιA idemA idemA')
+    (hNP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hNP' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0)
+    (hNf : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.coeff k = 0)
+    (hNg : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → g.coeff k = 0)
+    (hNH : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → H.coeff k = 0) :
+    TypeDStructure.morphismDifferential (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo hNP)
+        (P'.boxTensorTypeDD N hP' hιA hdB hC hι hιι hsum hιo hNP')
+        (H.boxTensorTypeDDMorphism N idemA idemA' hC hι hιι hsum) =
+      f.boxTensorTypeDDMorphism N idemA idemA' hC hι hιι hsum +
+        g.boxTensorTypeDDMorphism N idemA idemA' hC hι hιι hsum := by
+  rw [TypeDAStructure.boxTensorTypeDD_eq_reindex, TypeDAStructure.boxTensorTypeDD_eq_reindex,
+    Homotopy.boxTensorTypeDDMorphism, TypeDStructure.morphismDifferential_reindex,
+    (H.rTensor ιC hC hι hιι hsum).morphismDifferential_boxTensorMorphism_eq_add N
+      (fun su : S × U => (hιB su.1).tmul (hιι su.2))
+      (fun su : S × U => ungradedTensorDifferential_tmul_eq_zero (hdιB su.1) (hι su.2)) _ _
+      (Homotopy.isRightIdemCompatibleFamily_rTensor hH hιo) _ _ _ _
+      (or_exists_rTensorFamily_eq_zero hNf) (or_exists_rTensorFamily_eq_zero hNg)
+      (or_exists_rTensorFamily_eq_zero hNH),
+    TypeDAHom.boxTensorTypeDDMorphism, TypeDAHom.boxTensorTypeDDMorphism]
+  simp only [Matrix.reindex_apply, Matrix.submatrix_add, Pi.add_apply]
+
+/-- **Homotopy invariance of the box tensor product of a type `DA` bimodule with a type `DD`
+structure, in the type `DA` bimodule.** Over a ring of characteristic two, let `f : P → P'` and
+`g : P' → P` be homomorphisms of type `DA` bimodules and `H` a homotopy between `g ∘ f` and the
+identity of `P`, with idempotents `ιB s` of `B` that are idempotent cycles of `dB`. Suppose that
+the idempotents of `A` and of `C` are orthogonal and those of `C` are cycles summing to `1`, that
+`P` is compatible with right idempotents `idemA`, that the coefficients of `f` and of `H` are
+compatible with right idempotents (from `idemA` to `idemA'`, and from `idemA` to itself), and that
+the type `DD` structure `N` is bounded or the coefficients of `P`, `f`, `g` and `H` vanish from
+some arity on. Then `H ⊠ N` is a homotopy between `(f ⊠ N) * (g ⊠ N)` and the identity of
+`P ⊠ N`:
+
+`∂(H ⊠ N) = (f ⊠ N) * (g ⊠ N) + id`.
+
+Applied also with the roles of `P` and `P'` exchanged, a homotopy equivalence from `P` to `P'`
+whose maps and homotopies are compatible with right idempotents induces a homotopy equivalence of
+type `DD` structures from `P ⊠ N` to `P' ⊠ N`
+(`TauCeti.TypeDAHom.morphismDifferential_boxTensorTypeDDMorphism_eq_zero`). -/
+theorem Homotopy.morphismDifferential_boxTensorTypeDDMorphism_eq_mul_add_idMorphism
+    [DecidableEq Y] (hιB : ∀ s, IsIdempotentElem (ιB s)) (hdιB : ∀ s, dB (ιB s) = 0)
+    {f : TypeDAHom P P'} {g : TypeDAHom P' P} (H : (g.comp f hdB).Homotopy (id P hιB hdιB))
+    (hf : IsRightIdemCompatibleFamily f.coeff ιA idemA idemA')
+    (hH : IsRightIdemCompatibleFamily H.coeff ιA idemA idemA)
+    (hNP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hNf : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.coeff k = 0)
+    (hNg : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → g.coeff k = 0)
+    (hNH : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → H.coeff k = 0) :
+    TypeDStructure.morphismDifferential (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo hNP)
+        (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo hNP)
+        (H.boxTensorTypeDDMorphism N idemA idemA hC hι hιι hsum) =
+      f.boxTensorTypeDDMorphism N idemA idemA' hC hι hιι hsum *
+          g.boxTensorTypeDDMorphism N idemA' idemA hC hι hιι hsum +
+        (P.boxTensorTypeDD N hP hιA hdB hC hι hιι hsum hιo hNP).idMorphism := by
+  have hιB' (su : S × U) : IsIdempotentElem (ιB su.1 ⊗ₜ[R] ιC su.2) := (hιB su.1).tmul (hιι su.2)
+  have hdιB' (su : S × U) : ungradedTensorDifferential dB dC (ιB su.1 ⊗ₜ[R] ιC su.2) = 0 :=
+    ungradedTensorDifferential_tmul_eq_zero (hdιB su.1) (hι su.2)
+  -- `H ⊗ [I_C]`, as a homotopy between `(g ⊗ [I_C]) ∘ (f ⊗ [I_C])` and the identity.
+  have key := Homotopy.morphismDifferential_boxTensorMorphism_eq_mul_add_idMorphism N hιB' hdιB'
+    (hdB.tensorProduct hC)
+    ((H.rTensor ιC hC hι hιι hsum).cast (rTensor_comp hdB g f) (rTensor_id hιB hdιB hιo))
+    (hP.rTensor hιo) (TypeDAHom.isRightIdemCompatibleFamily_rTensor hf hιo)
+    (by rw [Homotopy.cast_coeff]; exact Homotopy.isRightIdemCompatibleFamily_rTensor hH hιo)
+    (Algebra.TensorProduct.tmul_mul_tmul_eq_zero_of_ne hιA hιo)
+    (or_exists_rTensorFamily_eq_zero hNP) (or_exists_rTensorFamily_eq_zero hNf)
+    (or_exists_rTensorFamily_eq_zero hNg)
+    (by rw [Homotopy.cast_coeff]; exact or_exists_rTensorFamily_eq_zero hNH)
+  rw [Homotopy.boxTensorMorphism_cast] at key
+  rw [TypeDAStructure.boxTensorTypeDD_eq_reindex, Homotopy.boxTensorTypeDDMorphism,
+    TypeDStructure.morphismDifferential_reindex, key, TypeDStructure.idMorphism_reindex,
+    TypeDAHom.boxTensorTypeDDMorphism, TypeDAHom.boxTensorTypeDDMorphism]
+  simp only [Matrix.reindex_apply, Matrix.submatrix_mul_equiv, Matrix.submatrix_add,
+    Pi.add_apply]
+
+end BoxTensorTypeDD
+
+end TypeDAHom
 
 end TauCeti

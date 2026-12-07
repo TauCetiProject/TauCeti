@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Instances.AddCircle
 public import TauCeti.Geometry.Manifold.IsManifold.Pi
 public import TauCeti.Geometry.Manifold.SymmetricPower.Manifold
 public import TauCeti.Topology.Sym.Pi
+import TauCeti.Data.Set.Pairwise
 import TauCeti.Geometry.Manifold.Complex.Orientation
 import TauCeti.Geometry.Manifold.SymmetricPower.TotallyReal
 
@@ -104,18 +105,6 @@ private theorem coe_extChartAt_pi_self_apply (x : Fin n → AddCircle p) (i : Fi
     ((extChartAt (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ)) x x i : ℝ) : AddCircle p) = x i := by
   simp only [extChartAt_pi_apply, AddCircle.coe_extChartAt_self]
 
-omit [TopologicalSpace α] [ChartedSpace ℂ α] in
-/-- At the lifts of the angles of `x`, curves with pairwise disjoint ranges pass through pairwise
-distinct points. -/
-private theorem injective_apply_coe_extChartAt_pi_self
-    (hdisj : Pairwise (Function.onFun Disjoint fun i => range (γ i))) (x : Fin n → AddCircle p) :
-    Function.Injective fun i =>
-      γ i ((extChartAt (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ)) x x i : ℝ) : AddCircle p) := by
-  intro i j h
-  by_contra hij
-  simp only [coe_extChartAt_pi_self_apply] at h
-  exact disjoint_left.1 (hdisj hij) (mem_range_self (x i)) ⟨x j, h.symm⟩
-
 /-- At the lifts of the angles of `x`, the curves give the tuple at `x`, which lies in the source of
 its chart. -/
 private theorem ofFn_apply_coe_extChartAt_pi_self_mem_source [T2Space α] (x : Fin n → AddCircle p) :
@@ -186,7 +175,8 @@ theorem _root_.Sym.contMDiff_ofFn_map {k : ℕ∞ω} (hγ : ∀ i, ContMDiff �
       fun x : Fin n → AddCircle p => Sym.ofFn fun i => γ i (x i) := by
   let := symChartedSpace (K := ℂ) (α := α) (n := n)
   intro x
-  have hinj := injective_apply_coe_extChartAt_pi_self hdisj x
+  have hinj := hdisj.injective_apply_of_disjoint_range fun i =>
+    ((extChartAt (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ)) x x i : ℝ) : AddCircle p)
   have hs := ofFn_apply_coe_extChartAt_pi_self_mem_source (γ := γ) x
   set u₀ := extChartAt (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ)) x x
   have hcont : Continuous fun x : Fin n → AddCircle p => Sym.ofFn fun i => γ i (x i) :=
@@ -222,8 +212,7 @@ theorem _root_.Sym.isMaximalTotallyRealMap_ofFn_map
   rw [isMaximalTotallyRealMap_iff]
   intro x
   have hdiff (i : Fin n) := mdifferentiableAt_of_mfderiv_injective (hγ i (x i))
-  have hinj : Function.Injective fun i => γ i (x i) := by
-    simpa only [coe_extChartAt_pi_self_apply] using injective_apply_coe_extChartAt_pi_self hdisj x
+  have hinj : Function.Injective fun i => γ i (x i) := hdisj.injective_apply_of_disjoint_range x
   have hc := continuousAt_and_hasDerivAt_apply_coe_extChartAt_pi_self hdiff
   have hv0 (i : Fin n) : mfderiv 𝓘(ℝ) 𝓘(ℝ, ℂ) (γ i) (x i) (1 : ℝ) ≠ 0 :=
     ((hγ i (x i)).ne (one_ne_zero' ℝ)).trans_eq (map_zero _)
@@ -237,7 +226,7 @@ theorem _root_.Sym.isMaximalTotallyRealMap_ofFn_map
         (AlmostComplexStructure.ofComplexModule_apply (V := Fin n → ℂ) v).symm
   rw [(hasMFDerivAt_ofFn_map hdiff hinj).mfderiv, hJ]
   exact isMaximalTotallyReal_range_fderiv_symChartAt_ofFn (γ := fun i (t : ℝ) => γ i t)
-    (injective_apply_coe_extChartAt_pi_self hdisj x) (fun i => (hc i).1)
+    (hdisj.injective_apply_of_disjoint_range _) (fun i => (hc i).1)
     (fun i => (hc i).2) hv0 _ (ofFn_apply_coe_extChartAt_pi_self_mem_source (γ := γ) x)
 
 /-- **The Heegaard torus is a totally real embedding.** If `γᵢ : S¹ → α` are `C^k` embeddings of a

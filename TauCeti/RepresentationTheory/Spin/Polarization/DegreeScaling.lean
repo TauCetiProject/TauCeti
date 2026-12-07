@@ -66,7 +66,7 @@ degree scaling. -/
 theorem scaledSpinAction_apply (r : Kˣ) (a : CliffordAlgebra Q) (s : ExteriorAlgebra K P.W) :
     P.scaledSpinAction r a s = degreeScaling r (spinAction Q P a (degreeScaling r⁻¹ s)) := by
   simp only [scaledSpinAction, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-    LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     AlgEquiv.coe_symm_toLinearEquiv, AlgEquiv.coe_toLinearEquiv, degreeScaling_symm]
 
 /-- **The degree scaling intertwines the spinor representation with its rescaled form**:

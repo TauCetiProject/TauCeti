@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 import Mathlib.LinearAlgebra.Projection
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Analysis.Normed.Operator.SpectralPower
 import TauCeti.LinearAlgebra.Charpoly.SpectralSplit
 
@@ -107,7 +108,7 @@ theorem eq_zero_of_forall_norm_pow_apply_le_of_hyperbolic {f g : End ℝ E} (hfg
       (LinearMap.IsIdempotentElem.commute_iff (Submodule.isIdempotentElem_projection hUW)).2
         ⟨by rw [Submodule.range_projection]; exact (End.mem_invtSubmodule f).2 hU,
           by rw [Submodule.ker_projection]; exact (End.mem_invtSubmodule f).2 hW⟩
-    rw [← mul_apply_eq_comp, (h.pow_right k).eq, mul_apply_eq_comp]
+    exact (h.pow_right k).apply_apply x
   have hP (x : E) := (LinearMap.toContinuousLinearMap (U.projection W hUW)).le_opNorm x
   have hQ (x : E) := (LinearMap.toContinuousLinearMap (W.projection U hUW.symm)).le_opNorm x
   -- The expanding component has a bounded forward orbit, so it vanishes.

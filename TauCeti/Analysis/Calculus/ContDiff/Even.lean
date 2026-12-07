@@ -53,6 +53,8 @@ start of the induction is `E = e ∘ √`, using `√(x²) = |x|` and the evenne
   class `C^k` (Whitney).
 * `Function.Odd.exists_contDiff_eq_smul_apply_sq`: an odd `C^{2k + 1}` function is `x • E (x²)`
   with `E` of class `C^k`.
+* `ContDiff.exists_contDiff_eq_apply_sq_add_pow_smul_apply_sq`: a `C^{2k + 3}` function with
+  `f'(0) = 0` is `C (x²) + x³ • W (x²)` with `C` of class `C^{k + 1}` and `W` of class `C^k`.
 
 ## References
 
@@ -137,3 +139,44 @@ theorem Function.Odd.exists_contDiff_eq_smul_apply_sq {k : ℕ} {g : ℝ → F} 
     (by exact_mod_cast hg)
   obtain ⟨E, hE, hED⟩ := hDeven.exists_contDiff_apply_sq_eq hD
   exact ⟨E, hE, fun x ↦ by rw [hdiv x, hED x]⟩
+
+/-- **A function with a critical point at `0`, split into even and odd parts.** A function
+`f : ℝ → F` of class `C^{2k + 3}` with `f'(0) = 0` is `C (x²) + x³ • W (x²)` with `C` of class
+`C^{k + 1}` and `W` of class `C^k`. The even part `(f x + f (-x)) / 2` is `C (x²)` and the odd part
+`(f x - f (-x)) / 2` is `x • E (x²)` (Whitney), and `E (0)`, the derivative of the odd part at `0`,
+vanishes, so `E y = y • W y`. -/
+theorem ContDiff.exists_contDiff_eq_apply_sq_add_pow_smul_apply_sq {k : ℕ} {f : ℝ → F}
+    (hf : ContDiff ℝ (2 * k + 3 : ℕ) f) (hf0 : deriv f 0 = 0) :
+    ∃ C W : ℝ → F, ContDiff ℝ (k + 1 : ℕ) C ∧ ContDiff ℝ k W ∧
+      ∀ x, f x = C (x ^ 2) + x ^ 3 • W (x ^ 2) := by
+  have hfneg : ContDiff ℝ (2 * k + 3 : ℕ) fun x ↦ f (-x) := hf.comp contDiff_neg
+  have he : (fun x ↦ (2 : ℝ)⁻¹ • (f x + f (-x))).Even := fun x ↦ by simp [add_comm]
+  have ho : (fun x ↦ (2 : ℝ)⁻¹ • (f x - f (-x))).Odd := fun x ↦ by
+    simp only [neg_neg, ← smul_neg, neg_sub]
+  obtain ⟨C, hC, hCe⟩ := he.exists_contDiff_apply_sq_eq (k := k + 1)
+    (((hf.add hfneg).const_smul _).of_le (by exact_mod_cast (by omega : 2 * (k + 1) ≤ 2 * k + 3)))
+  obtain ⟨E, hE, hEo⟩ := ho.exists_contDiff_eq_smul_apply_sq (k := k + 1)
+    (((hf.sub hfneg).const_smul _).of_le le_rfl)
+  -- The derivative of the odd part at `0` is `E 0`, and it is `0` since `f'(0) = 0`.
+  have hE0 : E 0 = 0 := by
+    have hEd : HasDerivAt (fun x ↦ x • E (x ^ 2)) (E 0) 0 := by
+      have h := (hasDerivAt_id' (0 : ℝ)).smul
+        ((((hE.differentiable (by simp)) ((0 : ℝ) ^ 2)).hasDerivAt).scomp (0 : ℝ)
+          (hasDerivAt_pow 2 (0 : ℝ)))
+      exact h.congr_deriv (by simp)
+    have hfd : HasDerivAt f 0 0 := hf0 ▸ ((hf.differentiable (by simp)) 0).hasDerivAt
+    have hod : HasDerivAt (fun x ↦ (2 : ℝ)⁻¹ • (f x - f (-x))) 0 0 := by
+      have hfd' : HasDerivAt f 0 (-(0 : ℝ)) := by simpa using hfd
+      have h := (hfd.sub (hfd'.scomp (0 : ℝ) (hasDerivAt_neg 0))).const_smul (2 : ℝ)⁻¹
+      exact h.congr_deriv (by simp)
+    rw [show (fun x ↦ (2 : ℝ)⁻¹ • (f x - f (-x))) = fun x ↦ x • E (x ^ 2) from funext hEo] at hod
+    exact hEd.unique hod
+  obtain ⟨W, hW, hWeq⟩ := ContDiff.exists_contDiff_sub_eq_smul (P := ℝ) (k := k)
+    (Φ := fun q : ℝ × ℝ ↦ E q.2) (by exact_mod_cast hE.comp contDiff_snd)
+  refine ⟨C, fun y ↦ W (0, y), hC, hW.comp (by fun_prop), fun x ↦ ?_⟩
+  have hEx : E (x ^ 2) = x ^ 2 • W (0, x ^ 2) := by simpa [hE0] using hWeq 0 (x ^ 2)
+  calc f x = (2 : ℝ)⁻¹ • (f x + f (-x)) + (2 : ℝ)⁻¹ • (f x - f (-x)) := by module
+    _ = C (x ^ 2) + x ^ 3 • W (0, x ^ 2) := by
+      rw [hCe, hEo, hEx, smul_smul]
+      congr 2
+      ring

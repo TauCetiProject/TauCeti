@@ -12,6 +12,7 @@ import TauCeti.Algebra.CentralSimple.Quaternion
 import TauCeti.Algebra.CentralSimple.Splitting
 import TauCeti.LinearAlgebra.Matrix.TensorProduct
 import TauCeti.LinearAlgebra.CliffordAlgebra.RealForm.Four
+import TauCeti.LinearAlgebra.CliffordAlgebra.Zero
 import TauCeti.RingTheory.TensorProduct.Pi
 
 /-!
@@ -96,19 +97,11 @@ def IsRealCliffordClassified (p q : ℕ) : Prop :=
         Matrix (Fin (2 ^ ((p + q - 1) / 2))) (Fin (2 ^ ((p + q - 1) / 2))) ℝ)
   | _ => False
 
-private noncomputable def realCliffordZeroZeroEquiv :
-    _root_.CliffordAlgebra (realCliffordForm 0 0) ≃ₐ[ℝ] ℝ := by
-  letI : Subsingleton (Fin (0 + 0) → ℝ) :=
-    ⟨fun f g ↦ funext fun i ↦ Fin.elim0 i⟩
-  exact (CliffordAlgebra.equivOfIsometry
-    (QuadraticMap.IsometryEquiv.mk
-      (LinearEquiv.ofSubsingleton (Fin (0 + 0) → ℝ) Unit)
-      (by
-        intro v
-        have hv : v = 0 := funext fun i ↦ Fin.elim0 i
-        subst v
-        simp))).trans
-    CliffordAlgebraRing.equiv
+/-- The carrier of `realCliffordForm 0 0` is `Fin 0 → ℝ`, but instance search does not see
+through `0 + 0`; this lets `CliffordAlgebra.equivOfSubsingleton` identify `Cl(0,0)` with `ℝ`. -/
+private local instance subsingleton_realCliffordForm_zero_zero_carrier :
+    Subsingleton (Fin (0 + 0) → ℝ) :=
+  inferInstanceAs (Subsingleton (Fin 0 → ℝ))
 
 private def matrixTensorAlgebraEquiv (R A B : Type*) [CommSemiring R]
     [Semiring A] [Semiring B] [Algebra R A] [Algebra R B] (m : ℕ) :
@@ -163,7 +156,7 @@ private theorem pow_half_sub_mul_pow (n d s t : ℕ)
 
 private noncomputable def realCliffordPositiveZeroEquiv :
     _root_.CliffordAlgebra (realCliffordForm 0 0) ≃ₐ[ℝ] Matrix (Fin 1) (Fin 1) ℝ :=
-  realCliffordZeroZeroEquiv.trans
+  (CliffordAlgebra.equivOfSubsingleton (realCliffordForm 0 0)).trans
     (Matrix.finOneAlgEquiv ℝ ℝ)
 
 private noncomputable def realCliffordPositiveOneEquiv :
@@ -175,7 +168,7 @@ private noncomputable def realCliffordPositiveOneEquiv :
 private noncomputable def realCliffordPositiveTwoEquiv :
     _root_.CliffordAlgebra (realCliffordForm 2 0) ≃ₐ[ℝ] Matrix (Fin 2) (Fin 2) ℝ :=
   (realCliffordSignatureSwitchRecurrenceEquiv 0 0).trans <|
-    (Algebra.TensorProduct.congr realCliffordZeroZeroEquiv
+    (Algebra.TensorProduct.congr (CliffordAlgebra.equivOfSubsingleton (realCliffordForm 0 0))
       (AlgEquiv.refl : Matrix (Fin 2) (Fin 2) ℝ ≃ₐ[ℝ] _)).trans <|
     Algebra.TensorProduct.lid ℝ _
 

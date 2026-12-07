@@ -12,14 +12,13 @@ import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.MeasureTheory.Integral.CircleIntegral
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
-import TauCeti.Analysis.Contour.Winding.Integer
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Basic
 import TauCeti.Analysis.Contour.Winding.Number.Circle.Loop
 import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.Topology.Discrete
 import TauCeti.Analysis.Contour.Winding.Number.Homotopy
 import TauCeti.Analysis.Contour.Winding.RealIntegral.Basic
-import TauCeti.Analysis.Contour.AbsolutelyContinuous
 
 /-!
 # Integer disc charges of the cutoff current
@@ -93,7 +92,9 @@ with fixed test functions, the coefficients of the mollified disc
 compactly supported `ρ` these test functions are smooth and compactly supported. So when the
 coefficients of a family of cutoff currents converge as distributions, the charges of `σ`
 converge, and being integers they are eventually constant
-(`exists_int_eventually_integral_cutoffCurrent_comp_closedBall_eq`).
+(`exists_int_eventually_integral_cutoffCurrent_comp_closedBall_eq`). When the coefficients tend to
+`0`, so do the charges, which are then eventually `0`
+(`eventually_integral_cutoffCurrent_comp_closedBall_eq_zero`).
 
 ## Main results
 
@@ -127,6 +128,8 @@ converge, and being integers they are eventually constant
 * `TauCeti.SeibergWitten.exists_int_eventually_integral_cutoffCurrent_comp_closedBall_eq`: along a
   family of cutoff currents whose coefficients converge as distributions, the integer charges of
   such a disc are eventually constant.
+* `TauCeti.SeibergWitten.eventually_integral_cutoffCurrent_comp_closedBall_eq_zero`: when the
+  coefficients tend to `0` as distributions, these charges are eventually `0`.
 
 ## References
 
@@ -173,26 +176,15 @@ theorem exists_int_integral_cutoffCurrent_closedBall {α : ℂ → ℂ}
   have hderiv : deriv γ = fun θ ↦ fderiv ℝ α (circleMap z₀ r θ) (circleMap 0 r θ * I) :=
     funext fun θ ↦ ((hα.differentiable two_ne_zero _).hasFDerivAt.comp_hasDerivAt θ
       (hasDerivAt_circleMap z₀ r θ)).deriv
-  have hγ₀ (θ : ℝ) : γ θ ≠ 0 := ne_zero_of_cutoff_eq_one hχ₀ (hbd θ)
-  have hγc : Continuous γ := hα.continuous.comp (continuous_circleMap z₀ r)
-  -- The index integrand `γ⁻¹ γ'` of the boundary loop is continuous, hence integrable.
-  have hint : IntervalIntegrable (fun θ ↦ (γ θ - 0)⁻¹ * deriv γ θ) volume (-π) π := by
-    simp_rw [sub_zero, hderiv]
-    exact ((hγc.inv₀ hγ₀).mul (((hα.continuous_fderiv two_ne_zero).comp
-      (continuous_circleMap z₀ r)).clm_apply ((continuous_circleMap 0 r).mul
-        continuous_const))).intervalIntegrable _ _
-  have hclosed : γ (-π) = γ π := by
-    simp only [hγ, Function.comp_apply, ← periodic_circleMap z₀ r (-π)]
-    ring_nf
-  have hdiff (θ : ℝ) (_ : θ ∈ Ioo (min (-π) π) (max (-π) π) \ ∅) : DifferentiableAt ℝ γ θ :=
-    (hα.differentiable two_ne_zero).differentiableAt.comp θ (differentiable_circleMap z₀ r θ)
-  obtain ⟨n, hn⟩ := Contour.exists_int_windingNumber_of_closed hclosed countable_empty
-    hγc.continuousOn hdiff (fun θ _ ↦ hγ₀ θ)
+  have hclosed : γ (-π) = γ π := congrArg α (circleMap_neg_pi z₀ r)
+  -- The boundary loop is `C¹`, hence absolutely continuous, and it avoids `0`.
+  have hac : AbsolutelyContinuousOnInterval γ (-π) π :=
+    ((hα.comp (contDiff_circleMap z₀ r)).of_le one_le_two).contDiffOn.absolutelyContinuousOnInterval
+  have hw : (0 : ℂ) ∉ γ '' uIcc (-π) π := fun ⟨θ, _, h⟩ ↦ ne_zero_of_cutoff_eq_one hχ₀ (hbd θ) h
+  obtain ⟨n, hn⟩ := hac.exists_int_windingNumber hclosed hw
   refine ⟨n, hn, ?_⟩
   -- The winding number of the boundary loop is `(2π)⁻¹` times its real winding integral.
-  have hac := ContinuousOn.absolutelyContinuousOnInterval_of_intervalIntegrable_inv_sub_mul_deriv
-    hγc.continuousOn countable_empty hdiff (fun θ _ ↦ hγ₀ θ) hint
-  have hreal := hac.windingNumber_eq_real_integral hclosed fun ⟨θ, _, h⟩ ↦ hγ₀ θ h
+  have hreal := hac.windingNumber_eq_real_integral (by rw [hclosed]) hw
   rw [hn, ← ofReal_intCast, ofReal_inj] at hreal
   rw [integral_cutoffCurrent_closedBall hr hα hb hχ hχ₀ hbd]
   calc ∫ θ in -π..π, phaseForm α (circleMap z₀ r θ) (fun _ ↦ circleMap 0 r θ * I)
@@ -484,7 +476,7 @@ theorem integral_cutoffCurrent_comp_closedBall_eq_of_continuousOn {E : Type*}
       fun x hx ↦ ⟨hx.1, circleMap_mem_sphere z₀ hr x.2⟩))
     (fun p hp ↦ IsPiecewiseC1On.of_contDiffOn
       ((hα.comp ((hσ p hp).comp (contDiff_circleMap z₀ r))).contDiffOn.of_le one_le_two))
-    (fun p _ ↦ by simp only [Function.comp_apply, ← periodic_circleMap z₀ r (-π)]; ring_nf)
+    (fun p _ ↦ congrArg (α ∘ σ p) (circleMap_neg_pi z₀ r))
     (fun p hp θ _ ↦ ne_zero_of_cutoff_eq_one hχ₀ (hbd p hp θ)) hp hq
   rw [hm, hn, Int.cast_inj] at h
   rw [hI₁, hI₂, h]
@@ -521,9 +513,7 @@ theorem exists_int_integral_cutoffCurrent_comp_comp_closedBall_eq_mul {E : Type*
   obtain ⟨k, hk, hI₁⟩ :=
     exists_int_integral_cutoffCurrent_comp_closedBall hr₁ hα hb hχ hχ₀ (hσ.comp hθ) hbd'
   have hℓc : ContDiff ℝ 1 ℓ := (hθ.comp (contDiff_circleMap z₁ r₁)).of_le one_le_two
-  have hclosed : ℓ (-π) = ℓ π := by
-    simp only [hℓ, Function.comp_apply, ← periodic_circleMap z₁ r₁ (-π)]
-    ring_nf
+  have hclosed : ℓ (-π) = ℓ π := congrArg θ (circleMap_neg_pi z₁ r₁)
   obtain ⟨n, hn⟩ :=
     (hℓc.contDiffOn (s := uIcc (-π) π)).absolutelyContinuousOnInterval.exists_int_windingNumber
       (z := z₀) hclosed fun ⟨t, _, h⟩ ↦ by
@@ -606,6 +596,32 @@ theorem integral_cutoffCurrent_comp_closedBall_eq_sum_integral_discMollification
     (hσ.of_le one_le_two)]
   simp_rw [hρc', integral_mul_const, hρ₁, one_mul, compContinuousLinearMap_apply_vecCons_two]
 
+/-- **Convergence of the disc charges.** Let `σ` be a `C²` disc and `ρ` a smooth weight of
+integral one supported in the closed ball of radius `δ` about `0`. Suppose that eventually along
+`l` the boundary circles of all the translated discs `σ + p`, `‖p‖ ≤ δ`, lie in
+`{χ(|αₖ|²) = 1}`, and that the coefficients of the cutoff currents `Θₖ` converge as distributions
+to `L`. Then the charges `∫_D σ^* Θₖ` converge to the value of `L` on the mollified disc. -/
+private theorem tendsto_integral_cutoffCurrent_comp_closedBall {ι E κ : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] [Fintype κ] {μ : Measure E} [μ.IsAddHaarMeasure] {l : Filter ι}
+    {α : ι → E → ℂ} {b : ι → E → E [⋀^Fin 1]→L[ℝ] ℝ} {σ : ℂ → E} {z₀ : ℂ} {r δ : ℝ}
+    {ρ : E → ℝ} {L : (E → ℝ) → (Fin 2 → E) → ℝ} (e : Module.Basis κ ℝ E) (hr : 0 ≤ r)
+    (hα : ∀ k, ContDiff ℝ 2 (α k)) (hb : ∀ k, ContDiff ℝ 1 (b k)) (hχ : ContDiff ℝ 1 χ)
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) (hσ : ContDiff ℝ 2 σ) (hρ : ContDiff ℝ ∞ ρ)
+    (hρδ : tsupport ρ ⊆ Metric.closedBall 0 δ) (hρ₁ : ∫ p, ρ p ∂μ = 1)
+    (hbd : ∀ᶠ k in l, ∀ p ∈ Metric.closedBall (0 : E) δ, ∀ θ,
+      χ (normSq (α k (σ (circleMap z₀ r θ) + p))) = 1)
+    (hlim : ∀ φ : E → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → ∀ m : Fin 2 → E,
+      Tendsto (fun k ↦ ∫ y, φ y * cutoffCurrent χ (b k) (α k) y m ∂μ) l (𝓝 (L φ m))) :
+    Tendsto (fun k ↦ ∫ z in Metric.closedBall z₀ r,
+        (cutoffCurrent χ (b k) (α k) (σ z)).compContinuousLinearMap (fderiv ℝ σ z) ![1, I]) l
+      (𝓝 (∑ s : Fin 2 → κ, L (discMollification e ρ σ z₀ r s) fun i ↦ e (s i))) :=
+  (tendsto_finsetSum _ fun s _ ↦ hlim _ (contDiff_discMollification hρ (hσ.of_le one_le_two) s)
+    (hasCompactSupport_discMollification ((isCompact_closedBall 0 δ).of_isClosed_subset
+      (isClosed_tsupport ρ) hρδ) hσ.continuous s) _).congr' (hbd.mono fun k hk ↦
+      (integral_cutoffCurrent_comp_closedBall_eq_sum_integral_discMollification_mul e hr (hα k)
+        (hb k) hχ hχ₀ hσ hρ.continuous hρδ hρ₁ hk).symm)
+
 /-- **Stabilization of the disc charges.** Let `(bₖ, αₖ)` be a family of abelian Higgs pairs along
 a filter `l`, with cutoff currents `Θₖ`, and let `σ` be a `C²` disc. Suppose that eventually
 along `l` the boundary circles of all the translated discs `σ + p`, `‖p‖ ≤ δ`, lie in
@@ -626,26 +642,50 @@ theorem exists_int_eventually_integral_cutoffCurrent_comp_closedBall_eq {ι E : 
     ∃ n : ℤ, ∀ᶠ k in l, ∫ z in Metric.closedBall z₀ r,
       (cutoffCurrent χ (b k) (α k) (σ z)).compContinuousLinearMap (fderiv ℝ σ z) ![1, I] =
         2 * π * n := by
-  set e := Module.finBasis ℝ E
   let f : ContDiffBump (0 : E) := ⟨δ / 2, δ, half_pos hδ, half_lt_self hδ⟩
   set c := fun k ↦ ∫ z in Metric.closedBall z₀ r,
     (cutoffCurrent χ (b k) (α k) (σ z)).compContinuousLinearMap (fderiv ℝ σ z) ![1, I]
   -- The charges converge, to the limit of the pairings with the mollified disc.
-  choose L hL using fun s : Fin 2 → Fin (Module.finrank ℝ E) ↦
-    hlim (discMollification e (f.normed μ) σ z₀ r s)
-      (contDiff_discMollification f.contDiff_normed (hσ.of_le one_le_two) s)
-      (hasCompactSupport_discMollification f.hasCompactSupport_normed hσ.continuous s)
-      fun i ↦ e (s i)
-  have hc : Tendsto c l (𝓝 (∑ s, L s)) :=
-    (tendsto_finsetSum _ fun s _ ↦ hL s).congr' (hbd.mono fun k hk ↦
-      (integral_cutoffCurrent_comp_closedBall_eq_sum_integral_discMollification_mul e hr (hα k)
-        (hb k) hχ hχ₀ hσ f.continuous_normed f.tsupport_normed_eq.subset f.integral_normed
-        hk).symm)
+  have hc := tendsto_integral_cutoffCurrent_comp_closedBall
+    (L := fun φ m ↦ limUnder l fun k ↦ ∫ y, φ y * cutoffCurrent χ (b k) (α k) y m ∂μ)
+    (Module.finBasis ℝ E) hr hα hb hχ hχ₀ hσ f.contDiff_normed f.tsupport_normed_eq.subset
+    f.integral_normed hbd fun φ hφ hφc m ↦ tendsto_nhds_limUnder (hlim φ hφ hφc m)
   -- Eventually the charges lie in `2πℤ`.
   have hint : ∀ᶠ k in l, ∃ n : ℤ, c k = 2 * π * n := hbd.mono fun k hk ↦ by
     obtain ⟨n, -, hn⟩ := exists_int_integral_cutoffCurrent_comp_closedBall hr (hα k) (hb k) hχ
       hχ₀ hσ fun θ ↦ by simpa using hk 0 (Metric.mem_closedBall_self hδ.le) θ
     exact ⟨n, hn⟩
   exact hc.exists_eventually_eq_mul_intCast (by positivity) hint
+
+/-- **Vanishing of the disc charges of a vanishing family.** Under the hypotheses of
+`exists_int_eventually_integral_cutoffCurrent_comp_closedBall_eq`, suppose that the coefficients of
+the cutoff currents `Θₖ` tend to `0` as distributions. Then the integer charges of `σ` are
+eventually `0`: `∫_D σ^* Θₖ = 0` eventually along `l`. -/
+theorem eventually_integral_cutoffCurrent_comp_closedBall_eq_zero {ι E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {l : Filter ι}
+    {α : ι → E → ℂ} {b : ι → E → E [⋀^Fin 1]→L[ℝ] ℝ} {σ : ℂ → E} {z₀ : ℂ} {r δ : ℝ}
+    (hr : 0 ≤ r) (hδ : 0 < δ) (hα : ∀ k, ContDiff ℝ 2 (α k)) (hb : ∀ k, ContDiff ℝ 1 (b k))
+    (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hσ : ContDiff ℝ 2 σ)
+    (hbd : ∀ᶠ k in l, ∀ p ∈ Metric.closedBall (0 : E) δ, ∀ θ,
+      χ (normSq (α k (σ (circleMap z₀ r θ) + p))) = 1)
+    (hlim : ∀ φ : E → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → ∀ m : Fin 2 → E,
+      Tendsto (fun k ↦ ∫ y, φ y * cutoffCurrent χ (b k) (α k) y m ∂μ) l (𝓝 0)) :
+    ∀ᶠ k in l, ∫ z in Metric.closedBall z₀ r,
+      (cutoffCurrent χ (b k) (α k) (σ z)).compContinuousLinearMap (fderiv ℝ σ z) ![1, I] = 0 := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact eventually_bot
+  obtain ⟨n, hn⟩ := exists_int_eventually_integral_cutoffCurrent_comp_closedBall_eq (μ := μ) hr hδ
+    hα hb hχ hχ₀ hσ hbd fun φ hφ hφc m ↦ ⟨0, hlim φ hφ hφc m⟩
+  let f : ContDiffBump (0 : E) := ⟨δ / 2, δ, half_pos hδ, half_lt_self hδ⟩
+  -- The charges are pairings with the mollified disc, so they tend to `0`.
+  have hc := tendsto_integral_cutoffCurrent_comp_closedBall (L := 0) (Module.finBasis ℝ E) hr hα
+    hb hχ hχ₀ hσ f.contDiff_normed f.tsupport_normed_eq.subset f.integral_normed hbd hlim
+  simp only [Pi.zero_apply, Finset.sum_const_zero] at hc
+  -- An eventually constant family tending to `0` is eventually `0`.
+  have hn0 : 2 * π * (n : ℝ) = 0 :=
+    tendsto_nhds_unique (tendsto_const_nhds.congr' (hn.mono fun k hk ↦ hk.symm)) hc
+  filter_upwards [hn] with k hk
+  rw [hk, hn0]
 
 end TauCeti.SeibergWitten

@@ -24,30 +24,39 @@ open Matrix
 
 namespace Matrix.GeneralLinearGroup
 
-/-- The Kronecker product of a family of changes of basis over the closed unit ball preserves
-the sup norm of vectors over the ambient ultrametric ring. -/
-theorem norm_kroneckerPi_mulVec_map_unitClosedBall {K I : Type*} [SeminormedCommRing K]
-    [NormOneClass K] [IsUltrametricDist K] [Fintype I] [DecidableEq I]
-    {d : I → Type*} [∀ i, Fintype (d i)]
-    [∀ i, DecidableEq (d i)] (g : ∀ i, GL (d i) (Subring.unitClosedBall K)) (v : (∀ i, d i) → K) :
-    ‖kroneckerPi (fun i ↦ (map (Subring.unitClosedBall K).subtype (g i) : Matrix (d i) (d i) K))
-      *ᵥ v‖ = ‖v‖ := by
+/-- An invertible matrix over the closed unit ball preserves the sup norm of vectors
+when its entries are viewed in the ambient ultrametric ring. -/
+theorem norm_mulVec_map_unitClosedBall {K d : Type*} [SeminormedRing K] [NormOneClass K]
+    [IsUltrametricDist K] [Fintype d] [DecidableEq d] (g : GL d (Subring.unitClosedBall K))
+    (v : d → K) : ‖g.val.map (Subring.unitClosedBall K).subtype *ᵥ v‖ = ‖v‖ := by
   let f := (Subring.unitClosedBall K).subtype
-  let A (g : ∀ i, GL (d i) (Subring.unitClosedBall K)) :=
-    kroneckerPi fun i ↦ (map f (g i) : Matrix (d i) (d i) K)
-  have hcontract (g : ∀ i, GL (d i) (Subring.unitClosedBall K)) (v : (∀ i, d i) → K) :
-      ‖A g *ᵥ v‖ ≤ ‖v‖ := by
-    rw [← one_mul ‖v‖]
-    apply Matrix.norm_mulVec_le_of_norm_le zero_le_one
-    intro j k
-    have heq : A g = (kroneckerPi fun i ↦ (g i).val).map f :=
-      (map_kroneckerPi (fun i ↦ (g i).val) f).symm
-    rw [heq]
-    exact Subring.mem_unitClosedBall.mp ((kroneckerPi fun i ↦ (g i).val) j k).property
-  have hinv : A (fun i ↦ (g i)⁻¹) * A g = 1 := by
-    rw [← kroneckerPi_mul]
-    simp only [← coe_mul, ← map_mul, inv_mul_cancel, map_one, coe_one, kroneckerPi_one]
+  have hcontract (u : GL d (Subring.unitClosedBall K)) (w : d → K) :
+      ‖u.val.map f *ᵥ w‖ ≤ ‖w‖ := by
+    simpa only [one_mul] using (u.val.map f).norm_mulVec_le_of_norm_le zero_le_one
+      (fun i j ↦ Subring.mem_unitClosedBall.mp (u.val i j).property) w
+  have hinv : (g⁻¹).val.map f * g.val.map f = 1 := by
+    rw [← Matrix.map_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one,
+      Matrix.map_one _ (map_zero f) (map_one f)]
   refine le_antisymm (hcontract g v) ?_
-  simpa only [mulVec_mulVec, hinv, one_mulVec] using hcontract (fun i ↦ (g i)⁻¹) (A g *ᵥ v)
+  simpa only [mulVec_mulVec, hinv, one_mulVec] using hcontract g⁻¹ (g.val.map f *ᵥ v)
 
 end Matrix.GeneralLinearGroup
+
+namespace TauCeti
+
+/-- The Kronecker product of a family of invertible matrices over the closed unit ball
+preserves the sup norm of vectors over the ambient ultrametric ring. -/
+theorem norm_kroneckerPi_mulVec_map_unitClosedBall {K I : Type*} [SeminormedCommRing K]
+    [NormOneClass K] [IsUltrametricDist K] [Fintype I] [DecidableEq I]
+    {d : I → Type*} [∀ i, Fintype (d i)] [∀ i, DecidableEq (d i)]
+    (g : ∀ i, GL (d i) (Subring.unitClosedBall K)) (v : (∀ i, d i) → K) :
+    ‖kroneckerPi (fun i ↦ (g i).val.map (Subring.unitClosedBall K).subtype) *ᵥ v‖ = ‖v‖ := by
+  let G : GL (∀ i, d i) (Subring.unitClosedBall K) :=
+    { val := kroneckerPi fun i ↦ (g i).val
+      inv := kroneckerPi fun i ↦ ((g i)⁻¹).val
+      val_inv := by rw [← kroneckerPi_mul]; simp only [Units.mul_inv, kroneckerPi_one]
+      inv_val := by rw [← kroneckerPi_mul]; simp only [Units.inv_mul, kroneckerPi_one] }
+  rw [← map_kroneckerPi]
+  exact G.norm_mulVec_map_unitClosedBall v
+
+end TauCeti

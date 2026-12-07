@@ -117,13 +117,13 @@ theorem IsNConnected.subsingleton_relHomotopyGroup_mappingCylinder {n : ℕ}
   -- The inclusion `ι` of the bottom face, composed with `ψ : X ≃ₜ range (incl f)` and with the
   -- projection `M_f → Y`, is `f`; the outer two maps are homotopy equivalences.
   let ι := ContinuousMap.subtypeVal (range (incl f))
-  have hιψ : (ι.comp (ψ : C(X, range (incl f)))).IsNConnected n :=
+  have hιψ : (ι.comp ψ.toContinuousMap).IsNConnected n :=
     (homotopyEquiv_toFun (f := f) ▸
       (homotopyEquiv f).isWeakHomotopyEquivalence).isNConnected_comp_iff.1
         (by rwa [proj_comp_subtypeVal_comp_inclHomeomorph])
   -- Hence so is `ι = ι ∘ ψ ∘ ψ⁻¹`.
   have hι : ι.IsNConnected n := by
-    have h : (ι.comp (ψ : C(X, range (incl f)))).comp (ψ.symm : C(range (incl f), X)) = ι := by
+    have h : (ι.comp ψ.toContinuousMap).comp ψ.symm.toContinuousMap = ι := by
       ext m
       exact congrArg ι (ψ.apply_symm_apply m)
     rw [← h]
@@ -167,7 +167,7 @@ private theorem exists_comp_homotopic_cwComplex (hf : f.IsWeakHomotopyEquivalenc
     (fun _ hx ↦ absurd hx (notMem_empty _))
   -- Read the compressed map in `X` through the homeomorphism `X ≃ₜ range (incl f)`.
   let ψ := inclHomeomorph f
-  let g' : C(C, X) := (ψ.symm : C(range (incl f), X)).comp
+  let g' : C(C, X) := ψ.symm.toContinuousMap.comp
     ⟨fun c ↦ (⟨g₁ c, hrange (mem_range_self c)⟩ : range (incl f)), g₁.continuous.subtype_mk _⟩
   have hg' : (incl f).comp g' = g₁ := by
     ext c
@@ -210,7 +210,7 @@ private theorem homotopic_of_comp_homotopic_cwComplex (hf : f.IsWeakHomotopyEqui
     ⟨fun q ↦ ⟨(q.2, q.1), q.2.property, mem_univ _⟩, by fun_prop⟩
   have hend (c : C) (t : I) (ht : t ∈ ({0, 1} : Set I)) : Φ' (κ (t, c)) = F (t, c) :=
     (H.fst_eq_snd (Or.inl ⟨c.property, ht⟩)).symm
-  refine ⟨⟨(ψ.symm : C(range (incl f), X)).comp
+  refine ⟨⟨ψ.symm.toContinuousMap.comp
     ((⟨fun p ↦ ⟨Φ' p, hrange (mem_range_self p)⟩, Φ'.continuous.subtype_mk _⟩ :
       C(↥(C ×ˢ (univ : Set I)), range (incl f))).comp κ), fun c ↦ ?_, fun c ↦ ?_⟩⟩
   · refine ψ.symm_apply_eq.2 (Subtype.ext ?_)

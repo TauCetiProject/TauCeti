@@ -12,6 +12,7 @@ public import Mathlib.Topology.DiscreteSubset
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Connected
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
 import TauCeti.Geometry.Symplectic.JHolomorphic.Coincidence
 import TauCeti.Geometry.Symplectic.JHolomorphic.CriticalPoint
@@ -97,6 +98,9 @@ common value; the local factor `φ'` of the coordinate expressions gives the fac
 * `TauCeti.criticalValuePreimage`: the preimage `B = u⁻¹(u(Crit u))` of the critical values.
 
 ## Main results
+
+* `TauCeti.criticalValuePreimage_comp`: composing with a map injective on the image with injective
+  differential, such as an embedding, does not change the preimage of the critical values.
 
 * `TauCeti.eq_of_isPseudoholomorphic_of_eventually_eq`: unique continuation on a connected
   Riemann surface.
@@ -610,6 +614,22 @@ omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [Is
 theorem mem_criticalValuePreimage_iff_of_apply_eq {z ζ : S} (h : u z = u ζ) :
     z ∈ criticalValuePreimage I u ↔ ζ ∈ criticalValuePreimage I u := by
   simp only [criticalValuePreimage, mem_preimage, h]
+
+omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ N] in
+variable {E' H' N' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N'] [ChartedSpace H' N'] in
+/-- **The preimage of the critical values is unchanged by a map injective on the image with
+injective differential**, for instance by an embedding. If `ι` is injective on the image of `u`
+and has injective differential at the points of that image, then `ι ∘ u` has the same critical
+points and the same fibres as `u`, hence the same preimage `B = u⁻¹(u(Crit u))` of its critical
+values. -/
+theorem criticalValuePreimage_comp {ι : N → N'} (hι : InjOn ι (range u))
+    (hι' : ∀ x, Injective (mfderiv I I' ι (u x))) (hu : MDifferentiable 𝓘(ℝ, ℂ) I u) :
+    criticalValuePreimage I' (ι ∘ u) = criticalValuePreimage I u := by
+  ext z
+  simp only [mem_criticalValuePreimage, mfderiv_comp_eq_zero_iff_of_injective (hι' _) (hu _),
+    comp_apply]
+  exact exists_congr fun x ↦ and_congr_right fun _ ↦ hι.eq_iff (mem_range_self x) (mem_range_self z)
 
 omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ N] in
 /-- A map is immersed at the points outside the preimage of its critical values. -/

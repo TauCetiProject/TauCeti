@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.Basis.Flag
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
+import TauCeti.Data.Fintype.Fiber
+import TauCeti.LinearAlgebra.Basis.Triangular
 import TauCeti.LinearAlgebra.Charpoly.Eigenline
 import TauCeti.LinearAlgebra.Charpoly.Triangular
 
@@ -37,6 +39,9 @@ characteristic polynomial of `T` need not split.
 * `LinearMap.exists_basis_apply_sub_smul_mem_flag`: if moreover `k = finrank K E`, the family is
   a basis. Over `ℂ`, every enumeration of the eigenvalues of `T` is thus the diagonal of an upper
   triangular matrix of `T`.
+* `LinearMap.exists_basis_toMatrix_isUpperTriangular`: **Schur triangularization, matrix form.**
+  If the characteristic polynomial of `T` splits, `T` has an upper triangular matrix whose
+  diagonal entries are its roots, counted with multiplicity.
 * `LinearMap.exists_invariant_finrank_eq_roots_charpoly_restrict`: **Schur triangularization,
   invariant form.** Every sub-multiset `s` of the roots of `T.charpoly` is the multiset of roots
   of the characteristic polynomial of the restriction of `T` to an invariant subspace of dimension
@@ -134,6 +139,18 @@ theorem exists_basis_apply_sub_smul_mem_flag (T : E →ₗ[K] E) {n : ℕ} (hn :
   simp only [coe_basisOfLinearIndependentOfCardEqFinrank', Basis.flag,
     Fin.castSucc_lt_castSucc_iff]
   exact hvT j
+
+/-- **Schur triangularization, matrix form.** If the characteristic polynomial of `T` splits, the
+matrix of `T` in some basis is upper triangular, and its diagonal entries are the roots of the
+characteristic polynomial, counted with multiplicity. -/
+theorem exists_basis_toMatrix_isUpperTriangular (T : E →ₗ[K] E) (hT : T.charpoly.Splits) :
+    ∃ b : Basis (Fin (finrank K E)) K E, (toMatrix b b T).IsUpperTriangular ∧
+      Multiset.map (fun j ↦ toMatrix b b T j j) Finset.univ.val = T.charpoly.roots := by
+  obtain ⟨α, hα⟩ := T.charpoly.roots.exists_map_univ_eq (X := Fin (finrank K E))
+    (by rw [Fintype.card_fin, ← hT.natDegree_eq_card_roots, charpoly_natDegree])
+  obtain ⟨b, hb⟩ := T.exists_basis_apply_sub_smul_mem_flag rfl hα.le
+  refine ⟨b, b.linearMap_toMatrix_isUpperTriangular_of_sub_smul_mem_flag hb, ?_⟩
+  simpa only [b.linearMap_toMatrix_apply_self_of_sub_smul_mem_flag hb] using hα
 
 /-- **Schur triangularization, invariant form.** Every sub-multiset `s` of the roots of the
 characteristic polynomial of `T` is the multiset of roots of the characteristic polynomial of the

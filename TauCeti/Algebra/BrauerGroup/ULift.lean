@@ -103,8 +103,8 @@ private theorem ulift_surjective : Function.Surjective (ulift.{u, w} K) := by
     IsSimpleRing.of_ringEquiv (Shrink.algEquiv K B).symm.toRingEquiv inferInstance
   refine ⟨mk (CSA.of K (Shrink.{u} B)), ?_⟩
   rw [ulift_mk]
-  refine mk_eq_mk_of_algEquiv (AlgEquiv.ofRingEquiv
-    (f := ((Algebra.TensorProduct.congr (ULift.algEquiv (R := K) (A := K))
+  refine mk_eq_mk_of_algEquiv (AlgEquiv.ofCommutes
+    (e := ((Algebra.TensorProduct.congr (ULift.algEquiv (R := K) (A := K))
       (Shrink.algEquiv K B)).trans (Algebra.TensorProduct.lid K B)).toRingEquiv) fun c ↦ ?_)
   simp [Algebra.smul_def, IsScalarTower.algebraMap_apply K (ULift.{w} K) B, ULift.ext_iff]
 

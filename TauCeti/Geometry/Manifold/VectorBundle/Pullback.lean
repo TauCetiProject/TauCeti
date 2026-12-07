@@ -8,6 +8,7 @@ module
 import TauCeti.Geometry.Manifold.FiberBundle.Pullback.Map
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Topology.VectorBundle.Trivialization
+import TauCeti.Topology.VectorBundle.Pullback.Hom
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
@@ -332,14 +333,8 @@ theorem Bundle.Pullback.contMDiffAt_hom_section_iff (f : K) {x : X}
   have heq :
       (fun y ↦ ContinuousLinearMap.inCoordinates F ((f : X → B) *ᵖ V)
         G ((f : X → B) *ᵖ W) x y x y (A y)) =ᶠ[nhds x]
-      (fun y ↦ ContinuousLinearMap.inCoordinates F V G W (f x) (f y) (f x) (f y) (A y)) := by
-    filter_upwards [hf.continuousAt.preimage_mem_nhds
-      ((trivializationAt F V (f x)).open_baseSet.mem_nhds
-        (FiberBundle.mem_baseSet_trivializationAt F V (f x))),
-      hf.continuousAt.preimage_mem_nhds
-      ((trivializationAt G W (f x)).open_baseSet.mem_nhds
-        (FiberBundle.mem_baseSet_trivializationAt G W (f x)))] with y hyV hyW
-    exact ContinuousLinearMap.inCoordinates_pullback_of_mem f f x y (A y) hyV hyW
+      (fun y ↦ ContinuousLinearMap.inCoordinates F V G W (f x) (f y) (f x) (f y) (A y)) :=
+    (Bundle.Pullback.eventually_inCoordinates_pullback_eq f x).mono fun y h ↦ h (A y)
   rw [contMDiffAt_hom_bundle, contMDiffAt_hom_bundle]
   exact ⟨fun h ↦ ⟨hf, h.2.congr_of_eventuallyEq heq.symm⟩,
     fun h ↦ ⟨contMDiffAt_id, h.2.congr_of_eventuallyEq heq⟩⟩
@@ -430,8 +425,8 @@ continuous map `(g : C(B', B))`, is a `C^n` vector bundle. Mathlib's instance
 `ContMDiffVectorBundle.pullback` does not apply here, since its base map is `g` itself rather than
 its coercion through `C(B', B)`. -/
 instance ContMDiffVectorBundle.pullbackContinuousMap [ContMDiffVectorBundle n F E IB]
-    (g : C^n⟮IB', B'; IB, B⟯) : ContMDiffVectorBundle n F ((g : C(B', B)) *ᵖ E) IB' :=
-  Bundle.Pullback.contMDiffVectorBundle (f := (g : C(B', B))) g.contMDiff
+    (g : C^n⟮IB', B'; IB, B⟯) : ContMDiffVectorBundle n F (ContinuousMap.ofClass g *ᵖ E) IB' :=
+  Bundle.Pullback.contMDiffVectorBundle (f := ContinuousMap.ofClass g) g.contMDiff
 
 /-- The restriction of a `C^n` vector bundle to an open subset, its pullback along the inclusion,
 is a `C^n` vector bundle. -/

@@ -52,6 +52,7 @@ hold in the degenerate cases only through those conventions.
 * `TauCeti.differentiableAt_heatKernel_uncurry`: joint differentiability in time and space for
   `t > 0`.
 * `TauCeti.hasGradientAt_heatKernel`: the gradient of `K_t` at `x` is `-(2t)⁻¹ K_t(x) x`.
+* `TauCeti.norm_fderiv_heatKernel`: its size, `‖∇K_t(x)‖ = ‖x‖ / (2t) K_t(x)` for `t ≥ 0`.
 * `TauCeti.integral_heatKernel`: `∫ K_t = 1` for `t > 0`.
 * `TauCeti.eLpNorm_heatKernel_le`: an explicit `Lᵠ` bound for `1 ≤ q ≤ ∞`.
 * `TauCeti.memLp_heatKernel`: for `t > 0`, `K_t` belongs to every `Lᵠ`, `0 ≤ q ≤ ∞`.
@@ -190,6 +191,15 @@ theorem hasGradientAt_heatKernel [CompleteSpace E] (t : ℝ) (x : E) :
   ext w
   simp only [id_eq, ContinuousLinearMap.comp_id, smul_apply,
     coe_innerSL_apply, nsmul_eq_mul, Nat.cast_ofNat, smul_eq_mul, map_smul, toDual_apply_apply]
+  ring
+
+/-- **The size of the gradient of the heat kernel.** For `t ≥ 0`,
+`‖∇K_t(x)‖ = ‖x‖ / (2t) K_t(x)`. -/
+theorem norm_fderiv_heatKernel [CompleteSpace E] {t : ℝ} (ht : 0 ≤ t) (x : E) :
+    ‖fderiv ℝ (heatKernel t) x‖ = ‖x‖ / (2 * t) * heatKernel t x := by
+  have hK : 0 ≤ heatKernel t x := by rw [heatKernel_apply]; positivity
+  rw [(hasGradientAt_heatKernel t x).hasFDerivAt.fderiv]
+  simp [norm_smul, abs_of_nonneg hK, abs_of_nonneg ht]
   ring
 
 section Laplacian

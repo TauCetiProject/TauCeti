@@ -100,6 +100,13 @@ theorem cartier_monomial (q r m : ℕ) (hr : r < q) (a : R) :
   simp only [coeff_cartier, coeff_monomial, hn]
   split_ifs <;> simp_all [coeff_monomial]
 
+/-- The modulus-one Cartier operator of index `k` is a left inverse to multiplication
+by `X ^ k`. -/
+@[simp]
+theorem cartier_one_comp_mulLeft_X_pow {R : Type*} [CommSemiring R] (k : ℕ) :
+    cartier R 1 k ∘ₗ LinearMap.mulLeft R (X ^ k : R⟦X⟧) = LinearMap.id :=
+  LinearMap.ext fun a ↦ by ext n; simp [coeff_X_pow_mul']
+
 /-- At nonzero modulus, a Cartier operator sends a polynomial to a polynomial whose degree is at
 most the original degree divided by the modulus. This holds for every index `r`. -/
 theorem exists_cartier_coe_polynomial_eq (q r : ℕ) (hq : q ≠ 0) (P : Polynomial R) :

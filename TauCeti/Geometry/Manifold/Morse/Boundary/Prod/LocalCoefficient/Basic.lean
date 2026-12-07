@@ -57,7 +57,8 @@ in `L` and in `K` to the chains with coefficients in `L ⊠ K` (`TauCeti.twisted
 For `C²` functions `f` and `g`, the external product of chains adds the cohomological degrees of
 the Morse-index grading (`TauCeti.twistedMorseChainProd_mem_twistedMorseGrading`), and the part of
 degree `n` of `c ⊠ d` is the sum over `p` of the external products of the part of `c` of degree `p`
-and the part of `d` of degree `n - p` (`TauCeti.twistedMorseGradingProj_twistedMorseChainProd`).
+and the part of `d` of degree `n - p`
+(`TauCeti.homogeneousComponent_twistedMorseGrading_twistedMorseChainProd`).
 
 On chains, the external product `c ⊠ d` of a chain `c` with coefficients in `L` and a chain `d`
 with coefficients in `K` (`TauCeti.twistedMorseChainProd`) has boundary `∂ c ⊠ d + ε c ⊠ ∂ d`,
@@ -188,22 +189,24 @@ theorem twistedMorseChainProd_mem_twistedMorseGrading [FiniteDimensional ℝ E]
 and a finite set `s` of integers containing the cohomological degree `-ind x` of every critical
 point `x` of `f`, the part of `c ⊠ d` of degree `n` is the sum over the degrees `p ∈ s` of the
 external products of the part of `c` of degree `p` and the part of `d` of degree `n - p`. -/
-theorem twistedMorseGradingProj_twistedMorseChainProd [FiniteDimensional ℝ E]
+theorem homogeneousComponent_twistedMorseGrading_twistedMorseChainProd [FiniteDimensional ℝ E]
     [FiniteDimensional ℝ E'] (hf' : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 f)
     (hg' : ContMDiff 𝓘(ℝ, E') 𝓘(ℝ) 2 g) {s : Finset ℤ}
     (hs : ∀ x : criticalPoints 𝓘(ℝ, E) f, -(manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) ∈ s) (n : ℤ)
     (c : (x : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (x : M)))
     (d : (y : criticalPoints 𝓘(ℝ, E') g) → K.obj (FundamentalGroupoid.mk (y : N))) :
-    DFunLike.coe (twistedMorseGradingProj (E := E × E') (f ∘ Prod.fst + g ∘ Prod.snd)
-        (L.externalTensor K) n) (twistedMorseChainProd f g L K hf hg c d) =
-      ∑ p ∈ s, twistedMorseChainProd f g L K hf hg (twistedMorseGradingProj f L p c)
-        (twistedMorseGradingProj g K (n - p) d) := by
+    DFunLike.coe (homogeneousComponent
+        (twistedMorseGrading (E := E × E') (f ∘ Prod.fst + g ∘ Prod.snd) (L.externalTensor K)) n)
+        (twistedMorseChainProd f g L K hf hg c d) =
+      ∑ p ∈ s, twistedMorseChainProd f g L K hf hg
+        (homogeneousComponent (twistedMorseGrading f L) p c)
+        (homogeneousComponent (twistedMorseGrading g K) (n - p) d) := by
   refine Eq.symm (funext fun P ↦ ?_)
   obtain ⟨⟨a, b⟩, rfl⟩ := (criticalPointsCompFstAddCompSndEquiv f g hf hg).symm.surjective P
-  refine Eq.trans ?_ (twistedMorseGradingProj_apply n _ _).symm
+  refine Eq.trans ?_ (homogeneousComponent_twistedMorseGrading_apply n _ _).symm
   rw [manifoldMorseIndex_criticalPointsCompFstAddCompSndEquiv_symm hf' hg',
     twistedMorseChainProd_apply, Finset.sum_apply]
-  simp only [twistedMorseChainProd_apply, twistedMorseGradingProj_apply]
+  simp only [twistedMorseChainProd_apply, homogeneousComponent_twistedMorseGrading_apply]
   -- Only the degree `p = -ind a` contributes. The sum is taken in the fibre of `L ⊠ K` at
   -- `(a, b)`, which is a tensor product of fibres only up to unfolding, so the summands are named
   -- explicitly and the steps are chained with `Eq.trans`.

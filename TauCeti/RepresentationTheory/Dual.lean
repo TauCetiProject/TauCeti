@@ -380,7 +380,7 @@ noncomputable def dualTprodEquivTrivial (ρ : Representation k G V) :
   .mk (Module.Invertible.linearEquiv k V) fun g ↦
     _root_.TensorProduct.ext' fun f v ↦ by
       simp only [LinearMap.coe_comp, Function.comp_apply, tprod_apply, TensorProduct.map_tmul,
-        LinearEquiv.coe_coe, Module.Invertible.linearEquiv_tmul, dual_apply,
+        LinearEquiv.coe_toLinearMap, Module.Invertible.linearEquiv_tmul, dual_apply,
         Module.Dual.transpose_apply, trivial_apply]
       rw [inv_self_apply]
 

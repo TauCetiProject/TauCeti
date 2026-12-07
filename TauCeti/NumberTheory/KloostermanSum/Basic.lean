@@ -105,6 +105,13 @@ theorem kloostermanSum_def [Fintype Rˣ] (χ : MulChar R R') (ψ : AddChar R R')
   unfold kloostermanSum
   congr!
 
+/-- Shifting the additive character by `u` multiplies both frequencies by `u`. -/
+theorem kloostermanSum_mulShift (χ : MulChar R R') (ψ : AddChar R R') (u a b : R) :
+    kloostermanSum χ (ψ.mulShift u) a b = kloostermanSum χ ψ (u * a) (u * b) := by
+  classical
+  let := Fintype.ofFinite R
+  simp only [kloostermanSum_def, AddChar.mulShift_apply, mul_add, mul_assoc]
+
 /-- **Symmetry.** The substitution `x ↦ x⁻¹` gives `K(χ⁻¹; b, a) = K(χ; a, b)`. -/
 theorem kloostermanSum_inv_comm (χ : MulChar R R') (ψ : AddChar R R') (a b : R) :
     kloostermanSum χ⁻¹ ψ b a = kloostermanSum χ ψ a b := by

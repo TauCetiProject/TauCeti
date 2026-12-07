@@ -102,10 +102,10 @@ theorem smul_complexDz_add_smul_complexDzBar_eq_smul_complexDz_iff (z a b c : �
     -- Testing on 1 and I separates the two coordinate coefficients.
     have h1 := congrArg (fun η ↦ η (fun _ ↦ (NormedSpace.fromTangentSpace z).symm 1)) h
     have hi := congrArg (fun η ↦ η (fun _ ↦ (NormedSpace.fromTangentSpace z).symm I)) h
-    simp only [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+    simp only [_root_.add_apply, _root_.smul_apply,
       complexDz_apply, complexDzBar_apply, ContinuousLinearEquiv.apply_symm_apply,
       smul_eq_mul, map_one, mul_one] at h1
-    simp only [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+    simp only [_root_.add_apply, _root_.smul_apply,
       complexDz_apply, complexDzBar_apply, ContinuousLinearEquiv.apply_symm_apply,
       smul_eq_mul, conj_I, mul_neg] at hi
     have h := hi.trans (congrArg (fun c : ℂ ↦ c * I) h1).symm
@@ -242,8 +242,8 @@ theorem mpullback_complexDz (f : ℂ → ℂ) (z : ℂ) :
   ext v
   simp only [mpullback_apply, SmoothForm.complexDz_apply, mfderiv_eq_fderiv,
     ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    ContinuousLinearEquiv.apply_symm_apply, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.smul_apply, SmoothForm.complexDzBar_apply, smul_eq_mul]
+    ContinuousLinearEquiv.apply_symm_apply, _root_.add_apply,
+    _root_.smul_apply, SmoothForm.complexDzBar_apply, smul_eq_mul]
   simpa only [smul_eq_mul, mul_comm] using
     fderiv_apply_eq_smul_wirtingerDeriv_add_smul_conjWirtingerDeriv
       (f := f) z (NormedSpace.fromTangentSpace z (v 0))
@@ -254,8 +254,8 @@ theorem mpullback_complexDz_apply (f : ℂ → ℂ) (z : ℂ)
     mpullback 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f SmoothForm.complexDz.val z v =
       wirtingerDeriv f z 1 * NormedSpace.fromTangentSpace z (v 0) +
         conjWirtingerDeriv f z 1 * conj (NormedSpace.fromTangentSpace z (v 0)) := by
-  simp only [mpullback_complexDz, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.smul_apply, SmoothForm.complexDz_apply,
+  simp only [mpullback_complexDz, _root_.add_apply,
+    _root_.smul_apply, SmoothForm.complexDz_apply,
     SmoothForm.complexDzBar_apply, smul_eq_mul]
 
 /-- Pullback of `dbar z` is the conjugate of the pullback of `dz`, including its coefficients. -/
@@ -268,8 +268,8 @@ theorem mpullback_complexDzBar (f : ℂ → ℂ) (z : ℂ) :
   ext v
   simp only [RoughForm.mapCoeff_apply, ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply,
     mpullback_complexDz_apply,
-    map_add, map_mul, starRingEnd_self_apply, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.smul_apply, SmoothForm.complexDz_apply,
+    map_add, map_mul, starRingEnd_self_apply, _root_.add_apply,
+    _root_.smul_apply, SmoothForm.complexDz_apply,
     SmoothForm.complexDzBar_apply, smul_eq_mul]
   rw [add_comm]
 
@@ -279,8 +279,8 @@ theorem mpullback_complexDzBar_apply (f : ℂ → ℂ) (z : ℂ)
     mpullback 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f SmoothForm.complexDzBar.val z v =
       conj (conjWirtingerDeriv f z 1) * NormedSpace.fromTangentSpace z (v 0) +
         conj (wirtingerDeriv f z 1) * conj (NormedSpace.fromTangentSpace z (v 0)) := by
-  simp only [mpullback_complexDzBar, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.smul_apply, SmoothForm.complexDz_apply,
+  simp only [mpullback_complexDzBar, _root_.add_apply,
+    _root_.smul_apply, SmoothForm.complexDz_apply,
     SmoothForm.complexDzBar_apply, smul_eq_mul]
 
 /-- The pullback of `dz` is of type `(1,0)` at a point exactly when the conjugate Wirtinger

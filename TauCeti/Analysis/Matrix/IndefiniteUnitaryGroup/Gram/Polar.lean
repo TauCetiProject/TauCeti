@@ -19,7 +19,7 @@ import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.SkewAdjoint
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
-import TauCeti.LinearAlgebra.Prod
+import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.LinearAlgebra.Matrix.Determinant.Involution
 
 /-!

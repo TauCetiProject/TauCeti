@@ -204,9 +204,9 @@ theorem inner_taperedFourierVec (N L : ℕ) (x y : ℝ) :
           (N : ℝ) * fejerKernel N ((x - y : ℝ) : UnitAddCircle)) /
           (L : ℝ) : ℝ) : ℂ) := by
   have hchar : ∀ n : ℤ, (Real.fourierChar ((n : ℝ) * (x - y)) : ℂ) =
-      fourier (T := (1 : ℝ)) n ((x - y : ℝ) : UnitAddCircle) := by
+      AddCircle.fourier (T := (1 : ℝ)) n ((x - y : ℝ) : UnitAddCircle) := by
     intro n
-    rw [Real.fourierChar_apply, fourier_coe_apply]
+    rw [Real.fourierChar_apply, AddCircle.fourier_coe_apply]
     congr 1; push_cast; ring
   rw [inner_taperedFourierVec_eq_sum_taperWeight,
     ← Finset.sum_Icc_neg_eq_sum_fin (N + L) fun n ↦
@@ -214,12 +214,12 @@ theorem inner_taperedFourierVec (N L : ℕ) (x y : ℝ) :
   simp_rw [hchar]
   calc
     ∑ n ∈ Finset.Icc (-((N + L : ℕ) : ℤ)) (N + L : ℕ),
-        (taperWeight N L n : ℂ) * fourier (T := (1 : ℝ)) n ((x - y : ℝ) : UnitAddCircle)
+        (taperWeight N L n : ℂ) * AddCircle.fourier (T := (1 : ℝ)) n ((x - y : ℝ) : UnitAddCircle)
         = (∑ n ∈ Finset.Icc (-((N + L : ℕ) : ℤ)) (N + L : ℕ),
             (((max (0 : ℝ) (((N + L : ℕ) : ℝ) - |(n : ℝ)|) : ℝ) : ℂ) *
-              fourier (T := (1 : ℝ)) n ((x - y : ℝ) : UnitAddCircle) -
+              AddCircle.fourier (T := (1 : ℝ)) n ((x - y : ℝ) : UnitAddCircle) -
             ((max (0 : ℝ) ((N : ℝ) - |(n : ℝ)|) : ℝ) : ℂ) *
-              fourier (T := (1 : ℝ)) n ((x - y : ℝ) : UnitAddCircle))) / (L : ℂ) := by
+              AddCircle.fourier (T := (1 : ℝ)) n ((x - y : ℝ) : UnitAddCircle))) / (L : ℂ) := by
           rw [Finset.sum_div]
           refine Finset.sum_congr rfl fun n _ ↦ ?_
           simp only [taperWeight_def, Complex.ofReal_div, Complex.ofReal_sub,
@@ -550,5 +550,19 @@ theorem sum_norm_sum_fourierChar_sq_le {ι : Type*} (s : Finset ι) (M : ℤ) (H
     simp [hb j]
   simpa only [hsum_fourier, hsum_norm_sq] using
     s.sum_norm_sum_Ico_fourierChar_sq_le M H b x hδ hsep
+
+/-- The additive large sieve for a coefficient set contained in an interval of `H`
+consecutive integers. Only coefficients on that set contribute to the energy. -/
+theorem sum_norm_sum_fourierChar_sq_le_of_subset_Ico {ι : Type*} (P : Finset ι)
+    {S : Finset ℤ} {M : ℤ} {H : ℕ} (hS : S ⊆ Ico M (M + H))
+    (a : ℤ → ℂ) (x : ι → ℝ) {δ : ℝ} (hδ : 0 < δ)
+    (hsep : ∀ i ∈ P, ∀ j ∈ P, i ≠ j → δ ≤ ‖((x i - x j : ℝ) : UnitAddCircle)‖) :
+    ∑ i ∈ P, ‖∑ n ∈ S, a n * (Real.fourierChar ((n : ℝ) * x i) : ℂ)‖ ^ 2 ≤
+      ((H : ℝ) + 2 / δ) * ∑ n ∈ S, ‖a n‖ ^ 2 := by
+  have hsum (i : ι) := sum_indicator_subset_of_eq_zero a
+    (fun n z ↦ z * (Real.fourierChar ((n : ℝ) * x i) : ℂ)) hS (fun _ ↦ zero_mul _)
+  have henergy := sum_indicator_subset_of_eq_zero a (fun _ z ↦ ‖z‖ ^ 2) hS (fun _ ↦ by simp)
+  simpa only [hsum, henergy] using
+    P.sum_norm_sum_Ico_fourierChar_sq_le M H ((S : Set ℤ).indicator a) x hδ hsep
 
 end Finset

@@ -317,7 +317,7 @@ theorem normalModelConnection_apply (ξ η : ℂ → EuclideanSpace ℝ (Fin 4))
     normalModelConnection e ξ η y (fun _ ↦ v) =
       η (normalCoord e y) 0 * ⟪e 0, v⟫ - η (normalCoord e y) 1 * ⟪e 1, v⟫ +
         ξ (normalCoord e y) 0 * ⟪e 2, v⟫ + ξ (normalCoord e y) 1 * ⟪e 3, v⟫ := by
-  simp only [normalModelConnection, ContinuousAlternatingMap.add_apply, normalConnection_apply,
+  simp only [normalModelConnection, add_apply, normalConnection_apply,
     pairedConnection_apply, normalCoord_re, normalCoord_im]
   ring
 

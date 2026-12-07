@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction
+public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
 -- The translation action `g • (x : G ⧸ S)` occurs in the statements about which summands vanish.
 public import Mathlib.GroupTheory.GroupAction.Quotient
 -- `Subgroup.mk_mulEquiv_out_bijective` gives the finite index in the statement of
@@ -572,6 +572,22 @@ theorem indTerm_eq_of_mk_eq (f : S → k) (hf : f ∈ ClassFunction k S) (g x y 
 end Function
 
 namespace Subgroup
+
+/-- Class-function induction can be summed over right cosets by taking inverse representatives. -/
+theorem sum_rightCosets_indTerm_eq_indClassFun (S : Subgroup G) [S.FiniteIndex]
+    [Fintype (Quotient (QuotientGroup.rightRel S))] {f : S → k}
+    (hf : f ∈ ClassFunction k S) (g : G) :
+    (∑ q : Quotient (QuotientGroup.rightRel S), Function.indTerm f g q.out⁻¹) =
+      S.indClassFun f g := by
+  classical
+  let := Fintype.ofFinite (G ⧸ S)
+  rw [indClassFun_apply]
+  apply Fintype.sum_equiv (QuotientGroup.quotientRightRelEquivQuotientLeftRel S)
+  intro q
+  rw [← Function.indTerm_apply]
+  exact Function.indTerm_eq_of_mk_eq _ hf _ _ _
+    ((QuotientGroup.quotientRightRelEquivQuotientLeftRel_apply q).symm.trans
+      (Quotient.out_eq' _).symm)
 
 /-- **The induced function of a class function is a class function.** -/
 theorem indClassFun_mem_classFunction (S : Subgroup G) [S.FiniteIndex] {f : S → k}

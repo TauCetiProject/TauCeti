@@ -24,6 +24,8 @@ size `n`, once without replacement (`sampleWithoutReplacement`) and once with re
 
 The running example is `n = 3`, `m = 2`, with population indices `Fin 3 = {0, 1, 2}`:
 
+* The observed Boolean labels `(false, false, true)` have excess `2/9` and both total variation
+  distances `4/9`, by the formulas for one pair of equal labels.
 * The one-pair population `update id 1 0 : Fin 3 → Fin 3` takes the value `0` twice. The word
   `(0, 0)` is produced by two embeddings and four index maps, the word `(0, 2)` by two of each.
   Sampling without replacement gives `(0, 0)` and `(0, 2)` mass `1/3` each; sampling with
@@ -176,10 +178,47 @@ size `3` twice without and with replacement is `4/9`, twice the excess. -/
 theorem etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_update_id_fin_three :
     etvDist (sampleWithoutReplacement (ι := Fin 2) (Measure.dirac (update id (1 : Fin 3) 0)))
       (sampleWithReplacement (ι := Fin 2) (Measure.dirac (update id (1 : Fin 3) 0))) = 4 / 9 := by
-  rw [etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_update_id_eq (by decide)
-    (by simp)]
+  rw [etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_eq_of_one_pair
+    (a := (0 : Fin 3)) (b := 1) (by decide) (by decide) (by unfold Set.InjOn; decide) (by simp)]
   norm_num [Nat.descFactorial, ENNReal.ofReal_div_of_pos]
   rw [← mul_div_assoc, ENNReal.div_eq_div_iff] <;> norm_num
+
+private theorem injOn_decide_eq_two_fin_three :
+    Set.InjOn (fun i : Fin 3 ↦ decide (i = 2)) {1}ᶜ := by
+  intro i hi j hj hij
+  fin_cases i <;> fin_cases j <;> simp_all
+
+/-- With two draws from `(false, false, true)`, the largest forward event excess is `2/9`. -/
+theorem iSup_sampleWithoutReplacement_sub_sampleWithReplacement_dirac_decide_eq_two_fin_three :
+    let x := fun i : Fin 3 ↦ decide (i = 2)
+    (⨆ (A : Set (Fin 2 → Bool)) (_ : MeasurableSet A),
+      sampleWithoutReplacement (Measure.dirac x) A -
+        sampleWithReplacement (Measure.dirac x) A) = 2 / 9 := by
+  intro x
+  rw [iSup_sampleWithoutReplacement_sub_sampleWithReplacement_dirac_eq_of_one_pair
+    (a := 0) (b := 1) (by decide) (by decide) injOn_decide_eq_two_fin_three (by decide)]
+  norm_num [Nat.descFactorial, ENNReal.ofReal_div_of_pos]
+
+/-- With two draws from `(false, false, true)`, the extended total variation distance is `4/9`. -/
+theorem etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_decide_eq_two_fin_three :
+    let x := fun i : Fin 3 ↦ decide (i = 2)
+    etvDist (sampleWithoutReplacement (ι := Fin 2) (Measure.dirac x))
+      (sampleWithReplacement (ι := Fin 2) (Measure.dirac x)) = 4 / 9 := by
+  intro x
+  rw [etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_eq_of_one_pair
+    (a := 0) (b := 1) (by decide) (by decide) injOn_decide_eq_two_fin_three (by decide)]
+  norm_num [Nat.descFactorial, ENNReal.ofReal_div_of_pos]
+  rw [← mul_div_assoc, ENNReal.div_eq_div_iff] <;> norm_num
+
+/-- With two draws from `(false, false, true)`, the real total variation distance is `4/9`. -/
+theorem tvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_decide_eq_two_fin_three :
+    let x := fun i : Fin 3 ↦ decide (i = 2)
+    tvDist (sampleWithoutReplacement (ι := Fin 2) (Measure.dirac x))
+      (sampleWithReplacement (ι := Fin 2) (Measure.dirac x)) = 4 / 9 := by
+  intro x
+  rw [tvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_eq_of_one_pair
+    (a := 0) (b := 1) (by decide) (by decide) injOn_decide_eq_two_fin_three (by decide)]
+  norm_num [Nat.descFactorial]
 
 /-- **The one-pair excess for `n = m = 4`.** Here `p = 24/256 = 3/32`, `t = 1`, and the largest
 event excess of sampling the one-pair population `update id 1 0` without replacement over sampling
@@ -198,8 +237,8 @@ theorem etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_update_id_f
     etvDist (sampleWithoutReplacement (ι := Fin 4) (Measure.dirac (update id (1 : Fin 4) 0)))
       (sampleWithReplacement (ι := Fin 4) (Measure.dirac (update id (1 : Fin 4) 0))) =
       13 / 8 := by
-  rw [etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_update_id_eq (by decide)
-    (by simp)]
+  rw [etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_eq_of_one_pair
+    (a := (0 : Fin 4)) (b := 1) (by decide) (by decide) (by unfold Set.InjOn; decide) (by simp)]
   norm_num [Nat.descFactorial, ENNReal.ofReal_div_of_pos]
   rw [← mul_div_assoc, ENNReal.div_eq_div_iff] <;> norm_num
 
@@ -253,7 +292,7 @@ private theorem one_sub_descFactorial_div_pow_fin_three_fin_two :
       (Fintype.card (Fin 3) : ℝ≥0∞) ^ Fintype.card (Fin 2) = 1 / 3 := by
   -- Subtraction in `ℝ≥0∞` is truncated, so reduce to the sum `1 = 6/9 + 3/9`.
   have h : (1 : ℝ≥0∞) / 3 = 3 / 9 := by rw [ENNReal.div_eq_div_iff] <;> norm_num
-  refine ENNReal.sub_eq_of_eq_add_rev (by simp [ENNReal.div_eq_top]) ?_
+  refine ENNReal.sub_eq_of_eq_add_rev (by simp [ENNReal.div_eq_top_iff]) ?_
   norm_num only [Fintype.card_fin, Nat.descFactorial]
   rw [h, ENNReal.div_add_div_same]
   norm_num [ENNReal.div_self]
@@ -264,7 +303,7 @@ private theorem one_sub_descFactorial_div_pow_fin_four_fin_four :
       (Fintype.card (Fin 4) : ℝ≥0∞) ^ Fintype.card (Fin 4) = 29 / 32 := by
   -- Subtraction in `ℝ≥0∞` is truncated, so reduce to the sum `1 = 24/256 + 232/256`.
   have h : (29 : ℝ≥0∞) / 32 = 232 / 256 := by rw [ENNReal.div_eq_div_iff] <;> norm_num
-  refine ENNReal.sub_eq_of_eq_add_rev (by simp [ENNReal.div_eq_top]) ?_
+  refine ENNReal.sub_eq_of_eq_add_rev (by simp [ENNReal.div_eq_top_iff]) ?_
   norm_num only [Fintype.card_fin, Nat.descFactorial]
   rw [h, ENNReal.div_add_div_same]
   norm_num [ENNReal.div_self]

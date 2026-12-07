@@ -178,6 +178,34 @@ theorem TerminalCut.IsAdmissible.not_reachableWithout_of_cut_subset {A B S : Fin
       by_contra hw
       exact he (hF e hv hw)) hb
 
+/-- Every finite arrow separator gives an admissible original source side whose unit cut capacity
+is at most the size of the separator. -/
+theorem exists_isAdmissible_arrowSum_one_le_card_of_separator
+    [Fintype V] [DecidableEq V] [∀ x y, Fintype (Q x y)] {A B : Finset V}
+    (F : Finset (Σ x y, Q x y))
+    (hF : ∀ a ∈ A, ∀ b ∈ B, ¬ReachableWithout (F : Set (Σ x y, Q x y)) a b) :
+    ∃ R : Finset V, TerminalCut.IsAdmissible A B R ∧
+      arrowSum (1 : Assignment Q ℤ) R Rᶜ ≤ (#F : ℤ) := by
+  classical
+  let R : Finset V := {v | ∃ a ∈ A, ReachableWithout (F : Set (Σ x y, Q x y)) a v}
+  have hR : TerminalCut.IsAdmissible A B R := TerminalCut.isAdmissible_iff.2 ⟨
+    fun a ha ↦ by
+      simp only [R, mem_filter, mem_univ, true_and]
+      exact ⟨a, ha, ReachableWithout.refl _ _⟩,
+    disjoint_left.2 fun b hb hbB ↦ by
+      obtain ⟨a, ha, hab⟩ := by simpa [R] using hb
+      exact hF a ha b hbB hab⟩
+  refine ⟨R, hR, ?_⟩
+  rw [arrowSum_one, Nat.cast_le]
+  apply card_le_card
+  intro e he
+  simp only [mem_filter, mem_univ, true_and, mem_compl] at he
+  obtain ⟨a, ha, hae⟩ := by simpa [R] using he.1
+  by_contra heF
+  apply he.2
+  simp only [R, mem_filter, mem_univ, true_and]
+  exact ⟨a, ha, hae.tail e.2.2 heF⟩
+
 /-! ### Arrow-disjoint paths between vertex sets -/
 
 /-- An integer `A`–`B` flow carrying at most one unit on every arrow carries as many directed paths

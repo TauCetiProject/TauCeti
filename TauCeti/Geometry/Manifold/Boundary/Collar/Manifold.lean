@@ -61,14 +61,10 @@ half-space charted-space instance. A consumer can install the result locally wit
 theorem isManifold_collarChartedSpace [IsManifold (𝓡∂ (n + 1)) k M] :
     @IsManifold ℝ _ _ _ _ _ _ ((𝓡 n).prod (𝓡∂ 1)) k M _
       (collarChartedSpace n M) := by
-  -- The inverse collar identification, as a `C^k` diffeomorphism onto the product model charted
-  -- over itself.
-  let Φ : EuclideanHalfSpace (n + 1) ≃ₘ^k⟮𝓡∂ (n + 1), (𝓡 n).prod (𝓡∂ 1)⟯
-      ModelProd (EuclideanSpace ℝ (Fin n)) (EuclideanHalfSpace 1) :=
-    { toEquiv := (EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm.toEquiv
-      contMDiff_toFun := EuclideanHalfSpace.contMDiff_collarDiffeomorph_symm_modelProd n
-      contMDiff_invFun := EuclideanHalfSpace.contMDiff_collarDiffeomorph_modelProd n }
   rw [collarChartedSpace_eq_chartedSpaceComp]
-  exact Φ.isManifold_chartedSpaceComp M
+  have h := (EuclideanHalfSpace.collarModelDiffeomorph n k).symm.isManifold_chartedSpaceComp M
+  rwa [(EuclideanHalfSpace.collarModelDiffeomorph n k).symm_toHomeomorph,
+    EuclideanHalfSpace.toHomeomorph_collarModelDiffeomorph,
+    ← (EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm_toHomeomorph] at h
 
 end TauCeti

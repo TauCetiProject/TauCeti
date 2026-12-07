@@ -14,7 +14,9 @@ Powers of an ideal sheaf on a scheme decrease, as for ideals
 (`AlgebraicGeometry.Scheme.IdealSheafData.pow_le_self`,
 `AlgebraicGeometry.Scheme.IdealSheafData.pow_le_pow_right`), so the ideal sheaf of the closed
 immersion `V(I ^ n) ⟶ X` lies in `I` for `n ≠ 0`
-(`AlgebraicGeometry.Scheme.IdealSheafData.ker_subschemeι_pow_le`). A nonzero power of an ideal
+(`AlgebraicGeometry.Scheme.IdealSheafData.ker_subschemeι_pow_le`). If `J ^ n ≤ I`, every
+`m`-th power of a section of `J` with `m ≥ n` is a section of `I`
+(`AlgebraicGeometry.Scheme.IdealSheafData.pow_mem_ideal_of_pow_le`). A nonzero power of an ideal
 sheaf has the same radical (`AlgebraicGeometry.Scheme.IdealSheafData.radical_pow`).
 -/
 
@@ -31,6 +33,14 @@ theorem pow_le_self {n : ℕ} (hn : n ≠ 0) : I ^ n ≤ I :=
 /-- Powers of an ideal sheaf decrease, as for ideals (`Ideal.pow_le_pow_right`). -/
 theorem pow_le_pow_right {m n : ℕ} (h : m ≤ n) : I ^ n ≤ I ^ m :=
   pow_le_pow_of_le_one bot_le ((le_top : I ≤ ⊤).trans_eq one_eq_top.symm) h
+
+/-- If `J ^ n ≤ I`, then `a ^ m` is a section of `I` for every `m ≥ n`, every affine open `U` and
+every section `a` of `J` over `U`, as for ideals (`Ideal.pow_mem_pow`,
+`Ideal.pow_le_pow_right`). -/
+theorem pow_mem_ideal_of_pow_le {I J : X.IdealSheafData} {m n : ℕ} (hn : J ^ n ≤ I) (hnm : n ≤ m)
+    (U : X.affineOpens) {a : Γ(X, U)} (ha : a ∈ J.ideal U) : a ^ m ∈ I.ideal U :=
+  -- `(J ^ n).ideal U` is `J.ideal U ^ n` by definition (`ideal_pow`).
+  hn U (Ideal.pow_le_pow_right hnm (Ideal.pow_mem_pow ha m))
 
 /-- The ideal sheaf of the closed immersion `V(I ^ n) ⟶ X`, for `n ≠ 0`, is contained in `I`, so
 closed immersions with ideal sheaf `I` lift along it. -/

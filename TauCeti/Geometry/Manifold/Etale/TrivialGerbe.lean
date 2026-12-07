@@ -190,8 +190,8 @@ noncomputable def effectiveQuotientArrowDiffeomorph (I : ModelWithCorners 𝕜 E
   letI := EffectiveQuotient.chartedSpaceArrows (H := H) (isLocalHomeomorph_source K N)
   { toEquiv := (effectiveQuotientArrowHomeomorph K N).toEquiv
     contMDiff_toFun :=
-      ContMDiff.of_comp_isLocalDiffeomorph UnitGroupoid.isLocalDiffeomorph_source
-        (effectiveQuotientArrowHomeomorph K N).continuous <| by
+      (UnitGroupoid.isLocalDiffeomorph_source.comp_contMDiff_iff
+        (effectiveQuotientArrowHomeomorph K N).continuous).1 <| by
           simpa [Function.comp_def, Prefunctor.mapTotal_left] using
             (effectiveQuotientObjectDiffeomorph K N I n).contMDiff.comp
               (EffectiveQuotient.contMDiff_source (isLocalHomeomorph_source K N))

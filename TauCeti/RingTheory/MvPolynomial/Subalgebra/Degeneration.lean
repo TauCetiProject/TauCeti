@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.UnitFiber
 public import TauCeti.RingTheory.MvPolynomial.Subalgebra.Symbol
-import TauCeti.RingTheory.TensorProduct.BaseChangeEval
+import TauCeti.RingTheory.TensorProduct.BaseChange.Eval
 
 /-!
 # Fibres of the subalgebra weight Rees algebra

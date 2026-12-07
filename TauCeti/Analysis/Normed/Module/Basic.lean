@@ -21,6 +21,8 @@ import TauCeti.Algebra.Module.Basic
 This file collects elementary facts about scalar actions on seminormed additive groups and real
 normed spaces:
 
+* `LinearMap.eq_zero_of_norm_apply_le`: a linear map with globally bounded values over a
+  nontrivially normed field is zero.
 * `TauCeti.isOpen_exists_mem_norm_sum_lt`: existence of a small finite linear combination
   with coefficients in a fixed set is an open condition on a family of vectors.
 * `RingHomIsometric.intCastRingHom`: in a seminormed ring in which `ℤ` acts isometrically and
@@ -43,6 +45,8 @@ normed spaces:
   `a`.
 * `TauCeti.norm_inv_sqrt_smul_sq`: scaling a vector by `(√a)⁻¹`, `a ≥ 0`, divides its squared
   norm by `a`.
+* `TauCeti.norm_inv_smul_le_of_le_mul_norm_smul`: for `t ≠ 0`, a bound
+  `‖v‖ ≤ C * ‖t • e‖` implies `‖t⁻¹ • v‖ ≤ C * ‖e‖`.
 * `TauCeti.norm_sum_choose_smul_le`: a binomially weighted sum `∑ j ≤ r, (r choose j) • w j` of
   vectors of norm at most `c` has norm at most `2 ^ r * c`.
 * `TauCeti.norm_neg_one_pow_smul`: the sign `(-1) ^ n` does not change norms.
@@ -51,6 +55,8 @@ normed spaces:
 * `TauCeti.norm_sq_add_norm_sq_ne_zero`: a nonzero pair `p` has `‖p.1‖² + ‖p.2‖² ≠ 0`.
 * `TauCeti.norm_smul_add_smul_sq_le`: the Cauchy–Schwarz bound
   `‖a • v + b • w‖² ≤ (a² + b²) (‖v‖² + ‖w‖²)` for real scalars.
+* `TauCeti.norm_one_sub_smul_add_smul_le`: closed balls are convex, so `‖(1 - s) • x + s • y‖ ≤ C`
+  when `‖x‖ ≤ C`, `‖y‖ ≤ C` and `s ∈ [0, 1]`.
 * `TauCeti.mul_norm_le_two_mul_norm_of_norm_sub_smul_le`: a vector within `K * a ^ 2` of the real
   multiple `a • v`, with `|a| * (2 * K) ≤ ‖v‖`, still has norm at least half of `|a| * ‖v‖`.
 * `TauCeti.norm_smul_le_mul_norm_of_support_subset`: a multiplier bounded by `K` on a set
@@ -75,6 +81,8 @@ normed spaces:
 * `TauCeti.norm_le_norm_inv_two_smul_add_add_norm_inv_two_smul_sub`: splitting `x` into the
   midpoint `2⁻¹ • (x + y)` and the half difference `2⁻¹ • (x - y)` bounds `‖x‖` by the sum of
   their norms, for instance `‖F‖ ≤ ‖F⁺‖ + ‖F⁻‖` for the self-dual and anti-self-dual parts.
+* `TauCeti.exists_nsmul_eq_and_norm_eq_div`: on a real normed space every `x` is `n • y` with
+  `‖y‖ = ‖x‖ / n`, for `n ≠ 0`.
 * `TauCeti.nonneg_of_forall_norm_eq_abs_le`: a bound on the absolute values of a real function on
   a sphere of nonnegative radius in a nontrivial real normed space is nonnegative.
 * `IsOpen.diam_pos`: a nonempty bounded open set in a nontrivial real normed space has positive
@@ -118,6 +126,16 @@ instance RingHomIsometric.intCastRingHom {R : Type*} [SeminormedRing R]
   norm_map {n} := by simp [norm_intCast_eq_abs_mul_norm_one, Int.norm_eq_abs]
 
 namespace TauCeti
+
+/-- Dividing an increment bound by a nonzero step cancels the scale of the direction. -/
+theorem norm_inv_smul_le_of_le_mul_norm_smul {𝕜 E F : Type*} [NormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {v : F} {e : E} {t : 𝕜} {C : ℝ} (ht : t ≠ 0) (h : ‖v‖ ≤ C * ‖t • e‖) :
+    ‖t⁻¹ • v‖ ≤ C * ‖e‖ := by
+  calc
+    _ = ‖t‖⁻¹ * ‖v‖ := by rw [norm_smul, norm_inv]
+    _ ≤ ‖t‖⁻¹ * (C * ‖t • e‖) := mul_le_mul_of_nonneg_left h (by positivity)
+    _ = _ := by rw [norm_smul]; field_simp
 
 /-- Having a small linear combination with coefficients in any fixed set is an open condition
 on a family of vectors, with a fixed finite set of indices. -/
@@ -286,6 +304,19 @@ theorem norm_smul_add_smul_sq_le {E : Type*} [SeminormedAddCommGroup E] [NormedS
     nlinarith [sq_nonneg (|a| * ‖w‖ - |b| * ‖v‖), sq_abs a, sq_abs b]
   exact (pow_le_pow_left₀ (norm_nonneg _) h 2).trans hab
 
+/-- **Closed balls in a real normed space are convex.** If `‖x‖ ≤ C` and `‖y‖ ≤ C`, then every
+point `(1 - s) • x + s • y`, `s ∈ [0, 1]`, of the segment between them has norm at most `C`.
+This is the convexity of the closed ball (`convex_closedBall`) in elementary form; applied in a
+space of operators, it bounds the operator norm along a segment of operators. -/
+theorem norm_one_sub_smul_add_smul_le {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {x y : E} {C : ℝ} (hx : ‖x‖ ≤ C) (hy : ‖y‖ ≤ C) {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
+    ‖(1 - s) • x + s • y‖ ≤ C :=
+  calc ‖(1 - s) • x + s • y‖ ≤ (1 - s) * C + s * C :=
+        norm_add_le_of_le ((norm_smul_of_nonneg (sub_nonneg.2 hs.2) x).trans_le
+          (mul_le_mul_of_nonneg_left hx (sub_nonneg.2 hs.2)))
+          ((norm_smul_of_nonneg hs.1 y).trans_le (mul_le_mul_of_nonneg_left hy hs.1))
+    _ = C := by ring
+
 /-- **A quadratic error cannot swallow the linear term.** If `z` lies within `K * a ^ 2` of the
 real multiple `a • v`, and `a` is small enough that `|a| * (2 * K) ≤ ‖v‖`, then `z` still inherits
 half of the length `|a| * ‖v‖` of that multiple. -/
@@ -409,6 +440,13 @@ theorem norm_sub_div_smul_le_of_norm_smul_sub_smul_le {V : Type*} [SeminormedAdd
   rw [← mul_assoc, inv_mul_cancel₀ hJ.ne', one_mul] at hh
   exact hh.trans (mul_le_mul_of_nonneg_right hD hS)
 
+/-- On a real normed space every `x` is `n` times `n⁻¹ • x`, a point of norm `‖x‖ / n`, for
+`n ≠ 0`. -/
+theorem exists_nsmul_eq_and_norm_eq_div {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    (x : E) {n : ℕ} (hn : n ≠ 0) : ∃ y : E, n • y = x ∧ ‖y‖ = ‖x‖ / n :=
+  ⟨(n : ℝ)⁻¹ • x, by simp [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, hn],
+    by simp [norm_smul, div_eq_inv_mul]⟩
+
 end TauCeti
 
 /-- A nonempty bounded open set in a nontrivial real normed space has positive diameter. -/
@@ -466,6 +504,20 @@ theorem LipschitzWith.smul_const {α 𝕜 E : Type*} [PseudoEMetricSpace α] [Se
   exact hc.comp hf
 
 namespace LinearMap
+
+/-- A linear map over a nontrivially normed field with uniformly bounded values is zero.
+The domain needs no topology. -/
+theorem eq_zero_of_norm_apply_le {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommMonoid E] [Module 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (L : E →ₗ[𝕜] F) {C : ℝ} (h : ∀ x, ‖L x‖ ≤ C) : L = 0 := by
+  ext x
+  rw [LinearMap.zero_apply]
+  by_contra hn
+  have hp : 0 < ‖L x‖ := norm_pos_iff.mpr hn
+  obtain ⟨a, ha⟩ := NormedField.exists_lt_norm 𝕜 (C / ‖L x‖)
+  have hax := h (a • x)
+  rw [map_smul, norm_smul] at hax
+  exact (not_lt_of_ge hax) ((div_lt_iff₀ hp).mp ha)
 
 /-- The value of a semilinear map `L : (ι → R) →ₛₗ[σ] F` on a finite product at a vector `v` is
 bounded by `∑ j, ‖σ (v j)‖ * ‖L (Pi.single j 1)‖`, its values at the coordinate vectors weighted

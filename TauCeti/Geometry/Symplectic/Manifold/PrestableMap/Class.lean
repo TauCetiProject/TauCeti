@@ -129,7 +129,7 @@ theorem normalizationClass_comp_diffeomorph {ι' : Type} {C' : ι' → Type}
     [∀ j, TopologicalSpace (C' j)] [∀ j, T2Space (C' j)] [∀ j, ChartedSpace ℂ (C' j)]
     [∀ j, IsManifold 𝓘(ℂ, ℂ) 1 (C' j)] [Finite ι'] [∀ j, CompactSpace (C' j)] {k : ℕ∞ω}
     [NeZero k] (Φ : (Σ i, C i) ≃ₘ^k⟮𝓘(ℂ, ℂ), 𝓘(ℂ, ℂ)⟯ Σ j, C' j) (u : C((Σ j, C' j), X)) :
-    normalizationClass (u.comp (Φ.toHomeomorph : C((Σ i, C i), Σ j, C' j))) =
+    normalizationClass (u.comp Φ.toHomeomorph.toContinuousMap) =
       normalizationClass u :=
   Φ.mapFundamentalClass_complexHomologicalOrientation_comp u
 
@@ -147,9 +147,7 @@ homology vanishes. -/
 @[simp]
 theorem normalizationClass_const (x : X) :
     normalizationClass (ContinuousMap.const (Σ i, C i) x) = 0 := by
-  rw [normalizationClass_def, HomologicalOrientation.mapFundamentalClass_def,
-    singularHomologyFunctor_map_const_eq_zero _ x two_ne_zero]
-  exact LinearMap.zero_apply _
+  rw [normalizationClass_def, HomologicalOrientation.mapFundamentalClass_const _ _ two_ne_zero]
 
 /-- **Maps from curves with simply connected components have spherical classes.** If every
 component `C i` is simply connected, as a compact Riemann surface of genus zero is, then the class

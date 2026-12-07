@@ -42,6 +42,17 @@ theorem log_truncationMap {k l : ℕ} (h : k ≤ l) (a : BCHGroup (d.truncatedLi
     log (truncationMap d ℒ h a) = d.truncationMap ℒ h (log a) :=
   log_map _ _
 
+/-- The kernel of a BCH transition is the subgroup of exponentials of the kernel of the Lie
+transition. -/
+theorem ker_truncationMap {k l : ℕ} (h : k ≤ l) :
+    (truncationMap d ℒ h).ker = ((d.truncationMap ℒ h).ker : LieSubalgebra ℚ _).bchSubgroup :=
+  ker_map _
+
+/-- BCH transitions are surjective. -/
+theorem truncationMap_surjective {k l : ℕ} (h : k ≤ l) :
+    Function.Surjective (truncationMap d ℒ h) :=
+  map_surjective (d.truncationMap_surjective ℒ h)
+
 /-- The BCH transition at equal orders is the identity. -/
 @[simp]
 theorem truncationMap_refl (k : ℕ) :

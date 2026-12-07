@@ -55,7 +55,7 @@ def ofInjective (ρ : N →ₗ[R] N ⊗[R] C) (i : N →ₗ[R] M)
       simpa only [LinearMap.rTensor_def, TensorProduct.map_id] using
         TensorProduct.map_map_assoc i (LinearMap.id : C →ₗ[R] C)
           (LinearMap.id : C →ₗ[R] C) z
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     rw [hassoc, hmap, hρn, coassoc_apply, hcomul, hρn]
   lTensor_counit_comp_coact := by
     ext n

@@ -105,6 +105,13 @@ theorem apply_form_self (x : V) : σ (H.form x x) = ε • H.form x x := by
   conv_rhs => rw [H.form_swap x x]
   rw [smul_smul, Int.units_mul_self, one_smul]
 
+/-- The value of a signed hermitian form on two scaled vectors:
+`h(c x, d y) = σ c * (d * h(x, y))`. -/
+theorem form_smul_smul (c d : K) (x y : V) :
+    H.form (c • x) (d • y) = σ c * (d * H.form x y) := by
+  simp only [map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul, RingHom.id_apply]
+  ring
+
 /-- A signed hermitian form separates on the right as well. -/
 theorem separatingRight : H.form.SeparatingRight := fun w hw ↦
   H.separatingLeft w fun v ↦ H.isRefl _ _ (hw v)
@@ -142,6 +149,14 @@ def diagonal {n : Type*} [Fintype n] [DecidableEq n] (a : n → K) (ha : ∀ i, 
       simpa [Matrix.toLinearMapₛₗ₂'_diagonal_apply, Pi.single_apply] using hx (Pi.single j 1)
     have := (mul_right_mem_nonZeroDivisors_eq_zero_iff (ha₀ j)).1 hj
     exact (map_eq_zero_iff _ (RingHomInvPair.toRingEquiv σ σ).injective).1 this
+
+/-- The form of `⟨a₁, …, aₙ⟩` is the sesquilinear form of the diagonal matrix
+`diag (a₁, …, aₙ)`. -/
+theorem diagonal_form {n : Type*} [Fintype n] [DecidableEq n] (a : n → K)
+    (ha : ∀ i, σ (a i) = ε • a i) (ha₀ : ∀ i, a i ∈ nonZeroDivisors K) :
+    (diagonal σ ε a ha ha₀).form =
+      Matrix.toLinearMapₛₗ₂' K σ (RingHom.id K) (Matrix.diagonal a) := by
+  rw [diagonal]
 
 /-- The form of `⟨a₁, …, aₙ⟩` is `∑ σ (x i) * a i * y i`. -/
 @[simp]
@@ -386,7 +401,8 @@ theorem signedHermitianHomAdjoint_standard_toLin' [RingHomInvPair σ σ] {m n : 
         (SignedHermitianSpace.standard σ m) (Matrix.toLin' A) =
       Matrix.toLin' (A.map σ).transpose := by
   refine signedHermitianHomAdjoint_unique _ _ fun v w ↦ ?_
-  simp only [SignedHermitianSpace.standard_form_apply, Matrix.toLin'_apply, Matrix.mulVec,
+  simp only [SignedHermitianSpace.standard_form_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply,
+    Matrix.mulVec,
     dotProduct, map_sum, map_mul, Matrix.transpose_apply, Matrix.map_apply, Finset.sum_mul,
     Finset.mul_sum]
   rw [Finset.sum_comm]

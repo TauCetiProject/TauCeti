@@ -105,11 +105,11 @@ coefficient of frequency `|n| ≥ 2` vanishes. -/
 private theorem integral_norm_sq_le_and_eq_iff_of_fourierCoeffOn_zero (hab : a < b)
     {g g' : ℝ → ℂ} (hg : AbsolutelyContinuousOnInterval g a b)
     (hgg' : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt g (g' t) t) (hgab : g a = g b)
-    (hg' : MemLp g' 2 (volume.restrict (Ioc a b))) (h0 : fourierCoeffOn hab g 0 = 0) :
+    (hg' : MemLp g' 2 (volume.restrict (Ioc a b))) (h0 : AddCircle.fourierCoeffOn hab g 0 = 0) :
     (∫ x in a..b, ‖g x‖ ^ 2 ≤ ((b - a) / (2 * π)) ^ 2 * ∫ x in a..b, ‖g' x‖ ^ 2) ∧
     (∫ x in a..b, ‖g x‖ ^ 2 = ((b - a) / (2 * π)) ^ 2 * ∫ x in a..b, ‖g' x‖ ^ 2 ↔
-      ∀ n : ℤ, n ≠ 1 → n ≠ -1 → fourierCoeffOn hab g n = 0) := by
-  set c := fourierCoeffOn hab g
+      ∀ n : ℤ, n ≠ 1 → n ≠ -1 → AddCircle.fourierCoeffOn hab g n = 0) := by
+  set c := AddCircle.fourierCoeffOn hab g
   set K := ((b - a) / (2 * π)) ^ 2
   have hinv : 0 < (b - a)⁻¹ := inv_pos.2 (sub_pos.2 hab)
   have hgc : ContinuousOn g (Icc a b) := by
@@ -118,7 +118,7 @@ private theorem integral_norm_sq_le_and_eq_iff_of_fourierCoeffOn_zero (hab : a <
     hgc.memLp_restrict_of_subset_isCompact isCompact_Icc measurableSet_Ioc Ioc_subset_Icc_self 2
   -- Parseval for `g` and for `g'`, both normalized by `(b - a)⁻¹`.
   have hP : HasSum (fun n : ℤ => ‖c n‖ ^ 2) ((b - a)⁻¹ * ∫ x in a..b, ‖g x‖ ^ 2) := by
-    simpa only [smul_eq_mul] using hasSum_sq_fourierCoeffOn hab hgL2
+    simpa only [smul_eq_mul] using AddCircle.hasSum_sq_fourierCoeffOn hab hgL2
   have hE : HasSum (fun n : ℤ => K * ((2 * π * (n : ℝ) / (b - a)) ^ 2 * ‖c n‖ ^ 2))
       ((b - a)⁻¹ * (K * ∫ x in a..b, ‖g' x‖ ^ 2)) := by
     convert (hasSum_sq_frequency_mul_sq_fourierCoeffOn hab hg hgg' hgab hg').mul_left K using 1
@@ -130,16 +130,16 @@ private theorem integral_norm_sq_le_and_eq_iff_of_fourierCoeffOn_zero (hab : a <
   let _ : Fact (0 < b - a) := ⟨sub_pos.2 hab⟩
   obtain ⟨G, hGc⟩ := exists_Lp_fourierCoeff_eq_fourierCoeffOn hab hgL2
   have hGnorm : (∫ t, ‖G t‖ ^ 2 ∂AddCircle.haarAddCircle) = (b - a)⁻¹ * ∫ x in a..b, ‖g x‖ ^ 2 :=
-    calc (∫ t, ‖G t‖ ^ 2 ∂AddCircle.haarAddCircle) = ∑' n : ℤ, ‖fourierCoeff G n‖ ^ 2 :=
-          (tsum_sq_fourierCoeff G).symm
+    calc (∫ t, ‖G t‖ ^ 2 ∂AddCircle.haarAddCircle) = ∑' n : ℤ, ‖AddCircle.fourierCoeff G n‖ ^ 2 :=
+          (AddCircle.tsum_sq_fourierCoeff G).symm
       _ = ∑' n : ℤ, ‖c n‖ ^ 2 := tsum_congr fun n => by rw [hGc]
       _ = (b - a)⁻¹ * ∫ x in a..b, ‖g x‖ ^ 2 := hP.tsum_eq
-  have hGenergy : HasSum (fun n : ℤ => (n : ℝ) ^ 2 * ‖fourierCoeff G n‖ ^ 2)
+  have hGenergy : HasSum (fun n : ℤ => (n : ℝ) ^ 2 * ‖AddCircle.fourierCoeff G n‖ ^ 2)
       ((b - a)⁻¹ * (K * ∫ x in a..b, ‖g' x‖ ^ 2)) := by
     convert hE using 1
     funext n
     rw [hGc, ← mul_assoc, hK]
-  have hGzero : fourierCoeff G 0 = 0 := by rw [hGc]; exact h0
+  have hGzero : AddCircle.fourierCoeff G 0 = 0 := by rw [hGc]; exact h0
   have hle' : (b - a)⁻¹ * ∫ x in a..b, ‖g x‖ ^ 2 ≤
       (b - a)⁻¹ * (K * ∫ x in a..b, ‖g' x‖ ^ 2) := by
     rw [← hGnorm, ← hGenergy.tsum_eq]
@@ -186,10 +186,10 @@ private theorem integral_norm_sub_average_sq_le_and_eq_iff_complex (hab : a < b)
     exact (ht hmem).sub_const m
   have hgab : g a = g b := by simp only [g, hfab]
   -- The zeroth coefficient of `g` is its mean, which vanishes.
-  have h0 : fourierCoeffOn hab g 0 = 0 := by
+  have h0 : AddCircle.fourierCoeffOn hab g 0 = 0 := by
     have hfi : IntervalIntegrable f volume a b := hf.continuousOn.intervalIntegrable
     have hba' : (b : ℂ) - a ≠ 0 := by exact_mod_cast (sub_pos.2 hab).ne'
-    simp [fourierCoeffOn_eq_integral, g, m, interval_average_eq,
+    simp [AddCircle.fourierCoeffOn_eq_integral, g, m, interval_average_eq,
       intervalIntegral.integral_sub hfi intervalIntegrable_const, hba']
   obtain ⟨hle, heq⟩ :=
     integral_norm_sq_le_and_eq_iff_of_fourierCoeffOn_zero hab hg hgg' hgab hf' h0
@@ -200,7 +200,7 @@ private theorem integral_norm_sub_average_sq_le_and_eq_iff_complex (hab : a < b)
   have h : g =ᵐ[volume.restrict (Ioc a b)] fun t => Real.cos (2 * π * t / (b - a)) • u +
       Real.sin (2 * π * t / (b - a)) • v :=
     ae_restrict_of_forall_mem measurableSet_Ioc fun t ht => huv t (Ioc_subset_Icc_self ht)
-  rw [congrFun (fourierCoeffOn_congr_ae hab h) n]
+  rw [congrFun (AddCircle.fourierCoeffOn_congr_ae hab h) n]
   exact fourierCoeffOn_cos_smul_add_sin_smul hab u v hn₁ hn₂
 
 end Complex

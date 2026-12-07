@@ -161,6 +161,12 @@ theorem restrict_comp {U V W : AffinoidSubdomain K A} (hUV : U ≤ V) (hVW : V �
   apply W.isAffinoidSubdomainMap.algHom_ext U.isAffinoidAlgebra
   simp [AlgHom.comp_assoc]
 
+/-- Restricting twice is restricting once, element-wise. -/
+@[simp]
+theorem restrict_restrict {U V W : AffinoidSubdomain K A} (hUV : U ≤ V) (hVW : V ≤ W)
+    (f : W.sections) : restrict hUV (restrict hVW f) = restrict (hUV.trans hVW) f := by
+  rw [← AlgHom.comp_apply, restrict_comp]
+
 /-- Restriction carries the extension `J 𝒪(V)` of an ideal `J` of `A` into `J 𝒪(U)`. -/
 theorem restrict_mem_map {U V : AffinoidSubdomain K A} (h : U ≤ V) {J : Ideal A}
     {f : V.sections} (hf : f ∈ J.map V.toSections) : restrict h f ∈ J.map U.toSections := by

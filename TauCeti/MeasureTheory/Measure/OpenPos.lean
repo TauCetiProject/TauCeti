@@ -38,6 +38,8 @@ set whose closure contains the point, for any measure positive on nonempty open 
 
 * `IsOpen.subset_closure_of_ae_le`: an open set lies in the closure of any set containing it a.e.
 * `IsOpen.closure_eq_of_ae_eq`: a.e. equal open sets have equal closures.
+* `TauCeti.Icc_subset_closure_of_ae_restrict_Ioo`: a set containing almost every point of `(a, b)`
+  is dense in `[a, b]`.
 * `IsOpen.neBot_nhdsWithin_inf_ae`: the essential limit filter `𝓝[s] x ⊓ ae μ` at a point of the
   closure of an open set `s` is nontrivial.
 * `IsOpen.ext_closure_of_ae_eq`: a continuous function on the closure of an open set is determined
@@ -173,6 +175,16 @@ theorem IsOpen.eqOn_diag_of_forall_ae_eq {X Y : Type*} [PseudoMetricSpace X] [Me
     (hay.symm.trans hax) ⟨hy.1, hy.2, Metric.mem_ball_self (hρ y hy.1)⟩
 
 namespace TauCeti
+
+/-- A set containing almost every point of a nonempty open interval `(a, b)` is dense in `[a, b]`,
+for a measure positive on nonempty open sets. -/
+theorem Icc_subset_closure_of_ae_restrict_Ioo {α : Type*} [TopologicalSpace α] [LinearOrder α]
+    [OrderTopology α] [DenselyOrdered α] [MeasurableSpace α] [OpensMeasurableSpace α]
+    {μ : Measure α} [μ.IsOpenPosMeasure] {a b : α} {S : Set α} (hab : a < b)
+    (hS : ∀ᵐ t ∂μ.restrict (Ioo a b), t ∈ S) : Icc a b ⊆ closure S := by
+  rw [← closure_Ioo hab.ne]
+  exact closure_minimal (isOpen_Ioo.subset_closure_of_ae_le
+    ((ae_restrict_iff' isOpen_Ioo.measurableSet).1 hS)) isClosed_closure
 
 /-- Regular open sets are determined by their almost-everywhere classes for a measure positive
 on nonempty open sets. Regular openness is expressed by `interior (closure s) = s`; ordinary
