@@ -449,6 +449,8 @@ theorem ClassicalSymbol.exists_integral_apply_quantizeSchwartzValue_comp_eq
   set Φ : ιL × ιR → (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W') := fun k ↦
     (((ContinuousLinearMap.compL ℂ V' V W').flip (bR k.2)).comp
       (ContinuousLinearMap.compL ℂ V W W' (bL k.1))).restrictScalars ℝ with hΦ
+  have hΦapp (k : ιL × ιR) (T : V →L[ℂ] W) : Φ k T = bL k.1 ∘L T ∘L bR k.2 := by
+    simp [hΦ, ContinuousLinearMap.comp_assoc]
   -- Expanding `L` and `R` in the bases, `L ∘ T ∘ R = ∑ᵢⱼ Lⁱ Rʲ eᵢ ∘ T ∘ fⱼ`: this is
   -- `LinearMap.sum_repr_mul_repr_mul` for the real bilinear map `(L, R) ↦ L ∘ T ∘ R`.
   have hexp (L₀ : W →L[ℂ] W') (T : V →L[ℂ] W) (R₀ : V' →L[ℂ] V) :
@@ -458,8 +460,8 @@ theorem ClassicalSymbol.exists_integral_apply_quantizeSchwartzValue_comp_eq
         (fun _ _ _ ↦ ContinuousLinearMap.smul_comp ..)
         (fun _ _ _ ↦ by simp [ContinuousLinearMap.comp_add])
         (fun _ _ _ ↦ by simp [ContinuousLinearMap.comp_smul]))
-    simpa [Finsupp.sum_fintype, Fintype.sum_prod_type, smul_smul, hΦ,
-      ContinuousLinearMap.comp_assoc] using h
+    simp_rw [hΦapp]
+    simpa [Finsupp.sum_fintype, Fintype.sum_prod_type, smul_smul] using h
   -- The weights `Lⁱ(x, p) Rʲ(z, p) g(x, z, p)` of the amplitudes of `eᵢ ∘ a ∘ fⱼ`.
   set g' : ιL × ιR → (CoordinateSpace n × CoordinateSpace n) × P → ℝ := fun k w ↦
     (bL.repr (L (w.1.1, w.2)) k.1 * bR.repr (R (w.1.2, w.2)) k.2) * g w with hg'_def
@@ -530,7 +532,7 @@ theorem ClassicalSymbol.exists_integral_apply_quantizeSchwartzValue_comp_eq
     rcases eq_or_ne (g ((x, z), ι y)) 0 with h | h
     · simp [hg'_def, h]
     simp [hg'_def, hw j (ι y) z (.inr ⟨(x, z), ⟨((x, z), ι y), subset_tsupport _ h, rfl⟩, rfl⟩),
-      hΦ, hΦL, smul_smul, ContinuousLinearMap.map_smul_of_tower, mul_assoc, mul_comm (g _)]
+      hΦapp, hΦL, smul_smul, ContinuousLinearMap.map_smul_of_tower, mul_assoc, mul_comm (g _)]
   simp only [key]
   refine ⟨integrable_finsetSum _ fun k _ ↦ (hbop k u x).1, ?_⟩
   rw [integral_finsetSum _ fun k _ ↦ (hbop k u x).1, toSymbol_sum,
