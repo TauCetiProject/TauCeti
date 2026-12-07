@@ -91,13 +91,9 @@ theorem bijective_map_quotientMk [IsAdicComplete (I ⊔ J) R] :
   have key : ⇑(Perfection.map p g) =
       ⇑((Perfection.quotientRingEquiv p hle).trans (Perfection.mapEquiv p e).symm) :=
     funext fun z ↦ by
-      rw [RingEquiv.trans_apply, (Perfection.mapEquiv p e).eq_symm_apply]
-      refine Perfection.ext fun n ↦ ?_
-      obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (Perfection.coeff _ p n z)
-      simp only [Perfection.coeff_mapEquiv, Perfection.coeff_map,
-        Perfection.coeff_quotientRingEquiv, ← hx, g, e, Ideal.quotientMap_mk,
-        Ideal.Quotient.factor_mk]
-      exact DoubleQuot.quotQuotEquivQuotSup_quotQuotMk J I x
+      rw [RingEquiv.trans_apply, (Perfection.mapEquiv p e).eq_symm_apply,
+        Perfection.mapEquiv_quotQuotEquivQuotSup_map_quotientMap]
+      exact Perfection.ext fun n ↦ by simp
   have hg : Function.Bijective (Perfection.map p g) := key ▸ RingEquiv.bijective _
   have hmap : ⇑(map (P := Q.map (Ideal.Quotient.mk J)) (Ideal.Quotient.mk J)
       Ideal.le_comap_map : T →+* T') =

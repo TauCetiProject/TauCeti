@@ -98,10 +98,7 @@ theorem coeff_twistedTeichmullerEquiv (a : S) (n : ℕ) :
   -- Both systems have the reduced coordinates `p ^ (m * f)`-th roots of `a`.
   have ht : twistedTeichmullerEquiv p f Q a = t :=
     ext_mk_coeff fun m ↦ (quotientSpanXAlgEquiv S S).injective <| by
-      simp only [twistedTeichmullerEquiv, t, RingEquiv.symm_mk, AlgEquiv.toEquiv_eq_coe,
-        AlgEquiv.symm_toEquiv_eq_symm, RingEquiv.coe_trans, RingEquiv.coe_mk, EquivLike.coe_coe,
-        Function.comp_apply, quotientSpanXAlgEquiv_symm_apply, mk_coeff_equivOfPerfectRing_symm,
-        hroot, quotientSpanXAlgEquiv_mk, constantCoeff_C, constantCoeff_twistedTeichmuller]
+      simp [twistedTeichmullerEquiv, t, hroot, constantCoeff_twistedTeichmuller]
   rw [ht]
 
 /-- The zeroth coordinate of the image of `a` under the `Q`-Teichmüller identification is the

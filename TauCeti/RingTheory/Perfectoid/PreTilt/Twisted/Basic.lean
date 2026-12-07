@@ -232,9 +232,8 @@ noncomputable def equivOfPerfectRing : T ≃+* R ⧸ I :=
 
 @[simp]
 theorem equivOfPerfectRing_apply (x : T) : equivOfPerfectRing x = res (x.coeff 0) := by
-  have h := (PerfectionMap.id p (R ⧸ I)).comp_symm_equiv (equivPerfection x)
-  rw [RingHom.id_apply] at h
-  rw [equivOfPerfectRing, RingEquiv.trans_apply, h, ← coeff_equivPerfection x 0, zero_mul]
+  simpa [equivOfPerfectRing] using ((PerfectionMap.id p (R ⧸ I)).comp_symm_equiv _).trans
+    (by simpa using coeff_equivPerfection x 0)
 
 /-- The inverse identification lifts the inverse Frobenius iterates of a residue class: the
 `n`-th coordinate reduces to its `p ^ (n * f)`-th root. -/
@@ -242,9 +241,7 @@ theorem equivOfPerfectRing_apply (x : T) : equivOfPerfectRing x = res (x.coeff 0
 theorem mk_coeff_equivOfPerfectRing_symm (a : R ⧸ I) (n : ℕ) :
     res ((equivOfPerfectRing.symm a : T).coeff n) =
       (iterateFrobeniusEquiv (R ⧸ I) p (n * f)).symm a := by
-  rw [equivOfPerfectRing, RingEquiv.symm_trans_apply, RingEquiv.symm_symm,
-    mk_coeff_equivPerfection_symm, PerfectionMap.equiv_apply, Perfection.coeff_lift_apply,
-    RingHom.id_apply]
+  simp [equivOfPerfectRing, PerfectionMap.equiv_apply, Perfection.coeff_lift_apply]
 
 end PerfectRing
 
