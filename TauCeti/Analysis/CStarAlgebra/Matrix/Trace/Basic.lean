@@ -565,20 +565,14 @@ theorem normalizedTrace_map_eq_mul [DecidableEq m] {F : Type*}
   classical
   -- transport `f` to plain matrices, where its trace is a multiple of the trace
   let g : Matrix m m ℂ →ₙₐ[ℂ] Matrix n n ℂ :=
-    (ofMatrixStarAlgEquiv (n := n) (A := ℂ)).symm.toAlgEquiv.toAlgHom.toNonUnitalAlgHom.comp
-      ((f : CStarMatrix m m ℂ →ₙₐ[ℂ] CStarMatrix n n ℂ).comp
-        (ofMatrixStarAlgEquiv (n := m) (A := ℂ)).toAlgEquiv.toAlgHom.toNonUnitalAlgHom)
+    { toFun y := (ofMatrixStarAlgEquiv (A := ℂ)).symm (f (ofMatrixStarAlgEquiv y))
+      map_smul' c y := by simp
+      map_zero' := by simp
+      map_add' y z := by simp
+      map_mul' y z := by simp }
   have hgf (y : CStarMatrix m m ℂ) : g (ofMatrix.symm y) = ofMatrix.symm (f y) := by
     apply (ofMatrixStarAlgEquiv (n := n) (A := ℂ)).injective
-    -- unfold `g` and cancel `ofMatrixStarAlgEquiv` against `ofMatrix.symm`
-    simp only [g, AlgHom.toNonUnitalAlgHom_eq_coe, NonUnitalAlgHom.coe_comp,
-      AlgHom.coe_toNonUnitalAlgHom, AlgEquiv.coe_toAlgHom, AlgEquiv.coe_mk,
-      StarAlgEquiv.toStarRingEquiv_symm, StarRingEquiv.toRingEquiv_symm, RingEquiv.toEquiv_eq_coe,
-      RingEquiv.coe_toEquiv_symm, RingEquiv.coe_coe_toEquiv_symm, EquivLike.coe_coe,
-      StarRingEquiv.coe_toRingEquiv, StarAlgEquiv.coe_toStarRingEquiv,
-      ← ofMatrix_eq_ofMatrixStarAlgEquiv, Function.comp_apply, Equiv.apply_symm_apply,
-      RingEquiv.apply_symm_apply]
-    exact congrFun (NonUnitalAlgHom.coe_coe f) y
+    simp [g, ← ofMatrix_eq_ofMatrixStarAlgEquiv]
   have hg (y : CStarMatrix m m ℂ) : (ofMatrix.symm (f y)).trace =
       Matrix.homMultiplicity g * (ofMatrix.symm y).trace := by
     rw [← hgf]
