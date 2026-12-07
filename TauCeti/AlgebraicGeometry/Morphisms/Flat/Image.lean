@@ -9,7 +9,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.Flat.TorsionFree
-public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 import TauCeti.RingTheory.Localization.PrincipalIdealRing
