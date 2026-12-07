@@ -28,9 +28,18 @@ In every chart it acts on the chart data by multiplication by `i` in the model f
 the atlas: the change of atlas `TauCeti.zeroOneChangeAtlas`, the identity on the underlying forms,
 commutes with it (`TauCeti.zeroOneChangeAtlas_almostComplexStructure`).
 
+The scalar action of a complex number `c` is `η ↦ re c • η + im c • (i • η)`
+(`TauCeti.zeroOneSobolevSections.complexSMulL`), an isomorphism for `c ≠ 0`
+(`TauCeti.zeroOneSobolevSections.complexSMulEquiv`); it multiplies representing one-forms by `c`
+(`TauCeti.zeroOneSobolevSections.represents_complexSMulL`). The pullback of a `(0,1)`-form along a
+holomorphic map with constant derivative `a`, such as a dilation of tori, is `conj a` times its
+precomposition.
+
 ## Main definitions
 
 * `TauCeti.zeroOneSobolevSections.almostComplexStructure`: multiplication by `i` on Sobolev
+  `(0,1)`-forms.
+* `TauCeti.zeroOneSobolevSections.complexSMulL`: multiplication by a complex number on Sobolev
   `(0,1)`-forms.
 
 ## Main results
@@ -171,6 +180,71 @@ theorem zeroOneOfExponentLEL_complexStructureL {q : ℝ≥0∞} [Fact (1 ≤ q)]
     chartValueL_complexStructureL_ae (zeroOneOfExponentLEL A μ k hpq w) i] with y h₁ h₂
   rw [coe_zeroOneOfExponentLEL, SectionChartData.coeFn_chartValueL_ofExponentLEL, h₁, h₂,
     coe_zeroOneOfExponentLEL, SectionChartData.coeFn_chartValueL_ofExponentLEL]
+
+/-! ### Multiplication by a complex number -/
+
+variable (A μ p k) in
+/-- **Multiplication by a complex number** `c` on the Sobolev `(0,1)`-forms with values in `V`,
+`η ↦ c • η = re c • η + im c • (i • η)`, the scalar action of the complex structure
+`TauCeti.zeroOneSobolevSections.almostComplexStructure`. If `θ` represents `η`, then `c • θ`
+represents `c • η` (`TauCeti.zeroOneSobolevSections.represents_complexSMulL`). -/
+def complexSMulL (c : ℂ) :
+    zeroOneSobolevSections A μ p k →L[ℝ] zeroOneSobolevSections A μ p k :=
+  c.re • ContinuousLinearMap.id ℝ _ + c.im • complexStructureL A μ p k
+
+theorem complexSMulL_apply (c : ℂ) (w : zeroOneSobolevSections A μ p k) :
+    complexSMulL A μ p k c w = c.re • w + c.im • complexStructureL A μ p k w :=
+  (rfl)
+
+/-- **The complex multiple of a representative.** If the one-form `θ` represents the Sobolev
+`(0,1)`-form `w`, then `c • θ` represents `c • w`. -/
+theorem represents_complexSMulL (c : ℂ) {w : zeroOneSobolevSections A μ p k}
+    {θ : ∀ x, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+    (hθ : (w : SobolevSection A.tangentHom μ p k).Represents θ) :
+    (complexSMulL A μ p k c w : SobolevSection A.tangentHom μ p k).Represents (c • θ) := by
+  have hJ : ((complexStructureL A μ p k w : zeroOneSobolevSections A μ p k) :
+      SobolevSection A.tangentHom μ p k).Represents (Complex.I • θ) :=
+    fun i ↦ chartValueL_complexStructureL_ae_coord (hθ i)
+  have h := (hθ.smul c.re).add (hJ.smul c.im)
+  rw [complexSMulL_apply, Submodule.coe_add, Submodule.coe_smul, Submodule.coe_smul]
+  convert h using 1
+  funext x
+  ext v
+  conv_lhs => rw [← Complex.re_add_im c]
+  simp
+
+/-- Multiplication by a complex number commutes with multiplication by `i`. -/
+theorem complexSMulL_complexStructureL (c : ℂ) (w : zeroOneSobolevSections A μ p k) :
+    complexSMulL A μ p k c (complexStructureL A μ p k w) =
+      complexStructureL A μ p k (complexSMulL A μ p k c w) := by
+  simp only [complexSMulL_apply, map_add, map_smul]
+
+/-- Multiplication by `1` is the identity. -/
+@[simp]
+theorem complexSMulL_one : complexSMulL A μ p k 1 = ContinuousLinearMap.id ℝ _ := by
+  ext1 w
+  simp [complexSMulL_apply]
+
+/-- Multiplications by complex numbers compose as their product. -/
+theorem complexSMulL_complexSMulL (c d : ℂ) (w : zeroOneSobolevSections A μ p k) :
+    complexSMulL A μ p k c (complexSMulL A μ p k d w) = complexSMulL A μ p k (c * d) w := by
+  simp only [complexSMulL_apply, map_add, map_smul, complexStructureL_complexStructureL,
+    Complex.mul_re, Complex.mul_im]
+  module
+
+variable (A μ p k) in
+/-- **Multiplication by a nonzero complex number** as an isomorphism of the Sobolev
+`(0,1)`-forms, with inverse the multiplication by `c⁻¹`. -/
+def complexSMulEquiv {c : ℂ} (hc : c ≠ 0) :
+    zeroOneSobolevSections A μ p k ≃L[ℝ] zeroOneSobolevSections A μ p k :=
+  .ofContinuousLinearMap (complexSMulL A μ p k c) (complexSMulL A μ p k c⁻¹)
+    (ContinuousLinearMap.ext fun w ↦ by simp [complexSMulL_complexSMulL, mul_inv_cancel₀ hc])
+    (ContinuousLinearMap.ext fun w ↦ by simp [complexSMulL_complexSMulL, inv_mul_cancel₀ hc])
+
+@[simp]
+theorem coe_complexSMulEquiv {c : ℂ} (hc : c ≠ 0) :
+    ⇑(complexSMulEquiv A μ p k hc) = complexSMulL A μ p k c :=
+  ContinuousLinearEquiv.coe_ofContinuousLinearMap _ _ _ _
 
 end zeroOneSobolevSections
 

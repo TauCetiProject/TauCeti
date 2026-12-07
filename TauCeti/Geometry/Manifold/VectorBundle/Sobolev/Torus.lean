@@ -47,6 +47,8 @@ precomposition commutes with the `(0,1)`-projections
 * `TauCeti.torusOneFormSobolevEquiv`: Sobolev one-forms as Sobolev sections of a trivial bundle.
 * `TauCeti.torusOneFormCompL`: precomposition of Sobolev one-forms with `f`.
 * `TauCeti.torusZeroOneCompL`: its restriction to Sobolev `(0,1)`-forms.
+* `TauCeti.torusZeroOneCompEquiv`: for a diffeomorphism `f`, the precomposition of `(0,1)`-forms
+  as an isomorphism.
 
 ## Main results
 
@@ -294,5 +296,55 @@ theorem torusZeroOneCompL_almostComplexStructure (w : zeroOneSobolevSections A v
   exact SobolevSection.eq_of_ae_eq_coord h₁ h₂
 
 end Comp
+
+/-! ### Precomposing `(0,1)`-forms with a diffeomorphism -/
+
+section Diffeomorph
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+  (A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) F (Trivial (ℂ ⧸ Λ) F))
+  (A' : FiniteBundleAtlas ℂ (ℂ ⧸ Λ') F (Trivial (ℂ ⧸ Λ') F)) (p : ℝ≥0∞) [Fact (1 ≤ p)] (k : ℕ)
+
+/-- **Precomposition of Sobolev `(0,1)`-forms with a diffeomorphism of tori** as an isomorphism
+`W^{k,p}(ℂ ⧸ Λ, Λ^{0,1} ⊗ F) ≃ W^{k,p}(ℂ ⧸ Λ', Λ^{0,1} ⊗ F)`, `θ ↦ (x ↦ θ (f x))`
+(`TauCeti.torusZeroOneCompL`), with inverse the precomposition with `f⁻¹`. -/
+def torusZeroOneCompEquiv (f : (ℂ ⧸ Λ') ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ (ℂ ⧸ Λ)) :
+    zeroOneSobolevSections A volume p k ≃L[ℝ] zeroOneSobolevSections A' volume p k :=
+  .ofContinuousLinearMap (torusZeroOneCompL A A' p k f f.isLocalDiffeomorph f.surjective)
+    (torusZeroOneCompL A' A p k f.symm f.symm.isLocalDiffeomorph f.symm.surjective)
+    (ContinuousLinearMap.ext fun w ↦ by
+      obtain ⟨θ, hθ⟩ :=
+        SobolevSection.exists_ae_eq_coord (w : SobolevSection A'.tangentHom volume p k)
+      have hθ' := SobolevSection.Represents.torusOneFormCompL (A' := A')
+        (hf := f.isLocalDiffeomorph) (hfs := f.surjective)
+        (SobolevSection.Represents.torusOneFormCompL (A' := A) (hf := f.symm.isLocalDiffeomorph)
+          (hfs := f.symm.surjective) hθ)
+      have hθf : (fun x ↦ θ (f.symm (f x))) = θ := funext fun x ↦ by rw [f.symm_apply_apply]
+      rw [hθf] at hθ'
+      refine Subtype.ext ?_
+      rw [ContinuousLinearMap.comp_apply, coe_torusZeroOneCompL, coe_torusZeroOneCompL,
+        ContinuousLinearMap.id_apply]
+      exact SobolevSection.eq_of_ae_eq_coord hθ' hθ)
+    (ContinuousLinearMap.ext fun w ↦ by
+      obtain ⟨θ, hθ⟩ :=
+        SobolevSection.exists_ae_eq_coord (w : SobolevSection A.tangentHom volume p k)
+      have hθ' := SobolevSection.Represents.torusOneFormCompL (A' := A)
+        (hf := f.symm.isLocalDiffeomorph) (hfs := f.symm.surjective)
+        (SobolevSection.Represents.torusOneFormCompL (A' := A') (hf := f.isLocalDiffeomorph)
+          (hfs := f.surjective) hθ)
+      have hθf : (fun x ↦ θ (f (f.symm x))) = θ := funext fun x ↦ by rw [f.apply_symm_apply]
+      rw [hθf] at hθ'
+      refine Subtype.ext ?_
+      rw [ContinuousLinearMap.comp_apply, coe_torusZeroOneCompL, coe_torusZeroOneCompL,
+        ContinuousLinearMap.id_apply]
+      exact SobolevSection.eq_of_ae_eq_coord hθ' hθ)
+
+@[simp]
+theorem coe_torusZeroOneCompEquiv (f : (ℂ ⧸ Λ') ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ (ℂ ⧸ Λ)) :
+    ⇑(torusZeroOneCompEquiv A A' p k f) =
+      torusZeroOneCompL A A' p k f f.isLocalDiffeomorph f.surjective :=
+  ContinuousLinearEquiv.coe_ofContinuousLinearMap _ _ _ _
+
+end Diffeomorph
 
 end TauCeti
