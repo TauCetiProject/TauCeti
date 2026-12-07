@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.Reverse.Beta
 import TauCeti.GroupTheory.Perm.Basic
-import TauCeti.LowDimTopology.Heegaard.Swap
+import TauCeti.LowDimTopology.Heegaard.Swap.Basic
 
 /-!
 # Reversing the orientations of some `α`-curves
