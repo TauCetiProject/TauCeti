@@ -15,6 +15,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.RingTheory.Localization.BaseChange
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
+import TauCeti.Algebra.DirectSum.IsCompl
 import TauCeti.LinearAlgebra.TensorProduct.Cyclic
 
 /-!
@@ -560,13 +561,7 @@ private theorem ExtendScalars.span_image_oneTmul_eq_baseChange {M : ModuleCat.{w
     Submodule.span S (ExtendScalars.oneTmul f M '' P) = P.baseChange S := by
   let := f.toAlgebra
   rw [Submodule.baseChange_eq_span, Submodule.map_coe]
-  rfl
-
-/-- A complementary pair `P, Q` is the internal direct sum of `![P, Q]`. -/
-private theorem isInternal_of_isCompl {M : Type*} [AddCommGroup M] [Module R M]
-    {P Q : Submodule R M} (h : IsCompl P Q) : DirectSum.IsInternal ![P, Q] :=
-  (DirectSum.isInternal_submodule_iff_isCompl ![P, Q] zero_ne_one
-    (Set.ext fun i ↦ by fin_cases i <;> simp)).mpr h
+  exact congrArg _ (Set.image_congr fun m _ ↦ ExtendScalars.oneTmul_apply f M m)
 
 /-- For a direct sum decomposition `M = P ⊕ Q`, the extension of scalars along `f` is the direct
 sum of the submodules spanned by `1 ⊗ P` and by `1 ⊗ Q`. -/
@@ -577,9 +572,7 @@ theorem ExtendScalars.isCompl_span_image_oneTmul {M : ModuleCat.{w} R} {P Q : Su
   let := f.toAlgebra
   rw [ExtendScalars.span_image_oneTmul_eq_baseChange,
     ExtendScalars.span_image_oneTmul_eq_baseChange]
-  exact (DirectSum.isInternal_submodule_iff_isCompl _ zero_ne_one
-    (Set.ext fun (i : Fin 2) ↦ by fin_cases i <;> simp)).mp
-    (DirectSum.IsInternal.baseChange (S := S) _ (isInternal_of_isCompl h))
+  exact (DirectSum.IsInternal.baseChange (S := S) _ h.isInternal_pair).isCompl_fin_two
 
 /-- For a direct summand `P` of `M` with a basis `(bᵢ)`, the elements `1 ⊗ bᵢ` form a basis of the
 submodule of the extension of scalars along `f` spanned by `1 ⊗ P`. -/
@@ -589,8 +582,8 @@ noncomputable def ExtendScalars.basisSpanImageOneTmul {M : ModuleCat.{w} R} {P Q
   -- `S ⊗ P → S ⊗ M` is injective because `P` is a direct summand, so `S ⊗ P` is its image.
   letI := f.toAlgebra
   (b.baseChange S).map <|
-    (LinearEquiv.ofBijective (P.toBaseChange S) (show Function.Bijective (P.toBaseChange S) from
-      DirectSum.IsInternal.toBaseChange_bijective _ (isInternal_of_isCompl h) 0)).trans
+    (LinearEquiv.ofBijective (P.toBaseChange S)
+      (DirectSum.IsInternal.toBaseChange_bijective _ h.isInternal_pair 0)).trans
       (LinearEquiv.ofEq _ _ (ExtendScalars.span_image_oneTmul_eq_baseChange f P).symm)
 
 @[simp]
