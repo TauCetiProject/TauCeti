@@ -30,7 +30,8 @@ unitarity along a possibly rectangular matrix whose conjugate transpose is a two
 unitary matrices.
 
 `Matrix.UnitaryGroup.detUnitary` is the determinant of a unitary matrix, as a monoid morphism
-to the unitary scalars.
+to the unitary scalars, and `Matrix.UnitaryGroup.det_toUnits` identifies
+`GeneralLinearGroup.det (Unitary.toUnits u)` with `Unitary.toUnits (detUnitary u)`.
 
 `Matrix.diagonal_update_one_mem_unitary_iff` says that a diagonal matrix with all diagonal entries
 `1` except one is unitary exactly when that entry is. Multiplying one column `j` of a unitary
@@ -171,6 +172,13 @@ def detUnitary : unitaryGroup n R →* unitary R :=
 @[simp]
 theorem coe_detUnitary (A : unitaryGroup n R) : (detUnitary A : R) = (A : Matrix n n R).det :=
   (rfl)
+
+/-- The determinant of `Unitary.toUnits u` in `Rˣ` is `Unitary.toUnits (detUnitary u)`. -/
+@[simp]
+theorem det_toUnits (u : unitaryGroup n R) :
+    GeneralLinearGroup.det (Unitary.toUnits u) = Unitary.toUnits (detUnitary u) := by
+  ext
+  simp [Unitary.val_toUnits_apply]
 
 /-- The unitary matrix `A` with its column `j` multiplied by `star (det A)`. It is unitary, and its
 determinant is `det A * star (det A) = 1` since `det A` is a unitary scalar, so it is special

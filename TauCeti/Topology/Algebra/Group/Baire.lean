@@ -7,6 +7,10 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Pointwise
 public import Mathlib.Topology.Baire.BaireMeasurable
+public import Mathlib.Topology.Algebra.IsUniformGroup.Defs
+public import Mathlib.Topology.UniformSpace.Cauchy
+import Mathlib.Topology.Baire.CompleteMetrizable
+import Mathlib.Topology.Metrizable.CompletelyMetrizable
 import TauCeti.Topology.Algebra.Group.Pointwise
 import TauCeti.Topology.Baire.Lemmas
 
@@ -34,6 +38,11 @@ Baire spaces, every Borel-measurable homomorphism from a Polish or locally compa
 to a separable topological group with `OpensMeasurableSpace` (such as a Polish group or a separable
 metrizable Borel group) is automatically continuous.
 
+The Baire hypothesis is also met by every complete uniform group whose neighbourhood
+filter at the identity is countably generated: its uniformity is then countably generated, so it is
+completely pseudometrizable. This is the form in which open mapping theorems for complete
+first-countable groups and topological vector spaces use the Baire category theorem.
+
 ## Main results
 
 * `BaireMeasurableSet.mul_inv_mem_nhds_one`, `BaireMeasurableSet.div_mem_nhds_one`,
@@ -47,6 +56,9 @@ metrizable Borel group) is automatically continuous.
   every Borel-measurable group homomorphism from a Baire Borel topological group (in particular any
   Polish group or any locally compact Hausdorff group) to a separable topological group with
   measurable open sets is continuous.
+* `TauCeti.baireSpace_of_complete_isUniformGroup` /
+  `TauCeti.baireSpace_of_complete_isUniformAddGroup`: a complete uniform group with countably
+  generated neighbourhood filter at the identity is a Baire space.
 
 ## References
 
@@ -127,6 +139,17 @@ theorem inv_mul_mem_nhds_one (hs : BaireMeasurableSet s) (hnm : ¬ IsMeagre s) :
 end BaireMeasurableSet
 
 namespace TauCeti
+
+open scoped Uniformity
+
+/-- Every complete first-countable uniform group is a Baire space. -/
+@[to_additive /-- Every complete first-countable uniform additive group is a Baire space. -/]
+theorem baireSpace_of_complete_isUniformGroup {G : Type*} [Group G] [UniformSpace G]
+    [IsUniformGroup G] [CompleteSpace G] [(𝓝 (1 : G)).IsCountablyGenerated] :
+    BaireSpace G := by
+  have : (𝓤 G).IsCountablyGenerated := IsUniformGroup.uniformity_countably_generated
+  have : TopologicalSpace.IsCompletelyPseudoMetrizableSpace G := inferInstance
+  exact BaireSpace.of_completelyPseudoMetrizable
 
 section AutomaticContinuity
 

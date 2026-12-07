@@ -22,6 +22,7 @@ import TauCeti.LinearAlgebra.Determinant.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Topology.DiscreteSubset
+import TauCeti.Geometry.Manifold.ExtChartAt.PuncturedNhds
 
 /-!
 # Nondegenerate fixed points of maps of manifolds
@@ -326,12 +327,8 @@ theorem eventually_not_isFixedPt (h : IsNondegenerateFixedPt I f x) :
   -- The chart sends points `y ≠ x` near `x` to points `≠ φ x` of `range I`.
   have hsource : (extChartAt I x).source ∈ 𝓝[≠] x :=
     mem_nhdsWithin_of_mem_nhds (extChartAt_source_mem_nhds x)
-  have htends : Tendsto φ (𝓝[≠] x) (𝓝[range I \ {φ x}] (φ x)) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨(continuousAt_extChartAt x).tendsto.mono_left
-      nhdsWithin_le_nhds, ?_⟩
-    filter_upwards [hsource, self_mem_nhdsWithin] with y hy hyx
-    exact ⟨extChartAt_target_subset_range x ((extChartAt I x).map_source hy),
-      fun hφy ↦ hyx ((extChartAt I x).injOn hy (mem_extChartAt_source x) hφy)⟩
+  have htends : Tendsto φ (𝓝[≠] x) (𝓝[range I \ {φ x}] (φ x)) :=
+    tendsto_extChartAt_nhdsWithin_range_sdiff_singleton x
   have hfsource : f ⁻¹' (extChartAt I x).source ∈ 𝓝[≠] x :=
     mem_nhdsWithin_of_mem_nhds (hf.continuousAt.preimage_mem_nhds
       (by rw [hfx]; exact extChartAt_source_mem_nhds x))
