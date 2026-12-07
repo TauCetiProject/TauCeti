@@ -103,9 +103,9 @@ private theorem IsChartPDEData.contDiffOn_comp_chartInvMap_of_dirichletForm_eq {
       chartWeighted (I := I) p C y
   have hF_eq (y : EuclideanSpace ℝ (Fin (finrank ℝ E))) :
       chartWeighted (I := I) p (fun x ↦ A x * Φ (u x) + C x) y = F y := by
-    change chartWeighted (I := I) p (A * (Φ ∘ u) + C) y = _
-    rw [chartWeighted_add, chartWeighted_mul]
-    rfl
+    have h := congrFun (chartWeighted_add (I := I) p (A * (Φ ∘ u)) C) y
+    rw [chartWeighted_mul] at h
+    simpa only [Pi.add_def, Pi.mul_def, Function.comp_def, F] using h
   have hRHS_cont : Continuous fun x ↦ A x * Φ (u x) + C x :=
     (hA.continuous.mul (hΦ.continuous.comp hu_cont)).add hC.continuous
   have hF_L2 : MemLp F 2 (volume.restrict (Ω : Set _)) :=

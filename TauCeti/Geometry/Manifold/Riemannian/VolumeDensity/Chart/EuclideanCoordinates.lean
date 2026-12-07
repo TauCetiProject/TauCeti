@@ -138,10 +138,10 @@ theorem integral_riemannianVolume_eq_setIntegral_chartWeighted (p : M)
 
 /-- A `riemannianVolume`-null subset of `chartSet p Ω` corresponds to a Lebesgue null subset of
 `Ω`. -/
-theorem ae_eq_restrict_chartSet_iff (p : M)
+theorem ae_eq_restrict_chartSet_iff {G : Type*} (p : M)
     {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
     (hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target)
-    {u g : M → ℝ} :
+    {u g : M → G} :
     u =ᵐ[(riemannianVolume I M).restrict (chartSet (I := I) p Ω)] g ↔
       (fun y ↦ u (chartInvMap (I := I) p y)) =ᵐ[volume.restrict (Ω : Set _)]
         fun y ↦ g (chartInvMap (I := I) p y) := by
@@ -174,12 +174,12 @@ theorem ae_eq_restrict_chartSet_iff (p : M)
 
 /-- If the chart density is at least `m > 0` on `Ω`, precomposition with `chartInvMap p` multiplies
 `Lʳ` norms by at most `m^(-1/r)`: `‖f ∘ chartInvMap p‖_{Lʳ(Ω)} ≤ m^(-1/r) ‖f‖_{Lʳ(M)}`. -/
-theorem eLpNorm_comp_chartInvMap_le (p : M)
+theorem eLpNorm_comp_chartInvMap_le {G : Type*} [TopologicalSpace G] [ContinuousENorm G] (p : M)
     {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
     (hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target)
     {m : ℝ} (hm : 0 < m)
     (hρ : ∀ y ∈ Ω, m ≤ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y))
-    (r : ℝ≥0∞) (f : M → ℝ) :
+    (r : ℝ≥0∞) (f : M → G) :
     eLpNorm (fun y ↦ f (chartInvMap (I := I) p y)) r (volume.restrict (Ω : Set _)) ≤
       ENNReal.ofReal m⁻¹ ^ (1 / r).toReal * eLpNorm f r (riemannianVolume I M) := by
   classical
@@ -229,12 +229,12 @@ theorem eLpNorm_comp_chartInvMap_le (p : M)
 
 /-- Precomposition with `chartInvMap p` maps `Lʳ(M)` into `Lʳ(Ω)` whenever the chart density is
 bounded below on `Ω`. -/
-theorem memLp_comp_chartInvMap (p : M)
+theorem memLp_comp_chartInvMap {G : Type*} [TopologicalSpace G] [ContinuousENorm G] (p : M)
     {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
     (hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target)
     {m : ℝ} (hm : 0 < m)
     (hρ : ∀ y ∈ Ω, m ≤ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y))
-    {r : ℝ≥0∞} {f : M → ℝ} (hf : MemLp f r (riemannianVolume I M)) :
+    {r : ℝ≥0∞} {f : M → G} (hf : MemLp f r (riemannianVolume I M)) :
     MemLp (fun y ↦ f (chartInvMap (I := I) p y)) r (volume.restrict (Ω : Set _)) :=
   memLp_iff.2 ((eLpNorm_comp_chartInvMap_le p hΩt hm hρ r f).trans_lt
     (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
@@ -242,12 +242,12 @@ theorem memLp_comp_chartInvMap (p : M)
 
 /-- If the chart density is at least `m > 0` on `Ω`, then the `L²(Ω)` norm of `f ∘ chartInvMap p`
 is at most `√m⁻¹` times the `L²(M)` norm of `f`. -/
-theorem norm_le_sqrt_inv_mul_of_ae_eq_comp_chartInvMap (p : M)
+theorem norm_le_sqrt_inv_mul_of_ae_eq_comp_chartInvMap {G : Type*} [NormedAddCommGroup G] (p : M)
     {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
     (hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target)
     {m : ℝ} (hm : 0 < m)
-    (hρ : ∀ y ∈ Ω, m ≤ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y)) {f : M → ℝ}
-    {v : Lp ℝ 2 (volume.restrict (Ω : Set _))} {F : Lp ℝ 2 (riemannianVolume I M)}
+    (hρ : ∀ y ∈ Ω, m ≤ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y)) {f : M → G}
+    {v : Lp G 2 (volume.restrict (Ω : Set _))} {F : Lp G 2 (riemannianVolume I M)}
     (hv : v =ᵐ[volume.restrict (Ω : Set _)] fun y ↦ f (chartInvMap (I := I) p y))
     (hF : F =ᵐ[riemannianVolume I M] f) : ‖v‖ ≤ √m⁻¹ * ‖F‖ := by
   have h := eLpNorm_comp_chartInvMap_le p hΩt hm hρ 2 f

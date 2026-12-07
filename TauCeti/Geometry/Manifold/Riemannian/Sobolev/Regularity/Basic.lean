@@ -43,7 +43,7 @@ transfers Euclidean interior regularity to `H¹(M)` for linear elliptic equation
   weak eigenfunctions of `Δ⁺` are smooth
   (`SobolevH1.exists_eq_ofSmooth_and_neg_laplaceBeltrami_eq_mul_of_dirichletForm_eq_mul`). With
   the weak Poisson theory of `TauCeti.Geometry.Manifold.Riemannian.Poisson` this solves `Δ⁺u = f`
-  with `u` smooth for every smooth `f` of integral zero
+  with `u` smooth for every smooth `f` of integral zero on a connected closed manifold
   (`TauCeti.Manifold.SobolevH1.exists_neg_laplaceBeltrami_eq`). For a smooth `1`-form `a` on a
   closed four-manifold, this is the scalar equation `Δ⁺ξ = d*a / 2` of the global Coulomb gauge
   `d*(a - 2 dξ) = 0`.
@@ -71,8 +71,8 @@ dimension at most three lives in
   every dimension.
 * `SobolevH1.exists_eq_ofSmooth_and_neg_laplaceBeltrami_eq_mul_of_dirichletForm_eq_mul`:
   a weak solution of `Δ⁺w = μ w` is a smooth classical eigenfunction.
-* `TauCeti.Manifold.SobolevH1.exists_neg_laplaceBeltrami_eq`: a smooth `f` of integral zero is
-  `Δ⁺u` for a smooth `u` of integral zero.
+* `TauCeti.Manifold.SobolevH1.exists_neg_laplaceBeltrami_eq`: on a connected closed manifold, every
+  smooth `f` of integral zero is `Δ⁺u` for a smooth `u` of integral zero.
 
 ## References
 

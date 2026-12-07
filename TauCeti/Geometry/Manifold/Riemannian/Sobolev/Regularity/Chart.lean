@@ -284,8 +284,8 @@ private theorem exists_contMDiff_of_testFunction [I.Boundaryless] [T2Space M] (p
     rw [image_eq_zero_of_notMem_tsupport fun h ↦ hxU (hΦ_U h), mul_zero]
   rw [integral_riemannianVolume_eq_setIntegral_chartWeighted p hΩt hf_supp]
   refine setIntegral_congr_fun Ω.isOpen.measurableSet fun y hy ↦ ?_
-  change chartWeighted (I := I) p (f * (Φ : M → ℝ)) y = _
-  rw [chartWeighted_mul, Pi.mul_apply, Function.comp_apply, hΦ_ψ y hy]
+  simpa only [Pi.mul_def, Function.comp_apply, hΦ_ψ y hy] using
+    congrFun (chartWeighted_mul (I := I) p f (Φ : M → ℝ)) y
 
 /-- Predicate asserting that `(Ω, T)` is a local divergence-form PDE chart at `p ∈ M` identifying
 `dirichletForm` on `H¹(M)` with the Euclidean divergence-form energy form
