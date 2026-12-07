@@ -492,11 +492,8 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_add_atTop_cap
   have hKH : ∀ w x, T ≤ inf.endSign * (inf.endCoord w).re →
       (cappedExchangePerturbation H L c (c + 1 * w) x).comp (ContinuousLinearMap.mul ℝ ℂ 1) =
         H inf (inf.endCoord w).im x • inf.endAngularForm w := fun w x hw ↦
-    ContinuousLinearMap.ext fun z ↦ by
-      rw [endSign_inf, neg_one_mul] at hw
-      rw [one_mul, ContinuousLinearMap.comp_apply, ContinuousLinearMap.mul_apply', one_mul,
-        add_comm, cappedExchangePerturbation_add_eq_smul_endAngularForm hL hc₀ hc₁
-          (((le_max_right T₀ 2).trans (le_max_left _ T₁)).trans hw) x]
+    cappedExchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm hL hc₀ hc₁ w x
+      (((le_max_right T₀ 2).trans (le_max_left _ T₁)).trans hw)
   -- In the positive end chart the end structures are read with the reversed time `-t`.
   have hJqs (α : M) : ContDiffOn ℝ 3
       (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq (-z.2)) (univ ×ˢ (extChartAt I α).target) :=

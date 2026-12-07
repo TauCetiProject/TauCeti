@@ -467,6 +467,16 @@ theorem card_mul_largestEigenvalue_eq_two_mul_card_edgeFinset_iff [Nonempty V] :
     exact le_antisymm (hsum ▸ mul_le_mul_of_nonneg_left hle (Nat.cast_nonneg _))
       G.two_mul_card_edgeFinset_le_card_mul_largestEigenvalue
 
+variable {G} in
+/-- A `k`-regular graph on a nonempty vertex type has largest adjacency eigenvalue `k`. -/
+theorem IsRegularOfDegree.largestEigenvalue_eq [Nonempty V] {k : ℕ} (hG : G.IsRegularOfDegree k) :
+    G.largestEigenvalue = k := by
+  have hsum : (Fintype.card V : ℝ) * k = 2 * #G.edgeFinset := by
+    exact_mod_cast hG.two_mul_card_edgeFinset.symm
+  have h := G.card_mul_largestEigenvalue_eq_two_mul_card_edgeFinset_iff.2 ⟨k, hG⟩
+  rw [← hsum] at h
+  exact mul_left_cancel₀ (Nat.cast_pos.2 Fintype.card_pos).ne' h
+
 /-- In a `d`-regular graph, the multiplicity of `d` in `SimpleGraph.adjEigenvalues` equals
     the number of connected components; see Brouwer and Haemers, Proposition 1.3.8. -/
 theorem card_adjEigenvalues_eq_degree {d : ℕ} (hd : G.IsRegularOfDegree d) :

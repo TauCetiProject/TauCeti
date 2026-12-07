@@ -38,12 +38,15 @@ supported exactly at `x` (`TauCeti.BundleTest.dsupport_delta`).
   `TauCeti.BundleTest.notMem_dsupport_iff`.
 * `TauCeti.BundleTest.dsupport_inter_eq_of_forall_tsupport_subset`: maps agreeing on the tests
   supported in an open set have the same support there.
+* `TauCeti.BundleTest.dsupport_comp_of_surjective`: precomposing with a surjection between test
+  spaces that preserves closed supports does not change the support.
 * `TauCeti.BundleTest.isVanishingOn_compl_dsupport`: the localization principle, with
   `TauCeti.BundleTest.map_eq_zero_of_disjoint_dsupport` and
   `TauCeti.BundleTest.map_eq_map_of_eventuallyEq`.
 * `TauCeti.BundleTest.dsupport_eq_empty_iff`, `TauCeti.BundleTest.dsupport_add_subset`,
   `TauCeti.BundleTest.dsupport_neg`, `TauCeti.BundleTest.dsupport_smul_subset`,
   `TauCeti.BundleTest.dsupport_smul_of_ne_zero`,
+  `TauCeti.BundleTest.dsupport_comp_smulLeftCLM_subset`,
   `TauCeti.BundleTest.dsupport_smulLeftDualCLM_subset`, `TauCeti.BundleTest.dsupport_delta_subset`
   and `TauCeti.BundleTest.dsupport_delta`.
 * `TauCeti.BundleTest.isCompact_dsupport_smulLeftDualCLM`: the product `ρ T` has compact support
@@ -125,6 +128,18 @@ theorem dsupport_subset_dsupport (h : ∀ U, IsOpen U → IsVanishingOn T U → 
     dsupport T' ⊆ dsupport T :=
   compl_subset_compl.2 <| sUnion_subset_sUnion fun U hU ↦ ⟨hU.1, h U hU.1 hU.2⟩
 
+/-- Precomposing a map on bundle tests with a map `L` from the tests of another bundle over the same
+base, which does not enlarge supports, does not enlarge the support: `supp (T ∘ L) ⊆ supp T`. -/
+theorem dsupport_comp_subset_dsupport {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    {V' : M → Type*} [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)]
+    [∀ x, TopologicalSpace (V' x)] [TopologicalSpace (TotalSpace F' V')]
+    [FiberBundle F' V'] [VectorBundle ℝ F' V'] (T : BundleTest I F V → W)
+    {L : BundleTest I F' V' → BundleTest I F V}
+    (hL : ∀ s, closure {x | L s x ≠ 0} ⊆ closure {x | s x ≠ 0}) :
+    dsupport (T ∘ L) ⊆ dsupport T :=
+  compl_subset_compl.2 <| sUnion_subset_sUnion fun _ hU ↦
+    ⟨hU.1, fun s hs ↦ hU.2 (L s) ((hL s).trans hs)⟩
+
 /-- If two maps on bundle tests agree on the tests supported in an open set `U`, their supports
 agree over `U`. -/
 theorem dsupport_inter_eq_of_forall_tsupport_subset (hU : IsOpen U)
@@ -142,6 +157,21 @@ theorem dsupport_inter_eq_of_forall_tsupport_subset (hU : IsOpen U)
     rw [hAB s (hs.trans inter_subset_right)]
     exact hBN s (hs.trans inter_subset_left)
   exact (key h).antisymm (key fun s hs ↦ (h s hs).symm)
+
+/-- Precomposing a map on bundle tests with a surjection `τ` from the tests of another bundle that
+preserves closed supports, such as the transport of tests along a fibrewise linear equivalence,
+does not change its support. -/
+theorem dsupport_comp_of_surjective {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    {V' : M → Type*} [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)]
+    [∀ x, TopologicalSpace (V' x)] [TopologicalSpace (TotalSpace F' V')] [FiberBundle F' V']
+    [VectorBundle ℝ F' V'] {τ : BundleTest I F' V' → BundleTest I F V} (hτ : Surjective τ)
+    (h : ∀ s, closure {x | τ s x ≠ 0} = closure {x | s x ≠ 0}) :
+    dsupport (T ∘ τ) = dsupport T := by
+  have key (U : Set M) : IsVanishingOn (T ∘ τ) U ↔ IsVanishingOn T U := by
+    refine ⟨fun hT s hs ↦ ?_, fun hT s hs ↦ hT (τ s) (by rwa [h])⟩
+    obtain ⟨s', rfl⟩ := hτ s
+    exact hT s' (by rwa [← h])
+  simp only [dsupport, key]
 
 end Zero
 
@@ -244,23 +274,35 @@ variable [FiniteDimensional ℝ E] [T2Space M] [ContMDiffVectorBundle ∞ F V I]
   [AddCommGroup W] [Module ℝ W] [TopologicalSpace W] [IsTopologicalAddGroup W]
   [ContinuousConstSMul ℝ W]
 
+omit [FiniteDimensional ℝ E] [T2Space M] [Module ℝ W] [TopologicalSpace W]
+  [IsTopologicalAddGroup W] [ContinuousConstSMul ℝ W] in
+/-- The support of `s ↦ T (ρ s)`, for a map `T` on bundle tests vanishing at zero and a smooth
+function `ρ`, lies in the support of `ρ` and in that of `T`. -/
+theorem dsupport_comp_smulLeftCLM_subset {𝓕 : Type*} [FunLike 𝓕 (BundleTest I F V) W]
+    [ZeroHomClass 𝓕 (BundleTest I F V) W] (T : 𝓕) (ρ : C^∞⟮I, M; ℝ⟯) :
+    dsupport (T ∘ smulLeftCLM ρ) ⊆ tsupport ρ ∩ dsupport T := by
+  refine subset_inter (fun x hx ↦ ?_) (dsupport_comp_subset_dsupport T
+    fun s ↦ (tsupport_smulLeftCLM_subset ρ s).trans inter_subset_right)
+  -- Off the support of `ρ`, the tests supported there are killed by `ρ`.
+  by_contra h
+  refine (notMem_dsupport_iff.2 ⟨(tsupport ρ)ᶜ, (isClosed_tsupport ρ).isOpen_compl, h,
+    isVanishingOn_iff.2 fun s hs ↦ ?_⟩) hx
+  rw [Function.comp_apply]
+  convert map_zero T
+  refine BundleTest.ext fun y ↦ ?_
+  rw [smulLeftCLM_apply, BundleTest.zero_apply]
+  by_cases hy : y ∈ tsupport ρ
+  · rw [Bundle.apply_eq_zero_of_notMem_closure fun h' ↦ hs h' hy, smul_zero]
+  · rw [image_eq_zero_of_notMem_tsupport hy, zero_smul]
+
 omit [FiniteDimensional ℝ E] [T2Space M] in
 /-- The support of the product `ρ T` of a functional with a smooth function lies in the support
 of `T` and in that of `ρ`. -/
 theorem dsupport_smulLeftDualCLM_subset (ρ : C^∞⟮I, M; ℝ⟯) (T : BundleTest I F V →L_c[ℝ] W) :
     dsupport (smulLeftDualCLM ρ T) ⊆ dsupport T ∩ tsupport ρ := by
-  refine subset_inter (dsupport_subset_dsupport fun U _ hTU s hs ↦ ?_) fun x hx ↦ ?_
-  · rw [smulLeftDualCLM_apply]
-    exact hTU _ (((tsupport_smulLeftCLM_subset ρ s).trans inter_subset_right).trans hs)
-  · by_contra h
-    refine (notMem_dsupport_iff.2 ⟨(tsupport ρ)ᶜ, (isClosed_tsupport ρ).isOpen_compl, h,
-      fun s hs ↦ ?_⟩) hx
-    rw [smulLeftDualCLM_apply]
-    convert map_zero T
-    ext y
-    by_cases hy : y ∈ tsupport ρ
-    · simp [Bundle.apply_eq_zero_of_notMem_closure fun h' ↦ hs h' hy]
-    · simp [image_eq_zero_of_notMem_tsupport hy]
+  have h : ⇑(smulLeftDualCLM ρ T) = T ∘ smulLeftCLM ρ := funext (smulLeftDualCLM_apply ρ T)
+  rw [h, inter_comm]
+  exact dsupport_comp_smulLeftCLM_subset T ρ
 
 /-- **A cutoff killing a functional.** For a compact set `L` off the support of `T`, there is a
 smooth function `ρ` equal to one near `L` whose product `ρ T` with `T` vanishes. -/

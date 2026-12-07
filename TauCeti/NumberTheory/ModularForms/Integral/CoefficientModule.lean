@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: David Kurniadi Angdinata, The Tau Ceti contributors, Xiangmiao Yin
+Authors: The Tau Ceti contributors
 -/
 module
 
@@ -25,9 +25,13 @@ Multiplication by `E₄`, whose expansion has integer coefficients and constant 
 then gives the result in weight one. If the coefficients are algebraic over `ℚ`, they generate
 a finite extension of `ℚ`.
 
+## Provenance
+
 The Hecke induction and the use of `E₄` are adapted from David Kurniadi Angdinata's
 [LeanBridge proof](https://github.com/CBirkbeck/LeanBridge/blob/4108aeed65157f5153b3b800cc1b65faf7d1a926/LeanBridge/ForMathlib/NumberTheory/ModularForms/Newform/CoefficientIntegrality.lean)
-(Apache 2.0). Keeping all diamond translates in the induction removes the nebentypus hypothesis.
+(Apache 2.0). In [Tau Ceti #53452](https://github.com/TauCetiProject/TauCeti/pull/53452),
+Xiangmiao Yin adapted this argument to all cusp forms on Γ₁(N) by including every diamond
+translate in the induction, removing the nebentypus hypothesis.
 -/
 
 public section

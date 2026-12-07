@@ -62,6 +62,8 @@ This file records general-purpose facts about open subsets of schemes.
   open contained in its basic open.
 * `AlgebraicGeometry.Scheme.restrictionAlgebra`: for opens `V ≤ U`, `Γ(X, V)` as a
   `Γ(X, U)`-algebra through restriction of functions.
+* `AlgebraicGeometry.Scheme.algebraMap_section_basicOpen`: the algebra map from `Γ(X, U)` to the
+  sections over a basic open is restriction of functions.
 * `AlgebraicGeometry.Scheme.exists_finite_affineOpens_cover`: a quasi-compact open is covered by
   finitely many affine opens contained in it, in the form used by sheaf gluing.
 * `AlgebraicGeometry.IsAffineOpen.fromSpec_appLE_self` and
@@ -72,6 +74,8 @@ This file records general-purpose facts about open subsets of schemes.
 * `AlgebraicGeometry.Scheme.Hom.congr_appLE`: equal scheme morphisms induce equal section maps.
 * `AlgebraicGeometry.Scheme.Hom.resLE_appTop_topIso_inv`: on global sections, the restriction
   `f.resLE U V e` of a morphism to open subschemes is the section map `f.appLE U V e`.
+* `AlgebraicGeometry.Scheme.opensRange_homOfLE_sup_eq_top`: if `T ≤ V ⊔ W` for opens
+  `V, W ≤ T`, the inclusions of `V` and `W` into `T` cover `T`.
 * `CategoryTheory.CommSq.preimage_preimage_eq` and
   `CategoryTheory.CommSq.app_comp_app_eq_app_comp_appLE`: the two paths around a commutative
   square induce equal inverse images and equal section maps.
@@ -100,6 +104,11 @@ This file records general-purpose facts about open subsets of schemes.
   `AlgebraicGeometry.Scheme.Hom.basicOpen_appLE_eq_bot`: if a morphism `f` maps every point to `x`,
   every open neighbourhood of `x` pulls back to the whole source, and a section whose basic open
   misses `x` pulls back to a global section with empty basic open.
+* `AlgebraicGeometry.Scheme.Hom.exists_comp_ι_eq_of_preimage_eq_top`,
+  `AlgebraicGeometry.Scheme.Hom.preimage_eq_top_of_comp_of_surjective` and
+  `AlgebraicGeometry.Scheme.Hom.exists_comp_ι_eq_of_comp_eq_comp_ι`: a morphism whose preimage
+  of an open `U` is everything factors through the open subscheme `U`, and this can be tested
+  after composition with a surjective morphism.
 * `AlgebraicGeometry.Scheme.notMem_closure_basicOpen_of_isNilpotent_germ`: a section with
   nilpotent germ at `y` has basic open whose closure misses `y`.
 -/
@@ -344,6 +353,14 @@ theorem _root_.AlgebraicGeometry.Scheme.algebraMap_restrictionAlgebra {V : X.Ope
     algebraMap Γ(X, U) Γ(X, V) = (X.presheaf.map (homOfLE hVU).op).hom :=
   RingHom.algebraMap_toAlgebra _
 
+/-- The algebra map of Mathlib's instance
+`AlgebraicGeometry.Scheme.algebra_section_section_basicOpen` is restriction of functions from `U`
+to the basic open of `r`. -/
+theorem _root_.AlgebraicGeometry.Scheme.algebraMap_section_basicOpen (r : Γ(X, U)) :
+    algebraMap Γ(X, U) Γ(X, X.basicOpen r) =
+      (X.presheaf.map (homOfLE (X.basicOpen_le r)).op).hom :=
+  RingHom.algebraMap_toAlgebra _
+
 /-- **Global sections are determined by their restrictions to the affine opens.** -/
 theorem _root_.AlgebraicGeometry.Scheme.eq_of_forall_affineOpens_map_eq (X : Scheme.{u})
     {x y : Γ(X, ⊤)}
@@ -563,6 +580,33 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.top_le_preimage {Y : Scheme.{u}} (f 
     (hf : ∀ y, f y = x) (hxU : x ∈ U) : ⊤ ≤ f ⁻¹ᵁ U :=
   fun y _ ↦ f.mem_preimage.mpr (hf y ▸ hxU)
 
+/-- A morphism whose preimage of an open `U` is everything factors through the open subscheme
+`U`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_comp_ι_eq_of_preimage_eq_top {Y : Scheme.{u}}
+    (f : Y ⟶ X) (h : f ⁻¹ᵁ U = ⊤) : ∃ g : Y ⟶ U.toScheme, g ≫ U.ι = f :=
+  ⟨IsOpenImmersion.lift U.ι f (by
+    rintro _ ⟨y, rfl⟩
+    rw [U.range_ι]
+    exact h.ge (Opens.mem_top y)), IsOpenImmersion.lift_fac _ _ _⟩
+
+/-- If `i` is surjective and the preimage of an open `U` under `i ≫ f` is everything, then so is
+the preimage of `U` under `f`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.preimage_eq_top_of_comp_of_surjective
+    {Y Z : Scheme.{u}} (i : Z ⟶ Y) [Surjective i] (f : Y ⟶ X) (h : (i ≫ f) ⁻¹ᵁ U = ⊤) :
+    f ⁻¹ᵁ U = ⊤ := by
+  refine top_le_iff.mp fun y _ ↦ ?_
+  obtain ⟨z, rfl⟩ := i.surjective y
+  exact h.ge (Opens.mem_top z)
+
+/-- If `i` is surjective and `i ≫ f` factors through the open subscheme `U` as `g ≫ U.ι`, then `f`
+factors through `U` as `w ≫ U.ι` with `i ≫ w = g`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_comp_ι_eq_of_comp_eq_comp_ι
+    {Y Z : Scheme.{u}} (i : Z ⟶ Y) [Surjective i] (f : Y ⟶ X) (g : Z ⟶ U.toScheme)
+    (h : i ≫ f = g ≫ U.ι) : ∃ w : Y ⟶ U.toScheme, w ≫ U.ι = f ∧ i ≫ w = g := by
+  obtain ⟨w, rfl⟩ := f.exists_comp_ι_eq_of_preimage_eq_top (U := U)
+    (i.preimage_eq_top_of_comp_of_surjective f (by rw [h]; simp))
+  exact ⟨w, rfl, (cancel_mono U.ι).1 (by rw [Category.assoc, h])⟩
+
 /-- If `f` maps every point to `x` and the basic open of `s` misses `x`, the pullback of `s` to
 the global sections of `Y` has empty basic open. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.basicOpen_appLE_eq_bot {Y : Scheme.{u}} (f : Y ⟶ X)
@@ -662,6 +706,12 @@ theorem Scheme.Hom.congr_appLE {g : X ⟶ Y} (e : f = g) (U : Y.Opens) (V : X.Op
     f.appLE U V hf = g.appLE U V hg := by
   subst e
   rfl
+
+/-- If `T ≤ V ⊔ W` for opens `V, W ≤ T`, the inclusions of `V` and `W` into `T` cover `T`. -/
+lemma Scheme.opensRange_homOfLE_sup_eq_top {T V W : X.Opens} (hV : V ≤ T) (hW : W ≤ T)
+    (h : T ≤ V ⊔ W) : (X.homOfLE hV).opensRange ⊔ (X.homOfLE hW).opensRange = ⊤ := by
+  simpa only [Scheme.opensRange_homOfLE, ← Scheme.Hom.preimage_sup, Scheme.Opens.ι_preimage_self,
+    top_le_iff] using T.ι.preimage_mono h
 
 /-- A pointwise form of `AlgebraicGeometry.Scheme.Hom.naturality`: pulling back along `f` the
 restriction of a section of `Y` is restricting its pullback. -/

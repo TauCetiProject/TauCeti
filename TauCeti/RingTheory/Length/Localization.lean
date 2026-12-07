@@ -46,6 +46,8 @@ The comparison uses Mathlib's `isLocalizedModule_iff_isBaseChange` and `IsLocali
 
 ## Main results
 
+* `IsLocalizedModule.length_eq_length_localizedModule`: the length of a localization of a module
+  over the localized ring does not depend on the model of the localization.
 * `Submonoid.length_localizedModule_under`: local lengths are unchanged
   after localizing the base ring and module.
 * `Module.length_le_of_isLocalizedModule`: localizing a module does not increase its length.
@@ -86,6 +88,38 @@ theorem Module.length_le_of_isLocalizedModule {R : Type*} [CommRing R] (p : Subm
   -- chains of `S`-submodules of `N` pull back to strictly increasing chains in `M`.
   rw [← WithBot.coe_le_coe, coe_length, coe_length]
   exact Order.krullDim_le_of_strictMono _ (Submodule.localized'gi S p f).strictMono_u
+
+/-- **Length does not depend on the model of a localization.** If `S` is a localization of `A` at
+`T` and `f : M →ₗ[A] N` exhibits the `S`-module `N` as the localization of `M` at `T`, then the
+length of `N` over `S` is the length of `LocalizedModule T M` over `Localization T`. For
+instance, the stalk of a quasi-coherent sheaf at a point of an affine open has the length of the
+localization of its sections at the corresponding prime. -/
+theorem IsLocalizedModule.length_eq_length_localizedModule {A S M N : Type*} [CommRing A]
+    [CommRing S] [Algebra A S] (T : Submonoid A) [IsLocalization T S] [AddCommGroup M]
+    [Module A M] [AddCommGroup N] [Module A N] [Module S N] [IsScalarTower A S N]
+    (f : M →ₗ[A] N) [IsLocalizedModule T f] :
+    Module.length S N = Module.length (Localization T) (LocalizedModule T M) := by
+  -- Let `Localization T` act on `N` through the isomorphism `Localization T ≃ S`.
+  let e : Localization T ≃ₐ[A] S := IsLocalization.algEquiv T _ S
+  let _ : Algebra (Localization T) S := e.toRingHom.toAlgebra
+  let _ : Module (Localization T) N := Module.compHom N e.toRingHom
+  have : IsScalarTower (Localization T) S N :=
+    ⟨fun a s n ↦ by
+      -- Both actions of `a : Localization T` are transported along `e`: on `S` through
+      -- `e.toRingHom.toAlgebra`, so `a • s = e a * s`, and on `N` through `Module.compHom`, so
+      -- `a • n = e a • n`. Both unfold definitionally; `change` exposes them for `mul_smul`.
+      change (e a * s) • n = e a • s • n
+      rw [mul_smul]⟩
+  have : IsScalarTower A (Localization T) N :=
+    ⟨fun a b n ↦ by
+      -- The action of `Localization T` on `N` is `Module.compHom` along `e`, so both
+      -- `(a • b) • n` and `b • n` unfold definitionally to actions of `e (a • b)` and `e b`;
+      -- `change` exposes them so that `e` can be moved past `a` with `map_smul`.
+      change e (a • b) • n = a • e b • n
+      rw [map_smul, smul_assoc]⟩
+  rw [← Module.length_eq_of_surjective (S := Localization T) (R := S) e.surjective]
+  exact ((IsLocalizedModule.iso T f).extendScalarsOfIsLocalization T
+    (Localization T)).length_eq.symm
 
 /-- Restricting scalars along a surjective algebra map preserves the length of the localization
 of a module at a prime above its contraction. -/

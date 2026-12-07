@@ -43,8 +43,9 @@ convergence estimates.
 * `Real.one_add_logb_le_log_sq_div_two_of_le_pow`: a quadratic log bound for an argument
   bounded by a power.
 * `Real.natLog_natFloor_exp`: `Nat.log b ⌊exp t⌋₊ = ⌊t / log b⌋₊` for `b : ℕ` and `t : ℝ`.
-* `Real.dyadicProfile_sum_le`: the dyadic profile-sum estimate for a family of real lengths
-  trapped dyadically from below.
+* `Real.natLog_le_log_div_log`: `Nat.log b n ≤ log n / log c` for `1 < c ≤ b`.
+* `Real.sum_le_card_mul_ceil_logb_two_mul`: the dyadic profile-sum estimate for a family
+  of real lengths trapped dyadically from below.
 -/
 
 public section
@@ -167,10 +168,18 @@ theorem one_add_logb_le_log_sq_div_two_of_le_pow {p b y : ℝ} {k : ℕ} (hp : 2
 theorem natLog_natFloor_exp (b : ℕ) (t : ℝ) : Nat.log b ⌊exp t⌋₊ = ⌊t / log b⌋₊ := by
   rw [← natFloor_logb_eq_natLog_natFloor b (exp_nonneg t), logb, log_exp]
 
+/-- For a natural base `b` and a real `c` with `1 < c ≤ b`, `Nat.log b n ≤ log n / log c`. -/
+theorem natLog_le_log_div_log {b : ℕ} {c : ℝ} (hc : 1 < c) (hcb : c ≤ b) (n : ℕ) :
+    (Nat.log b n : ℝ) ≤ log n / log c := by
+  refine (natLog_le_logb n b).trans ?_
+  rw [← log_div_log]
+  exact div_le_div_of_nonneg_left (log_natCast_nonneg n) (log_pos hc)
+    (log_le_log (zero_lt_one.trans hc) hcb)
+
 /-- The dyadic profile-sum estimate for a family of real lengths: if every length
 `ℓ i` is trapped dyadically from below by the profile `x` and bounded above by
 `C`, then `∑ i, x i ≤ (card ι) * ⌈log₂ (2 * C)⌉`. -/
-theorem dyadicProfile_sum_le {ι : Type*} [Fintype ι] {ℓ : ι → ℝ} {C : ℝ} (x : ι → ℤ)
+theorem sum_le_card_mul_ceil_logb_two_mul {ι : Type*} [Fintype ι] {ℓ : ι → ℝ} {C : ℝ} (x : ι → ℤ)
     (hx : ∀ i, (2 : ℝ) ^ (x i - 1) < ℓ i)
     (hv : ∀ i, ℓ i ≤ C) :
     ∑ i, x i ≤ (Fintype.card ι : ℤ) * ⌈Real.logb 2 (2 * C)⌉ := by

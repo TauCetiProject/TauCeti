@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Binomial
-public import TauCeti.RingTheory.PowerSeries.Log
+public import TauCeti.RingTheory.PowerSeries.Log.Basic
 
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.MonoidAlgebra.Basic
@@ -202,6 +202,14 @@ theorem one_add_X_mul_derivative_binomialSeries (r : R) :
     (1 + X) * d⁄dX (binomialSeries A r) = r • binomialSeries A r := by
   rw [derivative_binomialSeries, mul_smul_comm, ← binomialSeries_one (R := R),
     ← binomialSeries_add, add_sub_cancel]
+
+/-- The logarithmic differential equation of the binomial series after substituting `g` for `X`:
+`(1 + g) * (d⁄dX (1 + X) ^ r)(g) = r • (1 + g) ^ r`. -/
+theorem one_add_mul_subst_derivative_binomialSeries {σ : Type*} (r : R)
+    {g : MvPowerSeries σ A} (hg : HasSubst g) :
+    (1 + g) * subst g (d⁄dX (binomialSeries A r)) = r • subst g (binomialSeries A r) := by
+  rw [← subst_smul hg, ← one_add_X_mul_derivative_binomialSeries, subst_mul hg, subst_add hg,
+    subst_X hg, subst_one]
 
 /-- Over a binomial ring `R`, substituting `(1 + X) ^ r - 1` into `(1 + X) ^ s` gives
 `(1 + X) ^ (r * s)`. -/

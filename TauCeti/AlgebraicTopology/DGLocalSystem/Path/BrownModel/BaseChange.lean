@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.BaseChange
+public import TauCeti.AlgebraicTopology.DGLocalSystem.FiberHomotopyEquiv
+public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Homology
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Independence
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Map
 public import TauCeti.Topology.Homotopy.SerreFibration.WeakHomotopyEquivalence
+import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.MooreReplacement
 
 /-!
 # Brown's theorem over a path-connected base
@@ -50,13 +53,31 @@ So if `h` is a weak homotopy equivalence and Brown's theorem holds for `M` and `
 For a Hurewicz fibration `p` over a path-connected space `B`, take for `φ` the CW approximation
 `W → B` (`TauCeti.cwApproximationMap`), a weak homotopy equivalence from a CW complex, and for `p'`
 the base change of `p` along `φ`. Its DG local system is quasi-isomorphic to the pullback of that
-of `p` (`TauCeti.isQuasiIso_fibrationLocalSystemSquareMap_pullbackSnd`), and the projection
+of `p` (`TauCeti.isQuasiIso_fibrationLocalSystemPullbackSndMap`), and the projection
 `W ×_B E → E` is a weak homotopy equivalence
 (`TauCeti.TopCat.isWeakHomotopyEquivalence_pullbackSnd`).
 Brown's theorem for Brown's model of `W` therefore gives it for the push-forward of that model to
 `B`, and so for every Brown model at `b`, since any two are homologous
 (`exists_coefficientDifferential_eq_and_fibrationComparison_add_eq_of_brownModel`, in the namespace
 `TauCeti.BrownModel`).
+
+No fibration hypothesis is needed for the statement in homology. For every map `p : E → B` to a
+path-connected space, the inclusion `E → E'` into the Moore-path replacement, whose endpoint map is
+a Hurewicz fibration, is a map over `B` and a homotopy equivalence, which induces a
+quasi-isomorphism of DG local systems (`TauCeti.isQuasiIso_fibrationLocalSystemMap_incl`), and the
+fibration comparison is natural in it. So the fibration comparison followed by the projection
+`E' → E` is a quasi-isomorphism
+(`TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap_of_pathConnectedSpace`), and the
+homology of `B` with coefficients in the DG local system of `p` is the homology of `E`
+(`TauCeti.BrownModel.fibrationHomologyIso`). For the inclusion of the point `b`, whose Moore-path
+replacement is the contractible space `P_b B` of Moore paths from `b`, this reads
+`H^{-n}(C_*(Ω_b B) ⊗ K_m) ≅ H_n(P_b B; R)` in singular homology
+(`TauCeti.BrownModel.moorePathFromSingularHomologyIso`).
+
+## Main definitions
+
+* `TauCeti.BrownModel.moorePathFromSingularHomologyIso`: `H^{-n}(C_*(Ω_b B) ⊗ K_m) ≅ H_n(P_b B; R)`
+  for a Brown model of a path-connected space `B` at `b`.
 
 ## Main results
 
@@ -68,6 +89,12 @@ In the namespace `TauCeti.BrownModel`:
   along a map of bases.
 * `exists_coefficientDifferential_eq_and_fibrationComparison_add_eq_of_isHurewiczFibration`:
   Brown's theorem for every Brown model of a Hurewicz fibration over a path-connected base.
+* `quasiIso_fibrationComparisonCochainMap_of_isHurewiczFibration`: the same, as a
+  quasi-isomorphism.
+* `quasiIso_projFibrationComparisonCochainMap_of_pathConnectedSpace`: for every map to a
+  path-connected base, the fibration comparison to the chains on the total space is a
+  quasi-isomorphism, so Brown's theorem in homology `TauCeti.BrownModel.fibrationHomologyIso`,
+  `H^{-n}(C_*(F'_b) ⊗_{C_*(Ω_b B)} K_m) ≅ H_n(E)`, holds over every path-connected base.
 
 ## References
 
@@ -84,7 +111,7 @@ noncomputable section
 
 namespace TauCeti
 
-open CategoryTheory MooreReplacement
+open CategoryTheory HomologicalComplex MooreReplacement
 
 namespace BrownModel
 
@@ -354,9 +381,78 @@ theorem exists_coefficientDifferential_eq_and_fibrationComparison_add_eq_of_isHu
   refine M.exists_coefficientDifferential_eq_and_fibrationComparison_add_eq_of_brownModel
     (MW.map φ hb (hφ.mooreLoopSpaceMap hb)) (fun u v hu hv ↦ ?_) u v hu hv
   exact MW.exists_coefficientDifferential_eq_and_fibrationComparison_map_add_eq φ hb _ h hsq
-    (isQuasiIso_fibrationLocalSystemSquareMap_pullbackSnd hp φ hb) hh
+    (isQuasiIso_fibrationLocalSystemPullbackSndMap hp φ hb) hh
     (fun u v hu hv ↦ exists_coefficientDifferential_eq_and_brownModel_fibrationComparison_add_eq
       _ _ p' (Set.subset_univ _) hu hv) u v hu hv
+
+/-- **Brown's theorem for a Hurewicz fibration over a path-connected base, as a
+quasi-isomorphism.** For a Hurewicz fibration `p : E → B` to a path-connected space and every Brown
+model `M` at `b`, the fibration comparison is a quasi-isomorphism from the twisted complex of `M`
+with coefficients in the DG local system `C_*(F'_b)` of `p` to the chains on the total space `E'`
+of the Moore-path replacement. -/
+theorem quasiIso_fibrationComparisonCochainMap_of_isHurewiczFibration
+    (M : BrownModel B b H R P ind) {p : C(E, B)} (hp : IsHurewiczFibration.{0} p) :
+    QuasiIso (M.fibrationComparisonCochainMap p) :=
+  (M.quasiIso_fibrationComparisonCochainMap_iff p).2 fun u w hu hw ↦
+    M.exists_coefficientDifferential_eq_and_fibrationComparison_add_eq_of_isHurewiczFibration hp
+      u w hu hw
+
+/-- **Brown's theorem over a path-connected base, to the chains on `E`.** For every map
+`p : E → B` to a path-connected space and every Brown model `M` at `b`, the fibration comparison
+followed by the projection `E' → E` is a quasi-isomorphism from the twisted complex of `M` with
+coefficients in the DG local system `C_*(F'_b)` of `p` to the chains on `E`. No fibration
+hypothesis on `p` is needed: the inclusion of `p` into its Moore-path replacement `p'`, a Hurewicz
+fibration, induces a quasi-isomorphism of DG local systems, and the projection `E' → E` is a
+homotopy equivalence. -/
+instance quasiIso_projFibrationComparisonCochainMap_of_pathConnectedSpace
+    (M : BrownModel B b H R P ind) (p : C(E, B)) :
+    QuasiIso (M.projFibrationComparisonCochainMap p) := by
+  have := M.cocycle.quasiIso_coefficientCochainComplexMap _ _ M.wellFounded
+    (isQuasiIso_fibrationLocalSystemMap_incl R p b)
+  have := quasiIso_normalizedCubicalChainComplex_map_proj R p
+  -- Brown's theorem holds for the Hurewicz fibration `p'`, whose projection is again a homotopy
+  -- equivalence.
+  have := M.quasiIso_fibrationComparisonCochainMap_of_isHurewiczFibration
+    (isHurewiczFibration_endpoint.{0} p)
+  have := quasiIso_normalizedCubicalChainComplex_map_proj R (endpoint p)
+  rw [projFibrationComparisonCochainMap_eq_comp_endpoint,
+    ← fibrationComparisonCochainMap_comp_extendMap]
+  infer_instance
+
+/-- **The homology of a space with coefficients in its loop chains is that of its based paths.**
+For a Brown model `M` of a path-connected space `B` at `b`, the homology in degree `-n` of the
+twisted complex of `M` with coefficients in the DG local system `C_*(Ω_b B)` of the inclusion of
+`b` (`TauCeti.fibrationLocalSystem`) is isomorphic to the singular homology `H_n(P_b B; R)` of the
+contractible space of Moore paths from `b`. It is Brown's theorem
+(`TauCeti.BrownModel.fibrationHomologyIso`), which gives the homology of a point, followed by the
+cubical–simplicial comparison and the contraction of `P_b B`. -/
+def moorePathFromSingularHomologyIso (M : BrownModel B b H R P ind) (n : ℕ) :
+    (M.cocycle.coefficientCochainComplex
+        (fibrationLocalSystem R (ContinuousMap.const Unit b) b).isDGRightModule).homology (-n) ≅
+      ((singularChains R).obj (TopCat.of (MoorePathFrom B b))).homology n :=
+  M.fibrationHomologyIso (ContinuousMap.const Unit b) n ≪≫
+    (ContinuousMap.HomotopyEquiv.normalizedCubicalChainComplexHomotopyEquiv R
+      (ContractibleSpace.hequiv_unit (MoorePathFrom B b)).some.symm).toHomologyIso n ≪≫
+    (singularCubicalHomologyIso R (TopCat.of (MoorePathFrom B b)) n).symm
+
+/-- Followed by the map to a point, `TauCeti.BrownModel.moorePathFromSingularHomologyIso` is
+Brown's theorem `TauCeti.BrownModel.fibrationHomologyIso` followed by the cubical–simplicial
+comparison of the point. -/
+theorem moorePathFromSingularHomologyIso_hom_comp_map (M : BrownModel B b H R P ind) (n : ℕ)
+    (f : C(MoorePathFrom B b, Unit)) :
+    (M.moorePathFromSingularHomologyIso n).hom ≫
+        homologyMap ((singularChains R).map (TopCat.ofHom f)) n =
+      (M.fibrationHomologyIso (ContinuousMap.const Unit b) n).hom ≫
+        (singularCubicalHomologyIso R (TopCat.of Unit) n).inv := by
+  -- The contraction followed by `f` is a map from the point to itself.
+  have hf : TopCat.ofHom (ContractibleSpace.hequiv_unit (MoorePathFrom B b)).some.symm.toFun ≫
+      TopCat.ofHom f = 𝟙 (TopCat.of Unit) :=
+    TopCat.hom_ext (ContinuousMap.ext fun _ ↦ Subsingleton.elim _ _)
+  rw [moorePathFromSingularHomologyIso, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
+    singularCubicalHomologyIso_inv, singularCubicalHomologyIso_inv, HomotopyEquiv.toHomologyIso_hom,
+    ContinuousMap.HomotopyEquiv.normalizedCubicalChainComplexHomotopyEquiv_hom]
+  simp only [Category.assoc, ← homologyMap_comp, ← NatTrans.naturality,
+    ← CategoryTheory.Functor.map_comp_assoc, hf, CategoryTheory.Functor.map_id, Category.id_comp]
 
 end PathConnected
 

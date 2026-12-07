@@ -36,6 +36,11 @@ image of the collapsed locus. Write `[x, s]` for the image of `(x, s)`
   `(t, [x, s]) ↦ [F (t, x), s]` relative to the basepoint
   (`ContinuousMap.HomotopyRel.reducedSuspensionMap`), so pointed-homotopic maps have
   pointed-homotopic suspensions (`ContinuousMap.HomotopicRel.reducedSuspensionMap`).
+* The **reversal** `[x, s] ↦ [x, 1 - s]` (`TauCeti.ReducedSuspension.reverse`) is an involution
+  commuting with suspended maps. It carries the sign of the cofiber sequence of a based map.
+* Maps `ΣX → ΣY` of the form `[x, s] ↦ [g x, r s]` are homotopic relative to the basepoint
+  whenever their reparametrizations `r` of the meridians are joined by a homotopy keeping the ends
+  of the interval in `{0, 1}` (`TauCeti.ReducedSuspension.homotopicRel_of_reparam`).
 * The identity is a homeomorphism onto the pointed quotient of the pair
   (`TauCeti.ReducedSuspension.homeomorphOrdinaryPairQuotient`), through which the results on
   pointed quotients of pairs apply to the reduced suspension.
@@ -313,6 +318,36 @@ theorem map_comp (g : C(Y, Z)) (hg : g y₀ = z₀) (f : C(X, Y)) (hf : f x₀ =
 
 end Map
 
+/-! ### Reversing the suspension coordinate -/
+
+/-- The **reversal** `[x, s] ↦ [x, 1 - s]` of the reduced suspension, which runs every meridian
+backwards. -/
+def reverse : C(ReducedSuspension X x₀, ReducedSuspension X x₀) :=
+  lift (mk.comp ((ContinuousMap.id X).prodMap ⟨σ, unitInterval.continuous_symm⟩)) basepoint
+    fun p hp ↦ mk_eq_basepoint <| by
+      rcases hp with h | h | h
+      · exact Or.inl h
+      · exact Or.inr (Or.inr (by simp [h]))
+      · exact Or.inr (Or.inl (by simp [h]))
+
+@[simp]
+theorem reverse_mk (p : X × I) : reverse (mk p : ReducedSuspension X x₀) = mk (p.1, σ p.2) :=
+  lift_mk _ _ _ p
+
+@[simp]
+theorem reverse_basepoint : reverse (basepoint : ReducedSuspension X x₀) = basepoint :=
+  lift_basepoint _ _ _
+
+@[simp]
+theorem reverse_reverse (z : ReducedSuspension X x₀) : reverse (reverse z) = z := by
+  obtain ⟨p, rfl⟩ := mk_surjective z
+  simp
+
+/-- Suspended maps commute with the reversal. -/
+theorem map_comp_reverse {Y : Type v} [TopologicalSpace Y] {y₀ : Y} (f : C(X, Y))
+    (hf : f x₀ = y₀) : (map f hf).comp reverse = reverse.comp (map f hf) :=
+  continuousMap_ext fun p ↦ by simp
+
 /-! ### Meridians -/
 
 /-- The **meridian** through a point `x`: the loop `s ↦ [x, s]` at the basepoint of the reduced
@@ -405,3 +440,41 @@ theorem HomotopicRel.reducedSuspensionMap (h : f₀.HomotopicRel f₁ {x₀}) (h
   h.map fun F ↦ F.reducedSuspensionMap h₀ h₁
 
 end ContinuousMap
+
+namespace TauCeti.ReducedSuspension
+
+variable {X : Type u} [TopologicalSpace X] {x₀ : X} {Y : Type v} [TopologicalSpace Y] {y₀ : Y}
+
+/-- **Reparametrizing meridians.** Let `g : X → Y` send `x₀` to `y₀`, and let `r` be a family of
+self-maps of the interval sending both ends into `{0, 1}`. Maps `ΣX → ΣY` given by
+`[x, s] ↦ [g x, r (0, s)]` and `[x, s] ↦ [g x, r (1, s)]` are homotopic relative to the basepoint,
+through `[x, s] ↦ [g x, r (t, s)]`. -/
+theorem homotopicRel_of_reparam (g : C(X, Y)) (hg : g x₀ = y₀) (r : C(I × I, I))
+    (h0 : ∀ t, r (t, 0) = 0 ∨ r (t, 0) = 1) (h1 : ∀ t, r (t, 1) = 0 ∨ r (t, 1) = 1)
+    {k₀ k₁ : C(ReducedSuspension X x₀, ReducedSuspension Y y₀)}
+    (hk₀ : ∀ p, k₀ (mk p) = mk (g p.1, r (0, p.2)))
+    (hk₁ : ∀ p, k₁ (mk p) = mk (g p.1, r (1, p.2))) :
+    k₀.HomotopicRel k₁ {basepoint} := by
+  have hlocus (t : I) (p : X × I) (hp : p ∈ reducedSuspensionLocus X x₀) :
+      (g p.1, r (t, p.2)) ∈ reducedSuspensionLocus Y y₀ := by
+    rcases hp with h | h | h
+    · exact Or.inl (h ▸ hg)
+    · exact Or.inr (h ▸ h0 t)
+    · exact Or.inr (h ▸ h1 t)
+  let F : (k₀.comp mk).Homotopy (k₁.comp mk) :=
+    { toFun q := mk (g q.2.1, r (q.1, q.2.2))
+      map_zero_left p := (hk₀ p).symm
+      map_one_left p := (hk₁ p).symm }
+  have hF (t : I) (p q : X × I) (hpq : (mk p : ReducedSuspension X x₀) = mk q) :
+      F (t, p) = F (t, q) := by
+    obtain rfl | ⟨hp, hq⟩ := mk_eq_mk_iff.1 hpq
+    · rfl
+    · exact (mk_eq_basepoint (hlocus t p hp)).trans (mk_eq_basepoint (hlocus t q hq)).symm
+  refine ⟨⟨isQuotientMap_mk.liftHomotopy F hF (fun _ ↦ rfl) (fun _ ↦ rfl), fun t z hz ↦ ?_⟩⟩
+  -- The basepoint of `ΣX` is `[x₀, 0]`, which the homotopy keeps at the basepoint of `ΣY`.
+  rw [Set.mem_singleton_iff.1 hz, ← mk_basepoint (x₀ := x₀) 0, hk₀]
+  exact (Topology.IsQuotientMap.liftHomotopy_apply _ _ _ _ _ t (x₀, 0)).trans
+    ((mk_eq_basepoint (hlocus t _ (Or.inl rfl))).trans
+      (mk_eq_basepoint (hlocus 0 _ (Or.inl rfl))).symm)
+
+end TauCeti.ReducedSuspension

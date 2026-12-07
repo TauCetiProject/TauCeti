@@ -24,6 +24,10 @@ determinant identity `pₙ qₙ₊₁ - pₙ₊₁ qₙ = ±1` allows
 `q ξ - p = a (qₙ ξ - pₙ) + b (qₙ₊₁ ξ - pₙ₊₁)` do not cancel. Once the continued fraction has
 terminated, `qₙ ξ - pₙ = 0` and there is nothing to prove; rational `ξ` need no separate statement.
 
+The property gives Lagrange's characterization: a positive `q` such that every `q'` with
+`0 < q' < q` has `q' ξ` strictly farther from an integer than `q ξ` is a convergent denominator,
+and every convergent denominator has this property.
+
 This is the argument of Hardy and Wright, §10.15, Theorem 182, who expand `(p, q)` in two
 consecutive convergents in the same way. Khinchin, Theorem 17, states the result as: every
 convergent is a best approximation of the second kind.
@@ -33,6 +37,10 @@ convergent is a best approximation of the second kind.
 * `Real.abs_den_convergent_mul_sub_num_convergent_le`: the best approximation property.
 * `Real.abs_den_convergent_mul_sub_num_convergent_le_norm`: the same, with the distance of
   `q ξ` to the nearest integer measured in `UnitAddCircle`.
+* `Real.norm_convDen_mul_lt_norm`: for `0 < q < qₙ`, `q ξ` is strictly farther from an integer
+  than `qₙ ξ`.
+* `Real.isBestApprox_iff`: Lagrange's characterization: the best approximations of the second
+  kind are exactly the convergent denominators `qₙ`.
 * `Real.exists_convDen_add_two_eq_and_neg_one_pow_mul_sub_eq`: the data of this expansion before
   termination, with the signed error `(-1) ^ (n + 1) (q ξ - p) = -a |εₙ| + b |εₙ₊₁|`.
 * `Real.abs_convErr_succ_le_neg_one_pow_mul_sub`: a one-sided version, for `0 < q < qₙ₊₂` and
@@ -116,6 +124,71 @@ theorem abs_den_convergent_mul_sub_num_convergent_le_norm (ξ : ℝ) (n : ℕ) {
   rw [UnitAddCircle.norm_eq]
   exact_mod_cast abs_den_convergent_mul_sub_num_convergent_le ξ n (q := q) (mod_cast hq)
     (by simpa using hq') (round ((q : ℝ) * ξ))
+
+/-- The distance of `qₙ ξ` to the nearest integer is at most the error `|qₙ ξ - pₙ|`. -/
+theorem norm_convDen_mul_le_abs_convErr (ξ : ℝ) (n : ℕ) :
+    ‖((ξ.convDen n * ξ : ℝ) : UnitAddCircle)‖ ≤ |ξ.convErr n| := by
+  rw [UnitAddCircle.norm_eq, convErr_def]
+  exact round_le _ _
+
+/-- **Convergent denominators are best approximations.** For `0 < q < qₙ`, the point `q ξ` is
+strictly farther from an integer than `qₙ ξ` is. -/
+theorem norm_convDen_mul_lt_norm (ξ : ℝ) (n : ℕ) {q : ℕ} (hq : 0 < q) (hq' : q < ξ.convDen n) :
+    ‖((ξ.convDen n * ξ : ℝ) : UnitAddCircle)‖ < ‖((q * ξ : ℝ) : UnitAddCircle)‖ := by
+  induction n with
+  | zero => rw [convDen_zero] at hq'; omega
+  | succ n ih =>
+    rcases (monotone_convDen ξ n.le_succ).lt_or_eq with h | h
+    · calc _ ≤ |ξ.convErr (n + 1)| := norm_convDen_mul_le_abs_convErr ξ (n + 1)
+        _ < |ξ.convErr n| := abs_convErr_succ_lt (not_terminatedAt_of_convDen_lt h)
+        _ ≤ _ := by
+          rw [convErr_def, convNum_def, convDen_def]
+          exact abs_den_convergent_mul_sub_num_convergent_le_norm ξ n hq.ne'
+            (by rwa [← convDen_def])
+    · rw [← h] at hq' ⊢
+      exact ih hq'
+
+/-- **Lagrange's characterization of best approximations.** A positive `q` is a best approximation
+of the second kind of `ξ`, in that every `q'` with `0 < q' < q` brings `q' ξ` strictly farther from
+an integer than `q ξ`, exactly when `q = qₙ` for some `n ≥ 0`. Since `q₀ = 1`, the case `q = 1`
+is included.
+
+See Hardy and Wright, §10.15, and Khinchin, Ch. II, §6. -/
+theorem isBestApprox_iff {ξ : ℝ} {q : ℕ} (hq : 0 < q) :
+    (∀ q' : ℕ, 0 < q' → q' < q →
+        ‖((q * ξ : ℝ) : UnitAddCircle)‖ < ‖((q' * ξ : ℝ) : UnitAddCircle)‖) ↔
+      ∃ n, ξ.convDen n = q := by
+  refine ⟨fun hbest ↦ ?_, ?_⟩
+  swap
+  · rintro ⟨n, rfl⟩ q' hq' hlt
+    exact norm_convDen_mul_lt_norm ξ n hq' hlt
+  by_contra hne
+  push Not at hne
+  -- Every convergent denominator is below `q`: a `q` with `qₙ < q < qₙ₊₁` would beat `qₙ`.
+  have hlt : ∀ n, ξ.convDen n < q := by
+    intro n
+    induction n with
+    | zero =>
+      have := hne 0
+      rw [convDen_zero] at this ⊢
+      omega
+    | succ n ih =>
+      refine lt_of_le_of_ne (not_lt.1 fun h ↦ ?_) (hne _)
+      have hn := abs_den_convergent_mul_sub_num_convergent_le_norm ξ n hq.ne'
+        (by rwa [← convDen_def])
+      rw [← convDen_def, ← convNum_def, ← convErr_def] at hn
+      exact (hbest _ (convDen_pos ξ n) ih).not_ge ((norm_convDen_mul_le_abs_convErr ξ n).trans hn)
+  by_cases ht : ∃ N, (of ξ).TerminatedAt N
+  · -- After termination, `q_N ξ` is an integer, which no `q` beats.
+    obtain ⟨N, hN⟩ := ht
+    have h0 := norm_convDen_mul_le_abs_convErr ξ N
+    rw [convErr_eq_zero_of_terminatedAt hN, abs_zero] at h0
+    exact (norm_nonneg _).not_gt ((hbest _ (convDen_pos ξ N) (hlt N)).trans_le h0)
+  · -- Otherwise the denominators grow without bound.
+    push Not at ht
+    have hmono : StrictMono fun n ↦ ξ.convDen (n + 1) :=
+      strictMono_nat_of_lt_succ fun n ↦ convDen_succ_lt_convDen_add_two (ht _)
+    exact (hmono.id_le q).not_gt (hlt (q + 1))
 
 /-- The data of the expansion in two consecutive convergents, before termination: the next
 partial denominator `c`, with `qₙ₊₂ = c qₙ₊₁ + qₙ` and `|εₙ| = c |εₙ₊₁| + |εₙ₊₂|` for the errors

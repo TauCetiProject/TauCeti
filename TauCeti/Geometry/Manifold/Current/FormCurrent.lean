@@ -10,8 +10,7 @@ public import TauCeti.Geometry.Manifold.Density.TopForm
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
-import TauCeti.Geometry.Manifold.DifferentialForm.Integration.BoundarylessStokes
-import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ByParts
 
 /-!
 # The current of a form on an oriented manifold
@@ -44,7 +43,8 @@ the tangent orientation of an oriented manifold is a continuous orientation of t
 **Stokes' theorem.** The current depends linearly on the form
 (`TauCeti.Manifold.Orientation.formCurrent_smul`, `TauCeti.Manifold.Orientation.formCurrent_add`).
 On a manifold without boundary, the Leibniz rule `d (F ∧ ζ) = dF ∧ ζ + (-1) ^ j F ∧ dζ` and
-`∫_M d (F ∧ ζ) = 0` give `[F] (dζ) = (-1) ^ (j + 1) [dF] ζ` for `C¹` forms `F`: the boundary of
+`∫_M d (F ∧ ζ) = 0` give `[F] (dζ) = (-1) ^ (j + 1) [dF] ζ` for `C¹` forms `F`
+(`TauCeti.integralTopForm_wedge_mextDeriv`, integration by parts): the boundary of
 the current of `F` is `(-1) ^ (j + 1)` times the current of `dF`
 (`TauCeti.Manifold.Orientation.boundaryCLM_formCurrent`). In particular the current of a closed
 form is closed (`TauCeti.Manifold.Orientation.boundaryCLM_formCurrent_of_mextDeriv_eq_zero`). The
@@ -396,45 +396,12 @@ theorem boundaryCLM_formCurrent {k : ℕ} (o : Manifold.Orientation I M (Fin (j 
   have hdF : Continuous fun x ↦ TotalSpace.mk' (E [⋀^Fin (j + 1)]→L[ℝ] ℝ) x (mextDeriv F x) :=
     hF.continuous_mextDeriv.contMDiff.continuous
   ext s
-  set α : RoughForm I M ℝ k := ⇑(TestForm.formEquiv s) with hαdef
-  have hα : IsSmoothForm I 1 α := (isSmoothForm_def 1 _).2
+  have hα : IsSmoothForm I 1 ⇑(TestForm.formEquiv s) := (isSmoothForm_def 1 _).2
     ((TestForm.formEquiv s).contMDiff.of_le (by simp))
   rw [Current.boundaryCLM_apply, formCurrent_apply o hF₀, TestForm.coe_formEquiv_extDerivCLM,
-    _root_.smul_apply, formCurrent_apply _ hdF, integralTopForm_reindex_finCongr, smul_eq_mul,
-    ← hαdef]
-  -- By the Leibniz rule, `d (F ∧ α) = dF ∧ α + (-1) ^ j F ∧ dα`.
-  have hL : mextDeriv (F.wedge α) =
-      LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M ℝ q)
-        (show j + 1 + k = j + k + 1 by omega) ((mextDeriv F).wedge α) +
-        (-1 : ℝ) ^ j • F.wedge (mextDeriv α) := by
-    funext x
-    ext v
-    rw [mextDeriv_wedge (hF.contMDiff.mdifferentiableAt one_ne_zero)
-      (hα.contMDiff.mdifferentiableAt one_ne_zero) v, Pi.add_apply, _root_.add_apply,
-      RoughForm.cast_apply, Pi.smul_apply, _root_.smul_apply, Fin.cast_refl, Function.comp_id]
-  -- The integral of `d (F ∧ α)` vanishes, `F ∧ α` being compactly supported.
-  have hc : IsCompact (_root_.tsupport (α := E [⋀^Fin (j + k)]→L[ℝ] ℝ) (F.wedge α)) := by
-    refine (TestForm.formEquiv s).isCompact_tsupport.of_isClosed_subset (isClosed_tsupport _)
-      (closure_mono fun x hx ↦ ?_)
-    intro h0
-    apply hx
-    rw [RoughForm.wedge_def, RoughForm.wedgeWith_apply', show α x = 0 from h0]
-    simp only [ContinuousAlternatingMap.pairedWedge_zero_right]
-    -- The zero alternating map on `T_x M` is, definitionally, the zero `(j + k)`-covector of the
-    -- model `E` that `tsupport` sees: `T_x M` is `E`.
-    rfl
-  have hS := integralTopForm_mextDeriv_eq_zero_of_disjoint_boundary
-    (o : Manifold.Orientation I M (Fin (j + k + 1))) (hF.wedge hα) hc
-    (by simp [ModelWithCorners.Boundaryless.boundary_eq_empty])
-  have hi₁ := (integrableTopForm_cast_iff (show j + 1 + k = j + k + 1 by omega) _).2
-    (integrableTopForm_wedge_formEquiv
-      (o.reindex (finCongr (show j + (k + 1) = j + 1 + k by omega))) hdF s)
-  have hi₂ := (integrableTopForm_wedge_formEquiv o hF₀ (TestForm.extDerivCLM s)).smul
-    ((-1 : ℝ) ^ j)
-  rw [TestForm.coe_formEquiv_extDerivCLM, ← hαdef] at hi₂
-  rw [hL, integralTopForm_add_of_integrable _ hi₁ hi₂, integralTopForm_smul, ← hαdef] at hS
-  have hsq : ((-1 : ℝ) ^ j) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; simp
-  linear_combination (-1 : ℝ) ^ j * hS - integralTopForm o (F.wedge (mextDeriv α)) * hsq
+    _root_.smul_apply, formCurrent_apply _ hdF, smul_eq_mul]
+  -- Integration by parts, `F ∧ ζ` being compactly supported.
+  exact integralTopForm_wedge_mextDeriv o hF hα (TestForm.formEquiv s).isCompact_tsupport
 
 omit o in
 /-- **Stokes' theorem for the current of a closed form.** On a manifold without boundary, the

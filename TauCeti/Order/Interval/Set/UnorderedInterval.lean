@@ -16,12 +16,16 @@ In a linear order, a point lies in the open unordered interval `Set.uIoo a b` ex
 lies strictly between `a` and `b` in one of the two orders of the endpoints. This is the
 open-interval form of Mathlib's `Set.mem_uIcc`. A function that maps the unordered interval
 `uIcc a b` into a set still does so after reflecting the argument about the midpoint
-(`Set.MapsTo.comp_const_sub_uIcc`). In a densely ordered linear order, subintervals `uIoc s t`
+(`Set.MapsTo.comp_const_sub_uIcc`). The unordered intervals along a chain `a, b, c, d` of four
+points together form the closed interval between the least and the greatest of the four
+(`Set.uIcc_union_uIcc_union_uIcc`). In a densely ordered linear order, subintervals `uIoc s t`
 of closed intervals with disjoint interiors are disjoint
 (`Set.disjoint_uIoc_of_disjoint_Ioo`).
 -/
 
 public section
+
+open scoped Interval
 
 namespace Set
 
@@ -31,6 +35,14 @@ variable {α : Type*} [LinearOrder α] {a b x : α}
 `a` and `b`, in either order. -/
 theorem mem_uIoo : x ∈ uIoo a b ↔ a < x ∧ x < b ∨ b < x ∧ x < a := by
   simp [uIoo_eq_union]
+
+/-- The unordered intervals along a chain `a, b, c, d` of four points together form the closed
+interval between the least and the greatest of the four. -/
+theorem uIcc_union_uIcc_union_uIcc (a b c d : α) :
+    [[a, b]] ∪ [[b, c]] ∪ [[c, d]] = Icc (min (min a b) (min c d)) (max (max a b) (max c d)) := by
+  simp only [← Icc_min_max]
+  rw [Icc_union_Icc' (by simp) (by simp), Icc_union_Icc' (by simp) (by simp)]
+  congr 1 <;> grind
 
 /-- Reflecting the argument of a function about the midpoint of `uIcc a b` carries `uIcc b a`
 to the set that `uIcc a b` was mapped into. -/

@@ -7,7 +7,7 @@ module
 
 -- The classification of the conjugacy classes of `GL₂` by trace and determinant is what every
 -- normal form below is checked against.
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ConjugacyClasses
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Classes
 -- `TauCeti.diagGL` is the split semisimple normal form and occurs in the statements below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- `TauCeti.jordanGL` is the non-semisimple normal form and occurs in the statements below.
@@ -24,7 +24,7 @@ import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 /-!
 # The four conjugacy normal forms of `GL₂` over a finite field
 
-`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/ConjugacyClasses.lean` classifies the conjugacy
+`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Conjugacy/Classes.lean` classifies the conjugacy
 classes of `GL₂(F)` by trace and determinant, with the companion matrix of the characteristic
 polynomial as the representative of each non-scalar class. That representative is uniform but
 anonymous. This file replaces it, over a finite field, by the four **named** normal forms the
@@ -76,7 +76,7 @@ lies in `F`, and `x` does not.
 None of those statements needs `F` finite, and the split and non-semisimple ones need no extension
 at all. What does need finiteness is the symmetry `x ↦ x^q` of the elliptic parameter, which is
 `TauCeti.GL2NonSplitTorus.isConj_gl2NonSplitTorusHom_iff` in
-`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/ConjugacyClasses.lean`. Together with the results
+`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Conjugacy/Classes.lean`. Together with the results
 here it says that the four families, with their parameters read up to the two symmetries, index the
 conjugacy classes of `GL₂(𝔽_q)` without repetition — the description by named data of the indexing
 that `TauCeti.conjClassesGLFinTwoEquiv` supplies anonymously.
@@ -98,7 +98,7 @@ that `TauCeti.conjClassesGLFinTwoEquiv` supplies anonymously.
   family are determined**, the split family up to the transposition of its two eigenvalues and the
   non-semisimple family outright. For the central family this is `TauCeti.isConj_scalar_iff`, which
   needs nothing about `GL₂` and lives with the other scalar invariants in
-  `TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/ConjugacyClasses.lean`.
+  `TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Conjugacy/Classes.lean`.
 
 ## References
 

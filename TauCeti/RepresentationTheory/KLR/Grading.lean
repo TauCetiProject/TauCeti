@@ -174,22 +174,20 @@ private def liftGen (g : Generator I n) : ⨁ d, gradedPiece P n d :=
   ∑ j, DirectSum.of (fun d => gradedPiece P n d) (generatorDegree A n (g, j))
     ⟨colouredGenerator P (g, j), colouredGenerator_mem_gradedPiece P (g, j)⟩
 
-private theorem liftGen_def (g : Generator I n) : liftGen P n g =
-    ∑ j, DirectSum.of (fun d => gradedPiece P n d) (generatorDegree A n (g, j))
-      ⟨colouredGenerator P (g, j), colouredGenerator_mem_gradedPiece P (g, j)⟩ := (rfl)
-
 @[simp]
 private theorem coeAlgHom_liftGen (g : Generator I n) :
     DirectSum.coeAlgHom (gradedPiece P n) (liftGen P n g) = mkAlgHom (FreeAlgebra.ι k g) := by
-  simp [liftGen_def, colouredGenerator, ← Finset.mul_sum, sum_e]
+  simp [liftGen, colouredGenerator, ← Finset.mul_sum, sum_e]
 
 /-- Elements of one summand with the same image in the quiver Hecke algebra are equal. -/
 private theorem eq_of_mem_summand {d d' : ℤ} {a b : ⨁ c, gradedPiece P n c}
     (ha : a ∈ DirectSum.summand k (fun c => gradedPiece P n c) d)
     (hb : b ∈ DirectSum.summand k (fun c => gradedPiece P n c) d') (hd : d = d')
     (h : DirectSum.coeAlgHom (gradedPiece P n) a = DirectSum.coeAlgHom (gradedPiece P n) b) :
-    a = b :=
-  DirectSum.injOn_coeAlgHom_summand (gradedPiece P n) d' (hd ▸ ha) hb h
+    a = b := by
+  obtain ⟨x, rfl⟩ := DirectSum.mem_summand.mp hb
+  exact DirectSum.eq_of_mem_summand_of_coeAlgHom_eq (gradedPiece P n) (hd ▸ ha)
+    (h.trans (DirectSum.coeAlgHom_of _ _ _))
 
 private theorem liftGen_idempotent_mem (i : Fin n → I) :
     liftGen P n (.idempotent i) ∈ DirectSum.summand k (fun c => gradedPiece P n c) 0 :=
@@ -200,7 +198,7 @@ private theorem liftGen_mul_mem (g : Generator I n) (i : Fin n → I) :
     liftGen P n g * liftGen P n (.idempotent i) ∈
       DirectSum.summand k (fun c => gradedPiece P n c) (generatorDegree A n (g, i)) := by
   have hE := liftGen_idempotent_mem (P := P) i
-  rw [liftGen_def (P := P) g, Finset.sum_mul]
+  rw [liftGen, Finset.sum_mul]
   refine sum_mem fun j _ => ?_
   have hj := SetLike.mul_mem_graded (DirectSum.of_mem_summand (R := k)
     (M := fun c => gradedPiece P n c) (generatorDegree A n (g, j))
@@ -319,8 +317,10 @@ private theorem orderedProdEval_liftGen_dot_mul_mem {m : ℕ} (x : Fin m → Fin
     (hp : p.IsWeightedHomogeneous (fun a => 2 * A.symmetrizer (i (x a))) D) :
     orderedProdEval (fun a => liftGen P n (.dot (x a))) p * liftGen P n (.idempotent i) ∈
       DirectSum.summand k (fun c => gradedPiece P n c) (D : ℤ) := by
-  rw [orderedProdEval_mul_of_commute (isIdempotentElem_liftGen_idempotent i)
-    (fun a => commute_liftGen_dot_idempotent (x a) i)]
+  rw [orderedProdEval_mul_eq_of_mul_eq
+    (x' := fun a => liftGen P n (.dot (x a)) * liftGen P n (.idempotent i))
+    (fun _ => by simp only [mul_assoc, (isIdempotentElem_liftGen_idempotent i).eq])
+    (fun a => (commute_liftGen_dot_idempotent (x a) i).mul_left (Commute.refl _))]
   have hx := orderedProdEval_mem_of_isWeightedHomogeneous
     (𝒜 := fun c => DirectSum.summand k (fun c => gradedPiece P n c) c)
     (Nat.castAddMonoidHom ℤ) (x := fun a => liftGen P n (.dot (x a)) * liftGen P n (.idempotent i))

@@ -41,6 +41,8 @@ composition (`Finset.neg_one_pow_card_inversions_comp`).
   double product over all pairs `(i, j)` of the factors at the inversions, and `1` elsewhere.
 * `Finset.card_inversions_comp_swap_add_one`: exchanging the values at an inversion `(i, j)` with
   `i ⋖ j` removes exactly one inversion.
+* `Finset.sum_lt_comp_swap`: exchanging adjacent indices in a weighted sum over ordered pairs
+  replaces only their mutual contribution.
 * `Finset.notMem_inversions_iff`: for an injective map, a pair `i < j` of elements of `s` is not an
   inversion exactly when `f i < f j`.
 * `Finset.card_inversions_insert`: adjoining a new element `a` to `s` adds the inversions
@@ -62,6 +64,8 @@ composition (`Finset.neg_one_pow_card_inversions_comp`).
 * `Finset.neg_one_pow_card_univ_inversions_comp_succAbove`: the inversion sign of a tuple compared
   with the inversion sign of the tuple with its entry at `k` deleted.
 * `Finset.card_univ_inversions_rev`: the reversal of `Fin n` has `n.choose 2` inversions.
+* `Finset.card_univ_inversions_single`: for `c > 0`, the indicator `Pi.single l c` on `Fin n` has
+  `n - 1 - l` inversions.
 * `Finset.neg_one_pow_card_univ_inversions_comp_rev`: reversing an injective tuple of length `n`
   multiplies its inversion sign by `(-1) ^ n.choose 2`.
 * `Equiv.Perm.inversions_swap_mul_of_lt`: swapping adjacent target values in increasing
@@ -195,6 +199,34 @@ theorem card_inversions_comp_swap_add_one {f : α → β} {s : Finset α} {i j :
   · obtain ⟨hne, hp⟩ := mem_erase.1 hp
     obtain ⟨ha, hb, hab, hf⟩ := mem_inversions.1 hp
     exact mem_inversions.2 ⟨hτ ha, hτ hb, key hab hne, by simpa [τ] using hf⟩
+
+/-- Swapping adjacent indices in a sum over ordered pairs replaces only their mutual term. -/
+theorem sum_lt_comp_swap [Fintype α] {M : Type*} [AddCommGroup M]
+    (f : α → α → M) {i j : α} (hij : i ⋖ j) :
+    (∑ a, ∑ b, if a < b then f (Equiv.swap i j a) (Equiv.swap i j b) else 0) =
+      (∑ a, ∑ b, if a < b then f a b else 0) + f j i - f i j := by
+  classical
+  let τ := Equiv.swap i j
+  have key (a b : α) :
+      (if τ a < τ b then f a b else 0) = (if a < b then f a b else 0) +
+        (if a = j ∧ b = i then f j i else 0) -
+        (if a = i ∧ b = j then f i j else 0) := by
+    have ha : ¬(i < a ∧ a < j) := fun h ↦ hij.2 h.1 h.2
+    have hb : ¬(i < b ∧ b < j) := fun h ↦ hij.2 h.1 h.2
+    have := hij.lt
+    simp only [τ, Equiv.swap_apply_def]
+    split_ifs <;> grind
+  have hreindex :
+      (∑ a, ∑ b, if a < b then f (τ a) (τ b) else 0) =
+        ∑ a, ∑ b, if τ a < τ b then f a b else 0 := by
+    apply Fintype.sum_equiv τ
+    intro a
+    apply Fintype.sum_equiv τ
+    intro b
+    simp [τ]
+  rw [hreindex]
+  simp_rw [key, sum_sub_distrib, sum_add_distrib]
+  simp [ite_and]
 
 /-- A monotone permutation of a finite linear order is the identity. -/
 theorem _root_.Equiv.Perm.eq_one_of_monotone [Finite α] {π : Equiv.Perm α} (h : Monotone π) :
@@ -380,6 +412,27 @@ theorem card_univ_inversions_rev (n : ℕ) : #(univ.inversions (Fin.rev : Fin n 
       univ.filter fun p : Fin n × Fin n ↦ p.1 < p.2 :=
     filter_congr fun p _ ↦ by simp
   rw [inversions_univ, h, Fintype.card_product_filter_lt, Fintype.card_fin]
+
+/-- **The inversions of an indicator.** For `c > 0`, the inversions of `Pi.single l c` are the
+pairs `(l, b)` with `l < b`, so there are `n - 1 - l` of them. -/
+theorem card_univ_inversions_single {M : Type*} [Zero M] [LinearOrder M] {c : M} (hc : 0 < c)
+    (l : Fin n) : #(univ.inversions (Pi.single l c : Fin n → M)) = n - 1 - l := by
+  rw [inversions_univ, ← Fin.card_Ioi]
+  -- A pair `a < b` counts exactly when `a = l`, and it is then determined by `b ∈ (l, n)`.
+  have hcount (p : Fin n × Fin n) :
+      (p.1 < p.2 ∧ (Pi.single l c : Fin n → M) p.2 < (Pi.single l c : Fin n → M) p.1) ↔
+        p.1 = l ∧ l < p.2 := by
+    by_cases h₁ : p.1 = l
+    · subst h₁
+      by_cases h₂ : p.2 = p.1 <;> simp [h₂, hc, lt_iff_le_and_ne]
+    · by_cases h₂ : p.2 = l <;> simp [h₁, h₂, hc.not_gt]
+  rw [filter_congr fun p _ ↦ hcount p]
+  refine card_bij (fun p _ ↦ p.2) (fun p hp ↦ ?_) (fun p hp q hq hpq ↦ ?_) fun b hb ↦ ?_
+  · rw [mem_filter] at hp
+    exact mem_Ioi.mpr hp.2.2
+  · rw [mem_filter] at hp hq
+    exact Prod.ext (hp.2.1.trans hq.2.1.symm) hpq
+  · exact ⟨(l, b), by simpa using mem_Ioi.mp hb, rfl⟩
 
 /-- **Reversing a tuple multiplies its inversion sign by the sign of the reversal.** For an
 injective tuple `k` of length `n`, the inversion sign of `k ∘ Fin.rev` is that of `k` times

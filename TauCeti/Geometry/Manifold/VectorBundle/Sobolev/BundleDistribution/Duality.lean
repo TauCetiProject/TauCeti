@@ -71,6 +71,8 @@ the spaces of two partitions gives the same duality for arbitrary square chart p
 * `TauCeti.FiniteBundleAtlas.bundleTestToBesselPotentialSpace` and
   `TauCeti.FiniteBundleAtlas.denseRange_bundleTestToBesselPotentialSpace`: the tests of `V` as a
   dense subspace of `H^{s,p}`.
+* `TauCeti.SquareChartPartition.exists_denseRange_bundleTestToBesselPotentialSpace`: the same
+  density for arbitrary square chart partitions.
 * `TauCeti.FiniteBundleAtlas.besselPotentialDualPairing`: the density pairing, with
   `TauCeti.FiniteBundleAtlas.besselPotentialDualPairing_bundleTestToBesselPotentialSpace`.
 * `TauCeti.FiniteBundleAtlas.besselPotentialDualEquiv`: the density duality
@@ -609,5 +611,27 @@ theorem exists_besselPotentialDualEquiv
     ContinuousLinearEquiv.refl_apply, hι,
     FiniteBundleAtlas.besselPotentialDualEquiv_apply_bundleTestToBesselPotentialSpace,
     besselPotentialToDistribution_besselPotentialSpaceCongr_apply]
+
+/-- **Tests are dense in `H^{s,p}` for arbitrary square chart partitions.** Let `M` be compact and
+`1 < p < ∞`. For a square chart partition `B` of the dual-density bundle `V →L |Λ|`, there is a
+continuous linear map with dense range from the tests of `V` to the Bessel-potential space `H^{s,p}`
+of `B`, sending each test to the element representing its distributional section. -/
+theorem exists_denseRange_bundleTestToBesselPotentialSpace
+    (B : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)) (s : ℝ) (hp : 1 < p)
+    (hp_top : p ≠ (∞ : ℝ≥0∞)) :
+    ∃ ι : BundleTest 𝓘(ℝ, E) F V →L[ℝ] B.besselPotentialSpace s p, DenseRange ι ∧
+      ∀ φ, B.besselPotentialToDistribution s p (ι φ) =
+        BundleDistribution.ofSection 𝓘(ℝ, E) F φ := by
+  obtain ⟨A, -⟩ := FiniteBundleAtlas.exists_closure_dom_subset (E := E) (F := F) (V := V)
+    (fun _ ↦ univ) (fun _ ↦ isOpen_univ) fun _ ↦ mem_univ _
+  obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, E) isClosed_univ A.dom
+    A.isOpen_dom fun y _ ↦ A.iUnion_dom.symm ▸ mem_univ y
+  let e := (A.dualDensitySquareChartPartition ρ hρ).besselPotentialSpaceCongr B s hp hp_top
+  refine ⟨e.toContinuousLinearMap ∘L A.bundleTestToBesselPotentialSpace ρ hρ s p, ?_, fun φ ↦ ?_⟩
+  · rw [ContinuousLinearMap.coe_comp, ContinuousLinearEquiv.coe_coe]
+    exact e.surjective.denseRange.comp
+      (A.denseRange_bundleTestToBesselPotentialSpace ρ hρ s p hp hp_top) e.continuous
+  · simp [e]
 
 end TauCeti.SquareChartPartition

@@ -18,6 +18,8 @@ import TauCeti.MeasureTheory.Measure.Prod
 
 Small pieces of product-measure theory with no `L²` or inner-product content.
 
+* `MeasureTheory.lintegral_prod_mul_le` bounds the lower integral of a separated product
+  of finite-valued nonnegative factors without assuming measurability.
 * `TauCeti.ae_of_ae_fst` / `TauCeti.ae_of_ae_snd` transfer an a.e. statement about one factor to the
   product measure, along `Measure.quasiMeasurePreserving_fst` / `_snd`.
 * `TauCeti.integral_integral_eq_integral_prod` is Fubini's theorem `∫ x, ∫ y, F (x, y) ∂ν ∂μ =
@@ -34,6 +36,8 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   truncating relation is jointly measurable, and
   `TauCeti.aestronglyMeasurable_setIntegral_of_measurableSet` is its Bochner form for a jointly
   measurable integrand, such as the retarded Duhamel integral `t ↦ ∫_{s < t} K t s ds`.
+* `TauCeti.measurable_setLIntegral_closedBall`: for a measurable `g` on `X × X`, the integral of
+  `g (x, ·)` over `closedBall x t` is measurable in `x`.
 * `TauCeti.lintegral_mul_setLIntegral_eq` exchanges a weighted integral of set integrals over an
   arbitrary parameter measure with the corresponding integral over the sections of the truncating
   relation.
@@ -111,7 +115,26 @@ public section
 
 namespace MeasureTheory
 
-open scoped ENNReal
+open scoped ENNReal NNReal
+
+/-- The lower integral of a separated product of two `ℝ≥0`-valued factors is at most
+ the product of their lower integrals, without assuming the factors are measurable. -/
+theorem lintegral_prod_mul_le {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    (μ : Measure X) (ν : Measure Y) [SFinite μ] [SFinite ν] (f : X → ℝ≥0) (g : Y → ℝ≥0) :
+    ∫⁻ z, (f z.1 : ℝ≥0∞) * (g z.2 : ℝ≥0∞) ∂μ.prod ν ≤
+      (∫⁻ x, (f x : ℝ≥0∞) ∂μ) * ∫⁻ y, (g y : ℝ≥0∞) ∂ν := by
+  by_cases hf : (∫⁻ x, (f x : ℝ≥0∞) ∂μ) = 0
+  · rw [← lintegral_prod_swap (fun z : X × Y => (f z.1 : ℝ≥0∞) * (g z.2 : ℝ≥0∞)),
+      hf, zero_mul]
+    refine (lintegral_prod_le _).trans ?_
+    simp only [Prod.swap_prod_mk, lintegral_mul_const' _ (fun x => (f x : ℝ≥0∞))
+      ENNReal.coe_ne_top, hf, zero_mul, lintegral_zero, le_refl]
+  · by_cases hg : (∫⁻ y, (g y : ℝ≥0∞) ∂ν) = ∞
+    · simp [hg, hf]
+    · refine (lintegral_prod_le _).trans ?_
+      rw [← lintegral_mul_const' _ _ hg]
+      exact lintegral_mono fun x =>
+        (lintegral_const_mul' (f x) (fun y => (g y : ℝ≥0∞)) ENNReal.coe_ne_top).le
 
 /-- Averaging a nonnegative test over a family of maps leaves its integral unchanged if the maps
 are measure preserving for almost every parameter under the averaging probability measure. -/
@@ -620,6 +643,24 @@ theorem ae_eq_zero_prod_of_forall_integral_mul_eq_zero {ι : Type*} [Countable �
     exact lintegral_eq_zero_of_ae_eq_zero (by filter_upwards [hy] with t ht; simp [ht])
   filter_upwards [(lintegral_eq_zero_iff' hG.aestronglyMeasurable.eNorm).1 hlin] with z hz
   simpa using hz
+
+section ClosedBall
+
+variable {X : Type*} [PseudoMetricSpace X] [SecondCountableTopology X] [MeasurableSpace X]
+  [OpensMeasurableSpace X]
+
+/-- For a measurable `g` on `X × X` and an s-finite measure `μ`, the integral of `g (x, ·)` over
+`closedBall x t` is measurable in `x`. -/
+theorem measurable_setLIntegral_closedBall {μ : Measure X} [SFinite μ] {g : X × X → ℝ≥0∞}
+    (hg : Measurable g) (t : ℝ) :
+    Measurable fun x => ∫⁻ w in Metric.closedBall x t, g (x, w) ∂μ := by
+  have hm : Measurable fun q : X × X => {q : X × X | dist q.2 q.1 ≤ t}.indicator g q :=
+    hg.indicator (measurableSet_le (measurable_snd.dist measurable_fst) measurable_const)
+  convert hm.lintegral_prod_right' (ν := μ) using 1
+  funext x
+  exact (lintegral_indicator measurableSet_closedBall _).symm
+
+end ClosedBall
 
 section CompactSupport
 

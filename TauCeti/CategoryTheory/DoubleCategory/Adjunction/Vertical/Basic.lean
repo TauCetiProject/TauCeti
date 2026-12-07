@@ -199,6 +199,19 @@ theorem verticalEvaluation_map_τl {l r : (leftAdjointDoubleCategory B).Vertical
     ((verticalEvaluation B a b).map α).unop.τl =
       verticalCellEquiv l.edge r.edge (VerticalGlobular.homEquiv l r α) := (rfl)
 
+/-- If vertical evaluation is an equality transport, its left component is the
+corresponding equality transport between evaluated left adjoints. -/
+theorem verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq
+    {l r : @Path B (adjunctionQuiver B) a b}
+    (α : (⟨l⟩ : (leftAdjointDoubleCategory B).VerticalGlobular a b) ⟶ ⟨r⟩)
+    (h : r.evalAdjunction = l.evalAdjunction)
+    (hα : (verticalEvaluation B a b).map α = eqToHom (congrArg Opposite.op h.symm)) :
+    verticalCellEquiv l r α.cell = eqToHom (congrArg Adj.Hom.l h) := by
+  have hτ := congrArg (fun σ ↦ σ.unop.τl) hα
+  -- Evaluation of a transposed globular morphism projects to its left component.
+  erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply, eqToHom_unop] at hτ
+  exact hτ.trans (Adj.eqToHom_τl _)
+
 /-- The right component is the conjugate of the reversed left component. -/
 @[simp]
 theorem verticalEvaluation_map_τr {l r : (leftAdjointDoubleCategory B).VerticalGlobular a b}

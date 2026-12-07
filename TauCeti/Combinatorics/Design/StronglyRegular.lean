@@ -130,9 +130,7 @@ theorem IsTwoDesign.exists_isSRGWith_blockGraph [Fintype P] [Fintype L] [Decidab
   have hJM : J * M = (r * k) • J := by
     rw [← Matrix.mul_assoc, h.ones_mul_transpose_incMatrix, Matrix.smul_mul,
       h.ones_mul_incMatrix, smul_smul]
-  have hJJ : J * J = (Fintype.card L : ℚ) • J := by
-    ext
-    simp [J, Matrix.mul_apply]
+  have hJJ : J * J = (Fintype.card L : ℚ) • J := Matrix.of_one_mul_of_one
   have hX : (β • A) * (β • A) = ((r - ℓ) - 2 * ((k : ℚ) - y)) • (β • A) +
       ((r - ℓ - ((k : ℚ) - y)) * ((k : ℚ) - y)) • 1 +
       ((r - ℓ) * y + ℓ * k ^ 2 - 2 * y * (r * k) +

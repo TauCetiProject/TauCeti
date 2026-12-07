@@ -150,4 +150,16 @@ noncomputable def continuousInhomogeneousCochainsHomologyIso
   (HomologicalComplex.homologyFunctor _ _ n).mapIso (continuousInhomogeneousCochainsIso X hX) ≪≫
     ((homogeneousCochains X).sc n).mapHomologyIso (forget₂ (TopModuleCat k) (ModuleCat k))
 
+/-- The identification of cohomology is the map induced on homology by
+`TopRep.continuousInhomogeneousCochainsIso`, followed by the identification
+`CategoryTheory.ShortComplex.mapHomologyIso` of the homology of the forgotten homogeneous cochains
+with the underlying module of continuous cohomology. -/
+theorem continuousInhomogeneousCochainsHomologyIso_hom
+    (hX : Continuous fun p : G × X.V ↦ X.ρ p.1 p.2) (n : ℕ) :
+    (continuousInhomogeneousCochainsHomologyIso X hX n).hom =
+      HomologicalComplex.homologyMap (continuousInhomogeneousCochainsIso X hX).hom n ≫
+        (((homogeneousCochains X).sc n).mapHomologyIso
+          (forget₂ (TopModuleCat k) (ModuleCat k))).hom :=
+  (rfl)
+
 end TopRep

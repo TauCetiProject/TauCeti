@@ -438,8 +438,7 @@ theorem isRealCauchyRiemannOperator_normalCauchyRiemannOperator (h2 : 2 ≤ n)
     refine ContinuousLinearMap.ext fun v ↦ (JN.fiberEquiv x).injective ?_
     rw [add_apply, smul_apply, map_add, map_smul, fiberEquiv_normalCauchyRiemannOperator_apply,
       fiberEquiv_normalCauchyRiemannOperator_apply,
-      SmoothAlmostComplexStructure.dbarSMulRight_apply, map_smul, map_add, map_smul, map_smul,
-      JN.fiberEquiv_I_smul, normalComplexStructure_apply, hsmul,
+      JN.fiberEquiv_dbarSMulRight_apply, normalComplexStructure_apply, hsmul,
       normalChartLinearization_smul_apply hg
         (differentiableAt_normalChartLift_fiberEquiv h2 hdim hJ hν)]
     simp only [map_sub, map_add, map_smul, normalClass_normalRepresentative,

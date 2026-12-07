@@ -238,15 +238,15 @@ by total degree, and the hat chain group of the diagram with an added basepoint 
 zero. -/
 theorem isHomogeneous_addBasepointChainEquiv :
     LinearMap.IsHomogeneous (H.addBasepointChainEquiv r₀).toLinearMap
-      ((H.hatGrading gr).tensorProduct
+      ((H.hatGrading (ZMod 2) gr).tensorProduct
         (InternalGrading.finsupp (ZMod 2) fun k : Fin 2 => -(k : ℚ))).piece
-      ((H.addBasepoint r₀).hatGrading (H.addBasepointGrading r₀ gr)).piece 0 := by
+      ((H.addBasepoint r₀).hatGrading (ZMod 2) (H.addBasepointGrading r₀ gr)).piece 0 := by
   rw [LinearMap.isHomogeneous_def]
   intro q t ht
   rw [add_zero]
   -- It suffices to treat pure tensors of homogeneous elements.
   refine InternalGrading.tensorProduct_piece_le _ _
-    (C := (((H.addBasepoint r₀).hatGrading (H.addBasepointGrading r₀ gr)).piece q).comap
+    (C := (((H.addBasepoint r₀).hatGrading (ZMod 2) (H.addBasepointGrading r₀ gr)).piece q).comap
       (H.addBasepointChainEquiv r₀).toLinearMap) (fun p c hc w hw => ?_) ht
   rw [Submodule.mem_comap, InternalGrading.mem_finsupp_piece_iff]
   rw [InternalGrading.mem_finsupp_piece_iff] at hc hw
@@ -265,8 +265,8 @@ of `CF̂_b ⊗ W`, with `CF̂_b` graded by `gr` and `W` by `p ↦ 0` and `q ↦ 
 `TauCeti.HeegaardRegionSystem.addBasepointChainEquiv` gives the hat grading of the diagram with
 an added basepoint by `(x, k) ↦ gr(x) - k`. -/
 theorem hatGrading_addBasepointGrading :
-    (H.addBasepoint r₀).hatGrading (H.addBasepointGrading r₀ gr) =
-      ((H.hatGrading gr).tensorProduct
+    (H.addBasepoint r₀).hatGrading (ZMod 2) (H.addBasepointGrading r₀ gr) =
+      ((H.hatGrading (ZMod 2) gr).tensorProduct
         (InternalGrading.finsupp (ZMod 2) fun k : Fin 2 => -(k : ℚ))).map
           (H.addBasepointChainEquiv r₀) := by
   refine InternalGrading.ext fun q => SetLike.ext fun c => ?_

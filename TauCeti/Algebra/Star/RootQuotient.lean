@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Star.Unitary
-public import TauCeti.Algebra.Group.Hom.TwistedNorm
+public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import TauCeti.Algebra.Star.Aeval
 import Mathlib.Tactic.Group
 
@@ -31,6 +31,12 @@ relation `a * z(x)ᴴ = z(x)` of base change for definite unitary groups.
 * `Polynomial.IsRootQuotient.conj`, `Polynomial.IsRootQuotient.conj_unitary`, and
   `Polynomial.IsRootQuotient.map`: root quotients are carried along conjugation by a unitary
   (including along `SemiconjBy g ν ν'`) and along ring homomorphisms commuting with `star`.
+* `Polynomial.IsRootQuotient.map_eq_aeval_map`: localizing a root quotient at a place where
+  `ev (star (aeval x z)) = 1` recovers `ev a = aeval (ev x) (z.map φ)`.
+* `Polynomial.IsRootQuotient.of_one_side_eval` and
+  `Polynomial.IsRootQuotient.one_add_mul_sub_one_of_one_side_eval`: verifying `IsRootQuotient`
+  from one-sided componentwise evaluations (including the `1 + e * (γ - 1)` cut supported on
+  `{i | i ∈ T ∨ conj i ∈ T}`).
 * `Polynomial.existsUnique_isRootQuotient`: if `x` is normal and `aeval x z` is a unit, `z` has
   exactly one unitary root quotient at `x`.
 * `Polynomial.IsRootQuotient.twistedNorm_eq_mul`: let `τ` be a ring endomorphism of `A` commuting
@@ -41,7 +47,9 @@ relation `a * z(x)ᴴ = z(x)` of base change for definite unitary groups.
 ## Provenance
 
 The statements follow `New.IsRootQuotient`, `New.U.existsUnique_isRootQuotient`,
-`New.IsRootQuotient.mul` and `New.IsRootQuotient.twistedNorm_eq_mul` of `grh-lean`
+`New.IsRootQuotient.mul`, `New.IsRootQuotient.twistedNorm_eq_mul`, and
+`New.IsStep.isNormRoot_of_one_side` (in `src/Lib/GaloisRep/BaseChange/StepMatchingPairs.lean`,
+commit `72fead102f663d5c7a407964a13dc0cf9d977207`) of `grh-lean`
 (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026 Anthropic, PBC), stated there for
 unitary matrices over a commutative star ring; here they are stated for a star algebra. The proof
 of `twistedNorm_eq_mul` follows the grh-lean proof: by induction on the length, the quotient of the
@@ -134,6 +142,69 @@ theorem map {φ : R →+* T} {τ : A →+* B} (hτ : (algebraMap T B).comp φ = 
     IsRootQuotient (z.map φ) (τ x) (τ a) := by
   rw [isRootQuotient_iff] at *
   rw [← map_aeval_eq_aeval_map hτ, ← hτ_star, ← map_mul, ha]
+
+end IsRootQuotient
+
+namespace IsRootQuotient
+
+/-- If `a` is a root quotient of `z` at `x` and `ev : A →+* B` maps `star (aeval x z)` to `1`,
+then `ev a = aeval (ev x) (z.map φ)` along any compatible scalar map `φ : R →+* T`. -/
+theorem map_eq_aeval_map {T B : Type*} [CommSemiring T] [Semiring B] [Algebra T B]
+    {φ : R →+* T} {ev : A →+* B} (hφ : (algebraMap T B).comp φ = ev.comp (algebraMap R A))
+    {z : R[X]} {x a : A} (ha : IsRootQuotient z x a) (hstar : ev (star (aeval x z)) = 1) :
+    ev a = aeval (ev x) (z.map φ) := by
+  have h := congrArg ev (isRootQuotient_iff.mp ha)
+  rw [map_mul, hstar, mul_one, map_aeval_eq_aeval_map hφ] at h
+  exact h
+
+/-- **Componentwise one-sided root-quotient verification.** Suppose `ev : ∀ i, A →+* B i` is
+jointly injective and `T` is disjoint from `conj ⁻¹' T` (`∀ i ∈ T, conj i ∉ T`). If `ev i a`
+agrees with `ev i (aeval x z)` on `T`, is a left inverse of `ev i (star (aeval x z))` when
+`conj i ∈ T`, and equals `1` elsewhere, while `aeval x z` evaluates to `1` off `T` and
+`star (aeval x z)` evaluates to `1` when `conj i ∉ T`, then `a` is a root quotient of `z` at `x`. -/
+theorem of_one_side_eval {ι : Type*} {B : ι → Type*} [∀ i, Semiring (B i)] (ev : ∀ i, A →+* B i)
+    (hext : ∀ u v : A, (∀ i, ev i u = ev i v) → u = v) {T : Set ι} {conj : ι → ι}
+    (hT : ∀ i ∈ T, conj i ∉ T) {z : R[X]} {x a : A}
+    (ha_T : ∀ i ∈ T, ev i a = ev i (aeval x z))
+    (ha_conj : ∀ i, conj i ∈ T → ev i a * ev i (star (aeval x z)) = 1)
+    (ha_off : ∀ i, i ∉ T → conj i ∉ T → ev i a = 1)
+    (hz_off : ∀ i ∉ T, ev i (aeval x z) = 1)
+    (hstar_off : ∀ i, conj i ∉ T → ev i (star (aeval x z)) = 1) :
+    IsRootQuotient z x a := by
+  rw [isRootQuotient_iff]
+  refine hext _ _ fun i ↦ ?_
+  rw [map_mul]
+  by_cases hi : i ∈ T
+  · rw [ha_T i hi, hstar_off i (hT i hi), mul_one]
+  · by_cases hci : conj i ∈ T
+    · rw [ha_conj i hci, hz_off i hi]
+    · rw [ha_off i hi hci, hstar_off i hci, hz_off i hi, mul_one]
+
+/-- **One-sided root-quotient cut (`z = X` on `T`).** For a unitary `γ` and an element `e`
+evaluating to `1` on `{i | i ∈ T ∨ conj i ∈ T}` (`T ∪ conj ⁻¹' T`) and `0` elsewhere, if
+`aeval γ z` evaluates to `γ` on `T` and `1` off `T`, while `star (aeval γ z)` evaluates to
+`star γ` when `conj i ∈ T` and `1` otherwise, then `1 + e * (γ - 1)` is a root quotient of `z` at
+`γ`. -/
+theorem one_add_mul_sub_one_of_one_side_eval {A : Type*} [Ring A] [Algebra R A] [StarRing A]
+    {ι : Type*} {B : ι → Type*} [∀ i, Ring (B i)] (ev : ∀ i, A →+* B i)
+    (hext : ∀ u v : A, (∀ i, ev i u = ev i v) → u = v) {T : Set ι} {conj : ι → ι}
+    (hT : ∀ i ∈ T, conj i ∉ T) {z : R[X]} {γ : unitary A} {e : A}
+    (he_T : ∀ i, i ∈ T ∨ conj i ∈ T → ev i e = 1)
+    (he_off : ∀ i, i ∉ T → conj i ∉ T → ev i e = 0)
+    (hz_T : ∀ i ∈ T, ev i (aeval (γ : A) z) = ev i (γ : A))
+    (hz_off : ∀ i ∉ T, ev i (aeval (γ : A) z) = 1)
+    (hstar_T : ∀ i, conj i ∈ T → ev i (star (aeval (γ : A) z)) = ev i (star (γ : A)))
+    (hstar_off : ∀ i, conj i ∉ T → ev i (star (aeval (γ : A) z)) = 1) :
+    IsRootQuotient z (γ : A) (1 + e * ((γ : A) - 1)) := by
+  refine of_one_side_eval ev hext hT ?_ ?_ ?_ hz_off hstar_off
+  · intro i hi
+    simp [he_T i (.inl hi), hz_T i hi]
+  · intro i hci
+    simp only [map_add, map_mul, map_sub, map_one, he_T i (.inr hci), hstar_T i hci, one_mul,
+      add_sub_cancel]
+    rw [← map_mul, (Unitary.mem_iff.mp γ.property).right, map_one]
+  · intro i hi hci
+    simp [he_off i hi hci]
 
 end IsRootQuotient
 

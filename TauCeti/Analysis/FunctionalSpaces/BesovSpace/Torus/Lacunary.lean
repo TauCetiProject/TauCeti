@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus.Little
-import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.InnerProductSpace.Euclidean.IntegerPoints
 

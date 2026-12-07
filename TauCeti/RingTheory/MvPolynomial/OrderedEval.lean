@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
+public import TauCeti.RingTheory.MvPolynomial.Rescale
 
 /-!
 # Ordered evaluation of polynomials in a noncommutative algebra
@@ -17,12 +18,12 @@ A polynomial in finitely many numbered variables has a canonical linear evaluati
 algebra: evaluate each monomial with the variables in increasing order. This is useful for
 writing polynomial relations in a free associative algebra, before imposing commutation of
 its generators. It agrees with ordinary evaluation in commutative algebras, but is only a
-linear map in general.
+linear map in general. Rescaling the variables of the polynomial amounts to scaling the
+evaluation points, without any commutation hypothesis. Next to an element `ε`, ordered evaluation
+only depends on the points next to `ε`, provided the points commute with `ε`.
 
 Ordered evaluation of a weighted homogeneous polynomial at homogeneous elements of a graded
-algebra is homogeneous of the weighted degree. Next to an idempotent commuting with the
-evaluation points, the points may be cut down by that idempotent, so the same conclusion holds
-when only the cut-down points are homogeneous.
+algebra is homogeneous of the weighted degree.
 -/
 
 public section
@@ -96,6 +97,16 @@ theorem _root_.AlgHom.map_orderedProdEval_vec3 (f : B →ₐ[R] C) (a b c : B)
   simpa only [Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq] using
     f.map_orderedProdEval ![a, b, c] p
 
+/-- Ordered evaluation is unchanged when the coefficients are first pushed to an intermediate
+algebra over which the target is a scalar tower. -/
+@[simp]
+theorem orderedProdEval_map_algebraMap {S : Type*} [CommSemiring S] [Algebra R S] [Algebra S B]
+    [IsScalarTower R S B] (x : Fin m → B) (p : MvPolynomial (Fin m) R) :
+    orderedProdEval x (MvPolynomial.map (algebraMap R S) p) = orderedProdEval x p := by
+  induction p using MvPolynomial.induction_on' with
+  | monomial d r => simp [algebraMap_smul]
+  | add p q hp hq => simp only [map_add, hp, hq]
+
 /-- In a commutative algebra, ordered evaluation is ordinary polynomial evaluation. -/
 theorem orderedProdEval_eq_aeval {D : Type*} [CommSemiring D] [Algebra R D]
     (x : Fin m → D) (p : MvPolynomial (Fin m) R) :
@@ -125,35 +136,82 @@ theorem orderedProdEval_mem_of_isWeightedHomogeneous {M Γ S : Type*} [AddCommMo
     Finsupp.sum_fintype _ _ (by simp), map_sum]
   exact Finset.sum_congr rfl fun i _ => map_nsmul σ _ _
 
-/-- Next to an idempotent `ε` commuting with every evaluation point, ordered evaluation may use
-the cut-down points `x i * ε` instead. -/
-theorem orderedProdEval_mul_of_commute {ε : B} (hε : IsIdempotentElem ε) {x : Fin m → B}
-    (hx : ∀ i, Commute (x i) ε) (p : MvPolynomial (Fin m) R) :
-    orderedProdEval x p * ε = orderedProdEval (fun i => x i * ε) p * ε := by
-  -- A product of factors commuting with `ε` may be cut by `ε` after every factor.
-  have hcut (l : List B) (hl : ∀ c ∈ l, Commute c ε) :
-      l.prod * ε = (l.map (· * ε)).prod * ε := by
+/-- An element commuting with every variable value commutes with each ordered evaluation. -/
+theorem commute_orderedProdEval {x : Fin m → B} {c : B} (hc : ∀ t, Commute c (x t))
+    (p : MvPolynomial (Fin m) R) : Commute c (orderedProdEval x p) := by
+  induction p using MvPolynomial.induction_on' with
+  | monomial d r =>
+    rw [orderedProdEval_monomial]
+    exact (Commute.list_prod_right _ _ fun b hb => by
+      obtain ⟨t, rfl⟩ := List.mem_ofFn.mp hb
+      exact (hc t).pow_right _).smul_right r
+  | add p q hp hq => simpa only [map_add] using hp.add_right hq
+
+/-- Ordered evaluations at two families of points agree next to `ε` if the points agree next
+to `ε` and the points of the second family commute with `ε`. -/
+theorem orderedProdEval_mul_eq_of_mul_eq {x x' : Fin m → B} {ε : B} (hx : ∀ t, x t * ε = x' t * ε)
+    (hc : ∀ t, Commute (x' t) ε) (p : MvPolynomial (Fin m) R) :
+    orderedProdEval x p * ε = orderedProdEval x' p * ε := by
+  -- One factor at a time: `a * ε = a' * ε` and `b * ε = b' * ε`, with `b'` commuting with `ε`,
+  -- give `a * b * ε = a * ε * b' = a' * ε * b' = a' * b' * ε`.
+  have step {a a' b b' : B} (ha : a * ε = a' * ε) (hb : b * ε = b' * ε) (hb' : Commute b' ε) :
+      a * b * ε = a' * b' * ε := by
+    rw [mul_assoc, hb, hb'.eq, ← mul_assoc, ha, mul_assoc, ← hb'.eq, ← mul_assoc]
+  -- Compare the ordered products of powers one factor at a time, by induction on their number.
+  have key : ∀ {l : ℕ} (z z' : Fin l → B), (∀ t, z t * ε = z' t * ε) →
+      (∀ t, Commute (z' t) ε) → ∀ d : Fin l → ℕ,
+        (List.ofFn fun t => z t ^ d t).prod * ε = (List.ofFn fun t => z' t ^ d t).prod * ε := by
+    intro l
     induction l with
-    | nil => simp
-    | cons c l ih =>
-      have hZ : Commute (l.map (· * ε)).prod ε := Commute.list_prod_left _ _ fun z hz => by
-        obtain ⟨c', hc', rfl⟩ := List.mem_map.mp hz
-        exact (hl c' (List.mem_cons_of_mem _ hc')).mul_left (Commute.refl ε)
-      simp only [List.prod_cons, List.map_cons, mul_assoc]
-      rw [ih fun c' hc' => hl c' (List.mem_cons_of_mem _ hc'), ← mul_assoc ε, ← hZ.eq,
-        mul_assoc, hε.eq]
-  have hpow (i : Fin m) (a : ℕ) : (x i * ε) ^ a * ε = x i ^ a * ε := by
-    rw [(hx i).mul_pow, mul_assoc, ← pow_succ, hε.pow_succ_eq]
+    | zero => simp
+    | succ l ih =>
+      intro z z' hz hc d
+      have hpow (a : ℕ) : z 0 ^ a * ε = z' 0 ^ a * ε := by
+        induction a with
+        | zero => simp
+        | succ a iha => simpa only [pow_succ] using step iha (hz 0) (hc 0)
+      have hcomm : Commute (List.ofFn fun t : Fin l => z' t.succ ^ d t.succ).prod ε :=
+        Commute.list_prod_left _ _ fun w hw => by
+          obtain ⟨t, rfl⟩ := List.mem_ofFn.mp hw
+          exact (hc t.succ).pow_left _
+      simpa only [List.ofFn_succ, List.prod_cons] using
+        step (hpow (d 0)) (ih _ _ (fun t => hz t.succ) (fun t => hc t.succ) _) hcomm
   induction p using MvPolynomial.induction_on' with
   | monomial d r =>
     simp only [orderedProdEval_monomial, smul_mul_assoc]
-    congr 1
-    rw [hcut _ (by simp only [List.mem_ofFn]; rintro _ ⟨i, rfl⟩; exact (hx i).pow_left _),
-      hcut (List.ofFn fun i => (x i * ε) ^ d i) (by
-        simp only [List.mem_ofFn]
-        rintro _ ⟨i, rfl⟩
-        exact ((hx i).mul_left (Commute.refl ε)).pow_left _)]
-    simp only [List.map_ofFn, Function.comp_def, hpow]
+    rw [key x x' hx hc]
   | add p q hp hq => simp only [map_add, add_mul, hp, hq]
+
+/-- Ordered evaluation of a rescaled polynomial is ordered evaluation at the scaled points
+`a i • x i`. Unlike `MvPolynomial.aeval_rescale`, the points need not commute. -/
+theorem orderedProdEval_rescale (a : Fin m → R) (x : Fin m → B) (p : MvPolynomial (Fin m) R) :
+    orderedProdEval x (rescale a p) = orderedProdEval (fun i => a i • x i) p := by
+  -- Scalars pull out of an ordered product, by induction on the number of factors.
+  have key : ∀ {l : ℕ} (c : Fin l → R) (f : Fin l → B),
+      (List.ofFn fun i => c i • f i).prod = (∏ i, c i) • (List.ofFn f).prod := by
+    intro l
+    induction l with
+    | zero => simp
+    | succ l ih =>
+      intro c f
+      rw [List.ofFn_succ, List.ofFn_succ, List.prod_cons, List.prod_cons, Fin.prod_univ_succ,
+        ih, smul_mul_smul_comm]
+  induction p using MvPolynomial.induction_on' with
+  | monomial d r =>
+    simp only [rescale_monomial, orderedProdEval_monomial, smul_pow,
+      key fun i => a i ^ d i, smul_smul,
+      Finsupp.prod_fintype _ _ fun i => pow_zero (a i), mul_comm r]
+  | add p q hp hq => simp only [map_add, hp, hq]
+
+/-- Next to `ε`, ordered evaluation at points `x t` acting there as the scaled points
+`c t • z t` is ordered evaluation of the rescaled polynomial at the points `z t`, provided
+these commute with `ε`. -/
+theorem orderedProdEval_mul_eq_rescale_of_mul_eq {x z : Fin m → B} {c : Fin m → R} {ε : B}
+    (hx : ∀ t, x t * ε = c t • (z t * ε)) (hz : ∀ t, Commute (z t) ε)
+    (p : MvPolynomial (Fin m) R) :
+    orderedProdEval x p * ε = orderedProdEval z (rescale c p) * ε := by
+  rw [orderedProdEval_rescale]
+  exact orderedProdEval_mul_eq_of_mul_eq (fun t => by rw [hx, smul_mul_assoc])
+    (fun t => (hz t).smul_left _) p
 
 end TauCeti

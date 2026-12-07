@@ -54,6 +54,14 @@ remaining off-diagonal block is killed by `D` (respectively `A`) in the form-pre
   `fromBlocksInl` consists of the elements whose second block of columns is that of `1`.
 * `Matrix.unitaryGroupOf.mem_range_fromBlocksInr_iff`: for left-regular `A`, the image of
   `fromBlocksInr` consists of the elements whose first block of columns is that of `1`.
+* `Matrix.unitaryGroupOf.conj_fromBlocksInl_sub_one`,
+  `Matrix.unitaryGroupOf.conj_fromBlocksInl_sub_one_mul`,
+  `Matrix.unitaryGroupOf.conj_fromBlocksInl_sub_one_mul_toCols₁`,
+  `Matrix.unitaryGroupOf.conj_fromBlocksInl_sub_one_mul_toCols₂`: algebraic identities for
+  `w * fromBlocksInl A D g * w⁻¹ - 1` and its action on `w.toCols₁` and `w.toCols₂`.
+* `Matrix.unitaryGroupOf.sub_one_mul_toCols₂_eq_zero_iff_exists_conj_fromBlocksInl`: for
+  left-regular `D`, an element `g ∈ U(fromBlocks A 0 0 D)` fixes `w.toCols₂` if and only if
+  `g = w * fromBlocksInl A D y * w⁻¹` for some `y ∈ U(A)`.
 
 ## Attribution
 
@@ -63,6 +71,16 @@ adapted from `New.U.mem_range_sum_left` and `New.U.mem_range_sum_right` in
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC), generalized here from invertible forms over
 commutative star rings to left-regular forms over arbitrary star rings.
+
+The conjugated block-inclusion identities `conj_fromBlocksInl_sub_one`,
+`conj_fromBlocksInl_sub_one_mul`, `conj_fromBlocksInl_sub_one_mul_toCols₁`,
+`conj_fromBlocksInl_sub_one_mul_toCols₂`, and
+`sub_one_mul_toCols₂_eq_zero_iff_exists_conj_fromBlocksInl` are adapted from `conj_inl_sub_one`,
+`conj_inl_sub_one_mul`, and `New.DiscreteSeries.IsPosition.exists_conj_inl_eq` in
+`src/New/Appendix/DiscreteSeries/PositionGroup.lean` of the same repository (commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+generalized from `ℂ`, diagonal sign matrices, and `n = Unit` to arbitrary star rings and
+left-regular block forms `D`.
 -/
 
 public section
@@ -240,6 +258,95 @@ theorem mem_range_fromBlocksInr_iff (hA : IsLeftRegular A)
   have ha : a = 1 := unitaryGroupOf.ext (by
     rw [← toBlocks₁₁_fromBlocksHom a d, had]; exact hblocks.1)
   exact ⟨d, by rw [fromBlocksInr_apply, ← ha]; exact had⟩
+
+/-- For `w ∈ U(fromBlocks A 0 0 D)` and `g ∈ U(A)`,
+`w * diag(g, 1) * w⁻¹ - 1 = w * diag(g - 1, 0) * w⁻¹`. -/
+theorem conj_fromBlocksInl_sub_one (w : unitaryGroupOf (fromBlocks A 0 0 D))
+    (g : unitaryGroupOf A) :
+    (((w * fromBlocksInl A D g * w⁻¹ :
+        unitaryGroupOf (fromBlocks A 0 0 D)) :
+          GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R) - 1 =
+      ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R) *
+        fromBlocks (((g : GL m R) : Matrix m m R) - 1) 0 0 0 *
+        (((w⁻¹ : unitaryGroupOf (fromBlocks A 0 0 D)) :
+          GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R) := by
+  have hblock :
+      ((fromBlocksInl A D g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R) - 1 =
+        fromBlocks (((g : GL m R) : Matrix m m R) - 1) 0 0 0 := by
+    rw [coe_fromBlocksInl, coe_fromBlocksGL]
+    ext (a | a) (b | b) <;> simp [Matrix.one_apply]
+  rw [← hblock, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one]
+  simp [Matrix.mul_assoc]
+
+/-- For `w ∈ U(fromBlocks A 0 0 D)` and `g ∈ U(A)`,
+`(w * diag(g, 1) * w⁻¹ - 1) * w = w * diag(g - 1, 0)`. -/
+theorem conj_fromBlocksInl_sub_one_mul (w : unitaryGroupOf (fromBlocks A 0 0 D))
+    (g : unitaryGroupOf A) :
+    ((((w * fromBlocksInl A D g * w⁻¹ :
+        unitaryGroupOf (fromBlocks A 0 0 D)) :
+          GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R) - 1) *
+        ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R) =
+      ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R) *
+        fromBlocks (((g : GL m R) : Matrix m m R) - 1) 0 0 0 := by
+  rw [conj_fromBlocksInl_sub_one w g, Matrix.mul_assoc, Subgroup.coe_inv, Units.inv_mul,
+    Matrix.mul_one]
+
+/-- For `w ∈ U(fromBlocks A 0 0 D)` and `g ∈ U(A)`, `w * fromBlocksInl A D g * w⁻¹ - 1` acts on
+the first column block `w.toCols₁` by right multiplication by `g - 1`. -/
+theorem conj_fromBlocksInl_sub_one_mul_toCols₁ (w : unitaryGroupOf (fromBlocks A 0 0 D))
+    (g : unitaryGroupOf A) :
+    ((((w * fromBlocksInl A D g * w⁻¹ :
+        unitaryGroupOf (fromBlocks A 0 0 D)) :
+          GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R) - 1) *
+        ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ =
+      ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ *
+        (((g : GL m R) : Matrix m m R) - 1) := by
+  rw [← toCols₁_mul, conj_fromBlocksInl_sub_one_mul, toCols₁_mul,
+    ← fromCols_fromRows_eq_fromBlocks (((g : GL m R) : Matrix m m R) - 1), toCols₁_fromCols]
+  conv_lhs => rw [← fromCols_toCols ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R)]
+  rw [fromCols_mul_fromRows, Matrix.mul_zero, add_zero]
+
+/-- For `w ∈ U(fromBlocks A 0 0 D)` and `g ∈ U(A)`, the conjugate `w * fromBlocksInl A D g * w⁻¹`
+fixes the second column block `w.toCols₂`. -/
+theorem conj_fromBlocksInl_sub_one_mul_toCols₂ (w : unitaryGroupOf (fromBlocks A 0 0 D))
+    (g : unitaryGroupOf A) :
+    ((((w * fromBlocksInl A D g * w⁻¹ :
+        unitaryGroupOf (fromBlocks A 0 0 D)) :
+          GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R) - 1) *
+        ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₂ = 0 := by
+  rw [← toCols₂_mul, conj_fromBlocksInl_sub_one_mul, toCols₂_mul,
+    ← fromCols_fromRows_eq_fromBlocks (((g : GL m R) : Matrix m m R) - 1), toCols₂_fromCols,
+    fromRows_zero, Matrix.mul_zero]
+
+/-- When `D` is left-regular, an element `g ∈ U(fromBlocks A 0 0 D)` fixes `w.toCols₂`
+(`(g - 1) * w.toCols₂ = 0`) if and only if `g = w * fromBlocksInl A D y * w⁻¹` for some
+`y ∈ U(A)`. -/
+theorem sub_one_mul_toCols₂_eq_zero_iff_exists_conj_fromBlocksInl (hD : IsLeftRegular D)
+    (w : unitaryGroupOf (fromBlocks A 0 0 D)) {g : unitaryGroupOf (fromBlocks A 0 0 D)} :
+    (((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R) - 1) *
+        ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₂ = 0 ↔
+      ∃ y : unitaryGroupOf A, w * fromBlocksInl A D y * w⁻¹ = g := by
+  refine ⟨fun hg ↦ ?_, fun ⟨y, hy⟩ ↦ hy ▸ conj_fromBlocksInl_sub_one_mul_toCols₂ w y⟩
+  let W : Matrix (m ⊕ n) (m ⊕ n) R := ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R)
+  let G : Matrix (m ⊕ n) (m ⊕ n) R := ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R)
+  have hGu : G * W.toCols₂ = W.toCols₂ :=
+    sub_eq_zero.mp (by rwa [Matrix.sub_mul, Matrix.one_mul] at hg)
+  have hcols : (((w⁻¹ * g * w : unitaryGroupOf (fromBlocks A 0 0 D)) : GL (m ⊕ n) R) :
+      Matrix (m ⊕ n) (m ⊕ n) R).toCols₂ = fromRows 0 1 := by
+    have hmul : (((w⁻¹ * g * w : unitaryGroupOf (fromBlocks A 0 0 D)) : GL (m ⊕ n) R) :
+        Matrix (m ⊕ n) (m ⊕ n) R) =
+        (((w⁻¹ : unitaryGroupOf (fromBlocks A 0 0 D)) : GL (m ⊕ n) R) :
+          Matrix (m ⊕ n) (m ⊕ n) R) * (G * W) := by simp [G, W, Matrix.mul_assoc]
+    have h1 : (((w⁻¹ * g * w : unitaryGroupOf (fromBlocks A 0 0 D)) : GL (m ⊕ n) R) :
+        Matrix (m ⊕ n) (m ⊕ n) R).toCols₂ =
+        (((w⁻¹ : unitaryGroupOf (fromBlocks A 0 0 D)) : GL (m ⊕ n) R) :
+          Matrix (m ⊕ n) (m ⊕ n) R) * (G * W.toCols₂) := by
+      rw [hmul, toCols₂_mul, toCols₂_mul]
+    rw [h1, hGu, ← toCols₂_mul, Subgroup.coe_inv, Units.inv_mul,
+      toCols₂_eq_fromRows_iff]
+    exact ⟨toBlocks₁₂_one, toBlocks₂₂_one⟩
+  obtain ⟨y, hy⟩ := (mem_range_fromBlocksInl_iff hD).2 hcols
+  exact ⟨y, by rw [hy]; group⟩
 
 end unitaryGroupOf
 

@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Fredholm.Basic
 public import TauCeti.Analysis.Sobolev.Strip.Glued.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
-import TauCeti.Analysis.Fredholm.ClosedRange
 import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.Analysis.Fredholm.StabilizedPerturbation
 import TauCeti.Analysis.Sobolev.Strip.Glued.Kernel
@@ -50,7 +49,9 @@ The proof stabilizes `D₁` and `D₂` by finite-dimensional spaces of sections 
 glued ends (`exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff_of_isFredholm`),
 uses the stabilized kernel dimension additivity `dim E_R = dim E₁ + dim E₂`
 (`exists_forall_ge_finiteDimensional_and_finrank_ker_coprod_jetOperator_gluedCoeff_eq`), and reads
-off `ind D = dim E - dim Λ` (`ContinuousLinearMap.index_eq_finrank_ker_coprod_sub_of_surjective`).
+off `ind D = dim E - dim Λ` (`ContinuousLinearMap.index_eq_finrank_ker_coprod_sub_of_surjective`)
+for each of the three stabilizations
+(`ContinuousLinearMap.isFredholm_and_index_eq_add_of_surjective_coprod`).
 
 ## Main results
 
@@ -117,20 +118,10 @@ theorem exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq
   refine ⟨max R₀ R₁, fun R hR ↦ ?_⟩
   obtain ⟨hfin, hrank⟩ := hR₀ R (le_of_max_le_left hR)
   obtain ⟨Q, hQ, -⟩ := hR₁ R (le_of_max_le_right hR)
-  set D := (jetOperator p stripMeasure
-    (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))).comp
-      (jetClosure p S).subtypeL
-  have hsurj := (ContinuousLinearMap.rightInverse_of_comp hQ).surjective
-  have hF := ContinuousLinearMap.IsFredholm.of_surjective_coprod D _ hsurj hfin
-  have := hF.finite_ker
-  refine ⟨hF, ?_⟩
-  rw [ContinuousLinearMap.index_eq_finrank_ker_coprod_sub_of_surjective _ _ hsurj,
-    ContinuousLinearMap.index_eq_finrank_ker_coprod_sub_of_surjective _ _
-      (ContinuousLinearMap.rightInverse_of_comp hQ₁).surjective,
-    ContinuousLinearMap.index_eq_finrank_ker_coprod_sub_of_surjective _ _
-      (ContinuousLinearMap.rightInverse_of_comp hQ₂).surjective, hrank, Module.finrank_prod]
-  push_cast
-  ring
+  exact ContinuousLinearMap.isFredholm_and_index_eq_add_of_surjective_coprod
+    (ContinuousLinearMap.rightInverse_of_comp hQ₁).surjective
+    (ContinuousLinearMap.rightInverse_of_comp hQ₂).surjective
+    (ContinuousLinearMap.rightInverse_of_comp hQ).surjective hfin hrank
 
 /-- **Index additivity under gluing, for every nearby operator.** Under the hypotheses of
 `TauCeti.StripSobolev.exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq`, there are

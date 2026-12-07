@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Circle.LinearODE.Cylinder
 public import TauCeti.Analysis.Sobolev.Cylinder.Slice.Sobolev
+public import TauCeti.Analysis.Sobolev.Cylinder.Slice.TrajectoryOperator
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Stationary
 
 /-!
@@ -29,9 +30,11 @@ Surjectivity is read off from one such pair. For the constant loop `S = -π i`, 
 isomorphism (`TauCeti.Floer.bijective_stationarySobolevOperator_neg_pi_smul_ofComplexModule`), the
 trajectory operator is injective (`TauCeti.CircleSobolev.injective_cylinderOperator`), and slicing
 intertwines them: the trajectory operator of the path of slices of `x` is the path of slices of
-`(∂s + i ∂t - π) x`. Given a path `u`, let `x` be the section with `(∂s + i ∂t - π) x` equal to the
-section whose slices are the trajectory operator of `u`; then `u` and the path of slices of `x`
-have the same image under the injective trajectory operator, so they agree.
+`(∂s + i ∂t - π) x` (the constant-loop case of
+`TauCeti.CylinderSobolev.familyDomainTrajectoryOperator_sliceH1L_ae_eq`). Given a path `u`, let
+`x` be the section with `(∂s + i ∂t - π) x` equal to the section whose slices are the trajectory
+operator of `u`; then `u` and the path of slices of `x` have the same image under the injective
+trajectory operator, so they agree.
 
 ## Main results
 
@@ -80,81 +83,26 @@ private abbrev shiftOperator : H1 F →L[ℝ] Lp F 2 stripMeasure :=
   Floer.stationarySobolevOperator (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
     fun t : ℝ ↦ shiftLoop (F := F) t
 
-/-- `∂s + i ∂t - π` acts on `x = (ξ, ξ_s, ξ_t)` by `ξ_s + i ξ_t - π ξ`. -/
-private theorem shiftOperator_apply (x : H1 F) :
-    shiftOperator x = derivSL 2 x + Complex.I • derivTL 2 x - (Real.pi : ℂ) • valueL 2 x := by
-  have hJc : Continuous fun _ : ℝ ↦
-      (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap :=
-    continuous_const
-  have hSc : Continuous fun t : ℝ ↦ shiftLoop (F := F) t := by
-    simp_rw [shiftLoop_apply]
-    exact continuous_const
-  refine Lp.ext ?_
-  filter_upwards [Floer.coeFn_stationarySobolevOperator hJc hSc x,
-    Lp.coeFn_sub (derivSL 2 x + Complex.I • derivTL 2 x) ((Real.pi : ℂ) • valueL 2 x),
-    Lp.coeFn_add (derivSL 2 x) (Complex.I • derivTL 2 x), Lp.coeFn_smul Complex.I (derivTL 2 x),
-    Lp.coeFn_smul (Real.pi : ℂ) (valueL 2 x), coeFn_derivSL x, coeFn_derivTL x, coeFn_valueL x]
-    with z hD h₁ h₂ h₃ h₄ hs ht hv
-  simp only [hD, h₁, h₂, h₃, h₄, hs, ht, hv, Pi.sub_apply, Pi.add_apply, Pi.smul_apply,
-    Floer.stationaryJetCoeff_apply, shiftLoop_apply, AlmostComplexStructure.ofComplexModule_apply,
-    smul_apply, ContinuousLinearMap.id_apply, smul_sub, smul_smul, ← Complex.coe_smul,
-    Complex.ofReal_neg]
-  rw [show Complex.I * (-(Real.pi : ℂ) * Complex.I) = Real.pi by
-    linear_combination -(Real.pi : ℂ) * Complex.I_sq]
-  abel
-
-/-- The trajectory operator of the loop `-π i` acts on a path `J` pointwise by
-`J' + i ∂t J - π ι J`, for `J'` the weak `s`-derivative, `∂t` the derivative on the circle and `ι`
-the inclusion of `H¹(S¹, F)` in `H⁰(S¹, F)`. -/
-private theorem ae_cylinderOperator_shiftLoop (J : WeakDerivStep volume ⊤ 2
-    (((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ).compLpL 2 μ₀)) :
-    ∀ᵐ s ∂μ₀, CircleSobolev.cylinderOperator 1 shiftLoop J s =
-      WeakDerivStep.weakFDeriv _ J s 1 +
-        Complex.I • CircleSobolev.derivative 1 (zero_add (1 : ℝ)).le (WeakDerivStep.prev _ J s) -
-        (Real.pi : ℂ) • CircleSobolev.inclusion zero_le_one (WeakDerivStep.prev _ J s) := by
-  set D := (ContinuousLinearMap.apply ℝ (CircleSobolev 0 F) (1 : ℝ)).compLpL 2 μ₀
-    (WeakDerivStep.weakFDeriv _ J)
-  set T := (Complex.I • CircleSobolev.loopOperator (E := F) 1 0).compLpL 2 μ₀
-    (WeakDerivStep.prev _ J)
-  set P := ((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ).compLpL 2 μ₀
-    (WeakDerivStep.prev _ J)
-  have hL : CircleSobolev.cylinderOperator 1 shiftLoop J = D + T - Real.pi • P := by
-    rw [shiftLoop, CircleSobolev.cylinderOperator_sub_smul_const_I, sub_apply, smul_apply,
-      ContinuousLinearMap.comp_apply, CircleSobolev.cylinderOperator_apply,
-      WeakDerivStep.prevL_apply]
-  rw [hL]
-  filter_upwards [Lp.coeFn_sub (D + T) (Real.pi • P), Lp.coeFn_add D T,
-    Lp.coeFn_smul Real.pi P,
-    (ContinuousLinearMap.apply ℝ (CircleSobolev 0 F) (1 : ℝ)).coeFn_compLpL (p := 2)
-      (WeakDerivStep.weakFDeriv _ J),
-    (Complex.I • CircleSobolev.loopOperator (E := F) 1 0).coeFn_compLpL (p := 2)
-      (WeakDerivStep.prev _ J),
-    ((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ).coeFn_compLpL (p := 2)
-      (WeakDerivStep.prev _ J)] with s h₁ h₂ h₃ hD hT hP
-  simp only [h₁, h₂, h₃, Pi.sub_apply, Pi.add_apply, Pi.smul_apply]
-  simp only [D, T, P, hD, hT, hP]
-  simp only [ContinuousLinearMap.apply_apply, smul_apply, CircleSobolev.loopOperator_zero,
-    ContinuousLinearMap.coe_restrictScalars', Complex.coe_smul]
-
 /-- **The intertwining.** The trajectory operator `u ↦ (ι ∘ u)' + i u' - π ι u` of the loop `-π i`
-on `sliceH1L F x` is the path of slices of `(∂s + i ∂t - π) x`. -/
+on `sliceH1L F x` is the path of slices of `(∂s + i ∂t - π) x`: the case of the constant path of
+loops `-π i` in `TauCeti.CylinderSobolev.familyDomainTrajectoryOperator_sliceH1L_ae_eq`. -/
 private theorem ae_cylinderOperator_shiftLoop_sliceH1L (x : H1 F) :
     ∀ᵐ s ∂μ₀, CircleSobolev.cylinderOperator 1 shiftLoop (sliceH1L F x) s =
       sliceLpₗᵢ (shiftOperator x) s := by
-  rw [shiftOperator_apply, map_sub, map_add, LinearIsometryEquiv.map_smul,
-    LinearIsometryEquiv.map_smul]
-  filter_upwards [ae_cylinderOperator_shiftLoop (sliceH1L F x),
-    ae_restrict_of_ae (ae_weakFDeriv_sliceH1L_apply_one x),
-    ae_restrict_of_ae (ae_derivative_prev_sliceH1L x),
-    ae_restrict_of_ae (ae_inclusion_prev_sliceH1L x),
-    ae_restrict_of_ae (Lp.coeFn_sub (sliceLpₗᵢ (derivSL 2 x) + Complex.I • sliceLpₗᵢ (derivTL 2 x))
-      ((Real.pi : ℂ) • sliceLpₗᵢ (valueL 2 x))),
-    ae_restrict_of_ae (Lp.coeFn_add (sliceLpₗᵢ (derivSL 2 x))
-      (Complex.I • sliceLpₗᵢ (derivTL 2 x))),
-    ae_restrict_of_ae (Lp.coeFn_smul Complex.I (sliceLpₗᵢ (derivTL 2 x))),
-    ae_restrict_of_ae (Lp.coeFn_smul (Real.pi : ℂ) (sliceLpₗᵢ (valueL 2 x)))]
-    with s hL hw hd hi k₁ k₂ k₃ k₄
-  simp only [hL, hw, hd, hi, k₁, k₂, k₃, k₄, Pi.sub_apply, Pi.add_apply, Pi.smul_apply]
+  have hM : ∀ᵐ z ∂stripMeasure, ∀ v : F × F × F,
+      Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
+        (fun t : ℝ ↦ shiftLoop t) z v =
+        v.2.1 + Complex.I • (v.2.2 - (fun _ : ℝ ↦ shiftLoop (F := F)) z.1 z.2 v.1) :=
+    ae_of_all _ fun z v ↦ by
+      rw [Floer.stationaryJetCoeff_apply, AlmostComplexStructure.ofComplexModule_apply]
+  have h := familyDomainTrajectoryOperator_sliceH1L_ae_eq (S := fun _ ↦ shiftLoop)
+    (memLp_of_ae_apply_eq continuous_const
+      ⟨‖shiftLoop (F := F)‖, fun _ ↦ shiftLoop.norm_coe_le_norm⟩ hM)
+    hM (memLp_top_const _).coeFn_toLp x
+  rw [WeakDerivStep.familyDomainTrajectoryOperator_toLp_const,
+    ← CircleSobolev.cylinderOperator_def] at h
+  rwa [shiftOperator, Floer.stationarySobolevOperator_def, ContinuousLinearMap.comp_apply,
+    Submodule.subtypeL_apply]
 
 /-- **Slicing is onto.** Every path `u ∈ L²(ℝ, H¹(S¹, F)) ∩ W^{1,2}(ℝ, H⁰(S¹, F))` is the path of
 slices of a section of `W^{1,2}(ℝ × S¹, F)`. -/

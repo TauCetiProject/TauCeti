@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.FlatBoundary
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
+import TauCeti.Analysis.PDE.Ellipticity.Extension
+import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Sobolev.W1p.Localization
 import TauCeti.Topology.Algebra.Support
 
