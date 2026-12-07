@@ -239,7 +239,7 @@ theorem card_mul_card_filter_smul_mem (t : Finset X) (x : X) :
       simp [bipartiteAbove, mul_smul]
   · simp only [bipartiteBelow]
     simp_rw [← mem_inv_smul_finset_iff]
-    rw [filter_mem_eq_inter, univ_inter, card_smul_finset]
+    rw [filter_univ_mem, card_smul_finset]
 
 end Finset
 
