@@ -47,13 +47,6 @@ namespace TauCeti.MDP
 variable {S A : Type*} [MeasurableSpace S] [Countable S] [MeasurableSingletonClass S]
   [Fintype A] [Nonempty A] (M : MDP S A) {γ : ℝ≥0}
 
-/-- For `γ < 1`, the value of a randomized stationary policy is at most its Bellman update:
-`V^π = T^π V^π ≤ T V^π`. -/
-theorem value_le_bellman_value (hγ : γ < 1) (π : S → PMF A) (s : S) :
-    M.value γ π s ≤ M.bellman γ (M.value γ π) s := by
-  have h := M.bellmanEval_le_bellman γ π (M.value γ π) s
-  rwa [M.bellmanEval_value hγ π] at h
-
 /-- For `γ < 1`, the value of every randomized stationary policy is at most the optimal
 value. -/
 theorem value_le_optimalValue (hγ : γ < 1) (π : S → PMF A) (s : S) :

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.MDP.Optimality
 public import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.Probability.MDP.ValueIteration
 
 /-!
 # Policy improvement and policy iteration for a discounted Markov decision process
@@ -14,9 +15,11 @@ public import Mathlib.SetTheory.Cardinal.Finite
 For a discount `γ < 1`, the evaluation operator `T^π = M.bellmanEval γ π` of a randomized
 stationary policy is a monotone contraction whose fixed point is the value `V^π = M.value γ π`.
 Hence a bounded function `v` with `v ≤ T^π v` lies below `V^π`, strictly at every state where
-`v < T^π v`. Applied to `v = V^σ` for another policy `σ`, this is the **policy improvement
-theorem**: if one step of `π` followed by `σ` does at least as well as `σ`, then `π` does at least
-as well as `σ`, and strictly better wherever the one step is strictly better.
+`v < T^π v` (`MDP.le_value_of_le_bellmanEval` and `MDP.lt_value_of_lt_bellmanEval`, in
+`TauCeti.Probability.MDP.Bellman`). Applied to `v = V^σ` for another policy `σ`, this is the
+**policy improvement theorem**: if one step of `π` followed by `σ` does at least as well as `σ`,
+then `π` does at least as well as `σ`, and strictly better wherever the one step is strictly
+better.
 
 A deterministic policy `π` greedy for `V^σ` satisfies `T^π V^σ = T V^σ ≥ T^σ V^σ = V^σ`, so it
 improves on `σ`, and in fact `T V^σ ≤ V^π ≤ V⋆`. **Policy iteration** (`MDP.IsPolicyIteration`)
@@ -33,8 +36,6 @@ policies, so the sequence is constant and optimal from step `|A|^|S| - 1` on.
 
 ## Main results
 
-* `MDP.le_value_of_le_bellmanEval`, `MDP.lt_value_of_lt_bellmanEval`: the policy improvement
-  theorem, for `v ≤ T^π v`.
 * `MDP.bellman_value_le_value_ofDet_of_isGreedy`, `MDP.value_le_value_ofDet_of_isGreedy`: a
   deterministic policy greedy for `V^σ` has value at least `T V^σ ≥ V^σ`;
   `MDP.norm_value_ofDet_sub_optimalValue_le_of_isGreedy_value`: its distance to `V⋆` is at most
@@ -69,30 +70,6 @@ namespace TauCeti.MDP
 variable {S A : Type*} [MeasurableSpace S] [Countable S] [MeasurableSingletonClass S]
   [Fintype A] (M : MDP S A) {γ : ℝ≥0}
 
-/-! ### Policy improvement -/
-
-/-- **Policy improvement.** For `γ < 1`, a bounded function that is at most its update `T^π v`
-under the evaluation operator of a randomized stationary policy `π` is at most the value of
-`π`. For `v = V^σ` this says that `π` does at least as well as `σ` when `V^σ ≤ T^π V^σ`. -/
-theorem le_value_of_le_bellmanEval (hγ : γ < 1) (π : S → PMF A) {v : BoundedFn S}
-    (hv : ∀ s, v s ≤ M.bellmanEval γ π v s) (s : S) : v s ≤ M.value γ π s := by
-  -- By definition, `≤` of the lifted preorder is the pointwise `≤` of the coercions.
-  let : Preorder (BoundedFn S) := Preorder.lift fun w : BoundedFn S ↦ ⇑w
-  have hm : Monotone (M.bellmanEval γ π) := fun _ _ h ↦ M.bellmanEval_mono γ π h
-  exact ge_of_tendsto' (((lp.lipschitzWith_one_eval ∞ s).continuous.tendsto _).comp
-    (M.tendsto_iterate_bellmanEval hγ π v)) fun k ↦
-      hm.monotone_iterate_of_le_map hv (Nat.zero_le k) s
-
-/-- **Strict policy improvement.** For `γ < 1`, if a bounded function `v` is at most `T^π v`
-everywhere and strictly below it at a state `s`, then it is strictly below the value of `π`
-at `s`. For `v = V^σ` this says that `π` does strictly better than `σ` at every state where
-`V^σ < T^π V^σ`. -/
-theorem lt_value_of_lt_bellmanEval (hγ : γ < 1) (π : S → PMF A) {v : BoundedFn S}
-    (hv : ∀ s, v s ≤ M.bellmanEval γ π v s) {s : S} (hs : v s < M.bellmanEval γ π v s) :
-    v s < M.value γ π s := by
-  rw [← M.bellmanEval_value hγ π]
-  exact hs.trans_le (M.bellmanEval_mono γ π (M.le_value_of_le_bellmanEval hγ π hv) s)
-
 /-! ### Greedy improvement -/
 
 section Greedy
@@ -126,17 +103,16 @@ a randomized stationary policy `σ` is at least `γ` times closer to the optimal
 theorem norm_value_ofDet_sub_optimalValue_le_of_isGreedy_value (hγ : γ < 1) (σ : S → PMF A)
     {π : S → A} (hπ : M.IsGreedy γ (M.value γ σ) π) :
     ‖M.value γ (ofDet π) - M.optimalValue γ‖ ≤ γ * ‖M.value γ σ - M.optimalValue γ‖ := by
-  refine lp.norm_le_of_forall_le (by positivity) fun s ↦ ?_
-  -- `T V^σ ≤ V^π ≤ V⋆ = T V⋆`, and `T` is `γ`-Lipschitz.
+  have hn : 0 ≤ (γ : ℝ) * ‖M.value γ σ - M.optimalValue γ‖ := by positivity
+  refine lp.norm_le_of_forall_le hn fun s ↦ ?_
+  -- `T V^σ ≤ V^π ≤ V⋆`, and one step of value iteration from `V^σ` is `γ` times closer to `V⋆`.
   have h₁ := M.bellman_value_le_value_ofDet_of_isGreedy hγ σ hπ s
   have h₂ := M.value_le_optimalValue hγ (ofDet π) s
-  have h₃ := (le_abs_self _).trans <| lp.infty_abs_apply_sub_le_norm
-    (M.bellman γ (M.optimalValue γ)) (M.bellman γ (M.value γ σ)) s
-  have h₄ := M.norm_bellman_sub_le γ (M.optimalValue γ) (M.value γ σ)
-  rw [M.bellman_optimalValue hγ] at h₃ h₄
-  rw [norm_sub_rev (M.optimalValue γ) (M.value γ σ)] at h₄
-  rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, abs_sub_comm, abs_of_nonneg (by linarith)]
-  linarith
+  have h₃ := M.norm_iterate_bellman_sub_optimalValue_le hγ (M.value γ σ) 1
+  rw [Function.iterate_one, pow_one] at h₃
+  have h₄ := neg_le_of_abs_le <| (lp.infty_abs_apply_sub_le_norm _ _ s).trans h₃
+  simp only [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs]
+  exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-! ### Policy iteration -/
 
