@@ -154,6 +154,16 @@ theorem iterateVerschiebung_wittVector_truncate (n k : ℕ) (x : WittVector p R)
     -- Both `n + k + 1` and `n + (k + 1)` reduce to `Nat.succ (n + k)`.
     rfl
 
+/-- Iterated finite Verschiebung commutes with changing the coefficient ring. -/
+@[simp]
+theorem map_iterateVerschiebung (n k : ℕ) (f : R →+* S) (x : TruncatedWittVector p n R) :
+    map (n + k) f (iterateVerschiebung n k x) = iterateVerschiebung n k (map n f x) := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    simp only [iterateVerschiebung_succ, AddMonoidHom.comp_apply, ← ih]
+    exact map_verschiebung (n + k) f _
+
 /-- An iterated Verschiebung vanishes on each of the inserted coordinates. -/
 theorem iterateVerschiebung_coeff_of_lt (n k : ℕ) (x : TruncatedWittVector p n R)
     (i : Fin (n + k)) (hi : i.val < k) : (iterateVerschiebung n k x).coeff i = 0 := by

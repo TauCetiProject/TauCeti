@@ -48,9 +48,10 @@ sequences of sheaves of abelian groups.
   `AlgebraicGeometry.Scheme.IdealSheafData.mem_range_truncatedWittIdealSheafι_app_iff`: over every
   open `U`, the sections of `WI` (resp. `WₙI`) form the Witt ideal of the kernel of
   `Γ(X, U) → Γ(V(I), ι⁻¹ U)`.
-* `AlgebraicGeometry.Scheme.IdealSheafData.comp_wittVectorSheafRestrict_eq_zero_iff`: a map into
-  `WO_X` vanishes on `V(I)` exactly when its sections over every open are sections of `WI`, the
-  sectionwise way to lift a map through `WI`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.comp_wittVectorSheafRestrict_eq_zero_iff`,
+  `AlgebraicGeometry.Scheme.IdealSheafData.comp_truncatedWittVectorSheafRestrict_eq_zero_iff`: a
+  map into `WO_X` (resp. `WₙO_X`) vanishes on `V(I)` exactly when its sections over every open are
+  sections of `WI` (resp. `WₙI`), the sectionwise way to lift a map through `WI` (resp. `WₙI`).
 * `IdealSheafData.mem_range_wittIdealSheafι_app_iff_forall_coeff_mem`,
   `IdealSheafData.mem_range_truncatedWittIdealSheafι_app_iff_forall_coeff_mem`: over an affine
   open `U`, a Witt vector is a section of `WI` (resp. `WₙI`) exactly when all of its Witt
@@ -251,6 +252,18 @@ theorem mem_range_truncatedWittIdealSheafι_app_iff_forall_coeff_mem (n : ℕ) (
       ∀ i, x.coeff i ∈ I.ideal U := by
   rw [mem_range_truncatedWittIdealSheafι_app_iff, ker_subschemeι_app,
     TruncatedWittVector.mem_ideal_iff]
+
+/-- A map into `WₙO_X` vanishes after restriction to `V(I)` exactly when, over every open, its
+sections are sections of the Witt ideal sheaf `WₙI`. -/
+theorem comp_truncatedWittVectorSheafRestrict_eq_zero_iff (n : ℕ)
+    {F : TopCat.Sheaf AddCommGrpCat.{u} X} (f : F ⟶ X.truncatedWittVectorAddCommGrpSheaf p n) :
+    f ≫ I.truncatedWittVectorSheafRestrict p n = 0 ↔
+      ∀ U : X.Opens, (f.hom.app (op U)).hom.range ≤
+        ((I.truncatedWittIdealSheafι p n).hom.app (op U)).hom.range := by
+  simp_rw [TopCat.Sheaf.range_app_eq_ker_app (I.shortExact_truncatedWittIdealSheaf p n).exact]
+  refine ⟨fun h U _ ⟨x, hx⟩ ↦ hx ▸ congr(($h).hom.app (op U) x), fun h ↦ ?_⟩
+  ext ⟨U⟩ x
+  exact h U ⟨x, rfl⟩
 
 /-! ### Inclusions of Witt ideal sheaves -/
 
