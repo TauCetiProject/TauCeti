@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
-public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import Mathlib.Analysis.Complex.Circle
+-- The remaining imports are proof-only: the injectivity of `Circle.exp` on short intervals and
+-- the derivative of the complex exponential.
+import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 /-!
 # The Fejér–Riesz theorem
@@ -108,8 +111,10 @@ private lemma coeff_two_mul_eq {n : ℕ} {P : ℂ[X]} (hP : P.natDegree ≤ 2 * 
 
 /-- The roots of a polynomial as in `reflect_map_conj_eq` come in pairs `ζ`, `(conj ζ)⁻¹`. -/
 private lemma eval_inv_conj_eq_zero {n : ℕ} {P : ℂ[X]} (hP : P.natDegree ≤ 2 * n)
-    (hnn : ∀ z : Circle, 0 ≤ conj (z : ℂ) ^ n * P.eval (z : ℂ)) {ζ : ℂ} (hζ : ζ ≠ 0)
+    (hnn : ∀ z : Circle, 0 ≤ conj (z : ℂ) ^ n * P.eval (z : ℂ)) {ζ : ℂ}
     (hroot : P.eval ζ = 0) : P.eval (conj ζ)⁻¹ = 0 := by
+  rcases eq_or_ne ζ 0 with rfl | hζ
+  · simpa using hroot
   rw [← reflect_map_conj_eq hP hnn,
     eval_reflect_map_conj hP (inv_ne_zero ((_root_.map_ne_zero _).2 hζ)), map_inv₀,
     starRingEnd_self_apply, inv_inv, hroot, map_zero, mul_zero]
@@ -264,17 +269,17 @@ private lemma exists_eq_mul_root_pair {n : ℕ} {P : ℂ[X]} (hP : P.natDegree �
   obtain ⟨ζ, hζ⟩ := IsAlgClosed.exists_root P hdeg
   have hζ0 : ζ ≠ 0 := by rintro rfl; exact h0 (by rw [coeff_zero_eq_eval_zero]; exact hζ)
   -- a root of norm at least `1`
-  obtain ⟨η, hη1, hη0, hη⟩ : ∃ η : ℂ, 1 ≤ ‖η‖ ∧ η ≠ 0 ∧ P.eval η = 0 := by
+  obtain ⟨η, hη1, hη⟩ : ∃ η : ℂ, 1 ≤ ‖η‖ ∧ P.eval η = 0 := by
     by_cases h1 : 1 ≤ ‖ζ‖
-    · exact ⟨ζ, h1, hζ0, hζ⟩
-    · refine ⟨(conj ζ)⁻¹, ?_, inv_ne_zero ((_root_.map_ne_zero _).2 hζ0),
-        eval_inv_conj_eq_zero hP hnn hζ0 hζ⟩
+    · exact ⟨ζ, h1, hζ⟩
+    · refine ⟨(conj ζ)⁻¹, ?_,
+        eval_inv_conj_eq_zero hP hnn hζ⟩
       rw [norm_inv, Complex.norm_conj]
       exact one_le_inv₀ (norm_pos_iff.2 hζ0) |>.2 (not_le.1 h1).le
   refine ⟨η, _, hη1, eq_mul_mul_of_eval_eq_zero hη ?_⟩
   rcases hη1.lt_or_eq with hlt | heq
   · -- `η` and `(conj η)⁻¹` are distinct roots
-    have h' := eval_inv_conj_eq_zero hP hnn hη0 hη
+    have h' := eval_inv_conj_eq_zero hP hnn hη
     have hne : (conj η)⁻¹ - η ≠ 0 := by
       refine sub_ne_zero.2 fun h ↦ ?_
       have : ‖(conj η)⁻¹‖ = ‖η‖ := by rw [h]
@@ -340,12 +345,15 @@ private lemma hasOuterFactor : ∀ (n : ℕ) (P : ℂ[X]), P ≠ 0 → P.natDegr
 private noncomputable def toPolynomial (n : ℕ) (a : ℤ → ℂ) : ℂ[X] :=
   ∑ k ∈ Finset.Icc (-(n : ℤ)) n, C (a k) * X ^ (k + n).toNat
 
+/-- The polynomial attached to a trigonometric polynomial of degree `n` has degree at most
+`2 n`. -/
 private lemma natDegree_toPolynomial_le (n : ℕ) (a : ℤ → ℂ) :
     (toPolynomial n a).natDegree ≤ 2 * n := by
   refine natDegree_sum_le_of_forall_le _ _ fun k hk ↦ (natDegree_C_mul_X_pow_le _ _).trans ?_
   rw [Finset.mem_Icc] at hk
   omega
 
+/-- On the circle, the trigonometric polynomial is `conj z ^ n` times its attached polynomial. -/
 private lemma conj_pow_mul_eval_toPolynomial (n : ℕ) (a : ℤ → ℂ) (z : Circle) :
     conj (z : ℂ) ^ n * (toPolynomial n a).eval (z : ℂ) =
       ∑ k ∈ Finset.Icc (-(n : ℤ)) n, a k * (z : ℂ) ^ k := by
@@ -419,10 +427,13 @@ private lemma mul_reflect_div_eq {M : ℕ} {q₁ q₂ : ℂ[X]} {η : ℂ} (hq�
   rw [Ne, reflect_eq_zero_iff]
   exact Polynomial.map_ne_zero (X_sub_C_ne_zero η)
 
-/-- Removing a common factor `X - C η` with `η ≠ 0` keeps `q₁ 0 * conj (q₂ 0)` positive. -/
-private lemma coeff_zero_mul_conj_pos {r₁ r₂ : ℂ[X]} {η : ℂ} (hη : η ≠ 0)
+/-- Removing a common factor `X - C η` keeps `q₁ 0 * conj (q₂ 0)` positive. -/
+private lemma coeff_zero_mul_conj_pos {r₁ r₂ : ℂ[X]} {η : ℂ}
     (hc : 0 < ((X - C η) * r₁).coeff 0 * conj (((X - C η) * r₂).coeff 0)) :
     0 < r₁.coeff 0 * conj (r₂.coeff 0) := by
+  have hη : η ≠ 0 := by
+    rintro rfl
+    simp at hc
   have hη0 : 0 < ‖η‖ ^ 2 := pow_pos (norm_pos_iff.2 hη) 2
   have hcη : conj η ≠ 0 := (_root_.map_ne_zero _).2 hη
   have hc' : r₁.coeff 0 * conj (r₂.coeff 0) = ((‖η‖ ^ 2)⁻¹ : ℝ) *
@@ -472,7 +483,7 @@ private lemma eq_of_mul_reflect_eq : ∀ (N : ℕ) (q₁ q₂ : ℂ[X]), q₁.na
     · exact fun h ↦ h₁ w hw (by rw [hdvd q₁ hη₁, eval_mul, h, mul_zero])
     · exact fun h ↦ h₂ w hw (by rw [hdvd q₂ hη₂, eval_mul, h, mul_zero])
     · rw [hdvd q₁ hη₁, hdvd q₂ hη₂] at hc
-      exact coeff_zero_mul_conj_pos (fun h ↦ by rw [h] at hη₁; exact h₁ 0 (by simp) hη₁) hc
+      exact coeff_zero_mul_conj_pos hc
 
 end FejerRiesz
 
