@@ -19,8 +19,9 @@ the induced module `D ⊗[R] M` uses right multiplication by coefficients on `D`
 The differential sends `d ⊗ m` to `dΦ ⊗ Φ⁻¹m - d ⊗ m` and the augmentation sends
 `d ⊗ m` to `dm`. In Laurent degree `n`, weighting the right coefficient by its
 action on `M` turns these maps into the shift minus the identity and the sum of coefficients.
-This gives a projective presentation when the restricted module is projective. A finite basis of
-the restricted module induces the basis of pure tensors `1 ⊗ b i` in each resolution term.
+This gives a projective presentation when the restricted module is projective. A basis of
+the restricted module induces the basis of pure tensors `1 ⊗ b i` in each resolution term via
+`BalancedExtension.basis`.
 
 Under the scalar-extension adjunction, precomposing with the differential is conjugation by
 the shift minus the identity. Compare the difference-cohomology calculation in Ramis, Sauloy
@@ -67,7 +68,8 @@ private def laurentShiftTensor : (res).obj M →ₛₗ[C] Induced where
       simp [coe_shiftUnit_inv, singleOneRingHom, single_mul_single]
     have h₂ : Φ * C (ofAdd (-1 : ℤ) • r) = C r * Φ := by
       simp [singleOneRingHom, single_mul_single, smul_smul]
-    have hr (a : R) (x : (res).obj M) : a • x = C a • x := rfl
+    -- State both actions on the restricted carrier so rewriting stays on the tensor factor.
+    have hr (a : R) (x : (res).obj M) : a • x = C a • x := restrictScalars.smul_def C a x
     rw [hr, ← mul_smul, h₁, mul_smul]
     -- Balancing uses the restricted coefficient action on the second tensor factor.
     rw [← hr, BalancedExtension.tmul_smul, h₂, BalancedExtension.smul_tmul]
@@ -97,6 +99,7 @@ theorem skewLaurentDifferential_comp_augmentation :
     map_sub, skewLaurentAugmentation_tmul M Φ (Φinv • m), skewLaurentAugmentation_tmul M 1 m,
     ModuleCat.hom_zero, LinearMap.zero_apply]
   have h : Φ * Φinv = (1 : D) := Units.mul_inv _
+  -- Restriction keeps the same carrier. Use `M` for both operator actions in `mul_smul`.
   let m' : M := m
   have hm := congrArg (fun d : D ↦ d • m') h
   exact sub_eq_zero.mpr ((mul_smul Φ Φinv m').symm.trans hm)
@@ -108,7 +111,7 @@ abbrev skewLaurentShortComplex : ShortComplex (ModuleCat.{max u v} D) :=
 
 /-- On coefficient-module maps, precomposition by the differential acts by
 `f ↦ Φ_N f Φ_M⁻¹ - f`. -/
-theorem skewLaurent_homEquiv_differential_apply {N : ModuleCat.{max u v} D}
+theorem homEquiv_skewLaurentDifferential_comp_homEquiv_symm_apply {N : ModuleCat.{max u v} D}
     (f : (res).obj M ⟶ (res).obj N) (m : (res).obj M) :
     ((adj).homEquiv _ N) (skewLaurentDifferential M ≫ ((adj).homEquiv _ N).symm f) m =
       Φ • f (Φinv • m) - f m := by
@@ -121,6 +124,7 @@ theorem skewLaurent_homEquiv_differential_apply {N : ModuleCat.{max u v} D}
   change ((skewLaurentDifferential M ≫ g).hom) (BalancedExtension.tmul C 1 m) = _
   rw [ModuleCat.hom_comp, LinearMap.comp_apply, skewLaurentDifferential_tmul M 1 m,
     map_sub, one_mul, hg Φ (Φinv • m), hg 1 m, one_smul]
+  -- Restriction of scalars keeps the underlying elements and subtraction in `N`.
   rfl
 
 -- The coordinate of a monomial tensor is its value under evaluation in its Laurent degree.
@@ -146,10 +150,7 @@ private theorem tensorCoordinatesBilinear_single (n : Multiplicative ℤ)
     tensorCoordinatesBilinear M (BalancedExtension.Scalars.of C (single n a)) m =
       Finsupp.single n.toAdd (single n a • m) := by
   have h : coeffAddEquiv (single n a) = Finsupp.single n a := coeff_single n a
-  rw [tensorCoordinatesBilinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    AddEquiv.coe_toIntLinearEquiv, AddEquiv.trans_apply, AddEquiv.symm_apply_apply, h,
-    Finsupp.lsum_single]
-  rfl
+  simp [tensorCoordinatesBilinear, h, monomialCoordinate]
 
 private theorem tensorCoordinates_balanced (r : R) (d : BalancedExtension.Scalars C)
     (m : (res).obj M) :
@@ -161,7 +162,7 @@ private theorem tensorCoordinates_balanced (r : R) (d : BalancedExtension.Scalar
   | single n a =>
     have h : single n a * C r = single n (a * n • r) := by
       simp [singleOneRingHom, single_mul_single]
-    have hr : r • m = C r • m := rfl
+    have hr : r • m = C r • m := restrictScalars.smul_def C r m
     rw [h, hr, tensorCoordinatesBilinear_single, tensorCoordinatesBilinear_single,
       ← mul_smul, h]
   | add d e hd he =>
@@ -196,7 +197,7 @@ private theorem weightedTensor_single_smul (n : Multiplicative ℤ) (a : R) (m :
   rw [weightedTensor_apply, ofAdd_toAdd, ← toAdd_inv, ofAdd_toAdd, ← mul_smul]
   have h₁ : mon n⁻¹ * single n a = C (n⁻¹ • a) := by
     simp [singleOneRingHom, single_mul_single]
-  have hr : (n⁻¹ • a) • m = C (n⁻¹ • a) • m := rfl
+  have hr : (n⁻¹ • a) • m = C (n⁻¹ • a) • m := restrictScalars.smul_def C (n⁻¹ • a) m
   rw [h₁, ← hr, BalancedExtension.tmul_smul]
   simp [singleOneRingHom, single_mul_single, smul_smul]
 
@@ -324,7 +325,8 @@ augmentation. -/
 theorem skewLaurentShortComplex_shortExact : (skewLaurentShortComplex M).ShortExact := by
   refine ModuleCat.shortComplex_shortExact _ (fun x ↦ ⟨fun hx ↦ ?_, ?_⟩)
     (skewLaurentDifferential_injective M) (fun m ↦ ⟨weightedTensor M 0 m, ?_⟩)
-  · have h : skewLaurentAugmentationRestricted M x = 0 := hx
+  · -- The additive augmentation has the same underlying map, with codomain restricted to `R`.
+    have h : skewLaurentAugmentationRestricted M x = 0 := hx
     obtain ⟨y, hy⟩ := sub_weightedTensor_mem_range M x
     rw [h, map_zero, sub_zero] at hy
     exact ⟨y, hy⟩
@@ -332,31 +334,10 @@ theorem skewLaurentShortComplex_shortExact : (skewLaurentShortComplex M).ShortEx
     exact ConcreteCategory.congr_hom (skewLaurentDifferential_comp_augmentation M) y
   · exact skewLaurentAugmentation_weightedTensor M 0 m
 
-/-- A finite basis of the coefficient module induces a basis of each term of the resolution. -/
-def skewLaurentInducedBasis {ι : Type*} [Finite ι] (b : Module.Basis ι R ((res).obj M)) :
-    Module.Basis ι D Pcat :=
-  letI := Fintype.ofFinite ι
-  (Pi.basisFun D ι).map ((BalancedExtension.congr C b.equivFun).trans
-    (BalancedExtension.piScalarRight C ι)).symm
-
-/-- The basis of the induced skew Laurent module consists of the pure tensors `1 ⊗ b i`. -/
-@[simp]
-theorem skewLaurentInducedBasis_apply {ι : Type*} [Finite ι] (b : Module.Basis ι R ((res).obj M))
-    (i : ι) :
-    skewLaurentInducedBasis M b i = BalancedExtension.tmul C 1 (b i) := by
-  classical
-  let := Fintype.ofFinite ι
-  apply ((BalancedExtension.congr C b.equivFun).trans
-    (BalancedExtension.piScalarRight C ι)).injective
-  simp only [skewLaurentInducedBasis, Module.Basis.map_apply, LinearEquiv.apply_symm_apply,
-    Pi.basisFun_apply, LinearEquiv.trans_apply, BalancedExtension.congr_tmul,
-    BalancedExtension.piScalarRight_tmul]
-  funext j
-  simp [Module.Basis.equivFun_self, Pi.single_apply, eq_comm]
-
 /-- A skew Laurent module which is projective over the coefficient ring has projective
 dimension at most one over the operator ring. -/
-theorem hasProjectiveDimensionLT_two_of_skewLaurent [Module.Projective R ((res).obj M)] :
+theorem hasProjectiveDimensionLT_two_of_projective_restrictScalars
+    [Module.Projective R ((res).obj M)] :
     HasProjectiveDimensionLT M 2 :=
   (skewLaurentShortComplex_shortExact M).hasProjectiveDimensionLT_X₃ 1
     (inferInstanceAs (HasProjectiveDimensionLT Pcat 1))
