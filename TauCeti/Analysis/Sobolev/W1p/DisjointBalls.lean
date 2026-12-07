@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
+import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
 
 /-!
@@ -93,8 +94,9 @@ theorem W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub_
       (∀ j, ‖W1p.ofTestFunctionₗ mu Omega p (u j)‖ ≤ 1) ∧
       ∀ i j, i ≠ j →
         δ ≤ ‖testFunctionLp (mu := mu) q (u i) - testFunctionLp (mu := mu) q (u j)‖ := by
-  obtain ⟨φ, hφ0⟩ := TestFunction.exists_ne_zero (n := ⊤) (F := ℝ)
-    (Ω := ⟨ball (0 : E) r, isOpen_ball⟩) ⟨0, mem_ball_self hr⟩
+  obtain ⟨φ, -, hφx⟩ := TestFunction.exists_tsupport_subset_apply_eq (n := ⊤)
+    (Ω := ⟨ball (0 : E) r, isOpen_ball⟩) (ball_mem_nhds 0 hr) subset_rfl (1 : ℝ)
+  have hφ0 : φ ≠ 0 := fun h => one_ne_zero (α := ℝ) <| by simpa [h] using hφx.symm
   have hmaps (k : ℕ) : MapsTo (· + c k) (ball (0 : E) r) Omega := fun z hz => hsub k <| by
     rwa [mem_ball, dist_eq_norm, add_sub_cancel_right, ← mem_ball_zero_iff]
   have hφ1 : ContDiff ℝ 1 (φ : E → ℝ) := φ.contDiff.of_le (by exact_mod_cast le_top)
