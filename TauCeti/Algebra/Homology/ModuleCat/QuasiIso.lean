@@ -40,6 +40,9 @@ homogeneous ones (`TauCeti.quasiIso_gradedCochainComplexHom_iff_forall_exists`).
 * `HomologicalComplex.moduleCat_quasiIsoAt_iff`: quasi-isomorphisms in one degree, on elements.
 * `CochainComplex.moduleCat_quasiIsoAt_iff`: the same for cochain complexes indexed by `ℤ`, with
   neighbouring degrees `n - 1` and `n + 1`.
+* `ChainComplex.quasiIsoAt_of_surjective_of_injective`: a chain map of complexes indexed by `ℕ`
+  that is bijective in degree `q`, surjective in degree `q + 1` and injective in degree `q - 1` is
+  a quasi-isomorphism in degree `q`.
 * `HomologicalComplex.moduleCat_quasiIso_of_forall_exists`: a chain map that restricts to
   quasi-isomorphisms on a directed exhaustion of its source and target by subcomplexes is a
   quasi-isomorphism.
@@ -191,6 +194,33 @@ theorem moduleCat_quasiIsoAt_iff {K L : CochainComplex (ModuleCat R) ℤ} (φ : 
   HomologicalComplex.moduleCat_quasiIsoAt_iff φ (CochainComplex.prev ℤ n) (CochainComplex.next ℤ n)
 
 end CochainComplex
+
+namespace ChainComplex
+
+variable {R : Type*} [Ring R]
+
+/-- A chain map of complexes of modules that is bijective in degree `q`, surjective in degree
+`q + 1` and injective in degree `q - 1` is a quasi-isomorphism in degree `q`. This is
+`HomologicalComplex.quasiIsoAt_of_epi_of_isIso_of_mono` for complexes of modules indexed by `ℕ`,
+where the degrees around `q` are `q + 1` and `q - 1`. -/
+theorem quasiIsoAt_of_surjective_of_injective {K L : ChainComplex (ModuleCat R) ℕ} (f : K ⟶ L)
+    {q : ℕ} (hsurj₁ : Function.Surjective (f.f (q + 1)).hom)
+    (hsurj : Function.Surjective (f.f q).hom) (hinj : Function.Injective (f.f q).hom)
+    (hinj₁ : Function.Injective (f.f (q - 1)).hom) : QuasiIsoAt f q := by
+  have hk : (ComplexShape.down ℕ).next q = q - 1 := by
+    cases q with
+    | zero => exact ChainComplex.next_nat_zero
+    | succ n => exact ChainComplex.next_nat_succ n
+  have : Epi (f.f ((ComplexShape.down ℕ).prev q)) := by
+    rw [ChainComplex.prev ℕ q]
+    exact (ModuleCat.epi_iff_surjective _).2 hsurj₁
+  have : IsIso (f.f q) := (ConcreteCategory.isIso_iff_bijective _).2 ⟨hinj, hsurj⟩
+  have : Mono (f.f ((ComplexShape.down ℕ).next q)) := by
+    rw [hk]
+    exact (ModuleCat.mono_iff_injective _).2 hinj₁
+  exact HomologicalComplex.quasiIsoAt_of_epi_of_isIso_of_mono f q
+
+end ChainComplex
 
 namespace TauCeti
 

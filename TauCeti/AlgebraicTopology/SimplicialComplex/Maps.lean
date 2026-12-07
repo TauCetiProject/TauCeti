@@ -180,7 +180,7 @@ theorem inclusion_apply [DecidableEq α] (h : K ≤ K') (x : α) : inclusion h x
   (rfl)
 
 /-- The inclusion of a subcomplex is injective. -/
-theorem injective_inclusion [DecidableEq α] (h : K ≤ K') : Function.Injective (inclusion h) := by
+theorem inclusion_injective [DecidableEq α] (h : K ≤ K') : Function.Injective (inclusion h) := by
   rw [coe_inclusion]
   exact Function.injective_id
 
@@ -303,7 +303,7 @@ theorem val_val_map_inclusion [DecidableEq α] (c : RealizationCell K n)
     {K' : AbstractSimplicialComplex α}
     (h : K.toPreAbstractSimplicialComplex ≤ K'.toPreAbstractSimplicialComplex) :
     (c.map (PreAbstractSimplicialComplex.SimplicialMap.inclusion h)
-      (PreAbstractSimplicialComplex.SimplicialMap.injective_inclusion h).injOn).val.val =
+      (PreAbstractSimplicialComplex.SimplicialMap.inclusion_injective h).injOn).val.val =
         c.val.val := by
   refine Finset.coe_injective ?_
   rw [coe_map_face, PreAbstractSimplicialComplex.SimplicialMap.coe_inclusion, Set.image_id]

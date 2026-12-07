@@ -45,8 +45,8 @@ each degree in which the larger complex has no new face.
   the alternating sum of the chains of its deleted-entry tuples.
 * `TauCeti.OrderedSimplicialChain.map_inclusion_eq_lmapDomain`: the inclusion of a subcomplex
   sends each cell to the cell with the same vertices.
-* `TauCeti.injective_orderedSimplicialChainComplexMap_inclusion_f`,
-  `TauCeti.surjective_orderedSimplicialChainComplexMap_inclusion_f`: the chain map of the
+* `TauCeti.orderedSimplicialChainComplexMap_inclusion_f_injective`,
+  `TauCeti.orderedSimplicialChainComplexMap_inclusion_f_surjective`: the chain map of the
   inclusion of a subcomplex is injective, and surjective in degrees without new faces.
 * `TauCeti.orderedSimplicialChainComplexMap_id`, `TauCeti.orderedSimplicialChainComplexMap_comp`:
   functoriality of the induced chain maps, packaged as the functor
@@ -380,7 +380,7 @@ theorem map_inclusion_eq_lmapDomain (R : Type v) [Ring R] {L : AbstractSimplicia
     map R (PreAbstractSimplicialComplex.SimplicialMap.inclusion h) n =
       lmapDomain R R fun c : RealizationCell K n ↦
         c.map (PreAbstractSimplicialComplex.SimplicialMap.inclusion h)
-          (PreAbstractSimplicialComplex.SimplicialMap.injective_inclusion h).injOn := by
+          (PreAbstractSimplicialComplex.SimplicialMap.inclusion_injective h).injOn := by
   refine lhom_ext' fun c ↦ LinearMap.ext_ring ?_
   simp only [LinearMap.comp_apply, lsingle_apply, lmapDomain_apply, mapDomain_single]
   refine map_single_of_strictMonoOn _ c ?_ 1
@@ -445,11 +445,11 @@ variable {K' : AbstractSimplicialComplex ι}
   (h : K.toPreAbstractSimplicialComplex ≤ K'.toPreAbstractSimplicialComplex)
 
 /-- The chain map induced by the inclusion of a subcomplex is injective in every degree. -/
-theorem injective_orderedSimplicialChainComplexMap_inclusion_f (n : ℕ) :
+theorem orderedSimplicialChainComplexMap_inclusion_f_injective (n : ℕ) :
     Function.Injective ((orderedSimplicialChainComplexMap R
       (PreAbstractSimplicialComplex.SimplicialMap.inclusion h)).f n).hom := by
   rw [orderedSimplicialChainComplexMap_f]
-  refine (ModuleCat.injective_hom_eqToHom_comp_ofHom_comp_eqToHom _ _ _).2 ?_
+  refine (ModuleCat.hom_eqToHom_comp_ofHom_comp_eqToHom_injective_iff _ _ _).2 ?_
   rw [OrderedSimplicialChain.map_inclusion_eq_lmapDomain]
   refine mapDomain_injective fun c d hcd ↦ RealizationCell.ext ?_
   rw [← c.val_val_map_inclusion h, ← d.val_val_map_inclusion h,
@@ -457,12 +457,12 @@ theorem injective_orderedSimplicialChainComplexMap_inclusion_f (n : ℕ) :
 
 /-- The chain map induced by the inclusion of a subcomplex is surjective in each degree `n` in
 which every face of the larger complex with `n + 1` vertices is a face of the subcomplex. -/
-theorem surjective_orderedSimplicialChainComplexMap_inclusion_f {n : ℕ}
+theorem orderedSimplicialChainComplexMap_inclusion_f_surjective {n : ℕ}
     (hn : ∀ σ ∈ K', σ.card = n + 1 → σ ∈ K) :
     Function.Surjective ((orderedSimplicialChainComplexMap R
       (PreAbstractSimplicialComplex.SimplicialMap.inclusion h)).f n).hom := by
   rw [orderedSimplicialChainComplexMap_f]
-  refine (ModuleCat.surjective_hom_eqToHom_comp_ofHom_comp_eqToHom _ _ _).2 ?_
+  refine (ModuleCat.hom_eqToHom_comp_ofHom_comp_eqToHom_surjective_iff _ _ _).2 ?_
   rw [OrderedSimplicialChain.map_inclusion_eq_lmapDomain]
   refine mapDomain_surjective fun d ↦
     ⟨⟨⟨d.val.val, hn _ d.val.property d.property⟩, d.property⟩, RealizationCell.ext ?_⟩

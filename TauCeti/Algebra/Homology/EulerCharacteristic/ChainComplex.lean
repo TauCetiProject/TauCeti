@@ -9,10 +9,9 @@ public import Mathlib.Algebra.Homology.EulerCharacteristic
 public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.Algebra.Category.ModuleCat.Finrank
 public import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
-import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import TauCeti.Algebra.Homology.EulerCharacteristic.Finite
-import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
+import TauCeti.Algebra.Homology.ModuleCat.QuasiIso
 
 /-!
 # Euler--Poincaré for chain complexes of vector spaces indexed by `ℕ`
@@ -96,28 +95,6 @@ theorem homologyEulerChar_eq_finsum_finrank :
     K.homologyEulerChar = ∑ᶠ i : ℕ, (-1 : ℤ) ^ i * finrank R (K.homology i) := by
   simp only [HomologicalComplex.homologyEulerChar, GradedObject.eulerChar,
     ComplexShape.eulerCharSignsDownNat_χ, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]
-
-variable {K} in
-/-- A chain map of complexes of modules that is bijective in degree `q`, surjective in degree
-`q + 1` and injective in degree `q - 1` is a quasi-isomorphism in degree `q`. This is
-`HomologicalComplex.quasiIsoAt_of_epi_of_isIso_of_mono` for complexes of modules indexed by `ℕ`,
-where the degrees around `q` are `q + 1` and `q - 1`. -/
-theorem quasiIsoAt_of_surjective_of_injective {L : ChainComplex (ModuleCat.{v} R) ℕ} (f : K ⟶ L)
-    {q : ℕ} (hsurj₁ : Function.Surjective (f.f (q + 1)).hom)
-    (hsurj : Function.Surjective (f.f q).hom) (hinj : Function.Injective (f.f q).hom)
-    (hinj₁ : Function.Injective (f.f (q - 1)).hom) : QuasiIsoAt f q := by
-  have hk : (ComplexShape.down ℕ).next q = q - 1 := by
-    cases q with
-    | zero => exact ChainComplex.next_nat_zero
-    | succ n => exact ChainComplex.next_nat_succ n
-  have : Epi (f.f ((ComplexShape.down ℕ).prev q)) := by
-    rw [ChainComplex.prev ℕ q]
-    exact (ModuleCat.epi_iff_surjective _).2 hsurj₁
-  have : IsIso (f.f q) := (ConcreteCategory.isIso_iff_bijective _).2 ⟨hinj, hsurj⟩
-  have : Mono (f.f ((ComplexShape.down ℕ).next q)) := by
-    rw [hk]
-    exact (ModuleCat.mono_iff_injective _).2 hinj₁
-  exact HomologicalComplex.quasiIsoAt_of_epi_of_isIso_of_mono f q
 
 variable {K} in
 /-- A chain map of complexes of modules that is bijective in degree `q`, surjective in degree

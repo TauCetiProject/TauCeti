@@ -20,8 +20,8 @@ the same scalar (`ModuleCat.apply_eq_smul_of_iso`).
 
 A linear map `g`, read as a morphism `eqToHom h ≫ ofHom g ≫ eqToHom h'` between objects equal to
 its source and target, is injective or surjective exactly when `g` is
-(`ModuleCat.injective_hom_eqToHom_comp_ofHom_comp_eqToHom`,
-`ModuleCat.surjective_hom_eqToHom_comp_ofHom_comp_eqToHom`).
+(`ModuleCat.hom_eqToHom_comp_ofHom_comp_eqToHom_injective_iff`,
+`ModuleCat.hom_eqToHom_comp_ofHom_comp_eqToHom_surjective_iff`).
 
 Whiskering `ModuleCat.smulNatTrans S` with a functor `Φ : C ⥤ ModuleCat S` defines the natural
 `S`-action `CategoryTheory.Functor.moduleScalarAction Φ` on the underlying abelian-group functor
@@ -65,7 +65,7 @@ theorem apply_eq_smul_of_iso {R : Type u} [Ring R] {M N : ModuleCat.{v} R} (e : 
 
 /-- A linear map, read as a morphism of `ModuleCat` between objects equal to its source and
 target, is injective exactly when the linear map is injective. -/
-theorem injective_hom_eqToHom_comp_ofHom_comp_eqToHom {R : Type u} [Ring R]
+theorem hom_eqToHom_comp_ofHom_comp_eqToHom_injective_iff {R : Type u} [Ring R]
     {A B : ModuleCat.{v} R} {V W : Type v} [AddCommGroup V] [Module R V] [AddCommGroup W]
     [Module R W] (h : A = of R V) (h' : of R W = B) (g : V →ₗ[R] W) :
     Function.Injective (eqToHom h ≫ ofHom g ≫ eqToHom h').hom ↔ Function.Injective g := by
@@ -74,7 +74,7 @@ theorem injective_hom_eqToHom_comp_ofHom_comp_eqToHom {R : Type u} [Ring R]
 
 /-- A linear map, read as a morphism of `ModuleCat` between objects equal to its source and
 target, is surjective exactly when the linear map is surjective. -/
-theorem surjective_hom_eqToHom_comp_ofHom_comp_eqToHom {R : Type u} [Ring R]
+theorem hom_eqToHom_comp_ofHom_comp_eqToHom_surjective_iff {R : Type u} [Ring R]
     {A B : ModuleCat.{v} R} {V W : Type v} [AddCommGroup V] [Module R V] [AddCommGroup W]
     [Module R W] (h : A = of R V) (h' : of R W = B) (g : V →ₗ[R] W) :
     Function.Surjective (eqToHom h ≫ ofHom g ≫ eqToHom h').hom ↔ Function.Surjective g := by
