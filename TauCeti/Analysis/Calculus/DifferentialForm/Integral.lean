@@ -32,6 +32,10 @@ compact support, `∫ dφ ∧ ψ = -(-1) ^ k ∫ φ ∧ dψ`
 
 The integral of a wedge `ω ∧ η` with `η` vanishing outside a set `K` is bounded by a constant
 depending only on the basis times `sup ‖η‖ ∫_K ‖ω‖` (`Module.Basis.exists_abs_integral_wedge_le`).
+So when the mass `∫_K ‖ω_i‖` of a family of forms on a compact set `K` tends to `0`, their pairings
+with a fixed form vanishing off `K` tend to `0` (`TauCeti.tendsto_integral_wedge_apply_nhds_zero`).
+Such pairings of continuous forms, one of them compactly supported, are integrable
+(`TauCeti.integrable_wedge_apply`).
 -/
 
 public section
@@ -163,5 +167,44 @@ theorem _root_.Module.Basis.exists_abs_integral_wedge_le {E : Type*} [NormedAddC
         gcongr
         exacts [hωG x hx, hηA x]
     _ = _ := by ring
+
+
+open ContinuousAlternatingMap in
+/-- The top-degree coefficient `(ω ∧ η)(v)` of the wedge of continuous forms is integrable when
+`η` has compact support. -/
+theorem integrable_wedge_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] {k l : ℕ} {μ : Measure E}
+    [IsFiniteMeasureOnCompacts μ] {ω : E → E [⋀^Fin k]→L[ℝ] ℝ} {η : E → E [⋀^Fin l]→L[ℝ] ℝ}
+    (v : Fin (k + l) → E) (hω : Continuous ω) (hη : Continuous η) (hηc : HasCompactSupport η) :
+    Integrable (fun x ↦ wedge (ω x) (η x) v) μ :=
+  ((contDiff_zero.2 hω).wedge (contDiff_zero.2 hη)).continuous.eval_const _
+    |>.integrable_of_hasCompactSupport (hηc.mono fun x hx h ↦ hx (by simp [h]))
+
+open ContinuousAlternatingMap Filter Topology in
+/-- If the mass `∫_S ‖ω_i‖` of forms `ω_i` on a compact set `S` tends to `0`, then their pairings
+`∫ (ω_i ∧ η)(v)` with a form `η` that is continuous on `S` and vanishes off `S` tend to `0`. -/
+theorem tendsto_integral_wedge_apply_nhds_zero {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E] {k l : ℕ} {ι : Type*}
+    {L : Filter ι} {μ : Measure E} {S : Set E} {ω : ι → E → E [⋀^Fin k]→L[ℝ] ℝ}
+    {η : E → E [⋀^Fin l]→L[ℝ] ℝ} (v : Fin (k + l) → E) (hS : IsCompact S) (hη : ContinuousOn η S)
+    (hηS : ∀ x ∉ S, η x = 0) (hω : ∀ᶠ i in L, IntegrableOn (ω i) S μ)
+    (hmass : Tendsto (fun i ↦ ∫ x in S, ‖ω i x‖ ∂μ) L (𝓝 0)) :
+    Tendsto (fun i ↦ ∫ x, wedge (ω i x) (η x) v ∂μ) L (𝓝 0) := by
+  obtain ⟨A, hA⟩ := hS.exists_bound_of_continuousOn hη
+  set D := (k + l).choose k * max A 0 * ∏ j, ‖v j‖
+  refine squeeze_zero_norm' ?_ (by simpa using hmass.const_mul D)
+  filter_upwards [hω] with i hωi
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := S) fun x hx ↦ by
+    simp [hηS x hx], ← integral_const_mul]
+  refine norm_integral_le_of_norm_le (hωi.norm.const_mul _)
+    ((ae_restrict_mem hS.measurableSet).mono fun x hx ↦ ?_)
+  calc ‖wedge (ω i x) (η x) v‖ ≤ ‖wedge (ω i x) (η x)‖ * ∏ j, ‖v j‖ := le_opNorm _ _
+    _ ≤ (k + l).choose k * ‖ω i x‖ * ‖η x‖ * ∏ j, ‖v j‖ := by
+        gcongr
+        exact norm_wedge_le _ _
+    _ ≤ (k + l).choose k * ‖ω i x‖ * max A 0 * ∏ j, ‖v j‖ := by
+        gcongr
+        exact (hA x hx).trans (le_max_left _ _)
+    _ = D * ‖ω i x‖ := by ring
 
 end TauCeti

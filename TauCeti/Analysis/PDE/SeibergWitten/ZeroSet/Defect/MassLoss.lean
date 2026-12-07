@@ -9,7 +9,8 @@ public import TauCeti.Analysis.PDE.SeibergWitten.CurvatureComparison
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.Limit
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.FlatChart
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
-import Mathlib.Analysis.Calculus.BumpFunction.Normed
+import TauCeti.Analysis.Calculus.BumpFunction.Normed
+import TauCeti.Analysis.Calculus.DifferentialForm.Integral
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Calculus.DifferentialForm.Wedge
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Mass
@@ -118,7 +119,9 @@ private theorem mul_div_mul_abs_le_wedge_add {G : E [⋀^Fin 2]→L[ℝ] ℝ}
   rw [hnorm] at h
   -- `G ∧ s ω = s ⟪ω, G⟫ vol`, and `⟪ω, G⟫ = G(e₀, e₁) + G(e₂, e₃)`. The index cast along
   -- `2 + 2 = 4` is the identity.
-  have hv : (⇑e.toBasis ∘ Fin.cast (Nat.add_comm 2 2)) = ⇑e ∘ finCongr (hkl.trans Fact.out) := rfl
+  have hv : (⇑e.toBasis ∘ Fin.cast (Nat.add_comm 2 2)) = ⇑e ∘ finCongr (hkl.trans Fact.out) := by
+    funext i
+    simp [OrthonormalBasis.coe_toBasis]
   rw [wedge_smul_right, smul_apply, wedge_comm, hv,
     AlmostComplexStructure.wedge_alternatingFormEquiv_kahlerForm_apply h₀ h₂₃ hkl,
     AlmostComplexStructure.inner_kahlerForm_alternatingFormEquiv_symm h₀ h₂₃,
@@ -159,50 +162,19 @@ theorem integral_defectMeasure_le_integral_wedge_add {μ : Measure E}
       r / 4 * |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| := ENNReal.toReal_ofReal (by positivity)
   have hδc : Continuous fun x ↦ r / 4 * |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| := by fun_prop
   simp_rw [hδ, smul_eq_mul]
-  have hw : Continuous fun x ↦
-      wedge (G x) (ψ x • alternatingFormEquiv E 2 J.kahlerForm) e.toBasis := by
-    have h : ContDiff ℝ 0 fun x ↦ wedge (G x) (ψ x • alternatingFormEquiv E 2 J.kahlerForm) :=
-      (contDiff_zero.2 hGc).wedge (contDiff_zero.2 (hψ.smul continuous_const))
-    replace h := h.continuous
-    exact (ContinuousAlternatingMap.apply ℝ E ℝ e.toBasis).continuous.comp h
-  have hwc : HasCompactSupport fun x ↦
-      wedge (G x) (ψ x • alternatingFormEquiv E 2 J.kahlerForm) e.toBasis :=
-    hψc.mono fun x hx h ↦ hx (by simp [h])
-  have hcψ : Continuous fun x ↦ (K / 2 + √2 * N / 2) * ψ x := continuous_const.mul hψ
-  rw [← integral_const_mul, ← integral_add (hw.integrable_of_hasCompactSupport hwc)
-    (hcψ.integrable_of_hasCompactSupport hψc.mul_left)]
+  have hw : Integrable (fun x ↦
+      wedge (G x) (ψ x • alternatingFormEquiv E 2 J.kahlerForm) e.toBasis) μ :=
+    integrable_wedge_apply _ hGc (hψ.smul continuous_const) hψc.smul_right
+  have hcψ : Integrable (fun x ↦ (K / 2 + √2 * N / 2) * ψ x) μ :=
+    (continuous_const.mul hψ).integrable_of_hasCompactSupport hψc.mul_left
+  rw [← integral_const_mul, ← integral_add hw hcψ]
   refine integral_mono ((hδc.mul hψ).integrable_of_hasCompactSupport hψc.mul_left)
-    ((hw.add hcψ).integrable_of_hasCompactSupport (hwc.add hψc.mul_left)) fun x ↦ ?_
+    (hw.add hcψ) fun x ↦ ?_
   by_cases hx : x ∈ tsupport ψ
   · exact mul_div_mul_abs_le_wedge_add h₀ h₂₃ hQ hkl he hr hK (hψ0 x) hu₀ hu₀1 (hβ x hx)
       (hφβ x hx) (hη x hx) (hG x hx)
   · simp only [image_eq_zero_of_notMem_tsupport hx, zero_smul, wedge_zero_right, zero_apply,
       mul_zero, add_zero, le_refl]
-
-omit [Fact (finrank ℝ E = 4)] in
-/-- If the mass of continuous two-form fields `Θ_i` on a compact set `S` tends to `0`, then their
-pairings `∫ Θ_i ∧ ζ` with a continuous two-form field `ζ` vanishing off `S` tend to `0`. -/
-private theorem tendsto_integral_wedge_apply_toBasis_nhds_zero {ι : Type*} {l : Filter ι}
-    {μ : Measure E} {S : Set E} {Θ : ι → E → E [⋀^Fin 2]→L[ℝ] ℝ} {ζ : E → E [⋀^Fin 2]→L[ℝ] ℝ}
-    (hS : IsCompact S) (hζ : Continuous ζ) (hζS : ∀ x ∉ S, ζ x = 0)
-    (hΘ : ∀ᶠ i in l, Continuous (Θ i)) [IsFiniteMeasureOnCompacts μ]
-    (hmass : Tendsto (fun i ↦ ∫ x in S, ‖Θ i x‖ ∂μ) l (𝓝 0)) :
-    Tendsto (fun i ↦ ∫ x, wedge (Θ i x) (ζ x) e.toBasis ∂μ) l (𝓝 0) := by
-  obtain ⟨A, hA⟩ := hS.exists_bound_of_continuousOn hζ.continuousOn
-  refine squeeze_zero_norm' ?_ (by simpa using hmass.const_mul (6 * A))
-  filter_upwards [hΘ] with i hΘi
-  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := S) fun x hx ↦ by
-    simp [hζS x hx], ← integral_const_mul]
-  refine norm_integral_le_of_norm_le ((hΘi.norm.const_mul _).continuousOn.integrableOn_compact hS)
-    ((ae_restrict_mem hS.measurableSet).mono fun x hx ↦ ?_)
-  -- On the orthonormal frame `e`, `|(Θ ∧ ζ)(e)| ≤ ‖Θ ∧ ζ‖ ≤ 6 ‖Θ‖ ‖ζ‖`.
-  have he1 : ∏ j, ‖e.toBasis j‖ = 1 := by simp [e.orthonormal.1]
-  have h := (le_opNorm (wedge (Θ i x) (ζ x)) e.toBasis).trans_eq (by rw [he1, mul_one])
-  have hw := norm_wedge_le (Θ i x) (ζ x)
-  norm_num [Nat.choose] at hw
-  have := norm_nonneg (Θ i x)
-  have := hA x hx
-  nlinarith
 
 include h₀ h₂₃ hQ he in
 /-- **A limit of defect measures is bounded by Lebesgue measure when the cutoff currents lose their
@@ -267,12 +239,8 @@ theorem integral_le_mul_integral_of_tendsto_setIntegral_norm_cutoffCurrent {ι :
   have hdb {i : ι} (hbi : ContDiff ℝ 1 (b i)) : Continuous (extDeriv (b i)) :=
     (contDiff_extDeriv (r := 0) hbi (by norm_num)).continuous
   have hwc {G : E → E [⋀^Fin 2]→L[ℝ] ℝ} (hG : Continuous G) :
-      Integrable (fun x ↦ wedge (G x) (ζ x) e.toBasis) μ := by
-    have h : ContDiff ℝ 0 fun x ↦ wedge (G x) (ζ x) := (contDiff_zero.2 hG).wedge
-      (hζ.of_le (by norm_num))
-    exact ((ContinuousAlternatingMap.apply ℝ E ℝ e.toBasis).continuous.comp
-      h.continuous).integrable_of_hasCompactSupport
-        (hζc.mono fun x hx h ↦ hx (by simp [h]))
+      Integrable (fun x ↦ wedge (G x) (ζ x) e.toBasis) μ :=
+    integrable_wedge_apply _ hG hζ.continuous hζc
   -- `Θ - i F_a` pairs with `ζ` to `o(1)` by the comparison of the two currents.
   have hcmp := tendsto_integral_cutoffCurrent_add_extDeriv_wedge_nhds_zero J e.toBasis hc hχc
     hχ₁ hχ hα hb hζ hS hζS hr (by
@@ -280,9 +248,10 @@ theorem integral_le_mul_integral_of_tendsto_setIntegral_norm_cutoffCurrent {ι :
       exact (by fun_prop : Continuous fun x ↦ 1 - ‖α i x‖ ^ 2 - ‖β i x‖ ^ 2).continuousOn
         |>.integrableOn_compact hS) hL1 hβK hgrad hDbar
   -- `Θ` pairs with `ζ` to `o(1)` since its mass on `S` tends to `0`.
-  have hmass := tendsto_integral_wedge_apply_toBasis_nhds_zero (e := e) hS hζ.continuous
+  have hmass := tendsto_integral_wedge_apply_nhds_zero e.toBasis hS hζ.continuous.continuousOn
     (fun x hx ↦ by simp [ζ, image_eq_zero_of_notMem_tsupport fun h ↦ hx (hψS h)])
-    (by filter_upwards [hα, hb] with i hαi hbi using hΘc hαi hbi) hΘ
+    (by filter_upwards [hα, hb] with i hαi hbi using
+      (hΘc hαi hbi).continuousOn.integrableOn_compact hS) hΘ
   -- The finite-parameter bound, with `- d b_i = Θ_i - (Θ_i + d b_i)`.
   have hfin : ∀ᶠ i in l, ∫ x, ψ x ∂defectMeasure μ (r i) (α i) (β i) ≤
       (∫ x, wedge (cutoffCurrent χ (b i) (α i) x) (ζ x) e.toBasis ∂μ -
@@ -324,33 +293,15 @@ private theorem add_le_one_add_three_mul_div {a d r C C' : ℝ} (ha : 0 ≤ a) (
   have h4 : 3 * C' / r = C' / r + C' / r + C' / r := by ring
   linarith
 
-/-- If `∫ f dν ≤ M₀ ∫ f dμ` for a bump function `f` equal to `1` on `B_s(y)` and supported in
-`B_{2s}(y)`, then `ν (B_s(y)) ≤ 16 M₀ μ(B₁) s⁴` in a four-dimensional space. -/
-private theorem measure_closedBall_le_of_integral_le {ν μ : Measure E}
-    [IsFiniteMeasureOnCompacts ν] [μ.IsAddHaarMeasure] {y : E} {M₀ : ℝ} (f : ContDiffBump y)
-    (hf : f.rOut = 2 * f.rIn) (hM₀ : 0 ≤ M₀) (hint : ∫ x, f x ∂ν ≤ M₀ * ∫ x, f x ∂μ) :
-    ν (closedBall y f.rIn) ≤ ENNReal.ofReal (M₀ * 2 ^ 4 * μ.real (closedBall 0 1) * f.rIn ^ 4) := by
-  have h1 : ν.real (closedBall y f.rIn) ≤ ∫ x, f x ∂ν := f.measure_closedBall_le_integral ν
-  have h2 : ∫ x, f x ∂μ ≤ μ.real (closedBall y f.rOut) := f.integral_le_measure_closedBall μ
-  have h3 : μ.real (closedBall y f.rOut) = (2 * f.rIn) ^ 4 * μ.real (closedBall 0 1) := by
-    rw [measureReal_def, measureReal_def, Measure.addHaar_closedBall' μ y f.rOut_pos.le,
-      ENNReal.toReal_mul, ENNReal.toReal_ofReal (pow_nonneg f.rOut_pos.le _),
-      Fact.out (p := finrank ℝ E = 4),
-      hf]
-  rw [← ofReal_measureReal (isCompact_closedBall y f.rIn).measure_lt_top.ne]
-  refine ENNReal.ofReal_le_ofReal ?_
-  calc ν.real (closedBall y f.rIn) ≤ M₀ * ∫ x, f x ∂μ := h1.trans hint
-    _ ≤ M₀ * ((2 * f.rIn) ^ 4 * μ.real (closedBall 0 1)) := by rw [← h3]; gcongr
-    _ = _ := by ring
-
 include h₀ h₂₃ hQ he in
 /-- **Limits of defect measures losing the mass of their cutoff currents have quartic upper
 density.** Let `(a_i, α_i, β_i)`, `a_i = i b_i`, be fields along a nontrivial filter `l` at
-parameters `r_i → ∞` with a fixed unit canonical spinor `u₀`, satisfying everywhere the curvature
-equation `i F_{a_i} + ⋆ i F_{a_i} = (r_i / 4) ω - q(√r_i (α_i u₀ + β_i)) - η_i`,
-`i F_{a_i} = -d b_i`, with `β_i` in the complement of the canonical line. Suppose that, locally
-uniformly, eventually
+parameters `r_i → ∞` with a fixed unit canonical spinor `u₀`. Suppose that, locally uniformly,
+eventually
 
+* near every point the curvature equation
+  `i F_{a_i} + ⋆ i F_{a_i} = (r_i / 4) ω - q(√r_i (α_i u₀ + β_i)) - η_i`, `i F_{a_i} = -d b_i`,
+  holds, with `β_i` in the complement of the canonical line;
 * the forcing `η_i` is bounded, the `L¹` defect bound `r_i ∫_K |1 - |α_i|² - |β_i|²| ≤ C` and the
   `L²` bound on `∂bar_{a_i} α_i` of
   `TauCeti.SeibergWitten.tendsto_integral_cutoffCurrent_add_extDeriv_wedge_nhds_zero` hold on
@@ -367,13 +318,14 @@ theorem exists_forall_measure_closedBall_le_ofReal_mul_pow_four {ι : Type*} {l 
     {b : ι → E → E [⋀^Fin 1]→L[ℝ] ℝ} {η : ι → E → ⋀[ℝ]^2 E} {r : ι → ℝ}
     (hr : Tendsto r l atTop) (hc : 0 < c) (hχc : ∀ t < c, χ t = 0) (hχ₁ : ∀ t, |χ t| ≤ 1)
     (hχ : ContDiff ℝ 1 χ) (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀) (hu₀1 : ‖u₀‖ = 1)
-    (hα : ∀ i, ContDiff ℝ 2 (α i)) (hb : ∀ i, ContDiff ℝ 1 (b i))
-    (hβc : ∀ i, Continuous (β i))
-    (hβ : ∀ i x, cliffordProjection o ρ J.kahlerForm (β i x) = 0)
-    (hF : ∀ i x, (alternatingFormEquiv E 2).symm (-extDeriv (b i) x) +
-      o.hodgeStar hkl ((alternatingFormEquiv E 2).symm (-extDeriv (b i) x)) =
-        (r i / 4) • J.kahlerForm - (quadraticTwoForm o ρ hkl
-          (((√(r i) : ℝ) : ℂ) • (α i x • u₀ + β i x)) : ⋀[ℝ]^2 E) - η i x)
+    (hα : ∀ᶠ i in l, ContDiff ℝ 2 (α i)) (hb : ∀ᶠ i in l, ContDiff ℝ 1 (b i))
+    (hβc : ∀ᶠ i in l, Continuous (β i))
+    (hF : ∀ x, ∃ U ∈ 𝓝 x, ∀ᶠ i in l, ∀ y ∈ U,
+      cliffordProjection o ρ J.kahlerForm (β i y) = 0 ∧
+      (alternatingFormEquiv E 2).symm (-extDeriv (b i) y) +
+        o.hodgeStar hkl ((alternatingFormEquiv E 2).symm (-extDeriv (b i) y)) =
+          (r i / 4) • J.kahlerForm - (quadraticTwoForm o ρ hkl
+            (((√(r i) : ℝ) : ℂ) • (α i y • u₀ + β i y)) : ⋀[ℝ]^2 E) - η i y)
     (hη : ∀ K, IsCompact K → ∃ N, ∀ᶠ i in l, ∀ x ∈ K, ‖η i x‖ ≤ N)
     (hL1 : ∀ K, IsCompact K → ∃ C, ∀ᶠ i in l,
       r i * ∫ x in K, |1 - ‖α i x‖ ^ 2 - ‖β i x‖ ^ 2| ∂e.toBasis.addHaar ≤ C)
@@ -391,10 +343,12 @@ theorem exists_forall_measure_closedBall_le_ofReal_mul_pow_four {ι : Type*} {l 
     ∃ M, ∃ s₁ > 0, ∀ s, 0 < s → s ≤ s₁ → ν (closedBall y s) ≤ ENNReal.ofReal (M * s ^ 4) := by
   set μ := e.toBasis.addHaar
   obtain ⟨U, hU, C, hev⟩ := hcoarse y
-  obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhds_iff.1 hU
+  obtain ⟨V, hV, hevF⟩ := hF y
+  obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhds_iff.1 (inter_mem hU hV)
   set S := closedBall y (ε / 2)
   have hS : IsCompact S := isCompact_closedBall _ _
-  have hSU : S ⊆ U := (closedBall_subset_ball (half_lt_self hε)).trans hεU
+  have hSUV : S ⊆ U ∩ V := (closedBall_subset_ball (half_lt_self hε)).trans hεU
+  have hSU : S ⊆ U := hSUV.trans inter_subset_left
   obtain ⟨N, hN⟩ := hη S hS
   obtain ⟨C₁, hC₁⟩ := hL1 S hS
   obtain ⟨C₂, hC₂⟩ := hDbar S hS
@@ -412,8 +366,9 @@ theorem exists_forall_measure_closedBall_le_ofReal_mul_pow_four {ι : Type*} {l 
     exact closedBall_subset_closedBall (by simp only [f]; linarith)
   have hf := integral_le_mul_integral_of_tendsto_setIntegral_norm_cutoffCurrent h₀ h₂₃ hQ hkl he
     (ν := ν) (K := 3 * C') (N := max N 0) (C := C') hr (by positivity) hc hχc hχ₁ hχ hS
-    f.contDiff hfS (fun x ↦ f.nonneg) hu₀ hu₀1 (.of_forall hα) (.of_forall hb) (.of_forall hβc)
-    (.of_forall fun i x _ ↦ hβ i x) (.of_forall fun i x _ ↦ hF i x)
+    f.contDiff hfS (fun x ↦ f.nonneg) hu₀ hu₀1 hα hb hβc
+    (hevF.mono fun i hi x hx ↦ (hi x (hSUV hx).2).1)
+    (hevF.mono fun i hi x hx ↦ (hi x (hSUV hx).2).2)
     (hN.mono fun i hi x hx ↦ (hi x hx).trans (le_max_left _ _))
     (by
       filter_upwards [hev, hr.eventually_ge_atTop 1] with i hi hri x hx
@@ -430,7 +385,11 @@ theorem exists_forall_measure_closedBall_le_ofReal_mul_pow_four {ι : Type*} {l 
       filter_upwards [hC₂] with i hi
       exact hi.trans (by gcongr))
     (hΘ S hS) (hν ⟨⟨f, f.continuous⟩, f.hasCompactSupport⟩)
-  exact measure_closedBall_le_of_integral_le f rfl hM₀ hf
+  refine (f.measure_closedBall_le_ofReal_of_integral_le hM₀ hf).trans_eq ?_
+  rw [Fact.out (p := finrank ℝ E = 4)]
+  congr 1
+  simp only [f]
+  ring
 
 omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fact (finrank ℝ E = 4)] [BorelSpace E] in
 /-- A bound on the defect measure of `K` gives the `L¹` defect bound
@@ -451,10 +410,11 @@ private theorem mul_setIntegral_abs_le_four_mul_toReal {F : Type*} [NormedAddCom
 include h₀ h₂₃ hQ he in
 /-- **A limit of large-parameter solutions losing the mass of its cutoff currents has no zeros.**
 Let `(a_k, α_k, β_k)`, `a_k = i b_k`, be fields in a flat chart `E` of dimension four at
-parameters `r_k → ∞`, with a fixed unit canonical spinor `u₀`, satisfying everywhere the
-curvature equation `i F_{a_k} + ⋆ i F_{a_k} = (r_k / 4) ω - q(√r_k (α_k u₀ + β_k)) - η_k`,
-`i F_{a_k} = -d b_k`, with `β_k` in the complement of the canonical line, and let the zero sets of
-the `α_k` converge to `Z₀` in the sense of Kuratowski. Suppose that
+parameters `r_k → ∞`, with a fixed unit canonical spinor `u₀`, satisfying near every point,
+eventually, the curvature equation
+`i F_{a_k} + ⋆ i F_{a_k} = (r_k / 4) ω - q(√r_k (α_k u₀ + β_k)) - η_k`, `i F_{a_k} = -d b_k`,
+with `β_k` in the complement of the canonical line, and let the zero sets of the `α_k` converge to
+`Z₀` in the sense of Kuratowski. Suppose that
 
 * the hypotheses of
   `TauCeti.SeibergWitten.exists_strictMono_tendsto_integral_defectMeasure_and_le_measure_closedBall`
@@ -476,13 +436,14 @@ theorem eq_empty_of_isKuratowskiLimit_of_tendsto_setIntegral_norm_cutoffCurrent 
     {b : ℕ → E → E [⋀^Fin 1]→L[ℝ] ℝ} {η : ℕ → E → ⋀[ℝ]^2 E} {r : ℕ → ℝ} {Z₀ : Set E}
     (hr : Tendsto r atTop atTop) (hc : 0 < c) (hχc : ∀ t < c, χ t = 0) (hχ₁ : ∀ t, |χ t| ≤ 1)
     (hχ : ContDiff ℝ 1 χ) (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀) (hu₀1 : ‖u₀‖ = 1)
-    (hα : ∀ k, ContDiff ℝ 2 (α k)) (hb : ∀ k, ContDiff ℝ 1 (b k))
-    (hβc : ∀ k, Continuous (β k))
-    (hβ : ∀ k x, cliffordProjection o ρ J.kahlerForm (β k x) = 0)
-    (hF : ∀ k x, (alternatingFormEquiv E 2).symm (-extDeriv (b k) x) +
-      o.hodgeStar hkl ((alternatingFormEquiv E 2).symm (-extDeriv (b k) x)) =
-        (r k / 4) • J.kahlerForm - (quadraticTwoForm o ρ hkl
-          (((√(r k) : ℝ) : ℂ) • (α k x • u₀ + β k x)) : ⋀[ℝ]^2 E) - η k x)
+    (hα : ∀ᶠ k in atTop, ContDiff ℝ 2 (α k)) (hb : ∀ᶠ k in atTop, ContDiff ℝ 1 (b k))
+    (hβc : ∀ᶠ k in atTop, Continuous (β k))
+    (hF : ∀ x, ∃ U ∈ 𝓝 x, ∀ᶠ k in atTop, ∀ y ∈ U,
+      cliffordProjection o ρ J.kahlerForm (β k y) = 0 ∧
+      (alternatingFormEquiv E 2).symm (-extDeriv (b k) y) +
+        o.hodgeStar hkl ((alternatingFormEquiv E 2).symm (-extDeriv (b k) y)) =
+          (r k / 4) • J.kahlerForm - (quadraticTwoForm o ρ hkl
+            (((√(r k) : ℝ) : ℂ) • (α k y • u₀ + β k y)) : ⋀[ℝ]^2 E) - η k y)
     (hη : ∀ K, IsCompact K → ∃ N, ∀ᶠ k in atTop, ∀ x ∈ K, ‖η k x‖ ≤ N)
     (hZ : IsKuratowskiLimit atTop (fun k ↦ α k ⁻¹' {0}) Z₀)
     (hmass : ∀ K, IsCompact K →
@@ -508,22 +469,24 @@ theorem eq_empty_of_isKuratowskiLimit_of_tendsto_setIntegral_norm_cutoffCurrent 
     exists_strictMono_tendsto_integral_defectMeasure_and_le_measure_closedBall
       (Fact.out (p := finrank ℝ E = 4)) (b := b) hr hZ hmass fun x ↦ by
         obtain ⟨U, hU, C, C', C₁, K, c₀, σ₀, hC, hC', hC₁, hK, hc₀, hσ₀, hev⟩ := hlocal x
-        exact ⟨U, hU, C, C', C₁, K, c₀, σ₀, hC, hC', hC₁, hK, hc₀, hσ₀, hev.mono fun k hk ↦
-          ⟨fun y hy ↦ ⟨((hα k).differentiable (by norm_num)).differentiableAt, hk.1 y hy⟩, hk.2⟩⟩
+        exact ⟨U, hU, C, C', C₁, K, c₀, σ₀, hC, hC', hC₁, hK, hc₀, hσ₀, (hev.and hα).mono
+          fun k hk ↦ ⟨fun y hy ↦ ⟨(hk.2.differentiable (by norm_num)).differentiableAt,
+            hk.1.1 y hy⟩, hk.1.2⟩⟩
   have hφt := hφ.tendsto_atTop
   refine eq_empty_of_forall_notMem fun y hy ↦ ?_
   -- The quartic upper bound along the subsequence, from the loss of mass.
   obtain ⟨M, s₁, hs₁, hup⟩ := exists_forall_measure_closedBall_le_ofReal_mul_pow_four h₀ h₂₃ hQ hkl
     he (l := atTop) (ν := ν) (α := fun k ↦ α (φ k)) (β := fun k ↦ β (φ k))
     (b := fun k ↦ b (φ k)) (η := fun k ↦ η (φ k)) (r := fun k ↦ r (φ k)) (hr.comp hφt) hc hχc
-    hχ₁ hχ hu₀ hu₀1 (fun _ ↦ hα _) (fun _ ↦ hb _) (fun _ ↦ hβc _) (fun _ ↦ hβ _) (fun _ ↦ hF _)
+    hχ₁ hχ hu₀ hu₀1 (hφt.eventually hα) (hφt.eventually hb) (hφt.eventually hβc)
+    (fun x ↦ (hF x).imp fun _ ⟨hU, hev⟩ ↦ ⟨hU, hφt.eventually hev⟩)
     (fun K hK ↦ (hη K hK).imp fun _ hN ↦ hφt.eventually hN)
-    (fun K hK ↦ ⟨_, hφt.eventually <| (hr.eventually_ge_atTop 0).mono fun k hk ↦
-      mul_setIntegral_abs_le_four_mul_toReal hk (hmass K hK) (le_iSup (fun k ↦
+    (fun K hK ↦ ⟨_, hφt.eventually <| (hr.eventually_ge_atTop 0).and (hα.and hβc) |>.mono
+      fun k hk ↦ mul_setIntegral_abs_le_four_mul_toReal hk.1 (hmass K hK) (le_iSup (fun k ↦
         defectMeasure e.toBasis.addHaar (r k) (α k) (β k) K) k)
         (Continuous.aestronglyMeasurable (by
-          have := (hα k).continuous
-          have := hβc k
+          have := hk.2.1.continuous
+          have := hk.2.2
           fun_prop))⟩)
     (fun x ↦ by
       obtain ⟨U, hU, C, _, _, _, _, _, _, _, _, _, _, _, hev⟩ := hlocal x
