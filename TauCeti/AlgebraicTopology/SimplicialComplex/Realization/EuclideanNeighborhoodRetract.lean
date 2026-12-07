@@ -11,10 +11,9 @@ public import TauCeti.Topology.EuclideanNeighborhoodRetract
 public import TauCeti.Topology.Triangulable.Basic
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Compact
-import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Restriction
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Skeleton
 import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
-import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Iterated.Basic
+import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Iterated.Neighborhood
 import TauCeti.Analysis.Convex.StdSimplex.Boundary
 import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 import TauCeti.Probability.Distributions.LogisticNormal.Chart
@@ -76,8 +75,6 @@ compact Euclidean neighbourhood retracts, among them all compact smooth manifold
   skeleta, as subspaces of the realization.
 * `TauCeti.IsTriangulable.isEuclideanNeighborhoodRetract`: a compact triangulable space is a
   Euclidean neighbourhood retract.
-* `AbstractSimplicialComplex.exists_isClosedEmbedding_subset_range_subset`: a finite polyhedron
-  between a closed subset of a finite polyhedron and an open neighbourhood of it.
 * `TauCeti.NeighborhoodRetraction.exists_realization_retract`: a compact retract of an open subset
   of a finite polyhedron is a retract of a finite polyhedron.
 * `TauCeti.IsEuclideanNeighborhoodRetract.exists_realization_retract`: a compact Euclidean
@@ -209,62 +206,7 @@ end TauCeti
 
 /-! ### Compact Euclidean neighbourhood retracts are retracts of finite polyhedra -/
 
-open Topology TauCeti.SetLike
-
-namespace AbstractSimplicialComplex
-
-universe u
-
-variable {ι : Type u}
-
-/-- **Polyhedral neighbourhoods.** Let `K` be a complex with finitely many faces, and let `C ⊆ O`
-be a closed and an open subset of its realization. Then some finite polyhedron sits between them:
-there is a complex `L` with finitely many faces and a closed embedding `f : |L| → |K|` with
-`C ⊆ f(|L|) ⊆ O`. -/
-theorem exists_isClosedEmbedding_subset_range_subset {K : AbstractSimplicialComplex ι}
-    (hfin : K.faces.Finite) {C O : Set (Realization K)} (hC : IsClosed C) (hO : IsOpen O)
-    (hCO : C ⊆ O) :
-    ∃ (κ : Type u) (L : AbstractSimplicialComplex κ) (f : C(Realization L, Realization K)),
-      L.faces.Finite ∧ IsClosedEmbedding f ∧ C ⊆ Set.range f ∧ Set.range f ⊆ O := by
-  classical
-  -- After `s` subdivisions, the image of every open vertex star lies in `O` or misses `C`.
-  obtain ⟨s, hs⟩ := (eventually_forall_exists_image_openStarRealization_subset hfin
-    (U := fun b : Bool ↦ cond b O Cᶜ) (fun b ↦ by cases b; exacts [hC.isOpen_compl, hO])
-    (Set.eq_univ_of_forall fun y ↦ Set.mem_iUnion.2 <| by
-      by_cases hy : y ∈ C
-      exacts [⟨true, hCO hy⟩, ⟨false, hy⟩])).exists
-  set K' := (K.iteratedBarycentricSubdivision s).2
-  set b := K.iteratedBarycentricSubdivisionRealizationHomeomorph s
-  -- The required subcomplex is spanned by the vertices whose open stars land in `O`.
-  set S : Set (K.iteratedBarycentricSubdivision s).1 := {w | b '' K'.openStarRealization w ⊆ O}
-  have : Finite (Face K') := (finite_faces_iteratedBarycentricSubdivision K hfin s).to_subtype
-  have : Finite (K.iteratedBarycentricSubdivision s).1 :=
-    Finite.of_injective (fun w ↦ (⟨{w}, K'.singleton_mem w⟩ : Face K')) fun _ _ h ↦
-      Finset.singleton_injective (congrArg Subtype.val h)
-  have := Fintype.ofFinite S
-  have hmem (y : Realization K') {w} (hw : w ∈ y.val.support) :
-      b y ∈ b '' K'.openStarRealization w :=
-    ⟨y, (mem_openStarRealization _).2 (Realization.pos_of_mem_support _ y hw), rfl⟩
-  refine ⟨S, K'.restrict S, b.toContinuousMap.comp
-    ⟨_, (K'.isClosedEmbedding_restrictInclusion_realizationMap S).continuous⟩, Set.toFinite _,
-    b.isClosedEmbedding.comp (K'.isClosedEmbedding_restrictInclusion_realizationMap S), ?_, ?_⟩
-  · -- A point of `C` is carried by vertices whose open stars meet `C`, hence lie in `O`.
-    intro c hc
-    obtain ⟨y, rfl⟩ := b.surjective c
-    obtain ⟨z, rfl⟩ := (K'.mem_range_restrictInclusion_realizationMap S y).2 fun w hw ↦ by
-      obtain ⟨_ | _, hi⟩ := hs w
-      exacts [absurd hc (hi (hmem y hw)), hi]
-    exact ⟨z, rfl⟩
-  · -- A point of `|L|` lies in the open star of a vertex of `S`.
-    rintro _ ⟨z, rfl⟩
-    have hy := (K'.mem_range_restrictInclusion_realizationMap S _).1 ⟨z, rfl⟩
-    obtain ⟨w, hw⟩ := K'.isRelLowerSet_faces.prop_of_mem
-      (support_mem K' ((K'.restrictInclusion S).realizationMap z))
-    exact hy hw (hmem _ hw)
-
-end AbstractSimplicialComplex
-
-open AbstractSimplicialComplex
+open Topology AbstractSimplicialComplex
 
 namespace TauCeti
 
@@ -317,13 +259,8 @@ private def stdSimplexRetraction {X : Type*} [TopologicalSpace X] (r : ι)
       ((EuclideanSpace.equiv ι ℝ).toHomeomorph.subtype fun _ ↦ by simp).trans
         ((StdSimplex.isEmbedding_toFun_comp_weights ℝ ι).homeomorphOfSubsetRange
           openStdSimplex_subset).symm
-  have hj : IsOpenEmbedding (Subtype.val ∘ e) :=
-    isOpen_preimage_openStdSimplex.isOpenEmbedding_subtypeVal.comp e.isOpenEmbedding
-  let f := hj.isEmbedding.homeomorphImage ρ.nhd
-  { nhd := ⟨_, hj.isOpenMap _ ρ.nhd.isOpen⟩
-    incl := f.toContinuousMap.comp ρ.incl
-    retract := ρ.retract.comp f.symm.toContinuousMap
-    retract_incl x := by simp }
+  ρ.transIsOpenEmbedding
+    (isOpen_preimage_openStdSimplex.isOpenEmbedding_subtypeVal.comp e.isOpenEmbedding)
 
 end LogisticChart
 

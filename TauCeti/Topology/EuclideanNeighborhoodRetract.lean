@@ -27,6 +27,8 @@ neighbourhood retracts, spaces homeomorphic to them
 (`TauCeti.IsEuclideanNeighborhoodRetract.of_retract`). These follow from the constructions
 `TauCeti.NeighborhoodRetraction.refl`, `TauCeti.NeighborhoodRetraction.restrict`,
 `TauCeti.NeighborhoodRetraction.transHomeomorph` and `TauCeti.NeighborhoodRetraction.ofRetract`.
+A neighbourhood retraction also moves along an open embedding of the ambient spaces
+(`TauCeti.NeighborhoodRetraction.transIsOpenEmbedding`).
 Empty spaces are Euclidean neighbourhood retracts
 (`TauCeti.IsEuclideanNeighborhoodRetract.of_isEmpty`), and every Euclidean neighbourhood retract
 is Hausdorff (`TauCeti.IsEuclideanNeighborhoodRetract.t2Space`), since it embeds in `ℝⁿ`.
@@ -183,6 +185,32 @@ theorem coe_transHomeomorph_incl_apply (ρ : NeighborhoodRetraction X E) (e : E 
 theorem transHomeomorph_retract_apply (ρ : NeighborhoodRetraction X E) (e : E ≃ₜ E')
     (w : (ρ.transHomeomorph e).nhd) :
     (ρ.transHomeomorph e).retract w = ρ.retract ⟨e.symm w, w.property⟩ :=
+  (rfl)
+
+/-- A neighbourhood retraction moved along an open embedding `j : E → E'` of the ambient spaces,
+with neighbourhood the image of that of `ρ`. -/
+@[expose] def transIsOpenEmbedding (ρ : NeighborhoodRetraction X E) {j : E → E'}
+    (hj : IsOpenEmbedding j) : NeighborhoodRetraction X E' where
+  nhd := ⟨j '' ρ.nhd, hj.isOpenMap _ ρ.nhd.isOpen⟩
+  incl := (hj.isEmbedding.homeomorphImage ρ.nhd).toContinuousMap.comp ρ.incl
+  retract := ρ.retract.comp (hj.isEmbedding.homeomorphImage ρ.nhd).symm.toContinuousMap
+  retract_incl x := by simp
+
+@[simp]
+theorem coe_transIsOpenEmbedding_nhd (ρ : NeighborhoodRetraction X E) {j : E → E'}
+    (hj : IsOpenEmbedding j) : ((ρ.transIsOpenEmbedding hj).nhd : Set E') = j '' ρ.nhd :=
+  (rfl)
+
+@[simp]
+theorem coe_transIsOpenEmbedding_incl_apply (ρ : NeighborhoodRetraction X E) {j : E → E'}
+    (hj : IsOpenEmbedding j) (x : X) : ((ρ.transIsOpenEmbedding hj).incl x : E') = j (ρ.incl x) :=
+  (rfl)
+
+@[simp]
+theorem transIsOpenEmbedding_retract_apply (ρ : NeighborhoodRetraction X E) {j : E → E'}
+    (hj : IsOpenEmbedding j) (w : (ρ.transIsOpenEmbedding hj).nhd) :
+    (ρ.transIsOpenEmbedding hj).retract w =
+      ρ.retract ((hj.isEmbedding.homeomorphImage ρ.nhd).symm w) :=
   (rfl)
 
 /-- The restriction of a neighbourhood retraction of `X` to an open subset `V ⊆ X`, with the
