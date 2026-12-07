@@ -285,6 +285,16 @@ theorem toClassFunction_neg (F : HallAlgebra k) (n : Type*) [Fintype n] [Decidab
   ext g
   simp [toClassFunction_apply]
 
+/-- If `F + J` vanishes on all similarity classes of dimension `< m + 1`, then `F` and `-J`
+induce the same class function on `GL (Fin m) k`. -/
+theorem toClassFunction_eq_neg_of_add_apply_eq_zero {F J : HallAlgebra k} {m : ℕ}
+    (h : ∀ c : SimilarityClass k, c.dim < m + 1 → (F + J : HallAlgebra k) c = 0) :
+    F.toClassFunction (Fin m) = (-J).toClassFunction (Fin m) := by
+  refine Subtype.ext (funext fun g ↦ ?_)
+  have h0 := h (ofEnd (Matrix.toLin' (g : Matrix (Fin m) (Fin m) k))) (by simp)
+  simp only [toClassFunction_apply, HallAlgebra.add_apply, HallAlgebra.neg_apply] at h0 ⊢
+  linear_combination h0
+
 /-- `toClassFunction` distributes over finite sums. -/
 @[simp]
 theorem toClassFunction_sum {ι : Type*} (s : Finset ι) (f : ι → HallAlgebra k)
@@ -843,16 +853,6 @@ theorem _root_.Module.End.sum_moebius_ofEnd_invtRestrict (g : Module.End k V)
   refine Finset.sum_congr rfl fun U hU ↦ ?_
   rw [ofEnd_invtRestrict_comap _ (g.coe_invtRestrict_apply W.prop) W.val.injective_subtype
     U.prop (by simpa using (Finset.mem_filter.1 hU).2)]
-
-/-- If `F + J` vanishes on all similarity classes of dimension `< m + 1`, then `F` and `-J`
-induce the same class function on `GL (Fin m) k`. -/
-theorem toClassFunction_eq_neg_of_add_apply_eq_zero {F J : HallAlgebra k} {m : ℕ}
-    (h : ∀ c : SimilarityClass k, c.dim < m + 1 → (F + J : HallAlgebra k) c = 0) :
-    F.toClassFunction (Fin m) = (-J).toClassFunction (Fin m) := by
-  refine Subtype.ext (funext fun g ↦ ?_)
-  have h0 := h (ofEnd (Matrix.toLin' (g : Matrix (Fin m) (Fin m) k))) (by simp)
-  simp only [toClassFunction_apply, HallAlgebra.add_apply, HallAlgebra.neg_apply] at h0 ⊢
-  linear_combination h0
 
 /-- **Rank-induction approximation in a Möbius-closed subring of `HallAlgebra k`.** Given a subring
 `S ≤ HallAlgebra k` containing `constOne` and closed under pointwise multiplication by `moebius`,

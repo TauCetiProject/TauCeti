@@ -63,6 +63,7 @@ of `E_m` descends simultaneously to `F` over `k` and to `F'` over `k'`.
   `TauCeti.HallAlgebra.LiftsTo.pointwiseMul_moebius`,
   `TauCeti.HallAlgebra.LiftsTo.neg_one_pow_smul_rankPart_pointwiseMul_moebius_mul_constOne`,
   `TauCeti.HallAlgebra.LiftsTo.domainSubring`,
+  `TauCeti.HallAlgebra.LiftsTo.mem_domainSubring`,
   `TauCeti.HallAlgebra.LiftsTo.exists_neg_of_pointwiseMul_moebius`,
   `TauCeti.HallAlgebra.LiftsTo.exists_of_pointwiseMul_moebius`:
   closure properties of Shintani lifts under differences, induction products, pointwise products,
@@ -474,6 +475,13 @@ def LiftsTo.domainSubring (R : Type*) [CommRing R] [Algebra R ℂ] (k k' : Type*
   add_mem' := fun ⟨_, hF⟩ ⟨_, hG⟩ ↦ ⟨_, hF.add hG⟩
   zero_mem' := ⟨0, LiftsTo.zero⟩
   neg_mem' := fun ⟨_, hF⟩ ↦ ⟨_, by simpa using LiftsTo.zero.sub hF⟩
+
+/-- Membership in `LiftsTo.domainSubring R k k'` is existence of an `R`-lift in `HallAlgebra k'`.
+-/
+@[simp]
+theorem LiftsTo.mem_domainSubring {F : HallAlgebra k} :
+    F ∈ LiftsTo.domainSubring R k k' ↔ ∃ F' : HallAlgebra k', LiftsTo R F F' :=
+  Iff.rfl
 
 /-- Given `F, B, E : HallAlgebra k` with `F * constOne = -B`, `E c = B c * moebius c`, and
 `F = E * constOne`, an `R`-lift of `F · μ` yields an `R`-lift of `-F`. -/
