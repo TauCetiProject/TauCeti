@@ -329,6 +329,18 @@ def trans (Ψ : AmbientIsotopy Y) : AmbientIsotopy Y where
 theorem trans_apply (Ψ : AmbientIsotopy Y) (p : I × Y) :
     (Φ.trans Ψ).toContinuousMap p = Ψ.toContinuousMap (p.1, Φ.toContinuousMap p) := (rfl)
 
+/-- If two ambient isotopies are the identity outside `K` and outside `L` at every time,
+their pointwise composite is the identity outside `K ∪ L` at every time. -/
+theorem eqOn_id_trans {Φ Ψ : AmbientIsotopy Y} {K L : Set Y}
+    (hΦ : ∀ t, Set.EqOn (fun x ↦ Φ.toContinuousMap (t, x)) id Kᶜ)
+    (hΨ : ∀ t, Set.EqOn (fun x ↦ Ψ.toContinuousMap (t, x)) id Lᶜ) (t : I) :
+    Set.EqOn (fun x ↦ (Φ.trans Ψ).toContinuousMap (t, x)) id (K ∪ L)ᶜ := by
+  rw [Set.compl_union]
+  simpa only [trans_apply, Function.comp_def] using
+    ((Set.EqOn.mono Set.inter_subset_left (hΦ t)).comp_left
+    (g := fun x ↦ Ψ.toContinuousMap (t, x))).trans
+    (Set.EqOn.mono Set.inter_subset_right (hΨ t))
+
 /-- The final map of the composite ambient isotopy `Φ.trans Ψ` is the composition of the final
 maps of `Φ` and `Ψ`: at the endpoint it is `Ψ.final ∘ Φ.final`. -/
 @[simp 1100]

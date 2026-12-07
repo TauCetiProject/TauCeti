@@ -509,15 +509,6 @@ theorem preimage_timeSlice_connectedComponent (t : I) (x : M) :
   rw [Set.mem_preimage, timeSlice_apply, ← connectedComponent_eq_iff_mem,
     Φ.connectedComponent_apply, connectedComponent_eq_iff_mem]
 
-/-- If two diffeotopies are the identity outside `K` and outside `L` at every time, their
-pointwise composite is the identity outside `K ∪ L` at every time. -/
-theorem eqOn_id_trans {Φ Ψ : Diffeotopy J n M} {K L : Set M}
-    (hΦ : ∀ t, Set.EqOn (fun x ↦ Φ (t, x)) id Kᶜ) (hΨ : ∀ t, Set.EqOn (fun x ↦ Ψ (t, x)) id Lᶜ)
-    (t : I) : Set.EqOn (fun x ↦ Φ.trans Ψ (t, x)) id (K ∪ L)ᶜ := fun x hx ↦ by
-  rw [Set.compl_union] at hx
-  simp only [trans_apply, hΦ t hx.1, id_eq]
-  exact hΨ t hx.2
-
 /-- If a diffeotopy is the identity outside `K` at every time, so is its pointwise inverse. -/
 theorem eqOn_id_symm {Φ : Diffeotopy J n M} {K : Set M}
     (hΦ : ∀ t, Set.EqOn (fun x ↦ Φ (t, x)) id Kᶜ) (t : I) :
@@ -580,6 +571,14 @@ theorem toAmbientIsotopy_trans (Ψ : Diffeotopy J n M) :
   intro p
   rw [toAmbientIsotopy_apply, AmbientIsotopy.trans_apply, toAmbientIsotopy_apply,
     toAmbientIsotopy_apply, trans_apply]
+
+/-- If two diffeotopies are the identity outside `K` and outside `L` at every time, their
+pointwise composite is the identity outside `K ∪ L` at every time. -/
+theorem eqOn_id_trans {Φ Ψ : Diffeotopy J n M} {K L : Set M}
+    (hΦ : ∀ t, Set.EqOn (fun x ↦ Φ (t, x)) id Kᶜ) (hΨ : ∀ t, Set.EqOn (fun x ↦ Ψ (t, x)) id Lᶜ)
+    (t : I) : Set.EqOn (fun x ↦ Φ.trans Ψ (t, x)) id (K ∪ L)ᶜ := by
+  simpa only [← toAmbientIsotopy_trans, toAmbientIsotopy_apply] using
+    AmbientIsotopy.eqOn_id_trans (Φ := Φ.toAmbientIsotopy) (Ψ := Ψ.toAmbientIsotopy) hΦ hΨ t
 
 /-- Forgetting smoothness commutes with inversion of diffeotopies. -/
 @[simp]
