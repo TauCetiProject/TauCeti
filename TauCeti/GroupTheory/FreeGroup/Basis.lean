@@ -79,10 +79,11 @@ def mulAutEquiv (b : FreeGroupBasis ι H) : MulAut H ≃ FreeGroupBasis ι H whe
   toFun γ := b.map γ
   invFun c := b.repr.trans c.repr.symm
   left_inv γ := MulEquiv.toMonoidHom_injective <| b.ext_hom _ _ fun i => by
-    rw [MulEquiv.coe_toMonoidHom, MulEquiv.coe_toMonoidHom, MulEquiv.trans_apply, repr_apply_coe,
-      MulEquiv.symm_apply_eq, ← map_apply, repr_apply_coe]
+    have h := (b.map γ).repr_apply_coe i
+    rw [map_apply] at h
+    simp [MulEquiv.symm_apply_eq, h]
   right_inv c := DFunLike.ext _ _ fun i => by
-    rw [map_apply, MulEquiv.trans_apply, repr_apply_coe, MulEquiv.symm_apply_eq, repr_apply_coe]
+    simp [MulEquiv.symm_apply_eq]
 
 /-- The basis attached to an automorphism `γ` is `b.map γ`. -/
 theorem mulAutEquiv_apply (b : FreeGroupBasis ι H) (γ : MulAut H) : b.mulAutEquiv γ = b.map γ :=
@@ -104,7 +105,6 @@ theorem mulAutEquiv_apply_apply (b : FreeGroupBasis ι H) (γ : MulAut H) (i : �
 @[simp]
 theorem mulAutEquiv_symm_apply_apply (b c : FreeGroupBasis ι H) (i : ι) :
     b.mulAutEquiv.symm c (b i) = c i := by
-  rw [mulAutEquiv_symm_apply, MulEquiv.trans_apply, repr_apply_coe, MulEquiv.symm_apply_eq,
-    repr_apply_coe]
+  simp [mulAutEquiv_symm_apply, MulEquiv.symm_apply_eq]
 
 end FreeGroupBasis
