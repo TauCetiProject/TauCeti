@@ -12,7 +12,7 @@ import Mathlib.Analysis.Complex.Order
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
-import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.ProductRep
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
 
 /-!
 # Uniqueness of the unitary-invariant Hermitian form on dual Weyl modules
