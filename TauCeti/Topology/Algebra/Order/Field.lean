@@ -24,8 +24,10 @@ from the right exactly when the exponent is positive, and likewise for `a - x` f
 These are the one-sided blow-ups of `tendsto_inv_nhdsGT_zero` along a vanishing power, and their
 consequence that `x / (a - x)` diverges as `x` tends to `a` from the left exactly when `a > 0`.
 Multiplication by a positive constant maps the right neighbourhoods of `0` into themselves, and
-`r * c` tends to `0` as `r` tends to `0` from above. Finally, it records the one-sided bound
-`x ^ n < 1`, for `n ≠ 0`, for `x` sufficiently close to `1` from below.
+`r * c` tends to `0` as `r` tends to `0` from above. More generally, the product of eventually
+positive convergent scales and scales tending to `0` from above tends to `0` from above. Finally,
+it records the one-sided bound `x ^ n < 1`, for `n ≠ 0`, for `x` sufficiently close to `1` from
+below.
 
 ## Main results
 
@@ -46,6 +48,8 @@ Multiplication by a positive constant maps the right neighbourhoods of `0` into 
   ordered field and in `ℝ≥0` alike.
 * `TauCeti.tendsto_mul_const_nhdsGT_zero` — `r * c` tends to `0` as `r` tends to `0` from
   above.
+* `TauCeti.tendsto_mul_nhdsGT_zero` — along eventually positive scales `ε → ε₀` and scales
+  `ε' → 0⁺`, the products `ε ε'` tend to `0⁺`.
 
 ## Implementation notes
 
@@ -156,5 +160,17 @@ theorem tendsto_const_mul_nhdsGT_zero {𝕜 : Type*} [MulZeroClass 𝕜] [Preord
     Tendsto (c * ·) (𝓝[>] 0) (𝓝[>] 0) :=
   by simpa only [mul_zero, id_eq] using
     Filter.TendstoNhdsWithinIoi.const_mul hc (tendsto_id (x := 𝓝[>] (0 : 𝕜)))
+
+/-- **Composed scales.** Along eventually positive scales `ε → ε₀` and scales `ε' → 0⁺`, the
+composed scales `ε ε'` tend to `0⁺`. -/
+theorem tendsto_mul_nhdsGT_zero {𝕜 ι : Type*} [MulZeroClass 𝕜] [Preorder 𝕜]
+    [PosMulStrictMono 𝕜] [TopologicalSpace 𝕜] [ContinuousMul 𝕜] {l : Filter ι} {ε ε' : ι → 𝕜}
+    {ε₀ : 𝕜}
+    (hε : ∀ᶠ n in l, 0 < ε n) (hε₀ : Tendsto ε l (𝓝 ε₀)) (hε' : Tendsto ε' l (𝓝[>] 0)) :
+    Tendsto (fun n ↦ ε n * ε' n) l (𝓝[>] 0) := by
+  refine tendsto_nhdsWithin_iff.2
+    ⟨by simpa using hε₀.mul (tendsto_nhds_of_tendsto_nhdsWithin hε'), ?_⟩
+  filter_upwards [hε, hε'.eventually self_mem_nhdsWithin] with n h₁ h₂
+  exact mul_pos h₁ h₂
 
 end TauCeti

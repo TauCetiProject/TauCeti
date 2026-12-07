@@ -17,6 +17,10 @@ point `b + t • w` tends to `b` as `t` tends to `0`, also within any set of tim
 `Set.Ioi 0`. This is the limit used to approach a point along a ray. Over a linearly ordered
 semiring with the order topology, every short enough initial segment `[0, σ] • w` of the ray along
 `w` lies in a given neighbourhood of `0` (`TauCeti.eventually_nhdsGT_forall_Icc_smul_mem`).
+
+Rescaling a plane by `v ↦ c + ε • v` and then again at a point `w₀` of it, by centres `w → w₀`,
+gives composed centres `c + ε • w` with the same limit as `c + ε • w₀`, along convergent scales `ε`
+(`TauCeti.tendsto_add_smul_of_tendsto_add_smul`).
 -/
 
 public section
@@ -48,5 +52,18 @@ theorem eventually_nhdsGT_forall_Icc_smul_mem {R E : Type*} [Semiring R] [Linear
   obtain ⟨b, hb, hbs⟩ := exists_Ico_subset_of_mem_nhds (h hs) (exists_gt 0)
   filter_upwards [Ioo_mem_nhdsGT hb] with σ hσ τ hτ
   exact hbs ⟨hτ.1, hτ.2.trans_lt hσ.2⟩
+
+/-- **Composed centres.** Along scales `ε → ε₀`, centres `c` with `c + ε • w₀ → z₀` and points
+`w → w₀`, the composed centres `c + ε • w` tend to `z₀`. These are the centres of a rescaling at the
+point `w₀` of a plane already rescaled by `v ↦ c + ε • v`. -/
+theorem tendsto_add_smul_of_tendsto_add_smul {R E ι : Type*} [Ring R] [TopologicalSpace R]
+    [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E] [Module R E]
+    [ContinuousSMul R E] {l : Filter ι} {ε : ι → R} {c w : ι → E} {z₀ w₀ : E} {ε₀ : R}
+    (hε : Tendsto ε l (𝓝 ε₀)) (hc : Tendsto (fun n ↦ c n + ε n • w₀) l (𝓝 z₀))
+    (hw : Tendsto w l (𝓝 w₀)) :
+    Tendsto (fun n ↦ c n + ε n • w n) l (𝓝 z₀) := by
+  have h := hc.add (hε.smul (hw.sub_const w₀))
+  rw [sub_self, smul_zero, add_zero] at h
+  exact h.congr fun n ↦ by rw [smul_sub, add_add_sub_cancel]
 
 end TauCeti
