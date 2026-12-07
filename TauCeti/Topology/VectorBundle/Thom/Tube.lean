@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.Excision
 public import TauCeti.Topology.VectorBundle.Orientation.EulerClass
 public import TauCeti.Topology.VectorBundle.Thom.Isomorphism
+import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
+import TauCeti.Topology.VectorBundle.Smul
 
 /-!
 # The Gysin map of a tube and the self-intersection formula
@@ -23,7 +25,8 @@ self-intersection and projection formulas.
 * **The Thom pair as a neighbourhood pair.** `Φ` carries `E₀` off the image of `f`, so it is a map
   of pairs `(E, E₀) ⟶ (X, X ∖ f(B))` (`TauCeti.tubePairMap`). By excision of the closed set `f(B)`
   to the open set `Φ(E)` it induces isomorphisms `Hⁿ(X, X ∖ f(B)) ≅ Hⁿ(E, E₀)` on relative
-  cohomology with arbitrary coefficients (`TauCeti.tubeCohomologyIso`).
+  cohomology with arbitrary coefficients (`TauCeti.tubeCohomologyIso`), and likewise on relative
+  homology (`TauCeti.isIso_singularHomologyMap_tubePairMap`).
 * **The tubular extension.** Composing the inverse with the map to absolute cohomology gives
   `Hⁿ(E, E₀) ⟶ Hⁿ(X)` (`TauCeti.tubeExtension`). Its classes vanish on `X ∖ f(B)`
   (`TauCeti.tubeExtension_comp_singularCohomologyMap_map`) and pull back along `Φ` to their images
@@ -43,14 +46,14 @@ self-intersection and projection formulas.
 
   The projection formula rests on `Φ^* = π^* f^*` on cohomology
   (`TauCeti.singularCohomologyMap_tubeHom`): `Φ` is `f ∘ π` after composing with the zero section,
-  which induces the inverse of `π^*`.
+  which induces the inverse of `π^*`. Dually `Φ_* = f_* π_*` on homology
+  (`TauCeti.singularHomologyFunctor_map_tubeHom`).
 
 All of this is relative to the given tube, which need not be compatible with any orientation.
-For a closed oriented submanifold and a tube compatible with the orientations of `E`, `B` and
-`X`, the class `i_!(1)` is expected to be the Poincaré dual of the fundamental class of `B`. The
-self-intersection formula would then identify `⟨e(E, o), [B]⟩` with the self-intersection number
-of `f_*[B]`, as in the adjunction formula for embedded pseudoholomorphic curves. Neither that
-duality nor the independence of the Gysin map from the tube is proved here.
+For a Thom class `u` and manifolds `X` and `B`, the class `i_!(1)` is Poincaré dual to the image
+of some fundamental class of `B`, and its cup square is the Euler number of `u` on that class
+(`TauCeti.Topology.VectorBundle.Thom.PoincareDual`). Which fundamental class occurs depends on the
+orientations, and the independence of the Gysin map from the tube is not proved here.
 
 ## References
 
@@ -150,6 +153,33 @@ theorem tubeCohomologyIso_hom (hΦ : Topology.IsOpenEmbedding Φ)
       TopPair.singularCohomologyMap (tubePairMap F E Φ hΦ.injective hΦf) n :=
   (rfl)
 
+/-- **Excision onto a tube in homology.** For an open embedding `Φ : E → X` restricting on the
+zero section to a map `f` with closed image, the map of pairs `(E, E₀) ⟶ (X, X ∖ f(B))` induces
+isomorphisms on relative singular homology. -/
+theorem isIso_singularHomologyMap_tubePairMap (hΦ : Topology.IsOpenEmbedding Φ)
+    (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f)) (n : ℕ) :
+    IsIso (TopPair.singularHomologyMap (tubePairMap F E Φ hΦ.injective hΦf) R n) := by
+  -- The open sets `X ∖ f(B)` and `Φ(E)` cover `X`; the first lies in the subspace of the pair, the
+  -- second in the image of `Φ`.
+  refine TopPair.isIso_singularHomologyMap_of_open_cover R _
+    (by rw [tubePairMap_fst]; exact hΦ.isEmbedding) ?_
+    (fun b : Bool ↦ bif b then range Φ else (range f)ᶜ)
+    (fun b ↦ by cases b; exacts [hf.isOpen_compl, hΦ.isOpen_range]) ?_ ?_ n
+  · rintro ⟨b, x⟩ hv
+    rw [TopPair.range_ofSubset_map, tubePairMap_fst] at hv
+    rw [TopPair.range_ofSubset_map]
+    refine mem_zeroSectionCompl.2 fun (hx : x = 0) ↦ hv ?_
+    subst hx
+    exact ⟨b, (hΦf b).symm⟩
+  · rw [← union_eq_iUnion]
+    refine eq_univ_of_forall fun y ↦ (em (y ∈ range f)).imp (fun ⟨b, hb⟩ ↦ ?_) id
+    exact ⟨_, (hΦf b).trans hb⟩
+  · rintro (_ | _)
+    · exact Or.inl TopPair.range_ofSubset_map.symm.subset
+    · refine Or.inr ?_
+      rw [tubePairMap_fst]
+      exact subset_rfl
+
 /-- **The tubular extension** `Hⁿ(E, E₀) ⟶ Hⁿ(X)` of a tube `Φ : E → X` around `f`: a relative
 class of the Thom pair, read as a class of `(X, X ∖ f(B))` through the tube, then forgotten to an
 absolute class of `X`. -/
@@ -240,7 +270,7 @@ variable {B : Type w} [TopologicalSpace B] (F : Type*) [NormedAddCommGroup F] [N
   {X : Type w} [TopologicalSpace X] {f : C(B, X)} {Φ : C(TotalSpace F E, X)}
 
 /-- A map restricting to `f` on the zero section is `f` after the zero section. -/
-private theorem zeroSectionHom_comp_tubeHom (hΦf : ∀ b, Φ (zeroSection F E b) = f b) :
+theorem zeroSectionHom_comp_tubeHom (hΦf : ∀ b, Φ (zeroSection F E b) = f b) :
     zeroSectionHom F E ≫ tubeHom F E Φ = TopCat.ofHom f :=
   TopCat.ext fun b ↦ by
     rw [ConcreteCategory.comp_apply, zeroSectionHom_apply, tubeHom_apply]
@@ -256,6 +286,29 @@ theorem singularCohomologyMap_tubeHom (hΦf : ∀ b, Φ (zeroSection F E b) = f 
   rw [← zeroSectionHom_comp_tubeHom F E hΦf, TopCat.singularCohomologyMap_comp, Category.assoc,
     singularCohomologyMap_zeroSectionHom_comp_singularCohomologyMap_thomPairProj,
     Category.comp_id]
+
+/-- **A tube pushes forward as its core after the projection**: for a map `Φ : E → X` of the total
+space of a real vector bundle restricting to `f` on the zero section, `Φ_* = f_* π_*` on singular
+homology, since the projection `π` is a homotopy equivalence with homotopy inverse the zero
+section. -/
+theorem singularHomologyFunctor_map_tubeHom (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (n : ℕ) :
+    ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map (tubeHom F E Φ) =
+      ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map (thomPairProj F E) ≫
+        ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map (TopCat.ofHom f) := by
+  let e := VectorBundle.totalSpaceHomotopyEquiv F E
+  have hπ : TopCat.ofHom e.toFun = thomPairProj F E :=
+    TopCat.ext fun v ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv F E) v).trans
+      (thomPairProj_apply F E v).symm
+  have hs : TopCat.ofHom e.invFun = zeroSectionHom F E :=
+    TopCat.ext fun b ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv_symm F E) b).trans
+      (zeroSectionHom_apply F E b).symm
+  have h := (e.singularHomologyIso R n).hom_inv_id
+  rw [ContinuousMap.HomotopyEquiv.singularHomologyIso_hom,
+    ContinuousMap.HomotopyEquiv.singularHomologyIso_inv, hπ, hs] at h
+  rw [← zeroSectionHom_comp_tubeHom F E hΦf, Functor.map_comp, ← Category.assoc]
+  -- `h` lives on `TopCat.of (TotalSpace F E)`, the ambient space of the Thom pair only after
+  -- unfolding, so it is applied by `erw`.
+  erw [h, Category.id_comp]
 
 /-- **The self-intersection formula for relative classes.** Pulled back along the core `f` of a
 tube, the tubular extension of a relative class `u ∈ Hⁿ(E, E₀)` is its Euler class. -/

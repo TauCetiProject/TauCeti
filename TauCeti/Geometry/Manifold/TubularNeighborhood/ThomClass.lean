@@ -31,8 +31,14 @@ Euler class, and no Gysin map `f_!` of a smooth embedding is constructed here.
 For a closed oriented surface `C` embedded in a closed oriented four-manifold, the tubular
 extension along a tube compatible with `o` and with the orientations of `C` and of the ambient
 manifold is expected to be the Poincaré dual of `f_*[C]`. That would make the normal Euler number
-`⟨e(N_f, o), [C]⟩` the self-intersection number `f_*[C] · f_*[C]`. Neither the compatibility of
-the chosen tube nor this duality is proved here.
+`⟨e(N_f, o), [C]⟩` the self-intersection number `f_*[C] · f_*[C]`. For an arbitrary tube, with
+coefficients in a commutative ring `K` as in `TauCeti.homologyThomMap`, the tubular extension of a
+Thom class is Poincaré dual to the image of some fundamental class `x` of the core, and its cup
+square is the Euler number on `x`
+(`TauCeti.exists_isFundamentalClass_singularCap_tubeExtension_eq`,
+`TauCeti.singularKronecker_singularCup_tubeExtension_self`). The class `η` here has coefficients
+`ULift ℤ` over `ℤ`, to which those statements are not transferred, and neither the compatibility
+of the chosen tube nor the identification of `x` with `[C]` is proved here.
 
 ## References
 
