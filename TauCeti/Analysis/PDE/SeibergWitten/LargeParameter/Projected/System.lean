@@ -52,8 +52,14 @@ makes it first order in `β`, and `∇ᵢβ = ∇ᴾᵢβ - (∇ᵢP) β` puts i
 onto the complement is symmetric. The two components are orthogonal, so `|χ|² = |φ|² + |β|²`, and
 the term `(r / 2) β` combines with the potential into `(r / 4) (1 + |χ|²) β`.
 
+All hypotheses except the smoothness of `P`, `φ`, `β` and the identities `P² = P`, `P φ = φ`,
+`P β = 0` are needed only at the point where the conclusion is stated.
+
 ## Main results
 
+* `TauCeti.SeibergWitten.roughLaplacian_projected_sub_smul_eq`,
+  `TauCeti.SeibergWitten.roughLaplacian_projected_add_smul_eq`: the two equations with explicit
+  remainders, in any orthonormal basis.
 * `TauCeti.SeibergWitten.norm_roughLaplacian_projected_sub_smul_le_canonical`: the equation of the
   canonical component and the bound on `𝔞`.
 * `TauCeti.SeibergWitten.norm_roughLaplacian_projected_add_smul_le_complement`: the equation of the
@@ -149,42 +155,42 @@ private theorem norm_remainder_terms_le (x : M) (σ τ : Π x : M, V x)
 
 variable (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
     (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)))
-  (hPadj : ∀ x u v, ⟪P x u, v⟫ = ⟪u, P x v⟫) (hPP : ∀ x u, P x (P x u) = P x u)
-  (hP₁ : ∀ x, ‖cov.hom cov P x‖ ≤ c₁)
-  (hP₂ : ∀ x, ‖(cov.hom cov).roughLaplacian covT P x‖ ≤ c₂)
+  (hPP : ∀ x u, P x (P x u) = P x u)
   (hφ : CMDiff ∞ (T% φ)) (hβ : CMDiff ∞ (T% β))
-  (hPφ : ∀ x, P x (φ x) = φ x) (hPβ : ∀ x, P x (β x) = 0)
-  (hK : 0 ≤ K) (hρ : ∀ x, ‖ρ x‖ ≤ K * ‖φ x + β x‖)
-  (heq : ∀ x, cov.roughLaplacian covT (φ + β) x +
+  (hPφ : ∀ x, P x (φ x) = φ x) (hPβ : ∀ x, P x (β x) = 0) (x : M)
+  (hPadj : ∀ u v : V x, ⟪P x u, v⟫ = ⟪u, P x v⟫)
+  (heq : cov.roughLaplacian covT (φ + β) x +
     (r / 4 * (‖φ x + β x‖ ^ 2 - 1)) • (φ x + β x) + (r / 2) • β x + ρ x = 0)
 include hP hPadj hPP hφ hβ hPφ hPβ heq
 
 omit [TopologicalSpace M] [T2Space M] hP hPP hφ hβ heq in
-/-- The two components are orthogonal, so `|φ + β|² = |φ|² + |β|²`. -/
-private theorem norm_add_sq_eq (x : M) : ‖φ x + β x‖ ^ 2 = ‖φ x‖ ^ 2 + ‖β x‖ ^ 2 := by
+/-- The two components are orthogonal at `x`, so `|φ + β|² = |φ|² + |β|²`. -/
+private theorem norm_add_sq_eq : ‖φ x + β x‖ ^ 2 = ‖φ x‖ ^ 2 + ‖β x‖ ^ 2 := by
   have horth : ⟪φ x, β x⟫ = 0 := by rw [← hPφ x, hPadj, hPβ x, inner_zero_right]
   rw [norm_add_sq_real, horth]
   ring
 
-/-- **The remainder of the canonical equation**, explicitly:
+/-- **The projected equation for the canonical component**, with its remainder explicit. Let
+`P` be a smooth field of projections, self-adjoint at `x`, with `P φ = φ` and `P β = 0`. If
+`χ = φ + β` satisfies `∇*∇χ + (r / 4) (|χ|² - 1) χ + (r / 2) β + ρ = 0` at `x`, then in every
+orthonormal basis `eᵢ` of `T_x M`, with `∇ᵢ = ∇_{eᵢ}`,
 `∇ᴾ*∇ᴾφ - (r / 4) (1 - |φ|² - |β|²) φ = (∇*∇P) β - 2 ∑ᵢ (∇ᵢP)(∇ᴾᵢβ) + 2 ∑ᵢ (∇ᵢP)(∇ᵢP) β - P ρ
-- ∑ᵢ P (∇ᵢP)(∇ᵢP) φ`. -/
-private theorem roughLaplacian_projected_sub_smul_eq (x : M) :
+- ∑ᵢ P (∇ᵢP)(∇ᵢP) φ` at `x`. -/
+theorem roughLaplacian_projected_sub_smul_eq {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) :
     haveI := ContMDiffCovariantDerivative.projected cov hP
-    letI b := stdOrthonormalBasis ℝ (TangentSpace I x)
     (cov.projected P).roughLaplacian covT φ x - (r / 4 * (1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2)) • φ x =
       (cov.hom cov).roughLaplacian covT P x (β x) -
         (2 : ℝ) • ∑ i, cov.hom cov P x (b i) (cov.projected P β x (b i)) +
         (2 : ℝ) • ∑ i, cov.hom cov P x (b i) (cov.hom cov P x (b i) (β x)) - P x (ρ x) -
         ∑ i, P x (cov.hom cov P x (b i) (cov.hom cov P x (b i) (φ x))) := by
   have := ContMDiffCovariantDerivative.projected cov hP
-  set b := stdOrthonormalBasis ℝ (TangentSpace I x)
   -- The equation projected onto the canonical line.
-  have hPeq := congrArg (P x) (heq x)
-  rw [roughLaplacian_add cov covT hφ hβ, norm_add_sq_eq hPadj hPφ hPβ] at hPeq
+  have hPeq := congrArg (P x) heq
+  rw [roughLaplacian_add cov covT hφ hβ, norm_add_sq_eq hPφ hPβ x hPadj] at hPeq
   simp only [map_add, map_smul, hPφ, hPβ, smul_zero, add_zero, map_zero] at hPeq
   -- `P (∇*∇β)` is first order in `β`, since `P β = 0`, and `∇ᵢβ = ∇ᴾᵢβ - (∇ᵢP) β`.
-  have hβi (i : Fin (finrank ℝ (TangentSpace I x))) :
+  have hβi (i : ι) :
       cov β x (b i) = cov.projected P β x (b i) - cov.hom cov P x (b i) (β x) := by
     rw [projected_apply, hPβ x, map_zero, smul_zero, sub_zero]
     abel
@@ -194,12 +200,14 @@ private theorem roughLaplacian_projected_sub_smul_eq (x : M) :
   rw [cov.roughLaplacian_projected_of_apply_eq_self covT hP hPP hφ hPφ x b]
   linear_combination (norm := module) hPeq + hclm
 
-/-- **The remainder of the complementary equation**, explicitly:
+/-- **The projected equation for the complementary component**, with its remainder explicit.
+Under the hypotheses of `TauCeti.SeibergWitten.roughLaplacian_projected_sub_smul_eq`, in every
+orthonormal basis `eᵢ` of `T_x M`,
 `∇ᴾ*∇ᴾβ + (r / 4) (1 + |φ|² + |β|²) β = -(∇*∇P) φ + 2 ∑ᵢ (∇ᵢP)(∇ᴾᵢφ) + 2 ∑ᵢ (∇ᵢP)(∇ᵢP) φ
-- (1 - P) ρ - ∑ᵢ (1 - P)(∇ᵢP)(∇ᵢP) β`. -/
-private theorem roughLaplacian_projected_add_smul_eq (x : M) :
+- (1 - P) ρ - ∑ᵢ (1 - P)(∇ᵢP)(∇ᵢP) β` at `x`. -/
+theorem roughLaplacian_projected_add_smul_eq {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) :
     haveI := ContMDiffCovariantDerivative.projected cov hP
-    letI b := stdOrthonormalBasis ℝ (TangentSpace I x)
     (cov.projected P).roughLaplacian covT β x + (r / 4 * (1 + ‖φ x‖ ^ 2 + ‖β x‖ ^ 2)) • β x =
       -(cov.hom cov).roughLaplacian covT P x (φ x) +
         (2 : ℝ) • ∑ i, cov.hom cov P x (b i) (cov.projected P φ x (b i)) +
@@ -208,14 +216,13 @@ private theorem roughLaplacian_projected_add_smul_eq (x : M) :
         ∑ i, (cov.hom cov P x (b i) (cov.hom cov P x (b i) (β x)) -
           P x (cov.hom cov P x (b i) (cov.hom cov P x (b i) (β x)))) := by
   have := ContMDiffCovariantDerivative.projected cov hP
-  set b := stdOrthonormalBasis ℝ (TangentSpace I x)
   -- The equation, and its projection onto the canonical line.
-  have heqx := heq x
-  rw [roughLaplacian_add cov covT hφ hβ, norm_add_sq_eq hPadj hPφ hPβ] at heqx
+  have heqx := heq
+  rw [roughLaplacian_add cov covT hφ hβ, norm_add_sq_eq hPφ hPβ x hPadj] at heqx
   have hPeq := congrArg (P x) heqx
   simp only [map_add, map_smul, hPφ, hPβ, smul_zero, add_zero, map_zero] at hPeq
   -- `(1 - P)(∇*∇φ)` is first order in `φ`, since `P φ = φ`, and `∇ᵢφ = ∇ᴾᵢφ + (∇ᵢP) φ`.
-  have hφi (i : Fin (finrank ℝ (TangentSpace I x))) :
+  have hφi (i : ι) :
       cov φ x (b i) = cov.projected P φ x (b i) + cov.hom cov P x (b i) (φ x) := by
     rw [projected_apply, hPφ x]
     module
@@ -225,33 +232,36 @@ private theorem roughLaplacian_projected_add_smul_eq (x : M) :
   rw [cov.roughLaplacian_projected_of_apply_eq_zero covT hP hPP hβ hPβ x b]
   linear_combination (norm := module) heqx - hPeq - hclm
 
+variable (hP₁ : ‖cov.hom cov P x‖ ≤ c₁)
+  (hP₂ : ‖(cov.hom cov).roughLaplacian covT P x‖ ≤ c₂)
+  (hK : 0 ≤ K) (hρ : ‖ρ x‖ ≤ K * ‖φ x + β x‖)
 include hP₁ hP₂ hK hρ
 
 /-- **The equation of the canonical component.** Let `χ = φ + β` solve
-`∇*∇χ + (r / 4) (|χ|² - 1) χ + (r / 2) β + ρ = 0` with `|ρ| ≤ K |χ|`, where `P φ = φ` and
-`P β = 0` for a smooth field `P` of orthogonal projections with `|∇P| ≤ c₁` and
-`|∇*∇P| ≤ c₂`. Then, for the projected connection `∇ᴾ`, the remainder
-`𝔞 = ∇ᴾ*∇ᴾφ - (r / 4) (1 - |φ|² - |β|²) φ` satisfies `|𝔞| ≤ c (|∇ᴾβ| + |φ| + |β|)`, with
+`∇*∇χ + (r / 4) (|χ|² - 1) χ + (r / 2) β + ρ = 0` with `|ρ| ≤ K |χ|` at `x`, where `P φ = φ` and
+`P β = 0` for a smooth field `P` of projections, self-adjoint at `x`, with `|∇P| ≤ c₁` and
+`|∇*∇P| ≤ c₂` at `x`. Then, for the projected connection `∇ᴾ`, the remainder
+`𝔞 = ∇ᴾ*∇ᴾφ - (r / 4) (1 - |φ|² - |β|²) φ` satisfies `|𝔞| ≤ c (|∇ᴾβ| + |φ| + |β|)` at `x`, with
 `c = 2 n c₁ + 2 n c₁² + c₂ + K`, `n = dim M`, and the Hilbert–Schmidt norm of `∇ᴾβ`. -/
-theorem norm_roughLaplacian_projected_sub_smul_le_canonical (x : M) :
+theorem norm_roughLaplacian_projected_sub_smul_le_canonical :
     haveI := ContMDiffCovariantDerivative.projected cov hP
     ‖(cov.projected P).roughLaplacian covT φ x - (r / 4 * (1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2)) • φ x‖ ≤
       (2 * finrank ℝ E * c₁ + 2 * finrank ℝ E * c₁ ^ 2 + c₂ + K) *
         (√((cov.projected P).innerCovariantDerivative β β x) + ‖φ x‖ + ‖β x‖) := by
   have := ContMDiffCovariantDerivative.projected cov hP
   set b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  have hp : (P x : V x →ₗ[ℝ] V x).IsSymmetricProjection := ⟨LinearMap.ext (hPP x), hPadj x⟩
-  have hc₁ : 0 ≤ c₁ := (ContinuousLinearMap.opNorm_nonneg _).trans (hP₁ x)
-  have hc₂ : 0 ≤ c₂ := (ContinuousLinearMap.opNorm_nonneg _).trans (hP₂ x)
+  have hp := ContinuousLinearMap.isSymmetricProjection_of_apply (hPP x) hPadj
+  have hc₁ : 0 ≤ c₁ := (ContinuousLinearMap.opNorm_nonneg _).trans hP₁
+  have hc₂ : 0 ≤ c₂ := (ContinuousLinearMap.opNorm_nonneg _).trans hP₂
   -- Each term of the remainder is bounded through `|∇P| ≤ c₁`, `|∇*∇P| ≤ c₂` and `|ρ| ≤ K |χ|`.
-  obtain ⟨h₄, h₁, h₂, h₃⟩ := norm_remainder_terms_le covT x β φ (hP₁ x) (hP₂ x)
+  obtain ⟨h₄, h₁, h₂, h₃⟩ := norm_remainder_terms_le covT x β φ hP₁ hP₂
   have h₃' : ‖∑ i, P x (cov.hom cov P x (b i) (cov.hom cov P x (b i) (φ x)))‖ ≤
       finrank ℝ E * (c₁ * (c₁ * ‖φ x‖)) := by
     rw [← map_sum]
     exact (hp.norm_apply_le _).trans h₃
   have h₅ : ‖P x (ρ x)‖ ≤ K * (‖φ x‖ + ‖β x‖) :=
-    (hp.norm_apply_le _).trans ((hρ x).trans (mul_le_mul_of_nonneg_left (norm_add_le _ _) hK))
-  rw [roughLaplacian_projected_sub_smul_eq covT hP hPadj hPP hφ hβ hPφ hPβ heq]
+    (hp.norm_apply_le _).trans (hρ.trans (mul_le_mul_of_nonneg_left (norm_add_le _ _) hK))
+  rw [roughLaplacian_projected_sub_smul_eq covT hP hPP hφ hβ hPφ hPβ x hPadj heq b]
   refine (norm_sub_le_of_le (norm_sub_le_of_le (norm_add_le_of_le (norm_sub_le_of_le
     le_rfl (le_of_eq (norm_smul (2 : ℝ) _))) (le_of_eq (norm_smul (2 : ℝ) _))) le_rfl)
     le_rfl).trans ?_
@@ -261,29 +271,29 @@ theorem norm_roughLaplacian_projected_sub_smul_le_canonical (x : M) :
 
 /-- **The equation of the complementary component.** Under the hypotheses of
 `TauCeti.SeibergWitten.norm_roughLaplacian_projected_sub_smul_le_canonical`, the remainder
-`𝔟 = ∇ᴾ*∇ᴾβ + (r / 4) (1 + |φ|² + |β|²) β` satisfies `|𝔟| ≤ c (|∇ᴾφ| + |φ| + |β|)`, with
+`𝔟 = ∇ᴾ*∇ᴾβ + (r / 4) (1 + |φ|² + |β|²) β` satisfies `|𝔟| ≤ c (|∇ᴾφ| + |φ| + |β|)` at `x`, with
 `c = 2 n c₁ + 2 n c₁² + c₂ + K`, `n = dim M`, and the Hilbert–Schmidt norm of `∇ᴾφ`. -/
-theorem norm_roughLaplacian_projected_add_smul_le_complement (x : M) :
+theorem norm_roughLaplacian_projected_add_smul_le_complement :
     haveI := ContMDiffCovariantDerivative.projected cov hP
     ‖(cov.projected P).roughLaplacian covT β x + (r / 4 * (1 + ‖φ x‖ ^ 2 + ‖β x‖ ^ 2)) • β x‖ ≤
       (2 * finrank ℝ E * c₁ + 2 * finrank ℝ E * c₁ ^ 2 + c₂ + K) *
         (√((cov.projected P).innerCovariantDerivative φ φ x) + ‖φ x‖ + ‖β x‖) := by
   have := ContMDiffCovariantDerivative.projected cov hP
   set b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  have hp : (P x : V x →ₗ[ℝ] V x).IsSymmetricProjection := ⟨LinearMap.ext (hPP x), hPadj x⟩
-  have hc₁ : 0 ≤ c₁ := (ContinuousLinearMap.opNorm_nonneg _).trans (hP₁ x)
-  have hc₂ : 0 ≤ c₂ := (ContinuousLinearMap.opNorm_nonneg _).trans (hP₂ x)
+  have hp := ContinuousLinearMap.isSymmetricProjection_of_apply (hPP x) hPadj
+  have hc₁ : 0 ≤ c₁ := (ContinuousLinearMap.opNorm_nonneg _).trans hP₁
+  have hc₂ : 0 ≤ c₂ := (ContinuousLinearMap.opNorm_nonneg _).trans hP₂
   -- Each term of the remainder is bounded through `|∇P| ≤ c₁`, `|∇*∇P| ≤ c₂` and `|ρ| ≤ K |χ|`.
-  obtain ⟨h₄, h₁, h₂, h₃⟩ := norm_remainder_terms_le covT x φ β (hP₁ x) (hP₂ x)
+  obtain ⟨h₄, h₁, h₂, h₃⟩ := norm_remainder_terms_le covT x φ β hP₁ hP₂
   have h₃' : ‖∑ i, (cov.hom cov P x (b i) (cov.hom cov P x (b i) (β x)) -
       P x (cov.hom cov P x (b i) (cov.hom cov P x (b i) (β x))))‖ ≤
       finrank ℝ E * (c₁ * (c₁ * ‖β x‖)) := by
     rw [Finset.sum_sub_distrib, ← map_sum]
     exact (hp.norm_sub_apply_le _).trans h₃
   have h₅ : ‖ρ x - P x (ρ x)‖ ≤ K * (‖β x‖ + ‖φ x‖) :=
-    (hp.norm_sub_apply_le _).trans ((hρ x).trans
+    (hp.norm_sub_apply_le _).trans (hρ.trans
       (mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans_eq (add_comm _ _)) hK))
-  rw [roughLaplacian_projected_add_smul_eq covT hP hPadj hPP hφ hβ hPφ hPβ heq]
+  rw [roughLaplacian_projected_add_smul_eq covT hP hPP hφ hβ hPφ hPβ x hPadj heq b]
   refine (norm_sub_le_of_le (norm_sub_le_of_le (norm_add_le_of_le (norm_add_le_of_le
     (le_of_eq (norm_neg _)) (le_of_eq (norm_smul (2 : ℝ) _))) (le_of_eq (norm_smul (2 : ℝ) _)))
     le_rfl) le_rfl).trans ?_
