@@ -20,8 +20,8 @@ sphere, the based sphere `TauCeti.riemannSphereSquare` of degree one with the co
 (`TauCeti.Examples.RiemannSphereTransgression.chernTransgression_sphereLoop_riemannSphereSquare`).
 
 In the Floer theory of the identity of `S²` the Conley–Zehnder index on the universal cover of the
-component of the constant loop at `∞` changes under recapping by `A` by `ψ(A) = 2 ψ_c(A) = 4`, the
-index shift of a cap change by a sphere in capped Floer theory
+component of the constant loop at `∞` changes under recapping by `A` by twice the Chern number,
+`2 ψ_c(A) = 4`, the index shift of a cap change by a sphere in capped Floer theory
 (`universalCoverConleyZehnderIndex_seamedSphereLoop_riemannSphereSquare_smul` in
 `TauCeti.Examples.RiemannSphereTransgression`).
 This holds for every reference cylinder, seamed frame along the constant loop and family `Φ` of
@@ -104,7 +104,8 @@ theorem universalCoverConleyZehnderIndex_seamedSphereLoop_riemannSphereSquare_sm
         pathComponent _) ⁻¹' {⟨γ, hu.mem_pathComponent⟩}) :
     hu.universalCoverConleyZehnderIndex (SmoothForm.mpullback_refl OnePoint.fubiniStudyForm)
         OnePoint.isSymplectic_fubiniStudyForm.isNondegenerate G hD hDσ hφ₀ hφ₀₁ hΦ hΦσ
-        ⟨Floer.seamedSphereLoop 𝓘(ℝ, ℂ) OnePoint.infty riemannSphereSquare •
+        ⟨Floer.seamedSphereLoop (Diffeomorph.refl 𝓘(ℝ, ℂ) (OnePoint ℂ) ∞)
+            (SmoothMappingTorus.isFixedPt_refl_symm OnePoint.infty) riemannSphereSquare •
           (e : UniversalCover (pathComponentSelf (SeamedPath.const OnePoint.infty
             (SmoothMappingTorus.isFixedPt_refl_symm (I := 𝓘(ℝ, ℂ)) OnePoint.infty)))), by
           rw [Set.mem_preimage, UniversalCover.proj_smul]
