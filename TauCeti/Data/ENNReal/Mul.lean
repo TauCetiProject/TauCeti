@@ -37,6 +37,8 @@ The file also records how real linear combinations convert to `ℝ≥0∞` via `
   `ENNReal.le_coe_mul_add_add_of_le_mul_add_mul_add_mul`,
   `ENNReal.coe_mul_le_coe_add_mul_add_mul`, `ENNReal.sum_natCast_mul_le_coe_mul`:
   bookkeeping for linear bounds `x ≤ c A` with coefficients in `ℝ≥0`.
+* `ENNReal.sum_le_ofReal_card_mul`: a sum of `#s` terms, each at most `ofReal c`, is at most
+  `ofReal (#s * c)`.
 * `ENNReal.le_mul_add_mul_of_le`: combines a chain of `ℝ≥0∞` bounds `X ≤ L Y`,
   `Y ≤ C₀ (g' + W w')`, `g' ≤ L g`, `W ≤ c V`, and `w' ≤ L w` (with `1 ≤ c`) into
   `X ≤ L² C₀ c (g + V w)`.
@@ -236,6 +238,12 @@ theorem sum_natCast_mul_le_coe_mul {ι : Type*} {s : Finset ι} (C : ι → ℕ)
         rw [← hab i hi, pow_add]
         push_cast
         ring
+
+/-- A sum of terms each at most `ofReal c` is at most `ofReal (#s * c)`. -/
+theorem sum_le_ofReal_card_mul {ι : Type*} {s : Finset ι} {f : ι → ℝ≥0∞} {c : ℝ}
+    (h : ∀ i ∈ s, f i ≤ ENNReal.ofReal c) : ∑ i ∈ s, f i ≤ ENNReal.ofReal (s.card * c) := by
+  refine (Finset.sum_le_card_nsmul _ _ _ h).trans_eq ?_
+  rw [nsmul_eq_mul, ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
 
 /-- The real value of `ofReal c₁ * A + ofReal c₂ * B`, for finite `A`, `B` and `c₁, c₂ ≥ 0`. -/
 theorem toReal_ofReal_mul_add_ofReal_mul {A B : ℝ≥0∞} {c₁ c₂ : ℝ} (hA : A ≠ ∞) (hB : B ≠ ∞)
