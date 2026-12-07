@@ -16,15 +16,16 @@ import TauCeti.Probability.Kernel.Invariance
 /-!
 # The finite Gibbs sampler
 
-Let `S` be a finite set of sites, `E i` a countable state space with measurable singletons at
-each site `i`, and `π` a measure on the configurations `∀ i, E i`. The single-site Gibbs update
-`TauCeti.gibbsUpdate π i` has row `π` conditioned on the configurations that agree with the
-current one off `i` (Winkler's local characteristics), with a point mass at the current
-configuration where that event is `π`-null. For finite `π`, it redraws the value at `i` from
-this conditional law, staying put on null events. A sweep `TauCeti.gibbsSweep π l` applies the
-updates at the sites of a list `l`, the first entry first, and a random scan
-`TauCeti.gibbsRandomScan π q` applies the update at `i` with weight `q i`. For finite `π` and
-weights summing to `1`, these weights are the site-selection probabilities.
+Let `S` be a set of sites, `E i` the state space at the site `i`, and `π` a measure on the
+configurations `∀ i, E i`, a countable space with measurable singletons (for instance, finitely
+many sites with countable state spaces and the product σ-algebra). The single-site Gibbs update
+`π.gibbsUpdate i` (`MeasureTheory.Measure.gibbsUpdate`) has row `π` conditioned on the
+configurations that agree with the current one off `i` (Winkler's local characteristics), with a
+point mass at the current configuration where that event is `π`-null. For finite `π`, it
+redraws the value at `i` from this conditional law, staying put on null events. A sweep
+`π.gibbsSweep l` applies the updates at the sites of a list `l`, the first entry first, and a
+random scan `π.gibbsRandomScan q` applies the update at `i` with weight `q i`. For finite `π`
+and weights summing to `1`, these weights are the site-selection probabilities.
 
 Off the diagonal the update's mass from `x` to `y` is the conditional mass of `{y}`
 given agreement with `x` off `i`. Since `y` agrees with `x` off `i` exactly when `x` agrees with
@@ -35,23 +36,24 @@ although a sweep is in general not reversible.
 
 ## Main definitions
 
-* `TauCeti.gibbsUpdate`: the single-site Gibbs update.
-* `TauCeti.gibbsSweep`: the systematic sweep along a list of sites.
-* `TauCeti.gibbsRandomScan`: the random scan with site weights `q`.
+All in the namespace `MeasureTheory.Measure`:
+
+* `gibbsUpdate`: the single-site Gibbs update.
+* `gibbsSweep`: the systematic sweep along a list of sites.
+* `gibbsRandomScan`: the random scan with site weights `q`.
 
 ## Main results
 
-* `TauCeti.isMarkovKernel_gibbsUpdate`, `TauCeti.isReversible_gibbsUpdate`: every update of a
-  finite measure is a Markov kernel, and every update is reversible.
-* `TauCeti.gibbsUpdate_apply_of_subsingleton`: with one site and a probability measure `π`,
-  every row is `π`.
-* `TauCeti.gibbsSweep_cons`, `TauCeti.gibbsSweep_append`: the order of a sweep.
-* `TauCeti.isMarkovKernel_gibbsSweep`, `TauCeti.invariant_gibbsSweep`: every sweep of a finite
-  measure is a Markov kernel and leaves `π` invariant.
-* `TauCeti.isMarkovKernel_gibbsRandomScan`, `TauCeti.isReversible_gibbsRandomScan`: a random
-  scan of a finite measure with weights summing to `1` is a Markov kernel, and every random
-  scan is reversible.
-* `TauCeti.gibbsRandomScan_uniform_eq_glauber`: the uniform random scan is the Glauber dynamics
+* `isMarkovKernel_gibbsUpdate`, `isReversible_gibbsUpdate`: every update of a finite measure is
+  a Markov kernel, and every update is reversible.
+* `gibbsUpdate_apply_of_subsingleton`: with one site and a probability measure `π`, every row
+  is `π`.
+* `gibbsSweep_cons`, `gibbsSweep_append`: the order of a sweep.
+* `isMarkovKernel_gibbsSweep`, `invariant_gibbsSweep`: every sweep of a finite measure is a
+  Markov kernel and leaves `π` invariant.
+* `isMarkovKernel_gibbsRandomScan`, `isReversible_gibbsRandomScan`: a random scan of a finite
+  measure with weights summing to `1` is a Markov kernel, and every random scan is reversible.
+* `gibbsRandomScan_uniform_eq_glauber`: the uniform random scan is the Glauber dynamics
   `MeasureTheory.Measure.glauber`.
 
 ## References
@@ -67,14 +69,14 @@ noncomputable section
 open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
-variable {S : Type*} {E : S → Type*} [∀ i, MeasurableSpace (E i)]
-  [∀ i, MeasurableSingletonClass (E i)]
+variable {S : Type*} {E : S → Type*} [MeasurableSpace (∀ i, E i)]
+  [MeasurableSingletonClass (∀ i, E i)]
 
 section Update
 
-variable [Finite S] [∀ i, Countable (E i)]
+variable [Countable (∀ i, E i)]
 
 /-- The **single-site Gibbs update** at the site `i`: the row at `x` is `π` conditioned on the
 configurations that agree with `x` off `i`, and the point mass `δ_x` where that event is
@@ -191,7 +193,7 @@ end Update
 
 section RandomScan
 
-variable [Fintype S] [∀ i, Countable (E i)]
+variable [Fintype S] [Countable (∀ i, E i)]
 
 /-- The **random scan** that updates the site `i` with weight `q i`: its row at `x` is
 `∑ i, q i • gibbsUpdate π i x`. -/
@@ -222,14 +224,14 @@ theorem isReversible_gibbsRandomScan (π : Measure (∀ i, E i)) (q : S → ℝ�
 
 /-- **The uniform random scan is the Glauber dynamics**: for a constant state space `A`, the
 random scan with weights `1 / |S|` is `MeasureTheory.Measure.glauber π`. -/
-theorem gibbsRandomScan_uniform_eq_glauber {A : Type*} [Countable A] [MeasurableSpace A]
-    [MeasurableSingletonClass A] (π : Measure (S → A)) :
+theorem gibbsRandomScan_uniform_eq_glauber {A : Type*} [Countable A] [MeasurableSpace (S → A)]
+    [MeasurableSingletonClass (S → A)] (π : Measure (S → A)) :
     gibbsRandomScan (E := fun _ ↦ A) π (fun _ ↦ (Fintype.card S : ℝ≥0∞)⁻¹) = π.glauber := by
   ext1 x
-  rw [gibbsRandomScan_apply, Measure.glauber_apply, Finset.smul_sum]
+  rw [gibbsRandomScan_apply, glauber_apply, Finset.smul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [gibbsUpdate_apply_pi]
 
 end RandomScan
 
-end TauCeti
+end MeasureTheory.Measure
