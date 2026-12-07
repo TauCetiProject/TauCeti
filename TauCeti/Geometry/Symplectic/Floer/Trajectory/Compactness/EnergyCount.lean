@@ -449,6 +449,90 @@ end Neck
 
 /-! ### Consecutive levels at regular action values -/
 
+/-- The end action of a level `g` of Floer cylinders `u_k`, the limit of the translates
+`u_k(· + σ_k, ·)` at shifts `σ_k` at which the loops of `u_k` have the action `b`, is the action of
+a one-periodic orbit with a cap, and is at most `b`. -/
+private theorem exists_tendsto_contractibleLoopAction_atTop_le_of_level
+    [CompactSpace M] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {e : M → F}
+    (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
+    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (Floer.almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target))
+    (hJper : Periodic J 1) (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
+    (hJ₀ : ∀ t, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J t x v = J₀ x v)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
+    {u : ℕ → ℝ × ℝ → M} (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 (u k))
+    (hper : ∀ k s t, u k (s, t + 1) = u k (s, t))
+    (hcap : ∀ k, ∃ s w, IsCap I w fun t ↦ u k (s, t))
+    {σ : ℕ → ℝ} {b : ℝ} (hb : ∀ k, contractibleLoopAction ω.val H (fun t ↦ u k (σ k, t)) = b)
+    {g : ℝ × ℝ → M} (hg : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 g)
+    (hgper : ∀ s t, g (s, t + 1) = g (s, t))
+    (hconv : TendstoLocallyUniformly (fun k ↦ e ∘ fun z ↦ u k (z + (σ k, 0))) (e ∘ g) atTop)
+    (hd : ∀ α, TendstoLocallyUniformlyOn
+      (fun k ↦ fderiv ℝ (extChartAt I α ∘ fun z ↦ u k (z + (σ k, 0))))
+      (fderiv ℝ (extChartAt I α ∘ g)) atTop (g ⁻¹' (extChartAt I α).source))
+    (hgfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (g z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) g z).toLinearMap)
+    (hgint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) g)
+      (univ ×ˢ Ico 0 1)) :
+    ∃ a ∈ contractibleLoopAction ω.val H ''
+        {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 | ∃ w, IsCap I w x},
+      Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ g (s, t)) atTop (𝓝 a) ∧ a ≤ b := by
+  have hlev := exists_isCap_and_tendsto_contractibleLoopAction_add_of_tendstoLocallyUniformly hωe
+    hH.continuous he.continuous he_inj hu hper hcap hg hgper hconv hd
+  -- The level has the action `b` at `s = 0`, and is smooth.
+  have hg0 : contractibleLoopAction ω.val H (fun t ↦ g (0, t)) = b :=
+    tendsto_nhds_unique (hlev 0).2 (by simp [hb])
+  obtain ⟨a, ha, hga⟩ := exists_tendsto_contractibleLoopAction_atTop_of_isWeaklyExact hω hωe
+    (hH.of_le (by norm_num)) hHper (fun α ↦ (hJ α).of_le (by norm_num)) hJper hJt hJ₀ he he_inj
+    (contMDiff_of_isComplexLinearMap_perturbedMFDeriv_cylindrical hω (n := ⊤) hH hJ
+      (hg.of_le one_le_two) hgfl) hgper hgfl hgint ⟨0, (hlev 0).1⟩
+  -- The action of `g` decreases from `b` to `a` on `[0, ∞)`.
+  exact ⟨a, ha, hga, hg0 ▸ (hω.antitone_contractibleLoopAction hωe (hH.of_le (by norm_num)) hJt hg
+    hgper hgfl ⟨0, (hlev 0).1⟩).le_of_tendsto hga 0⟩
+
+/-- The start action of a level `g` of Floer cylinders `u_k`, the limit of the translates
+`u_k(· + σ_k, ·)` at shifts `σ_k` at which the loops of `u_k` have the action `b`, is the action of
+a one-periodic orbit with a cap, and is at least `b`. -/
+private theorem exists_tendsto_contractibleLoopAction_atBot_ge_of_level
+    [CompactSpace M] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {e : M → F}
+    (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
+    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (Floer.almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target))
+    (hJper : Periodic J 1) (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
+    (hJ₀ : ∀ t, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J t x v = J₀ x v)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
+    {u : ℕ → ℝ × ℝ → M} (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 (u k))
+    (hper : ∀ k s t, u k (s, t + 1) = u k (s, t))
+    (hcap : ∀ k, ∃ s w, IsCap I w fun t ↦ u k (s, t))
+    {σ : ℕ → ℝ} {b : ℝ} (hb : ∀ k, contractibleLoopAction ω.val H (fun t ↦ u k (σ k, t)) = b)
+    {g : ℝ × ℝ → M} (hg : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 g)
+    (hgper : ∀ s t, g (s, t + 1) = g (s, t))
+    (hconv : TendstoLocallyUniformly (fun k ↦ e ∘ fun z ↦ u k (z + (σ k, 0))) (e ∘ g) atTop)
+    (hd : ∀ α, TendstoLocallyUniformlyOn
+      (fun k ↦ fderiv ℝ (extChartAt I α ∘ fun z ↦ u k (z + (σ k, 0))))
+      (fderiv ℝ (extChartAt I α ∘ g)) atTop (g ⁻¹' (extChartAt I α).source))
+    (hgfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (g z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) g z).toLinearMap)
+    (hgint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) g)
+      (univ ×ˢ Ico 0 1)) :
+    ∃ a ∈ contractibleLoopAction ω.val H ''
+        {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 | ∃ w, IsCap I w x},
+      Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ g (s, t)) atBot (𝓝 a) ∧ b ≤ a := by
+  have hlev := exists_isCap_and_tendsto_contractibleLoopAction_add_of_tendstoLocallyUniformly hωe
+    hH.continuous he.continuous he_inj hu hper hcap hg hgper hconv hd
+  -- The level has the action `b` at `s = 0`, and is smooth.
+  have hg0 : contractibleLoopAction ω.val H (fun t ↦ g (0, t)) = b :=
+    tendsto_nhds_unique (hlev 0).2 (by simp [hb])
+  obtain ⟨a, ha, hga⟩ := exists_tendsto_contractibleLoopAction_atBot_of_isWeaklyExact hω hωe
+    (hH.of_le (by norm_num)) hHper (fun α ↦ (hJ α).of_le (by norm_num)) hJper hJt hJ₀ he he_inj
+    (contMDiff_of_isComplexLinearMap_perturbedMFDeriv_cylindrical hω (n := ⊤) hH hJ
+      (hg.of_le one_le_two) hgfl) hgper hgfl hgint ⟨0, (hlev 0).1⟩
+  -- The action of `g` decreases from `a` to `b` on `(-∞, 0]`.
+  exact ⟨a, ha, hga, hg0 ▸ (hω.antitone_contractibleLoopAction hωe (hH.of_le (by norm_num)) hJt hg
+    hgper hgfl ⟨0, (hlev 0).1⟩).ge_of_tendsto hga 0⟩
+
 /-- **No energy is lost between consecutive levels at regular action values.** Let `ω` be a
 nondegenerate weakly exact two-form on a closed manifold `M`, `H` a smooth Hamiltonian of period
 one in time, and `J_t` almost complex structures of period one in `t`, tamed by `ω` and smooth in
@@ -508,33 +592,19 @@ theorem forall_exists_eventually_lintegral_floerEnergyDensity_lt_of_isWeaklyExac
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) <
         ENNReal.ofReal δ := by
   have hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H) := hH.of_le (by norm_num)
-  set A : (ℝ → M) → ℝ := contractibleLoopAction ω.val H
   have hlev := exists_isCap_and_tendsto_contractibleLoopAction_add_of_tendstoLocallyUniformly hωe
     hH.continuous he.continuous he_inj hu hper hcap hg hgper hconv hd
   have hlev' := exists_isCap_and_tendsto_contractibleLoopAction_add_of_tendstoLocallyUniformly hωe
     hH.continuous he.continuous he_inj hu hper hcap hg' hg'per hconv' hd'
   have hanti (k : ℕ) := hω.antitone_contractibleLoopAction hωe hH₁ hJt (hu k) (hper k) (hfl k)
     (hcap k)
-  -- The levels are smooth and have the actions `b` and `b'` at `s = 0`.
-  have hgs := contMDiff_of_isComplexLinearMap_perturbedMFDeriv_cylindrical hω (n := ⊤) hH hJ
-    (hg.of_le one_le_two) hgfl
-  have hg's := contMDiff_of_isComplexLinearMap_perturbedMFDeriv_cylindrical hω (n := ⊤) hH hJ
-    (hg'.of_le one_le_two) hg'fl
-  have hg0 : A (fun t ↦ g (0, t)) = b := tendsto_nhds_unique (hlev 0).2 (by simp [A, hb])
-  have hg'0 : A (fun t ↦ g' (0, t)) = b' := tendsto_nhds_unique (hlev' 0).2 (by simp [A, hb'])
-  -- The end action of `g` and the start action of `g'` are actions of capped orbits.
-  have hH₃ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H) := hH.of_le (by norm_num)
-  have hJ₂ (α : M) := (hJ α).of_le (m := 2) (by norm_num)
-  obtain ⟨a, ha, hga⟩ := exists_tendsto_contractibleLoopAction_atTop_of_isWeaklyExact hω hωe hH₃
-    hHper hJ₂ hJper hJt hJ₀ he he_inj hgs hgper hgfl hgint ⟨0, (hlev 0).1⟩
-  obtain ⟨a', ha', hga'⟩ := exists_tendsto_contractibleLoopAction_atBot_of_isWeaklyExact hω hωe hH₃
-    hHper hJ₂ hJper hJt hJ₀ he he_inj hg's hg'per hg'fl hg'int ⟨0, (hlev' 0).1⟩
+  -- The end action `a ≤ b` of `g` and the start action `b' ≤ a'` of `g'` are actions of capped
+  -- orbits.
+  obtain ⟨a, ha, hga, hab⟩ := exists_tendsto_contractibleLoopAction_atTop_le_of_level hω hωe hH
+    hHper hJ hJper hJt hJ₀ he he_inj hu hper hcap hb hg hgper hconv hd hgfl hgint
+  obtain ⟨a', ha', hga', hb'a'⟩ := exists_tendsto_contractibleLoopAction_atBot_ge_of_level hω hωe
+    hH hHper hJ hJper hJt hJ₀ he he_inj hu hper hcap hb' hg' hg'per hconv' hd' hg'fl hg'int
   -- Both lie in `[b', b]`: across the neck the action of `u_k` decreases from `b` to `b'`.
-  have hab : a ≤ b := hg0 ▸
-    (hω.antitone_contractibleLoopAction hωe hH₁ hJt hg hgper hgfl ⟨0, (hlev 0).1⟩).le_of_tendsto
-      hga 0
-  have hb'a' : b' ≤ a' := hg'0 ▸ ge_of_tendsto hga' ((eventually_le_atBot 0).mono fun _ hs ↦
-    hω.antitone_contractibleLoopAction hωe hH₁ hJt hg' hg'per hg'fl ⟨0, (hlev' 0).1⟩ hs)
   have hb'a : b' ≤ a := by
     by_contra! h
     obtain ⟨R, hR⟩ := (hga.eventually (gt_mem_nhds h)).exists
@@ -668,20 +738,11 @@ theorem forall_exists_eventually_lintegral_floerEnergyDensity_Iio_lt_of_isWeakly
     hH.continuous he.continuous he_inj hu hper hcap hg hgper hconv hd
   have hanti (k : ℕ) := hω.antitone_contractibleLoopAction hωe hH₁ hJt (hu k) (hper k) (hfl k)
     (hcap k)
-  -- The level is smooth and has the action `b` at `s = 0`.
-  have hgs := contMDiff_of_isComplexLinearMap_perturbedMFDeriv_cylindrical hω (n := ⊤) hH hJ
-    (hg.of_le one_le_two) hgfl
-  have hg0 : A (fun t ↦ g (0, t)) = b := tendsto_nhds_unique (hlev 0).2 (by simp [A, hb])
-  -- The start action of `g` is the action of a capped orbit.
-  obtain ⟨a, ha, hga⟩ := exists_tendsto_contractibleLoopAction_atBot_of_isWeaklyExact hω hωe
-    (hH.of_le (by norm_num)) hHper (fun α ↦ (hJ α).of_le (by norm_num)) hJper hJt hJ₀ he he_inj
-    hgs hgper hgfl hgint ⟨0, (hlev 0).1⟩
-  -- It lies in `[b, a₀]`: the action of `g` decreases from `a` to `b` on `(-∞, 0]`, and the
-  -- actions of the `u_k`, whose limits are those of `g`, are at most `a₀`.
-  have hba : b ≤ a := hg0 ▸ ge_of_tendsto hga ((eventually_le_atBot 0).mono fun _ hs ↦
-    hω.antitone_contractibleLoopAction hωe hH₁ hJt hg hgper hgfl ⟨0, (hlev 0).1⟩ hs)
-  have hle (k : ℕ) (s : ℝ) : A (fun t ↦ u k (s, t)) ≤ a₀ :=
-    ge_of_tendsto (hu₀ k) ((eventually_le_atBot s).mono fun _ hr ↦ hanti k hr)
+  -- The start action `b ≤ a` of `g` is the action of a capped orbit.
+  obtain ⟨a, ha, hga, hba⟩ := exists_tendsto_contractibleLoopAction_atBot_ge_of_level hω hωe hH
+    hHper hJ hJper hJt hJ₀ he he_inj hu hper hcap hb hg hgper hconv hd hgfl hgint
+  -- It is at most `a₀`: the actions of the `u_k`, whose limits are those of `g`, are.
+  have hle (k : ℕ) (s : ℝ) : A (fun t ↦ u k (s, t)) ≤ a₀ := (hanti k).ge_of_tendsto (hu₀ k) s
   have haa₀ : a ≤ a₀ := le_of_tendsto' hga fun s ↦ le_of_tendsto' (hlev s).2 fun k ↦ hle k _
   exact
     forall_exists_eventually_lintegral_floerEnergyDensity_Iio_lt_of_tendsto_contractibleLoopAction
@@ -733,19 +794,10 @@ theorem forall_exists_eventually_lintegral_floerEnergyDensity_Ioi_lt_of_isWeakly
     hH.continuous he.continuous he_inj hu hper hcap hg hgper hconv hd
   have hanti (k : ℕ) := hω.antitone_contractibleLoopAction hωe hH₁ hJt (hu k) (hper k) (hfl k)
     (hcap k)
-  -- The level is smooth and has the action `b` at `s = 0`.
-  have hgs := contMDiff_of_isComplexLinearMap_perturbedMFDeriv_cylindrical hω (n := ⊤) hH hJ
-    (hg.of_le one_le_two) hgfl
-  have hg0 : A (fun t ↦ g (0, t)) = b := tendsto_nhds_unique (hlev 0).2 (by simp [A, hb])
-  -- The end action of `g` is the action of a capped orbit.
-  obtain ⟨a, ha, hga⟩ := exists_tendsto_contractibleLoopAction_atTop_of_isWeaklyExact hω hωe
-    (hH.of_le (by norm_num)) hHper (fun α ↦ (hJ α).of_le (by norm_num)) hJper hJt hJ₀ he he_inj
-    hgs hgper hgfl hgint ⟨0, (hlev 0).1⟩
-  -- It lies in `[a₁, b]`: the action of `g` decreases from `b` to `a` on `[0, ∞)`, and the
-  -- actions of the `u_k`, whose limits are those of `g`, are at least `a₁`.
-  have hab : a ≤ b := hg0 ▸
-    (hω.antitone_contractibleLoopAction hωe hH₁ hJt hg hgper hgfl ⟨0, (hlev 0).1⟩).le_of_tendsto
-      hga 0
+  -- The end action `a ≤ b` of `g` is the action of a capped orbit.
+  obtain ⟨a, ha, hga, hab⟩ := exists_tendsto_contractibleLoopAction_atTop_le_of_level hω hωe hH
+    hHper hJ hJper hJt hJ₀ he he_inj hu hper hcap hb hg hgper hconv hd hgfl hgint
+  -- It is at least `a₁`: the actions of the `u_k`, whose limits are those of `g`, are.
   have hge (k : ℕ) (s : ℝ) : a₁ ≤ A (fun t ↦ u k (s, t)) := (hanti k).le_of_tendsto (hu₁ k) s
   have ha₁a : a₁ ≤ a := ge_of_tendsto' hga fun s ↦ ge_of_tendsto' (hlev s).2 fun k ↦ hge k _
   exact
