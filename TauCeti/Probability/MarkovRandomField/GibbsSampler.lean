@@ -134,6 +134,7 @@ theorem invariant_gibbsUpdate (π : Measure (∀ i, E i)) [IsFiniteMeasure π] (
 
 /-- With a single site, the Gibbs update of a probability measure redraws the whole
 configuration from `π`: every row is `π`. -/
+@[simp]
 theorem gibbsUpdate_apply_of_subsingleton [Subsingleton S] (π : Measure (∀ i, E i))
     [IsProbabilityMeasure π] (i : S) (x : ∀ i, E i) : gibbsUpdate π i x = π := by
   have hB : {y : ∀ i, E i | ∀ j, j ≠ i → y j = x j} = univ :=
