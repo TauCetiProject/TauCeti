@@ -54,6 +54,9 @@ All declarations are in the namespace `TauCeti.SmoothMappingTorus`.
   `exists_degree_pos_orbitTorus_comp_eq_of_singularHomologyMap_eq_of_seamAlmostComplexStructure`:
   such a surface modelled on the plane covers that torus with positive degree `m`, and its
   `Ω`-area is `m d`.
+* `exists_pos_singularHomologyMap_eq_smul_orbitTorusHomologyClass_of_tames`,
+  `exists_pos_singularHomologyMap_eq_smul_orbitTorusHomologyClass_of_seamAlmostComplexStructure`:
+  its integral class is `± m` times the class of that orbit torus.
 * `exists_diffeomorph_orbitTorus_comp_eq_of_singularHomologyMap_eq_of_tames`,
   `exists_diffeomorph_orbitTorus_comp_eq_of_singularHomologyMap_eq_of_seamAlmostComplexStructure`:
   an embedded one is parametrized by the orbit torus through an orientation-preserving
@@ -229,6 +232,34 @@ theorem exists_degree_pos_orbitTorus_comp_eq_of_singularHomologyMap_eq_of_tames
     (fun _ _ hv hv₀ ↦ eval₂_mpullback_snd_fiberForm_pos_of_tames hJ hv (hV _ _ hv) hv₀) hne hc hx
     hd
 
+/-- **The class of a pseudoholomorphic closed surface in the cross summand is a multiple of an
+orbit-torus class, for an `Ω`-tame block structure.** Under the hypotheses of
+`exists_degree_pos_orbitTorus_comp_eq_of_singularHomologyMap_eq_of_tames`, there is an integer
+`m > 0`, the degree by which `u` covers the orbit torus of `x`, such that
+`u_* μ = ± m • [ℝ / ℤ] × [γ]` for the orbit-torus class of `x` (`orbitTorusHomologyClass`), and
+the `Ω`-area of `u` is `m d`. -/
+theorem exists_pos_singularHomologyMap_eq_smul_orbitTorusHomologyClass_of_tames
+    (hσc : σ.IsClosed) (hμ : IsFundamentalClass (M := C) (N := ModuleCat.of ℤ ℤ) μ)
+    (hu : ContMDiff I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ∞ u) (h : i + k = 2) (hi : i ≠ 0)
+    (hu₂ : ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩ μ =
+      TopCat.singularHomologyCrossBilinear ℤ (TopCat.of UnitAddCircle)
+        (TopCat.of (SmoothMappingTorus φ)) i k 2 h α a)
+    (ho : ∀ c (b : Module.Basis (Fin 2) ℝ (TangentSpace I' c)), b 1 = j c (b 0) →
+      b.orientation = o.orientationAt c)
+    (hhol : ∀ c, IsPseudoholomorphicAt j J u c)
+    {c₀ : C} (hne : mfderiv I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) u c₀ ≠ 0)
+    {c : C} {t : ℝ} {x : M} (hc : (u c).2 = mk φ t x) {d : ℕ}
+    [Fact (0 < (d : ℝ))] (hx : IsPeriodicPt φ d x) (hd : minimalPeriod φ x = d) :
+    ∃ m : ℤ, 0 < m ∧
+      (∃ s : ℤ, (s = 1 ∨ s = -1) ∧
+        ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩ μ =
+          (s * m) • orbitTorusHomologyClass hx) ∧
+      integralTopForm o (SmoothForm.mpullback u hu (suspensionForm φ σ hσ)).val = m * d :=
+  exists_pos_singularHomologyMap_eq_smul_orbitTorusHomologyClass hσc hμ hu h hi hu₂ ho hhol
+    (fun c ↦ hS (u c)) (fun c ↦ hV (u c))
+    (fun _ _ hv hv₀ ↦ eval₂_mpullback_snd_fiberForm_pos_of_tames hJ hv (hV _ _ hv) hv₀) hne hc hx
+    hd
+
 end Plane
 
 end Tame
@@ -369,6 +400,36 @@ theorem
       integralTopForm o (SmoothForm.mpullback u hu (suspensionForm φ σ hσ)).val =
         degree o ((AddCircle.orientation 1).prod (AddCircle.orientation (d : ℝ))) v * d :=
   exists_degree_pos_orbitTorus_comp_eq_of_singularHomologyMap_eq_of_tames
+    (compatible_seamAlmostComplexStructure hσ hJ₀).tames
+    (seamAlmostComplexStructure_apply_symm_one_zero hσ hJ₀)
+    (fun q _ ↦ seamAlmostComplexStructure_apply_mem_suspensionVerticalSubspace hσ hJ₀ q) hσc hμ hu
+    h hi hu₂ ho hhol hne hc hx hd
+
+/-- **The class of a pseudoholomorphic closed surface in the cross summand is a multiple of an
+orbit-torus class, for the seam structure.** Under the hypotheses of
+`exists_degree_pos_orbitTorus_comp_eq_of_singularHomologyMap_eq_of_seamAlmostComplexStructure`,
+there is an integer `m > 0`, the degree by which `u` covers the orbit torus of `x`, such that
+`u_* μ = ± m • [ℝ / ℤ] × [γ]` for the orbit-torus class of `x` (`orbitTorusHomologyClass`), and
+the `Ω`-area of `u` is `m d`. -/
+theorem
+    exists_pos_singularHomologyMap_eq_smul_orbitTorusHomologyClass_of_seamAlmostComplexStructure
+    (hσc : σ.IsClosed) (hμ : IsFundamentalClass (M := C) (N := ModuleCat.of ℤ ℤ) μ)
+    (hu : ContMDiff I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ∞ u) (h : i + k = 2) (hi : i ≠ 0)
+    (hu₂ : ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩ μ =
+      TopCat.singularHomologyCrossBilinear ℤ (TopCat.of UnitAddCircle)
+        (TopCat.of (SmoothMappingTorus φ)) i k 2 h α a)
+    (ho : ∀ c (b : Module.Basis (Fin 2) ℝ (TangentSpace I' c)), b 1 = j c (b 0) →
+      b.orientation = o.orientationAt c)
+    (hhol : ∀ c, IsPseudoholomorphicAt j (seamAlmostComplexStructure hσ hJ₀) u c)
+    {c₀ : C} (hne : mfderiv I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) u c₀ ≠ 0)
+    {c : C} {t : ℝ} {x : M} (hc : (u c).2 = mk φ t x) {d : ℕ}
+    [Fact (0 < (d : ℝ))] (hx : IsPeriodicPt φ d x) (hd : minimalPeriod φ x = d) :
+    ∃ m : ℤ, 0 < m ∧
+      (∃ s : ℤ, (s = 1 ∨ s = -1) ∧
+        ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩ μ =
+          (s * m) • orbitTorusHomologyClass hx) ∧
+      integralTopForm o (SmoothForm.mpullback u hu (suspensionForm φ σ hσ)).val = m * d :=
+  exists_pos_singularHomologyMap_eq_smul_orbitTorusHomologyClass_of_tames
     (compatible_seamAlmostComplexStructure hσ hJ₀).tames
     (seamAlmostComplexStructure_apply_symm_one_zero hσ hJ₀)
     (fun q _ ↦ seamAlmostComplexStructure_apply_mem_suspensionVerticalSubspace hσ hJ₀ q) hσc hμ hu
