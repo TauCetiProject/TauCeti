@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Covering.Basic
 public import Mathlib.Topology.Homotopy.Lifting
 public import Mathlib.Topology.IsLocalHomeomorph
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Homotopy.Covering
 
@@ -98,16 +99,6 @@ theorem isLocalHomeomorph_quotientMapOfLE (h : H ≤ K)
     exact (IsOpenMap.of_comp QuotientGroup.continuous_mk QuotientGroup.mk_surjective
       (QuotientGroup.isOpenMap_coe (N := K))).domRestrict hWo
 
-/-- A subgroup open in a closed subgroup is closed. -/
-@[to_additive /-- An additive subgroup open in a closed additive subgroup is closed. -/]
-private theorem isClosed_of_isOpen_subgroupOf (h : H ≤ K) (hK : IsClosed (K : Set G))
-    (hH : IsOpen (H.subgroupOf K : Set K)) : IsClosed (H : Set G) := by
-  have hc : IsClosed (H.subgroupOf K : Set K) := (H.subgroupOf K).isClosed_of_isOpen hH
-  convert hK.isClosedEmbedding_subtypeVal.isClosedMap _ hc using 1
-  ext g
-  exact ⟨fun hg ↦ ⟨⟨g, h hg⟩, Subgroup.mem_subgroupOf.mpr hg, rfl⟩,
-    fun ⟨k, hk, hkg⟩ ↦ hkg ▸ Subgroup.mem_subgroupOf.mp hk⟩
-
 /-- **The projection to the coset space of a larger subgroup is a covering map** when the smaller
 subgroup is open in the larger one, the larger one is closed and the smaller coset space is
 compact: for `H ≤ K` with `H` open in the closed subgroup `K` and `G ⧸ H` compact, the projection
@@ -118,8 +109,8 @@ coset space is compact. -/]
 theorem isCoveringMap_quotientMapOfLE [CompactSpace (G ⧸ H)] (h : H ≤ K)
     (hK : IsClosed (K : Set G)) (hH : IsOpen (H.subgroupOf K : Set K)) :
     IsCoveringMap (quotientMapOfLE h) := by
-  have := hK
-  have := isClosed_of_isOpen_subgroupOf h hK hH
+  -- `H` is closed, which makes `G ⧸ H` Hausdorff (through `QuotientGroup.instT1Space`).
+  have : IsClosed (H : Set G) := isClosed_of_isOpen_subgroupOf h hK hH
   exact isLocalHomeomorph_iff_isCoveringMap.mp (isLocalHomeomorph_quotientMapOfLE h hH)
 
 /-- **A subgroup open in a larger subgroup with simply connected coset space is equal to it**,
