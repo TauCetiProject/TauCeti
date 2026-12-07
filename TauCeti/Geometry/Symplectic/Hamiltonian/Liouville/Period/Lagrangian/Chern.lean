@@ -109,15 +109,6 @@ universe u v w
 
 namespace TauCeti
 
-/-- The one-forms closed at a point satisfy the trivial condition: this is the hypothesis `P ≤ P'`
-of the inclusion `Z¹/Λ → Ω¹/Λ` (`TauCeti.formModPresheafInclusion`) and of the morphism of short
-exact sequences `TauCeti.formModSequenceInclusion` for `P` the closed one-forms and `P' = ⊤`. -/
-theorem closedAtForms_le_top {F H B : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [TopologicalSpace H] {J : ModelWithCorners ℝ F H} [TopologicalSpace B] [ChartedSpace H B]
-    [IsManifold J 1 B] (b : B) :
-    closedAtForms J 1 b ≤ (⊤ : B → AddSubgroup (SmoothForm J B ℝ 1)) b :=
-  le_top
-
 /-! ### The sheaf `Λ` of a closed lattice family -/
 
 section LatticeSheaf
@@ -134,7 +125,8 @@ the inclusion `Z¹ → Ω¹` is an isomorphism: a local one-form with values in 
 (`TauCeti.CotangentBundle.IsClosedLatticeFamily.eventually_mextDerivₗ_eq_zero`). -/
 theorem CotangentBundle.IsClosedLatticeFamily.isIso_formModSequenceInclusion_τ₁
     (hΛ : CotangentBundle.IsClosedLatticeFamily ι Λ) :
-    IsIso (formModSequenceInclusion Λ closedAtForms_le_top).τ₁ :=
+    IsIso (formModSequenceInclusion (P := closedAtForms J 1) (P' := ⊤) Λ
+      fun _ ↦ le_top).τ₁ :=
   TauCeti.isIso_formModSequenceInclusion_τ₁ Λ _ fun _ _ _ hγ ↦
     (hΛ.eventually_mextDerivₗ_eq_zero hγ).mono fun _ hy ↦ mem_closedAtForms_iff_mextDerivₗ.2 hy
 
@@ -192,7 +184,7 @@ theorem cocyclesMap₁OfHom_torsorCocycle
     (hL : ∀ i, ∀ b ∈ U i, ∀ v w : TangentSpace J b,
       SmoothBundleForm.eval₂ σ (s i b) (mfderiv J I (s i) b v) (mfderiv J I (s i) b w) = 0) :
     Topology.CechOne.cocyclesMap₁OfHom U
-        (formModPresheafInclusion J (h.periodLatticeFamily hσc) closedAtForms_le_top)
+        (formModPresheafInclusion J (h.periodLatticeFamily hσc) fun _ ↦ le_top)
         (h.torsorCocycle hσc hsm hs hL) =
       h.smoothTorsorCocycle hσc hsm hs :=
   Subtype.ext <| funext fun _ ↦ funext fun _ ↦ formModPresheaf.ext fun _ ↦ by
@@ -220,7 +212,7 @@ def smoothTorsorClass :
     (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).obj
       (formModPresheaf J ⊤ (h.periodLatticeFamily hσc)) :=
   (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).map
-    (formModPresheafInclusion J (h.periodLatticeFamily hσc) closedAtForms_le_top)
+    (formModPresheafInclusion J (h.periodLatticeFamily hσc) fun _ ↦ le_top)
     (h.lagrangianClass hσc)
 
 /-- **The torsor class of the Lagrangian class.** The map `H¹(B; Z¹/Λ) → H¹(B; Ω¹/Λ)` induced by
@@ -228,7 +220,7 @@ the inclusion of the classes of closed one-forms among the classes of all one-fo
 Lagrangian class of `π` to its torsor class. -/
 theorem cechCohomology_map_lagrangianClass :
     (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).map
-        (formModPresheafInclusion J (h.periodLatticeFamily hσc) closedAtForms_le_top)
+        (formModPresheafInclusion J (h.periodLatticeFamily hσc) fun _ ↦ le_top)
         (h.lagrangianClass hσc) =
       h.smoothTorsorClass hσc :=
   (rfl)
@@ -317,14 +309,14 @@ minus the Chern class of `π`, read in the cohomology of the sheaf `Λ` of
 `0 → Λ → Ω¹ → Ω¹/Λ → 0` through the map induced by the inclusion `Z¹ → Ω¹`. -/
 theorem cechCohomology_map_cechCohomologyδ_lagrangianClass :
     (Topology.cechCohomology (TopCat.of B) (ModuleCat ℤ) 2).map
-        (formModSequenceInclusion (h.periodLatticeFamily hσc) closedAtForms_le_top).τ₁.hom
+        (formModSequenceInclusion (h.periodLatticeFamily hσc) fun _ ↦ le_top).τ₁.hom
         ((formModSequence_shortExact J (closedAtForms J 1) (h.periodLatticeFamily hσc)
           ).cechCohomologyδ 1 (h.lagrangianClass hσc)) =
       -h.chernClass hσc := by
   have key := congr($((formModSequence_shortExact J (closedAtForms J 1)
     (h.periodLatticeFamily hσc)).cechCohomologyδ_naturality
       (formModSequence_shortExact J ⊤ (h.periodLatticeFamily hσc))
-      (formModSequenceInclusion (h.periodLatticeFamily hσc) closedAtForms_le_top) 1).hom
+      (formModSequenceInclusion (h.periodLatticeFamily hσc) fun _ ↦ le_top) 1).hom
     (h.lagrangianClass hσc))
   simp only [ModuleCat.hom_comp, formModSequenceInclusion_τ₃,
     formModSheafInclusion_hom] at key
@@ -342,11 +334,13 @@ theorem cechCohomologyδ_lagrangianClass_eq_zero_iff_chernClass_eq_zero :
       h.chernClass hσc = 0 := by
   -- The map between the cohomologies of the two sheaves `Λ` is an isomorphism.
   have := (h.isClosedLatticeFamily_periodLatticeFamily hσc).isIso_formModSequenceInclusion_τ₁
-  have : IsIso (formModSequenceInclusion (h.periodLatticeFamily hσc) closedAtForms_le_top).τ₁.hom :=
+  have : IsIso (formModSequenceInclusion (P := closedAtForms J 1) (P' := ⊤)
+      (h.periodLatticeFamily hσc) fun _ ↦ le_top).τ₁.hom :=
     (sheafToPresheaf _ _).map_isIso _
   have hinj := (ConcreteCategory.bijective_of_isIso
     ((Topology.cechCohomology (TopCat.of B) (ModuleCat ℤ) 2).map
-      (formModSequenceInclusion (h.periodLatticeFamily hσc) closedAtForms_le_top).τ₁.hom)).1
+      (formModSequenceInclusion (P := closedAtForms J 1) (P' := ⊤)
+        (h.periodLatticeFamily hσc) fun _ ↦ le_top).τ₁.hom)).1
   rw [← neg_eq_zero (a := h.chernClass hσc),
     ← h.cechCohomology_map_cechCohomologyδ_lagrangianClass hσc]
   exact ⟨fun h0 ↦ h0 ▸ map_zero _, fun h0 ↦ hinj (h0.trans (map_zero _).symm)⟩
