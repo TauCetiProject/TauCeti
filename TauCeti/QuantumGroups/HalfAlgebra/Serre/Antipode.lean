@@ -164,7 +164,7 @@ theorem halfSerreReverse_list_prod (w : List I) :
 
 /-- Word reversal is an involution. -/
 @[simp]
-theorem halfSerreReverse_reverse (x : H) :
+theorem halfSerreReverse_halfSerreReverse (x : H) :
     halfSerreReverse D q (halfSerreReverse D q x) = x := by
   obtain ⟨x, rfl⟩ := halfSerreMk_surjective D q x
   simp
@@ -287,7 +287,7 @@ theorem eq_halfSerreAntipode (hq : q ≠ 0) {S : H →ₗ[K] H}
   | smul a x _ hx => simp [hx]
 
 /-- The square of the braided antipode formula acts by a scalar on each homogeneous component. -/
-theorem halfSerreAntipode_sq_apply_of_mem {ν : I →₀ ℕ} {x : H}
+theorem halfSerreAntipode_halfSerreAntipode_of_mem {ν : I →₀ ℕ} {x : H}
     (hx : x ∈ 𝒢 ν) :
     halfSerreAntipode D q (halfSerreAntipode D q x) =
       q ^ E (toRootLattice ν) • x := by
@@ -298,7 +298,7 @@ theorem halfSerreAntipode_sq_apply_of_mem {ν : I →₀ ℕ} {x : H}
       q ^ E (toRootLattice ν) := by
     rw [← zpow_two, ← zpow_mul, hdouble]
   rw [halfSerreAntipode_apply_of_mem D q (halfSerreAntipode_mem_halfSerreGradedPiece D q hx),
-    halfSerreAntipode_apply_of_mem D q hx, map_smul, halfSerreReverse_reverse,
+    halfSerreAntipode_apply_of_mem D q hx, map_smul, halfSerreReverse_halfSerreReverse,
     smul_smul, mul_mul_mul_comm, ← mul_pow, hpow]
   simp
 
@@ -329,11 +329,11 @@ theorem halfSerreAntipode_bijective (hq : q ≠ 0) : Function.Bijective (halfSer
 
 /-- At a generic parameter the square of the braided antipode formula has no nonzero fixed
 vector in a nonzero degree pairing nonpositively with every simple coroot. -/
-theorem eq_zero_of_halfSerreAntipode_sq_eq_self (hq : IsGenericQuantumParameter q)
+theorem eq_zero_of_halfSerreAntipode_halfSerreAntipode_eq_self (hq : IsGenericQuantumParameter q)
     {ν : I →₀ ℕ} {x : H} (hx : x ∈ 𝒢 ν) (hν : ν ≠ 0)
     (hcartan : ∀ i, Finsupp.weight (D.cartan i) ν ≤ 0)
     (hfix : halfSerreAntipode D q (halfSerreAntipode D q x) = x) : x = 0 := by
-  rw [halfSerreAntipode_sq_apply_of_mem D q hx] at hfix
+  rw [halfSerreAntipode_halfSerreAntipode_of_mem D q hx] at hfix
   by_contra hn
   have hs : q ^ E (toRootLattice ν) = q ^ (0 : ℤ) := by
     apply smul_left_injective K hn
