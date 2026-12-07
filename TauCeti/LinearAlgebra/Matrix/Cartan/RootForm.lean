@@ -15,8 +15,6 @@ public import TauCeti.LinearAlgebra.Matrix.FinsuppBilinForm
 The symmetrized Cartan matrix with entries `dᵢ aᵢⱼ` gives the integral form that determines the
 braiding between homogeneous degrees in Lusztig's half algebra. Its square norms are even,
 and its evaluation on nonnegative degrees is a weighted sum of simple-coroot pairings.
-The braided antipode square formula uses the square norm of the degree minus the
-corresponding weighted sum of simple-root square norms.
 
 ## References
 
@@ -71,64 +69,5 @@ theorem finsuppBilinForm_symmetrizedMatrix_mapRange_natCast (μ ν : I →₀ �
       rw [Matrix.finsuppBilinForm_single_single]
       simp [Finsupp.weight_single]
       ring
-
-/-- The exponent in the braided antipode square formula for root degree `ν`.
-It is the square norm of `ν` minus the sum of the simple-root square norms
-weighted by their coefficients in `ν`. -/
-noncomputable def braidedAntipodeSquareExponent (ν : I →₀ ℤ) : ℤ :=
-  B ν ν - 2 * Finsupp.weight (fun i => (A.symmetrizer i : ℤ)) ν
-
-/-- The square exponent is the difference of the root norm and the weighted diagonal term. -/
-theorem braidedAntipodeSquareExponent_def (ν : I →₀ ℤ) :
-    A.braidedAntipodeSquareExponent ν =
-      B ν ν - 2 * Finsupp.weight (fun i => (A.symmetrizer i : ℤ)) ν := (rfl)
-
-/-- The square exponent vanishes in degree zero. -/
-@[simp]
-theorem braidedAntipodeSquareExponent_zero : A.braidedAntipodeSquareExponent 0 = 0 := by
-  simp [braidedAntipodeSquareExponent_def]
-
-/-- The square exponent is zero on a simple root. -/
-@[simp]
-theorem braidedAntipodeSquareExponent_single (i : I) :
-    A.braidedAntipodeSquareExponent (Finsupp.single i 1) = 0 := by
-  rw [braidedAntipodeSquareExponent_def, Matrix.finsuppBilinForm_single_single,
-    A.symmetrizedMatrix_apply_self]
-  simp [Finsupp.weight_single]
-
-/-- The exponent is even since the norm form is even. -/
-theorem two_dvd_braidedAntipodeSquareExponent (ν : I →₀ ℤ) :
-    2 ∣ A.braidedAntipodeSquareExponent ν := by
-  rw [braidedAntipodeSquareExponent_def]
-  exact dvd_sub (A.two_dvd_finsuppBilinForm_symmetrizedMatrix_self ν) (dvd_mul_right _ _)
-
-/-- The square exponent gains twice the root pairing on adding degrees. -/
-theorem braidedAntipodeSquareExponent_add (μ ν : I →₀ ℤ) :
-    A.braidedAntipodeSquareExponent (μ + ν) =
-      A.braidedAntipodeSquareExponent μ + A.braidedAntipodeSquareExponent ν +
-        2 * B μ ν := by
-  have hsymm := A.isSymm_symmetrizedMatrix.finsuppBilinForm
-  simp only [braidedAntipodeSquareExponent_def, map_add, LinearMap.add_apply, ← hsymm.eq μ ν]
-  ring
-
-/-- In a nonzero positive degree pairing nonpositively with each simple coroot, the square
-exponent is strictly negative. -/
-theorem braidedAntipodeSquareExponent_neg {ν : I →₀ ℕ} (hν : ν ≠ 0)
-    (hcartan : ∀ i, Finsupp.weight (A.cartan i) ν ≤ 0) :
-    A.braidedAntipodeSquareExponent (toRootLattice ν) < 0 := by
-  have hnorm : B (toRootLattice ν) (toRootLattice ν) ≤ 0 := by
-    rw [A.finsuppBilinForm_symmetrizedMatrix_mapRange_natCast, Finsupp.weight_apply, Finsupp.sum]
-    exact Finset.sum_nonpos fun i _ =>
-      nsmul_nonpos (mul_nonpos_of_nonneg_of_nonpos (Int.natCast_nonneg _) (hcartan i)) _
-  have hweight : 0 < Finsupp.weight (fun i => (A.symmetrizer i : ℤ)) (toRootLattice ν) := by
-    obtain ⟨i, hi⟩ := Finsupp.support_nonempty_iff.mpr hν
-    rw [Finsupp.weight_apply, Finsupp.mapRange.addMonoidHom_apply, Finsupp.sum_mapRange_index]
-    · refine Finset.sum_pos' (fun j _ => ?_) ⟨i, hi, ?_⟩
-      · exact mul_nonneg (Int.natCast_nonneg _) (Int.natCast_nonneg _)
-      · exact mul_pos (Int.natCast_pos.mpr (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi)))
-          (Int.natCast_pos.mpr (A.symmetrizer_pos i))
-    · simp
-  rw [braidedAntipodeSquareExponent_def]
-  omega
 
 end TauCeti.SymmetrizableDatum
