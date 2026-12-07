@@ -49,12 +49,6 @@ theorem uliftFunctor_map_hom {R S : CommRingCat.{u}} (f : R ⟶ S) :
     (uliftFunctor.{v}.map f).hom = f.hom.ulift :=
   rfl
 
-/-- The universe lift of `CommRingCat.ofHom φ` is `CommRingCat.ofHom` of `RingHom.ulift φ`. -/
-@[simp]
-theorem uliftFunctor_map_ofHom {R S : Type u} [CommRing R] [CommRing S] (φ : R →+* S) :
-    uliftFunctor.{v}.map (CommRingCat.ofHom φ) = CommRingCat.ofHom (RingHom.ulift.{v} φ) :=
-  rfl
-
 /-- The universe lift functor for commutative rings is fully faithful. -/
 def uliftFunctorFullyFaithful : uliftFunctor.{v, u}.FullyFaithful where
   preimage f := CommRingCat.ofHom <|

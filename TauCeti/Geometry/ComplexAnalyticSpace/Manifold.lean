@@ -129,17 +129,14 @@ a holomorphic map `f : X → Y` commutes with the structure morphisms of `toOver
 theorem uliftMap_locallyRingedSpaceHom_comp_toOver_hom (f : X → Y) (hf : ContMDiff I J ω f) :
     LocallyRingedSpace.uliftMap.{u} (locallyRingedSpaceHom f hf) ≫ (toOver.{u} J Y).hom =
       (toOver.{u} I X).hom := by
-  have h : CategoryStruct.comp
-      (CommRingCat.ofHom (algebraMap ℂ ((holomorphicStructureSheaf J Y).presheaf.obj (op ⊤))))
-      (LocallyRingedSpace.Γ.map (locallyRingedSpaceHom f hf).op) =
-        CommRingCat.ofHom (algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))) := by
-    ext c
-    exact locallyRingedSpaceHom_c_app_top_algebraMap f hf c
-  -- Writing `CommRingCat.ofHom φ.ulift` as the image of `CommRingCat.ofHom φ` under
-  -- `CommRingCat.uliftFunctor` matches the form of the general lemma syntactically.
-  rw [toOver_hom, toOver_hom, ← CommRingCat.uliftFunctor_map_ofHom,
-    ← CommRingCat.uliftFunctor_map_ofHom]
-  exact LocallyRingedSpace.uliftMap_comp_toΓSpec_comp_locallyRingedSpaceMap _ _ _ h
+  rw [toOver_hom, toOver_hom]
+  -- `CommRingCat.ofHom φ.ulift` is the image of `CommRingCat.ofHom φ` under
+  -- `CommRingCat.uliftFunctor` (`CommRingCat.uliftFunctor_map_hom`).
+  exact LocallyRingedSpace.uliftMap_comp_toΓSpec_comp_locallyRingedSpaceMap
+    (locallyRingedSpaceHom f hf)
+    (CommRingCat.ofHom (algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))))
+    (CommRingCat.ofHom (algebraMap ℂ ((holomorphicStructureSheaf J Y).presheaf.obj (op ⊤))))
+    (by ext c; exact locallyRingedSpaceHom_c_app_top_algebraMap f hf c)
 
 end Map
 
@@ -416,21 +413,21 @@ variable (I X) in
 /-- The morphism attached to the identity map is the identity. -/
 @[simp]
 theorem ofManifoldMap_id : ofManifoldMap.{u} (id : X → X) (contMDiff_id (I := I)) = 𝟙 _ :=
-  ObjectProperty.hom_ext _ <| Over.OverMorphism.ext <| by
-    simp [holomorphicStructureSheaf.locallyRingedSpaceHom_id]
-    -- The underlying locally ringed space of `ofManifold I X` is the universe lift of the
-    -- holomorphic locally ringed space of `X` by definition (`ofManifold_obj`, `toOver_left`).
-    rfl
+  -- The underlying locally ringed space of `ofManifold I X` is the universe lift of the
+  -- holomorphic locally ringed space of `X` by definition (`ofManifold_obj`, `toOver_left`).
+  ObjectProperty.hom_ext _ <| Over.OverMorphism.ext <|
+    (congrArg LocallyRingedSpace.uliftMap.{u}
+      holomorphicStructureSheaf.locallyRingedSpaceHom_id).trans LocallyRingedSpace.uliftMap_id
 
 /-- The morphism attached to a composite of holomorphic maps is the composite of the morphisms. -/
 theorem ofManifoldMap_comp (f : X → Y) (hf : ContMDiff I J ω f) (g : Y → Z)
     (hg : ContMDiff J K ω g) :
     ofManifoldMap.{u} (g ∘ f) (hg.comp hf) = ofManifoldMap f hf ≫ ofManifoldMap g hg :=
-  ObjectProperty.hom_ext _ <| Over.OverMorphism.ext <| by
-    simp [holomorphicStructureSheaf.locallyRingedSpaceHom_comp f hf g hg]
-    -- The underlying locally ringed space of `ofManifold I X` is the universe lift of the
-    -- holomorphic locally ringed space of `X` by definition (`ofManifold_obj`, `toOver_left`).
-    rfl
+  -- As for `ofManifoldMap_id`, the underlying morphisms are universe lifts by definition.
+  ObjectProperty.hom_ext _ <| Over.OverMorphism.ext <|
+    (congrArg LocallyRingedSpace.uliftMap.{u}
+      (holomorphicStructureSheaf.locallyRingedSpaceHom_comp f hf g hg)).trans
+      (LocallyRingedSpace.uliftMap_comp _ _)
 
 /-- **Holomorphic open embeddings are open immersions.** If `f` is a holomorphic open embedding
 which has, near every point, a holomorphic local inverse, then the morphism of complex analytic
