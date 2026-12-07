@@ -709,28 +709,4 @@ theorem hasDerivAt_gradient_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic
 
 end Strip
 
-section Scaling
-
-/-- The Hamiltonian vector field of `ε H` is `ε X_H`, so a bound `a` on `‖dX_H‖` gives the bound
-`|ε| a` on `‖dX_{ε H}‖`. -/
-theorem norm_fderiv_hamiltonianVectorField_const_mul_le {a : ℝ}
-    (ha : ∀ x, ‖fderiv ℝ (ω.hamiltonianVectorField H) x‖ ≤ a) (ε : ℝ) (x : V) :
-    ‖fderiv ℝ (ω.hamiltonianVectorField fun y ↦ ε * H y) x‖ ≤ |ε| * a := by
-  rw [hamiltonianVectorField_const_mul', fderiv_const_smul_field, Pi.smul_apply, norm_smul,
-    Real.norm_eq_abs]
-  exact mul_le_mul_of_nonneg_left (ha x) (abs_nonneg ε)
-
-/-- The Hamiltonian vector field of `ε H` is `ε X_H`, so a bound `c` on `‖d²X_H‖` gives the bound
-`|ε| c` on `‖d²X_{ε H}‖`. -/
-theorem norm_fderiv_fderiv_hamiltonianVectorField_const_mul_le {c : ℝ}
-    (hc : ∀ x, ‖fderiv ℝ (fderiv ℝ (ω.hamiltonianVectorField H)) x‖ ≤ c) (ε : ℝ) (x : V) :
-    ‖fderiv ℝ (fderiv ℝ (ω.hamiltonianVectorField fun y ↦ ε * H y)) x‖ ≤ |ε| * c := by
-  rw [hamiltonianVectorField_const_mul', fderiv_const_smul_field, fderiv_const_smul_field,
-    Pi.smul_apply]
-  refine (ContinuousLinearMap.opNorm_smul_le ε _).trans ?_
-  rw [Real.norm_eq_abs]
-  exact mul_le_mul_of_nonneg_left (hc x) (abs_nonneg ε)
-
-end Scaling
-
 end TauCeti.SymplecticForm
