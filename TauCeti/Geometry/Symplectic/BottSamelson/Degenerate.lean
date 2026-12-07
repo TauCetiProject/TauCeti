@@ -44,10 +44,12 @@ The kernel of `dπ` is nonzero exactly on the exceptional locus `E = {P = P₀}`
   inclusion is an immersion, so is `π`.
 
 Therefore, for positive `b` and `c`, the form at `a = 0` is nondegenerate exactly off the
-exceptional locus (`TauCeti.BottSamelson.nondegenerate_bilinFormAt_varietyForm_zero_left_iff`), and
-for all weights it is not symplectic
-(`TauCeti.BottSamelson.not_isSymplectic_varietyForm_zero_left`): it degenerates exactly along the
-exceptional projective lines, which `π` and the moment map both collapse to points.
+exceptional locus (`TauCeti.BottSamelson.nondegenerate_bilinFormAt_varietyForm_zero_left_iff`): it
+degenerates exactly along the exceptional projective lines, which `π` and the moment map both
+collapse to points. For all weights `b` and `c` the form at `a = 0` is degenerate somewhere, for
+example at the torus-fixed point `([e₀], [e₂], [e₀])` of the exceptional locus
+(`TauCeti.BottSamelson.not_isNondegenerate_varietyForm_zero_left`), and hence it is not symplectic
+(`TauCeti.BottSamelson.not_isSymplectic_varietyForm_zero_left`).
 
 ## Main definitions
 
