@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 public import TauCeti.Analysis.Calculus.DifferentialForm.Wedge
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
 public import TauCeti.Topology.Algebra.Module.Alternating.Basic
+import TauCeti.Analysis.InnerProductSpace.Calculus
 
 /-!
 # Differential forms on diffeological spaces
@@ -19,7 +20,10 @@ A *differential `k`-form* on a diffeological space `X`, with values in a real no
 (`TauCeti.Diffeology.DifferentialForm X F k`), assigns to every plot `p : ℝⁿ → X` a smooth
 `k`-form `ω_p` on `ℝⁿ`, compatibly with smooth reparametrization: `ω_(p ∘ f) = f^* ω_p` for every
 smooth map `f : ℝᵐ → ℝⁿ`. The forms on plots are indexed by the plots only, so a form is
-determined by its values on plots (`TauCeti.Diffeology.DifferentialForm.ext`).
+determined by its values on plots (`TauCeti.Diffeology.DifferentialForm.ext`). The form on a plot at
+a point only depends on the germ of the plot there: if a plot agrees near `u` with another plot
+reparametrized by a map smooth near `u`, the two forms correspond at `u` under that map
+(`TauCeti.Diffeology.DifferentialForm.toFun_apply_eq_of_eqOn`).
 
 Forms of each degree form a real vector space. The exterior derivative acts plotwise,
 `(d ω)_p = d (ω_p)`, which is compatible with reparametrization because the flat exterior
@@ -45,6 +49,7 @@ the basis of transgression.
 ## Main declarations
 
 * `TauCeti.Diffeology.DifferentialForm`: differential forms on a diffeological space.
+* `TauCeti.Diffeology.DifferentialForm.toFun_apply_eq_of_eqOn`: locality of forms on plots.
 * `TauCeti.Diffeology.DifferentialForm.extDeriv`, `extDeriv_extDeriv`: the exterior derivative
   and `d ∘ d = 0`.
 * `TauCeti.Diffeology.DifferentialForm.pullback`: pullback along a smooth map, with
@@ -129,6 +134,38 @@ theorem ext {σ τ : DifferentialForm X F k}
   congr
   funext n p hp
   exact h p hp
+
+/-- **Locality of forms on plots.** If, on an open set `W` containing `u`, a plot `p` is a plot `q`
+reparametrized by a map `g` which is smooth on `W`, then at `u` the form on `p` is the pullback
+along `g` of the form on `q`. In particular, the form on a plot at a point only depends on the germ
+of the plot there. -/
+theorem toFun_apply_eq_of_eqOn (σ : DifferentialForm X F k) {n m : ℕ} {p : 𝔼ⁿ → X}
+    (hp : _root_.Diffeology.IsPlot p) {q : 𝔼ᵐ → X} (hq : _root_.Diffeology.IsPlot q)
+    {g : 𝔼ⁿ → 𝔼ᵐ} {W : Set 𝔼ⁿ} (hW : IsOpen W) (hg : ContDiffOn ℝ ∞ g W)
+    (hpq : EqOn p (q ∘ g) W) {u : 𝔼ⁿ} (hu : u ∈ W) :
+    σ.toFun p hp u = (σ.toFun q hq (g u)).compContinuousLinearMap (fderiv ℝ g u) := by
+  -- Reparametrize by a diffeomorphism `h` of `ℝⁿ` onto a ball about `u` inside `W`, on which
+  -- `p ∘ h = q ∘ (g ∘ h)` holds globally, and compare the two forms at `h 0 = u`.
+  obtain ⟨r, hr, hrW⟩ := Metric.isOpen_iff.mp hW u hu
+  set h : OpenPartialHomeomorph 𝔼ⁿ 𝔼ⁿ := OpenPartialHomeomorph.univBall u r
+  have hball (z : 𝔼ⁿ) : h z ∈ Metric.ball u r := by
+    rw [← OpenPartialHomeomorph.univBall_target u hr]
+    exact h.map_source (by simp [h, OpenPartialHomeomorph.univBall_source])
+  have hh : ContDiff ℝ ∞ h := OpenPartialHomeomorph.contDiff_univBall
+  have hgh : ContDiff ℝ ∞ (g ∘ h) := hg.comp_contDiff hh fun z ↦ hrW (hball z)
+  have h0 : h 0 = u := OpenPartialHomeomorph.univBall_apply_zero u r
+  have hgu : DifferentiableAt ℝ g u :=
+    (hg.contDiffAt (hW.mem_nhds hu)).differentiableAt (by simp)
+  have key := σ.toFun_comp p hp h hh 0
+  rw [σ.toFun_congr (_root_.Diffeology.isPlot_reparam hp hh)
+      (_root_.Diffeology.isPlot_reparam hq hgh) (funext fun z ↦ hpq (hrW (hball z))),
+    σ.toFun_comp q hq (g ∘ h) hgh 0, comp_apply, h0,
+    fderiv_comp 0 (h0 ▸ hgu) ((hh.differentiable (by simp)) 0), h0] at key
+  -- The derivative of `h` at `0` is `r • id`, so every family of vectors is in its image.
+  ext v
+  obtain ⟨w, rfl⟩ : ∃ w, ⇑(fderiv ℝ h 0) ∘ w = v := ⟨fun i ↦ r⁻¹ • v i, funext fun i ↦ by
+    simp [h, OpenPartialHomeomorph.fderiv_univBall_zero hr, hr.ne']⟩
+  simpa [Function.comp_def] using congrArg (fun a ↦ a w) key.symm
 
 /-! ### The vector space of forms -/
 
