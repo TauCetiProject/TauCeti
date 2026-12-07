@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Rank
-public import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
+public import TauCeti.LinearAlgebra.LinearMap.Range
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
 
 /-!
@@ -60,19 +60,17 @@ section Factorization
 variable [Fintype m] [Fintype n] [Fintype p] [Fintype q]
   [DecidableEq m] [DecidableEq n] [DecidableEq p] [DecidableEq q] [Ring R]
 
-/-- **Factorization through a generalized Schur complement.** If `A G₂ B = B` and
-`C G₁ A = C`, then `[[A, B], [C, D]]` is the product of `[[1, 0], [C G₁, 1]]`,
-`[[A, 0], [0, D - C G₂ B]]` and `[[1, G₂ B], [0, 1]]`. For a square invertible `A` and
-`G₁ = G₂ = ⅟A` this is Mathlib's `Matrix.fromBlocks_eq_of_invertible₁₁`. -/
-theorem fromBlocks_eq_mul_fromBlocks_zero_mul {A : Matrix m p R} {B : Matrix m q R}
-    {C : Matrix n p R} (D : Matrix n q R) {G₁ G₂ : Matrix p m R} (hB : A * G₂ * B = B)
-    (hC : C * G₁ * A = C) :
+/-- **Factorization through a generalized Schur complement.** If `A U = B` and `L A = C`, then
+`[[A, B], [C, D]]` is the product of `[[1, 0], [L, 1]]`, `[[A, 0], [0, D - C U]]` and
+`[[1, U], [0, 1]]`. For a square invertible `A`, `L = C ⅟A` and `U = ⅟A B` this is Mathlib's
+`Matrix.fromBlocks_eq_of_invertible₁₁`. -/
+theorem fromBlocks_eq_mul_fromBlocks_zero_mul (A : Matrix m p R) {B : Matrix m q R}
+    {C : Matrix n p R} (D : Matrix n q R) {L : Matrix n m R} {U : Matrix p q R}
+    (hU : A * U = B) (hL : L * A = C) :
     fromBlocks A B C D =
-      fromBlocks 1 0 (C * G₁) 1 * fromBlocks A 0 0 (D - C * G₂ * B) *
-        fromBlocks 1 (G₂ * B) 0 1 := by
-  simp only [fromBlocks_multiply, Matrix.one_mul, Matrix.zero_mul, Matrix.mul_zero,
-    Matrix.mul_one, add_zero, zero_add, hC]
-  rw [← Matrix.mul_assoc, hB, Matrix.mul_assoc C G₂ B, add_sub_cancel]
+      fromBlocks 1 0 L 1 * fromBlocks A 0 0 (D - C * U) * fromBlocks 1 U 0 1 := by
+  subst hU hL
+  simp [fromBlocks_multiply, Matrix.mul_assoc]
 
 end Factorization
 
@@ -80,42 +78,56 @@ section Rank
 
 variable {K : Type*} [Field K]
 
-/-- If `C G A = C` (for instance, `G` is a generalized inverse of `A` and the rows of `C` lie in
-the row space of `A`), then `[[A, 0], [C, D]]` has rank `rank A + rank D`. The row index `n` of
-`C` and `D` need not be finite. -/
-theorem rank_fromBlocks_zero₁₂_of_mul_mul_eq [Fintype m] [Fintype p] [Finite q]
-    {A : Matrix m p K} {C : Matrix n p K} (D : Matrix n q K) {G : Matrix p m K}
-    (hC : C * G * A = C) :
+/-- If `L A = C`, that is the rows of `C` are combinations of the rows of `A` with the
+coefficients `L`, then `[[A, 0], [C, D]]` has rank `rank A + rank D`. The column indices `p` and
+`q` and the row index `m` are finite; the row index `n` of `C` and `D` need not be finite. -/
+theorem rank_fromBlocks_zero₁₂_of_mul_eq [Fintype m] [Finite p] [Finite q] (A : Matrix m p K)
+    {C : Matrix n p K} (D : Matrix n q K) {L : Matrix n m K} (hL : L * A = C) :
     (fromBlocks A 0 C D).rank = A.rank + D.rank := by
+  have := Fintype.ofFinite p
   have := Fintype.ofFinite q
-  let E : (m ⊕ n → K) →ₗ[K] (m ⊕ n → K) :=
-    { toFun y := Sum.elim 0 ((C * G) *ᵥ (y ∘ Sum.inl))
-      map_add' y z := by ext (i | i) <;> simp [Pi.add_comp, mulVec_add]
-      map_smul' c y := by ext (i | i) <;> simp [Pi.smul_comp, mulVec_smul] }
+  subst hL
+  -- The row operation that adds `L` times the first block of rows to the second.
   let e : (m ⊕ n → K) ≃ₗ[K] (m ⊕ n → K) :=
-    LinearEquiv.ofLinearMap (E + LinearMap.id) (LinearMap.id - E)
-      (LinearMap.ext fun y => by ext (i | i) <;> simp [E, Function.comp_def])
-      (LinearMap.ext fun y => by ext (i | i) <;> simp [E, Function.comp_def])
-  have h : (fromBlocks A 0 C D).mulVecLin = e.toLinearMap ∘ₗ (fromBlocks A 0 0 D).mulVecLin := by
+    (LinearEquiv.sumArrowLequivProdArrow m n K K).trans
+      (((LinearEquiv.refl K (m → K)).skewProd (LinearEquiv.refl K (n → K)) L.mulVecLin).trans
+        (LinearEquiv.sumArrowLequivProdArrow m n K K).symm)
+  have h : (fromBlocks A 0 (L * A) D).mulVecLin ∘ₗ LinearMap.id =
+      e.toLinearMap ∘ₗ (fromBlocks A 0 0 D).mulVecLin := by
+    have hfst (y : m ⊕ n → K) : (LinearEquiv.sumArrowLequivProdArrow m n K K y).1 = y ∘ Sum.inl :=
+      funext fun a => LinearEquiv.sumArrowLequivProdArrow_apply_fst y a
     refine LinearMap.ext fun x => ?_
-    ext (i | i) <;> simp [e, E, fromBlocks_mulVec, Function.comp_def, mulVec_mulVec, hC]
-  rw [← finrank_range_mulVecLin, h, LinearMap.range_comp, LinearEquiv.finrank_map_eq,
+    ext (i | i) <;> simp [e, fromBlocks_mulVec, hfst, mulVec_mulVec, add_comm]
+  rw [← finrank_range_mulVecLin,
+    LinearMap.finrank_range_eq_of_comp_eq _ e Function.surjective_id h,
     finrank_range_mulVecLin, rank_fromBlocks_zero₁₂_zero₂₁]
+
+/-- **Guttman's rank formula for generalized Schur complements**, with the block equations.
+Over a field, if `A U = B` and `L A = C`, then the rank of `[[A, B], [C, D]]` is
+`rank A + rank (D - C U)`. The indices `m`, `p` and `q` are finite; `n` need not be finite. -/
+theorem rank_fromBlocks_eq_add_rank_sub_of_mul_eq [Fintype m] [Fintype p] [Finite q]
+    (A : Matrix m p K) {B : Matrix m q K} {C : Matrix n p K} {D : Matrix n q K}
+    {L : Matrix n m K} {U : Matrix p q K} (hU : A * U = B) (hL : L * A = C) :
+    (fromBlocks A B C D).rank = A.rank + (D - C * U).rank := by
+  classical
+  have := Fintype.ofFinite q
+  have h : fromBlocks A B C D = fromBlocks A 0 C (D - C * U) * fromBlocks 1 U 0 1 := by
+    subst hU
+    simp [fromBlocks_multiply]
+  rw [h, rank_mul_eq_left_of_isUnit_det _ _ (by simp [det_fromBlocks_zero₂₁]),
+    rank_fromBlocks_zero₁₂_of_mul_eq A _ hL]
 
 /-- **Guttman's rank formula for generalized Schur complements.** Over a field, if
 `A G B = B` and `C G A = C`, then the rank of `[[A, B], [C, D]]` is
-`rank A + rank (D - C G B)`. For a square invertible `A` and `G = A⁻¹` this is Guttman's
-formula for the Schur complement `D - C A⁻¹ B`. -/
+`rank A + rank (D - C G B)`. The indices `m`, `p` and `q` are finite; `n` need not be finite.
+For a square invertible `A` and `G = A⁻¹` this is Guttman's formula for the Schur complement
+`D - C A⁻¹ B`. -/
 theorem rank_fromBlocks_eq_add_rank_sub [Fintype m] [Fintype p] [Finite q]
-    {A : Matrix m p K} {B : Matrix m q K} {C : Matrix n p K} {D : Matrix n q K}
+    (A : Matrix m p K) {B : Matrix m q K} {C : Matrix n p K} {D : Matrix n q K}
     {G : Matrix p m K} (hB : A * G * B = B) (hC : C * G * A = C) :
     (fromBlocks A B C D).rank = A.rank + (D - C * G * B).rank := by
-  classical
-  have := Fintype.ofFinite q
-  have h : fromBlocks A B C D = fromBlocks A 0 C (D - C * G * B) * fromBlocks 1 (G * B) 0 1 := by
-    simp [fromBlocks_multiply, ← Matrix.mul_assoc, hB]
-  rw [h, rank_mul_eq_left_of_isUnit_det _ _ (by simp [det_fromBlocks_zero₂₁]),
-    rank_fromBlocks_zero₁₂_of_mul_mul_eq _ hC]
+  rw [Matrix.mul_assoc C G B]
+  exact rank_fromBlocks_eq_add_rank_sub_of_mul_eq A (by rw [← Matrix.mul_assoc, hB]) hC
 
 end Rank
 
@@ -123,36 +135,46 @@ section Inertia
 
 variable [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
-/-- If `A` is symmetric and `A G B = B`, then the quadratic form of `[[A, B], [Bᵀ, D]]` is
-isometric to the product of the quadratic forms of `A` and of `D - Bᵀ G B`. -/
-theorem equivalent_toQuadraticForm'_fromBlocks [CommRing R] {A : Matrix m m R}
-    {B : Matrix m n R} (D : Matrix n n R) {G : Matrix m m R} (hA : Aᵀ = A)
-    (hB : A * G * B = B) :
+/-- If `A` is symmetric and `A U = B`, then the quadratic form of `[[A, B], [Bᵀ, D]]` is
+isometric to the product of the quadratic forms of `A` and of `D - Bᵀ U`. -/
+theorem equivalent_toQuadraticForm'_fromBlocks [CommRing R] (A : Matrix m m R)
+    {B : Matrix m n R} (D : Matrix n n R) {U : Matrix m n R} (hA : Aᵀ = A) (hU : A * U = B) :
     (fromBlocks A B Bᵀ D).toQuadraticForm'.Equivalent
-      (A.toQuadraticForm'.prod (D - Bᵀ * G * B).toQuadraticForm') := by
-  have hC : Bᵀ * Gᵀ * A = Bᵀ := by
-    simpa [Matrix.transpose_mul, hA, Matrix.mul_assoc] using congrArg transpose hB
-  have hP : IsUnit (fromBlocks 1 0 (Bᵀ * Gᵀ) 1 : Matrix (m ⊕ n) (m ⊕ n) R).det := by
+      (A.toQuadraticForm'.prod (D - Bᵀ * U).toQuadraticForm') := by
+  have hL : Uᵀ * A = Bᵀ := by rw [← hU, Matrix.transpose_mul, hA]
+  have hP : IsUnit (fromBlocks 1 0 Uᵀ 1 : Matrix (m ⊕ n) (m ⊕ n) R).det := by
     simp [det_fromBlocks_zero₁₂]
-  have hPt : (fromBlocks 1 0 (Bᵀ * Gᵀ) 1 : Matrix (m ⊕ n) (m ⊕ n) R)ᵀ =
-      fromBlocks 1 (G * B) 0 1 := by
-    simp [fromBlocks_transpose, Matrix.transpose_mul]
-  rw [fromBlocks_eq_mul_fromBlocks_zero_mul D hB hC, ← hPt]
+  have hPt : (fromBlocks 1 0 Uᵀ 1 : Matrix (m ⊕ n) (m ⊕ n) R)ᵀ = fromBlocks 1 U 0 1 := by
+    simp [fromBlocks_transpose]
+  rw [fromBlocks_eq_mul_fromBlocks_zero_mul A D hU hL, ← hPt]
   exact ⟨(isometryEquivCongr hP _).trans (isometryEquivFromBlocks _ _)⟩
+
+/-- **Haynsworth's inertia formula**, with the block equation. Over a linearly ordered field, if
+`A` is symmetric and `A U = B`, then the positive and the negative index of the quadratic form
+of `[[A, B], [Bᵀ, D]]` are the sums of those of `A` and of `D - Bᵀ U`. -/
+theorem sigPos_sigNeg_fromBlocks_of_mul_eq {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] (A : Matrix m m K) {B : Matrix m n K} {D : Matrix n n K}
+    {U : Matrix m n K} (hA : Aᵀ = A) (hU : A * U = B) :
+    sigPos (fromBlocks A B Bᵀ D).toQuadraticForm' =
+        sigPos A.toQuadraticForm' + sigPos (D - Bᵀ * U).toQuadraticForm' ∧
+      sigNeg (fromBlocks A B Bᵀ D).toQuadraticForm' =
+        sigNeg A.toQuadraticForm' + sigNeg (D - Bᵀ * U).toQuadraticForm' := by
+  have h := equivalent_toQuadraticForm'_fromBlocks A D hA hU
+  rw [h.sigPos_eq, h.sigNeg_eq, QuadraticForm.sigPos_prod, QuadraticForm.sigNeg_prod]
+  exact ⟨rfl, rfl⟩
 
 /-- **Haynsworth's inertia formula for generalized Schur complements.** Over a linearly ordered
 field, if `A` is symmetric and `A G B = B`, then the positive and the negative index of the
 quadratic form of `[[A, B], [Bᵀ, D]]` are the sums of those of `A` and of `D - Bᵀ G B`. -/
 theorem sigPos_sigNeg_fromBlocks {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
-    {A : Matrix m m K} {B : Matrix m n K} {D : Matrix n n K} {G : Matrix m m K} (hA : Aᵀ = A)
+    (A : Matrix m m K) {B : Matrix m n K} {D : Matrix n n K} {G : Matrix m m K} (hA : Aᵀ = A)
     (hB : A * G * B = B) :
     sigPos (fromBlocks A B Bᵀ D).toQuadraticForm' =
         sigPos A.toQuadraticForm' + sigPos (D - Bᵀ * G * B).toQuadraticForm' ∧
       sigNeg (fromBlocks A B Bᵀ D).toQuadraticForm' =
         sigNeg A.toQuadraticForm' + sigNeg (D - Bᵀ * G * B).toQuadraticForm' := by
-  have h := equivalent_toQuadraticForm'_fromBlocks D hA hB
-  rw [h.sigPos_eq, h.sigNeg_eq, QuadraticForm.sigPos_prod, QuadraticForm.sigNeg_prod]
-  exact ⟨rfl, rfl⟩
+  rw [Matrix.mul_assoc Bᵀ G B]
+  exact sigPos_sigNeg_fromBlocks_of_mul_eq A hA (by rw [← Matrix.mul_assoc, hB])
 
 end Inertia
 
