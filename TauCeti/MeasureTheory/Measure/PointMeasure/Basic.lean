@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Order.Floor.Extended
 public import Mathlib.Topology.Instances.ENat
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
-public import TauCeti.MeasureTheory.Measure.LocallyFiniteMeasure
+public import TauCeti.MeasureTheory.Measure.LocallyFiniteMeasure.Basic
 
 /-!
 # Point measures and their counts
