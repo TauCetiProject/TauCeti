@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSe
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Transport
 public import TauCeti.AlgebraicTopology.Singular.Fibration.MooreReplacement
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Naturality
-public import TauCeti.Topology.PathSpace.Moore.Replacement.Equiv
 
 /-!
 # Brown's theorem on spectral sequences for a fibration

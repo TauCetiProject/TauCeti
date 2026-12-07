@@ -12,8 +12,9 @@ public import TauCeti.Topology.PathSpace.Moore.Replacement.Basic
 # Strict fibres and Moore-path fibres of Serre fibrations
 
 Every map `p : E → B` factors through its Moore-path replacement as the inclusion
-`E → E'` (`TauCeti.MooreReplacement.incl`), a homotopy equivalence over `B`, followed by the end
-point map `E' → B` (`TauCeti.MooreReplacement.endpoint`), a Hurewicz fibration. The inclusion is a
+`E → E'` (`TauCeti.MooreReplacement.incl`), a map over `B` and a homotopy equivalence, followed by
+the end point map `E' → B` (`TauCeti.MooreReplacement.endpoint`), a Hurewicz fibration and so a
+Serre fibration (`TauCeti.MooreReplacement.mem_serreFibrations_endpoint`). The inclusion is a
 fibre homotopy equivalence when `p` is a Hurewicz fibration
 (`TauCeti.MooreReplacement.fiberHomotopyEquiv`), but not in general. When `p` is a Serre fibration
 in `TopCat`, the factorization is still a commutative square of Serre fibrations over the identity
@@ -25,6 +26,8 @@ form of `TauCeti.TopCat.isWeakHomotopyEquivalence_ofFiber` for the mapping-path 
 
 ## Main results
 
+* `TauCeti.MooreReplacement.mem_serreFibrations_endpoint`: the end point map of the Moore-path
+  replacement is a Serre fibration.
 * `TauCeti.TopCat.isWeakHomotopyEquivalence_preimageMap_mooreReplacementIncl`: for a Serre
   fibration, the fibre is weakly equivalent to the fibre of its Moore-path replacement.
 
@@ -38,6 +41,17 @@ public section
 open CategoryTheory
 
 universe u
+
+namespace TauCeti.MooreReplacement
+
+/-- The end point map `E' → B` of the Moore-path replacement of any map `p : E → B` is a Serre
+fibration, since it is a Hurewicz fibration
+(`TauCeti.MooreReplacement.isHurewiczFibration_endpoint`). -/
+theorem mem_serreFibrations_endpoint {E B : Type u} [TopologicalSpace E] [TopologicalSpace B]
+    (p : C(E, B)) : TopCat.serreFibrations (_root_.TopCat.ofHom (endpoint p)) :=
+  (isHurewiczFibration_endpoint.{0} p).mem_serreFibrations
+
+end TauCeti.MooreReplacement
 
 namespace TauCeti.TopCat
 
@@ -58,12 +72,8 @@ theorem isWeakHomotopyEquivalence_preimageMap_mooreReplacementIncl (hp : serreFi
     _root_.TopCat.hom_ext (endpoint_comp_incl p.hom)
   let sq : CommSq (_root_.TopCat.ofHom (incl p.hom)) p (_root_.TopCat.ofHom (endpoint p.hom))
       (𝟙 B) := ⟨hf.trans (Category.comp_id p).symm⟩
-  have hincl : (homotopyEquiv p.hom).toFun = incl p.hom :=
-    ContinuousMap.ext fun x ↦ congrFun (coe_homotopyEquiv p.hom) x
   rw [← sq.fiberMap_eq_preimageMap hf b]
-  exact isWeakHomotopyEquivalence_fiberMap hp
-    (IsHurewiczFibration.mem_serreFibrations (p := _root_.TopCat.ofHom (endpoint p.hom))
-      (isHurewiczFibration_endpoint.{0} p.hom)) sq
-    (hincl ▸ (homotopyEquiv p.hom).isWeakHomotopyEquivalence) .id b
+  exact isWeakHomotopyEquivalence_fiberMap hp (mem_serreFibrations_endpoint p.hom) sq
+    (homotopyEquiv_toFun p.hom ▸ (homotopyEquiv p.hom).isWeakHomotopyEquivalence) .id b
 
 end TauCeti.TopCat

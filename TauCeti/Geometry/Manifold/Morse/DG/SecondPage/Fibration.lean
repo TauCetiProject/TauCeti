@@ -47,8 +47,8 @@ singular side the second page of the Serre spectral sequence of `p` is the singu
 `H_p(M; H_q(F))`, whose local system is identified with `TauCeti.fiberLocalSystem` by
 `TauCeti.TopCat.serreFiberLocalSystemIsoFiberLocalSystem`; in Tau Ceti this identification of the
 second page is made for the row `q = 0`
-(`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedHomology`). The comparison of Morse
-homology with local coefficients and singular homology with local coefficients, and of the two
+(`TauCeti.TopCat.serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology`). The comparison of
+Morse homology with local coefficients and singular homology with local coefficients, and of the two
 spectral sequences from their second pages on, is not made here.
 
 ## Main definitions
