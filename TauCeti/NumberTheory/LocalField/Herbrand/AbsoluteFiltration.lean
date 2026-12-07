@@ -404,6 +404,8 @@ theorem topologicalClosure_biSup_pos_localAbsoluteUpperRamificationGroup :
       exact restrictNormal_mem_lowerRamificationGroup_one M hσ
     obtain ⟨τ, hτ, hτσ⟩ := exists_mem_localAbsoluteUpperRamificationGroup_restrictNormal_eq
       M.toIntermediateField hσM
+    -- `AlgEquiv.restrictNormalHom M` is `AlgEquiv.restrictNormal · M` bundled as a monoid hom, and
+    -- `Field.absoluteGaloisGroup K` is `Gal(AlgebraicClosure K/K)`, so `hτσ` closes the goal.
     exact ⟨τ, le_iSup₂ (f := fun (v : RamificationIndexDomain) (_ : 0 < (v : ℝ)) ↦
       localAbsoluteUpperRamificationGroup K v) vM hvM hτ, hτσ⟩
 
