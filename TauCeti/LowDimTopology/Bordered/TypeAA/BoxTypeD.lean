@@ -68,9 +68,11 @@ condition on the idempotents of `A`
 (`TauCeti.TypeDStructure.typeAABoxMap`): the morphism of matrix bimodules of `f` twisted by `δ`
 (`TauCeti.UngradedAInfinityBimoduleHom.twistedLeftModuleHom`). It needs, besides the hypotheses for
 `M ⊠ N` and `M' ⊠ N`, that `N` is bounded or that the components of `f` vanish from some number of
-right inputs on. The identity induces the identity, and a homotopy `H` between `f` and `g`
-induces a homotopy between the induced morphisms (`TauCeti.TypeDStructure.typeAABoxModuleHomotopy`),
-with components `h_{i+1}(b₁, …, bᵢ, m ⊗ x) = ∑_k (h_{i,1,k} ⊗ 1)(b₁, …, bᵢ, m ⊗ δ^k (x))`
+right inputs on. The identity induces the identity, a composite `g ∘ f` induces the composite of
+the induced morphisms (`TauCeti.TypeDStructure.typeAABoxModuleHom_comp`), and a homotopy `H`
+between `f` and `g` induces a homotopy between the induced morphisms
+(`TauCeti.TypeDStructure.typeAABoxModuleHomotopy`), with components
+`h_{i+1}(b₁, …, bᵢ, m ⊗ x) = ∑_k (h_{i,1,k} ⊗ 1)(b₁, …, bᵢ, m ⊗ δ^k (x))`
 (`TauCeti.TypeDStructure.typeAABoxHomotopyMap`).
 
 ## Main definitions
@@ -104,6 +106,9 @@ with components `h_{i+1}(b₁, …, bᵢ, m ⊗ x) = ∑_k (h_{i,1,k} ⊗ 1)(b�
 * `TauCeti.TypeDStructure.isStrictlyUnital_typeAABoxModule` and
   `TauCeti.TypeDStructure.isStrictlyUnital_typeAABoxTensorModule`: `M ⊠ N` and `M ⊗_I N` are
   strictly unital for the units of `B`.
+* `TauCeti.TypeDStructure.typeAABoxMap_comp` and
+  `TauCeti.TypeDStructure.typeAABoxModuleHom_comp`: the morphism induced by a composite of type `AA`
+  bimodule morphisms is the composite of the induced morphisms.
 * `TauCeti.TypeDStructure.typeAABoxMap_apply_eq_sum`,
   `TauCeti.TypeDStructure.typeAABoxMap_apply_eq_sum_of_map_eq_zero` and
   `TauCeti.TypeDStructure.typeAABoxMap_apply_eq_sum_of_iteratedCoeff_eq_zero`: the components of the
@@ -471,6 +476,57 @@ theorem typeAABoxModuleHom_id [CharP R 2] (N : TypeDStructure dA ι X)
       UngradedAInfinityRightModuleHom.id_map_zero]
   · simp only [UngradedAInfinityBimoduleHom.twistedLeftMap_id_add_one,
       UngradedAInfinityRightModuleHom.id_map_add_one, zero_apply, LinearMap.zero_apply]
+
+section Comp
+
+variable {M'' : Type*} [AddCommGroup M''] [Module R M'']
+  {Mm'' : UngradedAInfinityBimodule dB dA M''}
+
+/-- **The components induced by a composite.** Over a ring of characteristic two, let `f` and `g`
+be morphisms of type `AA` bimodules from `M` to `M'` and from `M'` to `M''`, and suppose that `N`
+is bounded or that, for each number of left inputs, the components of `f` and of `g` vanish from
+some number of right inputs on. Then the components of the morphism `M ⊠ N → M'' ⊠ N` induced by
+`g ∘ f` are the composites
+`(g ∘ f)_{i+1}(b, φ) = ∑_p g_{p+1}(b₁, …, b_p, f_{i-p+1}(b_{p+1}, …, bᵢ, φ))` of the components
+induced by `g` and by `f`. -/
+theorem typeAABoxMap_comp [CharP R 2] (N : TypeDStructure dA ι X)
+    (g : UngradedAInfinityBimoduleHom Mm' Mm'') (f : UngradedAInfinityBimoduleHom Mm Mm')
+    (hf : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → f.map i n = 0)
+    (hg : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → g.map i n = 0) (i : ℕ) (b : Fin i → B)
+    (φ : X → M) :
+    N.typeAABoxMap (g.comp f) i b φ =
+      ∑ p : Fin (i + 1), N.typeAABoxMap g p (fun l => b ⟨l, by omega⟩)
+        (N.typeAABoxMap f (i - p) (fun l => b ⟨p + l, by omega⟩) φ) := by
+  rw [typeAABoxMap_def, UngradedAInfinityBimoduleHom.matrix_comp]
+  exact UngradedAInfinityBimoduleHom.twistedLeftMap_comp (g.matrix X) (f.matrix X)
+    (U := {N.coeff, N.coeff.map dA}) (Or.inl rfl)
+    (N.exists_ungradedMatrixAct_eq_zero f.map _ (f.matrix_map X) hf)
+    (N.exists_ungradedMatrixAct_eq_zero g.map _ (g.matrix_map X) hg) i b φ
+
+/-- **The box tensor product with `N` preserves composition.** Over a ring of characteristic two,
+under the hypotheses of `TauCeti.TypeDStructure.typeAABoxModuleHom` for morphisms `f` from `M` to
+`M'` and `g` from `M'` to `M''` of type `AA` bimodules and for their composite, the morphism
+`M ⊠ N → M'' ⊠ N` of `A∞` modules over `Bᵐᵒᵖ` induced by `g ∘ f` is the composite of those induced
+by `g` and by `f`. With `TauCeti.TypeDStructure.typeAABoxModuleHom_id`, the box tensor product with
+`N` is a functor in the type `AA` bimodule. -/
+theorem typeAABoxModuleHom_comp [CharP R 2] (N : TypeDStructure dA ι X)
+    (g : UngradedAInfinityBimoduleHom Mm' Mm'') (f : UngradedAInfinityBimoduleHom Mm Mm')
+    (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
+    (h' : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm'.act i n = 0)
+    (h'' : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm''.act i n = 0)
+    (hf : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → f.map i n = 0)
+    (hg : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → g.map i n = 0)
+    (hgf : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → (g.comp f).map i n = 0) :
+    N.typeAABoxModuleHom (g.comp f) h h'' hgf =
+      (N.typeAABoxModuleHom g h' h'' hg).comp (N.typeAABoxModuleHom f h h' hf) := by
+  refine UngradedAInfinityRightModuleHom.ext (funext fun n => MultilinearMap.ext fun c =>
+    LinearMap.ext fun φ => ?_)
+  rw [typeAABoxModuleHom_map, UngradedAInfinityRightModuleHom.comp_map_apply,
+    sum_comp_op (N.typeAABoxMap g) _ (N.typeAABoxModuleHom_map g h' h'' hg) (N.typeAABoxMap f) _
+      (N.typeAABoxModuleHom_map f h h' hf)]
+  exact typeAABoxMap_comp N g f hf hg n _ φ
+
+end Comp
 
 /-- The components of the homotopy of box tensor products induced by a homotopy `H` of morphisms
 of type `AA` bimodules, on all row vectors `φ : X → M`:

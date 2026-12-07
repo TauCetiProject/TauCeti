@@ -113,10 +113,13 @@ for the bimodules themselves. Over DG algebras in characteristic two, morphisms 
 ## Main results
 
 * `TauCeti.UngradedAInfinityBimoduleHom.comp_map_apply`: the components of a composite.
+* `TauCeti.UngradedAInfinityBimoduleHom.comp_map_eq_zero`: a composite of morphisms vanishing from
+  some number of right inputs on vanishes from the sum of these numbers on.
 * `TauCeti.UngradedAInfinityBimoduleHom.comp_id`, `TauCeti.UngradedAInfinityBimoduleHom.id_comp`
   and `TauCeti.UngradedAInfinityBimoduleHom.comp_assoc`: composition is unital and associative.
-* `TauCeti.UngradedAInfinityBimoduleHom.toRightModuleHom_comp`: forgetting the left action
-  preserves composition.
+* `TauCeti.UngradedAInfinityBimoduleHom.toRightModuleHom_comp` and
+  `TauCeti.UngradedAInfinityBimoduleHom.matrix_comp`: forgetting the left action and passing to
+  matrix bimodules preserve composition.
 * `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.compRight_map_apply`,
   `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.compLeft_map_apply`: the components of composites
   of homotopies with morphisms.
@@ -987,6 +990,19 @@ theorem comp_map_zero_zero [CharP R 2] (b : Fin 0 → B) (a : Fin 0 → A) (m : 
   -- The empty tuples of inputs are identified by `congr!` as elements of subsingletons.
   congr!
 
+/-- If, for at most `i` left inputs, the components of `f` vanish from `K` right inputs on and those
+of `g` from `K'` right inputs on, the components of the composite with `i` left inputs vanish from
+`K + K'` right inputs on. -/
+theorem comp_map_eq_zero [CharP R 2] {i K K' : ℕ} (hf : ∀ p ≤ i, ∀ n, K ≤ n → f.map p n = 0)
+    (hg : ∀ p ≤ i, ∀ n, K' ≤ n → g.map p n = 0) {n : ℕ} (hn : K + K' ≤ n) :
+    (g.comp f).map i n = 0 := by
+  refine MultilinearMap.ext fun b => MultilinearMap.ext fun a => LinearMap.ext fun m => ?_
+  rw [comp_map_apply, ungradedBimoduleComp_def, zero_apply, zero_apply, LinearMap.zero_apply]
+  refine sum_eq_zero fun p _ => sum_eq_zero fun q _ => ?_
+  by_cases hq : K ≤ (q : ℕ)
+  · rw [hf _ (by omega) q hq, zero_apply, zero_apply, LinearMap.zero_apply, map_zero]
+  · rw [hg p (by omega) (n - q) (by omega), zero_apply, zero_apply, LinearMap.zero_apply]
+
 /-- The composite with the identity on the source is the morphism itself. -/
 @[simp]
 theorem comp_id [CharP R 2] : f.comp (id Mm) = f := by
@@ -1050,6 +1066,17 @@ theorem toRightModuleHom_comp [CharP R 2] :
   rw [toRightModuleHom_map, comp_map_apply, ungradedBimoduleComp_zero_left,
     UngradedAInfinityRightModuleHom.comp_map_apply]
   simp only [toRightModuleHom_map]
+
+/-- The morphism of matrix bimodules of a composite is the composite of the morphisms of matrix
+bimodules: along each path, the composite terms of `g` after `f` are those of their path sums. -/
+@[simp]
+theorem matrix_comp [CharP R 2] (X : Type*) [Fintype X] [DecidableEq X] :
+    (g.comp f).matrix X = (g.matrix X).comp (f.matrix X) := by
+  refine UngradedAInfinityBimoduleHom.ext (funext fun i => funext fun j => MultilinearMap.ext
+    fun b => MultilinearMap.ext fun G => LinearMap.ext fun φ => funext fun z => ?_)
+  rw [matrix_map_apply, comp_map_apply]
+  refine Eq.trans ?_ (ungradedBimoduleComp_ungradedMatrixAct X g.map f.map i j b G φ z).symm
+  simp only [comp_map_apply]
 
 end Comp
 

@@ -48,8 +48,10 @@ vectors `X → M` (`TauCeti.UngradedAInfinityBimodule.matrix`).
 the relations of `f` with right inputs `β, …, β` are the relations of a morphism of left modules
 between the twisted bimodules (`TauCeti.UngradedAInfinityBimoduleHom.twistedLeftMap_stasheff`), so
 `f^β` is a morphism of the twisted modules over `Bᵐᵒᵖ`
-(`TauCeti.UngradedAInfinityBimoduleHom.twistedLeftModuleHom`), and the identity twists to the
-identity. A homotopy `H` between `f` and `g` twists to a homotopy between `f^β` and `g^β`
+(`TauCeti.UngradedAInfinityBimoduleHom.twistedLeftModuleHom`), the identity twists to the
+identity, and a composite twists to the composite of the twisted morphisms
+(`TauCeti.UngradedAInfinityBimoduleHom.twistedLeftModuleHom_comp`). A homotopy `H` between `f`
+and `g` twists to a homotopy between `f^β` and `g^β`
 (`TauCeti.UngradedAInfinityBimoduleHom.Homotopy.twistedLeftModuleHomotopy`). Each needs the
 boundedness hypothesis for `f`, `g` and `H` as well as for the bimodules. The composite terms,
 the terms in the left inputs and the terms in the right inputs of these sums are computed once,
@@ -84,6 +86,9 @@ alike.
   homotopies satisfy the relations of morphisms and homotopies of left modules.
 * `TauCeti.UngradedAInfinityBimoduleHom.twistedLeftModuleHom_id`: the identity twists to the
   identity.
+* `TauCeti.UngradedAInfinityBimoduleHom.twistedLeftMap_comp` and
+  `TauCeti.UngradedAInfinityBimoduleHom.twistedLeftModuleHom_comp`: twisting commutes with
+  composition.
 * `TauCeti.UngradedAInfinityBimodule.IsStrictlyUnital.twistedLeftAct_eq_zero`: for a strictly
   unital bimodule, the twisted operations with at least two left inputs vanish on a left unit.
 * `TauCeti.UngradedAInfinityBimodule.IsStrictlyUnital.act_zero_one_matrix_twistedLeftAct_apply`:
@@ -629,6 +634,82 @@ theorem twistedLeftModuleHom_id [CharP R 2] (hβ : dA β + β * β = 0) {U : Set
       UngradedAInfinityRightModuleHom.id_map_zero]
   · simp only [twistedLeftModuleHom_map, twistedLeftMap_id_add_one,
       UngradedAInfinityRightModuleHom.id_map_add_one, zero_apply, LinearMap.zero_apply]
+
+section Comp
+
+variable {M'' : Type*} [AddCommGroup M''] [Module R M'']
+  {Mm'' : UngradedAInfinityBimodule dB dA M''}
+
+/-- **Twisting commutes with composition.** Over a ring of characteristic two, let `f` and `g` be
+morphisms of bimodules from `M` to `M'` and from `M'` to `M''`, whose components vanish for all
+large numbers of right inputs, for each number of left inputs, on every tuple of elements of a set
+`U` containing `β`. Then the twisted components of the composite are the composites of the twisted
+components,
+`(g ∘ f)^β_{i+1}(b, m) = ∑_p g^β_{p+1}(b₁, …, b_p, f^β_{i-p+1}(b_{p+1}, …, bᵢ, m))`: splitting the
+right inputs `β, …, β` of `g ∘ f` between `f` and `g` sums over the numbers of right inputs of each
+separately. No Maurer–Cartan condition on `β` is needed. -/
+theorem twistedLeftMap_comp [CharP R 2] (g : UngradedAInfinityBimoduleHom Mm' Mm'')
+    (f : UngradedAInfinityBimoduleHom Mm Mm') {U : Set A} (hβU : β ∈ U)
+    (hUf : ∀ i, ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (u : Fin n → A), (∀ l, u l ∈ U) →
+      f.map i n b u = 0)
+    (hUg : ∀ i, ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (u : Fin n → A), (∀ l, u l ∈ U) →
+      g.map i n b u = 0)
+    (i : ℕ) (b : Fin i → B) (m : M) :
+    (g.comp f).twistedLeftMap β i b m =
+      ∑ p : Fin (i + 1), g.twistedLeftMap β p (fun l => b ⟨l, by omega⟩)
+        (f.twistedLeftMap β (i - p) (fun l => b ⟨p + l, by omega⟩) m) := by
+  -- One bound `K` serves `f` and `g` for all numbers of left inputs up to `i`.
+  obtain ⟨Kf, hKf⟩ := exists_forall_le_eq_zero f.map hUf i
+  obtain ⟨Kg, hKg⟩ := exists_forall_le_eq_zero g.map hUg i
+  have hf (p : ℕ) (hp : p ≤ i) (n : ℕ) (hn : max Kf Kg ≤ n) (b' : Fin p → B) :
+      f.map p n b' (fun _ => β) = 0 :=
+    hKf p hp n (le_of_max_le_left hn) b' _ fun _ => hβU
+  have hg (p : ℕ) (hp : p ≤ i) (n : ℕ) (hn : max Kf Kg ≤ n) (b' : Fin p → B) :
+      g.map p n b' (fun _ => β) = 0 :=
+    hKg p hp n (le_of_max_le_right hn) b' _ fun _ => hβU
+  -- The composite vanishes from `2 K + 1` right inputs on: one of `f` and `g` gets `K` of them.
+  have hgf (n : ℕ) (hn : 2 * max Kf Kg + 1 ≤ n) (b' : Fin i → B) :
+      (g.comp f).map i n b' (fun _ => β) = 0 := by
+    refine LinearMap.ext fun m' => ?_
+    rw [comp_map_apply, ungradedBimoduleComp_def, LinearMap.zero_apply]
+    refine sum_eq_zero fun p _ => sum_eq_zero fun q _ => ?_
+    by_cases hq : max Kf Kg ≤ (q : ℕ)
+    · rw [hf _ (by omega) q hq, LinearMap.zero_apply, map_zero]
+    · rw [hg p (by omega) (n - q) (by omega), LinearMap.zero_apply]
+  rw [(g.comp f).twistedLeftMap_apply_eq_sum β hgf]
+  simp only [comp_map_apply]
+  exact sum_ungradedBimoduleComp_const g.map f.map (g.twistedLeftMap β) (f.twistedLeftMap β) hg hf
+    (fun p hp => g.twistedLeftMap_eq_sum β fun n hn b' => hg p hp n hn b')
+    (fun p hp => f.twistedLeftMap_eq_sum β fun n hn b' => hf p hp n hn b') b m
+
+/-- **The morphism of twisted modules of a composite is the composite.** Under the hypotheses of
+`TauCeti.UngradedAInfinityBimoduleHom.twistedLeftModuleHom` for `f`, `g` and `g ∘ f`, the morphism
+of twisted modules over `Bᵐᵒᵖ` of `g ∘ f` is the composite of those of `g` and `f`. -/
+theorem twistedLeftModuleHom_comp [CharP R 2] (g : UngradedAInfinityBimoduleHom Mm' Mm'')
+    (f : UngradedAInfinityBimoduleHom Mm Mm') (hβ : dA β + β * β = 0) {U : Set A} (hβU : β ∈ U)
+    (hdβU : dA β ∈ U)
+    (hU : ∀ i, ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (u : Fin n → A), (∀ l, u l ∈ U) →
+      Mm.act i n b u = 0)
+    (hU' : ∀ i, ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (u : Fin n → A), (∀ l, u l ∈ U) →
+      Mm'.act i n b u = 0)
+    (hU'' : ∀ i, ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (u : Fin n → A), (∀ l, u l ∈ U) →
+      Mm''.act i n b u = 0)
+    (hUf : ∀ i, ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (u : Fin n → A), (∀ l, u l ∈ U) →
+      f.map i n b u = 0)
+    (hUg : ∀ i, ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (u : Fin n → A), (∀ l, u l ∈ U) →
+      g.map i n b u = 0)
+    (hUgf : ∀ i, ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (u : Fin n → A), (∀ l, u l ∈ U) →
+      (g.comp f).map i n b u = 0) :
+    (g.comp f).twistedLeftModuleHom β hβ hβU hdβU hU hU'' hUgf =
+      (g.twistedLeftModuleHom β hβ hβU hdβU hU' hU'' hUg).comp
+        (f.twistedLeftModuleHom β hβ hβU hdβU hU hU' hUf) := by
+  ext n c m
+  rw [twistedLeftModuleHom_map, UngradedAInfinityRightModuleHom.comp_map_apply,
+    sum_comp_op (g.twistedLeftMap β) _ (g.twistedLeftModuleHom_map hβ hβU hdβU hU' hU'' hUg)
+      (f.twistedLeftMap β) _ (f.twistedLeftModuleHom_map hβ hβU hdβU hU hU' hUf)]
+  exact twistedLeftMap_comp g f hβU hUf hUg n _ m
+
+end Comp
 
 namespace Homotopy
 
