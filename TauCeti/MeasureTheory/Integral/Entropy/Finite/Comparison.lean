@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.Entropy.Finite.Basic
 
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
+import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -37,8 +38,11 @@ theorem entropy_le_integral_mul_log_tangent_gap (μ : Measure S) [IsProbabilityM
     {g : S → ℝ} (hg : 0 ≤ ∫ x, g x ∂μ) {t : ℝ} (ht : 0 < t) :
     μ.entropy g ≤ ∫ x, g x * Real.log (g x) - (Real.log t + 1) * g x + t ∂μ := by
   have h := Real.mul_log_sub_mul_log_ge ht hg
-  rw [entropy_def, integral_add (Integrable.of_finite.sub Integrable.of_finite)
-    (integrable_const t), integral_sub Integrable.of_finite Integrable.of_finite,
+  rw [entropy_def, integral_add
+    (f := fun x => g x * Real.log (g x) - (Real.log t + 1) * g x)
+    (g := fun _ => t) Integrable.of_finite Integrable.of_finite,
+    integral_sub (f := fun x => g x * Real.log (g x))
+      (g := fun x => (Real.log t + 1) * g x) Integrable.of_finite Integrable.of_finite,
     integral_const_mul, integral_const]
   simp only [probReal_univ, one_smul]
   nlinarith
@@ -50,7 +54,7 @@ theorem entropy_le_iSup_measureReal_div_mul_entropy (μ ν : Measure S)
     [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (hν : ∀ x, ν {x} ≠ 0)
     {g : S → ℝ} (hg : ∀ x, 0 ≤ g x) :
     μ.entropy g ≤ (⨆ x, μ.real {x} / ν.real {x}) * ν.entropy g := by
-  letI := Fintype.ofFinite S
+  let := Fintype.ofFinite S
   let M := ⨆ x, μ.real {x} / ν.real {x}
   let m := ∫ x, g x ∂ν
   have hνpos (x : S) : 0 < ν.real {x} :=
@@ -66,7 +70,7 @@ theorem entropy_le_iSup_measureReal_div_mul_entropy (μ ν : Measure S)
         (fun z _ => mul_nonneg measureReal_nonneg (hg z))).mp hsum x (Finset.mem_univ x)
       exact (mul_eq_zero.mp hx).resolve_left (hνpos x).ne'
     have hfun : g = fun _ => 0 := funext hgzero
-    simp only [hfun, entropy_zero, mul_zero]
+    simpa only [hfun, entropy_zero, mul_zero] using (le_refl (0 : ℝ))
   · have hmpos : 0 < m := (integral_nonneg hg).lt_of_ne' hm
     have hgap (x : S) : 0 ≤ g x * Real.log (g x) - (Real.log m + 1) * g x + m := by
       have h := Real.mul_log_sub_mul_log_ge hmpos (hg x)
@@ -79,8 +83,11 @@ theorem entropy_le_iSup_measureReal_div_mul_entropy (μ ν : Measure S)
         simpa only [mul_assoc] using mul_le_mul_of_nonneg_right (hmass x) (hgap x)
     have heq : (∫ x, g x * Real.log (g x) - (Real.log m + 1) * g x + m ∂ν) =
         ν.entropy g := by
-      rw [entropy_def, integral_add (Integrable.of_finite.sub Integrable.of_finite)
-        (integrable_const m), integral_sub Integrable.of_finite Integrable.of_finite,
+      rw [entropy_def, integral_add
+        (f := fun x => g x * Real.log (g x) - (Real.log m + 1) * g x)
+        (g := fun _ => m) Integrable.of_finite Integrable.of_finite,
+        integral_sub (f := fun x => g x * Real.log (g x))
+          (g := fun x => (Real.log m + 1) * g x) Integrable.of_finite Integrable.of_finite,
         integral_const_mul, integral_const]
       simp only [probReal_univ, one_smul]
       dsimp only [m]
