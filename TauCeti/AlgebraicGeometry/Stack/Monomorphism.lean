@@ -25,8 +25,9 @@ recognised on fibre categories, where for instance the morphism `h_T ⟶ BG` att
 nontrivial group `G` visibly fails to be one, while statements about monomorphisms of algebraic
 spaces apply to their base changes.
 
-Monomorphisms contain the fiberwise equivalences and are stable under base change, and a morphism
-of schemes is a monomorphism of represented stacks exactly when it is a monomorphism of schemes.
+Monomorphisms contain the fiberwise equivalences, are stable under base change and are injective on
+point sets, and a morphism of schemes is a monomorphism of represented stacks exactly when it is a
+monomorphism of schemes.
 
 ## Main declarations
 
@@ -39,6 +40,8 @@ of schemes is a monomorphism of represented stacks exactly when it is a monomorp
   fiberwise equivalence.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.twoFiberProduct.isMonomorphism_fst`: monomorphisms
   are stable under base change.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.IsMonomorphism.pointSetMap_injective`: a
+  monomorphism is injective on point sets.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.isMonomorphism_ofSheafMap_yoneda_map_iff`: a
   morphism of schemes induces a monomorphism of represented stacks exactly when it is a
   monomorphism.
@@ -46,6 +49,7 @@ of schemes is a monomorphism of represented stacks exactly when it is a monomorp
 ## References
 
 * [Stacks Project, Lemma 100.8.4](https://stacks.math.columbia.edu/tag/04ZZ)
+* [Stacks Project, Lemma 100.8.5](https://stacks.math.columbia.edu/tag/0500)
 -/
 
 public section
@@ -111,6 +115,11 @@ lemma IsMonomorphism.isRepresentableBySpaces {f : Hom X Y} (hf : f.IsMonomorphis
 lemma IsMonomorphism.isFiberwiseFullyFaithful {f : Hom X Y} (hf : f.IsMonomorphism) :
     f.IsFiberwiseFullyFaithful :=
   ((isMonomorphism_iff f).1 hf).2
+
+/-- A monomorphism of stacks in groupoids is injective on point sets (Stacks, Lemma 100.8.5). -/
+theorem IsMonomorphism.pointSetMap_injective {f : Hom X Y} (hf : f.IsMonomorphism) :
+    Function.Injective (SchPseudofunctor.pointSetMap f) :=
+  hf.isFiberwiseFullyFaithful.pointSetMap_injective
 
 /-- A morphism of stacks in groupoids is a monomorphism exactly when it is representable by
 algebraic spaces and its relative diagonal `X ⟶ X ×_Y X` is a fiberwise equivalence (Stacks,

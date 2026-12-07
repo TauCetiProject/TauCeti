@@ -40,6 +40,9 @@ set it represents, so every set is denoted by a name.
 * `TauCeti.Forcing.BName.eqVal_toBName_eq_top_iff`,
   `TauCeti.Forcing.BName.memVal_toBName_eq_top_iff`: over a nontrivial frame, canonical names
   reflect equivalence and membership.
+* `TauCeti.Forcing.BName.eqVal_toBName_eq_or_disjoint`: the Boolean equalities of a name with the
+  canonical names of two pre-sets are equal or disjoint, according to whether the pre-sets are
+  equivalent.
 * `TauCeti.Forcing.BName.val`: the valuation of a name at a set of truth values.
 * `PSet.toBName_val_equiv`: the valuation of `x.toBName` at a set containing `⊤` is equivalent
   to `x`.
@@ -204,6 +207,32 @@ theorem memVal_toBName_eq_bot_iff [Nontrivial B] :
     memVal (x.toBName : BName.{v, w} B) y.toBName = ⊥ ↔ x ∉ y := by
   refine ⟨fun h hxy ↦ top_ne_bot ((memVal_toBName_of_mem hxy).symm.trans h),
     memVal_toBName_of_notMem⟩
+
+/-- Equivalent pre-sets give the same Boolean equality with a name `τ`. -/
+theorem eqVal_toBName_eq_of_equiv (τ : BName.{v, w} B) (h : x.Equiv y) :
+    eqVal τ x.toBName = eqVal τ y.toBName :=
+  eqVal_eq_of_eqVal_eq_top (eqVal_self τ) (eqVal_toBName_of_equiv h)
+
+/-- Inequivalent pre-sets give disjoint Boolean equalities with a name `τ`: `τ` cannot equal both
+canonical names at once. -/
+theorem disjoint_eqVal_toBName_of_not_equiv (τ : BName.{v, w} B) (h : ¬x.Equiv y) :
+    Disjoint (eqVal τ x.toBName) (eqVal τ y.toBName) := by
+  rw [disjoint_iff_inf_le, eqVal_comm τ]
+  exact (eqVal_trans _ τ _).trans (eqVal_toBName_of_not_equiv h).le
+
+/-- The Boolean equalities of a name `τ` with the canonical names of two pre-sets are equal or
+disjoint. -/
+theorem eqVal_toBName_eq_or_disjoint (τ : BName.{v, w} B) (x y : PSet.{w}) :
+    eqVal τ x.toBName = eqVal τ y.toBName ∨ Disjoint (eqVal τ x.toBName) (eqVal τ y.toBName) :=
+  (em (x.Equiv y)).imp (eqVal_toBName_eq_of_equiv τ) (disjoint_eqVal_toBName_of_not_equiv τ)
+
+/-- Membership of a name `τ` in canonical names is monotone in the pre-set. -/
+theorem memVal_toBName_mono (τ : BName.{v, w} B) (h : x ⊆ y) :
+    memVal τ x.toBName ≤ memVal τ y.toBName := by
+  rw [memVal_toBName_eq_iSup, memVal_toBName_eq_iSup]
+  refine iSup_le fun a ↦ ?_
+  obtain ⟨a', ha'⟩ := h a
+  exact le_iSup_of_le a' (eqVal_toBName_eq_of_equiv τ ha').le
 
 end Frame
 

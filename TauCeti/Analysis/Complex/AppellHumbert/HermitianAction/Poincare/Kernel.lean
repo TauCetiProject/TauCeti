@@ -19,8 +19,11 @@ It satisfies the left translation law
 `K (x + l, y) = χ (l)⁻¹ exp (-(B (l, x) + B (l, l) / 2)) K (x, y)` for `l ∈ L`
 (`TauCeti.IsHermitianAction.poincareKernel_add_left`), and when `V` is finite-dimensional and `L`
 is discrete its defining series converges to `K (x, y)`
-(`TauCeti.IsHermitianAction.hasSum_poincareKernel`). When `R` is commutative, the left translation
-law and `TauCeti.AppellHumbertData.poincareSeries_add` cancel on the two sides, so
+(`TauCeti.IsHermitianAction.hasSum_poincareKernel`). On the diagonal it is the Fourier series
+`K (x, x) = ∑ l, χ (l)⁻¹ exp (-B (l, l) / 2) exp (2πi E (l, x))`
+(`TauCeti.IsHermitianAction.poincareKernel_self_eq_tsum`).
+When `R` is commutative, the left translation law and
+`TauCeti.AppellHumbertData.poincareSeries_add` cancel on the two sides, so
 `x ↦ K (F (star a) x, F a x)` is `L`-periodic (`TauCeti.IsHermitianAction.poincareKernel_map_add`).
 
 When `R` is commutative and `c ∈ R` with `κ = c - star c`, the quadratic Gauss factor
@@ -115,6 +118,22 @@ theorem hasSum_poincareKernel [FiniteDimensional ℂ V] [DiscreteTopology L] (x 
   rw [poincareKernel_eq_tsum]
   have h1 := (h.isPositive.summable_factor_inv_mul_exp (B x) y).mul_left (exp (-B x x))
   exact (h1.congr (h.poincareKernel_term_eq x y)).hasSum
+
+/-- On the diagonal the Poincaré kernel is a Fourier series on `V ⧸ L`:
+`K (x, x) = ∑' l, χ (l)⁻¹ exp (-B (l, l) / 2) exp (2πi E (l, x))`. -/
+theorem poincareKernel_self_eq_tsum (x : V) :
+    h.poincareKernel x x = ∑' l : L, (h.appellHumbertData.semichar l : ℂ)⁻¹ *
+      exp (-(B l l / 2)) * Circle.exp (2 * π * h.appellHumbertData.riemannForm l x) := by
+  -- the case `ξ = (B - B₁) (x, ·)` of `poincareSeries_hermitianPart`, with `B₁ = 0`
+  have hdiag := h.appellHumbertData.poincareSeries_hermitianPart x
+  simp only [complexBilinearPart_appellHumbertData, hermitianPart_appellHumbertData,
+    zero_apply, zero_div, zero_add] at hdiag
+  rw [poincareKernel_def, hdiag, ← mul_assoc, ← exp_add, neg_add_cancel, exp_zero, one_mul]
+  refine tsum_congr fun l ↦ ?_
+  rw [Circle.coe_exp]
+  congr 2
+  push_cast
+  ring
 
 end TauCeti.IsHermitianAction
 

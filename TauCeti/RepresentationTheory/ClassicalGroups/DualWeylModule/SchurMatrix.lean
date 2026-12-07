@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.GroupWithZero
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Evaluation
@@ -81,13 +82,18 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
   `schurRep`.
 * `TauCeti.DualWeylModule.conjTranspose_schurMatrix`: `S(z)ᴴ = S(z.map star)ᵀ` over a
   commutative star ring.
-* `TauCeti.DualWeylModule.continuous_schurMatrix`: continuity over a topological ring.
+* `TauCeti.DualWeylModule.continuous_schurMatrix` and
+  `TauCeti.DualWeylModule.continuous_coe_schurRep_comp`: continuity of `schurMatrix` over a
+  topological ring and of `schurRep` along continuous families in `GL_N(K)` over a topological
+  field `K` with continuous inversion.
 * `TauCeti.DualWeylModule.schurMatrix_one`, `TauCeti.DualWeylModule.schurMatrix_mul` and
   `TauCeti.DualWeylModule.schurMatrix_smul`: `S(1) = 1`, `S(g * z) = S(g) * S(z)` for rectangular
   matrices, and `S(t • z) = t ^ |μ| • S(z)`.
 * `TauCeti.DualWeylModule.schurMatrix_mulVec_evalVector` and
   `TauCeti.DualWeylModule.kroneckerPi_schurMatrix_mulVec_prod_evalVector`:
   `S(z) *ᵥ ev_y = ev_{z * y}` and its multi-place Kronecker-product lift.
+* `TauCeti.DualWeylModule.schurMatrix_mulVec_evalVector_one_of_blockTriangular`: upper-triangular
+  matrices act on `evalVector μ hμ 1` by the weight `μ.rowLen`.
 * `TauCeti.DualWeylModule.schurMatrix_diagonal`: a diagonal matrix acts diagonally, by the monomial
   of the content of each tableau.
 * `TauCeti.DualWeylModule.trace_schurMatrix_diagonal` and
@@ -311,6 +317,26 @@ theorem schurRep_map {S : Type*} [CommRing S] [DecidableEq (BoundedSSYT N μ)]
   simp only [coe_schurRep_apply, GeneralLinearGroup.map_apply, hg, hdet, schurMatrix_map,
     Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, map_mul]
 
+/-- **Continuity of `schurRep`.** Over a topological field `K` with continuous inversion, if a
+family of invertible matrices `g : X → GL (Fin N) K` varies continuously in
+`Matrix (Fin N) (Fin N) K`, then so does `x ↦ (schurRep μ e (g x) : Matrix _ _ K)`. -/
+theorem continuous_coe_schurRep_comp {X K : Type*} [TopologicalSpace X] [Field K]
+    [TopologicalSpace K] [IsTopologicalRing K] [ContinuousInv₀ K]
+    [DecidableEq (BoundedSSYT N μ)] (e : ℤ) {g : X → GL (Fin N) K}
+    (hg : Continuous fun x ↦ (g x : Matrix (Fin N) (Fin N) K)) :
+    Continuous fun x ↦ (schurRep μ e (g x) : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) K) := by
+  have hdet : Continuous fun x ↦ ((g x : Matrix (Fin N) (Fin N) K).det) ^ e :=
+    hg.matrix_det.zpow₀ e fun x ↦ Or.inl (Matrix.GeneralLinearGroup.det_ne_zero (g x))
+  have hmat : Continuous fun x ↦ schurMatrix μ (g x : Matrix (Fin N) (Fin N) K) :=
+    (continuous_schurMatrix (R := K) (N := N) (N' := N) (μ := μ)).comp hg
+  have h : (fun x ↦ (schurRep μ e (g x) : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) K)) =
+      fun x ↦ ((g x : Matrix (Fin N) (Fin N) K).det) ^ e •
+        schurMatrix μ (g x : Matrix (Fin N) (Fin N) K) := by
+    funext x
+    simp [coe_schurRep_apply]
+  rw [h]
+  exact hdet.smul hmat
+
 /-! ### Evaluation vectors -/
 
 /-- **The Schur matrix acts on evaluation vectors**: `S(z) *ᵥ ev_y = ev_{z * y}`. -/
@@ -336,6 +362,14 @@ theorem kroneckerPi_schurMatrix_mulVec_prod_evalVector
   funext j
   exact Finset.prod_congr rfl fun τ _ ↦
     congrFun (schurMatrix_mulVec_evalVector (μ τ) (hμ τ) (z τ) (y τ)) (j τ)
+
+/-- Upper-triangular matrices act on the identity evaluation vector `evalVector μ hμ 1` by the
+weight `μ.rowLen`. -/
+theorem schurMatrix_mulVec_evalVector_one_of_blockTriangular (hμ : μ.colLen 0 ≤ N)
+    {B : Matrix (Fin N) (Fin N) R} (hB : B.BlockTriangular id) :
+    schurMatrix μ B *ᵥ evalVector μ hμ (1 : Matrix (Fin N) (Fin N) R) =
+      (∏ a : Fin N, B a a ^ μ.rowLen a) • evalVector μ hμ (1 : Matrix (Fin N) (Fin N) R) := by
+  rw [schurMatrix_mulVec_evalVector, Matrix.mul_one, evalVector_of_blockTriangular hμ hB]
 
 /-! ### Diagonal matrices and the character -/
 

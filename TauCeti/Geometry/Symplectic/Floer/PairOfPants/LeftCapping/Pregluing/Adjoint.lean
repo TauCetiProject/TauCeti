@@ -107,41 +107,6 @@ open Floer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] {c : ℝ}
 
-/-! ### The chart of the recentred output end -/
-
-/-- Beyond the height `0` of the output end recentred at `c ∈ [0, 1]`, the inverse of the
-cylindrical weight of the capped surface is at most the Jacobian `4π² |z - c|²` of the recentred
-chart: there `|z - c| ≥ 2`, so `ρ⁻¹ ≤ max (|z|², 1/4) ≤ 4 |z - c|²`. -/
-private theorem inv_cappedCylindricalWeight_le_det_fderiv_cappedEndChart (hc₀ : 0 ≤ c)
-    (hc₁ : c ≤ 1) {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
-    (cappedCylindricalWeight (cappedEndChart c false ζ))⁻¹ ≤
-      (fderiv ℝ (cappedEndChart c false) ζ).det := by
-  set y := Complex.equivRealProdCLM.symm (cappedEndChart c false ζ) with hy_def
-  have hyc : y - c = Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) := by
-    rw [hy_def, cappedEndChart_false, TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero,
-      add_sub_cancel_right]
-  have hdet : (fderiv ℝ (cappedEndChart c false) ζ).det = 4 * π ^ 2 * ‖y - c‖ ^ 2 := by
-    rw [cappedEndChart_false, fderiv_add_const, det_fderiv_positiveEndChart, endCenter_inf,
-      sub_zero, hyc]
-  have hd : 2 ≤ ‖y - c‖ := by
-    have h := norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2
-    rw [Prod.mk.eta] at h
-    rw [hyc, h]
-    linarith [Real.one_le_exp (by positivity : 0 ≤ 2 * π * ζ.1)]
-  have hc : ‖(c : ℂ)‖ ≤ 1 := by rw [Complex.norm_real, Real.norm_of_nonneg hc₀]; exact hc₁
-  have hy : ‖y‖ ≤ ‖y - c‖ + 1 := by linarith [norm_le_insert' y (c : ℂ)]
-  have hA : 0 < max (Complex.normSq y) (1 / 4) := lt_max_of_lt_right (by norm_num)
-  have hle : (max (Complex.normSq y) (1 / 4))⁻¹ ≤
-      cappedCylindricalWeight (cappedEndChart c false ζ) := by
-    rw [cappedCylindricalWeight_apply, ← hy_def]
-    exact le_add_of_nonneg_right (inv_nonneg.2 (Complex.normSq_nonneg _))
-  refine (inv_anti₀ (inv_pos.2 hA) hle).trans ?_
-  rw [inv_inv, hdet, Complex.normSq_eq_norm_sq]
-  have h₃ : 4 ≤ 4 * π ^ 2 := by nlinarith [Real.two_le_pi]
-  refine max_le ?_ ?_
-  · nlinarith [norm_nonneg y, sq_nonneg ‖y - c‖]
-  · nlinarith [sq_nonneg ‖y - c‖]
-
 /-! ### The energy of a covector field on the capped surface -/
 
 /-- **Patching along the cutoff at a long neck of the recentred end.** Let `(J, K_s, K_t)` be data
@@ -178,9 +143,8 @@ private theorem adjointEnergy_cappedEndChart_le_mul_integral_floerLinearizationA
     (contDiff_recenteredCutoff ha.le hab).contDiffOn
   have hψ (ζ : ℝ × ℝ) (hζ : ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1) : 0 < ζ.1 := ha.trans_le hζ.1.1
   have hψS (ζ : ℝ × ℝ) (hζ : ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1) :
-      cappedEndChart c false ζ ∈ cappedDomain := by
-    rw [cappedEndChart_false, mem_cappedDomain]
-    exact equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one hc₀ hc₁ (hψ ζ hζ)
+      cappedEndChart c false ζ ∈ cappedDomain :=
+    cappedEndChart_mem_cappedDomain hc₀ hc₁ false (hψ ζ hζ)
   exact adjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_cutoff ω isOpen_cappedDomain
     hJ hKs hKt hw (ρ := fun z ↦ (cappedCylindricalWeight z)⁻¹)
     (continuousOn_inv_cappedCylindricalWeight.mono fun _ ↦ mem_cappedDomain.1)
@@ -190,12 +154,10 @@ private theorem adjointEnergy_cappedEndChart_le_mul_integral_floerLinearizationA
       hθS e T)
     rfl hTa hab hC₀ hC₁ hneck
     ((injOn_cappedEndChart false).mono (prod_mono (subset_univ _) subset_rfl)) hψS
-    (fun ζ _ ↦ by
-      rw [cappedEndChart_false, fderiv_add_const]
-      exact isComplexLinearMap_fderiv_positiveEndChart inf ζ)
+    (fun ζ _ ↦ isComplexLinearMap_fderiv_cappedEndChart c false ζ)
     (fun ζ hζ ↦ inv_pos.2
       (isWeight_cappedCylindricalWeight.pos _ (mem_cappedDomain.1 (hψS ζ hζ))))
-    (fun ζ hζ ↦ inv_cappedCylindricalWeight_le_det_fderiv_cappedEndChart hc₀ hc₁ (hψ ζ hζ).le)
+    (fun ζ hζ ↦ inv_cappedCylindricalWeight_le_det_fderiv_cappedEndChart hc₀ hc₁ false (hψ ζ hζ).le)
     hf (fun z _ ↦ recenteredCutoff_mem_Icc c a b z) (recenteredCutoff_comp_cappedEndChart c a b)
     (fun z _ hz ↦ fderiv_recenteredCutoff_eq_zero_of_notMem_image ha.le hab hz) hη hηc hηS hfar
     hnear

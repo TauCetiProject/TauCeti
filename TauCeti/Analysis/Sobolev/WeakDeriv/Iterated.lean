@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Symmetric
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Iterated weak directional derivatives
@@ -31,7 +32,9 @@ The definition follows `TauCeti.HasWeakLineDerivOn`, the case `n = 1`: completen
 local integrability are part of the definition, and `μ` is an arbitrary measure. Iterated weak
 derivatives are unique almost everywhere on `Ω` (`TauCeti.HasWeakIteratedLineDerivOn.ae_eq`),
 linear, and compose with first-order weak derivatives on either side
-(`TauCeti.HasWeakIteratedLineDerivOn.cons`, `TauCeti.HasWeakIteratedLineDerivOn.snoc`). For an
+(`TauCeti.HasWeakIteratedLineDerivOn.cons`, `TauCeti.HasWeakIteratedLineDerivOn.snoc`). They are
+multilinear in the directions: those along the words in a finite basis of `E` determine all of them
+(`Module.Basis.hasWeakIteratedLineDerivOn_of_forall`). For an
 additive Haar measure, a `Cⁿ` function on `Ω` has its classical iterated derivative as iterated weak
 derivative (`ContDiffOn.hasWeakIteratedLineDerivOn_iteratedFDeriv`).
 
@@ -52,7 +55,10 @@ distributions and Fourier multipliers.
   `TauCeti.hasWeakIteratedLineDerivOn_one_iff`: orders zero and one.
 * `TauCeti.HasWeakIteratedLineDerivOn.ae_eq`: uniqueness almost everywhere on `Ω`.
 * `TauCeti.HasWeakIteratedLineDerivOn.cons`, `TauCeti.HasWeakIteratedLineDerivOn.snoc`:
-  composition with a first-order weak derivative.
+  composition with a first-order weak derivative, and
+  `TauCeti.HasWeakIteratedLineDerivOn.hasWeakLineDerivOn_of_snoc`, its converse.
+* `Module.Basis.hasWeakIteratedLineDerivOn_of_forall`: the iterated weak derivatives along the words
+  in a finite basis give those along all directions.
 * `ContDiffOn.hasWeakIteratedLineDerivOn_iteratedFDeriv`: a `Cⁿ` function has its classical
   iterated derivative as iterated weak derivative.
 * `TauCeti.hasWeakIteratedLineDerivOn_top_iff_schwartzMap`: Schwartz tests on the whole space.
@@ -184,6 +190,22 @@ theorem HasWeakIteratedLineDerivOn.snoc {u₁ u₂ : E → F} {w : E}
   simp_rw [TestFunction.lineDerivOp_apply]
   rw [h₂.integral_lineDeriv_smul_eq_neg_integral_smul, pow_succ, mul_neg_one, neg_smul, smul_neg]
 
+/-- **Peeling off the last direction.** If `u₁` is the weak derivative of `u` along `v` and `u₂`
+is the weak derivative of `u` along `Fin.snoc v w`, then `u₂` is the weak derivative of `u₁` in the
+direction `w`. This is the converse of `TauCeti.HasWeakIteratedLineDerivOn.snoc`. -/
+theorem HasWeakIteratedLineDerivOn.hasWeakLineDerivOn_of_snoc {u₁ u₂ : E → F} {w : E}
+    (h₁ : HasWeakIteratedLineDerivOn μ Ω u u₁ v)
+    (h₂ : HasWeakIteratedLineDerivOn μ Ω u u₂ (Fin.snoc v w)) :
+    HasWeakLineDerivOn μ Ω u₁ u₂ w := by
+  refine hasWeakLineDerivOn_iff_testFunction.2 ⟨h₂.completeSpace, h₁.locallyIntegrableOn_deriv,
+    h₂.locallyIntegrableOn_deriv, fun φ => ?_⟩
+  have e₁ := h₁.integral_iteratedLineDerivOp_smul_eq_neg_one_pow_smul (∂_{w} φ)
+  have e₂ := h₂.integral_iteratedLineDerivOp_smul_eq_neg_one_pow_smul φ
+  rw [iteratedLineDerivOp_succ_right, Fin.init_snoc, Fin.snoc_last, e₁, pow_succ, mul_neg_one,
+    neg_smul, ← smul_neg] at e₂
+  simpa only [TestFunction.lineDerivOp_apply] using
+    smul_right_injective F (pow_ne_zero n (neg_ne_zero.2 one_ne_zero)) e₂
+
 /-- **The order of the directions does not matter.** An iterated weak derivative along `v` is one
 along every reordering `v ∘ σ`. -/
 theorem HasWeakIteratedLineDerivOn.comp_perm (h : HasWeakIteratedLineDerivOn μ Ω u u' v)
@@ -246,6 +268,45 @@ theorem HasWeakIteratedLineDerivOn.sub {u₁ u₁' u₂ u₂' : E → F}
     (h₁ : HasWeakIteratedLineDerivOn μ Ω u₁ u₁' v) (h₂ : HasWeakIteratedLineDerivOn μ Ω u₂ u₂' v) :
     HasWeakIteratedLineDerivOn μ Ω (u₁ - u₂) (u₁' - u₂') v := by
   simpa only [sub_eq_add_neg] using h₁.add h₂.neg
+
+/-- **Iterated weak derivatives along words in a basis give all of them.** Let `b` be a finite
+basis of `E` and, for every word `i : Fin n → ι`, let `g i` be the weak derivative of `u` along the
+basis directions `b ∘ i`. Then for all directions `v`, expanding each `v j` in the basis gives the
+weak derivative of `u` along `v`:
+
+`∂^{v} u = ∑ᵢ (∏ⱼ b.repr (v j) (i j)) • g i`.
+
+Local integrability of `u` is a separate hypothesis because it is not implied by the basis words
+when `E` is trivial and `n > 0`. -/
+theorem _root_.Module.Basis.hasWeakIteratedLineDerivOn_of_forall {ι : Type*} [Fintype ι]
+    [CompleteSpace F] (b : Module.Basis ι ℝ E) {g : (Fin n → ι) → E → F}
+    (hu : LocallyIntegrableOn u Ω μ) (h : ∀ i, HasWeakIteratedLineDerivOn μ Ω u (g i) (b ∘ i))
+    (v : Fin n → E) :
+    HasWeakIteratedLineDerivOn μ Ω u (fun x => ∑ i, (∏ j, b.repr (v j) (i j)) • g i x) v := by
+  classical
+  have hloc : LocallyIntegrableOn (fun x => ∑ i, (∏ j, b.repr (v j) (i j)) • g i x) Ω μ := by
+    exact locallyIntegrableOn_finsetSum Finset.univ fun i _ =>
+      (h i).locallyIntegrableOn_deriv.smul (∏ j, b.repr (v j) (i j))
+  refine ⟨‹_›, hu, hloc, fun φ => ?_⟩
+  -- Expand the iterated derivative of the test function multilinearly in the basis.
+  have hexp : ∀ x, (∂^{v} φ : 𝓓(Ω, ℝ)) x =
+      ∑ i, (∏ j, b.repr (v j) (i j)) * (∂^{b ∘ i} φ : 𝓓(Ω, ℝ)) x := by
+    intro x
+    simp only [TestFunction.iteratedLineDerivOp_apply_eq_iteratedFDeriv]
+    conv_lhs => rw [← funext fun j => b.sum_repr (v j)]
+    rw [ContinuousMultilinearMap.map_sum]
+    simp only [ContinuousMultilinearMap.map_smul_univ, smul_eq_mul, Function.comp_def]
+  simp_rw [hexp, Finset.sum_smul, Finset.smul_sum, mul_smul]
+  simp_rw [smul_comm ((φ : E → ℝ) _)]
+  rw [integral_finsetSum (f := fun i x => (∏ j, b.repr (v j) (i j)) •
+      ((∂^{b ∘ i} φ : 𝓓(Ω, ℝ)) x • u x)) _
+      fun i _ => ((∂^{b ∘ i} φ).integrable_smul hu).smul _,
+    integral_finsetSum (f := fun i x => (∏ j, b.repr (v j) (i j)) • ((φ : E → ℝ) x • g i x)) _
+      fun i _ => (φ.integrable_smul (h i).locallyIntegrableOn_deriv).smul _,
+    Finset.smul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [integral_smul, integral_smul, (h i).integral_iteratedLineDerivOp_smul_eq_neg_one_pow_smul,
+    smul_comm]
 
 omit [OpensMeasurableSpace E] in
 /-- Replacing `u` by a function agreeing with it almost everywhere on `Ω` preserves its iterated
