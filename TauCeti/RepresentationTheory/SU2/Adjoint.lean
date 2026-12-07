@@ -75,6 +75,8 @@ The Pauli map is a covering map (`TauCeti.SU2.isCoveringMap_toSO3`).
 * `TauCeti.SU2.toSO3_eq_one_iff`: the kernel of `SU(2) → SO(3)` is `{1, -1}`.
 * `TauCeti.SU2.ker_toSO3`: the kernel of `SU(2) → SO(3)` is the center of `SU(2)`.
 * `TauCeti.SU2.mem_center_iff`: the center of `SU(2)` is `{1, -1}`.
+* `TauCeti.SU2.coe_center`: the center of `SU(2)` as a set is `{1, torusHom (-1)}`.
+* `TauCeti.SU2.natCard_center`: the center of `SU(2)` has two elements.
 * `TauCeti.SU2.sq_eq_one_iff_mem_center`: the elements of `SU(2)` squaring to `1` are `1` and `-1`.
 * `TauCeti.SU2.center_ne_top`: `SU(2)` is not commutative.
 * `TauCeti.SU2.coe_toSO3_torusHom`: the maximal torus `diag (z, z⁻¹)` maps to the rotations about
@@ -355,6 +357,20 @@ theorem mem_center_iff {g : SU2} :
     g ∈ Subgroup.center SU2 ↔
       (g : Matrix (Fin 2) (Fin 2) ℂ) = 1 ∨ (g : Matrix (Fin 2) (Fin 2) ℂ) = -1 := by
   rw [← ker_toSO3, MonoidHom.mem_ker, toSO3_eq_one_iff]
+
+/-- The center of `SU(2)` as a set is `{1, -1}`, where `-1 = torusHom (-1)` is the
+diagonal matrix `diag (-1, -1)` (`TauCeti.SU2.coe_torusHom_neg_one`). -/
+theorem coe_center : (Subgroup.center SU2 : Set SU2) = {1, torusHom (-1)} := by
+  ext z
+  rw [SetLike.mem_coe, mem_center_iff, ← coe_torusHom_neg_one, Subtype.val_inj]
+  simp
+
+/-- **The center `{1, -1}` of `SU(2)` has two elements**, so the double cover `SU(2) → SO(3)`
+is two-to-one (`TauCeti.SU2.ker_toSO3`). -/
+theorem natCard_center : Nat.card (Subgroup.center SU2) = 2 := by
+  have hne : (1 : SU2) ≠ torusHom (-1) := fun h ↦ by
+    simpa [← h] using orderOf_torusHom_neg_one
+  rw [← SetLike.coe_sort_coe, coe_center, Nat.card_coe_set_eq, Set.ncard_pair hne]
 
 /-- An element of `SU(2)` squares to `1` exactly when it is central, that is, `1` or `-1`
 (`TauCeti.SU2.mem_center_iff`). -/
