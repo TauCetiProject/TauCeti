@@ -54,6 +54,8 @@ producing a Hopf ideal from the cocommutativity defect of `H`.
   algebra are flat. The proof
   uses the conjugation-defect version of the tensor-kernel argument in
   `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Image`.
+* `TauCeti.HopfIdeal.IsCentral.map_of_surjective`: the intersection of a central closed subgroup
+  with a closed subgroup `S` is central in `S`.
 * `TauCeti.HopfIdeal.IsCentral.isNormal`: a central Hopf ideal is normal.
 * `TauCeti.HopfIdeal.isNormal_of_isCocomm`: every Hopf ideal of a cocommutative Hopf algebra is
   normal.
@@ -283,7 +285,7 @@ theorem IsCentral.comapOfSurjective_of_bijective {H : Type v} {K : Type w}
   intro A g hg
   let e := BialgEquiv.ofBijective f ⟨hinj, hsurj⟩
   let E := BialgEquiv.mapDomainMulEquiv (A := A) e
-  have he : (e : H →ₐc[R] K) = f := by
+  have he : e.toBialgHom = f := by
     ext x
     exact congrFun (BialgEquiv.coe_ofBijective f ⟨hinj, hsurj⟩) x
   have hmem (x) : E x ∈ CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H)
@@ -299,7 +301,6 @@ theorem IsCentral.comapOfSurjective_of_bijective {H : Type v} {K : Type w}
   have hcentral := CommHopfAlgCat.isCentralPoint_of_mem_quotientPointsSubgroup
     (_root_.CommHopfAlgCat.of R K) I hI A hg'
   have htransport := hcentral.mapDomain_bialgEquiv e
-  simp only [BialgEquiv.toBialgHom_eq_coe] at htransport
   rw [← BialgEquiv.mapDomainMulEquiv_apply e, E.apply_symm_apply] at htransport
   exact htransport
 
@@ -400,6 +401,38 @@ theorem IsCentral.comap_of_injective {I : HopfIdeal k K} (hI : I.IsCentral)
   rw [← hmaps, AlgHom.comp_apply, map_sub, hnatural]
   simpa only [Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.map_tmul,
     map_one, BialgHom.coe_toAlgHom] using hzero
+
+end HopfIdeal
+
+namespace HopfIdeal
+
+variable {R : Type u} [CommRing R] {H : Type v} {K : Type w}
+variable [CommRing H] [CommRing K] [HopfAlgebra R H] [HopfAlgebra R K]
+
+/-- The intersection of a central closed subgroup with a closed subgroup `S` is central in `S`.
+In coordinates, a closed immersion `S → G` is a surjective morphism of coordinate Hopf algebras,
+`N ∩ S` is cut out by the image of the Hopf ideal of `N`, and the image of a central Hopf ideal
+along a surjective morphism of commutative Hopf algebras is central. -/
+theorem IsCentral.map_of_surjective {I : HopfIdeal R H} (hI : I.IsCentral)
+    (g : H →ₐc[R] K) (hg : Function.Surjective g) : (I.map g).IsCentral := by
+  rw [isCentral_iff_conjugation_sub_mem] at hI ⊢
+  intro y
+  obtain ⟨x, rfl⟩ := hg y
+  let φ := Algebra.TensorProduct.map g.toAlgHom g.toAlgHom
+  -- Naturality of conjugation transports the defining congruence along `g ⊗ g`.
+  have hφ : φ (HopfAlgebra.conjugationAlgHom (R := R) (H := H) x -
+        Algebra.TensorProduct.includeRight x) =
+      HopfAlgebra.conjugationAlgHom (R := R) (H := K) (g x) -
+        Algebra.TensorProduct.includeRight (g x) := by
+    rw [map_sub, ← AlgHom.comp_apply, HopfAlgebra.tensorProduct_map_comp_conjugationAlgHom]
+    simp [φ]
+  have hle : Ideal.map (φ : H ⊗[R] H →+* K ⊗[R] K)
+        (Ideal.leftTensorIdeal (R := R) (B := H) I.toIdeal) ≤
+      Ideal.leftTensorIdeal (R := R) (B := K) (I.map g).toIdeal := by
+    rw [map_toIdeal]
+    exact (AlgHom.map_tensor_leftTensorIdeal g.toAlgHom g.toAlgHom I.toIdeal).le
+  have hmem := hle (Ideal.mem_map_of_mem (φ : H ⊗[R] H →+* K ⊗[R] K) (hI x))
+  rwa [RingHom.coe_coe, hφ] at hmem
 
 end HopfIdeal
 

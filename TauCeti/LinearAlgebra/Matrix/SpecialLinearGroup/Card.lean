@@ -10,6 +10,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.RingTheory.Ideal.Maps
 
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.LinearAlgebra.Matrix.Transvection

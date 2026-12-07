@@ -64,7 +64,7 @@ theorem memLp_apply_of_continuous_apply (F : X → E →L[𝕜] E')
     MemLp (fun x ↦ F x (f x)) p μ :=
   (Lp.memLp f).of_le_mul (c := C)
     (((Lp.memLp f).aefinStronglyMeasurable hp₀ hp).aestronglyMeasurable_apply_continuous hF
-      (fun x ↦ (F x).continuous) (fun x ↦ map_zero (F x)))
+      (.of_forall fun x ↦ (F x).continuous.continuousAt) (.of_forall fun x ↦ map_zero (F x)))
     (.of_forall fun x ↦ (F x).le_of_opNorm_le (hC x) _)
 
 omit [TopologicalSpace X] [R1Space X] [BorelSpace X] [μ.InnerRegularCompactLTTop] in

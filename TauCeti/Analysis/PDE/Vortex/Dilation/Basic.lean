@@ -8,12 +8,11 @@ module
 public import TauCeti.Analysis.PDE.Vortex.Gauge.Fixed
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Topology.Algebra.ConstMulAction
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # Dilation of the plane vortex equation
@@ -85,6 +84,15 @@ theorem dilateField_apply (t : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z 
     dilateField t x z = !₂[t * x (t • z) 0, t * x (t • z) 1,
       x (t • z) 2, x (t • z) 3] :=
   (rfl)
+
+/-- The row weights `(t², t², t, t)` of the dilation laws of the vortex operators: `t` times the
+pullback of `x` has components `t²` times the connection components and `t` times the section
+components of `x` at `t z`. -/
+theorem smul_dilateField_apply (t : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
+    t • dilateField t x z = !₂[t ^ 2 * x (t • z) 0, t ^ 2 * x (t • z) 1,
+      t * x (t • z) 2, t * x (t • z) 3] := by
+  ext i
+  fin_cases i <;> simp [sq, mul_assoc]
 
 @[simp]
 theorem dilateField_one (x : ℂ → EuclideanSpace ℝ (Fin 4)) : dilateField 1 x = x := by
@@ -162,6 +170,20 @@ theorem contDiff_dilateField {n : WithTop ℕ∞} {x : ℂ → EuclideanSpace �
   · simpa [dilateField] using h 2
   · simpa [dilateField] using h 3
 
+/-- Pullback by a dilation preserves the continuity of a field. -/
+theorem _root_.Continuous.dilateField {x : ℂ → EuclideanSpace ℝ (Fin 4)} (hx : Continuous x)
+    (t : ℝ) : Continuous (dilateField t x) :=
+  contDiff_zero.1 (contDiff_dilateField (contDiff_zero.2 hx) t)
+
+/-- Pullback by a nonzero dilation preserves compact support: `dilateField t x` vanishes wherever
+`x (t • ·)` does. -/
+theorem _root_.HasCompactSupport.dilateField {x : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hx : HasCompactSupport x) {t : ℝ} (ht : t ≠ 0) : HasCompactSupport (dilateField t x) :=
+  (hx.comp_smul ht).mono fun z hz h0 ↦ hz <| by
+    simp only at h0
+    rw [dilateField_apply, h0]
+    simp
+
 /-- A spatial derivative of a pulled-back connection scales by `t²`, while a
 spatial derivative of its section scales by `t`. This also holds for the total
 Fréchet derivative at nonsmooth fields. -/
@@ -206,12 +228,8 @@ theorem integral_norm_iteratedFDeriv_dilateField_apply (μ : Measure ℂ) [μ.Is
         ∫ z, ‖iteratedFDeriv ℝ n (fun w ↦ x w i) z‖ ^ 2 ∂μ := by
   simp_rw [iteratedFDeriv_dilateField_apply t x n hx, norm_smul, mul_pow,
     Real.norm_eq_abs, sq_abs]
-  rw [integral_const_mul, Measure.integral_comp_smul μ
-    (fun z ↦ ‖iteratedFDeriv ℝ n (fun w ↦ x w i) z‖ ^ 2) t]
-  rw [Complex.finrank_real_complex,
-    abs_of_nonneg (inv_nonneg.mpr (sq_nonneg t))]
-  simp only [smul_eq_mul]
-  rw [← mul_assoc]
+  rw [integral_const_mul, Measure.integral_comp_real_smul_complex μ
+    (fun z ↦ ‖iteratedFDeriv ℝ n (fun w ↦ x w i) z‖ ^ 2) t, smul_eq_mul, ← mul_assoc]
   congr 1
   split_ifs <;> simp only [mul_one, mul_pow, ← pow_mul] <;> field_simp [ht] <;> ring
 
@@ -284,8 +302,7 @@ theorem integral_inv_mul_curvature_dilateField_sq_add (μ : Measure ℂ) [μ.IsA
     rw [ht]
     ring
   simp_rw [key]
-  rw [integral_const_mul, Measure.integral_comp_smul μ g t, Complex.finrank_real_complex, ht,
-    abs_of_nonneg (by positivity), smul_eq_mul]
+  rw [integral_const_mul, Measure.integral_comp_real_smul_complex μ g t, ht, smul_eq_mul]
   field_simp
 
 /-- The plane vortex defects with curvature coefficient `c/8`. The last two rows

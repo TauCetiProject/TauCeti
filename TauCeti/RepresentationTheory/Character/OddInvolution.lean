@@ -520,8 +520,9 @@ private lemma nonempty_equiv_of_toMatrix {W : Type*} [AddCommGroup W] [Module K 
   have hφ (v : V) : ⇑(b₂.repr (φ v)) = D *ᵥ ⇑(b₁.repr v) := by
     rw [← Basis.equivFun_apply, ← Basis.equivFun_apply]
     simp only [φ, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
-    rw [← LinearEquiv.coe_coe, Matrix.toLinearEquiv'_apply, Matrix.toLin'_apply]
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply, Basis.equivFun_apply]
+    rw [← LinearEquiv.coe_toLinearMap, Matrix.toLinearEquiv'_apply, Matrix.mulVecLin_apply]
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+      Basis.equivFun_apply]
   rw [hφ, ← h₂, hφ, ← h₁, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
   exact congrArg (· *ᵥ _) (hD g)
 
@@ -583,12 +584,14 @@ private lemma exists_isSemisimpleRepresentation_character_eq_traceLin (h2 : (2 :
     simp [ρ, Representation.asAlgebraHom_def]
   have hρ (g : G) : ρ g = Matrix.toLin' (M (MonoidAlgebra.of K G g)) := by
     refine LinearMap.ext fun v => ?_
-    rw [← Representation.asAlgebraHom_of, hρA, Matrix.toLin'_apply]
+    rw [← Representation.asAlgebraHom_of, hρA, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
   refine ⟨ρ, isSemisimpleRepresentation_of_offDiag hρA (hτ.model_idem he he1 hx)
     (hτ.model_offDiag_iff he he1 hx), ?_, fun i j => ?_⟩
   · ext g
-    rw [Representation.character, hρ, Matrix.trace_toLin'_eq, hτ.trace_model, traceLin_of]
-  · simp only [hρ, Matrix.toLin'_apply, Matrix.mulVec_single_one, Matrix.col_apply]
+    rw [Representation.character, hρ, Matrix.toLin'_apply', Matrix.trace_mulVecLin_eq,
+      hτ.trace_model, traceLin_of]
+  · simp only [hρ, Matrix.toLin'_apply', Matrix.mulVecLin_apply, Matrix.mulVec_single_one,
+      Matrix.col_apply]
     fin_cases i <;> fin_cases j <;> simp only [M, IsRankTwoTrace.model_apply]
     · exact ⟨e, 1, 1, fun g => by simp⟩
     · exact ⟨e, (1 - e) * z₀, (τ (e * y₀ * (1 - e) * z₀))⁻¹, fun g => by
@@ -655,10 +658,10 @@ public theorem nonempty_equiv_of_character_eq_of_odd_involution (ρ : Representa
     Nonempty (ρ.Equiv σ) := by
   have he := isIdempotentElem_halfOnePlus (K := K) h2 hc
   set e : K[G] := halfOnePlus c
-  obtain ⟨b₁, hb₁⟩ := LinearMap.exists_basis_toMatrix_eq_of_isIdempotentElem_of_trace_eq_one hV
-    (he.map ρ.asAlgebraHom) (trace_asAlgebraHom_halfOnePlus h2 hV h_odd)
-  obtain ⟨b₂, hb₂⟩ := LinearMap.exists_basis_toMatrix_eq_of_isIdempotentElem_of_trace_eq_one hW
-    (he.map σ.asAlgebraHom) (trace_asAlgebraHom_halfOnePlus h2 hW (h ▸ h_odd))
+  obtain ⟨b₁, hb₁⟩ := (LinearMap.isIdempotentElem_and_trace_eq_one_iff_exists_basis_toMatrix_eq
+    hV).mp ⟨he.map ρ.asAlgebraHom, trace_asAlgebraHom_halfOnePlus h2 hV h_odd⟩
+  obtain ⟨b₂, hb₂⟩ := (LinearMap.isIdempotentElem_and_trace_eq_one_iff_exists_basis_toMatrix_eq
+    hW).mp ⟨he.map σ.asAlgebraHom, trace_asAlgebraHom_halfOnePlus h2 hW (h ▸ h_odd)⟩
   obtain ⟨N₁, hN₁⟩ : ∃ N : K[G] → Matrix (Fin 2) (Fin 2) K,
       ∀ u, LinearMap.toMatrix b₁ b₁ (ρ.asAlgebraHom u) = N u := ⟨_, fun _ => rfl⟩
   obtain ⟨N₂, hN₂⟩ : ∃ N : K[G] → Matrix (Fin 2) (Fin 2) K,

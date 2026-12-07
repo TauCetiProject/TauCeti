@@ -33,12 +33,11 @@ that every finite-dimensional symplectic vector space, and especially the standa
 gives a non-vacuous manifold-level example.
 
 Closedness is the separate predicate `TauCeti.SmoothForm.IsClosed` of
-`TauCeti/Geometry/Manifold/DifferentialForm/Closed.lean`, defined through the exterior derivative
-of the coordinate expressions of the form. A **symplectic form** on a manifold is a smooth two-form
-which
-is both closed and fiberwise nondegenerate; `TauCeti.SmoothTwoForm.IsSymplectic` bundles the two
-conditions, and a constant symplectic form on a finite-dimensional vector space is the basic
-example.
+`TauCeti/Geometry/Manifold/DifferentialForm/Closed/Basic.lean`, defined through the exterior
+derivative of the coordinate expressions of the form. A **symplectic form** on a manifold is a
+smooth two-form which is both closed and fiberwise nondegenerate;
+`TauCeti.SmoothTwoForm.IsSymplectic` bundles the two conditions, and a constant symplectic form
+on a finite-dimensional vector space is the basic example.
 
 ## Main declarations
 
@@ -85,6 +84,8 @@ example.
   (`TauCeti.SymplecticForm.eval₂_constSmooth_mfderiv_eq`,
   `TauCeti.SymplecticForm.eval₂_constSmooth_mfderiv_continuousLinearMap`,
   `TauCeti.SmoothTwoForm.mpullback_constSmooth_eq_mpullback_subtype_val_iff`).
+* `TauCeti.SymplecticForm.mpullback_smul_id_constSmooth`: the dilation `v ↦ a v` pulls a constant
+  symplectic form back to `a²` times itself.
 * `TauCeti.SymplecticForm.IsSymplectomorphism.mpullback_constSmooth`: a linear symplectomorphism
   pulls one constant symplectic form back to the other.
 
@@ -140,6 +141,12 @@ lemma isNondegenerate_iff_forall_ker_bilinFormAt_eq_bot :
   simp only [isNondegenerate_iff_separatingLeft, LinearMap.ker_eq_bot', LinearMap.ext_iff,
     SmoothForm.bilinFormAt_apply, LinearMap.zero_apply]
 
+/-- On a manifold whose model space is a subsingleton, such as the point, every smooth two-form is
+fiberwise nondegenerate, since its tangent spaces are zero. -/
+theorem isNondegenerate_of_subsingleton [Subsingleton E] (form : SmoothTwoForm I M) :
+    form.IsNondegenerate :=
+  isNondegenerate_iff_separatingLeft.2 fun _ v _ ↦ Subsingleton.elim (α := E) v 0
+
 /-- On a manifold of positive dimension, a fiberwise nondegenerate smooth two-form vanishes
 nowhere. -/
 theorem IsNondegenerate.apply_ne_zero [Nontrivial E] (h : form.IsNondegenerate) (x : M) :
@@ -148,6 +155,20 @@ theorem IsNondegenerate.apply_ne_zero [Nontrivial E] (h : form.IsNondegenerate) 
   have : Nontrivial (TangentSpace I x) := ‹Nontrivial E›
   rw [ne_eq, ← SmoothForm.bilinFormAt_eq_zero_iff]
   exact (h x).ne_zero
+
+/-- On a manifold of positive dimension, a fiberwise nondegenerate smooth two-form is positive on
+some pair of tangent vectors at every point. -/
+theorem IsNondegenerate.exists_pos_eval₂ [Nontrivial E] (h : form.IsNondegenerate) (x : M) :
+    ∃ v w : TangentSpace I x, 0 < SmoothBundleForm.eval₂ form x v w := by
+  -- `TangentSpace I x` is the model space `E` by definition
+  have : Nontrivial (TangentSpace I x) := ‹Nontrivial E›
+  obtain ⟨v, hv⟩ := exists_ne (0 : TangentSpace I x)
+  obtain ⟨w, hw⟩ : ∃ w, SmoothBundleForm.eval₂ form x v w ≠ 0 := by
+    by_contra! h'
+    exact hv (isNondegenerate_iff_separatingLeft.mp h x v h')
+  rcases hw.lt_or_gt with hw | hw
+  · exact ⟨v, -w, by rw [SmoothBundleForm.eval₂_neg_right]; linarith⟩
+  · exact ⟨v, w, hw⟩
 
 /-- The negative of a fiberwise nondegenerate smooth two-form is fiberwise nondegenerate. -/
 theorem IsNondegenerate.neg (h : form.IsNondegenerate) : (-form).IsNondegenerate := by
@@ -652,6 +673,23 @@ theorem IsSymplectomorphism.mpullback_constSmooth {σ₁ : SymplecticForm V} {σ
     ContinuousLinearEquiv.mfderiv_eq, fromTangentSpace_constSmooth_apply,
     fromTangentSpace_constSmooth_apply]
   exact he.apply _ _
+
+/-- **Dilations are conformally symplectic.** The dilation `v ↦ a v` of a symplectic vector space
+`(V, σ)` pulls the constant form `σ` back to `a² σ`. -/
+theorem mpullback_smul_id_constSmooth (σ : SymplecticForm V) (a : ℝ) :
+    SmoothForm.mpullback (a • ContinuousLinearMap.id ℝ V)
+        (a • ContinuousLinearMap.id ℝ V).contMDiff σ.constSmooth = (a ^ 2) • σ.constSmooth := by
+  -- On vectors of `V`, `σ (a v) (a v') = a² σ v v'`.
+  have key (v v' : V) :
+      σ ((a • ContinuousLinearMap.id ℝ V) v) ((a • ContinuousLinearMap.id ℝ V) v') =
+        a ^ 2 • σ v v' := by
+    simp only [smul_apply, ContinuousLinearMap.id_apply, map_smul,
+      LinearMap.smul_apply, smul_eq_mul]
+    ring
+  refine SmoothBundleForm.ext_eval₂ fun x u w ↦ ?_
+  rw [SmoothForm.eval₂_mpullback, eval₂_constSmooth_mfderiv_continuousLinearMap,
+    SmoothForm.eval₂_smul, fromTangentSpace_constSmooth_apply]
+  exact key u w
 
 end SymplecticForm
 

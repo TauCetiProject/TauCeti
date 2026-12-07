@@ -12,7 +12,8 @@ import TauCeti.Analysis.Sobolev.Wkp.Chain
 /-!
 # The `W^{2,p}` Dirichlet problem with boundary values
 
-Let `Ω ⊆ ℝ × E` be a bounded open set with `C²` boundary, let `1 < p < ∞`, and let
+Let `Ω ⊆ ℝ × E` be a bounded open set with `C^{1,1}` boundary, whose height functions are
+differentiable with locally Lipschitz derivative, let `1 < p < ∞`, and let
 
 `L u = tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u`
 
@@ -73,18 +74,19 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {A : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)}
   {b : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E)} {β : ℝ} {c : WithLp 2 (ℝ × E) → ℝ} {γ : ℝ}
 
-/-- **The Dirichlet problem in `W^{2,p}` with boundary values** (Gilbarg–Trudinger,
-Theorem 9.15). Let `Ω ⊆ ℝ × E` be a bounded open set with `C²` boundary, and let `1 < p < ∞`. Let
-`A` be continuous within `Ω` and elliptic at every point of `closure Ω`, let `b` be measurable and
-bounded, and let `c` be measurable, bounded and `c ≤ 0` almost everywhere. Then for every
-`f ∈ Lᵖ(Ω)` and every `φ ∈ W^{2,p}(Ω)` there is exactly one `u ∈ W^{2,p}(Ω)` with
-`u - φ ∈ W^{1,p}_0(Ω)` and `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `Ω`. -/
+/-- **The Dirichlet problem in `W^{2,p}` with boundary values** (Gilbarg–Trudinger, Theorem 9.15).
+Let `Ω ⊆ ℝ × E` be a bounded open set with `C^{1,1}` boundary, and let `1 < p < ∞`. Let `A` be
+continuous within `Ω` and elliptic at every point of `closure Ω`, let `b` be measurable and bounded,
+and let `c` be measurable, bounded and `c ≤ 0` almost everywhere. Then for every `f ∈ Lᵖ(Ω)` and
+every `φ ∈ W^{2,p}(Ω)` there is exactly one `u ∈ W^{2,p}(Ω)` with `u - φ ∈ W^{1,p}_0(Ω)` and
+`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `Ω`. -/
 theorem existsUnique_firstOrder_sub_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq
     (hp : 1 < p) (hp_top : p ≠ ⊤)
     (hΩ : Bornology.IsBounded (Omega : Set (WithLp 2 (ℝ × E))))
     (hbdry : ∀ x ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))),
       ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ ContDiff ℝ 2 φ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+          LocallyLipschitz (fderiv ℝ φ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
     (hcont : ∀ x ∈ closure (Omega : Set (WithLp 2 (ℝ × E))), ContinuousWithinAt A Omega x)
     (hell : ∀ x ∈ closure (Omega : Set (WithLp 2 (ℝ × E))),
@@ -117,7 +119,7 @@ theorem existsUnique_firstOrder_sub_mem_w1p0Submodule_and_traceCLM_comp_add_inne
     (by rw [map_sub, hv])⟩, sub_add_cancel]
 
 /-- **The a priori estimate for the Dirichlet problem with boundary values** (Gilbarg–Trudinger,
-Lemma 9.17, for boundary values in `W^{2,p}`). Let `Ω ⊆ ℝ × E` be a bounded open set with `C²`
+Lemma 9.17, for boundary values in `W^{2,p}`). Let `Ω ⊆ ℝ × E` be a bounded open set with `C^{1,1}`
 boundary, and let `1 < p < ∞`. Let `A` be continuous within `Ω` and elliptic at every point of
 `closure Ω`, let `b` be measurable and bounded, and let `c` be measurable, bounded and `c ≤ 0`
 almost everywhere. Then there is `C` such that for all `u, φ ∈ W^{2,p}(Ω)` with
@@ -128,7 +130,8 @@ theorem exists_norm_le_of_firstOrder_sub_mem_w1p0Submodule_of_traceCLM_comp_add_
     (hΩ : Bornology.IsBounded (Omega : Set (WithLp 2 (ℝ × E))))
     (hbdry : ∀ x ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))),
       ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ ContDiff ℝ 2 φ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+          LocallyLipschitz (fderiv ℝ φ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
     (hcont : ∀ x ∈ closure (Omega : Set (WithLp 2 (ℝ × E))), ContinuousWithinAt A Omega x)
     (hell : ∀ x ∈ closure (Omega : Set (WithLp 2 (ℝ × E))),
@@ -169,7 +172,7 @@ theorem exists_norm_le_of_firstOrder_sub_mem_w1p0Submodule_of_traceCLM_comp_add_
 
 /-- **`W^{2,q}` regularity for the Dirichlet problem with boundary values** (Gilbarg–Trudinger,
 Lemma 9.16, for boundary values in `W^{2,q}`). Let `1 < p ≤ q < ∞` and let `Ω ⊆ ℝ × E` be a bounded
-open set with `C²` boundary. Let `A` be continuous within `Ω` and elliptic at every point of
+open set with `C^{1,1}` boundary. Let `A` be continuous within `Ω` and elliptic at every point of
 `closure Ω`, and let `b`, `c` be measurable and bounded. Let `u, φ ∈ W^{2,p}(Ω)` with
 `u - φ ∈ W^{1,p}_0(Ω)` and `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost everywhere on `Ω`. If
 `f ∈ L^q(Ω)` and the boundary values `φ` lie in `W^{2,q}(Ω)`, that is `ψ ∈ W^{2,q}(Ω)` has the value
@@ -181,7 +184,8 @@ theorem
     (hΩ : Bornology.IsBounded (Omega : Set (WithLp 2 (ℝ × E))))
     (hbdry : ∀ x ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))),
       ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ ContDiff ℝ 2 φ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+          LocallyLipschitz (fderiv ℝ φ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
     (hcont : ∀ x ∈ closure (Omega : Set (WithLp 2 (ℝ × E))), ContinuousWithinAt A Omega x)
     (hell : ∀ x ∈ closure (Omega : Set (WithLp 2 (ℝ × E))),
@@ -226,9 +230,7 @@ theorem
     rw [← h₁, map_sub, h₂, Pi.sub_apply, h₃, h₄, h₅, h₆, h₇, h₈, h₉]
   obtain ⟨v, hv0, hv, -⟩ :=
     exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq hp
-      hp_top hΩ (locallyLipschitz_fderiv_graph_of_contDiff_graph le_rfl hbdry)
-      hcont hell hb hbβ hc hcγ hu0 heqw hpq hq_top
-      (hf.sub (Lp.memLp (Tq ψ)))
+      hp_top hΩ hbdry hcont hell hb hbβ hc hcγ hu0 heqw hpq hq_top (hf.sub (Lp.memLp (Tq ψ)))
   have hval : (value 2 (v + ψ) : WithLp 2 (ℝ × E) → ℝ)
       =ᵐ[volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))] value 2 u := by
     filter_upwards [value_add_ae 2 v ψ, hv, value_sub_ae 2 u φ, hψ] with x h₁ h₂ h₃ h₄

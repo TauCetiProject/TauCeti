@@ -121,7 +121,7 @@ theorem comp_rid_comp_lTensor_eq_lTensor_comp_leftCoactRTensor (δ : Y →ₗ[R]
       ((TensorProduct.rid R Y).toLinearMap ∘ₗ φ.lTensor Y).lTensor C ∘ₗ
         leftCoactRTensor N δ := by
   refine TensorProduct.ext' fun y n ↦ ?_
-  simp only [LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap,
     TensorProduct.rid_tmul, map_smul, leftCoactRTensor_tmul]
   induction δ y using TensorProduct.inductionOn with
   | tmul c z => simp [TensorProduct.tmul_smul]

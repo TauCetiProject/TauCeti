@@ -8,6 +8,8 @@ module
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.Perm.Cycle.Concrete
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Presentation
+public import Mathlib.GroupTheory.SpecificGroups.Alternating
+import TauCeti.Algebra.Group.Subgroup.Closure
 
 /-!
 # The permutation model of `M₂₄` and the surjection from its presented group
@@ -48,6 +50,7 @@ the model is not computed here.
 ## Main declarations
 
 * `TauCeti.Sporadic.M24`: the permutation model of `M₂₄` on `24` points.
+* `TauCeti.Sporadic.M24.le_alternatingGroup`: the model consists of even permutations.
 * `TauCeti.Sporadic.M24.closure_pair_eq_top`: the two generators generate the model, as a
   statement in its carrier.
 * `TauCeti.Sporadic.M24.isPretransitive`: the model acts transitively on the `24` points.
@@ -101,16 +104,16 @@ theorem a_mem : a ∈ M24 := M24_def ▸ Subgroup.subset_closure (by simp)
 
 theorem b_mem : b ∈ M24 := M24_def ▸ Subgroup.subset_closure (by simp)
 
+/-- Both ATLAS generators of the model of `M₂₄` are even permutations, so every element of
+the model lies in the alternating group of degree `24`. -/
+theorem le_alternatingGroup : M24 ≤ alternatingGroup (Fin 24) := by
+  rw [M24_def, Subgroup.closure_le, Set.pair_subset_iff]
+  constructor <;> apply Equiv.Perm.mem_alternatingGroup.mpr <;> decide +kernel
+
 /-- The copies of the two ATLAS generators in the carrier of the model generate it. -/
 theorem closure_pair_eq_top :
-    Subgroup.closure ({⟨a, a_mem⟩, ⟨b, b_mem⟩} : Set M24) = ⊤ := by
-  have h : Subgroup.closure (M24.subtype ⁻¹' {a, b}) = ⊤ := by
-    rw [M24_def]
-    exact Subgroup.closure_preimage_eq_top _
-  rw [eq_top_iff, ← h]
-  refine Subgroup.closure_mono fun x hx ↦ ?_
-  simpa only [Set.mem_preimage, Subgroup.coe_subtype, Set.mem_insert_iff, Set.mem_singleton_iff,
-    Subtype.ext_iff] using hx
+    Subgroup.closure ({⟨a, a_mem⟩, ⟨b, b_mem⟩} : Set M24) = ⊤ :=
+  Subgroup.closure_pair_eq_top_of_eq_closure a_mem b_mem M24_def
 
 /-! ### Generator orders -/
 

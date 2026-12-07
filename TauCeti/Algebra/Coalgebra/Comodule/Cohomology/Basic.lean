@@ -154,7 +154,7 @@ private theorem lastComul_comp_rTensor (f : X →ₗ[R] Y) :
     lastComul R H Y ∘ₗ f.rTensor H = (f.rTensor H).rTensor H ∘ₗ lastComul R H X := by
   refine TensorProduct.ext' fun x h ↦ ?_
   simp only [lastComul, LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
   rw [LinearMap.rTensor_def, LinearMap.rTensor_def, TensorProduct.map_map_assoc_symm]
   simp
 
@@ -169,13 +169,13 @@ private theorem lastComul_comp_lastComul :
   have h₁ : lastComul R H (X ⊗[R] H) ∘ₗ (TensorProduct.assoc R X H H).symm.toLinearMap =
       Ψ ∘ₗ ((reducedComul R H).lTensor H).lTensor X := by
     refine TensorProduct.ext_threefold' fun x a b ↦ ?_
-    simp only [lastComul, hΨ, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [lastComul, hΨ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       TensorProduct.assoc_symm_tmul, LinearMap.lTensor_tmul]
   have h₂ : (lastComul R H X).rTensor H ∘ₗ (TensorProduct.assoc R X H H).symm.toLinearMap =
       Ψ ∘ₗ ((TensorProduct.assoc R H H H).toLinearMap ∘ₗ
         (reducedComul R H).rTensor H).lTensor X := by
     refine TensorProduct.ext_threefold' fun x a b ↦ ?_
-    simp only [lastComul, hΨ, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [lastComul, hΨ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       TensorProduct.assoc_symm_tmul, LinearMap.lTensor_tmul, LinearMap.rTensor_tmul]
     induction reducedComul R H a with
     | tmul c e => simp
@@ -231,7 +231,7 @@ theorem coface_succ_castSucc_last_apply (n : ℕ) (x : cochains R H M n) (h : H)
       ((TensorProduct.assoc R (cochains R H M n) H H).symm (x ⊗ₜ Coalgebra.comul h) :
         cochains R H M (n + 2)) := by
   rw [coface, Fin.lastCases_castSucc, Fin.lastCases_last, LinearMap.comp_apply,
-    LinearMap.lTensor_tmul, LinearEquiv.coe_coe]
+    LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap]
 
 /-- In degree `n + 1`, the cofaces `δ₀, …, δₙ` act on all but the last factor. -/
 @[simp]
@@ -342,6 +342,22 @@ theorem cochainComplex_X (n : ℕ) : (cochainComplex R H M).X n = cochains R H M
 theorem cochainComplex_d_succ (n : ℕ) :
     (cochainComplex R H M).d n (n + 1) = ModuleCat.ofHom (d R H M n) := by
   simp [cochainComplex]
+
+/-- The Hochschild complex is exact in degree `n + 1` if and only if every cocycle in that
+degree is the differential of a cochain in degree `n`. -/
+theorem exactAt_cochainComplex_succ_iff (n : ℕ) :
+    (cochainComplex R H M).ExactAt (n + 1) ↔
+      ∀ z : cochains R H M (n + 1), d R H M (n + 1) z = 0 →
+        ∃ w : cochains R H M n, d R H M n w = z := by
+  rw [HomologicalComplex.exactAt_iff' _ n (n + 1) (n + 2) (by simp) (by simp),
+    ShortComplex.moduleCat_exact_iff]
+  simp only [HomologicalComplex.shortComplexFunctor'_obj_f,
+    HomologicalComplex.shortComplexFunctor'_obj_g, cochainComplex_d_succ]
+  -- The applications have dependent types over the short-complex objects. Identify them
+  -- with the explicit cochains via `cochainComplex_X` before simplifying the applications.
+  change (∀ z : cochains R H M (n + 1), (ModuleCat.ofHom (d R H M (n + 1))).hom z = 0 →
+    ∃ w : cochains R H M n, (ModuleCat.ofHom (d R H M n)).hom w = z) ↔ _
+  simp only [ModuleCat.hom_ofHom]
 
 /-- The `n`-th cohomology `Hⁿ(H, M)` of the Hochschild complex of `M`. -/
 noncomputable abbrev cohomology (n : ℕ) : ModuleCat.{v} R :=
@@ -537,7 +553,7 @@ noncomputable def cochainComplexMap (f : Hom R H M N) :
     cochainComplex R H M ⟶ cochainComplex R H N :=
   CochainComplex.ofHom (fun n ↦ ModuleCat.ofHom (cochainsMap f n)) fun n ↦ by
     rw [cochainComplex_d_succ, cochainComplex_d_succ]
-    exact ModuleCat.hom_ext (d_comp_cochainsMap f n)
+    exact ModuleCat.hom_ext (d_comp_cochainsMap f n).symm
 
 /-- The components of the cochain map induced by a comodule morphism. -/
 @[simp]

@@ -666,6 +666,15 @@ theorem IsEllipticOn.closure {a : Symbol n V W m} (ha : a.IsEllipticOn S) :
   rw [div_le_iff₀ (by linarith)]
   nlinarith [mul_nonneg hC0 hwp.le]
 
+omit [CompleteSpace V] in
+/-- A symbol of order `0` that is the identity on a set `S` is elliptic on `S`. -/
+theorem isEllipticOn_of_coefficient_eq_id {c : Symbol n V V 0}
+    (hc : ∀ p ∈ S, c.coefficient p = ContinuousLinearMap.id ℂ V) : c.IsEllipticOn S :=
+  isEllipticOn_iff.2 fun _ _ ↦ ⟨1, fun p hp _ ↦ by
+    rw [hc p hp, ContinuousLinearMap.inverse_id]
+    exact ⟨⟨ContinuousLinearEquiv.refl ℂ V, rfl⟩, by
+      simpa using ContinuousLinearMap.norm_id_le (𝕜 := ℂ) (E := V)⟩⟩
+
 variable {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U] {μ : ℝ}
 
 /-- The symbol `r(x, ξ) a(x, ξ)⁻¹` of order `μ - m`, for a symbol `r` of order `μ` vanishing

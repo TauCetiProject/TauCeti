@@ -55,6 +55,7 @@ concerns the uncompactified quotient; the behaviour of `j` at the cusp is not tr
 public noncomputable section
 
 open MulAction TauCeti.ModularForm TauCeti.RiemannSurface UpperHalfPlane
+open _root_.UpperHalfPlane (I)
 
 open scoped Manifold MatrixGroups
 

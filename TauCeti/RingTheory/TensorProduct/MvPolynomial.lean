@@ -18,9 +18,9 @@ import TauCeti.RingTheory.TensorProduct.IsIntegral
 # Extension of scalars of multivariate polynomials
 
 Under the identification `A ⊗[R] R[X_σ] ≃ A[X_σ]` of `MvPolynomial.algebraTensorAlgEquiv`, the
-power `(u - a v) ^ i` of polynomials `u, v` over `R` and a scalar `a` of `A` is the image of the
-tensor `∑ₗ (-1)ˡ (i choose l) aˡ ⊗ uⁱ⁻ˡ vˡ`. Contracting the `A`-leg of this tensor against a
-linear functional gives a weighted sum of the binomial terms. For `A = R[t]` and `a = t`,
+power `(u + a v) ^ i` of polynomials `u, v` over `R` and a scalar `a` of `A` is the image of the
+tensor `∑ₗ (i choose l) aˡ ⊗ uⁱ⁻ˡ vˡ`. Contracting the `A`-leg of this tensor against a
+linear functional gives a weighted sum of the binomial terms. For `A = R[t]` and `a = -t`,
 coefficient functionals extract individual terms: the coefficient of `tⁿ` in `(u - t v) ^ i`
 is `(-1)ⁿ (i choose n) uⁱ⁻ⁿ vⁿ`.
 
@@ -40,7 +40,7 @@ and integrality of `MvPolynomial.aeval y` are preserved under arbitrary base cha
 ## Main declarations
 
 * `MvPolynomial.algebraTensorAlgEquiv_sum_tmul_pow_mul_pow`: the binomial expansion of
-  `(u - a v) ^ i` on the tensor side.
+  `(u + a v) ^ i` on the tensor side.
 * `MvPolynomial.ext_lid_rTensor_lcoeff`: elements of `R[X_σ] ⊗[R] N` with the same coefficients
   are equal.
 * `MvPolynomial.tensorEquivSum_tmul_one`, `MvPolynomial.tensorEquivSum_one_tmul`:
@@ -60,19 +60,18 @@ namespace MvPolynomial
 
 section Binomial
 
-variable {R : Type*} [CommRing R] {σ : Type*} {A : Type*} [CommRing A] [Algebra R A]
+variable {R : Type*} [CommSemiring R] {σ : Type*} {A : Type*} [CommSemiring A] [Algebra R A]
 
-/-- The binomial expansion of `(u - a v) ^ i` under `A ⊗[R] R[X_σ] ≃ A[X_σ]`: it is the image of
-`∑ₗ (-1)ˡ (i choose l) aˡ ⊗ uⁱ⁻ˡ vˡ`. -/
+/-- The binomial expansion of `(u + a v) ^ i` under `A ⊗[R] R[X_σ] ≃ A[X_σ]`: it is the image of
+`∑ₗ (i choose l) aˡ ⊗ uⁱ⁻ˡ vˡ`. -/
 theorem algebraTensorAlgEquiv_sum_tmul_pow_mul_pow (a : A) (u v : MvPolynomial σ R) (i : ℕ) :
     algebraTensorAlgEquiv R A
-        (∑ l ∈ Finset.range (i + 1),
-          (((-1) ^ l * (i.choose l : R)) • a ^ l) ⊗ₜ[R] (u ^ (i - l) * v ^ l)) =
-      (map (algebraMap R A) u - C a * map (algebraMap R A) v) ^ i := by
-  rw [sub_eq_neg_add, add_pow, map_sum]
+        (∑ l ∈ Finset.range (i + 1), ((i.choose l : R) • a ^ l) ⊗ₜ[R] (u ^ (i - l) * v ^ l)) =
+      (map (algebraMap R A) u + C a * map (algebraMap R A) v) ^ i := by
+  rw [add_comm (map _ u), add_pow, map_sum]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [algebraTensorAlgEquiv_tmul, smul_eq_C_mul, Algebra.smul_def]
-  simp only [map_mul, map_pow, map_neg, map_one, map_natCast]
+  simp only [map_mul, map_pow, map_natCast]
   ring
 
 end Binomial

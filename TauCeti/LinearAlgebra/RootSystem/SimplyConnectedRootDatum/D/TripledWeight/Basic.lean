@@ -18,7 +18,7 @@ weights in the fundamental-weight basis `Fin 4 → ℤ`, eight per summand, begi
 its fundamental weight, and records the structure a Chevalley carrier built on this weight family
 needs.
 
-The table is closed under the four Bourbaki-numbered simple reflections through explicit
+The table is closed under the four simple reflections through explicit
 permutations of `Fin 24`, with the reflection equation `s_i μ = μ - ⟨μ, αᵢ∨⟩ αᵢ`, and the orbits
 of those reflections are exactly the three summands. Its weights
 generate the full character lattice of `D₄`: the three blocks represent the three nonzero cosets
@@ -55,8 +55,9 @@ tripled type-`D₄` Chevalley carrier, the carrier on which triality acts.
 
 ## References
 
-The node numbering and the identification of the three minuscule weights follow Bourbaki, *Lie
-Groups and Lie Algebras, Chapters 4--6*, Plate IV. The minuscule-orbit description of the
+The identification of the three minuscule weights follows Bourbaki, *Lie Groups and Lie Algebras,
+Chapters 4--6*, Plate IV; the node numbering is that of Mathlib's `CartanMatrix.D`, the reverse
+of Bourbaki's. The minuscule-orbit description of the
 representations follows J. E. Humphreys, *Introduction to Lie Algebras and Representation Theory*,
 §13.4. That triality permutes the three eight-dimensional representations, and the conventions
 for `³D₄(q)` that make this relevant, are R. W. Carter, *Simple Groups of Lie Type*, §12.2.
@@ -74,71 +75,73 @@ open Set
 
 /-- **The twenty-four weights of the type-`D₄` representation `V(ϖ₁) ⊕ V(ϖ₃) ⊕ V(ϖ₄)`.**
 
-Coordinates are pairings with the four Bourbaki-numbered simple coroots. Indices `0` to `7` carry
-the weights of the natural representation, beginning at `ϖ₁ = (1, 0, 0, 0)`; indices `8` to `15`
+Coordinates are pairings with the four simple coroots in the numbering of `CartanMatrix.D 4`, in
+which Bourbaki node `i` is at index `4 - i`; so `ϖ₁`, `ϖ₃` and `ϖ₄` are `Pi.single 3 1`,
+`Pi.single 1 1` and `Pi.single 0 1`. Indices `0` to `7` carry the weights of the natural
+representation, beginning at `ϖ₁ = (0, 0, 0, 1)`; indices `8` to `15`
 those of the half-spin representation `V(ϖ₃)`, beginning at `ϖ₃`; and indices `16` to `23` those
 of `V(ϖ₄)`, beginning at `ϖ₄`. Within each block every weight after the first is a simple
 reflection of an earlier weight of the block; no mathematical structure depends on the ordering. -/
 @[expose] def d4TripledWeight : Fin 24 → Fin 4 → ℤ := ![
-  ![1, 0, 0, 0], ![-1, 1, 0, 0], ![0, -1, 1, 1], ![0, 0, -1, 1],
-  ![0, 0, 1, -1], ![0, 1, -1, -1], ![1, -1, 0, 0], ![-1, 0, 0, 0],
-  ![0, 0, 1, 0], ![0, 1, -1, 0], ![1, -1, 0, 1], ![-1, 0, 0, 1],
-  ![1, 0, 0, -1], ![-1, 1, 0, -1], ![0, -1, 1, 0], ![0, 0, -1, 0],
-  ![0, 0, 0, 1], ![0, 1, 0, -1], ![1, -1, 1, 0], ![-1, 0, 1, 0],
-  ![1, 0, -1, 0], ![-1, 1, -1, 0], ![0, -1, 0, 1], ![0, 0, 0, -1]]
+  ![0, 0, 0, 1], ![0, 0, 1, -1], ![1, 1, -1, 0], ![1, -1, 0, 0],
+  ![-1, 1, 0, 0], ![-1, -1, 1, 0], ![0, 0, -1, 1], ![0, 0, 0, -1],
+  ![0, 1, 0, 0], ![0, -1, 1, 0], ![1, 0, -1, 1], ![1, 0, 0, -1],
+  ![-1, 0, 0, 1], ![-1, 0, 1, -1], ![0, 1, -1, 0], ![0, -1, 0, 0],
+  ![1, 0, 0, 0], ![-1, 0, 1, 0], ![0, 1, -1, 1], ![0, 1, 0, -1],
+  ![0, -1, 0, 1], ![0, -1, 1, -1], ![1, 0, -1, 0], ![-1, 0, 0, 0]]
 
 /-- The twenty-four tripled weights are pairwise distinct. -/
 theorem d4TripledWeight_injective : Function.Injective d4TripledWeight := by
   decide +kernel +revert
 
-/-- The first weight of the natural block is the first fundamental weight `ϖ₁`. -/
+/-- The first weight of the natural block is the first fundamental weight `ϖ₁`, at index `3`. -/
 @[simp]
-theorem d4TripledWeight_zero : d4TripledWeight 0 = Pi.single 0 1 := by
+theorem d4TripledWeight_zero : d4TripledWeight 0 = Pi.single 3 1 := by
   decide
 
 /-- The second weight of the natural block, in simple-coroot coordinates. -/
 @[simp]
-theorem d4TripledWeight_one : d4TripledWeight 1 = ![-1, 1, 0, 0] := by
+theorem d4TripledWeight_one : d4TripledWeight 1 = ![0, 0, 1, -1] := by
   decide
 
 /-- The third weight of the natural block, in simple-coroot coordinates. -/
 @[simp]
-theorem d4TripledWeight_two : d4TripledWeight 2 = ![0, -1, 1, 1] := by
+theorem d4TripledWeight_two : d4TripledWeight 2 = ![1, 1, -1, 0] := by
   decide
 
 /-- The fourth weight of the natural block, in simple-coroot coordinates. -/
 @[simp]
-theorem d4TripledWeight_three : d4TripledWeight 3 = ![0, 0, -1, 1] := by
+theorem d4TripledWeight_three : d4TripledWeight 3 = ![1, -1, 0, 0] := by
   decide
 
 /-- The fifth weight of the natural block, in simple-coroot coordinates. -/
 @[simp]
-theorem d4TripledWeight_four : d4TripledWeight 4 = ![0, 0, 1, -1] := by
+theorem d4TripledWeight_four : d4TripledWeight 4 = ![-1, 1, 0, 0] := by
   decide
 
 /-- The sixth weight of the natural block, in simple-coroot coordinates. -/
 @[simp]
-theorem d4TripledWeight_five : d4TripledWeight 5 = ![0, 1, -1, -1] := by
+theorem d4TripledWeight_five : d4TripledWeight 5 = ![-1, -1, 1, 0] := by
   decide
 
 /-- The seventh weight of the natural block, in simple-coroot coordinates. -/
 @[simp]
-theorem d4TripledWeight_six : d4TripledWeight 6 = ![1, -1, 0, 0] := by
+theorem d4TripledWeight_six : d4TripledWeight 6 = ![0, 0, -1, 1] := by
   decide
 
 /-- The eighth weight of the natural block, in simple-coroot coordinates. -/
 @[simp]
-theorem d4TripledWeight_seven : d4TripledWeight 7 = ![-1, 0, 0, 0] := by
+theorem d4TripledWeight_seven : d4TripledWeight 7 = ![0, 0, 0, -1] := by
   decide
 
-/-- The first weight of the second block is the fundamental weight `ϖ₃`. -/
+/-- The first weight of the second block is the fundamental weight `ϖ₃`, at index `1`. -/
 @[simp]
-theorem d4TripledWeight_eight : d4TripledWeight 8 = Pi.single 2 1 := by
+theorem d4TripledWeight_eight : d4TripledWeight 8 = Pi.single 1 1 := by
   decide
 
-/-- The first weight of the third block is the fundamental weight `ϖ₄`. -/
+/-- The first weight of the third block is the fundamental weight `ϖ₄`, at index `0`. -/
 @[simp]
-theorem d4TripledWeight_sixteen : d4TripledWeight 16 = Pi.single 3 1 := by
+theorem d4TripledWeight_sixteen : d4TripledWeight 16 = Pi.single 0 1 := by
   decide
 
 /-- Every pairing of a tripled weight with a simple coroot is `-1`, `0`, or `1`: the three
@@ -159,10 +162,10 @@ theorem exists_d4TripledWeight_apply_eq_neg_one (i : Fin 4) :
 reflection.** It preserves each of the three blocks. -/
 @[expose] def d4TripledReflection (i : Fin 4) : Equiv.Perm (Fin 24) :=
   let reflectionIndex : Fin 4 → Fin 24 → Fin 24 := ![
-    ![1, 0, 2, 3, 4, 5, 7, 6, 8, 9, 11, 10, 13, 12, 14, 15, 16, 17, 19, 18, 21, 20, 22, 23],
-    ![0, 2, 1, 3, 4, 6, 5, 7, 8, 10, 9, 11, 12, 14, 13, 15, 16, 18, 17, 19, 20, 22, 21, 23],
+    ![0, 1, 4, 5, 2, 3, 6, 7, 8, 9, 12, 13, 10, 11, 14, 15, 17, 16, 18, 19, 20, 21, 23, 22],
     ![0, 1, 3, 2, 5, 4, 6, 7, 9, 8, 10, 11, 12, 13, 15, 14, 16, 17, 20, 21, 18, 19, 22, 23],
-    ![0, 1, 4, 5, 2, 3, 6, 7, 8, 9, 12, 13, 10, 11, 14, 15, 17, 16, 18, 19, 20, 21, 23, 22]]
+    ![0, 2, 1, 3, 4, 6, 5, 7, 8, 10, 9, 11, 12, 14, 13, 15, 16, 18, 17, 19, 20, 22, 21, 23],
+    ![1, 0, 2, 3, 4, 5, 7, 6, 8, 9, 11, 10, 13, 12, 14, 15, 16, 17, 19, 18, 21, 20, 22, 23]]
   Function.Involutive.toPerm (reflectionIndex i) (by
     intro a
     fin_cases i <;> fin_cases a <;> decide)
@@ -218,9 +221,9 @@ theorem d4TripledSummand_d4TripledReflection (i : Fin 4) (a : Fin 24) :
 /-- For each index, a word in the simple reflections carrying the first weight of its summand to
 the weight at that index. -/
 private def d4TripledSummandWord : Fin 24 → List (Fin 4) := ![
-  [], [0], [0, 1], [0, 1, 2], [0, 1, 3], [0, 1, 2, 3], [0, 1, 2, 3, 1], [0, 1, 2, 3, 1, 0],
-  [], [2], [2, 1], [2, 1, 0], [2, 1, 3], [2, 1, 0, 3], [2, 1, 0, 3, 1], [2, 1, 0, 3, 1, 2],
-  [], [3], [3, 1], [3, 1, 0], [3, 1, 2], [3, 1, 0, 2], [3, 1, 0, 2, 1], [3, 1, 0, 2, 1, 3]]
+  [], [3], [3, 2], [3, 2, 1], [3, 2, 0], [3, 2, 1, 0], [3, 2, 1, 0, 2], [3, 2, 1, 0, 2, 3],
+  [], [1], [1, 2], [1, 2, 3], [1, 2, 0], [1, 2, 3, 0], [1, 2, 3, 0, 2], [1, 2, 3, 0, 2, 1],
+  [], [0], [0, 2], [0, 2, 3], [0, 2, 1], [0, 2, 3, 1], [0, 2, 3, 1, 2], [0, 2, 3, 1, 2, 0]]
 
 private theorem foldl_d4TripledSummandWord (a b : Fin 24)
     (h : d4TripledSummand a = d4TripledSummand b) :
@@ -301,7 +304,7 @@ theorem span_range_d4TripledWeight_eq_top :
 /-- The node table of `TauCeti.trialityPermD4`. The permutation itself lives in another module,
 so the kernel cannot evaluate it while checking the weight table below; this table can be
 evaluated and is identified with it by `trialityPermD4_apply_eq_d4TrialityNode`. -/
-private def d4TrialityNode : Fin 4 → Fin 4 := ![2, 1, 3, 0]
+private def d4TrialityNode : Fin 4 → Fin 4 := ![3, 0, 2, 1]
 
 private theorem trialityPermD4_apply_eq_d4TrialityNode (i : Fin 4) :
     trialityPermD4 i = d4TrialityNode i := by

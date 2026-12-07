@@ -34,8 +34,14 @@ The generic restriction compatibility used to establish this result is provided 
   the trivializing open exactly when the pullback identifies the corresponding functions;
 * `TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible_pullback`: the pullback of an invertible
   sheaf is invertible;
+* `TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible_pullback_comp_iff`: composite and
+  iterated pullbacks have equivalent invertibility;
+* `TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible_pullback_comp`: invertibility of the
+  first pullback implies invertibility of the composite pullback;
 * `TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible_iff_forall_restrict`: a sheaf of modules
   is invertible exactly when its restrictions to the members of an open cover are invertible;
+* `TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible_iff_forall_pullback`: invertibility can
+  equivalently be checked on the pullbacks to the members of an open cover;
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.pullback`: the pullback functor on line bundles;
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.pullback_map_eq_pullback_map_iff`: two morphisms of
   line bundles have equal pullbacks exactly when their underlying module morphisms do;
@@ -141,6 +147,21 @@ instance isInvertible_pullback (M : Y.Modules) [hM : isInvertible Y M] :
       ⟨Scheme.Modules.unitIsoRestrictPullback f le_rfl (e i).some⟩⟩
   rw [IsOpenCover, ← Scheme.Hom.preimage_iSup, hV.iSup_eq_top, Scheme.Hom.preimage_top]
 
+/-- The composite pullback of a module is invertible exactly when the iterated pullback is. -/
+theorem isInvertible_pullback_comp_iff {A B C : Scheme.{u}}
+    (M : A.Modules) (f : B ⟶ A) (g : C ⟶ B) :
+    isInvertible C ((Scheme.Modules.pullback (g ≫ f)).obj M) ↔
+      isInvertible C ((Scheme.Modules.pullback g).obj ((Scheme.Modules.pullback f).obj M)) :=
+  ⟨(isInvertible C).prop_of_iso ((Scheme.Modules.pullbackComp g f).app M).symm,
+    (isInvertible C).prop_of_iso ((Scheme.Modules.pullbackComp g f).app M)⟩
+
+/-- The composite pullback of a module is invertible if the first pullback is invertible. -/
+theorem isInvertible_pullback_comp {A B C : Scheme.{u}}
+    (M : A.Modules) (f : B ⟶ A) (g : C ⟶ B)
+    [hM : isInvertible B ((Scheme.Modules.pullback f).obj M)] :
+    isInvertible C ((Scheme.Modules.pullback (g ≫ f)).obj M) :=
+  (isInvertible_pullback_comp_iff M f g).2 (isInvertible_pullback g _ (hM := hM))
+
 /-- Restriction of an invertible sheaf along an open immersion is invertible. -/
 instance isInvertible_restrict [IsOpenImmersion f] (M : Y.Modules) [isInvertible Y M] :
     isInvertible X (M.restrict f) :=
@@ -168,6 +189,17 @@ theorem isInvertible_iff_forall_restrict (𝒰 : X.OpenCover) (M : X.Modules) :
   -- `(𝒰.f i).isoImage (W i k)` of open subschemes.
   exact Scheme.Modules.unitIsoRestrictImage (𝒰.f (i x)) (W (i x) (k x))
     (e (i x) (k x)).some
+
+/-- A sheaf of modules is invertible exactly when its pullback to each member of an open cover
+is invertible. -/
+theorem isInvertible_iff_forall_pullback (𝒰 : X.OpenCover) (M : X.Modules) :
+    isInvertible X M ↔
+      ∀ i, isInvertible (𝒰.X i) ((Scheme.Modules.pullback (𝒰.f i)).obj M) := by
+  refine ⟨fun h i ↦ ?_, fun h ↦ (isInvertible_iff_forall_restrict 𝒰 M).2 fun i ↦ ?_⟩
+  · have := h
+    exact isInvertible_pullback (𝒰.f i) M
+  · exact (isInvertible (𝒰.X i)).prop_of_iso
+      ((Scheme.Modules.restrictFunctorIsoPullback (𝒰.f i)).app M).symm (h i)
 
 end SheafOfModules
 
@@ -216,6 +248,12 @@ def pullbackTrivialObjIso (f : X ⟶ Y) :
     (Scheme.Modules.pullback f).obj (trivial Y).obj ≅ (trivial X).obj :=
   (Scheme.Modules.pullback f).mapIso (trivialObjIsoUnit Y) ≪≫
     Scheme.Modules.pullbackObjUnitIso f ≪≫ (trivialObjIsoUnit X).symm
+
+/-- The comparison `f^* 𝒪_Y ≅ 𝒪_X` of trivial line bundles is the comparison
+`Scheme.Modules.pullbackObjUnitIso f` of structure sheaves, read through `trivialObjIsoUnit`. -/
+lemma pullbackTrivialObjIso_def (f : X ⟶ Y) :
+    pullbackTrivialObjIso f = (Scheme.Modules.pullback f).mapIso (trivialObjIsoUnit Y) ≪≫
+      Scheme.Modules.pullbackObjUnitIso f ≪≫ (trivialObjIsoUnit X).symm := (rfl)
 
 end InvertibleSheaf
 

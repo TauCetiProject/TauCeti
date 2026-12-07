@@ -67,7 +67,7 @@ normal form of a Laurent monomial is `C a * T n`, handled by
 theorem derivative_single (n : ℤ) (a : R) :
     derivative (.single n a : R[T;T⁻¹]) = .single (n - 1) (a * n) := by
   rw [derivative, LinearMap.comp_apply]
-  simp only [LinearEquiv.coe_coe, AddMonoidAlgebra.coeffLinearEquiv_apply,
+  simp only [LinearEquiv.coe_toLinearMap, AddMonoidAlgebra.coeffLinearEquiv_apply,
     AddMonoidAlgebra.coeff_single, Finsupp.lsum_single, LinearMap.smul_apply,
     AddMonoidAlgebra.lsingle_apply]
   rw [AddMonoidAlgebra.smul_single, zsmul_eq_mul']

@@ -21,6 +21,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Homothety
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Bounds
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -113,10 +114,10 @@ formulation transfers (`TauCeti.PDE.energyFormH1_compL_eq_setIntegral`).
   inverse changes of variables of order one with Jacobian determinants at least one in absolute
   value, a uniformly elliptic `r`-Hölder principal coefficient stays so where `x ↦ DΨ(Φ x)` is
   `r`-Hölder.
-* `TauCeti.PDE.exists_uniformlyEllipticOn_and_lipschitzOnWith_pullbackPrincipal`: for a change of
-  variables `Φ` of order one with an inverse `Ψ` of order two, both with Jacobian determinants at
-  least one in absolute value, a uniformly elliptic Lipschitz principal coefficient stays so on
-  compact convex pieces.
+* `TauCeti.PDE.exists_uniformlyEllipticOn_and_lipschitzOnWith_pullbackPrincipal`: for mutually
+  inverse changes of variables of order one with Jacobian determinants at least one in absolute
+  value, the inverse having a locally Lipschitz derivative, a uniformly elliptic Lipschitz
+  principal coefficient stays so on compact convex pieces.
 * `TauCeti.PDE.exists_uniformlyEllipticOn_pullbackPrincipal`: for mutually inverse changes of
   variables of order one with Jacobian determinants at least one in absolute value, a uniformly
   elliptic principal coefficient stays uniformly elliptic.
@@ -395,14 +396,12 @@ private theorem mul_norm_sq_le_toQuadraticForm'_pullbackPrincipal
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam c : ℝ} {x : EuclideanSpace ℝ ι}
     (ha : ∀ ζ : EuclideanSpace ℝ ι, lam * ‖ζ‖ ^ 2 ≤ (a (Φ x)).toQuadraticForm' ζ) (hlam : 0 ≤ lam)
     (hL0 : 0 < L) (hL : ‖fderiv ℝ Φ x‖ ≤ L) (hL' : ∀ v, ‖v‖ ≤ L' * ‖fderiv ℝ Φ x v‖)
-    (hL'0 : 0 ≤ L') (hc : 0 < c) (hdet : c ≤ |(fderiv ℝ Φ x).det|) (ξ : EuclideanSpace ℝ ι) :
+    (hc : 0 < c) (hdet : c ≤ |(fderiv ℝ Φ x).det|) (ξ : EuclideanSpace ℝ ι) :
     c * lam / L ^ 2 * ‖ξ‖ ^ 2 ≤ (pullbackPrincipal Φ a x).toQuadraticForm' ξ := by
   have hdet0 : (fderiv ℝ Φ x).det ≠ 0 := abs_pos.1 (hc.trans_le hdet)
-  have hunit : IsUnit (fderiv ℝ Φ x) := ContinuousLinearMap.isUnit_iff_bijective.2 <|
-    (Module.End.isUnit_iff _).1 ((LinearMap.isUnit_iff_isUnit_det _).2 hdet0.isUnit)
   -- Write `ξ = DΦ(x)* ζ`; then `ξᵀ a' ξ = J ζᵀ a ζ ≥ c λ ‖ζ‖²` and `‖ξ‖ ≤ L ‖ζ‖`.
   obtain ⟨ζ, rfl, -⟩ :=
-    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hunit hL'0 hL' ξ
+    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hL' ξ
   have hζ : ‖(fderiv ℝ Φ x).adjoint ζ‖ ≤ L * ‖ζ‖ := by
     refine ((fderiv ℝ Φ x).adjoint.le_opNorm ζ).trans ?_
     rw [LinearIsometryEquiv.norm_map]
@@ -426,16 +425,14 @@ private theorem abs_matrixBilinearForm_pullbackPrincipal_le
     (hL'0 : 0 ≤ L') (hdet0 : (fderiv ℝ Φ x).det ≠ 0) (η ξ : EuclideanSpace ℝ ι) :
     |matrixBilinearForm (pullbackPrincipal Φ a x) η ξ| ≤
       L ^ Fintype.card ι * L' ^ 2 * Lam * ‖η‖ * ‖ξ‖ := by
-  have hunit : IsUnit (fderiv ℝ Φ x) := ContinuousLinearMap.isUnit_iff_bijective.2 <|
-    (Module.End.isUnit_iff _).1 ((LinearMap.isUnit_iff_isUnit_det _).2 hdet0.isUnit)
   -- Write `η = DΦ(x)* ζ'` and `ξ = DΦ(x)* ζ`, with `‖ζ'‖ ≤ L' ‖η‖` and `‖ζ‖ ≤ L' ‖ξ‖`, and
   -- bound `|det DΦ(x)| ≤ ‖DΦ(x)‖ⁿ ≤ Lⁿ`.
   obtain ⟨ζ', rfl, hζ'⟩ :=
-    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hunit hL'0 hL' η
+    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hL' η
   obtain ⟨ζ, rfl, hζ⟩ :=
-    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hunit hL'0 hL' ξ
+    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hL' ξ
   have hdetle : |(fderiv ℝ Φ x).det| ≤ L ^ Fintype.card ι := by
-    refine ((fderiv ℝ Φ x).abs_det_le_opNorm_pow).trans ?_
+    refine ((Real.norm_eq_abs _).ge.trans (fderiv ℝ Φ x).norm_det_le_opNorm_pow).trans ?_
     rw [finrank_euclideanSpace]
     exact pow_le_pow_left₀ (norm_nonneg _) hL _
   rw [matrixBilinearForm_pullbackPrincipal a hdet0, abs_mul, abs_abs]
@@ -471,7 +468,8 @@ theorem UniformlyEllipticOn.pullbackPrincipal [Nonempty ι] {s t : Set (Euclidea
   refine uniformlyEllipticOn_iff.2 ⟨by positivity, ?_, fun x hx => ⟨fun ξ => ?_, fun η ξ => ?_⟩⟩
   · -- `c λ / L² ≤ Lⁿ λ L'² ≤ Lⁿ L'² Λ`, using `c ≤ |det DΦ| ≤ Lⁿ` and `1 ≤ L L'`.
     have hcL : c ≤ L ^ Fintype.card ι := by
-      refine (hdet x₀ hx₀).trans (((fderiv ℝ Φ x₀).abs_det_le_opNorm_pow).trans ?_)
+      refine (hdet x₀ hx₀).trans
+        (((Real.norm_eq_abs _).ge.trans (fderiv ℝ Φ x₀).norm_det_le_opNorm_pow).trans ?_)
       rw [finrank_euclideanSpace]
       exact pow_le_pow_left₀ (norm_nonneg _) (hL x₀ hx₀) _
     have hL'2 : 1 / L ^ 2 ≤ L' ^ 2 := by
@@ -483,7 +481,7 @@ theorem UniformlyEllipticOn.pullbackPrincipal [Nonempty ι] {s t : Set (Euclidea
       _ ≤ L ^ Fintype.card ι * lam * L' ^ 2 := by gcongr
       _ ≤ L ^ Fintype.card ι * L' ^ 2 * Lam := by linarith
   · exact mul_norm_sq_le_toQuadraticForm'_pullbackPrincipal (ha (hmaps hx)).1 hlam.le hL0
-      (hL x hx) (hL' x hx) hL'0 hc (hdet x hx) ξ
+      (hL x hx) (hL' x hx) hc (hdet x hx) ξ
   · rw [← matrixBilinearForm_apply]
     refine abs_matrixBilinearForm_pullbackPrincipal_le (fun η ξ => ?_)
       (hlam.le.trans hlamLam) (hL x hx) (hL' x hx) hL'0 (abs_pos.1 (hc.trans_le (hdet x hx))) η ξ
@@ -760,7 +758,7 @@ theorem norm_pullbackDrift_le (hΦ : DifferentiableOn ℝ Φ U) (hmaps : MapsTo 
     (hL' : ‖fderiv ℝ Ψ (Φ x)‖ ≤ L') :
     ‖pullbackDrift Φ b x‖ ≤ L ^ Fintype.card ι * L' * ‖b (Φ x)‖ := by
   have hdet : |(fderiv ℝ Φ x).det| ≤ L ^ Fintype.card ι := by
-    refine ((fderiv ℝ Φ x).abs_det_le_opNorm_pow).trans ?_
+    refine ((Real.norm_eq_abs _).ge.trans (fderiv ℝ Φ x).norm_det_le_opNorm_pow).trans ?_
     rw [finrank_euclideanSpace]
     exact pow_le_pow_left₀ (norm_nonneg _) hL _
   rw [pullbackDrift_eq_of_invOn hΦ hmaps hΨ hΦΨ hΨΦ b hx, norm_smul, Real.norm_eq_abs, abs_abs,
@@ -789,8 +787,8 @@ theorem memLp_pullbackDensity (hΦ : DifferentiableOn ℝ Φ U) (hinj : InjOn Φ
   refine hfΦ.of_le_mul (c := L ^ Fintype.card ι) (hJ.mul hfΦ.aestronglyMeasurable) ?_
   filter_upwards [ae_restrict_mem U.isOpen.measurableSet] with x hx
   rw [pullbackDensity_apply, norm_mul, Real.norm_eq_abs, abs_abs, Function.comp_apply]
-  refine mul_le_mul_of_nonneg_right (((fderiv ℝ Φ x).abs_det_le_opNorm_pow).trans ?_)
-    (norm_nonneg _)
+  refine mul_le_mul_of_nonneg_right
+    (((Real.norm_eq_abs _).ge.trans (fderiv ℝ Φ x).norm_det_le_opNorm_pow).trans ?_) (norm_nonneg _)
   rw [finrank_euclideanSpace]
   exact pow_le_pow_left₀ (norm_nonneg _) (hL x hx) _
 
@@ -894,13 +892,16 @@ theorem exists_uniformlyEllipticOn_and_holderOnWith_pullbackPrincipal [Nonempty 
     fun y hy => (ha.opNorm_matrixBilinearForm_le hy).trans (Real.le_coe_toNNReal Lam)⟩
 
 /-- **Ellipticity and Lipschitz bounds under mutually inverse changes of variables.** Let `Φ` and
-`Ψ` be mutually inverse changes of variables, `Φ` of order one and `Ψ` of order two, with Jacobian
-determinants at least one in absolute value, and let `Φ` map a nonempty subset `s` of a compact
-convex subset of its domain into `t`. If `a` is uniformly elliptic and Lipschitz on `t`, the
-pulled-back principal coefficient is uniformly elliptic and Lipschitz on `s`. -/
+`Ψ` be mutually inverse changes of variables of order one, with Jacobian determinants at least one
+in absolute value, such that the derivative of `Ψ` is locally Lipschitz on its domain, and let `Φ`
+map a nonempty subset `s` of a compact convex subset of its domain into `t`. If `a` is uniformly
+elliptic and Lipschitz on `t`, the pulled-back principal coefficient is uniformly elliptic and
+Lipschitz on `s`. This applies to the flattening of a `C^{1,1}` boundary, and to every `Ψ` of
+order two. -/
 theorem exists_uniformlyEllipticOn_and_lipschitzOnWith_pullbackPrincipal [Nonempty ι]
     (hΦ : Wkp.IsChangeOfVariables 1 U' U Φ L 1)
-    (hΨ : Wkp.IsChangeOfVariables 2 U U' Ψ L' 1) (hΨΦ : LeftInvOn Ψ Φ U')
+    (hΨ : Wkp.IsChangeOfVariables 1 U U' Ψ L' 1) (hΨM : LocallyLipschitzOn U (fderiv ℝ Ψ))
+    (hΨΦ : LeftInvOn Ψ Φ U')
     (hΦΨ : RightInvOn Ψ Φ U) {B s t : Set (EuclideanSpace ℝ ι)} (hB : IsCompact B)
     (hBc : Convex ℝ B) (hBU : B ⊆ U') (hs : s ⊆ B) (hsne : s.Nonempty) (hmaps : MapsTo Φ s t)
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ} {K : ℝ≥0}
@@ -908,14 +909,16 @@ theorem exists_uniformlyEllipticOn_and_lipschitzOnWith_pullbackPrincipal [Nonemp
     (hK : LipschitzOnWith K (fun y => matrixBilinearForm (a y)) t) :
     ∃ (lam' Lam' : ℝ) (K' : ℝ≥0), UniformlyEllipticOn s (pullbackPrincipal Φ a) lam' Lam' ∧
       LipschitzOnWith K' (fun x => matrixBilinearForm (pullbackPrincipal Φ a x)) s := by
-  -- `Φ` and `DΨ ∘ Φ` are `C¹` on `U'`, hence Lipschitz on the compact convex set `B`.
+  -- `Φ` is `C¹` on `U'`, hence Lipschitz on the compact convex set `B`, and `DΨ` is Lipschitz on
+  -- the compact image `Φ B ⊆ U`, so `DΨ ∘ Φ` is Lipschitz on `B`.
   obtain ⟨KΦ, hKΦ⟩ := (hΦ.contDiffOn.mono hBU).exists_lipschitzOnWith (by norm_num) hBc hB
-  have hT : ContDiffOn ℝ 1 (fun x => fderiv ℝ Ψ (Φ x)) U' :=
-    (hΨ.contDiffOn.fderiv_of_isOpen U.isOpen (by norm_num)).comp hΦ.contDiffOn hΦ.mapsTo
-  obtain ⟨KT, hKT⟩ := (hT.mono hBU).exists_lipschitzOnWith one_ne_zero hBc hB
+  have hΦB : Φ '' B ⊆ U := fun _ ⟨x, hx, hxy⟩ => hxy ▸ hΦ.mapsTo (hBU hx)
+  obtain ⟨KΨ, hKΨ⟩ := (hΨM.mono hΦB).exists_lipschitzOnWith_of_compact
+    (hB.image_of_continuousOn (hΦ.contDiffOn.continuousOn.mono hBU))
   obtain ⟨lam', Lam', K', hellip, hK'⟩ :=
-    exists_uniformlyEllipticOn_and_holderOnWith_pullbackPrincipal hΦ (hΨ.mono one_le_two) hΨΦ hΦΨ
-      (hs.trans hBU) hsne hmaps (hKΦ.mono hs) (hKT.mono hs).holderOnWith ha hK.holderOnWith
+    exists_uniformlyEllipticOn_and_holderOnWith_pullbackPrincipal hΦ hΨ hΨΦ hΦΨ
+      (hs.trans hBU) hsne hmaps (hKΦ.mono hs)
+      ((hKΨ.comp hKΦ (mapsTo_image Φ B)).mono hs).holderOnWith ha hK.holderOnWith
   exact ⟨lam', Lam', K', hellip, holderOnWith_one.1 hK'⟩
 
 /-- **Smoothness of the transformed principal coefficient.** Let `Φ` and `Ψ` be mutually inverse

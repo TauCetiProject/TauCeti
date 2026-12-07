@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
+public import Mathlib.RingTheory.Localization.Integer
 public import Mathlib.Algebra.GroupWithZero.Action.Regular
+import Mathlib.Tactic.Ring
 
 /-!
 # The fraction `t/s` in an away localisation
@@ -83,6 +86,11 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
   through compatible algebra towers.
 * `Localization.isScalarTower_awayMap`: the algebra structure on `B_z` over `A_z` given by
   `Localization.awayMap` is compatible with the maps from `A`.
+* `IsLocalization.Away.eventually_zpow_mul_isInteger`: for a unit `τ` of an away localization `D`
+  of `B` with `algebraMap B D t = τ`, every element `x : D` lies in the image of `B`
+  (`IsLocalization.IsInteger B`) after multiplying by sufficiently large integer powers `τ ^ j`.
+* `RingHom.surjective_of_surjective_of_isLocalizationAway`: if `θA` is surjective, `h p` is a unit,
+  and `θB ∘ h = algebraMap ∘ θA`, then `θB` maps onto the localization away from `θA p`.
 
 ## Provenance
 
@@ -134,10 +142,18 @@ asking only that it restrict to `φ` along `algebraMap`, from which `isUnit_of_c
 recovers the unit the inverse is taken at. The proof is written here directly from
 `divBy_mul_algebraMap`.
 
+`RingHom.surjective_of_surjective_of_isLocalizationAway` is adapted and generalized from
+`New.Period.thetaBPlus_surjective` in `src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean` of
+`grh-lean` (https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+
 ## References
 
 * [C. Birkbeck, *AINTLIB*](https://github.com/CBirkbeck/AINTLIB), branch `dev/adic-spaces`,
   commit `d9f2fbbb`, `projects/AdicSpaces/Adic spaces/LocalizationTopology.lean`
+* [grh-lean](https://github.com/lsernau/grh-lean), commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC, `src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean`
+  (`New.Period.thetaBPlus_surjective`)
 -/
 
 public section
@@ -544,6 +560,12 @@ theorem map_mk' (a : A) (s : Submonoid.powers t) :
       mk' Q (f a) ⟨f s, Submonoid.map_powers f t ▸ Submonoid.mem_map_of_mem f s.property⟩ :=
   IsLocalization.map_mk' _ _ _
 
+/-- `IsLocalization.Away.map` agrees with `IsLocalization.map` along `Submonoid.le_comap_map`. -/
+theorem map_eq_map (z : S) :
+    map S Q f t z = IsLocalization.map Q f ((Submonoid.powers t).le_comap_map (f := f)) z :=
+  RingHom.congr_fun (IsLocalization.ringHom_ext (Submonoid.powers t) (RingHom.ext fun a ↦ by
+    simp only [RingHom.comp_apply, map_eq, IsLocalization.map_eq])) z
+
 end Map
 
 variable {A B : Type*} [CommSemiring A] [CommRing B] [Algebra A B]
@@ -666,4 +688,92 @@ theorem isScalarTower_awayMap {A : Type*} [CommSemiring A] (B : Type*) [CommSemi
     simp only [RingHom.algebraMap_toAlgebra, IsLocalization.Away.map, IsLocalization.map_eq]
     exact IsScalarTower.algebraMap_apply A B _ a
 
+/-- The ring homomorphism `R[1/n] →+* S[1/n]` induced by a ring homomorphism `f : R →+* S`
+for any `n : ℕ`. -/
+noncomputable def awayNatCastMap {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) :
+    Localization.Away (n : R) →+* Localization.Away (n : S) :=
+  IsLocalization.map (M := Submonoid.powers (n : R)) (T := Submonoid.powers (n : S))
+    (Localization.Away (n : S)) f (Submonoid.powers_le.mpr (by simp))
+
+@[simp]
+theorem awayNatCastMap_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) (x : R) :
+    awayNatCastMap n f (algebraMap R (Localization.Away (n : R)) x) =
+      algebraMap S (Localization.Away (n : S)) (f x) :=
+  IsLocalization.map_eq _ x
+
+@[simp]
+theorem awayNatCastMap_invSelf {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) :
+    awayNatCastMap n f (IsLocalization.Away.invSelf (S := Localization.Away (n : R)) (n : R)) =
+      IsLocalization.Away.invSelf (n : S) := by
+  apply (IsLocalization.Away.algebraMap_isUnit
+    (S := Localization.Away (n : S)) (n : S)).mul_left_cancel
+  rw [IsLocalization.Away.mul_invSelf]
+  have h : algebraMap S (Localization.Away (n : S)) (n : S) =
+      awayNatCastMap n f (algebraMap R (Localization.Away (n : R)) (n : R)) := by
+    simp
+  rw [h, ← map_mul, IsLocalization.Away.mul_invSelf, map_one]
+
+theorem awayNatCastMap_mk' {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) (x : R) (y : Submonoid.powers (n : R)) :
+    awayNatCastMap n f (IsLocalization.mk' (Localization.Away (n : R)) x y) =
+      IsLocalization.mk' (Localization.Away (n : S)) (f x)
+        (⟨f y, (Submonoid.powers_le.mpr (by simp) :
+          Submonoid.powers (n : R) ≤ (Submonoid.powers (n : S)).comap f) y.property⟩ :
+          Submonoid.powers (n : S)) :=
+  IsLocalization.map_mk' _ x y
+
+@[simp]
+theorem awayNatCastMap_id {R : Type*} [CommSemiring R] (n : ℕ) :
+    awayNatCastMap n (RingHom.id R) = RingHom.id (Localization.Away (n : R)) := by
+  apply IsLocalization.ringHom_ext (Submonoid.powers (n : R))
+  ext x; simp
+
+theorem awayNatCastMap_comp {R S T : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring T]
+    (n : ℕ) (g : S →+* T) (f : R →+* S) :
+    awayNatCastMap n (g.comp f) = (awayNatCastMap n g).comp (awayNatCastMap n f) := by
+  apply IsLocalization.ringHom_ext (Submonoid.powers (n : R))
+  ext x; simp
+
 end Localization
+
+namespace IsLocalization.Away
+
+/-- In a localization `D` of `B` away from `t` with `algebraMap B D t = τ : Dˣ`, every element
+`x : D` lies in the image of `B` (`IsLocalization.IsInteger B`) after multiplying by `τ ^ j` for
+all sufficiently large `j : ℤ`. -/
+theorem eventually_zpow_mul_isInteger {B D : Type*} [CommRing B] [CommRing D] [Algebra B D]
+    (t : B) [IsLocalization.Away t D] (τ : Dˣ) (hτ : algebraMap B D t = τ) (x : D) :
+    ∀ᶠ j : ℤ in Filter.atTop, IsLocalization.IsInteger B (((τ ^ j : Dˣ) : D) * x) := by
+  obtain ⟨n, a, ha⟩ : ∃ (n : ℕ) (a : B), x * algebraMap B D t ^ n = algebraMap B D a :=
+    IsLocalization.Away.surj t x
+  filter_upwards [Filter.mem_atTop (n : ℤ)] with j hj
+  obtain ⟨m, rfl⟩ : ∃ m : ℕ, (n : ℤ) + m = j := Int.le.dest hj
+  refine ⟨a * t ^ m, ?_⟩
+  simp only [map_mul, map_pow, hτ, zpow_add, zpow_natCast, Units.val_mul, Units.val_pow_eq_pow_val]
+  rw [← ha, hτ]
+  ring
+
+end IsLocalization.Away
+
+namespace RingHom
+
+/-- If `θA : A →+* R₀` is surjective, `R` is the localization of `R₀` away from `θA p`, `h p` is a
+unit in `B`, and `θB ∘ h = algebraMap R₀ R ∘ θA`, then `θB` is surjective. -/
+theorem surjective_of_surjective_of_isLocalizationAway {A B R₀ R : Type*} [CommSemiring A]
+    [CommSemiring B] [CommSemiring R₀] [CommSemiring R] [Algebra R₀ R] (θB : B →+* R)
+    (h : A →+* B) (θA : A →+* R₀) {p : A} [IsLocalization.Away (θA p) R]
+    (hθ : ∀ a : A, θB (h a) = algebraMap R₀ R (θA a)) (hsurj : Function.Surjective θA)
+    (hp : IsUnit (h p)) : Function.Surjective θB := by
+  intro r
+  obtain ⟨⟨r₀, _, n, rfl⟩, hr⟩ := IsLocalization.surj (Submonoid.powers (θA p)) r
+  obtain ⟨a, rfl⟩ := hsurj r₀
+  refine ⟨h a * ((hp.unit⁻¹ : Bˣ) : B) ^ n,
+    ((IsLocalization.Away.algebraMap_isUnit (θA p)).pow n).mul_right_cancel ?_⟩
+  have hr' : r * algebraMap R₀ R (θA p) ^ n = algebraMap R₀ R (θA a) := by simpa using hr
+  rw [hr', ← hθ p, ← hθ a, ← map_pow, ← map_mul]
+  simp [mul_assoc, ← mul_pow, hp.val_inv_mul]
+
+end RingHom

@@ -44,6 +44,9 @@ homomorphism. Fixing all of `π⁻¹(K)` is what singles out the lift.
 * `TauCeti.cartanLiftHomeomorph`: the lifted Cartan decomposition `π⁻¹(K) × P ≃ₜ G`.
 * `IsCoveringMap.exists_cartanLift`: a covering homomorphism lifts `e` from a simply connected,
   locally path-connected `P`.
+* `IsCoveringMap.cartanLift`: the chosen lift, with `IsCoveringMap.continuous_cartanLift`,
+  `IsCoveringMap.cartanLift_eq_one`, `IsCoveringMap.map_cartanLift` and the uniqueness
+  `IsCoveringMap.eq_cartanLift`.
 * `TauCeti.eq_one_of_map_eq_one_of_forall_mem_comap` and `TauCeti.eq_of_map_eq_of_forall_mem_comap`:
   the rigidity statement above.
 * `TauCeti.cartanLiftInvolution`: the lifted Cartan involution, with the formulas
@@ -160,6 +163,39 @@ theorem _root_.IsCoveringMap.exists_cartanLift (hcov : IsCoveringMap π) [Simply
     ⟨fun X ↦ Ψ (1, X), Ψ.continuous.comp (continuous_const.prodMk continuous_id)⟩ x₀ 1
     (by simp [hx₀])
   exact ⟨F, F.continuous, hF₀, congrFun hF⟩
+
+section Lift
+
+variable (hcov : IsCoveringMap π) [SimplyConnectedSpace P] [LocallyPathConnectedSpace P]
+  {x₀ : P} (hx₀ : Ψ (1, x₀) = 1)
+
+variable (Ψ) in
+/-- The lift of `e X = Ψ (1, X)` along a covering homomorphism `π : G →* H` to a continuous map
+`P → G`, normalized by sending `x₀` to `1`, for `x₀` with `e x₀ = 1`. -/
+def _root_.IsCoveringMap.cartanLift : P → G :=
+  (hcov.exists_cartanLift hx₀).choose
+
+/-- The lift of `e` along a covering homomorphism is continuous. -/
+theorem _root_.IsCoveringMap.continuous_cartanLift : Continuous (hcov.cartanLift Ψ hx₀) :=
+  (hcov.exists_cartanLift hx₀).choose_spec.1
+
+/-- The lift of `e` along a covering homomorphism sends `x₀` to `1`. -/
+theorem _root_.IsCoveringMap.cartanLift_eq_one : hcov.cartanLift Ψ hx₀ x₀ = 1 :=
+  (hcov.exists_cartanLift hx₀).choose_spec.2.1
+
+/-- The lift of `e` along a covering homomorphism lies over `e`. -/
+theorem _root_.IsCoveringMap.map_cartanLift (X : P) : π (hcov.cartanLift Ψ hx₀ X) = Ψ (1, X) :=
+  (hcov.exists_cartanLift hx₀).choose_spec.2.2 X
+
+/-- **Uniqueness of the lift.** A continuous lift `ε` of `e` along `π` with `ε x₀ = 1` is
+`IsCoveringMap.cartanLift`. -/
+theorem _root_.IsCoveringMap.eq_cartanLift (hεc : Continuous ε) (hε₀ : ε x₀ = 1)
+    (hε : ∀ X, π (ε X) = Ψ (1, X)) : ε = hcov.cartanLift Ψ hx₀ :=
+  hcov.eq_of_comp_eq hεc (hcov.continuous_cartanLift hx₀)
+    (funext fun X ↦ (hε X).trans (hcov.map_cartanLift hx₀ X).symm) x₀
+    (hε₀.trans (hcov.cartanLift_eq_one hx₀).symm)
+
+end Lift
 
 variable [IsTopologicalGroup G]
 

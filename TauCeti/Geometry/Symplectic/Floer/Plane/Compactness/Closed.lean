@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.End
+import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Order.Interval.Set.Prod
 
 /-!
@@ -63,6 +64,9 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 * `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_comp_realChart_positive_add`:
   the same for the translated ends of solutions of energy at most `E`, on a compact window of the
   end coordinates, with `#Z * δ ≤ E`.
+* `exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le_pssPlanePerturbation`: over a compact
+  window of the plane, the constants of uniform tameness and of the bounds on the Hamiltonian
+  vector fields that the first theorem takes exist.
 
 The regularity of the limits, the bubbles at the points of `Z` and the assembly of the limits at the
 end into a broken configuration are not treated here.
@@ -93,6 +97,42 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
+
+omit [I.Boundaryless] in
+/-- **The constants of a compact window of the plane.** Let `ω` be a nondegenerate two-form on a
+closed manifold `M`, let `K` be the perturbation of a PSS plane `p` given by a period-one `C¹`
+Hamiltonian `H`, and let `e : M → F` be `C¹`. Over a compact window `D` of the plane, in real
+coordinates, on which the structures `J(z, x)` are tamed by `ω` and continuous read in the chart at
+every point of `M`, there are constants `c > 0` and `L` such that the structures are uniformly tame
+with respect to `e`, `c ‖d e v‖² ≤ ω(v, J v)`, and the pushforwards through `e` of the Hamiltonian
+vector fields of the two components of `K` are at most `L`. These are the constants that the
+compactness theorem below takes over `D`. -/
+theorem exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le_pssPlanePerturbation
+    (hω : ω.IsNondegenerate) (p : PSSPlane) (hH : Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {D : Set (ℝ × ℝ)} (hD : IsCompact D)
+    (hJ : ∀ α, ContinuousOn (almostComplexInChartAt I α J) (D ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ D, ∀ x, (hω.symplecticFormAt x).Tames (J z x)) (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
+    ∃ c > 0, ∃ L,
+      (∀ z ∈ D, ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v)) ∧
+      ∀ z ∈ D, ∀ x,
+        ‖mvfderiv I e x (ω.hamiltonianVectorField
+          (fun y ↦ p.perturbation H (equivRealProdCLM.symm z) y 1) x)‖ ≤ L ∧
+        ‖mvfderiv I e x (ω.hamiltonianVectorField
+          (fun y ↦ p.perturbation H (equivRealProdCLM.symm z) y Complex.I) x)‖ ≤ L := by
+  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le hD isCompact_univ
+    (fun α _ ↦ hJ α) (fun z hz x _ ↦ hJt z hz x) he
+  -- The pushforwards of the Hamiltonian vector fields of the components are continuous jointly
+  -- in the point of the plane and the target point, so bounded on `D × M`.
+  have hcont (w : ℂ) : Continuous fun q : (ℝ × ℝ) × M ↦ mvfderiv I e q.2 (ω.hamiltonianVectorField
+      (fun y ↦ p.perturbation H (equivRealProdCLM.symm q.1) y w) q.2) :=
+    (he.contMDiff_mvfderiv_apply (m := 0) (by simp)).continuous.comp
+      (hω.continuous_hamiltonianVectorField_pssPlanePerturbation hH hHs w)
+  obtain ⟨Ls, hLs⟩ := (hD.prod isCompact_univ).exists_bound_of_continuousOn (hcont 1).continuousOn
+  obtain ⟨Lt, hLt⟩ :=
+    (hD.prod isCompact_univ).exists_bound_of_continuousOn (hcont Complex.I).continuousOn
+  exact ⟨c, hc, max Ls Lt, fun z hz x ↦ hJc z hz x (mem_univ x), fun z hz x ↦
+    ⟨(hLs (z, x) ⟨hz, mem_univ x⟩).trans (le_max_left _ _),
+      (hLt (z, x) ⟨hz, mem_univ x⟩).trans (le_max_right _ _)⟩⟩
 
 /-- **PSS planes in a closed manifold converge off finitely many bubbling points.** Let `ω` be a
 nondegenerate two-form on a closed manifold `M`, let `K` be the perturbation of a PSS plane `p`
@@ -161,13 +201,10 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPl
       hHs₁ hB ((hu 0).of_le (by norm_num)) (fun z ↦ hJt z _) (hfl 0) (ha 0)]
   -- The Hamiltonian vector fields of the two components are continuous, so the energy densities
   -- are integrable over `Ω`, with integral at most `A + B`.
-  have hX (w : ℂ) : ContinuousOn (fun q : (ℝ × ℝ) × M ↦ (⟨q.2, ω.hamiltonianVectorField
-      (fun y ↦ p.perturbation H (equivRealProdCLM.symm q.1) y w) q.2⟩ : TangentBundle I M))
-      (univ ×ˢ univ) :=
-    (hω.contMDiff_hamiltonianVectorField_uncurry (n := 1) (by simp)
-      ((hK w).of_le (by norm_num))).continuous.continuousOn
+  have hX (w : ℂ) := hω.continuous_hamiltonianVectorField_pssPlanePerturbation (p := p) hH hHs₁ w
   have h (k : ℕ) := ω.integrableOn_and_setIntegral_floerEnergyDensity_le isOpen_univ
-    hΩ.measurableSet (subset_univ Ω) ((hu k).of_le (by norm_num)).contMDiffOn (hX 1) (hX Complex.I)
+    (subset_univ Ω) ((hu k).of_le (by norm_num)).contMDiffOn
+    (hX 1).continuousOn (hX Complex.I).continuousOn
     (fun z _ ↦ floerEnergyDensity_nonneg hω (hJt z _) (hfl k z)) hE0
     ((setLIntegral_univ _).trans_le
       ((hω.lintegral_floerEnergyDensity_pssPlanePerturbation_le hH hHs₁ hB

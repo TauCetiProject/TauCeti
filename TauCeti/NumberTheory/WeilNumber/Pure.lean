@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Charpoly.BaseChange
 public import TauCeti.NumberTheory.WeilNumber.Basic
 public import TauCeti.LinearAlgebra.Charpoly.Roots
+public import TauCeti.LinearAlgebra.Charpoly.TensorProduct
 
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
@@ -37,6 +38,8 @@ complement needed. So `F` is pure of weight `n` exactly when its restriction to 
 subspace and the endomorphism induced on the quotient both are; more generally purity is
 preserved and reflected along short exact sequences, which need not split, and the pure
 endomorphisms of weight `n` are closed under subobjects, quotients, extensions and direct sums.
+Since the characteristic roots of `F ⊗ G` are the products of those of `F` and `G`, weights add
+under tensor products.
 
 ## Main definitions
 
@@ -54,10 +57,14 @@ endomorphisms of weight `n` are closed under subobjects, quotients, extensions a
 * `TauCeti.isPure_conj_iff`: purity is invariant under conjugation by a linear equivalence.
 * `TauCeti.IsPure.isUnit`: a pure endomorphism is invertible.
 * `TauCeti.IsPure.unique`: a pure endomorphism of a nonzero space has a unique weight.
+* `TauCeti.IsPure.of_injective`, `TauCeti.IsPure.of_surjective`: purity passes to subobjects and
+  quotients.
 * `TauCeti.isPure_of_subsingleton`: every endomorphism of the zero space is pure of every weight.
 * `TauCeti.isPure_iff_of_exact`, `TauCeti.isPure_iff_restrict_and_mapQ`: purity along a short
   exact sequence, and on an invariant subspace and its quotient.
 * `TauCeti.isPure_prodMap_iff`: a direct sum is pure exactly when both summands are.
+* `TauCeti.IsPure.tensorProduct`: a tensor product of pure endomorphisms of weights `n` and `m` is
+  pure of weight `n + m`.
 
 The file closes with examples: a Jordan block `[[q, 1], [0, q]]` is pure of weight `2` without
 being semisimple, the matrix `[[0, -q], [1, 0]]` is pure of weight `1` although it has no
@@ -67,7 +74,7 @@ eigenvalue in `ℚ`, and `diag(1, q)` is pure of no weight.
 
 * P. Deligne, *La conjecture de Weil. I*, Publ. Math. IHÉS 43 (1974), §2, (2.6).
 * P. Deligne, *La conjecture de Weil. II*, Publ. Math. IHÉS 52 (1980), §1.2, (1.2.1),
-  Variante (1.2.4) and Stabilités (1.2.5)(i).
+  Variante (1.2.4) and Stabilités (1.2.5)(i)–(ii).
 -/
 
 public section
@@ -159,6 +166,25 @@ section Extension
 variable {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁] [FiniteDimensional K V₁]
   [AddCommGroup V₂] [Module K V₂] [FiniteDimensional K V₂] {F₁ : End K V₁} {F₂ : End K V₂}
 
+/-- If the characteristic polynomial of `F₁` divides that of a pure endomorphism `F`, then `F₁` is
+pure of the same weight. -/
+theorem IsPure.of_charpoly_dvd (h : IsPure q n F) (hd : F₁.charpoly ∣ F.charpoly) :
+    IsPure q n F₁ := fun α hα ↦
+  h α <| Multiset.mem_of_le
+    (roots.le_of_dvd (F.charpoly_monic.map _).ne_zero (Polynomial.map_dvd _ hd)) hα
+
+/-- If an injective linear map `i` carries `F₁` into a pure endomorphism `F`, then `F₁` is pure of
+the same weight. -/
+theorem IsPure.of_injective (h : IsPure q n F) {i : V₁ →ₗ[K] V} (hi : Function.Injective i)
+    (hF : F ∘ₗ i = i ∘ₗ F₁) : IsPure q n F₁ :=
+  h.of_charpoly_dvd (LinearMap.charpoly_dvd_of_injective_of_comp_eq_comp F₁ F i hi hF.symm)
+
+/-- If a surjective linear map `π` carries a pure endomorphism `F` onto `F₂`, then `F₂` is pure of
+the same weight. -/
+theorem IsPure.of_surjective (h : IsPure q n F) {π : V →ₗ[K] V₂} (hπ : Function.Surjective π)
+    (hF : π ∘ₗ F = F₂ ∘ₗ π) : IsPure q n F₂ :=
+  h.of_charpoly_dvd (LinearMap.charpoly_dvd_of_surjective_of_comp_eq_comp F₂ F π hπ hF)
+
 /-- If the characteristic polynomial of `F` is the product of those of `F₁` and `F₂`, then `F` is
 pure of weight `n` exactly when `F₁` and `F₂` both are: the characteristic roots of `F` are those
 of `F₁` together with those of `F₂`. -/
@@ -188,6 +214,20 @@ theorem isPure_prodMap_iff : IsPure q n (F₁.prodMap F₂) ↔ IsPure q n F₁ 
 
 end Extension
 
+/-! ### Tensor products -/
+
+/-- If `F` is pure of weight `n` and `G` of weight `m`, relative to the same `q`, then `F ⊗ G` is
+pure of weight `n + m`: its characteristic roots are the products of those of `F` and `G`. -/
+theorem IsPure.tensorProduct {W : Type*} [AddCommGroup W] [Module K W] [FiniteDimensional K W]
+    {G : End K W} (hF : IsPure q n F) (hG : IsPure q m G) :
+    IsPure q (n + m) (TensorProduct.map F G) := by
+  intro γ hγ
+  rw [LinearMap.aroots_charpoly_tensorProduct (IsAlgClosed.splits _) (IsAlgClosed.splits _),
+    Multiset.mem_map] at hγ
+  obtain ⟨⟨α, β⟩, hαβ, rfl⟩ := hγ
+  rw [Multiset.mem_product] at hαβ
+  exact (hF α hαβ.1).mul (hG β hαβ.2)
+
 /-! ### Examples -/
 
 /- A Jordan block `[[q, 1], [0, q]]` with `1 < q` rational is pure of weight `2` relative to `q`
@@ -197,7 +237,7 @@ example {q : ℚ} (hq : 1 < q) :
       ¬Module.End.IsSemisimple (Matrix.toLin' !![(q : K), 1; 0, q]) := by
   refine ⟨fun α hα ↦ ?_, fun hs ↦ ?_⟩
   · have hpoly : (Matrix.toLin' !![(q : K), 1; 0, q]).charpoly = (X - C (q : K)) ^ 2 := by
-      rw [Matrix.charpoly_toLin', Matrix.charpoly_fin_two]
+      rw [Matrix.toLin'_apply', Matrix.charpoly_mulVecLin, Matrix.charpoly_fin_two]
       simp only [Matrix.trace_fin_two_of, map_add, Matrix.det_fin_two_of, mul_zero, sub_zero,
         map_mul]
       ring
@@ -223,7 +263,7 @@ example {q : ℚ} (hq : 1 < q) :
 are Weil `q`-numbers of weight `1`, so it is pure of weight `1`. -/
 example {q : ℚ} (hq : 1 < q) : IsPure (q : ℝ) 1 (Matrix.toLin' !![0, -q; 1, 0]) := by
   have hpoly : (Matrix.toLin' !![0, -q; 1, 0]).charpoly = X ^ 2 + C q := by
-    rw [Matrix.charpoly_toLin', Matrix.charpoly_fin_two]
+    rw [Matrix.toLin'_apply', Matrix.charpoly_mulVecLin, Matrix.charpoly_fin_two]
     simp
   intro α hα
   rw [hpoly, mem_aroots'] at hα
@@ -247,7 +287,8 @@ example {q : ℚ} (hq : 1 < q) (n : ℤ) : ¬IsPure (q : ℝ) n (Matrix.toLin' !
   intro h
   have hroot (a : K) (ha : a = 1 ∨ a = q) :
       a ∈ (Matrix.toLin' !![(1 : K), 0; 0, q]).charpoly.aroots K := by
-    rw [LinearMap.mem_aroots_charpoly_iff, Matrix.charpoly_toLin', Matrix.charpoly_fin_two]
+    rw [LinearMap.mem_aroots_charpoly_iff, Matrix.toLin'_apply', Matrix.charpoly_mulVecLin,
+        Matrix.charpoly_fin_two]
     rcases ha with rfl | rfl
     · simp
     · simp only [Matrix.trace_fin_two_of, map_add, map_one, Matrix.det_fin_two_of, one_mul,

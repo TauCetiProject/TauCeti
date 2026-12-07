@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.PDE.Regularity.HalfSpace.HigherOrder
 public import TauCeti.Analysis.PDE.Regularity.Interior.Localization
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
+import TauCeti.Analysis.PDE.Ellipticity.Extension
+import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Sobolev.W1p.Localization
 
 /-!
@@ -162,17 +164,11 @@ theorem exists_isWeakSolutionDirichlet_ae_eq_on_of_inter_eq {M : ℝ}
     hS.exists_contDiff_cutoff_with_bounds W.isOpen hSW
   have hψS : ∀ x ∈ S, ψ =ᶠ[nhds x] fun _ => (1 : ℝ) := fun x hx =>
     mem_interior_iff_mem_nhds.1 (hψ1 hx)
-  obtain ⟨v, hv⟩ := W1p.exists_w1p0_value_ae_eq_mul_restrictL hWU hu0 hψ hψc hψs
-  have hψu : W1p.contDiffSMul ψ hψ hN (fun x _ => hψN x) (fun x _ => hgradN x)
-      (W1p.restrictL hΩ₁ u) = (v : W1p mu Ω₁ 2) := by
-    refine W1p.ext_value (Lp.ext ?_)
-    filter_upwards [W1p.value_contDiffSMul_ae hψ hN (fun x _ => hψN x) (fun x _ => hgradN x)
-      (W1p.restrictL hΩ₁ u), hv] with x h1 h2
-    rw [h1, h2, smul_eq_mul]
+  have hmem := W1p.contDiffSMul_restrictL_mem_w1p0Submodule hWU hu0 hψ hψc hψs hN hψN hgradN
   -- Extended by zero, `ψ u` solves an equation on all of `H`.
   obtain ⟨w, g, hw, hg, hwv, hwg⟩ :=
     exists_isWeakSolutionDirichlet_extendByZeroL_contDiffSMul_of_mem hM hK hΩ₁H hu hψ hψc
-      (fun x hx => hHW ⟨hx.2, hψs hx.1⟩) hN _ _ (hψu ▸ v.property)
+      (fun x hx => hHW ⟨hx.2, hψs hx.1⟩) hN _ _ hmem
   -- On `S ∩ H ⊆ Ω ∩ W`, where `ψ` is one nearby, `ψ u` and its forcing are `u` and `f`.
   refine ⟨w, g, hw, ?_, ?_, ?_⟩
   · filter_upwards [hwv, ae_restrict_of_ae (ae_imp_of_ae_restrict (W1p.value_restrictL_ae hΩ₁ u)),
@@ -391,26 +387,19 @@ private theorem exists_value_eq_value_restrictL_of_bddDerivOn (hν : ν ≠ 0)
         energyFormH1 a 0 0 (Wkp.firstOrder (m + 1) U2) (v : W1p mu Ω₁ 2) =
           ∫ x in Ω₁, Wkp.value (m + 1) (Wkp.restrictL hΩ₁ (m + 1) F) x *
             W1p.value (v : W1p mu Ω₁ 2) x ∂mu := fun v => by
-      rw [hU2, energyFormH1_restrictL_eq_setIntegral hΩ₁ hu v]
-      refine integral_congr_ae ?_
-      filter_upwards [Wkp.value_restrictL_ae hΩ₁ (m + 1) F] with x hx
-      rw [hx]
+      rw [hU2]
+      exact energyFormH1_restrictL_eq_setIntegral_restrictL hΩ₁ hu v
     -- A cutoff `ψ` equal to one near `closure V` and supported in `W`; then `ψ u ∈ H¹₀(Ω₁)`.
     obtain ⟨ψ, N, hψ, -, hψ1, hψc, hψs, hN, hψN, hgradN⟩ :=
       hV.exists_contDiff_cutoff_with_bounds hWo hVW
-    obtain ⟨v, hv⟩ := W1p.exists_w1p0_value_ae_eq_mul_restrictL hWU' hu0 hψ hψc hψs
-    have hψu : W1p.contDiffSMul ψ hψ hN (fun x _ => hψN x) (fun x _ => hgradN x)
-        (Wkp.firstOrder (m + 1) U2) = (v : W1p mu Ω₁ 2) := by
-      refine W1p.ext_value (Lp.ext ?_)
-      filter_upwards [W1p.value_contDiffSMul_ae hψ hN (fun x _ => hψN x) (fun x _ => hgradN x)
-        (Wkp.firstOrder (m + 1) U2), hv] with x h1 h2
-      rw [h1, hU2, h2, smul_eq_mul]
+    have hmem := W1p.contDiffSMul_restrictL_mem_w1p0Submodule hWU' hu0
+      hψ hψc hψs hN hψN hgradN
     -- `ψ u` extends to a Dirichlet solution on `H` with `W^{m+1,2}` forcing, so it is
     -- `W^{m+3,2}` there; on `Ω ∩ V`, where `ψ = 1`, it is `u`.
     have hΩ₁H : Ω₁ ≤ H := fun x hx => (hΩH x (hWU' hx.2)).1 hx.1
     obtain ⟨W3, hW3⟩ := exists_wkp_value_ae_eq_indicator_of_bddDerivOn hν hHc hH ha hK hM
       hΩ₁H (m + 1) hbd hu₁ hψ hψc (fun x hx => ⟨(hΩH x (hWU' (hψs hx.1))).2 hx.2, hψs hx.1⟩) hN _ _
-      (hψu ▸ v.property)
+      (hU2 ▸ hmem)
     exact exists_value_eq_value_restrictL_of_eqOn_one hΩ₁ hΩ₁H
       (fun x hx => ⟨hx.1, subset_closure.trans hVW hx.2⟩)
       (fun x hx => interior_subset (hψ1 (subset_closure hx))) (hU2 ▸ hW3)

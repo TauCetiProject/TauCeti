@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
-# The BFGS and DFP updates and their secant equations
+# The BFGS and DFP updates, their secant equations and the quadratic form of DFP
 
 A quasi-Newton method keeps a matrix `B` that approximates a Hessian, or a matrix `H` that
 approximates an inverse Hessian, and corrects it after a step `s` with gradient change `y`. The
@@ -34,6 +35,10 @@ interchanged, and the file defines it in this way. This duality turns the secant
 the direct updates into the inverse secant equations, and the symmetry of the direct updates into
 that of the inverse updates.
 
+The DFP update is also the congruence `Qᵀ B Q` of `B` by `Q = 1 - ρ s yᵀ` plus the rank-one term
+`ρ y yᵀ`. Its quadratic form is therefore `xᵀ B₊ x = zᵀ B z + ρ (yᵀ x)²` with `z = Q x`, which is
+what positive definiteness of the update rests on.
+
 ## Main definitions
 
 * `Matrix.bfgsUpdate`, `Matrix.bfgsInvUpdate`: the BFGS update of a Hessian approximation and of
@@ -54,6 +59,10 @@ that of the inverse updates.
   return `B`.
 * `Matrix.bfgsInvUpdate_zero`, `Matrix.dfpInvUpdate_zero`: with the gradient change `y = 0` both
   inverse updates return `H`.
+* `Matrix.dfpUpdate_eq_transpose_mul_mul_add`: the DFP update is `Qᵀ B Q + ρ y yᵀ` with
+  `Q = 1 - ρ s yᵀ`.
+* `Matrix.dotProduct_dfpUpdate_mulVec`: the quadratic form of the DFP update,
+  `xᵀ B₊ x = zᵀ B z + ρ (yᵀ x)²` with `z = x - ρ (yᵀ x) s`.
 
 ## References
 
@@ -105,6 +114,15 @@ variable [DecidableEq ι] in
 theorem dfpUpdate_def : dfpUpdate B s y =
     (1 - (y ⬝ᵥ s)⁻¹ • vecMulVec y s) * B * (1 - (y ⬝ᵥ s)⁻¹ • vecMulVec s y) +
       (y ⬝ᵥ s)⁻¹ • vecMulVec y y := (rfl)
+
+variable [DecidableEq ι] in
+/-- The DFP update is a congruence of `B` plus a rank-one term: with `ρ = (yᵀ s)⁻¹` and
+`Q = 1 - ρ s yᵀ`, `dfpUpdate B s y = Qᵀ B Q + ρ y yᵀ`. -/
+theorem dfpUpdate_eq_transpose_mul_mul_add : dfpUpdate B s y =
+    (1 - (y ⬝ᵥ s)⁻¹ • vecMulVec s y)ᵀ * B * (1 - (y ⬝ᵥ s)⁻¹ • vecMulVec s y) +
+      (y ⬝ᵥ s)⁻¹ • vecMulVec y y := by
+  rw [dfpUpdate_def]
+  simp only [transpose_sub, transpose_one, transpose_smul, transpose_vecMulVec]
 
 variable [DecidableEq ι] in
 /-- The explicit formula of `bfgsInvUpdate`. -/
@@ -206,10 +224,10 @@ variable [DecidableEq ι] in
 /-- The DFP update of a symmetric matrix is symmetric. -/
 theorem IsSymm.dfpUpdate {B : Matrix ι ι 𝕜} (hB : B.IsSymm) (s y : ι → 𝕜) :
     (B.dfpUpdate s y).IsSymm := by
-  have hT : (1 - (y ⬝ᵥ s)⁻¹ • vecMulVec y s)ᵀ = 1 - (y ⬝ᵥ s)⁻¹ • vecMulVec s y := by
-    rw [transpose_sub, transpose_one, transpose_smul, transpose_vecMulVec]
-  rw [dfpUpdate_def, ← hT]
-  exact (hB.mul_mul_transpose _).add ((isSymm_vecMulVec_self y).smul _)
+  have hQ := hB.mul_mul_transpose (1 - (y ⬝ᵥ s)⁻¹ • vecMulVec s y)ᵀ
+  rw [transpose_transpose] at hQ
+  rw [dfpUpdate_eq_transpose_mul_mul_add]
+  exact hQ.add ((isSymm_vecMulVec_self y).smul _)
 
 variable [DecidableEq ι] in
 /-- The inverse BFGS update of a symmetric matrix is symmetric. -/
@@ -223,5 +241,26 @@ theorem IsSymm.dfpInvUpdate {H : Matrix ι ι 𝕜} (hH : H.IsSymm) (s y : ι �
     (H.dfpInvUpdate s y).IsSymm := by
   rw [dfpInvUpdate_eq_bfgsUpdate]
   exact hH.bfgsUpdate y s
+
+/-! ### The quadratic form of the DFP update -/
+
+variable [DecidableEq ι] in
+/-- The quadratic form of the DFP update: with `ρ = (yᵀ s)⁻¹` and `z = x - ρ (yᵀ x) s`,
+`xᵀ (dfpUpdate B s y) x = zᵀ B z + ρ (yᵀ x)²`. -/
+theorem dotProduct_dfpUpdate_mulVec (B : Matrix ι ι 𝕜) (s y x : ι → 𝕜) :
+    x ⬝ᵥ (dfpUpdate B s y *ᵥ x) =
+      (x - ((y ⬝ᵥ s)⁻¹ * (y ⬝ᵥ x)) • s) ⬝ᵥ (B *ᵥ (x - ((y ⬝ᵥ s)⁻¹ * (y ⬝ᵥ x)) • s)) +
+        (y ⬝ᵥ s)⁻¹ * (y ⬝ᵥ x) ^ 2 := by
+  -- The congruence term is `(Q x)ᵀ B (Q x)` by `dotProduct_transpose_mul_mul_mulVec`,
+  -- with `Q x = z`.
+  have hQx : (1 - (y ⬝ᵥ s)⁻¹ • vecMulVec s y) *ᵥ x = x - ((y ⬝ᵥ s)⁻¹ * (y ⬝ᵥ x)) • s := by
+    rw [one_sub_smul_vecMulVec_mulVec, op_smul_eq_smul, smul_smul]
+  -- The rank-one term.
+  have hyy : x ⬝ᵥ (((y ⬝ᵥ s)⁻¹ • vecMulVec y y) *ᵥ x) = (y ⬝ᵥ s)⁻¹ * (y ⬝ᵥ x) ^ 2 := by
+    simp only [smul_mulVec, vecMulVec_mulVec, op_smul_eq_smul, dotProduct_smul, smul_eq_mul]
+    rw [dotProduct_comm x y]
+    ring
+  rw [dfpUpdate_eq_transpose_mul_mul_add, add_mulVec, dotProduct_add]
+  rw [dotProduct_transpose_mul_mul_mulVec, hQx, hyy]
 
 end Matrix

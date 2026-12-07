@@ -151,6 +151,52 @@ private theorem flat_of_tendstoContDiffAt_radialGauge_rescale (e : ν → V)
       ContinuousLinearMap.compL_apply] at hcomp
     simpa only [Pi.mul_def] using hcomp
 
+/-- The identification of the limit in
+`exists_strictMono_tendstoLocallyUniformly_radialGauge_rescale` and its smooth version: if, along a
+subsequence `φ`, the blown-up fields in radial gauge centred at the origin converge with their
+first derivatives locally uniformly on `V`, and the original fields solve the large-parameter
+equations along the blown-up points with vanishing blown-up forcing, then the limit solves the
+unforced flat limiting equations everywhere. -/
+private theorem flat_of_tendstoLocallyUniformly_radialGauge_rescale (e : ν → V)
+    (w : κ → positiveHalfSpinors o ρ) (ω : ⋀[ℝ]^2 V) {h r : ℕ → ℝ} {x : ℕ → V}
+    {b : ℕ → V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : ℕ → κ → V → ℂ} {η : ℕ → V → ⋀[ℝ]^2 V}
+    {b' : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α' : V → κ → ℂ} {φ : ℕ → ℕ} (hφ : StrictMono φ)
+    (hr : ∀ n, h n ^ 2 * r n = 1 / 2) (hb : ∀ n, ContDiff ℝ 2 (b n))
+    (hα : ∀ n j, ContDiff ℝ 1 (α n j)) (hb' : ContDiff ℝ 1 b') (hα' : ContDiff ℝ 1 α')
+    (hconv : ∀ m ≤ 1, TendstoLocallyUniformly (fun n ↦ iteratedFDeriv ℝ m
+      (radialConnection 0 fun z ↦ h (φ n) • b (φ n) (x (φ n) + h (φ n) • z)))
+        (iteratedFDeriv ℝ m b') atTop)
+    (hconvα : ∀ m ≤ 1, TendstoLocallyUniformly (fun n ↦ iteratedFDeriv ℝ m
+      (fun z j ↦ radialGauge 0 (fun z ↦ h (φ n) • b (φ n) (x (φ n) + h (φ n) • z)) z *
+        α (φ n) j (x (φ n) + h (φ n) • z)))
+        (iteratedFDeriv ℝ m α') atTop)
+    (hD : ∀ y, ∀ᶠ n in atTop, ∑ i, ∑ j,
+      covariantDeriv (b n) (α n j) (x n + h n • y) (e i) • ρ (ι Q (e i)) (w j : W) = 0)
+    (hF : ∀ y, ∀ᶠ n in atTop,
+      (alternatingFormEquiv V 2).symm (-extDeriv (b n) (x n + h n • y)) +
+          o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv (b n) (x n + h n • y))) =
+        (r n / 4) • ω - (quadraticTwoForm o ρ hkl
+          (((√(r n) : ℝ) : ℂ) • ∑ j, α n j (x n + h n • y) • w j) : ⋀[ℝ]^2 V) -
+          η n (x n + h n • y))
+    (hη : ∀ y, Tendsto (fun n ↦ h n ^ 2 • η n (x n + h n • y)) atTop (𝓝 0)) (y : V) :
+    ∑ i, ∑ j, covariantDeriv b' (fun z ↦ α' z j) y (e i) • ρ (ι Q (e i)) (w j : W) = 0 ∧
+      (alternatingFormEquiv V 2).symm (-extDeriv b' y) +
+          o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b' y)) =
+        (8⁻¹ : ℝ) • ω -
+          (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (∑ j, α' y j • w j) : ⋀[ℝ]^2 V) := by
+  have h₁ (m : ℕ) (hm : (m : ℕ∞) ≤ 1) : m ≤ 1 := by exact_mod_cast hm
+  -- The fields in radial gauge converge in `C¹` at `y`.
+  exact flat_of_tendstoContDiffAt_radialGauge_rescale hkl e w ω (fun n ↦ hr (φ n))
+    (fun n ↦ hb (φ n)) (fun n j ↦ hα (φ n) j) (hα'.differentiable one_ne_zero y)
+    ((tendstoContDiffAt_iff_tendstoLocallyUniformlyOn isOpen_univ fun m hm ↦
+      (hb'.continuous_iteratedFDeriv (by exact_mod_cast h₁ m hm)).continuousOn).2
+      (fun m hm ↦ tendstoLocallyUniformlyOn_univ.2 (hconv m (h₁ m hm))) y (mem_univ y))
+    ((tendstoContDiffAt_iff_tendstoLocallyUniformlyOn isOpen_univ fun m hm ↦
+      (hα'.continuous_iteratedFDeriv (by exact_mod_cast h₁ m hm)).continuousOn).2
+      (fun m hm ↦ tendstoLocallyUniformlyOn_univ.2 (hconvα m (h₁ m hm))) y (mem_univ y))
+    ((hη y).comp hφ.tendsto_atTop) (hφ.tendsto_atTop.eventually (hD y))
+    (hφ.tendsto_atTop.eventually (hF y))
+
 /-- **Taubes's compactness modulo gauge for blown-up large-parameter solutions.** Let
 `(b n, ∑ⱼ αₙⱼ wⱼ)` be fields on `V`, the connection forms of class `C^(k+2)` and the spinor
 coefficients of class `C^(l+1)`, with `1 ≤ k` and `1 ≤ l ≤ k + 1`, and let `h n ^ 2 * r n = 1 / 2`.
@@ -214,22 +260,11 @@ theorem exists_strictMono_tendstoLocallyUniformly_radialGauge_rescale (e : ν �
   obtain ⟨φ, hφ, b', α', hb', hα', hconv, hconvα⟩ :=
     exists_strictMono_tendstoLocallyUniformly_iteratedFDeriv_radialGauge_mul (0 : V) k l hlk hB hA
       hFb hcov
-  refine ⟨φ, hφ, b', α', hb', hα', hconv, hconvα, fun y ↦ ?_⟩
-  have hk₁ (m : ℕ) (hm : (m : ℕ∞) ≤ 1) : m ≤ k := by norm_cast at hm; omega
-  have hl₁ (m : ℕ) (hm : (m : ℕ∞) ≤ 1) : m ≤ l := by norm_cast at hm; omega
-  -- The fields in radial gauge converge in `C¹` at `y`.
-  refine flat_of_tendstoContDiffAt_radialGauge_rescale hkl e w ω (fun n ↦ hr (φ n))
-    (fun n ↦ (hb (φ n)).of_le (by norm_cast; omega))
-    (fun n j ↦ (hα (φ n) j).of_le (by norm_cast; omega))
-    ((hα'.differentiable (by norm_cast; omega)) y)
-    ((tendstoContDiffAt_iff_tendstoLocallyUniformlyOn isOpen_univ fun m hm ↦
-      (hb'.continuous_iteratedFDeriv (by exact_mod_cast hk₁ m hm)).continuousOn).2
-      (fun m hm ↦ tendstoLocallyUniformlyOn_univ.2 (hconv m (hk₁ m hm))) y (mem_univ y))
-    ((tendstoContDiffAt_iff_tendstoLocallyUniformlyOn isOpen_univ fun m hm ↦
-      (hα'.continuous_iteratedFDeriv (by exact_mod_cast hl₁ m hm)).continuousOn).2
-      (fun m hm ↦ tendstoLocallyUniformlyOn_univ.2 (hconvα m (hl₁ m hm))) y (mem_univ y))
-    ((hη y).comp hφ.tendsto_atTop) (hφ.tendsto_atTop.eventually (hD y))
-    (hφ.tendsto_atTop.eventually (hF y))
+  exact ⟨φ, hφ, b', α', hb', hα', hconv, hconvα,
+    flat_of_tendstoLocallyUniformly_radialGauge_rescale hkl e w ω hφ hr
+      (fun n ↦ (hb n).of_le (by norm_cast; omega)) (fun n j ↦ (hα n j).of_le (by norm_cast; omega))
+      (hb'.of_le (by exact_mod_cast hk)) (hα'.of_le (by exact_mod_cast hl))
+      (fun m hm ↦ hconv m (by omega)) (fun m hm ↦ hconvα m (by omega)) hD hF hη⟩
 
 /-- **Smooth compactness modulo gauge for blown-up large-parameter solutions.** Let
 `(b n, ∑ⱼ αₙⱼ wⱼ)` be smooth fields on `V` with `h n ^ 2 * r n = 1 / 2`, blown up by `h n` about
@@ -287,19 +322,10 @@ theorem exists_strictMono_contDiff_tendstoLocallyUniformly_radialGauge_rescale (
     exists_strictMono_contDiff_tendstoLocallyUniformly_iteratedFDeriv_radialGauge_mul (0 : V)
       (fun n ↦ ((hb n).comp (hdil n)).const_smul (h n)) (fun n j ↦ (hα n j).comp (hdil n)) hFb
       hcov
-  refine ⟨φ, hφ, b', α', hb'', hα'', hconv, hconvα, fun y ↦ ?_⟩
-  -- The fields in radial gauge converge in `C¹` at `y`, so the limit solves the flat equations.
-  refine flat_of_tendstoContDiffAt_radialGauge_rescale hkl e w ω (fun n ↦ hr (φ n))
-    (fun n ↦ by exact_mod_cast contDiff_infty.1 (hb (φ n)) 2)
-    (fun n j ↦ by exact_mod_cast contDiff_infty.1 (hα (φ n) j) 1)
-    ((hα''.differentiable (by simp)) y)
-    ((tendstoContDiffAt_iff_tendstoLocallyUniformlyOn isOpen_univ fun m _ ↦
-      (hb''.continuous_iteratedFDeriv (by simp)).continuousOn).2
-      (fun m _ ↦ tendstoLocallyUniformlyOn_univ.2 (hconv m)) y (mem_univ y))
-    ((tendstoContDiffAt_iff_tendstoLocallyUniformlyOn isOpen_univ fun m _ ↦
-      (hα''.continuous_iteratedFDeriv (by simp)).continuousOn).2
-      (fun m _ ↦ tendstoLocallyUniformlyOn_univ.2 (hconvα m)) y (mem_univ y))
-    ((hη y).comp hφ.tendsto_atTop) (hφ.tendsto_atTop.eventually (hD y))
-    (hφ.tendsto_atTop.eventually (hF y))
+  exact ⟨φ, hφ, b', α', hb'', hα'', hconv, hconvα,
+    flat_of_tendstoLocallyUniformly_radialGauge_rescale hkl e w ω hφ hr
+      (fun n ↦ contDiff_infty.1 (hb n) 2) (fun n j ↦ contDiff_infty.1 (hα n j) 1)
+      (contDiff_infty.1 hb'' 1) (contDiff_infty.1 hα'' 1) (fun m _ ↦ hconv m)
+      (fun m _ ↦ hconvα m) hD hF hη⟩
 
 end TauCeti.SeibergWitten

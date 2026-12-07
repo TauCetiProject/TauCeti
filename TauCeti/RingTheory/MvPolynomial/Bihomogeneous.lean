@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
-public import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous
+public import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.Decomposition
 
 /-!

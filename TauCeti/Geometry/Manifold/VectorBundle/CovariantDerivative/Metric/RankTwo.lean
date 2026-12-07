@@ -86,7 +86,7 @@ theorem mextDeriv_connectionForm_eq_coeff_curvatureOperator (hs : IsLocalFrameOn
     · simp [hs.connectionForm_self_eq_zero hn₁ hu ho hcov]
     obtain rfl : j = l := by omega
     rw [hs.connectionForm_swap hn₁ hu ho hcov m j, TauCeti.RoughForm.wedge_apply_one_one]
-    simp only [Pi.neg_apply, ContinuousAlternatingMap.neg_apply]
+    simp only [Pi.neg_apply, _root_.neg_apply]
     ring
   simp [hterm]
 

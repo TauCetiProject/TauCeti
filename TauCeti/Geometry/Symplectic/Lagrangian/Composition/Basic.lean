@@ -160,7 +160,7 @@ theorem IsLagrangianMap.relComp (hfL : (hσ₁.twistedProd hσ₂).IsLagrangianM
     ext ξ
     all_goals
       simp only [LinearMap.comp_apply, LinearMap.prod_apply, Function.prod_apply,
-        ContinuousLinearMap.coe_coe, LinearEquiv.coe_coe, he, hA, hB]
+        ContinuousLinearMap.coe_coe, LinearEquiv.coe_toLinearMap, he, hA, hB]
       rw [(hf (a c)).mfderiv_prodMk_fst_snd_comp_apply (hg (b c)) (ha c) (hb c)]
       -- `LinearMap.fst` and `LinearMap.snd` are the projections by definition, but
       -- `LinearMap.fst_apply` and `LinearMap.snd_apply` do not rewrite here: they act on the

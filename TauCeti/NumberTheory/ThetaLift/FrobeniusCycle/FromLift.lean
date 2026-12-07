@@ -8,16 +8,16 @@ module
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Basic
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.GroupWithZero.Units.Finite
-import TauCeti.Algebra.Ring.FrobeniusLift
-import TauCeti.Data.ZMod.Periodic
+import TauCeti.Algebra.Ring.Frobenius.Lift
+import TauCeti.Data.ZMod.Two
 import TauCeti.Dynamics.PeriodicPts.Chain
 
 /-!
 # Frobenius cycles from a lift over a local ring
 
-Over a local ring with residue field of size `p ^ (e * N)`, a single lift of arithmetic Frobenius
-provides the letter maps by iteration, followed by the initial map into the
-coefficient ring, which sends the maximal ideal into `(p)`. For even length `N` and either
+Over a local ring with residue field of size `(p ^ e) ^ N`, a lift of the `p ^ e`-power map
+provides the letter maps by iteration, followed by the initial map into the coefficient ring,
+which sends the maximal ideal into `(p)`. For even length `N` and either
 initial parity, the congruence from the last letter back to the first follows
 from the cardinality of the residue field. No period of the lift itself is needed.
 
@@ -33,15 +33,15 @@ open IsLocalRing
 
 variable {W R : Type*} [CommRing W] [IsLocalRing W] [CommRing R] {N p e : ℕ}
 
-/-- A lift of the `p`-power map on a local ring with residue field of size `p ^ (e * N)`
-gives a Frobenius cycle of even length `N` by taking its `e`-th iterate at each step.
+/-- A lift of the `p ^ e`-power map on a local ring with residue field of size `(p ^ e) ^ N`
+gives a Frobenius cycle of even length `N`, with one application of the lift at each step.
 The initial map `ι₀` sends the maximal ideal into `(p)` in the target ring, and the initial
 parity is `evenAtZero`. -/
-def ofFrobeniusLift (σ : W →+* W) (ι₀ : W →+* R) (w : R)
+def ofFrobeniusLift (τ : W →+* W) (ι₀ : W →+* R) (w : R)
     (evenAtZero : Bool) (hp : p.Prime) (hpow : 5 ≤ p ^ e)
-    (hN : Even N) (hw : w ^ 2 = p) (hcard : Nat.card (ResidueField W) = p ^ (e * N))
+    (hN : Even N) (hw : w ^ 2 = p) (hcard : Nat.card (ResidueField W) = (p ^ e) ^ N)
     (hι : ∀ x ∈ maximalIdeal W, (p : R) ∣ ι₀ x)
-    (hσ : ∀ x, residue W (σ x) = (residue W x) ^ p) :
+    (hτ : ∀ x, residue W (τ x) = (residue W x) ^ (p ^ e)) :
     FrobeniusCycle W R N := by
   have : NeZero N := ⟨fun h ↦ not_subsingleton (ResidueField W) <|
     (Nat.card_eq_one_iff_unique.mp (by simpa [h] using hcard)).1⟩
@@ -50,12 +50,12 @@ def ofFrobeniusLift (σ : W →+* W) (ι₀ : W →+* R) (w : R)
       prime := hp
       e := e
       five_le_pow := hpow
-      ι := fun i ↦ ι₀.comp ((σ ^ e) ^ i.val)
+      ι := fun i ↦ ι₀.comp (τ ^ i.val)
       isEven := fun i ↦ evenAtZero ^^ decide (Odd i.val)
       isEven_add_one := ?_
       w := w
       w_sq := hw
-      card_residueField := by simpa only [pow_mul] using hcard
+      card_residueField := hcard
       dvd_ι_add_one_sub_pow := ?_ }
   · intro i
     have hparity : Odd (i + 1).val ↔ ¬Odd i.val := by
@@ -63,67 +63,63 @@ def ofFrobeniusLift (σ : W →+* W) (ι₀ : W →+* R) (w : R)
     simp only [hparity, decide_not]
     cases evenAtZero <;> cases decide (Odd i.val) <;> rfl
   · intro i x
-    let g : ResidueField W → ResidueField W := fun z ↦ z ^ p ^ e
-    have hiter (n : ℕ) : residue W (((σ ^ e) ^ n) x) = g^[n] (residue W x) := by
-      rw [← pow_mul, (residue W).map_pow_endomorphism_apply hσ, pow_iterate, pow_mul]
-    have hperiod : Function.IsPeriodicPt g N (residue W x) := by
+    have hperiod : Function.IsPeriodicPt (fun z : ResidueField W ↦ z ^ (p ^ e)) N
+        (residue W x) := by
       have : Finite (ResidueField W) :=
-        Nat.finite_of_card_ne_zero (hcard ▸ pow_ne_zero _ hp.ne_zero)
-      change g^[N] (residue W x) = residue W x
-      rw [show g = (fun z : ResidueField W ↦ z ^ (p ^ e)) from rfl, pow_iterate, ← pow_mul,
-        ← hcard]
+        Nat.finite_of_card_ne_zero (hcard ▸ pow_ne_zero _ (pow_ne_zero _ hp.ne_zero))
+      rw [Function.IsPeriodicPt, Function.IsFixedPt, pow_iterate, ← hcard]
       exact TauCeti.pow_natCard _
     simp only [RingHom.comp_apply, ← map_pow ι₀, ← map_sub ι₀]
     apply hι
-    apply (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).mp
-    change residue W (((σ ^ e) ^ (i + 1).val) x) = residue W ((((σ ^ e) ^ i.val) x) ^ p ^ e)
-    rw [map_pow, hiter, hiter]
-    exact hperiod.iterate_val_add_one_apply i
+    apply (residue_eq_zero_iff _).mp
+    simpa only [map_sub, sub_eq_zero, map_pow, (residue W).map_pow_endomorphism_apply hτ,
+      pow_iterate] using hperiod.iterate_val_add_one_apply i
 
-variable (σ : W →+* W) (ι₀ : W →+* R) (w : R) (evenAtZero : Bool)
+variable (τ : W →+* W) (ι₀ : W →+* R) (w : R) (evenAtZero : Bool)
   (hp : p.Prime) (hpow : 5 ≤ p ^ e)
-  (hN : Even N) (hw : w ^ 2 = p) (hcard : Nat.card (ResidueField W) = p ^ (e * N))
-  (hι : ∀ x ∈ maximalIdeal W, (p : R) ∣ ι₀ x) (hσ : ∀ x, residue W (σ x) = (residue W x) ^ p)
+  (hN : Even N) (hw : w ^ 2 = p) (hcard : Nat.card (ResidueField W) = (p ^ e) ^ N)
+  (hι : ∀ x ∈ maximalIdeal W, (p : R) ∣ ι₀ x)
+  (hτ : ∀ x, residue W (τ x) = (residue W x) ^ (p ^ e))
 
 /-- The prime of the cycle is the prime used for the residue Frobenius. -/
 @[simp] theorem ofFrobeniusLift_p :
-    (ofFrobeniusLift σ ι₀ w evenAtZero hp hpow hN hw hcard hι hσ).p = p := (rfl)
+    (ofFrobeniusLift τ ι₀ w evenAtZero hp hpow hN hw hcard hι hτ).p = p := (rfl)
 
-/-- The exponent of the cycle is the stride of the iterates. -/
+/-- The cycle uses the exponent `e` in the residue power `p ^ e`. -/
 @[simp] theorem ofFrobeniusLift_e :
-    (ofFrobeniusLift σ ι₀ w evenAtZero hp hpow hN hw hcard hι hσ).e = e := (rfl)
+    (ofFrobeniusLift τ ι₀ w evenAtZero hp hpow hN hw hcard hι hτ).e = e := (rfl)
 
 /-- The cycle uses the supplied square root. -/
 @[simp] theorem ofFrobeniusLift_w :
-    (ofFrobeniusLift σ ι₀ w evenAtZero hp hpow hN hw hcard hι hσ).w = w := (rfl)
+    (ofFrobeniusLift τ ι₀ w evenAtZero hp hpow hN hw hcard hι hτ).w = w := (rfl)
 
-/-- The map at index `i` is obtained by applying the Frobenius lift `e * i.val` times
+/-- The map at index `i` is obtained by applying the Frobenius lift `i.val` times
 before the initial map. -/
 @[simp] theorem ofFrobeniusLift_ι (i : ZMod N) :
-    (ofFrobeniusLift σ ι₀ w evenAtZero hp hpow hN hw hcard hι hσ).ι i =
-      ι₀.comp ((σ ^ e) ^ i.val) := (rfl)
+    (ofFrobeniusLift τ ι₀ w evenAtZero hp hpow hN hw hcard hι hτ).ι i =
+      ι₀.comp (τ ^ i.val) := (rfl)
 
 /-- The parity of a letter is the initial parity flipped when its standard representative is odd. -/
 @[simp] theorem ofFrobeniusLift_isEven (i : ZMod N) :
-    (ofFrobeniusLift σ ι₀ w evenAtZero hp hpow hN hw hcard hι hσ).isEven i =
+    (ofFrobeniusLift τ ι₀ w evenAtZero hp hpow hN hw hcard hι hτ).isEven i =
       (evenAtZero ^^ decide (Odd i.val)) := (rfl)
 
 /-- The power of the constructed cycle is `p ^ e`. -/
 @[simp] theorem ofFrobeniusLift_P :
-    (ofFrobeniusLift σ ι₀ w evenAtZero hp hpow hN hw hcard hι hσ).P = p ^ e := by
+    (ofFrobeniusLift τ ι₀ w evenAtZero hp hpow hN hw hcard hι hτ).P = p ^ e := by
   simp only [P_def, ofFrobeniusLift_p, ofFrobeniusLift_e]
 
 /-- The residue-field size of the constructed cycle is `(p ^ e) ^ N`. -/
 @[simp] theorem ofFrobeniusLift_q :
-    (ofFrobeniusLift σ ι₀ w evenAtZero hp hpow hN hw hcard hι hσ).q = (p ^ e) ^ N := by
+    (ofFrobeniusLift τ ι₀ w evenAtZero hp hpow hN hw hcard hι hτ).q = (p ^ e) ^ N := by
   simp only [q_def, ofFrobeniusLift_P]
 
 /-- Changing coefficients commutes with constructing the cycle from the lift. -/
 @[simp] theorem map_ofFrobeniusLift {S : Type*} [CommRing S] (f : R →+* S) :
-    (ofFrobeniusLift σ ι₀ w evenAtZero hp hpow hN hw hcard hι hσ).map f =
-      ofFrobeniusLift σ (f.comp ι₀) (f w) evenAtZero hp hpow hN
+    (ofFrobeniusLift τ ι₀ w evenAtZero hp hpow hN hw hcard hι hτ).map f =
+      ofFrobeniusLift τ (f.comp ι₀) (f w) evenAtZero hp hpow hN
         (by rw [← map_pow, hw, map_natCast]) hcard
-        (fun x hx ↦ by simpa using map_dvd f (hι x hx)) hσ := by
+        (fun x hx ↦ by simpa using map_dvd f (hι x hx)) hτ := by
   apply FrobeniusCycle.ext
   · funext i
     rw [map_ι, ofFrobeniusLift_ι, ofFrobeniusLift_ι, RingHom.comp_assoc]

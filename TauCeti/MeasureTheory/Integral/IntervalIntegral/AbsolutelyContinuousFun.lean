@@ -43,6 +43,11 @@ fundamental-theorem results to curves.
 * `AbsolutelyContinuousOnInterval.intervalIntegrable_deriv_of_finiteDimensional` and
   `AbsolutelyContinuousOnInterval.integral_deriv_eq_sub_of_finiteDimensional`: integrability and
   the fundamental theorem for the canonical derivative of such a curve.
+* `AbsolutelyContinuousOnInterval.eNorm_sub_le_lintegral_deriv`: the increment of such a curve is
+  at most the lower integral of the norm of its derivative;
+  `TauCeti.eNorm_le_lintegral_Ioc_deriv_of_tendsto_nhdsGT` and
+  `TauCeti.eNorm_le_lintegral_Ici_deriv_of_tendsto_atTop` are its limits for a curve tending to
+  `0` at the left end of `(c, x]` or at `∞`.
 * `AbsolutelyContinuousOnInterval.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt`:
   integration by parts with supplied almost-everywhere derivatives.
 * `AbsolutelyContinuousOnInterval.integral_div_eq_log_sub_log`: the fundamental theorem for the
@@ -57,6 +62,9 @@ fundamental-theorem results to curves.
   `IntervalIntegrable.ae_hasDerivAt_intervalIntegral_left` treat a variable lower limit, and
   `IntervalIntegrable.comp_intervalIntegral_left_eq_add_integral` is the resulting chain rule for
   `φ (∫ r in s..c, k r)`.
+* `AbsolutelyContinuousOnInterval.clm_apply_eq_add_intervalIntegral`: the fundamental theorem
+  of calculus for `Φ v`, with `v` absolutely continuous and `Φ` a `C¹` path of operators from a
+  real normed space to a real Banach space: `Φ t (v t) = Φ a (v a) + ∫ s in a..t, Φ' v + Φ v'`.
 * `IntervalIntegrable.integral_mul_pow_integral`: for a real `g` with primitive `G` based at `c`,
   `∫ s in c..d, g s * G s ^ k = G d ^ (k + 1) / (k + 1)`;
   `IntervalIntegrable.abs_integral_mul_abs_pow_integral` is its form with `|G|` for nonnegative `g`.
@@ -154,6 +162,20 @@ theorem integral_deriv_eq_sub_of_finiteDimensional [FiniteDimensional ℝ F]
   filter_upwards [hγ.boundedVariationOn.ae_differentiableAt_of_mem_uIcc] with t ht hmem
   exact (ht (uIoc_subset_uIcc hmem)).hasDerivAt
 
+/-- The increment of an absolutely continuous curve in a finite-dimensional real normed space is
+bounded by the lower integral of the norm of its derivative: `‖γ b - γ a‖ₑ ≤ ∫⁻_{[[a, b]]} ‖γ'‖ₑ`,
+for endpoints in either order. This is the absolutely continuous analogue of
+`eNorm_sub_le_lintegral_deriv_of_contDiffOn_Icc`. -/
+theorem eNorm_sub_le_lintegral_deriv [FiniteDimensional ℝ F]
+    (hγ : AbsolutelyContinuousOnInterval γ a b) :
+    ‖γ b - γ a‖ₑ ≤ ∫⁻ t in uIcc a b, ‖deriv γ t‖ₑ := by
+  wlog hab : a ≤ b generalizing a b
+  · rw [← eNorm_neg, neg_sub, uIcc_comm]
+    exact this hγ.symm (le_of_not_ge hab)
+  rw [← hγ.integral_deriv_eq_sub_of_finiteDimensional, intervalIntegral.integral_of_le hab,
+    restrict_Ioc_eq_restrict_Icc, uIcc_of_le hab]
+  exact eNorm_integral_le_lintegral_eNorm _
+
 /-- For two absolutely continuous curves with the same left endpoint, their pointwise distance
 is bounded by the `L¹` difference of their velocities over the whole interval. -/
 theorem norm_sub_le_integral_norm_deriv_sub [FiniteDimensional ℝ F] {p : ℝ → F}
@@ -198,6 +220,39 @@ theorem norm_sub_integral_le [FiniteDimensional ℝ F]
   simpa only [intervalIntegral.integral_of_le hab, norm_sub_rev] using hg
 
 end AbsolutelyContinuousOnInterval
+
+namespace TauCeti
+
+open Filter Topology
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {γ : ℝ → F}
+
+/-- A curve in a finite-dimensional real normed space which is absolutely continuous on `[a, x]`
+for every `a ∈ (c, x)` and tends to `0` at `c⁺` satisfies `‖γ x‖ₑ ≤ ∫⁻_{(c, x]} ‖γ'‖ₑ`. -/
+theorem eNorm_le_lintegral_Ioc_deriv_of_tendsto_nhdsGT {c x : ℝ} (hcx : c < x)
+    (hγ : ∀ a ∈ Ioo c x, AbsolutelyContinuousOnInterval γ a x)
+    (hγ0 : Tendsto γ (𝓝[>] c) (𝓝 0)) :
+    ‖γ x‖ₑ ≤ ∫⁻ t in Ioc c x, ‖deriv γ t‖ₑ := by
+  have hlim : Tendsto (fun a ↦ ‖γ x - γ a‖ₑ) (𝓝[>] c) (𝓝 ‖γ x‖ₑ) := by
+    simpa only [sub_zero] using (tendsto_const_nhds.sub hγ0).eNorm
+  refine le_of_tendsto hlim ?_
+  filter_upwards [Ioo_mem_nhdsGT hcx] with a ha
+  exact (hγ a ha).eNorm_sub_le_lintegral_deriv.trans (lintegral_mono_set
+    ((uIcc_of_le ha.2.le).trans_subset (Icc_subset_Ioc_iff ha.2.le |>.2 ⟨ha.1, le_rfl⟩)))
+
+/-- A curve in a finite-dimensional real normed space which is absolutely continuous on `[x, b]`
+for every `b ≥ x` and tends to `0` at `∞` satisfies `‖γ x‖ₑ ≤ ∫⁻_{[x, ∞)} ‖γ'‖ₑ`. -/
+theorem eNorm_le_lintegral_Ici_deriv_of_tendsto_atTop {x : ℝ}
+    (hγ : ∀ b, x ≤ b → AbsolutelyContinuousOnInterval γ x b) (hγ0 : Tendsto γ atTop (𝓝 0)) :
+    ‖γ x‖ₑ ≤ ∫⁻ t in Ici x, ‖deriv γ t‖ₑ := by
+  have hlim : Tendsto (fun b ↦ ‖γ b - γ x‖ₑ) atTop (𝓝 ‖γ x‖ₑ) := by
+    simpa only [zero_sub, eNorm_neg] using (hγ0.sub tendsto_const_nhds).eNorm
+  refine le_of_tendsto hlim ?_
+  filter_upwards [eventually_ge_atTop x] with b hb
+  exact (hγ b hb).eNorm_sub_le_lintegral_deriv.trans
+    (lintegral_mono_set ((uIcc_of_le hb).trans_subset Icc_subset_Ici_self))
+
+end TauCeti
 
 namespace AbsolutelyContinuousOnInterval
 
@@ -343,6 +398,34 @@ theorem IntervalIntegrable.comp_intervalIntegral_left_eq_add_integral {k : ℝ �
     ring
   · filter_upwards [hk.ae_hasDerivAt_intervalIntegral_left hc] with r hr hmem
     exact (hφ' _).comp r (hr (hsub (uIoc_subset_uIcc hmem)))
+
+namespace AbsolutelyContinuousOnInterval
+
+variable {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
+  [NormedSpace ℝ G] [CompleteSpace G] {Φ : ℝ → F →L[ℝ] G} {v v' : ℝ → F} {a b : ℝ}
+
+/-- **The fundamental theorem of calculus for `Φ v`**, for an absolutely continuous curve `v`
+with derivative `v'` almost everywhere and a factor `Φ` that is `C¹` on `[a, b]`: on `[a, b]`,
+`Φ t (v t) = Φ a (v a) + ∫ s in a..t, Φ' s (v s) + Φ s (v' s)`. -/
+theorem clm_apply_eq_add_intervalIntegral
+    (hv : AbsolutelyContinuousOnInterval v a b) (hab : a ≤ b)
+    (hΦ : ContDiffOn ℝ 1 Φ (Icc a b)) (hvd : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt v (v' t) t)
+    (hgI : IntervalIntegrable (fun t ↦ deriv Φ t (v t) + Φ t (v' t)) volume a b) :
+    ∀ t ∈ Icc a b, Φ t (v t) = Φ a (v a) + ∫ s in a..t, (deriv Φ s (v s) + Φ s (v' s)) := by
+  intro t ht
+  have hsub : uIcc a t ⊆ uIcc a b := uIcc_subset_uIcc_left (by rwa [uIcc_of_le hab])
+  have hwac : AbsolutelyContinuousOnInterval (fun t ↦ Φ t (v t)) a b :=
+    (ContDiffOn.absolutelyContinuousOnInterval (uIcc_of_le hab ▸ hΦ)).clm_apply hv
+  rw [(hwac.mono hsub).integral_eq_sub_of_ae_hasDerivAt_of_intervalIntegrable ?_
+    (hgI.mono_set hsub), add_sub_cancel]
+  filter_upwards [hvd, volume.ae_ne b] with s hvs hsb hs
+  rw [uIoc_of_le ht.1] at hs
+  have hsI : s ∈ Ioo a b := ⟨hs.1, lt_of_le_of_ne (hs.2.trans ht.2) hsb⟩
+  exact ((hΦ.differentiableOn one_ne_zero s (Ioo_subset_Icc_self hsI)).differentiableAt
+    (Icc_mem_nhds hsI.1 hsI.2)).hasDerivAt.clm_apply
+    (hvs (uIoc_of_le hab ▸ Ioo_subset_Ioc_self hsI))
+
+end AbsolutelyContinuousOnInterval
 
 /-- For `g` interval integrable on `c..d`, with primitive `G s = ∫ u in c..s, g u`, the integral
 of `g * G ^ k` over `c..d` is `G d ^ (k + 1) / (k + 1)`, whatever the order of `c` and `d`. This

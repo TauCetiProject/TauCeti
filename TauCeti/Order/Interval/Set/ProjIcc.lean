@@ -29,4 +29,9 @@ theorem eq_of_coe_projIcc_eq (hst : (projIcc a b h t : α) = s) (hs : s ∈ Ioo 
     · rwa [projIcc_of_right_le _ ht.le] at hst
   rwa [projIcc_of_mem _ ht] at hst
 
+/-- Extending the restriction of a function to a closed interval recovers it on that interval. -/
+theorem _root_.TauCeti.eqOn_IccExtend {β : Type*} (h : a ≤ b) (f : α → β) :
+    EqOn (IccExtend h (fun x : Icc a b ↦ f x)) f (Icc a b) :=
+  fun _ hx ↦ IccExtend_of_mem h _ hx
+
 end Set

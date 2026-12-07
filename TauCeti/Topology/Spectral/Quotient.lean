@@ -114,8 +114,9 @@ theorem isSpectralMap_quotientMk_of_isOpenMap [PrespectralSpace X] {r : Setoid X
     (hs_open : IsOpenMap fun q : {q : X × X // r q.1 q.2} ↦ q.val.1) :
     IsSpectralMap (Quotient.mk r) := by
   refine ⟨continuous_quot_mk, fun U hUo hUc ↦ ?_⟩
-  obtain ⟨V, hVc, rfl⟩ := (r.isOpenMap_quotientMk hs_open).exists_opens_image_eq_of_prespectralSpace
-    continuous_quot_mk (Quotient.mk_surjective.range_eq.symm ▸ subset_univ _) hUo hUc
+  obtain ⟨V, hVc, rfl⟩ :=
+    (r.isOpenMap_quotientMk_iff.mpr hs_open).exists_opens_image_eq_of_prespectralSpace
+      continuous_quot_mk (Quotient.mk_surjective.range_eq.symm ▸ subset_univ _) hUo hUc
   exact hs_qc.isCompact_preimage_image_quotientMk V.is_open' hVc
 
 end IsSpectralMap
@@ -276,7 +277,7 @@ theorem preimage_image_quotientMk_eq_sInter (hX : IsLocallySpectralSpace X) {r :
         Quotient.mk r ⁻¹' (Quotient.mk r '' W) := by
     rw [Quotient.mk_surjective.image_preimage]
   have hEgen : StableUnderGeneralization (Quotient.mk r ⁻¹' (Quotient.mk r '' W)) :=
-    hWo.stableUnderGeneralization_preimage_image_quotientMk hs_gen
+    hWo.stableUnderGeneralization.preimage_image_quotientMk hs_gen
   refine Subset.antisymm (subset_sInter fun _ hU ↦ hU.2.2.1) fun x hx ↦ ?_
   rw [hEc.eq_sInter_of_stableUnderGeneralization hEgen]
   refine mem_sInter.mpr fun W' ⟨hW'o, hW'c, hEW'⟩ ↦ ?_
@@ -304,7 +305,7 @@ theorem exists_isOpen_preimage_image_quotientMk_subset_sInter (hX : IsLocallySpe
         Quotient.mk r ⁻¹' (Quotient.mk r '' W) := by
     rw [Quotient.mk_surjective.image_preimage]
   have hEgen : StableUnderGeneralization (Quotient.mk r ⁻¹' (Quotient.mk r '' W)) :=
-    hWo.stableUnderGeneralization_preimage_image_quotientMk hs_gen
+    hWo.stableUnderGeneralization.preimage_image_quotientMk hs_gen
   obtain ⟨W', hW'c, hW'o, hEW', -⟩ :=
     PrespectralSpace.exists_isCompact_and_isOpen_between hEc isOpen_univ (subset_univ _)
   obtain ⟨U, hUo, hUinv, hEU, hUW'⟩ :=
@@ -312,7 +313,7 @@ theorem exists_isOpen_preimage_image_quotientMk_subset_sInter (hX : IsLocallySpe
   have hE'c : IsCompact (Quotient.mk r ⁻¹' (Quotient.mk r '' W')) :=
     hs_qc.isCompact_preimage_image_quotientMk hW'o hW'c
   have hE'gen : StableUnderGeneralization (Quotient.mk r ⁻¹' (Quotient.mk r '' W')) :=
-    hW'o.stableUnderGeneralization_preimage_image_quotientMk hs_gen
+    hW'o.stableUnderGeneralization.preimage_image_quotientMk hs_gen
   exact ⟨U, W', hUo, hUinv, hW'o, hW'c, (subset_preimage_image _ _).trans hEU, hUW',
     hE'c.eq_sInter_of_stableUnderGeneralization hE'gen⟩
 
@@ -383,7 +384,7 @@ theorem spectralSpace_quotient_of_isOpenMap [SpectralSpace X] {r : Setoid X}
   have hs_gen := generalizingMap_fst_of_isOpenMap hX hR.isLocallyProConstructible hs_open
   have hB :
       IsTopologicalBasis (Set.image (Quotient.mk r) '' {W : Set X | IsOpen W ∧ IsCompact W}) :=
-    (r.isOpenQuotientMap_quotientMk hs_open).isTopologicalBasis
+    (r.isOpenQuotientMap_quotientMk_iff.mpr hs_open).isTopologicalBasis
       (PrespectralSpace.isTopologicalBasis (X := X))
   refine (spectralSpace_quotient hR hs_gen hB ?_).1
   rintro _ ⟨W, ⟨hWo, hWc⟩, rfl⟩
@@ -410,7 +411,7 @@ theorem isLocallySpectralSpace_quotient_of_isOpenMap (hX : IsLocallySpectralSpac
     {r : Setoid X} (hR : IsLocallyProConstructible {q : X × X | r q.1 q.2})
     (hs_open : IsOpenMap fun q : {q : X × X // r q.1 q.2} ↦ q.val.1) :
     IsLocallySpectralSpace (Quotient r) := by
-  have hq_open : IsOpenMap (Quotient.mk r) := r.isOpenMap_quotientMk hs_open
+  have hq_open : IsOpenMap (Quotient.mk r) := r.isOpenMap_quotientMk_iff.mpr hs_open
   refine isLocallySpectralSpace_iff.mpr fun z ↦ ?_
   obtain ⟨x, rfl⟩ := Quotient.exists_rep z
   obtain ⟨W, hWo, hxW, hWs⟩ := isLocallySpectralSpace_iff.mp hX x
@@ -430,7 +431,7 @@ theorem isLocallySpectralMap_quotientMk_of_isOpenMap (hX : IsLocallySpectralSpac
     {r : Setoid X} (hR : IsLocallyProConstructible {q : X × X | r q.1 q.2})
     (hs_open : IsOpenMap fun q : {q : X × X // r q.1 q.2} ↦ q.val.1) :
     IsLocallySpectralMap (Quotient.mk r) := by
-  have hq_open : IsOpenMap (Quotient.mk r) := r.isOpenMap_quotientMk hs_open
+  have hq_open : IsOpenMap (Quotient.mk r) := r.isOpenMap_quotientMk_iff.mpr hs_open
   refine IsLocallySpectralMap.of_forall_exists fun x ↦ ?_
   obtain ⟨W, hWo, hxW, hWs⟩ := isLocallySpectralSpace_iff.mp hX x
   have := hWs
@@ -460,8 +461,8 @@ theorem quasiSeparatedSpace_quotient_of_isOpenMap (hX : IsLocallySpectralSpace X
   let b : {W : Set X // IsOpen W ∧ SpectralSpace W} → Set (Quotient r) :=
     fun W ↦ Quotient.mk r '' W.val
   have hb : IsTopologicalBasis (range b) := by
-    convert (r.isOpenQuotientMap_quotientMk hs_open).isTopologicalBasis hX.isTopologicalBasis
-      using 1
+    convert (r.isOpenQuotientMap_quotientMk_iff.mpr hs_open).isTopologicalBasis
+      hX.isTopologicalBasis using 1
     ext U
     exact ⟨fun ⟨W, hUW⟩ ↦ ⟨W.val, W.property, hUW⟩, fun ⟨W, hW, hUW⟩ ↦ ⟨⟨W, hW⟩, hUW⟩⟩
   refine QuasiSeparatedSpace.of_isTopologicalBasis hb fun W₁ W₂ ↦ ?_

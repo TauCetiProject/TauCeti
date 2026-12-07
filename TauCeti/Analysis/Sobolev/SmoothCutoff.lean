@@ -183,14 +183,16 @@ theorem memLp_iteratedFDeriv_smul_of_bounded
 
 /-- A `Cᵐ` function with `Lᵖ` classical derivatives through order `k ≤ m` admits `Cᵐ`
 compactly supported approximations converging in the `Lᵖ` seminorm of every such derivative.
-The same approximation sequence works for all orders through `k`. -/
-theorem exists_contDiff_hasCompactSupport_approximation
+The same approximation sequence works for all orders through `k` and is
+pointwise bounded in norm by the original function. -/
+theorem exists_contDiff_hasCompactSupport_approximation_norm_le
     [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
     {μ : Measure E} {p : ENNReal} (hp : p ≠ ⊤)
     {m : ℕ∞} {f : E → F} (hf : ContDiff ℝ m f) (k : ℕ) (hk : (k : ℕ∞) ≤ m)
     (hmem : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) p μ) :
     ∃ g : ℕ → E → F,
       (∀ n, ContDiff ℝ m (g n) ∧ HasCompactSupport (g n)) ∧
+      (∀ n x, ‖g n x‖ ≤ ‖f x‖) ∧
       (∀ n i, i ≤ k → MemLp (iteratedFDeriv ℝ i (g n)) p μ) ∧
       ∀ i ≤ k, Tendsto (fun n ↦
         eLpNorm (iteratedFDeriv ℝ i (g n) - iteratedFDeriv ℝ i f) p μ) atTop (𝓝 0) := by
@@ -210,10 +212,13 @@ theorem exists_contDiff_hasCompactSupport_approximation
     simpa only [one_mul] using mul_le_mul hpow (hB i _) (norm_nonneg _) zero_le_one
   have hfk (i : ℕ) (hi : i ≤ k) : ContDiff ℝ i f :=
     hf.of_le (by exact_mod_cast (Nat.cast_le.2 hi).trans hk)
-  refine ⟨fun n x ↦ χ (((n : ℝ) + 1)⁻¹ • x) • f x, ?_, ?_, ?_⟩
+  refine ⟨fun n x ↦ χ (((n : ℝ) + 1)⁻¹ • x) • f x, ?_, ?_, ?_, ?_⟩
   · intro n
     exact ⟨(χ.contDiff.comp (contDiff_const_smul _)).smul hf,
       (χ.hasCompactSupport.comp_smul (by positivity : ((n : ℝ) + 1)⁻¹ ≠ 0)).smul_right⟩
+  · intro n x
+    rw [norm_smul, Real.norm_of_nonneg χ.nonneg]
+    exact mul_le_of_le_one_left (norm_nonneg _) χ.le_one
   · intro n i hi
     exact memLp_iteratedFDeriv_smul_of_bounded
       ((χ.contDiff.comp (contDiff_const_smul _)).of_le (mod_cast le_top))
@@ -244,7 +249,7 @@ theorem exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub
     · exact memLp_iteratedFDeriv_zero_iff.2 hfp
     · exact hdf.congr_norm (hf1.continuous_iteratedFDeriv le_rfl).aestronglyMeasurable
         (.of_forall fun x ↦ (norm_iteratedFDeriv_one f).symm)
-  obtain ⟨g, hg, -, hlim⟩ := exists_contDiff_hasCompactSupport_approximation hp hf 1
+  obtain ⟨g, hg, -, -, hlim⟩ := exists_contDiff_hasCompactSupport_approximation_norm_le hp hf 1
     (by exact_mod_cast hm) hmem
   have hg1 (n : ℕ) : ContDiff ℝ 1 (g n) := (hg n).1.of_le (by exact_mod_cast hm)
   refine ⟨g, hg, (hlim 0 zero_le_one).congr fun n ↦ ?_, (hlim 1 le_rfl).congr fun n ↦ ?_⟩

@@ -24,6 +24,9 @@ extended-norm bound, and `‖x‖ₑ < ENNReal.ofReal r` exactly when `‖x‖ <
 `b`, a bound `c ‖a - b‖² ≤ r` with `c > 0` bounds `‖a‖²` by `2 / c * r + 2 ‖b‖²`. The
 reciprocal transform `(1 + ‖x - a‖²)⁻¹` of a squared distance is at most `1`.
 
+A bound `α ‖u_h - v‖ ≤ c + K ‖u - v‖` with `α > 0` gives a bound on `‖u - u_h‖`
+by the triangle inequality (`TauCeti.norm_sub_le_of_mul_norm_sub_le`).
+
 An unbounded set stays unbounded after removing a closed ball, since a closed ball is bounded.
 
 A bound on the norms of a set with two distinct points is positive, since one of the points is
@@ -38,7 +41,7 @@ values there.
 Near `0`, the product `‖x‖ * R` is eventually less than any positive bound. Eventual bounds
 `‖g i‖ < r` for every `r > s` pass to `f` along a filter on which `‖f i - g i‖ → 0`.
 
-A sum `z + a` with `‖a‖ < ‖z‖` is nonzero.
+A sum `z + a` with `‖a‖ < ‖z‖` is nonzero. A point `x = n • y` has `‖x‖ / n ≤ ‖y‖`.
 
 The sum of the squared norms of a nonzero finite family is positive.
 
@@ -96,6 +99,7 @@ nonzero bounded function into a normed additive group attains a peak (`TauCeti.e
 * `Filter.Tendsto.eventually_norm_lt_of_eventually_norm_lt` -- eventual bounds `‖g i‖ < r` for
   all `r > s` pass to `f` when `‖f i - g i‖ → 0`.
 * `TauCeti.add_ne_zero_of_norm_lt` -- `z + a ≠ 0` when `‖a‖ < ‖z‖`.
+* `TauCeti.norm_div_le_of_nsmul_eq` -- `‖x‖ / n ≤ ‖y‖` when `n • y = x`.
 * `TauCeti.sum_norm_sq_pos` -- `0 < ∑ i, ‖v i‖ ^ 2` for a nonzero finite family `v`.
 * `TauCeti.ne_zero_of_strictAnti_norm` -- the terms of a family with strictly decreasing norms,
   indexed without a maximum, are nonzero.
@@ -138,6 +142,20 @@ theorem exists_nnreal_norm_le_of_norm_le {α β : Type*} [SeminormedAddGroup α]
     ∃ C : ℝ≥0, ∀ x, ‖f x‖ ≤ C * ‖x‖ :=
   ⟨⟨max L 0, le_max_right L 0⟩, fun x ↦
     (hf x).trans (mul_le_mul_of_nonneg_right (le_max_left L 0) (norm_nonneg x))⟩
+
+/-- A bound `α ‖u_h - v‖ ≤ c + K ‖u - v‖` with `α > 0` gives
+`‖u - u_h‖ ≤ (1 + K / α) ‖u - v‖ + c / α` by the triangle inequality. -/
+theorem norm_sub_le_of_mul_norm_sub_le {V : Type*} [SeminormedAddCommGroup V]
+    {α c K : ℝ} (hα : 0 < α) {u uh v : V}
+    (h : α * ‖uh - v‖ ≤ c + K * ‖u - v‖) :
+    ‖u - uh‖ ≤ (1 + K / α) * ‖u - v‖ + c / α := by
+  have h' : ‖uh - v‖ ≤ K / α * ‖u - v‖ + c / α := by
+    rw [div_mul_eq_mul_div, ← add_div, le_div_iff₀' hα]
+    linarith
+  calc ‖u - uh‖ ≤ ‖u - v‖ + ‖uh - v‖ := by
+        rw [norm_sub_rev uh]; exact norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ ≤ ‖u - v‖ + (K / α * ‖u - v‖ + c / α) := by gcongr
+    _ = (1 + K / α) * ‖u - v‖ + c / α := by ring
 
 /-- **Squared triangle inequality.** The squared distance from `a` to `b` is at most twice the sum
 of the squared distances from `a` and from `b` to an intermediate point `c`. -/
@@ -242,6 +260,15 @@ theorem _root_.Filter.Tendsto.eventually_norm_lt_of_eventually_norm_lt {ι : Typ
 theorem add_ne_zero_of_norm_lt {E : Type*} [SeminormedAddGroup E] {a z : E} (h : ‖a‖ < ‖z‖) :
     z + a ≠ 0 :=
   fun h' ↦ h.ne' (by rw [eq_neg_of_add_eq_zero_left h', norm_neg])
+
+/-- If `n • y = x`, then `‖x‖ / n ≤ ‖y‖`: a point `y` is at least `1 / n` times as long as its
+multiple `n • y`. For `n = 0` both sides degenerate to `0 ≤ ‖y‖`. -/
+theorem norm_div_le_of_nsmul_eq {E : Type*} [SeminormedAddGroup E] {n : ℕ} {x y : E}
+    (h : n • y = x) : ‖x‖ / n ≤ ‖y‖ := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  rw [div_le_iff₀ (Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)), mul_comm, ← h]
+  exact norm_nsmul_le
 
 /-- The sum `∑ i, ‖v i‖ ^ 2` of the squared norms of a nonzero finite family `v` is positive. -/
 theorem sum_norm_sq_pos {ι E : Type*} [Fintype ι] [NormedAddGroup E] {v : ι → E} (hv : v ≠ 0) :

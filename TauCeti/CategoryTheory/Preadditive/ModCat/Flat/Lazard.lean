@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.Ind
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Factorization
 import TauCeti.Algebra.Category.Grp.FilteredColimits
+import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Colimits
 import TauCeti.CategoryTheory.Functor.LocallySmall
 
 /-!
@@ -18,12 +19,14 @@ of representables to `F` is filtered precisely when `F` is flat. If `F` is flat 
 the source category is essentially small in the morphism universe, this category
 admits a small model and its tautological diagram presents `F` as a filtered colimit.
 The empty sum provides an object of the diagram even if the source category is empty.
+Conversely, a small filtered colimit of finite free modules is flat, with no smallness
+hypothesis on the source category.
 
 The finite-free factorization argument is the categorical analogue of Lazard's
 *Autour de la platitude*, Chapter I, Theorem 1.2. The category of maps to a module is
 the finite-sum version of Crawley-Boevey's category of elements in *Locally finitely
-presented additive categories*, §1.2, Lemma 1 and §1.3, Theorem. The pointwise colimit
-argument follows the method of `TauCeti.flatModuleFilteredFree` for ring modules.
+presented additive categories*, §1.2, Lemma 1 and §1.3, Theorem. The colimit is checked
+pointwise, by the elementwise criterion for filtered colimits of abelian groups.
 -/
 
 public section
@@ -176,5 +179,17 @@ theorem Flat.ind_isFiniteFree [EssentiallySmall.{v} C] [F.Flat] :
     (isFiniteFree C).ind.{v} F :=
   ObjectProperty.of_essentiallySmall_index
     (J := FiniteFreeOver F) ⟨_, _, Flat.denseAtIsFiniteFreeι⟩ fun i ↦ i.left.property
+
+/-- A small filtered colimit of finite free modules is flat. -/
+theorem flat_of_ind_isFiniteFree (hF : (isFiniteFree C).ind.{v} F) : F.Flat := by
+  obtain ⟨J, _, _, pres, h⟩ := hF
+  have (j : J) : (pres.diag.obj j).Flat := flat_of_isFiniteFree (h j)
+  exact Flat.of_isColimit pres.isColimit
+
+/-- Over an essentially small preadditive category, a module is flat exactly when it is a small
+filtered colimit of finite free modules. -/
+theorem flat_iff_ind_isFiniteFree [EssentiallySmall.{v} C] :
+    F.Flat ↔ (isFiniteFree C).ind.{v} F :=
+  ⟨fun _ ↦ Flat.ind_isFiniteFree, flat_of_ind_isFiniteFree⟩
 
 end TauCeti.ModCat

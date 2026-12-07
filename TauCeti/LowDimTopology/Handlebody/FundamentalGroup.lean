@@ -17,7 +17,7 @@ import TauCeti.AlgebraicTopology.FundamentalGroup.PlaneMinusPoints
 import TauCeti.Analysis.Normed.Module.Ball.Retraction
 import TauCeti.GroupTheory.FreeGroup.Rank
 import TauCeti.Topology.Homotopy.DeformationRetract
-import TauCeti.Topology.Homotopy.HomotopyEquiv
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # The fundamental group of a handlebody

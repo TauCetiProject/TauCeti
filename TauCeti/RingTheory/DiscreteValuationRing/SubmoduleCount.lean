@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import Mathlib.RingTheory.Length
-public import TauCeti.RingTheory.Polynomial.GaussianBinomial
+public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import Mathlib.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Submodule.Prod.Index
 import TauCeti.RingTheory.DiscreteValuationRing.Basic

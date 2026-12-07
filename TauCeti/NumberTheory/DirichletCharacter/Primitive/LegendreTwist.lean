@@ -23,6 +23,10 @@ the product level, so the conductor is multiplied by that prime. The twist prime
 be read from the conductor alone if it is larger than every prime factor of the original
 conductor.
 
+The primitive source of a twist does not depend on the level at which the twist is formed:
+multiplying by the Legendre character lifted to the current level gives the same primitive
+character as the twist at the product level, even when the prime divides that level.
+
 To select two primes successively, the second selection must test both the original
 family and its first twists. Adjoining the first twists gives a family with twice as many
 members when the first prime is odd and coprime to all base conductors. A second twist
@@ -48,6 +52,17 @@ theorem IsPrimitive.legendreTwist {N p : ℕ} [Fact p.Prime]
   have hquad := conductor_changeLevel_quadraticChar (R := ℂ) (by norm_num) hp (dvd_mul_left p N)
   rw [isPrimitive_def, legendreTwist_def, conductor_mul_of_coprime (by rwa [hχ', hquad]), hχ',
     hquad]
+
+/-- Twisting at the current level by a lifted Legendre character gives the same primitive
+source as the twist at the product level, even when the levels are not coprime. -/
+@[simp]
+theorem of_mul_changeLevel_quadraticChar {N p : ℕ} [NeZero N] [Fact p.Prime]
+    (χ : DirichletCharacter ℂ N) (hp : p ∣ N) :
+    TauCeti.PrimitiveDirichletCharacter.of
+        (χ * changeLevel hp ((quadraticChar (ZMod p)).ringHomComp (Int.castRingHom ℂ))) =
+      TauCeti.PrimitiveDirichletCharacter.of (χ.legendreTwist p) := by
+  rw [← TauCeti.PrimitiveDirichletCharacter.of_changeLevel (dvd_mul_right N p), map_mul,
+    ← changeLevel_trans, legendreTwist_def]
 
 end DirichletCharacter
 

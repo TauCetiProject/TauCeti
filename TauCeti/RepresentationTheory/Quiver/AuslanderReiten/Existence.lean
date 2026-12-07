@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.AlmostSplit.Basic
+public import TauCeti.CategoryTheory.Minimal
 public import TauCeti.RepresentationTheory.Quiver.FiniteRepType.Basic
 import TauCeti.CategoryTheory.Preadditive.Radical.Approximation
 import TauCeti.RepresentationTheory.Quiver.AuslanderReiten.Quiver
@@ -101,8 +102,7 @@ theorem exists_right_minimal_isRightAlmostSplit
     (Y : ObjectProperty.FullSubcategory (IsFinDim.{u, v, w, t} k Q))
     (hiY : Indecomposable Y.obj) :
     ∃ (E : ObjectProperty.FullSubcategory (IsFinDim.{u, v, w, t} k Q))
-      (f : E ⟶ Y), IsRightAlmostSplit f ∧
-        ∀ b : E ⟶ E, b ≫ f = f → IsIso b := by
+      (f : E ⟶ Y), IsRightAlmostSplit f ∧ IsRightMinimal f := by
   obtain ⟨E, f, hf⟩ := exists_isRightAlmostSplit h Y hiY
   obtain ⟨P, s, _, hf', hmin⟩ := exists_retract_right_minimal_isRightAlmostSplit f hf
   exact ⟨P, s.i ≫ f, hf', hmin⟩

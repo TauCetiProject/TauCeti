@@ -299,8 +299,7 @@ private theorem normCocycleClass_cupCochain (t : U.toSubgroup.LeftTransversal) {
   · congr 1
     exact (P.gradedResolutionCupPairing_cochainToGradedResolution m n a b).symm
   -- Move the twisted multiplication past the degree transport, then use its cup compatibility.
-  rw [← ConcreteCategory.comp_apply, ← ContinuousCohomology.degreeCast_naturality
-    (ContinuousCohomology.coeffMap _), ConcreteCategory.comp_apply,
+  rw [ContinuousCohomology.degreeCast_naturality_apply (ContinuousCohomology.coeffMap _),
     cup_coeffMap_smoothTensorInducedMulHom, normCocycleClass, normCocycleClass]
 
 /-- **The Evens norm in characteristic two is multiplicative** in every bidegree, for the cup

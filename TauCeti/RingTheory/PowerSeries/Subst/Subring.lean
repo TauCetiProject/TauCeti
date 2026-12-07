@@ -1,0 +1,193 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.PowerSeries.Inverse
+public import Mathlib.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Substitution
+
+/-!
+# Subrings of power series in a generator and rescaling integrality
+
+Let `𝒪` be a subring of a commutative ring `K` and let `y ∈ K⟦X⟧` be a power series with
+`constantCoeff y = 0`. The **substitution subring** `PowerSeries.substSubring 𝒪 y hy₀` (written
+informally as `𝒪⟦y⟧`) is the image of `𝒪⟦X⟧` under `g ↦ (g.map 𝒪.subtype).subst y`.
+
+This file develops the basic properties of `𝒪⟦y⟧` and the rescaling-integrality mechanism used for
+isogenies of elliptic curves:
+
+* `PowerSeries.constantCoeff_mem_of_mem_substSubring` and
+  `PowerSeries.coeff_one_mem_of_mem_substSubring`: every element of `𝒪⟦y⟧` has constant term in
+  `𝒪`, and linear coefficient in `𝒪` whenever `coeff 1 y ∈ 𝒪`.
+* `PowerSeries.coeff_two_mem_of_mem_substSubring`: if moreover `coeff 1 y` is right-regular, an
+  element of `𝒪⟦y⟧` with vanishing linear coefficient has quadratic coefficient in `𝒪`.
+* `PowerSeries.subst_map_subtype_injective`: for `y ≠ 0` over a ring without zero divisors,
+  `g ↦ g (y)` is injective on `𝒪⟦X⟧`.
+* `PowerSeries.exists_mul_eq_one_of_mem_substSubring`: an element `f ∈ 𝒪⟦y⟧` whose constant term
+  is a unit of `𝒪` (in particular, `constantCoeff f = 1`) has an inverse in `𝒪⟦y⟧`.
+* `PowerSeries.rescale_mem_substSubring_of_mul_pow`: over any commutative ring `K`, if
+  `θ, θ', y' ∈ K⟦X⟧` satisfy `constantCoeff θ = 1`, `constantCoeff θ' = 1`,
+  `θ'.rescale a = θ ^ N * R₁`, and `(y' * θ' ^ k).rescale a = (θ ^ N) ^ k * Rₖ` with
+  `R₁, Rₖ ∈ 𝒪⟦y⟧`, then `y'.rescale a ∈ 𝒪⟦y⟧`.
+* `PowerSeries.mem_of_rescale_mem_substSubring` and `PowerSeries.mem_of_rescale_mul_pow`: if
+  moreover `coeff 1 y ∈ 𝒪` and `coeff 1 y' = 1`, then the multiplier `a` lies in `𝒪`.
+
+## Provenance
+
+Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0,
+Copyright 2026 Anthropic, PBC), `src/Lib/CM/Integrality/IsogenyIntegrality.lean`:
+`New.CMLattice.rescale_translatedY_mem_integralSeriesRing` and
+`New.CMLattice.norm_le_one_of_mapsTo_lattice`, generalized from `ℂ_[p]` and `k = 3` to arbitrary
+subrings `𝒪 ≤ K` of a commutative ring `K` and arbitrary exponent `k : ℕ`.
+`PowerSeries.coeff_two_mem_of_mem_substSubring` and `PowerSeries.subst_map_subtype_injective` are
+adapted from `New.IsSeriesGenerator.norm_coeff_two_le_one` in
+`src/Lib/CM/Integrality/LogTheta.lean` and `New.IsSeriesGenerator.subst_injective` in
+`src/Lib/CM/FormalGroup/IntegralParameter.lean` (same commit), generalized from series
+generators over `ℂ_[p]` to arbitrary subrings `𝒪 ≤ K`.
+-/
+
+public section
+
+namespace PowerSeries
+
+section CommRing
+
+variable {K : Type*} [CommRing K] {𝒪 : Subring K} {y : K⟦X⟧}
+
+/-- The subring `𝒪⟦y⟧ ≤ K⟦X⟧` of power series with coefficients in `𝒪` evaluated at a power series
+`y` with zero constant term. -/
+noncomputable def substSubring (𝒪 : Subring K) (y : K⟦X⟧) (hy₀ : constantCoeff y = 0) :
+    Subring K⟦X⟧ :=
+  ((substAlgHom (HasSubst.of_constantCoeff_zero' hy₀)).toRingHom.comp (map 𝒪.subtype)).range
+
+/-- Unfolding lemma for `PowerSeries.substSubring`. -/
+theorem substSubring_def (𝒪 : Subring K) (y : K⟦X⟧) (hy₀ : constantCoeff y = 0) :
+    substSubring 𝒪 y hy₀ =
+      ((substAlgHom (HasSubst.of_constantCoeff_zero' hy₀)).toRingHom.comp (map 𝒪.subtype)).range :=
+  (rfl)
+
+/-- Membership in `PowerSeries.substSubring 𝒪 y hy₀`. -/
+theorem mem_substSubring_iff {hy₀ : constantCoeff y = 0} {f : K⟦X⟧} :
+    f ∈ substSubring 𝒪 y hy₀ ↔ ∃ g : 𝒪⟦X⟧, (g.map 𝒪.subtype).subst y = f := by
+  simp [substSubring_def, coe_substAlgHom]
+
+/-- The generator `y` belongs to `PowerSeries.substSubring 𝒪 y hy₀`. -/
+@[simp]
+theorem self_mem_substSubring (𝒪 : Subring K) (hy₀ : constantCoeff y = 0) :
+    y ∈ substSubring 𝒪 y hy₀ :=
+  mem_substSubring_iff.2 ⟨X, by rw [map_X, subst_X (HasSubst.of_constantCoeff_zero' hy₀)]⟩
+
+/-- Every element of `𝒪⟦y⟧` has constant term in `𝒪`. -/
+theorem constantCoeff_mem_of_mem_substSubring {hy₀ : constantCoeff y = 0} {f : K⟦X⟧}
+    (hf : f ∈ substSubring 𝒪 y hy₀) : constantCoeff f ∈ 𝒪 := by
+  obtain ⟨g, rfl⟩ := mem_substSubring_iff.1 hf
+  rw [constantCoeff_subst_of_constantCoeff_zero' hy₀, ← coeff_zero_eq_constantCoeff, coeff_map]
+  exact (coeff 0 g).property
+
+/-- A constant series `C a` lies in `PowerSeries.substSubring 𝒪 y hy₀` iff `a ∈ 𝒪`. -/
+@[simp]
+theorem C_mem_substSubring_iff {hy₀ : constantCoeff y = 0} {a : K} :
+    C a ∈ substSubring 𝒪 y hy₀ ↔ a ∈ 𝒪 := by
+  refine ⟨fun h => by simpa using constantCoeff_mem_of_mem_substSubring h, fun ha => ?_⟩
+  exact mem_substSubring_iff.2 ⟨C ⟨a, ha⟩, by rw [map_C, subst_C]; rfl⟩
+
+/-- If `coeff 1 y ∈ 𝒪`, then every element of `𝒪⟦y⟧` has linear coefficient in `𝒪`. -/
+theorem coeff_one_mem_of_mem_substSubring {hy₀ : constantCoeff y = 0} (hy₁ : coeff 1 y ∈ 𝒪)
+    {f : K⟦X⟧} (hf : f ∈ substSubring 𝒪 y hy₀) : coeff 1 f ∈ 𝒪 := by
+  obtain ⟨g, rfl⟩ := mem_substSubring_iff.1 hf
+  rw [coeff_one_subst hy₀, coeff_map]
+  exact 𝒪.mul_mem (coeff 1 g).property hy₁
+
+/-- **Quadratic coefficient in `𝒪⟦y⟧`.** If the linear coefficient of `y` lies in `𝒪` and is
+right-regular, then every `f ∈ 𝒪⟦y⟧` whose linear coefficient vanishes has quadratic coefficient
+in `𝒪`. -/
+theorem coeff_two_mem_of_mem_substSubring {hy₀ : constantCoeff y = 0} (hy₁ : coeff 1 y ∈ 𝒪)
+    (hreg : IsRightRegular (coeff 1 y)) {f : K⟦X⟧} (hf : f ∈ substSubring 𝒪 y hy₀)
+    (hf₁ : coeff 1 f = 0) : coeff 2 f ∈ 𝒪 := by
+  obtain ⟨g, rfl⟩ := mem_substSubring_iff.1 hf
+  -- `coeff 1 (g (y)) = coeff 1 g * coeff 1 y`, so regularity kills `coeff 1 g`
+  have hg₁ : ((coeff 1 g : 𝒪) : K) = 0 :=
+    hreg (by simpa [coeff_one_subst hy₀, coeff_map] using hf₁)
+  -- `coeff 2 (g (y)) = coeff 1 g * coeff 2 y + coeff 2 g * coeff 1 y ^ 2`
+  rw [coeff_two_subst hy₀]
+  simp only [coeff_map, Subring.coe_subtype, smul_eq_mul]
+  rw [hg₁, zero_mul, zero_add]
+  exact 𝒪.mul_mem (coeff 2 g).property (𝒪.pow_mem hy₁ 2)
+
+/-- For `y ≠ 0` over a ring without zero divisors, `g ↦ g (y)` is injective on `𝒪⟦X⟧`: every
+element of `𝒪⟦y⟧` has a unique representative. -/
+theorem subst_map_subtype_injective [NoZeroDivisors K] (hy₀ : constantCoeff y = 0) (hy : y ≠ 0) :
+    Function.Injective fun g : 𝒪⟦X⟧ ↦ (g.map 𝒪.subtype).subst y := by
+  have h := (substAlgHom_injective (R := K) (HasSubst.of_constantCoeff_zero' hy₀) hy).comp
+    (map_injective 𝒪.subtype Subtype.val_injective)
+  rwa [coe_substAlgHom] at h
+
+/-- **Unit criterion in `𝒪⟦y⟧`.** If `f ∈ 𝒪⟦y⟧` has constant term equal to a unit of `𝒪`, then `f`
+is invertible in `𝒪⟦y⟧`. -/
+theorem exists_mul_eq_one_of_mem_substSubring {hy₀ : constantCoeff y = 0} {f : K⟦X⟧}
+    (hf : f ∈ substSubring 𝒪 y hy₀) {u : 𝒪ˣ} (hu : (u : K) = constantCoeff f) :
+    ∃ s ∈ substSubring 𝒪 y hy₀, f * s = 1 := by
+  obtain ⟨g, rfl⟩ := mem_substSubring_iff.1 hf
+  have hconst : constantCoeff g = (u : 𝒪) := by
+    apply Subtype.ext
+    simpa [constantCoeff_subst_of_constantCoeff_zero' hy₀, ← coeff_zero_eq_constantCoeff,
+      coeff_map] using hu.symm
+  have hg : IsUnit g := isUnit_iff_constantCoeff.2 (hconst ▸ u.isUnit)
+  obtain ⟨g', hg'⟩ := hg.exists_right_inv
+  refine ⟨(g'.map 𝒪.subtype).subst y, mem_substSubring_iff.2 ⟨g', rfl⟩, ?_⟩
+  have hsubst : HasSubst y := HasSubst.of_constantCoeff_zero' hy₀
+  rw [← coe_substAlgHom hsubst, ← map_mul, ← map_mul, hg', map_one, map_one]
+
+/-- If `coeff 1 y ∈ 𝒪`, `coeff 1 y' = 1`, and `y'.rescale a ∈ 𝒪⟦y⟧`, then `a ∈ 𝒪`. -/
+theorem mem_of_rescale_mem_substSubring {hy₀ : constantCoeff y = 0} (hy₁ : coeff 1 y ∈ 𝒪)
+    {y' : K⟦X⟧} (hy'₁ : coeff 1 y' = 1) {a : K} (h : y'.rescale a ∈ substSubring 𝒪 y hy₀) :
+    a ∈ 𝒪 := by
+  have h1 := coeff_one_mem_of_mem_substSubring hy₁ h
+  rwa [coeff_rescale, hy'₁, pow_one, mul_one] at h1
+
+/-- **Rescaling integrality of a formal coordinate.** If `θ, θ'` have constant term `1`,
+`θ'.rescale a = θ ^ N * R₁` with `R₁ ∈ 𝒪⟦y⟧`, and `(y' * θ' ^ k).rescale a = (θ ^ N) ^ k * Rₖ`
+with `Rₖ ∈ 𝒪⟦y⟧`, then `y'.rescale a ∈ 𝒪⟦y⟧`. -/
+theorem rescale_mem_substSubring_of_mul_pow {hy₀ : constantCoeff y = 0}
+    {θ θ' y' : K⟦X⟧} {a : K} {N k : ℕ}
+    (hθ : constantCoeff θ = 1) (hθ' : constantCoeff θ' = 1)
+    (hθ_rescale : ∃ R₁ ∈ substSubring 𝒪 y hy₀, θ'.rescale a = θ ^ N * R₁)
+    (hy_rescale : ∃ Rₖ ∈ substSubring 𝒪 y hy₀, (y' * θ' ^ k).rescale a = (θ ^ N) ^ k * Rₖ) :
+    y'.rescale a ∈ substSubring 𝒪 y hy₀ := by
+  obtain ⟨R₁, hR₁, hθ_eq⟩ := hθ_rescale
+  obtain ⟨Rₖ, hRₖ, hy_eq⟩ := hy_rescale
+  have hR₁_const : constantCoeff R₁ = 1 := by
+    have hc := congrArg constantCoeff hθ_eq
+    rw [← coeff_zero_eq_constantCoeff, coeff_rescale, pow_zero, one_mul,
+      coeff_zero_eq_constantCoeff, hθ', map_mul, map_pow, hθ, one_pow, one_mul] at hc
+    exact hc.symm
+  obtain ⟨S, hS, hR₁S⟩ :=
+    exists_mul_eq_one_of_mem_substSubring hR₁ (u := 1) (by simpa using hR₁_const.symm)
+  have hθ_unit : IsUnit ((θ ^ N) ^ k) :=
+    ((isUnit_iff_constantCoeff.2 (hθ ▸ isUnit_one)).pow N).pow k
+  have hquot : y'.rescale a * R₁ ^ k = Rₖ := by
+    rw [map_mul, map_pow, hθ_eq, mul_pow] at hy_eq
+    exact hθ_unit.mul_left_cancel (by rw [← hy_eq]; ring)
+  have hy_val : y'.rescale a = Rₖ * S ^ k := by
+    rw [← hquot, mul_assoc, ← mul_pow, hR₁S, one_pow, mul_one]
+  rw [hy_val]
+  exact mul_mem hRₖ (pow_mem hS k)
+
+/-- **Multiplier integrality from rescaling.** Under the hypotheses of
+`PowerSeries.rescale_mem_substSubring_of_mul_pow`, if `coeff 1 y ∈ 𝒪` and `coeff 1 y' = 1`, then
+`a ∈ 𝒪`. -/
+theorem mem_of_rescale_mul_pow {hy₀ : constantCoeff y = 0} (hy₁ : coeff 1 y ∈ 𝒪)
+    {θ θ' y' : K⟦X⟧} {a : K} {N k : ℕ}
+    (hθ : constantCoeff θ = 1) (hθ' : constantCoeff θ' = 1) (hy'₁ : coeff 1 y' = 1)
+    (hθ_rescale : ∃ R₁ ∈ substSubring 𝒪 y hy₀, θ'.rescale a = θ ^ N * R₁)
+    (hy_rescale : ∃ Rₖ ∈ substSubring 𝒪 y hy₀, (y' * θ' ^ k).rescale a = (θ ^ N) ^ k * Rₖ) :
+    a ∈ 𝒪 :=
+  mem_of_rescale_mem_substSubring hy₁ hy'₁
+    (rescale_mem_substSubring_of_mul_pow hθ hθ' hθ_rescale hy_rescale)
+
+end CommRing
+
+end PowerSeries

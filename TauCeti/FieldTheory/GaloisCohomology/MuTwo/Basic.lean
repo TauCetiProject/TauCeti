@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.GaloisCohomology.Kummer
+public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.FieldTheory.SquareClassGroup.Multiplicative
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialF2
 public import TauCeti.RingTheory.RootsOfUnity.ZMod
@@ -426,10 +426,6 @@ multiplicative-to-additive law of the Kummer class, its identity law being
 theorem kummerClass_mul (a b : Kˣ) :
     kummerClass (a * b) = kummerClass a + kummerClass b := by
   simp [kummerClass]
-
-local instance : ContinuousSMul (AbsoluteGaloisGroup K)
-    (trivialF2 (AbsoluteGaloisGroup K)).V :=
-  (isSmoothDiscrete_trivialF2 (AbsoluteGaloisGroup K)).continuousSMul
 
 /-- Equality of units of a separable closure is decidable, classically. This is what lets the
 value formula `TauCeti.kummerCocycleModTwo_apply` be stated with an `if`; it carries no

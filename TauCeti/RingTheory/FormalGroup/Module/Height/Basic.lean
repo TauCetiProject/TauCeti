@@ -21,8 +21,9 @@ the logarithm of the order of that action with base `Nat.card (ResidueField O)`.
 
 For finite residue cardinality `q`, the reduced uniformizer action has order `q ^ h` exactly
 when the formal module has height `h`. Any uniformizer gives the same height, and local base
-change and changes of formal coordinate preserve it. The order characterization also lets
-one compare heights under restriction of scalars by comparing the two uniformizer actions.
+change and changes of formal coordinate preserve it. Finite height forces the residue field
+of `O` to be finite. The order characterization also lets one compare heights under
+restriction of scalars by comparing the two uniformizer actions.
 
 ## References
 
@@ -207,11 +208,25 @@ theorem one_le_height [IsLocalHom (algebraMap O R)] : 1 ≤ ρ.height := by
   obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible O
   have hord := (ρ.height_eq_natCast_iff (h := 0) hπ).mp hz
   rw [specialFiber_act, FormalGroupHom.map_toPowerSeries, pow_zero, Nat.cast_one,
-    PowerSeries.order_eq_one_iff_of_constantCoeff_eq_zero
-    (by simp [(ρ.act π).zero_constantCoeff])] at hord
-  apply hord
+    PowerSeries.order_eq_one_iff] at hord
+  apply hord.1
   rw [PowerSeries.coeff_map, ρ.coeff_one_act, residue_eq_zero_iff]
   exact map_nonunit _ _ hπ.not_isUnit
+
+/-- A formal module of finite height over a local algebra of the scalar DVR `O` forces the residue
+field of `O` to be finite: with an infinite residue field the residue cardinality is zero, so the
+reduced uniformizer action would have order `0 ^ h = 0`, which its zero constant coefficient rules
+out. -/
+theorem finite_residueField_of_height_ne_top [IsLocalHom (algebraMap O R)] (hρ : ρ.height ≠ ⊤) :
+    Finite (ResidueField O) := by
+  obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible O
+  obtain ⟨h, hh⟩ := ENat.ne_top_iff_exists.mp hρ
+  have hord := (ρ.height_eq_natCast_iff hπ).mp hh.symm
+  have h1 : 1 ≤ h := by exact_mod_cast hh ▸ ρ.one_le_height
+  refine Nat.finite_of_card_ne_zero fun h0 ↦ ?_
+  rw [h0, zero_pow (by omega), Nat.cast_zero] at hord
+  exact PowerSeries.order_ne_zero_iff_constCoeff_eq_zero.mpr
+    (ρ.specialFiber.act π).zero_constantCoeff hord
 
 /-- The additive formal module has infinite height over a local algebra of the scalar DVR. -/
 @[simp]

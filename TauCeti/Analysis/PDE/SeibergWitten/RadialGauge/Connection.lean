@@ -15,11 +15,12 @@ import TauCeti.Analysis.Calculus.ContDiff.Pi
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Calculus.Equicontinuity
+import TauCeti.Data.Set.Finite
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
-# The radial connection of an abelian Higgs pair and compactness modulo gauge in `Cᵏ`
+# The radial connection of an abelian Higgs pair and compactness modulo gauge in `Cᵏ` and `C^∞`
 
 The radial phase and the local compactness of abelian Higgs pairs in radial gauge are in
 `TauCeti.Analysis.PDE.SeibergWitten.RadialGauge`; this file treats the gauge `exp (i K b)` as a
@@ -501,16 +502,17 @@ theorem exists_strictMono_contDiff_tendstoLocallyUniformly_iteratedFDeriv_radial
         (b := fun n ↦ b (ψ n)) (α := fun n ↦ α (ψ n)) x₀ m m (by omega)
         (fun n ↦ by exact_mod_cast contDiff_infty.1 (hb (ψ n)) (m + 2))
         (fun n j ↦ by exact_mod_cast contDiff_infty.1 (hα (ψ n) j) (m + 1))
-        (fun R ↦ by
-          choose A hA using fun i ↦ hF i R
-          obtain ⟨M, hM⟩ := ((Finset.range (m + 2)).image A).exists_le
-          exact ⟨M, fun n i hi x hx ↦ (hA i (ψ n) x hx).trans
-            (hM _ (Finset.mem_image_of_mem _ (Finset.mem_range.2 (by omega))))⟩)
-        (fun R ↦ by
-          choose C hC using fun i ↦ hcov i R
-          obtain ⟨M, hM⟩ := ((Finset.range (m + 2)).image C).exists_le
-          exact ⟨M, fun n j i hi x hx ↦ (hC i (ψ n) j x hx).trans
-            (hM _ (Finset.mem_image_of_mem _ (Finset.mem_range.2 (by omega))))⟩)
+        (fun R ↦
+          let ⟨A, hA⟩ := (finite_Iic (m + 1)).exists_forall_of_forall_exists
+            (p := fun i A ↦ ∀ n, ∀ x ∈ ball x₀ R, ‖iteratedFDeriv ℝ i (extDeriv (b n)) x‖ ≤ A)
+            (fun _ _ _ _ hAB hA n x hx ↦ (hA n x hx).trans hAB) fun i _ ↦ hF i R
+          ⟨A, fun n i hi x hx ↦ hA i hi (ψ n) x hx⟩)
+        (fun R ↦
+          let ⟨C, hC⟩ := (finite_Iic (m + 1)).exists_forall_of_forall_exists
+            (p := fun i C ↦ ∀ n j, ∀ x ∈ ball x₀ R,
+              ‖iteratedCovariantDeriv (b n) (α n j) i x‖ ≤ C)
+            (fun _ _ _ _ hCD hC n j x hx ↦ (hC n j x hx).trans hCD) fun i _ ↦ hcov i R
+          ⟨C, fun n j i hi x hx ↦ hC i hi (ψ n) j x hx⟩)
     exact ⟨ψ', hψ', ⟨_, tendstoLocallyUniformlyOn_univ.2 (hc m le_rfl)⟩,
       ⟨_, tendstoLocallyUniformlyOn_univ.2 (hcα m le_rfl)⟩⟩
   -- Diagonal extractions, first for the connections and then for the sections, converge in every

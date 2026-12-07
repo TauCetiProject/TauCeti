@@ -10,6 +10,7 @@ public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.One
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.Basic
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.RealInterpolation
+import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
@@ -32,7 +33,9 @@ basic examples.
   index `j + 1` (`TauCeti.BesovSpace.block_eq_ite_of_toDistr_eq_fourierInv_delta`), this says that
   `T_{e_ξ} e_ξ = 0` and that the resonant part carries the whole product
   `e_ξ · e_ξ = e_{2ξ}`, of twice the frequency
-  (`TauCeti.BesovSpace.hasSum_block_smul_sum_block_of_toDistr_eq_fourierInv_delta`).
+  (`TauCeti.BesovSpace.hasSum_block_smul_sum_block_of_toDistr_eq_fourierInv_delta`). A plane
+  wave of low frequency, `‖ξ‖ ≤ φ.rIn`, is instead its own block of index `0`
+  (`TauCeti.BesovSpace.block_eq_ite_of_toDistr_eq_fourierInv_delta_of_norm_le`).
 * **The constant `1`.** The constant function `1` is its own low-frequency block `Δ₀`
   (`TauCeti.BesovSpace.block_eq_ite_of_toDistr_eq_volume`), so `S_m 1 = 1` for `m ≥ 1` and
   `S_0 1 = 0`. Hence, for every `v`, `T_1 v = ∑_{j > N} Δⱼ v`, every term of `T_v 1` vanishes, and
@@ -47,7 +50,10 @@ Each example has a single block, which is a bounded function, so it lies in `B^s
 `s` and `q` (`TemperedDistribution.memBesov_of_littlewoodPaleyBlock_eq_ite`), in particular in
 every Hölder–Zygmund space `𝒞^s = B^s_{∞,∞}`
 (`TemperedDistribution.memBesov_toTemperedDistribution_volume`,
-`TemperedDistribution.memBesov_fourierInv_delta`).
+`TemperedDistribution.memBesov_fourierInv_delta`). The Besov norm of the plane wave `e_ξ` of
+block index `j + 1` is `2^{(j+1)s}` (`TauCeti.BesovSpace.norm_eq_of_toDistr_eq_fourierInv_delta`),
+whereas `1` has norm `1`: multiplying `1` by `e_ξ`, a function of modulus `1`, multiplies its norm
+by `2^{(j+1)s}`.
 
 ## References
 
@@ -139,6 +145,18 @@ theorem block_eq_ite_of_toDistr_eq_fourierInv_delta {u : BesovSpace ℂ φ s ∞
     · exact (TauCeti.toTemperedDistribution_toLp_fourierChar_inner ξ).symm
     · simp
 
+/-- **The blocks of a plane wave of low frequency.** If the tempered distribution of
+`u ∈ B^s_{∞,q}` is the plane wave `e_ξ = 𝓕⁻ δ_ξ` with `‖ξ‖ ≤ φ.rIn`, then `Δ₀ u` is the bounded
+function `x ↦ 𝐞 ⟪x, ξ⟫` and all other blocks of `u` vanish. -/
+theorem block_eq_ite_of_toDistr_eq_fourierInv_delta_of_norm_le {u : BesovSpace ℂ φ s ∞ q}
+    {ξ : E} (hu : u.toDistr = 𝓕⁻ (delta ξ)) (hξ : ‖ξ‖ ≤ φ.rIn) (k : ℕ) :
+    u.block k = if k = 0 then (memLp_top_fourierChar_inner ξ).toLp _ else 0 :=
+  Lp.toTemperedDistribution_injective <| by
+    simp only [coe_block, hu, littlewoodPaleyBlock_fourierInv_delta_of_norm_le φ hξ]
+    split_ifs
+    · exact (TauCeti.toTemperedDistribution_toLp_fourierChar_inner ξ).symm
+    · simp
+
 /-- **A plane wave of dyadic frequency lies in every Hölder–Zygmund space.** If
 `2^j φ.rOut ≤ ‖ξ‖ ≤ 2^{j+1} φ.rIn`, then the plane wave `e_ξ = 𝓕⁻ δ_ξ` lies in `B^s_{∞,q}` for
 every `s` and `q`. -/
@@ -149,6 +167,25 @@ theorem _root_.TemperedDistribution.memBesov_fourierInv_delta {ξ : E} {j : ℕ}
     (f := (memLp_top_fourierChar_inner ξ).toLp _) fun k ↦ by
       rw [littlewoodPaleyBlock_fourierInv_delta_of_le_norm_of_norm_le φ h₁ h₂,
         TauCeti.toTemperedDistribution_toLp_fourierChar_inner]
+
+/-- **The Besov norm of a plane wave of dyadic frequency.** If the tempered distribution of
+`u ∈ B^s_{∞,q}` is the plane wave `e_ξ = 𝓕⁻ δ_ξ` with `2^j φ.rOut ≤ ‖ξ‖ ≤ 2^{j+1} φ.rIn`, then
+`‖u‖ = 2^{(j+1)s}`: its only block is `Δ_{j+1} u = e_ξ`, of norm `1` in `L^∞`. -/
+theorem norm_eq_of_toDistr_eq_fourierInv_delta [Fact (1 ≤ q)] {u : BesovSpace ℂ φ s ∞ q} {ξ : E}
+    (hu : u.toDistr = 𝓕⁻ (delta ξ)) {j : ℕ} (h₁ : 2 ^ j * φ.rOut ≤ ‖ξ‖)
+    (h₂ : ‖ξ‖ ≤ 2 ^ (j + 1) * φ.rIn) : ‖u‖ = 2 ^ (s * (j + 1 : ℕ)) := by
+  have hq : 0 < q := zero_lt_one.trans_le Fact.out
+  have hc : (0 : ℝ) ≤ 2 ^ (s * (j + 1 : ℕ)) := by positivity
+  rw [← norm_weightedBlocks, ← Real.norm_of_nonneg hc,
+    ← lp.norm_single (E := fun _ : ℕ ↦ ℝ) hq (j + 1)]
+  refine lp.norm_eq_of_forall_norm_eq_comp_equiv (Equiv.refl ℕ) fun k ↦ ?_
+  rw [norm_weightedBlocks_apply, block_eq_ite_of_toDistr_eq_fourierInv_delta hu h₁ h₂,
+    Equiv.refl_apply, lp.single_apply]
+  by_cases hk : k = j + 1
+  · subst hk
+    simp only [↓reduceIte, Pi.single_eq_same, norm_toLp_fourierChar_inner, mul_one,
+      Real.norm_of_nonneg hc]
+  · simp only [hk, ↓reduceIte, ne_eq, not_false_eq_true, Pi.single_eq_of_ne, norm_zero, mul_zero]
 
 /-- **Two plane waves at the same frequency: the resonant term carries the product**
 (Bahouri–Chemin–Danchin, §2.6). Let `2^j φ.rOut ≤ ‖ξ‖ ≤ 2^{j+1} φ.rIn`, and let

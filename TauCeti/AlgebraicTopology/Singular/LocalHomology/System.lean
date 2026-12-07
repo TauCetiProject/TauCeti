@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.ChartedSpace
-public import TauCeti.AlgebraicTopology.FundamentalGroupoid.Glue
+public import TauCeti.AlgebraicTopology.FundamentalGroupoid.ChartTransport
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Basic
 public import TauCeti.Topology.OpenPartialHomeomorph.Basic
 import TauCeti.Geometry.Manifold.ModelTransport.Finrank
+import TauCeti.Topology.OpenPartialHomeomorph.ClosedBall
 
 /-!
 # The local homology system of a manifold
@@ -36,6 +37,9 @@ compatibility with composition characterizes the transport
 * `TauCeti.localHomology R S k`: the relative singular homology `Hₖ(M, M ∖ S)`.
 * `TauCeti.localHomologyRestriction`: for `S ⊆ T`, the map `Hₖ(M, M ∖ T) ⟶ Hₖ(M, M ∖ S)`
   induced by the identity of `M`.
+* `TauCeti.localHomologyFunctor`: the groups `Hₖ(M, M ∖ S)` with these restrictions, as a
+  presheaf on the subsets of `M`; it is constant along compact convex sets of charts
+  (`TauCeti.isChartConstant_localHomologyFunctor`).
 * `TauCeti.singularHomologyToLocalHomology`: with module coefficients, the map
   `Hₖ(M; N) → Hₖ(M, M ∖ {x}; N)` from singular homology to the local homology at `x`, the map of
   the long exact sequence of the pair `(M, M ∖ {x})`
@@ -85,11 +89,11 @@ compatibility with composition characterizes the transport
 
 ## Implementation notes
 
-On each open convex patch of a chart there is a functor sending a path to the comparison of its
-endpoints through the closure of the patch. Two patches give the same comparison near each point
-of their overlap, since both factor through a small ball in one chart. So the local functors
-agree on overlaps, and they glue (`TauCeti.FundamentalGroupoid.glue`) to a functor out of the
-fundamental groupoid of `M`.
+The local homology groups `Hₖ(M, M ∖ S)` of the subsets `S` of `M` form a presheaf,
+`TauCeti.localHomologyFunctor`, which is constant along compact convex sets of charts
+(`TauCeti.isChartConstant_localHomologyFunctor`). The transport is the transport
+`TauCeti.chartTransportMap` of any such presheaf, glued from comparisons through patches of
+charts.
 
 ## References
 
@@ -188,6 +192,16 @@ lemma localHomologyRestriction_comp {S T W : Set M} (h₁ : S ⊆ T) (h₂ : T �
   exact congrArg (TopPair.singularHomologyMap · R k)
     (TopPair.ofSubsetMap_comp (𝟙 (TopCat.of M)) (𝟙 (TopCat.of M)) _ _ _).symm
 
+variable (M) in
+/-- The local homology groups `Hₖ(M, M ∖ S)` of the subsets `S` of `M`, with the restriction maps,
+as a presheaf on the subsets of `M`. -/
+@[expose, simps]
+def localHomologyFunctor (k : ℕ) : (Set M)ᵒᵖ ⥤ A where
+  obj S := localHomology R S.unop k
+  map f := localHomologyRestriction R (leOfHom f.unop) k
+  map_id S := localHomologyRestriction_refl R S.unop k
+  map_comp f g := (localHomologyRestriction_comp R (leOfHom g.unop) (leOfHom f.unop) k).symm
+
 /-- Restricting the quotient map `Hₖ(M; R) ⟶ Hₖ(M, M ∖ T; R)` along `S ⊆ T` gives the quotient map
 `Hₖ(M; R) ⟶ Hₖ(M, M ∖ S; R)`. -/
 @[reassoc (attr := simp), elementwise (attr := simp)]
@@ -225,24 +239,6 @@ theorem isIso_singularHomologyδ_ofSubset_compl {S T : Set M} (h : T ⊆ S) (k :
   TopTriple.isIso_singularHomologyδ_of_isZero _ R (k + 1) k
     (hk.of_iso (TopPair.singularHomologyMapIso R (TopTriple.ofSubsetTotalPairIso _) _).symm)
     (hk'.of_iso (TopPair.singularHomologyMapIso R (TopTriple.ofSubsetTotalPairIso _) _).symm)
-
-/-- Let `S ⊆ T` contain `x` and `y`, and let the restrictions from `S` and from `T` to `x` be
-isomorphisms. Then comparing `x` with `y` through `T` and restricting from `S` to `x` gives the
-restriction from `S` to `y`. -/
-private lemma localHomologyRestriction_comp_inv_comp {S T : Set M} (hST : S ⊆ T) {x y : M}
-    (hx : {x} ⊆ S) (hy : {y} ⊆ S) (k : ℕ) [IsIso (localHomologyRestriction R hx k)]
-    [IsIso (localHomologyRestriction R (Set.Subset.trans hx hST) k)] :
-    localHomologyRestriction R hx k ≫
-        inv (localHomologyRestriction R (Set.Subset.trans hx hST) k) ≫
-          localHomologyRestriction R (Set.Subset.trans hy hST) k =
-      localHomologyRestriction R hy k := by
-  have hfac := localHomologyRestriction_comp R hx hST k
-  have := IsIso.of_isIso_fac_right hfac
-  have hinv : localHomologyRestriction R hx k ≫
-      inv (localHomologyRestriction R (Set.Subset.trans hx hST) k) =
-        inv (localHomologyRestriction R hST k) :=
-    IsIso.eq_inv_of_hom_inv_id (by rw [← Category.assoc, hfac, IsIso.hom_inv_id])
-  rw [← Category.assoc, hinv, ← localHomologyRestriction_comp R hy hST, IsIso.inv_hom_id_assoc]
 
 end Restriction
 
@@ -419,16 +415,17 @@ by `e.symm`. -/
 @[reassoc]
 lemma localHomologyMap_comp_localHomologyMap_symm (e : M ≃ₜ N) {S : Set M} {T : Set N}
     (h : e ⁻¹' T ⊆ S) (h' : e.symm ⁻¹' S ⊆ T) (k : ℕ) :
-    localHomologyMap R (e : C(M, N)) h k ≫ localHomologyMap R (e.symm : C(N, M)) h' k = 𝟙 _ := by
-  rw [localHomologyMap_comp]
+    localHomologyMap R e.toContinuousMap h k ≫ localHomologyMap R e.symm.toContinuousMap h' k =
+      𝟙 _ := by
+  refine (localHomologyMap_comp R e.toContinuousMap e.symm.toContinuousMap h h' k).trans ?_
   exact localHomologyMap_eq_id R (ContinuousMap.ext e.symm_apply_apply) _ k
 
 /-- A homeomorphism `e : M ≃ₜ N` with `e ⁻¹' T ⊆ S` and `e.symm ⁻¹' S ⊆ T` induces an
 isomorphism from the local homology along `S` to the local homology along `T`. -/
 theorem isIso_localHomologyMap_homeomorph (e : M ≃ₜ N) {S : Set M} {T : Set N}
     (h : e ⁻¹' T ⊆ S) (h' : e.symm ⁻¹' S ⊆ T) (k : ℕ) :
-    IsIso (localHomologyMap R (e : C(M, N)) h k) :=
-  ⟨localHomologyMap R (e.symm : C(N, M)) h' k,
+    IsIso (localHomologyMap R e.toContinuousMap h k) :=
+  ⟨localHomologyMap R e.symm.toContinuousMap h' k,
     localHomologyMap_comp_localHomologyMap_symm R e h h' k,
     localHomologyMap_comp_localHomologyMap_symm R e.symm h' h k⟩
 
@@ -614,25 +611,16 @@ theorem exists_isCompact_subset_mem_nhds_isIso_localHomologyRestriction [T2Space
       ∀ y (hy : y ∈ B), IsIso (localHomologyRestriction R (singleton_subset_iff.2 hy) k) := by
   let φ := chartAt E x
   have hx := mem_chart_source E x
-  -- A ball about `φ x` inside the target whose image under `φ.symm` lies in `U`.
-  have hV : φ.target ∩ φ.symm ⁻¹' U ∈ 𝓝 (φ x) := by
-    refine Filter.inter_mem (φ.open_target.mem_nhds (φ.map_source hx)) ?_
-    exact φ.continuousAt_symm (φ.map_source hx) (by rwa [φ.left_inv hx])
-  obtain ⟨ε, hε, hεV⟩ := Metric.mem_nhds_iff.1 hV
-  have hKV : closedBall (φ x) (ε / 2) ⊆ φ.target ∩ φ.symm ⁻¹' U :=
-    (closedBall_subset_ball (half_lt_self hε)).trans hεV
-  have hKφ : closedBall (φ x) (ε / 2) ⊆ φ.target := hKV.trans inter_subset_left
-  have hKc : IsCompact (closedBall (φ x) (ε / 2)) := isCompact_closedBall _ _
-  refine ⟨φ.symm '' closedBall (φ x) (ε / 2), ?_,
-    hKc.image_of_continuousOn (φ.continuousOn_symm.mono hKφ),
-    image_subset_iff.2 (hKV.trans inter_subset_right), ?_⟩
-  · have h := φ.symm.image_mem_nhds (φ.map_source hx) (closedBall_mem_nhds (φ x) (half_pos hε))
-    rwa [φ.left_inv hx] at h
-  · rintro y ⟨w, hw, rfl⟩
-    have hw' : w ∈ φ.target := hKφ hw
-    have hw'' : φ (φ.symm w) ∈ closedBall (φ x) (ε / 2) := by rwa [φ.right_inv hw']
-    exact isIso_localHomologyRestriction_symm_image R φ ((convex_closedBall _ _).starConvex hw'')
-      hKc hKφ (φ.map_target hw') hw'' k
+  -- A closed ball about `φ x` inside the target whose image under `φ.symm` lies in `U`.
+  obtain ⟨ε, -, hKφ, hKU, hKn⟩ := φ.exists_symm_image_closedBall_subset hx hU
+  have hKc : IsCompact (closedBall (φ x) ε) := isCompact_closedBall _ _
+  refine ⟨φ.symm '' closedBall (φ x) ε, hKn,
+    hKc.image_of_continuousOn (φ.continuousOn_symm.mono hKφ), hKU, ?_⟩
+  rintro y ⟨w, hw, rfl⟩
+  have hw' : w ∈ φ.target := hKφ hw
+  have hw'' : φ (φ.symm w) ∈ closedBall (φ x) ε := by rwa [φ.right_inv hw']
+  exact isIso_localHomologyRestriction_symm_image R φ ((convex_closedBall _ _).starConvex hw'')
+    hKc hKφ (φ.map_target hw') hw'' k
 
 /-- **Every point of a manifold has a compact neighbourhood along which local homology is
 constant.** If `M` is a Hausdorff space modelled on a finite-dimensional real normed space, every
@@ -647,186 +635,37 @@ theorem exists_isCompact_mem_nhds_isIso_localHomologyRestriction [T2Space M] [Ch
       (Filter.univ_mem : univ ∈ 𝓝 x) k
   exact ⟨B, hB, hBc, hiso⟩
 
-/-- An open, bounded, convex subset of the target of a chart whose closure also lies in the
-target. These patches index the cover over which the local homology system is glued. -/
-private structure Patch (M E : Type w) [TopologicalSpace M] [NormedAddCommGroup E]
-    [NormedSpace ℝ E] where
-  chart : OpenPartialHomeomorph M E
-  set : Set E
-  isOpen : IsOpen set
-  convex : Convex ℝ set
-  isBounded : Bornology.IsBounded set
-  closure_subset : closure set ⊆ chart.target
-
-/-- The part of `M` lying over a patch. -/
-private def Patch.domain (P : Patch M E) : Set M := P.chart.source ∩ P.chart ⁻¹' P.set
-
-/-- The image in `M` of the closure of a patch. -/
-private def Patch.closedImage (P : Patch M E) : Set M := P.chart.symm '' closure P.set
-
-private lemma Patch.isOpen_domain (P : Patch M E) : IsOpen P.domain :=
-  P.chart.isOpen_inter_preimage P.isOpen
-
-private lemma Patch.singleton_subset_closedImage (P : Patch M E) {x : M} (hx : x ∈ P.domain) :
-    {x} ⊆ P.closedImage :=
-  singleton_subset_iff.2 ⟨P.chart x, subset_closure hx.2, P.chart.left_inv hx.1⟩
-
-private lemma Patch.domain_subset_closedImage (P : Patch M E) : P.domain ⊆ P.closedImage :=
-  fun _ hx ↦ P.singleton_subset_closedImage hx rfl
-
-omit [NormedSpace ℝ E] in
-private lemma closure_ball_half_subset_ball (c : E) {ε : ℝ} (hε : 0 < ε) :
-    closure (ball c (ε / 2)) ⊆ ball c ε :=
-  closure_ball_subset_closedBall.trans (closedBall_subset_ball (by linarith))
-
-/-- The patch of `φ` given by the ball of radius `ε / 2` about `c`, where the ball of radius `ε`
-lies in the target of `φ`. -/
-private def Patch.ofBall (φ : OpenPartialHomeomorph M E) (c : E) {ε : ℝ} (hε : 0 < ε)
-    (h : ball c ε ⊆ φ.target) : Patch M E where
-  chart := φ
-  set := ball c (ε / 2)
-  isOpen := isOpen_ball
-  convex := convex_ball _ _
-  isBounded := isBounded_ball
-  closure_subset := (closure_ball_half_subset_ball c hε).trans h
-
-private lemma Patch.mem_domain_ofBall (φ : OpenPartialHomeomorph M E) {x : M}
-    (hx : x ∈ φ.source) {ε : ℝ} (hε : 0 < ε) (h : ball (φ x) ε ⊆ φ.target) :
-    x ∈ (Patch.ofBall φ (φ x) hε h).domain :=
-  ⟨hx, mem_ball_self (by linarith)⟩
-
-/-- Every point of `M` lies in the domain of a patch of a chart at that point. -/
-private lemma Patch.exists_domain_mem_nhds [ChartedSpace E M] (x : M) :
-    ∃ P : Patch M E, P.domain ∈ 𝓝 x := by
-  let φ := chartAt E x
-  obtain ⟨ε, hε, hεφ⟩ := Metric.isOpen_iff.1 φ.open_target (φ x) (φ.map_source
-    (mem_chart_source E x))
-  let P := Patch.ofBall φ (φ x) hε hεφ
-  exact ⟨P, P.isOpen_domain.mem_nhds (Patch.mem_domain_ofBall φ (mem_chart_source E x) hε hεφ)⟩
-
-/-- Near a point `z` of the domain of `P` lying in an open set `U`, there is a patch of the same
-chart whose closed image lies in `U`. -/
-private lemma Patch.exists_closedImage_subset (P : Patch M E) {z : M} (hz : z ∈ P.domain)
-    {U : Set M} (hU : IsOpen U) (hzU : z ∈ U) :
-    ∃ Q : Patch M E, z ∈ Q.domain ∧ Q.closedImage ⊆ U := by
-  have hopen : IsOpen (P.chart.target ∩ P.chart.symm ⁻¹' U) :=
-    P.chart.isOpen_inter_preimage_symm hU
-  obtain ⟨ε, hε, hεU⟩ := Metric.isOpen_iff.1 hopen (P.chart z)
-    ⟨P.chart.map_source hz.1, by rwa [Set.mem_preimage, P.chart.left_inv hz.1]⟩
-  have hεφ := hεU.trans inter_subset_left
-  refine ⟨Patch.ofBall P.chart (P.chart z) hε hεφ, Patch.mem_domain_ofBall _ hz.1 hε hεφ, ?_⟩
-  rintro _ ⟨y, hy, rfl⟩
-  exact (hεU (closure_ball_half_subset_ball _ hε hy)).2
+/-- **Local homology is constant along compact convex sets of charts**, in the sense of
+`TauCeti.IsChartConstant`. -/
+theorem isChartConstant_localHomologyFunctor [T2Space M] (k : ℕ) :
+    IsChartConstant E (localHomologyFunctor R M k) :=
+  fun φ _ hK hKc hKφ _ hx hxK ↦
+    isIso_localHomologyRestriction_symm_image R φ (hK.starConvex hxK) hKc hKφ hx hxK k
 
 variable [FiniteDimensional ℝ E]
 
-private lemma Patch.isCompact_closure (P : Patch M E) : IsCompact (closure P.set) :=
-  isCompact_of_isClosed_isBounded isClosed_closure P.isBounded.closure
-
-variable [T2Space M]
-
-private lemma Patch.isIso_localHomologyRestriction (P : Patch M E) {x : M}
-    (hx : x ∈ P.domain) (k : ℕ) :
-    IsIso (localHomologyRestriction R (P.singleton_subset_closedImage hx) k) :=
-  isIso_localHomologyRestriction_symm_image R P.chart
-    (P.convex.closure.starConvex (subset_closure hx.2)) P.isCompact_closure P.closure_subset
-    hx.1 (subset_closure hx.2) k
-
-/-- The restriction from the closed image of a patch to a point of its domain, as an
-isomorphism. -/
-private def Patch.iso (P : Patch M E) {x : M} (hx : x ∈ P.domain) (k : ℕ) :
-    localHomology R P.closedImage k ≅ localHomology R {x} k :=
-  haveI := P.isIso_localHomologyRestriction R hx k
-  asIso (localHomologyRestriction R (P.singleton_subset_closedImage hx) k)
-
-private lemma Patch.iso_hom (P : Patch M E) {x : M} (hx : x ∈ P.domain) (k : ℕ) :
-    (P.iso R hx k).hom = localHomologyRestriction R (P.singleton_subset_closedImage hx) k :=
-  rfl
-
-private lemma Patch.iso_inv (P : Patch M E) {x : M} (hx : x ∈ P.domain) (k : ℕ)
-    [IsIso (localHomologyRestriction R (P.singleton_subset_closedImage hx) k)] :
-    (P.iso R hx k).inv = inv (localHomologyRestriction R (P.singleton_subset_closedImage hx) k) :=
-  asIso_inv _
-
-/-- The functor on the fundamental groupoid of the domain of a patch: a path is sent to the
-comparison of the local homology groups at its endpoints through `Hₖ(M, M ∖ P.closedImage)`. -/
-private def Patch.functor (P : Patch M E) (k : ℕ) : FundamentalGroupoid P.domain ⥤ A where
-  obj a := localHomology R {a.as.val} k
-  map {a b} _ := (P.iso R a.as.property k).inv ≫ (P.iso R b.as.property k).hom
-  map_id _ := Iso.inv_hom_id _
-  map_comp _ _ := by simp
-
-/-- Comparing two points through a patch `P` agrees with comparing them through a patch `S`
-whose closed image lies in that of `P`. -/
-private lemma Patch.iso_inv_comp_iso_hom (P S : Patch M E) {x y : M} (hxP : x ∈ P.domain)
-    (hyP : y ∈ P.domain) (hxS : x ∈ S.domain) (hyS : y ∈ S.domain)
-    (hSP : S.closedImage ⊆ P.closedImage) (k : ℕ) :
-    (P.iso R hxP k).inv ≫ (P.iso R hyP k).hom = (S.iso R hxS k).inv ≫ (S.iso R hyS k).hom := by
-  have : IsIso (localHomologyRestriction R (S.singleton_subset_closedImage hxS) k) :=
-    (S.iso R hxS k).isIso_hom
-  have : IsIso (localHomologyRestriction R
-      (Set.Subset.trans (S.singleton_subset_closedImage hxS) hSP) k) :=
-    (P.iso R hxP k).isIso_hom
-  rw [Iso.eq_inv_comp]
-  simp only [Patch.iso_hom, Patch.iso_inv]
-  exact localHomologyRestriction_comp_inv_comp R hSP (S.singleton_subset_closedImage hxS)
-    (S.singleton_subset_closedImage hyS) k
-
-/-- The local functors of two patches agree on the fundamental groupoid of the intersection of
-their domains. -/
-private lemma Patch.map_inclusion_comp_functor (P Q : Patch M E) (k : ℕ) :
-    FundamentalGroupoid.map (ContinuousMap.inclusion
-        (inter_subset_left : P.domain ∩ Q.domain ⊆ P.domain)) ⋙ P.functor R k =
-      FundamentalGroupoid.map (ContinuousMap.inclusion
-        (inter_subset_right : P.domain ∩ Q.domain ⊆ Q.domain)) ⋙ Q.functor R k := by
-  -- Near each point of the overlap, a small patch of the chart of `P` has closed image inside
-  -- the overlap, and both local functors agree with its comparison maps.
-  let W : {S : Patch M E // S.closedImage ⊆ P.domain ∩ Q.domain} → Set ↥(P.domain ∩ Q.domain) :=
-    fun S ↦ Subtype.val ⁻¹' S.val.domain
-  refine FundamentalGroupoid.functor_ext (U := W) (fun z ↦ ?_) fun S ↦ ?_
-  · obtain ⟨S, hzS, hS⟩ := P.exists_closedImage_subset z.property.1
-      (P.isOpen_domain.inter Q.isOpen_domain) z.property
-    exact ⟨⟨S, hS⟩, continuous_subtypeVal.continuousAt.preimage_mem_nhds
-      (S.isOpen_domain.mem_nhds hzS)⟩
-  refine CategoryTheory.Functor.hext (fun _ ↦ rfl) fun a b _ ↦ heq_of_eq ?_
-  exact (P.iso_inv_comp_iso_hom R S.val _ _ a.as.property b.as.property
-    (S.property.trans (inter_subset_left.trans P.domain_subset_closedImage)) k).trans
-    (Q.iso_inv_comp_iso_hom R S.val _ _ a.as.property b.as.property
-      (S.property.trans (inter_subset_right.trans Q.domain_subset_closedImage)) k).symm
-
-variable (M E) [ChartedSpace E M]
-
-/-- The functor out of the fundamental groupoid of `M` glued from the local functors of the
-patches. Its object at `x` is only propositionally `Hₖ(M, M ∖ {x})`. -/
-private def gluedSystem (k : ℕ) : FundamentalGroupoid M ⥤ A :=
-  FundamentalGroupoid.glue Patch.exists_domain_mem_nhds (fun P : Patch M E ↦ P.functor R k)
-    fun P Q ↦ P.map_inclusion_comp_functor R Q k
-
-private lemma gluedSystem_obj (k : ℕ) (x : FundamentalGroupoid M) :
-    (gluedSystem R M E k).obj x = localHomology R {x.as} k := by
-  obtain ⟨P, hP⟩ := Patch.exists_domain_mem_nhds (E := E) x.as
-  exact FundamentalGroupoid.glue_obj_mk _ _ _ P (mem_of_mem_nhds hP)
+variable (M E) [T2Space M] [ChartedSpace E M]
 
 /-- The transport `Hₖ(M, M ∖ {x}) ⟶ Hₖ(M, M ∖ {y})` of local homology along a path class from
-`x` to `y`, for a Hausdorff space `M` modelled on a finite-dimensional real normed space `E`.
-Along a path inside a compact convex set of a chart it is described by
+`x` to `y`, for a Hausdorff space `M` modelled on a finite-dimensional real normed space `E`: the
+transport `TauCeti.chartTransportMap` of the presheaf `TauCeti.localHomologyFunctor`. Along a path
+inside a compact convex set of a chart it is described by
 `TauCeti.localHomologyRestriction_comp_localHomologyTransport`. -/
 def localHomologyTransport (k : ℕ) {x y : FundamentalGroupoid M} (f : x ⟶ y) :
     localHomology R {x.as} k ⟶ localHomology R {y.as} k :=
-  eqToHom (gluedSystem_obj R M E k x).symm ≫ (gluedSystem R M E k).map f ≫
-    eqToHom (gluedSystem_obj R M E k y)
+  chartTransportMap E (localHomologyFunctor R M k) (isChartConstant_localHomologyFunctor R k) f
 
 @[simp]
 theorem localHomologyTransport_id (k : ℕ) (x : FundamentalGroupoid M) :
-    localHomologyTransport R M E k (𝟙 x) = 𝟙 _ := by
-  simp [localHomologyTransport]
+    localHomologyTransport R M E k (𝟙 x) = 𝟙 _ :=
+  chartTransportMap_id (isChartConstant_localHomologyFunctor R k) x
 
 @[simp]
 theorem localHomologyTransport_comp (k : ℕ) {x y z : FundamentalGroupoid M} (f : x ⟶ y)
     (g : y ⟶ z) :
     localHomologyTransport R M E k (f ≫ g) =
-      localHomologyTransport R M E k f ≫ localHomologyTransport R M E k g := by
-  simp [localHomologyTransport]
+      localHomologyTransport R M E k f ≫ localHomologyTransport R M E k g :=
+  chartTransportMap_comp (isChartConstant_localHomologyFunctor R k) f g
 
 /-- **The local homology system.** For a Hausdorff space `M` modelled on a finite-dimensional
 real normed space `E`, the local homology groups `Hₖ(M, M ∖ {x})` form a functor out of the
@@ -841,28 +680,6 @@ def localHomologySystem (k : ℕ) : FundamentalGroupoid M ⥤ A where
 
 variable {M E}
 
-/-- Along a path inside the domain of a patch, the transport is the comparison of the endpoints
-through the closed image of the patch. -/
-private lemma Patch.localHomologyTransport_mk (P : Patch M E) {x y : M} (γ : Path x y)
-    (hγ : ∀ t, γ t ∈ P.domain) (k : ℕ) :
-    localHomologyTransport R M E k
-        (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk x ⟶ FundamentalGroupoid.mk y) =
-      (P.iso R (γ.source ▸ hγ 0) k).inv ≫ (P.iso R (γ.target ▸ hγ 1) k).hom := by
-  let γ' : Path (⟨x, γ.source ▸ hγ 0⟩ : P.domain) ⟨y, γ.target ▸ hγ 1⟩ := γ.codRestrict hγ
-  have hγ' : (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk x ⟶ FundamentalGroupoid.mk y) =
-      (FundamentalGroupoid.map (ContinuousMap.subtypeVal P.domain)).map
-        (Path.Homotopic.Quotient.mk γ') :=
-    congrArg Path.Homotopic.Quotient.mk
-      (Path.map_codRestrict (x := ⟨x, γ.source ▸ hγ 0⟩) (y := ⟨y, γ.target ▸ hγ 1⟩) γ hγ).symm
-  have h := Functor.hcongr_hom (FundamentalGroupoid.map_subtypeVal_comp_glue
-    Patch.exists_domain_mem_nhds (fun P : Patch M E ↦ P.functor R k)
-    (fun P Q ↦ P.map_inclusion_comp_functor R Q k) P) (Path.Homotopic.Quotient.mk γ')
-  apply eq_of_heq
-  rw [localHomologyTransport, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff, hγ']
-  -- `gluedSystem` is the glued functor, and the local functor of `P` sends a path to the
-  -- comparison through `P`.
-  exact h
-
 /-- **Transport of local homology along a path in a chart.** Let `K ⊆ φ.target` be compact and
 convex, and let `γ` be a path from `x` to `y` inside `φ.symm '' K`. Then the transport along `γ`
 is compatible with the restrictions `Hₖ(M, M ∖ φ.symm '' K) ⟶ Hₖ(M, M ∖ {x})` and
@@ -874,35 +691,8 @@ theorem localHomologyRestriction_comp_localHomologyTransport (φ : OpenPartialHo
     localHomologyRestriction R (singleton_subset_iff.2 (γ.source ▸ hγ 0)) k ≫
         localHomologyTransport R M E k
           (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk x ⟶ FundamentalGroupoid.mk y) =
-      localHomologyRestriction R (singleton_subset_iff.2 (γ.target ▸ hγ 1)) k := by
-  -- A thickening of `K` is a patch of `φ` containing `γ`; compare through its closed image.
-  obtain ⟨δ, hδ, hδK⟩ := hKc.exists_cthickening_subset_open φ.open_target hKφ
-  let P : Patch M E :=
-    { chart := φ
-      set := thickening δ K
-      isOpen := isOpen_thickening
-      convex := hK.thickening δ
-      isBounded := hKc.isBounded.thickening
-      closure_subset := (closure_thickening_subset_cthickening δ K).trans hδK }
-  have hγP (t : unitInterval) : γ t ∈ P.domain := by
-    obtain ⟨z, hz, hzt⟩ := hγ t
-    refine hzt ▸ ⟨φ.map_target (hKφ hz), ?_⟩
-    rw [Set.mem_preimage, φ.right_inv (hKφ hz)]
-    exact self_subset_thickening hδ K hz
-  have hKP : φ.symm '' K ⊆ P.closedImage :=
-    image_mono fun z hz ↦ subset_closure (self_subset_thickening hδ K hz)
-  rw [P.localHomologyTransport_mk R γ hγP k]
-  obtain ⟨z, hz, hzx⟩ := γ.source ▸ hγ 0
-  have : IsIso (localHomologyRestriction R (singleton_subset_iff.2 (γ.source ▸ hγ 0)) k) := by
-    subst hzx
-    exact isIso_localHomologyRestriction_symm_image R φ
-      (hK.starConvex ((φ.right_inv (hKφ hz)).symm ▸ hz)) hKc hKφ (φ.map_target (hKφ hz))
-      ((φ.right_inv (hKφ hz)).symm ▸ hz) k
-  have : IsIso (localHomologyRestriction R
-      (Set.Subset.trans (singleton_subset_iff.2 (γ.source ▸ hγ 0)) hKP) k) :=
-    (P.iso R (γ.source ▸ hγP 0) k).isIso_hom
-  rw [Patch.iso_inv, Patch.iso_hom]
-  exact localHomologyRestriction_comp_inv_comp R hKP _ _ k
+      localHomologyRestriction R (singleton_subset_iff.2 (γ.target ▸ hγ 1)) k :=
+  map_comp_chartTransportMap (isChartConstant_localHomologyFunctor R k) φ hK hKc hKφ γ hγ
 
 /-- **Uniqueness of the transport.** A family of maps `Hₖ(M, M ∖ {x}) ⟶ Hₖ(M, M ∖ {y})` indexed by
 path classes from `x` to `y`, compatible with composition and satisfying the conclusion of
@@ -918,35 +708,8 @@ theorem eq_localHomologyTransport (k : ℕ)
             t (Path.Homotopic.Quotient.mk γ :
               FundamentalGroupoid.mk x ⟶ FundamentalGroupoid.mk y) =
           localHomologyRestriction R (singleton_subset_iff.2 (γ.target ▸ hγ 1)) k)
-    {x y : FundamentalGroupoid M} (f : x ⟶ y) : t f = localHomologyTransport R M E k f := by
-  -- Along a path in the domain of a patch, `t` is the comparison through the patch.
-  have hpatch (P : Patch M E) {a b : M} (γ : Path a b) (hγ : ∀ s, γ s ∈ P.domain) :
-      t (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk a ⟶ FundamentalGroupoid.mk b) =
-        (P.iso R (γ.source ▸ hγ 0) k).inv ≫ (P.iso R (γ.target ▸ hγ 1) k).hom := by
-    rw [Iso.eq_inv_comp, Patch.iso_hom, Patch.iso_hom]
-    exact hchart P.chart P.convex.closure P.isCompact_closure P.closure_subset γ
-      fun s ↦ P.domain_subset_closedImage (hγ s)
-  -- The maps `t` form a functor, which agrees with the local homology system on every patch.
-  let G : FundamentalGroupoid M ⥤ A :=
-    { obj x := localHomology R {x.as} k
-      map := t
-      map_id x := by
-        obtain ⟨P, hP⟩ := Patch.exists_domain_mem_nhds (E := E) x.as
-        have hx := mem_of_mem_nhds hP
-        -- The identity of `x` is the class of the constant path, which lies in `P`.
-        rw [FundamentalGroupoid.id_eq_path_refl]
-        refine (hpatch P (Path.refl x.as) fun _ ↦ hx).trans ?_
-        exact Iso.inv_hom_id _
-      map_comp := ht }
-  have hG : G = localHomologySystem R M E k := by
-    refine FundamentalGroupoid.functor_ext (U := Patch.domain (M := M) (E := E))
-      Patch.exists_domain_mem_nhds
-      fun P ↦ CategoryTheory.Functor.hext (fun _ ↦ rfl) fun a b g ↦ heq_of_eq ?_
-    induction g using Path.Homotopic.Quotient.ind with | mk γ =>
-    -- The image of `γ` in `M` is `γ.map continuous_subtype_val`, a path in the domain of `P`.
-    exact (hpatch P (γ.map continuous_subtypeVal) fun s ↦ (γ s).property).trans
-      (P.localHomologyTransport_mk R (γ.map continuous_subtypeVal) (fun s ↦ (γ s).property) k).symm
-  exact eq_of_heq (Functor.hcongr_hom hG f)
+    {x y : FundamentalGroupoid M} (f : x ⟶ y) : t f = localHomologyTransport R M E k f :=
+  eq_chartTransportMap (isChartConstant_localHomologyFunctor R k) t ht hchart f
 
 /-- **Restrictions of a global class are parallel.** The restrictions
 `Hₖ(M, M ∖ M) ⟶ Hₖ(M, M ∖ {x})` to the points of `M` are compatible with the transport of local
@@ -955,38 +718,8 @@ homology along every path class, in every degree. -/
 theorem localHomologyRestriction_univ_comp_localHomologyTransport (k : ℕ)
     {x y : FundamentalGroupoid M} (f : x ⟶ y) :
     localHomologyRestriction R (subset_univ {x.as}) k ≫ localHomologyTransport R M E k f =
-      localHomologyRestriction R (subset_univ {y.as}) k := by
-  -- Along a path in the domain of a patch, compare through the closed image of the patch.
-  have hpatch (P : Patch M E) {a b : M} (γ : Path a b) (hγ : ∀ s, γ s ∈ P.domain) :
-      localHomologyRestriction R (subset_univ {a}) k ≫
-        localHomologyTransport R M E k
-          (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk a ⟶ FundamentalGroupoid.mk b) =
-        localHomologyRestriction R (subset_univ {b}) k := by
-    have ha : a ∈ P.domain := γ.source ▸ hγ 0
-    rw [P.localHomologyTransport_mk R γ hγ k,
-      ← localHomologyRestriction_comp R (P.singleton_subset_closedImage ha) (subset_univ _),
-      ← P.iso_hom R ha, Category.assoc, Iso.hom_inv_id_assoc]
-    simp [Patch.iso_hom]
-  -- The path classes along which the restrictions are compatible form a subgroupoid.
-  let S : Subgroupoid (FundamentalGroupoid M) :=
-    { arrows c d := {f | localHomologyRestriction R (subset_univ {c.as}) k ≫
-        localHomologyTransport R M E k f = localHomologyRestriction R (subset_univ {d.as}) k}
-      inv {c d f} hf := by
-        rw [Set.mem_ofPred_eq, ← hf]
-        simp [← localHomologyTransport_comp]
-      mul {c d e f} hf {g} hg := by
-        rw [Set.mem_ofPred_eq, localHomologyTransport_comp, ← Category.assoc, hf, hg] }
-  -- It contains the classes of paths inside the domains of patches, so it is everything.
-  have hS : S = ⊤ := by
-    rw [eq_top_iff, ← FundamentalGroupoid.iSup_im_map_subtypeVal_eq_top
-      (U := Patch.domain (M := M) (E := E)) Patch.exists_domain_mem_nhds]
-    refine iSup_le fun P ↦ ?_
-    rw [Subgroupoid.im, Subgroupoid.map_le_iff_le_comap]
-    rintro ⟨⟨a⟩, ⟨b⟩, g⟩ -
-    induction g using Path.Homotopic.Quotient.ind with | mk γ =>
-    exact hpatch P (γ.map continuous_subtypeVal) fun s ↦ (γ s).property
-  have hf : f ∈ S.arrows x y := hS ▸ trivial
-  exact hf
+      localHomologyRestriction R (subset_univ {y.as}) k :=
+  map_univ_comp_chartTransportMap (isChartConstant_localHomologyFunctor R k) f
 
 end Chart
 

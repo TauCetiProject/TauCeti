@@ -75,21 +75,21 @@ noncomputable section
 
 namespace TauCeti.UpperHalfPlane
 
-open Complex (equivRealProdLp)
+open Complex (equivRealProdL2)
 
 private def halfSpaceEquiv : ℍ ≃ UpperHalfSpace ℝ where
-  toFun z := UpperHalfSpace.mk (equivRealProdLp z) (by simpa using z.im_pos)
-  invFun p := ⟨equivRealProdLp.symm p, by simpa using UpperHalfSpace.height_pos p⟩
+  toFun z := UpperHalfSpace.mk (equivRealProdL2 z) (by simpa using z.im_pos)
+  invFun p := ⟨equivRealProdL2.symm p, by simpa using UpperHalfSpace.height_pos p⟩
   left_inv z := by
     apply _root_.UpperHalfPlane.ext
-    simpa only [UpperHalfSpace.coe_mk] using equivRealProdLp.symm_apply_apply (z : ℂ)
+    simpa only [UpperHalfSpace.coe_mk] using equivRealProdL2.symm_apply_apply (z : ℂ)
   right_inv p := by
     apply UpperHalfSpace.ext
-    simpa only [UpperHalfSpace.coe_mk] using equivRealProdLp.apply_symm_apply
+    simpa only [UpperHalfSpace.coe_mk] using equivRealProdL2.apply_symm_apply
       (p : WithLp 2 (ℝ × ℝ))
 
 private theorem coe_halfSpaceEquiv (z : ℍ) :
-    (halfSpaceEquiv z : WithLp 2 (ℝ × ℝ)) = equivRealProdLp z :=
+    (halfSpaceEquiv z : WithLp 2 (ℝ × ℝ)) = equivRealProdL2 z :=
   UpperHalfSpace.coe_mk _ _
 
 private theorem height_halfSpaceEquiv (z : ℍ) :
@@ -97,7 +97,7 @@ private theorem height_halfSpaceEquiv (z : ℍ) :
   simp [← UpperHalfSpace.snd_coe, coe_halfSpaceEquiv]
 
 private theorem coe_halfSpaceEquiv_symm (p : UpperHalfSpace ℝ) :
-    (halfSpaceEquiv.symm p : ℂ) = equivRealProdLp.symm p := rfl
+    (halfSpaceEquiv.symm p : ℂ) = equivRealProdL2.symm p := rfl
 
 private theorem contMDiff_halfSpaceEquiv :
     ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, WithLp 2 (ℝ × ℝ)) ∞ halfSpaceEquiv := by
@@ -105,27 +105,27 @@ private theorem contMDiff_halfSpaceEquiv :
   have hcoe : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ _root_.UpperHalfPlane.coe :=
     fun _ ↦ contMDiffAt_extChartAt
   simpa only [Function.comp_def, coe_halfSpaceEquiv] using
-    equivRealProdLp.contDiff.contMDiff.comp hcoe
+    equivRealProdL2.contDiff.contMDiff.comp hcoe
 
 private theorem contMDiff_halfSpaceEquiv_symm :
     ContMDiff 𝓘(ℝ, WithLp 2 (ℝ × ℝ)) 𝓘(ℝ, ℂ) ∞ halfSpaceEquiv.symm := by
   apply ContMDiff.of_comp_isOpenEmbedding _root_.UpperHalfPlane.isOpenEmbedding_coe
   simpa only [Function.comp_def, coe_halfSpaceEquiv_symm] using
-    equivRealProdLp.symm.contDiff.contMDiff.comp (UpperHalfSpace.contMDiff_coe.of_le le_top)
+    equivRealProdL2.symm.contDiff.contMDiff.comp (UpperHalfSpace.contMDiff_coe.of_le le_top)
 
 private theorem differential_halfSpaceEquiv (z : ℍ) (v : TangentSpace 𝓘(ℝ, ℂ) z) :
     tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (ℝ × ℝ)) (halfSpaceEquiv z)
         (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, WithLp 2 (ℝ × ℝ)) halfSpaceEquiv z v) =
-      equivRealProdLp (tangentSpaceCastModel 𝓘(ℝ, ℂ) z v) := by
+      equivRealProdL2 (tangentSpaceCastModel 𝓘(ℝ, ℂ) z v) := by
   have hmdiff : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, WithLp 2 (ℝ × ℝ)) halfSpaceEquiv z :=
     (contMDiff_halfSpaceEquiv z).mdifferentiableAt (by simp)
   have hfderiv : HasFDerivAt
       (extChartAt 𝓘(ℝ, WithLp 2 (ℝ × ℝ)) (halfSpaceEquiv z) ∘ halfSpaceEquiv ∘
         _root_.UpperHalfPlane.ofComplex)
-      equivRealProdLp.toContinuousLinearMap (z : ℂ) :=
-    equivRealProdLp.hasFDerivAt.congr_of_eventuallyEq <|
+      equivRealProdL2.toContinuousLinearMap (z : ℂ) :=
+    equivRealProdL2.hasFDerivAt.congr_of_eventuallyEq <|
       by simpa [Function.comp_def, UpperHalfSpace.chartAt_apply, coe_halfSpaceEquiv] using
-        (_root_.UpperHalfPlane.eventuallyEq_coe_comp_ofComplex z.im_pos).fun_comp equivRealProdLp
+        (_root_.UpperHalfPlane.eventuallyEq_coe_comp_ofComplex z.im_pos).fun_comp equivRealProdL2
   rw [z.tangentSpaceCastModel_mfderiv_apply hmdiff v, hfderiv.fderiv]
   simp
 
@@ -153,7 +153,7 @@ theorem _root_.UpperHalfPlane.coe_upperHalfSpaceIsometry_apply (z : ℍ) :
     (upperHalfSpaceIsometry z : WithLp 2 (ℝ × ℝ)) = WithLp.toLp 2 (z.re, z.im) := by
   -- Reduce the bundled map's coercion to its defining equivalence before rewriting coordinates.
   change (halfSpaceEquiv z : WithLp 2 (ℝ × ℝ)) = _
-  simpa only [Complex.equivRealProdLp_apply,
+  simpa only [Complex.equivRealProdL2_apply,
     _root_.UpperHalfPlane.coe_re, _root_.UpperHalfPlane.coe_im] using coe_halfSpaceEquiv z
 
 /-- The identification with half-space preserves height. -/
@@ -200,7 +200,7 @@ theorem _root_.UpperHalfPlane.tangentSpaceCastModel_mfderiv_upperHalfSpaceIsomet
   -- The defining equivalence and the bundled isometry are the same function, including in mfderiv.
   change tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (ℝ × ℝ)) (halfSpaceEquiv z)
     (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, WithLp 2 (ℝ × ℝ)) halfSpaceEquiv z v) = _
-  simpa only [Complex.equivRealProdLp_apply] using differential_halfSpaceEquiv z v
+  simpa only [Complex.equivRealProdL2_apply] using differential_halfSpaceEquiv z v
 
 open scoped MatrixGroups
 

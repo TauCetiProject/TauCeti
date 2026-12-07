@@ -10,6 +10,7 @@ public import TauCeti.Analysis.LaplaceTransform.Basic
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Riesz.Mellin
 import TauCeti.Analysis.Contour.Residue.Noncancellation
 import TauCeti.Analysis.LaplaceTransform.PoleComparison
+import TauCeti.Analysis.Meromorphic.Basic
 import TauCeti.Analysis.Meromorphic.Order
 
 /-!
@@ -57,7 +58,7 @@ private theorem re_trailingCoeff_sum_riesz_nonneg {q : ℕ} [NeZero q] {b : ℝ}
       (∑ ψ : DirichletCharacter ℂ q, rieszRemainderMellin ψ.LFunction) (b : ℂ) = -1 := by
     simpa [hn₀] using hn
   rw [← Contour.residue_eq_meromorphicTrailingCoeffAt_of_order_eq_neg_one hsimp,
-    Contour.residue_sum _ (fun ψ _ ↦ hm ψ), re_sum]
+    Contour.residue_sum _ (fun ψ _ ↦ (hm ψ).eventually_differentiableAt), re_sum]
   refine Finset.sum_nonneg fun ψ _ ↦ ?_
   rw [ψ.residue_rieszRemainderMellin_LFunction hb₀, ← ofReal_natCast, ← ofReal_one,
     ← ofReal_sub, ← ofReal_mul, ← ofReal_div, ofReal_re]

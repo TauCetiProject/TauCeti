@@ -113,7 +113,7 @@ private theorem toFinsuppAux_reindex (e : Equiv.Perm (Fin n)) :
     (toFinsuppAux b) ∘ₗ (PiTensorProduct.reindex R (fun _ : Fin n => M) e).toLinearMap =
       toFinsuppAux b := by
   refine (Basis.piTensorProduct fun _ : Fin n => b).ext fun f => ?_
-  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, Basis.piTensorProduct_apply,
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Basis.piTensorProduct_apply,
     PiTensorProduct.reindex_tprod, toFinsuppAux_tprod_basis b fun i => f (e.symm i),
     toFinsuppAux_tprod_basis b f]
   exact congrArg (Finsupp.single · (1 : R)) (Sym.ofFn_comp_perm e.symm f)
@@ -127,7 +127,7 @@ private theorem toFinsuppMultilinear_domDomCongr (e : Equiv.Perm (Fin n)) :
     (toFinsuppMultilinear b).domDomCongr e = toFinsuppMultilinear b := by
   refine MultilinearMap.ext fun m => ?_
   have h := congrFun (congrArg DFunLike.coe (toFinsuppAux_reindex b e.symm)) (⨂ₜ[R] i, m i)
-  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, PiTensorProduct.reindex_tprod] at h
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, PiTensorProduct.reindex_tprod] at h
   simpa [toFinsuppMultilinear] using h
 
 variable (n) in

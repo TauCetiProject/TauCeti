@@ -8,13 +8,14 @@ module
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Complex.Trigonometric
+public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import Mathlib.Analysis.SpecialFunctions.Artanh
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.ComplexDeriv
 import TauCeti.Data.Nat.Factorial.Basic
 
 /-!
@@ -58,9 +59,13 @@ in terms of the exponentials `exp (± r / 2)`, and the Gaussian bound
 * `Real.exp_le_two_mul_cosh` — `exp x ≤ 2 * cosh x`.
 * `Real.tendsto_cosh_atTop` and `Real.tendsto_cosh_atBot` — `Real.cosh` tends to infinity at both
   ends of the line.
+* `Real.tendsto_sinh_atTop` — `Real.sinh` tends to infinity at `+∞`.
 * `Real.cosh_add_le_exp_abs_mul_cosh` — `cosh (x + y) ≤ exp |y| * cosh x`: a shift by `y` changes
   `Real.cosh` by a factor between `exp (-|y|)` and `exp |y|`.
 * `Real.bijOn_cosh_sub_one_Ioi` — `u ↦ cosh u - 1` maps `(0, ∞)` bijectively onto `(0, ∞)`.
+* `Real.abs_lt_arcosh_iff`, `Real.abs_le_arcosh_iff` and `Real.image_cosh_Ioi_abs` — for
+  `1 ≤ u`, `|s| < arcosh u ↔ cosh s < u` and `|s| ≤ arcosh u ↔ cosh s ≤ u`, so `Real.cosh` maps
+  `(|s|, ∞)` onto `(cosh s, ∞)`.
 * `Real.hasDerivAt_log_cosh`, `Real.abs_sub_log_two_le_log_cosh` and `Real.log_cosh_le_abs` —
   `log (cosh x)` has derivative `tanh x` and lies between `|x| - log 2` and `|x|`, so it is a
   smooth version of `|x|`.
@@ -77,6 +82,8 @@ in terms of the exponentials `exp (± r / 2)`, and the Gaussian bound
 * `Complex.norm_cosh_le` — `‖cosh z‖ ≤ (‖exp z‖ + ‖exp (-z)‖) / 2` for complex `z`.
 * `Complex.norm_cosh_mul_le` — `‖cosh z * w‖ ≤ (‖exp z * w‖ + ‖exp (-z) * w‖) / 2` for complex
   `z` and `w`.
+* `Complex.norm_sq_sinh_eq` — `‖sinh w‖ ^ 2 = (cosh (2 Re w) - cos (2 Im w)) / 2`.
+* `Complex.eventually_sinh_ne_zero` — the zeros of `Complex.sinh` are isolated.
 * `Real.four_mul_sinh_half_sq` — `4 * sinh (r / 2) ^ 2 = (exp (r / 2) - exp (-(r / 2))) ^ 2`.
 * `Real.cosh_eq_one_add_two_mul_sinh_half_sq` — `cosh x = 1 + 2 * sinh (x / 2) ^ 2`, the
   half-argument formula that turns `cosh` into a square under the substitution
@@ -84,12 +91,20 @@ in terms of the exponentials `exp (± r / 2)`, and the Gaussian bound
 * `Real.one_add_sq_div_two_le_cosh` — `1 + x ^ 2 / 2 ≤ cosh x`, the lower companion of
   Mathlib's `Real.cosh_le_exp_half_sq`, which bounds Laplace-type integrals of `exp (-c cosh x)`
   by Gaussian ones.
+* `Real.one_le_sinh_div_self` — `1 ≤ sinh u / u` for `u ≠ 0`.
+* `Real.one_lt_cosh_div_sinh` — `1 < cosh x / sinh x`, the hyperbolic cotangent, for `x > 0`.
 * `Real.sinh_le_mul_exp_sq_div_six` — `sinh x ≤ x * exp (x ^ 2 / 6)` for `0 ≤ x`. It bounds the
   exponential moment `∫₀¹ exp (-λ x) dx = 2 exp (-λ / 2) sinh (λ / 2) / λ` of the uniform
   distribution on `[0, 1]`, which is what makes the volume of a simplex cut from a cube
   exponentially small below its centre.
 * `Real.one_sub_exp_neg_div_le_exp` — `(1 - exp (-l)) / l ≤ exp (-(l / 2) + l ^ 2 / 24)`: the
   resulting bound on that exponential moment, for every real `l`.
+* `Complex.hasDerivAt_tanh`, `Complex.differentiableAt_tanh`, `Complex.deriv_tanh` — the
+  derivative of `Complex.tanh` is `1 / cosh z ^ 2` where `cosh z ≠ 0`, `Complex.tanh` is
+  differentiable exactly there, and `deriv tanh z = 1 / cosh z ^ 2` holds at every `z`.
+* `Complex.isEquivalent_tanh` — `tanh z ∼ z` as `z → 0` in `ℂ` (DLMF 2.1.4). It follows
+  the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
+  `DLMF/AsymptoticApproximations/Basics/OrderSymbols.lean`.
 
 The formula `Real.tanh_add` is the quotient of the other two, both sides carrying the factor
 `cosh a * cosh b`, which is nonzero because `Real.cosh` is positive.
@@ -326,6 +341,18 @@ theorem one_add_sq_div_two_le_cosh (x : ℝ) : 1 + x ^ 2 / 2 ≤ cosh x := by
   rw [cosh_eq_one_add_two_mul_sinh_half_sq]
   nlinarith
 
+/-- `sinh u / u ≥ 1` for `u ≠ 0`. -/
+theorem one_le_sinh_div_self {u : ℝ} (hu : u ≠ 0) : 1 ≤ sinh u / u := by
+  rcases hu.lt_or_gt with h | h
+  · rw [le_div_iff_of_neg h, one_mul]
+    exact sinh_le_self_iff.2 h.le
+  · rw [le_div_iff₀ h, one_mul]
+    exact self_le_sinh_iff.2 h.le
+
+/-- `coth x = cosh x / sinh x > 1` for `x > 0`, since `sinh x < cosh x`. -/
+theorem one_lt_cosh_div_sinh {x : ℝ} (hx : 0 < x) : 1 < cosh x / sinh x :=
+  (one_lt_div (sinh_pos_iff.2 hx)).2 (sinh_lt_cosh x)
+
 /-- `sinh x ≤ x * exp (x ^ 2 / 6)` for `0 ≤ x`, the odd companion of `Real.cosh_le_exp_half_sq`.
 The constant `6` is sharp: the cubic terms of the two power series agree. -/
 theorem sinh_le_mul_exp_sq_div_six {x : ℝ} (hx : 0 ≤ x) :
@@ -385,6 +412,11 @@ theorem tendsto_cosh_atTop : Filter.Tendsto cosh Filter.atTop Filter.atTop := by
 theorem tendsto_cosh_atBot : Filter.Tendsto cosh Filter.atBot Filter.atTop := by
   simpa [Function.comp_def] using tendsto_cosh_atTop.comp Filter.tendsto_neg_atBot_atTop
 
+/-- The hyperbolic sine tends to infinity at `+∞`: it is at least `x` for `x ≥ 0`. -/
+theorem tendsto_sinh_atTop : Filter.Tendsto sinh Filter.atTop Filter.atTop :=
+  Filter.tendsto_atTop_mono' _
+    ((Filter.eventually_ge_atTop 0).mono fun _ hx ↦ self_le_sinh_iff.2 hx) Filter.tendsto_id
+
 /-- A shift by `y` multiplies the hyperbolic cosine by at most `exp |y|`:
 `cosh (x + y) ≤ exp |y| * cosh x`. -/
 theorem cosh_add_le_exp_abs_mul_cosh (x y : ℝ) : cosh (x + y) ≤ exp |y| * cosh x := by
@@ -406,6 +438,20 @@ theorem bijOn_cosh_sub_one_Ioi :
   refine ⟨arcosh (τ + 1), arcosh_pos hτ', ?_⟩
   dsimp only
   rw [cosh_arcosh hτ'.le, add_sub_cancel_right]
+
+/-- For `1 ≤ u`, `|s| < arcosh u` exactly when `cosh s < u`. -/
+theorem abs_lt_arcosh_iff {s u : ℝ} (hu : 1 ≤ u) : |s| < arcosh u ↔ cosh s < u := by
+  conv_rhs => rw [← cosh_arcosh hu, cosh_lt_cosh, abs_of_nonneg (arcosh_nonneg hu)]
+
+/-- For `1 ≤ u`, `|s| ≤ arcosh u` exactly when `cosh s ≤ u`. -/
+theorem abs_le_arcosh_iff {s u : ℝ} (hu : 1 ≤ u) : |s| ≤ arcosh u ↔ cosh s ≤ u := by
+  conv_rhs => rw [← cosh_arcosh hu, cosh_le_cosh, abs_of_nonneg (arcosh_nonneg hu)]
+
+/-- The hyperbolic cosine maps `(|s|, ∞)` onto `(cosh s, ∞)`. -/
+theorem image_cosh_Ioi_abs (s : ℝ) : cosh '' Set.Ioi |s| = Set.Ioi (cosh s) := by
+  rw [← cosh_abs s]
+  exact continuous_cosh.continuousOn.image_Ioi_of_strictMonoOn
+    (cosh_strictMonoOn.mono (Set.Ici_subset_Ici.2 (abs_nonneg s))) tendsto_cosh_atTop
 
 /-- The derivative of `log (cosh x)` is `tanh x`. -/
 theorem hasDerivAt_log_cosh (x : ℝ) :
@@ -454,7 +500,7 @@ end Real
 
 namespace Complex
 
-open scoped Real
+open scoped Real Topology
 
 /-- `1 + exp (2 * z) = 2 * cosh z * exp z`. -/
 theorem one_add_exp_two_mul (z : ℂ) : 1 + exp (2 * z) = 2 * cosh z * exp z := by
@@ -532,6 +578,74 @@ theorem norm_cosh_mul_le (z w : ℂ) : ‖cosh z * w‖ ≤ (‖exp z * w‖ + �
         gcongr
         exact norm_cosh_le z
     _ = _ := by rw [norm_mul, norm_mul]; ring
+
+/-- `‖sinh w‖ ^ 2 = (cosh (2 Re w) - cos (2 Im w)) / 2`, that is `sinh² (Re w) + sin² (Im w)`. -/
+theorem norm_sq_sinh_eq (w : ℂ) :
+    ‖sinh w‖ ^ 2 = (Real.cosh (2 * w.re) - Real.cos (2 * w.im)) / 2 := by
+  rw [← ofReal_inj, ofReal_pow, ← mul_conj', ← sinh_conj]
+  -- product to sum: `sinh w sinh conj w = (cosh (w + conj w) - cosh (w - conj w)) / 2`
+  have h : sinh w * sinh (starRingEnd ℂ w) =
+      (cosh (w + starRingEnd ℂ w) - cosh (w - starRingEnd ℂ w)) / 2 := by
+    rw [cosh_add, cosh_sub]
+    ring
+  -- `w + conj w = 2 Re w` and `w - conj w = (2 Im w) i`, and `cosh (t i) = cos t`
+  rw [h, add_conj, sub_conj, cosh_mul_I]
+  push_cast
+  ring
+
+/-- The zeros of `sinh` are isolated: `sinh w ≠ 0` for every `w ≠ w₀` near `w₀`. -/
+theorem eventually_sinh_ne_zero (w₀ : ℂ) : ∀ᶠ w in 𝓝[≠] w₀, sinh w ≠ 0 := by
+  rcases eq_or_ne (sinh w₀) 0 with h | h
+  · -- At a zero, `cosh w₀ ≠ 0` since `cosh² - sinh² = 1`, so `sinh` has a simple zero.
+    have hc : cosh w₀ ≠ 0 := fun hc ↦ by simpa [h, hc] using cosh_sq_sub_sinh_sq w₀
+    simpa [h] using (hasDerivAt_sinh w₀).eventually_ne hc
+  · exact nhdsWithin_le_nhds (continuous_sinh.continuousAt.eventually_ne h)
+
+/-- The derivative of the complex hyperbolic tangent at a point `z` with `cosh z ≠ 0` is
+`1 / cosh z ^ 2`, as for `Real.hasDerivAt_tanh`. -/
+theorem hasDerivAt_tanh (z : ℂ) (hz : cosh z ≠ 0) : HasDerivAt tanh (1 / cosh z ^ 2) z := by
+  have h : HasDerivAt (fun y ↦ sinh y / cosh y) _ z :=
+    (hasDerivAt_sinh z).div (hasDerivAt_cosh z) hz
+  rw [← funext tanh_eq_sinh_div_cosh] at h
+  convert h using 1
+  rw [← sq, ← sq, cosh_sq_sub_sinh_sq]
+
+/-- The complex hyperbolic tangent is differentiable exactly where `cosh z ≠ 0`, as for Mathlib's
+`Complex.differentiableAt_tan`. -/
+@[simp]
+theorem differentiableAt_tanh {z : ℂ} : DifferentiableAt ℂ tanh z ↔ cosh z ≠ 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ (hasDerivAt_tanh z h).differentiableAt⟩
+  -- `tan w = tanh (-(w * I)) * I`, so `tan` is continuous at `z * I`, where
+  -- `cos (z * I) = cosh z`; `Complex.continuousAt_tan` then gives `cosh z ≠ 0`.
+  have hI : ∀ w : ℂ, -(w * I * I) = w := fun w ↦ by rw [mul_assoc, I_mul_I, mul_neg_one, neg_neg]
+  have htan : tan = fun w ↦ tanh (-(w * I)) * I := funext fun w ↦ by
+    conv_lhs => rw [← hI w, ← neg_mul, tan_mul_I]
+  rw [← cos_mul_I, ← continuousAt_tan, htan]
+  exact (h.continuousAt.comp_of_eq (f := fun w : ℂ ↦ -(w * I)) (by fun_prop) (hI z)).mul
+    continuousAt_const
+
+/-- The derivative of the complex hyperbolic tangent is `1 / cosh z ^ 2`, as for
+`Real.deriv_tanh` and Mathlib's `Complex.deriv_tan`. At a zero of `cosh`, where `tanh` is not
+differentiable, both sides are `0`: the derivative by Mathlib's convention for
+non-differentiable points, and `1 / 0 ^ 2` by `1 / 0 = 0`. -/
+@[simp]
+theorem deriv_tanh (z : ℂ) : deriv tanh z = 1 / cosh z ^ 2 :=
+  if h : cosh z = 0 then by
+    simp [deriv_zero_of_not_differentiableAt (mt differentiableAt_tanh.1 (not_not.2 h)), h]
+  else (hasDerivAt_tanh z h).deriv
+
+open Asymptotics Topology in
+/-- `tanh z ∼ z` as `z → 0` in `ℂ` (DLMF 2.1.4), along the full neighbourhood filter: `tanh` has
+derivative `1` at `0`, where both sides vanish. It parallels Mathlib's `Complex.isEquivalent_sinh`
+and `Complex.isEquivalent_sin`. -/
+theorem isEquivalent_tanh : tanh ~[𝓝 0] id := by
+  refine IsLittleO.isEquivalent ?_
+  -- At `0` the derivative remainder `tanh z - tanh 0 - (z - 0) • (1 / cosh 0 ^ 2)` is
+  -- `tanh z - z`, since `tanh 0 = 0` and `cosh 0 = 1`; the goal `(tanh - id) =o[𝓝 0] id` is
+  -- that statement with `Pi.sub` and `id` unfolded.
+  have h : (fun z ↦ tanh z - z) =o[𝓝 0] fun z ↦ z := by
+    simpa using (hasDerivAt_tanh 0 (by simp)).isLittleO
+  exact h
 
 end Complex
 

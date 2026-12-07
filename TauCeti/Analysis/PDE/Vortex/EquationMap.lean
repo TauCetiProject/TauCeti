@@ -611,6 +611,30 @@ theorem coeFn_inclusionLp_sobolevReferenceDefect_ae_eq (i : Fin 3) :
   rw [sobolevReferenceDefect, inclusionLp_toBesselPotentialSpaceCLM]
   exact SchwartzMap.coeFn_toLp _ 2 volume
 
+/-- If the coordinates of `u` are almost everywhere those of the real field `y`, then
+`fieldMulOrderPreservingCLM f m hk u a v` is almost everywhere the product of `(x_m + y)_a` with the
+`L²` function of `v`. -/
+theorem coeFn_inclusionLp_fieldMulOrderPreservingCLM_ae_eq_mul (hk : 1 ≤ k)
+    {u : Fin 4 → H^{(k : ℝ) + 1}(ℂ)}
+    {y : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hu : ∀ a, ⇑(inclusionLp (by positivity) (u a)) =ᵐ[volume] fun z ↦ (y z a : ℂ)) (a : Fin 4)
+    (v : H^{(k : ℝ) + 1}(ℂ)) :
+    ⇑(inclusionLp (by positivity) (fieldMulOrderPreservingCLM f m hk u a v)) =ᵐ[volume]
+      fun z ↦ ((referenceField f m + y) z a : ℂ) * inclusionLp (by positivity) v z := by
+  have hs := finrank_lt_two_mul_natCast_add_one hk
+  have h₀ : (0 : ℝ) ≤ k + 1 := by positivity
+  have hr := coeFn_inclusionLp_referenceMulCLM_ae_eq (f := f) (m := m) (k := k + 1) a
+    (inclusion (Nat.cast_succ k).le v)
+  rw [inclusionLp_inclusion] at hr
+  rw [fieldMulOrderPreservingCLM_apply hk hs, map_add, inclusionLp_inclusion]
+  filter_upwards [Lp.coeFn_add (inclusionLp _ (referenceMulCLM f m (k + 1) a
+    (inclusion (Nat.cast_succ k).le v))) (inclusionLp h₀ (mulCLM hs (u a) v)), hr,
+    coeFn_toLp_inclusion_mulCLM hs h₀ (u a) v, hu a] with z h₁ h₂ h₃ h₄
+  simp only [toLp_inclusion] at h₃
+  rw [h₁, Pi.add_apply, h₂, h₃, h₄]
+  simp only [PiLp.add_apply, Pi.add_apply, Complex.ofReal_add]
+  ring
+
 /-- If the coordinates of `u` are almost everywhere those of the real field `y`, and `v` is
 almost everywhere the real function `g`, then `fieldMulOrderPreservingCLM f m hk u a v` is almost
 everywhere the product `(x_m + y)_a g`. -/
@@ -622,19 +646,21 @@ theorem coeFn_inclusionLp_fieldMulOrderPreservingCLM_ae_eq (hk : 1 ≤ k)
     (hv : ⇑(inclusionLp (by positivity) v) =ᵐ[volume] fun z ↦ (g z : ℂ)) :
     ⇑(inclusionLp (by positivity) (fieldMulOrderPreservingCLM f m hk u a v)) =ᵐ[volume]
       fun z ↦ ((referenceField f m + y) z a * g z : ℝ) := by
-  have hs := finrank_lt_two_mul_natCast_add_one hk
-  have h₀ : (0 : ℝ) ≤ k + 1 := by positivity
-  have hr := coeFn_inclusionLp_referenceMulCLM_ae_eq (f := f) (m := m) (k := k + 1) a
-    (inclusion (Nat.cast_succ k).le v)
-  rw [inclusionLp_inclusion] at hr
-  rw [fieldMulOrderPreservingCLM_apply hk hs, map_add, inclusionLp_inclusion]
-  filter_upwards [Lp.coeFn_add (inclusionLp _ (referenceMulCLM f m (k + 1) a
-    (inclusion (Nat.cast_succ k).le v))) (inclusionLp h₀ (mulCLM hs (u a) v)), hr,
-    coeFn_toLp_inclusion_mulCLM hs h₀ (u a) v, hu a, hv] with z h₁ h₂ h₃ h₄ h₅
-  simp only [toLp_inclusion] at h₃
-  rw [h₁, Pi.add_apply, h₂, h₃, h₄, h₅]
-  simp only [PiLp.add_apply, Pi.add_apply, Complex.ofReal_mul, Complex.ofReal_add]
-  ring
+  filter_upwards [coeFn_inclusionLp_fieldMulOrderPreservingCLM_ae_eq_mul hk hu a v, hv]
+    with z h₁ h₂
+  rw [h₁, h₂, Complex.ofReal_mul]
+
+/-- If the coordinates of `u` are almost everywhere those of the real field `y`, then
+`fieldMulCLM f m hk u a v` is almost everywhere the product of `(x_m + y)_a` with the `L²` function
+of `v`. -/
+theorem coeFn_inclusionLp_fieldMulCLM_ae_eq_mul (hk : 1 ≤ k) {u : Fin 4 → H^{(k : ℝ) + 1}(ℂ)}
+    {y : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hu : ∀ a, ⇑(inclusionLp (by positivity) (u a)) =ᵐ[volume] fun z ↦ (y z a : ℂ)) (a : Fin 4)
+    (v : H^{(k : ℝ) + 1}(ℂ)) :
+    ⇑(inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) (fieldMulCLM f m hk u a v)) =ᵐ[volume]
+      fun z ↦ ((referenceField f m + y) z a : ℂ) * inclusionLp (by positivity) v z := by
+  rw [fieldMulCLM, comp_apply, inclusionLp_inclusion]
+  exact coeFn_inclusionLp_fieldMulOrderPreservingCLM_ae_eq_mul hk hu a v
 
 /-- If the coordinates of `u` are almost everywhere those of the real field `y`, and `v` is
 almost everywhere the real function `g`, then `fieldMulCLM f m hk u a v` is almost everywhere the
@@ -648,6 +674,26 @@ theorem coeFn_inclusionLp_fieldMulCLM_ae_eq (hk : 1 ≤ k) {u : Fin 4 → H^{(k 
       fun z ↦ ((referenceField f m + y) z a * g z : ℝ) := by
   rw [fieldMulCLM, comp_apply, inclusionLp_inclusion]
   exact coeFn_inclusionLp_fieldMulOrderPreservingCLM_ae_eq hk hu a hv
+
+/-- **Multiplication by a real coordinate of the field is self-adjoint.** If the coordinates of `u`
+are almost everywhere those of the real field `y`, then multiplication by the coordinate `a` of
+`x_m + y` is symmetric for the `L²` inner product:
+`⟪v, (x_m + y)_a w⟫_{L²} = ⟪(x_m + y)_a v, w⟫_{L²}` for `v, w ∈ H^(k+1)(ℂ)`. -/
+theorem inner_inclusionLp_fieldMulCLM_right_eq_left (hk : 1 ≤ k)
+    {u : Fin 4 → H^{(k : ℝ) + 1}(ℂ)} {y : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hu : ∀ a, ⇑(inclusionLp (by positivity) (u a)) =ᵐ[volume] fun z ↦ (y z a : ℂ)) (a : Fin 4)
+    (v w : H^{(k : ℝ) + 1}(ℂ)) :
+    inner ℂ (inclusionLp (by positivity) v)
+        (inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) (fieldMulCLM f m hk u a w)) =
+      inner ℂ (inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) (fieldMulCLM f m hk u a v))
+        (inclusionLp (by positivity) w) := by
+  rw [L2.inner_def, L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_inclusionLp_fieldMulCLM_ae_eq_mul (f := f) (m := m) hk hu a v,
+    coeFn_inclusionLp_fieldMulCLM_ae_eq_mul (f := f) (m := m) hk hu a w] with z hv hw
+  rw [hv, hw]
+  simp only [RCLike.inner_apply, map_mul, Complex.conj_ofReal]
+  ring
 
 /-- **The Sobolev linearized equation computes the pointwise one.** If the coordinates of
 `u` and `w` are almost everywhere those of the real fields `y` and `h`, with `h` of class `C¹`,

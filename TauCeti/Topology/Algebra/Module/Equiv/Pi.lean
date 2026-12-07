@@ -28,6 +28,9 @@ For Mathlib's `ContinuousLinearEquiv.piCongrLeft` and `ContinuousLinearEquiv.sum
 `@[simp]` lemmas evaluate the equivalences and their inverses and record reflexivity of
 `piCongrLeft`, and `ContinuousLinearEquiv.piProdEquivPiSumUnique` identifies `(σ → M) × M` with
 `σ ⊕ τ → M` for any unique index type `τ`.
+A coordinatewise continuous linear equivalence `ContinuousLinearEquiv.piCongrRight` has the
+coordinatewise linear equivalence as its underlying linear equivalence
+(`ContinuousLinearEquiv.toLinearEquiv_piCongrRight`).
 `ContinuousLinearEquiv.negCoord` negates a single coordinate of a dependent product while leaving
 the remaining coordinates fixed; `TauCeti.image_single_add_negCoord_univ_pi`,
 `TauCeti.image_single_add_negCoord_Icc`, and `TauCeti.image_single_add_negCoord_pi_Ioo` record
@@ -171,6 +174,22 @@ def piProdEquivPiSumUnique (σ τ N : Type*) [Unique τ]
   (rfl)
 
 end SumPi
+
+section PiCongrRight
+
+variable {R} {ι : Type*} {N P : ι → Type*}
+  [∀ i, TopologicalSpace (N i)] [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
+  [∀ i, TopologicalSpace (P i)] [∀ i, AddCommMonoid (P i)] [∀ i, Module R (P i)]
+
+/-- A coordinatewise continuous linear equivalence, read as a linear equivalence, is the
+coordinatewise linear equivalence of the underlying linear equivalences. -/
+/- Not a `simp` lemma: it would rewrite `piCongrRight e` inside `LinearMap.det` before
+`ContinuousLinearEquiv.det_piCongrRight` can fire. -/
+theorem toLinearEquiv_piCongrRight (e : ∀ i, N i ≃L[R] P i) :
+    (piCongrRight e).toLinearEquiv = LinearEquiv.piCongrRight fun i ↦ (e i).toLinearEquiv :=
+  (rfl)
+
+end PiCongrRight
 
 section NegCoord
 

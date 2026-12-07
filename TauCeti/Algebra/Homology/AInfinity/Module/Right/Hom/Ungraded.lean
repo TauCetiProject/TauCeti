@@ -9,7 +9,8 @@ public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.Range
-import TauCeti.LinearAlgebra.Multilinear.CompSplit
+import TauCeti.Algebra.Homology.AInfinity.Module.Right.Block
+import TauCeti.LinearAlgebra.Multilinear.Comp.Split
 
 /-!
 # Morphisms of ungraded `A∞` right modules
@@ -28,7 +29,7 @@ algebra `A` with a linear map `d`, with operations `m_{n+1}` and `m'_{n+1}`. A *
 relations of an `A∞` morphism, as in Lipshitz, Ozsváth and Thurston (§2.1): every Koszul sign
 is `1`. Their length-zero case says that `f₁` is a chain map for `m₁` and `m'₁`. These are the
 morphisms of type `A` modules of bordered Heegaard Floer homology, which induce chain maps of box
-tensor products (`TauCeti.LowDimTopology.Bordered.TypeA.Basic`). Tau Ceti's morphisms of graded `A∞`
+tensor products (`TauCeti.LowDimTopology.Bordered.TypeA.Hom`). Tau Ceti's morphisms of graded `A∞`
 modules (`TauCeti.AInfinityRightModuleHom`) do not apply here, since the modules are ungraded; over
 a DG algebra in characteristic two they forget to morphisms of this kind
 (`TauCeti.AInfinityRightModuleHom.toUngradedAInfinityRightModuleHom`).
@@ -37,7 +38,10 @@ a DG algebra in characteristic two they forget to morphisms of this kind
   `(m, m') ↦ (m_{n+1}(m, a…), m'_{n+1}(m', a…) + f_{n+1}(m, a…))` on `M × M'` satisfy the `A∞`
   relations (`TauCeti.UngradedAInfinityRightModuleHom.cone`). This turns statements about
   morphisms into statements about modules: the box tensor differential of the cone squares to
-  zero, and its off-diagonal component is the map induced by `f`.
+  zero, and its off-diagonal component is the map induced by `f`. Conversely, the off-diagonal
+  components of any module structure of this block triangular form, read through a linear
+  equivalence with `M × M'`, form a morphism (`TauCeti.UngradedAInfinityRightModuleHom.ofCone`).
+  This turns statements about modules into statements about morphisms.
 * **Strict morphisms.** Over a ring of characteristic two, a linear map `L` commuting with all the
   operations is a morphism with `f₁ = L` and `f_{n+1} = 0` for `n ≥ 1`
   (`TauCeti.UngradedAInfinityRightModuleHom.ofLinearMap`). This gives the identity morphism
@@ -74,6 +78,8 @@ a DG algebra in characteristic two they forget to morphisms of this kind
 
 * `TauCeti.UngradedAInfinityRightModuleHom`: a morphism of ungraded `A∞` right modules.
 * `TauCeti.UngradedAInfinityRightModuleHom.cone`: its mapping cone.
+* `TauCeti.UngradedAInfinityRightModuleHom.ofCone`: the morphism given by the off-diagonal
+  components of a block triangular module.
 * `TauCeti.UngradedAInfinityRightModuleHom.ofLinearMap`: the strict morphism of a linear map
   commuting with the operations.
 * `TauCeti.UngradedAInfinityRightModuleHom.id`: the identity morphism.
@@ -93,6 +99,10 @@ a DG algebra in characteristic two they forget to morphisms of this kind
 
 ## Main results
 
+* `TauCeti.UngradedAInfinityRightModuleHom.map_zero_comp_act_zero`: `f₁` is a chain map for `m₁`
+  and `m'₁`, over a ring of characteristic two.
+* `TauCeti.UngradedAInfinityRightModuleHom.cone_act_zero_eq_mappingCone`: the differential `m₁` of
+  the mapping cone of `f` is the mapping cone of `f₁`.
 * `TauCeti.UngradedAInfinityRightModuleHom.comp_map_apply`: the components of a composite.
 * `TauCeti.UngradedAInfinityRightModuleHom.comp_id`,
   `TauCeti.UngradedAInfinityRightModuleHom.id_comp` and
@@ -149,6 +159,26 @@ namespace UngradedAInfinityRightModuleHom
 
 variable {Mm : UngradedAInfinityRightModule d M} {Mm' : UngradedAInfinityRightModule d M'}
   (f : UngradedAInfinityRightModuleHom Mm Mm')
+
+/-- **`f₁` is a chain map for `m₁` and `m'₁`.** Over a ring of characteristic two this is the
+relation of length zero, `f₁ (m₁ m) + m'₁ (f₁ m) = 0`. -/
+theorem map_zero_act_zero [CharP R 2] (a b : Fin 0 → A) (m : M) :
+    f.map 0 a (Mm.act 0 b m) = Mm'.act 0 a (f.map 0 b m) := by
+  have h := f.stasheff 0 a m
+  rw [Fin.sum_univ_one, Fin.sum_univ_one] at h
+  simp only [ungradedStasheffDiff_apply, Fin.sum_univ_zero, ungradedStasheffMul_zero_apply,
+    add_zero] at h
+  convert (add_eq_zero_iff_eq_of_charTwo R).mp h using 2
+  · exact congrArg (f.map 0) (Subsingleton.elim _ _)
+  · exact congrArg (fun c => Mm.act 0 c m) (Subsingleton.elim _ _)
+  · exact congrArg (Mm'.act 0) (Subsingleton.elim _ _)
+  · exact congrArg (fun c => f.map 0 c m) (Subsingleton.elim _ _)
+
+/-- `f₁` is a chain map for `m₁` and `m'₁`, as an identity of linear maps, so it induces a map on
+the homologies of `m₁` and `m'₁`. -/
+theorem map_zero_comp_act_zero [CharP R 2] (a b : Fin 0 → A) :
+    f.map 0 a ∘ₗ Mm.act 0 b = Mm'.act 0 a ∘ₗ f.map 0 b :=
+  LinearMap.ext (f.map_zero_act_zero a b)
 
 /-! ### The mapping cone -/
 
@@ -221,6 +251,14 @@ theorem cone_act_eq_zero {n : ℕ} (h : Mm.act n = 0) (h' : Mm'.act n = 0) (hf :
     f.cone.act n = 0 :=
   MultilinearMap.ext fun a => LinearMap.ext fun p => by simp [h, h', hf]
 
+/-- **The differential `m₁` of the mapping cone is the mapping cone of `f₁`.** Over a ring of
+characteristic two, `(m, m') ↦ (m₁ m, m'₁ m' + f₁ m)` is `LinearMap.mappingCone`, whose sign is
+invisible. So the cone has acyclic `m₁` exactly when `f₁` induces a bijection on the homologies
+of `m₁` and `m'₁` (`LinearMap.ker_le_range_mappingCone_iff`). -/
+theorem cone_act_zero_eq_mappingCone [CharP R 2] (a : Fin 0 → A) :
+    f.cone.act 0 a = LinearMap.mappingCone (Mm.act 0 a) (Mm'.act 0 a) (f.map 0 a) :=
+  LinearMap.ext fun p => by simp [neg_eq_self_of_charTwo R, add_comm]
+
 /-- **The matrix module of the mapping cone.** On row vectors `ψ : X → M × M'`, the operations of
 the matrix module of the cone have first component the operations of the matrix module of `M` on
 the first components of `ψ`, and second component those of the matrix module of `M'` on the second
@@ -248,6 +286,64 @@ theorem snd_matrixAct_cone_apply_inl (X : Type*) [Fintype X] [DecidableEq X] (n 
         f.map n (fun l => F l (x l.castSucc) (x l.succ)) (φ (x 0)) else 0 := by
   have h0 : Mm'.matrixAct X n F (fun _ => 0) = 0 := map_zero _
   simp [matrixAct_cone_apply, h0]
+
+/-! ### Morphisms from block triangular modules -/
+
+section OfCone
+
+variable {P : Type*} [AddCommGroup P] [Module R P]
+
+/-- **A block triangular module gives a morphism.** Let `Cc` be an `A∞` module structure on `P`,
+and let `e : P ≃ₗ[R] M × M'` carry its operations to the block triangular form
+`(m, m') ↦ (m_{n+1}(m, a…), m'_{n+1}(m', a…) + g_{n+1}(m, a…))`. Then the family `g` of
+off-diagonal components is a morphism from `M` to `M'`: its relation of length `n` is the second
+component of the relation of `Cc` of length `n` at `e⁻¹ (m, 0)`. This is the converse of the mapping
+cone `TauCeti.UngradedAInfinityRightModuleHom.cone`, whose operations have this form for `e` the
+identity and `g` the components of a morphism. -/
+def ofCone (Cc : UngradedAInfinityRightModule d P) (e : P ≃ₗ[R] M × M')
+    (g : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
+    (hg : ∀ n a p, e (Cc.act n a p) =
+      (Mm.act n a (e p).1, Mm'.act n a (e p).2 + g n a (e p).1)) :
+    UngradedAInfinityRightModuleHom Mm Mm' where
+  map := g
+  stasheff n a m := by
+    -- On the points `e⁻¹ (m, 0)` the operations of `Cc` read `(m_{n+1}(m, a…), g_{n+1}(m, a…))`.
+    have hC (k : ℕ) (b : Fin k → A) (m : M) :
+        e (Cc.act k b (e.symm (m, 0))) = (Mm.act k b m, g k b m) := by
+      rw [hg, e.apply_symm_apply, map_zero, zero_add]
+    have hcomp : (e (ungradedStasheffComp Cc.act n a (e.symm (m, 0)))).2 =
+        ∑ k : Fin (n + 1), g (n - k) (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
+            (Mm.act k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) +
+          ∑ k : Fin (n + 1), Mm'.act (n - k) (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
+            (g k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) := by
+      rw [ungradedStasheffComp_def, map_sum, Prod.snd_sum, ← sum_add_distrib]
+      refine sum_congr rfl fun k _ => ?_
+      rw [hg, hC]
+      exact add_comm _ _
+    have hdiff : (e (ungradedStasheffDiff Cc.act d n a (e.symm (m, 0)))).2 =
+        ungradedStasheffDiff g d n a m := by
+      rw [ungradedStasheffDiff_apply, ungradedStasheffDiff_apply, map_sum, Prod.snd_sum]
+      simp only [hC]
+    have hmul : (e (ungradedStasheffMul Cc.act n a (e.symm (m, 0)))).2 =
+        ungradedStasheffMul g n a m := by
+      cases n with
+      | zero => simp
+      | succ n =>
+        rw [ungradedStasheffMul_succ_apply, ungradedStasheffMul_succ_apply, map_sum, Prod.snd_sum]
+        simp only [hC]
+    have h := congrArg (fun q => (e q).2) (Cc.stasheff n a (e.symm (m, 0)))
+    simp only [map_add, Prod.snd_add, map_zero, Prod.snd_zero] at h
+    rwa [hcomp, hdiff, hmul] at h
+
+@[simp]
+theorem ofCone_map (Cc : UngradedAInfinityRightModule d P) (e : P ≃ₗ[R] M × M')
+    (g : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
+    (hg : ∀ n a p, e (Cc.act n a p) =
+      (Mm.act n a (e p).1, Mm'.act n a (e p).2 + g n a (e p).1)) :
+    (ofCone Cc e g hg).map = g :=
+  (rfl)
+
+end OfCone
 
 /-! ### Strict morphisms -/
 
@@ -539,105 +635,34 @@ namespace UngradedAInfinityRightModuleHom
 
 section Comp
 
-/-! The relations of a composite are checked on inputs written as segments `bᵢ, …, bᵢ₊ⱼ₋₁` of one
-sequence `b : ℕ → A`. Splitting the inputs then only moves the endpoints of segments, and the
-arities of the operations become natural numbers on which no tuple depends. -/
-
-/-- The inputs `bᵢ, …, bᵢ₊ⱼ₋₁` of a sequence, as a tuple of length `j`. -/
-private def seg (b : ℕ → A) (i j : ℕ) : Fin j → A := fun l => b (i + l)
-
-/-- Every tuple is a segment of a sequence. -/
-private theorem exists_eq_seg {n : ℕ} (a : Fin n → A) : ∃ b : ℕ → A, a = seg b 0 n :=
-  ⟨fun t => if h : t < n then a ⟨t, h⟩ else 0, funext fun l => by simp [seg]⟩
-
-/-- The sequence `b` with the consecutive inputs `bₚ` and `bₚ₊₁` replaced by their product. -/
-private def contract (b : ℕ → A) (p : ℕ) : ℕ → A := fun t =>
-  if t < p then b t else if t = p then b p * b (p + 1) else b (t + 1)
-
-omit [Ring A] in
-private theorem seg_update_of_lt {b : ℕ → A} {p i : ℕ} (j : ℕ) (x : A) (hp : p < i) :
-    seg (Function.update b p x) i j = seg b i j :=
-  funext fun _ => Function.update_of_ne (by omega) _ _
-
-omit [Ring A] in
-private theorem seg_update_of_le {b : ℕ → A} {p i j : ℕ} (x : A) (hp : i + j ≤ p) :
-    seg (Function.update b p x) i j = seg b i j :=
-  funext fun l => Function.update_of_ne (by have := l.isLt; omega) _ _
-
-private theorem seg_contract_of_lt {b : ℕ → A} {p i : ℕ} (j : ℕ) (hp : p < i) :
-    seg (contract b p) i j = seg b (i + 1) j :=
-  funext fun l => by
-    simp only [seg, contract, show ¬ i + (l : ℕ) < p by omega, show i + (l : ℕ) ≠ p by omega,
-      ite_false, Nat.add_right_comm]
-
-private theorem seg_contract_of_le {b : ℕ → A} {p i j : ℕ} (hp : i + j ≤ p) :
-    seg (contract b p) i j = seg b i j :=
-  funext fun l => by simp [seg, contract, show i + (l : ℕ) < p by have := l.isLt; omega]
+/-! The relations of a composite are checked on inputs written as blocks `bᵢ, …, bᵢ₊ⱼ₋₁` of one
+sequence `b : ℕ → A` (`TauCeti.seqBlock`). Splitting the inputs then only moves the endpoints of
+blocks, and the arities of the operations become natural numbers on which no tuple depends. -/
 
 variable {N : Type*} [AddCommGroup N] [Module R N]
 
-/-- The operation `φ j` of a family on the segment of length `j` of `b` starting at `bᵢ`. -/
+/-- The operation `φ j` of a family on the block of length `j` of `b` starting at `bᵢ`. -/
 private def segOp (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N))
     (b : ℕ → A) (i j : ℕ) : M →ₗ[R] N :=
-  φ j (seg b i j)
-
-/-- The differential terms of a relation on a segment. -/
-private theorem stasheffDiff_seg
-    (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N))
-    (b : ℕ → A) (i s : ℕ) (m : M) :
-    ungradedStasheffDiff φ d s (seg b i s) m =
-      ∑ l ∈ range s, segOp φ (Function.update b (i + l) (d (b (i + l)))) i s m := by
-  rw [ungradedStasheffDiff_apply, ← Fin.sum_univ_eq_sum_range
-    (fun l => segOp φ (Function.update b (i + l) (d (b (i + l)))) i s m)]
-  refine sum_congr rfl fun l _ => ?_
-  congr 2
-  funext t
-  by_cases ht : t = l
-  · subst ht
-    simp [seg]
-  · have ht' : (t : ℕ) ≠ l := fun h => ht (Fin.ext h)
-    simp only [seg, Function.update_of_ne ht]
-    exact (Function.update_of_ne (by omega) _ _).symm
-
-/-- The product terms of a relation on a segment. -/
-private theorem stasheffMul_seg
-    (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N))
-    (b : ℕ → A) (i s : ℕ) (m : M) :
-    ungradedStasheffMul φ s (seg b i s) m =
-      ∑ l ∈ range (s - 1), segOp φ (contract b (i + l)) i (s - 1) m := by
-  cases s with
-  | zero => simp
-  | succ s =>
-    rw [ungradedStasheffMul_succ_apply, Nat.add_sub_cancel, ← Fin.sum_univ_eq_sum_range
-      (fun l => segOp φ (contract b (i + l)) i s m)]
-    refine sum_congr rfl fun l _ => ?_
-    congr 2
-    funext t
-    rcases lt_trichotomy (t : ℕ) l with h | h | h
-    · rw [Fin.contractNth_apply_of_lt _ _ _ _ (by simpa using h)]
-      simp [seg, contract, h]
-    · rw [Fin.contractNth_apply_of_eq _ _ _ _ (by simpa using h)]
-      simp [seg, contract, h, add_assoc]
-    · rw [Fin.contractNth_apply_of_gt _ _ _ _ (by simpa using h)]
-      simp [seg, contract, show ¬ i + (t : ℕ) < i + l by omega, h.ne', add_assoc]
+  φ j (seqBlock b i j)
 
 variable {P : Type*} [AddCommGroup P] [Module R P]
 
-/-- The composite terms of a relation on a segment. -/
+/-- The composite terms of a relation on a block. -/
 private theorem sum_comp_seg
     (ψ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (N →ₗ[R] P))
     (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N))
     (b : ℕ → A) (i s : ℕ) (m : M) :
-    ∑ k : Fin (s + 1), ψ (s - k) (fun l => seg b i s ⟨k + l, by have := l.isLt; omega⟩)
-        (φ k (fun l => seg b i s ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) =
+    ∑ k : Fin (s + 1), ψ (s - k) (fun l => seqBlock b i s ⟨k + l, by have := l.isLt; omega⟩)
+        (φ k (fun l => seqBlock b i s ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) =
       ∑ k ∈ range (s + 1), segOp ψ b (i + k) (s - k) (segOp φ b i k m) := by
   rw [← Fin.sum_univ_eq_sum_range
     (fun k => segOp ψ b (i + k) (s - k) (segOp φ b i k m))]
   refine sum_congr rfl fun k _ => ?_
-  have h : (fun l : Fin (s - k) => seg b i s ⟨k + l, by have := l.isLt; omega⟩) =
-      seg b (i + k) (s - k) := funext fun l => by simp [seg, add_assoc]
-  have h' : (fun l : Fin k => seg b i s ⟨l, by have := l.isLt; have := k.isLt; omega⟩) =
-      seg b i k := funext fun l => by simp [seg]
+  have h : (fun l : Fin (s - k) => seqBlock b i s ⟨k + l, by have := l.isLt; omega⟩) =
+      seqBlock b (i + k) (s - k) := funext fun l => by simp [add_assoc]
+  have h' : (fun l : Fin k => seqBlock b i s ⟨l, by have := l.isLt; have := k.isLt; omega⟩) =
+      seqBlock b i k := funext fun l => by simp
   rw [h, h', segOp, segOp]
 
 variable {M'' : Type*} [AddCommGroup M''] [Module R M''] {Mm : UngradedAInfinityRightModule d M}
@@ -663,15 +688,17 @@ private theorem segOp_compMap (g : UngradedAInfinityRightModuleHom Mm' Mm'')
       ∑ k ∈ range (n + 1), segOp g.map b (i + k) (n - k) (segOp f.map b i k m) := by
   rw [segOp, compMap_apply, sum_comp_seg]
 
-/-- The relation of a morphism on a segment, with the arities and positions of all its terms. -/
+/-- The relation of a morphism on a block, with the arities and positions of all its terms. -/
 private theorem stasheff_seg (f : UngradedAInfinityRightModuleHom Mm Mm') (b : ℕ → A)
     (i s : ℕ) (m : M) :
     ∑ k ∈ range (s + 1), segOp f.map b (i + k) (s - k) (segOp Mm.act b i k m) +
       ∑ k ∈ range (s + 1), segOp Mm'.act b (i + k) (s - k) (segOp f.map b i k m) +
       ∑ l ∈ range s, segOp f.map (Function.update b (i + l) (d (b (i + l)))) i s m +
-      ∑ l ∈ range (s - 1), segOp f.map (contract b (i + l)) i (s - 1) m = 0 := by
-  have h := f.stasheff s (seg b i s) m
-  rwa [sum_comp_seg, sum_comp_seg, stasheffDiff_seg, stasheffMul_seg] at h
+      ∑ l ∈ range (s - 1), segOp f.map (seqContract b (i + l)) i (s - 1) m = 0 := by
+  have h := f.stasheff s (seqBlock b i s) m
+  rw [sum_comp_seg, sum_comp_seg, ungradedStasheffDiff_seqBlock, ungradedStasheffMul_seqBlock,
+    LinearMap.sum_apply, LinearMap.sum_apply] at h
+  simpa only [← segOp.eq_1] using h
 
 variable (g : UngradedAInfinityRightModuleHom Mm' Mm'') (f : UngradedAInfinityRightModuleHom Mm Mm')
 
@@ -721,17 +748,17 @@ private theorem sum_segOp_compMap_update (b : ℕ → A) (n : ℕ) (m : M) :
     sum_Ico_eq_sum_range]
   congr 1
   · refine sum_congr rfl fun l hl => ?_
-    simp only [segOp, seg_update_of_lt (n - k) _ (mem_range.mp hl)]
+    simp only [segOp, seqBlock_update_of_lt (n - k) _ (mem_range.mp hl)]
   · refine sum_congr rfl fun l _ => ?_
-    simp only [segOp, seg_update_of_le _ (by omega : 0 + k ≤ k + l)]
+    simp only [segOp, seqBlock_update_of_le _ (by omega : 0 + k ≤ k + l)]
 
 /-- The product terms of a composite split into those of `f` and those of `g`. -/
 private theorem sum_segOp_compMap_contract (b : ℕ → A) (n : ℕ) (m : M) :
-    ∑ l ∈ range (n - 1), segOp (compMap g f) (contract b l) 0 (n - 1) m =
+    ∑ l ∈ range (n - 1), segOp (compMap g f) (seqContract b l) 0 (n - 1) m =
       ∑ s ∈ range (n + 1), segOp g.map b s (n - s)
-          (∑ l ∈ range (s - 1), segOp f.map (contract b l) 0 (s - 1) m) +
+          (∑ l ∈ range (s - 1), segOp f.map (seqContract b l) 0 (s - 1) m) +
         ∑ s ∈ range (n + 1), ∑ l ∈ range (n - s - 1),
-          segOp g.map (contract b (s + l)) s (n - s - 1) (segOp f.map b 0 s m) := by
+          segOp g.map (seqContract b (s + l)) s (n - s - 1) (segOp f.map b 0 s m) := by
   cases n with
   | zero => simp
   | succ n =>
@@ -745,11 +772,11 @@ private theorem sum_segOp_compMap_contract (b : ℕ → A) (n : ℕ) (m : M) :
       sum_Ico_eq_sum_range]
     congr 1
     · refine sum_congr rfl fun l hl => ?_
-      simp only [segOp, seg_contract_of_lt (n - k) (mem_range.mp hl)]
+      simp only [segOp, seqBlock_seqContract_of_lt (n - k) (mem_range.mp hl)]
     · refine sum_congr rfl fun l _ => ?_
-      simp only [segOp, seg_contract_of_le (by omega : 0 + k ≤ k + l)]
+      simp only [segOp, seqBlock_seqContract_of_le (by omega : 0 + k ≤ k + l)]
 
-/-- The relations of a composite: on segments, the relation of `g ∘ f` of length `n` is the sum of
+/-- The relations of a composite: on blocks, the relation of `g ∘ f` of length `n` is the sum of
 the relations of `f` of length `s` followed by `g`, and of the relations of `g` of length `n - s`
 following `f`, for `s ≤ n`. The terms with an operation of `M'` between `f` and `g` occur in both
 and cancel in characteristic two. -/
@@ -759,9 +786,10 @@ private theorem compMap_stasheff [CharP R 2] (n : ℕ) (a : Fin n → A) (m : M)
       ∑ k : Fin (n + 1), Mm''.act (n - k) (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
         (compMap g f k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) +
       ungradedStasheffDiff (compMap g f) d n a m + ungradedStasheffMul (compMap g f) n a m = 0 := by
-  obtain ⟨b, rfl⟩ := exists_eq_seg a
-  rw [sum_comp_seg, sum_comp_seg, stasheffDiff_seg, stasheffMul_seg]
-  simp only [zero_add]
+  obtain ⟨b, rfl⟩ := exists_eq_seqBlock a
+  rw [sum_comp_seg, sum_comp_seg, ungradedStasheffDiff_seqBlock, ungradedStasheffMul_seqBlock,
+    LinearMap.sum_apply, LinearMap.sum_apply]
+  simp only [zero_add, ← segOp.eq_1]
   rw [sum_segOp_compMap_act, sum_act_segOp_compMap, sum_segOp_compMap_update,
     sum_segOp_compMap_contract]
   -- The relations of `f` of every length `s ≤ n`, followed by `g`.
@@ -769,7 +797,7 @@ private theorem compMap_stasheff [CharP R 2] (n : ℕ) (a : Fin n → A) (m : M)
       (∑ k ∈ range (s + 1), segOp f.map b k (s - k) (segOp Mm.act b 0 k m) +
         ∑ k ∈ range (s + 1), segOp Mm'.act b k (s - k) (segOp f.map b 0 k m) +
         ∑ l ∈ range s, segOp f.map (Function.update b l (d (b l))) 0 s m +
-        ∑ l ∈ range (s - 1), segOp f.map (contract b l) 0 (s - 1) m) = 0 :=
+        ∑ l ∈ range (s - 1), segOp f.map (seqContract b l) 0 (s - 1) m) = 0 :=
     sum_eq_zero fun s _ => by
       simpa only [zero_add, map_zero] using
         congrArg (segOp g.map b s (n - s)) (stasheff_seg f b 0 s m)
@@ -781,7 +809,7 @@ private theorem compMap_stasheff [CharP R 2] (n : ℕ) (a : Fin n → A) (m : M)
           (segOp g.map b s k (segOp f.map b 0 s m)) +
         ∑ l ∈ range (n - s), segOp g.map (Function.update b (s + l) (d (b (s + l)))) s (n - s)
           (segOp f.map b 0 s m) +
-        ∑ l ∈ range (n - s - 1), segOp g.map (contract b (s + l)) s (n - s - 1)
+        ∑ l ∈ range (n - s - 1), segOp g.map (seqContract b (s + l)) s (n - s - 1)
           (segOp f.map b 0 s m)) = 0 :=
     sum_eq_zero fun s _ => stasheff_seg g b s (n - s) (segOp f.map b 0 s m)
   simp only [map_add, sum_add_distrib] at hf hg
@@ -837,7 +865,7 @@ private theorem segOp_comp [CharP R 2] (b : ℕ → A) (i n : ℕ) (m : M) :
 @[simp]
 theorem comp_id [CharP R 2] : f.comp (id Mm) = f := by
   ext n a m
-  obtain ⟨b, rfl⟩ := exists_eq_seg a
+  obtain ⟨b, rfl⟩ := exists_eq_seqBlock a
   refine (segOp_comp f (id Mm) b 0 n m).trans ?_
   rw [sum_range_succ', sum_eq_zero fun k _ => by simp [segOp], zero_add]
   simp [segOp]
@@ -846,7 +874,7 @@ theorem comp_id [CharP R 2] : f.comp (id Mm) = f := by
 @[simp]
 theorem id_comp [CharP R 2] : (id Mm'').comp g = g := by
   ext n a m
-  obtain ⟨b, rfl⟩ := exists_eq_seg a
+  obtain ⟨b, rfl⟩ := exists_eq_seqBlock a
   refine (segOp_comp (id Mm'') g b 0 n m).trans ?_
   rw [sum_range_succ, sum_eq_zero fun k hk => ?_, zero_add, Nat.sub_self]
   · simp [segOp]
@@ -862,7 +890,7 @@ theorem ofLinearMap_comp_ofLinearMap [CharP R 2] (L : M →ₗ[R] M') (L' : M' �
     (ofLinearMap Mm' Mm'' L' hL').comp (ofLinearMap Mm Mm' L hL) =
       ofLinearMap Mm Mm'' (L' ∘ₗ L) fun n a m => by simp only [LinearMap.comp_apply, hL, hL'] := by
   ext n a m
-  obtain ⟨b, rfl⟩ := exists_eq_seg a
+  obtain ⟨b, rfl⟩ := exists_eq_seqBlock a
   refine (segOp_comp _ _ b 0 n m).trans ?_
   rw [sum_range_succ', sum_eq_zero fun k _ => by simp [segOp], zero_add]
   cases n <;> simp [segOp]
@@ -873,7 +901,7 @@ theorem comp_assoc [CharP R 2] {Q : Type*} [AddCommGroup Q] [Module R Q]
     {Mq : UngradedAInfinityRightModule d Q} (h : UngradedAInfinityRightModuleHom Mm'' Mq) :
     (h.comp g).comp f = h.comp (g.comp f) := by
   ext n a m
-  obtain ⟨b, rfl⟩ := exists_eq_seg a
+  obtain ⟨b, rfl⟩ := exists_eq_seqBlock a
   refine (segOp_comp _ f b 0 n m).trans (Eq.trans ?_ (segOp_comp h _ b 0 n m).symm)
   simp only [segOp_comp, zero_add, map_sum, Nat.sub_sub]
   rw [sum_range_succ_sum_range_succ_comm]

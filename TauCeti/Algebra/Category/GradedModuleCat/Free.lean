@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.Noetherian.Basic
 public import TauCeti.Algebra.Category.GradedModuleCat.Projective
 public import TauCeti.Algebra.Module.GradedModule.Generated
+import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
 
 /-!
 # Graded free modules and projective presentations
@@ -248,7 +249,7 @@ theorem freeLift_surjective_iff {M : GradedModuleCat.{max uA uI} 𝒜}
       Finsupp.linearCombination A (fun i => (x i : M)) := by
     apply Finsupp.lhom_ext
     intro i a
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe,
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
       finsuppLequivDFinsupp_apply_apply, Function.comp_apply,
       Finsupp.toDFinsupp_single, Finsupp.linearCombination_single,
       DirectSum.single_eq_lof A]
@@ -267,7 +268,7 @@ instance enoughProjectives : EnoughProjectives (GradedModuleCat.{max uA v} 𝒜)
       ext y
       simp [I, d, x]
     have hspan : Submodule.span A (Set.range fun i : I => (x i : M)) = ⊤ := by
-      rw [hrange, M.grading.span_setOf_exists_mem_piece_eq_top A]
+      rw [hrange, TauCeti.GradedModule.span_setOf_exists_mem_piece_eq_top A M.grading.piece]
     have hepi : Epi (freeLift x) := (epi_iff_surjective _).mpr
       ((freeLift_surjective_iff x).mpr hspan)
     exact ⟨{ p := free 𝒜 d, f := freeLift x }⟩
@@ -278,14 +279,10 @@ minimal. -/
 theorem exists_finite_free_surjection (M : GradedModuleCat.{max uA v} 𝒜) [Module.Finite A M] :
     ∃ (I : Type (max uA v)) (_ : Finite I) (d : I → ℤ) (f : free 𝒜 d ⟶ M),
       Function.Surjective f.hom := by
-  obtain ⟨s, hs, hspan⟩ := M.grading.exists_finset_span_eq_top A
-  choose d hd using fun i : s => hs i i.property
-  let x : ∀ i : s, M.grading.piece (d i) := fun i => ⟨i, hd i⟩
-  refine ⟨s, inferInstance, d, freeLift x, (freeLift_surjective_iff x).mpr ?_⟩
-  have hrange : (Set.range fun i : s => (x i : M)) = (s : Set M) := by
-    ext y
-    simp [x]
-  rw [hrange, hspan]
+  obtain ⟨G, hG, hspan⟩ := TauCeti.GradedModule.exists_finset_homogeneous_span (B := A)
+    M.grading.piece
+  let x : ∀ p : G, M.grading.piece p.val.1 := fun p => ⟨p.val.2, hG p.val p.property⟩
+  exact ⟨G, inferInstance, fun p => p.val.1, freeLift x, (freeLift_surjective_iff x).mpr hspan⟩
 
 /-- Over a left Noetherian algebra, a finitely generated graded module admits a two-term
 presentation by finite graded free modules. Both maps preserve the internal grading. -/

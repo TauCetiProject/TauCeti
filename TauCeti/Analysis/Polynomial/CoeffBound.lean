@@ -29,6 +29,13 @@ the number of factors; in particular it moves by less than `1 / 4` once
 coefficients, such as a Hilbert class polynomial, from sufficiently precise approximations to
 its roots.
 
+The recovery step itself is the last part of the file. An integer polynomial is determined by
+real intervals around its coefficients that each contain a single integer, and two integer
+polynomials whose coefficients lie within a combined distance `< 1` of those of a common
+polynomial over `ℝ` or `ℂ` are equal. Consequently, if an integer polynomial `Q` is
+`∏ₖ (X - zₖ)` and the roots are known to precision `δ` as above, then `Q` is the only integer
+polynomial whose coefficients lie within `3 / 4` of those of the approximate product.
+
 ## Main results
 
 * `Polynomial.norm_coeff_zero_le_norm_mul_pow_of_roots_le`: the constant coefficient of a monic
@@ -42,6 +49,13 @@ its roots.
   changes each coefficient by at most `h δ (1 + M + δ) ^ (h - 1)`.
 * `Polynomial.norm_coeff_prod_X_sub_C_sub_prod_X_sub_C_lt_one_div_four`: the perturbation is
   below `1 / 4` once `4 h (2 + M) ^ (h - 1) δ < 1`.
+* `Polynomial.eq_of_coeff_mem_Icc`: an integer polynomial is the one whose coefficients are the
+  unique integers in real intervals containing its coefficients.
+* `Polynomial.eq_of_norm_coeff_sub_add_norm_coeff_sub_lt_one`: two integer polynomials whose
+  coefficients are within a combined distance `< 1` of those of a common polynomial are equal.
+* `Polynomial.eq_of_map_eq_prod_X_sub_C_of_norm_coeff_sub_le`: an integer polynomial
+  `∏ₖ (X - zₖ)` is recovered from approximations `wₖ` to its roots at the precision above, as the
+  only integer polynomial within `3 / 4` of `∏ₖ (X - wₖ)` coefficientwise.
 
 ## References
 
@@ -249,5 +263,67 @@ theorem norm_coeff_prod_X_sub_C_sub_prod_X_sub_C_lt_one_div_four (s : Finset ι)
   nlinarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) #s) hδ0]
 
 end RootProduct
+
+section Recovery
+
+/-! ### Recovering integer polynomials -/
+
+open scoped Finset
+
+/-- **Recovery from coefficient intervals.** Let `P` and `Q` be integer polynomials and, for each
+`k ≤ max P.natDegree Q.natDegree`, let `[l k, u k]` be a real interval that contains `Q.coeff k`
+and contains no integer other than `P.coeff k`. Then `P = Q`.
+
+The hypothesis is on the exact coefficient `Q.coeff k`, not on an approximation to it; the width
+of the intervals plays no role beyond the uniqueness of the integer they contain. -/
+theorem eq_of_coeff_mem_Icc {P Q : ℤ[X]} {l u : ℕ → ℝ}
+    (hQ : ∀ k ≤ max P.natDegree Q.natDegree, (Q.coeff k : ℝ) ∈ Set.Icc (l k) (u k))
+    (hP : ∀ k ≤ max P.natDegree Q.natDegree, ∀ m : ℤ, (m : ℝ) ∈ Set.Icc (l k) (u k) →
+      m = P.coeff k) :
+    P = Q :=
+  (ext_iff_natDegree_le (le_max_left _ _) (le_max_right _ _)).2 fun k hk ↦
+    (hP k hk _ (hQ k hk)).symm
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+
+/-- **Integer polynomials near a common polynomial.** Let `P` and `Q` be integer polynomials and
+`A` a polynomial over `ℝ` or `ℂ`. If for each `k ≤ max P.natDegree Q.natDegree` the distances
+from `P.coeff k` and from `Q.coeff k` to `A.coeff k` add up to less than `1`, then `P = Q`. -/
+theorem eq_of_norm_coeff_sub_add_norm_coeff_sub_lt_one {P Q : ℤ[X]} (A : 𝕜[X])
+    (h : ∀ k ≤ max P.natDegree Q.natDegree,
+      ‖(P.coeff k : 𝕜) - A.coeff k‖ + ‖(Q.coeff k : 𝕜) - A.coeff k‖ < 1) :
+    P = Q := by
+  refine (ext_iff_natDegree_le (le_max_left _ _) (le_max_right _ _)).2 fun k hk ↦ ?_
+  have hlt : ‖((P.coeff k - Q.coeff k : ℤ) : 𝕜)‖ < 1 := by
+    rw [Int.cast_sub]
+    exact (norm_sub_le_norm_sub_add_norm_sub _ (A.coeff k) _).trans_lt
+      (by simpa [norm_sub_rev] using h k hk)
+  rw [← RCLike.ofReal_intCast, RCLike.norm_ofReal] at hlt
+  have := abs_lt.mp (show |P.coeff k - Q.coeff k| < 1 by exact_mod_cast hlt)
+  omega
+
+/-- **Recovering an integer root product from approximate roots.** Let `Q` be an integer
+polynomial equal to `∏ i ∈ s, (X - C (z i))` over `ℝ` or `ℂ`, where `s` has `h` elements and
+`‖z i‖ ≤ M`, and let `‖w i - z i‖ ≤ δ` with `4 h (2 + M) ^ (h - 1) δ < 1`. Then `Q` is the only
+integer polynomial `P` each of whose coefficients of index at most `max P.natDegree Q.natDegree`
+lies within `3 / 4` of the corresponding coefficient of `∏ i ∈ s, (X - C (w i))`.
+
+The coefficients of `Q` lie within `1 / 4` of those of the approximate product, so rounding each
+coefficient of that product to a nearest integer produces such a `P`. -/
+theorem eq_of_map_eq_prod_X_sub_C_of_norm_coeff_sub_le {ι : Type*} {P Q : ℤ[X]}
+    (s : Finset ι) (z w : ι → 𝕜) {M δ : ℝ}
+    (hQ : Q.map (Int.castRingHom 𝕜) = ∏ i ∈ s, (X - C (z i)))
+    (hz : ∀ i ∈ s, ‖z i‖ ≤ M) (hw : ∀ i ∈ s, ‖w i - z i‖ ≤ δ)
+    (hδ : 4 * #s * (2 + M) ^ (#s - 1) * δ < 1)
+    (hP : ∀ k ≤ max P.natDegree Q.natDegree,
+      ‖(P.coeff k : 𝕜) - (∏ i ∈ s, (X - C (w i))).coeff k‖ ≤ 3 / 4) :
+    P = Q := by
+  refine eq_of_norm_coeff_sub_add_norm_coeff_sub_lt_one (∏ i ∈ s, (X - C (w i))) fun k hk ↦ ?_
+  have hQk : ‖(Q.coeff k : 𝕜) - (∏ i ∈ s, (X - C (w i))).coeff k‖ < 1 / 4 := by
+    have := norm_coeff_prod_X_sub_C_sub_prod_X_sub_C_lt_one_div_four s z w hz hw hδ k
+    rwa [coeff_sub, ← hQ, coeff_map, eq_intCast, norm_sub_rev] at this
+  linarith [hP k hk]
+
+end Recovery
 
 end Polynomial

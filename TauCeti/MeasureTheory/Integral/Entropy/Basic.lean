@@ -15,7 +15,8 @@ import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 
 Defines the entropy `Ent_μ(g) = ∫ g log g dμ - (∫ g dμ) log (∫ g dμ)`.
 Entropy is nonnegative for an a.e. nonnegative function under a probability measure, assuming
-integrability of the function and its `x log x` transform. The file also gives formulas for
+integrability of the function and its `x log x` transform, and by strict convexity of `x log x`
+it vanishes exactly for functions that are a.e. constant. The file also gives formulas for
 constants, Dirac measures, and scaling the measure.
 Logarithmic Sobolev inequalities control the entropy of the square of a test function by its
 gradient energy.
@@ -73,6 +74,15 @@ theorem entropy_const_of_isProbabilityMeasure {α : Type*} [MeasurableSpace α]
     entropy μ (fun _ ↦ c) = 0 := by
   simp [entropy_const, probReal_univ]
 
+/-- Every function on a subsingleton probability space has zero entropy. -/
+@[simp]
+theorem entropy_eq_zero_of_subsingleton {α : Type*} [MeasurableSpace α] [Subsingleton α]
+    (μ : Measure α) [IsProbabilityMeasure μ] (g : α → ℝ) :
+    entropy μ g = 0 := by
+  obtain ⟨a⟩ := nonempty_of_isProbabilityMeasure μ
+  have hg : g = fun _ ↦ g a := funext fun x ↦ congrArg g (Subsingleton.elim x a)
+  rw [hg, entropy_const_of_isProbabilityMeasure]
+
 @[simp]
 theorem entropy_dirac {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
     (a : α) (g : α → ℝ) : entropy (dirac a) g = 0 := by
@@ -109,6 +119,21 @@ theorem entropy_const_mul {α : Type*} [MeasurableSpace α] (μ : Measure α) (c
   have h := Real.mul_log_mul c (∫ x, g x ∂μ)
   linear_combination -h
 
+/-- On a finite measure space, an a.e. strongly measurable real function is integrable if its
+`x log x` transform is integrable. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_of_integrable_mul_log {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P] {f : Ω → ℝ}
+    (hf : AEStronglyMeasurable f P)
+    (hlog : Integrable (fun x ↦ f x * Real.log (f x)) P) : Integrable f P := by
+  refine ((integrable_const (1 : ℝ)).add hlog.norm).mono' hf ?_
+  filter_upwards with x
+  simp only [Pi.add_apply, Real.norm_eq_abs]
+  have hbound := Real.self_sub_one_le_mul_log (abs_nonneg (f x))
+  rw [Real.log_abs] at hbound
+  rw [abs_mul]
+  linarith only [hbound,
+    mul_le_mul_of_nonneg_left (le_abs_self (Real.log (f x))) (abs_nonneg (f x))]
+
 /-- Functional entropy is nonnegative under a probability measure for an a.e. nonnegative
 function, when the function and its `x log x` transform are integrable. -/
 theorem entropy_nonneg {α : Type*} [MeasurableSpace α] (μ : Measure α)
@@ -120,11 +145,38 @@ theorem entropy_nonneg {α : Type*} [MeasurableSpace α] (μ : Measure α)
   rw [entropy_def]
   linarith
 
+/-- **Equality case of entropy nonnegativity.** Under a probability measure, the entropy of an
+a.e. nonnegative function `g` with `g` and `g log g` integrable vanishes exactly when `g` is
+almost everywhere equal to its mean. -/
+theorem entropy_eq_zero_iff {α : Type*} [MeasurableSpace α] (μ : Measure α)
+    [IsProbabilityMeasure μ] {g : α → ℝ} (hg : 0 ≤ᵐ[μ] g)
+    (hgi : Integrable g μ) (hlog : Integrable (fun x ↦ g x * Real.log (g x)) μ) :
+    entropy μ g = 0 ↔ g =ᵐ[μ] fun _ ↦ ∫ x, g x ∂μ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [entropy_congr_ae μ h, entropy_const_of_isProbabilityMeasure]⟩
+  rcases Real.strictConvexOn_mul_log.ae_eq_const_or_map_average_lt
+      Real.continuous_mul_log.continuousOn isClosed_Ici hg hgi hlog with hconst | hlt
+  · simpa [average_eq_integral, Function.const_def] using hconst
+  · simp only [average_eq_integral] at hlt
+    rw [entropy_def] at h
+    linarith
+
 /-- Entropy is preserved by transporting both the measure and function through a measurable
 embedding. -/
 theorem entropy_map {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
     {μ : Measure α} {φ : α → β} (hφ : MeasurableEmbedding φ) (g : β → ℝ) :
     entropy (μ.map φ) g = entropy μ (g ∘ φ) := by
   simp only [entropy, hφ.integral_map, Function.comp_apply]
+
+/-- Composing an a.e. measurable function with a measure-preserving map preserves its entropy. -/
+theorem _root_.MeasureTheory.MeasurePreserving.entropy_comp {α β : Type*}
+    [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
+    {φ : α → β} (hφ : MeasurePreserving φ μ ν) {g : β → ℝ} (hg : AEMeasurable g ν) :
+    μ.entropy (fun x ↦ g (φ x)) = ν.entropy g := by
+  have hg' : AEMeasurable g (μ.map φ) := hφ.map_eq.symm ▸ hg
+  have hlog : AEMeasurable (fun x ↦ g x * Real.log (g x)) (μ.map φ) :=
+    Real.continuous_mul_log.measurable.comp_aemeasurable hg'
+  rw [← hφ.map_eq, entropy_def, entropy_def,
+    integral_map hφ.measurable.aemeasurable hg'.aestronglyMeasurable,
+    integral_map hφ.measurable.aemeasurable hlog.aestronglyMeasurable]
 
 end MeasureTheory.Measure

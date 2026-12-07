@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 import TauCeti.Algebra.Order.Floor.Abs
 import TauCeti.Analysis.Complex.VerticalStrip.Basic
 import TauCeti.Analysis.Complex.VerticalStrip.Gaussian
+import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Data.ENNReal.InterpolatedExponent
 
@@ -639,6 +640,36 @@ theorem sumSpaceEmbed_toSum_besselPotentialSpaceComplexMethodContinuousLinearEqu
         hp₁_top hθ hp).symm v)) = v.toDistr := by
   rw [← toDistr_besselPotentialSpaceComplexMethodContinuousLinearEquiv_apply hp₀ hp₀_top hp₁
     hp₁_top hθ hp, ContinuousLinearEquiv.apply_symm_apply]
+
+/-- `besselPotentialSpaceComplexMethodContinuousLinearEquiv` sends the class in
+`[H^{s₀,p₀}, H^{s₁,p₁}]_θ` of an element `x` of the intersection `H^{s₀,p₀} ∩ H^{s₁,p₁}` to the
+element of `H^{s_θ,p}` with the tempered distribution of `x`. -/
+theorem toDistr_besselPotentialSpaceComplexMethodContinuousLinearEquiv_ofInter (hp₀ : 1 < p₀)
+    (hp₀_top : p₀ ≠ ∞) (hp₁ : 1 < p₁) (hp₁_top : p₁ ≠ ∞) (hθ : θ ∈ Ioo (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+    (x : (besselPotentialSpace E F s₀ p₀ s₁ p₁).inter) :
+    (besselPotentialSpaceComplexMethodContinuousLinearEquiv E F s₀ s₁ p₀ p₁ hp₀ hp₀_top hp₁
+      hp₁_top hθ hp (ComplexMethodSpace.ofInter θ x)).toDistr =
+        ((besselPotentialSpace E F s₀ p₀ s₁ p₁).interFst x).toDistr := by
+  rw [toDistr_besselPotentialSpaceComplexMethodContinuousLinearEquiv_apply,
+    ComplexMethodSpace.toSum_ofInter (Ioo_subset_Icc_self hθ), sumSpaceEmbed_fstToSum,
+    besselPotentialSpace_embed₀_apply]
+
+/-- The `Lᵖ` function of the image under `besselPotentialSpaceComplexMethodContinuousLinearEquiv`
+of the class in `[H^{s₀,p₀}, H^{s₁,p₁}]_θ` of an element `x` of the intersection
+`H^{s₀,p₀} ∩ H^{s₁,p₁}` agrees almost everywhere with the `Lᵖ` function of `x` in `H^{s₀,p₀}`, for
+nonnegative orders `s₀` and `s_θ`. -/
+theorem coeFn_inclusionLp_besselPotentialSpaceComplexMethodContinuousLinearEquiv_ofInter
+    (hp₀ : 1 < p₀) (hp₀_top : p₀ ≠ ∞) (hp₁ : 1 < p₁) (hp₁_top : p₁ ≠ ∞) (hθ : θ ∈ Ioo (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+    (hs : 0 ≤ (1 - θ) * s₀ + θ * s₁) (hs₀ : 0 ≤ s₀)
+    (x : (besselPotentialSpace E F s₀ p₀ s₁ p₁).inter) :
+    inclusionLp hs (besselPotentialSpaceComplexMethodContinuousLinearEquiv E F s₀ s₁ p₀ p₁ hp₀
+      hp₀_top hp₁ hp₁_top hθ hp (ComplexMethodSpace.ofInter θ x)) =ᵐ[volume]
+        inclusionLp hs₀ ((besselPotentialSpace E F s₀ p₀ s₁ p₁).interFst x) :=
+  (toDistr_eq_toDistr_iff_inclusionLp_ae_eq hs hs₀).1
+    (toDistr_besselPotentialSpaceComplexMethodContinuousLinearEquiv_ofInter hp₀ hp₀_top hp₁
+      hp₁_top hθ hp x)
 
 end Identification
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.WeilData
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Basic
 import TauCeti.Algebra.Group.AddChar.Quotient
 
 /-!

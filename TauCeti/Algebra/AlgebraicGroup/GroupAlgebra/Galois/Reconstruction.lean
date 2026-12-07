@@ -70,7 +70,7 @@ private theorem characterEvaluationEquiv_action (σ : L ≃ₐ[k] L) (x : D) :
       simp only [map_zero]
       simpa only [ScalarAut.semilinearMap_apply] using
         (ScalarAut.semilinearMap (A := H) σ).map_zero.symm
-  | add x y hx hy => simp only [map_add, hx, hy, smul_add]
+  | add x y hx hy => simp only [map_add, hx, hy, ScalarAut.smul_add_tensor]
   | single g a =>
       rw [groupAlgebraAction_single, characterEvaluationEquiv_single,
         characterEvaluationEquiv_single, ScalarAut.smul_smulₛₗ]
@@ -149,8 +149,8 @@ private theorem characterInvariantsAlgHom_comul :
         (characterInvariantsAlgHom k L H hspan) := by
   let e := characterEvaluationEquiv k L H hspan
   let f := characterInvariantsAlgHom k L H hspan
-  let E := TensorProduct.congr (SemilinearEquivClass.semilinearEquiv e)
-    (SemilinearEquivClass.semilinearEquiv e)
+  let E := TensorProduct.congr (LinearEquiv.ofClass e)
+    (LinearEquiv.ofClass e)
   have ht (t : H ⊗[k] H) :
       E (groupAlgebraInvariantsTensorEquiv ρ (Algebra.TensorProduct.map f f t) : D ⊗[L] D) =
         TensorProduct.AlgebraTensorModule.distribBaseChange k L H H (1 ⊗ₜ[k] t) := by
@@ -158,7 +158,7 @@ private theorem characterInvariantsAlgHom_comul :
     | add x y hx hy => simp only [map_add, AddMemClass.coe_add, hx, hy, TensorProduct.tmul_add]
     | tmul a b =>
         simp only [Algebra.TensorProduct.map_tmul, groupAlgebraInvariantsTensorEquiv_tmul,
-          E, TensorProduct.congr_tmul, SemilinearEquivClass.semilinearEquiv_apply,
+          E, TensorProduct.congr_tmul, LinearEquiv.coe_ofClass,
           e, f, characterEvaluationEquiv_characterInvariantsAlgHom,
           TensorProduct.AlgebraTensorModule.distribBaseChange_tmul]
   ext a

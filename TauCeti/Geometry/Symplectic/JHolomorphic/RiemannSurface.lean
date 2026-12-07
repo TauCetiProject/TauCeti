@@ -10,7 +10,10 @@ public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 public import Mathlib.Topology.DiscreteSubset
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.Connected
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
 import TauCeti.Geometry.Symplectic.JHolomorphic.Coincidence
 import TauCeti.Geometry.Symplectic.JHolomorphic.CriticalPoint
 import TauCeti.Geometry.Symplectic.JHolomorphic.UniqueContinuation
@@ -69,6 +72,16 @@ It is closed there (`TauCeti.germFactorsThrough_of_mem_closure`,
 `TauCeti.isClosed_setOf_germFactorsThrough`): near a limit of related pairs, coincidences
 accumulate.
 
+Finite fibres also bound the reparametrizations preserving a curve. On a connected Hausdorff `S`,
+a continuous self-map `φ` with `u ∘ φ = u` that fixes one point at which `u` is
+immersed is the identity (`TauCeti.eq_id_of_comp_eq_of_isPseudoholomorphic`): it is the identity
+near every immersed fixed point, where `u` is injective, and the immersed points form a connected
+open set with discrete complement. So such a homeomorphism `φ` is determined by the image of one
+immersed point `z`, which lies in the fibre `u⁻¹(u z)`, and on a compact connected Hausdorff `S`
+only finitely many homeomorphisms `φ` satisfy `u ∘ φ = u`
+(`TauCeti.finite_setOf_comp_eq_of_isPseudoholomorphic`). This is the analytic input to the
+finiteness of the automorphism groups of stable maps.
+
 The proofs read `u` in the preferred chart `φ` of `S` at a point `x` and the preferred extended
 chart `ψ` of `N` at `u x`. Since the charts of `S` are holomorphic, the coordinate expression
 `ψ ∘ u ∘ φ⁻¹` solves the Cauchy–Riemann equation `∂ₜw = J_ψ(w) ∂ₛw` for the structure
@@ -86,6 +99,9 @@ common value; the local factor `φ'` of the coordinate expressions gives the fac
 
 ## Main results
 
+* `TauCeti.criticalValuePreimage_comp`: composing with a map injective on the image with injective
+  differential, such as an embedding, does not change the preimage of the critical values.
+
 * `TauCeti.eq_of_isPseudoholomorphic_of_eventually_eq`: unique continuation on a connected
   Riemann surface.
 * `TauCeti.setOf_ne_mem_codiscrete_of_isPseudoholomorphic`: the fibres of a nonconstant
@@ -97,6 +113,15 @@ common value; the local factor `φ'` of the coordinate expressions gives the fac
   `TauCeti.finite_criticalValuePreimage`: on a compact connected Riemann surface the fibres, the
   critical set and the preimage of the critical values of a nonconstant `C¹` pseudoholomorphic map
   are finite.
+* `TauCeti.exists_isOpen_forall_mem_closure_apply_eq_imp_eq`: each point has arbitrarily small
+  open neighbourhoods whose closures meet its fibre only at that point.
+* `TauCeti.eventually_ne_imp_notMem_criticalValuePreimage`,
+  `TauCeti.eventually_nhdsNE_notMem_criticalValuePreimage`: points sufficiently near a given
+  source point other than that point lie outside the preimage of the critical values.
+* `TauCeti.eq_id_of_comp_eq_of_isPseudoholomorphic`,
+  `TauCeti.finite_setOf_comp_eq_of_isPseudoholomorphic`: a reparametrization preserving a
+  nonconstant curve and fixing an immersed point is the identity, and on a compact connected
+  Hausdorff Riemann surface only finitely many homeomorphisms preserve a nonconstant curve.
 * `TauCeti.germFactorsThrough_of_frequently_mem_image`, `TauCeti.germFactorsThrough_of_tendsto`:
   accumulating coincidences factor a pseudoholomorphic curve (McDuff–Salamon, Lemma 2.4.3).
 * `TauCeti.germFactorsThrough_iff_frequently_mem_image`: holomorphic factorization of germs at an
@@ -591,10 +616,36 @@ theorem mem_criticalValuePreimage_iff_of_apply_eq {z ζ : S} (h : u z = u ζ) :
   simp only [criticalValuePreimage, mem_preimage, h]
 
 omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ N] in
+variable {E' H' N' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N'] [ChartedSpace H' N'] in
+/-- **The preimage of the critical values is unchanged by a map injective on the image with
+injective differential**, for instance by an embedding. If `ι` is injective on the image of `u`
+and has injective differential at the points of that image, then `ι ∘ u` has the same critical
+points and the same fibres as `u`, hence the same preimage `B = u⁻¹(u(Crit u))` of its critical
+values. -/
+theorem criticalValuePreimage_comp {ι : N → N'} (hι : InjOn ι (range u))
+    (hι' : ∀ x, Injective (mfderiv I I' ι (u x))) (hu : MDifferentiable 𝓘(ℝ, ℂ) I u) :
+    criticalValuePreimage I' (ι ∘ u) = criticalValuePreimage I u := by
+  ext z
+  simp only [mem_criticalValuePreimage, mfderiv_comp_eq_zero_iff_of_injective (hι' _) (hu _),
+    comp_apply]
+  exact exists_congr fun x ↦ and_congr_right fun _ ↦ hι.eq_iff (mem_range_self x) (mem_range_self z)
+
+omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ N] in
 /-- A map is immersed at the points outside the preimage of its critical values. -/
 theorem mfderiv_ne_zero_of_notMem_criticalValuePreimage {z : S}
     (hz : z ∉ criticalValuePreimage I u) : mfderiv 𝓘(ℝ, ℂ) I u z ≠ 0 :=
   fun h ↦ hz ⟨z, h, rfl⟩
+
+omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ N] in
+/-- A map with a point outside the preimage of its critical values is nonconstant. -/
+theorem exists_apply_ne_of_notMem_criticalValuePreimage {z : S}
+    (hz : z ∉ criticalValuePreimage I u) : ∃ x₁ x₂, u x₁ ≠ u x₂ := by
+  by_contra! h
+  have hu : u = fun _ ↦ u z := funext fun y ↦ h y z
+  have hd := mfderiv_ne_zero_of_notMem_criticalValuePreimage hz
+  rw [hu, mfderiv_const] at hd
+  exact hd rfl
 
 omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ N] in
 /-- A point related to a point outside `u⁻¹(u(Crit u))` lies outside it too. -/
@@ -626,6 +677,22 @@ theorem finite_preimage_singleton_of_isPseudoholomorphic [CompactSpace S] [Preco
   ext x
   simp
 
+/-- For a nonconstant `C¹` pseudoholomorphic map from a compact connected Hausdorff Riemann
+surface, every neighbourhood of `ξ` contains an open neighbourhood `W'` of `ξ` whose closure meets
+the fibre `u⁻¹(u ξ)` only at `ξ`, since that fibre is finite. -/
+theorem exists_isOpen_forall_mem_closure_apply_eq_imp_eq [CompactSpace S]
+    [PreconnectedSpace S] [T2Space S] (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    {ξ : S} {W : Set S} (hW : W ∈ 𝓝 ξ) :
+    ∃ W' ⊆ W, IsOpen W' ∧ ξ ∈ W' ∧ ∀ y ∈ closure W', u y = u ξ → y = ξ := by
+  have hF : (u ⁻¹' {u ξ} \ {ξ}).Finite :=
+    (finite_preimage_singleton_of_isPseudoholomorphic hu hJu hne (u ξ)).sdiff
+  obtain ⟨C, hC, hCc, hCW⟩ := exists_mem_nhds_isClosed_subset
+    (inter_mem hW (hF.isClosed.isOpen_compl.mem_nhds fun h ↦ h.2 rfl))
+  refine ⟨interior C, interior_subset.trans (hCW.trans inter_subset_left), isOpen_interior,
+    mem_interior_iff_mem_nhds.2 hC, fun y hy hyu ↦ by_contra fun h ↦ ?_⟩
+  exact (hCW (closure_minimal interior_subset hCc hy)).2 ⟨hyu, h⟩
+
 /-- **Finitely many critical points.** On a compact connected Riemann surface, a nonconstant `C¹`
 pseudoholomorphic map into an almost complex manifold has finitely many critical points. -/
 theorem finite_setOf_mfderiv_eq_zero_of_isPseudoholomorphic [CompactSpace S] [PreconnectedSpace S]
@@ -645,5 +712,99 @@ theorem finite_criticalValuePreimage [CompactSpace S] [PreconnectedSpace S]
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) : (criticalValuePreimage I u).Finite :=
   ((finite_setOf_mfderiv_eq_zero_of_isPseudoholomorphic hu hJu hne).image u).preimage' fun y _ ↦
     finite_preimage_singleton_of_isPseudoholomorphic hu hJu hne y
+
+/-- For a nonconstant `C¹` pseudoholomorphic map from a compact connected Riemann surface, the
+points near `z` other than `z` lie outside the finite set `u⁻¹(u(Crit u))`. -/
+theorem eventually_ne_imp_notMem_criticalValuePreimage [CompactSpace S] [PreconnectedSpace S]
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) (z : S) :
+    ∀ᶠ w in 𝓝 z, w ≠ z → w ∉ criticalValuePreimage I u := by
+  have := ChartedSpace.t1Space ℂ S
+  have hB := ((finite_criticalValuePreimage hu hJu hne).sdiff (t := {z})).isClosed
+  filter_upwards [hB.compl_mem_nhds (fun hz ↦ hz.2 rfl)] with w hw hwz hwB
+  exact hw ⟨hwB, hwz⟩
+
+/-- For a nonconstant `C¹` pseudoholomorphic map from a compact connected Riemann surface, the
+preimage of the critical values is avoided in the punctured neighbourhood filter at every point. -/
+theorem eventually_nhdsNE_notMem_criticalValuePreimage [CompactSpace S] [PreconnectedSpace S]
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) (z : S) :
+    ∀ᶠ w in 𝓝[≠] z, w ∉ criticalValuePreimage I u :=
+  eventually_nhdsWithin_iff.2 (eventually_ne_imp_notMem_criticalValuePreimage hu hJu hne z)
+
+/-! ### Reparametrizations preserving a curve -/
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+/-- A continuous self-map `φ` of a Riemann surface with `u ∘ φ = u` that fixes a point at which the
+pseudoholomorphic map `u` is immersed is the identity near that point, since `u` is injective
+there. -/
+private theorem eventually_apply_eq_self_of_comp_eq (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) {φ : S → S} (hφ : Continuous φ)
+    (hφu : u ∘ φ = u) {x : S} (hx : mfderiv 𝓘(ℝ, ℂ) I u x ≠ 0) (hφx : φ x = x) :
+    ∀ᶠ y in 𝓝 x, φ y = y := by
+  obtain ⟨t, ht, hinj⟩ := hu.contMDiffAt.exists_mem_nhds_injOn one_ne_zero
+    ((hJu.isPseudoholomorphicAt x).injective_mfderiv_iff_ne_zero.2 hx)
+  filter_upwards [ht, hφ.continuousAt.preimage_mem_nhds (by rwa [hφx])] with y hy hφy
+  exact hinj hφy hy (congrFun hφu y)
+
+/-- **A reparametrization preserving a curve and fixing an immersed point is the identity.** On a
+connected Hausdorff Riemann surface, let `u` be a `C¹` pseudoholomorphic map into an almost complex
+manifold and `φ` a continuous self-map with `u ∘ φ = u`. If `φ` fixes a point at which `u` is
+immersed, then `φ` is the identity. -/
+theorem eq_id_of_comp_eq_of_isPseudoholomorphic [PreconnectedSpace S] [T2Space S]
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    {φ : S → S} (hφ : Continuous φ) (hφu : u ∘ φ = u) {z : S}
+    (hz : mfderiv 𝓘(ℝ, ℂ) I u z ≠ 0) (hφz : φ z = z) : φ = id := by
+  -- A map immersed at `z` is not constant.
+  have hne : ∃ x₁ x₂, u x₁ ≠ u x₂ := by
+    by_contra! h
+    exact hz (by rw [show u = fun _ ↦ u z from funext fun x ↦ h x z]; exact mfderiv_const)
+  have hcd := setOf_mfderiv_ne_zero_mem_codiscrete_of_isPseudoholomorphic hu hJu hne
+  obtain ⟨hUo, hUd⟩ := mem_codiscrete'.1 hcd
+  -- The immersed points form a connected open set; `φ` is the identity near each of them, since
+  -- the points near which `φ` is the identity form an open set, closed among the immersed points.
+  have hUc : IsPreconnected {x | mfderiv 𝓘(ℝ, ℂ) I u x ≠ 0} := by
+    simpa using isPreconnected_compl_of_isDiscrete_of_one_lt_rank (E := ℂ)
+      (by rw [Complex.rank_real_complex]; exact Nat.one_lt_ofNat) hUo.isClosed_compl hUd
+  have hUO : {x | mfderiv 𝓘(ℝ, ℂ) I u x ≠ 0} ⊆ {x | ∀ᶠ y in 𝓝 x, φ y = y} := by
+    refine hUc.subset_of_closure_inter_subset isOpen_setOfPred_eventually_nhds
+      ⟨z, hz, eventually_apply_eq_self_of_comp_eq hu hJu hφ hφu hz hφz⟩ ?_
+    have hOF : {x | ∀ᶠ y in 𝓝 x, φ y = y} ⊆ {x | φ x = x} := fun _ hy ↦ hy.self_of_nhds
+    rintro x ⟨hxO, hxU⟩
+    exact eventually_apply_eq_self_of_comp_eq hu hJu hφ hφu hxU <|
+      closure_minimal hOF (isClosed_eq hφ continuous_id) hxO
+  -- The immersed points are codiscrete, so `φ` agrees with the identity everywhere.
+  have := ChartedSpace.perfectSpace (H := ℂ) (X := S)
+  funext x
+  exact isOpen_univ.eqOn_of_eventuallyEq_codiscreteWithin hφ.continuousOn continuousOn_id
+    (mem_of_superset hcd fun y hy ↦ (hUO hy).self_of_nhds) (mem_univ x)
+
+/-- **Finitely many reparametrizations preserve a nonconstant closed curve.** On a compact
+connected Hausdorff Riemann surface, a nonconstant `C¹` pseudoholomorphic map `u` into an almost
+complex manifold satisfies `u ∘ φ = u` for only finitely many homeomorphisms `φ`. -/
+theorem finite_setOf_comp_eq_of_isPseudoholomorphic [CompactSpace S] [PreconnectedSpace S]
+    [T2Space S] (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
+    {φ : S ≃ₜ S | u ∘ φ = u}.Finite := by
+  -- Such a `φ` is determined by the image of one immersed point `z`, which lies in the finite
+  -- fibre `u⁻¹(u z)`.
+  have : Nonempty S := ⟨hne.choose⟩
+  have := infinite_of_nontrivial_model (E := ℂ) (X := S)
+  obtain ⟨z, hz⟩ :=
+    (finite_setOf_mfderiv_eq_zero_of_isPseudoholomorphic hu hJu hne).infinite_compl.nonempty
+  refine Set.Finite.of_finite_image (f := fun φ : S ≃ₜ S ↦ φ z)
+    ((finite_preimage_singleton_of_isPseudoholomorphic hu hJu hne (u z)).subset ?_)
+    fun φ (hφ : u ∘ φ = u) ψ (hψ : u ∘ ψ = u) h ↦ ?_
+  · rintro _ ⟨φ, hφ, rfl⟩
+    exact congrFun hφ z
+  -- `ψ⁻¹ ∘ φ` preserves `u` and fixes `z`, so it is the identity.
+  simp only at h
+  have hψφ : u ∘ (ψ.symm ∘ φ) = u := funext fun x ↦
+    calc u (ψ.symm (φ x)) = u (ψ (ψ.symm (φ x))) := (congrFun hψ _).symm
+      _ = u x := by rw [ψ.apply_symm_apply]; exact congrFun hφ x
+  have hid := eq_id_of_comp_eq_of_isPseudoholomorphic hu hJu
+    (ψ.symm.continuous.comp φ.continuous) hψφ hz (by simp [h])
+  ext x
+  simpa using congrArg ψ (congrFun hid x)
 
 end TauCeti

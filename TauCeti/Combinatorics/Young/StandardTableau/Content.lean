@@ -9,7 +9,8 @@ public import TauCeti.Combinatorics.Young.StandardTableau.Corner.Basic
 import TauCeti.Combinatorics.Young.HookLength.Basic
 import TauCeti.Combinatorics.Young.StandardTableau.Order
 import TauCeti.Combinatorics.Young.StandardTableau.Separation
-import TauCeti.GroupTheory.Perm.Fin
+import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Basic
 
 /-!
 # Contents of labels in standard Young tableaux
@@ -112,6 +113,15 @@ theorem axialDistance_relabel_swap (t : YoungTableau μ) (k : ℕ) (hk : k + 1 <
 end YoungTableau
 
 namespace StandardYoungTableau
+
+/-- Transporting a standard tableau across a shape equality preserves label contents. -/
+@[simp]
+theorem labelContent_cast {μ ν : YoungDiagram} (h : μ = ν)
+    (T : StandardYoungTableau μ) (i : Fin μ.card) :
+    YoungTableau.labelContent (h ▸ T).toTableau (Fin.cast (congrArg YoungDiagram.card h) i) =
+      YoungTableau.labelContent T.toTableau i := by
+  subst ν
+  rfl
 
 variable {μ : YoungDiagram} (T : StandardYoungTableau μ)
 
@@ -249,13 +259,17 @@ def swap (k : ℕ) (hk : k + 1 < μ.card) (h : |YoungTableau.axialDistance T.toT
   toTableau := YoungTableau.relabel (Equiv.swap ⟨k, by omega⟩ ⟨k + 1, hk⟩) T.toTableau
   row_strict' {i j₁ j₂} hj hcell := by
     simp only [YoungTableau.relabel_apply, toTableau_apply]
-    refine Fin.swap_apply_lt_swap_apply rfl (T.row_strict hj hcell) fun ⟨ha, hb⟩ => h ?_
+    refine Equiv.swap_apply_lt_swap_apply
+      (Fin.covBy_of_val_add_one_eq rfl)
+      (T.row_strict hj hcell) fun ⟨ha, hb⟩ => h ?_
     obtain rfl := T.eq_add_one_of_row hj hcell (by rw [ha, hb])
     rw [YoungTableau.axialDistance_eq_of_apply_eq T.toTableau ha hb]
     simp
   col_strict' {i₁ i₂ j} hi hcell := by
     simp only [YoungTableau.relabel_apply, toTableau_apply]
-    refine Fin.swap_apply_lt_swap_apply rfl (T.col_strict hi hcell) fun ⟨ha, hb⟩ => h ?_
+    refine Equiv.swap_apply_lt_swap_apply
+      (Fin.covBy_of_val_add_one_eq rfl)
+      (T.col_strict hi hcell) fun ⟨ha, hb⟩ => h ?_
     obtain rfl := T.eq_add_one_of_col hi hcell (by rw [ha, hb])
     rw [YoungTableau.axialDistance_eq_of_apply_eq T.toTableau ha hb]
     simp
@@ -316,6 +330,18 @@ theorem swap_ne_self (k : ℕ) (hk : k + 1 < μ.card) (h) : T.swap k hk h ≠ T 
 theorem swap_swap (k : ℕ) (hk : k + 1 < μ.card) (h h') : (T.swap k hk h).swap k hk h' = T :=
   toTableau_injective (by simp)
 
+/-- Transposing commutes with exchanging the labels `k` and `k + 1`; transposition negates the
+axial distance, so the exchange is allowed on both sides. -/
+theorem transpose_swap (k : ℕ) (hk : k + 1 < μ.card) (h) (hk' : k + 1 < μ.transpose.card) (h') :
+    (T.swap k hk h).transpose = T.transpose.swap k hk' h' := by
+  refine toTableau_injective ?_
+  rw [transpose_toTableau, toTableau_swap, toTableau_swap, transpose_toTableau,
+    YoungTableau.transpose_relabel]
+  congr 1
+  ext x
+  simp only [Equiv.permCongr_apply, finCongr_apply, finCongr_symm, Equiv.swap_apply_def]
+  split_ifs <;> simp_all [Fin.ext_iff]
+
 /-! ### Restoring a deleted corner -/
 
 variable {c : ℕ × ℕ}
@@ -334,6 +360,16 @@ theorem labelContent_extend (hc : YoungDiagram.IsCorner μ c)
     Fin.ext (by rw [extend_apply_val_of_ne hc T _ hne]; rfl)
   rw [hd, ← toTableau_apply, ← toTableau_apply, YoungTableau.labelContent_apply,
     YoungTableau.labelContent_apply]
+
+/-- The largest label in a tableau obtained by restoring a corner has that corner's content. -/
+@[simp]
+theorem labelContent_extend_last
+    (hc : YoungDiagram.IsCorner μ c) (T : StandardYoungTableau (μ.erase c))
+    (i : Fin μ.card) (hi : i.val + 1 = μ.card) :
+    YoungTableau.labelContent (extend hc T).toTableau i = YoungDiagram.cellContent c := by
+  have he : i = (extend hc T) ⟨c, hc.mem⟩ :=
+    Fin.ext (by have := extend_apply_self hc T; omega)
+  rw [he, ← toTableau_apply, YoungTableau.labelContent_apply]
 
 /-- Restoring a deleted corner keeps the axial distances of the labels of the smaller tableau. -/
 @[simp]

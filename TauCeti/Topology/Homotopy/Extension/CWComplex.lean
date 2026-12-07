@@ -109,7 +109,7 @@ theorem hasHomotopyExtensionProperty_skeletonLT_succ (n : ℕ) :
           (by exact_mod_cast n.le_succ) p.2.property⟩, p.2.property⟩),
       by fun_prop⟩) K hKs
   refine ⟨F, fun x ↦ ?_, fun t a ↦ hFG t a.val a.property⟩
-  obtain hx | ⟨j, y, hy, hxy⟩ := mem_skeletonLT_or_exists_map x.property
+  obtain hx | ⟨j, y, hy, hxy⟩ := mem_skeletonLT_succ_iff.1 x.property
   · rw [hFG 0 x hx]
     exact hG ⟨x, hx⟩
   · obtain rfl : x = ⟨map n j y, map_mem_skeletonLT_succ j hy.le⟩ := Subtype.ext hxy.symm

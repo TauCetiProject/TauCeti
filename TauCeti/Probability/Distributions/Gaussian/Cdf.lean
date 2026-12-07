@@ -9,6 +9,8 @@ public import TauCeti.Analysis.SpecialFunctions.Erf.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.CDF
 public import TauCeti.Probability.Distributions.Gaussian.Basic
+import Mathlib.Analysis.Convex.Deriv
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Erf.Inequalities
 import TauCeti.Analysis.SpecialFunctions.Erf.Series
 import TauCeti.Analysis.Real.Sqrt
@@ -41,6 +43,8 @@ over `Set.Iic x` is then the limit of those interval integrals, using
 * `TauCeti.Probability.cdf_gaussianReal_zero` — the cdf at the singular boundary `v = 0`.
 * `TauCeti.Probability.cdf_gaussianReal_zero_one_neg` — the symmetry `Φ (-x) = 1 - Φ x` of the
   standard Gaussian cdf.
+* `TauCeti.Probability.one_sub_cdf_div_gaussianPDFReal_eq_cdf_neg_div` — reflection of the
+  upper-tail ratio as `Φ(-x) / φ(-x)`.
 * `TauCeti.Probability.gaussianReal_preimage_Ioo_pos`,
   `TauCeti.Probability.measureReal_gaussianReal_preimage_Iic_lt`,
   `TauCeti.Probability.measureReal_gaussianReal_pos` — for a nonzero variance every
@@ -76,9 +80,20 @@ over `Set.Iic x` is then the limit of those interval integrals, using
 * `TauCeti.Probability.one_sub_cdf_gaussianReal_lt_gaussianPDFReal_div` — Mills' ratio bound
   `1 − Φ(r) < φ(r)/r` for `r > 0`, where `Φ = cdf (gaussianReal 0 1)` and
   `φ = gaussianPDFReal 0 1`.
+* `TauCeti.Probability.mul_gaussianPDFReal_le_one_add_sq_mul_one_sub_cdf` — the lower Mills
+  ratio bound `r φ(r) ≤ (1 + r²)(1 − Φ(r))`.
 * `TauCeti.Probability.one_sub_cdf_gaussianReal_le_exp_div_two` and
   `TauCeti.Probability.one_sub_cdf_gaussianReal_lt_exp_div_two` — the bound
   `1 − Φ(r) ≤ e^{−r²/2}/2` for `r ≥ 0`, strict for `r > 0`; at `r = 0` both sides are `1/2`.
+* `TauCeti.Probability.one_sub_cdf_abs_div_gaussianPDFReal_le` and
+  `TauCeti.Probability.abs_mul_one_sub_cdf_abs_div_gaussianPDFReal_le` — the Gaussian tail ratio
+  satisfies `(1 − Φ(|w|))/φ(w) ≤ √(π/2)` and `|w| (1 − Φ(|w|))/φ(w) ≤ 1`.
+* `TauCeti.Probability.hasDerivAt_cdf_div_gaussianPDFReal`,
+  `TauCeti.Probability.one_add_mul_cdf_div_gaussianPDFReal_nonneg` and
+  `TauCeti.Probability.monotone_cdf_div_gaussianPDFReal` — the ratio `Φ/φ` has derivative
+  `1 + w Φ(w)/φ(w) ≥ 0`, so it is monotone.
+* `TauCeti.Probability.cdf_gaussianReal_mul_one_sub_cdf_le_exp_div_four` — the bound
+  `Φ(z) (1 − Φ(z)) ≤ e^{−z²/2}/4`, with equality at `z = 0`.
 * `TauCeti.Probability.mul_sum_range_two_mul_le_cdf_gaussianReal_sub_half` and
   `TauCeti.Probability.cdf_gaussianReal_sub_half_le_mul_sum_range_two_mul_add_one` — for
   `0 ≤ r` with `r² ≤ 6`, the partial sums of the alternating series
@@ -222,6 +237,12 @@ theorem cdf_gaussianReal_zero_one_neg (x : ℝ) :
     cdf (gaussianReal 0 1) (-x) = 1 - cdf (gaussianReal 0 1) x := by
   rw [cdf_gaussianReal_zero_one, cdf_gaussianReal_zero_one, neg_div, Real.erf_neg]
   ring
+
+/-- The standard Gaussian upper-tail ratio is the reflection of the cdf-to-density ratio. -/
+theorem one_sub_cdf_div_gaussianPDFReal_eq_cdf_neg_div (x : ℝ) :
+    (1 - cdf (gaussianReal 0 1) x) / gaussianPDFReal 0 1 x =
+      cdf (gaussianReal 0 1) (-x) / gaussianPDFReal 0 1 (-x) := by
+  rw [cdf_gaussianReal_zero_one_neg, gaussianPDFReal_zero_neg]
 
 /-- A Gaussian law with nonzero variance has its mean as median: its cumulative distribution
 function takes the value `1 / 2` at the mean. -/
@@ -458,6 +479,34 @@ theorem one_sub_cdf_gaussianReal_lt_gaussianPDFReal_div {r : ℝ} (hr : 0 < r) :
         field_simp
         linear_combination h2
 
+/-- **The lower Mills ratio bound** for the standard Gaussian law: `r φ(r) ≤ (1 + r²)(1 − Φ(r))`
+for every `r`, that is, `1 − Φ(r) ≥ r φ(r) / (1 + r²)`. For `r > 0` this is the first two
+inequalities of DLMF 7.8.5 at `r/√2`; for `r ≤ 0` the left side is nonpositive. -/
+theorem mul_gaussianPDFReal_le_one_add_sq_mul_one_sub_cdf (r : ℝ) :
+    r * gaussianPDFReal 0 1 r ≤ (1 + r ^ 2) * (1 - cdf (gaussianReal 0 1) r) := by
+  rcases le_or_gt r 0 with hr | hr
+  · exact (mul_nonpos_of_nonpos_of_nonneg hr (gaussianPDFReal_nonneg 0 1 r)).trans
+      (mul_nonneg (by positivity) (sub_nonneg.2 (cdf_le_one _ _)))
+  -- DLMF 7.8.5 at `x = r/√2` gives `x²/(2x² + 1) ≤ x (√π/2) e^{x²} erfc x`.
+  have hx : 0 < r / √2 := by positivity
+  have h := (Real.mul_millsRatio_bounds hx.le).1.trans (Real.mul_millsRatio_bounds hx.le).2.1
+  have hsq : (r / √2) ^ 2 = r ^ 2 / 2 := by rw [div_pow, Real.sq_sqrt zero_le_two]
+  rw [div_le_iff₀ (by positivity), hsq] at h
+  have hx2 : 2 * (r / √2) = r * √2 := by rw [mul_div_left_comm, Real.div_sqrt]
+  have he : Real.exp (r ^ 2 / 2) * Real.exp (-r ^ 2 / 2) = 1 := by
+    rw [← Real.exp_add, neg_div, add_neg_cancel, Real.exp_zero]
+  -- Multiplying by `4 e^{-r²/2} > 0` and cancelling `r > 0` clears the exponentials.
+  have hA : 2 * r * Real.exp (-r ^ 2 / 2) ≤ √2 * √π * Real.erfc (r / √2) * (1 + r ^ 2) := by
+    refine le_of_mul_le_mul_left ?_ hr
+    linear_combination (4 * Real.exp (-r ^ 2 / 2)) * h +
+      (r * √2 * √π * Real.erfc (r / √2) * (1 + r ^ 2)) * he +
+      (√π * Real.erfc (r / √2) * (1 + r ^ 2) * Real.exp (r ^ 2 / 2) * Real.exp (-r ^ 2 / 2)) * hx2
+  -- Dividing `hA` by `2 √2 √π > 0` gives the claim.
+  rw [one_sub_cdf_gaussianReal_eq_erfc]
+  simp only [gaussianPDFReal_def, NNReal.coe_one, mul_one, sub_zero]
+  rw [Real.sqrt_mul zero_le_two, mul_left_comm r, inv_mul_le_iff₀ (by positivity)]
+  linarith
+
 /-- The standard Gaussian upper tail is at most half the Gaussian factor: for `r ≥ 0`,
 `1 − Φ(r) ≤ e^{−r²/2}/2`, with equality at `r = 0`. This is `TauCeti.Real.erfc_le_exp_neg_sq` at
 `r/√2`. -/
@@ -475,6 +524,166 @@ theorem one_sub_cdf_gaussianReal_lt_exp_div_two {r : ℝ} (hr : 0 < r) :
   rw [Real.div_sqrt_sq zero_le_two, ← neg_div] at h
   rw [one_sub_cdf_gaussianReal_eq_erfc]
   gcongr
+
+/-- **Mills' ratio bound at the mode.** The standard Gaussian tail ratio satisfies
+`(1 - Φ(|w|)) / φ(w) ≤ √(π/2)`, with equality at `w = 0`. -/
+theorem one_sub_cdf_abs_div_gaussianPDFReal_le (w : ℝ) :
+    (1 - cdf (gaussianReal 0 1) |w|) / gaussianPDFReal 0 1 w ≤ √(π / 2) := by
+  have h := one_sub_cdf_gaussianReal_le_exp_div_two (abs_nonneg w)
+  rw [sq_abs, neg_div] at h
+  rw [div_le_iff₀ (gaussianPDFReal_pos 0 1 w one_ne_zero), gaussianPDFReal_zero_one]
+  -- `√(π/2) / √(2π) = 1/2`.
+  have hc : √(π / 2) * (√(2 * π))⁻¹ = 1 / 2 := by
+    have hsq : π / 2 * (2 * π)⁻¹ = (1 / 2) ^ 2 := by field_simp
+    rw [← Real.sqrt_inv, ← Real.sqrt_mul (by positivity), hsq]
+    exact Real.sqrt_sq (by norm_num)
+  calc 1 - cdf (gaussianReal 0 1) |w| ≤ exp (-(w ^ 2 / 2)) / 2 := h
+    _ = √(π / 2) * ((√(2 * π))⁻¹ * exp (-(w ^ 2 / 2))) := by rw [← mul_assoc, hc]; ring
+
+/-- **Mills' inequality.** The standard Gaussian tail ratio satisfies
+`|w| (1 - Φ(|w|)) / φ(w) ≤ 1`. -/
+theorem abs_mul_one_sub_cdf_abs_div_gaussianPDFReal_le (w : ℝ) :
+    |w| * ((1 - cdf (gaussianReal 0 1) |w|) / gaussianPDFReal 0 1 w) ≤ 1 := by
+  rcases eq_or_ne w 0 with rfl | hw
+  · simp
+  have h := one_sub_cdf_gaussianReal_lt_gaussianPDFReal_div (abs_pos.2 hw)
+  have hφ : gaussianPDFReal 0 1 |w| = gaussianPDFReal 0 1 w := by
+    rcases abs_choice w with h' | h' <;> simp [h', gaussianPDFReal_zero_neg]
+  rw [hφ, lt_div_iff₀ (abs_pos.2 hw)] at h
+  rw [mul_div_assoc', div_le_one (gaussianPDFReal_pos 0 1 w one_ne_zero)]
+  linarith
+
+/-- The ratio `Φ/φ` of the standard Gaussian cdf and density has derivative `1 + w Φ(w)/φ(w)`. -/
+theorem hasDerivAt_cdf_div_gaussianPDFReal (w : ℝ) :
+    HasDerivAt (fun x => cdf (gaussianReal 0 1) x / gaussianPDFReal 0 1 x)
+      (1 + w * (cdf (gaussianReal 0 1) w / gaussianPDFReal 0 1 w)) w := by
+  have hφ := gaussianPDFReal_pos 0 1 w one_ne_zero
+  convert (hasDerivAt_cdf_gaussianReal 0 one_ne_zero w).div
+    (hasDerivAt_gaussianPDFReal 0 1 w) hφ.ne' using 1
+  rw [sub_zero, NNReal.coe_one, div_one]
+  field_simp
+  ring
+
+/-- **Mills' inequality on the left half-line.** For every `w`, `0 ≤ 1 + w Φ(w)/φ(w)`; for
+`w < 0` this is `|w| Φ(w) ≤ φ(w)`. -/
+theorem one_add_mul_cdf_div_gaussianPDFReal_nonneg (w : ℝ) :
+    0 ≤ 1 + w * (cdf (gaussianReal 0 1) w / gaussianPDFReal 0 1 w) := by
+  rcases le_total 0 w with hw | hw
+  · exact add_nonneg zero_le_one (mul_nonneg hw
+      (div_nonneg (cdf_nonneg _ _) (gaussianPDFReal_nonneg 0 1 w)))
+  · have h := abs_mul_one_sub_cdf_abs_div_gaussianPDFReal_le w
+    rw [abs_of_nonpos hw, ← gaussianPDFReal_zero_neg 1 w,
+      one_sub_cdf_div_gaussianPDFReal_eq_cdf_neg_div, neg_neg] at h
+    linarith
+
+/-- The ratio `Φ/φ` of the standard Gaussian cdf and density is monotone. -/
+theorem monotone_cdf_div_gaussianPDFReal :
+    Monotone fun w => cdf (gaussianReal 0 1) w / gaussianPDFReal 0 1 w :=
+  monotone_of_hasDerivAt_nonneg hasDerivAt_cdf_div_gaussianPDFReal
+    one_add_mul_cdf_div_gaussianPDFReal_nonneg
+
+/-- `2Φ(t) - 1 - √(2π) t / 4` has derivative `2φ(t) - √(2π)/4`. -/
+private theorem hasDerivAt_two_mul_cdf_sub_one_sub_mul (t : ℝ) :
+    HasDerivAt (fun t => 2 * cdf (gaussianReal 0 1) t - 1 - √(2 * π) / 4 * t)
+      (2 * gaussianPDFReal 0 1 t - √(2 * π) / 4) t :=
+  ((((hasDerivAt_cdf_gaussianReal 0 one_ne_zero t).const_mul 2).sub_const 1).sub
+    ((hasDerivAt_id t).const_mul _)).congr_deriv (by rw [mul_one])
+
+/-- The function `2Φ(t) - 1 - √(2π) t / 4` is concave on `[0, ∞)` and vanishes at `0`, so if it is
+nonnegative at `t ≥ 0`, it is nonnegative on `[0, t]`. -/
+private theorem two_mul_cdf_sub_one_sub_mul_nonneg_of_le {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t)
+    (ht : 0 ≤ 2 * cdf (gaussianReal 0 1) t - 1 - √(2 * π) / 4 * t) :
+    0 ≤ 2 * cdf (gaussianReal 0 1) s - 1 - √(2 * π) / 4 * s := by
+  set E : ℝ → ℝ := fun t => 2 * cdf (gaussianReal 0 1) t - 1 - √(2 * π) / 4 * t with hE_def
+  have hE := hasDerivAt_two_mul_cdf_sub_one_sub_mul
+  have hEc : ConcaveOn ℝ (Ici 0) E := by
+    refine AntitoneOn.concaveOn_of_deriv (convex_Ici 0)
+      (fun t _ => (hE t).continuousAt.continuousWithinAt)
+      (fun t _ => (hE t).differentiableAt.differentiableWithinAt) ?_
+    rw [interior_Ici]
+    intro a ha b _ hab
+    rw [(hE a).deriv, (hE b).deriv]
+    -- `φ` decreases on `[0, ∞)`.
+    have : gaussianPDFReal 0 1 b ≤ gaussianPDFReal 0 1 a := by
+      simp only [gaussianPDFReal_zero_one]
+      gcongr
+      exact ha.le
+    linarith
+  have hE0 : E 0 = 0 := by simp [hE_def]
+  have h := hEc.ge_on_segment (x := 0) (y := t) (z := s) (mem_Ici.2 le_rfl)
+    (mem_Ici.2 (hs.trans hst)) (by rw [segment_eq_Icc (hs.trans hst)]; exact ⟨hs, hst⟩)
+  rw [hE0] at h
+  exact (le_min le_rfl ht).trans h
+
+/-- `e^{-t²/2}/4 - Φ(t) (1 - Φ(t))` has derivative `φ(t) (2Φ(t) - 1 - √(2π) t / 4)`. -/
+private theorem hasDerivAt_exp_div_four_sub_cdf_mul_one_sub_cdf (t : ℝ) :
+    HasDerivAt
+      (fun t => exp (-(t ^ 2 / 2)) / 4 - cdf (gaussianReal 0 1) t * (1 - cdf (gaussianReal 0 1) t))
+      (gaussianPDFReal 0 1 t * (2 * cdf (gaussianReal 0 1) t - 1 - √(2 * π) / 4 * t)) t := by
+  have hΦ := hasDerivAt_cdf_gaussianReal 0 one_ne_zero t
+  convert ((hasDerivAt_exp_neg_sq_div_two t).div_const 4).sub (hΦ.mul (hΦ.const_sub 1)) using 1
+  rw [exp_neg_sq_div_two_eq_mul_gaussianPDFReal]
+  ring
+
+/-- `e^{-t²/2}/4 - Φ(t) (1 - Φ(t))` tends to `0` at `∞`. -/
+private theorem tendsto_exp_div_four_sub_cdf_mul_one_sub_cdf :
+    Tendsto
+      (fun t => exp (-(t ^ 2 / 2)) / 4 - cdf (gaussianReal 0 1) t * (1 - cdf (gaussianReal 0 1) t))
+      atTop (𝓝 0) := by
+  have h1 : Tendsto (fun t : ℝ => exp (-(t ^ 2 / 2)) / 4) atTop (𝓝 0) := by
+    have : Tendsto (fun t : ℝ => -(t ^ 2 / 2)) atTop atBot :=
+      tendsto_neg_atTop_atBot.comp ((tendsto_pow_atTop two_ne_zero).atTop_div_const two_pos)
+    simpa using (tendsto_exp_atBot.comp this).div_const 4
+  have h2 : Tendsto (fun t => cdf (gaussianReal 0 1) t * (1 - cdf (gaussianReal 0 1) t)) atTop
+      (𝓝 0) := by
+    simpa using (tendsto_cdf_atTop (gaussianReal 0 1)).mul
+      ((tendsto_cdf_atTop (gaussianReal 0 1)).const_sub 1)
+  simpa using h1.sub h2
+
+/-- For the standard Gaussian law, `Φ(z) (1 - Φ(z)) ≤ e^{-z²/2}/4`, with equality at `z = 0`;
+equivalently `(2Φ(z) - 1)² ≥ 1 - e^{-z²/2}`. -/
+theorem cdf_gaussianReal_mul_one_sub_cdf_le_exp_div_four (z : ℝ) :
+    cdf (gaussianReal 0 1) z * (1 - cdf (gaussianReal 0 1) z) ≤ exp (-z ^ 2 / 2) / 4 := by
+  wlog hz : 0 ≤ z generalizing z
+  · have h := this (-z) (by linarith)
+    rw [cdf_gaussianReal_zero_one_neg, neg_sq] at h
+    convert h using 1
+    ring
+  -- `D = e^{-t²/2}/4 - Φ(1 - Φ)` vanishes at `0` and at `∞` and has derivative `φ E` with
+  -- `E t = 2Φ(t) - 1 - √(2π) t / 4`. As `E` is concave on `[0, ∞)` with `E 0 = 0`, `D` increases
+  -- while `E ≥ 0` and then decreases to `0`.
+  set D : ℝ → ℝ := fun t =>
+    exp (-(t ^ 2 / 2)) / 4 - cdf (gaussianReal 0 1) t * (1 - cdf (gaussianReal 0 1) t) with hD_def
+  have hD := hasDerivAt_exp_div_four_sub_cdf_mul_one_sub_cdf
+  have hDz : 0 ≤ D z := by
+    by_cases hEz : 0 ≤ 2 * cdf (gaussianReal 0 1) z - 1 - √(2 * π) / 4 * z
+    · have hmon : MonotoneOn D (Icc 0 z) :=
+        monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 z)
+          (fun t _ => (hD t).continuousAt.continuousWithinAt)
+          (fun t _ => (hD t).hasDerivWithinAt)
+          (fun t ht => by
+            rw [interior_Icc] at ht
+            exact mul_nonneg (gaussianPDFReal_nonneg 0 1 t)
+              (two_mul_cdf_sub_one_sub_mul_nonneg_of_le ht.1.le ht.2.le hEz))
+      have h := hmon ⟨le_rfl, hz⟩ ⟨hz, le_rfl⟩ hz
+      have hD0 : D 0 = 0 := by
+        simp only [hD_def, cdf_gaussianReal_self 0 one_ne_zero]
+        norm_num
+      rwa [hD0] at h
+    · have hanti : AntitoneOn D (Ici z) :=
+        antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici z)
+          (fun t _ => (hD t).continuousAt.continuousWithinAt)
+          (fun t _ => (hD t).hasDerivWithinAt)
+          (fun t ht => by
+            rw [interior_Ici] at ht
+            refine mul_nonpos_of_nonneg_of_nonpos (gaussianPDFReal_nonneg 0 1 t) ?_
+            by_contra! hEt
+            exact hEz (two_mul_cdf_sub_one_sub_mul_nonneg_of_le hz (le_of_lt ht) hEt.le))
+      exact le_of_tendsto tendsto_exp_div_four_sub_cdf_mul_one_sub_cdf
+        ((eventually_ge_atTop z).mono fun t ht => hanti (mem_Ici.2 le_rfl) ht ht)
+  simp only [hD_def] at hDz
+  rw [neg_div]
+  linarith
 
 /-- For `0 ≤ r` with `r² ≤ 6`, partial sums with an even number of terms of the alternating series
 `Φ(r) − 1/2 = (r / √(2π)) ∑ₙ (-1)ⁿ (r²/2)ⁿ / (n! (2n + 1))` are lower bounds. This is
