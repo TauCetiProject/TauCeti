@@ -7,8 +7,10 @@ module
 
 public import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
+public import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
+import TauCeti.MeasureTheory.Measure.Atom
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
@@ -63,13 +65,7 @@ private theorem HasRNP.hasRNPWith_of_nullSingletonClass {T : Type*} [MeasurableS
     (h : HasRNP X) : HasRNPWith X ν := by
   have hI := hasRNP_iff_volume_unitInterval.1 h
   rcases eq_zero_or_neZero ν with rfl | hν
-  · -- The constant map into `I` pushes the zero measure forward to the restriction of Lebesgue
-    -- measure to `∅`.
-    have h₀ : HasRNPWith X (0 : Measure I) := by
-      simpa using hI.restrict MeasurableSet.empty
-    exact h₀.of_measurePreserving_of_ae_eq_preimage (F := fun _ => (0 : I))
-      ⟨measurable_const, by simp⟩
-      fun _ _ => ⟨∅, .empty, by rw [ae_zero]; exact Filter.eventually_bot⟩
+  · exact hasRNPWith_zero
   -- Normalize `ν` to a probability measure, which is isomorphic to the unit interval.
   have hc₀ : (ν univ)⁻¹ ≠ 0 := ENNReal.inv_ne_zero.2 (measure_ne_top ν univ)
   obtain ⟨φ, ψ, hφ, hψ, hψφ, -⟩ := Measure.exists_mpModNull_equiv_unitInterval ((ν univ)⁻¹ • ν)

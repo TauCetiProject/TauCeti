@@ -347,6 +347,16 @@ theorem verticalCellEquiv_apply {a b : B} (l r : a ⟶ b)
     verticalCellEquiv l r α =
       (λ_ r).inv ≫ cellEquiv (𝟙 a) (𝟙 b) l r α ≫ (ρ_ l).hom := (rfl)
 
+/-- Vertical pasting is horizontal composition of the reversed 2-cells. -/
+@[simp]
+theorem verticalCellEquiv_vComp {a b c : B} {f f' : a ⟶ b} {g g' : b ⟶ c}
+    (α : (quintet B).Cell (𝟙 a) (𝟙 b) f f')
+    (β : (quintet B).Cell (𝟙 b) (𝟙 c) g g') :
+    verticalCellEquiv (f ≫ g) (f' ≫ g') ((quintet B).vComp α β) =
+      verticalCellEquiv f f' α ▷ g' ≫ f ◁ verticalCellEquiv g g' β := by
+  simp only [verticalCellEquiv_apply, cellEquiv_vComp]
+  bicategory
+
 theorem cellEquiv_verticalCellEquiv_symm {a b : B} (l r : a ⟶ b) (α : r ⟶ l) :
     cellEquiv (𝟙 a) (𝟙 b) l r ((verticalCellEquiv l r).symm α) =
       (λ_ r).hom ≫ α ≫ (ρ_ l).inv := (rfl)

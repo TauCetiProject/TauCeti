@@ -58,9 +58,11 @@ with value `c` the pushforward of `T` is the multiple `T χ` of the point mass a
 (`Distribution.waveFrontSet_cutoffPushforwardCLM_const`). When the differential of `Φ` is
 surjective, its transpose is injective and these covectors do not occur.
 
-For a linear map `A` and a fixed set `Γ`, the pushforwards of all distributions with wave front
-set in `Γ` therefore have wave front set in one fixed set `TauCeti.pushforwardCone (supp χ) A Γ`,
-which depends on `Γ` and `supp χ` but not on the distribution.
+For a fixed set `Γ`, the pushforwards along `Φ` of all distributions with wave front set in `Γ`
+therefore have wave front set in one fixed set `TauCeti.covectorPushforward (supp χ) Φ Γ`, which
+depends on `Γ` and `supp χ` but not on the distribution; for a linear map `A` it is
+`TauCeti.pushforwardCone (supp χ) A Γ`. Since `supp χ` is compact, this set is closed away from
+the zero covectors when `Γ` is (`TauCeti.isOpen_diff_covectorPushforward`).
 
 ## Main results
 
@@ -89,6 +91,14 @@ which depends on `Γ` and `supp χ` but not on the distribution.
 * `Distribution.waveFrontSet_cutoffPushforwardCLM_subset_pushforwardCone`: the pushforward of a
   distribution with wave front set in `Γ` along a linear map has wave front set in the fixed set
   `pushforwardCone (supp χ) A Γ`, independent of the distribution.
+* `TauCeti.covectorPushforward K Φ Γ`: the set of covectors `(Φ x, η)`, `x ∈ K`, with
+  `(x, DΦ(x)ᵀ η) ∈ Γ`, or `η ≠ 0` and `DΦ(x)ᵀ η = 0`; along a linear map it is `pushforwardCone`.
+* `TauCeti.isOpen_diff_covectorPushforward`, `TauCeti.isOpen_diff_pushforwardCone`: for compact
+  `K` inside `Ω` and `Γ` closed in `Ω × (E \ {0})`, these sets are closed away from the zero
+  covectors.
+* `Distribution.waveFrontSet_cutoffPushforwardCLM_subset_covectorPushforward`: the pushforward of
+  a distribution with wave front set in `Γ` along a smooth map `Φ` has wave front set in the fixed
+  set `covectorPushforward (supp χ) Φ Γ`, independent of the distribution.
 
 ## References
 
@@ -674,6 +684,127 @@ theorem eq_zero_of_adjoint_apply_eq_zero_of_notMem_pushforwardCone {K : Set E} {
     (h0 : (A†) η = 0) : η = 0 :=
   by_contra fun hη ↦ h ⟨x, hx, rfl, .inr ⟨hη, h0⟩⟩
 
+/-! ### A fixed target set for pushforwards along smooth maps -/
+
+/-- The pushforward of a set `Γ` of covectors along a map `Φ` over a set `K`: the covectors
+`(Φ x, η)` with `x ∈ K` such that `(x, DΦ(x)ᵀ η) ∈ Γ`, or `η ≠ 0` and `DΦ(x)ᵀ η = 0`. For
+`K = supp χ` it contains the wave front set of the pushforward `Φ_* (χ T)` of every distribution
+`T` with wave front set in `Γ`
+(`Distribution.waveFrontSet_cutoffPushforwardCLM_subset_covectorPushforward`). When `Γ` contains
+no zero covectors, it consists of the nonzero covectors `(Φ x, η)`, `x ∈ K`, with
+`(x, DΦ(x)ᵀ η) ∈ Γ ∪ (K × {0})`. For a linear map it is `pushforwardCone`
+(`TauCeti.covectorPushforward_coe`). -/
+def covectorPushforward (K : Set E) (Φ : E → E') (Γ : Set (E × E)) : Set (E' × E') :=
+  {p | ∃ x ∈ K, Φ x = p.1 ∧
+    ((x, ((fderiv ℝ Φ x)†) p.2) ∈ Γ ∨ (p.2 ≠ 0 ∧ ((fderiv ℝ Φ x)†) p.2 = 0))}
+
+@[simp]
+theorem mem_covectorPushforward {K : Set E} {Φ : E → E'} {Γ : Set (E × E)} {p : E' × E'} :
+    p ∈ covectorPushforward K Φ Γ ↔ ∃ x ∈ K, Φ x = p.1 ∧
+      ((x, ((fderiv ℝ Φ x)†) p.2) ∈ Γ ∨ (p.2 ≠ 0 ∧ ((fderiv ℝ Φ x)†) p.2 = 0)) :=
+  Iff.rfl
+
+/-- `covectorPushforward K Φ Γ` is monotone in `K` and in `Γ`. -/
+theorem covectorPushforward_mono {K K' : Set E} {Φ : E → E'} {Γ Γ' : Set (E × E)} (hK : K ⊆ K')
+    (hΓ : Γ ⊆ Γ') : covectorPushforward K Φ Γ ⊆ covectorPushforward K' Φ Γ' :=
+  fun _ ⟨x, hx, hxp, h⟩ ↦ ⟨x, hK hx, hxp, h.imp_left fun h ↦ hΓ h⟩
+
+/-- Along a linear map `A`, whose derivative is `A` itself, the pushforward of covectors is
+`pushforwardCone`. -/
+@[simp]
+theorem covectorPushforward_coe (K : Set E) (A : E →L[ℝ] E') (Γ : Set (E × E)) :
+    covectorPushforward K A Γ = pushforwardCone K A Γ := by
+  ext p
+  simp [A.fderiv]
+
+/-- The pushforward of a cone is a cone. -/
+theorem smul_mem_covectorPushforward {K : Set E} {Φ : E → E'} {Γ : Set (E × E)}
+    (hcone : ∀ p ∈ Γ, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ) {p : E' × E'}
+    (hp : p ∈ covectorPushforward K Φ Γ) {t : ℝ} (ht : 0 < t) :
+    (p.1, t • p.2) ∈ covectorPushforward K Φ Γ := by
+  obtain ⟨x, hx, hxp, h⟩ := hp
+  refine ⟨x, hx, hxp, h.imp (fun h ↦ ?_) fun h ↦ ⟨smul_ne_zero ht.ne' h.1, ?_⟩⟩
+  · rw [map_smul]
+    exact hcone _ h t ht
+  · rw [map_smul, h.2, smul_zero]
+
+/-- If `Γ` contains no zero covector, neither does `covectorPushforward K Φ Γ`. -/
+theorem ne_zero_of_mem_covectorPushforward {K : Set E} {Φ : E → E'} {Γ : Set (E × E)}
+    (hΓ0 : ∀ p ∈ Γ, p.2 ≠ 0) {p : E' × E'} (hp : p ∈ covectorPushforward K Φ Γ) : p.2 ≠ 0 := by
+  obtain ⟨x, -, -, h | h⟩ := hp
+  · intro hp0
+    exact hΓ0 _ h (by simp [hp0])
+  · exact h.1
+
+/-- **The pushforward of a closed cone is closed.** Let `K ⊆ Ω` be compact, and let `Φ` and its
+derivative be continuous on `K`. If `Γ` is closed in `Ω × (E \ {0})`, then
+`covectorPushforward K Φ Γ` is closed in `U × (E' \ {0})` for every open `U`. -/
+theorem isOpen_diff_covectorPushforward {Ω K : Set E} (hK : IsCompact K) (hKΩ : K ⊆ Ω)
+    {Φ : E → E'} (hΦ : ContinuousOn Φ K) (hDΦ : ContinuousOn (fderiv ℝ Φ) K) {Γ : Set (E × E)}
+    (hΓ : IsOpen ((Ω ×ˢ {0}ᶜ) \ Γ)) {U : Set E'} (hU : IsOpen U) :
+    IsOpen ((U ×ˢ {0}ᶜ) \ covectorPushforward K Φ Γ) := by
+  -- The covectors of `Γ` over `K`, together with the zero covectors over `K`, form a closed set:
+  -- a limit of covectors of `Γ` over `K` is either zero or, since `Γ` is closed in
+  -- `Ω × (E \ {0})`, again in `Γ`.
+  set Γ' : Set (E × E) := (Γ ∩ K ×ˢ univ) ∪ K ×ˢ {0}
+  have hΓ' : IsClosed Γ' := by
+    refine isClosed_of_closure_subset fun q hq ↦ ?_
+    rw [closure_union, (hK.isClosed.prod isClosed_singleton).closure_eq] at hq
+    refine hq.elim (fun hq ↦ ?_) Or.inr
+    have hqK : q.1 ∈ K := ((closure_mono inter_subset_right).trans
+      (hK.isClosed.prod isClosed_univ).closure_subset hq).1
+    by_cases hq0 : q.2 = 0
+    · exact Or.inr ⟨hqK, hq0⟩
+    refine Or.inl ⟨by_contra fun hqΓ ↦ ?_, hqK, mem_univ _⟩
+    obtain ⟨r, hr, hrΓ⟩ := mem_closure_iff.1 hq _ hΓ ⟨⟨hKΩ hqK, hq0⟩, hqΓ⟩
+    exact hr.2 hrΓ.1
+  -- Away from the zero covectors, the pushforward is the projection of a closed subset of
+  -- `K × (E' × E')`, which is closed since `K` is compact.
+  set D : Set (E' × E') := {p | ∃ x ∈ K, Φ x = p.1 ∧ (x, ((fderiv ℝ Φ x)†) p.2) ∈ Γ'}
+  have hD : IsClosed D := by
+    have := isCompact_iff_compactSpace.1 hK
+    have hΦK : Continuous (K.domRestrict Φ) := continuousOn_iff_continuous_domRestrict.1 hΦ
+    have hDΦK : Continuous fun x : K ↦ (fderiv ℝ Φ x)† :=
+      ContinuousLinearMap.adjoint.continuous.comp (continuousOn_iff_continuous_domRestrict.1 hDΦ)
+    have hS : IsClosed {q : K × (E' × E') |
+        Φ q.1 = q.2.1 ∧ ((q.1 : E), ((fderiv ℝ Φ q.1)†) q.2.2) ∈ Γ'} :=
+      (isClosed_eq (hΦK.comp continuous_fst) (continuous_fst.comp continuous_snd)).inter
+        (hΓ'.preimage ((continuous_subtypeVal.comp continuous_fst).prodMk
+          ((hDΦK.comp continuous_fst).clm_apply (continuous_snd.comp continuous_snd))))
+    convert isClosedMap_snd_of_compactSpace _ hS using 1
+    ext p
+    exact ⟨fun ⟨x, hx, h⟩ ↦ ⟨(⟨x, hx⟩, p), h, rfl⟩,
+      fun ⟨q, h, hq⟩ ↦ hq ▸ ⟨q.1, q.1.property, h⟩⟩
+  have hset : (U ×ˢ {0}ᶜ) \ covectorPushforward K Φ Γ = (U ×ˢ {0}ᶜ) \ D := by
+    ext ⟨y, η⟩
+    refine and_congr_right fun hp ↦ not_congr ⟨fun ⟨x, hx, hxy, h⟩ ↦ ⟨x, hx, hxy, ?_⟩,
+      fun ⟨x, hx, hxy, h⟩ ↦ ⟨x, hx, hxy, ?_⟩⟩
+    · exact h.elim (fun h ↦ Or.inl ⟨h, hx, mem_univ _⟩) fun h ↦ Or.inr ⟨hx, h.2⟩
+    · exact h.elim (fun h ↦ Or.inl h.1) fun h ↦ Or.inr ⟨hp.2, h.2⟩
+  rw [hset]
+  exact (hU.prod isOpen_compl_singleton).sdiff hD
+
+/-- The pushforward cone of a cone is a cone. -/
+theorem smul_mem_pushforwardCone {K : Set E} {A : E →L[ℝ] E'} {Γ : Set (E × E)}
+    (hcone : ∀ p ∈ Γ, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ) {p : E' × E'}
+    (hp : p ∈ pushforwardCone K A Γ) {t : ℝ} (ht : 0 < t) :
+    (p.1, t • p.2) ∈ pushforwardCone K A Γ :=
+  covectorPushforward_coe K A Γ ▸
+    smul_mem_covectorPushforward hcone (covectorPushforward_coe K A Γ ▸ hp) ht
+
+/-- If `Γ` contains no zero covector, neither does `pushforwardCone K A Γ`. -/
+theorem ne_zero_of_mem_pushforwardCone {K : Set E} {A : E →L[ℝ] E'} {Γ : Set (E × E)}
+    (hΓ0 : ∀ p ∈ Γ, p.2 ≠ 0) {p : E' × E'} (hp : p ∈ pushforwardCone K A Γ) : p.2 ≠ 0 :=
+  ne_zero_of_mem_covectorPushforward hΓ0 (covectorPushforward_coe K A Γ ▸ hp)
+
+/-- **The pushforward cone of a closed cone is closed.** If `K ⊆ Ω` is compact and `Γ` is closed in
+`Ω × (E \ {0})`, then `pushforwardCone K A Γ` is closed in `U × (E' \ {0})` for every open `U`. -/
+theorem isOpen_diff_pushforwardCone {Ω K : Set E} (hK : IsCompact K) (hKΩ : K ⊆ Ω)
+    (A : E →L[ℝ] E') {Γ : Set (E × E)} (hΓ : IsOpen ((Ω ×ˢ {0}ᶜ) \ Γ)) {U : Set E'}
+    (hU : IsOpen U) : IsOpen ((U ×ˢ {0}ᶜ) \ pushforwardCone K A Γ) :=
+  covectorPushforward_coe K A Γ ▸ isOpen_diff_covectorPushforward hK hKΩ A.continuous.continuousOn
+    (continuousOn_const.congr fun _ _ ↦ A.fderiv) hΓ hU
+
 end TauCeti
 
 namespace Distribution
@@ -685,14 +816,61 @@ variable {E E' : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finite
   {Ω : Opens E} {Ω' : Opens E'}
 
 /-- **The wave front set of a pushforward lies in a fixed set.** If the wave front set of `T` lies
-in `Γ`, the wave front set of the pushforward `A_* (χ T)` lies in `pushforwardCone (supp χ) A Γ`,
-a set independent of `T`. -/
+in `Γ`, the wave front set of the pushforward `Φ_* (χ T)` along a smooth map `Φ` lies in
+`covectorPushforward (supp χ) Φ Γ`, a set independent of `T`. -/
+theorem waveFrontSet_cutoffPushforwardCLM_subset_covectorPushforward (χ : 𝓓(Ω, ℝ)) {Φ : E → E'}
+    (hΦ : ContDiffOn ℝ ∞ Φ Ω) {Γ : Set (E × E)} {T : 𝓓'(Ω, ℂ)} (hT : T.waveFrontSet ⊆ Γ) :
+    (cutoffPushforwardCLM χ Φ hΦ T : 𝓓'(Ω', ℂ)).waveFrontSet ⊆
+      covectorPushforward (tsupport χ) Φ Γ := fun p hp ↦ by
+  obtain ⟨x, hx, hxp, h⟩ := waveFrontSet_cutoffPushforwardCLM_subset T hp
+  exact ⟨x, hx.1, hxp, h.symm.imp (fun h ↦ hT h) fun h ↦ ⟨(mem_waveFrontSet_iff.1 hp).2.1, h⟩⟩
+
+/-- **The wave front set of a pushforward along a map proper on the support lies in a fixed
+set.** If the wave front set of `T` lies in `Γ` and its support in `C`, the wave front set of the
+pushforward `Φ_* T` lies in `covectorPushforward (Ω ∩ C) Φ Γ`, a set independent of `T`. -/
+theorem waveFrontSet_pushforward_subset_covectorPushforward {Φ : E → E'}
+    (hΦ : ContDiffOn ℝ ∞ Φ Ω) {Γ : Set (E × E)} {C : Set E} {T : 𝓓'(Ω, ℂ)}
+    (hT : IsProperOnSupport T Φ Ω') (hTΓ : T.waveFrontSet ⊆ Γ) (hTC : dsupport T ⊆ C) :
+    (pushforward T Φ hΦ hT).waveFrontSet ⊆ covectorPushforward ((Ω : Set E) ∩ C) Φ Γ :=
+  fun p hp ↦ by
+    obtain ⟨x, hx, hxp, h⟩ := waveFrontSet_pushforward_subset T hT hp
+    exact ⟨x, ⟨hx.1, hTC hx.2⟩, hxp,
+      h.symm.imp (fun h ↦ hTΓ h) fun h ↦ ⟨(mem_waveFrontSet_iff.1 hp).2.1, h⟩⟩
+
+omit [FiniteDimensional ℝ E'] in
+/-- **Localized Fourier transforms of a pushforward along a map proper on the support.** For a
+cutoff `φ` on `Ω'` and a test function `χ` equal to one near `Ω ∩ supp T ∩ Φ⁻¹(supp φ)`, the
+localized Fourier transforms of `Φ_* T` and of `Φ_* (χ T)` with cutoff `φ` agree: the two
+pushforwards agree on the test functions supported in `supp φ`. -/
+theorem localFourier_pushforward {Φ : E → E'} (hΦ : ContDiffOn ℝ ∞ Φ Ω) {T : 𝓓'(Ω, ℂ)}
+    (hT : IsProperOnSupport T Φ Ω') {χ : 𝓓(Ω, ℝ)} {φ : 𝓓(Ω', ℂ)}
+    (hχ : ∀ᶠ x in 𝓝ˢ ((Ω : Set E) ∩ dsupport T ∩ Φ ⁻¹' tsupport φ), χ x = 1) (η : E') :
+    (pushforward T Φ hΦ hT).localFourier φ η =
+      (cutoffPushforwardCLM χ Φ hΦ T).localFourier φ η := by
+  -- The two pushforwards agree on the real test functions supported in `supp φ`.
+  have h (f : 𝓓(Ω', ℝ)) (hf : support f ⊆ support φ) :
+      pushforward T Φ hΦ hT f = cutoffPushforwardCLM χ Φ hΦ T f := by
+    rw [cutoffPushforwardCLM_apply]
+    exact pushforward_apply_eq_cutoffCompCLM f (hχ.filter_mono (nhdsSet_mono
+      (inter_subset_inter_right _ (preimage_mono (closure_mono hf)))))
+  -- The real and imaginary parts of `φ e_η` are supported in `supp φ`.
+  have hsupp (g : ℂ →L[ℝ] ℝ) : support (TestFunction.postcompCLM (𝕜 := ℝ) g
+      (TestFunction.bilinLeftCLM (ContinuousLinearMap.mul ℝ ℂ) (TauCeti.contDiff_fourierAtom η)
+        φ)) ⊆ support φ := fun x hx ↦ by
+    rw [mem_support] at hx ⊢
+    exact fun h0 ↦ hx (by
+      simp [TestFunction.postcompCLM_apply, TestFunction.bilinLeftCLM_apply, h0])
+  rw [localFourier_def, localFourier_def, complexPairing_apply, complexPairing_apply,
+    h _ (hsupp _), h _ (hsupp _)]
+
+/-- **The wave front set of a pushforward along a linear map lies in a fixed set.** If the wave
+front set of `T` lies in `Γ`, the wave front set of the pushforward `A_* (χ T)` lies in
+`pushforwardCone (supp χ) A Γ`, a set independent of `T`. -/
 theorem waveFrontSet_cutoffPushforwardCLM_subset_pushforwardCone (χ : 𝓓(Ω, ℝ))
     (A : E →L[ℝ] E') {Γ : Set (E × E)} {T : 𝓓'(Ω, ℂ)} (hT : T.waveFrontSet ⊆ Γ) :
     (cutoffPushforwardCLM χ A A.contDiff.contDiffOn T : 𝓓'(Ω', ℂ)).waveFrontSet ⊆
-      pushforwardCone (tsupport χ) A Γ := fun p hp ↦ by
-  obtain ⟨x, hx, hxp, h⟩ := waveFrontSet_cutoffPushforwardCLM_subset T hp
-  rw [A.fderiv] at h
-  exact ⟨x, hx.1, hxp, h.symm.imp (fun h ↦ hT h) fun h ↦ ⟨(mem_waveFrontSet_iff.1 hp).2.1, h⟩⟩
+      pushforwardCone (tsupport χ) A Γ :=
+  covectorPushforward_coe (tsupport χ) A Γ ▸
+    waveFrontSet_cutoffPushforwardCLM_subset_covectorPushforward χ A.contDiff.contDiffOn hT
 
 end Distribution

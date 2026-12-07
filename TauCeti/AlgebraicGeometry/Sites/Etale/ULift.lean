@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import TauCeti.CategoryTheory.Sites.ULift
 
 /-!
-# Lifting the universe of abelian group coefficients on the small étale site
+# Lifting the universe of abelian group and module coefficients on the small étale site
 
 For a scheme `X`, the universe lift `AddCommGrpCat.uliftFunctor : AddCommGrpCat.{u} ⥤
 AddCommGrpCat.{max u w}` preserves sheafification on the small affine étale site, which is
@@ -19,7 +19,9 @@ on the small étale site, of which the small affine étale site is a dense subsi
 (`Scheme.preservesSheafification_smallEtaleTopology_addCommGrpCat_uliftFunctor`). Both follow
 from the small-site case
 `CategoryTheory.GrothendieckTopology.preservesSheafification_addCommGrpCat_uliftFunctor` through
-Mathlib's `CategoryTheory.GrothendieckTopology.PreservesSheafification.transport`.
+Mathlib's `CategoryTheory.GrothendieckTopology.PreservesSheafification.transport`. The same holds
+for modules over a ring `Λ : Type u` with `ModuleCat.uliftFunctor Λ`
+(`Scheme.preservesSheafification_smallEtaleTopology_moduleCat_uliftFunctor`).
 -/
 
 public section
@@ -48,5 +50,18 @@ instance preservesSheafification_smallEtaleTopology_addCommGrpCat_uliftFunctor :
   GrothendieckTopology.PreservesSheafification.transport (A := AddCommGrpCat.{u})
     (smallEtaleTopology X) (AffineEtale.topology X) (AffineEtale.Spec X)
     AddCommGrpCat.{max u w} _
+
+variable (Λ : Type u) [Ring Λ]
+
+/-- The universe lift of modules preserves sheafification on the small étale site, of which the
+small affine étale site is a dense subsite. -/
+instance preservesSheafification_smallEtaleTopology_moduleCat_uliftFunctor :
+    (smallEtaleTopology X).PreservesSheafification (ModuleCat.uliftFunctor.{w, u} Λ) :=
+  have : ((AffineEtale.Spec X).sheafPushforwardContinuous (ModuleCat.{max u w} Λ)
+      (AffineEtale.topology X) (smallEtaleTopology X)).IsEquivalence :=
+    Functor.isEquivalence_of_isOneHypercoverDense.{u} _ _ _ _
+  GrothendieckTopology.PreservesSheafification.transport (A := ModuleCat.{u} Λ)
+    (smallEtaleTopology X) (AffineEtale.topology X) (AffineEtale.Spec X)
+    (ModuleCat.{max u w} Λ) _
 
 end AlgebraicGeometry.Scheme

@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.LSeries.HurwitzZeta.Growth
 import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Growth
 
 /-!
-# Order one and vertical-strip growth of primitive Dirichlet completions
+# Order one of primitive Dirichlet completions
 
 For a primitive nonprincipal Dirichlet character `χ` modulo `N`, the completed function of the
 record `dirichletData χ hχ` is `N ^ (s / 2)` times Mathlib's completed L-function. The polar terms
@@ -26,9 +26,7 @@ at most one (`dirichletData_completed_orderLE_one`, the Dirichlet instance of th
 split Mellin integrals). Combining with `orderLE_zetaEntireCompletion` at conductor `1` shows that
 `(dirichletData χ hχ).entireCompletion` has order at most one
 (`dirichletData_entireCompletion_orderLE_one`) and `dirichletData χ hχ` has finite order
-(`dirichletData_isFiniteOrder`) for every primitive Dirichlet character `χ`. On each closed
-vertical strip the Mellin bounds depend only on the real part, so the nonprincipal completion has
-vertical-strip growth.
+(`dirichletData_isFiniteOrder`) for every primitive Dirichlet character `χ`.
 
 This route does not use Stirling's formula, partial summation or the functional equation.
 
@@ -88,15 +86,5 @@ theorem dirichletData_entireCompletion_orderLE_one :
 /-- Any primitive Dirichlet record has finite order. -/
 theorem dirichletData_isFiniteOrder : (dirichletData χ hχ).IsFiniteOrder :=
   (dirichletData_entireCompletion_orderLE_one χ hχ).isFiniteOrder
-
-/-- **Vertical-strip growth.** The completed function of a primitive nonprincipal Dirichlet
-record has vertical-strip growth. -/
-theorem dirichletData_completed_hasVerticalStripGrowth (hne : χ ≠ 1) :
-    HasVerticalStripGrowth (dirichletData χ hχ).completed := by
-  refine (hasVerticalStripGrowth_congr fun s ↦ ?_).mpr
-    ((hasVerticalStripGrowth_natCast_cpow_ofReal_mul (NeZero.ne N) (1 / 2)).mul
-      (ZMod.hasVerticalStripGrowth_completedLFunction₀ (χ ·)))
-  rw [dirichletData_completed_eq_mul_completedLFunction₀ χ hχ hne,
-    show s / 2 = ((1 / 2 : ℝ) : ℂ) * s by push_cast; ring]
 
 end TauCeti.LFunctions

@@ -91,11 +91,10 @@ file, statements about all the points are checked at the points `70 * q + r` wit
 `r < 70`. The bodies are exposed so that importing modules can compute with the three
 permutations. -/
 
-/-- The image of the generator `u` of the presentation of `Ru`, of index zero: a permutation of
-order `4` of the `4060` points. Entry `i` of the first table is the image of the point `i`, and
-entry `i` of the second table is its preimage. -/
-@[expose] def imageU : Equiv.Perm (Fin 4060) :=
-  let t : ℕ := Nat.ofDigits (2 ^ 360)
+/-- The table of images of `imageU`: its field `i` of width `12` is the image of
+the point `i`. -/
+@[expose] def imageUTable : ℕ :=
+  Nat.ofDigits (2 ^ 360)
     [0x4e5e93403e389f3dfd3fbc1ecf1be3020444d5b3aa522055cbb942b352c62908c8134f108158033b7bd9029127,
      0x71956495428b50e4f3d4db1bce6a26da5e4ff33622e20ca3bbcec39331f639d35940a58d1e764c66bd200310cb,
      0x4b0bec0b15286c765f103e8b53b0f426e74aad64298ba7cadf891a63becea2299c57535f67de195d4b0e0f291f,
@@ -232,7 +231,11 @@ entry `i` of the second table is its preimage. -/
      0x27f777169e56ee8d64e2a9d62a4798356863dff7246bd6a7cb3c06141153ae161db2c1c01f275d4589ef12fe9d,
      0x929879f5abfff0871304177659ad5023822543f4384600ed6fa691ca5ec0d9a9e851fb7ffd6b118ff73ad42b9a,
      0x0a73ec265f479f8613af6e6d7b3e5d]
-  let u : ℕ := Nat.ofDigits (2 ^ 360)
+
+/-- The table of preimages of `imageU`: its field `i` of width `12` is the preimage of
+the point `i`. -/
+@[expose] def imageUInvTable : ℕ :=
+  Nat.ofDigits (2 ^ 360)
     [0x7f1be5a094b8c7506458eaa7e560c2e1aba17fe29e3025b3497da74cac43ed5746c78ab7a8bb222143c8cbcf4f,
      0x1651283a73b0be244f1d11566f096001f43b8072a00ddf3649cd4800193e2eb4bd40aeb5a3c2eec2a013e28818,
      0x473b1a3bbf1d00e26a4f0e993d6582126355af96a2ee0b613691243b60d8a226df2067e4fcb77b32fbe110ad67,
@@ -369,8 +372,13 @@ entry `i` of the second table is its preimage. -/
      0x828c29691cf11c691758f7149b522dadc626a48122327e2cd425c8ab172033f0a36c9715ad75d56399a98bf300,
      0x79f98d4b2316b4434564fbf8aca46e82a34147155312966a279169dd86bbd51962d3765576a952a4a4d9cb31b5,
      0xac6ba65b20f0dc4fb9d10901cc97eb]
-  let f (i : Fin 4060) : Fin 4060 := Fin.ofNat 4060 (Nat.bitField 12 t i.val)
-  let g (i : Fin 4060) : Fin 4060 := Fin.ofNat 4060 (Nat.bitField 12 u i.val)
+
+/-- The image of the generator `u` of the presentation of `Ru`, of index zero: a permutation of
+order `4` of the `4060` points, with the images of the table `imageUTable` and the preimages of
+the table `imageUInvTable`. -/
+@[expose] def imageU : Equiv.Perm (Fin 4060) :=
+  let f (i : Fin 4060) : Fin 4060 := Fin.ofNat 4060 (Nat.bitField 12 imageUTable i.val)
+  let g (i : Fin 4060) : Fin 4060 := Fin.ofNat 4060 (Nat.bitField 12 imageUInvTable i.val)
   have hl : Function.LeftInverse g f :=
     (finProdFinEquiv (m := 58) (n := 70)).forall_congr_right.mp <|
       Prod.forall.mpr (by decide +kernel)
@@ -380,10 +388,10 @@ entry `i` of the second table is its preimage. -/
     -- On a finite type a left inverse is also a right inverse.
     right_inv := hl.rightInverse_of_card_le le_rfl }
 
-/-- The image of the generator `v` of the presentation of `Ru`, of index one: an involution of
-the `4060` points. Entry `i` of the table is the image of the point `i`, and also its preimage. -/
-@[expose] def imageV : Equiv.Perm (Fin 4060) :=
-  let t : ℕ := Nat.ofDigits (2 ^ 360)
+/-- The table of images of `imageV`: its field `i` of width `12` is the image of
+the point `i`. -/
+@[expose] def imageVTable : ℕ :=
+  Nat.ofDigits (2 ^ 360)
     [0x25d334d1dbda4bbf15c23eda0fd0c7273d1364a5833fb83419ab018f357d2f59036b124d4b285e2ad5de08629f,
      0x7c53f679dea967a2a44a64bfc447f2d1a694ab5150176ad7479ed797dc3326e219025f01ba8ed014a699d49724,
      0x76e752c5c9b64a154f3eeced18345bd7ed9682e289f18c1f8d636cbdd3cdbe1f331f3a76de2e30872487629bfe,
@@ -520,15 +528,19 @@ the `4060` points. Entry `i` of the table is the image of the point `i`, and als
      0x8fccd307d3e14823bc3a3285a0a9ca063b4efa7c422b6c1eca9e0ddd5edd426c20e691be5e1cf17068be52891b,
      0x4d36f93baead66da260bff4d2be744eba159a8079346ec000ed0907880e55b1f4618e096a1f8ccfb74c12088d1,
      0x81f9724f93c36c4cd8c482a73f19cf]
-  let f (i : Fin 4060) : Fin 4060 := Fin.ofNat 4060 (Nat.bitField 12 t i.val)
+
+/-- The image of the generator `v` of the presentation of `Ru`, of index one: an involution of
+the `4060` points, with the images of the table `imageVTable`, which are also its preimages. -/
+@[expose] def imageV : Equiv.Perm (Fin 4060) :=
+  let f (i : Fin 4060) : Fin 4060 := Fin.ofNat 4060 (Nat.bitField 12 imageVTable i.val)
   Function.Involutive.toPerm f <|
     (finProdFinEquiv (m := 58) (n := 70)).forall_congr_right.mp <|
       Prod.forall.mpr (by decide +kernel)
 
-/-- The image of the generator `t` of the presentation of `Ru`, of index two: an involution of
-the `4060` points. Entry `i` of the table is the image of the point `i`, and also its preimage. -/
-@[expose] def imageT : Equiv.Perm (Fin 4060) :=
-  let t : ℕ := Nat.ofDigits (2 ^ 360)
+/-- The table of images of `imageT`: its field `i` of width `12` is the image of
+the point `i`. -/
+@[expose] def imageTTable : ℕ :=
+  Nat.ofDigits (2 ^ 360)
     [0x04cecb0d7adf9f2a1059ca2b81df2b71325cf582da0b7e50dd0b16d5905734bf43a762ff02df927d9719799fcc,
      0x66a87918d4ac222a8265e5f0b0d8db7eb97dd3cb830057c62795124da9e1ca8d2c64cc30a71b0a8550b81b54c1,
      0x4b6d6400ac0dba445db416e72c1c5123fcf8af901d061ec1d831880d88c39a079073b658f827ea6c6dea86ee08,
@@ -665,7 +677,11 @@ the `4060` points. Entry `i` of the table is the image of the point `i`, and als
      0x1a430e5a6f706f3133de96e6f4a36253c2194829d8badcf3243300582af1225ae433b5f90ccc69f60ef2aa47bb,
      0xfc5ed00a5f4c0830006d7a44d70f4b741a66fd14b2f8037a9c25081d33d138e29fd96c3194670eb3f6474cbc3f,
      0xbda590f5614d88cef5650871f2abc1]
-  let f (i : Fin 4060) : Fin 4060 := Fin.ofNat 4060 (Nat.bitField 12 t i.val)
+
+/-- The image of the generator `t` of the presentation of `Ru`, of index two: an involution of
+the `4060` points, with the images of the table `imageTTable`, which are also its preimages. -/
+@[expose] def imageT : Equiv.Perm (Fin 4060) :=
+  let f (i : Fin 4060) : Fin 4060 := Fin.ofNat 4060 (Nat.bitField 12 imageTTable i.val)
   Function.Involutive.toPerm f <|
     (finProdFinEquiv (m := 58) (n := 70)).forall_congr_right.mp <|
       Prod.forall.mpr (by decide +kernel)

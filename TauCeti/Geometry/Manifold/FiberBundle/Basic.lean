@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
+public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Geometry.Manifold.ContMDiff.Groupoid
 public import TauCeti.Topology.FiberBundle.Trivial
 
@@ -64,6 +65,8 @@ right action is constant on the fibres, because each fibre is a single orbit.
 
 * `TauCeti.ManifoldTotalSpace.isManifold`: the total space of a `C^n` fibre bundle is a `C^n`
   manifold modelled on `IB.prod IF`.
+* `TauCeti.ManifoldTotalSpace.apply_eq_of_isLocallyConstant_of_proj_eq`: over a preconnected
+  base, a locally constant function on the total space that is constant on the fibres is constant.
 * `TauCeti.ManifoldTotalSpace.contMDiffWithinAt_iff` and `contMDiffAt_iff`: maps into the total
   space are `C^n` exactly when their projection and their fibre coordinate are.
 * `TauCeti.ManifoldTotalSpace.extChartAt_proj_extChartAt_symm`: in preferred charts, the projection
@@ -74,6 +77,8 @@ right action is constant on the fibres, because each fibre is a single orbit.
   `TauCeti.ManifoldTotalSpace.contMDiffAt_totalSpaceMk_trivializationAt_symm`: the local section of
   the preferred trivialization with any constant fibre coordinate is `C^n` at its centre, using
   either the total-space inverse or the fibre-valued inverse followed by `TotalSpace.mk`.
+  `TauCeti.contMDiffAt_totalSpaceMk_trivializationAt_symm` is the same statement in Mathlib's
+  total-space charts for a normed fibre, with no smoothness assumption on coordinate changes.
 * `TauCeti.ManifoldTotalSpace.contMDiffWithinAt_comp_proj_iff` and `contMDiffAt_comp_proj_iff`: a
   map out of the base is `C^n` at the base point of `x` exactly when its composite with the
   projection is `C^n` at `x`.
@@ -247,6 +252,30 @@ theorem proj_homeomorph (b : B) (p : E b) : proj F E (homeomorph F E ⟨b, p⟩)
   rw [proj, Homeomorph.symm_apply_apply]
 
 end Proj
+
+variable (F E) in
+/-- For a nonempty model fibre, the projection of the charted total space is surjective. -/
+theorem proj_surjective [Nonempty F] : Function.Surjective (proj F E) :=
+  (FiberBundle.surjective_proj F E).comp (homeomorph F E).symm.surjective
+
+/-- **A locally constant function on the total space that is constant on the fibres is constant**,
+over a preconnected base and for a nonempty model fibre. It is the pullback of a function on the
+base, whose level sets are the images of its level sets on the total space, hence open because the
+projection is an open map. -/
+theorem apply_eq_of_isLocallyConstant_of_proj_eq [Nonempty F] [PreconnectedSpace B] {α : Type*}
+    {f : ManifoldTotalSpace F E → α} (hf : IsLocallyConstant f)
+    (hfib : ∀ x y, proj F E x = proj F E y → f x = f y) (x y : ManifoldTotalSpace F E) :
+    f x = f y := by
+  have hsurj := proj_surjective F E
+  have hπ : IsOpenMap (proj F E) :=
+    (FiberBundle.isOpenMap_proj F E).comp (homeomorph F E).symm.isOpenMap
+  set g := f ∘ Function.surjInv hsurj
+  have hfg : f = g ∘ proj F E :=
+    funext fun x ↦ hfib _ _ (Function.surjInv_eq hsurj _).symm
+  have hg : IsLocallyConstant g := fun s ↦ by
+    rw [← hsurj.image_preimage (g ⁻¹' s), ← Set.preimage_comp, ← hfg]
+    exact hπ _ (hf s)
+  rw [hfg, Function.comp_apply, Function.comp_apply, hg.apply_eq_of_preconnectedSpace]
 
 section FiberwiseMap
 
@@ -829,6 +858,18 @@ theorem contMDiff_homeomorph_symm :
     contMDiffAt_trivializationAt_snd n IB 𝓘(𝕜, F) x⟩
 
 end ManifoldTotalSpace
+
+/-- The preferred trivialization with fixed fibre coordinate gives a local section smooth at
+its centre in Mathlib's total-space charts. Unlike the `ManifoldTotalSpace` version, no smooth
+coordinate-change assumption is needed. Nonempty fibres are needed to define the fibre-valued
+inverse `Trivialization.symm`. -/
+theorem contMDiffAt_totalSpaceMk_trivializationAt_symm [∀ b, Nonempty (E b)] (b₀ : B)
+    (v : F) : ContMDiffAt IB (IB.prod 𝓘(𝕜, F)) n
+      (fun b ↦ TotalSpace.mk' F b ((trivializationAt F E b₀).symm b v)) b₀ :=
+  (Bundle.contMDiffAt_section_iff b₀).2 <| contMDiffAt_const.congr_of_eventuallyEq <| by
+    filter_upwards [(trivializationAt F E b₀).open_baseSet.mem_nhds
+      (mem_baseSet_trivializationAt F E b₀)] with b hb
+    rw [Trivialization.apply_mk_symm _ hb]
 
 end NormedFiber
 

@@ -43,8 +43,12 @@ Embed a sheaf `F` valued in an abelian category `C` (with colimits, products, an
 into its Godement sheaf `G⁰(F) = (godement C X).obj F` (`TauCeti.Topology.toGodement`), with
 cokernel sheaf `Z¹(F)`. The Godement functor is additive (`TauCeti.Topology.additive_godement`) and
 local (`TauCeti.Topology.godement_map_app_eq_zero_of_app_eq_zero`), so any sheaf partition of unity
-on `F` pushes forward to `G⁰(F)` (`TauCeti.Topology.isPartitionOfUnity_godement_map`) and hence to
-`Z¹(F)` (`TopCat.Sheaf.app_eq_zero_of_epi_comp`). In particular `Z¹(F)` is again fine when `F` is
+on `F` pushes forward to `G⁰(F)` (`TauCeti.Topology.isPartitionOfUnity_godement_map`). By
+naturality of `F ⟶ G⁰(F)` and the universal property of the cokernel, each of these endomorphisms
+of `G⁰(F)` descends to an endomorphism of `Z¹(F)`. Since the cokernel projection restricts to an
+epimorphism over every open, the local vanishing and sum-to-identity conditions descend too
+(`CategoryTheory.Sheaf.app_eq_zero_of_epi_comp`), so these endomorphisms form a partition of unity
+on `Z¹(F)`. In particular `Z¹(F)` is again fine when `F` is
 (`TauCeti.Topology.isFine_cokernel_toGodement_app`).
 
 Moreover, for sheaves of abelian groups, global sections `G⁰(F)(⊤) ⟶ Z¹(F)(⊤)` are surjective
@@ -319,8 +323,8 @@ private theorem exists_cokernel_toGodement_partitionOfUnity
     rw [← Category.assoc, hnat, Category.assoc, cokernel.condition, comp_zero])
   have hcomm (i : ι) : π ≫ ζ i = η' i ≫ π := cokernel.π_desc _ _ _
   have hzeroZ (i : ι) : ∀ ⦃W : Opens X⦄, W ≤ V i → (ζ i).hom.app (op W) = 0 :=
-    TopCat.Sheaf.app_eq_zero_of_epi_comp π π (η' i) (ζ i) (hcomm i) (Functor.map_epi _ π)
-      (hzero' i)
+    fun _ hW ↦ Sheaf.app_eq_zero_of_epi_comp π π (η' i) (ζ i) (by rw [hcomm i])
+      (Functor.map_epi _ π) (fun _ g ↦ hzero' i g.le) (homOfLE hW)
   refine ⟨ζ, V, hcomm, htop, hzero', hzeroZ, fun x ↦ ?_⟩
   obtain ⟨N, hxN, s, hsV, hsumG⟩ := hlocG x
   have hδG : ∀ ⦃W : Opens X⦄, W ≤ N → ((∑ i ∈ s, η' i) - 𝟙 G).hom.app (op W) = 0 :=
@@ -330,7 +334,8 @@ private theorem exists_cokernel_toGodement_partitionOfUnity
       Category.comp_id, Category.id_comp]
     exact congrArg (· - π) (Finset.sum_congr rfl fun i _ ↦ hcomm i)
   have hδZ : ∀ ⦃W : Opens X⦄, W ≤ N → ((∑ i ∈ s, ζ i) - 𝟙 Z).hom.app (op W) = 0 :=
-    TopCat.Sheaf.app_eq_zero_of_epi_comp π π _ _ hcommδ (Functor.map_epi _ π) hδG
+    fun _ hW ↦ Sheaf.app_eq_zero_of_epi_comp π π _ _ (by rw [hcommδ])
+      (Functor.map_epi _ π) (fun _ g ↦ hδG g.le) (homOfLE hW)
   exact ⟨N, hxN, s, hsV, hsumG,
     fun W hW ↦ (TopCat.Sheaf.sum_sub_id_app_eq_zero_iff s ζ W).1 (hδZ hW)⟩
 
@@ -418,8 +423,7 @@ private theorem subsingleton_H_succ_of_isFine_aux (n : ℕ) :
       Sheaf.H'.subsingleton_X₁_one hS (⊤ : Opens X)
         (surjective_cokernel_π_toGodement_top F)
         (subsingleton_H'_succ_of_isFlasque ((godement AddCommGrpCat.{u} X).obj F) 0 (⊤ : Opens X))
-    exact (F.cohomologyPresheafObjIsoH 1 isTerminalTop).symm.addCommGroupIsoToAddEquiv
-      |>.toEquiv.subsingleton
+    exact (F.subsingleton_H_iff_subsingleton_H' 1 isTerminalTop).2 this
   | succ n ih =>
     intro F _
     let ιG := (toGodement AddCommGrpCat.{u} X).app F
@@ -454,10 +458,8 @@ theorem subsingleton_H_of_pos {F : X.Sheaf AddCommGrpCat.{u}} [F.IsFine] (n : �
 /-- Every fine sheaf of abelian groups has vanishing cohomology `Sheaf.H' _ _ ⊤` over the whole
 space in every positive degree `0 < n`. -/
 theorem subsingleton_H'_top_of_pos {F : X.Sheaf AddCommGrpCat.{u}} [F.IsFine] (n : ℕ)
-    (hn : 0 < n) : Subsingleton (_root_.CategoryTheory.Sheaf.H'.{u} F n (⊤ : Opens X)) := by
-  have := subsingleton_H_of_pos (F := F) n hn
-  exact (F.cohomologyPresheafObjIsoH n isTerminalTop).addCommGroupIsoToAddEquiv
-    |>.toEquiv.subsingleton
+    (hn : 0 < n) : Subsingleton (_root_.CategoryTheory.Sheaf.H'.{u} F n (⊤ : Opens X)) :=
+  (F.subsingleton_H_iff_subsingleton_H' n isTerminalTop).1 (subsingleton_H_of_pos n hn)
 
 /-- In a short exact sequence `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` of abelian sheaves with `F₁` fine, every
 global section of `F₃` lifts to a global section of `F₂`. -/

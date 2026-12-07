@@ -53,7 +53,7 @@ def integralClosurePiAlgEquiv :
   right_inv _ := rfl
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 /-- The product comparison takes an integral tuple to its coordinates. -/
 @[simp]

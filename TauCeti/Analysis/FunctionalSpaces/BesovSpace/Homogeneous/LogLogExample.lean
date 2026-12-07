@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Calculus.BumpFunction.UnitDisc
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 import TauCeti.Analysis.Sobolev.BesselPotential.NormEquivalence.Local
+import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 
 /-!
 # `\dot H^1(ℝ²)` is not contained in `L^∞`: the function `log log (4 / ‖z‖)`
@@ -103,10 +104,10 @@ private theorem exists_memSobolev_logLogCutoff :
       TemperedDistribution.MemSobolev 1 2 (g : 𝓢'(ℂ, ℂ)) := by
   let U : Opens ℂ := ⟨ball 0 3, isOpen_ball⟩
   -- On the disc of radius `3`, `log log (4 / ‖z‖)` is the value of an element of `W^{1,2}`.
-  obtain ⟨w, hw, -⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn (Omega := U)
-    (memLp_logLogInterior (R := 3) (by norm_num))
-    (memLp_fderiv_logLogInterior (R := 3) (by norm_num))
-    (hasWeakFDerivOn_logLogInterior.mono fun z hz ↦ ball_subset_ball (by norm_num) hz)
+  obtain ⟨w, hw, -⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn (p := 2) (Omega := U)
+    (memLp_logLogInterior (μ := volume) (R := 3) (by norm_num) ENNReal.ofNat_ne_top)
+    (memLp_fderiv_logLogInterior (R := 3) (by norm_num) (by simp) (by simp))
+    ((hasWeakFDerivOn_logLogInterior (by simp)).mono fun z hz ↦ ball_subset_ball (by norm_num) hz)
   have hsupp : tsupport unitDiscCutoff ⊆ U := by
     rw [unitDiscCutoff.tsupport_eq]
     rw [unitDiscCutoff_rOut]
@@ -148,25 +149,9 @@ theorem memHomogeneousBesov_logLogCutoffLp (φ : ContDiffBump (0 : ℂ)) :
     memSobolev_logLogCutoffLp).memHomogeneousBesov one_pos two_ne_zero
 
 /-- **`χ(z) log log (4 / ‖z‖)` is not essentially bounded**: it tends to `∞` at the origin. -/
-theorem not_memLp_top_logLogCutoff : ¬ MemLp logLogCutoff ∞ volume := by
-  intro h
-  obtain ⟨M, hM⟩ : ∃ M : ℝ, ∀ᵐ z ∂(volume : Measure ℂ), logLogCutoff z ≤ M := by
-    refine ⟨(eLpNorm logLogCutoff ∞ volume).toReal, ?_⟩
-    filter_upwards [ae_le_eLpNormEssSup (f := logLogCutoff) (μ := volume)] with z hz
-    rw [Real.eNorm_eq_ofReal_abs] at hz
-    exact (le_abs_self _).trans
-      ((ENNReal.ofReal_le_iff_le_toReal h.ne).1 (hz.trans eLpNormEssSup_le_eLpNorm_top))
-  -- Near the origin `log log (4 / ‖z‖)` exceeds `M`, and so does `χ(z) log log (4 / ‖z‖)`.
-  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1
-    (eventually_nhdsWithin_iff.1 (tendsto_logLogInterior.eventually_gt_atTop M))
-  have hpos : 0 < (volume : Measure ℂ) (ball 0 (min δ 1) \ {0}) := by
-    rw [measure_sdiff_null (measure_singleton 0)]
-    exact measure_ball_pos _ _ (lt_min hδ one_pos)
-  refine hpos.ne' (measure_mono_null (fun z hz ↦ ?_) (ae_iff.1 hM))
-  have hz1 : z ∈ ball (0 : ℂ) δ := ball_subset_ball (min_le_left _ _) hz.1
-  have hzc : z ∈ closedBall (0 : ℂ) 1 :=
-    ball_subset_closedBall (ball_subset_ball (min_le_right _ _) hz.1)
-  simpa [logLogCutoff_eq_of_mem_closedBall hzc] using hball z hz1 hz.2
+theorem not_memLp_top_logLogCutoff : ¬ MemLp logLogCutoff ∞ volume :=
+  not_memLp_top_of_ae_eq_log_log four_ne_zero (closedBall_mem_nhds 0 one_pos)
+    (ae_of_all _ fun z hz ↦ by rw [logLogCutoff_eq_of_mem_closedBall hz, logLogInterior_def])
 
 /-- **`χ(z) log log (4 / ‖z‖)` does not lie in `\dot B^1_{2,1}(ℝ²)`.** Its weighted block norms
 `2^j ‖Pⱼ f‖₂` are square summable (`TauCeti.memHomogeneousBesov_logLogCutoffLp`) but not summable,

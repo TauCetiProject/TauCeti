@@ -17,7 +17,7 @@ import TauCeti.RingTheory.Henselian.Basic
 -- Proof-only: the values of `v` in `(v ϖ ^ n, 1]` when `ϖ` generates the maximal ideal.
 import TauCeti.RingTheory.Valuation.PrincipalMaximalIdeal
 -- Proof-only: a root of a monic quadratic with integral coefficients is integral.
-import TauCeti.RingTheory.Valuation.RootMonic
+import TauCeti.RingTheory.Valuation.Root.Monic
 
 /-!
 # Points with singular reduction at a split node

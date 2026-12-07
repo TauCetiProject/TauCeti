@@ -146,7 +146,7 @@ noncomputable def symplecticFlip : Module.End k (⨂[k]^2 ((Fin n ⊕ Fin n) →
 theorem symplecticFlip_tprod (v : Fin 2 → ((Fin n ⊕ Fin n) → k)) :
     symplecticFlip k n (PiTensorProduct.tprod k v) =
       PiTensorProduct.tprod k ![v 1, v 0] := by
-  rw [symplecticFlip, PiTensorProduct.reindexRepresentation_apply, LinearEquiv.coe_coe,
+  rw [symplecticFlip, PiTensorProduct.reindexRepresentation_apply, LinearEquiv.coe_toLinearMap,
     PiTensorProduct.reindex_tprod]
   congr 1
   funext i

@@ -317,7 +317,7 @@ theorem RingHom.exists_of_comp_eq_of_finitePresentation_of_comp_algebraMap
       ha, he ⟨i, le_rfl⟩]
     rw [← (DirectLimit.Algebra.of _ T ⟨i, le_rfl⟩).commutes, halg]
     exact congrArg _ (DirectedSystem.map_self' f a).symm
-  let g₀ : S →ₐ[G i] _ := ⟨e.toRingHom.comp g, hg₀⟩
+  let g₀ : S →ₐ[G i] _ := { toRingHom := e.toRingHom.comp g, commutes' := hg₀ }
   obtain ⟨j, g', h⟩ := TauCeti.DirectLimit.Algebra.exists_eq_comp_of_finitePresentation g₀
   refine ⟨j, j.property, g'.toRingHom, RingHom.ext fun x ↦ e.injective ?_, ?_⟩
   · have hx := DFunLike.congr_fun h x
@@ -354,9 +354,11 @@ theorem AlgHom.exists_section_of_finitePresentation :
   obtain ⟨j, hij, g, hg, hgbase⟩ := ψ.toRingHom
     |>.exists_of_comp_eq_of_finitePresentation_of_comp_algebraMap hψ
   let : Algebra (G i) (G j) := (f i j hij).toAlgebra
-  let ψ' : S →ₐ[G i] G j := ⟨g, fun x ↦ by
-    rw [RingHom.algebraMap_toAlgebra]
-    exact (RingHom.comp_apply ..).symm.trans (DFunLike.congr_fun hgbase x)⟩
+  let ψ' : S →ₐ[G i] G j :=
+    { toRingHom := g
+      commutes' x := by
+        rw [RingHom.algebraMap_toAlgebra]
+        exact (RingHom.comp_apply ..).symm.trans (DFunLike.congr_fun hgbase x) }
   refine ⟨j, hij, AlgHom.liftEquiv (G i) (G j) S (G j) ψ', fun a x ↦ ?_⟩
   have hσ : AlgHom.liftEquiv (G i) R∞ S R∞ ψ = σ := Equiv.apply_symm_apply _ _
   have hx : of G (f · · ·) j (ψ' x) = ψ x :=

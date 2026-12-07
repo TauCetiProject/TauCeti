@@ -428,6 +428,40 @@ theorem map_comp (g : E' →ₗ[R] E'') (f : E →ₗ[R] E') :
   ext σ c
   simp
 
+/-- A linear equivalence of coefficients induces a linear equivalence of cochains. -/
+def mapEquiv (e : E ≃ₗ[R] E') :
+    PolyhedralCochain R h E k ≃ₗ[R] PolyhedralCochain R h E' k :=
+  LinearEquiv.ofLinearMap (map e.toLinearMap) (map e.symm.toLinearMap)
+    (by rw [← map_comp, LinearEquiv.comp_symm, map_id])
+    (by rw [← map_comp, LinearEquiv.symm_comp, map_id])
+
+@[simp]
+theorem mapEquiv_apply (e : E ≃ₗ[R] E') (x : PolyhedralCochain R h E k) :
+    mapEquiv e x = map e.toLinearMap x := by
+  rw [mapEquiv, LinearEquiv.coe_ofLinearMap]
+
+@[simp]
+theorem mapEquiv_symm (e : E ≃ₗ[R] E') :
+    (mapEquiv (h := h) (k := k) e).symm = mapEquiv e.symm := by
+  ext x
+  rw [mapEquiv, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap, mapEquiv_apply]
+
+/-- The identity on coefficients induces the identity on cochains. -/
+@[simp]
+theorem mapEquiv_refl :
+    mapEquiv (h := h) (k := k) (LinearEquiv.refl R E) =
+      LinearEquiv.refl R (PolyhedralCochain R h E k) := by
+  ext x
+  simp
+
+/-- Changing coefficients by a composite equivalence is the composite of the changes. -/
+theorem _root_.LinearEquiv.polyhedralCochain_mapEquiv_trans
+    (e : E ≃ₗ[R] E') (f : E' ≃ₗ[R] E'') :
+    mapEquiv (h := h) (k := k) (e.trans f) = (mapEquiv e).trans (mapEquiv f) := by
+  ext x
+  simp only [LinearEquiv.trans_apply, mapEquiv_apply, LinearEquiv.coe_trans, map_comp,
+    LinearMap.comp_apply]
+
 end map
 
 section restrictScalars

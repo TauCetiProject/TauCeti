@@ -37,7 +37,12 @@ finite place of the extension.
   transferred to absolute values through `WithAbs`. Consequently an absolute value on a field lying
   over another is nonarchimedean if and only if the base absolute value is
   (`AbsoluteValue.isNonarchimedean_of_liesOver`, `AbsoluteValue.isNonarchimedean_under_of_liesOver`,
-  `AbsoluteValue.isNonarchimedean_iff_of_liesOver`).
+  `AbsoluteValue.isNonarchimedean_iff_of_liesOver`). Being bounded by `1` on the natural numbers is
+  the same as being bounded there (`AbsoluteValue.isNonarchimedean_iff_bddAbove_range_natCast`), it
+  is preserved by equivalence (`AbsoluteValue.IsEquiv.isNonarchimedean_iff`), and it holds for every
+  absolute value on a field of positive characteristic (`AbsoluteValue.isNonarchimedean_of_charP`),
+  so a field with an archimedean absolute value has characteristic zero
+  (`AbsoluteValue.charZero_of_not_isNonarchimedean`).
 * `IsNonarchimedean.isUltrametricDist_withAbs`: equipping a ring with a nonarchimedean real
   absolute value through `WithAbs` produces an ultrametric distance.
 * `IsNonarchimedean.apply_le_one_of_isIntegral`: a nonarchimedean absolute value on an
@@ -51,8 +56,10 @@ finite place of the extension.
   lying over the corresponding power of the restriction of `v`. For an archimedean absolute value
   only `t ≤ 1` works in general; the example at the end of the file checks that `|·| ^ 2` on `ℚ`
   is not an absolute value.
-* `AbsoluteValue.isNonarchimedean_comp`: the restriction of a nonarchimedean absolute value along
-  an injective ring homomorphism is nonarchimedean.
+* `AbsoluteValue.isNonarchimedean_comp` and `AbsoluteValue.isNonarchimedean_comp_iff_of_surjective`:
+  the restriction of a nonarchimedean absolute value along an injective ring homomorphism is
+  nonarchimedean, and along a bijective ring homomorphism the pullback is nonarchimedean if and
+  only if the original absolute value is.
 * `AbsoluteValue.isNonarchimedean_trivial`: the trivial absolute value on any semiring without zero
   divisors is nonarchimedean.
 * `AbsoluteValue.isNontrivial_iff_of_liesOver`: an absolute value on an algebraic field extension
@@ -85,6 +92,16 @@ theorem isNonarchimedean_comp {R T S : Type*} [Semiring R] [Semiring T] [Semirin
     (hf : Function.Injective f) :
     IsNonarchimedean (v.comp hf) := fun x y ↦ by
   simpa only [comp_apply, map_add] using hv (f x) (f y)
+
+/-- Pullback of an absolute value along a bijective ring homomorphism is nonarchimedean iff `w`
+is. -/
+theorem isNonarchimedean_comp_iff_of_surjective {L L' S : Type*} [Semiring L] [Semiring L']
+    [Semiring S] [LinearOrder S] (w : AbsoluteValue L S) {e : L' →+* L}
+    (he_inj : Function.Injective e) (he_surj : Function.Surjective e) :
+    IsNonarchimedean (w.comp he_inj) ↔ IsNonarchimedean w := by
+  refine ⟨fun h x y ↦ ?_, fun h ↦ isNonarchimedean_comp h he_inj⟩
+  obtain ⟨x', rfl⟩ := he_surj x; obtain ⟨y', rfl⟩ := he_surj y
+  simpa only [AbsoluteValue.comp_apply, map_add] using h x' y'
 
 /-- An absolute value underneath a nonarchimedean absolute value is nonarchimedean. -/
 theorem isNonarchimedean_under_of_liesOver {K L S : Type*} [CommSemiring K] [Semiring L]
@@ -137,6 +154,31 @@ theorem isNonarchimedean_of_liesOver {K : Type*} [CommSemiring K] [Algebra K F] 
     rw [← map_natCast (algebraMap K F), LiesOver.apply_algebraMap u]
     exact hu.apply_natCast_le_one (by simp) (map_one _)
 
+/-- An absolute value on a field is nonarchimedean if and only if it is bounded on the natural
+numbers. -/
+theorem isNonarchimedean_iff_bddAbove_range_natCast :
+    IsNonarchimedean v ↔ BddAbove (Set.range fun n : ℕ ↦ v n) := by
+  refine ⟨fun hv ↦ ⟨1, Set.forall_mem_range.2 fun n ↦ ?_⟩, fun ⟨B, hB⟩ ↦ ?_⟩
+  · exact isNonarchimedean_iff_forall_natCast_le_one.1 hv n
+  refine isNonarchimedean_of_forall_natCast_le_one fun n ↦ not_lt.1 fun hn ↦ ?_
+  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt B hn
+  exact hk.not_ge <| by simpa using hB (Set.mem_range_self (n ^ k))
+
+/-- Every absolute value on a field of positive characteristic is nonarchimedean. -/
+theorem isNonarchimedean_of_charP (p : ℕ) [CharP F p] [NeZero p] (v : AbsoluteValue F ℝ) :
+    IsNonarchimedean v := by
+  refine isNonarchimedean_iff_bddAbove_range_natCast.2 <|
+    ((Set.finite_range fun m : Fin p ↦ v (m : ℕ)).bddAbove).mono ?_
+  rintro _ ⟨n, rfl⟩
+  exact ⟨⟨n % p, Nat.mod_lt n (NeZero.pos p)⟩, by simp [← CharP.cast_eq_mod]⟩
+
+/-- A field carrying an archimedean absolute value has characteristic zero. -/
+theorem charZero_of_not_isNonarchimedean (hv : ¬ IsNonarchimedean v) : CharZero F := by
+  obtain h | ⟨p, hp, _⟩ := CharP.exists' F
+  · exact h
+  · have : NeZero p := ⟨hp.out.ne_zero⟩
+    exact absurd (isNonarchimedean_of_charP p v) hv
+
 end Field
 
 /-- An absolute value on a field lying over an absolute value `u` is nonarchimedean if and only if
@@ -145,6 +187,11 @@ theorem isNonarchimedean_iff_of_liesOver {K F : Type*} [CommSemiring K] [Field F
     [FaithfulSMul K F] (v : AbsoluteValue F ℝ) (u : AbsoluteValue K ℝ) [v.LiesOver u] :
     IsNonarchimedean v ↔ IsNonarchimedean u :=
   ⟨isNonarchimedean_under_of_liesOver u, isNonarchimedean_of_liesOver⟩
+
+/-- Equivalent absolute values are both nonarchimedean or both archimedean. -/
+theorem IsEquiv.isNonarchimedean_iff {R S : Type*} [Semiring R] [Semiring S] [LinearOrder S]
+    {v w : AbsoluteValue R S} (h : v.IsEquiv w) : IsNonarchimedean v ↔ IsNonarchimedean w := by
+  simp only [IsNonarchimedean, le_max_iff, h.le_iff_le]
 
 end AbsoluteValue
 

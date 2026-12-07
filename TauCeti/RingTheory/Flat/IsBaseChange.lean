@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.Algebra.FiveLemma
 import Mathlib.Algebra.Module.FinitePresentation
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -70,6 +71,8 @@ after flat base change.
   injective right base-change map.
 * `IsBaseChange.of_left_exact_of_surjective`: the variant for an arbitrary `R`-algebra `S`, when
   the top row is short exact with flat right term.
+* `IsBaseChange.span_image_inf_of_flat`: along a flat ring map, spans of images under a base change
+  map commute with intersections.
 -/
 
 public section
@@ -301,3 +304,19 @@ theorem LinearMap.tensorProduct_injective [Module.Flat R S] [Module.Finite R M] 
     (LinearMap.lcomp_injective_of_surjective g hg)
 
 end Hom
+
+section Inf
+
+variable {S} {M N : Type*} [Module.Flat R S] [AddCommGroup M] [Module R M] [AddCommGroup N]
+  [Module R N] [Module S N] [IsScalarTower R S N] {ρ : M →ₗ[R] N}
+
+/-- Along a flat ring map `R → S`, spans of images under a base change map `ρ : M → N` commute with
+intersections: `span S (ρ(P₁ ⊓ P₂)) = span S (ρ(P₁)) ⊓ span S (ρ(P₂))`. -/
+theorem IsBaseChange.span_image_inf_of_flat (hρ : IsBaseChange S ρ) (P₁ P₂ : Submodule R M) :
+    Submodule.span S (ρ '' ↑(P₁ ⊓ P₂)) =
+      Submodule.span S (ρ '' P₁) ⊓ Submodule.span S (ρ '' P₂) := by
+  rw [hρ.span_image_eq_map_baseChange, hρ.span_image_eq_map_baseChange,
+    hρ.span_image_eq_map_baseChange, Submodule.baseChange_inf_of_flat]
+  exact Submodule.map_inf _ hρ.equiv.injective
+
+end Inf

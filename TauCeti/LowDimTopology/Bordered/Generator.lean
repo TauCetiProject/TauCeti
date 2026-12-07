@@ -169,6 +169,11 @@ theorem generatorChain_apply [DecidableEq Point] (x : H.Generator) (q : Point) :
     ⟨by rintro ⟨j, rfl⟩; simp, fun h => ⟨_, h⟩⟩
   simp only [generatorChain, Set.indicator_apply, this, Pi.one_apply]
 
+/-- Every coefficient of the `0`-chain of a generator is `0` or `1`. -/
+theorem generatorChain_eq_zero_or_eq_one (x : H.Generator) (q : Point) :
+    H.generatorChain x q = 0 ∨ H.generatorChain x q = 1 :=
+  Set.indicator_eq_zero_or_self _ _ _
+
 /-- Pairing the `0`-chain of a generator with a function on intersection points sums the
 function over the points of the generator. Only the zero and one scalar laws are needed, so
 the values may lie in any commutative additive monoid with a zero-preserving `ℤ`-action. -/

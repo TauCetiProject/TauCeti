@@ -360,7 +360,7 @@ theorem not_isVCover_quotientMk_prod_algebraMap (hp0 : p ≠ ⊥)
     simpa [Ideal.Quotient.eq_zero_iff_mem.mpr hxp] using (hψx x).symm
   · -- Then `ψ` only sees `V_p`, so the image of an element `s` of the maximal ideal outside `p`,
     -- a unit of `V_p`, is a unit of `W`.
-    obtain ⟨s, hsm, hsp⟩ := IsConcreteLE.exists_of_lt
+    obtain ⟨s, hsm, hsp⟩ := exists_mem_notMem_of_lt
       ((IsLocalRing.le_maximalIdeal (Ideal.IsPrime.ne_top ‹_›)).lt_of_ne hpm)
     have hunit : IsUnit (e s) := hψx s ▸
       ((IsLocalization.AtPrime.isUnit_to_map_iff (Localization.AtPrime p) p s).mpr hsp).map φ

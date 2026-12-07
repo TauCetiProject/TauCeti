@@ -12,7 +12,7 @@ public import Mathlib.Algebra.Order.GroupWithZero.Canonical
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.AlgebraicGeometry.EllipticCurve.Integrality
-import TauCeti.RingTheory.Valuation.RootMonic
+import TauCeti.RingTheory.Valuation.Root.Monic
 
 /-!
 # Integral points of a Weierstrass curve over a valued field

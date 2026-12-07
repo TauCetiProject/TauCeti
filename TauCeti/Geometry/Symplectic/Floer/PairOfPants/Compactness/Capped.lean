@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Capped
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Capped
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Capped
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capped.SemiFredholm
 
 /-!
 # Compactness of the capped comparison family
@@ -52,8 +53,9 @@ parameters converge to some `R₀ ∈ C` and which converges locally uniformly o
 **The pole `∞`.** The plane chart misses the pole `∞`, which is covered by the chart `y ↦ y⁻¹`.
 Outside a disc whose radius depends only on a bound for the neck lengths over `C`, the datum `K_R`
 vanishes and `J_R` is `J₀` (`TauCeti.Floer.cappedPerturbation_eq_zero_of_lt_norm`,
-`TauCeti.Floer.cappedAlmostComplex_eq_base_of_lt_norm`), so the solutions are `J₀`-holomorphic
-there and their area outside the disc is at most their energy
+`TauCeti.Floer.cappedAlmostComplex_eq_base_of_lt_norm`; uniformly over `C`,
+`TauCeti.SymplecticForm.exists_pos_forall_cappedComparison_eq_of_lt_norm`), so the solutions
+are `J₀`-holomorphic there and their area outside the disc is at most their energy
 (`exists_pos_forall_isComplexLinearMap_and_setIntegral_le_cappedComparison`). The compactness
 theorem at infinity of `TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity` then applies
 (`exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_cappedComparison_inv`): there are
@@ -97,8 +99,9 @@ compactness theorem in a closed manifold over a compact parameter window (in the
 `TauCeti.SmoothTwoForm`,
 `IsNondegenerate.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset`)
 applies to the family: the Hamiltonian vector fields of `K_R`, read in the charts of `M`, are `C²`
-jointly in `(R, z)` and the chart coordinate
-(`TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`), and the
+jointly in `(R, z)` and the chart coordinate (in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`,
+`contDiffOn_hamiltonianVectorFieldInChartAt_cappedComparisonPerturbation`), and the
 structures read in the charts are assumed `C²`, as for a single datum. The result (in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`,
 `exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison`)
@@ -113,16 +116,30 @@ the target point (`TauCeti.SmoothTwoForm.Compatible.contMDiff_cappedComparisonAl
 The same conclusion therefore holds with no regularity hypothesis on the structures (in the
 namespace `TauCeti.SmoothTwoForm.Compatible`,
 `exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison`).
-Near the pole `∞` the data are standard, and
-the compactness theorem at infinity in a closed manifold (in the namespace `TauCeti.SmoothTwoForm`,
+Near the pole `∞` the data are standard (in the namespace `TauCeti.SmoothTwoForm.Compatible`,
+`exists_pos_forall_cappedComparison_eq_of_lt_norm`), and the compactness theorem at infinity in
+a closed manifold (in the namespace `TauCeti.SmoothTwoForm`,
 `IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_inv`) gives
 the same conclusion in the chart `y ↦ y⁻¹`, the pole included
 (`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison_inv`, in
 the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). Together the two charts cover the whole
-three-pole sphere, for every member of the family with parameter in `C`. Removal of singularities
-is not proved here for manifold targets, so the `C³` regularity of the maps at the pole `∞`
-remains a hypothesis, and the bubbles at the points of `Z` and the regularity of the limit are not
-treated.
+three-pole sphere, for every member of the family with parameter in `C`. For `C¹` solutions the
+`C³` regularity at the pole is a consequence rather than a hypothesis, by the removal of the
+singularity at infinity in a closed manifold
+(`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison_update_inv`,
+in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`): each solution has a limit at `∞`, and
+its expression in the chart at `∞`, filled with that limit at the pole, is `C³` there. Outside the
+disc of radius `T` every solution is `J₀`-holomorphic with area at most `A + 2 (B₀ + B₁ + B_∞)`
+(`exists_pos_forall_isComplexLinearMap_and_setIntegral_le_cappedComparison`, in the same
+namespace), which is what both statements at the pole use. That theorem applies, over a compact
+window, the statement for any measurable set on which the data are standard
+(`isComplexLinearMap_and_setIntegral_le_cappedComparison_of_eq`, in the same namespace). When the
+neck length at `R` is at most `L`, the data are standard outside the disc of radius
+`2 exp (2π (L + 3))` (in the namespace `TauCeti.SmoothTwoForm.Compatible`,
+`cappedComparison_eq_of_lt_norm`); with `L = R` for `R ≥ 0`, this is what the pole at the long-neck
+end `R → ∞` uses, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Pole`. The bubbles at the
+points of `Z` and the regularity of the limit are not treated.
 
 ## References
 
@@ -153,7 +170,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 window `C ⊆ [0, ∞)` of parameters and compact sets `D ⊆ ℝ × ℝ` and `K ⊆ V`. There is a threshold
 `δ > 0` with the following property. Let `uₖ` be `C³` maps of the plane chart `ℝ × ℝ ≅ ℂ` of the
 three-pole sphere solving the Floer equation `(du - X_{K_{Rₖ}})^{0,1} = 0` for the structures
-`J_{Rₖ}(z, u)` of the comparison family, with `Rₖ ∈ C`, integrable energy density, symplectic area
+`J_{Rₖ}(z, u)` of the comparison family, with `Rₖ ∈ C`, integrable symplectic area density, area
 `∫ ω(∂ₛuₖ, ∂ₜuₖ) ≤ A`, and `uₖ(Ω) ⊆ K` for an open `Ω ⊆ D`. Then there are a subsequence `φ`, a
 limit `R₀ ∈ C` of `R_{φ n}`, a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + 2 (B₀ + B₁ + B_∞)`, and a
 continuous `v : Ω \ Z → K` such that along `φ` every disc about a point of `Z` eventually carries
@@ -176,9 +193,8 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_ca
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x I)
           (u k) z : ℝ × ℝ →ₗ[ℝ] V)) →
       (∀ k, MapsTo (u k) Ω K) →
-      (∀ k, Integrable (ω.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x I) (u k))) →
+      (∀ k, Integrable fun z ↦
+        ω (fderiv ℝ (u k) z stdComplexLineReal) (fderiv ℝ (u k) z stdComplexLineImag)) →
       (∀ k, ∫ z, ω (fderiv ℝ (u k) z stdComplexLineReal) (fderiv ℝ (u k) z stdComplexLineImag) ≤
         A) →
       ∃ (φ : ℕ → ℕ) (R₀ : ℝ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → V), StrictMono φ ∧ R₀ ∈ C ∧
@@ -205,13 +221,16 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_ca
     (Kt := fun R z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x I)
     (J := fun R z x ↦ cappedComparisonAlmostComplex h₀ J hJ R (equivRealProdCLM.symm z) x)
     isOpen_univ (hK' 1) (hK' I) hJ' hC hD hK (subset_univ _) fun R _ z _ x _ ↦ hJt R _ x
-  refine ⟨δ, hδ, fun Ω R u A hΩ hΩD hRC hu hfl huK hint harea ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω R u A hΩ hΩD hRC hu hfl huK hA harea ↦ ?_⟩
   -- The Floer energy over `Ω` is at most the energy over the plane, which exceeds the area by at
   -- most `2 (B₀ + B₁ + B_∞)`.
   have hE (k : ℕ) :=
     ω.setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le h₀ hJ hH
       (fun q ↦ (hHs q).of_le (by norm_num)) hB (hC₀ (hRC k)) ((hu k).of_le (by norm_num)) (hfl k)
-      (hint k) (harea k) Ω
+      (hA k) (harea k) Ω
+  -- A solution of finite area has finite energy.
+  have hint (k : ℕ) := (ω.integrable_floerEnergyDensity_cappedComparisonPerturbation_iff hH
+    (fun q ↦ (hHs q).of_le (by norm_num)) (R k) ((hu k).of_le (by norm_num))).2 (hA k)
   exact hconv hΩ hΩD hRC (fun k ↦ (hu k).contDiffOn) (fun k z _ ↦ hfl k z) huK
     (fun k ↦ (hint k).integrableOn) hE
 
@@ -220,10 +239,9 @@ Hamiltonians with `|H_q| ≤ B_q`, let `J₀` be `ω`-compatible and let `J_q(t,
 structures. Fix a compact window `C ⊆ [0, ∞)` of parameters. There is a radius `T > 0` with the
 following property. Let `u` be a `C¹` map of the plane chart `ℝ × ℝ ≅ ℂ` of the three-pole sphere
 solving the Floer equation `(du - X_{K_R})^{0,1} = 0` for the structures `J_R(z, u)` of the
-comparison family, with `R ∈ C`, integrable energy density and symplectic area
+comparison family, with `R ∈ C`, integrable symplectic area density and area
 `∫ ω(∂ₛu, ∂ₜu) ≤ A`. Then outside the disc of radius `T`, in complex coordinates, `u` is
-`J₀`-holomorphic, and its area density is integrable there, with integral at most
-`A + 2 (B₀ + B₁ + B_∞)`. -/
+`J₀`-holomorphic, and its area there is at most `A + 2 (B₀ + B₁ + B_∞)`. -/
 theorem exists_pos_forall_isComplexLinearMap_and_setIntegral_le_cappedComparison
     (ω : SymplecticForm V) (h₀ : ω.Compatible J₀) (hJ : ∀ q t x, ω.Tames (J q t x))
     (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q)))
@@ -236,31 +254,23 @@ theorem exists_pos_forall_isComplexLinearMap_and_setIntegral_le_cappedComparison
           (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x I)
           u z : ℝ × ℝ →ₗ[ℝ] V)) →
-      Integrable (ω.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x I) u) →
+      (Integrable fun z ↦
+        ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) →
       ∫ z, ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag) ≤ A →
       (∀ z ∈ equivRealProdCLM.symm ⁻¹' (closedBall 0 T)ᶜ, IsComplexLinearMap
         (AlmostComplexStructure.product ℝ) J₀ (fderiv ℝ u z : ℝ × ℝ →ₗ[ℝ] V)) ∧
-      IntegrableOn (fun z ↦ ω (fderiv ℝ u z stdComplexLineReal)
-        (fderiv ℝ u z stdComplexLineImag)) (equivRealProdCLM.symm ⁻¹' (closedBall 0 T)ᶜ) ∧
       ∫ z in equivRealProdCLM.symm ⁻¹' (closedBall 0 T)ᶜ,
         ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag) ≤
           A + 2 * ∑ q, B q := by
   -- Outside the disc of radius `T` the data of the family are standard for every `R ∈ C`.
-  obtain ⟨L₀, hL₀⟩ := hC.exists_bound_of_continuousOn
-    (contDiff_comparisonNeckLength (n := 0)).continuous.continuousOn
-  set T : ℝ := 2 * Real.exp (2 * Real.pi * (L₀ + 3))
+  obtain ⟨T, hT, hT'⟩ := ω.exists_pos_forall_cappedComparison_eq_of_lt_norm (H := H) h₀ hJ hC
   set S : Set (ℝ × ℝ) := equivRealProdCLM.symm ⁻¹' (closedBall 0 T)ᶜ
   have hstd {R : ℝ} (hR : R ∈ C) {z : ℝ × ℝ} (hz : z ∈ S) (x : V) :
       cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x = 0 ∧
-        cappedComparisonAlmostComplex h₀ J hJ R (equivRealProdCLM.symm z) x = J₀ := by
-    have hL : comparisonNeckLength R ≤ L₀ := (le_abs_self _).trans (by simpa using hL₀ R hR)
-    have hz' : T < ‖equivRealProdCLM.symm z‖ := by simpa [S] using hz
-    rw [cappedComparisonPerturbation_def, cappedComparisonAlmostComplex_def]
-    exact ⟨cappedPerturbation_eq_zero_of_lt_norm hL hz' x,
-      cappedAlmostComplex_eq_base_of_lt_norm h₀ _ hL hz' x⟩
-  refine ⟨T, by positivity, fun R u A hR hu hfl hint harea ↦ ?_⟩
+        cappedComparisonAlmostComplex h₀ J hJ R (equivRealProdCLM.symm z) x = J₀ :=
+    have h := hT' R hR _ (by simpa [S] using hz)
+    ⟨h.1 x, h.2 x⟩
+  refine ⟨T, hT, fun R u A hR hu hfl hA harea ↦ ?_⟩
   -- On `S` the Floer equation and the energy density are those of the unperturbed problem.
   have hzero {z : ℝ × ℝ} (hz : z ∈ S) (v : ℂ) :
       (fun x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x v) =
@@ -275,7 +285,7 @@ theorem exists_pos_forall_isComplexLinearMap_and_setIntegral_le_cappedComparison
       (Kt' := fun _ _ ↦ 0) (hzero hz 1) (hzero hz I), floerEnergyDensity_zero]
   have hSm : MeasurableSet S := (isClosed_closedBall.isOpen_compl.preimage
     equivRealProdCLM.symm.continuous).measurableSet
-  refine ⟨fun z hz ↦ ?_, hint.integrableOn.congr_fun (fun z hz ↦ (hdens hz).symm) hSm, ?_⟩
+  refine ⟨fun z hz ↦ ?_, ?_⟩
   · have h := hfl z
     rwa [(hstd hR hz _).2, ω.perturbedFDeriv_congr u (Ks' := fun _ _ ↦ 0)
       (Kt' := fun _ _ ↦ 0) (hzero hz 1) (hzero hz I),
@@ -284,7 +294,7 @@ theorem exists_pos_forall_isComplexLinearMap_and_setIntegral_le_cappedComparison
     -- by at most `2 (B₀ + B₁ + B_∞)`.
     rw [setIntegral_congr_fun hSm fun z hz ↦ hdens hz]
     exact ω.setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le h₀ hJ hH hHs hB
-      (hC₀ hR) hu hfl hint harea S
+      (hC₀ hR) hu hfl hA harea S
 
 open TauCeti.Complex (realChart) in
 /-- **Solutions of the capped comparison family converge near the pole `∞`.** Let `H_q` be
@@ -293,7 +303,7 @@ period-one `C¹` Hamiltonians with `|H_q| ≤ B_q`, let `J₀` be `ω`-compatibl
 There are a radius `ρ > 0` and a threshold `δ > 0` with the following property. Let `uₖ` be `C¹`
 maps of the plane chart `ℝ × ℝ ≅ ℂ` of the three-pole sphere solving the Floer equation
 `(du - X_{K_{Rₖ}})^{0,1} = 0` for the structures `J_{Rₖ}(z, u)` of the comparison family, with
-`Rₖ ∈ C`, integrable energy density and symplectic area `∫ ω(∂ₛuₖ, ∂ₜuₖ) ≤ A`. Let `wₖ` be their
+`Rₖ ∈ C`, integrable symplectic area density and area `∫ ω(∂ₛuₖ, ∂ₜuₖ) ≤ A`. Let `wₖ` be their
 expressions in the chart `y ↦ y⁻¹` at the pole `∞`: `C³` maps on an open set `Ω` of the disc
 `‖y‖ < ρ`, with `wₖ(y) = uₖ(y⁻¹)` for `y ≠ 0` and `wₖ(Ω) ⊆ K`. Then there are a subsequence `φ`,
 a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + 2 (B₀ + B₁ + B_∞)`, and a continuous `v : Ω \ Z → K`
@@ -314,9 +324,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_cappedComp
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x I)
           (u k) z : ℝ × ℝ →ₗ[ℝ] V)) →
-      (∀ k, Integrable (ω.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x I) (u k))) →
+      (∀ k, Integrable fun z ↦
+        ω (fderiv ℝ (u k) z stdComplexLineReal) (fderiv ℝ (u k) z stdComplexLineImag)) →
       (∀ k, ∫ z, ω (fderiv ℝ (u k) z stdComplexLineReal) (fderiv ℝ (u k) z stdComplexLineImag) ≤
         A) →
       (∀ k, ContDiffOn ℝ 3 (w k) Ω) →
@@ -336,10 +345,10 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_cappedComp
   obtain ⟨δ, hδ, hconv⟩ :=
     ω.exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_inv h₀.tames T hK
   refine ⟨T⁻¹, inv_pos.2 hT, δ, hδ,
-    fun Ω R u w A hΩ hΩρ hRC hu hfl hint harea hw hwu hwK ↦ ?_⟩
-  have h (k : ℕ) := hstd (hRC k) (hu k) (hfl k) (hint k) (harea k)
+    fun Ω R u w A hΩ hΩρ hRC hu hfl hA harea hw hwu hwK ↦ ?_⟩
+  have h (k : ℕ) := hstd (hRC k) (hu k) (hfl k) (hA k) (harea k)
   exact hconv hΩ hΩρ (fun k z _ ↦ (hu k).differentiable one_ne_zero z) (fun k ↦ (h k).1)
-    (fun k ↦ (h k).2.1) (fun k ↦ (h k).2.2) hw hwu hwK
+    (fun k ↦ (hA k).integrableOn) (fun k ↦ (h k).2) hw hwu hwK
 
 open TauCeti.Complex (realChart) in
 /-- **Solutions of the capped comparison family converge near the pole `∞`, the singularity
@@ -349,7 +358,7 @@ be `ω`-tame end structures. Fix a compact window `C ⊆ [0, ∞)` of parameters
 `K ⊆ V`. There are a radius `ρ > 0` and a threshold `δ > 0` with the following property. Let `uₖ`
 be `C¹` maps of the plane chart `ℝ × ℝ ≅ ℂ` of the three-pole sphere solving the Floer equation
 `(du - X_{K_{Rₖ}})^{0,1} = 0` for the structures `J_{Rₖ}(z, u)` of the comparison family, with
-`Rₖ ∈ C`, integrable energy density, symplectic area `∫ ω(∂ₛuₖ, ∂ₜuₖ) ≤ A`, and values in `K`
+`Rₖ ∈ C`, integrable symplectic area density, area `∫ ω(∂ₛuₖ, ∂ₜuₖ) ≤ A`, and values in `K`
 outside the disc of radius `ρ⁻¹`. Then each `uₖ` has a limit `qₖ ∈ K` at the pole `∞`, and its
 expression `wₖ(y) = uₖ(y⁻¹)` in the chart at `∞`, filled with `qₖ` at `0`, is smooth on the disc
 `‖y‖ < ρ`. For every open set `Ω` of that disc there are a subsequence `φ`, a finite set `Z ⊆ Ω`
@@ -371,9 +380,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_cappedComp
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x I)
           (u k) z : ℝ × ℝ →ₗ[ℝ] V)) →
-      (∀ k, Integrable (ω.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x I) (u k))) →
+      (∀ k, Integrable fun z ↦
+        ω (fderiv ℝ (u k) z stdComplexLineReal) (fderiv ℝ (u k) z stdComplexLineImag)) →
       (∀ k, ∫ z, ω (fderiv ℝ (u k) z stdComplexLineReal) (fderiv ℝ (u k) z stdComplexLineImag) ≤
         A) →
       (∀ k, MapsTo (u k) (equivRealProdCLM.symm ⁻¹' (closedBall 0 ρ⁻¹)ᶜ) K) →
@@ -395,13 +403,55 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_cappedComp
       hC₀
   obtain ⟨δ, hδ, hconv⟩ :=
     ω.exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_update_inv hg T hK
-  refine ⟨T⁻¹, inv_pos.2 hT, δ, hδ, fun Ω R u A hΩ hΩρ hRC hu hfl hint harea huK ↦ ?_⟩
+  refine ⟨T⁻¹, inv_pos.2 hT, δ, hδ, fun Ω R u A hΩ hΩρ hRC hu hfl hA harea huK ↦ ?_⟩
   simp only [inv_inv] at huK
-  have h (k : ℕ) := hstd (hRC k) (hu k) (hfl k) (hint k) (harea k)
-  exact hconv hΩ hΩρ (fun k ↦ (hu k).contDiffOn) (fun k ↦ (h k).1) (fun k ↦ (h k).2.1)
-    (fun k ↦ (h k).2.2) huK
+  have h (k : ℕ) := hstd (hRC k) (hu k) (hfl k) (hA k) (harea k)
+  exact hconv hΩ hΩρ (fun k ↦ (hu k).contDiffOn) (fun k ↦ (h k).1) (fun k ↦ (hA k).integrableOn)
+    (fun k ↦ (h k).2) huK
 
 end TauCeti.SymplecticForm
+
+namespace TauCeti.SmoothTwoForm.Compatible
+
+open Floer
+
+variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
+  [IsManifold I (⊤ : ℕ∞) M]
+  {σ : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M} {H : Puncture → ℝ → M → ℝ}
+
+/-- **The data of the capped comparison family are standard beyond a radius controlled by the
+neck length.** If the neck length at the parameter `R` is at most `L`, then outside the disc of
+radius `2 exp (2π (L + 3))` the perturbation `K_R` vanishes and the structure `J_R` is the base
+structure `J₀`. Unlike `exists_pos_forall_cappedComparison_eq_of_lt_norm`, no compact window of
+parameters is fixed: for `R ≥ 0` one may take `L = R` (`comparisonNeckLength_le_max`), so this
+applies along the long-neck end `R → ∞`. -/
+theorem cappedComparison_eq_of_lt_norm (h₀ : σ.Compatible J₀)
+    (J : Puncture → ℝ → SmoothAlmostComplexStructure I M) (hJ : ∀ q t, σ.Tames (J q t))
+    {R L : ℝ} (hL : comparisonNeckLength R ≤ L) {w : ℂ}
+    (hw : 2 * Real.exp (2 * Real.pi * (L + 3)) < ‖w‖) :
+    (∀ x, cappedComparisonPerturbation H R w x = 0) ∧
+      h₀.cappedComparisonAlmostComplex J hJ R w = J₀ := by
+  rw [cappedComparisonPerturbation_def, h₀.cappedComparisonAlmostComplex_def J hJ R]
+  exact ⟨cappedPerturbation_eq_zero_of_lt_norm hL hw,
+    h₀.cappedAlmostComplex_eq_base_of_notMem_truncation J hJ _
+      (notMem_truncation_of_lt_norm (by linarith) hw)⟩
+
+/-- Over a compact window `C` of parameters, the data of the capped comparison family in a manifold
+are standard outside a disc: beyond some radius `T`, for every `R ∈ C`, the perturbation `K_R`
+vanishes and the structure `J_R` is the base structure `J₀`. -/
+theorem exists_pos_forall_cappedComparison_eq_of_lt_norm (h₀ : σ.Compatible J₀)
+    (J : Puncture → ℝ → SmoothAlmostComplexStructure I M) (hJ : ∀ q t, σ.Tames (J q t))
+    {C : Set ℝ} (hC : IsCompact C) :
+    ∃ T > 0, ∀ R ∈ C, ∀ w : ℂ, T < ‖w‖ →
+      (∀ x, cappedComparisonPerturbation H R w x = 0) ∧
+        h₀.cappedComparisonAlmostComplex J hJ R w = J₀ := by
+  obtain ⟨L₀, hL₀⟩ := hC.exists_bound_of_continuousOn
+    (contDiff_comparisonNeckLength (n := 0)).continuous.continuousOn
+  exact ⟨2 * Real.exp (2 * Real.pi * (L₀ + 3)), by positivity, fun R hR w hw ↦
+    h₀.cappedComparison_eq_of_lt_norm J hJ ((le_abs_self _).trans (by simpa using hL₀ R hR)) hw⟩
+
+end TauCeti.SmoothTwoForm.Compatible
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -412,6 +462,20 @@ variable {E G M V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [IsManifold I (⊤ : ℕ∞) M] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SmoothTwoForm I M} {ω₀ : SymplecticForm V} {H : Puncture → ℝ → M → ℝ}
   {J₀ : SmoothAlmostComplexStructure I M} {J : Puncture → ℝ → SmoothAlmostComplexStructure I M}
+
+/-- **The Hamiltonian vector fields of the capped comparison family are `C²` in every chart.** For
+period-one `C³` Hamiltonians `H_q`, the Hamiltonian vector field of each component
+`(R, z) ↦ K_R(z)(w)` of the family, read in the real coordinates `(R, z) ∈ ℝ × (ℝ × ℝ)` and in the
+chart of `M` at `α`, is `C²` on the whole parameter space times the chart target. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_cappedComparisonPerturbation
+    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q))) (w : ℂ) (α : M) :
+    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun (p : ℝ × (ℝ × ℝ)) y ↦
+      cappedComparisonPerturbation H p.1 (equivRealProdCLM.symm p.2) y w)
+      (univ ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (U := univ)
+    (fun _ _ _ ↦ (contMDiff_cappedComparisonPerturbation_apply (n := 3) hH hHs w
+      ).contMDiffAt) α
 
 /-- **Solutions of the capped comparison family in a symplectic chart of a manifold converge off
 finitely many bubbling points.** Let `ω` be a nondegenerate two-form on `M`, let `H_q` be
@@ -425,7 +489,7 @@ window of parameters and `D ⊆ ℝ × ℝ` is compact. There is a threshold `δ
 property. Let `uₖ` be `C³` maps
 of the plane chart `ℝ × ℝ ≅ ℂ` of the three-pole sphere into `M` solving the Floer equation
 `(du - X_{K_{Rₖ}})^{0,1} = 0` for the structures `J_{Rₖ}(z, u)` of the comparison family, with
-`Rₖ ∈ C`, integrable energy density and curvature term, symplectic area `∫ u^* ω ≤ A`, and
+`Rₖ ∈ C`, integrable symplectic area density, area `∫ u^* ω ≤ A`, and
 `uₖ(Ω) ⊆ K` for an open `Ω ⊆ D`. Then there are a subsequence `ψ`, a limit `R₀ ∈ C` of
 `R_{ψ n}`, a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + 2 (B₀ + B₁ + B_∞)`, and a map `v`, continuous on
 `Ω \ Z` with values in `K`, such that along `ψ` every disc about a point of `Z` eventually carries
@@ -459,14 +523,9 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_ca
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
           (u k) z).toLinearMap) →
       (∀ k, MapsTo (u k) Ω K) →
-      (∀ k, Integrable (ω.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k))) →
-      (∀ k, Integrable fun z ↦ ω.hamiltonianCurvature
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        z (u k z)) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
       (∀ k, ∫ z, (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
@@ -510,7 +569,7 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_ca
       (h₀.cappedComparisonAlmostComplex J hJ R (equivRealProdCLM.symm z)).almostComplexStructureAt
         x) hφ hJJ' hWt ((hK' 1).mono inter_subset_right) ((hK' Complex.I).mono inter_subset_right)
         (hJ'.mono inter_subset_left) hC hD hK hKφ hDKW fun R _ z _ x _ ↦ hJt R _ x
-  refine ⟨δ, hδ, fun Ω R u A hΩ hΩD hRC hu hfl huK hint hcurv harea ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω R u A hΩ hΩD hRC hu hfl huK hA harea ↦ ?_⟩
   -- The Floer energy over `Ω` is at most the energy over the plane, which exceeds the area by at
   -- most `2 (B₀ + B₁ + B_∞)`.
   have hE (k : ℕ) : ∫ z in Ω, ω.floerEnergyDensity
@@ -520,9 +579,112 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_ca
         A + 2 * ∑ q, B q :=
     hω.setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le hH
       (fun q ↦ (hHs q).of_le (by norm_num)) hB (hC₀ (hRC k)) ((hu k).of_le (by norm_num))
-      (fun z ↦ hJt _ _ _) (hfl k) (hint k) (hcurv k) (harea k) Ω
+      (fun z ↦ hJt _ _ _) (hfl k) (hA k) (harea k) Ω
+  -- A solution of finite area has finite energy.
+  have hint (k : ℕ) := (hω.integrable_floerEnergyDensity_cappedComparisonPerturbation_iff hH
+    (fun q ↦ (hHs q).of_le (by norm_num)) (R k) ((hu k).of_le (by norm_num))).2 (hA k)
   exact hconv hΩ hΩD hRC (fun k ↦ (hu k).contMDiffOn) (fun k z _ ↦ hfl k z) huK
     (fun k ↦ (hint k).integrableOn) hE
+
+/-- **Solutions of the capped comparison family where its data are standard.** Let `ω` be a
+nondegenerate two-form on `M`, let `H_q` be period-one `C¹` Hamiltonians with `|H_q| ≤ B_q`, let
+`J₀` be `ω`-compatible and let `J_q(t)` be `ω`-tame end structures. Let `R ≥ 0`, and let `S` be a
+measurable set of the plane chart `ℝ × ℝ ≅ ℂ` of the three-pole sphere on which the datum `K_R`
+vanishes and the structure `J_R` is the base structure `J₀`. Let `u` be a `C¹` map of the plane
+chart into `M` solving the Floer equation `(du - X_{K_R})^{0,1} = 0` for the structures `J_R(z, u)`
+of the comparison family, with integrable symplectic area density and area `∫ u^* ω ≤ A`. Then `u`
+is `J₀`-holomorphic on `S`, and its area over `S` is at most `A + 2 (B₀ + B₁ + B_∞)`. -/
+theorem isComplexLinearMap_and_setIntegral_le_cappedComparison_of_eq
+    (hω : ω.IsNondegenerate) (h₀ : ω.Compatible J₀) (hJ : ∀ q t, ω.Tames (J q t))
+    (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    {B : Puncture → ℝ} (hB : ∀ q t x, |H q t x| ≤ B q) {R : ℝ} (hR : 0 ≤ R) {S : Set (ℝ × ℝ)}
+    (hS : MeasurableSet S)
+    (hstd : ∀ z ∈ S, (∀ x, cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x = 0) ∧
+      h₀.cappedComparisonAlmostComplex J hJ R (equivRealProdCLM.symm z) = J₀)
+    {u : ℝ × ℝ → M} {A : ℝ} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      ((h₀.cappedComparisonAlmostComplex J hJ R
+        (equivRealProdCLM.symm z)).almostComplexStructureAt (u z))
+      (ω.perturbedMFDeriv
+        (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x Complex.I)
+        u z).toLinearMap)
+    (hA : Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ))
+    (harea : ∫ z, (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) ≤ A) :
+    (∀ z ∈ S, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J₀.almostComplexStructureAt (u z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z).toLinearMap) ∧
+    ∫ z in S, (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) ≤ A + 2 * ∑ q, B q := by
+  -- On `S` the Floer equation and the energy density are those of the unperturbed problem.
+  have hzero {z : ℝ × ℝ} (hz : z ∈ S) (v : ℂ) :
+      (fun x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x v) =
+        fun _ ↦ 0 := funext fun x ↦ by simp [(hstd z hz).1 x]
+  have hdens (z : ℝ × ℝ) (hz : z ∈ S) :
+      (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) =
+        ω.floerEnergyDensity
+          (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x Complex.I)
+          u z := by
+    rw [ω.floerEnergyDensity_congr_perturbation u (Ks' := fun _ _ ↦ 0)
+      (Kt' := fun _ _ ↦ 0) (hzero hz 1) (hzero hz Complex.I), floerEnergyDensity_zero]
+  refine ⟨fun z hz ↦ ?_, ?_⟩
+  · have h := hfl z
+    rwa [(hstd z hz).2, ω.perturbedMFDeriv_congr_perturbation u (Ks' := fun _ _ ↦ 0)
+      (Kt' := fun _ _ ↦ 0) (hzero hz 1) (hzero hz Complex.I)] at h
+  · -- The area over `S` is at most the energy, which exceeds the total area by at most
+    -- `2 (B₀ + B₁ + B_∞)`.
+    exact (setIntegral_congr_fun hS fun z hz ↦ hdens z hz).trans_le
+      (hω.setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le hH hHs hB hR hu
+        (fun z ↦ h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ R _ _) hfl
+        hA harea S)
+
+/-- **Solutions of the capped comparison family in a manifold near the pole `∞`.** Let `ω` be a
+nondegenerate two-form on `M`, let `H_q` be period-one `C¹` Hamiltonians with `|H_q| ≤ B_q`, let
+`J₀` be `ω`-compatible and let `J_q(t)` be `ω`-tame end structures. Fix a compact window
+`C ⊆ [0, ∞)` of parameters. There is a radius `T > 0` with the following property. Let `u` be a
+`C¹` map of the plane chart `ℝ × ℝ ≅ ℂ` of the three-pole sphere into `M` solving the Floer
+equation `(du - X_{K_R})^{0,1} = 0` for the structures `J_R(z, u)` of the comparison family, with
+`R ∈ C`, integrable symplectic area density and area `∫ u^* ω ≤ A`. Then
+outside the disc of radius `T`, in complex coordinates, `u` is `J₀`-holomorphic, and its area
+there is at most `A + 2 (B₀ + B₁ + B_∞)`. -/
+theorem exists_pos_forall_isComplexLinearMap_and_setIntegral_le_cappedComparison
+    (hω : ω.IsNondegenerate) (h₀ : ω.Compatible J₀) (hJ : ∀ q t, ω.Tames (J q t))
+    (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    {B : Puncture → ℝ} (hB : ∀ q t x, |H q t x| ≤ B q) {C : Set ℝ} (hC : IsCompact C)
+    (hC₀ : C ⊆ Ici 0) :
+    ∃ T > 0, ∀ ⦃R : ℝ⦄ ⦃u : ℝ × ℝ → M⦄ ⦃A : ℝ⦄, R ∈ C → ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u →
+      (∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((h₀.cappedComparisonAlmostComplex J hJ R
+          (equivRealProdCLM.symm z)).almostComplexStructureAt (u z))
+        (ω.perturbedMFDeriv
+          (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x Complex.I)
+          u z).toLinearMap) →
+      (Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) →
+      ∫ z, (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) ≤ A →
+      (∀ z ∈ equivRealProdCLM.symm ⁻¹' (closedBall 0 T)ᶜ,
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J₀.almostComplexStructureAt (u z))
+          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z).toLinearMap) ∧
+      ∫ z in equivRealProdCLM.symm ⁻¹' (closedBall 0 T)ᶜ,
+        (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) ≤ A + 2 * ∑ q, B q := by
+  -- Outside the disc of radius `T` the data of the family are standard for every `R ∈ C`.
+  obtain ⟨T, hT, hT'⟩ := h₀.exists_pos_forall_cappedComparison_eq_of_lt_norm (H := H) J hJ hC
+  have hSm : MeasurableSet (equivRealProdCLM.symm ⁻¹' (closedBall 0 T)ᶜ) :=
+    (isClosed_closedBall.isOpen_compl.preimage equivRealProdCLM.symm.continuous).measurableSet
+  exact ⟨T, hT, fun R u A hR hu hfl hA harea ↦
+    hω.isComplexLinearMap_and_setIntegral_le_cappedComparison_of_eq h₀ hJ hH hHs hB (hC₀ hR) hSm
+      (fun z hz ↦ hT' R hR _ (by simpa using hz)) hu hfl hA harea⟩
 
 section Closed
 
@@ -540,8 +702,8 @@ to `e`, `c ‖d e v‖² ≤ ω(v, J_R v)` with `c > 0`, and let the pushforward
 Hamiltonian vector fields of the two components of `K_R` be at most `L`. There is a threshold
 `δ > 0` with the following property. Let `uₖ` be `C³` maps of the plane chart `ℝ × ℝ ≅ ℂ` of the
 three-pole sphere into `M` solving the Floer equation `(du - X_{K_{Rₖ}})^{0,1} = 0` for the
-structures `J_{Rₖ}(z, u)` of the comparison family, with `Rₖ ∈ C`, integrable energy density and
-curvature term, and symplectic area `∫ u^* ω ≤ A`, and let
+structures `J_{Rₖ}(z, u)` of the comparison family, with `Rₖ ∈ C`, integrable symplectic area
+density and area `∫ u^* ω ≤ A`, and let
 `Ω ⊆ D` be open. Then there are a subsequence `φ`, a limit `R₀ ∈ C` of `R_{φ n}`, and a finite set
 `Z ⊆ Ω` with `#Z * δ ≤ A + 2 (B₀ + B₁ + B_∞)` such that, along `φ`, every disc about a point of
 `Z` eventually carries Floer energy at least `δ`, the energy densities are uniformly bounded on
@@ -578,14 +740,9 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
           (u k) z).toLinearMap) →
-      (∀ k, Integrable (ω.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k))) →
-      (∀ k, Integrable fun z ↦ ω.hamiltonianCurvature
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        z (u k z)) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
       (∀ k, ∫ z, (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
@@ -602,16 +759,10 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
         ∃ v : ℝ × ℝ → M, ContinuousOn v (Ω \ ↑Z) ∧
           TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop (Ω \ ↑Z) ∧
           ∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
-  -- Each component `(R, z) ↦ K_R(z)(w)` of the family is `C³` jointly in the parameter, the
-  -- domain point and the target point, so its Hamiltonian vector field is `C²` in every chart.
-  have hK (w : ℂ) (p : ℝ × (ℝ × ℝ)) (x : M) :
-      ContMDiffAt (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) 𝓘(ℝ) ((2 : ℕ∞) + 1) (uncurry fun p x ↦
-        cappedComparisonPerturbation H p.1 (equivRealProdCLM.symm p.2) x w) (p, x) :=
-    (((contMDiff_cappedComparisonPerturbation (n := (2 : ℕ∞) + 1) hH
-      fun q ↦ (hHs q).of_le (by norm_num)).comp
-      (((equivRealProdCLM.symm.contDiff.comp contDiff_snd).contMDiff.comp contMDiff_fst).prodMk
-        ((contDiff_fst.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd))).clm_apply
-      contMDiff_const).contMDiffAt
+  -- The Hamiltonian vector fields of the family are `C²` in every chart, over all parameters.
+  have hX (w : ℂ) (α : M) :=
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_cappedComparisonPerturbation hH hHs w α).mono
+      (prod_mono (subset_univ W) subset_rfl)
   have hJt (R : ℝ) (w : ℂ) (x : M) :=
     h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ R w x
   obtain ⟨δ, hδ, hconv⟩ :=
@@ -621,17 +772,19 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
       (J := fun R z ↦ (h₀.cappedComparisonAlmostComplex J hJ R
         (equivRealProdCLM.symm z)).almostComplexStructureAt)
       he he_inj hW hC hD hCDW hJR
-      (hω.contDiffOn_hamiltonianVectorFieldInChartAt fun p _ x ↦ hK 1 p x)
-      (hω.contDiffOn_hamiltonianVectorFieldInChartAt fun p _ x ↦ hK Complex.I p x)
+      (hX 1) (hX Complex.I)
       (fun R _ z _ x ↦ hJt R _ x) hc hJc hLs hLt
-  refine ⟨δ, hδ, fun Ω R u A hΩ hΩD hRC hu hfl hint hcurv harea ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω R u A hΩ hΩD hRC hu hfl hA harea ↦ ?_⟩
   -- The Floer energy over `Ω` is at most the energy over the plane, which exceeds the area by at
   -- most `2 (B₀ + B₁ + B_∞)`.
+  -- A solution of finite area has finite energy.
+  have hint (k : ℕ) := (hω.integrable_floerEnergyDensity_cappedComparisonPerturbation_iff hH
+    (fun q ↦ (hHs q).of_le (by norm_num)) (R k) ((hu k).of_le (by norm_num))).2 (hA k)
   refine hconv hΩ hΩD hRC (fun k ↦ (hu k).contMDiffOn) (fun k z _ ↦ hfl k z)
     (fun k ↦ (hint k).integrableOn) fun k ↦
       hω.setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le hH
         (fun q ↦ (hHs q).of_le (by norm_num)) hB (hC₀ (hRC k)) ((hu k).of_le (by norm_num))
-        (fun z ↦ hJt _ _ _) (hfl k) (hint k) (hcurv k) (harea k) Ω
+        (fun z ↦ hJt _ _ _) (hfl k) (hA k) (harea k) Ω
 
 open TauCeti.Complex (realChart) in
 /-- **Solutions of the capped comparison family in a closed manifold converge near the pole `∞`.**
@@ -642,7 +795,7 @@ to `e`, `c ‖d e v‖² ≤ ω(v, J₀ v)` with `c > 0`, and fix a compact wind
 parameters. There are a radius `ρ > 0` and a threshold `δ > 0` with the following property. Let
 `uₖ` be `C¹` maps of the plane chart `ℝ × ℝ ≅ ℂ` of the three-pole sphere into `M` solving the Floer
 equation `(du - X_{K_{Rₖ}})^{0,1} = 0` for the structures `J_{Rₖ}(z, u)` of the comparison family,
-with `Rₖ ∈ C`, integrable energy density and curvature term, and symplectic area `∫ u^* ω ≤ A`. Let
+with `Rₖ ∈ C`, integrable symplectic area density and area `∫ u^* ω ≤ A`. Let
 `wₖ` be their expressions in the chart `y ↦ y⁻¹` at the pole `∞`: `C³` maps on an open set `Ω` of
 the disc `‖y‖ < ρ`, with `wₖ(y) = uₖ(y⁻¹)` for `y ≠ 0`. Then there are a subsequence `φ` and a
 finite set `Z ⊆ Ω` with `#Z * δ ≤ A + 2 (B₀ + B₁ + B_∞)` such that, along `φ`, every disc about a
@@ -672,14 +825,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappe
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
           (u k) z).toLinearMap) →
-      (∀ k, Integrable (ω.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k))) →
-      (∀ k, Integrable fun z ↦ ω.hamiltonianCurvature
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        z (u k z)) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
       (∀ k, ∫ z, (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
@@ -698,52 +846,87 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappe
         ∃ v : ℝ × ℝ → M, ContinuousOn v (Ω \ ↑Z) ∧
           TendstoLocallyUniformlyOn (fun n ↦ e ∘ w (φ n)) (e ∘ v) atTop (Ω \ ↑Z) ∧
           ∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ w (φ n) z) atTop (𝓝 (v z)) := by
-  -- Outside the disc of radius `T` the data of the family are standard for every `R ∈ C`.
-  obtain ⟨L₀, hL₀⟩ := hC.exists_bound_of_continuousOn
-    (contDiff_comparisonNeckLength (n := 0)).continuous.continuousOn
-  set T : ℝ := 2 * Real.exp (2 * Real.pi * (L₀ + 3))
-  set S : Set (ℝ × ℝ) := equivRealProdCLM.symm ⁻¹' (closedBall 0 T)ᶜ
-  have hstd {R : ℝ} (hR : R ∈ C) {z : ℝ × ℝ} (hz : z ∈ S) :
-      (∀ x, cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x = 0) ∧
-        h₀.cappedComparisonAlmostComplex J hJ R (equivRealProdCLM.symm z) = J₀ := by
-    have hL : comparisonNeckLength R ≤ L₀ := (le_abs_self _).trans (by simpa using hL₀ R hR)
-    have hz' : T < ‖equivRealProdCLM.symm z‖ := by simpa [S] using hz
-    rw [cappedComparisonPerturbation_def, h₀.cappedComparisonAlmostComplex_def J hJ R]
-    exact ⟨cappedPerturbation_eq_zero_of_lt_norm hL hz',
-      h₀.cappedAlmostComplex_eq_base_of_notMem_truncation J hJ _
-        (notMem_truncation_of_lt_norm (by linarith) hz')⟩
-  have hJt (R : ℝ) (w : ℂ) (x : M) :=
-    h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ R w x
+  obtain ⟨T, hT, hstd⟩ :=
+    hω.exists_pos_forall_isComplexLinearMap_and_setIntegral_le_cappedComparison h₀ hJ hH hHs hB hC
+      hC₀
   obtain ⟨δ, hδ, hconv⟩ := hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_inv
     J₀ (fun x ↦ (h₀.compatibleAt x).tames) he he_inj hc hJc T
-  refine ⟨T⁻¹, inv_pos.2 (by positivity), δ, hδ,
-    fun Ω R u w A hΩ hΩρ hRC hu hfl hint hcurv harea hw hwu ↦ ?_⟩
-  -- On `S` the Floer equation and the energy density are those of the unperturbed problem.
-  have hzero (k : ℕ) {z : ℝ × ℝ} (hz : z ∈ S) (v : ℂ) :
-      (fun x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x v) =
-        fun _ ↦ 0 := funext fun x ↦ by simp [(hstd (hRC k) hz).1 x]
-  have hdens (k : ℕ) (z : ℝ × ℝ) (hz : z ∈ S) :
-      (SmoothBundleForm.eval₂ ω (u k z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) =
-        ω.floerEnergyDensity
+  refine ⟨T⁻¹, inv_pos.2 hT, δ, hδ,
+    fun Ω R u w A hΩ hΩρ hRC hu hfl hA harea hw hwu ↦ ?_⟩
+  have h (k : ℕ) := hstd (hRC k) (hu k) (hfl k) (hA k) (harea k)
+  exact hconv hΩ hΩρ (fun k z _ ↦ (hu k).mdifferentiableAt one_ne_zero) (fun k ↦ (h k).1)
+    (fun k ↦ (hA k).integrableOn) (fun k ↦ (h k).2) hw hwu
+
+open TauCeti.Complex (realChart) in
+/-- **Solutions of the capped comparison family in a closed manifold converge near the pole `∞`,
+the singularity removed.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `H_q`
+be period-one `C¹` Hamiltonians with `|H_q| ≤ B_q`, let `J₀` be `ω`-compatible and let `J_q(t)` be
+`ω`-tame end structures. Let `e : M → F` be injective and differentiable, with `J₀` uniformly tame
+with respect to `e`, `c ‖d e v‖² ≤ ω(v, J₀ v)` with `c > 0`, and fix a compact window
+`C ⊆ [0, ∞)` of parameters. There are a radius `ρ > 0` and a threshold `δ > 0` with the following
+property. Let `uₖ` be `C¹` maps of the plane chart `ℝ × ℝ ≅ ℂ` of the three-pole sphere into `M`
+solving the Floer equation `(du - X_{K_{Rₖ}})^{0,1} = 0` for the structures `J_{Rₖ}(z, u)` of the
+comparison family, with `Rₖ ∈ C`, integrable symplectic area density and
+area `∫ u^* ω ≤ A`. Then each `uₖ` has a limit `qₖ ∈ M` at the pole `∞`, and its expression
+`wₖ(y) = uₖ(y⁻¹)` in the chart at `∞`, filled with `qₖ` at `0`, is `C³` on the disc `‖y‖ < ρ`. For
+every open set `Ω` of that disc there are a subsequence `φ` and a finite set `Z ⊆ Ω` with
+`#Z * δ ≤ A + 2 (B₀ + B₁ + B_∞)` such that, along `φ`, every disc about a point of `Z` eventually
+carries area of `wₖ` at least `δ`, the area densities of the `wₖ` are uniformly bounded on every
+compact subset of `Ω \ Z`, and the `wₖ` converge on `Ω \ Z` to a continuous map `v`, locally
+uniformly after applying `e` and pointwise in `M`. -/
+theorem
+    exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison_update_inv
+    (hω : ω.IsNondegenerate) (h₀ : ω.Compatible J₀) (hJ : ∀ q t, ω.Tames (J q t))
+    (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    {B : Puncture → ℝ} (hB : ∀ q t x, |H q t x| ≤ B q)
+    {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {c : ℝ}
+    (hc : 0 < c) (hJc : ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
+      hω.symplecticFormAt x v (J₀.almostComplexStructureAt x v))
+    {C : Set ℝ} (hC : IsCompact C) (hC₀ : C ⊆ Ici 0) :
+    ∃ ρ > 0, ∃ δ > 0, ∀ ⦃Ω : Set (ℝ × ℝ)⦄ ⦃R : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃A : ℝ⦄,
+      IsOpen Ω → Ω ⊆ equivRealProdCLM.symm ⁻¹' ball 0 ρ →
+      (∀ k, R k ∈ C) → (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (u k)) →
+      (∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((h₀.cappedComparisonAlmostComplex J hJ (R k)
+          (equivRealProdCLM.symm z)).almostComplexStructureAt (u k z))
+        (ω.perturbedMFDeriv
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-          (u k) z := by
-    rw [ω.floerEnergyDensity_congr_perturbation (u k) (Ks' := fun _ _ ↦ 0)
-      (Kt' := fun _ _ ↦ 0) (hzero k hz 1) (hzero k hz Complex.I), floerEnergyDensity_zero]
-  have hSm : MeasurableSet S := (isClosed_closedBall.isOpen_compl.preimage
-    equivRealProdCLM.symm.continuous).measurableSet
-  refine hconv hΩ hΩρ (fun k z _ ↦ (hu k).mdifferentiableAt one_ne_zero) (fun k z hz ↦ ?_)
-    (fun k ↦ (hint k).integrableOn.congr_fun (fun z hz ↦ (hdens k z hz).symm) hSm)
-    (fun k ↦ ?_) hw hwu
-  · have h := hfl k z
-    rwa [(hstd (hRC k) hz).2, ω.perturbedMFDeriv_congr_perturbation (u k) (Ks' := fun _ _ ↦ 0)
-      (Kt' := fun _ _ ↦ 0) (hzero k hz 1) (hzero k hz Complex.I)] at h
-  · -- The area outside the disc of radius `T` is at most the energy, which exceeds the total area
-    -- by at most `2 (B₀ + B₁ + B_∞)`.
-    exact (setIntegral_congr_fun hSm fun z hz ↦ hdens k z hz).trans_le
-      (hω.setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le hH hHs hB (hC₀ (hRC k))
-        (hu k) (fun z ↦ hJt _ _ _) (hfl k) (hint k) (hcurv k) (harea k) S)
+          (u k) z).toLinearMap) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
+      (∀ k, ∫ z, (SmoothBundleForm.eval₂ ω (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
+      ∃ (q : ℕ → M) (w : ℕ → ℝ × ℝ → M),
+        (∀ k, Tendsto (u k) (cocompact (ℝ × ℝ)) (𝓝 (q k))) ∧
+        (∀ k, w k = update (fun y ↦ u k (realChart (fun ζ ↦ ζ⁻¹) y)) 0 (q k)) ∧
+        (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (w k) (equivRealProdCLM.symm ⁻¹' ball 0 ρ)) ∧
+        ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ Z : Finset (ℝ × ℝ), ↑Z ⊆ Ω ∧
+          Z.card * δ ≤ A + 2 * ∑ q, B q ∧
+          (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω,
+            (SmoothBundleForm.eval₂ ω (w (φ n) y)
+              (mfderiv 𝓘(ℝ, ℝ × ℝ) I (w (φ n)) y stdComplexLineReal)
+              (mfderiv 𝓘(ℝ, ℝ × ℝ) I (w (φ n)) y stdComplexLineImag) : ℝ)) ∧
+          (∀ L', IsCompact L' → L' ⊆ Ω \ ↑Z → ∃ A', ∀ n, ∀ y ∈ L',
+            (SmoothBundleForm.eval₂ ω (w (φ n) y)
+              (mfderiv 𝓘(ℝ, ℝ × ℝ) I (w (φ n)) y stdComplexLineReal)
+              (mfderiv 𝓘(ℝ, ℝ × ℝ) I (w (φ n)) y stdComplexLineImag) : ℝ) ≤ A') ∧
+          ∃ v : ℝ × ℝ → M, ContinuousOn v (Ω \ ↑Z) ∧
+            TendstoLocallyUniformlyOn (fun n ↦ e ∘ w (φ n)) (e ∘ v) atTop (Ω \ ↑Z) ∧
+            ∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ w (φ n) z) atTop (𝓝 (v z)) := by
+  obtain ⟨T, hT, hstd⟩ :=
+    hω.exists_pos_forall_isComplexLinearMap_and_setIntegral_le_cappedComparison h₀ hJ hH hHs hB hC
+      hC₀
+  obtain ⟨δ, hδ, hconv⟩ :=
+    hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_update_inv J₀
+      (fun x ↦ (h₀.compatibleAt x).tames) he he_inj hc hJc T
+  refine ⟨T⁻¹, inv_pos.2 hT, δ, hδ, fun Ω R u A hΩ hΩρ hRC hu hfl hA harea ↦ ?_⟩
+  have h (k : ℕ) := hstd (hRC k) (hu k) (hfl k) (hA k) (harea k)
+  exact hconv hΩ hΩρ (fun k ↦ (hu k).contMDiffOn) (fun k ↦ (h k).1) (fun k ↦ (hA k).integrableOn)
+    (fun k ↦ (h k).2)
 
 end Closed
 
@@ -758,6 +941,30 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {σ : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M}
   {H : Puncture → ℝ → M → ℝ} {e : M → F}
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- **The structures of the capped comparison family are `C²` in every chart.** For end structures
+`J q t` of period one in `t` and jointly `C²` on `ℝ × M`, the structures `J_R(z, ·)` of the family,
+read in the real coordinates `(R, z) ∈ ℝ × (ℝ × ℝ)` and in the chart of `M` at `α`, are `C²` on the
+whole parameter space times the chart target. -/
+theorem contDiffOn_almostComplexInChartAt_cappedComparisonAlmostComplex (h₀ : σ.Compatible J₀)
+    (J : Puncture → ℝ → SmoothAlmostComplexStructure I M) (hJ : ∀ q t, σ.Tames (J q t))
+    (hJp : ∀ q, Periodic (J q) 1)
+    (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J q p.1).toEndomorphism p.2))) (α : M) :
+    ContDiffOn ℝ 2 (almostComplexInChartAt I α fun q : ℝ × (ℝ × ℝ) ↦
+      (h₀.cappedComparisonAlmostComplex J hJ q.1
+        (equivRealProdCLM.symm q.2)).almostComplexStructureAt)
+      (univ ×ˢ (extChartAt I α).target) :=
+  contDiffOn_almostComplexInChartAt_almostComplexStructureAt (U := univ)
+    (J := fun q : ℝ × (ℝ × ℝ) ↦
+      h₀.cappedComparisonAlmostComplex J hJ q.1 (equivRealProdCLM.symm q.2))
+    (fun _ _ _ ↦ (h₀.contMDiff_cappedComparisonAlmostComplex J hJ hJp hJs
+      (contDiff_fst.contMDiff.comp contMDiff_fst)
+      ((equivRealProdCLM.symm.contDiff.comp contDiff_snd).contMDiff.comp contMDiff_fst)
+      contMDiff_snd).contMDiffAt) α
 
 /-- **Solutions of the capped comparison family in a closed manifold converge off finitely many
 bubbling points, for the structures of the family.** Let `σ` be a two-form on a closed manifold
@@ -801,14 +1008,9 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
           (u k) z).toLinearMap) →
-      (∀ k, Integrable (σ.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k))) →
-      (∀ k, Integrable fun z ↦ σ.hamiltonianCurvature
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        z (u k z)) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
       (∀ k, ∫ z, (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
@@ -826,24 +1028,10 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
           TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop (Ω \ ↑Z) ∧
           ∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
   have hω := h₀.isNondegenerate
-  -- The structures of the family are `C²` jointly in `(R, z, x)`, at every parameter and every
-  -- point of the plane.
-  have hJ' (p : ℝ × (ℝ × ℝ)) (_ : p ∈ univ) (x : M) :
-      ContMDiffAt (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) (2 : ℕ∞)
-        (fun q : (ℝ × (ℝ × ℝ)) × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-          (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) q.2
-          ((h₀.cappedComparisonAlmostComplex J hJ q.1.1
-            (equivRealProdCLM.symm q.1.2)).toEndomorphism q.2)) (p, x) :=
-    (h₀.contMDiff_cappedComparisonAlmostComplex J hJ hJp hJs
-      (contDiff_fst.contMDiff.comp contMDiff_fst)
-      ((equivRealProdCLM.symm.contDiff.comp contDiff_snd).contMDiff.comp contMDiff_fst)
-      contMDiff_snd).contMDiffAt
   exact
     hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison
     h₀ hJ hH hHs hB isOpen_univ
-    (contDiffOn_almostComplexInChartAt_almostComplexStructureAt (n := 2)
-      (J := fun q : ℝ × (ℝ × ℝ) ↦
-        h₀.cappedComparisonAlmostComplex J hJ q.1 (equivRealProdCLM.symm q.2)) hJ')
+    (contDiffOn_almostComplexInChartAt_cappedComparisonAlmostComplex h₀ J hJ hJp hJs)
     he he_inj hC hC₀ hD (subset_univ _) hc
     (fun R hR z hz x v ↦ by
       simpa only [IsNondegenerate.symplecticFormAt_apply,

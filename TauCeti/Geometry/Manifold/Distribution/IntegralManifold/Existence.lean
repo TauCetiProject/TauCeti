@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 public import TauCeti.Geometry.Manifold.LocallyFlat.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -209,8 +210,8 @@ theorem IsInvolutiveDistribution.exists_isIntegralManifold_euclidean {m : ℕ∞
   · simp only [g, v, Function.comp_apply, d.apply_symm_apply, hfu]
   · rw [isIntegralManifold_iff]
     refine ⟨⟨v⟩, (hf.contMDiff.comp d.contMDiff).isImmersion_of_injective_mfderiv hm1 fun z ↦ ?_,
-      fun z ↦ (d.range_mfderiv_comp_diffeomorph hm0 f z).trans (hf.range_mfderiv (d z))⟩
-    rw [d.mfderiv_comp_diffeomorph hm0 f z]
+      fun z ↦ ((d.isLocalDiffeomorph z).range_mfderiv_comp hm0).trans (hf.range_mfderiv (d z))⟩
+    rw [(d.isLocalDiffeomorph z).mfderiv_comp hm0 f]
     exact (hf.isImmersion.mfderiv_injective hm0 (d z)).comp
       (d.isInvertible_mfderiv hm0).injective
 

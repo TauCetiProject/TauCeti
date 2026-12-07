@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.Normed.Lp.SmoothApprox
+import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Exp.Complex
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -33,20 +34,6 @@ open scoped ContDiff ENNReal Interval Topology
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
-
-private theorem norm_laplaceKernel_le_one {z : ℂ} (hz : 0 ≤ z.re) {s : ℝ} (hs : 0 ≤ s) :
-    ‖exp (-z * s)‖ ≤ 1 := by
-  rw [norm_exp, re_mul_ofReal, neg_re]
-  exact Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hz) hs)
-
-omit [CompleteSpace E] in
-private theorem norm_integral_Ici_smul_laplace_le {g : ℝ → E} (hg : IntegrableOn g (Ici 0))
-    {z : ℂ} (hz : 0 ≤ z.re) :
-    ‖∫ s : ℝ in Ici 0, exp (-z * s) • g s‖ ≤ ∫ s : ℝ in Ici 0, ‖g s‖ := by
-  apply norm_integral_le_of_norm_le hg.norm
-  filter_upwards [ae_restrict_mem measurableSet_Ici] with s hs
-  rw [norm_smul]
-  exact mul_le_of_le_one_left (norm_nonneg _) (norm_laplaceKernel_le_one hz hs)
 
 omit [CompleteSpace E] in
 private theorem integral_Ici_smul_laplace_sub {f g : ℝ → E}
@@ -90,7 +77,7 @@ private theorem norm_intervalIntegral_laplace_le {g : ℝ → E} (hg : ContDiff 
       refine intervalIntegral.norm_integral_le_of_norm_le hT (ae_of_all _ fun s hs ↦ ?_)
         (hgd.norm.intervalIntegrable _ _)
       rw [norm_smul]
-      exact mul_le_of_le_one_left (norm_nonneg _) (norm_laplaceKernel_le_one hz hs.1.le)
+      exact mul_le_of_le_one_left (norm_nonneg _) (norm_exp_neg_mul_ofReal_le_one hz hs.1.le)
 
 private theorem tendsto_laplace_of_hasCompactSupport {g : ℝ → E} (hg : ContDiff ℝ 1 g)
     (hgc : HasCompactSupport g) :
@@ -128,8 +115,9 @@ theorem tendsto_integral_Ici_smul_cexp_neg_mul_cocompact {f : ℝ → E}
     mem_inf_of_right (by simp)
   filter_upwards [(Metric.tendsto_nhds.mp hl) (ε / 2) (half_pos hε), hhalfPlane] with z hz hre
   rw [dist_zero_right] at hz ⊢
-  have hdiff := norm_integral_Ici_smul_laplace_le (hf.sub hg) hre
-  simp only [Pi.sub_apply] at hdiff
+  have hdiff := norm_setIntegral_Ici_laplace_le (f := f - g) (μ := volume) hre (by
+    simpa only [neg_zero, zero_mul, Real.exp_zero, one_mul] using (hf.sub hg).norm)
+  simp only [neg_zero, zero_mul, Real.exp_zero, one_mul, Pi.sub_apply] at hdiff
   rw [← integral_Ici_smul_laplace_sub hf hg hre] at hdiff
   have htri := norm_le_norm_sub_add (∫ s : ℝ in Ici 0, exp (-z * s) • f s)
     (∫ s : ℝ in Ici 0, exp (-z * s) • g s)

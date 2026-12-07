@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.Torsion.Int
 public import TauCeti.Analysis.Complex.AppellHumbert.PoincareSeries
 public import TauCeti.Analysis.Complex.AppellHumbert.Translation
 public import Mathlib.GroupTheory.Index
 import Mathlib.Algebra.Central.End
 import Mathlib.Analysis.Complex.Liouville
+import Mathlib.GroupTheory.Schreier
 import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.Algebra.Module.ZLattice.BilinFormDual
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.MulLeftRight
@@ -41,14 +43,22 @@ preserve `Θ` (`TauCeti.AppellHumbertData.twistedTranslateEnd`). This file prove
   of `L^⊥ / L` are linearly independent
   (`TauCeti.AppellHumbertData.IsPositive.span_range_twistedTranslateEnd_eq_top`,
   `TauCeti.AppellHumbertData.IsPositive.linearIndependent_twistedTranslateEnd_out`);
-* **Frobenius' dimension formula** `(dim Θ)² = [L^⊥ : L]`
-  (`TauCeti.AppellHumbertData.IsPositive.finrank_thetaSpace_sq`);
+* **Frobenius' dimension formula** `(dim Θ)² = [L^⊥ : L]`, that is `|L^⊥ / L| = (dim Θ)²`
+  (`TauCeti.AppellHumbertData.IsPositive.finrank_thetaSpace_sq`,
+  `TauCeti.AppellHumbertData.IsPositive.natCard_dualQuotient`);
 * **irreducibility**: a space of functions that contains the translates `U_a f`, `a ∈ L^⊥`, of one
   nonzero theta function contains `Θ`, and an endomorphism of `Θ` that commutes with all `U_a` is a
   scalar (`TauCeti.AppellHumbertData.IsPositive.thetaSpace_le_of_twistedTranslate_mem`,
   `TauCeti.AppellHumbertData.IsPositive.exists_eq_smul_one_of_commute`);
 * some `N ≥ 1`, for example `[L^⊥ : L]`, has `N L^⊥ ⊆ L`, again for any nondegenerate Riemann form
-  (`TauCeti.AppellHumbertData.relIndex_ne_zero_and_nsmul_relIndex_mem`).
+  (`TauCeti.AppellHumbertData.relIndex_ne_zero_and_nsmul_relIndex_mem`), and for any such `N` the
+  order of `L^⊥ / L` is a unit of every commutative semiring in which `N` is one
+  (`TauCeti.AppellHumbertData.isUnit_natCard_dualQuotient_of_nsmul_mem`); for any datum `D'` and
+  torsion point `t`, some torsion point `u` has `D.riemannForm u = D'.riemannForm t`
+  (`TauCeti.AppellHumbertData.exists_torsionPoint_riemannForm_eq`);
+* for a positive datum whose semicharacter has order dividing `n ≠ 0`, `g ^ (4 * n)` lies in the
+  span of the twisted translates of `z ↦ g (2 • z) ^ n` by the dual lattice of `(4 * n) • D`
+  (`TauCeti.AppellHumbertData.IsPositive.pow_mem_span_twistedTranslate_comp_two_smul_pow`).
 
 No symplectic basis of `L` enters the statements or the proofs.
 
@@ -82,9 +92,15 @@ The results and the method are adapted from `New.IsAppellHumbert.finrank_sq_eq_r
 `New.IsAppellHumbert.span_range_thetaShiftEnd_eq_top`, `New.IsAppellHumbert.finrank_thetaSpace_sq`,
 `New.IsAppellHumbert.thetaSpace_le_of_thetaShift_mem`, `New.IsAppellHumbert.schur_lemma`,
 `New.IsAppellHumbert.exists_nsmul_mem_of_mem_dualLattice` and the private pairing lemmas of the file
-`src/Lib/Shimura/ComplexTheta/DimensionFormula.lean`, and from `New.IsPosRiemann.isDualFamily`
-(file `src/Lib/Shimura/ComplexTheta/AppellHumbertData.lean`) in grh-lean
-(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+`src/Lib/Shimura/ComplexTheta/DimensionFormula.lean`, from `New.IsPosRiemann.isDualFamily`
+(file `src/Lib/Shimura/ComplexTheta/AppellHumbertData.lean`), and
+`TauCeti.AppellHumbertData.exists_torsionPoint_riemannForm_eq` and
+`TauCeti.AppellHumbertData.IsPositive.pow_mem_span_twistedTranslate_comp_two_smul_pow`
+from the proofs
+of `New.ThetaTori.LatticeForm.HasShiftBound.of_isPosRiemann_sub` and
+`New.ThetaTori.bddAbove_of_mem_sizes` (file `src/Lib/Shimura/GoodReduction/TorsionSizes.lean`), in
+grh-lean (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
+Anthropic, PBC).
 The source takes means over `V ⧸ L` with its Haar probability measure and Fourier uniqueness from
 its own Stone–Weierstrass argument; here the means are integrals over the unit cube in the
 coordinates of a basis of `L` (`TauCeti.ZLattice.torusMean`), and Fourier uniqueness
@@ -544,6 +560,12 @@ theorem IsPositive.finrank_thetaSpace_sq (hD : D.IsPositive) :
   have := hD.finiteDimensional_thetaSpace
   rw [hD.relIndex_eq_finrank_end, Module.finrank_linearMap, sq]
 
+/-- **Frobenius' dimension formula** as an order: for a positive datum, `L^⊥ / L` has
+`(dim Θ)²` elements. -/
+theorem IsPositive.natCard_dualQuotient (hD : D.IsPositive) :
+    Nat.card D.DualQuotient = finrank ℂ D.thetaSpace ^ 2 := by
+  rw [hD.finrank_thetaSpace_sq, Submodule.natCard_quotient_submoduleOf]
+
 /-- **Irreducibility.** For a positive datum, a complex space of functions that contains the
 twisted translates `U_a f`, `a ∈ L^⊥`, of one nonzero theta function `f` contains every theta
 function. -/
@@ -588,6 +610,57 @@ theorem relIndex_ne_zero_and_nsmul_relIndex_mem (hE : D.riemannForm.Nondegenerat
         L.toAddSubgroup.relIndex (D.riemannForm.dualSubmodule L).toAddSubgroup • a ∈ L :=
   ⟨D.riemannForm.relIndex_dualSubmodule_ne_zero hE L D.le_dualSubmodule,
     fun _ ha ↦ L.toAddSubgroup.nsmul_relIndex_mem ha⟩
+
+/-- For a nondegenerate Riemann form, if `N L^⊥ ⊆ L` and `N` is a unit of `O`, then so is the
+order of `L^⊥ / L`, which divides a power of `N`. -/
+theorem isUnit_natCard_dualQuotient_of_nsmul_mem (hE : D.riemannForm.Nondegenerate)
+    {O : Type*} [CommSemiring O] {N : ℕ} (hN : IsUnit (N : O))
+    (hNL : ∀ a ∈ D.riemannForm.dualSubmodule L, N • a ∈ L) :
+    IsUnit (Nat.card D.DualQuotient : O) := by
+  have := finite_dualQuotient hE
+  refine isUnit_of_dvd_unit (Nat.cast_dvd_cast (card_dvd_exponent_nsmul_rank' _ fun q ↦ ?_))
+    (by rw [Nat.cast_pow]; exact hN.pow _)
+  induction q using QuotientAddGroup.induction_on with
+  | H a =>
+    rw [← QuotientAddGroup.mk_nsmul, QuotientAddGroup.eq_zero_iff]
+    simpa [Submodule.submoduleOf] using hNL a a.property
+
+/-- For a datum `D` with nondegenerate Riemann form on a full lattice, any datum `D'` and a torsion
+point `t`, there is a torsion point `u` with `D.riemannForm u = D'.riemannForm t`. -/
+theorem exists_torsionPoint_riemannForm_eq (hE : D.riemannForm.Nondegenerate)
+    (D' : AppellHumbertData L) (t : L.torsionPoints) :
+    ∃ u : L.torsionPoints, ∀ y : V, D.riemannForm u y = D'.riemannForm t y := by
+  obtain ⟨hN, hNL⟩ := D.relIndex_ne_zero_and_nsmul_relIndex_mem hE
+  let u₀ : V := (D.riemannForm.toDual hE).symm (D'.riemannForm t)
+  have hu₀ (y : V) : D.riemannForm u₀ y = D'.riemannForm t y := by simp [u₀]
+  obtain ⟨r, hr, hrt⟩ := Submodule.mem_torsionPoints_iff.mp t.property
+  -- `r • u₀` pairs with `L` as `r • t` does under `D'`, hence integrally.
+  have h_dual : r • u₀ ∈ D.riemannForm.dualSubmodule L :=
+    (LinearMap.BilinForm.mem_dualSubmodule _).mpr fun l hl ↦ by
+      rw [map_nsmul, LinearMap.smul_apply, hu₀, ← LinearMap.smul_apply, ← map_nsmul]
+      exact (LinearMap.BilinForm.mem_dualSubmodule _).mp (D'.le_dualSubmodule hrt) l hl
+  exact ⟨⟨u₀, Submodule.mem_torsionPoints_iff.mpr
+    ⟨_ * r, mul_ne_zero hN hr, by simpa [mul_smul] using hNL _ h_dual⟩⟩, hu₀⟩
+
+/-- For a positive datum `D` with semicharacter of order dividing `n ≠ 0` on a full lattice `L` and
+`g ∈ D.thetaSpace`, `g ^ (4 * n)` lies in the `ℂ`-span of the twisted translates of
+`z ↦ g (2 • z) ^ n` by the dual lattice of `(4 * n) • D`. -/
+theorem IsPositive.pow_mem_span_twistedTranslate_comp_two_smul_pow (hD : D.IsPositive) {g : V → ℂ}
+    {n : ℕ} (hn : n ≠ 0) (hχn : ∀ l : L, D.semichar l ^ n = 1) (hg : g ∈ D.thetaSpace) :
+    g ^ (4 * n) ∈ Submodule.span ℂ
+      ((fun a ↦ ((4 * n) • D).twistedTranslate a (fun z ↦ g ((2 : ℂ) • z) ^ n)) ''
+        (((4 * n) • D).riemannForm.dualSubmodule L : Set V)) := by
+  have h4n : 4 * n ≠ 0 := mul_ne_zero (by norm_num) hn
+  obtain rfl | hg0 := eq_or_ne g 0
+  · rw [zero_pow h4n]
+    exact Submodule.zero_mem _
+  obtain ⟨w, hw⟩ := Function.ne_iff.mp hg0
+  have hg₂0 : (fun z ↦ g ((2 : ℂ) • z) ^ n) ≠ 0 :=
+    Function.ne_iff.mpr ⟨(2 : ℂ)⁻¹ • w, by simpa [smul_smul] using pow_ne_zero n hw⟩
+  exact (hD.nsmul h4n).thetaSpace_le_of_twistedTranslate_mem
+    (comp_two_smul_pow_mem_thetaSpace hχn hg) hg₂0 _
+    (fun a ha ↦ Submodule.subset_span (Set.mem_image_of_mem _ ha))
+    (pow_mem_thetaSpace_nsmul hg (4 * n))
 
 end Dimension
 

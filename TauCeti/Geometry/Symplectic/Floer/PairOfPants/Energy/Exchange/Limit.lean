@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 
 /-!
 # The energy of the input-exchange family from the limits of its end terms
@@ -39,8 +40,13 @@ whose curvature along `u ∘ Φ_c` is integrable over `S`
 curvature of `K_c` along `u` is integrable over `S` by change of variables
 (`SmoothTwoForm.integrableOn_hamiltonianCurvature_exchangePerturbation`). No bound on the
 Hamiltonians is needed. Hence the energy is finite and the energy density is integrable over `S`
-(`SmoothTwoForm.IsNondegenerate.integrableOn_floerEnergyDensity_exchangePerturbation`). When
-`|H_q| ≤ B_q`, the integral of the absolute value of the curvature is at most `B₀ + B₁ + B_∞`
+(`SmoothTwoForm.IsNondegenerate.integrableOn_floerEnergyDensity_exchangePerturbation`). For bounded
+Hamiltonians the Hamiltonian terms converge as soon as the end loops of `u` converge pointwise, so
+the energy density of such a solution is integrable over `S`
+(`IsNondegenerate.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop` in
+`TauCeti.SmoothTwoForm`); this is the form in which the compactness theorems of the family use
+it. When `|H_q| ≤ B_q`, the integral of the absolute value of the curvature is at most
+`B₀ + B₁ + B_∞`
 (`TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_exchangePerturbation_le`), so
 
 `E(u) ≤ ∫_S u^*ω + h₀ + h₁ - h_∞ + B₀ + B₁ + B_∞`
@@ -127,14 +133,15 @@ theorem integrableOn_hamiltonianCurvature_exchangePerturbation (ω : SmoothTwoFo
       (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)
       z (u z)) thricePuncturedSphereReal := by
-  rw [← image_exchangeMap_thricePuncturedSphereReal hc₀ hc₁]
+  have hc : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
+  rw [← image_exchangeMap_thricePuncturedSphereReal hc]
   exact ω.integrableOn_hamiltonianCurvature_image_exchangeMap
     (contMDiffAt_exchangePerturbation_apply hH hHs c)
-    (perturbationPullback_exchangeMap_exchangePerturbation hc₀ hc₁) hc₀ hc₁ u
+    (perturbationPullback_exchangeMap_exchangePerturbation hc₀ hc₁) hc u
     isOpen_thricePuncturedSphereReal.measurableSet subset_rfl
     (integrableOn_hamiltonianCurvature_pairOfPantsPerturbation ω hH hHs
-      (hu.comp (contDiff_exchangeMap c).continuous.continuousOn
-        fun w hw ↦ (exchangeMap_mem_thricePuncturedSphereReal_iff hc₀ hc₁ w).2 hw))
+      (hu.comp (contDiff_exchangeMap (n := 0) c).continuous.continuousOn
+        fun w hw ↦ (exchangeMap_mem_thricePuncturedSphereReal_iff hc w).2 hw))
 
 variable [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M}
 
@@ -319,6 +326,48 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_exchangePerturbation
   rw [hω.lintegral_floerEnergyDensity_exchangePerturbation_eq hH hHs hc₀ hc₁ hu hJ hfloer hA hh
     hhinf]
   exact ENNReal.ofReal_lt_top
+
+/-- **Finite energy along the input-exchange family from converging end loops, for a manifold
+target.** Let `u` be `C¹` on `S` and solve the Floer equation `(du - X_{K_c})^{0,1} = 0` on `S`
+for the member `c ∈ [0, 1]` of the family, for almost complex structures tamed by the two-form,
+with `|H_q| ≤ B_q`. If its symplectic area density is integrable over `S` and its loops along the
+circles of the input ends and of the recentred output end converge pointwise, then its Floer energy
+density is integrable over `S`. The Hamiltonian terms along the circles then converge, which is the
+hypothesis of `SmoothTwoForm.IsNondegenerate.integrableOn_floerEnergyDensity_exchangePerturbation`.
+-/
+theorem IsNondegenerate.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop
+    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    (hB : ∀ q t x, |H q t x| ≤ B q) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {x : Puncture → ℝ → M}
+    (hx : ∀ q ≠ inf, ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
+      (q.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x q t)))
+    (hxinf : ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
+      (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (x inf t)))
+    (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+        (ω.perturbedMFDeriv
+          (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)
+          u z).toLinearMap) :
+    IntegrableOn (ω.floerEnergyDensity
+      (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I) u)
+      thricePuncturedSphereReal := by
+  -- The Hamiltonian terms along the end circles of `u ∘ Φ_c` converge, and they are eventually
+  -- those of `u` along the circles of the input ends and of the recentred output end.
+  have hh (q : Puncture) := tendsto_intervalIntegral_endChart (hHs q).continuous (hB q)
+    (contMDiffOn_comp_exchangeMap (abs_le.2 ⟨by linarith, hc₁⟩) hu).continuousOn
+    (tendsto_comp_exchangeMap_endChart hx hxinf q)
+  refine hω.integrableOn_floerEnergyDensity_exchangePerturbation hH hHs hc₀ hc₁ hu hJ hfloer hA
+    (h := fun q ↦ ∫ t in (0 : ℝ)..1, H q t (x q t)) (fun q hq ↦ (hh q).congr' ?_)
+    ((hh inf).congr' ?_)
+  · exact (eventually_exchangeMap_endChart c hq).mono fun R hR ↦ by simp only [comp_apply, hR]
+  · exact (eventually_exchangeMap_endChart_inf c).mono fun R hR ↦ by simp only [comp_apply, hR]
 
 /-- **The topological energy along the input-exchange family is bounded below, for a manifold
 target, from the limits of its end terms.** Let `u` be `C¹` on `S` and solve the Floer equation

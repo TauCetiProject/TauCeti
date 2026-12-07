@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.Topology.Algebra.Group.Units
+public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.RingTheory.LocalRing.UnitFiltration
 import Mathlib.Topology.Algebra.Group.Pointwise
@@ -252,7 +253,7 @@ theorem unitFiltration_succ_lt {i : ℕ} (hi : i ≠ 0) :
   set x : Kˣ := Units.mk0 (1 + (π : K) ^ i) fun h ↦ by simp [h] at hv
   have hx : valuation K ((x : K) - 1) = valuation K (π : K) ^ i := by
     simp [x]
-  refine IsConcreteLE.lt_iff_le_and_exists.2 ⟨unitFiltration_antitone i.le_succ, x, ?_, ?_⟩
+  refine lt_iff_le_and_exists_mem_notMem.2 ⟨unitFiltration_antitone i.le_succ, x, ?_, ?_⟩
   · rw [mem_unitFiltration_iff_valuation_sub_one_le hi hπ, hx]
   · rw [mem_unitFiltration_iff_valuation_sub_one_le i.succ_ne_zero hπ, hx, not_le]
     exact pow_lt_pow_right_of_lt_one₀ hπ0 hπ1 i.lt_succ_self
@@ -542,6 +543,10 @@ theorem isCompact_unitFiltration (i : ℕ) : IsCompact (unitFiltration K i : Set
     ((unitFiltration K i).isClosed_of_isOpen (isOpen_unitFiltration i))
     (unitFiltration_antitone (Nat.zero_le i))
 
+/-- Each step of the unit filtration is compact with its subgroup topology. -/
+instance instCompactSpaceUnitFiltration (i : ℕ) : CompactSpace (unitFiltration K i) :=
+  isCompact_iff_compactSpace.mp (isCompact_unitFiltration i)
+
 /-- The image of each step `U(K,i)` of the unit filtration in `K` is open and closed. -/
 theorem isClopen_image_val_unitFiltration (i : ℕ) :
     IsClopen (Units.val '' (unitFiltration K i : Set Kˣ)) := by
@@ -563,6 +568,12 @@ theorem hasBasis_nhds_one_unitFiltration :
     exact hγ (((mem_unitFiltration_iff_valuation_le hπ).mp hx).2.trans_lt hi)
   · rintro ⟨i, -, hi⟩
     exact mem_of_superset (unitFiltration_mem_nhds_one i) hi
+
+/-- The multiplicative group of a local field has a basis of open subgroups at one. -/
+instance instNonarchimedeanGroupLocalFieldUnits : NonarchimedeanGroup Kˣ where
+  is_nonarchimedean s hs := by
+    obtain ⟨i, -, hi⟩ := hasBasis_nhds_one_unitFiltration.mem_iff.mp hs
+    exact ⟨⟨unitFiltration K i, isOpen_unitFiltration i⟩, hi⟩
 
 /-- A closed subgroup containing each `U(K,n)` modulo `U(K,n+1)` for `i ≤ n` contains
 `U(K,i)`. Successive approximation gives containment modulo every deeper step, and the

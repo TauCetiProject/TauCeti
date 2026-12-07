@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Cap
 public import TauCeti.AlgebraicTopology.LocalCoefficient.QuotientCovering.Coordinates
 public import TauCeti.AlgebraicTopology.Singular.Twisted.QuotientCovering
 public import TauCeti.RepresentationTheory.Rep.CoinvariantsTensor
+import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Naturality
 
 /-!
 # Twisted homology of a quotient pair from an equivariant cap product
@@ -83,6 +84,9 @@ cocycle `φ` is done in this file.
 * `TopPair.coinvariantsTwistedChainMap_naturality`: the chain maps
   `C(Q, Q₀; L_D) ⟶ C(Z; L_{D ⊗ k_χ})[n]` commute with the pushforwards along equivariant maps of
   the covers, when the equivariant chain maps they come from commute with the pushforwards.
+* `TopPair.associatedLocalSystemTrivialIso_twistedChainComplex_inv_naturality_over`:
+  reading relative chains with constant coefficients as chains twisted by the local system of a
+  trivial representation commutes with the pushforwards along equivariant maps of the covers.
 * `TopPair.twistedHomologyIsoTwistedHomologyOfQuasiIso`: a quasi-isomorphism
   `C(X, A; k) ⟶ (k_χ ⊗ C(Y; k))[n]` identifies `H_{q + n}(Q, Q₀; L_D)` with
   `H_q(Z; L_{D ⊗ k_χ})`.
@@ -493,6 +497,42 @@ theorem coinvariantsTwistedChainMap_naturality
   simp only [Category.assoc]
   rw [← HomologicalComplex.extendMap_comp, ← HomologicalComplex.extendMap_comp,
     coinvariantsTensor_map_tensorLeft_map_comp_isoTwisted_hom (hγ := hγ)]
+
+omit [MulAction G P'.snd] [MulAction G Q'.snd] in
+/-- **Naturality of the constant coefficients of a quotient pair as the local system of the
+trivial representation.** Let `(X, A) ⟶ (B, B₀)` and `(X', A') ⟶ (B', B'₀)` be quotient covers for
+actions of `G`, and let `e : X ⟶ X'` be equivariant and lie over a map of pairs
+`b : (B, B₀) ⟶ (B', B'₀)`. Reading the relative chains of `(B', B'₀)` with coefficients in a
+`k`-module `M` as chains twisted by the local system `L_M` of the trivial representation on `M`
+(`IsQuotientCoveringMap.associatedLocalSystemTrivialIso`), the push-forward along `b` is the
+push-forward of twisted chains along `b`, after the comparison of `L_M` on `(B, B₀)` with its
+pull-back along `b` induced by `e` (`IsQuotientCoveringMap.associatedLocalSystemMapOver`). -/
+@[reassoc]
+theorem associatedLocalSystemTrivialIso_twistedChainComplex_inv_naturality_over
+    (M : Type u) [AddCommGroup M] [Module k M] :
+    singularChainComplexMap b (ModuleCat.of k M) ≫ (Q.twistedChainComplexConstantIso
+        (ModuleCat.of k M)).inv ≫
+      (Q.twistedChainComplexCoefficientIso (hfst'.associatedLocalSystemTrivialIso k M)).inv =
+    (P.twistedChainComplexConstantIso (ModuleCat.of k M)).inv ≫
+      (P.twistedChainComplexCoefficientIso (hfst.associatedLocalSystemTrivialIso k M)).inv ≫
+      P.twistedChainComplexCoefficientMap (hfst.associatedLocalSystemMapOver k hfst'
+        (φ := MonoidHom.id G) e he (Hom.fst b) hb (𝟙 (Rep.trivial k G M))) ≫
+      twistedChainComplexMap b (hfst'.associatedLocalSystem k (Rep.trivial k G M)) := by
+  rw [twistedChainComplexConstantIso_inv_pair_naturality_assoc,
+    twistedChainComplexCoefficientIso_inv, twistedChainComplexCoefficientIso_inv,
+    twistedChainComplexMap_naturality, ← twistedChainComplexCoefficientMap_comp_assoc,
+    ← twistedChainComplexCoefficientMap_comp_assoc]
+  refine congrArg (fun η ↦ _ ≫ P.twistedChainComplexCoefficientMap η ≫ _) ?_
+  have h := hfst.associatedLocalSystemTrivialIso_hom_naturality_over k M hfst' (φ := MonoidHom.id G)
+    e he (Hom.fst b) hb
+  rw [IsQuotientCoveringMap.associatedLocalSystemBaseChangeIso_hom] at h
+  rw [Iso.eq_inv_comp, ← h]
+  simp only [Category.assoc, Iso.hom_inv_id_assoc, ← Functor.map_comp, Iso.hom_inv_id]
+  rw [CategoryTheory.Functor.map_id, Category.comp_id]
+  -- The identities of `Rep.res (MonoidHom.id G) (Rep.trivial k G M)` and of `Rep.trivial k G M`
+  -- agree by definition (`Rep.res_id`); `rw` cannot use that lemma, as the morphism's type
+  -- depends on the object.
+  rfl
 
 end Naturality
 

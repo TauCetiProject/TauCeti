@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import Mathlib.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.InnerProductSpace.NormPow
 
 /-!
 # The derivative of an inner product of vector-valued functions on a manifold
@@ -22,6 +25,10 @@ On an open subset of a real inner product space, the derivative of the squared d
 The squared-norm chain rule gives the differential for any differentiable vector-valued map;
 at a zero of the map, this differential vanishes.
 
+On a real inner product space itself, the distance `‖· - c‖` to a point is smooth away from `c`,
+with differential `⟪y - c, ·⟫ / ‖y - c‖`; it and the squared distance have vanishing differential
+exactly at `c`.
+
 ## Main results
 
 * `TauCeti.mvfderiv_inner_apply`: the product rule for the inner product.
@@ -31,12 +38,15 @@ at a zero of the map, this differential vanishes.
   vector-valued map has vanishing differential at a zero.
 * `TauCeti.mvfderiv_norm_sq_sub_subtypeVal_eq_zero_iff`: along the inclusion of an open subset,
   the only critical point of squared distance is the centre.
+* `TauCeti.mvfderiv_norm_sub_sq_model_space_apply`, `TauCeti.mvfderiv_norm_sub_model_space_apply`:
+  the differentials of the squared distance and of the distance to a point.
+* `TauCeti.contMDiffAt_norm_sub_model_space`: the distance to a point is smooth away from it.
 -/
 
 public section
 
 open ContinuousLinearMap Filter TopologicalSpace
-open scoped Manifold Topology
+open scoped ContDiff Manifold Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -143,6 +153,70 @@ theorem mvfderiv_norm_sq_sub_subtypeVal_eq_zero_iff (U : Opens G) (a : G) (x : U
     refine ContinuousLinearMap.ext fun v : G ↦ ?_
     rw [happ v, h, sub_self, inner_zero_left, mul_zero]
     rfl
+
+/-- The differential of the squared distance to `c` in the flat metric:
+`d‖· - c‖²_y v = 2 ⟪y - c, v⟫`. -/
+theorem mvfderiv_norm_sub_sq_model_space_apply (c y : G) (v : TangentSpace 𝓘(ℝ, G) y) :
+    mvfderiv 𝓘(ℝ, G) (fun z : G ↦ ‖z - c‖ ^ (2 : ℕ)) y v =
+      2 * inner ℝ (y - c) (NormedSpace.fromTangentSpace y v) := by
+  have key (u : G) : fderiv ℝ (fun z : G ↦ ‖z - c‖ ^ (2 : ℕ)) y u = 2 * inner ℝ (y - c) u := by
+    rw [(hasFDerivAt_norm_sq_sub c y).fderiv, smul_apply, innerSL_apply_apply, nsmul_eq_mul,
+      Nat.cast_ofNat]
+  rw [mvfderiv_eq_fderiv_apply, NormedSpace.fromTangentSpace_apply]
+  exact key v
+
+/-- The squared distance to `c` has vanishing differential exactly at `c`. -/
+theorem mvfderiv_norm_sub_sq_model_space_eq_zero_iff {c y : G} :
+    mvfderiv 𝓘(ℝ, G) (fun z : G ↦ ‖z - c‖ ^ (2 : ℕ)) y = 0 ↔ y = c := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have h0 :=
+      mvfderiv_norm_sub_sq_model_space_apply c y ((NormedSpace.fromTangentSpace y).symm (y - c))
+    rw [h, zero_apply, ContinuousLinearEquiv.apply_symm_apply, real_inner_self_eq_norm_sq] at h0
+    have h' : ‖y - c‖ = 0 := by nlinarith [norm_nonneg (y - c)]
+    exact sub_eq_zero.1 (norm_eq_zero.1 h')
+  · ext v
+    rw [mvfderiv_norm_sub_sq_model_space_apply, sub_eq_zero.2 h, inner_zero_left, mul_zero,
+      zero_apply]
+
+/-- The distance to `c` is smooth away from `c`. -/
+theorem contMDiffAt_norm_sub_model_space {c y : G} (hy : y ≠ c) {k : ℕ∞ω} :
+    ContMDiffAt 𝓘(ℝ, G) 𝓘(ℝ) k (fun z : G ↦ ‖z - c‖) y :=
+  ((contDiffAt_norm ℝ (sub_ne_zero.2 hy)).comp y (contDiffAt_id.sub contDiffAt_const)).contMDiffAt
+
+/-- **The differential of the distance to `c`.** Away from `c`, in the flat metric,
+`d‖· - c‖_y v = ⟪y - c, v⟫ / ‖y - c‖`. At `y = c` both sides vanish. -/
+theorem mvfderiv_norm_sub_model_space_apply (c y : G) (v : TangentSpace 𝓘(ℝ, G) y) :
+    mvfderiv 𝓘(ℝ, G) (fun z : G ↦ ‖z - c‖) y v =
+      inner ℝ (y - c) (NormedSpace.fromTangentSpace y v) / ‖y - c‖ := by
+  rcases eq_or_ne y c with rfl | hy
+  · rw [sub_self, inner_zero_left, zero_div, mvfderiv_eq_fderiv_apply,
+      fderiv_comp_sub (f := (‖·‖)) y, sub_self]
+    have h0 : fderiv ℝ (‖·‖) (0 : G) = 0 := by
+      rcases subsingleton_or_nontrivial G with hG | hG
+      · ext u
+        rw [Subsingleton.elim u 0, map_zero, zero_apply]
+      · exact fderiv_zero_of_not_differentiableAt (not_differentiableAt_norm_zero G)
+    rw [h0]
+    exact zero_apply (v : G)
+  have key (u : G) : fderiv ℝ (fun z : G ↦ ‖z - c‖) y u = inner ℝ (y - c) u / ‖y - c‖ := by
+    rw [fderiv_comp_sub (f := (‖·‖)) c, (hasFDerivAt_norm_of_ne (sub_ne_zero.2 hy)).fderiv,
+      smul_apply, innerSL_apply_apply, smul_eq_mul, inv_mul_eq_div]
+  rw [mvfderiv_eq_fderiv_apply, NormedSpace.fromTangentSpace_apply]
+  exact key v
+
+/-- The distance to `c` has vanishing differential exactly at `c`. -/
+theorem mvfderiv_norm_sub_model_space_eq_zero_iff {c y : G} :
+    mvfderiv 𝓘(ℝ, G) (fun z : G ↦ ‖z - c‖) y = 0 ↔ y = c := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have h0 :=
+      mvfderiv_norm_sub_model_space_apply c y ((NormedSpace.fromTangentSpace y).symm (y - c))
+    rw [h, zero_apply, ContinuousLinearEquiv.apply_symm_apply, real_inner_self_eq_norm_sq] at h0
+    by_contra hy
+    have hr : 0 < ‖y - c‖ := norm_pos_iff.2 (sub_ne_zero.2 hy)
+    rw [eq_div_iff hr.ne', zero_mul] at h0
+    exact (pow_pos hr 2).ne' h0.symm
+  · ext v
+    rw [mvfderiv_norm_sub_model_space_apply, sub_eq_zero.2 h, inner_zero_left, zero_div, zero_apply]
 
 end Real
 

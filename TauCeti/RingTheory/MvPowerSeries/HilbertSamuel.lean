@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Order.Antidiag.FinsuppEquiv
+public import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
 public import TauCeti.RingTheory.LocalRing.HilbertSamuel
 public import TauCeti.RingTheory.MvPowerSeries.FormalDivision
 public import TauCeti.Data.Finsupp.UpperSet

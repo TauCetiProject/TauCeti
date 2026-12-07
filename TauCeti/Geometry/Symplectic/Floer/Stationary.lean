@@ -59,6 +59,9 @@ completion, compactness or transversality is asserted.
   Floer equation exactly when its velocity is the Hamiltonian vector field, an identity of
   totalized derivatives; for differentiable curves, stationary solutions are the Hamiltonian
   orbits.
+* `SmoothTwoForm.mem_periodicSolutions_of_forall_apply_eq`: a differentiable Floer cylinder of
+  period one in `t` that does not depend on `s` lies over a one-periodic Hamiltonian orbit; the
+  pointwise step is `SmoothTwoForm.mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq`.
 * `SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_eq_zero_iff`: a solution has zero
   energy exactly when it is stationary.
 * `SmoothTwoForm.lintegral_floerEnergyDensity_eq_zero_of_periodic`: a finite-energy map invariant
@@ -137,6 +140,53 @@ theorem floerEnergyDensity_comp_snd :
     stdComplexLineReal_eq, Manifold.mfderiv_comp_snd_apply_one_zero,
     hamiltonianVectorField_const, Pi.zero_apply, sub_zero, SmoothBundleForm.eval₂_apply]
   exact ContinuousAlternatingMap.map_coord_zero _ 0 rfl
+
+/-- **A Floer cylinder that does not move in `s` moves along the Hamiltonian vector field.** Let
+`v` be differentiable at `(a, t)` and solve the Floer equation
+`∂_s v + J_t(v) (∂_t v - X_{H_t}(v)) = 0` for `K = H_t dt` there. If `v (r, t) = v (a, t)` for every
+`r`, then both components of the perturbed derivative vanish at `(a, t)`: `∂_s v = 0` and
+`∂_t v = X_{H_t}(v)`. -/
+theorem mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq
+    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {v : ℝ × ℝ → M} {a t : ℝ}
+    (hv : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I v (a, t))
+    (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J t (v (a, t)))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) v (a, t)).toLinearMap)
+    (hst : ∀ r, v (r, t) = v (a, t)) :
+    mfderiv 𝓘(ℝ, ℝ × ℝ) I v (a, t) stdComplexLineReal = 0 ∧
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I v (a, t) stdComplexLineImag =
+        ω.hamiltonianVectorField (H t) (v (a, t)) := by
+  have hs0 : mfderiv 𝓘(ℝ, ℝ × ℝ) I v (a, t) stdComplexLineReal = 0 := by
+    rw [stdComplexLineReal_eq]
+    exact Manifold.mfderiv_apply_one_zero_eq_zero_of_apply_eq hv hst
+  refine ⟨hs0, ?_⟩
+  -- The Floer equation `∂_s v + J (∂_t v - X) = 0` with `∂_s v = 0` gives `J (∂_t v - X) = 0`, and
+  -- an almost complex structure is injective, since `J (J w) = -w`.
+  have hF := (ω.isComplexLinearMap_perturbedMFDeriv_iff _ _ v (a, t) _).1 hfl
+  rw [hs0, hamiltonianVectorField_const, Pi.zero_apply, sub_zero, zero_add] at hF
+  have h' := congrArg (J t (v (a, t))) hF
+  rw [AlmostComplexStructure.apply_apply, map_zero, neg_eq_zero] at h'
+  exact sub_eq_zero.1 h'
+
+/-- **A stationary Floer cylinder lies over a periodic orbit.** Let `g` be a differentiable map of
+period one in `t` solving the Floer equation `∂ₛ g + J_t(g) (∂ₜ g - X_{H_t}(g)) = 0` everywhere.
+If `g` does not depend on `s`, then `t ↦ g(0, t)` is a one-periodic orbit of the Hamiltonian vector
+field of `H`. -/
+theorem mem_periodicSolutions_of_forall_apply_eq
+    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {g : ℝ × ℝ → M}
+    (hg : MDifferentiable 𝓘(ℝ, ℝ × ℝ) I g)
+    (hgper : ∀ s t, g (s, t + 1) = g (s, t))
+    (hgfl : ∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (g y))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) g y).toLinearMap)
+    (hst : ∀ s t, g (s, t) = g (0, t)) :
+    (fun t ↦ g (0, t)) ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 := by
+  refine mem_periodicSolutions.2 ⟨fun t ↦ ?_, fun t ↦ hgper 0 t⟩
+  have hgt := hg (0, t)
+  have hc : MDifferentiableAt 𝓘(ℝ, ℝ) I (fun t ↦ g (0, t)) t :=
+    hgt.comp t ((differentiableAt_const 0).prodMk differentiableAt_id).mdifferentiableAt
+  have h := Manifold.hasMFDerivAt_curveVelocity hc
+  rwa [Manifold.curveVelocity_eq_mfderiv_snd (f := fun a b ↦ g (a, b)) hgt,
+    ← stdComplexLineImag_eq, (mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq hgt
+      (hgfl (0, t)) fun r ↦ hst r t).2] at h
 
 end Stationary
 

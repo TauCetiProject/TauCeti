@@ -10,6 +10,7 @@ public import TauCeti.Dynamics.HardSphere.TwoBody.Collision.Time
 import TauCeti.MeasureTheory.Measure.Haar.Disintegration
 import TauCeti.MeasureTheory.Measure.Haar.Submersion
 import Mathlib.Analysis.Calculus.FDeriv.Pow
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
 
 /-!
 # Null exceptional sets for the Euclidean two-body map

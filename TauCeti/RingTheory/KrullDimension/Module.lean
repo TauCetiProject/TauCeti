@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LocalizedModule.Basic
+public import Mathlib.RingTheory.Ideal.AssociatedPrime.Basic
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 public import Mathlib.RingTheory.KrullDimension.Module
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 import Mathlib.RingTheory.Ideal.AssociatedPrime.Localization
 import Mathlib.RingTheory.KrullDimension.Field
 import TauCeti.Data.ENat.Monoid
-import TauCeti.RingTheory.Ideal.AssociatedPrime.Basic
 import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.RingTheory.Localization.Annihilator
 
@@ -38,6 +38,8 @@ embedded primes.
   such as a Noetherian local ring, has support of finite dimension.
 * `Module.lt_supportDim_of_add_one_eq`: for such a module, `d + 1 = dim Supp M` forces
   `d < dim Supp M`.
+* `IsAssociatedPrime.ringKrullDim_quotient_le_supportDim`: for an associated prime `p` of `M`, the
+  dimension of `R ⧸ p` is at most the dimension of the support of `M`.
 * `Module.supportDim_nonpos_of_maximalIdeal_mem_minimalPrimes`: over a local ring, if `𝔪` is a
   minimal prime of the annihilator of a finite module, its support has dimension at most zero.
 * `Module.supportDim_localizedModule_nonpos_iff`: `M_p` has zero-dimensional support exactly when
@@ -160,6 +162,16 @@ theorem supportDim_nonpos_of_maximalIdeal_mem_minimalPrimes [IsLocalRing R] [Mod
     (Set.subsingleton_singleton (a := closedPoint R) |>.anti fun q hq ↦ PrimeSpectrum.ext ?_)
   exact le_antisymm (le_maximalIdeal q.isPrime.ne_top)
     (h.2 ⟨q.isPrime, mem_support_iff_of_finite.1 hq⟩ (le_maximalIdeal q.isPrime.ne_top))
+
+/-- The quotient by an associated prime of `M` has dimension at most the dimension of the support
+of `M`. -/
+theorem _root_.IsAssociatedPrime.ringKrullDim_quotient_le_supportDim {p : Ideal R}
+    (hp : IsAssociatedPrime p M) : ringKrullDim (R ⧸ p) ≤ supportDim R M := by
+  obtain ⟨hp, z, rfl⟩ := hp
+  refine ringKrullDim_quotient_le_supportDim_of_mem_support (p := ⟨_, hp⟩)
+    (mem_support_iff_exists_annihilator.2 ⟨z, ?_⟩)
+  rw [← Submodule.bot_colon']
+  exact Ideal.le_radical
 
 /-- Let `M` be a finite module over a Noetherian ring and `p` a prime containing the annihilator
 of `M`. The support of `M_p` has dimension zero exactly when `p` is a minimal prime of the support

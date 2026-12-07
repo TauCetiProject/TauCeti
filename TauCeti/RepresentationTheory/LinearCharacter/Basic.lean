@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Character
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Simple.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation.Eigenvector
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # One-dimensional representations from linear characters
@@ -56,11 +57,15 @@ representation, and its irreducibility is what the Mackey criterion decides.
   characteristic polynomial `X - χ g`.
 * `Representation.isIrreducible_ofLinearCharacter`: a line has no room for a proper nonzero
   subrepresentation.
+* `Representation.nonempty_equiv_ofLinearCharacter_iff`: the lines of two linear characters are
+  equivalent exactly when the characters are equal.
 * `Representation.IsIrreducible.nonempty_equiv_ofLinearCharacter_iff`: an irreducible
   representation is the line of `χ` exactly when each `g` acts by the scalar `χ g`.
 * `Representation.stabilizer_ofLinearCharacter_one` and
   `Representation.ker_le_stabilizer_ofLinearCharacter`: the stabilizer of `1` is the kernel of
   `χ`, which fixes every vector.
+* `Representation.mem_invariants_ofLinearCharacter`: a subgroup in the kernel of `χ` fixes every
+  vector of the line.
 * `FDRep.ofLinearCharacter_def`: the bundled representation is the unbundled one, bundled.
 * `FDRep.finrank_ofLinearCharacter`: it is a line.
 * `FDRep.simple_ofLinearCharacter`: it is a simple object of `FDRep k G`, being a line.
@@ -227,7 +232,20 @@ theorem IsIrreducible.nonempty_equiv_ofLinearCharacter_iff [Field k] [Monoid G] 
     (LinearMap.toSpanSingleton k V v).intertwiningMap_of_isIntertwiningMap _ _ fun g c ↦ by
       simpa [h, mul_smul] using smul_comm (χ g : k) c v
   have hf : f ≠ 0 := fun h0 ↦ hv (by simpa [f] using DFunLike.congr_fun h0 1)
-  exact ⟨(f.ofBijective ((IsIrreducible.bijective_or_eq_zero f).resolve_right hf)).symm⟩
+  exact (IsIrreducible.nonempty_equiv_of_ne_zero f hf).map (·.symm)
+
+/-- **The lines of two linear characters are equivalent exactly when the characters agree.** An
+equivalence of lines is multiplication by its value `f 1` at `1`, which is a unit, so
+equivariance reads `χ g * f 1 = ψ g * f 1` and that unit cancels; conversely equal characters give
+the identity. -/
+@[simp]
+theorem nonempty_equiv_ofLinearCharacter_iff [CommSemiring k] [Monoid G] (χ ψ : G →* kˣ) :
+    Nonempty ((ofLinearCharacter χ).Equiv (ofLinearCharacter ψ)) ↔ χ = ψ := by
+  refine ⟨fun ⟨f⟩ ↦ MonoidHom.ext fun g ↦ Units.ext ?_, fun h ↦ ⟨h ▸ Equiv.refl _⟩⟩
+  have hlin (c : k) : f c = c * f 1 := by simpa using f.toLinearEquiv.map_smul c (1 : k)
+  apply EquivLike.injective f
+  rw [hlin (χ g : k), hlin (ψ g : k)]
+  simpa [hlin (χ g : k)] using IntertwiningMap.isIntertwining _ _ f.toIntertwiningMap g 1
 
 section Stabilizer
 
@@ -244,6 +262,12 @@ theorem stabilizer_ofLinearCharacter_one (χ : G →* kˣ) :
 theorem ker_le_stabilizer_ofLinearCharacter (χ : G →* kˣ) (x : k) :
     χ.ker ≤ (ofLinearCharacter χ).stabilizer x := by
   simpa using (ofLinearCharacter χ).le_stabilizer_smul x 1
+
+/-- A subgroup in the kernel of a linear character `χ` fixes every vector of its line. -/
+theorem mem_invariants_ofLinearCharacter {k : Type u} [CommRing k] (χ : G →* kˣ)
+    {U : Subgroup G} (hU : U ≤ χ.ker) (x : k) :
+    x ∈ invariants ((ofLinearCharacter χ).comp U.subtype) := fun u ↦
+  mem_stabilizer.1 (ker_le_stabilizer_ofLinearCharacter χ x (hU u.property))
 
 end Stabilizer
 
@@ -296,21 +320,18 @@ instance simple_ofLinearCharacter [Field k] [Monoid G] (χ : G →* kˣ) :
   FDRep.simple_of_isIrreducible _
 
 /-- **Two one-dimensional representations are isomorphic exactly when their linear characters
-agree.** An isomorphism of lines is multiplication by the unit `f 1`, so equivariance reads
-`χ g * f 1 = ψ g * f 1`, which that unit cancels from; conversely equal characters give literally
+agree.** The underlying linear equivalence of an isomorphism intertwines the two lines, so this is
+`Representation.nonempty_equiv_ofLinearCharacter_iff`; conversely equal characters give literally
 the same object. -/
 @[simp]
 theorem nonempty_iso_ofLinearCharacter_iff [CommRing k] [Monoid G] (χ ψ : G →* kˣ) :
     Nonempty (ofLinearCharacter (k := k) χ ≅ ofLinearCharacter ψ) ↔ χ = ψ := by
-  refine ⟨fun ⟨e⟩ => MonoidHom.ext fun g => Units.ext ?_, fun h => ⟨h ▸ Iso.refl _⟩⟩
+  refine ⟨fun ⟨e⟩ => ?_, fun h => ⟨h ▸ Iso.refl _⟩⟩
   rw [ofLinearCharacter_def, ofLinearCharacter_def] at e
-  let f := isoToLinearEquiv e
-  have hlin (c : k) : f c = c * f 1 := by simpa using f.map_smul c (1 : k)
-  apply f.injective
-  rw [hlin (χ g : k), hlin (ψ g : k)]
-  have h := DFunLike.congr_fun (FDRep.Iso.conj_ρ e g) (f 1)
-  simpa only [f, LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply,
-    of_ρ', Representation.ofLinearCharacter_apply, mul_one, hlin (χ g : k)] using h.symm
+  refine (Representation.nonempty_equiv_ofLinearCharacter_iff χ ψ).1
+    ⟨.mk (isoToLinearEquiv e) fun g => LinearMap.ext fun v => ?_⟩
+  simpa [LinearEquiv.conj_apply] using
+    (DFunLike.congr_fun (FDRep.Iso.conj_ρ e g) (isoToLinearEquiv e v)).symm
 
 /-- **An irreducible representation whose operators commute has a linear character.**  Over an
 algebraically closed field, if the operators of an irreducible representation `W` commute
@@ -321,18 +342,12 @@ theorem exists_character_eq_of_commute [Field k] [IsAlgClosed k] [Group G] (W : 
     ∃ χ : G →* kˣ, W.character = fun g => (χ g : k) := by
   have hW := FDRep.isIrreducible_of_simple W
   have : Nontrivial W := hW.nontrivial
-  choose c hc using fun g => hW.exists_forall_apply_eq_smul (W.ρ g) fun h v => by
-    rw [← mul_apply_eq_comp, (hcomm g h).eq, mul_apply_eq_comp]
+  choose c hc using fun g => hW.exists_forall_apply_eq_smul (W.ρ g) fun h v =>
+    (hcomm g h).apply_apply v
   obtain ⟨v, hv⟩ := exists_ne (0 : W)
   -- The line through `v` is stable, hence everything: `W` is one-dimensional.
-  have hev : ∀ g, ∃ a : k, W.ρ g v = a • v := fun g => ⟨c g, hc g v⟩
-  have hline : Representation.lineSubrepresentation W.ρ v hev = ⊤ :=
-    (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left
-      (Representation.isAtom_lineSubrepresentation W.ρ hev hv).1
-  have hfin : Module.finrank k W = 1 := by
-    refine (finrank_eq_one_iff_of_ne_zero v hv).mpr ?_
-    rw [← Representation.toSubmodule_lineSubrepresentation W.ρ v hev, hline,
-      Subrepresentation.toSubmodule_top]
+  have hfin : Module.finrank k W = 1 :=
+    hW.finrank_eq_one_of_forall_exists_apply_eq_smul hv fun g => ⟨c g, hc g v⟩
   let χ : G →* k :=
     { toFun := c
       map_one' := Representation.map_one_of_forall_apply_eq_smul W.ρ hc

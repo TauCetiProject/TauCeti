@@ -29,7 +29,7 @@ variable (R) in
 def conjAlgEquiv (e : X ≅ Y) : End X ≃ₐ[R] End Y where
   __ := e.conj
   map_add' f g := by ext; simp
-  commutes' r := by ext; simp
+  map_smul' r f := by ext; simp
 
 /-- The underlying multiplicative equivalence is Mathlib's conjugation equivalence. -/
 @[simp]

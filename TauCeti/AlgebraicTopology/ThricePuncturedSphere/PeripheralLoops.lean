@@ -292,8 +292,9 @@ already rewrites their left-hand sides to `FundamentalGroup.mapOfEq`, so they ar
 `periph1`. -/
 theorem homeomorphMulEquivOfEq_mob01_periph0 :
     FundamentalGroup.homeomorphMulEquivOfEq mob01 mob01_basePt periph0 = periph1 := by
-  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply, FundamentalGroup.mapOfEq_apply, periph0_def,
-    periph1_def]
+  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply]
+  erw [FundamentalGroup.mapOfEq_apply]
+  rw [periph0_def, periph1_def]
   have hpath : (γ0.map mob01.continuous).cast mob01_basePt.symm mob01_basePt.symm = γ1 := by
     ext t
     -- `simp` cannot rewrite under `Path.cast` in the combined call, so the casts are peeled first;
@@ -307,8 +308,9 @@ theorem homeomorphMulEquivOfEq_mob01_periph0 :
 `periph0`. -/
 theorem homeomorphMulEquivOfEq_mob01_periph1 :
     FundamentalGroup.homeomorphMulEquivOfEq mob01 mob01_basePt periph1 = periph0 := by
-  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply, FundamentalGroup.mapOfEq_apply, periph0_def,
-    periph1_def]
+  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply]
+  erw [FundamentalGroup.mapOfEq_apply]
+  rw [periph0_def, periph1_def]
   have hpath : (γ1.map mob01.continuous).cast mob01_basePt.symm mob01_basePt.symm = γ0 := by
     ext t
     -- `simp` cannot rewrite under `Path.cast` in the combined call, so the casts are peeled first;

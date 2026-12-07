@@ -63,6 +63,8 @@ dimension two that kernel vanishes identically, so the planar case is instead
   Newtonian kernel, since the corrector is nonnegative (`TauCeti.ballGreenCorrector_nonneg`).
 * `TauCeti.abs_ballGreenKernel_le`: the bound `|G(x, y)| ≤ |Φ(y - x)| + |Φ(z)|`, `‖z‖ = 2`, off the
   diagonal of the ball, from the lower bound `TauCeti.newtonianKernel_le_ballGreenCorrector`.
+* `TauCeti.exists_abs_ballGreenKernel_le`: hence `|G(x, y)| ≤ |Φ(x - y)| + C` off the diagonal of
+  the ball, for some constant `C`.
 * `TauCeti.measurable_ballGreenKernel`: joint measurability.
 * `TauCeti.ballPoissonKernel`: the Poisson kernel of the unit ball.
 * `TauCeti.ballPoissonKernel_eq_zero_of_norm_eq_one_left`: it vanishes for a pole on the sphere.
@@ -443,6 +445,17 @@ theorem abs_ballGreenKernel_le {x y z : EuclideanSpace ℝ (Fin n)} (hx : ‖x�
   rw [abs_of_pos hG]
   rw [ballGreenKernel_def] at hG ⊢
   linarith [le_abs_self (newtonianKernel n (y - x)), neg_abs_le (newtonianKernel n z)]
+
+/-- **The Green kernel of the unit ball is dominated by the Newtonian kernel.** There is a constant
+`C` with `|G(x, y)| ≤ |Φ(x - y)| + C` for all `x ≠ y` in the unit ball. -/
+theorem exists_abs_ballGreenKernel_le (n : ℕ) :
+    ∃ C : ℝ, ∀ x ∈ ball (0 : EuclideanSpace ℝ (Fin n)) 1, ∀ y ∈ ball 0 1, x ≠ y →
+      |ballGreenKernel n x y| ≤ |newtonianKernel n (x - y)| + C := by
+  rcases n with _ | n
+  · exact ⟨0, fun x _ y _ hxy ↦ (hxy (Subsingleton.elim x y)).elim⟩
+  refine ⟨|newtonianKernel (n + 1) (EuclideanSpace.single 0 2)|, fun x hx y hy hxy ↦ ?_⟩
+  rw [newtonianKernel_sub_comm _ x y]
+  exact abs_ballGreenKernel_le (mem_ball_zero_iff.1 hx) (mem_ball_zero_iff.1 hy) hxy.symm (by simp)
 
 /-- The Green kernel of the unit ball is jointly measurable. -/
 @[fun_prop]

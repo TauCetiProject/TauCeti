@@ -15,7 +15,9 @@ For a continuous map `f : X ⟶ Y` and a presheaf morphism `P ⟶ f_* Q`, the fi
 pullbacks induce a map from the Čech cohomology of `P` on `Y` to that of `Q` on `X`.
 The target uses its own point-neighborhood cover system, not the inverse images of a
 cofinal system on `Y` (which need not be cofinal on `X`). The map is characterized on
-every small open cover and is natural in the coefficient morphism.
+every small open cover and is natural in the coefficient morphism. For presheaves of modules,
+`TopCat.Hom.cechCohomologyPullback_cechCohomologyι_app_apply` computes it on the image of a class
+of a point-neighborhood cover.
 
 When `f` is inducing and surjective, for instance a homeomorphism, every open cover of `X` is the
 inverse image of an open cover of `Y`. So if moreover the coefficient morphism is an isomorphism,
@@ -66,9 +68,7 @@ private lemma cechPullbackLeg_refinement {ι κ : Type u} {U : ι → Opens Y}
     cechComplexMap_comp_cechComplexPullback, HomologicalComplex.homologyMap_comp_assoc]
   have h := congrArg (fun t ↦ t.app Q)
     (TauCeti.Topology.cechComplexHomologyMap_comp_toCechCohomology A n
-      (⟨φ.f, fun i ↦ (Opens.map f).map (φ.φ i)⟩ :
-        FormalCoproduct.mk κ (fun i ↦ (Opens.map f).obj (V i)) ⟶
-          FormalCoproduct.mk ι (fun i ↦ (Opens.map f).obj (U i)))
+      (comapRefinement f φ)
       (hU.comap f.hom) (hV.comap f.hom))
   simp only [NatTrans.comp_app, cechComplexHomologyMap_app] at h
   exact congrArg (HomologicalComplex.homologyMap (cechComplexPullback f U α) n ≫ ·) h
@@ -171,6 +171,29 @@ theorem epi_cechCohomologyPullback [IsIso α] (hf : Topology.IsInducing f)
         Category.assoc _ _ _
   exact (e₂ =≫ g₁).trans <| (Category.assoc _ _ _).trans <| (_ ≫= key).trans <|
     (Category.assoc _ _ _).symm.trans (e₂ =≫ g₂).symm
+
+section ModuleCat
+
+variable {R : Type*} [Ring R] [HasColimitsOfShape (PointOpenCover X) (ModuleCat.{u} R)]
+  [HasColimitsOfShape (PointOpenCover Y) (ModuleCat.{u} R)] {P : Y.Presheaf (ModuleCat.{u} R)}
+  {Q : X.Presheaf (ModuleCat.{u} R)}
+  (α : P ⟶ (TopCat.Presheaf.pushforward (ModuleCat.{u} R) f).obj Q)
+
+/-- **Pullback on elements.** For a presheaf of modules, the pullback on Čech cohomology sends the
+image of a class `a` of a point-neighborhood cover `V` of `Y` to the image of its fixed-cover
+pullback, a class of the inverse-image cover of `X`. -/
+theorem cechCohomologyPullback_cechCohomologyι_app_apply (V : PointOpenCover Y)
+    (a : ((cechComplexFunctor V.opens).obj P).homology n) :
+    (cechCohomologyPullback f n α).hom
+        (((cechCohomologyι PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n V).app P).hom a) =
+      ((TauCeti.Topology.toCechCohomology (ModuleCat.{u} R) n
+          (fun i ↦ (Opens.map f).obj (V.opens i)) (V.isOpenCover.comap f.hom)).app Q).hom
+        ((HomologicalComplex.homologyMap (cechComplexPullback f V.opens α) n).hom a) :=
+  (ConcreteCategory.comp_apply _ _ a).symm.trans
+    ((ConcreteCategory.congr_hom (cechCohomologyι_app_comp_cechCohomologyPullback f n α V) a).trans
+      (ConcreteCategory.comp_apply _ _ a))
+
+end ModuleCat
 
 end TopCat.Hom
 

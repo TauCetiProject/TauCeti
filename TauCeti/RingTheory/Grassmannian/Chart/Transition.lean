@@ -111,7 +111,7 @@ theorem mem_chart_iff_isUnit_det_chartMatrix {x : Fin k → M} (N : chart R x) (
       chartMatrix N y := by
     ext i j
     simp [LinearMap.toMatrix'_apply, Fintype.linearCombination_apply_single]
-  rw [mem_chart_iff, h, LinearMap.coe_comp, LinearEquiv.coe_coe, EquivLike.comp_bijective,
+  rw [mem_chart_iff, h, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, EquivLike.comp_bijective,
     ← Module.End.isUnit_iff, LinearMap.isUnit_iff_isUnit_det, ← LinearMap.det_toMatrix', hmat]
 
 /-- If `N` lies in the charts at `x` and at `y`, the linear map `M → R^k` attached to `N` in the

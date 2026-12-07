@@ -18,7 +18,8 @@ Let `a` be a covector on a finite-dimensional space `V` which is contact for an 
 **Legendrian** (`Module.Dual.IsLegendrian`) when it is injective, takes values in `ker a`, `B`
 vanishes on its image, and `2 dim U + 1 = dim V`. This is the linear algebra of a Legendrian
 submanifold `Λ` of a contact manifold `(M, α)` at a point `x`: `f = dι_x`, `a = α_x` and
-`B = dα_x`.
+`B = dα_x`. The first three conditions say that `f` is **isotropic** (`Module.Dual.IsIsotropic`),
+and the pullback identities for the normal form below need only these.
 
 The linear model of a neighbourhood of the zero section of the one-jet space `J¹U = T^*U × ℝ` is
 `U × U^* × K`, with coordinates `(q, p, z)`, carrying the values along the zero section of the
@@ -65,7 +66,7 @@ a Lagrangian complement of `f(U)` in `ker a`.
 ## Main declarations
 
 * `TauCeti.jetContactCovector`, `TauCeti.jetContactBilinForm`: the one-jet model.
-* `Module.Dual.IsLegendrian`: Legendrian linear maps.
+* `Module.Dual.IsIsotropic`, `Module.Dual.IsLegendrian`: isotropic and Legendrian linear maps.
 * `Module.Dual.contactPairing`: the contact pairing `v ↦ (B (f ·) v, a v)`.
 * `Module.Dual.IsLegendrian.ker_contactPairing`,
   `Module.Dual.IsLegendrian.range_contactPairing`: its kernel is the image of `f`, and it is
@@ -92,22 +93,48 @@ namespace Module.Dual
 variable {K U V : Type*} [Field K] [AddCommGroup U] [Module K U] [AddCommGroup V] [Module K V]
   {a : Module.Dual K V} {B : LinearMap.BilinForm K V} {f : U →ₗ[K] V}
 
-/-- A linear map `f : U → V` is **Legendrian** for a covector `a` and a bilinear form `B` on `V`
-when it is injective, takes values in `ker a`, `B` vanishes on its image, and
-`2 dim U + 1 = dim V`. When `a` is contact for `B`, its image is a maximal subspace of `ker a` on
-which `B` vanishes (`Module.Dual.IsContact.two_mul_finrank_add_one_le`). For a Legendrian
-submanifold `Λ` of a contact manifold `(M, α)`, the differential of the inclusion at `x` is
-Legendrian for `α_x` and `dα_x`. -/
-structure IsLegendrian (a : Module.Dual K V) (B : LinearMap.BilinForm K V) (f : U →ₗ[K] V) :
+/-- A linear map `f : U → V` is **isotropic** for a covector `a` and a bilinear form `B` on `V`
+when it is injective, takes values in `ker a`, and `B` vanishes on its image. For an isotropic
+submanifold `N` of a contact manifold `(M, α)`, the differential of the inclusion at `x` is
+isotropic for `α_x` and `dα_x`. -/
+structure IsIsotropic (a : Module.Dual K V) (B : LinearMap.BilinForm K V) (f : U →ₗ[K] V) :
     Prop where
-  /-- A Legendrian map is injective. -/
+  /-- An isotropic map is injective. -/
   injective : Function.Injective f
-  /-- A Legendrian map takes values in `ker a`. -/
+  /-- An isotropic map takes values in `ker a`. -/
   apply_eq_zero (u : U) : a (f u) = 0
-  /-- The bilinear form vanishes on the image of a Legendrian map. -/
+  /-- The bilinear form vanishes on the image of an isotropic map. -/
   apply_apply_eq_zero (u u' : U) : B (f u) (f u') = 0
+
+/-- A linear map `f : U → V` is **Legendrian** for a covector `a` and a bilinear form `B` on `V`
+when it is isotropic (`Module.Dual.IsIsotropic`: injective, valued in `ker a`, with `B` vanishing
+on its image) and `2 dim U + 1 = dim V`. When `a` is contact for `B`, its image is a maximal
+subspace of `ker a` on which `B` vanishes (`Module.Dual.IsContact.two_mul_finrank_add_one_le`).
+For a Legendrian submanifold `Λ` of a contact manifold `(M, α)`, the differential of the inclusion
+at `x` is Legendrian for `α_x` and `dα_x`. -/
+structure IsLegendrian (a : Module.Dual K V) (B : LinearMap.BilinForm K V) (f : U →ₗ[K] V) : Prop
+    extends a.IsIsotropic B f where
   /-- The dimension count `2 dim U + 1 = dim V`. -/
   two_mul_finrank_add_one : 2 * finrank K U + 1 = finrank K V
+
+/-- The image of an isotropic map lies in `ker a`. -/
+theorem IsIsotropic.range_le_ker (hf : a.IsIsotropic B f) :
+    LinearMap.range f ≤ LinearMap.ker a := by
+  rintro _ ⟨u, rfl⟩
+  exact LinearMap.mem_ker.2 (hf.apply_eq_zero u)
+
+/-- The bilinear form vanishes on the image of an isotropic map. -/
+theorem IsIsotropic.apply_apply_eq_zero_of_mem_range (hf : a.IsIsotropic B f) :
+    ∀ v ∈ LinearMap.range f, ∀ w ∈ LinearMap.range f, B v w = 0 := by
+  rintro _ ⟨u, rfl⟩ _ ⟨u', rfl⟩
+  exact hf.apply_apply_eq_zero u u'
+
+/-- **The dimension bound for isotropic maps.** If `a` is contact for `B`, an isotropic map has a
+source of dimension at most `(dim V - 1) / 2`. -/
+theorem IsIsotropic.two_mul_finrank_add_one_le [FiniteDimensional K V] (h : a.IsContact B)
+    (hf : a.IsIsotropic B f) : 2 * finrank K U + 1 ≤ finrank K V := by
+  have hle := h.two_mul_finrank_add_one_le hf.range_le_ker hf.apply_apply_eq_zero_of_mem_range
+  rwa [LinearMap.finrank_range_of_inj hf.injective] at hle
 
 /-- The target of a Legendrian map is finite-dimensional, since its dimension `2 dim U + 1` is
 positive. -/
@@ -210,10 +237,28 @@ theorem contactPairing_apply_fst_apply (v : V) (u : U) :
 theorem contactPairing_apply_snd (v : V) : (a.contactPairing B f v).2 = a v :=
   (rfl)
 
-/-- The contact pairing of a Legendrian map vanishes on its image. -/
-theorem IsLegendrian.contactPairing_apply (hf : a.IsLegendrian B f) (u : U) :
+/-- A vector `v` has contact pairing `(p, c)` exactly when `B (f u) v = p u` for all `u` and
+`a v = c`. -/
+theorem contactPairing_eq_iff {v : V} {p : Module.Dual K U} {c : K} :
+    a.contactPairing B f v = (p, c) ↔ (∀ u, B (f u) v = p u) ∧ a v = c := by
+  simp [Prod.ext_iff, LinearMap.ext_iff]
+
+/-- A vector `v` has contact pairing zero exactly when `B (f u) v = 0` for all `u` and
+`a v = 0`. -/
+theorem contactPairing_eq_zero_iff {v : V} :
+    a.contactPairing B f v = 0 ↔ (∀ u, B (f u) v = 0) ∧ a v = 0 := by
+  simp [Prod.ext_iff, LinearMap.ext_iff]
+
+/-- For an alternating form `B`, a vector `v` with contact pairing zero is also `B`-orthogonal to
+the image of `f` on the left. -/
+theorem apply_eq_zero_of_contactPairing_eq_zero (hB : B.IsAlt) {v : V}
+    (hv : a.contactPairing B f v = 0) (u : U) : B v (f u) = 0 := by
+  rw [← hB.neg_eq, (contactPairing_eq_zero_iff.1 hv).1 u, neg_zero]
+
+/-- The contact pairing of an isotropic map vanishes on its image. -/
+theorem IsIsotropic.contactPairing_apply (hf : a.IsIsotropic B f) (u : U) :
     a.contactPairing B f (f u) = 0 :=
-  Prod.ext (LinearMap.ext fun u' ↦ hf.apply_apply_eq_zero u' u) (hf.apply_eq_zero u)
+  contactPairing_eq_zero_iff.2 ⟨fun u' ↦ hf.apply_apply_eq_zero u' u, hf.apply_eq_zero u⟩
 
 /-- **The kernel of the contact pairing is the Legendrian subspace.** A vector `v` with `a v = 0`
 and `B (f u) v = 0` for all `u` spans, together with the image of `f`, a subspace of `ker a` on
@@ -223,13 +268,11 @@ theorem IsLegendrian.ker_contactPairing (hB : B.IsAlt) (h : a.IsContact B)
   have := hf.finiteDimensional
   refine le_antisymm (fun v hv ↦ ?_)
     (LinearMap.range_le_ker_iff.2 (LinearMap.ext hf.contactPairing_apply))
-  have hva : a v = 0 := congrArg Prod.snd (LinearMap.mem_ker.1 hv)
-  have hvB (u : U) : B (f u) v = 0 :=
-    LinearMap.congr_fun (congrArg Prod.fst (LinearMap.mem_ker.1 hv)) u
-  have hvB' (u : U) : B v (f u) = 0 := by rw [← hB.neg_eq, hvB, neg_zero]
+  obtain ⟨hvB, hva⟩ := contactPairing_eq_zero_iff.1 (LinearMap.mem_ker.1 hv)
+  have hvB' := apply_eq_zero_of_contactPairing_eq_zero hB (LinearMap.mem_ker.1 hv)
   set W := LinearMap.range f ⊔ Submodule.span K {v}
   have hWa : W ≤ LinearMap.ker a :=
-    sup_le (by rintro _ ⟨u, rfl⟩; exact LinearMap.mem_ker.2 (hf.apply_eq_zero u))
+    sup_le hf.range_le_ker
       ((Submodule.span_singleton_le_iff_mem _ _).2 (LinearMap.mem_ker.2 hva))
   have hWB : ∀ w ∈ W, ∀ w' ∈ W, B w w' = 0 := by
     intro w hw w' hw'
@@ -286,7 +329,7 @@ where `r` is the Reeb vector of `a` and `ℓ p ∈ U` is determined by
 `p' (ℓ p) = -½ B (s p) (s p')`.
 When `f` is Legendrian and `s` is a section of the contact pairing over `U^* × {0}`, this is a
 linear equivalence carrying the one-jet model to `(a, B)`
-(`Module.Dual.IsLegendrian.apply_jetMap`, `Module.Dual.IsLegendrian.apply_jetMap_jetMap`,
+(`Module.Dual.IsIsotropic.apply_jetMap`, `Module.Dual.IsIsotropic.apply_jetMap_jetMap`,
 `Module.Dual.IsLegendrian.bijective_jetMap`). -/
 noncomputable def jetMap (a : Module.Dual K V) (B : LinearMap.BilinForm K V) (f : U →ₗ[K] V)
     (s : Module.Dual K U →ₗ[K] V) : U × Module.Dual K U × K →ₗ[K] V :=
@@ -310,32 +353,30 @@ theorem jetMap_inl (q : U) : a.jetMap B f s (q, 0, 0) = f q := by
 variable (hs : ∀ p, a.contactPairing B f (s p) = (p, 0))
 include hs
 
-/-- The one-jet normal form pulls `a` back to `dz`. -/
-theorem IsLegendrian.apply_jetMap (h : a.IsContact B) (hf : a.IsLegendrian B f)
-    (x : U × Module.Dual K U × K) : a (a.jetMap B f s x) = x.2.2 := by
-  have := hf.finiteDimensional
-  have hsa : a (s x.2.1) = 0 := by simpa using congrArg Prod.snd (hs x.2.1)
-  simp [jetMap_apply, hf.apply_eq_zero, hsa, h.apply_reebVector]
+/-- The one-jet normal form of an isotropic map pulls `a` back to `dz`. -/
+theorem IsIsotropic.apply_jetMap [FiniteDimensional K V] (h : a.IsContact B)
+    (hf : a.IsIsotropic B f) (x : U × Module.Dual K U × K) : a (a.jetMap B f s x) = x.2.2 := by
+  simp [jetMap_apply, hf.apply_eq_zero, (contactPairing_eq_iff.1 (hs x.2.1)).2,
+    h.apply_reebVector]
 
-/-- The one-jet normal form carries the contact pairing to the projection `(q, p, z) ↦ (p, z)`. -/
-theorem IsLegendrian.contactPairing_jetMap (hB : B.IsAlt) (h : a.IsContact B)
-    (hf : a.IsLegendrian B f) (x : U × Module.Dual K U × K) :
+/-- The one-jet normal form of an isotropic map carries the contact pairing to the projection
+`(q, p, z) ↦ (p, z)`. -/
+theorem IsIsotropic.contactPairing_jetMap [FiniteDimensional K V] (hB : B.IsAlt)
+    (h : a.IsContact B) (hf : a.IsIsotropic B f) (x : U × Module.Dual K U × K) :
     a.contactPairing B f (a.jetMap B f s x) = x.2 := by
-  have := hf.finiteDimensional
   rw [jetMap_apply, map_add, map_add, hf.contactPairing_apply, zero_add, hs, map_smul]
   refine Prod.ext (LinearMap.ext fun u ↦ ?_) ?_
   · simp [h.apply_reebVector_right hB]
   · simp [h.apply_reebVector]
 
-/-- **The one-jet normal form pulls `B` back to `dq ∧ dp`.** The Reeb vector is `B`-orthogonal
-to everything, `B (f u) (s p) = p u`, and the correction `ℓ` cancels the values
+/-- **The one-jet normal form of an isotropic map pulls `B` back to `dq ∧ dp`.** The Reeb vector
+is `B`-orthogonal to everything, `B (f u) (s p) = p u`, and the correction `ℓ` cancels the values
 `B (s p) (s p')`. -/
-theorem IsLegendrian.apply_jetMap_jetMap [NeZero (2 : K)] (hB : B.IsAlt) (h : a.IsContact B)
-    (hf : a.IsLegendrian B f) (x y : U × Module.Dual K U × K) :
+theorem IsIsotropic.apply_jetMap_jetMap [FiniteDimensional K V] [NeZero (2 : K)] (hB : B.IsAlt)
+    (h : a.IsContact B) (hf : a.IsIsotropic B f) (x y : U × Module.Dual K U × K) :
     B (a.jetMap B f s x) (a.jetMap B f s y) = jetContactBilinForm K U x y := by
-  have := hf.finiteDimensional
-  have hsB (u : U) (p : Module.Dual K U) : B (f u) (s p) = p u := by
-    simpa using LinearMap.congr_fun (congrArg Prod.fst (hs p)) u
+  have hsB (u : U) (p : Module.Dual K U) : B (f u) (s p) = p u :=
+    (contactPairing_eq_iff.1 (hs p)).1 u
   have hsB' (u : U) (p : Module.Dual K U) : B (s p) (f u) = -p u := by
     rw [← hB.neg_eq, hsB]
   have hβ : B (s y.2.1) (s x.2.1) = -B (s x.2.1) (s y.2.1) := (hB.neg_eq _ _).symm
@@ -346,10 +387,10 @@ theorem IsLegendrian.apply_jetMap_jetMap [NeZero (2 : K)] (hB : B.IsAlt) (h : a.
     smul_eq_mul, mul_zero, add_zero, zero_add, jetContactBilinForm_apply]
   linear_combination (2 : K)⁻¹ * hβ - B (s x.2.1) (s y.2.1) * h2
 
-/-- The one-jet normal form of a Legendrian map is injective: the contact pairing recovers
+/-- The one-jet normal form of an isotropic map is injective: the contact pairing recovers
 `(p, z)`, and then `f` recovers `q`. -/
-theorem IsLegendrian.injective_jetMap (hB : B.IsAlt) (h : a.IsContact B)
-    (hf : a.IsLegendrian B f) : Function.Injective (a.jetMap B f s) := by
+theorem IsIsotropic.injective_jetMap [FiniteDimensional K V] (hB : B.IsAlt) (h : a.IsContact B)
+    (hf : a.IsIsotropic B f) : Function.Injective (a.jetMap B f s) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
   have h2 : x.2 = 0 := by
     rw [← hf.contactPairing_jetMap hs hB h, hx, map_zero]
@@ -362,7 +403,7 @@ theorem IsLegendrian.injective_jetMap (hB : B.IsAlt) (h : a.IsContact B)
 theorem IsLegendrian.bijective_jetMap (hB : B.IsAlt) (h : a.IsContact B)
     (hf : a.IsLegendrian B f) : Function.Bijective (a.jetMap B f s) := by
   have := hf.finiteDimensional
-  have hinj := hf.injective_jetMap hs hB h
+  have hinj := hf.toIsIsotropic.injective_jetMap hs hB h
   refine ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).1 hinj⟩
   rw [Module.finrank_prod_dual_prod_self, hf.two_mul_finrank_add_one]
 
@@ -387,8 +428,8 @@ theorem IsLegendrian.exists_linearEquiv_jetContact [NeZero (2 : K)] (hB : B.IsAl
   refine ⟨LinearEquiv.ofBijective _ (hf.bijective_jetMap hs hB h), LinearMap.ext fun q ↦ ?_,
     LinearMap.ext fun x ↦ ?_, LinearMap.ext₂ fun x y ↦ ?_⟩
   · exact jetMap_inl q
-  · simpa using hf.apply_jetMap hs h x
-  · simpa using hf.apply_jetMap_jetMap hs hB h x y
+  · simpa using hf.toIsIsotropic.apply_jetMap hs h x
+  · simpa using hf.toIsIsotropic.apply_jetMap_jetMap hs hB h x y
 
 /-- **Legendrian maps are those with one-jet coordinates.** For a contact covector `a` of an
 alternating form `B` on a finite-dimensional space, a linear map `f` is Legendrian exactly when
@@ -406,7 +447,7 @@ theorem isLegendrian_iff_exists_linearEquiv_jetContact [NeZero (2 : K)] [FiniteD
       (e.toLinearMap ∘ₗ LinearMap.inl K U _) :=
     e.injective.comp LinearMap.inl_injective
   have : FiniteDimensional K U := Module.Finite.of_injective _ hinj
-  refine ⟨hinj, fun u ↦ ?_, fun u u' ↦ ?_, ?_⟩
+  refine ⟨⟨hinj, fun u ↦ ?_, fun u u' ↦ ?_⟩, ?_⟩
   · simpa [Prod.mk_zero_zero] using LinearMap.congr_fun ha (u, 0, 0)
   · simpa [Prod.mk_zero_zero] using LinearMap.congr_fun₂ hB' (u, 0, 0) (u', 0, 0)
   · rw [← Module.finrank_prod_dual_prod_self, e.finrank_eq]
@@ -464,7 +505,7 @@ theorem exists_symm_apply_eq_of_jetContact [FiniteDimensional K V]
   have hsnd (x : U × Module.Dual K U × K) : (e.symm (e' x)).2 = x.2 := by
     have h1 := contactPairing_apply_eq_snd he ha hB' (e.symm (e' x))
     have h2 := contactPairing_apply_eq_snd he' ha' hB'' x
-    simp only [LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at h1 h2
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] at h1 h2
     rw [← h1, h2]
   have hzero (q : U) : e.symm (e' (q, 0, 0)) = (q, 0, 0) := by
     rw [e.symm_apply_eq]

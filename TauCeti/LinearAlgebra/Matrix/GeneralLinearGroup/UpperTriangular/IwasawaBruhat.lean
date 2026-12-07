@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Valuation.ValuationSubring
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 public import TauCeti.LinearAlgebra.Matrix.Permutation
 
-import TauCeti.RingTheory.Valuation.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
+import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
 
 /-!
 # The Iwasawa–Bruhat decomposition of `GL_m` over a valued field
@@ -20,7 +21,8 @@ nonarchimedean local field), and let `I₁ ⊆ GL_m(K)` be the image of the pro-
 `TauCeti.iwahoriOne m 𝒪` of `GL_m(𝒪)`: the integral invertible matrices that are upper
 unitriangular modulo the maximal ideal. In terms of the valuation `v` of `𝒪`, a matrix `k ∈ GL_m(K)`
 lies in `I₁` exactly when all its entries have `v ≤ 1`, its entries below the diagonal have
-`v < 1`, and `v (k i i - 1) < 1` for every `i` (`TauCeti.mem_map_iwahoriOne_iff`).
+`v < 1`, and `v (k i i - 1) < 1` for every `i` (imported as `TauCeti.mem_map_iwahoriOne_iff` from
+`UpperTriangular.Iwahori.Valuation`).
 
 The **Iwasawa–Bruhat decomposition** says that every `g ∈ GL_m(K)` factors as
 
@@ -52,18 +54,20 @@ For `g ∈ I₁` the Iwahori factorization
 `TauCeti.exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul` over `𝒪` gives the
 factor `u`, with `t = σ = 1`.
 
+The file also establishes stability of `I₁` under conjugation by an adjacent transposition
+(after a right transvection adjustment), which feeds into the pro-`p` Iwahori–Hecke quadratic
+relation.
+
 ## Main results
 
-* `TauCeti.mem_map_iwahoriOne_iff`: membership in the image of the pro-`p` Iwahori subgroup,
-  through valuations of the entries.
+* `TauCeti.conj_swap_mem_map_iwahoriOne_of_valuation_lt_one`: conjugating `g ∈ I₁` by an adjacent
+  transposition `a ⋖ b` stays in `I₁` whenever `v (g a b) < 1`.
+* `TauCeti.exists_conj_swap_mul_transvectionUnit_mem_map_iwahoriOne`: every `g ∈ I₁` admits
+  `c ∈ 𝒪` such that conjugating `g * x_{ab}(c)` by an adjacent transposition stays in `I₁`.
 * `TauCeti.exists_eq_mul_diagGL_mul_permutationGL_mul`: the Iwasawa–Bruhat decomposition
   `g = u * t * σ * k`.
 * `TauCeti.exists_eq_mul_diagGL_mul_permutationGL_mul_and_isLowerTriangular`: the same
   decomposition, with `u ∈ I₁` and `u⁻¹ * g` lower triangular when `g ∈ I₁`.
-* `ValuationSubring.exists_map_iwahoriOne_split`: every `c ∈ I₁` factors as `c = a * b` such that
-  `diagGL t * a * (diagGL t)⁻¹ ∈ I₁` and `(diagGL t')⁻¹ * b * diagGL t' ∈ I₁` simultaneously for
-  all dominant diagonal matrices `t, t'` (those with weakly increasing multiplicative valuations
-  `i ≤ j → v (t i) ≤ v (t j)`).
 
 ## References
 
@@ -71,9 +75,13 @@ factor `u`, with `t = σ = 1`.
   of p-adic Chevalley groups*, Publ. Math. IHÉS 25 (1965), §2.
 * W. Casselman, *Introduction to admissible representations of p-adic groups: `GL_n`*, notes,
   §13.
-* The proof route follows [grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0),
-  `grh/src/Lib/LocalGL/Iwahori/ParahoricStructure.lean`
-  (`New.exists_row_reduction`, `New.exists_iwasawa_bruhat`); the formalization here is independent.
+* The Iwasawa–Bruhat proof route follows [grh-lean](https://github.com/lsernau/grh-lean)
+  (Apache 2.0), `grh/src/Lib/LocalGL/Iwahori/ParahoricStructure.lean`
+  (`New.exists_row_reduction`, `New.exists_iwasawa_bruhat`), formalized independently here;
+  `TauCeti.conj_swap_mem_map_iwahoriOne_of_valuation_lt_one` and
+  `TauCeti.exists_conj_swap_mul_transvectionUnit_mem_map_iwahoriOne` are adapted from
+  `grh/src/Lib/LocalGL/Iwahori/QuadraticRelation.lean` (`New.exists_swap_conj_mem_proIwahori`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -84,114 +92,69 @@ open Matrix
 
 variable {K : Type*} [Field K] (A : ValuationSubring K) {m : Type*} [Fintype m] [LinearOrder m]
 
-/-! ### The pro-`p` Iwahori subgroup in `GL_m(K)` -/
+/-! ### Adjacent transpositions in `I₁` -/
 
-/-- **Membership in the pro-`p` Iwahori subgroup of `GL_m(K)`.** An invertible matrix over `K`
-comes from the pro-`p` Iwahori subgroup of `GL_m(𝒪)` exactly when all its entries are integral,
-its entries below the diagonal lie in the maximal ideal, and its diagonal entries are congruent
-to `1` modulo the maximal ideal, all measured by the valuation of `𝒪`. -/
-theorem mem_map_iwahoriOne_iff {g : GL m K} :
-    g ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) ↔
-      (∀ i j, A.valuation (g i j) ≤ 1) ∧ (∀ ⦃i j⦄, j < i → A.valuation (g i j) < 1) ∧
-        ∀ i, A.valuation (g i i - 1) < 1 := by
-  rw [Subgroup.mem_map]
-  constructor
-  · rintro ⟨k, hk, rfl⟩
-    obtain ⟨hklow, hkdiag⟩ := mem_upperUnitriangularCongruenceSubgroup_iff.mp hk
-    refine ⟨fun i j ↦ ?_, fun i j hji ↦ ?_, fun i ↦ ?_⟩
-    · rw [GeneralLinearGroup.map_apply]
-      exact A.valuation_le_one _
-    · rw [GeneralLinearGroup.map_apply]
-      exact (A.valuation_lt_one_iff _).mp (hklow hji)
-    · rw [GeneralLinearGroup.map_apply, ← map_one (algebraMap A K), ← map_sub]
-      exact (A.valuation_lt_one_iff _).mp (hkdiag i)
-  · rintro ⟨h1, hlow, hdiag⟩
-    let M : Matrix m m A := of fun i j ↦ ⟨g i j, (A.valuation_le_one_iff _).mp (h1 i j)⟩
-    have hlowM : ∀ ⦃i j⦄, j < i → M i j ∈ IsLocalRing.maximalIdeal A := fun _ _ hji ↦
-      (A.valuation_lt_one_iff _).mpr (hlow hji)
-    have hdiagM : ∀ i, M i i - 1 ∈ IsLocalRing.maximalIdeal A := fun i ↦
-      (A.valuation_lt_one_iff _).mpr (hdiag i)
-    -- Modulo the maximal ideal, `M` is upper unitriangular, so its determinant is a unit.
-    have hdet : IsUnit M.det := by
-      refine isUnit_det_of_isUpperTriangular_map (f := IsLocalRing.residue A)
-        (fun _ _ hji ↦ (IsLocalRing.residue_eq_zero_iff _).mpr (hlowM hji)) fun i ↦ ?_
-      have hdiag_res : IsLocalRing.residue A (M i i) = 1 := by
-        simpa [sub_eq_zero] using (IsLocalRing.residue_eq_zero_iff _).mpr (hdiagM i)
-      simp [hdiag_res]
-    refine ⟨GeneralLinearGroup.mk'' M hdet, ?_, ?_⟩
-    · exact mem_upperUnitriangularCongruenceSubgroup_iff.mpr ⟨hlowM, hdiagM⟩
-    · ext i j
-      rw [GeneralLinearGroup.map_apply, GeneralLinearGroup.val_mk'']
-      simp [M, ValuationSubring.algebraMap_apply]
-
-/-- A diagonal matrix lies in the pro-`p` Iwahori subgroup of `GL m K` exactly when every diagonal
-entry satisfies `v (t i - 1) < 1`. -/
-theorem diagGL_mem_map_iwahoriOne_iff {t : m → Kˣ} :
-    diagGL t ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) ↔
-      ∀ i : m, A.valuation ((t i : K) - 1) < 1 := by
-  rw [mem_map_iwahoriOne_iff]
-  constructor
-  · rintro ⟨-, -, hdiag⟩
-    simpa [diagGL_coe] using hdiag
-  · intro hdiag
-    refine ⟨fun i j ↦ ?_, fun i j hji ↦ ?_, fun i ↦ by simpa [diagGL_coe] using hdiag i⟩
-    · simp only [diagGL_coe, diagonal_apply]
-      split_ifs with hij
-      · subst hij
-        have h1 : A.valuation ((t i : K) - 1 + 1) = A.valuation (1 : K) :=
-          Valuation.map_add_eq_of_lt_right A.valuation (by simpa using hdiag i)
-        simpa using h1.le
-      · simp
-    · simp [hji.ne']
-
-/-- Conjugating an upper-triangular element of `I₁` by a dominant diagonal matrix keeps it in
-`I₁`. -/
-theorem diagGL_mul_mul_inv_mem_map_iwahoriOne_of_isUpperTriangular {t : m → Kˣ}
-    (ht : Monotone fun i ↦ A.valuation (t i : K)) {u : GL m K}
-    (hu : u ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)))
-    (hutri : (u : Matrix m m K).IsUpperTriangular) :
-    diagGL t * u * (diagGL t)⁻¹ ∈
+/-- For adjacent indices `a ⋖ b`, conjugating an element `g` of the image of `iwahoriOne m A`
+inside `GL_m(K)` by `permutationGL (Equiv.swap a b)` stays in that image whenever the `(a, b)`
+entry of `g` has valuation `< 1`. -/
+theorem conj_swap_mem_map_iwahoriOne_of_valuation_lt_one {a b : m} (hab : a ⋖ b)
+    {g : GL m K} (hg : g ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)))
+    (hgab : A.valuation ((g : Matrix m m K) a b) < 1) :
+    MulAut.conj (permutationGL (Equiv.swap a b)) g ∈
       (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) := by
-  obtain ⟨h1, -, hdiag⟩ := (mem_map_iwahoriOne_iff A).mp hu
-  rw [mem_map_iwahoriOne_iff]
-  refine ⟨fun i j ↦ ?_, fun i j hji ↦ ?_, fun i ↦ ?_⟩
-  · rw [diagGL_mul_mul_inv_apply]
-    rcases lt_or_ge j i with hji | hij
-    · simp [hutri hji]
-    · rw [Units.val_inv_eq_inv_val]
-      exact (A.valuation.map_mul_mul_inv_le (ht hij)).trans (h1 i j)
-  · rw [diagGL_mul_mul_inv_apply, hutri hji]
-    simp
-  · rw [diagGL_mul_mul_inv_apply]
-    simpa [mul_comm, mul_assoc] using hdiag i
+  obtain ⟨g', hg', rfl⟩ := Subgroup.mem_map.mp hg
+  refine Subgroup.mem_map.mpr ⟨MulAut.conj (permutationGL (Equiv.swap a b)) g', ?_, ?_⟩
+  · rw [← comap_generalLinearGroupMap_residue_upperUnitriangularGroup, Subgroup.mem_comap] at hg' ⊢
+    let gr := GeneralLinearGroup.map (IsLocalRing.residue A) g'
+    have hgr_ut : (gr : Matrix m m (IsLocalRing.ResidueField A)).IsUpperUnitriangular :=
+      UpperUnitriangularGroup.mem_iff.mp hg'
+    have hgr_ab : (gr : Matrix m m (IsLocalRing.ResidueField A)) a b = 0 := by
+      simp only [gr, GeneralLinearGroup.map_apply]
+      rw [IsLocalRing.residue_eq_zero_iff, A.valuation_lt_one_iff]
+      simpa [GeneralLinearGroup.map_apply, ValuationSubring.algebraMap_apply] using hgab
+    have hconj_eq :
+        GeneralLinearGroup.map (IsLocalRing.residue A)
+            (MulAut.conj (permutationGL (Equiv.swap a b)) g') =
+          MulAut.conj (permutationGL (Equiv.swap a b)) gr := by
+      simp [gr, MulAut.conj_apply, map_permutationGL]
+    rw [hconj_eq, UpperUnitriangularGroup.mem_iff, Matrix.isUpperUnitriangular_iff]
+    refine ⟨?_, fun i ↦ ?_⟩
+    · exact UpperTriangularGroup.mem_iff.mp <| by
+        simpa only [MulAut.conj_apply, permutationGL_swap_inv] using
+          UpperTriangularGroup.conj_swap_mem_of_apply_eq_zero hab
+            (UpperTriangularGroup.mem_iff.mpr hgr_ut.isUpperTriangular) hgr_ab
+    · rw [MulAut.conj_apply, permutationGL_mul_mul_inv]
+      simpa [Equiv.symm_swap] using hgr_ut.apply_diag (Equiv.swap a b i)
+  · simp [MulAut.conj_apply, map_permutationGL]
 
-/-- Conjugating a lower-triangular element of `I₁` by the inverse of a dominant diagonal matrix
-keeps it in `I₁`. -/
-theorem diagGL_inv_mul_mul_mem_map_iwahoriOne_of_isLowerTriangular {t : m → Kˣ}
-    (ht : Monotone fun i ↦ A.valuation (t i : K)) {l : GL m K}
-    (hl : l ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)))
-    (hltri : (l : Matrix m m K).IsLowerTriangular) :
-    (diagGL t)⁻¹ * l * diagGL t ∈
-      (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) := by
-  obtain ⟨h1, hlow, hdiag⟩ := (mem_map_iwahoriOne_iff A).mp hl
-  have hinv : (diagGL t)⁻¹ = diagGL t⁻¹ := (map_inv diagGL t).symm
-  rw [hinv, show diagGL t = (diagGL t⁻¹)⁻¹ by simp, mem_map_iwahoriOne_iff]
-  have hstep (i j : m) (hji : j ≤ i) :
-      A.valuation (((t⁻¹ i : Kˣ) : K) * l i j * ((t⁻¹ j)⁻¹ : Kˣ)) ≤ A.valuation (l i j) := by
-    have heq : ((t⁻¹ i : Kˣ) : K) * l i j * ((t⁻¹ j)⁻¹ : Kˣ) = (t j : K) * l i j * (t i : K)⁻¹ := by
-      simp [Pi.inv_apply, Units.val_inv_eq_inv_val]
-      ring
-    rw [heq]
-    exact A.valuation.map_mul_mul_inv_le (ht hji)
-  refine ⟨fun i j ↦ ?_, fun i j hji ↦ ?_, fun i ↦ ?_⟩
-  · rw [diagGL_mul_mul_inv_apply]
-    rcases lt_or_ge i j with hij | hji
-    · simp [hltri hij]
-    · exact (hstep i j hji).trans (h1 i j)
-  · rw [diagGL_mul_mul_inv_apply]
-    exact (hstep i j hji.le).trans_lt (hlow hji)
-  · rw [diagGL_mul_mul_inv_apply]
-    simpa [Pi.inv_apply, Units.val_inv_eq_inv_val, mul_comm, mul_assoc] using hdiag i
+/-- For adjacent indices `a ⋖ b` in a finite linear order `m` and `g` in the image of the pro-`p`
+Iwahori subgroup `iwahoriOne m A` inside `GL_m(K)`, there exists `c : A` such that conjugating
+`g * x_{ab}(c)` by the transposition `permutationGL (Equiv.swap a b)` stays in that image. -/
+theorem exists_conj_swap_mul_transvectionUnit_mem_map_iwahoriOne {a b : m} (hab : a ⋖ b)
+    {g : GL m K}
+    (hg : g ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) :
+    ∃ c : A,
+      MulAut.conj (permutationGL (Equiv.swap a b)) (g * transvectionUnit hab.ne (c : K)) ∈
+        (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) := by
+  obtain ⟨hg_int, -, -⟩ := (mem_map_iwahoriOne_iff (A := A)).mp hg
+  have hgaa_val : A.valuation (g a a) = 1 := valuation_diag_eq_one_of_mem_map_iwahoriOne hg a
+  have hgaa_ne : g a a ≠ 0 := fun h0 ↦ by simp [h0] at hgaa_val
+  let c : K := -(g a b) / g a a
+  have hc : A.valuation c ≤ 1 := by
+    simp only [c, map_div₀, Valuation.map_neg, hgaa_val, div_one]
+    exact hg_int a b
+  refine ⟨⟨c, (A.valuation_le_one_iff _).mp hc⟩, ?_⟩
+  have hgc : g * transvectionUnit hab.ne c ∈
+      (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) :=
+    Subgroup.mul_mem _ hg (transvectionUnit_mem_map_iwahoriOne (A := A) hab.ne (.inr ⟨hc, hab.lt⟩))
+  have hzero : A.valuation (((g * transvectionUnit hab.ne c : GL m K) : Matrix m m K) a b) < 1 := by
+    have hkill := Matrix.mul_one_add_single_neg_inv_mul_apply_eq_zero (g : Matrix m m K) (b := b)
+      (u := Units.mk0 (g a a) hgaa_ne) (Units.val_mk0 _).symm
+    have hcoeff : c = -((↑(Units.mk0 (g a a) hgaa_ne)⁻¹ : K) * g a b) := by
+      simp [c, neg_div, inv_mul_eq_div]
+    rw [Units.val_mul, coe_transvectionUnit_eq_one_add_single, hcoeff, hkill, map_zero]
+    exact zero_lt_one
+  exact conj_swap_mem_map_iwahoriOne_of_valuation_lt_one (A := A) hab hgc hzero
 
 /-! ### Pivots -/
 
@@ -393,27 +356,6 @@ theorem exists_eq_mul_diagGL_mul_permutationGL_mul (g : GL m K) :
   · rw [hk, Equiv.ofBijective_apply, inv_mul_cancel₀ (hpiv i).1, sub_self, map_zero]
     exact zero_lt_one
 
-/-- **Iwahori factorization of `I₁` in `GL_m(K)`.** Every `g` in the image `I₁` of the pro-`p`
-Iwahori subgroup of `GL_m(𝒪)` admits an upper-unitriangular factor `u ∈ I₁` such that `u⁻¹ * g`
-is lower triangular (and lies in `I₁`). -/
-theorem _root_.ValuationSubring.exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul
-    {g : GL m K} (hg : g ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) :
-    ∃ u ∈ upperUnitriangularGroup m K,
-      u ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) ∧
-      ((u⁻¹ * g : GL m K) : Matrix m m K).IsLowerTriangular := by
-  obtain ⟨g', hg', rfl⟩ := Subgroup.mem_map.mp hg
-  obtain ⟨u', hu', hl⟩ := TauCeti.exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul
-    (IsLocalRing.ringJacobson_eq_maximalIdeal A).ge (iwahoriOne_le_iwahori hg')
-  have hu'1 : u' ∈ iwahoriOne m A := by
-    rw [← upperUnitriangularCongruenceSubgroup_bot] at hu'
-    exact upperUnitriangularCongruenceSubgroup_mono bot_le hu'
-  have hu : GeneralLinearGroup.map (algebraMap A K) u' ∈ upperUnitriangularGroup m K := by
-    simpa only [UpperUnitriangularGroup.coe_map] using
-      (UpperUnitriangularGroup.map (algebraMap A K) ⟨u', hu'⟩).property
-  refine ⟨GeneralLinearGroup.map (algebraMap A K) u', hu, Subgroup.mem_map_of_mem _ hu'1, ?_⟩
-  rw [← map_inv, ← map_mul]
-  exact Matrix.BlockTriangular.map (algebraMap A K) hl
-
 /-- **The Iwasawa–Bruhat decomposition with the Iwahori factorization.** Every `g ∈ GL_m(K)` is
 `u * t * σ * k` as in `TauCeti.exists_eq_mul_diagGL_mul_permutationGL_mul`, where moreover, if
 `g` lies in the image `I₁` of the pro-`p` Iwahori subgroup of `GL_m(𝒪)`, then so does `u`, and
@@ -431,27 +373,5 @@ theorem exists_eq_mul_diagGL_mul_permutationGL_mul_and_isLowerTriangular (g : GL
     exact ⟨u, hu, 1, 1, u⁻¹ * g, mul_mem (inv_mem hu1) hg, by simp, fun _ ↦ ⟨hu1, hl⟩⟩
   · obtain ⟨u, hu, t, σ, k, hk, h⟩ := exists_eq_mul_diagGL_mul_permutationGL_mul A g
     exact ⟨u, hu, t, σ, k, hk, h, fun h' ↦ absurd h' hg⟩
-
-/-- The pro-`p` Iwahori subgroup `I₁ ⊆ GL_m(K)` admits a uniform splitting along all dominant
-diagonal matrices: every `c ∈ I₁` factors as `c = a * b` with `diagGL t * a * (diagGL t)⁻¹ ∈ I₁`
-and `(diagGL t')⁻¹ * b * diagGL t' ∈ I₁` for every `t, t' : m → Kˣ` with weakly increasing
-multiplicative valuations (`i ≤ j → A.valuation (t i) ≤ A.valuation (t j)`). -/
-theorem _root_.ValuationSubring.exists_map_iwahoriOne_split {c : GL m K}
-    (hc : c ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) :
-    ∃ a b : GL m K, c = a * b ∧
-      (∀ t : m → Kˣ, (Monotone fun i ↦ A.valuation (t i : K)) →
-        diagGL t * a * (diagGL t)⁻¹ ∈
-          (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) ∧
-      (∀ t' : m → Kˣ, (Monotone fun i ↦ A.valuation (t' i : K)) →
-        (diagGL t')⁻¹ * b * diagGL t' ∈
-          (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) := by
-  obtain ⟨u, hu_ut, hu_mem, hlow⟩ :=
-    A.exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul hc
-  have hu_tri : (u : Matrix m m K).IsUpperTriangular :=
-    (UpperUnitriangularGroup.mem_iff.mp hu_ut).isUpperTriangular
-  refine ⟨u, u⁻¹ * c, (mul_inv_cancel_left u c).symm,
-    fun t ht ↦ diagGL_mul_mul_inv_mem_map_iwahoriOne_of_isUpperTriangular A ht hu_mem hu_tri,
-    fun t' ht' ↦ diagGL_inv_mul_mul_mem_map_iwahoriOne_of_isLowerTriangular A ht'
-      (mul_mem (inv_mem hu_mem) hc) hlow⟩
 
 end TauCeti

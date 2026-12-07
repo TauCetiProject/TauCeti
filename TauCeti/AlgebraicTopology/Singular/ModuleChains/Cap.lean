@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.Embedding.HomEquiv
 public import TauCeti.AlgebraicTopology.Cohomology.Cap.Pushforward
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Relative
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Twist
@@ -44,6 +45,14 @@ chains of `Y` are projective representations
 homology of `(B, B₀)` with twisted coefficients
 (`TopPair.twistedHomologyIsoHomologyCoinvariantsTensorObj`).
 
+The equivariant cap product is natural in the pair and the space. Let `f : (X, A) ⟶ (X', A')` be
+an equivariant map of pairs and `h : Y ⟶ Y'` an equivariant map with `p₀' ∘ f = h ∘ p₀`, and let
+`φ'` be a relative cocycle of `(X', A')` which is semi-invariant for `χ`. Then `f^* φ'` is
+semi-invariant for `χ`, and `f_*(x) ⌢ φ' = h_*(x ⌢ f^* φ')` as chain maps of complexes of
+representations (`TopPair.singularChainsRepMap_comp_singularChainsRepCap`), where `f_*` and `h_*`
+are the equivariant chain maps `TopPair.singularChainsRepMap` and `TauCeti.singularChainsRepMap`.
+Forgetting the action, which is faithful, this is `TopPair.pushforwardCapChainMap_naturality`.
+
 The equivariant cap product depends on `φ` only up to semi-invariant coboundaries. If
 `φ' = φ + δη` for a relative cochain `η` of degree `n - 1` which is semi-invariant in the same sense
 (`TopPair.IsSemiInvariantCochain`), the boundary formula `∂(x ⌢ η) = ±(∂x ⌢ η - x ⌢ δη)`
@@ -79,6 +88,8 @@ proved in this file.
   the action, the equivariant cap product is `TopPair.pushforwardCapChainMap`.
 * `TopPair.quasiIso_singularChainsRepCap_iff`: it is a quasi-isomorphism if and only if
   `TopPair.pushforwardCapChainMap` is one.
+* `TopPair.singularChainsRepMap_comp_singularChainsRepCap`: naturality of the equivariant cap
+  product.
 
 ## References
 
@@ -566,7 +577,7 @@ private def capAmbient :
       (((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
         (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownNatAdd n) :=
   (ComplexShape.embeddingDownNatAdd n).liftExtend (capRestrictionHom P hp₀ χ hφ)
-    fun _ hj ↦ hj.false_of_isTruncLE.elim
+    (ComplexShape.Embedding.hasLift_of_isTruncLE _ _)
 
 include hp₀ hφ in
 /-- In degree `q + n`, `capAmbient` is `capRep` followed by the identification of the twisted chains
@@ -896,5 +907,58 @@ def singularChainsRepCapHomotopy {n : ℕ} (hrn : r + 1 = n)
 end Homotopy
 
 end Rep
+
+end TopPair
+
+namespace TopPair
+
+variable {k : Type u} [CommRing k] {G : Type u} [Group G]
+  {P P' : TopPair.{u}} [MulAction G P.fst] [MulAction G P.snd] [ContinuousConstSMul G P.fst]
+  [ContinuousConstSMul G P.snd] (hP : ∀ (g : G) x, P.map (g • x) = g • P.map x)
+  [MulAction G P'.fst] [MulAction G P'.snd] [ContinuousConstSMul G P'.fst]
+  [ContinuousConstSMul G P'.snd] (hP' : ∀ (g : G) x, P'.map (g • x) = g • P'.map x)
+  (f : P ⟶ P') (hf : ∀ (g : G) x, Hom.fst f (g • x) = g • Hom.fst f x)
+
+variable {Y Y' : TopCat.{u}} [MulAction G Y] [ContinuousConstSMul G Y] [MulAction G Y']
+  [ContinuousConstSMul G Y'] {p₀ : P.fst ⟶ Y} (hp₀ : ∀ (g : G) x, p₀ (g • x) = g • p₀ x)
+  {p₀' : P'.fst ⟶ Y'} (hp₀' : ∀ (g : G) x, p₀' (g • x) = g • p₀' x) (h : Y ⟶ Y')
+  (hh : ∀ (g : G) y, h (g • y) = g • h y) (hfh : Hom.fst f ≫ p₀' = p₀ ≫ h) (χ : G →* kˣ) {n : ℕ}
+  {φ' : (P'.singularCochainComplex (ModuleCat.of k k) k (ModuleCat.of k k)).cycles n}
+  (hφ' : IsSemiInvariantCocycle χ φ')
+
+include hfh in
+/-- **Naturality of the equivariant cap product.** Let `f : (X, A) ⟶ (X', A')` be a map of pairs
+of `G`-spaces with equivariant ambient map, covering an equivariant map `h : Y ⟶ Y'` in the sense
+that `p₀' ∘ f = h ∘ p₀`, and let `φ'` be a relative cocycle of `(X', A')` which is semi-invariant
+for a character `χ`. Then its pull-back `f^* φ'` is semi-invariant for `χ`, and pushing relative
+chains forward along `f` and capping with `φ'` is capping with `f^* φ'` and pushing forward along
+`h`, as chain maps of complexes of representations of `G` into the chains of `Y'` twisted by `χ`
+and placed `n` degrees higher. -/
+theorem singularChainsRepMap_comp_singularChainsRepCap :
+    singularChainsRepMap k G hP hP' f hf ≫ P'.singularChainsRepCap hp₀' χ hφ' hP' =
+      P.singularChainsRepCap hp₀ χ
+          (MonoidHom.comp_id χ ▸ hφ'.cyclesMap_singularCochainComplexMap f (MonoidHom.id G) hf)
+          hP ≫
+        HomologicalComplex.extendMap
+          (((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).map
+            (TauCeti.singularChainsRepMap k G h hh)) (ComplexShape.embeddingDownNatAdd n) := by
+  refine ((forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).mapHomologicalComplex _).map_injective ?_
+  rw [← cancel_mono (TauCeti.singularChainsRepTwistExtendForget₂Iso k Y' χ n).hom,
+    Functor.map_comp, Functor.map_comp, Category.assoc, Category.assoc,
+    map_singularChainsRepCap_comp_singularChainsRepTwistExtendForget₂Iso_hom,
+    TauCeti.map_extendMap_map_singularChainsRepMap_comp_singularChainsRepTwistExtendForget₂Iso_hom,
+    map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom_assoc]
+  slice_rhs 1 2 => rw [map_singularChainsRepCap_comp_singularChainsRepTwistExtendForget₂Iso_hom]
+  have hnat := pushforwardCapChainMap_naturality P' p₀' (ModuleCat.of k k) n f p₀ h hfh
+    ((P'.singularCochainComplex (ModuleCat.of k k) k (ModuleCat.of k k)).iCycles n φ')
+    (ChainComplex.d_comp_linearYonedaObj_iCycles n (n + 1) φ')
+  have hi : (singularChainComplexMap f (ModuleCat.of k k)).f n ≫
+      (P'.singularCochainComplex (ModuleCat.of k k) k (ModuleCat.of k k)).iCycles n φ' =
+        (P.singularCochainComplex (ModuleCat.of k k) k (ModuleCat.of k k)).iCycles n
+          (HomologicalComplex.cyclesMap (singularCochainComplexMap f) n φ') :=
+    congr(ModuleCat.Hom.hom
+      $(HomologicalComplex.cyclesMap_i (singularCochainComplexMap f) n) φ').symm
+  simp only [hi] at hnat
+  rw [Category.assoc, hnat]
 
 end TopPair

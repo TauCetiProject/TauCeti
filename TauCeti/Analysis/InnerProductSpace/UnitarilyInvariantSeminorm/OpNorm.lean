@@ -52,7 +52,7 @@ noncomputable def opNorm : UnitarilyInvariantSeminorm 𝕜 E F where
     have h : LinearMap.toContinuousLinearMap ((U : F →ₗ[𝕜] F) ∘ₗ A ∘ₗ (V : E →ₗ[𝕜] E)) =
         (U : F →L[𝕜] F).comp ((LinearMap.toContinuousLinearMap A).comp (V : E →L[𝕜] E)) := by
       ext; simp
-    simp only [Seminorm.comp_apply, coe_normSeminorm, LinearEquiv.coe_coe, h]
+    simp only [Seminorm.comp_apply, coe_normSeminorm, LinearEquiv.coe_toLinearMap, h]
     rcases subsingleton_or_nontrivial E with hE | _
     · simp [Subsingleton.elim (LinearMap.toContinuousLinearMap A) 0]
     · simp

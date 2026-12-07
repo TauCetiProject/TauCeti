@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import TauCeti.Topology.Instances.AddCircle.Lift
 
 import Mathlib.MeasureTheory.Function.Jacobian
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Algebra.Group.ZMultiples
 import TauCeti.MeasureTheory.Function.Jacobian
@@ -39,13 +40,14 @@ measure-preserving maps `f` of `ℝ × Y` commuting with `(s, y) ↦ (s + T, y)`
 translations, and an invariant set has the same measure in both.
 
 The file also collects facts about interval integrals of periodic functions on `ℝ`, among them
-the integrals of an even `T`-periodic function `f` over whole periods. Such a function is
-determined by its values on `[0, T/2]`: the reflection `x ↦ T - x` carries `[0, T/2]` to
-`[T/2, T]` and preserves `f`, so integrability on `[0, T/2]` gives integrability over a period;
-and the integral over `[-T/2, T/2]`, which is the integral over a period, is twice the integral
-over `[0, T/2]` (`intervalIntegral.integral_eq_two_smul_of_even`). If `T ≠ 0` and `f` is not
-integrable on `[0, T/2]`, then `f` is not integrable from `t` to `t + n T` for any integer
-`n ≠ 0`, and both sides of these identities are `0`.
+the integrals of an almost-everywhere even `T`-periodic function `f` over whole periods; pointwise
+evenness gives the hypothesis via `Filter.Eventually.of_forall`. Such a function is determined
+almost everywhere by its values on `[0, T/2]`: the reflection `x ↦ T - x` carries `[0, T/2]` to
+`[T/2, T]` and preserves `f` almost everywhere, so integrability on `[0, T/2]` gives
+integrability over a period; and the integral over `[-T/2, T/2]`, which is the integral over a
+period, is twice the integral over `[0, T/2]` (`intervalIntegral.integral_eq_two_smul_of_even`).
+If `T ≠ 0` and `f` is not integrable on `[0, T/2]`, then `f` is not integrable from `t` to
+`t + n T` for any integer `n ≠ 0`, and both sides of these identities are `0`.
 
 The file also records the lattice `θℤ ⊂ ℝ`: for `θ > 0` the interval `[t, t + θ)` is a fundamental
 domain for `θℤ`, so `θℤ` has covolume `θ`, and unfolding over `[t, t + θ)` gives Weil's formula
@@ -78,18 +80,21 @@ domain for `θℤ`, so `θℤ` has covolume `θ`, and unfolding over `[t, t + θ
   is nonnegative over a period and has integral zero over a period vanishes inside that period.
 * `Function.Periodic.intervalIntegral_neg_div_two_eq`: the integral of a `T`-periodic function
   over `[-T/2, T/2]` is its integral over `[0, T]`.
+* `Function.Periodic.setLIntegral_Ioc_comp_int_mul`: for a nonzero integer `n`, the lower integral
+  of `x ↦ f (n x)` over a period of a `T`-periodic function `f` is the lower integral of `f`.
 * `Function.Periodic.intervalIntegral_comp_neg`: a `T`-periodic function and its reflection
   `x ↦ f (-x)` have the same integral over `[0, T]`.
-* `Function.Periodic.intervalIntegrable_of_even`: an even `T`-periodic function (`T ≠ 0`) which is
-  interval integrable on `[0, T/2]` is interval integrable on every interval.
+* `Function.Periodic.intervalIntegrable_of_even`: an almost-everywhere even `T`-periodic function
+  (`T ≠ 0`) which is interval integrable on `[0, T/2]` is interval integrable on every interval.
 * `Function.Periodic.intervalIntegral_add_zsmul_eq'`: Mathlib's
   `Function.Periodic.intervalIntegral_add_zsmul_eq` without its integrability hypothesis.
 * `Function.Periodic.intervalIntegral_eq_two_smul_of_even` and
-  `Function.Periodic.intervalIntegral_add_int_mul_eq_of_even`: an even `T`-periodic function
-  integrates from `0` to `T` to twice, and from `t` to `t + n T` to `2 n` times, its integral from
-  `0` to `T / 2`, with no integrability hypothesis.
+  `Function.Periodic.intervalIntegral_add_int_mul_eq_of_even`: an almost-everywhere even
+  `T`-periodic function integrates from `0` to `T` to twice, and from `t` to `t + n T` to `2 n`
+  times, its integral from `0` to `T / 2`, with no integrability hypothesis.
 * `Function.Periodic.intervalIntegral_add_int_mul_eq_add_of_even`: quasi-periodicity of the
-  integral of an even `T`-periodic function which is interval integrable on `[0, T/2]`.
+  integral of an almost-everywhere even `T`-periodic function which is interval integrable on
+  `[0, T/2]`.
 * `intervalIntegral.integral_add_nsmul_eq_geom_sum_smul`: if `f (x + T) = c • f x`, the integral
   of `f` over `m` periods is `1 + c + ⋯ + c ^ (m - 1)` times its integral over one period.
 -/
@@ -383,19 +388,43 @@ theorem Function.Periodic.intervalIntegral_neg_div_two_eq {E : Type*} [NormedAdd
   have h := hf.intervalIntegral_add_eq (-T / 2) 0
   rwa [zero_add, show -T / 2 + T = T / 2 by ring] at h
 
+/-- **Integer dilations preserve integrals over a period.** For a measurable `T`-periodic function
+`f : ℝ → [0, ∞]` and a nonzero integer `n`, the function `x ↦ f (n x)` has the same integral over
+any period `(t, t + T]` as `f`. -/
+theorem Function.Periodic.setLIntegral_Ioc_comp_int_mul {f : ℝ → ℝ≥0∞} {T : ℝ} (hT : 0 < T)
+    (hf : Periodic f T) (hfm : Measurable f) {n : ℤ} (hn : n ≠ 0) (t : ℝ) :
+    ∫⁻ x in Ioc t (t + T), f (n * x) = ∫⁻ x in Ioc t (t + T), f x := by
+  -- The dilation `x ↦ n x` descends to the map `y ↦ n • y` of the circle `ℝ / Tℤ`, which
+  -- preserves its Haar measure.
+  have : Fact (0 < T) := ⟨hT⟩
+  have hg : Measurable hf.lift :=
+    measurable_from_quotient.2 (by rwa [show hf.lift ∘ Quotient.mk'' = f from funext hf.lift_coe])
+  have h₁ : ∀ x : ℝ, f (n * x) = hf.lift (n • (x : AddCircle T)) := fun x ↦ by
+    rw [← AddCircle.coe_zsmul, zsmul_eq_mul, Periodic.lift_coe]
+  calc ∫⁻ x in Ioc t (t + T), f (n * x)
+      = ∫⁻ x in Ioc t (t + T), hf.lift (n • (x : AddCircle T)) := by simp_rw [h₁]
+    _ = ∫⁻ y : AddCircle T, hf.lift (n • y) :=
+      AddCircle.lintegral_preimage T t (fun y ↦ hf.lift (n • y))
+    _ = ∫⁻ y : AddCircle T, hf.lift y :=
+      (Measure.measurePreserving_zsmul (volume : Measure (AddCircle T)) hn).lintegral_comp hg
+    _ = ∫⁻ x in Ioc t (t + T), f x := by
+      rw [← AddCircle.lintegral_preimage T t]
+      simp only [Periodic.lift_coe]
+
 namespace Function.Periodic
 
 variable {E : Type*} [NormedAddCommGroup E] {f : ℝ → E} {T : ℝ}
 
-/-- An even `T`-periodic function (`T ≠ 0`) that is interval integrable from `0` to `T / 2` is
-interval integrable over every interval. -/
-theorem intervalIntegrable_of_even (hper : Periodic f T) (heven : Function.Even f) (hT : T ≠ 0)
-    (hf : IntervalIntegrable f volume 0 (T / 2)) (a b : ℝ) : IntervalIntegrable f volume a b := by
-  have hfun : (fun x ↦ f (T - x)) = f := funext fun x ↦ by
-    rw [sub_eq_neg_add, hper (-x), heven x]
+/-- An almost-everywhere even `T`-periodic function (`T ≠ 0`) that is interval integrable from
+`0` to `T / 2` is interval integrable over every interval. -/
+theorem intervalIntegrable_of_even (hper : Periodic f T) (heven : ∀ᵐ x, f (-x) = f x)
+    (hT : T ≠ 0) (hf : IntervalIntegrable f volume 0 (T / 2)) (a b : ℝ) :
+    IntervalIntegrable f volume a b := by
+  have hfun : (fun x ↦ f (T - x)) =ᵐ[volume] f :=
+    heven.mono fun x hx ↦ by simp only [sub_eq_neg_add, hper (-x), hx]
   have h2 : IntervalIntegrable f volume (T / 2) T := by
-    have h := hf.comp_sub_left T
-    rw [hfun, sub_half, sub_zero] at h
+    have h := (hf.comp_sub_left T).congr_ae (ae_restrict_of_ae hfun)
+    rw [sub_half, sub_zero] at h
     exact h.symm
   exact hper.intervalIntegrable₀ hT (hf.trans h2) a b
 
@@ -423,27 +452,29 @@ theorem intervalIntegral_add_zsmul_eq' (hper : Periodic f T) (n : ℤ) (t : ℝ)
     exact intervalIntegral.integral_undef fun hI ↦
       h ((hper.zsmul n).intervalIntegrable (smul_ne_zero hn hT) hI _ _)
 
-/-- An even `T`-periodic function integrates from `0` to `T` to twice its integral from `0` to
-`T / 2`; no integrability hypothesis is needed. -/
-theorem intervalIntegral_eq_two_smul_of_even (hper : Periodic f T) (heven : Function.Even f) :
+/-- An almost-everywhere even `T`-periodic function integrates from `0` to `T` to twice its
+integral from `0` to `T / 2`; no integrability hypothesis is needed. -/
+theorem intervalIntegral_eq_two_smul_of_even (hper : Periodic f T)
+    (heven : ∀ᵐ x, f (-x) = f x) :
     ∫ x in (0 : ℝ)..T, f x = (2 : ℝ) • ∫ x in (0 : ℝ)..T / 2, f x := by
   rw [← hper.intervalIntegral_neg_div_two_eq, neg_div,
     intervalIntegral.integral_eq_two_smul_of_even heven]
 
-/-- An even `T`-periodic function integrates over `n` periods, from `t` to `t + n T`, to `2 n` times
-its integral from `0` to `T / 2`; no integrability hypothesis is needed. -/
-theorem intervalIntegral_add_int_mul_eq_of_even (hper : Periodic f T) (heven : Function.Even f)
-    (t : ℝ) (n : ℤ) :
+/-- An almost-everywhere even `T`-periodic function integrates over `n` periods, from `t` to
+`t + n T`, to `2 n` times its integral from `0` to `T / 2`; no integrability hypothesis is
+needed. -/
+theorem intervalIntegral_add_int_mul_eq_of_even (hper : Periodic f T)
+    (heven : ∀ᵐ x, f (-x) = f x) (t : ℝ) (n : ℤ) :
     ∫ x in t..t + n * T, f x = (2 * (n : ℝ)) • ∫ x in (0 : ℝ)..T / 2, f x := by
   rw [← zsmul_eq_mul, hper.intervalIntegral_add_zsmul_eq' n t, hper.intervalIntegral_add_eq t 0,
     zero_add, hper.intervalIntegral_eq_two_smul_of_even heven, ← Int.cast_smul_eq_zsmul ℝ n,
     smul_smul, mul_comm (n : ℝ) 2]
 
-/-- **Quasi-periodicity** of the integral of an even `T`-periodic function that is interval
-integrable from `0` to `T / 2`: adding `n` periods to the upper limit adds `2 n` times the integral
-over `[0, T / 2]`. -/
+/-- **Quasi-periodicity** of the integral of an almost-everywhere even `T`-periodic function that
+is interval integrable from `0` to `T / 2`: adding `n` periods to the upper limit adds `2 n` times
+the integral over `[0, T / 2]`. -/
 theorem intervalIntegral_add_int_mul_eq_add_of_even (hper : Periodic f T)
-    (heven : Function.Even f) (hf : IntervalIntegrable f volume 0 (T / 2)) (a x : ℝ) (n : ℤ) :
+    (heven : ∀ᵐ x, f (-x) = f x) (hf : IntervalIntegrable f volume 0 (T / 2)) (a x : ℝ) (n : ℤ) :
     ∫ θ in a..x + n * T, f θ =
       (∫ θ in a..x, f θ) + (2 * (n : ℝ)) • ∫ θ in (0 : ℝ)..T / 2, f θ := by
   rcases eq_or_ne T 0 with rfl | hT

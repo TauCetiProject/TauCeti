@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Esymm
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.TopPower
 public import TauCeti.Analysis.InnerProductSpace.RelativeEigenvalues.HermitianForm
-import TauCeti.Analysis.MvPolynomial.NewtonMaclaurin
+public import TauCeti.Analysis.MvPolynomial.NewtonMaclaurin
 
 /-!
 # The Maclaurin inequality for wedge powers of a positive (1,1)-form
@@ -37,8 +37,12 @@ and the inequality is Maclaurin's inequality `S_m^{1/m} ≤ S_k^{1/k}` for nonne
 
 ## Main results
 
-Both results are in the namespace `TauCeti.AlmostComplexStructure`.
+All results are in the namespace `TauCeti.AlmostComplexStructure`.
 
+* `wedge_wedgePow_wedgePow_div_eq_normalizedEsymm`: the quotient `(β ^ k ∧ ω ^ l) / ω ^ n` is
+  `S_k(λ[β])` for `k + l = n`, on a tuple where `ω ^ n` does not vanish.
+* `wedgePow_div_eq_prod_relEigenvalues`: the top-power quotient `β ^ n / ω ^ n` is `∏ⱼ λⱼ[β]`, on
+  a tuple where `ω ^ n` does not vanish.
 * `wedge_wedgePow_wedgePow_div_rpow_le_wedge_wedgePow_wedgePow_div_rpow`: the Maclaurin form
   inequality between the mixed wedge powers `β ^ m ∧ ω ^ (n - m)` and `β ^ k ∧ ω ^ (n - k)`.
 * `wedgePow_div_rpow_le_wedge_wedgePow_wedgePow_div_rpow`: its case `m = n`, against the top
@@ -64,9 +68,10 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDim
   {α : E [⋀^Fin 2]→L[ℝ] ℝ} (hα : ∀ u v : E, α ![I • u, I • v] = α ![u, v])
 include hα
 
-/-- On a tuple `v` with `ω ^ n (v) ≠ 0`, the quotient `(α ^ k ∧ ω ^ l)(v) / ω ^ n (v)` is the
-normalized elementary symmetric function `S_k(λ[α])` of the eigenvalues of `α`. -/
-private theorem wedge_wedgePow_wedgePow_div_eq_normalizedEsymm {n k l : ℕ}
+/-- For a real two-form `α` of type (1,1) on a complex inner product space of dimension `n` and
+`k + l = n`, on a tuple `v` with `ω ^ n (v) ≠ 0`, the quotient `(α ^ k ∧ ω ^ l)(v) / ω ^ n (v)` is
+the normalized elementary symmetric function `S_k(λ[α])` of the eigenvalues of `α`. -/
+theorem wedge_wedgePow_wedgePow_div_eq_normalizedEsymm {n k l : ℕ}
     (hn : finrank ℂ E = n) (hkl : k + l = n) (v : Fin (2 * n) → E)
     (hv : (alternatingFormEquiv E 2 (ofComplexModule E).kahlerForm).wedgePow n v ≠ 0) :
     wedge (α.wedgePow k) ((alternatingFormEquiv E 2 (ofComplexModule E).kahlerForm).wedgePow l)
@@ -82,6 +87,16 @@ private theorem wedge_wedgePow_wedgePow_div_eq_normalizedEsymm {n k l : ℕ}
   field_simp
   rw [← hc]
   ring
+
+/-- For a real two-form `α` of type (1,1) on a complex inner product space of dimension `n`, on a
+tuple `v` with `ω ^ n (v) ≠ 0`, the quotient `α ^ n (v) / ω ^ n (v)` is the product `∏ⱼ λⱼ[α]` of
+the eigenvalues of `α`. -/
+theorem wedgePow_div_eq_prod_relEigenvalues {n : ℕ} (hn : finrank ℂ E = n) (v : Fin (2 * n) → E)
+    (hv : (alternatingFormEquiv E 2 (ofComplexModule E).kahlerForm).wedgePow n v ≠ 0) :
+    α.wedgePow n v / (alternatingFormEquiv E 2 (ofComplexModule E).kahlerForm).wedgePow n v =
+      ∏ j, (isSymm_hermitianSesqForm hα).relEigenvalues hn j := by
+  rw [wedgePow_ofComplexModule hα hn, smul_apply, smul_eq_mul,
+    mul_div_assoc, div_self hv, mul_one]
 
 /-- **The Maclaurin form inequality.** On a complex inner product space of dimension `n`, with
 `ω` the Kähler form of multiplication by `i`, a positive real two-form `α` of type (1,1),
@@ -124,8 +139,7 @@ theorem wedgePow_div_rpow_le_wedge_wedgePow_wedgePow_div_rpow {n k l : ℕ} (hn 
   by_cases hv : (alternatingFormEquiv E 2 (ofComplexModule E).kahlerForm).wedgePow n v = 0
   · rw [hv, div_zero, div_zero, Real.zero_rpow (one_div_ne_zero (by norm_cast; omega)),
       Real.zero_rpow (one_div_ne_zero (by norm_cast; omega))]
-  rw [wedgePow_ofComplexModule hα hn, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
-    mul_div_assoc, div_self hv, mul_one,
+  rw [wedgePow_div_eq_prod_relEigenvalues hα hn v hv,
     wedge_wedgePow_wedgePow_div_eq_normalizedEsymm hα hn hkl v hv, ← normalizedEsymm_card_fin]
   exact normalizedEsymm_rpow_le_of_nonneg (relEigenvalues_hermitianSesqForm_nonneg hα hn hpos)
     hk (by omega)

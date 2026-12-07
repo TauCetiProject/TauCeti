@@ -38,6 +38,10 @@ namespace TauCeti.MeasureEntropyExamples
 /-- The fair bit: the uniform probability on `Bool`. -/
 noncomputable abbrev fairBit : Measure Bool := (2 : ℝ≥0∞)⁻¹ • Measure.count
 
+/-- Each point has mass `1 / 2` under the fair bit. -/
+theorem fairBit_singleton (b : Bool) : fairBit {b} = 2⁻¹ := by
+  simp
+
 theorem fairBit_real_singleton (b : Bool) : fairBit.real {b} = 1 / 2 := by
   simp [Measure.real]
 

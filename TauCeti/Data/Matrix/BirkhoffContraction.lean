@@ -11,7 +11,7 @@ import Mathlib.Data.Fintype.Lattice
 import Mathlib.Tactic.FinCases
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Log.BirkhoffCrossRatio
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Hilbert's projective metric and Birkhoff's contraction theorem

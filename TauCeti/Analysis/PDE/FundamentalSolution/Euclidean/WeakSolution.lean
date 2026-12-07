@@ -14,9 +14,11 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.DistributionalLaplacian
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
+import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Sobolev
 import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
 import TauCeti.Analysis.PDE.WeakLaplacian
 import TauCeti.Analysis.Sobolev.WeakDeriv.Convolution
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # The Newtonian potential of square-integrable data
@@ -140,14 +142,9 @@ theorem exists_value_ae_eq_newtonianKernel_convolution_and_energyFormH1_eq (hn :
       ∀ v : W1p0 volume Omega 2, energyFormH1 (fun _ => 1) 0 0 w (v : W1p volume Omega 2) =
         ∫ x in Omega, f x * W1p.value (v : W1p volume Omega 2) x := by
   -- `f` is integrable, being square integrable on the compact set carrying it.
-  have hfi : Integrable f := (integrableOn_iff_integrable_of_support_subset (subset_tsupport f)).1
-    ((hf.locallyIntegrable one_le_two).integrableOn_isCompact hfc.isCompact)
-  obtain ⟨w, hwv, hwg⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn
-    (hfc.memLp_convolution_right_of_isBounded _ (locallyIntegrable_newtonianKernel n) hf
-      one_le_two hOmega)
-    (hfc.memLp_convolution_right_of_isBounded _ (locallyIntegrable_fderiv_newtonianKernel n) hf
-      one_le_two hOmega)
-    (hasWeakFDerivOn_newtonianKernel_convolution hfi hfc Omega)
+  have hfi : Integrable f := hf.integrable_of_ae_notMem_eq_zero one_le_two
+    hfc.isCompact.measure_lt_top.ne (ae_of_all _ fun _ ↦ image_eq_zero_of_notMem_tsupport)
+  obtain ⟨w, hwv, hwg⟩ := exists_w1p_value_gradient_ae_eq_newtonianKernel_convolution hf hfc hOmega
   refine ⟨w, hwv, hwg,
     energyFormH1_one_zero_zero_eq_setIntegral_of_forall_integral_laplacian_smul_eq hwv
       (hf.restrict _) fun φ ↦ ?_⟩

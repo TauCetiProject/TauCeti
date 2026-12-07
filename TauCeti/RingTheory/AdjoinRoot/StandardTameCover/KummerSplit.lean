@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.AdjoinRoot.StandardTameCover.Basic
 import Mathlib.RingTheory.Etale.Pi
 import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.TensorProduct.Pi
+import Mathlib.RingTheory.Unramified.Pi
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.RingTheory.AdjoinRoot.StandardTameCover.Henselian
 import TauCeti.RingTheory.AdjoinRoot.StandardTameCover.Normalization
@@ -270,19 +271,19 @@ theorem map_coe_integralClosureAlgEquivStandardTameCover_symm_root
   exact (exists_pow_eq_and_adjoin_eq_top_of_algHom_standardTameCover hf₀ hfe φ).choose_spec.2.2
 
 /-- `(integralClosureAlgEquivStandardTameCover ...).symm` intertwines `φ : L →ₐ[K] K'` with the
-root-power transition map `standardTameCoverAlgHomOfDvd`. -/
+root-power transition map `TauCeti.rootChartTransition`. -/
 theorem map_coe_integralClosureAlgEquivStandardTameCover_symm
     (hf₀ : f ∈ nonZeroDivisors A) (hfe : ¬ f ∣ (e : A)) (φ : L →ₐ[K] K')
     (hdvd : Module.finrank K L ∣ e) (x : standardTameCover A f (Module.finrank K L)) :
     φ ((integralClosureAlgEquivStandardTameCover hf₀ hfe φ).symm x) =
-      algebraMap (standardTameCover A f e) K' (standardTameCoverAlgHomOfDvd f hdvd x) := by
+      algebraMap (standardTameCover A f e) K' (rootChartTransition A f hdvd x) := by
   let ψ₁ : standardTameCover A f (Module.finrank K L) →ₐ[A] K' :=
     (φ.restrictScalars A).comp
       ((integralClosure A L).val.comp
         (integralClosureAlgEquivStandardTameCover hf₀ hfe φ).symm.toAlgHom)
   let ψ₂ : standardTameCover A f (Module.finrank K L) →ₐ[A] K' :=
     (IsScalarTower.toAlgHom A (standardTameCover A f e) K').comp
-      (standardTameCoverAlgHomOfDvd f hdvd)
+      (rootChartTransition A f hdvd)
   have hψ : ψ₁ = ψ₂ := AdjoinRoot.algHom_ext <| by
     simp [ψ₁, ψ₂]
   exact DFunLike.congr_fun hψ x

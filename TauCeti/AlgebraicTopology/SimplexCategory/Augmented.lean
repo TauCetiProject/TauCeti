@@ -65,6 +65,14 @@ lemma toOrderHom_id (X : AugmentedSimplexCategory) : toOrderHom (𝟙 X) = Order
   | of x => exact id_toOrderHom x
   | star => ext a; exact a.elim0
 
+/-- Transport between equal augmented ordinals preserves each numerical vertex index. -/
+@[simp]
+lemma toOrderHom_eqToHom (X : AugmentedSimplexCategory) {Y : AugmentedSimplexCategory}
+    (h : X = Y) (i : Fin X.card) :
+    toOrderHom (eqToHom h) i = Fin.cast (congrArg card h) i := by
+  subst h
+  simp
+
 @[simp]
 lemma toOrderHom_comp {X Y Z : AugmentedSimplexCategory} (f : X ⟶ Y) (g : Y ⟶ Z) :
     toOrderHom (f ≫ g) = (toOrderHom g).comp (toOrderHom f) :=
@@ -86,6 +94,19 @@ end AugmentedSimplexCategory
 namespace TauCeti.AugmentedSimplexCategory
 
 open _root_.AugmentedSimplexCategory SimplexCategory
+
+/-- Transport an included simplex map across specified equalities of its boundaries. -/
+theorem eq_eqToHom_comp_inclusion_map_comp_eqToHom_of_heq {X Y U V : SimplexCategory}
+    {A B : AugmentedSimplexCategory}
+    {k : A ⟶ B} {f : X ⟶ Y} {g : U ⟶ V}
+    (hX : X = U) (hY : Y = V) (hA : A = inclusion.obj U) (hB : B = inclusion.obj V)
+    (hk : k ≍ inclusion.map f)
+    (hg : eqToHom hX ≫ g = f ≫ eqToHom hY) :
+    k = eqToHom hA ≫ inclusion.map g ≫ eqToHom hB.symm := by
+  subst hX hY hA hB
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at hg ⊢
+  rw [hg]
+  exact eq_of_heq hk
 
 /-- The object of the augmented simplex category with `n` elements: the empty ordinal for
 `n = 0` and `⦋n - 1⦌` otherwise. -/
@@ -145,5 +166,9 @@ open TauCeti.AugmentedSimplexCategory
 
 lemma ofCard_card (X : AugmentedSimplexCategory) : ofCard (card X) = X := by
   cases X <;> rfl
+
+/-- An object of the augmented simplex category is determined by its cardinality. -/
+lemma card_injective : Function.Injective card :=
+  Function.LeftInverse.injective ofCard_card
 
 end AugmentedSimplexCategory

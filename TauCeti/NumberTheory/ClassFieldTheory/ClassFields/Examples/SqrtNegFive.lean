@@ -97,6 +97,10 @@ theorem nonempty_algEquiv_hilbertClassField_sqrt_neg_five :
       adjoin ℚ ({Complex.I, (Real.sqrt 5 : ℂ)} : Set ℂ)) := by
   let ι : candidateGenusField hd →ₐ[candidateGenusFieldBase hd]
       SeparableClosure (candidateGenusFieldBase hd) := IsSepClosed.lift
+  -- Instance search for these times out, so provide the canonical ones directly.
+  let : SMul (candidateGenusFieldBase hd) ι.fieldRange := ι.fieldRange.algebra'.toSMul
+  let : SMul (candidateGenusFieldBase hd) (hilbertClassField (candidateGenusFieldBase hd)) :=
+    (hilbertClassField (candidateGenusFieldBase hd)).algebra'.toSMul
   let e := (IntermediateField.equivOfEq
     (fieldRange_candidateGenusField_neg_five_eq_hilbertClassField hd ι)).symm.trans
       ι.equivFieldRange.symm

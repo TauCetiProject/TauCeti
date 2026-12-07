@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Group.Irreducible.Lemmas
 public import Mathlib.Algebra.Ring.Commute
@@ -12,6 +13,7 @@ public import Mathlib.Algebra.Ring.Idempotent
 public import Mathlib.RingTheory.Ideal.Defs
 public import Mathlib.RingTheory.Coprime.Basic
 import Mathlib.Algebra.Polynomial.Div
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.Ring
@@ -36,12 +38,15 @@ For an `R[X]`-algebra `S` compatible with its `R`-algebra structure, the algebra
 evaluation at the image of `X` (`Polynomial.algebraMap_eq_aeval`).
 
 A monic polynomial of positive degree dividing every polynomial that vanishes at `f : B` forces
-`A` to act faithfully on `B` (`Polynomial.Monic.faithfulSMul_of_dvd`), and evaluating
-`1 - C c * P` at `u` recovers `c • P(u)` via `1 - (1 - C c * P)(u)`
-(`Polynomial.one_sub_aeval_one_sub_C_mul`).
+`A` to act faithfully on `B` (`Polynomial.Monic.faithfulSMul_of_dvd`), evaluating `1 - C c * P`
+at `u` recovers `c • P(u)` via `1 - (1 - C c * P)(u)` (`Polynomial.one_sub_aeval_one_sub_C_mul`),
+and evaluating `(1 - C a * X) ^ n` at `w` gives `(1 - a • w) ^ n`
+(`Polynomial.aeval_one_sub_C_mul_X_pow`).
 
 If `q(x) = 0` and `q` is coprime to `p`, a Bézout relation `a * q + b * p = 1` evaluated at `x`
-shows that `p(x)` is a unit (`Polynomial.isUnit_aeval_of_isCoprime`). If `(A * B)(x) = 0` and
+shows that `p(x)` is a unit (`Polynomial.isUnit_aeval_of_isCoprime`), and a product evaluation
+`aeval x (p * q)` is a unit if and only if both factor evaluations are units
+(`Polynomial.isUnit_aeval_mul_iff`). If `(A * B)(x) = 0` and
 `u * A + v * B = 1`, then `(v * B)(x)` is idempotent
 (`Polynomial.isIdempotentElem_aeval_mul_of_add_eq_one`): for an endomorphism `x`, it is the
 projection onto the kernel of `A(x)` along the kernel of `B(x)`.
@@ -49,6 +54,11 @@ projection onto the kernel of `A(x)` along the kernel of `B(x)`.
 Evaluation at `a : R` yields scalar towers `R → R[X] → C`
 (`Polynomial.isScalarTower_evalRingHom_left`) and `R[X] → R → C`
 (`Polynomial.isScalarTower_evalRingHom_right`).
+
+For commuting elements `a` and `b` of an algebra, `a - b` divides `p(a) - p(b)`
+(`Commute.sub_dvd_aeval_sub_aeval`). Evaluating a polynomial at left or right multiplication by
+`y` is left or right multiplication by its value at `y` (`LinearMap.aeval_mulLeft`,
+`LinearMap.aeval_mulRight`).
 -/
 
 public section
@@ -121,10 +131,7 @@ theorem isUnit_aeval_mul_one_sub_of_isIdempotentElem {R A : Type*} [CommRing R] 
     IsUnit (aeval (u * (1 - e)) P) := by
   have hunit := he.isUnit_add_mul_one_sub hw₁ hw₂
   have hscale := he.isUnit_one_add_sub_one_smul hP0
-  have hCE : Commute (aeval u P) e := by
-    have hCw : Commute (aeval u P) w := hw₁.trans hw₂.symm
-    have h1 : Commute (aeval u P) (1 - e) := hw₂ ▸ hCw.mul_right (Commute.refl _)
-    simpa using (Commute.one_right _).sub_right h1
+  have hCE : Commute (aeval u P) e := Commute.of_mul_eq_one_sub hw₁ hw₂
   have hE_mul : e * (aeval u P * (1 - e)) = 0 := by
     rw [← mul_assoc, ← hCE.eq, mul_assoc]
     simp [mul_sub, he.eq]
@@ -159,6 +166,12 @@ theorem one_sub_aeval_one_sub_C_mul {R A : Type*} [CommRing R] [Ring A] [Algebra
     1 - aeval u (1 - C c * P) = c • aeval u P := by
   simp [Algebra.algebraMap_eq_smul_one]
 
+/-- Evaluating `(1 - C a * X) ^ n` at `w` gives `(1 - a • w) ^ n`. -/
+theorem aeval_one_sub_C_mul_X_pow {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    (w : A) (a : R) (n : ℕ) :
+    aeval w ((1 - C a * X) ^ n) = (1 - a • w) ^ n := by
+  simp [Algebra.algebraMap_eq_smul_one]
+
 /-- Evaluation at `a : R` yields a scalar tower `R → R[X] → C`. -/
 theorem isScalarTower_evalRingHom_left (R C : Type*) [CommSemiring R] [Semiring C]
     [Algebra R C] (a : R) :
@@ -181,6 +194,12 @@ section Bezout
 
 variable {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S] {x : S}
 
+/-- The evaluation of a product of polynomials at `x` is a unit if and only if both factor
+evaluations are units. -/
+theorem isUnit_aeval_mul_iff {p q : R[X]} :
+    IsUnit (aeval x (p * q)) ↔ IsUnit (aeval x p) ∧ IsUnit (aeval x q) := by
+  rw [map_mul, ((Commute.all p q).map (aeval x)).isUnit_mul_iff]
+
 /-- If `q(x) = 0` and `q` is coprime to `p`, then `p(x)` is a unit. -/
 theorem isUnit_aeval_of_isCoprime {p q : R[X]} (hq : aeval x q = 0) (h : IsCoprime q p) :
     IsUnit (aeval x p) := by
@@ -200,3 +219,38 @@ theorem isIdempotentElem_aeval_mul_of_add_eq_one {A B u v : R[X]} (huv : u * A +
 end Bezout
 
 end Polynomial
+
+namespace Commute
+
+open Polynomial
+
+/-- For commuting elements `a` and `b` of an algebra, `a - b` divides `p(a) - p(b)`. -/
+theorem sub_dvd_aeval_sub_aeval {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A] {a b : A}
+    (h : Commute a b) (p : R[X]) : a - b ∣ aeval a p - aeval b p := by
+  rw [aeval_eq_sum_range, aeval_eq_sum_range, ← Finset.sum_sub_distrib]
+  refine Finset.dvd_sum fun i _ ↦ ?_
+  obtain ⟨c, hc⟩ := h.sub_dvd_pow_sub_pow i
+  exact ⟨p.coeff i • c, by rw [← smul_sub, hc, mul_smul_comm]⟩
+
+end Commute
+
+namespace LinearMap
+
+open Polynomial
+
+variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+
+/-- Evaluating a polynomial at left multiplication by `y` is left multiplication by its value
+at `y`. -/
+@[simp]
+theorem aeval_mulLeft (y : A) (p : R[X]) : aeval (mulLeft R y) p = mulLeft R (aeval y p) :=
+  aeval_algHom_apply (Algebra.lmul R A) y p
+
+/-- Evaluating a polynomial at right multiplication by `x` is right multiplication by its value
+at `x`. -/
+@[simp]
+theorem aeval_mulRight (x : A) (p : R[X]) : aeval (mulRight R x) p = mulRight R (aeval x p) := by
+  ext a
+  simp [aeval_eq_sum_range, pow_mulRight, Finset.mul_sum]
+
+end LinearMap

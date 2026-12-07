@@ -512,15 +512,15 @@ def reflect (F : FareySymbol) : FareySymbol where
   sorted := by
     rw [List.pairwise_reverse, List.pairwise_map]
     exact F.sorted.imp fun h ↦ neg_lt_neg h
-  head_den := by simpa [List.head_reverse, List.getLast_map, Rat.den_neg_eq_den] using F.last_den
-  last_den := by simpa [List.getLast_reverse, List.head_map, Rat.den_neg_eq_den] using F.head_den
+  head_den := by simpa [List.head_reverse, List.getLast_map, Rat.neg_den] using F.last_den
+  last_den := by simpa [List.getLast_reverse, List.head_map, Rat.neg_den] using F.head_den
   unimodular := fun i hi ↦ by
     simp only [List.length_reverse, List.length_map] at hi
     have huni := F.unimodular (F.xs.length - 2 - i) (by omega)
     have h1 : F.xs.length - 1 - (i + 1) = F.xs.length - 2 - i := by omega
     have h2 : F.xs.length - 1 - i = F.xs.length - 2 - i + 1 := by omega
     simp only [List.getElem_reverse, List.length_map, List.getElem_map, h1, h2,
-      Rat.num_neg_eq_neg_num, Rat.den_neg_eq_den]
+      Rat.neg_num, Rat.neg_den]
     linarith
   nondegenerate := by simpa using F.nondegenerate
   free_twice := fun j ↦ by simpa using F.free_twice j

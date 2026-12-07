@@ -107,7 +107,7 @@ private theorem returnLinearMap_unblockedHomologyCommutationMap
   obtain ⟨z, rfl⟩ := G.unblockedHomologyClass_surjective K y
   rw [unblockedHomologyCommutationLinearMap_apply, ← hp, hG.aeval_smul_unblockedHomology,
     ← G.unblockedHomologyClass_commutationMap_withTurnRow_commutationMap K C t H p hH z]
-  simp only [returnLinearMap, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [returnLinearMap, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     unblockedHomologyCommutationLinearMap_apply,
     unblockedHomologyCommutationMap_unblockedHomologyClass]
   exact linearEquivOfEq_unblockedHomologyClass ..

@@ -26,8 +26,8 @@ norm regrouping, ideal convolution, Euler products, and summatory functions of
   with value zero at the zero ideal;
 * `TauCeti.IdealArithmeticFunction.restrict` restricts a function on all ideals to the nonzero
   ideals;
-* `TauCeti.IdealArithmeticFunction.map` and `TauCeti.IdealArithmeticFunction.mapEquiv`:
-  functoriality under an isomorphism `K ≃+* L` of the ambient fields.
+* `TauCeti.IdealArithmeticFunction.map`: functoriality under an isomorphism `K ≃+* L` of the
+  ambient fields, as a `ℂ`-algebra isomorphism of the pointwise algebras.
 
 It also carries the multiplicativity predicate
 `TauCeti.IdealArithmeticFunction.IsMultiplicative` — value `1` at the unit ideal, multiplicative on
@@ -319,12 +319,42 @@ section Transport
 
 variable {L M : Type*} [Field L] [Field M]
 
+/-- The zero extension of the pulled-back function `J ↦ f.zeroExtend (comap σ J)` is the
+pullback of the zero extension of `f`, at the zero ideal too. -/
+private theorem zeroExtend_comap (e : K ≃+* L) (f : IdealArithmeticFunction K)
+    (I : Ideal (𝓞 L)) :
+    zeroExtend (fun J : (Ideal (𝓞 L))⁰ ↦
+        f.zeroExtend (Ideal.comap (RingOfIntegers.mapRingEquiv e) (J : Ideal (𝓞 L)))) I =
+      f.zeroExtend (Ideal.comap (RingOfIntegers.mapRingEquiv e) I) := by
+  rcases eq_or_ne I ⊥ with rfl | hI
+  · rw [zeroExtend_bot, Ideal.comap_bot_of_injective _
+      (RingOfIntegers.mapRingEquiv e).injective, zeroExtend_bot]
+  · rw [zeroExtend_of_ne _ hI]
+
 /-- **Transport along an isomorphism of fields.** An isomorphism `e : K ≃+* L` carries an ideal
 arithmetic function for `K` to one for `L`: the value at a nonzero ideal of `𝓞 L` is the value
-of `f` at its preimage in `𝓞 K` under `NumberField.RingOfIntegers.mapRingEquiv e`. -/
-noncomputable def map (e : K ≃+* L) (f : IdealArithmeticFunction K) :
-    IdealArithmeticFunction L := fun J ↦
-  f.zeroExtend (Ideal.comap (RingOfIntegers.mapRingEquiv e) (J : Ideal (𝓞 L)))
+of `f` at its preimage in `𝓞 K` under `NumberField.RingOfIntegers.mapRingEquiv e`. It is an
+isomorphism of the pointwise `ℂ`-algebras, with inverse the transport along `e.symm`, so
+`map_zero`, `map_one`, `map_add`, `map_mul`, `map_sub`, `map_neg` and `map_smul` apply. -/
+noncomputable def map (e : K ≃+* L) :
+    IdealArithmeticFunction K ≃ₐ[ℂ] IdealArithmeticFunction L where
+  toFun f J := f.zeroExtend (Ideal.comap (RingOfIntegers.mapRingEquiv e) (J : Ideal (𝓞 L)))
+  invFun g I := g.zeroExtend (Ideal.comap (RingOfIntegers.mapRingEquiv e.symm) (I : Ideal (𝓞 K)))
+  left_inv f := zeroExtend_injective <| funext fun I ↦ by
+    rw [zeroExtend_comap, zeroExtend_comap, Ideal.comap_mapRingEquiv_trans,
+      e.self_trans_symm, Ideal.comap_mapRingEquiv_refl]
+  right_inv g := zeroExtend_injective <| funext fun I ↦ by
+    rw [zeroExtend_comap, zeroExtend_comap, Ideal.comap_mapRingEquiv_trans,
+      e.symm_trans_self, Ideal.comap_mapRingEquiv_refl]
+  map_mul' f g := by
+    ext J
+    simp
+  map_add' f g := by
+    ext J
+    simp
+  map_smul' c f := by
+    ext J
+    simp
 
 /-- Defining equation of `TauCeti.IdealArithmeticFunction.map`: the value at a nonzero ideal
 of `𝓞 L` is the zero extension of `f` at its preimage in `𝓞 K`. -/
@@ -333,17 +363,18 @@ theorem map_apply (e : K ≃+* L) (f : IdealArithmeticFunction K) (J : (Ideal (�
     map e f J = f.zeroExtend (Ideal.comap (RingOfIntegers.mapRingEquiv e) (J : Ideal (𝓞 L))) :=
   (rfl)
 
+/-- The inverse of transport along `e` is transport along `e.symm`. -/
+@[simp]
+theorem map_symm (e : K ≃+* L) :
+    (map e).symm = map e.symm := (rfl)
+
 /-- **Transport is compatible with extension by zero**: both extensions send an ideal of `𝓞 L`
 to the value of `f` at its preimage in `𝓞 K`, the zero ideal included. -/
 @[simp]
 theorem zeroExtend_map (e : K ≃+* L) (f : IdealArithmeticFunction K) (I : Ideal (𝓞 L)) :
     (map e f).zeroExtend I =
-      f.zeroExtend (Ideal.comap (RingOfIntegers.mapRingEquiv e) I) := by
-  rcases eq_or_ne I ⊥ with rfl | hI
-  · rw [zeroExtend_bot, Ideal.comap_bot_of_injective _
-      (RingOfIntegers.mapRingEquiv e).injective, zeroExtend_bot]
-  · rw [zeroExtend_of_ne _ hI]
-    rfl
+      f.zeroExtend (Ideal.comap (RingOfIntegers.mapRingEquiv e) I) :=
+  zeroExtend_comap e f I
 
 /-- Transporting along the identity field isomorphism is the identity. -/
 @[simp]
@@ -357,75 +388,6 @@ theorem map_map (e : K ≃+* L) (e' : L ≃+* M) (f : IdealArithmeticFunction K)
     map e' (map e f) = map (e.trans e') f :=
   zeroExtend_injective <| funext fun I ↦ by
     rw [zeroExtend_map, zeroExtend_map, zeroExtend_map, Ideal.comap_mapRingEquiv_trans]
-
-/-- **Transport along an isomorphism of fields, as an equivalence** of the two carriers, with
-inverse the transport along `e.symm`. -/
-noncomputable def mapEquiv (e : K ≃+* L) :
-    IdealArithmeticFunction K ≃ IdealArithmeticFunction L where
-  toFun := map e
-  invFun := map e.symm
-  left_inv f := by rw [map_map, e.self_trans_symm, map_id]
-  right_inv f := by rw [map_map, e.symm_trans_self, map_id]
-
-/-- Evaluation of `mapEquiv`. -/
-@[simp]
-theorem mapEquiv_apply (e : K ≃+* L) (f : IdealArithmeticFunction K) :
-    mapEquiv e f = map e f := (rfl)
-
-/-- Evaluation of the inverse of `mapEquiv`. -/
-@[simp]
-theorem mapEquiv_symm_apply (e : K ≃+* L) (f : IdealArithmeticFunction L) :
-    (mapEquiv e).symm f = map e.symm f := (rfl)
-
-/-! Transport preserves the pointwise structure inherited from `Pi`. -/
-
-/-- Transport preserves the pointwise zero function. -/
-@[simp]
-theorem map_zero (e : K ≃+* L) : map e (0 : IdealArithmeticFunction K) = 0 := by
-  ext J
-  simp
-
-/-- Transport preserves the pointwise one function. -/
-@[simp]
-theorem map_one (e : K ≃+* L) : map e (1 : IdealArithmeticFunction K) = 1 := by
-  ext J
-  have hJ : Ideal.comap (RingOfIntegers.mapRingEquiv e) (J : Ideal (𝓞 L)) ≠ ⊥ := fun h ↦
-    mem_nonZeroDivisors_iff_ne_zero.mp J.property ((Ideal.comap_mapRingEquiv_eq_bot_iff _ e).mp h)
-  simp [hJ]
-
-/-- Transport preserves pointwise addition. -/
-@[simp]
-theorem map_add (e : K ≃+* L) (f g : IdealArithmeticFunction K) :
-    map e (f + g) = map e f + map e g := by
-  ext J
-  simp
-
-/-- Transport preserves pointwise multiplication. -/
-@[simp]
-theorem map_mul (e : K ≃+* L) (f g : IdealArithmeticFunction K) :
-    map e (f * g) = map e f * map e g := by
-  ext J
-  simp
-
-/-- Transport preserves pointwise negation. -/
-@[simp]
-theorem map_neg (e : K ≃+* L) (f : IdealArithmeticFunction K) : map e (-f) = -map e f := by
-  ext J
-  simp
-
-/-- Transport preserves pointwise subtraction. -/
-@[simp]
-theorem map_sub (e : K ≃+* L) (f g : IdealArithmeticFunction K) :
-    map e (f - g) = map e f - map e g := by
-  ext J
-  simp
-
-/-- Transport preserves pointwise complex scalar multiplication. -/
-@[simp]
-theorem map_smul (e : K ≃+* L) (c : ℂ) (f : IdealArithmeticFunction K) :
-    map e (c • f) = c • map e f := by
-  ext J
-  simp
 
 end Transport
 

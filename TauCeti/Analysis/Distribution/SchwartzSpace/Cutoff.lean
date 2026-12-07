@@ -14,6 +14,7 @@ import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Scaling
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Cutoff
+import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Normed.Module.Ball
 
@@ -52,16 +53,23 @@ derivatives are bounded independently of `R`, so its `(k, n)` seminorm is `O(R�
   derivatives of `f` of order at most `N` vanish at `x`, the seminorms of order at most `N` of the
   products `φ (t • (· - x)) • f` with shrinking cutoffs tend to zero as `t → ∞`.
 * `SchwartzMap.tendsto_smulLeftCLM_contDiffBump`: the truncations `φ (R⁻¹ ·) • f` by a
-  `ContDiffBump` converge to `f` as `R → ∞`, for complex-valued multipliers.
+  `ContDiffBump` converge to `f` as `R → ∞`, for complex-valued multipliers, and
+  `SchwartzMap.tendsto_seminorm_smulLeftCLM_contDiffBump_of_iteratedFDeriv_eq_zero`: as `R → 0⁺`
+  their seminorms of order at most `N` tend to zero when `f` is flat to order `N` at the origin.
 * `ContDiffBump.lowPassSchwartz`: the low-pass symbol `φ (R⁻¹ ·)` of a `ContDiffBump`, as a
   complex Schwartz function, and `ContDiffBump.mul_lowPassSchwartz_of_support_subset`: it fixes
   every symbol supported in the closed ball of radius `R φ.rIn`.
 * `ContDiffBump.fourierInv_lowPassSchwartz_apply`: its kernel is the `L¹`-normalised dilate
   `R^n 𝓕⁻ φ (R ·)` of the kernel at scale `1`.
+* `ContDiffBump.integrable_fourierInv` and `ContDiffBump.integral_fourierInv`: the scale-one kernel
+  is integrable and has integral one.
 * Mathlib's `SchwartzMap.dense_hasCompactSupport`: compactly supported functions are dense in
   `𝓢(E, F)` for finite-dimensional `E`.
 * `IsCompact.exists_schwartzMap_cutoff`: a compact subset `K` of an open set `U` has a compactly
   supported Schwartz cutoff `χ : 𝓢(E, ℂ)` with support in `U` and equal to `1` near `K`.
+* `IsCompact.exists_schwartzMap_support_subset_ball_and_eq_one`: for compact sets `K` and `L`
+  there is a Schwartz function supported in a ball about `0` and equal to `1` on the differences
+  `K - L`.
 * `SchwartzMap.hasSum_smulLeftCLM_latticeBump_sub`: the partition of unity `∑ⱼ χ(· - j) = 1` by the
   integer translates of `TauCeti.latticeBump n` cuts a Schwartz function on `ℝⁿ` into pieces whose
   series converges to it in `𝓢(ℝⁿ, F)`. The partial sums are `f` times `∑_{j ∈ s} χ(· - j)`, which
@@ -246,7 +254,7 @@ theorem tendsto_seminorm_smulLeftCLM_comp_smul_sub_atTop_of_iteratedFDeriv_eq_ze
   refine seminorm_le_bound ℝ k n _ (by positivity) fun y ↦ ?_
   have hy := hC t⁻¹ (inv_pos.2 ht0) ht1 n hn y
   have hsupp := TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall hφs (inv_pos.2 ht0) x
-  simp only [inv_inv] at hy hsupp
+  simp only [inv_inv, mul_one] at hy hsupp
   rw [smulLeftCLM_comp_smul_sub_apply hφ hφc ht0.ne']
   by_cases hyx : y ∈ closedBall x t⁻¹
   · have hy1 : ‖y‖ ≤ ‖x‖ + 1 := by
@@ -282,6 +290,41 @@ theorem tendsto_smulLeftCLM_contDiffBump {α : Type*} {l : Filter α} {R : α �
   have hc : (fun ξ ↦ φ ((R a)⁻¹ • ξ)).HasTemperateGrowth := by fun_prop
   rw [Function.comp_apply, Function.comp_apply, ← smulLeftCLM_ofReal ℂ hc,
     RCLike.ofReal_eq_complex_ofReal]
+
+/-- **Shrinking low-pass cutoffs at a flat point.** If the derivatives of `f` of order at most `N`
+vanish at the origin, the Schwartz seminorms of order `n ≤ N` of the products `φ (R⁻¹ ·) • f` with
+a `ContDiffBump`, for complex-valued multipliers, tend to zero along any family of scales
+`R → 0⁺`. -/
+theorem tendsto_seminorm_smulLeftCLM_contDiffBump_of_iteratedFDeriv_eq_zero {α : Type*}
+    {l : Filter α} {R : α → ℝ} (hR : Tendsto R l (𝓝[>] 0)) (φ : ContDiffBump (0 : E))
+    (f : 𝓢(E, G)) {N : ℕ} (hf : ∀ i ≤ N, iteratedFDeriv ℝ i f 0 = 0) (k : ℕ) {n : ℕ}
+    (hn : n ≤ N) :
+    Tendsto (fun a ↦ (smulLeftCLM G (fun ξ ↦ (φ ((R a)⁻¹ • ξ) : ℂ)) f).seminorm ℝ k n) l
+      (𝓝 0) := by
+  -- The rescaled bump `χ = φ (φ.rOut • ·)` is supported in the closed unit ball, and
+  -- `φ (R⁻¹ • ξ) = χ ((R φ.rOut)⁻¹ • ξ)`.
+  set χ : E → ℝ := fun z ↦ φ (φ.rOut • z)
+  have hχ : ContDiff ℝ ∞ χ := φ.contDiff.comp (contDiff_const_smul _)
+  have hχs : tsupport χ ⊆ closedBall 0 1 := by
+    refine closure_minimal (fun z hz ↦ ?_) isClosed_closedBall
+    have h : φ.rOut • z ∈ ball (0 : E) φ.rOut := φ.support_eq ▸ hz
+    rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg φ.rOut_pos.le] at h
+    exact mem_closedBall_zero_iff.2 ((mul_lt_iff_lt_one_right φ.rOut_pos).1 h).le
+  have hRr := tendsto_nhdsWithin_iff.1 hR
+  have ht : Tendsto (fun a ↦ (R a * φ.rOut)⁻¹) l atTop := by
+    refine tendsto_inv_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩)
+    · simpa using hRr.1.mul_const φ.rOut
+    · filter_upwards [hRr.2] with a ha using mul_pos ha φ.rOut_pos
+  refine ((tendsto_seminorm_smulLeftCLM_comp_smul_sub_atTop_of_iteratedFDeriv_eq_zero hχ hχs f
+    hf k hn).comp ht).congr fun a ↦ ?_
+  have hφ : (⇑φ).HasTemperateGrowth := φ.hasCompactSupport.hasTemperateGrowth φ.contDiff
+  have hc : (fun ξ ↦ φ ((R a)⁻¹ • ξ)).HasTemperateGrowth := by fun_prop
+  have hχR : (fun y ↦ χ ((R a * φ.rOut)⁻¹ • (y - 0))) = fun ξ ↦ φ ((R a)⁻¹ • ξ) := by
+    funext ξ
+    simp only [χ, sub_zero, smul_smul]
+    congr 2
+    field_simp [φ.rOut_pos.ne']
+  rw [Function.comp_apply, hχR, ← smulLeftCLM_ofReal ℂ hc, RCLike.ofReal_eq_complex_ofReal]
 
 end Truncation
 
@@ -372,16 +415,38 @@ theorem mul_lowPassSchwartz_of_support_subset {R : ℝ} (hR : 0 < R) {g : E → 
   rw [mem_closedBall_zero_iff, norm_smul, norm_inv, Real.norm_of_nonneg hR.le, inv_mul_le_iff₀ hR]
   exact mem_closedBall_zero_iff.1 (hg hξ)
 
-open FourierTransform in
+section FourierKernel
+
+open FourierTransform
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] (φ : ContDiffBump (0 : E))
+
 /-- The kernel `𝓕⁻ (φ (R⁻¹ ·))` of the low-pass symbol at a scale `R > 0` is the
 `L¹`-normalised dilate `R^n 𝓕⁻ φ (R ·)` of the kernel at scale `1`, where `n` is the dimension. -/
-theorem fourierInv_lowPassSchwartz_apply {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    (φ : ContDiffBump (0 : E)) {R : ℝ} (hR : 0 < R) (y : E) :
+theorem fourierInv_lowPassSchwartz_apply {R : ℝ} (hR : 0 < R) (y : E) :
     𝓕⁻ (⇑(φ.lowPassSchwartz hR.ne')) y =
       (R ^ Module.finrank ℝ E) • 𝓕⁻ (⇑(φ.lowPassSchwartz one_ne_zero)) (R • y) := by
   rw [coe_lowPassSchwartz_eq_comp, TauCeti.fourierInv_comp_smul, inv_inv, inv_pow, abs_inv,
     inv_inv, abs_of_pos (by positivity)]
+
+private theorem fourierInv_eq_lowPassSchwartz_one :
+    𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) = ⇑(𝓕⁻ (φ.lowPassSchwartz one_ne_zero) : 𝓢(E, ℂ)) := by
+  simp [SchwartzMap.fourierInv_coe, coe_lowPassSchwartz]
+
+/-- The inverse Fourier transform `𝓕⁻ φ` of a bump function, the kernel of the low-frequency
+truncations, is integrable. -/
+theorem integrable_fourierInv : MeasureTheory.Integrable (𝓕⁻ (fun ξ ↦ (φ ξ : ℂ))) := by
+  rw [fourierInv_eq_lowPassSchwartz_one]
+  exact (𝓕⁻ (φ.lowPassSchwartz one_ne_zero) : 𝓢(E, ℂ)).integrable
+
+/-- The inverse Fourier transform `𝓕⁻ φ` of a bump function has integral `φ 0 = 1`. -/
+theorem integral_fourierInv : ∫ x, 𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x = 1 := by
+  rw [fourierInv_eq_lowPassSchwartz_one, SchwartzMap.integral_fourierInv_eq_apply_zero,
+    lowPassSchwartz_apply]
+  simp [φ.one_of_mem_closedBall (Metric.mem_closedBall_self φ.rIn_pos.le)]
+
+end FourierKernel
 
 end ContDiffBump
 
@@ -401,3 +466,15 @@ theorem IsCompact.exists_schwartzMap_cutoff [FiniteDimensional ℝ E] {K U : Set
   rw [Set.mem_preimage, Set.mem_singleton_iff] at hx
   rw [hχ]
   simp [hx]
+
+/-- **Cutoffs for differences of compact sets.** For compact sets `K` and `L` of a
+finite-dimensional space there is a Schwartz function `χ` supported in a ball about `0` and equal
+to `1` at all differences `x - y` of points `x ∈ K` and `y ∈ L`. -/
+theorem IsCompact.exists_schwartzMap_support_subset_ball_and_eq_one [FiniteDimensional ℝ E]
+    {K L : Set E} (hK : IsCompact K) (hL : IsCompact L) :
+    ∃ (χ : 𝓢(E, ℂ)) (R : ℝ), Function.support χ ⊆ ball 0 R ∧ ∀ x ∈ K, ∀ y ∈ L, χ (x - y) = 1 := by
+  obtain ⟨χ, hχc, -, hχ1⟩ := ((hK.prod hL).image continuous_sub).exists_schwartzMap_cutoff
+    isOpen_univ (subset_univ _)
+  obtain ⟨R, hR⟩ := hχc.isCompact.isBounded.subset_ball 0
+  exact ⟨χ, R, (subset_tsupport _).trans hR,
+    fun x hx y hy ↦ hχ1.self_of_nhdsSet _ ⟨(x, y), ⟨hx, hy⟩, rfl⟩⟩

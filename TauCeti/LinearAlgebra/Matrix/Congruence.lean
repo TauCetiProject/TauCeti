@@ -8,7 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
-import TauCeti.LinearAlgebra.Matrix.Submatrix
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Traces and determinant pencils under rectangular congruence
@@ -37,6 +38,11 @@ one factor after the other.
   `Matrix.one_add_vecMulVec_single_add_single_mul_mul_transpose_apply` — the determinant and
   entries of congruence under the basis substitution `r ↦ r + a + b`.
 * `Matrix.transpose_map_mul_mul_mul` — `((M N) ^ σ)ᵀ Q (M N) = (N ^ σ)ᵀ ((M ^ σ)ᵀ Q M) N`.
+* `Matrix.det_transpose_map_mul_mul_mul` — for a ring endomorphism `σ` of a commutative ring, the
+  change of basis `det (((k C) ^ σ)ᵀ J (k C)) = σ (det C) * det ((k ^ σ)ᵀ J k) * det C`.
+* `Matrix.transpose_map_transpose_map_mul_mul` — for an involutive non-unital ring endomorphism `σ`
+  of a commutative non-unital semiring, the twisted transpose of `(X ^ σ)ᵀ J Y` is
+  `(Y ^ σ)ᵀ (J ^ σ)ᵀ X`.
 * `Matrix.mul_mul_transpose_apply` — entrywise expansion of `(P * M * Qᵀ) i j` as a double sum.
 * `Matrix.mul_mul_mul_transpose_sub_mul_smul` and
   `Matrix.mul_mul_transpose_sub_smul_of_mul_eq_one`: the similitude defect
@@ -49,6 +55,9 @@ one factor after the other.
   `a • (g ^ σ)ᵀ Q g = e • Q'` between Gram matrices, possibly on different index types, compose,
   and a right inverse of one is one in the opposite direction; for `Q = Q'` they are closed under
   products and right inverses.
+* `Matrix.transpose_mul_scalar_mul_mul_scalar`: `(M a)ᵀ A (M a) = a² Mᵀ A M` for a scalar `a`.
+* `Matrix.transpose_mul_fromBlocks_zero_mul`: the congruate of `fromBlocks A 0 0 0` by `g`
+  in terms of the first block row of `g`.
 * `Matrix.map_map_algebraMap`, `Matrix.map_transpose_mul_mul_sub_smul` and
   `Matrix.map_transpose_mul_mul_sub`: a matrix over `R` read in an `R`-algebra, and the defect
   `gᵀ M g - c M`, under an algebra morphism.
@@ -130,6 +139,25 @@ theorem transpose_map_mul_mul_mul {l m n R : Type*} [Fintype l] [Fintype m] [Com
     ((M * N).map σ)ᵀ * Q * (M * N) = (N.map σ)ᵀ * ((M.map σ)ᵀ * Q * M) * N := by
   rw [Matrix.map_mul, transpose_mul]
   simp only [Matrix.mul_assoc]
+
+/-- **Change of basis in a twisted Gram determinant.** For a ring endomorphism `σ` of a commutative
+ring and a square matrix `C`, `det (((k C) ^ σ)ᵀ J (k C)) = σ (det C) * det ((k ^ σ)ᵀ J k) * det C`.
+-/
+theorem det_transpose_map_mul_mul_mul {m n R S : Type*} [Fintype m] [Fintype n] [DecidableEq n]
+    [CommRing R] [FunLike S R R] [RingHomClass S R R] (σ : S) (J : Matrix m m R)
+    (k : Matrix m n R) (C : Matrix n n R) :
+    det (((k * C).map σ)ᵀ * J * (k * C)) = σ C.det * det ((k.map σ)ᵀ * J * k) * C.det := by
+  rw [← RingHom.coe_coe σ, transpose_map_mul_mul_mul, det_mul, det_mul, det_transpose,
+    RingHom.map_det, RingHom.mapMatrix_apply]
+
+/-- For an involutive non-unital ring endomorphism `σ` of a commutative non-unital semiring, the
+`σ`-twisted transpose of `(X ^ σ)ᵀ J Y` is `(Y ^ σ)ᵀ (J ^ σ)ᵀ X`; so `(X ^ σ)ᵀ J X` is
+`σ`-hermitian when `J` is. -/
+theorem transpose_map_transpose_map_mul_mul {l m n p R S : Type*} [Fintype l] [Fintype n]
+    [NonUnitalCommSemiring R] [FunLike S R R] [NonUnitalRingHomClass S R R] {σ : S}
+    (hσ : Function.Involutive σ) (J : Matrix l n R) (X : Matrix l m R) (Y : Matrix n p R) :
+    ((((X.map σ)ᵀ * J * Y).map σ)ᵀ) = (Y.map σ)ᵀ * (J.map σ)ᵀ * X := by
+  rw [transpose_map_mul, transpose_map_mul, transpose_map_transpose_map hσ, Matrix.mul_assoc]
 
 /-- Entrywise expansion of a bilinear congruence `(P * M * Qᵀ) i j` as a double sum over the
 inner indices. -/
@@ -221,6 +249,28 @@ theorem smul_transpose_map_mul_mul_eq_of_mul_eq_one [DecidableEq l] {Q : Matrix 
 end Twisted
 
 end Similitude
+
+section ScalarAndBlocks
+
+variable {n R : Type*} [Fintype n] [CommSemiring R]
+
+/-- Rescaling a matrix `M` by a scalar `a` rescales the congruate `Mᵀ A M` by `a²`. -/
+theorem transpose_mul_scalar_mul_mul_scalar [DecidableEq n] (A M : Matrix n n R) (a : R) :
+    (M * scalar n a)ᵀ * A * (M * scalar n a) = (a * a) • (Mᵀ * A * M) := by
+  simp only [scalar_apply, ← smul_one_eq_diagonal, Matrix.mul_smul, Matrix.mul_one, transpose_smul,
+    Matrix.smul_mul, smul_smul]
+
+/-- The congruate of `fromBlocks A 0 0 0` by `g` only involves the first block row of `g`. -/
+theorem transpose_mul_fromBlocks_zero_mul {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (A : Matrix ι ι R) (g : Matrix (ι ⊕ κ) (ι ⊕ κ) R) :
+    gᵀ * fromBlocks A 0 0 (0 : Matrix κ κ R) * g =
+      fromBlocks (g.toBlocks₁₁ᵀ * A * g.toBlocks₁₁) (g.toBlocks₁₁ᵀ * A * g.toBlocks₁₂)
+        (g.toBlocks₁₂ᵀ * A * g.toBlocks₁₁) (g.toBlocks₁₂ᵀ * A * g.toBlocks₁₂) := by
+  conv_lhs => rw [← fromBlocks_toBlocks g]
+  rw [fromBlocks_transpose, fromBlocks_multiply, fromBlocks_multiply]
+  simp [Matrix.mul_assoc]
+
+end ScalarAndBlocks
 
 section AlgebraMap
 

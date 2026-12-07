@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import TauCeti.Geometry.Manifold.Immersion.Family
 
 /-!
 # Smooth families of diffeomorphisms
@@ -24,6 +25,13 @@ with the parameter in the second factor, `(x, p) ↦ (f p x, p)`. Smoothness of 
 So a construction that modifies a product map fibre by fibre, through diffeomorphisms of the
 fibres depending smoothly on a parameter, yields a diffeomorphism of the total space.
 
+Conversely, being a diffeomorphism is stable in smooth families out of a compact manifold: if
+`φ : P × M → N` is `C^n` near `{p₀} × M`, with `M` compact and finite-dimensional and `N`
+Hausdorff, and the slice `x ↦ φ (p₀, x)` is a diffeomorphism, then so is every slice
+`x ↦ φ (p, x)` for `p` near `p₀` (`TauCeti.eventually_exists_diffeomorph_coe_eq`). Near each point
+`(p₀, x)` the map `(p, x) ↦ (p, φ (p, x))` is a local diffeomorphism, hence locally injective and
+locally onto, and compactness of `M × M` and of `N` makes these local statements uniform.
+
 The proof is the inverse function theorem
 (`TauCeti.isLocalDiffeomorph_of_mfderiv_eq`). For a jointly `C^n` map `φ : P × M → N`, the
 differential of `F (p, x) = (p, φ (p, x))` at `z` is block triangular,
@@ -35,13 +43,21 @@ invertible, so is this map (`ContinuousLinearMap.isInvertible_iff_of_fst_comp_eq
 `(u, w) ↦ (u, B⁻¹ (w - A u))`; this needs no finite-dimensionality. So `F` is a local
 diffeomorphism as soon as the differential of every slice `x ↦ φ (p, x)` is invertible
 (`TauCeti.isLocalDiffeomorph_fst_prodMk`), and a bijective local diffeomorphism is a
-diffeomorphism (`IsLocalDiffeomorph.diffeomorphOfBijective`). The inverse function theorem is
-applied at every point of `P × M`, so `P` and `M` are boundaryless.
+diffeomorphism (`IsLocalDiffeomorph.diffeomorphOfBijective`). The global results use boundaryless
+source manifolds to apply the inverse function theorem at every point of `P × M`.
 
 ## Main results
 
+* `TauCeti.isLocalDiffeomorphAt_fst_prodMk`: if `φ` is `C^n` on an open set, the map
+  `(p, x) ↦ (p, φ (p, x))` is a `C^n` local diffeomorphism at an interior point in that set
+  where the fibre differential is invertible.
 * `TauCeti.isLocalDiffeomorph_fst_prodMk`: if `φ` is `C^n` and every slice `x ↦ φ (p, x)` has
   invertible differentials, then `(p, x) ↦ (p, φ (p, x))` is a `C^n` local diffeomorphism.
+* `TauCeti.eventually_injective_of_injOn_fst_prodMk`: injectivity out of a compact space
+  persists near a slice where `φ` is continuous and `(p, x) ↦ (p, φ (p, x))` is locally
+  injective.
+* `TauCeti.eventually_exists_diffeomorph_coe_eq`: over a compact finite-dimensional source, the
+  slices near a diffeomorphic slice are diffeomorphisms.
 * `Diffeomorph.contMDiff_symm_family`: the inverses of a jointly `C^n` family of diffeomorphisms
   form a jointly `C^n` family.
 * `Diffeomorph.prodCongrRight`, `Diffeomorph.prodCongrLeft`: the diffeomorphisms
@@ -76,16 +92,18 @@ variable {𝕂 : Type*} [RCLike 𝕂]
 
 namespace TauCeti
 
-/-- **A map with invertible fibre differentials, paired with the parameter, is a local
-diffeomorphism.** If `φ : P × M → N` is `C^n`, `1 ≤ n`, and every slice `x ↦ φ (p, x)` has
-invertible differentials, then `(p, x) ↦ (p, φ (p, x))` is a `C^n` local diffeomorphism. -/
-theorem isLocalDiffeomorph_fst_prodMk {φ : P × M → N} (hφ : ContMDiff (I'.prod I) J n φ)
-    (hn : 1 ≤ n) (hφ' : ∀ z : P × M, (mfderiv I J (fun x ↦ φ (z.1, x)) z.2).IsInvertible) :
-    IsLocalDiffeomorph (I'.prod I) (I'.prod J) n fun z : P × M ↦ (z.1, φ z) := by
-  refine isLocalDiffeomorph_of_mfderiv_eq (contMDiff_fst.prodMk hφ) hn fun z ↦ ?_
-  have hdiff : MDifferentiableAt (I'.prod I) J φ z := hφ.mdifferentiableAt (by
-    rintro rfl
-    exact absurd hn (by simp))
+omit [BoundarylessManifold I' P] [BoundarylessManifold I M] in
+/-- Invertibility of the fibre differential at an interior point makes the map retaining the
+parameter a local diffeomorphism there if the family is smooth near that point. -/
+theorem isLocalDiffeomorphAt_fst_prodMk {φ : P × M → N} {s : Set (P × M)} {z : P × M}
+    (hφ : ContMDiffOn (I'.prod I) J n φ s) (hs : IsOpen s) (hz : z ∈ s)
+    (hIz : (I'.prod I).IsInteriorPoint z)
+    (hn : 1 ≤ n) (hφ' : (mfderiv I J (fun x ↦ φ (z.1, x)) z.2).IsInvertible) :
+    IsLocalDiffeomorphAt (I'.prod I) (I'.prod J) n (fun z : P × M ↦ (z.1, φ z)) z := by
+  have hdiff : MDifferentiableAt (I'.prod I) J φ z :=
+    (hφ.contMDiffAt (hs.mem_nhds hz)).mdifferentiableAt (by
+      rintro rfl
+      exact absurd hn (by simp))
   -- Read the differential as a map between the model spaces of the charts.
   obtain ⟨T, hT⟩ : ∃ T : E' × E →L[𝕂] E' × F,
       mfderiv (I'.prod I) (I'.prod J) (fun z : P × M ↦ (z.1, φ z)) z = T := ⟨_, rfl⟩
@@ -97,18 +115,127 @@ theorem isLocalDiffeomorph_fst_prodMk {φ : P × M → N} (hφ : ContMDiff (I'.p
   -- differential, so it is invertible exactly when the slice differential is.
   have hfst : ContinuousLinearMap.fst 𝕂 E' F ∘L T = ContinuousLinearMap.fst 𝕂 E' E :=
     ContinuousLinearMap.ext fun v ↦ by simp [hd]
+  have hslice : mfderiv I J (fun x ↦ φ (z.1, x)) z.2 =
+      mfderiv (I'.prod I) J φ z ∘L ContinuousLinearMap.inr 𝕂 E' E := by
+    have hincl : MDifferentiableAt I (I'.prod I) (fun x : M ↦ (z.1, x)) z.2 :=
+      mdifferentiableAt_const.prodMk mdifferentiableAt_id
+    calc
+      _ = mfderiv (I'.prod I) J φ z ∘L mfderiv I (I'.prod I) (fun x ↦ (z.1, x)) z.2 :=
+        mfderiv_comp z.2 hdiff hincl
+      _ = _ := congrArg (mfderiv (I'.prod I) J φ z).comp mfderiv_prod_right
   have hblock : ContinuousLinearMap.snd 𝕂 E' F ∘L T ∘L ContinuousLinearMap.inr 𝕂 E' E =
       mfderiv I J (fun x ↦ φ (z.1, x)) z.2 :=
     ContinuousLinearMap.ext fun v ↦ by
       simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply, hd,
         ContinuousLinearMap.coe_snd']
-      -- Only the fibre term of `mfderiv_prod_eq_add_apply` survives on `inr v = (0, v)`.
-      calc mfderiv (I'.prod I) J φ z (0, v)
-          = mfderiv I' J (fun p ↦ φ (p, z.2)) z.1 0 + mfderiv I J (fun x ↦ φ (z.1, x)) z.2 v :=
-            mfderiv_prod_eq_add_apply hdiff
-        _ = mfderiv I J (fun x ↦ φ (z.1, x)) z.2 v := by rw [map_zero, zero_add]
-  rw [hT]
-  exact (ContinuousLinearMap.isInvertible_iff_of_fst_comp_eq hfst).2 (hblock ▸ hφ' z)
+      exact (congrArg (fun L ↦ L v) hslice).symm
+  obtain ⟨e, he⟩ := (ContinuousLinearMap.isInvertible_iff_of_fst_comp_eq hfst).2 (hblock ▸ hφ')
+  exact isLocalDiffeomorphAt_of_mfderiv_eq (contMDiff_fst.contMDiffOn.prodMk hφ)
+    hs hz hIz hn (he.trans hT.symm)
+
+/-- **A map with invertible fibre differentials, paired with the parameter, is a local
+diffeomorphism.** If `φ : P × M → N` is `C^n`, `1 ≤ n`, and every slice `x ↦ φ (p, x)` has
+invertible differentials, then `(p, x) ↦ (p, φ (p, x))` is a `C^n` local diffeomorphism. -/
+theorem isLocalDiffeomorph_fst_prodMk {φ : P × M → N} (hφ : ContMDiff (I'.prod I) J n φ)
+    (hn : 1 ≤ n) (hφ' : ∀ z : P × M, (mfderiv I J (fun x ↦ φ (z.1, x)) z.2).IsInvertible) :
+    IsLocalDiffeomorph (I'.prod I) (I'.prod J) n fun z : P × M ↦ (z.1, φ z) :=
+  fun z ↦ isLocalDiffeomorphAt_fst_prodMk hφ.contMDiffOn isOpen_univ (Set.mem_univ z)
+    BoundarylessManifold.isInteriorPoint hn (hφ' z)
+
+section Compact
+
+open Filter Function Set Topology
+
+/-- **Injectivity persists in families out of a compact space.** Let `φ : P × M → N`, with `M`
+compact and `N` Hausdorff, be continuous at every point of `{p₀} × M`, and let
+`(p, x) ↦ (p, φ (p, x))` be injective on a neighbourhood of every such point. If the slice
+`x ↦ φ (p₀, x)` is injective, then so is every slice `x ↦ φ (p, x)` for `p` near `p₀`. -/
+theorem eventually_injective_of_injOn_fst_prodMk [CompactSpace M] [T2Space N]
+    {φ : P × M → N} {p₀ : P} (hφc : ∀ x, ContinuousAt φ (p₀, x))
+    (hloc : ∀ x, ∃ t ∈ 𝓝 (p₀, x), InjOn (fun z : P × M ↦ (z.1, φ z)) t)
+    (hinj : Injective fun x ↦ φ (p₀, x)) :
+    ∀ᶠ p in 𝓝 p₀, Injective fun x ↦ φ (p, x) := by
+  -- Near the diagonal of `M × M` use local injectivity of `(p, x) ↦ (p, φ (p, x))`; away from it
+  -- use continuity, since the base slice separates the two points. Then use compactness.
+  have h : ∀ᶠ p in 𝓝 p₀, ∀ z ∈ (univ : Set (M × M)), φ (p, z.1) = φ (p, z.2) → z.1 = z.2 :=
+    isCompact_univ.eventually_forall_of_forall_eventually fun ⟨x, y⟩ _ ↦ by
+      have h₁ : Tendsto (fun q : P × (M × M) ↦ (q.1, q.2.1)) (𝓝 (p₀, (x, y))) (𝓝 (p₀, x)) :=
+        (continuous_fst.prodMk (continuous_fst.comp continuous_snd)).tendsto (p₀, (x, y))
+      have h₂ : Tendsto (fun q : P × (M × M) ↦ (q.1, q.2.2)) (𝓝 (p₀, (x, y))) (𝓝 (p₀, y)) :=
+        (continuous_fst.prodMk (continuous_snd.comp continuous_snd)).tendsto (p₀, (x, y))
+      by_cases hxy : x = y
+      · subst hxy
+        obtain ⟨t, ht, htinj⟩ := hloc x
+        filter_upwards [h₁ ht, h₂ ht] with q hq₁ hq₂ heq
+        exact congrArg Prod.snd (htinj hq₁ hq₂ (Prod.ext rfl heq))
+      · have hne : (φ (p₀, x), φ (p₀, y)) ∈ (diagonal N)ᶜ := hinj.ne hxy
+        have hc : ContinuousAt (fun q : P × (M × M) ↦ (φ (q.1, q.2.1), φ (q.1, q.2.2)))
+            (p₀, (x, y)) :=
+          ((hφc x).tendsto.comp h₁).prodMk_nhds ((hφc y).tendsto.comp h₂)
+        filter_upwards [hc.preimage_mem_nhds (isClosed_diagonal.isOpen_compl.mem_nhds hne)]
+          with q hq heq
+        exact absurd heq hq
+  filter_upwards [h] with p hp x y hxy
+  exact hp (x, y) (mem_univ _) hxy
+
+variable [FiniteDimensional 𝕂 E] [CompactSpace M] [T2Space N]
+
+/-- **Diffeomorphisms persist in smooth families out of a compact manifold.** Let `φ : P × M → N`
+be `C^n`, `1 ≤ n`, on an open set containing `{p₀} × M`, where `M` is compact, boundaryless and
+finite-dimensional and `N` is Hausdorff. If the slice `x ↦ φ (p₀, x)` is a diffeomorphism, then
+for every `p` near `p₀` the slice `x ↦ φ (p, x)` is a diffeomorphism as well. -/
+theorem eventually_exists_diffeomorph_coe_eq {φ : P × M → N} {s : Set (P × M)}
+    (hφ : ContMDiffOn (I'.prod I) J n φ s) (hs : IsOpen s) (hn : 1 ≤ n) {p₀ : P}
+    (hs₀ : ∀ x, (p₀, x) ∈ s) (f₀ : M ≃ₘ^n⟮I, J⟯ N) (hf₀ : ∀ x, φ (p₀, x) = f₀ x) :
+    ∀ᶠ p in 𝓝 p₀, ∃ f : M ≃ₘ^n⟮I, J⟯ N, ⇑f = fun x ↦ φ (p, x) := by
+  have hn0 : n ≠ 0 := by rintro rfl; exact absurd hn (by simp)
+  have : IsManifold I 1 M := IsManifold.of_le hn
+  have : IsManifold J 1 N := IsManifold.of_le hn
+  have : IsManifold I' 1 P := IsManifold.of_le hn
+  have hslice₀ : (fun x ↦ φ (p₀, x)) = f₀ := funext hf₀
+  have hinv₀ (x : M) : (mfderiv I J (fun x ↦ φ (p₀, x)) x).IsInvertible := by
+    rw [hslice₀]
+    exact ⟨(f₀.isLocalDiffeomorph x).mfderivToContinuousLinearEquiv hn0, rfl⟩
+  -- Near each `(p₀, x)`, the map `(p, x) ↦ (p, φ (p, x))` is a local diffeomorphism.
+  have hG (x : M) : IsLocalDiffeomorphAt (I'.prod I) (I'.prod J) n
+      (fun z : P × M ↦ (z.1, φ z)) (p₀, x) :=
+    isLocalDiffeomorphAt_fst_prodMk hφ hs (hs₀ x) BoundarylessManifold.isInteriorPoint hn
+      (hinv₀ x)
+  -- Its image contains a neighbourhood of `(p₀, y)` for every `y`, hence a tube around `{p₀} × N`.
+  have : CompactSpace N := f₀.toHomeomorph.compactSpace
+  have hrange : ∀ᶠ p in 𝓝 p₀, ∀ y ∈ (univ : Set N), ∃ x, φ (p, x) = y :=
+    isCompact_univ.eventually_forall_of_forall_eventually fun y _ ↦ by
+      have hL := hG (f₀.symm y)
+      have hys : (p₀, y) ∈ hL.localInverse.source := by
+        simpa [hf₀] using hL.localInverse_mem_source
+      filter_upwards [hL.localInverse_open_source.mem_nhds hys] with q hq
+      have h := hL.localInverse_right_inv hq
+      have h₁ : (hL.localInverse q).1 = q.1 := congrArg Prod.fst h
+      have h₂ : φ (hL.localInverse q) = q.2 := congrArg Prod.snd h
+      exact ⟨(hL.localInverse q).2, by rw [← h₁]; exact h₂⟩
+  have hsub : ∀ᶠ p in 𝓝 p₀, ∀ x ∈ (univ : Set M), (p, x) ∈ s :=
+    isCompact_univ.eventually_forall_of_forall_eventually fun x _ ↦ hs.mem_nhds (hs₀ x)
+  have hinj : ∀ᶠ p in 𝓝 p₀, ∀ x, Injective (mfderiv I J (curry φ p) x) :=
+    eventually_forall_injective_mfderiv (F := curry φ)
+      (fun x ↦ (uncurry_curry φ).symm ▸ (hφ.contMDiffAt (hs.mem_nhds (hs₀ x)))) hn
+      fun x ↦ (hinv₀ x).injective
+  have hpinj₀ : ∀ᶠ p in 𝓝 p₀, Injective fun x ↦ φ (p, x) :=
+    eventually_injective_of_injOn_fst_prodMk
+      (fun x ↦ continuous_snd.continuousAt.comp (hG x).contMDiffAt.continuousAt)
+      (fun x ↦ (hG x).exists_mem_nhds_injOn) (hslice₀ ▸ f₀.injective)
+  filter_upwards [hpinj₀, hrange, hsub, hinj] with p hpi hpr hps hpinj
+  -- Each slice has injective differential between spaces of the same finite dimension.
+  have hloc : IsLocalDiffeomorph I J n fun x ↦ φ (p, x) := fun x ↦ by
+    let e₀ := (f₀.isLocalDiffeomorph x).mfderivToContinuousLinearEquiv hn0
+    have : FiniteDimensional 𝕂 F := e₀.toLinearEquiv.finiteDimensional
+    refine isLocalDiffeomorphAt_of_injective_mfderiv (fun x _ ↦ ?_) isOpen_univ (mem_univ x)
+      BoundarylessManifold.isInteriorPoint hn (hpinj x) e₀.toLinearEquiv.finrank_eq
+    exact ((hφ.contMDiffAt (hs.mem_nhds (hps x (mem_univ x)))).comp x
+      (contMDiffAt_const.prodMk contMDiffAt_id)).contMDiffWithinAt
+  exact ⟨hloc.diffeomorphOfBijective ⟨hpi, fun y ↦ hpr y (mem_univ y)⟩,
+    hloc.coe_diffeomorphOfBijective _⟩
+
+end Compact
 
 end TauCeti
 

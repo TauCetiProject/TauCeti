@@ -144,7 +144,7 @@ vector field. -/
 theorem sub_apply_rightFundamentalVectorField_eq_zero (hA : IsConnectionForm A)
     (hA' : IsConnectionForm A') (x : ManifoldTotalSpace G P) (ξ : GroupLieAlgebra IG G) :
     (A - A').val x ![rightFundamentalVectorField (IB.prod IG) ξ x] = 0 := by
-  rw [Submodule.coe_sub, Pi.sub_apply, ContinuousAlternatingMap.sub_apply,
+  rw [Submodule.coe_sub, Pi.sub_apply, _root_.sub_apply,
     hA.apply_rightFundamentalVectorField, hA'.apply_rightFundamentalVectorField]
   exact sub_self _
 
@@ -166,14 +166,14 @@ theorem smul_add_smul (hA : IsConnectionForm A) (hA' : IsConnectionForm A') {c c
     (hc : c + c' = 1) : IsConnectionForm (c • A + c' • A') where
   apply_rightFundamentalVectorField x ξ := by
     simp only [Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply,
-      ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+      _root_.add_apply, _root_.smul_apply,
       hA.apply_rightFundamentalVectorField, hA'.apply_rightFundamentalVectorField]
     -- The value `ξ` is read in the model space, where the weights add up to `1`.
     have key (y : EG) : c • y + c' • y = y := by rw [← add_smul, hc, one_smul]
     exact key ξ
   apply_mfderiv_op_smul g x v := by
     simp only [Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply,
-      ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+      _root_.add_apply, _root_.smul_apply,
       hA.apply_mfderiv_op_smul, hA'.apply_mfderiv_op_smul]
     -- The adjoint action is read as a linear map of the model space.
     have key (L : EG →L[ℝ] EG) (y y' : EG) : c • L y + c' • L y' = L (c • y + c' • y') := by
@@ -211,15 +211,15 @@ theorem isConnectionForm_of_apply_eq_sum_finsupport_smul {ι : Type*}
     SmoothPartitionOfUnity.IsSubordinate.mem_of_mem_finsupport (U := fun k ↦ tsupport (ρ k))
       (fun _ ↦ subset_rfl) hk
   refine ⟨fun x ξ ↦ ?_, fun g x v ↦ ?_⟩
-  · rw [hA, ContinuousAlternatingMap.sum_apply]
-    simp only [ContinuousAlternatingMap.smul_apply]
+  · rw [hA, _root_.sum_apply]
+    simp only [_root_.smul_apply]
     exact ρ.sum_finsupport_smul_eq_of_forall_eq (mem_univ _) fun k hk ↦ hrep k x (hmem hk) ξ
-  · rw [hA, hA, proj_smul, ContinuousAlternatingMap.sum_apply,
-      ContinuousAlternatingMap.sum_apply]
+  · rw [hA, hA, proj_smul, _root_.sum_apply,
+      _root_.sum_apply]
     -- The adjoint action is read as a linear map of the model space, where the sum lives.
     refine (Finset.sum_congr rfl fun k hk ↦ ?_).trans
       (map_sum (Lie.adjointContinuousLinearMap (I := IG) g⁻¹ : EG →L[ℝ] EG) _ _).symm
-    rw [ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.smul_apply,
+    rw [_root_.smul_apply, _root_.smul_apply,
       heqv k x (hmem hk)]
     exact ((Lie.adjointContinuousLinearMap (I := IG) g⁻¹ : EG →L[ℝ] EG).map_smul _ _).symm
 
