@@ -372,7 +372,7 @@ theorem isBigO_inv_sub_one_apply_of_tendsto_one {F : Type*} [SeminormedAddCommGr
     (IsBigO.fun_sum fun m _ ↦ ((isBigO_inv_apply_of_tendsto_one hg k m).mul
       (hga m l).norm_right).trans_le fun x ↦ by simp).neg_left
   refine hsum.congr' ?_ .rfl
-  filter_upwards [eventually_det_ne_zero_of_tendsto_one hg] with x hx
+  filter_upwards [hg.eventually_matrix_det_ne_zero (by simp)] with x hx
   have h : (g x)⁻¹ * (g x - 1) = 1 - (g x)⁻¹ := by
     simp [Matrix.mul_sub, Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.2 hx)]
   rw [← Matrix.mul_apply, h]
