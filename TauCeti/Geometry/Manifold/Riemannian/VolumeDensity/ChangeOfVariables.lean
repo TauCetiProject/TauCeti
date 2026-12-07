@@ -222,6 +222,16 @@ theorem riemannianJacobian_comp_continuousLinearEquiv {G : Type*} [NormedAddComm
     mfderiv 𝓘(ℝ, F) I f (A x) (A (b j))⟫_ℝ = _
   simp only [Module.Basis.map_apply, ContinuousLinearEquiv.coe_toLinearEquiv]
 
+/-- The Riemannian Jacobian at `x` only depends on the germ of the map at `x`. -/
+theorem _root_.Filter.EventuallyEq.riemannianJacobian_eq {f g : F → M} {x : F}
+    (h : f =ᶠ[nhds x] g) (b : Module.Basis ι ℝ F) :
+    riemannianJacobian (I := I) b f x = riemannianJacobian (I := I) b g x := by
+  rw [riemannianJacobian_eq_sqrt_det_gram, riemannianJacobian_eq_sqrt_det_gram, h.mfderiv_eq,
+    h.eq_of_nhds]
+  -- `Filter.EventuallyEq.mfderiv_eq` inserts `tangentSpaceCast`, now between the tangent spaces at
+  -- one point; Mathlib defines it as the identity and states no lemma evaluating it.
+  rfl
+
 /-- For an orthonormal basis of an inner product space, the Riemannian Jacobian is the norm
 determinant of the differential. -/
 theorem riemannianJacobian_eq_normDet {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
