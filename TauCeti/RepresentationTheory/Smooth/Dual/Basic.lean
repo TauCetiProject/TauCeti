@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.RepresentationTheory.Intertwining
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import Mathlib.Algebra.Exact.Basic
 import TauCeti.LinearAlgebra.Dual.DoubleDual
 
 /-!
@@ -265,5 +266,52 @@ theorem smoothDualEval_surjective_iff [IsSmooth ρ] {U : Subgroup G} (hU : IsOpe
     TauCeti.Module.Dual.surjective_eval_iff_finiteDimensional]
 
 end Field
+
+section Exact
+
+variable {R G V W X : Type*} [CommRing R] [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] [AddCommGroup V] [Module R V]
+  [AddCommGroup W] [Module R W] [AddCommGroup X] [Module R X]
+  {ρ : Representation R G V} {σ : Representation R G W} {τ : Representation R G X}
+
+/-- A smooth functional lies in the image of the second transpose exactly when it vanishes on
+the image of the first map of a right exact pair. No smoothness or averaging is required. -/
+theorem IntertwiningMap.smoothDualMap_exact (f : IntertwiningMap ρ σ)
+    (g : IntertwiningMap σ τ) (hfg : Function.Exact f g) (hg : Function.Surjective g) :
+    Function.Exact g.smoothDualMap f.smoothDualMap := by
+  have hfg' : Function.Exact f.toLinearMap g.toLinearMap := by
+    simpa only [IntertwiningMap.toLinearMap_apply] using hfg
+  have halg : Function.Exact g.toLinearMap.dualMap f.toLinearMap.dualMap := by
+    rw [LinearMap.exact_iff, LinearMap.ker_dualMap_eq_dualAnnihilator_range,
+      LinearMap.range_dualMap_eq_dualAnnihilator_ker_of_surjective _ hg,
+      hfg'.linearMap_ker_eq]
+  intro l
+  constructor
+  · intro hl
+    have hz : f.toLinearMap.dualMap l.val = 0 := by
+      ext v
+      simpa only [LinearMap.dualMap_apply, IntertwiningMap.toLinearMap_apply,
+        IntertwiningMap.smoothDualMap_apply_coe, LinearMap.zero_apply,
+        Submodule.coe_zero] using congrArg (fun a ↦ a.val v) hl
+    obtain ⟨m, hm⟩ := (halg l.val).mp hz
+    have hm' : g.dualMap m = l.val := by
+      simpa only [← IntertwiningMap.toLinearMap_dualMap,
+        IntertwiningMap.toLinearMap_apply] using hm
+    have hi : Function.Injective g.dualMap := by
+      change Function.Injective g.dualMap.toLinearMap
+      rw [IntertwiningMap.toLinearMap_dualMap]
+      exact LinearMap.dualMap_injective_of_surjective hg
+    have hsm : m ∈ τ.dual.smoothVectors := by
+      rw [mem_smoothVectors_iff, ← g.dualMap.stabilizer_apply_of_injective hi, hm']
+      exact mem_smoothVectors_iff.mp (Subrepresentation.mem_toSubmodule.mp l.property)
+    refine ⟨⟨m, hsm⟩, Subtype.ext (LinearMap.ext fun w ↦ ?_)⟩
+    simpa only [IntertwiningMap.smoothDualMap_apply_coe,
+      IntertwiningMap.dualMap_apply_apply] using congrArg (fun a ↦ a w) hm'
+  · rintro ⟨m, rfl⟩
+    apply Subtype.ext
+    ext v
+    simp [hfg.apply_apply_eq_zero]
+
+end Exact
 
 end Representation
