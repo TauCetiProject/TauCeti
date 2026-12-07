@@ -27,8 +27,9 @@ knot-normalized bigrading, this one needs no hypothesis on the number of link co
 what the grid homology of a link with an even number of components is graded by.
 
 For a diagram with an odd number `ℓ` of components the collapsed bigrading is the knot-normalized
-one shifted by `(0, (ℓ - 1) / 2)` (`OddComponentGridDiagram.collapsedBigradedChainMinusPiece_add`),
-and for a knot the two coincide.
+one shifted by `(0, (ℓ - 1) / 2)`
+(`OddComponentGridDiagram.collapsedBigradedChainMinusPiece_add_eq_bigradedChainMinusPiece`), and for
+a knot the two coincide (`GridDiagram.IsKnot.collapsedBigradedChainMinusPiece_eq`).
 
 The pieces and the internal grading are the instance `deg = collapsedMonomialBidegree` of the
 grading of `GC⁻` by monomial degrees, `GridChainMinus.monomialDegreeGrading`.
@@ -49,10 +50,14 @@ grading of `GC⁻` by monomial degrees, `GridChainMinus.monomialDegreeGrading`.
   grid differential has collapsed bidegree `(-1, 0)`.
 * `TauCeti.GridDiagram.monomial_smul_mem_collapsedBigradedChainMinusPiece` and
   `TauCeti.GridDiagram.X_smul_mem_collapsedBigradedChainMinusPiece`: the variable `V_c` has
-  bidegree `(-2, -1)`.
+  bidegree `(-2, -1)`; multiplication by it also reflects homogeneity
+  (`TauCeti.GridDiagram.X_smul_mem_collapsedBigradedChainMinusPiece_iff`).
 * `TauCeti.GridDiagram.isInternal_collapsedBigradedChainMinusPiece`: `GC⁻` is the internal direct
   sum of its collapsed homogeneous pieces, each finitely generated over the coefficient ring.
-* `TauCeti.OddComponentGridDiagram.collapsedBigradedChainMinusPiece_add`: comparison with the
+* `TauCeti.GridDiagram.support_decompose_collapsedBigradedChainMinusGrading_subset`: every monomial
+  of a collapsed homogeneous component of a chain is a monomial of the chain.
+* `TauCeti.OddComponentGridDiagram.collapsedBigradedChainMinusPiece_add_eq_bigradedChainMinusPiece`
+  and `TauCeti.GridDiagram.IsKnot.collapsedBigradedChainMinusPiece_eq`: comparison with the
   knot-normalized bigrading.
 
 ## References
@@ -113,21 +118,6 @@ theorem collapsedMonomialBidegree_zero (x : GridState n) :
   rw [collapsedMonomialBidegree]
   simp
 
-/-- Multiplying the basis element `V^e · x` by `V^d` lowers its collapsed bidegree by `|d|` times
-`(2, 1)`. -/
-theorem collapsedMonomialBidegree_add_left (x : GridState n) (d e : Fin n →₀ ℕ) :
-    G.collapsedMonomialBidegree x (d + e) =
-      G.collapsedMonomialBidegree x e - (2 * (d.degree : ℤ), (d.degree : ℤ)) := by
-  have hdeg : ((d + e).degree : ℤ) = (d.degree : ℤ) + (e.degree : ℤ) := by
-    rw [map_add]
-    push_cast
-    ring
-  refine Prod.ext ?_ ?_
-  · simp only [Prod.fst_sub, collapsedMonomialBidegree_fst, hdeg]
-    ring
-  · simp only [Prod.snd_sub, collapsedMonomialBidegree_snd, hdeg]
-    ring
-
 /-- Multiplying the basis element `V^e · x` by the weight of a rectangle counted by `∂⁻` and
 passing to the rectangle's target lowers the collapsed bidegree by `(1, 0)`. This is the whole
 content of the statement that `∂⁻` has collapsed bidegree `(-1, 0)`. -/
@@ -138,29 +128,19 @@ theorem collapsedMonomialBidegree_add_of_mem_unblockedRectangles
       G.collapsedMonomialBidegree x e - (1, 0) := by
   have hM := G.maslovOℤ_sub_two_mul_card_OColumns (G.isEmpty_of_mem_unblockedRectangles hr)
   have hA := G.collapsedAlexander_sub_card_OColumns (G.disjoint_XSet_of_mem_unblockedRectangles hr)
-  have hsum : ((e + ∑ c ∈ G.OColumns r.toGridRectangle,
-      Finsupp.single (M := ℕ) c 1).degree : ℤ) =
-      (e.degree : ℤ) + ((G.OColumns r.toGridRectangle).card : ℤ) := by
-    rw [map_add, map_sum]
-    simp
-  refine Prod.ext ?_ ?_
-  · simp only [Prod.fst_sub, collapsedMonomialBidegree_fst, hsum]
-    omega
-  · simp only [Prod.snd_sub, collapsedMonomialBidegree_snd, hsum]
-    omega
+  rw [← collapsedBidegree_fst, ← collapsedBidegree_fst] at hM
+  rw [← collapsedBidegree_snd, ← collapsedBidegree_snd] at hA
+  simpa only [collapsedMonomialBidegree] using
+    GridChainMinus.sub_two_mul_degree_add_sum_single hM hA e
 
 /-- Only finitely many monomial generators `V^e · x` have a given collapsed bidegree: the state
 ranges over a finite set, and the collapsed Alexander component fixes the total degree of `e`. -/
 theorem finite_state_exponent_of_collapsedMonomialBidegree_eq (g : ℤ × ℤ) :
     {ix : Σ _ : GridState n, Fin n →₀ ℕ |
-      G.collapsedMonomialBidegree ix.fst ix.snd = g}.Finite := by
-  refine (Set.finite_iUnion fun x : GridState n ↦
-    (Finsupp.finite_of_degree_eq (G.collapsedAlexander x - g.snd).toNat).image
-      (Sigma.mk x)).subset ?_
-  rintro ⟨x, e⟩ (h : G.collapsedMonomialBidegree x e = g)
-  have hs := congrArg Prod.snd h
-  rw [collapsedMonomialBidegree_snd] at hs
-  exact Set.mem_iUnion.mpr ⟨x, e, by dsimp; omega, rfl⟩
+      G.collapsedMonomialBidegree ix.fst ix.snd = g}.Finite :=
+  (GridChainMinus.finite_state_exponent_of_sub_degree_eq G.collapsedAlexander g.snd).subset
+    fun ix (hix : G.collapsedMonomialBidegree _ _ = g) ↦
+      (G.collapsedMonomialBidegree_snd ix.fst ix.snd).symm.trans (congrArg Prod.snd hix)
 
 /-! ### The homogeneous pieces of `GC⁻` -/
 
@@ -172,6 +152,13 @@ over `R[V₀, …, V_{n-1}]`. -/
 noncomputable def collapsedBigradedChainMinusPiece (R : Type*) [CommSemiring R] (g : ℤ × ℤ) :
     Submodule R (GridChainMinus R n) :=
   GridChainMinus.monomialDegreePiece R G.collapsedMonomialBidegree g
+
+/-- The collapsed chain piece is the monomial-degree piece for `collapsedMonomialBidegree`. -/
+theorem collapsedBigradedChainMinusPiece_eq_monomialDegreePiece (R : Type*) [CommSemiring R]
+    (g : ℤ × ℤ) :
+    G.collapsedBigradedChainMinusPiece R g =
+      GridChainMinus.monomialDegreePiece R G.collapsedMonomialBidegree g := by
+  rw [collapsedBigradedChainMinusPiece]
 
 /-- Each collapsed homogeneous piece of `GC⁻` is finitely generated over the ground semiring. -/
 instance finite_collapsedBigradedChainMinusPiece (R : Type*) [CommSemiring R] (g : ℤ × ℤ) :
@@ -212,6 +199,16 @@ theorem unblockedDifferential_mem_collapsedBigradedChainMinusPiece {R : Type*} [
   G.unblockedDifferential_mem_monomialDegreePiece (φ := (· - (1, 0)))
     (fun _ _ _ hr e ↦ G.collapsedMonomialBidegree_add_of_mem_unblockedRectangles hr e) hc
 
+/-- The unblocked grid differential maps each collapsed homogeneous piece of `GC⁻` into the piece
+one lower in the `O`-Maslov grading. -/
+theorem map_unblockedDifferential_collapsedBigradedChainMinusPiece_le (R : Type*)
+    [CommSemiring R] (g : ℤ × ℤ) :
+    Submodule.map ((G.unblockedDifferential R).restrictScalars R)
+        (G.collapsedBigradedChainMinusPiece R g) ≤
+      G.collapsedBigradedChainMinusPiece R (g - (1, 0)) := by
+  rintro _ ⟨c, hc, rfl⟩
+  exact G.unblockedDifferential_mem_collapsedBigradedChainMinusPiece hc
+
 /-- **A monomial of the polynomial ring has collapsed bidegree `-|d|` times `(2, 1)`**:
 multiplying a homogeneous chain of `GC⁻` by `V^d` lowers its `O`-Maslov grading by `2 |d|` and
 its collapsed Alexander grading by `|d|`. -/
@@ -222,7 +219,9 @@ theorem monomial_smul_mem_collapsedBigradedChainMinusPiece {R : Type*} [CommSemi
       G.collapsedBigradedChainMinusPiece R (g - (2 * (d.degree : ℤ), (d.degree : ℤ))) :=
   GridChainMinus.monomial_smul_mem_monomialDegreePiece d a
     (φ := (· - (2 * (d.degree : ℤ), (d.degree : ℤ))))
-    (fun x e ↦ G.collapsedMonomialBidegree_add_left x d e) hc
+    (fun x e ↦ by
+      simpa only [collapsedMonomialBidegree] using
+        GridChainMinus.sub_two_mul_degree_add_left _ d e) hc
 
 /-- **The variable `V_c` has collapsed bidegree `(-2, -1)`**: multiplying a homogeneous chain of
 `GC⁻` by a polynomial variable lowers its `O`-Maslov grading by two and its collapsed Alexander
@@ -233,6 +232,20 @@ theorem X_smul_mem_collapsedBigradedChainMinusPiece {R : Type*} [CommSemiring R]
       G.collapsedBigradedChainMinusPiece R (g - (2, 1)) := by
   have h := G.monomial_smul_mem_collapsedBigradedChainMinusPiece (Finsupp.single i 1) (1 : R) hc
   rwa [Finsupp.degree_single, Nat.cast_one, mul_one, ← MvPolynomial.X] at h
+
+-- Use this equivalence for explicit rewriting: simp expands membership and variable support
+-- first, so its left-hand side is not in simp normal form.
+/-- Multiplication by a variable reflects collapsed homogeneity as well as lowering the collapsed
+bidegree by `(2, 1)`. -/
+theorem X_smul_mem_collapsedBigradedChainMinusPiece_iff {R : Type*} [CommSemiring R] (i : Fin n)
+    {g : ℤ × ℤ} {c : GridChainMinus R n} :
+    (MvPolynomial.X i : MvPolynomial (Fin n) R) • c ∈
+        G.collapsedBigradedChainMinusPiece R (g - (2, 1)) ↔
+      c ∈ G.collapsedBigradedChainMinusPiece R g :=
+  GridChainMinus.X_smul_mem_monomialDegreePiece_iff i (φ := (· - (2, 1))) sub_left_injective
+    fun x e ↦ by
+      simpa only [collapsedMonomialBidegree, Finsupp.degree_single, Nat.cast_one, mul_one] using
+        GridChainMinus.sub_two_mul_degree_add_left _ (Finsupp.single i 1) e
 
 /-! ### `GC⁻` is the direct sum of its collapsed homogeneous pieces -/
 
@@ -264,6 +277,21 @@ theorem collapsedBigradedChainMinusGrading_piece (R : Type*) [CommRing R] (g : �
     (G.collapsedBigradedChainMinusGrading R).piece g = G.collapsedBigradedChainMinusPiece R g :=
   GridChainMinus.monomialDegreeGrading_piece R _ g
 
+/-- Each piece of the bundled collapsed grading of `GC⁻` is finitely generated over the ground
+ring. -/
+instance finite_collapsedBigradedChainMinusGrading_piece (R : Type*) [CommRing R] (g : ℤ × ℤ) :
+    Module.Finite R ((G.collapsedBigradedChainMinusGrading R).piece g) := by
+  rw [collapsedBigradedChainMinusGrading_piece]
+  infer_instance
+
+/-- Every monomial of a collapsed homogeneous component of a chain of `GC⁻` is a monomial of the
+chain. -/
+theorem support_decompose_collapsedBigradedChainMinusGrading_subset (R : Type*) [CommRing R]
+    (c : GridChainMinus R n) (g : ℤ × ℤ) (x : GridState n) :
+    ((DirectSum.decompose (G.collapsedBigradedChainMinusGrading R).piece c g :
+      GridChainMinus R n) x).support ⊆ (c x).support :=
+  GridChainMinus.support_decompose_monomialDegreeGrading_subset R G.collapsedMonomialBidegree c g x
+
 /-- The unblocked grid differential is homogeneous of collapsed bidegree `(-1, 0)`. -/
 theorem isHomogeneous_unblockedDifferential_collapsedBigradedChainMinusGrading
     (R : Type*) [CommRing R] :
@@ -294,7 +322,8 @@ theorem collapsedMonomialBidegree_eq_monomialBidegree_add (x : GridState n) (e :
 
 /-- For a diagram with an odd number `ℓ` of components, the collapsed homogeneous pieces of
 `GC⁻` are the knot-normalized ones, with the Alexander degree shifted by `(ℓ - 1) / 2`. -/
-theorem collapsedBigradedChainMinusPiece_add (R : Type*) [CommSemiring R] (g : ℤ × ℤ) :
+theorem collapsedBigradedChainMinusPiece_add_eq_bigradedChainMinusPiece (R : Type*)
+    [CommSemiring R] (g : ℤ × ℤ) :
     G.val.collapsedBigradedChainMinusPiece R (g + (0, ((G.val.componentCount : ℤ) - 1) / 2)) =
       G.bigradedChainMinusPiece R g := by
   ext c
@@ -302,5 +331,21 @@ theorem collapsedBigradedChainMinusPiece_add (R : Type*) [CommSemiring R] (g : �
     G.collapsedMonomialBidegree_eq_monomialBidegree_add, add_left_inj]
 
 end OddComponentGridDiagram
+
+namespace GridDiagram
+
+variable {n : ℕ}
+
+/-- For a knot the collapsed homogeneous pieces of `GC⁻` are the (`O`-Maslov, Alexander) ones. -/
+theorem IsKnot.collapsedBigradedChainMinusPiece_eq {G : GridDiagram n} (hG : G.IsKnot)
+    (R : Type*) [CommSemiring R] (g : ℤ × ℤ) :
+    G.collapsedBigradedChainMinusPiece R g =
+      hG.toOddComponentGridDiagram.bigradedChainMinusPiece R g := by
+  have h := OddComponentGridDiagram.collapsedBigradedChainMinusPiece_add_eq_bigradedChainMinusPiece
+    hG.toOddComponentGridDiagram R g
+  rwa [IsKnot.val_toOddComponentGridDiagram, G.isKnot_def.mp hG, Nat.cast_one, sub_self,
+    Int.zero_ediv, Prod.mk_zero_zero, add_zero] at h
+
+end GridDiagram
 
 end TauCeti

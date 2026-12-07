@@ -48,8 +48,9 @@ of link components (`GridDiagram.componentCount_stabilizeX`), so the correction 
 rises by one half while `(M_O - M_X) / 2` drops by one half, and a center state again lies one
 below the state it comes from (`GridDiagram.collapsedAlexander_stabilizeX_insertPoint`). The terms
 `V^{O(r)} · x` of the stabilization map have the collapsed Alexander grading of their source
-(`GridDiagram.collapsedAlexander_stabilizeX_eq_of_mem_XHomotopyRectangles`), so the comparison
-maps of a stabilization preserve the collapsed grading for every number of components.
+(`GridDiagram.collapsedAlexander_stabilizeX_eq_of_mem_XHomotopyRectangles`). These are the grading
+facts, valid for every number of components, from which the comparison maps of a stabilization
+preserve the collapsed grading.
 
 Since a center state has doubled Alexander grading two below that of the state it comes from,
 the parity criterion `GridDiagram.even_alexanderTwoℤ_iff` shows that the stabilization of a
