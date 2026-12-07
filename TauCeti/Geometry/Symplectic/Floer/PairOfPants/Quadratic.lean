@@ -214,12 +214,7 @@ theorem floerLinearizationCoeff_pairOfPants_div_two_mul_norm_sq (c : Puncture �
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   simp only [endAngularForm_apply]
   generalize (-(2 * (π : ℂ) * (w - q.endCenter)))⁻¹ = κ
-  apply Complex.ext <;>
-    simp only [mul_one, mul_im, I_im, I_re, mul_zero, add_zero, sub_re, sub_im, mul_re, re_ofNat,
-      ofReal_re, div_ofNat_re, ofReal_im, div_ofNat_im, zero_div, sub_zero, zero_mul, im_ofNat,
-      sub_self, zero_sub, neg_re, neg_im, conj_re, conj_im, mul_neg, neg_zero, neg_inj,
-      neg_neg] <;>
-    ring
+  apply Complex.ext <;> simp <;> ring
 
 /-! ### The data of the model operator -/
 
@@ -334,13 +329,9 @@ private theorem differentiableOn_exp_smul_apply_sub_I_mul (c : Puncture → ℝ)
   set z := equivRealProdCLM w
   set e := Real.exp (modelWeight c w)
   apply Complex.ext
-  · simp only [ofReal_add, ofReal_mul, add_re, sub_re, mul_re, ofReal_re, ofReal_im, mul_zero,
-      sub_zero, mul_im, zero_mul, add_zero, I_re, I_im, add_im, sub_self, sub_im, one_mul, zero_add,
-      zero_sub, neg_add_rev, neg_neg, zero_re]
+  · simp
     linear_combination e * h₁
-  · simp only [ofReal_add, ofReal_mul, add_im, sub_im, mul_im, ofReal_re, ofReal_im, mul_zero,
-      zero_mul, add_zero, mul_re, sub_zero, I_re, I_im, add_re, one_mul, zero_add, zero_sub,
-      neg_add_rev, sub_re, sub_self, zero_im]
+  · simp
     linear_combination -e * h₂
 
 omit [FiniteDimensional ℂ F] in
