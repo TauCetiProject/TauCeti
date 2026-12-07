@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.MaurerCartan
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.TangentSpace
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import TauCeti.Geometry.Lie.Tangent.Commutator
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
@@ -90,26 +91,6 @@ private def matrixInclusionHom (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜))
   map_one' := rfl
   map_mul' _ _ := rfl
 
-/-- The diffeomorphism `G ≃ₘ^∞ G.toGL` defining `G`'s pulled-back manifold structure. -/
-private def toGLDiffeomorph (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)) :
-    let _ := (embeddedLieSubgroupData G).chartedSpace
-    G ≃ₘ^∞⟮𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule),
-      𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)⟯ toGL G :=
-  let _ := (embeddedLieSubgroupData G).chartedSpace
-  G.equivToGL.toHomeomorph.pullbackDiffeomorph _ ∞
-
-private theorem matrixInclusion_eq_comp_toGLDiffeomorph
-    (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)) :
-    let _ := (embeddedLieSubgroupData G).chartedSpace
-    (fun g : G ↦ ((g : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) =
-      (fun u : (Matrix n n 𝕜)ˣ ↦ (u : Matrix n n 𝕜)) ∘
-        (fun k : toGL G ↦ (k : (Matrix n n 𝕜)ˣ)) ∘ toGLDiffeomorph G := by
-  let _ := (embeddedLieSubgroupData G).chartedSpace
-  funext g
-  simp only [Function.comp_apply, toGLDiffeomorph]
-  rw [Homeomorph.coe_pullbackDiffeomorph]
-  exact (coe_equivToGL G g).symm
-
 /-- At every `g ∈ G`, the differential of the matrix inclusion `G → Matrix n n 𝕜` is injective. -/
 theorem injective_mfderiv_subtypeVal_subtypeVal (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜))
     (g : G) :
@@ -118,42 +99,48 @@ theorem injective_mfderiv_subtypeVal_subtypeVal (G : ClosedSubgroup (Matrix.unit
         𝓘(ℝ, Matrix n n 𝕜) (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) g) := by
   let _ := (embeddedLieSubgroupData G).chartedSpace
   let _ := (embeddedLieSubgroupData G).lieGroup
-  rw [matrixInclusion_eq_comp_toGLDiffeomorph G]
+  rw [subtypeVal_subtypeVal_eq_comp_pullbackDiffeomorphToGL G]
   have h1 : MDifferentiableAt
       𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
       𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-      (toGLDiffeomorph G) g :=
-    (toGLDiffeomorph G).contMDiff.mdifferentiableAt (by simp)
+      (pullbackDiffeomorphToGL G) g :=
+    (pullbackDiffeomorphToGL G).contMDiff.mdifferentiableAt (by simp)
   have h2 : MDifferentiableAt
       𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-      𝓘(ℝ, Matrix n n 𝕜) (fun k : toGL G ↦ (k : (Matrix n n 𝕜)ˣ)) (toGLDiffeomorph G g) :=
+      𝓘(ℝ, Matrix n n 𝕜) (fun k : toGL G ↦ (k : (Matrix n n 𝕜)ˣ)) (pullbackDiffeomorphToGL G g) :=
     (embeddedLieSubgroupData G).contMDiff_subtypeVal.mdifferentiableAt (by simp)
   have h3 : MDifferentiableAt 𝓘(ℝ, Matrix n n 𝕜) 𝓘(ℝ, Matrix n n 𝕜)
-      (fun u : (Matrix n n 𝕜)ˣ ↦ (u : Matrix n n 𝕜)) (toGLDiffeomorph G g : (Matrix n n 𝕜)ˣ) :=
+      (fun u : (Matrix n n 𝕜)ˣ ↦ (u : Matrix n n 𝕜))
+      (pullbackDiffeomorphToGL G g : (Matrix n n 𝕜)ˣ) :=
     (Units.hasMFDerivAt_val (𝕜 := ℝ) _).mdifferentiableAt
-  rw [mfderiv_comp g h3 (h2.comp g h1), mfderiv_comp g h2 h1,
+  rw [show (fun k : toGL G ↦ ((k : (Matrix n n 𝕜)ˣ) : Matrix n n 𝕜)) ∘ pullbackDiffeomorphToGL G =
+        (fun u : (Matrix n n 𝕜)ˣ ↦ (u : Matrix n n 𝕜)) ∘
+          ((fun k : toGL G ↦ (k : (Matrix n n 𝕜)ˣ)) ∘ pullbackDiffeomorphToGL G) from rfl,
+    mfderiv_comp g h3 (h2.comp g h1), mfderiv_comp g h2 h1,
     (Units.hasMFDerivAt_val (𝕜 := ℝ) _).mfderiv]
   have hinj1 : Function.Injective (mfderiv
       𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
       𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-      (toGLDiffeomorph G) g) := by
+      (pullbackDiffeomorphToGL G) g) := by
     have hcomp :
         (mfderiv
             𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
             𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-            (toGLDiffeomorph G).symm (toGLDiffeomorph G g)).comp
+            (pullbackDiffeomorphToGL G).symm (pullbackDiffeomorphToGL G g)).comp
           (mfderiv
             𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
             𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-            (toGLDiffeomorph G) g) =
+            (pullbackDiffeomorphToGL G) g) =
           ContinuousLinearMap.id ℝ _ := by
-      rw [← mfderiv_comp g ((toGLDiffeomorph G).symm.contMDiff.mdifferentiableAt (by simp)) h1]
-      have hfun : (toGLDiffeomorph G).symm ∘ (toGLDiffeomorph G) = id :=
-        funext (toGLDiffeomorph G).symm_apply_apply
+      rw [← mfderiv_comp g ((pullbackDiffeomorphToGL G).symm.contMDiff.mdifferentiableAt (by simp))
+        h1]
+      have hfun : (pullbackDiffeomorphToGL G).symm ∘ (pullbackDiffeomorphToGL G) = id :=
+        funext (pullbackDiffeomorphToGL G).symm_apply_apply
       rw [hfun, mfderiv_id]
     exact Function.LeftInverse.injective fun v ↦ congrArg (fun L ↦ L v) hcomp
   intro v w h
-  exact hinj1 ((embeddedLieSubgroupData G).injective_mfderiv_subtypeVal (toGLDiffeomorph G g) h)
+  exact hinj1
+    ((embeddedLieSubgroupData G).injective_mfderiv_subtypeVal (pullbackDiffeomorphToGL G g) h)
 
 /-- **The matrix inclusion `G → Matrix n n 𝕜` is a smooth embedding.** -/
 theorem isSmoothEmbedding_subtypeVal_subtypeVal (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)) :
@@ -245,18 +232,6 @@ theorem coe_groupLieAlgebraEquivMatrixLieAlgebra_apply
       LieEquiv.toLinearEquiv_ofBijective, LinearEquiv.ofBijective_apply]
   exact congrArg Subtype.val h
 
-private def bilinearToCLM {E : Type*} [AddCommGroup E] [TopologicalSpace E]
-    [IsTopologicalAddGroup E] [T2Space E] [Module ℝ E] [ContinuousSMul ℝ E]
-    [FiniteDimensional ℝ E] (B : E →ₗ[ℝ] E →ₗ[ℝ] E) : E →L[ℝ] E →L[ℝ] E :=
-  ((LinearMap.toContinuousLinearMap (𝕜 := ℝ)).toLinearMap.comp B).toContinuousLinearMap
-
-private theorem bilinearToCLM_apply {E : Type*} [AddCommGroup E] [TopologicalSpace E]
-    [IsTopologicalAddGroup E] [T2Space E] [Module ℝ E] [ContinuousSMul ℝ E]
-    [FiniteDimensional ℝ E] (B : E →ₗ[ℝ] E →ₗ[ℝ] E) (x y : E) :
-    bilinearToCLM B x y = B x y := by
-  simp only [bilinearToCLM, LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap]
-
 /-- The Lie bracket on the model space of `G` as a continuous bilinear map. -/
 def groupLieAlgebraBracketCLM :
     (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule →L[ℝ]
@@ -265,13 +240,9 @@ def groupLieAlgebraBracketCLM :
   letI : FiniteDimensional ℝ
       (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule :=
     (embeddedLieSubgroupData G).finiteDimensional
-  let B : (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule →ₗ[ℝ]
-      (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule →ₗ[ℝ]
-        (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule :=
-    (LieAlgebra.ad ℝ (GroupLieAlgebra
-      𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-      G)).toLinearMap
-  bilinearToCLM B
+  (LieAlgebra.ad ℝ (GroupLieAlgebra
+    𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
+    G)).toLinearMap.toContinuousBilinearMap
 
 /-- `groupLieAlgebraBracketCLM` evaluates to the Lie bracket of `GroupLieAlgebra`. -/
 @[simp]
@@ -279,16 +250,7 @@ theorem groupLieAlgebraBracketCLM_apply
     (ξ η : GroupLieAlgebra
       𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule) G) :
     G.groupLieAlgebraBracketCLM ξ η = ⁅ξ, η⁆ :=
-  letI : FiniteDimensional ℝ
-      (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule :=
-    (embeddedLieSubgroupData G).finiteDimensional
-  let B : (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule →ₗ[ℝ]
-      (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule →ₗ[ℝ]
-        (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule :=
-    (LieAlgebra.ad ℝ (GroupLieAlgebra
-      𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-      G)).toLinearMap
-  (bilinearToCLM_apply B ξ η).trans (LieAlgebra.ad_apply ℝ _ ξ η)
+  LieAlgebra.ad_apply ℝ _ ξ η
 
 /-! ### Adjoint representation in matrix coordinates -/
 

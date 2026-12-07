@@ -278,21 +278,25 @@ attribute [local instance] NormedAddCommGroup.toSeminormedAddCommGroup
 
 attribute [local instance] Matrix.linftyOpTopologicalSpace Matrix.linftyOpContinuousStar
 
-private def pullbackDiffeomorphToGL (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)) :
+/-- The smooth diffeomorphism `G ≃ₘ^∞ G.toGL` obtained by pulling back the embedded Lie-subgroup
+manifold structure of `G.toGL` along `G.equivToGL`. -/
+def pullbackDiffeomorphToGL (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)) :
     let _ := (embeddedLieSubgroupData G).chartedSpace
     G ≃ₘ^∞⟮𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule),
       𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)⟯ toGL G :=
   let _ := (embeddedLieSubgroupData G).chartedSpace
   G.equivToGL.toHomeomorph.pullbackDiffeomorph _ ∞
 
-private theorem coe_pullbackDiffeomorphToGL (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜))
+/-- On underlying points, `pullbackDiffeomorphToGL G` agrees with `G.equivToGL`. -/
+theorem coe_pullbackDiffeomorphToGL (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜))
     (g : G) : pullbackDiffeomorphToGL G g = G.equivToGL g :=
   let _ := (embeddedLieSubgroupData G).chartedSpace
   congrFun (Homeomorph.coe_pullbackDiffeomorph
     (I := 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule))
     (n := ∞) G.equivToGL.toHomeomorph) g
 
-private theorem subtypeVal_subtypeVal_eq_comp_pullbackDiffeomorphToGL
+/-- The matrix inclusion `G → Matrix n n 𝕜` factors through `pullbackDiffeomorphToGL G`. -/
+theorem subtypeVal_subtypeVal_eq_comp_pullbackDiffeomorphToGL
     (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)) :
     (fun g : G ↦ ((g : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) =
       (fun k : toGL G ↦ ((k : (Matrix n n 𝕜)ˣ) : Matrix n n 𝕜)) ∘
