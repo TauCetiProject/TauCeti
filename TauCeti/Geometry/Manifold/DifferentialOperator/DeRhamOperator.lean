@@ -130,9 +130,9 @@ theorem mextDerivCoprodCodifferentialSection_mem_differentialOperators_one :
     mextDerivCoprodCodifferentialSection o hkl ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ _ _ 1 :=
   add_mem
     (comp_mem_differentialOperators (mextDerivSection_mem_differentialOperators_one I M k)
-      (mem_differentialOperators_zero_iff.2 fun a s ↦ by ext x; simp))
+      fstLinearMap_mem_differentialOperators_zero)
     (comp_mem_differentialOperators (codifferentialSection_mem_differentialOperators_one o hkl)
-      (mem_differentialOperators_zero_iff.2 fun a s ↦ by ext x; simp))
+      sndLinearMap_mem_differentialOperators_zero)
 
 /-- **The operator `d* + d` on `(k + 1)`-forms**, `Γ(Λᵏ⁺¹ T*M) → Γ(Λᵏ T*M ⊕ Λᵏ⁺² T*M)`,
 `β ↦ (d*β, dβ)`, on an oriented Riemannian manifold of dimension `m = k + 2 + l`: the de Rham
@@ -170,11 +170,9 @@ theorem sndLinearMap_codifferentialProdMextDerivSection
 theorem codifferentialProdMextDerivSection_mem_differentialOperators_one :
     codifferentialProdMextDerivSection o hkl ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ _ _ 1 :=
   add_mem
-    (comp_mem_differentialOperators (m := 0)
-      (mem_differentialOperators_zero_iff.2 fun a s ↦ by ext x <;> simp)
+    (comp_mem_differentialOperators (m := 0) inlLinearMap_mem_differentialOperators_zero
       (codifferentialSection_mem_differentialOperators_one o _))
-    (comp_mem_differentialOperators (m := 0)
-      (mem_differentialOperators_zero_iff.2 fun a s ↦ by ext x <;> simp)
+    (comp_mem_differentialOperators (m := 0) inrLinearMap_mem_differentialOperators_zero
       (mextDerivSection_mem_differentialOperators_one I M (k + 1)))
 
 /-- `(d + d*) ∘ (d* + d) = d d* + d* d` is the Hodge Laplacian of `(k + 1)`-forms. -/
@@ -220,12 +218,8 @@ theorem sectionPrincipalSymbol_mextDerivCoprodCodifferentialSection_apply
   rw [evalLinearMap_apply, ← fstLinearMap_apply (𝕜' := ℝ), ← sndLinearMap_apply (𝕜' := ℝ),
     sectionPrincipalSymbol_mvfderiv_of_order_one, sectionPrincipalSymbol_mvfderiv_of_order_one,
     sectionPrincipalSymbol_mvfderiv_of_order_one]
-  have h₁ : fstLinearMap ℝ I _ _ ∞ _ _ (f • s) = f • fstLinearMap ℝ I _ _ ∞ _ _ s := by
-    ext y
-    simp
-  have h₂ : sndLinearMap ℝ I _ _ ∞ _ _ (f • s) = f • sndLinearMap ℝ I _ _ ∞ _ _ s := by
-    ext y
-    simp
+  have h₁ := mem_differentialOperators_zero_iff.1 fstLinearMap_mem_differentialOperators_zero f s
+  have h₂ := mem_differentialOperators_zero_iff.1 sndLinearMap_mem_differentialOperators_zero f s
   simp only [mextDerivCoprodCodifferentialSection_apply, h₁, h₂, ContMDiffSection.coe_add,
     Pi.add_apply, smul_add]
   abel
