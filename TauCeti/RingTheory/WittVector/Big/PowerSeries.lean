@@ -64,8 +64,7 @@ private theorem X_mul_derivative_one_sub_C_mul_X_pow_add (N : ℕ) {d : ℕ} (hd
       -(C (d : R) * (C c * X ^ d) ^ (N + 1)) := by
   have hX : X * d⁄dX (C c * X ^ d : R⟦X⟧) = C (d : R) * (C c * X ^ d) := by
     obtain ⟨e, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hd.ne'
-    rw [Derivation.leibniz, derivative_C, smul_zero, add_zero, derivative_X_pow, smul_eq_mul,
-      Nat.add_sub_cancel, pow_succ]
+    rw [derivative_C_mul_X_pow, Nat.add_sub_cancel, map_mul]
     ring
   -- the geometric sum telescopes against the denominator
   have hsum (M : ℕ) : (1 - C c * X ^ d) * ∑ i ∈ Ioc 0 M, C ((d : R) * c ^ i) * X ^ (d * i) =
