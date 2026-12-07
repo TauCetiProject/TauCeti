@@ -112,6 +112,44 @@ variable {E H E' H' EX HX : Type*}
 
 /-! ### Two families through `(1_{μ x}, x)` in the action domain -/
 
+/-- Along a family `φ` into the action domain that is differentiable at `y`, the differentials of
+the action map and of the projections `pr_Γ` and `pr_X` at `φ y`, applied to the velocity `dφ(v)`,
+are the differentials at `y` of their composites with `φ`. -/
+private theorem mfderiv_actionDomain_comp {EM HM M : Type*} [NormedAddCommGroup EM]
+    [NormedSpace ℝ EM] [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
+    [TopologicalSpace M] [ChartedSpace HM M]
+    (φ : M → {q : Quiver.Total C × X // q.1.left = μ q.2}) (y : M)
+    (hφ :
+      letI := IsLieGroupoid.actionDomainChartedSpace I J
+        (IsLieGroupoidAction.contMDiff_anchor (I := I) (J := J) (K := K) (p := μ))
+      MDifferentiableAt IM 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ) φ y)
+    (v : TangentSpace IM y) :
+    letI := IsLieGroupoid.actionDomainChartedSpace I J
+      (IsLieGroupoidAction.contMDiff_anchor (I := I) (J := J) (K := K) (p := μ))
+    mfderiv 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ) K
+        (fun q : {q : Quiver.Total C × X // q.1.left = μ q.2} ↦
+          GroupoidAction.act q.val.1 q.val.2 q.property) (φ y)
+        (mfderiv IM 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ) φ y v) =
+      mfderiv IM K (fun z ↦ GroupoidAction.act (φ z).val.1 (φ z).val.2 (φ z).property) y v ∧
+    mfderiv 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ) J
+        (fun q : {q : Quiver.Total C × X // q.1.left = μ q.2} ↦ q.val.1) (φ y)
+        (mfderiv IM 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ) φ y v) =
+      mfderiv IM J (fun z ↦ (φ z).val.1) y v ∧
+    mfderiv 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ) K
+        (fun q : {q : Quiver.Total C × X // q.1.left = μ q.2} ↦ q.val.2) (φ y)
+        (mfderiv IM 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ) φ y v) =
+      mfderiv IM K (fun z ↦ (φ z).val.2) y v := by
+  have hμ := IsLieGroupoidAction.contMDiff_anchor (I := I) (J := J) (K := K) (p := μ)
+  let := IsLieGroupoid.actionDomainChartedSpace I J hμ
+  have hact := ((IsLieGroupoidAction.contMDiff_act (I := I) (J := J) (K := K) (p := μ))
+    (φ y)).mdifferentiableAt (by simp)
+  have hpr₁ := ((IsLieGroupoid.isSmoothEmbedding_coe_actionDomain I J hμ).contMDiff.fst
+    (φ y)).mdifferentiableAt (by simp)
+  have hpr₂ := ((IsLieGroupoid.isSubmersion_snd_actionDomain I J hμ).contMDiff
+    (φ y)).mdifferentiableAt (by simp)
+  exact ⟨(mfderiv_comp_apply y hact hφ v).symm, (mfderiv_comp_apply y hpr₁ hφ v).symm,
+    (mfderiv_comp_apply y hpr₂ hφ v).symm⟩
+
 /-- The velocity at the unit of the family `g ↦ (g, x)` on the source fibre `s⁻¹(μ x)` is a
 tangent vector of the action domain at `(1_{μ x}, x)` with projections `a` and `0`, which the
 action map carries to the differential of the orbit map `g ↦ g · x` at `a`. -/
@@ -147,17 +185,11 @@ private theorem exists_mfderiv_act_eq_mfderiv_orbit (x : X)
   have hφ := ((IsLieGroupoid.contMDiff_actionDomain_iff I J hμ le_rfl (f := φ)).2
     ⟨(IsLieGroupoid.isSmoothEmbedding_coe_sourceFiber I J (μ x)).contMDiff, contMDiff_const⟩
     g₀).mdifferentiableAt (by simp)
-  have hact := ((IsLieGroupoidAction.contMDiff_act (I := I) (J := J) (K := K) (p := μ))
-    (φ g₀)).mdifferentiableAt (by simp)
-  have hpr₁ := ((IsLieGroupoid.isSmoothEmbedding_coe_actionDomain I J hμ).contMDiff.fst
-    (φ g₀)).mdifferentiableAt (by simp)
-  have hpr₂ := ((IsLieGroupoid.isSubmersion_snd_actionDomain I J hμ).contMDiff
-    (φ g₀)).mdifferentiableAt (by simp)
   -- Along `φ`, the action map is the orbit map, `pr_Γ` the inclusion and `pr_X` constant.
+  obtain ⟨hact, hpr₁, hpr₂⟩ := mfderiv_actionDomain_comp (I := I) (J := J) (K := K) φ g₀ hφ v
   refine ⟨mfderiv 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
-    𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ) φ g₀ v,
-    (mfderiv_comp_apply g₀ hact hφ v).symm, (mfderiv_comp_apply g₀ hpr₁ hφ v).symm, ?_⟩
-  rw [← mfderiv_comp_apply g₀ hpr₂ hφ]
+    𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ) φ g₀ v, hact, hpr₁,
+    hpr₂.trans ?_⟩
   exact DFunLike.congr_fun (mfderiv_const (I := 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ))
     (I' := K) (c := x)) v
 
@@ -187,24 +219,18 @@ private theorem exists_mfderiv_act_eq_tangentSpaceCast (x : X) (w : TangentSpace
     fun z ↦ ⟨(⟨μ z, μ z, 𝟙 (μ z)⟩, z), rfl⟩
   have hφ := ((IsLieGroupoid.contMDiff_actionDomain_iff I J hμ le_rfl (f := φ)).2
     ⟨hunit.comp hμ, contMDiff_id⟩ x).mdifferentiableAt (by simp)
-  have hact := ((IsLieGroupoidAction.contMDiff_act (I := I) (J := J) (K := K) (p := μ))
-    (φ x)).mdifferentiableAt (by simp)
-  have hpr₁ := ((IsLieGroupoid.isSmoothEmbedding_coe_actionDomain I J hμ).contMDiff.fst
-    (φ x)).mdifferentiableAt (by simp)
-  have hpr₂ := ((IsLieGroupoid.isSubmersion_snd_actionDomain I J hμ).contMDiff
-    (φ x)).mdifferentiableAt (by simp)
   -- Along `φ`, the action map is the identity, `pr_Γ` is `u ∘ μ` and `pr_X` the identity.
-  have hid : ((fun q : {q : Quiver.Total C × X // q.1.left = μ q.2} ↦
-      GroupoidAction.act q.val.1 q.val.2 q.property) ∘ φ) =ᶠ[nhds x] id :=
+  obtain ⟨hact, hpr₁, hpr₂⟩ := mfderiv_actionDomain_comp (I := I) (J := J) (K := K) φ x hφ w
+  have hid : (fun z ↦ GroupoidAction.act (φ z).val.1 (φ z).val.2 (φ z).property) =ᶠ[nhds x] id :=
     Filter.Eventually.of_forall GroupoidAction.act_unit
   refine ⟨mfderiv K 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ) φ x w, ?_,
-    (mfderiv_comp_apply x hpr₁ hφ w).symm.trans
-      (mfderiv_comp_apply x ((hunit _).mdifferentiableAt (by simp))
-        ((hμ x).mdifferentiableAt (by simp)) w), ?_⟩
-  · rw [← mfderiv_comp_apply x hact hφ, hid.mfderiv_eq, mfderiv_id]
-    rfl
-  · rw [← mfderiv_comp_apply x hpr₂ hφ]
-    exact DFunLike.congr_fun (mfderiv_id (I := K) (x := x)) w
+    hpr₁.trans (mfderiv_comp_apply x ((hunit _).mdifferentiableAt (by simp))
+      ((hμ x).mdifferentiableAt (by simp)) w),
+    hpr₂.trans (DFunLike.congr_fun (mfderiv_id (I := K) (x := x)) w)⟩
+  rw [hact, hid.mfderiv_eq, mfderiv_id]
+  -- `tangentSpaceCast` between the equal base points `x` and `1_{μ x} · x` is the identity of the
+  -- model fibre, so it agrees with `id` definitionally.
+  rfl
 
 namespace IsMultiplicativeAction
 

@@ -356,6 +356,7 @@ theorem infinitesimalAction_apply (x : X)
 action of `a` at `x` to the image `dt(a)` of `a` under the anchor of the Lie algebroid, the
 differential of the target map on the source fibre: `dp(a_X(x)) = dt(a)`. This is the
 differential of `p(g · x) = t(g)`. -/
+@[simp]
 theorem mfderiv_infinitesimalAction (x : X)
     (v : letI := IsLieGroupoid.sourceFiberChartedSpace I J (p x)
       TangentSpace 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
