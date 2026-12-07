@@ -92,15 +92,16 @@ discriminants both differ from the class of `-1`, and the square class group has
 theorem eq_of_anisotropic_of_rank_eq_two_of_finite {x y : RegularFormClass K}
     (hx : x.Anisotropic) (hy : y.Anisotropic) (hxr : x.rank = 2) (hyr : y.rank = 2) : x = y := by
   refine eq_iff_rank_eq_and_discr_eq_of_finite.mpr ⟨hxr.trans hyr.symm, ?_⟩
-  obtain ⟨u, hu⟩ : ∃ u : Kˣ, discr x = squareClass u := ⟨_, (squareClass_toMul_out _).symm⟩
-  obtain ⟨v, hv⟩ : ∃ v : Kˣ, discr y = squareClass v := ⟨_, (squareClass_toMul_out _).symm⟩
-  -- Both discriminants differ from `[-1]`, so `-u` and `-v` are nonsquares.
-  have hnu : ¬IsSquare ((u : K) * (-1 : Kˣ)) := by
-    rw [← Units.val_mul, Units.isSquare_coe_iff, ← squareClass_eq_iff_isSquare_mul, ← hu]
-    exact fun h ↦ (not_anisotropic_iff_discr_eq_neg_one_of_rank_eq_two hxr).mpr h hx
-  have hnv : ¬IsSquare ((v : K) * (-1 : Kˣ)) := by
-    rw [← Units.val_mul, Units.isSquare_coe_iff, ← squareClass_eq_iff_isSquare_mul, ← hv]
-    exact fun h ↦ (not_anisotropic_iff_discr_eq_neg_one_of_rank_eq_two hyr).mpr h hy
+  -- An anisotropic class of rank two has discriminant `[u]` with `-u` a nonsquare, since its
+  -- discriminant differs from `[-1]`.
+  have key (z : RegularFormClass K) (hz : z.Anisotropic) (hzr : z.rank = 2) :
+      ∃ u : Kˣ, discr z = squareClass u ∧ ¬IsSquare ((u : K) * (-1 : Kˣ)) := by
+    refine ⟨_, (squareClass_toMul_out _).symm, ?_⟩
+    rw [← Units.val_mul, Units.isSquare_coe_iff, ← squareClass_eq_iff_isSquare_mul,
+      squareClass_toMul_out]
+    exact fun h ↦ (not_anisotropic_iff_discr_eq_neg_one_of_rank_eq_two hzr).mpr h hz
+  obtain ⟨u, hu, hnu⟩ := key x hx hxr
+  obtain ⟨v, hv, hnv⟩ := key y hy hyr
   have huv := FiniteField.isSquare_mul_of_not_isSquare hnu hnv
   rw [hu, hv, squareClass_eq_iff_isSquare_mul, ← Units.isSquare_coe_iff]
   convert huv using 1
