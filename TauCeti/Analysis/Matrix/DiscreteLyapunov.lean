@@ -33,7 +33,9 @@ Conversely, let `R` be a topological star ring with continuous star and with a p
 that is compatible with addition and closed in the topology. If the powers of `G` tend to zero
 and `A - Gᴴ * A * G` is positive definite, then `A` is positive definite. No separate Hermitian or
 positive semidefinite hypothesis on `A` is needed: the skew part `Aᴴ - A` is a fixed point of
-`S ↦ Gᴴ * S * G`, so it is zero (`IsTopologicallyNilpotent.eq_zero_of_star_mul_mul_eq`), and the
+`S ↦ Gᴴ * S * G`, so it is zero (`IsTopologicallyNilpotent.eq_zero_of_star_mul_mul_eq`); this
+step needs no order and gives
+`IsTopologicallyNilpotent.isHermitian_of_isHermitian_sub_conjTranspose_mul_mul`. The
 form `x ↦ star x ⬝ᵥ A *ᵥ x` decreases along each orbit to its value `0` at the limit. This converse
 of Stein's theorem is the step that proves the Householder–John theorem in the direction from
 convergence to positive definiteness.
@@ -42,6 +44,9 @@ convergence to positive definiteness.
 
 * `Matrix.isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul`: if `A` is positive
   semidefinite and `A - Gᴴ * A * G` is positive definite, then `G ^ k → 0`.
+* `IsTopologicallyNilpotent.isHermitian_of_isHermitian_sub_conjTranspose_mul_mul`: over a
+  Hausdorff topological star ring with continuous star, if `G ^ k → 0` and `A - Gᴴ * A * G` is
+  Hermitian, then `A` is Hermitian.
 * `IsTopologicallyNilpotent.posDef_of_posDef_sub_conjTranspose_mul_mul`: conversely, over a
   topological star ring with continuous star and a partial order that is compatible with
   addition and closed in the topology, if `G ^ k → 0` and `A - Gᴴ * A * G` is positive definite,
@@ -86,6 +91,21 @@ theorem isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul [DecidableE
     linarith [hA.re_dotProduct_nonneg (G ^ n *ᵥ v)]
   exact hG.tendsto_re_dotProduct_mulVec_nhds_zero_iff.1 hsum.tendsto_atTop_zero
 
+/-- If the powers of `G` tend to zero and `A - Gᴴ * A * G` is Hermitian, then `A` is Hermitian:
+the skew part `Aᴴ - A` is a fixed point of `S ↦ Gᴴ * S * G`, so it is zero. -/
+theorem _root_.IsTopologicallyNilpotent.isHermitian_of_isHermitian_sub_conjTranspose_mul_mul
+    {R : Type*} [Ring R] [StarRing R] [TopologicalSpace R] [IsTopologicalSemiring R]
+    [ContinuousStar R] [T2Space R] [DecidableEq ι] {A G : Matrix ι ι R}
+    (hG : IsTopologicallyNilpotent G) (hP : (A - Gᴴ * A * G).IsHermitian) : A.IsHermitian := by
+  rw [IsHermitian]
+  refine sub_eq_zero.1 (hG.eq_zero_of_star_mul_mul_eq ?_)
+  rw [star_eq_conjTranspose]
+  have h := hP.eq
+  simp only [conjTranspose_sub, conjTranspose_mul, conjTranspose_conjTranspose,
+    Matrix.mul_assoc] at h
+  simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc]
+  linear_combination (norm := abel) -h
+
 /-- The converse of `Matrix.isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul`, over a
 topological star ring with continuous star and a partial order that is compatible with addition
 and closed in the topology: if the powers of `G` tend to zero and `A - Gᴴ * A * G` is positive
@@ -96,16 +116,8 @@ theorem _root_.IsTopologicallyNilpotent.posDef_of_posDef_sub_conjTranspose_mul_m
     [IsTopologicalSemiring R] [ContinuousStar R] [OrderClosedTopology R] [DecidableEq ι]
     {A G : Matrix ι ι R} (hG : IsTopologicallyNilpotent G) (hP : (A - Gᴴ * A * G).PosDef) :
     A.PosDef := by
-  -- The skew part `Aᴴ - A` satisfies `Gᴴ * (Aᴴ - A) * G = Aᴴ - A`, so it is zero.
-  have hA : A.IsHermitian := by
-    rw [IsHermitian]
-    refine sub_eq_zero.1 (hG.eq_zero_of_star_mul_mul_eq ?_)
-    rw [star_eq_conjTranspose]
-    have h := hP.isHermitian.eq
-    simp only [conjTranspose_sub, conjTranspose_mul, conjTranspose_conjTranspose,
-      Matrix.mul_assoc] at h
-    simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc]
-    linear_combination (norm := abel) -h
+  have hA : A.IsHermitian :=
+    hG.isHermitian_of_isHermitian_sub_conjTranspose_mul_mul hP.isHermitian
   set q : (ι → R) → R := fun x ↦ star x ⬝ᵥ A *ᵥ x
   -- The form of `A - Gᴴ * A * G` is the decrement of `q` under `G`.
   have hstep (x : ι → R) : star x ⬝ᵥ (A - Gᴴ * A * G) *ᵥ x = q x - q (G *ᵥ x) := by

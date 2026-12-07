@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Normed.Field.Basic
 public import TauCeti.Analysis.Matrix.JacobiSOR
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Analysis.Matrix.DiscreteLyapunov
-import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # The theorem of Ostrowski and Reich
@@ -95,10 +95,11 @@ theorem sub_conjTranspose_sorMatrix_mul_mul_sorMatrix {A : Matrix ι ι R} (hA :
   have hE := hA.isSelfAdjoint.sub_star_one_sub_smul_mul_mul_one_sub_smul hNB hω
   -- `star X` is `Xᴴ` for a matrix `X`, by `Matrix.star_eq_conjTranspose`.
   simp only [star_eq_conjTranspose] at hE
-  rw [hE, hND,
-    congrArg (fun X : Matrix ι ι R ↦ (ω * ω) • X) hA', ← Matrix.smul_mul, ← Matrix.mul_smul]
-  congr 2
-  module
+  -- The middle factor is `(ω * (2 - ω)) • D`, by `A = D + (L + U)`.
+  have hmid : ω • (N + Nᴴ) - (ω * ω) • A = (ω * (2 - ω)) • diagonal A.diag := by
+    rw [hND, congrArg (fun X : Matrix ι ι R ↦ (ω * ω) • X) hA']
+    module
+  rw [hE, congrArg (fun X : Matrix ι ι R ↦ Bᴴ * X * B) hmid, Matrix.mul_smul, Matrix.smul_mul]
 
 end StarRing
 

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Topology.Instances.Matrix
+import Mathlib.Tactic.Abel
+import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Analysis.Matrix.DiscreteLyapunov
 import TauCeti.Analysis.Matrix.SpectralPower
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
@@ -25,7 +27,8 @@ With `Q = M⁻¹ * A`, so that `G = 1 - Q`, the splitting satisfies the energy i
 
   `A - Gᴴ * A * G = Qᴴ * (Mᴴ + N) * Q`
 
-for Hermitian `A` (`Matrix.sub_conjTranspose_inv_mul_mul_mul_inv_mul`), and `A` is Hermitian
+for Hermitian `A` (`Matrix.sub_conjTranspose_inv_mul_mul_mul_inv_mul`, the case `ω = 1` of
+`IsSelfAdjoint.sub_star_one_sub_smul_mul_mul_one_sub_smul`), and `A` is Hermitian
 since `Mᴴ + N` is. If `A` is positive definite, then `Q` is invertible, so `A - Gᴴ * A * G` is
 positive definite, and the powers of `G` tend to zero by
 `Matrix.isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul`. Conversely, if the powers
@@ -38,6 +41,9 @@ The Jacobi criterion for positive definite matrices, a consequence of this theor
 
 ## Main results
 
+* `Matrix.sub_conjTranspose_inv_mul_mul_mul_inv_mul`: the energy identity
+  `A - Gᴴ * A * G = Qᴴ * (Mᴴ + N) * Q` of a splitting of a Hermitian matrix, over a commutative
+  star ring.
 * `Matrix.isTopologicallyNilpotent_inv_mul_iff_posDef`: the Householder–John theorem with its
   converse, for the powers of `M⁻¹ * N`.
 * `Matrix.spectralRadius_inv_mul_lt_one_iff_posDef`: the same for complex matrices, through the
@@ -56,6 +62,29 @@ open scoped ComplexOrder
 namespace Matrix
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+section CommRing
+
+variable {R : Type*} [CommRing R] [StarRing R]
+
+/-- The energy identity of a splitting `A = M - N` of a Hermitian matrix with `M` invertible:
+with `G = M⁻¹ * N` and `Q = M⁻¹ * A`,
+`A - Gᴴ * A * G = Qᴴ * (Mᴴ + N) * Q`. -/
+theorem sub_conjTranspose_inv_mul_mul_mul_inv_mul {A M N : Matrix ι ι R}
+    (hAMN : A = M - N) (hM : IsUnit M) (hA : A.IsHermitian) :
+    A - (M⁻¹ * N)ᴴ * A * (M⁻¹ * N) = (M⁻¹ * A)ᴴ * (Mᴴ + N) * (M⁻¹ * A) := by
+  have hMQ : M * (M⁻¹ * A) = A :=
+    mul_nonsing_inv_cancel_left _ _ ((isUnit_iff_isUnit_det M).1 hM)
+  have hG : M⁻¹ * N = 1 - M⁻¹ * A := by rw [inv_mul_eq_one_sub_inv_mul hAMN hM, sub_sub_cancel]
+  have hMN : Mᴴ + N = M + Mᴴ - A := by
+    rw [hAMN]
+    abel
+  rw [hG, hMN]
+  -- `star X` is `Xᴴ` for a matrix `X`, by `Matrix.star_eq_conjTranspose`.
+  simpa only [one_smul, one_mul, star_eq_conjTranspose] using
+    hA.isSelfAdjoint.sub_star_one_sub_smul_mul_mul_one_sub_smul hMQ (IsSelfAdjoint.one R)
+
+end CommRing
 
 section RCLike
 

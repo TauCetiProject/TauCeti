@@ -61,6 +61,8 @@ weights `d` by `d ∘ e`.
   `Matrix.IsHermitian.conjTranspose_mul_mul_eq_one_of_eq_one`, and
   `Matrix.IsHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero`: conjugate transpose swaps the outer
   factors of a hermitian pairing `Xᴴ * A * Y`.
+* `Matrix.IsHermitian.diagonal_diag`: over a star additive monoid, the diagonal part
+  `diagonal A.diag` of a hermitian matrix `A` is hermitian.
 -/
 
 public section
@@ -253,5 +255,13 @@ theorem IsHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero {n m₁ m₂ R : Ty
     [Semiring R] [StarRing R] {A : Matrix n n R} (hA : A.IsHermitian) {X : Matrix n m₁ R}
     {Y : Matrix n m₂ R} (h : Xᴴ * A * Y = 0) : Yᴴ * A * X = 0 := by
   rw [← conjTranspose_zero, ← h, hA.conjTranspose_mul_mul]
+
+/-- The diagonal part `diagonal A.diag` of a hermitian matrix `A` is hermitian. -/
+@[simp]
+theorem IsHermitian.diagonal_diag {n α : Type*} [DecidableEq n] [AddMonoid α] [StarAddMonoid α]
+    {A : Matrix n n α} (hA : A.IsHermitian) : (diagonal A.diag).IsHermitian :=
+  isHermitian_diagonal_iff.2 fun i ↦ by
+    rw [isSelfAdjoint_iff, diag_apply]
+    exact hA.apply i i
 
 end Matrix
