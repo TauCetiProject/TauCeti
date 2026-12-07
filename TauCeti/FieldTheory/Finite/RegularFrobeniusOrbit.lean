@@ -51,7 +51,8 @@ with `P.coeff 0 ≠ 0`, and an element `a : M` lies in the orbit attached to `P`
 * `TauCeti.isFrobeniusRegular_iff_card_frobeniusOrbit`,
   `TauCeti.IsFrobeniusRegular.of_mem_frobeniusOrbit`: cardinality characterization and orbit
   invariance of regularity.
-* `TauCeti.IsFrobeniusRegular.map_iff`, `TauCeti.IsFrobeniusRegular.of_irreducible_map`,
+* `TauCeti.IsFrobeniusRegular.map_iff_natDegree_minpoly`,
+  `TauCeti.IsFrobeniusRegular.map_of_aeval_eq_zero`,
   `TauCeti.IsFrobeniusRegular.natDegree_minpoly`: regularity along injective homomorphisms
   `Lˣ →* M` and minimal-polynomial degree along isomorphisms `M ≃* Lˣ`.
 * `TauCeti.regularFrobeniusOrbitEquiv_apply_of_aeval_eq_zero`,
@@ -162,7 +163,7 @@ theorem IsFrobeniusRegular.of_mem_frobeniusOrbit {M : Type*} [Monoid M] {a b : M
 
 /-- For an injective monoid homomorphism `f : Lˣ →* M`, `f u` is Frobenius-regular for `L / k` if
 and only if `u : Lˣ` has degree `Module.finrank k L` over `k`. -/
-theorem IsFrobeniusRegular.map_iff {M : Type*} [Monoid M] {f : Lˣ →* M}
+theorem IsFrobeniusRegular.map_iff_natDegree_minpoly {M : Type*} [Monoid M] {f : Lˣ →* M}
     (hf : Function.Injective f) (u : Lˣ) :
     IsFrobeniusRegular k L (f u) ↔ (minpoly k (u : L)).natDegree = Module.finrank k L := by
   have := Fintype.ofFinite k
@@ -186,7 +187,7 @@ theorem IsFrobeniusRegular.map_iff {M : Type*} [Monoid M] {f : Lˣ →* M}
 /-- For an injective monoid homomorphism `f : Lˣ →* M`, an irreducible polynomial `P ∈ k[X]` of
 degree `Module.finrank k L`, and a unit root `u : Lˣ` of `P`, `f u` is Frobenius-regular for
 `L / k`. -/
-theorem IsFrobeniusRegular.of_irreducible_map {M : Type*} [Monoid M] {f : Lˣ →* M}
+theorem IsFrobeniusRegular.map_of_aeval_eq_zero {M : Type*} [Monoid M] {f : Lˣ →* M}
     (hf : Function.Injective f) {P : k[X]} (hirr : Irreducible P)
     (hdeg : P.natDegree = Module.finrank k L) {u : Lˣ} (hu : aeval (u : L) P = 0) :
     IsFrobeniusRegular k L (f u) := by
@@ -198,8 +199,8 @@ polynomial of `e a : L` over `k` has degree `Module.finrank k L`. -/
 theorem IsFrobeniusRegular.natDegree_minpoly {M : Type*} [Monoid M] (e : M ≃* Lˣ) {a : M}
     (hreg : IsFrobeniusRegular k L a) :
     (minpoly k (e a : L)).natDegree = Module.finrank k L :=
-  (IsFrobeniusRegular.map_iff k L (f := e.symm.toMonoidHom) e.symm.injective (e a)).mp
-    (by simpa using hreg)
+  (IsFrobeniusRegular.map_iff_natDegree_minpoly k L (f := e.symm.toMonoidHom) e.symm.injective
+    (e a)).mp (by simpa using hreg)
 
 private noncomputable def regularFrobeniusOrbitOfPoly {M : Type*} [Monoid M] (e : M ≃* Lˣ)
     (P : RegularFrobeniusPoly k L) :
@@ -208,7 +209,7 @@ private noncomputable def regularFrobeniusOrbitOfPoly {M : Type*} [Monoid M] (e 
   ⟨frobeniusOrbit (Nat.card k) (Module.finrank k L) (e.symm (chosenUnitRoot k L P)),
     ⟨e.symm (chosenUnitRoot k L P), by
       simpa [MulEquiv.coe_toMonoidHom] using
-        IsFrobeniusRegular.of_irreducible_map k L (f := e.symm.toMonoidHom) e.symm.injective
+        IsFrobeniusRegular.map_of_aeval_eq_zero k L (f := e.symm.toMonoidHom) e.symm.injective
           P.irreducible P.natDegree_eq (aeval_chosenUnitRoot k L P), rfl⟩⟩
 
 private theorem regularFrobeniusOrbitOfPoly_eq_of_aeval_eq_zero {M : Type*} [Monoid M]

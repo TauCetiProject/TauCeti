@@ -64,7 +64,7 @@ theorem isFrobeniusRegular_thetaCharHom_iff
     (hT : ∀ x : Lˣ, T (algebraMap L K x) = 1 → x = 1) (u : Lˣ) :
     TauCeti.IsFrobeniusRegular k L (T.thetaCharHom u) ↔
       (minpoly k (u : L)).natDegree = Module.finrank k L :=
-  TauCeti.IsFrobeniusRegular.map_iff k L (T.thetaCharHom_injective hT) u
+  TauCeti.IsFrobeniusRegular.map_iff_natDegree_minpoly k L (T.thetaCharHom_injective hT) u
 
 /-- For an irreducible polynomial `P ∈ k[X]` of degree `Module.finrank k L` and a root `u : Lˣ` of
 `P`, the character `T.thetaCharHom u` is Frobenius-regular for `L / k`. -/
@@ -73,7 +73,7 @@ theorem isFrobeniusRegular_thetaCharHom_of_irreducible
     (hirr : Irreducible P) (hdeg : P.natDegree = Module.finrank k L) {u : Lˣ}
     (hu : aeval (u : L) P = 0) :
     TauCeti.IsFrobeniusRegular k L (T.thetaCharHom u) :=
-  TauCeti.IsFrobeniusRegular.of_irreducible_map k L (T.thetaCharHom_injective hT) hirr hdeg hu
+  TauCeti.IsFrobeniusRegular.map_of_aeval_eq_zero k L (T.thetaCharHom_injective hT) hirr hdeg hu
 
 /-- The bijection between monic irreducible polynomials `P ∈ k[X]` of degree `Module.finrank k L`
 with `P.coeff 0 ≠ 0` and Frobenius orbits of regular multiplicative characters of `L` over `k`,
