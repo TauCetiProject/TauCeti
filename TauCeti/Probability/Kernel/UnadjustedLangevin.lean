@@ -21,7 +21,9 @@ For a drift field `g : E → E` on a finite-dimensional real inner product space
 
 `x' = x - h • g x + √(2 h) • ξ`,
 
-with `ξ` a standard Gaussian vector independent of `x`. Its Markov kernel is `TauCeti.ulaKernel`.
+with `ξ` a standard Gaussian vector independent of `x`. For a measurable drift `g`, its Markov
+kernel is `TauCeti.ulaKernel`; for a non-measurable `g` and `h ≠ 0` the definition is the zero
+kernel, as is any `Kernel.map` along a non-measurable map.
 When `g` is the gradient of a potential `U`, this is the Euler–Maruyama discretization of the
 Langevin diffusion `dX = -∇U(X) dt + √2 dB`, and it is used to sample approximately from the
 measure with density `exp (-U)`; nothing here assumes that `g` is a gradient unless a statement
@@ -80,7 +82,9 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {g : E → E} {h : ℝ}
 
 /-- The kernel of one step of the **unadjusted Langevin algorithm** with drift `g` and step `h`:
-from `x` it moves to `x - h • g x + √(2 h) • ξ`, with `ξ` drawn from the standard Gaussian law. -/
+for a measurable `g`, from `x` it moves to `x - h • g x + √(2 h) • ξ`, with `ξ` drawn from the
+standard Gaussian law (`TauCeti.ulaKernel_apply`), and it is a Markov kernel
+(`TauCeti.isMarkovKernel_ulaKernel`). For a non-measurable `g` and `h ≠ 0` it is the zero kernel. -/
 def ulaKernel (g : E → E) (h : ℝ) : Kernel E E :=
   (Kernel.id ×ₖ Kernel.const E (stdGaussian E)).map
     fun z ↦ z.1 - h • g z.1 + √(2 * h) • z.2
