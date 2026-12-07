@@ -1337,8 +1337,10 @@ theorem exists_norm_fderiv_gaugeTransform_sub_mulField_le_mul_exp (m₁ m₂ : �
   refine ⟨2 * KC + KS / 2, max δS δC, fun x y₁ y₂ D₁ D₂ h u hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim
     hframe₁ hframe₂ hD₁ hD₂ hB₁ hB₂ hh hh₀ hα hu δ hδ₀δ hδ z ↦ ?_⟩
   have hC := hKC x y₁ y₂ D₁ D₂ h u hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂
-    (norm_fderiv_sq_norm_sectionValue_le hy₁ hy₁sol hframe₁ hB₁)
-    (norm_fderiv_sq_norm_sectionValue_le hy₂ hy₂sol hframe₂ hB₂) hh hh₀ hα hu δ
+    (norm_fderiv_sq_norm_sectionValue_le (hy₁.of_le (by simp)) hy₁sol
+      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₁) hB₁)
+    (norm_fderiv_sq_norm_sectionValue_le (hy₂.of_le (by simp)) hy₂sol
+      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₂) hB₂) hh hh₀ hα hu δ
     (le_of_max_le_right hδ₀δ) hδ z
   have hS := hKS x y₁ y₂ D₁ D₂ h u hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂
     hB₁ hB₂ (hh.of_le (by norm_num)) hh₀ hα hu δ (le_of_max_le_left hδ₀δ) hδ z

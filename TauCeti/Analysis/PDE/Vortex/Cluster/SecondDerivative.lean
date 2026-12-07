@@ -228,7 +228,6 @@ private theorem exists_forall_norm_iteratedFDeriv_norm_sub_one_le_mul_exp (m₁ 
   have hf : ContDiff ℝ 5 f := (hh.norm_sq ℝ).log fun w ↦ pow_ne_zero 2 (norm_ne_zero_iff.2 (hh₀ w))
   have hD := hK x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂ hB₁ hB₂
     hh hh₀ hα δ hδ₀δ hδ z
-  have hpos : 0 < ‖h z‖ := norm_pos_iff.2 (hh₀ z)
   -- `f z = log |h z|² ≤ 0`, since `|h| ≤ 1`.
   have hf₀ : f z ≤ 0 := Real.log_nonpos (by positivity) (pow_le_one₀ (norm_nonneg _)
     (norm_le_one_of_sectionValue_eq_mul hx (hy₁.of_le (by simp)) (hy₂.of_le (by simp)) hxsol
@@ -308,8 +307,11 @@ theorem exists_norm_iteratedFDeriv_two_sectionValue_gaugeTransform_sub_mulField_
   refine ⟨4 * (K * (4 * (B' * B'))), δ₀, fun x y₁ y₂ D₁ D₂ h u hx hy₁ hy₂ hxsol hy₁sol hy₂sol
     hxlim hframe₁ hframe₂ hD₁ hD₂ hB₁ hB₂ hB₁' hB₂' hh hh₀ hα hu δ hδ₀δ hδ z ↦ ?_⟩
   have hr := fun j hj ↦ (hK x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂
-    hD₁ hD₂ (norm_fderiv_sq_norm_sectionValue_le hy₁ hy₁sol hframe₁ hB₁)
-    (norm_fderiv_sq_norm_sectionValue_le hy₂ hy₂sol hframe₂ hB₂) hh hh₀ hα δ hδ₀δ hδ z j hj).2
+    hD₁ hD₂ (norm_fderiv_sq_norm_sectionValue_le (hy₁.of_le (by simp)) hy₁sol
+      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₁) hB₁)
+    (norm_fderiv_sq_norm_sectionValue_le (hy₂.of_le (by simp)) hy₂sol
+      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₂) hB₂) hh hh₀ hα δ hδ₀δ hδ z j
+      hj).2
   -- The section difference is `(|h| - 1) α_{y₁} α_{y₂}`.
   set r : ℂ → ℝ := fun w ↦ ‖h w‖ - 1
   set P : ℂ → ℂ := fun w ↦ sectionValue y₁ w * sectionValue y₂ w
@@ -433,26 +435,24 @@ private theorem exists_norm_iteratedFDeriv_two_laplacian_log_norm_sq_le_mul_exp 
     (hy₂.of_le (by simp)) hxsol hy₁sol hy₂sol (hh.of_le (by norm_num)) hh₀ hα
     (dense_setOf_sectionValue_mul_ne_zero hD₁ hD₂)]
   -- The global bounds on the derivatives of the defects, and the overlaps they give.
-  have ht {y : ℂ → EuclideanSpace ℝ (Fin 4)} {m : ℕ} (hy : ContDiff ℝ ∞ y)
-      (hysol : ∀ z, equation y z = 0)
-      (hframe : Tendsto (fun z ↦ sectionValue y z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
-      (hB₁ : ∀ z, ‖fderiv ℝ (sectionValue y) z‖ ≤ B)
-      (hB₂ : ∀ z, ‖iteratedFDeriv ℝ 2 (sectionValue y) z‖ ≤ B) {i : ℕ} (hi : i ≤ 2) (w : ℂ) :
-      ‖iteratedFDeriv ℝ i (fun w ↦ 1 - ‖sectionValue y w‖ ^ 2) w‖ ≤ Bs :=
-    norm_iteratedFDeriv_one_sub_sq_norm_sectionValue_le hy hysol hframe hB₁ hB₂ hi w
   have h₀ := (hK₀ y₁ y₂ D₁ D₂ hy₁ hy₂ hy₁sol hy₂sol hframe₁ hframe₂ hD₁ hD₂
-    (ht hy₁ hy₁sol hframe₁ hB₁ hB₁' (by norm_num)) (ht hy₂ hy₂sol hframe₂ hB₂ hB₂' le_rfl) δ hδ
+    (norm_iteratedFDeriv_one_sub_sq_norm_sectionValue_le hy₁ hy₁sol hframe₁ hB₁ hB₁' (by norm_num))
+    (norm_iteratedFDeriv_one_sub_sq_norm_sectionValue_le hy₂ hy₂sol hframe₂ hB₂ hB₂' le_rfl) δ hδ
     z).trans (mul_le_mul_of_nonneg_right (le_max_left K₀ 0) hε)
   have h₁ := (hK₁ y₁ y₂ D₁ D₂ hy₁ hy₂ hy₁sol hy₂sol hframe₁ hframe₂ hD₁ hD₂
-    (ht hy₁ hy₁sol hframe₁ hB₁ hB₁' (by norm_num)) (ht hy₂ hy₂sol hframe₂ hB₂ hB₂' (by norm_num))
+    (norm_iteratedFDeriv_one_sub_sq_norm_sectionValue_le hy₁ hy₁sol hframe₁ hB₁ hB₁' (by norm_num))
+    (norm_iteratedFDeriv_one_sub_sq_norm_sectionValue_le hy₂ hy₂sol hframe₂ hB₂ hB₂' (by norm_num))
     δ hδ z).trans (mul_le_mul_of_nonneg_right (le_max_left K₁ 0) hε)
   have h₂ := (hK₂ y₁ y₂ D₁ D₂ hy₁ hy₂ hy₁sol hy₂sol hframe₁ hframe₂ hD₁ hD₂
-    (ht hy₁ hy₁sol hframe₁ hB₁ hB₁' le_rfl) (ht hy₂ hy₂sol hframe₂ hB₂ hB₂' (by norm_num)) δ hδ
-    z).trans (mul_le_mul_of_nonneg_right (le_max_left K₂ 0) hε)
+    (norm_iteratedFDeriv_one_sub_sq_norm_sectionValue_le hy₁ hy₁sol hframe₁ hB₁ hB₁' le_rfl)
+    (norm_iteratedFDeriv_one_sub_sq_norm_sectionValue_le hy₂ hy₂sol hframe₂ hB₂ hB₂' (by norm_num))
+    δ hδ z).trans (mul_le_mul_of_nonneg_right (le_max_left K₂ 0) hε)
   -- The pointwise Leibniz bound, with `|h|² - 1` and its derivatives at most `Kg ε`.
   have hg := hKg x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂
-    (norm_fderiv_sq_norm_sectionValue_le hy₁ hy₁sol hframe₁ hB₁)
-    (norm_fderiv_sq_norm_sectionValue_le hy₂ hy₂sol hframe₂ hB₂) hh hh₀ hα δ hδ₀δ hδ z
+    (norm_fderiv_sq_norm_sectionValue_le (hy₁.of_le (by simp)) hy₁sol
+      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₁) hB₁)
+    (norm_fderiv_sq_norm_sectionValue_le (hy₂.of_le (by simp)) hy₂sol
+      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₂) hB₂) hh hh₀ hα δ hδ₀δ hδ z
   have hKg₀ : 0 ≤ Kg * ε := (norm_nonneg _).trans (hg 0 (by norm_num)).1
   refine (norm_iteratedFDeriv_two_mul_mul_sub_sub_add_one_div_four_le (Cg := Kg * ε) (Cs := Bs)
     ((hh.norm_sq ℝ).of_le (by norm_num)) ((contDiff_two_sectionValue hy₁).norm_sq ℝ)
@@ -512,8 +512,10 @@ theorem exists_norm_iteratedFDeriv_three_log_norm_sq_le_mul_exp (m₁ m₂ : ℕ
         norm_iteratedFDeriv_succ_le_of_norm_iteratedFDeriv_laplacian_le
           (fun y _ ↦ hw.contDiffAt.of_le (by norm_num)) one_pos
           (fun y _ ↦ (hK₂ x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁
-            hD₂ (norm_fderiv_sq_norm_sectionValue_le hy₁ hy₁sol hframe₁ hB₁)
-            (norm_fderiv_sq_norm_sectionValue_le hy₂ hy₂sol hframe₂ hB₂) hh₅ hh₀ hα δ
+            hD₂ (norm_fderiv_sq_norm_sectionValue_le (hy₁.of_le (by simp)) hy₁sol
+              (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₁) hB₁)
+            (norm_fderiv_sq_norm_sectionValue_le (hy₂.of_le (by simp)) hy₂sol
+              (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₂) hB₂) hh₅ hh₀ hα δ
             (le_of_max_le_left hδ₀δ) hδ y).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hε))
           (fun y _ ↦ (hKL x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁
             hD₂ hB₁ hB₂ hB₁' hB₂' hh₅ hh₀ hα δ (le_of_max_le_right hδ₀δ) hδ y).trans
