@@ -203,11 +203,9 @@ theorem isTorsionFree_quotient_span_singleton_mul {P B : Type*} [CommRing P] [Co
   intro x y hxy
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
   obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-  simp only at hxy
-  rw [Algebra.smul_def, Algebra.smul_def, IsScalarTower.algebraMap_apply P B,
-    Ideal.Quotient.algebraMap_eq, ← map_mul, ← map_mul, Ideal.Quotient.eq,
-    Ideal.mem_span_singleton, ← mul_sub] at hxy
   rw [Ideal.Quotient.eq, Ideal.mem_span_singleton]
-  exact key _ hxy
+  refine key _ ?_
+  simpa [Algebra.smul_def, ← Ideal.Quotient.mk_algebraMap, ← map_mul, Ideal.Quotient.eq,
+    Ideal.mem_span_singleton, mul_sub] using hxy
 
 end TauCeti

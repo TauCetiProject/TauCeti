@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.MvPowerSeries.Inverse
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
-public import Mathlib.RingTheory.Nilpotent.Lemmas
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
@@ -40,8 +39,10 @@ Over a regular local ring, let `u₁` and `u₂` be units for which the crossing
 instance units of different residues. Their product cuts out a hypersurface with two components:
 its ideal is radical and its minimal primes are the two crossing ideals. The quotient by the
 product is torsion-free over `O` even without the assumption on the ideals, hence flat when `O` is
-a discrete valuation ring. For instance `(x * y + p) * (x * y + κ * p)`, with `κ - 1` a unit, is
-such a product. Up to four further power series variables, this hypersurface is the middle
+a discrete valuation ring. For instance, if `p = ϖ ^ d * v` and `v`, `κ` and `κ - 1` are units
+of `O`, then `(x * y + p) * (x * y + κ * p)` is such a product, with `u₁ = C v` and
+`u₂ = C (κ * v)`: these are units whose residues differ by the residue of the unit
+`(κ - 1) * v`. Up to four further power series variables, this hypersurface is the middle
 polynomial chart of the tame deformation rings of small Hodge type in BHHMS23, §4.2.
 
 ## Implementation notes
@@ -62,12 +63,15 @@ are divisible by `X i`, while their product is `X i * X j`, which is not divisib
   when the second crossing element divides the difference of the two coefficients `u₁ - u₂`.
 * `MvPowerSeries.span_X_mul_X_add_C_pow_mul_ne_span_of_residue_ne`: crossing elements whose
   coefficients have different residues generate different ideals.
-* `MvPowerSeries.isRadical_span_X_mul_X_add_C_pow_mul_mul_X_mul_X_add_C_pow_mul`,
-  `MvPowerSeries.minimalPrimes_span_X_mul_X_add_C_pow_mul_mul_X_mul_X_add_C_pow_mul` and
-  `MvPowerSeries.isTorsionFree_quotient_span_X_mul_X_add_C_pow_mul_mul_X_mul_X_add_C_pow_mul`:
-  over a regular local ring, if two crossing elements generate different ideals, then their
-  product generates a radical ideal whose minimal primes are the two crossing ideals; the quotient
-  by the product is torsion-free in any case.
+* `MvPowerSeries.isRadical_span_X_mul_X_add_C_pow_mul_mul_X_mul_X_add_C_pow_mul` and
+  `MvPowerSeries.minimalPrimes_span_X_mul_X_add_C_pow_mul_mul_X_mul_X_add_C_pow_mul`: when
+  `MvPowerSeries σ O` is factorial, for instance over a regular local ring in finitely many
+  variables, if two crossing elements generate different ideals, then their product generates a
+  radical ideal whose minimal primes are the two crossing ideals.
+* `MvPowerSeries.not_X_mul_X_add_C_pow_mul_dvd_C`: over a regular local ring, a crossing element
+  divides no nonzero constant.
+* `MvPowerSeries.isTorsionFree_quotient_span_X_mul_X_add_C_pow_mul_mul_X_mul_X_add_C_pow_mul`:
+  over a regular local ring, the quotient by a product of two crossing elements is torsion-free.
 
 ## References
 
@@ -223,7 +227,40 @@ theorem span_X_mul_X_add_C_pow_mul_ne_span_of_residue_ne [IsDomain O] [IsLocalRi
   exact Ideal.mul_mem_right _ _
     ((mem_maximalIdeal _).2 (not_isUnit_X_mul_X_add_C_pow_mul hϖ.not_isUnit i j hd u₂))
 
-/-! ### Products of two crossing elements over a regular local ring
+/-! ### Products of two crossing elements -/
+
+/-- **The crossing hypersurface is reduced.** Let `O` be a domain whose power series ring
+`MvPowerSeries σ O` is factorial, for instance a regular local ring in finitely many variables, and
+let `ϖ` be a prime of `O`. Let `i ≠ j`, `d > 0` and let `u₁`, `u₂` be units such that the crossing
+elements `X i * X j + C (ϖ ^ d) * u₁` and `X i * X j + C (ϖ ^ d) * u₂` generate different ideals
+(for instance, when `u₁` and `u₂` have different residues). Then the ideal of their product is
+radical. -/
+theorem isRadical_span_X_mul_X_add_C_pow_mul_mul_X_mul_X_add_C_pow_mul [IsDomain O]
+    [UniqueFactorizationMonoid (MvPowerSeries σ O)] {ϖ : O} (hϖ : Prime ϖ) {i j : σ}
+    (hij : i ≠ j) {d : ℕ} (hd : 0 < d) {u₁ u₂ : MvPowerSeries σ O} (hu₁ : IsUnit u₁)
+    (hu₂ : IsUnit u₂)
+    (h : Ideal.span {X i * X j + C (ϖ ^ d) * u₁} ≠ Ideal.span {X i * X j + C (ϖ ^ d) * u₂}) :
+    (Ideal.span {(X i * X j + C (ϖ ^ d) * u₁) * (X i * X j + C (ϖ ^ d) * u₂)}).IsRadical :=
+  Ideal.isRadical_span_singleton_mul (prime_X_mul_X_add_C_pow_mul hϖ hij hd hu₁)
+    (prime_X_mul_X_add_C_pow_mul hϖ hij hd hu₂) (h ∘ Ideal.span_singleton_eq_span_singleton.2)
+
+/-- **The crossing hypersurface has two components.** Let `O` be a domain whose power series ring
+`MvPowerSeries σ O` is factorial, for instance a regular local ring in finitely many variables, and
+let `ϖ` be a prime of `O`. Let `i ≠ j`, `d > 0` and let `u₁`, `u₂` be units such that the crossing
+elements `X i * X j + C (ϖ ^ d) * u₁` and `X i * X j + C (ϖ ^ d) * u₂` generate different ideals
+(for instance, when `u₁` and `u₂` have different residues). Then the minimal primes over the ideal
+of their product are exactly these two crossing ideals. -/
+theorem minimalPrimes_span_X_mul_X_add_C_pow_mul_mul_X_mul_X_add_C_pow_mul [IsDomain O]
+    [UniqueFactorizationMonoid (MvPowerSeries σ O)] {ϖ : O} (hϖ : Prime ϖ) {i j : σ}
+    (hij : i ≠ j) {d : ℕ} (hd : 0 < d) {u₁ u₂ : MvPowerSeries σ O} (hu₁ : IsUnit u₁)
+    (hu₂ : IsUnit u₂)
+    (h : Ideal.span {X i * X j + C (ϖ ^ d) * u₁} ≠ Ideal.span {X i * X j + C (ϖ ^ d) * u₂}) :
+    (Ideal.span {(X i * X j + C (ϖ ^ d) * u₁) * (X i * X j + C (ϖ ^ d) * u₂)}).minimalPrimes =
+      {Ideal.span {X i * X j + C (ϖ ^ d) * u₁}, Ideal.span {X i * X j + C (ϖ ^ d) * u₂}} :=
+  Ideal.minimalPrimes_span_singleton_mul (prime_X_mul_X_add_C_pow_mul hϖ hij hd hu₁)
+    (prime_X_mul_X_add_C_pow_mul hϖ hij hd hu₂) (h ∘ Ideal.span_singleton_eq_span_singleton.2)
+
+/-! ### Crossing elements over a regular local ring
 
 Over a regular local ring `O`, in finitely many variables, `MvPowerSeries σ O` is a regular local
 ring, hence factorial, so `prime_X_mul_X_add_C_pow_mul` applies with no further hypothesis. -/
@@ -232,8 +269,10 @@ section IsRegularLocalRing
 
 variable [IsRegularLocalRing O] [Finite σ] {ϖ : O} {i j : σ} {d : ℕ}
 
-/-- Over a regular local ring, a crossing element divides no nonzero constant. -/
-private theorem not_dvd_C_of_ne_zero (hϖ : Prime ϖ) (hij : i ≠ j) (hd : 0 < d)
+/-- Over a regular local ring `O` with a prime `ϖ`, in finitely many variables, for `i ≠ j`,
+`d > 0` and a unit `u`, the crossing element `X i * X j + C (ϖ ^ d) * u` divides no nonzero
+constant `C a`. -/
+theorem not_X_mul_X_add_C_pow_mul_dvd_C (hϖ : Prime ϖ) (hij : i ≠ j) (hd : 0 < d)
     {u : MvPowerSeries σ O} (hu : IsUnit u) {a : O} (ha : a ≠ 0) :
     ¬X i * X j + C (ϖ ^ d) * u ∣ C a := by
   classical
@@ -249,42 +288,17 @@ private theorem not_dvd_C_of_ne_zero (hϖ : Prime ϖ) (hij : i ≠ j) (hd : 0 < 
     refine (hf.dvd_or_dvd h).elim (fun hπf ↦ ?_) (ih ha)
     -- The crossing element would be associated to `C π`, so `π` would divide its coefficient
     -- `1 + ϖ ^ d * c` at `X i * X j`, which is a unit.
-    have hc := (C_dvd_iff_dvd_coeff _ _).1
-      (hf.associated_of_dvd (prime_C_iff.2 hπ) hπf).symm.dvd
-      (Finsupp.single i 1 + Finsupp.single j 1)
-    rw [map_add, X_def, X_def, monomial_mul_monomial, coeff_monomial_same, one_mul,
-      coeff_C_mul] at hc
+    have hc : π ∣ 1 + ϖ ^ d * coeff (Finsupp.single i 1 + Finsupp.single j 1) u := by
+      have := (C_dvd_iff_dvd_coeff _ _).1
+        (hf.associated_of_dvd (prime_C_iff.2 hπ) hπf).symm.dvd
+        (Finsupp.single i 1 + Finsupp.single j 1)
+      simpa [X_def, monomial_mul_monomial, coeff_C_mul, -map_pow] using this
     have hm : ϖ ^ d * coeff (Finsupp.single i 1 + Finsupp.single j 1) u ∈ maximalIdeal O :=
       Ideal.mul_mem_right _ _ (Ideal.pow_mem_of_mem _ ((mem_maximalIdeal _).2 hϖ.not_isUnit) d hd)
     have h1 := (maximalIdeal O).sub_mem
       (Ideal.mem_of_dvd _ hc ((mem_maximalIdeal _).2 hπ.not_isUnit)) hm
     rw [add_sub_cancel_right] at h1
     exact (maximalIdeal O).ne_top_iff_one.1 (maximalIdeal.isMaximal O).ne_top h1
-
-/-- **The crossing hypersurface is reduced.** Over a regular local ring `O` with a prime `ϖ`, in
-finitely many variables, let `i ≠ j`, `d > 0` and let `u₁`, `u₂` be units such that the crossing
-elements `X i * X j + C (ϖ ^ d) * u₁` and `X i * X j + C (ϖ ^ d) * u₂` generate different ideals
-(for instance, when `u₁` and `u₂` have different residues). Then the ideal of their product is
-radical. -/
-theorem isRadical_span_X_mul_X_add_C_pow_mul_mul_X_mul_X_add_C_pow_mul (hϖ : Prime ϖ)
-    (hij : i ≠ j) (hd : 0 < d) {u₁ u₂ : MvPowerSeries σ O} (hu₁ : IsUnit u₁) (hu₂ : IsUnit u₂)
-    (h : Ideal.span {X i * X j + C (ϖ ^ d) * u₁} ≠ Ideal.span {X i * X j + C (ϖ ^ d) * u₂}) :
-    (Ideal.span {(X i * X j + C (ϖ ^ d) * u₁) * (X i * X j + C (ϖ ^ d) * u₂)}).IsRadical :=
-  Ideal.isRadical_span_singleton_mul (prime_X_mul_X_add_C_pow_mul hϖ hij hd hu₁)
-    (prime_X_mul_X_add_C_pow_mul hϖ hij hd hu₂) (h ∘ Ideal.span_singleton_eq_span_singleton.2)
-
-/-- **The crossing hypersurface has two components.** Over a regular local ring `O` with a prime
-`ϖ`, in finitely many variables, let `i ≠ j`, `d > 0` and let `u₁`, `u₂` be units such that the
-crossing elements `X i * X j + C (ϖ ^ d) * u₁` and `X i * X j + C (ϖ ^ d) * u₂` generate different
-ideals (for instance, when `u₁` and `u₂` have different residues). Then the minimal primes over
-the ideal of their product are exactly these two crossing ideals. -/
-theorem minimalPrimes_span_X_mul_X_add_C_pow_mul_mul_X_mul_X_add_C_pow_mul (hϖ : Prime ϖ)
-    (hij : i ≠ j) (hd : 0 < d) {u₁ u₂ : MvPowerSeries σ O} (hu₁ : IsUnit u₁) (hu₂ : IsUnit u₂)
-    (h : Ideal.span {X i * X j + C (ϖ ^ d) * u₁} ≠ Ideal.span {X i * X j + C (ϖ ^ d) * u₂}) :
-    (Ideal.span {(X i * X j + C (ϖ ^ d) * u₁) * (X i * X j + C (ϖ ^ d) * u₂)}).minimalPrimes =
-      {Ideal.span {X i * X j + C (ϖ ^ d) * u₁}, Ideal.span {X i * X j + C (ϖ ^ d) * u₂}} :=
-  Ideal.minimalPrimes_span_singleton_mul (prime_X_mul_X_add_C_pow_mul hϖ hij hd hu₁)
-    (prime_X_mul_X_add_C_pow_mul hϖ hij hd hu₂) (h ∘ Ideal.span_singleton_eq_span_singleton.2)
 
 /-- **The crossing hypersurface is torsion-free.** Over a regular local ring `O` with a prime `ϖ`,
 in finitely many variables, let `i ≠ j`, `d > 0` and let `u₁`, `u₂` be units. Then the quotient of
@@ -296,14 +310,11 @@ theorem isTorsionFree_quotient_span_X_mul_X_add_C_pow_mul_mul_X_mul_X_add_C_pow_
     (hu₂ : IsUnit u₂) :
     Module.IsTorsionFree O (MvPowerSeries σ O ⧸
       Ideal.span {(X i * X j + C (ϖ ^ d) * u₁) * (X i * X j + C (ϖ ^ d) * u₂)}) :=
+  -- `algebraMap O (MvPowerSeries σ O)` is `C` by definition.
   TauCeti.isTorsionFree_quotient_span_singleton_mul (prime_X_mul_X_add_C_pow_mul hϖ hij hd hu₁)
     (prime_X_mul_X_add_C_pow_mul hϖ hij hd hu₂)
-    (fun _ ha ↦ by
-      rw [← c_eq_algebraMap]
-      exact not_dvd_C_of_ne_zero hϖ hij hd hu₁ (nonZeroDivisors.ne_zero ha))
-    (fun _ ha ↦ by
-      rw [← c_eq_algebraMap]
-      exact not_dvd_C_of_ne_zero hϖ hij hd hu₂ (nonZeroDivisors.ne_zero ha))
+    (fun _ ha ↦ not_X_mul_X_add_C_pow_mul_dvd_C hϖ hij hd hu₁ (nonZeroDivisors.ne_zero ha))
+    (fun _ ha ↦ not_X_mul_X_add_C_pow_mul_dvd_C hϖ hij hd hu₂ (nonZeroDivisors.ne_zero ha))
 
 end IsRegularLocalRing
 
