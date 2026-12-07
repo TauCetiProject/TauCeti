@@ -190,11 +190,10 @@ theorem zmodZeroCount_mul_of_coprime {m n : ℕ} (hmn : m.Coprime n) (hm : m ≠
   let e := ZMod.chineseRemainder hmn
   have he (x : σ → ZMod (m * n)) :
       aeval x Q = 0 ↔ aeval (fun i ↦ (e (x i)).1) Q = 0 ∧ aeval (fun i ↦ (e (x i)).2) Q = 0 := by
-    have h1 := comp_aeval_apply ((RingHom.fst _ _).comp e.toRingHom).toIntAlgHom (f := x) Q
-    have h2 := comp_aeval_apply ((RingHom.snd _ _).comp e.toRingHom).toIntAlgHom (f := x) Q
-    simp only [RingHom.toIntAlgHom_apply, RingHom.coe_comp, Function.comp_apply,
-      RingHom.coe_fst, RingHom.coe_snd, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
-      at h1 h2
+    have h1 : (e (aeval x Q)).1 = aeval (fun i ↦ (e (x i)).1) Q :=
+      comp_aeval_apply_int ((RingHom.fst _ _).comp e.toRingHom) x Q
+    have h2 : (e (aeval x Q)).2 = aeval (fun i ↦ (e (x i)).2) Q :=
+      comp_aeval_apply_int ((RingHom.snd _ _).comp e.toRingHom) x Q
     rw [← h1, ← h2, ← Prod.mk_eq_zero, Prod.mk.eta, map_eq_zero_iff _ e.injective]
   let E : {x : σ → ZMod (m * n) // aeval x Q = 0} ≃
       {y : σ → ZMod m // aeval y Q = 0} × {z : σ → ZMod n // aeval z Q = 0} :=
@@ -320,6 +319,12 @@ private theorem isSingularMod_castHom_comp_iff (hk : k ≠ 0) (y : σ → ZMod (
     simpa only [RingHom.comp_apply, ZMod.castHom_apply] using this
   simp only [isSingularMod_iff, Function.comp_apply, hc]
 
+/-- Singularity modulo `p` of a point modulo a multiple `n` of `p`, read off the reductions modulo
+`p` of the partial derivatives at that point. -/
+private theorem isSingularMod_iff_castHom {n : ℕ} (h : p ∣ n) (y : σ → ZMod n) :
+    Q.IsSingularMod p y ↔ ∀ j, ZMod.castHom h (ZMod p) (aeval y (pderiv j Q)) = 0 := by
+  simp only [isSingularMod_iff, comp_aeval_apply_int, Function.comp_def, ZMod.castHom_apply]
+
 /-- The zero lifts of `x` above a lift `y₀` correspond to the kernel vectors `v` at which the
 gradient pairing at `y₀` takes the value `-Q(y₀)`. -/
 private theorem natCard_zeroLifts_eq [Fintype σ] (hk : k ≠ 0) (y₀ : σ → ZMod (p ^ (k + 1))) :
@@ -381,13 +386,11 @@ theorem natCard_zeroLifts_of_not_isSingularMod [Fintype σ] [Fact p.Prime] (hk :
   set Φ := (Q.gradientPairing y₀).comp (reduceKer σ p k).subtype
   -- Some partial derivative is a unit modulo `p ^ (k + 1)` at `y₀`.
   obtain ⟨j, hj⟩ : ∃ j, IsUnit (aeval y₀ (pderiv j Q)) := by
-    rw [Q.isSingularMod_castHom_comp_iff hk] at hsing
-    simp only [isSingularMod_iff, not_forall] at hsing
+    rw [Q.isSingularMod_castHom_comp_iff hk,
+      Q.isSingularMod_iff_castHom (dvd_pow_self p (Nat.add_one_ne_zero k)), not_forall] at hsing
     obtain ⟨j, hj⟩ := hsing
-    refine ⟨j, (ZMod.isUnit_prime_pow_iff_castHom_ne_zero p (k + 1) (Nat.add_one_ne_zero k)
-      _).mpr ?_⟩
-    rw [comp_aeval_apply_int]
-    simpa only [Function.comp_def, ZMod.castHom_apply] using hj
+    exact ⟨j, (ZMod.isUnit_prime_pow_iff_castHom_ne_zero p (k + 1) (Nat.add_one_ne_zero k)
+      _).mpr hj⟩
   -- The values of `Φ` are exactly the residues killed by the reduction.
   have hrange := Q.mem_range_gradientPairing_iff hj
   have hcard_range : Nat.card Φ.range = p :=
@@ -415,7 +418,8 @@ theorem natCard_zeroLifts_of_isSingularMod [Fintype σ] [Fact p.Prime] (hk : k �
     Nat.card (Q.zeroLifts p k x) = p ^ Fintype.card σ := by
   obtain ⟨y₀, rfl, hQy₀⟩ := hlift
   have hp : p.Prime := Fact.out
-  rw [Q.isSingularMod_castHom_comp_iff hk] at hsing
+  rw [Q.isSingularMod_castHom_comp_iff hk,
+    Q.isSingularMod_iff_castHom (dvd_pow_self p (Nat.add_one_ne_zero k))] at hsing
   rw [Q.natCard_zeroLifts_eq hk y₀, hQy₀, neg_zero, ← natCard_reduceKer (k := k)]
   -- Each term `∂ⱼQ(y₀) vⱼ` is a multiple of `p` times a multiple of `p ^ k`, hence zero.
   have hzero (v : reduceKer σ p k) :
@@ -423,11 +427,7 @@ theorem natCard_zeroLifts_of_isSingularMod [Fintype σ] [Fact p.Prime] (hk : k �
     simp only [AddMonoidHom.coe_comp, AddSubgroup.coe_subtype, Function.comp_apply,
       gradientPairing_apply]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have hg : ZMod.castHom (dvd_pow_self p (Nat.add_one_ne_zero k)) (ZMod p)
-        (aeval y₀ (pderiv j Q)) = 0 := by
-      rw [comp_aeval_apply_int]
-      simpa only [Function.comp_def, ZMod.castHom_apply] using (Q.isSingularMod_iff.mp hsing) j
-    obtain ⟨c, hc⟩ := (ZMod.castHom_eq_zero_iff_natCast_dvd p (pow_succ p k).symm _).mp hg
+    obtain ⟨c, hc⟩ := (ZMod.castHom_eq_zero_iff_natCast_dvd p (pow_succ p k).symm _).mp (hsing j)
     have hv := (ZMod.natCast_mul_eq_zero_iff (p ^ k) (pow_succ' p k).symm hp.ne_zero _).mpr
       (mem_reduceKer.mp v.property j)
     rw [hc, mul_right_comm, hv, zero_mul]
