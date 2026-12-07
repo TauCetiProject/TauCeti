@@ -51,6 +51,8 @@ that of `Hh` and by `(R / t)^d ⨍_{B(c, R)} ‖Hw‖^γ`.
 * `TauCeti.setLAverage_enorm_sub_const_eq_top`, `TauCeti.setLAverage_enorm_add_const_sub` and
   `TauCeti.setLAverage_enorm_add_sub_le`: the mean oscillation is infinite off integrability on a
   set of finite measure, ignores constants and is subadditive.
+* `TauCeti.setLAverage_enorm_sub_setAverage_le_add_two_mul`: the mean oscillation on a set is
+  Lipschitz for the `L¹` distance on that set.
 * `TauCeti.setLAverage_enorm_sub_setAverage_congr_ae`,
   `TauCeti.setLAverage_enorm_const_smul_sub_setAverage`: the mean oscillation depends only on the
   a.e. class of `f` and is homogeneous.
@@ -228,6 +230,18 @@ theorem setLAverage_enorm_add_sub_le {g : X → F} (hf : AEStronglyMeasurable f 
           rw [add_sub_add_comm]
           exact eNorm_add_le _ _
     _ = _ := lintegral_add_left' (hf.sub aestronglyMeasurable_const).eNorm _
+
+/-- The mean oscillation of `g` on a set is at most that of `f` plus twice the mean of `‖g - f‖`:
+the mean oscillation on a set is Lipschitz for the `L¹` distance on that set. -/
+theorem setLAverage_enorm_sub_setAverage_le_add_two_mul {g : X → F} (hf : IntegrableOn f s μ)
+    (hg : IntegrableOn g s μ) :
+    ⨍⁻ y in s, ‖g y - ⨍ z in s, g z ∂μ‖ₑ ∂μ ≤
+      ⨍⁻ y in s, ‖f y - ⨍ z in s, f z ∂μ‖ₑ ∂μ + 2 * ⨍⁻ y in s, ‖g y - f y‖ₑ ∂μ := by
+  have h := setLAverage_enorm_add_sub_le (μ := μ) (s := s) hf.aestronglyMeasurable
+    (hg.sub hf).aestronglyMeasurable
+  simp only [Pi.sub_apply, add_sub_cancel] at h
+  refine h.trans (add_le_add le_rfl ?_)
+  simpa using setLAverage_enorm_sub_setAverage_le (hg.sub hf) 0
 
 omit [CompleteSpace F] in
 /-- The mean oscillation of `f` on a set depends only on the a.e. class of `f`. -/
