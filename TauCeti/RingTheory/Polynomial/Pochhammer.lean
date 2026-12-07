@@ -39,6 +39,8 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
 * `TauCeti.descPochhammer_degree`: `(descPochhammer R n).degree = n` for nontrivial `R`.
 * `TauCeti.descPochhammer_succ_eval_add_one`: the falling factorial of degree `m + 1` at `x + 1` is
   `x + 1` times the one of degree `m` at `x`.
+* `TauCeti.mul_descPochhammer_eval`: `x` times the falling factorial of degree `j` at `x` is the
+  one of degree `j + 1` plus `j` times the one of degree `j`.
 * `TauCeti.descPochhammer_succ_smeval_of_sq_eq_zero`: at a square-zero element `ε`, the falling
   factorial of degree `n + 1` is `(-1) ^ n n! ε`.
 * `TauCeti.factorial_dvd_descPochhammer_eval`: the values of the falling factorial of degree `n`
@@ -153,6 +155,21 @@ theorem descPochhammer_succ_eval_add_one {R : Type*} [Ring R] (m : ℕ) (x : R) 
   rw [← descPochhammer_map (Int.castRingHom R), ← descPochhammer_map (Int.castRingHom R) m,
     eval_map, eval_map, ← algebraMap_int_eq, ← aeval_def, ← aeval_def, descPochhammer_succ_left,
     map_mul, aeval_X, aeval_comp, map_sub, aeval_X, map_one, add_sub_cancel_right]
+
+/-- Multiplying a falling factorial by its argument raises its degree by one, up to a multiple
+of itself: `x · x^{underline j} = x^{underline (j+1)} + j · x^{underline j}`. -/
+theorem mul_descPochhammer_eval {R : Type*} [Ring R] (j : ℕ) (x : R) :
+    x * (descPochhammer R j).eval x
+      = (descPochhammer R (j + 1)).eval x + (j : R) * (descPochhammer R j).eval x := by
+  -- `x` commutes with every falling factorial at `x`
+  have h : Commute x ((descPochhammer R j).eval x) := by
+    induction j with
+    | zero => simp
+    | succ n ih =>
+      rw [descPochhammer_succ_eval]
+      exact ih.mul_right ((Commute.refl x).sub_right (Nat.cast_commute n x).symm)
+  rw [descPochhammer_succ_eval, mul_sub, h.eq, (Nat.cast_commute j _).eq]
+  exact (sub_add_cancel _ _).symm
 
 /-- The descending Pochhammer polynomial at a square-zero element keeps only its linear term:
 `ε (ε - 1) ⋯ (ε - n) = (-1) ^ n n! ε`. -/

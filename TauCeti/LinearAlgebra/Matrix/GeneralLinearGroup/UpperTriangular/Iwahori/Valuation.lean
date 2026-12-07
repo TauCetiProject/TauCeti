@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvect
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Integers
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Valuation characterization and normaliser of pro-`p` Iwahori subgroups
@@ -55,6 +56,10 @@ transvection membership properties:
   multiplicatively Archimedean valuation subring `A` and `s : m → Kˣ` with strictly increasing
   entry valuations, conjugating an upper-triangular `u : GL m K` with diagonal entries congruent
   to `1` modulo the maximal ideal by `diagGL (s ^ k)` eventually lands in `I₁`.
+* `TauCeti.diagGL_mulSingle_neg_inv_mul_mulSingle_mem_normalizer_map_iwahoriOne`: unit two-entry
+  diagonal matrices `diag(-u⁻¹, u)` normalise `I₁`.
+* `TauCeti.exists_iwahoriOne_factor_upper_diag_lower`: Iwahori factorisation of `g ∈ I₁` into an
+  upper unitriangular matrix, a diagonal matrix in `I₁`, and a lower unitriangular matrix in `I₁`.
 
 ## References
 
@@ -422,5 +427,54 @@ theorem _root_.ValuationSubring.eventually_diagGL_pow_mul_mul_inv_mem_map_iwahor
   · rw [diagGL_mul_mul_inv_apply_self]
     exact hu_diag i
 
+
+/-- A unit diagonal matrix `diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u)` with
+`A.valuation u = 1` normalises the pro-`p` Iwahori subgroup `I₁`. -/
+theorem diagGL_mulSingle_neg_inv_mul_mulSingle_mem_normalizer_map_iwahoriOne
+    {A : ValuationSubring K} {a b : m} {u : Kˣ} (hu : A.valuation (u : K) = 1) :
+    diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u) ∈
+      Subgroup.normalizer (((iwahoriOne m A).map
+        (GeneralLinearGroup.map (algebraMap A K)) : Subgroup (GL m K)) : Set (GL m K)) := by
+  rw [diagGL_mem_normalizer_map_iwahoriOne_iff]
+  intro p q
+  rw [A.valuation_mulSingle_neg_inv_mul_mulSingle_eq_one a b hu p,
+    A.valuation_mulSingle_neg_inv_mul_mulSingle_eq_one a b hu q]
+
+/-- Iwahori factorization of an element `c ∈ I₁` into upper-unitriangular, diagonal, and
+lower-unitriangular factors all lying in `I₁`. -/
+theorem exists_iwahoriOne_factor_upper_diag_lower {A : ValuationSubring K} {c : GL m K}
+    (hc : c ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) :
+    ∃ (u : GL m K) (δ : m → Kˣ) (l₀ : GL m K),
+      u ∈ upperUnitriangularGroup m K ∧
+      u ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) ∧
+      diagGL δ ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) ∧
+      l₀ ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) ∧
+      (l₀ : Matrix m m K).IsLowerTriangular ∧ (∀ i, l₀ i i = 1) ∧
+      c = u * diagGL δ * l₀ := by
+  let I₁ := (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))
+  obtain ⟨u, hu_ut, hu_mem, hlow⟩ :=
+    A.exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul hc
+  let l : GL m K := u⁻¹ * c
+  have hl_mem : l ∈ I₁ := mul_mem (inv_mem hu_mem) hc
+  have hdiag_ne (i : m) : (l : Matrix m m K) i i ≠ 0 := fun h0 ↦ by
+    have := valuation_diag_eq_one_of_mem_map_iwahoriOne hl_mem i
+    simp [h0] at this
+  let δ : m → Kˣ := fun i ↦ Units.mk0 ((l : Matrix m m K) i i) (hdiag_ne i)
+  have hδ_mem : diagGL δ ∈ I₁ := by
+    rw [diagGL_mem_map_iwahoriOne_iff]
+    exact fun i ↦ ((mem_map_iwahoriOne_iff A).mp hl_mem).2.2 i
+  let l₀ : GL m K := (diagGL δ)⁻¹ * l
+  refine ⟨u, δ, l₀, hu_ut, hu_mem, hδ_mem, mul_mem (inv_mem hδ_mem) hl_mem, ?_, ?_, ?_⟩
+  · intro i j hij
+    simp only [l₀, Units.val_mul, Matrix.mul_apply, ← map_inv, diagGL_apply,
+      ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+    have hl0 : (l : Matrix m m K) i j = 0 := hlow hij
+    rw [hl0, mul_zero]
+  · intro i
+    simp only [l₀, δ, Units.val_mul, Matrix.mul_apply, ← map_inv, diagGL_apply,
+      ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte,
+      Pi.inv_apply, Units.val_inv_eq_inv_val]
+    exact inv_mul_cancel₀ (hdiag_ne i)
+  · simp [l₀, l, mul_assoc]
 
 end TauCeti
