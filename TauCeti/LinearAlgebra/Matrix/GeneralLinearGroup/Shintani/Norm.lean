@@ -66,11 +66,9 @@ theorem inl_mul_inr_pow_orderOf_eq_shintaniNorm (σ : k' ≃ₐ[k] k') (δ : GL 
 theorem shintaniNorm_twisted_conj (σ : k' ≃ₐ[k] k') (g δ : GL n k') :
     σ.shintaniNorm (g * δ * (glMapMulAut n k' (k' ≃ₐ[k] k') σ g)⁻¹) =
       g * σ.shintaniNorm δ * g⁻¹ := by
-  let a := glMapMulAut n k' (k' ≃ₐ[k] k') σ
-  have hpow : (a.toMonoidHom^[orderOf σ]) g = g := by
-    rw [MulEquiv.coe_toMonoidHom, ← MulAut.pow_apply_eq_iterate, ← map_pow, pow_orderOf_eq_one,
-      map_one, MulAut.one_apply]
   rw [shintaniNorm_def, shintaniNorm_def]
-  exact (MonoidHom.twistedNorm_mul_mul_inv_apply a.toMonoidHom (orderOf σ) g δ).trans (by rw [hpow])
+  simpa only [MonoidHom.iterate_mulAut_orderOf_apply, MulEquiv.coe_toMonoidHom] using
+    MonoidHom.twistedNorm_mul_mul_inv_apply
+      (glMapMulAut n k' (k' ≃ₐ[k] k') σ).toMonoidHom (orderOf σ) g δ
 
 end AlgEquiv

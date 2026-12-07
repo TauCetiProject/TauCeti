@@ -248,6 +248,38 @@ def Module.sumIsoSetoid (A : Type*) [Semiring A] {ι κ : Type*} (F : ι → Typ
         cases a <;> cases b <;> cases c <;>
           obtain ⟨e₁⟩ := h₁ <;> obtain ⟨e₂⟩ := h₂ <;> exact ⟨e₁.trans e₂⟩ }
 
+section SumIsoSetoid
+
+variable (A : Type*) [Semiring A] {ι κ : Type*} (F : ι → Type*) (G : κ → Type*)
+  [∀ i, AddCommMonoid (F i)] [∀ i, Module A (F i)]
+  [∀ j, AddCommMonoid (G j)] [∀ j, Module A (G j)]
+
+/-- Evaluation of `Module.sumIsoSetoid` on two left indices. -/
+@[simp]
+theorem Module.sumIsoSetoid_inl_inl (i i' : ι) :
+    (Module.sumIsoSetoid A F G) (.inl i) (.inl i') ↔ Nonempty (F i ≃ₗ[A] F i') :=
+  Iff.rfl
+
+/-- Evaluation of `Module.sumIsoSetoid` on a left and a right index. -/
+@[simp]
+theorem Module.sumIsoSetoid_inl_inr (i : ι) (j : κ) :
+    (Module.sumIsoSetoid A F G) (.inl i) (.inr j) ↔ Nonempty (F i ≃ₗ[A] G j) :=
+  Iff.rfl
+
+/-- Evaluation of `Module.sumIsoSetoid` on a right and a left index. -/
+@[simp]
+theorem Module.sumIsoSetoid_inr_inl (j : κ) (i : ι) :
+    (Module.sumIsoSetoid A F G) (.inr j) (.inl i) ↔ Nonempty (G j ≃ₗ[A] F i) :=
+  Iff.rfl
+
+/-- Evaluation of `Module.sumIsoSetoid` on two right indices. -/
+@[simp]
+theorem Module.sumIsoSetoid_inr_inr (j j' : κ) :
+    (Module.sumIsoSetoid A F G) (.inr j) (.inr j') ↔ Nonempty (G j ≃ₗ[A] G j') :=
+  Iff.rfl
+
+end SumIsoSetoid
+
 namespace LinearEquiv
 
 open TauCeti
@@ -271,10 +303,15 @@ theorem nonempty_linearEquiv_of_fun_linearEquiv {A M N ι : Type*} [Ring A]
     (d₁.piDirectSum (ι := ι)) (e.trans (d₂.piDirectSum (ι := ι)))
     (fun p : Σ _ : ι, s ↦ hs p.snd p.snd.property) (fun q : Σ _ : ι, t ↦ ht q.snd q.snd.property)
   obtain ⟨eST, heST⟩ := (Module.sumIsoSetoid A (fun i : s ↦ (i : Submodule A M))
-    (fun j : t ↦ (j : Submodule A N))).exists_equiv_of_sigma_equiv eMatch heMatch
+    (fun j : t ↦ (j : Submodule A N))).exists_equiv_of_sigma_equiv eMatch
+      fun p ↦ (Module.sumIsoSetoid_inl_inr A (fun i : s ↦ (i : Submodule A M))
+        (fun j : t ↦ (j : Submodule A N)) p.snd (eMatch p).snd).mpr (heMatch p)
   exact ⟨d₁.trans <| (DirectSum.lequivCongrLeft A eST).trans <|
     (DFinsupp.mapRange.linearEquiv fun j ↦
-      (heST (eST.symm j)).some.trans (LinearEquiv.ofEq _ _ (by rw [eST.apply_symm_apply]))).trans
+      ((Module.sumIsoSetoid_inl_inr A (fun i : s ↦ (i : Submodule A M))
+        (fun j : t ↦ (j : Submodule A N)) (eST.symm j) (eST (eST.symm j))).mp
+        (heST (eST.symm j))).some.trans
+        (LinearEquiv.ofEq _ _ (by rw [eST.apply_symm_apply]))).trans
       d₂.symm⟩
 
 end LinearEquiv

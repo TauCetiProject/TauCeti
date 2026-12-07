@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.End
 public import Mathlib.Algebra.Group.Subgroup.Defs
+public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.Group.AddChar
 
 /-!
@@ -50,6 +51,8 @@ of the family.
 * `MulAut.toPerm_apply`: the permutation underlying an automorphism applies as the automorphism.
 * `MulAut.pow_apply_eq_iterate`: the `n`-th power of a multiplicative automorphism applies by
   `n`-fold iteration.
+* `MonoidHom.iterate_mulAut_orderOf_apply`: iterating the automorphism `φ g` for `orderOf g` steps
+  is the identity.
 * `MulAut.mul_conj_mul_inv`: `φ * conj g * φ⁻¹ = conj (φ g)`.
 * `MulAut.congr_conj`: transport along an isomorphism `e` sends `conj g` to `conj (e g)`.
 * `MulAut.congr_refl`, `MulAut.congr_symm`, `MulAut.congr_trans`: functoriality of `MulAut.congr`.
@@ -100,6 +103,13 @@ theorem pow_apply_eq_iterate {M : Type*} [Mul M] (f : MulAut M) (n : ℕ) (x : M
   induction n with
   | zero => simp
   | succ n ih => rw [pow_succ', mul_apply, ih, Function.iterate_succ_apply']
+
+/-- Iterating the automorphism `φ g` for `orderOf g` steps is the identity. -/
+@[simp]
+theorem _root_.MonoidHom.iterate_mulAut_orderOf_apply {G M : Type*} [Monoid G] [Mul M]
+    (φ : G →* MulAut M) (g : G) (x : M) :
+    (φ g)^[orderOf g] x = x := by
+  simp [← pow_apply_eq_iterate, ← map_pow]
 
 section Group
 
