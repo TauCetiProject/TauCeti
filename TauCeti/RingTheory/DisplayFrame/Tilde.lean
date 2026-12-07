@@ -62,7 +62,7 @@ accordingly the tilde functor is defined on `NormalPair.{u, u}`.
   pairs.
 * `TauCeti.DisplayFrame.Tilde.ofFrobeniusPullback`: the map `k : φ^* M → τ M₁`, `1 ⊗ y ↦ [y]`.
 * `TauCeti.DisplayFrame.Tilde.localizedFrobeniusPullbackEquiv`: the localized comparison map as a
-  linear equivalence.
+  linear equivalence over the localized ring.
 
 ## Main results
 
@@ -316,12 +316,11 @@ theorem ofFrobeniusPullback_oneTmul (y : M) :
 @[simp]
 theorem toFrobeniusPullback_comp_ofFrobeniusPullback :
     toFrobeniusPullback F M₁ ∘ₗ ofFrobeniusPullback F M₁ = F.constant • LinearMap.id :=
-  LinearMap.ext_on (ExtendScalars.span_range_oneTmul F.frobenius (of S M)) (by
-    rintro _ ⟨y, rfl⟩
+  LinearMap.ext_on_range (ExtendScalars.span_range_oneTmul F.frobenius (of S M)) fun y ↦ by
     -- `simp` does not rewrite with `ofFrobeniusPullback_oneTmul`: its argument `1 ⊗ y` is not
     -- matched up to the `ModuleCat.of` wrapper.
     rw [LinearMap.comp_apply, ofFrobeniusPullback_oneTmul]
-    simp)
+    simp
 
 /-- `k ∘ j = θ` on `τ M₁`, for `j` the comparison map and `k : 1 ⊗ y ↦ [y]`; on the generators
 `[x]₁` this is the relation `[x] = θ • [x]₁`. -/
@@ -329,10 +328,14 @@ theorem toFrobeniusPullback_comp_ofFrobeniusPullback :
 theorem ofFrobeniusPullback_comp_toFrobeniusPullback :
     ofFrobeniusPullback F M₁ ∘ₗ toFrobeniusPullback F M₁ = F.constant • LinearMap.id :=
   hom_ext F M₁
-    (fun x ↦ by rw [LinearMap.comp_apply, toFrobeniusPullback_mk₁, ofFrobeniusPullback_oneTmul,
-      mk_coe, LinearMap.smul_apply, LinearMap.id_apply])
-    (fun y ↦ by rw [LinearMap.comp_apply, toFrobeniusPullback_mk, map_smul,
-      ofFrobeniusPullback_oneTmul, LinearMap.smul_apply, LinearMap.id_apply])
+    (fun x ↦ by
+      simp only [LinearMap.comp_apply, toFrobeniusPullback_mk₁]
+      rw [ofFrobeniusPullback_oneTmul]
+      simp [mk_coe])
+    (fun y ↦ by
+      simp only [LinearMap.comp_apply, toFrobeniusPullback_mk, map_smul]
+      rw [ofFrobeniusPullback_oneTmul]
+      simp)
 
 @[simp]
 theorem toFrobeniusPullback_ofFrobeniusPullback (z : (extendScalars F.frobenius).obj (of S M)) :
@@ -384,24 +387,6 @@ variable {N₁ N₂ : Type*} [AddCommMonoid N₁] [Module S N₁] [AddCommMonoid
   (f₂ : (extendScalars F.frobenius).obj (of S M) →ₗ[S] N₂)
   [IsLocalizedModule P f₁] [IsLocalizedModule P f₂]
 
-/-- After localizing, `j ∘ k = θ` still holds: `j[P⁻¹] ∘ k[P⁻¹] = θ` on the localization of
-`φ^* M`. -/
-theorem isLocalizedModuleMap_toFrobeniusPullback_comp_ofFrobeniusPullback :
-    IsLocalizedModule.map P f₁ f₂ (toFrobeniusPullback F M₁) ∘ₗ
-        IsLocalizedModule.map P f₂ f₁ (ofFrobeniusPullback F M₁) =
-      F.constant • LinearMap.id := by
-  rw [← IsLocalizedModule.map_comp', toFrobeniusPullback_comp_ofFrobeniusPullback, map_smul,
-    IsLocalizedModule.map_id]
-
-/-- After localizing, `k ∘ j = θ` still holds: `k[P⁻¹] ∘ j[P⁻¹] = θ` on the localization of
-`τ M₁`. -/
-theorem isLocalizedModuleMap_ofFrobeniusPullback_comp_toFrobeniusPullback :
-    IsLocalizedModule.map P f₂ f₁ (ofFrobeniusPullback F M₁) ∘ₗ
-        IsLocalizedModule.map P f₁ f₂ (toFrobeniusPullback F M₁) =
-      F.constant • LinearMap.id := by
-  rw [← IsLocalizedModule.map_comp', ofFrobeniusPullback_comp_toFrobeniusPullback, map_smul,
-    IsLocalizedModule.map_id]
-
 variable {P} in
 /-- The comparison map `j : τ M₁ → φ^* M` becomes an isomorphism once the frame constant `θ` is
 inverted: for localizations `f₁` of `τ M₁` and `f₂` of `φ^* M` at a submonoid `P` containing `θ`,
@@ -413,26 +398,41 @@ theorem isLocalizedModuleMap_toFrobeniusPullback_bijective (hθ : F.constant ∈
       (fun z ↦ ⟨ofFrobeniusPullback F M₁ z, toFrobeniusPullback_ofFrobeniusPullback F M₁ z⟩)
       (fun x hx ↦ by rw [← ofFrobeniusPullback_toFrobeniusPullback, hx, map_zero])
 
+variable (A : Type*) [CommRing A] [Algebra S A] [IsLocalization P A] [Module A N₁]
+  [IsScalarTower S A N₁] [Module A N₂] [IsScalarTower S A N₂]
+
 variable {P} in
-/-- The localized comparison map `j[P⁻¹]` as a linear equivalence, for a submonoid `P` containing
-the frame constant `θ`. Its inverse is `θ⁻¹ k[P⁻¹]`
-(`TauCeti.DisplayFrame.Tilde.constant_smul_localizedFrobeniusPullbackEquiv_symm_apply`). -/
-def localizedFrobeniusPullbackEquiv (hθ : F.constant ∈ P) : N₁ ≃ₗ[S] N₂ :=
-  .ofBijective _ (isLocalizedModuleMap_toFrobeniusPullback_bijective F M₁ f₁ f₂ hθ)
+/-- The localized comparison map `j[P⁻¹]` as an `A`-linear equivalence, for a submonoid `P`
+containing the frame constant `θ` and `A` the localization of `S` at `P`. Its inverse is
+`θ⁻¹ k[P⁻¹]` (`TauCeti.DisplayFrame.Tilde.localizedFrobeniusPullbackEquiv_symm_mk'`). -/
+def localizedFrobeniusPullbackEquiv (hθ : F.constant ∈ P) : N₁ ≃ₗ[A] N₂ :=
+  LinearEquiv.extendScalarsOfIsLocalization P A <|
+    .ofBijective _ (isLocalizedModuleMap_toFrobeniusPullback_bijective F M₁ f₁ f₂ hθ)
 
 @[simp]
 theorem localizedFrobeniusPullbackEquiv_apply (hθ : F.constant ∈ P) (x : N₁) :
-    localizedFrobeniusPullbackEquiv F M₁ f₁ f₂ hθ x =
+    localizedFrobeniusPullbackEquiv F M₁ f₁ f₂ A hθ x =
       IsLocalizedModule.map P f₁ f₂ (toFrobeniusPullback F M₁) x :=
   (rfl)
 
+/-- The inverse of the localized comparison map on fractions: `j[P⁻¹]⁻¹ (z / s) = k z / (θ s)`. -/
+@[simp]
+theorem localizedFrobeniusPullbackEquiv_symm_mk' (hθ : F.constant ∈ P)
+    (z : (extendScalars F.frobenius).obj (of S M)) (s : P) :
+    (localizedFrobeniusPullbackEquiv F M₁ f₁ f₂ A hθ).symm (IsLocalizedModule.mk' f₂ z s) =
+      IsLocalizedModule.mk' f₁ (ofFrobeniusPullback F M₁ z) (⟨F.constant, hθ⟩ * s) := by
+  rw [LinearEquiv.symm_apply_eq, localizedFrobeniusPullbackEquiv_apply, IsLocalizedModule.map_mk',
+    toFrobeniusPullback_ofFrobeniusPullback]
+  exact (IsLocalizedModule.mk'_cancel_left f₂ z ⟨F.constant, hθ⟩ s).symm
+
 /-- The inverse of the localized comparison map is `θ⁻¹ k[P⁻¹]`: `θ • j[P⁻¹]⁻¹ z = k[P⁻¹] z`. -/
 theorem constant_smul_localizedFrobeniusPullbackEquiv_symm_apply (hθ : F.constant ∈ P) (z : N₂) :
-    F.constant • (localizedFrobeniusPullbackEquiv F M₁ f₁ f₂ hθ).symm z =
+    F.constant • (localizedFrobeniusPullbackEquiv F M₁ f₁ f₂ A hθ).symm z =
       IsLocalizedModule.map P f₂ f₁ (ofFrobeniusPullback F M₁) z := by
-  apply (localizedFrobeniusPullbackEquiv F M₁ f₁ f₂ hθ).injective
-  rw [map_smul, LinearEquiv.apply_symm_apply, localizedFrobeniusPullbackEquiv_apply,
-    ← LinearMap.comp_apply, isLocalizedModuleMap_toFrobeniusPullback_comp_ofFrobeniusPullback,
+  apply (localizedFrobeniusPullbackEquiv F M₁ f₁ f₂ A hθ).injective
+  rw [← algebraMap_smul A F.constant, map_smul, algebraMap_smul, LinearEquiv.apply_symm_apply,
+    localizedFrobeniusPullbackEquiv_apply, ← LinearMap.comp_apply, ← IsLocalizedModule.map_comp',
+    toFrobeniusPullback_comp_ofFrobeniusPullback, map_smul, IsLocalizedModule.map_id,
     LinearMap.smul_apply, LinearMap.id_apply]
 
 end Localization
@@ -457,10 +457,12 @@ theorem toFrobeniusPullback_comp_map (f : M →ₗ[S] M') (hf : M₁ ≤ M₁'.c
 theorem map_comp_ofFrobeniusPullback (f : M →ₗ[S] M') (hf : M₁ ≤ M₁'.comap f) :
     map F f hf ∘ₗ ofFrobeniusPullback F M₁ =
       ofFrobeniusPullback F M₁' ∘ₗ ((extendScalars F.frobenius).map (ofHom f)).hom :=
-  LinearMap.ext_on (ExtendScalars.span_range_oneTmul F.frobenius (of S M)) (by
-    rintro _ ⟨y, rfl⟩
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, ofFrobeniusPullback_oneTmul, map_mk,
-      ExtendScalars.map_oneTmul, hom_ofHom, ofFrobeniusPullback_oneTmul])
+  LinearMap.ext_on_range (ExtendScalars.span_range_oneTmul F.frobenius (of S M)) fun y ↦ by
+    simp only [LinearMap.comp_apply]
+    -- `simp` does not rewrite with these generator rules through the `ModuleCat.of` wrapper.
+    rw [ofFrobeniusPullback_oneTmul, ExtendScalars.map_oneTmul, hom_ofHom,
+      ofFrobeniusPullback_oneTmul]
+    simp
 
 end Tilde
 
