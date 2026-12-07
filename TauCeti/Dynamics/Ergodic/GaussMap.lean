@@ -28,7 +28,6 @@ the invariance.
 
 * `TauCeti.gaussMap`: the Gauss map `x ↦ Int.fract x⁻¹`.
 * `TauCeti.gaussMeasure`: Lebesgue measure on `(0, 1]` with density `1 / ((1 + x) log 2)`.
-* `TauCeti.gaussDigit`: the digit `⌊(T^[n] x)⁻¹⌋₊`.
 
 ## Main statements
 
@@ -103,22 +102,25 @@ theorem gaussMeasure_def : gaussMeasure = (volume.restrict (Ioc (0 : ℝ) 1)).wi
     fun x => ENNReal.ofReal (1 / ((1 + x) * Real.log 2)) := by
   rw [gaussMeasure]
 
+/-- The Gauss density is positive on `[0, ∞)`. -/
+private theorem one_div_one_add_mul_log_two_pos {x : ℝ} (hx : 0 ≤ x) :
+    0 < 1 / ((1 + x) * Real.log 2) :=
+  one_div_pos.2 (mul_pos (by linarith) (Real.log_pos one_lt_two))
+
 /-- Points have Gauss measure zero. -/
 instance nullSingletonClass_gaussMeasure : NullSingletonClass gaussMeasure := by
   unfold gaussMeasure
   infer_instance
 
-/-- A Lebesgue null subset of `(0, 1]` is a Gauss null set. -/
+/-- A set that meets `(0, 1]` in a Lebesgue null set is a Gauss null set. -/
 theorem gaussMeasure_absolutelyContinuous : gaussMeasure ≪ volume.restrict (Ioc (0 : ℝ) 1) :=
   withDensity_absolutelyContinuous _ _
 
 /-- A Gauss null set meets `(0, 1]` in a Lebesgue null set. -/
 theorem absolutelyContinuous_gaussMeasure : volume.restrict (Ioc (0 : ℝ) 1) ≪ gaussMeasure := by
   refine withDensity_absolutelyContinuous' (by fun_prop)
-    (ae_restrict_of_forall_mem measurableSet_Ioc fun x hx => ?_)
-  have : 0 < 1 + x := by linarith [hx.1]
-  have : 0 < Real.log 2 := Real.log_pos one_lt_two
-  exact (ENNReal.ofReal_pos.2 (by positivity)).ne'
+    (ae_restrict_of_forall_mem measurableSet_Ioc fun x hx =>
+      (ENNReal.ofReal_pos.2 (one_div_one_add_mul_log_two_pos hx.1.le)).ne')
 
 /-- The Gauss measure is concentrated on `(0, 1]`. -/
 theorem gaussMeasure_compl_Ioc : gaussMeasure (Ioc (0 : ℝ) 1)ᶜ = 0 :=
@@ -135,8 +137,7 @@ theorem gaussMeasure_Ioc {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ 
   have hcont : ContinuousOn (fun x : ℝ => 1 / ((1 + x) * Real.log 2)) (Icc a b) := by
     refine continuousOn_const.div (by fun_prop) fun x hx => ?_
     have : 0 < 1 + x := by linarith [hx.1]
-    have : 0 < Real.log 2 := Real.log_pos one_lt_two
-    positivity
+    exact (mul_pos this (Real.log_pos one_lt_two)).ne'
   rw [gaussMeasure, withDensity_apply _ measurableSet_Ioc,
     Measure.restrict_restrict measurableSet_Ioc, inter_eq_left.2 (Ioc_subset_Ioc ha hb),
     ← ofReal_integral_eq_lintegral_ofReal (hcont.integrableOn_Icc.mono_set Ioc_subset_Icc_self)
@@ -148,9 +149,7 @@ theorem gaussMeasure_Ioc {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ 
     simp_rw [hf, intervalIntegral.integral_div, h,
       integral_inv_of_pos (by linarith : (0 : ℝ) < 1 + a) (by linarith : (0 : ℝ) < 1 + b),
       Real.log_div (by linarith : (1 : ℝ) + b ≠ 0) (by linarith : (1 : ℝ) + a ≠ 0)]
-  · have : 0 < 1 + x := by linarith [hx.1]
-    have : 0 < Real.log 2 := Real.log_pos one_lt_two
-    positivity
+  · exact (one_div_one_add_mul_log_two_pos (ha.trans hx.1.le)).le
 
 /-- The Gauss measure of `[a, b]` for `0 ≤ a ≤ b ≤ 1`. -/
 theorem gaussMeasure_Icc {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ 1) :
@@ -204,6 +203,7 @@ private theorem gaussMap_preimage_Iic_inter_Ioc {c : ℝ} (hc₀ : 0 ≤ c) :
       linarith
     · exact (Int.fract_lt_one _).le.trans hc₁
 
+/-- For `0 ≤ c < 1`, the intervals `[1 / (n + 1 + c), 1 / (n + 1)]` are pairwise disjoint. -/
 private theorem pairwise_disjoint_Icc_inv {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c < 1) :
     Pairwise (Function.onFun Disjoint fun n : ℕ => Icc ((n + 1 + c)⁻¹) ((n + 1 : ℝ)⁻¹)) := by
   refine (pairwise_disjoint_on _).2 fun m n hmn => disjoint_left.2 fun x hxm hxn => ?_
@@ -282,36 +282,5 @@ theorem measurePreserving_gaussMap : MeasurePreserving gaussMap gaussMeasure gau
     rw [h₁, ← gaussMeasure_inter_Ioc (Iic c),
       inter_eq_right.2 fun x (hx : x ∈ Ioc (0 : ℝ) 1) => hx.2.trans hc₁,
       gaussMeasure_Ioc_zero_one, measure_univ]
-
-/-! ### Digits -/
-
-/-- The digit `a_{n+1}(x) = ⌊(T^[n] x)⁻¹⌋₊` of `x` under the Gauss map `T`, indexed from zero. -/
-noncomputable def gaussDigit (x : ℝ) (n : ℕ) : ℕ := ⌊(gaussMap^[n] x)⁻¹⌋₊
-
-/-- The defining formula of the Gauss digits. -/
-theorem gaussDigit_apply (x : ℝ) (n : ℕ) : gaussDigit x n = ⌊(gaussMap^[n] x)⁻¹⌋₊ := by
-  rw [gaussDigit]
-
-/-- Digit `0` of `x` is `⌊x⁻¹⌋₊`. -/
-@[simp]
-theorem gaussDigit_zero (x : ℝ) : gaussDigit x 0 = ⌊x⁻¹⌋₊ := by
-  simp [gaussDigit_apply]
-
-/-- Digit `n` of `T x` is digit `n + 1` of `x`. -/
-theorem gaussDigit_gaussMap (x : ℝ) (n : ℕ) : gaussDigit (gaussMap x) n = gaussDigit x (n + 1) :=
-  by rw [gaussDigit_apply, gaussDigit_apply, Function.iterate_succ_apply]
-
-/-- Every digit of an irrational number in `(0, 1)` is positive. -/
-theorem gaussDigit_pos {x : ℝ} (hx : Irrational x) (hx₀ : 0 < x) (hx₁ : x < 1) (n : ℕ) :
-    0 < gaussDigit x n := by
-  have key : Irrational (gaussMap^[n] x) ∧ 0 < gaussMap^[n] x ∧ gaussMap^[n] x < 1 := by
-    induction n with
-    | zero => exact ⟨hx, hx₀, hx₁⟩
-    | succ n ih =>
-      rw [Function.iterate_succ_apply']
-      exact ⟨ih.1.gaussMap, (gaussMap_mem_Ico _).1.lt_of_ne' ih.1.gaussMap.ne_zero,
-        (gaussMap_mem_Ico _).2⟩
-  rw [gaussDigit_apply, Nat.floor_pos]
-  exact (one_le_inv₀ key.2.1).2 key.2.2.le
 
 end TauCeti
