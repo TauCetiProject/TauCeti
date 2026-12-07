@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.Sobolev.Trace.Multiplication
 public import TauCeti.Analysis.Sobolev.Trace.Epigraph.Basic
+import TauCeti.Analysis.Sobolev.Trace.IntegrationByParts
+import TauCeti.Analysis.Sobolev.W1p.AddHaar
+import TauCeti.Analysis.Sobolev.W1p.Localization
 import TauCeti.Analysis.Sobolev.W1p.Mollification
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -25,6 +28,9 @@ they are the classical boundary values whenever the function is continuous up to
 * `TauCeti.W1p.halfSpaceTrace_apply_ae_of_continuousOn`: if `u ∈ W^{1,p}` of the half-space
   `{a < t}` agrees almost everywhere with a function continuous on the closed half-space
   `{a ≤ t}`, its trace is the restriction of that function to `{a} × E`.
+* `TauCeti.W1p.eq_zero_of_halfSpace_continuous`: a whole-space `W^{1,p}` function (`1 ≤ p ≤ ∞`)
+  vanishing a.e. on `{t < a}` and agreeing a.e. on `{a < t}` with a function continuous on
+  `{a ≤ t}` vanishes everywhere on `{a} × E`.
 * `TauCeti.W1p.normalEpigraphTrace_apply_ae_of_continuousOn`: if `u ∈ W^{1,p}` of the region above
   the graph of a Lipschitz function `φ` agrees almost everywhere with a function `f` continuous
   on the closed region `{φ y ≤ t}`, its graph trace is `y ↦ f (φ y, y)`.
@@ -198,6 +204,106 @@ theorem W1p.halfSpaceTrace_apply_ae_of_continuousOn (hp : p ≠ ∞) (a : ℝ)
   filter_upwards [W1p.hyperplaneTrace_apply_ae_of_continuous hp a hg hext] with y hy
   rw [W1p.halfSpaceTrace_apply, hy]
   simp [fold]
+
+private theorem eq_zero_of_halfSpace_continuous_volume_of_ne_top (hp : p ≠ ∞) (a : ℝ)
+    (w : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ p)
+    (hw_neg : W1p.value w =ᵐ[volume.restrict {x : WithLp 2 (ℝ × E) | x.fst < a}] 0)
+    {f : WithLp 2 (ℝ × E) → ℝ} (hf : ContinuousOn f {x | a ≤ x.fst})
+    (hwf : W1p.value w =ᵐ[volume.restrict (normalHalfSpace (E := E) a)] f) :
+    ∀ y : E, f (WithLp.toLp 2 (a, y)) = 0 := by
+  have htrace_zero := W1p.halfSpaceTrace_restrictL_eq_zero_of_neg hp a w hw_neg
+  have htrace_ae := W1p.halfSpaceTrace_apply_ae_of_continuousOn hp a hf
+    ((W1p.value_restrictL_ae le_top w).trans hwf)
+  let slice : E → ℝ := fun y => f (WithLp.toLp 2 (a, y))
+  have hslice_ae : slice =ᵐ[volume] 0 := by
+    have hT0 : (W1p.halfSpaceTrace hp a (W1p.restrictL le_top w) : E → ℝ) =ᵐ[volume] 0 :=
+      htrace_zero ▸ Lp.coeFn_zero ℝ p (volume : Measure E)
+    filter_upwards [htrace_ae, hT0] with y h1 h2
+    dsimp only [slice]
+    rw [← h1, h2]
+  have hslice_cont : Continuous slice :=
+    hf.comp_continuous (by fun_prop) fun _ => by simp
+  exact congrFun ((Continuous.ae_eq_iff_eq volume hslice_cont continuous_const).1 hslice_ae)
+
+private theorem eq_zero_of_halfSpace_continuous_volume_of_eq_top (a : ℝ)
+    (w : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ p)
+    (hw_neg : W1p.value w =ᵐ[volume.restrict {x : WithLp 2 (ℝ × E) | x.fst < a}] 0)
+    {f : WithLp 2 (ℝ × E) → ℝ} (hf : ContinuousOn f {x | a ≤ x.fst})
+    (hwf : W1p.value w =ᵐ[volume.restrict (normalHalfSpace (E := E) a)] f) :
+    ∀ y : E, f (WithLp.toLp 2 (a, y)) = 0 := by
+  intro y
+  let y₀ : WithLp 2 (ℝ × E) := WithLp.toLp 2 (a, y)
+  let B : Opens (WithLp 2 (ℝ × E)) := ⟨Metric.ball y₀ 1, Metric.isOpen_ball⟩
+  have hB : (B : Set (WithLp 2 (ℝ × E))) = Metric.ball y₀ 1 := rfl
+  have : IsFiniteMeasure (volume.restrict (B : Set (WithLp 2 (ℝ × E)))) :=
+    isFiniteMeasure_restrict.2 Metric.isBounded_ball.measure_lt_top.ne
+  let u₁ : W1p volume B 1 := W1p.ofExponentLE Fact.out (W1p.restrictL le_top w)
+  have hu₁ : W1p.value u₁ =ᵐ[volume.restrict (B : Set (WithLp 2 (ℝ × E)))] W1p.value w := by
+    rw [W1p.coeFn_value_ofExponentLE]
+    exact W1p.value_restrictL_ae le_top w
+  obtain ⟨χ, M, hχ, -, hχ_one, -, hχts, hM0, hχM, hgradM⟩ :=
+    (isCompact_singleton (x := y₀)).exists_contDiff_cutoff_with_bounds Metric.isOpen_ball
+      (singleton_subset_iff.2 (Metric.mem_ball_self zero_lt_one))
+  let w₁ := W1p.localizeL (le_top : B ≤ ⊤) χ hχ hM0 (fun z _ => hχM z)
+    (fun z _ => hgradM z) (fun _ hx => hχts hx.2) u₁
+  have hw₁ : W1p.value w₁ =ᵐ[volume]
+      (B : Set (WithLp 2 (ℝ × E))).indicator (fun z => χ z * W1p.value u₁ z) := by
+    simpa only [w₁, Opens.coe_top, Measure.restrict_univ, smul_eq_mul] using
+      W1p.value_localizeL_ae (le_top : B ≤ ⊤) hχ hM0 (fun z _ => hχM z)
+        (fun z _ => hgradM z) (fun _ hx => hχts hx.2) u₁
+  have hw₁_neg : W1p.value w₁ =ᵐ[volume.restrict {x : WithLp 2 (ℝ × E) | x.fst < a}] 0 := by
+    have hu₁' := (ae_restrict_iff' B.isOpen.measurableSet).1 hu₁
+    have hneg' := (ae_restrict_iff' (isOpen_lt (by fun_prop) continuous_const).measurableSet).1
+      hw_neg
+    filter_upwards [ae_restrict_of_ae hw₁, ae_restrict_of_ae hu₁', ae_restrict_of_ae hneg',
+      ae_restrict_mem (isOpen_lt (by fun_prop) continuous_const).measurableSet] with x h1 h2 h3 hx
+    rw [h1]
+    by_cases hxB : x ∈ (B : Set (WithLp 2 (ℝ × E)))
+    · rw [indicator_of_mem hxB, h2 hxB, h3 hx, Pi.zero_apply, mul_zero]
+    · rw [indicator_of_notMem hxB, Pi.zero_apply]
+  have hw₁_pos : W1p.value w₁ =ᵐ[volume.restrict (normalHalfSpace (E := E) a)]
+      fun z => χ z * f z := by
+    have hu₁' := (ae_restrict_iff' B.isOpen.measurableSet).1 hu₁
+    have hpos' := (ae_restrict_iff' (normalHalfSpace (E := E) a).isOpen.measurableSet).1 hwf
+    filter_upwards [ae_restrict_of_ae hw₁, ae_restrict_of_ae hu₁', ae_restrict_of_ae hpos',
+      ae_restrict_mem (normalHalfSpace (E := E) a).isOpen.measurableSet] with x h1 h2 h3 hx
+    rw [h1]
+    by_cases hxB : x ∈ (B : Set (WithLp 2 (ℝ × E)))
+    · rw [indicator_of_mem hxB, h2 hxB, h3 hx]
+    · rw [indicator_of_notMem hxB,
+        image_eq_zero_of_notMem_tsupport fun h => hxB (hB ▸ hχts h), zero_mul]
+  have hcont : ContinuousOn (fun z => χ z * f z) {x | a ≤ x.fst} :=
+    hχ.continuous.continuousOn.mul hf
+  have h0 := eq_zero_of_halfSpace_continuous_volume_of_ne_top ENNReal.one_ne_top a w₁
+    hw₁_neg hcont hw₁_pos y
+  have hχy : χ y₀ = 1 := interior_subset (hχ_one rfl)
+  simpa only [y₀, hχy, one_mul] using h0
+
+/-- **Boundary vanishing on a half-space for continuous representatives.** A whole-space
+`W^{1,p}` function on `ℝ × E` (`1 ≤ p ≤ ∞`, for any additive Haar measure `mu`) that vanishes
+almost everywhere on `{x.fst < a}` and agrees almost everywhere on `{a < x.fst}` with a
+function `f` continuous on `{a ≤ x.fst}` vanishes everywhere on `{a} × E`. -/
+theorem W1p.eq_zero_of_halfSpace_continuous {mu : Measure (WithLp 2 (ℝ × E))}
+    [mu.IsAddHaarMeasure] (a : ℝ) (w : W1p mu ⊤ p)
+    (hw_neg : W1p.value w =ᵐ[mu.restrict {x : WithLp 2 (ℝ × E) | x.fst < a}] 0)
+    {f : WithLp 2 (ℝ × E) → ℝ} (hf : ContinuousOn f {x | a ≤ x.fst})
+    (hwf : W1p.value w =ᵐ[mu.restrict (normalHalfSpace (E := E) a)] f) :
+    ∀ y : E, f (WithLp.toLp 2 (a, y)) = 0 := by
+  let wv : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ p := W1p.addHaarEquivL mu volume w
+  have hac := Measure.absolutelyContinuous_isAddHaarMeasure
+    (volume : Measure (WithLp 2 (ℝ × E))) mu
+  have hval : W1p.value wv =ᵐ[volume] W1p.value w := by
+    simpa only [wv, Opens.coe_top, Measure.restrict_univ] using
+      W1p.value_addHaarEquivL_ae mu volume w
+  have hwv_neg : W1p.value wv =ᵐ[volume.restrict {x : WithLp 2 (ℝ × E) | x.fst < a}] 0 :=
+    Filter.EventuallyEq.trans (ae_restrict_of_ae hval)
+      (hw_neg.filter_mono (hac.restrict _).ae_le)
+  have hwv_pos : W1p.value wv =ᵐ[volume.restrict (normalHalfSpace (E := E) a)] f :=
+    Filter.EventuallyEq.trans (ae_restrict_of_ae hval)
+      (hwf.filter_mono (hac.restrict _).ae_le)
+  by_cases hp : p = ∞
+  · exact eq_zero_of_halfSpace_continuous_volume_of_eq_top a wv hwv_neg hf hwv_pos
+  · exact eq_zero_of_halfSpace_continuous_volume_of_ne_top hp a wv hwv_neg hf hwv_pos
 
 /-! ### The trace on a Lipschitz graph -/
 

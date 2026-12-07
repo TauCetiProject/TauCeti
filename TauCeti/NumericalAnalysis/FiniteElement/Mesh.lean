@@ -163,13 +163,18 @@ theorem interior_closedInterior_subset_domainOpens (i : Fin M.numCells) :
 theorem interior_cell_subset_domainOpens (i : Fin M.numCells) :
     (M.cell i).interior ⊆ (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) := by
   rcases Nat.eq_zero_or_pos d with rfl | hd
-  · rintro x ⟨w, hw, hwI, -⟩
-    have h1 : w 0 = 1 := by simpa using hw
-    exact ((hwI 0).2.ne h1).elim
+  · simp [Affine.Simplex.interior_eq_empty]
   · have : NeZero d := ⟨hd.ne'⟩
     rw [← (M.cell i).interior_closedInterior
       ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin)]
     exact M.interior_closedInterior_subset_domainOpens i
+
+/-- Each closed cell is the closure of its topological interior. -/
+theorem closure_interior_closedInterior_cell (i : Fin M.numCells) :
+    closure (interior (M.cell i).closedInterior) = (M.cell i).closedInterior := by
+  rw [(M.cell i).convex_closedInterior.closure_interior_eq_closure_of_nonempty_interior
+    ((M.cell i).interior_closedInterior_nonempty finrank_euclideanSpace_fin),
+    (M.cell i).isClosed_closedInterior.closure_eq]
 
 /-- The closed mesh region is the closure of its open domain. -/
 theorem closure_domainOpens :
@@ -178,10 +183,8 @@ theorem closure_domainOpens :
   refine subset_antisymm (M.isClosed_domain.closure_subset_iff.mpr interior_subset) ?_
   intro x hx
   obtain ⟨i, hi⟩ := M.mem_domain.mp hx
-  have he := (M.cell i).convex_closedInterior.closure_interior_eq_closure_of_nonempty_interior
-    ((M.cell i).interior_closedInterior_nonempty finrank_euclideanSpace_fin)
-  rw [(M.cell i).isClosed_closedInterior.closure_eq] at he
-  exact closure_mono (interior_mono (M.closedInterior_subset_domain i)) (he.symm ▸ hi)
+  exact closure_mono (interior_mono (M.closedInterior_subset_domain i))
+    ((M.closure_interior_closedInterior_cell i).symm ▸ hi)
 
 /-- Maximum of the diameters of the closed cells (zero for the empty mesh). -/
 noncomputable def meshSize : ℝ := ⨆ i, Metric.diam (M.cell i).closedInterior

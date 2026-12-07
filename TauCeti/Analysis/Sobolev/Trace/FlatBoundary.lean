@@ -10,7 +10,6 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.Analysis.Sobolev.Trace.Continuous
-import TauCeti.Analysis.Sobolev.Trace.IntegrationByParts
 import TauCeti.Analysis.Sobolev.W1p.AddHaar
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.W1p.Localization
@@ -20,12 +19,13 @@ import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 /-!
 # Boundary vanishing on flat boundary pieces
 
-On a finite-dimensional real inner product space, a Sobolev function `u ∈ W^{1,p}(U)` (`1 ≤ p ≤ ∞`)
-that vanishes almost everywhere on the negative half-ball `{z ∈ B(y, δ) | ⟪ν, z - y⟫ < 0}` and
-agrees almost everywhere on the positive half-ball `{z ∈ B(y, δ) | 0 < ⟪ν, z - y⟫}` with a
-function `f` continuous on `{z ∈ B(y, δ) | 0 ≤ ⟪ν, z - y⟫}` forces `f y = 0`. In particular, a
-function in `W^{1,p}_0(Ω)` with a representative continuous on the positive side up to a flat
-boundary piece vanishes on that boundary piece.
+On a finite-dimensional real inner product space, let `U` be open, `u ∈ W^{1,p}(U)` (`1 ≤ p ≤ ∞`),
+`ν ≠ 0`, and `δ > 0` with `B(y, δ) ⊆ U`. If `u` vanishes almost everywhere on the negative
+half-ball `{z ∈ B(y, δ) | ⟪ν, z - y⟫ < 0}` and agrees almost everywhere on the positive half-ball
+`{z ∈ B(y, δ) | 0 < ⟪ν, z - y⟫}` with a function `f` continuous on
+`{z ∈ B(y, δ) | 0 ≤ ⟪ν, z - y⟫}`, then `f y = 0`. In particular, a function in `W^{1,p}_0(Ω)` with
+a representative continuous on the positive side up to a flat boundary piece vanishes on that
+boundary piece.
 
 To include `p = ∞` and arbitrary additive Haar measures, the proof passes to `volume` and lowers
 the exponent to `p = 1` on the ball `B(y, δ)`, multiplies by a smooth compactly supported cutoff
@@ -61,84 +61,6 @@ open MeasureTheory Set TopologicalSpace Filter Metric
 open scoped ContDiff ENNReal Gradient InnerProductSpace
 
 section Helpers
-
-/-- A whole-space `W^{1,1}` function on `ℝ × E'` vanishing a.e. on `{x₁ < 0}` has zero
-half-space trace on `{x₁ = 0}`. -/
-private theorem halfSpaceTrace_restrictL_eq_zero_of_neg {E' : Type*} [MeasurableSpace E']
-    [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E'] [BorelSpace E']
-    (w : W1p (volume : Measure (WithLp 2 (ℝ × E'))) ⊤ 1)
-    (hw_neg : W1p.value w =ᵐ[volume.restrict {x : WithLp 2 (ℝ × E') | x.fst < 0}] 0) :
-    W1p.halfSpaceTrace ENNReal.one_ne_top 0 (W1p.restrictL le_top w) = 0 := by
-  let Hneg : Opens (WithLp 2 (ℝ × E')) :=
-    ⟨{x | x.fst < 0}, isOpen_lt (by fun_prop) continuous_const⟩
-  have hgrad_neg : W1p.gradient w =ᵐ[volume.restrict {x : WithLp 2 (ℝ × E') | x.fst < 0}] 0 := by
-    have hH : (Hneg : Set (WithLp 2 (ℝ × E'))) = {x | x.fst < 0} := Opens.coe_mk
-    have hw_neg' : W1p.value w =ᵐ[volume.restrict Hneg] 0 := by rwa [hH]
-    have hgrad := W1p.gradient_ae_eq_zero_of_value_ae_eq_zero le_top hw_neg'
-    rwa [hH] at hgrad
-  have hpos_m := (normalHalfSpace (E := E') 0).isOpen.measurableSet
-  have hcompl_eq :
-      ((normalHalfSpace (E := E') 0 : Set (WithLp 2 (ℝ × E')))ᶜ) =ᵐ[volume]
-        {x : WithLp 2 (ℝ × E') | x.fst < 0} := by
-    refine ae_eq_set.2 ⟨measure_mono_null (fun x hx => ?_)
-      (Measure.addHaar_setOf_fst_eq (E := E') volume 0), measure_mono_null (fun x hx => ?_)
-      measure_empty⟩
-    · exact le_antisymm (not_lt.1 ((mem_normalHalfSpace 0 x).not.1 hx.1)) (not_lt.1 hx.2)
-    · exact lt_asymm ((mem_normalHalfSpace 0 x).1 (not_not.1 hx.2)) hx.1
-  have hres := Measure.restrict_congr_set hcompl_eq
-  have hind_v := coeFn_extendByZeroLpₗᵢ ℝ hpos_m.nullMeasurableSet (subset_univ _)
-    (W1p.value (W1p.restrictL (U := normalHalfSpace 0) le_top w))
-  have hind_g := coeFn_extendByZeroLpₗᵢ ℝ hpos_m.nullMeasurableSet (subset_univ _)
-    (W1p.gradient (W1p.restrictL (U := normalHalfSpace 0) le_top w))
-  simp only [Opens.coe_top, Measure.restrict_univ] at hind_v hind_g
-  have hjet : Sobolev1JetLp.extendByZeroₗᵢ le_top
-      (W1p.restrictL (U := normalHalfSpace 0) le_top w :
-        Sobolev1JetLp volume (normalHalfSpace (E := E') 0) 1) =
-      (w : Sobolev1JetLp volume ⊤ 1) := by
-    refine Sobolev1JetLp.ext (Lp.ext ?_) (Lp.ext ?_)
-    · rw [Sobolev1JetLp.value_extendByZeroₗᵢ, ← W1p.value_coe, ← W1p.value_coe]
-      simp only [Opens.coe_top, Measure.restrict_univ]
-      exact hind_v.trans
-        (((ae_eq_restrict_iff_indicator_ae_eq hpos_m).1
-          (W1p.value_restrictL_ae le_top w)).trans
-          (indicator_ae_eq_of_restrict_compl_ae_eq_zero hpos_m (by rwa [hres])))
-    · rw [Sobolev1JetLp.gradient_extendByZeroₗᵢ, ← W1p.gradient_coe, ← W1p.gradient_coe]
-      simp only [Opens.coe_top, Measure.restrict_univ]
-      exact hind_g.trans
-        (((ae_eq_restrict_iff_indicator_ae_eq hpos_m).1
-          (W1p.gradient_restrictL_ae le_top w)).trans
-          (indicator_ae_eq_of_restrict_compl_ae_eq_zero hpos_m (by rwa [hres])))
-  rw [← W1p.extendByZeroₗᵢ_mem_w1pSubmodule_iff_halfSpaceTrace_eq_zero ENNReal.one_ne_top 0
-    (W1p.restrictL le_top w), hjet]
-  exact w.property
-
-/-- A whole-space `W^{1,1}` function on `ℝ × E'` vanishing a.e. on `{x₁ < 0}` and agreeing a.e.
-on `{0 < x₁}` with a function continuous on `{0 ≤ x₁}` vanishes everywhere on `{x₁ = 0}`. -/
-private theorem eq_zero_of_halfSpace_continuous {E' : Type*} [MeasurableSpace E']
-    [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E'] [BorelSpace E']
-    (w : W1p (volume : Measure (WithLp 2 (ℝ × E'))) ⊤ 1)
-    (hw_neg : W1p.value w =ᵐ[volume.restrict {x : WithLp 2 (ℝ × E') | x.fst < 0}] 0)
-    {h : WithLp 2 (ℝ × E') → ℝ} (hh : ContinuousOn h {x | 0 ≤ x.fst})
-    (hwh : W1p.value (W1p.restrictL (U := normalHalfSpace 0) le_top w)
-      =ᵐ[volume.restrict (normalHalfSpace (E := E') 0)] h) :
-    ∀ z' : E', h (WithLp.toLp 2 (0, z')) = 0 := by
-  have htrace_zero := halfSpaceTrace_restrictL_eq_zero_of_neg w hw_neg
-  have htrace_ae := W1p.halfSpaceTrace_apply_ae_of_continuousOn ENNReal.one_ne_top 0 hh hwh
-  let slice : E' → ℝ := fun z' => h (WithLp.toLp 2 (0, z'))
-  have hslice_ae : slice =ᵐ[volume] 0 := by
-    have hT0 : (W1p.halfSpaceTrace ENNReal.one_ne_top 0 (W1p.restrictL le_top w) : E' → ℝ)
-        =ᵐ[volume] 0 :=
-      htrace_zero ▸ Lp.coeFn_zero ℝ 1 (volume : Measure E')
-    filter_upwards [htrace_ae, hT0] with z' h1 h2
-    dsimp only [slice]
-    rw [← h1, h2]
-  have hslice_cont : Continuous slice := by
-    have hfst : Continuous fun z' : E' => (WithLp.toLp 2 ((0 : ℝ), z')) := by fun_prop
-    refine hh.comp_continuous hfst fun _ => ?_
-    simp
-  have hslice_eq : slice = 0 :=
-    (Continuous.ae_eq_iff_eq volume hslice_cont continuous_const).1 hslice_ae
-  exact congrFun hslice_eq
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E]
@@ -211,24 +133,20 @@ private theorem flatBoundaryPullback_pos_ae {y e : E} (he : ‖e‖ = 1) {δ : �
     {χ f : E → ℝ} (hχ : ContDiff ℝ ∞ χ) {M : ℝ} (hM0 : 0 ≤ M) (hχM : ∀ z, |χ z| ≤ M)
     (hgradM : ∀ z, ‖∇ χ z‖ ≤ M) (hχts : tsupport χ ⊆ ball y δ)
     (huf : W1p.value u₁ =ᵐ[volume.restrict (ball y δ ∩ {z | 0 < ⟪e, z - y⟫_ℝ})] f) :
-    W1p.value
-        (W1p.restrictL (U := normalHalfSpace 0) le_top
-          (flatBoundaryPullback he u₁ hχ hM0 hχM hgradM hχts))
+    W1p.value (flatBoundaryPullback he u₁ hχ hM0 hχM hgradM hχts)
       =ᵐ[volume.restrict (normalHalfSpace (E := (ℝ ∙ e)ᗮ) 0)]
         (fun z => χ z * f z) ∘ lineOrthogonalAffineIsometry y e he := by
   let g := lineOrthogonalAffineIsometry y e he
-  let w' := flatBoundaryPullback he u₁ hχ hM0 hχM hgradM hχts
   have hval := value_flatBoundaryPullback_ae he u₁ hχ hM0 hχM hgradM hχts
   have huf_ae : ∀ᵐ z ∂(volume : Measure E),
       z ∈ ball y δ ∩ {z | 0 < ⟪e, z - y⟫_ℝ} → W1p.value u₁ z = f z :=
     (ae_restrict_iff'
       (isOpen_ball.inter (isOpen_lt continuous_const (by fun_prop))).measurableSet).1 huf
-  filter_upwards [W1p.value_restrictL_ae (le_top : normalHalfSpace 0 ≤ ⊤) w',
-    ae_restrict_of_ae hval,
+  filter_upwards [ae_restrict_of_ae hval,
     ae_restrict_of_ae (g.measurePreserving.quasiMeasurePreserving.ae huf_ae),
     ae_restrict_mem (normalHalfSpace (E := (ℝ ∙ e)ᗮ) 0).isOpen.measurableSet] with
-    x hres h1 h2 hx
-  rw [hres, h1, Function.comp_apply]
+    x h1 h2 hx
+  rw [h1, Function.comp_apply]
   by_cases hgB : g x ∈ ball y δ
   · have hinner : 0 < ⟪e, g x - y⟫_ℝ := by
       dsimp only [g]
@@ -263,7 +181,7 @@ private theorem eq_zero_of_volume_one {y e : E} (he : ‖e‖ = 1) {δ : ℝ} (h
     refine hgFun_cont.comp g.continuous.continuousOn fun x hx => ?_
     rw [mem_ofPred_eq, inner_lineOrthogonalAffineIsometry_sub]
     exact hx
-  have h0 := eq_zero_of_halfSpace_continuous w' hw_neg hgFun hw_pos 0
+  have h0 := W1p.eq_zero_of_halfSpace_continuous 0 w' hw_neg hgFun hw_pos 0
   have hχy : χ y = 1 := interior_subset (hχ_one rfl)
   have hg0 : g (WithLp.toLp 2 (0, (0 : (ℝ ∙ e)ᗮ))) = y := by
     have hzero : (WithLp.toLp 2 (0, (0 : (ℝ ∙ e)ᗮ)) : WithLp 2 (ℝ × (ℝ ∙ e)ᗮ)) = 0 := by

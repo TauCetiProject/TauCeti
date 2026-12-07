@@ -510,18 +510,23 @@ theorem lineOrthogonalAffineIsometry_zero (y e : E) (he : ‖e‖ = 1) :
     lineOrthogonalAffineIsometry y e he 0 = y := by
   simp [lineOrthogonalAffineIsometry]
 
+/-- The first inverse coordinate of `TauCeti.lineOrthogonalAffineIsometry` is the inner product of
+the displacement `z - y` with the unit direction `e`. -/
+@[simp]
+theorem lineOrthogonalAffineIsometry_symm_fst (y e : E) (he : ‖e‖ = 1) (z : E) :
+    ((lineOrthogonalAffineIsometry y e he).symm z).fst = ⟪e, z - y⟫ := by
+  conv_rhs =>
+    rw [← (lineOrthogonalAffineIsometry y e he).apply_symm_apply z,
+      lineOrthogonalAffineIsometry_apply, add_sub_cancel_left]
+  rw [← lineOrthogonalIsometry_symm_fst e he, LinearIsometryEquiv.symm_apply_apply]
+
 /-- The inner product of `e` with `lineOrthogonalAffineIsometry y e he x - y` recovers the
 longitudinal coordinate `x.fst`. -/
 @[simp]
 theorem inner_lineOrthogonalAffineIsometry_sub (y e : E) (he : ‖e‖ = 1)
     (x : WithLp 2 (ℝ × (ℝ ∙ e)ᗮ)) :
     ⟪e, lineOrthogonalAffineIsometry y e he x - y⟫ = x.fst := by
-  rw [lineOrthogonalAffineIsometry_apply, add_sub_cancel_left]
-  calc
-    ⟪e, lineOrthogonalIsometry e he x⟫
-        = ((lineOrthogonalIsometry e he).symm (lineOrthogonalIsometry e he x)).fst :=
-          (lineOrthogonalIsometry_symm_fst e he _).symm
-    _ = x.fst := by simp
+  rw [← lineOrthogonalAffineIsometry_symm_fst y e he, AffineIsometryEquiv.symm_apply_apply]
 
 /-- A unit vector in dimension `n + 1` admits orthogonal coordinates with Euclidean
 transverse factor and with height along the given vector as the last coordinate. -/

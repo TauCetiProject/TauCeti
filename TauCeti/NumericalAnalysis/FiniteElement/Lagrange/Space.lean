@@ -10,9 +10,9 @@ public import Mathlib.MeasureTheory.Measure.OpenPos
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Element
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
 import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
-import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.Topology.Separation.Hausdorff
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Global Lagrange finite element spaces
@@ -130,13 +130,8 @@ theorem memLp_of_mem_lagrangeSpace {mu : Measure (EuclideanSpace ℝ (Fin d))}
     · simp [hx]
     · simp [hx, ((M.mem_lagrangeSpace_iff (k := k)).1 hf).1 hx]
   rw [← h_ind, memLp_indicator_iff_restrict M.isClosed_domain.measurableSet.nullMeasurableSet]
-  have hcont := M.continuousOn_of_mem_lagrangeSpace k hf
-  obtain ⟨C, hC⟩ := M.isCompact_domain.exists_bound_of_continuousOn hcont
-  have : IsFiniteMeasure (mu.restrict M.domain) :=
-    isFiniteMeasure_restrict.2 M.isCompact_domain.measure_lt_top.ne
-  refine MemLp.of_bound (hcont.aestronglyMeasurable M.isClosed_domain.measurableSet) C ?_
-  filter_upwards [ae_restrict_mem M.isClosed_domain.measurableSet] with x hx
-  exact hC x hx
+  exact (M.continuousOn_of_mem_lagrangeSpace k hf).memLp_restrict_of_subset_isCompact
+    M.isCompact_domain M.isClosed_domain.measurableSet Subset.rfl p
 
 /-- Every cell of a Lagrange function has a unique polynomial extension of degree at most
 `k` to the ambient space. -/

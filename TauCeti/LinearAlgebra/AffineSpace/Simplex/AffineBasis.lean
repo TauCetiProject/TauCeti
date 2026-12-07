@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.AffineSpace.Basis
 public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
 public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Centroid
+import Mathlib.Data.Set.Card
 import TauCeti.LinearAlgebra.AffineSpace.Basis
 
 /-!
@@ -27,9 +28,16 @@ the closed and open simplex and closed facets are characterized by coordinate si
 `Affine.Simplex.mem_interior_iff_forall_coord_pos`,
 `Affine.Simplex.mem_closedInterior_faceOpposite_iff`),
 `Affine.Simplex.coord_affineBasis_points_self` and `Affine.Simplex.coord_affineBasis_points_of_ne`
-evaluate barycentric coordinates at vertices, and `Affine.Simplex.coord_faceOppositeCentroid_eq`,
+evaluate barycentric coordinates at vertices, `Affine.Simplex.coord_faceOppositeCentroid_eq`,
 `Affine.Simplex.coord_faceOppositeCentroid_pos`, and
-`Affine.Simplex.faceOppositeCentroid_mem_closedInterior_faceOpposite` treat the facet centroid.
+`Affine.Simplex.faceOppositeCentroid_mem_closedInterior_faceOpposite` treat the facet centroid, and
+`Affine.Simplex.exists_range_faceOpposite_points_eq_of_subset`,
+`Affine.Simplex.coord_eq_mul_coord_of_range_faceOpposite_eq`,
+`Affine.Simplex.coord_points_ne_zero_of_range_faceOpposite_eq`,
+`Affine.Simplex.coord_eq_zero_iff_of_range_faceOpposite_eq`,
+`Affine.Simplex.coord_eq_coord_of_range_faceOpposite_eq`, and
+`Affine.Simplex.coord_pos_of_range_faceOpposite_eq` relate barycentric coordinates across a
+common facet of two simplices.
 -/
 
 public section
@@ -167,5 +175,127 @@ theorem faceOppositeCentroid_mem_closedInterior_faceOpposite {k V P : Type*} [Di
   have hcard : (1 : k) ≤ ((Finset.univ : Finset (Fin ((n - 1) + 1))).card : k) := by
     exact_mod_cast Finset.univ_nonempty.card_pos
   exact ⟨inv_nonneg.2 (zero_le_one.trans hcard), inv_le_one_of_one_le₀ hcard⟩
+
+/-- If all vertices of the facet opposite `r` of a simplex `s` are vertices of another simplex `t`,
+then that facet is the facet opposite some vertex `r'` of `t`. -/
+theorem exists_range_faceOpposite_points_eq_of_subset {k V P : Type*} [Ring k] [Nontrivial k]
+    [AddCommGroup V] [Module k V] [AddTorsor V P] {n : ℕ} [NeZero n]
+    (s t : Simplex k P n) {r : Fin (n + 1)}
+    (hsub : Set.range (s.faceOpposite r).points ⊆ Set.range t.points) :
+    ∃ r' : Fin (n + 1),
+      Set.range (t.faceOpposite r').points = Set.range (s.faceOpposite r).points := by
+  let S : Set (Fin (n + 1)) := t.points ⁻¹' Set.range (s.faceOpposite r).points
+  have hS_card : S.ncard = n := by
+    rw [Set.ncard_preimage_of_injective_subset_range t.independent.injective hsub,
+      range_faceOpposite_points, Set.ncard_image_of_injective _ s.independent.injective,
+      Set.ncard_compl, Nat.card_fin, Set.ncard_singleton, add_tsub_cancel_right]
+  have hSc_card : Sᶜ.ncard = 1 := by
+    rw [Set.ncard_compl, Nat.card_fin, hS_card, add_tsub_cancel_left]
+  obtain ⟨r', hr'⟩ := Set.ncard_eq_one.1 hSc_card
+  refine ⟨r', ?_⟩
+  rw [range_faceOpposite_points, ← hr', compl_compl]
+  exact Set.image_preimage_eq_of_subset hsub
+
+/-- When two spanning `n`-simplices share a facet, the `r`-th barycentric coordinate of `s` is a
+scalar multiple of the `r'`-th barycentric coordinate of `t`. -/
+theorem coord_eq_mul_coord_of_range_faceOpposite_eq {k V P : Type*} [CommRing k]
+    [AddCommGroup V] [Module k V] [AddTorsor V P] {n : ℕ} [NeZero n]
+    {s t : Simplex k P n} (hs : affineSpan k (Set.range s.points) = ⊤)
+    (ht : affineSpan k (Set.range t.points) = ⊤) {r r' : Fin (n + 1)}
+    (heq : Set.range (t.faceOpposite r').points = Set.range (s.faceOpposite r).points) (z : P) :
+    (s.affineBasis hs).coord r z =
+      (s.affineBasis hs).coord r (t.points r') * (t.affineBasis ht).coord r' z := by
+  nontriviality k
+  have hmap : (s.affineBasis hs).coord r =
+      (s.affineBasis hs).coord r (t.points r') • (t.affineBasis ht).coord r' := by
+    refine AffineMap.ext_on ht fun p hp => ?_
+    obtain ⟨u, rfl⟩ := hp
+    by_cases hu : u = r'
+    · subst hu
+      simp
+    · have hmem : t.points u ∈ Set.range (s.faceOpposite r).points := by
+        rw [← heq, range_faceOpposite_points]
+        exact ⟨u, hu, rfl⟩
+      have h0 : (s.affineBasis hs).coord r (t.points u) = 0 :=
+        (s.mem_affineSpan_faceOpposite_iff hs r).1 (subset_affineSpan k _ hmem)
+      simp [h0, t.coord_affineBasis_points_of_ne ht (Ne.symm hu)]
+  simpa [smul_eq_mul] using congrArg (fun f : P →ᵃ[k] k => f z) hmap
+
+/-- When two spanning `n`-simplices share a facet, the opposite vertex `t.points r'` has nonzero
+`r`-th barycentric coordinate in `s`. -/
+theorem coord_points_ne_zero_of_range_faceOpposite_eq {k V P : Type*} [Ring k] [Nontrivial k]
+    [AddCommGroup V] [Module k V] [AddTorsor V P] {n : ℕ} [NeZero n]
+    {s t : Simplex k P n} (hs : affineSpan k (Set.range s.points) = ⊤)
+    (ht : affineSpan k (Set.range t.points) = ⊤) {r r' : Fin (n + 1)}
+    (heq : Set.range (t.faceOpposite r').points = Set.range (s.faceOpposite r).points) :
+    (s.affineBasis hs).coord r (t.points r') ≠ 0 := by
+  intro h0
+  have hmem : t.points r' ∈ affineSpan k (Set.range (s.faceOpposite r).points) :=
+    (s.mem_affineSpan_faceOpposite_iff hs r).2 h0
+  rw [← heq] at hmem
+  have h1 := (t.mem_affineSpan_faceOpposite_iff ht r').1 hmem
+  rw [t.coord_affineBasis_points_self ht r'] at h1
+  exact one_ne_zero h1
+
+/-- For two spanning `n`-simplices sharing a facet, the opposite barycentric coordinates vanish at
+the exact same points. -/
+theorem coord_eq_zero_iff_of_range_faceOpposite_eq {k V P : Type*} [Ring k]
+    [AddCommGroup V] [Module k V] [AddTorsor V P] {n : ℕ} [NeZero n]
+    {s t : Simplex k P n} (hs : affineSpan k (Set.range s.points) = ⊤)
+    (ht : affineSpan k (Set.range t.points) = ⊤) {r r' : Fin (n + 1)}
+    (heq : Set.range (t.faceOpposite r').points = Set.range (s.faceOpposite r).points) (y : P) :
+    (t.affineBasis ht).coord r' y = 0 ↔ (s.affineBasis hs).coord r y = 0 := by
+  nontriviality k
+  rw [← t.mem_affineSpan_faceOpposite_iff ht r', heq, s.mem_affineSpan_faceOpposite_iff hs r]
+
+/-- For two spanning `n`-simplices sharing a facet, the barycentric coordinates of any point in the
+affine span of that facet at matching facet vertices are equal. -/
+theorem coord_eq_coord_of_range_faceOpposite_eq {k V P : Type*} [Ring k]
+    [AddCommGroup V] [Module k V] [AddTorsor V P] {n : ℕ} [NeZero n]
+    {s t : Simplex k P n} (hs : affineSpan k (Set.range s.points) = ⊤)
+    (ht : affineSpan k (Set.range t.points) = ⊤) {r r' u v : Fin (n + 1)}
+    (heq : Set.range (t.faceOpposite r').points = Set.range (s.faceOpposite r).points)
+    (huv : t.points u = s.points v) {y : P} (hyr : (s.affineBasis hs).coord r y = 0) :
+    (t.affineBasis ht).coord u y = (s.affineBasis hs).coord v y := by
+  nontriviality k
+  have hy_span : y ∈ affineSpan k (Set.range (s.faceOpposite r).points) :=
+    (s.mem_affineSpan_faceOpposite_iff hs r).2 hyr
+  refine AffineMap.eqOn_affineSpan (s := Set.range (s.faceOpposite r).points) (fun x hx => ?_)
+    hy_span
+  rw [range_faceOpposite_points] at hx
+  obtain ⟨w, hwr, rfl⟩ := hx
+  have hw_t : s.points w ∈ Set.range (t.faceOpposite r').points := by
+    rw [heq, range_faceOpposite_points]
+    exact ⟨w, hwr, rfl⟩
+  rw [range_faceOpposite_points] at hw_t
+  obtain ⟨w', -, hw'⟩ := hw_t
+  have h1 : (t.affineBasis ht).coord u (s.points w) = if u = w' then 1 else 0 := by
+    rw [← hw']
+    by_cases h : u = w' <;> simp [h]
+  have h2 : (s.affineBasis hs).coord v (s.points w) = if v = w then 1 else 0 := by
+    by_cases h : v = w <;> simp [h]
+  rw [h1, h2]
+  have hiff : u = w' ↔ v = w :=
+    ⟨fun h => s.independent.injective (by rw [← huv, h, hw']),
+      fun h => t.independent.injective (by rw [huv, h, hw'])⟩
+  simp [hiff]
+
+/-- If `y` lies in the open facet opposite `r` of `s` and `t` shares that facet opposite `r'`, then
+all barycentric coordinates of `y` in `t` away from `r'` are positive. -/
+theorem coord_pos_of_range_faceOpposite_eq {k V P : Type*} [Ring k] [LT k]
+    [AddCommGroup V] [Module k V] [AddTorsor V P] {n : ℕ} [NeZero n]
+    {s t : Simplex k P n} (hs : affineSpan k (Set.range s.points) = ⊤)
+    (ht : affineSpan k (Set.range t.points) = ⊤) {r r' : Fin (n + 1)}
+    (heq : Set.range (t.faceOpposite r').points = Set.range (s.faceOpposite r).points)
+    {y : P} (hyr : (s.affineBasis hs).coord r y = 0)
+    (hypos : ∀ v ≠ r, 0 < (s.affineBasis hs).coord v y) {u : Fin (n + 1)} (hu : u ≠ r') :
+    0 < (t.affineBasis ht).coord u y := by
+  have hmem : t.points u ∈ Set.range (s.faceOpposite r).points := by
+    rw [← heq, range_faceOpposite_points]
+    exact ⟨u, hu, rfl⟩
+  rw [range_faceOpposite_points] at hmem
+  obtain ⟨v, hvr, hv⟩ := hmem
+  rw [coord_eq_coord_of_range_faceOpposite_eq hs ht heq hv.symm hyr]
+  exact hypos v (by simpa using hvr)
 
 end Affine.Simplex

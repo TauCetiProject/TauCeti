@@ -102,6 +102,14 @@ everywhere on `Ω` with an element of `M.lagrangeSpace k`. -/
 def lagrangeSubmoduleW1p0 (k : ℕ) : Submodule ℝ (W1p0 mu Ω p) :=
   (M.lagrangeSubmoduleW1p mu Ω p k).comap (w1p0Submodule mu Ω p).toSubmodule.subtype
 
+/-- Membership in `M.lagrangeSubmoduleW1p0` is membership of the coerced `W^{1,p}` function in
+`M.lagrangeSubmoduleW1p`. -/
+@[simp]
+theorem mem_lagrangeSubmoduleW1p0 {k : ℕ} {u : W1p0 mu Ω p} :
+    u ∈ M.lagrangeSubmoduleW1p0 mu Ω p k ↔
+      (u : W1p mu Ω p) ∈ M.lagrangeSubmoduleW1p mu Ω p k :=
+  (Iff.rfl)
+
 theorem mem_lagrangeSubmoduleW1p0_iff {k : ℕ} {u : W1p0 mu Ω p} :
     u ∈ M.lagrangeSubmoduleW1p0 mu Ω p k ↔
       ∃ f ∈ M.lagrangeSpace k,

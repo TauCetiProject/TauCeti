@@ -11,6 +11,7 @@ import TauCeti.MeasureTheory.Integral.DivergenceTheorem.ProdHalfSpace
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
 # Integration by parts on a half-space, and functions of zero trace
@@ -45,6 +46,8 @@ the boundary `{a} × E`. So the extension by zero of `u` lies in `W^{1,p}(ℝ ×
   `H` for `u ∈ W^{1,p}(H)`, with the trace as boundary term.
 * `TauCeti.W1p.extendByZeroₗᵢ_mem_w1pSubmodule_iff_halfSpaceTrace_eq_zero`: the extension by zero
   of `u ∈ W^{1,p}(H)` is a Sobolev function on `ℝ × E` if and only if the trace of `u` vanishes.
+* `TauCeti.W1p.halfSpaceTrace_restrictL_eq_zero_of_neg`: a whole-space `W^{1,p}` function
+  vanishing almost everywhere on `{x.fst < a}` has zero half-space trace on `{a} × E`.
 
 ## References
 
@@ -291,5 +294,55 @@ theorem W1p.extendByZeroₗᵢ_mem_w1pSubmodule_iff_halfSpaceTrace_eq_zero {p : 
   extendByZeroₗᵢ_mem_w1pSubmodule_iff_boundary_eq_zero a u (W1p.halfSpaceTrace hp a u)
     fun φ v ↦ W1p.setIntegral_fderiv_mul_value_add_mul_inner_gradient hp a u
       (φ.contDiff.of_le (by simp)) φ.hasCompactSupport v
+
+/-- A whole-space `W^{1,p}` function on `ℝ × E` (`1 ≤ p < ∞`) vanishing almost everywhere on
+`{x.fst < a}` has zero half-space trace on `{a} × E`. -/
+theorem W1p.halfSpaceTrace_restrictL_eq_zero_of_neg {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : p ≠ (∞ : ℝ≥0∞)) (a : ℝ)
+    (w : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ p)
+    (hw_neg : W1p.value w =ᵐ[volume.restrict {x : WithLp 2 (ℝ × E) | x.fst < a}] 0) :
+    W1p.halfSpaceTrace hp a (W1p.restrictL le_top w) = 0 := by
+  let Hneg : Opens (WithLp 2 (ℝ × E)) :=
+    ⟨{x | x.fst < a}, isOpen_lt (by fun_prop) continuous_const⟩
+  have hgrad_neg : W1p.gradient w =ᵐ[volume.restrict {x : WithLp 2 (ℝ × E) | x.fst < a}] 0 := by
+    have hH : (Hneg : Set (WithLp 2 (ℝ × E))) = {x | x.fst < a} := Opens.coe_mk
+    have hw_neg' : W1p.value w =ᵐ[volume.restrict Hneg] 0 := by rwa [hH]
+    have hgrad := W1p.gradient_ae_eq_zero_of_value_ae_eq_zero le_top hw_neg'
+    rwa [hH] at hgrad
+  have hpos_m := (normalHalfSpace (E := E) a).isOpen.measurableSet
+  have hcompl_eq :
+      ((normalHalfSpace (E := E) a : Set (WithLp 2 (ℝ × E)))ᶜ) =ᵐ[volume]
+        {x : WithLp 2 (ℝ × E) | x.fst < a} := by
+    refine ae_eq_set.2 ⟨measure_mono_null (fun x hx => ?_)
+      (Measure.addHaar_setOf_fst_eq (E := E) volume a), measure_mono_null (fun x hx => ?_)
+      measure_empty⟩
+    · exact le_antisymm (not_lt.1 ((mem_normalHalfSpace a x).not.1 hx.1)) (not_lt.1 hx.2)
+    · exact lt_asymm ((mem_normalHalfSpace a x).1 (not_not.1 hx.2)) hx.1
+  have hres := Measure.restrict_congr_set hcompl_eq
+  have hind_v := coeFn_extendByZeroLpₗᵢ ℝ hpos_m.nullMeasurableSet (subset_univ _)
+    (W1p.value (W1p.restrictL (U := normalHalfSpace a) le_top w))
+  have hind_g := coeFn_extendByZeroLpₗᵢ ℝ hpos_m.nullMeasurableSet (subset_univ _)
+    (W1p.gradient (W1p.restrictL (U := normalHalfSpace a) le_top w))
+  simp only [Opens.coe_top, Measure.restrict_univ] at hind_v hind_g
+  have hjet : Sobolev1JetLp.extendByZeroₗᵢ le_top
+      (W1p.restrictL (U := normalHalfSpace a) le_top w :
+        Sobolev1JetLp volume (normalHalfSpace (E := E) a) p) =
+      (w : Sobolev1JetLp volume ⊤ p) := by
+    refine Sobolev1JetLp.ext (Lp.ext ?_) (Lp.ext ?_)
+    · rw [Sobolev1JetLp.value_extendByZeroₗᵢ, ← W1p.value_coe, ← W1p.value_coe]
+      simp only [Opens.coe_top, Measure.restrict_univ]
+      exact hind_v.trans
+        (((ae_eq_restrict_iff_indicator_ae_eq hpos_m).1
+          (W1p.value_restrictL_ae le_top w)).trans
+          (indicator_ae_eq_of_restrict_compl_ae_eq_zero hpos_m (by rwa [hres])))
+    · rw [Sobolev1JetLp.gradient_extendByZeroₗᵢ, ← W1p.gradient_coe, ← W1p.gradient_coe]
+      simp only [Opens.coe_top, Measure.restrict_univ]
+      exact hind_g.trans
+        (((ae_eq_restrict_iff_indicator_ae_eq hpos_m).1
+          (W1p.gradient_restrictL_ae le_top w)).trans
+          (indicator_ae_eq_of_restrict_compl_ae_eq_zero hpos_m (by rwa [hres])))
+  rw [← W1p.extendByZeroₗᵢ_mem_w1pSubmodule_iff_halfSpaceTrace_eq_zero hp a
+    (W1p.restrictL le_top w), hjet]
+  exact w.property
 
 end TauCeti
