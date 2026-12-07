@@ -18,7 +18,9 @@ space of `A` and the rows of `C` in the row space of `A`. Then `M` factors as a 
 unitriangular matrix, the block-diagonal matrix `[[A, 0], [0, D - C G B]]`, and an upper
 unitriangular matrix. No block needs to be invertible.
 
-Over a field this gives Guttman's rank formula `rank M = rank A + rank (D - C G B)`. For a
+Over a field, Guttman's rank formula `rank M = rank A + rank (D - C G B)` holds. Its proof uses
+only the column operation by the upper factor and a row operation on the column space, so the
+row index of `C` and `D` need not be finite. For a
 symmetric matrix `[[A, B], [Bᵀ, D]]` with `A G B = B` the two triangular factors are transposes
 of each other, so the quadratic form of `M` is isometric to the product of the forms of `A` and
 of `D - Bᵀ G B`. Over a linearly ordered field this gives Haynsworth's inertia formula: the
@@ -28,6 +30,8 @@ positive and the negative index of `M` are the sums of those of `A` and of `D - 
 
 * `Matrix.fromBlocks_eq_mul_fromBlocks_zero_mul`: the triangular factorization of a block matrix
   through a generalized Schur complement.
+* `Matrix.rank_fromBlocks_zero₁₂_of_mul_mul_eq`: the rank of `[[A, 0], [C, D]]` when
+  `C G A = C`.
 * `Matrix.rank_fromBlocks_eq_add_rank_sub`: Guttman's rank formula.
 * `Matrix.toQuadraticForm'_fromBlocks_equivalent`: the form of `[[A, B], [Bᵀ, D]]` is
   isometric to the product of the forms of `A` and of `D - Bᵀ G B`.
@@ -69,20 +73,54 @@ theorem fromBlocks_eq_mul_fromBlocks_zero_mul {A : Matrix m p R} {B : Matrix m q
 
 end Factorization
 
+section Rank
+
+variable {K : Type*} [Field K]
+
+/-- If `C G A = C`, that is the rows of `C` lie in the row space of `A`, then
+`[[A, 0], [C, D]]` has rank `rank A + rank D`. The row indices `n` of `C` and `D` need not be
+finite: the matrix is the block-diagonal one followed by the row operation that adds `C G` times
+the first block of rows to the second. -/
+theorem rank_fromBlocks_zero₁₂_of_mul_mul_eq [Fintype m] [Fintype p] [Finite q]
+    {A : Matrix m p K} {C : Matrix n p K} (D : Matrix n q K) {G : Matrix p m K}
+    (hC : C * G * A = C) :
+    (fromBlocks A 0 C D).rank = A.rank + D.rank := by
+  have := Fintype.ofFinite q
+  let E : (m ⊕ n → K) →ₗ[K] (m ⊕ n → K) :=
+    { toFun y := Sum.elim 0 ((C * G) *ᵥ (y ∘ Sum.inl))
+      map_add' y z := by
+        ext (i | i)
+        · simp
+        · exact congrFun (mulVec_add (C * G) (y ∘ Sum.inl) (z ∘ Sum.inl)) i
+      map_smul' c y := by
+        ext (i | i)
+        · simp
+        · exact congrFun (mulVec_smul (C * G) c (y ∘ Sum.inl)) i }
+  let e : (m ⊕ n → K) ≃ₗ[K] (m ⊕ n → K) :=
+    LinearEquiv.ofLinearMap (E + LinearMap.id) (LinearMap.id - E)
+      (LinearMap.ext fun y => by ext (i | i) <;> simp [E, Function.comp_def])
+      (LinearMap.ext fun y => by ext (i | i) <;> simp [E, Function.comp_def])
+  have h : (fromBlocks A 0 C D).mulVecLin = e.toLinearMap ∘ₗ (fromBlocks A 0 0 D).mulVecLin := by
+    refine LinearMap.ext fun x => ?_
+    ext (i | i) <;> simp [e, E, fromBlocks_mulVec, Function.comp_def, mulVec_mulVec, hC]
+  rw [← finrank_range_mulVecLin, h, LinearMap.range_comp, LinearEquiv.finrank_map_eq,
+    finrank_range_mulVecLin, rank_fromBlocks_zero₁₂_zero₂₁]
+
 /-- **Guttman's rank formula for generalized Schur complements.** Over a field, if
 `A G B = B` and `C G A = C`, then the rank of `[[A, B], [C, D]]` is
 `rank A + rank (D - C G B)`. -/
-theorem rank_fromBlocks_eq_add_rank_sub [Fintype m] [Fintype p] [Finite n] [Finite q]
-    {K : Type*} [Field K] {A : Matrix m p K} {B : Matrix m q K} {C : Matrix n p K}
-    {D : Matrix n q K} {G : Matrix p m K} (hB : A * G * B = B) (hC : C * G * A = C) :
+theorem rank_fromBlocks_eq_add_rank_sub [Fintype m] [Fintype p] [Finite q]
+    {A : Matrix m p K} {B : Matrix m q K} {C : Matrix n p K} {D : Matrix n q K}
+    {G : Matrix p m K} (hB : A * G * B = B) (hC : C * G * A = C) :
     (fromBlocks A B C D).rank = A.rank + (D - C * G * B).rank := by
   classical
-  have := Fintype.ofFinite n
   have := Fintype.ofFinite q
-  rw [fromBlocks_eq_mul_fromBlocks_zero_mul D hB hC, rank_mul_eq_left_of_isUnit_det,
-    rank_mul_eq_right_of_isUnit_det, rank_fromBlocks_zero₁₂_zero₂₁]
-  · simp [det_fromBlocks_zero₁₂]
-  · simp [det_fromBlocks_zero₂₁]
+  have h : fromBlocks A B C D = fromBlocks A 0 C (D - C * G * B) * fromBlocks 1 (G * B) 0 1 := by
+    simp [fromBlocks_multiply, ← Matrix.mul_assoc, hB]
+  rw [h, rank_mul_eq_left_of_isUnit_det _ _ (by simp [det_fromBlocks_zero₂₁]),
+    rank_fromBlocks_zero₁₂_of_mul_mul_eq _ hC]
+
+end Rank
 
 section Inertia
 
