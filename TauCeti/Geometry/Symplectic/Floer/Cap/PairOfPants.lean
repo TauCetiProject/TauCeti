@@ -25,6 +25,10 @@ H-space `Ω X x` (`HSpace.pathHmul`), and the glued cap is
 
 `RawCap.pantsGlue P D₁ D₂ = P ≫ (D₁ ⋀ D₂) ≫ (c ⬝ c = c)`.
 
+When `P`, `D₁` and `D₂` are the classes of paths of loops, the glued cap is the class of the
+concatenation of the path of `P` with the pointwise concatenation of the paths of `D₁` and `D₂`
+(`TauCeti.Floer.RawCap.pantsGlue_fromPath_mk`).
+
 Gluing a sphere at the centre of an input cap glues the same sphere at the centre of the output
 cap (`TauCeti.Floer.RawCap.pantsGlue_vadd_left`, `TauCeti.Floer.RawCap.pantsGlue_vadd_right`).
 This is the unit law of the H-space `Ω X x` on loops of loops at the constant loop
@@ -104,6 +108,40 @@ theorem pantsGlue_def (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨�
     pantsGlue P D₁ D₂ =
       P ≫ HSpace.pathHmul D₁ D₂ ≫ eqToHom (congrArg FundamentalGroupoid.mk HSpace.hmul_e_e) :=
   (rfl)
+
+/-- **Gluing caps given by paths of loops.** When the pair of pants is the class of a path of
+loops `p` from `γ₀` to `γ₁ ⬝ γ₂` and the caps are the classes of paths of loops `d₁` and `d₂` to
+the constant loop, the glued cap is the class of `p` followed by the pointwise concatenation of
+`d₁` and `d₂`, which ends at the concatenation of two constant loops, read as ending at the
+constant loop. -/
+theorem pantsGlue_fromPath_mk (p : Path γ₀ (γ₁.trans γ₂)) (d₁ : Path γ₁ (Path.refl x))
+    (d₂ : Path γ₂ (Path.refl x)) :
+    pantsGlue (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk p))
+        (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk d₁))
+        (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk d₂)) =
+      FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk
+        ((p.trans ((d₁.prod d₂).map (HSpace.hmul (X := Ω X x)).continuous)).cast rfl
+          HSpace.hmul_e_e.symm)) := by
+  -- A transport along an equality of end points is the class of the cast path.
+  have key {b b' : Ω X x} (m : Path γ₀ b) (h : b = b') :
+      FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk m) ≫
+          eqToHom (congrArg FundamentalGroupoid.mk h) =
+        FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (m.cast rfl h.symm)) := by
+    subst h
+    simp
+  have hmul : HSpace.pathHmul (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk d₁))
+      (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk d₂)) =
+        FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk
+          ((d₁.prod d₂).map (HSpace.hmul (X := Ω X x)).continuous)) :=
+    HSpace.pathHmul_mk d₁ d₂
+  have hcomp : FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk p) ≫
+      FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk
+        ((d₁.prod d₂).map (HSpace.hmul (X := Ω X x)).continuous)) =
+      FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk
+        (p.trans ((d₁.prod d₂).map (HSpace.hmul (X := Ω X x)).continuous))) :=
+    (Path.Homotopic.Quotient.mk_trans _ _).symm
+  rw [pantsGlue_def, ← Category.assoc, hmul, hcomp]
+  exact key (p.trans ((d₁.prod d₂).map (HSpace.hmul (X := Ω X x)).continuous)) HSpace.hmul_e_e
 
 /-- **Recapping the first input recaps the glued cap**: gluing a sphere at the centre of the first
 input cap glues the same sphere at the centre of the glued cap. -/
