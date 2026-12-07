@@ -78,6 +78,14 @@ abbrev smoothDualFunctor : SmoothRep.{max u w} A G ⥤ (SmoothRep.{max u w} A G)
     ext
     simp
 
+/-- The smooth transpose preserves addition of intertwining maps. -/
+instance additive_smoothDualFunctor : (smoothDualFunctor.{w} A G).Additive where
+  map_add := by
+    intros
+    apply Quiver.Hom.unop_inj
+    ext v l
+    simp
+
 variable (A G) in
 /-- **The smooth dual is adjoint to its opposite**: `Hom_G(V, W^∨) ≃ Hom_G(W, V^∨)` naturally in
 `V` and `W` (`Representation.smoothDualHomEquiv`), both sides being the `G`-invariant bilinear

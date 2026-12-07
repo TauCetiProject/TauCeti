@@ -20,7 +20,7 @@ short exact sequences dualize to short exact sequences under these hypotheses.
 
 The local extension theorem extends a fixed functional at one compact open subgroup of
 invertible pro-order. The fixed-space dual comparison used here commutes with intertwining maps,
-as recorded in `Representation.IntertwiningMap.smoothDualInvariantsEquiv_invariantsMap_smoothDualMap`.
+as recorded in the compatibility theorem in `TauCeti.RepresentationTheory.Smooth.Dual.Invariants`.
 
 ## References
 
@@ -47,7 +47,8 @@ theorem IntertwiningMap.smoothDualMap_invariantsMap_surjective_of_injective
     (f : IntertwiningMap ρ σ)
     (hf : Function.Injective f) (U : OpenSubgroup G) [CompactSpace U]
     (hU : TauCeti.HasUnitProOrder k U) :
-    Function.Surjective (f.smoothDualMap.res U.toSubgroup.subtype).invariantsMap := by
+    Function.Surjective ((f.smoothDualMap.res U.toSubgroup.subtype).invariantsMap
+      (V := σ.dual.smoothVectors.toSubmodule) (W := ρ.dual.smoothVectors.toSubmodule)) := by
   intro lU
   have : IsSmooth ρ := IsSmooth.of_injective f hf
   let fU := (f.res U.toSubgroup.subtype).invariantsMap
