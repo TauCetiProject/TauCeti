@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.Path
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
+public import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 
 /-!
 # Strict 2-isomorphisms for globular path presentations
@@ -255,121 +256,97 @@ theorem strict_generatorBicategory_iff :
     (generatorInclusion_comp_generatorEvaluation B)⟩,
     fun ⟨_⟩ ↦ ⟨inferInstance⟩⟩
 
-private theorem pseudofunctor_eq
-    {C₁ : Type*} [Bicategory C₁] {C₂ : Type*} [Bicategory C₂] {F G : C₁ ⥤ᵖ C₂}
-    (hP : F.toPrelaxFunctor = G.toPrelaxFunctor)
-    (hId : ∀ a, HEq (F.mapId a).hom (G.mapId a).hom)
-    (hComp : ∀ {a b c : C₁} (f : a ⟶ b) (g : b ⟶ c),
-      HEq (F.mapComp f g).hom (G.mapComp f g).hom) :
-    F = G := by
-  rcases F with ⟨P₁, i₁, c₁, _, _, _, _, _⟩
-  rcases G with ⟨P₂, i₂, c₂, _, _, _, _, _⟩
-  cases hP
-  have hi : i₁ = i₂ := funext fun a ↦ Iso.ext (eq_of_heq (hId a))
-  have hc : @c₁ = @c₂ := by
-    funext a b c f g
-    exact Iso.ext (eq_of_heq (hComp f g))
-  cases hi
-  cases hc
-  rfl
-
-private theorem pseudofunctor_comp_assoc
-    {C₁ : Type*} [Bicategory C₁] {C₂ : Type*} [Bicategory C₂]
-    {C₃ : Type*} [Bicategory C₃] {C₄ : Type*} [Bicategory C₄]
-    (F : C₁ ⥤ᵖ C₂) (G : C₂ ⥤ᵖ C₃) (H : C₃ ⥤ᵖ C₄) :
-    (F.comp G).comp H = F.comp (G.comp H) :=
-  pseudofunctor_eq (PrelaxFunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) fun _ ↦ HEq.rfl)
-    (fun a ↦ heq_of_eq
-      ((congrArg (· ≫ (H.mapId (G.obj (F.obj a))).hom)
-        (H.map₂_comp (G.map₂ (F.mapId a).hom) (G.mapId (F.obj a)).hom)).trans
-        (Category.assoc _ _ _)))
-    (fun f g ↦ heq_of_eq
-      ((congrArg (· ≫ (H.mapComp (G.map (F.map f)) (G.map (F.map g))).hom)
-        (H.map₂_comp (G.map₂ (F.mapComp f g).hom) (G.mapComp (F.map f) (F.map g)).hom)).trans
-        (Category.assoc _ _ _)))
-
 /-- Composing singleton inclusion with `pathEvaluation` recovers `Paths.singleton B`,
 including its identity and composition constraints. -/
 theorem singletonPseudofunctor_comp_pathEvaluation :
     (horizontalRepresentation B).singletonPseudofunctor.comp (pathEvaluation B).toPseudofunctor =
-      (generatorEvaluation B).toPseudofunctor.comp (singleton B) := by
-  refine pseudofunctor_eq (PrelaxFunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) fun _ ↦ HEq.rfl)
-    (fun a ↦ heq_of_eq (by
-      have hl : (pathEvaluation B).map₂
-          ((horizontalRepresentation B).singletonPseudofunctor.mapId a).hom =
-          (𝟙 (𝟙 a.obj) :
-            (singleton B).map (𝟙 a.obj) ⟶ 𝟙 ((singleton B).obj a.obj)) := by
-        rw [BicategoryInductionData.inclusion_mapId, HorizontalRepresentation.inductionData_mapUnit,
-          Iso.symm_hom]
-        exact horizontalRepresentation_unitIso_inv a.obj
-      have hr : ((pathEvaluation B).mapId
-          ((horizontalRepresentation B).singletonPseudofunctor.obj a)).hom =
-          (𝟙 (𝟙 a.obj) :
-            (𝟙 ((singleton B).obj a.obj) : (⟨a.obj⟩ : Paths B) ⟶ ⟨a.obj⟩) ⟶
-              𝟙 ((singleton B).obj a.obj)) := by
-        rw [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, eqToIso.hom]
-        exact eqToHom_refl _ rfl
-      have hgen : ((generatorEvaluation B).mapId a).hom = 𝟙 (𝟙 a.obj) := by
-        rw [generatorEvaluation_mapId, Iso.refl_hom]
-      exact (congrArg₂ (· ≫ ·) hl hr).trans
-        (congrArg (fun k : (𝟙 a.obj ⟶ 𝟙 a.obj) ↦
-          (singleton B).map₂ k ≫ ((singleton B).mapId a.obj).hom) hgen).symm))
-    (fun {a b c} f g ↦ heq_of_eq (by
-      have hl : (pathEvaluation B).map₂
-          ((horizontalRepresentation B).singletonPseudofunctor.mapComp f g).hom =
-          (𝟙 (f ≫ g : a.obj ⟶ c.obj) :
-            (singleton B).map (f ≫ g : a.obj ⟶ c.obj) ⟶
-              (singleton B).map (f : a.obj ⟶ b.obj) ≫ (singleton B).map (g : b.obj ⟶ c.obj)) := by
-        rw [BicategoryInductionData.inclusion_mapComp,
-          HorizontalRepresentation.inductionData_mapMul, Iso.symm_hom]
-        exact @horizontalRepresentation_mulIso_inv B _ a.obj b.obj c.obj f g
-      have hr : ((pathEvaluation B).mapComp
-          ((horizontalRepresentation B).singletonPseudofunctor.map f)
-          ((horizontalRepresentation B).singletonPseudofunctor.map g)).hom =
-          (𝟙 (f ≫ g : a.obj ⟶ c.obj) :
-            ((singleton B).map (f : a.obj ⟶ b.obj) ≫ (singleton B).map (g : b.obj ⟶ c.obj) :
-              (⟨a.obj⟩ : Paths B) ⟶ ⟨c.obj⟩) ⟶
-              (singleton B).map (f : a.obj ⟶ b.obj) ≫
-                (singleton B).map (g : b.obj ⟶ c.obj)) := by
-        rw [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom]
-        exact eqToHom_refl _ rfl
-      have hgen : ((generatorEvaluation B).mapComp f g).hom = 𝟙 (f ≫ g : a.obj ⟶ c.obj) := by
-        rw [generatorEvaluation_mapComp, Iso.refl_hom]
-      exact (congrArg₂ (· ≫ ·) hl hr).trans
-        (congrArg (fun k : ((f ≫ g : a.obj ⟶ c.obj) ⟶ (f ≫ g : a.obj ⟶ c.obj)) ↦
-          (singleton B).map₂ k ≫ ((singleton B).mapComp f g).hom) hgen).symm))
+    (generatorEvaluation B).toPseudofunctor.comp (singleton B) := by
+  -- Compare the composition constructors on their maps and comparison homs.
+  dsimp only [Pseudofunctor.comp]
+  congr 1
+  · funext a
+    apply Iso.ext
+    have hl : (pathEvaluation B).map₂
+        ((horizontalRepresentation B).singletonPseudofunctor.mapId a).hom =
+        (𝟙 (𝟙 a.obj) :
+          (singleton B).map (𝟙 a.obj) ⟶ 𝟙 ((singleton B).obj a.obj)) := by
+      rw [BicategoryInductionData.inclusion_mapId, HorizontalRepresentation.inductionData_mapUnit,
+        Iso.symm_hom]
+      exact horizontalRepresentation_unitIso_inv a.obj
+    have hr : ((pathEvaluation B).mapId
+        ((horizontalRepresentation B).singletonPseudofunctor.obj a)).hom =
+        (𝟙 (𝟙 a.obj) :
+          (𝟙 ((singleton B).obj a.obj) : (⟨a.obj⟩ : Paths B) ⟶ ⟨a.obj⟩) ⟶
+            𝟙 ((singleton B).obj a.obj)) := by
+      rw [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, eqToIso.hom]
+      exact eqToHom_refl _ rfl
+    have hgen : ((generatorEvaluation B).mapId a).hom = 𝟙 (𝟙 a.obj) := by
+      rw [generatorEvaluation_mapId, Iso.refl_hom]
+    exact (congrArg₂ (· ≫ ·) hl hr).trans
+      (congrArg (fun k : (𝟙 a.obj ⟶ 𝟙 a.obj) ↦
+        (singleton B).map₂ k ≫ ((singleton B).mapId a.obj).hom) hgen).symm
+  · funext a b c f g
+    apply Iso.ext
+    have hl : (pathEvaluation B).map₂
+        ((horizontalRepresentation B).singletonPseudofunctor.mapComp f g).hom =
+        (𝟙 (f ≫ g : a.obj ⟶ c.obj) :
+          (singleton B).map (f ≫ g : a.obj ⟶ c.obj) ⟶
+            (singleton B).map (f : a.obj ⟶ b.obj) ≫ (singleton B).map (g : b.obj ⟶ c.obj)) := by
+      rw [BicategoryInductionData.inclusion_mapComp,
+        HorizontalRepresentation.inductionData_mapMul, Iso.symm_hom]
+      exact @horizontalRepresentation_mulIso_inv B _ a.obj b.obj c.obj f g
+    have hr : ((pathEvaluation B).mapComp
+        ((horizontalRepresentation B).singletonPseudofunctor.map f)
+        ((horizontalRepresentation B).singletonPseudofunctor.map g)).hom =
+        (𝟙 (f ≫ g : a.obj ⟶ c.obj) :
+          ((singleton B).map (f : a.obj ⟶ b.obj) ≫ (singleton B).map (g : b.obj ⟶ c.obj) :
+            (⟨a.obj⟩ : Paths B) ⟶ ⟨c.obj⟩) ⟶
+            (singleton B).map (f : a.obj ⟶ b.obj) ≫
+              (singleton B).map (g : b.obj ⟶ c.obj)) := by
+      rw [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom]
+      exact eqToHom_refl _ rfl
+    have hgen : ((generatorEvaluation B).mapComp f g).hom = 𝟙 (f ≫ g : a.obj ⟶ c.obj) := by
+      rw [generatorEvaluation_mapComp, Iso.refl_hom]
+    exact (congrArg₂ (· ≫ ·) hl hr).trans
+      (congrArg (fun k : ((f ≫ g : a.obj ⟶ c.obj) ⟶ (f ≫ g : a.obj ⟶ c.obj)) ↦
+        (singleton B).map₂ k ≫ ((singleton B).mapComp f g).hom) hgen).symm
 
 /-- Precomposing with `generatorInclusion` identifies `singletonPseudofunctor` followed by
 `pathEvaluation` with `Paths.singleton B`. -/
 theorem generatorInclusion_comp_singletonPseudofunctor_comp_pathEvaluation :
     ((generatorInclusion B).toPseudofunctor.comp
-        (horizontalRepresentation B).singletonPseudofunctor).comp
-      (pathEvaluation B).toPseudofunctor = singleton B := by
-  rw [pseudofunctor_comp_assoc, singletonPseudofunctor_comp_pathEvaluation,
-    ← pseudofunctor_comp_assoc]
-  refine pseudofunctor_eq
-    (PrelaxFunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) fun {_ _ f g} α ↦
-      heq_of_eq (by
-        dsimp only [Pseudofunctor.comp, PrelaxFunctor.comp]
-        exact generatorEvaluation_generatorInclusion_map₂ α))
-    (fun a ↦ heq_of_eq (by
-      have h₀ : (generatorEvaluation B).map₂ ((generatorInclusion B).mapId a).hom ≫
-          ((generatorEvaluation B).mapId ((generatorInclusion B).obj a)).hom = 𝟙 (𝟙 a) := by
-        rw [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, eqToIso.hom, PrelaxFunctor.map₂_eqToHom,
-          generatorEvaluation_mapId, Iso.refl_hom]
-        exact (congrArg (· ≫ 𝟙 _) (eqToHom_refl (𝟙 a) rfl)).trans (Category.id_comp _)
-      exact (congrArg (fun k : (𝟙 a ⟶ 𝟙 a) ↦
-          (singleton B).map₂ k ≫ ((singleton B).mapId a).hom) h₀).trans
-        (Category.id_comp _)))
-    (fun f g ↦ heq_of_eq (by
-      have h₀ : (generatorEvaluation B).map₂ ((generatorInclusion B).mapComp f g).hom ≫
-          ((generatorEvaluation B).mapComp ((generatorInclusion B).map f)
-            ((generatorInclusion B).map g)).hom = 𝟙 (f ≫ g) := by
-        rw [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, PrelaxFunctor.map₂_eqToHom,
-          generatorEvaluation_mapComp, Iso.refl_hom]
-        exact (congrArg (· ≫ 𝟙 _) (eqToHom_refl (f ≫ g) rfl)).trans (Category.id_comp _)
-      exact (congrArg (fun k : (f ≫ g ⟶ f ≫ g) ↦
-          (singleton B).map₂ k ≫ ((singleton B).mapComp f g).hom) h₀).trans
-        (Category.id_comp _)))
+      (horizontalRepresentation B).singletonPseudofunctor).comp
+    (pathEvaluation B).toPseudofunctor = singleton B := by
+  rw [Pseudofunctor.comp_assoc, singletonPseudofunctor_comp_pathEvaluation,
+    ← Pseudofunctor.comp_assoc]
+  -- Compare the constructors, retaining the explicit prelax equality on 2-cells.
+  dsimp only [Pseudofunctor.comp]
+  congr 1
+  · exact PrelaxFunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) fun {_ _ f g} α ↦
+    heq_of_eq (by
+      dsimp only [Pseudofunctor.comp, PrelaxFunctor.comp]
+      exact generatorEvaluation_generatorInclusion_map₂ α)
+  · funext a
+    apply Iso.ext
+    have h₀ : (generatorEvaluation B).map₂ ((generatorInclusion B).mapId a).hom ≫
+        ((generatorEvaluation B).mapId ((generatorInclusion B).obj a)).hom = 𝟙 (𝟙 a) := by
+      rw [StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso, eqToIso.hom, PrelaxFunctor.map₂_eqToHom,
+        generatorEvaluation_mapId, Iso.refl_hom]
+      exact (congrArg (· ≫ 𝟙 _) (eqToHom_refl (𝟙 a) rfl)).trans (Category.id_comp _)
+    exact (congrArg (fun k : (𝟙 a ⟶ 𝟙 a) ↦
+        (singleton B).map₂ k ≫ ((singleton B).mapId a).hom) h₀).trans
+      (Category.id_comp _)
+  · funext a b c f g
+    apply Iso.ext
+    have h₀ : (generatorEvaluation B).map₂ ((generatorInclusion B).mapComp f g).hom ≫
+        ((generatorEvaluation B).mapComp ((generatorInclusion B).map f)
+          ((generatorInclusion B).map g)).hom = 𝟙 (f ≫ g) := by
+      rw [StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, PrelaxFunctor.map₂_eqToHom,
+        generatorEvaluation_mapComp, Iso.refl_hom]
+      exact (congrArg (· ≫ 𝟙 _) (eqToHom_refl (f ≫ g) rfl)).trans (Category.id_comp _)
+    exact (congrArg (fun k : (f ≫ g ⟶ f ≫ g) ↦
+        (singleton B).map₂ k ≫ ((singleton B).mapComp f g).hom) h₀).trans
+      (Category.id_comp _)
+  all_goals exact proof_irrel_heq _ _
 
 end TauCeti.Bicategory.Paths

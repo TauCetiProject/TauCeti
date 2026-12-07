@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 
 /-!
@@ -17,7 +17,7 @@ faithfulness reflects the triangle identities. This generalizes the transfer for
 induced bicategories in `TauCeti.BicategoryInductionData.liftAdjunction`. It is inverse to Mathlib's
 `CategoryTheory.Pseudofunctor.mapAdjunction` on the full specified data.
 
-When a strict `2`-functor `F` has a strict right inverse `G` (`F.comp G = StrictPseudofunctor.id`),
+When a strict `2`-functor `F` has a strict left inverse `G` (`F.comp G = StrictPseudofunctor.id`),
 the lifted adjunction along `F` agrees heterogeneously with `G.mapAdjunction`.
 -/
 
@@ -122,7 +122,7 @@ namespace CategoryTheory.StrictPseudofunctor
 
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {C : Type u₂} [Bicategory.{w₂, v₂} C]
 
-/-- For a locally fully faithful strict `2`-functor `F` with strict right inverse `G`
+/-- For a locally fully faithful strict `2`-functor `F` with strict left inverse `G`
 (`F.comp G = StrictPseudofunctor.id B`), lifting a specified adjunction along `F` agrees
 heterogeneously with applying `G.mapAdjunction`. -/
 theorem liftAdjunction_heq_mapAdjunction
@@ -168,9 +168,7 @@ theorem liftAdjunction_heq_mapAdjunction
       ∀ (A₁ : f ⊣ g) (A₂ : f' ⊣ g'), HEq A₁.unit A₂.unit → HEq A₁.counit A₂.counit →
       HEq A₁ A₂ := by
     rintro a' b' rfl rfl f' g' hf' hg' A₁ A₂ hu hc
-    cases eq_of_heq hf'
-    cases eq_of_heq hg'
-    exact heq_of_eq (Adjunction.ext (eq_of_heq hu) (eq_of_heq hc))
+    exact Adjunction.hext (eq_of_heq hf') (eq_of_heq hg') hu hc
   exact hgen ha.symm hb.symm hf.symm hg.symm _ _ hunit hcounit
 
 end CategoryTheory.StrictPseudofunctor

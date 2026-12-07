@@ -122,28 +122,65 @@ lemma rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor {a b : B} (X : a �
         (λ_ (𝟙 a)).hom ▷ X := by
   simp
 
-/-- Left whiskering respects equalities of 1-cells and heterogeneous equality of 2-cells. -/
-theorem whiskerLeft_heq {C : Type*} [Bicategory C] {a b c : C}
-    {u₁ u₂ : a ⟶ b} (hu : u₁ = u₂)
-    {v₁ v₂ w₁ w₂ : b ⟶ c} (hv : v₁ = v₂) (hw : w₁ = w₂)
-    {η₁ : v₁ ⟶ w₁} {η₂ : v₂ ⟶ w₂} (hη : HEq η₁ η₂) :
-    HEq (u₁ ◁ η₁) (u₂ ◁ η₂) := by
-  subst hu hv hw; cases hη; rfl
+/-- Left whiskering respects heterogeneous equality, including equal object boundaries. -/
+theorem whiskerLeft_heq {X : Type*} [Bicategory X]
+    {a₁ a₂ b₁ b₂ c₁ c₂ : X} (ha : a₁ = a₂) (hb : b₁ = b₂) (hc : c₁ = c₂)
+    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} {g₁ h₁ : b₁ ⟶ c₁} {g₂ h₂ : b₂ ⟶ c₂}
+    (hf : HEq f₁ f₂) (hg : HEq g₁ g₂) (hh : HEq h₁ h₂)
+    {α₁ : g₁ ⟶ h₁} {α₂ : g₂ ⟶ h₂} (hα : HEq α₁ α₂) :
+    HEq (f₁ ◁ α₁) (f₂ ◁ α₂) := by
+  subst ha hb hc
+  cases eq_of_heq hf
+  cases eq_of_heq hg
+  cases eq_of_heq hh
+  cases eq_of_heq hα
+  rfl
 
-/-- Right whiskering respects equalities of 1-cells and heterogeneous equality of 2-cells. -/
-theorem whiskerRight_heq {C : Type*} [Bicategory C] {a b c : C}
-    {u₁ u₂ v₁ v₂ : a ⟶ b} (hu : u₁ = u₂) (hv : v₁ = v₂)
-    {η₁ : u₁ ⟶ v₁} {η₂ : u₂ ⟶ v₂} (hη : HEq η₁ η₂)
-    {w₁ w₂ : b ⟶ c} (hw : w₁ = w₂) :
-    HEq (η₁ ▷ w₁) (η₂ ▷ w₂) := by
-  subst hu hv hw; cases hη; rfl
+/-- Right whiskering respects heterogeneous equality, including equal object boundaries. -/
+theorem whiskerRight_heq {X : Type*} [Bicategory X]
+    {a₁ a₂ b₁ b₂ c₁ c₂ : X} (ha : a₁ = a₂) (hb : b₁ = b₂) (hc : c₁ = c₂)
+    {f₁ g₁ : a₁ ⟶ b₁} {f₂ g₂ : a₂ ⟶ b₂} {h₁ : b₁ ⟶ c₁} {h₂ : b₂ ⟶ c₂}
+    (hf : HEq f₁ f₂) (hg : HEq g₁ g₂) (hh : HEq h₁ h₂)
+    {α₁ : f₁ ⟶ g₁} {α₂ : f₂ ⟶ g₂} (hα : HEq α₁ α₂) :
+    HEq (α₁ ▷ h₁) (α₂ ▷ h₂) := by
+  subst ha hb hc
+  cases eq_of_heq hf
+  cases eq_of_heq hg
+  cases eq_of_heq hh
+  cases eq_of_heq hα
+  rfl
 
-/-- Associator homs respect equalities of their three 1-cells. -/
-theorem associator_hom_heq {C : Type*} [Bicategory C] {a b c d : C}
-    {f₁ f₂ : a ⟶ b} (hf : f₁ = f₂) {g₁ g₂ : b ⟶ c} (hg : g₁ = g₂)
-    {h₁ h₂ : c ⟶ d} (hh : h₁ = h₂) :
+/-- Left unitor homs respect heterogeneous equality of arrows and equal object boundaries. -/
+theorem leftUnitor_hom_heq {X : Type*} [Bicategory X]
+    {a₁ a₂ b₁ b₂ : X} (ha : a₁ = a₂) (hb : b₁ = b₂)
+    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂) :
+    HEq (λ_ f₁).hom (λ_ f₂).hom := by
+  subst ha hb
+  cases eq_of_heq hf
+  rfl
+
+/-- Right unitor homs respect heterogeneous equality of arrows and equal object boundaries. -/
+theorem rightUnitor_hom_heq {X : Type*} [Bicategory X]
+    {a₁ a₂ b₁ b₂ : X} (ha : a₁ = a₂) (hb : b₁ = b₂)
+    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂) :
+    HEq (ρ_ f₁).hom (ρ_ f₂).hom := by
+  subst ha hb
+  cases eq_of_heq hf
+  rfl
+
+/-- Associator homs respect heterogeneous equality of arrows and equal object boundaries. -/
+theorem associator_hom_heq {X : Type*} [Bicategory X]
+    {a₁ a₂ b₁ b₂ c₁ c₂ d₁ d₂ : X}
+    (ha : a₁ = a₂) (hb : b₁ = b₂) (hc : c₁ = c₂) (hd : d₁ = d₂)
+    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} {g₁ : b₁ ⟶ c₁} {g₂ : b₂ ⟶ c₂}
+    {h₁ : c₁ ⟶ d₁} {h₂ : c₂ ⟶ d₂}
+    (hf : HEq f₁ f₂) (hg : HEq g₁ g₂) (hh : HEq h₁ h₂) :
     HEq (α_ f₁ g₁ h₁).hom (α_ f₂ g₂ h₂).hom := by
-  subst hf hg hh; rfl
+  subst ha hb hc hd
+  cases eq_of_heq hf
+  cases eq_of_heq hg
+  cases eq_of_heq hh
+  rfl
 
 end CategoryTheory.Bicategory
 

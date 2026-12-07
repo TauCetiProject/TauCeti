@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 public import TauCeti.CategoryTheory.Bicategory.Functor.Prelax
+public import TauCeti.CategoryTheory.Bicategory.Basic
 
 /-!
 # Forgetful projections, extensionality, unitors and reflection of strictness for strict 2-functors
@@ -155,88 +156,38 @@ theorem strict_of_comp_eq_id (F : StrictPseudofunctor B C) (G : StrictPseudofunc
   intro a b f g h
   exact eq_of_heq ((hm f).symm.trans ((heq_of_eq (congrArg G.map h)).trans (hm g)))
 
-private theorem whiskerLeft_heq {X : Type*} [Bicategory X]
-    {a₁ a₂ b₁ b₂ c₁ c₂ : X} (ha : a₁ = a₂) (hb : b₁ = b₂) (hc : c₁ = c₂)
-    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} {g₁ h₁ : b₁ ⟶ c₁} {g₂ h₂ : b₂ ⟶ c₂}
-    (hf : HEq f₁ f₂) (hg : HEq g₁ g₂) (hh : HEq h₁ h₂)
-    {α₁ : g₁ ⟶ h₁} {α₂ : g₂ ⟶ h₂} (hα : HEq α₁ α₂) :
-    HEq (f₁ ◁ α₁) (f₂ ◁ α₂) := by
-  subst ha hb hc
-  cases eq_of_heq hf
-  cases eq_of_heq hg
-  cases eq_of_heq hh
-  cases eq_of_heq hα
-  rfl
-
-private theorem whiskerRight_heq {X : Type*} [Bicategory X]
-    {a₁ a₂ b₁ b₂ c₁ c₂ : X} (ha : a₁ = a₂) (hb : b₁ = b₂) (hc : c₁ = c₂)
-    {f₁ g₁ : a₁ ⟶ b₁} {f₂ g₂ : a₂ ⟶ b₂} {h₁ : b₁ ⟶ c₁} {h₂ : b₂ ⟶ c₂}
-    (hf : HEq f₁ f₂) (hg : HEq g₁ g₂) (hh : HEq h₁ h₂)
-    {α₁ : f₁ ⟶ g₁} {α₂ : f₂ ⟶ g₂} (hα : HEq α₁ α₂) :
-    HEq (α₁ ▷ h₁) (α₂ ▷ h₂) := by
-  subst ha hb hc
-  cases eq_of_heq hf
-  cases eq_of_heq hg
-  cases eq_of_heq hh
-  cases eq_of_heq hα
-  rfl
-
-private theorem leftUnitor_hom_heq {X : Type*} [Bicategory X]
-    {a₁ a₂ b₁ b₂ : X} (ha : a₁ = a₂) (hb : b₁ = b₂)
-    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂) :
-    HEq (λ_ f₁).hom (λ_ f₂).hom := by
-  subst ha hb
-  cases eq_of_heq hf
-  rfl
-
-private theorem rightUnitor_hom_heq {X : Type*} [Bicategory X]
-    {a₁ a₂ b₁ b₂ : X} (ha : a₁ = a₂) (hb : b₁ = b₂)
-    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂) :
-    HEq (ρ_ f₁).hom (ρ_ f₂).hom := by
-  subst ha hb
-  cases eq_of_heq hf
-  rfl
-
-private theorem associator_hom_heq {X : Type*} [Bicategory X]
-    {a₁ a₂ b₁ b₂ c₁ c₂ d₁ d₂ : X}
-    (ha : a₁ = a₂) (hb : b₁ = b₂) (hc : c₁ = c₂) (hd : d₁ = d₂)
-    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} {g₁ : b₁ ⟶ c₁} {g₂ : b₂ ⟶ c₂}
-    {h₁ : c₁ ⟶ d₁} {h₂ : c₂ ⟶ d₂}
-    (hf : HEq f₁ f₂) (hg : HEq g₁ g₂) (hh : HEq h₁ h₂) :
-    HEq (α_ f₁ g₁ h₁).hom (α_ f₂ g₂ h₂).hom := by
-  subst ha hb hc hd
-  cases eq_of_heq hf
-  cases eq_of_heq hg
-  cases eq_of_heq hh
-  rfl
-
-private theorem map₂_whisker_left_heq {X : Type*} [Bicategory X] {Y : Type*} [Bicategory Y]
+/-- A strict 2-functor preserves left whiskering up to heterogeneous equality. -/
+theorem map₂_whisker_left_heq {X : Type*} [Bicategory X] {Y : Type*} [Bicategory Y]
     (K : StrictPseudofunctor X Y) {a b c : X} (f : a ⟶ b) {g g' : b ⟶ c} (η : g ⟶ g') :
     HEq (K.map₂ (f ◁ η)) (K.map f ◁ K.map₂ η) := by
   simp only [K.map₂_whisker_left, K.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv]
   exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
 
-private theorem map₂_whisker_right_heq {X : Type*} [Bicategory X] {Y : Type*} [Bicategory Y]
+/-- A strict 2-functor preserves right whiskering up to heterogeneous equality. -/
+theorem map₂_whisker_right_heq {X : Type*} [Bicategory X] {Y : Type*} [Bicategory Y]
     (K : StrictPseudofunctor X Y) {a b c : X} {f f' : a ⟶ b} (η : f ⟶ f') (g : b ⟶ c) :
     HEq (K.map₂ (η ▷ g)) (K.map₂ η ▷ K.map g) := by
   simp only [K.map₂_whisker_right, K.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv]
   exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
 
-private theorem map₂_left_unitor_heq {X : Type*} [Bicategory X] {Y : Type*} [Bicategory Y]
+/-- A strict 2-functor preserves the left unitor hom up to heterogeneous equality. -/
+theorem map₂_left_unitor_heq {X : Type*} [Bicategory X] {Y : Type*} [Bicategory Y]
     (K : StrictPseudofunctor X Y) {a b : X} (f : a ⟶ b) :
     HEq (K.map₂ (λ_ f).hom) (λ_ (K.map f)).hom := by
   rw [K.map₂_left_unitor, K.mapComp_eq_eqToIso, K.mapId_eq_eqToIso, eqToIso.hom, eqToIso.hom,
     eqToHom_whiskerRight]
   exact (eqToHom_comp_heq _ _).trans (eqToHom_comp_heq _ _)
 
-private theorem map₂_right_unitor_heq {X : Type*} [Bicategory X] {Y : Type*} [Bicategory Y]
+/-- A strict 2-functor preserves the right unitor hom up to heterogeneous equality. -/
+theorem map₂_right_unitor_heq {X : Type*} [Bicategory X] {Y : Type*} [Bicategory Y]
     (K : StrictPseudofunctor X Y) {a b : X} (f : a ⟶ b) :
     HEq (K.map₂ (ρ_ f).hom) (ρ_ (K.map f)).hom := by
   rw [K.map₂_right_unitor, K.mapComp_eq_eqToIso, K.mapId_eq_eqToIso, eqToIso.hom, eqToIso.hom,
     whiskerLeft_eqToHom]
   exact (eqToHom_comp_heq _ _).trans (eqToHom_comp_heq _ _)
 
-private theorem map₂_associator_heq {X : Type*} [Bicategory X] {Y : Type*} [Bicategory Y]
+/-- A strict 2-functor preserves the associator hom up to heterogeneous equality. -/
+theorem map₂_associator_heq {X : Type*} [Bicategory X] {Y : Type*} [Bicategory Y]
     (K : StrictPseudofunctor X Y) {a b c d : X} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
     HEq (K.map₂ (α_ f g h).hom) (α_ (K.map f) (K.map g) (K.map h)).hom := by
   simp only [K.map₂_associator, K.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv,
