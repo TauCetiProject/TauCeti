@@ -112,16 +112,12 @@ theorem HasFDerivWithinAt.clm_apply_of_eq_zero {c : E → F →L[𝕜] F'} {u : 
   have hrem : HasFDerivWithinAt (fun y ↦ (c y - c z) (u y)) (0 : E →L[𝕜] F') s z := by
     refine .of_isLittleO ?_
     simp only [hu0, map_zero, sub_self, sub_zero, zero_apply]
-    have hle : (fun y ↦ (c y - c z) (u y)) =O[𝓝[s] z] (fun y ↦ ‖c y - c z‖ * ‖u y‖) :=
-      IsBigO.of_bound 1 <| Eventually.of_forall fun y ↦ by
-        simpa only [one_mul, Real.norm_of_nonneg (mul_nonneg (norm_nonneg _) (norm_nonneg _))]
-          using (c y - c z).le_opNorm (u y)
+    refine (isBoundedBilinearMap_apply (𝕜 := 𝕜) (E := F) (F := F')).isBigO_comp.trans_isLittleO ?_
     have hc' : (fun y ↦ ‖c y - c z‖) =o[𝓝[s] z] (fun _ ↦ (1 : ℝ)) :=
       ((isLittleO_one_iff ℝ).2 (tendsto_sub_nhds_zero_iff.2 hc)).norm_left
     have hu' : (fun y ↦ ‖u y‖) =O[𝓝[s] z] (fun y ↦ ‖y - z‖) := by
       simpa only [hu0, sub_zero] using (hu.isBigOTVS_sub.isBigO (𝕜 := 𝕜)).norm_norm
-    exact hle.trans_isLittleO <|
-      isLittleO_norm_right.1 (by simpa only [one_mul] using hc'.mul_isBigO hu')
+    exact isLittleO_norm_right.1 (by simpa only [one_mul] using hc'.mul_isBigO hu')
   refine HasFDerivWithinAt.of_isLittleOTVS <|
     (((c z).comp_hasFDerivWithinAt hu).isLittleOTVS.add hrem.isLittleOTVS).congr_left fun y ↦ ?_
   simp only [Pi.add_apply, Function.comp_apply, ContinuousLinearMap.comp_apply, zero_apply,
@@ -142,20 +138,16 @@ theorem TauCeti.hasFDerivAt_pairing (z : E × (E →L[𝕜] F)) :
         (z.2.comp (ContinuousLinearMap.fst 𝕜 E (E →L[𝕜] F)) +
           (ContinuousLinearMap.apply 𝕜 F z.1).comp
             (ContinuousLinearMap.snd 𝕜 E (E →L[𝕜] F))) (w - z) = (w.2 - z.2) (w.1 - z.1) := by
-    simp
+    simp only [add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst',
+      ContinuousLinearMap.coe_snd', ContinuousLinearMap.apply_apply, map_sub, sub_apply]
     abel
   simp_rw [hsub]
-  have hle : (fun w : E × (E →L[𝕜] F) ↦ (w.2 - z.2) (w.1 - z.1))
-      =O[𝓝 z] fun w ↦ ‖w - z‖ * ‖w - z‖ :=
-    IsBigO.of_bound 1 <| Eventually.of_forall fun w ↦ by
-      rw [one_mul, Real.norm_of_nonneg (mul_nonneg (norm_nonneg _) (norm_nonneg _))]
-      exact ((w.2 - z.2).le_opNorm (w.1 - z.1)).trans
-        (mul_le_mul (norm_snd_le (w - z)) (norm_fst_le (w - z))
-          (norm_nonneg _) (norm_nonneg _))
-  have htend : Tendsto (fun w : E × (E →L[𝕜] F) ↦ ‖w - z‖) (𝓝 z) (𝓝 0) := by
-    simpa only [id_eq, norm_zero] using (tendsto_sub_nhds_zero_iff.2 (tendsto_id (x := 𝓝 z))).norm
-  exact hle.trans_isLittleO <| isLittleO_norm_right.1 <| by
-    simpa only [one_mul] using ((isLittleO_one_iff ℝ).2 htend).mul_isBigO (isBigO_refl _ _)
+  refine (isBoundedBilinearMap_apply (𝕜 := 𝕜) (E := E) (F := F)).isBigO_comp.trans_isLittleO ?_
+  have h2 : (fun w : E × (E →L[𝕜] F) ↦ ‖w.2 - z.2‖) =o[𝓝 z] fun _ ↦ (1 : ℝ) :=
+    ((isLittleO_one_iff ℝ).2 (tendsto_sub_nhds_zero_iff.2 continuous_snd.continuousAt)).norm_left
+  have h1 : (fun w : E × (E →L[𝕜] F) ↦ ‖w.1 - z.1‖) =O[𝓝 z] fun w ↦ ‖w - z‖ :=
+    (isBigO_of_le (𝓝 z) fun w ↦ norm_fst_le (w - z)).norm_norm
+  exact isLittleO_norm_right.1 (by simpa only [one_mul] using h2.mul_isBigO h1)
 
 /-- Composing a family of continuous linear maps on the left with a fixed continuous linear map `g`
 composes its derivative with `g` along any filter. All spaces need only seminorms. -/
@@ -472,28 +464,52 @@ variable {𝕜 F F' G : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace �
   [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
   [NormedAddCommGroup G] [NormedSpace 𝕜 G]
 
-/-- A family of continuous linear maps out of a finite-dimensional space has derivative `c'` along
-a filter `L` exactly when its evaluation at each fixed vector `v` has derivative `c'.flip v` along
-`L`. -/
-theorem hasFDerivAtFilter_clm_apply {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-    [FiniteDimensional 𝕜 F]
+/-- The `i`-th basis vector of `F` induced by `ContinuousLinearEquiv.ofFinrankEq`. -/
+private noncomputable def clmBasisVec (𝕜 F : Type*) [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+    (i : Fin (Module.finrank 𝕜 F)) : F :=
+  (ContinuousLinearEquiv.ofFinrankEq (Module.finrank_fin_fun 𝕜).symm).symm (Pi.single i 1)
+
+/-- Continuous linear equivalence identifying `F →L[𝕜] G` with `Fin (finrank 𝕜 F) → G` by
+evaluating at the basis vectors `clmBasisVec`, as in Mathlib's `contDiffWithinAt_clm_apply`. -/
+private noncomputable def clmEquivPi [FiniteDimensional 𝕜 F] :
+    (F →L[𝕜] G) ≃L[𝕜] Fin (Module.finrank 𝕜 F) → G :=
+  ((ContinuousLinearEquiv.ofFinrankEq (Module.finrank_fin_fun 𝕜).symm).arrowCongr
+    (ContinuousLinearEquiv.refl 𝕜 G)).trans
+    (ContinuousLinearEquiv.piRing (Fin (Module.finrank 𝕜 F)))
+
+@[simp]
+private theorem clmEquivPi_apply [FiniteDimensional 𝕜 F] (A : F →L[𝕜] G)
+    (i : Fin (Module.finrank 𝕜 F)) :
+    clmEquivPi A i = A (clmBasisVec 𝕜 F i) := by
+  simp [clmEquivPi, clmBasisVec, ContinuousLinearEquiv.piRing]
+
+private theorem hasFDerivAtFilter_clmEquivPi_iff {E : Type*} [AddCommGroup E] [Module 𝕜 E]
+    [TopologicalSpace E] [FiniteDimensional 𝕜 F]
     {c : E → F →L[𝕜] G} {c' : E →L[𝕜] F →L[𝕜] G} {L : Filter (E × E)} :
-    HasFDerivAtFilter c c' L ↔ ∀ v, HasFDerivAtFilter (fun y ↦ c y v) (c'.flip v) L := by
-  refine ⟨fun h v ↦ (ContinuousLinearMap.apply 𝕜 G v).comp_hasFDerivAtFilter h, fun h ↦ ?_⟩
-  -- Read `c` through the evaluations at the vectors of a basis of `F`, as in the proof of
-  -- Mathlib's `contDiffWithinAt_clm_apply`.
-  let d := Module.finrank 𝕜 F
-  let e₁ : F ≃L[𝕜] Fin d → 𝕜 :=
-    ContinuousLinearEquiv.ofFinrankEq (Module.finrank_fin_fun 𝕜).symm
-  let e₂ : (F →L[𝕜] G) ≃L[𝕜] Fin d → G :=
-    (e₁.arrowCongr (1 : G ≃L[𝕜] G)).trans (ContinuousLinearEquiv.piRing (Fin d))
-  have he₂ (A : F →L[𝕜] G) (i : Fin d) : e₂ A i = A (e₁.symm (Pi.single i 1)) := rfl
-  have he : HasFDerivAtFilter (e₂ ∘ c) (e₂.toContinuousLinearMap.comp c') L := by
+    HasFDerivAtFilter c c' L ↔
+      ∀ i, HasFDerivAtFilter (fun y ↦ c y (clmBasisVec 𝕜 F i))
+        ((ContinuousLinearMap.apply 𝕜 G (clmBasisVec 𝕜 F i)).comp c') L := by
+  refine ⟨fun h i ↦ (ContinuousLinearMap.apply 𝕜 G (clmBasisVec 𝕜 F i)).comp_hasFDerivAtFilter h,
+    fun h ↦ ?_⟩
+  let e : (F →L[𝕜] G) ≃L[𝕜] Fin (Module.finrank 𝕜 F) → G := clmEquivPi
+  have he : HasFDerivAtFilter (e ∘ c) (e.toContinuousLinearMap.comp c') L := by
     rw [hasFDerivAtFilter_iff_isLittleOTVS, isLittleOTVS_pi]
     intro i
-    simpa [he₂, Function.comp_def] using (h (e₁.symm (Pi.single i 1))).isLittleOTVS
+    simpa [e, clmEquivPi_apply, Function.comp_def] using (h i).isLittleOTVS
   simpa [Function.comp_def, ← ContinuousLinearMap.comp_assoc] using
-    e₂.symm.toContinuousLinearMap.comp_hasFDerivAtFilter he
+    e.symm.toContinuousLinearMap.comp_hasFDerivAtFilter he
+
+/-- A family of continuous linear maps out of a finite-dimensional space has derivative `c'` along
+a filter `L` exactly when its evaluation at each fixed vector `v` has derivative
+`(ContinuousLinearMap.apply 𝕜 G v).comp c'` along `L`. -/
+theorem hasFDerivAtFilter_clm_apply {E : Type*} [AddCommGroup E] [Module 𝕜 E]
+    [TopologicalSpace E] [FiniteDimensional 𝕜 F]
+    {c : E → F →L[𝕜] G} {c' : E →L[𝕜] F →L[𝕜] G} {L : Filter (E × E)} :
+    HasFDerivAtFilter c c' L ↔
+      ∀ v, HasFDerivAtFilter (fun y ↦ c y v) ((ContinuousLinearMap.apply 𝕜 G v).comp c') L :=
+  ⟨fun h v ↦ (ContinuousLinearMap.apply 𝕜 G v).comp_hasFDerivAtFilter h,
+    fun h ↦ hasFDerivAtFilter_clmEquivPi_iff.mpr fun i ↦ h (clmBasisVec 𝕜 F i)⟩
 
 /-- A family of continuous linear maps out of a finite-dimensional space is differentiable within
 a set exactly when its evaluation at each fixed vector is differentiable within that set. -/
@@ -502,21 +518,18 @@ theorem differentiableWithinAt_clm_apply {E : Type*} [AddCommGroup E] [Module �
     {c : E → F →L[𝕜] G} {s : Set E} {x : E} :
     DifferentiableWithinAt 𝕜 c s x ↔ ∀ v, DifferentiableWithinAt 𝕜 (fun y ↦ c y v) s x := by
   refine ⟨fun h v ↦ (ContinuousLinearMap.apply 𝕜 G v).comp_differentiableWithinAt h, fun h ↦ ?_⟩
-  let d := Module.finrank 𝕜 F
-  let e₁ : F ≃L[𝕜] Fin d → 𝕜 :=
-    ContinuousLinearEquiv.ofFinrankEq (Module.finrank_fin_fun 𝕜).symm
-  let e₂ : (F →L[𝕜] G) ≃L[𝕜] Fin d → G :=
-    (e₁.arrowCongr (1 : G ≃L[𝕜] G)).trans (ContinuousLinearEquiv.piRing (Fin d))
-  have he₂ (A : F →L[𝕜] G) (i : Fin d) : e₂ A i = A (e₁.symm (Pi.single i 1)) := rfl
-  have he : HasFDerivWithinAt (e₂ ∘ c)
-      (ContinuousLinearMap.pi fun i ↦ fderivWithin 𝕜 (fun y ↦ c y (e₁.symm (Pi.single i 1))) s x)
-      s x := by
-    rw [HasFDerivWithinAt, hasFDerivAtFilter_iff_isLittleOTVS, isLittleOTVS_pi]
-    intro i
-    simpa [he₂, Function.comp_def] using
-      (h (e₁.symm (Pi.single i 1))).hasFDerivWithinAt.isLittleOTVS
-  simpa [Function.comp_def] using
-    (e₂.symm.toContinuousLinearMap.comp_hasFDerivWithinAt he).differentiableWithinAt
+  let c' : E →L[𝕜] F →L[𝕜] G :=
+    (clmEquivPi (𝕜 := 𝕜) (F := F) (G := G)).symm.toContinuousLinearMap.comp
+      (ContinuousLinearMap.pi fun i ↦ fderivWithin 𝕜 (fun y ↦ c y (clmBasisVec 𝕜 F i)) s x)
+  refine ⟨c', hasFDerivAtFilter_clmEquivPi_iff.mpr fun i ↦ ?_⟩
+  have hcoord : (ContinuousLinearMap.apply 𝕜 G (clmBasisVec 𝕜 F i)).comp c' =
+      fderivWithin 𝕜 (fun y ↦ c y (clmBasisVec 𝕜 F i)) s x := by
+    ext u
+    simp only [c', ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
+      ContinuousLinearEquiv.coe_coe, ← clmEquivPi_apply, ContinuousLinearEquiv.apply_symm_apply,
+      ContinuousLinearMap.pi_apply]
+  rw [hcoord]
+  exact (h (clmBasisVec 𝕜 F i)).hasFDerivWithinAt
 
 /-- A family of continuous linear maps out of a finite-dimensional space is differentiable
 exactly when its evaluation at each fixed vector is differentiable. -/
@@ -535,7 +548,7 @@ theorem hasDerivWithinAt_clm_apply [FiniteDimensional 𝕜 F]
   simpa only [hasDerivWithinAt_iff_hasFDerivWithinAt, HasFDerivWithinAt] using
     (hasFDerivAtFilter_clm_apply (c := c) (c' := ContinuousLinearMap.toSpanSingleton 𝕜 c')
       (L := 𝓝[s] t ×ˢ pure t)).trans <| forall_congr' fun v ↦ by
-        have h : (ContinuousLinearMap.toSpanSingleton 𝕜 c').flip v =
+        have h : (ContinuousLinearMap.apply 𝕜 G v).comp (ContinuousLinearMap.toSpanSingleton 𝕜 c') =
             ContinuousLinearMap.toSpanSingleton 𝕜 (c' v) := by ext; simp
         rw [h]
 
