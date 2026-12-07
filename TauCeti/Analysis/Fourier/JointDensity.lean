@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.Analysis.Fourier.Convolution
 import Mathlib.Analysis.Fourier.Inversion
+import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous

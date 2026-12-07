@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Fourier.Convolution
 import Mathlib.Analysis.Fourier.Inversion
+import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Integrable
@@ -51,14 +52,6 @@ public section
 
 open MeasureTheory ContinuousLinearMap
 open scoped Convolution FourierTransform RealInnerProductSpace ContDiff
-
-/-- Convolution with a real kernel is convolution with the same kernel viewed as complex
-valued. -/
-theorem MeasureTheory.convolution_lsmul_ofReal {G F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℂ F] [Sub G] [MeasurableSpace G] {μ : Measure G} (k : G → ℝ) (f : G → F) :
-    k ⋆[lsmul ℝ ℝ, μ] f = (fun x ↦ (k x : ℂ)) ⋆[lsmul ℂ ℂ, μ] f := by
-  ext x
-  simp only [convolution_lsmul, Complex.coe_smul]
 
 namespace Real
 

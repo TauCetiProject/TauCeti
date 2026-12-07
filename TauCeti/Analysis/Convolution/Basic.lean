@@ -93,6 +93,8 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
 * `MeasureTheory.convolution_assoc_of_integrable_of_ae_norm_le`: pointwise associativity along
   compatible bilinear maps for two integrable fields and an essentially bounded function.
 * `ContinuousLinearMap.convolution_lsmul_comp_comm`: `ρ ⋆ (L ∘ f) = L (ρ ⋆ f)`.
+* `MeasureTheory.convolution_lsmul_ofReal`: convolution with a real kernel is convolution with the
+  kernel viewed as complex valued.
 * `MeasureTheory.le_convolution_lsmul_of_forall_le` and
   `MeasureTheory.convolution_lsmul_le_of_forall_le`: one-sided bounds on a ball pass to the
   mollification at its centre.
@@ -367,6 +369,15 @@ theorem ContinuousLinearMap.convolution_lsmul_comp_comm {𝕜 G F F' : Type*}
   simpa only [convolution_lsmul, ContinuousLinearMap.lsmul_apply, map_smul,
     AddMonoidHom.coe_toRealLinearMap, AddMonoidHom.coe_ofClass] using
     ((L : F →+ F').toRealLinearMap L.continuous).integral_comp_comm h.integrable
+
+/-- Convolution with a real kernel is convolution with the same kernel viewed as complex
+valued. -/
+theorem MeasureTheory.convolution_lsmul_ofReal {G F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℂ F] [Sub G] [MeasurableSpace G] {μ : Measure G} (k : G → ℝ) (f : G → F) :
+    k ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] f =
+      (fun x ↦ (k x : ℂ)) ⋆[ContinuousLinearMap.lsmul ℂ ℂ, μ] f := by
+  ext x
+  simp only [convolution_lsmul, Complex.coe_smul]
 
 namespace MeasureTheory
 
