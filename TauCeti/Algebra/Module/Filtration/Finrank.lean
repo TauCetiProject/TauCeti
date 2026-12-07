@@ -11,12 +11,12 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Quotient.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
 
+import Mathlib.Order.SuccPred.Int
 import Mathlib.Data.Multiset.Fintype
 import Mathlib.LinearAlgebra.Dimension.DivisionRing
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.Dimension.LinearMap
-import Mathlib.Order.CompactlyGenerated.Basic
-import Mathlib.RingTheory.Finiteness.Basic
+import TauCeti.Algebra.Module.Submodule.Finite
 
 /-!
 # Quotient dimensions of decreasing filtrations
@@ -74,10 +74,8 @@ theorem exists_eq_top_of_antitone_iSup_eq_top {Fil : ℤ → Submodule R M}
     (hFil : Antitone Fil) (htop : ⨆ i, Fil i = ⊤) : ∃ a : ℤ, Fil a = ⊤ := by
   have hdir : Directed (· ≤ ·) Fil := fun i j ↦
     ⟨min i j, hFil (min_le_left i j), hFil (min_le_right i j)⟩
-  obtain ⟨_, ⟨a, rfl⟩, ha⟩ := (isCompactElement_iff_le_of_directed_sSup_le ⊤).mp
-    ((Submodule.fg_iff_compact ⊤).mp Module.Finite.fg_top)
-    (Set.range Fil) (Set.range_nonempty Fil) hdir.directedOn_range (by rw [sSup_range, htop])
-  exact ⟨a, top_le_iff.mp ha⟩
+  exact (Submodule.FG.exists_le_of_le_iSup hdir Module.Finite.fg_top htop.ge).imp fun _ h ↦
+    top_le_iff.mp h
 
 end Finite
 
@@ -98,11 +96,7 @@ theorem finrank_quotient_filtration_Ico {Fil : ℤ → Submodule K M} (hFil : An
       rw [Finset.Ico_self, Finset.sum_empty, Submodule.comap_subtype_self]
       exact Module.finrank_zero_of_subsingleton
     | succ k hak ih =>
-      have hIco : Finset.Ico a (k + 1) = insert k (Finset.Ico a k) := by
-        ext x
-        simp only [Finset.mem_Ico, Finset.mem_insert]
-        omega
-      rw [hIco, Finset.sum_insert (by simp), ← ih]
+      rw [← Finset.insert_Ico_right_eq_Ico_add_one hak, Finset.sum_insert (by simp), ← ih]
       have h1 := Submodule.finrank_quotient_add_finrank ((Fil (k + 1)).comap (Fil a).subtype)
       have h2 := Submodule.finrank_quotient_add_finrank ((Fil k).comap (Fil a).subtype)
       have h3 := Submodule.finrank_quotient_add_finrank ((Fil (k + 1)).comap (Fil k).subtype)

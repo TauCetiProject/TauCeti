@@ -23,9 +23,8 @@ Properties of `Representation.periodCocycles B ρ` for a representation `ρ` of 
   `ρ.periodCocycles B`.
 * **Group cohomology and dimension**: `c ∈ ρ.periodCocycles B` iff `1 ⊗ c` lies in
   `groupCohomology.coboundaries₁ (Rep.of (ρ.periodRepresentation B))`, `ρ.periodCocycles B`
-  lies in `cocycles₁` for nontrivial `B` over a field,
-  `dim_F (ρ.periodCocycles B) + dim_F ρ.invariants = dim_F V + dim_F (Z_B / B¹)`, and
-  `dim_F (ρ.periodCocycles B) = dim_F V + d ↔ dim_F (Z_B / B¹) = d + dim_F ρ.invariants`.
+  lies in `cocycles₁` for nontrivial `B` over a field, and
+  `dim_F (ρ.periodCocycles B) + dim_F ρ.invariants = dim_F V + dim_F (Z_B / B¹)`.
 
 ## Provenance
 
@@ -136,18 +135,6 @@ theorem finrank_periodCocycles_add_finrank_invariants [Group G] [MulSemiringActi
         Module.finrank F (ρ.periodCocycles B ⧸
           (LinearMap.range ρ.coboundary).comap (ρ.periodCocycles B).subtype) := by
   rw [← ker_coboundary]; exact finrank_periodCocycles_add_finrank_ker_coboundary B ρ
-
-/-- Equivalence between a rank formula for `ρ.periodCocycles B` and the corresponding dimension
-formula for its quotient by coboundaries. -/
-theorem finrank_periodCocycles_eq_add_iff [Group G] [MulSemiringAction G B]
-    [SMulCommClass G F B] (ρ : Representation F G V) [Module.Finite F (ρ.periodCocycles B)]
-    (d : ℕ) :
-    Module.finrank F (ρ.periodCocycles B) = Module.finrank F V + d ↔
-      Module.finrank F (ρ.periodCocycles B ⧸
-        (LinearMap.range ρ.coboundary).comap (ρ.periodCocycles B).subtype) =
-        d + Module.finrank F ρ.invariants := by
-  have h := finrank_periodCocycles_add_finrank_invariants B ρ
-  omega
 
 end Finrank
 
