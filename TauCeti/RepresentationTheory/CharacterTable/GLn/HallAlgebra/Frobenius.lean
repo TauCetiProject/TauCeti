@@ -69,14 +69,8 @@ variable {k : Type*} [Field k] (n : Type*) [Fintype n] [DecidableEq n]
 
 /-- Every class function on `GL n k` is `g ↦ X(g)` for an element `X` of the Hall algebra. -/
 theorem exists_toClassFunction_eq (Y : ClassFunction ℂ (GL n k)) :
-    ∃ X : HallAlgebra k, X.toClassFunction n = Y := by
-  classical
-  refine ⟨fun c ↦ if h : ∃ g : GL n k, ofEnd (toLin' (g : Matrix n n k)) = c then
-    Y.val h.choose else 0, Subtype.ext (funext fun g ↦ ?_)⟩
-  have h : ∃ g' : GL n k, ofEnd (toLin' (g' : Matrix n n k)) = ofEnd (toLin' (g : Matrix n n k)) :=
-    ⟨g, rfl⟩
-  simp only [toClassFunction_apply, h, ↓reduceDIte]
-  exact ClassFunction.eq_of_isConj Y (isConj_of_ofEnd_toLin'_eq h.choose_spec)
+    ∃ X : HallAlgebra k, X.toClassFunction n = Y :=
+  ⟨extendByZero n Y, toClassFunction_extendByZero Y⟩
 
 variable [Fintype k] [DecidableEq k]
 
@@ -154,15 +148,14 @@ upper right block `M`, its indices reordered by `splitEquiv`. -/
 private noncomputable def assembleGL
     (t : GL {i // ¬b i = m} k × GL {i // b i = m} k × Matrix {i // ¬b i = m} {i // b i = m} k) :
     GL n k :=
-  Units.map (reindexAlgEquiv k k (splitEquiv b m)).toMonoidHom
-    ((isUnit_fromBlocks_zero₂₁ (B := t.2.2)).2 ⟨t.1.isUnit, t.2.1.isUnit⟩).unit
+  Units.map (reindexAlgEquiv k k (splitEquiv b m)).toMonoidHom (blockUpperGL t.1 t.2.2 t.2.1)
 
 private theorem coe_assembleGL
     (t : GL {i // ¬b i = m} k × GL {i // b i = m} k × Matrix {i // ¬b i = m} {i // b i = m} k) :
     ((assembleGL b m t : GL n k) : Matrix n n k) =
       (fromBlocks (t.1 : Matrix _ _ k) t.2.2 0 (t.2.1 : Matrix _ _ k)).submatrix
         (splitEquiv b m).symm (splitEquiv b m).symm := by
-  simp [assembleGL]
+  simp [assembleGL, coe_blockUpperGL]
 
 variable {b m}
 

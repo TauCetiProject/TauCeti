@@ -49,7 +49,9 @@ rather than restricting scalars, so that no algebra diamond arises.
 * `Matrix.l2_opNorm_submatrix_le`: restricting rows and columns along injective maps does not
   increase the operator norm.
 * `Matrix.l2_opNorm_fromBlocks_zero₁₁_zero₂₂_le`: a block matrix with zero diagonal blocks has
-  operator norm at most the sum of the norms of its off-diagonal blocks.
+  operator norm at most the sum of the norms of its off-diagonal blocks;
+  `Matrix.l2_opNorm_fromBlocks_zero₁₂_zero₂₁_zero₂₂`: zero-padding into the top-left block keeps
+  the operator norm.
 * `Matrix.eventually_l2_opNorm_le_of_forall_pow`: along a filter, growth bounds on the norms of
   the powers of Hermitian matrices bound their norms.
 * `Matrix.sum_sum_norm_sq_le_card_mul_l2_opNorm_sq`: a Frobenius bound by the operator norm, and
@@ -197,6 +199,37 @@ theorem l2_opNorm_fromBlocks_zero₁₁_zero₂₂_le {m : Type*} [Fintype m] [D
       rw [l2_opNorm_conjTranspose, l2_opNorm_conjTranspose]
       gcongr
     _ = ‖B‖ + ‖C‖ := by ring
+
+/-- Zero-padding a matrix `A` into the top-left block does not change its `ℓ²` operator norm. -/
+@[simp]
+theorem l2_opNorm_fromBlocks_zero₁₂_zero₂₁_zero₂₂ {m p q : Type*} [Fintype m] [Fintype p]
+    [Fintype q] [DecidableEq q] (A : Matrix m n 𝕜) :
+    ‖fromBlocks A (0 : Matrix m q 𝕜) (0 : Matrix p n 𝕜) (0 : Matrix p q 𝕜)‖ = ‖A‖ := by
+  classical
+  refine le_antisymm ?_ ?_
+  · -- The padded matrix is `E₁ A E₂` for two coordinate inclusions of norm at most `1`.
+    set E₁ : Matrix (m ⊕ p) m 𝕜 := (1 : Matrix (m ⊕ p) (m ⊕ p) 𝕜).submatrix id Sum.inl
+    set E₂ : Matrix n (n ⊕ q) 𝕜 := (1 : Matrix (n ⊕ q) (n ⊕ q) 𝕜).submatrix Sum.inl id
+    have hE₁ : ‖E₁‖ ≤ 1 :=
+      (l2_opNorm_submatrix_le _ Function.injective_id Sum.inl_injective).trans l2_opNorm_one_le
+    have hE₂ : ‖E₂‖ ≤ 1 :=
+      (l2_opNorm_submatrix_le _ Sum.inl_injective Function.injective_id).trans l2_opNorm_one_le
+    have hsplit : fromBlocks A (0 : Matrix m q 𝕜) (0 : Matrix p n 𝕜) (0 : Matrix p q 𝕜) =
+        E₁ * A * E₂ := by
+      ext (x | x) (y | y) <;> simp [E₁, E₂, Matrix.mul_apply, Matrix.one_apply]
+    rw [hsplit]
+    calc ‖E₁ * A * E₂‖ ≤ ‖E₁‖ * ‖A‖ * ‖E₂‖ :=
+          (l2_opNorm_mul _ _).trans (by gcongr; exact l2_opNorm_mul _ _)
+      _ ≤ 1 * ‖A‖ * 1 := by gcongr
+      _ = ‖A‖ := by ring
+  · -- `A` is the top-left block of the padded matrix.
+    have hA : (fromBlocks A (0 : Matrix m q 𝕜) (0 : Matrix p n 𝕜) (0 : Matrix p q 𝕜)).submatrix
+        Sum.inl Sum.inl = A := by
+      ext i j
+      simp
+    simpa only [hA] using l2_opNorm_submatrix_le
+      (fromBlocks A (0 : Matrix m q 𝕜) (0 : Matrix p n 𝕜) (0 : Matrix p q 𝕜))
+      Sum.inl_injective Sum.inl_injective
 
 /-- **Norms from powers.** If Hermitian matrices satisfy `‖M ^ k‖ ≤ C * (k + 1) ^ d * s ^ k + δ`
 eventually along a filter, for every `k` and `δ > 0`, then `‖M‖ ≤ t` eventually for every `t > s`,

@@ -14,6 +14,8 @@ import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 
 For a regular graph, the Laplacian is the degree times the identity minus adjacency
 (`SimpleGraph.IsRegularOfDegree.lapMatrix_eq`), using Mathlib's `IsRegularOfDegree.degMatrix_eq`.
+Off the diagonal, the Laplacian is the negated adjacency matrix
+(`SimpleGraph.lapMatrix_apply_of_ne`).
 The Laplacian of an edge-disjoint union is the sum of the two Laplacians. In particular,
 the Laplacians of a graph and its complement sum to the Laplacian of the complete graph.
 For a regular graph, the kernel of the Laplacian is the adjacency eigenspace at the degree.
@@ -113,6 +115,18 @@ theorem IsRegularOfDegree.lapMatrix_eq (R : Type*) [AddGroupWithOne R]
     {G : SimpleGraph V} [DecidableRel G.Adj] {d : ℕ} (hd : G.IsRegularOfDegree d) :
     G.lapMatrix R = (d : Matrix V V R) - G.adjMatrix R := by
   rw [lapMatrix, hd.degMatrix_eq R]
+
+/-- Each diagonal entry of the Laplacian is the degree of its vertex. -/
+@[simp]
+theorem lapMatrix_apply_self (G : SimpleGraph V) [DecidableRel G.Adj] {R : Type*}
+    [AddGroupWithOne R] (i : V) : G.lapMatrix R i i = G.degree i := by
+  simp [lapMatrix, degMatrix]
+
+/-- Off the diagonal, the Laplacian is the negated adjacency matrix. -/
+@[simp]
+theorem lapMatrix_apply_of_ne (G : SimpleGraph V) [DecidableRel G.Adj] {R : Type*}
+    [AddGroupWithOne R] {i j : V} (h : i ≠ j) : G.lapMatrix R i j = -G.adjMatrix R i j := by
+  simp [lapMatrix, degMatrix, h]
 
 /-- The trace of the Laplacian is twice the number of edges, by the graph degree-sum identity. -/
 theorem trace_lapMatrix_eq_twice_card_edges (R : Type*) [NonAssocRing R]

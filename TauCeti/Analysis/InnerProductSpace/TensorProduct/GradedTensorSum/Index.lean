@@ -191,9 +191,7 @@ theorem finrank_ker_gradedTensorSum_inf_eigenspace_sub (hΓ : IsSelfAdjoint Γ) 
     exact mapLCompletion_mem_ker_gradedTensorSum hΓb hΓ'c hu
   have := d.finiteDimensional_ker_diagonalPMap_of_finite _
     ((s ×ˢ t).finite_toSet.subset fun p hp ↦ (hst p).2 hp)
-  have hGG : G * G = 1 := by
-    rw [← mapLCompletion_mul, hΓ2, hΓ'2]
-    exact mapLCompletion_id
+  have hGG : G * G = 1 := mapLCompletion_mul_self_eq_one hΓ2 hΓ'2
   -- Both sides are traces of the gradings on the kernels.
   apply Int.cast_injective (α := 𝕜)
   push_cast

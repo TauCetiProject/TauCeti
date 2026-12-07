@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.Newforms.Fields
 public import TauCeti.NumberTheory.ModularForms.Newforms.SelfDual
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.IntermediateField
 import TauCeti.NumberTheory.ModularForms.Newforms.BadPrime.Classification
-import TauCeti.NumberTheory.ModularForms.Newforms.Satake
+import TauCeti.NumberTheory.ModularForms.Newforms.PeterssonAdjoint
 
 /-!
 # Complex conjugation on the coefficient field of a newform
@@ -41,21 +41,6 @@ namespace HeckeRing.GL2.Newform
 
 variable {N : ℕ} [NeZero N] {k : ℤ} (f : Newform N k)
 
-private theorem exists_sq_norm_bad_coeff_eq_zpow {p : ℕ} (hp : p.Prime) (hN : p ∣ N)
-    (hne : (qExpansion 1 f.toCuspForm).coeff p ≠ 0) :
-    ∃ e : ℤ, ‖(qExpansion 1 f.toCuspForm).coeff p‖ ^ 2 = (p : ℝ) ^ e := by
-  by_cases hχ : f.dirichletLift.FactorsThrough (N / p)
-  · have hc := (DirichletCharacter.factorsThrough_div_iff_factorization_conductor_lt hp hN _).mp hχ
-    have hv := (f.qExpansion_coeff_prime_ne_zero_iff hp hN).mp hne
-    have h := f.qExpansion_coeff_prime_sq_of_factorization_eq_one hp (by omega) (by omega)
-    have hunit : ‖primeToPart p f.dirichletLift p‖ = 1 := by
-      rw [primeToPart_apply_prime hp]
-      exact DirichletCharacter.unit_norm_eq_one _ _
-    refine ⟨k - 2, ?_⟩
-    simpa only [norm_pow, norm_mul, hunit, one_mul, norm_zpow, Complex.norm_natCast] using
-      congrArg norm h
-  · exact ⟨k - 1, f.sq_norm_qExpansion_coeff_prime_of_not_factorsThrough hp hN hχ⟩
-
 private theorem conj_coeff_prime_mem {p : ℕ} (hp : p.Prime) :
     conj ((qExpansion 1 f.toCuspForm).coeff p) ∈ CoefficientField f := by
   set a := (qExpansion 1 f.toCuspForm).coeff p
@@ -70,7 +55,8 @@ private theorem conj_coeff_prime_mem {p : ℕ} (hp : p.Prime) :
   · by_cases ha₀ : a = 0
     · simp [ha₀]
     obtain ⟨e, he⟩ : ∃ e : ℤ, ‖a‖ ^ 2 = (p : ℝ) ^ e :=
-      f.exists_sq_norm_bad_coeff_eq_zpow hp (by simpa [hp.coprime_iff_not_dvd] using hpN) ha₀
+      f.exists_sq_norm_qExpansion_coeff_prime_eq_zpow hp
+        (by simpa [hp.coprime_iff_not_dvd] using hpN) ha₀
     have h : a * conj a = (p : ℂ) ^ e := by
       rw [Complex.mul_conj', ← Complex.ofReal_pow, he, Complex.ofReal_zpow, Complex.ofReal_natCast]
     have heq : conj a = (p : ℂ) ^ e / a := (eq_div_iff ha₀).mpr ((mul_comm _ _).trans h)
