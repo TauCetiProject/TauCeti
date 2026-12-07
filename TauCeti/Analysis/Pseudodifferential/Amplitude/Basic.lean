@@ -66,7 +66,9 @@ near the diagonal of properly supported operators.
 * `TauCeti.quantizeAmplitudeValue`: the quantization of an amplitude on a Schwartz function, with
   `TauCeti.quantizeAmplitudeValue_eq_smul_oscillatoryIntegral` identifying it with the oscillatory
   integral above, and `TauCeti.quantizeAmplitudeValue_eq_quantizeSchwartzValue` with the
-  quantization of a symbol when `a` does not depend on `y`.
+  quantization of a symbol when `a` does not depend on `y`. Amplitudes whose integrands agree up to
+  a complex factor have quantizations that agree up to that factor
+  (`TauCeti.quantizeAmplitudeValue_eq_smul_of_forall`).
 
 ## References
 
@@ -166,6 +168,18 @@ def quantizeAmplitudeValue (a : E × E × E → V →L[ℂ] W) (u : 𝓢(E, V)) 
 theorem quantizeAmplitudeValue_def (a : E × E × E → V →L[ℂ] W) (u : 𝓢(E, V)) (x : E) :
     quantizeAmplitudeValue a u x = ∫ ζ, 𝐞 ⟪ζ, x⟫ • 𝓕 (fun y ↦ a (x, y, (2 * π) • ζ) (u y)) ζ :=
   (rfl)
+
+/-- The quantizations at `x` of two amplitudes on two inputs agree up to a complex factor `r` when
+their integrands do. -/
+theorem quantizeAmplitudeValue_eq_smul_of_forall {a a' : E × E × E → V →L[ℂ] W} {u u' : 𝓢(E, V)}
+    (r : ℂ) {x : E} (h : ∀ y ξ, a' (x, y, ξ) (u y) = r • a (x, y, ξ) (u' y)) :
+    quantizeAmplitudeValue a' u x = r • quantizeAmplitudeValue a u' x := by
+  rw [quantizeAmplitudeValue_def, quantizeAmplitudeValue_def, ← integral_smul]
+  refine integral_congr_ae (.of_forall fun ζ ↦ ?_)
+  simp only [Real.fourier_eq, Circle.smul_def, ← integral_smul, h]
+  exact integral_congr_ae (.of_forall fun y ↦ by
+    simp only
+    rw [smul_comm r (_ : ℂ), smul_comm r (_ : ℂ)])
 
 /-- Into a space which is not complete, `quantizeAmplitudeValue` vanishes because the Bochner
 integral defining it is `0`. -/
