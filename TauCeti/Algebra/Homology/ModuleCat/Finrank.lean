@@ -41,7 +41,8 @@ A chain map `f : C ⟶ D` commutes with the differentials as linear maps
 (`HomologicalComplex.hom_d_comp_hom_f`). If `f` is surjective in degree `i` and injective in degree
 `j`, the images of the differentials from `i` to `j` of `C` and `D` have the same rank
 (`HomologicalComplex.finrank_range_d_eq_of_surjective_of_injective`). Over a division ring, if `f`
-is injective in degree `j`, the image for `D` has at least the dimension of that for `C`
+is injective in degree `j` and `D.X j` is finite-dimensional, the image for `D` has at least the
+dimension of that for `C`
 (`HomologicalComplex.finrank_range_d_le_finrank_range_d_of_injective`); if `f` is injective in
 degree `i` and `dim Dᵢ = dim Cᵢ + 1`, it has at most one more
 (`HomologicalComplex.finrank_range_d_le_finrank_range_d_add_one`).
@@ -160,9 +161,9 @@ theorem finrank_range_d_eq_of_surjective_of_injective {R : Type*} [Ring R] {ι :
     hom_d_comp_hom_f, LinearMap.range_comp]
   exact (Submodule.equivMapOfInjective _ hj _).finrank_eq.symm
 
-/-- If a chain map of complexes of vector spaces is injective in degree `j`, the image of the
-differential from degree `i` to degree `j` of its target has at least the dimension of that of
-its source. -/
+/-- If a chain map of complexes of vector spaces is injective in degree `j`, and its target is
+finite-dimensional in degree `j`, the image of the differential from degree `i` to degree `j` of
+its target has at least the dimension of that of its source. -/
 theorem finrank_range_d_le_finrank_range_d_of_injective {k : Type*} [DivisionRing k] {ι : Type*}
     {c : ComplexShape ι} {C D : HomologicalComplex (ModuleCat k) c} (f : C ⟶ D) {i j : ι}
     [Module.Finite k (D.X j)] (hj : Function.Injective (f.f j).hom) :
