@@ -135,7 +135,7 @@ theorem mk_mul_mk (a b c d : α) : mk a b * mk c d = mk (heap a b c) d :=
 
 /-- The inverse `[(a, b)]⁻¹ = [(b, a)]`. -/
 instance : Inv (Translation α) where
-  inv := lift (fun a b => mk b a) fun _ _ _ => by rw [mk_eq_mk_iff, heap_heap_middle]; simp
+  inv := lift (fun a b => mk b a) fun _ _ _ => by rw [mk_eq_mk_iff]; simp
 
 @[simp]
 theorem inv_mk (a b : α) : (mk a b)⁻¹ = mk b a :=

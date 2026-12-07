@@ -83,6 +83,7 @@ theorem heap_heap_cancel (x y z w : α) : heap x y (heap y z w) = heap x z w := 
   rw [← heap_assoc, heap_self_right]
 
 /-- The middle para-associativity, a consequence of the other heap axioms. -/
+@[simp]
 theorem heap_heap_middle (x y z u v : α) : heap x (heap u z y) v = heap x y (heap z u v) := by
   have h : heap (heap u z y) y (heap z u v) = v := by simp
   rw [← heap_heap_cancel x (heap u z y) y, h]
