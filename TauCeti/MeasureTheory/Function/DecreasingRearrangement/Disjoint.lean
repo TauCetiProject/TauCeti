@@ -7,9 +7,10 @@ module
 
 public import TauCeti.MeasureTheory.Function.DecreasingRearrangement
 public import Mathlib.Analysis.Convex.Function
-import Mathlib.Analysis.Convex.Slope
+import TauCeti.Analysis.Convex.Subgradient.Image
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import Mathlib.Order.Interval.Set.Disjoint
+import TauCeti.MeasureTheory.Integral.Lebesgue.Exhaustion
 
 /-!
 # Integrated rearrangements of disjoint sums
@@ -38,17 +39,7 @@ open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
-variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
-
-private theorem setLIntegral_Ioi_zero_eq_iSup_nat (g : ℝ → ℝ≥0∞) :
-    ∫⁻ r in Ioi (0 : ℝ), g r = ⨆ n : ℕ, ∫⁻ r in Ioc 0 (n : ℝ), g r := by
-  have hu : Ioi (0 : ℝ) = ⋃ n : ℕ, Ioc 0 (n : ℝ) := by
-    ext r
-    simp only [mem_Ioi, mem_iUnion, mem_Ioc]
-    exact ⟨fun hr ↦ let ⟨n, hn⟩ := exists_nat_ge r; ⟨n, hr, hn⟩,
-      fun ⟨_, hr, _⟩ ↦ hr⟩
-  rw [hu, setLIntegral_iUnion_of_directed _
-    (Monotone.directed_le fun m n hmn ↦ Ioc_subset_Ioc le_rfl (by exact_mod_cast hmn))]
+variable {α : Type*} [MeasurableSpace α] (μ : Measure α)
 
 private theorem setLIntegral_tsub_decreasingRearrangement_le_of_affine_bound
     {f : α → ℝ≥0∞} {a l : ℝ} (hl : 0 ≤ l)
@@ -112,8 +103,8 @@ theorem lintegral_tsub_le_of_affine_rearrangement_bound {f : α → ℝ≥0∞}
       ENNReal.ofReal (a + l * s)) :
     ∫⁻ x, (f x - ENNReal.ofReal l) ∂μ ≤ ENNReal.ofReal a := by
   rw [← μ.lintegral_decreasingRearrangement (hf.sub_const _)]
-  simp_rw [μ.decreasingRearrangement_sub_const, setLIntegral_Ioi_zero_eq_iSup_nat]
-  exact iSup_le (setLIntegral_tsub_decreasingRearrangement_le_of_affine_bound hl hb)
+  simp_rw [μ.decreasingRearrangement_sub_const, setLIntegral_Ioi_eq_iSup_Ioc_nat volume 0]
+  exact iSup_le (setLIntegral_tsub_decreasingRearrangement_le_of_affine_bound μ hl hb)
 
 /-- For a.e. disjoint functions with the same affine bound on their integrated rearrangements,
 the intercept doubles and the slope is unchanged under addition. -/
@@ -133,71 +124,38 @@ theorem lintegral_decreasingRearrangement_add_le_of_disjoint_of_affine_bound
   rw [lintegral_congr_ae hsplit, lintegral_add_left' (hf.sub_const c)]
   calc
     _ ≤ ENNReal.ofReal a + ENNReal.ofReal a + ENNReal.ofReal t * c :=
-      add_le_add_left (add_le_add (lintegral_tsub_le_of_affine_rearrangement_bound hf hl hbf)
-        (lintegral_tsub_le_of_affine_rearrangement_bound hg hl hbg)) _
+      add_le_add_left (add_le_add (μ.lintegral_tsub_le_of_affine_rearrangement_bound hf hl hbf)
+        (μ.lintegral_tsub_le_of_affine_rearrangement_bound hg hl hbg)) _
     _ = _ := by
       rw [mul_comm (ENNReal.ofReal t), ← ENNReal.ofReal_mul hl, ← ENNReal.ofReal_add ha ha,
         ← ENNReal.ofReal_add (add_nonneg ha ha) (mul_nonneg hl ht)]
       congr 1
       ring
 
-end MeasureTheory.Measure
-
-private theorem exists_nonneg_supporting_slope {ψ : ℝ → ℝ} (hc : ConcaveOn ℝ (Ioi 0) ψ)
-    (hm : MonotoneOn ψ (Ioi 0)) {a : ℝ} (ha : 0 < a) :
-    ∃ l ≥ 0, ∀ s > 0, ψ s ≤ ψ a + l * (s - a) := by
-  let S := (fun y ↦ (ψ y - ψ a) / (y - a)) '' Ioi a
-  have hbdd : BddAbove S := by
-    refine ⟨(ψ a - ψ (a / 2)) / (a - a / 2), ?_⟩
-    rintro _ ⟨y, hy, rfl⟩
-    exact hc.slope_anti_adjacent (show 0 < a / 2 by positivity)
-      (show 0 < y from ha.trans hy) (by linarith) hy
-  have hne : S.Nonempty := ⟨_, a + 1, show a < a + 1 by linarith, rfl⟩
-  refine ⟨sSup S, ?_, fun s hs ↦ ?_⟩
-  · refine le_trans ?_ (le_csSup hbdd ⟨a + 1, show a < a + 1 by linarith, rfl⟩)
-    have hy : a ≤ a + 1 := by linarith
-    have hy' : a + 1 ∈ Ioi (0 : ℝ) := ha.trans_le hy
-    exact div_nonneg (sub_nonneg.2 (hm ha hy' hy)) (by linarith)
-  rcases lt_trichotomy s a with hsa | rfl | hsa
-  · have hle : sSup S ≤ (ψ a - ψ s) / (a - s) := by
-      refine csSup_le hne ?_
-      rintro _ ⟨y, hy, rfl⟩
-      exact hc.slope_anti_adjacent (show 0 < s from hs)
-        (show 0 < y from ha.trans hy) hsa hy
-    rw [le_div_iff₀ (by linarith)] at hle
-    nlinarith
-  · simp
-  · have hle := le_csSup hbdd (show (ψ s - ψ a) / (s - a) ∈ S from ⟨s, hsa, rfl⟩)
-    rw [div_le_iff₀ (sub_pos.2 hsa)] at hle
-    linarith
-
-namespace MeasureTheory.Measure
-
-variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
-
 /-- Adapting van den Bosch's Lemma 3.27, a common concave gauge bound gives
 `2 ψ(t / 2)` for the integrated rearrangement of an a.e. disjoint sum. -/
 theorem lintegral_decreasingRearrangement_add_le_of_disjoint
     {f g : α → ℝ≥0∞} (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     (hdis : ∀ᵐ x ∂μ, f x = 0 ∨ g x = 0) {ψ : ℝ → ℝ}
-    (hc : ConcaveOn ℝ (Ioi 0) ψ) (hm : MonotoneOn ψ (Ioi 0)) (hψ : ∀ s > 0, 0 ≤ ψ s)
+    (hc : ConcaveOn ℝ (Ioi 0) ψ) (hψ : ∀ s > 0, 0 ≤ ψ s)
     (hbf : ∀ s > 0, (∫⁻ r in Ioc 0 s, μ.decreasingRearrangement f r) ≤ ENNReal.ofReal (ψ s))
     (hbg : ∀ s > 0, (∫⁻ r in Ioc 0 s, μ.decreasingRearrangement g r) ≤ ENNReal.ofReal (ψ s))
     {t : ℝ} (ht : 0 < t) :
     ∫⁻ r in Ioc 0 t, μ.decreasingRearrangement (f + g) r ≤ ENNReal.ofReal (2 * ψ (t / 2)) := by
-  obtain ⟨l, hl, hsup⟩ := exists_nonneg_supporting_slope hc hm (half_pos ht)
+  obtain ⟨l, hl, hsup⟩ := hc.exists_nonneg_supporting_slope hψ (half_pos ht)
   let a := ψ (t / 2) - l * (t / 2)
   have hsupp (s : ℝ) (hs : 0 < s) : ψ s ≤ a + l * s := by
     dsimp only [a]
     linarith [hsup s hs]
   have ha : 0 ≤ a := by
+    -- If the intercept were negative, the supporting line would be negative near zero.
     by_contra! h
     let s := -a / (2 * (l + 1))
     have hden : 0 < 2 * (l + 1) := by positivity
     have hs : 0 < s := div_pos (neg_pos.mpr h) hden
     have hmul : s * (2 * (l + 1)) = -a := div_mul_cancel₀ _ hden.ne'
     nlinarith [hψ s hs, hsupp s hs]
-  have h := lintegral_decreasingRearrangement_add_le_of_disjoint_of_affine_bound
+  have h := μ.lintegral_decreasingRearrangement_add_le_of_disjoint_of_affine_bound
     hf hg hdis ha hl ht.le
     (fun s hs ↦ (hbf s hs).trans (ENNReal.ofReal_le_ofReal (hsupp s hs)))
     (fun s hs ↦ (hbg s hs).trans (ENNReal.ofReal_le_ofReal (hsupp s hs)))
