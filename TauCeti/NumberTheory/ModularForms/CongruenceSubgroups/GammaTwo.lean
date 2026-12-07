@@ -7,7 +7,9 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import TauCeti.NumberTheory.Modular.Relations
+import Mathlib.Tactic.LinearCombination
 import TauCeti.NumberTheory.Modular.FareySymbol.Generators
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 
 /-!
 # Generators of the principal congruence subgroup `Γ(2)`
@@ -24,9 +26,14 @@ The proof is read off from the Farey symbol of `Γ(2)`: by
 and `TauCeti.FareySymbol.comap_group_gammaTwo_le` puts that preimage inside any subgroup
 containing `-1` and these two generators.
 
+The file also records that on `Γ(2)` the diagonal entries are multiplicative modulo `4`, because
+the off-diagonal entries are even.
+
 ## Main results
 
 * `CongruenceSubgroup.Gamma_two_eq_closure`: `Γ(2) = ⟨-I, T², T′²⟩`.
+* `CongruenceSubgroup.intCast_mul_apply_self_of_mem_Gamma_two`: for `γ, δ ∈ Γ(2)`, the diagonal
+  entries of `γ δ` are the products of those of `γ` and `δ`, modulo `4`.
 
 ## References
 
@@ -67,5 +74,19 @@ theorem Gamma_two_eq_closure :
   rw [← comap_group_gammaTwo]
   exact comap_group_gammaTwo_le hneg1 (neg_eq_neg_one_mul (T ^ 2) ▸ mul_mem hneg1 hT)
     (hinner ▸ mul_mem hT (inv_mem hT'))
+
+/-- On `Γ(2)`, the diagonal entries of a product are the products of the diagonal entries,
+modulo `4`: the off-diagonal entries are even, so their products vanish modulo `4`. -/
+theorem intCast_mul_apply_self_of_mem_Gamma_two {γ δ : SL(2, ℤ)} (hγ : γ ∈ Gamma 2)
+    (hδ : δ ∈ Gamma 2) (i : Fin 2) :
+    (((γ * δ) i i : ℤ) : ZMod 4) = (γ i i : ZMod 4) * (δ i i : ZMod 4) := by
+  obtain ⟨-, ⟨p, hp⟩, ⟨q, hq⟩, -⟩ := mem_Gamma_iff_dvd.mp hγ
+  obtain ⟨-, ⟨r, hr⟩, ⟨t, ht⟩, -⟩ := mem_Gamma_iff_dvd.mp hδ
+  have h4 : (4 : ZMod 4) = 0 := by decide
+  fin_cases i <;>
+    simp only [Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two, Fin.zero_eta,
+      Fin.mk_one, hp, hq, hr, ht, Int.cast_add, Int.cast_mul]
+  · linear_combination (p * t : ZMod 4) * h4
+  · linear_combination (q * r : ZMod 4) * h4
 
 end CongruenceSubgroup

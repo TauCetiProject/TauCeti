@@ -154,8 +154,8 @@ theorem absNorm_le_genIndex_of_mem_completedIdeal {I : Ideal (𝓞 K)}
   · simpa [hI] using genIndex_nonneg (a : 𝔸ᶠ[K])
   have hle : Ideal.span {a} ≤ completedIdeal K I := (Ideal.span_singleton_le_iff_mem _).mpr h
   have hdvd : (completedIdeal K I).cardQuot ∣ (Ideal.span {a}).cardQuot := by
-    unfold Submodule.cardQuot
-    exact AddSubgroup.index_dvd_of_le hle
+    rw [Submodule.cardQuot, Submodule.cardQuot]
+    exact AddSubgroup.index_dvd_of_le ((Submodule.toAddSubgroup_le _ _).mpr hle)
   rw [genIndex_eq_cardQuot ha, Ideal.absNorm_apply, ← cardQuot_completedIdeal K hI]
   exact_mod_cast Nat.le_of_dvd (Nat.pos_of_ne_zero (cardQuot_span_singleton_ne_zero ha)) hdvd
 

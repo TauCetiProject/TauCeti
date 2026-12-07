@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.FreeGroup.GenEq.Basic
+public import TauCeti.GroupTheory.FreeGroup.GenEq.Solution
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Order.WellFounded.Basic

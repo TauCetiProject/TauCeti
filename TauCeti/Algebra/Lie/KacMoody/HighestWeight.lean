@@ -321,8 +321,7 @@ theorem weightSpace_self_eq_span_singleton [CharZero K] : weightSpace R M lam = 
   rw [weightSpace_eq_span_negativeWord hv hpos hgen, sub_self]
   have hS : {w : List I | (w.map R.root).sum = 0} = {[]} := by
     ext w
-    refine ⟨fun hw => ?_, fun hw => by simp [Set.mem_singleton_iff.mp hw]⟩
-    exact List.Perm.eq_nil (R.root_linearIndependent.perm_of_sum_map_eq (l₂ := []) hw)
+    simpa using R.root_linearIndependent.sum_map_eq_sum_map_iff (l₁ := w) (l₂ := [])
   rw [hS, Set.image_singleton, negativeWord_nil]
 
 /-- **Weight spaces of a highest-weight module are finite-dimensional** over a field of

@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.Basic
 public import Mathlib.Analysis.Normed.Module.Normalize
 import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # Basic Riemannian bundle constructions
@@ -31,6 +32,10 @@ differentiability criterion for maps whose tangent maps preserve inner products.
   bundle is installed.
 * `Bundle.ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner`: the packaged metric is
   the bundle's inner product.
+* `Bundle.ContMDiffRiemannianMetric.ofInnerProductSpace`: package the inner products of the
+  fibres of a `C^n` Riemannian bundle, rather than those of a `RiemannianBundle` instance, as a
+  `C^n` Riemannian metric; `Bundle.ContMDiffRiemannianMetric.ofInnerProductSpace_inner` says it is
+  the fibre inner product.
 * `Bundle.ContMDiffRiemannianMetric.toRiemannianMetric_ofIsContMDiffRiemannianBundle`: forgetting
   regularity after packaging recovers the bundle's metric.
 * `Bundle.ContMDiffRiemannianMetric.inner_riemannianBundle`: conversely, installing a metric as the
@@ -43,10 +48,15 @@ differentiability criterion for maps whose tangent maps preserve inner products.
   analytic.
 * `TauCeti.mdifferentiableAt_of_inner_mfderiv`: a map whose tangent map preserves the inner
   products is differentiable.
+* `TauCeti.exists_linearIsometryEquiv_eq_mfderiv_of_isInvertible`: an invertible differential
+  preserving the inner products is a linear isometric equivalence of tangent spaces.
 * `ContMDiffOn.continuousOn_norm_mfderiv_apply`: the norm `‖df_z ξ‖` is jointly continuous
   in `z` and `ξ` on an open domain.
 * `ContMDiffOn.continuousOn_norm_mfderiv`: for a `C¹` map `f` from an open subset of a normed space
   to a Riemannian manifold, `z ↦ ‖df_z ξ‖` is continuous.
+* `ContMDiff.isClosed_setOf_norm_mfderiv_le`: for a `C¹` map `f` between manifolds whose tangent
+  spaces carry continuous Riemannian metrics, the tangent vectors `v` with `‖df v‖ ≤ c‖v‖` form a
+  closed subset of the tangent bundle.
 * `ContMDiffOn.contDiffOn_inner_mfderiv`: for a `C^(m+1)` map `f` from an open subset of a normed
   space to a `C^m` Riemannian manifold, `z ↦ ⟪df_z ξ, df_z η⟫` is `C^m`.
 * `TauCeti.inner_tangentSpace_congr` and `TauCeti.norm_tangentSpace_congr`: inner products and
@@ -57,6 +67,9 @@ differentiability criterion for maps whose tangent maps preserve inner products.
   `TauCeti.Manifold.inner_mfderiv_eq_inner_mvfderiv`: the canonical identification of a tangent
   space of a real inner-product space with the model space preserves inner products, and rewrites
   inner products of `mfderiv` into `mvfderiv`.
+* `ContinuousLinearMap.norm_mfderiv_iterate_apply`: for a continuous linear map `A` of a real
+  inner product space, the norm of the derivative of `Aⁿ` applied to a tangent vector is the norm
+  of `Aⁿ` applied to that vector.
 -/
 
 public section
@@ -140,6 +153,42 @@ theorem inner_riemannianBundle (g : ContMDiffRiemannianMetric IB n F V) (x : B) 
     Inner.inner ℝ v w = g.inner x v w := by
   rfl
 
+end Bundle.ContMDiffRiemannianMetric
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+variable
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} {n : ℕ∞ω}
+  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ b, NormedAddCommGroup (V b)] [∀ b, InnerProductSpace ℝ (V b)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+
+variable (IB n F V) in
+/-- The inner products of the fibres of a `C^n` Riemannian bundle, as a `C^n` Riemannian metric.
+Unlike `Bundle.ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle`, it takes the inner
+products from the inner product spaces of the fibres, not from a `RiemannianBundle` instance. -/
+def ofInnerProductSpace [IsContMDiffRiemannianBundle IB n F V] :
+    ContMDiffRiemannianMetric IB n F V :=
+  let h := IsContMDiffRiemannianBundle.exists_contMDiff (IB := IB) (n := n) (F := F) (E := V)
+  let hg := fun x ↦
+    (ContinuousLinearEquiv.refl ℝ (V x)).mem_setOfPred_symm_pos_isVonNBounded_of_inner
+      (g := h.choose x) fun v w ↦ (h.choose_spec.2 x v w).symm
+  { inner := h.choose
+    symm := fun x ↦ (hg x).1
+    pos := fun x ↦ (hg x).2.1
+    isVonNBounded := fun x ↦ (hg x).2.2
+    contMDiff := h.choose_spec.1 }
+
+/-- The metric `Bundle.ContMDiffRiemannianMetric.ofInnerProductSpace` is the inner product of the
+fibres. -/
+@[simp]
+theorem ofInnerProductSpace_inner [IsContMDiffRiemannianBundle IB n F V] (x : B) (v w : V x) :
+    (ofInnerProductSpace IB n F V).inner x v w = Inner.inner ℝ v w :=
+  ((IsContMDiffRiemannianBundle.exists_contMDiff (IB := IB) (n := n) (F := F)
+    (E := V)).choose_spec.2 x v w).symm
 
 end Bundle.ContMDiffRiemannianMetric
 
@@ -248,6 +297,17 @@ theorem mdifferentiableAt_of_inner_mfderiv {Φ : M → N} {x : M}
   rw [hv, inner_zero_left] at h
   exact inner_self_eq_zero (𝕜 := ℝ) (E := TangentSpace I x) |>.1 h.symm
 
+/-- At a point where the differential of `Φ` is invertible and preserves the Riemannian inner
+products, it is a linear isometric equivalence of tangent spaces. -/
+theorem exists_linearIsometryEquiv_eq_mfderiv_of_isInvertible {Φ : M → N} {x : M}
+    (hinv : (mfderiv I I' Φ x).IsInvertible)
+    (hinner : ∀ v w : TangentSpace I x, ⟪mfderiv I I' Φ x v, mfderiv I I' Φ x w⟫_ℝ = ⟪v, w⟫_ℝ) :
+    ∃ e : TangentSpace I x ≃ₗᵢ[ℝ] TangentSpace I' (Φ x), ∀ v, e v = mfderiv I I' Φ x v := by
+  obtain ⟨A, hA⟩ := hinv
+  have hAv : ∀ v, A v = mfderiv I I' Φ x v := fun v ↦ by rw [← hA, ContinuousLinearEquiv.coe_coe]
+  refine ⟨LinearEquiv.isometryOfInner A.toLinearEquiv fun v w ↦ ?_, hAv⟩
+  simpa only [ContinuousLinearEquiv.coe_toLinearEquiv, hAv] using hinner v w
+
 /-- The standard Riemannian metric of a real inner product space pairs two tangent vectors by the
 inner product of the corresponding vectors of the space. -/
 @[simp]
@@ -296,6 +356,23 @@ theorem ContMDiffOn.continuousOn_norm_mfderiv
   (hf.continuousOn_norm_mfderiv_apply hn hU).comp
     (continuous_id.prodMk (continuous_const (y := ξ))).continuousOn
     (fun _ hz ↦ ⟨hz, Set.mem_univ _⟩)
+
+/-- For a `C^n` map `f`, `1 ≤ n`, between manifolds whose tangent spaces carry continuous
+Riemannian metrics, and a real `c`, the tangent vectors `v` with `‖df v‖ ≤ c‖v‖` form a closed
+subset of the tangent bundle. -/
+theorem ContMDiff.isClosed_setOf_norm_mfderiv_le
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' 1 N]
+    [RiemannianBundle (fun y : N ↦ TangentSpace I' y)]
+    [IsContinuousRiemannianBundle E' (fun y : N ↦ TangentSpace I' y)]
+    {f : M → N} {n : ℕ∞ω} (hf : ContMDiff I I' n f) (hn : 1 ≤ n) (c : ℝ) :
+    IsClosed {v : TangentBundle I M | ‖mfderiv I I' f v.proj v.snd‖ ≤ c * ‖v.snd‖} :=
+  isClosed_le
+    ((TauCeti.continuous_norm_bundle E' (fun y : N ↦ TangentSpace I' y)).comp
+      (hf.continuous_tangentMap hn))
+    (continuous_const.mul (TauCeti.continuous_norm_bundle E (fun x : M ↦ TangentSpace I x)))
 
 /-- Let `f` be a `C^n` map from an open subset `U` of a real normed space to a manifold whose
 tangent spaces carry a `C^m` Riemannian metric, with `m + 1 ≤ n`. For fixed vectors `ξ` and `η`,
@@ -389,3 +466,10 @@ theorem inner_mfderiv_eq_inner_mvfderiv
   simp [inner_tangentSpace_vectorSpace, mvfderiv]
 
 end TauCeti.Manifold
+
+/-- The norm of the derivative of an iterate of a continuous linear map `A` of a real inner product
+space, applied to a tangent vector, is the norm of the iterate of `A` applied to that vector. -/
+theorem ContinuousLinearMap.norm_mfderiv_iterate_apply {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] (A : F →L[ℝ] F) (n : ℕ) (x : F) (v : TangentSpace 𝓘(ℝ, F) x) :
+    ‖mfderiv 𝓘(ℝ, F) 𝓘(ℝ, F) (⇑A)^[n] x v‖ = ‖(⇑A)^[n] v‖ := by
+  rw [norm_tangentSpace_vectorSpace, NormedSpace.fromTangentSpace_apply, mfderiv_iterate_apply]

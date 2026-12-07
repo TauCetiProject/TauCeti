@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
 import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.GaussNorm.InfiniteSum
 import TauCeti.RingTheory.PowerSeries.TateAlgebra
 
 /-!

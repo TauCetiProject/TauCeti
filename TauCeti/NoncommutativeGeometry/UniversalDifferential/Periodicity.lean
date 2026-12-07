@@ -95,7 +95,7 @@ theorem rid_comp_exteriorProductCocycle_scalarCocycle_one (φ : cyclicCocycles k
         MultilinearMap (RingHom.id k) (fun _ : Fin (p + 3) ↦ A) M) := by
   ext a
   simp only [LinearMap.compMultilinearMap_apply, MultilinearMap.compLinearMap_apply,
-    LinearEquiv.coe_coe, TensorProduct.rid_symm_apply,
+    LinearEquiv.coe_toLinearMap, TensorProduct.rid_symm_apply,
     exteriorProductCocycle_scalarCocycle_one_apply_tmul_one, TensorProduct.rid_tmul, one_smul]
 
 end ExteriorProduct

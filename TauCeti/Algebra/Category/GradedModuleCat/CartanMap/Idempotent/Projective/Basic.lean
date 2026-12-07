@@ -188,6 +188,15 @@ section Corner
 variable (ho : OrthogonalIdempotents e) (hneg : ∀ p < 0, 𝒜 p = ⊥)
   (hspan : 𝒜 0 ≤ Submodule.span k (Set.range e))
 
+omit [GradedAlgebra 𝒜] in
+include hneg in
+/-- The element-wise form of `hneg` taken by
+`TauCeti.GradedAlgebra.coe_decompose_mul_zero_of_nonneg` and
+`TauCeti.GradedAlgebra.eq_zero_of_isIdempotentElem_of_decompose_zero`: every element of a degree
+`p` with `¬0 ≤ p` vanishes. -/
+private theorem eq_zero_of_not_nonneg (p : ℤ) (hp : ¬0 ≤ p) (a : A) (ha : a ∈ 𝒜 p) : a = 0 := by
+  rwa [hneg p (not_le.mp hp), Submodule.mem_bot] at ha
+
 omit [GradedAlgebra 𝒜] [Fintype I] in
 include ho he₀ hspan in
 /-- **The degree-zero part of a diagonal corner is the line through the idempotent**: if the
@@ -220,8 +229,7 @@ theorem pos_of_mem_cornerSubmodule_inf {i j : I} (hij : i ≠ j) {p : ℤ} {x : 
   obtain ⟨hc, hx⟩ := hx
   by_contra! hp
   rcases hp.lt_or_eq with hp | rfl
-  · rw [hneg p hp, Submodule.mem_bot] at hx
-    exact hx₀ hx
+  · exact hx₀ (eq_zero_of_not_nonneg hneg p (not_le.mpr hp) x hx)
   · have hxj : x ∈ (Ideal.span {e j} : Ideal A) :=
       (mem_span_singleton_iff_mul_eq_self (ho.idem j)).2
         (by rw [← hc, mul_assoc, (ho.idem j).eq])
@@ -247,15 +255,15 @@ theorem isPrimitiveIdempotent_of_gradeZero_le_span (i : I) (hne : e i ≠ 0) :
     Submodule.mem_span_singleton] at hmem
   obtain ⟨c, hc⟩ := hmem
   have hcc : c * c = c := by
-    have h := GradedAlgebra.coe_decompose_mul_zero_of_nonneg hneg f f
+    have h := GradedAlgebra.coe_decompose_mul_zero_of_nonneg (eq_zero_of_not_nonneg hneg) f f
     rw [hf.eq, ← hc, smul_mul_smul_comm, hei.eq] at h
     exact smul_left_injective k hne h.symm
   rcases IsIdempotentElem.iff_eq_zero_or_one.1 hcc with rfl | rfl
-  · exact .inl (GradedAlgebra.eq_zero_of_isIdempotentElem_of_decompose_zero hneg hf
-      (by rw [← hc, zero_smul]))
+  · exact .inl (GradedAlgebra.eq_zero_of_isIdempotentElem_of_decompose_zero
+      (eq_zero_of_not_nonneg hneg) hf (by rw [← hc, zero_smul]))
   · refine .inr (sub_eq_zero.1 ?_).symm
-    refine GradedAlgebra.eq_zero_of_isIdempotentElem_of_decompose_zero hneg
-      (hf.sub hei hfe hef) ?_
+    refine GradedAlgebra.eq_zero_of_isIdempotentElem_of_decompose_zero
+      (eq_zero_of_not_nonneg hneg) (hf.sub hei hfe hef) ?_
     rw [decompose_sub, DirectSum.sub_apply, Submodule.coe_sub, decompose_of_mem_same 𝒜 (he₀ i),
       ← hc, one_smul, sub_self]
 
@@ -282,8 +290,8 @@ theorem isEmpty_linearEquiv_span_singleton_of_gradeZero_le_span {i j : I} (hij :
     exact lt_irrefl 0 (pos_of_mem_cornerSubmodule_inf ho hneg hspan hij
       ⟨coe_decompose_mem_cornerSubmodule (he₀ i) (he₀ j) hx 0,
         (decompose 𝒜 x 0).property⟩ h)
-  rw [← decompose_of_mem_same 𝒜 (he₀ i), hxy, GradedAlgebra.coe_decompose_mul_zero_of_nonneg hneg,
-    hx₀, zero_mul]
+  rw [← decompose_of_mem_same 𝒜 (he₀ i), hxy,
+    GradedAlgebra.coe_decompose_mul_zero_of_nonneg (eq_zero_of_not_nonneg hneg), hx₀, zero_mul]
 
 end Corner
 

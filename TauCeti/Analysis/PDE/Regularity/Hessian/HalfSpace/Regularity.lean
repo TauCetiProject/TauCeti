@@ -218,7 +218,8 @@ theorem exists_wkp_value_ae_eq_of_traceCLM_comp_eq_of_continuousWithinAt_of_norm
       ((hzetaTop.restrict _).fun_mul huq)).restrict _).ae_eq hWv.symm
   -- The half-space integrability gain for `W`.
   obtain ⟨V, hV, -⟩ := hgain a hlam hA₀ hb.restrict (ae_of_all _ hbδ) W hW0 (hG.restrict _) hWq
-    (ae_traceCLM_add_indicator_sub_comp_eq_indicator htsK A₀
+    (ae_traceCLM_comp_eq_indicator_of_eqOn htsK
+      (fun x hx ↦ by rw [indicator_of_mem hx, add_sub_cancel])
       (ae_restrict_of_ae ((ae_restrict_iff' hΩm).1 htr)) hWD)
   -- On `Ω ∩ B(x₀, ρ) ⊆ H`, where `ζ = 1`, the value of `W` is that of `u`.
   set B : Opens (WithLp 2 (ℝ × E)) := Omega ⊓ ⟨ball x₀ ρ, isOpen_ball⟩

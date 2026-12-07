@@ -62,7 +62,7 @@ On the circles of radius `ρ` about the points of `D`, `|f|` is bounded below by
 locally uniform convergence makes `‖g i - f‖ < δ` there eventually. Rouché's theorem then puts
 exactly `count z D` points of `E i` in the disc of radius `ρ` about each `z ∈ D`; since the discs
 are disjoint and `E i` has as many points as `D`, no point of `E i` lies outside them
-(`Multiset.rel_of_forall_countP_eq_count_of_card_eq`).
+(`Multiset.rel_iff_forall_countP_eq_count_and_card_eq`).
 
 ## References
 
@@ -193,8 +193,8 @@ theorem eventually_rel_dist_lt_of_tendstoLocallyUniformly {ι : Type*} {l : Filt
       exact ⟨‖f w₀‖, norm_pos_iff.2 (hfK w₀ hw₀), fun w hw ↦ hmin hw⟩
   have hunif := tendstoLocallyUniformly_iff_forall_isCompact.1 hgf K hK
   filter_upwards [hg, hcard, Metric.tendstoUniformlyOn_iff.1 hunif δ hδ] with i hgi hci hδi
-  refine (Multiset.rel_of_forall_countP_eq_count_of_card_eq (r := fun a b ↦ dist a b < ρ)
-    (fun b _ a ha a' ha' hab ha'b ↦ ?_) (fun z hz ↦ ?_) hci).mono
+  refine ((Multiset.rel_iff_forall_countP_eq_count_and_card_eq (r := fun a b ↦ dist a b < ρ)
+    fun b _ a ha a' ha' hab ha'b ↦ ?_).2 ⟨fun z hz ↦ ?_, hci⟩).mono
       fun _ _ _ _ h ↦ h.trans_le hρε
   · -- a point is within `ρ` of at most one point of `D`
     exact eq_of_dist_lt_of_dist_lt (hsep a ha a' ha') (by rwa [dist_comm]) (by rwa [dist_comm])

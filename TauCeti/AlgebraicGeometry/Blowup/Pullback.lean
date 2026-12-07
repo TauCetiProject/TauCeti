@@ -37,7 +37,7 @@ morphism `Bl_{I.comap g} Z ⟶ Bl_I X` is therefore a closed immersion. This clo
 `Bl_I X`, the blowup of `Z` along the inverse image of the centre, is the *strict transform* of
 `Z` (Stacks Project, Definition 080D and Lemma 080E); its description as the scheme-theoretic
 closure of the inverse image of `Z ∖ V(I)` is in
-`TauCeti/AlgebraicGeometry/Blowup/StrictTransform.lean`.
+`TauCeti/AlgebraicGeometry/Blowup/StrictTransform/Basic.lean`.
 
 ## Main definitions
 
@@ -67,6 +67,8 @@ closure of the inverse image of `Z ∖ V(I)` is in
   along which the centre pulls back to an effective Cartier divisor lifts to an open immersion
   into `Bl_I X`, onto the preimage of the image of `g`
   (`AlgebraicGeometry.Scheme.IdealSheafData.opensRange_blowupLift`).
+* `AlgebraicGeometry.Scheme.IdealSheafData.isClosedImmersion_blowupLift`: a closed immersion
+  along which the centre pulls back to an effective Cartier divisor lifts to a closed immersion.
 
 ## References
 
@@ -78,6 +80,10 @@ closure of the inverse image of `Z ∖ V(I)` is in
 * [The Stacks Project, Lemma 080E](https://stacks.math.columbia.edu/tag/080E): the strict
   transform of a closed subscheme is the blowup of that closed subscheme along the inverse image
   of the centre.
+* The closed-immersion lift comparison and restriction of the exceptional ideal are adapted from
+  [QPainleve, Blowup/StrictTransform/Basic](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Blowup/StrictTransform/Basic.lean)
+  and [Blowup/StrictTransform/RegularCurve](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Blowup/StrictTransform/RegularCurve.lean)
+  (Apache-2.0).
 -/
 
 public section
@@ -133,6 +139,14 @@ theorem blowupMapOfEq_blowupToBase {J : X'.IdealSheafData} (h : J = I.comap g) :
     I.blowupMapOfEq h ≫ I.blowupToBase = J.blowupToBase ≫ g := by
   subst J
   simp only [blowupMapOfEq_rfl, blowupMap_blowupToBase]
+
+variable {g} in
+/-- Pointwise form of `blowupMapOfEq_blowupToBase`: a point of `Bl_J X'` maps to the same point of
+`X` through either side of the square. -/
+@[simp]
+theorem blowupMapOfEq_blowupToBase_apply {J : X'.IdealSheafData} (h : J = I.comap g)
+    (x : J.blowup) : I.blowupToBase (I.blowupMapOfEq h x) = g (J.blowupToBase x) := by
+  rw [← Scheme.Hom.comp_apply, blowupMapOfEq_blowupToBase, Scheme.Hom.comp_apply]
 
 /-- Every morphism `Bl_{I.comap g} X' ⟶ Bl_I X` over `g` is the morphism of blowups. -/
 theorem eq_blowupMap {h : (I.comap g).blowup ⟶ I.blowup}
@@ -310,7 +324,7 @@ theorem blowupLift_eq_inv_blowupToBase_comp_blowupMap
 effective Cartier divisor, is an open immersion. -/
 theorem isOpenImmersion_blowupLift [IsOpenImmersion g] (hg : (I.comap g).IsEffectiveCartier) :
     IsOpenImmersion (I.blowupLift g hg) := by
-  have := ((I.comap g).isIso_blowupToBase_iff).mpr hg
+  have := hg.isIso_blowupToBase
   rw [blowupLift_eq_inv_blowupToBase_comp_blowupMap]
   infer_instance
 
@@ -319,9 +333,24 @@ back to an effective Cartier divisor, is the preimage in `Bl_I X` of the image o
 theorem opensRange_blowupLift [IsOpenImmersion g] (hg : (I.comap g).IsEffectiveCartier) :
     have := I.isOpenImmersion_blowupLift g hg
     (I.blowupLift g hg).opensRange = I.blowupToBase ⁻¹ᵁ g.opensRange := by
-  have := ((I.comap g).isIso_blowupToBase_iff).mpr hg
+  have := hg.isIso_blowupToBase
   simp_rw [blowupLift_eq_inv_blowupToBase_comp_blowupMap, Scheme.Hom.opensRange_comp_of_isIso,
     opensRange_blowupMap]
+
+/-- The lift and the morphism of blowups have the same scheme-theoretic image when the inverse
+image of the centre is effective Cartier. -/
+@[simp]
+theorem ker_blowupLift (hg : (I.comap g).IsEffectiveCartier) :
+    (I.blowupLift g hg).ker = (I.blowupMap g).ker := by
+  have := hg.isIso_blowupToBase
+  rw [blowupLift_eq_inv_blowupToBase_comp_blowupMap, Scheme.Hom.ker_comp_of_isIso]
+
+/-- The exceptional ideal on the blowup restricts along a lift to the inverse image of
+the centre ideal. -/
+@[simp]
+theorem comap_blowupLift_comap_blowupToBase (hg : (I.comap g).IsEffectiveCartier) :
+    (I.comap I.blowupToBase).comap (I.blowupLift g hg) = I.comap g := by
+  rw [← comap_comp, blowupLift_blowupToBase]
 
 /-! ### The comparison is a closed immersion -/
 
@@ -408,6 +437,14 @@ immersion. Its image is the strict transform of `X'` (Stacks Project, Lemma 080E
 instance isClosedImmersion_blowupMap [IsClosedImmersion g] :
     IsClosedImmersion (I.blowupMap g) := by
   rw [← blowupBaseChangeHom_snd]
+  infer_instance
+
+/-- If the centre restricts to an effective Cartier divisor, the lift of a closed immersion
+to the blowup is a closed immersion. -/
+theorem isClosedImmersion_blowupLift [IsClosedImmersion g] (hg : (I.comap g).IsEffectiveCartier) :
+    IsClosedImmersion (I.blowupLift g hg) := by
+  have := hg.isIso_blowupToBase
+  rw [blowupLift_eq_inv_blowupToBase_comp_blowupMap]
   infer_instance
 
 end AlgebraicGeometry.Scheme.IdealSheafData

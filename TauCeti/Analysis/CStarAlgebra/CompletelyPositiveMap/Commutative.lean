@@ -11,15 +11,16 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import Mathlib.Analysis.RCLike.ContinuousMap
 import Mathlib.Topology.ContinuousMap.StarOrdered
 import Mathlib.Topology.PartitionOfUnity
+import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Basic
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 import TauCeti.Analysis.CStarAlgebra.GelfandDuality
 
 /-!
-# Positive maps with commutative unital domain or commutative codomain are completely positive
+# Positive maps with commutative domain or commutative codomain are completely positive
 
 A positive linear map `φ : A → B` between C⋆-algebras is completely positive as soon as `A` is
-commutative and unital, or `B` is commutative.
+commutative, or `B` is commutative.
 
 *Commutative codomain* (`B` commutative, possibly nonunital). Positivity in `B` is tested by
 characters (`TauCeti.nonneg_iff_forall_characterSpace_nonneg`, in
@@ -28,7 +29,7 @@ characters (`TauCeti.nonneg_iff_forall_characterSpace_nonneg`, in
 positive functional `ω = χ ∘ φ`, with `ξᵢ = χ(zᵢ)`, and positive functionals are completely
 positive (`PositiveLinearMap.toCompletelyPositiveMap`).
 
-*Commutative domain* (`A` commutative and unital; Stinespring 1955, Theorem 4). Through the
+*Commutative unital domain* (`A` commutative and unital; Stinespring 1955, Theorem 4). Through the
 Gelfand transform, `A = C(X)` for the compact character space `X`. Given a positive matrix
 `[aᵢⱼ]` and `ε > 0`, cover `X` by finitely many sets on which every `aᵢⱼ` varies by less than
 `ε` around its value at a point `xₖ`, and take a subordinate partition of unity `gₖ`. Then
@@ -36,14 +37,20 @@ Gelfand transform, `A = C(X)` for the compact character space `X`. Given a posit
 sum of Kronecker products of positive scalar matrices with positive elements, which are positive
 (`CStarMatrix.ofMatrix_smul_nonneg`). Letting `ε → 0` gives the positivity of `[φ(aᵢⱼ)]`.
 
+*Commutative domain* (`A` commutative, possibly nonunital). For `h ≥ 0` in `A`, the compression
+`x ↦ φ (h x h)` is a positive map on the commutative unital unitization of `A`, hence completely
+positive by the unital case, so `[φ (h aᵢⱼ h)]` is positive for every positive `[aᵢⱼ]`. Along an
+increasing approximate unit `h aᵢⱼ h → aᵢⱼ` (`Filter.IsIncreasingApproximateUnit.tendsto_mul_self`),
+and the positive cone is closed.
+
 ## Main declarations
 
 * `TauCeti.isNPositive_of_commCodomain` and
   `PositiveLinearMap.toCompletelyPositiveMapOfCommCodomain`: a positive map into a commutative
   C⋆-algebra is completely positive.
 * `TauCeti.isNPositive_of_commDomain` and
-  `PositiveLinearMap.toCompletelyPositiveMapOfCommDomain`: a positive map on a commutative unital
-  C⋆-algebra is completely positive.
+  `PositiveLinearMap.toCompletelyPositiveMapOfCommDomain`: a positive map on a commutative,
+  possibly nonunital, C⋆-algebra is completely positive.
 
 ## References
 
@@ -83,7 +90,7 @@ theorem isNPositive_of_commCodomain [NonUnitalCommCStarAlgebra B] [PartialOrder 
 
 end CommCodomain
 
-section CommDomain
+section UnitalCommDomain
 
 variable {A B : Type*} [CommCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 
@@ -143,8 +150,8 @@ private theorem exists_sum_smul_approx {n : ℕ} (M : CStarMatrix (Fin n) (Fin n
 
 /-- A positive map on a commutative unital C⋆-algebra is `n`-positive for every `n`
 (Stinespring). -/
-theorem isNPositive_of_commDomain [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-    {φ : A →ₗ[ℂ] B} (hφ : ∀ a, 0 ≤ a → 0 ≤ φ a) (n : ℕ) : IsNPositive n φ := by
+private theorem isNPositive_of_commDomain_of_unital [NonUnitalCStarAlgebra B] [PartialOrder B]
+    [StarOrderedRing B] {φ : A →ₗ[ℂ] B} (hφ : ∀ a, 0 ≤ a → 0 ≤ φ a) (n : ℕ) : IsNPositive n φ := by
   refine isNPositive_iff.mpr fun M hM => ?_
   have hcont : Continuous φ := map_continuous (PositiveLinearMap.mk₀ φ hφ)
   have hN (k : ℕ) : ∃ N : CStarMatrix (Fin n) (Fin n) A,
@@ -174,6 +181,53 @@ theorem isNPositive_of_commDomain [NonUnitalCStarAlgebra B] [PartialOrder B] [St
     simpa [norm_sub_rev] using hNle k i j
   exact ge_of_tendsto' hlim fun k => CStarMatrix.nonneg_iff_forall_sum_nonneg.mp (hN0 k) w
 
+end UnitalCommDomain
+
+section CommDomain
+
+variable {A B : Type*} [NonUnitalCommCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+  [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+
+open Unitization in
+/-- For `h ≥ 0`, the compressions `[φ (h aᵢⱼ h)]` of a positive matrix `[aᵢⱼ]` over a
+commutative C⋆-algebra are positive. -/
+private theorem map_mul_mul_nonneg {φ : A →ₗ[ℂ] B} (hφ : ∀ a, 0 ≤ a → 0 ≤ φ a) {n : ℕ}
+    {M : CStarMatrix (Fin n) (Fin n) A} (hM : 0 ≤ M) {h : A} (hh : 0 ≤ h) :
+    0 ≤ M.map fun a => φ (h * a * h) := by
+  let c : Unitization ℂ A →ₗ[ℂ] A :=
+    sndHom ℂ ℂ A ∘ₗ LinearMap.mulLeftRight ℂ ((h : Unitization ℂ A), (h : Unitization ℂ A))
+  have hc (x : Unitization ℂ A) :
+      ((c x : A) : Unitization ℂ A) = (h : Unitization ℂ A) * x * h := by
+    rw [← inl_fst_add_inr_snd_eq ((h : Unitization ℂ A) * x * (h : Unitization ℂ A))]
+    simp [c]
+  have hψ : ∀ x, 0 ≤ x → 0 ≤ (φ ∘ₗ c) x := fun x hx => hφ _ <| (inr_nonneg_iff ℂ).mp <| by
+    rw [hc]
+    exact conjugate_nonneg_of_nonneg hx ((inr_nonneg_iff ℂ).mpr hh)
+  -- The unitization's `StarOrderedRing` instance is stated for its own ring structure, while this
+  -- argument is for the ring structure of its `CommCStarAlgebra` instance; the two agree up to
+  -- unfolding, so the instance is supplied with `exact`.
+  have hinr := @CompletelyPositiveMapClass.map_cstarMatrix_nonneg' _ _ (Unitization ℂ A) _ _ _ _ _
+    (by exact (inferInstance : StarOrderedRing (Unitization ℂ A))) _ _
+    (inrNonUnitalStarAlgHom ℂ A) n M hM
+  convert (isNPositive_of_commDomain_of_unital hψ n).map_cstarMatrix_nonneg hinr using 1
+  ext i j
+  simp [c, ← inr_mul]
+
+/-- A positive map on a commutative, possibly nonunital, C⋆-algebra is `n`-positive for every
+`n` (Stinespring). -/
+theorem isNPositive_of_commDomain {φ : A →ₗ[ℂ] B} (hφ : ∀ a, 0 ≤ a → 0 ≤ φ a)
+    (n : ℕ) : IsNPositive n φ := by
+  refine isNPositive_iff.mpr fun M hM => CStarMatrix.nonneg_iff_forall_sum_nonneg.mpr fun w => ?_
+  have hcont : Continuous φ := map_continuous (PositiveLinearMap.mk₀ φ hφ)
+  have hl := _root_.CStarAlgebra.increasingApproximateUnit A
+  have := hl.neBot
+  have hlim : Tendsto (fun h => ∑ i, ∑ j, star (w i) * φ (h * M i j * h) * w j)
+      (_root_.CStarAlgebra.approximateUnit A) (𝓝 (∑ i, ∑ j, star (w i) * M.map φ i j * w j)) :=
+    tendsto_finsetSum _ fun i _ => tendsto_finsetSum _ fun j _ =>
+      (((hcont.tendsto _).comp (hl.tendsto_mul_self _)).const_mul _).mul_const _
+  refine ge_of_tendsto hlim (hl.eventually_nonneg.mono fun h hh => ?_)
+  simpa using CStarMatrix.nonneg_iff_forall_sum_nonneg.mp (map_mul_mul_nonneg hφ hM hh) w
+
 end CommDomain
 
 end TauCeti
@@ -197,17 +251,18 @@ theorem coe_toCompletelyPositiveMapOfCommCodomain [NonUnitalCStarAlgebra A] [Par
     (φ : A →ₚ[ℂ] B) : ⇑φ.toCompletelyPositiveMapOfCommCodomain = φ :=
   CompletelyPositiveMap.coe_ofIsNPositive _ _
 
-/-- A positive linear map on a commutative unital C⋆-algebra, as a completely positive map. -/
-noncomputable def toCompletelyPositiveMapOfCommDomain [CommCStarAlgebra A] [PartialOrder A]
-    [StarOrderedRing A] [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-    (φ : A →ₚ[ℂ] B) : A →CP B :=
+/-- A positive linear map on a commutative, possibly nonunital, C⋆-algebra, as a completely
+positive map. -/
+noncomputable def toCompletelyPositiveMapOfCommDomain [NonUnitalCommCStarAlgebra A]
+    [PartialOrder A] [StarOrderedRing A] [NonUnitalCStarAlgebra B] [PartialOrder B]
+    [StarOrderedRing B] (φ : A →ₚ[ℂ] B) : A →CP B :=
   CompletelyPositiveMap.ofIsNPositive φ.toLinearMap
     (isNPositive_of_commDomain fun _ ha => map_nonneg φ ha)
 
 @[simp]
-theorem coe_toCompletelyPositiveMapOfCommDomain [CommCStarAlgebra A] [PartialOrder A]
-    [StarOrderedRing A] [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-    (φ : A →ₚ[ℂ] B) : ⇑φ.toCompletelyPositiveMapOfCommDomain = φ :=
+theorem coe_toCompletelyPositiveMapOfCommDomain [NonUnitalCommCStarAlgebra A]
+    [PartialOrder A] [StarOrderedRing A] [NonUnitalCStarAlgebra B] [PartialOrder B]
+    [StarOrderedRing B] (φ : A →ₚ[ℂ] B) : ⇑φ.toCompletelyPositiveMapOfCommDomain = φ :=
   CompletelyPositiveMap.coe_ofIsNPositive _ _
 
 end PositiveLinearMap

@@ -7,12 +7,17 @@ module
 
 public import TauCeti.MeasureTheory.Function.Holder
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
+import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.Exponent
+import TauCeti.MeasureTheory.Function.Lp.FunctionalLocalization
 import TauCeti.MeasureTheory.Measure.Decomposition.Exhaustion
+import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.LpDual
+import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.SeparableDual
+import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Universal
 import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 
 /-!
-# Duality of Bochner spaces gives the Radon–Nikodým property of the dual
+# Duality of Bochner spaces and the Radon–Nikodým property of the dual
 
 Let `X` be a normed space over `𝕜 = ℝ` or `ℂ`, let `μ` be a σ-finite measure and let `p, q` be
 Hölder conjugate exponents. The integral pairing
@@ -20,17 +25,17 @@ Hölder conjugate exponents. The integral pairing
 `TauCeti.bochnerDualMap 𝕜 X μ p q : L^q(μ; X⋆) →L[𝕜] (Lᵖ(μ; X))⋆`, `g ↦ (f ↦ ∫ g s (f s) dμ)`,
 
 is an isometry, so it identifies `L^q(μ; X⋆)` with a closed subspace of the dual of `Lᵖ(μ; X)`.
-This file proves that if it is onto, then the dual `X⋆` has the Radon–Nikodým property with
-respect to `μ` (`TauCeti.hasRNPWith_strongDual_of_bochnerDualMap_surjective`). For `1 ≤ p < ∞`
-this is the converse of the representation of functionals on `Lᵖ(μ; X)` by `X⋆`-valued densities
-when `X⋆` has the Radon–Nikodým property. The implication from surjectivity to the Radon–Nikodým
-property proved here also holds at `p = ∞`, and `X` need not be complete.
+This file proves that for `1 ≤ p < ∞` it is onto exactly when the dual `X⋆` has the Radon–Nikodým
+property with respect to `μ` (`TauCeti.bochnerDualMap_surjective_iff`); `X` need not be complete.
+In that case the pairing is a linear isometric equivalence `L^q(μ; X⋆) ≃ (Lᵖ(μ; X))⋆`
+(`TauCeti.bochnerDualEquivOfHasRNPWith`). The implication from surjectivity to the Radon–Nikodým
+property also holds at `p = ∞`.
 
-The proof turns a vector measure into a functional. Let `m` be an `X⋆`-valued vector measure of
-finite variation `|m| ≪ μ`. Since `|m|` and `μ` are σ-finite, the space is exhausted by measurable
-sets `U n` of finite measure on which `|m| ≤ n • μ`
-(`MeasureTheory.Measure.exists_monotone_restrict_le_smul_restrict`). On such a set `s`, with
-`|m| ≤ C • μ` there, the set function `t ↦ m (t ∩ s)` is dominated by `C • μ`, so
+*Surjectivity gives the Radon–Nikodým property.* The proof turns a vector measure into a
+functional. Let `m` be an `X⋆`-valued vector measure of finite variation `|m| ≪ μ`. Since `|m|`
+and `μ` are σ-finite, the space is exhausted by measurable sets `U n` of finite measure on which
+`|m| ≤ n • μ` (`MeasureTheory.Measure.exists_monotone_restrict_le_smul_restrict`). On such a set
+`s`, with `|m| ≤ C • μ` there, the set function `t ↦ m (t ∩ s)` is dominated by `C • μ`, so
 `MeasureTheory.L1.setToL1'` extends `𝟙_t x ↦ m (t ∩ s) x` to a bounded functional on
 `L¹(μ|_s; X)`. Composing with the restriction `Lᵖ(μ; X) → Lᵖ(μ|_s; X)` and the inclusion
 `Lᵖ(μ|_s; X) ⊆ L¹(μ|_s; X)`, valid because `μ s < ∞`, gives a functional `Φ` on `Lᵖ(μ; X)`. If
@@ -38,9 +43,21 @@ sets `U n` of finite measure on which `|m| ≤ n • μ`
 density of `m` on `s`. The densities on the sets `U n` glue to a single integrable density
 (`MeasureTheory.VectorMeasure.exists_integrable_eq_withDensityᵥ_of_restrict`).
 
+*The Radon–Nikodým property gives surjectivity.* This direction is
+`TauCeti.HasRNPWith.bochnerDualMap_surjective`, which represents each functional on `Lᵖ(μ; X)` by
+a density obtained from the Radon–Nikodým property on sets of finite measure.
+
 The σ-finiteness of `μ` cannot be dropped for `p < ∞`: if `μ` gives a single point infinite mass,
 then `Lᵖ(μ; X) = 0` and the pairing is onto, but a vector measure on that point with a nonzero
 value has no integrable density.
+
+*The intrinsic property and arbitrary measures.* If `X⋆` has the intrinsic Radon–Nikodým property
+`TauCeti.HasRNP`, then it has the property with respect to every σ-finite measure, so the pairing
+is onto for σ-finite `μ` and `1 ≤ p < ∞`. For `1 < p < ∞` the measure may be arbitrary
+(`TauCeti.HasRNP.bochnerDualMap_surjective`): a functional `Φ` on `Lᵖ(μ; X)` is carried by a set
+`s` on which `μ` is σ-finite, so it is the pairing with the extension by zero of a density
+representing `Φ` on `Lᵖ(μ|_s; X)`
+(`TauCeti.bochnerDualMap_surjective_of_forall_sigmaFinite_restrict`).
 
 ## Main results
 
@@ -50,11 +67,22 @@ value has no integrable density.
 * `TauCeti.hasRNPWith_strongDual_of_bochnerDualMap_surjective`: for a σ-finite measure `μ`,
   surjectivity of the integral pairing `L^q(μ; X⋆) → (Lᵖ(μ; X))⋆` implies that `X⋆` has the
   Radon–Nikodým property with respect to `μ`.
+* `TauCeti.bochnerDualMap_surjective_iff`: for `1 ≤ p < ∞` and σ-finite `μ`, the integral pairing
+  is onto if and only if `X⋆` has the Radon–Nikodým property with respect to `μ`.
+* `TauCeti.bochnerDualEquivOfHasRNPWith`: the resulting linear isometric equivalence
+  `L^q(μ; X⋆) ≃ₗᵢ (Lᵖ(μ; X))⋆`, with its integral formulas
+  `TauCeti.bochnerDualEquivOfHasRNPWith_apply` and
+  `TauCeti.integral_bochnerDualEquivOfHasRNPWith_symm_apply`.
+* `TauCeti.HasRNP.bochnerDualMap_surjective`: if `X⋆` has the intrinsic Radon–Nikodým property and
+  `1 ≤ p < ∞`, the pairing is onto, for an arbitrary measure when `1 < p` and for a σ-finite
+  measure when `p = 1`.
+* `TauCeti.bochnerDualMap_surjective_of_separable`: the pairing is onto when the dual of a real or
+  complex normed space is separable, under the same conditions on `p` and `μ`.
 
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
-  Springer, 2016, Theorem 1.3.10.
+  Springer, 2016, Theorem 1.3.10 and Corollary 1.3.13.
 * J. Diestel and J. J. Uhl, Jr., *Vector Measures*, Mathematical Surveys 15, American Mathematical
   Society, 1977, Chapter IV, §1.
 -/
@@ -164,5 +192,64 @@ theorem hasRNPWith_strongDual_of_bochnerDualMap_surjective [SigmaFinite μ]
   exact VectorMeasure.exists_integrable_eq_withDensityᵥ_of_restrict hU hcover fun n ↦
     restrict_eq_withDensityᵥ_of_bochnerDualMap_apply_indicatorConstLp m (hU n) (hμU n).ne (g n)
       fun t ht hμt x ↦ by rw [hg n, hΦ n]
+
+/-! ### Duality of Bochner spaces -/
+
+/-- **Duality of Bochner spaces and the Radon–Nikodým property.** For a σ-finite measure `μ`,
+`1 ≤ p < ∞` and the Hölder conjugate exponent `q`, the integral pairing
+`L^q(μ; X⋆) → (Lᵖ(μ; X))⋆` is onto if and only if `X⋆` has the Radon–Nikodým property with respect
+to `μ`. -/
+theorem bochnerDualMap_surjective_iff [SigmaFinite μ] (hp : p ≠ ∞) :
+    Function.Surjective (bochnerDualMap 𝕜 X μ p q) ↔ HasRNPWith (StrongDual 𝕜 X) μ :=
+  ⟨hasRNPWith_strongDual_of_bochnerDualMap_surjective, (·.bochnerDualMap_surjective hp)⟩
+
+variable (𝕜 X μ p q) in
+/-- **Duality of Bochner spaces.** If `μ` is σ-finite, `1 ≤ p < ∞` and `X⋆` has the Radon–Nikodým
+property with respect to `μ`, the integral pairing `g ↦ (f ↦ ∫ g s (f s) dμ)` identifies
+`L^q(μ; X⋆)` linearly and isometrically with the dual of `Lᵖ(μ; X)`, where `q` is the Hölder
+conjugate exponent of `p`. -/
+noncomputable def bochnerDualEquivOfHasRNPWith [SigmaFinite μ] (hp : p ≠ ∞)
+    (hX : HasRNPWith (StrongDual 𝕜 X) μ) :
+    Lp (StrongDual 𝕜 X) q μ ≃ₗᵢ[𝕜] StrongDual 𝕜 (Lp X p μ) :=
+  LinearIsometryEquiv.ofSurjective ⟨(bochnerDualMap 𝕜 X μ p q).toLinearMap, norm_bochnerDualMap⟩
+    (hX.bochnerDualMap_surjective hp)
+
+/-- The duality equivalence pairs `g ∈ L^q(μ; X⋆)` with `f ∈ Lᵖ(μ; X)` by integration. -/
+@[simp]
+theorem bochnerDualEquivOfHasRNPWith_apply [SigmaFinite μ] (hp : p ≠ ∞)
+    (hX : HasRNPWith (StrongDual 𝕜 X) μ) (g : Lp (StrongDual 𝕜 X) q μ) (f : Lp X p μ) :
+    bochnerDualEquivOfHasRNPWith 𝕜 X μ p q hp hX g f = ∫ s, g s (f s) ∂μ := by
+  rw [bochnerDualEquivOfHasRNPWith, LinearIsometryEquiv.coe_ofSurjective]
+  exact bochnerDualMap_apply g f
+
+/-- The density in `L^q(μ; X⋆)` representing a functional `Φ` on `Lᵖ(μ; X)` integrates to `Φ f`
+against every `f ∈ Lᵖ(μ; X)`. -/
+@[simp]
+theorem integral_bochnerDualEquivOfHasRNPWith_symm_apply [SigmaFinite μ] (hp : p ≠ ∞)
+    (hX : HasRNPWith (StrongDual 𝕜 X) μ) (Φ : StrongDual 𝕜 (Lp X p μ)) (f : Lp X p μ) :
+    ∫ s, (bochnerDualEquivOfHasRNPWith 𝕜 X μ p q hp hX).symm Φ s (f s) ∂μ = Φ f := by
+  rw [← bochnerDualEquivOfHasRNPWith_apply hp hX, LinearIsometryEquiv.apply_symm_apply]
+
+/-- **Duality of Bochner spaces under the intrinsic Radon–Nikodým property.** If the dual `X⋆`
+has the Radon–Nikodým property, `1 ≤ p < ∞` and `q` is the Hölder conjugate exponent, then every
+functional on `Lᵖ(μ; X)` is the integral pairing with some `g ∈ L^q(μ; X⋆)`, provided `1 < p` or
+`μ` is σ-finite. For `1 < p` the measure `μ` is arbitrary. -/
+theorem HasRNP.bochnerDualMap_surjective (h : HasRNP (StrongDual 𝕜 X))
+    (hp : p ≠ ∞) (hμ : p ≠ 1 ∨ SigmaFinite μ) :
+    Function.Surjective (bochnerDualMap 𝕜 X μ p q) := by
+  obtain hp1 | hμ := hμ
+  · exact bochnerDualMap_surjective_of_forall_sigmaFinite_restrict
+      ((Fact.out : 1 ≤ p).lt_of_ne' hp1) hp fun s _ _ ↦
+        (h.hasRNPWith (μ.restrict s)).bochnerDualMap_surjective hp
+  · exact (h.hasRNPWith μ).bochnerDualMap_surjective hp
+
+/-- **Duality of Bochner spaces with separable dual.** If the dual of a real or complex normed
+space `X` is separable, then for `1 ≤ p < ∞` every functional on `Lᵖ(μ; X)` is the integral
+pairing with some `g ∈ L^q(μ; X⋆)`, `q` the Hölder conjugate exponent of `p`, provided `1 < p` or
+`μ` is σ-finite. -/
+theorem bochnerDualMap_surjective_of_separable
+    [TopologicalSpace.SeparableSpace (StrongDual 𝕜 X)] (hp : p ≠ ∞) (hμ : p ≠ 1 ∨ SigmaFinite μ) :
+    Function.Surjective (bochnerDualMap 𝕜 X μ p q) :=
+  hasRNP_strongDual_of_separable.bochnerDualMap_surjective hp hμ
 
 end TauCeti

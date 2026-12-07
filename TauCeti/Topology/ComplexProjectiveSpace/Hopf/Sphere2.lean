@@ -131,7 +131,9 @@ theorem hopfSphere2Hom_mem_serreFibrations : TopCat.serreFibrations hopfSphere2H
   exact MorphismProperty.RespectsIso.postcomp _ _ _ (mk_mem_serreFibrations 1)
 
 /-- **The Hopf map `S³ → S²` is a Hurewicz fibration**, for test spaces in every universe: it is
-the Hopf fibration `S³ → CP¹` followed by the homeomorphism `CP¹ ≃ₜ S²`. -/
+the Hopf fibration `S³ → CP¹`, a Hurewicz fibration
+(`TauCeti.ComplexProjectiveSpace.isHurewiczFibration_mk`), followed by the homeomorphism
+`CP¹ ≃ₜ S²`. -/
 theorem isHurewiczFibration_hopfSphere2 : IsHurewiczFibration.{w} hopfSphere2 := by
   have : (hopfSphere2 : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 → Sphere2) =
       homeomorphSphere2 ∘ mk 1 :=

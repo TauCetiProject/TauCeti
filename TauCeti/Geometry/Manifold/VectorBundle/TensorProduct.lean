@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Topology.VectorBundle.TensorProduct.Operations
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
 # Smooth tensor products of finite-rank vector bundles
@@ -15,13 +16,17 @@ public import TauCeti.Topology.VectorBundle.TensorProduct.Operations
 For `C^n` vector bundles `E₁` and `E₂` over a manifold `B` with finite-dimensional model fibres
 `F₁` and `F₂` over a complete nontrivially normed field `𝕜`, the topological tensor-product vector
 bundle `fun x ↦ E₁ x ⊗[𝕜] E₂ x` is a `C^n` vector bundle (`ContMDiffVectorBundle.tensorProduct`).
-This file also establishes chart and coordinate smoothness criteria, `C^n` regularity of pure
-tensors (`ContMDiffWithinAt.tmul_section`, `ContMDiffSection.tmul`), the `C^n` universal property
+This file also establishes chart and coordinate smoothness criteria, `C^n` regularity and
+differentiability of pure tensors (`ContMDiffWithinAt.tmul_section`,
+`MDifferentiableWithinAt.tmul_section`, `ContMDiffSection.tmul`), the `C^n` universal property
 (`TauCeti.contMDiff_bundleTensorLift_iff`), functoriality, symmetry, and associativity
 diffeomorphisms (`TauCeti.bundleTensorCongrDiffeomorph`, `TauCeti.bundleTensorCommDiffeomorph`,
 `TauCeti.bundleTensorAssocDiffeomorph`), and the dual-tensor-Hom diffeomorphism
 (`TauCeti.bundleDualTensorHomDiffeomorph`) together with the induced `𝕜`-linear equivalence
 `ContMDiffSection.dualTensorHomEquiv` on bundled `C^n` sections.
+For real bundles, smooth covector fields `ε` of `E₁` and `φ` of `E₂` have a smooth tensor product
+`ε ⊗ φ : v ⊗ w ↦ ε v * φ w`, a covector field of `E₁ ⊗ E₂` (`TauCeti.bundleTensorCovector`,
+`TauCeti.contMDiff_bundleTensorCovector`).
 
 The coordinate-change smoothness proof and `IsContMDiff` construction follow Mathlib's
 `Mathlib.Geometry.Manifold.VectorBundle.Hom` by Floris van Doorn and Heather Macbeth.
@@ -231,6 +236,48 @@ theorem ContMDiff.tmul_section
     (hv : ContMDiff IM (IB.prod 𝓘(𝕜, F₁)) n (fun m ↦ TotalSpace.mk' F₁ (b m) (v m)))
     (hw : ContMDiff IM (IB.prod 𝓘(𝕜, F₂)) n (fun m ↦ TotalSpace.mk' F₂ (b m) (w m))) :
     ContMDiff IM (IB.prod 𝓘(𝕜, PF₁F₂)) n
+      (fun m ↦ TotalSpace.mk' PF₁F₂ (E := TE₁E₂) (b m) (v m ⊗ₜ[𝕜] w m)) :=
+  fun m ↦ (hv m).tmul_section (hw m)
+
+/-- The pointwise pure tensor of two sections along `b` that are differentiable within `s` at `x`
+is differentiable within `s` at `x`. -/
+theorem MDifferentiableWithinAt.tmul_section
+    (hv : MDifferentiableWithinAt IM (IB.prod 𝓘(𝕜, F₁))
+      (fun m ↦ TotalSpace.mk' F₁ (b m) (v m)) s x)
+    (hw : MDifferentiableWithinAt IM (IB.prod 𝓘(𝕜, F₂))
+      (fun m ↦ TotalSpace.mk' F₂ (b m) (w m)) s x) :
+    MDifferentiableWithinAt IM (IB.prod 𝓘(𝕜, PF₁F₂))
+      (fun m ↦ TotalSpace.mk' PF₁F₂ (E := TE₁E₂) (b m) (v m ⊗ₜ[𝕜] w m)) s x := by
+  have hb := ((contMDiffAt_proj E₁ (n := 1)).mdifferentiableAt one_ne_zero)
+    |>.comp_mdifferentiableWithinAt x hv
+  have htmul := ((TauCeti.contMDiff_bundleTmul (IB := IB) (n := 1) (F₁ := F₁) (F₂ := F₂)
+    (E₁ := E₁) (E₂ := E₂) (b x)).mdifferentiableAt one_ne_zero).comp_mdifferentiableWithinAt x hb
+  simpa only [TauCeti.bundleTmul_apply] using htmul.clm_bundle_apply₂ (F₁ := F₁) (F₂ := F₂)
+    (F₃ := PF₁F₂) (E₁ := E₁) (E₂ := E₂) (E₃ := TE₁E₂) hv hw
+
+/-- The pointwise pure tensor of two sections along `b` that are differentiable at `x` is
+differentiable at `x`. -/
+theorem MDifferentiableAt.tmul_section
+    (hv : MDifferentiableAt IM (IB.prod 𝓘(𝕜, F₁)) (fun m ↦ TotalSpace.mk' F₁ (b m) (v m)) x)
+    (hw : MDifferentiableAt IM (IB.prod 𝓘(𝕜, F₂)) (fun m ↦ TotalSpace.mk' F₂ (b m) (w m)) x) :
+    MDifferentiableAt IM (IB.prod 𝓘(𝕜, PF₁F₂))
+      (fun m ↦ TotalSpace.mk' PF₁F₂ (E := TE₁E₂) (b m) (v m ⊗ₜ[𝕜] w m)) x := by
+  rw [← mdifferentiableWithinAt_univ] at hv hw ⊢; exact hv.tmul_section hw
+
+/-- The pointwise pure tensor of two sections along `b` that are differentiable on `s` is
+differentiable on `s`. -/
+theorem MDifferentiableOn.tmul_section
+    (hv : MDifferentiableOn IM (IB.prod 𝓘(𝕜, F₁)) (fun m ↦ TotalSpace.mk' F₁ (b m) (v m)) s)
+    (hw : MDifferentiableOn IM (IB.prod 𝓘(𝕜, F₂)) (fun m ↦ TotalSpace.mk' F₂ (b m) (w m)) s) :
+    MDifferentiableOn IM (IB.prod 𝓘(𝕜, PF₁F₂))
+      (fun m ↦ TotalSpace.mk' PF₁F₂ (E := TE₁E₂) (b m) (v m ⊗ₜ[𝕜] w m)) s :=
+  fun m hm ↦ (hv m hm).tmul_section (hw m hm)
+
+/-- The pointwise pure tensor of two differentiable sections along `b` is differentiable. -/
+theorem MDifferentiable.tmul_section
+    (hv : MDifferentiable IM (IB.prod 𝓘(𝕜, F₁)) (fun m ↦ TotalSpace.mk' F₁ (b m) (v m)))
+    (hw : MDifferentiable IM (IB.prod 𝓘(𝕜, F₂)) (fun m ↦ TotalSpace.mk' F₂ (b m) (w m))) :
+    MDifferentiable IM (IB.prod 𝓘(𝕜, PF₁F₂))
       (fun m ↦ TotalSpace.mk' PF₁F₂ (E := TE₁E₂) (b m) (v m ⊗ₜ[𝕜] w m)) :=
   fun m ↦ (hv m).tmul_section (hw m)
 end PureTensorSmooth
@@ -571,4 +618,67 @@ theorem dualTensorHomEquiv_tmul_apply
     dualTensorHomEquiv IB n F₁ E₁ F₂ E₂ (tmul α s) x v = α x v • s x := by simp
 end DualTensorHom
 end ContMDiffSection
+
+namespace TauCeti
+
+section Covector
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+  {W : M → Type*} [TopologicalSpace (TotalSpace F' W)]
+  [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
+  [FiberBundle F' W] [VectorBundle ℝ F' W]
+  [∀ x, TopologicalSpace (V x ⊗[ℝ] W x)] [∀ x, IsModuleTopology ℝ (V x ⊗[ℝ] W x)]
+
+/-- The **tensor product of covector fields** `ε` of `V` and `φ` of `W`: the covector field of
+`V ⊗ W` sending `v ⊗ w` to `ε v * φ w`. -/
+def bundleTensorCovector (ε : ∀ x, V x →L[ℝ] Trivial M ℝ x) (φ : ∀ x, W x →L[ℝ] Trivial M ℝ x)
+    (x : M) : V x ⊗[ℝ] W x →L[ℝ] Trivial M ℝ x :=
+  bundleTensorLift (fun x ↦ (ε x : V x →L[ℝ] ℝ).smulRight (φ x)) x
+
+omit [TopologicalSpace M] [FiniteDimensional ℝ F] [FiniteDimensional ℝ F'] in
+@[simp]
+theorem bundleTensorCovector_tmul (ε : ∀ x, V x →L[ℝ] Trivial M ℝ x)
+    (φ : ∀ x, W x →L[ℝ] Trivial M ℝ x) (x : M) (v : V x) (w : W x) :
+    bundleTensorCovector ε φ x (v ⊗ₜ w) = ε x v * φ x w := by
+  simp [bundleTensorCovector]
+
+/-- The tensor product of smooth covector fields is a smooth covector field of `V ⊗ W`. -/
+theorem contMDiff_bundleTensorCovector [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M]
+    [ContMDiffVectorBundle ∞ F V I] [ContMDiffVectorBundle ∞ F' W I]
+    {ε : ∀ x, V x →L[ℝ] Trivial M ℝ x} {φ : ∀ x, W x →L[ℝ] Trivial M ℝ x}
+    (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x)))
+    (hφ : ContMDiff I (I.prod 𝓘(ℝ, F' →L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (F' →L[ℝ] ℝ) (E := fun x ↦ W x →L[ℝ] Trivial M ℝ x) x (φ x))) :
+    ContMDiff I (I.prod 𝓘(ℝ, ProjectiveTensor ℝ F F' →L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (ProjectiveTensor ℝ F F' →L[ℝ] ℝ)
+        (E := fun x ↦ V x ⊗[ℝ] W x →L[ℝ] Trivial M ℝ x) x (bundleTensorCovector ε φ x)) := by
+  refine (contMDiff_bundleTensorLift_iff _).2 ?_
+  refine (Manifold.contMDiff_hom_iff _).2 fun s hs ↦ ?_
+  have hεs : ContMDiff I 𝓘(ℝ, ℝ) ∞ fun x ↦ (ε x (s x) : ℝ) :=
+    (Bundle.Trivial.contMDiff_mk_iff.1 (hε.clm_bundle_apply hs)).2
+  exact (hεs.smul_section hφ).congr fun x ↦ by simp
+
+/-- Right tensoring with a smooth section `u` of `W`, the bundle map `v ↦ v ⊗ u x`
+(`TauCeti.bundleTmulRight`), is a smooth section of the Hom bundle from `V` to `V ⊗ W`. -/
+theorem contMDiff_bundleTmulRight [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M]
+    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+    [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+    [ContMDiffVectorBundle ∞ F V I] [ContMDiffVectorBundle ∞ F' W I] {u : ∀ x, W x}
+    (hu : ContMDiff I (I.prod 𝓘(ℝ, F')) ∞ (fun x ↦ TotalSpace.mk' F' x (u x))) :
+    ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ProjectiveTensor ℝ F F')) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ProjectiveTensor ℝ F F')
+        (E := fun x ↦ V x →L[ℝ] V x ⊗[ℝ] W x) x (bundleTmulRight F x (u x))) :=
+  (Manifold.contMDiff_hom_iff _).2 fun _ hs ↦ (hs.tmul_section hu).congr fun x ↦ by simp
+
+end Covector
+
+end TauCeti
+
 end

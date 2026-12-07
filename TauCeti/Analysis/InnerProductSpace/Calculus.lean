@@ -18,6 +18,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.InnerProductSpace.Rayleigh
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
@@ -48,6 +49,7 @@ orthogonal complement of `x`, multiplying `x` itself by `s³`. The second is `r`
 On a real inner product space the squared norm `x ↦ ‖x‖²` has constant second derivative
 `2 • innerSL ℝ`, twice the inner product. For a subspace `K` with orthogonal projection `P`, the
 squared norm `x ↦ ‖P x‖²` of the projection has derivative `v ↦ 2 ⟪P x, v⟫` and gradient `2 P x`.
+For a symmetric `A`, the quadratic form `x ↦ ⟪A x, x⟫` has gradient `2 A x`.
 
 ## Scaled squared norms
 
@@ -60,16 +62,29 @@ A change of variables `f` in a Fourier integral produces the phases `y ↦ ⟪f 
 derivative in a direction `v` is `⟪v, (Df(x))† ζ - ξ⟫`, and their derivatives of order at least one
 are bounded by `‖ζ‖` times those of `f`, plus `‖ξ‖`.
 
+## Differentiating a pulled-back metric
+
+If a map `ψ` pulls a field of operators `G₂` back to `G₁`, in the sense that
+`⟪G₁ y u, v⟫ = ⟪G₂ (ψ y) (Dψ(y) u), Dψ(y) v⟫` near `x`, then differentiating this identity expresses
+`⟪DG₁(x) a b, c⟫` through `DG₂(ψ x)`, `Dψ(x)` and the second derivative `D²ψ(x)`. This is the
+identity from which the second derivative of an isometry between two metrics is recovered.
+
 ## Main results
 
+* `TauCeti.fderiv_inner_const_left`: the derivative of `y ↦ ⟪v, y⟫` is the constant map
+  `innerSL 𝕜 v`.
 * `TauCeti.fderiv_fderiv_norm_sq`, `TauCeti.fderiv_fderiv_norm_sq_apply`: the second derivative
   of the squared norm is `2 • innerSL ℝ`, so it sends `(u, v)` to `2 ⟪u, v⟫`.
 * `Submodule.hasFDerivAt_norm_sq_starProjection`, `Submodule.hasGradientAt_norm_sq_starProjection`:
   the derivative `v ↦ 2 ⟪P x, v⟫` and the gradient `2 P x` of `x ↦ ‖P x‖²`.
+* `LinearMap.IsSymmetric.hasGradientAt_inner_apply_self`: the gradient `2 A x` of `x ↦ ⟪A x, x⟫`
+  for a symmetric `A`.
 * `TauCeti.hasFDerivAt_one_sub_norm_sq`: the derivative of `1 - ‖·‖²` at `x` is
   `v ↦ -2 ⟪x, v⟫`.
 * `TauCeti.fderiv_fderiv_one_sub_norm_sq_apply`: the second derivative of `1 - ‖·‖²` sends
   `(u, v)` to `-2 ⟪u, v⟫`.
+* `TauCeti.hasFDerivAt_inner_snd_div_fst`: the derivative of the similarity variable
+  `(t, x) ↦ ⟪ν, x⟫ / t` is `(τ, y) ↦ (⟪ν, y⟫ - (⟪ν, x⟫ / t) τ) / t`.
 * `TauCeti.contDiff_div_two_mul_norm_sq`, `TauCeti.contDiff_uncurry_div_two_mul_norm_sq`: the
   scaled squared norms `(c / 2) ‖y‖²` are smooth, jointly in `y` and a smooth coefficient `c`.
 * `TauCeti.fderiv_inner_sub_inner_apply`: the derivative of `y ↦ ⟪f y, ζ⟫ - ⟪y, ξ⟫` in the
@@ -82,6 +97,8 @@ are bounded by `‖ζ‖` times those of `f`, plus `‖ξ‖`.
   unit ball.
 * `OpenPartialHomeomorph.hasFDerivAt_univBall`: the derivative of the radial map onto a ball of
   radius `r > 0`.
+* `TauCeti.inner_fderiv_apply_eq_of_pullback`: the derivative of the pullback identity
+  `⟪G₁ y u, v⟫ = ⟪G₂ (ψ y) (Dψ(y) u), Dψ(y) v⟫`.
 -/
 
 public section
@@ -104,6 +121,15 @@ theorem HasDerivAt.inner_comp_conj {f g : ℂ → X} {f' g' : X} {z : ℂ}
   refine hasDerivAt_iff_hasFDerivAt.2 (hasFDerivAt_of_restrictScalars ℝ hD ?_)
   ext1 h
   simp [fderivInnerCLM_apply, inner_smul_left, inner_smul_right, mul_add, add_comm]
+
+/-- The derivative of the continuous linear functional `y ↦ ⟪v, y⟫` is the constant map
+`innerSL 𝕜 v`. -/
+@[simp]
+theorem TauCeti.fderiv_inner_const_left {𝕜 F : Type*} [RCLike 𝕜] [NormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] (v : F) :
+    fderiv 𝕜 (fun y : F ↦ ⟪v, y⟫_𝕜) = fun _ ↦ innerSL 𝕜 v := by
+  rw [← coe_innerSL_apply]
+  exact funext fun _ ↦ (innerSL 𝕜 v).fderiv
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
@@ -136,6 +162,22 @@ theorem TauCeti.fderiv_fderiv_one_sub_norm_sq_apply (y u v : E) :
     funext fun _ ↦ fderiv_const_sub 1
   rw [hf, fderiv_neg, neg_apply, neg_apply, TauCeti.fderiv_fderiv_norm_sq_apply]
 
+/-- The similarity variable `(t, x) ↦ ⟪ν, x⟫ / t` of a self-similar field has derivative
+`(τ, y) ↦ (⟪ν, y⟫ - (⟪ν, x⟫ / t) τ) / t` at every point with `t ≠ 0`. -/
+theorem TauCeti.hasFDerivAt_inner_snd_div_fst (ν : E) {q : ℝ × E} (ht : q.1 ≠ 0) :
+    HasFDerivAt (fun r : ℝ × E ↦ ⟪ν, r.2⟫ / r.1)
+      (q.1⁻¹ • ((innerSL ℝ ν).comp (ContinuousLinearMap.snd ℝ ℝ E) -
+        (⟪ν, q.2⟫ / q.1) • ContinuousLinearMap.fst ℝ ℝ E)) q := by
+  have h := ((innerSL ℝ ν).hasFDerivAt.comp q hasFDerivAt_snd).mul
+    ((hasDerivAt_inv ht).comp_hasFDerivAt q hasFDerivAt_fst)
+  refine (h.congr_of_eventuallyEq (.of_forall fun r ↦ by simp [div_eq_mul_inv])).congr_fderiv
+    (ContinuousLinearMap.ext fun y ↦ ?_)
+  simp only [Function.comp_apply, innerSL_apply_apply, add_apply, smul_apply,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_snd', ContinuousLinearMap.coe_fst',
+    sub_apply, smul_eq_mul]
+  field_simp
+  ring
+
 /-- The squared norm of the orthogonal projection onto `K` has derivative `v ↦ 2 ⟪P x, v⟫`. -/
 theorem Submodule.hasFDerivAt_norm_sq_starProjection (K : Submodule ℝ E)
     [K.HasOrthogonalProjection] (x : E) :
@@ -154,6 +196,17 @@ theorem Submodule.hasGradientAt_norm_sq_starProjection [CompleteSpace E] (K : Su
   convert K.hasFDerivAt_norm_sq_starProjection x using 1
   ext v
   simp
+
+/-- For a symmetric `A`, the quadratic form `x ↦ ⟪A x, x⟫` has gradient `2 A x`. -/
+theorem LinearMap.IsSymmetric.hasGradientAt_inner_apply_self [CompleteSpace E] {A : E →L[ℝ] E}
+    (hA : (A : E →ₗ[ℝ] E).IsSymmetric) (x : E) :
+    HasGradientAt (fun y : E ↦ ⟪A y, y⟫) ((2 : ℝ) • A x) x := by
+  rw [hasGradientAt_iff_hasFDerivAt]
+  convert (hA.hasStrictFDerivAt_reApplyInnerSelf x).hasFDerivAt using 1
+  · ext y
+    simp [ContinuousLinearMap.reApplyInnerSelf_apply]
+  · ext v
+    simp [two_smul]
 
 section UnitBall
 
@@ -259,3 +312,43 @@ theorem fderiv_inner_sub_inner_apply [CompleteSpace E] [CompleteSpace F] {f : E 
 end TauCeti
 
 end Phase
+
+section Pullback
+
+namespace TauCeti
+
+open Filter Topology
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+
+/-- **Differentiating the pullback identity.** If `⟪G₁ y u, v⟫ = ⟪G₂ (ψ y) (Dψ(y) u), Dψ(y) v⟫`
+for all `y` near `x`, then
+`⟪DG₁(x) a b, c⟫ = ⟪DG₂(ψ x)(Dψ a)(Dψ b), Dψ c⟫ + ⟪G₂(ψ x)(D²ψ(a, b)), Dψ c⟫
+  + ⟪G₂(ψ x)(Dψ b), D²ψ(a, c)⟫`. -/
+theorem inner_fderiv_apply_eq_of_pullback {G₁ : E → E →L[ℝ] E} {G₂ : F → F →L[ℝ] F} {ψ : E → F}
+    {x : E} (hG₁ : DifferentiableAt ℝ G₁ x) (hG₂ : DifferentiableAt ℝ G₂ (ψ x))
+    (hψ : DifferentiableAt ℝ ψ x) (hDψ : DifferentiableAt ℝ (fderiv ℝ ψ) x)
+    (h : ∀ᶠ y in 𝓝 x, ∀ u v, ⟪G₁ y u, v⟫ = ⟪G₂ (ψ y) (fderiv ℝ ψ y u), fderiv ℝ ψ y v⟫)
+    (a b c : E) :
+    ⟪fderiv ℝ G₁ x a b, c⟫ =
+      ⟪fderiv ℝ G₂ (ψ x) (fderiv ℝ ψ x a) (fderiv ℝ ψ x b), fderiv ℝ ψ x c⟫ +
+        ⟪G₂ (ψ x) (fderiv ℝ (fderiv ℝ ψ) x a b), fderiv ℝ ψ x c⟫ +
+        ⟪G₂ (ψ x) (fderiv ℝ ψ x b), fderiv ℝ (fderiv ℝ ψ) x a c⟫ := by
+  replace hDψ := hDψ.hasFDerivAt
+  have hG₂ψ := hG₂.hasFDerivAt.comp x hψ.hasFDerivAt
+  -- The two sides of the pullback identity, evaluated at `b` and `c`, have the same derivative.
+  have hleft := (hG₁.hasFDerivAt.clm_apply (hasFDerivAt_const b x)).inner ℝ (hasFDerivAt_const c x)
+  have hright := (hG₂ψ.clm_apply (hDψ.clm_apply (hasFDerivAt_const b x))).inner ℝ
+    (hDψ.clm_apply (hasFDerivAt_const c x))
+  have heq := hleft.unique (hright.congr_of_eventuallyEq
+    (h.mono fun y hy ↦ by simpa only [Function.comp_apply] using hy b c))
+  have := congrArg (fun T ↦ T a) heq
+  simp only [ContinuousLinearMap.comp_zero, zero_add, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.prod_apply, ContinuousLinearMap.flip_apply, zero_apply,
+    fderivInnerCLM_apply, inner_zero_right, Function.comp_apply, add_apply] at this
+  rw [this, inner_add_left]
+  ring
+
+end TauCeti
+
+end Pullback

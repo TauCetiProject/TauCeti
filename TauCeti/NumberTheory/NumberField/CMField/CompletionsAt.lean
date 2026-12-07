@@ -99,8 +99,7 @@ abbrev conjClosure (S : Finset (HeightOneSpectrum (𝓞 E))) : Set (HeightOneSpe
 
 /-- The set `S ∪ conj S` is finite. -/
 theorem finite_conjClosure (S : Finset (HeightOneSpectrum (𝓞 E))) : (conjClosure S).Finite :=
-  S.finite_toSet.union (S.finite_toSet.preimage
-    (Function.Involutive.injective conjPlace_conjPlace).injOn)
+  S.finite_toSet.union_preimage_conjPlace
 
 /-- The set `S ∪ conj S` is stable under conjugation. -/
 theorem preimage_conjPlace_conjClosure (S : Finset (HeightOneSpectrum (𝓞 E))) :

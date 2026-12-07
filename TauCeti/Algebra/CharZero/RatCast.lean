@@ -16,6 +16,15 @@ image of a rational number. Then the rational combinations `a + b β` are pairwi
 (`TauCeti.ratCast_add_ratCast_mul_injective`): the map `(a, b) ↦ a + b β` from `ℚ × ℚ` to `K` is
 injective. For example, the integer grid points `u + v β` used in transcendence proofs are
 distinct.
+
+The file also records three elementary facts about irrational and nonintegral elements of a
+division ring `K`, which need no characteristic assumption:
+
+* `TauCeti.notMem_range_intCast_of_notMem_range_ratCast`: an irrational element is not an integer.
+* `TauCeti.notMem_range_ratCast_of_map_ne`: ring homomorphisms out of `K` agree on rational
+  elements, so an element on which two of them differ is irrational.
+* `RingHom.map_ne_intCast`: a ring homomorphism from `K` to a nontrivial ring sends a nonintegral
+  element to a nonintegral value.
 -/
 
 public section
@@ -38,4 +47,25 @@ theorem ratCast_add_ratCast_mul_injective {K : Type*} [DivisionRing K] [CharZero
   push_cast
   rw [sub_mul, sub_eq_sub_iff_add_eq_add, add_comm (_ * β), h, add_comm]
 
+/-- An irrational element of a division ring is not an integer. -/
+theorem notMem_range_intCast_of_notMem_range_ratCast {K : Type*} [DivisionRing K] {x : K}
+    (hx : x ∉ Set.range ((↑) : ℚ → K)) : x ∉ Set.range ((↑) : ℤ → K) :=
+  fun ⟨n, hn⟩ ↦ hx ⟨n, by simp [hn]⟩
+
+/-- Ring homomorphisms out of a division ring agree on rational elements, so an element on which
+two of them differ is irrational. -/
+theorem notMem_range_ratCast_of_map_ne {K L : Type*} [DivisionRing K] [DivisionRing L]
+    {f g : K →+* L} {x : K} (h : f x ≠ g x) : x ∉ Set.range ((↑) : ℚ → K) := by
+  rintro ⟨q, rfl⟩
+  simp at h
+
 end TauCeti
+
+/-- A ring homomorphism from a division ring to a nontrivial ring takes no integer value at a
+nonintegral element. -/
+theorem RingHom.map_ne_intCast {K L : Type*} [DivisionRing K] [Ring L] [Nontrivial L]
+    (v : K →+* L) {x : K} (hx : x ∉ Set.range ((↑) : ℤ → K)) (n : ℤ) : v x ≠ n := by
+  intro h
+  have : v (x - n) = 0 := by simp [h]
+  rw [map_eq_zero, sub_eq_zero] at this
+  exact hx ⟨n, this.symm⟩

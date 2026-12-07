@@ -61,6 +61,9 @@ compact is `AnalyticOnNhd.finite_setOf_mem_and_eq_zero_of_isCompact`, provided b
   `T ≥ 1` at `z₀` satisfies `g w - g z₀ = o(‖w - z₀‖ ^ (T - 1))`.
 * `TauCeti.isTheta_pow_sub_pow_sub_iff`: powers of `z - z₀` of different exponents are not
   comparable near `z₀`.
+* `AnalyticAt.analyticOrderAt_fun_smul_of_ne_zero` and
+  `AnalyticAt.analyticOrderAt_fun_mul_of_ne_zero`: scaling or multiplying by an analytic unit
+  preserves extended analytic order.
 * `AnalyticAt.analyticOrderAt_dslope_add_one`: at a zero `a` of `f`, the divided difference
   `dslope f a` has order one less than `f` at `a`.
 * `TauCeti.analyticOrderAt_ne_top_of_forall_ne_zero`: a function with no zero in a punctured
@@ -276,6 +279,28 @@ theorem isTheta_pow_sub_pow_sub_iff {m n : ℕ} :
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ Asymptotics.isTheta_refl _ _⟩
   exact_mod_cast ((analyticAt_id.sub analyticAt_const).pow m).analyticOrderAt_eq_natCast_iff_isTheta
     |>.2 h |>.symm.trans analyticOrderAt_centeredMonomial |>.symm
+
+/-- Scaling by an analytic function nonzero at the centre preserves extended analytic order.
+This also respects the convention that a nonanalytic germ has order zero. -/
+theorem _root_.AnalyticAt.analyticOrderAt_fun_smul_of_ne_zero {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {a : 𝕜 → 𝕜} (ha : AnalyticAt 𝕜 a z₀) (ha₀ : a z₀ ≠ 0) (f : 𝕜 → E) :
+    analyticOrderAt (fun z ↦ a z • f z) z₀ = analyticOrderAt f z₀ := by
+  by_cases hf : AnalyticAt 𝕜 f z₀
+  · rw [analyticOrderAt_fun_smul ha hf, ha.analyticOrderAt_eq_zero.2 ha₀, zero_add]
+  · have hprod : ¬ AnalyticAt 𝕜 (fun z ↦ a z • f z) z₀ := by
+      intro h
+      apply hf
+      refine ((ha.inv ha₀).fun_smul h).congr ?_
+      filter_upwards [ha.continuousAt.eventually_ne ha₀] with z hz
+      exact inv_smul_smul₀ hz _
+    rw [analyticOrderAt_of_not_analyticAt hprod, analyticOrderAt_of_not_analyticAt hf]
+
+/-- Multiplying by an analytic function nonzero at the centre preserves extended analytic
+order. This is the scalar case of `AnalyticAt.analyticOrderAt_fun_smul_of_ne_zero`. -/
+theorem _root_.AnalyticAt.analyticOrderAt_fun_mul_of_ne_zero {a : 𝕜 → 𝕜}
+    (ha : AnalyticAt 𝕜 a z₀) (ha₀ : a z₀ ≠ 0) (f : 𝕜 → 𝕜) :
+    analyticOrderAt (fun z ↦ a z * f z) z₀ = analyticOrderAt f z₀ :=
+  ha.analyticOrderAt_fun_smul_of_ne_zero ha₀ f
 
 /-- At a zero `a` of an analytic function `f`, the divided difference `dslope f a` vanishes to
 order one less than `f` at `a`. -/

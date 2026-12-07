@@ -42,7 +42,9 @@ models of the factors are Euclidean spaces, away from the boundary, or half-spac
 
 The atlas with boundary forgets the corners of the product: the faces `∂X₁ × X₂`, `X₁ × ∂X₂` and
 their intersection `∂X₁ × ∂X₂` are recorded by a cell-like stratification
-(`TauCeti.ImplicitAtlasWithBoundary.CellLikeStratification`) on top of this atlas.
+(`TauCeti.ImplicitAtlasWithBoundary.CellLikeStratification`) on top of this atlas: the product of
+cell-like stratifications of the factors is one
+(`TauCeti.ImplicitAtlasWithBoundary.CellLikeStratification.prod`).
 
 ## Main definitions
 
@@ -171,5 +173,18 @@ theorem toCore_prod : (𝒜₁.prod 𝒜₂).toCore = 𝒜₁.toCore.prod 𝒜�
 theorem boundary_prod (I : Finset (A₁ ⊕ A₂)) :
     (𝒜₁.prod 𝒜₂).boundary I = 𝒜₁.boundary I.toLeft ×ˢ univ ∪ univ ×ˢ 𝒜₂.boundary I.toRight :=
   (rfl)
+
+/-- The footprint map `ψ_IJ` of the product is `ψ₁_(I₁J₁) × ψ₂_(I₂J₂)`. -/
+@[simp]
+theorem footprintMap_prod {I J : Finset (A₁ ⊕ A₂)} (h : I ⊆ J)
+    (x : kuranishiZeroSet (𝒜₁.prod 𝒜₂).kuranishi I J) :
+    (𝒜₁.prod 𝒜₂).footprintMap h x =
+      (𝒜₁.footprintMap (Finset.toLeft_subset_toLeft h)
+          ⟨x.val.1, ((𝒜₁.toCore.kuranishiZeroSet_prod 𝒜₂.toCore I J).subset
+            (toCore_prod 𝒜₁ 𝒜₂ ▸ x.property)).1⟩,
+        𝒜₂.footprintMap (Finset.toRight_subset_toRight h)
+          ⟨x.val.2, ((𝒜₁.toCore.kuranishiZeroSet_prod 𝒜₂.toCore I J).subset
+            (toCore_prod 𝒜₁ 𝒜₂ ▸ x.property)).2⟩) :=
+  𝒜₁.toCore.footprintMap_prod 𝒜₂.toCore h x
 
 end TauCeti.ImplicitAtlasWithBoundary

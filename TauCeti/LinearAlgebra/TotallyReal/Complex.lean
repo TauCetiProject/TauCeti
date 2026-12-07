@@ -47,6 +47,8 @@ conjugate-linear involution.
   transitively on maximal totally real subspaces.
 * `TauCeti.IsMaximalTotallyReal.isMaximalTotallyReal_prod`: a direct sum of maximal totally real
   subspaces is maximal totally real in the product of the ambient complex modules.
+* `TauCeti.IsMaximalTotallyReal.isMaximalTotallyReal_pi`: the same for the product of a family of
+  maximal totally real subspaces.
 * `LinearMap.isBaseChange_complex_of_isMaximalTotallyReal`: an injective real-linear map onto a
   maximal totally real subspace is a complexification.
 * `LinearMap.conjugationOfMaximalTotallyReal`: the conjugate-linear involution whose fixed locus
@@ -55,6 +57,8 @@ conjugate-linear involution.
   `LinearMap.conjugationOfMaximalTotallyReal_unique`,
   `LinearMap.conjugationOfMaximalTotallyReal_congr_range` and
   `LinearMap.conjugationOfMaximalTotallyReal_natural`.
+* `TauCeti.IsMaximalTotallyReal.conjugationEquiv`: the canonical conjugation of a maximal totally
+  real subspace, as a conjugate-linear equivalence.
 * `TauCeti.IsMaximalTotallyReal.projection_sum_smul`: the projection onto a maximal totally real
   subspace along its `i`-image takes real parts of complex coordinates in a real frame.
 -/
@@ -351,6 +355,46 @@ namespace IsMaximalTotallyReal
 variable (hL : IsMaximalTotallyReal ((LinearMap.lsmul ℂ E Complex.I).restrictScalars ℝ) L)
 include hL
 
+/-- Conjugation fixing a maximal totally real subspace, as a conjugate-linear equivalence.
+Its underlying map is the canonical conjugation of the subspace inclusion. -/
+noncomputable def conjugationEquiv : E ≃ₗ⋆[ℂ] E :=
+  LinearEquiv.ofInvolutive
+    (L.subtype.conjugationOfMaximalTotallyReal L.subtype_injective hL.range_subtype)
+    (L.subtype.conjugationOfMaximalTotallyReal_involutive L.subtype_injective hL.range_subtype)
+
+@[simp]
+theorem toLinearMap_conjugationEquiv :
+    (hL.conjugationEquiv : E →ₗ⋆[ℂ] E) =
+      L.subtype.conjugationOfMaximalTotallyReal L.subtype_injective hL.range_subtype :=
+  (rfl)
+
+@[simp]
+theorem conjugationEquiv_apply (v : E) :
+    hL.conjugationEquiv v =
+      L.subtype.conjugationOfMaximalTotallyReal L.subtype_injective hL.range_subtype v :=
+  (rfl)
+
+@[simp]
+theorem conjugationEquiv_symm : hL.conjugationEquiv.symm = hL.conjugationEquiv :=
+  LinearEquiv.ext fun _ ↦ rfl
+
+/-- The canonical conjugation fixes the vectors of the real subspace. -/
+@[simp↓]
+theorem conjugationEquiv_apply_of_mem {v : E} (hv : v ∈ L) : hL.conjugationEquiv v = v :=
+  (L.subtype.conjugationOfMaximalTotallyReal_eq_self_iff L.subtype_injective hL.range_subtype v).2
+    (by simpa using hv)
+
+omit hL in
+/-- The subspace conjugation is the canonical map obtained from any injective real presentation
+of that subspace. -/
+theorem toLinearMap_conjugationEquiv_range {W : Type*} [AddCommGroup W] [Module ℝ W]
+    (f : W →ₗ[ℝ] E) (hf : Function.Injective f)
+    (h : IsMaximalTotallyReal ((LinearMap.lsmul ℂ E Complex.I).restrictScalars ℝ) f.range) :
+    (h.conjugationEquiv : E →ₗ⋆[ℂ] E) = f.conjugationOfMaximalTotallyReal hf h := by
+  rw [toLinearMap_conjugationEquiv]
+  exact f.range.subtype.conjugationOfMaximalTotallyReal_congr_range f.range.subtype_injective
+    h.range_subtype f hf h (Submodule.range_subtype _)
+
 /-- Vectors spanning a maximal totally real subspace over `ℝ` span the ambient complex module over
 `ℂ`. -/
 theorem span_complex_eq_top {ι : Type*} {v : ι → E} (hv : Submodule.span ℝ (Set.range v) = L) :
@@ -487,6 +531,18 @@ theorem isMaximalTotallyReal_prod
     IsMaximalTotallyReal ((LinearMap.lsmul ℂ (E × E') Complex.I).restrictScalars ℝ) (L.prod M) := by
   rw [LinearMap.lsmul_restrictScalars_prodMap Complex.I]
   exact hL.prod hM
+
+/-- **A product of maximal totally real subspaces is maximal totally real.** The product
+`Submodule.pi Set.univ L` of a family of maximal totally real subspaces `L i` of complex modules
+`E i` is maximal totally real for multiplication by `i` on `∀ i, E i`. -/
+theorem isMaximalTotallyReal_pi {ι : Type*} {E : ι → Type*} [∀ i, AddCommGroup (E i)]
+    [∀ i, Module ℝ (E i)] [∀ i, Module ℂ (E i)] [∀ i, IsScalarTower ℝ ℂ (E i)]
+    {L : (i : ι) → Submodule ℝ (E i)}
+    (hL : ∀ i, IsMaximalTotallyReal ((LinearMap.lsmul ℂ (E i) Complex.I).restrictScalars ℝ) (L i)) :
+    IsMaximalTotallyReal ((LinearMap.lsmul ℂ (∀ i, E i) Complex.I).restrictScalars ℝ)
+      (Submodule.pi Set.univ L) := by
+  rw [LinearMap.lsmul_restrictScalars_piMap Complex.I]
+  exact IsMaximalTotallyReal.pi hL
 
 end IsMaximalTotallyReal
 

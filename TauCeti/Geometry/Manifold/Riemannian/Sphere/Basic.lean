@@ -31,7 +31,8 @@ Thurston's eight model geometries.
 * `TauCeti.sphereTangentProj`: continuous linear tangential projection
   `E →L[ℝ] TangentSpace (𝓡 n) x`.
 * `TauCeti.sphereRoundMetric`: the analytic round metric on the unit sphere.
-* `TauCeti.instRiemannianBundleSphere`, `TauCeti.instIsContMDiffRiemannianBundleSphere` and
+* `TauCeti.instRiemannianBundleSphere`, `TauCeti.instIsContMDiffRiemannianBundleSphere`,
+  `TauCeti.instIsContMDiffRiemannianBundleOneSphere` and
   `TauCeti.instIsContinuousRiemannianBundleSphere`: the corresponding instances.
 
 ## Main statements
@@ -97,6 +98,13 @@ instance instIsContMDiffRiemannianBundleSphere :
       (fun x : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) x) :=
   Bundle.instIsContMDiffRiemannianBundle (sphereRoundMetric (E := E))
 
+/-- The round metric is in particular `C¹`, the smoothness under which gradient flows are
+studied. -/
+instance instIsContMDiffRiemannianBundleOneSphere :
+    IsContMDiffRiemannianBundle (𝓡 n) 1 (EuclideanSpace ℝ (Fin n))
+      (fun x : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) x) :=
+  IsContMDiffRiemannianBundle.of_le le_top
+
 /-- The round metric is continuous. -/
 instance instIsContinuousRiemannianBundleSphere :
     IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin n))
@@ -112,6 +120,19 @@ theorem inner_tangentSpace_sphere (x : sphere (0 : E) 1) (v w : TangentSpace (�
       inner ℝ (mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x v)
         (mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x w) :=
   sphereRoundMetric_inner x v w
+
+/-- The differential of a map into the round sphere has the same inner products as
+its differential after inclusion into the ambient space. -/
+theorem inner_mfderiv_sphere
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ V H}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    {f : M → sphere (0 : E) 1} {x : M} (hf : MDifferentiableAt I (𝓡 n) f x)
+    (v w : TangentSpace I x) :
+    inner ℝ (mfderiv I (𝓡 n) f x v) (mfderiv I (𝓡 n) f x w) =
+      inner ℝ (mvfderiv I (Subtype.val ∘ f) x v) (mvfderiv I (Subtype.val ∘ f) x w) := by
+  simp only [inner_tangentSpace_sphere, mvfderiv_comp_apply x
+    (contMDiff_coe_sphere.mdifferentiableAt two_ne_zero) hf]
 
 /-- The round norm of a tangent vector to the sphere is the norm in `E` of its image under the
 differential of the inclusion. -/

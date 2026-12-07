@@ -11,10 +11,13 @@ import TauCeti.Geometry.Lie.FundamentalVectorField.Isotropy
 import TauCeti.Geometry.Manifold.GroupAction.IdentityPrinciple
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Hessian
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Slice.MomentMap
 import TauCeti.Geometry.Symplectic.Hamiltonian.Williamson.Semidefinite
 import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
+import TauCeti.Analysis.Convex.Separation
+import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 
 /-!
 # The torus acts freely over the interior of the moment polytope
@@ -24,7 +27,9 @@ effectively on a compact connected symplectic manifold `(M, σ)` without boundar
 with moment map `μ : M → 𝔤*`, and suppose that `dim M = 2 dim G`. So `(M, σ, μ)` is a symplectic
 toric manifold; the results below only use `dim M ≤ 2 dim G`. This file proves that `G` acts
 freely at every point `x` whose image `μ(x)` lies in the interior of the moment polytope `conv μ(M)`
-(`TauCeti.SmoothTwoForm.IsMomentMap.stabilizer_eq_bot_of_mem_interior_convexHull_range`).
+(`TauCeti.SmoothTwoForm.IsMomentMap.stabilizer_eq_bot_of_mem_interior_convexHull_range`), and
+only there
+(`TauCeti.SmoothTwoForm.IsMomentMap.stabilizer_eq_bot_iff_mem_interior_convexHull_range`).
 
 Since locally free points of a symplectic toric manifold are free
 (`TauCeti.SmoothTwoForm.IsMomentMap.stabilizer_eq_bot_of_isotropy_eq_bot`), it suffices to show
@@ -63,6 +68,13 @@ For an effective action the same linear algebra gives more. If `A_ξ = 0`, every
 the annihilator of the two-sided directions of the moment polytope at `μ(x)`, in
 `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Face`.
 
+Conversely, a point `x` over the boundary of the moment polytope has nonzero isotropy algebra
+(`TauCeti.SmoothTwoForm.IsMomentMap.isotropy_ne_bot_of_notMem_interior_convexHull_range`). A
+supporting hyperplane of `conv μ(M)` at `μ(x)` is a level set of the evaluation at some nonzero
+`ξ ∈ 𝔤`, since `𝔤` is finite-dimensional, so the component `μ^ξ` is maximal at `x`. Then `x` is a
+critical point of `μ^ξ`, that is `ξ_M(x) = 0`. This direction uses neither compactness nor
+`dim M ≤ 2 dim G`.
+
 ## Main results
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
@@ -81,6 +93,13 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
   action is locally free.
 * `stabilizer_eq_bot_of_mem_interior_convexHull_range`: for an effective action, over the interior
   of the moment polytope the action is free.
+* `eventually_stabilizer_eq_bot_of_mem_interior_convexHull_range`: for an effective action, the
+  action is free near every point over the interior of the moment polytope.
+* `isotropy_ne_bot_of_notMem_interior_convexHull_range`: over the boundary of the moment polytope
+  the isotropy algebra is nonzero.
+* `isotropy_eq_bot_iff_mem_interior_convexHull_range`,
+  `stabilizer_eq_bot_iff_mem_interior_convexHull_range`: the action is locally free, and for an
+  effective action free, exactly over the interior of the moment polytope.
 
 ## References
 
@@ -355,5 +374,95 @@ theorem stabilizer_eq_bot_of_mem_interior_convexHull_range [FaithfulSMul G M]
     MulAction.stabilizer G x = ⊥ :=
   h.stabilizer_eq_bot_of_isotropy_eq_bot hσ hG hdim
     (h.isotropy_eq_bot_of_mem_interior_convexHull_range hσ hG hdim hx)
+
+/-- **The torus acts freely near every point over the interior of the moment polytope.** Under the
+hypotheses of `stabilizer_eq_bot_of_mem_interior_convexHull_range`, the stabilizer is trivial at
+every point near `x`, since the points of `M` over the open interior of `conv μ(M)` form an open
+set. -/
+theorem eventually_stabilizer_eq_bot_of_mem_interior_convexHull_range [FaithfulSMul G M]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hdim : finrank ℝ E' ≤ 2 * finrank ℝ E) {x : M}
+    (hx : (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈
+      interior (convexHull ℝ
+        (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)))) :
+    ∀ᶠ y in 𝓝 x, MulAction.stabilizer G y = ⊥ :=
+  Filter.mem_of_superset
+    (h.contMDiff_toContinuousLinearMap.continuous.continuousAt.preimage_mem_nhds
+      (isOpen_interior.mem_nhds hx)) fun _ hy ↦
+      h.stabilizer_eq_bot_of_mem_interior_convexHull_range hσ hG hdim hy
+
+omit [T2Space G] [IsTopologicalGroup G] [CompactSpace G] [T2Space M] [CompactSpace M]
+  [PreconnectedSpace M] in
+/-- **Points over the boundary of the moment polytope have nonzero isotropy.** Let a commutative
+Lie group `G` act smoothly on a symplectic manifold `(M, σ)` without boundary, with moment map
+`μ`. If `μ(x)`, read in the continuous dual `𝔤*`, is not an interior
+point of the moment polytope `conv μ(M)`, then the isotropy algebra `𝔤_x` is nonzero: some nonzero
+`ξ` has `μ^ξ` maximal at `x`, so `x` is a critical point of `μ^ξ` and `ξ_M(x) = 0`. -/
+theorem isotropy_ne_bot_of_notMem_interior_convexHull_range
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsSymplectic) {x : M}
+    (hx : (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∉
+      interior (convexHull ℝ
+        (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)))) :
+    (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x ≠ ⊥ := by
+  have hf (y : M) (ξ : GroupLieAlgebra I G) :
+      (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) ξ = μ y ξ :=
+    congrFun (LinearMap.coe_toContinuousLinearMap' (μ y)) ξ
+  obtain ⟨l, hl0, hl⟩ := Convex.exists_strongDual_ne_zero_forall_le_of_notMem_interior
+    (convex_convexHull ℝ _) ⟨_, subset_convexHull ℝ _ (mem_range_self x)⟩ hx
+  -- Since `𝔤` is finite-dimensional, the functional `l` on `𝔤*` is evaluation at some `ξ ∈ 𝔤`.
+  set ξ : GroupLieAlgebra I G := (TauCeti.inclusionInDoubleDualEquiv ℝ E).symm l
+  have hξ (ν : StrongDual ℝ E) : l ν = ν ξ :=
+    (TauCeti.apply_inclusionInDoubleDualEquiv_symm l ν).symm
+  have hξ0 : ξ ≠ 0 := (TauCeti.inclusionInDoubleDualEquiv ℝ E).symm.map_ne_zero_iff.2 hl0
+  -- The component `μ^ξ` attains its maximum at `x`, so `x` is a critical point of it.
+  have hmax : IsLocalMax (fun y ↦ μ y ξ) x := Filter.Eventually.of_forall fun y ↦ by
+    have := hl _ (subset_convexHull ℝ _ (mem_range_self y))
+    rwa [hξ, hξ, hf, hf] at this
+  have hmem : ξ ∈ (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x :=
+    (h.mem_criticalPoints_iff_mem_isotropy (hσ.isNondegenerate.nondegenerate_bilinFormAt x) _).1
+      (hmax.mem_criticalPoints BoundarylessManifold.isInteriorPoint)
+  intro hbot
+  rw [hbot, LieSubalgebra.mem_bot] at hmem
+  exact hξ0 hmem
+
+/-- **The action is locally free exactly over the interior of the moment polytope.** Let a compact
+commutative Lie group `G` act smoothly on a compact connected symplectic manifold `(M, σ)` without
+boundary, preserving `σ`, with moment map `μ`, and with `dim M ≤ 2 dim G`. The isotropy algebra
+`𝔤_x` is trivial exactly when `μ(x)`, read in the continuous dual `𝔤*`, is an interior point of the
+moment polytope `conv μ(M)`. -/
+theorem isotropy_eq_bot_iff_mem_interior_convexHull_range
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hdim : finrank ℝ E' ≤ 2 * finrank ℝ E) {x : M} :
+    (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x = ⊥ ↔
+      (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈
+        interior (convexHull ℝ
+          (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E))) :=
+  ⟨fun hx ↦ by_contra fun hint ↦ h.isotropy_ne_bot_of_notMem_interior_convexHull_range hσ hint hx,
+    h.isotropy_eq_bot_of_mem_interior_convexHull_range hσ hG hdim⟩
+
+/-- **The torus acts freely exactly over the interior of the moment polytope.** Let a compact
+commutative Lie group `G`, such as a torus, act smoothly and effectively on a compact connected
+symplectic manifold `(M, σ)` without boundary, preserving `σ`, with moment map `μ`, and with
+`dim M ≤ 2 dim G`. The stabilizer of `x` is trivial exactly when `μ(x)`, read in the continuous
+dual `𝔤*`, is an interior point of the moment polytope `conv μ(M)`. -/
+theorem stabilizer_eq_bot_iff_mem_interior_convexHull_range [FaithfulSMul G M]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hdim : finrank ℝ E' ≤ 2 * finrank ℝ E) {x : M} :
+    MulAction.stabilizer G x = ⊥ ↔
+      (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈
+        interior (convexHull ℝ
+          (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E))) := by
+  rw [h.stabilizer_eq_bot_iff_isotropy_eq_bot hσ hG hdim]
+  exact h.isotropy_eq_bot_iff_mem_interior_convexHull_range hσ hG hdim
 
 end TauCeti.SmoothTwoForm.IsMomentMap

@@ -47,7 +47,7 @@ theorem exists_twist_length_window {ι : Type*} (S : Finset ι) (E : ι → Fins
       L i m e ≤ ((r i * (max m (j i) + c i + Nat.log (p i) ⌊X ^ κ⌋₊) : ℕ) : ℕ∞))
     (hexceptional : ∀ i ∈ S, ∀ m e : ℕ, 1 ≤ e → e ≤ ⌊X ^ κ⌋₊ → e ∈ E i →
       (L i m e : ℝ≥0∞) ≤ ENNReal.ofReal (r i * (m : ℝ) + 2 * exp (A i * (e : ℝ) ^ C))) :
-    ∃ Y ∈ Set.Icc (X ^ (1 / (4 * (2 * B) ^ R) : ℝ)) (X ^ (1 / 2 : ℝ)),
+    ∃ Y ∈ Set.Icc (X ^ (1 / (2 * (2 * B) ^ R) : ℝ)) (X ^ (1 / 2 : ℝ)),
       ∀ x ∈ Set.Icc Y (Y ^ 2), ∀ i ∈ S, ∀ m e : ℕ, 1 ≤ e → (e : ℝ) ≤ x ^ κ →
         (L i m e : ℝ≥0∞) ≤ ENNReal.ofReal
           (r i * ((max m (j i) : ℕ) + (c i : ℝ) + κ * logb (p i) X) +

@@ -84,7 +84,7 @@ theorem tensorProduct_ideal_comap_comm (k : ℕ) :
       TensorProduct.comm R A B := Algebra.TensorProduct.comm_toLinearEquiv R A B
   ext x
   simpa only [Ideal.mem_comap, mem_tensorProduct_ideal_iff, Submodule.mem_comap,
-    AlgEquiv.coe_toAlgHom, ← AlgEquiv.toLinearEquiv_apply, hc, LinearEquiv.coe_coe] using
+    AlgEquiv.coe_toAlgHom, ← AlgEquiv.toLinearEquiv_apply, hc, LinearEquiv.coe_toLinearMap] using
     SetLike.ext_iff.mp (tensorFiltrationTail_comap_comm
     (fun n => (F.ideal n).restrictScalars R) (fun n => (G.ideal n).restrictScalars R) k) x
 

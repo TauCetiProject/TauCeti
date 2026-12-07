@@ -86,6 +86,10 @@ by a Gram matrix.
   vector in a basis are its pairings with the basis, contracted against the inverse Gram matrix.
 * `LinearMap.BilinForm.separatingLeft_of_toMatrix_mul_eq_smul`: over a domain, a form whose Gram
   matrix has a right inverse up to a nonzero scalar is nondegenerate.
+* `LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero`: over a domain, a form on `n → R`
+  is nondegenerate exactly when the determinant of its Gram matrix is nonzero.
+* `LinearMap.BilinForm.apply_inv_toMatrix'_mulVec`: pairing with the inverse Gram matrix applied
+  to `y` is the dot product with `y`.
 * `LinearMap.BilinForm.toMatrix_collectedBasis`: the Gram matrix of a form in a basis collected
   from a pairwise orthogonal internal direct sum is block diagonal, with the Gram matrices of the
   summands as blocks.
@@ -355,7 +359,21 @@ theorem separatingLeft_of_toMatrix_mul_eq_smul {B : LinearMap.BilinForm R M} (b 
   rw [Matrix.det_mul, h, zero_mul, Matrix.det_smul, Matrix.det_one, mul_one] at this
   exact pow_ne_zero _ hc this.symm
 
+/-- A bilinear form on `n → R` over a domain is nondegenerate if and only if the determinant of its
+Gram matrix is nonzero. -/
+theorem nondegenerate_iff_det_toMatrix'_ne_zero {B : LinearMap.BilinForm R (n → R)} :
+    B.Nondegenerate ↔ (toMatrix' B).det ≠ 0 := by
+  rw [← Matrix.nondegenerate_iff_det_ne_zero, nondegenerate_toMatrix'_iff]
+
 end Domain
+
+/-- If the Gram matrix `A` of a bilinear form `B` on `n → R` has unit determinant, pairing with
+`A⁻¹ y` is the dot product with `y`: `B (x, A⁻¹ y) = x ⬝ᵥ y`. -/
+theorem apply_inv_toMatrix'_mulVec {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+    {B : LinearMap.BilinForm R (n → R)} (hB : IsUnit (toMatrix' B).det) (x y : n → R) :
+    B x ((toMatrix' B)⁻¹ *ᵥ y) = x ⬝ᵥ y := by
+  simpa [mulVec_mulVec, mul_nonsing_inv _ hB] using
+    Matrix.toBilin'_apply' (toMatrix' B) x ((toMatrix' B)⁻¹ *ᵥ y)
 
 section CollectedBasis
 

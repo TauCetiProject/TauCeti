@@ -18,6 +18,9 @@ sets `t j` reduces to its `i`-th factor `f i x`, since every other factor is `1`
 sets takes at `x ∈ t i` the value of its `i`-th summand (`Finset.sum_indicator_apply_of_mem`).
 For the fibres of a map `a` into a finite type, the sum over all labels takes at `x` the value of
 the summand labelled `a x` (`Finset.sum_indicator_preimage_singleton_apply`).
+A product over `s` of the multiplicative indicator of a preimage `q ⁻¹' S` regroups along the
+fibres of `q` into a product over `s.image q` (`Finset.prod_mulIndicator_preimage`, additively
+`Finset.sum_indicator_preimage`).
 This is how step functions `∑ i, 1_{t i} • c i` on a finite partition are evaluated.
 For pairwise disjoint sets, a product of multiplicative indicators is one plus the sum of
 the corresponding indicators of `f i - 1` (`Finset.prod_mulIndicator_eq_one_add_sum_indicator`).
@@ -54,6 +57,24 @@ carrying its own function, takes at `x` the value of the function of the fibre c
 theorem prod_mulIndicator_preimage_singleton_apply [Fintype ι] (a : κ → ι) (f : ι → κ → β)
     (x : κ) : ∏ i, (a ⁻¹' {i}).mulIndicator (f i) x = f (a x) x :=
   prod_mulIndicator_apply_of_mem (pairwiseDisjoint_fiber a _) (mem_univ _) rfl f
+
+/-- A product over `s` of the multiplicative indicator of `q ⁻¹' S`, regrouped along the fibres
+of `q`. -/
+@[to_additive /-- A sum over `s` of the indicator of `q ⁻¹' S`, regrouped along the fibres of
+`q`. -/]
+theorem prod_mulIndicator_preimage [DecidableEq ι] (s : Finset κ) (q : κ → ι) (S : Set ι)
+    (f : κ → β) :
+    ∏ x ∈ s, (q ⁻¹' S).mulIndicator f x =
+      ∏ i ∈ s.image q, S.mulIndicator (fun i ↦ ∏ y ∈ s with q y = i, f y) i := by
+  rw [← prod_fiberwise_of_maps_to (t := s.image q) (g := q) fun x hx ↦ mem_image_of_mem q hx]
+  refine prod_congr rfl fun i _ ↦ ?_
+  by_cases hi : i ∈ S
+  · rw [mulIndicator_of_mem hi]
+    refine prod_congr rfl fun y hy ↦ mulIndicator_of_mem ?_ _
+    rwa [mem_preimage, (mem_filter.1 hy).2]
+  · rw [mulIndicator_of_notMem hi]
+    refine prod_eq_one fun y hy ↦ mulIndicator_of_notMem ?_ _
+    rwa [mem_preimage, (mem_filter.1 hy).2]
 
 /-- A product of multiplicative indicators of pairwise disjoint sets is one plus the sum
 of the indicators of each factor minus one. -/

@@ -235,12 +235,34 @@ theorem pullback_obj_id (X : TopCat.{v}) (L : LocalCoefficientSystem.{u, v, w} R
     (pullback (R := R) (.id X)).obj L = L :=
   congrArg (· ⋙ L) FundamentalGroupoid.map_id
 
+/-- The component of `TauCeti.LocalCoefficientSystem.pullbackIdIso` at `L` is the identification
+along `TauCeti.LocalCoefficientSystem.pullback_obj_id`. -/
+theorem pullbackIdIso_inv_app_eq_eqToHom (X : TopCat.{v})
+    (L : LocalCoefficientSystem.{u, v, w} R X) :
+    (pullbackIdIso (R := R) X).inv.app L = eqToHom (pullback_obj_id X L).symm := by
+  ext x : 2
+  rw [pullbackIdIso_inv_app_app, eqToHom_app]
+  -- The two ends of `eqToHom` are `L.obj x` only up to unfolding the pullback, so
+  -- `eqToHom_refl` applies by unification rather than by rewriting.
+  exact (eqToHom_refl _ rfl).symm
+
 /-- Pulling back along a composite is pulling back twice. This is the equality underlying
 `TauCeti.LocalCoefficientSystem.pullbackCompIso`. -/
 theorem pullback_obj_comp {X : TopCat.{v₁}} {Y : TopCat.{v₂}} {Z : TopCat.{v₃}}
     (f : C(X, Y)) (g : C(Y, Z)) (L : LocalCoefficientSystem.{u, v₃, w} R Z) :
     (pullback (R := R) (g.comp f)).obj L = (pullback f).obj ((pullback g).obj L) :=
   congrArg (· ⋙ L) (FundamentalGroupoid.map_comp g f)
+
+/-- The component of `TauCeti.LocalCoefficientSystem.pullbackCompIso` at `L` is the identification
+along `TauCeti.LocalCoefficientSystem.pullback_obj_comp`. -/
+theorem pullbackCompIso_hom_app_eq_eqToHom {X : TopCat.{v₁}} {Y : TopCat.{v₂}} {Z : TopCat.{v₃}}
+    (f : C(X, Y)) (g : C(Y, Z)) (L : LocalCoefficientSystem.{u, v₃, w} R Z) :
+    (pullbackCompIso (R := R) f g).hom.app L = eqToHom (pullback_obj_comp f g L) := by
+  ext x : 2
+  rw [pullbackCompIso_hom_app_app, eqToHom_app]
+  -- The two ends of `eqToHom` are fibres of `L` at the same point only up to unfolding the
+  -- pullbacks, so `eqToHom_refl` applies by unification rather than by rewriting.
+  exact (eqToHom_refl _ rfl).symm
 
 /-- Pulling back a constant local coefficient system leaves it constant. -/
 def pullbackConstantIso {X : TopCat.{v₁}} {Y : TopCat.{v₂}} (f : C(X, Y))

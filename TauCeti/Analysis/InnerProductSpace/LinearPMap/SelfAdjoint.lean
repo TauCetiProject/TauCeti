@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import TauCeti.LinearAlgebra.LinearPMap.SmulSub
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.SmulSub
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SubmoduleAdjoint
+import TauCeti.Analysis.RCLike.SesquilinearForm
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
@@ -42,14 +43,26 @@ linear maps used by the semigroup development.
 * `LinearPMap.IsFormalAdjoint.add`: formal adjointness is preserved by sums; in particular a sum
   of symmetric partial linear maps is symmetric.
 * `IsSelfAdjoint.isFormalAdjoint`: a self-adjoint partial linear map is formally self-adjoint.
+* `LinearPMap.mem_graph_adjoint_iff`: for densely defined `A`, `(x, y)` lies on the graph of `A†`
+  exactly when `⟪y, z⟫ = ⟪x, A z⟫` for every `z` in the domain of `A`, and
+  `IsSelfAdjoint.mem_graph_iff_forall_inner_eq`: its self-adjoint case.
 * `LinearPMap.IsFormalAdjoint.im_inner_self_apply`: the quadratic form of a formally self-adjoint
   map is real.
+* `LinearPMap.IsFormalAdjoint.re_inner_apply_eq_zero_iff` and
+  `LinearPMap.IsFormalAdjoint.ker_eq_bot_of_mul_re_inner_le`: the quadratic form of a symmetric
+  operator with dense domain, `0 ≤ re ⟪A u, u⟫` and `ker A = 0` is definite, so a form dominating
+  it has trivial kernel.
 * `LinearPMap.IsFormalAdjoint.norm_smul_sub_sq`: the square-sum identity for a shift, and the
   graph-norm lower bounds `abs_im_mul_norm_le_norm_smul_sub` (equivalently the resolvent bound
   `norm_le_inv_abs_im_mul_norm_smul_sub`) and `norm_apply_le_mul_norm_smul_sub`.
+* `LinearPMap.IsFormalAdjoint.norm_apply_sq_le`: the interpolation inequality
+  `‖A x‖ ^ 2 ≤ ‖x‖ ‖A (A x)‖` of a symmetric map.
 * `LinearPMap.IsFormalAdjoint.two_mul_re_inner_sub_le`: the variational inequality of a
   symmetric map bounded below by `t`, with the quadratic form of the real shift `A - t` computed
   by `LinearPMap.re_inner_apply_sub_smul_self`.
+* `LinearPMap.sub_mul_norm_le_norm_smul_sub` and `LinearPMap.norm_apply_le_max_mul_norm_smul_sub`:
+  for a map bounded below by `γ` and real `t`, the shift `t - A` dominates `(γ - t) ‖x‖`, and
+  for `t < γ` also `‖A x‖ / max 1 (|γ| / (γ - t))`.
 * `LinearPMap.IsFormalAdjoint.eq_zero_of_apply_eq_smul`: a formally self-adjoint map has no
   eigenvector for a nonreal eigenvalue,
   `LinearPMap.IsFormalAdjoint.inner_apply_eq_mul_inner`: pairing an eigenvector `v` for `c` with
@@ -110,6 +123,8 @@ public section
 
 noncomputable section
 
+open scoped InnerProductSpace
+
 namespace LinearPMap
 
 /-- Formal adjointness is preserved by sums: if `S₁` and `S₂` are formal adjoints of `T₁` and
@@ -130,6 +145,27 @@ theorem _root_.IsSelfAdjoint.isFormalAdjoint [CompleteSpace E] {A : E →ₗ.[�
   have h := adjoint_isFormalAdjoint hA.dense_domain
   rwa [LinearPMap.isSelfAdjoint_def.mp hA] at h
 
+/-- **The graph of the adjoint by duality.** For a densely defined `A`, a pair `(x, y)` lies on
+the graph of the adjoint `A†` exactly when `⟪y, z⟫ = ⟪x, A z⟫` for every `z` in the domain of
+`A`. -/
+theorem mem_graph_adjoint_iff {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    [CompleteSpace E] {A : E →ₗ.[𝕜] F} (hA : Dense (A.domain : Set E)) {x : F} {y : E} :
+    (x, y) ∈ A†.graph ↔ ∀ z : A.domain, inner 𝕜 y (z : E) = inner 𝕜 x (A z) := by
+  refine ⟨fun h z ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨x, rfl, rfl⟩ := (A†.mem_graph_iff (x := (x, y))).1 h
+    exact adjoint_isFormalAdjoint hA x z
+  have hmem : x ∈ A†.domain := mem_adjoint_domain_of_exists _ ⟨_, h⟩
+  exact (A†.mem_graph_iff (x := (x, y))).2 ⟨⟨x, hmem⟩, rfl, adjoint_apply_eq hA ⟨x, hmem⟩ h⟩
+
+/-- **The graph of a self-adjoint operator by duality.** A pair `(x, y)` lies on the graph of a
+self-adjoint `A` exactly when `⟪y, z⟫ = ⟪x, A z⟫` for every `z` in the domain of `A`: such an `x`
+lies in the domain of the adjoint `A† = A`, with value `y`. -/
+theorem _root_.IsSelfAdjoint.mem_graph_iff_forall_inner_eq [CompleteSpace E] {A : E →ₗ.[𝕜] E}
+    (hA : IsSelfAdjoint A) {x y : E} :
+    (x, y) ∈ A.graph ↔ ∀ z : A.domain, inner 𝕜 y (z : E) = inner 𝕜 x (A z) := by
+  conv_lhs => rw [← isSelfAdjoint_def.1 hA]
+  exact mem_graph_adjoint_iff hA.dense_domain
+
 /-- The quadratic form of a formally self-adjoint partial linear map is real. -/
 theorem IsFormalAdjoint.im_inner_self_apply {A : E →ₗ.[𝕜] E} (hA : A.IsFormalAdjoint A)
     (x : A.domain) : RCLike.im (inner 𝕜 (x : E) (A x)) = 0 := by
@@ -138,6 +174,47 @@ theorem IsFormalAdjoint.im_inner_self_apply {A : E →ₗ.[𝕜] E} (hA : A.IsFo
     (starRingEnd 𝕜) (inner 𝕜 (x : E) (A x)) = inner 𝕜 (A x) (x : E) :=
       inner_conj_symm (A x) (x : E)
     _ = inner 𝕜 (x : E) (A x) := hA x x
+
+/-- The quadratic form of a strictly positive symmetric operator is definite: if `A` is symmetric
+with dense domain, `0 ≤ re ⟪A u, u⟫` and `ker A = 0`, then `re ⟪A u, u⟫ = 0` only for `u = 0`. By
+the kernel identity for the nonnegative Hermitian form `⟪A u, v⟫` on `D(A)`
+(`LinearMap.forall_apply_eq_zero_iff_re_apply_self_eq_zero`), `re ⟪A u, u⟫ = 0` makes `A u`
+orthogonal to the dense domain. -/
+theorem IsFormalAdjoint.re_inner_apply_eq_zero_iff {A : E →ₗ.[𝕜] E} (hA : A.IsFormalAdjoint A)
+    (hd : Dense (A.domain : Set E)) (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : E)⟫_𝕜)
+    (hker : A.ker = ⊥) {u : A.domain} :
+    RCLike.re ⟪A u, (u : E)⟫_𝕜 = 0 ↔ u = 0 := by
+  refine ⟨fun hu ↦ ?_, by rintro rfl; simp⟩
+  -- The Hermitian form `a x y = ⟪A x, y⟫` on `D(A)`; by this definition, `hpos` and `hu` state
+  -- that `re (a v v) ≥ 0` for all `v` and `re (a u u) = 0`.
+  let a : A.domain →ₗ⋆[𝕜] A.domain →ₗ[𝕜] 𝕜 :=
+    ((innerₛₗ 𝕜).comp A.toFun).compl₂ A.domain.subtype
+  have ha (x y : A.domain) : a x y = star (a y x) := by
+    simp only [a, LinearMap.compl₂_apply, LinearMap.comp_apply, innerₛₗ_apply_apply,
+      Submodule.coe_subtype, RCLike.star_def, inner_conj_symm]
+    exact hA x y
+  have hAu : A u = 0 := hd.eq_zero_of_inner_left 𝕜 fun v hv ↦
+    (LinearMap.forall_apply_eq_zero_iff_re_apply_self_eq_zero ha hpos).2 hu ⟨v, hv⟩
+  have hmem : (u : E) ∈ A.ker := coe_mem_ker_iff.2 hAu
+  rw [hker, Submodule.mem_bot] at hmem
+  exact Subtype.ext hmem
+
+/-- A quadratic form that dominates that of a strictly positive symmetric operator has trivial
+kernel: if `D(B) ⊆ D(A)` and `c re ⟪A u, u⟫ ≤ re ⟪B u, u⟫` on `D(B)` for some `c > 0`, where `A`
+is symmetric with dense domain, `0 ≤ re ⟪A u, u⟫` and `ker A = 0`, then `ker B = 0`. -/
+theorem IsFormalAdjoint.ker_eq_bot_of_mul_re_inner_le {A : E →ₗ.[𝕜] E} (hA : A.IsFormalAdjoint A)
+    (hd : Dense (A.domain : Set E)) (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : E)⟫_𝕜)
+    (hker : A.ker = ⊥) {B : E →ₗ.[𝕜] E} (hdom : B.domain ≤ A.domain) {c : ℝ} (hc : 0 < c)
+    (hle : ∀ u : B.domain, c * RCLike.re ⟪A (Submodule.inclusion hdom u), (u : E)⟫_𝕜 ≤
+      RCLike.re ⟪B u, (u : E)⟫_𝕜) :
+    B.ker = ⊥ := by
+  refine eq_bot_iff.2 fun f hf ↦ ?_
+  obtain ⟨u, rfl, hu⟩ := mem_ker_iff.1 hf
+  -- `c re ⟪A u, u⟫ ≤ re ⟪B u, u⟫ = 0` forces `u = 0`, since the form of `A` is definite.
+  have h0 := (hle u).trans_eq (by rw [hu, inner_zero_left, _root_.map_zero])
+  have hu0 := (hA.re_inner_apply_eq_zero_iff hd hpos hker).1
+    (le_antisymm (nonpos_of_mul_nonpos_right h0 hc) (hpos _))
+  exact (Submodule.mem_bot 𝕜).2 (congrArg Subtype.val hu0)
 
 /-- **Deficiency vectors are adjoint eigenvectors.** For a densely defined partial linear map, a
 vector is orthogonal to the range of the shift `c • x - A x` exactly when it lies in the domain of
@@ -277,6 +354,59 @@ theorem re_inner_apply_sub_smul_self (A : E →ₗ.[𝕜] E) (t : ℝ) (x : A.do
       RCLike.re (inner 𝕜 (A x) (x : E)) - t * ‖(x : E)‖ ^ 2 := by
   simp [inner_sub_left, inner_smul_left]
 
+/-- **A real shift of a semibounded map is bounded below.** If `γ ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on the
+domain of `A`, then `(γ - t) ‖x‖ ≤ ‖t • x - A x‖` for every real `t`. -/
+theorem sub_mul_norm_le_norm_smul_sub {A : E →ₗ.[𝕜] E} {γ : ℝ}
+    (hγ : ∀ x : A.domain, γ * ‖(x : E)‖ ^ 2 ≤ RCLike.re (inner 𝕜 (A x) (x : E))) (t : ℝ)
+    (x : A.domain) : (γ - t) * ‖(x : E)‖ ≤ ‖(t : 𝕜) • (x : E) - A x‖ := by
+  have hle := re_inner_le_norm (𝕜 := 𝕜) (A x - (t : 𝕜) • (x : E)) (x : E)
+  rw [re_inner_apply_sub_smul_self, norm_sub_rev] at hle
+  rcases (norm_nonneg (x : E)).eq_or_lt with h0 | hpos
+  · rw [← h0, mul_zero]
+    exact norm_nonneg _
+  · exact le_of_mul_le_mul_right (by nlinarith [hγ x]) hpos
+
+/-- **Graph-norm bound for a real shift of a semibounded map.** If `γ ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on
+the domain of `A` and `t < γ`, then `‖A x‖ ≤ max 1 (|γ| / (γ - t)) * ‖t • x - A x‖`. The constant
+is the supremum of `|s| / (s - t)` over `s ≥ γ`, which is attained by `A = γ` on a nonzero space
+when `|γ| ≥ γ - t`. -/
+theorem norm_apply_le_max_mul_norm_smul_sub {A : E →ₗ.[𝕜] E} {γ t : ℝ}
+    (hγ : ∀ x : A.domain, γ * ‖(x : E)‖ ^ 2 ≤ RCLike.re (inner 𝕜 (A x) (x : E))) (ht : t < γ)
+    (x : A.domain) :
+    ‖A x‖ ≤ max 1 (|γ| / (γ - t)) * ‖(t : 𝕜) • (x : E) - A x‖ := by
+  set M := max 1 (|γ| / (γ - t))
+  set p := RCLike.re (inner 𝕜 (A x) (x : E))
+  set n := ‖(x : E)‖
+  have hd : 0 < γ - t := sub_pos.2 ht
+  have hM1 : 1 ≤ M := le_max_left _ _
+  have hMγ : |γ| ≤ M * (γ - t) := (div_le_iff₀ hd).1 (le_max_right _ _)
+  have hp : γ * n ^ 2 ≤ p := hγ x
+  have hpq : |p| ≤ ‖A x‖ * n := (RCLike.abs_re_le_norm _).trans (norm_inner_le_norm _ _)
+  have hsq : ‖(t : 𝕜) • (x : E) - A x‖ ^ 2 = ‖A x‖ ^ 2 - 2 * t * p + t ^ 2 * n ^ 2 := by
+    rw [norm_sub_rev, @norm_sub_sq 𝕜]
+    simp [inner_smul_right, norm_smul, mul_pow]
+    ring
+  -- The scalar inequality `|s| ≤ M (s - t)` for `s ≥ γ`, at the Rayleigh quotient `s = p / n²`.
+  have key : |p| ≤ M * (p - t * n ^ 2) := by
+    have h1 : p - γ * n ^ 2 ≤ M * (p - γ * n ^ 2) := le_mul_of_one_le_left (by linarith) hM1
+    have h2 : |γ| * n ^ 2 ≤ M * (γ - t) * n ^ 2 := mul_le_mul_of_nonneg_right hMγ (sq_nonneg _)
+    rw [abs_le]
+    constructor <;> nlinarith [neg_abs_le γ, le_abs_self γ, sq_nonneg n]
+  refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_
+  rw [mul_pow, hsq]
+  rcases (show 0 ≤ n from norm_nonneg _).eq_or_lt with h0 | hn
+  · have hp0 : p = 0 := abs_nonpos_iff.1 (by simpa [← h0] using hpq)
+    rw [← h0, hp0]
+    simpa using mul_le_mul_of_nonneg_right (one_le_pow₀ hM1 (n := 2)) (sq_nonneg ‖A x‖)
+  · -- Multiply by `n²`: Cauchy–Schwarz `p² ≤ (‖A x‖ n)²` and `key` give the bound.
+    have ha : (M ^ 2 - 1) * p ^ 2 ≤ (M ^ 2 - 1) * (‖A x‖ * n) ^ 2 :=
+      mul_le_mul_of_nonneg_left (sq_le_sq' (abs_le.1 hpq).1 (abs_le.1 hpq).2)
+        (by nlinarith)
+    have hb : p ^ 2 ≤ (M * (p - t * n ^ 2)) ^ 2 :=
+      sq_le_sq' (by linarith [neg_abs_le p, le_abs_self p]) (le_trans (le_abs_self p) key)
+    refine le_of_mul_le_mul_left ?_ (pow_pos hn 2)
+    nlinarith [ha, hb]
+
 /-- **The variational inequality of a semibounded symmetric operator.** If `A` is symmetric with
 `t ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on its domain, then for `y, u` in the domain,
 `2 re ⟪(A - t) y, u⟫ - re ⟪(A - t) u, u⟫ ≤ re ⟪(A - t) y, y⟫`: the quadratic form of `A - t` is
@@ -358,6 +488,13 @@ theorem IsFormalAdjoint.norm_apply_le_mul_norm_smul_sub {A : E →ₗ.[𝕜] E}
         exact mul_le_mul_of_nonneg_left hxN (abs_nonneg _)
       · exact hA.norm_re_smul_sub_le_norm_smul_sub c x
     _ = (1 + |RCLike.re c| * |RCLike.im c|⁻¹) * ‖c • (x : E) - A x‖ := by ring
+
+/-- **The interpolation inequality for a symmetric operator.** If `A` is symmetric and both `x`
+and `A x` lie in the domain of `A`, then `‖A x‖ ^ 2 = re ⟪x, A (A x)⟫ ≤ ‖x‖ ‖A (A x)‖`. -/
+theorem IsFormalAdjoint.norm_apply_sq_le {A : E →ₗ.[𝕜] E} (hA : A.IsFormalAdjoint A)
+    (x : A.domain) (hx : A x ∈ A.domain) : ‖A x‖ ^ 2 ≤ ‖(x : E)‖ * ‖A ⟨A x, hx⟩‖ := by
+  rw [@norm_sq_eq_re_inner 𝕜, hA x ⟨A x, hx⟩]
+  exact re_inner_le_norm _ _
 
 /-- The range of a nonreal shift of a closed, formally self-adjoint partial linear map is closed:
 the shift is bounded below by `|im c|` (`LinearPMap.isClosed_range_smul_sub_of_norm_le`). -/

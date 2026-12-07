@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart.GluedDisc
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
+import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
@@ -71,7 +72,7 @@ Jacobian rule for the pullback of a two-form (`TauCeti.mpullback_comp_apply_eq_d
 chart stays in `S` a little below the circle at height `0`
 (`TauCeti.ThricePuncturedSphere.Puncture.cylindricalEndLift_ne_zero_and_ne_one_of_neg_log_two_lt`),
 so the composites with `u` are first replaced by globally `C¹` maps that agree with them on the
-closed annuli.
+closed annuli, through the clamped end charts `TauCeti.Floer.endClampChart`.
 
 ## References
 
@@ -125,22 +126,29 @@ private theorem contDiff_heightClamp {n : ℕ∞} : ContDiff ℝ n heightClamp :
   contDiff_id.mul (smoothTransition.contDiff.comp (contDiff_const.add (contDiff_const.mul
     contDiff_id)))
 
-/-- The end chart of `q` with its signed height clamped by `heightClamp`: it agrees with the end
-chart where `±s ≥ 0`, and lies in `S` everywhere. -/
-private def endClampChart (q : Puncture) (z : ℝ × ℝ) : ℝ × ℝ :=
+/-- The **clamped end chart** of `q`: the end chart with its signed height `±s` replaced by a smooth
+function of it which is the identity on `[0, ∞)` and stays above `-1/10`. It agrees with the end
+chart where `±s ≥ 0` (`TauCeti.Floer.endClampChart_of_nonneg`), lies in `S` everywhere
+(`TauCeti.Floer.endClampChart_mem_thricePuncturedSphereReal`) and is smooth
+(`TauCeti.Floer.contDiff_endClampChart`), so a map `C^n` on `S` composed with it is `C^n` on the
+whole plane (`TauCeti.Floer.contMDiff_comp_endClampChart`). -/
+def endClampChart (q : Puncture) (z : ℝ × ℝ) : ℝ × ℝ :=
   endChart q (q.endSign * heightClamp (q.endSign * z.1), z.2)
 
-private theorem endClampChart_of_nonneg {q : Puncture} {z : ℝ × ℝ} (hz : 0 ≤ q.endSign * z.1) :
+/-- The clamped end chart agrees with the end chart where `±s ≥ 0`. -/
+theorem endClampChart_of_nonneg {q : Puncture} {z : ℝ × ℝ} (hz : 0 ≤ q.endSign * z.1) :
     endClampChart q z = endChart q z := by
   rw [endClampChart, heightClamp_of_nonneg hz, Puncture.endSign_mul_endSign_mul]
 
-private theorem endClampChart_eventuallyEq {q : Puncture} {z : ℝ × ℝ}
+/-- The clamped end chart agrees with the end chart near every point with `±s > 0`. -/
+theorem endClampChart_eventuallyEq {q : Puncture} {z : ℝ × ℝ}
     (hz : 0 < q.endSign * z.1) : endClampChart q =ᶠ[𝓝 z] endChart q := by
   have hc : Continuous fun w : ℝ × ℝ ↦ q.endSign * w.1 := continuous_const.mul continuous_fst
   exact Filter.eventually_of_mem (hc.isOpen_preimage _ isOpen_Ioi |>.mem_nhds hz) fun w hw ↦
     endClampChart_of_nonneg (le_of_lt hw)
 
-private theorem endClampChart_mem_thricePuncturedSphereReal (q : Puncture) (z : ℝ × ℝ) :
+/-- The clamped end chart takes values in the pair of pants. -/
+theorem endClampChart_mem_thricePuncturedSphereReal (q : Puncture) (z : ℝ × ℝ) :
     endClampChart q z ∈ thricePuncturedSphereReal := by
   refine endChart_mem_thricePuncturedSphereReal_of_neg_log_two_lt ?_
   rw [Puncture.endSign_mul_endSign_mul]
@@ -149,7 +157,8 @@ private theorem endClampChart_mem_thricePuncturedSphereReal (q : Puncture) (z : 
   have hl := Real.log_two_gt_d9
   nlinarith [Real.pi_pos]
 
-private theorem contDiff_endClampChart (q : Puncture) {n : ℕ∞} :
+/-- The clamped end chart is smooth. -/
+theorem contDiff_endClampChart (q : Puncture) {n : ℕ∞} :
     ContDiff ℝ n (endClampChart q) :=
   (contDiff_endChart q n).comp
     ((contDiff_const.mul (contDiff_heightClamp.comp (contDiff_const.mul contDiff_fst))).prodMk
@@ -159,7 +168,9 @@ variable {E HM M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologi
   {I : ModelWithCorners ℝ E HM} [TopologicalSpace M] [ChartedSpace HM M]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-private theorem contMDiff_comp_endClampChart {n : ℕ∞} {u : ℝ × ℝ → M}
+/-- A map `C^n` on the pair of pants composed with the clamped end chart is `C^n` on the whole
+plane. -/
+theorem contMDiff_comp_endClampChart {n : ℕ∞} {u : ℝ × ℝ → M}
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal) (q : Puncture) :
     ContMDiff 𝓘(ℝ, ℝ × ℝ) I n (u ∘ endClampChart q) :=
   hu.comp_contMDiff (contDiff_endClampChart q).contMDiff
@@ -322,13 +333,22 @@ theorem contDiff_endAnnulusChart (q : Puncture) (a b : ℝ) {n : ℕ∞} :
 private theorem endSign_mul_endAnnulusHeight_mem (q : Puncture) {a b : ℝ} (s : ℝ) :
     q.endSign * endAnnulusHeight q a b s ∈ uIcc a b := by
   rw [endAnnulusHeight, Puncture.endSign_mul_endSign_mul]
-  have h₀ := smoothTransition.nonneg s
-  have h₁ := smoothTransition.le_one s
-  rcases le_total a b with h | h
-  · rw [uIcc_of_le h]
-    constructor <;> nlinarith
-  · rw [uIcc_of_ge h]
-    constructor <;> nlinarith
+  exact add_sub_mul_smoothTransition_mem_uIcc a b s
+
+/-- The end annulus chart of `q` between the heights `a` and `b` lies at heights between `a` and
+`b` on the end `q`. -/
+theorem fst_positiveEndCoord_endAnnulusChart_mem_uIcc (q : Puncture) (a b : ℝ) (y : ℝ × ℝ) :
+    (positiveEndCoord q (endAnnulusChart q a b y)).1 ∈ uIcc a b := by
+  rw [endAnnulusChart_eq_endChart_comp, Function.comp_apply, Prod.map_apply',
+    fst_positiveEndCoord_endChart]
+  exact endSign_mul_endAnnulusHeight_mem q y.1
+
+/-- The end annulus chart of `q` between heights `a, b ≥ 0` takes values in `S`. -/
+theorem endAnnulusChart_mem_thricePuncturedSphereReal (q : Puncture) {a b : ℝ} (ha : 0 ≤ a)
+    (hb : 0 ≤ b) (y : ℝ × ℝ) : endAnnulusChart q a b y ∈ thricePuncturedSphereReal := by
+  rw [endAnnulusChart_eq_endChart_comp, Function.comp_apply, Prod.map_apply']
+  exact endChart_mem_thricePuncturedSphereReal
+    ((le_min ha hb).trans (endSign_mul_endAnnulusHeight_mem q y.1).1)
 
 /-- The end annulus chart is the clamped end chart reparametrized in its first variable. -/
 private theorem endAnnulusChart_eq_endClampChart_comp {q : Puncture} {a b : ℝ} (ha : 0 ≤ a)
@@ -510,11 +530,12 @@ theorem rectangleIntegral_rectangleTrans_pairOfPantsGluedDisc_comp_endAnnulusCha
           φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
   -- `S_R` is `S₀` together with the three end annuli between the heights `0` and `R`.
   rw [rectangleIntegral_rectangleTrans_comp_endAnnulusChart hφ hu _
-      (contMDiff_pairOfPantsGluedDisc hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁)
+      (contMDiff_pairOfPantsGluedDisc hu hD₀ hD₁ h₀₁ h₁₀
+        (fun t _ ↦ h₀ t) (fun t _ ↦ h₁ t))
       (pairOfPantsGluedDisc_mk_one D₀ D₁ u) hR,
     rectangleIntegral_rectangleTrans_comp_endAnnulusChart hφ hu _ hD₀ h₀ hR,
     rectangleIntegral_rectangleTrans_comp_endAnnulusChart hφ hu _ hD₁ h₁ hR,
-    rectangleIntegral_pairOfPantsGluedDisc hφ hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁,
+    rectangleIntegral_pairOfPantsGluedDisc hφ hu hD₀ hD₁ h₀₁ h₁₀ (fun t _ ↦ h₀ t) (fun t _ ↦ h₁ t),
     setIntegral_preimage_truncation_eq_add_sum le_rfl hR
       (integrableOn_preimage_truncation_apply_mfderiv hφ hu R), Puncture.sum_univ]
   simp only [Puncture.endSign_zero, Puncture.endSign_one, Puncture.endSign_inf, one_smul,

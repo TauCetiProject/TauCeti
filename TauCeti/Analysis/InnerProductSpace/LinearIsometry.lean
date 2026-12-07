@@ -11,7 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.Analysis.Normed.Module.Span
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-public import Mathlib.Analysis.Normed.Operator.LinearIsometry
+public import TauCeti.Analysis.Normed.Operator.LinearIsometry
 
 /-!
 # Linear isometries, orthogonal complements, and product decompositions
@@ -45,6 +45,12 @@ diffeomorphisms.
 ## Main definitions
 
 * `TauCeti.orthogonalLineIsometry` and `TauCeti.orthogonalLineEquiv`: orthogonal line coordinates.
+* `TauCeti.lineOrthogonalIsometry`: isometric orthogonal line coordinates with the factors swapped,
+  the scalar line first.
+* `TauCeti.prodEuclideanIsometry`: a linear isometry of the `L²` product `ℝ × E` onto the Euclidean
+  space of dimension `dim E + 1`.
+* `LinearIsometry.orthogonalLeftInverse`: the contractive left inverse obtained by orthogonal
+  projection onto the range, without completeness of the ambient space.
 * `LinearIsometry.prodOrthogonalRangeEquiv`: the continuous linear equivalence
   `E × (range f)ᗮ ≃L[𝕜] F` given by `(u, w) ↦ f u + w`.
 * `LinearIsometry.orthogonalComplementSingletonMap`: the restriction of a linear isometry to a map
@@ -125,13 +131,61 @@ section ProdOrthogonalRange
 
 variable [CompleteSpace E]
 
+/-- The contractive left inverse of a linear isometry from a complete inner product space,
+obtained by orthogonally projecting onto its range and applying the inverse isometry. The
+ambient inner product space need not be complete. -/
+def orthogonalLeftInverse (f : E →ₗᵢ[𝕜] F) : F →L[𝕜] E :=
+  f.equivRange.symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
+    (LinearMap.range f.toLinearMap).orthogonalProjectionOnto
+
+/-- The orthogonal left inverse applies the inverse range isometry to the orthogonal projection.
+-/
+theorem orthogonalLeftInverse_apply (f : E →ₗᵢ[𝕜] F) (v : F) :
+    f.orthogonalLeftInverse v =
+      f.equivRange.symm ((LinearMap.range f.toLinearMap).orthogonalProjectionOnto v) := by
+  simp only [orthogonalLeftInverse, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
+
+/-- The orthogonal left inverse recovers the source coordinate of an isometric image. -/
+@[simp]
+theorem orthogonalLeftInverse_apply_self (f : E →ₗᵢ[𝕜] F) (x : E) :
+    f.orthogonalLeftInverse (f x) = x := by
+  rw [orthogonalLeftInverse_apply, ← f.equivRange_apply_coe x,
+    Submodule.orthogonalProjectionOnto_mem_subspace_eq_self,
+    LinearIsometryEquiv.symm_apply_apply]
+
+/-- Composing the orthogonal left inverse with the isometry is the identity operator. -/
+@[simp]
+theorem orthogonalLeftInverse_comp_self (f : E →ₗᵢ[𝕜] F) :
+    f.orthogonalLeftInverse ∘L f.toContinuousLinearMap = .id 𝕜 E := by
+  ext x
+  exact f.orthogonalLeftInverse_apply_self x
+
+/-- Applying the isometry after its orthogonal left inverse gives the orthogonal projection
+onto its range. -/
+@[simp]
+theorem apply_orthogonalLeftInverse (f : E →ₗᵢ[𝕜] F) (v : F) :
+    f (f.orthogonalLeftInverse v) =
+      ((LinearMap.range f.toLinearMap).orthogonalProjectionOnto v : F) := by
+  rw [orthogonalLeftInverse_apply, ← f.equivRange_apply_coe,
+    LinearIsometryEquiv.apply_symm_apply]
+
+/-- The orthogonal left inverse vanishes on vectors orthogonal to the range. -/
+theorem orthogonalLeftInverse_apply_of_mem_orthogonal (f : E →ₗᵢ[𝕜] F) {v : F}
+    (hv : v ∈ (LinearMap.range f.toLinearMap)ᗮ) : f.orthogonalLeftInverse v = 0 := by
+  simp only [orthogonalLeftInverse_apply,
+    Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal hv, map_zero]
+
+/-- The orthogonal left inverse of a linear isometry is contractive. -/
+theorem norm_orthogonalLeftInverse_apply_le (f : E →ₗᵢ[𝕜] F) (v : F) :
+    ‖f.orthogonalLeftInverse v‖ ≤ ‖v‖ := by
+  rw [orthogonalLeftInverse_apply, LinearIsometryEquiv.norm_map]
+  exact (LinearMap.range f.toLinearMap).norm_orthogonalProjectionOnto_apply_le v
+
 /-- A linear isometry `f : E →ₗᵢ[𝕜] F` out of a complete space identifies the product of `E` with
 the orthogonal complement of the range of `f` with `F`, by `(u, w) ↦ f u + w`. -/
 def prodOrthogonalRangeEquiv (f : E →ₗᵢ[𝕜] F) :
     (E × (LinearMap.range f.toLinearMap)ᗮ) ≃L[𝕜] F :=
-  -- The range is complete, being isometric to `E`, so it has an orthogonal projection.
-  haveI : CompleteSpace (LinearMap.range f.toLinearMap) :=
-    f.equivRange.symm.toIsometryEquiv.completeSpace
   ((f.equivRange.toContinuousLinearEquiv.prodCongr (.refl 𝕜 _)).trans
     (WithLp.prodContinuousLinearEquiv 2 𝕜 _ _).symm).trans
     (LinearMap.range f.toLinearMap).orthogonalDecomposition.symm.toContinuousLinearEquiv
@@ -242,6 +296,25 @@ theorem eq_extendOrthogonalComplement_iff
   apply LinearMap.eq_of_apply_eq_of_eqOn_orthogonal (x := x)
   · simpa using hfx
   · simpa using hf
+
+/-- If `T` is injective and anticommutes with an involutive linear isometry equivalence `R`,
+then a vector `v` is fixed by `R` whenever `T v` is orthogonal to every fixed vector of `R`. -/
+theorem apply_eq_self_of_forall_inner_eq_zero_of_anticomm {R : E ≃ₗᵢ[𝕜] E}
+    (hR : Function.Involutive R) {T : E → E} (hT : Function.Injective T)
+    (hRT : ∀ w, R (T w) = -T (R w)) {v : E}
+    (horth : ∀ w, R w = w → ⟪w, T v⟫_𝕜 = 0) : R v = v := by
+  let w := T v + R (T v)
+  have hw : R w = w := by simp [w, hR (T v), add_comm]
+  have hleft : ⟪w, T v⟫_𝕜 = 0 := horth w hw
+  have hright : ⟪w, R (T v)⟫_𝕜 = 0 := by
+    simpa only [hw] using (R.inner_map_map w (T v)).trans hleft
+  have hww : ⟪w, w⟫_𝕜 = 0 := by
+    calc
+      _ = ⟪w, T v⟫_𝕜 + ⟪w, R (T v)⟫_𝕜 := inner_add_right _ _ _
+      _ = _ := by rw [hleft, hright, add_zero]
+  have hw0 : T v + R (T v) = 0 := inner_self_eq_zero.mp hww
+  rw [hRT, ← sub_eq_add_neg] at hw0
+  exact hT (sub_eq_zero.mp hw0).symm
 
 end LinearIsometryEquiv
 
@@ -393,6 +466,28 @@ theorem inner_add_smul (e : E) (he : ‖e‖ = 1) (y : (ℝ ∙ e)ᗮ) (t : ℝ)
   rw [← orthogonalLineEquiv_apply e he, ← orthogonalLineEquiv_symm_snd e he,
     ContinuousLinearEquiv.symm_apply_apply]
 
+/-- Isometric orthogonal line coordinates with the factors swapped, the scalar line first:
+`(t, y) ↦ t • e + y`. This is `TauCeti.orthogonalLineIsometry` precomposed with the swap of the
+factors. -/
+def lineOrthogonalIsometry (e : E) (he : ‖e‖ = 1) :
+    WithLp 2 (ℝ × (ℝ ∙ e)ᗮ) ≃ₗᵢ[ℝ] E :=
+  (LinearIsometryEquiv.withLpProdComm 2 ℝ _ _).trans (orthogonalLineIsometry e he)
+
+@[simp]
+theorem lineOrthogonalIsometry_apply (e : E) (he : ‖e‖ = 1) (t : ℝ) (y : (ℝ ∙ e)ᗮ) :
+    lineOrthogonalIsometry e he (WithLp.toLp 2 (t, y)) = t • e + (y : E) := by
+  simp [lineOrthogonalIsometry, add_comm]
+
+/-- The first inverse coordinate of the swapped orthogonal line coordinates is the inner product
+with the unit direction. -/
+@[simp]
+theorem lineOrthogonalIsometry_symm_fst (e : E) (he : ‖e‖ = 1) (x : E) :
+    ((lineOrthogonalIsometry e he).symm x).fst = ⟪e, x⟫ := by
+  conv_rhs => rw [← (lineOrthogonalIsometry e he).apply_symm_apply x]
+  generalize (lineOrthogonalIsometry e he).symm x = z
+  obtain ⟨⟨t, y⟩⟩ := z
+  rw [lineOrthogonalIsometry_apply, add_comm, inner_add_smul e he, WithLp.toLp_fst]
+
 /-- A unit vector in dimension `n + 1` admits orthogonal coordinates with Euclidean
 transverse factor and with height along the given vector as the last coordinate. -/
 theorem exists_orthogonalLineEuclideanIsometry {n : ℕ}
@@ -410,6 +505,15 @@ theorem exists_orthogonalLineEuclideanIsometry {n : ℕ}
   simp only [f, LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.withLpProdCongr_apply,
     WithLp.toLp_fst, WithLp.toLp_snd, LinearIsometryEquiv.coe_refl, id_eq]
   rw [orthogonalLineIsometry_apply e he, inner_add_smul e he]
+
+/-- A linear isometry of the `L²` product `ℝ × E` onto the Euclidean space `ℝᵐ`, for
+`m = dim E + 1`: the coordinates in an orthonormal basis of the product. This identifies the model
+space `ℝ × E` of Lipschitz domains with a Euclidean space. -/
+def prodEuclideanIsometry [FiniteDimensional ℝ E] {m : ℕ} (hm : Module.finrank ℝ E + 1 = m) :
+    WithLp 2 (ℝ × E) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin m) :=
+  ((stdOrthonormalBasis ℝ (WithLp 2 (ℝ × E))).reindex (finCongr (by
+    rw [(WithLp.linearEquiv 2 ℝ (ℝ × E)).finrank_eq, Module.finrank_prod, Module.finrank_self,
+      add_comm, hm]))).repr
 
 end TauCeti
 

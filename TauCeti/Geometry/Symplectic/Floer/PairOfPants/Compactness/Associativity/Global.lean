@@ -91,6 +91,38 @@ variable {E E' M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDi
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Fin 3 → ℝ → M → ℝ} {Hout G G' : ℝ → M → ℝ}
   {L : ℝ} {e : M → F}
 
+omit [I.Boundaryless] in
+/-- For `L > 4`, the pushforwards by a `C¹` map `e` into a normed space of the Hamiltonian vector
+fields of both components of the associativity family, read in the real coordinates of the domain,
+are bounded by one constant over every compact set `D` of pairs `(τ, z)` with `z` off the input
+punctures of the configuration at `τ`, uniformly in the point of the closed manifold `M`. -/
+theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_associativityPerturbation_le_of_isCompact
+    (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H i))) (hHout : Periodic Hout 1)
+    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry Hout)) (hG : Periodic G 1)
+    (hGs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry G)) (hG' : Periodic G' 1)
+    (hG's : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry G')) (hL : 4 < L)
+    {D : Set (ℝ × (ℝ × ℝ))} (hD : IsCompact D)
+    (hDS : ∀ q ∈ D, ∀ i, equivRealProdCLM.symm q.2 ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) q.1 i)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
+    ∃ b, ∀ q ∈ D, ∀ x,
+      ‖mvfderiv I e x (ω.hamiltonianVectorField
+        (fun y ↦ associativityPerturbation H Hout G G' L q.1 (equivRealProdCLM.symm q.2) y 1) x)‖ ≤
+          b ∧
+      ‖mvfderiv I e x (ω.hamiltonianVectorField
+        (fun y ↦ associativityPerturbation H Hout G G' L q.1 (equivRealProdCLM.symm q.2) y
+          Complex.I) x)‖ ≤ b := by
+  have hb (v : ℂ) := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD he
+    (f := fun (q : ℝ × (ℝ × ℝ)) y ↦
+      associativityPerturbation H Hout G G' L q.1 (equivRealProdCLM.symm q.2) y v)
+    fun q hq x ↦ contMDiffAt_uncurry_associativityPerturbation_apply (n := 1) hH hHs hHout hHouts
+      hG hGs hG' hG's hL v (hDS q hq) x
+  obtain ⟨b₁, hb₁⟩ := hb 1
+  obtain ⟨b₂, hb₂⟩ := hb Complex.I
+  exact ⟨max b₁ b₂, fun q hq x ↦ ⟨(hb₁ q hq x).trans (le_max_left _ _),
+    (hb₂ q hq x).trans (le_max_right _ _)⟩⟩
+
 /-- **Solutions along the associativity family in a closed manifold converge off finitely many
 bubbling points on the whole domain.** Let `ω` be a nondegenerate two-form on a closed manifold
 `M`, let `H i`, `Hout`, `G` and `G'` be period-one `C³` Hamiltonians with `|H i| ≤ B i`,
@@ -104,10 +136,12 @@ read through its end lift `z ↦ c τ i + a τ i φ₀(z)`, and `J_∞(t, x)` on
 and over every compact set of such pairs `(τ, z)` let the structures be uniformly tame with respect
 to `e`. There is a threshold `δ > 0` with the following property. Let `uₖ` be `C³` maps from the
 plane minus the punctures of the configuration at `τₖ ∈ C` into `M` solving the Floer equation for
-`K_{τₖ}` and `J_{τₖ}` there, with integrable energy and area densities, whose loops along the input
-ends converge pointwise to loops `xₖ i` and along the output end to a loop `xoutₖ`, and whose
+`K_{τₖ}` and `J_{τₖ}` there, with integrable area density, whose loops along the input ends
+converge pointwise to loops `xₖ i` and along the output end to a loop `xoutₖ`, and whose
 topological energy `∫ uₖ^*ω + ∑ i, ∫₀¹ H_i(t, xₖ i t) dt - ∫₀¹ Hout(t, xoutₖ t) dt` is at most
-`A`. Then there are a subsequence `φ`, a limit `τ₀ ∈ C` of the parameters `τ_{φ n}`, a finite set
+`A`. Finite energy is not assumed: the energy densities are nonnegative, hence integrable
+(`SmoothTwoForm.IsNondegenerate.integrableOn_floerEnergyDensity_associativityPerturbation`).
+Then there are a subsequence `φ`, a limit `τ₀ ∈ C` of the parameters `τ_{φ n}`, a finite set
 `Z` off the punctures of `τ₀` with `#Z * δ ≤ A + (∑ i, B i + Bout + 2 (BG + BG'))` and a map `v`,
 continuous off `Z` and the punctures of `τ₀`, such that along `φ` every disc about a point of `Z`
 eventually carries energy at least `δ`, the energy densities are eventually bounded near every
@@ -159,12 +193,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_associativityPert
             zero.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x k i t))) →
       (∀ k (t : ℝ), Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xout k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-          (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x
-            Complex.I) (u k))
-        {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-          associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i}) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ))
@@ -228,16 +256,11 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_associativityPert
       (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (hK Complex.I) α).mono
         (prod_mono inter_subset_right subset_rfl))
       hJt hJc
-      (fun Q hQ hQS ↦ by
-        -- The Hamiltonian vector fields of both components are bounded over compact parts of `S`.
-        have hb (v : ℂ) := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hQ
-          he (f := fun (q : ℝ × (ℝ × ℝ)) y ↦
-            associativityPerturbation H Hout G G' L q.1 (equivRealProdCLM.symm q.2) y v)
-          fun q hq x ↦ (hK v q (hQS q hq).2 x).of_le (by norm_num)
-        obtain ⟨b₁, hb₁⟩ := hb 1
-        obtain ⟨b₂, hb₂⟩ := hb Complex.I
-        exact ⟨max b₁ b₂, fun q hq x ↦ ⟨(hb₁ q hq x).trans (le_max_left _ _),
-          (hb₂ q hq x).trans (le_max_right _ _)⟩⟩)
+      (fun Q hQ hQS ↦
+        exists_forall_norm_mvfderiv_hamiltonianVectorField_associativityPerturbation_le_of_isCompact
+          hω hH (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
+          (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) hL hQ (fun q hq ↦ (hQS q hq).2)
+          he)
       (T₀ := max T₀ 2) (H := H) (Hout := Hout)
       (fun τ _ i z x v hz ↦ by
         rw [associativityPerturbation_cylindricalEndLift_of_pos (by linarith) τ (hH i)
@@ -249,7 +272,13 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_associativityPert
             (by linarith [le_max_right T₀ 2]), one_mul])
       hH hHs hHout hHouts (fun τ hτ i s t x hs ↦ hJe τ hτ i s t x ((le_max_left _ _).trans hs))
       (fun τ hτ s t x hs ↦ hJe' τ hτ s t x ((le_max_left _ _).trans hs)) he he_inj
-  refine ⟨δ, hδ, fun τ u x xout A hτC hu hfl hx hxout hE hA hAtop ↦ ?_⟩
+  refine ⟨δ, hδ, fun τ u x xout A hτC hu hfl hx hxout hA hAtop ↦ ?_⟩
+  -- The energy density of each solution is nonnegative, so it is integrable.
+  have hE (k : ℕ) :=
+    hω.integrableOn_floerEnergyDensity_associativityPerturbation_of_isComplexLinearMap hH
+      (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
+      (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) hL (τ k) hB hBout hBG hBG'
+      ((hu k).of_le (by norm_num)) (hA k) (fun y hy ↦ hJt _ (hτC k) y hy _) (hfl k)
   -- The energy is at most the topological energy plus the curvature bound of the family.
   exact hconv (p := τ) (E := A + (∑ i, B i + Bout + 2 * (BG + BG'))) hτC hu hfl hE fun k ↦ by
     have hbd := (abs_le.1 (hω.abs_integral_floerEnergyDensity_associativityPerturbation_sub_le hH

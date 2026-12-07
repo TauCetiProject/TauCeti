@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.MappingDegree
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.RiemannSphere
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Prod
 public import TauCeti.Geometry.Symplectic.Manifold.Prod.Area
-import TauCeti.Algebra.Order.Ring.IntMul
+import TauCeti.Algebra.Order.Ring.Int.Mul
 
 /-!
 # Pseudoholomorphic spheres in `S² × S²` for the product structure
@@ -55,7 +55,11 @@ constant. Hence:
 The maps `z ↦ (g • z, w)` and `z ↦ (w, g • z)` are themselves smooth and pseudoholomorphic
 (`TauCeti.contMDiff_smul_prodMk_const`, `TauCeti.isPseudoholomorphic_smul_prodMk_const`,
 `TauCeti.contMDiff_const_prodMk_smul`, `TauCeti.isPseudoholomorphic_const_prodMk_smul`, stated for
-any target `M` in place of the other factor).
+any target `M` in place of the other factor), in particular the leaf maps `z ↦ (z, w)` and
+`z ↦ (w, z)` (`TauCeti.isPseudoholomorphic_prodMk_const`,
+`TauCeti.isPseudoholomorphic_const_prodMk`), and a Möbius reparametrization `u ∘ (g • ·)` of a
+pseudoholomorphic sphere `u` into any almost complex manifold is again pseudoholomorphic
+(`TauCeti.IsPseudoholomorphic.comp_smul`).
 
 **Leaves.** Since a Möbius transformation is surjective (`MulAction.surjective`), the image of
 `z ↦ (g • z, w)` is the horizontal leaf `S² × {w}` and that of `z ↦ (w, g • z)` the vertical leaf
@@ -339,6 +343,16 @@ theorem isPseudoholomorphic_smul_prodMk_const [FiniteDimensional ℝ F] [IsManif
       ((contMDiff_const_smul (I := 𝓘(ℂ)) (n := ∞) g).mdifferentiable (by simp)),
       isPseudoholomorphic_const _ _ t⟩
 
+/-- The horizontal leaf maps `z ↦ (z, t)` from the Riemann sphere to `S² × M` are pseudoholomorphic
+for the product of the complex structure of the sphere and any almost complex structure `L` on `M`:
+the case `g = 1` of `TauCeti.isPseudoholomorphic_smul_prodMk_const`. -/
+theorem isPseudoholomorphic_prodMk_const [FiniteDimensional ℝ F] [IsManifold I' ∞ M]
+    (L : SmoothAlmostComplexStructure I' M) (t : M) :
+    IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))
+      ((SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod L)
+      (fun z : OnePoint ℂ ↦ (z, t)) := by
+  simpa only [one_smul] using isPseudoholomorphic_smul_prodMk_const L 1 t
+
 /-- The maps `z ↦ (w, g • z)` from the Riemann sphere to `M × S²` are smooth. -/
 theorem contMDiff_const_prodMk_smul (w : M) (g : GL (Fin 2) ℂ) :
     ContMDiff 𝓘(ℝ, ℂ) (I'.prod 𝓘(ℝ, ℂ)) ∞ (fun z : OnePoint ℂ ↦ (w, g • z)) :=
@@ -355,6 +369,29 @@ theorem isPseudoholomorphic_const_prodMk_smul [FiniteDimensional ℝ F] [IsManif
     ⟨isPseudoholomorphic_const _ _ w,
       isPseudoholomorphic_ofComplexManifold_iff.2
         ((contMDiff_const_smul (I := 𝓘(ℂ)) (n := ∞) g).mdifferentiable (by simp))⟩
+
+/-- The vertical leaf maps `z ↦ (w, z)` from the Riemann sphere to `M × S²` are pseudoholomorphic
+for the product of any almost complex structure `L` on `M` and the complex structure of the sphere:
+the case `g = 1` of `TauCeti.isPseudoholomorphic_const_prodMk_smul`. -/
+theorem isPseudoholomorphic_const_prodMk [FiniteDimensional ℝ F] [IsManifold I' ∞ M]
+    (L : SmoothAlmostComplexStructure I' M) (w : M) :
+    IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))
+      (L.prod (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)))
+      (fun z : OnePoint ℂ ↦ (w, z)) := by
+  simpa only [one_smul] using isPseudoholomorphic_const_prodMk_smul L w 1
+
+open scoped MatrixGroups in
+/-- **Möbius reparametrization preserves pseudoholomorphicity.** If a sphere
+`u : OnePoint ℂ → M` is pseudoholomorphic for an almost complex structure `L` on `M`, then so is
+its reparametrization `u ∘ (g • ·)` by a Möbius transformation `g ∈ PSL(2, ℂ)`. -/
+theorem IsPseudoholomorphic.comp_smul [IsManifold I' ∞ M]
+    {L : SmoothAlmostComplexStructure I' M} {u : OnePoint ℂ → M}
+    (hu : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) L u)
+    (g : PSL(2, ℂ)) :
+    IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) L
+      (u ∘ (g • ·)) :=
+  hu.comp (isPseudoholomorphic_ofComplexManifold_iff.2
+    ((contMDiff_const_smul (I := 𝓘(ℂ)) (n := ω) g).mdifferentiable (by simp)))
 
 end Smooth
 

@@ -1,0 +1,101 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Order.BigOperators.Group.List
+public import Mathlib.Algebra.Order.Group.Nat
+
+/-!
+# Labelled plane trees
+
+`TauCeti.PlaneTree` is the type of finite rooted trees with labelled nodes and ordered children.
+Its `label` and `children` determine the tree. The recursor `TauCeti.PlaneTree.rec'` supports
+definitions and proofs from results on the children, and `TauCeti.PlaneTree.size` counts nodes.
+
+These trees are the objects of the plane-tree form of Kruskal’s theorem, where a well-quasi-order
+on labels induces a well-quasi-order on trees under homeomorphic embedding. The recursor and
+the strict decrease of size from parent to child provide two ways to reason inductively.
+-/
+
+public section
+
+namespace TauCeti
+
+/-- A finite rooted plane tree labelled by `α`. The children of a `node` are ordered by their
+positions in its list; a leaf has an empty list of children. -/
+inductive PlaneTree (α : Type*) where
+  | node (label : α) (children : List (PlaneTree α))
+
+namespace PlaneTree
+
+variable {α : Type*}
+
+/-- The label of the root of a plane tree. -/
+def label : PlaneTree α → α
+  | node a _ => a
+
+/-- The ordered list of subtrees rooted at the children of the root. -/
+def children : PlaneTree α → List (PlaneTree α)
+  | node _ ts => ts
+
+/-- The root label of a tree built with `node` is its given label. -/
+@[simp] theorem label_node (a : α) (ts : List (PlaneTree α)) : (node a ts).label = a := by
+  rw [label]
+
+/-- The children of a tree built with `node` are its given child list. -/
+@[simp] theorem children_node (a : α) (ts : List (PlaneTree α)) : (node a ts).children = ts := by
+  rw [children]
+
+/-- A plane tree is reconstructed from its root label and its ordered child list. -/
+@[simp] theorem node_label_children (t : PlaneTree α) : node t.label t.children = t := by
+  cases t
+  rfl
+
+/-- Two plane trees agree if their root labels and ordered child lists agree. -/
+@[ext] theorem ext {s t : PlaneTree α} (hl : s.label = t.label)
+    (hc : s.children = t.children) : s = t := by
+  rw [← node_label_children s, ← node_label_children t, hl, hc]
+
+/-- The number of nodes of a `PlaneTree`, counting its root. -/
+def size : PlaneTree α → ℕ
+  | node _ ts => 1 + (ts.map fun t ↦ size t).sum
+
+/-- The size of a `node` is one plus the sum of the sizes of its children. -/
+@[simp] theorem size_node (a : α) (ts : List (PlaneTree α)) :
+    (node a ts).size = 1 + (ts.map size).sum := by
+  rw [size]
+
+/-- The size of a plane tree is positive since it counts at least the root. -/
+theorem size_pos (t : PlaneTree α) : 0 < t.size := by
+  cases t with
+  | node a ts =>
+    rw [size_node, Nat.add_comm]
+    exact Nat.zero_lt_succ _
+
+/-- Each child has strictly fewer nodes than its parent. -/
+theorem size_lt_size_of_mem {a : α} {ts : List (PlaneTree α)} {t : PlaneTree α}
+    (h : t ∈ ts) : t.size < (node a ts).size := by
+  have hle : t.size ≤ (ts.map size).sum :=
+    List.le_sum_of_mem (List.mem_map_of_mem h)
+  simpa only [size_node, Nat.add_comm 1] using Nat.lt_succ_of_le hle
+
+/-- To construct `motive` at a node, use its label, its ordered child list, and a result
+of type `motive t` for each child `t`. The motive may be a type or a proposition. -/
+@[elab_as_elim, induction_eliminator]
+protected def rec' {motive : PlaneTree α → Sort*}
+    (step : ∀ a ts, (∀ t ∈ ts, motive t) → motive (.node a ts)) : ∀ t, motive t
+  | .node a ts => step a ts fun t _ ↦ PlaneTree.rec' step t
+termination_by t => t.size
+decreasing_by exact size_lt_size_of_mem (by assumption)
+
+/-- On a `node`, `PlaneTree.rec'` applies the step to the recursive results on its children. -/
+@[simp] theorem rec'_node {motive : PlaneTree α → Sort*}
+    (step : ∀ a ts, (∀ t ∈ ts, motive t) → motive (.node a ts)) (a : α) (ts : List (PlaneTree α)) :
+    PlaneTree.rec' step (.node a ts) = step a ts (fun t _ ↦ PlaneTree.rec' step t) := by
+  rw [PlaneTree.rec']
+
+end PlaneTree
+end TauCeti

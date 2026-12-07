@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.UpperTrian
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.NoncommRing
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.End.OrderTwoThree
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Antitranspose
 import TauCeti.NumberTheory.Modular.Relations
@@ -367,11 +368,11 @@ private theorem mapDomain_orbitRel_mk_coeff_eq_neg_one_of_period_defect
     (Commute.one_left _).sub_left (commute_ofMulAction_one_add_add_sq T _)
   have hma : (1 + ρR (.op ↑S)) m = a := sub_eq_zero.1 <|
     (LinearMap.map_eq_zero_iff _ (one_sub_ofMulAction_T_injective hn.ne')).1 <| by
-      rw [map_sub, ← mul_apply_eq_comp, hcσ'.eq, mul_apply_eq_comp, hm, hXa, sub_self]
+      rw [map_sub, hcσ'.apply_apply, hm, hXa, sub_self]
   have hmb : (1 + ρR (.op ((T : PSL(2, ℤ)) * S)) + ρR (.op ((T : PSL(2, ℤ)) * S)) ^ 2 :
       Module.End k k[ℳ n]) m = b := sub_eq_zero.1 <|
     (LinearMap.map_eq_zero_iff _ (one_sub_ofMulAction_T_injective hn.ne')).1 <| by
-      rw [map_sub, ← mul_apply_eq_comp, hcυ'.eq, mul_apply_eq_comp, hm, hXb, sub_self]
+      rw [map_sub, hcυ'.apply_apply, hm, hXb, sub_self]
   have e₁ := congr($(mapDomain_coeff_one_add_op_S (k := k) m) ⟦S • x⟧)
   have e₂ := congr($(mapDomain_coeff_one_add_op_U_add_op_U_sq (k := k) m) ⟦S • x⟧)
   rw [hma, hca, Finsupp.smul_apply, two_smul] at e₁
@@ -410,8 +411,8 @@ private theorem exists_one_sub_T_apply_eq_of_mapDomain_orbitRel_mk_coeff_eq_neg_
   have hσ'mul : σ' * (1 + σ') = 1 + σ' := by linear_combination (norm := noncomm_ring) hσ'
   have hσ'a : σ' a = a := sub_eq_zero.1 <|
     (LinearMap.map_eq_zero_iff _ (one_sub_ofMulAction_T_injective hn.ne')).1 <| by
-    rw [map_sub, ← mul_apply_eq_comp, (hτ σ' (commute_ofMulAction _ _)).eq,
-      mul_apply_eq_comp, ← hXa, ← mul_apply_eq_comp, hσ'mul, sub_self]
+    rw [map_sub, (hτ σ' (commute_ofMulAction _ _)).apply_apply,
+      ← hXa, ← mul_apply_eq_comp, hσ'mul, sub_self]
   -- `-a / 2 + b / 3` has vanishing coset sums, so it lies in `ℛₙ (S - 1) + ℛₙ (U - 1)`
   have hw : (⅟2 : k) • (-a) - (⅟3 : k) • (-b) ∈ Coinvariants.ker ρR := by
     rw [coinvariantsKer_ofMulAction_eq_ker, LinearMap.mem_ker, map_sub, map_smul, map_smul,

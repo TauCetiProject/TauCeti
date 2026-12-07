@@ -42,6 +42,7 @@ as in Krebs's proof of Cobham's theorem.
 * `Nat.eq_and_eq_of_add_mul_eq`: the digit `j < b` and the quotient `y` are determined by
   `j + b * y`.
 * `Nat.sum_digits_add_mul`: the digit sum of `j + b * y` is `j` plus the digit sum of `y`.
+* `Nat.sum_digits_of_lt`: a digit `j < b` is its own digit sum.
 * `Nat.prod_map_digits_add_mul`: `∏ g(dᵢ)` over the digits of `j + b * y` is `g j` times the
   product over the digits of `y`, whenever `g 0 = 1`.
 * `Nat.Prime.not_dvd_prod_factorial_digits`: `p` does not divide the product of the factorials of
@@ -115,6 +116,10 @@ theorem sum_digits_add_mul {b j : ℕ} (hj : j < b) (y : ℕ) :
     simp
   rw [digits_add _ (by omega) j y hj (Or.inl hj0)]
   simp
+
+/-- A digit `j < b` is its own base-`b` digit sum: the case `y = 0` of `Nat.sum_digits_add_mul`. -/
+theorem sum_digits_of_lt {b j : ℕ} (hj : j < b) : (digits b j).sum = j := by
+  simpa using sum_digits_add_mul hj 0
 
 /-- The product of `g` over the digits of `j + b * y`, for a digit `j < b` and `g 0 = 1`, is
 `g j` times the product of `g` over the digits of `y`. -/

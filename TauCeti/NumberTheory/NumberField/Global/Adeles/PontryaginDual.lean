@@ -14,7 +14,7 @@ import TauCeti.Algebra.Group.AddChar.Prod
 import TauCeti.Analysis.Fourier.Archimedean.PontryaginDual
 import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.NumberTheory.NumberField.Countable
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Infinite
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Infinite.Basic
 import TauCeti.Topology.Algebra.RestrictedProduct.PontryaginDual
 
 /-!
@@ -55,6 +55,9 @@ nontrivial continuous character trivial on `K` in place of `ψ`, since such a ch
   adeles, the finite adeles and the adeles.
 * `TauCeti.GlobalNumberFields.exists_ne_zero_eq_adeleAddChar_mulShift_algebraMap`: a nontrivial
   continuous character of `𝔸` trivial on `K` is `ψ (a ·)` for some `a ∈ Kˣ`.
+* `TauCeti.GlobalNumberFields.isPrimitive_of_forall_algebraMap_eq_one`,
+  `TauCeti.GlobalNumberFields.exists_eq_mulShift_of_forall_algebraMap_eq_one`: such a character
+  `ψ'` is primitive, and every continuous character of `𝔸` is `ψ' (a ·)`.
 * `TauCeti.GlobalNumberFields.adeleRing_selfDual`: the self-duality of `𝔸` and `K^⊥ = K` for every
   nontrivial continuous character of `𝔸` trivial on `K`.
 
@@ -316,6 +319,26 @@ theorem forall_algebraMap_mul_eq_one_iff_of_forall_algebraMap_eq_one {ψ : AddCh
   rw [forall_adeleAddChar_algebraMap_mul_eq_one_iff, ← Algebra.smul_def]
   simpa using ((Algebra.linearMap K 𝔸[K]).range).smul_mem_iff (x := y) ha
 
+/-- **A nontrivial continuous character of `𝔸` trivial on `K` is primitive**: `ψ' (a ·)` is
+nontrivial for every nonzero adele `a`. -/
+theorem isPrimitive_of_forall_algebraMap_eq_one {ψ : AddChar 𝔸[K] Circle} (hψ : Continuous ψ)
+    (h1 : ψ ≠ 1) (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) : ψ.IsPrimitive := by
+  obtain ⟨a, ha, rfl⟩ := exists_ne_zero_eq_adeleAddChar_mulShift_algebraMap hψ h1 hK
+  intro c hc
+  rw [mulShift_mulShift]
+  refine isPrimitive_adeleAddChar fun h ↦ hc ?_
+  exact (((isUnit_iff_ne_zero.2 ha).map (algebraMap K 𝔸[K])).mul_right_eq_zero).1 h
+
+/-- **Every continuous character of `𝔸` is `ψ' (a ·)`** for a nontrivial continuous character `ψ'`
+trivial on `K` in place of the standard character. -/
+theorem exists_eq_mulShift_of_forall_algebraMap_eq_one {ψ : AddChar 𝔸[K] Circle}
+    (hψ : Continuous ψ) (h1 : ψ ≠ 1) (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
+    {χ : AddChar 𝔸[K] Circle} (hχ : Continuous χ) : ∃ a, χ = ψ.mulShift a := by
+  obtain ⟨a, ha, rfl⟩ := exists_ne_zero_eq_adeleAddChar_mulShift_algebraMap hψ h1 hK
+  obtain ⟨b, rfl⟩ := exists_eq_adeleAddChar_mulShift hχ
+  refine ⟨algebraMap K 𝔸[K] a⁻¹ * b, ?_⟩
+  rw [mulShift_mulShift, ← mul_assoc, ← map_mul, mul_inv_cancel₀ ha, map_one, one_mul]
+
 variable (K) in
 /-- **Self-duality of the adeles**: `𝔸_K` has a nontrivial continuous character trivial on `K`,
 namely the standard character `ψ`, and for every such character `ψ'` the map `y ↦ ψ' (· y)` is a
@@ -331,8 +354,7 @@ theorem adeleRing_selfDual :
           y ∈ Set.range (algebraMap K (AdeleRing (𝓞 K) K)) := by
   refine ⟨⟨(adeleAddChar K).toPontryaginDual continuous_adeleAddChar, fun h ↦ ?_,
     fun ξ ↦ by simp⟩, fun ψ h1 hK ↦ ?_⟩
-  · have : Nontrivial 𝔸[K] := inferInstanceAs (Nontrivial (InfiniteAdeleRing K × _))
-    exact (isPrimitive_adeleAddChar (K := K)).ne_one ((toPontryaginDual_eq_one_iff _).1 h)
+  · exact (isPrimitive_adeleAddChar (K := K)).ne_one ((toPontryaginDual_eq_one_iff _).1 h)
   have h1' : ψ.toAddChar ≠ 1 := by rwa [Ne, PontryaginDual.toAddChar_eq_one_iff]
   have hK' (ξ : K) : ψ.toAddChar (algebraMap K 𝔸[K] ξ) = 1 := by
     rw [PontryaginDual.toAddChar_apply, hK]
@@ -341,7 +363,7 @@ theorem adeleRing_selfDual :
   refine ⟨((Homeomorph.smulOfNeZero a ha).trans (Homeomorph.ofAdd)).trans
     (adeleContinuousMulEquiv K).toHomeomorph, fun x y ↦ ?_, fun y ↦ ?_⟩
   · simp only [Homeomorph.trans_apply, Homeomorph.smulOfNeZero_apply, Homeomorph.ofAdd_apply,
-      ContinuousMulEquiv.toHomeomorph_eq_coe, Homeomorph.coe_ofClass]
+      ContinuousMulEquiv.toHomeomorph_eq_ofClass, Homeomorph.coe_ofClass]
     rw [adeleContinuousMulEquiv_apply_apply, ← PontryaginDual.toAddChar_apply, hψa,
       mulShift_apply, Algebra.smul_def, mul_left_comm]
   · simpa only [PontryaginDual.toAddChar_apply] using

@@ -12,8 +12,8 @@ public import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 # Strong measurability and finite-support approximation
 
 A continuous function from a space with the Borel `σ`-algebra to a pseudo-metrizable space is
-strongly measurable as soon as its range lies in a compact set, since the range is then separable.
-No countability assumption on the domain is needed.
+strongly measurable as soon as its range lies in a compact set, or its domain is σ-compact, since
+the range is then separable. No countability assumption on the domain is needed.
 
 Strong measurability also descends along a surjective local homeomorphism out of a Lindelöf
 space: a function on its codomain is strongly measurable exactly when its composite with the local
@@ -28,6 +28,8 @@ convergence of the constant zero sequence to the first implies convergence to th
 
 * `Continuous.stronglyMeasurable_of_range_subset_isCompact`: a continuous function whose range
   lies in a compact set is strongly measurable.
+* `Continuous.stronglyMeasurable_of_sigmaCompactSpace`: a continuous function out of a σ-compact
+  space is strongly measurable.
 * `IsLocalHomeomorph.stronglyMeasurable_comp_iff`: `g ∘ f` is strongly measurable exactly when
   `g` is, for a surjective local homeomorphism `f` out of a Lindelöf space.
 * `MeasureTheory.StronglyMeasurable.indicator_prod`: extending an `mΩ`-strongly measurable
@@ -52,6 +54,18 @@ theorem Continuous.stronglyMeasurable_of_range_subset_isCompact {X Z : Type*}
   borelize Z
   refine stronglyMeasurable_iff_measurable_separable.2 ⟨hu.measurable, ?_⟩
   exact (hs.isSeparable).mono (Set.range_subset_iff.2 hus)
+
+/-- A continuous function out of a σ-compact space is strongly measurable, without any
+countability assumption on the domain: its range is σ-compact, hence separable. -/
+theorem Continuous.stronglyMeasurable_of_sigmaCompactSpace {X Z : Type*}
+    [MeasurableSpace X] [TopologicalSpace X] [OpensMeasurableSpace X] [SigmaCompactSpace X]
+    [TopologicalSpace Z] [PseudoMetrizableSpace Z] {u : X → Z} (hu : Continuous u) :
+    StronglyMeasurable u := by
+  borelize Z
+  refine stronglyMeasurable_iff_measurable_separable.2 ⟨hu.measurable, ?_⟩
+  obtain ⟨K, hK, hcover⟩ := isSigmaCompact_range hu
+  rw [← hcover]
+  exact .iUnion fun k ↦ (hK k).isSeparable
 
 /-- For a surjective local homeomorphism `f` out of a Lindelöf space, a map `g` out of the
 codomain of `f` is strongly measurable exactly when `g ∘ f` is. -/

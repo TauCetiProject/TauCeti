@@ -36,6 +36,8 @@ on `AddCircle (2π)` under `AddCircle.homeomorphCircle'`, of total mass `2π`.
 * `TauCeti.circleArcLength_univ`: the arclength measure has total mass `2π`, so it is finite.
 * `TauCeti.circleAverage_sub_zpow`: the circle average of `(z - c) ^ n` is `1` for `n = 0` and
   `0` otherwise, the orthogonality relation of the characters of the circle.
+* `MeasureTheory.Measure.integrable_coe_pow`: the moments `z ↦ zⁿ` are integrable for every
+  finite measure on `Circle`.
 -/
 
 public section
@@ -166,3 +168,12 @@ integer power `(z - c) ^ n` over a circle centred at `c` is `1` for `n = 0` and 
   simp [zpow_sub_one₀ hz, mul_comm]
 
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+/-- The moment `z ↦ zⁿ` of a finite measure on the circle is integrable. -/
+theorem integrable_coe_pow (σ : Measure Circle) [IsFiniteMeasure σ] (n : ℕ) :
+    Integrable (fun z : Circle ↦ (z : ℂ) ^ n) σ :=
+  (integrable_const (1 : ℝ)).mono (by fun_prop) (ae_of_all _ fun z ↦ by simp)
+
+end MeasureTheory.Measure

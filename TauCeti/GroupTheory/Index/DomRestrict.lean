@@ -10,6 +10,8 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import TauCeti.Data.ZMod.Two
 import Mathlib.GroupTheory.OrderOfElement
+import Mathlib.GroupTheory.Perm.Cycle.Type
+import TauCeti.Algebra.Module.ZMod.Dual
 import TauCeti.LinearAlgebra.FreeModule.Int
 
 /-!
@@ -35,20 +37,36 @@ These statements then describe the pullback of sign lines along such covers: cov
 pull them back bijectively, and the double cover defined by a sign line `ι` trivializes exactly
 `0` and `ι`. When `G` has rank two, the other two sign lines `χ` and `χ + ι` are exactly those
 not trivialized, and they have the same pullback
-(`TauCeti.setOf_domRestrict_ker_ne_zero_eq_of_finrank_eq_two`).
+(`TauCeti.setOf_domRestrict_ker_ne_zero_eq_of_finrank_eq_two`). More generally, the sign lines
+that an arbitrary subgroup `H` of a lattice of rank two trivializes are only `0`, or `0` and one
+nonzero `ι`, or all four (`TauCeti.domRestrictHom_injective_or_exists_or_forall_eq_zero`).
 
 A homomorphism `φ : ker ι → ℤ/2` on the double cover is pulled back from `G` exactly when it
 vanishes at `g₀ + g₀` for some, equivalently every, `g₀` with `ι g₀ = 1`
 (`AddMonoidHom.exists_domRestrict_ker_eq_iff_zmod_two`). The sign lines of the double cover not
 pulled back from `C` are those with `φ (g₀ + g₀) = 1`.
 
+For a homomorphism `f : G' →+ G` with image of finite index and a finite target `B`, only finitely
+many homomorphisms `G →+ B` have a given pullback along `f`
+(`AddMonoidHom.finite_setOf_comp_eq`): for a finite cover of `C`, finitely many sign lines of `C`
+pull back to a given sign line of the cover. A subgroup whose finite index is divisible by a prime
+`p` lies in the kernel of a nonzero homomorphism to `ℤ/p`
+(`AddMonoidHom.exists_ne_zero_le_ker_zmod_of_dvd_index`); for `p = 2`, a cover of even degree
+factors through a double cover.
+
 ## Main results
 
+* `MonoidHom.domRestrict_eq_comp_subtype`, `MonoidHom.domRestrict_comp_codRestrict`: restriction
+  to a subgroup is composition with its inclusion, and undoes a corestriction.
 * `MonoidHom.domRestrictHom_bijective_of_bijective_pow`,
   `AddMonoidHom.domRestrictHom_bijective_of_bijective_nsmul`: restriction to `H` is bijective
   when raising to the power `[G : H]` is bijective on the target.
 * `AddMonoidHom.domRestrictHom_zmod_bijective_of_coprime`: restriction of homomorphisms to `ℤ/n`
   is bijective when `[G : H]` is prime to `n`.
+* `AddMonoidHom.finite_setOf_comp_eq`: finitely many homomorphisms to a finite group have a given
+  pullback along a homomorphism with image of finite index.
+* `AddMonoidHom.exists_ne_zero_le_ker_zmod_of_dvd_index`: a subgroup of finite index divisible by
+  a prime `p` lies in the kernel of a nonzero homomorphism to `ℤ/p`.
 * `AddMonoidHom.domRestrict_ker_add_self`: adding `ι` does not change restrictions to `ker ι`.
 * `AddMonoidHom.index_ker_zmod`: a nonzero homomorphism to `ℤ/p` has kernel of index `p`.
 * `AddMonoidHom.domRestrict_eq_zero_iff_of_index_eq`: for `H` of index `p`, a homomorphism to
@@ -60,11 +78,29 @@ pulled back from `C` are those with `φ (g₀ + g₀) = 1`.
   restriction exactly when it vanishes at `g₀ + g₀`, for `ι g₀ = 1`.
 * `TauCeti.setOf_domRestrict_ker_ne_zero_eq_of_finrank_eq_two`: on a lattice of rank two, the
   homomorphisms to `ℤ/2` not vanishing on the kernel of a nonzero `ι` are `χ` and `χ + ι`.
+* `TauCeti.domRestrictHom_injective_or_exists_or_forall_eq_zero`: on a lattice of rank two, the
+  homomorphisms to `ℤ/2` vanishing on a subgroup are `0` alone, `0` and one nonzero `ι`, or all
+  of them.
 -/
 
 public section
 
 namespace MonoidHom
+
+/-- Restricting a homomorphism to a subgroup `H` is composing it with the inclusion of `H`. -/
+@[to_additive /-- Restricting a homomorphism to an additive subgroup `H` is composing it with the
+inclusion of `H`. -/]
+theorem domRestrict_eq_comp_subtype {G N : Type*} [Group G] [MulOneClass N] (f : G →* N)
+    (H : Subgroup G) : f.domRestrict H = f.comp H.subtype :=
+  rfl
+
+/-- Restricting `g` to `s` after corestricting `f` to `s` gives back the composite `g ∘ f`. -/
+@[to_additive (attr := simp) /-- Restricting `g` to `s` after corestricting `f` to `s` gives back
+the composite `g ∘ f`. -/]
+theorem domRestrict_comp_codRestrict {M N P S : Type*} [MulOneClass M] [MulOneClass N]
+    [MulOneClass P] [SetLike S N] [SubmonoidClass S N] (g : N →* P) (f : M →* N) (s : S)
+    (h : ∀ x, f x ∈ s) : (g.domRestrict s).comp (f.codRestrict s h) = g.comp f :=
+  rfl
 
 variable {G A : Type*} [CommGroup G] [CommGroup A]
 
@@ -141,9 +177,59 @@ theorem exists_domRestrict_ker_eq_iff_zmod_two {ι : G →+ ZMod 2} {g₀ : G} (
   · ext ⟨g, hg⟩
     simp [mem_ker.1 hg]
 
+/-- **A character to `ℤ/p` for a subgroup of index divisible by `p`.** For a prime `p` dividing the
+finite index of `H`, the subgroup `H` lies in the kernel of a nonzero homomorphism
+`ι : G →+ ℤ/p`. For `p = 2`, a cover of even degree factors through a double cover. -/
+theorem exists_ne_zero_le_ker_zmod_of_dvd_index {p : ℕ} [Fact p.Prime] {H : AddSubgroup G}
+    [H.FiniteIndex] (h : p ∣ H.index) : ∃ ι : G →+ ZMod p, ι ≠ 0 ∧ H ≤ ι.ker := by
+  have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
+  -- By Cauchy's theorem `G ⧸ H` has an element `q` of order `p`.
+  obtain ⟨q, hq⟩ := exists_prime_addOrderOf_dvd_card' (G := G ⧸ H) p
+    (by rwa [← AddSubgroup.index_eq_card])
+  -- Multiplication by `p` kills `q ≠ 0`, so it is not injective on the finite group `G ⧸ H`,
+  -- hence not onto.
+  obtain ⟨y, hy⟩ : ∃ y : G ⧸ H, y ∉ (nsmulAddMonoidHom p : G ⧸ H →+ G ⧸ H).range := by
+    by_contra! hall
+    have hinj := Finite.injective_iff_surjective.2 fun y ↦ AddMonoidHom.mem_range.1 (hall y)
+    have hq0 : q = 0 := hinj (by
+      simp only [nsmulAddMonoidHom_apply, smul_zero]
+      rw [← hq, addOrderOf_nsmul_eq_zero])
+    rw [hq0, addOrderOf_zero] at hq
+    exact (Fact.out : p.Prime).one_lt.ne hq
+  set N := (nsmulAddMonoidHom p : G ⧸ H →+ G ⧸ H).range
+  -- The quotient by the `p`-th multiples is killed by `p`, and the class of `y` in it is nonzero;
+  -- `ι` comes from a homomorphism to `ℤ/p` on it not vanishing there.
+  have hy' : (y : (G ⧸ H) ⧸ N) ≠ 0 := by rwa [Ne, QuotientAddGroup.eq_zero_iff]
+  obtain ⟨ψ, hψ⟩ := TauCeti.exists_addMonoidHom_zmod_apply_ne_zero (n := p) (fun x ↦ by
+    induction x using QuotientAddGroup.induction_on with
+    | H x => rw [← QuotientAddGroup.mk_nsmul, QuotientAddGroup.eq_zero_iff]; exact ⟨x, rfl⟩) hy'
+  refine ⟨ψ.comp ((QuotientAddGroup.mk' N).comp (QuotientAddGroup.mk' H)), ?_, fun g hg ↦ ?_⟩
+  · obtain ⟨g, rfl⟩ := QuotientAddGroup.mk_surjective y
+    exact fun h0 ↦ hψ (by simpa using DFunLike.congr_fun h0 g)
+  · simp [(QuotientAddGroup.eq_zero_iff g).2 hg]
+
 end Comm
 
 variable {G : Type*} [AddGroup G]
+
+/-- **Finitely many homomorphisms with a given pullback.** Let `f : G' →+ G` have image of finite
+index and let `B` be finite. Then only finitely many homomorphisms `χ : G →+ B` have a given
+pullback `χ ∘ f = φ`. For a finite cover of a torus, with `f` the inclusion of the lattice of
+the cover and `B = ℤ/2`, these are the sign characters of the torus restricting to `φ`. -/
+theorem finite_setOf_comp_eq {G' B : Type*} [AddGroup G'] [AddMonoid B] [Finite B]
+    (f : G' →+ G) [f.range.FiniteIndex] (φ : G' →+ B) :
+    {χ : G →+ B | χ.comp f = φ}.Finite := by
+  refine Set.Finite.of_finite_image (f := fun χ (q : G ⧸ f.range) ↦ χ q.out) (Set.toFinite _) ?_
+  intro χ (hχ : χ.comp f = φ) χ' (hχ' : χ'.comp f = φ) h
+  ext g
+  -- `g` is the representative of its coset plus an element `f x` of the image.
+  obtain ⟨x, hx⟩ : -(g : G ⧸ f.range).out + g ∈ f.range :=
+    QuotientAddGroup.eq.1 (QuotientAddGroup.out_eq' _)
+  have hg : g = (g : G ⧸ f.range).out + f x := by rw [hx, add_neg_cancel_left]
+  have hfx : χ (f x) = χ' (f x) := by
+    rw [← AddMonoidHom.comp_apply, hχ, ← hχ', AddMonoidHom.comp_apply]
+  have hout : χ (g : G ⧸ f.range).out = χ' (g : G ⧸ f.range).out := congrFun h _
+  rw [hg, map_add, map_add, hfx, hout]
 
 /-- Adding a homomorphism `ι` does not change the restriction of a homomorphism to the kernel of
 `ι`. -/
@@ -167,7 +253,7 @@ it is zero or its kernel is `H`. -/
 theorem domRestrict_eq_zero_iff_of_index_eq {p : ℕ} [Fact p.Prime] {H : AddSubgroup G}
     (hH : H.index = p) {χ : G →+ ZMod p} : χ.domRestrict H = 0 ↔ χ = 0 ∨ χ.ker = H := by
   have hle : χ.domRestrict H = 0 ↔ H ≤ χ.ker := by
-    simp [IsConcreteLE.le_iff]
+    simp [IsMemLE.le_iff_mem_imp_mem]
   rw [hle]
   refine ⟨fun h ↦ or_iff_not_imp_left.2 fun hχ ↦ le_antisymm ?_ h, ?_⟩
   · have hmul := AddSubgroup.relIndex_mul_index h
@@ -218,5 +304,41 @@ theorem setOf_domRestrict_ker_ne_zero_eq_of_finrank_eq_two [Module.Free ℤ Λ] 
     with rfl | rfl | rfl | rfl <;>
     simp_all [AddMonoidHom.domRestrict_ker_eq_zero_iff_zmod_two hι,
       eq_comm (a := (0 : Λ →+ ZMod 2))]
+
+/-- **The homomorphisms to `ℤ/2` vanishing on a subgroup of a lattice of rank two.** For a
+subgroup `H` of a lattice `Λ` of rank two, the homomorphisms `Λ → ℤ/2` vanishing on `H` form a
+subgroup of the four homomorphisms `Λ → ℤ/2`, so they are
+
+* only `0`, and restriction to `H` is injective: this is the case `H + 2Λ = Λ`;
+* exactly `0` and one nonzero `ι`: the case `H + 2Λ = ker ι`; or
+* all four: the case `H ≤ 2Λ`. -/
+theorem domRestrictHom_injective_or_exists_or_forall_eq_zero [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
+    (h : finrank ℤ Λ = 2) (H : AddSubgroup Λ) :
+    Function.Injective (AddMonoidHom.domRestrictHom H (ZMod 2)) ∨
+      (∃ ι : Λ →+ ZMod 2, ι ≠ 0 ∧
+        ∀ ψ : Λ →+ ZMod 2, ψ.domRestrict H = 0 ↔ ψ = 0 ∨ ψ = ι) ∨
+      ∀ ψ : Λ →+ ZMod 2, ψ.domRestrict H = 0 := by
+  by_cases h₁ : ∃ ι : Λ →+ ZMod 2, ι ≠ 0 ∧ ι.domRestrict H = 0
+  swap
+  · refine Or.inl <| (injective_iff_map_eq_zero _).2 fun ψ hψ ↦ by_contra fun hne ↦ h₁ ⟨ψ, hne, hψ⟩
+  obtain ⟨ι, hι, hιH⟩ := h₁
+  refine Or.inr ?_
+  by_cases h₂ : ∃ χ : Λ →+ ZMod 2, χ ≠ 0 ∧ χ ≠ ι ∧ χ.domRestrict H = 0
+  · -- Two distinct nonzero homomorphisms vanish on `H`, hence so does their sum, the fourth.
+    obtain ⟨χ, hχ₀, hχι, hχH⟩ := h₂
+    refine Or.inr fun ψ ↦ ?_
+    rcases addMonoidHom_zmod_two_eq_zero_or_eq_or_eq_or_eq_add_of_finrank_eq_two h hι hχ₀ hχι ψ
+      with rfl | rfl | rfl | rfl
+    · simp
+    · exact hιH
+    · exact hχH
+    · simpa [hχH, hιH] using map_add (AddMonoidHom.domRestrictHom H (ZMod 2)) χ ι
+  · refine Or.inl ⟨ι, hι, fun ψ ↦ ⟨fun hψ ↦ ?_, ?_⟩⟩
+    · by_contra hne
+      rw [not_or] at hne
+      exact h₂ ⟨ψ, hne.1, hne.2, hψ⟩
+    · rintro (rfl | rfl)
+      · simp
+      · exact hιH
 
 end TauCeti

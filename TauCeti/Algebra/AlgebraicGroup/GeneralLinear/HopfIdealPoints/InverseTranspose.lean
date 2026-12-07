@@ -32,7 +32,9 @@ the points of `G` with orthogonal matrices.
   `TauCeti.GeneralLinear.comapOfSurjective_inverseTransposeCoordinateIso_eq_iff_transpose_mem` is
   the same criterion for stability under transpose. Their forward directions, for algebras in
   any universe, are `TauCeti.GeneralLinear.inverseTranspose_mem_hopfIdealPointsSubgroup` and
-  `TauCeti.GeneralLinear.unop_transposeMulEquiv_mem_hopfIdealPointsSubgroup`.
+  `TauCeti.GeneralLinear.unop_transposeMulEquiv_mem_hopfIdealPointsSubgroup`; over a ring with
+  trivial star, `TauCeti.GeneralLinear.star_mem_hopfIdealPointsSubgroup` is the same stability
+  under `star`.
 * `TauCeti.GeneralLinear.comp_inverseTransposeQuotientIso_eq_self_iff`: the fixed points of the
   restricted involution are the points of the subgroup with orthogonal matrices.
 -/
@@ -86,6 +88,21 @@ theorem unop_transposeMulEquiv_mem_hopfIdealPointsSubgroup
   -- Transpose is inverse transpose of the inverse, and the subgroup is closed under inverses.
   rw [Matrix.GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv]
   exact inverseTranspose_mem_hopfIdealPointsSubgroup hI (inv_mem hg)
+
+/-- If the inverse-transpose coordinate automorphism of `GLₙ` maps the Hopf ideal `I` onto itself,
+then for every commutative `R`-algebra `A` with trivial star, such as `ℝ`, the subgroup of `GLₙ(A)`
+cut out by `I` is stable under `star`, which is the transpose there. -/
+theorem star_mem_hopfIdealPointsSubgroup {I : HopfIdeal R (coordinateHopfAlgebra R n)}
+    (hI : I.comapOfSurjective (inverseTransposeCoordinateIso R n).hom.hom
+      (ConcreteCategory.bijective_of_isIso (inverseTransposeCoordinateIso R n).hom).2 = I)
+    {A : Type v} [CommRing A] [StarRing A] [TrivialStar A] [Algebra R A] {g : GL (Fin n) A}
+    (hg : g ∈ hopfIdealPointsSubgroup n I A) : star g ∈ hopfIdealPointsSubgroup n I A := by
+  have hstar : star g = (Matrix.GeneralLinearGroup.transposeMulEquiv (Fin n) g).unop :=
+    Units.ext <| by
+      rw [Units.coe_star, Matrix.GeneralLinearGroup.coe_unop_transposeMulEquiv,
+        Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial]
+  rw [hstar]
+  exact unop_transposeMulEquiv_mem_hopfIdealPointsSubgroup hI hg
 
 /-- **Stability under inverse transpose, in coordinates and on points.** The inverse-transpose
 coordinate automorphism of `GLₙ` maps the Hopf ideal `I` onto itself exactly when, for every

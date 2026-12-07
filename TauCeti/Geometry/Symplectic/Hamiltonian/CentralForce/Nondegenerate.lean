@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce.Polar
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Elliptic
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Hyperbolic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.SingularPoint
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.FDeriv.Prod
@@ -14,6 +15,7 @@ import TauCeti.Analysis.Calculus.Morse.NormSq
 import TauCeti.Analysis.Calculus.Morse.OneDimensional
 import TauCeti.Analysis.Calculus.Morse.Prod
 import TauCeti.Geometry.Symplectic.Hamiltonian.Williamson
+import TauCeti.Geometry.Symplectic.Hamiltonian.Williamson.Plane
 
 /-!
 # Circular orbits of planar central forces as nondegenerate points of rank one
@@ -58,6 +60,11 @@ values `r² U_L''(r)` and `r² / m`, computed from the Hessians of the angular m
 of the effective potential, for `m > 0`, the transversal Hessian of `H - Ω L` is `ν > 0` times the
 elliptic block `(x² + y²) / 2` of a Darboux basis of the transversal plane
 (`TauCeti.exists_isDarbouxBasis_hessianQuadraticForm_centralForceHamiltonian_sub_eq_smul_elliptic`).
+At a nondegenerate maximum, the form takes both signs on the transversal plane, and by the
+hyperbolic normal form on a symplectic plane
+(`TauCeti.SymplecticForm.exists_isDarbouxBasis_eq_smul_hyperbolic`) it is `ν > 0` times the
+hyperbolic block `x y` of a Darboux basis
+(`exists_isDarbouxBasis_hessianQuadraticForm_centralForceHamiltonian_sub_eq_smul_hyperbolic`).
 
 The components of `F` Poisson-commute everywhere
 (`TauCeti.stdSymplecticForm_poissonBracket_comp_centralForceEnergyMomentum`), which makes the
@@ -84,6 +91,8 @@ transversal Hessians well defined.
   at a circular orbit are the multiples of `H - Ω L`.
 * `TauCeti.exists_isDarbouxBasis_hessianQuadraticForm_centralForceHamiltonian_sub_eq_smul_elliptic`:
   at a nondegenerate minimum of the effective potential the transversal type is one elliptic block.
+* `exists_isDarbouxBasis_hessianQuadraticForm_centralForceHamiltonian_sub_eq_smul_hyperbolic`, in
+  the namespace `TauCeti`: at a nondegenerate maximum it is one hyperbolic block.
 
 ## References
 
@@ -854,6 +863,37 @@ theorem exists_isDarbouxBasis_hessianQuadraticForm_centralForceHamiltonian_sub_e
     omega
   refine ⟨d, ν 0, hd, hν 0, fun u ↦ ?_⟩
   rw [← hQ, hQd, Fin.sum_univ_one, smul_apply, smul_eq_mul]
+
+/-! ### The hyperbolic type -/
+
+/-- **At a nondegenerate maximum of the effective potential, a circular orbit is of hyperbolic
+type.** Let `x = (q, p)` be a point of a circular orbit, or a rest point, as in
+`TauCeti.isNondegeneratePoint_centralForceEnergyMomentum_iff`, with `m > 0` and
+`U_ℓ''(‖q‖) < 0`. The Hessian of the critical function `H - Ω L`, for `Ω = ℓ / (m ‖q‖²)`, on the
+transversal plane is `ν` times the hyperbolic block `x y` of a Darboux basis of that plane, for
+some `ν > 0`: the transversal Williamson type is one hyperbolic block. -/
+theorem exists_isDarbouxBasis_hessianQuadraticForm_centralForceHamiltonian_sub_eq_smul_hyperbolic
+    (hm : 0 < m) (hU : ContDiffAt ℝ 2 U ‖x.1‖) (hq : x.1 ≠ 0) (h0 : ⟪x.1, x.2⟫_ℝ = 0)
+    (hU' : deriv U ‖x.1‖ = angularMomentum (b 0) (b 1) x ^ 2 / (m * ‖x.1‖ ^ 3))
+    (hmax : iteratedDeriv 2 (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖ < 0) :
+    ∃ (e : Basis (Fin 1 × Fin 2) ℝ ((stdSymplecticForm (V := V)).ReducedSpace
+        (fderiv ℝ (centralForceEnergyMomentum b m U) x).ker)) (ν : ℝ),
+      ((stdSymplecticForm (V := V)).reduction _).IsDarbouxBasis e ∧ 0 < ν ∧
+        ∀ u : (fderiv ℝ (centralForceEnergyMomentum b m U) x).ker,
+          hessianQuadraticForm (fun y ↦ centralForceHamiltonian m U y -
+            angularMomentum (b 0) (b 1) x / (m * ‖x.1‖ ^ 2) * angularMomentum (b 0) (b 1) y) x u =
+              ν * SymplecticForm.hyperbolic e 0 (Submodule.Quotient.mk u) := by
+  have hUd : HasDerivAt U (deriv U ‖x.1‖) ‖x.1‖ := (hU.differentiableAt two_ne_zero).hasDerivAt
+  obtain ⟨Q, hQ⟩ := exists_reducedQuadraticForm_eq_hessianQuadraticForm b hU hUd hq h0 hU'
+  obtain ⟨e, he₀, he₁, -⟩ := exists_basis_apply_eq b hm.ne' hU hUd hq h0 hU' hQ
+  -- The form `Q` takes the negative value `‖q‖² U_ℓ''(‖q‖)` and the positive value `‖q‖² / m`.
+  have hq2 : 0 < ‖x.1‖ ^ 2 := by positivity
+  obtain ⟨d, ν, hd, hν, hQd⟩ :=
+    ((stdSymplecticForm (V := V)).reduction _).exists_isDarbouxBasis_eq_smul_hyperbolic
+      (finrank_reducedSpace_ker_fderiv_centralForceEnergyMomentum_of_hasDerivAt b hUd hq h0 hU')
+      (he₀ ▸ mul_neg_of_pos_of_neg hq2 hmax) (he₁ ▸ div_pos hq2 hm)
+  refine ⟨d, ν, hd, hν, fun u ↦ ?_⟩
+  rw [← hQ, hQd, smul_apply, smul_eq_mul]
 
 end Circular
 

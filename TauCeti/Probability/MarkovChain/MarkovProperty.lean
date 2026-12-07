@@ -29,12 +29,16 @@ This file proves it in the following forms.
   `𝔼[f ∘ (shift α)^[n] | X 0, …, X n] = ∫ f dℙ_{X n}` almost surely
   (`MeasureTheory.Measure.condExp_shift_iterate_markovChainLaw`), and for an event `B` of path
   space, `ℙ[(shift α)^[n] X ∈ B | X 0, …, X n] = ℙ_{X n}(B)` almost surely
-  (`MeasureTheory.Measure.condExp_indicator_shift_iterate_markovChainLaw`).
+  (`MeasureTheory.Measure.condExp_indicator_shift_iterate_markovChainLaw`). For a measurable
+  function `F` of two consecutive states with `F (X j) (X (j + 1))` integrable,
+  `𝔼[F (X j) (X (j + 1)) | X 0, …, X j] = ∫ F (X j) y dκ (X j) y` almost surely
+  (`MeasureTheory.Measure.condExp_comp_eval_eval_succ_markovChainLaw`).
 * Without conditioning, the future path is again a chain, started from the time-`n` law:
   `(markovChainLaw ν κ).map (shift α)^[n] = markovChainLaw ((κ ^ n) ∘ₘ ν) κ`
   (`MeasureTheory.Measure.markovChainLaw_map_shift_iterate`); from a state `x`, the probability
   that the future path lies in a set `E` is `∫ ℙ_y(E) d(κ ^ n) x`
-  (`TauCeti.Probability.markovChainLaw_dirac_preimage_shift_iterate`). On an event
+  (`TauCeti.Probability.markovChainLaw_dirac_preimage_shift_iterate`; the law of that future path
+  is `TauCeti.Probability.markovChainLaw_dirac_map_shift_iterate`). On an event
   `{(X 0, …, X n) ∈ A}` of the history, the future path has the law of the chain started from
   the law of `X n` restricted to that event
   (`MeasureTheory.Measure.markovChainLaw_restrict_map_shift_iterate`).
@@ -65,6 +69,7 @@ recursion of the future follows from the one-step Markov property
 public section
 
 open MeasureTheory ProbabilityTheory
+open scoped ENNReal
 
 namespace TauCeti.Probability
 
@@ -140,6 +145,26 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_map_shift_iterate [IsFiniteM
   simpa [Measure.markovChainLaw_map_eval] using
     Measure.markovChainLaw_restrict_map_shift_iterate ν κ n MeasurableSet.univ
 
+/-- **The future path from a state, as a law.** For the chain started at `x`, the path seen from
+time `n` has the law of the chain started at the time-`n` state, mixed over the `n`-step transition
+law from `x`. -/
+theorem markovChainLaw_dirac_map_shift_iterate (n : ℕ) (x : α) :
+    (markovChainLaw (Measure.dirac x) κ).map (shift α)^[n] =
+      κ.markovChainKernel ∘ₘ (κ ^ n) x := by
+  rw [Measure.markovChainLaw_map_shift_iterate, Measure.dirac_bind (Kernel.measurable _),
+    Measure.markovChainLaw_eq_comp]
+
+/-- **The future path from a state, for integrals.** For the chain started at `x` and a measurable
+`f : (ℕ → α) → ℝ≥0∞`, the mean of `f` of the path seen from time `n` is the mean of `f` for the
+chain started at the time-`n` state, averaged over the `n`-step transition law from `x`. -/
+theorem lintegral_markovChainLaw_dirac_comp_shift_iterate (n : ℕ) {f : (ℕ → α) → ℝ≥0∞}
+    (hf : Measurable f) (x : α) :
+    ∫⁻ ω, f ((shift α)^[n] ω) ∂markovChainLaw (Measure.dirac x) κ =
+      ∫⁻ y, ∫⁻ ω, f ω ∂markovChainLaw (Measure.dirac y) κ ∂(κ ^ n) x := by
+  rw [← lintegral_map hf (measurable_shift_iterate n), markovChainLaw_dirac_map_shift_iterate,
+    Measure.lintegral_bind (Kernel.aemeasurable _) hf.aemeasurable]
+  simp only [Kernel.markovChainKernel_apply]
+
 /-- **The future path from a state.** For the chain started at `x`, the probability that the path
 seen from time `n` lies in a measurable set `E` of paths is the probability of `E` for the chain
 started at the time-`n` state, averaged over the `n`-step transition law from `x`. -/
@@ -148,8 +173,7 @@ theorem markovChainLaw_dirac_preimage_shift_iterate (n : ℕ) {E : Set (ℕ → 
     markovChainLaw (Measure.dirac x) κ ((shift α)^[n] ⁻¹' E) =
       ∫⁻ y, markovChainLaw (Measure.dirac y) κ E ∂(κ ^ n) x := by
   rw [← Measure.map_apply (measurable_shift_iterate n) hE,
-    Measure.markovChainLaw_map_shift_iterate, Measure.dirac_bind (Kernel.measurable _),
-    Measure.markovChainLaw_eq_comp, Measure.bind_apply hE (Kernel.aemeasurable _)]
+    markovChainLaw_dirac_map_shift_iterate, Measure.bind_apply hE (Kernel.aemeasurable _)]
   simp only [Kernel.markovChainKernel_apply]
 
 /-- **The Markov property at time `n`, as a joint law.** Under `markovChainLaw ν κ`, the prefix
@@ -297,6 +321,57 @@ theorem _root_.MeasureTheory.Measure.condExp_indicator_shift_iterate_markovChain
     (f := B.indicator (1 : (ℕ → α) → ℝ)) ((integrable_const (1 : ℝ)).indicator hB)
   simp_rw [integral_indicator_one hB] at h
   exact h
+
+/-- Started at `a`, the first two states of the chain have joint law `(κ a).map (Prod.mk a)`. -/
+theorem markovChainLaw_dirac_map_eval_zero_eval_one (a : α) :
+    (markovChainLaw (Measure.dirac a) κ).map (fun y => (y 0, y 1)) =
+      (κ a).map (Prod.mk a) := by
+  rw [markovChainLaw_map_pair_succ, markovChainLaw_map_eval_zero]
+  refine Measure.ext_prod fun {A B} hA hB => ?_
+  rw [Measure.compProd_apply_prod hA hB, Measure.map_apply measurable_prodMk_left (hA.prod hB),
+    ← lintegral_indicator hA, lintegral_dirac' a ((κ.measurable_coe hB).indicator hA)]
+  by_cases ha : a ∈ A <;> simp [ha, Set.mk_preimage_prod_right]
+
+/-- Started at `a`, the expectation of a function of the first two states of the chain is the
+expectation of the function at `a` under the row `κ a`. -/
+theorem integral_comp_eval_zero_eval_one_markovChainLaw_dirac (a : α) {F : α → α → ℝ}
+    (hF : Measurable (Function.uncurry F)) :
+    ∫ y, F (y 0) (y 1) ∂markovChainLaw (Measure.dirac a) κ = ∫ z, F a z ∂κ a := by
+  have hpair : Measurable fun y : ℕ → α => (y 0, y 1) :=
+    (measurable_pi_apply 0).prodMk (measurable_pi_apply 1)
+  have h := integral_map (μ := markovChainLaw (Measure.dirac a) κ) hpair.aemeasurable
+    (f := Function.uncurry F) (by
+      rw [markovChainLaw_dirac_map_eval_zero_eval_one]; exact hF.aestronglyMeasurable)
+  rw [markovChainLaw_dirac_map_eval_zero_eval_one,
+    integral_map measurable_prodMk_left.aemeasurable hF.aestronglyMeasurable] at h
+  -- Both sides of `h` are the goal's sides with `Function.uncurry F` applied to pairs.
+  exact h.symm
+
+/-- **The one-step Markov property for functions of two consecutive states.** For a finite
+initial measure and a measurable function `F` of two states with `F (X j) (X (j + 1))`
+integrable, the conditional expectation of `F (X j) (X (j + 1))` given the history
+`X 0, …, X j` is the expectation of `F (X j)` under the row `κ (X j)`. -/
+theorem _root_.MeasureTheory.Measure.condExp_comp_eval_eval_succ_markovChainLaw
+    [IsFiniteMeasure ν] (j : ℕ) {F : α → α → ℝ} (hF : Measurable (Function.uncurry F))
+    (hFi : Integrable (fun ω => F (ω j) (ω (j + 1))) (markovChainLaw ν κ)) :
+    (markovChainLaw ν κ)[fun ω => F (ω j) (ω (j + 1)) | Filtration.piLE j]
+      =ᵐ[markovChainLaw ν κ] fun ω => ∫ y, F (ω j) y ∂κ (ω j) := by
+  have hm : Measurable fun y : ℕ → α => F (y 0) (y 1) :=
+    hF.comp (f := fun y : ℕ → α => (y 0, y 1))
+      ((measurable_pi_apply 0).prodMk (measurable_pi_apply 1))
+  have hcomp : (fun y : ℕ → α => F (y 0) (y 1)) ∘ (shift α)^[j] =
+      fun ω => F (ω j) (ω (j + 1)) := by
+    funext ω
+    simp only [Function.comp_apply, shift_iterate_apply, zero_add, add_comm 1 j]
+  have h := Measure.condExp_shift_iterate_markovChainLaw ν κ j (f := fun y => F (y 0) (y 1))
+    (by
+      rw [← Measure.markovChainLaw_map_shift_iterate,
+        integrable_map_measure hm.aestronglyMeasurable (measurable_shift_iterate j).aemeasurable,
+        hcomp]
+      exact hFi)
+  simp only [shift_iterate_apply, zero_add, add_comm 1 j] at h
+  exact h.trans (Filter.Eventually.of_forall fun ω =>
+    integral_comp_eval_zero_eval_one_markovChainLaw_dirac κ (ω j) hF)
 
 section Process
 

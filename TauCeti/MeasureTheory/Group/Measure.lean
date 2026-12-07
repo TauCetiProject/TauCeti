@@ -14,6 +14,8 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Map
 import TauCeti.MeasureTheory.Group.Arithmetic
 -- Proof-only: pushing a measure forward along a measurable embedding.
 import TauCeti.MeasureTheory.Measure.AEMeasurable
+-- Proof-only: product-measure factor cancellation.
+import TauCeti.MeasureTheory.Measure.Prod
 -- Proof-only: an open subgroup has finite index in a compact subgroup.
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
@@ -87,12 +89,24 @@ compact.
   right-invariant measure along a surjective measurable homomorphism is right-invariant.
 * `Subgroup.measure_eq_inv_index`, `AddSubgroup.measure_eq_inv_index`: a left-invariant
   probability measure gives mass `n⁻¹` to a measurable subgroup of finite index `n`.
+* `Subgroup.relIndex_mul_measure_of_le`, `AddSubgroup.relIndex_mul_measure_of_le`:
+  `[K : H] · μ(H) = μ(K)` for measurable `H ≤ K` of finite relative index and left-invariant `μ`.
 * `Subgroup.relIndex_mul_measure_inf`, `Subgroup.measure_inf_eq_inv_relIndex`: for `K` compact and
   `H` open in a topological group, `[K : H ∩ K] · μ(H ∩ K) = μ(K)` for a left-invariant `μ`, so
   `μ(H ∩ K) = [K : H ∩ K]⁻¹` when `μ(K) = 1`.
+* `Subgroup.isOpen_of_haar_pos_ne_top`, `AddSubgroup.isOpen_of_addHaar_pos_ne_top`: a measurable
+  subgroup of positive finite Haar measure in a locally compact group is open (Steinhaus).
 * `Measure.isMulLeftInvariant_volume_prod`, `Measure.isAddLeftInvariant_volume_prod`,
   `Measure.isMulRightInvariant_volume_prod`, `Measure.isAddRightInvariant_volume_prod`: the
   instances for the `volume` of a product of invariant measure spaces.
+* `Measure.isMulRightInvariant_prod_iff`, `Measure.isAddRightInvariant_prod_iff`,
+  `Measure.isMulLeftInvariant_prod_iff`, `Measure.isAddLeftInvariant_prod_iff`: a product measure
+  `μ.prod η` on `[MulOneClass]` (respectively `[AddZeroClass]`) is left- or right-invariant if and
+  only if both factors are, when `η` is `s`-finite, translations are a.e. measurable, and both
+  factors admit a set of finite positive measure (adapted from `New.isMulRightInvariant_of_prod` in
+  `grh/src/Lib/Weil/Periods/RealAndFinitePoints.lean` of `grh-lean`,
+  https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+  PBC).
 * `IsOpen.measure_mul_sdiff_eq_zero_of_quasiMeasurePreserving`,
   `IsOpen.measure_add_sdiff_eq_zero_of_quasiMeasurePreserving`,
   `IsOpen.measure_mul_sdiff_eq_zero`, `IsOpen.measure_add_sdiff_eq_zero`: if an open set `U` has
@@ -111,6 +125,11 @@ compact.
 * `Measure.compactSpace_of_isMulLeftInvariant_of_isFiniteMeasure`,
   `Measure.compactSpace_of_isAddLeftInvariant_of_isFiniteMeasure`: a weakly locally compact
   group with a left-invariant measure of finite mass, positive on open sets, is compact.
+* `Measure.measure_compl_eq_top_of_isCompact_closure_of_isMulLeftInvariant`,
+  `Measure.measure_compl_eq_top_of_isCompact_closure_of_isAddLeftInvariant`: in a noncompact
+  weakly locally compact group, the complement of a relatively compact set, such as a bounded set
+  in a proper metric group, has infinite mass for a left-invariant measure that is positive on
+  open sets.
 -/
 
 public section
@@ -312,6 +331,67 @@ instance isMulRightInvariant_volume_prod {G H : Type*} [Mul G] [MeasureSpace G] 
     (volume : Measure (G × H)).IsMulRightInvariant :=
   prod.instIsMulRightInvariant
 
+section ProdInvariant
+
+variable {A B : Type*} [MulOneClass A] [MeasurableSpace A]
+  [MulOneClass B] [MeasurableSpace B] {μ : Measure A} {η : Measure B} [SFinite η]
+
+/-- If `η` is `s`-finite, both `μ` and `η` admit sets of finite positive measure, and right
+translations on `A` and `B` are almost-everywhere measurable, then `μ.prod η` is right-invariant
+if and only if both factors `μ` and `η` are right-invariant. -/
+@[to_additive isAddRightInvariant_prod_iff
+  /-- If `η` is `s`-finite, both `μ` and `η` admit sets of finite positive measure, and right
+  translations on `A` and `B` are almost-everywhere measurable, then `μ.prod η` is additively
+  right-invariant if and only if both factors `μ` and `η` are additively right-invariant. -/]
+theorem isMulRightInvariant_prod_iff (hA : ∀ a : A, AEMeasurable (· * a) μ)
+    (hB : ∀ b : B, AEMeasurable (· * b) η)
+    (hμ : ∃ U, μ U ≠ 0 ∧ μ U ≠ ⊤)
+    (hη : ∃ V, η V ≠ 0 ∧ η V ≠ ⊤) :
+    (μ.prod η).IsMulRightInvariant ↔ μ.IsMulRightInvariant ∧ η.IsMulRightInvariant :=
+  ⟨fun h ↦
+    ⟨⟨fun a ↦ map_eq_self_of_prod_map_left (hA a) hη (by
+        have h_eq : Prod.map (· * a) (id : B → B) = (· * (a, 1)) :=
+          funext fun ⟨_, _⟩ ↦ by simp [Prod.mul_def]
+        rw [h_eq]; exact h.map_mul_right_eq_self (a, 1))⟩,
+     ⟨fun b ↦ map_eq_self_of_prod_map_right (hB b) hμ (by
+        have h_eq : Prod.map (id : A → A) (· * b) = (· * (1, b)) :=
+          funext fun ⟨_, _⟩ ↦ by simp [Prod.mul_def]
+        rw [h_eq]; exact h.map_mul_right_eq_self (1, b))⟩⟩,
+   fun ⟨hμ', hη'⟩ ↦ ⟨fun ⟨a, b⟩ ↦ by
+    have h_eq : (fun q : A × B ↦ q * (a, b)) = Prod.map (· * a) (· * b) :=
+      funext fun _ ↦ Prod.mul_def ..
+    rw [h_eq, ← map_prod_map_of_aemeasurable μ η (hA a) (hB b), hμ'.map_mul_right_eq_self,
+      hη'.map_mul_right_eq_self]⟩⟩
+
+/-- If `η` is `s`-finite, both `μ` and `η` admit sets of finite positive measure, and left
+translations on `A` and `B` are almost-everywhere measurable, then `μ.prod η` is left-invariant
+if and only if both factors `μ` and `η` are left-invariant. -/
+@[to_additive isAddLeftInvariant_prod_iff
+  /-- If `η` is `s`-finite, both `μ` and `η` admit sets of finite positive measure, and left
+  translations on `A` and `B` are almost-everywhere measurable, then `μ.prod η` is additively
+  left-invariant if and only if both factors `μ` and `η` are additively left-invariant. -/]
+theorem isMulLeftInvariant_prod_iff (hA : ∀ a : A, AEMeasurable (a * ·) μ)
+    (hB : ∀ b : B, AEMeasurable (b * ·) η)
+    (hμ : ∃ U, μ U ≠ 0 ∧ μ U ≠ ⊤)
+    (hη : ∃ V, η V ≠ 0 ∧ η V ≠ ⊤) :
+    (μ.prod η).IsMulLeftInvariant ↔ μ.IsMulLeftInvariant ∧ η.IsMulLeftInvariant :=
+  ⟨fun h ↦
+    ⟨⟨fun a ↦ map_eq_self_of_prod_map_left (hA a) hη (by
+        have h_eq : Prod.map (a * ·) (id : B → B) = ((a, 1) * ·) :=
+          funext fun ⟨_, _⟩ ↦ by simp [Prod.mul_def]
+        rw [h_eq]; exact h.map_mul_left_eq_self (a, 1))⟩,
+     ⟨fun b ↦ map_eq_self_of_prod_map_right (hB b) hμ (by
+        have h_eq : Prod.map (id : A → A) (b * ·) = ((1, b) * ·) :=
+          funext fun ⟨_, _⟩ ↦ by simp [Prod.mul_def]
+        rw [h_eq]; exact h.map_mul_left_eq_self (1, b))⟩⟩,
+   fun ⟨hμ', hη'⟩ ↦ ⟨fun ⟨a, b⟩ ↦ by
+    have h_eq : (fun q : A × B ↦ (a, b) * q) = Prod.map (a * ·) (b * ·) :=
+      funext fun _ ↦ Prod.mul_def ..
+    rw [h_eq, ← map_prod_map_of_aemeasurable μ η (hA a) (hB b), hμ'.map_mul_left_eq_self,
+      hη'.map_mul_left_eq_self]⟩⟩
+
+end ProdInvariant
+
 /-- The inverse of a probability measure is a probability measure. -/
 @[to_additive /-- The negation of a probability measure is a probability measure. -/]
 instance isProbabilityMeasure_inv {G : Type*} [MeasurableSpace G] [Inv G] (μ : Measure G)
@@ -414,6 +494,25 @@ theorem Subgroup.measure_eq_inv_index {G : Type*} [Group G] [MeasurableSpace G] 
   rw [measure_univ, mul_comm] at h
   exact ENNReal.eq_inv_of_mul_eq_one_left h
 
+/-- For a measurable subgroup `K` and a measurable subgroup `H ≤ K` of finite index in `K`,
+`[K : H] · μ(H) = μ(K)` for every left-invariant measure `μ`. -/
+@[to_additive AddSubgroup.relIndex_mul_measure_of_le
+/-- For a measurable additive subgroup `K` and a measurable additive subgroup `H ≤ K` of finite
+index in `K`, `[K : H] · μ(H) = μ(K)` for every additively left-invariant measure `μ`. -/]
+theorem Subgroup.relIndex_mul_measure_of_le {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] {H K : Subgroup G} (hHK : H ≤ K) (hK : MeasurableSet (K : Set G))
+    (hH : MeasurableSet (H : Set G)) [H.IsFiniteRelIndex K]
+    (μ : Measure G) [μ.IsMulLeftInvariant] :
+    H.relIndex K * μ H = μ K := by
+  have h_emb : MeasurableEmbedding K.subtype := .subtypeVal hK
+  have : (μ.comap K.subtype).IsMulLeftInvariant := .comap _ h_emb
+  have : (H.subgroupOf K).FiniteIndex := ⟨Subgroup.relIndex_ne_zero⟩
+  have h_index := (H.subgroupOf K).index_mul_measure (h_emb.measurable hH) (μ.comap K.subtype)
+  have h_image : K.subtype '' (H.subgroupOf K) = (H : Set G) := by
+    rw [← Subgroup.coe_map, Subgroup.subgroupOf_map_subtype, inf_eq_left.mpr hHK]
+  rwa [h_emb.comap_apply, h_emb.comap_apply, h_image, Set.image_univ, Subgroup.coe_subtype,
+    Subtype.range_coe] at h_index
+
 /-! ### Open subgroups of a compact subgroup
 
 The two results of this section are adapted from grh-lean (https://github.com/lsernau/grh-lean,
@@ -430,16 +529,12 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [T2Sp
 theorem Subgroup.relIndex_mul_measure_inf (hK : IsCompact (K : Set G)) (hH : IsOpen (H : Set G))
     (μ : Measure G) [μ.IsMulLeftInvariant] :
     H.relIndex K * μ (H ⊓ K : Subgroup G) = μ K := by
-  -- Pull `μ` back to `K`, where `H ⊓ K` is a measurable subgroup of finite index.
-  have h_emb : MeasurableEmbedding K.subtype := .subtypeVal hK.isClosed.measurableSet
-  have : (H.subgroupOf K).FiniteIndex := ⟨Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hH hK⟩
-  have : (μ.comap K.subtype).IsMulLeftInvariant := .comap _ h_emb
-  have h_index := (H.subgroupOf K).index_mul_measure
-    (h_emb.measurable hH.measurableSet) (μ.comap K.subtype)
-  have h_image : K.subtype '' (H.subgroupOf K) = (H ⊓ K : Subgroup G) := by
-    rw [← Subgroup.coe_map, Subgroup.subgroupOf_map_subtype]
-  rwa [h_emb.comap_apply, h_emb.comap_apply, h_image, Set.image_univ, Subgroup.coe_subtype,
-    Subtype.range_coe] at h_index
+  have : (H ⊓ K).IsFiniteRelIndex K :=
+    ⟨(Subgroup.inf_relIndex_right H K).symm ▸
+      Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hH hK⟩
+  rw [← Subgroup.inf_relIndex_right H K]
+  exact Subgroup.relIndex_mul_measure_of_le inf_le_right hK.isClosed.measurableSet
+    (hH.measurableSet.inter hK.isClosed.measurableSet) μ
 
 /-- For `K` compact with `μ(K) = 1`, `H` open and `μ` left invariant, `μ(H ∩ K) = [K : H ∩ K]⁻¹`. -/
 theorem Subgroup.measure_inf_eq_inv_relIndex (hK : IsCompact (K : Set G))
@@ -449,6 +544,20 @@ theorem Subgroup.measure_inf_eq_inv_relIndex (hK : IsCompact (K : Set G))
   exact ENNReal.eq_inv_of_mul_eq_one_left (by rwa [mul_comm])
 
 end RelIndex
+
+/-- **Steinhaus theorem for subgroups.** In a locally compact group, a measurable subgroup of
+positive finite Haar measure is open: it contains `H / H`, a neighbourhood of `1`. -/
+@[to_additive /-- **Steinhaus theorem for additive subgroups.** In a locally compact additive
+group, a measurable additive subgroup of positive finite Haar measure is open: it contains `H - H`,
+a neighbourhood of `0`. -/]
+theorem Subgroup.isOpen_of_haar_pos_ne_top {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
+    (μ : Measure G) [μ.IsHaarMeasure] [μ.InnerRegularCompactLTTop] {H : Subgroup G}
+    (hH : MeasurableSet (H : Set G)) (hpos : 0 < μ H) (hfin : μ H ≠ ∞) : IsOpen (H : Set G) := by
+  refine H.isOpen_of_mem_nhds (g := 1) (Filter.mem_of_superset
+    (Measure.div_mem_nhds_one_of_haar_pos_ne_top μ H hH hpos hfin) ?_)
+  rintro _ ⟨x, hx, y, hy, rfl⟩
+  exact H.div_mem hx hy
 
 namespace MeasureTheory
 
@@ -640,3 +749,26 @@ theorem MeasureTheory.Measure.compactSpace_of_isMulLeftInvariant_of_isFiniteMeas
   exact measure_ne_top μ univ (measure_univ_of_isMulLeftInvariant μ)
 
 end CompactSpace
+
+section ComplCompact
+
+/-- In a noncompact weakly locally compact group, the complement of a set with compact closure,
+such as a bounded set in a proper metric group, has infinite mass for a left-invariant measure
+that is positive on open sets. -/
+@[to_additive
+/-- In a noncompact weakly locally compact additive group, the complement of a set with compact
+closure, such as a bounded set in a proper metric additive group, has infinite mass for an
+additively left-invariant measure that is positive on open sets. -/]
+theorem MeasureTheory.Measure.measure_compl_eq_top_of_isCompact_closure_of_isMulLeftInvariant
+    {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [WeaklyLocallyCompactSpace G]
+    [NoncompactSpace G] [MeasurableSpace G] [BorelSpace G] (μ : Measure G) [μ.IsOpenPosMeasure]
+    [μ.IsMulLeftInvariant] {s : Set G} (hs : IsCompact (closure s)) : μ sᶜ = ∞ := by
+  -- The complements of `closure s` and of a disjoint translate of it cover the group, which has
+  -- infinite mass, and the two complements have the same measure.
+  obtain ⟨g, hg⟩ := exists_disjoint_smul_of_isCompact hs hs
+  have h := measure_union_le (μ := μ) (closure s)ᶜ (g • closure s)ᶜ
+  rw [← Set.compl_inter, hg.inter_eq, ← Set.smul_set_compl, measure_smul] at h
+  have h' : μ (closure s)ᶜ = ∞ := by simpa [measure_univ_of_isMulLeftInvariant μ] using h
+  exact top_unique (h'.ge.trans (measure_mono (Set.compl_subset_compl.2 subset_closure)))
+
+end ComplCompact

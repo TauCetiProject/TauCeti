@@ -5,14 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Basic
-public import TauCeti.Analysis.Fourier.L2Multiplier
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Realization
+public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+import Mathlib.Order.Filter.AtTopBot.Interval
+import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.Analysis.Fourier.Bernstein
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 
 /-!
-# Schwartz functions in the homogeneous Besov spaces `\dot B^s_{2,∞}`
+# Schwartz functions and the homogeneous Besov spaces over `L²`
 
 Let `Pⱼ`, `j ∈ ℤ`, be the homogeneous Littlewood–Paley blocks built from a bump function `φ` on a
 real inner product space `E` of dimension `n`. For a Schwartz function `f` the blocks `Pⱼ f` are
@@ -30,11 +34,22 @@ stays bounded as `j → -∞`, that is for `s ≥ -n/2`
 (`SchwartzMap.exists_two_rpow_mul_norm_fourierMultiplierCLM_littlewoodPaley_le`): every Schwartz
 function lies in `\dot B^s_{2,∞}` for `s ≥ -n/2` (`SchwartzMap.memHomogeneousBesov_two_top`).
 The bound `s ≥ -n/2` cannot be lowered in general, since `‖Pⱼ f‖₂` is comparable to
-`2^{jn/2} |𝓕 f (0)|` as `j → -∞`.
+`2^{jn/2} |𝓕 f (0)|` as `j → -∞`. For `s > -n/2` the weighted blocks decay geometrically in both
+directions, so every Schwartz function lies in `\dot B^s_{2,q}` for every `q ≠ 0`
+(`SchwartzMap.memHomogeneousBesov_two`), in particular in the spaces `\dot B^s_{2,1}` of the data of
+the Strichartz estimates.
 
-With `σ = -s ≤ n/2` the bound reads `‖Pⱼ f‖₂ ≤ C 2^{jσ}`. Against the blocks of an element of
-`\dot B^σ_{2,1}` it makes the pairings with a Schwartz test function absolutely summable, which is
-how test functions are paired with dyadic series of evolutions of homogeneous Besov data.
+With `σ = -s ≤ n/2` the bound reads `‖Pⱼ f‖₂ ≤ C 2^{jσ}`. Since the blocks are self-adjoint, it
+bounds the pairing of `f` with every `v ∈ L²` whose spectrum lies at the scale `2^j`, in the sense
+that `v` is reproduced by the blocks `P_{d + j}`, `-L ≤ d < L`:
+`|⟪f, v⟫| ≤ K 2^{jσ} ‖v‖₂` (`SchwartzMap.exists_norm_inner_le_of_sum_fourierMultiplierCLM_eq`). The
+blocks of an element `u` of `\dot B^σ_{2,1}` are such functions, so the pairings `⟪f, Pⱼ u⟫` are
+absolutely summable (`TauCeti.HomogeneousBesovSpace.summable_norm_inner_toLp_block`). For scalar
+`f`, the sum of the pairings `∫ f(x) Pⱼ u(x) dx` is the value at `f` of the realisation `∑ⱼ Pⱼ u` of
+`u` as a tempered distribution (`TauCeti.HomogeneousBesovSpace.hasSum_integral_mul_block`), and the
+sum of the `⟪f, Pⱼ u⟫` is its value at `conj f`
+(`TauCeti.HomogeneousBesovSpace.hasSum_inner_toLp_block`). This is how test functions are paired
+with dyadic series of evolutions of homogeneous Besov data.
 
 ## References
 
@@ -45,8 +60,8 @@ how test functions are paired with dyadic series of evolutions of homogeneous Be
 
 public section
 
-open MeasureTheory TemperedDistribution
-open scoped ENNReal SchwartzMap
+open MeasureTheory TemperedDistribution Filter Topology
+open scoped ENNReal NNReal SchwartzMap ComplexConjugate InnerProductSpace
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
@@ -131,4 +146,132 @@ theorem memHomogeneousBesov_two_top (f : 𝓢(E, F)) (φ : ContDiffBump (0 : E))
     rw [Real.norm_of_nonneg (by positivity)]
     exact hC j (m j) (hm j)
 
+/-- **Schwartz functions lie in `\dot B^s_{2,q}` for `s > -n/2`**, where `n` is the dimension of
+`E`, for every `q ≠ 0`; in particular in `\dot B^s_{2,1}`, the data space of the Strichartz
+estimates. Their weighted blocks are bounded at the orders `-n/2` and `s + 1`, so at the order `s`
+they decay geometrically in both directions. -/
+theorem memHomogeneousBesov_two (f : 𝓢(E, F)) (φ : ContDiffBump (0 : E)) {s : ℝ} {q : ℝ≥0∞}
+    (hs : -((Module.finrank ℝ E : ℝ) / 2) < s) (hq : q ≠ 0) :
+    (f : 𝓢'(E, F)).MemHomogeneousBesov φ s 2 q :=
+  (f.memHomogeneousBesov_two_top φ le_rfl).of_lt_of_lt
+    (f.memHomogeneousBesov_two_top φ (by linarith)) hs (lt_add_one s) hq
+
+/-- **Pairing a Schwartz function with a function at frequency scale `2^j`.** Let `n` be the
+dimension of `E`, `σ ≤ n/2` and `L : ℕ`. For every Schwartz function `f` there is `K` such that
+`‖⟪f, v⟫‖ ≤ K 2^{jσ} ‖v‖₂` for every `j ∈ ℤ` and every `v ∈ L²` reproduced by the blocks
+`P_{d + j}`, `-L ≤ d < L`, that is with `∑_{-L ≤ d < L} P_{d + j} v = v`, where `Pₖ` is the `L²`
+Fourier multiplier with any symbol in `L^∞` almost everywhere equal to `ψₖ`. -/
+theorem exists_norm_inner_le_of_sum_fourierMultiplierCLM_eq (f : 𝓢(E, F))
+    (φ : ContDiffBump (0 : E)) {σ : ℝ} (hσ : σ ≤ (Module.finrank ℝ E : ℝ) / 2) (L : ℕ) :
+    ∃ K : ℝ≥0, ∀ {m : ℤ → Lp ℂ ∞ (volume : Measure E)},
+      (∀ k, m k =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley k ξ : ℂ)) →
+      ∀ (j : ℤ) (v : Lp F 2 (volume : Measure E)),
+        ∑ d ∈ Finset.Ico (-(L : ℤ)) L, Lp.fourierMultiplierCLM F (m (d + j)) v = v →
+          ‖⟪f.toLp 2, v⟫_ℂ‖ ≤ K * (2 : ℝ) ^ (σ * j) * ‖v‖ := by
+  obtain ⟨C, hC⟩ := f.exists_two_rpow_mul_norm_fourierMultiplierCLM_littlewoodPaley_le φ
+    (s := -σ) (by linarith)
+  refine ⟨(max C 0).toNNReal * ∑ d ∈ Finset.Ico (-(L : ℤ)) L, (2 : ℝ≥0) ^ (σ * d),
+    fun {m} hm j v hv ↦ ?_⟩
+  -- `‖Pₖ f‖₂ ≤ C 2^{kσ}`.
+  have hf (k : ℤ) : ‖Lp.fourierMultiplierCLM F (m k) (f.toLp 2)‖ ≤
+      max C 0 * (2 : ℝ) ^ (σ * k) := by
+    have h := hC k (m k) (hm k)
+    rw [neg_mul, Real.rpow_neg zero_le_two, inv_mul_le_iff₀ (by positivity)] at h
+    rw [mul_comm] at h
+    exact h.trans (mul_le_mul_of_nonneg_right (le_max_left C 0) (Real.rpow_nonneg zero_le_two _))
+  simp only [NNReal.coe_mul, NNReal.coe_sum, NNReal.coe_rpow, NNReal.coe_ofNat,
+    Real.coe_toNNReal _ (le_max_right C 0)]
+  -- Write `v` as the sum of its blocks and move each `P_{d + j}` onto `f`.
+  calc ‖⟪f.toLp 2, v⟫_ℂ‖
+      = ‖∑ d ∈ Finset.Ico (-(L : ℤ)) L,
+          ⟪Lp.fourierMultiplierCLM F (m (d + j)) (f.toLp 2), v⟫_ℂ‖ := by
+        conv_lhs => rw [← hv, inner_sum]
+        congr 1
+        refine Finset.sum_congr rfl fun d _ ↦ ?_
+        exact ((Lp.isSelfAdjoint_fourierMultiplierCLM
+          (Lp.star_eq_self_of_ae_eq_ofReal (hm (d + j)))).isSymmetric _ _).symm
+    _ ≤ ∑ d ∈ Finset.Ico (-(L : ℤ)) L, max C 0 * (2 : ℝ) ^ (σ * d) * (2 : ℝ) ^ (σ * j) * ‖v‖ := by
+        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun d _ ↦ ?_)
+        refine (norm_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right ((hf (d + j)).trans
+          (le_of_eq ?_)) (norm_nonneg v))
+        rw [Int.cast_add, mul_add, Real.rpow_add two_pos, mul_assoc]
+    _ = max C 0 * (∑ d ∈ Finset.Ico (-(L : ℤ)) L, (2 : ℝ) ^ (σ * d)) * (2 : ℝ) ^ (σ * j) *
+          ‖v‖ := by
+        rw [Finset.mul_sum, Finset.sum_mul, Finset.sum_mul]
+
 end SchwartzMap
+
+namespace TauCeti.HomogeneousBesovSpace
+
+variable {φ : ContDiffBump (0 : E)} {σ : ℝ}
+
+variable (φ) in
+/-- **Schwartz functions against the blocks of `\dot B^σ_{2,q}`.** Let `n` be the dimension of `E`
+and `σ ≤ n/2`. For every Schwartz function `f` there is `K` such that for every
+`u ∈ \dot B^σ_{2,q}` the pairings with the blocks satisfy `‖⟪f, Pⱼ u⟫‖ ≤ K 2^{jσ} ‖Pⱼ u‖₂`. -/
+theorem exists_norm_inner_toLp_block_le {q : ℝ≥0∞} (hσ : σ ≤ (Module.finrank ℝ E : ℝ) / 2)
+    (f : 𝓢(E, F)) :
+    ∃ K : ℝ≥0, ∀ (u : HomogeneousBesovSpace F φ σ 2 q) (j : ℤ),
+      ‖⟪f.toLp 2, u.block j⟫_ℂ‖ ≤ K * ‖u.weightedBlocks j‖ := by
+  obtain ⟨L, hL⟩ := exists_sum_fourierMultiplierCLM_block_eq (G := F) (s := σ) (q := q) φ
+  obtain ⟨K, hK⟩ := f.exists_norm_inner_le_of_sum_fourierMultiplierCLM_eq φ hσ L
+  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
+  have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
+    (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
+  refine ⟨K, fun u j ↦ ?_⟩
+  rw [norm_weightedBlocks_apply, ← mul_assoc]
+  exact hK hm j (u.block j) (hL hm u j)
+
+/-- For `σ ≤ n/2`, the pairings `⟪f, Pⱼ u⟫` of a Schwartz function `f` with the blocks of
+`u ∈ \dot B^σ_{2,1}` are absolutely summable. -/
+theorem summable_norm_inner_toLp_block (hσ : σ ≤ (Module.finrank ℝ E : ℝ) / 2)
+    (u : HomogeneousBesovSpace F φ σ 2 1) (f : 𝓢(E, F)) :
+    Summable fun j ↦ ‖⟪f.toLp 2, u.block j⟫_ℂ‖ := by
+  obtain ⟨K, hK⟩ := exists_norm_inner_toLp_block_le (q := 1) φ hσ f
+  refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (hK u)
+    (Summable.mul_left _ ?_)
+  simpa using (lp.memℓp u.weightedBlocks).summable (by simp)
+
+/-- **The realisation paired with a Schwartz function.** For `σ ≤ n/2` and `u ∈ \dot B^σ_{2,1}`,
+the value of the realisation `∑ⱼ Pⱼ u` of `u` at a Schwartz function `ψ` is the sum of the
+pairings `∫ ψ(x) Pⱼ u(x) dx`. These pairings are `⟪conj ψ, Pⱼ u⟫`, so the series also converges
+absolutely, by `summable_norm_inner_toLp_block`. -/
+theorem hasSum_integral_mul_block (hσ : σ ≤ (Module.finrank ℝ E : ℝ) / 2)
+    (u : HomogeneousBesovSpace ℂ φ σ 2 1) (ψ : 𝓢(E, ℂ)) :
+    HasSum (fun j ↦ ∫ x, ψ x * u.block j x)
+      (realization (realizationCondition_two_of_le hσ le_rfl) u ψ) := by
+  set χ := SchwartzMap.conjCLM ψ
+  -- `ψ x * v = ⟪conj (ψ x), v⟫`.
+  have hconj (j : ℤ) : ∫ x, ψ x * u.block j x = ⟪χ.toLp 2, u.block j⟫_ℂ := by
+    rw [← χ.integral_inner_eq_inner_toLp]
+    congr 1
+    ext x
+    rw [SchwartzMap.conjCLM_apply, RCLike.inner_apply, RCLike.conj_conj, mul_comm]
+  have hsummable : Summable fun j ↦ ∫ x, ψ x * u.block j x :=
+    Summable.of_norm (by simpa only [hconj] using summable_norm_inner_toLp_block hσ u χ)
+  -- The partial sums over `(a, b]` tend both to the sum and to the realisation.
+  convert hsummable.hasSum
+  refine tendsto_nhds_unique (((continuous_eval_const ψ).tendsto _).comp
+    (tendsto_sum_realization _ u))
+    ((hsummable.hasSum.comp Finset.tendsto_Ioc_atBot_prod_atTop).congr fun ab ↦ ?_)
+  have heval (v : ℤ → 𝓢'(E, ℂ)) (s : Finset ℤ) : (∑ j ∈ s, v j) ψ = ∑ j ∈ s, v j ψ :=
+    map_sum (PointwiseConvergenceCLM.evalCLM (RingHom.id ℂ) ℂ ψ) v s
+  simp only [Function.comp_apply, heval]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [← coe_block, Lp.toTemperedDistribution_apply]
+  simp_rw [smul_eq_mul]
+
+/-- **The realisation paired with a Schwartz function, in inner product form.** For `σ ≤ n/2` and
+`u ∈ \dot B^σ_{2,1}`, the pairings `⟪ψ, Pⱼ u⟫ = ∫ conj (ψ(x)) Pⱼ u(x) dx` sum to the value of the
+realisation of `u` at `conj ψ`. -/
+theorem hasSum_inner_toLp_block (hσ : σ ≤ (Module.finrank ℝ E : ℝ) / 2)
+    (u : HomogeneousBesovSpace ℂ φ σ 2 1) (ψ : 𝓢(E, ℂ)) :
+    HasSum (fun j ↦ ⟪ψ.toLp 2, u.block j⟫_ℂ)
+      (realization (realizationCondition_two_of_le hσ le_rfl) u (SchwartzMap.conjCLM ψ)) := by
+  convert hasSum_integral_mul_block hσ u (SchwartzMap.conjCLM ψ) using 2 with j
+  rw [← ψ.integral_inner_eq_inner_toLp]
+  congr 1
+  ext x
+  rw [SchwartzMap.conjCLM_apply, RCLike.inner_apply, mul_comm]
+
+end TauCeti.HomogeneousBesovSpace

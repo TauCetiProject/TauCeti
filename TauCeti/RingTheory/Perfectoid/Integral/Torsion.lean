@@ -57,6 +57,8 @@ gives `x = 0`. Otherwise `p♭` is a nonzerodivisor of `A♭`, so `A` is `p`-tor
 
 * `PreTilt.coe_torsionByEquiv_apply`, `PreTilt.untilt_torsionByEquiv_symm_apply`:
   `PreTilt.torsionByEquiv` is the sharp map.
+* `PreTilt.exists_mul_eq_zero_untilt_eq_of_associated`: for `t♯` associated to `π` with `π ∣ p`,
+  every element of `A` killed by `π` is the sharp of an element of `A♭` killed by `t`.
 * `PreTilt.torsionByEquiv_coeff_zero_smul`: `PreTilt.torsionByEquiv` is `W(A♭)`-linear.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.isSMulRegular_iff_isSMulRegular_of_associated`: for
   `t♯` associated to `π` with `π ∣ p`, `A♭` is `t`-torsion-free if and only if `A` is
@@ -257,6 +259,14 @@ theorem untilt_torsionByEquiv_symm_apply (ht : Associated t.untilt π) (hπ : π
     (y : Submodule.torsionBy A A π) :
     ((torsionByEquiv ht hπ).symm y : PreTilt A p).untilt = y := by
   rw [← coe_torsionByEquiv_apply ht hπ, AddEquiv.apply_symm_apply]
+
+/-- **Torsion of `A` is the sharp of torsion of the tilt.** If `t♯` is associated to a divisor `π`
+of `p`, every element of `A` killed by `π` is the sharp of an element of `A♭` killed by `t`. -/
+theorem exists_mul_eq_zero_untilt_eq_of_associated (ht : Associated t.untilt π)
+    (hπ : π ∣ (p : A)) {y : A} (hy : π * y = 0) : ∃ σ : PreTilt A p, t * σ = 0 ∧ σ.untilt = y :=
+  ⟨(torsionByEquiv ht hπ).symm ⟨y, mem_torsionBy_self_iff.mpr hy⟩,
+    mem_torsionBy_self_iff.mp ((torsionByEquiv ht hπ).symm _).property,
+    untilt_torsionByEquiv_symm_apply ht hπ _⟩
 
 /-- **`PreTilt.torsionByEquiv` is linear over `A_inf(A) = W(A♭)`**, which acts on `A♭` through
 the zeroth Witt coordinate and on `A` through Fontaine's map `θ`. Indeed `p` kills the `π`-torsion

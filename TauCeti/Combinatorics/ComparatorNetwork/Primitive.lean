@@ -1,0 +1,163 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.ComparatorNetwork.Basic
+public import TauCeti.Data.Finset.Inversions
+import Mathlib.Order.SuccPred.Nat
+
+/-!
+# Primitive comparator networks and their exchanges
+
+A comparator network is primitive when each of its comparators joins a wire `i` to the next wire
+`i + 1`. A comparator exchanges when it finds a strictly larger value on its first wire than on
+its second; the exchanges of a network on an input are counted along the run of the network.
+
+An exchanging comparator `(i, i + 1)` of a primitive network removes the inversion `(i, i + 1)`
+of the current values and keeps the order of every other pair of wires, while a comparator that
+does not exchange changes nothing. Hence the number of exchanges of a primitive network on an
+input, plus the number of inversions of its output, is the number of inversions of the input,
+ties allowed. The decreasing input `n - 1, …, 1, 0` has `n.choose 2` inversions and the output of
+a sorting network has none, so a primitive network on `n` wires that sorts `Bool` has at least
+`n.choose 2` comparators.
+
+## Main definitions
+
+* `TauCeti.ComparatorNetwork.IsPrimitive`: every comparator joins a wire to the next one.
+* `TauCeti.ComparatorNetwork.exchanges`: the number of comparators that exchange the values on
+  their wires when the network runs on an input.
+
+## Main results
+
+* `TauCeti.ComparatorNetwork.IsPrimitive.exchanges_add_card_inversions`: for a primitive network,
+  the exchanges on an input plus the inversions of the output are the inversions of the input.
+* `TauCeti.ComparatorNetwork.IsPrimitive.choose_two_le_length`: a primitive network on `n` wires
+  that sorts `Bool` has at least `n.choose 2` comparators.
+
+## References
+
+* Donald E. Knuth, *The Art of Computer Programming*, Volume 3, *Sorting and Searching*, second
+  edition, Addison-Wesley, 1998, Section 5.3.4, which treats primitive networks.
+-/
+
+public section
+
+open Finset
+
+namespace TauCeti
+
+namespace ComparatorNetwork
+
+variable {n : ℕ} {β : Type*} [LinearOrder β]
+
+/-- A comparator network is primitive when each of its comparators `(i, j)` joins the wire `i` to
+the next wire `j = i + 1`, that is `i ⋖ j`. -/
+def IsPrimitive (c : ComparatorNetwork n) : Prop :=
+  ∀ p ∈ c, p.1 ⋖ p.2
+
+/-- The definition of `IsPrimitive` as a statement. -/
+theorem isPrimitive_iff {c : ComparatorNetwork n} : c.IsPrimitive ↔ ∀ p ∈ c, p.1 ⋖ p.2 :=
+  Iff.rfl
+
+/-- A network is primitive exactly when every comparator `(i, j)` has `j = i + 1` as natural
+numbers. -/
+theorem isPrimitive_iff_val {c : ComparatorNetwork n} :
+    c.IsPrimitive ↔ ∀ p ∈ c, (p.2 : ℕ) = p.1 + 1 := by
+  simp [isPrimitive_iff, Fin.covBy_iff, eq_comm]
+
+@[simp]
+theorem isPrimitive_nil : IsPrimitive ([] : ComparatorNetwork n) := by
+  simp [isPrimitive_iff]
+
+@[simp]
+theorem isPrimitive_cons {p : Fin n × Fin n} {c : ComparatorNetwork n} :
+    IsPrimitive (p :: c) ↔ p.1 ⋖ p.2 ∧ c.IsPrimitive := by
+  simp [isPrimitive_iff]
+
+@[simp]
+theorem isPrimitive_append {c c' : ComparatorNetwork n} :
+    (c ++ c').IsPrimitive ↔ c.IsPrimitive ∧ c'.IsPrimitive := by
+  simp [isPrimitive_iff, or_imp, forall_and]
+
+/-- The number of exchanges of the network `c` on the input `x`: the number of comparators
+`(i, j)` of `c` that, when the network runs on `x`, find a strictly larger value on the wire `i`
+than on the wire `j`. -/
+def exchanges : ComparatorNetwork n → (Fin n → β) → ℕ
+  | [], _ => 0
+  | p :: c, x => (if x p.2 < x p.1 then 1 else 0) + exchanges c (comparator p x)
+
+@[simp]
+theorem exchanges_nil (x : Fin n → β) : exchanges ([] : ComparatorNetwork n) x = 0 :=
+  (rfl)
+
+@[simp]
+theorem exchanges_cons (p : Fin n × Fin n) (c : ComparatorNetwork n) (x : Fin n → β) :
+    exchanges (p :: c) x = (if x p.2 < x p.1 then 1 else 0) + c.exchanges (comparator p x) :=
+  (rfl)
+
+/-- The exchanges of a concatenation `c ++ c'` on `x` are those of `c` on `x` and those of `c'` on
+the output of `c`. -/
+@[simp]
+theorem exchanges_append (c c' : ComparatorNetwork n) (x : Fin n → β) :
+    (c ++ c').exchanges x = c.exchanges x + c'.exchanges (c.apply x) := by
+  induction c generalizing x with
+  | nil => simp
+  | cons p c ih => simp [ih, Nat.add_assoc]
+
+/-- A network makes at most as many exchanges as it has comparators. -/
+theorem exchanges_le_length (c : ComparatorNetwork n) (x : Fin n → β) :
+    c.exchanges x ≤ c.length := by
+  induction c generalizing x with
+  | nil => simp
+  | cons p c ih =>
+    rw [exchanges_cons, List.length_cons, Nat.add_comm _ 1]
+    exact Nat.add_le_add (by split_ifs <;> simp) (ih _)
+
+namespace IsPrimitive
+
+/-- **Exchanges and inversions.** For a primitive network `c` and every input `x`, the number of
+exchanges of `c` on `x` plus the number of inversions of the output is the number of inversions
+of `x`. -/
+theorem exchanges_add_card_inversions {c : ComparatorNetwork n} (hc : c.IsPrimitive)
+    (x : Fin n → β) :
+    c.exchanges x + #(univ.inversions (c.apply x)) = #(univ.inversions x) := by
+  induction c generalizing x with
+  | nil => simp
+  | cons p c ih =>
+    obtain ⟨i, j⟩ := p
+    obtain ⟨hp, hc⟩ := isPrimitive_cons.1 hc
+    rw [exchanges_cons, apply_cons]
+    split_ifs with h
+    · -- The comparator exchanges the values on `i` and `j` and removes the inversion `(i, j)`.
+      rw [comparator_eq_comp_swap_of_lt h, Nat.add_assoc, ih hc,
+        ← card_inversions_comp_swap_add_one hp (mem_univ i) (mem_univ j) h, Nat.add_comm]
+    · rw [comparator_eq_self_of_le (not_lt.1 h), Nat.zero_add, ih hc]
+
+/-- A primitive network that sorts the input `x` makes as many exchanges on `x` as `x` has
+inversions. -/
+theorem exchanges_eq_card_inversions {c : ComparatorNetwork n} (hc : c.IsPrimitive)
+    {x : Fin n → β} (hx : Monotone (c.apply x)) : c.exchanges x = #(univ.inversions x) := by
+  rw [← hc.exchanges_add_card_inversions x, inversions_eq_empty_of_monotone hx, card_empty,
+    Nat.add_zero]
+
+/-- A primitive network that sorts the input `x` has at least as many comparators as `x` has
+inversions. -/
+theorem card_inversions_le_length {c : ComparatorNetwork n} (hc : c.IsPrimitive)
+    {x : Fin n → β} (hx : Monotone (c.apply x)) : #(univ.inversions x) ≤ c.length :=
+  hc.exchanges_eq_card_inversions hx ▸ c.exchanges_le_length x
+
+/-- **The size of a primitive sorting network.** A primitive network on `n` wires that sorts
+`Bool` has at least `n.choose 2` comparators. -/
+theorem choose_two_le_length {c : ComparatorNetwork n} (hc : c.IsPrimitive) (h : c.Sorts Bool) :
+    n.choose 2 ≤ c.length := by
+  rw [← card_univ_inversions_rev]
+  exact hc.card_inversions_le_length (sorts_iff.1 (c.sorts_of_sorts_bool h (Fin n)) Fin.rev)
+
+end IsPrimitive
+
+end ComparatorNetwork
+
+end TauCeti

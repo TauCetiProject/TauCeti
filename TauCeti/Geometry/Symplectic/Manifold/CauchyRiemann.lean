@@ -43,7 +43,10 @@ convention of McDuff–Salamon; the operator `du + J ∘ du ∘ j` used by Wendl
   (`TauCeti.IsPseudoholomorphicAt.cauchyRiemannOperator_writtenInExtChartAt_eq_zero`). For a map
   pseudoholomorphic near `x`, it solves it near the chart centre, with the source structure read
   in the chart at each point
-  (`TauCeti.eventually_cauchyRiemannOperator_writtenInExtChartAt_eq_zero`).
+  (`TauCeti.eventually_cauchyRiemannOperator_writtenInExtChartAt_eq_zero`). Conversely, when the
+  target has no boundary, a coordinate solution `v : ℂ → E'` of `∂ₛv + J_y(v) ∂ₜv = 0` in the
+  chart at `y` gives a pseudoholomorphic map `(extChartAt I' y).symm ∘ v`
+  (`TauCeti.isPseudoholomorphicAt_extChartAt_symm_comp`).
 * **Naturality.** Precomposing with a map pseudoholomorphic for the source structures, such as a
   biholomorphism of Riemann surfaces or a holomorphic chart, precomposes the section with its
   derivative (`TauCeti.cauchyRiemannSection_comp_of_isPseudoholomorphicAt_right`), and
@@ -259,21 +262,13 @@ theorem IsPseudoholomorphicAt.cauchyRiemannOperator_writtenInExtChartAt_eq_zero_
   have hsymm : MDifferentiableAt 𝓘(ℝ, E) I (extChartAt I x).symm z :=
     (mdifferentiableWithinAt_extChartAt_symm hz).mdifferentiableAt
       (by simp [I.range_eq_univ])
-  -- The inverse chart carries the source structure read in the chart to `j`.
-  have hj (v : E) : mfderiv 𝓘(ℝ, E) I (extChartAt I x).symm z (j.inChart x z v) =
-      j ((extChartAt I x).symm z) (mfderiv 𝓘(ℝ, E) I (extChartAt I x).symm z v) := by
-    have hinv := congr($(mfderivWithin_extChartAt_symm_comp_mfderiv_extChartAt hz)
-      (j ((extChartAt I x).symm z)
-        (mfderivWithin 𝓘(ℝ, E) I (extChartAt I x).symm (Set.range I) z v)))
-    rw [I.range_eq_univ, mfderivWithin_univ] at hinv
-    rw [j.inChart_apply_eq_mfderiv x hz, I.range_eq_univ, mfderivWithin_univ]
-    exact hinv
   ext v
   rw [cauchyRiemannOperator_apply, zero_apply, sub_eq_zero]
   refine J.fderiv_extChartAt_comp_apply_eq_inChart (u x) (u := u ∘ (extChartAt I x).symm)
     (hu.mdifferentiableAt.continuousAt.comp (continuousAt_extChartAt_symm'' hz)) hw ?_
   rw [mfderiv_comp z hu.mdifferentiableAt hsymm]
-  exact (congrArg (mfderiv I I' u _) (hj v)).trans (hu.mfderiv_apply_commute _)
+  exact (congrArg (mfderiv I I' u _) (j.mfderiv_extChartAt_symm_inChart_apply x hz v)).trans
+    (hu.mfderiv_apply_commute _)
 
 /-- If `u` is pseudoholomorphic near `x`, its coordinate expression in the charts at `x` and at
 `u x` solves the Cauchy–Riemann equation near the chart centre, for the source structure read in
@@ -287,6 +282,35 @@ theorem eventually_cauchyRiemannOperator_writtenInExtChartAt_eq_zero
     extChartAt_preimage_mem_nhds
       (hc.preimage_mem_nhds (extChartAt_source_mem_nhds (I := I') (u x)))] with z hz hzu hzc
   exact hzu.cauchyRiemannOperator_writtenInExtChartAt_eq_zero_of_mem hz hzc
+
+/-- **A coordinate solution of the Cauchy–Riemann equation is pseudoholomorphic.** Let
+`v : ℂ → E'` be differentiable at `z`, with `v z` in the target of the extended chart at `y`. If
+`v` solves the Cauchy–Riemann equation `∂ₛv + J_y(v) ∂ₜv = 0` at `z` for the structure `J_y`
+read in that chart (`TauCeti.SmoothAlmostComplexStructure.inChart`), then the map
+`(extChartAt I' y).symm ∘ v` into `M'` is pseudoholomorphic at `z` for multiplication by `i` on
+`ℂ`. This is the converse direction of
+`TauCeti.IsPseudoholomorphicAt.cauchyRiemannOperator_writtenInExtChartAt_eq_zero_of_mem`, for
+maps out of the plane. -/
+theorem isPseudoholomorphicAt_extChartAt_symm_comp [I'.Boundaryless]
+    (J : SmoothAlmostComplexStructure I' M') (y : M') {v : ℂ → E'} {z : ℂ}
+    (hv : DifferentiableAt ℝ v z) (hz : v z ∈ (extChartAt I' y).target)
+    (hCR : fderiv ℝ v z 1 + J.inChart y (v z) (fderiv ℝ v z Complex.I) = 0) :
+    IsPseudoholomorphicAt (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
+      ((extChartAt I' y).symm ∘ v) z := by
+  set φ := extChartAt I' y
+  have hsymm : MDifferentiableAt 𝓘(ℝ, E') I' φ.symm (v z) :=
+    (mdifferentiableWithinAt_extChartAt_symm hz).mdifferentiableAt (by simp [I'.range_eq_univ])
+  -- In the chart, the derivative of `v` intertwines multiplication by `i` with `J_y`.
+  have hlin := ((fderiv ℝ v z : ℂ →ₗ[ℝ] E').forall_apply_I_mul_eq_iff
+    (A := (J.inChart y (v z) : E' →ₗ[ℝ] E')) (J.inChart_inChart y hz)).2 hCR
+  refine isPseudoholomorphicAt_of_hasMFDerivAt
+    (hsymm.hasMFDerivAt.comp z (hasMFDerivAt_iff_hasFDerivAt.2 hv.hasFDerivAt)) fun (w : ℂ) ↦ ?_
+  have hstd : (AlmostComplexStructure.ofComplexModule ℂ).constSmooth z w = Complex.I * w := by
+    rw [AlmostComplexStructure.constSmooth_apply, AlmostComplexStructure.ofComplexModule_apply,
+      smul_eq_mul]
+  exact (congrArg (mfderiv 𝓘(ℝ, E') I' φ.symm (v z) ∘L fderiv ℝ v z) hstd).trans
+    ((congrArg (mfderiv 𝓘(ℝ, E') I' φ.symm (v z)) (hlin w)).trans
+      (J.mfderiv_extChartAt_symm_inChart_apply y hz _))
 
 end Chart
 
