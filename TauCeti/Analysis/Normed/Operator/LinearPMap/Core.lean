@@ -118,7 +118,6 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
   have hlim : Tendsto f M (𝓝 ((x : E), A x)) := tendsto_comap
   let z : T.domain →ₗ[R] A.domain := Submodule.inclusion domRestrict_le.1
   let w : T.domain →ₗ[R] B.domain := Submodule.inclusion hBD
-  have hfst : Tendsto (fun (s : T.domain) ↦ (s : E)) M (𝓝 (x : E)) := hlim.fst_nhds
   have hsnd : Tendsto (fun s ↦ A (z s)) M (𝓝 (A x)) :=
     hlim.snd_nhds.congr fun s ↦ apply_comp_inclusion domRestrict_le s
   have hnorm' (s : T.domain) : ‖B (w s)‖ = ‖A (z s)‖ := by
