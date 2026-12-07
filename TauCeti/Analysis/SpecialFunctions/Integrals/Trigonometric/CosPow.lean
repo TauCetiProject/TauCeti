@@ -14,8 +14,8 @@ public import Mathlib.Data.Nat.Choose.Central
 Mathlib computes `∫₀^π sin x ^ n` as `integral_sin_pow_odd` and `integral_sin_pow_even`. This
 file gives the cosine counterparts:
 
-* `integral_cos_pow_odd`: `∫₀^π cos x ^ (2 m + 1) = 0`;
-* `integral_cos_pow_even`: `∫₀^π cos x ^ (2 m) = π * C(2 m, m) / 4 ^ m`.
+* `TauCeti.integral_cos_pow_odd`: `∫₀^π cos x ^ (2 m + 1) = 0`;
+* `TauCeti.integral_cos_pow_even`: `∫₀^π cos x ^ (2 m) = π * C(2 m, m) / 4 ^ m`.
 
 The even case is stated with the central binomial coefficient, which is the form the moments of
 the Chebyshev weight `Polynomial.Chebyshev.measureT` need.
@@ -24,6 +24,8 @@ the Chebyshev weight `Polynomial.Chebyshev.measureT` need.
 public section
 
 open Real intervalIntegral
+
+namespace TauCeti
 
 /-- The odd powers of `cos` integrate to zero over `[0, π]`. -/
 theorem integral_cos_pow_odd (m : ℕ) : ∫ x in (0 : ℝ)..π, cos x ^ (2 * m + 1) = 0 := by
@@ -44,3 +46,5 @@ theorem integral_cos_pow_even (m : ℕ) :
     push_cast
     field_simp
     ring
+
+end TauCeti

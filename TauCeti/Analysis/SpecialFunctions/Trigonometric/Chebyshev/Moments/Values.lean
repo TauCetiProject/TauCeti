@@ -13,7 +13,7 @@ public import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.CosPow
 
 The Chebyshev weight `Polynomial.Chebyshev.measureT` is `dx / √(1 - x²)` on `(-1, 1)`. Under
 `x = cos θ` its integrals become integrals over `[0, π]`, so its moments are the Wallis integrals
-of `cos` (`integral_cos_pow_even`, `integral_cos_pow_odd`).
+of `cos` (`TauCeti.integral_cos_pow_even`, `TauCeti.integral_cos_pow_odd`).
 
 ## Main statements
 
@@ -40,10 +40,10 @@ theorem integral_pow_measureT (k : ℕ) :
   rw [integral_measureT_eq_integral_cos (f := fun x => x ^ k)]
   rcases Nat.even_or_odd' k with ⟨m, rfl | rfl⟩
   · simp only [even_two_mul, ↓reduceIte]
-    rw [integral_cos_pow_even, Nat.mul_div_cancel_left _ (by norm_num),
+    rw [TauCeti.integral_cos_pow_even, Nat.mul_div_cancel_left _ (by norm_num),
       ← Nat.centralBinom_eq_two_mul_choose, pow_mul]
     norm_num
   · simp only [Nat.not_even_two_mul_add_one, ↓reduceIte]
-    exact integral_cos_pow_odd m
+    exact TauCeti.integral_cos_pow_odd m
 
 end Polynomial.Chebyshev
