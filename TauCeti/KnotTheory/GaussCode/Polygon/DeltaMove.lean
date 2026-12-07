@@ -640,16 +640,15 @@ private theorem exists_slide (hs : poly.IsSimple ℝ)
   obtain ⟨β, hβ0, hβ1, hβ2, hinjD, hmemT⟩ := exists_affineBasis_projAlong hΔ hT hd b
   obtain ⟨s₁, hs₁, hin, huniq, hxN, hside⟩ :=
     exists_exit hs hπ hπ' hΔ hprism hji ha ha' hβ0 hβ1 hβ2 hmemT hr hs₀ hπx
-  obtain ⟨L, hL, hkernel⟩ :=
-    TauCeti.exists_linearMap_det_eq_and_eq_zero_of_projAlong_lineMap_eq b
-      (X := lineMap (poly i) (poly (finRotate n i)) r)
-      (E := poly j) (F := poly (finRotate n j)) (p₀ := p₀) (d := d) (s₀ := s₀)
-      (by simpa only [edgePath] using hπx)
+  let L := b.detLinearForm (poly (finRotate n j) -ᵥ poly j) d
+  have hL (v : V) : L v = b.det ![v, poly (finRotate n j) -ᵥ poly j, d] :=
+    Module.Basis.detLinearForm_apply b _ _ v
   have hLyx (y : P) (hy : projAlong ℝ p₀ d y = projAlong ℝ p₀ d (poly.edgePath ℝ j s₁)) :
-      L (y -ᵥ lineMap (poly i) (poly (finRotate n i)) r) = 0 :=
-    by
-      apply hkernel y s₁
-      simpa only [edgePath] using hy
+      L (y -ᵥ lineMap (poly i) (poly (finRotate n i)) r) = 0 := by
+    apply detLinearForm_vsub_eq_zero_of_projAlong_lineMap_eq b
+      (s₀ := s₀) (s := s₁)
+    · simpa only [edgePath] using hπx
+    · simpa only [edgePath] using hy
   obtain ⟨y, τy, hyD, hyN, hπy, hτy, hbpy, hdiry⟩ := hside.elim
     (fun ⟨ρ, hρ, h⟩ ↦ exists_lift_left hΔ hr hρ h hLyx)
     fun ⟨t, ht, h⟩ ↦ exists_lift_right hΔ hr ht h hLyx
