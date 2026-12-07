@@ -20,14 +20,15 @@ Adding a basepoint to a Heegaard diagram `H` in a region that already contains o
 diagram is `CF̂(H) ⊗ W`, where `W` is spanned by the two new intersection points `p` and `q` and
 has zero differential (`TauCeti.HeegaardRegionSystem.addBasepointChainProdEquiv_hatDifferential`).
 Its twisted homology is the twisted homology of `H`, with `t = t^{C_α - C_β}` acting as `1`
-(`TauCeti.HeegaardRegionSystem.addBasepointTwistedHomologyEquiv`). Setting `t = 1` in the twisted
-homology therefore misses half of the hat homology. This file shows that `Tor` accounts for exactly
-that half, as the derived change of coefficients along the non-flat augmentation predicts.
+(`TauCeti.HeegaardRegionSystem.addBasepointTwistedHomologyEquiv`). When `H` has no periodic
+domains, setting `t = 1` in the twisted homology therefore misses half of the hat homology. This
+file shows that `Tor` accounts for exactly that half, as the derived change of coefficients along
+the non-flat augmentation predicts.
 
 Suppose that `H` has no periodic domains, as for a singly pointed diagram of a rational homology
 sphere. Then the periodic domains of the new diagram are the multiples of `C_α - C_β`
-(`zmultiples_addBasepointPeriodicDomainsEquiv_zero_one_eq_top_iff`), its group ring is
-`R = 𝔽₂[t, t⁻¹]`, and the Bockstein triangle of
+(`TauCeti.HeegaardRegionSystem.zmultiples_addBasepointPeriodicDomainsEquiv_zero_one_eq_top_iff`),
+its group ring is `R = 𝔽₂[t, t⁻¹]`, and the Bockstein triangle of
 `TauCeti.LowDimTopology.Heegaard.Twisted.CoefficientChange` relates its twisted homology `HF_tw`
 to its hat homology `HF̂`. Since `1 + t` annihilates `HF_tw`, the triangle is a short exact
 sequence
@@ -61,8 +62,6 @@ twice-pointed diagram of `S³` this is the computation `HF_tw = R ⧸ (1 + t) = 
 
 ## Main results
 
-* `zmultiples_addBasepointPeriodicDomainsEquiv_zero_one_eq_top_iff`: the new periodic domain
-  generates all periodic domains exactly when the original diagram has none.
 * `twistedHatBockstein_addBasepoint_surjective` and
   `homologyMap_augmentationChainMap_addBasepoint_injective`: without periodic domains in the
   original diagram, the Bockstein triangle is a short exact sequence.
@@ -99,33 +98,6 @@ section General
 
 variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   {H : HeegaardRegionSystem n Point Region Basepoint} {r₀ : Region}
-
-/-! ### The new periodic domain -/
-
-variable (H r₀) in
-/-- The class `C_α - C_β` of the sphere around the new basepoint is a nonzero periodic domain. -/
-theorem addBasepointPeriodicDomainsEquiv_zero_one_ne_zero :
-    H.addBasepointPeriodicDomainsEquiv r₀ (0, 1) ≠ 0 :=
-  (map_ne_zero_iff _ (H.addBasepointPeriodicDomainsEquiv r₀).injective).mpr (by simp)
-
-/-- **The periodic domains after adding a basepoint are cyclic exactly without old periodic
-domains.** The class `C_α - C_β` of the sphere around the new basepoint generates the periodic
-domains of the diagram with an added basepoint exactly when the original diagram has no nonzero
-periodic domain. -/
-theorem zmultiples_addBasepointPeriodicDomainsEquiv_zero_one_eq_top_iff :
-    AddSubgroup.zmultiples (H.addBasepointPeriodicDomainsEquiv r₀ (0, 1)) = ⊤ ↔
-      H.periodicDomains = ⊥ := by
-  rw [AddSubgroup.eq_top_iff', AddSubgroup.eq_bot_iff_forall]
-  constructor
-  · intro h Q hQ
-    obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.mp
-      (h (H.addBasepointPeriodicDomainsEquiv r₀ (⟨Q, hQ⟩, 0)))
-    rw [← map_zsmul, (H.addBasepointPeriodicDomainsEquiv r₀).apply_eq_iff_eq] at hk
-    simpa using congrArg (fun c => (c.1 : Region → ℤ)) hk.symm
-  · intro h P
-    obtain ⟨⟨Q, m⟩, rfl⟩ := (H.addBasepointPeriodicDomainsEquiv r₀).surjective P
-    obtain rfl : Q = 0 := Subtype.ext (h Q Q.property)
-    exact AddSubgroup.mem_zmultiples_iff.mpr ⟨m, by rw [← map_zsmul]; simp⟩
 
 /-! ### The Bockstein triangle is a short exact sequence -/
 
@@ -301,21 +273,12 @@ theorem homologyMap_augmentationChainMap_addBasepointTwistedHomologyEquiv_twiste
           (1 : ZMod 2)) • a := by
     refine (H.addBasepointChainProdEquiv r₀).injective (Prod.ext (Finsupp.ext fun y => ?_)
       (Finsupp.ext fun y => ?_))
-    · have h := sum_algebraMap_mul_addBasepointTwistedRingHom_eq_zero (r₀ := r₀) (r := r) hper hc₀ y
-      simp only [addBasepointChainProdEquiv_apply_fst] at h
-      simp only [coe_algebraMap, Function.comp_apply, Algebra.algebraMap_self, RingHom.id_apply]
-        at h
-      simp [b, a, twistedHatDifferential_addBasepoint_apply H hr₀ y (h₀ · y), h]
-    · have h := sum_algebraMap_mul_addBasepointTwistedRingHom_eq_zero (r₀ := r₀) (r := r) hper hc₁ y
-      simp only [addBasepointChainProdEquiv_apply_snd] at h
-      simp only [coe_algebraMap, Function.comp_apply, Algebra.algebraMap_self, RingHom.id_apply]
-        at h
-      simp only [b, a, coe_algebraMap, Algebra.algebraMap_self, RingHom.coe_id,
-        CompTriple.comp_eq, addBasepointChainProdEquiv_apply_snd, Fin.isValue,
-        twistedHatDifferential_addBasepoint_apply H hr₀ y (h₀ · y), Finsupp.mapRange_apply, h,
-        ↓reduceIte, zero_add, map_smul, LinearEquiv.apply_symm_apply, Prod.smul_mk, smul_zero,
-        Finsupp.coe_smul, Pi.smul_apply, addBasepointChainProdEquiv_apply_fst, smul_eq_mul]
-      exact mul_comm _ _
+    · simpa [b, a, twistedHatDifferential_addBasepoint_apply H hr₀ y (h₀ · y), coe_algebraMap]
+        using sum_algebraMap_mul_addBasepointTwistedRingHom_eq_zero (r₀ := r₀) (r := r) hper hc₀ y
+    · simpa [b, a, twistedHatDifferential_addBasepoint_apply H hr₀ y (h₀ · y), coe_algebraMap,
+        mul_comm (1 + single (Multiplicative.ofAdd (H.addBasepointPeriodicDomainsEquiv r₀ (0, 1)))
+          (1 : ZMod 2))]
+        using sum_algebraMap_mul_addBasepointTwistedRingHom_eq_zero (r₀ := r₀) (r := r) hper hc₁ y
   have hb : (H.addBasepoint r₀).augmentationChainMap b = c := by
     ext g
     simp [b, coe_algebraMap]
@@ -401,7 +364,7 @@ theorem addBasepointTwistedTorOneIso_toLinearEquiv_twistedHatTorOneMap
   rw [← coe_torOneQuotientSpanSingletonIso_twistedHatTorOneMap, addBasepointTwistedTorOneIso,
     Iso.toLinearEquiv_apply, Iso.toLinearEquiv_apply,
     ModuleCat.torOneQuotientSpanSingletonIsoOfIsTorsionBy_hom]
-  rfl
+  simp
 
 end Tor
 

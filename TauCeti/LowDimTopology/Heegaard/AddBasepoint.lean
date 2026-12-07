@@ -109,6 +109,9 @@ at the new points (`TauCeti.HeegaardRegionSystem.cornerCount_addBasepoint_inl`,
 * `TauCeti.HeegaardRegionSystem.mem_periodicDomains_addBasepoint_iff` and
   `TauCeti.HeegaardRegionSystem.periodicMaslovIndices_addBasepoint`: the periodic domains of the
   new diagram and their Maslov indices.
+* `TauCeti.HeegaardRegionSystem.zmultiples_addBasepointPeriodicDomainsEquiv_zero_one_eq_top_iff`:
+  the new periodic domain `C_α - C_β` generates all periodic domains exactly when the original
+  diagram has none.
 * `TauCeti.HeegaardRegionSystem.weaklyAdmissible_addBasepoint_iff`,
   `TauCeti.HeegaardRegionSystem.weaklyAdmissibleAt_addBasepoint_iff` and
   `TauCeti.HeegaardRegionSystem.stronglyAdmissible_addBasepoint_iff`: adding a basepoint preserves
@@ -932,6 +935,31 @@ theorem coe_addBasepointPeriodicDomainsEquiv_mk_zero (hr₀ : r₀ ∈ Set.range
   rcases s with s | k
   · simp
   · fin_cases k <;> simp [hQ]
+
+/-- The class `C_α - C_β` of the sphere around the new basepoint is a nonzero periodic domain. -/
+theorem addBasepointPeriodicDomainsEquiv_zero_one_ne_zero :
+    H.addBasepointPeriodicDomainsEquiv r₀ (0, 1) ≠ 0 :=
+  (map_ne_zero_iff _ (H.addBasepointPeriodicDomainsEquiv r₀).injective).mpr (by simp)
+
+variable {H r₀} in
+/-- **The periodic domains after adding a basepoint are cyclic exactly without old periodic
+domains.** The class `C_α - C_β` of the sphere around the new basepoint generates the periodic
+domains of the diagram with an added basepoint exactly when the original diagram has no nonzero
+periodic domain. -/
+theorem zmultiples_addBasepointPeriodicDomainsEquiv_zero_one_eq_top_iff :
+    AddSubgroup.zmultiples (H.addBasepointPeriodicDomainsEquiv r₀ (0, 1)) = ⊤ ↔
+      H.periodicDomains = ⊥ := by
+  rw [AddSubgroup.eq_top_iff', AddSubgroup.eq_bot_iff_forall]
+  constructor
+  · intro h Q hQ
+    obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.mp
+      (h (H.addBasepointPeriodicDomainsEquiv r₀ (⟨Q, hQ⟩, 0)))
+    rw [← map_zsmul, (H.addBasepointPeriodicDomainsEquiv r₀).apply_eq_iff_eq] at hk
+    simpa using congrArg (fun c => (c.1 : Region → ℤ)) hk.symm
+  · intro h P
+    obtain ⟨⟨Q, m⟩, rfl⟩ := (H.addBasepointPeriodicDomainsEquiv r₀).surjective P
+    obtain rfl : Q = 0 := Subtype.ext (h Q Q.property)
+    exact AddSubgroup.mem_zmultiples_iff.mpr ⟨m, by rw [← map_zsmul]; simp⟩
 
 /-- The old periodic domain attached to a periodic domain of the diagram with an added basepoint
 is its restriction to the old regions. -/
