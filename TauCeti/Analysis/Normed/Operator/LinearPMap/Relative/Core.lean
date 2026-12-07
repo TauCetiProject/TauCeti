@@ -80,27 +80,14 @@ theorem isRelativelyBounded_of_graph_subset_closure (A : E →ₗ.[R] F)
       ‖B ⟨x, hx⟩‖ ≤ a * ‖(x : E)‖ + b * ‖A x‖ := by
     let T := A.domRestrict D
     let f : T.domain → E × F := fun s ↦ ((s : E), T s)
-    have hg : (T.graph : Set (E × F)) = Set.range f :=
-      Set.ext fun p ↦ T.mem_graph_iff'.trans Set.mem_range.symm
-    have hp : ((x : E), A x) ∈ _root_.closure (Set.range f) := by
-      rw [← hg]
-      exact hD (A.mem_graph x)
     let M := Filter.comap f (𝓝 ((x : E), A x))
-    have : NeBot M := comap_neBot_iff_frequently.2 (mem_closure_iff_frequently.1 hp)
-    have hlim : Tendsto f M (𝓝 ((x : E), A x)) := tendsto_comap
+    have happrox := A.graph_comap_neBot_and_tendsto_of_graph_subset_closure hD x
+    have : NeBot M := happrox.1
+    have hlim : Tendsto f M (𝓝 ((x : E), A x)) := happrox.2
     have hfst := hlim.fst_nhds
     have hsnd := hlim.snd_nhds
-    have hE := tendsto_uniformity_iff_dist_tendsto_zero.mp
-      (cauchy_map_iff'.mp hfst.cauchy_map)
-    have hF := tendsto_uniformity_iff_dist_tendsto_zero.mp
-      (cauchy_map_iff'.mp hsnd.cauchy_map)
-    have hC : Cauchy (Filter.map (fun s : T.domain ↦ B ⟨s, hbound.domain_le s.property⟩) M) := by
-      apply cauchy_map_iff'.mpr
-      apply tendsto_uniformity_iff_dist_tendsto_zero.mpr
-      exact squeeze_zero (fun _ ↦ dist_nonneg)
-        (fun p ↦ by simpa only [dist_eq_norm] using hbound.norm_sub_apply_le p.1 p.2)
-        (by simpa only [dist_eq_norm, mul_zero, add_zero] using
-          (hE.const_mul a).add (hF.const_mul b))
+    have hC := hbound.cauchy_map_apply (fun s : T.domain ↦ s)
+      hfst.cauchy_map hsnd.cauchy_map
     obtain ⟨hx, hy⟩ := A.exists_mem_domain_tendsto_of_graph_subset_closure
       hbound.domain_le hD hB x hC
     have hR : Tendsto (fun s : T.domain ↦ a * ‖(s : E)‖ + b * ‖T s‖) M

@@ -126,15 +126,29 @@ theorem tendsto_apply (h : V.IsRelativelyBounded A a b) {ι : Type*} {l : Filter
   simpa using (hu.const_mul a).add (hAu.const_mul b)
 
 open Filter Topology in
+/-- An `A`-bounded partial map preserves Cauchy images along any indexing filter,
+provided both the original vectors and their `A`-images are Cauchy. -/
+theorem cauchy_map_apply (h : V.IsRelativelyBounded A a b) {ι : Type*} {l : Filter ι}
+    (z : ι → A.domain) (hz : Cauchy (Filter.map (fun i ↦ (z i : E)) l))
+    (hAz : Cauchy (Filter.map (fun i ↦ A (z i)) l)) :
+    Cauchy (Filter.map (fun i ↦ V ⟨z i, h.domain_le (z i).property⟩) l) := by
+  have : NeBot l := (Filter.map_neBot_iff (fun i ↦ (z i : E))).1 hz.1
+  have hE := tendsto_uniformity_iff_dist_tendsto_zero.mp (cauchy_map_iff'.mp hz)
+  have hF := tendsto_uniformity_iff_dist_tendsto_zero.mp (cauchy_map_iff'.mp hAz)
+  apply cauchy_map_iff'.mpr
+  apply tendsto_uniformity_iff_dist_tendsto_zero.mpr
+  exact squeeze_zero (fun _ ↦ dist_nonneg)
+    (fun p ↦ by simpa only [dist_eq_norm] using h.norm_sub_apply_le (z p.1) (z p.2))
+    (by simpa only [dist_eq_norm, mul_zero, add_zero] using
+      (hE.const_mul a).add (hF.const_mul b))
+
+open Filter Topology in
 /-- An `A`-bounded partial map sends a sequence whose vectors and `A`-images are Cauchy
 to a Cauchy sequence. No core, graph density or completeness is required. -/
 theorem cauchySeq_apply (h : V.IsRelativelyBounded A a b) (z : ℕ → A.domain)
     (hz : CauchySeq (fun n ↦ (z n : E))) (hAz : CauchySeq (fun n ↦ A (z n))) :
-    CauchySeq (fun n ↦ V ⟨z n, h.domain_le (z n).property⟩) := by
-  rw [cauchySeq_iff_tendsto_dist_atTop_0] at hz hAz ⊢
-  exact squeeze_zero (fun _ ↦ dist_nonneg)
-    (fun p ↦ by simpa only [dist_eq_norm] using h.norm_sub_apply_le (z p.1) (z p.2))
-    (by simpa [dist_eq_norm] using (hz.const_mul a).add (hAz.const_mul b))
+    CauchySeq (fun n ↦ V ⟨z n, h.domain_le (z n).property⟩) :=
+  h.cauchy_map_apply z hz hAz
 
 /-- Relative bounds add under the sum of two partial linear maps. -/
 theorem add (hV : V.IsRelativelyBounded A a b) (hW : W.IsRelativelyBounded A a' b') :
