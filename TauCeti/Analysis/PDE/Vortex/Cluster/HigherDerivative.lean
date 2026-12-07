@@ -97,7 +97,7 @@ private theorem norm_iteratedFDeriv_one_sub_sq_norm_sectionValue_le (hy : ContDi
       ‖iteratedFDeriv ℝ j (fun w ↦ ‖sectionValue y w‖ ^ 2) z‖ ≤ B)
     {j : ℕ} (hj : j ≤ n) (z : ℂ) :
     ‖iteratedFDeriv ℝ j (fun w ↦ 1 - ‖sectionValue y w‖ ^ 2) z‖ ≤ max B 1 := by
-  refine norm_iteratedFDeriv_le_max_of_norm_le_one ?_ (fun j hj hjn ↦ ?_) hj
+  refine norm_iteratedFDeriv_le_max_of_norm_le ?_ (fun j hj hjn ↦ ?_) hj
   · rw [Real.norm_of_nonneg
       (sub_nonneg.2 (sq_norm_sectionValue_le_one (hy.of_le (by simp)) hysol hlim z))]
     exact sub_le_self _ (sq_nonneg _)
@@ -302,7 +302,7 @@ private theorem norm_iteratedFDeriv_sq_norm_sectionValue_le_max {m n : ℕ} (hy 
       ‖iteratedFDeriv ℝ j (fun w ↦ ‖sectionValue y w‖ ^ 2) z‖ ≤ B)
     (z : ℂ) {j : ℕ} (hj : j ≤ n) :
     ‖iteratedFDeriv ℝ j (fun w ↦ ‖sectionValue y w‖ ^ 2) z‖ ≤ max B 1 :=
-  norm_iteratedFDeriv_le_max_of_norm_le_one (f := fun w ↦ ‖sectionValue y w‖ ^ 2)
+  norm_iteratedFDeriv_le_max_of_norm_le (f := fun w ↦ ‖sectionValue y w‖ ^ 2)
     ((Real.norm_of_nonneg (sq_nonneg _)).trans_le (sq_norm_sectionValue_le_one (hy.of_le (by simp))
       hysol (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe) z))
     (fun j hj hjn ↦ hB j hj hjn z) hj
@@ -554,7 +554,7 @@ private theorem norm_iteratedFDeriv_sectionValue_le_max {m n : ℕ} (hy : ContDi
     (hframe : Tendsto (fun z ↦ sectionValue y z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
     {B : ℝ} (hB : ∀ j, 1 ≤ j → j ≤ n → ∀ z, ‖iteratedFDeriv ℝ j (sectionValue y) z‖ ≤ B)
     (z : ℂ) {j : ℕ} (hj : j ≤ n) : ‖iteratedFDeriv ℝ j (sectionValue y) z‖ ≤ max B 1 :=
-  norm_iteratedFDeriv_le_max_of_norm_le_one (norm_sectionValue_le_one (hy.of_le (by simp)) hysol
+  norm_iteratedFDeriv_le_max_of_norm_le (norm_sectionValue_le_one (hy.of_le (by simp)) hysol
     (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe) z) (fun j hj hjn ↦ hB j hj hjn z) hj
 
 /-- Bounds `B` on the derivatives of orders `1` to `n` of the section of a smooth plane vortex with
