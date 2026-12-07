@@ -423,6 +423,76 @@ theorem norm_fderiv_preglue_apply_le {x' : V} {B Bx : ℝ} (hx : HasDerivAt x x'
   have h₃ := norm_sub_le (fderiv ℝ v (z - (R, 0)) (0, 1)) x'
   linarith
 
+/-- **The derivative of the pre-glued map beyond `-1`, uniformly in `R`.** Let `u` be
+differentiable on the half-cylinder `s > 0` with derivative at most `Bu` there, and `v`
+differentiable with derivative at most `Bv`, and let `x` be a loop with derivative `X`. Suppose
+that `u` converges to `x` in `C¹` as `s → ∞`, and `v` to `x` in `C⁰` as `s → -∞`, at an exponential
+rate, uniformly for `t ∈ [0, 1]`. Then for every large `R` the derivative of the pre-glued map
+`preglue x u v R` at `ζ - (R, 0)` is bounded independently of `R`, for every `ζ` with
+`ζ.1 ≥ R - 1` and `ζ.2 ∈ [0, 1]`: at such points the pre-glued map only reads `u` on `s ≥ R - 1`,
+where its derivative is bounded, and the cutoff derivative only meets `u` and `v` on the neck,
+where they are near `x`. -/
+theorem exists_eventually_forall_norm_fderiv_preglue_le {X : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (X t) t) (hu : ∀ ζ : ℝ × ℝ, 0 < ζ.1 → DifferentiableAt ℝ u ζ)
+    (hv : Differentiable ℝ v) {Bu Bv C κ : ℝ} (hκ : 0 ≤ κ)
+    (huB : ∀ ζ : ℝ × ℝ, 0 < ζ.1 → ‖fderiv ℝ u ζ‖ ≤ Bu) (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ Bv)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ u (s, t) - (snd ℝ ℝ ℝ).smulRight (X t)‖ ≤ C * Real.exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s)) :
+    ∃ D', ∀ᶠ R in atTop, ∀ ζ : ℝ × ℝ, R - 1 ≤ ζ.1 → ζ.2 ∈ Icc (0 : ℝ) 1 →
+      ‖fderiv ℝ (preglue x u v R) (ζ - (R, 0))‖ ≤ D' := by
+  obtain ⟨Bc, hBc⟩ := exists_abs_deriv_pregluingCutoff_le
+  obtain ⟨s₁, hs₁⟩ := eventually_atTop.1 (hux.and (hdux.and (eventually_ge_atTop 1)))
+  obtain ⟨s₂, hs₂⟩ := eventually_atBot.1 hvx
+  -- The exponential bounds are at most `|C|` where their exponent is nonpositive.
+  have hCe {a : ℝ} (ha : a ≤ 0) : C * Real.exp a ≤ |C| :=
+    (mul_le_mul_of_nonneg_right (le_abs_self C) (Real.exp_pos a).le).trans
+      (mul_le_of_le_one_right (abs_nonneg C) (Real.exp_le_one_iff.2 ha))
+  -- The derivative `X` of the loop is bounded on `[0, 1]`, by the convergence of `u` at the
+  -- height `s₁`.
+  set D := Bu + |C|
+  have hs₁1 : 1 ≤ s₁ := (hs₁ s₁ le_rfl).2.2
+  have hX (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : ‖(snd ℝ ℝ ℝ).smulRight (X t)‖ ≤ D := by
+    obtain ⟨-, hd, -⟩ := hs₁ s₁ le_rfl
+    calc ‖(snd ℝ ℝ ℝ).smulRight (X t)‖ ≤ ‖fderiv ℝ u (s₁, t)‖ +
+          ‖fderiv ℝ u (s₁, t) - (snd ℝ ℝ ℝ).smulRight (X t)‖ :=
+          norm_le_norm_add_norm_sub _ _
+      _ ≤ D := add_le_add (huB (s₁, t) (by simp only; linarith))
+          ((hd t ht).trans (hCe (by nlinarith)))
+  set Bc' := max Bc 0
+  refine ⟨D + (Bc' * |C| + (Bu + D)) + (Bc' * |C| + (Bv + D)), ?_⟩
+  filter_upwards [eventually_ge_atTop (s₁ + 1), eventually_ge_atTop (1 - s₂)]
+    with R hRs₁ hRs₂ ζ hζ₁ hζ₂
+  set z' := ζ - ((R, 0) : ℝ × ℝ)
+  have hz'u : z' + (R, 0) = ζ := sub_add_cancel _ _
+  have hz'v : z' - (R, 0) = (ζ.1 - 2 * R, ζ.2) := by
+    ext
+    · simp only [z', Prod.fst_sub]
+      ring
+    · simp [z']
+  have hz'2 : z'.2 = ζ.2 := by simp [z']
+  have hζ0 : 0 < ζ.1 := by linarith
+  refine norm_fderiv_preglue_le (hx z'.2) (by rw [hz'u]; exact hu ζ hζ0) (hv _)
+    (by rw [hz'2]; exact hX ζ.2 hζ₂) (by rw [hz'u]; exact huB ζ hζ0) (hvB _) ?_ ?_
+  -- The cutoff terms are bounded: beyond the height `R - 1` the map `u` is near `x`, and `v` is
+  -- near `x` on the neck, off which the cutoff is constant.
+  · rw [hz'u, hz'2]
+    exact mul_le_mul ((hBc _).trans (le_max_left _ _)) (((hs₁ ζ.1 (by linarith)).1 ζ.2 hζ₂).trans
+      (hCe (by nlinarith [(hs₁ ζ.1 (by linarith)).2.2]))) (norm_nonneg _)
+      (le_max_right _ _)
+  · rw [hz'v, hz'2]
+    by_cases hn : 1 < |-z'.1|
+    · rw [deriv_pregluingCutoff_of_one_lt_abs hn, abs_zero, zero_mul]
+      positivity
+    · have hle : ζ.1 ≤ R + 1 := by
+        have := (abs_le.1 (not_lt.1 hn)).1
+        simp only [z', Prod.fst_sub] at this
+        linarith
+      exact mul_le_mul ((hBc _).trans (le_max_left _ _))
+        ((hs₂ (ζ.1 - 2 * R) (by linarith) ζ.2 hζ₂).trans (hCe (by nlinarith)))
+        (norm_nonneg _) (le_max_right _ _)
+
 end Floer
 
 /-! ### The error of the pre-glued map -/

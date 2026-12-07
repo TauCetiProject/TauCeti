@@ -41,6 +41,10 @@ plane.
   `r(ζ) = 2π exp (2π s)` (`TauCeti.Floer.PSSPlane.endLiftScale`), whose square is the Jacobian.
   The band coordinates read smooth sections of the cylinder as smooth maps away from the pole
   (`TauCeti.Floer.PSSPlane.contDiffAt_comp_endBandCoord`), as the transfer of `W^{1,2}` requires.
+  On the end `s ≥ 0`, where `1 ≤ r √ρ ≤ 2π`, the derivative of a map in the cylindrical metric and
+  its derivative in the end lift control each other
+  (`norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_realChart_cylindricalEndLift` and
+  `norm_fderiv_comp_realChart_cylindricalEndLift_le`, in the namespace `TauCeti.Floer.PSSPlane`).
 * **The end cutoffs.** The end cutoff at the height `T` (`TauCeti.Floer.PSSPlane.endCutoff`) is
   the radial cutoff `ψ(exp (-4π T) |w|² - 1)`, for the smooth transition function `ψ`. Read in the
   end lift it vanishes below the height `T - 1` and is one beyond the height `T + 1`, and `|β|`,
@@ -329,6 +333,56 @@ theorem one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight {ζ : ℝ × �
   have hdq := mul_nonneg (sub_nonneg.2 hd1) hρ.le
   have hπ := mul_le_mul_of_nonneg_right Real.two_le_pi (mul_nonneg (zero_le_one.trans hd1) hρ.le)
   nlinarith
+
+/-- The weighted conformal scale `r √ρ` of the end lift is at most `2π`: the area factor `ρ r²` of
+the cylindrical metric read in the end lift is at most `4π²`. -/
+theorem endLiftBandChart_scale_mul_sqrt_cylindricalWeight_le_two_mul_pi (ζ : ℝ × ℝ) :
+    endLiftBandChart.scale ζ * √(cylindricalWeight (endLiftBandChart.chart ζ)) ≤ 2 * π := by
+  refine endLiftBandChart.scale_mul_sqrt_le_of_mul_sq_le (by positivity) ?_
+  rw [endLiftBandChart_scale, endLiftBandChart_chart, sq_endLiftScale]
+  linarith [cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift_le positive ζ]
+
+/-! ### The derivative in the end lift -/
+
+section EndLiftDerivative
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- **The `t`-derivative in the cylindrical metric is bounded by the derivative in the end lift.**
+At the point `φ(ζ)` of the end of the plane, with `ζ.1 ≥ 0`, the derivative of any map `w` in the
+direction `(0, 1)`, measured in the cylindrical metric `ρ |dw|²` of the plane, is at most the
+derivative of `w ∘ φ` at `ζ`. -/
+theorem norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_realChart_cylindricalEndLift
+    (w : ℝ × ℝ → V) {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
+    ‖(√(cylindricalWeight (realChart positive.cylindricalEndLift ζ)))⁻¹ •
+        fderiv ℝ w (realChart positive.cylindricalEndLift ζ) (0, 1)‖ ≤
+      ‖fderiv ℝ (w ∘ realChart positive.cylindricalEndLift) ζ‖ := by
+  have h := endLiftBandChart.norm_inv_smul_fderiv_apply_le_norm_fderiv_comp_chart_div w ζ
+    (Real.sqrt_nonneg (cylindricalWeight (endLiftBandChart.chart ζ)))
+  have hρ := one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight hζ
+  rw [endLiftBandChart_chart] at h hρ
+  exact h.trans (div_le_self (norm_nonneg _) hρ)
+
+/-- **The derivative in the end lift is bounded by the derivative in the cylindrical metric.** If
+the derivative of `w` at the point `φ(ζ)` of the plane is at most `B` in the cylindrical metric
+`ρ |dw|²`, then the derivative of `w ∘ φ` at `ζ` is at most `4π B`. -/
+theorem norm_fderiv_comp_realChart_cylindricalEndLift_le {w : ℝ × ℝ → V} {ζ : ℝ × ℝ}
+    (hw : DifferentiableAt ℝ w (realChart positive.cylindricalEndLift ζ)) {B : ℝ}
+    (hB : ‖(√(cylindricalWeight (realChart positive.cylindricalEndLift ζ)))⁻¹ •
+      fderiv ℝ w (realChart positive.cylindricalEndLift ζ)‖ ≤ B) :
+    ‖fderiv ℝ (w ∘ realChart positive.cylindricalEndLift) ζ‖ ≤ 4 * π * B := by
+  have hρ0 : 0 < cylindricalWeight (realChart positive.cylindricalEndLift ζ) :=
+    isWeight_cylindricalWeight.pos _ (mem_univ _)
+  have h := endLiftBandChart.norm_fderiv_comp_chart_le (ζ := ζ) (B := B)
+    (by rwa [endLiftBandChart_chart]) (Real.sqrt_pos.2 hρ0) (by rwa [endLiftBandChart_chart])
+  have hρr := endLiftBandChart_scale_mul_sqrt_cylindricalWeight_le_two_mul_pi ζ
+  rw [endLiftBandChart_chart, endLiftBandChart_scale] at h hρr
+  have hB0 : 0 ≤ B := (norm_nonneg _).trans hB
+  calc _ ≤ _ := h
+    _ ≤ 2 * B * (2 * π) := by gcongr
+    _ = 4 * π * B := by ring
+
+end EndLiftDerivative
 
 /-! ### The end cutoff -/
 

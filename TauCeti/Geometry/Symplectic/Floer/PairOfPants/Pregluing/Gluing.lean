@@ -56,7 +56,7 @@ derivative `(σ, τ) ↦ τ x'(t)` of the stationary cylinder by the correspondi
 `u ∘ φ'_q` and `v`, and by the derivative of the cutoff times `‖u ∘ φ'_q - x‖` and `‖v - x‖` on
 the neck (`TauCeti.Floer.norm_fderiv_preglue_sub_le`, `TauCeti.Floer.norm_fderiv_preglue_le`).
 These are bounded independently of `R` by the convergence of `u ∘ φ'_q` and `v` to `x`, which also
-bounds `x'` on `[0, 1]`.
+bounds `x'` on `[0, 1]` (`TauCeti.Floer.exists_eventually_forall_norm_fderiv_preglue_le`).
 
 **The punctures.** The Newton iteration requires a bound on `ρ^(-1/2) ∂t w` at every point of the
 plane, including the two punctures `0` and `1`, where `w_R` is not a solution and its derivative,
@@ -114,82 +114,6 @@ private theorem differentiableAt_and_norm_fderiv_comp_positiveEndChart_le {q : P
   exact ⟨hdu.comp ζ (hasFDerivAt_positiveEndChart q ζ).differentiableAt,
     norm_fderiv_comp_positiveEndChart_le q hζ.le hdu (huB _ hS)⟩
 
-/-- **The derivative of the pre-glued map in the end chart, beyond the height `R - 1`.** Under the
-hypotheses of `exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le`, for every
-large `R` the derivative of the pre-glued map `preglue x (u ∘ φ'_q) v R` at `ζ - (R, 0)` is bounded
-independently of `R`, for every `ζ` with `ζ.1 ≥ R - 1` and `ζ.2 ∈ [0, 1]`. Its distance to the
-derivative `(σ, τ) ↦ τ X(t)` of the stationary cylinder is controlled by those of `u ∘ φ'_q` and
-`v`, and by the cutoff derivative times `‖u ∘ φ'_q - x‖` and `‖v - x‖` on the neck. -/
-private theorem exists_eventually_forall_norm_fderiv_preglue_comp_positiveEndChart_le
-    {q : Puncture} {x X : ℝ → V} (hx : ∀ t, HasDerivAt x (X t) t) {u v : ℝ × ℝ → V}
-    (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) (hv : Differentiable ℝ v)
-    {B C κ : ℝ} (hκ : 0 ≤ κ)
-    (huB : ∀ z ∈ thricePuncturedSphereReal,
-      ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B)
-    (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B)
-    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖(u ∘ positiveEndChart q) (s, t) - x t‖ ≤ C * exp (-(κ * s)))
-    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) - (snd ℝ ℝ ℝ).smulRight (X t)‖ ≤
-        C * exp (-(κ * s)))
-    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s)) :
-    ∃ D', ∀ᶠ R in atTop, ∀ ζ : ℝ × ℝ, R - 1 ≤ ζ.1 → ζ.2 ∈ Icc (0 : ℝ) 1 →
-      ‖fderiv ℝ (preglue x (u ∘ positiveEndChart q) v R) (ζ - (R, 0))‖ ≤ D' := by
-  obtain ⟨Bc, hBc⟩ := exists_abs_deriv_pregluingCutoff_le
-  obtain ⟨s₁, hs₁⟩ := eventually_atTop.1 (hux.and (hdux.and (eventually_ge_atTop 1)))
-  obtain ⟨s₂, hs₂⟩ := eventually_atBot.1 hvx
-  -- The exponential bounds are at most `|C|` where their exponent is nonpositive.
-  have hCe {a : ℝ} (ha : a ≤ 0) : C * exp a ≤ |C| :=
-    (mul_le_mul_of_nonneg_right (le_abs_self C) (exp_pos a).le).trans
-      (mul_le_of_le_one_right (abs_nonneg C) (exp_le_one_iff.2 ha))
-  -- On the end, `u ∘ φ'_q` is differentiable with derivative at most `10π B`.
-  have huφ {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :=
-    differentiableAt_and_norm_fderiv_comp_positiveEndChart_le (q := q) hu huB hζ
-  -- The derivative `X` of the loop is bounded on `[0, 1]`, by the convergence of `u ∘ φ'_q` at
-  -- the height `s₁`.
-  set D := 10 * π * B + |C|
-  have hX (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : ‖(snd ℝ ℝ ℝ).smulRight (X t)‖ ≤ D := by
-    obtain ⟨-, hd, hs₀⟩ := hs₁ s₁ le_rfl
-    calc ‖(snd ℝ ℝ ℝ).smulRight (X t)‖ ≤ ‖fderiv ℝ (u ∘ positiveEndChart q) (s₁, t)‖ +
-          ‖fderiv ℝ (u ∘ positiveEndChart q) (s₁, t) - (snd ℝ ℝ ℝ).smulRight (X t)‖ :=
-          norm_le_norm_add_norm_sub _ _
-      _ ≤ D := add_le_add (huφ (ζ := (s₁, t)) (show 0 < s₁ by linarith)).2
-          ((hd t ht).trans (hCe (by nlinarith)))
-  have hs₁1 : 1 ≤ s₁ := (hs₁ s₁ le_rfl).2.2
-  set Bc' := max Bc 0
-  refine ⟨D + (Bc' * |C| + (10 * π * B + D)) + (Bc' * |C| + (B + D)), ?_⟩
-  filter_upwards [eventually_ge_atTop (s₁ + 1), eventually_ge_atTop (1 - s₂)]
-    with R hRs₁ hRs₂ ζ hζ₁ hζ₂
-  set z' := ζ - ((R, 0) : ℝ × ℝ)
-  have hz'u : z' + (R, 0) = ζ := sub_add_cancel _ _
-  have hz'v : z' - (R, 0) = (ζ.1 - 2 * R, ζ.2) := by
-    ext
-    · simp only [z', Prod.fst_sub]
-      ring
-    · simp [z']
-  have hz'2 : z'.2 = ζ.2 := by simp [z']
-  obtain ⟨hud, hduB⟩ := huφ (by linarith)
-  rw [← hz'u] at hud hduB
-  refine norm_fderiv_preglue_le (hx z'.2) hud (hv _) (by rw [hz'2]; exact hX ζ.2 hζ₂) hduB
-    (hvB _) ?_ ?_
-  -- The cutoff terms are bounded: beyond the height `R - 1` the map `u ∘ φ'_q` is near `x`, and
-  -- `v` is near `x` on the neck, off which the cutoff is constant.
-  · rw [hz'u, hz'2]
-    exact mul_le_mul ((hBc _).trans (le_max_left _ _)) (((hs₁ ζ.1 (by linarith)).1 ζ.2 hζ₂).trans
-      (hCe (by nlinarith [(hs₁ ζ.1 (by linarith)).2.2]))) (norm_nonneg _)
-      (le_max_right _ _)
-  · rw [hz'v, hz'2]
-    by_cases hn : 1 < |-z'.1|
-    · rw [deriv_pregluingCutoff_of_one_lt_abs hn, abs_zero, zero_mul]
-      positivity
-    · have hle : ζ.1 ≤ R + 1 := by
-        have := (abs_le.1 (not_lt.1 hn)).1
-        simp only [z', Prod.fst_sub] at this
-        linarith
-      exact mul_le_mul ((hBc _).trans (le_max_left _ _))
-        ((hs₂ (ζ.1 - 2 * R) (by linarith) ζ.2 hζ₂).trans (hCe (by nlinarith)))
-        (norm_nonneg _) (le_max_right _ _)
-
 /-- **The `t`-derivative of the pre-glued pair of pants is bounded uniformly in the gluing
 parameter.** Let `u` be differentiable on `S` with derivative at most `B` in the cylindrical metric
 `ρ (ds² + dt²)`, let `v` be differentiable with derivative at most `B`, of period one in `t`, and
@@ -216,8 +140,12 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le {
     (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s)) :
     ∃ B', ∀ᶠ R in atTop, ∀ z ∈ thricePuncturedSphereReal,
       ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd q x u v R) z (0, 1)‖ ≤ B' := by
-  obtain ⟨D', hD'⟩ := exists_eventually_forall_norm_fderiv_preglue_comp_positiveEndChart_le hx hu
-    hv hκ huB hvB hux hdux hvx
+  -- Beyond the height `R - 1` the pre-glued map, read in the end chart, is the pre-glued map of
+  -- `u ∘ φ'_q`, whose derivative is at most `10π B` on the end.
+  have huφ {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :=
+    differentiableAt_and_norm_fderiv_comp_positiveEndChart_le (q := q) hu huB hζ
+  obtain ⟨D', hD'⟩ := exists_eventually_forall_norm_fderiv_preglue_le hx
+    (fun _ hζ ↦ (huφ hζ).1) hv hκ (fun _ hζ ↦ (huφ hζ).2) hvB hux hdux hvx
   refine ⟨max B (D' / (2 * π)), ?_⟩
   filter_upwards [hD', eventually_ge_atTop 2] with R hR hR2 z hz
   have hzc := ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q
