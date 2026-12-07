@@ -178,6 +178,22 @@ theorem formModSheafInclusion_hom (hP : ∀ b, P b ≤ P' b) :
     (formModSheafInclusion J P Λ hP).hom = formModPresheafInclusion J Λ hP :=
   (rfl)
 
+variable (Λ) in
+/-- The inclusion `P/Λ ⟶ P/Λ` for the same condition on the one-forms is the identity. -/
+@[simp]
+theorem formModSheafInclusion_refl :
+    formModSheafInclusion J P Λ (fun b ↦ le_refl (P b)) = 𝟙 (formModSheaf J P Λ) :=
+  Sheaf.hom_ext (formModPresheafInclusion_refl J P Λ)
+
+/-- Composing the inclusions `P/Λ ⟶ P'/Λ` and `P'/Λ ⟶ P''/Λ` gives the inclusion
+`P/Λ ⟶ P''/Λ`. -/
+@[reassoc (attr := simp)]
+theorem formModSheafInclusion_comp {P'' : (b : B) → AddSubgroup (SmoothForm J B ℝ 1)}
+    (hP : ∀ b, P b ≤ P' b) (hP' : ∀ b, P' b ≤ P'' b) :
+    formModSheafInclusion J P Λ hP ≫ formModSheafInclusion J P' Λ hP' =
+      formModSheafInclusion J P Λ fun b ↦ (hP b).trans (hP' b) :=
+  Sheaf.hom_ext (formModPresheafInclusion_comp hP hP')
+
 /-- The inclusion `P/Λ ⟶ P'/Λ` commutes with the reductions modulo larger subgroups. -/
 @[reassoc (attr := simp)]
 theorem formModSheafInclusion_comp_formModSheafMap (hP : ∀ b, P b ≤ P' b)

@@ -164,8 +164,9 @@ theorem cocyclesMap₁_torsorCocycle :
     Topology.CechOne.cocyclesMap₁ φ (h.torsorCocycle hσc hsm hs hL) =
       h.torsorCocycle hσc (fun k ↦ (hsm (φ.f k)).mono (leOfHom (φ.φ k)))
         (fun k b hb ↦ hs (φ.f k) b (leOfHom (φ.φ k) hb))
-        (fun k b hb ↦ hL (φ.f k) b (leOfHom (φ.φ k) hb)) :=
-  h.cocyclesMap₁_torsorCocycleOfMem hσc (closedAtForms J 1) hs _ φ _
+        (fun k b hb ↦ hL (φ.f k) b (leOfHom (φ.φ k) hb)) := by
+  rw [torsorCocycle_eq_torsorCocycleOfMem, torsorCocycle_eq_torsorCocycleOfMem]
+  exact h.cocyclesMap₁_torsorCocycleOfMem hσc (closedAtForms J 1) hs _ φ _
 
 end Refinement
 
@@ -207,14 +208,11 @@ theorem toCechCohomology_toHomology_torsorCocycleOfMem_eq
       formModPresheaf_sub_apply, Topology.CechOne.cocyclesMap₁_apply_coe,
       Topology.CechOne.cochainsMap₁_apply, formModPresheaf_map_apply, coe_torsorCocycleOfMem,
       torsorCochainOfMem_apply]
-    -- Read every difference from the base point `s' p.2 y`.
+    -- `(s q.1 -ᵥ s' q.2) - (s p.1 -ᵥ s' p.2) = (s q.1 -ᵥ s p.1) - (s' q.2 -ᵥ s' p.2)` in the
+    -- torsor of the fibre.
     let _ := h.fiberAddTorsor hσc (y : B)
     simp only [← fiberAddTorsor_vsub]
-    rw [← vsub_sub_vsub_cancel_right (⟨s q.1 y, hs q.1 y y.property.2.1⟩ : π ⁻¹' {(y : B)})
-        ⟨s' q.2 y, hs' q.2 y y.property.2.2⟩ ⟨s' p.2 y, hs' p.2 y y.property.1.2⟩,
-      ← vsub_sub_vsub_cancel_right (⟨s q.1 y, hs q.1 y y.property.2.1⟩ : π ⁻¹' {(y : B)})
-        ⟨s p.1 y, hs p.1 y y.property.1.1⟩ ⟨s' p.2 y, hs' p.2 y y.property.1.2⟩]
-    abel
+    rw [vsub_sub_vsub_comm]
 
 variable {ι : Type u} {U : ι → Opens (TopCat.of B)} {s : ι → B → M}
   (hsm : ∀ i, ContMDiffOn J I ∞ (s i) (U i)) (hs : ∀ i, ∀ b ∈ U i, π (s i b) = b)
@@ -247,9 +245,10 @@ private theorem toCechCohomology_toHomology_torsorCocycle_eq {κ : Type u}
         (Topology.CechOne.toHomology _ U (h.torsorCocycle hσc hsm hs hL)) =
       (Topology.toCechCohomology (ModuleCat.{max u v} ℤ) 1 V hV).app
         (closedFormModPresheaf J (h.periodLatticeFamily hσc))
-        (Topology.CechOne.toHomology _ V (h.torsorCocycle hσc hs'm hs' hL')) :=
-  h.toCechCohomology_toHomology_torsorCocycleOfMem_eq hσc (closedAtForms J 1) hU hV hs _ hs' _
-    fun p ↦ h.fiberVSub_mem_closedFormModSections hσc (V := U p.1 ⊓ V p.2)
+        (Topology.CechOne.toHomology _ V (h.torsorCocycle hσc hs'm hs' hL')) := by
+  rw [torsorCocycle_eq_torsorCocycleOfMem, torsorCocycle_eq_torsorCocycleOfMem]
+  exact h.toCechCohomology_toHomology_torsorCocycleOfMem_eq hσc (closedAtForms J 1) hU hV hs _
+    hs' _ fun p ↦ h.fiberVSub_mem_closedFormModSections hσc (V := U p.1 ⊓ V p.2)
       ((hs'm p.2).mono inf_le_right) (fun b hb ↦ hs' p.2 b hb.2) (fun b hb ↦ hL' p.2 b hb.2)
       ((hsm p.1).mono inf_le_left) (fun b hb ↦ hs p.1 b hb.1) (fun b hb ↦ hL p.1 b hb.1)
 

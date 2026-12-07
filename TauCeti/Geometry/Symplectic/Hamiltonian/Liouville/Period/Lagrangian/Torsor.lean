@@ -422,6 +422,22 @@ theorem exists_eventually_fiberVSub_eq_mk_of_contMDiffOn {s' : B → M}
   rw [nhds_subtype_eq_comap, eventually_comap] at hev
   exact ⟨γ, hev.mono fun y hy hyV ↦ hy ⟨y, hyV⟩ rfl⟩
 
+omit [BoundarylessManifold J B] in
+/-- The section `s` moved by a one-form `γ` on `B` over `V`: `(-γ_y) • s y` at the points `y` of
+`V`, and `s y` elsewhere. -/
+private def movedSection (hs : ∀ b ∈ V, π (s b) = b) (γ : SmoothForm J B ℝ 1) (y : B) : M :=
+  open Classical in
+  if hy : y ∈ V then (h.fiberAction hσc y (-SmoothForm.degreeOneEquiv γ y) ⟨s y, hs y hy⟩ : M)
+  else s y
+
+omit [BoundarylessManifold J B] in
+/-- At a point `y` of `V`, the moved section is `(-γ_y) • s y`. -/
+private theorem movedSection_of_mem (hs : ∀ b ∈ V, π (s b) = b) (γ : SmoothForm J B ℝ 1) (y : B)
+    (hy : y ∈ V) :
+    h.movedSection hσc hs γ y =
+      h.fiberAction hσc y (-SmoothForm.degreeOneEquiv γ y) ⟨s y, hs y hy⟩ :=
+  dite_eq_left hy
+
 /-- **A section at a smooth difference from a smooth local section is smooth.** Let `s` be a smooth
 section of `π` over an open set `V`, and `s'` a section of `π` whose differences `s' y -ᵥ s y` near
 a point `b ∈ V` are the classes of the values of a smooth one-form `γ` on `B`. Then `s'` is smooth
@@ -431,16 +447,12 @@ theorem contMDiffAt_of_eventually_fiberVSub_eq_mk (hsm : ContMDiffOn J I ∞ s V
     (γ : SmoothForm J B ℝ 1) {b : B} (hb : b ∈ V)
     (hγ : ∀ᶠ y in 𝓝 b, ∀ hy : y ∈ V, h.fiberVSub hσc y ⟨s' y, hs' y⟩ ⟨s y, hs y hy⟩ =
       QuotientAddGroup.mk (SmoothForm.degreeOneEquiv γ y)) :
-    ContMDiffAt J I ∞ s' b := by
-  classical
-  -- The section `s` moved by `γ`, over `V`.
-  set g : B → M := fun y ↦ if hy : y ∈ V then
-    (h.fiberAction hσc y (-SmoothForm.degreeOneEquiv γ y) ⟨s y, hs y hy⟩ : M) else s y
-  have hg (y : B) (hy : y ∈ V) :
-      g y = h.fiberAction hσc y (-SmoothForm.degreeOneEquiv γ y) ⟨s y, hs y hy⟩ := by
-    simp [g, hy]
-  exact (h.contMDiffAt_of_eq_fiberAction hσc hsm hs γ hb hg).congr_of_eventuallyEq
-    (h.eventuallyEq_of_eventually_fiberVSub_eq_mk hσc hs (fun y _ ↦ hs' y) γ hb hg hγ)
+    ContMDiffAt J I ∞ s' b :=
+  -- Near `b`, `s'` is the section `s` moved by `γ`, over `V`.
+  (h.contMDiffAt_of_eq_fiberAction hσc hsm hs γ hb
+    (h.movedSection_of_mem hσc hs γ)).congr_of_eventuallyEq
+      (h.eventuallyEq_of_eventually_fiberVSub_eq_mk hσc hs (fun y _ ↦ hs' y) γ hb
+        (h.movedSection_of_mem hσc hs γ) hγ)
 
 /-- **Moving a local Lagrangian section by a one-form.** Let `s` be a smooth section of `π` over
 an open set `V` pulling `σ` back to zero there, and let `g` be `s` moved by a one-form `γ` on `B`:
@@ -492,16 +504,12 @@ private theorem exists_eventually_fiberVSub_eq_mk {s' : B → M} (hsm : ContMDif
     ∃ γ : SmoothForm J B ℝ 1, (∀ᶠ y in 𝓝 b, (mextDerivₗ J 1 γ).val y = 0) ∧
       ∀ᶠ y in 𝓝 b, ∀ hy : y ∈ V, h.fiberVSub hσc y ⟨s' y, hs' y hy⟩ ⟨s y, hs y hy⟩ =
         QuotientAddGroup.mk (SmoothForm.degreeOneEquiv γ y) := by
-  classical
   obtain ⟨γ, hγs⟩ := h.exists_eventually_fiberVSub_eq_mk_of_contMDiffOn hσc hsm hs hs'm hs' hb
   refine ⟨γ, ?_, hγs⟩
   -- Near `b`, `s'` is `s` moved by `γ`, which pulls `σ` back to `-dγ`; since `s'` pulls `σ` back
   -- to zero, `dγ` vanishes there.
-  set g : B → M := fun y ↦ if hy : y ∈ V then
-    (h.fiberAction hσc y (-SmoothForm.degreeOneEquiv γ y) ⟨s y, hs y hy⟩ : M) else s y
-  have hg (y : B) (hy : y ∈ V) :
-      g y = h.fiberAction hσc y (-SmoothForm.degreeOneEquiv γ y) ⟨s y, hs y hy⟩ := by
-    simp [g, hy]
+  set g := h.movedSection hσc hs γ
+  have hg := h.movedSection_of_mem hσc hs γ
   filter_upwards [(h.eventuallyEq_of_eventually_fiberVSub_eq_mk hσc hs hs' γ hb hg
     hγs).eventuallyEq_nhds, V.isOpen.mem_nhds hb] with y hy hyV
   refine SmoothBundleForm.apply_eq_of_eval₂_eq (ψ := 0) fun v w ↦ ?_
@@ -560,15 +568,11 @@ private theorem contMDiffAt_and_eval₂_mfderiv_eq_neg_of_fiberVSub
     ContMDiffAt J I ∞ s' b ∧ ∀ v w : TangentSpace J b,
       SmoothBundleForm.eval₂ σ (s' b) (mfderiv J I s' b v) (mfderiv J I s' b w) =
         -SmoothBundleForm.eval₂ (mextDerivₗ J 1 a) b v w := by
-  classical
   -- Near `b`, `τ` is the class of a one-form `γ`, closed near `b`.
   obtain ⟨γ, hγ, hτγ⟩ := formModPresheaf.exists_eventually_val_eq τ ⟨b, hb⟩
   -- The section `s` moved by `γ + a`, over `V`.
-  set g : B → M := fun y ↦ if hy : y ∈ V then
-    (h.fiberAction hσc y (-SmoothForm.degreeOneEquiv (γ + a) y) ⟨s y, hs y hy⟩ : M) else s y
-  have hg (y : B) (hy : y ∈ V) :
-      g y = h.fiberAction hσc y (-SmoothForm.degreeOneEquiv (γ + a) y) ⟨s y, hs y hy⟩ := by
-    simp [g, hy]
+  set g := h.movedSection hσc (V := V) hs (γ + a)
+  have hg := h.movedSection_of_mem hσc (V := V) hs (γ + a)
   obtain ⟨hgm, hgL⟩ := h.contMDiffAt_and_eval₂_mfderiv_eq_neg hσc (V := V) hsm hs hL (γ + a) hb hg
   -- Near `b`, `s'` is `g`: both have the difference `[γ_y + a_y]` from `s y`.
   rw [nhds_subtype_eq_comap, eventually_comap] at hτγ
@@ -657,7 +661,6 @@ theorem torsorCochainOfMem_mem_cocycles₁ :
 
 /-- **The torsor cocycle with values in `P/Λ`** of sections `s i` over the members `U i` whose
 differences are sections of `P/Λ`. -/
-@[expose]
 def torsorCocycleOfMem :
     Topology.CechOne.cocycles₁ (formModPresheaf J P (h.periodLatticeFamily hσc)) U :=
   ⟨h.torsorCochainOfMem hσc P hs hd, h.torsorCochainOfMem_mem_cocycles₁ hσc P hs hd⟩
@@ -686,14 +689,10 @@ theorem exists_d₀₁_eq_torsorCochainOfMem_sub_torsorCochainOfMem {s' : ι →
   refine funext fun i ↦ funext fun j ↦ formModPresheaf.ext fun y ↦ ?_
   simp only [formModPresheaf_d₀₁_apply, formModPresheaf.val_mk, Pi.sub_apply,
     formModPresheaf_sub_apply, torsorCochainOfMem_apply]
-  -- Read every difference from the base point `s' i y`.
+  -- `(s j -ᵥ s' j) - (s i -ᵥ s' i) = (s j -ᵥ s i) - (s' j -ᵥ s' i)` in the torsor of the fibre.
   let _ := h.fiberAddTorsor hσc (y : B)
   simp only [← fiberAddTorsor_vsub]
-  rw [← vsub_sub_vsub_cancel_right (⟨s j y, hs j y y.property.2⟩ : π ⁻¹' {(y : B)})
-      ⟨s' j y, hs' j y y.property.2⟩ ⟨s' i y, hs' i y y.property.1⟩,
-    ← vsub_sub_vsub_cancel_right (⟨s j y, hs j y y.property.2⟩ : π ⁻¹' {(y : B)})
-      ⟨s i y, hs i y y.property.1⟩ ⟨s' i y, hs' i y y.property.1⟩]
-  abel
+  rw [vsub_sub_vsub_comm]
 
 end OfMem
 
@@ -707,13 +706,21 @@ family of opens: the torsor cocycle with values in the sheaf `Z¹/Λ` of closed 
 (`IsLagrangianTorusFibration.torsorCocycleOfMem`), since two local Lagrangian sections differ by a
 section of `Z¹/Λ`. When the `U i` cover `B`, its class in the Čech cohomology of the cover
 represents the Lagrangian class of `π`. -/
-@[expose]
 def torsorCocycle :
     Topology.CechOne.cocycles₁ (closedFormModPresheaf J (h.periodLatticeFamily hσc)) U :=
   h.torsorCocycleOfMem hσc (closedAtForms J 1) hs fun i j ↦
     h.fiberVSub_mem_closedFormModSections hσc (V := U i ⊓ U j)
       ((hsm i).mono inf_le_left) (fun b hb ↦ hs i b hb.1) (fun b hb ↦ hL i b hb.1)
       ((hsm j).mono inf_le_right) (fun b hb ↦ hs j b hb.2) (fun b hb ↦ hL j b hb.2)
+
+/-- The torsor cocycle of local Lagrangian sections is their torsor cocycle with values in
+`Z¹/Λ`, the case `P = Z¹` of `IsLagrangianTorusFibration.torsorCocycleOfMem`. -/
+theorem torsorCocycle_eq_torsorCocycleOfMem :
+    h.torsorCocycle hσc hsm hs hL = h.torsorCocycleOfMem hσc (closedAtForms J 1) hs fun i j ↦
+      h.fiberVSub_mem_closedFormModSections hσc (V := U i ⊓ U j)
+        ((hsm i).mono inf_le_left) (fun b hb ↦ hs i b hb.1) (fun b hb ↦ hL i b hb.1)
+        ((hsm j).mono inf_le_right) (fun b hb ↦ hs j b hb.2) (fun b hb ↦ hL j b hb.2) :=
+  (rfl)
 
 /-- **The torsor cochain** of local Lagrangian sections `s i` of `π` over the members `U i` of a
 family of opens, the underlying cochain of the torsor cocycle: on `U i ∩ U j`, the differences

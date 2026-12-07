@@ -144,6 +144,14 @@ def smoothTorsorCocycle :
     h.fiberVSub_mem_formModSections hσc (V := U i ⊓ U j) ((hsm i).mono inf_le_left)
       (fun b hb ↦ hs i b hb.1) ((hsm j).mono inf_le_right) (fun b hb ↦ hs j b hb.2)
 
+/-- The torsor cocycle of smooth local sections is their torsor cocycle with values in `Ω¹/Λ`,
+the case `P = ⊤` of `IsLagrangianTorusFibration.torsorCocycleOfMem`. -/
+theorem smoothTorsorCocycle_eq_torsorCocycleOfMem :
+    h.smoothTorsorCocycle hσc hsm hs = h.torsorCocycleOfMem hσc ⊤ hs fun i j ↦
+      h.fiberVSub_mem_formModSections hσc (V := U i ⊓ U j) ((hsm i).mono inf_le_left)
+        (fun b hb ↦ hs i b hb.1) ((hsm j).mono inf_le_right) (fun b hb ↦ hs j b hb.2) :=
+  (rfl)
+
 /-- **The torsor cochain of smooth local sections** `s i` of `π` over the members `U i` of a
 family of opens, the underlying cochain of their torsor cocycle: on `U i ∩ U j`, the differences
 `s j -ᵥ s i` modulo the period lattice, a section of the sheaf `Ω¹/Λ` of smooth sections of the
@@ -165,8 +173,9 @@ theorem coe_smoothTorsorCocycle :
 @[simp]
 theorem smoothTorsorCochain_apply (i j : ι) (y : ((U i ⊓ U j : Opens (TopCat.of B)) : Set B)) :
     formModPresheaf.val (h.smoothTorsorCochain hσc hsm hs i j) y =
-      h.fiberVSub hσc y ⟨s j y, hs j y y.property.2⟩ ⟨s i y, hs i y y.property.1⟩ :=
-  h.torsorCochainOfMem_apply hσc _ hs _ i j y
+      h.fiberVSub hσc y ⟨s j y, hs j y y.property.2⟩ ⟨s i y, hs i y y.property.1⟩ := by
+  rw [← coe_smoothTorsorCocycle, smoothTorsorCocycle_eq_torsorCocycleOfMem,
+    coe_torsorCocycleOfMem, torsorCochainOfMem_apply]
 
 /-- **Lagrangian sections are smooth sections.** For local Lagrangian sections `s i`, the torsor
 cocycle with values in `Z¹/Λ` (`IsLagrangianTorusFibration.torsorCocycle`), carried to `Ω¹/Λ` by
@@ -190,8 +199,11 @@ minus that of the `s' i` is the coboundary of the differences `s i -ᵥ s' i`. -
 theorem exists_d₀₁_eq_smoothTorsorCochain_sub_smoothTorsorCochain {s' : ι → B → M}
     (hs'm : ∀ i, ContMDiffOn J I ∞ (s' i) (U i)) (hs' : ∀ i, ∀ b ∈ U i, π (s' i b) = b) :
     ∃ β, Topology.CechOne.d₀₁ (formModPresheaf J ⊤ (h.periodLatticeFamily hσc)) U β =
-      h.smoothTorsorCochain hσc hsm hs - h.smoothTorsorCochain hσc hs'm hs' :=
-  h.exists_d₀₁_eq_torsorCochainOfMem_sub_torsorCochainOfMem hσc ⊤ hs _ hs' _ fun i ↦
+      h.smoothTorsorCochain hσc hsm hs - h.smoothTorsorCochain hσc hs'm hs' := by
+  rw [← coe_smoothTorsorCocycle, ← coe_smoothTorsorCocycle,
+    smoothTorsorCocycle_eq_torsorCocycleOfMem, smoothTorsorCocycle_eq_torsorCocycleOfMem,
+    coe_torsorCocycleOfMem, coe_torsorCocycleOfMem]
+  exact h.exists_d₀₁_eq_torsorCochainOfMem_sub_torsorCochainOfMem hσc ⊤ hs _ hs' _ fun i ↦
     h.fiberVSub_mem_formModSections hσc (V := U i) (hs'm i) (hs' i) (hsm i) (hs i)
 
 /-- **The torsor cochain of one section is zero**: the differences of a smooth local section
