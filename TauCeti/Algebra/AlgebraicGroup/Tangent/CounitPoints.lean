@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 -- `Bialgebra.CounitAlgebra` and its identification with the coefficient algebra live here.
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
 public import TauCeti.Algebra.DualNumber.Map
 
 /-!
@@ -38,6 +41,10 @@ the points of `G(B[ε])` over the identity (`Derivation.mem_ker_mapValue_fstHom_
 * `Derivation.dualNumberPoint x`: the point `1 + ε x` of `G(B[ε])` of a tangent vector `x`.
 * `Derivation.mem_ker_mapValue_fstHom_iff`: the points of `G(B[ε])` over the identity are the
   points `1 + ε x`.
+* `Derivation.mapValue_dualNumberMap_dualNumberPoint`: the point `1 + ε x` is natural in the
+  coefficient algebra.
+* `Derivation.mapDomain_dualNumberPoint`: a homomorphism of groups carries `1 + ε x` to
+  `1 + ε dφ(x)`, for its differential `dφ` (`TauCeti.derivationComp`).
 -/
 
 public section
@@ -226,6 +233,25 @@ theorem mapValue_fstHom_dualNumberPoint (x : Derivation R H (Bialgebra.CounitAlg
     AlgHom.mapValue (fstHom R B B) x.dualNumberPoint = 1 := by
   refine ofConv_injective (AlgHom.ext fun a => ?_)
   simp [AlgHom.convOne_apply, -Bialgebra.CounitAlgebra.algEquivSelf_apply]
+
+/-- **`1 + ε x` is natural in the coefficient algebra**: applying `φ : B →ₐ[R] C` to both
+coefficients of `1 + ε x` gives `1 + ε (φ ∘ x)`. -/
+theorem mapValue_dualNumberMap_dualNumberPoint {C : Type*} [CommRing C] [Algebra R C]
+    (φ : B →ₐ[R] C) (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    AlgHom.mapValue φ.dualNumberMap x.dualNumberPoint = (mapValue φ x).dualNumberPoint := by
+  refine ofConv_injective (AlgHom.ext fun a => TrivSqZeroExt.ext ?_ ?_) <;>
+    simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
+
+/-- **The differential by dual-number points**: the homomorphism of groups given by a bialgebra
+morphism `φ : H' →ₐc[R] H` carries the point `1 + ε x` to `1 + ε dφ(x)`, where `dφ(x) = x ∘ φ`
+is the differential `TauCeti.derivationComp φ`. -/
+theorem mapDomain_dualNumberPoint {H' : Type*} [CommRing H'] [HopfAlgebra R H']
+    (φ : H' →ₐc[R] H) (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    BialgHom.mapDomain φ x.dualNumberPoint = (derivationComp φ x).dualNumberPoint := by
+  refine ofConv_injective (AlgHom.ext fun a => TrivSqZeroExt.ext ?_ ?_)
+  · simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
+  · simp only [BialgHom.mapDomain_apply_apply, dualNumberPoint_apply, snd_add, snd_inl, snd_inr,
+      zero_add, algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom]
 
 /-- **The points of `G(B[ε])` over the identity are the points `1 + ε x`** of tangent vectors. -/
 theorem mem_ker_mapValue_fstHom_iff {g : WithConv (H →ₐ[R] B[ε])} :
