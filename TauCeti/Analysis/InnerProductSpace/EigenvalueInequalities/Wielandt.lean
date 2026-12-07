@@ -10,6 +10,7 @@ public import Mathlib.Order.Interval.Finset.Fin
 public import TauCeti.Analysis.InnerProductSpace.CourantFischer
 public import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 public import TauCeti.Analysis.InnerProductSpace.Trace.Projection
+import TauCeti.Data.Fin.StrictMono
 
 /-!
 # Wielandt's minimax principle
@@ -71,14 +72,8 @@ theorem exists_orthonormal_span_eq {n k : ℕ} (hn : finrank 𝕜 E = n) {i : Fi
     have h2 := (V l ⊔ W j).finrank_le
     have h3 := hVd l
     have h4 := hWd j
-    -- `i` is strictly increasing, so `l - j ≤ i l - i j`.
-    have h5 : (Finset.Icc j l).card ≤ (Finset.Icc (i j) (i l)).card :=
-      Finset.card_le_card_of_injOn i (by
-        intro x hx
-        simp only [Finset.coe_Icc, Set.mem_Icc] at hx ⊢
-        exact ⟨hi.monotone hx.1, hi.monotone hx.2⟩) hi.injective.injOn
-    have h6 := (i j).isLt
-    rw [Fin.card_Icc, Fin.card_Icc] at h5
+    have h5 := (Fin.val_strictMono.comp hi).add_sub_le_nat hjl
+    simp only [Function.comp_apply] at h5
     omega
   obtain ⟨v, hv, hvV, hvU⟩ := exists_orthonormal_mem_span_eq hU fun j ↦ (hUVW j).1
   obtain ⟨w, hw, hwW, hwU⟩ := exists_orthonormal_mem_span_eq hU (X := W ∘ Fin.rev)
