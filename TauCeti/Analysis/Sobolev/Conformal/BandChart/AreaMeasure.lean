@@ -125,16 +125,6 @@ theorem quasiMeasurePreserving_chart_areaMeasure (hρ : IsWeight U ρ) :
     QuasiMeasurePreserving Φ.chart stripMeasure (areaMeasure U ρ) :=
   Φ.quasiMeasurePreserving_chart.mono_right hρ.volume_restrict_absolutelyContinuous
 
-/-- The band coordinates are quasi-measure-preserving from `U` with its area measure to the
-strip. -/
-theorem quasiMeasurePreserving_bandCoord_areaMeasure :
-    QuasiMeasurePreserving Φ.bandCoord (areaMeasure U ρ) stripMeasure :=
-  Φ.quasiMeasurePreserving_bandCoord.mono_left areaMeasure_absolutelyContinuous
-
-/-- Almost every point of `U` is not the center, for the area measure. -/
-theorem ae_ne_center_areaMeasure : ∀ᵐ z ∂areaMeasure U ρ, z ≠ Φ.center :=
-  areaMeasure_absolutelyContinuous.ae_le Φ.ae_ne_center
-
 /-- The conformal factor `r √ρ` of the metric `ρ (ds² + dt²)` read in the chart is almost
 everywhere measurable on the strip. -/
 theorem aemeasurable_scale_mul_sqrt_comp_chart (hρ : IsWeight U ρ) :

@@ -334,9 +334,10 @@ theorem areaTransfer_jetLp_ae_eq (hρ : IsWeight U ρ) (hp : p ≠ ∞) {β : �
     Φ.areaTransfer hρ hp β (StripSobolev.jetLp p (CylinderSobolev.testSection V) ξ)
       =ᵐ[areaMeasure U ρ] orthonormalJet ρ (Φ.transferSection β ξ) := by
   obtain ⟨-, hξp, -⟩ := CylinderSobolev.mem_testSection_iff.1 ξ.property
+  have ha := Φ.isLpScale_areaScale hρ (zero_lt_one.trans_le Fact.out).ne' hp
   filter_upwards [Φ.coeFn_areaTransfer hρ hp hN _,
-    Φ.quasiMeasurePreserving_bandCoord_areaMeasure.ae (StripSobolev.coeFn_jetLp p ξ),
-    Φ.ae_ne_center_areaMeasure, ae_areaMeasure_mem hρ.isOpen.measurableSet] with z h₁ h₂ hzc hzU
+    ha.quasiMeasurePreserving_bandCoord.ae (StripSobolev.coeFn_jetLp p ξ),
+    ha.ae_ne_center, ae_areaMeasure_mem hρ.isOpen.measurableSet] with z h₁ h₂ hzc hzU
   have hφ : Φ.chart (Φ.bandCoord z) = z := Φ.chart_bandCoord hzc
   have hd : DifferentiableAt ℝ ((ξ : ℝ × ℝ → V) ∘ Φ.bandCoord) (Φ.chart (Φ.bandCoord z)) := by
     rw [hφ]
