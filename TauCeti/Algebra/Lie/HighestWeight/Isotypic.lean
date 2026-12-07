@@ -20,6 +20,9 @@ Let `L` be a finite-dimensional Lie algebra with non-degenerate Killing form ove
 closed field of characteristic zero. This file proves the two statements that turn Weyl's complete
 reducibility theorem into a usable decomposition tool.
 
+The cyclic highest weight irreducibility theorem itself holds over any characteristic-zero
+splitting field; the subsequent identifications with `L(lam)` retain algebraic closure.
+
 * **A highest weight vector of a finite-dimensional module generates an irreducible submodule**,
   necessarily a copy of the irreducible highest weight module `L(lam)`
   (`TauCeti.isIrreducible_lieSpan_of_isHighestWeightVector`). Finite-dimensionality is essential:

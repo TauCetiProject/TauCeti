@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.InvariantForm
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.Algebra.Lie.Schur
+import Mathlib.LinearAlgebra.Matrix.BilinearForm
 
 /-!
 # The dual of a Lie module and invariant bilinear forms
@@ -316,8 +317,10 @@ theorem _root_.LinearMap.BilinForm.nondegenerate_of_lieInvariant_of_ne_zero
   have hf : f ≠ 0 := by
     intro hf0
     apply hB
-    have hcoe := congrArg LieModuleHom.toLinearMap hf0
-    simpa [f, _root_.LieModule.toLinearMap_maxTrivLinearMapEquivLieModuleHom] using hcoe
+    rw [← _root_.LieModule.toLinearMap_maxTrivLinearMapEquivLieModuleHom
+      ⟨B, (LinearMap.BilinForm.lieInvariant_iff B).mp hBL⟩]
+    ext x
+    simpa only [zero_apply] using LieModuleHom.congr_fun hf0 x
   apply LinearMap.BilinForm.Nondegenerate.ofSeparatingLeft
   intro x hx
   have hfx : f x = f 0 := by
