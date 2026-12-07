@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Archimedean.Basic
-public import TauCeti.RepresentationTheory.Smooth.Iwahori.Exponent.Action
 public import TauCeti.RepresentationTheory.Smooth.Iwahori.MonomialTranslate
 public import TauCeti.RepresentationTheory.Subrepresentation
 
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Parahoric.Conj
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
 import TauCeti.RepresentationTheory.Smooth.Exponent.CyclicSpan
@@ -84,10 +82,14 @@ theorem IsExponent.map_apply_permutationGL_eq_zero_of_map_eq_zero [NoZeroSMulDiv
       ξ (𝒪.unitDiag (Pi.mulSingle i ε)) = ξ (𝒪.unitDiag (Pi.mulSingle (σ i) ε)) := by
     have hcomm : (𝒪.unitDiag (Pi.mulSingle (σ i) ε) : GL m K) * permutationGL σ =
         permutationGL σ * (𝒪.unitDiag (Pi.mulSingle i ε) : GL m K) := by
-      rw [ValuationSubring.unitDiag_coe, ValuationSubring.unitDiag_coe]
-      convert (permutationGL_mul_diagGL_mulSingle σ i
-        (Units.map (algebraMap 𝒪 K).toMonoidHom ε)).symm using 2 <;>
-        exact congrArg diagGL (funext fun j ↦ by simp only [Pi.mulSingle_apply]; split_ifs <;> simp)
+      have hmul (k : m) :
+          (fun j ↦ Units.map (algebraMap 𝒪 K : 𝒪 →* K) (Pi.mulSingle (M := fun _ : m ↦ 𝒪ˣ) k ε j)) =
+            Pi.mulSingle k (Units.map (algebraMap 𝒪 K : 𝒪 →* K) ε) :=
+        funext fun j ↦ Pi.apply_mulSingle
+          (fun _ : m ↦ (Units.map (algebraMap 𝒪 K : 𝒪 →* K) : 𝒪ˣ → Kˣ))
+          (fun _ ↦ map_one _) k ε j
+      rw [ValuationSubring.unitDiag_coe, ValuationSubring.unitDiag_coe, hmul, hmul]
+      exact (permutationGL_mul_diagGL_mulSingle (k := K) σ i _).symm
     exact (hℓ.apply_eq_or_map_apply_eq_zero_of_conj_mem (t := 𝒪.unitDiag (Pi.mulSingle (σ i) ε))
       (fun c hc ↦ by
         rw [ValuationSubring.unitDiag_coe]
@@ -107,16 +109,11 @@ private theorem map_apply_dominant_mul_permutationGL_eq_zero
     {t : GL m K} (ht : t ∈ (Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid m)
     {w : GL m K} (hw : w ∈ Set.range (fun σ : Equiv.Perm m ↦ (TauCeti.permutationGL σ : GL m K)))
     (hperm : ℓ (ρ w x) = 0) : ℓ (ρ (t * w) x) = 0 := by
-  let 𝒪 := (Valued.v (R := K)).valuationSubring
   obtain ⟨t', ht', rfl⟩ := (Valuation.mem_dominantDiagSubmonoid_iff _).mp ht
   obtain ⟨σ, rfl⟩ := hw
-  have hx_par : ∀ c ∈ (parahoricSubgroup (fun i : m ↦ OrderDual.toDual i)
-      (IsLocalRing.maximalIdeal 𝒪)).map (GeneralLinearGroup.map (algebraMap 𝒪 K)),
-      (∀ i : m, 𝒪.valuation ((c : Matrix m m K) i i - 1) < 1) → ρ c x = x := fun c hc hcd ↦
-    let ⟨h1, hlow, _⟩ := (mem_map_parahoricSubgroup_iff 𝒪).mp hc
-    hx ⟨c, (mem_map_iwahoriOne_iff 𝒪).mpr ⟨h1, fun i j hji ↦ hlow i j hji, hcd⟩⟩
-  rw [hℓ.map_apply_diagGL_mul_permutationGL hξ hx_par σ t' (fun _ _ hij ↦ Or.inl (ht' hij.le)),
-    hperm, smul_zero]
+  rw [hℓ.map_apply_diagGL_mul_permutationGL hξ
+    (fun c hc hcd ↦ hx ⟨c, mem_map_iwahoriOne_of_mem_map_parahoricSubgroup_toDual _ hc hcd⟩)
+    σ t' (fun _ _ hij ↦ Or.inl (ht' hij.le)), hperm, smul_zero]
 
 section Archimedean
 
