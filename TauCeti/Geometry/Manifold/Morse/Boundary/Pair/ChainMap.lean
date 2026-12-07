@@ -62,6 +62,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `pairRecord`: the record of a point of the intersection.
 * `sourceBrokenRecords`, `targetBrokenRecords`: the records of the configurations broken at the
   source and at the target.
+* `disjoint_pairRecords_brokenRecords`: no record of a point of the intersection is the record of a
+  broken configuration.
 
 ## Main results
 
@@ -175,6 +177,21 @@ theorem mem_targetBrokenRecords_iff {w : M × M × M} :
         w.1 = hX₀.upperLevelPoint c₀ w.2.1 ∧
         w.2.2 ∈ hX₁.flow.unstableSet b ∩ hX₁.flow.stableSet r ∧ f₁ w.2.2 = c₁ :=
   Iff.rfl
+
+/-- No record of a point of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)` is the record of a broken configuration. -/
+theorem disjoint_pairRecords_brokenRecords :
+    Disjoint (hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r))
+      (hX₀.sourceBrokenRecords hX₁ p r c₀ c₁ ∪ hX₀.targetBrokenRecords hX₁ p r c₀ c₁) := by
+  refine disjoint_left.2 ?_
+  rintro _ ⟨y, hy, rfl⟩ (hs | ht)
+  · rw [hX₀.mem_sourceBrokenRecords_iff hX₁, pairRecord_apply] at hs
+    obtain ⟨a, hpa, -, -, -, hya, -⟩ := hs
+    exact (Flow.disjoint_unstableSet (x := p) (y := a) (by rintro rfl; omega)).notMem_of_mem_left
+      hy.1 hya.1
+  · rw [hX₀.mem_targetBrokenRecords_iff hX₁, pairRecord_apply] at ht
+    obtain ⟨b, -, hbr, hyb, -⟩ := ht
+    exact (Flow.disjoint_stableSet (x := r) (y := b) (by rintro rfl; omega)).notMem_of_mem_left
+      hy.2 hyb.2
 
 /-- The records of the configurations broken at the source are the images of the configurations
 of `morseSourceBrokenPairSet`, moving the point of the trajectory from `p` to the level `c₀`. -/

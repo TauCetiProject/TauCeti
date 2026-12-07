@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.ChainMap
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Space
+import TauCeti.Topology.Homeomorph.Closure
 import TauCeti.Topology.Order.OrderClosed
 
 /-!
@@ -95,35 +96,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M] {ι : Type*}
 
-/-! ### The compactified one-dimensional intersection of a Morse–Smale pair -/
-
-section Pair
-
-variable {f₀ f₁ : M → ℝ} {X₀ X₁ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
-  {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
-
-namespace IsMorseSmalePair
-
-/-- A record of a point of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)` is not the record of a broken
-configuration. -/
-private theorem notMem_brokenRecords_of_mem_pairRecords {p r : M} {c₀ c₁ : ℝ} {w : M × M × M}
-    (hw : w ∈ hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)) :
-    w ∉ hX₀.sourceBrokenRecords hX₁ p r c₀ c₁ ∪ hX₀.targetBrokenRecords hX₁ p r c₀ c₁ := by
-  obtain ⟨y, hy, rfl⟩ := hw
-  rintro (hs | ht)
-  · rw [hX₀.mem_sourceBrokenRecords_iff hX₁, pairRecord_apply] at hs
-    obtain ⟨a, hpa, -, -, -, hya, -⟩ := hs
-    exact (Flow.disjoint_unstableSet (x := p) (y := a) (by rintro rfl; omega)).notMem_of_mem_left
-      hy.1 hya.1
-  · rw [hX₀.mem_targetBrokenRecords_iff hX₁, pairRecord_apply] at ht
-    obtain ⟨b, -, hbr, hyb, -⟩ := ht
-    exact (Flow.disjoint_stableSet (x := r) (y := b) (by rintro rfl; omega)).notMem_of_mem_left
-      hy.2 hyb.2
-
-end IsMorseSmalePair
-
-end Pair
-
 /-! ### The continuation spaces along the identity -/
 
 section Continuation
@@ -140,18 +112,11 @@ variable (h : IsMorseSmalePair hX₀ hX₁) (h₀ : hX₀.IsMorseSmale) (h₁ : 
 
 include h h₀ h₁ hf₀
 
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
-  h h₀ h₁ hf₀ in
-/-- The indices of `-f₁` reverse those of `f₁` at its critical points: at each of them the indices
-of `f₁` and `-f₁` add up to the dimension of `M`. -/
-private theorem manifoldMorseIndex_neg_add_manifoldMorseIndex_eq (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
-    {b r : M} (hb : b ∈ criticalPoints 𝓘(ℝ, E) f₁) (hr : r ∈ criticalPoints 𝓘(ℝ, E) f₁) :
-    manifoldMorseIndex 𝓘(ℝ, E) (-f₁) b + manifoldMorseIndex 𝓘(ℝ, E) f₁ b =
-      manifoldMorseIndex 𝓘(ℝ, E) (-f₁) r + manifoldMorseIndex 𝓘(ℝ, E) f₁ r := by
-  rw [(hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-      hb).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank,
-    (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-      hr).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank]
+omit h h₀ h₁ hf₀ in
+/-- The two half-trajectories of a configuration along the identity have the same end. -/
+private theorem fst_fst_eq_snd_fst (uv : hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ p r) :
+    (uv.val.1.val.1 : M) = uv.val.2.val.1 :=
+  mem_morseContinuationSpace.1 uv.property
 
 omit h h₀ h₁ hf₀ in
 /-- The end of a configuration lies on the stable manifold of `b` for `X₁` exactly when the end of
@@ -160,8 +125,7 @@ private theorem mem_stableSet_iff_mem_unstableSet_neg
     (uv : hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ p r) {b : M} :
     (uv.val.1.val.1 : M) ∈ hX₁.flow.stableSet b ↔
       (uv.val.2.val.1 : M) ∈ (hX₁.neg hf₁).flow.unstableSet b := by
-  have hyv : (uv.val.1.val.1 : M) = uv.val.2.val.1 := mem_morseContinuationSpace.1 uv.property
-  rw [hX₁.stableSet_eq_unstableSet_neg hf₁, hyv]
+  rw [hX₁.stableSet_eq_unstableSet_neg hf₁, fst_fst_eq_snd_fst uv]
 
 /-- **The indices along a configuration.** The end of a configuration from `p` to `r` lies in
 `W^u_{X₀}(a) ∩ W^s_{X₁}(b)` for critical points `a` of `f₀` and `b` of `f₁` with
@@ -187,7 +151,9 @@ private theorem exists_of_mem_morseContinuationSpace
       (fun i ↦ i.property) (mem_morseLatourCell.1 uv.val.2.property)
   rw [criticalPoints_neg] at hb
   have hyb' := (mem_stableSet_iff_mem_unstableSet_neg uv).2 hyb
-  have hn := manifoldMorseIndex_neg_add_manifoldMorseIndex_eq hf₁ hb r.property
+  have hn := (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+    hb).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq
+      (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints r.property)
   have hba := h.manifoldMorseIndex_le hf₀ ⟨_, hya, hyb'⟩
   exact ⟨a, ha, b, hb, ⟨hya, hyb'⟩, by omega, hba, hap, hap', fun hv ↦ by have := hbr' hv; omega⟩
 
@@ -224,6 +190,19 @@ private theorem lt_apply_of_mem (j₁ : (-c₁) ⁻¹' Iio ((-f₁) r)) : f₁ r
   neg_lt_neg_iff.1 j₁.property
 
 omit h h₀ h₁ hf₀ in
+variable (hX₁ hf₁) in
+/-- On an unbroken half-trajectory of `X₁` arriving at `r`, the point on the level `c₁ j₁` is the
+point of the `X₁`-orbit of its end on that level. -/
+private theorem lowerLevelPoint_eq_apply_of_mem_morseUnstableRecords_neg
+    {v : M × ((-c₁) ⁻¹' Iio ((-f₁) r) → M)}
+    (hv : v ∈ (hX₁.neg hf₁).morseUnstableRecords r (((-c₁) ⁻¹' Iio ((-f₁) r)).domRestrict (-c₁))) :
+    hX₁.lowerLevelPoint (c₁ j₁) v.1 = v.2 j₁ := by
+  obtain ⟨hy, hv⟩ := (hX₁.neg hf₁).mem_morseUnstableRecords.1 hv
+  rw [hX₁.lowerLevelPoint_eq_upperLevelPoint_neg hf₁
+    ((hX₁.stableSet_eq_unstableSet_neg hf₁ r).symm ▸ hy) (lt_apply_of_mem j₁), hv j₁]
+  simp only [Set.domRestrict_apply, Pi.neg_apply]
+
+omit h h₀ h₁ hf₀ in
 /-- The reading of an unbroken configuration from `p` to `r` on the levels `c₀ j₀` and `c₁ j₁` is
 the record of its end, a point of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)`. -/
 private theorem reading_mem_pairRecords
@@ -233,13 +212,10 @@ private theorem reading_mem_pairRecords
       hX₀.pairRecord hX₁ (c₀ j₀) (c₁ j₁) '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) := by
   have hy := mem_unstableSet_inter_preimage_stableSet_of_notMem_morseContinuationSpaceBoundary huv
   obtain ⟨hu, hv⟩ := notMem_morseContinuationSpaceBoundary.1 huv
-  replace hu := hX₀.mem_morseUnstableRecords.1 hu
-  replace hv := (hX₁.neg hf₁).mem_morseUnstableRecords.1 hv
-  have hyv : (uv.val.1.val.1 : M) = uv.val.2.val.1 := mem_morseContinuationSpace.1 uv.property
   refine ⟨_, hy, ?_⟩
-  rw [pairRecord_apply, hX₁.lowerLevelPoint_eq_upperLevelPoint_neg hf₁ hy.2 (lt_apply_of_mem j₁),
-    hu.2 j₀, hv.2 j₁, hyv]
-  simp only [Set.domRestrict_apply, Pi.neg_apply]
+  rw [pairRecord_apply, (hX₀.mem_morseUnstableRecords.1 hu).2 j₀,
+    ← lowerLevelPoint_eq_apply_of_mem_morseUnstableRecords_neg hX₁ hf₁ hv, ← fst_fst_eq_snd_fst uv]
+  simp only [Set.domRestrict_apply]
 
 /-- **Broken configurations in dimension one.** If `ind p = ind r + 1`, a broken configuration from
 `p` to `r` breaks once: either its half-trajectory of `X₀` breaks and that of `X₁` does not, and its
@@ -266,7 +242,6 @@ private theorem mem_brokenRecords_of_mem_morseContinuationSpaceBoundary
         hX₀.targetBrokenRecords hX₁ p r (c₀ j₀) (c₁ j₁)) := by
   obtain ⟨a, ha, b, hb, ⟨hya, hyb⟩, hrb, hba, hap, hu, hv⟩ :=
     exists_of_mem_morseContinuationSpace h h₀ h₁ hf₀ uv
-  have hyv : (uv.val.1.val.1 : M) = uv.val.2.val.1 := mem_morseContinuationSpace.1 uv.property
   by_cases hu' : (uv.val.1.val : M × (c₀ ⁻¹' Iio (f₀ p) → M)) ∈
       hX₀.morseUnstableRecords p ((c₀ ⁻¹' Iio (f₀ p)).domRestrict c₀)
   · -- Broken at the target, at `b`, with `ind b = ind p`.
@@ -275,7 +250,9 @@ private theorem mem_brokenRecords_of_mem_morseContinuationSpaceBoundary
       mem_morseLatourCellBoundary.1 ((mem_morseContinuationSpaceBoundary.1 huv).resolve_left
         (notMem_morseLatourCellBoundary.2 hu'))
     have hrb' := hv hv'
-    have hn := manifoldMorseIndex_neg_add_manifoldMorseIndex_eq hf₁ hb r.property
+    have hn := (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+      hb).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq
+        (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints r.property)
     obtain ⟨hbr, z, hz, hzi⟩ :=
       (h₁.neg hf₁).exists_mem_unstableSet_inter_stableSet_of_notMem_morseUnstableRecords hf₁.neg
         (fun i ↦ i.property) (mem_morseLatourCell.1 uv.val.2.property) hv'
@@ -303,9 +280,8 @@ private theorem mem_brokenRecords_of_mem_morseContinuationSpaceBoundary
       ((hX₁.neg hf₁).mem_morseUnstableRecords.1 hv').1
     refine Or.inl ⟨hu', hv', (hX₀.mem_sourceBrokenRecords_iff hX₁).2 ⟨a, by omega, by omega,
       ht ▸ hX₀.flow.isInvariant_unstableSet_inter_stableSet _ _ t hz, hzv, ⟨hya, hys⟩, ?_⟩⟩
-    rw [hX₁.lowerLevelPoint_eq_upperLevelPoint_neg hf₁ hys (lt_apply_of_mem j₁),
-      ((hX₁.neg hf₁).mem_morseUnstableRecords.1 hv').2 j₁, hyv]
-    simp only [Set.domRestrict_apply, Pi.neg_apply]
+    rw [fst_fst_eq_snd_fst uv]
+    exact (lowerLevelPoint_eq_apply_of_mem_morseUnstableRecords_neg hX₁ hf₁ hv').symm
 
 /-- The reading of a configuration is the record of a point of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)` exactly
 when the configuration is unbroken. -/
@@ -317,7 +293,8 @@ private theorem reading_mem_pairRecords_iff
     (uv.val.1.val.2 j₀, uv.val.1.val.1, uv.val.2.val.2 j₁) ∈
         hX₀.pairRecord hX₁ (c₀ j₀) (c₁ j₁) '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) ↔
       uv ∉ hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ p r := by
-  refine ⟨fun hP huv ↦ notMem_brokenRecords_of_mem_pairRecords hP ?_, reading_mem_pairRecords⟩
+  refine ⟨fun hP huv ↦ (hX₀.disjoint_pairRecords_brokenRecords hX₁).notMem_of_mem_left hP ?_,
+    reading_mem_pairRecords⟩
   rcases mem_brokenRecords_of_mem_morseContinuationSpaceBoundary h h₀ h₁ hf₀ hind hgap₀ hgap₁ huv
     with ⟨-, -, hs⟩ | ⟨-, -, ht⟩
   · exact Or.inl hs
@@ -340,9 +317,8 @@ private theorem eq_of_reading_eq_of_mem_morseContinuationSpaceBoundary
   obtain ⟨e₁, e₂, e₃⟩ := (by simpa only [Prod.mk.injEq] using hR :
     uv.val.1.val.2 j₀ = uv'.val.1.val.2 j₀ ∧ (uv.val.1.val.1 : M) = uv'.val.1.val.1 ∧
       uv.val.2.val.2 j₁ = uv'.val.2.val.2 j₁)
-  have hyv : (uv.val.1.val.1 : M) = uv.val.2.val.1 := mem_morseContinuationSpace.1 uv.property
   have e₂' : (uv.val.2.val.1 : M) = uv'.val.2.val.1 :=
-    hyv.symm.trans (e₂.trans (mem_morseContinuationSpace.1 uv'.property))
+    (fst_fst_eq_snd_fst uv).symm.trans (e₂.trans (fst_fst_eq_snd_fst uv'))
   obtain ⟨a, ha, b, hb, ⟨hya, hyb⟩, hrb, hba, hap, -⟩ :=
     exists_of_mem_morseContinuationSpace h h₀ h₁ hf₀ uv
   have hdisj := (hX₀.disjoint_sourceBrokenRecords_targetBrokenRecords hX₁ p r (c₀ j₀)
@@ -364,7 +340,9 @@ private theorem eq_of_reading_eq_of_mem_morseContinuationSpaceBoundary
   · exact (hdisj (hR ▸ hs) ht').elim
   · exact (hdisj hs' (hR ▸ ht)).elim
   · -- Broken at the target, at `b`: the half-trajectories of `X₁` agree on the level `c₁ j₁`.
-    have hn := manifoldMorseIndex_neg_add_manifoldMorseIndex_eq hf₁ hb r.property
+    have hn := (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+      hb).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq
+        (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints r.property)
     have hyb' := (mem_stableSet_iff_mem_unstableSet_neg uv).1 hyb
     have hbr := ((h₁.neg hf₁).exists_mem_unstableSet_inter_stableSet_of_notMem_morseUnstableRecords
       hf₁.neg (fun i ↦ i.property) (mem_morseLatourCell.1 uv.val.2.property) hv hyb' (by omega)).1
@@ -398,8 +376,7 @@ private theorem injective_reading
   obtain ⟨hu', hv'⟩ := notMem_morseContinuationSpaceBoundary.1 hB'
   have e₂ : (uv.val.1.val.1 : M) = uv'.val.1.val.1 := congrArg (fun w ↦ w.2.1) hR
   have e₂' : (uv.val.2.val.1 : M) = uv'.val.2.val.1 :=
-    (mem_morseContinuationSpace.1 uv.property).symm.trans
-      (e₂.trans (mem_morseContinuationSpace.1 uv'.property))
+    (fst_fst_eq_snd_fst uv).symm.trans (e₂.trans (fst_fst_eq_snd_fst uv'))
   exact Subtype.ext (Prod.ext (Subtype.ext (hX₀.injOn_fst_morseUnstableRecords _ _ hu hu' e₂))
     (Subtype.ext ((hX₁.neg hf₁).injOn_fst_morseUnstableRecords _ _ hv hv' e₂')))
 
@@ -417,8 +394,9 @@ private theorem pairRecords_subset_range_reading :
     ⟨_, mem_morseLatourCell.2 ((hX₁.neg hf₁).morseUnstableRecords_subset_morseBrokenUnstableRecords
       (fun i ↦ i.property) ((hX₁.neg hf₁).mk_mem_morseUnstableRecords hys _))⟩),
     mem_morseContinuationSpace.2 rfl⟩, ?_⟩
-  rw [pairRecord_apply, hX₁.lowerLevelPoint_eq_upperLevelPoint_neg hf₁ hy.2 (lt_apply_of_mem j₁)]
-  simp only [Set.domRestrict_apply, Pi.neg_apply]
+  rw [pairRecord_apply, lowerLevelPoint_eq_apply_of_mem_morseUnstableRecords_neg hX₁ hf₁
+    ((hX₁.neg hf₁).mk_mem_morseUnstableRecords hys _)]
+  simp only [Set.domRestrict_apply]
 
 /-- **The one-dimensional continuation space is the compactified intersection.** Let `(X₀, X₁)` be
 a Morse–Smale pair of Morse–Smale pseudo-gradients adapted to Morse functions, record the
@@ -462,23 +440,12 @@ theorem exists_homeomorph_morseContinuationSpace_closure_pairRecords [Countable 
       · exact (h.exists_homeomorph_Ico_of_mem_targetBrokenRecords h₀ h₁ hf₀ hf₁ hind hc₀' hgap₀
           (lt_apply_of_mem j₁) hgap₁ ht).1
     · exact subset_closure (reading_mem_pairRecords hB)
-  let Ψ₀ : hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ p r → closure P :=
-    fun uv ↦ ⟨π uv, hmem uv⟩
-  have hΨ₀ : IsClosedEmbedding Ψ₀ :=
-    (hπc.subtype_mk hmem).isClosedEmbedding fun uv uv' huv ↦
-      injective_reading h h₀ h₁ hf₀ hc₀ hc₁ hind hgap₀ hgap₁ (congrArg Subtype.val huv)
-  -- It is onto, since its range is closed and contains the records.
-  have hsurj : Surjective Ψ₀ := by
-    rintro ⟨w, hw⟩
-    obtain ⟨uv, huv⟩ := closure_minimal pairRecords_subset_range_reading
-      (isCompact_range hπc).isClosed hw
-    exact ⟨uv, Subtype.ext huv⟩
-  refine ⟨hΨ₀.isEmbedding.toHomeomorphOfSurjective hsurj,
-    fun uv ↦ congrArg Subtype.val (IsEmbedding.toHomeomorphOfSurjective_apply _ _ uv),
-    fun uv ↦ ?_⟩
-  rw [IsEmbedding.toHomeomorphOfSurjective_apply]
-  have hiff := reading_mem_pairRecords_iff h h₀ h₁ hf₀ hind hgap₀ hgap₁ uv
-  exact ⟨fun hB hP ↦ hiff.1 hP hB, fun hP ↦ not_not.1 fun hB ↦ hP (hiff.2 hB)⟩
+  -- It is a homeomorphism onto that closure, since its range is closed and contains the records.
+  obtain ⟨Ψ, hΨ⟩ := hπc.exists_homeomorph_closure_of_injective
+    (injective_reading h h₀ h₁ hf₀ hc₀ hc₁ hind hgap₀ hgap₁) hmem pairRecords_subset_range_reading
+  refine ⟨Ψ, hΨ, fun uv ↦ ?_⟩
+  rw [hΨ]
+  exact (reading_mem_pairRecords_iff h h₀ h₁ hf₀ hind hgap₀ hgap₁ uv).not_left.symm
 
 /-- **The boundary of a one-dimensional continuation space is collared.** Let `(X₀, X₁)` be a
 Morse–Smale pair of Morse–Smale pseudo-gradients adapted to Morse functions, and record the

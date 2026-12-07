@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Gluing
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace
 import TauCeti.Geometry.Manifold.Morse.Gluing.Compactification
 import TauCeti.Geometry.Manifold.Morse.Stable.Stratum
+import TauCeti.Topology.Homeomorph.Closure
 import TauCeti.Topology.Order.OrderClosed
 
 /-!
@@ -274,24 +275,13 @@ theorem exists_homeomorph_closure_morseTrajectoryPairs [Countable ι] (h : hX.Is
     rintro _ ⟨v, hv, rfl⟩
     exact (readings_mem_morseTrajectoryPairs_iff ⟨v, hL ▸ subset_closure hv⟩).2
       (mem_morseBrokenTrajectorySpaceBoundary.not.2 (not_not.2 hv))
-  let Ψ₀ : hX.morseBrokenTrajectorySpace c p r →
-      closure (hX.morseTrajectoryPairs p r (c j₁) (c j₂)) := fun w ↦ ⟨π w, hmem w⟩
-  have hΨ₀ : IsClosedEmbedding Ψ₀ :=
-    ((hπc.comp continuous_subtypeVal).subtype_mk hmem).isClosedEmbedding fun w w' hww' ↦
-      injective_readings h hf hc hind hgap (congrArg Subtype.val hww')
-  -- It is onto, since its range is closed and contains the trajectory pairs.
-  have hsurj : Surjective Ψ₀ := by
-    rintro ⟨y, hy⟩
-    have hrange : closure (hX.morseTrajectoryPairs p r (c j₁) (c j₂)) ⊆ range (π ∘ Subtype.val) :=
-      closure_minimal (morseTrajectoryPairs_subset_range_readings hind)
-        (isCompact_range (hπc.comp continuous_subtypeVal)).isClosed
-    obtain ⟨w, hw⟩ := hrange hy
-    exact ⟨w, Subtype.ext hw⟩
-  refine ⟨hΨ₀.isEmbedding.toHomeomorphOfSurjective hsurj,
-    fun w ↦ congrArg Subtype.val (IsEmbedding.toHomeomorphOfSurjective_apply _ _ w), fun w ↦ ?_⟩
-  rw [IsEmbedding.toHomeomorphOfSurjective_apply]
-  have hiff := readings_mem_morseTrajectoryPairs_iff (j₁ := j₁) (j₂ := j₂) w
-  exact ⟨fun hw hP ↦ hiff.1 hP hw, fun hP ↦ not_not.1 fun hw ↦ hP (hiff.2 hw)⟩
+  -- It is a homeomorphism onto that closure, since its range is closed and contains the pairs.
+  obtain ⟨Ψ, hΨ⟩ := (hπc.comp continuous_subtypeVal).exists_homeomorph_closure_of_injective
+    (fun w w' hww' ↦ injective_readings h hf hc hind hgap hww') hmem
+    (morseTrajectoryPairs_subset_range_readings hind)
+  refine ⟨Ψ, hΨ, fun w ↦ ?_⟩
+  rw [hΨ]
+  exact (readings_mem_morseTrajectoryPairs_iff (j₁ := j₁) (j₂ := j₂) w).not_left.symm
 
 /-! ### The collar -/
 
