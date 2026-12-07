@@ -33,10 +33,12 @@ has two, `p` and `q`, with return maps `P` and `Q`. The fixed-point index gives
 
 * if `det (1 + P)` and `det (1 + Q)` have the same sign, the signs of the torus of `q` are those
   of the torus of `p` with the untwisted sign reversed
-  (`TauCeti.orbitTorusTwistSign_eq_update_zero_neg`). For area-preserving return maps this holds
-  close to the bifurcation, where `P` and `Q` are close to a return map `P*` with eigenvalue `1`,
-  and `det (1 + P*) = 4` (`TauCeti.eventually_det_one_add_pos_of_det_one_sub_eq_zero`): both signs
-  are positive, and both tori have twist index `0`.
+  (`TauCeti.orbitTorusTwistSign_eq_update_zero_neg`). The index does not give this condition, so
+  it is a hypothesis here. It is expected close to the bifurcation for area-preserving maps, where
+  `P` and `Q` should be close to a return map `P*` of determinant one with eigenvalue `1` (not
+  formalized here): `det (1 + P*) = 4`, and `det (1 + Q) > 0` for every `Q` close to `P*`
+  (`TauCeti.eventually_det_one_add_pos_of_det_one_sub_eq_zero`). When both signs are positive,
+  both tori have twist index `0`.
 
 Together, the weighted count is unchanged when the tori of `p` and `q` are added, both with the
 labels that their return maps prescribe
@@ -84,22 +86,21 @@ theorem orbitTorusTwistSign_eq_update_zero_neg [DecidableEq (ℤ × ℤ →+ ZMo
     (h₂ : SignType.sign (1 + Q).det = SignType.sign (1 + P).det) :
     orbitTorusTwistSign Q = Function.update (orbitTorusTwistSign P) 0
       (-orbitTorusTwistSign P 0) := by
-  funext χ
-  obtain ⟨⟨a, b⟩, rfl⟩ := (prodIntAddMonoidHomEquiv (ZMod 2)).surjective χ
-  rw [Function.update_apply]
-  simp only [AddEquivClass.map_eq_zero_iff, Prod.mk_eq_zero, orbitTorusTwistSign_def,
-    prodIntAddMonoidHomEquiv_apply, one_smul, zero_smul, add_zero, zero_add, h₁, h₂]
-  -- A case check over the values of the character and the two signs.
-  generalize SignType.sign (1 - P).det = x
-  generalize SignType.sign (1 + P).det = y
-  revert a b x y
-  decide
+  have h₀ : (0 : ℤ × ℤ →+ ZMod 2) ≠ prodIntAddMonoidHomEquiv (ZMod 2) (0, 1) := fun h ↦ by
+    simpa using DFunLike.congr_fun h (0, 1)
+  have hι : orbitTorusTwistSign P (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)) =
+      SignType.sign (1 + P).det := by
+    simp [orbitTorusTwistSign_def]
+  rw [orbitTorusTwistSign_eq_update_update P, h₁, h₂, ← hι, Function.update_comm h₀,
+    Function.update_eq_self, orbitTorusTwistSign_zero]
 
 end Signs
 
-/-- **The return maps of the fixed points born at a saddle-node bifurcation** have
-`det (1 + Q) > 0`: if `P` has determinant one and eigenvalue `1`, so that `det (1 - P) = 0`, then
-`trace P = 2` and `det (1 + P) = 4`, and `det (1 + Q) > 0` for every `Q` close to `P`. -/
+/-- **`det (1 + Q) > 0` near a determinant-one matrix with eigenvalue `1`.** If `P` has determinant
+one and eigenvalue `1`, so that `det (1 - P) = 0`, then `trace P = 2` and `det (1 + P) = 4`, and
+`det (1 + Q) > 0` for every `Q` close to `P`. This motivates the same-sign hypothesis of
+`configurationCount_insert_insert_of_isSaddleNode`: near a saddle-node bifurcation of
+area-preserving maps, the return maps are expected to be close to such a `P`. -/
 theorem eventually_det_one_add_pos_of_det_one_sub_eq_zero
     {P : Matrix (Fin 2) (Fin 2) ℝ} (hdet : P.det = 1) (hP : (1 - P).det = 0) :
     ∀ᶠ Q in 𝓝 P, 0 < (1 + Q).det := by
@@ -118,11 +119,12 @@ variable {ι G : Type*} [AddCommGroup G] {r : ι → ι → Prop} {cls : ι → 
 maps of the plane undergoing a saddle-node bifurcation on `U`
 (`ContinuousMap.Homotopy.IsSaddleNode`), creating the fixed points `p` and `q` of `φ₁`, with
 nondegenerate derivatives `P` and `Q`, and suppose that `det (1 + P)` and `det (1 + Q)` have the
-same sign, as holds close to the bifurcation for area-preserving maps. Let `c` and `d` be
-tori outside `s`, weighted by the labels that the return maps `P` and `Q` prescribe, of the same
-class, compatible with each other and with the same compatibility with the candidates of `s`. If
-the candidates have positive area `ω`, with finitely many of area at most `ω A`, then adding `c`
-and `d` to `s` does not change the count in class `A`. -/
+same sign (a hypothesis, expected close to the bifurcation for area-preserving maps but not
+formalized here). Let `c` and `d` be tori outside `s`, weighted by the labels that the return
+maps `P` and `Q` prescribe, of the same class, compatible with each other and with the same
+compatibility with the candidates of `s`. If the candidates have positive area `ω`, with finitely
+many of area at most `ω A`, then adding `c` and `d` to `s` does not change the count in class
+`A`. -/
 theorem configurationCount_insert_insert_of_isSaddleNode
     {φ₀ φ₁ : C(Fin 2 → ℝ, Fin 2 → ℝ)} {Φ : φ₀.Homotopy φ₁} {U : Opens (Fin 2 → ℝ)}
     {p q : Fin 2 → ℝ} (hΦ : Φ.IsSaddleNode U p q) {P Q : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ}

@@ -36,8 +36,11 @@ noncomputable def saddleNodeHomotopy :
   toFun y := y.2 + y.2 ^ 2 + 1 - 2 * (y.1 : ℝ)
   continuous_toFun := by fun_prop
   map_zero_left x := by simp
-  map_one_left x := by simp; ring
+  map_one_left x := by
+    simp only [Set.Icc.coe_one, ContinuousMap.coe_mk]
+    ring
 
+@[simp]
 theorem saddleNodeHomotopy_apply (y : unitInterval × ℝ) :
     saddleNodeHomotopy y = y.2 + y.2 ^ 2 + 1 - 2 * (y.1 : ℝ) := (rfl)
 
@@ -51,14 +54,14 @@ theorem isSaddleNode_saddleNodeHomotopy : saddleNodeHomotopy.IsSaddleNode ⊤ 1 
       (F := {y | y.2 ^ 2 = 2 * (y.1 : ℝ) - 1}) ?_ (fun _ _ ↦ trivial) fun t z ↦ ?_
     · refine (isCompact_univ.prod (isCompact_Icc (a := (-1 : ℝ)) (b := 1))).of_isClosed_subset
         (isClosed_eq (by fun_prop) (by fun_prop)) fun y hy ↦ ?_
-      have hy : y.2 ^ 2 = 2 * (y.1 : ℝ) - 1 := hy
+      rw [Set.mem_ofPred_eq] at hy
       have h₁ := unitInterval.le_one y.1
       exact ⟨trivial, by nlinarith, by nlinarith⟩
     · simp only [ContinuousMap.Homotopy.compContinuousMap_apply, Opens.subtypeVal_apply,
         saddleNodeHomotopy_apply, Set.mem_ofPred_eq]
       constructor <;> intro h <;> linarith
   setOf_left := Set.eq_empty_of_forall_notMem fun z hz ↦ by
-    have h : z + z ^ 2 + 1 = z := hz.2
+    have h : z + z ^ 2 + 1 = z := by simpa only [ContinuousMap.coe_mk] using hz.2
     nlinarith [sq_nonneg z]
   setOf_right := by
     ext z

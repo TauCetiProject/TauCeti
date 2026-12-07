@@ -97,16 +97,11 @@ theorem orbitTorusTwistSign_eq_update_neg [DecidableEq (ℤ × ℤ →+ ZMod 2)]
     orbitTorusTwistSign P₁ = Function.update (orbitTorusTwistSign P₀)
       (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1))
       (-orbitTorusTwistSign P₀ (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1))) := by
-  funext χ
-  obtain ⟨⟨a, b⟩, rfl⟩ := (prodIntAddMonoidHomEquiv (ZMod 2)).surjective χ
-  rw [Function.update_apply]
-  simp only [EmbeddingLike.apply_eq_iff_eq, Prod.mk.injEq, orbitTorusTwistSign_def,
-    prodIntAddMonoidHomEquiv_apply, one_smul, zero_smul, add_zero, zero_add, h₁, h₂]
-  -- A case check over the values of the character and the two signs.
-  generalize SignType.sign (1 - P₀).det = x
-  generalize SignType.sign (1 + P₀).det = y
-  revert a b x y
-  decide
+  have hι : orbitTorusTwistSign P₀ (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)) =
+      SignType.sign (1 + P₀).det := by
+    simp [orbitTorusTwistSign_def]
+  rw [orbitTorusTwistSign_eq_update_update P₀, h₁, h₂, hι, ← orbitTorusTwistSign_zero,
+    Function.update_eq_self]
 
 /-- **The weight of the double cover of an orbit torus along the orbit.** Let `ι` be the sign
 character of `S¹ × γ` nontrivial on the orbit `γ` only. If `sgn det (1 - Q) = sgn det (1 - P²)`
