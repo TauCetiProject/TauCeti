@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.Propagator.Holomorphic.Basic
-import Mathlib.Analysis.Calculus.FDeriv.Pi
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.ODE.Propagator.ParameterContinuity
 
@@ -25,9 +24,9 @@ instance the basic solutions of Mathieu's equation `w'' + (a - 2q cos 2z) w = 0`
 `(z, a, q)`, are shown to be jointly analytic.
 
 The propagator is continuous on `U` by `TauCeti.continuousOn_propagator_parameter`, and along each
-coordinate line of a basis of `V` it is holomorphic by the one-parameter theorem
+complex line in `V` it is holomorphic by the one-parameter theorem
 `TauCeti.differentiableOn_propagator`, so Osgood's lemma
-(`ContinuousOn.analyticAt_of_differentiableAt_update`) makes it analytic.
+(`ContinuousOn.analyticAt_of_differentiableAt_add_smul`) makes it analytic.
 
 ## References
 
@@ -67,22 +66,15 @@ theorem analyticOnNhd_propagator_of_finiteDimensional (hU : IsOpen U)
     have hl : Continuous fun z : V ↦ ((t, s), z) := by fun_prop
     exact h.comp hl.continuousOn fun z hz ↦ ⟨⟨ht, hs⟩, hz⟩
   intro x hx
-  -- Transport to `Fin n → ℂ` along a basis, where Osgood's lemma applies.
-  let e := (Module.finBasis ℂ V).equivFunL
-  have hu : IsOpen (e.symm ⁻¹' U) := hU.preimage e.symm.continuous
-  have h : AnalyticAt ℂ (fun y ↦ propagator (P (e.symm y)) t s) (e x) := by
-    refine (hc.comp e.symm.continuous.continuousOn fun y hy ↦ hy)
-      |>.analyticAt_of_differentiableAt_update (hu.mem_nhds (by simpa using hx)) fun y hy i ↦ ?_
-    -- Along the coordinate line `ℓ` through `y`, the propagator is holomorphic in one variable.
-    set ℓ : ℂ → V := fun w ↦ e.symm (Function.update y i w)
-    have hℓ : Differentiable ℂ ℓ := fun w ↦
-      e.symm.differentiableAt.comp w (hasFDerivAt_update (𝕜 := ℂ) y w).differentiableAt
-    have hW : IsOpen (ℓ ⁻¹' U) := hU.preimage hℓ.continuous
-    refine (differentiableOn_propagator (P := fun w ↦ P (ℓ w)) hW (fun w hw ↦ hP _ hw)
-      (hPd.mono fun r hr hr' ↦ (hr hr').comp hℓ.differentiableOn fun w hw ↦ hw)
-      (fun K hKW hK ↦ ?_) hs ht).differentiableAt (hW.mem_nhds (by simpa [ℓ] using hy))
-    obtain ⟨m, hmi, hPm⟩ := hm (ℓ '' K) (image_subset_iff.2 hKW) (hK.image hℓ.continuous)
-    exact ⟨m, hmi, hPm.mono fun r hr hr' w hw ↦ hr hr' (ℓ w) (mem_image_of_mem ℓ hw)⟩
-  simpa [Function.comp_def] using h.comp (e.analyticAt x)
+  refine hc.analyticAt_of_differentiableAt_add_smul (hU.mem_nhds hx) fun y hy v ↦ ?_
+  -- Along the complex line `ℓ` through `y`, the propagator is holomorphic in one variable.
+  set ℓ : ℂ → V := fun w ↦ y + w • v
+  have hℓ : Differentiable ℂ ℓ := by fun_prop
+  have hW : IsOpen (ℓ ⁻¹' U) := hU.preimage hℓ.continuous
+  refine (differentiableOn_propagator (P := fun w ↦ P (ℓ w)) hW (fun w hw ↦ hP _ hw)
+    (hPd.mono fun r hr hr' ↦ (hr hr').comp hℓ.differentiableOn fun w hw ↦ hw)
+    (fun K hKW hK ↦ ?_) hs ht).differentiableAt (hW.mem_nhds (by simpa [ℓ] using hy))
+  obtain ⟨m, hmi, hPm⟩ := hm (ℓ '' K) (image_subset_iff.2 hKW) (hK.image hℓ.continuous)
+  exact ⟨m, hmi, hPm.mono fun r hr hr' w hw ↦ hr hr' (ℓ w) (mem_image_of_mem ℓ hw)⟩
 
 end TauCeti
