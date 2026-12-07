@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.MaximumPrinciple
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Analysis.Complex.ReProdIm
+import TauCeti.Analysis.InnerProductSpace.Laplacian.DriftMaximumPrinciple
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.DifferentialForm.Plane.Pullback
 
@@ -49,10 +51,25 @@ continuation cylinders from a smaller slope to a larger one, the maps along whic
 homology is a direct limit. Where the slope decreases in `s`, the term `∂ₛc ρ(u)` is negative and
 the identity gives no bound.
 
+The slope may also depend on the solution itself. The Hamiltonian vector field of `φ ∘ ρ`, for a
+`C²` profile `φ`, is `φ'(ρ) X`, so a solution has the slope `c = φ' ∘ ρ ∘ u` and
+`∂ₛc = φ''(ρ ∘ u) ∂ₛ(ρ ∘ u)`. More generally, if `k ∂ₛ(ρ ∘ u) ≤ ∂ₛc`, the identity gives
+`Δ(ρ ∘ u) - k ρ(u) ∂ₛ(ρ ∘ u) ≥ 0`
+(`TauCeti.Pseudoholomorphic.laplacian_comp_sub_mul_fderiv_nonneg_of_mfderiv_eq_add_smul`): `ρ ∘ u`
+is a subsolution of the elliptic operator `Δ + b·∇` with the drift `b = -k ρ(u)` in the direction
+of `s`. The weak maximum principle with a bounded drift then gives the same confinement whatever
+the sign of `k`, so for every profile `φ`, convex, concave or neither (in the namespace
+`TauCeti.Pseudoholomorphic`, `comp_le_of_mfderiv_eq_add_smul_of_mul_fderiv_le_of_comp_le_frontier`
+and `comp_le_of_mfderiv_eq_add_smul_of_mul_fderiv_le_of_comp_le_cylinder_ends`). The confinement
+for a slope nondecreasing in `s` is the case `k = 0`.
+
 ## Main results
 
 * `TauCeti.Pseudoholomorphic.laplacian_comp_eq_of_mfderiv_eq_add_smul`:
   `Δ(ρ ∘ u) = dα(∂ₛu, J ∂ₛu) + ∂ₛc ρ(u)` for a solution of the Floer equation.
+* `TauCeti.Pseudoholomorphic.laplacian_comp_sub_mul_fderiv_nonneg_of_mfderiv_eq_add_smul`: if
+  moreover `dα` tames `J`, `k ∂ₛ(ρ ∘ u) ≤ ∂ₛc` and `ρ ≥ 0`, then
+  `Δ(ρ ∘ u) - k ρ(u) ∂ₛ(ρ ∘ u) ≥ 0`.
 * `TauCeti.Pseudoholomorphic.laplacian_comp_nonneg_of_mfderiv_eq_add_smul`: if moreover `dα`
   tames `J`, `∂ₛc ≥ 0` and `ρ ≥ 0`, then `ρ ∘ u` is subharmonic.
 * `TauCeti.Pseudoholomorphic.comp_le_of_mfderiv_eq_add_smul_of_comp_le_frontier`: a solution on a
@@ -60,12 +77,20 @@ the identity gives no bound.
 * `TauCeti.Pseudoholomorphic.comp_le_of_mfderiv_eq_add_smul_of_comp_le_cylinder_ends`: a solution
   on a cylinder whose ends lie in `{ρ ≤ R}` lies in `{ρ ≤ R}`.
 
+In the namespace `TauCeti.Pseudoholomorphic`, the same confinement when only
+`k ∂ₛ(ρ ∘ u) ≤ ∂ₛc`, for a bounded `k` of either sign:
+
+* `comp_le_of_mfderiv_eq_add_smul_of_mul_fderiv_le_of_comp_le_frontier`: on a compact domain;
+* `comp_le_of_mfderiv_eq_add_smul_of_mul_fderiv_le_of_comp_le_cylinder_ends`: on a cylinder.
+
 ## References
 
 * P. Seidel, *A biased view of symplectic cohomology*, Current Developments in Mathematics 2006,
   Section 3 (the maximum principle for Floer cylinders of Hamiltonians linear at infinity).
 * M. Abouzaid and P. Seidel, *An open string analogue of Viterbo functoriality*, Geom. Topol.
   **14** (2010), 627--718; arXiv:0712.3177v2, Lemma 7.2.
+* D. Gilbarg and N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
+  Springer, Chapter 3 (the weak maximum principle for operators with first-order terms).
 -/
 
 public section
@@ -199,6 +224,30 @@ theorem laplacian_comp_eq_of_mfderiv_eq_add_smul
   simp only [add_apply, smul_apply, smul_eq_mul, f, Function.comp_apply] at hcurl ⊢
   linear_combination hcurl
 
+/-- **A drift inequality for `ρ` along a solution of a Floer equation.** Under the hypotheses of
+`TauCeti.Pseudoholomorphic.laplacian_comp_eq_of_mfderiv_eq_add_smul`, suppose that `dα` tames `J_z`
+at `u z`, that `ρ(u z) ≥ 0`, and that the variation of the slope in `s` is bounded below by a
+multiple of the variation of `ρ ∘ u`, `k ∂ₛ(ρ ∘ u)(z) ≤ ∂ₛc(z)`. Then
+`Δ(ρ ∘ u)(z) - k ρ(u z) ∂ₛ(ρ ∘ u)(z) ≥ 0`.
+
+For the Hamiltonian `φ ∘ ρ` of a `C²` profile `φ`, the Floer equation has the slope
+`c = φ' ∘ ρ ∘ u`, which depends on the solution, and the hypothesis holds with `k = φ''(ρ(u z))`. -/
+theorem laplacian_comp_sub_mul_fderiv_nonneg_of_mfderiv_eq_add_smul
+    (hu : ContMDiffAt 𝓘(ℝ, ℂ) I 2 u z)
+    (hF : ∀ᶠ w in 𝓝 z, mfderiv 𝓘(ℝ, ℂ) I u w (Complex.I : ℂ) =
+      J w (u w) (mfderiv 𝓘(ℝ, ℂ) I u w (1 : ℂ)) + c w • X (u w))
+    (hc : DifferentiableAt ℝ c z) (hρ : ContMDiffAt I 𝓘(ℝ) 2 ρ (u z))
+    (hα : ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 1
+      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y (α y)) (u z))
+    (hρJ : ∀ᶠ w in 𝓝 z, ∀ v, mvfderiv I ρ (u w) (J w (u w) v) = -α (u w) ![v])
+    (hαX : ∀ᶠ w in 𝓝 z, α (u w) ![X (u w)] = -ρ (u w))
+    (hdαX : ∀ᶠ w in 𝓝 z, ∀ v, mextDeriv α (u w) ![v, X (u w)] = -mvfderiv I ρ (u w) v)
+    (htame : ∀ v, 0 ≤ mextDeriv α (u z) ![v, J z (u z) v]) {k : ℝ}
+    (hcs : k * fderiv ℝ (ρ ∘ u) z 1 ≤ fderiv ℝ c z 1) (hρ₀ : 0 ≤ ρ (u z)) :
+    0 ≤ Δ (ρ ∘ u) z - k * ρ (u z) * fderiv ℝ (ρ ∘ u) z 1 := by
+  rw [laplacian_comp_eq_of_mfderiv_eq_add_smul hu hF hc hρ hα hρJ hαX hdαX]
+  nlinarith [htame (mfderiv 𝓘(ℝ, ℂ) I u z (1 : ℂ)), mul_le_mul_of_nonneg_right hcs hρ₀]
+
 /-- **The function `ρ` is subharmonic along a solution of a Floer equation.** Under the
 hypotheses of `TauCeti.Pseudoholomorphic.laplacian_comp_eq_of_mfderiv_eq_add_smul`, if `dα` tames
 `J_z` at `u z`, `∂ₛc(z) ≥ 0` and `ρ(u z) ≥ 0`, then `Δ(ρ ∘ u)(z) ≥ 0`. -/
@@ -214,19 +263,20 @@ theorem laplacian_comp_nonneg_of_mfderiv_eq_add_smul
     (hdαX : ∀ᶠ w in 𝓝 z, ∀ v, mextDeriv α (u w) ![v, X (u w)] = -mvfderiv I ρ (u w) v)
     (htame : ∀ v, 0 ≤ mextDeriv α (u z) ![v, J z (u z) v]) (hcs : 0 ≤ fderiv ℝ c z 1)
     (hρ₀ : 0 ≤ ρ (u z)) : 0 ≤ Δ (ρ ∘ u) z := by
-  rw [laplacian_comp_eq_of_mfderiv_eq_add_smul hu hF hc hρ hα hρJ hαX hdαX]
-  exact add_nonneg (htame _) (mul_nonneg hcs hρ₀)
+  simpa using laplacian_comp_sub_mul_fderiv_nonneg_of_mfderiv_eq_add_smul hu hF hc hρ hα hρJ hαX
+    hdαX htame (k := 0) (by simpa using hcs) hρ₀
 
-/-- `ρ ∘ u` is `C²` and subharmonic at a point of an open set `U` at which it exceeds `R ≥ 0`,
-provided `u` is `C²` and solves the Floer equation at the points of `U` which it maps into
-`{ρ > R}`, with `∂ₛc ≥ 0` there, and the hypotheses of the maximum principle hold on `{ρ > R}`. -/
-private theorem contDiffAt_and_laplacian_nonneg_of_mfderiv_eq_add_smul {R : ℝ} (hR : 0 ≤ R)
-    {U : Set ℂ} (hU : IsOpen U) (hz : z ∈ U)
+/-- `ρ ∘ u` is `C²` and a subsolution of `Δ + b·∇` for the drift `b = -k ρ(u)` along the real
+direction, at a point of an open set `U` at which it exceeds `R ≥ 0`, provided `u` is `C²` and
+solves the Floer equation at the points of `U` which it maps into `{ρ > R}`, with
+`k ∂ₛ(ρ ∘ u) ≤ ∂ₛc` there, and the hypotheses of the maximum principle hold on `{ρ > R}`. -/
+private theorem contDiffAt_and_laplacian_add_fderiv_nonneg_of_mfderiv_eq_add_smul {R : ℝ}
+    (hR : 0 ≤ R) {U : Set ℂ} (hU : IsOpen U) (hz : z ∈ U) {k : ℂ → ℝ}
     (hu : ∀ z ∈ U, R < ρ (u z) → ContMDiffAt 𝓘(ℝ, ℂ) I 2 u z)
     (hF : ∀ z ∈ U, R < ρ (u z) → mfderiv 𝓘(ℝ, ℂ) I u z (Complex.I : ℂ) =
       J z (u z) (mfderiv 𝓘(ℝ, ℂ) I u z (1 : ℂ)) + c z • X (u z))
     (hc : ∀ z ∈ U, R < ρ (u z) → DifferentiableAt ℝ c z)
-    (hcs : ∀ z ∈ U, R < ρ (u z) → 0 ≤ fderiv ℝ c z 1)
+    (hcs : ∀ z ∈ U, R < ρ (u z) → k z * fderiv ℝ (ρ ∘ u) z 1 ≤ fderiv ℝ c z 1)
     (hρ : ∀ x, R < ρ x → ContMDiffAt I 𝓘(ℝ) 2 ρ x)
     (hα : ∀ x, R < ρ x → ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 1
       (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y (α y)) x)
@@ -234,17 +284,62 @@ private theorem contDiffAt_and_laplacian_nonneg_of_mfderiv_eq_add_smul {R : ℝ}
     (hαX : ∀ x, R < ρ x → α x ![X x] = -ρ x)
     (hdαX : ∀ x, R < ρ x → ∀ v, mextDeriv α x ![v, X x] = -mvfderiv I ρ x v)
     (htame : ∀ w x, R < ρ x → ∀ v, 0 ≤ mextDeriv α x ![v, J w x v]) (hRz : R < ρ (u z)) :
-    ContDiffAt ℝ 2 (ρ ∘ u) z ∧ 0 ≤ Δ (ρ ∘ u) z := by
+    ContDiffAt ℝ 2 (ρ ∘ u) z ∧
+      0 ≤ Δ (ρ ∘ u) z + fderiv ℝ (ρ ∘ u) z ((-(k z * ρ (u z)) : ℝ) : ℂ) := by
   have hf : ContDiffAt ℝ 2 (ρ ∘ u) z :=
     contMDiffAt_iff_contDiffAt.1 ((hρ _ hRz).comp z (hu z hz hRz))
   -- Near `z` the curve stays in `U` and in `{ρ > R}`, where it solves the equation.
   have hnear : ∀ᶠ y in 𝓝 z, y ∈ U ∧ R < ρ (u y) :=
     Filter.Eventually.and (hU.mem_nhds hz) (hf.continuousAt.eventually (lt_mem_nhds hRz))
-  exact ⟨hf, laplacian_comp_nonneg_of_mfderiv_eq_add_smul (hu z hz hRz)
+  have key := laplacian_comp_sub_mul_fderiv_nonneg_of_mfderiv_eq_add_smul (hu z hz hRz)
     (hnear.mono fun y hy ↦ hF y hy.1 hy.2) (hc z hz hRz) (hρ _ hRz) (hα _ hRz)
     (hnear.mono fun y hy ↦ hρJ y (u y) hy.2) (hnear.mono fun y hy ↦ hαX (u y) hy.2)
     (hnear.mono fun y hy ↦ hdαX (u y) hy.2) (htame z (u z) hRz) (hcs z hz hRz)
-    (hR.trans hRz.le)⟩
+    (hR.trans hRz.le)
+  refine ⟨hf, ?_⟩
+  -- The drift points along the real direction `1`, in which the derivative is `∂ₛ(ρ ∘ u)`.
+  rw [show ((-(k z * ρ (u z)) : ℝ) : ℂ) = (-(k z * ρ (u z))) • (1 : ℂ) by
+    simp [Complex.real_smul], map_smul, smul_eq_mul]
+  linarith
+
+/-- **The maximum principle for solutions of a Floer equation with a solution-dependent slope.**
+Let `R ≥ 0`. Suppose that on the region `{ρ > R}` the function `ρ` is `C²`, the one-form `α` is
+`C¹`, `α(X) = -ρ`, `dα(v, X) = -dρ(v)`, and for every `w` the structure `J_w` satisfies
+`dρ ∘ J_w = -α` and is tamed by `dα`. Let `K ⊆ ℂ` be compact, with `ρ ∘ u` continuous on `K`, and
+let `u` be `C²` and solve `∂ₜu = J_w(u) ∂ₛu + c(w) X(u)` at the points `w` of the interior of `K`
+which it maps into `{ρ > R}`, where `c` is differentiable and its variation in `s` is bounded
+below by a bounded multiple of that of `ρ ∘ u`: `k ∂ₛ(ρ ∘ u) ≤ ∂ₛc` with `|k| ≤ β`. If `u` maps
+the frontier of `K` into `{ρ ≤ R}`, then it maps all of `K` into `{ρ ≤ R}`.
+
+The slope of the Hamiltonian `φ ∘ ρ` along `u` is `φ' ∘ ρ ∘ u`, which satisfies the hypothesis
+with `k = φ'' ∘ ρ ∘ u`, whatever the sign of `φ''`. -/
+theorem comp_le_of_mfderiv_eq_add_smul_of_mul_fderiv_le_of_comp_le_frontier {R β : ℝ}
+    (hR : 0 ≤ R) {K : Set ℂ} (hK : IsCompact K) (hf : ContinuousOn (ρ ∘ u) K) {k : ℂ → ℝ}
+    (hu : ∀ z ∈ interior K, R < ρ (u z) → ContMDiffAt 𝓘(ℝ, ℂ) I 2 u z)
+    (hF : ∀ z ∈ interior K, R < ρ (u z) → mfderiv 𝓘(ℝ, ℂ) I u z (Complex.I : ℂ) =
+      J z (u z) (mfderiv 𝓘(ℝ, ℂ) I u z (1 : ℂ)) + c z • X (u z))
+    (hc : ∀ z ∈ interior K, R < ρ (u z) → DifferentiableAt ℝ c z)
+    (hk : ∀ z ∈ interior K, R < ρ (u z) → |k z| ≤ β)
+    (hcs : ∀ z ∈ interior K, R < ρ (u z) → k z * fderiv ℝ (ρ ∘ u) z 1 ≤ fderiv ℝ c z 1)
+    (hρ : ∀ x, R < ρ x → ContMDiffAt I 𝓘(ℝ) 2 ρ x)
+    (hα : ∀ x, R < ρ x → ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 1
+      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y (α y)) x)
+    (hρJ : ∀ w x, R < ρ x → ∀ v, mvfderiv I ρ x (J w x v) = -α x ![v])
+    (hαX : ∀ x, R < ρ x → α x ![X x] = -ρ x)
+    (hdαX : ∀ x, R < ρ x → ∀ v, mextDeriv α x ![v, X x] = -mvfderiv I ρ x v)
+    (htame : ∀ w x, R < ρ x → ∀ v, 0 ≤ mextDeriv α x ![v, J w x v])
+    (hbdry : ∀ z ∈ frontier K, ρ (u z) ≤ R) (hz : z ∈ K) : ρ (u z) ≤ R := by
+  obtain ⟨F, hFK⟩ := hK.exists_bound_of_continuousOn hf
+  have key {w : ℂ} (hw : w ∈ interior K) (hRw : R < ρ (u w)) :=
+    contDiffAt_and_laplacian_add_fderiv_nonneg_of_mfderiv_eq_add_smul hR isOpen_interior hw hu
+      hF hc hcs hρ hα hρJ hαX hdαX htame hRw
+  exact le_of_laplacian_add_fderiv_nonneg_of_lt_le_frontier (β := β * F) hK hf
+    (fun _ hw hRw ↦ (key hw hRw).1)
+    (fun w hw hRw ↦ by
+      rw [Complex.norm_real, norm_neg, norm_mul, Real.norm_eq_abs]
+      exact mul_le_mul (hk w hw hRw) (hFK w (interior_subset hw)) (norm_nonneg _)
+        ((abs_nonneg _).trans (hk w hw hRw)))
+    (fun _ hw hRw ↦ (key hw hRw).2) (fun w hw ↦ hbdry w hw) hz
 
 /-- **The maximum principle for solutions of a Floer equation.** Let `R ≥ 0`. Suppose that on the
 region `{ρ > R}` the function `ρ` is `C²`, the one-form `α` is `C¹`, `α(X) = -ρ`,
@@ -267,12 +362,50 @@ theorem comp_le_of_mfderiv_eq_add_smul_of_comp_le_frontier {R : ℝ} (hR : 0 ≤
     (hαX : ∀ x, R < ρ x → α x ![X x] = -ρ x)
     (hdαX : ∀ x, R < ρ x → ∀ v, mextDeriv α x ![v, X x] = -mvfderiv I ρ x v)
     (htame : ∀ w x, R < ρ x → ∀ v, 0 ≤ mextDeriv α x ![v, J w x v])
-    (hbdry : ∀ z ∈ frontier K, ρ (u z) ≤ R) (hz : z ∈ K) : ρ (u z) ≤ R := by
-  have key {w : ℂ} (hw : w ∈ interior K) (hRw : R < ρ (u w)) :=
-    contDiffAt_and_laplacian_nonneg_of_mfderiv_eq_add_smul hR isOpen_interior hw hu hF hc hcs hρ hα
-      hρJ hαX hdαX htame hRw
-  exact le_of_laplacian_nonneg_of_lt_le_frontier hK hf (fun _ hw hRw ↦ (key hw hRw).1)
-    (fun _ hw hRw ↦ (key hw hRw).2) (fun w hw ↦ hbdry w hw) hz
+    (hbdry : ∀ z ∈ frontier K, ρ (u z) ≤ R) (hz : z ∈ K) : ρ (u z) ≤ R :=
+  comp_le_of_mfderiv_eq_add_smul_of_mul_fderiv_le_of_comp_le_frontier (β := 0) (k := 0) hR hK hf hu
+    hF hc (fun _ _ _ ↦ by simp) (fun w hw hRw ↦ by simpa using hcs w hw hRw) hρ hα hρJ hαX hdαX
+    htame hbdry hz
+
+/-- **No escape for cylinders solving a Floer equation with a solution-dependent slope.** Let
+`R ≥ 0`. Suppose that on the region `{ρ > R}` the function `ρ` is `C²`, the one-form `α` is `C¹`,
+`α(X) = -ρ`, `dα(v, X) = -dρ(v)`, and for every `w` the structure `J_w` satisfies
+`dρ ∘ J_w = -α` and is tamed by `dα`. Let `u : ℂ → M` be periodic of period `I`, a map from the
+cylinder `ℝ × (ℝ ⧸ ℤ)`, with `ρ ∘ u` continuous, and let `u` be `C²` and solve
+`∂ₜu = J_w(u) ∂ₛu + c(w) X(u)` at the points `w` which it maps into `{ρ > R}`, where `c` is
+differentiable and `k ∂ₛ(ρ ∘ u) ≤ ∂ₛc` for a function `k` bounded at these points on each band
+`|ℜ w| ≤ S`. If `u` maps the two ends `|ℜ z| ≥ T` of the cylinder into `{ρ ≤ R}`, then it maps
+the whole cylinder into `{ρ ≤ R}`. -/
+theorem comp_le_of_mfderiv_eq_add_smul_of_mul_fderiv_le_of_comp_le_cylinder_ends {R T : ℝ}
+    (hR : 0 ≤ R) (hper : Function.Periodic u Complex.I) (hf : Continuous (ρ ∘ u)) {k : ℂ → ℝ}
+    (hu : ∀ z, R < ρ (u z) → ContMDiffAt 𝓘(ℝ, ℂ) I 2 u z)
+    (hF : ∀ z, R < ρ (u z) → mfderiv 𝓘(ℝ, ℂ) I u z (Complex.I : ℂ) =
+      J z (u z) (mfderiv 𝓘(ℝ, ℂ) I u z (1 : ℂ)) + c z • X (u z))
+    (hc : ∀ z, R < ρ (u z) → DifferentiableAt ℝ c z)
+    (hk : ∀ S : ℝ, ∃ β : ℝ, ∀ z : ℂ, |z.re| ≤ S → R < ρ (u z) → |k z| ≤ β)
+    (hcs : ∀ z, R < ρ (u z) → k z * fderiv ℝ (ρ ∘ u) z 1 ≤ fderiv ℝ c z 1)
+    (hρ : ∀ x, R < ρ x → ContMDiffAt I 𝓘(ℝ) 2 ρ x)
+    (hα : ∀ x, R < ρ x → ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 1
+      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y (α y)) x)
+    (hρJ : ∀ w x, R < ρ x → ∀ v, mvfderiv I ρ x (J w x v) = -α x ![v])
+    (hαX : ∀ x, R < ρ x → α x ![X x] = -ρ x)
+    (hdαX : ∀ x, R < ρ x → ∀ v, mextDeriv α x ![v, X x] = -mvfderiv I ρ x v)
+    (htame : ∀ w x, R < ρ x → ∀ v, 0 ≤ mextDeriv α x ![v, J w x v])
+    (hends : ∀ z : ℂ, T ≤ |z.re| → ρ (u z) ≤ R) (z : ℂ) : ρ (u z) ≤ R := by
+  have hfper : Function.Periodic (ρ ∘ u) Complex.I := fun w ↦ by simp [hper w]
+  have key {w : ℂ} (hRw : R < ρ (u w)) :=
+    contDiffAt_and_laplacian_add_fderiv_nonneg_of_mfderiv_eq_add_smul (U := univ) hR isOpen_univ
+      (mem_univ w) (fun z _ ↦ hu z) (fun z _ ↦ hF z) (fun z _ ↦ hc z) (fun z _ ↦ hcs z) hρ hα hρJ
+      hαX hdαX htame hRw
+  -- On each band `|ℜ w| ≤ S` both `k` and `ρ ∘ u` are bounded, hence so is the drift.
+  refine le_of_laplacian_add_fderiv_nonneg_of_lt_le_cylinder hf hfper (fun _ hRw ↦ (key hRw).1)
+    (fun S ↦ ?_) (fun _ hRw ↦ (key hRw).2) hends z
+  obtain ⟨β, hβ⟩ := hk S
+  obtain ⟨F, hFS⟩ := hfper.exists_bound_of_continuousOn_reProdIm_univ isCompact_Icc hf.continuousOn
+  refine ⟨β * F, fun w hw hRw ↦ ?_⟩
+  rw [Complex.norm_real, norm_neg, norm_mul, Real.norm_eq_abs]
+  exact mul_le_mul (hβ w hw hRw) (hFS w ⟨abs_le.1 hw, mem_univ _⟩) (norm_nonneg _)
+    ((abs_nonneg _).trans (hβ w hw hRw))
 
 /-- **No escape for cylinders solving a Floer equation.** Let `R ≥ 0`. Suppose that on the region
 `{ρ > R}` the function `ρ` is `C²`, the one-form `α` is `C¹`, `α(X) = -ρ`, `dα(v, X) = -dρ(v)`,
@@ -295,12 +428,9 @@ theorem comp_le_of_mfderiv_eq_add_smul_of_comp_le_cylinder_ends {R T : ℝ} (hR 
     (hαX : ∀ x, R < ρ x → α x ![X x] = -ρ x)
     (hdαX : ∀ x, R < ρ x → ∀ v, mextDeriv α x ![v, X x] = -mvfderiv I ρ x v)
     (htame : ∀ w x, R < ρ x → ∀ v, 0 ≤ mextDeriv α x ![v, J w x v])
-    (hends : ∀ z : ℂ, T ≤ |z.re| → ρ (u z) ≤ R) (z : ℂ) : ρ (u z) ≤ R := by
-  have key {w : ℂ} (hRw : R < ρ (u w)) :=
-    contDiffAt_and_laplacian_nonneg_of_mfderiv_eq_add_smul (U := univ) hR isOpen_univ
-      (mem_univ w) (fun z _ ↦ hu z) (fun z _ ↦ hF z) (fun z _ ↦ hc z) (fun z _ ↦ hcs z) hρ hα hρJ
-      hαX hdαX htame hRw
-  exact le_of_laplacian_nonneg_of_lt_le_cylinder hf (fun w ↦ by simp [hper w])
-    (fun _ hRw ↦ (key hRw).1) (fun _ hRw ↦ (key hRw).2) hends z
+    (hends : ∀ z : ℂ, T ≤ |z.re| → ρ (u z) ≤ R) (z : ℂ) : ρ (u z) ≤ R :=
+  comp_le_of_mfderiv_eq_add_smul_of_mul_fderiv_le_of_comp_le_cylinder_ends (k := 0) hR hper hf hu
+    hF hc (fun _ ↦ ⟨0, fun _ _ _ ↦ by simp⟩) (fun w hRw ↦ by simpa using hcs w hRw) hρ hα hρJ
+    hαX hdαX htame hends z
 
 end TauCeti.Pseudoholomorphic
