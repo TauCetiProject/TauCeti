@@ -289,10 +289,7 @@ theorem exists_eq_ofSmooth_and_neg_laplaceBeltrami_add_mul_eq_of_dirichletForm_a
         contMDiffOn_comp_euclideanEquivL_extChartAt p hg,
         (ae_eq_restrict_chartSet_iff p d.mapsTo_target).2 ?_⟩
       filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet, hwg] with y hy hgy
-      rw [chartInvMap_apply] at hgy ⊢
-      rw [(extChartAt I p).right_inv (d.mapsTo_target hy),
-        (finBasis ℝ E).euclideanEquivL.apply_symm_apply]
-      exact hgy
+      simpa only [euclideanEquivL_extChartAt_chartInvMap (d.mapsTo_target hy)] using hgy
   let u' : C^∞⟮I, M; ℝ⟯ := ⟨u, hu⟩
   -- With `w = u`, the potential term moves to the forcing `f - V u`, which is continuous.
   have hw' : ∀ φ : C^∞⟮I, M; ℝ⟯, dirichletForm w (ofSmooth φ) =

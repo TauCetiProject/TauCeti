@@ -181,6 +181,14 @@ private theorem IsChartPDEData.exists_abs_dirichletForm_le_of_wkp {p : M}
     ae_restrict_mem U.isOpen.measurableSet] with y hy hyU
   rw [hy, hφ y hyU]
 
+/-- Shrink an open coordinate domain around a point to one with compact closure inside it. -/
+private theorem exists_opens_isCompact_closure_subset {X : Type*} [TopologicalSpace X]
+    [LocallyCompactSpace X] [R1Space X] {Ω : Opens X} {z : X} (hz : z ∈ Ω) :
+    ∃ U : Opens X, z ∈ U ∧ IsCompact (closure (U : Set X)) ∧ closure (U : Set X) ⊆ Ω := by
+  obtain ⟨K, hK, hzK, hKΩ⟩ := exists_compact_subset Ω.isOpen hz
+  exact ⟨⟨interior K, isOpen_interior⟩, hzK, hK.closure_of_subset interior_subset,
+    (closure_mono interior_subset).trans (hK.closure_subset_of_isOpen Ω.isOpen hKΩ)⟩
+
 /-- **Interior `H²` regularity on a closed manifold.** Let `M` be a closed smooth Riemannian
 manifold, `V` a continuous potential and `f ∈ L²(M)`. If `w ∈ H¹(M)` solves
 `D(w, φ) + ∫ V w φ dV = ∫ f φ dV` against every smooth function `φ`, that is `Δ⁺w + V w = f`
@@ -199,12 +207,10 @@ theorem exists_wkp_ae_eq_of_dirichletForm_add_eq {V f : M → ℝ} (hV : Continu
       ∃ u : Wkp volume Ω 2 2, (Wkp.value 2 u : _ → ℝ) =ᵐ[volume.restrict (Ω : Set _)]
         fun y ↦ toLp w ((extChartAt I p).symm (L.symm y)) := by
   obtain ⟨Ω, T, d⟩ := exists_isChartPDEData (I := I) p
-  obtain ⟨K, hK, hpU, hKΩ⟩ := exists_compact_subset Ω.isOpen d.mem_domain
-  let U : Opens _ := ⟨interior K, isOpen_interior⟩
-  have hUΩ' : U ≤ Ω := interior_subset.trans hKΩ
-  have hUΩ := (closure_minimal interior_subset hK.isClosed).trans hKΩ
+  obtain ⟨U, hpU, hUc, hUΩ⟩ := exists_opens_isCompact_closure_subset d.mem_domain
+  have hUΩ' : U ≤ Ω := subset_closure.trans hUΩ
   obtain ⟨u, hu⟩ := d.exists_wkp_ae_eq_of_dirichletForm_add_eq (U := U) hV hf hw
-    (hK.closure_of_subset interior_subset) hUΩ
+    hUc hUΩ
   refine ⟨(finBasis ℝ E).euclideanEquivL, U, hpU, d.mapsTo_target.mono_left hUΩ', u, ?_⟩
   exact hu.mono fun y hy ↦ by simpa only [chartInvMap_apply] using hy
 
@@ -263,10 +269,8 @@ theorem exists_norm_wkp_le_of_dirichletForm_add_eq {V : M → ℝ} (hV : Continu
         ∃ u : Wkp volume Ω 2 2, (Wkp.value 2 u : _ → ℝ) =ᵐ[volume.restrict (Ω : Set _)]
           (fun y ↦ toLp w ((extChartAt I p).symm (L.symm y))) ∧ ‖u‖ ≤ C * (‖f‖ + ‖w‖) := by
   obtain ⟨Ω, T, d⟩ := exists_isChartPDEData (I := I) p
-  obtain ⟨K, hK, hpU, hKΩ⟩ := exists_compact_subset Ω.isOpen d.mem_domain
-  let U : Opens _ := ⟨interior K, isOpen_interior⟩
-  have hUΩ' : U ≤ Ω := interior_subset.trans hKΩ
-  have hUΩ := (closure_minimal interior_subset hK.isClosed).trans hKΩ
+  obtain ⟨U, hpU, hUc, hUΩ⟩ := exists_opens_isCompact_closure_subset d.mem_domain
+  have hUΩ' : U ≤ Ω := subset_closure.trans hUΩ
   obtain ⟨S, hS, hmem⟩ := exists_isClosed_and_mem_iff_dirichletForm_add_eq (I := I) hV
   have : CompleteSpace S := hS.completeSpace_coe
   -- The chart reading on `U` factors through `W^{2,2}(U)` by interior regularity, so by the closed
@@ -279,7 +283,7 @@ theorem exists_norm_wkp_le_of_dirichletForm_add_eq {V : M → ℝ} (hV : Continu
     simpa [F] using d.value_restrictL_ae hUΩ' q.val.1
   obtain ⟨C, hC⟩ := Wkp.exists_norm_le_of_forall_exists_value_ae_eq (k := 2) F fun q ↦
     (d.exists_wkp_ae_eq_of_dirichletForm_add_eq (U := U) hV (Lp.memLp q.val.2)
-      ((hmem _).1 q.property) (hK.closure_of_subset interior_subset) hUΩ).elim fun u hu ↦
+      ((hmem _).1 q.property) hUc hUΩ).elim fun u hu ↦
         ⟨u, hu.trans (hF q).symm⟩
   refine ⟨(finBasis ℝ E).euclideanEquivL, U, hpU, d.mapsTo_target.mono_left hUΩ', max C 0,
     le_max_right _ _, fun f w hw ↦ ?_⟩
@@ -321,12 +325,9 @@ theorem exists_mem_nhds_abs_dirichletForm_le_of_wkp_ae_eq {w : SobolevH1 I M} {p
   obtain ⟨Ω₀, T, d⟩ := exists_isChartPDEData (I := I) p
   have hp' : (finBasis ℝ E).euclideanEquivL (extChartAt I p p) ∈ Ω₀ ⊓ Ω' :=
     ⟨d.mem_domain, by simpa [Ω', e] using hpΩ⟩
-  obtain ⟨K, hK, hpB, hKΩ⟩ := exists_compact_subset (Ω₀ ⊓ Ω').isOpen hp'
-  let B : Opens _ := ⟨interior K, isOpen_interior⟩
-  have hBK := closure_minimal interior_subset hK.isClosed
-  have hBΩ' : B ≤ Ω' := fun _ hy ↦ (hKΩ (interior_subset hy)).2
-  obtain ⟨C, hC, hCΦ⟩ := d.exists_abs_dirichletForm_le_of_wkp (U := B)
-    (hK.closure_of_subset interior_subset) (fun _ hy ↦ (hKΩ (hBK hy)).1)
+  obtain ⟨B, hpB, hBc, hBΩ⟩ := exists_opens_isCompact_closure_subset hp'
+  have hBΩ' : B ≤ Ω' := fun _ hy ↦ (hBΩ (subset_closure hy)).2
+  obtain ⟨C, hC, hCΦ⟩ := d.exists_abs_dirichletForm_le_of_wkp (U := B) hBc (fun _ hy ↦ (hBΩ hy).1)
     ((Wkp.value_restrictL_ae hBΩ' 2 u').trans (ae_restrict_of_ae_restrict_of_subset hBΩ' hu''))
   exact ⟨_, (isOpen_chartSet p B).mem_nhds (mem_chartSet_self p hpB), C, hC, hCΦ⟩
 
