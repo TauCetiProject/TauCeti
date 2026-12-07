@@ -112,8 +112,12 @@ theorem commute_of_mem_wallGroup {w v : SupportedRay d} {m m' : Λ →+ ℤ}
     rw [← hxθ, ← hyθ', ← LieHom.map_lie, hlie x hx y hy, map_zero]
   rw [map_mul, map_mul]
   -- The order-`k` group of the BCH tower is `BCHGroup (d.truncatedLie ℒ k)` by definition
-  -- (`PositiveDegrees.bchTower_obj`), so the BCH-group commutation applies to the projections.
-  exact (BCHGroup.commute_of_lie_log_eq_zero hlog).eq
+  -- (`PositiveDegrees.bchTower_obj`), so the BCH-group commutation applies to the projections;
+  -- `key` restates it for elements typed in `BCHGroup` so that `hlog` unifies with it.
+  have key (a b : BCHGroup (d.truncatedLie ℒ k)) (h : ⁅BCHGroup.log a, BCHGroup.log b⁆ = 0) :
+      Commute a b := by
+    simpa only [BCHGroup.exp_log] using BCHGroup.commute_exp_of_lie_eq_zero h
+  exact (key _ _ hlog).eq
 
 /-- Wall groups with rationally proportional normals commute elementwise, even when their
 supported rays differ. Proportionality is a common nonzero integral rescaling. -/

@@ -457,10 +457,6 @@ theorem commute_exp_of_lie_eq_zero {x y : L} (h : ⁅x, y⁆ = 0) : Commute (exp
   rw [Commute, SemiconjBy, ← exp_add_of_lie_eq_zero h,
     ← exp_add_of_lie_eq_zero (by rw [← lie_skew, h, neg_zero]), add_comm]
 
-/-- Elements of the BCH group whose logarithms commute in the Lie algebra commute. -/
-theorem commute_of_lie_log_eq_zero {a b : BCHGroup L} (h : ⁅log a, log b⁆ = 0) : Commute a b := by
-  simpa only [exp_log] using commute_exp_of_lie_eq_zero h
-
 /-- **The commutator formula.** If `z = ⁅x, y⁆` commutes with `x` and `y`, then
 `exp x * exp y = exp y * exp z * exp x`. -/
 theorem exp_mul_exp_eq_exp_mul_exp_lie_mul_exp {x y : L} (hx : ⁅x, ⁅x, y⁆⁆ = 0)
