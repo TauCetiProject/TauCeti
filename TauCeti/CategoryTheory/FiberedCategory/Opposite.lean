@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Cocartesian
-public import TauCeti.CategoryTheory.FiberedCategory.BasedCategory
-public import TauCeti.CategoryTheory.FiberedCategory.CartesianFunctor
-public import TauCeti.CategoryTheory.FiberedCategory.Fiber
+public import TauCeti.CategoryTheory.FiberedCategory.HomLift
 public import TauCeti.CategoryTheory.FiberedCategory.Fibered.Basic
 
 /-!
@@ -16,8 +14,7 @@ public import TauCeti.CategoryTheory.FiberedCategory.Fibered.Basic
 
 A functor `p : 𝒳 ⥤ 𝒮` is an opfibration when its opposite `p.op : 𝒳ᵒᵖ ⥤ 𝒮ᵒᵖ` is a fibered
 category (`Functor.IsFibered p.op`). This file develops the opposite-category duality between
-`p` and `p.op` for (strongly) cartesian/cocartesian morphisms, opfibrations, and cartesian
-based functors:
+`p` and `p.op` for (strongly) cartesian/cocartesian morphisms and opfibrations:
 
 * `IsCartesian` / `IsCocartesian` and `IsStronglyCartesian` / `IsStronglyCocartesian`:
   cartesian morphisms for `p.op` correspond to cocartesian morphisms for `p`, and dually,
@@ -26,15 +23,10 @@ based functors:
   existence and composition of (strongly) cocartesian lifts, together with chosen cocartesian
   pushforwards `IsPreFibered.pushforwardObj`, `IsPreFibered.pushforwardMap`, and
   `IsFibered.pushforwardPushforwardIso`.
-* `BasedFunctor.isCartesian_op_iff`, `BasedFunctor.isCocartesian_map_of_isCartesian_op`,
-  `BasedFunctor.isStronglyCocartesian_map_of_isCartesian_op`, and compatibility of
-  `Functor.Fiber.opFunctor` / `Functor.Fiber.unopFunctor` with `BasedFunctor.fiberFunctor`.
 
-For the underlying `op`/`unop` constructions on `IsHomLift`, fibers (`Fiber.opEquivalence`),
-and based categories/functors/natural transformations (`BasedCategory.op`, `BasedFunctor.op`,
-`BasedNatTrans.op`), see `TauCeti.CategoryTheory.FiberedCategory.HomLift`,
-`TauCeti.CategoryTheory.FiberedCategory.Fiber`, and
-`TauCeti.CategoryTheory.FiberedCategory.BasedCategory`.
+For the underlying `op`/`unop` constructions on `IsHomLift` and fibers
+(`Fiber.opEquivalence`), see `TauCeti.CategoryTheory.FiberedCategory.HomLift` and
+`TauCeti.CategoryTheory.FiberedCategory.Fiber`.
 
 ## References
 
@@ -46,7 +38,7 @@ and based categories/functors/natural transformations (`BasedCategory.op`, `Base
 
 public section
 
-universe v₁ v₂ v₃ v₄ u₁ u₂ u₃ u₄
+universe v₁ v₂ u₁ u₂
 
 open CategoryTheory Category Opposite
 
@@ -498,61 +490,5 @@ lemma IsFibered.pushforwardMap_comp_pushforwardPushforwardIso_inv {p : 𝒳 ⥤ 
 end Opfibration
 
 end Functor
-
-/-! ### Cocartesian preservation and fiber compatibility for opposite based functors -/
-
-namespace BasedFunctor
-
-variable {𝒳 : BasedCategory.{v₂, u₂} 𝒮} {𝒴 : BasedCategory.{v₃, u₃} 𝒮}
-
-/-- `F.op` is cartesian iff `F` preserves cocartesian morphisms. -/
-lemma isCartesian_op_iff (F : 𝒳 ⥤ᵇ 𝒴) :
-    F.op.IsCartesian ↔
-      ∀ {R S : 𝒮} {a b : 𝒳.obj} (f : R ⟶ S) (φ : a ⟶ b) [𝒳.p.IsCocartesian f φ],
-        𝒴.p.IsCocartesian f (F.map φ) := by
-  constructor
-  · intro _ R S a b f φ _
-    have : 𝒳.op.p.IsCartesian f.op φ.op := inferInstanceAs (𝒳.p.op.IsCartesian f.op φ.op)
-    have : 𝒴.p.op.IsCartesian f.op (F.map φ).op :=
-      IsCartesian.isCartesian_map (F := F.op) f.op φ.op
-    exact Functor.IsCocartesian.of_isCartesian_op f (F.map φ)
-  · intro h
-    refine ⟨fun {R S a b} f φ hφ => ?_⟩
-    have : 𝒳.p.op.IsCartesian f φ := hφ
-    have : 𝒳.p.IsCocartesian f.unop φ.unop := Functor.IsCocartesian.unop_of_isCartesian f φ
-    have : 𝒴.p.IsCocartesian f.unop (F.map φ.unop) := h f.unop φ.unop
-    exact Functor.IsCartesian.op_of_isCocartesian f.unop (F.map φ.unop)
-
-/-- If `F.op` is cartesian, then `F` sends cocartesian morphisms to cocartesian morphisms. -/
-instance isCocartesian_map_of_isCartesian_op (F : 𝒳 ⥤ᵇ 𝒴) [F.op.IsCartesian]
-    {R S : 𝒮} {a b : 𝒳.obj} (f : R ⟶ S) (φ : a ⟶ b) [𝒳.p.IsCocartesian f φ] :
-    𝒴.p.IsCocartesian f (F.map φ) :=
-  (isCartesian_op_iff F).mp inferInstance f φ
-
-/-- If `F.op` is cartesian and `𝒴.p.op` is fibered, then `F` sends cocartesian morphisms to
-strongly cocartesian morphisms. -/
-lemma isStronglyCocartesian_map_of_isCartesian_op (F : 𝒳 ⥤ᵇ 𝒴)
-    [𝒴.p.op.IsFibered] [F.op.IsCartesian] {R S : 𝒮} {a b : 𝒳.obj} (f : R ⟶ S) (φ : a ⟶ b)
-    [𝒳.p.IsCocartesian f φ] : 𝒴.p.IsStronglyCocartesian f (F.map φ) := by
-  have : 𝒴.p.IsCocartesian f (F.map φ) := inferInstance
-  infer_instance
-
-end BasedFunctor
-
-section FiberCompatibility
-
-variable {𝒳 : BasedCategory.{v₂, u₂} 𝒮} {𝒴 : BasedCategory.{v₃, u₃} 𝒮}
-
-lemma Functor.Fiber.opFunctor_comp_op_fiberFunctor (F : 𝒳 ⥤ᵇ 𝒴) (S : 𝒮) :
-    Functor.Fiber.opFunctor 𝒳.p S ⋙ F.op.fiberFunctor (op S) =
-      (F.fiberFunctor S).op ⋙ Functor.Fiber.opFunctor 𝒴.p S :=
-  rfl
-
-lemma Functor.Fiber.op_fiberFunctor_comp_unopFunctor (F : 𝒳 ⥤ᵇ 𝒴) (S : 𝒮) :
-    F.op.fiberFunctor (op S) ⋙ Functor.Fiber.unopFunctor 𝒴.p S =
-      Functor.Fiber.unopFunctor 𝒳.p S ⋙ (F.fiberFunctor S).op :=
-  rfl
-
-end FiberCompatibility
 
 end CategoryTheory
