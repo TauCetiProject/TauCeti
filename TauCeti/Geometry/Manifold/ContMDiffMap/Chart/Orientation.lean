@@ -59,34 +59,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 open TauCeti.Manifold.Orientation
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [IsManifold I n M] [IsManifold J n N] in
-/-- Read in the extended chart of `M` at `x` and the chart of `N` at `y`, the derivative at `x`
-of a `C^n` map `g`, `1 ≤ n`, with `g x` in the preferred trivialization at `y`, is the manifold
-derivative of `g` at `x` followed by that trivialization. -/
-private theorem fderivWithin_extChartAt_target_apply (hn : 1 ≤ n) (g : C^n⟮I, M; J, N⟯) (x : M)
-    {y : N} (hy : g x ∈ (trivializationAt F (TangentSpace J) y).baseSet) (v : E) :
-    fderivWithin ℝ (extChartAt J y ∘ g ∘ (extChartAt I x).symm) (extChartAt I x).target
-        (extChartAt I x x) v =
-      (trivializationAt F (TangentSpace J) y).continuousLinearEquivAt ℝ (g x) hy
-        (mfderiv I J g x v) := by
-  have hy' : g x ∈ (chartAt G y).source := hy
-  have hd : MDifferentiableAt I J g x :=
-    (g.contMDiff x).mdifferentiableAt (ENat.one_le_iff_ne_zero_withTop.mp hn)
-  -- The derivative within the chart target is the derivative within `range I`, which is the
-  -- manifold derivative read through the tangent coordinate changes.
-  rw [fderivWithin_of_mem_nhdsWithin
-      (nhdsWithin_mono _ (extChartAt_target_subset_range x) self_mem_nhdsWithin)
-      ((uniqueDiffOn_extChartAt_target x) _ (mem_extChartAt_target x))
-      ((mdifferentiableAt_iff_of_mem_source (mem_chart_source H x) hy').1 hd).2,
-    g.contMDiff.continuous.continuousAt.fderivWithin_extChartAt_comp_extChartAt_symm
-      (mem_extChartAt_source x) (by simpa only [extChartAt_source] using hy'),
-    Trivialization.coe_continuousLinearEquivAt_eq,
-    TangentBundle.continuousLinearMapAt_trivializationAt_eq_core hy']
-  -- The coordinate change of the chart at `x` to itself is the identity at `x`, and the tangent
-  -- coordinate change at `g x` is the coordinate change of the tangent bundle core.
-  have h : tangentCoordChange I x x x v = v := tangentCoordChange_self (mem_extChartAt_source x)
-  exact congrArg (tangentCoordChange J (g x) y (g x)) (congrArg (mfderiv I J g x) h)
-
 omit [IsManifold I n M] [IsManifold J n N] in
 /-- A map `g` preserves the orientations `o` and `o'` at `x` when its derivative at `x`, followed
 by the preferred trivialization at `y`, is a linear equivalence `A` carrying the orientation of `o`
@@ -121,6 +93,7 @@ theorem isOpen_setOf_isOrientationPreservingAt (hn : 1 ≤ n)
     (o : TauCeti.Manifold.Orientation I M ι) (o' : TauCeti.Manifold.Orientation J N ι) (x : M) :
     IsOpen {f : C^n⟮I, M; J, N⟯ | IsOrientationPreservingAt o o' f x} := by
   refine isOpen_iff_mem_nhds.2 fun f₀ hf₀ ↦ ?_
+  have hn₀ : n ≠ 0 := ENat.one_le_iff_ne_zero_withTop.mp hn
   obtain ⟨e₀, he₀, ho₀⟩ := (isOrientationPreservingAt_iff o o' f₀ x).1 hf₀
   set e' := trivializationAt F (TangentSpace J) (f₀ x)
   have hy : f₀ x ∈ e'.baseSet := FiberBundle.mem_baseSet_trivializationAt' (f₀ x)
@@ -137,7 +110,7 @@ theorem isOpen_setOf_isOrientationPreservingAt (hn : 1 ≤ n)
   -- At `f₀`, this reading is the derivative of `f₀` followed by the trivialization at `f₀ x`.
   let A₀ : E ≃L[ℝ] F := e₀.trans (e'.continuousLinearEquivAt ℝ (f₀ x) hy)
   have hA₀ : L f₀ = (A₀ : E →L[ℝ] F) := ContinuousLinearMap.ext fun v ↦
-    (fderivWithin_extChartAt_target_apply hn f₀ x hy v).trans
+    (((f₀.contMDiff x).mdifferentiableAt hn₀).fderivWithin_extChartAt_target_apply hy v).trans
       (by rw [← he₀]; exact (e₀.trans_apply _ v).symm)
   have hmap := Orientation.eventually_map_eq_map_of_continuousAt o.card_eq
     (o.orientationAt x : Orientation ℝ E ι) (fun _ ↦ hL) hA₀
@@ -155,7 +128,7 @@ theorem isOpen_setOf_isOrientationPreservingAt (hn : 1 ≤ n)
   -- trivialization, which is also that of `o'` at `g x` read there.
   exact isOrientationPreservingAt_of_trivializationAt o o' hgb A
     (fun v ↦ (congrArg (fun K : E →L[ℝ] F ↦ K v) hA).trans
-      (fderivWithin_extChartAt_target_apply hn g x hgb v))
+      (((g.contMDiff x).mdifferentiableAt hn₀).fderivWithin_extChartAt_target_apply hgb v))
     ((hgA A hA).trans ((Orientation.map_trans e₀.toLinearEquiv (e'.linearEquivAt ℝ (f₀ x) hy)
       (o.orientationAt x)).trans ((congrArg _ ho₀).trans (hgo hgb).symm)))
 

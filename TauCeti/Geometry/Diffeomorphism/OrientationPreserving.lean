@@ -53,9 +53,6 @@ circle and `-1` over the second, and preserves no orientation.
   is an open and closed condition on diffeomorphisms of a compact manifold.
 * `Diffeomorph.isClopen_setOf_forall_isOrientationPreservingAt`,
   `Diffeomorph.isClopen_orientationPreservingSubgroup`: `Diff⁺(M)` is open and closed.
-* `Diffeomorph.forall_isOrientationPreservingAt_or_forall_isOrientationReversingAt`: on a
-  preconnected manifold a diffeomorphism preserves the orientations everywhere or reverses them
-  everywhere.
 * `Diffeomorph.ker_degreeHom`: the kernel of the degree homomorphism is `Diff⁺(M)`.
 * `Diffeomorph.index_orientationPreservingSubgroup_le_two`: `Diff⁺(M)` has index at most two.
 * `Diffeomorph.degreeAtRegularValue_eq_degreeHom`, `Diffeomorph.degree_eq_degreeHom`: the degree
@@ -156,29 +153,6 @@ end Topology
 section Degree
 
 variable [PreconnectedSpace M]
-
-/-- On a preconnected manifold `M`, a `C^n` diffeomorphism onto `N`, `n ≠ 0`, either preserves
-the orientations `o` and `o'` at every point or reverses them at every point. -/
-theorem forall_isOrientationPreservingAt_or_forall_isOrientationReversingAt
-    (Φ : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) (o : TauCeti.Manifold.Orientation I M ι)
-    (o' : TauCeti.Manifold.Orientation J N ι) :
-    (∀ x, IsOrientationPreservingAt o o' Φ x) ∨ ∀ x, IsOrientationReversingAt o o' Φ x := by
-  refine or_iff_not_imp_left.2 fun h x ↦ ?_
-  obtain ⟨x₀, hx₀⟩ := not_forall.1 h
-  refine ((Φ.isLocalDiffeomorph x).isOrientationPreservingAt_or_isOrientationReversingAt hn o
-    o').resolve_left fun hx ↦ hx₀ ?_
-  exact (isPreconnected_univ.isOrientationPreservingAt_iff
-    (fun w _ ↦ (Φ.contMDiff.of_le (ENat.one_le_iff_ne_zero_withTop.mpr hn)).contMDiffAt)
-    (fun w _ ↦ Φ.isInvertible_mfderiv hn) o o' (mem_univ x) (mem_univ x₀)).1 hx
-
-/-- A `C^n` diffeomorphism of a preconnected manifold, `n ≠ 0`, outside `Diff⁺(M)` reverses the
-orientation at every point. -/
-theorem isOrientationReversingAt_of_notMem_orientationPreservingSubgroup {hn : n ≠ 0}
-    {o : TauCeti.Manifold.Orientation I M ι} {Φ : TauCeti.Diff I M n}
-    (h : Φ ∉ orientationPreservingSubgroup hn o) (x : M) :
-    IsOrientationReversingAt o o Φ x :=
-  (Φ.forall_isOrientationPreservingAt_or_forall_isOrientationReversingAt hn o o).resolve_left
-    (mt mem_orientationPreservingSubgroup_iff.2 h) x
 
 open Classical in
 /-- **The degree homomorphism.** On a preconnected manifold `M` with an orientation `o`, the degree

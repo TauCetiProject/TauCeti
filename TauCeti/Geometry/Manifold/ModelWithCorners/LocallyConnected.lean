@@ -37,10 +37,9 @@ theorem locallyConnectedSpace_range (I : ModelWithCorners ℝ E H) :
     LocallyConnectedSpace (range I) := by
   refine locallyConnectedSpace_of_connected_bases (fun z r ↦ ball z r) (fun _ r ↦ 0 < r)
     (fun _ ↦ nhds_basis_ball) fun z r _ ↦ ?_
-  -- Read in `E`, a ball of the range is the intersection of the convex range with a ball.
-  have hball : ball z r = ((↑) : range I → E) ⁻¹' ball (z : E) r := rfl
-  rw [hball, ← Topology.IsInducing.subtypeVal.isPreconnected_image, Subtype.image_preimage_coe]
-  exact (I.convex_range.inter (convex_ball _ _)).isPreconnected
+  -- Read in `E`, a ball of the range is the intersection of a ball with the convex range.
+  rw [← Topology.IsInducing.subtypeVal.isPreconnected_image, Subtype.image_ball, ofPred_mem_eq]
+  exact ((convex_ball _ _).inter I.convex_range).isPreconnected
 
 /-- **Real manifolds with corners are locally connected.** Every charted space over a real model
 with corners is locally connected. -/
