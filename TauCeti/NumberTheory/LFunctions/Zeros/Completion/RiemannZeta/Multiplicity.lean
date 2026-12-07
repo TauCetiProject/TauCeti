@@ -53,6 +53,8 @@ are summable over `ℂ`.
 * `TauCeti.LFunctions.summable_zetaZeroMult_div_one_add_norm_sq`,
   `TauCeti.LFunctions.summable_zetaZeroMult_mul_one_add_abs_re_div_one_add_norm_sq`: summability
   of the zeros.
+* `TauCeti.LFunctions.summable_zetaZeroMult_smul_of_isBigO`: a family that is `O(‖ρ‖⁻²)` at
+  infinity is summable over the zeros, counted with multiplicity.
 * `TauCeti.LFunctions.riemannZeta_zeros_summable_ordinate`: the weights
   `1 / (1 + (Im ρ) ^ 2)` are summable over the zeros of `completedRiemannZeta`, counted with
   multiplicity.
@@ -321,6 +323,36 @@ theorem sum_zetaZerosWithinHeight_eq_finsum {A : Type*} [AddCommMonoid A] (T : �
     obtain ⟨hm, hT⟩ := mem_zetaZerosWithinHeight.mp hz
     exact ⟨⟨(re_mem_Ioo_of_zetaZeroMult_ne_zero hm).1.le,
       (re_mem_Ioo_of_zetaZeroMult_ne_zero hm).2.le⟩, abs_le.mp hT⟩
+
+/-- A family decaying like `‖ρ‖⁻²` at infinity is summable over the zeros of the completed
+Riemann zeta function, counted with multiplicity. -/
+theorem summable_zetaZeroMult_smul_of_isBigO {E : Type*} [NormedAddCommGroup E]
+    [CompleteSpace E] {f : ℂ → E} (hf : f =O[Bornology.cobounded ℂ] fun ρ ↦ ρ⁻¹ ^ 2) :
+    Summable fun ρ ↦ zetaZeroMult ρ • f ρ := by
+  obtain ⟨C, hC, hCf⟩ := hf.exists_pos
+  obtain ⟨R, -, hR⟩ := (Metric.hasBasis_cobounded_compl_closedBall (0 : ℂ)).eventually_iff.1
+    (hCf.bound.and (eventually_cobounded_le_norm (E := ℂ) 1))
+  refine (summable_zetaZeroMult_div_one_add_norm_sq.mul_left (4 * C))
+    |>.of_norm_bounded_eventually ?_
+  -- Off the finitely many zeros in the closed ball of radius `R`, compare termwise.
+  filter_upwards [(Metric.isBounded_closedBall (x := (0 : ℂ)) (r := R))
+    |>.finite_inter_support_zetaZeroMult.eventually_cofinite_notMem] with ρ hρ
+  by_cases hm : zetaZeroMult ρ = 0
+  · simp [hm]
+  obtain ⟨hbound, hnorm⟩ := hR (x := ρ) fun h ↦ hρ ⟨h, hm⟩
+  have : 0 < ‖ρ‖ := zero_lt_one.trans_le hnorm
+  calc
+    ‖zetaZeroMult ρ • f ρ‖ ≤ zetaZeroMult ρ * (C / ‖ρ‖ ^ 2) := by
+      refine norm_nsmul_le.trans (mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _))
+      simpa [div_eq_mul_inv] using hbound
+    _ ≤ zetaZeroMult ρ * (4 * C / (1 + ‖ρ‖) ^ 2) := by
+      refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
+      have hsq : (1 + ‖ρ‖) ^ 2 ≤ (2 * ‖ρ‖) ^ 2 := by
+        gcongr
+        linarith
+      rw [div_le_div_iff₀ (by positivity) (by positivity)]
+      nlinarith
+    _ = _ := by ring
 
 end TauCeti.LFunctions
 
