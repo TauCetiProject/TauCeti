@@ -202,10 +202,9 @@ theorem continuousInhomogeneousCochainsHomologyIso_hom_homologyπ
     ConcreteCategory.congr_hom (ShortComplex.mapCyclesIso_inv_comp_iCycles
       ((homogeneousCochains X).sc n) (forget₂ (TopModuleCat k) (ModuleCat k))) w
   have hcyc := (ModuleCat.mono_iff_injective _).mp inferInstance (h₁.trans h₂.symm)
-  rw [continuousInhomogeneousCochainsHomologyIso_hom, ConcreteCategory.comp_apply]
-  refine (congrArg _ ((ConcreteCategory.comp_apply _ _ z).symm.trans
-    ((ConcreteCategory.congr_hom (HomologicalComplex.homologyπ_naturality _ n) z).trans
-      ((ConcreteCategory.comp_apply _ _ z).trans (congrArg _ hcyc))))).trans ?_
+  rw [continuousInhomogeneousCochainsHomologyIso_hom, ConcreteCategory.comp_apply,
+    ← ConcreteCategory.comp_apply ((continuousInhomogeneousCochains X hX).homologyπ n),
+    HomologicalComplex.homologyπ_naturality, ConcreteCategory.comp_apply, hcyc]
   exact ShortComplex.forget₂_mapHomologyIso_hom_homologyπ _ w
 
 end TopRep

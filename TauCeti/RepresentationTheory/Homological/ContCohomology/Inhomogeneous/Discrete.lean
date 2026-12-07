@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inhomogeneous.Comparison
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
 
+import TauCeti.Data.Fin.Basic
+
 /-!
 # Continuous inhomogeneous cochains with discrete coefficients in low degrees
 
@@ -136,8 +138,18 @@ theorem continuousInhomogeneousCochains_d_zero_finCochainEquiv0 (m : M) :
       (continuous_ofDiscreteModule_ρ G M)).d 0 1).hom (finCochainEquiv0 G M m) =
       finCochainEquiv1 G M ⟨d0 G M m, mem_C1_iff.mpr (continuous_d0_apply m)⟩ := by
   ext g
-  exact (continuousInhomogeneousCochains_d_zero_apply (X := ofDiscreteModule R G M) _ _ g).trans
-    (d0_apply m (g 0)).symm
+  -- The cochains are evaluated in the bundled carrier `(ofDiscreteModule R G M).V`, which is only
+  -- semireducibly `M`, so `finCochainEquiv0_apply` and `finCochainEquiv1_apply` are restated for
+  -- that carrier. After rewriting, both sides are `g 0 • m - m`, the left one with the subtraction
+  -- of the carrier, so the last step is `rfl` at default transparency.
+  have key₀ : DFunLike.coe (F := C(Fin 0 → G, (ofDiscreteModule R G M).V))
+      (finCochainEquiv0 G M m) Fin.elim0 = m := (rfl)
+  have key₁ : DFunLike.coe (F := C(Fin 1 → G, (ofDiscreteModule R G M).V))
+      (finCochainEquiv1 G M ⟨d0 G M m, mem_C1_iff.mpr (continuous_d0_apply m)⟩) g =
+        d0 G M m (g 0) := (rfl)
+  refine (continuousInhomogeneousCochains_d_zero_apply (X := ofDiscreteModule R G M) _ _ g).trans ?_
+  rw [key₀, ofDiscreteModule_ρ_apply_apply, key₁, d0_apply]
+  rfl
 
 /-- In degree one the inhomogeneous differential is `d1`,
 `c ↦ ((g, h) ↦ g • c h - c (g * h) + c g)`. -/
@@ -147,8 +159,17 @@ theorem continuousInhomogeneousCochains_d_one_finCochainEquiv1 (c : C1 G M) :
       finCochainEquiv2 G M ⟨d1 G M c.val,
         mem_C2_iff.mpr (continuous_d1_apply (mem_C1_iff.mp c.property))⟩ := by
   ext g
-  exact (continuousInhomogeneousCochains_d_one_apply (X := ofDiscreteModule R G M) _ _ g).trans
-    (d1_apply c.val (g 0) (g 1)).symm
+  -- As in degree zero, `finCochainEquiv1_apply` and `finCochainEquiv2_apply` are restated for the
+  -- bundled carrier `(ofDiscreteModule R G M).V`, and the two sides agree up to its operations.
+  have key₁ (h : G) : DFunLike.coe (F := C(Fin 1 → G, (ofDiscreteModule R G M).V))
+      (finCochainEquiv1 G M c) (fun _ ↦ h) = c.val h := (rfl)
+  have key₂ : DFunLike.coe (F := C(Fin 2 → G, (ofDiscreteModule R G M).V))
+      (finCochainEquiv2 G M ⟨d1 G M c.val,
+        mem_C2_iff.mpr (continuous_d1_apply (mem_C1_iff.mp c.property))⟩) g =
+        d1 G M c.val (g 0, g 1) := (rfl)
+  refine (continuousInhomogeneousCochains_d_one_apply (X := ofDiscreteModule R G M) _ _ g).trans ?_
+  rw [key₁, key₁, key₁, ofDiscreteModule_ρ_apply_apply, key₂, d1_apply]
+  rfl
 
 /-- In degree two the inhomogeneous differential is `d2`, read at `(g 0, g 1, g 2)`. -/
 theorem continuousInhomogeneousCochains_d_two_finCochainEquiv2_apply (c : C2 G M)
@@ -240,11 +261,6 @@ end Differentials
 
 section Comparison
 
-/-- The first partial product of a tuple is its first entry. -/
-private theorem partialProd_one {H : Type*} [Monoid H] {n : ℕ} (g : Fin (n + 1) → H) :
-    Fin.partialProd g 1 = g 0 := by
-  simpa using Fin.partialProd_succ g 0
-
 variable (G M : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G]
   [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
@@ -267,7 +283,7 @@ theorem homogeneousCochainsLinearEquiv_cochainEquiv1 (c : C1 G M) :
   refine (homogeneousCochainsLinearEquiv_apply _ _ _ g).trans ?_
   rw [resolutionEval_succ_apply, resolutionEval_succ_apply, resolutionEval_zero_apply]
   refine (cochainEquiv1_apply G M c _ _).trans ?_
-  simp only [Fin.tail, Fin.partialProd_zero, Fin.succ_zero_eq_one, partialProd_one,
+  simp only [Fin.tail, Fin.partialProd_zero, Fin.succ_zero_eq_one, Fin.partialProd_one,
     homogeneous1_apply, inv_one, one_mul, one_smul]
   exact (finCochainEquiv1_apply G M c g).symm
 
@@ -281,9 +297,9 @@ theorem homogeneousCochainsLinearEquiv_cochainEquiv2 (c : C2 G M) :
     resolutionEval_zero_apply]
   refine (cochainEquiv2_apply G M c _ _ _).trans ?_
   have h₂ : Fin.partialProd g 2 = g 0 * g 1 := by
-    simpa [partialProd_one] using Fin.partialProd_succ g 1
+    simpa [Fin.partialProd_one] using Fin.partialProd_succ g 1
   simp only [Fin.tail, Fin.partialProd_zero, Fin.succ_zero_eq_one, Fin.succ_one_eq_two,
-    partialProd_one, h₂, homogeneous2_apply, inv_one, one_mul, one_smul, inv_mul_cancel_left]
+    Fin.partialProd_one, h₂, homogeneous2_apply, inv_one, one_mul, one_smul, inv_mul_cancel_left]
   exact (finCochainEquiv2_apply G M c g).symm
 
 /-- **Degree-one classes.** A cocycle of the inhomogeneous complex with underlying cochain the
