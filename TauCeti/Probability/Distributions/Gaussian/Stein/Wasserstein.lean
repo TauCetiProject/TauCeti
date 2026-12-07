@@ -107,6 +107,17 @@ theorem integral_stein_steinSolution {h : ℝ → ℝ} (hh : Integrable h (gauss
     ring
   simp [hstein, integral_sub hμ (integrable_const _)]
 
+/-- For a `1`-Lipschitz `h` integrable against a probability measure `μ`, the Stein solution `f_h`
+bounds `∫ h dμ - ∫ h dγ` by the supremum of the Stein operator over the Stein class. -/
+private theorem ofReal_integral_sub_integral_le_iSup_steinClass {h : ℝ → ℝ}
+    (hh : LipschitzWith 1 h) {μ : Measure ℝ} [IsProbabilityMeasure μ] (hμ : Integrable h μ) :
+    ENNReal.ofReal (∫ x, h x ∂μ - ∫ x, h x ∂gaussianReal 0 1) ≤
+      ⨆ f ∈ steinClass, ‖∫ x, (deriv f x - x * f x) ∂μ‖ₑ := by
+  rw [← integral_stein_steinSolution (IsGaussian.integrable_of_lipschitzWith hh) hh.continuous hμ]
+  exact (ofReal_le_eNorm _).trans <|
+    le_iSup₂ (f := fun f _ => ‖∫ x, (deriv f x - x * f x) ∂μ‖ₑ) (steinSolution h)
+      (steinSolution_mem_steinClass hh)
+
 /-- The truncation `x ↦ min ‖x‖ n` of the norm bounds the integral of `‖x‖ₑ ⊓ n` against a
 probability measure by the supremum of the Stein operator over the Stein class, up to the
 constant `∫ |x| dγ`. -/
@@ -122,20 +133,17 @@ private theorem lintegral_enorm_inf_natCast_le_iSup_steinClass (μ : Measure ℝ
   have hgγ : Integrable g (gaussianReal 0 1) := IsGaussian.integrable_of_lipschitzWith hg
   have hnorm : Integrable (fun x : ℝ => ‖x‖) (gaussianReal 0 1) :=
     IsGaussian.integrable_of_lipschitzWith lipschitzWith_one_norm
-  have hstein := integral_stein_steinSolution hgγ hg.continuous hgμ
   calc ∫⁻ x, ‖x‖ₑ ⊓ n ∂μ = ENNReal.ofReal (∫ x, g x ∂μ) := by
         rw [ofReal_integral_eq_lintegral_ofReal hgμ (.of_forall hg0)]
         refine lintegral_congr fun x => ?_
         simp [g, Real.eNorm_eq_ofReal_abs]
-    _ = ENNReal.ofReal ((∫ x, (deriv (steinSolution g) x - x * steinSolution g x) ∂μ) +
-          ∫ x, g x ∂gaussianReal 0 1) := by rw [hstein, sub_add_cancel]
-    _ ≤ ENNReal.ofReal (∫ x, (deriv (steinSolution g) x - x * steinSolution g x) ∂μ) +
+    _ = ENNReal.ofReal ((∫ x, g x ∂μ - ∫ x, g x ∂gaussianReal 0 1) +
+          ∫ x, g x ∂gaussianReal 0 1) := by rw [sub_add_cancel]
+    _ ≤ ENNReal.ofReal (∫ x, g x ∂μ - ∫ x, g x ∂gaussianReal 0 1) +
           ENNReal.ofReal (∫ x, g x ∂gaussianReal 0 1) := ENNReal.ofReal_add_le
     _ ≤ _ := by
       gcongr
-      · exact (ofReal_le_eNorm _).trans <|
-          le_iSup₂ (f := fun f _ => ‖∫ x, (deriv f x - x * f x) ∂μ‖ₑ) (steinSolution g)
-            (steinSolution_mem_steinClass hg)
+      · exact ofReal_integral_sub_integral_le_iSup_steinClass hg hgμ
       · exact fun x => min_le_left _ _
 
 /-- **Without a finite first moment, the Stein operator is unbounded on the Stein class.** If a
@@ -163,19 +171,17 @@ theorem iSup_steinClass_eq_top_of_not_hasFiniteMoment {μ : Measure ℝ} [IsProb
 /-- **The Wasserstein distance to the standard normal law through the Stein class.** For every
 probability measure `μ` on `ℝ`, `W₁(μ, γ)` is at most the supremum over the Stein class of
 `|∫ (f′(x) - x f(x)) dμ(x)|`. No moment hypothesis is needed: without a finite first moment the
-right side is infinite. See Ross, Theorem 3.1, with a smaller class. -/
+right side is infinite. A variant of Ross, Theorem 3.1: the class here bounds `f` by `1` and asks
+`f′` to be `2`-Lipschitz, where Ross bounds `f` and `f''` by `2`, so neither class contains the
+other. -/
 theorem wassersteinEDist_le_iSup_steinClass (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     wassersteinEDist 1 μ (gaussianReal 0 1) ≤
       ⨆ f ∈ steinClass, ‖∫ x, (deriv f x - x * f x) ∂μ‖ₑ := by
   by_cases hμ : HasFiniteMoment 1 μ
   · rw [wassersteinEDist_one_eq_iSup hμ
       (hasFiniteMoment_iff_memLp_id.2 (memLp_id_gaussianReal' 1 ENNReal.one_ne_top))]
-    refine iSup₂_le fun h hh => ?_
-    rw [← integral_stein_steinSolution (IsGaussian.integrable_of_lipschitzWith hh) hh.continuous
-      (hμ.integrable_of_lipschitzWith hh)]
-    exact (ofReal_le_eNorm _).trans <|
-      le_iSup₂ (f := fun f _ => ‖∫ x, (deriv f x - x * f x) ∂μ‖ₑ) (steinSolution h)
-        (steinSolution_mem_steinClass hh)
+    exact iSup₂_le fun h hh =>
+      ofReal_integral_sub_integral_le_iSup_steinClass hh (hμ.integrable_of_lipschitzWith hh)
   · rw [iSup_steinClass_eq_top_of_not_hasFiniteMoment hμ]
     exact le_top
 
