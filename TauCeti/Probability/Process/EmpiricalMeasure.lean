@@ -435,6 +435,29 @@ theorem exists_finset_ae_mem_empiricalMeasureOfFintype [MeasurableSingletonClass
   rw [empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure]
   exact ae_mem_image_empiricalFiniteMeasure x
 
+/-- When singletons are measurable, every map is almost everywhere measurable for a finite
+empirical population, which is a finite sum of Dirac masses. -/
+@[fun_prop]
+theorem aemeasurable_empiricalMeasureOfFintype [MeasurableSingletonClass α] {β : Type*}
+    [MeasurableSpace β] (x : κ → α) (f : α → β) :
+    AEMeasurable f (empiricalMeasureOfFintype x : Measure α) := by
+  rw [empiricalMeasureOfFintype_toMeasure, ← Measure.sum_fintype]
+  exact aemeasurable_sum_measure_iff.2 fun _ ↦ aemeasurable_dirac.smul_measure _
+
+/-- When singletons are measurable, pushing a finite empirical population forward along any map,
+measurable or not, gives the empirical measure of the image population. -/
+theorem map_empiricalMeasureOfFintype_of_measurableSingletonClass [MeasurableSingletonClass α]
+    {β : Type*} [MeasurableSpace β] (f : α → β) (x : κ → α) :
+    (empiricalMeasureOfFintype x : Measure α).map f =
+      (empiricalMeasureOfFintype (f ∘ x) : Measure β) := by
+  have hf := aemeasurable_empiricalMeasureOfFintype x f
+  rw [empiricalMeasureOfFintype_toMeasure] at hf ⊢
+  rw [empiricalMeasureOfFintype_toMeasure, Measure.map_finset_sum hf]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  -- `f` agrees with the constant `f (x i)` almost everywhere for `δ_{x i}`
+  rw [Measure.map_smul (R := ℝ≥0∞) _ aemeasurable_dirac, Measure.map_congr (ae_eq_dirac f)]
+  simp [← Function.const_def]
+
 end FinitePopulation
 
 /-- The empirical probability measure of the first `n + 1` terms of a sequence.
