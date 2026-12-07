@@ -26,7 +26,7 @@ A morphism `a ⊗ b` of the tensor category of `D` and `Eᵒᵖ` acts through
 and a natural transformation `T ⟶ T'` induces one between the lifted bifunctors.
 
 The same construction with a left `C`-module `F` as the second argument gives the left
-`D`-module `TauCeti.ModCat.Bimod.liftLeft T M` with values `T(M(d, -), F)`.
+`D`-module `TauCeti.ModCat.Bimod.liftLeft T M` with values `T(M(d, -), F)`, functorial in `M`.
 
 The bimodule tensor product (`TauCeti.ModCat.Bimod.tensor`) and bimodule `Tor`
 (`TauCeti.ModCat.Bimod.tor`) are both of this form, and so are their one-sided versions
@@ -40,8 +40,9 @@ The bimodule tensor product (`TauCeti.ModCat.Bimod.tensor`) and bimodule `Tor`
 * `TauCeti.ModCat.Bimod.liftObjCompEvaluationIso` and
   `TauCeti.ModCat.Bimod.liftFlipObjCompEvaluationIso`: evaluation at `(d, e)` of the lifted
   functors in either variable.
-* `TauCeti.ModCat.Bimod.liftLeft T M : ModCat C ⥤ ModCat D` and
-  `TauCeti.ModCat.Bimod.liftLeftCompEvaluationIso`.
+* `TauCeti.ModCat.Bimod.liftLeft T M : ModCat C ⥤ ModCat D`,
+  `TauCeti.ModCat.Bimod.liftLeftCompEvaluationIso`, and its functoriality in the bimodule
+  `TauCeti.ModCat.Bimod.liftLeftMap`.
 
 ## References
 
@@ -271,16 +272,22 @@ theorem liftFlipObjCompEvaluationIso_inv_app (N : Bimod.{w} C E) (d : D) (e : E)
   (rfl)
 
 /-- If `T` preserves colimits of shape `J` in its second variable at every right slice of `M`,
-then so does the lifted functor with first bimodule `M`. -/
-instance {J : Type w} [Category.{w} J] (M : Bimod.{w} D C)
+then so does the lifted functor with first bimodule `M`, provided that the left slice functors
+preserve them (as they do for small shapes). -/
+instance {J : Type*} [Category* J] (M : Bimod.{w} D C)
+    [∀ e : E, PreservesColimitsOfShape J
+      (LinearBimod.sliceLeftFunctor e : Bimod.{w} C E ⥤ ModCat.{w} C)]
     [∀ d, PreservesColimitsOfShape J (T.obj (M.sliceRight d))] :
     PreservesColimitsOfShape J ((lift T).obj M : Bimod.{w} C E ⥤ Bimod.{w} D E) :=
   ModCat.preservesColimitsOfShape_of_evaluation _ J fun ⟨d, ⟨e⟩⟩ ↦
     preservesColimitsOfShape_of_natIso (liftObjCompEvaluationIso T M d e).symm
 
 /-- If `T` preserves colimits of shape `J` in its first variable at every left slice of `N`,
-then so does the lifted functor with second bimodule `N`. -/
-instance {J : Type w} [Category.{w} J] (N : Bimod.{w} C E)
+then so does the lifted functor with second bimodule `N`, provided that the right slice functors
+preserve them (as they do for small shapes). -/
+instance {J : Type*} [Category* J] (N : Bimod.{w} C E)
+    [∀ d : D, PreservesColimitsOfShape J
+      (LinearBimod.sliceRightFunctor d : Bimod.{w} D C ⥤ ModCat.{w} Cᵒᵖ)]
     [∀ e, PreservesColimitsOfShape J (T.flip.obj (N.sliceLeft e))] :
     PreservesColimitsOfShape J ((lift T (D := D)).flip.obj N) :=
   ModCat.preservesColimitsOfShape_of_evaluation _ J fun ⟨d, ⟨e⟩⟩ ↦
@@ -360,9 +367,50 @@ theorem liftLeftCompEvaluationIso_hom_naturality (M : Bimod.{w} D C) {d d' : D�
   -- map by definition; the evaluation isomorphisms are identities.
   NatTrans.ext (funext fun _ ↦ (rfl))
 
+/-- A morphism of `(D, C)`-bimodules `M ⟶ M'` induces a natural transformation
+`liftLeft T M ⟶ liftLeft T M'`, acting at `d` through `T` applied to the map of right slices:
+the whiskering of `T.flip` with precomposition by the right slice map, lifted through the fully
+faithful inclusion of modules. -/
+def liftLeftMap {M M' : Bimod.{w} D C} (m : M ⟶ M') : liftLeft T M ⟶ liftLeft T M' :=
+  ((ObjectProperty.fullyFaithfulι _).whiskeringRight _).preimage
+    (whiskerLeft T.flip
+      ((whiskeringLeft _ _ _).map ((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).map m).hom))
+
+@[simp]
+theorem liftLeftMap_app_hom_app {M M' : Bimod.{w} D C} (m : M ⟶ M') (F : ModCat.{w} C)
+    (d : Dᵒᵖ) :
+    ((liftLeftMap T m).app F).hom.app d =
+      (T.map ((LinearBimod.sliceRightFunctor d.unop).map m)).app F :=
+  (rfl)
+
+@[simp]
+theorem liftLeftMap_id (M : Bimod.{w} D C) : liftLeftMap T (𝟙 M) = 𝟙 (liftLeft T M) := by
+  apply NatTrans.ext
+  funext F
+  apply ObjectProperty.hom_ext
+  apply NatTrans.ext
+  funext d
+  -- Both sides reduce to the identity of `T(M(d, -), F)`, the value of `liftLeft T M` at `d`.
+  simp only [liftLeftMap_app_hom_app, NatTrans.id_app, ObjectProperty.FullSubcategory.id_hom]
+  exact NatTrans.congr_app (T.map_id _) F
+
+@[simp, reassoc]
+theorem liftLeftMap_comp {M M' M'' : Bimod.{w} D C} (m : M ⟶ M') (m' : M' ⟶ M'') :
+    liftLeftMap T (m ≫ m') = liftLeftMap T m ≫ liftLeftMap T m' := by
+  apply NatTrans.ext
+  funext F
+  apply ObjectProperty.hom_ext
+  apply NatTrans.ext
+  funext d
+  simp only [liftLeftMap_app_hom_app, NatTrans.comp_app, ObjectProperty.FullSubcategory.comp_hom,
+    Functor.map_comp]
+  -- Both sides are now the same composite, with endpoints stated as `T(M(d, -), F)` on the left
+  -- and as the value of `liftLeft T M` at `d` on the right.
+  rfl
+
 /-- If `T` preserves colimits of shape `J` in its second variable at every right slice of `M`,
 then so does `liftLeft T M`. -/
-instance {J : Type w} [Category.{w} J] (M : Bimod.{w} D C)
+instance {J : Type*} [Category* J] (M : Bimod.{w} D C)
     [∀ d, PreservesColimitsOfShape J (T.obj (M.sliceRight d))] :
     PreservesColimitsOfShape J (liftLeft T M) :=
   ModCat.preservesColimitsOfShape_of_evaluation _ J fun d ↦
@@ -380,17 +428,16 @@ variable {T T' T'' : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ AddCommGrpCat.{w}}
   [T.Additive] [∀ G, (T.obj G).Additive] [T'.Additive] [∀ G, (T'.obj G).Additive]
   [T''.Additive] [∀ G, (T''.obj G).Additive]
 
-/-- A natural transformation of bifunctors, applied to the left slices of a bimodule. -/
+/-- A natural transformation of bifunctors, applied to the left slices of a bimodule: the
+whiskering of `α` with precomposition by the left slices, lifted through the fully faithful
+inclusion of modules. -/
 private def liftLeftSlicesNatTrans (α : T ⟶ T') (N : Bimod.{w} C E) :
-    liftLeftSlices T N ⟶ liftLeftSlices T' N where
-  app G := ObjectProperty.homMk (whiskerLeft (leftSlices N) (α.app G))
-  naturality G G' f := by
-    apply ObjectProperty.hom_ext
-    apply NatTrans.ext
-    funext e
-    exact NatTrans.congr_app (α.naturality f) _
+    liftLeftSlices T N ⟶ liftLeftSlices T' N :=
+  ((ObjectProperty.fullyFaithfulι _).whiskeringRight _).preimage
+    (whiskerRight α ((whiskeringLeft _ _ _).obj (leftSlices N)))
 
-/-- A natural transformation of bifunctors induces one between the curried lifts. -/
+/-- A natural transformation of bifunctors induces one between the curried lifts. Both
+naturality squares are instances of the exchange law `whiskerLeft_comp_whiskerRight`. -/
 private def curriedLiftMap (α : T ⟶ T') :
     (curriedLift T : Bimod.{w} D C ⥤ Bimod.{w} C E ⥤ _) ⟶ curriedLift T' where
   app M :=
@@ -400,21 +447,15 @@ private def curriedLiftMap (α : T ⟶ T') :
         apply NatTrans.ext
         funext d
         apply ObjectProperty.hom_ext
-        apply NatTrans.ext
-        funext e
-        exact (α.app ((rightSlices M).obj d)).naturality ((leftSlicesMap n).app e) }
+        exact (whiskerLeft_comp_whiskerRight (leftSlicesMap n)
+          (α.app ((rightSlices M).obj d))).symm }
   naturality M M' m := by
     apply NatTrans.ext
     funext N
     apply ObjectProperty.hom_ext
-    apply NatTrans.ext
-    funext d
-    apply ObjectProperty.hom_ext
-    apply NatTrans.ext
-    funext e
-    dsimp [curriedLift, liftLeftSlicesNatTrans]
-    exact NatTrans.congr_app
-      (α.naturality (((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).map m).hom.app d)) _
+    exact (whiskerLeft_comp_whiskerRight
+      ((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).map m).hom
+      (liftLeftSlicesNatTrans α N)).symm
 
 /-- A natural transformation `T ⟶ T'` induces a natural transformation between the lifted
 bifunctors, acting at `(d, e)` by its component at the two slices. -/

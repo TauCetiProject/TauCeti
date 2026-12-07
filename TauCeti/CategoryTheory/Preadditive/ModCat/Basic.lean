@@ -92,19 +92,9 @@ instance hasFiniteBiproducts : HasFiniteBiproducts (ModCat.{w} C) :=
   HasFiniteBiproducts.of_hasFiniteProducts
 
 variable {C} in
-/-- A functor into modules preserves colimits if each of its evaluations does: colimits of
-additive functors are created by the inclusion into all functors, where they are computed
-objectwise. -/
-theorem preservesColimitsOfSize_of_evaluation {X : Type*} [Category* X] (G : X ⥤ ModCat.{w} C)
-    (h : ∀ c : C, PreservesColimitsOfSize.{w₁, w₂}
-      (G ⋙ (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι ⋙ (evaluation _ _).obj (op c))) :
-    PreservesColimitsOfSize.{w₁, w₂} G :=
-  have := preservesColimits_of_evaluation (G ⋙ (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι)
-    fun c ↦ h c.unop
-  preservesColimits_of_reflects_of_preserves G (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι
-
-variable {C} in
-/-- A functor into modules preserves colimits of shape `J` if each of its evaluations does. -/
+/-- A functor into modules preserves colimits of shape `J` if each of its evaluations does:
+colimits of additive functors are created by the inclusion into all functors, where they are
+computed objectwise. -/
 theorem preservesColimitsOfShape_of_evaluation {X : Type*} [Category* X] (G : X ⥤ ModCat.{w} C)
     (J : Type*) [Category* J]
     (h : ∀ c : C, PreservesColimitsOfShape J
@@ -113,6 +103,16 @@ theorem preservesColimitsOfShape_of_evaluation {X : Type*} [Category* X] (G : X 
   have := Limits.preservesColimitsOfShape_of_evaluation
     (G ⋙ (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι) J fun c ↦ h c.unop
   preservesColimitsOfShape_of_reflects_of_preserves G (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι
+
+variable {C} in
+/-- A functor into modules preserves colimits if each of its evaluations does, by
+`ModCat.preservesColimitsOfShape_of_evaluation` at each shape. -/
+theorem preservesColimitsOfSize_of_evaluation {X : Type*} [Category* X] (G : X ⥤ ModCat.{w} C)
+    (h : ∀ c : C, PreservesColimitsOfSize.{w₁, w₂}
+      (G ⋙ (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι ⋙ (evaluation _ _).obj (op c))) :
+    PreservesColimitsOfSize.{w₁, w₂} G where
+  preservesColimitsOfShape {J} _ :=
+    preservesColimitsOfShape_of_evaluation G J fun c ↦ (h c).preservesColimitsOfShape
 
 /-- The Yoneda embedding `X ↦ Hom(-, X)` of `C` into `Mod C`: the lift of `preadditiveYoneda`
 through the full subcategory of additive functors. It is fully faithful by the `ObjectProperty.lift`

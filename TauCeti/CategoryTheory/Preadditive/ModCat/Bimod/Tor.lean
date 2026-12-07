@@ -32,7 +32,9 @@ For one-sided modules, `Tor` against a bimodule is a derived functor. Tensoring 
 functor `ModCat C ⥤ ModCat D` (`TauCeti.ModCat.Bimod.tensorLeft`), and so is
 `F ↦ (d ↦ Tor^C_n(M(d, -), F))` (`TauCeti.ModCat.Bimod.torLeft n M`). Since evaluation at an
 object of `D` is exact, the `n`-th left derived functor of tensoring with `M` is naturally
-isomorphic to `torLeft n M` (`TauCeti.ModCat.Bimod.leftDerivedTensorLeftIso`).
+isomorphic to `torLeft n M` (`TauCeti.ModCat.Bimod.leftDerivedTensorLeftIso`), also naturally in
+the bimodule `M`, which acts on `torLeft` through `TauCeti.ModCat.Bimod.torLeftMap`
+(`TauCeti.ModCat.Bimod.leftDerivedTensorLeftIso_hom_naturality`).
 
 ## References
 
@@ -199,6 +201,27 @@ theorem torLeft_map_hom_app (n : ℕ) (M : Bimod.{w} D C) {F F' : ModCat.{w} C} 
 instance (n : ℕ) (M : Bimod.{w} D C) : (torLeft n M).Additive :=
   inferInstanceAs (liftLeft (ModCat.tor n) M).Additive
 
+/-- A morphism of bimodules `m : M ⟶ M'` induces a natural transformation
+`torLeft n M ⟶ torLeft n M'`, acting at `d` through scalar `Tor` of the right slice map of `m`. -/
+def torLeftMap (n : ℕ) {M M' : Bimod.{w} D C} (m : M ⟶ M') : torLeft n M ⟶ torLeft n M' :=
+  liftLeftMap (ModCat.tor n) m
+
+@[simp]
+theorem torLeftMap_app_hom_app (n : ℕ) {M M' : Bimod.{w} D C} (m : M ⟶ M') (F : ModCat.{w} C)
+    (d : Dᵒᵖ) :
+    ((torLeftMap n m).app F).hom.app d =
+      ((ModCat.tor n).map ((LinearBimod.sliceRightFunctor d.unop).map m)).app F :=
+  liftLeftMap_app_hom_app (ModCat.tor n) m F d
+
+@[simp]
+theorem torLeftMap_id (n : ℕ) (M : Bimod.{w} D C) : torLeftMap n (𝟙 M) = 𝟙 (torLeft n M) :=
+  liftLeftMap_id (ModCat.tor n) M
+
+@[simp, reassoc]
+theorem torLeftMap_comp (n : ℕ) {M M' M'' : Bimod.{w} D C} (m : M ⟶ M') (m' : M' ⟶ M'') :
+    torLeftMap n (m ≫ m') = torLeftMap n m ≫ torLeftMap n m' :=
+  liftLeftMap_comp (ModCat.tor n) m m'
+
 /-- Evaluation at an object of `D`, as a functor from left `D`-modules to abelian groups. -/
 private abbrev evalAt (d : Dᵒᵖ) : ModCat.{w} D ⥤ AddCommGrpCat.{w} :=
   (additiveFunctor _ _).ι ⋙ (evaluation _ _).obj d
@@ -258,6 +281,52 @@ theorem leftDerivedTensorLeftIso_inv_app_hom_app (n : ℕ) (M : Bimod.{w} D C) (
         (ModCat.tensor.obj (M.sliceRight d.unop)) (tensorLeftCompEvaluationIso M d.unop)
           n).inv.app F :=
   ObjectProperty.isoOfEvaluation_inv_app_hom_app _ _ F d
+
+/-- The comparisons `leftDerivedTensorLeftCompEvalAtIso` are natural in the bimodule: a morphism
+`m : M ⟶ M'` acts on both sides at `d` through the right slice map of `m` at `d`. -/
+private theorem leftDerivedTensorLeftCompEvalAtIso_naturality_left (n : ℕ)
+    {M M' : Bimod.{w} D C} (m : M ⟶ M') (d : Dᵒᵖ) :
+    whiskerRight (NatTrans.leftDerived (tensorLeftMap m) n) (evalAt d) ≫
+        (leftDerivedTensorLeftCompEvalAtIso n M' d).hom =
+      (leftDerivedTensorLeftCompEvalAtIso n M d).hom ≫
+        whiskerRight (torLeftMap n m) (evalAt d) := by
+  -- The underived square: at `d`, `m` acts on `M ⊗_C F` through the right slice map of `m`.
+  have h := leftDerivedCompIso_naturality (evalAt d) (tensorLeftCompEvaluationIso M d.unop)
+    (tensorLeftCompEvaluationIso M' d.unop) (tensorLeftMap m)
+    (ModCat.tensor.map ((LinearBimod.sliceRightFunctor d.unop).map m)) (by
+      apply NatTrans.ext
+      funext G
+      simp [tensorLeftMap_app_hom_app]) n
+  -- At `d`, `torLeftMap n m` is scalar `Tor` of the right slice map of `m`, which is the derived
+  -- transformation of the coend tensor applied to it.
+  have hm : whiskerRight (torLeftMap n m) (evalAt d) =
+      NatTrans.leftDerived
+        (ModCat.tensor.map ((LinearBimod.sliceRightFunctor d.unop).map m)) n := by
+    apply NatTrans.ext
+    funext F
+    rw [whiskerRight_app, Functor.comp_map, ObjectProperty.ι_map, evaluation_obj_map,
+      torLeftMap_app_hom_app, ModCat.tor_map]
+  exact h.trans (congrArg ((leftDerivedTensorLeftCompEvalAtIso n M d).hom ≫ ·) hm.symm)
+
+/-- **Naturality of `leftDerivedTensorLeftIso` in the bimodule.** A morphism of bimodules
+`m : M ⟶ M'` acts on the derived functors of tensoring through
+`NatTrans.leftDerived (tensorLeftMap m) n`, and on `torLeft` through `torLeftMap n m`, scalar
+`Tor` applied to the right slice maps of `m`. -/
+@[reassoc]
+theorem leftDerivedTensorLeftIso_hom_naturality (n : ℕ) {M M' : Bimod.{w} D C} (m : M ⟶ M') :
+    NatTrans.leftDerived (tensorLeftMap m) n ≫ (leftDerivedTensorLeftIso n M').hom =
+      (leftDerivedTensorLeftIso n M).hom ≫ torLeftMap n m := by
+  apply NatTrans.ext
+  funext F
+  apply ObjectProperty.hom_ext
+  apply NatTrans.ext
+  funext d
+  have := NatTrans.congr_app (leftDerivedTensorLeftCompEvalAtIso_naturality_left n m d) F
+  simp only [NatTrans.comp_app, whiskerRight_app, Functor.comp_map, ObjectProperty.ι_map,
+    evaluation_obj_map] at this
+  simp only [NatTrans.comp_app, ObjectProperty.FullSubcategory.comp_hom, leftDerivedTensorLeftIso,
+    ObjectProperty.isoOfEvaluation_hom_app_hom_app]
+  exact this
 
 end TorLeft
 
