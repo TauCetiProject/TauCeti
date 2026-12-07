@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.Convergents
-public import Mathlib.NumberTheory.Real.GoldenRatio
+public import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
 # Hurwitz's theorem for three consecutive convergents
@@ -47,19 +47,6 @@ open GenContFract (of)
 
 variable {ξ : ℝ} {n : ℕ}
 
-/-- For `0 ≤ x`, the inequality `y ^ 2 - √5 x y + x ^ 2 ≤ 0` gives `y ≤ φ x`: the roots of
-`t ^ 2 - √5 t + 1` are `φ` and `φ - 1`. -/
-private theorem le_goldenRatio_mul_of_sq_sub_sqrt_five_mul_add_sq_nonpos {x y : ℝ} (hx : 0 ≤ x)
-    (h : y ^ 2 - √5 * x * y + x ^ 2 ≤ 0) : y ≤ φ * x := by
-  have hs2 : √5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
-  have hfac : (y - φ * x) * (y - (φ - 1) * x) = y ^ 2 - √5 * x * y + x ^ 2 := by
-    rw [goldenRatio]
-    linear_combination (x ^ 2 / 4) * hs2
-  by_contra hc
-  have h₁ : 0 < y - φ * x := sub_pos.2 (not_le.1 hc)
-  have h₂ : 0 < y - (φ - 1) * x := by nlinarith
-  nlinarith [mul_pos h₁ h₂]
-
 /-- If two consecutive convergents `pₙ / qₙ` and `pₙ₊₁ / qₙ₊₁` both satisfy
 `qₖ |qₖ ξ - pₖ| ≥ 1 / √5`, then `qₙ₊₁ < φ qₙ`. -/
 theorem convDen_succ_lt_goldenRatio_mul_convDen
@@ -83,8 +70,8 @@ theorem convDen_succ_lt_goldenRatio_mul_convDen
       linear_combination (-(√5 * x * y)) * key
     nlinarith [mul_le_mul_of_nonneg_left hn (sq_nonneg y),
       mul_le_mul_of_nonneg_left hn₁ (sq_nonneg x)]
-  refine (le_goldenRatio_mul_of_sq_sub_sqrt_five_mul_add_sq_nonpos hx.le hq).lt_of_ne fun heq ↦
-    goldenRatio_irrational ⟨(ξ.convDen (n + 1) : ℚ) / ξ.convDen n, ?_⟩
+  refine (TauCeti.le_goldenRatio_mul_of_sq_sub_sqrt_five_mul_add_sq_nonpos hx.le hq).lt_of_ne
+    fun heq ↦ goldenRatio_irrational ⟨(ξ.convDen (n + 1) : ℚ) / ξ.convDen n, ?_⟩
   push_cast
   rw [div_eq_iff hx.ne']
   exact heq
