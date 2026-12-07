@@ -17,8 +17,8 @@ For every self-adjoint `A`, `A.sqrtPosPart` has the full finite-first-moment dom
 `max(t, 0)` against the vector's diagonal spectral measure and nonnegative diagonal forms.
 For positive self-adjoint `A`, its adjoint product equals `A`, and it is the unique positive
 self-adjoint operator with that adjoint product. For positive `A`, its squared norm on every
-original-domain vector equals the original real diagonal form. Domain membership and the spectral norm
-formula are available independently of positivity of `A`.
+original-domain vector equals the original real diagonal form. Domain membership and the
+spectral norm formula are available independently of positivity of `A`.
 
 ## References
 
