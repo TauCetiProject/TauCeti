@@ -42,7 +42,9 @@ measure and finitely many components
 On a preconnected `Ω` of finite measure the kernel consists of the constants, and the only one with
 `∫_Ω u = 0` is `0` (`TauCeti.W1p.eq_zero_of_gradient_eq_zero_of_setIntegral_eq_zero`). This fails
 as soon as `Ω` is not preconnected: a splitting into two disjoint nonempty open pieces gives a
-nonzero function, constant on each piece, of mean zero.
+nonzero function, constant on each piece, of mean zero. In particular the Poincaré–Wirtinger
+inequality `‖u - ⨍_Ω u‖_{Lᵖ} ≤ C ‖∇u‖_{Lᵖ}` with a single mean fails on such an `Ω` for every `C`
+and every `p` (`TauCeti.W1p.not_exists_eLpNorm_value_sub_setAverage_le_of_not_isPreconnected`).
 
 With zero boundary values no condition on `Ω` is needed: for `p < ∞` in dimension at least one,
 the only `u ∈ W^{1,p}_0(Ω)` with vanishing weak gradient is `0`, on every open set `Ω`
@@ -70,6 +72,9 @@ constant in `Lᵖ` of a space of infinite measure is `0`
 * `TauCeti.W1p.exists_ne_zero_and_gradient_eq_zero_and_setIntegral_eq_zero`: on an open set of
   finite measure that is not preconnected, some nonzero Sobolev function with vanishing weak
   gradient has mean zero.
+* `TauCeti.W1p.not_exists_forall_exists_eLpNorm_value_sub_le_of_not_isPreconnected` and
+  `TauCeti.W1p.not_exists_eLpNorm_value_sub_setAverage_le_of_not_isPreconnected`: on such an open
+  set no Poincaré–Wirtinger inequality with a single constant, or a single mean, holds.
 * `TauCeti.W1p0.eq_zero_of_gradient_eq_zero`: on any open set, an element of `W^{1,p}_0(Ω)` with
   vanishing weak gradient is zero, for `p < ∞`.
 -/
@@ -330,6 +335,57 @@ theorem W1p.exists_ne_zero_and_gradient_eq_zero_and_setIntegral_eq_zero
     exact ha h1.symm
   exact hU.measure_ne_zero mu hUne
     (Measure.restrict_eq_zero.1 (ae_eq_bot.1 (Filter.eventually_false_iff_eq_bot.1 hfalse)))
+
+/-- **The Poincaré–Wirtinger inequality fails on a disconnected domain.** If the open set `Ω` has
+finite measure and is not preconnected, then for no constant `C` does every `u ∈ W^{1,p}(Ω)` lie
+within `C ‖∇u‖_{Lᵖ}` of some constant in `Lᵖ(Ω)`, for any `1 ≤ p ≤ ∞`. Not even `C = ∞` works:
+for a splitting of `Ω` into disjoint nonempty open pieces `U` and `V`, the function equal to `1`
+on `U` and to `0` on `V` has vanishing weak gradient and is not almost everywhere constant on `Ω`.
+On a preconnected `Ω` the inequality can hold, for instance on balls
+(`TauCeti.W1p.eLpNorm_value_sub_setAverage_le_of_eq_ball`); on a disconnected one the means
+must be taken on each piece
+(`TauCeti.W1p.exists_eqOn_setAverage_and_eLpNorm_value_sub_le_of_pairwise_disjoint`). -/
+theorem W1p.not_exists_forall_exists_eLpNorm_value_sub_le_of_not_isPreconnected
+    (hΩ : ¬IsPreconnected (Omega : Set E)) :
+    ¬ ∃ C : ℝ≥0∞, ∀ u : W1p mu Omega p, ∃ c : ℝ,
+      eLpNorm (fun x => W1p.value u x - c) p (mu.restrict Omega) ≤ C * ‖W1p.gradient u‖ₑ := by
+  rintro ⟨C, hC⟩
+  obtain ⟨U, V, hU, hV, hUne, hVne, hd, hUV⟩ := Omega.isOpen.not_isPreconnected_iff.1 hΩ
+  obtain ⟨u, hval, hgrad, -⟩ :=
+    W1p.exists_value_ae_eq_indicator_add_indicator_and_gradient_eq_zero_and_setIntegral_eq
+      (mu := mu) (p := p) hU hV hd hUV 1 0
+  obtain ⟨c, hc⟩ := hC u
+  rw [hgrad, eNorm_zero, mul_zero, nonpos_iff_eq_zero,
+    eLpNorm_eq_zero_iff (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'] at hc
+  -- On each piece `W` of positive measure where `u` is the constant `a`, the constant `c` is `a`.
+  have key {W : Set E} {a : ℝ} (hW : IsOpen W) (hWne : W.Nonempty) (hWΩ : W ⊆ Omega)
+      (hWa : ∀ x ∈ W,
+        (U.indicator (fun _ => (1 : ℝ)) + V.indicator (fun _ => (0 : ℝ)) : E → ℝ) x = a) :
+      c = a := by
+    have : (ae (mu.restrict W)).NeBot := ae_restrict_neBot.2 (hW.measure_ne_zero mu hWne)
+    obtain ⟨x, hx, h1, h2⟩ := ((ae_restrict_mem hW.measurableSet).and
+      ((ae_restrict_of_ae_restrict_of_subset hWΩ hval).and
+        (ae_restrict_of_ae_restrict_of_subset hWΩ hc))).exists
+    have h2 : W1p.value u x - c = 0 := h2
+    rw [h1, hWa x hx, sub_eq_zero] at h2
+    exact h2.symm
+  have h1 := key hU hUne (hUV ▸ subset_union_left)
+    (fun x hx => hd.indicator_add_indicator_apply_of_mem_left _ _ hx)
+  have h0 := key hV hVne (hUV ▸ subset_union_right)
+    (fun x hx => hd.indicator_add_indicator_apply_of_mem_right _ _ hx)
+  exact one_ne_zero (h1.symm.trans h0)
+
+/-- **A single mean does not satisfy the Poincaré–Wirtinger inequality on a disconnected domain.**
+If the open set `Ω` has finite measure and is not preconnected, then for every set `S`, in
+particular for `Ω` itself, no constant `C`, not even `C = ∞`, gives
+`‖u - ⨍_S u‖_{Lᵖ(Ω)} ≤ C ‖∇u‖_{Lᵖ(Ω)}` for every `u ∈ W^{1,p}(Ω)`. -/
+theorem W1p.not_exists_eLpNorm_value_sub_setAverage_le_of_not_isPreconnected
+    (hΩ : ¬IsPreconnected (Omega : Set E)) (S : Set E) :
+    ¬ ∃ C : ℝ≥0∞, ∀ u : W1p mu Omega p,
+      eLpNorm (fun x => W1p.value u x - ⨍ y in S, W1p.value u y ∂mu) p (mu.restrict Omega) ≤
+        C * ‖W1p.gradient u‖ₑ := fun ⟨C, hC⟩ =>
+  W1p.not_exists_forall_exists_eLpNorm_value_sub_le_of_not_isPreconnected hΩ
+    ⟨C, fun u => ⟨_, hC u⟩⟩
 
 end Disconnected
 
