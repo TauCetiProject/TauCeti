@@ -31,12 +31,6 @@ namespace CategoryTheory.Profunctor
 
 open Limits Types
 
-/-- Evaluate a composite of transformations of profunctors at an element. -/
-lemma comp_app_app_apply {A B : Type*} [Category* A] [Category* B]
-    {P Q R : Profunctor.{w} A B} (α : P ⟶ Q) (β : Q ⟶ R)
-    (X : A) (Y : Bᵒᵖ) (p : (P.obj X).obj Y) :
-    ((α ≫ β).app X).app Y p = (β.app X).app Y ((α.app X).app Y p) := rfl
-
 /-- Extensionality for natural transformations out of `P.comp P'` on chosen coend inclusions
 `chosenCoend.ι`. -/
 @[ext]
