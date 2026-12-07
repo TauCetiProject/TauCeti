@@ -103,7 +103,7 @@ theorem fixedEquivSignedFamilyBaseChange_comparison
     · funext j
       apply Subtype.ext
       simp [Module.Basis.baseChange_repr_tmul,
-        b.fixedSignedFamily_repr_neg e ε hε f h v j]
+        b.fixedSignedFamily_repr_neg e ε f h v j]
   | add x y hx hy =>
     simp only [map_add, hx, hy, Prod.mk_add_mk, add_zero]
 
@@ -131,7 +131,7 @@ theorem fixedSubmoduleBaseChangeRetraction_equivFun
         (b.fixedSubmoduleBaseChangeRetraction e ε hε f h A v) =
       (b.fixedEquivSignedFamilyBaseChange e ε hε f h A v).1 := by
   simp only [fixedSubmoduleBaseChangeRetraction, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, LinearMap.fst_apply, LinearEquiv.apply_symm_apply]
+    LinearEquiv.coe_toLinearMap, LinearMap.fst_apply, LinearEquiv.apply_symm_apply]
 
 /-- The retraction is a left inverse of the actual fixed-submodule comparison. -/
 theorem fixedSubmoduleBaseChangeRetraction_leftInverse :

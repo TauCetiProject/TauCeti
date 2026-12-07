@@ -74,11 +74,11 @@ theorem tsum_normCoeff_mul_perronStep (f : IdealArithmeticFunction K) (x : ℝ) 
     rw [perronStep_of_lt_one ((div_lt_one hn0).2 (Nat.lt_of_floor_lt hlt)), mul_zero]
   rw [tsum_eq_sum hzero,
     ← idealSummatory_apply K (fun I ↦ f I * perronStep (x / Ideal.absNorm (I : Ideal (𝓞 K)))),
-    idealSummatory_eq_sum_range_normFiber]
+    idealSummatory_eq_sum_range_absNormFiber]
   refine Finset.sum_congr rfl fun n _ ↦ ?_
-  rw [normCoeff_eq_sum_normFiber, Finset.sum_mul]
+  rw [normCoeff_eq_sum_absNormFiber, Finset.sum_mul]
   refine Finset.sum_congr rfl fun I hI ↦ ?_
-  rw [(mem_normFiber K).mp hI]
+  rw [Ideal.mem_absNormFiber.mp hI]
 
 /-- **Off the norms the step weights are sharp.**  If `x` is not the absolute norm of any nonzero
 ideal, every ideal counted up to `x` has norm strictly below `x`, and so step weight `1`. -/
@@ -118,13 +118,13 @@ inclusive ideal sum less half of the norm coefficient at `N`. -/
         exact_mod_cast lt_of_le_of_ne hle hN
       rw [perronStep_of_one_lt ((one_lt_div hpos).2 hlt), mul_one, zero_div, sub_zero]
   have hfib : (idealsLE K N).filter (fun I : (Ideal (𝓞 K))⁰ ↦ Ideal.absNorm (I : Ideal (𝓞 K)) = N) =
-      normFiber K N := by
+      Ideal.absNormFiber (𝓞 K) N := by
     ext I
-    simp only [Finset.mem_filter, mem_normFiber, and_iff_right_iff_imp]
+    simp only [Finset.mem_filter, Ideal.mem_absNormFiber, and_iff_right_iff_imp]
     exact fun hI ↦
       (mem_normLE_natCast fun I : (Ideal (𝓞 K))⁰ ↦ Ideal.absNorm (I : Ideal (𝓞 K))).mpr hI.le
   rw [Finset.sum_congr rfl hstep, Finset.sum_sub_distrib, ← Finset.sum_div, ← Finset.sum_filter,
-    hfib, ← normCoeff_eq_sum_normFiber, ← idealSummatory_apply]
+    hfib, ← normCoeff_eq_sum_absNormFiber, ← idealSummatory_apply]
 
 /-- The step-weighted ideal sum equals the inclusive sum whenever the norm coefficient at a
 possible endpoint vanishes. -/
@@ -146,12 +146,12 @@ private theorem normCoeff_ne_imp_ne_of_forall_absNorm_ne
     (hoff : ∀ I : (Ideal (𝓞 K))⁰, (Ideal.absNorm (I : Ideal (𝓞 K)) : ℝ) ≠ x) :
     ∀ n : ℕ, normCoeff K f n ≠ 0 → x ≠ n := by
   rintro n hn rfl
-  obtain ⟨I, hI⟩ : (normFiber K n).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+  obtain ⟨I, hI⟩ : (Ideal.absNormFiber (𝓞 K) n).Nonempty := by
+    rw [← Finset.ne_empty_iff_nonempty]
     rintro h0
-    rw [normCoeff_eq_sum_normFiber, h0, Finset.sum_empty] at hn
+    rw [normCoeff_eq_sum_absNormFiber, h0, Finset.sum_empty] at hn
     exact hn rfl
-  exact hoff I (by rw [(mem_normFiber K).mp hI])
+  exact hoff I (by rw [Ideal.mem_absNormFiber.mp hI])
 
 /-- **The arithmetic Perron formula for ideal sums.**  Where the `L`-series of the norm
 coefficients of `f` converges absolutely on the line `Re s = c`, the truncated Perron integral

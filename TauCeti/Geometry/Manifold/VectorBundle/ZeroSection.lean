@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.Atlas
-public import TauCeti.Geometry.Manifold.VectorBundle.CurveInTotalSpace
+public import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.MFDeriv
 
 /-!
 # Tangent spaces along the zero section
@@ -124,6 +124,13 @@ theorem mfderiv_zeroSection (b : B) :
   filter_upwards [extChartAt_target_mem_nhdsWithin_of_mem (I := I) (mem_extChartAt_target b),
     nhdsWithin_le_nhds ((continuousAt_extChartAt_symm b).eventually
       ((trivializationAt F V b).open_baseSet.mem_nhds hb))] with y hy hs using key y hy hs
+
+/-- In the preferred chart at `0_b`, the tangent space of the zero section is the axis `E × 0`. -/
+theorem range_mfderiv_zeroSection (b : B) :
+    LinearMap.range (mfderiv I (I.prod 𝓘(𝕜, F)) (zeroSection F V) b).toLinearMap =
+      LinearMap.range (LinearMap.inl 𝕜 (TangentSpace I b) F) := by
+  rw [mfderiv_zeroSection]
+  exact congrArg LinearMap.range (ContinuousLinearMap.coe_inl ..)
 
 /-- The differential of the zero section is the horizontal summand of the canonical
 splitting. -/

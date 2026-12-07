@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.ZLattice.Basic
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Arnold
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Neighborhood
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Basic
 
 import TauCeti.Geometry.Manifold.Immersion.Differential
@@ -47,6 +48,13 @@ so it spans `ι → ℝ`: it is a full lattice, of rank `n`. Then `(ι → ℝ) 
 and `L` is the image of a Lagrangian embedding of that torus. This is the smooth part of the
 Liouville–Arnold theorem on a single compact regular component; no symplectic coordinates near
 `L` are constructed here.
+
+For a compact `L` the completeness hypothesis can be dropped: the Hamiltonian flows still act on
+`L`, and the construction above, applied to the system restricted to a suitable open neighbourhood
+`W` of `L` on which its Hamiltonian vector fields are complete
+(`SmoothTwoForm.IsNondegenerate.exists_opens_isCompact_connectedComponentIn_isCompleteVectorField`),
+makes `L` the range of a Lagrangian embedding of a torus `(ι → ℝ) / Λ`. This is done in
+`TauCeti.Geometry.Symplectic.Hamiltonian.LiouvilleArnold.CompactComponent`.
 
 ## Main definitions
 

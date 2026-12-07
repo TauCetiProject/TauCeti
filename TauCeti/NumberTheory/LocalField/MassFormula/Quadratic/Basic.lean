@@ -163,7 +163,7 @@ theorem encard_totallyRamifiedOfDegree_two (h2 : ¬ ringChar 𝓀[K] ∣ 2) :
 `∑_{L ∈ σ_K(2)} q ^ (-c(L)) = 2`, where `q` is the cardinality of the residue field of `K`. Both
 members of `σ_K(2)` are tamely ramified, with weight `1`. -/
 theorem tsum_one_div_natCard_residueField_pow_wildExponent_two (h2 : ¬ ringChar 𝓀[K] ∣ 2) :
-    ∑' L : totallyRamifiedOfDegree K 2, 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.1.wildExponent = 2 := by
+    ∑' L : totallyRamifiedOfDegree K 2, 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.val.wildExponent = 2 := by
   rw [tsum_one_div_natCard_residueField_pow_wildExponent_eq_encard h2,
     encard_totallyRamifiedOfDegree_two h2]
   norm_num
@@ -179,18 +179,15 @@ theorem totallyRamifiedOfDegree_two_eq (hp : p ≠ 2) (u : 𝒪[ℚ_[p]]ˣ)
     (hu : ¬ IsSquare ((u : 𝒪[ℚ_[p]]) : ℚ_[p])) {x y : SeparableClosure ℚ_[p]}
     (hx : x ^ 2 = p) (hy : y ^ 2 = algebraMap ℚ_[p] (SeparableClosure ℚ_[p]) (u * p)) :
     totallyRamifiedOfDegree ℚ_[p] 2 = {ℚ_[p]⟮x⟯, ℚ_[p]⟮y⟯} := by
-  have h2 : ¬ ringChar 𝓀[ℚ_[p]] ∣ 2 := IsLocalRing.isUnit_natCast_iff_not_dvd.1
-    (by exact_mod_cast _root_.Padic.isUnit_two_integerRing hp)
-  exact TauCeti.totallyRamifiedOfDegree_two_eq h2 (irreducible_natCast_self p) u hu
-    (by simp [hx]) (by simp [hy])
+  exact TauCeti.totallyRamifiedOfDegree_two_eq (_root_.Padic.not_ringChar_residueField_dvd_two hp)
+    (irreducible_natCast_self p) u hu (by simp [hx]) (by simp [hy])
 
 /-- **Serre's mass formula for quadratic extensions of `ℚ_p`** for an odd prime `p`:
 `∑_{L ∈ σ_{ℚ_p}(2)} p ^ (-c(L)) = 2`. -/
 theorem tsum_one_div_pow_wildExponent_two (hp : p ≠ 2) :
-    ∑' L : totallyRamifiedOfDegree ℚ_[p] 2, 1 / (p : ℝ≥0∞) ^ L.1.wildExponent = 2 := by
-  have h2 : ¬ ringChar 𝓀[ℚ_[p]] ∣ 2 := IsLocalRing.isUnit_natCast_iff_not_dvd.1
-    (by exact_mod_cast _root_.Padic.isUnit_two_integerRing hp)
-  simpa using TauCeti.tsum_one_div_natCard_residueField_pow_wildExponent_two h2
+    ∑' L : totallyRamifiedOfDegree ℚ_[p] 2, 1 / (p : ℝ≥0∞) ^ L.val.wildExponent = 2 := by
+  simpa using TauCeti.tsum_one_div_natCard_residueField_pow_wildExponent_two
+    (_root_.Padic.not_ringChar_residueField_dvd_two hp)
 
 end Padic
 

@@ -5,21 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.ENNReal.Basic
 public import Mathlib.Topology.UnitInterval
 
 /-!
 # The unit interval inside the nonnegative reals
 
-Two facts about `unitInterval.toNNReal : I → ℝ≥0`, the inclusion of the unit interval into the
-nonnegative reals: its values are at most one, and clamping a real `t` to the unit interval with
-`Set.projIcc` and reading it back in `ℝ≥0` gives `min t.toNNReal 1` (so `min t 1` for `t : ℝ≥0`).
-They let paths parametrized by the unit interval be reparametrized by a nonnegative time, as in
+Facts about `unitInterval.toNNReal : I → ℝ≥0`, the inclusion of the unit interval into the
+nonnegative reals: its values are at most one, it sends the reversal `σ s` to `1 - s`, and
+clamping a real `t` to the unit interval with `Set.projIcc` and reading it back in `ℝ≥0` gives
+`min t.toNNReal 1` (so `min t 1` for `t : ℝ≥0`).
+The lemma `unitInterval.coe_toNNReal_symm` computes the reversal after coercion to `ℝ≥0∞`.
+The nonnegative real formulas let paths parametrized by the unit interval be reparametrized
+by a nonnegative time, as in
 `TauCeti.Topology.PathSpace.Moore.Comparison.Basic`.
 -/
 
 public section
 
-open scoped NNReal
+open scoped NNReal ENNReal
 open Set
 
 namespace unitInterval
@@ -28,6 +32,15 @@ namespace unitInterval
 @[simp]
 theorem toNNReal_le_one (s : I) : toNNReal s ≤ 1 :=
   NNReal.coe_le_one.1 (le_one s)
+
+/-- The inclusion of the unit interval into `ℝ≥0` sends the reversal `σ s` to `1 - s`. -/
+theorem toNNReal_symm (s : I) : toNNReal (σ s) = 1 - toNNReal s :=
+  eq_tsub_of_add_eq (toNNReal_symm_add_toNNReal s)
+
+/-- The reversal `σ s`, read in `ℝ≥0∞`, is `ENNReal.ofReal (1 - (s : ℝ))`.
+Not a simp rule: keeping the coercion lets `ENNReal.toNNReal_coe` simplify Bernoulli atom masses. -/
+theorem coe_toNNReal_symm (s : I) : (toNNReal (σ s) : ℝ≥0∞) = ENNReal.ofReal (1 - (s : ℝ)) := by
+  rw [← ENNReal.ofReal_coe_nnreal, coe_toNNReal, coe_symm_eq]
 
 /-- Clamping a real `t` to the unit interval, read back in `ℝ≥0`, is `min t.toNNReal 1`. -/
 @[simp]

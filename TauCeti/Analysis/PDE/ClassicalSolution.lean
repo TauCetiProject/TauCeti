@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.DirichletProblem
+public import TauCeti.Analysis.PDE.DirichletProblem.Poincare
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.PDE.WeakLaplacian
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -80,48 +82,11 @@ theorem energyFormH1_one_zero_zero_eq_setIntegral_neg_laplacian_mul [DecidableEq
     (hu : W1p.value u =ᵐ[mu.restrict Omega] w)
     (hΔ : MemLp (Δ w) 2 (mu.restrict Omega)) (v : W1p0 mu Omega 2) :
     energyFormH1 (fun _ => 1) 0 0 u (v : W1p mu Omega 2) =
-      ∫ x in Omega, -Δ w x * W1p.value (v : W1p mu Omega 2) x ∂mu := by
-  have hO : MeasurableSet (Omega : Set (EuclideanSpace ℝ ι)) := Omega.isOpen.measurableSet
-  have h1 := uniformlyEllipticOn_const_one_one (n := ι) (Omega : Set (EuclideanSpace ℝ ι))
-  have hcoeff := memLp_energyIntegrand_of_bounds (mu := mu) (b := 0) (c := 0) (beta := 0)
-    (gamma := 0) h1.upper_nonneg aestronglyMeasurable_const aestronglyMeasurable_const
-    aestronglyMeasurable_const (fun _x hx eta xi => h1.upper_bound hx eta xi) (fun _ _ => by simp)
-    (fun _ _ => by simp)
-  have hf := hΔ.neg.coeFn_toLp
-  refine ((forall_energyFormH1_eq_setIntegral_iff_forall_testFunction hcoeff
-    (hΔ.neg.toLp _) u).2 (fun φ => ?_) v).trans (integral_congr_ae ?_)
-  · -- Against a test function: `∫ ⟪∇φ, ∇u⟫ = -∫ Δφ u = -∫ Δφ w = -∫ φ Δw`.
-    have hgrad : energyFormH1 (fun _ => 1) 0 0 u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
-        ∫ x, ⟪∇ (φ : EuclideanSpace ℝ ι → ℝ) x, W1p.gradient u x⟫_ℝ ∂mu := by
-      rw [energyFormH1_zero_zero_eq_setIntegral]
-      refine (integral_congr_ae ?_).trans
-        (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => ?_)
-      · filter_upwards [gradientTestFunctionLp_apply_ae (mu := mu) 2 φ] with x hx
-        rw [W1p.gradient_ofTestFunctionₗ, hx, matrixBilinearForm_one_apply]
-        exact ((EuclideanSpace.inner_eq_star_dotProduct _ _).trans (dotProduct_comm _ _)).symm
-      · have hφ : fderiv ℝ (φ : EuclideanSpace ℝ ι → ℝ) x = 0 :=
-          fderiv_of_notMem_tsupport ℝ fun hx' => hx (φ.tsupport_subset hx')
-        simp [gradient, hφ]
-    have hval : ∫ x, Δ (φ : EuclideanSpace ℝ ι → ℝ) x • W1p.value u x ∂mu =
-        ∫ x, Δ (φ : EuclideanSpace ℝ ι → ℝ) x • w x ∂mu := by
-      refine integral_congr_ae ?_
-      filter_upwards [(ae_restrict_iff' hO).1 hu] with x hx
-      by_cases hxΩ : x ∈ (Omega : Set (EuclideanSpace ℝ ι))
-      · rw [hx hxΩ]
-      · rw [image_eq_zero_of_notMem_tsupport fun h' =>
-          hxΩ (φ.tsupport_subset (tsupport_laplacian_subset _ h'))]
-        simp
-    rw [hgrad, ← neg_neg (∫ x, ⟪_, _⟫_ℝ ∂mu),
-      ← (W1p.hasWeakFDerivOn u).integral_laplacian_smul_eq_neg_integral_inner φ, hval,
-      hw.integral_laplacian_smul_eq_integral_smul_laplacian φ, ← integral_neg,
-      ← setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => ?_]
-    · refine integral_congr_ae ?_
-      filter_upwards [ae_restrict_of_ae_restrict_of_subset subset_rfl hf] with x hx
-      rw [hx, Pi.neg_apply, smul_eq_mul]
-      ring
-    · simp [φ.zero_on_compl hx]
-  · filter_upwards [hf] with x hx
-    rw [hx, Pi.neg_apply]
+      ∫ x in Omega, -Δ w x * W1p.value (v : W1p mu Omega 2) x ∂mu :=
+  energyFormH1_one_zero_zero_eq_setIntegral_of_forall_integral_laplacian_smul_eq hu hΔ.neg
+    (fun φ => by
+      rw [hw.integral_laplacian_smul_eq_integral_smul_laplacian φ, ← integral_neg]
+      simp only [Pi.neg_apply, smul_neg, neg_neg]) v
 
 /-- **The energy of a classical solution above a positive level.** Let `w` be of class `C²` on a
 bounded open set `Ω`, continuous on its closure, zero on its frontier, with `|w| ≤ S` on `Ω` and
@@ -186,7 +151,7 @@ private theorem setLIntegral_enorm_gradient_sq_le
   simp only [Pi.neg_apply, abs_neg] at hright
   -- Back to the Lebesgue integral of `‖∇w‖ₑ²`.
   have hintA : IntegrableOn (fun x => ‖∇ w x‖ ^ 2) A mu := by
-    refine ((W1p.integrable_norm_gradient_sq U).mono_measure
+    refine ((Lp.memLp (W1p.gradient U)).norm.integrable_sq.mono_measure
       (Measure.restrict_mono hAV le_rfl)).congr ?_
     filter_upwards [ae_restrict_of_ae_restrict_of_subset hAV hUg] with x hx
     rw [hx]
@@ -347,6 +312,25 @@ theorem exists_value_ae_eq_and_energyFormH1_eq_of_laplacian_eq
   filter_upwards [hΔ2.neg.coeFn_toLp, hu, hΔae] with x h1 h2 h3
   rw [h1, Pi.neg_apply, h3, h2]
   ring
+
+omit [DecidableEq ι] in
+/-- **A `C²` function vanishing on the frontier lies in `H¹₀`.** Let `Ω` be a bounded open set
+and let `w` be of class `C²` on the whole space and zero on `frontier Ω`. Then `w` represents an
+element of `H¹₀(Ω)`. -/
+theorem exists_w1p0_value_ae_eq_of_contDiff
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (hw : ContDiff ℝ 2 w)
+    (hw0 : ∀ x ∈ frontier (Omega : Set (EuclideanSpace ℝ ι)), w x = 0) :
+    ∃ u : W1p0 mu Omega 2, W1p.value (u : W1p mu Omega 2) =ᵐ[mu.restrict Omega] w := by
+  classical
+  have : IsFiniteMeasure (mu.restrict Omega) := isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  -- `Δw` is continuous, hence bounded on the compact set `closure Ω`.
+  obtain ⟨S, hS⟩ := hb.isCompact_closure.exists_bound_of_continuousOn
+    hw.continuous_laplacian.continuousOn
+  obtain ⟨u, hu, -⟩ := exists_isWeakSolutionDirichlet_laplacian_of_contDiffOn (mu := mu) hb
+    hw.contDiffOn hw.continuous.continuousOn hw0
+    (MemLp.of_bound hw.continuous_laplacian.aestronglyMeasurable S
+      (ae_restrict_of_forall_mem Omega.isOpen.measurableSet fun x hx => hS x (subset_closure hx)))
+  exact ⟨u, hu⟩
 
 /-- **The weak solution of the Dirichlet problem is the classical one.** Let `Ω ⊆ ℝ^{n+1}` be an
 open set contained in a ball, and let `w` be of class `C²` on `Ω`, continuous on `closure Ω` and

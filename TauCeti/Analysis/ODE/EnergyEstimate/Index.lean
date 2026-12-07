@@ -11,12 +11,15 @@ public import TauCeti.Analysis.InnerProductSpace.PointSpectrum
 public import TauCeti.Analysis.InnerProductSpace.Symmetric.Basic
 public import TauCeti.Analysis.Normed.Operator.Basic
 public import TauCeti.Analysis.ODE.EnergyEstimate.Lyapunov
+public import TauCeti.Analysis.ODE.ExponentialDichotomy.StableSubspace
 public import TauCeti.Analysis.ODE.Linear
 public import TauCeti.Analysis.ODE.TrajectoryOperator.Kernel
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.MeasureTheory.Integral.ExpDecay
+import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.LyapunovForm.Inertia
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
 
 /-!
 # The index of the trajectory operator
@@ -33,7 +36,9 @@ proves:
   operators of the same index;
 * the index vanishes when the two limits agree and are invertible and symmetric;
 * the index is the dimension of the space of square-integrable solutions of `v' = -A v` minus that
-  of `v' = A v`, and this holds for every continuous symmetric `A` for which `D_A` has closed range;
+  of the formal adjoint equation `w' = A† w`, and this holds for every continuous `A` with an `L∞`
+  class (so that `D_A` is defined) for which `D_A` has closed range; for symmetric `A` the adjoint
+  equation is `v' = A v`;
 * for invertible symmetric limits, the index is `n⁻(A⁻) - n⁻(A⁺)`, where `n⁻(B)` is the number
   of negative eigenvalues of `B` counted with multiplicity, that is, the dimension of the sum of its
   eigenspaces at negative eigenvalues;
@@ -44,16 +49,18 @@ For the first statement, the affine family `(1 - t) A + t B` has the same limits
 every real `t`, so each of its trajectory operators is Fredholm. The trajectory operator depends
 continuously on its `L∞` coefficient (`TauCeti.WeakDerivStep.lipschitzWith_trajectoryOperator`),
 so the index is constant along this family. For the second, a constant coefficient `A₀` with a
-spectral gap gives an injective `D_{A₀}` and an injective formal adjoint `D_{-A₀}`, by the
-coercive estimate `TauCeti.WeakDerivStep.ker_trajectoryOperator_eq_bot`, so `D_{A₀}` is bijective
-and has index zero; a family with equal limits `A₀` has the index of the constant family.
+spectral gap gives an injective `D_{A₀}` and an injective `D_{-A₀}`, the negative of the formal
+adjoint `-d/ds + A₀`, by the coercive estimate
+`TauCeti.WeakDerivStep.ker_trajectoryOperator_eq_bot`, so `D_{A₀}` is bijective and has index zero;
+a family with equal limits `A₀` has the index of the constant family.
 
 The first statement is the invariance of the index under deformations of the coefficient family
 that fix its limits; the second is its value when the limits agree. Together they reduce the
 computation of the index for arbitrary limits to that of one family for each pair of limits. The
 third statement is the form that computation takes: the kernel of `D_A` is the space of
 square-integrable solutions of `v' + A v = 0` (`TauCeti.WeakDerivStep.kerTrajectoryOperatorEquiv`),
-and the cokernel is the kernel of the formal adjoint `D_{-A}`.
+and the cokernel is the kernel of the formal adjoint `-d/ds + A†`, which is also the kernel of its
+negative `D_{-A†}`, that is `D_{-A}` for symmetric `A`.
 
 For the fourth statement we use the model family `ψ(-s) A⁻ + ψ(s) A⁺`, where `ψ` is Mathlib's
 `Real.smoothTransition`. On `[0, ∞)` it is `ψ(s) A⁺`, a scalar multiple of one symmetric operator,
@@ -81,11 +88,15 @@ computing the index with the forms `S` and `S'` at the two ends shows `n⁻(S) =
   gap gives a bijective trajectory operator.
 * `TauCeti.WeakDerivStep.index_trajectoryOperator_eq_zero_of_tendsto`: a family with equal limits
   at both ends gives index zero.
-* `TauCeti.WeakDerivStep.index_trajectoryOperator_eq_finrank_sub_finrank_of_isClosed_range`: when
-  the range of `D_A` is closed, the index of `D_A` is the dimension of the square-integrable
-  solutions of `v' = -A v` minus that of `v' = A v`.
-* `TauCeti.WeakDerivStep.index_trajectoryOperator_eq_finrank_sub_finrank`: the same formula for a
-  continuous symmetric family with invertible limits.
+* `TauCeti.WeakDerivStep.index_trajectoryOperator_eq_finrank_sub_finrank_of_isClosed_range`: for
+  a continuous `A` with an `L∞` class, when the range of `D_A` is closed, the index of `D_A` is the
+  dimension of the square-integrable solutions of `v' = -A v` minus that of the formal adjoint
+  equation `w' = A† w`.
+* `TauCeti.WeakDerivStep.index_trajectoryOperator_eq_finrank_sub_finrank_of_hasLyapunovForm`: the
+  same formula for limits with Lyapunov forms.
+* `TauCeti.WeakDerivStep.index_trajectoryOperator_eq_finrank_sub_finrank`: for a continuous
+  symmetric family with invertible limits, the cokernel is counted by the square-integrable
+  solutions of `v' = A v`.
 * `TauCeti.WeakDerivStep.index_trajectoryOperator_eq_finrank_pointSpectralSubspace_sub_finrank`:
   the index is the number of negative eigenvalues of `A⁻` minus that of `A⁺`.
 * `TauCeti.WeakDerivStep.index_trajectoryOperator_eq_of_forall_hasLyapunovForm`: the index is
@@ -95,6 +106,9 @@ computing the index with the forms `S` and `S'` at the two ends shows `n⁻(S) =
   `n⁻(S⁻) - n⁻(S⁺)`.
 * `TauCeti.WeakDerivStep.index_trajectoryOperator_eq_finrank_stableSubspace_sub_finrank`: for
   hyperbolic limits, the index is the dimension of the stable subspace of `A⁻` minus that of `A⁺`.
+* `TauCeti.WeakDerivStep.index_trajectoryOperator_eq_card_filter_aroots_sub_card`: for hyperbolic
+  limits, the index is the number of eigenvalues of `A⁻` with negative real part minus that of
+  `A⁺`, counted with multiplicity.
 * `ContinuousLinearMap.finrank_pointSpectralSubspace_Iio_eq_of_forall_le_inner`: two symmetric
   Lyapunov forms of one operator have the same number of negative eigenvalues.
 
@@ -230,33 +244,53 @@ theorem index_trajectoryOperator_eq_zero_of_tendsto {A : ℝ → E →L[ℝ] E}
 variable {A : ℝ → E →L[ℝ] E}
 
 /-- **The index of a trajectory operator with closed range counts square-integrable solutions.**
-For a continuous family `A` of symmetric operators on a finite-dimensional real inner product
-space `E` such that the range of `D_A u = u' + A u` from `W^{1,2}(ℝ, E)` to `L²(ℝ, E)` is closed,
-the index of `D_A` is the dimension of the space of square-integrable solutions of `v' = -A v`
-minus the dimension of the space of square-integrable solutions of `v' = A v`. -/
-theorem index_trajectoryOperator_eq_finrank_sub_finrank_of_isClosed_range
-    (hA : Continuous A) (hsym : ∀ s, (A s).toLinearMap.IsSymmetric)
+For a continuous family `A` of operators on a finite-dimensional real inner product space `E` with
+an `L∞` class `AL`, such that the range of `D_A u = u' + A u` from `W^{1,2}(ℝ, E)` to `L²(ℝ, E)`,
+defined through `AL`, is closed, the index of
+`D_A` is the dimension of the space of square-integrable solutions of `v' = -A v` minus that of
+the square-integrable solutions of the formal adjoint equation `w' = A† w`. No symmetry of `A` is
+assumed. -/
+theorem index_trajectoryOperator_eq_finrank_sub_finrank_of_isClosed_range (hA : Continuous A)
     (AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] A)
     (hclosed : IsClosed ((trajectoryOperator (p := 2) AL).range :
       Set (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :
     (trajectoryOperator (p := 2) AL).index =
       (Module.finrank ℝ (squareIntegrableSolutions A) : ℤ) -
-        Module.finrank ℝ (squareIntegrableSolutions (-A)) := by
-  have hALadj := ae_eq_adjoint_of_ae_eq hAL
-    (hAL.trans (.of_forall fun s ↦ (hsym s).clm_adjoint_eq.symm))
-  have hnegAL : -AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] -A := by
-    filter_upwards [Lp.coeFn_neg AL, hAL] with s hs hAs
-    simp only [hs, Pi.neg_apply, hAs]
-  rw [index_trajectoryOperator_of_isClosed_range hALadj hclosed,
-    finrank_ker_trajectoryOperator hA AL hAL, finrank_ker_trajectoryOperator hA.neg (-AL) hnegAL]
+        Module.finrank ℝ
+          (squareIntegrableSolutions fun s ↦ -ContinuousLinearMap.adjoint (A s)) := by
+  obtain ⟨BL, hadj, hneg⟩ := exists_ae_eq_adjoint_and_neg_ae_eq_neg_adjoint AL hAL
+  have hA' : Continuous fun s ↦ -ContinuousLinearMap.adjoint (A s) := hA.clm_adjoint.neg
+  rw [index_trajectoryOperator_of_isClosed_range hadj hclosed,
+    finrank_ker_trajectoryOperator hA AL hAL, finrank_ker_trajectoryOperator hA' (-BL) hneg]
+
+/-- **The index of the trajectory operator with hyperbolic limits counts square-integrable
+solutions.** For a continuous family `A` of operators on a finite-dimensional real inner product
+space whose limits at `±∞` have Lyapunov forms, the index of `D_A u = u' + A u` from
+`W^{1,2}(ℝ, E)` to `L²(ℝ, E)` is the dimension of the space of square-integrable solutions of
+`v' = -A v` minus that of the square-integrable solutions of the formal adjoint equation
+`w' = A† w`. No symmetry of `A` is assumed. This specializes
+`TauCeti.WeakDerivStep.index_trajectoryOperator_eq_finrank_sub_finrank_of_isClosed_range`. -/
+theorem index_trajectoryOperator_eq_finrank_sub_finrank_of_hasLyapunovForm (hA : Continuous A)
+    {Aminus Aplus : E →L[ℝ] E} (hminus : Aminus.HasLyapunovForm)
+    (hplus : Aplus.HasLyapunovForm) (hbot : Tendsto A atBot (𝓝 Aminus))
+    (htop : Tendsto A atTop (𝓝 Aplus))
+    (AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
+    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] A) :
+    (trajectoryOperator (p := 2) AL).index =
+      (Module.finrank ℝ (squareIntegrableSolutions A) : ℤ) -
+        Module.finrank ℝ
+          (squareIntegrableSolutions fun s ↦ -ContinuousLinearMap.adjoint (A s)) :=
+  index_trajectoryOperator_eq_finrank_sub_finrank_of_isClosed_range hA AL hAL
+    (isClosed_range_trajectoryOperator_of_hasLyapunovForm hA hminus hplus hbot htop AL hAL)
 
 /-- **The index of the trajectory operator counts square-integrable solutions.** For a continuous
 family `A` of symmetric operators on a finite-dimensional real inner product space with invertible
 limits at both ends, the index of `D_A u = u' + A u` from `W^{1,2}(ℝ, E)` to `L²(ℝ, E)` is the
 dimension of the space of square-integrable solutions of `v' = -A v` minus the dimension of the
 space of square-integrable solutions of `v' = A v`. This specializes
-`TauCeti.WeakDerivStep.index_trajectoryOperator_eq_finrank_sub_finrank_of_isClosed_range`. -/
+`TauCeti.WeakDerivStep.index_trajectoryOperator_eq_finrank_sub_finrank_of_hasLyapunovForm`, since
+the formal adjoint equation of a symmetric family is `w' = A w`. -/
 theorem index_trajectoryOperator_eq_finrank_sub_finrank
     (hA : Continuous A) (hsym : ∀ s, (A s).toLinearMap.IsSymmetric)
     {Aminus Aplus : E →L[ℝ] E} {α : ℝ} (hα : 0 < α)
@@ -266,12 +300,14 @@ theorem index_trajectoryOperator_eq_finrank_sub_finrank
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] A) :
     (trajectoryOperator (p := 2) AL).index =
       (Module.finrank ℝ (squareIntegrableSolutions A) : ℤ) -
-        Module.finrank ℝ (squareIntegrableSolutions (-A)) :=
-  index_trajectoryOperator_eq_finrank_sub_finrank_of_isClosed_range hA hsym AL hAL
-    (isClosed_range_trajectoryOperator_of_hasLyapunovForm hA
-      (ContinuousLinearMap.hasLyapunovForm_of_tendsto_of_isSymmetric hsym hbot hα hminus)
-      (ContinuousLinearMap.hasLyapunovForm_of_tendsto_of_isSymmetric hsym htop hα hplus) hbot htop
-      AL hAL)
+        Module.finrank ℝ (squareIntegrableSolutions (-A)) := by
+  have hadj : (fun s ↦ -ContinuousLinearMap.adjoint (A s)) = -A :=
+    funext fun s ↦ by rw [(hsym s).clm_adjoint_eq, Pi.neg_apply]
+  rw [← hadj]
+  exact index_trajectoryOperator_eq_finrank_sub_finrank_of_hasLyapunovForm hA
+    (ContinuousLinearMap.hasLyapunovForm_of_tendsto_of_isSymmetric hsym hbot hα hminus)
+    (ContinuousLinearMap.hasLyapunovForm_of_tendsto_of_isSymmetric hsym htop hα hplus) hbot htop
+    AL hAL
 
 end TauCeti.WeakDerivStep
 
@@ -282,41 +318,6 @@ namespace TauCeti
 open Set NormedSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- The primitive `G(t) = ∫₀ᵗ ψ` of Mathlib's smooth transition function `ψ`, which vanishes on
-`(-∞, 0]` and equals `1` on `[1, ∞)`. So `G` vanishes on `(-∞, 0]` and has slope `1` on
-`[1, ∞)`. -/
-private def transitionIntegral (t : ℝ) : ℝ := ∫ s in (0 : ℝ)..t, Real.smoothTransition s
-
-private theorem hasDerivAt_transitionIntegral (t : ℝ) :
-    HasDerivAt transitionIntegral (Real.smoothTransition t) t :=
-  (Real.smoothTransition.continuous.integral_hasStrictDerivAt 0 t).hasDerivAt
-
-private theorem continuous_transitionIntegral : Continuous transitionIntegral :=
-  continuous_iff_continuousAt.2 fun t ↦ (hasDerivAt_transitionIntegral t).continuousAt
-
-private theorem transitionIntegral_of_nonpos {t : ℝ} (ht : t ≤ 0) : transitionIntegral t = 0 := by
-  have h : EqOn Real.smoothTransition (fun _ ↦ (0 : ℝ)) (uIcc 0 t) := fun s hs ↦ by
-    rw [uIcc_of_ge ht] at hs
-    exact Real.smoothTransition.zero_of_nonpos hs.2
-  rw [transitionIntegral, intervalIntegral.integral_congr h, intervalIntegral.integral_zero]
-
-private theorem transitionIntegral_nonneg {t : ℝ} (ht : 0 ≤ t) : 0 ≤ transitionIntegral t :=
-  intervalIntegral.integral_nonneg ht fun s _ ↦ Real.smoothTransition.nonneg s
-
-/-- Since `ψ = 1` on `[1, ∞)`, the primitive `G` grows at unit speed there. -/
-private theorem sub_one_le_transitionIntegral {t : ℝ} (ht : 0 ≤ t) :
-    t - 1 ≤ transitionIntegral t := by
-  rcases le_total t 1 with h | h
-  · linarith [transitionIntegral_nonneg ht]
-  have hint (a b : ℝ) : IntervalIntegrable Real.smoothTransition MeasureTheory.volume a b :=
-    Real.smoothTransition.continuous.intervalIntegrable a b
-  have h1 : EqOn Real.smoothTransition (fun _ ↦ (1 : ℝ)) (uIcc 1 t) := fun s hs ↦ by
-    rw [uIcc_of_le h] at hs
-    exact Real.smoothTransition.one_of_one_le hs.1
-  rw [transitionIntegral, ← intervalIntegral.integral_add_adjacent_intervals (hint 0 1) (hint 1 t),
-    intervalIntegral.integral_congr h1]
-  simpa using intervalIntegral.integral_nonneg zero_le_one fun s _ ↦ Real.smoothTransition.nonneg s
 
 /-- The model coefficient `ψ(-s) A⁻ + ψ(s) A⁺`, equal to `A⁻` on `(-∞, -1]` and to `A⁺` on
 `[1, ∞)`. On each half-line it is a scalar multiple of a single operator, so the solutions of
@@ -387,14 +388,15 @@ private theorem inner_eigenvectorBasis_eq (hT : (T : E →ₗ[ℝ] E).IsSymmetri
     (hv : ∀ t, 0 ≤ t → HasDerivAt v (-(Real.smoothTransition t • T (v t))) t)
     (i : Fin (Module.finrank ℝ E)) {t : ℝ} (ht : 0 ≤ t) :
     ⟪hT.eigenvectorBasis rfl i, v t⟫_ℝ =
-      Real.exp (-(hT.eigenvalues rfl i * transitionIntegral t)) *
+      Real.exp (-(hT.eigenvalues rfl i * smoothTransitionIntegral t)) *
         ⟪hT.eigenvectorBasis rfl i, v 0⟫_ℝ := by
   set e := hT.eigenvectorBasis rfl i
   set lam := hT.eigenvalues rfl i
-  set f : ℝ → ℝ := fun s ↦ Real.exp (lam * transitionIntegral s) * ⟪e, v s⟫_ℝ
+  set f : ℝ → ℝ := fun s ↦ Real.exp (lam * smoothTransitionIntegral s) * ⟪e, v s⟫_ℝ
   -- The rescaled coordinate `f` has derivative zero on `[0, ∞)`.
   have hf (s : ℝ) (hs : 0 ≤ s) : HasDerivAt f 0 s := by
-    have hexp := (Real.hasDerivAt_exp _).comp s ((hasDerivAt_transitionIntegral s).const_mul lam)
+    have hexp :=
+      (Real.hasDerivAt_exp _).comp s ((hasDerivAt_smoothTransitionIntegral s).const_mul lam)
     have hinner := (innerSL ℝ e).hasFDerivAt.comp_hasDerivAt s (hv s hs)
     have hTe : ⟪e, T (v s)⟫_ℝ = lam * ⟪e, v s⟫_ℝ := by
       have heig : T e = lam • e := hT.apply_eigenvectorBasis rfl i
@@ -406,11 +408,11 @@ private theorem inner_eigenvectorBasis_eq (hT : (T : E →ₗ[ℝ] E).IsSymmetri
   have hconst := constant_of_has_deriv_right_zero
     (fun s hs ↦ (hf s hs.1).continuousAt.continuousWithinAt)
     (fun s hs ↦ (hf s hs.1).hasDerivWithinAt) t ⟨ht, le_rfl⟩
-  calc ⟪e, v t⟫_ℝ = Real.exp (-(lam * transitionIntegral t)) * f t := by
+  calc ⟪e, v t⟫_ℝ = Real.exp (-(lam * smoothTransitionIntegral t)) * f t := by
         rw [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]
-    _ = Real.exp (-(lam * transitionIntegral t)) * ⟪e, v 0⟫_ℝ := by
+    _ = Real.exp (-(lam * smoothTransitionIntegral t)) * ⟪e, v 0⟫_ℝ := by
         rw [hconst]
-        simp [f, transitionIntegral_of_nonpos le_rfl]
+        simp [f, smoothTransitionIntegral_of_nonpos le_rfl]
 
 /-- A square-integrable solution of `v' = -ψ(t) T v` on `[0, ∞)`, for a symmetric `T`, starts in
 the positive spectral subspace of `T`: a coordinate at a nonpositive eigenvalue does not decay. -/
@@ -433,8 +435,8 @@ private theorem mem_pointSpectralSubspace_Ioi_of_integrableOn
   have hconst : IntegrableOn (fun _ : ℝ ↦ ⟪b i, v 0⟫_ℝ ^ 2) (Ioi 0) := by
     refine hint.mono' aestronglyMeasurable_const ((ae_restrict_iff' measurableSet_Ioi).mpr
       (Eventually.of_forall fun t (ht : 0 < t) ↦ ?_))
-    have h1 : 1 ≤ Real.exp (-(lam i * transitionIntegral t)) :=
-      Real.one_le_exp (by nlinarith [transitionIntegral_nonneg ht.le])
+    have h1 : 1 ≤ Real.exp (-(lam i * smoothTransitionIntegral t)) :=
+      Real.one_le_exp (by nlinarith [smoothTransitionIntegral_nonneg t])
     have h2 : |⟪b i, v t⟫_ℝ| ≤ |‖v t‖| := by
       simpa [b.orthonormal.1 i] using abs_real_inner_le_norm (b i) (v t)
     calc ‖⟪b i, v 0⟫_ℝ ^ 2‖ = ⟪b i, v 0⟫_ℝ ^ 2 := by simp
@@ -456,7 +458,7 @@ private theorem integrableOn_Ioi_norm_sq_of_mem (hT : (T : E →ₗ[ℝ] E).IsSy
   set lam := hT.eigenvalues rfl
   rw [hT.pointSpectralSubspace_eq_eigenvectorSpan rfl,
     LinearMap.IsSymmetric.mem_eigenvectorSpan_iff] at hmem
-  have hsum : EqOn (fun t ↦ ∑ i, (Real.exp (-(lam i * transitionIntegral t)) *
+  have hsum : EqOn (fun t ↦ ∑ i, (Real.exp (-(lam i * smoothTransitionIntegral t)) *
       ⟪b i, v 0⟫_ℝ) ^ 2) (fun t ↦ ‖v t‖ ^ 2) (Ioi 0) := fun t (ht : 0 < t) ↦ by
     simp only [← b.sum_sq_norm_inner_right (v t), Real.norm_eq_abs, sq_abs, hcoord _ ht.le]
   refine IntegrableOn.congr_fun ?_ hsum measurableSet_Ioi
@@ -468,15 +470,16 @@ private theorem integrableOn_Ioi_norm_sq_of_mem (hT : (T : E →ₗ[ℝ] E).IsSy
   -- At a positive eigenvalue the coordinate decays exponentially.
   refine ((exp_neg_integrableOn_Ioi 0 (by positivity : 0 < 2 * lam i)).const_mul
     (⟪b i, v 0⟫_ℝ ^ 2 * Real.exp (2 * lam i))).mono'
-    (((Real.continuous_exp.comp (continuous_const.mul continuous_transitionIntegral).neg).mul
-      continuous_const).pow 2).aestronglyMeasurable ?_
-  refine (ae_restrict_iff' measurableSet_Ioi).mpr (Eventually.of_forall fun t (ht : 0 < t) ↦ ?_)
-  have key : Real.exp (-(lam i * transitionIntegral t)) ^ 2 ≤
+    (((Real.continuous_exp.comp
+      (continuous_const.mul continuous_smoothTransitionIntegral).neg).mul
+        continuous_const).pow 2).aestronglyMeasurable ?_
+  refine (ae_restrict_iff' measurableSet_Ioi).mpr (Eventually.of_forall fun t (_ : 0 < t) ↦ ?_)
+  have key : Real.exp (-(lam i * smoothTransitionIntegral t)) ^ 2 ≤
       Real.exp (2 * lam i) * Real.exp (-(2 * lam i) * t) := by
     rw [sq, ← Real.exp_add, ← Real.exp_add]
-    exact Real.exp_le_exp.mpr (by nlinarith [sub_one_le_transitionIntegral ht.le])
-  calc ‖(Real.exp (-(lam i * transitionIntegral t)) * ⟪b i, v 0⟫_ℝ) ^ 2‖
-      = Real.exp (-(lam i * transitionIntegral t)) ^ 2 * ⟪b i, v 0⟫_ℝ ^ 2 := by
+    exact Real.exp_le_exp.mpr (by nlinarith [sub_one_le_smoothTransitionIntegral t])
+  calc ‖(Real.exp (-(lam i * smoothTransitionIntegral t)) * ⟪b i, v 0⟫_ℝ) ^ 2‖
+      = Real.exp (-(lam i * smoothTransitionIntegral t)) ^ 2 * ⟪b i, v 0⟫_ℝ ^ 2 := by
         rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), mul_pow]
     _ ≤ Real.exp (2 * lam i) * Real.exp (-(2 * lam i) * t) * ⟪b i, v 0⟫_ℝ ^ 2 :=
         mul_le_mul_of_nonneg_right key (sq_nonneg _)
@@ -541,20 +544,22 @@ private theorem squareIntegrableSolutions_modelCoefficient
     -- The explicit solution `exp (-G(t) A⁺) exp (G(-t) A⁻) x`: one factor is the identity on each
     -- half-line.
     set v : ℝ → E := fun t ↦
-      exp ((-transitionIntegral t) • Aplus) (exp (transitionIntegral (-t) • Aminus) x)
-    have hv0 : v 0 = x := by simp [v, transitionIntegral_of_nonpos le_rfl]
+      exp ((-smoothTransitionIntegral t) • Aplus)
+        (exp (smoothTransitionIntegral (-t) • Aminus) x)
+    have hv0 : v 0 = x := by simp [v, smoothTransitionIntegral_of_nonpos le_rfl]
     have hv (t : ℝ) : HasDerivAt v (-modelCoefficient Aminus Aplus t (v t)) t := by
-      have hP := (hasDerivAt_exp_smul_const' Aplus (-transitionIntegral t)).scomp t
-        (hasDerivAt_transitionIntegral t).neg
-      have hG : HasDerivAt (fun s ↦ transitionIntegral (-s)) (-Real.smoothTransition (-t)) t := by
+      have hP := (hasDerivAt_exp_smul_const' Aplus (-smoothTransitionIntegral t)).scomp t
+        (hasDerivAt_smoothTransitionIntegral t).neg
+      have hG : HasDerivAt (fun s ↦ smoothTransitionIntegral (-s))
+          (-Real.smoothTransition (-t)) t := by
         simpa [Function.comp_def] using
-          (hasDerivAt_transitionIntegral (-t)).scomp t (hasDerivAt_neg t)
-      have hQ := (hasDerivAt_exp_smul_const' Aminus (transitionIntegral (-t))).scomp t hG
+          (hasDerivAt_smoothTransitionIntegral (-t)).scomp t (hasDerivAt_neg t)
+      have hQ := (hasDerivAt_exp_smul_const' Aminus (smoothTransitionIntegral (-t))).scomp t hG
       refine (hP.clm_apply (hQ.clm_apply (hasDerivAt_const t x))).congr_deriv ?_
       rcases le_or_gt t 0 with ht | ht
-      · simp [v, transitionIntegral_of_nonpos ht, Real.smoothTransition.zero_of_nonpos ht,
+      · simp [v, smoothTransitionIntegral_of_nonpos ht, Real.smoothTransition.zero_of_nonpos ht,
           modelCoefficient_of_nonpos ht]
-      · simp [v, transitionIntegral_of_nonpos (neg_nonpos.mpr ht.le),
+      · simp [v, smoothTransitionIntegral_of_nonpos (neg_nonpos.mpr ht.le),
           Real.smoothTransition.zero_of_nonpos (neg_nonpos.mpr ht.le),
           modelCoefficient_of_nonneg ht.le]
     exact ⟨v, hv0, hv, (hmemLp hv).2 ⟨(hsplit hv).2.2 (hv0 ▸ hxminus),
@@ -609,13 +614,11 @@ theorem index_trajectoryOperator_eq_finrank_pointSpectralSubspace_sub_finrank
   set W := Module.End.pointSpectralSubspace (Aplus : E →ₗ[ℝ] E) (Ioi 0)
   set U := Module.End.pointSpectralSubspace (Aminus : E →ₗ[ℝ] E) (Iio 0)
   have hW : Module.End.pointSpectralSubspace (Aplus : E →ₗ[ℝ] E) (Iio 0) = Wᗮ :=
-    (hsymplus.orthogonal_pointSpectralSubspace_Ioi_zero (LinearMap.ker_eq_bot.2
-      (ContinuousLinearMap.injective_of_forall_norm_le fun v ↦
-        (le_inv_mul_iff₀ hα).2 (hplus v)))).symm
+    (hsymplus.orthogonal_pointSpectralSubspace_Ioi_zero
+      (ContinuousLinearMap.ker_eq_bot_of_forall_mul_norm_le hα hplus)).symm
   have hU : Module.End.pointSpectralSubspace (Aminus : E →ₗ[ℝ] E) (Ioi 0) = Uᗮ :=
-    (hsymminus.orthogonal_pointSpectralSubspace_Iio_zero (LinearMap.ker_eq_bot.2
-      (ContinuousLinearMap.injective_of_forall_norm_le fun v ↦
-        (le_inv_mul_iff₀ hα).2 (hminus v)))).symm
+    (hsymminus.orthogonal_pointSpectralSubspace_Iio_zero
+      (ContinuousLinearMap.ker_eq_bot_of_forall_mul_norm_le hα hminus)).symm
   rw [hW, hU, Submodule.inf_orthogonal]
   have h1 := Submodule.finrank_sup_add_finrank_inf_eq W U
   have h2 := (W ⊔ U).finrank_add_finrank_orthogonal
@@ -694,6 +697,25 @@ theorem index_trajectoryOperator_eq_finrank_stableSubspace_sub_finrank (hA : Con
     ContinuousLinearMap.finrank_stableSubspace_eq_finrank_pointSpectralSubspace_Iio hSplus hcplus
       hSAplus]
 
+/-- **The index of the trajectory operator with hyperbolic limits counts eigenvalues.** Let `A` be
+a continuous family of operators on a finite-dimensional real inner product space whose limits
+`A±` at `±∞` have Lyapunov forms, that is, are hyperbolic. Then the index of the trajectory
+operator `u ↦ u' + A u` from `W^{1,2}(ℝ, E)` to `L²(ℝ, E)` is the number of eigenvalues of `A⁻`
+with negative real part minus that of `A⁺`, both counted with multiplicity as complex roots of the
+characteristic polynomials. For the operator `d/ds - A`, whose coefficient is `-A`, this reads as
+the number of eigenvalues of `A⁻` with positive real part minus that of `A⁺`. -/
+theorem index_trajectoryOperator_eq_card_filter_aroots_sub_card (hA : Continuous A)
+    {Aminus Aplus : E →L[ℝ] E} (hminus : Aminus.HasLyapunovForm) (hplus : Aplus.HasLyapunovForm)
+    (hbot : Tendsto A atBot (𝓝 Aminus)) (htop : Tendsto A atTop (𝓝 Aplus))
+    (AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
+    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] A) :
+    (trajectoryOperator (p := 2) AL).index =
+      (Multiset.card (((Aminus : E →ₗ[ℝ] E).charpoly.aroots ℂ).filter fun z ↦ z.re < 0) : ℤ) -
+        Multiset.card (((Aplus : E →ₗ[ℝ] E).charpoly.aroots ℂ).filter fun z ↦ z.re < 0) := by
+  rw [index_trajectoryOperator_eq_finrank_stableSubspace_sub_finrank hA hminus hplus hbot htop AL
+    hAL, hminus.finrank_stableSubspace_eq_card_filter_aroots,
+    hplus.finrank_stableSubspace_eq_card_filter_aroots]
+
 end TauCeti.WeakDerivStep
 
 namespace ContinuousLinearMap
@@ -706,8 +728,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 symmetric Lyapunov forms of the same operator `A` on a finite-dimensional real inner product space,
 `c ‖v‖² ≤ ⟪S (A v), v⟫` and `c' ‖v‖² ≤ ⟪S' (A v), v⟫` with `c, c' > 0`, then `S` and `S'` have the
 same number of negative eigenvalues, counted with multiplicity. By the inertia theorem of Ostrowski
-and Schneider, which is not formalized here, this number is the dimension of the sum of the
-generalized eigenspaces of `A` at eigenvalues of negative real part. -/
+and Schneider (`ContinuousLinearMap.finrank_pointSpectralSubspace_Iio_eq_card_filter_aroots`), this
+number is the number of eigenvalues of `A` with negative real part, counted with multiplicity. -/
 theorem finrank_pointSpectralSubspace_Iio_eq_of_forall_le_inner {A S S' : E →L[ℝ] E}
     (hS : (S : E →ₗ[ℝ] E).IsSymmetric) (hS' : (S' : E →ₗ[ℝ] E).IsSymmetric) {c c' : ℝ}
     (hc : 0 < c) (hc' : 0 < c') (h : ∀ v, c * ‖v‖ ^ 2 ≤ ⟪S (A v), v⟫_ℝ)

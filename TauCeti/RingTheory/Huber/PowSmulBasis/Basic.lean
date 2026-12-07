@@ -114,7 +114,7 @@ theorem eventually_smul_mem_pow_smul (P : PairOfDefinition A) {s : A} (hs : IsPs
     hs.isTopologicallyNilpotent M₀ hm
   have hnhd : ∀ᶠ a : P.ringOfDefinition in 𝓝 0,
       (a : A) ∈ (s ^ (n + k)) • (P.ringOfDefinition : Set A) :=
-    continuous_subtype_val.continuousAt.preimage_mem_nhds
+    continuous_subtypeVal.continuousAt.preimage_mem_nhds
       (by simpa using (hs.hasBasis_nhds_zero P).mem_of_mem (i := n + k) trivial)
   filter_upwards [hnhd] with a ha
   obtain ⟨b, hb, hab⟩ := ha
@@ -160,7 +160,7 @@ def powSmulModuleFilterBasis (P : PairOfDefinition A) {s : A} (hs : IsPseudoUnif
   smul_left' := by
     rintro a _ ⟨n, rfl⟩
     obtain ⟨k, hk⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
-      hs.isTopologicallyNilpotent P.isOpen_ringOfDefinition a
+      hs.isTopologicallyNilpotent (P.isOpen_ringOfDefinition.mem_nhds (zero_mem _)) a
     rw [mul_comm] at hk
     refine ⟨_, ⟨n + k, rfl⟩, fun x hx ↦ ?_⟩
     simp only [SetLike.mem_coe, Set.mem_preimage, Submodule.mem_smul_pointwise_iff_exists] at hx ⊢

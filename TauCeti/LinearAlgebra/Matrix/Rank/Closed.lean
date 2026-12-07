@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Funext
 public import Mathlib.Topology.Instances.Matrix
-public import TauCeti.LinearAlgebra.Matrix.MvPolynomial
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 public import TauCeti.LinearAlgebra.Matrix.Rank
 public import TauCeti.Topology.Algebra.MvPolynomial.ZeroLocus
 
@@ -60,13 +60,14 @@ section Zariski
 
 variable {k K : Type*} [Field k] [Field K] [Algebra k K]
 
-omit [DecidableEq n] in
+omit [Fintype n] [DecidableEq n] in
 /-- **Rank bounds are Zariski closed.** If `rank Z ≤ r` for every matrix `Z` of a set `S`, then
 `rank Y ≤ r` for every `Y` on which all polynomials vanishing on `S` vanish. -/
-theorem rank_le_of_mem_zeroLocus_vanishingIdeal {m : Type*} [Finite m] {S : Set (Matrix m n K)}
-    {r : ℕ} (hS : ∀ Z ∈ S, Z.rank ≤ r) {Y : Matrix m n K}
+theorem rank_le_of_mem_zeroLocus_vanishingIdeal [Finite n] {m : Type*} [Finite m]
+    {S : Set (Matrix m n K)} {r : ℕ} (hS : ∀ Z ∈ S, Z.rank ≤ r) {Y : Matrix m n K}
     (hY : Function.uncurry Y ∈ zeroLocus K (vanishingIdeal k (Function.uncurry '' S))) :
     Y.rank ≤ r := by
+  have := Fintype.ofFinite n
   rw [rank_le_iff_forall_det_submatrix_eq_zero]
   intro a b
   -- The minor of `Y` at `(a, b)` is the value at `Y` of a polynomial vanishing on `S`.
@@ -99,10 +100,10 @@ section Topological
 
 variable {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [T1Space K]
 
-omit [DecidableEq n] in
+omit [Fintype n] [DecidableEq n] in
 /-- Over a field with continuous ring operations and closed points, the matrices of rank at most
 `r` form a closed set. -/
-theorem isClosed_setOfPred_rank_le {m : Type*} [Finite m] (r : ℕ) :
+theorem isClosed_setOfPred_rank_le [Finite n] {m : Type*} [Finite m] (r : ℕ) :
     IsClosed {A : Matrix m n K | A.rank ≤ r} := by
   refine isClosed_of_closure_subset fun Y hY ↦ rank_le_of_mem_zeroLocus_vanishingIdeal
     (k := K) (S := {A : Matrix m n K | A.rank ≤ r}) (fun _ hA ↦ hA)
@@ -153,6 +154,22 @@ variable {K V M N ι : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGr
   [Module K M] [AddCommGroup N] [Module K N] [Finite ι] (φ : V →ₗ[K] M →ₗ[K] N)
   (b : Module.Basis ι K V)
 
+/-- The matrices of a linear family are evaluations of a polynomial matrix in the coordinates
+of the parameter. -/
+theorem exists_map_eval_eq_toMatrix {κ κ' : Type*} [Fintype κ] [DecidableEq κ]
+    [Finite κ'] (bM : Module.Basis κ K M) (bN : Module.Basis κ' K N) :
+    ∃ P : Matrix κ' κ (MvPolynomial ι K), ∀ x : V,
+      P.map (eval (b.equivFun x)) = toMatrix bM bN (φ x) := by
+  classical
+  let := Fintype.ofFinite ι
+  refine ⟨Matrix.of fun r c ↦ ∑ j, C (toMatrix bM bN (φ (b j)) r c) * X j, fun x ↦ ?_⟩
+  have hx : toMatrix bM bN (φ x) = ∑ j, b.equivFun x j • toMatrix bM bN (φ (b j)) := by
+    conv_lhs => rw [← b.sum_equivFun x]
+    simp only [map_sum, map_smul]
+  rw [hx]
+  ext r c
+  simp [Matrix.sum_apply, mul_comm]
+
 /-- The minors of the matrices of a linear family of linear maps are polynomials in the
 coordinates of the parameter: for bases `bM` and `bN` and row and column selections `r` and `c`,
 some polynomial `q` evaluates at the `b`-coordinates of `x` to the minor of the matrix of `φ x`. -/
@@ -161,17 +178,9 @@ theorem exists_eval_eq_det_submatrix {κ κ' : Type*} [Fintype κ] [DecidableEq 
     (c : Fin p → κ) :
     ∃ q : MvPolynomial ι K, ∀ x : V,
       eval (b.equivFun x) q = ((toMatrix bM bN (φ x)).submatrix r c).det := by
-  have := Fintype.ofFinite ι
-  refine ⟨(Matrix.of fun i j ↦
-    ∑ l, C (toMatrix bM bN (φ (b l)) (r i) (c j)) * X l).det, fun x ↦ ?_⟩
-  -- The matrix of `φ x` is linear in the coordinates of `x`.
-  have hx : toMatrix bM bN (φ x) = ∑ l, b.equivFun x l • toMatrix bM bN (φ (b l)) := by
-    conv_lhs => rw [← b.sum_equivFun x]
-    simp only [map_sum, map_smul]
-  rw [RingHom.map_det, hx]
-  congr 1
-  ext i j
-  simp [Matrix.sum_apply, mul_comm]
+  obtain ⟨P, hP⟩ := φ.exists_map_eval_eq_toMatrix b bM bN
+  refine ⟨(P.submatrix r c).det, fun x ↦ ?_⟩
+  rw [RingHom.map_det, RingHom.mapMatrix_apply, ← Matrix.submatrix_map, hP]
 
 variable [FiniteDimensional K M] [FiniteDimensional K N]
 

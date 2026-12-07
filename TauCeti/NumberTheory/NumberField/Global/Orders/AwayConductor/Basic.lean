@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Orders.Picard
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Modulus
 public import TauCeti.RingTheory.Ideal.Conductor
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
+import Mathlib.RingTheory.Coprime.Lemmas
 import TauCeti.RingTheory.ClassGroup.CoprimeRepresentative
 import TauCeti.RingTheory.FractionalIdeal.Operations
 import TauCeti.RingTheory.Ideal.Quotient.Semilocal
@@ -52,6 +53,13 @@ so it has finite quotient and lies in only finitely many maximal ideals of `O`
 * `NumberFieldOrder.mkPic_comp_integralIdealsAwayConductorToInvertible_surjective`:
   every class of `Pic O` is the class of a nonzero ideal of `O` coprime to the conductor.
 
+## Provenance
+
+Xiangmiao Yin contributed the lemmas on conjugation and primes away from the index in
+[Tau Ceti #52291](https://github.com/TauCetiProject/TauCeti/pull/52291) and the conductor
+coprimality lemmas used in the norm criterion in
+[Tau Ceti #52641](https://github.com/TauCetiProject/TauCeti/pull/52641).
+
 ## References
 
 * J. Neukirch, *Algebraic Number Theory*, Chapter I, §12, Proposition 12.10.
@@ -75,18 +83,16 @@ variable {K : Type*} [Field K] [NumberField K] (O : NumberFieldOrder K)
 
 /-- The conductor of an order as a modulus of `K`, with no real places. Its integral prime-to
 monoid consists of the nonzero ideals of `𝓞 K` coprime to the conductor. -/
-def conductorModulus : Modulus K where
-  finitePart := O.conductor
-  finitePart_ne_bot := O.conductor_ne_bot
-  infinitePart := ∅
+def conductorModulus : Modulus K :=
+  Modulus.ofIdeal O.conductor O.conductor_ne_bot
 
 @[simp]
 theorem conductorModulus_finitePart : O.conductorModulus.finitePart = O.conductor :=
-  (rfl)
+  Modulus.ofIdeal_finitePart O.conductor O.conductor_ne_bot
 
 @[simp]
 theorem conductorModulus_infinitePart : O.conductorModulus.infinitePart = ∅ :=
-  (rfl)
+  Modulus.ofIdeal_infinitePart O.conductor O.conductor_ne_bot
 
 /-- The conductor modulus of the maximal order is the trivial modulus. -/
 @[simp]
@@ -105,6 +111,57 @@ to the conductor. -/
 theorem mem_integralIdealsPrimeTo_conductorModulus_iff {J : Ideal (𝓞 K)} :
     J ∈ integralIdealsPrimeTo O.conductorModulus ↔ J ≠ ⊥ ∧ J ⊔ O.conductor = ⊤ :=
   Modulus.mem_integralIdealsPrimeTo.trans Modulus.isCoprimeTo_iff_sup_eq_top
+
+open scoped Pointwise in
+/-- Automorphisms preserving the order send conductor-coprime ideals to conductor-coprime ideals. -/
+theorem smul_mem_integralIdealsPrimeTo_conductorModulus (σ : Gal(K/ℚ))
+    (hσ : ∀ x : K, σ x ∈ O.toSubalgebra ↔ x ∈ O.toSubalgebra)
+    (I : integralIdealsPrimeTo O.conductorModulus) :
+    σ • (I : Ideal (𝓞 K)) ∈ integralIdealsPrimeTo O.conductorModulus := by
+  obtain ⟨hne, hcop⟩ := O.mem_integralIdealsPrimeTo_conductorModulus_iff.mp I.property
+  apply O.mem_integralIdealsPrimeTo_conductorModulus_iff.mpr
+  refine ⟨?_, ?_⟩
+  · intro h
+    apply hne
+    simpa only [inv_smul_smul, Ideal.smul_bot] using congrArg (σ⁻¹ • ·) h
+  · rw [← O.smul_conductor_eq σ hσ, ← Ideal.smul_sup, hcop, Ideal.pointwise_smul_def, Ideal.map_top]
+
+/-- A prime above a rational prime away from the index of an order is coprime to its
+conductor. -/
+theorem mem_integralIdealsPrimeTo_conductorModulus_of_liesOver
+    (v : IsDedekindDomain.HeightOneSpectrum (𝓞 ℚ)) (hv : (O.index : 𝓞 ℚ) ∉ v.asIdeal)
+    (q : Ideal (𝓞 K)) [q.IsPrime] [q.LiesOver v.asIdeal] :
+    q ∈ integralIdealsPrimeTo O.conductorModulus := by
+  have hq := Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot q
+  have hm := ‹q.IsPrime›.isMaximal hq
+  refine O.mem_integralIdealsPrimeTo_conductorModulus_iff.mpr ⟨hq, hm.out.2 _ ?_⟩
+  rw [left_lt_sup]
+  intro hle
+  exact hv ((Ideal.mem_of_liesOver q v.asIdeal _).mpr
+    (by simpa only [map_natCast] using hle O.natCast_index_mem_conductor))
+
+/-- An ideal containing a nonzero rational integer coprime to the index of an order is nonzero
+and coprime to the conductor. -/
+theorem mem_integralIdealsPrimeTo_conductorModulus_of_natCast_mem
+    {m : ℕ} (hm : m ≠ 0) (hc : m.Coprime O.index) {q : Ideal (𝓞 K)} (hmq : (m : 𝓞 K) ∈ q) :
+    q ∈ integralIdealsPrimeTo O.conductorModulus := by
+  refine O.mem_integralIdealsPrimeTo_conductorModulus_iff.mpr ⟨?_, ?_⟩
+  · intro hq
+    exact Nat.cast_ne_zero.mpr hm (by simpa [hq] using hmq : (m : 𝓞 K) = 0)
+  · exact eq_top_mono (sup_le_sup ((Ideal.span_singleton_le_iff_mem q).mpr hmq)
+      ((Ideal.span_singleton_le_iff_mem O.conductor).mpr O.natCast_index_mem_conductor))
+      ((Ideal.sup_eq_top_iff_isCoprime _ _).mpr hc.cast)
+
+/-- An ideal above a rational prime away from the index belongs to the conductor modulus's
+integral prime-to monoid. -/
+theorem mem_integralIdealsPrimeTo_conductorModulus_of_liesOver_span_natPrime
+    {p : ℕ} [Fact p.Prime] (hc : ¬ p ∣ O.index)
+    (q : Ideal (𝓞 K)) [q.LiesOver (Ideal.span {(p : ℤ)})] :
+    q ∈ integralIdealsPrimeTo O.conductorModulus := by
+  apply O.mem_integralIdealsPrimeTo_conductorModulus_of_natCast_mem (Fact.out : p.Prime).ne_zero
+    ((Fact.out : p.Prime).coprime_iff_not_dvd.mpr hc)
+  simpa using (q.mem_of_liesOver (Ideal.span {(p : ℤ)}) (p : ℤ)).mp
+    (Ideal.mem_span_singleton_self _)
 
 /-! ### Ideals of the order coprime to the conductor -/
 
@@ -128,16 +185,16 @@ theorem mem_integralIdealsAwayConductor_iff {I : Ideal O.toRingOfIntegers} :
 the nonzero ideals of `𝓞 K` coprime to the conductor, whose inverse is contraction. -/
 def integralIdealsAwayConductorEquiv :
     O.integralIdealsAwayConductor ≃* integralIdealsPrimeTo O.conductorModulus where
-  toFun I := ⟨I.1.map (O.toRingOfIntegers.val : O.toRingOfIntegers →+* 𝓞 K), by
+  toFun I := ⟨I.val.map (O.toRingOfIntegers.val : O.toRingOfIntegers →+* 𝓞 K), by
     rw [mem_integralIdealsPrimeTo_conductorModulus_iff]
-    refine ⟨fun h => I.2.1 ?_,
-      Ideal.map_sup_eq_top_of_coprime_comap I.2.2⟩
+    refine ⟨fun h => I.property.1 ?_,
+      Ideal.map_sup_eq_top_of_coprime_comap I.property.2⟩
     exact (comap_map_of_coprime_comap (S := O.toRingOfIntegers.toSubring)
-      O.conductor_le_toRingOfIntegers I.2.2).symm.trans
+      O.conductor_le_toRingOfIntegers I.property.2).symm.trans
         ((congrArg (Ideal.comap O.toRingOfIntegers.toSubring.subtype) h).trans
           (Ideal.comap_bot_of_injective _ Subtype.val_injective))⟩
-  invFun J := ⟨J.1.comap (O.toRingOfIntegers.val : O.toRingOfIntegers →+* 𝓞 K), by
-    have hJ := (O.mem_integralIdealsPrimeTo_conductorModulus_iff).mp J.2
+  invFun J := ⟨J.val.comap (O.toRingOfIntegers.val : O.toRingOfIntegers →+* 𝓞 K), by
+    have hJ := (O.mem_integralIdealsPrimeTo_conductorModulus_iff).mp J.property
     refine ⟨fun h => hJ.1 ?_, (comap_sup_comap_eq_top_iff (S := O.toRingOfIntegers.toSubring)
       O.conductor_le_toRingOfIntegers).mpr hJ.2⟩
     exact (map_comap_of_coprime (S := O.toRingOfIntegers.toSubring)
@@ -145,10 +202,11 @@ def integralIdealsAwayConductorEquiv :
         ((congrArg (Ideal.map O.toRingOfIntegers.toSubring.subtype) h).trans Ideal.map_bot)⟩
   left_inv I := Subtype.ext <|
     comap_map_of_coprime_comap (S := O.toRingOfIntegers.toSubring)
-      O.conductor_le_toRingOfIntegers I.2.2
+      O.conductor_le_toRingOfIntegers I.property.2
   right_inv J := Subtype.ext <|
     map_comap_of_coprime (S := O.toRingOfIntegers.toSubring)
-      O.conductor_le_toRingOfIntegers ((O.mem_integralIdealsPrimeTo_conductorModulus_iff).mp J.2).2
+      O.conductor_le_toRingOfIntegers ((O.mem_integralIdealsPrimeTo_conductorModulus_iff).mp
+          J.property).2
   map_mul' I J := Subtype.ext (Ideal.map_mul _ _ _)
 
 /-- The isomorphism `integralIdealsAwayConductorEquiv` extends an ideal of the order to `𝓞 K`. -/
@@ -183,7 +241,7 @@ private theorem restrictScalars_coeIdeal_sup_conductor {I : Ideal O.toRingOfInte
   apply le_antisymm
   · refine sup_le (fun y hy => ?_) (fun y hy => ?_)
     · have h := FractionalIdeal.coeIdeal_le_one (S := O.toSubalgebra⁰) hy
-      rwa [← FractionalIdeal.mem_coe, FractionalIdeal.coe_one] at h
+      rwa [← FractionalIdeal.mem_coeToSubmodule, FractionalIdeal.coeToSubmodule_one] at h
     · obtain ⟨c, hc, rfl⟩ := (FractionalIdeal.mem_coeIdeal (𝓞 K)⁰).mp hy
       exact Submodule.mem_one.mpr ⟨⟨_, O.conductor_le_order hc⟩, rfl⟩
   · intro y hy
@@ -216,7 +274,7 @@ theorem isUnit_coeIdeal_of_mem_integralIdealsAwayConductor {I : Ideal O.toRingOf
       FractionalIdeal (𝓞 K)⁰ K)
   have hM : M ≠ 0 := FractionalIdeal.coeIdeal_ne_zero.mpr
     ((O.mem_integralIdealsPrimeTo_conductorModulus_iff).mp
-      (O.integralIdealsAwayConductorEquiv ⟨I, hI⟩).2).1
+      (O.integralIdealsAwayConductorEquiv ⟨I, hI⟩).property).1
   -- Work with `ℤ`-submodules of `K`, where ideals of `O` and of `𝓞 K` can be multiplied.
   set i := (Ifr : Submodule O.toSubalgebra K).restrictScalars ℤ
   set one := (1 : Submodule O.toSubalgebra K).restrictScalars ℤ
@@ -226,8 +284,8 @@ theorem isUnit_coeIdeal_of_mem_integralIdealsAwayConductor {I : Ideal O.toRingOf
   have hi : i * one = i := by rw [← Submodule.restrictScalars_mul, mul_one]
   have hbf : b * f = f := by rw [← Submodule.restrictScalars_mul, one_mul]
   have hMj : (M : Submodule (𝓞 K) K).restrictScalars ℤ * j = b := by
-    rw [← Submodule.restrictScalars_mul, ← FractionalIdeal.coe_mul, mul_inv_cancel₀ hM,
-      FractionalIdeal.coe_one]
+    rw [← Submodule.restrictScalars_mul, ← FractionalIdeal.coeToSubmodule_mul, mul_inv_cancel₀ hM,
+      FractionalIdeal.coeToSubmodule_one]
   -- `I + 𝔣 = O`, since `I` is coprime to the conductor and `𝔣 ⊆ O`.
   have hif : i ⊔ f = one := restrictScalars_coeIdeal_sup_conductor hI.2
   -- The `ℤ`-submodule `O + 𝔣 M⁻¹` is an inverse of `I`; it lies in `I⁻¹`, so `I * I⁻¹ = O`.
@@ -246,7 +304,7 @@ variable (O)
 conductor. -/
 def integralIdealsAwayConductorToInvertible :
     O.integralIdealsAwayConductor →* O.invertibleProperFractionalIdeals where
-  toFun I := (isUnit_coeIdeal_of_mem_integralIdealsAwayConductor I.2).unit
+  toFun I := (isUnit_coeIdeal_of_mem_integralIdealsAwayConductor I.property).unit
   map_one' := Units.ext <| by simp [Ideal.map_top]
   map_mul' I J := Units.ext <| by simp [Ideal.map_mul, FractionalIdeal.coeIdeal_mul]
 

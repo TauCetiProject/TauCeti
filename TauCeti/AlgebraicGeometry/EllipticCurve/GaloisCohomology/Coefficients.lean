@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Surjective
@@ -16,6 +16,8 @@ public import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
 public import Mathlib.GroupTheory.SpecificGroups.KleinFour
 -- Proof-only: finiteness of the torsion of an elliptic curve.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.KernelCard
+-- Proof-only: Galois descent for points, applied to the separable closure.
+import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisDescent
 
 -- Non-public: the nonvanishing of `m` in `Kˢ` is used only inside proofs.
 import TauCeti.Algebra.Algebra.NatCast
@@ -68,6 +70,7 @@ automorphisms of an algebraic closure are the points over the perfect closure of
   `K → Kˢ` (`WeierstrassCurve.basePointCoeff_eq_pointCoeffEquiv_mapAlong`).
 * `WeierstrassCurve.basePointEquivInvariants`: the isomorphism `E(K) ≅ H⁰(G_K, E(Kˢ))`.
 * `WeierstrassCurve.baseTorsionCoeff`: the inclusion `E(K)[m] → E(Kˢ)[m]`.
+* `WeierstrassCurve.baseTorsionEquivInvariants`: the isomorphism `E(K)[m] ≅ H⁰(G_K, E(Kˢ)[m])`.
 
 ## Main results
 
@@ -364,7 +367,7 @@ def kummerShortExact [W.IsElliptic] (m : ℕ) (hm : IsUnit (m : K)) :
     exact (congrArg W.pointCoeffEquiv hQ).trans (W.pointCoeffEquiv.apply_symm_apply P)
   exact P := by
     rw [nsmulAddMonoidHom_apply, ← AddSubgroup.torsionBy.nsmul_iff]
-    exact ⟨fun hP => ⟨⟨P, hP⟩, rfl⟩, fun ⟨Q, hQ⟩ => hQ ▸ Q.2⟩
+    exact ⟨fun hP => ⟨⟨P, hP⟩, rfl⟩, fun ⟨Q, hQ⟩ => hQ ▸ Q.property⟩
 
 @[simp]
 theorem kummerShortExact_incl [W.IsElliptic] (m : ℕ) (hm : IsUnit (m : K)) :
@@ -422,6 +425,16 @@ theorem basePointCoeff_eq_pointCoeffEquiv_mapAlong (P : W.toAffine.Point) :
   · exact (W.basePointCoeff_some h).trans
       (congrArg W.pointCoeffEquiv (Affine.Point.mapAlong_some _ _ h).symm)
 
+open scoped Classical in
+/-- **The inclusion `E(K) → E(Kˢ)` is the base change of points along `K → Kˢ`**
+(`WeierstrassCurve.Affine.Point.baseChange`), after reading `E(K)` as the points of `W⁄K`
+(`WeierstrassCurve.Affine.Point.equivBaseChangeSelf`), in `W.PointCoeff`. -/
+theorem basePointCoeff_eq_pointCoeffEquiv_baseChange (P : W.toAffine.Point) :
+    W.basePointCoeff P = W.pointCoeffEquiv (Affine.Point.baseChange K (SeparableClosure K)
+      (Affine.Point.equivBaseChangeSelf W.toAffine P)) := by
+  rw [basePointCoeff, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+    AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
+
 /-- The inclusion `E(K) → E(Kˢ)` is injective. -/
 theorem basePointCoeff_injective : Function.Injective W.basePointCoeff := by
   classical
@@ -444,7 +457,7 @@ def baseTorsionCoeff (m : ℕ) :
   (W.basePointCoeff.comp (AddSubgroup.torsionBy W.toAffine.Point m).subtype).codRestrict _
     fun T => by
       rw [AddSubgroup.torsionBy.nsmul_iff, AddMonoidHom.comp_apply, ← map_nsmul,
-        AddSubgroup.coe_subtype, AddSubgroup.torsionBy.nsmul_iff.1 T.2, map_zero]
+        AddSubgroup.coe_subtype, AddSubgroup.torsionBy.nsmul_iff.1 T.property, map_zero]
 
 @[simp]
 theorem coe_baseTorsionCoeff {m : ℕ} (T : AddSubgroup.torsionBy W.toAffine.Point m) :
@@ -475,30 +488,18 @@ theorem smul_baseTorsionCoeff {m : ℕ} (σ : AbsoluteGaloisGroup K)
 theorem baseTorsionCoeff_injective (m : ℕ) : Function.Injective (W.baseTorsionCoeff m) :=
   fun _ _ h => Subtype.ext (W.basePointCoeff_injective (congrArg Subtype.val h))
 
-/-- **A point of `E(Kˢ)` fixed by the whole Galois group comes from `E(K)`.** This is the
-fixed-field theorem `InfiniteGalois.mem_range_algebraMap_iff_fixed` for the separable closure,
-applied to the two coordinates of the point. -/
+/-- **A point of `E(Kˢ)` fixed by the whole Galois group comes from `E(K)`.** This is Galois
+descent for points, `WeierstrassCurve.Affine.Point.mem_range_baseChange_iff_fixed`, for the
+separable closure. -/
 theorem mem_H0_pointCoeff_iff {P : W.PointCoeff} :
     P ∈ H0 (AbsoluteGaloisGroup K) W.PointCoeff ↔
       ∃ Q : W.toAffine.Point, W.basePointCoeff Q = P := by
   classical
-  rw [FixedPoints.mem_addSubgroup]
-  refine ⟨fun hP => ?_, fun ⟨Q, hQ⟩ σ => hQ ▸ W.smul_basePointCoeff σ Q⟩
   obtain ⟨P, rfl⟩ := W.pointCoeffEquiv.surjective P
-  rcases P with _ | ⟨x, y, h⟩
-  · exact ⟨0, by rw [map_zero, ← Affine.Point.zero_def, map_zero]⟩
-  · -- Both coordinates are fixed by `G_K`, so they come from `K`.
-    have hfix : ∀ σ : AbsoluteGaloisGroup K, σ x = x ∧ σ y = y := fun σ => by
-      have h := hP σ
-      rw [smul_pointCoeffEquiv, Affine.Point.map_some] at h
-      simpa only [Affine.Point.some.injEq, AlgEquiv.coe_toAlgHom] using
-        W.pointCoeffEquiv.injective h
-    obtain ⟨x₀, rfl⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed x).2 fun σ => (hfix σ).1
-    obtain ⟨y₀, rfl⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed y).2 fun σ => (hfix σ).2
-    have h₀ : W.toAffine.Nonsingular x₀ y₀ :=
-      (W.toAffine.baseChange_nonsingular (Algebra.ofId K (SeparableClosure K)).injective
-        x₀ y₀).1 h
-    exact ⟨.some x₀ y₀ h₀, by rw [basePointCoeff_some]⟩
+  simp only [FixedPoints.mem_addSubgroup, smul_pointCoeffEquiv,
+    basePointCoeff_eq_pointCoeffEquiv_baseChange, W.pointCoeffEquiv.injective.eq_iff,
+    ← Affine.Point.mem_range_baseChange_iff_fixed, Set.mem_range]
+  exact (Affine.Point.equivBaseChangeSelf W.toAffine).surjective.exists
 
 /-- **A point of `E(Kˢ)[m]` fixed by the whole Galois group comes from `E(K)[m]`**, the torsion
 counterpart of `WeierstrassCurve.mem_H0_pointCoeff_iff`. -/
@@ -509,7 +510,7 @@ theorem exists_baseTorsionCoeff_eq_of_forall_smul_eq {m : ℕ} {Q : W.TorsionCoe
     fun σ => by simpa using congrArg Subtype.val (h σ)
   refine ⟨⟨T, AddSubgroup.torsionBy.nsmul_iff.2 (W.basePointCoeff_injective ?_)⟩,
     Subtype.ext (by rw [coe_baseTorsionCoeff, hT])⟩
-  rw [map_nsmul, hT, map_zero, AddSubgroup.torsionBy.nsmul_iff.1 Q.2]
+  rw [map_nsmul, hT, map_zero, AddSubgroup.torsionBy.nsmul_iff.1 Q.property]
 
 /-- **The invariants of `E(Kˢ)` are the points of `E(K)`**, that is `H⁰(G_K, E(Kˢ)) ≅ E(K)`. The
 two sides are different Lean types, so this canonical isomorphism, and not an equality, is what a
@@ -518,12 +519,28 @@ def basePointEquivInvariants : W.toAffine.Point ≃+ H0 (AbsoluteGaloisGroup K) 
   AddEquiv.ofBijective
     (W.basePointCoeff.codRestrict _ fun P => W.mem_H0_pointCoeff_iff.2 ⟨P, rfl⟩)
     ⟨fun P Q h => W.basePointCoeff_injective (congrArg Subtype.val h), fun P => by
-      obtain ⟨Q, hQ⟩ := W.mem_H0_pointCoeff_iff.1 P.2
+      obtain ⟨Q, hQ⟩ := W.mem_H0_pointCoeff_iff.1 P.property
       exact ⟨Q, Subtype.ext hQ⟩⟩
 
 @[simp]
 theorem coe_basePointEquivInvariants (P : W.toAffine.Point) :
     (W.basePointEquivInvariants P : W.PointCoeff) = W.basePointCoeff P :=
+  (rfl)
+
+/-- **The invariants of `E(Kˢ)[m]` are the points of `E(K)[m]`**: `E(K)[m] ≃+ H⁰(G_K, E(Kˢ)[m])`. -/
+def baseTorsionEquivInvariants (m : ℕ) :
+    AddSubgroup.torsionBy W.toAffine.Point m ≃+ H0 (AbsoluteGaloisGroup K) (W.TorsionCoeff m) :=
+  AddEquiv.ofBijective
+    ((W.baseTorsionCoeff m).codRestrict _ fun T =>
+      (FixedPoints.mem_addSubgroup _ _ _).2 fun σ => W.smul_baseTorsionCoeff σ T)
+    ⟨fun _ _ h => W.baseTorsionCoeff_injective m (congrArg Subtype.val h), fun Q => by
+      obtain ⟨T, hT⟩ := W.exists_baseTorsionCoeff_eq_of_forall_smul_eq
+        ((FixedPoints.mem_addSubgroup _ _ _).1 Q.property)
+      exact ⟨T, Subtype.ext hT⟩⟩
+
+@[simp]
+theorem coe_baseTorsionEquivInvariants (m : ℕ) (T : AddSubgroup.torsionBy W.toAffine.Point m) :
+    (W.baseTorsionEquivInvariants m T : W.TorsionCoeff m) = W.baseTorsionCoeff m T :=
   (rfl)
 
 end WeierstrassCurve

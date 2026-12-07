@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
-public import Mathlib.Topology.Instances.EReal.Lemmas
 public import TauCeti.MeasureTheory.Function.Monotone
 public import TauCeti.MeasureTheory.Measure.Mod0MeasureIso
 public import TauCeti.Probability.Cdf
@@ -27,17 +25,21 @@ the Galois property `μ.quantile t ≤ x ↔ t ≤ cdf μ x`. At levels `t ≤ 0
 ranges over all of `ℝ` or over the empty set, so the value there is the junk value `0`. The
 endpoint level `t = 1` is not junk: the quantile there is the least point of full cumulative mass
 when such a point exists (for instance `(dirac a).quantile 1 = a`), and `0` when the law has
-unbounded support to the right. The inverse characterizations below use levels in `Ioo 0 1`,
-which is also the interval the uniform law is taken on.
+unbounded support to the right. The Galois characterization and its set-level and strict forms
+hold at every positive level that the cumulative distribution function reaches: every level in
+`Ioo 0 1`, and also the endpoint level `1` for a law reaching full cumulative mass, such as a law
+carried by a finite set. The remaining inverse characterizations below use levels in `Ioo 0 1`,
+which is also the interval the uniform law of inverse transform sampling is taken on.
 
 The *upper quantile* `μ.upperQuantile t = sInf {x | t < cdf μ x}` uses the strict inequality
 instead. Where `cdf μ` has a plateau at the level `t`, the lower and upper quantiles are the two
 ends of that plateau; elsewhere they agree. The upper quantile is characterized through the left
-limit of the cumulative distribution function, `x ≤ μ.upperQuantile t ↔ μ.real (Iio x) ≤ t`,
-which is why the quantiles of a law pushed forward along a decreasing map are expressed through
-the upper quantile of the original law. The lower quantile is left continuous and the upper
-quantile right continuous, and at both of them the level lies between the left limit and the
-value of the cumulative distribution function.
+limit of the cumulative distribution function: for a probability measure `μ` and a level
+`0 < t < 1`, `x ≤ μ.upperQuantile t ↔ μ.real (Iio x) ≤ t`, which is why the quantiles of a law
+pushed forward along a decreasing map are expressed through the upper quantile of the original
+law. At interior levels the lower quantile is left continuous and the upper quantile right
+continuous, and at both of them the level lies between the left limit and the value of the
+cumulative distribution function.
 
 The main result is **inverse transform sampling**: for a probability measure `μ` the quantile
 function pushes the uniform law on the open unit interval forward to `μ`. It presents every real
@@ -55,14 +57,19 @@ makes the monotone rearrangement of two real laws a transport plan between them.
 
 * `MeasureTheory.Measure.quantile_le_iff` — the Galois characterization of the quantile, with
   `MeasureTheory.Measure.setOf_le_cdf_eq_Ici` its set-level form and
-  `MeasureTheory.Measure.lt_quantile_iff` its negation;
+  `MeasureTheory.Measure.lt_quantile_iff` its strict-inequality form, and
+  `MeasureTheory.Measure.quantile_le_iff_of_nonempty`,
+  `MeasureTheory.Measure.setOf_le_cdf_eq_Ici_of_nonempty` and
+  `MeasureTheory.Measure.lt_quantile_iff_of_nonempty` their extensions to every positive level
+  that the cumulative distribution function reaches;
 * `MeasureTheory.Measure.cdf_le_iff_quantile_le` — reversed pointwise comparison of two cdfs is
   equivalent to pointwise comparison of their interior quantiles;
 * `MeasureTheory.Measure.cdf_quantile` and `MeasureTheory.Measure.quantile_cdf` — the exact
   inverse laws, when the cumulative distribution function is continuous, respectively strictly
   increasing where its values lie strictly between `0` and `1`; together they give
-  `MeasureTheory.Measure.quantile_lt_iff`, `MeasureTheory.Measure.strictMonoOn_quantile` and
-  `MeasureTheory.Measure.continuousOn_quantile`;
+  `MeasureTheory.Measure.quantile_lt_iff`, while `MeasureTheory.Measure.strictMonoOn_quantile`
+  follows from the first and `MeasureTheory.Measure.continuousOn_quantile` from the second
+  alone, so that it also covers laws with atoms;
 * `MeasureTheory.Measure.cdf_quantile_of_noAtoms` and
   `MeasureTheory.Measure.strictMonoOn_quantile_of_noAtoms` — the same two statements for an
   atomless law, without a continuity hypothesis;
@@ -90,21 +97,24 @@ makes the monotone rearrangement of two real laws a transport plan between them.
 * `MeasureTheory.Measure.measureReal_Iio_quantile_le` and `MeasureTheory.Measure.le_cdf_quantile`
   — the level lies between the left limit and the value of the cumulative distribution function
   at the quantile, with the same bounds at the upper quantile; for an atomless law
-  `MeasureTheory.Measure.cdf_quantile` gives equality;
+  `MeasureTheory.Measure.cdf_quantile_of_noAtoms` gives equality;
 * `Set.OrdConnected.quantile_mem` and `Set.OrdConnected.upperQuantile_mem` — interior quantiles
   lie in every interval carrying the full mass of the measure;
 * `MeasureTheory.Measure.quantile_le_upperQuantile` and
   `MeasureTheory.Measure.upperQuantile_le_quantile` — the two quantile functions interleave, and
   `MeasureTheory.Measure.upperQuantile_eq_quantile_of_continuousWithinAt` — they agree where the
   lower quantile is right continuous;
+* `MeasureTheory.Measure.mem_Icc_quantile_upperQuantile_iff` — a point lies between the lower and
+  upper quantiles exactly when the corresponding closed rays carry the prescribed masses;
 * `MeasureTheory.Measure.continuousWithinAt_Iio_quantile` and
   `MeasureTheory.Measure.continuousWithinAt_Ioi_upperQuantile` — left continuity of the lower
   and right continuity of the upper quantile;
-* `MeasureTheory.Measure.measurable_quantile_probabilityMeasure` and
-  `MeasureTheory.Measure.measurable_upperQuantile_probabilityMeasure` — joint measurability of
-  the two quantiles in a probability law and an interior level, with
-  `MeasureTheory.Measure.measurable_quantile_cdf_family` and
-  `MeasureTheory.Measure.measurable_upperQuantile_cdf_family` as parameterized-family forms;
+* `MeasureTheory.Measure.measurable_uncurry_quantile_probabilityMeasure` — joint measurability of
+  the quantile in a probability law and an arbitrary level, with
+  `MeasureTheory.Measure.measurable_quantile_cdf_family` its parameterized-family form;
+* `MeasureTheory.Measure.measurable_upperQuantile_probabilityMeasure` — joint measurability of
+  the upper quantile in a probability law and an interior level, with
+  `MeasureTheory.Measure.measurable_upperQuantile_cdf_family` its parameterized-family form;
 * `MeasureTheory.Measure.map_quantile_volume_Ioo` — inverse transform sampling: the quantile
   function pushes the uniform law on `Ioo 0 1` forward to the original law, packaged as
   `MeasureTheory.Measure.measurePreserving_quantile`;
@@ -147,7 +157,7 @@ transport of an atomless standard-Borel space to the unit interval, proved as Th
 S. Janson, *Graphons, cut norm and distance, couplings and rearrangements*, Arkiv för
 Matematik 52 (2014); see also `TauCeti.MeasureTheory.Measure.exists_mpModNull_equiv_unitInterval`
 in `TauCeti.MeasureTheory.Measure.AtomlessStandardBorel`, which composes it with
-`TauCeti.embeddingRealMod0MeasureIso`.
+`MeasurableEmbedding.mod0MeasureIso` along `embeddingReal`.
 -/
 
 public section
@@ -182,31 +192,7 @@ theorem quantile_eq_of_le_cdf_iff (ν μ : Measure ℝ) {u t : ℝ}
   ext x
   exact h x
 
-/-- **The quantile of a symmetric fold.** At a positive level `u`, the quantile of the image of a
-symmetric law `μ` under absolute value is the quantile of `μ` at level `(1 + u) / 2`. -/
-theorem quantile_map_abs (μ : Measure ℝ) [IsProbabilityMeasure μ] [μ.IsNegInvariant] {u : ℝ}
-    (hu : 0 < u) : (μ.map (|·|)).quantile u = μ.quantile ((1 + u) / 2) := by
-  refine quantile_eq_of_le_cdf_iff _ _ fun x => ?_
-  rcases le_or_gt 0 x with hx | hx
-  · rw [μ.cdf_map_abs_of_isNegInvariant hx]
-    constructor <;> intro h <;> linarith
-  · rw [μ.cdf_map_abs_of_neg hx]
-    -- Below `0`, the cdf of a symmetric law is at most `1 / 2`.
-    have hle : cdf μ x ≤ 1 - cdf μ x := by
-      rw [← μ.measureReal_Iio_neg x, cdf_eq_real]
-      exact measureReal_mono (Iic_subset_Iio.2 (by linarith))
-    constructor <;> intro h <;> linarith
-
 variable {t x : ℝ}
-
-/-- Above the level `0` the points whose cumulative mass reaches the level are bounded below,
-because the cumulative distribution function tends to `0` at `-∞`. -/
-theorem bddBelow_setOf_le_cdf (μ : Measure ℝ) (ht : 0 < t) : BddBelow {x : ℝ | t ≤ cdf μ x} := by
-  obtain ⟨a, ha⟩ :=
-    eventually_atBot.mp ((tendsto_cdf_atBot μ).eventually (eventually_lt_nhds ht))
-  refine ⟨a, fun x hx ↦ ?_⟩
-  by_contra hxa
-  exact absurd (ha x (not_le.mp hxa).le) (not_lt.mpr hx)
 
 /-- At a nonpositive level the quantile function takes the junk value `0`: every point has
 cumulative mass at least the level. -/
@@ -235,15 +221,48 @@ theorem quantile_zero (t : ℝ) : (0 : Measure ℝ).quantile t = 0 := by
     rw [quantile_def, hset, csInf_Ici]
   · exact quantile_of_one_lt 0 h1
 
-/-- The cumulative distribution function at the quantile reaches every level strictly below
-`1`. -/
-theorem le_cdf_quantile (μ : Measure ℝ) (h1 : t < 1) : t ≤ cdf μ (μ.quantile t) := by
+/-- **The quantile of a symmetric fold.** At a positive level `u`, the quantile of the image of a
+symmetric law `μ` (of mass `1`, or the zero measure) under absolute value is the quantile of `μ`
+at level `(1 + u) / 2`. -/
+theorem quantile_map_abs (μ : Measure ℝ) [IsZeroOrProbabilityMeasure μ] [μ.IsNegInvariant]
+    {u : ℝ} (hu : 0 < u) : (μ.map (|·|)).quantile u = μ.quantile ((1 + u) / 2) := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | h
+  · simp
+  refine quantile_eq_of_le_cdf_iff _ _ fun x => ?_
+  rcases le_or_gt 0 x with hx | hx
+  · rw [μ.cdf_map_abs_of_isNegInvariant hx]
+    constructor <;> intro h <;> linarith
+  · rw [μ.cdf_map_abs_of_neg hx]
+    -- Below `0`, the cdf of a symmetric law is at most `1 / 2`.
+    have hle : cdf μ x ≤ 1 - cdf μ x := by
+      rw [← μ.measureReal_Iio_neg x, cdf_eq_real]
+      exact measureReal_mono (Iic_subset_Iio.2 (by linarith))
+    constructor <;> intro h <;> linarith
+
+/-- The cumulative distribution function at the quantile reaches the level whenever some point
+reaches it, the endpoint level `1` included. -/
+theorem le_cdf_quantile_of_nonempty (μ : Measure ℝ) (hne : {x : ℝ | t ≤ cdf μ x}.Nonempty) :
+    t ≤ cdf μ (μ.quantile t) := by
   have key : ∀ r : Ioi (μ.quantile t), t ≤ cdf μ r := by
     rintro ⟨r, hr⟩
-    obtain ⟨y, hy, hyr⟩ := exists_lt_of_csInf_lt (nonempty_setOf_le_cdf μ h1) hr
+    rw [mem_Ioi, quantile_def] at hr
+    obtain ⟨y, hy, hyr⟩ := exists_lt_of_csInf_lt hne hr
     exact hy.trans (monotone_cdf μ hyr.le)
   have h := le_ciInf key
   rwa [StieltjesFunction.iInf_Ioi_eq] at h
+
+/-- The cumulative distribution function at the quantile reaches every level strictly below
+`1`. -/
+theorem le_cdf_quantile (μ : Measure ℝ) (h1 : t < 1) : t ≤ cdf μ (μ.quantile t) :=
+  le_cdf_quantile_of_nonempty μ (nonempty_setOf_le_cdf μ h1)
+
+/-- The Galois characterization of the quantile at a positive level that some point reaches. This
+covers the endpoint level `1` for a law reaching full cumulative mass, such as a law carried by a
+finite set. -/
+theorem quantile_le_iff_of_nonempty (μ : Measure ℝ) (h0 : 0 < t)
+    (hne : {x : ℝ | t ≤ cdf μ x}.Nonempty) : μ.quantile t ≤ x ↔ t ≤ cdf μ x :=
+  ⟨fun h ↦ (le_cdf_quantile_of_nonempty μ hne).trans (monotone_cdf μ h),
+    fun h ↦ by rw [quantile_def]; exact csInf_le (bddBelow_setOf_le_cdf μ h0) h⟩
 
 /-- **The Galois characterization of the quantile.** For a level strictly between `0` and `1`,
 the quantile lies below a point exactly when the cumulative distribution function at that point
@@ -251,50 +270,47 @@ reaches the level. -/
 @[simp]
 theorem quantile_le_iff (μ : Measure ℝ) (h0 : 0 < t) (h1 : t < 1) :
     μ.quantile t ≤ x ↔ t ≤ cdf μ x :=
-  ⟨fun h ↦ (le_cdf_quantile μ h1).trans (monotone_cdf μ h),
-    fun h ↦ csInf_le (bddBelow_setOf_le_cdf μ h0) h⟩
+  quantile_le_iff_of_nonempty μ h0 (nonempty_setOf_le_cdf μ h1)
 
 /-- Reversed pointwise comparison of the cdfs of two real measures is equivalent to pointwise
 comparison of their quantiles at every level strictly between zero and one. -/
 theorem cdf_le_iff_quantile_le (μ ν : Measure ℝ) :
     (∀ x, cdf ν x ≤ cdf μ x) ↔
       ∀ u, 0 < u → u < 1 → μ.quantile u ≤ ν.quantile u := by
-  constructor
-  · intro hcdf u hu0 hu1
-    rw [quantile_le_iff μ hu0 hu1]
-    exact (le_cdf_quantile ν hu1).trans (hcdf _)
-  · intro hquant x
-    by_contra hle
-    let u := (cdf μ x + cdf ν x) / 2
-    have hu0 : 0 < u := by
-      dsimp [u]
-      linarith [cdf_nonneg μ x]
-    have hu1 : u < 1 := by
-      dsimp [u]
-      linarith [cdf_le_one ν x]
-    have hμu : cdf μ x < u := by
-      dsimp [u]
-      linarith
-    have huν : u ≤ cdf ν x := by
-      dsimp [u]
-      linarith
-    have hνq : ν.quantile u ≤ x := (quantile_le_iff ν hu0 hu1).2 huν
-    have hμq : μ.quantile u ≤ x := (hquant u hu0 hu1).trans hνq
-    exact (not_le_of_gt hμu) ((quantile_le_iff μ hu0 hu1).1 hμq)
+  refine ⟨fun hcdf u hu0 hu1 ↦ ?_, fun hquant x ↦ le_of_not_gt fun hlt ↦ ?_⟩
+  · rw [Measure.quantile_le_iff μ hu0 hu1]
+    exact (Measure.le_cdf_quantile ν hu1).trans (hcdf _)
+  · obtain ⟨u, hμu, huν⟩ := exists_between hlt
+    have hu0 : 0 < u := (cdf_nonneg μ x).trans_lt hμu
+    have hu1 : u < 1 := huν.trans_le (cdf_le_one ν x)
+    exact hμu.not_ge ((Measure.quantile_le_iff μ hu0 hu1).1
+      ((hquant u hu0 hu1).trans ((Measure.quantile_le_iff ν hu0 hu1).2 huν.le)))
+
+/-- The set of points whose cumulative mass reaches a positive level that some point reaches is
+the closed ray to the right of the quantile at that level, the endpoint level `1` included. -/
+theorem setOf_le_cdf_eq_Ici_of_nonempty (μ : Measure ℝ) (h0 : 0 < t)
+    (hne : {x : ℝ | t ≤ cdf μ x}.Nonempty) : {x : ℝ | t ≤ cdf μ x} = Ici (μ.quantile t) := by
+  ext x
+  exact (quantile_le_iff_of_nonempty μ h0 hne).symm
 
 /-- The set of points whose cumulative mass reaches a level strictly between `0` and `1` is the
 closed ray to the right of the quantile at that level. -/
 theorem setOf_le_cdf_eq_Ici (μ : Measure ℝ) (h0 : 0 < t) (h1 : t < 1) :
-    {x : ℝ | t ≤ cdf μ x} = Ici (μ.quantile t) := by
-  ext x
-  exact (quantile_le_iff μ h0 h1).symm
+    {x : ℝ | t ≤ cdf μ x} = Ici (μ.quantile t) :=
+  setOf_le_cdf_eq_Ici_of_nonempty μ h0 (nonempty_setOf_le_cdf μ h1)
+
+/-- At a positive level that some point reaches, the endpoint level `1` included, a point lies
+strictly below the quantile exactly when its cumulative mass has not yet reached that level. -/
+theorem lt_quantile_iff_of_nonempty (μ : Measure ℝ) (h0 : 0 < t)
+    (hne : {x : ℝ | t ≤ cdf μ x}.Nonempty) : x < μ.quantile t ↔ cdf μ x < t := by
+  simpa only [not_le] using (quantile_le_iff_of_nonempty (x := x) μ h0 hne).not
 
 /-- A point lies strictly below the quantile at a level exactly when its cumulative mass has not
 yet reached that level. -/
 @[simp]
 theorem lt_quantile_iff (μ : Measure ℝ) (h0 : 0 < t) (h1 : t < 1) :
-    x < μ.quantile t ↔ cdf μ x < t := by
-  simpa only [not_le] using (quantile_le_iff (x := x) μ h0 h1).not
+    x < μ.quantile t ↔ cdf μ x < t :=
+  lt_quantile_iff_of_nonempty μ h0 (nonempty_setOf_le_cdf μ h1)
 
 /-- If the cdf is everywhere positive, quantiles tend to minus infinity as the level decreases
 to zero. -/
@@ -332,18 +348,26 @@ theorem tendsto_quantile_nhdsLT_one_of_strictMono_cdf (μ : Measure ℝ)
   tendsto_quantile_nhdsLT_one_of_cdf_lt_one μ fun x ↦
     (hμ (by linarith : x < x + 1)).trans_le (cdf_le_one μ (x + 1))
 
+/-- The quantile function is monotone on the positive levels that the cumulative distribution
+function reaches, which include the endpoint level `1` for a law reaching full cumulative mass. -/
+theorem monotoneOn_quantile_of_nonempty (μ : Measure ℝ) :
+    MonotoneOn μ.quantile {t | 0 < t ∧ {x : ℝ | t ≤ cdf μ x}.Nonempty} := by
+  rintro s ⟨hs0, hs⟩ t ⟨_, ht⟩ hst
+  exact (quantile_le_iff_of_nonempty μ hs0 hs).mpr (hst.trans (le_cdf_quantile_of_nonempty μ ht))
+
 /-- The quantile function is monotone on the levels where it is the honest generalized
 inverse. -/
-theorem monotoneOn_quantile (μ : Measure ℝ) : MonotoneOn μ.quantile (Ioo 0 1) := by
-  rintro s ⟨hs0, hs1⟩ t ⟨_, ht1⟩ hst
-  exact (quantile_le_iff μ hs0 hs1).mpr (hst.trans (le_cdf_quantile μ ht1))
+theorem monotoneOn_quantile (μ : Measure ℝ) : MonotoneOn μ.quantile (Ioo 0 1) :=
+  (monotoneOn_quantile_of_nonempty μ).mono fun _ ht ↦ ⟨ht.1, nonempty_setOf_le_cdf μ ht.2⟩
 
 /-- The mass strictly to the left of the quantile does not exceed the level: every point below
 the quantile has cumulative mass below the level. For `0 < t < 1`, together with
 `le_cdf_quantile` this traps the level between the left limit and the value of the cumulative
 distribution function at the quantile; the mass bound itself holds for every positive level. -/
-theorem measureReal_Iio_quantile_le (μ : Measure ℝ) [IsProbabilityMeasure μ] (h0 : 0 < t) :
+theorem measureReal_Iio_quantile_le (μ : Measure ℝ) [IsZeroOrProbabilityMeasure μ] (h0 : 0 < t) :
     μ.real (Iio (μ.quantile t)) ≤ t := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | h
+  · simpa using h0.le
   rcases lt_or_ge t 1 with h1 | h1
   · exact (measureReal_Iio_le_iff_forall_cdf_le μ).mpr fun _ hy ↦
       ((lt_quantile_iff μ h0 h1).mp hy).le
@@ -466,9 +490,14 @@ theorem continuousOn_quantile (μ : Measure ℝ)
       eventually_nhdsWithin_of_eventually_nhds (eventually_lt_nhds hc)] with w hw hwc
     exact ((quantile_le_iff μ hw.1 hw.2).2 hwc.le).trans_lt hcb
 
-/-- The quantile function is left continuous at every level strictly between `0` and `1`. -/
-theorem continuousWithinAt_Iio_quantile (μ : Measure ℝ) (h0 : 0 < t) (h1 : t < 1) :
+/-- The quantile function is left continuous at every level below `1`: at levels `t ≤ 0` it is the
+constant junk value `0` to the left of `t`. -/
+theorem continuousWithinAt_Iio_quantile (μ : Measure ℝ) (h1 : t < 1) :
     ContinuousWithinAt μ.quantile (Iio t) t := by
+  rcases le_or_gt t 0 with h0 | h0
+  · refine (continuousWithinAt_const (b := (0 : ℝ))).congr (fun s hs ↦ ?_) ?_
+    · exact quantile_of_nonpos μ (hs.out.le.trans h0)
+    · exact quantile_of_nonpos μ h0
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
   · -- Below the quantile at `t` the cumulative mass is below `t`, so every level strictly between
     -- that mass and `t` already has its quantile above `a`.
@@ -502,16 +531,6 @@ downstream modules should rewrite with. -/
 theorem upperQuantile_def (μ : Measure ℝ) (t : ℝ) :
     μ.upperQuantile t = sInf {x : ℝ | t < cdf μ x} := (rfl)
 
-/-- Below the level `1` some point has cumulative mass strictly above the level, because the
-cumulative distribution function tends to `1` at `+∞`. -/
-theorem nonempty_setOf_lt_cdf (μ : Measure ℝ) (ht : t < 1) : {x : ℝ | t < cdf μ x}.Nonempty :=
-  ((tendsto_cdf_atTop μ).eventually (eventually_gt_nhds ht)).exists
-
-/-- Above the level `0` the points whose cumulative mass strictly exceeds the level are bounded
-below, because the cumulative distribution function tends to `0` at `-∞`. -/
-theorem bddBelow_setOf_lt_cdf (μ : Measure ℝ) (ht : 0 < t) : BddBelow {x : ℝ | t < cdf μ x} :=
-  (bddBelow_setOf_le_cdf μ ht).mono (ofPred_subset_ofPred.2 fun _ ↦ le_of_lt)
-
 /-- At a negative level the upper quantile function takes the junk value `0`: every point has
 cumulative mass strictly above the level. -/
 @[simp]
@@ -521,7 +540,7 @@ theorem upperQuantile_of_neg (μ : Measure ℝ) (ht : t < 0) : μ.upperQuantile 
   rw [upperQuantile_def, hset, Real.sInf_univ]
 
 /-- At a level of at least `1` the upper quantile function takes the junk value `0`: no point has
-cumulative mass that large. -/
+cumulative mass strictly above the level. -/
 @[simp]
 theorem upperQuantile_of_one_le (μ : Measure ℝ) (ht : 1 ≤ t) : μ.upperQuantile t = 0 := by
   have hset : {x : ℝ | t < cdf μ x} = ∅ :=
@@ -572,20 +591,51 @@ theorem quantile_le_upperQuantile (μ : Measure ℝ) (h0 : 0 < t) (h1 : t < 1) :
   csInf_le_csInf (bddBelow_setOf_le_cdf μ h0) (nonempty_setOf_lt_cdf μ h1)
     (ofPred_subset_ofPred.2 fun _ ↦ le_of_lt)
 
+/-- For a level strictly between `0` and `1`, a point lies between the lower and the upper
+quantile at that level exactly when the closed ray to its left carries mass at least the level and
+the closed ray to its right carries mass at least one minus the level. -/
+theorem mem_Icc_quantile_upperQuantile_iff [IsProbabilityMeasure μ] (h0 : 0 < t) (h1 : t < 1) :
+    x ∈ Icc (μ.quantile t) (μ.upperQuantile t) ↔
+      t ≤ μ.real (Iic x) ∧ 1 - t ≤ μ.real (Ici x) := by
+  rw [mem_Icc, quantile_le_iff μ h0 h1, le_upperQuantile_iff μ h0 h1, cdf_eq_real, ← compl_Iio,
+    probReal_compl_eq_one_sub measurableSet_Iio, sub_le_sub_iff_left]
+
 /-- The upper quantile at a level does not exceed the lower quantile at any strictly larger
 level, so the two quantile functions interleave. -/
 theorem upperQuantile_le_quantile (μ : Measure ℝ) {s : ℝ} (hs0 : 0 < s) (hst : s < t)
     (ht1 : t < 1) : μ.upperQuantile s ≤ μ.quantile t :=
   upperQuantile_le_of_lt_cdf μ hs0 (hst.trans_le (le_cdf_quantile μ ht1))
 
-/-- Where the lower quantile is right continuous, the upper quantile agrees with it: the upper
-quantile is squeezed between the quantile at the level and the quantiles at larger levels. -/
-theorem upperQuantile_eq_quantile_of_continuousWithinAt (μ : Measure ℝ) (h0 : 0 < t)
-    (h1 : t < 1) (h : ContinuousWithinAt μ.quantile (Ioi t) t) :
-    μ.upperQuantile t = μ.quantile t := by
-  refine le_antisymm (ge_of_tendsto h ?_) (quantile_le_upperQuantile μ h0 h1)
-  filter_upwards [Ioo_mem_nhdsGT h1] with s hs
-  exact upperQuantile_le_quantile μ h0 hs.1 hs.2
+/-- If the lower quantile tends to a limit `a` as the level decreases to `0`, then the upper
+quantile at `0` is `a`. -/
+theorem upperQuantile_zero_of_tendsto_quantile (μ : Measure ℝ) {a : ℝ}
+    (h : Tendsto μ.quantile (𝓝[>] 0) (𝓝 a)) : μ.upperQuantile 0 = a := by
+  have hle : ∀ y ∈ {x : ℝ | 0 < cdf μ x}, a ≤ y := fun y hy ↦ by
+    refine le_of_tendsto h ?_
+    filter_upwards [Ioo_mem_nhdsGT hy, Ioo_mem_nhdsGT zero_lt_one] with s hs hs'
+    exact (quantile_le_iff μ hs.1 hs'.2).2 hs.2.le
+  refine le_antisymm (le_of_forall_gt_imp_ge_of_dense fun c hc ↦ ?_)
+    (le_csInf (nonempty_setOf_lt_cdf μ zero_lt_one) hle)
+  obtain ⟨s, hs, hs'⟩ := ((h.eventually (eventually_lt_nhds hc)).and
+    (Ioo_mem_nhdsGT zero_lt_one)).exists
+  exact csInf_le ⟨a, hle⟩ (hs'.1.trans_le ((quantile_le_iff μ hs'.1 hs'.2).1 hs.le))
+
+/-- Where the lower quantile is right continuous, the upper quantile agrees with it. -/
+theorem upperQuantile_eq_quantile_of_continuousWithinAt (μ : Measure ℝ)
+    (h : ContinuousWithinAt μ.quantile (Ioi t) t) : μ.upperQuantile t = μ.quantile t := by
+  rcases lt_trichotomy t 0 with ht | rfl | ht
+  · rw [upperQuantile_of_neg μ ht, quantile_of_nonpos μ ht.le]
+  · exact upperQuantile_zero_of_tendsto_quantile μ h.tendsto
+  · rcases lt_or_ge t 1 with h1 | h1
+    · refine le_antisymm (ge_of_tendsto h ?_) (quantile_le_upperQuantile μ ht h1)
+      filter_upwards [Ioo_mem_nhdsGT h1] with s hs
+      exact upperQuantile_le_quantile μ ht hs.1 hs.2
+    · rw [upperQuantile_of_one_le μ h1]
+      have h0 : Tendsto μ.quantile (𝓝[>] t) (𝓝 0) := by
+        refine tendsto_const_nhds.congr' ?_
+        filter_upwards [self_mem_nhdsWithin] with s hs
+        exact (quantile_of_one_lt μ (h1.trans_lt hs)).symm
+      exact tendsto_nhds_unique h0 h
 
 /-- The upper quantile function is monotone on the levels where it is an honest generalized
 inverse. -/
@@ -602,8 +652,10 @@ theorem le_cdf_upperQuantile (μ : Measure ℝ) (h1 : t < 1) :
   · exact (le_cdf_quantile μ h1).trans (monotone_cdf μ (quantile_le_upperQuantile μ h0 h1))
 
 /-- The mass strictly to the left of the upper quantile does not exceed the level. -/
-theorem measureReal_Iio_upperQuantile_le (μ : Measure ℝ) [IsProbabilityMeasure μ] (h0 : 0 < t) :
-    μ.real (Iio (μ.upperQuantile t)) ≤ t := by
+theorem measureReal_Iio_upperQuantile_le (μ : Measure ℝ) [IsZeroOrProbabilityMeasure μ]
+    (h0 : 0 < t) : μ.real (Iio (μ.upperQuantile t)) ≤ t := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | h
+  · simpa using h0.le
   rcases lt_or_ge t 1 with h1 | h1
   · exact (le_upperQuantile_iff μ h0 h1).mp le_rfl
   · exact measureReal_le_one.trans h1
@@ -689,13 +741,13 @@ theorem tendsto_quantile_nhdsLT_one_of_ae_le_of_cdf_lt_one (μ : Measure ℝ)
 taken in `EReal`, so this also states convergence to minus infinity for support unbounded below. -/
 theorem tendsto_upperQuantile_nhdsGT_zero (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     Tendsto (fun u ↦ (μ.upperQuantile u : EReal)) (𝓝[>] 0)
-      (𝓝 (⨅ x : μ.support, (x.1 : EReal))) := by
+      (𝓝 (⨅ x : μ.support, (x.val : EReal))) := by
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
   · obtain ⟨c, hac, hc⟩ := EReal.exists_between_coe_real ha
     have hbound : ∀ᵐ x ∂μ, c < x := by
       filter_upwards [μ.support_mem_ae] with x hx
       exact EReal.coe_lt_coe_iff.mp
-        (hc.trans_le (iInf_le (fun y : μ.support ↦ (y.1 : EReal)) ⟨x, hx⟩))
+        (hc.trans_le (iInf_le (fun y : μ.support ↦ (y.val : EReal)) ⟨x, hx⟩))
     have hcdf : cdf μ c = 0 := cdf_eq_zero_of_ae_lt μ hbound
     filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with u hu
     have hq : c < μ.quantile u :=
@@ -705,7 +757,7 @@ theorem tendsto_upperQuantile_nhdsGT_zero (μ : Measure ℝ) [IsProbabilityMeasu
   · obtain ⟨y, hy⟩ := iInf_lt_iff.mp hb
     obtain ⟨c, hyc, hcb⟩ := EReal.exists_between_coe_real hy
     have hcdf : 0 < cdf μ c :=
-      cdf_pos_of_mem_support_of_lt μ y.2 (EReal.coe_lt_coe_iff.mp hyc)
+      cdf_pos_of_mem_support_of_lt μ y.property (EReal.coe_lt_coe_iff.mp hyc)
     filter_upwards [Ioo_mem_nhdsGT hcdf] with u hu
     exact EReal.coe_le_coe_iff.2 (upperQuantile_le_of_lt_cdf μ hu.1 hu.2) |>.trans_lt hcb
 
@@ -713,12 +765,12 @@ theorem tendsto_upperQuantile_nhdsGT_zero (μ : Measure ℝ) [IsProbabilityMeasu
 taken in `EReal`, so this also states convergence to plus infinity for support unbounded above. -/
 theorem tendsto_upperQuantile_nhdsLT_one (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     Tendsto (fun u ↦ (μ.upperQuantile u : EReal)) (𝓝[<] 1)
-      (𝓝 (⨆ x : μ.support, (x.1 : EReal))) := by
+      (𝓝 (⨆ x : μ.support, (x.val : EReal))) := by
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
   · obtain ⟨y, hy⟩ := lt_iSup_iff.mp ha
     obtain ⟨c, hac, hcy⟩ := EReal.exists_between_coe_real hy
     have hcdf : cdf μ c < 1 :=
-      cdf_lt_one_of_mem_support_of_lt μ y.2 (EReal.coe_lt_coe_iff.mp hcy)
+      cdf_lt_one_of_mem_support_of_lt μ y.property (EReal.coe_lt_coe_iff.mp hcy)
     filter_upwards [Ioo_mem_nhdsLT hcdf] with u hu
     have hq : c < μ.quantile u :=
       (lt_quantile_iff μ ((cdf_nonneg μ c).trans_lt hu.1) hu.2).2 hu.1
@@ -728,7 +780,7 @@ theorem tendsto_upperQuantile_nhdsLT_one (μ : Measure ℝ) [IsProbabilityMeasur
     have hbound : ∀ᵐ x ∂μ, x ≤ c := by
       filter_upwards [μ.support_mem_ae] with x hx
       exact EReal.coe_le_coe_iff.mp
-        ((le_iSup (fun y : μ.support ↦ (y.1 : EReal)) ⟨x, hx⟩).trans hc.le)
+        ((le_iSup (fun y : μ.support ↦ (y.val : EReal)) ⟨x, hx⟩).trans hc.le)
     have hcdf : cdf μ c = 1 := cdf_eq_one_of_ae_le μ hbound
     filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with u hu
     exact EReal.coe_le_coe_iff.2
@@ -738,71 +790,40 @@ theorem tendsto_upperQuantile_nhdsLT_one (μ : Measure ℝ) [IsProbabilityMeasur
 taken in `EReal`, so this also states convergence to minus infinity for support unbounded below. -/
 theorem tendsto_quantile_nhdsGT_zero (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     Tendsto (fun u ↦ (μ.quantile u : EReal)) (𝓝[>] 0)
-      (𝓝 (⨅ x : μ.support, (x.1 : EReal))) := by
-  let a := ⨅ x : μ.support, (x.1 : EReal)
-  -- Fold the displayed support infimum into the abbreviation used throughout the proof.
-  change Tendsto (fun u ↦ (μ.quantile u : EReal)) (𝓝[>] 0) (𝓝 a)
-  have hs : μ.support.Nonempty := μ.nonempty_support (IsProbabilityMeasure.ne_zero μ)
-  have ha_top : a ≠ ⊤ := by
-    obtain ⟨x, hx⟩ := hs
-    exact ne_of_lt ((iInf_le (fun y : μ.support ↦ (y.1 : EReal)) ⟨x, hx⟩).trans_lt
-      (EReal.coe_lt_top x))
-  by_cases ha_bot : a = ⊥
-  · rw [ha_bot]
-    apply tendsto_quantile_nhdsGT_zero_of_cdf_pos
-    intro x
-    have hax : a < (x : EReal) := ha_bot.symm ▸ EReal.bot_lt_coe x
-    obtain ⟨y, hy⟩ := iInf_lt_iff.mp hax
-    exact cdf_pos_of_mem_support_of_lt μ y.2 (EReal.coe_lt_coe_iff.mp hy)
-  · have ha_coe : (a.toReal : EReal) = a := EReal.coe_toReal ha_top ha_bot
-    rw [← ha_coe]
-    apply tendsto_quantile_nhdsGT_zero_of_ae_le_of_cdf_pos
-    · filter_upwards [μ.support_mem_ae] with x hx
-      have hle : a ≤ (x : EReal) :=
-        iInf_le (fun y : μ.support ↦ (y.1 : EReal)) ⟨x, hx⟩
-      rw [← ha_coe] at hle
-      exact EReal.coe_le_coe_iff.mp hle
-    · intro x hax
-      have hlt : a < (x : EReal) := by
-        rw [← ha_coe, EReal.coe_lt_coe_iff]
-        exact hax
-      obtain ⟨y, hy⟩ := iInf_lt_iff.mp hlt
-      exact cdf_pos_of_mem_support_of_lt μ y.2 (EReal.coe_lt_coe_iff.mp hy)
+      (𝓝 (⨅ x : μ.support, (x.val : EReal))) := by
+  have hU := Measure.tendsto_upperQuantile_nhdsGT_zero μ
+  have hhalf : Tendsto (fun u : ℝ ↦ u / 2) (𝓝[>] 0) (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+    · simpa using ((continuous_id.div_const (2 : ℝ)).tendsto 0).mono_left
+        (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
+    · filter_upwards [self_mem_nhdsWithin] with u hu using half_pos (mem_Ioi.mp hu)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (hU.comp hhalf) hU ?_ ?_ <;>
+    filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with u hu
+  · exact EReal.coe_le_coe_iff.2
+      (Measure.upperQuantile_le_quantile μ (half_pos hu.1) (half_lt_self hu.1) hu.2)
+  · exact EReal.coe_le_coe_iff.2 (Measure.quantile_le_upperQuantile μ hu.1 hu.2)
 
 /-- The lower quantile tends at one to the supremum of the topological support. The supremum is
 taken in `EReal`, so this also states convergence to plus infinity for support unbounded above. -/
 theorem tendsto_quantile_nhdsLT_one (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     Tendsto (fun u ↦ (μ.quantile u : EReal)) (𝓝[<] 1)
-      (𝓝 (⨆ x : μ.support, (x.1 : EReal))) := by
-  let b := ⨆ x : μ.support, (x.1 : EReal)
-  -- Fold the displayed support supremum into the abbreviation used throughout the proof.
-  change Tendsto (fun u ↦ (μ.quantile u : EReal)) (𝓝[<] 1) (𝓝 b)
-  have hs : μ.support.Nonempty := μ.nonempty_support (IsProbabilityMeasure.ne_zero μ)
-  have hb_bot : b ≠ ⊥ := by
-    obtain ⟨x, hx⟩ := hs
-    exact ne_of_gt ((EReal.bot_lt_coe x).trans_le
-      (le_iSup (fun y : μ.support ↦ (y.1 : EReal)) ⟨x, hx⟩))
-  by_cases hb_top : b = ⊤
-  · rw [hb_top]
-    apply tendsto_quantile_nhdsLT_one_of_cdf_lt_one
-    intro x
-    have hxb : (x : EReal) < b := hb_top.symm ▸ EReal.coe_lt_top x
-    obtain ⟨y, hy⟩ := lt_iSup_iff.mp hxb
-    exact cdf_lt_one_of_mem_support_of_lt μ y.2 (EReal.coe_lt_coe_iff.mp hy)
-  · have hb_coe : (b.toReal : EReal) = b := EReal.coe_toReal hb_top hb_bot
-    rw [← hb_coe]
-    apply tendsto_quantile_nhdsLT_one_of_ae_le_of_cdf_lt_one
-    · filter_upwards [μ.support_mem_ae] with x hx
-      have hle : (x : EReal) ≤ b :=
-        le_iSup (fun y : μ.support ↦ (y.1 : EReal)) ⟨x, hx⟩
-      rw [← hb_coe] at hle
-      exact EReal.coe_le_coe_iff.mp hle
-    · intro x hxb
-      have hlt : (x : EReal) < b := by
-        rw [← hb_coe, EReal.coe_lt_coe_iff]
-        exact hxb
-      obtain ⟨y, hy⟩ := lt_iSup_iff.mp hlt
-      exact cdf_lt_one_of_mem_support_of_lt μ y.2 (EReal.coe_lt_coe_iff.mp hy)
+      (𝓝 (⨆ x : μ.support, (x.val : EReal))) := by
+  have hU := Measure.tendsto_upperQuantile_nhdsLT_one μ
+  have htwo : Tendsto (fun u : ℝ ↦ 2 * u - 1) (𝓝[<] 1) (𝓝[<] 1) := by
+    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+    · have : Tendsto (fun u : ℝ ↦ 2 * u - 1) (𝓝 1) (𝓝 (2 * 1 - 1)) :=
+        ((continuous_const.mul continuous_id).sub continuous_const).tendsto 1
+      norm_num at this
+      exact this.mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with u hu
+      simp only [mem_Iio] at hu ⊢
+      linarith
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (hU.comp htwo) hU ?_ ?_ <;>
+    filter_upwards [Ioo_mem_nhdsLT (show (1 / 2 : ℝ) < 1 by norm_num)] with u hu
+  · exact EReal.coe_le_coe_iff.2
+      (Measure.upperQuantile_le_quantile μ (by linarith [hu.1]) (by linarith [hu.2]) hu.2)
+  · exact EReal.coe_le_coe_iff.2
+      (Measure.quantile_le_upperQuantile μ (by linarith [hu.1]) hu.2)
 
 /-- The cumulative distribution function at the upper quantile is exactly the level when the law
 has no atom at the upper quantile. -/
@@ -819,10 +840,15 @@ theorem cdf_upperQuantile (μ : Measure ℝ) [IsProbabilityMeasure μ] [NullSing
     (h0 : 0 < t) (h1 : t < 1) : cdf μ (μ.upperQuantile t) = t :=
   cdf_upperQuantile' μ h0 h1 (measure_singleton _)
 
-/-- The upper quantile function is right continuous at every level strictly between `0`
-and `1`. -/
-theorem continuousWithinAt_Ioi_upperQuantile (μ : Measure ℝ) (h0 : 0 < t) (h1 : t < 1) :
+/-- The upper quantile function is right continuous at every positive level: at levels `t ≥ 1` it is
+the constant junk value `0` to the right of `t`. -/
+theorem continuousWithinAt_Ioi_upperQuantile (μ : Measure ℝ) (h0 : 0 < t) :
     ContinuousWithinAt μ.upperQuantile (Ioi t) t := by
+  rcases lt_or_ge t 1 with h1 | h1
+  swap
+  · refine (continuousWithinAt_const (b := (0 : ℝ))).congr (fun s hs ↦ ?_) ?_
+    · exact upperQuantile_of_one_le μ (h1.trans hs.out.le)
+    · exact upperQuantile_of_one_le μ h1
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
   · filter_upwards [Ioo_mem_nhdsGT h1] with s hs
     exact ha.trans_le (monotoneOn_upperQuantile μ ⟨h0, h1⟩ ⟨h0.trans hs.1, hs.2⟩ hs.1.le)
@@ -846,28 +872,51 @@ theorem measurable_upperQuantile (μ : Measure ℝ) : Measurable μ.upperQuantil
 
 /-! ### Measurability in the law and the level -/
 
-/-- The lower quantile is jointly measurable in a probability measure and a level in `(0, 1)`. -/
+/-- The lower quantile is jointly measurable in a probability measure and an arbitrary level, the
+endpoint level `1` and the junk levels included. -/
 @[fun_prop]
-theorem measurable_quantile_probabilityMeasure :
-    Measurable fun q : ProbabilityMeasure ℝ × Ioo (0 : ℝ) 1 ↦
-      (q.1 : Measure ℝ).quantile q.2 := by
-  -- The Giry measurable structure is generated by evaluation on measurable sets, and
-  -- `quantile_le_iff` expresses each sublevel set using evaluation on a closed ray.
-  apply measurable_of_Iic
-  intro x
-  have hcdf : Measurable fun P : ProbabilityMeasure ℝ ↦ cdf (P : Measure ℝ) x := by
+theorem measurable_uncurry_quantile_probabilityMeasure :
+    Measurable (Function.uncurry fun (P : ProbabilityMeasure ℝ) (t : ℝ) ↦
+      (P : Measure ℝ).quantile t) := by
+  -- The Giry measurable structure is generated by evaluation on measurable sets. At a positive
+  -- level that the cdf reaches, which can be tested at the natural numbers,
+  -- `quantile_le_iff_of_nonempty` expresses each sublevel set using evaluation on a closed ray;
+  -- at the other levels the quantile is the junk value `0`.
+  have hcdf (x : ℝ) : Measurable fun P : ProbabilityMeasure ℝ ↦ cdf (P : Measure ℝ) x := by
     simp only [cdf_eq_real, Measure.real]
     exact ((Measure.measurable_coe measurableSet_Iic).comp
-      measurable_subtype_coe).ennreal_toReal
-  have hset :
-      (fun q : ProbabilityMeasure ℝ × Ioo (0 : ℝ) 1 ↦
-        (q.1 : Measure ℝ).quantile q.2) ⁻¹' Iic x =
-        {q | (q.2 : ℝ) ≤ cdf (q.1 : Measure ℝ) x} := by
+      measurable_subtypeVal).ennreal_toReal
+  let R : Set (ProbabilityMeasure ℝ × ℝ) :=
+    {q | 0 < q.2 ∧ ∃ n : ℕ, q.2 ≤ cdf (q.1 : Measure ℝ) n}
+  have hR : MeasurableSet R := by
+    simp only [R, ofPred_and, ofPred_exists]
+    exact (measurableSet_lt measurable_const measurable_snd).inter
+      (MeasurableSet.iUnion fun n : ℕ ↦
+        measurableSet_le measurable_snd ((hcdf n).comp measurable_fst))
+  have hreach (q : ProbabilityMeasure ℝ × ℝ) :
+      {x : ℝ | q.2 ≤ cdf (q.1 : Measure ℝ) x}.Nonempty ↔ ∃ n : ℕ, q.2 ≤ cdf (q.1 : Measure ℝ) n :=
+    ⟨fun ⟨x, hx⟩ ↦ ⟨⌈x⌉₊, hx.trans (monotone_cdf _ (Nat.le_ceil x))⟩,
+      fun ⟨n, hn⟩ ↦ ⟨n, hn⟩⟩
+  refine measurable_of_Iic fun x ↦ ?_
+  have hset : Function.uncurry (fun (P : ProbabilityMeasure ℝ) (t : ℝ) ↦
+      (P : Measure ℝ).quantile t) ⁻¹' Iic x =
+      R ∩ {q | q.2 ≤ cdf (q.1 : Measure ℝ) x} ∪ Rᶜ ∩ {_q | 0 ≤ x} := by
     ext q
-    exact quantile_le_iff (q.1 : Measure ℝ) q.2.2.1 q.2.2.2
+    simp only [mem_preimage, Function.uncurry, mem_Iic, mem_union, mem_inter_iff,
+      mem_compl_iff, mem_ofPred_eq]
+    by_cases hq : q ∈ R
+    · simp only [hq, true_and, not_true_eq_false, false_and, or_false]
+      exact quantile_le_iff_of_nonempty _ hq.1 ((hreach q).2 hq.2)
+    · have h0 : (q.1 : Measure ℝ).quantile q.2 = 0 := by
+        rcases le_or_gt q.2 0 with hq0 | hq0
+        · exact quantile_of_nonpos _ hq0
+        · have hempty : {y : ℝ | q.2 ≤ cdf (q.1 : Measure ℝ) y} = ∅ :=
+            not_nonempty_iff_eq_empty.1 fun hne ↦ hq ⟨hq0, (hreach q).1 hne⟩
+          rw [quantile_def, hempty, Real.sInf_empty]
+      simp only [hq, h0, false_and, not_false_eq_true, true_and, false_or]
   rw [hset]
-  exact measurableSet_le (measurable_subtype_coe.comp measurable_snd)
-    (hcdf.comp measurable_fst)
+  exact (hR.inter (measurableSet_le measurable_snd ((hcdf x).comp measurable_fst))).union
+    (hR.compl.inter (MeasurableSet.const _))
 
 /-- The upper quantile is jointly measurable in a probability measure and a level in `(0, 1)`. -/
 @[fun_prop]
@@ -882,26 +931,26 @@ theorem measurable_upperQuantile_probabilityMeasure :
       (P : Measure ℝ).real (Iio x) := by
     simp only [Measure.real]
     exact ((Measure.measurable_coe measurableSet_Iio).comp
-      measurable_subtype_coe).ennreal_toReal
+      measurable_subtypeVal).ennreal_toReal
   have hset :
       (fun q : ProbabilityMeasure ℝ × Ioo (0 : ℝ) 1 ↦
         (q.1 : Measure ℝ).upperQuantile q.2) ⁻¹' Iio x =
         {q | (q.2 : ℝ) < (q.1 : Measure ℝ).real (Iio x)} := by
     ext q
-    exact upperQuantile_lt_iff (q.1 : Measure ℝ) q.2.2.1 q.2.2.2
+    exact upperQuantile_lt_iff (q.1 : Measure ℝ) q.2.property.1 q.2.property.2
   rw [hset]
-  exact measurableSet_lt (measurable_subtype_coe.comp measurable_snd)
+  exact measurableSet_lt (measurable_subtypeVal.comp measurable_snd)
     (hleft.comp measurable_fst)
 
 /-- Quantiles of a measurable family of probability measures are jointly measurable in the
-family parameter and an interior level. -/
+family parameter and the level. -/
 @[fun_prop]
 theorem measurable_quantile_cdf_family {α : Type*} [MeasurableSpace α]
     (μ : α → Measure ℝ) (hμ : Measurable μ) (hprob : ∀ a, IsProbabilityMeasure (μ a)) :
-    Measurable fun q : α × Ioo (0 : ℝ) 1 ↦ (μ q.1).quantile q.2 := by
+    Measurable fun q : α × ℝ ↦ (μ q.1).quantile q.2 := by
   let P : α → ProbabilityMeasure ℝ := fun a ↦ ⟨μ a, hprob a⟩
   have hP : Measurable P := hμ.subtype_mk
-  exact measurable_quantile_probabilityMeasure.comp
+  exact measurable_uncurry_quantile_probabilityMeasure.comp
     ((hP.comp measurable_fst).prodMk measurable_snd)
 
 /-- Upper quantiles of a measurable family of probability measures are jointly measurable in the
@@ -943,17 +992,22 @@ theorem measurePreserving_quantile (μ : Measure ℝ) [IsProbabilityMeasure μ] 
     MeasurePreserving μ.quantile (volume.restrict (Ioo (0 : ℝ) 1)) μ :=
   ⟨measurable_quantile μ, map_quantile_volume_Ioo μ⟩
 
-/-- The quantile function of a real probability law is integrable on the levels `Ioo 0 1` exactly
-when the law has a finite first moment. -/
-theorem integrableOn_quantile_iff (μ : Measure ℝ) [IsProbabilityMeasure μ] :
-    IntegrableOn μ.quantile (Ioo 0 1) ↔ Integrable id μ :=
-  (measurePreserving_quantile μ).integrable_comp aestronglyMeasurable_id
+/-- The quantile function of a real probability law (or the zero measure) is integrable on the
+levels `Ioo 0 1` exactly when the law has a finite first moment. -/
+theorem integrableOn_quantile_iff (μ : Measure ℝ) [IsZeroOrProbabilityMeasure μ] :
+    IntegrableOn μ.quantile (Ioo 0 1) ↔ Integrable id μ := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | h
+  · have h0 : (0 : Measure ℝ).quantile = fun _ ↦ 0 := funext Measure.quantile_zero
+    simp [IntegrableOn, h0]
+  exact (measurePreserving_quantile μ).integrable_comp aestronglyMeasurable_id
 
-/-- **The mean as the average quantile.** By inverse transform sampling, the average over the levels
-`Ioo 0 1` of the quantile function of a real probability law is its mean. Both sides vanish when
-the law has no finite first moment. -/
-theorem setIntegral_quantile_eq_integral (μ : Measure ℝ) [IsProbabilityMeasure μ] :
+/-- **The mean as the average quantile.** The average over the levels
+`Ioo 0 1` of the quantile function of a real probability law (or the zero measure) is its mean.
+Both sides vanish when the law has no finite first moment. -/
+theorem setIntegral_quantile_eq_integral (μ : Measure ℝ) [IsZeroOrProbabilityMeasure μ] :
     ∫ t in Ioo 0 1, μ.quantile t = ∫ x, x ∂μ := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | h
+  · simp
   rw [← integral_map (f := fun x ↦ x) (measurable_quantile μ).aemeasurable
     aestronglyMeasurable_id, map_quantile_volume_Ioo]
 
@@ -1018,24 +1072,23 @@ theorem cdf_map_eq_volume_restrict (ν : Measure ℝ) [IsProbabilityMeasure ν]
       rintro ⟨_, hx1⟩; exact le_trans hx1 hy1
     rw [hset, hrset, measure_univ, Real.volume_Icc, sub_zero, ENNReal.ofReal_one]
 
-/-- On the closed unit interval, the CDF and quantile are inverse almost everywhere. -/
+/-- For an atomless probability law, the cumulative distribution function is a left inverse of the
+quantile function at almost every level of the closed unit interval. -/
 theorem cdf_quantile_ae (ν : Measure ℝ) [IsProbabilityMeasure ν] [NullSingletonClass ν] :
     (fun u => cdf ν (ν.quantile u)) =ᵐ[volume.restrict (Set.Icc 0 1)] id := by
-  refine (ae_restrict_iff' measurableSet_Icc).mpr ?_
-  filter_upwards [Set.Countable.ae_notMem
-      ((Set.countable_singleton (1 : ℝ)).insert 0) volume] with u hu huIcc
-  have hu0 : u ≠ 0 := fun h => hu (by simp [h])
-  have hu1 : u ≠ 1 := fun h => hu (by simp [h])
-  have h0 : 0 < u := lt_of_le_of_ne huIcc.1 (Ne.symm hu0)
-  have h1 : u < 1 := lt_of_le_of_ne huIcc.2 hu1
-  exact cdf_quantile_of_noAtoms ν h0 h1
+  rw [← restrict_Ioo_eq_restrict_Icc]
+  filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
+  exact Measure.cdf_quantile_of_noAtoms ν hu.1 hu.2
 
-/-- The quantile of the CDF is the identity almost everywhere, for every real probability measure.
-The cumulative distribution function of a law with atoms has plateaus, but the part of a plateau
-strictly to the right of a point whose cumulative mass is below `1` is null, so almost every
-point is the least point reaching its own level. -/
-theorem quantile_cdf_ae (ν : Measure ℝ) [IsProbabilityMeasure ν] :
+/-- The quantile of the CDF is the identity almost everywhere, for every real probability
+measure (or the zero measure). The cumulative distribution function of a law with atoms has
+plateaus, but the part of a plateau strictly to the right of a point whose cumulative mass is
+below `1` is null, so almost every point is the least point reaching its own level. -/
+theorem quantile_cdf_ae (ν : Measure ℝ) [IsZeroOrProbabilityMeasure ν] :
     (fun x => ν.quantile (cdf ν x)) =ᵐ[ν] id := by
+  rcases eq_zero_or_isProbabilityMeasure ν with rfl | h
+  · simp only [ae_zero]
+    exact Filter.eventually_bot
   have hplateau : ∀ᵐ (x : ℝ) ∂ν, ∀ q : ℚ, ¬ (q < x ∧ cdf ν q = cdf ν x) :=
     (eventually_countable_forall (l := ae ν) (ι := ℚ) (α := ℝ)
       (p := fun x q ↦ ¬ (q < x ∧ cdf ν q = cdf ν x))).2 fun q ↦ ae_not_of_lt_of_cdf_eq ν q

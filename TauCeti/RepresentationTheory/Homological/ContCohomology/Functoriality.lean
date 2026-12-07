@@ -63,6 +63,8 @@ transformations `resNatTrans` and `inflNatTrans`, matching the shape of Mathlib'
   `TauCeti.ContinuousCohomology.infl_comp_infl`: the composition laws of the named maps;
   `TauCeti.ContinuousCohomology.resLE_refl`: restriction along the identity inclusion is the
   identity.
+* `TauCeti.ContinuousCohomology.res_injective_of_index_eq_one`: restriction to a subgroup of index
+  one is injective.
 * `TauCeti.ContinuousCohomology.coeffMap_comp_res`,
   `TauCeti.ContinuousCohomology.coeffMap_comp_resLE` and
   `TauCeti.ContinuousCohomology.coeffMap_comp_infl`: naturality of restriction and of inflation in
@@ -75,6 +77,9 @@ transformations `resNatTrans` and `inflNatTrans`, matching the shape of Mathlib'
 * `TauCeti.ContinuousCohomology.iCycles_cocyclesMap_one_apply` and
   `TauCeti.ContinuousCohomology.iCycles_cocyclesMap_two_apply`: evaluation of mapped homogeneous
   cocycles in degrees one and two.
+* `TauCeti.ContinuousCohomology.cochainsMap_f_zero_apply` and
+  `TauCeti.ContinuousCohomology.cochainsMap_f_one_apply`: evaluation of mapped homogeneous
+  cochains in degrees zero and one.
 -/
 
 public section
@@ -250,7 +255,7 @@ theorem cochainsMap_id_apply_of_comp_eq {X Y Z : TopRep.{v} k G} (a : X ⟶ Y)
     (cochainsMap (ContinuousMonoidHom.id G) b).f n
         ((cochainsMap (ContinuousMonoidHom.id G) a).f n x) =
       (cochainsMap (ContinuousMonoidHom.id G) e).f n x :=
-  Subtype.ext (resolutionMap_id_apply_of_comp_eq a b h (n + 1) x.1)
+  Subtype.ext (resolutionMap_id_apply_of_comp_eq a b h (n + 1) x.val)
 
 end Composition
 
@@ -408,6 +413,26 @@ theorem res_comp_res (T : Subgroup S) (X : TopRep R G) (n : ℕ) :
     (map_congr rfl (heq_of_eq ?_) n)
   ext v
   rfl
+
+/-- **Restriction to a subgroup of index one is injective**, in every degree and for all
+coefficients. -/
+theorem res_injective_of_index_eq_one {S : Subgroup G} (hS : S.index = 1) (X : TopRep R G)
+    (n : ℕ) : Function.Injective (res S X n) := by
+  let ι : G →ₜ* S :=
+    ⟨(MonoidHom.id G).codRestrict S fun g ↦ by simp [Subgroup.index_eq_one.1 hS],
+      continuous_id.subtype_mk _⟩
+  refine Function.LeftInverse.injective
+    (g := _root_.ContinuousCohomology.map ι (𝟙 X) n) fun a ↦ ?_
+  -- The composite `G → S → G` is the identity of `G`, over the identity of the coefficients.
+  have h : _root_.ContinuousCohomology.map (X := X)
+      ((ContinuousMonoidHom.subgroupSubtype S).comp ι)
+      ((TopRep.resFunctor (ι : G →* S)).map (𝟙 (TopRep.res (S.subtype : S →* G) X)) ≫ 𝟙 X) n =
+      _root_.ContinuousCohomology.map (ContinuousMonoidHom.id G) (𝟙 X) n :=
+    map_congr_of_hom_apply (ContinuousMonoidHom.ext fun _ ↦ rfl) _ _ (fun _ ↦ rfl) n
+  have ha := ConcreteCategory.congr_hom ((_root_.ContinuousCohomology.map_comp (X := X)
+    (ContinuousMonoidHom.subgroupSubtype S) ι (𝟙 _) (𝟙 X) n).symm.trans
+      (h.trans (_root_.ContinuousCohomology.map_id X n))) a
+  rwa [ConcreteCategory.comp_apply, ConcreteCategory.id_apply] at ha
 
 end Res
 
@@ -605,8 +630,23 @@ theorem resolutionMap_succ_apply (i : ℕ) (F : (TopRep.resolutionX X (i + 1)).V
 of a compatible pair is the image of its underlying element under the resolution map. -/
 theorem coe_cochainsMap_f_apply (i : ℕ) (v : (TopRep.homogeneousCochains X).X i) :
     Subtype.val ((_root_.ContinuousCohomology.cochainsMap φ f).f i v) =
-      (_root_.ContinuousCohomology.resolutionMap φ f (i + 1)) v.1 :=
+      (_root_.ContinuousCohomology.resolutionMap φ f (i + 1)) v.val :=
   rfl
+
+/-- The cochain map of a compatible pair in degree `0`: the image of a homogeneous `0`-cochain
+takes at `h` the image under `f` of its value at `φ h`. -/
+theorem cochainsMap_f_zero_apply (v : (TopRep.homogeneousCochains X).X 0) (h : H) :
+    ((_root_.ContinuousCohomology.cochainsMap φ f).f 0 v).val h = f.hom (v.val (φ h)) := by
+  rw [coe_cochainsMap_f_apply, resolutionMap_succ_apply,
+    _root_.ContinuousCohomology.resolutionMap_zero]
+
+/-- The cochain map of a compatible pair in degree `1`: the image of a homogeneous `1`-cochain
+takes at `(h₀, h₁)` the image under `f` of its value at `(φ h₀, φ h₁)`. -/
+theorem cochainsMap_f_one_apply (v : (TopRep.homogeneousCochains X).X 1) (h₀ h₁ : H) :
+    ((_root_.ContinuousCohomology.cochainsMap φ f).f 1 v).val h₀ h₁ =
+      f.hom (v.val (φ h₀) (φ h₁)) := by
+  rw [coe_cochainsMap_f_apply, resolutionMap_succ_apply, resolutionMap_succ_apply,
+    _root_.ContinuousCohomology.resolutionMap_zero]
 
 /-- The map on continuous cohomology induced by a compatible pair, on the class of a cocycle: it
 is the class of the image of the cocycle. -/

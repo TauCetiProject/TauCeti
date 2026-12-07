@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.Algebra.Group.PowerClassGroup.Basic
 public import TauCeti.NumberTheory.LocalField.NatCastValuation
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Pow.Basic
 import TauCeti.GroupTheory.Index.NSmul
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.PowMonoidHom
 import TauCeti.NumberTheory.LocalField.MultiplicativeGroup
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Graded
 import TauCeti.RingTheory.RootsOfUnity.Basic
@@ -48,6 +50,10 @@ invertible in `𝒪[K]`, since it then contains the power subgroup attached to t
 The openness results are stated in `PowerSubgroup.Open`, including the general case
 `(n : K) ≠ 0` obtained from powers of deep units.
 
+When `n ∣ q - 1`, which forces `n` to be invertible in `𝒪[K]`, Euler's criterion in the cyclic
+group `𝓀[K]ˣ` of order `q - 1` makes the residue criterion explicit: a unit `c` of `𝒪[K]` is an
+`n`-th power in `K` exactly when `c ^ ((q - 1) / n)` is a principal unit.
+
 ## Main results
 
 * `TauCeti.card_powerClasses`: `#(Kˣ ⧸ (Kˣ)ⁿ) = n · #μ_n(K) · q ^ v_K(n)` for `(n : K) ≠ 0`.
@@ -61,6 +67,9 @@ The openness results are stated in `PowerSubgroup.Open`, including the general c
 * `TauCeti.unitsMap_subtype_mem_range_powMonoidHom_iff` and
   `TauCeti.isSquare_unitsMap_subtype_iff`: a unit of `𝒪[K]` is an `n`-th power, respectively a
   square, in `K` exactly when its residue is one in `𝓀[K]`.
+* `TauCeti.pow_natCard_sub_one_div_mem_unitFiltration_one_iff`: Euler's criterion, for
+  `n ∣ q - 1` a unit `c` of `𝒪[K]` is an `n`-th power in `K` exactly when `c ^ ((q - 1) / n)` is
+  a principal unit.
 * `TauCeti.card_powerClasses_eq_of_index_unitFiltration_one`: the power-class count reduces to
   the index/kernel ratio of the power map on the principal units.
 * `TauCeti.card_powerClasses_of_isUnit`: `#(Kˣ ⧸ (Kˣ)ⁿ) = n · #μ_n(K)`.
@@ -144,7 +153,7 @@ theorem unitsMap_subtype_mem_range_powMonoidHom_iff {n : ℕ} (hn : IsUnit (n : 
       exact (congrArg (integerUnitsEquivProd (K := K)).symm hp).trans
         ((integerUnitsEquivProd (K := K)).symm_apply_apply u)
     obtain ⟨z, hz⟩ := unitFiltration_one_le_range_powMonoidHom_of_isUnit hn
-      (integerUnitsEquivProd u).2.2
+      (integerUnitsEquivProd u).2.property
     rw [powMonoidHom_apply] at hz
     have hpow : TauCeti.teichmuller 𝒪[K] α ^ n =
         TauCeti.teichmuller 𝒪[K] (α ^ n) :=
@@ -160,6 +169,28 @@ theorem unitsMap_subtype_mem_range_powMonoidHom_iff {n : ℕ} (hn : IsUnit (n : 
     rw [powMonoidHom_apply, mul_pow, hz, ← map_pow,
       ← unitsMap_subtype_unitFiltrationToIntegerUnits, ← map_mul,
       hpow, hu']
+
+/-- **Euler's criterion for units of a local field.** If `n ∣ q - 1`, where `q` is the cardinality
+of the residue field, then a unit `c` of `𝒪[K]` is an `n`-th power in `K` exactly when
+`c ^ ((q - 1) / n)` is a principal unit. -/
+theorem pow_natCard_sub_one_div_mem_unitFiltration_one_iff {n : ℕ}
+    (hn : n ∣ Nat.card 𝓀[K] - 1) {c : Kˣ} (hc : c ∈ unitFiltration K 0) :
+    c ^ ((Nat.card 𝓀[K] - 1) / n) ∈ unitFiltration K 1 ↔
+      c ∈ (powMonoidHom n : Kˣ →* Kˣ).range := by
+  have hunit : IsUnit (n : 𝒪[K]) := by
+    have hq := isUnit_natCast_natCard_pow_sub_one K one_ne_zero
+    rw [pow_one] at hq
+    exact isUnit_of_dvd_unit (Nat.cast_dvd_cast hn) hq
+  -- Read `c` as a unit `u` of `𝒪[K]`; both conditions say that the residue `r` of `u` satisfies
+  -- `r ^ ((q - 1) / n) = 1`, the second by Hensel's lemma and Euler's criterion in the cyclic
+  -- group `𝓀[K]ˣ` of order `q - 1`.
+  have hu : Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K)
+      (unitFiltrationToIntegerUnits 0 ⟨c, hc⟩) = c :=
+    unitsMap_subtype_unitFiltrationToIntegerUnits 0 ⟨c, hc⟩
+  rw [← hu, ← map_pow, mem_unitFiltration_one_iff_residue_eq_one,
+    unitsMap_subtype_mem_range_powMonoidHom_iff hunit, IsCyclic.mem_range_powMonoidHom_iff,
+    Nat.card_units, Nat.gcd_eq_right hn, ← Units.val_eq_one]
+  simp
 
 /-- Away from residue characteristic two, a unit of `𝒪[K]` is a square in `K` exactly when its
 residue is a square in `𝓀[K]`. -/
@@ -253,7 +284,7 @@ theorem card_powerClasses {n : ℕ} (hn : (n : K) ≠ 0) :
       (disjoint_rootsOfUnity_unitFiltration hn hdepth)
       ((mem_rootsOfUnity n _).mpr
         (by simpa using congrArg (fun y : U ↦ ((y : G) : Kˣ)) (MonoidHom.mem_ker.mp hx)))
-      x.2
+      x.property
     exact Subgroup.mem_bot.mpr (Subtype.ext (Subtype.ext h1))
   have hidxU : (powMonoidHom n : U →* U).range.index = Nat.card 𝓀[K] ^ v := by
     let f : U ≃* unitFiltration K (v + 1) :=
@@ -306,6 +337,34 @@ instance finite_powerClassQuotient_units {n : ℕ} [NeZero (n : K)] :
     powerSubgroup_eq_range_powMonoidHom Kˣ n ▸ finiteIndex_range_powMonoidHom (NeZero.ne (n : K))
   Subgroup.finite_quotient_of_finiteIndex
 
+/-- When `K` contains the `n`-th roots of unity (`n ≠ 0`), `(Kˣ)ⁿ` has finite index in `Kˣ`. -/
+instance finiteIndex_range_powMonoidHom_of_hasEnoughRootsOfUnity {n : ℕ} [NeZero n]
+    [HasEnoughRootsOfUnity K n] :
+    (powMonoidHom n : Kˣ →* Kˣ).range.FiniteIndex :=
+  finiteIndex_range_powMonoidHom
+    (HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n).choose_spec.neZero'.out
+
+/-- When `K` contains the `n`-th roots of unity (`n ≠ 0`), every subgroup `B ≤ Kˣ` has finite
+relative index over `B ∩ (Kˣ)ⁿ`. -/
+instance isFiniteRelIndex_range_powMonoidHom_of_hasEnoughRootsOfUnity {n : ℕ} [NeZero n]
+    [HasEnoughRootsOfUnity K n] (B : Subgroup Kˣ) :
+    (powMonoidHom n : Kˣ →* Kˣ).range.IsFiniteRelIndex B :=
+  Subgroup.isFiniteRelIndex_of_finiteIndex
+
+/-- When `K` contains the `n`-th roots of unity (`n ≠ 0`), `powerSubgroup Kˣ n` has finite index in
+`Kˣ`. -/
+instance finiteIndex_powerSubgroup_units_of_hasEnoughRootsOfUnity {n : ℕ} [NeZero n]
+    [HasEnoughRootsOfUnity K n] :
+    (powerSubgroup Kˣ n).FiniteIndex :=
+  powerSubgroup_eq_range_powMonoidHom Kˣ n ▸ inferInstance
+
+/-- When `K` contains the `n`-th roots of unity (`n ≠ 0`), every subgroup `B ≤ Kˣ` has finite
+relative index over `B ∩ powerSubgroup Kˣ n`. -/
+instance isFiniteRelIndex_powerSubgroup_units_of_hasEnoughRootsOfUnity {n : ℕ} [NeZero n]
+    [HasEnoughRootsOfUnity K n] (B : Subgroup Kˣ) :
+    (powerSubgroup Kˣ n).IsFiniteRelIndex B :=
+  Subgroup.isFiniteRelIndex_of_finiteIndex
+
 /-- **The number of `n`-th power classes away from the residue characteristic.** For `n`
 invertible in `𝒪[K]`, the quotient `Kˣ ⧸ (Kˣ)ⁿ` has `n · #μ_n(K)` elements, where `μ_n(K)` is the
 group of `n`-th roots of unity in `K`. This holds in either characteristic. -/
@@ -325,7 +384,7 @@ then `Kˣ ⧸ (Kˣ)²` has `4` elements: `μ_2(K) = {±1}` has order `2`. -/
 theorem card_squareClasses_of_isUnit (h2 : IsUnit (2 : 𝒪[K])) :
     Nat.card (Kˣ ⧸ (powMonoidHom 2 : Kˣ →* Kˣ).range) = 4 := by
   rw [card_powerClasses_of_isUnit (by exact_mod_cast h2),
-    card_rootsOfUnity_two (two_ne_zero_of_isUnit_two h2)]
+    card_rootsOfUnity_two_eq_two_iff.2 (two_ne_zero_of_isUnit_two h2)]
 
 /-- **The number of square classes of a nonarchimedean local field.** If `2` is nonzero in `K`,
 then `Kˣ ⧸ (Kˣ)²` has `4 · #𝓀[K] ^ v_K(2)` elements. -/
@@ -333,6 +392,6 @@ then `Kˣ ⧸ (Kˣ)²` has `4 · #𝓀[K] ^ v_K(2)` elements. -/
 theorem card_squareClasses (h2 : (2 : K) ≠ 0) :
     Nat.card (Kˣ ⧸ (powMonoidHom 2 : Kˣ →* Kˣ).range) =
       4 * Nat.card 𝓀[K] ^ natCastValuation K 2 h2 := by
-  rw [card_powerClasses h2, card_rootsOfUnity_two h2]
+  rw [card_powerClasses h2, card_rootsOfUnity_two_eq_two_iff.2 h2]
 
 end TauCeti

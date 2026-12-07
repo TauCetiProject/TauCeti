@@ -10,6 +10,7 @@ import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Algebra.Module.Submodule.Union
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Submodule.Finrank
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 /-!
 # Elementary identities for Lie algebra weights
@@ -21,12 +22,16 @@ weight-space theory. The transport and finrank identities hold over any commutat
 
 * `LieModule.weightSpace_zero`: the zero-weight space is the submodule of invariant vectors.
 * `LieModule.map_weightSpace_le`: a Lie-module homomorphism preserves each weight space.
+* `LieModule.map_iSup_weightSpace_le`: a Lie-module homomorphism sends the sum of the weight
+  spaces into the sum of the weight spaces.
 * `LieModule.comap_weightSpace_eq_of_injective`: the preimage under an injective Lie-module
   homomorphism is the corresponding source weight space.
 * `LieModule.map_weightSpace_eq_of_injective`: an injective Lie-module homomorphism identifies a
   weight space with the intersection of the target weight space and its range.
 * `LieModule.map_weightSpace_eq`: a Lie-module equivalence maps each weight space onto the
   corresponding weight space.
+* `LieModule.chainBotCoeff_eq_zero_of_genWeightSpace_sub_eq_bot`: a weight string has no lower
+  part as soon as one step down from its base is not a weight.
 * `LieModule.isTriangularizable_of_iSup_genWeightSpace_eq_top`: a module spanned by its
   generalized weight spaces is triangularizable, over any commutative ring and without finiteness.
 * `LieModuleHom.isTriangularizable_of_surjective`: triangularizability passes to the image of a
@@ -46,6 +51,9 @@ weight-space theory. The transport and finrank identities hold over any commutat
   generalized weight space with its intersection with the ambient generalized weight space.
 * `LieSubmodule.finrank_inf_genWeightSpace`: that intersection has the dimension of the
   submodule's generalized weight space.
+* `LieSubmodule.mem_of_sum_mem_weightSpace` and `LieSubmodule.inf_iSup_weightSpace`: over a field,
+  a Lie submodule contains the components of each sum of weight vectors that it contains, so it
+  meets the sum of the weight spaces in the sum of its own weight spaces.
 * `TauCeti.toSubmodule_rootSpace_eq_of_isZero`: the root space of a zero weight is the Cartan
   subalgebra.
 * `LinearMap.map_lie_eq_of_forall_mem_rootSpace`, `LinearMap.involutive_of_forall_mem_rootSpace`:
@@ -122,6 +130,13 @@ theorem map_weightSpace_le (f : LieModuleHom R L M M₂) (χ : L → R) :
   rw [mem_weightSpace] at hx ⊢
   intro l
   rw [← f.map_lie, hx l, map_smul]
+
+/-- A morphism of Lie modules sends the sum of the weight spaces into the sum of the weight
+spaces. -/
+theorem map_iSup_weightSpace_le (f : LieModuleHom R L M M₂) :
+    (⨆ χ : L → R, weightSpace M χ).map f ≤ ⨆ χ : L → R, weightSpace M₂ χ := by
+  rw [LieSubmodule.map_iSup]
+  exact iSup_mono fun χ ↦ map_weightSpace_le f χ
 
 /-- The preimage of a weight space under an injective Lie-module homomorphism is the corresponding
 weight space in the source. -/
@@ -240,6 +255,20 @@ theorem genWeightSpace_le_posFittingComp_of_ne_zero {χ : L → K} (hχ : χ ≠
 
 end Fitting
 
+section Chain
+
+/-- If `β - α` is not a weight then the `α`-string through the weight `β` has no lower part. -/
+theorem chainBotCoeff_eq_zero_of_genWeightSpace_sub_eq_bot {R L M : Type*} [CommRing R]
+    [LieRing L] [LieAlgebra R L] [LieRing.IsNilpotent L] [AddCommGroup M] [Module R M]
+    [LieRingModule L M] [LieModule R L M] [HasUniqueDiv R] [IsDomain R] [Module.IsTorsionFree R M]
+    [IsNoetherian R M] {α : L → R} {β : Weight R L M} (hsub : genWeightSpace M (⇑β - α) = ⊥) :
+    chainBotCoeff α β = 0 := by
+  by_contra hne
+  refine genWeightSpace_neg_zsmul_add_ne_bot α β (n := 1) (by omega) ?_
+  rwa [Nat.cast_one, neg_one_zsmul, neg_add_eq_sub]
+
+end Chain
+
 end LieModule
 
 namespace LieModuleEquiv
@@ -313,6 +342,34 @@ theorem finrank_inf_genWeightSpace {K : Type*} [CommRing K] [LieAlgebra K L]
   rw [← N.toSubmodule_map_genWeightSpace_incl χ, LieSubmodule.finrank_toSubmodule]
   exact (LieSubmodule.equivMapOfInjective (genWeightSpace ↥N χ)
     (f := N.incl.restrictLie H) (injective_incl N)).toLinearEquiv.finrank_eq.symm
+
+end LieSubmodule
+
+namespace LieSubmodule
+
+open LieModule
+
+variable {K L M : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
+
+/-- **The components of a sum of weight vectors lie in every Lie submodule containing the sum.**
+If `∑ χ ∈ s, v χ` lies in `N`, where each `v χ` is a weight vector of weight `χ`, then so does
+each `v χ`. No finiteness is assumed. This is the case of
+`Submodule.mem_of_sum_mem_iInf_eigenspace` for the action of `L`. -/
+theorem mem_of_sum_mem_weightSpace (N : LieSubmodule K L M) {s : Finset (L → K)}
+    {v : (L → K) → M} (hv : ∀ χ ∈ s, v χ ∈ weightSpace M χ) (hN : ∑ χ ∈ s, v χ ∈ N)
+    {χ : L → K} (hχ : χ ∈ s) : v χ ∈ N :=
+  N.toSubmodule.mem_of_sum_mem_iInf_eigenspace (f := toEnd K L M) (fun _ _ hm ↦ N.lie_mem hm)
+    (g := id) (Set.injOn_id _) hv hN hχ
+
+/-- **A Lie submodule meets a sum of weight spaces in the sum of its own weight spaces.** This is
+the weight-space analogue of `Submodule.inf_iSup_genEigenspace`, and the case of
+`Submodule.inf_iSup_iInf_eigenspace` for the action of `L`; no finiteness is assumed. -/
+theorem inf_iSup_weightSpace (N : LieSubmodule K L M) :
+    N ⊓ ⨆ χ : L → K, weightSpace M χ = ⨆ χ : L → K, N ⊓ weightSpace M χ := by
+  rw [← LieSubmodule.toSubmodule_inj]
+  simp only [LieSubmodule.inf_toSubmodule, LieSubmodule.iSup_toSubmodule]
+  exact N.toSubmodule.inf_iSup_iInf_eigenspace (f := toEnd K L M) (fun _ _ hm ↦ N.lie_mem hm) id
 
 end LieSubmodule
 
@@ -433,7 +490,7 @@ variable [CharZero K] [FiniteDimensional K L] [LieAlgebra.IsKilling K L]
 /-- The root vectors bracketed with a point at which no root vanishes, together with a basis of the
 Cartan subalgebra, span `L`. -/
 theorem span_rootVectors_eq_top {κ : Type*} [Finite κ]
-    (e : H.root → L) (he : ∀ α, e α ∈ rootSpace H α.1) (he0 : ∀ α, e α ≠ 0) (h₀ : H)
+    (e : H.root → L) (he : ∀ α, e α ∈ rootSpace H α.val) (he0 : ∀ α, e α ≠ 0) (h₀ : H)
     (hh₀ : ∀ α ∈ H.root, (α : H → K) h₀ ≠ 0) (bH : Module.Basis κ K H) :
     Submodule.span K (Set.range (Sum.elim (fun α ↦ ⁅e α, (h₀ : L)⁆) fun j ↦ (bH j : L))) = ⊤ := by
   have := Fintype.ofFinite κ
@@ -457,7 +514,7 @@ theorem span_rootVectors_eq_top {κ : Type*} [Finite κ]
     have hbr : ⁅e α, (h₀ : L)⁆ = -(χ h₀) • e α := by
       rw [← lie_skew, ← LieSubalgebra.coe_bracket_of_module,
         lie_eq_smul_of_mem_rootSpace (he α) h₀, neg_smul]
-    have hχh₀ : χ h₀ ≠ 0 := hh₀ α α.2
+    have hχh₀ : χ h₀ ≠ 0 := hh₀ α α.property
     have he' : e α = (-(χ h₀))⁻¹ • ⁅e α, (h₀ : L)⁆ := by
       rw [hbr, smul_smul, inv_mul_cancel₀ (neg_ne_zero.mpr hχh₀), one_smul]
     rw [hz', he']
@@ -467,10 +524,10 @@ theorem span_rootVectors_eq_top {κ : Type*} [Finite κ]
 omit [LieAlgebra.IsKilling K L] in
 /-- A nonzero root vector in each root space, with a nilpotency degree of its adjoint action. -/
 theorem exists_nonzero_rootVectors :
-    ∃ (e : H.root → L), (∀ α, e α ∈ rootSpace H α.1) ∧ (∀ α, e α ≠ 0) ∧
+    ∃ (e : H.root → L), (∀ α, e α ∈ rootSpace H α.val) ∧ (∀ α, e α ≠ 0) ∧
       ∃ n : H.root → ℕ, ∀ α, ad K L (e α) ^ n α = 0 := by
-  have hα0 (α : H.root) : α.1.IsNonZero := (Finset.mem_filter.mp α.2).2
-  choose e he he0 using fun α : H.root ↦ α.1.exists_ne_zero
+  have hα0 (α : H.root) : α.val.IsNonZero := (Finset.mem_filter.mp α.property).2
+  choose e he he0 using fun α : H.root ↦ α.val.exists_ne_zero
   have hnil (α : H.root) : IsNilpotent (ad K L (e α)) :=
     isNilpotent_ad_of_mem_rootSpace H (fun h ↦ hα0 α ((Weight.coe_eq_zero_iff _).mp h)) (he α)
   choose n hn using hnil
@@ -483,7 +540,7 @@ infinite field `K` supplies one `h : H` on which every root is nonzero. -/
 theorem exists_forall_root_apply_ne_zero [Infinite K]
     [LieModule.LinearWeights K H L] :
     ∃ h : H, ∀ α ∈ H.root, (α : H → K) h ≠ 0 := by
-  let f : H.root → Module.Dual K H := fun α ↦ (α.1 : H →ₗ[K] K)
+  let f : H.root → Module.Dual K H := fun α ↦ (α.val : H →ₗ[K] K)
   obtain ⟨h, hh⟩ := Module.Dual.exists_forall_ne_zero_of_forall_exists f fun α ↦ by
     simpa [f] using DFunLike.ne_iff.mp
       (Weight.coe_toLinear_ne_zero_iff.mpr (H.isNonZero_coe_root α))

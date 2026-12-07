@@ -50,6 +50,14 @@ pseudoholomorphic curves of zero `ω_v`-area in `X_φ` as tori `(ℝ / ℤ) × �
 of the suspension flow. The block hypotheses are imposed only at the points used, and no
 compatibility of `J` with the full symplectic form `Ω = ds ∧ dt + σ_v` is needed.
 
+Every tangent vector splits as `ξ = v + a ∂_s + b T` with `v ∈ V`
+(`TauCeti.SmoothMappingTorus.exists_mem_suspensionVerticalSubspace_eq_add_smul_add_smul`), and in
+this splitting `Ω(ξ, η) = a d - c b + ω_v(v, w)` for `η = w + c ∂_s + d T`
+(`TauCeti.SmoothMappingTorus.eval₂_suspensionForm_add_smul_add_smul`). For a block structure,
+`J ξ = J v - b ∂_s + a T`, so `Ω(ξ, J ξ) = a² + b² + ω_v(v, J v)`. Hence when `ω_v` tames `J` on
+`V`, the form `Ω` tames `J` at that point
+(`TauCeti.SmoothMappingTorus.eval₂_suspensionForm_apply_pos`).
+
 ## Main definitions
 
 * `TauCeti.SmoothMappingTorus.suspensionHorizontalSubspace φ q`: the plane `H = span(∂_s, T)`
@@ -80,6 +88,11 @@ compatibility of `J` with the full symplectic form `Ω = ds ∧ dt + σ_v` is ne
 * `TauCeti.SmoothMappingTorus.eval₂_mpullback_snd_fiberForm_apply_nonneg`,
   `TauCeti.SmoothMappingTorus.eval₂_mpullback_snd_fiberForm_apply_eq_zero_iff`: under vertical
   tameness, `ω_v(ξ, J ξ) ≥ 0`, with equality exactly for horizontal `ξ`.
+* `TauCeti.SmoothMappingTorus.exists_mem_suspensionVerticalSubspace_eq_add_smul_add_smul`,
+  `TauCeti.SmoothMappingTorus.eval₂_suspensionForm_add_smul_add_smul`: the splitting
+  `ξ = v + a ∂_s + b T` of a tangent vector, and `Ω` in this splitting.
+* `TauCeti.SmoothMappingTorus.eval₂_suspensionForm_apply_pos`: under vertical tameness, `Ω` tames
+  a block structure.
 * `TauCeti.SmoothMappingTorus.eval₂_mpullback_mpullback_snd_fiberForm_apply_eq_projection`,
   `TauCeti.SmoothMappingTorus.eval₂_mpullback_mpullback_snd_fiberForm_apply_nonneg`,
   `TauCeti.SmoothMappingTorus.eval₂_mpullback_mpullback_snd_fiberForm_apply_eq_zero_iff`: the
@@ -273,6 +286,20 @@ theorem isCompl_suspensionVerticalSubspace_suspensionHorizontalSubspace :
     · rw [← map_add, e.symm_apply_eq]
       exact Prod.ext (zero_add _) ((add_comm _ _).trans hcw)
 
+variable (q) in
+/-- Every tangent vector of `X_φ` is a vertical vector plus a combination `a ∂_s + b T`. -/
+theorem exists_mem_suspensionVerticalSubspace_eq_add_smul_add_smul
+    (ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q) :
+    ∃ v ∈ suspensionVerticalSubspace φ q, ∃ a b : ℝ,
+      ξ = v + a • (Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0) +
+        b • (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2) := by
+  obtain ⟨v, hv, h, hh, rfl⟩ := Submodule.mem_sup.1
+    ((isCompl_suspensionVerticalSubspace_suspensionHorizontalSubspace φ q).sup_eq_top ▸
+      Submodule.mem_top : ξ ∈ _)
+  rw [suspensionHorizontalSubspace_eq_span] at hh
+  obtain ⟨a, b, rfl⟩ := Submodule.mem_span_pair.1 hh
+  exact ⟨v, hv, a, b, by rw [add_assoc]⟩
+
 /-! ### The pulled back fiber form and vertical components -/
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {σ : SmoothForm I M F 2}
@@ -452,6 +479,93 @@ theorem eval₂_mpullback_snd_fiberForm_apply_eq_zero_iff {σ : SmoothTwoForm I 
   · rw [hv,
       eval₂_mpullback_snd_fiberForm_of_mem_suspensionHorizontalSubspace_left (Submodule.zero_mem _)]
 
+/-! ### The suspension form in the splitting `V ⊕ H` -/
+
+variable (q) in
+/-- In the splitting `ξ = v + a ∂_s + b T`, `η = w + c ∂_s + d T` with `v` and `w` vertical, the
+suspension form is `Ω(ξ, η) = a d - c b + ω_v(v, w)`. -/
+theorem eval₂_suspensionForm_add_smul_add_smul {σ : SmoothTwoForm I M}
+    {hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ} {v w : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q}
+    (hv : v ∈ suspensionVerticalSubspace φ q) (hw : w ∈ suspensionVerticalSubspace φ q)
+    (a b c d : ℝ) :
+    SmoothBundleForm.eval₂ (suspensionForm φ σ hσ) q
+        (v + a • (Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0) +
+          b • (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2))
+        (w + c • (Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0) +
+          d • (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2)) =
+      a * d - c * b + SmoothBundleForm.eval₂
+        (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ)) q v w := by
+  -- The horizontal parts lie in the horizontal plane `H`, which `ω_v` kills.
+  have hH (a b : ℝ) : a • (Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0) +
+      b • (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2) ∈
+        suspensionHorizontalSubspace φ q :=
+    add_mem (Submodule.smul_mem _ _ (symm_one_zero_mem_suspensionHorizontalSubspace φ q))
+      (Submodule.smul_mem _ _ (symm_zero_timeVectorField_mem_suspensionHorizontalSubspace φ q))
+  have hω : SmoothBundleForm.eval₂
+      (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ)) q
+      (v + a • (Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0) +
+        b • (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2))
+      (w + c • (Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0) +
+        d • (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2)) =
+      SmoothBundleForm.eval₂
+        (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ)) q v w := by
+    rw [add_assoc v, add_assoc w, SmoothBundleForm.eval₂_add_left,
+      eval₂_mpullback_snd_fiberForm_of_mem_suspensionHorizontalSubspace_left (hH a b), add_zero,
+      SmoothBundleForm.eval₂_add_right,
+      eval₂_mpullback_snd_fiberForm_of_mem_suspensionHorizontalSubspace_right _ (hH c d), add_zero]
+  -- `Ω = ds ∧ dt + ω_v`, where `ds` and `dt` read off the coefficients of `∂_s` and `T`.
+  rw [← hω, eval₂_suspensionForm, SmoothForm.eval₂_mpullback_snd, add_left_inj]
+  obtain ⟨hv₁, hv₂⟩ := mem_suspensionVerticalSubspace_iff.1 hv
+  obtain ⟨hw₁, hw₂⟩ := mem_suspensionVerticalSubspace_iff.1 hw
+  have hT := mfderiv_proj_timeVectorField φ q.2
+  -- The tangent lines `TangentSpace 𝓘(ℝ) y` of the circle are `ℝ`, where scalar multiplication
+  -- is multiplication.
+  have hmul : ∀ (y : UnitAddCircle) (c x : ℝ), c • (show TangentSpace 𝓘(ℝ) y from x) = c * x :=
+    fun _ _ _ ↦ rfl
+  simp only [AddCircle.timeForm_apply, timeForm_apply, Matrix.cons_val_zero, map_add, map_smul,
+    ContinuousLinearEquiv.apply_symm_apply, Prod.fst_add, Prod.snd_add, Prod.smul_fst,
+    Prod.smul_snd, smul_zero, hv₁, hv₂, hw₁, hw₂, hT, hmul, map_zero]
+  -- The remaining arithmetic takes place in the tangent lines of the circle, which are `ℝ`.
+  exact (by ring : ((0 : ℝ) + a * 1 + b * 0) * (0 + 0 + d * 1) -
+    (0 + c * 1 + d * 0) * (0 + 0 + b * 1) = a * d - c * b)
+
+/-- **`Ω` tames an almost complex structure of block form.** If at `q` the almost complex
+structure `J` has block form (`J ∂_s = T` and `J` preserves the vertical space `V`) and its
+restriction to `V` is tamed by `ω_v`, then `Ω(ξ, J ξ) > 0` for every nonzero tangent vector `ξ`
+at `q`: writing `ξ = v + a ∂_s + b T`, `Ω(ξ, J ξ) = a² + b² + ω_v(v, J v)`. -/
+theorem eval₂_suspensionForm_apply_pos {σ : SmoothTwoForm I M}
+    {hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ}
+    (hS : J q ((Manifold.tangentSpaceProdEquiv q).symm ((1 : ℝ), 0)) =
+      (Manifold.tangentSpaceProdEquiv q).symm ((0 : ℝ), timeVectorField φ q.2))
+    (hV : ∀ v ∈ suspensionVerticalSubspace φ q, J q v ∈ suspensionVerticalSubspace φ q)
+    (htame : ∀ v ∈ suspensionVerticalSubspace φ q, v ≠ 0 →
+      0 < SmoothBundleForm.eval₂ (SmoothForm.mpullback Prod.snd contMDiff_snd
+        (fiberForm φ σ hσ)) q v (J q v))
+    {ξ : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q} (hξ : ξ ≠ 0) :
+    0 < SmoothBundleForm.eval₂ (suspensionForm φ σ hσ) q ξ (J q ξ) := by
+  obtain ⟨v, hv, a, b, rfl⟩ := exists_mem_suspensionVerticalSubspace_eq_add_smul_add_smul q ξ
+  -- `J q` is the underlying continuous linear endomorphism of the tangent space.
+  have hadd : ∀ x y : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q, J q (x + y) = J q x + J q y :=
+    fun x y ↦ map_add (J.toEndomorphism q) x y
+  have hsmul : ∀ (c : ℝ) (x : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q),
+      J q (c • x) = c • J q x :=
+    fun c x ↦ map_smul (J.toEndomorphism q) c x
+  rw [hadd, hadd, hsmul, hsmul, hS, apply_symm_zero_timeVectorField hS, smul_neg, ← neg_smul,
+    add_assoc (J q v), add_comm (a • _), ← add_assoc,
+    eval₂_suspensionForm_add_smul_add_smul q hv (hV v hv)]
+  rcases eq_or_ne v 0 with rfl | hv0
+  · -- A nonzero horizontal vector `a ∂_s + b T` has `a² + b² > 0`.
+    have hab : a ≠ 0 ∨ b ≠ 0 := by
+      by_contra! hab
+      rw [hab.1, hab.2, zero_smul, zero_smul, add_zero, add_zero] at hξ
+      exact hξ rfl
+    rw [SmoothBundleForm.eval₂_zero_left]
+    rcases hab with ha | hb
+    · nlinarith [sq_pos_of_ne_zero ha, sq_nonneg b]
+    · nlinarith [sq_pos_of_ne_zero hb, sq_nonneg a]
+  · -- A nonzero vertical component: `ω_v` tames `J` on `V`.
+    nlinarith [htame v hv hv0, sq_nonneg a, sq_nonneg b]
+
 /-! ### The vertical energy density of a pseudoholomorphic map -/
 
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {H' : Type*}
@@ -554,7 +668,7 @@ theorem mpullback_mpullback_snd_fiberForm_apply_basis_nonneg [FiniteDimensional 
         (fiberForm φ σ hσ)) (u c) v (J (u c) v))
     (b : Basis (Fin 2) ℝ (TangentSpace I' c)) (hb : b.orientation = o.orientationAt c) :
     0 ≤ (SmoothForm.mpullback u hu
-      (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ))).1 c b :=
+      (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ))).val c b :=
   j.apply_basis_nonneg_of_forall_nonneg (ho c) (fun e ↦ by
     rw [← SmoothBundleForm.eval₂_apply]
     exact eval₂_mpullback_mpullback_snd_fiberForm_apply_nonneg hhol hu hS hV htame e) b hb

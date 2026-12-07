@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 public import TauCeti.LinearAlgebra.Matrix.Cartan.ColumnReflection
+public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Basic
 public import TauCeti.LinearAlgebra.RootSystem.SimpleReflections
+import TauCeti.LinearAlgebra.RootSystem.IsValuedIn
 
 /-!
 # Reflections on simple-root coefficients
@@ -19,9 +21,9 @@ reflection at `i` becomes the explicit update of `Matrix.columnReflection` on th
 `b`, which can be run without any knowledge of the root pairing, and the set of root columns is
 recovered from the simple ones by iterating that update.
 
-The roots are not assumed to span, and only the orbit theorems use finiteness or reducedness. In a
-nonreduced system such as `BC₁` the root `2α` is not in the Weyl orbit of the simple root `α`, so
-reducedness cannot be dropped from them.
+The roots are not assumed to span. Only the orbit theorems use reducedness, and only they and the
+highest-root criterion use finiteness. In a nonreduced system such as `BC₁` the root `2α` is not in
+the Weyl orbit of the simple root `α`, so reducedness cannot be dropped from the orbit theorems.
 
 ## Main definitions
 
@@ -33,11 +35,23 @@ reducedness cannot be dropped from them.
 
 * `RootPairing.Base.coe_toWeightBasisInt_equivFun_symm_coefficientReflection`: evaluation in the
   root lattice intertwines the reflection on columns with the actual reflection.
+* `RootPairing.Base.sum_zsmul_root_injective`: an integer combination of the simple roots determines
+  its coefficients.
 * `RootPairing.Base.rootCoefficients_eq_iff`: the characterization of the column of a root.
+* `RootPairing.Base.rootCoefficients_apply_of_injective`: the column of a root, read from an
+  expansion in a relabelling of some simple roots.
+* `RootPairing.Base.height_eq_sum_rootCoefficients_of_bijOn`: the height of a root, as the sum of
+  its column along a relabelling of the simple roots.
 * `RootPairing.Base.coefficientReflection_rootCoefficients`: the reflection on columns computes the
   column of the reflected root.
 * `RootPairing.Base.zero_le_rootCoefficients_iff`: a root is positive exactly when its column is
   nonnegative.
+* `RootPairing.Base.rootCoefficients_le_iff_of_surjOn`: columns compare entrywise along a
+  relabelling of the simple roots.
+* `RootPairing.Base.root_sub_root_mem_posRootCone_iff`: one root lies above another in the positive
+  root cone exactly when its column dominates the other column.
+* `RootPairing.Base.eq_highestRoot_of_forall_rootCoefficients_le`: a root whose column dominates
+  every root column is the highest root.
 * `RootPairing.Base.coefficientReflection_map` and `RootPairing.Base.rootCoefficients_map`:
   compatibility with transporting a base along an equivalence of root pairings.
 * `RootPairing.Base.orbit_rootCoefficients_eq_image`: the orbit of a root column is the image of the
@@ -80,6 +94,22 @@ theorem coe_toWeightBasisInt_equivFun_symm (c : b.support → ℤ) :
     ((b.toWeightBasisInt.equivFun.symm c : P.rootSpan ℤ) : V) = ∑ k, c k • P.root k := by
   simp [Basis.equivFun_symm_apply]
 
+/-- An integer combination of the simple roots determines its coefficients. -/
+theorem sum_zsmul_root_injective : Injective fun c : b.support → ℤ ↦ ∑ k, c k • P.root k :=
+  fun c c' (h : ∑ k, c k • P.root k = ∑ k, c' k • P.root k) ↦
+    b.toWeightBasisInt.equivFun.symm.injective <| Subtype.ext <| by
+      rw [coe_toWeightBasisInt_equivFun_symm, coe_toWeightBasisInt_equivFun_symm, h]
+
+/-- Integer combinations of the simple roots, labelled along `r`, determine their coefficients. -/
+theorem sum_zsmul_root_comp_injective {κ : Type*} [Fintype κ] (r : κ ≃ b.support) :
+    Injective fun c : κ → ℤ ↦ ∑ k, c k • P.root (r k) := by
+  intro c c' (h : ∑ k, c k • P.root (r k) = ∑ k, c' k • P.root (r k))
+  rw [← r.symm.sum_comp, ← r.symm.sum_comp fun k ↦ c' k • P.root (r k)] at h
+  simp_rw [Equiv.apply_symm_apply] at h
+  have := b.sum_zsmul_root_injective h
+  funext k
+  simpa using congrFun this (r k)
+
 /-! ### The column of a root -/
 
 /-- The column of simple-root coefficients of the root with index `i`. -/
@@ -105,6 +135,29 @@ theorem rootCoefficients_apply_of_root_eq_sum {i : ι} {f : ι → ℤ}
     b.rootCoefficients_eq_iff.mpr <| by
       rw [h, ← Finset.sum_coe_sort b.support fun j ↦ f j • P.root j]
   exact congrFun hc k
+
+/-- Pairing a root with a coroot is the sum of its simple-root coefficients times the
+corresponding simple-root pairings. The coroot need not be simple. -/
+theorem pairingIn_eq_sum_rootCoefficients [P.IsCrystallographic] (i j : ι) :
+    P.pairingIn ℤ i j = ∑ k : b.support, b.rootCoefficients i k * P.pairingIn ℤ k j :=
+  pairingIn_eq_sum_of_root_eq_sum (b.sum_rootCoefficients_smul_root i).symm j
+
+/-- The entries of the column of a root, from an expansion in coordinates indexed by a finite type
+`κ` whose map `e` to the root indices is an injection into the simple roots. -/
+theorem rootCoefficients_apply_of_injective {κ : Type*} [Fintype κ] {e : κ → ι} (he : Injective e)
+    (hmem : ∀ k, e k ∈ b.support) {i : ι} {c : κ → ℤ} (h : P.root i = ∑ k, c k • P.root (e k))
+    (k : κ) : b.rootCoefficients i ⟨e k, hmem k⟩ = c k := by
+  classical
+  have hf : P.root i = ∑ j ∈ b.support, extend e c 0 j • P.root j := by
+    rw [h, ← Finset.sum_subset (s₁ := Finset.univ.map ⟨e, he⟩), Finset.sum_map]
+    · simp [he.extend_apply]
+    · intro j hj
+      obtain ⟨k, -, rfl⟩ := Finset.mem_map.mp hj
+      exact hmem k
+    · intro j _ hj
+      rw [extend_apply' (f := e) c 0 j fun ⟨k, hk⟩ ↦
+        hj (Finset.mem_map.mpr ⟨k, Finset.mem_univ k, hk⟩), Pi.zero_apply, zero_smul]
+  rw [b.rootCoefficients_apply_of_root_eq_sum hf, he.extend_apply]
 
 /-- Distinct roots have distinct columns. -/
 theorem rootCoefficients_injective : Injective b.rootCoefficients := fun i j hij ↦
@@ -135,6 +188,18 @@ theorem sum_rootCoefficients_eq_height (i : ι) : ∑ k, b.rootCoefficients i k 
   simp_rw [b.rootCoefficients_apply_of_root_eq_sum hf, height_eq_sum hf]
   exact Finset.sum_coe_sort b.support f
 
+/-- The height of a root is the sum of the entries of its column, relabelled along a bijection `e`
+from a finite type `κ` onto the simple roots. -/
+theorem height_eq_sum_rootCoefficients_of_bijOn {κ : Type*} [Fintype κ] {e : κ → ι}
+    (he : BijOn e univ b.support) (i : ι) :
+    b.height i = ∑ k, b.rootCoefficients i ⟨e k, he.mapsTo trivial⟩ := by
+  rw [← sum_rootCoefficients_eq_height]
+  refine (Fintype.sum_bijective (fun k ↦ (⟨e k, he.mapsTo trivial⟩ : b.support))
+    ⟨fun k l hkl ↦ he.injOn trivial trivial (congrArg Subtype.val hkl), fun j ↦ ?_⟩ _ _
+    fun k ↦ rfl).symm
+  obtain ⟨k, -, hk⟩ := he.surjOn j.property
+  exact ⟨k, Subtype.ext hk⟩
+
 /-- A root is positive exactly when its column is nonnegative. -/
 theorem zero_le_rootCoefficients_iff {i : ι} : 0 ≤ b.rootCoefficients i ↔ b.IsPos i := by
   refine ⟨fun h ↦ (b.isPos_iff').mpr ?_, fun hi k ↦ ?_⟩
@@ -148,6 +213,46 @@ theorem zero_le_rootCoefficients_iff {i : ι} : 0 ≤ b.rootCoefficients i ↔ b
         rw [height_eq_sum hf]
         exact Finset.sum_nonpos fun j _ ↦ hf₁.le j
       exact absurd ((b.isPos_iff).mp hi) hneg.not_gt
+
+/-- **One root lies above another in the positive root cone exactly when its column dominates the
+column of the other.** -/
+theorem root_sub_root_mem_posRootCone_iff {i j : ι} :
+    P.root i - P.root j ∈ TauCeti.posRootCone P b ↔
+      b.rootCoefficients j ≤ b.rootCoefficients i := by
+  refine ⟨fun h k ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨f, hf⟩ := (TauCeti.mem_posRootCone P b).mp h
+    have hi : b.rootCoefficients i = fun k ↦ b.rootCoefficients j k + f k := by
+      rw [rootCoefficients_eq_iff]
+      simp only [add_smul, Finset.sum_add_distrib, sum_rootCoefficients_smul_root, natCast_zsmul,
+        Finset.sum_coe_sort b.support fun l ↦ f l • P.root l, ← hf, add_sub_cancel]
+    simp [hi]
+  · rw [← b.sum_rootCoefficients_smul_root i, ← b.sum_rootCoefficients_smul_root j,
+      ← Finset.sum_sub_distrib]
+    refine AddSubmonoid.sum_mem _ fun k _ ↦ ?_
+    rw [← sub_smul, ← Int.toNat_of_nonneg (sub_nonneg.mpr (h k)), natCast_zsmul]
+    exact (TauCeti.posRootCone P b).nsmul_mem (TauCeti.root_mem_posRootCone_of_mem_posRoots P b
+      ((TauCeti.mem_posRoots P b _).mpr (isPos_of_mem_support k.property))) _
+
+/-- Two columns compare entrywise along any map `e` from a type `κ` onto the simple roots. -/
+theorem rootCoefficients_le_iff_of_surjOn {κ : Type*} {e : κ → ι} (hmem : ∀ k, e k ∈ b.support)
+    (he : SurjOn e univ b.support) {i j : ι} :
+    b.rootCoefficients j ≤ b.rootCoefficients i ↔
+      ∀ k, b.rootCoefficients j ⟨e k, hmem k⟩ ≤ b.rootCoefficients i ⟨e k, hmem k⟩ := by
+  refine ⟨fun h k ↦ h _, fun h l ↦ ?_⟩
+  obtain ⟨k, -, hk⟩ := he l.property
+  obtain rfl : l = ⟨e k, hmem k⟩ := Subtype.ext hk.symm
+  exact h k
+
+/-- **A root whose column dominates the column of every root is the highest root.** Neither
+reducedness nor irreducibility is assumed. -/
+theorem eq_highestRoot_of_forall_rootCoefficients_le [Finite ι] [Nonempty ι] {i : ι}
+    (h : ∀ j, b.rootCoefficients j ≤ b.rootCoefficients i) : i = b.highestRoot := by
+  by_contra hne
+  obtain ⟨hle, k, hk⟩ := Pi.lt_def.mp <| (h b.highestRoot).lt_of_ne fun heq ↦
+    hne (b.rootCoefficients_injective heq).symm
+  have hheight := b.height_le_height_highestRoot i
+  rw [← sum_rootCoefficients_eq_height, ← sum_rootCoefficients_eq_height] at hheight
+  exact hheight.not_gt (Finset.sum_lt_sum (fun l _ ↦ hle l) ⟨k, Finset.mem_univ k, hk⟩)
 
 /-! ### Transport of a base -/
 

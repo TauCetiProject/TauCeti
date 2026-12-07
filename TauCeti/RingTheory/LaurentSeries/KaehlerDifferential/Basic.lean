@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Kaehler.Basic
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
+public import TauCeti.RingTheory.Derivation.Topology
 public import TauCeti.RingTheory.LaurentSeries.ContinuousDerivation
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Basic
 
@@ -29,11 +30,11 @@ its universal derivation `d = TauCeti.ContinuousKaehlerDifferential.D K`, and sh
   homeomorphism; thus it is the valuation topology of `F` transported along it, and `d` is
   continuous.
 * For every Hausdorff `F`-module `M` with continuous scalar multiplication, a `K`-derivation
-  `δ : F → M` is continuous if and only if `δ f = D f • δ X` for all `f`, and then it factors
-  uniquely as `ℓ ∘ d` with `ℓ : Ω¹_cont(F/K) → M` an `F`-linear map, which is automatically
-  continuous. Conversely every `ℓ ∘ d` is continuous, even without Hausdorffness. These
-  continuity statements use the rank-one normal form and require no continuity of addition on
-  `M`. So `d` is the universal continuous derivation.
+  `δ : F → M` is continuous if and only if `δ f = D f • δ X` for all `f`. Every `F`-linear map
+  `ℓ : Ω¹_cont(F/K) → M` is continuous, and so is every `ℓ ∘ d`, even without Hausdorffness, and
+  `ℓ ↦ ℓ ∘ d` is a bijection onto the continuous derivations. So `d` is the universal continuous
+  derivation. These statements use the rank-one normal form and require no continuity of
+  addition on `M`; when `M` has it, the bijection is `F`-linear.
 
 The classification of such derivations is
 `Derivation.continuous_iff_exists_apply_eq_laurentSeriesDerivation_smul`, from
@@ -43,9 +44,9 @@ Continuous one-forms are covariant under changes of parameter. For a nonzero pow
 zero constant coefficient, substitution `f dX ↦ f (φ) dφ` is a continuous map of `Ω¹_cont(F/K)`,
 semilinear over the substitution `f ↦ f (φ)` of `F`. Since `dφ = Dφ dX`, it sends `f dX` to
 `f (φ) Dφ dX`, and by the chain rule it sends `d g` to `d (g (φ))`. Substitutions compose as power
-series do, and the residue of `ω (φ)` is `ord φ` times the residue of `ω`. A formal coordinate
-`φ = u X + ⋯`, `u ≠ 0`, therefore acts by a semilinear automorphism of `Ω¹_cont(F/K)`, inverse to
-that of `φ⁻¹`, which preserves residues.
+series do. A formal coordinate `φ = u X + ⋯`, `u ≠ 0`, therefore acts by a semilinear automorphism
+of `Ω¹_cont(F/K)`, inverse to that of `φ⁻¹`. Its effect on residues is in
+`LaurentSeries.KaehlerDifferential.Residue`.
 
 ## Main definitions
 
@@ -53,8 +54,10 @@ that of `φ⁻¹`, which preserves residues.
 * `TauCeti.ContinuousKaehlerDifferential.D K`: the universal continuous derivation `d`.
 * `TauCeti.ContinuousKaehlerDifferential.equivLaurentSeries K`: the continuous `F`-linear
   equivalence `Ω¹_cont(F/K) ≃ F` sending `d X` to `1`.
-* `TauCeti.ContinuousKaehlerDifferential.lift`: the factorization of a continuous derivation
-  through `d`.
+* `TauCeti.ContinuousKaehlerDifferential.linearMapEquivContinuousDerivation`: composition with
+  `d`, as a bijection from linear maps out of `Ω¹_cont(F/K)` to continuous derivations; it is
+  the linear equivalence `linearMapLinearEquivContinuousDerivation` when `M` has continuous
+  addition.
 * `TauCeti.ContinuousKaehlerDifferential.subst`: substitution `f dX ↦ f (φ) dφ` into one-forms.
 * `TauCeti.ContinuousKaehlerDifferential.substEquiv`: for a formal coordinate `φ`, substitution
   into one-forms as a semilinear equivalence.
@@ -64,14 +67,10 @@ that of `φ⁻¹`, which preserves residues.
 * `TauCeti.ContinuousKaehlerDifferential.continuous_D`: the universal derivation is continuous.
 * `TauCeti.ContinuousKaehlerDifferential.continuous_of_linearMap`: every linear map from the
   continuous differentials to a module with continuous scalar multiplication is continuous.
-* `TauCeti.ContinuousKaehlerDifferential.existsUnique_compDer_eq`: every continuous derivation
-  factors uniquely through `d`.
 * `TauCeti.ContinuousKaehlerDifferential.derivative_smul_D_single_one`: `d f = Df dX`.
 * `TauCeti.ContinuousKaehlerDifferential.subst_D`: coordinate covariance, `(d g) (φ) = d (g (φ))`.
 * `TauCeti.ContinuousKaehlerDifferential.subst_subst`: substituting `φ` and then `ψ` is
   substituting `φ (ψ)`.
-* `TauCeti.ContinuousKaehlerDifferential.coeff_neg_one_equivLaurentSeries_subst`: the residue of
-  `ω (φ)` is `ord φ` times that of `ω`.
 -/
 
 public section
@@ -218,6 +217,14 @@ theorem continuous_of_linearMap {M : Type*} [AddCommMonoid M] [Module K⸨X⸩ M
   ((equivLaurentSeries K).continuous.fun_smul continuous_const).congr fun ω ↦ by
     simpa only [map_smul] using congrArg ℓ (equivLaurentSeries_smul_D_single_one K ω)
 
+/-- Every derivation factoring through `d` is continuous when scalar multiplication on its
+target is continuous. -/
+theorem continuous_compDer {M : Type*} [AddCommMonoid M] [Module K⸨X⸩ M] [Module K M]
+    [IsScalarTower K K⸨X⸩ M] [TopologicalSpace M] [ContinuousSMul K⸨X⸩ M]
+    (ℓ : ContinuousKaehlerDifferential K →ₗ[K⸨X⸩] M) :
+    Continuous (ℓ.compDer (D K)) :=
+  (continuous_of_linearMap ℓ).comp (continuous_D K)
+
 variable {M : Type*} [AddCommGroup M] [Module K⸨X⸩ M] [Module K M]
   [IsScalarTower K K⸨X⸩ M] [TopologicalSpace M] [ContinuousSMul K⸨X⸩ M]
 
@@ -234,54 +241,94 @@ theorem _root_.Derivation.liftKaehlerDifferential_eq_toSpanSingleton_comp
   ext f
   simp [δ.apply_eq_laurentSeriesDerivation_smul hδ f]
 
-/-- **The factorization of a continuous derivation through `d`.** A continuous `K`-derivation
-`δ : K⸨X⸩ → M` factors through `Ω¹_cont(K⸨X⸩/K)`, by the `K⸨X⸩`-linear map induced by its
-Kähler lift. -/
-noncomputable def lift (δ : Derivation K K⸨X⸩ M) (hδ : Continuous δ) :
+/-- The factorization of a continuous derivation `δ` through `d`: the map induced on the quotient
+`Ω¹_cont(K⸨X⸩/K)` by the Kähler lift of `δ`. This is the inverse of
+`linearMapEquivContinuousDerivation`. -/
+private noncomputable def liftAux (δ : Derivation K K⸨X⸩ M) (hδ : Continuous δ) :
     ContinuousKaehlerDifferential K →ₗ[K⸨X⸩] M :=
   Submodule.liftQ _ δ.liftKaehlerDifferential fun ω hω ↦ by
     rw [LinearMap.mem_ker, δ.liftKaehlerDifferential_eq_toSpanSingleton_comp hδ,
       LinearMap.comp_apply, LinearMap.mem_ker.mp hω, map_zero]
 
+private theorem liftAux_mk (δ : Derivation K K⸨X⸩ M) (hδ : Continuous δ) (ω : Ω[K⸨X⸩⁄K]) :
+    liftAux δ hδ (mk K ω) = δ.liftKaehlerDifferential ω :=
+  (rfl)
+
+private theorem liftAux_D (δ : Derivation K K⸨X⸩ M) (hδ : Continuous δ) (f : K⸨X⸩) :
+    liftAux δ hδ (D K f) = δ f := by
+  rw [D_apply, liftAux_mk, Derivation.liftKaehlerDifferential_comp_D]
+
+variable (K M)
+
+/-- **Universal property of continuous differentials.** Composition with `d` is a bijection
+between `K⸨X⸩`-linear maps `Ω¹_cont(K⸨X⸩/K) → M` and continuous `K`-derivations `K⸨X⸩ → M`,
+for `M` Hausdorff with continuous scalar multiplication. The inverse sends `δ` to the map induced
+by its Kähler lift. When `M` also has continuous addition, this is the linear equivalence
+`linearMapLinearEquivContinuousDerivation`. -/
+noncomputable def linearMapEquivContinuousDerivation :
+    (ContinuousKaehlerDifferential K →ₗ[K⸨X⸩] M) ≃
+      {δ : Derivation K K⸨X⸩ M // Continuous δ} where
+  toFun ℓ := ⟨ℓ.compDer (D K), continuous_compDer ℓ⟩
+  invFun δ := liftAux δ.val δ.property
+  left_inv ℓ := hom_ext <| by rw [liftAux_D, LinearMap.compDer_apply]
+  right_inv δ := Subtype.ext <| Derivation.ext fun f ↦ by
+    rw [LinearMap.compDer_apply, liftAux_D]
+
+variable {K M}
+
 @[simp]
-theorem lift_mk (δ : Derivation K K⸨X⸩ M) (hδ : Continuous δ) (ω : Ω[K⸨X⸩⁄K]) :
-    lift δ hδ (mk K ω) = δ.liftKaehlerDifferential ω :=
+theorem linearMapEquivContinuousDerivation_apply_coe
+    (ℓ : ContinuousKaehlerDifferential K →ₗ[K⸨X⸩] M) :
+    (linearMapEquivContinuousDerivation K M ℓ : Derivation K K⸨X⸩ M) = ℓ.compDer (D K) :=
   (rfl)
 
 @[simp]
-theorem lift_D (δ : Derivation K K⸨X⸩ M) (hδ : Continuous δ) (f : K⸨X⸩) :
-    lift δ hδ (D K f) = δ f := by
-  simp [D_apply]
+theorem linearMapEquivContinuousDerivation_symm_apply_mk
+    (δ : {δ : Derivation K K⸨X⸩ M // Continuous δ}) (ω : Ω[K⸨X⸩⁄K]) :
+    (linearMapEquivContinuousDerivation K M).symm δ (mk K ω) =
+      (δ : Derivation K K⸨X⸩ M).liftKaehlerDifferential ω :=
+  liftAux_mk _ δ.property ω
 
-theorem compDer_lift (δ : Derivation K K⸨X⸩ M) (hδ : Continuous δ) :
-    (lift δ hδ).compDer (D K) = δ :=
-  Derivation.ext (lift_D δ hδ)
+@[simp]
+theorem linearMapEquivContinuousDerivation_symm_apply_D
+    (δ : {δ : Derivation K K⸨X⸩ M // Continuous δ}) (f : K⸨X⸩) :
+    (linearMapEquivContinuousDerivation K M).symm δ (D K f) = (δ : Derivation K K⸨X⸩ M) f :=
+  liftAux_D _ δ.property f
 
-/-- The factorization of a continuous derivation is continuous. -/
-theorem continuous_lift (δ : Derivation K K⸨X⸩ M) (hδ : Continuous δ) :
-    Continuous (lift δ hδ) :=
-  continuous_of_linearMap _
+variable [ContinuousAdd M] (K M)
 
-/-- The factorization of `δ` through `d` is unique. -/
-theorem lift_unique (δ : Derivation K K⸨X⸩ M) (hδ : Continuous δ)
-    (ℓ : ContinuousKaehlerDifferential K →ₗ[K⸨X⸩] M) (h : ℓ.compDer (D K) = δ) :
-    ℓ = lift δ hδ :=
-  hom_ext <| by rw [lift_D, ← h]; simp
+/-- When `M` also has continuous addition, the universal property
+`linearMapEquivContinuousDerivation` is a `K⸨X⸩`-linear equivalence onto the submodule of
+continuous derivations. It is the continuous analogue of Mathlib's
+`KaehlerDifferential.linearMapEquivDerivation`, and the Laurent series counterpart of
+`TauCeti.Huber.ContinuousKaehlerDifferential.continuousLinearMapEquivDerivation` for Huber
+rings. -/
+noncomputable def linearMapLinearEquivContinuousDerivation :
+    (ContinuousKaehlerDifferential K →ₗ[K⸨X⸩] M) ≃ₗ[K⸨X⸩]
+      continuousDerivationSubmodule K K⸨X⸩ M where
+  __ := (linearMapEquivContinuousDerivation K M).trans
+    (Equiv.subtypeEquivRight fun _ ↦ mem_continuousDerivationSubmodule.symm)
+  map_add' _ _ := Subtype.ext <| Derivation.ext fun _ ↦ by simp
+  map_smul' _ _ := Subtype.ext <| Derivation.ext fun _ ↦ by simp
 
-/-- **Universal property of continuous differentials.** Every continuous `K`-derivation of
-`K⸨X⸩` into a Hausdorff module with continuous scalar multiplication factors uniquely through
-`d` by a `K⸨X⸩`-linear map. -/
-theorem existsUnique_compDer_eq (δ : Derivation K K⸨X⸩ M) (hδ : Continuous δ) :
-    ∃! ℓ : ContinuousKaehlerDifferential K →ₗ[K⸨X⸩] M, ℓ.compDer (D K) = δ :=
-  ⟨lift δ hδ, compDer_lift δ hδ, fun ℓ h ↦ lift_unique δ hδ ℓ h⟩
+variable {K M}
+
+@[simp]
+theorem linearMapLinearEquivContinuousDerivation_apply_coe
+    (ℓ : ContinuousKaehlerDifferential K →ₗ[K⸨X⸩] M) :
+    (linearMapLinearEquivContinuousDerivation K M ℓ : Derivation K K⸨X⸩ M) =
+      ℓ.compDer (D K) :=
+  (rfl)
+
+@[simp]
+theorem linearMapLinearEquivContinuousDerivation_symm_apply
+    (δ : continuousDerivationSubmodule K K⸨X⸩ M) :
+    (linearMapLinearEquivContinuousDerivation K M).symm δ =
+      (linearMapEquivContinuousDerivation K M).symm
+        ⟨δ, mem_continuousDerivationSubmodule.mp δ.property⟩ :=
+  (rfl)
 
 end Hausdorff
-
-/-- Every derivation factoring through `d` is continuous when scalar multiplication on its
-target is continuous. -/
-theorem continuous_compDer (ℓ : ContinuousKaehlerDifferential K →ₗ[K⸨X⸩] M) :
-    Continuous (ℓ.compDer (D K)) :=
-  (continuous_of_linearMap ℓ).comp (continuous_D K)
 
 /-! ### Substitution into one-forms -/
 
@@ -335,14 +382,6 @@ theorem eq_subst_of_apply_D_single_one
 theorem continuous_subst : Continuous (subst hφ hφ₀) :=
   IsModuleTopology.continuous_of_linearMapₛₗ (continuous_substAlgHom hφ hφ₀) (subst hφ hφ₀)
 
-/-- **Residues of substituted one-forms.** Substituting `φ` multiplies the residue of a one-form
-by the order of `φ`: `Res (ω (φ)) = ord φ • Res ω`, where the residue of `f dX` is the coefficient
-of `X⁻¹` in `f`. -/
-theorem coeff_neg_one_equivLaurentSeries_subst (ω : ContinuousKaehlerDifferential K) :
-    (equivLaurentSeries K (subst hφ hφ₀ ω)).coeff (-1) =
-      φ.order.toNat • (equivLaurentSeries K ω).coeff (-1) := by
-  rw [equivLaurentSeries_subst, coeff_neg_one_substAlgHom_mul_derivative_eq_nsmul]
-
 /-- Substituting `φ` into one-forms and then `ψ` is substituting `φ (ψ)`. -/
 theorem subst_subst {ψ : K⟦X⟧} (hψ : constantCoeff ψ = 0) (hψ₀ : ψ ≠ 0)
     (ω : ContinuousKaehlerDifferential K) :
@@ -393,7 +432,7 @@ noncomputable def substEquiv (φ : FormalCoordinate K) :
   toFun := subst φ.constantCoeff_toPowerSeries φ.toPowerSeries_ne_zero
   invFun := subst φ⁻¹.constantCoeff_toPowerSeries φ⁻¹.toPowerSeries_ne_zero
   map_add' := map_add _
-  map_smul' f ω := by simp
+  map_smul' f ω := by simp [LaurentSeries.coe_substAlgEquiv]
   left_inv ω := by
     rw [subst_subst]
     exact subst_eq_self_of_eq_X _ _ (FormalCoordinate.toPowerSeries_mul_inv φ) ω
@@ -421,13 +460,6 @@ theorem substEquiv_mul_apply (φ ψ : FormalCoordinate K) (ω : ContinuousKaehle
 theorem substEquiv_one_apply (ω : ContinuousKaehlerDifferential K) :
     substEquiv (1 : FormalCoordinate K) ω = ω :=
   subst_eq_self_of_eq_X _ _ FormalCoordinate.toPowerSeries_one ω
-
-/-- **Formal coordinate changes preserve residues of one-forms.** -/
-theorem coeff_neg_one_equivLaurentSeries_substEquiv (φ : FormalCoordinate K)
-    (ω : ContinuousKaehlerDifferential K) :
-    (equivLaurentSeries K (substEquiv φ ω)).coeff (-1) = (equivLaurentSeries K ω).coeff (-1) := by
-  rw [substEquiv_apply, coeff_neg_one_equivLaurentSeries_subst,
-    FormalCoordinate.order_toPowerSeries, ENat.toNat_one, one_smul]
 
 end ContinuousKaehlerDifferential
 

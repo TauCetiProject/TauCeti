@@ -17,11 +17,13 @@ algebraic coinduction, and hence with locally constant topological coinduction. 
 this comparison allows continuous Shapiro's lemma to be stated on genuine induced coefficients.
 
 The underlying carrier is Mathlib's `Representation.IndV`, and the representation is exactly
-`Representation.ind`. The construction transports continuity through Amelia Livingston's
-`Rep.indCoindIso` in `Mathlib.RepresentationTheory.FiniteIndex`; it does not introduce another
-algebraic induction model. The coefficient universe contains both the group and ring universes,
-as required by the pinned finite-index comparison. The group and ring universes remain
-independent, while the coefficient carrier may lie in any larger universe.
+`Representation.ind`. The construction transports continuity through
+`Representation.indCoindEquiv`, which packages Amelia Livingston's comparison maps
+`Rep.indToCoind` and `Rep.coindToInd` from `Mathlib.RepresentationTheory.FiniteIndex`; it does
+not introduce another algebraic induction model. The coefficient universe contains both the group
+and ring universes, as required by the categorical comparisons `Rep.indCoindIso` and
+`Rep.indCoindNatIso` used in the later lemmas. The group and ring universes remain independent,
+while the coefficient carrier may lie in any larger universe.
 -/
 
 public section
@@ -55,7 +57,7 @@ noncomputable abbrev algebraicIndDiscreteRep : DiscreteRep.{v, u, max u v w} R G
   letI : SMulCommClass G R (Rep.coind U.toSubgroup.subtype B) := C.smulCommClass
   letI : ContinuousSMul R (Rep.coind U.toSubgroup.subtype B) := C.continuousSMulRing
   letI : ContinuousSMul G (Rep.coind U.toSubgroup.subtype B) := C.continuousSMul
-  let eRep := Representation.equivOfIso (Rep.indCoindIso.{max u w, v, u} B)
+  let eRep := Representation.indCoindEquiv B.ρ
   let e := eRep.toLinearEquiv
   let V := Representation.IndV U.toSubgroup.subtype B.ρ
   letI : TopologicalSpace V := ⊥
@@ -92,18 +94,19 @@ noncomputable abbrev algebraicIndAsSmooth : SmoothDiscreteTopRep.{v, u, max u v 
 private noncomputable def discreteIndCoindIso :
     algebraicIndDiscreteRep.{u, v, w} R G U A ≅ algebraicCoindDiscreteRep R G U A := by
   let B := Rep.of (Representation.ofDistribMulAction R U.toSubgroup A.obj.V)
-  let e := Representation.equivOfIso (Rep.indCoindIso.{max u w, v, u} B)
+  let e := Representation.indCoindEquiv B.ρ
   refine
     { hom := { toLinearMap := Rep.indToCoind B, isIntertwining' := ?_ }
       inv := { toLinearMap := Rep.coindToInd B, isIntertwining' := ?_ }
       hom_inv_id := Representation.IntertwiningMap.ext (Rep.indToCoind_coindToInd B)
       inv_hom_id := Representation.IntertwiningMap.ext (Rep.coindToInd_indToCoind B) }
   · intro g
-    rw [algebraicIndDiscreteRep_ρ, algebraicCoindDiscreteRep_ρ]
-    rw [← Rep.indCoindIso_hom_hom_toLinearMap.{max u w, v, u} B]
+    rw [algebraicIndDiscreteRep_ρ, algebraicCoindDiscreteRep_ρ,
+      ← LinearMap.ext (Representation.indCoindEquiv_apply B.ρ)]
     exact e.toIntertwiningMap.isIntertwining' g
   · intro g
-    rw [algebraicIndDiscreteRep_ρ, algebraicCoindDiscreteRep_ρ]
+    rw [algebraicIndDiscreteRep_ρ, algebraicCoindDiscreteRep_ρ,
+      ← LinearMap.ext (Representation.indCoindEquiv_symm_apply B.ρ)]
     exact e.symm.toIntertwiningMap.isIntertwining' g
 
 /-- Smooth discrete induction and algebraic coinduction agree for an open subgroup, through
@@ -145,7 +148,7 @@ theorem algebraicIndCoindIso_hom_mk_apply (g h : G) (a : A.obj.V) :
       Function.comp_apply, TensorProduct.mk_apply]
       ((algebraicIndCoindIso.{u, v, w} R G U A).hom.hom.hom
       (Representation.IndV.mk U.toSubgroup.subtype
-        (Representation.ofDistribMulAction R U.toSubgroup A.obj.V) g a)).1 h) =
+        (Representation.ofDistribMulAction R U.toSubgroup A.obj.V) g a)).val h) =
       Rep.indToCoindAux (Rep.of
         (Representation.ofDistribMulAction R U.toSubgroup A.obj.V)) g a h := by
   rw [algebraicIndCoindIso_hom_apply]
@@ -229,12 +232,12 @@ theorem algebraicIndCounit_apply
       (Representation.ofDistribMulAction R U.toSubgroup A.obj.V)) :
     (dsimp% only ((algebraicIndCounit.{u, v, w} R G U A).hom x)) =
       ((Rep.indCoindIso.{max u w, v, u}
-        (Rep.of (Representation.ofDistribMulAction R U.toSubgroup A.obj.V))).hom.hom x).1 1 := by
+        (Rep.of (Representation.ofDistribMulAction R U.toSubgroup A.obj.V))).hom.hom x).val 1 := by
   -- Restriction and categorical composition retain their bundled map wrappers. Reduce just
   -- those wrappers before applying the public comparison and evaluation equations.
   change algebraicCoindCounit R G U A ((algebraicIndCoindIso.{u, v, w} R G U A).hom.hom.hom x) = _
   exact (algebraicCoindCounit_apply R G U A _).trans
-    (congrArg (fun f ↦ f.1 1) (algebraicIndCoindIso_hom_apply.{u, v, w} R G U A x))
+    (congrArg (fun f ↦ f.val 1) (algebraicIndCoindIso_hom_apply.{u, v, w} R G U A x))
 
 /-- Evaluation of the induced counit on the generator `⟦1 ⊗ a⟧` returns `a`. This fixes the
 normalization of induced Shapiro even when the coefficient action is nontrivial. -/
@@ -370,7 +373,7 @@ theorem algebraicIndCounit_naturality (f : A ⟶ B) :
   have h := (Rep.indCoindNatIso.{max u w, v, u} R U.toSubgroup).hom.naturality
     (coefficientMap.{u, v, w} R G U f)
   have h' := congrArg (fun m : Rep.ind U.toSubgroup.subtype a ⟶
-      Rep.coind U.toSubgroup.subtype b ↦ (m.hom x).1 1) h
+      Rep.coind U.toSubgroup.subtype b ↦ (m.hom x).val 1) h
   -- Restriction and composition introduce only map wrappers, and the two counit equations
   -- turn their values into the native finite-index naturality square at `1`.
   change algebraicCoindCounit R G U B
@@ -381,18 +384,18 @@ theorem algebraicIndCounit_naturality (f : A ⟶ B) :
   let y := (Rep.indMap U.toSubgroup.subtype (coefficientMap.{u, v, w} R G U f)).hom x
   have heq := (algebraicCoindCounit_apply R G U B
     ((algebraicIndCoindIso.{u, v, w} R G U B).hom.hom.hom y)).trans
-    (congrArg (fun z ↦ z.1 1) (algebraicIndCoindIso_hom_apply.{u, v, w} R G U B y))
+    (congrArg (fun z ↦ z.val 1) (algebraicIndCoindIso_hom_apply.{u, v, w} R G U B y))
   rw [heq]
   have heq' := (algebraicCoindCounit_apply R G U A
     ((algebraicIndCoindIso.{u, v, w} R G U A).hom.hom.hom x)).trans
-    (congrArg (fun z ↦ z.1 1) (algebraicIndCoindIso_hom_apply.{u, v, w} R G U A x))
+    (congrArg (fun z ↦ z.val 1) (algebraicIndCoindIso_hom_apply.{u, v, w} R G U A x))
   rw [heq']
   -- Mathlib's naturality is stated as an equality of bundled representation morphisms;
   -- identify its value at `1` with the pointwise coinduced map before using it.
   change ((Rep.indCoindIso.{max u w, v, u} b).hom.hom
-    ((Rep.indMap U.toSubgroup.subtype (coefficientMap.{u, v, w} R G U f)).hom x)).1 1 =
+    ((Rep.indMap U.toSubgroup.subtype (coefficientMap.{u, v, w} R G U f)).hom x)).val 1 =
       (coefficientMap.{u, v, w} R G U f).hom
-        (((Rep.indCoindIso.{max u w, v, u} a).hom.hom x).1 1) at h'
+        (((Rep.indCoindIso.{max u w, v, u} a).hom.hom x).val 1) at h'
   exact h'
 
 end TauCeti

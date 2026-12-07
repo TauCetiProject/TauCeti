@@ -13,7 +13,7 @@ public import TauCeti.NumberTheory.NumberField.RamifiedPrimes
 public import TauCeti.NumberTheory.RamificationInertia.Galois
 import Mathlib.FieldTheory.AlgebraicClosure
 import TauCeti.FieldTheory.Galois.FixedField
-import TauCeti.FieldTheory.Galois.SquareRoot
+import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 
 /-!
 # The inertia subgroups generate the Galois group of a number field
@@ -255,9 +255,9 @@ section Unramified
 
 variable {K : Type*} [Field K] [NumberField K] {G : Type*} [Group G]
   [MulSemiringAction G K] [IsGaloisGroup G ℚ K]
-  {F : Type*} [Field F] [NumberField F] [Algebra ℚ F] [Algebra F K] [IsScalarTower ℚ F K]
+  {F : Type*} [Field F] [Algebra F K]
 
-omit [NumberField F] [IsGaloisGroup G ℚ K] [Algebra ℚ F] [IsScalarTower ℚ F K] in
+omit [IsGaloisGroup G ℚ K] in
 /-- **The inertia subgroup at an unramified prime meets `H` trivially.** Let `H` be a subgroup of
 `G` whose fixed field is `F`. If `P` is unramified over `𝓞 F`, then the inertia subgroup of `P`
 is disjoint from `H`, since its intersection with `H` is the inertia subgroup of `P` over `𝓞 F`,
@@ -274,7 +274,7 @@ theorem disjoint_inertia_of_ramificationIdx_eq_one (H : Subgroup G) [IsGaloisGro
   rw [AddSubgroup.subgroupOf_inertia, Ideal.card_inertia_eq_ramificationIdx (𝓞 F) H P]
   exact hunr
 
-omit [NumberField F] [IsGaloisGroup G ℚ K] [Algebra ℚ F] [IsScalarTower ℚ F K] in
+omit [IsGaloisGroup G ℚ K] in
 /-- **The index of `H` kills inertia at a prime unramified over the fixed field.** If `H` is a
 normal subgroup of `G` with fixed field `F` and `P` is unramified over `𝓞 F`, then every element
 of the inertia subgroup at `P` is killed by `H.index`: its `H.index`-th power lies in `H`, and it
@@ -295,7 +295,6 @@ theorem pow_index_eq_one_of_ramificationIdx_eq_one {H : Subgroup G} [H.Normal]
   exact Subgroup.disjoint_def.mp (disjoint_inertia_of_ramificationIdx_eq_one H P hP hunr)
     (pow_mem hg _) (H.pow_index_mem g)
 
-omit [NumberField F] [Algebra ℚ F] [IsScalarTower ℚ F K] in
 open scoped IsMulCommutative in
 /-- **An abelian extension of `ℚ` unramified over a subfield has exponent dividing its degree.**
 Let `K` be a number field, Galois over `ℚ` with abelian Galois group `G`, and let `H` be a
@@ -430,7 +429,7 @@ theorem exists_mem_inertia_apply_eq_neg {K : Type*} [Field K] [NumberField K] [I
     push Not at hcon
     exact (NumberField.notMem_ramifiedPrimes_iff_forall_inertia_le (K := K)
       (F := IntermediateField.adjoin ℚ {x}) _ hpp).mpr hcon hp
-  obtain ⟨σ, hσI, hσx⟩ := IsConcreteLE.not_le_iff_exists.mp hPx
+  obtain ⟨σ, hσI, hσx⟩ := not_le_iff_exists_mem_notMem.mp hPx
   rw [TauCeti.IntermediateField.fixingSubgroup_coe_adjoin_simple, MulAction.mem_stabilizer_iff,
     AlgEquiv.smul_def] at hσx
   have hσneg : σ x = -x :=

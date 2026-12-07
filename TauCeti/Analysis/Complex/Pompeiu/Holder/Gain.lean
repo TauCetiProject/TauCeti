@@ -62,7 +62,7 @@ private theorem exists_tendstoUniformlyOn_fderiv_holderOnWith
   have : CompactSpace K := isCompact_iff_compactSpace.mp (isCompact_closedBall c R)
   let V (n : ℕ) : K →ᵇ (ℂ →L[ℝ] ℂ) := BoundedContinuousFunction.mkOfCompact
     ⟨fun x ↦ fderiv ℝ (Tn n) x, ((hSmooth n).continuous_fderiv (by simp)).comp
-      continuous_subtype_val⟩
+      continuous_subtypeVal⟩
   have hEqui : Equicontinuous ((↑) : range V → K → (ℂ →L[ℝ] ℂ)) := by
     apply Metric.equicontinuous_of_continuity_modulus
       (fun t : ℝ ↦ B * t ^ (α : ℝ))
@@ -209,10 +209,10 @@ private theorem exists_contDiffOn_holderOnWith_fderiv_pi_inv_smul_integral_sub_i
     (Function.support_comp_subset Complex.zero_im f).trans hs
   have hRe : HolderWith H α (fun z ↦ (f z).re) := by
     simpa only [RCLike.re_eq_complex_re, Function.comp_def, one_mul, NNReal.coe_one,
-      NNReal.rpow_one] using (RCLike.lipschitzWith_re (K := ℂ)).holderWith.comp hf
+      NNReal.rpow_one] using (RCLike.lipschitzWith_one_re (K := ℂ)).holderWith.comp hf
   have hIm : HolderWith H α (fun z ↦ (f z).im) := by
     simpa only [RCLike.im_eq_complex_im, Function.comp_def, one_mul, NNReal.coe_one,
-      NNReal.rpow_one] using (RCLike.lipschitzWith_im (K := ℂ)).holderWith.comp hf
+      NNReal.rpow_one] using (RCLike.lipschitzWith_one_im (K := ℂ)).holderWith.comp hf
   have hMRe (z : ℂ) : ‖(f z).re‖ ≤ M := by
     rw [Real.norm_eq_abs]
     exact (abs_re_le_norm (f z)).trans (hM z)

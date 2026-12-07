@@ -28,6 +28,13 @@ caps.
   `d/ds A_H(γ_s) = ∫₀¹ σ(∂_t w - X_{H_t}(w), ∂_s w) dt`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.hasDerivAt_contractibleLoopAction`).
 
+If one loop of a variation through loops has a cap, all of them do
+(`TauCeti.exists_isCap_of_exists_isCap`), so the action of the loops is then differentiable in `s`
+(`TauCeti.SmoothTwoForm.IsNondegenerate.differentiable_contractibleLoopAction`), and every value
+between the actions of two loops is the action of a loop between them
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_mem_uIcc_contractibleLoopAction_eq`). This is how a
+sequence of Floer cylinders is normalized at an action value.
+
 A loop `γ` is a **critical point of the action** (`TauCeti.IsContractibleLoopActionCritical`)
 when it is a `C²` loop with a cap and the derivative at `s = 0` of `A_H(γ_s)` vanishes for every
 variation through loops starting at `γ`. The first variation formula shows that the
@@ -50,6 +57,10 @@ orbits.
 
 * `TauCeti.SmoothTwoForm.IsNondegenerate.hasDerivAt_contractibleLoopAction`: the first variation
   formula.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.differentiable_contractibleLoopAction`: the action of the
+  loops of a variation through loops, one of which has a cap, is differentiable.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.exists_mem_uIcc_contractibleLoopAction_eq`: every value
+  between the actions of two loops of such a variation is the action of a loop between them.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.isContractibleLoopActionCritical_iff`: the critical
   points of the action are the `1`-periodic orbits.
 
@@ -121,16 +132,46 @@ two-form, `H` a jointly `C¹` time-dependent Hamiltonian and `w` a `C²` variati
 `1`-periodic in `t`, whose loop `w (s₀, ·)` has a cap. Then the action of the loops `w (s, ·)` has
 derivative `∫₀¹ σ(∂_t w - X_{H_t}(w), ∂_s w) dt` at `s₀`, with all terms taken at `(s₀, t)`. -/
 theorem SmoothTwoForm.IsNondegenerate.hasDerivAt_contractibleLoopAction (h : σ.IsNondegenerate)
-    (hw : IsWeaklyExact σ.1) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
+    (hw : IsWeaklyExact σ.val) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
     (hwc : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 w) (hper : ∀ z : ℝ × ℝ, w (z.1, z.2 + 1) = w z)
     {s₀ : ℝ} (hcap : ∃ u, IsCap I u fun t ↦ w (s₀, t)) :
-    HasDerivAt (fun s ↦ contractibleLoopAction σ.1 H fun t ↦ w (s, t))
-      (∫ t in 0..1, σ.1 (w (s₀, t))
+    HasDerivAt (fun s ↦ contractibleLoopAction σ.val H fun t ↦ w (s, t))
+      (∫ t in 0..1, σ.val (w (s₀, t))
         ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (0, 1) - σ.hamiltonianVectorField (H t) (w (s₀, t)),
           mfderiv 𝓘(ℝ, ℝ × ℝ) I w (s₀, t) (1, 0)]) s₀ := by
   simp only [contractibleLoopAction_def]
   exact h.hasDerivAt_sub_intervalIntegral hH (hwc.of_le one_le_two)
     (hw.hasDerivAt_capArea (σ.isSmoothForm.of_le (by simp)) hwc hper hcap)
+
+/-- **The action along a variation is differentiable.** For a nondegenerate weakly exact two-form
+`σ`, a jointly `C¹` Hamiltonian `H` and a `C²` variation `w` through loops one of whose loops has a
+cap, the action of the loops `w (s, ·)` is differentiable in `s` everywhere: every loop of `w` has
+a cap (`TauCeti.exists_isCap_of_exists_isCap`), so the first variation formula
+`TauCeti.SmoothTwoForm.IsNondegenerate.hasDerivAt_contractibleLoopAction` applies at every `s`. -/
+theorem SmoothTwoForm.IsNondegenerate.differentiable_contractibleLoopAction (h : σ.IsNondegenerate)
+    (hw : IsWeaklyExact σ.val) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
+    (hwc : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 w) (hper : ∀ z : ℝ × ℝ, w (z.1, z.2 + 1) = w z)
+    (hcap : ∃ s₀ u, IsCap I u fun t ↦ w (s₀, t)) :
+    Differentiable ℝ fun s ↦ contractibleLoopAction σ.val H fun t ↦ w (s, t) := fun s ↦
+  (h.hasDerivAt_contractibleLoopAction hw hH hwc hper
+    (exists_isCap_of_exists_isCap hwc hper hcap s)).differentiableAt
+
+/-- **Every value between the actions of two loops of a variation is the action of a loop between
+them.** Under the hypotheses of
+`TauCeti.SmoothTwoForm.IsNondegenerate.differentiable_contractibleLoopAction`, if `b` lies between
+the actions `A_H(w (s', ·)) ≤ b ≤ A_H(w (s, ·))` of two loops, then `b` is the action of a loop
+`w (r, ·)` with `r` between `s` and `s'`, by the continuity of the action along `w`. This is how
+Floer cylinders are normalized at an action value. -/
+theorem SmoothTwoForm.IsNondegenerate.exists_mem_uIcc_contractibleLoopAction_eq
+    (h : σ.IsNondegenerate) (hw : IsWeaklyExact σ.val)
+    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) (hwc : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 w)
+    (hper : ∀ z : ℝ × ℝ, w (z.1, z.2 + 1) = w z) (hcap : ∃ s₀ u, IsCap I u fun t ↦ w (s₀, t))
+    {s s' b : ℝ} (hs : b ≤ contractibleLoopAction σ.val H fun t ↦ w (s, t))
+    (hs' : (contractibleLoopAction σ.val H fun t ↦ w (s', t)) ≤ b) :
+    ∃ r ∈ uIcc s s', contractibleLoopAction σ.val H (fun t ↦ w (r, t)) = b :=
+  intermediate_value_uIcc
+    (h.differentiable_contractibleLoopAction hw hH hwc hper hcap).continuous.continuousOn
+    (mem_uIcc.2 (Or.inr ⟨hs', hs⟩))
 
 end FirstVariation
 
@@ -160,12 +201,12 @@ variable [IsManifold I ∞ M] [FiniteDimensional ℝ E] {σ : SmoothTwoForm I M}
 /-- Along a `C²` variation through loops of a loop `γ` with a cap, the action of the loops has
 at `s = 0` the derivative given by the first variation formula. -/
 private theorem SmoothTwoForm.IsNondegenerate.hasDerivAt_contractibleLoopAction_zero
-    (h : σ.IsNondegenerate) (hw : IsWeaklyExact σ.1)
+    (h : σ.IsNondegenerate) (hw : IsWeaklyExact σ.val)
     (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) (hcap : ∃ u, IsCap I u γ)
     {w : ℝ × ℝ → M} (hwc : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 w)
     (hper : ∀ z : ℝ × ℝ, w (z.1, z.2 + 1) = w z) (h0 : ∀ t, w (0, t) = γ t) :
-    HasDerivAt (fun s ↦ contractibleLoopAction σ.1 H fun t ↦ w (s, t))
-      (∫ t in 0..1, σ.1 (w (0, t))
+    HasDerivAt (fun s ↦ contractibleLoopAction σ.val H fun t ↦ w (s, t))
+      (∫ t in 0..1, σ.val (w (0, t))
         ![mfderiv 𝓘(ℝ, ℝ × ℝ) I w (0, t) (0, 1) - σ.hamiltonianVectorField (H t) (w (0, t)),
           mfderiv 𝓘(ℝ, ℝ × ℝ) I w (0, t) (1, 0)]) 0 :=
   h.hasDerivAt_contractibleLoopAction hw hH hwc hper (funext h0 ▸ hcap)
@@ -174,25 +215,26 @@ private theorem SmoothTwoForm.IsNondegenerate.hasDerivAt_contractibleLoopAction_
 exact two-form and a jointly `C¹` Hamiltonian, a `C²` loop with a cap which is a `1`-periodic orbit
 of `X_H` is a critical point of the contractible action. -/
 theorem SmoothTwoForm.IsNondegenerate.isContractibleLoopActionCritical (h : σ.IsNondegenerate)
-    (hw : IsWeaklyExact σ.1) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
+    (hw : IsWeaklyExact σ.val) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
     (hγ : ContMDiff 𝓘(ℝ, ℝ) I 2 γ) (hcap : ∃ u, IsCap I u γ)
     (horbit : γ ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1) :
-    IsContractibleLoopActionCritical σ.1 H γ where
+    IsContractibleLoopActionCritical σ.val H γ where
   contMDiff := hγ
   apply_add_one := (mem_periodicSolutions.mp horbit).2
   exists_isCap := hcap
   hasDerivAt w hwc hper h0 := by
     convert h.hasDerivAt_contractibleLoopAction_zero hw hH hcap hwc hper h0 using 1
-    exact (σ.intervalIntegral_apply_sub_hamiltonianVectorField_eq_zero horbit
-      (fun t ↦ (hwc (0, t)).mdifferentiableAt two_ne_zero) h0 0 1).symm
+    exact (σ.intervalIntegral_apply_sub_hamiltonianVectorField_eq_zero
+      (fun t _ ↦ (mem_periodicSolutions.mp horbit).1 t)
+      (fun t ↦ (hwc (0, t)).mdifferentiableAt two_ne_zero) h0).symm
 
 /-- **Critical points of the action are `1`-periodic orbits.** Let `σ` be a nondegenerate weakly
 exact two-form on a manifold without boundary modelled on a finite-dimensional space, and `H` a
 jointly `C¹` Hamiltonian, `1`-periodic in time. Then a critical point of the contractible action
 is a `1`-periodic orbit of `X_H`. -/
 theorem IsContractibleLoopActionCritical.mem_periodicSolutions [I.Boundaryless]
-    (hc : IsContractibleLoopActionCritical σ.1 H γ) (h : σ.IsNondegenerate)
-    (hw : IsWeaklyExact σ.1) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
+    (hc : IsContractibleLoopActionCritical σ.val H γ) (h : σ.IsNondegenerate)
+    (hw : IsWeaklyExact σ.val) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
     (hP : ∀ t, H (t + 1) = H t) :
     γ ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1 :=
   h.mem_periodicSolutions_of_forall_integral_eq_zero hH hP (n := 2) (by norm_num)
@@ -206,10 +248,10 @@ finite-dimensional space, and `H` a jointly `C¹` Hamiltonian, `1`-periodic in t
 with a cap is a critical point of the contractible action exactly when it is a `1`-periodic orbit
 of `X_H`. -/
 theorem SmoothTwoForm.IsNondegenerate.isContractibleLoopActionCritical_iff [I.Boundaryless]
-    (h : σ.IsNondegenerate) (hw : IsWeaklyExact σ.1)
+    (h : σ.IsNondegenerate) (hw : IsWeaklyExact σ.val)
     (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) (hP : ∀ t, H (t + 1) = H t)
     (hγ : ContMDiff 𝓘(ℝ, ℝ) I 2 γ) (hcap : ∃ u, IsCap I u γ) :
-    IsContractibleLoopActionCritical σ.1 H γ ↔
+    IsContractibleLoopActionCritical σ.val H γ ↔
       γ ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1 :=
   ⟨fun hc ↦ hc.mem_periodicSolutions h hw hH hP, h.isContractibleLoopActionCritical hw hH hγ hcap⟩
 

@@ -89,7 +89,7 @@ theorem lieDerivFormWithin_apply (ω : E → E [⋀^Fin k]→L[𝕜] F) (v : Fin
     lieDerivFormWithin V ω s x v =
       fderivWithin 𝕜 ω s x (V x) v +
         ∑ i, ω x (Function.update v i (fderivWithin 𝕜 V s x (v i))) := by
-  rw [lieDerivFormWithin_def, ContinuousAlternatingMap.add_apply,
+  rw [lieDerivFormWithin_def, add_apply,
     fderivCompContinuousLinearMap_apply]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ congrArg (ω x) ?_
@@ -125,7 +125,7 @@ theorem lieDerivFormWithin_add {ω η : E → E [⋀^Fin k]→L[𝕜] F} (hs : U
     lieDerivFormWithin V (ω + η) s x = lieDerivFormWithin V ω s x + lieDerivFormWithin V η s x := by
   ext v
   simp only [lieDerivFormWithin_apply, fderivWithin_add hs hω hη, Pi.add_apply,
-    _root_.add_apply, ContinuousAlternatingMap.add_apply, Finset.sum_add_distrib]
+    _root_.add_apply, add_apply, Finset.sum_add_distrib]
   abel
 
 /-- The Lie derivative is additive on forms differentiable at the point. -/
@@ -212,7 +212,7 @@ theorem lieDerivFormWithin_eq_curryLeft_extDerivWithin_add {ω : E → E [⋀^Fi
   let L := (curryLeftLI (𝕜 := 𝕜) (E := E) (F := F) (n := k)).toContinuousLinearMap
   -- Product rule for the bilinear insertion `(ω, v) ↦ ι_v ω`.
   have hd : fderivWithin 𝕜 (fun y ↦ (ω y).curryLeft (V y)) s x =
-      (ω x).curryLeft ∘L fderivWithin 𝕜 V s x + L.flip (V x) ∘L fderivWithin 𝕜 ω s x := by
+      (ω x).curryLeft ∘L fderivWithin 𝕜 V s x + curryLeftFlipL (V x) ∘L fderivWithin 𝕜 ω s x := by
     have hL : HasFDerivWithinAt (fun y ↦ L (ω y)) (L ∘L fderivWithin 𝕜 ω s x) s x :=
       L.hasFDerivAt.comp_hasFDerivWithinAt x hω.hasFDerivWithinAt
     refine ((hL.clm_apply hV.hasFDerivWithinAt).fderivWithin hs).trans ?_

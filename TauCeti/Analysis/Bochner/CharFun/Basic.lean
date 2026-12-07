@@ -8,25 +8,168 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 
 /-!
-# Integrability of the characteristic-function kernel
+# Characteristic functions: kernel integrability, linearity, vanishing and continuity
 
-The complex exponential kernel of a characteristic function is integrable against every
-finite measure. This fact supports integral manipulations in characteristic-function formulas
-and positive-definiteness proofs.
+The complex exponential kernel of a characteristic function is integrable against every finite
+measure (`TauCeti.integrable_exp_inner_mul_I`). The characteristic function of a measure that is
+not finite is zero (`TauCeti.charFun_of_not_isFiniteMeasure`). The characteristic function is
+linear in the measure: it scales with the measure (`TauCeti.charFun_smul_measure`,
+`TauCeti.charFun_smul_nnreal_measure`) and is additive on finite measures
+(`TauCeti.charFun_add_measure`), so the characteristic function of a mixture is the mixture of
+the characteristic functions. On a real inner product space whose open sets are measurable
+(`[OpensMeasurableSpace E]`), the characteristic function of every measure is continuous
+(`TauCeti.continuous_charFun_of_opensMeasurableSpace`). There, the integral of `cos ⟪x, t⟫`
+against a finite measure is the real part of its characteristic function at `t`
+(`TauCeti.integral_cos_inner_eq_re_charFun`). On the real line, this reads
+`∫ x, cos (t * x) ∂μ = Re (charFun μ t)` (`TauCeti.integral_cos_mul_eq_re_charFun`), and the
+integral of `cos (t * (x - v))` is the real part of the characteristic function at `t` after
+rotation by the phase `-t * v` (`TauCeti.integral_cos_mul_sub_eq_re_exp_mul_charFun`). These facts
+support integral manipulations in characteristic-function formulas and positive-definiteness
+proofs. Since the characteristic function of a nonzero finite measure on `ℝ` does not vanish near
+the origin, such a measure is not invariant under a nontrivial translation
+(`MeasureTheory.Measure.eq_of_map_add_const_eq`).
 -/
 
 public section
 
 open MeasureTheory BoundedContinuousFunction RealInnerProductSpace Complex
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
+section Inner
+
+variable {E : Type*} [Inner ℝ E] [MeasurableSpace E] {μ : Measure E}
+
+/-- The characteristic function of a measure that is not finite is zero, the value Mathlib's
+Bochner integral gives a non-integrable function. -/
+@[simp]
+theorem charFun_of_not_isFiniteMeasure (hμ : ¬ IsFiniteMeasure μ) : charFun μ = 0 := by
+  refine funext fun t => integral_undef fun h => hμ ?_
+  have h1 : Integrable (fun _ : E => (1 : ℝ)) μ := by
+    simpa [Complex.norm_exp_ofReal_mul_I] using h.norm
+  exact (integrable_const_iff_isFiniteMeasure one_ne_zero).mp h1
+
+/-- The characteristic function is homogeneous in the measure: scaling the measure by
+`c : ℝ≥0∞` scales its characteristic function by `c.toReal`. -/
+@[simp]
+theorem charFun_smul_measure (c : ℝ≥0∞) (t : E) : charFun (c • μ) t = c.toReal * charFun μ t := by
+  simp [charFun_apply, Complex.real_smul]
+
+/-- The characteristic function is homogeneous in the measure: scaling the measure by
+`c : ℝ≥0` scales its characteristic function by `c`. -/
+@[simp]
+theorem charFun_smul_nnreal_measure (c : ℝ≥0) (t : E) :
+    charFun (c • μ) t = (c : ℝ) * charFun μ t := by
+  simp [charFun_apply, NNReal.smul_def, Complex.real_smul]
+
+end Inner
+
+section InnerProductSpace
+
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} [IsFiniteMeasure μ]
+  [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E}
+
+/-- The characteristic function of every measure on a real inner product space with
+`[OpensMeasurableSpace E]` is continuous. This weakens Mathlib's `MeasureTheory.continuous_charFun`,
+which asks for a finite measure on a normed, second-countable Borel space: here the space need only
+be seminormed with measurable open sets, and the measure need not be finite (if it is not, its
+characteristic function is zero). -/
+@[fun_prop]
+theorem continuous_charFun_of_opensMeasurableSpace : Continuous (charFun μ) := by
+  by_cases hμ : IsFiniteMeasure μ
+  · simp_rw [funext charFun_apply]
+    refine continuous_of_dominated (bound := fun _ ↦ 1)
+      (fun t ↦ ?_) (fun t ↦ ?_) (integrable_const 1) (ae_of_all _ fun x ↦ ?_)
+    · exact (by fun_prop : Continuous fun x : E ↦
+        Complex.exp (inner ℝ x t * Complex.I)).aestronglyMeasurable
+    · exact ae_of_all _ fun x ↦ (Complex.norm_exp_ofReal_mul_I _).le
+    · fun_prop
+  · rw [charFun_of_not_isFiniteMeasure hμ]
+    exact continuous_zero
+
+variable [IsFiniteMeasure μ]
 
 /-- The characteristic-function kernel is integrable against every finite measure. -/
 theorem integrable_exp_inner_mul_I (a : E) :
     Integrable (fun y => exp (⟪y, a⟫ * I)) μ :=
   ((innerProbChar a).integrable μ).congr (.of_forall (innerProbChar_apply a))
+
+/-- The characteristic function is additive in the measure: the characteristic function of the
+sum of two finite measures is the sum of their characteristic functions. -/
+@[simp]
+theorem charFun_add_measure (ν : Measure E) [IsFiniteMeasure ν] (t : E) :
+    charFun (μ + ν) t = charFun μ t + charFun ν t := by
+  simp only [charFun_apply]
+  exact integral_add_measure (integrable_exp_inner_mul_I t) (integrable_exp_inner_mul_I t)
+
+/-- The integral of `cos ⟪x, t⟫` against a finite measure `μ` is the real part of the
+characteristic function of `μ` at `t`. -/
+theorem integral_cos_inner_eq_re_charFun (t : E) :
+    ∫ x, Real.cos ⟪x, t⟫ ∂μ = (charFun μ t).re := by
+  have hre := integral_re (integrable_exp_inner_mul_I (μ := μ) t)
+  simp only [RCLike.re_to_complex, exp_ofReal_mul_I_re] at hre
+  rw [charFun_apply, hre]
+
+end InnerProductSpace
+
+section Real
+
+variable {μ : Measure ℝ} [IsFiniteMeasure μ]
+
+/-- The integral of `cos (t * x)` against a finite measure `μ` on `ℝ` is the real part of the
+characteristic function of `μ` at `t`. -/
+theorem integral_cos_mul_eq_re_charFun (t : ℝ) : ∫ x, Real.cos (t * x) ∂μ = (charFun μ t).re := by
+  simpa [mul_comm] using integral_cos_inner_eq_re_charFun (μ := μ) t
+
+/-- The integral of `cos (t * (x - v))` against a finite measure `μ` on `ℝ` is the real part of
+the characteristic function of `μ` at `t` after rotation by the phase `-t * v`. -/
+theorem integral_cos_mul_sub_eq_re_exp_mul_charFun (v t : ℝ) :
+    ∫ x, Real.cos (t * (x - v)) ∂μ = (cexp (↑(-(t * v)) * I) * charFun μ t).re := by
+  -- Translating `μ` by `-v` rotates its characteristic function by the phase `-t * v`
+  -- (Mathlib's `MeasureTheory.charFun_map_add_const`).
+  have hmap : ∫ x, Real.cos (t * (x - v)) ∂μ = ∫ y, Real.cos (t * y) ∂(μ.map (· + -v)) := by
+    rw [integral_map (by fun_prop) (by fun_prop)]
+    simp [sub_eq_add_neg]
+  rw [hmap, integral_cos_mul_eq_re_charFun t, charFun_map_add_const]
+  simp [mul_comm]
+
+end Real
+
+/-- **No nonzero finite measure on `ℝ` is invariant under a nontrivial translation**: if the
+translates of `μ` by `b` and by `b'` agree, then `b = b'`. -/
+theorem _root_.MeasureTheory.Measure.eq_of_map_add_const_eq (μ : Measure ℝ) [IsFiniteMeasure μ]
+    [NeZero μ] {b b' : ℝ} (h : μ.map (· + b) = μ.map (· + b')) : b = b' := by
+  -- The phases `exp (i b t)` and `exp (i b' t)` agree where `charFun μ` does not vanish.
+  obtain ⟨δ, hδ, hδne⟩ := Metric.eventually_nhds_iff.1
+    ((continuous_charFun_of_opensMeasurableSpace (μ := μ)).continuousAt.eventually_ne
+      (by simp [charFun_zero, measureReal_univ_ne_zero] : charFun μ 0 ≠ 0))
+  by_contra hbb
+  set β := b - b'
+  set t := δ / (2 * (|β| * δ + 1)) with ht
+  have ht0 : 0 < t := by positivity
+  have htδ : dist t 0 < δ := by
+    rw [Real.dist_eq, sub_zero, abs_of_pos ht0, div_lt_iff₀ (by positivity)]
+    nlinarith [mul_nonneg (mul_nonneg (abs_nonneg β) hδ.le) hδ.le]
+  have hβt : |β * t| < 2 * Real.pi := by
+    have : |β| * t < 1 := by
+      rw [ht, mul_div_assoc', div_lt_one (by positivity)]
+      nlinarith [mul_nonneg (abs_nonneg β) hδ.le]
+    rw [abs_mul, abs_of_pos ht0]
+    linarith [Real.two_le_pi]
+  have hexp : cexp (↑(b * t) * I) = cexp (↑(b' * t) * I) := by
+    have := congrArg (fun ν ↦ charFun ν t) h
+    simp only [charFun_map_add_const] at this
+    simpa [mul_comm] using mul_left_cancel₀ (hδne htδ) this
+  obtain ⟨k, hk⟩ := Complex.exp_eq_exp_iff_exists_int.1 hexp
+  have hk' : β * t = k * (2 * Real.pi) := by
+    have : b * t = b' * t + k * (2 * Real.pi) := by simpa using congrArg Complex.im hk
+    linarith [sub_mul b b' t]
+  have hk0 : k = 0 := by
+    rw [hk', abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)] at hβt
+    have : |(k : ℝ)| < 1 := by nlinarith [Real.pi_pos]
+    exact Int.abs_lt_one_iff.1 (by exact_mod_cast this)
+  rw [hk0, Int.cast_zero, zero_mul] at hk'
+  exact hbb (sub_eq_zero.1 ((mul_eq_zero.1 hk').resolve_right ht0.ne'))
 
 end TauCeti

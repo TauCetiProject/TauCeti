@@ -88,7 +88,7 @@ private theorem derivative_precompOneEquivOfLift_eq {f' : AddCircle T → ℂ}
     (hf' : ∀ x : ℝ, f' x = F' x) (a : CircleSobolev 1 ℂ) :
     derivative T (show (0 : ℝ) + 1 ≤ 1 by norm_num)
         (precompOneEquivOfLift hF hper hφ hc hcF hMF hF'.continuous a) =
-      mulFourierSeries (fourierCoeff f')
+      mulFourierSeries (AddCircle.fourierCoeff f')
         (precompEquivOfLift hF hper hφ hc hcF hMF
           (derivative T (show (0 : ℝ) + 1 ≤ 1 by norm_num) a)) := by
   set g := derivOfLift hF hper hF'.continuous
@@ -97,7 +97,7 @@ private theorem derivative_precompOneEquivOfLift_eq {f' : AddCircle T → ℂ}
     (contDiff_derivOfLift hF hper hF' _)]
   refine (toLpₗᵢ T).injective (Lp.ext ?_)
   filter_upwards [toLpₗᵢ_derivative_precompOneEquivOfLift hF hper hφ hc hcF hMF hF'.continuous
-      (f' := (periodic_deriv_of_lift hF hper).lift) (fun _ ↦ rfl) a,
+      (f' := (periodic_of_hasDerivAt_of_lift hF hper).lift) (fun _ ↦ rfl) a,
     toLpₗᵢ_multiplicationOperator_ae (ContinuousMap.toLp ⊤ haarAddCircle ℂ g)
       (precompEquivOfLift hF hper hφ hc hcF hMF
         (derivative T (show (0 : ℝ) + 1 ≤ 1 by norm_num) a)),
@@ -130,14 +130,14 @@ private theorem exists_inclusion_eq_precompEquivOfLift_of_eq_add_one {s t : ℝ}
   obtain ⟨v, hv⟩ := ih (inclusion (by linarith) a)
   obtain ⟨w, hw⟩ := ih (derivative T le_rfl a)
   -- The weak derivative `F' · (u' ∘ φ)` of `u ∘ φ` lies in `H^s`.
-  have hderiv : inclusion hs (mulFourierSeries (fourierCoeff f') w) =
+  have hderiv : inclusion hs (mulFourierSeries (AddCircle.fourierCoeff f') w) =
       derivative T (show (0 : ℝ) + 1 ≤ 1 by norm_num)
         (precompOneEquivOfLift hF hper hφ hc hcF hMF hF'.continuous (inclusion h₁ a)) := by
     rw [inclusion_mulFourierSeries _ (hsum _) (hsum _), hw,
       derivative_precompOneEquivOfLift_eq hF hper hφ hc hcF hMF hF' hf', inclusion_derivative,
       derivative_inclusion]
   obtain ⟨b, rfl, -⟩ := exists_inclusion_eq_and_derivative_eq T v
-    (mulFourierSeries (fourierCoeff f') w) fun n ↦ by
+    (mulFourierSeries (AddCircle.fourierCoeff f') w) fun n ↦ by
       have e₁ := congr_arg (coeff · n) hderiv
       have e₂ := congr_arg (coeff · n) hv
       have e₃ := congr_arg (coeff · n) (inclusion_precompOneEquivOfLift hF hper hφ hc hcF hMF
@@ -250,7 +250,7 @@ by multiplication. -/
 theorem derivative_precompSmoothEquivOfLift {f' : AddCircle T → ℂ} (hf' : ∀ x : ℝ, f' x = F' x)
     {s : ℝ} (hs : 0 ≤ s) (a : CircleSobolev (s + 1) ℂ) :
     derivative T le_rfl (precompSmoothEquivOfLift hF hper hφ hc hcF hMF hF' (by linarith) a) =
-      mulFourierSeries (fourierCoeff f')
+      mulFourierSeries (AddCircle.fourierCoeff f')
         (precompSmoothEquivOfLift hF hper hφ hc hcF hMF hF' hs (derivative T le_rfl a)) := by
   have h₁ : (1 : ℝ) ≤ s + 1 := by linarith
   have hsum := summable_weight_mul_norm_fourierCoeff_of_contDiff (f := f')

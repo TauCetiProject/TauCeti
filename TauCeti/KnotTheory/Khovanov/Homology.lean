@@ -16,11 +16,13 @@ The homology of each quantum component of the normalized complex defines
 `TauCeti.OrientedPDCode.khovanovHomology`. The normalized complex has finite free terms over
 every commutative ring, and its homology is finitely generated over a Noetherian ring (in
 particular over the integers), hence finite-dimensional over a field. Both gradings have finite
-support, uniformly in the coefficient ring, including the zero ring and the empty diagram.
+support and vanish in quantum degrees whose parity differs from `D.componentCount`, uniformly in
+the coefficient ring, including the zero ring and the empty diagram.
 
 `khovanovHomologyBracketIso` compares the normalized groups with bracket homology at the
 translated bidegree. It uses the signed native-shift comparison, not an unsigned identification
-of differentials. No Reidemeister invariance is asserted here.
+of differentials. `khovanovHomologyIsoCubeComplexHomology` is the same comparison for any code
+equal to the underlying code and any equal indices. No Reidemeister invariance is asserted here.
 
 ## References
 
@@ -64,6 +66,19 @@ def khovanovHomologyBracketIso (i j : ℤ) :
   (homologyFunctor _ _ i).mapIso (D.khovanovComplexShiftIso hD R j) ≪≫
     (CochainComplex.ShiftSequence.shiftIso (ModuleCat.{u} R)
       D.negativeCrossingCount i (i + D.negativeCrossingCount) (by omega)).app _
+
+/-- `Khⁱʲ(D; R)` is the cohomology of the cube complex of any code `Q` equal to the underlying code
+of `D`, at any cube height `a = i + n₋` and bracket quantum degree `k = j - n₊ + 2n₋`. This is
+`khovanovHomologyBracketIso` with the code and the indices replaced by equal ones, as needed for
+the resolutions of a crossing, which are the underlying codes of oriented codes only up to
+equality. -/
+def khovanovHomologyIsoCubeComplexHomology {Q : PDCode n} (hQ : Q.IsPlanar)
+    (hDQ : D.toPDCode = Q) (i j : ℤ) {k a : ℤ}
+    (hk : k = j - D.positiveCrossingCount + 2 * D.negativeCrossingCount)
+    (ha : a = i + D.negativeCrossingCount) :
+    D.khovanovHomology hD R i j ≅ ((Q.resolutionCube hQ R k).cubeComplex).homology a :=
+  D.khovanovHomologyBracketIso hD R i j ≪≫
+    eqToIso (by subst hDQ hk ha; rw [PDCode.khovanovBracket_apply])
 
 /-- Every term of the normalized complex is free, without a nontriviality assumption on `R`. -/
 instance (i j : ℤ) : Module.Free R ((D.khovanovComplex hD R j).X i) := by
@@ -112,6 +127,13 @@ theorem isZero_khovanovHomology_of_quantum_notMem_Icc {j : ℤ}
     IsZero (D.khovanovHomology hD R i j) :=
   (ExactAt.of_isZero
     (D.isZero_khovanovComplex_X_of_quantum_notMem_Icc hD R hj i)).isZero_homology
+
+/-- **Quantum-parity vanishing of Khovanov homology**: `Khⁱʲ(D; R)` is zero whenever `j` does not
+have the parity of `D.componentCount`, over any commutative coefficient ring `R`. -/
+theorem isZero_khovanovHomology_of_mod_two_ne (i : ℤ) {j : ℤ}
+    (hj : j % 2 ≠ (D.componentCount : ℤ) % 2) :
+    IsZero (D.khovanovHomology hD R i j) :=
+  (ExactAt.of_isZero (D.isZero_khovanovComplex_X_of_mod_two_ne hD R hj i)).isZero_homology
 
 /-- Only finitely many normalized quantum-component complexes are nonzero. -/
 theorem finite_quantumSupport_khovanovComplex :

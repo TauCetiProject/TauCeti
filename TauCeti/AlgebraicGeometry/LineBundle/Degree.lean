@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.ConstantField
-public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.Cohomology.FieldTower
-public import TauCeti.AlgebraicGeometry.LineBundle.Class
+public import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
 
 /-!
 # The Euler-characteristic degree of a line bundle
@@ -38,9 +37,13 @@ that it is additive.
   of the trivial line bundle;
 * `InvertibleSheaf.eulerDegree_eq_finrank_sub` expands it as the difference of the dimensions of
   `H⁰` and `H¹`;
+* `InvertibleSheaf.exists_ne_zero_of_finrank_lt_eulerDegree` shows that a line bundle whose
+  degree exceeds `dim H¹(X, 𝒪_X)` has a nonzero global section;
 * `LineBundleClass.eulerDegree` descends the invariant to isomorphism classes of line bundles;
 * `LineBundleClass.eulerDegree_mk` and `LineBundleClass.eulerDegree_one` are its representative
   and normalization formulas;
+* `LineBundleClass.eulerDegree_eq_eulerCharBelow_sub` expresses the degree as the difference
+  of the truncated Euler characteristics of the class and the tensor-unit class;
 * `InvertibleSheaf.eulerDegree_eq_finrank_mul` and `LineBundleClass.eulerDegree_eq_finrank_mul`
   state that, for a scheme over a field `κ` regarded as a scheme over a subfield `k`, the degree
   over `k` is `[κ : k]` times the degree over `κ`;
@@ -48,6 +51,13 @@ that it is additive.
   `LineBundleClass.finrank_cohomology_zero_trivial_dvd_eulerDegree` state that, when the global
   functions of `X` form a field `κ`, its degree `[κ : k] = dim_k H⁰(X, 𝒪_X)` over `k` divides the
   degree of every line bundle.
+* `LineBundleClass.bijective_baseRingToGlobalSections_of_eulerDegree_eq_one` shows that a
+  degree-one line-bundle class on an integral scheme universally closed over `k` forces every
+  global function to be constant.
+* `InvertibleSheaf.eulerDegree_mul_finrank_cohomology_zero_trivial` and
+  `LineBundleClass.eulerDegree_mul_finrank_cohomology_zero_trivial` compare the degrees for two
+  unrelated structures of `X` over fields `k` and `κ`, when the global functions of `X` form a
+  field: `deg_k L · dim_κ H⁰(X, 𝒪_X) = dim_k H⁰(X, 𝒪_X) · deg_κ L`.
 
 The formula is the rearrangement of Riemann--Roch for curves; see Hartshorne, *Algebraic
 Geometry*, Chapter IV, Section 1.
@@ -110,6 +120,21 @@ lemma eulerDegree_eq_finrank_sub (L : InvertibleSheaf X) :
   rw [eulerDegree_def, Scheme.Modules.eulerCharBelow_two,
     Scheme.Modules.eulerCharBelow_two]
 
+/-- **Line bundles of large degree have sections.** A line bundle `L` whose degree exceeds
+`dim H¹(X, 𝒪_X)` has a nonzero global section, since
+`dim H⁰(X, L) ≥ χ(L) = deg L + χ(𝒪_X) ≥ deg L - dim H¹(X, 𝒪_X)`. On a proper curve this is
+the usual Riemann inequality; the inequality itself only uses the definition of the
+Euler-characteristic degree, so no hypothesis on `X` is needed. -/
+theorem exists_ne_zero_of_finrank_lt_eulerDegree (L : InvertibleSheaf X)
+    (h : (finrank k (Scheme.Modules.Cohomology (trivial X).obj 1) : ℤ) < L.eulerDegree k) :
+    ∃ s : Γ(L.obj, ⊤), s ≠ 0 := by
+  have hpos : 0 < finrank k (Scheme.Modules.Cohomology L.obj 0) := by
+    have := L.eulerDegree_eq_finrank_sub k
+    omega
+  have := Module.nontrivial_of_finrank_pos hpos
+  obtain ⟨v, hv⟩ := exists_ne (0 : Scheme.Modules.Cohomology L.obj 0)
+  exact ⟨Scheme.Modules.cohomologyZeroEquiv L.obj v, (AddEquiv.map_ne_zero_iff _).mpr hv⟩
+
 /-- Isomorphic invertible sheaves have the same Euler-characteristic degree. -/
 lemma eulerDegree_congr {L M : InvertibleSheaf X} (e : L.obj ≅ M.obj) :
     L.eulerDegree k = M.eulerDegree k := by
@@ -146,6 +171,13 @@ lemma eulerDegree_mk (L : InvertibleSheaf X) :
 @[simp]
 lemma eulerDegree_one : eulerDegree k (1 : LineBundleClass X) = 0 := by
   rw [← mk_trivial, eulerDegree_mk, InvertibleSheaf.eulerDegree_trivial]
+
+/-- The Euler-characteristic degree of a line-bundle class is the difference of its truncated
+Euler characteristic and that of the tensor-unit class, using the degree-`2` truncation. -/
+lemma eulerDegree_eq_eulerCharBelow_sub (a : LineBundleClass X) :
+    eulerDegree k a = eulerCharBelow k a 2 - eulerCharBelow k (1 : LineBundleClass X) 2 := by
+  obtain ⟨L, rfl⟩ := mk_surjective a
+  rw [eulerDegree_mk, InvertibleSheaf.eulerDegree_def, eulerCharBelow_mk, eulerCharBelow_one]
 
 end LineBundleClass
 
@@ -207,6 +239,49 @@ theorem LineBundleClass.finrank_cohomology_zero_trivial_dvd_eulerDegree (hX : Is
   obtain ⟨L, rfl⟩ := mk_surjective a
   rw [eulerDegree_mk]
   exact L.finrank_cohomology_zero_trivial_dvd_eulerDegree k hX
+
+variable {k} in
+/-- A degree-one line-bundle class on an integral scheme universally closed over a field forces
+all global functions to be constant: the degree `[Γ(X, 𝒪_X) : k]` of the constant field divides
+the degree one. This is the first step of implication (7) in the proof of
+[Stacks, Proposition 53.10.4 (Tag 0C6U)](https://stacks.math.columbia.edu/tag/0C6U). -/
+theorem LineBundleClass.bijective_baseRingToGlobalSections_of_eulerDegree_eq_one
+    [IsIntegral X] [UniversallyClosed (X ↘ Spec (.of k))] (a : LineBundleClass X)
+    (ha : a.eulerDegree k = 1) :
+    Function.Bijective (Scheme.Modules.baseRingToGlobalSections k X) := by
+  have hdvd := LineBundleClass.finrank_cohomology_zero_trivial_dvd_eulerDegree k
+    (isField_of_universallyClosed k (X ↘ Spec (.of k))) a
+  rw [ha] at hdvd
+  refine (finrank_cohomology_zero_trivial_eq_one_iff_bijective k).mp ?_
+  exact_mod_cast Int.eq_one_of_dvd_one (Nat.cast_nonneg _) hdvd
+
+variable (κ : Type u) [Field κ] [X.Over (Spec (.of κ))]
+
+/-- **The degree over two base fields.** If the global functions of `X` form a field, then for two
+structures of `X` over fields `k` and `κ`, which need not be related, the degrees of an
+invertible sheaf satisfy `deg_k L · dim_κ H⁰(X, 𝒪_X) = dim_k H⁰(X, 𝒪_X) · deg_κ L`. Both sides
+are `dim_k H⁰(X, 𝒪_X) · dim_κ H⁰(X, 𝒪_X)` times the degree over the constant field
+`Γ(X, 𝒪_X)`. -/
+theorem InvertibleSheaf.eulerDegree_mul_finrank_cohomology_zero_trivial (hX : IsField Γ(X, ⊤))
+    (L : InvertibleSheaf X) :
+    L.eulerDegree k * finrank κ (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 0) =
+      finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 0) *
+        L.eulerDegree κ := by
+  rw [eulerDegree_def, eulerDegree_def, sub_mul, mul_sub,
+    Scheme.Modules.eulerCharBelow_mul_finrank_cohomology_zero_trivial k κ hX,
+    Scheme.Modules.eulerCharBelow_mul_finrank_cohomology_zero_trivial k κ hX]
+
+/-- **The degree over two base fields.** If the global functions of `X` form a field, then for two
+structures of `X` over fields `k` and `κ`, which need not be related, the degrees of a line-bundle
+class satisfy `deg_k a · dim_κ H⁰(X, 𝒪_X) = dim_k H⁰(X, 𝒪_X) · deg_κ a`. -/
+theorem LineBundleClass.eulerDegree_mul_finrank_cohomology_zero_trivial (hX : IsField Γ(X, ⊤))
+    (a : LineBundleClass X) :
+    eulerDegree k a * finrank κ (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 0) =
+      finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 0) *
+        eulerDegree κ a := by
+  obtain ⟨L, rfl⟩ := mk_surjective a
+  rw [eulerDegree_mk, eulerDegree_mk]
+  exact L.eulerDegree_mul_finrank_cohomology_zero_trivial k κ hX
 
 end ConstantField
 

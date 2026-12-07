@@ -178,10 +178,6 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
 
-/-- `G` acts continuously on the trivial coefficients `𝔽₂`, which are smooth discrete. -/
-local instance : ContinuousSMul G (trivialF2 G).V :=
-  (isSmoothDiscrete_trivialF2 G).continuousSMul
-
 /-- The `1`-cochain whose coboundary is the polarization defect is continuous. -/
 private theorem continuous_evensPolarizationCochain (U : Subgroup G) (s : G)
     (α β : U →* Multiplicative (ZMod 2)) (hopen : IsOpen (U : Set G)) (hα : Continuous α)
@@ -231,7 +227,7 @@ theorem evensGraphCocycle_polarization (U : OpenSubgroup G) (hU : U.toSubgroup.i
     apply (trivialF2Equiv G).injective
     simp only [trivialF2Equiv_symm_apply, TopRep.distribMulAction_smul, trivialF2_ρ_apply_apply,
       map_add, map_sub, trivialF2Equiv_apply, AddSubgroupClass.coe_sub, coe_evensGraphCocycle,
-      coe_evensHomCocycleAmbient, cocyclesMap1_coe, cochainsMap1_apply, MonoidHom.coe_ofClass,
+      coe_evensHomCocycleAmbient, coe_cocyclesMap1, cochainsMap1_apply, MonoidHom.coe_ofClass,
       Subgroup.inverseConjugationHom_apply, DistribSMul.toAddMonoidHom_apply,
       trivialF2Pairing_apply, coe_cocyclesCor2, Pi.sub_apply, cochainsCor2_apply,
       Subgroup.mk_smul, map_sum]

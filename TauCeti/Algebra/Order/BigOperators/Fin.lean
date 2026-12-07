@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Order.GroupWithZero.Defs
 public import Mathlib.Logic.Equiv.Fin.Basic
+public import Mathlib.Algebra.Order.Monoid.Defs
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
@@ -16,17 +17,38 @@ import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 A nonnegative finite sequence in which every term is at most half of the previous one sums to at
 most twice its first term. In Roth's lemma this bounds the sum of the weights `rᵢ` by `2 r₀`.
 
+The partial products of a sequence of terms at least `1`, and the partial sums of a nonnegative
+sequence, are monotone, so each partial product through an entry is at most the full product.
+For terms greater than `1` (positive terms) they are strictly monotone, and for terms at least `a`
+a later partial product (sum) exceeds an earlier one by a factor of (by) at least `a`.
+
 A nonnegative monotone sequence of length `D * k` bounds the `D`-th power of the product of `k`
 of its terms, the `j`-th of which is taken no later than position `D * j`. This converts bounds
 for vectors selected from an ordered family, such as a family of successive minima, into a bound
-by the product of the whole family.
+by the product of the whole family. In the same way, a monotone sequence of terms at least `1`
+bounds the `(n - i)`-th power of its `i`-th term, the length of the tail it starts, by the product
+of the whole sequence.
 
 ## Main results
 
+* `Fin.sum_le_two_pow_of_le`: if `rₙ ≤ δₙᵢ + ∑_{k < n} r_k` for every `n`, then
+  `∑ₖ r_k ≤ 2^(M−1−i)` (the column bound for inverses of unit lower triangular matrices).
 * `Fin.sum_le_two_mul_of_two_mul_succ_le`: if `0 ≤ rᵢ` and `2 rᵢ₊₁ ≤ rᵢ`, then
   `∑ᵢ rᵢ ≤ 2 r₀`.
+* `Fin.monotone_partialProd`, `Fin.monotone_partialSum`: the partial products of entries at least
+  `1` (the partial sums of nonnegative entries) are monotone.
+* `Fin.strictMono_partialProd`, `Fin.strictMono_partialSum`: the partial products of entries
+  greater than `1` (the partial sums of positive entries) are strictly monotone.
+* `Fin.partialProd_mul_le_of_lt`, `Fin.partialSum_add_le_of_lt`: if every entry is at least `1`
+  (nonnegative) and at least `a`, then a later partial product (sum) exceeds an earlier one by a
+  factor of (by) at least `a`.
+* `Fin.partialProd_castSucc_mul_le`, `Fin.partialSum_castSucc_add_le`: for entries at least `1`
+  (nonnegative entries), the partial product (sum) through the `i`-th entry is at most the full
+  product (sum).
 * `Fin.prod_pow_le_prod_of_monotone`: if `c` is nonnegative and monotone on `Fin (D * k)` and
   `s j ≤ D * j`, then `(∏ⱼ c (s j)) ^ D ≤ ∏ᵢ cᵢ`.
+* `Fin.pow_sub_le_prod_of_monotone`: if `c : Fin n → R` is monotone with `1 ≤ cⱼ`, then
+  `cᵢ ^ (n - i) ≤ ∏ⱼ cⱼ`.
 -/
 
 public section
@@ -62,7 +84,7 @@ theorem prod_pow_le_prod_of_monotone {R : Type*} [CommMonoidWithZero R] [Preorde
     (∏ j, c (s j)) ^ D ≤ ∏ i, c i := by
   obtain rfl | hD := D.eq_zero_or_pos
   · -- `Fin (0 * k)` is empty, so both sides are `1`.
-    have : IsEmpty (Fin (0 * k)) := ⟨fun i ↦ by simpa using i.2⟩
+    have : IsEmpty (Fin (0 * k)) := ⟨fun i ↦ by simpa using i.isLt⟩
     simp
   let e : Fin k × Fin D ≃ Fin (D * k) := finProdFinEquiv.trans (finCongr (Nat.mul_comm k D))
   have he (p : Fin k × Fin D) : (e p : ℕ) = p.2 + D * p.1 := by simp [e]
@@ -75,5 +97,119 @@ theorem prod_pow_le_prod_of_monotone {R : Type*} [CommMonoidWithZero R] [Preorde
   refine Finset.prod_le_prod_of_nonneg_of_le (fun _ _ ↦ hc0 _) fun t _ ↦ hc ?_
   rw [Fin.le_iff_val_le_val, he]
   exact (hs j).trans (Nat.le_add_left _ _)
+
+/-- The partial products of entries at least `1` are monotone. -/
+@[to_additive /-- The partial sums of nonnegative entries are monotone. -/]
+theorem monotone_partialProd {M : Type*} [Monoid M] [Preorder M] [MulLeftMono M] {n : ℕ}
+    {f : Fin n → M} (hf : ∀ i, 1 ≤ f i) : Monotone (partialProd f) :=
+  monotone_iff_le_succ.2 fun i ↦ by
+    rw [partialProd_succ]
+    exact le_mul_of_one_le_right' (hf i)
+
+/-- The partial products of entries greater than `1` are strictly monotone. -/
+@[to_additive /-- The partial sums of positive entries are strictly monotone. -/]
+theorem strictMono_partialProd {M : Type*} [Monoid M] [Preorder M] [MulLeftStrictMono M] {n : ℕ}
+    {f : Fin n → M} (hf : ∀ i, 1 < f i) : StrictMono (partialProd f) :=
+  strictMono_iff_lt_succ.2 fun i ↦ by
+    rw [partialProd_succ]
+    exact lt_mul_of_one_lt_right' _ (hf i)
+
+/-- If every entry is at least `1` and at least `a`, then a later partial product exceeds an
+earlier one by a factor of at least `a`. -/
+@[to_additive /-- If every entry is nonnegative and at least `a`, then a later partial sum exceeds
+an earlier one by at least `a`. -/]
+theorem partialProd_mul_le_of_lt {M : Type*} [Monoid M] [Preorder M] [MulLeftMono M] {n : ℕ}
+    {f : Fin n → M} {a : M} (hf : ∀ i, 1 ≤ f i) (ha : ∀ i, a ≤ f i) {i j : Fin (n + 1)}
+    (hij : i < j) : partialProd f i * a ≤ partialProd f j := by
+  induction j using Fin.induction with
+  | zero => exact absurd hij (not_lt_zero i)
+  | succ m ih =>
+    rw [partialProd_succ]
+    rcases (le_castSucc_iff.2 hij).lt_or_eq with h | rfl
+    · exact (ih h).trans (le_mul_of_one_le_right' (hf m))
+    · exact mul_le_mul_right (ha m) _
+
+/-- For entries at least `1`, the partial product through the `i`-th entry is at most the full
+product. -/
+@[to_additive /-- For nonnegative entries, the partial sum through the `i`-th entry is at most the
+full sum. -/]
+theorem partialProd_castSucc_mul_le {M : Type*} [Monoid M] [Preorder M] [MulLeftMono M] {n : ℕ}
+    {f : Fin n → M} (hf : ∀ i, 1 ≤ f i) (i : Fin n) :
+    partialProd f i.castSucc * f i ≤ partialProd f (last n) := by
+  rw [← partialProd_succ]
+  exact monotone_partialProd hf (le_last _)
+
+/-- In a monotone sequence `c : Fin n → R` of terms at least `1`, the `i`-th term raised to the
+power `n - i` is at most the product of the whole sequence: the `n - i` terms from position `i`
+on are at least `c i`, and the others are at least `1`. Both hypotheses are needed: `(1 / 2, 2)`
+has last term `2` above its product `1`, and `(4, 1)` has `4 ^ 2` above its product `4`. -/
+theorem pow_sub_le_prod_of_monotone {R : Type*} [CommMonoidWithZero R] [Preorder R]
+    [ZeroLEOneClass R] [PosMulMono R] {n : ℕ} {c : Fin n → R} (hc1 : ∀ i, 1 ≤ c i)
+    (hc : Monotone c) (i : Fin n) : c i ^ (n - i) ≤ ∏ j, c j := by
+  have hc0 (j : Fin n) : 0 ≤ c j := zero_le_one.trans (hc1 j)
+  calc c i ^ (n - i) = ∏ _j ∈ Finset.Ici i, c i := by rw [Finset.prod_const, card_Ici]
+    _ ≤ ∏ j ∈ Finset.Ici i, c j :=
+        Finset.prod_le_prod₀ (fun _ _ ↦ hc0 i) fun _ hj ↦ hc (Finset.mem_Ici.1 hj)
+    _ ≤ ∏ j, c j :=
+        Finset.prod_le_prod_of_subset_of_one_le₀ (Finset.subset_univ _) (fun j _ ↦ hc0 j)
+          fun j _ _ ↦ hc1 j
+
+open Finset in
+/-- **Doubling bound for partial sums.** If `r n ≤ δₙᵢ + ∑_{k < n} r k` for every `n`, then
+`∑ₖ r k ≤ 2^(M−1−i)`. -/
+theorem sum_le_two_pow_of_le {α : Type*} [Semiring α] [PartialOrder α] [IsOrderedAddMonoid α]
+    {M : ℕ} {r : Fin M → α} (i : Fin M)
+    (hr : ∀ n : Fin M, r n ≤ (if n = i then 1 else 0) + ∑ k ∈ Iio n, r k) :
+    ∑ k, r k ≤ 2 ^ (M - 1 - (i : ℕ)) := by
+  let T (m : ℕ) : α := ∑ k ∈ univ.filter (fun k : Fin M ↦ (k : ℕ) < m), r k
+  have hT : ∀ m ≤ M, T m ≤ if m ≤ (i : ℕ) then 0 else 2 ^ (m - 1 - (i : ℕ)) := by
+    intro m
+    induction m with
+    | zero => intro _; simp [T]
+    | succ m ih =>
+      intro hm
+      let n : Fin M := ⟨m, hm⟩
+      have hsplit : T (m + 1) = T m + r n := by
+        have hs : univ.filter (fun k : Fin M ↦ (k : ℕ) < m + 1) =
+            insert n (univ.filter fun k : Fin M ↦ (k : ℕ) < m) := by
+          ext k
+          simp only [mem_filter, mem_univ, true_and, mem_insert, n, Fin.ext_iff]
+          omega
+        simp only [T]
+        rw [hs, sum_insert (by simp [n]), add_comm]
+      have hIio : Iio n = univ.filter (fun k : Fin M ↦ (k : ℕ) < m) := by
+        ext k
+        simp [Fin.lt_def, n]
+      have hn : r n ≤ (if n = i then 1 else 0) + T m := by
+        simpa only [hIio] using hr n
+      have ih' := ih (by omega)
+      rw [hsplit]
+      rcases lt_trichotomy m i with hmi | hmi | hmi
+      · have hni : n ≠ i := fun h ↦ (ne_of_lt hmi) (congrArg Fin.val h)
+        have ih'' : T m ≤ 0 := by simpa [hmi.le] using ih'
+        have hn' : r n ≤ 0 := (by simpa [hni] using hn : r n ≤ T m).trans ih''
+        simp only [show m + 1 ≤ (i : ℕ) from hmi, ↓reduceIte]
+        simpa using add_le_add ih'' hn'
+      · have hni : n = i := Fin.ext hmi
+        have ih'' : T m ≤ 0 := by simpa [hmi.le] using ih'
+        have hnT : r n ≤ 1 + T m := by simpa [hni] using hn
+        have hn' : r n ≤ 1 := by simpa using hnT.trans (add_le_add le_rfl ih'')
+        simp only [show ¬m + 1 ≤ (i : ℕ) by omega, ↓reduceIte,
+          show m + 1 - 1 - (i : ℕ) = 0 by omega, pow_zero]
+        simpa using add_le_add ih'' hn'
+      · have hni : n ≠ i := fun h ↦ (ne_of_gt hmi) (congrArg Fin.val h)
+        have ih'' : T m ≤ 2 ^ (m - 1 - (i : ℕ)) := by
+          simpa [show ¬m ≤ (i : ℕ) by omega] using ih'
+        have hn' : r n ≤ 2 ^ (m - 1 - (i : ℕ)) := (by simpa [hni] using hn : r n ≤ T m).trans ih''
+        simp only [show ¬m + 1 ≤ (i : ℕ) by omega, ↓reduceIte,
+          show m + 1 - 1 - (i : ℕ) = (m - 1 - (i : ℕ)) + 1 by omega, pow_succ, mul_two]
+        exact add_le_add ih'' hn'
+  have hM := hT M le_rfl
+  have hMi : ¬M ≤ (i : ℕ) := by omega
+  simp only [hMi, ↓reduceIte] at hM
+  calc ∑ k, r k = T M := by
+        simp only [T]
+        rw [filter_true_of_mem fun k _ ↦ k.isLt]
+    _ ≤ _ := hM
 
 end Fin

@@ -40,6 +40,7 @@ uniformizer `ϖ` does not, although its entries are integral and its determinant
   `TauCeti.GeneralLinear.map_genericMatrix_eq_coe_pointToGeneralLinear` identifying it with the
   transported generic matrix.
 * `TauCeti.GeneralLinear.generalLinearToPoint`: the point obtained by matrix evaluation;
+  `TauCeti.GeneralLinear.map_genericMatrix_generalLinearToPoint` recovers the matrix from it, and
   `TauCeti.GeneralLinear.generalLinearToPoint_one` identifies the identity point.
 * `TauCeti.GeneralLinear.pointsMulEquiv`: the group equivalence between convolution points and
   invertible matrices.
@@ -185,14 +186,22 @@ theorem pointToGeneralLinear_generalLinearToPoint
   intro i j
   rw [pointToGeneralLinear_apply, generalLinearToPoint_apply]
 
+/-- The generic matrix transported along the point attached to an invertible matrix is that
+matrix. -/
+@[simp]
+theorem map_genericMatrix_generalLinearToPoint (g : Matrix.GeneralLinearGroup (Fin n) A) :
+    (genericMatrix R n).map (generalLinearToPoint (R := R) n g).ofConv =
+      (g : Matrix (Fin n) (Fin n) A) := by
+  rw [map_genericMatrix_eq_coe_pointToGeneralLinear, toConv_ofConv,
+    pointToGeneralLinear_generalLinearToPoint]
+
 /-- The point attached to an invertible matrix takes the generic determinant to the determinant
 of that matrix. -/
 @[simp]
 theorem generalLinearToPoint_det (g : Matrix.GeneralLinearGroup (Fin n) A) :
     (generalLinearToPoint (R := R) n g).ofConv (genericMatrix R n).det =
       (g : Matrix (Fin n) (Fin n) A).det := by
-  rw [AlgHom.map_det, AlgHom.mapMatrix_apply, map_genericMatrix_eq_coe_pointToGeneralLinear,
-    toConv_ofConv, pointToGeneralLinear_generalLinearToPoint]
+  rw [AlgHom.map_det, AlgHom.mapMatrix_apply, map_genericMatrix_generalLinearToPoint]
 
 /-- Forming a point from the invertible matrix read from a point recovers the original point. -/
 @[simp]
@@ -246,6 +255,31 @@ theorem pointsMulEquiv_symm_apply (g : Matrix.GeneralLinearGroup (Fin n) A) :
 @[simp]
 theorem generalLinearToPoint_one : generalLinearToPoint (R := R) (A := A) n 1 = 1 := by
   simpa only [pointsMulEquiv_symm_apply] using (pointsMulEquiv (R := R) (A := A) n).symm.map_one
+
+/-- The identity convolution point is read as the identity matrix. -/
+@[simp]
+theorem pointToGeneralLinear_one :
+    pointToGeneralLinear n (1 : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) = 1 :=
+  map_one (pointsMulEquiv (R := R) (A := A) n)
+
+/-- Reading the inverse of a point as a matrix gives the inverse matrix. -/
+@[simp]
+theorem pointToGeneralLinear_inv (f : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
+    pointToGeneralLinear n f⁻¹ = (pointToGeneralLinear n f)⁻¹ :=
+  map_inv (pointsMulEquiv (R := R) (A := A) n) f
+
+/-- The point of a product of invertible matrices is the convolution product of the points. -/
+@[simp]
+theorem generalLinearToPoint_mul (g h : Matrix.GeneralLinearGroup (Fin n) A) :
+    generalLinearToPoint (R := R) n (g * h) =
+      generalLinearToPoint (R := R) n g * generalLinearToPoint (R := R) n h :=
+  map_mul (pointsMulEquiv (R := R) (A := A) n).symm g h
+
+/-- The point of an inverse matrix is the convolution inverse of the point. -/
+@[simp]
+theorem generalLinearToPoint_inv (g : Matrix.GeneralLinearGroup (Fin n) A) :
+    generalLinearToPoint (R := R) n g⁻¹ = (generalLinearToPoint (R := R) n g)⁻¹ :=
+  map_inv (pointsMulEquiv (R := R) (A := A) n).symm g
 
 /-- The entries of the invertible matrix of a point inverse are the values of the point on the
 antipodes of the generic entries. -/

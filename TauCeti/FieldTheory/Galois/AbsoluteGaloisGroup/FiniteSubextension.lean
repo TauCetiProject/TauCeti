@@ -165,7 +165,7 @@ inverse of the chosen identification of separable closures. It is semilinear ove
 (`intermediateFieldCongrEquiv_algebraMap`). -/
 def intermediateFieldCongrEquiv : E ≃+* e.intermediateFieldCongr E where
   toFun x := ⟨e.separableClosureCongr.symm x, by simp⟩
-  invFun y := ⟨e.separableClosureCongr y, y.2⟩
+  invFun y := ⟨e.separableClosureCongr y, y.property⟩
   left_inv x := by
     ext
     simp
@@ -240,12 +240,12 @@ identified by conjugation with `intermediateFieldCongrEquiv`. Like `absoluteGalo
 the identification is contravariant in `e`. -/
 def intermediateFieldAutCongr :
     (e.intermediateFieldCongr E ≃ₐ[L] e.intermediateFieldCongr E) ≃* (E ≃ₐ[K] E) where
-  toFun g := AlgEquiv.ofRingEquiv
-    (f := ((e.intermediateFieldCongrEquiv E).trans g.toRingEquiv).trans
+  toFun g := AlgEquiv.ofCommutes
+    (e := ((e.intermediateFieldCongrEquiv E).trans g.toRingEquiv).trans
       (e.intermediateFieldCongrEquiv E).symm)
     fun x ↦ by simp
-  invFun g := AlgEquiv.ofRingEquiv
-    (f := ((e.intermediateFieldCongrEquiv E).symm.trans g.toRingEquiv).trans
+  invFun g := AlgEquiv.ofCommutes
+    (e := ((e.intermediateFieldCongrEquiv E).symm.trans g.toRingEquiv).trans
       (e.intermediateFieldCongrEquiv E))
     fun y ↦ by simp
   left_inv g := by

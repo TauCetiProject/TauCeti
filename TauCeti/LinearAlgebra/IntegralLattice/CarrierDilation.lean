@@ -31,14 +31,14 @@ noncomputable def carrierDilation (L : IntegralLattice V) (n : ℤ) (hn : n ≠ 
     IntegralLattice V := by
   let e := LinearEquiv.smulOfNeZero ℚ V (n : ℚ) (Int.cast_ne_zero.mpr hn)
   let S := L.carrier.map (e.restrictScalars ℤ).toLinearMap
-  letI : S.IsLattice ℚ := Submodule.isLattice_map L.carrier e.toLinearMap e.surjective
+  letI : S.IsFullLattice ℚ := Submodule.isFullLattice_map L.carrier e.toLinearMap e.surjective
   refine ofSubmodule S L.form L.isSymm ?_
   rintro _ ⟨x, hx, rfl⟩
   rw [LinearMap.BilinForm.mem_dualSubmodule]
   rintro _ ⟨y, hy, rfl⟩
   have hxy := L.form_mem_one ⟨x, hx⟩ ⟨y, hy⟩
   have he (z : V) : e z = (n : ℚ) • z := LinearEquiv.smulOfNeZero_apply ..
-  simp only [LinearEquiv.restrictScalars_apply, LinearEquiv.coe_coe, he,
+  simp only [LinearEquiv.restrictScalars_apply, LinearEquiv.coe_toLinearMap, he,
     LinearMap.BilinForm.smul_left, LinearMap.BilinForm.smul_right] at *
   have h := (1 : Submodule ℤ ℚ).smul_mem (n * n) hxy
   convert h using 1; ring

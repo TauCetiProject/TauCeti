@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.Ideal.Operations
+public import Mathlib.RingTheory.PrincipalIdealDomain
+
+import Mathlib.RingTheory.Nilpotent.Lemmas
 
 /-!
-# Radicals of finitely generated subideals
+# Radicals of finitely generated subideals and principal ideals
 
 The radical of an ideal `I` of a commutative semiring is the directed supremum of the radicals of
 the finitely generated ideals contained in `I`: if `x ^ n ∈ I` then `x` already lies in the
@@ -18,11 +22,25 @@ supremum of the radicals of its finitely generated subideals. This reduces state
 quotients by radical ideals that pass to directed unions to the radicals of finitely generated
 ideals, for instance the vanishing of `Tor` of radical quotients of perfect rings.
 
+For a principal ideal `I` containing a squarefree element `s`, its principal generator is
+squarefree (`Ideal.squarefree_generator`), and in a decomposition monoid `I` is radical
+(`Ideal.isRadical_of_mem_squarefree`), yielding kernel radicality and power-vanishing for any ring
+homomorphism with principal kernel.
+
 ## Main results
 
 * `Ideal.directed_radical_fg`: the radicals of the finitely generated subideals of `I` form a
   directed family.
 * `Ideal.iSup_radical_fg`: their supremum is the radical of `I`.
+* `Ideal.sup_eq_top_iff_of_le_radical` and `Ideal.sup_span_singleton_eq_top_iff_of_mem_radical`:
+  taking the supremum with an ideal contained in `I.radical` (or adjoining an element of
+  `I.radical`) does not change whether `I` is the unit ideal.
+* `Ideal.squarefree_generator` and `Ideal.isRadical_of_mem_squarefree`: a principal ideal
+  containing a squarefree element has squarefree generator and (in a decomposition monoid) is
+  radical.
+* `RingHom.squarefree_generator_ker`, `RingHom.isRadical_ker_of_map_squarefree_eq_zero`, and
+  `RingHom.map_eq_zero_of_map_pow_eq_zero_of_squarefree`: kernel radicality and power-vanishing
+  for ring homomorphisms with principal kernel.
 -/
 
 public section
@@ -33,19 +51,72 @@ variable {R : Type*} [CommSemiring R]
 
 /-- The radicals of the finitely generated subideals of an ideal `I` form a directed family. -/
 theorem directed_radical_fg (I : Ideal R) :
-    Directed (· ≤ ·) fun N : {N : Ideal R // N.FG ∧ N ≤ I} ↦ N.1.radical := fun N₁ N₂ ↦
-  ⟨⟨N₁.1 ⊔ N₂.1, Submodule.FG.sup N₁.2.1 N₂.2.1, sup_le N₁.2.2 N₂.2.2⟩,
+    Directed (· ≤ ·) fun N : {N : Ideal R // N.FG ∧ N ≤ I} ↦ N.val.radical := fun N₁ N₂ ↦
+  ⟨⟨N₁.val ⊔ N₂.val, Submodule.FG.sup N₁.property.1 N₂.property.1,
+      sup_le N₁.property.2 N₂.property.2⟩,
     radical_mono le_sup_left, radical_mono le_sup_right⟩
 
 /-- The radical of an ideal `I` is the supremum of the radicals of the finitely generated ideals
 contained in `I`. -/
 theorem iSup_radical_fg (I : Ideal R) :
-    ⨆ N : {N : Ideal R // N.FG ∧ N ≤ I}, N.1.radical = I.radical := by
-  refine le_antisymm (iSup_le fun N ↦ radical_mono N.2.2) fun x ⟨n, hx⟩ ↦ ?_
+    ⨆ N : {N : Ideal R // N.FG ∧ N ≤ I}, N.val.radical = I.radical := by
+  refine le_antisymm (iSup_le fun N ↦ radical_mono N.property.2) fun x ⟨n, hx⟩ ↦ ?_
   refine Submodule.mem_iSup_of_mem (⟨span {x ^ n}, Submodule.fg_span_singleton _,
     (span_singleton_le_iff_mem I).2 hx⟩ : {N : Ideal R // N.FG ∧ N ≤ I}) ⟨n, ?_⟩
   exact mem_span_singleton_self _
 
+/-- Taking the supremum with an ideal contained in `I.radical` does not change whether `I` is the
+unit ideal. -/
+theorem sup_eq_top_iff_of_le_radical {I J : Ideal R} (hJ : J ≤ I.radical) :
+    I ⊔ J = ⊤ ↔ I = ⊤ :=
+  ⟨fun h ↦ radical_eq_top.mp (top_le_iff.mp (h.symm.trans_le (sup_le le_radical hJ))),
+    fun h ↦ by rw [h, top_sup_eq]⟩
+
+/-- Adjoining an element of `I.radical` does not change whether `I` is the unit ideal. -/
+theorem sup_span_singleton_eq_top_iff_of_mem_radical {I : Ideal R} {x : R} (hx : x ∈ I.radical) :
+    I ⊔ span {x} = ⊤ ↔ I = ⊤ :=
+  sup_eq_top_iff_of_le_radical ((span_singleton_le_iff_mem _).mpr hx)
+
+/-- If a principal ideal `I` of a commutative semiring contains a squarefree element `s`, then
+its principal generator is squarefree. -/
+theorem squarefree_generator (I : Ideal R) [I.IsPrincipal] {s : R} (hs : Squarefree s)
+    (hsI : s ∈ I) : Squarefree (Submodule.IsPrincipal.generator I) :=
+  hs.squarefree_of_dvd ((Submodule.IsPrincipal.mem_iff_generator_dvd I).mp hsI)
+
+/-- If a principal ideal `I` of a commutative semiring with a decomposition monoid structure
+contains a squarefree element `s`, then `I` is a radical ideal. -/
+theorem isRadical_of_mem_squarefree [DecompositionMonoid R] (I : Ideal R) [I.IsPrincipal]
+    {s : R} (hs : Squarefree s) (hsI : s ∈ I) : I.IsRadical := by
+  simpa only [span_singleton_generator] using
+    isRadical_iff_span_singleton.mp (I.squarefree_generator hs hsI).isRadical
+
 end Ideal
+
+namespace RingHom
+
+variable {R A : Type*} [CommSemiring R] [Semiring A] (φ : R →+* A) [(RingHom.ker φ).IsPrincipal]
+
+/-- If a ring homomorphism `φ : R →+* A` with principal kernel vanishes on a squarefree element
+`s`, then the principal generator of `RingHom.ker φ` is squarefree. -/
+theorem squarefree_generator_ker {s : R} (hs : Squarefree s) (hφs : φ s = 0) :
+    Squarefree (Submodule.IsPrincipal.generator (RingHom.ker φ)) :=
+  (RingHom.ker φ).squarefree_generator hs (RingHom.mem_ker.mpr hφs)
+
+/-- If a ring homomorphism `φ : R →+* A` from a commutative decomposition monoid has principal
+kernel and vanishes on a squarefree element `s`, then `RingHom.ker φ` is a radical ideal. -/
+theorem isRadical_ker_of_map_squarefree_eq_zero [DecompositionMonoid R] {s : R}
+    (hs : Squarefree s) (hφs : φ s = 0) : (RingHom.ker φ).IsRadical :=
+  (RingHom.ker φ).isRadical_of_mem_squarefree hs (RingHom.mem_ker.mpr hφs)
+
+/-- If a ring homomorphism `φ : R →+* A` from a commutative decomposition monoid has principal
+kernel and vanishes on a squarefree element `s`, then `φ (r ^ n) = 0` implies `φ r = 0`. -/
+theorem map_eq_zero_of_map_pow_eq_zero_of_squarefree [DecompositionMonoid R] {s r : R} {n : ℕ}
+    (hs : Squarefree s) (hφs : φ s = 0) (hr : φ (r ^ n) = 0) : φ r = 0 := by
+  have hrad := φ.isRadical_ker_of_map_squarefree_eq_zero hs hφs
+  have hmem : r ∈ (RingHom.ker φ).radical := Ideal.mem_radical_iff.mpr ⟨n, RingHom.mem_ker.mpr hr⟩
+  rw [hrad.radical] at hmem
+  exact RingHom.mem_ker.mp hmem
+
+end RingHom
 
 end

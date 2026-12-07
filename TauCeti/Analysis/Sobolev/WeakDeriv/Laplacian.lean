@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
+public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Inner
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 
 /-!
@@ -26,11 +28,11 @@ Laplacian on `Ω`. In particular a function harmonic on `Ω` is *weakly harmonic
 every test function `φ` on `Ω`. This is the form in which harmonicity enters integral arguments
 such as the mean-value property, where the test functions are radial.
 
-The two integrations by parts are the defining identities of the weak derivative
-`TauCeti.HasWeakLineDerivOn`, applied to `u` and to its first directional derivative, both of
-which are classical derivatives and hence weak ones
-(`TauCeti.hasWeakLineDerivOn_of_hasLineDerivAt`). No boundary term appears because the test
-function is compactly supported in `Ω`, and no regularity of `∂Ω` is used.
+The two integrations by parts in one direction are
+`TauCeti.integral_bilinear_fderiv_fderiv_apply_eq_integral_fderiv_fderiv_apply` for scalar
+multiplication, which needs `u` to be `C²` only near the support of the test function. No boundary
+term appears because the test function is compactly supported in `Ω`, and no regularity of `∂Ω` is
+used.
 
 ## Main declarations
 
@@ -38,6 +40,9 @@ function is compactly supported in `Ω`, and no regularity of `∂Ω` is used.
   integration by parts in one direction, `∫ ∂ᵥ∂ᵥφ • u = ∫ φ • ∂ᵥ∂ᵥu`.
 * `ContDiffOn.integral_laplacian_smul_eq_integral_smul_laplacian`: Green's second identity
   against a test function, `∫ Δφ • u = ∫ φ • Δu`.
+* `ContDiffOn.integral_hilbertSchmidtInner_fderiv_eq_neg_integral_inner_laplacian`: Green's first
+  identity against a test field, `∫ ⟪∇w, ∇φ⟫_HS = -∫ ⟪Δw, φ⟫`, for fields with values in a real
+  inner product space.
 * `ContDiffOn.eqOn_laplacian_of_forall_integral_laplacian_smul_eq`: conversely, a `C²` function
   whose distributional Laplacian is a continuous function `f` satisfies `Δu = f` pointwise.
 * `InnerProductSpace.HarmonicOnNhd.integral_laplacian_smul_eq_zero`: a harmonic function is
@@ -47,8 +52,10 @@ function is compactly supported in `Ω`, and no regularity of `∂Ω` is used.
   `∫ Δf · K = -∫ K' · ∇f`
   for `C²` functions `f` with compact support. This is the first half of the computation of the
   distributional Laplacian of a fundamental solution.
-* `TauCeti.HasWeakFDerivOn.integral_laplacian_smul_eq_neg_integral_inner`: for `u` with weak
-  gradient `g` on `Ω`, `∫ Δφ • u = -∫ ⟪∇φ, g⟫` for every test function `φ` on `Ω`.
+* `TauCeti.HasWeakFDerivOn.integral_laplacian_smul_eq_neg_integral_apply_gradient`: for `u` with
+  weak derivative `U` on `Ω`, `∫ Δφ • u = -∫ U (∇φ)` for every test function `φ` on `Ω`, and
+  `TauCeti.HasWeakFDerivOn.integral_laplacian_smul_eq_neg_integral_inner`, its form
+  `∫ Δφ • u = -∫ ⟪∇φ, g⟫` for a scalar `u` with weak gradient `g`.
 -/
 
 public section
@@ -75,35 +82,22 @@ theorem _root_.ContDiffOn.integral_fderiv_fderiv_smul_eq_integral_smul_fderiv_fd
     (hu : ContDiffOn ℝ 2 u Ω) (φ : 𝓓(Ω, ℝ)) (v : E) :
     ∫ x, fderiv ℝ (fun y ↦ fderiv ℝ (φ : E → ℝ) y v) x v • u x ∂μ =
       ∫ x, (φ : E → ℝ) x • fderiv ℝ (fun y ↦ fderiv ℝ u y v) x v ∂μ := by
-  by_cases hF : CompleteSpace F
-  swap
-  · rw [integral_of_not_completeSpace hF, integral_of_not_completeSpace hF]
-  have := hF
   have hΩ : IsOpen (Ω : Set E) := Ω.isOpen
-  set g : E → F := fun y ↦ fderiv ℝ u y v with _
-  have hu1 : ContDiffOn ℝ 1 (fderiv ℝ u) Ω := hu.fderiv_of_isOpen hΩ (by norm_num)
-  have hg : ContDiffOn ℝ 1 g Ω := hu1.clm_apply contDiffOn_const
-  have hu_loc : LocallyIntegrableOn u Ω μ := hu.continuousOn.locallyIntegrableOn hΩ.measurableSet
-  have hg_loc : LocallyIntegrableOn g Ω μ := hg.continuousOn.locallyIntegrableOn hΩ.measurableSet
-  have hg'_loc : LocallyIntegrableOn (fun x ↦ fderiv ℝ g x v) Ω μ :=
-    (hu.continuousOn_fderiv_fderiv_apply hΩ v).locallyIntegrableOn hΩ.measurableSet
-  -- Both `u` and `∂ᵥu` are classically, hence weakly, differentiable on `Ω`.
-  have h1 : HasWeakLineDerivOn μ Ω u g v :=
-    hasWeakLineDerivOn_of_hasLineDerivAt hu_loc hg_loc fun x hx ↦
-      ((hu.differentiableOn (by norm_num)).differentiableAt
-        (hΩ.mem_nhds hx)).hasFDerivAt.hasLineDerivAt v
-  have h2 : HasWeakLineDerivOn μ Ω g (fun x ↦ fderiv ℝ g x v) v :=
-    hasWeakLineDerivOn_of_hasLineDerivAt hg_loc hg'_loc fun x hx ↦
-      ((hg.differentiableOn one_ne_zero).differentiableAt
-        (hΩ.mem_nhds hx)).hasFDerivAt.hasLineDerivAt v
-  have e1 := h1.integral_lineDeriv_smul_eq_neg_integral_smul (TestFunction.lineDerivCLM ℝ v φ)
-  have e2 := h2.integral_lineDeriv_smul_eq_neg_integral_smul φ
-  rw [TestFunction.coe_lineDerivCLM] at e1
-  simp_rw [TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv] at e1
-  have hφ1 : ∀ y, lineDeriv ℝ (φ : E → ℝ) y v = fderiv ℝ (φ : E → ℝ) y v := fun y ↦
-    (φ.contDiff.differentiable (by simp) y).lineDeriv_eq_fderiv
-  simp_rw [hφ1] at e1 e2
-  rw [e1, e2, neg_neg]
+  have hφ : ContDiff ℝ 2 (φ : E → ℝ) := φ.contDiff.of_le (by simp)
+  have h := integral_bilinear_fderiv_fderiv_apply_eq_integral_fderiv_fderiv_apply (μ := μ)
+    (ContinuousLinearMap.lsmul ℝ ℝ).flip
+    (fun x hx ↦ hu.contDiffAt (hΩ.mem_nhds (φ.tsupport_subset hx))) hφ φ.hasCompactSupport v v
+  simp only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply] at h
+  -- The iterated directional derivatives are second derivatives wherever `φ` does not vanish.
+  have hφ₂ : ∀ x, fderiv ℝ (fun y ↦ fderiv ℝ (φ : E → ℝ) y v) x v =
+      fderiv ℝ (fderiv ℝ (φ : E → ℝ)) x v v := fun x ↦ by
+    simp [(hφ.contDiffAt.hasFDerivAt_fderiv_apply le_rfl v).fderiv]
+  have hu₂ : ∀ x, (φ : E → ℝ) x • fderiv ℝ (fun y ↦ fderiv ℝ u y v) x v =
+      (φ : E → ℝ) x • fderiv ℝ (fderiv ℝ u) x v v := fun x ↦ by
+    by_cases hx : x ∈ (Ω : Set E)
+    · simp [((hu.contDiffAt (hΩ.mem_nhds hx)).hasFDerivAt_fderiv_apply le_rfl v).fderiv]
+    · simp [φ.zero_on_compl hx]
+  simp only [hφ₂, hu₂, h]
 
 end NormedSpace
 
@@ -140,8 +134,8 @@ theorem _root_.ContDiffOn.integral_laplacian_smul_eq_integral_smul_laplacian
     intro i
     have := integrable_lineDeriv_smul_of_locallyIntegrableOn hu_loc
       (TestFunction.lineDerivCLM ℝ (b i) φ) (b i)
-    rw [TestFunction.coe_lineDerivCLM] at this
-    simpa only [TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv] using this
+    rw [TestFunction.coe_lineDerivCLM _ le_top] at this
+    simpa only [TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv _ le_top] using this
   have hint₂ : ∀ i,
       Integrable (fun x ↦ (φ : E → ℝ) x • fderiv ℝ (fun y ↦ fderiv ℝ u y (b i)) x (b i)) μ :=
     fun i ↦ φ.integrable_smul
@@ -159,6 +153,62 @@ theorem _root_.ContDiffOn.integral_laplacian_smul_eq_integral_smul_laplacian
         beta_reduce
         by_cases hx : x ∈ (Ω : Set E)
         · rw [hΔu x hx, Finset.smul_sum]
+        · simp [φ.zero_on_compl hx]
+
+/-- **Green's first identity against a test field.** For `w` of class `C²` on the open set `Ω`,
+with values in a real inner product space `G`, and a test field `φ` on `Ω` with values in `G`,
+`∫ ⟪∇w, ∇φ⟫_HS ∂μ = -∫ ⟪Δw, φ⟫ ∂μ`, where `⟪A, B⟫_HS = ∑ᵢ ⟪A eᵢ, B eᵢ⟫` is the Hilbert–Schmidt
+inner product. -/
+theorem _root_.ContDiffOn.integral_hilbertSchmidtInner_fderiv_eq_neg_integral_inner_laplacian
+    {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G] {w : E → G}
+    (hw : ContDiffOn ℝ 2 w Ω) (φ : 𝓓(Ω, G)) :
+    ∫ x, (fderiv ℝ w x).hilbertSchmidtInner (fderiv ℝ (φ : E → G) x) ∂μ =
+      -∫ x, ⟪Δ w x, φ x⟫_ℝ ∂μ := by
+  have hΩ : IsOpen (Ω : Set E) := Ω.isOpen
+  set b := stdOrthonormalBasis ℝ E
+  have hKΩ : tsupport (φ : E → G) ⊆ Ω := φ.tsupport_subset
+  have hzero : ∀ x ∉ tsupport (φ : E → G), (φ : E → G) x = 0 ∧ fderiv ℝ (φ : E → G) x = 0 :=
+    fun x hx ↦ ⟨image_eq_zero_of_notMem_tsupport hx, fderiv_of_notMem_tsupport ℝ hx⟩
+  -- A function continuous on `Ω` that vanishes off the support of `φ` is integrable.
+  have hint {g : E → ℝ} (hg : ContinuousOn g Ω) (hg0 : ∀ x ∉ tsupport (φ : E → G), g x = 0) :
+      Integrable g μ :=
+    ((hg.mono hKΩ).integrableOn_compact φ.hasCompactSupport.isCompact
+      ).integrable_of_forall_notMem_eq_zero hg0
+  -- The first derivatives of `w` in the basis directions are `C¹` on `Ω`.
+  have hw₁ : ∀ i, ContDiffOn ℝ 1 (fun y ↦ fderiv ℝ w y (b i)) Ω := fun i ↦
+    (hw.fderiv_of_isOpen hΩ (by norm_num)).clm_apply contDiffOn_const
+  have hφ₁ : ∀ i, ContinuousOn (fun x ↦ fderiv ℝ (φ : E → G) x (b i)) Ω := fun i ↦
+    ((φ.contDiff.continuous_fderiv (by simp)).clm_apply continuous_const).continuousOn
+  have hI₁ (i) : Integrable (fun x ↦ ⟪fderiv ℝ (fun y ↦ fderiv ℝ w y (b i)) x (b i), φ x⟫_ℝ) μ :=
+    hint ((hw.continuousOn_fderiv_fderiv_apply hΩ (b i)).inner φ.continuous.continuousOn)
+      fun x hx ↦ by simp [(hzero x hx).1]
+  have hI₂ (i) : Integrable (fun x ↦ ⟪fderiv ℝ w x (b i), fderiv ℝ (φ : E → G) x (b i)⟫_ℝ) μ :=
+    hint ((hw₁ i).continuousOn.inner (hφ₁ i)) fun x hx ↦ by simp [(hzero x hx).2]
+  -- One integration by parts in each basis direction.
+  have hdir (i) : ∫ x, ⟪fderiv ℝ w x (b i), fderiv ℝ (φ : E → G) x (b i)⟫_ℝ ∂μ =
+      -∫ x, ⟪fderiv ℝ (fun y ↦ fderiv ℝ w y (b i)) x (b i), φ x⟫_ℝ ∂μ :=
+    integral_bilinear_hasFDerivAt_right_eq_neg_left_of_integrable (B := innerSL ℝ) (hI₁ i) (hI₂ i)
+      (hint ((hw₁ i).continuousOn.inner φ.continuous.continuousOn) fun x hx ↦ by
+        simp [(hzero x hx).1])
+      (fun x hx ↦ (((hw₁ i).differentiableOn one_ne_zero).differentiableAt
+        (hΩ.mem_nhds (hKΩ hx))).hasFDerivAt)
+      fun x _ ↦ (φ.contDiff.differentiable (by simp) x).hasFDerivAt
+  calc ∫ x, (fderiv ℝ w x).hilbertSchmidtInner (fderiv ℝ (φ : E → G) x) ∂μ
+      = ∑ i, ∫ x, ⟪fderiv ℝ w x (b i), fderiv ℝ (φ : E → G) x (b i)⟫_ℝ ∂μ := by
+        simp_rw [ContinuousLinearMap.hilbertSchmidtInner_eq_sum _ _ b]
+        exact integral_finsetSum _ fun i _ ↦ hI₂ i
+    _ = -∑ i, ∫ x, ⟪fderiv ℝ (fun y ↦ fderiv ℝ w y (b i)) x (b i), φ x⟫_ℝ ∂μ := by
+        rw [← Finset.sum_neg_distrib]
+        exact Finset.sum_congr rfl fun i _ ↦ hdir i
+    _ = -∫ x, ⟪Δ w x, φ x⟫_ℝ ∂μ := by
+        rw [← integral_finsetSum _ fun i _ ↦ hI₁ i]
+        congr 1
+        refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+        beta_reduce
+        by_cases hx : x ∈ (Ω : Set E)
+        · rw [laplacian_eq_sum_fderiv_fderiv_apply b
+            (((hw.fderiv_of_isOpen hΩ (by norm_num) : ContDiffOn ℝ 1 (fderiv ℝ w) Ω
+              ).differentiableOn one_ne_zero).differentiableAt (hΩ.mem_nhds hx)), sum_inner]
         · simp [φ.zero_on_compl hx]
 
 /-- **A `C²` distributional solution of `Δu = f` is a classical one.** If `u` is `C²` on the open
@@ -236,15 +286,13 @@ theorem _root_.MeasureTheory.LocallyIntegrable.integral_laplacian_mul_eq_neg_int
       (((hgi i).continuous_fderiv one_ne_zero).clm_apply continuous_const)
       (((hci i).fderiv ℝ).comp_left (g := fun L : E →L[ℝ] ℝ ↦ L (b i)) rfl)
 
-omit [μ.IsAddHaarMeasure] [BorelSpace E] in
-/-- **The Laplacian identity for a weak gradient relative to `μ`.** If `u` has weak gradient
-`g` on `Ω`, then for every test function `φ` on `Ω`, `∫ Δφ • u ∂μ = -∫ ⟪∇φ, g⟫ ∂μ`.
-For an additive Haar measure, this gives the distributional Laplacian of `u`: it vanishes
-precisely when the gradient pairing vanishes for all test functions. -/
-theorem HasWeakFDerivOn.integral_laplacian_smul_eq_neg_integral_inner [OpensMeasurableSpace E]
-    {u : E → ℝ} {g : E → E}
-    (h : HasWeakFDerivOn μ Ω u fun x ↦ innerSL ℝ (g x)) (φ : 𝓓(Ω, ℝ)) :
-    ∫ x, Δ (φ : E → ℝ) x • u x ∂μ = -∫ x, ⟪∇ (φ : E → ℝ) x, g x⟫_ℝ ∂μ := by
+omit [CompleteSpace F] [μ.IsAddHaarMeasure] [BorelSpace E] in
+/-- **The Laplacian identity for a weak derivative relative to `μ`.** If `u` has weak derivative
+`U` on `Ω`, then for every test function `φ` on `Ω`, `∫ Δφ • u ∂μ = -∫ U (∇φ) ∂μ`. For an additive
+Haar measure, this gives the distributional Laplacian of `u` in terms of its weak derivative. -/
+theorem HasWeakFDerivOn.integral_laplacian_smul_eq_neg_integral_apply_gradient
+    [OpensMeasurableSpace E] {U : E → E →L[ℝ] F} (h : HasWeakFDerivOn μ Ω u U) (φ : 𝓓(Ω, ℝ)) :
+    ∫ x, Δ (φ : E → ℝ) x • u x ∂μ = -∫ x, U x (∇ (φ : E → ℝ) x) ∂μ := by
   set b := stdOrthonormalBasis ℝ E
   have hφ1 : ContDiff ℝ 1 (fderiv ℝ (φ : E → ℝ)) := φ.contDiff.fderiv_right (by simp)
   have hline : ∀ y v, lineDeriv ℝ (φ : E → ℝ) y v = fderiv ℝ (φ : E → ℝ) y v := fun y v ↦
@@ -255,39 +303,50 @@ theorem HasWeakFDerivOn.integral_laplacian_smul_eq_neg_integral_inner [OpensMeas
     laplacian_eq_sum_fderiv_fderiv_apply b (hφ1.differentiable one_ne_zero x)
   -- In each direction, the weak derivative identity against the test function `∂ᵢφ`.
   have hdir : ∀ i, ∫ x, fderiv ℝ (fun y ↦ fderiv ℝ (φ : E → ℝ) y (b i)) x (b i) • u x ∂μ =
-      -∫ x, fderiv ℝ (φ : E → ℝ) x (b i) • ⟪g x, b i⟫_ℝ ∂μ := fun i ↦ by
+      -∫ x, fderiv ℝ (φ : E → ℝ) x (b i) • U x (b i) ∂μ := fun i ↦ by
     have e := (h.hasWeakLineDerivOn (b i)).integral_lineDeriv_smul_eq_neg_integral_smul
       (TestFunction.lineDerivCLM ℝ (b i) φ)
-    rw [TestFunction.coe_lineDerivCLM] at e
-    simp_rw [TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv, hline, innerSL_apply_apply] at e
+    rw [TestFunction.coe_lineDerivCLM _ le_top] at e
+    simp_rw [TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv _ le_top, hline] at e
     exact e
   have hint₁ : ∀ i,
       Integrable (fun x ↦ fderiv ℝ (fun y ↦ fderiv ℝ (φ : E → ℝ) y (b i)) x (b i) • u x) μ := by
     intro i
     have := integrable_lineDeriv_smul_of_locallyIntegrableOn h.locallyIntegrableOn
       (TestFunction.lineDerivCLM ℝ (b i) φ) (b i)
-    rw [TestFunction.coe_lineDerivCLM] at this
-    simpa only [TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv] using this
-  have hint₂ : ∀ i,
-      Integrable (fun x ↦ fderiv ℝ (φ : E → ℝ) x (b i) • ⟪g x, b i⟫_ℝ) μ := by
+    rw [TestFunction.coe_lineDerivCLM _ le_top] at this
+    simpa only [TestFunction.lineDeriv_lineDeriv_eq_fderiv_fderiv _ le_top] using this
+  have hint₂ : ∀ i, Integrable (fun x ↦ fderiv ℝ (φ : E → ℝ) x (b i) • U x (b i)) μ := by
     intro i
     have := TestFunction.integrable_smul (TestFunction.lineDerivCLM ℝ (b i) φ : 𝓓(Ω, ℝ))
       (h.hasWeakLineDerivOn (b i)).locallyIntegrableOn_deriv
-    rw [TestFunction.coe_lineDerivCLM] at this
-    simpa only [hline, innerSL_apply_apply] using this
+    rw [TestFunction.coe_lineDerivCLM _ le_top] at this
+    simpa only [hline] using this
   calc ∫ x, Δ (φ : E → ℝ) x • u x ∂μ
       = ∑ i, ∫ x, fderiv ℝ (fun y ↦ fderiv ℝ (φ : E → ℝ) y (b i)) x (b i) • u x ∂μ := by
         simp_rw [hΔφ, Finset.sum_smul]
         exact integral_finsetSum _ fun i _ ↦ hint₁ i
-    _ = -∑ i, ∫ x, fderiv ℝ (φ : E → ℝ) x (b i) • ⟪g x, b i⟫_ℝ ∂μ := by
+    _ = -∑ i, ∫ x, fderiv ℝ (φ : E → ℝ) x (b i) • U x (b i) ∂μ := by
         rw [← Finset.sum_neg_distrib]
         exact Finset.sum_congr rfl fun i _ ↦ hdir i
-    _ = -∫ x, ⟪∇ (φ : E → ℝ) x, g x⟫_ℝ ∂μ := by
+    _ = -∫ x, U x (∇ (φ : E → ℝ) x) ∂μ := by
         rw [← integral_finsetSum _ fun i _ ↦ hint₂ i]
         congr 1
         refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-        simp only [smul_eq_mul, ← toDual_gradient, toDual_apply_apply]
-        rw [← b.sum_inner_mul_inner]
-        exact Finset.sum_congr rfl fun i _ ↦ by rw [real_inner_comm (g x)]
+        beta_reduce
+        conv_rhs => rw [← b.sum_repr' (∇ (φ : E → ℝ) x)]
+        simp only [map_sum, map_smul, ← toDual_gradient, toDual_apply_apply, real_inner_comm (b _)]
+
+omit [μ.IsAddHaarMeasure] [BorelSpace E] in
+/-- **The Laplacian identity for a weak gradient relative to `μ`.** If `u` has weak gradient
+`g` on `Ω`, then for every test function `φ` on `Ω`, `∫ Δφ • u ∂μ = -∫ ⟪∇φ, g⟫ ∂μ`.
+For an additive Haar measure, this gives the distributional Laplacian of `u`: it vanishes
+precisely when the gradient pairing vanishes for all test functions. -/
+theorem HasWeakFDerivOn.integral_laplacian_smul_eq_neg_integral_inner [OpensMeasurableSpace E]
+    {u : E → ℝ} {g : E → E}
+    (h : HasWeakFDerivOn μ Ω u fun x ↦ innerSL ℝ (g x)) (φ : 𝓓(Ω, ℝ)) :
+    ∫ x, Δ (φ : E → ℝ) x • u x ∂μ = -∫ x, ⟪∇ (φ : E → ℝ) x, g x⟫_ℝ ∂μ := by
+  simp only [h.integral_laplacian_smul_eq_neg_integral_apply_gradient φ, innerSL_apply_apply,
+    real_inner_comm (g _)]
 
 end TauCeti

@@ -156,7 +156,7 @@ private theorem hasDerivAt_compContinuousLinearMap_fderiv_contactMoser
   rw [hsum]
   ext v
   simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply,
-    ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.add_apply, smul_eq_mul]
+    _root_.smul_apply, _root_.add_apply, smul_eq_mul]
 
 variable [FiniteDimensional ℝ V]
 
@@ -229,7 +229,7 @@ private theorem exists_contDiffOn_contactMoserField
       (α₁ y).map_coord_zero (m := ![(0 : V)]) 0 rfl,
       (extDeriv α₀ y).map_coord_zero (m := ![_, (0 : V)]) 1 rfl,
       (extDeriv α₁ y).map_coord_zero (m := ![_, (0 : V)]) 1 rfl] at h
-    simp only [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul]
     linarith
   · -- Testing against `(0, u)` gives `ι_{Yₜ} dαₜ = -(α₁ - α₀) - σₜ αₜ`.
     ext m
@@ -239,9 +239,9 @@ private theorem exists_contDiffOn_contactMoserField
       rfl
     have h := hXeq' t ht y hy 0 (m 0)
     rw [hm]
-    simp only [ContinuousAlternatingMap.curryLeft_apply_apply, ContinuousAlternatingMap.add_apply,
-      ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.sub_apply,
-      ContinuousAlternatingMap.neg_apply, smul_eq_mul]
+    simp only [ContinuousAlternatingMap.curryLeft_apply_apply, _root_.add_apply,
+      _root_.smul_apply, _root_.sub_apply,
+      _root_.neg_apply, smul_eq_mul]
     linear_combination h
   · -- Where `α₀ = α₁`, the right-hand side vanishes, and so does the solution.
     have h := (hXeq (t, ((0 : ℝ), y)) ⟨ht, hy⟩ 0).1 fun w ↦ by simp [β, hαy]
@@ -327,7 +327,7 @@ theorem exists_diffeomorph_eventually_compContinuousLinearMap_fderiv_eq_smul
     ext m
     rw [ContinuousLinearMap.extDeriv_liouvilleFormCLM_apply_of_skew _ two_ne_zero
       (fun v w ↦ by simpa [ContinuousAlternatingMap.flatL_apply_apply] using
-        (extDeriv α x₀).map_swap ![w, v] (i := 0) (j := 1) Fin.zero_ne_one),
+        (extDeriv α x₀).apply_vecCons_swap w v),
       ContinuousAlternatingMap.flatL_apply_apply]
     congr 1
     funext i
@@ -354,14 +354,14 @@ theorem exists_diffeomorph_eventually_innerProductContactForm_apply_fderiv_eq_mu
         𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) × ℝ)⟯
         EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) × ℝ) (g : V → ℝ), Φ x₀ = 0 ∧
       ∀ᶠ x in 𝓝 x₀, 0 < g x ∧ ∀ v : V,
-        (innerProductContactForm (EuclideanSpace ℝ (Fin n))).1 (Φ x) ![fderiv ℝ Φ x v] =
+        (innerProductContactForm (EuclideanSpace ℝ (Fin n))).val (Φ x) ![fderiv ℝ Φ x v] =
           g x * α x ![v] := by
   obtain ⟨n, e, hae, hωe⟩ := exists_continuousLinearEquiv_stdContact hc.ne_zero
     fun v hv hvw ↦ hc.nondegenerate v (RoughForm.mem_ker.2 hv) fun (w : V) hw ↦
       (congrArg (fun A ↦ A ![v, w]) (mextDeriv_eq_extDeriv (E := V) (F := ℝ) (k := 1) α x₀)).trans
         (hvw w (RoughForm.mem_ker.1 hw))
   set P := EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) × ℝ
-  set σ : P → P [⋀^Fin 1]→L[ℝ] ℝ := (innerProductContactForm (EuclideanSpace ℝ (Fin n))).1
+  set σ : P → P [⋀^Fin 1]→L[ℝ] ℝ := (innerProductContactForm (EuclideanSpace ℝ (Fin n))).val
   have hσ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) σ :=
     isSmoothForm_modelSpace_iff.1 (innerProductContactForm (EuclideanSpace ℝ (Fin n))).isSmoothForm
   -- The standard form and its exterior derivative, read on the model space itself.
@@ -445,7 +445,7 @@ theorem exists_diffeomorph_eventually_innerProductContactForm_apply_fderiv_eq_mu
     fin_cases i
     rfl
   have h := congrArg (fun β ↦ β ![fderiv ℝ ψ.symm y v]) hy
-  simp only [hα₀_def, compContinuousLinearMap_apply, ContinuousAlternatingMap.smul_apply, hcomp,
+  simp only [hα₀_def, compContinuousLinearMap_apply, _root_.smul_apply, hcomp,
     (hfd _).fderiv, hvec1, ψ.fderiv_apply_fderiv_symm_apply hr0, smul_eq_mul] at h
   have key : σ (Φ y) ![fderiv ℝ Φ y v] = (g (ψ.symm y))⁻¹ * α y ![v] := by
     rw [hΦd, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hΦ,

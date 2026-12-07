@@ -9,6 +9,7 @@ public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.KyFan
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Adjoint
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Compact
 public import Mathlib.Topology.Semicontinuity.Basic
+import TauCeti.Analysis.InnerProductSpace.RankOne
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
 
@@ -119,14 +120,7 @@ of its functional and vector. No Hilbert-space hypothesis is needed for this for
 @[simp]
 theorem nuclearENorm_smulRight (f : StrongDual 𝕜 E) (y : F) :
     (f.smulRight y).nuclearENorm = ‖f‖ₑ * ‖y‖ₑ := by
-  have hr : (f.smulRight y).rank ≤ 1 := by
-    calc
-      _ ≤ Module.rank 𝕜 (Submodule.span 𝕜 ({y} : Set F)) :=
-        Submodule.rank_mono (by
-          rintro z ⟨x, rfl⟩
-          exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_singleton y)))
-      _ ≤ 1 := by simpa using rank_span_le ({y} : Set F)
-  rw [nuclearENorm_eq_kyFanGauge_of_rank_le _ hr]
+  rw [nuclearENorm_eq_kyFanGauge_of_rank_le _ (f.rank_smulRight_le y)]
   simp [eNorm_eq_nnNorm, nnNorm_smulRight_apply]
 
 /-- Finite-rank operators have finite nuclear gauge. -/
@@ -190,6 +184,21 @@ theorem nuclearENorm_id_eq_top (hE : ¬ FiniteDimensional 𝕜 E) :
   simp [hrank] at hn
 
 end Identity
+
+section RankOne
+
+variable {𝕜 E F : Type*} [RCLike 𝕜]
+  [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+
+/-- The nuclear gauge of the rank-one operator `z ↦ ⟪y, z⟫ x` is `‖x‖ ‖y‖`. -/
+@[simp]
+theorem nuclearENorm_rankOne (x : E) (y : F) :
+    (InnerProductSpace.rankOne 𝕜 x y).nuclearENorm = ‖x‖ₑ * ‖y‖ₑ := by
+  rw [InnerProductSpace.rankOne_def, nuclearENorm_smulRight, mul_comm, ← ofReal_norm (innerSL 𝕜 y),
+    innerSL_apply_norm, ofReal_norm]
+
+end RankOne
 
 section Hilbert
 

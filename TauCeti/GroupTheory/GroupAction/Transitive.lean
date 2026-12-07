@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.Quotient
+public import Mathlib.GroupTheory.GroupAction.Transitive
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
 # Transitive actions
@@ -19,9 +21,10 @@ of `b`, which is the orbit-stabiliser theorem. When the action is transitive tha
 equivariance -- Mathlib's `MulAction.ofQuotientStabilizer_smul` -- that makes it an isomorphism of
 `G`-sets rather than a bare bijection.
 
-It also records one closure property of pretransitivity, `TauCeti.isPretransitive_prod_left`,
-which needs no group and no action laws and so comes first, before any of the above structure is
-assumed.
+It also records closure properties of pretransitivity that need no action laws and so come
+first, before any of the above structure is assumed: `TauCeti.isPretransitive_prod_left`, and the
+passage from a subobject of the acting type to a larger one (`MulAction.IsPretransitive.of_le`)
+and to the copy `V.subgroupOf U` of a subgroup `V ≤ U` (`Subgroup.isPretransitive_subgroupOf`).
 
 ## Main definitions
 
@@ -36,12 +39,25 @@ assumed.
 * `TauCeti.quotientStabilizerEquiv_mk`: its value on a coset, and
   `TauCeti.quotientStabilizerEquiv_smul`: its equivariance; likewise
   `MonoidHom.quotientComapStabilizerEquiv_mk` and `MonoidHom.quotientComapStabilizerEquiv_smul`.
+* `TauCeti.natCard_fixedBy_quotient_stabilizer`: the number of cosets of a point stabiliser fixed
+  by `g` is the number of points fixed by `g`.
 * `TauCeti.natCard_dvd_natCard_of_isPretransitive`: the number of points of a nonempty set acted
   on transitively divides the order of the group.
 * `TauCeti.stabilizer_eq_bot_of_natCard_eq`, `TauCeti.eq_one_of_natCard_eq_of_smul_eq_self`: a
   transitive action of a group with as many elements as the finite set acted on is regular, so
   only the identity fixes a point.
+* `TauCeti.eq_of_le_of_isPretransitive_of_isCancelSMul_of_faithfulSMul`: a transitive subgroup of
+  a subgroup acting freely and faithfully is that whole subgroup.
+* `TauCeti.isCancelSMul_of_smulCommClass_of_isPretransitive`: of two commuting actions, one
+  transitive and the other faithful, the faithful one is free.
 * `TauCeti.isPretransitive_prod_left`: a product with a subsingleton stays pretransitive.
+* `MulAction.IsPretransitive.of_le`, `Subgroup.isPretransitive_subgroupOf`: a subobject containing
+  a transitive subobject is transitive, and a transitive subgroup `V ≤ U` is transitive as the
+  subgroup `V.subgroupOf U` of `U`.
+* `TauCeti.isPretransitive_of_prime_natCard_of_smul_ne`: an action on a set with a prime number
+  `p` of points is transitive as soon as some element `g` moves a point fixed by `g ^ p`.
+* `MonoidHom.isPretransitive_range_iff`: the image of a permutation representation is
+  transitive exactly when every point is reached from a fixed base point.
 * `MonoidHom.isCycleOn_apply_of_zpowers_eq_top`: the image of a generator under a transitive
   permutation representation of a cyclic group is one cycle on the whole set.
 
@@ -77,6 +93,49 @@ theorem isPretransitive_prod_left [IsPretransitive G X] [Subsingleton Y] :
 
 end SMul
 
+/-- Transitivity ascends to larger subobjects: if `H ≤ K` are subobjects of `G` (submonoids or
+subgroups, for instance) and `H` acts transitively, then so does `K`. Freeness descends instead,
+by `IsCancelSMul.of_le`. -/
+theorem _root_.MulAction.IsPretransitive.of_le {G X S : Type*} [SMul G X] [SetLike S G] [LE S]
+    [IsMemLE S G] {H K : S} (h : H ≤ K) [IsPretransitive H X] : IsPretransitive K X :=
+  -- Both subobjects act through the action of `G` on the underlying element.
+  .of_smul_eq (M := H) (fun g ↦ ⟨g, IsMemLE.le_iff_mem_imp_mem.mp h g.property⟩) (rfl)
+
+/-- If a subgroup `V` of `G` acts transitively on `X` through a scalar action of `G` and `V` is
+contained in a subgroup `U`, then `V.subgroupOf U`, the copy of `V` in `U`, acts transitively. -/
+theorem _root_.Subgroup.isPretransitive_subgroupOf {G X : Type*} [Group G] [SMul G X]
+    {U V : Subgroup G} (h : V ≤ U) [IsPretransitive V X] : IsPretransitive (V.subgroupOf U) X :=
+  -- Both subgroups act through the action of `G` on the underlying element.
+  .of_smul_eq (M := V) (Subgroup.subgroupOfEquivOfLe h).symm (rfl)
+
+/-- Of two commuting actions on `α`, one transitive and the other faithful, the faithful one is
+free: two scalars agreeing at one point agree at each of its translates by the transitive action,
+which are all the points. For a group action the hypothesis `IsLeftCancelSMul N α` holds
+automatically. -/
+theorem isCancelSMul_of_smulCommClass_of_isPretransitive (M : Type*) {N α : Type*} [SMul M α]
+    [SMul N α] [SMulCommClass M N α] [IsPretransitive M α] [FaithfulSMul N α]
+    [IsLeftCancelSMul N α] : IsCancelSMul N α where
+  right_cancel' n₁ n₂ a h := eq_of_smul_eq_smul fun b ↦ by
+    obtain ⟨m, rfl⟩ := exists_smul_eq M a b
+    rw [← smul_comm m, h, smul_comm m]
+
+/-- **An element moving a point of prime period acts transitively in prime degree.** If a group
+acts on a set with a prime number `p` of points, and some element `g` moves a point `x` that
+`g ^ p` fixes, then the action is transitive. -/
+theorem isPretransitive_of_prime_natCard_of_smul_ne {G X : Type*} [Group G] [MulAction G X]
+    (hp : (Nat.card X).Prime) {g : G} {x : X} (hg : g ^ Nat.card X • x = x) (hx : g • x ≠ x) :
+    IsPretransitive G X := by
+  have : Finite X := Nat.finite_of_card_ne_zero hp.ne_zero
+  -- The period of `x` under `g` divides the prime `p` and is not `1`, so the orbit of `x` under
+  -- the powers of `g` has `p` points: it is the whole set.
+  have hper : Function.minimalPeriod (g • ·) x = Nat.card X :=
+    ((Nat.dvd_prime hp).mp (pow_smul_eq_iff_minimalPeriod_dvd.mp hg)).resolve_left fun h ↦
+      hx (Function.minimalPeriod_eq_one_iff_isFixedPt.mp h).eq
+  have huniv : orbit (Subgroup.zpowers g) x = Set.univ := by
+    rw [Set.eq_univ_iff_ncard, ← Nat.card_coe_set_eq, natCard_orbit_zpowers, hper]
+  rw [isPretransitive_iff_orbit_eq_univ x]
+  exact Set.eq_univ_of_univ_subset (huniv ▸ orbit_subgroup_subset (Subgroup.zpowers g) x)
+
 variable (G : Type*) {X : Type*} [Group G] [MulAction G X] [IsPretransitive G X]
 
 /-- **Orbit-stabiliser for a transitive action**: the coset space of the stabiliser of a point is
@@ -99,6 +158,14 @@ theorem quotientStabilizerEquiv_mk (b : X) (g : G) :
 theorem quotientStabilizerEquiv_smul (b : X) (g : G) (q : G ⧸ stabilizer G b) :
     quotientStabilizerEquiv G b (g • q) = g • quotientStabilizerEquiv G b q :=
   ofQuotientStabilizer_smul G b g q
+
+/-- **The coset permutation character of a point stabiliser is the permutation character.** For a
+transitive action, `g` fixes as many cosets of the stabiliser of a point as points of `X`. -/
+theorem natCard_fixedBy_quotient_stabilizer (b : X) (g : G) :
+    Nat.card (fixedBy (G ⧸ stabilizer G b) g) = Nat.card (fixedBy X g) :=
+  Nat.card_congr <| (quotientStabilizerEquiv G b).subtypeEquiv fun q ↦ by
+    rw [mem_fixedBy, mem_fixedBy, ← quotientStabilizerEquiv_smul,
+      (quotientStabilizerEquiv G b).apply_eq_iff_eq]
 
 /-- If `G` acts transitively on a nonempty set `X`, then the number of points of `X` divides the
 order of `G`: it is the index of a point stabiliser, by `MulAction.index_stabilizer_of_transitive`.
@@ -125,6 +192,21 @@ theorem eq_one_of_natCard_eq_of_smul_eq_self [Finite X] (h : Nat.card G = Nat.ca
     {x : X} (hgx : g • x = x) : g = 1 :=
   Subgroup.mem_bot.mp (stabilizer_eq_bot_of_natCard_eq h x ▸ mem_stabilizer_iff.mpr hgx)
 
+/-- A transitive subgroup of a subgroup acting freely and faithfully is that whole subgroup. On the
+empty type every subgroup is transitive and free, and only the trivial subgroup is faithful. -/
+theorem eq_of_le_of_isPretransitive_of_isCancelSMul_of_faithfulSMul
+    {G X : Type*} [Group G] [MulAction G X] {K L : Subgroup G} (hKL : K ≤ L)
+    [IsPretransitive K X] [IsCancelSMul L X] [FaithfulSMul L X] : K = L := by
+  refine le_antisymm hKL fun g hg ↦ ?_
+  obtain hX | ⟨⟨a⟩⟩ := isEmpty_or_nonempty X
+  · obtain rfl : g = 1 :=
+      Subtype.mk_eq_mk.mp (eq_of_smul_eq_smul (m₁ := (⟨g, hg⟩ : L)) (m₂ := 1) hX.elim)
+    exact K.one_mem
+  · obtain ⟨k, hk⟩ := exists_smul_eq K a (g • a)
+    obtain rfl : (k : G) = g :=
+      Subtype.mk_eq_mk.mp (IsCancelSMul.right_cancel (⟨k, hKL k.property⟩ : L) ⟨g, hg⟩ a hk)
+    exact k.property
+
 end TauCeti
 
 namespace MonoidHom
@@ -132,6 +214,17 @@ namespace MonoidHom
 open Equiv
 
 variable {G X : Type*} [Group G]
+
+/-- The image of a permutation representation is transitive exactly when every point is
+reached from a fixed base point. -/
+theorem isPretransitive_range_iff (ρ : G →* Perm X) (a : X) :
+    IsPretransitive ρ.range X ↔ ∀ x, ∃ g, ρ g a = x := by
+  rw [isPretransitive_iff_base a]
+  refine forall_congr' fun x => ⟨?_, ?_⟩
+  · rintro ⟨⟨_, g, rfl⟩, hg⟩
+    exact ⟨g, hg⟩
+  · rintro ⟨g, hg⟩
+    exact ⟨⟨ρ g, g, rfl⟩, hg⟩
 
 /-- **A generator of a cyclic group acts as one cycle in every transitive permutation
 representation.** If `g` generates `G` and the image of `ρ : G →* Perm X` acts transitively,

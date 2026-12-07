@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.UniversalCover.LensSpace.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.ModelGeometry.Basic
 public import TauCeti.Geometry.Manifold.SMulGroupoid
+import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
 # Geometric structures modelled on Thurston's eight geometries
@@ -129,7 +130,7 @@ variable (G) in
 /-- Each model space has a geometric structure modelled on its own geometry. -/
 theorem hasGeometricStructure_space : HasGeometricStructure G.Space G :=
   have : IsCancelSMul (⊥ : Subgroup (Isom G.model G.Space)) G.Space :=
-    isCancelSMul_iff_eq_one_of_smul_eq.2 fun γ _ _ ↦ Subsingleton.elim γ 1
+    MulAction.isCancelSMul_of_subsingleton
   hasGeometricStructure_of_isQuotientMap ⊥ .id fun x y ↦ by
     rw [MulAction.orbitRel_apply]
     refine ⟨fun (h : x = y) ↦ h ▸ MulAction.mem_orbit_self x, ?_⟩
@@ -180,7 +181,7 @@ theorem hasGeometricStructure_spherical :
   have : Finite ρ.range := (Set.finite_range ρ).to_subtype
   have : IsCancelSMul ρ.range (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) := by
     refine isCancelSMul_iff_eq_one_of_smul_eq.2 fun γ x hx ↦ Subtype.ext ?_
-    obtain ⟨a, ha⟩ := γ.2
+    obtain ⟨a, ha⟩ := γ.property
     have hfix := congrArg ψ hx
     rw [Subgroup.smul_def, ← ha, hρ] at hfix
     have h1 : lensGroupEquiv m ℓ a = 1 :=
@@ -199,7 +200,7 @@ theorem hasGeometricStructure_spherical :
       rw [Subgroup.smul_def, Subgroup.coe_mk, hρ]
       exact Subtype.ext ((LinearIsometryEquiv.coe_smul_unitSphere _ _).trans ha)
     · rintro ⟨γ, hγ⟩
-      obtain ⟨a, ha⟩ := γ.2
+      obtain ⟨a, ha⟩ := γ.property
       refine ⟨a, ?_⟩
       rw [← hγ, Subgroup.smul_def, ← ha, hρ, LinearIsometryEquiv.coe_smul_unitSphere]
 

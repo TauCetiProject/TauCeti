@@ -44,12 +44,12 @@ attribute [local instance] SimpleGraph.neighborSetFintypeOfFinite
 
 section ForkGraph
 
-variable (G : SimpleGraph (Fin n)) (c : ℕ)
+variable (G : SimpleGraph (Fin n))
 
 /-- The direct path out of the branch node towards `j`. -/
 private noncomputable def forkExit (j : ℕ) :=
-  if j ≤ c then ladderValley (forkUp k G c) (forkDown k G c) 0 0 (c - j)
-  else signlessArrow k G c j
+  if 2 ≤ j then ladderValley (forkUp k G) (forkDown k G) 0 0 (j - 2)
+  else signlessArrow k G 2 j
 
 end ForkGraph
 
@@ -60,10 +60,10 @@ local notation "Π" => signlessPreprojectiveAlgebra k (DoubledQuiver DG)
 local notation "π" => signlessPreprojectiveMk k (DoubledQuiver DG)
 local notation "dc" => n - 3
 local notation "e" => fun a : Fin (DynkinType.D n).rank => π (vertexIdempotent k (vertex DG a))
-local notation "entry" => forkEntry k (n := DynkinType.rank (DynkinType.D n)) DG dc
-local notation "exit" => forkExit k (n := DynkinType.rank (DynkinType.D n)) DG dc
-local notation "turn" => forkTurn k (n := DynkinType.rank (DynkinType.D n)) DG dc
-local notation "S" => forkSpan k (n := DynkinType.rank (DynkinType.D n)) DG dc
+local notation "entry" => forkEntry k (n := DynkinType.rank (DynkinType.D n)) DG
+local notation "exit" => forkExit k (n := DynkinType.rank (DynkinType.D n)) DG
+local notation "turn" => forkTurn k (n := DynkinType.rank (DynkinType.D n)) DG
+local notation "S" => forkSpan k (n := DynkinType.rank (DynkinType.D n)) DG
 
 /-- Alternating fork backtracks, placed between the direct entry and exit paths, lie in the
 span of the finite normal-word family. -/
@@ -75,8 +75,8 @@ private theorem forkBranch_mem_span_normalForms (hn : 3 ≤ n)
   have hword (l : Bool) (s : ℕ) (hs : s < dc + 2) :
       e b * exit b.val *
         (if s = 0 then 1 else
-          (if l then turn (dc + 1) else turn (dc + 2)) *
-            (turn (dc + 1) + turn (dc + 2)) ^ (s - 1)) * entry a.val (e a) ∈ M := by
+          (if l then turn 1 else turn 0) * (turn 1 + turn 0) ^ (s - 1)) *
+            entry a.val (e a) ∈ M := by
     have hmem : signlessPreprojectiveDBranchWord k a b l s ∈ M := by
       apply Submodule.subset_span
       rw [signlessPreprojectiveDNormalForms_def]
@@ -98,8 +98,8 @@ private theorem forkBranch_mem_span_normalForms (hn : 3 ≤ n)
     simpa only [← Int.cast_smul_eq_zsmul k, mul_smul_comm, smul_mul_assoc, ite_true] using
       M.smul_of_tower_mem α (hword false 0 (by omega))
   | succ t =>
-    have hx := forkTurn_mul_self k (G := DG) hG (l := dc + 1) (by omega) (by omega)
-    have hy := forkTurn_mul_self k (G := DG) hG (l := dc + 2) (by omega) (by omega)
+    have hx := forkTurn_mul_self k (G := DG) hG (l := 1) (by omega)
+    have hy := forkTurn_mul_self k (G := DG) hG (l := 0) (by omega)
     have hw' := (span_pair_pow_succ (R := ℤ) hx hy t).le hw
     obtain ⟨α, β, rfl⟩ := Submodule.mem_span_pair.mp hw'
     have hleft := hword true (t + 1) (by omega)
@@ -124,15 +124,15 @@ theorem signlessPreprojectiveMk_D_ofPath_mem_span_normalForms (hn : 3 ≤ n)
   rcases hnf with ⟨m, s, r, ε, hm, -, hs, hr, hz⟩ |
     ⟨t, s₀, w, D, hw, -, hb, -, hz, ε, hD⟩ |
     ⟨t, s₀, w, D, hw, -, hb, -, hz, ε, hD⟩ | ⟨-, hb, hab, hz⟩
-  · have ha : a.val ≤ dc := by omega
-    have hb : b.val ≤ dc := by omega
+  · have ha : 2 ≤ a.val := by omega
+    have hb : 2 ≤ b.val := by omega
     have hval : signlessPreprojectiveDValley k a b m ∈ M := by
       apply Submodule.subset_span
       rw [signlessPreprojectiveDNormalForms_def, ite_eq_left ⟨ha, hb⟩]
       exact .inl (.inl ⟨m, Finset.mem_Icc.mpr ⟨hm, by omega⟩, rfl⟩)
     rw [← hcorner, hz, mul_smul_comm]
-    have hs' : dc - a.val - m = s := by omega
-    have hr' : dc - b.val - m = r := by omega
+    have hs' : a.val - 2 - m = s := by omega
+    have hr' : b.val - 2 - m = r := by omega
     unfold forkUp forkDown
     simpa only [signlessPreprojectiveDValley_def, hs', hr', mul_assoc] using
       M.smul_of_tower_mem ε hval

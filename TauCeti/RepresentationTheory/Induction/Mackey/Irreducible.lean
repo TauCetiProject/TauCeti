@@ -211,7 +211,8 @@ theorem simple_and_mackeyDisjoint_of_finrank_end_indFDRep_eq_one [Finite G] (A :
       (indFDRepFunctor (k := k) (S := H)).map_isZero hz
   rw [finrank_hom_indFDRep_mackey_erase] at hEnd
   have hsplit := (Nat.add_eq_one_iff.mp hEnd).resolve_left fun h => hA h.1
-  refine ⟨CategoryTheory.simple_of_finrank_end_eq_one k A hsplit.1, fun D hD => ?_⟩
+  refine ⟨CategoryTheory.simple_of_finrank_end_eq_one k A
+    (fun _ f _ => .mk' ⟨_, Injective.comp_factorThru (𝟙 _) f⟩) hsplit.1, fun D hD => ?_⟩
   apply (mackeyDisjoint_iff_finrank_eq_zero A D.out).mpr
   exact Finset.sum_eq_zero_iff.mp hsplit.2 D (Finset.mem_erase.mpr ⟨hD, by simp⟩)
 

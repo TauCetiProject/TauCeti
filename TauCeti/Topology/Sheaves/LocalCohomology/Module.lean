@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Sheaves.SupportedCohomology.Sections
+import TauCeti.Topology.Sheaves.Stalks
 
 /-!
 # Local cohomology sheaves with module coefficients
@@ -13,7 +14,8 @@ public import TauCeti.Topology.Sheaves.SupportedCohomology.Sections
 Sheafifying the module-valued presheaf `W ↦ Extⁿ(Q_S(W), F)` defines the local
 cohomology sheaf `𝓗_Sⁿ(F)`. In degree zero this is canonically the supported-section
 sheaf `Γ_S(F)`, naturally in the coefficient sheaf. Local cohomology has zero stalks
-outside `S`. These constructions keep the scalar action on local cohomology, rather
+outside `S`, and `𝓗_Sⁿ(F)` vanishes exactly when every class in `H_Sⁿ(W, F)` vanishes
+locally. These constructions keep the scalar action on local cohomology, rather
 than replacing its coefficients by abelian groups.
 
 ## References
@@ -115,23 +117,7 @@ lemma supportedModuleHSheafZeroIso_hom_naturality
   rw [← Category.assoc, ← toSheafify_naturality]
   simp only [Category.assoc, toSheafify_supportedModuleHSheafZeroIso_hom,
     toSheafify_supportedModuleHSheafZeroIso_hom_assoc]
-  ext W x
-  apply Subtype.ext
-  change ((G.supportedModuleHPresheafZeroIso S).hom.app W
-      (((supportedModuleHPresheafFunctor S 0).map f).app W x)).val =
-    (((supportedSubmoduleFunctor S).map f).hom.app W
-      ((F.supportedModuleHPresheafZeroIso S).hom.app W x)).val
-  calc
-    _ = (G.supportedModuleHZeroEquiv S W.unop
-        (((supportedModuleHPresheafFunctor S 0).map f).app W x)).val :=
-      coe_supportedModuleHPresheafZeroIso_hom_app_apply S G W _
-    _ = f.hom.app W (F.supportedModuleHZeroEquiv S W.unop x) :=
-      (congrArg (fun y ↦ (G.supportedModuleHZeroEquiv S W.unop y).val)
-        (supportedModuleHPresheafFunctor_map_app_apply S 0 f W x)).trans
-          (coe_supportedModuleHZeroEquiv_naturality_right S W.unop f x)
-    _ = f.hom.app W ((F.supportedModuleHPresheafZeroIso S).hom.app W x).val :=
-      congrArg (f.hom.app W) (coe_supportedModuleHPresheafZeroIso_hom_app_apply S F W x).symm
-    _ = _ := (coe_supportedSubmoduleFunctor_map_hom_app_apply S f W _).symm
+  exact supportedModuleHPresheafZeroIso_hom_naturality S f
 
 /-- Degree-zero local cohomology preserves monomorphisms, giving the initial
 monomorphism in the coefficient long exact sequence. -/
@@ -161,6 +147,38 @@ theorem isZero_stalk_supportedModuleHSheaf_of_notMem {x : X} (hx : x ∉ S) (n :
   rw [← TopCat.Presheaf.germ_res_apply _ (homOfLE inf_le_left) x hxV]
   rw [Subsingleton.elim ((F.supportedModuleHPresheaf S n).map
     (homOfLE (inf_le_left : W ⊓ S.compl ≤ W)).op c) 0, map_zero]
+
+/-- If the supported cohomology modules `H_Sⁿ(W, F)` vanish on every open `W`, then the local
+cohomology sheaf `𝓗_Sⁿ(F)` is zero. -/
+theorem isZero_supportedModuleHSheaf_of_subsingleton {n : ℕ}
+    (h : ∀ W : Opens X, Subsingleton (F.supportedModuleH S W n)) :
+    IsZero (F.supportedModuleHSheaf S n) := by
+  apply Functor.map_isZero
+  refine (Functor.isZero_iff _).2 fun W ↦ ?_
+  rw [F.supportedModuleHPresheaf_obj]
+  exact ModuleCat.isZero_iff_subsingleton.2 (h W.unop)
+
+/-- If the local cohomology sheaf `𝓗_Sⁿ(F)` vanishes, then every class in `H_Sⁿ(W, F)` vanishes
+locally: each point `x ∈ W` has an open neighbourhood `V ≤ W` on which the class restricts to
+zero. -/
+theorem exists_supportedModuleHPresheaf_map_eq_zero_of_isZero_supportedModuleHSheaf {n : ℕ}
+    (h : IsZero (F.supportedModuleHSheaf S n)) {W : Opens X} (c : F.supportedModuleH S W n)
+    {x : X} (hx : x ∈ W) :
+    ∃ (V : Opens X) (hVW : V ≤ W), x ∈ V ∧
+      (F.supportedModuleHPresheaf S n).map (homOfLE hVW).op c = 0 :=
+  (TopCat.Presheaf.isZero_presheafToSheaf_obj_iff _).1 h x W c hx
+
+/-- If the local cohomology sheaf `𝓗_S⁰(F)` vanishes, so does the presheaf of sections of `F`
+supported in `S`. -/
+theorem isZero_supportedSubmoduleSheaf_obj (h : IsZero (F.supportedModuleHSheaf S 0)) :
+    IsZero (F.supportedSubmoduleSheaf S).obj :=
+  (sheafToPresheaf _ _).map_isZero (h.of_iso (F.supportedModuleHSheafZeroIso S).symm)
+
+/-- If the local cohomology sheaf `𝓗_S⁰(F)` vanishes, then the presheaf of sections of `F`
+supported in `S` is flasque, being zero. -/
+theorem isFlasque_supportedSubmoduleSheaf_obj_of_isZero (h : IsZero (F.supportedModuleHSheaf S 0)) :
+    TopCat.Presheaf.IsFlasque (F.supportedSubmoduleSheaf S).obj :=
+  TopCat.Presheaf.IsFlasque.of_isZero (F.isZero_supportedSubmoduleSheaf_obj S h)
 
 end
 

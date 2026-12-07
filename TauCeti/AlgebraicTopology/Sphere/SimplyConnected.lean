@@ -11,7 +11,10 @@ public import Mathlib.Analysis.Normed.Module.Connected
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import TauCeti.AlgebraicTopology.Sphere.Puncture
+public import TauCeti.Analysis.InnerProductSpace.Sphere.Stereographic
 import Mathlib.Analysis.Convex.Combination
+import TauCeti.Analysis.SpecialFunctions.Hat
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # Spheres are simply connected above rank two
@@ -50,8 +53,18 @@ Rank two is genuinely the boundary: the circle is not simply connected.
 * `TauCeti.simplyConnectedSpace_sphere`: spheres of nonnegative radius in real normed spaces
   of rank greater than two are simply connected.
 * `TauCeti.simplyConnectedSpace_sphere_euclideanSpace`: the case of `Sⁿ` for `2 ≤ n`.
+* `TauCeti.simplyConnectedSpace_sphere_of_lt_finrank`: the same under `2 < Module.finrank ℝ E`.
 * `TauCeti.simplyConnectedSpace_sphere_euclideanSpace_complex`: the case of the unit sphere
   `S²ᵏ⁺¹` of `ℂᵏ⁺¹` for `1 ≤ k`.
+* `TauCeti.simplyConnectedSpace_onePoint_complex`: the Riemann sphere `OnePoint ℂ` is simply
+  connected.
+* `ContinuousMap.HomotopyEquiv.nonempty_of_sphere`: nonemptiness of a space homotopy equivalent
+  to a sphere of nonnegative radius.
+* `ContinuousMap.HomotopyEquiv.pathConnectedSpace_of_sphere`,
+  `ContinuousMap.HomotopyEquiv.connectedSpace_of_sphere`,
+  `ContinuousMap.HomotopyEquiv.simplyConnectedSpace_of_sphere`, and
+  `ContinuousMap.HomotopyEquiv.simplyConnectedSpace_of_sphere_euclideanSpace`: path connectedness,
+  connectedness, and simple connectedness of a space homotopy equivalent to a sphere.
 
 ## References
 
@@ -75,7 +88,7 @@ section Interpolation
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The `k`-th hat-function formula for a subdivision into `N` equal parts. -/
-private def hatFunction (N k : ℕ) (t : I) : ℝ := max 0 (1 - |(N : ℝ) * (t : ℝ) - (k : ℝ)|)
+private def nodeHat (N k : ℕ) (t : I) : ℝ := hatFunction ((N : ℝ) * (t : ℝ) - (k : ℝ))
 
 /-- The `k`-th subdivision node, clamped to the unit interval. -/
 private def nodeParam (N k : ℕ) : I :=
@@ -85,20 +98,19 @@ private def nodeParam (N k : ℕ) : I :=
 functions of the subdivision of the unit interval into `N` equal parts. -/
 private def nodeInterp {E : Type*} [AddCommMonoid E] [Module ℝ E]
     (N : ℕ) (node : ℕ → E) (t : I) : E :=
-  ∑ k ∈ Finset.range (N + 1), hatFunction N k t • node k
+  ∑ k ∈ Finset.range (N + 1), nodeHat N k t • node k
 
-private theorem hatFunction_nonneg (N k : ℕ) (t : I) : 0 ≤ hatFunction N k t := le_max_left _ _
+private theorem nodeHat_nonneg (N k : ℕ) (t : I) : 0 ≤ nodeHat N k t := hatFunction_nonneg _
 
-private theorem continuous_hatFunction (N k : ℕ) : Continuous (hatFunction N k) := by
-  unfold hatFunction
+private theorem continuous_nodeHat (N k : ℕ) : Continuous (nodeHat N k) := by
+  unfold nodeHat
   fun_prop
 
 /-- The hat function of the `k`-th node vanishes unless `N * t` is within `1` of `k`. -/
-private theorem abs_lt_one_of_hatFunction_ne_zero {N k : ℕ} {t : I} (h : hatFunction N k t ≠ 0) :
+private theorem abs_lt_one_of_nodeHat_ne_zero {N k : ℕ} {t : I} (h : nodeHat N k t ≠ 0) :
     |(N : ℝ) * (t : ℝ) - (k : ℝ)| < 1 := by
   by_contra hc
-  push Not at hc
-  exact h (max_eq_left (by linarith))
+  exact h (hatFunction_eq_zero_iff.2 (not_lt.1 hc))
 
 private theorem floor_bounds (N : ℕ) (t : I) :
     (((⌊(N : ℝ) * (t : ℝ)⌋₊ : ℕ) : ℝ) ≤ (N : ℝ) * (t : ℝ)) ∧
@@ -108,10 +120,10 @@ private theorem floor_bounds (N : ℕ) (t : I) :
   exact ⟨Nat.floor_le h0, Nat.lt_floor_add_one _⟩
 
 /-- A node with nonzero hat weight is less than one mesh width from the parameter. -/
-private theorem dist_nodeParam_lt_of_hatFunction_ne_zero {N k : ℕ} {t : I}
-    (hN : 0 < N) (h : hatFunction N k t ≠ 0) : dist t (nodeParam N k) < 1 / (N : ℝ) := by
+private theorem dist_nodeParam_lt_of_nodeHat_ne_zero {N k : ℕ} {t : I}
+    (hN : 0 < N) (h : nodeHat N k t ≠ 0) : dist t (nodeParam N k) < 1 / (N : ℝ) := by
   have hNR : (0 : ℝ) < N := by exact_mod_cast hN
-  have habs := abs_lt_one_of_hatFunction_ne_zero h
+  have habs := abs_lt_one_of_nodeHat_ne_zero h
   have hdiff : |(t : ℝ) - (k : ℝ) / (N : ℝ)| < 1 / (N : ℝ) := by
     have hrw : (t : ℝ) - (k : ℝ) / (N : ℝ) =
         ((N : ℝ) * (t : ℝ) - (k : ℝ)) / (N : ℝ) := by
@@ -130,11 +142,11 @@ private theorem dist_nodeParam_lt_of_hatFunction_ne_zero {N k : ℕ} {t : I}
     _ < 1 / (N : ℝ) := hdiff
 
 /-- The only hat functions that do not vanish at `t` are those of the two nodes straddling `t`. -/
-private theorem eq_floor_or_of_hatFunction_ne_zero {N k : ℕ} {t : I}
-    (h : hatFunction N k t ≠ 0) :
+private theorem eq_floor_or_of_nodeHat_ne_zero {N k : ℕ} {t : I}
+    (h : nodeHat N k t ≠ 0) :
     k = ⌊(N : ℝ) * (t : ℝ)⌋₊ ∨ k = ⌊(N : ℝ) * (t : ℝ)⌋₊ + 1 := by
   obtain ⟨h1, h2⟩ := floor_bounds N t
-  have habs := abs_lt.mp (abs_lt_one_of_hatFunction_ne_zero h)
+  have habs := abs_lt.mp (abs_lt_one_of_nodeHat_ne_zero h)
   have hk1 : (k : ℝ) < ((⌊(N : ℝ) * (t : ℝ)⌋₊ : ℕ) : ℝ) + 2 := by linarith [habs.1]
   have hk2 : ((⌊(N : ℝ) * (t : ℝ)⌋₊ : ℕ) : ℝ) < (k : ℝ) + 1 := by linarith [habs.2]
   have hk1' : k < ⌊(N : ℝ) * (t : ℝ)⌋₊ + 2 := by exact_mod_cast hk1
@@ -148,9 +160,9 @@ private theorem floor_mul_le_nat (N : ℕ) (t : I) : ⌊(N : ℝ) * (t : ℝ)⌋
   exact Nat.floor_le_of_le hrle
 
 /-- The partition of unity at a parameter whose floor is the last node. -/
-private theorem sum_hatFunction_eq_one_of_floor_eq (N : ℕ) (t : I)
+private theorem sum_nodeHat_eq_one_of_floor_eq (N : ℕ) (t : I)
     (hmN : ⌊(N : ℝ) * (t : ℝ)⌋₊ = N) :
-    ∑ k ∈ Finset.range (N + 1), hatFunction N k t = 1 := by
+    ∑ k ∈ Finset.range (N + 1), nodeHat N k t = 1 := by
   set r : ℝ := (N : ℝ) * (t : ℝ) with hr
   set m : ℕ := ⌊(N : ℝ) * (t : ℝ)⌋₊ with hm
   obtain ⟨h1, -⟩ := floor_bounds N t
@@ -164,8 +176,8 @@ private theorem sum_hatFunction_eq_one_of_floor_eq (N : ℕ) (t : I)
       _ ≤ (N : ℝ) * (t : ℝ) := h1
       _ = r := hr.symm
   have hrN : r = N := le_antisymm hrle hNr
-  have hhatm : hatFunction N m t = 1 := by
-    unfold hatFunction
+  have hhatm : nodeHat N m t = 1 := by
+    rw [nodeHat, hatFunction_def]
     have harg : (N : ℝ) * (t : ℝ) - (m : ℝ) = 0 := by
       rw [← hr, hrN, hmN]
       simp
@@ -175,16 +187,16 @@ private theorem sum_hatFunction_eq_one_of_floor_eq (N : ℕ) (t : I)
   · exact hhatm
   · intro k hk hkm
     by_contra hk0
-    rcases eq_floor_or_of_hatFunction_ne_zero hk0 with h | h
+    rcases eq_floor_or_of_nodeHat_ne_zero hk0 with h | h
     · exact hkm (by simpa [hm] using h)
     · have hklt := Finset.mem_range.mp hk
       omega
   · exact fun hm' => (hm' (Finset.mem_range.mpr (Nat.lt_succ_of_le (floor_mul_le_nat N t)))).elim
 
 /-- The partition of unity at a parameter whose floor is below the last node. -/
-private theorem sum_hatFunction_eq_one_of_floor_lt (N : ℕ) (t : I)
+private theorem sum_nodeHat_eq_one_of_floor_lt (N : ℕ) (t : I)
     (hm_lt : ⌊(N : ℝ) * (t : ℝ)⌋₊ < N) :
-    ∑ k ∈ Finset.range (N + 1), hatFunction N k t = 1 := by
+    ∑ k ∈ Finset.range (N + 1), nodeHat N k t = 1 := by
   set r : ℝ := (N : ℝ) * (t : ℝ) with hr
   set m : ℕ := ⌊(N : ℝ) * (t : ℝ)⌋₊ with hm
   obtain ⟨h1, h2⟩ := floor_bounds N t
@@ -193,18 +205,18 @@ private theorem sum_hatFunction_eq_one_of_floor_lt (N : ℕ) (t : I)
     simp only [Finset.mem_insert, Finset.mem_singleton] at hk
     rcases hk with rfl | rfl <;> exact Finset.mem_range.mpr (by omega)
   have hzero : ∀ k ∈ Finset.range (N + 1), k ∉ ({m, m + 1} : Finset ℕ) →
-      hatFunction N k t = 0 := by
+      nodeHat N k t = 0 := by
     intro k _ hk
     by_contra hk0
-    rcases eq_floor_or_of_hatFunction_ne_zero hk0 with h | h <;>
+    rcases eq_floor_or_of_nodeHat_ne_zero hk0 with h | h <;>
       exact hk (by simp [hm, h])
   have hrestrict := Finset.sum_subset hsubset hzero
-  have hhatm : hatFunction N m t = 1 - (r - m) := by
-    unfold hatFunction
+  have hhatm : nodeHat N m t = 1 - (r - m) := by
+    rw [nodeHat, hatFunction_def]
     rw [← hr,
       abs_of_nonneg (by simpa [hr, hm] using h1), max_eq_right (by linarith [h2])]
-  have hhatnext : hatFunction N (m + 1) t = r - m := by
-    unfold hatFunction
+  have hhatnext : nodeHat N (m + 1) t = r - m := by
+    rw [nodeHat, hatFunction_def]
     rw [← hr, Nat.cast_add, Nat.cast_one]
     rw [abs_of_nonpos (by simpa [hr, hm] using h2.le), max_eq_right (by linarith [h1])]
     ring
@@ -212,51 +224,51 @@ private theorem sum_hatFunction_eq_one_of_floor_lt (N : ℕ) (t : I)
   simp [hhatm, hhatnext]
 
 /-- The hat weights form a partition of unity on the unit interval. -/
-private theorem sum_hatFunction_eq_one (N : ℕ) (t : I) :
-    ∑ k ∈ Finset.range (N + 1), hatFunction N k t = 1 :=
-  (floor_mul_le_nat N t).eq_or_lt.elim (sum_hatFunction_eq_one_of_floor_eq N t)
-    (sum_hatFunction_eq_one_of_floor_lt N t)
+private theorem sum_nodeHat_eq_one (N : ℕ) (t : I) :
+    ∑ k ∈ Finset.range (N + 1), nodeHat N k t = 1 :=
+  (floor_mul_le_nat N t).eq_or_lt.elim (sum_nodeHat_eq_one_of_floor_eq N t)
+    (sum_nodeHat_eq_one_of_floor_lt N t)
 
-private theorem hatFunction_zero_self (N : ℕ) : hatFunction N 0 (0 : I) = 1 := by
-  simp [hatFunction]
+private theorem nodeHat_zero_self (N : ℕ) : nodeHat N 0 (0 : I) = 1 := by
+  simp [nodeHat]
 
-private theorem hatFunction_zero_of_ne (N : ℕ) {k : ℕ} (hk : k ≠ 0) :
-    hatFunction N k (0 : I) = 0 := by
+private theorem nodeHat_zero_of_ne (N : ℕ) {k : ℕ} (hk : k ≠ 0) :
+    nodeHat N k (0 : I) = 0 := by
   have hk1 : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hk
   have habs : |(N : ℝ) * ((0 : I) : ℝ) - (k : ℝ)| = (k : ℝ) := by
     rw [Set.Icc.coe_zero, mul_zero, zero_sub, abs_neg, abs_of_nonneg (Nat.cast_nonneg k)]
-  simp only [hatFunction, habs]
-  exact max_eq_left (by linarith)
+  rw [nodeHat, hatFunction_eq_zero_iff, habs]
+  exact hk1
 
-private theorem hatFunction_one_self (N : ℕ) : hatFunction N N (1 : I) = 1 := by
-  simp [hatFunction]
+private theorem nodeHat_one_self (N : ℕ) : nodeHat N N (1 : I) = 1 := by
+  simp [nodeHat]
 
-private theorem hatFunction_one_of_ne {N k : ℕ} (hkN : k ≤ N) (hk : k ≠ N) :
-    hatFunction N k (1 : I) = 0 := by
+private theorem nodeHat_one_of_ne {N k : ℕ} (hkN : k ≤ N) (hk : k ≠ N) :
+    nodeHat N k (1 : I) = 0 := by
   have h1 : (k : ℝ) + 1 ≤ (N : ℝ) := by
     exact_mod_cast Nat.succ_le_of_lt (lt_of_le_of_ne hkN hk)
   have habs : |(N : ℝ) * ((1 : I) : ℝ) - (k : ℝ)| = (N : ℝ) - (k : ℝ) := by
     rw [Set.Icc.coe_one, mul_one, abs_of_nonneg (by linarith)]
-  simp only [hatFunction, habs]
-  exact max_eq_left (by linarith)
+  rw [nodeHat, hatFunction_eq_zero_iff, habs]
+  linarith
 
 private theorem continuous_nodeInterp (N : ℕ) (node : ℕ → E) :
     Continuous (nodeInterp N node) :=
-  continuous_finsetSum _ fun k _ => (continuous_hatFunction N k).smul continuous_const
+  continuous_finsetSum _ fun k _ => (continuous_nodeHat N k).smul continuous_const
 
 private theorem nodeInterp_zero {E : Type*} [AddCommMonoid E] [Module ℝ E]
     (N : ℕ) (node : ℕ → E) : nodeInterp N node 0 = node 0 := by
   rw [nodeInterp, Finset.sum_eq_single 0]
-  · rw [hatFunction_zero_self, one_smul]
-  · exact fun k _ hk => by rw [hatFunction_zero_of_ne N hk, zero_smul]
+  · rw [nodeHat_zero_self, one_smul]
+  · exact fun k _ hk => by rw [nodeHat_zero_of_ne N hk, zero_smul]
   · exact fun hc => absurd (Finset.mem_range.mpr (Nat.succ_pos N)) hc
 
 private theorem nodeInterp_one {E : Type*} [AddCommMonoid E] [Module ℝ E]
     (N : ℕ) (node : ℕ → E) : nodeInterp N node 1 = node N := by
   rw [nodeInterp, Finset.sum_eq_single N]
-  · rw [hatFunction_one_self, one_smul]
+  · rw [nodeHat_one_self, one_smul]
   · exact fun k hk hkN => by
-      rw [hatFunction_one_of_ne (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)) hkN, zero_smul]
+      rw [nodeHat_one_of_ne (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)) hkN, zero_smul]
   · exact fun hc => absurd (Finset.mem_range.mpr (Nat.lt_succ_self N)) hc
 
 /-- The interpolation at `t` lies in the span of the two nodes straddling `t`. -/
@@ -266,29 +278,29 @@ private theorem nodeInterp_mem_span {E : Type*} [AddCommMonoid E] [Module ℝ E]
       Submodule.span ℝ {node ⌊(N : ℝ) * (t : ℝ)⌋₊, node (⌊(N : ℝ) * (t : ℝ)⌋₊ + 1)} := by
   rw [nodeInterp]
   refine Submodule.sum_mem _ fun k _ => ?_
-  by_cases hk : hatFunction N k t = 0
+  by_cases hk : nodeHat N k t = 0
   · simp [hk]
   · refine Submodule.smul_mem _ _ ?_
-    rcases eq_floor_or_of_hatFunction_ne_zero hk with h | h <;>
+    rcases eq_floor_or_of_nodeHat_ne_zero hk with h | h <;>
       exact h ▸ Submodule.subset_span (by simp)
 
 /-- If every node with nonzero weight is within distance one of `a`, then so is their
 hat-function interpolation. -/
 private theorem norm_nodeInterp_sub_lt_one {N : ℕ} {node : ℕ → E} {a : E} (t : I)
-    (h : ∀ k, hatFunction N k t ≠ 0 → ‖a - node k‖ < 1) :
+    (h : ∀ k, nodeHat N k t ≠ 0 → ‖a - node k‖ < 1) :
     ‖nodeInterp N node t - a‖ < 1 := by
   classical
-  let nodes := (Finset.range (N + 1)).filter fun k => hatFunction N k t ≠ 0
-  have hsum : ∑ k ∈ nodes, hatFunction N k t = 1 := by
-    simpa only [nodes, Finset.sum_filter_ne_zero] using sum_hatFunction_eq_one N t
-  have hinterp : nodeInterp N node t = ∑ k ∈ nodes, hatFunction N k t • node k := by
+  let nodes := (Finset.range (N + 1)).filter fun k => nodeHat N k t ≠ 0
+  have hsum : ∑ k ∈ nodes, nodeHat N k t = 1 := by
+    simpa only [nodes, Finset.sum_filter_ne_zero] using sum_nodeHat_eq_one N t
+  have hinterp : nodeInterp N node t = ∑ k ∈ nodes, nodeHat N k t • node k := by
     dsimp [nodeInterp, nodes]
     symm
     apply Finset.sum_filter_of_ne
     intro k _ hk hzero
     exact hk (by simp [hzero])
-  have hmem : (∑ k ∈ nodes, hatFunction N k t • node k) ∈ ball a 1 := by
-    refine (convex_ball a 1).sum_mem (fun k _ => hatFunction_nonneg N k t) hsum ?_
+  have hmem : (∑ k ∈ nodes, nodeHat N k t • node k) ∈ ball a 1 := by
+    refine (convex_ball a 1).sum_mem (fun k _ => nodeHat_nonneg N k t) hsum ?_
     intro k hk
     simpa [mem_ball, dist_eq_norm, norm_sub_rev] using h k (Finset.mem_filter.mp hk).2
   simpa [← hinterp, mem_ball, dist_eq_norm] using hmem
@@ -305,7 +317,7 @@ private theorem exists_nodeInterp_close {x y : sphere (0 : E) 1} (γ : Path x y)
       nodeInterp N node 0 = ((x : sphere (0 : E) 1) : E) ∧
       nodeInterp N node 1 = ((y : sphere (0 : E) 1) : E) := by
   have hγcont : Continuous fun t : I => ((γ t : sphere (0 : E) 1) : E) :=
-    continuous_subtype_val.comp γ.continuous
+    continuous_subtypeVal.comp γ.continuous
   -- Choose a subdivision so fine that the path moves by less than `1` across each step.
   obtain ⟨δ, hδ, hδ'⟩ := Metric.uniformContinuous_iff.mp
     (CompactSpace.uniformContinuous_of_continuous hγcont) 1 one_pos
@@ -315,10 +327,10 @@ private theorem exists_nodeInterp_close {x y : sphere (0 : E) 1} (γ : Path x y)
   -- The nodes of the subdivision.
   set node : ℕ → E := fun k => ((γ (nodeParam N k) : sphere (0 : E) 1) : E) with hnode
   -- Every node alive at `t` is close to `γ t`.
-  have hclose : ∀ (t : I) (k : ℕ), hatFunction N k t ≠ 0 →
+  have hclose : ∀ (t : I) (k : ℕ), nodeHat N k t ≠ 0 →
       ‖((γ t : sphere (0 : E) 1) : E) - node k‖ < 1 := by
     intro t k hk
-    have hdist := dist_nodeParam_lt_of_hatFunction_ne_zero (N := N) (Nat.succ_pos N₀) hk
+    have hdist := dist_nodeParam_lt_of_nodeHat_ne_zero (N := N) (Nat.succ_pos N₀) hk
     have := hδ' (hdist.trans hNδ)
     rwa [dist_eq_norm] at this
   -- The interpolation matches the path at both ends of the interval.
@@ -339,7 +351,7 @@ private theorem exists_homotopic_normalize_nodeInterp {x y : sphere (0 : E) 1} (
     ∃ γ' : Path x y, γ.Homotopic γ' ∧
       ∀ t, ((γ' t : sphere (0 : E) 1) : E) = normalize (nodeInterp N node t) := by
   have hγnorm : ∀ t, ‖((γ t : sphere (0 : E) 1) : E)‖ = 1 := fun t =>
-    mem_sphere_zero_iff_norm.mp (γ t).2
+    mem_sphere_zero_iff_norm.mp (γ t).property
   have hLne : ∀ t : I, nodeInterp N node t ≠ 0 := by
     intro t ht
     have hlt := hLclose t
@@ -348,7 +360,7 @@ private theorem exists_homotopic_normalize_nodeInterp {x y : sphere (0 : E) 1} (
   -- The comparison path.
   have hcontL : Continuous (nodeInterp N node) := continuous_nodeInterp N node
   let Lsphere := normalizeToSphere (nodeInterp N node) hcontL hLne
-  have hx1 : ‖((x : sphere (0 : E) 1) : E)‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
+  have hx1 : ‖((x : sphere (0 : E) 1) : E)‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
   let γ' : Path x y :=
     { toFun := Lsphere
       continuous_toFun := Lsphere.continuous
@@ -356,7 +368,7 @@ private theorem exists_homotopic_normalize_nodeInterp {x y : sphere (0 : E) 1} (
         rw [coe_normalizeToSphere_apply, hL0, normalize_eq_self_of_norm_eq_one hx1])
       target' := Subtype.ext (by
         rw [coe_normalizeToSphere_apply, hL1,
-          normalize_eq_self_of_norm_eq_one (mem_sphere_zero_iff_norm.mp y.2)]) }
+          normalize_eq_self_of_norm_eq_one (mem_sphere_zero_iff_norm.mp y.property)]) }
   -- The straight-line homotopy between the path and the comparison path misses the origin.
   have hGne : ∀ z : I × I,
       (1 - (z.1 : ℝ)) • ((γ z.2 : sphere (0 : E) 1) : E) + (z.1 : ℝ) • nodeInterp N node z.2
@@ -445,6 +457,18 @@ theorem simplyConnectedSpace_sphere_euclideanSpace {n : ℕ} (hn : 2 ≤ n) :
   rw [hrank]
   exact_mod_cast (by omega : 2 < n + 1)
 
+/-- The unit sphere `Sⁿ⁺²` of `ℝⁿ⁺³` is simply connected, as an instance; this covers the
+two-sphere. -/
+instance simplyConnectedSpace_sphere_euclideanSpace_add_three (n : ℕ) :
+    SimplyConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin (n + 3))) 1) :=
+  simplyConnectedSpace_sphere_euclideanSpace (n := n + 2) (by omega)
+
+/-- Every sphere of nonnegative radius in a real normed space of finite rank greater than two is
+simply connected. -/
+theorem simplyConnectedSpace_sphere_of_lt_finrank (h : 2 < Module.finrank ℝ E) (c : E) {r : ℝ}
+    (hr : 0 ≤ r) : SimplyConnectedSpace (sphere c r) :=
+  simplyConnectedSpace_sphere (by exact_mod_cast Module.lt_rank_of_lt_finrank h) c hr
+
 /-- **The unit sphere `S²ᵏ⁺¹` of `ℂᵏ⁺¹` is simply connected for `1 ≤ k`.** -/
 theorem simplyConnectedSpace_sphere_euclideanSpace_complex {k : ℕ} (hk : 1 ≤ k) :
     SimplyConnectedSpace (sphere (0 : EuclideanSpace ℂ (Fin (k + 1))) 1) := by
@@ -452,6 +476,66 @@ theorem simplyConnectedSpace_sphere_euclideanSpace_complex {k : ℕ} (hk : 1 ≤
   rw [← Module.finrank_eq_rank, finrank_real_of_complex, finrank_euclideanSpace_fin,
     Nat.ofNat_lt_cast]
   omega
+
+end TauCeti
+
+namespace ContinuousMap.HomotopyEquiv
+
+open scoped ContinuousMap
+
+/-- A space homotopy equivalent to a sphere of nonnegative radius in a real seminormed space with
+nontrivial topology is nonempty. -/
+theorem nonempty_of_sphere {X : Type*} [TopologicalSpace X]
+    {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F] [NontrivialTopology F]
+    {c : F} {r : ℝ} (e : X ≃ₕ sphere c r) (hr : 0 ≤ r) :
+    Nonempty X := by
+  have : Nonempty (sphere c r) := (NormedSpace.sphere_nonempty.2 hr).to_subtype
+  exact e.symm.nonempty
+
+variable {M : Type*} [TopologicalSpace M] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- A space homotopy equivalent to a sphere of nonnegative radius in a real normed space of rank
+greater than `1` is path connected. -/
+theorem pathConnectedSpace_of_sphere {c : F} {r : ℝ} (e : M ≃ₕ sphere c r)
+    (hF : 1 < Module.rank ℝ F) (hr : 0 ≤ r) : PathConnectedSpace M := by
+  have : PathConnectedSpace (sphere c r) :=
+    isPathConnected_iff_pathConnectedSpace.mp (isPathConnected_sphere hF c hr)
+  exact e.symm.pathConnectedSpace
+
+/-- A space homotopy equivalent to a sphere of nonnegative radius in a real normed space of rank
+greater than `1` is connected. -/
+theorem connectedSpace_of_sphere {c : F} {r : ℝ} (e : M ≃ₕ sphere c r)
+    (hF : 1 < Module.rank ℝ F) (hr : 0 ≤ r) : ConnectedSpace M := by
+  have := e.pathConnectedSpace_of_sphere hF hr
+  infer_instance
+
+/-- A space homotopy equivalent to a sphere of nonnegative radius in a real normed space of rank
+greater than `2` is simply connected. -/
+theorem simplyConnectedSpace_of_sphere {c : F} {r : ℝ} (e : M ≃ₕ sphere c r)
+    (hF : 2 < Module.rank ℝ F) (hr : 0 ≤ r) : SimplyConnectedSpace M := by
+  have := TauCeti.simplyConnectedSpace_sphere hF c hr
+  exact e.simplyConnectedSpace
+
+/-- A space homotopy equivalent to the Euclidean `n`-sphere with `2 ≤ n` is simply connected. -/
+theorem simplyConnectedSpace_of_sphere_euclideanSpace {n : ℕ}
+    (e : M ≃ₕ sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) (hn : 2 ≤ n) :
+    SimplyConnectedSpace M :=
+  e.simplyConnectedSpace_of_sphere
+    (by exact_mod_cast (Module.lt_rank_of_lt_finrank (n := 2)
+      (by rw [finrank_euclideanSpace_fin]; lia))) zero_le_one
+
+end ContinuousMap.HomotopyEquiv
+
+namespace TauCeti
+
+/-- **The Riemann sphere is simply connected**: the one-point compactification `OnePoint ℂ` is
+homeomorphic to the unit sphere of `ℝ³` by inverse stereographic projection
+(`TauCeti.exists_onePoint_homeomorph_sphere_preimage_inner_eq_zero`). -/
+instance simplyConnectedSpace_onePoint_complex : SimplyConnectedSpace (OnePoint ℂ) := by
+  have : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)) = 3) := ⟨finrank_euclideanSpace_fin⟩
+  obtain ⟨K, -⟩ := exists_onePoint_homeomorph_sphere_preimage_inner_eq_zero
+    (E := EuclideanSpace ℝ (Fin 3)) ⟨EuclideanSpace.single 0 1, by simp⟩
+  exact K.toHomotopyEquiv.simplyConnectedSpace_of_sphere_euclideanSpace (n := 2) le_rfl
 
 end TauCeti
 

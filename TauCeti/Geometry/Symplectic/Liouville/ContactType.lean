@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Contact.Basic
 public import TauCeti.Geometry.Manifold.VectorField.Transverse
-public import TauCeti.Geometry.Symplectic.Liouville.VectorField
+public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 
@@ -20,6 +20,14 @@ an embedded hypersurface. The hypersurface is of **contact type** when some Liou
 field exists on all of `M`. These are the hypersurfaces whose characteristic foliations are
 preserved, up to conjugation, by the flow of `Z`, which is how existence of closed characteristics
 on them is deduced from almost existence.
+
+The definitions are predicates on an arbitrary map `ι` and an arbitrary two-form `ω`: they do not
+require `ι` to be an immersion, an embedding or of codimension one, nor `ω` to be nondegenerate.
+They are the standard notions when `ι` is the inclusion of a `C¹`-embedded hypersurface of a
+symplectic manifold. Otherwise transversality can degenerate: for a constant map, or where `ι` is
+not differentiable for the atlas of `S` (so that `mfderiv` takes its junk value `0`), it only
+asks that `Z` does not vanish along `ι`, and for `ω = 0` every map along which some smooth vector
+field is nowhere tangent is of restricted contact type with primitive `0`.
 
 For a closed `ω`, a Liouville vector field `Z` is the same as a primitive `α = ι_Z ω` of `ω`
 (`TauCeti.isLiouvilleVectorField_iff_mextDeriv_interior_eq`), and when `ω` is nondegenerate the
@@ -49,7 +57,9 @@ differential of `ι` is a hyperplane and `Z` lies outside it. The covector `α =
 vanish on `W`, since it vanishes on `Z` and `ω` is nondegenerate. A vector of `W ∩ ker α` that is
 `ω`-orthogonal to `W ∩ ker α` is also `ω`-orthogonal to `Z`, hence to all of `ker α`, so it is a
 multiple of `Z` lying in `W` and therefore zero. The pointwise version
-(`TauCeti.isContactFormAt_mpullback`) only uses the data at a single point.
+(`TauCeti.isContactFormAt_mpullback`) only uses the data at a single point, and the global
+version (`TauCeti.SmoothTwoForm.IsNondegenerate.isContactForm_mpullback_of_interior_eq`) only
+uses, along `ι`, transverse vectors contracting `ω` to `α`, with no smoothness assumed of them.
 
 ## Main definitions
 
@@ -61,8 +71,10 @@ multiple of `Z` lying in `W` and therefore zero. The pointwise version
 * `TauCeti.IsRestrictedContactType.isContactType`: restricted contact type implies contact type.
 * `TauCeti.exists_isRestrictedContactType_iff`: the characterization by transverse Liouville vector
   fields.
-* `TauCeti.isContactFormAt_mpullback`, `TauCeti.IsContactType.isContactForm_mpullback`: the
-  primitive restricts to a contact form on a hypersurface of contact type.
+* `TauCeti.isContactFormAt_mpullback`,
+  `TauCeti.SmoothTwoForm.IsNondegenerate.isContactForm_mpullback_of_interior_eq`,
+  `TauCeti.IsContactType.isContactForm_mpullback`: the primitive restricts to a contact form on a
+  hypersurface of contact type.
 
 ## References
 
@@ -90,7 +102,12 @@ variable (J) in
 `ω`, with primitive `α`, when on some open neighbourhood `U` of the image of `ι` the one-form `α` is
 a primitive of `ω`, `dα = ω`, and some vector field `Z`, smooth on `U` and satisfying `ι_Z ω = α`
 on `U`, is transverse along `ι`. When `ω` is smooth, such a `Z` is a Liouville vector field of
-`ω` on `U`. -/
+`ω` on `U`.
+
+Neither `ι` being a codimension-one embedding nor `ω` being symplectic is part of the definition;
+these are the hypotheses under which this is the standard notion (and under which `α` restricts to a
+contact form on `S`). In general transversality degenerates to `Z ≠ 0` along `ι` where `ι` is
+constant or not differentiable for the atlas of `S`. -/
 def IsContactType (ω : RoughForm I M ℝ 2) (α : RoughForm I M ℝ 1) (ι : S → M) : Prop :=
   ∃ U : Set M, IsOpen U ∧ range ι ⊆ U ∧ (∀ x ∈ U, mextDeriv α x = ω x) ∧
     ∃ Z : (x : M) → TangentSpace I x, ContMDiffOn I I.tangent (⊤ : ℕ∞) (T% Z) U ∧
@@ -101,7 +118,12 @@ variable (J) in
 the two-form `ω`, with primitive `α`, when `α` is a primitive of `ω` on all of `M`, `dα = ω`, and
 some smooth vector field `Z` on `M` with `ι_Z ω = α` is transverse along `ι`. For a closed
 `C¹` form `ω`, such a `Z` is a Liouville vector field of `ω`
-(`TauCeti.exists_isRestrictedContactType_iff`). -/
+(`TauCeti.exists_isRestrictedContactType_iff`).
+
+As for `TauCeti.IsContactType`, `ι` need not be a codimension-one embedding nor `ω` symplectic:
+these are the hypotheses under which this is the standard notion, and otherwise transversality can
+degenerate to `Z ≠ 0` along `ι` (for `ω = 0` any map along which some smooth vector field is
+nowhere tangent qualifies, with primitive `0`). -/
 def IsRestrictedContactType (ω : RoughForm I M ℝ 2) (α : RoughForm I M ℝ 1) (ι : S → M) : Prop :=
   mextDeriv α = ω ∧ ∃ Z : (x : M) → TangentSpace I x, ContMDiff I I.tangent (⊤ : ℕ∞) (T% Z) ∧
     ω.interior Z = α ∧ IsTransverseAlong J Z ι
@@ -204,10 +226,31 @@ theorem isContactFormAt_mpullback [IsManifold I 2 M] [IsManifold J 2 S] {s : S}
     fin_cases i <;> rfl
   obtain ⟨u₀, hu₀⟩ := hne
   refine ⟨fun h0 ↦ hu₀ ?_, fun u hu huw ↦ hnd u ?_ fun w hw ↦ ?_⟩
-  · rw [← h₁, h0, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+  · rw [← h₁, h0, FunLike.coe_zero, Pi.zero_apply]
   · rwa [RoughForm.mem_ker, h₁] at hu
   · rw [← h₂]
     exact huw w (by rwa [RoughForm.mem_ker, h₁])
+
+/-- **The primitive restricts to a contact form on a hypersurface transverse to a Liouville
+field.** Let `ι : S → M` be a smooth map with injective differentials, from a manifold of one
+dimension less, and let `σ` be a nondegenerate two-form with a primitive `α`, `dα = σ` along `ι`.
+If at each `s` some tangent vector `z s` at `ι s`, outside the image of the differential of `ι`,
+satisfies `ι_(z s) σ = α`, such as the value of a transverse Liouville field, then the pullback
+`ι^* α` is a contact form on `S`. -/
+theorem SmoothTwoForm.IsNondegenerate.isContactForm_mpullback_of_interior_eq
+    [IsManifold I (⊤ : ℕ∞) M] [IsManifold J 2 S] {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate)
+    {α : SmoothForm I M ℝ 1} (hι : ContMDiff J I (⊤ : ℕ∞) ι)
+    (hιs : ∀ s, Function.Injective (mfderiv J I ι s)) (hdim : finrank ℝ E' + 1 = finrank ℝ E)
+    (hdα : ∀ s, mextDeriv α.val (ι s) = σ.val (ι s)) {z : (s : S) → TangentSpace I (ι s)}
+    (hz : ∀ s, z s ∉ (mfderiv J I ι s).range)
+    (hzα : ∀ s v, σ.val (ι s) ![z s, v] = α.val (ι s) ![v]) :
+    (SmoothForm.mpullback ι hι α).IsContactForm := by
+  refine SmoothForm.isContactForm_iff_forall_isContactFormAt.2 fun s ↦ ?_
+  rw [SmoothForm.coe_mpullback]
+  refine isContactFormAt_mpullback hdim ((hι s).of_le (by simp)) (hιs s) (fun v hv ↦ ?_)
+    ((α.contMDiff (ι s)).of_le (by simp)) (hdα s) (hz s) (hzα s)
+  exact (SmoothTwoForm.isNondegenerate_iff_separatingLeft.1 hσ) _ v fun w ↦ by
+    simpa [SmoothBundleForm.eval₂_apply] using hv w
 
 /-- **Hypersurfaces of contact type carry contact forms.** If a smooth map `ι : S → M` with
 injective differentials, from a manifold of one dimension less, is of contact type for a
@@ -215,17 +258,13 @@ nondegenerate two-form `σ`, with primitive `α`, then the pullback `ι^* α` is
 `S`. -/
 theorem IsContactType.isContactForm_mpullback [IsManifold I (⊤ : ℕ∞) M] [IsManifold J 2 S]
     {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate)
-    {α : SmoothForm I M ℝ 1} (h : IsContactType J σ.1 α.1 ι) (hι : ContMDiff J I (⊤ : ℕ∞) ι)
+    {α : SmoothForm I M ℝ 1} (h : IsContactType J σ.val α.val ι) (hι : ContMDiff J I (⊤ : ℕ∞) ι)
     (hιs : ∀ s, Function.Injective (mfderiv J I ι s)) (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
     (SmoothForm.mpullback ι hι α).IsContactForm := by
   obtain ⟨U, -, hιU, hdα, Z, -, hZα, hZι⟩ := h
-  refine SmoothForm.isContactForm_iff_forall_isContactFormAt.2 fun s ↦ ?_
-  rw [SmoothForm.coe_mpullback]
-  have hs : ι s ∈ U := hιU (mem_range_self s)
-  refine isContactFormAt_mpullback hdim ((hι s).of_le (by simp)) (hιs s) (fun v hv ↦ ?_)
-    ((α.contMDiff (ι s)).of_le (by simp)) (hdα _ hs) (isTransverseAlong_iff.1 hZι s) fun v ↦ ?_
-  · exact (SmoothTwoForm.isNondegenerate_iff_separatingLeft.1 hσ) _ v fun w ↦ by
-      simpa [SmoothBundleForm.eval₂_apply] using hv w
-  · simpa only [RoughForm.interior_apply] using congrArg (fun a ↦ a ![v]) (hZα _ hs)
+  have hs (s : S) : ι s ∈ U := hιU (mem_range_self s)
+  refine hσ.isContactForm_mpullback_of_interior_eq hι hιs hdim (fun s ↦ hdα _ (hs s))
+    (isTransverseAlong_iff.1 hZι) fun s v ↦ ?_
+  simpa only [RoughForm.interior_apply] using congrArg (fun a ↦ a ![v]) (hZα _ (hs s))
 
 end TauCeti

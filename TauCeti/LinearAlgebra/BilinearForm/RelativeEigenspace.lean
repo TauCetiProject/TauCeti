@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 
 /-!
@@ -29,8 +30,11 @@ definite they meet only in `0`. The spectral theory over finite-dimensional real
 * `LinearMap.BilinForm.relativeEigenspace`: the eigenspace of `q` relative to `g` at `μ`.
 * `LinearMap.BilinForm.relativeSpectralSubspace`: the sum of the relative eigenspaces at the
   eigenvalues in `Ω`.
-* `LinearMap.BilinForm.map_relativeSpectralSubspace_compl₁₂`: naturality under linear
+* `LinearMap.BilinForm.map_relativeSpectralSubspace_compl₁₂` and
+  `LinearMap.BilinForm.mem_relativeSpectralSubspace_compl₁₂_iff`: naturality under linear
   equivalences.
+* `LinearMap.BilinForm.relativeEigenspace_compLeft`: for left-separating `g`, the eigenspaces of
+  `(v, w) ↦ g (f v) w` relative to `g` are the eigenspaces of the endomorphism `f`.
 * `LinearMap.BilinForm.apply_eq_zero_of_mem_relativeSpectralSubspace`: spectral subspaces for
   disjoint sets are orthogonal for `g` and for `q`;
   `LinearMap.BilinForm.disjoint_relativeSpectralSubspace`: for anisotropic `g` they meet only
@@ -41,6 +45,7 @@ definite they meet only in `0`. The spectral theory over finite-dimensional real
 public section
 
 open Set
+open scoped Pointwise
 
 namespace LinearMap.BilinForm
 
@@ -88,6 +93,25 @@ theorem relativeSpectralSubspace_mono (h : Ω ⊆ Ω') :
   relativeSpectralSubspace_le_iff.mpr fun _ hμ ↦ relativeEigenspace_le_relativeSpectralSubspace
     (h hμ)
 
+/-- **Symmetries preserve relative eigenspaces.** A surjective endomorphism `T` preserving both
+`g` and `q` maps each relative eigenspace into itself. -/
+theorem mapsTo_relativeEigenspace {T : V →ₗ[R] V} (hT : Function.Surjective T)
+    (hg : ∀ v w, g (T v) (T w) = g v w) (hq : ∀ v w, q (T v) (T w) = q v w) :
+    MapsTo T (g.relativeEigenspace q μ) (g.relativeEigenspace q μ) := fun v hv ↦ by
+  rw [SetLike.mem_coe, mem_relativeEigenspace_iff] at hv ⊢
+  intro w
+  obtain ⟨w, rfl⟩ := hT w
+  rw [hq, hg, hv]
+
+/-- **Symmetries preserve relative spectral subspaces.** A surjective endomorphism `T` preserving
+both `g` and `q` maps each relative spectral subspace into itself. -/
+theorem mapsTo_relativeSpectralSubspace {T : V →ₗ[R] V} (hT : Function.Surjective T)
+    (hg : ∀ v w, g (T v) (T w) = g v w) (hq : ∀ v w, q (T v) (T w) = q v w) :
+    MapsTo T (g.relativeSpectralSubspace q Ω) (g.relativeSpectralSubspace q Ω) :=
+  (relativeSpectralSubspace_le_iff (U := (g.relativeSpectralSubspace q Ω).comap T)).2
+    fun _ hμ _ hv ↦ relativeEigenspace_le_relativeSpectralSubspace hμ
+      (mapsTo_relativeEigenspace hT hg hq hv)
+
 @[simp]
 theorem relativeSpectralSubspace_empty : g.relativeSpectralSubspace q ∅ = ⊥ := by
   simp [relativeSpectralSubspace]
@@ -133,7 +157,8 @@ theorem relativeEigenspace_compl₁₂ (e : W ≃ₗ[R] V) :
         (q.compl₁₂ (e : W →ₗ[R] V) (e : W →ₗ[R] V)) μ =
       (g.relativeEigenspace q μ).comap (e : W →ₗ[R] V) := by
   ext v
-  simp only [mem_relativeEigenspace_iff, compl₁₂_apply, LinearEquiv.coe_coe, Submodule.mem_comap]
+  simp only [mem_relativeEigenspace_iff, compl₁₂_apply, LinearEquiv.coe_toLinearMap,
+      Submodule.mem_comap]
   exact ⟨fun h w ↦ by simpa using h (e.symm w), fun h w ↦ h (e w)⟩
 
 /-- **Naturality of relative spectral subspaces.** Pulling both forms back along a linear
@@ -145,6 +170,35 @@ theorem map_relativeSpectralSubspace_compl₁₂ (e : W ≃ₗ[R] V) :
       g.relativeSpectralSubspace q Ω := by
   simp only [relativeSpectralSubspace, Submodule.map_iSup, relativeEigenspace_compl₁₂,
     Submodule.map_comap_eq_of_surjective e.surjective]
+
+/-- A vector lies in a spectral subspace of the pair pulled back along a linear equivalence `e`
+exactly when its image under `e` lies in the corresponding spectral subspace of the original
+pair. -/
+@[simp]
+theorem mem_relativeSpectralSubspace_compl₁₂_iff (e : W ≃ₗ[R] V) {w : W} :
+    w ∈ relativeSpectralSubspace (g.compl₁₂ (e : W →ₗ[R] V) (e : W →ₗ[R] V))
+        (q.compl₁₂ (e : W →ₗ[R] V) (e : W →ₗ[R] V)) Ω ↔
+      e w ∈ g.relativeSpectralSubspace q Ω := by
+  rw [← map_relativeSpectralSubspace_compl₁₂ e, Submodule.mem_map]
+  exact ⟨fun hw ↦ ⟨w, hw, rfl⟩, fun ⟨w', hw', hww'⟩ ↦ e.injective hww' ▸ hw'⟩
+
+/-- Pulling a form with trivial kernel back along a linear equivalence keeps the kernel
+trivial. This is `LinearMap.SeparatingLeft.congr`, read through `compl₁₂`. -/
+theorem ker_compl₁₂_eq_bot (e : W ≃ₗ[R] V) (hq : LinearMap.ker q = ⊥) :
+    LinearMap.ker (q.compl₁₂ (e : W →ₗ[R] V) (e : W →ₗ[R] V)) = ⊥ := by
+  rw [← LinearMap.separatingLeft_iff_ker_eq_bot] at hq ⊢
+  convert hq.congr e.symm e.symm
+  ext
+  simp
+
+/-- Relative to a left-separating form `g`, the eigenspaces of `g.compLeft f`, the form
+`(v, w) ↦ g (f v) w`, are the eigenspaces of the endomorphism `f`. -/
+theorem relativeEigenspace_compLeft (hg : g.SeparatingLeft) (f : Module.End R V) (μ : R) :
+    g.relativeEigenspace (g.compLeft f) μ = f.eigenspace μ := by
+  ext v
+  rw [mem_relativeEigenspace_iff, Module.End.mem_eigenspace_iff]
+  refine ⟨fun h ↦ sub_eq_zero.mp (hg _ fun w ↦ ?_), fun h w ↦ by simp [h]⟩
+  simp [← compLeft_apply, h]
 
 end CommRing
 

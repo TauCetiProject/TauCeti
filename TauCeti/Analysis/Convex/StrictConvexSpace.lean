@@ -33,6 +33,8 @@ This is the pointwise input for strict convexity of the spaces `Lᵖ(μ; E)` wit
   `0 ≤ a`.
 * `TauCeti.strictConvexOn_norm_rpow` — `x ↦ ‖x‖ ^ q` is strictly convex on a strictly convex real
   normed space, for `1 < q`.
+* `TauCeti.strictConvexOn_mul_norm_sq_add` — `x ↦ (a / 2) ‖x‖² + c` is strictly convex on every
+  convex set in a strictly convex real normed space, for `0 < a`.
 -/
 
 public section
@@ -49,7 +51,7 @@ variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 convex for every exponent `1 ≤ q`. -/
 theorem convexOn_norm_rpow {q : ℝ} (hq : 1 ≤ q) : ConvexOn ℝ univ fun x : E ↦ ‖x‖ ^ q := by
   refine ⟨convex_univ, fun x _ y _ a b ha hb hab ↦ ?_⟩
-  have hle := (convexOn_norm convex_univ).2 (mem_univ x) (mem_univ y) ha hb hab
+  have hle := convexOn_univ_norm.2 (mem_univ x) (mem_univ y) ha hb hab
   simp only [smul_eq_mul] at hle ⊢
   calc ‖a • x + b • y‖ ^ q ≤ (a * ‖x‖ + b * ‖y‖) ^ q :=
         Real.rpow_le_rpow (norm_nonneg _) hle (zero_le_one.trans hq)
@@ -74,11 +76,9 @@ theorem strictConvexOn_norm_rpow {q : ℝ} (hq : 1 < q) :
     StrictConvexOn ℝ univ fun x : E ↦ ‖x‖ ^ q := by
   refine ⟨convex_univ, fun x _ y _ hxy a b ha hb hab ↦ ?_⟩
   have hq0 : 0 < q := zero_lt_one.trans hq
-  simp only [smul_eq_mul]
   -- The norm of the combination is at most the combination of the norms.
-  have hle : ‖a • x + b • y‖ ≤ a * ‖x‖ + b * ‖y‖ := by
-    refine (norm_add_le _ _).trans_eq ?_
-    rw [norm_smul, norm_smul, Real.norm_of_nonneg ha.le, Real.norm_of_nonneg hb.le]
+  have hle := convexOn_univ_norm.2 (mem_univ x) (mem_univ y) ha.le hb.le hab
+  simp only [smul_eq_mul] at hle ⊢
   rcases ne_or_eq ‖x‖ ‖y‖ with hn | hn
   · -- Points of different norms: strict convexity of `t ↦ t ^ q`.
     calc ‖a • x + b • y‖ ^ q ≤ (a * ‖x‖ + b * ‖y‖) ^ q :=
@@ -92,5 +92,15 @@ theorem strictConvexOn_norm_rpow {q : ℝ} (hq : 1 < q) :
       norm_combo_lt_of_ne le_rfl hn.symm.le hxy ha hb hab
     calc ‖a • x + b • y‖ ^ q < ‖x‖ ^ q := Real.rpow_lt_rpow (norm_nonneg _) hlt hq0
       _ = a * ‖x‖ ^ q + b * ‖y‖ ^ q := by rw [← hn, ← add_mul, hab, one_mul]
+
+/-- For `0 < a`, the quadratic `x ↦ (a / 2) ‖x‖² + c` is strictly convex on every convex set in a
+strictly convex real normed space. -/
+theorem strictConvexOn_mul_norm_sq_add {s : Set E} (hs : Convex ℝ s) {a : ℝ} (ha : 0 < a)
+    (c : ℝ) : StrictConvexOn ℝ s fun x : E ↦ a / 2 * ‖x‖ ^ 2 + c := by
+  have h := (strictConvexOn_norm_rpow (E := E) one_lt_two).subset (subset_univ s) hs
+  refine StrictConvexOn.add_const ⟨hs, fun x hx y hy hxy t₁ t₂ ht₁ ht₂ ht ↦ ?_⟩ c
+  have key := mul_lt_mul_of_pos_left (h.2 hx hy hxy ht₁ ht₂ ht) (half_pos ha)
+  simp only [Real.rpow_two, smul_eq_mul] at key ⊢
+  linarith
 
 end TauCeti

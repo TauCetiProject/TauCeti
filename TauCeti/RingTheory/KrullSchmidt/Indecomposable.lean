@@ -33,6 +33,8 @@ local-endomorphism-ring theorem. Both are supplied here.
 
 * `TauCeti.isIndecomposableModule_iff_nontrivial_and_forall_isIdempotentElem`: indecomposability
   says exactly that `M` is nontrivial and `0` and `1` are the only idempotents of `Module.End A M`.
+* `RingEquiv.isIndecomposableModule_iff`: modules with anti-isomorphic endomorphism rings, nonzero
+  together, are indecomposable together.
 * `TauCeti.isIndecomposableModule_iff_isIndecomposableModule_of_algebraMap_surjective`:
   indecomposability is unchanged by restricting scalars along a surjective algebra map.
 * `TauCeti.IsIndecomposableModule.bijective_of_bijective_comp`: a split injection into an
@@ -49,7 +51,8 @@ local-endomorphism-ring theorem. Both are supplied here.
 * `TauCeti.isIndecomposableModule_self`: a local semiring is indecomposable over itself, and
   `TauCeti.isLocalRing_of_isIndecomposableModule_self` the converse for a ring of finite length
   over itself; `TauCeti.isIndecomposableModule_self_iff` reads indecomposability of a ring over
-  itself off its idempotents.
+  itself off its idempotents, and `TauCeti.isIndecomposableModule_self_of_isDomain` applies it to a
+  domain.
 * `TauCeti.IsIndecomposableModule.nonempty_linearEquiv_of_free`: an indecomposable free module is
   isomorphic to the scalar semiring.
 
@@ -194,6 +197,23 @@ theorem isIndecomposableModule_iff_nontrivial_and_forall_isIdempotentElem :
   ⟨fun h ↦ ⟨h.nontrivial, fun _ hf ↦ h.eq_zero_or_eq_one_of_isIdempotentElem hf⟩,
     fun ⟨_, h⟩ ↦ isIndecomposableModule_of_forall_isIdempotentElem h⟩
 
+/-- Indecomposability is detected by the endomorphism ring with multiplication reversed: two
+modules that are nonzero together, with anti-isomorphic endomorphism rings, are indecomposable
+together. This is how a duality transfers indecomposability. -/
+theorem _root_.RingEquiv.isIndecomposableModule_iff {B : Type*} [Ring B] {N : Type*}
+    [AddCommGroup N] [Module B N] (d : (Module.End B N)ᵐᵒᵖ ≃+* Module.End A M)
+    (h : Nontrivial M ↔ Nontrivial N) :
+    IsIndecomposableModule A M ↔ IsIndecomposableModule B N := by
+  rw [isIndecomposableModule_iff_nontrivial_and_forall_isIdempotentElem,
+    isIndecomposableModule_iff_nontrivial_and_forall_isIdempotentElem]
+  refine and_congr h ⟨fun H f hf ↦ ?_, fun H g hg ↦ ?_⟩
+  · have hop : IsIdempotentElem (MulOpposite.op f) := congrArg MulOpposite.op hf
+    simpa using (H _ (hop.map d)).imp
+      (congrArg fun g ↦ (d.symm g).unop) (congrArg fun g ↦ (d.symm g).unop)
+  · have hunop : IsIdempotentElem (d.symm g).unop := congrArg MulOpposite.unop (hg.map d.symm)
+    simpa using (H _ hunop).imp
+      (congrArg fun f ↦ d (MulOpposite.op f)) (congrArg fun f ↦ d (MulOpposite.op f))
+
 /-- A simple module is indecomposable: it has no proper nonzero submodule to decompose along. -/
 theorem IsSimpleModule.isIndecomposableModule [IsSimpleModule A M] :
     IsIndecomposableModule A M := by
@@ -330,6 +350,12 @@ theorem isIndecomposableModule_self_iff :
     rcases h e.unop he with h0 | h1
     · exact Or.inl (by rw [← MulOpposite.op_unop e, h0, MulOpposite.op_zero, map_zero])
     · exact Or.inr (by rw [← MulOpposite.op_unop e, h1, MulOpposite.op_one, map_one])
+
+variable (A) in
+/-- **A domain is an indecomposable module over itself**: `0` and `1` are its only idempotents. -/
+theorem isIndecomposableModule_self_of_isDomain [IsDomain A] : IsIndecomposableModule A A :=
+  (isIndecomposableModule_self_iff A).2
+    ⟨inferInstance, fun _ he ↦ IsIdempotentElem.iff_eq_zero_or_one.1 he⟩
 
 /-- **A ring of finite length over itself which is indecomposable over itself is local**, the
 converse of `TauCeti.isIndecomposableModule_self` under finite length: by Fitting's lemma the

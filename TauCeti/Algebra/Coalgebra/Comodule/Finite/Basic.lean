@@ -35,8 +35,9 @@ this identification as a linear equivalence over a commutative semiring.
   comodules.
 * `TauCeti.FGComoduleCat.isoOfLinearEquiv`: build an isomorphism from a coaction-compatible
   linear equivalence.
-* `TauCeti.FGComoduleCat.isZero_zero`: `FGComoduleCat.zero` is a zero object.
-* `HasZeroObject (FGComoduleCat R C)`.
+* `TauCeti.ComoduleCat.isFG_containsZero`: the zero comodule is finitely generated, so the
+  property `isFG` contains zero; Mathlib's `ObjectProperty.ContainsZero` API then gives
+  `HasZeroObject (FGComoduleCat R C)`.
 
 ## References
 
@@ -255,6 +256,31 @@ theorem ofHom_apply {M N : Type w} [AddCommMonoid M] [Module R M] [Comodule R C 
     ofHom (R := R) (C := C) f m = f m :=
   rfl
 
+/-- The underlying linear map of a finite-comodule morphism acts as that morphism. -/
+-- Use explicitly: global simp rewriting competes with the ambient category's coercion normal form.
+theorem hom_toLinearMap_apply {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) (m : M) :
+    f.hom.toLinearMap m = f m :=
+  rfl
+
+/-- The identity morphism of a finitely generated comodule has the identity linear map
+underneath. -/
+@[simp]
+theorem toLinearMap_id (M : FGComoduleCat.{u, v, w} R C) :
+    (𝟙 M : M ⟶ M).hom.toLinearMap = LinearMap.id :=
+  rfl
+
+/-- Composition in `FGComoduleCat` is composition of the underlying linear maps. -/
+@[simp]
+theorem toLinearMap_comp {M N P : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) (g : N ⟶ P) :
+    (f ≫ g).hom.toLinearMap = g.hom.toLinearMap ∘ₗ f.hom.toLinearMap :=
+  rfl
+
+/-- Two morphisms of finitely generated comodules are equal when their underlying linear maps are
+equal. -/
+theorem hom_ext_toLinearMap {M N : FGComoduleCat.{u, v, w} R C} {f g : M ⟶ N}
+    (h : f.hom.toLinearMap = g.hom.toLinearMap) : f = g :=
+  ObjectProperty.hom_ext _ (Comodule.Hom.toLinearMap_injective h)
+
 /-- The zero morphism acts as the zero function. -/
 @[simp]
 theorem zero_apply {M N : FGComoduleCat.{u, v, w} R C} (m : M) : (0 : M ⟶ N) m = 0 :=
@@ -271,6 +297,14 @@ theorem add_apply {M N : FGComoduleCat.{u, v, w} R C} (f g : M ⟶ N) (m : M) :
 theorem smul_apply {M N : FGComoduleCat.{u, v, w} R C} (r : R) (f : M ⟶ N) (m : M) :
     (r • f) m = r • f m :=
   rfl
+
+/-- A finite sum of morphisms acts by the pointwise sum. -/
+@[simp]
+theorem sum_apply {ι : Type*} {M N : FGComoduleCat.{u, v, w} R C} (s : Finset ι)
+    (f : ι → (M ⟶ N)) (m : M) : (∑ i ∈ s, f i) m = ∑ i ∈ s, f i m :=
+  -- Evaluation at `m` is additive in the morphism, by `zero_apply` and `add_apply`.
+  map_sum ({ toFun g := g m, map_zero' := zero_apply m, map_add' g g' := add_apply g g' m } :
+    (M ⟶ N) →+ N) f s
 
 /-- Build an isomorphism of finitely generated comodules from a linear equivalence of the
 underlying modules whose *forward* map respects the coactions.
@@ -323,53 +357,6 @@ theorem isoOfLinearEquiv_inv_apply {M N : FGComoduleCat.{u, v, w} R C} (e : M �
       Comodule.coact (R := R) (C := C) (M := N) ∘ₗ e.toLinearMap) (n : N) :
     (isoOfLinearEquiv e h).inv n = e.symm n :=
   rfl
-
-variable (R C)
-
-/-- The bundled finitely generated zero right comodule. -/
-def zero : FGComoduleCat.{u, v, w} R C :=
-  ⟨ComoduleCat.zero R C, ComoduleCat.finite_zero R C⟩
-
-/-- The ambient comodule underlying the finitely generated zero comodule is the zero comodule. -/
-@[simp]
-theorem zero_obj : (zero R C : FGComoduleCat.{u, v, w} R C).obj = ComoduleCat.zero R C :=
-  rfl
-
-/-- The named finitely generated zero comodule is a zero object. -/
-theorem isZero_zero : IsZero (zero R C : FGComoduleCat.{u, v, w} R C) :=
-  IsZero.of_full_of_faithful_of_isZero (ComoduleCat.isFG (R := R) (C := C)).ι (zero R C)
-    (ComoduleCat.isZero_zero R C)
-
-/-- Any morphism from the named finitely generated zero comodule is zero. -/
-theorem zero_hom_eq_zero (M : FGComoduleCat.{u, v, w} R C) (f : zero R C ⟶ M) : f = 0 :=
-  (isZero_zero (R := R) (C := C)).eq_of_src f 0
-
-/-- Any morphism to the named finitely generated zero comodule is zero. -/
-theorem hom_zero_eq_zero (M : FGComoduleCat.{u, v, w} R C) (f : M ⟶ zero R C) : f = 0 :=
-  (isZero_zero (R := R) (C := C)).eq_of_tgt f 0
-
-/-- The canonical morphism out of the named finitely generated zero comodule is the zero
-morphism. -/
-@[simp]
-theorem isZero_zero_to (M : FGComoduleCat.{u, v, w} R C) :
-    (isZero_zero (R := R) (C := C)).to_ M = 0 :=
-  zero_hom_eq_zero (R := R) (C := C) M _
-
-/-- The canonical morphism into the named finitely generated zero comodule is the zero morphism. -/
-@[simp]
-theorem isZero_zero_from (M : FGComoduleCat.{u, v, w} R C) :
-    (isZero_zero (R := R) (C := C)).from_ M = 0 :=
-  hom_zero_eq_zero (R := R) (C := C) M _
-
-/-- Morphisms from the named finitely generated zero comodule are unique. -/
-@[ext]
-theorem zero_hom_ext {M : FGComoduleCat.{u, v, w} R C} (f g : zero R C ⟶ M) : f = g :=
-  (isZero_zero (R := R) (C := C)).eq_of_src f g
-
-/-- Morphisms to the named finitely generated zero comodule are unique. -/
-@[ext]
-theorem hom_zero_ext {M : FGComoduleCat.{u, v, w} R C} (f g : M ⟶ zero R C) : f = g :=
-  (isZero_zero (R := R) (C := C)).eq_of_tgt f g
 
 end FGComoduleCat
 

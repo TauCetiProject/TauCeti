@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.GelfandNaimarkSegal
 public import TauCeti.Analysis.CStarAlgebra.Action.Covariant.Basic
 public import TauCeti.Analysis.CStarAlgebra.Action.Generator.Basic
-public import TauCeti.Analysis.CStarAlgebra.GNS.Basic
+public import TauCeti.Analysis.CStarAlgebra.GNS.VonNeumannAlgebra
 public import TauCeti.RepresentationTheory.Continuous.Unitary.OneParameter
 import Mathlib.Topology.UniformSpace.UniformApproximation
 import TauCeti.Analysis.CStarAlgebra.Action.Generator.Resolvent
@@ -34,8 +34,10 @@ continuity passes to all orbits.
 
 Together with Mathlib's GNS representation `f.gnsNonUnitalStarAlgHom`, the implementing group
 satisfies `U_g π(a) = π(α_g(a)) U_g`. This is the covariant pair
-`CStarAction.gnsCovariantRepresentation`. For `β ≠ 0` every β-KMS state is invariant,
-`CStarAction.IsKMSState.apply_action`, so each such state has a GNS implementing group.
+`CStarAction.gnsCovariantRepresentation`, and conjugation by `U_g` preserves the commutant of the
+GNS von Neumann algebra, `CStarAction.gnsImplementingGroup_mul_mul_inv_mem_commutant`. For `β ≠ 0`
+every β-KMS state is invariant, `CStarAction.IsKMSState.apply_action`, so each such state has a
+GNS implementing group.
 
 For a real action `α`, the implementing group `U_t` is a strongly continuous unitary group, so by
 Stone's theorem it has a self-adjoint generator `H` with `U_t = exp (i t H)`, the *GNS
@@ -106,6 +108,12 @@ theorem gnsImplementingGroup_apply_coe (g : G) (b : f.PreGNS) :
   (ContinuousLinearMap.completion_apply_coe _ b).trans <|
     congrArg _ (preGNSIsometry_apply α hf g b)
 
+/-- The implementing group sends the class of `a` to the class of `α_g a`. -/
+-- Not a simp lemma: `toGNS_apply` already rewrites the class map to the completion embedding.
+theorem gnsImplementingGroup_apply_toGNS (g : G) (a : A) :
+    α.gnsImplementingGroup hf g (f.toGNS a) = f.toGNS (α g a) := by
+  simp [toGNS_apply]
+
 /-- The GNS implementing group is unitary. -/
 theorem isUnitary_gnsImplementingGroup : (α.gnsImplementingGroup hf).IsUnitary := by
   refine (ContRepresentation.isUnitary_iff_norm_map _).2 fun g v => ?_
@@ -154,6 +162,32 @@ theorem gnsCovariantRepresentation_coefficient :
 theorem gnsCovariantRepresentation_group :
     (α.gnsCovariantRepresentation hf).group = α.gnsImplementingGroup hf :=
   (rfl)
+
+/-- Conjugating a commutant operator by the GNS implementing unitaries keeps it in the commutant. -/
+theorem gnsImplementingGroup_mul_mul_inv_mem_commutant {R : f.GNS →L[ℂ] f.GNS}
+    (hR : R ∈ f.gnsVonNeumannAlgebra.commutant) (g : G) :
+    α.gnsImplementingGroup hf g * R * α.gnsImplementingGroup hf g⁻¹ ∈
+      f.gnsVonNeumannAlgebra.commutant := by
+  refine f.mem_gnsVonNeumannAlgebra_commutant_iff.mpr fun a => ?_
+  have h1 : f.gnsNonUnitalStarAlgHom a * α.gnsImplementingGroup hf g =
+      α.gnsImplementingGroup hf g * f.gnsNonUnitalStarAlgHom (α g⁻¹ a) := by
+    simpa [← CStarAction.mul_apply] using
+      ((α.gnsCovariantRepresentation hf).group_mul_coefficient g (α g⁻¹ a)).symm
+  have h2 : f.gnsNonUnitalStarAlgHom (α g⁻¹ a) * α.gnsImplementingGroup hf g⁻¹ =
+      α.gnsImplementingGroup hf g⁻¹ * f.gnsNonUnitalStarAlgHom a :=
+    ((α.gnsCovariantRepresentation hf).group_mul_coefficient g⁻¹ a).symm
+  have hRa := f.mem_gnsVonNeumannAlgebra_commutant_iff.mp hR (α g⁻¹ a)
+  calc
+    f.gnsNonUnitalStarAlgHom a * (α.gnsImplementingGroup hf g * R * α.gnsImplementingGroup hf g⁻¹)
+        = (f.gnsNonUnitalStarAlgHom a * α.gnsImplementingGroup hf g) * R *
+            α.gnsImplementingGroup hf g⁻¹ := by simp only [mul_assoc]
+    _ = α.gnsImplementingGroup hf g * (f.gnsNonUnitalStarAlgHom (α g⁻¹ a) * R) *
+            α.gnsImplementingGroup hf g⁻¹ := by rw [h1]; simp only [mul_assoc]
+    _ = α.gnsImplementingGroup hf g * R *
+            (f.gnsNonUnitalStarAlgHom (α g⁻¹ a) * α.gnsImplementingGroup hf g⁻¹) := by
+          rw [hRa]; simp only [mul_assoc]
+    _ = α.gnsImplementingGroup hf g * R * α.gnsImplementingGroup hf g⁻¹ *
+            f.gnsNonUnitalStarAlgHom a := by rw [h2]; simp only [mul_assoc]
 
 end ImplementingGroup
 
@@ -287,13 +321,13 @@ theorem gnsHamiltonian_hasCore :
     rintro _ ⟨a, ha, rfl⟩
     simpa using α.toPreGNS_mem_gnsHamiltonian_domain hf ⟨a, ha⟩
   -- Each point of the graph of `H` is a limit of points of the graph of the restriction.
-  refine .of_graph_subset_closure (α.isSelfAdjoint_gnsHamiltonian hf).isClosed hS ?_
+  refine ((α.isSelfAdjoint_gnsHamiltonian hf).isClosed.hasCore_iff_graph_subset_closure hS).2 ?_
   intro p hp
   obtain ⟨ξ, rfl⟩ := H.mem_graph_iff'.mp hp
   obtain ⟨b, hb, hHb⟩ := α.exists_tendsto_gnsHamiltonian hf ξ
   refine mem_closure_of_tendsto (hb.prodMk_nhds hHb) (Eventually.of_forall fun n => ?_)
   have hmem : (f.toPreGNS (b n) : f.GNS) ∈ (H.domRestrict S).domain :=
-    ⟨Submodule.mem_map.mpr ⟨b n, (b n).2, by simp⟩,
+    ⟨Submodule.mem_map.mpr ⟨b n, (b n).property, by simp⟩,
       α.toPreGNS_mem_gnsHamiltonian_domain hf (b n)⟩
   exact (H.domRestrict S).mem_graph_iff.mpr
     ⟨⟨_, hmem⟩, rfl, LinearPMap.domRestrict_apply rfl⟩

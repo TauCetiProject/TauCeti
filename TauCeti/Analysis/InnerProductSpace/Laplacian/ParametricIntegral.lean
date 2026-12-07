@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
-public import TauCeti.Analysis.Calculus.ParametricIntegral
+public import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
+import TauCeti.Analysis.InnerProductSpace.Harmonic.Isometry
+import TauCeti.MeasureTheory.Integral.ComapSubtype
 
 /-!
 # The Laplacian of an integral over a compact parameter space
@@ -29,6 +31,14 @@ integrable boundary data on a sphere is shown to be harmonic.
   of the Laplacians.
 * `TauCeti.harmonicOnNhd_integral_smul_of_contDiffOn`: an integral of harmonic functions against
   an integrable weight is harmonic.
+* `TauCeti.harmonicOnNhd_integral_mul_of_contDiffOn`: the same for a continuous weight with
+  compact support on the parameter space itself, integrated against a measure that is finite on
+  compact sets.
+* `TauCeti.harmonicOnNhd_integral_mul_of_measure_compl_eq_zero`: the same for an integrable
+  weight against a measure carried by a compact set.
+* `TauCeti.harmonicOnNhd_integral_comp_sub_mul`: the potential `x ↦ ∫ k (x - y) g y dσ(y)` of a
+  kernel `k` harmonic off the origin against a measure carried by a compact set `K` is harmonic
+  off `K`.
 -/
 
 public section
@@ -88,5 +98,63 @@ theorem harmonicOnNhd_integral_smul_of_contDiffOn {F : E × P → G} (hg : Integ
   rw [laplacian_integral_smul_of_contDiffOn hg hι hW hF (hUW x' hx')]
   have h0 : ∀ y, Δ (fun x ↦ F (x, ι y)) x' = 0 := fun y ↦ (hharm y x' hx').2.self_of_nhds
   simp [h0]
+
+/-- **Integrals of harmonic functions against measures carried by compact sets.** Let `σ` be a
+measure on `P` carried by a compact set `K`, that is `σ Kᶜ = 0`, and `g` integrable. If `F` is `C²`
+on an open set `W ⊆ E × P` containing `U × K` for an open set `U`, and each slice `F(·, y)`,
+`y ∈ K`, is harmonic on `U`, then `x ↦ ∫ F(x, y) g(y) dσ(y)` is harmonic on `U`. This is how
+potentials of densities on a compact boundary are shown to be harmonic off the boundary. -/
+theorem harmonicOnNhd_integral_mul_of_measure_compl_eq_zero [MeasurableSpace P] [BorelSpace P]
+    {σ : Measure P} {K : Set P} (hK : IsCompact K) (hσ : σ Kᶜ = 0) {F : E × P → ℝ} {g : P → ℝ}
+    (hg : Integrable g σ) (hW : IsOpen W) (hF : ContDiffOn ℝ 2 F W) (hU : IsOpen U)
+    (hUW : ∀ x ∈ U, ∀ y ∈ K, (x, y) ∈ W) (hharm : ∀ y ∈ K, HarmonicOnNhd (fun x ↦ F (x, y)) U) :
+    HarmonicOnNhd (fun x ↦ ∫ y, F (x, y) * g y ∂σ) U := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  -- The integral over `P` is an integral over the compact parameter space `K`.
+  have hrestr : ∀ x, ∫ y, F (x, y) * g y ∂σ = ∫ y : K, g y • F (x, y) ∂σ.comap Subtype.val :=
+    fun x ↦ by
+      rw [integral_eq_subtype_comap_of_ae_eq_zero hK.measurableSet
+        (by rw [Measure.restrict_eq_zero.2 hσ, ae_zero]; exact eventually_bot)]
+      simp only [smul_eq_mul, mul_comm (g _)]
+  simp_rw [hrestr]
+  exact harmonicOnNhd_integral_smul_of_contDiffOn
+    ((integrableOn_iff_comap_subtypeVal hK.measurableSet).1 hg.integrableOn) continuous_subtypeVal
+    hW hF hU (fun x hx y ↦ hUW x hx y y.property) fun y ↦ hharm y y.property
+
+/-- **Integrals of harmonic functions against compactly supported weights.** Let `f` be continuous
+with compact support on `P`. If `F` is `C²` on an open set `W ⊆ E × P` containing
+`U × tsupport f` for an open set `U`, and each slice `F(·, y)`, `y ∈ tsupport f`, is harmonic on
+`U`, then `x ↦ ∫ F(x, y) f(y) dν(y)` is harmonic on `U`. This is how potentials of compactly
+supported data against kernels harmonic in one variable are shown to be harmonic. -/
+theorem harmonicOnNhd_integral_mul_of_contDiffOn [MeasurableSpace P] [BorelSpace P]
+    {ν : Measure P} [IsFiniteMeasureOnCompacts ν] {F : E × P → ℝ} {f : P → ℝ}
+    (hf : Continuous f) (hc : HasCompactSupport f) (hW : IsOpen W) (hF : ContDiffOn ℝ 2 F W)
+    (hU : IsOpen U) (hUW : ∀ x ∈ U, ∀ y ∈ tsupport f, (x, y) ∈ W)
+    (hharm : ∀ y ∈ tsupport f, HarmonicOnNhd (fun x ↦ F (x, y)) U) :
+    HarmonicOnNhd (fun x ↦ ∫ y, F (x, y) * f y ∂ν) U := by
+  have hKm : MeasurableSet (tsupport f) := (isClosed_tsupport f).measurableSet
+  -- The integrand vanishes off `tsupport f`, which carries the restricted measure.
+  have hrestr : ∀ x, ∫ y, F (x, y) * f y ∂ν = ∫ y, F (x, y) * f y ∂ν.restrict (tsupport f) :=
+    fun x ↦ (setIntegral_eq_integral_of_forall_compl_eq_zero fun _ hy ↦ by
+      rw [image_eq_zero_of_notMem_tsupport hy, mul_zero]).symm
+  simp_rw [hrestr]
+  exact harmonicOnNhd_integral_mul_of_measure_compl_eq_zero hc
+    (by rw [Measure.restrict_apply' hKm, Set.compl_inter_self, measure_empty])
+    (hf.continuousOn.integrableOn_compact hc) hW hF hU hUW hharm
+
+/-- **Potentials of kernels harmonic off the origin are harmonic off the carrier.** For `k`
+harmonic off the origin, an integrable weight `g` and a measure `σ` carried by a compact set `K`,
+the potential `x ↦ ∫ k (x - y) g y dσ(y)` is harmonic on the complement of `K`. -/
+theorem harmonicOnNhd_integral_comp_sub_mul [MeasurableSpace E] [BorelSpace E] {σ : Measure E}
+    {K : Set E} {k : E → ℝ} {g : E → ℝ} (hk : ∀ z ≠ 0, HarmonicAt k z) (hK : IsCompact K)
+    (hσ : σ Kᶜ = 0) (hg : Integrable g σ) :
+    HarmonicOnNhd (fun x ↦ ∫ y, k (x - y) * g y ∂σ) Kᶜ :=
+  harmonicOnNhd_integral_mul_of_measure_compl_eq_zero (F := fun p : E × E ↦ k (p.1 - p.2)) hK hσ
+    hg (isOpen_ne_fun continuous_fst continuous_snd)
+    (fun p hp ↦ ((hk _ (sub_ne_zero.2 hp)).1.comp p
+      (contDiff_fst.sub contDiff_snd).contDiffAt).contDiffWithinAt)
+    hK.isClosed.isOpen_compl (fun _ hx _ hy ↦ Set.mem_ofPred.2 (ne_of_mem_of_not_mem hy hx).symm)
+    fun _ hy _ hx ↦ harmonicAt_comp_sub_right_iff.2
+      (hk _ (sub_ne_zero.2 (ne_of_mem_of_not_mem hy hx).symm))
 
 end TauCeti

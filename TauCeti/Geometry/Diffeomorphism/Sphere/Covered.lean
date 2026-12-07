@@ -133,15 +133,15 @@ to a linear isometry of `ℝ^(n + 2)`, depends continuously on the rotation. -/
 private theorem continuous_firstToLastIsometry_conj :
     Continuous fun A : specialOrthogonalGroup (Fin (1 + (n + 1))) ℝ ↦
       (((firstToLastIsometry n).symm.trans ((UnitaryGroup.toLinearIsometryEquiv
-        ⟨A.1, A.2.1⟩).trans (firstToLastIsometry n))).toContinuousLinearEquiv :
+        ⟨A.val, A.property.1⟩).trans (firstToLastIsometry n))).toContinuousLinearEquiv :
           EuclideanSpace ℝ (Fin (n + 2)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 2))) := by
   let f := ((firstToLastIsometry n).toContinuousLinearEquiv :
     EuclideanSpace ℝ (Fin (1 + (n + 1))) →L[ℝ] EuclideanSpace ℝ (Fin (n + 2)))
   let g := ((firstToLastIsometry n).symm.toContinuousLinearEquiv :
     EuclideanSpace ℝ (Fin (n + 2)) →L[ℝ] EuclideanSpace ℝ (Fin (1 + (n + 1))))
   have h := UnitaryGroup.continuous_toLinearIsometryEquiv.comp
-    (continuous_subtype_val.subtype_mk
-      fun A : specialOrthogonalGroup (Fin (1 + (n + 1))) ℝ ↦ A.2.1)
+    (continuous_subtypeVal.subtype_mk
+      fun A : specialOrthogonalGroup (Fin (1 + (n + 1))) ℝ ↦ A.property.1)
   refine ((continuous_const (y := f)).clm_comp (h.clm_comp (continuous_const (y := g)))).congr
     fun A ↦ ?_
   ext x : 1
@@ -153,7 +153,7 @@ private def rotationToDiffSphere (m : ℕ∞ω) :
     C(specialOrthogonalGroup (Fin (1 + (n + 1))) ℝ,
       Diff (𝓡 (n + 1)) (sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1) m) where
   toFun A := LinearIsometryEquiv.unitSphereDiffHom m ((firstToLastIsometry n).symm.trans
-    ((UnitaryGroup.toLinearIsometryEquiv ⟨A.1, A.2.1⟩).trans (firstToLastIsometry n)))
+    ((UnitaryGroup.toLinearIsometryEquiv ⟨A.val, A.property.1⟩).trans (firstToLastIsometry n)))
   continuous_toFun := by
     refine Diffeomorph.continuous_weakWhitney_iff.mpr ?_
     simpa only [LinearIsometryEquiv.unitSphereDiffHom_apply] using
@@ -178,12 +178,6 @@ private theorem evalAt_comp_rotationToDiffSphere (m : ℕ∞ω) :
   simp [rotationToDiffSphere, rotationOrbitMap, firstToLastSphere,
     firstToLastIsometry_symm_single_last]
 
-/-- The generator of `πₙ₊₁(Sⁿ⁺¹)` at the north pole, the class of the collapse map of the cube. -/
-private def sphereGenClass :
-    HomotopyGroup (Fin (n + 1)) (sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1)
-      (sphereNorthPole (n + 1)) :=
-  ⟦sphereGenLoop (n + 1)⟧
-
 variable {n}
 
 /-- If `πₙ(SO(n + 1))` is a torsion group, then a positive power of the generator of
@@ -194,11 +188,11 @@ private theorem exists_map_rotationOrbitMap_eq_pow [NeZero n]
     (h : IsMulTorsion (HomotopyGroup (Fin n) (specialOrthogonalGroup (Fin (n + 1)) ℝ) 1)) :
     ∃ k, 0 < k ∧ ∃ b : HomotopyGroup (Fin (n + 1)) (specialOrthogonalGroup (Fin (1 + (n + 1))) ℝ) 1,
       HomotopyGroup.map (rotationOrbitMap n) (rotationOrbitMap_one n) b =
-        sphereGenClass n ^ k := by
+        sphereGenLoopClass (n + 1) ^ k := by
   have : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero (NeZero.ne n)⟩⟩
   -- The exact sequence models `πₙ₊₁` on the cube `I^(Option (Fin n))`.
   let e : Option (Fin n) ≃ Fin (n + 1) := (finSuccEquiv n).symm
-  let ι := sphereGenClass n
+  let ι := sphereGenLoopClass (n + 1)
   let a := (HomotopyGroup.congrMulEquiv e).symm
     (HomotopyGroup.map (lastToFirstSphere n) (lastToFirstSphere_sphereNorthPole n) ι)
   obtain ⟨k, hk, b, hb⟩ :=
@@ -222,12 +216,12 @@ the `k`-th power of the generator of `πₙ₊₁(Sⁿ⁺¹)`, then the Hurewicz
 private theorem hurewicz_map_rotationOrbitMap_eq_nsmul {k : ℕ}
     {b : HomotopyGroup (Fin (n + 1)) (specialOrthogonalGroup (Fin (1 + (n + 1))) ℝ) 1}
     (hb : HomotopyGroup.map (rotationOrbitMap n) (rotationOrbitMap_one n) b =
-      sphereGenClass n ^ k) :
+      sphereGenLoopClass (n + 1) ^ k) :
     (HomotopyGroup.hurewicz (ModuleCat.of ℤ (ULift.{0} ℤ)) n
         (HomotopyGroup.map (rotationOrbitMap n) (rotationOrbitMap_one n) b)).hom (ULift.up 1) =
       k • (GenLoop.hurewicz (ModuleCat.of ℤ (ULift.{0} ℤ)) (sphereGenLoop (n + 1))).hom
         (ULift.up 1) := by
-  rw [hb, HomotopyGroup.hurewicz_pow, sphereGenClass, HomotopyGroup.hurewicz_mk,
+  rw [hb, HomotopyGroup.hurewicz_pow, sphereGenLoopClass_def, HomotopyGroup.hurewicz_mk,
     ModuleCat.hom_nsmul, LinearMap.smul_apply]
 
 /-- The Hurewicz class of the generator of `πₙ₊₁(Sⁿ⁺¹)` is nonzero. -/
@@ -251,7 +245,7 @@ private theorem exists_ne_zero_isCoveredByDiffeomorphisms_sphereNorthPole [NeZer
     ∃ ℓ : ℤ, ℓ ≠ 0 ∧
       o.IsCoveredByDiffeomorphisms finrank_euclideanSpace_fin m (sphereNorthPole (n + 1)) ℓ := by
   have : ConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1) :=
-    connectedSpace_euclideanSphere (by omega)
+    connectedSpace_euclideanSphere (by rw [Fintype.card_fin]; omega)
   let R := ModuleCat.of ℤ (ULift.{0} ℤ)
   obtain ⟨k, hk, b, hb⟩ := exists_map_rotationOrbitMap_eq_pow h
   -- The Hurewicz class of the generator is a multiple `c • [Sⁿ⁺¹]` of the fundamental class.

@@ -7,21 +7,40 @@ module
 
 public import TauCeti.Analysis.Sobolev.Wkp.ApproximateIdentity
 public import TauCeti.Analysis.Sobolev.Wkp.Zero
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Sobolev.SmoothCutoff
+import TauCeti.Analysis.Sobolev.Wkp.Classical
+import TauCeti.Analysis.Sobolev.Wkp.ClosedGraph
+import TauCeti.Analysis.Sobolev.Wkp.Extension
+import TauCeti.Analysis.Sobolev.Wkp.Leibniz
+import TauCeti.Analysis.Sobolev.Wkp.MeyersSerrin
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 
 /-!
-# Mollification of compactly supported higher-order Sobolev functions
+# Compactly supported higher-order Sobolev functions
 
 The first-order part of a `W^{k+1,p}` function records its value and weak gradient. If the
 value vanishes almost everywhere outside a compact set, the gradient vanishes there too,
-since the complement is open. A smooth mollification is then a test function. The resulting
-equality holds in the full `W^{k+1,p}` space: uniqueness of weak derivatives determines all
-its higher components from its value.
+since the complement is open. A smooth mollification on the whole space is then a test function.
+The resulting equality holds in the full `W^{k+1,p}` space: uniqueness of weak derivatives
+determines all its higher components from its value.
 
-This supplies the compact-support step in the density of test functions in whole-space
-Sobolev spaces. The remaining step is to approximate arbitrary higher-order Sobolev
-functions by compactly supported ones.
+On an arbitrary open set `Ω` and for `1 ≤ p < ∞`, multiplying a `C^∞(Ω)` Sobolev representative by
+expanding smooth cutoffs approximates it in `W^{k,p}(Ω)` by elements vanishing almost everywhere on
+`Ω` outside compact subsets of `E`. Combined with Meyers–Serrin smooth density on `Ω`, such
+bounded-support elements are dense in `W^{k,p}(Ω)` without any boundedness or boundary regularity
+assumption on `Ω` (`TauCeti.Wkp.dense_exists_isCompact_value_ae_eq_zero`).
 
-The mollification argument follows Evans, *Partial Differential Equations*, §5.3.1.
+Away from the boundary every element of `W^{k,p}(Ω)` is a whole-space Sobolev function: on an open
+set `Q` with compact closure inside `Ω` it agrees with an element of `W^{k,p}(E)`, its product with
+a smooth cutoff extended by zero (`TauCeti.Wkp.exists_value_ae_eq_of_isCompact_closure`). This
+extension is bounded from `W^{k,p}(Ω)` to `W^{k,p}(E)`, by the closed graph estimate
+`TauCeti.Wkp.exists_norm_le_of_forall_exists_value_ae_eq`. Since the cutoff takes values in
+`[0, 1]`, it keeps every almost-everywhere bound `|u| ≤ R` on `Ω` with `R ≥ 0`.
+
+## References
+
+* L. C. Evans, *Partial Differential Equations*, 2nd ed., §§5.3.1–5.3.2.
 -/
 
 public section
@@ -136,6 +155,132 @@ theorem mem_wkp0Submodule_top_of_value_ae_eq_zero (hp : p ≠ ∞)
     u ∈ wkp0Submodule mu ⊤ p (k + 1) :=
   mem_wkp0Submodule_top_of_firstOrder_ae_eq_zero hp k u hK
     (firstOrder_ae_eq_zero_of_value_ae_eq_zero_of_isCompact k u hK hu)
+
+/-- Expanding smooth cutoffs approximate any `W^{k,p}(Ω)` element represented by a smooth function
+on `Ω` by elements whose values vanish almost everywhere outside compact subsets of `E`. -/
+private theorem exists_tendsto_value_ae_eq_zero_of_contDiffOn (hp : p ≠ ∞) (k : ℕ)
+    (u : Wkp mu Omega p k) {f : E → ℝ} (hf : ContDiffOn ℝ (⊤ : ℕ∞) f Omega)
+    (hu : (value k u : E → ℝ) =ᵐ[mu.restrict Omega] f) :
+    ∃ (v : ℕ → Wkp mu Omega p k) (K : ℕ → Set E), (∀ n, IsCompact (K n)) ∧
+      (∀ n, ∀ᵐ x ∂mu.restrict Omega, x ∉ K n → value k (v n) x = 0) ∧
+      Tendsto v atTop (𝓝 u) := by
+  let χ : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
+  choose B hB using fun i : ℕ =>
+    (χ.contDiff.continuous_iteratedFDeriv (mod_cast le_top)).bounded_above_of_compact_support
+      (χ.hasCompactSupport.iteratedFDeriv i)
+  let χn (n : ℕ) (x : E) : ℝ := χ (((n : ℝ) + 1)⁻¹ • x)
+  have hχn (n : ℕ) : ContDiff ℝ (⊤ : ℕ∞) (χn n) := χ.contDiff.comp (contDiff_const_smul _)
+  have hcpt (n : ℕ) : HasCompactSupport (χn n) := χ.hasCompactSupport.comp_smul (by positivity)
+  choose v hv using fun n => exists_value_ae_eq_mul_of_hasCompactSupport k (hχn n) (hcpt n) u
+  refine ⟨v, fun n => tsupport (χn n), fun n => (hcpt n).isCompact, fun n => ?_, ?_⟩
+  · filter_upwards [hv n] with x hx hxK
+    rw [hx, image_eq_zero_of_notMem_tsupport hxK, zero_mul]
+  · rw [tendsto_iff_norm_sub_tendsto_zero]
+    have hfk : ContDiffOn ℝ k f Omega := hf.of_le (mod_cast le_top)
+    refine squeeze_zero (fun _ => norm_nonneg _) (fun n =>
+      norm_le_sum_lpNorm_iteratedFDeriv_of_contDiffOn k (v n - u)
+        (f := fun x => χn n x • f x - f x)
+        ((((hχn n).of_le (mod_cast le_top)).contDiffOn.smul hfk).sub hfk) ?_) ?_
+    · filter_upwards [value_sub k (v n) u ▸ Lp.coeFn_sub (value k (v n)) (value k u),
+        hv n, hu] with x hsub hvn hux
+      simp only [hsub, Pi.sub_apply, hvn, hux, smul_eq_mul]
+    · rw [← Finset.sum_const_zero (s := Finset.range (k + 1))]
+      refine tendsto_finsetSum (Finset.range (k + 1)) fun i hi => ?_
+      have hi' : i ≤ k := Nat.le_of_lt_succ (Finset.mem_range.mp hi)
+      have hfi : ContDiffOn ℝ i f Omega := hf.of_le (mod_cast le_top)
+      have he := tendsto_eLpNorm_iteratedFDeriv_cutoff_sub_of_isOpen Omega.isOpen hp
+        (r := fun n : ℕ => (n : ℝ) + 1)
+        (tendsto_atTop_mono (fun n : ℕ => by linarith) tendsto_natCast_atTop_atTop)
+        (χ.contDiff.of_le (mod_cast le_top)) χ.eventuallyEq_one (fun j _ x => hB j x) hfi
+        (fun j hj => memLp_iteratedFDeriv_of_contDiffOn k u hfk hu j (hj.trans hi'))
+      have hcongr (n : ℕ) :
+          eLpNorm (iteratedFDeriv ℝ i (fun x => χn n x • f x - f x)) p (mu.restrict Omega) =
+            eLpNorm (iteratedFDeriv ℝ i (fun x => χn n x • f x) - iteratedFDeriv ℝ i f) p
+              (mu.restrict Omega) :=
+        eLpNorm_congr_ae (by
+          filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
+          have hfx := hfi.contDiffAt (Omega.isOpen.mem_nhds hx)
+          exact fun_iteratedFDeriv_sub_apply
+            ((((hχn n).of_le (mod_cast le_top)).contDiffAt).smul hfx) hfx)
+      simpa only [Function.comp_def, ← toReal_eLpNorm, hcongr, ENNReal.toReal_zero] using
+        (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp he
+
+/-- On an arbitrary open set `Ω` and for `1 ≤ p < ∞`, elements of `W^{k,p}(Ω)` whose value
+vanishes almost everywhere outside a compact subset of `E` are dense in `W^{k,p}(Ω)`. -/
+theorem dense_exists_isCompact_value_ae_eq_zero (hp : p ≠ ∞) (k : ℕ) :
+    Dense {u : Wkp mu Omega p k | ∃ K : Set E, IsCompact K ∧
+      ∀ᵐ x ∂mu.restrict Omega, x ∉ K → value k u x = 0} := by
+  intro u
+  have hsub : {v : Wkp mu Omega p k | ∃ f : E → ℝ, ContDiffOn ℝ (⊤ : ℕ∞) f Omega ∧
+      (value k v : E → ℝ) =ᵐ[mu.restrict Omega] f} ⊆
+        closure {v : Wkp mu Omega p k | ∃ K : Set E, IsCompact K ∧
+          ∀ᵐ x ∂mu.restrict Omega, x ∉ K → value k v x = 0} := by
+    rintro v ⟨f, hf, hvf⟩
+    obtain ⟨w, K, hK, hvan, hw⟩ := exists_tendsto_value_ae_eq_zero_of_contDiffOn hp k v hf hvf
+    exact mem_closure_of_tendsto hw (Eventually.of_forall fun n => ⟨K n, hK n, hvan n⟩)
+  have hcl := closure_minimal hsub isClosed_closure
+  rw [(dense_contDiffOn_representatives (mu := mu) (Omega := Omega) hp k).closure_eq] at hcl
+  exact hcl (mem_univ u)
+
+/-- **Localization away from the boundary.** Let `Q` be open with compact closure inside `Ω`. Every
+element `u` of `W^{k,p}(Ω)` agrees on `Q` with an element `g` of `W^{k,p}(E)`: the product of `u`
+with a smooth cutoff equal to `1` near `closure Q`, extended by zero. No regularity of `∂Ω` is
+assumed. The extension is bounded: `‖g‖ ≤ C ‖u‖` for a constant `C ≥ 0` independent of `u`. The
+cutoff takes values in `[0, 1]`, so `|g| ≤ R` almost everywhere on `E` whenever `|u| ≤ R` almost
+everywhere on `Ω` and `R ≥ 0`. -/
+theorem exists_value_ae_eq_of_isCompact_closure {Q : Opens E}
+    (hQc : IsCompact (closure (Q : Set E))) (hQΩ : closure (Q : Set E) ⊆ Omega) (k : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u : Wkp mu Omega p k, ∃ g : Wkp mu ⊤ p k,
+      (value k g : E → ℝ) =ᵐ[mu.restrict (Q : Set E)] value k u ∧ ‖g‖ ≤ C * ‖u‖ ∧
+      ∀ R : ℝ, 0 ≤ R → (∀ᵐ x ∂mu.restrict Omega, ‖value k u x‖ ≤ R) →
+        ∀ᵐ x ∂mu, ‖value k g x‖ ≤ R := by
+  obtain ⟨ψ, hψ, hψr, hψ1, hψc, hψΩ⟩ :=
+    hQc.exists_contDiff_cutoff_eventuallyEq_one Omega.isOpen hQΩ
+  have hψn (x : E) : ‖ψ x‖ ≤ 1 := by
+    obtain ⟨h₀, h₁⟩ := hψr (mem_range_self x)
+    rwa [Real.norm_of_nonneg h₀]
+  have hΩ : MeasurableSet (Omega : Set E) := Omega.isOpen.measurableSet
+  have hind {f f' : E → ℝ} (h : f =ᵐ[mu.restrict Omega] f') : (Omega : Set E).indicator f =ᵐ[
+      mu.restrict ((⊤ : Opens E) : Set E)] (Omega : Set E).indicator f' := by
+    simpa only [Opens.coe_top, Measure.restrict_univ] using
+      (ae_eq_restrict_iff_indicator_ae_eq hΩ).1 h
+  -- Each `1_Ω ψ u` is the value of an element of `W^{k,p}(E)`.
+  have hext (u : Wkp mu Omega p k) : ∃ g : Wkp mu ⊤ p k, (value k g : E → ℝ) =ᵐ[
+      mu.restrict ((⊤ : Opens E) : Set E)] (Omega : Set E).indicator fun x ↦ ψ x * value k u x := by
+    obtain ⟨u', hu'⟩ := exists_value_ae_eq_mul_of_hasCompactSupport k hψ hψc u
+    obtain ⟨g, hg⟩ := exists_value_ae_eq_indicator_of_isClosed (V := ⊤) (isClosed_tsupport ψ)
+      (inter_subset_right.trans hψΩ) k u' (by
+        filter_upwards [hu'] with x hx hxK
+        rw [hx, image_eq_zero_of_notMem_tsupport hxK, zero_mul])
+    exact ⟨g, hg.trans (hind hu')⟩
+  -- The map `u ↦ 1_Ω ψ u` is continuous `W^{k,p}(Ω) → Lᵖ(E)`: take the value, multiply by the
+  -- bounded function `ψ` and extend by zero. So the closed graph estimate applies.
+  let T : Wkp mu Omega p k →L[ℝ] Lp ℝ p (mu.restrict ((⊤ : Opens E) : Set E)) :=
+    (extendByZeroLpₗᵢ ℝ mu hΩ.nullMeasurableSet (subset_univ _)).toContinuousLinearMap.comp
+      ((Lp.multiplicationOperator (linftyOfContinuousOn mu hψ.continuous.continuousOn hΩ
+        ⟨1, fun x _ ↦ hψn x⟩)).comp (valueL k))
+  have hT (u : Wkp mu Omega p k) : (T u : E → ℝ) =ᵐ[mu.restrict ((⊤ : Opens E) : Set E)]
+      (Omega : Set E).indicator fun x ↦ ψ x * value k u x := by
+    refine (coeFn_extendByZeroLpₗᵢ ℝ _ _ _).trans (hind <|
+      (Lp.multiplicationOperator_linftyOfContinuousOn_ae _ _ _ (valueL k u)).trans ?_)
+    simp only [valueL_apply, smul_eq_mul, EventuallyEq.rfl]
+  obtain ⟨C, hC⟩ := exists_norm_le_of_forall_exists_value_ae_eq _ fun u ↦
+    (hext u).imp fun _ hg ↦ hg.trans (hT u).symm
+  refine ⟨max C 0, le_max_right _ _, fun u ↦ ?_⟩
+  obtain ⟨g, hg, hgC⟩ := hC u
+  have hg' : value k g =ᵐ[mu] (Omega : Set E).indicator fun x ↦ ψ x * value k u x := by
+    simpa only [Opens.coe_top, Measure.restrict_univ] using hg.trans (hT u)
+  have hQ : (Q : Set E) ⊆ Omega := subset_closure.trans hQΩ
+  refine ⟨g, ?_, hgC.trans (by gcongr; exact le_max_left _ _), fun R hR0 hR ↦ ?_⟩
+  · filter_upwards [ae_restrict_of_ae hg', ae_restrict_mem Q.isOpen.measurableSet] with x h₁ hxQ
+    rw [h₁, indicator_of_mem (hQ hxQ), (hψ1 x (subset_closure hxQ)).self_of_nhds, one_mul]
+  -- Off `Ω` the extension vanishes; on `Ω` its value is `ψ u` with `|ψ| ≤ 1`.
+  filter_upwards [hg', (ae_restrict_iff' hΩ).1 hR] with x h₁ h₂
+  rw [h₁]
+  by_cases hx : x ∈ (Omega : Set E)
+  · rw [indicator_of_mem hx, norm_mul]
+    exact (mul_le_of_le_one_left (norm_nonneg _) (hψn x)).trans (h₂ hx)
+  · rwa [indicator_of_notMem hx, norm_zero]
 
 end TauCeti.Wkp
 

@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.Basic
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Cyclotomic
 import TauCeti.Data.Nat.ModEq
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Quartic residue symbols of rational integers
@@ -57,8 +58,7 @@ private theorem powerResidueSymbolIdeal_natCast_four_of_mod_four_ne_three {n : �
   obtain ⟨σ, hσ, hτ⟩ := TauCeti.exists_gal_apply_eq_pow_three_of_four (K := K)
   let τ := MulSemiringAction.toRingEquiv Gal(K/ℚ) (𝓞 K) σ
   obtain ⟨β, hβ, hqβ, _⟩ := TauCeti.exists_natCast_eq_mul_of_mod_four_ne_three
-    (σ := (τ : 𝓞 K →+* 𝓞 K)) hτ hq hq3
-  simp only [RingEquiv.coe_toRingHom] at hqβ
+    (σ := τ) hτ hq hq3
   have hcop : IsCoprime (n : 𝓞 K) (τ β * β) := by
     rw [← hqβ, ← Int.cast_natCast]
     exact h.map (Int.castRingHom (𝓞 K))
@@ -112,13 +112,11 @@ theorem powerResidueSymbolIdeal_intCast_four {m n : ℤ} (h : IsCoprime n m) :
       powerResidueSymbolIdeal_mul_right_intCast hp0 hm0, ih hnm, mul_one]
     -- Reduce to the rational prime `q = |p|`.
     have hq := Int.prime_iff_natAbs_prime.mp hp
-    have hpq : span {(p : 𝓞 K)} = span {(p.natAbs : 𝓞 K)} := by
-      rcases Int.natAbs_eq p with hp' | hp' <;> rw [hp'] <;> simp
     have hnq : IsCoprime n p.natAbs := by
       rcases Int.natAbs_eq p with hp' | hp' <;> rw [hp'] at hnp
       · exact hnp
       · exact (IsCoprime.neg_right_iff _ _).mp hnp
-    rw [hpq]
+    rw [span_singleton_intCast_eq_natAbs]
     by_cases hq3 : p.natAbs % 4 = 3
     · exact powerResidueSymbolIdeal_natCast_four_of_mod_four_eq_three hq hq3 hnq
     · exact powerResidueSymbolIdeal_natCast_four_of_mod_four_ne_three hq hq3 hnq
@@ -141,16 +139,7 @@ private theorem powerResidueSymbolIdeal_three_of_absNorm_eq_five {π μ : 𝓞 K
   have : (span {π}).IsMaximal :=
     hprime.isMaximal fun h ↦ by rw [h, absNorm_bot] at hN; exact absurd hN (by norm_num)
   have hcop : (absNorm (span {π})).Coprime 4 := by rw [hN]; norm_num
-  have h3 : ((3 : ℤ) : 𝓞 K ⧸ span {π}) ≠ 0 := by
-    -- Otherwise `π ∣ 3` and `π ∣ μ - 3`, so `π` divides the unit `μ`.
-    intro h
-    rw [← map_intCast (Quotient.mk (span {π})), Quotient.eq_zero_iff_mem,
-      mem_span_singleton] at h
-    have hu : IsUnit π := isUnit_of_dvd_unit (by simpa using dvd_add hπ h)
-      (IsUnit.of_pow_eq_one hμ (by norm_num))
-    rw [span_singleton_eq_top.mpr hu, absNorm_top] at hN
-    exact absurd hN (by norm_num)
-  rw [powerResidueSymbolIdeal_of_isMaximal, powerResidueSymbol_eq_iff hcop h3 hμ, hN,
+  rw [powerResidueSymbolIdeal_of_isMaximal, powerResidueSymbol_eq_iff hcop hμ, hN,
     ← map_intCast (Quotient.mk (span {π})), pow_one, Quotient.eq, mem_span_singleton]
   simpa using hπ
 

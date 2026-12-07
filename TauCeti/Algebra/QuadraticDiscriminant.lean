@@ -9,9 +9,12 @@ public import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.Linarith.Frontend
 import Mathlib.Tactic.Positivity.Basic
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import Mathlib.Tactic.WLOG
 import TauCeti.Data.Int.Progression
 import TauCeti.Data.Int.Round
+import Mathlib.Algebra.Ring.Divisibility.Basic
 
 /-!
 # Non-negativity of a binary quadratic form and its discriminant
@@ -43,7 +46,11 @@ and `nonneg_of_discrim_le_zero` then propagates the conclusion to every `(x, y)`
 ## Main results
 
 * `nonneg_of_discrim_le_zero`: `0 < a` and `discrim a b c ≤ 0` give `0 ≤ a x² + b x y + c y²`.
-* `discrim_pos_of_exists_pos_of_exists_neg`: representing both signs forces positive discriminant.
+* `discrim_pos_of_exists_pos_of_exists_neg`: representing both signs forces positive discriminant;
+  conversely, by `exists_neg_of_discrim_pos`, a form of positive discriminant takes a negative
+  value.
+* `pos_of_discrim_lt_zero`: `0 < a` and `discrim a b c < 0` give `0 < a x² + b x y + c y²` away
+  from the origin.
 * `Int.discrim_le_zero_of_nonneg_of_lt_abs`: for `a < |y|`, and with no sign condition on `a`,
   non-negativity of `a x² + b x y + c y²` in `x` alone forces `discrim a b c ≤ 0`.
 * `Int.discrim_le_zero_of_nonneg_of_not_dvd_of_not_dvd`: the same conclusion from non-negativity
@@ -52,6 +59,11 @@ and `nonneg_of_discrim_le_zero` then propagates the conclusion to every `(x, y)`
   `0 < a`.
 * `Int.discrim_emod_four`: `discrim a b c % 4 = b % 2`, so an integral discriminant is `0` or `1`
   modulo `4`.
+* `Int.abs_le_discrim_of_mul_pos_of_mul_neg`: an integral quadratic with `0 < a c` and
+  `a (a + b + c) < 0`, such as one with a root greater than `1` and a root in `(0, 1)`, has
+  coefficients bounded in absolute value by its discriminant.
+* `TauCeti.vieta_formula_quadratic_of_ne`: Vieta's formulas `a (x + y) = -b`, `a x y = c` for two
+  distinct roots of a not necessarily monic quadratic.
 * `TauCeti.not_dvd_two_mul_mul_add_of_not_dvd_discrim`: a root modulo `p` of a quadratic whose
   discriminant is not divisible by `p` is simple, that is `p ∤ 2 a x + b`;
   `TauCeti.not_dvd_two_mul_add_of_not_dvd_sq_add_four_mul` is the case of the monic quadratic
@@ -120,6 +132,31 @@ theorem discrim_pos_of_exists_pos_of_exists_neg {R : Type*} [CommRing R] [Linear
     · exact hp.not_ge (mul_nonpos_of_nonpos_of_nonneg hc (sq_nonneg yp))
     · exact hn.not_ge (mul_nonneg hc.le (sq_nonneg yn))
   · exact hn.not_ge (nonneg_of_discrim_le_zero ha hd xn yn)
+
+/-- A binary quadratic form with positive leading coefficient and negative discriminant is
+positive away from the origin. -/
+theorem pos_of_discrim_lt_zero {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {a b c : R} (ha : 0 < a) (hd : discrim a b c < 0) {x y : R}
+    (hxy : x ≠ 0 ∨ y ≠ 0) : 0 < a * x ^ 2 + b * x * y + c * y ^ 2 := by
+  rw [discrim] at hd
+  rcases eq_or_ne y 0 with rfl | hy
+  · have hx := hxy.resolve_right (not_not.2 rfl)
+    have hx2 : 0 < x ^ 2 := by positivity
+    simpa using mul_pos ha hx2
+  -- The completed square `4a·Q = (2ax + by)² + (4ac − b²)y²` is positive.
+  have hy2 : 0 < y ^ 2 := by positivity
+  nlinarith [sq_nonneg (2 * a * x + b * y), mul_pos (neg_pos.2 hd) hy2]
+
+/-- A binary quadratic form of positive discriminant takes a negative value. With
+`discrim_neg`, it also takes a positive one. -/
+theorem exists_neg_of_discrim_pos {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {a b c : R} (hd : 0 < discrim a b c) :
+    ∃ x y, a * x ^ 2 + b * x * y + c * y ^ 2 < 0 := by
+  rw [discrim] at hd
+  rcases lt_trichotomy a 0 with ha | rfl | ha
+  · exact ⟨1, 0, by simpa using ha⟩
+  · exact ⟨-(c + 1), b, by nlinarith⟩
+  · exact ⟨b, -(2 * a), by nlinarith [mul_pos ha hd]⟩
 
 /-- A quadratic of negative discriminant with a non-negative leading coefficient has a positive
 one: at `a = 0` the discriminant is `b ^ 2`, which is not negative. -/
@@ -273,9 +310,44 @@ division by `4`, so it is `0` or `1` modulo `4`. -/
 theorem Int.discrim_emod_four (a b c : ℤ) : discrim a b c % 4 = b % 2 := by
   rw [discrim, mul_assoc, Int.sub_mul_emod_self_left, Int.sq_emod_four]
 
+/-- If `0 < a c` and `a (a + b + c) < 0`, the coefficients of the integral quadratic
+`a x² + b x + c` are bounded in absolute value by its discriminant. These are the sign conditions
+of an integral quadratic with one root greater than `1` and the other in `(0, 1)`. -/
+theorem Int.abs_le_discrim_of_mul_pos_of_mul_neg {a b c : ℤ} (h₁ : 0 < a * c)
+    (h₂ : a * (a + b + c) < 0) :
+    |a| ≤ discrim a b c ∧ |b| ≤ discrim a b c ∧ |c| ≤ discrim a b c := by
+  wlog ha : 0 < a generalizing a b c
+  · have ha' : a < 0 := by
+      rcases (not_lt.1 ha).lt_or_eq with h | rfl
+      · exact h
+      · simp at h₁
+    have := this (a := -a) (b := -b) (c := -c) (by linarith) (by linarith) (by linarith)
+    rwa [abs_neg, abs_neg, abs_neg, discrim_neg] at this
+  have hc : 0 < c := pos_of_mul_pos_right h₁ ha.le
+  have hs : a + b + c < 0 := neg_of_mul_neg_right h₂ ha.le
+  -- Integrality turns `a + b + c < 0` into `a + b + c ≤ -1`; the product of the two non-negative
+  -- factors below bounds the discriminant from below by `a + c - b`.
+  have hs' : (0 : ℤ) ≤ -(a + b + c) - 1 := by omega
+  have hd : (0 : ℤ) ≤ a + c - b := by omega
+  have hkey : a + c - b ≤ discrim a b c := by
+    rw [discrim]
+    nlinarith [mul_nonneg hs' hd, sq_nonneg (a - c)]
+  rw [abs_of_pos ha, abs_of_pos hc, abs_of_neg (by omega : b < 0)]
+  omega
+
 namespace TauCeti
 
 variable {R : Type*} [CommRing R]
+
+/-- **Vieta's formulas** for two distinct roots `x ≠ y` of `a t² + b t + c` over a commutative
+ring without zero divisors: `a (x + y) = -b` and `a x y = c`. Unlike Mathlib's
+`vieta_formula_quadratic`, the quadratic need not be monic and both roots are given. -/
+theorem vieta_formula_quadratic_of_ne [NoZeroDivisors R] {a b c x y : R} (hxy : x ≠ y)
+    (hx : a * x ^ 2 + b * x + c = 0) (hy : a * y ^ 2 + b * y + c = 0) :
+    a * (x + y) = -b ∧ a * (x * y) = c := by
+  have h : a * (x + y) + b = 0 :=
+    (mul_eq_zero.1 (by linear_combination hx - hy)).resolve_left (sub_ne_zero.2 hxy)
+  exact ⟨by linear_combination h, by linear_combination x * h - hx⟩
 
 /-- A root modulo `p` of a quadratic whose discriminant is not divisible by `p` is simple: the
 derivative `2 a x + b` is not divisible by `p`, since

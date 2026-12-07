@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.NumberTheory.ModularForms.BinaryForms
+import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.LinearAlgebra.End.OrderTwoThree
 import TauCeti.LinearAlgebra.Submodule.Compl
 import TauCeti.NumberTheory.Modular.Relations
@@ -260,7 +261,8 @@ theorem disjoint_evenPeriodPolynomials_oddPeriodPolynomials
     (h2 : Function.Injective fun r : R ↦ 2 * r) :
     Disjoint (evenPeriodPolynomials R w) (oddPeriodPolynomials R w) :=
   Submodule.disjoint_def.2 fun _ hP hP' ↦ Subtype.ext <|
-    MvPolynomial.eq_zero_of_add_self_eq_zero h2 <| congrArg Subtype.val <|
+    MvPolynomial.eq_zero_of_add_self_eq_zero _ (fun _ hr ↦ h2 (by simpa using hr)) <|
+      congrArg Subtype.val <|
       eq_neg_iff_add_eq_zero.1
         ((mem_evenPeriodPolynomials_iff.1 hP).2.symm.trans (mem_oddPeriodPolynomials_iff.1 hP').2)
 
@@ -268,8 +270,9 @@ theorem disjoint_evenPeriodPolynomials_oddPeriodPolynomials
 private lemma binaryFormRep_S_sq_of_odd (hw : Odd w) (P : homogeneousSubmodule (Fin 2) R w) :
     binaryFormRep R w (op (S : Matrix (Fin 2) (Fin 2) ℤ))
       (binaryFormRep R w (op (S : Matrix (Fin 2) (Fin 2) ℤ)) P) = -P := by
-  rw [← binaryFormRep_op_mul_apply, S_mul_S_eq, binaryFormRep_op_neg, hw.neg_one_pow, op_one,
-    map_one, LinearMap.smul_apply, one_apply_eq_self, neg_one_smul]
+  rw [← binaryFormRep_op_mul_apply, ← SpecialLinearGroup.coe_mul, S_mul_S_eq,
+    SpecialLinearGroup.coe_neg, SpecialLinearGroup.coe_one, binaryFormRep_op_neg, hw.neg_one_pow,
+    op_one, map_one, LinearMap.smul_apply, one_apply_eq_self, neg_one_smul]
 
 /-- For odd `w` there are no nonzero period polynomials when multiplication by `2` is injective:
 the central element `S² = -1` acts by `-1` but fixes every `P` with `P ∣ S = -P`. -/
@@ -278,7 +281,7 @@ theorem periodPolynomials_eq_bot_of_odd
     periodPolynomials R w = ⊥ := by
   refine (Submodule.eq_bot_iff _).2 fun P hP ↦ ?_
   apply Subtype.ext
-  apply MvPolynomial.eq_zero_of_add_self_eq_zero h2
+  apply MvPolynomial.eq_zero_of_add_self_eq_zero _ (fun _ hr ↦ h2 (by simpa using hr))
   suffices P + P = 0 by
     simpa using congrArg
       (fun Q : homogeneousSubmodule (Fin 2) R w ↦ (Q : MvPolynomial (Fin 2) R)) this
@@ -370,7 +373,9 @@ private lemma U_mul_S_eq_neg_T :
 /-- For even `w`, `S` acts on `V_w` as an involution, since `S² = -1` acts trivially. -/
 theorem binaryFormRep_S_sq_of_even (hw : Even w) :
     binaryFormRep R w (op (S : Matrix (Fin 2) (Fin 2) ℤ)) ^ 2 = 1 := by
-  rw [← map_pow, ← op_pow, sq, S_mul_S_eq, binaryFormRep_op_neg_of_even hw, op_one, map_one]
+  rw [← map_pow, ← op_pow, sq, ← SpecialLinearGroup.coe_mul, S_mul_S_eq,
+    SpecialLinearGroup.coe_neg, SpecialLinearGroup.coe_one, binaryFormRep_op_neg_of_even hw, op_one,
+    map_one]
 
 /-- For even `w`, `U = T S` acts on `V_w` with cube `1`, since `U³ = -1` acts trivially. -/
 theorem binaryFormRep_U_pow_three_of_even (hw : Even w) :
@@ -487,7 +492,7 @@ private lemma eq_top_of_sub_binaryFormRep_mem [CharZero K] (hw₀ : w ≠ 0)
     Submodule.subtype_apply, coe_homogeneousMonomialBasis, monomial_eq,
     Finsupp.prod_fintype _ _ (by simp), Fin.prod_univ_two, C_1, one_mul]
   exact X_pow_mul_X_pow_mem hw₀ hT hS <| by
-    simpa [Finsupp.degree_eq_sum, Fin.sum_univ_two] using s.2
+    simpa [Finsupp.degree_eq_sum, Fin.sum_univ_two] using s.property
 
 /-- **The kernels of `1 + S` and `1 + U + U²` span `V_w`** (Popa–Zagier, §2, proof of
 Proposition 3): over a field of characteristic zero and for even `w ≠ 0`, every binary form of

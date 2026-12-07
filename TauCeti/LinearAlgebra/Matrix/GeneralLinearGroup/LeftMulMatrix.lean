@@ -37,8 +37,8 @@ itself lives over a semiring.
 
 The motivating instance is a degree-`2` field extension `E/F`, where this embeds `Eˣ` in
 `GL (Fin 2) F` as the **non-split torus**; see
-`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/NonSplitTorus.lean`. Compare `TauCeti.diagGL`,
-which embeds the *split* torus.
+`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/NonSplitTorus/Basic.lean`. Compare
+`TauCeti.diagGL`, which embeds the *split* torus.
 
 ## Main definitions
 
@@ -48,6 +48,10 @@ which embeds the *split* torus.
 ## Main results
 
 * `TauCeti.unitsLeftMulMatrix_injective`: the embedding is injective.
+* `TauCeti.toMatrix_algHom_mul_leftMulMatrix`: the matrix of an algebra homomorphism
+  `S →ₐ[R] T` intertwines left multiplication on `S` and on `T`.
+* `TauCeti.unitsLeftMulMatrix_algEquiv`: an algebra isomorphism `S ≃ₐ[R] T` conjugates the
+  embedding of `Sˣ` into that of `Tˣ`, by its matrix.
 * `TauCeti.val_det_unitsLeftMulMatrix`: its determinant is `Algebra.norm R`.
 * `TauCeti.trace_unitsLeftMulMatrix`: its trace is `Algebra.trace R S`.
 
@@ -97,6 +101,30 @@ theorem unitsLeftMulMatrix_map_algebraMap (r : Rˣ) :
   ext : 1
   rw [coe_unitsLeftMulMatrix, Units.coe_map, MonoidHom.coe_ofClass,
     Algebra.leftMulMatrix_algebraMap, Matrix.GeneralLinearGroup.coe_scalar]
+
+variable {T : Type*} [Semiring T] [Algebra R T]
+
+/-- The matrix of an algebra homomorphism `f : S →ₐ[R] T`, in bases `b` and `bT`, intertwines left
+multiplication by `x` and by `f x`. -/
+theorem toMatrix_algHom_mul_leftMulMatrix {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (bT : Module.Basis κ R T) (f : S →ₐ[R] T) (x : S) :
+    LinearMap.toMatrix b bT f.toLinearMap * Algebra.leftMulMatrix b x =
+      Algebra.leftMulMatrix bT (f x) * LinearMap.toMatrix b bT f.toLinearMap := by
+  rw [Algebra.leftMulMatrix_apply, Algebra.leftMulMatrix_apply, ← LinearMap.toMatrix_comp,
+    ← LinearMap.toMatrix_comp]
+  congr 1
+  exact LinearMap.ext fun y ↦ by simp
+
+/-- Conjugating by the matrix `g` of an algebra isomorphism `e : S ≃ₐ[R] T`, in bases `b` and
+`bT`, carries left multiplication by a unit `u` to left multiplication by its image under `e`. -/
+theorem unitsLeftMulMatrix_algEquiv (bT : Module.Basis ι R T) (e : S ≃ₐ[R] T) {g : GL ι R}
+    (hg : (g : Matrix ι ι R) = LinearMap.toMatrix b bT e.toLinearMap) (u : Sˣ) :
+    unitsLeftMulMatrix bT (Units.map (e : S →* T) u) = g * unitsLeftMulMatrix b u * g⁻¹ := by
+  rw [eq_mul_inv_iff_mul_eq]
+  ext : 1
+  rw [Units.val_mul, Units.val_mul, coe_unitsLeftMulMatrix, coe_unitsLeftMulMatrix, Units.coe_map,
+    MonoidHom.coe_ofClass, hg]
+  exact (toMatrix_algHom_mul_leftMulMatrix b bT e.toAlgHom u).symm
 
 end Semiring
 

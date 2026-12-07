@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Chow.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Principal
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
-import TauCeti.AlgebraicGeometry.Scheme.GenericPoint
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 
 /-!
 # The divisor class comparison: `Cl(X) ≃ CH_{n-1}(X)`
@@ -27,6 +27,11 @@ cycle has finite support. Hence:
 * `Chow.weilDivisorEquivCyclesOfDimension`: the Weil divisors of `X` are additively equivalent to
   the `(n - 1)`-cycles `Z_{n-1}(X)`, by extension by zero away from codimension one
   (`SchemeWeilDivisor.toAlgebraicCycle`).
+
+The same dimension count shows that over a field the cycle `Σ_a (i_a)_* div(r_a)` of a family of
+integral closed subschemes of dimension `n + 1` with rational functions, on any scheme `X` locally
+of finite type over `κ`, is an `n`-cycle (`Chow.RatEquivFamily.cycle_mem_cyclesOfDimension`): a
+rational function only has zeros and poles in codimension one.
 
 If `X` is moreover integral and Noetherian, rational equivalence of `(n - 1)`-cycles is linear
 equivalence of Weil divisors:
@@ -61,20 +66,6 @@ variable (κ : Type u) [Field κ] {X : Scheme.{u}} [X.Over (Spec (.of κ))]
 section Dimension
 
 variable [IrreducibleSpace X] {n : ℕ}
-
-include κ in
-/-- On an irreducible scheme of dimension `n` locally of finite type over a field, every point
-has finite codimension `c` and finite closure dimension `d` with `c + d = n`. -/
-private lemma exists_coheight_height (hn : topologicalKrullDim X = n) (x : X) :
-    ∃ c d : ℕ, coheight x = c ∧ height x = d ∧ c + d = n := by
-  have h' := coheight_add_height_eq_topologicalKrullDim κ x
-  rw [hn] at h'
-  have h : coheight x + height x = n := by exact_mod_cast h'
-  have hc : coheight x ≠ ⊤ := fun hc ↦ by simp [hc] at h
-  have hd : height x ≠ ⊤ := fun hd ↦ by simp [hd] at h
-  lift coheight x to ℕ using hc with c hc
-  lift height x to ℕ using hd with d hd
-  exact ⟨c, d, rfl, rfl, by exact_mod_cast h⟩
 
 include κ in
 /-- On an irreducible scheme of dimension `n` locally of finite type over a field, the points of
@@ -136,6 +127,41 @@ lemma weilDivisorEquivCyclesOfDimension_symm_apply_apply (hn : topologicalKrullD
   SchemeWeilDivisor.equivFiniteCodimensionOneCycles_symm_apply_apply _ x
 
 end Dimension
+
+namespace RatEquivFamily
+
+include κ in
+/-- **Over a field, rational equivalences are `n`-cycles.** For a scheme locally of finite type over
+a field, the cycle `Σ_a (i_a)_* div(r_a)` of a family of integral closed subschemes of dimension
+`n + 1` with nonzero rational functions is an `n`-cycle: a rational function on `W_a` only has zeros
+and poles at points of codimension one, which by the dimension formula have dimension `n`. -/
+lemma cycle_mem_cyclesOfDimension [IsLocallyNoetherian X] {n : ℤ} (F : RatEquivFamily X n) :
+    F.cycle ∈ cyclesOfDimension X n := by
+  rw [mem_cyclesOfDimension_iff]
+  intro x hx
+  rw [Function.mem_support, cycle_apply] at hx
+  obtain ⟨a, ha⟩ : ∃ a, F.component a x ≠ 0 := by
+    by_contra! h
+    exact hx (finsum_eq_zero_of_forall_eq_zero h)
+  obtain ⟨y, rfl⟩ := F.support_component_subset a ha
+  rw [component_apply] at ha
+  have hy : coheight y = 1 := by
+    by_contra hy
+    exact ha (Scheme.ord_eq_zero_of_coheight_neq_one hy _)
+  -- `W_a` is locally of finite type over `κ` through `X`, of dimension `m = n + 1`
+  let : (F.W a).Over (Spec (.of κ)) := ⟨F.i a ≫ X ↘ Spec (.of κ)⟩
+  have : LocallyOfFiniteType (F.W a ↘ Spec (.of κ)) :=
+    inferInstanceAs (LocallyOfFiniteType (F.i a ≫ X ↘ Spec (.of κ)))
+  obtain ⟨m, hm, hmn⟩ := mem_pointsOfDimension.mp (F.genericPoint_mem a)
+  have hdim : topologicalKrullDim (F.W a) = m := by
+    rw [← coheight_add_height_eq_topologicalKrullDim κ (genericPoint (F.W a)),
+      coheight_eq_zero.mpr (Scheme.isMax_iff_eq_genericPoint.mpr rfl), hm]
+    simp
+  obtain ⟨d, hd, hdm⟩ :=
+    mem_pointsOfDimension.mp ((coheight_eq_one_iff_mem_pointsOfDimension κ hdim).mp hy)
+  exact mem_pointsOfDimension.mpr ⟨d, by rw [Scheme.Hom.height_apply_eq_height, hd], by omega⟩
+
+end RatEquivFamily
 
 section ClassGroup
 
@@ -224,11 +250,10 @@ private lemma classGroupToChowGroup_injective (hn : topologicalKrullDim X = n) :
     rw [RatEquivFamily.component_def, AlgebraicCycle.map_height_div_of_isIso]
   refine (WeilDivisor.OrderSystem.ofScheme X).mem_principalSubgroup.mpr
     ⟨∑ j, Additive.ofMul (g j), SchemeWeilDivisor.toAlgebraicCycle_injective ?_⟩
-  rw [← WeilDivisor.OrderSystem.principalHom_apply, map_sum, map_sum,
+  rw [map_sum, map_sum,
     ← coe_weilDivisorEquivCyclesOfDimension_apply κ hn, ← hF]
   ext x
-  simp only [WeilDivisor.OrderSystem.principalHom_apply,
-    AlgebraicCycle.toAlgebraicCycle_principalDivisor,
+  simp only [AlgebraicCycle.toAlgebraicCycle_principalDivisor,
     Function.locallyFinsuppWithin.coe_sum, Finset.sum_apply, RatEquivFamily.cycle_apply,
     finsum_eq_sum_of_fintype, hcomp]
 

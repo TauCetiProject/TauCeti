@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Continuation
 public import TauCeti.Algebra.Homology.DG.Twisted.Homotopy
-import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # Homotopies of row-finite twisted free modules
@@ -22,6 +21,12 @@ This is the free-module homotopy needed to compare choices of attaching cycles i
 DG resolutions. It does not assert that the twisted modules are resolutions. For finite
 bases, the signed map and parametrized equation recover `homotopyMap` and
 `ParametrizedCocycle`, with the regular algebra as coefficients.
+
+Parametrized cocycles compose like homotopies: they can be reversed
+(`TauCeti.RowFiniteParametrizedCocycle.symm`), concatenated
+(`TauCeti.RowFiniteParametrizedCocycle.trans`), and composed on either side with a continuation
+cocycle (`TauCeti.RowFiniteParametrizedCocycle.compLeft`,
+`TauCeti.RowFiniteParametrizedCocycle.compRight`).
 
 Tensoring with a DG right module transports the homotopy to finite-support coefficient
 vectors. Since the signed row map is graded linear of odd degree, the coefficient factor
@@ -43,7 +48,7 @@ open DirectSum MulOpposite
 
 namespace TauCeti
 
-universe uR uA uM uP uQ
+universe uR uA uM uP uQ uS
 
 variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
   {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜] {d : A →ₗ[R] A}
@@ -97,6 +102,33 @@ theorem ofTotalGrading_h (h : P → Q →₀ A)
     (hhd : ∀ x, rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mQ.m (h x) +
       rowFiniteSignedMap (𝒜 := 𝒜) h (mP.m x) = ν₁.ν x - ν₀.ν x) :
     (ofTotalGrading h hh hhd).h = h :=
+  (rfl)
+
+/-- Equal continuation cocycles are joined by the zero parametrized cocycle. -/
+def ofEq (hν : ν₀ = ν₁) : RowFiniteParametrizedCocycle ν₀ ν₁ where
+  h _ := 0
+  mem_graded _ _ := zero_mem _
+  parametrized x := by
+    subst hν
+    simp [rowFiniteSignedMap_apply]
+
+@[simp]
+theorem ofEq_h (hν : ν₀ = ν₁) : (ofEq hν).h = 0 :=
+  (rfl)
+
+/-- The same homotopy rows, viewed as a parametrized cocycle between equal endpoint continuation
+cocycles. -/
+def copyEndpoints {ν₀' ν₁' : RowFiniteContinuationCocycle mP mQ}
+    (η : RowFiniteParametrizedCocycle ν₀ ν₁) (h₀ : ν₀ = ν₀') (h₁ : ν₁ = ν₁') :
+    RowFiniteParametrizedCocycle ν₀' ν₁' where
+  h := η.h
+  mem_graded := η.mem_graded
+  parametrized x := h₀ ▸ h₁ ▸ η.parametrized x
+
+@[simp]
+theorem copyEndpoints_h {ν₀' ν₁' : RowFiniteContinuationCocycle mP mQ}
+    (η : RowFiniteParametrizedCocycle ν₀ ν₁) (h₀ : ν₀ = ν₀') (h₁ : ν₁ = ν₁') :
+    (η.copyEndpoints h₀ h₁).h = η.h :=
   (rfl)
 
 variable (η : RowFiniteParametrizedCocycle ν₀ ν₁)
@@ -159,6 +191,80 @@ theorem parametrized_iff (h : P → Q →₀ A)
     rw [heq]
     abel
 
+/-! ### Composing parametrized cocycles -/
+
+/-- The homotopy rows of a parametrized cocycle have total degree `-indP x - 1`. -/
+theorem h_mem_rowFiniteTotalGrading (x : P) :
+    η.h x ∈ rowFiniteTotalGrading 𝒜 indQ (-indP x - 1) := by
+  rw [mem_rowFiniteTotalGrading_iff]
+  intro y
+  convert η.mem_graded x y using 2
+  ring
+
+/-- The reverse of a parametrized cocycle, with the opposite homotopy rows. -/
+def symm : RowFiniteParametrizedCocycle ν₁ ν₀ where
+  h := -η.h
+  mem_graded x y := neg_mem (η.mem_graded x y)
+  parametrized x := by
+    rw [Pi.neg_apply, map_neg, rowFiniteSignedMap_neg, LinearMap.neg_apply, ← neg_add,
+      η.parametrized x, neg_sub]
+
+@[simp]
+theorem symm_h : η.symm.h = -η.h :=
+  (rfl)
+
+/-- The concatenation of two parametrized cocycles, adding their homotopy rows. -/
+def trans {ν₂ : RowFiniteContinuationCocycle mP mQ} (θ : RowFiniteParametrizedCocycle ν₁ ν₂) :
+    RowFiniteParametrizedCocycle ν₀ ν₂ where
+  h := η.h + θ.h
+  mem_graded x y := add_mem (η.mem_graded x y) (θ.mem_graded x y)
+  parametrized x := by
+    rw [Pi.add_apply, map_add, rowFiniteSignedMap_add, LinearMap.add_apply,
+      add_add_add_comm, η.parametrized x, θ.parametrized x]
+    abel
+
+@[simp]
+theorem trans_h {ν₂ : RowFiniteContinuationCocycle mP mQ}
+    (θ : RowFiniteParametrizedCocycle ν₁ ν₂) : (η.trans θ).h = η.h + θ.h :=
+  (rfl)
+
+variable {S : Type uS} {indS : S → ℤ} {mS : RowFiniteTwistingCocycle 𝒜 d S indS}
+
+/-- A parametrized cocycle followed by a continuation cocycle `μ`: the homotopy rows are
+substituted into `μ`, joining `ν₀` then `μ` to `ν₁` then `μ`. -/
+def compRight (μ : RowFiniteContinuationCocycle mQ mS) (hA : IsDGAlgebra 𝒜 d) :
+    RowFiniteParametrizedCocycle (ν₀.comp μ hA) (ν₁.comp μ hA) :=
+  ofTotalGrading (fun x ↦ Finsupp.linearCombination A μ.ν (η.h x))
+    (fun x ↦ μ.linearCombination_mem_totalGrading (η.h_mem_rowFiniteTotalGrading x))
+    fun x ↦ by
+      have hσ := (Finsupp.linearCombination A μ.ν).map_rowFiniteSignedMap (𝒜 := 𝒜) η.h (mP.m x)
+      rw [Function.comp_def] at hσ
+      rw [μ.linearCombination_differential hA, ← hσ, ← map_add, η.parametrized x, map_sub,
+        RowFiniteContinuationCocycle.comp_ν, RowFiniteContinuationCocycle.comp_ν]
+
+@[simp]
+theorem compRight_h (μ : RowFiniteContinuationCocycle mQ mS) (hA : IsDGAlgebra 𝒜 d) (x : P) :
+    (η.compRight μ hA).h x = Finsupp.linearCombination A μ.ν (η.h x) :=
+  (rfl)
+
+/-- A continuation cocycle `κ` followed by a parametrized cocycle: the homotopy is applied to the
+rows of `κ`, joining `κ` then `ν₀` to `κ` then `ν₁`. -/
+def compLeft (κ : RowFiniteContinuationCocycle mS mP) (hA : IsDGAlgebra 𝒜 d) :
+    RowFiniteParametrizedCocycle (κ.comp ν₀ hA) (κ.comp ν₁ hA) :=
+  ofTotalGrading (fun s ↦ rowFiniteSignedMap (𝒜 := 𝒜) η.h (κ.ν s))
+    (fun s ↦ by
+      simpa only [neg_sub, sub_neg_eq_add] using
+        η.rowFiniteSignedMap_mem_totalGrading (κ.ν_mem_rowFiniteTotalGrading s))
+    fun s ↦ by
+      rw [rowFiniteSignedMap_linearCombination, ← κ.continuation s,
+        η.rowFiniteSignedMap_differential hA, RowFiniteContinuationCocycle.comp_ν,
+        RowFiniteContinuationCocycle.comp_ν]
+
+@[simp]
+theorem compLeft_h (κ : RowFiniteContinuationCocycle mS mP) (hA : IsDGAlgebra 𝒜 d) (s : S) :
+    (η.compLeft κ hA).h s = rowFiniteSignedMap (𝒜 := 𝒜) η.h (κ.ν s) :=
+  (rfl)
+
 section Coefficients
 
 open BalancedTensorProduct
@@ -167,39 +273,12 @@ variable {M : Type uM} [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
   {ℳ : ℤ → Submodule R M} [DirectSum.Decomposition ℳ]
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ]
 
-/-- The Koszul-signed pairing of a right coefficient with the signed homotopy rows is
-balanced: both factors are graded linear of odd degree, and their two signs agree. -/
-private theorem koszulTwist_tmul_rowFiniteSignedMap_balanced (a : A) (α : M) (g : P →₀ A) :
-    tmul R A ((InternalGrading.ofDecomposition ℳ).koszulTwist 1 (op a • α))
-        (rowFiniteSignedMap (𝒜 := 𝒜) η.h g) =
-      tmul R A ((InternalGrading.ofDecomposition ℳ).koszulTwist 1 α)
-        (rowFiniteSignedMap (𝒜 := 𝒜) η.h (a • g)) := by
-  induction a using DirectSum.Decomposition.inductionOn 𝒜 with
-  | zero => simp
-  | add a b ha hb => simp only [op_add, add_smul, map_add, add_tmul, tmul_add, ha, hb]
-  | @homogeneous p a =>
-    induction α using DirectSum.Decomposition.inductionOn ℳ with
-    | zero => simp
-    | add α β hα hβ => simp only [smul_add, map_add, add_tmul, hα, hβ]
-    | @homogeneous q α =>
-      rw [koszulTwist_one_eq_negOnePow_smul (R := R) (op_smul_mem_of_mem_graded a.2 α.2),
-        koszulTwist_one_eq_negOnePow_smul (R := R) α.2, rowFiniteSignedMap_smul η.h a.2,
-        Int.negOnePow_add, mul_smul]
-      simp only [negOnePow_smul_eq_negOnePowCast_smul (R := R), negOnePowCast_eq_intCast,
-        smul_tmul, tmul_smul, balance]
-      exact smul_comm _ _ _
-
 variable (ℳ) in
 /-- The homotopy rows tensored with right coefficients. A coefficient passes through with its
 Koszul sign, `α ⊗ g ↦ (-1)^|α| α ⊗ H g`, where `H` is the signed row map. -/
 def tensorHomotopy : BalancedTensorProduct R A M (P →₀ A) →ₗ[R]
     BalancedTensorProduct R A M (Q →₀ A) :=
-  lift (((BalancedTensorProduct.mk R A).comp
-      ((InternalGrading.ofDecomposition ℳ).koszulTwist 1)).compl₂
-      (rowFiniteSignedMap (𝒜 := 𝒜) η.h))
-    (fun a α g ↦ by
-      simpa only [LinearMap.compl₂_apply, LinearMap.comp_apply, mk_apply] using
-        η.koszulTwist_tmul_rowFiniteSignedMap_balanced a α g)
+  koszulMapRight ℳ (rowFiniteSignedMap_smul (𝒜 := 𝒜) η.h)
 
 /-- On pure tensors, the coefficient acquires its Koszul twist and the free factor its signed
 homotopy row. -/
@@ -207,15 +286,14 @@ homotopy row. -/
 theorem tensorHomotopy_tmul (α : M) (g : P →₀ A) :
     η.tensorHomotopy ℳ (tmul R A α g) =
       tmul R A ((InternalGrading.ofDecomposition ℳ).koszulTwist 1 α)
-        (rowFiniteSignedMap (𝒜 := 𝒜) η.h g) := by
-  simp [tensorHomotopy]
+        (rowFiniteSignedMap (𝒜 := 𝒜) η.h g) :=
+  koszulMapRight_tmul (rowFiniteSignedMap_smul (𝒜 := 𝒜) η.h) α g
 
 /-- On a homogeneous coefficient of degree `q`, the Koszul twist is the sign `(-1)^q`. -/
 theorem tensorHomotopy_tmul_of_mem {q : ℤ} {α : M} (hα : α ∈ ℳ q) (g : P →₀ A) :
     η.tensorHomotopy ℳ (tmul R A α g) =
-      ((q.negOnePow : ℤ) : R) • tmul R A α (rowFiniteSignedMap (𝒜 := 𝒜) η.h g) := by
-  rw [tensorHomotopy_tmul, koszulTwist_one_eq_negOnePow_smul (R := R) hα,
-    negOnePow_smul_eq_negOnePowCast_smul (R := R), negOnePowCast_eq_intCast, smul_tmul]
+      ((q.negOnePow : ℤ) : R) • tmul R A α (rowFiniteSignedMap (𝒜 := 𝒜) η.h g) :=
+  koszulMapRight_tmul_of_mem (rowFiniteSignedMap_smul (𝒜 := 𝒜) η.h) hα g
 
 variable [IsScalarTower R Aᵐᵒᵖ M] {hA : IsDGAlgebra 𝒜 d} {dM : M →ₗ[R] M}
 
@@ -230,21 +308,20 @@ theorem tensorHomotopy_differential (hM : IsDGRightModule hA ℳ dM)
         η.tensorHomotopy ℳ +
       η.tensorHomotopy ℳ ∘ₗ differential hM (mP.isDGLeftModule_rowFiniteTwistedDifferential hA) =
       ν₁.tensorMap - ν₀.tensorMap := by
-    refine hom_ext_of_mem (ℳ := ℳ) fun {q α} hα g ↦ ?_
-    have hdα : dM α ∈ ℳ (q + 1) := hM.isHomogeneous.map_mem hα
-    have hsub (u v : Q →₀ A) : tmul R A α (u - v) = tmul R A α u - tmul R A α v := by
-      simpa only [mk_apply] using map_sub (BalancedTensorProduct.mk R A α) u v
-    simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.comp_apply,
-      RowFiniteContinuationCocycle.tensorMap_tmul]
-    rw [η.tensorHomotopy_tmul_of_mem hα, map_smul, differential_tmul_of_mem hM _ hα,
-      differential_tmul_of_mem hM _ hα, map_add, map_smul, η.tensorHomotopy_tmul_of_mem hdα,
-      η.tensorHomotopy_tmul_of_mem hα, ← hsub, ← η.rowFiniteSignedMap_differential hA g,
-      tmul_add,
-      Int.negOnePow_succ]
-    -- The two terms involving `dM α` cancel, and the remaining sign appears twice.
-    simp only [Units.val_neg, Int.cast_neg, neg_smul, smul_add, smul_smul, ← Int.cast_mul,
-      ← Units.val_mul, Int.units_mul_self, Units.val_one, Int.cast_one, one_smul]
-    abel
+    refine hom_ext fun α g ↦ ?_
+    simpa only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.comp_apply,
+      RowFiniteContinuationCocycle.tensorMap_tmul, LinearMap.restrictScalars_apply,
+      tensorHomotopy] using
+      (tmul_sub_tmul_eq_add_koszulMapRight hM.isHomogeneous
+        (rowFiniteSignedMap_smul (𝒜 := 𝒜) η.h)
+        (g₁ := (Finsupp.linearCombination A ν₁.ν).restrictScalars R)
+        (g₂ := (Finsupp.linearCombination A ν₀.ν).restrictScalars R)
+        (fun g ↦ (η.rowFiniteSignedMap_differential hA g).symm)
+        (fun hm x ↦ by
+          rw [differential_tmul_of_mem hM _ hm, Units.smul_def, ← Int.cast_smul_eq_zsmul R])
+        (fun hm x ↦ by
+          rw [differential_tmul_of_mem hM _ hm, Units.smul_def, ← Int.cast_smul_eq_zsmul R])
+        α g).symm
   exact LinearMap.congr_fun key z
 
 variable (ℳ) in
@@ -341,9 +418,9 @@ theorem linearEquivFunOnFinite_rowFiniteSignedMap [Fintype P] [Finite Q]
     induction a using DirectSum.Decomposition.inductionOn 𝒜 with
     | zero => simp
     | @homogeneous q a =>
-      rw [rowFiniteSignedMap_single h x a.2, Finsupp.linearEquivFunOnFinite_single]
+      rw [rowFiniteSignedMap_single h x a.property, Finsupp.linearEquivFunOnFinite_single]
       ext y
-      simp [homotopyMap_single_apply _ x a.2, MulOpposite.smul_eq_mul_unop]
+      simp [homotopyMap_single_apply _ x a.property, MulOpposite.smul_eq_mul_unop]
     | add a b ha hb => simp only [Finsupp.single_add, map_add, ha, hb]
 
 namespace ParametrizedCocycle

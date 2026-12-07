@@ -15,6 +15,8 @@ import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.RegularValue.Factorization
+import TauCeti.Geometry.Symplectic.Hamiltonian.Bracket
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # First integrals and completely integrable systems
@@ -22,10 +24,23 @@ import TauCeti.Geometry.Manifold.RegularValue.Factorization
 Let `σ` be a nondegenerate two-form on a manifold `M`, with the conventions `ι_{X_f} σ = df` and
 `{f, g} = σ(X_f, X_g) = df(X_g)`. A function `g` is a **first integral** of a Hamiltonian `f`
 when `{g, f} = 0` (`TauCeti.SmoothTwoForm.IsFirstIntegral`), that is when `g` is stationary along
-the Hamiltonian vector field `X_f`. When `σ` is nondegenerate and `M` is finite-dimensional, a
-first integral which is differentiable at every point of an integral curve of `X_f` is constant
-along that curve (`TauCeti.SmoothTwoForm.IsFirstIntegral.apply_eq_of_isMIntegralCurve`). Being a
-first integral is a symmetric relation, by antisymmetry of the Poisson bracket.
+the Hamiltonian vector field `X_f`. A first integral which is differentiable at every point of an
+integral curve of `X_f` is constant along that curve
+(`TauCeti.SmoothTwoForm.IsFirstIntegral.apply_eq_of_isMIntegralCurve`). More generally a function
+`g` evolves along an integral curve `γ` of `X_f` by `d/dt g (γ t) = {g, f} (γ t)`
+(`TauCeti.SmoothTwoForm.hasDerivAt_comp_of_isMIntegralCurveAt`). Conversely, when `M` is a
+boundaryless Banach manifold on which every flat map of `σ` is invertible, local integral curves
+of `X_f` pass through every point when `f` is `C²`, so the first integrals of `f` are exactly the
+differentiable functions constant along every integral curve of `X_f` on an open interval
+(`TauCeti.SmoothTwoForm.isFirstIntegral_iff_forall_isMIntegralCurveOn_of_isInvertible`). This
+holds in particular for a nondegenerate form on a finite-dimensional manifold
+(`TauCeti.SmoothTwoForm.IsNondegenerate.isFirstIntegral_iff_forall_isMIntegralCurveOn`). Being a
+first integral is a symmetric relation, by antisymmetry of the Poisson bracket. By **Poisson's
+theorem**, when `σ` is moreover closed the Poisson bracket of two `C²` first integrals of a `C²`
+Hamiltonian is again a first integral
+(`TauCeti.SmoothTwoForm.IsFirstIntegral.poissonBracket_of_isInvertible`,
+`TauCeti.SmoothTwoForm.IsNondegenerate.isFirstIntegral_poissonBracket`); this is the Jacobi
+identity of the Poisson bracket.
 
 A **completely integrable system** on a `2n`-dimensional manifold is a smooth map
 `F : M → (ι → ℝ)` with `n` components `F_i`, pairwise in involution, `{F_i, F_j} = 0`, whose
@@ -44,7 +59,9 @@ function `f` Poisson-commuting with every `F_i` is `ψ ∘ F` with `ψ` of class
 (`TauCeti.SmoothTwoForm.IsIntegrableSystem.exists_eventuallyEq_comp`). On an open set of regular
 points whose fibres under `F` are connected, it is a single such function of `F`
 (`TauCeti.SmoothTwoForm.IsIntegrableSystem.exists_eqOn_comp`); on disconnected fibres it may take
-different values on different components.
+different values on different components. At every point, the functions `ℓ ∘ F`, for `ℓ` a
+linear functional on `ℝ^ι`, pairwise Poisson-commute
+(`TauCeti.SmoothTwoForm.IsIntegrableSystem.poissonBracket_comp_eq_zero`).
 
 Integrability does not depend on coordinates: it is preserved by pulling back along a local
 diffeomorphism which pulls the form back to the form, such as a symplectomorphism
@@ -84,9 +101,8 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 /-! ### First integrals -/
 
 /-- A function `g` is a **first integral** of the Hamiltonian `f` when the Poisson bracket
-`{g, f}` vanishes everywhere. For a nondegenerate form on a finite-dimensional manifold this says
-that `g` is stationary along the Hamiltonian vector field of `f`
-(`TauCeti.SmoothTwoForm.IsNondegenerate.isFirstIntegral_iff_mvfderiv`), so that `g` is constant
+`{g, f}` vanishes everywhere. This says that `g` is stationary along the Hamiltonian vector field
+of `f` (`TauCeti.SmoothTwoForm.isFirstIntegral_iff_mvfderiv`), so that `g` is constant
 along every integral curve of the Hamiltonian vector field of `f` on which `g` is differentiable
 (`TauCeti.SmoothTwoForm.IsFirstIntegral.apply_eq_of_isMIntegralCurveOn`). -/
 def IsFirstIntegral (σ : SmoothTwoForm I M) (f g : M → ℝ) : Prop :=
@@ -131,15 +147,34 @@ theorem IsFirstIntegral.const_smul (hg : σ.IsFirstIntegral f g) (c : ℝ) :
     σ.IsFirstIntegral f (c • g) := fun x ↦ by
   rw [poissonBracket_const_smul_left, hg x, smul_zero]
 
-section Nondegenerate
+/-- **Poisson's theorem.** On a Banach manifold, if `σ` is closed and every flat map of `σ` is
+invertible, the Poisson bracket `{g, k}` of two first integrals `g` and `k` of `f` is a first
+integral of `f`, for `C²` functions `f`, `g` and `k`. -/
+theorem IsFirstIntegral.poissonBracket_of_isInvertible [CompleteSpace E]
+    (hg : σ.IsFirstIntegral f g) (hk : σ.IsFirstIntegral f k)
+    (hflat : ∀ x, (σ.flat x).IsInvertible) (hσ : σ.IsClosed) (hf' : ContMDiff I 𝓘(ℝ) 2 f)
+    (hg' : ContMDiff I 𝓘(ℝ) 2 g) (hk' : ContMDiff I 𝓘(ℝ) 2 k) :
+    σ.IsFirstIntegral f (σ.poissonBracket g k) := fun x ↦ by
+  -- `{{g, k}, f} = {g, {k, f}} + {{g, f}, k}`, and `{k, f}` and `{g, f}` vanish identically.
+  have h := poissonBracket_poissonBracket_of_isInvertible hflat hσ hg' hk' hf' x
+  rw [show σ.poissonBracket k f = fun _ ↦ 0 from funext hk,
+    show σ.poissonBracket g f = fun _ ↦ 0 from funext hg, poissonBracket_const_right,
+    poissonBracket_const_left] at h
+  linarith
 
-variable [FiniteDimensional ℝ E] (hσ : σ.IsNondegenerate)
-include hσ
+/-- **Poisson's theorem.** For a nondegenerate closed form on a finite-dimensional manifold, the
+Poisson bracket `{g, k}` of two first integrals `g` and `k` of `f` is a first integral of `f`, for
+`C²` functions `f`, `g` and `k`. -/
+theorem IsNondegenerate.isFirstIntegral_poissonBracket [FiniteDimensional ℝ E]
+    (hσ : σ.IsNondegenerate) (hσc : σ.IsClosed) (hg : σ.IsFirstIntegral f g)
+    (hk : σ.IsFirstIntegral f k) (hf' : ContMDiff I 𝓘(ℝ) 2 f) (hg' : ContMDiff I 𝓘(ℝ) 2 g)
+    (hk' : ContMDiff I 𝓘(ℝ) 2 k) : σ.IsFirstIntegral f (σ.poissonBracket g k) :=
+  hg.poissonBracket_of_isInvertible hk hσ.isInvertible_flat hσc hf' hg' hk'
 
 /-- A first integral of `f` is a function stationary along the Hamiltonian vector field of `f`. -/
-theorem IsNondegenerate.isFirstIntegral_iff_mvfderiv :
+theorem isFirstIntegral_iff_mvfderiv :
     σ.IsFirstIntegral f g ↔ ∀ x, mvfderiv I g x (σ.hamiltonianVectorField f x) = 0 := by
-  simp only [isFirstIntegral_iff, hσ.poissonBracket_eq_mvfderiv]
+  simp only [isFirstIntegral_iff, σ.poissonBracket_eq_mvfderiv]
 
 /-- **Conservation of first integrals.** A first integral `g` of `f`, differentiable along an
 integral curve of the Hamiltonian vector field of `f` on an interval of times (or any
@@ -150,7 +185,7 @@ theorem IsFirstIntegral.apply_eq_of_isMIntegralCurveOn (hg : σ.IsFirstIntegral 
     (hgγ : ∀ t ∈ s, MDifferentiableAt I 𝓘(ℝ) g (γ t)) {t₀ t : ℝ} (ht₀ : t₀ ∈ s) (ht : t ∈ s) :
     g (γ t) = g (γ t₀) :=
   hγ.apply_eq_of_mvfderiv_apply_eq_zero hs' hgγ
-    (fun u _ ↦ hσ.isFirstIntegral_iff_mvfderiv.1 hg (γ u)) ht₀ ht
+    (fun u _ ↦ isFirstIntegral_iff_mvfderiv.1 hg (γ u)) ht₀ ht
 
 /-- **Conservation of first integrals** along a global integral curve: a first integral of `f`,
 differentiable along an integral curve of the Hamiltonian vector field of `f`, is constant along
@@ -159,10 +194,44 @@ theorem IsFirstIntegral.apply_eq_of_isMIntegralCurve (hg : σ.IsFirstIntegral f 
     (hγ : IsMIntegralCurve γ (σ.hamiltonianVectorField f))
     (hgγ : ∀ t, MDifferentiableAt I 𝓘(ℝ) g (γ t)) (s t : ℝ) :
     g (γ t) = g (γ s) :=
-  hg.apply_eq_of_isMIntegralCurveOn hσ isPreconnected_univ (hγ.isMIntegralCurveOn _)
+  hg.apply_eq_of_isMIntegralCurveOn isPreconnected_univ (hγ.isMIntegralCurveOn _)
     (fun t _ ↦ hgγ t) (Set.mem_univ s) (Set.mem_univ t)
 
-end Nondegenerate
+/-- **Evolution of an observable.** Along an integral curve `γ` of the Hamiltonian vector field of
+`f`, a function `g` differentiable at `γ t` evolves by the Poisson bracket:
+`d/dt g (γ t) = {g, f} (γ t)`. -/
+theorem hasDerivAt_comp_of_isMIntegralCurveAt {γ : ℝ → M} {t : ℝ}
+    (hγ : IsMIntegralCurveAt γ (σ.hamiltonianVectorField f) t)
+    (hg : MDifferentiableAt I 𝓘(ℝ) g (γ t)) :
+    HasDerivAt (g ∘ γ) (σ.poissonBracket g f (γ t)) t := by
+  rw [σ.poissonBracket_eq_mvfderiv]
+  exact Manifold.hasDerivAt_comp_curve hg hγ.hasMFDerivAt
+
+/-- **First integrals are the functions constant along Hamiltonian trajectories.** On a
+boundaryless Banach manifold on which every flat map of `σ` is invertible, a differentiable
+function `g` is a first integral of a `C²` Hamiltonian `f` exactly when `g` is constant along
+every integral curve of the Hamiltonian vector field of `f` on an open interval. -/
+theorem isFirstIntegral_iff_forall_isMIntegralCurveOn_of_isInvertible [CompleteSpace E]
+    [BoundarylessManifold I M] (hσ : ∀ x, (σ.flat x).IsInvertible)
+    (hf : ContMDiff I 𝓘(ℝ) 2 f) (hg : MDifferentiable I 𝓘(ℝ) g) :
+    σ.IsFirstIntegral f g ↔
+      ∀ (γ : ℝ → M) (a b : ℝ), IsMIntegralCurveOn γ (σ.hamiltonianVectorField f) (Set.Ioo a b) →
+        ∀ t₀ ∈ Set.Ioo a b, ∀ t ∈ Set.Ioo a b, g (γ t) = g (γ t₀) := by
+  rw [isFirstIntegral_iff_mvfderiv]
+  exact forall_mvfderiv_apply_eq_zero_iff_forall_isMIntegralCurveOn
+    (contMDiff_hamiltonianVectorField_of_isInvertible hσ (n := 1) (by simp) hf) hg
+
+/-- **First integrals are the functions constant along Hamiltonian trajectories.** On a
+finite-dimensional boundaryless manifold with a nondegenerate form, a differentiable function `g`
+is a first integral of a `C²` Hamiltonian `f` exactly when `g` is constant along every integral
+curve of the Hamiltonian vector field of `f` on an open interval. -/
+theorem IsNondegenerate.isFirstIntegral_iff_forall_isMIntegralCurveOn [FiniteDimensional ℝ E]
+    [BoundarylessManifold I M] (hσ : σ.IsNondegenerate)
+    (hf : ContMDiff I 𝓘(ℝ) 2 f) (hg : MDifferentiable I 𝓘(ℝ) g) :
+    σ.IsFirstIntegral f g ↔
+      ∀ (γ : ℝ → M) (a b : ℝ), IsMIntegralCurveOn γ (σ.hamiltonianVectorField f) (Set.Ioo a b) →
+        ∀ t₀ ∈ Set.Ioo a b, ∀ t ∈ Set.Ioo a b, g (γ t) = g (γ t₀) :=
+  isFirstIntegral_iff_forall_isMIntegralCurveOn_of_isInvertible hσ.isInvertible_flat hf hg
 
 /-! ### Completely integrable systems -/
 
@@ -199,6 +268,22 @@ definition. -/
 theorem isOpen_setOf_isRegularPoint : IsOpen {x | IsRegularPoint I 𝓘(ℝ, ι → ℝ) F x} :=
   TauCeti.isOpen_setOf_isRegularPoint h.contMDiff (by simp)
 
+/-- **Linear combinations of the integrals of an integrable system Poisson-commute**: for
+continuous linear functionals `ℓ` and `ℓ'` on `ℝ^ι`, the functions `ℓ ∘ F` and `ℓ' ∘ F`
+Poisson-commute everywhere. -/
+theorem poissonBracket_comp_eq_zero (ℓ ℓ' : (ι → ℝ) →L[ℝ] ℝ) (x : M) :
+    σ.poissonBracket (ℓ ∘ F) (ℓ' ∘ F) x = 0 := by
+  classical
+  -- Write each `ℓ ∘ F` as a dot product with the values of `ℓ` on the standard basis.
+  have hdot (ℓ : (ι → ℝ) →L[ℝ] ℝ) :
+      ℓ ∘ F = fun y ↦ (fun i ↦ ℓ fun j ↦ if i = j then 1 else 0) ⬝ᵥ F y := by
+    funext y
+    exact ((ℓ : (ι → ℝ) →ₗ[ℝ] ℝ).pi_apply_eq_sum_univ (F y)).trans (dotProduct_comm _ _)
+  rw [hdot ℓ, hdot ℓ']
+  exact poissonBracket_dotProduct_eq_zero
+    (mdifferentiableAt_pi_space.1 ((h.contMDiff x).mdifferentiableAt (by simp)))
+    (h.poissonBracket_eq_zero · · x) _ _
+
 variable (hσ : σ.IsNondegenerate)
 include hσ
 
@@ -218,7 +303,7 @@ theorem ker_mfderiv_le_ker_iff (hx : IsRegularPoint I 𝓘(ℝ, ι → ℝ) F x)
   rw [hσ.ker_mfderiv_eq_span_hamiltonianVectorField hx (h.poissonBracket_eq_zero · · x)
     h.two_mul_card_eq_finrank, Submodule.span_le, Set.range_subset_iff]
   simp only [SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
-    hσ.poissonBracket_eq_neg_mvfderiv, neg_eq_zero]
+    σ.poissonBracket_eq_neg_mvfderiv, neg_eq_zero]
 
 /-- A Hamiltonian `f` of which every integral `F_i` is a first integral has, at each regular
 point `x`, a differential vanishing on the kernel of `dF_x`. -/

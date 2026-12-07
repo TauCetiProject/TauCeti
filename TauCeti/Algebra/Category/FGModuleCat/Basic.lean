@@ -8,8 +8,12 @@ module
 public import Mathlib.Algebra.Category.FGModuleCat.Colimits
 public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.Algebra.Category.ModuleCat.Biproducts
+public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import Mathlib.RingTheory.Finiteness.Prod
-public import TauCeti.CategoryTheory.ObjectProperty
+public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
+
+import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
 # Finitely generated modules
@@ -24,6 +28,10 @@ feeds the Grothendieck-group computation for finite-dimensional vector spaces.
   analogue of Mathlib's `ModuleCat.hom_ofHom`.
 * `FGModuleCat.forget₂_obj`, `FGModuleCat.forget₂_map`: the forgetful functor to `ModuleCat R`
   takes underlying modules and morphisms.
+* `FGModuleCat.forget₂_additive`: the forgetful functor to `ModuleCat R` is additive, over any
+  ring.
+* `FGModuleCat.finite_comp_forget₂_obj`: the values of a functor to `FGModuleCat R`, composed
+  with the forgetful functor, are finitely generated modules.
 * `FGModuleCat.hom_hom_add`, `FGModuleCat.hom_hom_smul`: morphisms of finitely generated modules
   add and scale pointwise, the companions of Mathlib's `FGModuleCat.hom_hom_comp` and
   `FGModuleCat.hom_hom_id`.
@@ -37,6 +45,10 @@ feeds the Grothendieck-group computation for finite-dimensional vector spaces.
 * `FGModuleCat.finrank_biprod`: rank is additive on biproducts of finite free modules.
 * The finitely generated modules are closed under finite products and direct summands, and
   `FGModuleCat R` has finite biproducts.
+* `FGModuleCat.preservesMonomorphisms_ι`: a monomorphism of `FGModuleCat R` is injective.
+* `ModuleCat.isFG_isClosedUnderSubobjects`: over a left Noetherian ring, finitely generated modules
+  are closed under subobjects.
+* `ModuleCat.isFG_isClosedUnderQuotients`: finitely generated modules are closed under quotients.
 * `TauCeti.FGModuleCat.homLinearEquivOfIsScalarTower`: for an algebra `R` over a field `k`,
   morphisms into `FGModuleCat.of R M` are the `R`-linear maps into `M`, `k`-linearly for the
   original `k`-action on `M` rather than the category's restricted scalar action.
@@ -72,6 +84,23 @@ morphism of modules. -/
 theorem _root_.FGModuleCat.forget₂_map {R : Type u} [Ring R] {X Y : FGModuleCat.{v} R}
     (f : X ⟶ Y) : (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).map f = f.hom :=
   rfl
+
+/-- The inclusion of finitely generated modules into all modules is additive, over any ring.
+Mathlib provides this only over a commutative ring. -/
+instance _root_.FGModuleCat.forget₂_additive (R : Type u) [Ring R] :
+    (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).Additive :=
+  -- The full-subcategory `HasForget₂` instance defines `forget₂` as the inclusion `P.ι`, so the
+  -- instance of `(ModuleCat.isFG R).ι` transfers by `inferInstanceAs`.
+  inferInstanceAs ((ModuleCat.isFG.{v} R).ι.Additive)
+
+/-- The values of a functor to finitely generated modules, regarded as modules, are finitely
+generated. This lets results stated for functors `F : D ⥤ ModuleCat R` with finitely generated
+values, such as `CategoryTheory.Functor.reconstructionEquivalence`, apply to a functor
+`w : D ⥤ FGModuleCat R` through `w ⋙ forget₂ (FGModuleCat R) (ModuleCat R)`. -/
+instance _root_.FGModuleCat.finite_comp_forget₂_obj {R : Type u} [Ring R] {D : Type*}
+    [Category D] (F : D ⥤ FGModuleCat.{v} R) (X : D) :
+    Module.Finite R ((F ⋙ forget₂ (FGModuleCat R) (ModuleCat R)).obj X) :=
+  (F.obj X).property
 
 /-- The linear map underlying a sum of morphisms of finitely generated modules is the sum of the
 linear maps underlying them: addition of morphisms in a full subcategory of `ModuleCat R` is the
@@ -126,11 +155,8 @@ theorem _root_.FGModuleCat.biprodIsoProd_inv_comp_fst {R : Type u} [Ring R]
   have : PreservesBinaryBiproduct X Y (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)) :=
     preservesBinaryBiproduct_of_preservesBinaryCoproduct _
   apply (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).map_injective
-  have h : ((forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).mapBiprod X Y).inv ≫
-      (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).map biprod.fst = biprod.fst := by
-    rw [Iso.inv_comp_eq, Functor.mapBiprod_hom, biprod.lift_fst]
   rw [Functor.map_comp, FGModuleCat.biprodIsoProd, Functor.preimageIso_inv, Functor.map_preimage,
-    Iso.trans_inv, Category.assoc, h]
+    Iso.trans_inv, Category.assoc, Functor.mapBiprod_inv_map_fst]
   -- The forgetful functor sends `X` to `X.obj` and `FGModuleCat.ofHom f` to `ModuleCat.ofHom f`
   -- definitionally, so Mathlib's projection lemma closes the goal up to that unfolding.
   exact ModuleCat.biprodIsoProd_inv_comp_fst _ _
@@ -144,11 +170,8 @@ theorem _root_.FGModuleCat.biprodIsoProd_inv_comp_snd {R : Type u} [Ring R]
   have : PreservesBinaryBiproduct X Y (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)) :=
     preservesBinaryBiproduct_of_preservesBinaryCoproduct _
   apply (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).map_injective
-  have h : ((forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).mapBiprod X Y).inv ≫
-      (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).map biprod.snd = biprod.snd := by
-    rw [Iso.inv_comp_eq, Functor.mapBiprod_hom, biprod.lift_snd]
   rw [Functor.map_comp, FGModuleCat.biprodIsoProd, Functor.preimageIso_inv, Functor.map_preimage,
-    Iso.trans_inv, Category.assoc, h]
+    Iso.trans_inv, Category.assoc, Functor.mapBiprod_inv_map_snd]
   -- As for `biprodIsoProd_inv_comp_fst`.
   exact ModuleCat.biprodIsoProd_inv_comp_snd _ _
 
@@ -224,8 +247,63 @@ instance : (ModuleCat.isFG.{v} R).IsClosedUnderFiniteProducts :=
 instance : (ModuleCat.isFG.{v} R).IsStableUnderRetracts where
   of_retract {M N} h hN := by
     have : Module.Finite R N := (ModuleCat.isFG_iff N).mp hN
-    refine (ModuleCat.isFG_iff M).mpr (Module.Finite.of_surjective h.r.hom fun x ↦ ⟨h.i.hom x, ?_⟩)
-    simp [← ModuleCat.comp_apply]
+    exact (ModuleCat.isFG_iff M).mpr h.moduleFinite
+
+variable {R} in
+/-- **Testing on a cyclic submodule**: a morphism out of `X` composes to zero with the inclusion of
+the cyclic submodule `R ∙ x` exactly when it kills `x`. -/
+@[simp]
+theorem _root_.FGModuleCat.span_singleton_subtype_comp_eq_zero_iff (X : FGModuleCat.{v} R)
+    {Y : FGModuleCat.{v} R} (x : X.obj) (f : X ⟶ Y) :
+    (ObjectProperty.homMk (ModuleCat.ofHom (R ∙ x).subtype) : FGModuleCat.of R (R ∙ x) ⟶ X) ≫ f =
+      0 ↔ f.hom.hom x = 0 := by
+  -- The inclusion into `ModuleCat R` is faithful, which reduces this to linear maps.
+  rw [← Functor.map_injective_iff (ObjectProperty.ι _), Functor.map_comp, Functor.map_zero,
+    ModuleCat.hom_ext_iff]
+  simp only [ObjectProperty.ι_map, ObjectProperty.homMk_hom, ModuleCat.hom_comp,
+    ModuleCat.hom_ofHom, ModuleCat.hom_zero]
+  rw [← LinearMap.le_ker_iff_comp_subtype_eq_zero, Submodule.span_singleton_le_iff_mem,
+    LinearMap.mem_ker]
+
+variable {R} in
+/-- The inclusion of the cyclic submodule `R ∙ x` into `X` is zero exactly when `x` is. -/
+@[simp]
+theorem _root_.FGModuleCat.span_singleton_subtype_eq_zero_iff (X : FGModuleCat.{v} R)
+    (x : X.obj) :
+    (ObjectProperty.homMk (ModuleCat.ofHom (R ∙ x).subtype) : FGModuleCat.of R (R ∙ x) ⟶ X) =
+      0 ↔ x = 0 := by
+  simpa using X.span_singleton_subtype_comp_eq_zero_iff x (𝟙 X)
+
+variable {R} in
+/-- **A monomorphism of finitely generated modules is an injective linear map**: an element killed
+by the monomorphism generates a cyclic submodule whose inclusion it kills. -/
+theorem _root_.FGModuleCat.injective_of_mono {X Y : FGModuleCat.{v} R} (f : X ⟶ Y) [Mono f] :
+    Function.Injective f.hom.hom :=
+  (injective_iff_map_eq_zero _).2 fun x hx ↦ (X.span_singleton_subtype_eq_zero_iff x).1 <|
+    (cancel_mono f).1 (((X.span_singleton_subtype_comp_eq_zero_iff x f).2 hx).trans
+      zero_comp.symm)
+
+/-- **A monomorphism of finitely generated modules is injective**: the inclusion
+`FGModuleCat R ⥤ ModuleCat R` preserves monomorphisms, over any ring `R`. -/
+instance _root_.FGModuleCat.preservesMonomorphisms_ι :
+    (ModuleCat.isFG.{v} R).ι.PreservesMonomorphisms where
+  preserves f _ := (ModuleCat.mono_iff_injective _).2 (FGModuleCat.injective_of_mono f)
+
+/-- **Over a left Noetherian ring, finitely generated modules are closed under subobjects**: a
+submodule of a finitely generated module is finitely generated. -/
+instance _root_.ModuleCat.isFG_isClosedUnderSubobjects [IsNoetherianRing R] :
+    (ModuleCat.isFG.{v} R).IsClosedUnderSubobjects where
+  prop_of_mono f _ hY := by
+    rw [ModuleCat.isFG_iff] at hY ⊢
+    exact Module.Finite.of_injective f.hom ((ModuleCat.mono_iff_injective f).1 inferInstance)
+
+/-- **Finitely generated modules are closed under quotients**: a quotient of a finitely generated
+module is finitely generated. -/
+instance _root_.ModuleCat.isFG_isClosedUnderQuotients :
+    (ModuleCat.isFG.{v} R).IsClosedUnderQuotients where
+  prop_of_epi f _ hX := by
+    rw [ModuleCat.isFG_iff] at hX ⊢
+    exact Module.Finite.of_surjective f.hom ((ModuleCat.epi_iff_surjective f).1 inferInstance)
 
 instance : HasFiniteBiproducts (FGModuleCat.{v} R) :=
   .of_hasFiniteProducts

@@ -7,13 +7,15 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-public import TauCeti.Analysis.SpecialFunctions.Beta
+public import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 public import Mathlib.NumberTheory.Harmonic.Defs
-import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.Normed.Module.Ball
@@ -48,14 +50,19 @@ partial logarithmic series, and bounds its distance to the logarithm by a harmon
 
 ## Main declarations
 
-* `TauCeti.one_add_norm_sq_rpow_mul_norm_le`: one power of `‖x‖` costs one order of the
-  Japanese bracket, `⟨x⟩ ^ m ‖x‖ ≤ ⟨x⟩ ^ (m + 1)`.
-* `TauCeti.one_add_mul_norm_pow_le`: the linear weight `(1 + c ‖x‖) ^ i` is at most
-  `(1 + c) ^ i ⟨x⟩ ^ i` for `c ≥ 0`.
 * `TauCeti.integrable_rpow_neg_sq_add_norm_sq`: the rescaled bracket
   `x ↦ (c ^ 2 + ‖x‖ ^ 2) ^ (-r / 2)`, `c ≠ 0`, is integrable for every additive Haar measure.
+* `TauCeti.integrable_one_add_norm_sq_rpow_sub`: the weight `x ↦ (1 + ‖x‖ ^ 2) ^ ((m - N) / 2)`
+  is integrable when `m + d < N`, for every additive Haar measure.
+* `TauCeti.integrable_add_norm_rpow_neg`, `TauCeti.integral_add_norm_rpow_neg`: integrability
+  and rescaling of the shifted power `x ↦ (T + ‖x‖) ^ (-q)`, for every additive Haar measure.
+* `TauCeti.norm_integral_le_max_mul_rpow_sub_mul_integral`: on a space of dimension `d < q`, an
+  integral whose integrand is bounded by `T ^ (-q)` where `c ‖x‖ ≤ T` and by `‖x‖ ^ (-q)`
+  elsewhere is `O(T ^ (d - q))`.
 * `TauCeti.not_integrableOn_rpow_neg_one_add_norm_sq`: for `r ≤ d` the bracket
   `x ↦ (1 + ‖x‖ ^ 2) ^ (-r / 2)` is not integrable over any open cone containing a nonzero vector.
+* `TauCeti.integrable_rpow_neg_one_add_norm_sq_iff`: on a nontrivial space the bracket
+  `x ↦ (1 + ‖x‖ ^ 2) ^ (-r / 2)` is integrable exactly when `d < r`.
 * `TauCeti.memLp_two_one_add_norm_rpow_neg`: the power `x ↦ (1 + ‖x‖) ^ (-r)` is square
   integrable for `d < 2 r`, for every additive Haar measure.
 * `TauCeti.integrable_one_add_norm_sq_rpow_neg_succ_div_two`: on `ℝⁿ` the weight
@@ -67,8 +74,12 @@ partial logarithmic series, and bounds its distance to the logarithm by a harmon
 * `TauCeti.integrable_norm_rpow_mul_rpow_neg_one_add_norm_sq`,
   `TauCeti.integral_norm_rpow_mul_rpow_neg_one_add_norm_sq`: integrability and value of the
   radial moments of the Japanese bracket, for every additive Haar measure.
-* `TauCeti.sub_two_mul_integral_radial`: an identity between two radial moments of the rescaled
-  bracket.
+* `TauCeti.integrableOn_pow_mul_div_sq_add_sq_pow`,
+  `TauCeti.integrableOn_pow_mul_div_one_add_sq_pow`: integrability on `(0, ∞)` of the radial
+  moments of the rescaled bracket.
+* `TauCeti.sub_two_mul_integral_radial`,
+  `TauCeti.sub_two_mul_integral_pow_mul_div_sq_add_sq_pow`: an identity between two radial
+  moments of the rescaled bracket.
 * `TauCeti.integral_pow_mul_div_add_sq_pow`: the radial integral of the truncated logarithmic
   moments.
 * `TauCeti.setIntegral_ball_norm_sub_rpow_mul_div_add_norm_sub_sq_pow`,
@@ -84,28 +95,6 @@ public section
 namespace TauCeti
 
 open Filter MeasureTheory Metric Module ProbabilityTheory Real Set Topology
-
-/-- One power of `‖x‖` costs one order of the Japanese bracket `⟨x⟩ = (1 + ‖x‖ ^ 2) ^ (1 / 2)`:
-`⟨x⟩ ^ m ‖x‖ ≤ ⟨x⟩ ^ (m + 1)` for every real `m`. -/
-theorem one_add_norm_sq_rpow_mul_norm_le {E : Type*} [NormedAddCommGroup E] (x : E) (m : ℝ) :
-    (1 + ‖x‖ ^ 2) ^ (m / 2) * ‖x‖ ≤ (1 + ‖x‖ ^ 2) ^ ((m + 1) / 2) := by
-  rw [add_div, Real.rpow_add (by positivity), ← Real.sqrt_eq_rpow]
-  gcongr
-  exact Real.le_sqrt_of_sq_le (by linarith)
-
-/-- A linear weight is dominated by the Japanese bracket `⟨x⟩ = (1 + ‖x‖ ^ 2) ^ (1 / 2)`:
-`(1 + c ‖x‖) ^ i ≤ (1 + c) ^ i ⟨x⟩ ^ i` for `c ≥ 0`. -/
-theorem one_add_mul_norm_pow_le {E : Type*} [NormedAddCommGroup E] {c : ℝ} (hc : 0 ≤ c) (x : E)
-    (i : ℕ) : (1 + c * ‖x‖) ^ i ≤ (1 + c) ^ i * (1 + ‖x‖ ^ 2) ^ ((i : ℝ) / 2) := by
-  have hle : 1 + c * ‖x‖ ≤ (1 + c) * √(1 + ‖x‖ ^ 2) := by
-    have h1 : 1 ≤ √(1 + ‖x‖ ^ 2) := Real.one_le_sqrt.2 (by nlinarith [sq_nonneg ‖x‖])
-    have h2 : ‖x‖ ≤ √(1 + ‖x‖ ^ 2) := Real.le_sqrt_of_sq_le (by linarith)
-    nlinarith
-  have hsqrt : (1 + ‖x‖ ^ 2) ^ ((i : ℝ) / 2) = √(1 + ‖x‖ ^ 2) ^ i := by
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast (by positivity)]
-    ring_nf
-  rw [hsqrt, ← mul_pow]
-  exact pow_le_pow_left₀ (by positivity) hle i
 
 variable {V : Type*} [NormedAddCommGroup V] [MeasurableSpace V] [BorelSpace V]
 
@@ -125,6 +114,85 @@ theorem integrable_rpow_neg_sq_add_norm_sq (μ : Measure V) [μ.IsAddHaarMeasure
   beta_reduce
   rw [← Real.mul_rpow (by positivity) (by positivity), norm_smul, mul_pow, norm_inv,
     Real.norm_eq_abs, inv_pow, sq_abs, mul_add, mul_one, mul_inv_cancel_left₀ hc2]
+
+/-- The weight `x ↦ (1 + ‖x‖ ^ 2) ^ ((m - N) / 2)` is integrable on a finite-dimensional real
+normed space of dimension `d` when `m + d < N`, for every additive Haar measure. This is Mathlib's
+`integrable_rpow_neg_one_add_norm_sq` with the exponent `r = N - m`. -/
+theorem integrable_one_add_norm_sq_rpow_sub (μ : Measure V) [μ.IsAddHaarMeasure] (m N : ℝ)
+    (hNm : m + finrank ℝ V < N) :
+    Integrable (fun x : V ↦ (1 + ‖x‖ ^ 2) ^ ((m - N) / 2)) μ := by
+  have hr : (finrank ℝ V : ℝ) < N - m := by linarith
+  simpa only [show -(N - m) / 2 = (m - N) / 2 by ring] using
+    integrable_rpow_neg_one_add_norm_sq (μ := μ) hr
+
+/-- The shifted power `x ↦ (T + ‖x‖) ^ (-q)` with `T > 0` is integrable on a finite-dimensional
+real normed space of dimension `d < q`, for every additive Haar measure. For `T = 1` this is
+Mathlib's `integrable_one_add_norm`. -/
+theorem integrable_add_norm_rpow_neg (μ : Measure V) [μ.IsAddHaarMeasure] {q T : ℝ}
+    (hq : (finrank ℝ V : ℝ) < q) (hT : 0 < T) :
+    Integrable (fun x : V ↦ (T + ‖x‖) ^ (-q)) μ := by
+  refine (((integrable_one_add_norm (μ := μ) hq).comp_smul (inv_ne_zero hT.ne')).const_mul
+    (T ^ (-q))).congr (.of_forall fun x ↦ ?_)
+  beta_reduce
+  rw [← Real.mul_rpow hT.le (by positivity), norm_smul, norm_inv, Real.norm_of_nonneg hT.le,
+    mul_add, mul_one, mul_inv_cancel_left₀ hT.ne']
+
+/-- Rescaling the shifted power: on a space of dimension `d`, for every additive Haar measure and
+`T > 0`, `∫ (T + ‖x‖) ^ (-q) dx = T ^ (d - q) ∫ (1 + ‖x‖) ^ (-q) dx`. -/
+theorem integral_add_norm_rpow_neg (μ : Measure V) [μ.IsAddHaarMeasure] (q : ℝ) {T : ℝ}
+    (hT : 0 < T) :
+    ∫ x : V, (T + ‖x‖) ^ (-q) ∂μ =
+      T ^ ((finrank ℝ V : ℝ) - q) * ∫ x : V, (1 + ‖x‖) ^ (-q) ∂μ := by
+  have h : ∀ x : V, (T + ‖x‖) ^ (-q) = T ^ (-q) * (1 + ‖T⁻¹ • x‖) ^ (-q) := fun x ↦ by
+    rw [← Real.mul_rpow hT.le (by positivity), norm_smul, norm_inv, Real.norm_of_nonneg hT.le,
+      mul_add, mul_one, mul_inv_cancel_left₀ hT.ne']
+  simp_rw [h]
+  rw [integral_const_mul,
+    Measure.integral_comp_inv_smul_of_nonneg μ (fun x ↦ (1 + ‖x‖) ^ (-q)) hT.le, smul_eq_mul,
+    ← mul_assoc, ← Real.rpow_natCast, ← Real.rpow_add hT, neg_add_eq_sub]
+
+/-- **Splitting an integral at `c ‖x‖ = T`.** Let `V` have dimension `d < q`, and let `T > 0`
+and `c > 0`. If `‖f x‖ ≤ C T ^ (-q)` where `c ‖x‖ ≤ T` and `‖f x‖ ≤ D ‖x‖ ^ (-q)` where
+`T ≤ c ‖x‖`, then `‖∫ f dμ‖ ≤ K T ^ (d - q) ∫ (1 + ‖x‖) ^ (-q) dμ`, with `K` depending only on
+`c`, `q`, `C` and `D`: both bounds are dominated by a multiple of `(T + ‖x‖) ^ (-q)`, whose
+integral is `T ^ (d - q) ∫ (1 + ‖x‖) ^ (-q) dμ`. -/
+theorem norm_integral_le_max_mul_rpow_sub_mul_integral (μ : Measure V) [μ.IsAddHaarMeasure]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : V → F} {T c q C D : ℝ}
+    (hT : 0 < T) (hc : 0 < c) (hq : (finrank ℝ V : ℝ) < q)
+    (hnear : ∀ x, c * ‖x‖ ≤ T → ‖f x‖ ≤ C * T ^ (-q))
+    (hfar : ∀ x, T ≤ c * ‖x‖ → ‖f x‖ ≤ D * ‖x‖ ^ (-q)) :
+    ‖∫ x, f x ∂μ‖ ≤ max (C * (1 + 1 / c) ^ q) (D * (c + 1) ^ q) *
+      (T ^ ((finrank ℝ V : ℝ) - q) * ∫ x : V, (1 + ‖x‖) ^ (-q) ∂μ) := by
+  have hq0 : 0 ≤ q := (Nat.cast_nonneg _).trans hq.le
+  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left
+    ((norm_nonneg _).trans (hnear 0 (by simpa using hT.le))) (rpow_pos_of_pos hT _)
+  set K := max (C * (1 + 1 / c) ^ q) (D * (c + 1) ^ q)
+  rw [← integral_add_norm_rpow_neg μ q hT, ← integral_const_mul]
+  refine norm_integral_le_of_norm_le ((integrable_add_norm_rpow_neg μ hq hT).const_mul K)
+    (Eventually.of_forall fun x ↦ ?_)
+  have hTx : 0 < T + ‖x‖ := by positivity
+  rcases le_total (c * ‖x‖) T with hx | hx
+  · have hcmp : T ^ (-q) ≤ (1 + 1 / c) ^ q * (T + ‖x‖) ^ (-q) := by
+      refine rpow_neg_le_mul_rpow_neg hTx (by positivity) hq0 ?_
+      have : ‖x‖ ≤ T / c := by rw [le_div_iff₀ hc]; linarith
+      calc T + ‖x‖ ≤ T + T / c := by linarith
+        _ = (1 + 1 / c) * T := by ring
+    calc ‖f x‖ ≤ C * T ^ (-q) := hnear x hx
+      _ ≤ C * ((1 + 1 / c) ^ q * (T + ‖x‖) ^ (-q)) := by gcongr
+      _ = C * (1 + 1 / c) ^ q * (T + ‖x‖) ^ (-q) := by ring
+      _ ≤ K * (T + ‖x‖) ^ (-q) := by gcongr; exact le_max_left _ _
+  · have hx0 : 0 < ‖x‖ := by
+      refine (norm_nonneg x).lt_of_ne fun h0 ↦ ?_
+      rw [← h0, mul_zero] at hx
+      linarith
+    have hcmp : ‖x‖ ^ (-q) ≤ (c + 1) ^ q * (T + ‖x‖) ^ (-q) :=
+      rpow_neg_le_mul_rpow_neg hTx (by positivity) hq0 (by linarith)
+    have hD : 0 ≤ D := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hfar x hx))
+      (rpow_pos_of_pos hx0 _)
+    calc ‖f x‖ ≤ D * ‖x‖ ^ (-q) := hfar x hx
+      _ ≤ D * ((c + 1) ^ q * (T + ‖x‖) ^ (-q)) := by gcongr
+      _ = D * (c + 1) ^ q * (T + ‖x‖) ^ (-q) := by ring
+      _ ≤ K * (T + ‖x‖) ^ (-q) := by gcongr; exact le_max_right _ _
 
 section Cone
 
@@ -208,6 +276,18 @@ theorem not_integrableOn_rpow_neg_one_add_norm_sq (μ : Measure V) [μ.IsAddHaar
       _ ≤ ∫⁻ x in Γ, ‖(1 + ‖x‖ ^ 2) ^ (-r / 2)‖ₑ ∂μ := lintegral_mono_set (iUnion_subset hS)
   exact lt_irrefl _ (hint.hasFiniteIntegral.trans_le htop)
 
+/-- **Exact integrability of the Japanese bracket.** On a nontrivial finite-dimensional real
+normed space of dimension `d`, `x ↦ (1 + ‖x‖ ^ 2) ^ (-r / 2)` is integrable for an additive Haar
+measure exactly when `d < r`. -/
+theorem integrable_rpow_neg_one_add_norm_sq_iff (μ : Measure V) [μ.IsAddHaarMeasure]
+    [Nontrivial V] {r : ℝ} :
+    Integrable (fun x : V ↦ (1 + ‖x‖ ^ 2) ^ (-r / 2)) μ ↔ (finrank ℝ V : ℝ) < r := by
+  refine ⟨fun hint ↦ ?_, integrable_rpow_neg_one_add_norm_sq⟩
+  by_contra! hr
+  obtain ⟨ξ, hξ⟩ := exists_ne (0 : V)
+  exact not_integrableOn_rpow_neg_one_add_norm_sq μ hr isOpen_univ (fun _ _ _ _ ↦ mem_univ _)
+    (mem_univ ξ) hξ hint.integrableOn
+
 end Cone
 
 /-- The power `x ↦ (1 + ‖x‖) ^ (-r)` is square integrable for every additive Haar measure on a
@@ -235,13 +315,8 @@ theorem integrable_norm_rpow_mul_rpow_neg_one_add_norm_sq (μ : Measure V) [μ.I
     (show (finrank ℝ V : ℝ) < r - p by linarith)
   refine hmajorant.mono' (by fun_prop) (.of_forall fun x ↦ ?_)
   have hA : 0 < 1 + ‖x‖ ^ 2 := by positivity
-  -- Bound `‖x‖ ^ p = (‖x‖ ^ 2) ^ (p / 2)` by `(1 + ‖x‖ ^ 2) ^ (p / 2)`.
   have hpow : ‖x‖ ^ p ≤ (1 + ‖x‖ ^ 2) ^ (p / 2) := by
-    have hsq : ‖x‖ ^ p = (‖x‖ ^ 2) ^ (p / 2) := by
-      rw [← Real.rpow_two, ← Real.rpow_mul (norm_nonneg x), mul_div_cancel₀ p two_ne_zero]
-    rw [hsq]
-    gcongr
-    linarith
+    simpa only [abs_norm] using Real.abs_rpow_le_one_add_sq_rpow ‖x‖ hp
   have hexp : p / 2 + -r / 2 = -(r - p) / 2 := by ring
   rw [Real.norm_of_nonneg (by positivity)]
   calc
@@ -272,7 +347,8 @@ theorem integrable_one_add_mul_norm_pow_mul_rpow_neg_one_add_norm_sq (μ : Measu
     (1 + c * ‖x‖) ^ i * (1 + ‖x‖ ^ 2) ^ (-r / 2)
         ≤ (1 + c) ^ i * (1 + ‖x‖ ^ 2) ^ ((i : ℝ) / 2) * (1 + ‖x‖ ^ 2) ^ (-r / 2) := by
           gcongr
-          exact one_add_mul_norm_pow_le hc x i
+          simpa only [abs_norm, Real.rpow_natCast] using
+            Real.one_add_mul_abs_rpow_le ‖x‖ hc i.cast_nonneg
     _ = (1 + c) ^ i * (1 + ‖x‖ ^ 2) ^ (-(r - i) / 2) := by
           rw [mul_assoc, ← Real.rpow_add hA]
           ring_nf
@@ -282,6 +358,43 @@ theorem integrable_one_add_mul_norm_pow_mul_rpow_neg_one_add_norm_sq (μ : Measu
 theorem integrable_one_add_norm_rpow_neg_add_one {n : ℕ} :
     Integrable fun x : EuclideanSpace ℝ (Fin n) ↦ (1 + ‖x‖) ^ (-((n : ℝ) + 1)) :=
   integrable_one_add_norm (by rw [finrank_euclideanSpace_fin]; linarith)
+
+/-- On `(0, ∞)`, the radial weight `r ^ k * (2 * t / (t² + r²)) ^ n` is integrable whenever
+`k + 1 < 2 * n`. -/
+theorem integrableOn_pow_mul_div_sq_add_sq_pow {n k : ℕ} (hk : k + 1 < 2 * n) (t : ℝ) :
+    IntegrableOn (fun r : ℝ ↦ r ^ k * (2 * t / (t ^ 2 + r ^ 2)) ^ n) (Ioi 0) := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · have hn : n ≠ 0 := by omega
+    simp [hn]
+  have h1 := ((integrable_norm_rpow_mul_rpow_neg_one_add_norm_sq (volume : Measure ℝ)
+    (p := (k : ℝ)) (r := 2 * (n : ℝ)) (Nat.cast_nonneg k)
+    (by rw [finrank_self]; exact_mod_cast (by omega : 1 + k < 2 * n))).comp_smul
+    (inv_ne_zero ht)).const_mul (|t| ^ k * (2 * t / t ^ 2) ^ n)
+  refine h1.integrableOn.congr_fun (fun r (hr : 0 < r) ↦ ?_) measurableSet_Ioi
+  have hpos : 0 < 1 + (|t|⁻¹ * r) ^ 2 := by positivity
+  have hnorm : ‖t⁻¹ • r‖ = |t|⁻¹ * r := by
+    rw [smul_eq_mul, Real.norm_eq_abs, abs_mul, abs_inv, abs_of_pos hr]
+  have hrk : |t| ^ k * ‖t⁻¹ • r‖ ^ (k : ℝ) = r ^ k := by
+    rw [hnorm, Real.rpow_natCast, mul_pow, ← mul_assoc, ← mul_pow,
+      mul_inv_cancel₀ (abs_ne_zero.2 ht), one_pow, one_mul]
+  have hbr : (2 * t / t ^ 2) ^ n * (1 + ‖t⁻¹ • r‖ ^ 2) ^ (-(2 * (n : ℝ)) / 2) =
+      (2 * t / (t ^ 2 + r ^ 2)) ^ n := by
+    have hexp : -(2 * (n : ℝ)) / 2 = -(n : ℝ) := by ring
+    rw [hnorm, hexp, Real.rpow_neg hpos.le, Real.rpow_natCast, ← inv_pow, ← mul_pow]
+    congr 1
+    rw [mul_pow, inv_pow, sq_abs]
+    field_simp
+  calc |t| ^ k * (2 * t / t ^ 2) ^ n *
+        (‖t⁻¹ • r‖ ^ (k : ℝ) * (1 + ‖t⁻¹ • r‖ ^ 2) ^ (-(2 * (n : ℝ)) / 2))
+      = (|t| ^ k * ‖t⁻¹ • r‖ ^ (k : ℝ)) *
+          ((2 * t / t ^ 2) ^ n * (1 + ‖t⁻¹ • r‖ ^ 2) ^ (-(2 * (n : ℝ)) / 2)) := by ring
+    _ = r ^ k * (2 * t / (t ^ 2 + r ^ 2)) ^ n := by rw [hrk, hbr]
+
+/-- On `(0, ∞)`, the unit-scale radial weight `r ^ k * (2 / (1 + r²)) ^ n` is integrable whenever
+`k + 1 < 2 * n`. -/
+theorem integrableOn_pow_mul_div_one_add_sq_pow {n k : ℕ} (hk : k + 1 < 2 * n) :
+    IntegrableOn (fun s : ℝ ↦ s ^ k * (2 / (1 + s ^ 2)) ^ n) (Ioi 0) := by
+  simpa using integrableOn_pow_mul_div_sq_add_sq_pow hk 1
 
 end Integrability
 
@@ -419,6 +532,19 @@ theorem sub_two_mul_integral_radial {n : ℕ} (hn : 2 < n) {t : ℝ}
   push_cast at h ⊢
   linarith
 
+/-- For `n > 2` and any `t : ℝ`, the two radial moments of `ψ(r) = (2 t / (t² + r²)) ^ n`
+satisfy `(n - 2) ∫₀^∞ r ^ (n - 1) r² ψ(r) = n t² ∫₀^∞ r ^ (n - 1) ψ(r)`. -/
+theorem sub_two_mul_integral_pow_mul_div_sq_add_sq_pow {n : ℕ} (hn : 2 < n) (t : ℝ) :
+    ((n : ℝ) - 2) * ∫ r in Ioi (0 : ℝ), r ^ (n - 1) * (r ^ 2 * (2 * t / (t ^ 2 + r ^ 2)) ^ n) =
+      n * t ^ 2 * ∫ r in Ioi (0 : ℝ), r ^ (n - 1) * (2 * t / (t ^ 2 + r ^ 2)) ^ n := by
+  have h₁ : IntegrableOn (fun r : ℝ ↦ r ^ (n - 1) * (2 * t / (t ^ 2 + r ^ 2)) ^ n) (Ioi 0) :=
+    integrableOn_pow_mul_div_sq_add_sq_pow (by omega) t
+  have h₂ : IntegrableOn (fun r : ℝ ↦ r ^ (n - 1) * (r ^ 2 * (2 * t / (t ^ 2 + r ^ 2)) ^ n))
+      (Ioi 0) :=
+    (integrableOn_pow_mul_div_sq_add_sq_pow (n := n) (k := (n - 1) + 2) (by omega) t).congr_fun
+      (fun r _ ↦ by dsimp only; rw [pow_add]; ring) measurableSet_Ioi
+  exact sub_two_mul_integral_radial hn h₁ h₂
+
 section TruncatedMoment
 
 variable [NormedSpace ℝ V] [FiniteDimensional ℝ V]
@@ -507,44 +633,28 @@ theorem setIntegral_ball_norm_sub_rpow_mul_div_add_norm_sub_sq_pow
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm
   simp only [Nat.add_sub_cancel]
   set F : ℝ → ℝ := fun r ↦ r ^ p * (2 * t / (t ^ 2 + r ^ 2)) ^ (m + 1) with hF
-  -- Translate the centre to the origin and pass to polar coordinates.
-  have hind : (ball (0 : V) R).indicator (fun y ↦ F ‖y‖) = fun y ↦ (Iio R).indicator F ‖y‖ := by
-    ext y
-    by_cases hy : ‖y‖ < R
-    · rw [indicator_of_mem (mem_ball_zero_iff.2 hy), indicator_of_mem (mem_Iio.2 hy)]
-    · rw [indicator_of_notMem (mt mem_ball_zero_iff.1 hy), indicator_of_notMem (mt mem_Iio.1 hy)]
   rcases Nat.eq_zero_or_pos (finrank ℝ V) with hn | hn
   · -- On the zero space the weight `‖x - b‖ ^ p` vanishes identically.
     have : Subsingleton V := finrank_zero_iff.1 hn
     have hp0 : p ≠ 0 := by rw [hn] at hp; push_cast at hp; linarith
     simp [Subsingleton.elim _ (0 : V), Real.zero_rpow hp0, hn]
   have : Nontrivial V := Module.nontrivial_of_finrank_pos (R := ℝ) hn
+  -- Translate the centre to the origin and pass to polar coordinates.
   rw [setIntegral_ball_eq_setIntegral_ball_zero_add]
   simp only [add_sub_cancel_right]
-  rw [← integral_indicator measurableSet_ball, hind,
-    integral_fun_norm_addHaar μ ((Iio R).indicator F)]
+  refine (setIntegral_ball_fun_norm_addHaar (μ := μ) F R).trans ?_
   -- The radial integral is an integral over `(0, R)` of an explicit rational function.
   set G : ℝ → ℝ := fun r ↦ r ^ (2 * m + 1) * (2 * t / (t ^ 2 + r ^ 2)) ^ (m + 1) with hG
-  have hrad : ∫ r in Ioi (0 : ℝ), r ^ (finrank ℝ V - 1) • (Iio R).indicator F r =
-      ∫ r in (0)..R, G r := by
-    have heq : EqOn (fun r ↦ r ^ (finrank ℝ V - 1) • (Iio R).indicator F r)
-        ((Ioo 0 R).indicator G) (Ioi 0) := by
-      intro r (hr : 0 < r)
-      dsimp only
-      by_cases hrR : r < R
-      · rw [indicator_of_mem (mem_Iio.2 hrR),
-          indicator_of_mem (show r ∈ Ioo 0 R from ⟨hr, hrR⟩), smul_eq_mul, hF, hG]
-        simp only
-        rw [← mul_assoc, ← Real.rpow_natCast r (finrank ℝ V - 1), ← Real.rpow_add hr,
-          ← Real.rpow_natCast r (2 * m + 1)]
-        congr 3
-        push_cast [Nat.cast_sub hn] at hp ⊢
-        linarith
-      · rw [indicator_of_notMem (mt mem_Iio.1 hrR),
-          indicator_of_notMem (show r ∉ Ioo 0 R from fun h ↦ hrR h.2), smul_zero]
-    rw [setIntegral_congr_fun measurableSet_Ioi heq, setIntegral_indicator measurableSet_Ioo,
-      inter_eq_right.mpr Ioo_subset_Ioi_self, intervalIntegral.integral_of_le hR,
-      integral_Ioc_eq_integral_Ioo]
+  have hrad : ∫ r in Ioo 0 R, r ^ (finrank ℝ V - 1) • F r = ∫ r in (0)..R, G r := by
+    rw [intervalIntegral.integral_of_le hR, integral_Ioc_eq_integral_Ioo]
+    refine setIntegral_congr_fun measurableSet_Ioo fun r hr ↦ ?_
+    rw [smul_eq_mul, hF, hG]
+    simp only
+    rw [← mul_assoc, ← Real.rpow_natCast r (finrank ℝ V - 1), ← Real.rpow_add hr.1,
+      ← Real.rpow_natCast r (2 * m + 1)]
+    congr 3
+    push_cast [Nat.cast_sub hn] at hp ⊢
+    linarith
   rw [hrad, hG, integral_pow_mul_div_add_sq_pow]
   simp only [nsmul_eq_mul, smul_eq_mul]
   ring

@@ -199,7 +199,7 @@ noncomputable def trivialFpQuotientToInvariantsContinuousLinearEquiv :
       ((trivialFp p G).ρ.restrict N.subtype).invariants where
   toFun x := ⟨(trivialFpEquiv p G).symm (trivialFpEquiv p (G ⧸ N) x),
     fun n ↦ trivialFp_ρ_apply_apply p G n _⟩
-  invFun x := (trivialFpEquiv p (G ⧸ N)).symm (trivialFpEquiv p G x.1)
+  invFun x := (trivialFpEquiv p (G ⧸ N)).symm (trivialFpEquiv p G x.val)
   left_inv x := (trivialFpEquiv p (G ⧸ N)).injective <| by simp
   right_inv x := Subtype.ext <| (trivialFpEquiv p G).injective <| by simp
   map_add' x y := Subtype.ext <| (trivialFpEquiv p G).injective <| by simp
@@ -233,7 +233,7 @@ noncomputable def trivialFpQuotientToInvariantsIso :
       inv_hom_id := by
         ext x
         -- The target is a subtype, and `TopRep.ext` has exposed its underlying value.
-        change (ρe (ρe.symm x)).1 = x.1
+        change (ρe (ρe.symm x)).val = x.val
         exact congrArg Subtype.val (ρe.apply_symm_apply x) }
 
 omit [TopologicalSpace G] [IsTopologicalGroup G] in
@@ -241,11 +241,11 @@ omit [TopologicalSpace G] [IsTopologicalGroup G] in
 @[simp]
 theorem trivialFpEquiv_trivialFpQuotientToInvariantsIso_hom_apply
     (x : (trivialFp p (G ⧸ N)).V) :
-    trivialFpEquiv p G ((trivialFpQuotientToInvariantsIso p G N).hom x).1 =
+    trivialFpEquiv p G ((trivialFpQuotientToInvariantsIso p G N).hom x).val =
       trivialFpEquiv p (G ⧸ N) x := by
   -- Expose the bundled representation isomorphism to read its underlying coefficient map.
   change trivialFpEquiv p G
-    ((trivialFpQuotientToInvariantsContinuousLinearEquiv p G N x).1) = _
+    ((trivialFpQuotientToInvariantsContinuousLinearEquiv p G N x).val) = _
   simp [trivialFpQuotientToInvariantsContinuousLinearEquiv]
 
 /-- Continuous cohomology with trivial `ZMod p` coefficients. -/
@@ -406,8 +406,8 @@ theorem cohomFpMap_comp (φ : H →ₜ* G) (ψ : K →ₜ* H) (n : ℕ) :
 with the inverse induced by the inverse group isomorphism. -/
 noncomputable def cohomFpLinearEquiv (e : G ≃ₜ* H) (n : ℕ) :
     cohomFp p G n ≃ₗ[ZMod p] cohomFp p H n := by
-  let f : H →ₜ* G := ContinuousMonoidHom.toContinuousMonoidHom e.symm
-  let g : G →ₜ* H := ContinuousMonoidHom.toContinuousMonoidHom e
+  let f : H →ₜ* G := ContinuousMonoidHom.ofClass e.symm
+  let g : G →ₜ* H := ContinuousMonoidHom.ofClass e
   have hfg : f.comp g = ContinuousMonoidHom.id G := by
     ext x
     exact e.symm_apply_apply x
@@ -425,7 +425,7 @@ noncomputable def cohomFpLinearEquiv (e : G ≃ₜ* H) (n : ℕ) :
 @[simp]
 theorem cohomFpLinearEquiv_apply (e : G ≃ₜ* H) (n : ℕ) (x : cohomFp p G n) :
     cohomFpLinearEquiv p e n x =
-      cohomFpMap p (ContinuousMonoidHom.toContinuousMonoidHom e.symm) n x :=
+      cohomFpMap p (ContinuousMonoidHom.ofClass e.symm) n x :=
   (rfl)
 
 /-- The inverse cohomology equivalence acts by the map induced by the forward group
@@ -433,7 +433,7 @@ isomorphism. -/
 @[simp]
 theorem cohomFpLinearEquiv_symm_apply (e : G ≃ₜ* H) (n : ℕ) (x : cohomFp p H n) :
     (cohomFpLinearEquiv p e n).symm x =
-      cohomFpMap p (ContinuousMonoidHom.toContinuousMonoidHom e) n x :=
+      cohomFpMap p (ContinuousMonoidHom.ofClass e) n x :=
   (rfl)
 
 end Hom

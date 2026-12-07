@@ -12,8 +12,11 @@ public import Mathlib.RingTheory.Flat.Localization
 public import TauCeti.LinearAlgebra.FreeModule.Filtration
 
 import Mathlib.RingTheory.Flat.Rank
+import Mathlib.RingTheory.Flat.TorsionFree
+import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import TauCeti.RingTheory.Flat.Pi
 import TauCeti.RingTheory.Ideal.Pure
+import TauCeti.RingTheory.Localization.Module
 
 /-!
 # The free locus over a reduced ring, and of a filtered module
@@ -26,6 +29,8 @@ A module with an exhaustive increasing filtration is free at every prime where a
 subquotients of the filtration are free. No finiteness is assumed, so this applies to modules
 that are not finitely generated over the base, as in the proof of generic freeness in
 `TauCeti.RingTheory.Spectrum.Prime.GenericFreeness`.
+If a surjection has torsion kernel, then its target is free at every prime where its source is
+free.
 
 The rank of `R^k` at every prime is `k`, with no nontriviality hypothesis on `R`: a ring with a
 prime ideal is nontrivial.
@@ -45,7 +50,11 @@ At a maximal ideal `P`, the rank of a finite flat module is the dimension of its
   minimal primes.
 * `Module.iInter_freeLocus_subquotient_subset_freeLocus`: a filtered module is free wherever all
   subquotients of the filtration are.
+* `Module.mem_freeLocus_of_surjective_of_ker_le_torsion`: if a surjection has torsion kernel, the
+  free locus of its source is contained in the free locus of its target.
 * `Module.rankAtStalk_fin_fun`: the free module `R^k` has rank `k` at every prime.
+* `Module.rankAtStalk_prod_of_subsingleton`: adding a module that vanishes at `p` does not change
+  the rank at `p`.
 * `Module.exists_isIdempotentElem_basicOpen_eq_rankAtStalk_preimage`: the locus where the rank of
   a finitely presented flat module lies in a given set is the basic open set of an idempotent.
 * `Module.exists_isIdempotentElem_basicOpen_eq_support`: the support of a finitely presented flat
@@ -58,6 +67,10 @@ At a maximal ideal `P`, the rank of a finite flat module is the dimension of its
   most `n` is a direct factor of a module of constant rank `n`.
 * `Module.finrank_quotient_tensorProduct_eq_rankAtStalk`: the rank of a finite flat module at a
   maximal ideal `P` is the dimension of its reduction modulo `P`.
+* `TauCeti.Module.finrank_eq_of_rankAtStalk_eq`: a free module of constant rank `n` over a
+  nontrivial ring has `Module.finrank` equal to `n`.
+* `TauCeti.Module.finrank_tensorProduct_eq_of_rankAtStalk_eq`: a finite flat module of constant rank
+  `n` whose base change to a nontrivial ring is free has a base change of `Module.finrank` `n`.
 * `TauCeti.Module.exists_rankAtStalk_tensorProduct_eq`: a finite flat module whose rank is
   constant on the primes under a base change acquires constant rank after that base change.
 
@@ -137,11 +150,35 @@ theorem iInter_freeLocus_subquotient_subset_freeLocus (N : ℕ → Submodule R M
 
 end Filtration
 
+/-- If `q : M →ₗ[R] N` is surjective with torsion kernel and `M` is free at `p`, then `N` is free
+at `p`. -/
+theorem mem_freeLocus_of_surjective_of_ker_le_torsion {R M N : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] (q : M →ₗ[R] N)
+    (hq : Function.Surjective q) (htors : LinearMap.ker q ≤ Submodule.torsion R M)
+    {p : PrimeSpectrum R} (hp : p ∈ freeLocus R M) : p ∈ freeLocus R N := by
+  rw [mem_freeLocus] at hp ⊢
+  exact Module.Free.of_equiv (LinearEquiv.ofBijective _
+    ⟨LocalizedModule.map_injective_of_ker_le_torsion p.asIdeal.primeCompl q htors,
+      LocalizedModule.map_surjective p.asIdeal.primeCompl q hq⟩)
+
 /-- The free module `R^k` has rank `k` at every prime of `R`. -/
 theorem rankAtStalk_fin_fun {R : Type*} [CommRing R] (k : ℕ) (p : PrimeSpectrum R) :
     rankAtStalk (R := R) (Fin k → R) p = k := by
   have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp ⟨p⟩
   simp
+
+/-- Adding a module whose localization at `p` vanishes does not change the rank at `p`. -/
+theorem rankAtStalk_prod_of_subsingleton {R M N : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module R N] {p : PrimeSpectrum R}
+    [Subsingleton (LocalizedModule p.asIdeal.primeCompl N)] :
+    rankAtStalk (R := R) (M × N) p = rankAtStalk M p := by
+  have : Unique (LocalizedModule p.asIdeal.primeCompl N) := uniqueOfSubsingleton 0
+  let e : LocalizedModule p.asIdeal.primeCompl (M × N) ≃ₗ[Localization.AtPrime p.asIdeal]
+      LocalizedModule p.asIdeal.primeCompl M × LocalizedModule p.asIdeal.primeCompl N :=
+    IsLocalizedModule.linearEquiv p.asIdeal.primeCompl (LocalizedModule.mkLinearMap _ _)
+      (.prodMap (LocalizedModule.mkLinearMap _ M) (LocalizedModule.mkLinearMap _ N))
+      |>.extendScalarsOfIsLocalization p.asIdeal.primeCompl _
+  exact (e ≪≫ₗ LinearEquiv.prodUnique).finrank_eq
 
 /-- The locus where the rank of a finitely presented flat module lies in a given set of ranks is
 cut out by an idempotent: it is a preimage under the locally constant rank function, hence
@@ -278,6 +315,23 @@ theorem exists_rankAtStalk_tensorProduct_eq {R T' M : Type*} [CommRing R] [CommR
     exact ⟨rankAtStalk M (q₀.comap (algebraMap R T')), funext fun q ↦ by
       rw [rankAtStalk_baseChange, Pi.natCast_apply, h q₀ q, Nat.cast_id]⟩
   · exact ⟨0, funext fun q ↦ (hne ⟨q⟩).elim⟩
+
+/-- A free module of constant rank `n` over a nontrivial ring has `Module.finrank` equal to `n`. -/
+theorem finrank_eq_of_rankAtStalk_eq {R M : Type*} [CommRing R] [Nontrivial R] [AddCommGroup M]
+    [Module R M] [Module.Free R M] {n : ℕ} (h : rankAtStalk (R := R) M = n) :
+    Module.finrank R M = n := by
+  obtain ⟨p⟩ : Nonempty (PrimeSpectrum R) := inferInstance
+  simpa [rankAtStalk_eq_finrank_of_free] using congrFun h p
+
+open scoped TensorProduct in
+/-- If a finite flat module `M` has constant rank `n` and its base change to a nontrivial ring `T`
+is free, then that base change has `Module.finrank` equal to `n`. -/
+theorem finrank_tensorProduct_eq_of_rankAtStalk_eq {R T M : Type*} [CommRing R] [CommRing T]
+    [Algebra R T] [Nontrivial T] [AddCommGroup M] [Module R M] [Module.Flat R M]
+    [Module.Finite R M] [Module.Free T (T ⊗[R] M)] {n : ℕ} (h : rankAtStalk (R := R) M = n) :
+    Module.finrank T (T ⊗[R] M) = n :=
+  finrank_eq_of_rankAtStalk_eq <| funext fun p ↦ by
+    rw [rankAtStalk_baseChange, h, Pi.natCast_apply, Pi.natCast_apply]
 
 end TauCeti.Module
 

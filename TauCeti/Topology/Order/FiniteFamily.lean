@@ -35,6 +35,18 @@ open Filter Set Topology
 
 namespace TauCeti
 
+/-- Strictly decreasing tuples on a finite index type form an open subset of the product space. -/
+theorem isOpen_setOf_strictAnti {ι Y : Type*} [Finite ι] [Preorder ι] [LinearOrder Y]
+    [TopologicalSpace Y] [OrderClosedTopology Y] : IsOpen {d : ι → Y | StrictAnti d} := by
+  classical
+  have h : {d : ι → Y | StrictAnti d} = ⋂ ij : {p : ι × ι // p.1 < p.2},
+      {d | d ij.val.2 < d ij.val.1} := by
+    ext d
+    simp only [Set.mem_ofPred_eq, mem_iInter]
+    exact ⟨fun hd ij ↦ hd ij.property, fun hd i j hij ↦ hd ⟨(i, j), hij⟩⟩
+  rw [h]
+  exact isOpen_iInter_of_finite fun _ ↦ isOpen_lt (continuous_apply _) (continuous_apply _)
+
 /-- A finite family converging along a filter `l`, whose members with equal limits eventually
 coincide along `l`, admits a fixed selection of labels whose values eventually enumerate its
 range in strictly increasing order. Only pairs with equal limits need an equality hypothesis.
@@ -101,10 +113,10 @@ theorem exists_strictMono_range_eq {B Y : Type*} [TopologicalSpace B] [Preconnec
   obtain ⟨k, e, he⟩ := exists_eventually_strictMono_range_eq (f := fun g : G ↦ (g : B → Y))
     (fun g ↦ tendsto_pure_nhds _ x₀) fun _ _ h ↦ eventually_pure.2 h
   obtain ⟨hmono, hrange⟩ := eventually_pure.1 he
-  refine ⟨k, fun i ↦ e i, Subset.antisymm (range_subset_iff.2 fun i ↦ (e i).2) fun g hg ↦ ?_,
-    fun x i j hij ↦ hlt (e i).2 (e j).2 (hmono hij) x⟩
+  refine ⟨k, fun i ↦ e i, Subset.antisymm (range_subset_iff.2 fun i ↦ (e i).property) fun g hg ↦ ?_,
+    fun x i j hij ↦ hlt (e i).property (e j).property (hmono hij) x⟩
   obtain ⟨i, hi⟩ : g x₀ ∈ range fun i ↦ (e i : B → Y) x₀ := hrange ▸ mem_range_self (⟨g, hg⟩ : G)
   by_contra hgi
-  exact hne (e i).2 hg (fun h ↦ hgi ⟨i, h⟩) x₀ hi
+  exact hne (e i).property hg (fun h ↦ hgi ⟨i, h⟩) x₀ hi
 
 end TauCeti

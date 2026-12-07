@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Square
+public import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
 import Mathlib.Geometry.Manifold.Metrizable
-import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
+import TauCeti.Geometry.Manifold.Boundary.LocalModels
 import TauCeti.Geometry.Manifold.Morse.Stable.SequentialCompactness
 
 /-!
@@ -36,8 +37,9 @@ pairs in `M × M`; it is compact as a closed subset of the compact space `M × M
 * its points are unbroken or broken trajectory pairs (the sequential compactness of index-two
   trajectories, `IsMorseSmale.exists_subseq_unbroken_or_broken_of_manifoldMorseIndex_eq_add_two`,
   together with the convergence of level crossings);
-* there are finitely many broken pairs, and they are as many as the broken trajectories
-  `morseBrokenTrajectorySet p r` counted by the square of the mod-two Morse boundary;
+* there are finitely many broken pairs, and they are the broken trajectories
+  `morseBrokenTrajectorySet p r` counted by the square of the Morse boundary, recorded injectively
+  by the level points of their two components;
 * the unbroken pairs form an open subset, homeomorphic to the level slice
   `W^u(p) ∩ W^s(r) ∩ {f = c₁}`, so each of them has a neighbourhood homeomorphic to an open
   subset of `ℝ`.
@@ -58,6 +60,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `morseTrajectoryPairs`, `morseBrokenTrajectoryPairs`: unbroken and broken trajectories from `p`
   to `r`, recorded by their points on two levels.
 * `exists_homeomorph_morseTrajectoryPairs`: the unbroken pairs are homeomorphic to a level slice.
+* `image_levelPoint_morseBrokenTrajectorySet`, `injOn_levelPoint_morseBrokenTrajectorySet`: the
+  broken pairs are the broken trajectories recorded by the level points of their components.
 * `ncard_morseBrokenTrajectoryPairs`: the broken pairs are as many as the broken trajectories.
 * `IsMorseSmale.closure_morseTrajectoryPairs_subset`: the limits of unbroken pairs are unbroken or
   broken pairs.
@@ -142,28 +146,28 @@ theorem disjoint_morseTrajectoryPairs_morseBrokenTrajectoryPairs (p r : M) (c₁
 to `r` by its point on the level `c₁` identifies the pairs of its points on the levels `c₁` and
 `c₂`, for `f r < c₂ < f p`, with the level slice `W^u(p) ∩ W^s(r) ∩ {f = c₁}`. -/
 theorem exists_homeomorph_morseTrajectoryPairs {p r : M}
-    (hpr : p ≠ r) {c₁ c₂ : ℝ} (hr₂ : f r < c₂) (h₂p : c₂ < f p) :
+    {c₁ c₂ : ℝ} (hr₂ : f r < c₂) (h₂p : c₂ < f p) :
     ∃ Φ : hX.morseTrajectoryPairs p r c₁ c₂ ≃ₜ
         ↥(hX.flow.unstableSet p ∩ hX.flow.stableSet r ∩ {y | f y = c₁}),
       ∀ w, (Φ w : M) = (w : M × M).1 := by
   -- The orbit of each point of the slice meets the level `c₂` at a unique time `τ y`.
   have hτ (y : ↥(hX.flow.unstableSet p ∩ hX.flow.stableSet r ∩ {y | f y = c₁})) :
       ∃! t, f (hX.flow t y) = c₂ :=
-    hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hpr y.2.1 hr₂ h₂p
+    hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet y.property.1 hr₂ h₂p
   choose τ hτ' using fun y ↦ (hτ y).exists
   -- The point of the level `c₂` depends continuously on the point of the level `c₁`.
   have hg : Continuous fun y ↦ hX.flow (τ y) (y : M) := by
     refine continuous_iff_continuousAt.2 fun y ↦ ?_
-    obtain ⟨σ, hσ, hlim⟩ := hX.exists_tendsto_flow_of_tendsto y.2.1 hr₂ h₂p
-      (continuous_subtype_val.tendsto y) (s := τ) hτ'
+    obtain ⟨σ, hσ, hlim⟩ := hX.exists_tendsto_flow_of_tendsto y.property.1 hr₂ h₂p
+      (continuous_subtypeVal.tendsto y) (s := τ) hτ'
     rwa [(hτ y).unique hσ (hτ' y)] at hlim
   refine ⟨
-    { toFun w := ⟨w.1.1, w.2.1, w.2.2.1⟩
-      invFun y := ⟨(y.1, hX.flow (τ y) y.1), y.2.1, y.2.2, hτ' y, τ y, rfl⟩
+    { toFun w := ⟨w.val.1, w.property.1, w.property.2.1⟩
+      invFun y := ⟨(y.val, hX.flow (τ y) y.val), y.property.1, y.property.2, hτ' y, τ y, rfl⟩
       left_inv := ?_
       right_inv y := rfl
-      continuous_toFun := (continuous_fst.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (continuous_subtype_val.prodMk hg).subtype_mk _ }, fun w ↦ rfl⟩
+      continuous_toFun := (continuous_fst.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (continuous_subtypeVal.prodMk hg).subtype_mk _ }, fun w ↦ rfl⟩
   rintro ⟨⟨y, z⟩, hy, hyc, hzc, t, ht⟩
   obtain rfl : hX.flow t y = z := ht
   have := (hτ ⟨y, hy, hyc⟩).unique (hτ' ⟨y, hy, hyc⟩) hzc
@@ -195,14 +199,87 @@ private theorem exists_mem_morseBrokenTrajectorySet_of_mem_morseBrokenTrajectory
   have hy' := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpq' hy
   have hz' := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hqr' hz
   -- Move the two points to the middle levels of their components.
-  obtain ⟨t₁, ht₁⟩ := (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hpq' hy
+  obtain ⟨t₁, ht₁⟩ := (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hy
     (c := (f p + f q) / 2) (by linarith [hy'.1, hy'.2]) (by linarith [hy'.1, hy'.2])).exists
-  obtain ⟨t₂, ht₂⟩ := (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hqr' hz
+  obtain ⟨t₂, ht₂⟩ := (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hz
     (c := (f q + f r) / 2) (by linarith [hz'.1, hz'.2]) (by linarith [hz'.1, hz'.2])).exists
   exact ⟨(⟨q, mem_criticalPoints_iff_mfderiv_eq_zero.2 hq⟩, hX.flow t₁ w.1, hX.flow t₂ w.2),
     mem_morseBrokenTrajectorySet'.2 ⟨hpq, hqr,
       ⟨hX.flow.isInvariant_unstableSet_inter_stableSet _ _ _ hy, ht₁⟩,
       ⟨hX.flow.isInvariant_unstableSet_inter_stableSet _ _ _ hz, ht₂⟩⟩, t₁, t₂, rfl, rfl⟩
+
+omit hX in
+/-- The components of a broken trajectory between `p` and `r` cross every level separating the
+intermediate critical value from `f p` and from `f r`. -/
+private theorem exists_flow_eq_of_mem_morseBrokenTrajectorySet {hX : IsAdaptedPseudoGradient f X}
+    {p r : criticalPoints 𝓘(ℝ, E) f} {c₁ c₂ : ℝ} (hr₂ : f r < c₂) (h₁p : c₁ < f p)
+    (hgap : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f, f x ∈ Ioo (f r) (f p) → f x ∈ Ioo c₂ c₁)
+    {x : criticalPoints 𝓘(ℝ, E) f × M × M} (hx : x ∈ hX.morseBrokenTrajectorySet p r) :
+    (∃ t, f (hX.flow t x.2.1) = c₁) ∧ ∃ t, f (hX.flow t x.2.2) = c₂ := by
+  obtain ⟨hpq, hqr, hz₁, hz₂⟩ := mem_morseBrokenTrajectorySet'.1 hx
+  have h₁ := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet
+    (ne_of_manifoldMorseIndex_eq_add_one hpq) hz₁.1
+  have h₂ := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet
+    (ne_of_manifoldMorseIndex_eq_add_one hqr) hz₂.1
+  have hq := hgap x.1 x.1.property ⟨h₂.1.trans h₂.2, h₁.1.trans h₁.2⟩
+  exact ⟨(hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hz₁.1 hq.2 h₁p).exists,
+    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hz₂.1 hr₂ hq.1).exists⟩
+
+/-- **Recording broken trajectories on two levels.** Sending a broken index-two trajectory
+`(q, z₁, z₂)` from `p` to `r` to the level points `(y, z)` of its two components on levels `c₁` and
+`c₂` is injective on the broken trajectories. -/
+theorem injOn_levelPoint_morseBrokenTrajectorySet (p r : criticalPoints 𝓘(ℝ, E) f) (c₁ c₂ : ℝ) :
+    InjOn (fun x : criticalPoints 𝓘(ℝ, E) f × M × M ↦
+      (hX.levelPoint c₁ x.2.1, hX.levelPoint c₂ x.2.2)) (hX.morseBrokenTrajectorySet p r) := by
+  rintro ⟨q, z₁, z₂⟩ hx ⟨q', z₁', z₂'⟩ hx' heq
+  obtain ⟨hpq, hqr, hz₁, hz₂⟩ := mem_morseBrokenTrajectorySet'.1 hx
+  obtain ⟨-, -, hz₁', hz₂'⟩ := mem_morseBrokenTrajectorySet'.1 hx'
+  simp only [Prod.mk.injEq, levelPoint_def] at heq
+  -- The intermediate critical point is the limit of the first component.
+  obtain rfl : q = q' := Subtype.ext <| by
+    by_contra hqq
+    refine (Flow.disjoint_stableSet hqq).notMem_of_mem_left
+      ((hX.flow.apply_mem_stableSet_iff (Flow.levelCrossingTime hX.flow f c₁ z₁)).2 hz₁.1.2) ?_
+    rw [heq.1]
+    exact (hX.flow.apply_mem_stableSet_iff _).2 hz₁'.1.2
+  exact Prod.ext rfl (Prod.ext
+    (hX.eq_of_flow_eq_of_value_eq (ne_of_manifoldMorseIndex_eq_add_one hpq) hz₁.1 heq.1
+      (hz₁.2.trans hz₁'.2.symm))
+    (hX.eq_of_flow_eq_of_value_eq (ne_of_manifoldMorseIndex_eq_add_one hqr) hz₂.1 heq.2
+      (hz₂.2.trans hz₂'.2.symm)))
+
+/-- **The broken trajectory pairs are the broken trajectories recorded on two levels.** Let the
+levels `f r < c₂ < c₁ < f p` separate every critical value strictly between `f r` and `f p` from
+`f r` and `f p`. The broken trajectory pairs on these levels are the pairs of points `(y, z)` of the
+two components of the broken index-two trajectories `(q, z₁, z₂)` on the levels `c₁` and `c₂`. -/
+theorem image_levelPoint_morseBrokenTrajectorySet (p r : criticalPoints 𝓘(ℝ, E) f) {c₁ c₂ : ℝ}
+    (hr₂ : f r < c₂) (h₁p : c₁ < f p)
+    (hgap : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f, f x ∈ Ioo (f r) (f p) → f x ∈ Ioo c₂ c₁) :
+    (fun x : criticalPoints 𝓘(ℝ, E) f × M × M ↦
+        (hX.levelPoint c₁ x.2.1, hX.levelPoint c₂ x.2.2)) '' hX.morseBrokenTrajectorySet p r =
+      hX.morseBrokenTrajectoryPairs p r c₁ c₂ := by
+  refine subset_antisymm ?_ fun w hw ↦ ?_
+  · rintro _ ⟨x, hx, rfl⟩
+    obtain ⟨hpq, hqr, hz₁, hz₂⟩ := mem_morseBrokenTrajectorySet'.1 hx
+    obtain ⟨⟨t₁, ht₁⟩, ⟨t₂, ht₂⟩⟩ := exists_flow_eq_of_mem_morseBrokenTrajectorySet hr₂ h₁p hgap hx
+    refine ⟨x.1, mem_criticalPoints_iff_mfderiv_eq_zero.1 x.1.property, hpq, hqr, ?_⟩
+    dsimp only
+    rw [hX.levelPoint_eq (ne_of_manifoldMorseIndex_eq_add_one hpq) hz₁.1 ht₁,
+      hX.levelPoint_eq (ne_of_manifoldMorseIndex_eq_add_one hqr) hz₂.1 ht₂]
+    exact ⟨hX.flow.isInvariant_unstableSet_inter_stableSet _ _ _ hz₁.1, ht₁,
+      hX.flow.isInvariant_unstableSet_inter_stableSet _ _ _ hz₂.1, ht₂⟩
+  · obtain ⟨x, hx, t₁, t₂, ht₁, ht₂⟩ :=
+      hX.exists_mem_morseBrokenTrajectorySet_of_mem_morseBrokenTrajectoryPairs hw
+    obtain ⟨q, _, hpq, hqr, hy, hyc, hz, hzc⟩ := hw
+    -- The level points of the two components are the given pair: moving `w.1` and `w.2` along
+    -- their orbits does not move their level points, which are themselves.
+    refine ⟨x, hx, Prod.ext ?_ ?_⟩ <;> dsimp only
+    · rw [← ht₁, hX.levelPoint_flow (ne_of_manifoldMorseIndex_eq_add_one hpq) hy
+          ⟨0, by rwa [Flow.map_zero_apply]⟩,
+        hX.levelPoint_eq_self (ne_of_manifoldMorseIndex_eq_add_one hpq) hy hyc]
+    · rw [← ht₂, hX.levelPoint_flow (ne_of_manifoldMorseIndex_eq_add_one hqr) hz
+          ⟨0, by rwa [Flow.map_zero_apply]⟩,
+        hX.levelPoint_eq_self (ne_of_manifoldMorseIndex_eq_add_one hqr) hz hzc]
 
 /-- **The broken trajectory pairs count the broken trajectories.** Recording a broken index-two
 trajectory by its points on the levels `c₁` and `c₂`, rather than by the points of its two
@@ -211,59 +288,8 @@ theorem ncard_morseBrokenTrajectoryPairs
     (p r : criticalPoints 𝓘(ℝ, E) f) {c₁ c₂ : ℝ} (hr₂ : f r < c₂) (h₁p : c₁ < f p)
     (hgap : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f, f x ∈ Ioo (f r) (f p) → f x ∈ Ioo c₂ c₁) :
     (hX.morseBrokenTrajectoryPairs p r c₁ c₂).ncard = (hX.morseBrokenTrajectorySet p r).ncard := by
-  have hne {a b : M} (h : manifoldMorseIndex 𝓘(ℝ, E) f a = manifoldMorseIndex 𝓘(ℝ, E) f b + 1) :
-      a ≠ b := by
-    rintro rfl; omega
-  -- The two components of every broken trajectory cross the levels `c₁` and `c₂`.
-  have hcross : ∀ x ∈ hX.morseBrokenTrajectorySet p r,
-      (∃ t, f (hX.flow t x.2.1) = c₁) ∧ ∃ t, f (hX.flow t x.2.2) = c₂ := by
-    rintro ⟨q, z₁, z₂⟩ hx
-    obtain ⟨hpq, hqr, hz₁, hz₂⟩ := mem_morseBrokenTrajectorySet'.1 hx
-    have h₁ := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (hne hpq) hz₁.1
-    have h₂ := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (hne hqr) hz₂.1
-    have hq := hgap q q.2
-      ⟨h₂.1.trans h₂.2, h₁.1.trans h₁.2⟩
-    exact ⟨(hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet (hne hpq) hz₁.1 hq.2
-      h₁p).exists, (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet (hne hqr)
-      hz₂.1 hr₂ hq.1).exists⟩
-  choose! τ₁ hτ₁ using fun x hx ↦ (hcross x hx).1
-  choose! τ₂ hτ₂ using fun x hx ↦ (hcross x hx).2
-  symm
-  refine ncard_congr (fun x _ ↦ (hX.flow (τ₁ x) x.2.1, hX.flow (τ₂ x) x.2.2)) ?_ ?_ ?_
-  · rintro x hx
-    obtain ⟨hpq, hqr, hz₁, hz₂⟩ := mem_morseBrokenTrajectorySet'.1 hx
-    exact ⟨x.1, mem_criticalPoints_iff_mfderiv_eq_zero.1 x.1.2, hpq, hqr,
-      hX.flow.isInvariant_unstableSet_inter_stableSet _ _ _ hz₁.1, hτ₁ x hx,
-      hX.flow.isInvariant_unstableSet_inter_stableSet _ _ _ hz₂.1, hτ₂ x hx⟩
-  · rintro ⟨q, z₁, z₂⟩ ⟨q', z₁', z₂'⟩ hx hx' heq
-    obtain ⟨hpq, hqr, hz₁, hz₂⟩ := mem_morseBrokenTrajectorySet'.1 hx
-    obtain ⟨-, -, hz₁', hz₂'⟩ := mem_morseBrokenTrajectorySet'.1 hx'
-    simp only [Prod.mk.injEq] at heq
-    -- The intermediate critical point is the limit of the first component.
-    obtain rfl : q = q' := Subtype.ext <| by
-      by_contra hqq
-      refine (Flow.disjoint_stableSet hqq).notMem_of_mem_left
-        ((hX.flow.apply_mem_stableSet_iff (τ₁ (q, z₁, z₂))).2 hz₁.1.2) ?_
-      rw [heq.1]
-      exact (hX.flow.apply_mem_stableSet_iff _).2 hz₁'.1.2
-    exact Prod.ext rfl (Prod.ext
-      (hX.eq_of_flow_eq_of_value_eq (hne hpq) hz₁.1 heq.1 (hz₁.2.trans hz₁'.2.symm))
-      (hX.eq_of_flow_eq_of_value_eq (hne hqr) hz₂.1 heq.2 (hz₂.2.trans hz₂'.2.symm)))
-  · intro w hw
-    obtain ⟨x, hx, t₁, t₂, ht₁, ht₂⟩ :=
-      hX.exists_mem_morseBrokenTrajectorySet_of_mem_morseBrokenTrajectoryPairs hw
-    obtain ⟨q, _, _, _, -, hyc, -, hzc⟩ := hw
-    obtain ⟨hpq', hqr', hz₁, hz₂⟩ := mem_morseBrokenTrajectorySet'.1 hx
-    -- The level points of the two components are the given pair.
-    refine ⟨x, hx, Prod.ext ?_ ?_⟩
-    · refine hX.eq_of_flow_eq_of_value_eq (hne hpq')
-        (hX.flow.isInvariant_unstableSet_inter_stableSet _ _ _ hz₁.1) (t := -τ₁ x) (t' := t₁)
-        ?_ ((hτ₁ x hx).trans hyc.symm)
-      rw [← Flow.map_add, neg_add_cancel, Flow.map_zero_apply, ht₁]
-    · refine hX.eq_of_flow_eq_of_value_eq (hne hqr')
-        (hX.flow.isInvariant_unstableSet_inter_stableSet _ _ _ hz₂.1) (t := -τ₂ x) (t' := t₂)
-        ?_ ((hτ₂ x hx).trans hzc.symm)
-      rw [← Flow.map_add, neg_add_cancel, Flow.map_zero_apply, ht₂]
+  rw [← hX.image_levelPoint_morseBrokenTrajectorySet p r hr₂ h₁p hgap,
+    (hX.injOn_levelPoint_morseBrokenTrajectorySet p r c₁ c₂).ncard_image]
 
 namespace IsMorseSmale
 
@@ -357,15 +383,9 @@ theorem isOpen_preimage_val_morseTrajectoryPairs {p r : M}
     (hr₂ : f r < c₂) (h₂₁ : c₂ < c₁) (h₁p : c₁ < f p)
     (hgap : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f, f x ∈ Ioo (f r) (f p) → f x ∈ Ioo c₂ c₁) :
     IsOpen ((↑) ⁻¹' hX.morseTrajectoryPairs p r c₁ c₂ :
-      Set (closure (hX.morseTrajectoryPairs p r c₁ c₂))) := by
-  -- Its complement is the preimage of a finite, hence closed, set.
-  have hc : IsClosed ((↑) ⁻¹' (closure (hX.morseTrajectoryPairs p r c₁ c₂) \
-      hX.morseTrajectoryPairs p r c₁ c₂) : Set (closure (hX.morseTrajectoryPairs p r c₁ c₂))) :=
-    (h.finite_closure_diff_morseTrajectoryPairs hf hind hr₂ h₂₁ h₁p
-      hgap).isClosed.preimage continuous_subtype_val
-  convert hc.isOpen_compl using 1
-  ext x
-  simp only [mem_preimage, mem_compl_iff, Set.mem_sdiff, Subtype.coe_prop, true_and, not_not]
+      Set (closure (hX.morseTrajectoryPairs p r c₁ c₂))) :=
+  (isLocallyClosed_iff_isOpen_coborder.2 (h.finite_closure_diff_morseTrajectoryPairs hf hind hr₂
+    h₂₁ h₁p hgap).isClosed.isOpen_compl).isOpen_preimage_val_closure
 
 include h hf in
 /-- **The compactified space is one-dimensional at unbroken trajectories.** Every unbroken
@@ -379,28 +399,13 @@ theorem exists_nhds_homeomorph_of_mem_morseTrajectoryPairs {p r : M}
     ∃ N ∈ 𝓝 (⟨w, hw⟩ : closure (hX.morseTrajectoryPairs p r c₁ c₂)),
       ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) := by
   have hpr : p ≠ r := by rintro rfl; omega
-  obtain ⟨Φ, _⟩ := hX.exists_homeomorph_morseTrajectoryPairs hpr hr₂ (h₂₁.trans h₁p)
+  obtain ⟨Φ, _⟩ := hX.exists_homeomorph_morseTrajectoryPairs hr₂ (h₂₁.trans h₁p)
   -- The level slice is a manifold modelled on a line `L`.
   obtain ⟨L, hL, C, -, -⟩ := h.exists_unstableSet_inter_stableSet_level_isManifold hf hpr
     ⟨w.1, hwP.1, hwP.2.1⟩
   let _ := C
-  have hL1 : Module.finrank ℝ L = Module.finrank ℝ ℝ := by rw [Module.finrank_self]; omega
-  -- The unbroken trajectories sit openly in the compactified space.
-  let ι : hX.morseTrajectoryPairs p r c₁ c₂ → closure (hX.morseTrajectoryPairs p r c₁ c₂) :=
-    fun x ↦ ⟨x.1, subset_closure x.2⟩
-  have hι : IsOpenEmbedding ι := by
-    refine ⟨(IsEmbedding.of_comp_iff IsEmbedding.subtypeVal).1 IsEmbedding.subtypeVal, ?_⟩
-    convert h.isOpen_preimage_val_morseTrajectoryPairs hf hind hr₂ h₂₁ h₁p hgap
-    ext x
-    exact ⟨by rintro ⟨y, rfl⟩; exact y.2, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
-  have : Nonempty (hX.morseTrajectoryPairs p r c₁ c₂) := ⟨⟨w, hwP⟩⟩
-  let G := ((hι.toOpenPartialHomeomorph ι).symm.trans Φ.toOpenPartialHomeomorph).trans
-    ((chartAt L (Φ ⟨w, hwP⟩)).trans
-      (ContinuousLinearEquiv.ofFinrankEq hL1).toHomeomorph.toOpenPartialHomeomorph)
-  refine ⟨G.source, G.open_source.mem_nhds ?_, G.target, G.open_target,
-    ⟨G.toHomeomorphSourceTarget.symm⟩⟩
-  have hιw : ι ⟨w, hwP⟩ = ⟨w, hw⟩ := rfl
-  simp [G, ← hιw, hι.toOpenPartialHomeomorph_left_inv]
+  exact exists_nhds_homeomorph_of_isOpen_preimage_val (F := L) subset_closure
+    (h.isOpen_preimage_val_morseTrajectoryPairs hf hind hr₂ h₂₁ h₁p hgap) (by omega) Φ hw hwP
 
 include h hf in
 /-- **`∂² = 0` reduces to the parity of broken trajectory pairs.** The mod-two Morse boundary
@@ -420,13 +425,11 @@ theorem morseBoundary_comp_morseBoundary_eq_zero_iff_even_ncard_morseBrokenTraje
     exact hX.ncard_morseBrokenTrajectoryPairs p r hr₂ h₁p hgap ▸
       h0 p r c₁ c₂ hr₂ h₂₁ h₁p hgap
   -- Without a drop in value there are no broken trajectories.
-  have hne {a b : M} (h : manifoldMorseIndex 𝓘(ℝ, E) f a = manifoldMorseIndex 𝓘(ℝ, E) f b + 1) :
-      a ≠ b := by
-    rintro rfl; omega
   have hempty : hX.morseBrokenTrajectorySet p r = ∅ := eq_empty_of_forall_notMem fun x hx ↦ by
     obtain ⟨hpq, hqr, hy, hz⟩ := (hX.mem_morseBrokenTrajectorySet).1 hx
-    exact hrp ((hX.value_lt_of_mem_morseTrajectorySlice (hne hqr) hz).trans
-      (hX.value_lt_of_mem_morseTrajectorySlice (hne hpq) hy))
+    exact hrp
+      ((hX.value_lt_of_mem_morseTrajectorySlice (ne_of_manifoldMorseIndex_eq_add_one hqr) hz).trans
+        (hX.value_lt_of_mem_morseTrajectorySlice (ne_of_manifoldMorseIndex_eq_add_one hpq) hy))
   rw [hempty, ncard_empty]
   exact Even.zero
 

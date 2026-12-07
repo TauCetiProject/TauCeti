@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.CosetCover
 public import Mathlib.Algebra.Module.Submodule.Union
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Nakayama
 
 /-!
-# Modules over a local ring with infinite residue field are not finite unions of submodules
+# Avoiding finite families of submodules
 
 A vector space over an infinite field is not a finite union of proper subspaces
 (`Submodule.exists_forall_notMem_of_forall_ne_top`). This file proves the same for any module
@@ -19,7 +20,17 @@ over a local ring whose residue field is infinite. This is the general-position 
 choosing elements of a module that avoid finitely many proper submodules at once, for instance
 elements whose images form bases of finitely many fibres simultaneously.
 
-The proof reduces to the field case. Pick `yᵢ ∉ pᵢ` and let `L` be the finitely generated
+The file also shows that the range of a spanning additive map into a characteristic-zero vector
+space contains a vector outside finitely many proper subspaces, by B. H. Neumann's coset-cover
+lemma. This supplies directions in an integral lattice transverse to finitely many cells.
+
+Over an infinite field `k`, finitely many families `a : σ → M` in a `k`-module, with `σ` finite,
+are separated by one linear combination `a ↦ ∑ i, c i • a i` of their coordinates: for each pair
+`a ≠ b` the coefficient vectors `c` with `∑ i, c i • (a i - b i) = 0` form a proper subspace of
+`σ → k`. For points of `K^σ`, with `K` a field extension of `k`, this is the linear form in the
+coordinates that separates finitely many points.
+
+The local-ring proof reduces to the field case. Pick `yᵢ ∉ pᵢ` and let `L` be the finitely generated
 submodule they span. By Nakayama's lemma, each `pᵢ ∩ L + 𝔪 L` is still a proper submodule of `L`,
 so its image in the vector space `L / 𝔪 L` over the residue field is a proper subspace. An element
 of `L` whose image avoids these finitely many subspaces avoids every `pᵢ`.
@@ -28,6 +39,17 @@ of `L` whose image avoids these finitely many subspaces avoids every `pᵢ`.
 
 * `Submodule.exists_forall_notMem_of_forall_ne_top_of_isLocalRing`: over a local ring with
   infinite residue field, a module is not the union of finitely many proper submodules.
+* `AddMonoidHom.exists_forall_apply_notMem_of_span_eq_top`: an additive subgroup spanning a
+  vector space in characteristic zero contains one vector outside a finite family of proper
+  subspaces. This supplies a transverse direction in an integral lattice.
+* `Set.Finite.exists_injOn_sum_smul`: over an infinite field, a linear combination of the
+  coordinates is injective on a given finite set of families `σ → M`.
+
+The specialization `AddMonoidHom.exists_forall_apply_notMem_of_span_eq_top` of B. H. Neumann's
+coset-cover lemma is adapted from
+`Mei/Algebra/Module/Submodule/Union.lean` in [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
+commit `9cf969cdee9748087aae45dbf4888a130890655c` (Apache 2.0).
+Original author and copyright: Codex and Mei contributors, respectively.
 -/
 
 public section
@@ -45,7 +67,7 @@ none of them. -/
 theorem exists_forall_notMem_of_forall_ne_top_of_isLocalRing (p : ι → Submodule R M)
     (h : ∀ i, p i ≠ ⊤) : ∃ x, ∀ i, x ∉ p i := by
   -- the finitely generated submodule `L` spanned by chosen elements `yᵢ ∉ pᵢ`
-  choose y hy using fun i ↦ (IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.mpr (h i)))
+  choose y hy using fun i ↦ (exists_mem_notMem_of_lt (lt_top_iff_ne_top.mpr (h i)))
   set L := span R (Set.range y)
   have hL : (⊤ : Submodule R L).FG := by
     have : Module.Finite R L := Module.Finite.span_of_finite R (Set.finite_range y)
@@ -72,3 +94,69 @@ theorem exists_forall_notMem_of_forall_ne_top_of_isLocalRing (p : ι → Submodu
   exact ⟨x, fun i hxi ↦ hx i (subset_span ⟨x, hxi, rfl⟩)⟩
 
 end Submodule
+
+noncomputable section
+
+namespace AddMonoidHom
+
+variable {N K V ι : Type*} [AddCommGroup N] [DivisionRing K] [CharZero K]
+  [AddCommGroup V] [Module K V]
+
+/-- A spanning additive subgroup of a vector space in characteristic zero contains
+a vector outside any finite family of proper subspaces. The additive homomorphism
+need not be injective, and the vector space need not be finite-dimensional. -/
+theorem exists_forall_apply_notMem_of_span_eq_top (i : N →+ V)
+    (hi : Submodule.span K (Set.range i) = ⊤) [Finite ι]
+    (p : ι → Submodule K V) (hp : ∀ j, p j ≠ ⊤) :
+    ∃ n : N, ∀ j, i n ∉ p j := by
+  classical
+  let := Fintype.ofFinite ι
+  let q (j : ι) : Submodule ℤ N :=
+    ((p j).restrictScalars ℤ).comap i.toIntLinearMap
+  by_contra! hcover
+  have hq : ⋃ j ∈ Finset.univ, (q j : Set N) = Set.univ := by
+    ext n
+    simpa [q] using hcover n
+  obtain ⟨j, _, hj⟩ := Submodule.exists_finiteIndex_of_cover hq
+  apply hp j
+  apply top_unique
+  rw [← hi, Submodule.span_le]
+  rintro _ ⟨n, rfl⟩
+  obtain ⟨a, ha, _, han⟩ :=
+    (q j).toAddSubgroup.exists_nsmul_mem_of_index_ne_zero hj.index_ne_zero n
+  have ham : (a : K) • i n ∈ p j := by
+    simpa only [q, AddSubgroup.mem_carrier, Submodule.mem_toAddSubgroup,
+      Submodule.mem_comap, Submodule.restrictScalars_mem,
+      AddMonoidHom.coe_toIntLinearMap, map_nsmul, Nat.cast_smul_eq_nsmul] using han
+  exact ((p j).smul_mem_iff (Nat.cast_ne_zero.mpr ha.ne')).mp ham
+
+end AddMonoidHom
+
+end
+
+namespace Set.Finite
+
+variable {σ k M : Type*} [Fintype σ] [Field k] [Infinite k] [AddCommGroup M] [Module k M]
+
+/-- Over an infinite field `k`, finitely many families `a : σ → M` in a `k`-module, with `σ`
+finite, are separated by a single linear combination `a ↦ ∑ i, c i • a i` of their
+coordinates. -/
+theorem exists_injOn_sum_smul {S : Set (σ → M)} (hS : S.Finite) :
+    ∃ c : σ → k, S.InjOn fun a ↦ ∑ i, c i • a i := by
+  classical
+  have : Finite S := hS.to_subtype
+  -- The coefficient vectors that fail to separate the pair `p`.
+  let L : {p : S × S // p.1 ≠ p.2} → (σ → k) →ₗ[k] M := fun p ↦
+    Fintype.linearCombination k (p.val.1 : σ → M) - Fintype.linearCombination k (p.val.2 : σ → M)
+  obtain ⟨c, hc⟩ := Submodule.exists_forall_notMem_of_forall_ne_top
+    (fun p ↦ LinearMap.ker (L p)) fun ⟨⟨a, b⟩, hab⟩ htop ↦ by
+      obtain ⟨i, hi⟩ := Function.ne_iff.mp (Subtype.coe_ne_coe.mpr hab)
+      have hmem : Pi.single i 1 ∈ LinearMap.ker (L ⟨⟨a, b⟩, hab⟩) := htop ▸ Submodule.mem_top
+      simp only [LinearMap.mem_ker, L, LinearMap.sub_apply, sub_eq_zero,
+        Fintype.linearCombination_apply_single, one_smul] at hmem
+      exact hi hmem
+  refine ⟨c, fun a ha b hb hab ↦ by_contra fun hne ↦ hc ⟨⟨⟨a, ha⟩, ⟨b, hb⟩⟩, by simpa⟩ ?_⟩
+  simpa only [LinearMap.mem_ker, L, LinearMap.sub_apply, sub_eq_zero,
+    Fintype.linearCombination_apply] using hab
+
+end Set.Finite

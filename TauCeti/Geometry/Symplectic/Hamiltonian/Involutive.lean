@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.RegularValue.Rank
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 public import TauCeti.Geometry.Symplectic.Lagrangian.Manifold
 
+import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -21,15 +22,25 @@ the kernel of the derivative `dF_x` to the Hamiltonian vector fields `X_{F_i}`, 
 space of a common level requires regularity and a compatible level-submanifold structure, or a
 parametrization satisfying the hypotheses described below:
 
+* if `df_x` vanishes on a coisotropic subspace `W` of `T_x M`, then `X_f(x) ∈ W`
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.hamiltonianVectorField_mem_of_forall_mvfderiv_eq_zero`);
 * the symplectic complement of `ker dF_x` is the span of the vectors `X_{F_i}(x)`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.orthogonal_ker_mfderiv`), at every point where `F` is
   differentiable;
 * hence `ker dF_x` is coisotropic exactly when the `F_i` pairwise Poisson-commute at `x`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.isCoisotropic_ker_mfderiv_iff`), and `X_{F_j}(x)` is
   in `ker dF_x` exactly when `F_j` Poisson-commutes at `x` with every `F_i`;
+* more generally, for a map `F : M → G` into any normed space, the symplectic complement of
+  `ker dF_x` is spanned by the vectors `X_{ℓ ∘ F}(x)`, for `ℓ` a continuous linear functional on
+  `G` (`TauCeti.SmoothTwoForm.IsNondegenerate.orthogonal_ker_mvfderiv`), so `ker dF_x` is
+  coisotropic exactly when the functions `ℓ ∘ F` Poisson-commute at `x`
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.isCoisotropic_ker_mvfderiv_iff`);
 * functions whose differentials at `x` vanish on `ker dF_x`, such as functions of `F`, then
   Poisson-commute at `x` as well
   (`TauCeti.SmoothTwoForm.IsNondegenerate.poissonBracket_eq_zero_of_ker_le`);
+* linear combinations `v ⬝ᵥ F` of functions that pairwise Poisson-commute at `x` and are
+  differentiable there Poisson-commute at `x`, for any two-form `σ`
+  (`TauCeti.SmoothTwoForm.poissonBracket_dotProduct_eq_zero`);
 * the rank of `F` at `x` (`TauCeti.mfderivRank`, the dimension of the image of `dF_x`) is the
   dimension of the span of the `X_{F_i}(x)`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.mfderivRank_eq_finrank_span_hamiltonianVectorField`), so
@@ -41,7 +52,9 @@ parametrization satisfying the hypotheses described below:
 * at a regular point of `F` (the differentials `dF_i` are independent) the `X_{F_i}(x)` are
   linearly independent, so `k` independent Poisson-commuting functions on a `2n`-dimensional
   manifold satisfy `k ≤ n`
-  (`TauCeti.SmoothTwoForm.IsNondegenerate.two_mul_card_le_finrank`);
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.two_mul_card_le_finrank`), and when `k < n` the kernel
+  `ker dF_x` contains a vector outside the span of the `X_{F_i}(x)`
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_mem_ker_mfderiv_notMem_span`);
 * the kernel is then Lagrangian exactly when `k = n`, and in that case the Hamiltonian vectors
   span `ker dF_x`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.isLagrangian_ker_mfderiv_iff` and
@@ -67,11 +80,33 @@ Liouville–Arnold theorem, are Lagrangian.
 public section
 
 open Module
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Matrix
 
 namespace TauCeti
 
 namespace SmoothTwoForm
+
+/-! ### Linear combinations of Poisson-commuting functions -/
+
+section LinearCombination
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M] {σ : SmoothTwoForm I M}
+
+/-- **Linear combinations of Poisson-commuting functions Poisson-commute.** If functions `Fᵢ`,
+differentiable at `x`, pairwise Poisson-commute at `x`, so do any two of their linear combinations
+`v ⬝ᵥ F` and `w ⬝ᵥ F`. -/
+theorem poissonBracket_dotProduct_eq_zero {ι : Type*} [Fintype ι] {F : M → ι → ℝ} {x : M}
+    (hF : ∀ i, MDifferentiableAt I 𝓘(ℝ) (F · i) x)
+    (hcomm : ∀ i j, σ.poissonBracket (F · i) (F · j) x = 0) (v w : ι → ℝ) :
+    σ.poissonBracket (fun y ↦ v ⬝ᵥ F y) (fun y ↦ w ⬝ᵥ F y) x = 0 := by
+  rw [poissonBracket_def, hamiltonianVectorField_dotProduct hF,
+    hamiltonianVectorField_dotProduct hF, ← SmoothForm.bilinFormAt_apply]
+  simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply,
+    SmoothForm.bilinFormAt_apply, ← poissonBracket_def, hcomm, smul_zero, Finset.sum_const_zero]
+
+end LinearCombination
 
 namespace IsNondegenerate
 
@@ -81,6 +116,16 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {ι : Type*} [Fintype ι] {F : M → ι → ℝ} {x : M}
 
 include hσ
+
+/-- If the differential of `f` at `x` vanishes on a coisotropic subspace `W` of `T_x M`, then the
+Hamiltonian vector field of `f` at `x` lies in `W`: `σ(X_f, v) = df(v)` vanishes for `v ∈ W`, so
+`X_f ∈ W^σ ⊆ W`. -/
+theorem hamiltonianVectorField_mem_of_forall_mvfderiv_eq_zero {f : M → ℝ}
+    {W : Submodule ℝ (TangentSpace I x)} (hW : (hσ.symplecticFormAt x).IsCoisotropic W)
+    (hf : ∀ v ∈ W, mvfderiv I f x v = 0) : σ.hamiltonianVectorField f x ∈ W :=
+  hσ.mem_of_forall_eval₂_eq_zero_of_isCoisotropic hW fun w hw ↦ by
+    rw [hσ.eval₂_hamiltonianVectorField]
+    exact hf w hw
 
 /-! ### The symplectic complement of the derivative kernel -/
 
@@ -120,10 +165,8 @@ theorem _root_.TauCeti.SmoothTwoForm.hamiltonianVectorField_mem_ker_mfderiv_iff
       ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
       mvfderiv_apply_eq_mfderiv_apply]
     exact funext_iff
-  · have h0 (f : M → ℝ) : σ.hamiltonianVectorField f x = 0 := by
-      rw [hamiltonianVectorField_def, ContinuousLinearMap.inverse_of_not_isInvertible hinv]
-      rfl
-    simp [poissonBracket_def, h0]
+  · simp [poissonBracket_eq_zero_of_not_isInvertible_flat hinv,
+      hamiltonianVectorField_eq_zero_of_not_isInvertible_flat hinv]
 
 /-- The kernel of `dF_x` is a coisotropic subspace of `T_x M` exactly when
 `{F_i, F_j}(x) = 0` for all `i` and `j`. -/
@@ -147,11 +190,9 @@ theorem poissonBracket_eq_zero_of_ker_le
   · -- `X_k` is `σ`-orthogonal to `ker dk`, hence to `ker dF`, so it lies in the coisotropic
     -- `ker dF` and therefore in `ker dg`.
     have hXk : σ.hamiltonianVectorField k x ∈ (mfderiv I 𝓘(ℝ, ι → ℝ) F x).ker :=
-      SymplecticForm.isCoisotropic_iff_le.1 ((hσ.isCoisotropic_ker_mfderiv_iff hF).2 hcomm) <|
-        SymplecticForm.mem_orthogonal_iff'.2 fun v hv ↦ by
-          rw [symplecticFormAt_apply, hσ.eval₂_hamiltonianVectorField]
-          exact hk hv
-    rw [hσ.poissonBracket_eq_mvfderiv]
+      hσ.hamiltonianVectorField_mem_of_forall_mvfderiv_eq_zero
+        ((hσ.isCoisotropic_ker_mfderiv_iff hF).2 hcomm) fun _ hv ↦ hk hv
+    rw [σ.poissonBracket_eq_mvfderiv]
     exact hg hXk
   · -- If `F` is not differentiable at `x` then `dF_x = 0`, so `dk_x = 0` and `X_k(x) = 0`.
     rw [mfderiv_zero_of_not_mdifferentiableAt hF] at hk
@@ -159,7 +200,7 @@ theorem poissonBracket_eq_zero_of_ker_le
       ext v
       exact hk (by simp : v ∈ ((0 : TangentSpace I x →L[ℝ] TangentSpace 𝓘(ℝ, ι → ℝ) (F x)) :
         TangentSpace I x →ₗ[ℝ] TangentSpace 𝓘(ℝ, ι → ℝ) (F x)).ker)
-    rw [hσ.poissonBracket_eq_mvfderiv, hσ.hamiltonianVectorField_eq_zero_iff.2 hdk, map_zero]
+    rw [σ.poissonBracket_eq_mvfderiv, hσ.hamiltonianVectorField_eq_zero_iff.2 hdk, map_zero]
 
 /-! ### Independent functions -/
 
@@ -230,6 +271,25 @@ theorem two_mul_card_le_finrank (hreg : IsRegularPoint I 𝓘(ℝ, ι → ℝ) F
   have := hσ.two_mul_mfderivRank_le hcomm
   rwa [isRegularPoint_iff_mfderivRank_eq.1 hreg, Module.finrank_fintype_fun_eq_card] at this
 
+/-- **Room for one more commuting function.** If `k` functions Poisson-commute at a regular point
+`x` of `F = (F₁, …, F_k)` on a manifold of dimension greater than `2k`, then `ker dF_x` contains a
+vector outside the span of the Hamiltonian vectors `X_{F_i}(x)`: that span has dimension `k`,
+while `ker dF_x` has dimension `dim M - k`. -/
+theorem exists_mem_ker_mfderiv_notMem_span (hreg : IsRegularPoint I 𝓘(ℝ, ι → ℝ) F x)
+    (hcomm : ∀ i j, σ.poissonBracket (F · i) (F · j) x = 0)
+    (hk : 2 * Fintype.card ι < finrank ℝ E) :
+    ∃ w ∈ (mfderiv I 𝓘(ℝ, ι → ℝ) F x).ker,
+      w ∉ Submodule.span ℝ (Set.range fun i ↦ σ.hamiltonianVectorField (F · i) x) := by
+  have hSK : Submodule.span ℝ (Set.range fun i ↦ σ.hamiltonianVectorField (F · i) x) ≤
+      (mfderiv I 𝓘(ℝ, ι → ℝ) F x).ker :=
+    Submodule.span_le.2 <| Set.range_subset_iff.2 fun j ↦
+      (hamiltonianVectorField_mem_ker_mfderiv_iff hreg.mdifferentiableAt j).2 fun i ↦ hcomm i j
+  refine exists_mem_notMem_of_lt (Submodule.lt_of_le_of_finrank_lt_finrank hSK ?_)
+  have h1 := hreg.finrank_ker_mfderiv_add_finrank
+  rw [finrank_fintype_fun_eq_card] at h1
+  rw [hσ.finrank_span_hamiltonianVectorField hreg]
+  omega
+
 /-- **The Lagrangian criterion for `ker dF_x`.** At a regular point of `F`
 at which the `F_i` Poisson-commute, the kernel of `dF_x` is Lagrangian exactly when there are
 half as many functions as the dimension of `M`. -/
@@ -295,6 +355,51 @@ theorem isLagrangianMap_of_forall_eq (hg : ∀ p, F (g p) = c)
     (by rw [Module.finrank_fintype_fun_eq_card]; omega)
   rw [hrange]
   exact (hσ.isLagrangian_ker_mfderiv_iff (hreg p) (hcomm p)).2 hdim
+
+end IsNondegenerate
+
+/-! ### Maps into a normed space -/
+
+namespace IsNondegenerate
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
+  [ChartedSpace H M] [IsManifold I ∞ M] {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate)
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {F : M → G} {x : M}
+
+/-- The Hamiltonian vector `X_{ℓ ∘ F}(x)` pairs with `v` to `ℓ (dF_x v)`. -/
+theorem symplecticFormAt_hamiltonianVectorField_comp (ℓ : G →L[ℝ] ℝ)
+    (hF : MDifferentiableAt I 𝓘(ℝ, G) F x) (v : TangentSpace I x) :
+    hσ.symplecticFormAt x (σ.hamiltonianVectorField (ℓ ∘ F) x) v = ℓ (mvfderiv I F x v) := by
+  rw [symplecticFormAt_apply, hσ.eval₂_hamiltonianVectorField, ℓ.mvfderiv_comp_apply hF]
+
+/-- **The symplectic complement of `ker dF_x`** is spanned by the Hamiltonian vectors
+`X_{ℓ ∘ F}(x)` of the functions `ℓ ∘ F`, for `ℓ` a continuous linear functional on `G`. -/
+theorem orthogonal_ker_mvfderiv (hF : MDifferentiableAt I 𝓘(ℝ, G) F x) :
+    (hσ.symplecticFormAt x).orthogonal (mvfderiv I F x).ker =
+      Submodule.span ℝ (Set.range fun ℓ : G →L[ℝ] ℝ ↦ σ.hamiltonianVectorField (ℓ ∘ F) x) := by
+  -- The symplectic complement of the span is `ker dF_x`; take complements again.
+  have h : (hσ.symplecticFormAt x).orthogonal (Submodule.span ℝ
+      (Set.range fun ℓ : G →L[ℝ] ℝ ↦ σ.hamiltonianVectorField (ℓ ∘ F) x)) =
+        (mvfderiv I F x).ker := by
+    ext v
+    rw [SymplecticForm.mem_orthogonal_span_iff, Set.forall_mem_range, LinearMap.mem_ker,
+      ContinuousLinearMap.coe_coe]
+    simp only [hσ.symplecticFormAt_hamiltonianVectorField_comp _ hF]
+    exact ⟨SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ), fun h ℓ ↦ by rw [h, map_zero]⟩
+  rw [← h, SymplecticForm.orthogonal_orthogonal]
+
+/-- **`ker dF_x` is coisotropic exactly when the functions `ℓ ∘ F` Poisson-commute at `x`.** -/
+theorem isCoisotropic_ker_mvfderiv_iff (hF : MDifferentiableAt I 𝓘(ℝ, G) F x) :
+    (hσ.symplecticFormAt x).IsCoisotropic (mvfderiv I F x).ker ↔
+      ∀ ℓ ℓ' : G →L[ℝ] ℝ, σ.poissonBracket (ℓ ∘ F) (ℓ' ∘ F) x = 0 := by
+  rw [SymplecticForm.isCoisotropic_iff_le, hσ.orthogonal_ker_mvfderiv hF, Submodule.span_le,
+    Set.range_subset_iff, forall_comm]
+  refine forall_congr' fun ℓ' ↦ ?_
+  -- `{ℓ ∘ F, ℓ' ∘ F}(x) = ℓ (dF_x X_{ℓ' ∘ F}(x))`.
+  simp only [poissonBracket_eq_mvfderiv, ContinuousLinearMap.mvfderiv_comp_apply _ hF,
+    SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
+  exact ⟨fun h ℓ ↦ by rw [h, map_zero], SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ)⟩
 
 end IsNondegenerate
 

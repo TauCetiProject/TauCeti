@@ -9,9 +9,9 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.Topology.Semicontinuity.Defs
--- `TauCeti.MeasureTheory.Integral.Marcinkiewicz.Basic` is imported privately: its operator-level
--- interpolation API is used only to prove the strong maximal inequalities below.
-import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Basic
+-- `TauCeti.MeasureTheory.Integral.Marcinkiewicz.InfiniteEndpoint` is imported privately: its
+-- operator-level interpolation API is used only to prove the strong maximal inequalities below.
+import TauCeti.MeasureTheory.Integral.Marcinkiewicz.InfiniteEndpoint
 -- `Mathlib.MeasureTheory.Constructions.BorelSpace.Order` is imported privately: it is used only
 -- for `LowerSemicontinuous.measurable`, inside the proof of `TauCeti.measurable_maximalFunction`.
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
@@ -26,6 +26,30 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
 -- inequality, and the constant identity `ENNReal.ofReal_mul_inv_two_rpow_div_mul_two_mul` inside
 -- the proofs of the strong-type inequalities.
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+-- `TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables` is imported privately: its change of
+-- variables for averages, `TauCeti.setLAverage_comp_preimage_of_map_eq_smul`, is used only inside
+-- the proofs of the translation and dilation invariance of the maximal function, and
+-- `TauCeti.setLAverage_smul_measure` only inside the proof of
+-- `TauCeti.maximalFunction_smul_measure`.
+import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
+-- `TauCeti.MeasureTheory.Integral.Average` is imported privately: Hölder's bound
+-- `TauCeti.enorm_setAverage_le` and `TauCeti.setLAverage_enorm_eq_ofReal_setAverage_norm` are used
+-- only inside the proof of `TauCeti.maximalFunction_lt_top_of_tendsto_setAverage_norm_sub`, and
+-- `TauCeti.laverage_enorm_add_le` only inside the proof of `TauCeti.maximalFunction_add_le`.
+import TauCeti.MeasureTheory.Integral.Average
+-- `TauCeti.Analysis.Normed.Module.Ball` is imported privately: it supplies
+-- `TauCeti.preimage_smul_ball_smul_norm` inside the proof of the dilation invariance.
+import TauCeti.Analysis.Normed.Module.Ball
+-- `TauCeti.MeasureTheory.Covering.DensityTheorem` is imported privately: Lebesgue's
+-- differentiation theorem along balls, `IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball`, is
+-- used only inside the proof of `TauCeti.ae_enorm_le_maximalFunction`.
+import TauCeti.MeasureTheory.Covering.DensityTheorem
+-- `TauCeti.MeasureTheory.Integral.Dilation` and `Mathlib.Analysis.Normed.Affine.AddTorsor` are
+-- imported privately: the homothety scaling of the lower Lebesgue integral,
+-- `MeasureTheory.Measure.lintegral_comp_homothety`, and the distance `dist_homothety_center` are
+-- used only inside the proof of `TauCeti.setLIntegral_ball_enorm_comp_homothety_le`.
+import TauCeti.MeasureTheory.Integral.Dilation
+import Mathlib.Analysis.Normed.Affine.AddTorsor
 
 /-!
 # The Hardy–Littlewood maximal function
@@ -52,14 +76,19 @@ for every weight `w` and `1 < p < ∞`, and from it the **vector-valued** inequa
 `∫⁻ (∑' i, (M fᵢ) ^ r) ^ (p / r) ∂μ ≤ C(n, r, p) * ∫⁻ (∑' i, ‖fᵢ‖ₑ ^ r) ^ (p / r) ∂μ`
 
 for countable families and `1 < r ≤ p < ∞`. With `r = 2` the latter bounds the maximal functions of
-the pieces of a square function, which is the form Littlewood–Paley theory uses.
+the pieces of a square function, which is the form Littlewood–Paley theory uses. The weak type
+`(1, 1)` endpoint and the range `1 < p < r` are proved in
+`TauCeti.MeasureTheory.Integral.MaximalFunction.VectorValued`.
 
 The maximal inequality drives Calderón–Zygmund theory and, through it, the `Lᵖ` regularity
 theory for elliptic equations.
 It is also where the classical *asymmetric* pair of endpoints originates: `M` is bounded on `L^∞`
-(`TauCeti.maximalFunction_le_eLpNormEssSup`) but, in positive dimension, not on `L¹` — a failure
-not formalised here — so the correct `L¹` statement is the weak-type bound, and the strong `(p, p)`
-bounds are obtained from those two ends by Marcinkiewicz interpolation. The qualification matters:
+(`TauCeti.maximalFunction_le_eLpNormEssSup`) but, in positive dimension, not on `L¹`: the maximal
+function of the indicator of an interval decays like `1 / |x|` and is not integrable
+(`TauCeti.lintegral_maximalFunction_indicator_Icc_eq_top`, in
+`TauCeti.MeasureTheory.Integral.MaximalFunction.Indicator`). So the correct `L¹` statement is the
+weak-type bound, and the strong `(p, p)` bounds are obtained from those two ends by Marcinkiewicz
+interpolation. The qualification matters:
 the `L¹` failure is a positive-dimensional phenomenon, since in dimension `0` every ball is the
 whole space and the averages defining `M f` collapse to `‖f‖ₑ`.
 
@@ -112,6 +141,8 @@ and letting the truncations increase to `F` gives the bound for `∫⁻ F ^ q`.
   `TauCeti.lt_maximalFunction_iff` as its interface.
 * `TauCeti.maximalFunction_const`: the maximal function of a constant is that constant, so the
   normalisation is the intended one.
+* `TauCeti.maximalFunction_smul_measure`: `M` does not change when the measure is scaled by a
+  positive finite constant.
 * `TauCeti.maximalFunction_mono_ae`, `TauCeti.maximalFunction_congr_ae`: `M` is monotone in `‖f‖ₑ`
   almost everywhere, so `M f` depends on `f` only through `‖f‖ₑ` and only up to a null set.
 * `TauCeti.maximalFunction_enorm`: replacing a function by its extended norm leaves its maximal
@@ -120,12 +151,23 @@ and letting the truncations increase to `F` gives the bound for `∫⁻ F ^ q`.
   `TauCeti.maximalFunction_const_smul`: `M` is sublinear. Subadditivity and the endpoint bounds
   feed directly into `TauCeti.lintegral_rpow_le_of_mul_meas_lt_le_of_le_eLpNormEssSup`.
 * `TauCeti.maximalFunction_le_eLpNormEssSup`: the `L^∞` endpoint.
+* `TauCeti.maximalFunction_comp_add_right`, `TauCeti.maximalFunction_comp_smul`: `M` commutes with
+  translations and, for an additive Haar measure, with dilations, so the constants of the maximal
+  inequalities cannot depend on position or scale.
+* `TauCeti.ae_enorm_le_maximalFunction`: `‖f‖ₑ ≤ M f` almost everywhere, by Lebesgue's
+  differentiation theorem.
 * `TauCeti.ae_enorm_eq_zero_of_maximalFunction_eq_zero`: `M f` vanishes nowhere unless `f = 0`
   almost everywhere.
 * `TauCeti.lowerSemicontinuous_maximalFunction`, `TauCeti.measurable_maximalFunction`: the
   superlevel sets `{x | t < M f x}` are open, so `M f` is Borel measurable.
 * `TauCeti.setLIntegral_ball_le_two_pow_mul_measure_mul_maximalFunction`: the average of `‖f‖ₑ`
   over any ball containing `x` is at most `2ⁿ M f x`.
+* `TauCeti.setLIntegral_ball_enorm_comp_homothety_le`: the integral of `‖f‖ₑ` over `B(x, r)`
+  along the homothety of ratio `t > 0` about `x` is at most `rⁿ μ (B(0, 1)) M f x`, uniformly
+  in `t`.
+* `TauCeti.maximalFunction_le_ofReal_mul_maximalFunction_map`: under a linear change of variables
+  `e`, the maximal functions for `μ` and for `e_* μ` are comparable, with a constant depending on
+  the norms of `e` and `e⁻¹`.
 * `TauCeti.mul_measure_le_of_forall_exists_ball`: the Vitali covering estimate for a Haar
   measure.
 * `TauCeti.mul_measure_lt_maximalFunction_le`, `TauCeti.measure_lt_maximalFunction_le`: the
@@ -133,17 +175,31 @@ and letting the truncations increase to `F` gives the bound for `∫⁻ F ^ q`.
 * `TauCeti.ae_maximalFunction_lt_top`: the maximal function of an `L¹` function is finite almost
   everywhere.
 * `TauCeti.lintegral_rpow_maximalFunction_le`, `TauCeti.eLpNorm_maximalFunction_le`: the
-  **strong type `(p, p)` maximal inequality** for `1 < p < ∞`, with an explicit constant.
+  **strong type `(p, p)` maximal inequality** for `1 < p < ∞`, with the explicit constant
+  `TauCeti.maximalFunctionConst`.
+* `TauCeti.eLpNorm_maximalFunction_top_le`, `TauCeti.exists_eLpNorm_maximalFunction_le`: the
+  `L^∞` endpoint `‖M f‖_∞ ≤ ‖f‖_∞`, and one constant for the maximal inequality for every
+  `1 < p ≤ ∞`.
+* `TauCeti.eLpNorm_maximalFunction_rpow_rpow_inv_le`: the maximal function
+  `M_q f = (M (‖f‖ₑ ^ q)) ^ (1 / q)` is bounded on `Lᵖ` for `0 < q < p < ∞`.
+* `TauCeti.lintegral_rpow_le_of_rpow_le_maximalFunction`: integrating a pointwise bound of `g^γ`
+  by three maximal functions, as in the sharp function method.
 * `TauCeti.mul_setLIntegral_lt_maximalFunction_le`,
   `TauCeti.lintegral_rpow_maximalFunction_mul_le`: the **weighted maximal inequality** of
   Fefferman and Stein, of weak type `(1, 1)` and of strong type `(p, p)` for `1 < p < ∞`.
 * `TauCeti.lintegral_tsum_maximalFunction_rpow_le`,
-  `TauCeti.lintegral_rpow_tsum_maximalFunction_rpow_le`: the **vector-valued maximal inequality**
-  of Fefferman and Stein for `1 < r ≤ p < ∞`.
+  `TauCeti.lintegral_rpow_tsum_maximalFunction_rpow_le_of_exponent_lt`: the **vector-valued
+  maximal inequality** of Fefferman and Stein for `1 < r ≤ p < ∞`, where `r` is the exponent of
+  the sum.
 * `TauCeti.eLpNorm_maximalFunction_lt_top`,
   `TauCeti.ae_maximalFunction_lt_top_of_eLpNorm_ne_top`: a function with finite `Lᵖ` seminorm
   has a maximal function with finite `Lᵖ` seminorm for `1 < p ≤ ∞`, and the maximal function
   is finite almost everywhere for every `1 ≤ p ≤ ∞`.
+  For `p = ∞` it is finite everywhere (`TauCeti.maximalFunction_lt_top_of_eLpNorm_top_ne_top`),
+  and for every `1 ≤ p ≤ ∞` it is finite at each Lebesgue point
+  (`TauCeti.maximalFunction_lt_top_of_tendsto_setAverage_norm_sub`).
+* `TauCeti.eLpNorm_toReal_maximalFunction_of_ae_lt_top`: where the maximal function is finite
+  almost everywhere, its real values have the same `Lᵖ` seminorms.
 
 The maximal function defined here is the *centred* one, whose averages are over the balls centred
 at the point. The uncentred variant, over all balls containing the point, is comparable to it with
@@ -188,11 +244,22 @@ theorem setLAverage_le_maximalFunction (μ : Measure X) (f : X → F) (x : X) (h
 
 /-- The integral of `‖f‖ₑ` over a ball of finite measure is at most the measure of the ball times
 the maximal function at its centre. -/
-theorem setLIntegral_ball_le_measure_mul_maximalFunction (hr : 0 < r) (hμ : μ (ball x r) ≠ ∞) :
+theorem setLIntegral_ball_le_measure_mul_maximalFunction (hμ : μ (ball x r) ≠ ∞) :
     ∫⁻ y in ball x r, ‖f y‖ₑ ∂μ ≤ μ (ball x r) * maximalFunction μ f x := by
+  rcases le_or_gt r 0 with hr | hr
+  · simp [ball_eq_empty.2 hr]
   rw [← measure_mul_setLAverage _ hμ]
   gcongr
   exact setLAverage_le_maximalFunction μ f x hr
+
+/-- A function whose maximal function is finite at `x` is integrable on every ball of finite
+measure centred at `x`. -/
+theorem integrableOn_ball_of_maximalFunction_ne_top {G : Type*} [TopologicalSpace G]
+    [ContinuousENorm G] {f : X → G} (hf : AEStronglyMeasurable f μ) (hμ : μ (ball x r) ≠ ∞)
+    (hM : maximalFunction μ f x ≠ ∞) : IntegrableOn f (ball x r) μ :=
+  ⟨hf.restrict, hasFiniteIntegral_iff_eNorm.2
+    ((setLIntegral_ball_le_measure_mul_maximalFunction hμ).trans_lt
+      (ENNReal.mul_lt_top hμ.lt_top hM.lt_top))⟩
 
 /-- A bound holding for every ball average bounds the maximal function: the elimination rule. -/
 theorem maximalFunction_le (h : ∀ r > 0, ⨍⁻ y in ball x r, ‖f y‖ₑ ∂μ ≤ a) :
@@ -231,6 +298,12 @@ theorem maximalFunction_le_eLpNormEssSup (μ : Measure X) (f : X → F) (x : X) 
   rw [eLpNormEssSup_eq_essSup_eNorm]
   exact maximalFunction_le fun r _ => setLAverage_le_essSup _ _
 
+/-- The maximal function of a function with finite `L^∞` seminorm is finite at every point. -/
+theorem maximalFunction_lt_top_of_eLpNorm_top_ne_top [TopologicalSpace F] (μ : Measure X)
+    (hf_top : eLpNorm f ∞ μ ≠ ∞) (x : X) : maximalFunction μ f x < ∞ :=
+  (maximalFunction_le_eLpNormEssSup μ f x).trans_lt
+    (eLpNormEssSup_le_eLpNorm_top.trans_lt hf_top.lt_top)
+
 /-- The maximal function of a constant is its extended norm for any open positive, locally finite
 measure. Local finiteness supplies a ball with positive finite measure at each point. -/
 @[simp]
@@ -257,6 +330,13 @@ private theorem mul_measure_lt_maximalFunction_le_of_subsingleton [Subsingleton 
       ≤ t * μ univ := by gcongr; exact subset_univ _
     _ ≤ ∫⁻ x, ‖f x‖ₑ ∂μ := (ENNReal.mul_lt_of_lt_div hlt).le
 
+/-- Scaling the measure by a positive finite constant leaves the maximal function unchanged: the
+constant cancels in every average. -/
+@[simp]
+theorem maximalFunction_smul_measure {c : ℝ≥0∞} (hc : c ≠ 0) (hc' : c ≠ ∞) (μ : Measure X)
+    (f : X → F) : maximalFunction (c • μ) f = maximalFunction μ f :=
+  funext fun x => by simp only [maximalFunction_def, setLAverage_smul_measure hc hc']
+
 section Sublinear
 
 /-- The maximal function is positively homogeneous: scaling `f` by `c` scales `M f` by `‖c‖ₑ`.
@@ -281,21 +361,61 @@ theorem maximalFunction_zero (μ : Measure X) (x : X) : maximalFunction μ (0 : 
 /-- The maximal function is subadditive, the second half of that sublinearity. Only the norm of the
 first summand need be measurable. -/
 theorem maximalFunction_add_le (hf : AEMeasurable (fun y => ‖f y‖ₑ) μ) (x : X) :
-    maximalFunction μ (f + g) x ≤ maximalFunction μ f x + maximalFunction μ g x := by
-  refine maximalFunction_le fun r hr => ?_
-  calc ⨍⁻ y in ball x r, ‖(f + g) y‖ₑ ∂μ
-      ≤ ⨍⁻ y in ball x r, (‖f y‖ₑ + ‖g y‖ₑ) ∂μ :=
-        setLAverage_mono_ae _ (.of_forall fun y => eNorm_add_le (f y) (g y))
-    _ = ⨍⁻ y in ball x r, ‖f y‖ₑ ∂μ + ⨍⁻ y in ball x r, ‖g y‖ₑ ∂μ := by
-        rw [setLAverage_eq, setLAverage_eq, setLAverage_eq, lintegral_add_left' hf.restrict,
-          ENNReal.add_div]
-    _ ≤ maximalFunction μ f x + maximalFunction μ g x :=
-        add_le_add (setLAverage_le_maximalFunction μ f x hr)
-          (setLAverage_le_maximalFunction μ g x hr)
+    maximalFunction μ (f + g) x ≤ maximalFunction μ f x + maximalFunction μ g x :=
+  maximalFunction_le fun _ hr => (laverage_enorm_add_le hf.restrict).trans <|
+    add_le_add (setLAverage_le_maximalFunction μ f x hr) (setLAverage_le_maximalFunction μ g x hr)
 
 end Sublinear
 
 end PseudoMetricSpace
+
+/-! ### Translation and dilation invariance -/
+
+section Invariance
+
+variable {X Y F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [PseudoMetricSpace Y]
+  [MeasurableSpace Y] [ENorm F] {μ : Measure X} {ν : Measure Y} {a : ℝ≥0∞}
+
+/-- The maximal function commutes with a measurable equivalence `e` that pushes `μ` forward to a
+positive finite multiple of `ν` and maps each ball `B(x, r)` onto the ball `B(e x, k r)`, for a
+fixed `k > 0`. -/
+private theorem maximalFunction_comp_of_map_eq_smul {e : X ≃ᵐ Y} (he : μ.map e = a • ν)
+    (ha : a ≠ 0) (ha' : a ≠ ∞) {k : ℝ} (hk : 0 < k)
+    (hball : ∀ x r, e ⁻¹' ball (e x) (k * r) = ball x r) (f : Y → F) (x : X) :
+    maximalFunction μ (fun y => f (e y)) x = maximalFunction ν f (e x) := by
+  refine le_antisymm (maximalFunction_le fun r hr => ?_) (maximalFunction_le fun r hr => ?_)
+  · rw [← hball x r, setLAverage_comp_preimage_of_map_eq_smul he ha ha' (fun y => ‖f y‖ₑ)]
+    exact setLAverage_le_maximalFunction ν f (e x) (mul_pos hk hr)
+  · have h := setLAverage_le_maximalFunction μ (fun y => f (e y)) x (div_pos hr hk)
+    rwa [← hball x (r / k), mul_div_cancel₀ r hk.ne',
+      setLAverage_comp_preimage_of_map_eq_smul he ha ha' (fun y => ‖f y‖ₑ)] at h
+
+/-- **The maximal function commutes with translations** for a right-invariant measure:
+`M (f (· + b)) x = M f (x + b)`. -/
+@[simp]
+theorem maximalFunction_comp_add_right {G : Type*} [SeminormedAddCommGroup G] [MeasurableSpace G]
+    [MeasurableAdd G] {μ : Measure G} [μ.IsAddRightInvariant] (f : G → F) (b x : G) :
+    maximalFunction μ (fun y => f (y + b)) x = maximalFunction μ f (x + b) :=
+  maximalFunction_comp_of_map_eq_smul (e := MeasurableEquiv.addRight b) (a := 1)
+    (by simpa using map_add_right_eq_self μ b) one_ne_zero ENNReal.one_ne_top one_pos
+    (fun x r => by simp [preimage_add_right_ball]) f x
+
+/-- **The maximal function commutes with dilations** for an additive Haar measure on a
+finite-dimensional real normed space: `M (f (t • ·)) x = M f (t • x)` for `t ≠ 0`. The averages
+over `B(x, r)` and `B(t • x, |t| r)` agree, because the dilation scales every measure by the same
+factor `|t|ⁿ`. -/
+@[simp]
+theorem maximalFunction_comp_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] {μ : Measure E}
+    [μ.IsAddHaarMeasure] (f : E → F) {t : ℝ} (ht : t ≠ 0) (x : E) :
+    maximalFunction μ (fun y => f (t • y)) x = maximalFunction μ f (t • x) :=
+  maximalFunction_comp_of_map_eq_smul (e := MeasurableEquiv.smul₀ t ht)
+    (Measure.map_addHaar_smul μ ht) (by simp [ht]) ENNReal.ofReal_ne_top (norm_pos_iff.2 ht)
+    (fun x r => by
+      rw [MeasurableEquiv.coe_smul₀]; exact preimage_smul_ball_smul_norm x (norm_pos_iff.2 ht) r)
+    f x
+
+end Invariance
 
 section Haar
 
@@ -327,8 +447,93 @@ theorem setLIntegral_ball_le_two_pow_mul_measure_mul_maximalFunction (μ : Measu
       ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
   calc ∫⁻ y in ball c r, ‖f y‖ₑ ∂μ ≤ ∫⁻ y in ball x (2 * r), ‖f y‖ₑ ∂μ := lintegral_mono_set hsub
     _ ≤ μ (ball x (2 * r)) * maximalFunction μ f x :=
-        setLIntegral_ball_le_measure_mul_maximalFunction (by positivity) measure_ball_lt_top.ne
+        setLIntegral_ball_le_measure_mul_maximalFunction measure_ball_lt_top.ne
     _ = 2 ^ finrank ℝ E * μ (ball c r) * maximalFunction μ f x := by rw [hμ]
+
+/-- **Averages along homotheties.** The integral over `B(x, r)` of `‖f‖ₑ` along the homothety of
+ratio `t > 0` about `x` is at most `rⁿ μ (B(0, 1)) M f x`, uniformly in `t`, with `n` the dimension
+of the space: the homothety maps `B(x, r)` onto `B(x, t r)` and rescales the measure by `t⁻ⁿ`. -/
+theorem setLIntegral_ball_enorm_comp_homothety_le (f : E → F) (x : E) {r t : ℝ} (hr : 0 < r)
+    (ht : 0 < t) :
+    ∫⁻ y in ball x r, ‖f (AffineMap.homothety x t y)‖ₑ ∂μ ≤
+      ENNReal.ofReal (r ^ finrank ℝ E) * μ (ball 0 1) * maximalFunction μ f x := by
+  have hmem (y : E) : AffineMap.homothety x t y ∈ ball x (t * r) ↔ y ∈ ball x r := by
+    rw [mem_ball, mem_ball, dist_homothety_center, Real.norm_of_nonneg ht.le, dist_comm,
+      mul_lt_mul_iff_right₀ ht]
+  calc ∫⁻ y in ball x r, ‖f (AffineMap.homothety x t y)‖ₑ ∂μ
+      = ∫⁻ y, (ball x (t * r)).indicator (fun z ↦ ‖f z‖ₑ) (AffineMap.homothety x t y) ∂μ := by
+        rw [← lintegral_indicator measurableSet_ball]
+        refine lintegral_congr fun y ↦ ?_
+        by_cases hy : y ∈ ball x r
+        · simp [indicator_of_mem hy, indicator_of_mem ((hmem y).2 hy)]
+        · simp [indicator_of_notMem hy, indicator_of_notMem (mt (hmem y).1 hy)]
+    _ = ENNReal.ofReal |(t ^ finrank ℝ E)⁻¹| * ∫⁻ z in ball x (t * r), ‖f z‖ₑ ∂μ := by
+        rw [Measure.lintegral_comp_homothety μ _ x ht.ne', lintegral_indicator measurableSet_ball]
+    _ ≤ ENNReal.ofReal |(t ^ finrank ℝ E)⁻¹| * (μ (ball x (t * r)) * maximalFunction μ f x) := by
+        gcongr
+        exact setLIntegral_ball_le_measure_mul_maximalFunction measure_ball_lt_top.ne
+    _ = ENNReal.ofReal (r ^ finrank ℝ E) * μ (ball 0 1) * maximalFunction μ f x := by
+        rw [Measure.addHaar_ball_of_pos μ x (mul_pos ht hr), ← mul_assoc, ← mul_assoc,
+          ← ENNReal.ofReal_mul (abs_nonneg _), abs_of_pos (by positivity), mul_pow,
+          inv_mul_cancel_left₀ (by positivity)]
+
+omit [FiniteDimensional ℝ E] in
+/-- **Comparison under a linear change of variables.** Let `e : E ≃L[ℝ] E'` be a continuous linear
+equivalence with `‖e y‖ ≤ a ‖y‖` and `‖e.symm z‖ ≤ b ‖z‖`, and let `μ` be an additive Haar measure
+on `E`, of dimension `n`. Then the maximal function of `f` for `μ` at `x` is at most `(a b)ⁿ` times
+the maximal function of `f ∘ e.symm` for the image measure `e_* μ` at `e x`: the ball `B(x, r)`
+lies in `e⁻¹ B(e x, a r)` and contains `e⁻¹ B(e x, r / b)`, and the `e_* μ`-measures of these two
+balls differ by the factor `(a b)ⁿ`. -/
+theorem maximalFunction_le_ofReal_mul_maximalFunction_map {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [MeasurableSpace E'] [BorelSpace E'] [FiniteDimensional ℝ E']
+    (μ : Measure E) [μ.IsAddHaarMeasure] (e : E ≃L[ℝ] E') {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
+    (hea : ∀ y, ‖e y‖ ≤ a * ‖y‖) (heb : ∀ z, ‖e.symm z‖ ≤ b * ‖z‖) (f : E → F) (x : E) :
+    maximalFunction μ f x ≤ ENNReal.ofReal ((a * b) ^ finrank ℝ E) *
+      maximalFunction (μ.map e) (fun z => f (e.symm z)) (e x) := by
+  have : (μ.map e).IsAddHaarMeasure := e.isAddHaarMeasure_map μ
+  set em : E ≃ᵐ E' := e.toHomeomorph.toMeasurableEquiv
+  have hem : ⇑em = ⇑e := by
+    simp only [em, Homeomorph.toMeasurableEquiv_coe, ContinuousLinearEquiv.coe_toHomeomorph]
+  refine maximalFunction_le fun r hr => ?_
+  have hsub₁ : ball x r ⊆ e ⁻¹' ball (e x) (a * r) := fun y hy => by
+    rw [mem_ball, dist_eq_norm] at hy
+    rw [mem_preimage, mem_ball, dist_eq_norm, ← map_sub]
+    exact (hea _).trans_lt (mul_lt_mul_of_pos_left hy ha)
+  have hsub₀ : e ⁻¹' ball (e x) (r / b) ⊆ ball x r := fun y hy => by
+    rw [mem_preimage, mem_ball, dist_eq_norm, ← map_sub] at hy
+    rw [mem_ball, dist_eq_norm]
+    calc ‖y - x‖ = ‖e.symm (e (y - x))‖ := by rw [e.symm_apply_apply]
+      _ ≤ b * ‖e (y - x)‖ := heb _
+      _ < b * (r / b) := mul_lt_mul_of_pos_left hy hb
+      _ = r := mul_div_cancel₀ r hb.ne'
+  have hB₀ : (μ.map e) (ball (e x) (r / b)) ≠ 0 := (measure_ball_pos _ _ (div_pos hr hb)).ne'
+  have hB₀' : (μ.map e) (ball (e x) (r / b)) ≠ ∞ := measure_ball_lt_top.ne
+  have hmeas : (μ.map e) (ball (e x) (r / b)) ≤ μ (ball x r) := by
+    rw [Measure.map_apply e.continuous.measurable measurableSet_ball]
+    exact measure_mono hsub₀
+  have hint : ∫⁻ y in ball x r, ‖f y‖ₑ ∂μ ≤
+      ∫⁻ z in ball (e x) (a * r), ‖f (e.symm z)‖ₑ ∂μ.map e := by
+    calc ∫⁻ y in ball x r, ‖f y‖ₑ ∂μ ≤ ∫⁻ y in e ⁻¹' ball (e x) (a * r), ‖f y‖ₑ ∂μ :=
+          lintegral_mono_set hsub₁
+      _ = ∫⁻ z in ball (e x) (a * r), ‖f (e.symm z)‖ₑ ∂μ.map e := by
+          rw [← hem, em.restrict_map, lintegral_map_equiv]
+          simp [em]
+  have hratio : (μ.map e) (ball (e x) (a * r)) =
+      ENNReal.ofReal ((a * b) ^ finrank ℝ E) * (μ.map e) (ball (e x) (r / b)) := by
+    rw [show a * r = (a * b) * (r / b) by field_simp, Measure.addHaar_ball_mul_of_pos _ _
+      (mul_pos ha hb), Measure.addHaar_ball_center _ (e x), e.toLinearEquiv.finrank_eq]
+  rw [setLAverage_eq]
+  calc (∫⁻ y in ball x r, ‖f y‖ₑ ∂μ) / μ (ball x r)
+      ≤ (∫⁻ z in ball (e x) (a * r), ‖f (e.symm z)‖ₑ ∂μ.map e) / (μ.map e) (ball (e x) (r / b)) :=
+        ENNReal.div_le_div hint hmeas
+    _ ≤ (μ.map e) (ball (e x) (a * r)) *
+          maximalFunction (μ.map e) (fun z => f (e.symm z)) (e x) /
+            (μ.map e) (ball (e x) (r / b)) := by
+        gcongr
+        exact setLIntegral_ball_le_measure_mul_maximalFunction measure_ball_lt_top.ne
+    _ = ENNReal.ofReal ((a * b) ^ finrank ℝ E) *
+          maximalFunction (μ.map e) (fun z => f (e.symm z)) (e x) := by
+        rw [hratio, mul_right_comm, ENNReal.mul_div_cancel_right hB₀ hB₀']
 
 /-- **The Vitali covering estimate.** If every point of `S` is the centre of a ball of radius at
 most `R` on which `∫⁻ g` is at least `t` times the measure of the ball, then
@@ -450,9 +655,24 @@ theorem mul_measure_lt_maximalFunction_le (μ : Measure E) [μ.IsAddHaarMeasure]
   exact mul_measure_le_of_forall_exists_ball fun x hx => ⟨r x, hR x hx, (hrlt x hx).le⟩
 
 /-- **The Hardy–Littlewood maximal inequality**, in quotient form. -/
-theorem measure_lt_maximalFunction_le (μ : Measure E) [μ.IsAddHaarMeasure] (f : E → F)
-    (ht : t ≠ 0) :
+theorem measure_lt_maximalFunction_le (μ : Measure E) [μ.IsAddHaarMeasure] (f : E → F) :
     μ {x | t < maximalFunction μ f x} ≤ 4 ^ finrank ℝ E * (∫⁻ x, ‖f x‖ₑ ∂μ) / t := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · rcases eq_or_ne (∫⁻ x, ‖f x‖ₑ ∂μ) 0 with hI | hI
+    · -- the integral vanishes, so every positive superlevel set is null
+      rw [hI, mul_zero, ENNReal.zero_div, nonpos_iff_eq_zero]
+      have hU : {x | 0 < maximalFunction μ f x} =
+          ⋃ n : ℕ, {x | (n : ℝ≥0∞)⁻¹ < maximalFunction μ f x} := by
+        ext x
+        simp only [mem_ofPred_eq, mem_iUnion]
+        exact ⟨fun h ↦ ENNReal.exists_inv_nat_lt h.ne', fun ⟨_, hn⟩ ↦ zero_le.trans_lt hn⟩
+      rw [hU]
+      refine measure_iUnion_null fun n ↦ ?_
+      have h := mul_measure_lt_maximalFunction_le μ f (n : ℝ≥0∞)⁻¹
+      rw [hI, mul_zero, nonpos_iff_eq_zero] at h
+      exact (mul_eq_zero.1 h).resolve_left (by simp)
+    · rw [ENNReal.div_zero (mul_ne_zero (pow_ne_zero _ (by norm_num)) hI)]
+      exact le_top
   rcases eq_or_ne t ∞ with rfl | ht_top
   · -- the superlevel set at `∞` is empty
     simp
@@ -485,6 +705,19 @@ theorem ae_maximalFunction_lt_top (μ : Measure E) [μ.IsAddHaarMeasure] (f : E 
 
 section StrongType
 
+/-- The constant `(2 p 2 ^ (p - 1) / (p - 1)) 4 ^ n` of the strong type `(p, p)` maximal inequality
+`TauCeti.lintegral_rpow_maximalFunction_le` in dimension `n`. -/
+noncomputable def maximalFunctionConst (n : ℕ) (p : ℝ) : ℝ≥0∞ :=
+  ENNReal.ofReal (2 * p * 2 ^ (p - 1) / (p - 1)) * 4 ^ n
+
+theorem maximalFunctionConst_def (n : ℕ) (p : ℝ) :
+    maximalFunctionConst n p = ENNReal.ofReal (2 * p * 2 ^ (p - 1) / (p - 1)) * 4 ^ n := (rfl)
+
+/-- The constant `TauCeti.maximalFunctionConst n p` is finite. -/
+@[simp, aesop (rule_sets := [finiteness]) safe apply]
+theorem maximalFunctionConst_ne_top (n : ℕ) (p : ℝ) : maximalFunctionConst n p ≠ ∞ :=
+  ENNReal.mul_ne_top ENNReal.ofReal_ne_top (by simp)
+
 /-- **The Hardy–Littlewood maximal inequality**, the strong-type `(p, p)` bound for `1 < p < ∞`,
 as an inequality between the integrals `∫⁻ ‖·‖ₑ ^ p`:
 
@@ -495,9 +728,9 @@ The constant degenerates as `p → 1`, as it must in positive dimension, where `
 theorem lintegral_rpow_maximalFunction_le (μ : Measure E) [μ.IsAddHaarMeasure] {f : E → F}
     (hf : AEMeasurable (fun x => ‖f x‖ₑ) μ) {p : ℝ} (hp : 1 < p) :
     ∫⁻ x, maximalFunction μ f x ^ p ∂μ ≤
-      ENNReal.ofReal (2 * p * 2 ^ (p - 1) / (p - 1)) * 4 ^ finrank ℝ E *
-        ∫⁻ x, ‖f x‖ₑ ^ p ∂μ := by
-  rw [← ENNReal.ofReal_mul_inv_two_rpow_div_mul_two_mul, ← maximalFunction_enorm μ f]
+      maximalFunctionConst (finrank ℝ E) p * ∫⁻ x, ‖f x‖ₑ ^ p ∂μ := by
+  rw [maximalFunctionConst_def, ← ENNReal.ofReal_mul_inv_two_rpow_div_mul_two_mul,
+    ← maximalFunction_enorm μ f]
   simpa only [inv_inv, ENNReal.ofReal_ofNat, eNorm_eq_self] using
     lintegral_rpow_le_of_mul_meas_lt_le_of_le_eLpNormEssSup
       (T := fun g => maximalFunction μ g) (A := 4 ^ finrank ℝ E) (b := 1)
@@ -512,6 +745,40 @@ theorem lintegral_rpow_maximalFunction_le (μ : Measure E) [μ.IsAddHaarMeasure]
         .of_forall fun y : E => by simpa only [ENNReal.ofReal_one, one_mul] using
           maximalFunction_le_eLpNormEssSup μ g y)
 
+/-- **The maximal inequality for `M_q f = (M (‖f‖ₑ ^ q)) ^ (1 / q)`.** For `0 < q < p < ∞`, the
+strong type `(p / q, p / q)` bound applied to `‖f‖ₑ ^ q` bounds `M_q` on `Lᵖ`:
+
+`‖M_q f‖_p ≤ C ^ (1 / p) ‖f‖_p`, where `C = TauCeti.maximalFunctionConst n (p / q)`.
+
+The hypothesis `q < p.toReal` excludes `p = ∞`. -/
+theorem eLpNorm_maximalFunction_rpow_rpow_inv_le [TopologicalSpace F] (μ : Measure E)
+    [μ.IsAddHaarMeasure] {f : E → F} (hf : AEMeasurable (fun x => ‖f x‖ₑ) μ) {q : ℝ} {p : ℝ≥0∞}
+    (hq : 0 < q) (hqp : q < p.toReal) :
+    eLpNorm (fun x => maximalFunction μ (fun y => ‖f y‖ₑ ^ q) x ^ q⁻¹) p μ ≤
+      maximalFunctionConst (finrank ℝ E) (p.toReal / q) ^ (1 / p.toReal) * eLpNorm f p μ := by
+  have hp : 0 < p.toReal := hq.trans hqp
+  have hp₀ : p ≠ 0 := fun h => by simp [h] at hp
+  have hp_top : p ≠ ∞ := fun h => by simp [h] at hp
+  -- `f` itself need not be a.e. strongly measurable; if it is not, its `Lᵖ` seminorm is `∞`.
+  have hfle : (∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) ^ (1 / p.toReal) ≤ eLpNorm f p μ := by
+    by_cases hfm : AEStronglyMeasurable f μ
+    · exact (eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp_top hfm).ge
+    · simp [eLpNorm_of_not_aestronglyMeasurable hfm]
+  have hM := lintegral_rpow_maximalFunction_le μ (f := fun y => ‖f y‖ₑ ^ q) (hf.pow_const q)
+    ((one_lt_div hq).2 hqp)
+  simp only [eNorm_eq_self, ENNReal.rpow_rpow_div_cancel _ _ hq.ne'] at hM
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp_top
+    ((measurable_maximalFunction μ _).pow_const _).aestronglyMeasurable]
+  simp only [eNorm_eq_self, ← ENNReal.rpow_mul, inv_mul_eq_div]
+  calc (∫⁻ x, maximalFunction μ (fun y => ‖f y‖ₑ ^ q) x ^ (p.toReal / q) ∂μ) ^ (1 / p.toReal)
+      ≤ (maximalFunctionConst (finrank ℝ E) (p.toReal / q) * ∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) ^
+          (1 / p.toReal) :=
+        ENNReal.rpow_le_rpow hM (by positivity)
+    _ = maximalFunctionConst (finrank ℝ E) (p.toReal / q) ^ (1 / p.toReal) *
+          (∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) ^ (1 / p.toReal) :=
+        ENNReal.mul_rpow_of_nonneg _ _ (by positivity)
+    _ ≤ _ := by gcongr
+
 /-- **The Hardy–Littlewood maximal inequality**, the strong-type `(p, p)` bound for `1 < p < ∞`,
 in terms of representative-level `Lᵖ` seminorms.
 
@@ -523,27 +790,78 @@ is recorded by
 theorem eLpNorm_maximalFunction_le [TopologicalSpace F] (μ : Measure E) [μ.IsAddHaarMeasure]
     {f : E → F} (hf : AEMeasurable (fun x => ‖f x‖ₑ) μ) {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) :
     eLpNorm (maximalFunction μ f) p μ ≤
-      (ENNReal.ofReal (2 * p.toReal * 2 ^ (p.toReal - 1) / (p.toReal - 1)) *
-        4 ^ finrank ℝ E) ^ (1 / p.toReal) * eLpNorm f p μ := by
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans hp).ne'
+      maximalFunctionConst (finrank ℝ E) p.toReal ^ (1 / p.toReal) * eLpNorm f p μ := by
   have hpr : 1 < p.toReal := by
     simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp_top).2 hp
-  -- `f` itself need not be a.e. strongly measurable; if it is not, its `Lᵖ` seminorm is `∞`.
-  have hfle : (∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) ^ (1 / p.toReal) ≤ eLpNorm f p μ := by
-    by_cases hfm : AEStronglyMeasurable f μ
-    · exact (eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp_top hfm).ge
-    · simp [eLpNorm_of_not_aestronglyMeasurable hfm]
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp_top
-    (measurable_maximalFunction μ f).aestronglyMeasurable]
-  calc (∫⁻ x, ‖maximalFunction μ f x‖ₑ ^ p.toReal ∂μ) ^ (1 / p.toReal)
-      ≤ (ENNReal.ofReal (2 * p.toReal * 2 ^ (p.toReal - 1) / (p.toReal - 1)) *
-          4 ^ finrank ℝ E * ∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) ^ (1 / p.toReal) := by
-        refine ENNReal.rpow_le_rpow ?_ (by positivity)
-        simpa only [eNorm_eq_self] using lintegral_rpow_maximalFunction_le μ hf hpr
-    _ = (ENNReal.ofReal (2 * p.toReal * 2 ^ (p.toReal - 1) / (p.toReal - 1)) *
-          4 ^ finrank ℝ E) ^ (1 / p.toReal) * (∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) ^ (1 / p.toReal) :=
-        ENNReal.mul_rpow_of_nonneg _ _ (by positivity)
-    _ ≤ _ := by gcongr
+  simpa only [ENNReal.rpow_one, inv_one, div_one, maximalFunction_enorm] using
+    eLpNorm_maximalFunction_rpow_rpow_inv_le μ hf one_pos hpr
+
+/- The integration step below follows the corresponding helper of
+https://github.com/TauCetiProject/TauCeti/pull/33788. -/
+/-- Integrating a pointwise bound of `g^γ` by three maximal functions, the integration step of
+Krylov's sharp function method. If `0 < γ`, `1 < q`, `γ q < s` and
+`g^γ ≤ α₁ M h₁ + α₂ M h₂ + α₃ (M h₃)^(1/q)` everywhere, then `∫ g^s` is at most a combination of
+`∫ h₁^(s/γ)` and `∫ h₂^(s/γ)`, with the constant `maximalFunctionConst n (s / γ)`, and of
+`∫ h₃^(s/(γq))`, with the constant `maximalFunctionConst n (s / (γq))`. -/
+theorem lintegral_rpow_le_of_rpow_le_maximalFunction (μ : Measure E) [μ.IsAddHaarMeasure]
+    {g h₁ h₂ h₃ : E → ℝ≥0∞} (h₁m : AEMeasurable h₁ μ) (h₂m : AEMeasurable h₂ μ)
+    (h₃m : AEMeasurable h₃ μ) {α₁ α₂ α₃ : ℝ≥0∞} {γ q s : ℝ} (hγ : 0 < γ) (hq : 1 < q)
+    (hqs : γ * q < s)
+    (hg : ∀ x, g x ^ γ ≤ α₁ * maximalFunction μ h₁ x + α₂ * maximalFunction μ h₂ x +
+      α₃ * maximalFunction μ h₃ x ^ q⁻¹) :
+    ∫⁻ x, g x ^ s ∂μ ≤ 2 ^ (s / γ - 1) * (2 ^ (s / γ - 1) *
+        (α₁ ^ (s / γ) * (maximalFunctionConst (finrank ℝ E) (s / γ) * ∫⁻ x, h₁ x ^ (s / γ) ∂μ) +
+          α₂ ^ (s / γ) * (maximalFunctionConst (finrank ℝ E) (s / γ) * ∫⁻ x, h₂ x ^ (s / γ) ∂μ)) +
+        α₃ ^ (s / γ) *
+          (maximalFunctionConst (finrank ℝ E) (s / γ / q) * ∫⁻ x, h₃ x ^ (s / γ / q) ∂μ)) := by
+  set r := s / γ
+  have hrq : 1 < r / q := by
+    rw [one_lt_div (by linarith), show r = s / γ from rfl, lt_div_iff₀ hγ]; linarith
+  have hr : 1 < r := hq.trans ((one_lt_div (by linarith)).1 hrq)
+  have hr0 : 0 ≤ r := by linarith
+  set M₁ := maximalFunction μ h₁
+  set M₂ := maximalFunction μ h₂
+  set M₃ := maximalFunction μ h₃
+  have hM₁ : Measurable M₁ := measurable_maximalFunction μ h₁
+  have hM₂ : Measurable M₂ := measurable_maximalFunction μ h₂
+  have hM₃ : Measurable M₃ := measurable_maximalFunction μ h₃
+  -- The maximal inequality; the `‖·‖ₑ` of `ℝ≥0∞` is the identity.
+  have hmax : ∀ {h : E → ℝ≥0∞}, AEMeasurable h μ → ∀ {e : ℝ}, 1 < e →
+      ∫⁻ x, maximalFunction μ h x ^ e ∂μ ≤
+        maximalFunctionConst (finrank ℝ E) e * ∫⁻ x, h x ^ e ∂μ := fun {h} hh {e} he => by
+    simpa only [eNorm_eq_self] using lintegral_rpow_maximalFunction_le μ (f := h) hh he
+  -- Pointwise: `g^s = (g^γ)^r ≤ 2^(r-1) (2^(r-1) ((α₁ M₁)^r + (α₂ M₂)^r) + (α₃ M₃^(1/q))^r)`.
+  have hpt : ∀ x, g x ^ s ≤ 2 ^ (r - 1) * (2 ^ (r - 1) *
+      (α₁ ^ r * M₁ x ^ r + α₂ ^ r * M₂ x ^ r) + α₃ ^ r * M₃ x ^ (r / q)) := fun x => by
+    have hgs : g x ^ s = (g x ^ γ) ^ r := by
+      rw [← ENNReal.rpow_mul]; congr 1; simp only [r]; field_simp
+    rw [hgs]
+    refine (ENNReal.rpow_le_rpow (hg x) hr0).trans ?_
+    refine (ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hr.le).trans ?_
+    gcongr
+    · refine (ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hr.le).trans_eq ?_
+      rw [ENNReal.mul_rpow_of_nonneg _ _ hr0, ENNReal.mul_rpow_of_nonneg _ _ hr0]
+    · rw [ENNReal.mul_rpow_of_nonneg _ _ hr0, ← ENNReal.rpow_mul, inv_mul_eq_div]
+  have m₁ : Measurable fun x => α₁ ^ r * M₁ x ^ r := (hM₁.pow_const r).const_mul _
+  have m₂ : Measurable fun x => α₂ ^ r * M₂ x ^ r := (hM₂.pow_const r).const_mul _
+  have m₃ : Measurable fun x => α₃ ^ r * M₃ x ^ (r / q) := (hM₃.pow_const _).const_mul _
+  have m₁₂ : Measurable fun x => α₁ ^ r * M₁ x ^ r + α₂ ^ r * M₂ x ^ r := m₁.add m₂
+  have m : Measurable fun x => 2 ^ (r - 1) * (α₁ ^ r * M₁ x ^ r + α₂ ^ r * M₂ x ^ r) +
+      α₃ ^ r * M₃ x ^ (r / q) := (m₁₂.const_mul _).add m₃
+  calc ∫⁻ x, g x ^ s ∂μ
+      ≤ ∫⁻ x, 2 ^ (r - 1) * (2 ^ (r - 1) *
+          (α₁ ^ r * M₁ x ^ r + α₂ ^ r * M₂ x ^ r) + α₃ ^ r * M₃ x ^ (r / q)) ∂μ :=
+        lintegral_mono hpt
+    _ = 2 ^ (r - 1) * (2 ^ (r - 1) * (α₁ ^ r * ∫⁻ x, M₁ x ^ r ∂μ +
+          α₂ ^ r * ∫⁻ x, M₂ x ^ r ∂μ) + α₃ ^ r * ∫⁻ x, M₃ x ^ (r / q) ∂μ) := by
+        rw [lintegral_const_mul _ m, lintegral_add_right _ m₃, lintegral_const_mul _ m₁₂,
+          lintegral_add_right _ m₂, lintegral_const_mul _ (hM₁.pow_const r),
+          lintegral_const_mul _ (hM₂.pow_const r), lintegral_const_mul _ (hM₃.pow_const _)]
+    _ ≤ _ := by
+        gcongr
+        · exact hmax h₁m hr
+        · exact hmax h₂m hr
+        · exact hmax h₃m hrq
 
 end StrongType
 
@@ -551,17 +869,46 @@ section Finiteness
 
 variable [TopologicalSpace F] {p : ℝ≥0∞} {f : E → F}
 
+/-- The `L^∞` endpoint of the maximal inequality for the `Lᵖ` seminorms: `‖M f‖_∞ ≤ ‖f‖_∞`. -/
+theorem eLpNorm_maximalFunction_top_le (μ : Measure E) [μ.IsAddHaarMeasure] (f : E → F) :
+    eLpNorm (maximalFunction μ f) ∞ μ ≤ eLpNorm f ∞ μ := by
+  rw [eLpNorm_exponent_top (measurable_maximalFunction μ f).aestronglyMeasurable]
+  refine (eLpNormEssSup_le_of_ae_eNorm_bound (.of_forall fun x => ?_)).trans
+    eLpNormEssSup_le_eLpNorm_top
+  rw [eNorm_eq_self]
+  exact maximalFunction_le_eLpNormEssSup μ f x
+
+omit [TopologicalSpace F] in
+/-- Where the maximal function is finite almost everywhere, for instance everywhere when `f` has
+finite `L^∞` seminorm (`TauCeti.maximalFunction_lt_top_of_eLpNorm_top_ne_top`), its real values
+have the same `Lᵖ` seminorms as the maximal function itself. -/
+theorem eLpNorm_toReal_maximalFunction_of_ae_lt_top (μ : Measure E) [μ.IsAddHaarMeasure]
+    (hf : ∀ᵐ x ∂μ, maximalFunction μ f x < ∞) :
+    eLpNorm (fun x => (maximalFunction μ f x).toReal) p μ = eLpNorm (maximalFunction μ f) p μ :=
+  eLpNorm_congr_eNorm_ae (measurable_maximalFunction μ f).ennreal_toReal.aestronglyMeasurable
+    (measurable_maximalFunction μ f).aestronglyMeasurable (hf.mono fun x hx => by
+      rw [Real.eNorm_of_nonneg ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hx.ne, eNorm_eq_self])
+
+/-- **The maximal inequality for `1 < p ≤ ∞`**, with one constant `C` for all functions:
+`‖M f‖_p ≤ C ‖f‖_p`. For finite `p` this is `TauCeti.eLpNorm_maximalFunction_le`, and for `p = ∞`
+it is `TauCeti.eLpNorm_maximalFunction_top_le`, with `C = 1`. -/
+theorem exists_eLpNorm_maximalFunction_le (μ : Measure E) [μ.IsAddHaarMeasure] (hp : 1 < p) :
+    ∃ C : ℝ≥0, ∀ f : E → F, AEMeasurable (fun x => ‖f x‖ₑ) μ →
+      eLpNorm (maximalFunction μ f) p μ ≤ C * eLpNorm f p μ := by
+  rcases eq_or_ne p ∞ with rfl | hp_top
+  · exact ⟨1, fun f _ => by simpa using eLpNorm_maximalFunction_top_le μ f⟩
+  · refine ⟨(maximalFunctionConst (finrank ℝ E) p.toReal ^ (1 / p.toReal)).toNNReal,
+      fun f hf => ?_⟩
+    rw [ENNReal.coe_toNNReal (ENNReal.rpow_ne_top_of_nonneg (by positivity)
+      (maximalFunctionConst_ne_top _ _))]
+    exact eLpNorm_maximalFunction_le μ hf hp hp_top
+
 /-- The maximal function of an `Lᵖ` function has finite `Lᵖ` seminorm when `1 < p ≤ ∞`. -/
 theorem eLpNorm_maximalFunction_lt_top (μ : Measure E) [μ.IsAddHaarMeasure]
     (hf : AEMeasurable (fun x => ‖f x‖ₑ) μ) (hf_top : eLpNorm f p μ ≠ ∞)
     (hp : 1 < p) : eLpNorm (maximalFunction μ f) p μ < ∞ := by
-  have hfm : AEStronglyMeasurable f μ := aestronglyMeasurable_of_eLpNorm_ne_top hf_top
   rcases eq_or_ne p ∞ with rfl | hp_top
-  · rw [eLpNorm_exponent_top (measurable_maximalFunction μ f).aestronglyMeasurable]
-    refine (eLpNormEssSup_le_of_ae_eNorm_bound (.of_forall fun x => ?_)).trans_lt (by
-        simpa only [eLpNorm_exponent_top hfm] using hf_top.lt_top)
-    rw [eNorm_eq_self]
-    exact maximalFunction_le_eLpNormEssSup μ f x
+  · exact (eLpNorm_maximalFunction_top_le μ f).trans_lt hf_top.lt_top
   · exact (eLpNorm_maximalFunction_le μ hf hp hp_top).trans_lt
       (ENNReal.mul_lt_top (by finiteness) hf_top.lt_top)
 
@@ -572,8 +919,7 @@ theorem ae_maximalFunction_lt_top_of_eLpNorm_ne_top (μ : Measure E) [μ.IsAddHa
     (hp : 1 ≤ p) : ∀ᵐ x ∂μ, maximalFunction μ f x < ∞ := by
   have hfm : AEStronglyMeasurable f μ := aestronglyMeasurable_of_eLpNorm_ne_top hf_top
   rcases eq_or_ne p ∞ with rfl | hp_top
-  · exact .of_forall fun x => (maximalFunction_le_eLpNormEssSup μ f x).trans_lt
-      (by simpa only [eLpNorm_exponent_top hfm] using hf_top.lt_top)
+  · exact .of_forall (maximalFunction_lt_top_of_eLpNorm_top_ne_top μ hf_top)
   rcases hp.eq_or_lt with rfl | hp
   · exact ae_maximalFunction_lt_top μ f (by
       simpa only [eLpNorm_one_eq_lintegral_eNorm hfm] using hf_top)
@@ -609,6 +955,57 @@ theorem ae_maximalFunction_lt_top_of_eLpNorm_ne_top (μ : Measure E) [μ.IsAddHa
     exact (ae_maximalFunction_lt_top μ g hg_int).mono fun x hx =>
       (hM x).trans_lt (ENNReal.add_lt_top.2 ⟨by finiteness, hx⟩)
 
+omit [BorelSpace E] in
+/-- **The maximal function is finite at Lebesgue points of `Lᵖ` functions**, for `1 ≤ p ≤ ∞`: if
+`g ∈ Lᵖ` and the averages of `‖g - v‖` over the balls `B(x, r)` tend to `0` as `r → 0⁺`, then
+`M g x < ∞`. -/
+theorem maximalFunction_lt_top_of_tendsto_setAverage_norm_sub (μ : Measure E)
+    [μ.IsAddHaarMeasure] {G : Type*} [NormedAddCommGroup G] {g : E → G} (hp : 1 ≤ p)
+    (hg : MemLp g p μ) {x : E} {v : G}
+    (hx : Tendsto (fun r => ⨍ y in ball x r, ‖g y - v‖ ∂μ) (𝓝[>] 0) (𝓝 0)) :
+    maximalFunction μ g x < ∞ := by
+  obtain ⟨δ, hδ, hsub⟩ :=
+    mem_nhdsGT_iff_exists_Ioo_subset.1 (hx.eventually (gt_mem_nhds zero_lt_one))
+  have hint (r : ℝ) : IntegrableOn g (ball x r) μ :=
+    ((hg.locallyIntegrable hp).integrableOn_isCompact (isCompact_closedBall x r)).mono_set
+      ball_subset_closedBall
+  have hδ' : μ (ball x δ) ^ (-(p.toReal)⁻¹) < ∞ := by
+    rw [ENNReal.rpow_neg, ← ENNReal.inv_rpow]
+    exact ENNReal.rpow_lt_top_of_nonneg (inv_nonneg.2 ENNReal.toReal_nonneg)
+      (ENNReal.inv_ne_top.2 (measure_ball_pos μ x hδ).ne')
+  refine (maximalFunction_le (a := max (1 + ‖v‖ₑ) (μ (ball x δ) ^ (-(p.toReal)⁻¹) *
+    eLpNorm g p μ)) fun r hr => ?_).trans_lt
+      (max_lt (by finiteness) (ENNReal.mul_lt_top hδ' hg.eLpNorm_lt_top))
+  rcases lt_or_ge r δ with hrδ | hrδ
+  · -- On a small ball, `‖g‖ₑ ≤ ‖g - v‖ₑ + ‖v‖ₑ` and the average of `‖g - v‖` is below `1`.
+    refine le_max_of_le_left ?_
+    have hgv : IntegrableOn (fun y => g y - v) (ball x r) μ :=
+      (hint r).sub (integrableOn_const measure_ball_lt_top.ne)
+    rw [setLAverage_eq]
+    refine ENNReal.div_le_of_le_mul ?_
+    calc ∫⁻ y in ball x r, ‖g y‖ₑ ∂μ ≤ ∫⁻ y in ball x r, (‖g y - v‖ₑ + ‖v‖ₑ) ∂μ :=
+          lintegral_mono fun y => by simpa using eNorm_add_le (g y - v) v
+      _ = μ (ball x r) * ENNReal.ofReal (⨍ y in ball x r, ‖g y - v‖ ∂μ) +
+            μ (ball x r) * ‖v‖ₑ := by
+          rw [lintegral_add_right _ measurable_const, setLIntegral_const, mul_comm ‖v‖ₑ,
+            ← measure_mul_setLAverage _ measure_ball_lt_top.ne,
+            setLAverage_enorm_eq_ofReal_setAverage_norm hgv]
+      _ ≤ μ (ball x r) * 1 + μ (ball x r) * ‖v‖ₑ := by
+          gcongr
+          exact ENNReal.ofReal_le_one.2 (hsub ⟨hr, hrδ⟩).le
+      _ = (1 + ‖v‖ₑ) * μ (ball x r) := by ring
+  · -- On a large ball, Hölder's inequality bounds the average by the `Lᵖ` seminorm.
+    refine le_max_of_le_right ?_
+    rw [setLAverage_enorm_eq_ofReal_setAverage_norm (hint r),
+      ← Real.eNorm_of_nonneg (average_nonneg fun y => norm_nonneg _)]
+    refine (enorm_setAverage_le hp).trans ?_
+    gcongr ?_ * ?_
+    · rw [ENNReal.rpow_neg, ENNReal.rpow_neg, ← ENNReal.inv_rpow, ← ENNReal.inv_rpow]
+      exact ENNReal.rpow_le_rpow (ENNReal.inv_le_inv.2 (measure_mono (ball_subset_ball hrδ)))
+        (inv_nonneg.2 ENNReal.toReal_nonneg)
+    · rw [eLpNorm_norm _ hg.aestronglyMeasurable.restrict]
+      exact eLpNorm_mono_measure _ Measure.restrict_le_self
+
 end Finiteness
 
 omit [BorelSpace E] in
@@ -624,6 +1021,29 @@ theorem ae_enorm_eq_zero_of_maximalFunction_eq_zero {f : E → F}
     le_antisymm (hx₀ ▸ setLAverage_le_maximalFunction μ f x₀ hn) bot_le
   rw [setLAverage_eq, ENNReal.div_eq_zero_iff] at hav
   exact (lintegral_eq_zero_iff' hf.restrict).1 (hav.resolve_right measure_ball_lt_top.ne)
+
+/-- **The maximal function dominates the function**: `‖f x‖ₑ ≤ M f x` for almost every `x`. By
+Lebesgue's differentiation theorem, at almost every `x` the averages of `‖f‖ₑ` over the balls
+centred at `x` tend to `‖f x‖ₑ`, and each of them is at most `M f x`. No integrability of `f` is
+needed. -/
+theorem ae_enorm_le_maximalFunction {f : E → F} (hf : AEMeasurable (fun x => ‖f x‖ₑ) μ) :
+    ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ maximalFunction μ f x := by
+  -- Lebesgue's differentiation theorem is applied to the truncations `min ‖f‖ₑ k`: they are
+  -- bounded by `k`, so their integrals are finite near every point.
+  have htrunc (k : ℕ) : ∀ᵐ x ∂μ, min ‖f x‖ₑ k ≤ maximalFunction μ f x := by
+    have := μ.isLocallyFiniteMeasure_smul (ENNReal.natCast_ne_top k)
+    have : IsLocallyFiniteMeasure (μ.withDensity fun y => min ‖f y‖ₑ k) :=
+      Measure.isLocallyFiniteMeasure_of_le
+        ((withDensity_mono (.of_forall fun _ => min_le_right _ _)).trans (withDensity_const _).le)
+    filter_upwards [IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball μ
+      (f := fun y => min ‖f y‖ₑ k) (hf.min aemeasurable_const)] with x hx
+    refine le_of_tendsto hx (eventually_nhdsWithin_of_forall fun r (hr : 0 < r) => ?_)
+    exact (setLAverage_mono_ae _ (.of_forall fun _ => min_le_left _ _)).trans
+      (setLAverage_le_maximalFunction μ f x hr)
+  filter_upwards [ae_all_iff.2 htrunc] with x hx
+  by_contra! hlt
+  obtain ⟨k, hk⟩ := ENNReal.exists_nat_gt hlt.ne_top
+  exact (lt_min hlt hk).not_ge (hx k)
 
 section Weighted
 
@@ -717,8 +1137,9 @@ theorem mul_setLIntegral_lt_maximalFunction_le (μ : Measure E) [μ.IsAddHaarMea
 
 With `w = 1` this recovers the unweighted bound `TauCeti.lintegral_rpow_maximalFunction_le`, with
 `5 ^ n` in place of `4 ^ n`. Applied to `w = g ^ (q - 1)` it controls the pairing of `(M f) ^ p`
-with an `Lᵠ'` function, which is how `TauCeti.lintegral_rpow_tsum_maximalFunction_rpow_le` reaches
-the vector-valued maximal inequality. -/
+with an `Lᵠ'` function, which is how
+`TauCeti.lintegral_rpow_tsum_maximalFunction_rpow_le_of_exponent_lt` reaches the vector-valued
+maximal inequality. -/
 theorem lintegral_rpow_maximalFunction_mul_le (μ : Measure E) [μ.IsAddHaarMeasure] {f : E → F}
     (hf : AEMeasurable (fun x => ‖f x‖ₑ) μ) {w : E → ℝ≥0∞} (hw : AEMeasurable w μ) {p : ℝ}
     (hp : 1 < p) :
@@ -780,8 +1201,7 @@ maximal function is bounded on `Lᵖ(ℓᵖ)`, with the constant of the scalar i
 theorem lintegral_tsum_maximalFunction_rpow_le (μ : Measure E) [μ.IsAddHaarMeasure]
     {f : ι → E → F} (hf : ∀ i, AEMeasurable (fun x => ‖f i x‖ₑ) μ) {p : ℝ} (hp : 1 < p) :
     ∫⁻ x, ∑' i, maximalFunction μ (f i) x ^ p ∂μ ≤
-      ENNReal.ofReal (2 * p * 2 ^ (p - 1) / (p - 1)) * 4 ^ finrank ℝ E *
-        ∫⁻ x, ∑' i, ‖f i x‖ₑ ^ p ∂μ := by
+      maximalFunctionConst (finrank ℝ E) p * ∫⁻ x, ∑' i, ‖f i x‖ₑ ^ p ∂μ := by
   rw [lintegral_tsum fun i => ((measurable_maximalFunction μ (f i)).pow_const p).aemeasurable,
     lintegral_tsum fun i => (hf i).pow_const p, ← ENNReal.tsum_mul_left]
   exact tsum_le_tsum fun i => lintegral_rpow_maximalFunction_le μ (hf i) hp
@@ -828,7 +1248,8 @@ private theorem lintegral_rpow_le_of_le_tsum_maximalFunction_rpow {f : ι → E 
   have h2 : ∫⁻ x, maximalFunction μ ψ x ^ s ∂μ ≤ cM * ∫⁻ x, φ x ^ q ∂μ := by
     have := lintegral_rpow_maximalFunction_le μ (f := ψ)
       (by simpa only [eNorm_eq_self] using hψ.aemeasurable) hqs.symm.lt
-    simpa only [hψ_def, eNorm_eq_self, ← ENNReal.rpow_mul, hqs.sub_one_mul_conj] using this
+    simpa only [hψ_def, eNorm_eq_self, ← ENNReal.rpow_mul, hqs.sub_one_mul_conj,
+      maximalFunctionConst_def] using this
   -- Hölder's inequality, then cancel the finite factor `(∫⁻ φ ^ q) ^ (1 / s)`.
   have hs0 : 0 ≤ 1 / s := hqs.symm.one_div_pos.le
   have h3 : ∫⁻ x, φ x ^ q ∂μ ≤ cw * cM ^ (1 / s) * (∫⁻ x, G x ^ q ∂μ) ^ (1 / q) *
@@ -863,10 +1284,11 @@ with `C = (c(r) * 5 ^ n * (c(s) * 4 ^ n) ^ (1 / s)) ^ (p / r)`, where
 conjugate to `p / r`; it depends only on `n`, `r` and `p`. The family is indexed by any countable
 type, so this covers sequences. For `r = 2` this is the square-function form
 `‖(∑' i, (M fᵢ) ^ 2) ^ (1 / 2)‖_p ≤ C' ‖(∑' i, ‖fᵢ‖ ^ 2) ^ (1 / 2)‖_p` for `2 < p < ∞`; the diagonal
-case `p = r` is `TauCeti.lintegral_tsum_maximalFunction_rpow_le`. -/
-theorem lintegral_rpow_tsum_maximalFunction_rpow_le (μ : Measure E) [μ.IsAddHaarMeasure]
-    {f : ι → E → F} (hf : ∀ i, AEMeasurable (fun x => ‖f i x‖ₑ) μ) {r p : ℝ} (hr : 1 < r)
-    (hrp : r < p) :
+case `p = r` is `TauCeti.lintegral_tsum_maximalFunction_rpow_le`. The suffix `_of_exponent_lt`
+records that the exponent `r` of the sum lies below `p`. -/
+theorem lintegral_rpow_tsum_maximalFunction_rpow_le_of_exponent_lt (μ : Measure E)
+    [μ.IsAddHaarMeasure] {f : ι → E → F} (hf : ∀ i, AEMeasurable (fun x => ‖f i x‖ₑ) μ) {r p : ℝ}
+    (hr : 1 < r) (hrp : r < p) :
     ∫⁻ x, (∑' i, maximalFunction μ (f i) x ^ r) ^ (p / r) ∂μ ≤
       (ENNReal.ofReal (2 * r * 2 ^ (r - 1) / (r - 1)) * 5 ^ finrank ℝ E *
         (ENNReal.ofReal (2 * (p / (p - r)) * 2 ^ (p / (p - r) - 1) / (p / (p - r) - 1)) *
@@ -884,5 +1306,31 @@ theorem lintegral_rpow_tsum_maximalFunction_rpow_le (μ : Measure E) [μ.IsAddHa
 end VectorValued
 
 end Haar
+
+section Real
+
+variable {E : Type*} [NormedAddCommGroup E]
+
+/-- **The maximal function of a truncation.** If the averages of `‖g‖` over the closed balls
+`B(x, r)`, `0 < r ≤ δ`, are at most `c`, then the maximal function at `x` of `g` truncated to
+`B(x, δ)` is at most `c`. -/
+theorem maximalFunction_indicator_closedBall_le {g : ℝ → E} {x δ : ℝ} {c : ℝ≥0∞} (hδ : 0 < δ)
+    (hc : ∀ r ∈ Ioc 0 δ, (∫⁻ y in closedBall x r, ‖g y‖ₑ) / volume (closedBall x r) ≤ c) :
+    maximalFunction volume ((closedBall x δ).indicator g) x ≤ c := by
+  refine maximalFunction_le fun r hr => ?_
+  rw [setLAverage_eq]
+  simp_rw [eNorm_indicator_eq_indicator_eNorm]
+  rw [lintegral_indicator measurableSet_closedBall,
+    Measure.restrict_restrict measurableSet_closedBall]
+  rcases le_or_gt r δ with hrδ | hδr
+  · refine le_trans (ENNReal.div_le_div (lintegral_mono_set
+      (inter_subset_right.trans ball_subset_closedBall)) ?_) (hc r ⟨hr, hrδ⟩)
+    rw [Real.volume_ball, Real.volume_closedBall]
+  · refine le_trans (ENNReal.div_le_div (lintegral_mono_set inter_subset_left) ?_)
+      (hc δ ⟨hδ, le_rfl⟩)
+    rw [Real.volume_ball, Real.volume_closedBall]
+    exact ENNReal.ofReal_le_ofReal (by linarith)
+
+end Real
 
 end TauCeti

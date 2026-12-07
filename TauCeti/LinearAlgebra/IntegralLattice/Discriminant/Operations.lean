@@ -34,6 +34,8 @@ group is unchanged, while both its bilinear and quadratic forms are negated.
   preserves the product discriminant pairing.
 * `TauCeti.IntegralLattice.discriminantQuadraticIsometryOrthogonalSum`: the corresponding
   isometry of half-norm discriminant quadratic modules.
+* `TauCeti.IntegralLattice.discriminantGroupOrthogonalSumEquiv_orthogonalSum`: the
+  orthogonal-sum discriminant-group equivalence is natural in its two arguments.
 * `TauCeti.IntegralLattice.discriminantQuadraticIsometryOrthogonalSum_orthogonalSum`: the
   orthogonal-sum discriminant isometry is natural in its two arguments, with the inverse form
   `TauCeti.IntegralLattice.discriminantQuadraticIsometryOrthogonalSum_symm_apply`.
@@ -98,10 +100,10 @@ theorem dualCarrier_orthogonalSum (L : IntegralLattice V) (M : IntegralLattice W
 def orthogonalSumDualCarrierEquiv (L : IntegralLattice V) (M : IntegralLattice W) :
     (L.orthogonalSum M).dualCarrier ≃ₗ[ℤ] L.dualCarrier × M.dualCarrier where
   toFun x :=
-    (⟨x.1.1, (L.mem_dualCarrier_orthogonalSum M x.1).mp x.2 |>.1⟩,
-      ⟨x.1.2, (L.mem_dualCarrier_orthogonalSum M x.1).mp x.2 |>.2⟩)
+    (⟨x.val.1, (L.mem_dualCarrier_orthogonalSum M x.val).mp x.property |>.1⟩,
+      ⟨x.val.2, (L.mem_dualCarrier_orthogonalSum M x.val).mp x.property |>.2⟩)
   invFun x :=
-    ⟨(x.1, x.2), (L.mem_dualCarrier_orthogonalSum M (x.1, x.2)).mpr ⟨x.1.2, x.2.2⟩⟩
+    ⟨(x.1, x.2), (L.mem_dualCarrier_orthogonalSum M (x.1, x.2)).mpr ⟨x.1.property, x.2.property⟩⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -112,8 +114,8 @@ def orthogonalSumDualCarrierEquiv (L : IntegralLattice V) (M : IntegralLattice W
 theorem orthogonalSumDualCarrierEquiv_apply (L : IntegralLattice V) (M : IntegralLattice W)
     (x : (L.orthogonalSum M).dualCarrier) :
     L.orthogonalSumDualCarrierEquiv M x =
-      (⟨x.1.1, (L.mem_dualCarrier_orthogonalSum M x.1).mp x.2 |>.1⟩,
-        ⟨x.1.2, (L.mem_dualCarrier_orthogonalSum M x.1).mp x.2 |>.2⟩) :=
+      (⟨x.val.1, (L.mem_dualCarrier_orthogonalSum M x.val).mp x.property |>.1⟩,
+        ⟨x.val.2, (L.mem_dualCarrier_orthogonalSum M x.val).mp x.property |>.2⟩) :=
   by
     apply Prod.ext <;> apply Subtype.ext <;> rfl
 
@@ -121,7 +123,7 @@ theorem orthogonalSumDualCarrierEquiv_apply (L : IntegralLattice V) (M : Integra
 @[simp]
 theorem coe_orthogonalSumDualCarrierEquiv_symm_apply
     (L : IntegralLattice V) (M : IntegralLattice W) (x : L.dualCarrier × M.dualCarrier) :
-    ((L.orthogonalSumDualCarrierEquiv M).symm x : V × W) = (x.1.1, x.2.1) :=
+    ((L.orthogonalSumDualCarrierEquiv M).symm x : V × W) = (x.1.val, x.2.val) :=
   by
     apply Prod.ext <;> rfl
 
@@ -158,7 +160,7 @@ theorem discriminantGroupOrthogonalSumEquiv_mk (L : IntegralLattice V) (M : Inte
         Submodule.Quotient.mk (L.orthogonalSumDualCarrierEquiv M x).2) := by
   rw [discriminantGroupOrthogonalSumEquiv, LinearEquiv.trans_apply]
   rw [Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
-    Submodule.quotientProdEquiv_apply_mk, LinearEquiv.coe_coe]
+    Submodule.quotientProdEquiv_apply_mk, LinearEquiv.coe_toLinearMap]
 
 /-- The product equivalence of discriminant groups is an isometry from the discriminant pairing
 of an orthogonal sum to the orthogonal product of the two discriminant pairings. -/
@@ -327,6 +329,22 @@ theorem orthogonalSumDualCarrierEquiv_orthogonalSum
     simp only [orthogonalSumDualCarrierEquiv_apply, Isometry.coe_dualCarrierEquiv_apply,
       Isometry.orthogonalSum_apply]
 
+/-- **The orthogonal-sum discriminant-group equivalence is natural in its two arguments.**
+Transporting a discriminant class of the orthogonal sum `L ⊥ M` along the orthogonal sum of two
+isometries is the same as transporting its two component classes along the two isometries. No
+nondegeneracy or evenness is needed at the level of discriminant groups. -/
+theorem discriminantGroupOrthogonalSumEquiv_orthogonalSum
+    {L : IntegralLattice V} {M : IntegralLattice W}
+    {L' : IntegralLattice X} {M' : IntegralLattice Y}
+    (f : Isometry L L') (g : Isometry M M') (c : (L.orthogonalSum M).DiscriminantGroup) :
+    L'.discriminantGroupOrthogonalSumEquiv M' ((f.orthogonalSum g).discriminantGroupEquiv c) =
+      (f.discriminantGroupEquiv (L.discriminantGroupOrthogonalSumEquiv M c).1,
+        g.discriminantGroupEquiv (L.discriminantGroupOrthogonalSumEquiv M c).2) := by
+  induction c using Submodule.Quotient.induction_on with
+  | _ z =>
+    simp only [Isometry.discriminantGroupEquiv_mk, discriminantGroupOrthogonalSumEquiv_mk,
+      orthogonalSumDualCarrierEquiv_orthogonalSum]
+
 /-- **The orthogonal-sum discriminant isometry is natural in its two arguments.**  Transporting a
 discriminant class of the orthogonal sum `L ⊥ M` along the orthogonal sum of two isometries is the
 same as transporting its two component classes along the two isometries. -/
@@ -388,8 +406,8 @@ theorem dualCarrier_neg (L : IntegralLattice V) : (-L).dualCarrier = L.dualCarri
 carrier by the identity on ambient vectors. -/
 def negDualCarrierEquiv (L : IntegralLattice V) :
     (-L).dualCarrier ≃ₗ[ℤ] L.dualCarrier where
-  toFun x := ⟨x, by simpa using x.2⟩
-  invFun x := ⟨x, by simp only [dualCarrier_neg]; exact x.2⟩
+  toFun x := ⟨x, by simpa using x.property⟩
+  invFun x := ⟨x, by simp only [dualCarrier_neg]; exact x.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl

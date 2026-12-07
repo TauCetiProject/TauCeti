@@ -10,6 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
+import Mathlib.Analysis.Convex.Deriv
+
 /-!
 # The algebra and the calculus of the inverse hyperbolic tangent
 
@@ -37,6 +39,7 @@ follows from the inversion `Real.tanh_artanh` together with the addition formula
 * `Real.add_div_one_add_mul_mem_Ioo` and `Real.sub_div_one_sub_mul_mem_Ioo` — that Möbius
   addition and Möbius subtraction are closed on `(-1, 1)`, which is what lets the two formulae
   be applied again to their own right-hand sides.
+* `Real.tanh_eq_iff_eq_artanh` — `tanh x = y ↔ x = artanh y` for `y ∈ (-1, 1)`.
 * `Real.artanh_neg_eq_neg_artanh` and `Real.artanh_abs` — `artanh (-x) = -artanh x` and
   `artanh |x| = |artanh x|`, both for *every* real `x`, the values outside `(-1, 1)` being
   handled by Mathlib's `Real.artanh_eq_zero_iff`.
@@ -55,7 +58,17 @@ follows from the inversion `Real.tanh_artanh` together with the addition formula
 * `Real.self_le_artanh` and `Real.artanh_le_self_div_one_sub_sq` — the two-sided comparison
   `x ≤ artanh x ≤ x / (1 - x ^ 2)` on `[0, 1)`, obtained by bounding that integrand between
   its values at the two endpoints.
+* `Real.add_pow_three_div_three_le_artanh` and `Real.self_lt_artanh` — the cubic lower bound
+  `x + x ^ 3 / 3 ≤ artanh x` on `[0, 1)`, and the strict form `x < artanh x` of the lower bound
+  on `(0, 1)` that it gives.
+* `Real.strictConvexOn_artanh` and `Real.strictMonoOn_artanh_div` — `Real.artanh` is strictly
+  convex on `[0, 1)`, so its slope `artanh x / x` from the origin is strictly increasing on
+  `(0, 1)`.
 * `Real.tanh_le_self` — the inverse form `tanh x ≤ x` of the lower bound, for `0 ≤ x`.
+* `Real.one_sub_mul_exp_le_one_add_mul_exp_neg` — the same bound written with exponentials,
+  `(1 - u) e^u ≤ (1 + u) e^{-u}` for `0 ≤ u`.
+* `Real.one_add_mul_exp_neg_le_exp_mul_one_sub_mul_exp` — a converse up to a cubic factor,
+  `(1 + u) e^{-u} ≤ e^{(8 / 3) u³} (1 - u) e^u` for `0 ≤ u ≤ 1 / 2`.
 
 The motivation is the hyperbolic (Poincaré) metric on the unit disc. Tau Ceti's
 `TauCeti.hyperbolicDist` is `Real.artanh` of the pseudo-hyperbolic expression, so the additive
@@ -119,6 +132,12 @@ theorem _root_.Real.artanh_abs (x : ℝ) : Real.artanh |x| = |Real.artanh x| := 
   · rw [abs_of_nonneg hx, abs_of_nonneg (Real.artanh_nonneg hx)]
   · rw [abs_of_neg hx, Real.artanh_neg_eq_neg_artanh,
       abs_of_nonpos (Real.artanh_nonpos hx.le)]
+
+/-- **`Real.tanh` and `Real.artanh` are inverse on `(-1, 1)`**, stated as an equivalence of
+equations: `tanh x = y` exactly when `x = artanh y`, for `y ∈ (-1, 1)`. -/
+theorem _root_.Real.tanh_eq_iff_eq_artanh {x y : ℝ} (hy : y ∈ Ioo (-1 : ℝ) 1) :
+    Real.tanh x = y ↔ x = Real.artanh y :=
+  ⟨fun h ↦ by rw [← h, Real.artanh_tanh], fun h ↦ by rw [h, Real.tanh_artanh hy]⟩
 
 /-- The `Real.tanh` of a sum of two inverse hyperbolic tangents is the Möbius sum of their
 arguments. This is `Real.tanh_add` with `Real.tanh_artanh` substituted twice, and is the single
@@ -298,11 +317,78 @@ theorem _root_.Real.self_le_artanh {x : ℝ} (hx : 0 ≤ x) (hx₁ : x < 1) : x 
         have hpos : (0 : ℝ) < 1 - t ^ 2 := by nlinarith [ht.1]
         exact (one_le_inv₀ hpos).2 (by nlinarith [ht.1])
 
+/-- **The cubic lower bound `x + x ^ 3 / 3 ≤ artanh x` on `[0, 1)`**: the first two terms of the
+power series of `Real.artanh` (`Real.sum_range_le_artanh`). -/
+theorem _root_.Real.add_pow_three_div_three_le_artanh {x : ℝ} (hx : 0 ≤ x) (hx₁ : x < 1) :
+    x + x ^ 3 / 3 ≤ Real.artanh x := by
+  have h := Real.sum_range_le_artanh hx hx₁ 2
+  norm_num [Finset.sum_range_succ] at h
+  exact h
+
+/-- **The strict lower bound `x < artanh x` on `(0, 1)`**, from the cubic lower bound
+`Real.add_pow_three_div_three_le_artanh`. -/
+theorem _root_.Real.self_lt_artanh {x : ℝ} (hx : 0 < x) (hx₁ : x < 1) : x < Real.artanh x := by
+  linarith [Real.add_pow_three_div_three_le_artanh hx.le hx₁, pow_pos hx 3]
+
+/-- **`Real.artanh` is strictly convex on `[0, 1)`**: its derivative `(1 - x ^ 2)⁻¹` is strictly
+increasing there. -/
+theorem _root_.Real.strictConvexOn_artanh : StrictConvexOn ℝ (Ico 0 1) Real.artanh := by
+  refine StrictMonoOn.strictConvexOn_of_deriv (convex_Ico 0 1)
+    (Real.continuousOn_artanh.mono fun x hx ↦ ⟨by linarith [hx.1], hx.2⟩) ?_
+  rw [interior_Ico]
+  intro x hx y hy hxy
+  rw [Real.deriv_artanh ⟨by linarith [hx.1], hx.2⟩, Real.deriv_artanh ⟨by linarith [hy.1], hy.2⟩]
+  exact (inv_lt_inv₀ (by nlinarith [hx.1, hx.2]) (by nlinarith [hy.1, hy.2])).2
+    (by nlinarith [hx.1])
+
+/-- **The slope `artanh x / x` is strictly increasing on `(0, 1)`**, by the strict convexity of
+`Real.artanh` on `[0, 1)` and `artanh 0 = 0`. -/
+theorem _root_.Real.strictMonoOn_artanh_div :
+    StrictMonoOn (fun x ↦ Real.artanh x / x) (Ioo 0 1) := by
+  intro x hx y hy hxy
+  simpa [Real.artanh_zero] using Real.strictConvexOn_artanh.secant_strict_mono
+    (a := 0) ⟨le_rfl, zero_lt_one⟩ ⟨hx.1.le, hx.2⟩ ⟨hy.1.le, hy.2⟩ hx.1.ne' hy.1.ne' hxy
+
 /-- **The hyperbolic tangent lies below the identity on `[0, ∞)`.** This is
 `Real.self_le_artanh` evaluated at `tanh x`, which lies in `[0, 1)`. -/
 theorem _root_.Real.tanh_le_self {x : ℝ} (hx : 0 ≤ x) : Real.tanh x ≤ x := by
   simpa only [Real.artanh_tanh] using
-    Real.self_le_artanh (Real.tanh_nonneg hx) (Real.tanh_lt_one x)
+    Real.self_le_artanh (Real.tanh_nonneg_iff.2 hx) (Real.tanh_lt_one x)
+
+/-- For `0 ≤ u`, `(1 - u) e^u ≤ (1 + u) e^{-u}`: this is `sinh u ≤ u cosh u`, that is
+`Real.tanh_le_self`. -/
+theorem _root_.Real.one_sub_mul_exp_le_one_add_mul_exp_neg {u : ℝ} (hu : 0 ≤ u) :
+    (1 - u) * Real.exp u ≤ (1 + u) * Real.exp (-u) := by
+  have h := Real.tanh_le_self hu
+  rw [Real.tanh_eq_sinh_div_cosh, div_le_iff₀ (Real.cosh_pos u), Real.sinh_eq,
+    Real.cosh_eq] at h
+  linarith
+
+/-- For `0 ≤ u ≤ 1 / 2`, `(1 + u) e^{-u} ≤ e^{(8 / 3) u³} (1 - u) e^u`: a converse of
+`Real.one_sub_mul_exp_le_one_add_mul_exp_neg` up to the factor `e^{(8 / 3) u³}`, from the bound
+`log ((1 + u) / (1 - u)) ≤ 2 u + (8 / 3) u³` (`Real.log_div_le_sum_range_add`). -/
+theorem _root_.Real.one_add_mul_exp_neg_le_exp_mul_one_sub_mul_exp {u : ℝ} (hu0 : 0 ≤ u)
+    (hu1 : u ≤ 1 / 2) :
+    (1 + u) * Real.exp (-u) ≤ Real.exp (8 / 3 * u ^ 3) * ((1 - u) * Real.exp u) := by
+  have h := Real.log_div_le_sum_range_add hu0 (by linarith) 1
+  norm_num at h
+  have hpos : 0 < 1 - u := by linarith
+  have h3 : u ^ 3 / (1 - u ^ 2) ≤ 4 / 3 * u ^ 3 := by
+    rw [div_le_iff₀ (by nlinarith)]
+    nlinarith [mul_nonneg (pow_nonneg hu0 3) (show 0 ≤ 1 / 4 - u ^ 2 by nlinarith)]
+  have hexp : (1 + u) / (1 - u) ≤ Real.exp (2 * u + 8 / 3 * u ^ 3) := by
+    rw [← Real.exp_log (div_pos (by linarith) hpos)]
+    exact Real.exp_le_exp.2 (by linarith)
+  rw [div_le_iff₀ hpos] at hexp
+  have h1 : Real.exp u * Real.exp (-u) = 1 := by
+    rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
+  have h2 : Real.exp (2 * u + 8 / 3 * u ^ 3) =
+      Real.exp (8 / 3 * u ^ 3) * Real.exp u * Real.exp u := by
+    rw [← Real.exp_add, ← Real.exp_add]; ring_nf
+  calc (1 + u) * Real.exp (-u) ≤ Real.exp (2 * u + 8 / 3 * u ^ 3) * (1 - u) * Real.exp (-u) := by
+        gcongr
+    _ = Real.exp (8 / 3 * u ^ 3) * ((1 - u) * Real.exp u) := by
+        rw [h2]; linear_combination (Real.exp (8 / 3 * u ^ 3) * (1 - u) * Real.exp u) * h1
 
 /-- **The elementary upper bound `artanh x ≤ x / (1 - x ^ 2)` on `[0, 1)`**: the Poincaré
 density `(1 - t ^ 2)⁻¹` is increasing, so on `[0, x]` it is at most its value at `x`. -/

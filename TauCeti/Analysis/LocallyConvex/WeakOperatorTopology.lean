@@ -9,14 +9,28 @@ public import Mathlib.Analysis.LocallyConvex.WeakOperatorTopology
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import TauCeti.Analysis.LocallyConvex.PointwiseConvergence
 public import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
+import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 
 /-!
 # Comparing the strong and weak operator topologies
 
 The identity from the pointwise-convergence copy of continuous linear maps to the weak
-operator copy is continuous. Centralizers of sets of operators are weak-operator closed.
-These facts allow strong approximation results to identify weak operator closures without
-changing the norm topology on the original operator space.
+operator copy is continuous (`ContinuousLinearMapWOT.continuous_ofPointwiseConvergenceCLM`),
+so strong limits are weak limits
+(`ContinuousLinearMapWOT.tendsto_ofCLM_of_tendsto_toPointwiseConvergenceCLM`).
+Consequently, every weak-operator closed set of operators is closed in the topology of pointwise
+convergence
+(`ContinuousLinearMapWOT.isClosed_image_toPointwiseConvergenceCLM_of_isClosed_image_ofCLM`), and
+pointwise-convergence closure implies weak-operator closure
+(`ContinuousLinearMapWOT.ofCLM_mem_closure_image_of_toPointwiseConvergenceCLM`,
+`ContinuousLinearMapWOT.closure_image_ofCLM_eq_of_subset_closure_toPointwiseConvergenceCLM`).
+Centralizers of sets of operators are weak-operator closed
+(`Set.isClosed_image_ofCLM_centralizer`). These facts let strong approximation results identify
+strong and weak operator closures without changing the norm topology on the original operator space.
+
+For operators from a real or complex Banach space, weak-operator Cauchy sequences are norm
+bounded (`ContinuousLinearMap.exists_norm_le_of_forall_cauchySeq_dual_apply`), as are
+weak-operator convergent sequences (`ContinuousLinearMap.exists_norm_le_of_tendsto_wot`).
 
 The two topologies have the same continuous linear functionals: every functional continuous for
 pointwise convergence is a finite sum `T ↦ ∑ x ∈ s, g x (T x)` of continuous functionals of
@@ -37,6 +51,37 @@ public section
 
 open scoped Topology
 
+namespace ContinuousLinearMap
+
+open Filter Topology
+
+/-- A weak-operator Cauchy sequence of operators from a real or complex Banach space is
+uniformly bounded in operator norm. The codomain need not be complete. -/
+theorem exists_norm_le_of_forall_cauchySeq_dual_apply {𝕜 E F : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {T : ℕ → E →L[𝕜] F}
+    (hT : ∀ x (φ : StrongDual 𝕜 F), CauchySeq fun n ↦ φ (T n x)) :
+    ∃ C : ℝ, ∀ n, ‖T n‖ ≤ C := by
+  have hPointwise (x : E) : Bornology.IsBounded (Set.range fun n ↦ T n x) :=
+    TauCeti.isBounded_range_of_forall_cauchySeq (𝕜 := 𝕜) (hT x)
+  refine banach_steinhaus (g := T) fun x ↦ ?_
+  simpa only [Set.forall_mem_range] using (hPointwise x).exists_norm_le
+
+/-- A weak-operator convergent sequence of operators from a real or complex Banach space is
+uniformly bounded in operator norm. The codomain need not be complete. -/
+theorem exists_norm_le_of_tendsto_wot {𝕜 E F : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {T : ℕ → E →L[𝕜] F} {T₀ : E →L[𝕜] F}
+    (hT : Tendsto (fun n ↦ ContinuousLinearMapWOT.ofCLM (T n)) atTop
+      (𝓝 (ContinuousLinearMapWOT.ofCLM T₀))) :
+    ∃ C : ℝ, ∀ n, ‖T n‖ ≤ C := by
+  exact exists_norm_le_of_forall_cauchySeq_dual_apply fun x φ ↦
+    (ContinuousLinearMapWOT.tendsto_iff_forall_dual_apply_tendsto.mp hT x φ).cauchySeq
+
+end ContinuousLinearMap
+
 namespace ContinuousLinearMapWOT
 
 variable {𝕜₁ 𝕜₂ E F : Type*} [NormedField 𝕜₁] [NormedField 𝕜₂]
@@ -51,6 +96,57 @@ theorem continuous_ofPointwiseConvergenceCLM :
   apply continuous_of_dual_apply_continuous
   intro x y
   exact y.continuous.comp (continuous_eval_const x)
+
+/-- A family converging to `T` in the strong operator topology also converges to `T` in the weak
+operator topology by `ContinuousLinearMapWOT.continuous_ofPointwiseConvergenceCLM`. -/
+theorem tendsto_ofCLM_of_tendsto_toPointwiseConvergenceCLM [ContinuousSMul 𝕜₁ E]
+    {ι : Type*} {l : Filter ι}
+    {f : ι → E →SL[σ] F} {T : E →SL[σ] F}
+    (h : Filter.Tendsto (fun i ↦ ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜₂ σ E F (f i))
+      l (𝓝 (ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜₂ σ E F T))) :
+    Filter.Tendsto (fun i ↦ ofCLM (f i)) l (𝓝 (ofCLM T)) := by
+  have hWOT : Filter.Tendsto (fun i ↦
+      ofCLM (ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜₂ σ E F (f i) : E →SL[σ] F))
+      l (𝓝 (ofCLM (ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜₂ σ E F T : E →SL[σ] F))) :=
+    (continuous_ofPointwiseConvergenceCLM.tendsto _).comp h
+  simpa only [ContinuousLinearMap.toPointwiseConvergenceCLM_apply] using hWOT
+
+/-- A set of operators which is closed in the weak operator topology is closed in the topology of
+pointwise convergence (the strong operator topology). -/
+theorem isClosed_image_toPointwiseConvergenceCLM_of_isClosed_image_ofCLM [ContinuousSMul 𝕜₁ E]
+    {s : Set (E →SL[σ] F)} (hs : IsClosed (ofCLM '' s)) :
+    IsClosed (ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜₂ σ E F '' s) := by
+  -- The pointwise copy has the same underlying maps; the preimage is along the continuous
+  -- identity to the weak operator copy.
+  convert hs.preimage continuous_ofPointwiseConvergenceCLM using 1
+  ext T
+  simp only [Set.mem_image, Set.mem_preimage, ContinuousLinearMap.toPointwiseConvergenceCLM_apply]
+  constructor
+  · rintro ⟨a, ha, h⟩
+    exact ⟨a, ha, congrArg ofCLM h⟩
+  · rintro ⟨a, ha, h⟩
+    exact ⟨a, ha, ofCLM_injective h⟩
+
+/-- An operator lying in the pointwise-convergence (strong operator) closure of `s` also lies in
+its weak operator closure. -/
+theorem ofCLM_mem_closure_image_of_toPointwiseConvergenceCLM [ContinuousSMul 𝕜₁ E]
+    {s : Set (E →SL[σ] F)} {T : E →SL[σ] F}
+    (hT : ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜₂ σ E F T ∈
+      closure (ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜₂ σ E F '' s)) :
+    ofCLM T ∈ closure (ofCLM '' s) := by
+  simpa only [Set.image_image, Function.comp_def,
+    ContinuousLinearMap.toPointwiseConvergenceCLM_apply] using
+    mem_closure_image continuous_ofPointwiseConvergenceCLM.continuousAt hT
+
+/-- If `s ⊆ t`, `ofCLM '' t` is weak-operator closed, and `t` lies in the pointwise-convergence
+closure of `s`, then the weak operator closure of `s` equals `ofCLM '' t`. -/
+theorem closure_image_ofCLM_eq_of_subset_closure_toPointwiseConvergenceCLM [ContinuousSMul 𝕜₁ E]
+    {s t : Set (E →SL[σ] F)} (hst : s ⊆ t) (ht : IsClosed (ofCLM '' t))
+    (hsot : ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜₂ σ E F '' t ⊆
+      closure (ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜₂ σ E F '' s)) :
+    closure (ofCLM '' s) = ofCLM '' t :=
+  subset_antisymm (closure_minimal (Set.image_mono hst) ht) fun _ ⟨x, hx, hx_eq⟩ =>
+    hx_eq ▸ ofCLM_mem_closure_image_of_toPointwiseConvergenceCLM (hsot ⟨x, hx, rfl⟩)
 
 end ContinuousLinearMapWOT
 
@@ -115,17 +211,14 @@ theorem _root_.Convex.toPointwiseConvergenceCLM_mem_closure_image_iff {s : Set (
         closure (ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜 σ E F '' s) ↔
       ofCLM T ∈ closure (ofCLM '' s) := by
   set q := ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜 σ E F
-  refine ⟨fun h ↦ map_mem_closure (f := fun A : E →SLₚₜ[σ] F ↦ ofCLM (A : E →SL[σ] F))
-    continuous_ofPointwiseConvergenceCLM h ?_, fun h ↦ ?_⟩
-  · rintro _ ⟨a, ha, rfl⟩
-    exact ⟨a, ha, rfl⟩
-  · -- `e` is the identity on underlying operators, from the weak to the strong operator copy.
-    let e : (E →SWOT[σ] F) →ₗ[𝕜] (E →SLₚₜ[σ] F) := q.toLinearMap ∘ₗ (linearEquiv 𝕜).toLinearMap
-    have he (a : E →SL[σ] F) : e (ofCLM a) = q a := rfl
-    have hconv : Convex ℝ (ofCLM '' s) := hs.linear_image (linearEquiv ℝ).symm.toLinearMap
-    have himage : e '' (ofCLM '' s) = q '' s := by
-      simp only [Set.image_image, he]
-    exact himage ▸ he T ▸ e.image_closure_of_convex hconv
-      (fun f ↦ continuous_strongDual_apply_toPointwiseConvergenceCLM f) ⟨_, h, rfl⟩
+  refine ⟨ofCLM_mem_closure_image_of_toPointwiseConvergenceCLM, fun h ↦ ?_⟩
+  -- `e` is the identity on underlying operators, from the weak to the strong operator copy.
+  let e : (E →SWOT[σ] F) →ₗ[𝕜] (E →SLₚₜ[σ] F) := q.toLinearMap ∘ₗ (linearEquiv 𝕜).toLinearMap
+  have he (a : E →SL[σ] F) : e (ofCLM a) = q a := rfl
+  have hconv : Convex ℝ (ofCLM '' s) := hs.linear_image (linearEquiv ℝ).symm.toLinearMap
+  have himage : e '' (ofCLM '' s) = q '' s := by
+    simp only [Set.image_image, he]
+  exact himage ▸ he T ▸ e.image_closure_of_convex hconv
+    (fun f ↦ continuous_strongDual_apply_toPointwiseConvergenceCLM f) ⟨_, h, rfl⟩
 
 end ContinuousLinearMapWOT

@@ -25,6 +25,10 @@ vanish: `TauCeti.faithfulSMul_of_tendsto_mul_left` (if `x * c = y * c` for every
 `x = y`) and `TauCeti.faithfulSMul_mulOpposite_of_tendsto_mul_right` (if `c * x = c * y` for
 every `c`, then `x = y`). This nondegeneracy is what makes double centralizers of an algebra with
 an approximate unit behave like multipliers.
+
+Pushing a filter forward along `MulOpposite.op` exchanges right and left multiplication, so it
+exchanges left and right approximate units: `TauCeti.tendsto_mul_right_map_op_iff` and
+`TauCeti.tendsto_mul_left_map_op_iff`.
 -/
 
 public section
@@ -62,7 +66,13 @@ end Filter.IsApproximateUnit
 
 namespace TauCeti
 
-variable {α : Type*} [TopologicalSpace α] [Mul α] [T2Space α] {l : Filter α} [l.NeBot]
+section Mul
+
+variable {α : Type*} [TopologicalSpace α] [Mul α] {l : Filter α}
+
+section Faithful
+
+variable [T2Space α] [l.NeBot]
 
 /-- If `a * e → a` along a proper filter for every `a`, in a Hausdorff space, an element is
 determined by its products on the right: the action of `α` on itself by left multiplication is
@@ -84,5 +94,27 @@ theorem faithfulSMul_mulOpposite_of_tendsto_mul_right (hl : ∀ a, Tendsto (· *
     have hxy : (· * x.unop) = (· * y.unop) := funext fun c => by
       simpa only [MulOpposite.smul_eq_mul_unop] using h c
     exact MulOpposite.unop_injective <| tendsto_nhds_unique (hl x.unop) (hxy ▸ hl y.unop)
+
+end Faithful
+
+/-- Right multiplication by `a` tends to `b` along `l.map MulOpposite.op` if and only if
+left multiplication by `a.unop` tends to `b.unop` along `l`. In particular, a right
+approximate identity on `α` pushes forward along `MulOpposite.op` to a left approximate
+identity on `αᵐᵒᵖ`. -/
+theorem tendsto_mul_right_map_op_iff {a b : αᵐᵒᵖ} :
+    Tendsto (· * a) (l.map MulOpposite.op) (𝓝 b) ↔ Tendsto (a.unop * ·) l (𝓝 b.unop) := by
+  rw [tendsto_map'_iff, MulOpposite.opHomeomorph.symm.isInducing.tendsto_nhds_iff]
+  simp [Function.comp_def]
+
+/-- Left multiplication by `a` tends to `b` along `l.map MulOpposite.op` if and only if
+right multiplication by `a.unop` tends to `b.unop` along `l`. In particular, a left
+approximate identity on `α` pushes forward along `MulOpposite.op` to a right approximate
+identity on `αᵐᵒᵖ`. -/
+theorem tendsto_mul_left_map_op_iff {a b : αᵐᵒᵖ} :
+    Tendsto (a * ·) (l.map MulOpposite.op) (𝓝 b) ↔ Tendsto (· * a.unop) l (𝓝 b.unop) := by
+  rw [tendsto_map'_iff, MulOpposite.opHomeomorph.symm.isInducing.tendsto_nhds_iff]
+  simp [Function.comp_def]
+
+end Mul
 
 end TauCeti

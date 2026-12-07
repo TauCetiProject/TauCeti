@@ -142,10 +142,7 @@ private theorem absoluteGaloisGroupRestrictEquiv_apply_of_pow_natCard_pow_eq_sel
   have := algebraicExtension_valuativeExtension K (𝓤 f)
   have : IsUnramified K (𝓤 f) := isUnramified_unramifiedExtension
   let : CommGroup Gal(𝓤 f/K) := IsCyclic.commGroup
-  have hmem : x ∈ 𝓤 f := rootSet_subset_unramifiedExtension K _ f <| by
-    rw [mem_rootSet]
-    refine ⟨X_pow_sub_X_ne_zero (Nat.one_lt_pow hf Finite.one_lt_card), ?_⟩
-    simp [hx]
+  have hmem : x ∈ 𝓤 f := mem_unramifiedExtension_of_pow_natCard_pow_eq_self hf hx
   -- The restriction of `σ` to the unramified extension is arithmetic Frobenius, since both
   -- represent the Artin symbol of `π` in its abelian Galois group.
   have hres : (𝓤 f).val.restrictNormalHom (absoluteGaloisGroupRestrictEquiv K σ) =
@@ -191,12 +188,13 @@ theorem localArtinMap_cyclotomic_padic (p : ℕ) [Fact p.Prime] (L : Type*) [Fie
     [Algebra ℚ_[p] L] [FiniteDimensional ℚ_[p] L] [IsGalois ℚ_[p] L]
     (ι : L →ₐ[ℚ_[p]] SeparableClosure ℚ_[p]) {σ : Gal(L/ℚ_[p])}
     (hσ : localArtinMap ℚ_[p] L ι
-        (Additive.ofMul (Units.mk0 (p : ℚ_[p]) (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero))) =
+        (Additive.ofMul (padicPrimeUnit p)) =
       Additive.ofMul (Group.Abelianization.of σ))
     {m : ℕ} (hm : p.Coprime m) {ζ : L} (hζ : ζ ^ m = 1) :
     σ ζ = ζ ^ p := by
-  have h := localArtinMap_cyclotomic_uniformizer ℚ_[p] L ι (Padic.isUniformizer_natCast_self p)
-    hσ (by rwa [Padic.natCard_residueField]) hζ
+  have h := localArtinMap_cyclotomic_uniformizer ℚ_[p] L ι
+    (isUniformizer_padicPrimeUnit p) hσ
+    (by rwa [Padic.natCard_residueField]) hζ
   rwa [Padic.natCard_residueField] at h
 
 /-- **The `ℚ₂(ζ₅)` test of local reciprocity.** Over `ℚ_[2]`, the Artin symbol of `2` sends a
@@ -205,11 +203,11 @@ degree four of `ℚ_[2]`, and geometric Frobenius would send `ζ` to `ζ ^ 3`. -
 theorem localArtinMap_Q2_zeta5 (E : Type*) [Field E] [Algebra ℚ_[2] E]
     [FiniteDimensional ℚ_[2] E] [IsGalois ℚ_[2] E] (ι : E →ₐ[ℚ_[2]] SeparableClosure ℚ_[2])
     {σ : Gal(E/ℚ_[2])}
-    (hσ : localArtinMap ℚ_[2] E ι (Additive.ofMul (Units.mk0 (2 : ℚ_[2]) two_ne_zero)) =
+    (hσ : localArtinMap ℚ_[2] E ι (Additive.ofMul (padicPrimeUnit 2)) =
       Additive.ofMul (Group.Abelianization.of σ))
     {ζ : E} (hζ : ζ ^ 5 = 1) :
     σ ζ = ζ ^ 2 :=
-  localArtinMap_cyclotomic_padic 2 E ι (by simpa using hσ) (by norm_num) hζ
+  localArtinMap_cyclotomic_padic 2 E ι hσ (by norm_num) hζ
 
 /-! ### The cyclotomic character of absolute Artin symbols -/
 
@@ -295,7 +293,7 @@ theorem abelianizedLocalCyclotomicCharacter_artinMap_congr (p : ℕ) [Fact p.Pri
       abelianizedLocalCyclotomicCharacter p K' (artinMap K' (Units.map e.toMonoidHom x)) := by
   -- Regard `K` as an extension of degree one of `K'` along `e⁻¹`, whose norm is `e`.
   let _ : Algebra K' K := e.symm.toRingHom.toAlgebra
-  let eA : K' ≃ₐ[K'] K := AlgEquiv.ofRingEquiv (f := e.symm) fun _ ↦ rfl
+  let eA : K' ≃ₐ[K'] K := AlgEquiv.ofCommutes (e := e.symm) fun _ ↦ rfl
   have : FiniteDimensional K' K := eA.toLinearEquiv.finiteDimensional
   have : Algebra.IsSeparable K' K := Algebra.IsSeparable.of_algHom K' K' eA.symm.toAlgHom
   have : ValuativeExtension K' K := ⟨fun {a b} ↦ by
@@ -319,7 +317,7 @@ in the separable closure: such a root lies in `ℚ_p(ζ)` for a primitive `p^(n+
 private theorem absoluteGaloisGroupRestrictEquiv_artinMap_padic_apply_of_pow_eq_one
     (σ : Field.absoluteGaloisGroup ℚ_[p])
     (hσ : (σ : Field.absoluteGaloisGroupAbelianization ℚ_[p]) = artinMap ℚ_[p]
-      (Units.mk0 (p : ℚ_[p]) (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero)))
+      (padicPrimeUnit p))
     {n : ℕ} {t : SeparableClosure ℚ_[p]} (ht : t ^ p ^ n = 1) :
     absoluteGaloisGroupRestrictEquiv ℚ_[p] σ t = t := by
   have hp := (Fact.out : p.Prime)
@@ -339,7 +337,7 @@ private theorem absoluteGaloisGroupRestrictEquiv_artinMap_padic_apply_of_pow_eq_
     (irreducible_cyclotomic_prime_pow_ratPadic p (n + 2)) (by omega)
   rw [hp.pow_minFac (by omega)] at hnorm
   have hne : ζ' - 1 ≠ 0 := sub_ne_zero.2 (hζ'.ne_one (by omega))
-  have hmem : Units.mk0 (p : ℚ_[p]) (Nat.cast_ne_zero.2 hp.ne_zero) ∈ normGroup ℚ_[p] E :=
+  have hmem : padicPrimeUnit p ∈ normGroup ℚ_[p] E :=
     mem_normGroup_iff.2 ⟨Units.mk0 _ hne, by simp [hnorm]⟩
   -- The restriction of `σ` to `ℚ_p(ζ)` represents the Artin symbol of the norm `p`, which is
   -- trivial, and `Gal(ℚ_p(ζ)/ℚ_p)` embeds in `(ℤ/mℤ)ˣ` through its action on `ζ`.
@@ -364,7 +362,7 @@ Galois group of `ℚ_[p]` represents the absolute local Artin symbol of `p`, the
 order, because `p` is a norm from every `ℚ_p(μ_{pⁿ})`. -/
 theorem localCyclotomicCharacter_artinMap_padic_uniformizer (σ : Field.absoluteGaloisGroup ℚ_[p])
     (hσ : (σ : Field.absoluteGaloisGroupAbelianization ℚ_[p]) = artinMap ℚ_[p]
-      (Units.mk0 (p : ℚ_[p]) (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero))) :
+      (padicPrimeUnit p)) :
     localCyclotomicCharacter p ℚ_[p] σ = 1 := by
   rw [← cyclotomicCharacter_absoluteGaloisGroupRestrictEquiv,
     ← map_one (cyclotomicCharacter (SeparableClosure ℚ_[p]) p)]
@@ -383,10 +381,10 @@ theorem exists_localCyclotomicCharacter_eq_and_apply_of_pow_eq_one (u : ℤ_[p]�
         DFunLike.coe (F := Gal(AlgebraicClosure ℚ_[p]/ℚ_[p])) ρ z = z ^ p := by
   have hp := (Fact.out : p.Prime)
   obtain ⟨τ, hτ⟩ := QuotientGroup.mk_surjective
-    (artinMap ℚ_[p] (Units.mk0 (p : ℚ_[p]) (Nat.cast_ne_zero.2 hp.ne_zero)))
+    (artinMap ℚ_[p] (padicPrimeUnit p))
   have hτχ := localCyclotomicCharacter_artinMap_padic_uniformizer p τ hτ
   have hτF := isArithFrobeniusLift_of_mk_eq_artinMap_uniformizer ℚ_[p]
-    (Padic.isUniformizer_natCast_self p) τ hτ
+    (isUniformizer_padicPrimeUnit p) τ hτ
   have hτz (z : AlgebraicClosure ℚ_[p]) (hz : z ^ (p ^ f - 1) = 1) :
       DFunLike.coe (F := Gal(AlgebraicClosure ℚ_[p]/ℚ_[p])) τ z = z ^ p := by
     -- The roots of unity of order `p ^ f - 1` are the nonzero roots of `X ^ (p ^ f) - X`.

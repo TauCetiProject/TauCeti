@@ -83,38 +83,38 @@ theorem rightAction_tmul (a x y : Unitization k A) :
   simp [rightAction]
 
 instance instSMulLeft : SMul (Unitization k A) (UniversalOneForms k A) where
-  smul a ω := ⟨leftAction k A a ω.1, by
+  smul a ω := ⟨leftAction k A a ω.val, by
     rw [mem_universalOneForms, leftAction, LinearMap.mul'_rTensor_mulLeft,
-      (mem_universalOneForms k A).1 ω.2, mul_zero]⟩
+      (mem_universalOneForms k A).1 ω.property, mul_zero]⟩
 
 instance instSMulRight : SMul (Unitization k A)ᵐᵒᵖ (UniversalOneForms k A) where
-  smul a ω := ⟨rightAction k A a.unop ω.1, by
+  smul a ω := ⟨rightAction k A a.unop ω.val, by
     rw [mem_universalOneForms, rightAction, LinearMap.mul'_lTensor_mulRight,
-      (mem_universalOneForms k A).1 ω.2, zero_mul]⟩
+      (mem_universalOneForms k A).1 ω.property, zero_mul]⟩
 
 /-- The coercion of the left action to the tensor model. -/
 @[simp]
 theorem coe_smul_left (a : Unitization k A) (ω : UniversalOneForms k A) :
     ((a • ω : UniversalOneForms k A) : Unitization k A ⊗[k] Unitization k A) =
-      leftAction k A a ω.1 := by
+      leftAction k A a ω.val := by
   rfl
 
 /-- The coercion of the right action to the tensor model. -/
 @[simp]
 theorem coe_smul_right (a : (Unitization k A)ᵐᵒᵖ) (ω : UniversalOneForms k A) :
     ((a • ω : UniversalOneForms k A) : Unitization k A ⊗[k] Unitization k A) =
-      rightAction k A a.unop ω.1 := by
+      rightAction k A a.unop ω.val := by
   rfl
 
 instance instModuleLeft : Module (Unitization k A) (UniversalOneForms k A) where
   one_smul ω := Subtype.ext <| by
     rw [coe_smul_left]
-    refine TensorProduct.inductionOn ω.1 (fun x y ↦ ?_) (fun x y hx hy ↦ ?_)
+    refine TensorProduct.inductionOn ω.val (fun x y ↦ ?_) (fun x y hx hy ↦ ?_)
     · simp
     · simp only [map_add, hx, hy]
   mul_smul a b ω := Subtype.ext <| by
     rw [coe_smul_left, coe_smul_left, coe_smul_left]
-    refine TensorProduct.inductionOn ω.1 (fun x y ↦ ?_) (fun x y hx hy ↦ ?_)
+    refine TensorProduct.inductionOn ω.val (fun x y ↦ ?_) (fun x y hx hy ↦ ?_)
     · simp [mul_assoc]
     · simp only [map_add, hx, hy]
   smul_zero a := Subtype.ext <| by
@@ -124,25 +124,25 @@ instance instModuleLeft : Module (Unitization k A) (UniversalOneForms k A) where
       coe_smul_left]
   add_smul a b ω := Subtype.ext <| by
     rw [coe_smul_left, Submodule.coe_add, coe_smul_left, coe_smul_left]
-    refine TensorProduct.inductionOn ω.1 (fun x y ↦ ?_) (fun x y hx hy ↦ ?_)
+    refine TensorProduct.inductionOn ω.val (fun x y ↦ ?_) (fun x y hx hy ↦ ?_)
     · simp [add_mul, add_tmul]
     · simp only [map_add, hx, hy]
       abel
   zero_smul ω := Subtype.ext <| by
     rw [coe_smul_left, Submodule.coe_zero]
-    refine TensorProduct.inductionOn ω.1 (fun x y ↦ ?_) (fun x y hx hy ↦ ?_)
+    refine TensorProduct.inductionOn ω.val (fun x y ↦ ?_) (fun x y hx hy ↦ ?_)
     · simp
     · simp only [map_add, hx, hy, add_zero]
 
 instance instModuleRight : Module (Unitization k A)ᵐᵒᵖ (UniversalOneForms k A) where
   one_smul ω := Subtype.ext <| by
     rw [coe_smul_right]
-    refine TensorProduct.inductionOn ω.1 (fun x y ↦ ?_) (fun x y hx hy ↦ ?_)
+    refine TensorProduct.inductionOn ω.val (fun x y ↦ ?_) (fun x y hx hy ↦ ?_)
     · simp
     · simp only [map_add, hx, hy]
   mul_smul a b ω := Subtype.ext <| by
     rw [coe_smul_right, coe_smul_right, coe_smul_right, unop_mul]
-    refine TensorProduct.inductionOn ω.1 (fun x y ↦ ?_) (fun x y hx hy ↦ ?_)
+    refine TensorProduct.inductionOn ω.val (fun x y ↦ ?_) (fun x y hx hy ↦ ?_)
     · simp [mul_assoc]
     · simp only [map_add, hx, hy]
   smul_zero a := Subtype.ext <| by
@@ -152,13 +152,13 @@ instance instModuleRight : Module (Unitization k A)ᵐᵒᵖ (UniversalOneForms 
       coe_smul_right]
   add_smul a b ω := Subtype.ext <| by
     rw [coe_smul_right, Submodule.coe_add, coe_smul_right, coe_smul_right, unop_add]
-    refine TensorProduct.inductionOn ω.1 (fun x y ↦ ?_) (fun x y hx hy ↦ ?_)
+    refine TensorProduct.inductionOn ω.val (fun x y ↦ ?_) (fun x y hx hy ↦ ?_)
     · simp [mul_add, tmul_add]
     · simp only [map_add, hx, hy]
       abel
   zero_smul ω := Subtype.ext <| by
     rw [coe_smul_right, Submodule.coe_zero, unop_zero]
-    refine TensorProduct.inductionOn ω.1 (fun x y ↦ ?_) (fun x y hx hy ↦ ?_)
+    refine TensorProduct.inductionOn ω.val (fun x y ↦ ?_) (fun x y hx hy ↦ ?_)
     · simp
     · simp only [map_add, hx, hy, add_zero]
 
@@ -166,7 +166,7 @@ instance instSMulCommClass :
     SMulCommClass (Unitization k A) (Unitization k A)ᵐᵒᵖ (UniversalOneForms k A) :=
   ⟨fun a b ω ↦ Subtype.ext <| by
     simp only [coe_smul_left, coe_smul_right]
-    refine TensorProduct.inductionOn ω.1 (fun x y ↦ ?_) (fun x y hx hy ↦ ?_)
+    refine TensorProduct.inductionOn ω.val (fun x y ↦ ?_) (fun x y hx hy ↦ ?_)
     · simp
     · simp only [map_add, hx, hy]⟩
 
@@ -174,7 +174,7 @@ instance instIsScalarTowerLeft :
     IsScalarTower k (Unitization k A) (UniversalOneForms k A) :=
   ⟨fun r a ω ↦ Subtype.ext <| by
     simp only [coe_smul_left, Submodule.coe_smul_of_tower]
-    refine TensorProduct.inductionOn ω.1 (fun x y ↦ ?_) (fun x y hx hy ↦ ?_)
+    refine TensorProduct.inductionOn ω.val (fun x y ↦ ?_) (fun x y hx hy ↦ ?_)
     · simp only [leftAction_tmul]
       exact congrArg (· ⊗ₜ[k] y) (smul_mul_assoc r a x)
     · simp only [map_add, smul_add, hx, hy]⟩
@@ -183,7 +183,7 @@ instance instIsScalarTowerRight :
     IsScalarTower k (Unitization k A)ᵐᵒᵖ (UniversalOneForms k A) :=
   ⟨fun r a ω ↦ Subtype.ext <| by
     simp only [coe_smul_right, Submodule.coe_smul_of_tower]
-    refine TensorProduct.inductionOn ω.1 (fun x y ↦ ?_) (fun x y hx hy ↦ ?_)
+    refine TensorProduct.inductionOn ω.val (fun x y ↦ ?_) (fun x y hx hy ↦ ?_)
     · simp only [rightAction_tmul, unop_smul]
       rw [← TensorProduct.tmul_smul]
       exact congrArg (TensorProduct.tmul k x) (mul_smul_comm r y a.unop)
@@ -300,28 +300,26 @@ private def liftLinear (D : BimoduleDerivation k (Unitization k A) M) :
 variable [IsScalarTower k (Unitization k A)ᵐᵒᵖ M]
   [SMulCommClass (Unitization k A) (Unitization k A)ᵐᵒᵖ M]
 
-/-- The bimodule map induced by a derivation from the forced unitization. -/
-def lift (D : BimoduleDerivation k (Unitization k A) M) :
+/-- The bimodule map induced by a derivation; the forward map of `lift`. -/
+private def liftAux (D : BimoduleDerivation k (Unitization k A) M) :
     UniversalOneForms k A →ₗ[Unitization k A ⊗[k] (Unitization k A)ᵐᵒᵖ] M :=
   TauCeti.Algebra.TensorProduct.linearMapOfFactors (UniversalOneForms k A) (liftLinear k A D)
     (fun a ω ↦ by
       simp only [TensorProduct.Algebra.smul_def, one_smul]
-      exact tensorLift_leftAction k A D a ω.1)
+      exact tensorLift_leftAction k A D a ω.val)
     (fun b ω ↦ by
       simp only [TensorProduct.Algebra.smul_def, one_smul, liftLinear, LinearMap.comp_apply,
         Submodule.subtype_apply, coe_smul_right]
-      rw [tensorLift_rightAction, (mem_universalOneForms k A).1 ω.2, zero_smul, add_zero,
+      rw [tensorLift_rightAction, (mem_universalOneForms k A).1 ω.property, zero_smul, add_zero,
         op_unop])
 
-private theorem lift_apply (D : BimoduleDerivation k (Unitization k A) M)
-    (ω : UniversalOneForms k A) : lift k A D ω = tensorLift k A D ω.1 := by
-  simp [lift, liftLinear, TauCeti.Algebra.TensorProduct.linearMapOfFactors_apply]
+private theorem liftAux_apply (D : BimoduleDerivation k (Unitization k A) M)
+    (ω : UniversalOneForms k A) : liftAux k A D ω = tensorLift k A D ω.val := by
+  simp [liftAux, liftLinear, TauCeti.Algebra.TensorProduct.linearMapOfFactors_apply]
 
-/-- The induced bimodule map factors the derivation through the universal derivation. -/
-@[simp]
-theorem lift_derivation (D : BimoduleDerivation k (Unitization k A) M)
-    (a : Unitization k A) : lift k A D ((derivation k A) a) = D a := by
-  simp only [lift_apply, coe_derivation, map_sub, tensorLift_tmul, one_smul]
+private theorem liftAux_derivation (D : BimoduleDerivation k (Unitization k A) M)
+    (a : Unitization k A) : liftAux k A D ((derivation k A) a) = D a := by
+  simp only [liftAux_apply, coe_derivation, map_sub, tensorLift_tmul, one_smul]
   rw [D.map_one_eq_zero, smul_zero, sub_zero]
 
 private theorem coe_tensorLift_derivation (t : Unitization k A ⊗[k] Unitization k A) :
@@ -338,35 +336,74 @@ private theorem coe_tensorLift_derivation (t : Unitization k A ⊗[k] Unitizatio
 
 /-- Lifting the universal derivation recovers a one-form from its underlying tensor. -/
 theorem tensorLift_derivation_coe (ω : UniversalOneForms k A) :
-    tensorLift k A (derivation k A) ω.1 = ω := by
+    tensorLift k A (derivation k A) ω.val = ω := by
   apply Subtype.ext
-  rw [coe_tensorLift_derivation, (mem_universalOneForms k A).1 ω.2, zero_tmul, sub_zero]
+  rw [coe_tensorLift_derivation, (mem_universalOneForms k A).1 ω.property, zero_tmul, sub_zero]
 
-/-- A bimodule map out of universal one-forms is determined by its values on differentials. -/
-theorem lift_unique (D : BimoduleDerivation k (Unitization k A) M)
+private theorem map_smul_left
     (f : UniversalOneForms k A →ₗ[Unitization k A ⊗[k] (Unitization k A)ᵐᵒᵖ] M)
-    (hf : ∀ a, f ((derivation k A) a) = D a) : f = lift k A D := by
-  apply LinearMap.ext
-  intro ω
-  calc
-    f ω = f (tensorLift k A (derivation k A) ω.1) :=
-      congrArg f (tensorLift_derivation_coe k A ω).symm
-    _ = tensorLift k A D ω.1 := by
-      induction ω.1 using TensorProduct.inductionOn with
-      | tmul x y =>
-          simp only [tensorLift_tmul]
-          rw [← hf y]
-          have h :=
-            f.map_smul (x ⊗ₜ[k] (1 : (Unitization k A)ᵐᵒᵖ)) ((derivation k A) y)
-          simpa only [TensorProduct.Algebra.smul_def, one_smul] using h
-      | add x y hx hy => simp only [map_add, hx, hy]
-    _ = lift k A D ω := (lift_apply k A D ω).symm
+    (a : Unitization k A) (ω : UniversalOneForms k A) : f (a • ω) = a • f ω := by
+  simpa only [TauCeti.Algebra.TensorProduct.smul_moduleLeft, TensorProduct.Algebra.smul_def,
+    one_smul] using f.map_smul_moduleLeft a ω
 
-/-- Universal one-forms represent derivations into any bimodule over the forced unitization. -/
-theorem existsUnique_lift (D : BimoduleDerivation k (Unitization k A) M) :
-    ∃! f : UniversalOneForms k A →ₗ[Unitization k A ⊗[k] (Unitization k A)ᵐᵒᵖ] M,
-      ∀ a, f ((derivation k A) a) = D a := by
-  exact ⟨lift k A D, lift_derivation k A D, fun f hf ↦ lift_unique k A D f hf⟩
+private theorem map_smul_right
+    (f : UniversalOneForms k A →ₗ[Unitization k A ⊗[k] (Unitization k A)ᵐᵒᵖ] M)
+    (b : (Unitization k A)ᵐᵒᵖ) (ω : UniversalOneForms k A) : f (b • ω) = b • f ω := by
+  simpa only [TauCeti.Algebra.TensorProduct.smul_moduleRight, TensorProduct.Algebra.smul_def,
+    one_smul] using f.map_smul_moduleRight b ω
+
+/-- The derivation induced by a bimodule map; the inverse map of `lift`. -/
+private def liftSymmAux
+    (f : UniversalOneForms k A →ₗ[Unitization k A ⊗[k] (Unitization k A)ᵐᵒᵖ] M) :
+    BimoduleDerivation k (Unitization k A) M where
+  toFun a := f ((derivation k A) a)
+  map_add' a b := by simp only [map_add]
+  map_smul' r a := by
+    rw [BimoduleDerivation.map_smul, RingHom.id_apply, ← algebraMap_smul (Unitization k A) r,
+      map_smul_left, algebraMap_smul]
+  map_one_eq_zero' := by simp
+  leibniz' a b := by
+    simp only [LinearMap.coe_mk, AddHom.coe_mk]
+    rw [BimoduleDerivation.leibniz, map_add, map_smul_left, map_smul_right]
+
+private theorem liftSymmAux_apply
+    (f : UniversalOneForms k A →ₗ[Unitization k A ⊗[k] (Unitization k A)ᵐᵒᵖ] M)
+    (a : Unitization k A) : liftSymmAux k A f a = f ((derivation k A) a) := (rfl)
+
+/-- Universal one-forms represent derivations into any bimodule over the forced unitization:
+bimodule derivations correspond to bimodule maps out of `UniversalOneForms k A`, a derivation
+`D` corresponding to the unique map sending `derivation k A a` to `D a`.  This is the
+noncommutative analogue of Mathlib's `KaehlerDifferential.linearMapEquivDerivation`. -/
+def lift : BimoduleDerivation k (Unitization k A) M ≃
+    (UniversalOneForms k A →ₗ[Unitization k A ⊗[k] (Unitization k A)ᵐᵒᵖ] M) where
+  toFun := liftAux k A
+  invFun := liftSymmAux k A
+  left_inv D := BimoduleDerivation.ext fun a ↦ liftAux_derivation k A D a
+  right_inv f := by
+    refine LinearMap.ext fun ω ↦ ?_
+    rw [liftAux_apply]
+    conv_rhs => rw [← tensorLift_derivation_coe k A ω]
+    induction ω.val using TensorProduct.inductionOn with
+    | tmul x y => rw [tensorLift_tmul, tensorLift_tmul, map_smul_left, liftSymmAux_apply]
+    | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- The induced bimodule map applies the tensor lift to the underlying tensor of a one-form. -/
+theorem lift_apply (D : BimoduleDerivation k (Unitization k A) M) (ω : UniversalOneForms k A) :
+    lift k A D ω = tensorLift k A D ω.val :=
+  liftAux_apply k A D ω
+
+/-- The induced bimodule map factors the derivation through the universal derivation. -/
+@[simp]
+theorem lift_derivation (D : BimoduleDerivation k (Unitization k A) M)
+    (a : Unitization k A) : lift k A D ((derivation k A) a) = D a :=
+  liftAux_derivation k A D a
+
+/-- The derivation corresponding to a bimodule map is its composite with the universal
+derivation. -/
+@[simp]
+theorem lift_symm_apply
+    (f : UniversalOneForms k A →ₗ[Unitization k A ⊗[k] (Unitization k A)ᵐᵒᵖ] M)
+    (a : Unitization k A) : (lift k A).symm f a = f ((derivation k A) a) := (rfl)
 
 /-- Universal one-forms represent derivations of the original nonunital algebra into a bimodule
 over its forced unitization. -/
@@ -376,10 +413,10 @@ theorem existsUnique_lift_d (D : A →ₗ[k] M)
     ∃! f : UniversalOneForms k A →ₗ[Unitization k A ⊗[k] (Unitization k A)ᵐᵒᵖ] M,
       ∀ a, f (d k A a) = D a := by
   let Dext := BimoduleDerivation.ofUnitization D hD
-  refine ⟨lift k A Dext, fun a ↦ ?_, fun f hf ↦ ?_⟩
+  refine ⟨lift k A Dext, fun a ↦ ?_, fun f hf ↦ (lift k A).symm_apply_eq.mp ?_⟩
   · rw [d_apply, lift_derivation, BimoduleDerivation.ofUnitization_inr]
-  · apply lift_unique k A Dext f
-    intro x
+  · ext x
+    rw [lift_symm_apply]
     induction x with
     | inl_add_inr r a =>
       rw [map_add, map_add, map_add, ← Unitization.algebraMap_eq_inl,

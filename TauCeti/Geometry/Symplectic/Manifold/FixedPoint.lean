@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Fixed points of maps preserving a two-form
@@ -24,8 +25,9 @@ Applied to the iterate `f^[d]` at a periodic point of period `d`, which preserve
 (`TauCeti.SmoothForm.mpullback_iterate_eq_self`), this says that the linearized return map of a
 periodic orbit of a symplectomorphism has determinant one
 (`TauCeti.SmoothTwoForm.det_fixedPointDerivative_iterate_eq_one`). For an area-preserving
-diffeomorphism of a surface the return maps are therefore `2 × 2` matrices of determinant one,
-whose fixed-point indices `sgn det (1 - P)` are governed by the trace alone.
+diffeomorphism of a surface the return maps are therefore `2 × 2` matrices of determinant one
+(`TauCeti.SmoothTwoForm.exists_matrix_fixedPointDerivative`), whose fixed-point indices
+`sgn det (1 - P)` are governed by the trace alone.
 
 ## Main results
 
@@ -35,6 +37,9 @@ whose fixed-point indices `sgn det (1 - P)` are governed by the trace alone.
   determinant one.
 * `TauCeti.SmoothTwoForm.det_fixedPointDerivative_iterate_eq_one`: the return map of a periodic
   orbit of a map preserving a nondegenerate `σ` has determinant one.
+* `TauCeti.SmoothTwoForm.exists_matrix_fixedPointDerivative`: on a surface, the return map read as
+  a `2 × 2` matrix of determinant one, together with the determinants of `1 ± P` and `1 - P ^ n`,
+  the last nonzero below a period up to which the map is nondegenerate.
 
 ## References
 
@@ -57,17 +62,12 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 is an isometry of the bilinear form `σ_x`. -/
 theorem isIsometry_fixedPointDerivative (hf : ContMDiff I I ∞ f)
     (hσ : SmoothForm.mpullback f hf σ = σ) (x : {x // f x = x}) :
-    BilinForm.IsIsometry (σ.bilinFormAt x.1) (fixedPointDerivative I f x) := by
-  -- Every tangent space is the model space, so `σ` may be evaluated at `f x` and at `x` on the
-  -- same pair of vectors; the two values agree because `f x = x`.
-  have key : ∀ {y : M} (_ : y = x.1) (v w : E),
-      SmoothBundleForm.eval₂ σ y v w = SmoothBundleForm.eval₂ σ x.1 v w := by
-    rintro _ rfl v w
-    rfl
+    BilinForm.IsIsometry (σ.bilinFormAt x.val) (fixedPointDerivative I f x) := by
   refine BilinForm.isIsometry_iff.2 fun v w ↦ ?_
-  have hfx : σ.bilinFormAt x.1 (mfderiv I I f x.1 v) (mfderiv I I f x.1 w) =
-      SmoothBundleForm.eval₂ σ (f x.1) (mfderiv I I f x.1 v) (mfderiv I I f x.1 w) :=
-    (SmoothForm.bilinFormAt_apply σ x.1 _ _).trans (key x.2 _ _).symm
+  have hfx : σ.bilinFormAt x.val (mfderiv I I f x.val v) (mfderiv I I f x.val w) =
+      SmoothBundleForm.eval₂ σ (f x.val) (mfderiv I I f x.val v) (mfderiv I I f x.val w) :=
+    (SmoothForm.bilinFormAt_apply σ x.val _ _).trans
+      (SmoothForm.eval₂_congr_basePoint σ x.property _ _).symm
   rw [fixedPointDerivative_apply, fixedPointDerivative_apply, hfx,
     ← SmoothForm.eval₂_mpullback f hf, hσ, SmoothForm.bilinFormAt_apply]
 
@@ -78,7 +78,7 @@ theorem det_fixedPointDerivative_eq_one (hσnd : σ.IsNondegenerate) (hf : ContM
     (hσ : SmoothForm.mpullback f hf σ = σ) (x : {x // f x = x}) :
     LinearMap.det (fixedPointDerivative I f x) = 1 :=
   (isIsometry_fixedPointDerivative hf hσ x).det_eq_one_of_isAlt
-    (SmoothForm.isAlt_bilinFormAt σ x.1) (hσnd.nondegenerate_bilinFormAt x.1)
+    (SmoothForm.isAlt_bilinFormAt σ x.val) (hσnd.nondegenerate_bilinFormAt x.val)
 
 /-- **Return maps of a symplectomorphism have determinant one.** If a smooth map `f` preserves a
 nondegenerate two-form `σ` and `x` is a periodic point of `f` of period `d`, the linearized return
@@ -89,5 +89,44 @@ theorem det_fixedPointDerivative_iterate_eq_one (hσnd : σ.IsNondegenerate)
     LinearMap.det (fixedPointDerivative I f^[d] ⟨x, hx.eq⟩) = 1 :=
   det_fixedPointDerivative_eq_one hσnd (hf.iterate d)
     (SmoothForm.mpullback_iterate_eq_self hf hσ d) ⟨x, hx.eq⟩
+
+/-- The return map `D = d(f^[k])_y` of a periodic point `y` of a surface map preserving a
+nondegenerate two-form, read as a matrix `P` in a basis of `E`: `P` has determinant one, and the
+determinants of `1 + P`, `1 - P` and `1 - P ^ n` are those of `1 + D`, `1 - D` and
+`1 - D ^ n = 1 - d(f^[k * n])_y`. In particular `det (1 - P ^ n) ≠ 0` whenever `f` is
+nondegenerate up to a period `N` with `0 < k * n ≤ N`. -/
+theorem exists_matrix_fixedPointDerivative (hE : Module.finrank ℝ E = 2)
+    (hσnd : σ.IsNondegenerate) (hf : ContMDiff I I ∞ f) (hσ : SmoothForm.mpullback f hf σ = σ)
+    {k : ℕ} {y : M} (hy : IsPeriodicPt f k y) :
+    ∃ P : Matrix (Fin 2) (Fin 2) ℝ, P.det = 1 ∧
+      (1 + P).det = LinearMap.det (LinearMap.id + fixedPointDerivative I f^[k] ⟨y, hy.eq⟩) ∧
+      (1 - P).det = LinearMap.det (LinearMap.id - fixedPointDerivative I f^[k] ⟨y, hy.eq⟩) ∧
+      (∀ n, (1 - P ^ n).det = LinearMap.det (LinearMap.id -
+        fixedPointDerivative I f^[k * n] ⟨y, (hy.mul_const n).eq⟩)) ∧
+      ∀ N, IsNondegenerateUpToPeriod I f N → ∀ n, 0 < k * n → k * n ≤ N →
+        (1 - P ^ n).det ≠ 0 := by
+  have : Module.Finite ℝ E := Module.finite_of_finrank_eq_succ hE
+  -- Read the return map `D` as a matrix in a basis of `T_y M = E`. The determinant identities are
+  -- proved for endomorphisms of `E` and close the goals, stated on `T_y M`, by `exact`: the two
+  -- spaces are the same.
+  let D : Module.End ℝ E := fixedPointDerivative I f^[k] ⟨y, hy.eq⟩
+  let P := Algebra.endAlgEquivMatrix ℝ E hE D
+  have hadd : (1 + P).det = LinearMap.det (LinearMap.id + D) := by
+    rw [← Module.End.one_eq_id, ← Algebra.det_endAlgEquivMatrix ℝ E hE, map_add, _root_.map_one]
+  have hsub : (1 - P).det = LinearMap.det (LinearMap.id - D) := by
+    rw [← Module.End.one_eq_id, ← Algebra.det_endAlgEquivMatrix ℝ E hE, map_sub, _root_.map_one]
+  have hpow (n : ℕ) : (1 - P ^ n).det = LinearMap.det (LinearMap.id - D ^ n) := by
+    rw [← Module.End.one_eq_id, ← Algebra.det_endAlgEquivMatrix ℝ E hE, map_sub, _root_.map_one,
+      map_pow]
+  -- The return map of the `n`-fold cover is the `n`-th power of the return map.
+  have hpow' (n : ℕ) : (1 - P ^ n).det = LinearMap.det (LinearMap.id -
+      fixedPointDerivative I f^[k * n] ⟨y, (hy.mul_const n).eq⟩) := by
+    rw [fixedPointDerivative_iterate_mul hy ((hf.iterate k).mdifferentiableAt (by simp)) n]
+    exact hpow n
+  refine ⟨P, ?_, hadd, hsub, hpow', fun N hN n hn hnN ↦ ?_⟩
+  · rw [Algebra.det_endAlgEquivMatrix]
+    exact det_fixedPointDerivative_iterate_eq_one hσnd hf hσ hy
+  rw [hpow']
+  exact hN.det_id_sub_fixedPointDerivative_iterate_ne_zero hn hnN (hy.mul_const n)
 
 end TauCeti.SmoothTwoForm

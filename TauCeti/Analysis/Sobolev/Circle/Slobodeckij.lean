@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.Circle.Precomp
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Measure.AddCircle
 
 /-!
@@ -115,12 +116,13 @@ theorem slobodeckijEnergy_smul (s : ℝ) (z : ℂ) (a : CircleSobolev 0 E) :
 
 /-- The Fourier multiplier `∫ |e_n(h) - 1|² / ‖h‖ ^ (1 + 2 s) dh` of the energy. -/
 private def kernel (s : ℝ) (n : ℤ) : ℝ≥0∞ :=
-  ∫⁻ h : AddCircle T, ENNReal.ofReal (‖fourier n h - 1‖ ^ 2 / ‖h‖ ^ (1 + 2 * s))
+  ∫⁻ h : AddCircle T, ENNReal.ofReal (‖AddCircle.fourier n h - 1‖ ^ 2 / ‖h‖ ^ (1 + 2 * s))
 
 omit hT in
 private theorem measurable_kernel_integrand (s : ℝ) (n : ℤ) :
-    Measurable fun h : AddCircle T ↦ ENNReal.ofReal (‖fourier n h - 1‖ ^ 2 / ‖h‖ ^ (1 + 2 * s)) :=
-  ((((fourier n).continuous.sub continuous_const).norm.pow 2).measurable.div
+    Measurable fun h : AddCircle T ↦ ENNReal.ofReal (‖AddCircle.fourier n h - 1‖ ^ 2 / ‖h‖ ^ (1 + 2
+        * s)) :=
+  ((((AddCircle.fourier n).continuous.sub continuous_const).norm.pow 2).measurable.div
     (continuous_norm.measurable.pow_const _)).ennreal_ofReal
 
 /-- By Parseval's identity, the energy is the sum of the squared coefficient norms weighted by the
@@ -129,12 +131,14 @@ private theorem slobodeckijEnergy_eq_tsum (s : ℝ) (a : CircleSobolev 0 E) :
     slobodeckijEnergy T s a = ∑' n, ENNReal.ofReal (‖a.coeff n‖ ^ 2) * kernel T s n := by
   have hpt (h : AddCircle T) : ENNReal.ofReal (‖rotate h a - a‖ ^ 2 / ‖h‖ ^ (1 + 2 * s)) =
       ∑' n, ENNReal.ofReal (‖a.coeff n‖ ^ 2) *
-        ENNReal.ofReal (‖fourier n h - 1‖ ^ 2 / ‖h‖ ^ (1 + 2 * s)) := by
-    have hsum : HasSum (fun n ↦ ‖a.coeff n‖ ^ 2 * (‖fourier n h - 1‖ ^ 2 / ‖h‖ ^ (1 + 2 * s)))
+        ENNReal.ofReal (‖AddCircle.fourier n h - 1‖ ^ 2 / ‖h‖ ^ (1 + 2 * s)) := by
+    have hsum : HasSum (fun n ↦ ‖a.coeff n‖ ^ 2 * (‖AddCircle.fourier n h - 1‖ ^ 2 / ‖h‖ ^ (1 + 2 *
+        s)))
         (‖rotate h a - a‖ ^ 2 / ‖h‖ ^ (1 + 2 * s)) := by
       convert (hasSum_norm_sq (rotate h a - a)).div_const (‖h‖ ^ (1 + 2 * s)) using 2 with n
       rw [coeff_sub, Pi.sub_apply, coeff_rotate, mul_zero, weight_zero_left, one_mul,
-        show fourier n h • a.coeff n - a.coeff n = (fourier n h - 1) • a.coeff n by
+        show AddCircle.fourier n h • a.coeff n - a.coeff n = (AddCircle.fourier n h - 1) • a.coeff
+            n by
           rw [sub_smul, one_smul], norm_smul]
       ring
     rw [← hsum.tsum_eq, ENNReal.ofReal_tsum_of_nonneg (fun n ↦ by positivity) hsum.summable]
@@ -170,7 +174,7 @@ private theorem ofReal_mul_weight_le_kernel (hs : 0 ≤ s) {n : ℤ} (hn : n ≠
   -- On `[a, b]` the integrand is at least `1 / b ^ (1 + 2 s)`.
   have hpt : ∀ x ∈ Icc a b, ENNReal.ofReal (1 / b ^ (1 + 2 * s)) ≤
       ENNReal.ofReal
-        (‖fourier n (x : AddCircle T) - 1‖ ^ 2 / ‖(x : AddCircle T)‖ ^ (1 + 2 * s)) := by
+        (‖AddCircle.fourier n (x : AddCircle T) - 1‖ ^ 2 / ‖(x : AddCircle T)‖ ^ (1 + 2 * s)) := by
     intro x hx
     have hx0 : 0 < x := ha.trans_le hx.1
     have hnorm : ‖(x : AddCircle T)‖ = x := by
@@ -232,30 +236,31 @@ private theorem majorant_of_le {s m t : ℝ} (h : 1 ≤ m * t) :
 /-- The integrand of the multiplier is bounded by the radial majorant at the scale `2π |n| / T`,
 evaluated at the distance `‖h‖` to `0`. -/
 private theorem kernel_integrand_le (n : ℤ) (h : AddCircle T) :
-    ENNReal.ofReal (‖fourier n h - 1‖ ^ 2 / ‖h‖ ^ (1 + 2 * s)) ≤
+    ENNReal.ofReal (‖AddCircle.fourier n h - 1‖ ^ 2 / ‖h‖ ^ (1 + 2 * s)) ≤
       majorant s (2 * π / T * |(n : ℝ)|) ‖h‖ := by
   set m := 2 * π / T * |(n : ℝ)|
   rcases (norm_nonneg h).eq_or_lt with ht | ht
   · simp [norm_eq_zero.1 ht.symm]
   set t := ‖h‖
-  have he : ‖fourier n h - 1‖ ≤ m * t := by
+  have he : ‖AddCircle.fourier n h - 1‖ ≤ m * t := by
     simpa only [norm_two_pi_I_mul_intCast_div hT.out] using norm_fourier_sub_one_le n h
-  have he2 : ‖fourier n h - 1‖ ≤ 2 := by
+  have he2 : ‖AddCircle.fourier n h - 1‖ ≤ 2 := by
     refine (norm_sub_le _ _).trans (le_of_eq ?_)
-    rw [fourier_apply, Circle.norm_coe, norm_one]
+    rw [AddCircle.fourier_apply, Circle.norm_coe, norm_one]
     norm_num
   have htp : 0 < t ^ (1 + 2 * s) := rpow_pos_of_pos ht _
   rcases lt_or_ge (m * t) 1 with hmt | hmt
   · rw [majorant_of_lt hmt]
     refine ENNReal.ofReal_le_ofReal ?_
-    calc ‖fourier n h - 1‖ ^ 2 / t ^ (1 + 2 * s) ≤ (m * t) ^ 2 / t ^ (1 + 2 * s) := by gcongr
+    calc ‖AddCircle.fourier n h - 1‖ ^ 2 / t ^ (1 + 2 * s)
+      _ ≤ (m * t) ^ 2 / t ^ (1 + 2 * s) := by gcongr
       _ = m ^ 2 * t ^ (1 - 2 * s) := by
         rw [show 1 - 2 * s = 2 - (1 + 2 * s) by ring, rpow_sub ht, rpow_two]
         ring
   · rw [majorant_of_le hmt, show -1 - 2 * s = -(1 + 2 * s) by ring, rpow_neg ht.le,
       ← div_eq_mul_inv]
     refine ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right ?_ htp.le)
-    nlinarith [norm_nonneg (fourier n h - 1)]
+    nlinarith [norm_nonneg (AddCircle.fourier n h - 1)]
 
 /-- The integral of the majorant over the half line: `m ^ (2 s) (1 / (2 - 2 s) + 4 / (2 s))`. -/
 private theorem setLIntegral_majorant (hs0 : 0 < s) (hs1 : s < 1) {m : ℝ} (hm : 0 < m) :
@@ -410,10 +415,8 @@ theorem enorm_rotate_sub_sq {a : CircleSobolev 0 ℂ} {g : AddCircle T → ℂ}
       hg] with x h₁ h₂ h₃ h₄
     simp only [Function.comp_apply] at h₂ h₃
     rw [h₁, Pi.sub_apply, h₂, h₃, h₄]
-  have h2 := eLpNorm_nnreal_pow_eq_lintegral (p := 2) two_ne_zero
-    ((Lp.aestronglyMeasurable _).congr hae)
-  simp only [NNReal.coe_ofNat, ENNReal.coe_ofNat, ENNReal.rpow_two] at h2
-  rw [← (toLpₗᵢ T).eNorm_map, Lp.eNorm_def, eLpNorm_congr_ae hae, h2]
+  rw [← (toLpₗᵢ T).eNorm_map, Lp.eNorm_def, eLpNorm_congr_ae hae,
+    eLpNorm_two_sq_eq_lintegral ((Lp.aestronglyMeasurable _).congr hae)]
 
 /-- The energy of order `s` of `a ∈ H⁰` is the double integral
 `∫∫ ‖g y - g x‖² / ‖y - x‖ ^ (1 + 2 s) dy dx`, for any measurable representative `g` of the `L²`

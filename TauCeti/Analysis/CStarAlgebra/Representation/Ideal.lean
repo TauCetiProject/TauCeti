@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.Ideal
 public import TauCeti.Analysis.CStarAlgebra.Representation.Multiplier
+import TauCeti.Analysis.Normed.Algebra.Multiplier.Ideal
 
 /-!
 # Extensions of Hilbert-space representations from closed ideals
@@ -30,6 +30,8 @@ to extend with the same unitary group representation.
 * `NonUnitalStarAlgHom.essentialSubspace_idealExtension` and
   `NonUnitalStarAlgHom.isNondegenerate_idealExtension_iff`: preservation of essential subspaces and
   nondegeneracy.
+* `NonUnitalStarAlgHom.commute_nonUnitalMultiplierExtension_one`: the essential projection of a
+  representation restricted to a closed two-sided star ideal commutes with every ambient operator.
 
 ## References
 
@@ -77,20 +79,20 @@ theorem idealExtension_comp_subtype (hmul : ∀ a : A, ∀ x ∈ I, a * x ∈ I)
 /-- Left-multiplication formula `(π.idealExtension hmul a) * π x = π ⟨a * x, _⟩`. -/
 @[simp]
 theorem idealExtension_mul_eq (hmul : ∀ a : A, ∀ x ∈ I, a * x ∈ I) (a : A) (x : I) :
-    π.idealExtension hmul a * π x = π ⟨a * x, hmul a x x.2⟩ := by
+    π.idealExtension hmul a * π x = π ⟨a * x, hmul a x x.property⟩ := by
   simp [idealExtension]
 
 /-- Right-multiplication formula `π x * (π.idealExtension hmul a) = π ⟨x * a, _⟩`. -/
 @[simp]
 theorem mul_idealExtension_eq (hmul : ∀ a : A, ∀ x ∈ I, a * x ∈ I) (a : A) (x : I) :
     π x * π.idealExtension hmul a =
-      π ⟨x * a, StarMemClass.mul_mem_right_of_mul_mem_left hmul a x.2⟩ := by
+      π ⟨x * a, StarMemClass.mul_mem_right_of_mul_mem_left hmul a x.property⟩ := by
   simp [idealExtension]
 
 /-- Action of `π.idealExtension hmul a` on vectors of the form `π x ξ`. -/
 @[simp]
 theorem idealExtension_apply_apply (hmul : ∀ a : A, ∀ x ∈ I, a * x ∈ I) (a : A) (x : I) (ξ : H) :
-    π.idealExtension hmul a (π x ξ) = π ⟨a * x, hmul a x x.2⟩ ξ := by
+    π.idealExtension hmul a (π x ξ) = π ⟨a * x, hmul a x x.property⟩ ξ := by
   simp [idealExtension]
 
 /-- `π.idealExtension hmul a` vanishes on `π.essentialSubspaceᗮ`. -/
@@ -106,7 +108,8 @@ theorem idealExtension_apply_mem_essentialSubspace (hmul : ∀ a : A, ∀ x ∈ 
 /-- Uniqueness characterization of `π.idealExtension hmul a` on `H`. -/
 theorem eq_idealExtension_iff (hmul : ∀ a : A, ∀ x ∈ I, a * x ∈ I) {a : A} {T : H →L[ℂ] H} :
     T = π.idealExtension hmul a ↔
-      (∀ x : I, T * π x = π ⟨a * x, hmul a x x.2⟩) ∧ (∀ ξ ∈ π.essentialSubspaceᗮ, T ξ = 0) := by
+      (∀ x : I, T * π x = π ⟨a * x, hmul a x x.property⟩) ∧ (∀ ξ ∈ π.essentialSubspaceᗮ, T ξ = 0)
+          := by
   rw [idealExtension, NonUnitalStarAlgHom.comp_apply, π.eq_nonUnitalMultiplierExtension_iff]
   simp only [I.multiplierHom_fst_apply]
 
@@ -138,9 +141,42 @@ theorem eq_idealExtension_of_apply_coe (hπ : π.IsNondegenerate)
     ⇑ψ = π.idealExtension hmul := by
   funext a
   refine (π.eq_idealExtension_iff hmul).2 ⟨fun x => ?_, fun ξ hξ => ?_⟩
-  · rw [← hψ, ← map_mul, ← hψ ⟨a * x, hmul a x x.2⟩]
+  · rw [← hψ, ← map_mul, ← hψ ⟨a * x, hmul a x x.property⟩]
   · rw [π.orthogonal_essentialSubspace_eq_bot_of_isNondegenerate hπ, Submodule.mem_bot] at hξ
     simp [hξ]
+
+/-- For a Hilbert-space representation `π` of `A` restricted to a closed two-sided star ideal `I`,
+the orthogonal projection `πS.nonUnitalMultiplierExtension 1` onto the essential subspace of
+`πS := π.comp (NonUnitalStarSubalgebraClass.subtype I)` commutes with every `π a`. -/
+theorem commute_nonUnitalMultiplierExtension_one
+    (hmul : ∀ a : A, ∀ x ∈ I, a * x ∈ I) (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) (a : A) :
+    Commute
+      ((π.comp (NonUnitalStarSubalgebraClass.subtype I)).nonUnitalMultiplierExtension 1)
+      (π a) := by
+  let πS : I →⋆ₙₐ[ℂ] (H →L[ℂ] H) := π.comp (NonUnitalStarSubalgebraClass.subtype I)
+  let P : H →L[ℂ] H := πS.nonUnitalMultiplierExtension 1
+  let T : H →L[ℂ] H := π a
+  have hmul_left : ∀ x : I, T * πS x = πS ⟨a * (x : A), hmul a x x.property⟩ := fun x => by
+    simp only [T, πS, NonUnitalStarAlgHom.comp_apply, NonUnitalStarSubalgebraClass.coe_subtype,
+      ← map_mul]
+  have hmul_right : ∀ x : I,
+      πS x * T = πS ⟨(x : A) * a, StarMemClass.mul_mem_right_of_mul_mem_left hmul a x.property⟩ :=
+    fun x => by
+      simp only [T, πS, NonUnitalStarAlgHom.comp_apply, NonUnitalStarSubalgebraClass.coe_subtype,
+        ← map_mul]
+  refine πS.ext_of_orthogonal_essentialSubspace (fun x => ?_) (fun η hη => ?_)
+  · rw [mul_assoc, hmul_left x, mul_assoc]
+    have hPmul : ∀ y : I, P * πS y = πS y := fun y => by
+      simpa [P, DoubleCentralizer.one_fst] using πS.nonUnitalMultiplierExtension_mul_eq_fst 1 y
+    rw [hPmul, hPmul, hmul_left x]
+  · have hTη : T η ∈ πS.essentialSubspaceᗮ := by
+      rw [πS.mem_orthogonal_essentialSubspace_iff]
+      intro x
+      rw [← mul_apply_eq_comp, hmul_right x]
+      exact πS.apply_eq_zero_of_mem_orthogonal_essentialSubspace hη _
+    rw [mul_apply_eq_comp, mul_apply_eq_comp,
+      πS.nonUnitalMultiplierExtension_apply_eq_zero 1 hTη,
+      πS.nonUnitalMultiplierExtension_apply_eq_zero 1 hη, map_zero]
 
 end IdealExtension
 

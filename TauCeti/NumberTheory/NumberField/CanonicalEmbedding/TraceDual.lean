@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DedekindDomain.Different
-public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation
+public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Basic
 import Mathlib.LinearAlgebra.Complex.Determinant
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 
@@ -41,18 +41,31 @@ the Dedekind zeta function.
 
 * `TauCeti.NumberField.mixedEmbedding.mixedInner_mixedEmbedding_traceToEuclidean`:
   `mixedInner K (σ x) (traceToEuclidean K (σ y)) = Tr_{K/ℚ} (x y)`.
+* `TauCeti.NumberField.mixedEmbedding.mixedInner_traceToEuclidean_comm`: `traceToEuclidean K` is
+  symmetric for `mixedInner`.
+* `exists_mixedEmbedding_eq_of_forall_mixedInner_traceToEuclidean_eq_ratCast` (in
+  `TauCeti.NumberField.mixedEmbedding`): a point `y` of the mixed space whose pairings
+  `mixedInner K y (traceToEuclidean K (σ b))`, `b ∈ K`, are all rational is `σ a` for some `a ∈ K`.
 * `TauCeti.NumberField.mixedEmbedding.normAtPlace_traceToEuclidean`: it multiplies the absolute
   value at `w` by `mult w`.
 * `TauCeti.NumberField.mixedEmbedding.det_traceToEuclidean`: its determinant is `(-4) ^ r₂`.
 * `TauCeti.NumberField.mixedEmbedding.comap_mixedDual_idealLattice`,
   `TauCeti.NumberField.mixedEmbedding.mixedDual_idealLattice`: the Euclidean dual of `σ(I)` is
   `traceToEuclidean K` applied to `σ(I^∨)`.
+* `TauCeti.NumberField.mixedEmbedding.idealLatticeEquivMixedDual`: the same identification as a
+  bijection `σ(I^∨) ≃ mixedDual K σ(I)`.
 * `TauCeti.NumberField.mixedEmbedding.covolume_idealLattice_dual`:
   `covol σ(I^∨) = (4 ^ r₂)⁻¹ * covol σ(I)⁻¹`.
 
 ## References
 
 * J. Neukirch, *Algebraic Number Theory*, Chapter I, §5 and Chapter VII, §3.
+* grh-lean (https://github.com/lsernau/grh-lean at commit
+  72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic PBC), file
+  `grh/src/Lib/Adelic/Adeles/StrongApproximation.lean`:
+  `exists_mixedEmbedding_eq_of_forall_mixedInner_traceToEuclidean_eq_ratCast` adapts
+  `New.exists_eq_Φ_of_forall_sum_re_rat`, which is stated for totally complex fields through
+  chosen complex embeddings; here it is stated in the mixed space of any number field.
 -/
 
 public section
@@ -110,13 +123,53 @@ theorem mixedInner_mixedEmbedding_traceToEuclidean (x y : K) :
       Algebra.trace ℚ K (x * y) := by
   rw [← InfinitePlace.sum_mult_mul_re_embedding_eq_trace, sum_eq_sum_add_sum, mixedInner_def]
   congr 1 <;> refine Finset.sum_congr rfl fun w _ ↦ ?_
-  · rw [mult_isReal, Nat.cast_one, one_mul, ← embedding_of_isReal_apply w.2, Complex.ofReal_re,
+  · rw [mult_isReal, Nat.cast_one, one_mul, ← embedding_of_isReal_apply w.property,
+      Complex.ofReal_re,
       map_mul]
     simp
   · simp only [mixedEmbedding_apply_isComplex, traceToEuclidean_apply_isComplex, map_mul,
       Complex.conj_conj, mult_isComplex, Nat.cast_ofNat]
     simp [Complex.mul_re, Complex.conj_re, Complex.conj_im]
     ring
+
+/-- `traceToEuclidean K` is symmetric for the Euclidean pairing: both sides are the trace form
+`∑_{w real} x_w y_w + ∑_{w complex} 2 Re (x_w y_w)`. -/
+theorem mixedInner_traceToEuclidean_comm (x y : mixedSpace K) :
+    mixedInner K x (traceToEuclidean K y) = mixedInner K y (traceToEuclidean K x) := by
+  simp only [mixedInner_def, traceToEuclidean_apply_isReal, traceToEuclidean_apply_isComplex,
+    map_mul, map_ofNat, Complex.conj_conj, Complex.mul_re, Complex.mul_im, Complex.re_ofNat,
+    Complex.im_ofNat]
+  congr 1
+  · exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+  · exact Finset.sum_congr rfl fun _ _ ↦ by ring
+
+open scoped Classical in
+/-- **A point of the mixed space with rational trace pairings against `K` lies in `K`**: if
+`mixedInner K y (traceToEuclidean K (σ b))` is rational for every `b : K`, then `y = σ a` for some
+`a : K`. -/
+theorem exists_mixedEmbedding_eq_of_forall_mixedInner_traceToEuclidean_eq_ratCast
+    {y : mixedSpace K}
+    (h : ∀ b : K, ∃ q : ℚ, mixedInner K y (traceToEuclidean K (mixedEmbedding K b)) = q) :
+    ∃ a : K, mixedEmbedding K a = y := by
+  set β := latticeBasis K
+  set v := integralBasis K
+  -- the pairing of `y` against `σ b` is linear in the coordinates of `y` in the basis `σ v`
+  have hpair (b : K) : mixedInner K y (traceToEuclidean K (mixedEmbedding K b)) =
+      ∑ i, β.repr y i * Algebra.trace ℚ K (v i * b) := by
+    rw [← mixedInnerBilin_apply]
+    conv_lhs => rw [← β.sum_repr y]
+    simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
+      mixedInnerBilin_apply, β, v, latticeBasis_apply, mixedInner_mixedEmbedding_traceToEuclidean]
+  -- pairing with the trace dual basis picks out a coordinate, which is therefore rational
+  have hrat (j) : ∃ q : ℚ, β.repr y j = q := by
+    obtain ⟨q, hq⟩ := h (v.traceDual j)
+    refine ⟨q, ?_⟩
+    rw [← hq, hpair, Finset.sum_eq_single j (fun i _ hij ↦ by simp [hij]) (by simp)]
+    simp
+  choose q hq using hrat
+  refine ⟨∑ j, q j • v j, ?_⟩
+  conv_rhs => rw [← β.sum_repr y]
+  simp only [map_sum, map_rat_smul, hq, Rat.cast_smul_eq_qsmul, β, latticeBasis_apply, v]
 
 variable (K)
 
@@ -159,7 +212,8 @@ theorem comap_mixedDual_idealLattice {I J : (FractionalIdeal (𝓞 K)⁰ K)ˣ}
     ZLattice.comap ℝ (mixedDual K (idealLattice K I)) (traceToEuclidean K).toLinearMap =
       idealLattice K J := by
   ext y
-  simp only [ZLattice.mem_comap, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+  simp only [ZLattice.mem_comap, LinearEquiv.coe_toLinearMap,
+      ContinuousLinearEquiv.coe_toLinearEquiv,
     mem_mixedDual, mem_idealLattice]
   constructor
   · intro h
@@ -172,7 +226,7 @@ theorem comap_mixedDual_idealLattice {I J : (FractionalIdeal (𝓞 K)⁰ K)ˣ}
     refine ⟨∑ i, (n i : ℚ) • β.traceDual i, ?_, ?_⟩
     · have hspan : (FractionalIdeal.dual ℤ ℚ (I : FractionalIdeal (𝓞 K)⁰ K) :
           Submodule (𝓞 K) K).restrictScalars ℤ = Submodule.span ℤ (Set.range β.traceDual) := by
-        rw [FractionalIdeal.coe_dual _ _ I.ne_zero]
+        rw [FractionalIdeal.coeToSubmodule_dual _ _ I.ne_zero]
         refine Submodule.traceDual_span_of_basis ℤ _ β ?_
         ext x
         simp [β, mem_span_basisOfFractionalIdeal]
@@ -207,6 +261,25 @@ theorem mixedDual_idealLattice {I J : (FractionalIdeal (𝓞 K)⁰ K)ˣ}
   exact (Submodule.map_comap_eq_of_surjective
     (f := (traceToEuclidean K).toLinearMap.restrictScalars ℤ) (traceToEuclidean K).surjective
     _).symm
+
+open scoped Classical in
+/-- `traceToEuclidean K` maps the lattice `σ(J)` of the trace dual `J = I^∨` bijectively onto the
+Euclidean dual `mixedDual K σ(I)` of the lattice of `I`. -/
+noncomputable def idealLatticeEquivMixedDual {I J : (FractionalIdeal (𝓞 K)⁰ K)ˣ}
+    (hJ : (J : FractionalIdeal (𝓞 K)⁰ K) =
+      FractionalIdeal.dual ℤ ℚ (I : FractionalIdeal (𝓞 K)⁰ K)) :
+    idealLattice K J ≃ mixedDual K (idealLattice K I) :=
+  (traceToEuclidean K).toEquiv.subtypeEquiv fun y ↦ by
+    rw [← comap_mixedDual_idealLattice hJ, ZLattice.mem_comap, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.coe_toEquiv]
+
+open scoped Classical in
+@[simp]
+theorem coe_idealLatticeEquivMixedDual {I J : (FractionalIdeal (𝓞 K)⁰ K)ˣ}
+    (hJ : (J : FractionalIdeal (𝓞 K)⁰ K) =
+      FractionalIdeal.dual ℤ ℚ (I : FractionalIdeal (𝓞 K)⁰ K)) (y : idealLattice K J) :
+    (idealLatticeEquivMixedDual hJ y : mixedSpace K) = traceToEuclidean K y :=
+  (rfl)
 
 open scoped Classical in
 /-- **The covolume of the trace dual**: `covol σ(J) = (4 ^ r₂)⁻¹ * covol σ(I)⁻¹` for the trace

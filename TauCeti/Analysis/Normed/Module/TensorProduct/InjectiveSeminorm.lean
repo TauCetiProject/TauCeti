@@ -81,8 +81,9 @@ variable (𝕜 E F : Type*) [NontriviallyNormedField 𝕜] [SeminormedAddCommGro
 tensor `x ⊗ₜ y` gives `f ↦ f x • y`. -/
 noncomputable def contractStrongDual : E ⊗[𝕜] F →ₗ[𝕜] StrongDual 𝕜 E →L[𝕜] F :=
   _root_.TensorProduct.lift
-    ((ContinuousLinearMap.smulRightLₗ 𝕜 (StrongDual 𝕜 E) F).comp
-      (NormedSpace.inclusionInDoubleDual 𝕜 E).toLinearMap)
+    (LinearMap.mk₂ 𝕜 (fun x y ↦ (NormedSpace.inclusionInDoubleDual 𝕜 E x).smulRight y)
+      (fun _ _ _ ↦ by ext; simp [add_smul]) (fun _ _ _ ↦ by ext; simp [mul_smul])
+      (fun _ _ _ ↦ by ext; simp) (fun _ _ _ ↦ by ext; simp [smul_smul, mul_comm]))
 
 variable {𝕜 E F}
 
@@ -509,6 +510,15 @@ noncomputable instance : NormedAddCommGroup (ProjectiveTensor 𝕜 E F) :=
   NormedAddCommGroup.ofSeparation fun _ hu ↦
     (ProjectiveTensor.linearEquiv 𝕜 E F).map_eq_zero_iff.1 <|
       TensorProduct.projectiveSeminorm_eq_zero_iff.1 hu
+
+/-- The norm of `ProjectiveTensor 𝕜 E (F →L[𝕜] G)`, the instance above for the operator space
+`F →L[𝕜] G`, registered directly. Instance search for the total space of a Hom bundle with this
+model fibre does not reach the instance above: there it must find the normed-space structure of
+`F →L[𝕜] G` with a scalar ring homomorphism still being unified, which fails. -/
+noncomputable instance ProjectiveTensor.instNormedAddCommGroupContinuousLinearMap
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] :
+    NormedAddCommGroup (ProjectiveTensor 𝕜 E (F →L[𝕜] G)) :=
+  inferInstance
 
 noncomputable instance : NormedAddCommGroup (InjectiveTensor 𝕜 E F) :=
   NormedAddCommGroup.ofSeparation fun _ hu ↦

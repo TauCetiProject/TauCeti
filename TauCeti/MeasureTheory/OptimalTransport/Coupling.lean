@@ -42,9 +42,10 @@ separately as a subtype of `MeasureTheory.ProbabilityMeasure (X × Y)`.
 * `TauCeti.IsCoupling.measurePreserving_fst`, `TauCeti.IsCoupling.measurePreserving_snd`,
   `TauCeti.IsCoupling.integral_comp_fst`, and `TauCeti.IsCoupling.integral_comp_snd` — projection
   and integral-transfer forms of the marginal conditions;
-* `TauCeti.IsCoupling.smul`, `TauCeti.IsCoupling.add`, `TauCeti.IsCoupling.sum` and
-  `TauCeti.isCoupling_zero` — the relation is compatible with the additive and scalar structure
-  of measures, which is what mixtures of transport problems use;
+* `TauCeti.IsCoupling.smul`, `TauCeti.IsCoupling.add`, `TauCeti.IsCoupling.smul_add_smul`,
+  `TauCeti.IsCoupling.smul_add_smul_left`, `TauCeti.IsCoupling.smul_add_smul_right`,
+  `TauCeti.IsCoupling.sum` and `TauCeti.isCoupling_zero` — the relation is compatible with the
+  additive and scalar structure of measures, which is what mixtures of transport problems use;
 * `TauCeti.IsCoupling.sub_add` — replacing a finite part of a coupling by a measure with the same
   two marginals keeps the coupling property, which is how a plan is perturbed locally;
 * `TauCeti.IsCoupling.prodProdProdComm` — exchanging the two middle coordinates of a product of
@@ -56,8 +57,8 @@ separately as a subtype of `MeasureTheory.ProbabilityMeasure (X × Y)`.
 * `TauCeti.isCoupling_sum_map_pi` — pairing the source of each of finitely many independent
   samples with the target of a permuted one preserves both total marginals;
 * `TauCeti.isCoupling_withDensity_of_lintegral_eq` — a density against `μ.prod ν` with almost
-  everywhere unit rows and almost everywhere constant columns is a coupling of finite measures of
-  equal mass;
+  everywhere unit rows and almost everywhere constant columns is a coupling of a finite measure
+  and a measure of the same mass;
 * `TauCeti.isCoupling_map_swap_iff` and `TauCeti.isCoupling_map_prodMap_iff` —
   invariance of the relation under the coordinate swap and under measurable equivalences of the
   two factors;
@@ -346,8 +347,10 @@ protected theorem map (hπ : IsCoupling π μ ν) {f : X → X'} {g : Y → Y'} 
     simp only [Measure.snd, Measure.map_map measurable_snd (hf.prodMap hg),
       Measure.map_map hg measurable_snd, Prod.map_snd']
 
-/-- Scaling a coupling scales both of its marginals by the same factor. -/
-protected theorem smul (hπ : IsCoupling π μ ν) (c : ENNReal) :
+/-- Scaling a coupling scales both of its marginals by the same factor. The factor may be any
+scalar acting on measures through `ℝ≥0∞`, such as an `ℝ≥0` or an `ℝ≥0∞`. -/
+protected theorem smul (hπ : IsCoupling π μ ν) {R : Type*} [SMul R ℝ≥0∞]
+    [IsScalarTower R ℝ≥0∞ ℝ≥0∞] (c : R) :
     IsCoupling (c • π) (c • μ) (c • ν) where
   fst_eq := by
     simpa only [Measure.fst, Measure.map_smul c measurable_fst.aemeasurable] using
@@ -363,13 +366,35 @@ protected theorem add {σ : Measure (X × Y)} {μ' : Measure X} {ν' : Measure Y
   fst_eq := by rw [Measure.fst_add, hπ.fst_eq, hσ.fst_eq]
   snd_eq := by rw [Measure.snd_add, hπ.snd_eq, hσ.snd_eq]
 
-/-- A convex combination of two couplings of `μ` and `ν` is again a coupling of `μ` and `ν`. -/
+/-- A convex combination of two couplings of `μ` and `ν` is again a coupling of `μ` and `ν`.
+The weights may lie in any semiring acting on measures through `ℝ≥0∞`, such as `ℝ≥0` or
+`ℝ≥0∞`. -/
 protected theorem smul_add_smul {σ : Measure (X × Y)} (hπ : IsCoupling π μ ν)
-    (hσ : IsCoupling σ μ ν) {a b : NNReal} (hab : a + b = 1) :
+    (hσ : IsCoupling σ μ ν) {R : Type*} [Semiring R] [Module R ℝ≥0∞]
+    [IsScalarTower R ℝ≥0∞ ℝ≥0∞] {a b : R} (hab : a + b = 1) :
     IsCoupling (a • π + b • σ) μ ν := by
-  have h := (hπ.smul (a : ENNReal)).add (hσ.smul (b : ENNReal))
-  simp only [Measure.coe_nnreal_smul] at h
+  have h := (hπ.smul a).add (hσ.smul b)
   rwa [← add_smul, ← add_smul, hab, one_smul, one_smul] at h
+
+/-- A convex combination of couplings with a common target marginal couples the convex combination
+of their source marginals to that target. The weights may lie in any semiring acting on measures
+through `ℝ≥0∞`. -/
+protected theorem smul_add_smul_left {σ : Measure (X × Y)} {μ' : Measure X}
+    (hπ : IsCoupling π μ ν) (hσ : IsCoupling σ μ' ν) {R : Type*} [Semiring R]
+    [Module R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞] {a b : R} (hab : a + b = 1) :
+    IsCoupling (a • π + b • σ) (a • μ + b • μ') ν := by
+  have h := (hπ.smul a).add (hσ.smul b)
+  rwa [← add_smul, hab, one_smul] at h
+
+/-- A convex combination of couplings with a common source marginal couples that source to the
+convex combination of their target marginals. The weights may lie in any semiring acting on
+measures through `ℝ≥0∞`. -/
+protected theorem smul_add_smul_right {σ : Measure (X × Y)} {ν' : Measure Y}
+    (hπ : IsCoupling π μ ν) (hσ : IsCoupling σ μ ν') {R : Type*} [Semiring R]
+    [Module R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞] {a b : R} (hab : a + b = 1) :
+    IsCoupling (a • π + b • σ) μ (a • ν + b • ν') := by
+  have h := (hπ.smul a).add (hσ.smul b)
+  rwa [← add_smul, hab, one_smul] at h
 
 /-- The sum of a family of couplings couples the sums of the two families of marginals. -/
 protected theorem sum {ι : Type*} {πs : ι → Measure (X × Y)} {μs : ι → Measure X}
@@ -492,12 +517,13 @@ theorem isCoupling_of_measure_prod_univ_of_measure_univ_prod
 
 /-- A density `f` against `μ.prod ν` whose rows integrate to `1` against `ν` for `μ`-almost every
 `x`, and whose columns integrate to a constant against `μ` for `ν`-almost every `y`, defines a
-coupling of `μ` and `ν`, when `μ` and `ν` are finite measures of equal mass. -/
-theorem isCoupling_withDensity_of_lintegral_eq [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+coupling of `μ` and `ν`, when `μ` is a finite measure and `ν` has the same total mass. -/
+theorem isCoupling_withDensity_of_lintegral_eq [IsFiniteMeasure μ]
     (hμν : μ univ = ν univ) {f : X × Y → ℝ≥0∞} (hf : AEMeasurable f (μ.prod ν))
     (hrow : ∀ᵐ x ∂μ, ∫⁻ y, f (x, y) ∂ν = 1) {κ : ℝ≥0∞}
     (hcol : ∀ᵐ y ∂ν, ∫⁻ x, f (x, y) ∂μ = κ) :
     IsCoupling ((μ.prod ν).withDensity f) μ ν := by
+  have : IsFiniteMeasure ν := ⟨by rw [← hμν]; exact measure_lt_top μ univ⟩
   by_cases hν : ν = 0
   · have hμ : μ = 0 := by rwa [← Measure.measure_univ_eq_zero, hμν, Measure.measure_univ_eq_zero]
     subst hμ hν
@@ -614,8 +640,8 @@ theorem exists_isCoupling_add_of_le_marginals [IsFiniteMeasure μ]
 /-- Draw independent samples `w i ∼ ρ i` of pairs and pair the source of `w i` with the target of
 `w (σ i)`. Summed over `i`, the laws of these permuted pairs have the same two marginals as
 `∑ i, ρ i`. -/
-theorem isCoupling_sum_map_pi {n : ℕ} (ρ : Fin n → Measure (X × Y))
-    [∀ i, IsProbabilityMeasure (ρ i)] (σ : Equiv.Perm (Fin n)) :
+theorem isCoupling_sum_map_pi {ι : Type*} [Fintype ι] (ρ : ι → Measure (X × Y))
+    [∀ i, IsProbabilityMeasure (ρ i)] (σ : Equiv.Perm ι) :
     IsCoupling (Measure.sum fun i ↦ (Measure.pi ρ).map fun w ↦ ((w i).1, (w (σ i)).2))
       (Measure.sum ρ).fst (Measure.sum ρ).snd := by
   have hev : ∀ i, MeasurePreserving (Function.eval i) (Measure.pi ρ) (ρ i) :=
@@ -663,28 +689,29 @@ along `y ↦ (x, y)`. Together with `TauCeti.isCoupling_map_prodMk` this says th
 has exactly one coupling with each probability target. -/
 theorem IsCoupling.eq_map_prodMk (hπ : IsCoupling π (Measure.dirac x) ν) :
     π = ν.map (Prod.mk x) := by
-  let _ : IsFiniteMeasure π := hπ.isFiniteMeasure
-  apply ext_of_generate_finite _ generateFrom_prod.symm isPiSystem_prod
-  · rintro _ ⟨s, hs, t, ht, rfl⟩
-    rw [Measure.map_apply measurable_prodMk_left (hs.prod ht)]
-    by_cases hxs : x ∈ s
-    · rw [mk_preimage_prod_right hxs]
-      calc
-        π (s ×ˢ t) = π (univ ×ˢ t) := by
-          apply measure_eq_measure_of_null_sdiff
-            (Set.prod_mono (subset_univ s) Subset.rfl)
-          apply measure_mono_null (t := sᶜ ×ˢ (univ : Set Y))
-          · intro z hz
-            exact ⟨fun hzs ↦ hz.2 ⟨hzs, hz.1.2⟩, mem_univ z.2⟩
-          · rw [hπ.measure_prod_univ hs.compl, Measure.dirac_apply' x hs.compl]
-            simp [hxs]
-        _ = ν t := hπ.measure_univ_prod ht
-    · rw [mk_preimage_prod_right_eq_empty hxs, measure_empty]
-      apply measure_mono_null (Set.prod_mono Subset.rfl (subset_univ t))
-      rw [hπ.measure_prod_univ hs, Measure.dirac_apply' x hs]
-      simp [hxs]
-  · rw [Measure.map_apply measurable_prodMk_left MeasurableSet.univ, preimage_univ,
-      ← hπ.measure_univ_right]
+  have := hπ.isProbabilityMeasure_right
+  rw [← Measure.dirac_prod]
+  refine (Measure.prod_eq fun s t hs ht ↦ ?_).symm
+  rw [Set.prod_eq]
+  by_cases hxs : x ∈ s
+  · rw [Measure.dirac_apply_of_mem hxs, one_mul,
+      Measure.measure_inter_eq_of_ae
+        (hπ.measurePreserving_fst.quasiMeasurePreserving.ae ((ae_dirac_iff hs).2 hxs)),
+      ← Measure.snd_apply ht, hπ.snd_eq]
+  · have hs₀ : Measure.dirac x s = 0 := by
+      rw [Measure.dirac_apply' x hs, indicator_of_notMem hxs]
+    rw [hs₀, zero_mul]
+    exact measure_inter_null_of_null_left _
+      (by rwa [← hπ.fst_eq, Measure.fst_apply hs] at hs₀)
+
+/-- For a cost function almost everywhere strongly measurable under a coupling with a Dirac
+first marginal, the extended Lᵖ cost is the cost of the slice under the second marginal. -/
+theorem IsCoupling.eLpNorm_dirac_left {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
+    (hπ : IsCoupling π (Measure.dirac x) ν) {f : X × Y → ε}
+    (hf : AEStronglyMeasurable f π) (p : ℝ≥0∞) :
+    eLpNorm f p π = eLpNorm (fun y ↦ f (x, y)) p ν := by
+  rw [hπ.eq_map_prodMk] at hf ⊢
+  exact eLpNorm_map_measure hf measurable_prodMk_left.aemeasurable
 
 /-- Two Dirac measures have exactly one coupling, the Dirac measure at the pair. -/
 theorem IsCoupling.eq_dirac (hπ : IsCoupling π (Measure.dirac x) (Measure.dirac y)) :
@@ -718,7 +745,7 @@ variable {μ : ProbabilityMeasure X} {ν : ProbabilityMeasure Y}
 
 /-- Two bundled couplings are equal when their underlying measures are equal. -/
 @[ext]
-theorem ext {π σ : Coupling μ ν} (h : π.1.toMeasure = σ.1.toMeasure) : π = σ :=
+theorem ext {π σ : Coupling μ ν} (h : π.val.toMeasure = σ.val.toMeasure) : π = σ :=
   Subtype.ext (ProbabilityMeasure.toMeasure_injective h)
 
 /-- The independent coupling of two probability measures: their product. -/
@@ -740,22 +767,22 @@ instance instNonempty : Nonempty (Coupling μ ν) :=
 
 /-- The first marginal of a bundled coupling. -/
 def fst (π : Coupling μ ν) : ProbabilityMeasure X :=
-  π.1.map Prod.fst
+  π.val.map Prod.fst
 
 /-- The second marginal of a bundled coupling. -/
 def snd (π : Coupling μ ν) : ProbabilityMeasure Y :=
-  π.1.map Prod.snd
+  π.val.map Prod.snd
 
 /-- The underlying measure of the first marginal is the pushforward along the first projection.
 This is not a `simp` lemma: `simp` rewrites `π.fst` to `μ` via `fst_eq` instead. -/
 theorem coe_fst (π : Coupling μ ν) :
-    (π.fst).toMeasure = π.1.toMeasure.map Prod.fst :=
+    (π.fst).toMeasure = π.val.toMeasure.map Prod.fst :=
   (rfl)
 
 /-- The underlying measure of the second marginal is the pushforward along the second projection.
 This is not a `simp` lemma: `simp` rewrites `π.snd` to `ν` via `snd_eq` instead. -/
 theorem coe_snd (π : Coupling μ ν) :
-    (π.snd).toMeasure = π.1.toMeasure.map Prod.snd :=
+    (π.snd).toMeasure = π.val.toMeasure.map Prod.snd :=
   (rfl)
 
 /-- The first marginal of a bundled coupling is its prescribed source. -/
@@ -763,26 +790,26 @@ theorem coe_snd (π : Coupling μ ν) :
 theorem fst_eq (π : Coupling μ ν) : π.fst = μ :=
   ProbabilityMeasure.toMeasure_injective <| by
     rw [fst, ProbabilityMeasure.toMeasure_map]
-    exact π.2.fst_eq
+    exact π.property.fst_eq
 
 /-- The second marginal of a bundled coupling is its prescribed target. -/
 @[simp]
 theorem snd_eq (π : Coupling μ ν) : π.snd = ν :=
   ProbabilityMeasure.toMeasure_injective <| by
     rw [snd, ProbabilityMeasure.toMeasure_map]
-    exact π.2.snd_eq
+    exact π.property.snd_eq
 
 /-- Exchanging the two coordinates of a bundled coupling. -/
 def swap (π : Coupling μ ν) : Coupling ν μ :=
-  ⟨π.1.map Prod.swap, by
+  ⟨π.val.map Prod.swap, by
     rw [ProbabilityMeasure.toMeasure_map]
-    exact π.2.swap⟩
+    exact π.property.swap⟩
 
 /-- The underlying probability measure of the exchanged coupling is the pushforward along the
 coordinate swap. -/
 @[simp]
 theorem coe_swap (π : Coupling μ ν) :
-    (π.swap : ProbabilityMeasure (Y × X)) = π.1.map Prod.swap :=
+    (π.swap : ProbabilityMeasure (Y × X)) = π.val.map Prod.swap :=
   (rfl)
 
 /-- Exchanging the coordinates twice is the identity. -/

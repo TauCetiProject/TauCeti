@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.StructureConstant
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.Subgroup
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Commutator.G2.Basic
+import TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Reduced
 
 /-!
@@ -17,6 +18,7 @@ For roots α, β with the three-step string β, α + β, 2α + β, 3α + β, thi
 computes the integral coefficients of the four-factor Chevalley multiplication formula.
 The divisions by two and three are exact in ℤ, before passing to the value ring.
 The formulas on Kostant-stable lattices therefore include characteristics two and three.
+`g2_short_long_coefficients_isUnit` shows that all four integer coefficients are units.
 
 The short–long element commutator has factors in increasing root height at α + β, 2α + β,
 3α + β and 3α + 2β. Moving the long-root factor in the collection identity to the right
@@ -59,52 +61,52 @@ noncomputable section
 variable {t : DynkinType} {ht : t.Valid}
 
 -- The divisions are performed in ℤ, not in the ring of points.
-private theorem three_step_divisions {α β γ δ ε ζ : Fin t.numRoots}
+private theorem three_step_divisions {α β γ δ ε : Fin t.numRoots}
     (hγ : (t.simplyConnectedRootDatum ht).root γ =
       (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root β)
     (hδ : (t.simplyConnectedRootDatum ht).root δ =
       (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root γ)
     (hε : (t.simplyConnectedRootDatum ht).root ε =
-      (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root δ)
-    (hζ : (t.simplyConnectedRootDatum ht).root ζ =
-      (t.simplyConnectedRootDatum ht).root δ + (t.simplyConnectedRootDatum ht).root γ) :
+      (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root δ) :
     let N := t.structureConstant ht
-    N α γ = 2 * (N α γ / 2) ∧
-      N α δ = 3 * (N α δ / 3) ∧
-      N δ γ = 3 * (N δ γ / 3) := by
-  let P := t.simplyConnectedRootDatum ht
-  let : P.IsReduced := t.isReduced_simplyConnectedRootDatum ht
-  have hadd : P.root α + P.root β ∈ Set.range P.root := ⟨γ, hγ⟩
-  have hli := P.linearIndependent_of_add_mem_range_root' hadd
-  have htop : 3 ≤ P.chainTopCoeff α β := by
-    apply (P.root_add_nsmul_mem_range_iff_le_chainTopCoeff hli).1
-    exact ⟨ε, by rw [hε, hδ, hγ]; abel⟩
-  have hlen := P.chainBotCoeff_add_chainTopCoeff_le_three (i := α) (j := β)
-  have hbot : P.chainBotCoeff α β = 0 := by omega
-  have hbotγ : P.chainBotCoeff α γ = 1 := by
-    rw [P.chainBotCoeff_of_add hli (hγ.trans (add_comm _ _)), hbot]
-  have haddγ : P.root α + P.root γ ∈ Set.range P.root := ⟨δ, hδ⟩
-  have hliγ := P.linearIndependent_of_add_mem_range_root' haddγ
-  have hbotδ : P.chainBotCoeff α δ = 2 := by
-    rw [P.chainBotCoeff_of_add hliγ (hδ.trans (add_comm _ _)), hbotγ]
-  have hliδγ := P.linearIndependent_of_add_mem_range_root' ⟨ζ, hζ⟩
-  have htwo : 2 ≤ P.chainBotCoeff δ γ := by
-    apply (P.root_sub_nsmul_mem_range_iff_le_chainBotCoeff hliδγ).1
-    refine ⟨P.reflectionPerm ε ε, ?_⟩
-    simp only [RootPairing.root_reflectionPerm, RootPairing.reflection_apply_self]
-    rw [hε, hδ, hγ]
-    abel
-  have htop' := P.one_le_chainTopCoeff_of_root_add_mem ⟨ζ, hζ⟩
-  have hlen' := P.chainBotCoeff_add_chainTopCoeff_le_three (i := δ) (j := γ)
-  have hbotδγ : P.chainBotCoeff δ γ = 2 := by omega
-  have hc₂ := structureConstant_eq_natCast_or_eq_neg_natCast ⟨δ, hδ⟩
-  have hc₃ := structureConstant_eq_natCast_or_eq_neg_natCast ⟨ε, hε⟩
-  have hc₃' := structureConstant_eq_natCast_or_eq_neg_natCast ⟨ζ, hζ⟩
-  rw [hbotγ] at hc₂
-  rw [hbotδ] at hc₃
-  rw [hbotδγ] at hc₃'
-  rcases hc₂ with h | h <;> rcases hc₃ with h' | h' <;>
-    rcases hc₃' with h'' | h'' <;> simp [h, h', h'']
+    2 * (N α γ / 2) = N α γ ∧ 3 * (N α δ / 3) = N α δ ∧ 3 * (N δ γ / 3) = N δ γ := by
+  obtain ⟨-, hαγ, hαδ, hδγ⟩ := RootPairing.chainBotCoeff_of_three_le_chainTopCoeff
+    (RootPairing.three_le_chainTopCoeff_of_root_eq_add _ hγ hδ hε) hγ hδ
+  have dvd (p q : Fin t.numRoots) :=
+    chainBotCoeff_add_one_dvd_structureConstant (ht := ht) (α := p) (β := q)
+  have h₂ := dvd α γ
+  have h₃ := dvd α δ
+  have h₃' := dvd δ γ
+  rw [hαγ] at h₂
+  rw [hαδ] at h₃
+  rw [hδγ] at h₃'
+  exact ⟨Int.mul_ediv_cancel' h₂, Int.mul_ediv_cancel' h₃, Int.mul_ediv_cancel' h₃'⟩
+
+/-- The four integer coefficients in the short–long collection formula are units
+(that is, each is `1` or `-1`). The divisions are taken in `ℤ`, before any base change. -/
+theorem g2_short_long_coefficients_isUnit {α β γ δ ε : Fin t.numRoots}
+    (hγ : (t.simplyConnectedRootDatum ht).root γ =
+      (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root β)
+    (hδ : (t.simplyConnectedRootDatum ht).root δ =
+      (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root γ)
+    (hε : (t.simplyConnectedRootDatum ht).root ε =
+      (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root δ) :
+    let N := t.structureConstant ht
+    let c := N α β
+    let d := c * (N α γ / 2)
+    let a := d * (N α δ / 3)
+    let b := d * c * (N δ γ / 3)
+    IsUnit c ∧ IsUnit d ∧ IsUnit a ∧ IsUnit b := by
+  have h := RootPairing.three_le_chainTopCoeff_of_root_eq_add _ hγ hδ hε
+  obtain ⟨hαβ, hαγ, hαδ, hδγ⟩ := RootPairing.chainBotCoeff_of_three_le_chainTopCoeff h hγ hδ
+  have hc := structureConstant_eq_natCast_or_eq_neg_natCast ⟨γ, hγ⟩
+  have hd := structureConstant_eq_natCast_or_eq_neg_natCast ⟨δ, hδ⟩
+  have ha := structureConstant_eq_natCast_or_eq_neg_natCast ⟨ε, hε⟩
+  have hb := structureConstant_eq_natCast_or_eq_neg_natCast
+    (RootPairing.root_add_root_mem_range_root_of_three_le_chainTopCoeff h hγ hδ)
+  simp only [hαβ, hαγ, hαδ, hδγ, Nat.reduceAdd, Nat.cast_ofNat] at hc hd ha hb
+  rcases hc with hc | hc <;> rcases hd with hd | hd <;>
+    rcases ha with ha | ha <;> rcases hb with hb | hb <;> norm_num [hc, hd, ha, hb]
 
 /-- The successive divided brackets in a three-step root string, with their integral
 coefficients. These identities retain the factors two and three before scalar extension. -/
@@ -126,28 +128,15 @@ private theorem lie_chevalleySystem_three_step {α β γ δ ε ζ : Fin t.numRoo
     c • ⁅e α, e γ⁆ = (2 * d) • e δ ∧
       d • ⁅e α, e δ⁆ = (3 * a) • e ε ∧
       (d * c) • ⁅e δ, e γ⁆ = (3 * b) • e ζ := by
-  obtain ⟨hc₂, hc₃, hc₃'⟩ := three_step_divisions hγ hδ hε hζ
+  obtain ⟨hc₂, hc₃, hc₃'⟩ := three_step_divisions hγ hδ hε
   dsimp only
   rw [lie_chevalleySystem_eq_structureConstant_zsmul hδ,
     lie_chevalleySystem_eq_structureConstant_zsmul hε,
-    lie_chevalleySystem_eq_structureConstant_zsmul hζ, ← mul_smul, ← mul_smul, ← mul_smul]
-  -- Rewrite only the numerator occurrence, leaving the exact quotient unchanged.
+    lie_chevalleySystem_eq_structureConstant_zsmul hζ, smul_smul, smul_smul, smul_smul]
   refine ⟨?_, ?_, ?_⟩ <;> congr 1
-  · calc
-      _ = t.structureConstant ht α β * (2 * (t.structureConstant ht α γ / 2)) :=
-        congrArg (t.structureConstant ht α β * ·) hc₂
-      _ = _ := by ring
-  · calc
-      _ = (t.structureConstant ht α β * (t.structureConstant ht α γ / 2)) *
-          (3 * (t.structureConstant ht α δ / 3)) :=
-        congrArg ((t.structureConstant ht α β * (t.structureConstant ht α γ / 2)) * ·) hc₃
-      _ = _ := by ring
-  · calc
-      _ = (t.structureConstant ht α β * (t.structureConstant ht α γ / 2) *
-          t.structureConstant ht α β) * (3 * (t.structureConstant ht δ γ / 3)) :=
-        congrArg ((t.structureConstant ht α β * (t.structureConstant ht α γ / 2) *
-          t.structureConstant ht α β) * ·) hc₃'
-      _ = _ := by ring
+  · rw [mul_left_comm, hc₂]
+  · rw [mul_left_comm, hc₃]
+  · rw [mul_left_comm, hc₃']
 
 /-- Two vanishing brackets forced by reducedness in a three-step root configuration:
 the sums β + δ and β + ζ are respectively twice and three times γ. -/
@@ -240,59 +229,6 @@ private theorem mul_structureConstant_three_step_eq {α β γ δ ε ζ : Fin t.n
   have hc' : 3 * (a * N β ε) = 3 * b := by exact_mod_cast hc
   exact mul_left_cancel₀ (by decide : (3 : ℤ) ≠ 0) hc'
 
-private theorem g2_short_long_exclusions (α β : Fin 12)
-    (hadd : g2SimplyConnectedRootDatum.root α +
-      g2SimplyConnectedRootDatum.root β ∈ Set.range g2SimplyConnectedRootDatum.root)
-    (hthree : g2SimplyConnectedRootDatum.root β +
-      (3 : ℕ) • g2SimplyConnectedRootDatum.root α ∈
-        Set.range g2SimplyConnectedRootDatum.root) :
-    ∀ ξ : Fin 12,
-      g2SimplyConnectedRootDatum.root ξ ≠
-        4 • g2SimplyConnectedRootDatum.root α + g2SimplyConnectedRootDatum.root β ∧
-      g2SimplyConnectedRootDatum.root ξ ≠
-        4 • g2SimplyConnectedRootDatum.root α + 2 • g2SimplyConnectedRootDatum.root β ∧
-      g2SimplyConnectedRootDatum.root ξ ≠
-        g2SimplyConnectedRootDatum.root α + 2 • g2SimplyConnectedRootDatum.root β ∧
-      g2SimplyConnectedRootDatum.root ξ ≠
-        5 • g2SimplyConnectedRootDatum.root α + 2 • g2SimplyConnectedRootDatum.root β ∧
-      g2SimplyConnectedRootDatum.root ξ ≠
-        4 • g2SimplyConnectedRootDatum.root α + 3 • g2SimplyConnectedRootDatum.root β ∧
-      g2SimplyConnectedRootDatum.root ξ ≠
-        5 • g2SimplyConnectedRootDatum.root α + 3 • g2SimplyConnectedRootDatum.root β ∧
-      g2SimplyConnectedRootDatum.root ξ ≠
-        6 • g2SimplyConnectedRootDatum.root α +
-          3 • g2SimplyConnectedRootDatum.root β := by
-  simp only [g2SimplyConnectedRootDatum_root, Set.mem_range, g2Root_apply] at hadd hthree ⊢
-  revert α β
-  decide +kernel
-
-private theorem short_long_exclusions (ht : G2.Valid) (α β : Fin G2.numRoots)
-    (hadd : (G2.simplyConnectedRootDatum ht).root α +
-      (G2.simplyConnectedRootDatum ht).root β ∈ Set.range (G2.simplyConnectedRootDatum ht).root)
-    (hthree : (G2.simplyConnectedRootDatum ht).root β +
-      (3 : ℕ) • (G2.simplyConnectedRootDatum ht).root α ∈
-        Set.range (G2.simplyConnectedRootDatum ht).root) :
-    ∀ ξ : Fin G2.numRoots,
-      (G2.simplyConnectedRootDatum ht).root ξ ≠
-        4 • (G2.simplyConnectedRootDatum ht).root α + (G2.simplyConnectedRootDatum ht).root β ∧
-      (G2.simplyConnectedRootDatum ht).root ξ ≠
-        4 • (G2.simplyConnectedRootDatum ht).root α + 2 • (G2.simplyConnectedRootDatum ht).root β ∧
-      (G2.simplyConnectedRootDatum ht).root ξ ≠
-        (G2.simplyConnectedRootDatum ht).root α + 2 • (G2.simplyConnectedRootDatum ht).root β ∧
-      (G2.simplyConnectedRootDatum ht).root ξ ≠
-        5 • (G2.simplyConnectedRootDatum ht).root α + 2 • (G2.simplyConnectedRootDatum ht).root β ∧
-      (G2.simplyConnectedRootDatum ht).root ξ ≠
-        4 • (G2.simplyConnectedRootDatum ht).root α + 3 • (G2.simplyConnectedRootDatum ht).root β ∧
-      (G2.simplyConnectedRootDatum ht).root ξ ≠
-        5 • (G2.simplyConnectedRootDatum ht).root α + 3 • (G2.simplyConnectedRootDatum ht).root β ∧
-      (G2.simplyConnectedRootDatum ht).root ξ ≠
-        6 • (G2.simplyConnectedRootDatum ht).root α +
-          3 • (G2.simplyConnectedRootDatum ht).root β := by
-  revert α β
-  -- Normalize coordinate types inside the instances as well as the binders.
-  simpa +instances only [simplyConnectedRootDatum_G2, numRoots_G2, rank_G2] using
-    g2_short_long_exclusions
-
 /-- Seven vanishing brackets among the root vectors of α and the G₂ string
 β, α + β, 2α + β, 3α + β, 3α + 2β, used when collecting root-subgroup factors.
 The brackets of β with 2α + β and 3α + 2β are given separately by
@@ -310,36 +246,11 @@ private theorem lie_chevalleySystem_g2_three_step_eq_zero (ht : G2.Valid)
     let e := G2.chevalleySystem ht
     ⁅e α, e ε⁆ = 0 ∧ ⁅e α, e ζ⁆ = 0 ∧ ⁅e β, e γ⁆ = 0 ∧
       ⁅e δ, e ε⁆ = 0 ∧ ⁅e γ, e ζ⁆ = 0 ∧ ⁅e δ, e ζ⁆ = 0 ∧ ⁅e ε, e ζ⁆ = 0 := by
-  let P := G2.simplyConnectedRootDatum ht
-  let : P.IsReduced := G2.isReduced_simplyConnectedRootDatum ht
-  have hadd : P.root α + P.root β ∈ Set.range P.root := ⟨γ, hγ⟩
-  have hthree : P.root β + (3 : ℕ) • P.root α ∈ Set.range P.root :=
-    ⟨ε, by rw [hε, hδ, hγ]; abel⟩
-  have hx := short_long_exclusions ht α β hadd hthree
-  have hli := P.linearIndependent_of_add_mem_range_root' hadd
-  have hnz (m n : ℤ) (hm : m ≠ 0) : m • P.root α + n • P.root β ≠ 0 := by
-    intro h
-    exact hm (Fintype.linearIndependent_iff.mp hli ![m, n]
-      (by simpa only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] using h) 0)
-  have vanish (i j : Fin G2.numRoots) (m n : ℤ)
-      (hij : P.root i + P.root j = m • P.root α + n • P.root β)
-      (hnot : ∀ ξ, P.root ξ ≠ m • P.root α + n • P.root β) (hm : m ≠ 0) :
-      ⁅G2.chevalleySystem ht i, G2.chevalleySystem ht j⁆ = 0 := by
-    apply lie_chevalleySystem_eq_zero
-    · rintro ⟨ξ, hξ⟩
-      exact hnot ξ (hξ.trans hij)
-    · rw [hij]
-      exact hnz m n hm
-  refine ⟨vanish α ε 4 1 ?_
-      (fun ξ => by simpa only [P, one_smul, ofNat_zsmul] using (hx ξ).1) (by decide),
-    vanish α ζ 4 2 ?_ (fun ξ => (hx ξ).2.1) (by decide),
-    vanish β γ 1 2 ?_
-      (fun ξ => by simpa only [P, one_smul, ofNat_zsmul] using (hx ξ).2.2.1) (by decide),
-    vanish δ ε 5 2 ?_ (fun ξ => (hx ξ).2.2.2.1) (by decide),
-    vanish γ ζ 4 3 ?_ (fun ξ => (hx ξ).2.2.2.2.1) (by decide),
-    vanish δ ζ 5 3 ?_ (fun ξ => (hx ξ).2.2.2.2.2.1) (by decide),
-    vanish ε ζ 6 3 ?_ (fun ξ => (hx ξ).2.2.2.2.2.2) (by decide)⟩ <;>
-    simp only [P, hζ, hε, hδ, hγ] <;> abel
+  have hlie {p q : Fin G2.numRoots} := lie_chevalleySystem_eq_zero (ht := ht) (α := p) (β := q)
+  obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇⟩ :=
+    RootPairing.root_add_root_notMem_range_root_and_ne_zero_of_triple_chain hγ hδ hε hζ
+  exact ⟨hlie h₁.1 h₁.2, hlie h₂.1 h₂.2, hlie h₃.1 h₃.2, hlie h₄.1 h₄.2, hlie h₅.1 h₅.2,
+    hlie h₆.1 h₆.2, hlie h₇.1 h₇.2⟩
 
 section Lattice
 
@@ -391,10 +302,8 @@ theorem chevalleyRootSubgroup_mul_of_g2_short_long {α β γ δ ε ζ : Fin G2.n
     him hio hjk hlm hko hlo hmo (hroot α) (hroot β) (hroot γ) (hroot δ) (hroot ε) (hroot ζ)
     ((AdditiveGroup.gaPointsMulEquiv (R := ℤ) (A := A)).symm (Multiplicative.ofAdd u))
     ((AdditiveGroup.gaPointsMulEquiv (R := ℤ) (A := A)).symm (Multiplicative.ofAdd v))
-  -- Both root-subgroup interfaces act by the same divided-power exponentials.
-  apply Units.ext
-  simpa only [Units.val_mul, chevalleyRootSubgroup_val, kostantRootSubgroupPoints_val,
-    MulEquiv.apply_symm_apply, toAdd_ofAdd] using congrArg Units.val hcollection
+  simpa only [chevalleyRootSubgroup_eq_kostantRootSubgroupPoints,
+    MulEquiv.apply_symm_apply, toAdd_ofAdd] using hcollection
 
 variable {ht}
 

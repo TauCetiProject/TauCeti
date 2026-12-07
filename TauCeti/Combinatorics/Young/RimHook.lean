@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
 public import Mathlib.GroupTheory.Perm.Fin
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.Combinatorics.Young.BetaNumbers
 public import TauCeti.Combinatorics.Young.Corner
 import TauCeti.Combinatorics.Young.OfRowLens
+import TauCeti.Combinatorics.Young.Partitions
 
 /-!
 # Rim hooks of a Young diagram
@@ -63,7 +65,9 @@ counts the beads the moving bead jumps over.  Both statements are proved here:
 
 * `YoungDiagram.IsCorner.isRimHook_erase` and
   `YoungDiagram.IsRimHook.exists_isCorner_of_card_succ`: the rim hooks with one cell are exactly
-  the erasures of corners.
+  the erasures of corners, of height `0` (`YoungDiagram.IsCorner.rimHookHeight_erase`), and
+  `YoungDiagram.sum_isRimHook_ofPartition_eq_sum_corners` turns a sum over them into a sum over
+  the corners.
 * `YoungDiagram.IsRimHook.mem_succ_succ_of_notMem`, `YoungDiagram.IsRimHook.mem_succ_rowLen` and
   `YoungDiagram.isRimHook_of_forall`: the geometric reading of the definition.
 * `YoungDiagram.IsRimHook.exists_rimHookRows_eq_Icc`: a rim hook meets a contiguous block of rows.
@@ -182,9 +186,7 @@ def rimHookRows (μ ν : YoungDiagram) : Finset ℕ :=
 @[simp]
 theorem mem_rimHookRows : i ∈ μ.rimHookRows ν ↔ ν.rowLen i < μ.rowLen i := by
   simp only [rimHookRows, Finset.mem_filter, Finset.mem_range]
-  refine ⟨fun h => h.2, fun h => ⟨?_, h⟩⟩
-  by_contra hi
-  exact absurd (rowLen_eq_zero_of_colLen_le (Nat.not_lt.mp hi)) (by omega)
+  exact ⟨fun h => h.2, fun h => ⟨rowLen_pos_iff.mp (by omega), h⟩⟩
 
 /-- Outside the rows it meets, the skew shape `μ / ν` is empty, so `ν` and `μ` agree there. -/
 theorem rowLen_eq_of_notMem_rimHookRows (hle : ν ≤ μ) (hi : i ∉ μ.rimHookRows ν) :
@@ -275,9 +277,7 @@ theorem card_add_rowLen (h : IsRimHook μ ν) (hab : μ.rimHookRows ν = Finset.
     μ.card + ν.rowLen b + a = ν.card + μ.rowLen a + b := by
   have hle := h.le_of_rimHookRows_eq_Icc hab
   have hb := rowLen_lt_of_rimHookRows_eq_Icc hab hle le_rfl
-  have hbcol : b < μ.colLen 0 := by
-    by_contra hb'
-    exact absurd (rowLen_eq_zero_of_colLen_le (Nat.not_lt.mp hb')) (by omega)
+  have hbcol : b < μ.colLen 0 := rowLen_pos_iff.mp (by omega)
   obtain ⟨N, hμN, hνN⟩ : ∃ N, μ.colLen 0 ≤ N ∧ ν.colLen 0 ≤ N :=
     ⟨_, le_max_left _ _, le_max_right _ _⟩
   have hsub : Finset.Icc a b ⊆ Finset.range N := fun i hi =>
@@ -368,6 +368,35 @@ theorem IsRimHook.exists_isCorner_of_card_succ (h : IsRimHook μ ν) (hcard : ν
     have hai' : a ≠ i := hai
     exact rowLen_eq_of_notMem_rimHookRows h.le
       (by rw [hab]; simp only [Finset.mem_Icc, not_and, not_le]; omega)
+
+/-- A rim hook with one cell meets one row, so its height is `0`. -/
+@[simp]
+theorem IsCorner.rimHookHeight_erase (hc : IsCorner μ c) : μ.rimHookHeight (erase μ c) = 0 := by
+  have hlt := hc.isRimHook_erase.card_add_rimHookHeight_lt
+  have hcard := hc.card_erase
+  omega
+
+open scoped Classical in
+/-- **Summing over the rim hooks with one cell.**  For a diagram `μ` with `m + 1` cells, a sum over
+the partitions `τ` of `m` whose diagram leaves a rim hook in `μ` is a sum over the corners of `μ`,
+the diagram of `τ` being `μ` with that corner erased.  This is the form of the size-one case of the
+Murnaghan--Nakayama recursion. -/
+theorem sum_isRimHook_ofPartition_eq_sum_corners {M : Type*} [AddCommMonoid M] {m : ℕ}
+    (hμ : μ.card = m + 1) (g : YoungDiagram → M) :
+    ∑ τ : m.Partition with IsRimHook μ (ofPartition τ), g (ofPartition τ)
+      = ∑ c ∈ corners μ, g (erase μ c) := by
+  have hcard : ∀ c ∈ corners μ, (erase μ c).card = m := fun c hc => by
+    have := (mem_corners.mp hc).card_erase
+    omega
+  symm
+  refine Finset.sum_bij (fun c hc => (erase μ c).toPartition (hcard c hc)) (fun c hc => ?_)
+    (fun c hc c' hc' h => ?_) (fun τ hτ => ?_) fun c hc => by rw [ofPartition_toPartition]
+  · simpa [ofPartition_toPartition] using (mem_corners.mp hc).isRimHook_erase
+  · refine ((erase_inj (mem_corners.mp hc).mem).mp ?_)
+    simpa only [ofPartition_toPartition] using congrArg ofPartition h
+  · obtain ⟨c, hc, heq⟩ := (Finset.mem_filter.mp hτ).2.exists_isCorner_of_card_succ
+      (by rw [card_ofPartition, hμ])
+    exact ⟨c, mem_corners.mpr hc, ofPartition_injective (by rw [ofPartition_toPartition, heq])⟩
 
 /-! ### Removing a rim hook moves one beta-number -/
 
@@ -485,9 +514,7 @@ theorem update_betaNumber_eq_comp_cycleIcc (h : IsRimHook μ ν)
 theorem lt_colLen_of_rimHookRows_eq_Icc (h : IsRimHook μ ν)
     (hab : μ.rimHookRows ν = Finset.Icc a b) : b < μ.colLen 0 := by
   have hb := rowLen_lt_of_rimHookRows_eq_Icc hab (h.le_of_rimHookRows_eq_Icc hab) le_rfl
-  by_contra hb'
-  rw [rowLen_eq_zero_of_colLen_le (Nat.not_lt.mp hb')] at hb
-  omega
+  exact rowLen_pos_iff.mp (by omega)
 
 /-- **A rim hook is determined by its size and its bottom row.**  Two rim hooks `μ₁ / ν` and
 `μ₂ / ν` with the same number of cells and the same bottom row have the same larger diagram: by
@@ -622,7 +649,7 @@ theorem exists_isRimHook_rimHookRows_eq_Icc {s : ℕ} (hν : ν.colLen 0 ≤ r) 
     · have hzero : μ.rowLen i = 0 :=
         rowLen_ofRowLensFin_eq_zero_of_le _ _ (Nat.not_lt.mp hi)
       rw [hzero, hg_gt i (by omega)]
-      exact (rowLen_eq_zero_of_colLen_le (hν.trans (Nat.not_lt.mp hi))).symm
+      exact (rowLen_eq_zero_iff.mpr (hν.trans (Nat.not_lt.mp hi))).symm
   have hμrows : μ.rimHookRows ν = Finset.Icc a j := by
     ext i
     rw [mem_rimHookRows, hμ, (hrows i).1, Finset.mem_Icc]

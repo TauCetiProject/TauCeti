@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Abelian.DiagramLemmas.KernelCokernelComp
 public import Mathlib.CategoryTheory.Abelian.Exact
 public import Mathlib.CategoryTheory.Subobject.Limits
 public import TauCeti.Algebra.Homology.ShortComplex.Biproduct
+import TauCeti.Algebra.Homology.ShortComplex.Exact
 import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 
 /-!
@@ -26,18 +28,26 @@ simultaneously.
 
 * `CategoryTheory.ShortComplex.ShortExact.isSplitMono_f_iff_isSplitEpi_g`: the initial map splits
   if and only if the final map splits.
+* `CategoryTheory.ShortComplex.Exact.isIso_cokernelDesc`: in an exact sequence with epimorphic
+  final map, the final map induces an isomorphism from the cokernel of the initial map.
 * `TauCeti.kernelSequence_shortExact`: the kernel sequence of an epimorphism is short exact.
 * `TauCeti.cokernelSequence_shortExact`: the cokernel sequence of a monomorphism is short exact.
-* `TauCeti.kernelCokernelCompSequence_snakeInput_L₃_shortExact`: for composable `a` and `b` with
-  `b` a monomorphism, `cokernel a ⟶ cokernel (a ≫ b) ⟶ cokernel b` is short exact.
+* `TauCeti.cokernelCompSequence`: the sequence `cokernel a ⟶ cokernel (a ≫ b) ⟶ cokernel b` of
+  composable `a` and `b`, with `TauCeti.cokernelCompSequence_shortExact` its short exactness when
+  `b` is a monomorphism.
 * `TauCeti.kernelCokernelCompSequence_snakeInput_L₀_shortExact`: for composable `a` and `b` with
   `a` an epimorphism, `kernel a ⟶ kernel (a ≫ b) ⟶ kernel b` is short exact.
+* `TauCeti.kernelCokernelCompSequence_shortExact_of_mono_of_epi`: for composable `a` and `b` with
+  `a` a monomorphism and `a ≫ b` an epimorphism, `kernel (a ≫ b) ⟶ kernel b ⟶ cokernel a` is
+  short exact.
 * `TauCeti.cokernelOfLEKernelSubobjectIso`: for an epimorphism `a`, the quotient of the kernel of
   `a ≫ b` by the kernel of `a` is the kernel of `b`.
 * `TauCeti.cokernelKernelSubobjectArrowIso`: for an epimorphism `a`, the quotient by the kernel of
   `a` is the target of `a`.
-* `TauCeti.cokernelSequenceToSnakeInputL₃`: the morphism from `Y ⟶ Z ⟶ cokernel b` to that
-  sequence.
+* `TauCeti.cokernelSequenceToCokernelCompSequence`: the morphism from `Y ⟶ Z ⟶ cokernel b` to
+  that sequence.
+* `TauCeti.cokernelCompSequenceMap`: the morphism between two such sequences induced by a
+  commutative ladder between the composable pairs.
 * `CategoryTheory.ShortComplex.shortExact_of_forall_evaluation`: a short complex of functors is
   short exact if it is short exact after evaluation at every object.
 * `CategoryTheory.ShortComplex.Exact.shortExact_factorThruImage`: an exact sequence
@@ -46,9 +56,17 @@ simultaneously.
   `0 ⟶ image g ⟶ Y ⟶ cokernel g ⟶ 0` of a morphism `g : X ⟶ Y` is short exact.
 * `CategoryTheory.ShortComplex.ShortExact.biprod`: a componentwise binary direct sum of short
   exact sequences is short exact.
+* `CategoryTheory.ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono`: precomposing the first map
+  of an exact sequence with an epimorphism and postcomposing the second with a monomorphism keeps
+  it exact.
 * `CategoryTheory.ShortComplex.ShortExact.of_isColimit_cokernelCofork`: the cokernel of a morphism
   of short exact sequences whose third component is a monomorphism is short exact; the source
   only needs to be exact with an epimorphic second map.
+* `CategoryTheory.Functor.cokernelMapFToMapX₃`: for a functor `G` and a short complex
+  `X ⟶ I ⟶ Q`, the morphism `coker (G X ⟶ G I) ⟶ G Q`, with
+  `CategoryTheory.Functor.shortExact_cokernelMapFToMapX₃` the short exactness of
+  `0 ⟶ coker (G X ⟶ G I) ⟶ G Q ⟶ coker (G I ⟶ G Q) ⟶ 0` when `G` is left exact and `X ⟶ I ⟶ Q`
+  is short exact.
 -/
 
 public section
@@ -85,10 +103,24 @@ section Comp
 
 variable {X Y Z : C} (a : X ⟶ Y) (b : Y ⟶ Z)
 
-/-- The sequence `cokernel a ⟶ cokernel (a ≫ b) ⟶ cokernel b`, the last row of Mathlib's
-`kernelCokernelCompSequence.snakeInput a b`, is short exact when `b` is a monomorphism. -/
-lemma kernelCokernelCompSequence_snakeInput_L₃_shortExact [Mono b] :
-    (kernelCokernelCompSequence.snakeInput a b).L₃.ShortExact := by
+/-- The sequence `cokernel a ⟶ cokernel (a ≫ b) ⟶ cokernel b` of the composable pair `(a, b)`,
+whose maps are induced by `b` and by `𝟙 Z`. It is the last row of Mathlib's
+`kernelCokernelCompSequence.snakeInput a b` (`TauCeti.cokernelCompSequence_eq`), with its objects
+written as cokernels. -/
+@[simps]
+noncomputable abbrev cokernelCompSequence : ShortComplex C :=
+  ShortComplex.mk (cokernel.map a (a ≫ b) (𝟙 _) b (by simp))
+    (cokernel.map (a ≫ b) b a (𝟙 _) (by simp)) (by ext; simp)
+
+/-- The sequence `TauCeti.cokernelCompSequence a b` is the last row of Mathlib's
+`kernelCokernelCompSequence.snakeInput a b`. -/
+lemma cokernelCompSequence_eq :
+    cokernelCompSequence a b = (kernelCokernelCompSequence.snakeInput a b).L₃ :=
+  rfl
+
+/-- The sequence `cokernel a ⟶ cokernel (a ≫ b) ⟶ cokernel b` is short exact when `b` is a
+monomorphism. -/
+lemma cokernelCompSequence_shortExact [Mono b] : (cokernelCompSequence a b).ShortExact := by
   have hE := kernelCokernelCompSequence_exact a b
   refine ShortComplex.ShortExact.mk' (kernelCokernelCompSequence.snakeInput a b).L₃_exact ?_ ?_
   · exact (hE.exact 2).mono_g (by
@@ -106,6 +138,29 @@ lemma kernelCokernelCompSequence_snakeInput_L₀_shortExact [Epi a] :
   · exact (inferInstance : Mono (kernel.map a (a ≫ b) (𝟙 _) b (by simp)))
   · exact ((kernelCokernelCompSequence_exact a b).exact 1).epi_f
       ((isZero_cokernel_of_epi a).eq_of_tgt _ _)
+
+/-- The sequence `kernel (a ≫ b) ⟶ kernel b ⟶ cokernel a`, whose second map is
+`kernel.ι b ≫ cokernel.π a`, is short exact when `a` is a monomorphism and `a ≫ b` is an
+epimorphism. Up to the sign of its second map, it is the middle of Mathlib's
+`kernelCokernelCompSequence a b`, whose two outer terms `kernel a` and `cokernel (a ≫ b)` then
+vanish. -/
+lemma kernelCokernelCompSequence_shortExact_of_mono_of_epi [Mono a] [Epi (a ≫ b)] :
+    (ShortComplex.mk (kernel.map (a ≫ b) b a (𝟙 _) (by simp)) (kernel.ι b ≫ cokernel.π a)
+      (by simp)).ShortExact := by
+  have hE := kernelCokernelCompSequence_exact a b
+  -- The middle of Mathlib's sequence, whose second map is the connecting map
+  -- `δ = -(kernel.ι b ≫ cokernel.π a)`.
+  have hS : ((kernelCokernelCompSequence a b).sc hE.toIsComplex 1).ShortExact :=
+    ShortComplex.ShortExact.mk' (hE.exact 1)
+      ((hE.exact 0).mono_g ((isZero_kernel_of_mono a).eq_of_src _ _))
+      ((hE.exact 2).epi_f ((isZero_cokernel_of_epi (a ≫ b)).eq_of_tgt _ _))
+  refine ShortComplex.shortExact_of_iso (ShortComplex.isoMk
+    (S₁ := (kernelCokernelCompSequence a b).sc hE.toIsComplex 1) (Iso.refl _) (Iso.refl _)
+    { hom := -𝟙 _, inv := -𝟙 _ } ?_ ?_) hS
+  · simp
+  · dsimp
+    rw [kernelCokernelCompSequence.δ_fac]
+    simp
 
 variable {a b} in
 /-- The short complex `S ⟶ T ⟶ kernel b` for subobjects `S = kernelSubobject a` and
@@ -172,8 +227,8 @@ lemma π_cokernelKernelSubobjectArrowIso_hom [Epi a] {S : Subobject X}
 /-- The morphism of short complexes from `Y ⟶ Z ⟶ cokernel b` to
 `cokernel a ⟶ cokernel (a ≫ b) ⟶ cokernel b` given by the cokernel projections of `a` and
 `a ≫ b` and the identity of `cokernel b`. -/
-noncomputable def cokernelSequenceToSnakeInputL₃ :
-    ShortComplex.cokernelSequence b ⟶ (kernelCokernelCompSequence.snakeInput a b).L₃ where
+noncomputable def cokernelSequenceToCokernelCompSequence :
+    ShortComplex.cokernelSequence b ⟶ cokernelCompSequence a b where
   τ₁ := cokernel.π a
   τ₂ := cokernel.π (a ≫ b)
   τ₃ := 𝟙 _
@@ -181,18 +236,54 @@ noncomputable def cokernelSequenceToSnakeInputL₃ :
   comm₂₃ := (cokernel.π_desc _ _ _).trans ((Category.id_comp _).trans (Category.comp_id _).symm)
 
 @[simp]
-lemma cokernelSequenceToSnakeInputL₃_τ₁ :
-    (cokernelSequenceToSnakeInputL₃ a b).τ₁ = cokernel.π a := by
-  rw [cokernelSequenceToSnakeInputL₃]
+lemma cokernelSequenceToCokernelCompSequence_τ₁ :
+    (cokernelSequenceToCokernelCompSequence a b).τ₁ = cokernel.π a := by
+  rw [cokernelSequenceToCokernelCompSequence]
 
 @[simp]
-lemma cokernelSequenceToSnakeInputL₃_τ₂ :
-    (cokernelSequenceToSnakeInputL₃ a b).τ₂ = cokernel.π (a ≫ b) := by
-  rw [cokernelSequenceToSnakeInputL₃]
+lemma cokernelSequenceToCokernelCompSequence_τ₂ :
+    (cokernelSequenceToCokernelCompSequence a b).τ₂ = cokernel.π (a ≫ b) := by
+  rw [cokernelSequenceToCokernelCompSequence]
 
 @[simp]
-lemma cokernelSequenceToSnakeInputL₃_τ₃ : (cokernelSequenceToSnakeInputL₃ a b).τ₃ = 𝟙 _ := by
-  rw [cokernelSequenceToSnakeInputL₃]
+lemma cokernelSequenceToCokernelCompSequence_τ₃ :
+    (cokernelSequenceToCokernelCompSequence a b).τ₃ = 𝟙 _ := by
+  rw [cokernelSequenceToCokernelCompSequence]
+
+variable {a b} {X' Y' Z' : C} {a' : X' ⟶ Y'} {b' : Y' ⟶ Z'} (u₁ : X ⟶ X') (u₂ : Y ⟶ Y')
+  (u₃ : Z ⟶ Z') (w₁ : u₁ ≫ a' = a ≫ u₂) (w₂ : u₂ ≫ b' = b ≫ u₃)
+
+/-- A commutative ladder `u₁, u₂, u₃` from the composable pair `(a, b)` to the composable pair
+`(a', b')` induces a morphism of short complexes from
+`cokernel a ⟶ cokernel (a ≫ b) ⟶ cokernel b` to `cokernel a' ⟶ cokernel (a' ≫ b') ⟶ cokernel b'`,
+whose components are the maps of cokernels induced by the ladder. -/
+noncomputable def cokernelCompSequenceMap :
+    cokernelCompSequence a b ⟶ cokernelCompSequence a' b' where
+  τ₁ := cokernel.map a a' u₁ u₂ w₁
+  τ₂ := cokernel.map (a ≫ b) (a' ≫ b') u₁ u₃ (by rw [Category.assoc, ← w₂, reassoc_of% w₁])
+  τ₃ := cokernel.map b b' u₂ u₃ w₂
+  comm₁₂ := by
+    ext
+    simp [reassoc_of% w₂]
+  comm₂₃ := by
+    ext
+    simp
+
+@[simp]
+lemma cokernelCompSequenceMap_τ₁ :
+    (cokernelCompSequenceMap u₁ u₂ u₃ w₁ w₂).τ₁ = cokernel.map a a' u₁ u₂ w₁ := by
+  rw [cokernelCompSequenceMap]
+
+@[simp]
+lemma cokernelCompSequenceMap_τ₂ :
+    (cokernelCompSequenceMap u₁ u₂ u₃ w₁ w₂).τ₂ =
+      cokernel.map (a ≫ b) (a' ≫ b') u₁ u₃ (by rw [Category.assoc, ← w₂, reassoc_of% w₁]) := by
+  rw [cokernelCompSequenceMap]
+
+@[simp]
+lemma cokernelCompSequenceMap_τ₃ :
+    (cokernelCompSequenceMap u₁ u₂ u₃ w₁ w₂).τ₃ = cokernel.map b b' u₂ u₃ w₂ := by
+  rw [cokernelCompSequenceMap]
 
 end Comp
 
@@ -216,6 +307,33 @@ theorem ShortExact.isSplitMono_f_iff_isSplitEpi_g {C : Type u} [Category.{v} C] 
       (section_ S.g) (IsSplitEpi.id S.g) hS.mono_f).isSplitMono_f
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
+
+/-- In an exact sequence whose final map is an epimorphism, the final map induces an isomorphism
+from the cokernel of the initial map. -/
+lemma Exact.isIso_cokernelDesc {S : ShortComplex C} (hS : S.Exact) [Epi S.g] :
+    IsIso (cokernel.desc S.f S.g S.zero) := by
+  have := hS.mono_cokernelDesc
+  have : Epi (cokernel.desc S.f S.g S.zero) := epi_of_epi_fac (cokernel.π_desc S.f S.g S.zero)
+  exact isIso_of_mono_of_epi _
+
+/-- An exact five-term sequence induces a short exact sequence from the cokernel of its
+first map to the kernel of its last map, through its middle object. -/
+lemma Exact.shortExact_cokernelDesc_kernelLift {D : Type u} [Category.{v} D] [Preadditive D]
+    {S : ShortComplex D} (hS : S.Exact) {A E : D} {a : A ⟶ S.X₁} {e : S.X₃ ⟶ E}
+    [HasCokernel a] [HasKernel e] (wa : a ≫ S.f = 0) (we : S.g ≫ e = 0)
+    (ha : (ShortComplex.mk a S.f wa).Exact) (he : (ShortComplex.mk S.g e we).Exact) :
+    (ShortComplex.mk (cokernel.desc a S.f wa) (kernel.lift e S.g we)
+      (by ext; simp)).ShortExact := by
+  let := ha.hasHomology
+  let := he.hasHomology
+  have h₁ : cokernel.desc a S.f wa ≫ S.g = 0 := by
+    rw [← cancel_epi (cokernel.π a)]
+    simp
+  refine ShortExact.mk' ?_ ha.mono_cokernelDesc he.epi_kernelLift
+  apply (exact_mk_comp_mono_iff _ _ (kernel.ι e) (by simpa using h₁) _).1
+  simp only [kernel.lift_ι]
+  apply (exact_mk_epi_comp_iff (cokernel.π a) _ _ (by simp) h₁).1
+  simpa only [cokernel.π_desc] using hS
 
 /-- A componentwise direct sum of short exact sequences is short exact. -/
 lemma ShortExact.biprod {S T : ShortComplex C} (hS : S.ShortExact) (hT : T.ShortExact) :
@@ -282,4 +400,80 @@ lemma ShortExact.of_isColimit_cokernelCofork {L₁ L₂ L₃ : ShortComplex C} (
   have hδ : S.δ = 0 := (KernelFork.IsLimit.isZero_of_mono S.h₀τ₃).eq_of_src _ _
   exact ShortExact.mk' S.L₃_exact (S.L₂'_exact.mono_g hδ) S.epi_L₃_g
 
+/-- An exact sequence `A₁ ⟶ X₂ ⟶ A₂` stays exact after precomposing its first map with an
+epimorphism `X₁ ⟶ A₁` and postcomposing its second map with a monomorphism `A₂ ⟶ X₃`. -/
+lemma exact_of_eq_epi_comp_of_eq_comp_mono {X₁ A₁ X₂ A₂ X₃ : C} {f : X₁ ⟶ X₂}
+    {g : X₂ ⟶ X₃} (zero : f ≫ g = 0) (e : X₁ ⟶ A₁) (i : A₁ ⟶ X₂) (g' : X₂ ⟶ A₂)
+    (m : A₂ ⟶ X₃) [Epi e] [Mono m] (hf : f = e ≫ i)
+    (hg : g = g' ≫ m) (w : i ≫ g' = 0) (h : (ShortComplex.mk i g' w).Exact) :
+    (ShortComplex.mk f g zero).Exact := by
+  subst hf hg
+  have h₁ : (ShortComplex.mk (e ≫ i) g' (by simp [w])).Exact :=
+    (exact_iff_of_epi_of_isIso_of_mono
+      (S₁ := ShortComplex.mk (e ≫ i) g' (by simp [w])) (S₂ := ShortComplex.mk i g' w)
+      { τ₁ := e, τ₂ := 𝟙 _, τ₃ := 𝟙 _ }).2 h
+  exact (exact_iff_of_epi_of_isIso_of_mono
+    (S₁ := ShortComplex.mk (e ≫ i) g' (by simp [w]))
+    (S₂ := ShortComplex.mk (e ≫ i) (g' ≫ m) zero) { τ₁ := 𝟙 _, τ₂ := 𝟙 _, τ₃ := m }).1 h₁
+
+/-- A left exact additive functor between abelian categories preserves a short exact sequence
+as soon as the image of its final map is an epimorphism. -/
+lemma ShortExact.map_of_epi {D : Type*} [Category* D] [Abelian D]
+    {S : ShortComplex C} (hS : S.ShortExact) (F : C ⥤ D) [F.Additive]
+    [Limits.PreservesFiniteLimits F] [Epi (F.map S.g)] : (S.map F).ShortExact := by
+  obtain ⟨h, hf⟩ := (Functor.preservesFiniteLimits_iff_forall_exact_map_and_mono F).1
+    inferInstance S hS
+  exact { exact := h, mono_f := hf, epi_g := (inferInstance : Epi (F.map S.g)) }
+
 end CategoryTheory.ShortComplex
+
+namespace CategoryTheory.Functor
+
+open Limits
+
+section CokernelComparison
+
+variable {C D : Type*} [Category* C] [Category* D] [Abelian C] [Abelian D] (G : C ⥤ D)
+  [G.Additive] [PreservesFiniteLimits G] {S : ShortComplex C} (hS : S.ShortExact)
+
+variable (S) in
+/-- For a short complex `X ⟶ I ⟶ Q`, the morphism `coker (G X ⟶ G I) ⟶ G Q` induced by
+`G I ⟶ G Q`. -/
+noncomputable def cokernelMapFToMapX₃ : cokernel (G.map S.f) ⟶ G.obj S.X₃ :=
+  cokernel.desc _ (G.map S.g) (by rw [← G.map_comp, S.zero, G.map_zero])
+
+omit [PreservesFiniteLimits G] in
+/-- `coker (G X ⟶ G I) ⟶ G Q` restricts to `G I ⟶ G Q` along the projection. -/
+@[reassoc (attr := simp)]
+lemma π_cokernelMapFToMapX₃ :
+    cokernel.π (G.map S.f) ≫ G.cokernelMapFToMapX₃ S = G.map S.g :=
+  cokernel.π_desc _ _ _
+
+variable (S) in
+omit [PreservesFiniteLimits G] in
+/-- `coker (G X ⟶ G I) ⟶ G Q ⟶ coker (G I ⟶ G Q)` is zero. -/
+@[reassoc (attr := simp)]
+lemma cokernelMapFToMapX₃_comp_π :
+    G.cokernelMapFToMapX₃ S ≫ cokernel.π (G.map S.g) = 0 := by
+  rw [← cancel_epi (cokernel.π (G.map S.f)), π_cokernelMapFToMapX₃_assoc]
+  simp
+
+include hS in
+/-- For a left exact functor `G` and a short exact sequence `0 ⟶ X ⟶ I ⟶ Q ⟶ 0`, the sequence
+`0 ⟶ coker (G X ⟶ G I) ⟶ G Q ⟶ coker (G I ⟶ G Q) ⟶ 0` is short exact. -/
+lemma shortExact_cokernelMapFToMapX₃ :
+    (ShortComplex.mk (G.cokernelMapFToMapX₃ S) (cokernel.π (G.map S.g))
+      (G.cokernelMapFToMapX₃_comp_π S)).ShortExact := by
+  refine { exact := ?_, mono_f := ?_, epi_g := inferInstanceAs (Epi (cokernel.π _)) }
+  · -- It has the same image as `G I ⟶ G Q`, through the epimorphism `G I ⟶ coker (G X ⟶ G I)`.
+    let φ : ShortComplex.mk (G.map S.g) (cokernel.π (G.map S.g)) (cokernel.condition _) ⟶
+        ShortComplex.mk (G.cokernelMapFToMapX₃ S) (cokernel.π (G.map S.g))
+          (G.cokernelMapFToMapX₃_comp_π S) :=
+      { τ₁ := cokernel.π (G.map S.f), τ₂ := 𝟙 _, τ₃ := 𝟙 _ }
+    exact (ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ).1
+      (ShortComplex.cokernelSequence_exact _)
+  · exact (hS.exact.map_of_mono_of_preservesKernel G hS.mono_f inferInstance).mono_cokernelDesc
+
+end CokernelComparison
+
+end CategoryTheory.Functor

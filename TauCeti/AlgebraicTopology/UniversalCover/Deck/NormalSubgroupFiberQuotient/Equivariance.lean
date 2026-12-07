@@ -52,8 +52,7 @@ private lemma regularSubgroupFiberOrbitQuotientEquivNormalizerQuotientOfNormal_a
   let := hreg.fiber_isPretransitive b
   let := fiber_isCancelSMul (b := b) hp
   apply (Subgroup.normalizerQuotientEquivQuotientOfNormal H).injective
-  refine Quotient.inductionOn' x ?_
-  intro e'
+  obtain ⟨e', rfl⟩ := Quotient.mk''_surjective x
   obtain ⟨φ, hφ⟩ := MulAction.exists_smul_eq (deck p) e e'
   rw [← hφ, ← subgroupFiberOrbitClass_eq_mk H (φ • e),
     normalizerQuotientEquivQuotientOfNormal_regularSubgroupFiberOrbitQuotientEquiv,
@@ -81,13 +80,13 @@ private lemma subgroupFiberOrbitQuotientEquivNormalizerQuotientOfNormal_eq
       TauCeti.MulAction.orbitRelQuotientEquivNormalizerQuotientOfNormal
         (G := deck p) (X := p ⁻¹' {b}) H e := by
   ext x
-  refine Quotient.inductionOn' x ?_
-  intro e'
+  obtain ⟨e', rfl⟩ := Quotient.mk''_surjective x
   obtain ⟨φ, hφ⟩ := MulAction.exists_smul_eq (deck p) e e'
   rw [← hφ, ← subgroupFiberOrbitClass_eq_mk H (φ • e),
     subgroupFiberOrbitQuotientEquivNormalizerQuotientOfNormal_apply_smul,
     subgroupFiberOrbitClass_eq_mk,
     TauCeti.MulAction.orbitRelQuotientEquivNormalizerQuotientOfNormal_apply_smul]
+  simp only [Subgroup.normalizerQuotientMk_apply]
 
 /-- Under the normal-subgroup fibre quotient equivalence, the descended normalizer-quotient
 action is right multiplication by the inverse. This is the representative-free form of the

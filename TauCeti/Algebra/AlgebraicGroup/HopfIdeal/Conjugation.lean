@@ -43,10 +43,15 @@ ambient group.
 * `TauCeti.HopfIdeal.IsNormal.le_conjugate`: rational points normalize a normal closed subgroup.
 * `TauCeti.HopfIdeal.quotientConjugationEquiv`: the coordinate isomorphism between
   conjugate closed subgroups, with formulas in both directions.
+* `TauCeti.HopfIdeal.quotientConjugationIso`: the same isomorphism in the category of finite-type
+  commutative Hopf algebras.
 * `TauCeti.HopfIdeal.quotientPointConjugation`: conjugation by a normalizing point, restricted to
   the subgroup, as a bialgebra endomorphism of its coordinate algebra.
 * `TauCeti.CommHopfAlgCat.mapDomain_pointConjugation_mem_conjugate_iff`: the pointwise
-  interpretation of the conjugated ideal.
+  interpretation of the conjugated ideal, and `TauCeti.CommHopfAlgCat.mul_mul_inv_mem_conjugate_iff`
+  its form on rational points.
+* `TauCeti.CommHopfAlgCat.extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate`:
+  the same interpretation, read in the opposite direction for a bundled algebra.
 * `TauCeti.HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup`: a subgroup's own
   rational points fix its defining ideal, without reducedness assumptions.
 * `TauCeti.HopfIdeal.mem_normalizer_quotientPointsSubgroup_of_conjugate_eq_self`: fixing
@@ -202,6 +207,21 @@ theorem conjugate_le_conjugate_iff (I J : HopfIdeal R H)
     simpa using h'
   · exact conjugate_mono g
 
+/-- If `I` lies below a rational conjugate of `N`, so does each rational conjugate of `I`. -/
+theorem exists_le_conjugate_conjugate {I N : HopfIdeal R H}
+    (h : ∃ a : WithConv (H →ₐ[R] R), I ≤ N.conjugate a) (g : WithConv (H →ₐ[R] R)) :
+    ∃ a : WithConv (H →ₐ[R] R), I.conjugate g ≤ N.conjugate a := by
+  obtain ⟨a, ha⟩ := h
+  exact ⟨g * a, by simpa only [conjugate_mul] using conjugate_mono g ha⟩
+
+/-- Lying below some rational conjugate of `N` is invariant under conjugation. -/
+@[simp]
+theorem exists_le_conjugate_conjugate_iff (I N : HopfIdeal R H) (g : WithConv (H →ₐ[R] R)) :
+    (∃ a : WithConv (H →ₐ[R] R), I.conjugate g ≤ N.conjugate a) ↔
+      ∃ a : WithConv (H →ₐ[R] R), I ≤ N.conjugate a := by
+  refine ⟨fun h ↦ ?_, fun h ↦ exists_le_conjugate_conjugate h g⟩
+  simpa only [conjugate_inv_conjugate] using exists_le_conjugate_conjugate h g⁻¹
+
 /-- Conjugation preserves and reflects equality of Hopf ideals. -/
 @[simp]
 theorem conjugate_eq_conjugate_iff (I J : HopfIdeal R H)
@@ -335,10 +355,42 @@ theorem quotientConjugationEquiv_mul (I J K : HopfIdeal R H)
     I.quotientConjugationEquiv K (g * h) (by rw [hK, hJ, conjugate_mul]) =
       (J.quotientConjugationEquiv K g hK).trans (I.quotientConjugationEquiv J h hJ) := by
   apply BialgEquiv.toBialgHom_injective
-  simp only [BialgEquiv.toBialgHom_eq_coe, BialgEquiv.trans_toBialgHom]
+  simp only [BialgEquiv.trans_toBialgHom]
   ext q
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective q
   simp [HopfAlgebra.pointConjugationAlgHom_mul]
+
+end HopfIdeal
+
+namespace HopfIdeal
+
+open FiniteTypeCommHopfAlgCat
+
+variable {R : Type u} [CommRing R] {H : FiniteTypeCommHopfAlgCat.{u, v} R}
+
+/-- The coordinate isomorphism `H ⧸ J ≅ H ⧸ I` between a closed subgroup and its conjugate
+`J = I.conjugate g`, in the category of finite-type commutative Hopf algebras. -/
+noncomputable def quotientConjugationIso (I J : HopfIdeal R H) (g : WithConv (H →ₐ[R] R))
+    (hJ : J = I.conjugate g) : quotient H J ≅ quotient H I :=
+  CategoryTheory.ObjectProperty.isoMk _
+    (_root_.CommHopfAlgCat.isoMk (I.quotientConjugationEquiv J g hJ))
+
+/-- The finite-type coordinate isomorphism of conjugation acts by the bialgebra equivalence
+`HopfIdeal.quotientConjugationEquiv`. -/
+@[simp]
+theorem quotientConjugationIso_hom_apply (I J : HopfIdeal R H) (g : WithConv (H →ₐ[R] R))
+    (hJ : J = I.conjugate g) (y : quotient H J) :
+    toBialgHom (I.quotientConjugationIso J g hJ).hom y = I.quotientConjugationEquiv J g hJ y :=
+  (rfl)
+
+/-- The inverse of the finite-type coordinate isomorphism of conjugation acts by the inverse of
+the bialgebra equivalence `HopfIdeal.quotientConjugationEquiv`. -/
+@[simp]
+theorem quotientConjugationIso_inv_apply (I J : HopfIdeal R H) (g : WithConv (H →ₐ[R] R))
+    (hJ : J = I.conjugate g) (y : quotient H I) :
+    toBialgHom (I.quotientConjugationIso J g hJ).inv y =
+      (I.quotientConjugationEquiv J g hJ).symm y :=
+  (rfl)
 
 end HopfIdeal
 
@@ -370,6 +422,34 @@ theorem pointConjugation_mem_conjugate_iff
       x ∈ quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) I A := by
   rw [← HopfAlgebra.mapDomain_pointConjugationBialgEquiv]
   exact mapDomain_pointConjugation_mem_conjugate_iff I g A x
+
+/-- On rational points, conjugation by `g` carries the points of `I` exactly onto the points of
+the conjugated ideal: `gxg⁻¹` lies in `gNg⁻¹` if and only if `x` lies in `N`. -/
+theorem mul_mul_inv_mem_conjugate_iff (I : HopfIdeal R H) (g x : WithConv (H →ₐ[R] R)) :
+    g * x * g⁻¹ ∈
+        quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) (I.conjugate g) (CommAlgCat.of R R) ↔
+      x ∈ quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) I (CommAlgCat.of R R) := by
+  have h := mapDomain_pointConjugation_mem_conjugate_iff I g (CommAlgCat.of R R) x
+  rwa [BialgHom.mapDomain_apply,
+    HopfAlgebra.pointConjugationBialgEquiv_toAlgHom,
+    HopfAlgebra.comp_pointConjugationAlgHom_self] at h
+
+/-- Conjugation by the inverse of a rational point `g`, extended to `A`-points, carries the points
+of the conjugated ideal `I.conjugate g` exactly onto the points of `I`. This is
+`pointConjugation_mem_conjugate_iff` read in the opposite direction, for a bundled algebra. -/
+theorem extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate
+    {K : _root_.CommHopfAlgCat.{v} R} (I : HopfIdeal R K) (g : WithConv (K →ₐ[R] R))
+    (A : CommAlgCat.{w} R) (x : HopfAlgebra.points (R := R) (H := K) A) :
+    (HopfAlgebra.extendPoint K A g)⁻¹ * x * HopfAlgebra.extendPoint K A g ∈
+        quotientPointsSubgroup K I A ↔
+      x ∈ quotientPointsSubgroup K (I.conjugate g) A := by
+  have hg : HopfAlgebra.extendPoint K A g = AlgHom.mapValue (Algebra.ofId R A) g := by
+    rw [HopfAlgebra.extendPoint_apply, AlgHom.mapValue_apply]
+  rw [hg]
+  -- Destruct the bundle so the type-level conjugation API uses the same bundled algebra.
+  cases K
+  rw [← pointConjugation_mem_conjugate_iff I g A]
+  simp only [mul_assoc, mul_inv_cancel_left, mul_inv_cancel, mul_one]
 
 /-- A Hopf ideal whose points are the `g`-conjugates of the points of `I` is the conjugate of
 `I` by `g`. -/

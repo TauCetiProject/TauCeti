@@ -1,0 +1,205 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.UniformSpace.Equicontinuity
+public import Mathlib.Topology.OpenPartialHomeomorph.Defs
+import Mathlib.Topology.Compactness.LocallyCompact
+import Mathlib.Topology.UniformSpace.Compact
+import TauCeti.Topology.UniformSpace.Compact
+
+/-!
+# Equicontinuous families: points, compact injections and chart pullbacks
+
+Equicontinuity at a point is insensitive to finitely many members of a family, provided each of
+them is continuous there (`equicontinuousAt_finite`). For a sequence `F : ℕ → X → α` this means
+that equicontinuity at `x₀` of a tail `n ↦ F (n + N)` and continuity at `x₀` of the first `N`
+members give equicontinuity at `x₀` of the whole sequence
+(`TauCeti.equicontinuousAt_of_equicontinuousAt_add`). Local arguments often control a sequence
+only from some index on, with the index depending on the point; this lemma assembles such local
+control into equicontinuity of the original sequence.
+
+Equicontinuity within a neighbourhood of `x₀` is equicontinuity at `x₀`
+(`EquicontinuousWithinAt.equicontinuousAt`), as for continuity.
+
+`EquicontinuousOn.of_injOn_comp` transfers equicontinuity through a continuous map injective
+on a common compact image, using that such a map is uniformly inducing on the image
+(`Continuous.isUniformInducing_of_injective`). Equicontinuity of maps read in the target
+coordinates of an open partial homeomorphism pulls back to the corresponding part of its source
+(`OpenPartialHomeomorph.equicontinuousOn_source_inter_preimage`).
+
+If a family is equicontinuous on a set of indices belonging to a filter and its centre values
+lie eventually in a compact set, finitely many members of an open target cover suffice on
+one compact source neighbourhood. The selected target window depends only on the centre
+value. The neighbourhood may also be taken inside each corresponding source window
+(`TauCeti.exists_finset_isCompact_mem_nhds_eventually_mapsTo_of_equicontinuousAt`).
+
+A constant family is uniformly equicontinuous (`TauCeti.uniformEquicontinuous_const`), and
+composing every member of a uniformly equicontinuous family on the left with one uniformly
+continuous map keeps it uniformly equicontinuous
+(`UniformContinuous.comp_uniformEquicontinuous`).
+
+An equicontinuous family `F t` whose values `F t x` depend continuously on `t` is jointly
+continuous in `t` and `x` (`Equicontinuous.continuousOn_uncurry`).
+
+Finally, uniform equicontinuity on a totally bounded set `s` (even restricted to a filter member
+`S ∈ l`) upgrades pointwise convergence on `s` to uniform convergence on `s`
+(`TauCeti.tendstoUniformlyOn_of_uniformEquicontinuousOn`).
+-/
+
+public section
+
+open Filter Function Set Topology
+
+open scoped Uniformity
+
+variable {ι X α : Type*} [TopologicalSpace X] [UniformSpace α]
+
+/-- A family equicontinuous at `x₀` within a neighbourhood of `x₀` is equicontinuous at `x₀`. -/
+theorem EquicontinuousWithinAt.equicontinuousAt {F : ι → X → α} {S : Set X} {x₀ : X}
+    (hF : EquicontinuousWithinAt F S x₀) (hS : S ∈ 𝓝 x₀) : EquicontinuousAt F x₀ := by
+  rwa [EquicontinuousWithinAt, nhdsWithin_eq_nhds.2 hS] at hF
+
+/-- Equicontinuity of a family composed with a continuous map injective on its common
+compact image implies equicontinuity of the original family. -/
+theorem EquicontinuousOn.of_injOn_comp {β : Type*} [UniformSpace β] [T2Space β]
+    {u : ι → X → α} {f : α → β} {s : Set X} {K : Set α}
+    (he : EquicontinuousOn (fun i ↦ f ∘ u i) s)
+    (hK : IsCompact K) (hf : ContinuousOn f K) (hfi : InjOn f K)
+    (hKmap : ∀ i, MapsTo (u i) s K) : EquicontinuousOn u s := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have hf' : IsUniformInducing (f ∘ (Subtype.val : K → α)) :=
+    hf.domRestrict.isUniformInducing_of_injective hfi.injective
+  let uK (i : ι) (x : s) : K := ⟨u i x, hKmap i x.property⟩
+  have hcomp : (fun i ↦ (f ∘ Subtype.val) ∘ uK i) = s.domRestrict ∘ (fun i ↦ f ∘ u i) := rfl
+  have huK := hf'.equicontinuous_iff.2
+    (hcomp ▸ (equicontinuous_restrict_iff (fun i ↦ f ∘ u i)).2 he)
+  exact (equicontinuous_restrict_iff u).1 ((isUniformInducing_val K).equicontinuous_iff.1 huK)
+
+/-- Pull equicontinuity of maps in chart coordinates back to the corresponding part
+of the source of an open partial homeomorphism. -/
+theorem OpenPartialHomeomorph.equicontinuousOn_source_inter_preimage {Y : Type*}
+    [TopologicalSpace Y] (q : OpenPartialHomeomorph X Y) {u : ι → X → α} {W : Set Y}
+    (he : EquicontinuousOn (fun i ↦ u i ∘ q.symm) W) :
+    EquicontinuousOn u (q.source ∩ q ⁻¹' W) := by
+  intro x hx R hR
+  have h := he (q x) hx.2 R hR
+  have hq := ((q.continuousOn.mono inter_subset_left) x hx).tendsto_nhdsWithin
+    (show MapsTo q (q.source ∩ q ⁻¹' W) W from fun _ hy ↦ hy.2)
+  filter_upwards [hq.eventually h, self_mem_nhdsWithin] with y hy hy' i
+  simpa only [Function.comp_apply, q.left_inv hx.1, q.left_inv hy'.1] using hy i
+
+/-- Composing every member of a uniformly equicontinuous family on the left with a uniformly
+continuous map gives a uniformly equicontinuous family. -/
+theorem UniformContinuous.comp_uniformEquicontinuous {β γ : Type*} [UniformSpace β]
+    [UniformSpace γ] {g : α → γ} (hg : UniformContinuous g) {F : ι → β → α}
+    (hF : UniformEquicontinuous F) : UniformEquicontinuous fun i ↦ g ∘ F i :=
+  fun _ hU ↦ hF _ (hg hU)
+
+/-- **Joint continuity of an equicontinuous family.** Let `F t`, for `t ∈ S`, be an equicontinuous
+family of maps. If `F t x` is continuous in `t ∈ S` for every `x`, then `F` is jointly continuous
+on `S ×ˢ univ`. -/
+theorem Equicontinuous.continuousOn_uncurry {T : Type*} [TopologicalSpace T] {S : Set T}
+    {F : T → X → α} (hF : Equicontinuous fun t : S ↦ F t) (hc : ∀ x, ContinuousOn (F · x) S) :
+    ContinuousOn (Function.uncurry F) (S ×ˢ univ) := by
+  rintro ⟨t₀, x₀⟩ ⟨ht₀, -⟩
+  rw [Uniform.continuousWithinAt_iff'_right, nhdsWithin_prod_eq, nhdsWithin_univ]
+  intro U hU
+  obtain ⟨V, hV, hVU⟩ := comp_mem_uniformity_sets hU
+  have ht := Uniform.continuousWithinAt_iff'_right.1 (hc x₀ t₀ ht₀) hV
+  rw [mem_map]
+  filter_upwards [(eventually_mem_nhdsWithin.and ht).prod_mk (hF x₀ V hV)] with p ⟨⟨hpS, hpt⟩, hpx⟩
+  exact hVU ⟨F p.1 x₀, hpt, hpx ⟨p.1, hpS⟩⟩
+
+namespace TauCeti
+
+/-- A family of constant maps, all with the same value, is uniformly equicontinuous. -/
+theorem uniformEquicontinuous_const {β : Type*} [UniformSpace β] (c : α) :
+    UniformEquicontinuous fun (_ : ι) (_ : β) ↦ c :=
+  fun _ hU ↦ Filter.Eventually.of_forall fun _ _ ↦ refl_mem_uniformity hU
+
+/-- A sequence of functions is equicontinuous at `x₀` if one of its tails `n ↦ F (n + N)` is,
+and its first `N` members are continuous at `x₀`. -/
+theorem equicontinuousAt_of_equicontinuousAt_add {F : ℕ → X → α} {x₀ : X} (N : ℕ)
+    (hF : EquicontinuousAt (fun n ↦ F (n + N)) x₀) (hc : ∀ n < N, ContinuousAt (F n) x₀) :
+    EquicontinuousAt F x₀ := by
+  intro U hU
+  have hfin : EquicontinuousAt (fun n : Fin N ↦ F n) x₀ :=
+    equicontinuousAt_finite.2 fun n ↦ hc n n.isLt
+  filter_upwards [hF U hU, hfin U hU] with x htail hhead n
+  rcases lt_or_ge n N with hn | hn
+  · exact hhead ⟨n, hn⟩
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    exact htail k
+
+/-- Suppose that a family is equicontinuous at `x₀` on a set of indices belonging to a filter,
+and that its values at `x₀` eventually lie in a compact set `K`. From open target windows
+covering `K`, choose finitely many and a single compact source neighbourhood `P`. For every
+eventual index the window selected by the centre value contains the image of all of `P`.
+The neighbourhood lies in the prescribed `Q` and in every selected source window `V i`. -/
+theorem exists_finset_isCompact_mem_nhds_eventually_mapsTo_of_equicontinuousAt
+    {κ : Type*} [LocallyCompactSpace X] {l : Filter κ} {F : κ → X → α} {x₀ : X}
+    (hF : ∃ s ∈ l, EquicontinuousAt (fun k : s ↦ F k) x₀)
+    {Q : Set X} (hQ : Q ∈ 𝓝 x₀) {K : Set α} (hK : IsCompact K)
+    (hcentre : ∀ᶠ k in l, F k x₀ ∈ K)
+    (V : ι → Set X) (hV : ∀ i, V i ∈ 𝓝 x₀)
+    (W : ι → Set α) (hW : ∀ i, IsOpen (W i)) (hcover : K ⊆ ⋃ i, W i) :
+    ∃ (t : Finset ι) (P : Set X) (select : K → t),
+      IsCompact P ∧ P ∈ 𝓝 x₀ ∧ P ⊆ Q ∧ (∀ i ∈ t, P ⊆ V i) ∧
+        ∀ᶠ k in l, ∃ hk : F k x₀ ∈ K, MapsTo (F k) P (W (select ⟨F k x₀, hk⟩)) := by
+  classical
+  obtain ⟨t, ht⟩ := hK.elim_finite_subcover W hW hcover
+  have hfinite : K ⊆ ⋃ i : t, W i := by
+    rwa [iUnion_subtype (· ∈ t) fun i ↦ W i]
+  obtain ⟨U, hU, hLeb⟩ := lebesgue_number_lemma hK (fun i : t ↦ hW i) hfinite
+  choose select hselect using fun y : K ↦ hLeb y y.property
+  obtain ⟨s, hs, hEq⟩ := hF
+  have hNear := hEq (Prod.swap ⁻¹' U) (symm_le_uniformity hU)
+  have hSource : Q ∩ (⋂ i ∈ t, V i) ∈ 𝓝 x₀ :=
+    inter_mem hQ ((biInter_finset_mem _).2 fun i _ ↦ hV i)
+  obtain ⟨P, ⟨hPx, hP⟩, hSub⟩ := (compact_basis_nhds x₀).mem_iff.1 (inter_mem hSource hNear)
+  refine ⟨t, P, select, hP, hPx, fun _ hz ↦ (hSub hz).1.1, ?_, ?_⟩
+  · exact fun i hi _ hz ↦ mem_iInter₂.1 (hSub hz).1.2 i hi
+  · filter_upwards [hcentre, hs] with k hk hks
+    exact ⟨hk, fun _ hz ↦ hselect ⟨F k x₀, hk⟩ ((hSub hz).2 ⟨k, hks⟩)⟩
+
+/-- If a family `F : ι → β → α` between uniform spaces restricts on a set `S ∈ l` to a family
+uniformly equicontinuous on a totally bounded set `s`, and converges pointwise to `f` on `s`, then
+`F` converges uniformly to `f` on `s` along `l`. -/
+theorem tendstoUniformlyOn_of_uniformEquicontinuousOn {ι β α : Type*} [UniformSpace β]
+    [UniformSpace α] {l : Filter ι} {F : ι → β → α} {f : β → α} {s : Set β} {S : Set ι}
+    (hS : S ∈ l) (hF : UniformEquicontinuousOn (fun j : S ↦ F j.val) s) (hs : TotallyBounded s)
+    (hpt : ∀ x ∈ s, Tendsto (F · x) l (𝓝 (f x))) : TendstoUniformlyOn F f l s := by
+  rcases eq_or_neBot l with rfl | hl
+  · exact fun _ _ ↦ eventually_bot
+  have : (l.comap ((↑) : S → ι)).NeBot := hl.comap_of_range_mem (by rwa [Subtype.range_coe])
+  have hf : UniformContinuousOn f s :=
+    Filter.Tendsto.uniformContinuousOn_of_uniformEquicontinuousOn
+      (fun x hx ↦ (hpt x hx).comp tendsto_comap) hF
+  intro U hU
+  rcases comp_comp_symm_mem_uniformity_sets hU with ⟨V, hV, hVsymm, hVU⟩
+  let W : Set (β × β) :=
+    {xy | xy ∈ s ×ˢ s → (f xy.1, f xy.2) ∈ V ∧ ∀ j : S, (F j.val xy.1, F j.val xy.2) ∈ V}
+  have hW : W ∈ 𝓤 β := by
+    have h1 : {xy : β × β | xy ∈ s ×ˢ s → (f xy.1, f xy.2) ∈ V} ∈ 𝓤 β :=
+      mem_inf_principal.mp (hf hV)
+    have h2 : {xy : β × β | xy ∈ s ×ˢ s → ∀ j : S, (F j.val xy.1, F j.val xy.2) ∈ V} ∈ 𝓤 β :=
+      mem_inf_principal.mp (hF V hV)
+    filter_upwards [h1, h2] with xy hxy1 hxy2 hxy
+    exact ⟨hxy1 hxy, hxy2 hxy⟩
+  have hW' : W ∩ Prod.swap ⁻¹' W ∈ 𝓤 β := inter_mem hW (symm_le_uniformity hW)
+  obtain ⟨t, hts, htfin, hcov⟩ := hs.exists_subset hW'
+  have hconv : ∀ᶠ i in l, ∀ y ∈ t, (f y, F i y) ∈ V :=
+    (eventually_all_finite htfin).mpr fun y hy ↦
+      Eventually.mono (hpt y (hts hy) (SetRel.ball_mem_nhds (f y) hV)) fun _ h ↦ hVsymm.symm _ _ h
+  filter_upwards [hS, hconv] with i hiS hicov x hx
+  obtain ⟨y, hyt, hxy⟩ := Set.mem_iUnion₂.mp (hcov hx)
+  have h1 : (f x, f y) ∈ V := (hxy.1 ⟨hx, hts hyt⟩).1
+  have h2 : (f y, F i y) ∈ V := hicov y hyt
+  have h3 : (F i y, F i x) ∈ V := (hxy.2 ⟨hts hyt, hx⟩).2 ⟨i, hiS⟩
+  exact hVU ⟨_, ⟨_, h1, h2⟩, h3⟩
+
+end TauCeti

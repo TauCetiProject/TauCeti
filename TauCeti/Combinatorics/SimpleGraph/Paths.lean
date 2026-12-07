@@ -15,6 +15,9 @@ This file collects general facts about paths and cycles in a simple graph, compl
 
 ## Main results
 
+* `SimpleGraph.Walk.InternallyDisjoint`: walks sharing only their common endpoints.
+* `SimpleGraph.Walk.exists_mem_support_ne_ne`: a walk between distinct nonadjacent vertices
+  visits an internal vertex.
 * `SimpleGraph.Walk.IsPath.start_notMem_tail_support`: a path does not return to its start.
 * `SimpleGraph.Walk.IsPath.exists_support_eq_cons_append`: the support of a path between distinct
   endpoints splits as `a :: (I ++ [b])` with duplicate-free internal vertices and adjacent
@@ -23,6 +26,8 @@ This file collects general facts about paths and cycles in a simple graph, compl
   out of a cycle leaves a path.
 * `SimpleGraph.Walk.mem_support_append_of_mem_support_append_append`: the vertices of a closed
   walk outside the interior of such an arc lie on the remaining path.
+* `SimpleGraph.Walk.IsPath.cons_mapLe_isCycle`: an ambient edge outside a subgraph closes
+  a subgraph path into a cycle.
 * `SimpleGraph.Walk.IsPath.isCycle_append_append_reverse`: two paths from a common vertex close
   up with a third path into a cycle.
 * `SimpleGraph.Walk.IsPath.isCycle_cons_append_cons_reverse`: two vertex-disjoint paths joined at
@@ -55,6 +60,90 @@ theorem IsPath.start_notMem_tail_support {u v : V} {p : G.Walk u v} (hp : p.IsPa
   have h := hp.support_nodup
   rw [← cons_tail_support] at h
   exact (List.nodup_cons.1 h).1
+
+/-- An edge of `G` outside a subgraph `F` closes a path in `F` into a cycle in `G`. -/
+theorem IsPath.cons_mapLe_isCycle {F : SimpleGraph V} {u v : V} {p : F.Walk v u}
+    (hp : p.IsPath) (hle : F ≤ G) (huv : G.Adj u v) (hnot : ¬ F.Adj u v) :
+    (Walk.cons huv (p.mapLe hle)).IsCycle := by
+  refine (Walk.cons_isCycle_iff _ huv).mpr ⟨hp.mapLe hle, ?_⟩
+  rw [Walk.edges_mapLe_eq_edges]
+  exact fun he ↦ hnot (p.adj_of_mem_edges he)
+
+section InternallyDisjoint
+
+variable {s t : V} {p q : G.Walk s t}
+
+/-- Two walks from `s` to `t` are *internally disjoint* when they share no vertex other than `s`
+and `t`. -/
+def InternallyDisjoint (p q : G.Walk s t) : Prop :=
+  ∀ v ∈ p.support, v ∈ q.support → v = s ∨ v = t
+
+theorem internallyDisjoint_def :
+    p.InternallyDisjoint q ↔ ∀ v ∈ p.support, v ∈ q.support → v = s ∨ v = t :=
+  Iff.rfl
+
+theorem InternallyDisjoint.symm (h : p.InternallyDisjoint q) : q.InternallyDisjoint p :=
+  fun v hq hp ↦ h v hp hq
+
+theorem internallyDisjoint_comm : p.InternallyDisjoint q ↔ q.InternallyDisjoint p :=
+  ⟨.symm, .symm⟩
+
+/-- Two distinct internally disjoint paths form a cycle when one is traversed in reverse. -/
+theorem InternallyDisjoint.isCycle_append_reverse (h : p.InternallyDisjoint q) (hp : p.IsPath)
+    (hq : q.IsPath) (hpq : p ≠ q) : (p.append q.reverse).IsCycle := by
+  refine hp.isCycle_append (Walk.isPath_reverse_iff q |>.2 hq) ?_ ?_
+  · rw [List.disjoint_left]
+    intro x hxp hxq
+    have hxq' : x ∈ q.support := List.mem_of_mem_dropLast (by simpa using hxq)
+    obtain hxs | hxt := h x (List.mem_of_mem_tail hxp) hxq'
+    · subst x
+      exact hp.start_notMem_tail_support hxp
+    · subst x
+      exact (Walk.isPath_reverse_iff q |>.2 hq).start_notMem_tail_support hxq
+  · by_contra hlength
+    push Not at hlength
+    exact hpq (Walk.eq_of_length_le_one hlength.1 (by simpa using hlength.2))
+
+/-- The two arcs obtained by splitting a cycle at a vertex are internally disjoint walks with the
+same endpoints. -/
+theorem IsCycle.takeUntil_internallyDisjoint_dropUntil_reverse [DecidableEq V]
+    {c : G.Walk s s} (hc : c.IsCycle)
+    (ht : t ∈ c.support) :
+    (c.takeUntil t ht).InternallyDisjoint (c.dropUntil t ht).reverse := by
+  have hdisj : (c.takeUntil t ht).support.tail.Disjoint
+      (c.dropUntil t ht).support.tail := by
+    have hnodup := hc.support_nodup
+    rw [← c.take_spec ht, Walk.tail_support_append, List.nodup_append'] at hnodup
+    exact hnodup.2.2
+  intro x hxp hxq
+  have hxq' : x ∈ (c.dropUntil t ht).support := by simpa using hxq
+  by_cases hxs : x = s
+  · exact .inl hxs
+  by_cases hxt : x = t
+  · exact .inr hxt
+  exfalso
+  apply hdisj
+  · exact ((c.takeUntil t ht).mem_support_iff.mp hxp).resolve_left hxs
+  · exact ((c.dropUntil t ht).mem_support_iff.mp hxq').resolve_left hxt
+
+/-- A walk between distinct nonadjacent vertices visits a vertex other than its endpoints. -/
+theorem exists_mem_support_ne_ne (hst : s ≠ t) (hadj : ¬G.Adj s t) (p : G.Walk s t) :
+    ∃ v ∈ p.support, v ≠ s ∧ v ≠ t := by
+  cases p with
+  | nil => exact absurd rfl hst
+  | @cons _ x _ h p => exact ⟨x, by simp, h.ne.symm, fun hxt ↦ hadj (hxt ▸ h)⟩
+
+/-- Pairwise internally disjoint walks between distinct nonadjacent terminals are distinct:
+any repeated walk would share an internal vertex with itself. -/
+theorem injective_of_pairwise_internallyDisjoint {ι : Type*} {P : ι → G.Walk s t}
+    (hdisj : Pairwise fun i j ↦ (P i).InternallyDisjoint (P j))
+    (hst : s ≠ t) (hadj : ¬G.Adj s t) : Function.Injective P := by
+  intro i j hij
+  by_contra hne
+  obtain ⟨v, hv, hvs, hvt⟩ := (P i).exists_mem_support_ne_ne hst hadj
+  exact (hdisj hne v hv (hij ▸ hv)).elim hvs hvt
+
+end InternallyDisjoint
 
 /-- Decompose the support of a path `R : G.Walk a b` between distinct endpoints `a ≠ b` as
 `a :: (I ++ [b])`, where the internal-vertex list `I` is duplicate-free, contains neither endpoint,
@@ -275,5 +364,27 @@ theorem exists_isPath_notMem_support_iff {x : V} :
     exact ⟨p, hp⟩
   · rintro ⟨p, hp⟩
     exact ⟨p.bypass, p.bypass_isPath, fun hx ↦ hp (p.support_bypass_subset_support hx)⟩
+
+/-- Extending a path by one edge cannot return to the endpoint of its predecessor. -/
+theorem Walk.IsPath.end_ne_of_concat_eq {u v w x : V} {p : G.Walk u v}
+    {r : G.Walk u x} {h : G.Adj v w} {k : G.Adj x v}
+    (hp : (p.concat h).IsPath) (hr : r.concat k = p) : w ≠ x := by
+  intro he
+  have hn := (Walk.isPath_concat h).1 hp
+  apply hn.2
+  rw [he, ← hr, Walk.support_concat]
+  simp
+
+/-- Paths from the same start whose one-edge extensions are equal have equal endpoints
+and are equal as dependent pairs. -/
+theorem Path.sigma_eq_of_concat_eq {u v w z : V} (p : G.Path u v) (q : G.Path u w)
+    {h : G.Adj v z} {k : G.Adj w z} (he : p.val.concat h = q.val.concat k) :
+    (⟨v, p⟩ : Σ t, G.Path u t) = ⟨w, q⟩ := by
+  obtain ⟨p, hp⟩ := p
+  obtain ⟨q, hq⟩ := q
+  obtain ⟨rfl, hpq⟩ := Walk.concat_inj he
+  have heq : p = q := by simpa using hpq
+  subst q
+  rfl
 
 end SimpleGraph

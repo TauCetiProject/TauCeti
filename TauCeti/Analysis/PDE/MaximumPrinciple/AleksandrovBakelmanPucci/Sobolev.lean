@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.MaximumPrinciple.AleksandrovBakelmanPucci.Bas
 public import TauCeti.Analysis.Sobolev.Wkp.Local.Approximation
 public import TauCeti.Analysis.Sobolev.Wkp.Mollification
 import TauCeti.Analysis.InnerProductSpace.WeakOperatorTopology
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Subsequence
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -88,7 +89,10 @@ slope has norm at most `s`, and these are contact points on `Ω`
 ## Main declarations
 
 * `TauCeti.PDE.addHaar_ball_le_lintegral_abs_det_iteratedGradient`: the Aleksandrov measure
-  estimate for `W^{2,n}` functions, for any additive Haar measure.
+  estimate for `W^{2,n}` functions, for any additive Haar measure, and
+  `TauCeti.PDE.addHaar_ball_le_lintegral_abs_det_iteratedGradient_of_le`: its form for the slopes
+  in a ball of radius `r ≤ (ū x - m) / diam Ω`, which bounds `μ (ball 0 r)` by the integral over
+  the contact points with supporting slope of norm at most `r`.
 * `TauCeti.PDE.volume_ball_le_setLIntegral_upperContactSet_of_wkp`: the measure form for strong
   subsolutions of `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu ≥ f`, `|B(0, (ū x - m) / diam Ω)| ≤ ∫_{Γ⁺} (f⁻ / n)ⁿ / det a`.
 * `TauCeti.PDE.le_add_mul_eLpNorm_negPart_div_det_rpow_of_wkp`: **the Aleksandrov–Bakelman–Pucci
@@ -253,7 +257,8 @@ private theorem addHaar_ball_le_of_tendsto [Nontrivial E] (hΩb : Bornology.IsBo
     · refine (indicator_of_mem hy _).trans_le
         (le_trans ?_ (hG j y (upperContactSet_subset hy.1)))
       rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
-      exact ENNReal.ofReal_le_ofReal (hessianOperator (v (φ j)) y).abs_det_le_opNorm_pow
+      exact ENNReal.ofReal_le_ofReal <|
+        (Real.norm_eq_abs _).ge.trans (hessianOperator (v (φ j)) y).norm_det_le_opNorm_pow
     · simp only [g, indicator_of_notMem hy]
       exact zero_le
   -- Their upper limit is the contact integrand of `u`.
@@ -325,7 +330,7 @@ private theorem tendsto_setLIntegral_hessianOperator_smoothField_sub
   refine (setLIntegral_congr_fun (hUo k).measurableSet fun y hy => ?_).trans_le
     (lintegral_mono_set (hUΩ k))
   rw [← fderiv_gradient,
-    Wkp.fderiv_gradient_smoothField_value u (φ k) (((hUo k).eventually_mem hy).mono (hball k)),
+    Wkp.fderiv_gradient_smoothField_value u (φ k) (hball k y hy),
     Pi.sub_apply]
 
 /-- **The Aleksandrov measure estimate for `W^{2,n}` functions and bounded slopes.** Let `Ω` be
@@ -335,7 +340,7 @@ for `x ∈ Ω`, `r ≤ (ū x - m) / diam Ω` and every additive Haar measure `μ
 `μ (ball 0 r) ≤ ∫ |det D²u|`, the integral taken over the points at which `ū` is touched from
 above on `Ω` by an affine function with slope in `closedBall 0 r` and at which the weak Hessian
 `D²u` is symmetric and nonpositive. -/
-private theorem addHaar_ball_le_lintegral_abs_det_iteratedGradient_of_le {p : ℝ≥0∞}
+theorem addHaar_ball_le_lintegral_abs_det_iteratedGradient_of_le {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hΩb : Bornology.IsBounded (Ω : Set E)) (hp : p = finrank ℝ E)
     (u : Wkp μ Ω p 2) (hcont : ContinuousOn ū (closure Ω))
     (hū : (Wkp.value 2 u : E → ℝ) =ᵐ[μ.restrict Ω] ū) (hm : ∀ z ∈ frontier (Ω : Set E), ū z ≤ m)

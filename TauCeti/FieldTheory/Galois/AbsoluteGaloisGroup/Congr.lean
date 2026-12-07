@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Codex
 module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Extension
+public import TauCeti.FieldTheory.KrullTopology
 
 /-!
 # Absolute Galois groups of isomorphic fields
@@ -29,6 +30,8 @@ groups and identifies the corresponding fixing subgroups.
   field isomorphism.
 * `RingEquiv.absoluteGaloisGroupCongr`: the continuous group equivalence induced by a field
   isomorphism.
+* `IsSepClosure.galEquivAbsoluteGaloisGroup`: the Galois group of any separable closure `Ω` of `K`
+  is isomorphic to `AbsoluteGaloisGroup K` as a topological group.
 -/
 
 public noncomputable section
@@ -43,7 +46,7 @@ variable {K L : Type*} [Field K] [Field L]
 def separableClosureCongr (e : K ≃+* L) :
     SeparableClosure L ≃+* SeparableClosure K := by
   let _ : Algebra K L := e.toRingHom.toAlgebra
-  let eA : K ≃ₐ[K] L := { e with commutes' := fun _ => rfl }
+  let eA : K ≃ₐ[K] L := .ofCommutes e fun _ => rfl
   let σ : L →ₐ[K] SeparableClosure K :=
     (Algebra.ofId K (SeparableClosure K)).comp eA.symm.toAlgHom
   exact separableClosureRingEquiv K L σ
@@ -68,7 +71,7 @@ theorem separableClosureCongr_symm_algebraMap (e : K ≃+* L) (x : K) :
 def absoluteGaloisGroupCongr (e : K ≃+* L) :
     AbsoluteGaloisGroup L ≃ₜ* AbsoluteGaloisGroup K := by
   let _ : Algebra K L := e.toRingHom.toAlgebra
-  let eA : K ≃ₐ[K] L := { e with commutes' := fun _ => rfl }
+  let eA : K ≃ₐ[K] L := .ofCommutes e fun _ => rfl
   let σ : L →ₐ[K] SeparableClosure K :=
     (Algebra.ofId K (SeparableClosure K)).comp eA.symm.toAlgHom
   have hrange : σ.fieldRange = ⊥ := by
@@ -89,7 +92,7 @@ def absoluteGaloisGroupCongr (e : K ≃+* L) :
     refine ⟨ψ.symm ⟨g, hg⟩, ?_⟩
     exact congrArg Subtype.val (ψ.apply_symm_apply ⟨g, hg⟩)
   let φ := MulEquiv.ofBijective f hf
-  have hcont : Continuous φ := continuous_subtype_val.comp ψ.continuous
+  have hcont : Continuous φ := continuous_subtypeVal.comp ψ.continuous
   exact
     { φ with
       continuous_toFun := hcont
@@ -103,7 +106,7 @@ theorem absoluteGaloisGroupCongr_apply (e : K ≃+* L) (g : AbsoluteGaloisGroup 
     absoluteGaloisGroupCongr e g x =
       e.separableClosureCongr (g (e.separableClosureCongr.symm x)) := by
   let _ : Algebra K L := e.toRingHom.toAlgebra
-  let eA : K ≃ₐ[K] L := { e with commutes' := fun _ => rfl }
+  let eA : K ≃ₐ[K] L := .ofCommutes e fun _ => rfl
   let σ : L →ₐ[K] SeparableClosure K :=
     (Algebra.ofId K (SeparableClosure K)).comp eA.symm.toAlgHom
   exact absoluteGaloisGroupEquivFixingSubgroup_apply K L σ g x
@@ -244,27 +247,25 @@ instance [Normal K E] : IsGalois L (E.separableClosureCongr e) where
 def separableClosureCongrAutEquiv :
     (E ≃ₐ[K] E) ≃* (E.separableClosureCongr e ≃ₐ[L] E.separableClosureCongr e) where
   toFun g :=
-    { toRingEquiv := (E.separableClosureCongrEquiv e).symm.trans
-        (g.toRingEquiv.trans (E.separableClosureCongrEquiv e))
-      commutes' r := by
+    .ofCommutes ((E.separableClosureCongrEquiv e).symm.trans
+        (g.toRingEquiv.trans (E.separableClosureCongrEquiv e))) fun r ↦ by
         obtain ⟨r, rfl⟩ := e.surjective r
         -- Expose only composition of ring maps; keep the restricted identification opaque.
         change E.separableClosureCongrEquiv e
           (g ((E.separableClosureCongrEquiv e).symm
             (algebraMap L (E.separableClosureCongr e) (e r)))) = _
         rw [← separableClosureCongrEquiv_algebraMap, RingEquiv.symm_apply_apply,
-          AlgEquiv.commutes, separableClosureCongrEquiv_algebraMap] }
+          AlgEquiv.commutes, separableClosureCongrEquiv_algebraMap]
   invFun g :=
-    { toRingEquiv := (E.separableClosureCongrEquiv e).trans
-        (g.toRingEquiv.trans (E.separableClosureCongrEquiv e).symm)
-      commutes' r := by
+    .ofCommutes ((E.separableClosureCongrEquiv e).trans
+        (g.toRingEquiv.trans (E.separableClosureCongrEquiv e).symm)) fun r ↦ by
         apply (E.separableClosureCongrEquiv e).injective
         -- Expose only composition of ring maps to cancel the inverse identification.
         change E.separableClosureCongrEquiv e
           ((E.separableClosureCongrEquiv e).symm
             (g (E.separableClosureCongrEquiv e (algebraMap K E r)))) = _
         rw [RingEquiv.apply_symm_apply, separableClosureCongrEquiv_algebraMap,
-          AlgEquiv.commutes] }
+          AlgEquiv.commutes]
   left_inv g := by ext x; simp
   right_inv g := by ext x; simp
   map_mul' g h := by ext x; simp
@@ -310,3 +311,33 @@ theorem fixingSubgroup_separableClosureCongr :
     rwa [RingEquiv.absoluteGaloisGroupCongr_apply, RingEquiv.symm_apply_apply] at this
 
 end IntermediateField
+
+namespace IsSepClosure
+
+variable (K Ω : Type*) [Field K] [Field Ω] [Algebra K Ω] [IsSepClosure K Ω]
+
+/-- **The Galois group of any separable closure is the absolute Galois group.** For a separable
+closure `Ω` of `K`, conjugation by the `K`-isomorphism `IsSepClosure.equiv` between
+`SeparableClosure K` and `Ω` identifies `Gal(Ω/K)` with `AbsoluteGaloisGroup K` as topological
+groups. This lets results stated for `AbsoluteGaloisGroup K` be used for a concrete separable
+closure, such as `ℂ` over `ℝ`. -/
+def galEquivAbsoluteGaloisGroup : Gal(Ω/K) ≃ₜ* AbsoluteGaloisGroup K :=
+  (equiv K (SeparableClosure K) Ω).symm.autCongrContinuousMulEquiv
+
+/-- `galEquivAbsoluteGaloisGroup K Ω σ` acts on `SeparableClosure K` as `σ` conjugated by
+`IsSepClosure.equiv`. -/
+@[simp]
+theorem galEquivAbsoluteGaloisGroup_apply (σ : Gal(Ω/K)) (x : SeparableClosure K) :
+    galEquivAbsoluteGaloisGroup K Ω σ x =
+      (equiv K (SeparableClosure K) Ω).symm (σ (equiv K (SeparableClosure K) Ω x)) := by
+  simp [galEquivAbsoluteGaloisGroup]
+
+/-- The inverse of `galEquivAbsoluteGaloisGroup K Ω` acts on `Ω` as `τ` conjugated by the inverse
+of `IsSepClosure.equiv`. -/
+@[simp]
+theorem galEquivAbsoluteGaloisGroup_symm_apply (τ : AbsoluteGaloisGroup K) (x : Ω) :
+    (galEquivAbsoluteGaloisGroup K Ω).symm τ x =
+      equiv K (SeparableClosure K) Ω (τ ((equiv K (SeparableClosure K) Ω).symm x)) := by
+  simp [galEquivAbsoluteGaloisGroup]
+
+end IsSepClosure

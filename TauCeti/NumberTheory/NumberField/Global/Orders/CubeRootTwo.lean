@@ -69,9 +69,7 @@ section Coordinates
 over `ℚ`. -/
 private theorem linearIndependent_pow_of_pow_three_eq_two (hα : α ^ 3 = 2) :
     LinearIndependent ℚ fun i : Fin 3 => α ^ (i : ℕ) := by
-  have hmin : minpoly ℚ α = X ^ 3 - 2 :=
-    (minpoly.eq_of_irreducible_of_monic irreducible_X_pow_three_sub_two
-      (by rw [map_sub, map_pow, aeval_X, map_ofNat, hα, sub_self]) (by monicity!)).symm
+  have hmin : minpoly ℚ α = X ^ 3 - 2 := minpoly_eq_X_pow_three_sub_two hα
   have hdeg : (minpoly ℚ α).natDegree = 3 := by
     rw [hmin]
     compute_degree!
@@ -267,7 +265,7 @@ theorem not_isUnit_cubeRootTwoIdeal : ¬ IsUnit (cubeRootTwoIdeal hα hK) := by
     refine FractionalIdeal.mul_induction_on hz (fun y hy x hx => ?_) ?_
     · refine exists_even_coords_mul hα hK x (fun y' hy' => ?_) hy
       obtain ⟨r, hr⟩ := (FractionalIdeal.mem_one_iff _).mp (hAB ▸ mul_mem_mul hy' hx)
-      exact hr ▸ r.2
+      exact hr ▸ r.property
     · rintro _ _ ⟨a, b, c, rfl⟩ ⟨a', b', c', rfl⟩
       exact ⟨a + a', b + b', c + c', by push_cast; ring⟩
   -- But `1 ∈ A * B = 1`, and `1` has odd constant coordinate.

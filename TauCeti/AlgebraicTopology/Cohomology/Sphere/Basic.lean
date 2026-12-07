@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Cohomology.Cup.Basic
+public import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
 public import TauCeti.AlgebraicTopology.Cohomology.Kunneth
+public import TauCeti.AlgebraicTopology.Cohomology.Sphere.Zero
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
 public import TauCeti.AlgebraicTopology.Singular.Sphere
 
@@ -16,7 +19,12 @@ For every commutative ring `k` and every `k`-module `M`, evaluation on the nativ
 homology generator identifies `Hⁿ⁺¹(Sⁿ⁺¹; M)` with `M`. Positive-degree cohomology vanishes
 outside the sphere dimension, including for the zero-sphere. No hereditary-ring or
 injectivity assumption is needed: the singular homology of a sphere with coefficients in
-`k` is free, so the Kronecker map is an isomorphism over any commutative ring.
+`k` is free, so the Kronecker map is an isomorphism over any commutative ring. The identification
+of the top cohomology with `M` and the vanishing in the other positive degrees transfer to any
+space homotopy equivalent to the unit sphere of a real normed space of the right dimension, such
+as the circle in `ℂ` or the three-sphere in `ℂ²`
+(`ContinuousMap.HomotopyEquiv.singularCohomologySphereEquiv`,
+`ContinuousMap.HomotopyEquiv.isZero_singularCohomology_of_sphere_of_ne`).
 
 The equivalence is natural in the coefficient module. Its evaluation formula uses exactly
 `TauCeti.reducedSingularHomologyTopCatSphereIso` and the canonical reduced-to-ordinary
@@ -25,7 +33,10 @@ applied to a nonzero coefficient gives a nonzero top cohomology class.
 
 Dually to the standard generator `TauCeti.singularHomologyTopCatSphereGenerator` of
 `Hₙ₊₁(Sⁿ⁺¹; k)`, the class `TauCeti.singularCohomologyTopCatSphereGenerator` of `Hⁿ⁺¹(Sⁿ⁺¹; k)`
-takes the value `1` on it.
+takes the value `1` on it, while `TauCeti.singularCohomologyTopCatSphereTopClass` unifies this class
+with `TauCeti.singularCohomologyTopCatSphereZeroClass` across all sphere dimensions `d ≥ 0`. The
+cup square of `TauCeti.singularCohomologyTopCatSphereGenerator` vanishes, since `H²ⁿ⁺²(Sⁿ⁺¹; k) = 0`
+(`TopCat.singularCup_singularCohomologyTopCatSphereGenerator_self`).
 
 Since the homology of a sphere is free of finite rank, the Künneth theorem for cohomology applies
 to a product with a sphere over every commutative ring and with no hypothesis on the other factor
@@ -118,6 +129,40 @@ lemma singularKronecker_singularCohomologyTopCatSphereGenerator (n : ℕ) :
         (singularHomologyTopCatSphereGenerator k n) = (1 : k) :=
   singularKronecker_singularCohomologyTopCatSphereEquiv_symm k _ n 1
 
+/-- **The standard top cohomology class of `Sᵈ`**: the indicator class of the positive pole for
+`d = 0` (`TauCeti.singularCohomologyTopCatSphereZeroClass`), and the generator dual to the standard
+homology generator for `d ≥ 1` (`TauCeti.singularCohomologyTopCatSphereGenerator`). -/
+def singularCohomologyTopCatSphereTopClass :
+    (d : ℕ) → (TopCat.sphere.{w} d).singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+      (𝟙_ (ModuleCat.{w} k)) d
+  | 0 => singularCohomologyTopCatSphereZeroClass k
+  | d + 1 => singularCohomologyTopCatSphereGenerator k d
+
+/-- In degree `0`, `TauCeti.singularCohomologyTopCatSphereTopClass` is the indicator class of the
+positive pole. -/
+@[simp]
+theorem singularCohomologyTopCatSphereTopClass_zero :
+    singularCohomologyTopCatSphereTopClass k 0 = singularCohomologyTopCatSphereZeroClass k :=
+  (rfl)
+
+/-- In positive degree `d + 1`, `TauCeti.singularCohomologyTopCatSphereTopClass` is the standard
+generator of `Hᵈ⁺¹(Sᵈ⁺¹; k)`. -/
+@[simp]
+theorem singularCohomologyTopCatSphereTopClass_succ (d : ℕ) :
+    singularCohomologyTopCatSphereTopClass k (d + 1) =
+      singularCohomologyTopCatSphereGenerator k d :=
+  (rfl)
+
+/-- The dual `θ` of the sphere generator spans `Hⁿ⁺¹(TopCat.sphere (n + 1); k)`: the inverse of
+evaluation on the standard generator sends `c` to `c θ`. -/
+@[simp]
+theorem singularCohomologyTopCatSphereEquiv_symm_eq_smul (n : ℕ) (c : k) :
+    (singularCohomologyTopCatSphereEquiv k (𝟙_ (ModuleCat.{w} k)) n).symm c =
+      c • singularCohomologyTopCatSphereGenerator k n := by
+  rw [LinearEquiv.symm_apply_eq, map_smul, singularCohomologyTopCatSphereEquiv_apply,
+    singularKronecker_singularCohomologyTopCatSphereGenerator]
+  exact (mul_one c).symm
+
 /-- Positive-degree singular cohomology of a sphere vanishes away from its dimension,
 with arbitrary module coefficients over any commutative ring. -/
 theorem isZero_singularCohomology_topCatSphere_of_ne (d q : ℕ) (h : q + 1 ≠ d) :
@@ -144,6 +189,63 @@ lemma singularCohomologyTopCatSphereEquiv_naturality {N : ModuleCat.{w} k}
 
 end TauCeti
 
+namespace ContinuousMap.HomotopyEquiv
+
+open TauCeti
+open scoped ContinuousMap
+
+variable (k : Type w) [CommRing k] (M : ModuleCat.{w} k) {X : Type w} [TopologicalSpace X]
+  {F : Type w} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- **The cohomology of a space homotopy equivalent to the unit sphere of a real normed space of
+dimension `n + 1` vanishes in positive degrees other than `n`**, with arbitrary module coefficients
+over any commutative ring. It is transported along `e.topCatSphere hF : X ≃ₕ TopCat.sphere n`
+(`ContinuousMap.HomotopyEquiv.topCatSphere`). -/
+theorem isZero_singularCohomology_of_sphere_of_ne (e : X ≃ₕ Metric.sphere (0 : F) 1) {n m : ℕ}
+    (hF : Module.finrank ℝ F = n + 1) (hm₀ : m ≠ 0) (hmn : m ≠ n) :
+    IsZero ((TopCat.of X).singularCohomology (ModuleCat.of k k) k M m) := by
+  obtain ⟨q, rfl⟩ : ∃ q, m = q + 1 := ⟨m - 1, by omega⟩
+  exact (isZero_singularCohomology_topCatSphere_of_ne k M n q hmn).of_iso
+    ((e.topCatSphere hF).singularCohomologyIso (ModuleCat.of k k) k M (q + 1)).symm
+
+/-- **The top cohomology of a space homotopy equivalent to the unit sphere of a real normed space
+of dimension `n + 2`** is the coefficient module, `Hⁿ⁺¹(X; M) ≃ M`: pullback along the homotopy
+inverse of `e.topCatSphere hF : X ≃ₕ TopCat.sphere (n + 1)`
+(`ContinuousMap.HomotopyEquiv.topCatSphere`), followed by evaluation on the standard homology
+generator (`TauCeti.singularCohomologyTopCatSphereEquiv`). -/
+def singularCohomologySphereEquiv (e : X ≃ₕ Metric.sphere (0 : F) 1) {n : ℕ}
+    (hF : Module.finrank ℝ F = n + 1 + 1) :
+    (TopCat.of X).singularCohomology (ModuleCat.of k k) k M (n + 1) ≃ₗ[k] M :=
+  ((e.topCatSphere hF).singularCohomologyIso (ModuleCat.of k k) k M (n + 1)).symm.toLinearEquiv ≪≫ₗ
+    singularCohomologyTopCatSphereEquiv k M n
+
+/-- `ContinuousMap.HomotopyEquiv.singularCohomologySphereEquiv` pulls a class back along the
+homotopy inverse of `e.topCatSphere hF : X ≃ₕ TopCat.sphere (n + 1)` and evaluates it with
+`TauCeti.singularCohomologyTopCatSphereEquiv`. -/
+@[simp]
+lemma singularCohomologySphereEquiv_apply (e : X ≃ₕ Metric.sphere (0 : F) 1) {n : ℕ}
+    (hF : Module.finrank ℝ F = n + 1 + 1)
+    (α : (TopCat.of X).singularCohomology (ModuleCat.of k k) k M (n + 1)) :
+    e.singularCohomologySphereEquiv k M hF α =
+      singularCohomologyTopCatSphereEquiv k M n
+        (TopCat.singularCohomologyMap (TopCat.ofHom (e.topCatSphere hF).invFun) (n + 1) α) := by
+  rw [singularCohomologySphereEquiv, LinearEquiv.trans_apply, Iso.toLinearEquiv_apply,
+    Iso.symm_hom, singularCohomologyIso_inv]
+
+/-- The inverse of `ContinuousMap.HomotopyEquiv.singularCohomologySphereEquiv` sends `c` to the
+pullback along `e.topCatSphere hF : X ≃ₕ TopCat.sphere (n + 1)` of the sphere class evaluating
+to `c` on the standard homology generator (`TauCeti.singularCohomologyTopCatSphereEquiv`). -/
+@[simp]
+lemma singularCohomologySphereEquiv_symm_apply (e : X ≃ₕ Metric.sphere (0 : F) 1) {n : ℕ}
+    (hF : Module.finrank ℝ F = n + 1 + 1) (c : M) :
+    (e.singularCohomologySphereEquiv k M hF).symm c =
+      TopCat.singularCohomologyMap (TopCat.ofHom (e.topCatSphere hF).toFun) (n + 1)
+        ((singularCohomologyTopCatSphereEquiv k M n).symm c) := by
+  rw [singularCohomologySphereEquiv, LinearEquiv.symm_trans_apply, Iso.toLinearEquiv_symm,
+    Iso.toLinearEquiv_apply, Iso.symm_symm_eq, singularCohomologyIso_hom]
+
+end ContinuousMap.HomotopyEquiv
+
 namespace TopCat
 
 variable {k : Type w} [CommRing k] (Y : TopCat.{w})
@@ -154,9 +256,23 @@ every space `Y`, since the homology of the sphere is free of finite rank. For `d
 `k = ℤ` this splits `Hⁿ(S¹ × Y; ℤ)` into the cross products of `H⁰(S¹; ℤ) ≅ ℤ` with `Hⁿ(Y; ℤ)` and
 of `H¹(S¹; ℤ) ≅ ℤ` with `Hⁿ⁻¹(Y; ℤ)`, torsion included. -/
 theorem singularCohomologyKunneth_sphere_bijective (d n : ℕ) :
-    Function.Bijective (singularCohomologyKunneth (TopCat.sphere.{w} d) Y (𝟙_ (ModuleCat.{w} k))
+    Function.Bijective (singularCohomologyKunneth (sphere.{w} d) Y (𝟙_ (ModuleCat.{w} k))
       (𝟙_ (ModuleCat.{w} k)) k (λ_ (𝟙_ (ModuleCat.{w} k))).hom n) :=
   singularCohomologyKunneth_bijective _ Y n fun _ _ ↦ inferInstance
+
+/-- The cup square of the generator `θ` of `Hᵈ⁺¹(Sᵈ⁺¹; k)` vanishes, since
+`H²ᵈ⁺²(Sᵈ⁺¹; k) = 0`. -/
+@[simp]
+theorem singularCup_singularCohomologyTopCatSphereGenerator_self (d : ℕ) :
+    (TopCat.sphere.{w} (d + 1)).singularCup k (λ_ _).inv (λ_ _).hom (d + 1) (d + 1)
+      (d + 1 + (d + 1)) rfl (TauCeti.singularCohomologyTopCatSphereGenerator k d)
+      (TauCeti.singularCohomologyTopCatSphereGenerator k d) = 0 := by
+  have hz : IsZero ((TopCat.sphere.{w} (d + 1)).singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+      (𝟙_ (ModuleCat.{w} k)) (d + 1 + (d + 1))) := by
+    rw [show d + 1 + (d + 1) = 2 * d + 1 + 1 by omega]
+    exact TauCeti.isZero_singularCohomology_topCatSphere_of_ne k _ (d + 1) (2 * d + 1) (by omega)
+  have := ModuleCat.subsingleton_of_isZero hz
+  exact Subsingleton.elim _ _
 
 end TopCat
 
@@ -172,8 +288,8 @@ variable {k : Type w} [CommRing k] (Y : TopCat.{w})
 generator of `H_{m+1}(S^{m+1}; k)` vanish is zero: these two classes span the homology of the
 sphere, and slant products by the homology of the sphere detect the cohomology of the product. -/
 private lemma eq_zero_of_singularSlant_sphere (m q n : ℕ) (h : m + 1 + q = n)
-    (x₀ : TopCat.sphere.{w} (m + 1))
-    (ψ : (TopCat.sphere.{w} (m + 1) ⊗ Y).singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+    (x₀ : sphere.{w} (m + 1))
+    (ψ : (sphere.{w} (m + 1) ⊗ Y).singularCohomology (𝟙_ (ModuleCat.{w} k)) k
       (𝟙_ (ModuleCat.{w} k)) n)
     (h₀ : singularSlant k _ _ Y (λ_ (𝟙_ (ModuleCat.{w} k))).hom 0 n n (zero_add n)
       (TauCeti.singularHomology₀Section (𝟙_ (ModuleCat.{w} k)) x₀ (1 : k)) ψ = 0)
@@ -181,21 +297,21 @@ private lemma eq_zero_of_singularSlant_sphere (m q n : ℕ) (h : m + 1 + q = n)
       ((TauCeti.reducedSingularHomologyι (𝟙_ (ModuleCat.{w} k)) (m + 1)).app _
         ((TauCeti.reducedSingularHomologyTopCatSphereIso (𝟙_ (ModuleCat.{w} k)) (m + 1)).inv
           (1 : k))) ψ = 0) : ψ = 0 := by
-  have : PathConnectedSpace (TopCat.sphere.{w} (m + 1)) :=
+  have : PathConnectedSpace (sphere.{w} (m + 1)) :=
     TauCeti.TopCat.pathConnectedSpace_diskBoundary (by omega)
   -- the detection theorem applies to `ψ` with its coefficients changed from `k` to `k ⊗ k` along
   -- the left unitor, an isomorphism of coefficients
   have hψ : homologyMap ((TauCeti.ChainComplex.linearYonedaFunctor k (𝟙_ (ModuleCat.{w} k))).map
         (((SSet.chainComplexFunctor _).map (λ_ (𝟙_ (ModuleCat.{w} k))).inv).app
-          (toSSet.obj (TopCat.sphere.{w} (m + 1) ⊗ Y))).op) n
+          (toSSet.obj (sphere.{w} (m + 1) ⊗ Y))).op) n
       (homologyMap ((TauCeti.ChainComplex.linearYonedaFunctor k (𝟙_ (ModuleCat.{w} k))).map
         (((SSet.chainComplexFunctor _).map (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app
-          (toSSet.obj (TopCat.sphere.{w} (m + 1) ⊗ Y))).op) n ψ) = ψ :=
+          (toSSet.obj (sphere.{w} (m + 1) ⊗ Y))).op) n ψ) = ψ :=
     -- the two coefficient changes are the two components of the image of `λ_` under functors
     ((homologyFunctor _ _ n).mapIso ((TauCeti.ChainComplex.linearYonedaFunctor k
       (𝟙_ (ModuleCat.{w} k))).mapIso (((SSet.chainComplexFunctor _).mapIso
         (λ_ (𝟙_ (ModuleCat.{w} k)))).app
-          (toSSet.obj (TopCat.sphere.{w} (m + 1) ⊗ Y))).op)).hom_inv_id_apply ψ
+          (toSSet.obj (sphere.{w} (m + 1) ⊗ Y))).op)).hom_inv_id_apply ψ
   rw [← hψ]
   refine (congrArg _ (eq_zero_of_forall_singularSlant_eq_zero _ _ Y _
     fun p q' h' x ↦ ?_)).trans (map_zero _)
@@ -206,7 +322,7 @@ private lemma eq_zero_of_singularSlant_sphere (m q n : ℕ) (h : m + 1 + q = n)
     obtain rfl : q' = n := by omega
     -- the spanning lemma, restated for the coefficient object `𝟙_ (ModuleCat k)`, whose
     -- underlying module is `ModuleCat.of k k`
-    have hx : x = (TopCat.sphere.{w} (m + 1)).singularHomology₀ε (𝟙_ (ModuleCat.{w} k)) x •
+    have hx : x = (sphere.{w} (m + 1)).singularHomology₀ε (𝟙_ (ModuleCat.{w} k)) x •
         TauCeti.singularHomology₀Section (𝟙_ (ModuleCat.{w} k)) x₀ (1 : k) :=
       TauCeti.singularHomology₀_eq_smul_singularHomology₀Section x₀ x
     rw [hx, map_smul, LinearMap.smul_apply, h₀, smul_zero]
@@ -226,7 +342,7 @@ private lemma eq_zero_of_singularSlant_sphere (m q n : ℕ) (h : m + 1 + q = n)
   · -- the homology of the sphere vanishes in every other degree
     obtain ⟨p, rfl⟩ : ∃ p', p = p' + 1 := ⟨p - 1, by omega⟩
     have hz : IsZero (((singularHomologyFunctor (ModuleCat.{w} k) (p + 1)).obj
-        (𝟙_ (ModuleCat.{w} k))).obj (TopCat.sphere.{w} (m + 1))) :=
+        (𝟙_ (ModuleCat.{w} k))).obj (sphere.{w} (m + 1))) :=
       (TauCeti.isZero_reducedSingularHomologyFunctor_topCatSphere_of_ne _ hpm).of_iso
         ((TauCeti.reducedSingularHomologySuccIso _ p).app _).symm
     rw [(ModuleCat.isZero_iff_subsingleton.mp hz).elim x 0, map_zero, LinearMap.zero_apply]
@@ -236,10 +352,10 @@ underlying `TopCat.singularCohomologySphereProdEquiv`. -/
 private noncomputable def sphereProdCohomologyMap (m q n : ℕ) (h : m + 1 + q = n) :
     (Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n ×
       Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) q) →ₗ[k]
-      (TopCat.sphere.{w} (m + 1) ⊗ Y).singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+      (sphere.{w} (m + 1) ⊗ Y).singularCohomology (𝟙_ (ModuleCat.{w} k)) k
         (𝟙_ (ModuleCat.{w} k)) n :=
   (TopCat.singularCohomologyMap (snd _ Y) n).hom.coprod
-    (((TopCat.sphere.{w} (m + 1) ⊗ Y).singularCup k (λ_ (𝟙_ (ModuleCat.{w} k))).inv
+    (((sphere.{w} (m + 1) ⊗ Y).singularCup k (λ_ (𝟙_ (ModuleCat.{w} k))).inv
       (λ_ (𝟙_ (ModuleCat.{w} k))).hom (m + 1) q n h
       (TopCat.singularCohomologyMap (fst _ Y) (m + 1)
         ((TauCeti.singularCohomologyTopCatSphereEquiv k (𝟙_ (ModuleCat.{w} k)) m).symm
@@ -248,13 +364,13 @@ private noncomputable def sphereProdCohomologyMap (m q n : ℕ) (h : m + 1 + q =
 /-- The slant products `φ ↦ (φ / [x₀], φ / [S^{m+1}])` by the class of a point and by the standard
 generator, the inverse of `sphereProdCohomologyMap`. -/
 private noncomputable def sphereProdSlant (m q n : ℕ) (h : m + 1 + q = n) :
-    (TopCat.sphere.{w} (m + 1) ⊗ Y).singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+    (sphere.{w} (m + 1) ⊗ Y).singularCohomology (𝟙_ (ModuleCat.{w} k)) k
         (𝟙_ (ModuleCat.{w} k)) n →ₗ[k]
       (Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n ×
         Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) q) :=
   (singularSlant k _ _ Y (λ_ (𝟙_ (ModuleCat.{w} k))).hom 0 n n (zero_add n)
       (TauCeti.singularHomology₀Section (𝟙_ (ModuleCat.{w} k))
-        (Classical.arbitrary (TopCat.sphere.{w} (m + 1))) (1 : k))).prod
+        (Classical.arbitrary (sphere.{w} (m + 1))) (1 : k))).prod
     (singularSlant k _ _ Y (λ_ (𝟙_ (ModuleCat.{w} k))).hom (m + 1) q n h
       ((TauCeti.reducedSingularHomologyι (𝟙_ (ModuleCat.{w} k)) (m + 1)).app _
         ((TauCeti.reducedSingularHomologyTopCatSphereIso (𝟙_ (ModuleCat.{w} k)) (m + 1)).inv
@@ -277,7 +393,7 @@ private lemma sphereProdSlant_sphereProdCohomologyMap (m q n : ℕ) (h : m + 1 +
       singularSlant_singularCross_of_ne (hp := by omega), add_zero]
   · -- `θ` evaluates to `1` on the standard generator; the sphere API states this with the
     -- coefficient ring written `ModuleCat.of k k` rather than `𝟙_ (ModuleCat k)`
-    have hθ : (TopCat.sphere.{w} (m + 1)).singularKronecker k (m + 1)
+    have hθ : (sphere.{w} (m + 1)).singularKronecker k (m + 1)
         (R := 𝟙_ (ModuleCat.{w} k)) (M := 𝟙_ (ModuleCat.{w} k))
         ((TauCeti.singularCohomologyTopCatSphereEquiv k (𝟙_ (ModuleCat.{w} k)) m).symm (1 : k))
         ((TauCeti.reducedSingularHomologyι (𝟙_ (ModuleCat.{w} k)) (m + 1)).app _
@@ -290,7 +406,7 @@ private lemma sphereProdSlant_sphereProdCohomologyMap (m q n : ℕ) (h : m + 1 +
       singularSlant_singularCross_leftUnitor, hθ, one_smul, zero_add]
 
 private lemma sphereProdCohomologyMap_sphereProdSlant (m q n : ℕ) (h : m + 1 + q = n)
-    (φ : (TopCat.sphere.{w} (m + 1) ⊗ Y).singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+    (φ : (sphere.{w} (m + 1) ⊗ Y).singularCohomology (𝟙_ (ModuleCat.{w} k)) k
       (𝟙_ (ModuleCat.{w} k)) n) :
     sphereProdCohomologyMap Y m q n h (sphereProdSlant Y m q n h φ) = φ := by
   rw [← sub_eq_zero]
@@ -314,7 +430,7 @@ torsion is retained: for `k = ℤ`, `m = 0` and `n = 2` this is the splitting
 noncomputable def singularCohomologySphereProdEquiv (m q n : ℕ) (h : m + 1 + q = n) :
     (Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n ×
       Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) q) ≃ₗ[k]
-      (TopCat.sphere.{w} (m + 1) ⊗ Y).singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+      (sphere.{w} (m + 1) ⊗ Y).singularCohomology (𝟙_ (ModuleCat.{w} k)) k
         (𝟙_ (ModuleCat.{w} k)) n :=
   LinearEquiv.ofLinearMap (sphereProdCohomologyMap Y m q n h) (sphereProdSlant Y m q n h)
     (LinearMap.ext (sphereProdCohomologyMap_sphereProdSlant Y m q n h))
@@ -328,7 +444,7 @@ lemma singularCohomologySphereProdEquiv_apply (m q n : ℕ) (h : m + 1 + q = n)
     (c : Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) q) :
     singularCohomologySphereProdEquiv Y m q n h (b, c) =
       TopCat.singularCohomologyMap (snd _ Y) n b +
-        (TopCat.sphere.{w} (m + 1) ⊗ Y).singularCup k (λ_ (𝟙_ (ModuleCat.{w} k))).inv
+        (sphere.{w} (m + 1) ⊗ Y).singularCup k (λ_ (𝟙_ (ModuleCat.{w} k))).inv
           (λ_ (𝟙_ (ModuleCat.{w} k))).hom (m + 1) q n h
           (TopCat.singularCohomologyMap (fst _ Y) (m + 1)
             ((TauCeti.singularCohomologyTopCatSphereEquiv k (𝟙_ (ModuleCat.{w} k)) m).symm
@@ -339,8 +455,8 @@ lemma singularCohomologySphereProdEquiv_apply (m q n : ℕ) (h : m + 1 + q = n)
 /-- The inverse of the splitting of the cohomology of `S^{m+1} × Y` sends a class `φ` to its slant
 products by the class of any point `x₀` and by the standard generator of `H_{m+1}(S^{m+1}; k)`. -/
 lemma singularCohomologySphereProdEquiv_symm_apply (m q n : ℕ) (h : m + 1 + q = n)
-    (x₀ : TopCat.sphere.{w} (m + 1))
-    (φ : (TopCat.sphere.{w} (m + 1) ⊗ Y).singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+    (x₀ : sphere.{w} (m + 1))
+    (φ : (sphere.{w} (m + 1) ⊗ Y).singularCohomology (𝟙_ (ModuleCat.{w} k)) k
       (𝟙_ (ModuleCat.{w} k)) n) :
     (singularCohomologySphereProdEquiv Y m q n h).symm φ =
       (singularSlant k _ _ Y (λ_ (𝟙_ (ModuleCat.{w} k))).hom 0 n n (zero_add n)
@@ -349,7 +465,7 @@ lemma singularCohomologySphereProdEquiv_symm_apply (m q n : ℕ) (h : m + 1 + q 
         ((TauCeti.reducedSingularHomologyι (𝟙_ (ModuleCat.{w} k)) (m + 1)).app _
           ((TauCeti.reducedSingularHomologyTopCatSphereIso (𝟙_ (ModuleCat.{w} k)) (m + 1)).inv
             (1 : k))) φ) := by
-  have : PathConnectedSpace (TopCat.sphere.{w} (m + 1)) :=
+  have : PathConnectedSpace (sphere.{w} (m + 1)) :=
     TauCeti.TopCat.pathConnectedSpace_diskBoundary (by omega)
   rw [TauCeti.singularHomology₀Section_eq_of_pathConnectedSpace _ x₀ (Classical.arbitrary _)]
   -- with the point used to define the inverse, both sides agree by definition

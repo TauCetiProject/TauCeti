@@ -269,7 +269,7 @@ noncomputable instance instAdd : Add (Hom source target) where
         (target.WQ k).add_mem (f.map_mem_WQ k x hx) (g.map_mem_WQ k x hx)
       map_mem_F := by
         intro p x hx
-        rw [rationalMapToComplex_add, LinearMap.add_apply]
+        rw [map_add, LinearMap.add_apply]
         exact (target.F p).add_mem (f.map_mem_F p x hx) (g.map_mem_F p x hx) }
 
 /-- Negation of a morphism of mixed Hodge structures, defined on its rational map. -/
@@ -279,7 +279,7 @@ noncomputable instance instNeg : Neg (Hom source target) where
       map_mem_WQ := fun k x hx ↦ (target.WQ k).neg_mem (f.map_mem_WQ k x hx)
       map_mem_F := by
         intro p x hx
-        rw [rationalMapToComplex_neg, LinearMap.neg_apply]
+        rw [map_neg, LinearMap.neg_apply]
         exact (target.F p).neg_mem (f.map_mem_F p x hx) }
 
 /-- Subtraction of morphisms of mixed Hodge structures, defined on their rational maps. -/
@@ -290,7 +290,7 @@ noncomputable instance instSub : Sub (Hom source target) where
         (target.WQ k).sub_mem (f.map_mem_WQ k x hx) (g.map_mem_WQ k x hx)
       map_mem_F := by
         intro p x hx
-        rw [rationalMapToComplex_sub, LinearMap.sub_apply]
+        rw [map_sub, LinearMap.sub_apply]
         exact (target.F p).sub_mem (f.map_mem_F p x hx) (g.map_mem_F p x hx) }
 
 /-- Natural-number multiples of a morphism of mixed Hodge structures. -/
@@ -300,7 +300,7 @@ noncomputable instance instSMulNat : SMul ℕ (Hom source target) where
       map_mem_WQ := fun j x hx ↦ nsmul_mem (f.map_mem_WQ j x hx) k
       map_mem_F := by
         intro p x hx
-        rw [rationalMapToComplex_nsmul, LinearMap.smul_apply]
+        rw [map_nsmul, LinearMap.smul_apply]
         exact nsmul_mem (f.map_mem_F p x hx) k }
 
 /-- Integer multiples of a morphism of mixed Hodge structures. -/
@@ -310,7 +310,7 @@ noncomputable instance instSMulInt : SMul ℤ (Hom source target) where
       map_mem_WQ := fun j x hx ↦ zsmul_mem (f.map_mem_WQ j x hx) k
       map_mem_F := by
         intro p x hx
-        rw [rationalMapToComplex_zsmul, LinearMap.smul_apply]
+        rw [map_zsmul, LinearMap.smul_apply]
         exact zsmul_mem (f.map_mem_F p x hx) k }
 
 /-- Rational multiples of a morphism of mixed Hodge structures. -/
@@ -320,8 +320,8 @@ noncomputable instance instSMulRat : SMul ℚ (Hom source target) where
       map_mem_WQ := fun j x hx ↦ Submodule.smul_mem _ q (f.map_mem_WQ j x hx)
       map_mem_F := by
         intro p x hx
-        rw [rationalMapToComplex_smul, LinearMap.smul_apply]
-        exact Submodule.smul_mem _ (q : ℂ) (f.map_mem_F p x hx) }
+        rw [map_smulₛₗ, LinearMap.smul_apply]
+        exact Submodule.smul_mem _ _ (f.map_mem_F p x hx) }
 
 /-- Morphisms of mixed Hodge structures form an additive commutative group, transported along the
 injection sending a morphism to its underlying rational linear map. -/
@@ -468,7 +468,7 @@ noncomputable def gradedMap (f : Hom source target) (k : ℤ) :
 @[simp]
 theorem gradedMap_mk (f : Hom source target) (k : ℤ) (x : source.WQ k) :
     f.gradedMap k (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨f.toRatLinearMap x, f.map_mem_WQ k x x.2⟩ :=
+      Submodule.Quotient.mk ⟨f.toRatLinearMap x, f.map_mem_WQ k x x.property⟩ :=
   weightGradedRatMap_mk source.WQ target.WQ f.toRatLinearMap f.map_mem_WQ k x
 
 /-- The restriction of the complex action to a step of the complexified weight filtration. -/
@@ -491,7 +491,7 @@ theorem coe_restrictWC_apply (f : Hom source target) (k : ℤ)
 noncomputable def complexGradedMap (f : Hom source target) (k : ℤ) :
     weightGradedComplex (fun j ↦ rationalToComplexSubmodule hℚ hℂ (source.WQ j)) k →ₗ[ℂ]
       weightGradedComplex (fun j ↦ rationalToComplexSubmodule h'ℚ h'ℂ (target.WQ j)) k :=
-  weightGradedComplexMap _ _ f.toLinearMap (fun j x hx ↦ (f.restrictWC j ⟨x, hx⟩).2) k
+  weightGradedComplexMap _ _ f.toLinearMap (fun j x hx ↦ (f.restrictWC j ⟨x, hx⟩).property) k
 
 /-- The complex graded map sends the class of a vector to the class of its image. -/
 @[simp]
@@ -499,7 +499,7 @@ theorem complexGradedMap_mk (f : Hom source target) (k : ℤ)
     (x : rationalToComplexSubmodule hℚ hℂ (source.WQ k)) :
     f.complexGradedMap k (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk (f.restrictWC k x) :=
-  weightGradedComplexMap_mk _ _ f.toLinearMap (fun j x hx ↦ (f.restrictWC j ⟨x, hx⟩).2) k x
+  weightGradedComplexMap_mk _ _ f.toLinearMap (fun j x hx ↦ (f.restrictWC j ⟨x, hx⟩).property) k x
 
 /-- **The comparison `TauCeti.Hodge.gradedComplexEquiv` is natural in the morphism**: the square
 formed by the two induced maps and that comparison commutes. -/
@@ -562,8 +562,8 @@ theorem complexGradedMap_comp (g : Hom target third) (f : Hom source target) (k 
         (fun j ↦ rationalToComplexSubmodule hℚ hℂ (source.WQ j))
         (fun j ↦ rationalToComplexSubmodule h'ℚ h'ℂ (target.WQ j))
         (fun j ↦ rationalToComplexSubmodule h''ℚ h''ℂ (third.WQ j))
-        f.toLinearMap (fun j x hx ↦ (f.restrictWC j ⟨x, hx⟩).2)
-        g.toLinearMap (fun j x hx ↦ (g.restrictWC j ⟨x, hx⟩).2) k
+        f.toLinearMap (fun j x hx ↦ (f.restrictWC j ⟨x, hx⟩).property)
+        g.toLinearMap (fun j x hx ↦ (g.restrictWC j ⟨x, hx⟩).property) k
 
 /-- Passage to the weight-graded pieces sends identities to identities. -/
 @[simp]

@@ -41,9 +41,9 @@ namespace TauCeti
 Fourier coefficients vanish. -/
 theorem mapsTo_multiplicationOperator_hardySubmodule_iff
     (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) :
-    Set.MapsTo (Lp.multiplicationOperator (E := ℂ) a)
+    Set.MapsTo (Lp.multiplicationOperator (E := ℂ) (p := 2) a)
       (hardySubmodule : Set _) (hardySubmodule : Set _) ↔
-      ∀ n : ℤ, n < 0 → fourierCoeff a n = 0 := by
+      ∀ n : ℤ, n < 0 → AddCircle.fourierCoeff a n = 0 := by
   rw [← hankel_eq_zero_iff]
   constructor
   · intro ha
@@ -62,7 +62,7 @@ theorem mapsTo_multiplicationOperator_hardySubmodule_iff
 /-- The boundary H∞ algebra: the essentially bounded symbols preserving Hardy space under
 multiplication. Equivalently, these are the symbols with no negative Fourier coefficients. -/
 def hardyMultiplierAlgebra : Subalgebra ℂ (Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) where
-  carrier := {a | Set.MapsTo (Lp.multiplicationOperator (E := ℂ) a)
+  carrier := {a | Set.MapsTo (Lp.multiplicationOperator (E := ℂ) (p := 2) a)
     (hardySubmodule : Set _) (hardySubmodule : Set _)}
   add_mem' ha hb f hf := by
     simpa only [Lp.multiplicationOperator_add, add_apply, SetLike.mem_coe] using
@@ -80,7 +80,7 @@ def hardyMultiplierAlgebra : Subalgebra ℂ (Lp ℂ ∞ (AddCircle.haarAddCircle
 @[simp]
 theorem mem_hardyMultiplierAlgebra_iff
     (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) :
-    a ∈ hardyMultiplierAlgebra ↔ ∀ n : ℤ, n < 0 → fourierCoeff a n = 0 :=
+    a ∈ hardyMultiplierAlgebra ↔ ∀ n : ℤ, n < 0 → AddCircle.fourierCoeff a n = 0 :=
   mapsTo_multiplicationOperator_hardySubmodule_iff a
 
 /-- Boundary H∞ is a closed subalgebra of L∞. -/
@@ -99,7 +99,7 @@ instance : CompleteSpace hardyMultiplierAlgebra :=
 
 /-- A Fourier monomial is an analytic multiplier exactly when its degree is nonnegative. -/
 theorem fourierLp_mem_hardyMultiplierAlgebra_iff (k : ℤ) :
-    fourierLp (T := 1) ∞ k ∈ hardyMultiplierAlgebra ↔ 0 ≤ k := by
+    AddCircle.fourierLp (T := 1) ∞ k ∈ hardyMultiplierAlgebra ↔ 0 ≤ k := by
   rw [mem_hardyMultiplierAlgebra_iff]
   constructor
   · intro h
@@ -122,7 +122,7 @@ theorem coe_toeplitz_apply_of_mem_hardyMultiplierAlgebra
 /-- A Toeplitz operator commutes with the forward shift exactly when its symbol is analytic. -/
 theorem commute_toeplitz_fourierLp_one_iff
     (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) :
-    Commute (toeplitz a) (toeplitz (fourierLp (T := 1) ∞ 1)) ↔
+    Commute (toeplitz a) (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)) ↔
       a ∈ hardyMultiplierAlgebra := by
   constructor
   · intro h
@@ -132,7 +132,7 @@ theorem commute_toeplitz_fourierLp_one_iff
     have heq := congrArg (fun T : HardySpace →L[ℂ] HardySpace ↦
       ⟪hardyBasis 0, T (hardyBasis j)⟫_ℂ) h.eq
     simp only [mul_apply_eq_comp, toeplitz_fourierLp_one_hardyBasis] at heq
-    have hz : ⟪hardyBasis 0, toeplitz (fourierLp (T := 1) ∞ 1)
+    have hz : ⟪hardyBasis 0, toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)
         (toeplitz a (hardyBasis j))⟫_ℂ = 0 := by
       rw [← HilbertBasis.repr_apply_apply, hardyBasis_repr_toeplitz_apply,
         fourierCoeff_fourierLp_smul]
@@ -141,7 +141,7 @@ theorem commute_toeplitz_fourierLp_one_iff
     have hjn : (↑(0 : ℕ) : ℤ) - (j + 1 : ℕ) = n := by omega
     rwa [hjn] at heq
   · intro ha
-    have hz := (mem_hardyMultiplierAlgebra_iff (fourierLp (T := 1) ∞ 1)).mp
+    have hz := (mem_hardyMultiplierAlgebra_iff (AddCircle.fourierLp (T := 1) ∞ 1)).mp
       ((fourierLp_mem_hardyMultiplierAlgebra_iff 1).mpr (by norm_num))
     exact (toeplitz_comp_of_analytic a _ hz).trans
       ((congrArg toeplitz (mul_comm a _)).trans
@@ -151,17 +151,17 @@ theorem commute_toeplitz_fourierLp_one_iff
 boundary H∞ symbol. -/
 theorem existsUnique_toeplitz_eq_iff_commute (T : HardySpace →L[ℂ] HardySpace) :
     (∃! a : hardyMultiplierAlgebra, toeplitz a = T) ↔
-      Commute T (toeplitz (fourierLp (T := 1) ∞ 1)) := by
+      Commute T (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)) := by
   constructor
   · rintro ⟨a, rfl, _⟩
     exact (commute_toeplitz_fourierLp_one_iff a).mpr a.property
   · intro hT
-    have hS : ContinuousLinearMap.adjoint (toeplitz (fourierLp (T := 1) ∞ 1)) ∘L
-        toeplitz (fourierLp (T := 1) ∞ 1) = 1 :=
+    have hS : ContinuousLinearMap.adjoint (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)) ∘L
+        toeplitz (AddCircle.fourierLp (T := 1) ∞ 1) = 1 :=
       (ContinuousLinearMap.isometry_iff_adjoint_comp_self _).mp (by
         simpa only [Nat.cast_one] using isometry_toeplitz_fourierLp_natCast 1)
-    have hcomm : T ∘L toeplitz (fourierLp (T := 1) ∞ 1) =
-        toeplitz (fourierLp (T := 1) ∞ 1) ∘L T := by
+    have hcomm : T ∘L toeplitz (AddCircle.fourierLp (T := 1) ∞ 1) =
+        toeplitz (AddCircle.fourierLp (T := 1) ∞ 1) ∘L T := by
       simpa only [ContinuousLinearMap.mul_def] using hT.eq
     obtain ⟨a, ha, hunique⟩ :=
       (existsUnique_toeplitz_eq_iff_adjoint_comp_comp_eq T).mpr (by
@@ -198,7 +198,7 @@ theorem isometry_hardyMultiplierHom : Isometry hardyMultiplierHom :=
 /-- The multiplier operators are precisely the commutant of the forward shift. -/
 theorem range_hardyMultiplierHom :
     hardyMultiplierHom.range = Subalgebra.centralizer ℂ
-      ({toeplitz (fourierLp (T := 1) ∞ 1)} : Set (HardySpace →L[ℂ] HardySpace)) := by
+      ({toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)} : Set (HardySpace →L[ℂ] HardySpace)) := by
   ext T
   simp only [AlgHom.mem_range, Subalgebra.mem_centralizer_iff, Set.mem_singleton_iff,
     forall_eq]

@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.RingTheory.Flat.Localization
+import Mathlib.RingTheory.TensorProduct.Finite
+import Mathlib.RingTheory.TensorProduct.Pi
 import TauCeti.Algebra.Module.LocalizedModule.Lift
 
 /-!
@@ -54,6 +56,8 @@ latter read off `rank_quotient_add_rank_of_isDomain`.
   rationalizations by a non-zero-divisor is the rationalization of an `A`-linear map.
 * `TauCeti.IsFractionRing.exists_injective_linearMap_of_injective`: an injective `A`-linear map of
   rationalizations of torsion-free modules gives an injective `A`-linear map of the modules.
+* `Module.Finite.exists_injective_linearMap_pi_of_isTorsionFree`: a finite torsion-free module
+  over a domain embeds into a finite free module by clearing denominators in a rational basis.
 * `TauCeti.exists_linearIndependent_smul_mem_span`: a finitely generated module over a domain
   contains a free submodule of full rank with torsion quotient.
 -/
@@ -131,7 +135,7 @@ theorem tmul_one_injective [Module.IsTorsionFree R M] :
     Function.Injective fun m : M ↦ m ⊗ₜ[R] (1 : Q) := by
   have h := (IsLocalizedModule.injective_iff_isRegular R⁰
     ((TensorProduct.comm R Q M).toLinearMap ∘ₗ TensorProduct.mk R Q M 1)).mpr
-      fun c ↦ IsRegular.isSMulRegular (isRegular_iff_mem_nonZeroDivisors.mpr c.2)
+      fun c ↦ IsRegular.isSMulRegular (isRegular_iff_mem_nonZeroDivisors.mpr c.property)
   simpa [Function.comp_def] using h
 
 /-- **Clearing denominators of a rational map.** Let `R` have field of fractions `Q`, let `A` be an
@@ -154,7 +158,7 @@ theorem exists_linearMap_tmul_one_eq_smul [Module.Finite A M] [Module.IsTorsionF
     infer_instance
   obtain ⟨f, s, hf⟩ := Module.Finite.exists_lift_of_isLocalizedModule_of_injective R⁰
     (g := ι) (tmul_one_injective Q) (φ ∘ₗ (TensorProduct.AlgebraTensorModule.mk R A M Q).flip 1)
-  exact ⟨s, s.2, f, fun m ↦ by simpa [ι, Submonoid.smul_def] using congr($hf m)⟩
+  exact ⟨s, s.property, f, fun m ↦ by simpa [ι, Submonoid.smul_def] using congr($hf m)⟩
 
 /-- **Rational embeddings of lattices come from integral ones.** If `M` is finitely generated over
 the `R`-algebra `A`, both `M` and `N` are torsion-free over `R`, and some `A`-linear map of
@@ -170,6 +174,26 @@ theorem exists_injective_linearMap_of_injective [Module.Finite A M] [Module.IsTo
   simp only [key, hmm']
 
 end TauCeti.IsFractionRing
+
+open scoped TensorProduct in
+/-- A finite torsion-free module over a domain embeds linearly into a finite power of the
+base ring. This follows by clearing denominators in coordinates over the fraction field. -/
+theorem Module.Finite.exists_injective_linearMap_pi_of_isTorsionFree
+    (R M : Type*) [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M]
+    [Module.Finite R M] [Module.IsTorsionFree R M] :
+    ∃ r : ℕ, ∃ f : M →ₗ[R] (Fin r → R), Function.Injective f := by
+  classical
+  let K := FractionRing R
+  let V := K ⊗[R] M
+  let r := Module.finrank K V
+  let e : V ≃ₗ[K] (Fin r → K) := (Module.finBasis K V).equivFun
+  let φ : M ⊗[R] K ≃ₗ[R] (Fin r → R) ⊗[R] K :=
+    TensorProduct.comm R M K ≪≫ₗ e.restrictScalars R ≪≫ₗ
+      (Algebra.TensorProduct.piScalarRight R R K (Fin r)).symm.toLinearEquiv ≪≫ₗ
+      TensorProduct.comm R K (Fin r → R)
+  obtain ⟨f, hf⟩ :=
+    TauCeti.IsFractionRing.exists_injective_linearMap_of_injective K φ.toLinearMap φ.injective
+  exact ⟨r, f, hf⟩
 
 namespace TauCeti
 

@@ -5,10 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
+
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Equalizer
+import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
-# Separatedness from an open cover of the source
+# Separated morphisms: a criterion from an open cover, and rigidity
 
 A morphism `f : X ⟶ S` is separated when its diagonal `X ⟶ X ×_S X` is a closed immersion.
 Given an open cover `{Uᵢ}` of `X`, the products `Uᵢ ×_S Uⱼ` cover `X ×_S X`, and the diagonal
@@ -29,6 +34,27 @@ charts, such as the two-chart model of an algebraic function field, is separated
 
 Separated morphisms compose, so a scheme separated over a separated scheme is itself separated;
 in particular a scheme proper over a separated base, such as a field, is a separated scheme.
+Likewise the canonical map `X ×_S Y ⟶ X ×_T Y` over a separated `S ⟶ T` is a closed immersion, so
+`X ×_S Y` is a closed subscheme of `X × Y` (through `AlgebraicGeometry.pullbackToProd`) when `S` is
+a separated scheme.
+A section of a separated morphism is a closed immersion, so a section with dense range is
+surjective; if the source of the morphism is reduced, such a section is even its inverse.
+Likewise two morphisms that agree after a separated morphism have a closed subscheme of their
+source as equalizer. Separatedness descends along universally closed surjections: if
+`f ≫ g` is separated and `f` is universally closed and surjective, then `g` is separated, as the
+diagonal of `g` then has closed range.
+
+Morphisms from a reduced scheme to a separated one are determined by their values on a dense
+set of points. Mathlib states this for a single dominant test morphism
+(`AlgebraicGeometry.ext_of_isDominant_of_isSeparated`) and for the residue-field points
+(`AlgebraicGeometry.ext_of_fromSpecResidueField_eq`); here the test points form an arbitrary
+family, such as a Zariski-dense set of rational points. If the source is moreover irreducible,
+the same holds up to a finite ambiguity: a morphism that agrees at each test point with some
+member of a finite set `W` of morphisms is a member of `W`. The proof covers the source by the
+finitely many closures of the sets of test points on which it agrees with a given member; by
+irreducibility one of these is the whole space. This is the rigidity lemma of Kisin, Madapusi,
+Pappas and Shin (KMPS22, Lemma 2.2.11), used to compare automorphisms of a torus that agree
+pointwise with members of a finite group on a dense set of rational points.
 
 ## Main results
 
@@ -37,9 +63,45 @@ in particular a scheme proper over a separated base, such as a field, is a separ
   products over the target.
 * `AlgebraicGeometry.Scheme.IsSeparated.of_isSeparated`: the source of a separated morphism to a
   separated scheme is a separated scheme.
+* `AlgebraicGeometry.isClosedImmersion_pullbackMap_id`: the canonical map `X ×_S Y ⟶ X ×_T Y` over
+  a separated `S ⟶ T` is a closed immersion.
+* `AlgebraicGeometry.Scheme.Opens.isClosedImmersion_pullbackLift_inf`: the restricted graph of a
+  universally closed morphism on an open of a separated scheme over the base is a closed immersion.
+* `AlgebraicGeometry.isClosedImmersion_equalizer_ι`: the equalizer of two morphisms agreeing
+  after a separated morphism is a closed subscheme.
+* `AlgebraicGeometry.surjective_of_isDominant_of_comp_eq_id`: a section of a separated morphism
+  with dense range is surjective.
+* `AlgebraicGeometry.isIso_of_isDominant_of_comp_eq_id`: a separated morphism with reduced source
+  and a section with dense range is an isomorphism.
+* `AlgebraicGeometry.IsSeparated.of_comp_surjective`: separatedness descends along universally
+  closed surjections; the instance of `MorphismProperty.HasOfPrecompProperty` records this.
 * `AlgebraicGeometry.isAffineHom_hasOfPostcompProperty`: since affine morphisms are separated,
   `f` is affine whenever `f ≫ g` and `g` are; this gives finite limits of affine schemes over a
   base, computed in schemes.
+* `AlgebraicGeometry.ext_of_dense_iUnion_range_of_isSeparated`: morphisms from a reduced scheme
+  agreeing over a separated morphism are equal if they agree on a family of morphisms with dense
+  images.
+* `AlgebraicGeometry.ext_of_isSeparated_of_jointly_injective`: morphisms from an affine scheme
+  `Spec R` (not necessarily reduced) agreeing over a separated morphism are equal if they agree
+  after a jointly injective family of ring homomorphisms.
+* `AlgebraicGeometry.exists_mem_eq_of_dense_iUnion_range_of_isSeparated` and its variant `'` over
+  a base scheme: rigidity under a finite set of morphisms from a reduced irreducible scheme.
+* `AlgebraicGeometry.Scheme.Hom.exists_ideal_le_ker_iff_points_eq_of_isSeparated` and
+  `AlgebraicGeometry.Scheme.Hom.exists_ideal_le_ker_iff_points_eq`: for a separated morphism
+  `s : X ⟶ S` (or a separated scheme `X`), the equalizer locus of two `A`-valued points agreeing
+  over `S` is cut out by an ideal of `A`.
+
+## References
+
+* [M. Kisin, K. Madapusi Pera, G. Pappas, S. W. Shin, *Honda–Tate theory for Shimura varieties*]
+  (KMPS22), Lemma 2.2.11.
+* `grh-lean` (https://github.com/lsernau/grh-lean at commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/General/Geometry/PointsOfProperSchemes.lean`
+  (`New.Variety.exists_ideal_le_ker_iff_points_eq`).
+* `AlgebraicGeometry.isIso_of_isDominant_of_comp_eq_id` adapts
+  `QPainleve/AlgebraicGeometry/Morphisms/Separated.lean` of
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
 -/
 
 public section
@@ -84,9 +146,221 @@ theorem Scheme.IsSeparated.of_isSeparated (f : X ⟶ S) [IsSeparated f] [S.IsSep
     X.IsSeparated :=
   ⟨by rw [← terminal.comp_from f]; infer_instance⟩
 
+/-- **Separatedness descends along universally closed surjections**: if `f ≫ g` is separated and
+`f : Y ⟶ X` is universally closed and surjective, then `g : X ⟶ S` is separated. Indeed `f ≫ Δ_g`
+is the diagonal of `f ≫ g` followed by the universally closed map `f ×_S f`, so the diagonal `Δ_g`
+of `g` has closed range; being an immersion, it is a closed immersion. -/
+theorem IsSeparated.of_comp_surjective {Y : Scheme.{u}} (f : Y ⟶ X) (g : X ⟶ S)
+    [IsSeparated (f ≫ g)] [UniversallyClosed f] [Surjective f] : IsSeparated g := by
+  have : UniversallyClosed (f ≫ pullback.diagonal g) :=
+    MorphismProperty.comp_diagonal f g ‹_› inferInstance
+  have := UniversallyClosed.of_comp_surjective f (pullback.diagonal g)
+  exact ⟨.of_isPreimmersion _ (pullback.diagonal g).isClosedMap.isClosed_range⟩
+
+/-- Separatedness descends along universally closed surjections
+(`IsSeparated.of_comp_surjective`). -/
+instance : MorphismProperty.HasOfPrecompProperty @IsSeparated
+    (@UniversallyClosed.{u} ⊓ @Surjective) where
+  of_precomp f g hf (_ : IsSeparated (f ≫ g)) :=
+    have : UniversallyClosed f := hf.1
+    have : Surjective f := hf.2
+    .of_comp_surjective f g
+
+/-- **The canonical map `X ×_S Y ⟶ X ×_T Y` over a separated morphism is a closed immersion.**
+Here `i : S ⟶ T` is separated and `f' : X ⟶ T`, `g' : Y ⟶ T` factor as `f ≫ i` and `g ≫ i`.
+Mathlib's instance for `pullback.mapDesc` is the case where `f'` and `g'` are literally `f ≫ i` and
+`g ≫ i`. For instance, `X ×_S Y ⟶ X × Y` is a closed immersion when `S` is a separated scheme. -/
+instance isClosedImmersion_pullbackMap_id {Y T : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S)
+    (f' : X ⟶ T) (g' : Y ⟶ T) (i : S ⟶ T) [IsSeparated i] (h₁ : f ≫ i = 𝟙 X ≫ f')
+    (h₂ : g ≫ i = 𝟙 Y ≫ g') :
+    IsClosedImmersion (pullback.map f g f' g' (𝟙 X) (𝟙 Y) i h₁ h₂) := by
+  obtain rfl : f' = f ≫ i := by simpa using h₁.symm
+  obtain rfl : g' = g ≫ i := by simpa using h₂.symm
+  exact inferInstanceAs (IsClosedImmersion (pullback.mapDesc f g i))
+
+/-- The canonical map `X ×_S Y ⟶ X × Y` from the fibre product over `S` to the product, that is,
+the fibre product over the terminal scheme. It is a closed immersion when `S` is a separated
+scheme, by `isClosedImmersion_pullbackMap_id`. -/
+noncomputable abbrev pullbackToProd {Y : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S) :
+    pullback f g ⟶ pullback (terminal.from X) (terminal.from Y) :=
+  pullback.map f g _ _ (𝟙 X) (𝟙 Y) (terminal.from S) (terminal.hom_ext _ _) (terminal.hom_ext _ _)
+
+/-- The graph of a universally closed map `V ⟶ X` on an open of `Y`, restricted over
+`W ⊆ Y`, is closed in `X ×[S] W` when `Y ⟶ S` is separated. -/
+theorem Scheme.Opens.isClosedImmersion_pullbackLift_inf {X Y S : Scheme.{u}} (V W : Y.Opens)
+    (p : V.toScheme ⟶ X) [UniversallyClosed p] (f : X ⟶ S) (g : Y ⟶ S) [IsSeparated g]
+    (hp : p ≫ f = V.ι ≫ g) :
+    IsClosedImmersion (pullback.lift (f := f) (g := W.ι ≫ g)
+      (Y.homOfLE (inf_le_left : V ⊓ W ≤ V) ≫ p) (Y.homOfLE inf_le_right)
+      (by simp [hp])) := by
+  let e := (isPullback_opens_inf V W).isoPullback
+  let baseChange := pullback.lift (f := f) (g := W.ι ≫ g)
+    (pullback.fst (V.ι ≫ g) (W.ι ≫ g) ≫ p) (pullback.snd _ _) (by simp [hp, pullback.condition])
+  have : UniversallyClosed baseChange :=
+    MorphismProperty.pullbackLift_fst_snd (W.ι ≫ g) hp.symm ‹UniversallyClosed p›
+  let graph := pullback.lift (f := f) (g := W.ι ≫ g)
+    (Y.homOfLE (inf_le_left : V ⊓ W ≤ V) ≫ p) (Y.homOfLE inf_le_right) (by simp [hp])
+  -- Pass first from the product over Y to the product over S, then base change p.
+  have hgraph : graph = e.hom ≫ pullback.mapDesc V.ι W.ι g ≫ baseChange := by
+    apply pullback.hom_ext <;> simp [graph, baseChange, e]
+  have : UniversallyClosed graph := by
+    rw [hgraph]
+    infer_instance
+  have : IsImmersion (graph ≫ pullback.snd f (W.ι ≫ g)) := by
+    rw [pullback.lift_snd (f := f)]
+    infer_instance
+  have := IsImmersion.of_comp graph (pullback.snd f (W.ι ≫ g))
+  exact IsClosedImmersion.of_isPreimmersion graph graph.isClosedMap.isClosed_range
+
+/-- A section of a separated morphism is a closed immersion. -/
+theorem Scheme.Hom.isClosedImmersion_of_comp_eq_id (s : S ⟶ X) {f : X ⟶ S} [IsSeparated f]
+    (hs : s ≫ f = 𝟙 S) : IsClosedImmersion s :=
+  have : IsClosedImmersion (s ≫ f) := hs ▸ inferInstance
+  .of_comp s f
+
+/-- The equalizer of two morphisms `u v : Y ⟶ X` that agree after a separated morphism
+`f : X ⟶ S` is a closed subscheme of `Y`: it is the base change of the diagonal of `f`. Mathlib's
+`AlgebraicGeometry.isClosedImmersion_equalizer_ι_left` is the same statement for the equalizer in
+the category of `S`-schemes; here the equalizer is taken in schemes. -/
+@[stacks 01KM]
+theorem isClosedImmersion_equalizer_ι {Y : Scheme.{u}} {u v : Y ⟶ X} (f : X ⟶ S) [IsSeparated f]
+    (h : u ≫ f = v ≫ f) : IsClosedImmersion (equalizer.ι u v) :=
+  MorphismProperty.of_isPullback (isPullback_equalizer_diagonal f h).flip inferInstance
+
+/-- A section of a separated morphism with dense range is surjective: it is a closed immersion,
+so its range is closed as well as dense. -/
+theorem surjective_of_isDominant_of_comp_eq_id {Y : Scheme.{u}} {s : X ⟶ Y} {r : Y ⟶ X}
+    [IsSeparated r] [IsDominant s] (hsr : s ≫ r = 𝟙 X) : Surjective s := by
+  have := s.isClosedImmersion_of_comp_eq_id hsr
+  exact surjective_of_isDominant_of_isClosed_range s s.isClosedEmbedding.isClosed_range
+
+/-- A separated morphism `r` with reduced source and a section `s` with dense range is an
+isomorphism with inverse `s`. -/
+theorem isIso_of_isDominant_of_comp_eq_id {Y : Scheme.{u}} {s : X ⟶ Y} {r : Y ⟶ X}
+    [IsReduced Y] [IsSeparated r] [IsDominant s] (hsr : s ≫ r = 𝟙 X) : IsIso r :=
+  ⟨s, ext_of_isDominant_of_isSeparated r (by simp [hsr]) s (by simp [reassoc_of% hsr]), hsr⟩
+
 /-- If `f ≫ g` and `g` are affine, then so is `f`, because affine morphisms are separated. -/
 instance isAffineHom_hasOfPostcompProperty :
     MorphismProperty.HasOfPostcompProperty @IsAffineHom @IsAffineHom :=
   .of_le _ @IsSeparated fun _ _ _ _ ↦ inferInstance
+
+section Rigidity
+
+variable {Y Z : Scheme.{u}}
+
+/-- **Morphisms agreeing on a dense family of points are equal.** Let `X` be reduced and let
+`f g : X ⟶ Y` agree over some separated `s : Y ⟶ Z`. If `γ i ≫ f = γ i ≫ g` for a family of
+morphisms `γ i : T i ⟶ X` whose images together are dense, then `f = g`.
+
+This generalizes `AlgebraicGeometry.ext_of_fromSpecResidueField_eq`, which tests on the canonical
+residue-field points: here the test points may be arbitrary, for instance rational points
+`Spec k ⟶ X` of a scheme over a field `k`. The proof adapts that of
+`AlgebraicGeometry.ext_of_fromSpecResidueField_eq` in Mathlib. -/
+theorem ext_of_dense_iUnion_range_of_isSeparated [IsReduced X] {f g : X ⟶ Y} (s : Y ⟶ Z)
+    [IsSeparated s] (h : f ≫ s = g ≫ s) {ι : Type*} {T : ι → Scheme.{u}} (γ : ∀ i, T i ⟶ X)
+    (hγ : Dense (⋃ i, Set.range (γ i))) (hfg : ∀ i, γ i ≫ f = γ i ≫ g) : f = g := by
+  suffices IsDominant (equalizer.ι f g) from
+    ext_of_isDominant_of_isSeparated s h (equalizer.ι f g) (equalizer.condition _ _)
+  refine ⟨hγ.mono ?_⟩
+  rintro _ ⟨_, ⟨i, rfl⟩, t, rfl⟩
+  exact ⟨equalizer.lift (γ i) (hfg i) t, by rw [← Scheme.Hom.comp_apply, equalizer.lift_ι]⟩
+
+/-- Morphisms `u, v : Spec R ⟶ X` agreeing over a separated `f : X ⟶ Y` are equal if they agree
+after a jointly injective family of ring homomorphisms `g i : R ⟶ S i`. -/
+theorem ext_of_isSeparated_of_jointly_injective (f : X ⟶ Y) [IsSeparated f]
+    {R : CommRingCat.{u}} {u v : Spec R ⟶ X} (h : u ≫ f = v ≫ f) {ι : Type*}
+    {S : ι → CommRingCat.{u}} (g : ∀ i, R ⟶ S i) (hg : ∀ r : R, (∀ i, g i r = 0) → r = 0)
+    (huv : ∀ i, Spec.map (g i) ≫ u = Spec.map (g i) ≫ v) : u = v := by
+  obtain ⟨I, e, he⟩ := IsClosedImmersion.Spec_iff.mp (isClosedImmersion_equalizer_ι f h)
+  have hI : I = ⊥ := by
+    refine le_bot_iff.mp fun r hr ↦ hg r fun i ↦ ?_
+    let k := equalizer.lift (Spec.map (g i)) (huv i) ≫ e.hom
+    have hk : k ≫ Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) = Spec.map (g i) := by
+      rw [Category.assoc, ← he, equalizer.lift_ι]
+    have hpre : CommRingCat.ofHom (Ideal.Quotient.mk I) ≫ Spec.preimage k = g i :=
+      Spec.map_injective (by rw [Spec.map_comp, Spec.map_preimage, hk])
+    simpa [Ideal.Quotient.eq_zero_iff_mem.mpr hr] using (congrArg (fun φ : R ⟶ S i ↦ φ r) hpre).symm
+  subst hI
+  have hmk : CommRingCat.ofHom (Ideal.Quotient.mk (⊥ : Ideal R)) =
+      (RingEquiv.quotientBot R).toCommRingCatIso.inv := by
+    ext r
+    simp [RingEquiv.quotientBot_symm_mk]
+  have : IsIso (equalizer.ι u v) := by rw [he, hmk]; infer_instance
+  rw [← cancel_epi (equalizer.ι u v), equalizer.condition]
+
+/-- **Rigidity under a finite set of morphisms.** Let `X` be reduced and irreducible, `W` a finite
+set of morphisms `X ⟶ Y` agreeing with `f` over some separated `s : Y ⟶ Z`, and `γ i : T i ⟶ X` a
+family of morphisms whose images together are dense. If `f` agrees with some member of `W` on each
+`γ i`, then `f` is a member of `W`.
+
+The member may depend on `i`; the conclusion is that one member works everywhere. Typically `X`
+is an algebraic torus over a field `k`, the `γ i` are a Zariski-dense set of `k`-points, and `W` a
+finite group of automorphisms (KMPS22, Lemma 2.2.11). Reducedness is needed: on
+`Spec k[ε]/(ε²)`, `ε ↦ 2ε` fixes the unique point. So is separatedness: on the affine line with
+doubled origin, exchanging the origins fixes the dense punctured line. -/
+theorem exists_mem_eq_of_dense_iUnion_range_of_isSeparated [IsReduced X] [IrreducibleSpace X]
+    (s : Y ⟶ Z) [IsSeparated s] (f : X ⟶ Y) {W : Set (X ⟶ Y)} (hW : W.Finite)
+    (hWs : ∀ w ∈ W, w ≫ s = f ≫ s) {ι : Type*} {T : ι → Scheme.{u}} (γ : ∀ i, T i ⟶ X)
+    (hγ : Dense (⋃ i, Set.range (γ i))) (hfγ : ∀ i, ∃ w ∈ W, γ i ≫ f = γ i ≫ w) :
+    ∃ w ∈ W, f = w := by
+  classical
+  -- The points of the family on which `f` agrees with `w`.
+  let A (w : X ⟶ Y) : Set X := ⋃ i : {i // γ i ≫ f = γ i ≫ w}, Set.range (γ i)
+  have hcover : (Set.univ : Set X) ⊆ ⋃₀ ↑(hW.toFinset.image fun w ↦ closure (A w)) := by
+    rw [← hγ.closure_eq, Finset.coe_image, Set.sUnion_image, Set.Finite.coe_toFinset,
+      ← hW.closure_biUnion]
+    refine closure_mono (Set.iUnion_subset fun i ↦ ?_)
+    obtain ⟨w, hw, hiw⟩ := hfγ i
+    exact (Set.subset_iUnion_of_subset ⟨i, hiw⟩ subset_rfl).trans
+      (Set.subset_biUnion_of_mem (u := A) hw)
+  obtain ⟨_, hz, hsub⟩ := isIrreducible_iff_sUnion_isClosed.mp
+    (IrreducibleSpace.isIrreducible_univ X) _ (by simp) hcover
+  obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hz
+  rw [Set.Finite.mem_toFinset] at hw
+  exact ⟨w, hw, ext_of_dense_iUnion_range_of_isSeparated s (hWs w hw).symm
+    (fun i : {i // γ i ≫ f = γ i ≫ w} ↦ γ i) (fun x ↦ hsub (Set.mem_univ x)) fun i ↦ i.property⟩
+
+variable (S) in
+/-- **Rigidity under a finite set of `S`-morphisms.** Let `X` be a reduced, irreducible
+`S`-scheme and `Y` a separated `S`-scheme, for instance over `S = Spec k` for a field `k`. If an
+`S`-morphism `f : X ⟶ Y` agrees, on each member of a family of morphisms `γ i : T i ⟶ X` with
+dense images, with some member of a finite set `W` of `S`-morphisms, then `f` is a member of `W`.
+See `exists_mem_eq_of_dense_iUnion_range_of_isSeparated`. -/
+theorem exists_mem_eq_of_dense_iUnion_range_of_isSeparated' [X.Over S] [Y.Over S] [IsReduced X]
+    [IrreducibleSpace X] [IsSeparated (Y ↘ S)] (f : X ⟶ Y) [f.IsOver S] {W : Set (X ⟶ Y)}
+    (hW : W.Finite) (hWS : ∀ w ∈ W, w.IsOver S) {ι : Type*} {T : ι → Scheme.{u}}
+    (γ : ∀ i, T i ⟶ X) (hγ : Dense (⋃ i, Set.range (γ i)))
+    (hfγ : ∀ i, ∃ w ∈ W, γ i ≫ f = γ i ≫ w) : ∃ w ∈ W, f = w :=
+  exists_mem_eq_of_dense_iUnion_range_of_isSeparated (Y ↘ S) f hW
+    (fun w hw ↦ by have := hWS w hw; simp) γ hγ hfγ
+
+end Rigidity
+
+/-- For two `A`-valued points of `X` agreeing after a separated morphism `s : X ⟶ S`, there is an
+ideal `I` of `A` such that the points agree after `f : A ⟶ B` iff `I ≤ RingHom.ker f.hom`. -/
+theorem Scheme.Hom.exists_ideal_le_ker_iff_points_eq_of_isSeparated {X S : Scheme} (s : X ⟶ S)
+    [IsSeparated s] {A : CommRingCat} (x y : Spec A ⟶ X) (h : x ≫ s = y ≫ s) :
+    ∃ I : Ideal A, ∀ (B : CommRingCat) (f : A ⟶ B),
+      Spec.map f ≫ x = Spec.map f ≫ y ↔ I ≤ RingHom.ker f.hom := by
+  obtain ⟨I, -, hI⟩ :=
+    Scheme.Hom.exists_ideal_le_ker_iff_factors (pullback.diagonal s) (pullback.lift x y h)
+  refine ⟨I, fun B f ↦ Iff.trans ⟨?_, ?_⟩ (hI f.hom).symm⟩
+  · intro hxy
+    exact ⟨Spec.map f ≫ x, by apply pullback.hom_ext <;> simp [hxy]⟩
+  · rintro ⟨l, hl⟩
+    have h1 := congrArg (· ≫ pullback.fst s s) hl
+    have h2 := congrArg (· ≫ pullback.snd s s) hl
+    simp only [Category.assoc, pullback.lift_fst, pullback.lift_snd, pullback.diagonal_fst,
+      pullback.diagonal_snd, Category.comp_id] at h1 h2
+    exact h1.symm.trans h2
+
+/-- For two `A`-valued points of a separated scheme `X`, there is an ideal `I` of `A` such that
+the points agree after `f : A ⟶ B` iff `I ≤ RingHom.ker f.hom`. -/
+theorem Scheme.Hom.exists_ideal_le_ker_iff_points_eq {X : Scheme} [X.IsSeparated]
+    {A : CommRingCat} (x y : Spec A ⟶ X) :
+    ∃ I : Ideal A, ∀ (B : CommRingCat) (f : A ⟶ B),
+      Spec.map f ≫ x = Spec.map f ≫ y ↔ I ≤ RingHom.ker f.hom :=
+  exists_ideal_le_ker_iff_points_eq_of_isSeparated (terminal.from X) x y (terminal.hom_ext _ _)
 
 end AlgebraicGeometry

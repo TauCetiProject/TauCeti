@@ -48,36 +48,13 @@ theorem exists_mem_nhds_localHomologyRestriction_eq_of_invariant (k : ℕ)
       localHomologyTransport N M E k f (α x.as) = α y.as) (x : M) :
     ∃ U ∈ 𝓝 x, ∃ β : (localHomology N U k : ModuleCat.{w} Λ),
       ∀ y (hy : y ∈ U), localHomologyRestriction N (singleton_subset_iff.2 hy) k β = α y := by
-  -- Lift the value at `x` through a compact convex chart neighbourhood.
-  let φ := chartAt E x
-  have hx : x ∈ φ.source := mem_chart_source E x
-  obtain ⟨r, hr, hrt⟩ := Metric.isOpen_iff.mp φ.open_target (φ x) (φ.map_source hx)
-  let K := closedBall (φ x) (r / 2)
-  have hKφ : K ⊆ φ.target :=
-    (closedBall_subset_ball (by linarith : r / 2 < r)).trans hrt
-  have hxK : φ x ∈ K := mem_closedBall_self (by positivity)
-  have hxU : x ∈ φ.symm '' K := ⟨φ x, hxK, φ.left_inv hx⟩
-  have hiso : IsIso (localHomologyRestriction N (singleton_subset_iff.2 hxU) k) :=
-    isIso_localHomologyRestriction_symm_image N φ
-      ((convex_closedBall _ _).starConvex hxK) (isCompact_closedBall _ _) hKφ hx hxK k
-  let e := asIso (localHomologyRestriction N (singleton_subset_iff.2 hxU) k)
-  refine ⟨φ.symm '' K, ?_, e.inv (α x), fun y hy ↦ ?_⟩
-  · have hU := φ.symm.image_mem_nhds (φ.map_source hx)
-      (closedBall_mem_nhds (φ x) (by positivity : 0 < r / 2))
-    rwa [φ.left_inv hx] at hU
-  -- Paths inside that neighbourhood identify all of its local values by transport.
-  · have hpc : IsPathConnected (φ.symm '' K) :=
-      ((convex_closedBall _ _).isPathConnected ⟨φ x, hxK⟩).image'
-        (φ.symm.continuousOn.mono hKφ)
-    obtain ⟨γ, hγ⟩ := hpc.joinedIn x hxU y hy
-    have ht := localHomologyRestriction_comp_localHomologyTransport N φ
-      (convex_closedBall _ _) (isCompact_closedBall _ _) hKφ γ hγ k
-    have he : localHomologyTransport N M E k (Path.Homotopic.Quotient.mk γ)
-        (e.hom (e.inv (α x))) =
-        localHomologyRestriction N (singleton_subset_iff.2 hy) k (e.inv (α x)) :=
-      congrArg (fun f ↦ f (e.inv (α x))) ht
-    rw [e.inv_hom_id_apply] at he
-    exact he.symm.trans (hα (Path.Homotopic.Quotient.mk γ))
+  -- A closed chart ball about `x`, on which the family is represented.
+  obtain ⟨r, -, -, hUV, hU, β, hβ⟩ := exists_map_eq_of_transport
+    (isChartConstant_localHomologyFunctor N k) (localHomologyTransport N M E k)
+    (fun φ _ hK hKc hKφ _ _ γ hγ ↦
+      localHomologyRestriction_comp_localHomologyTransport N φ hK hKc hKφ γ hγ k)
+    isOpen_univ (s := fun y ↦ α y) (fun γ _ ↦ hα (Path.Homotopic.Quotient.mk γ)) ⟨x, mem_univ x⟩
+  exact ⟨_, hU, β, hβ⟩
 
 /-- A parallel family of top-dimensional local classes glues uniquely over a compact subset.
 The compatibility hypothesis is path transport, rather than the existence of local lifts. -/
@@ -105,9 +82,6 @@ theorem existsUnique_singularHomology_localHomologyRestriction_eq_of_invariant [
       ∀ x : M, singularHomologyToLocalHomology N x n γ = α x := by
   obtain ⟨β, hβ, huniq⟩ :=
     existsUnique_localHomologyRestriction_eq_of_invariant N hn isCompact_univ α hα
-  have : IsEmpty (TopPair.ofSubset ((univ : Set (TopCat.of M))ᶜ)).snd := by
-    simp only [compl_univ]
-    exact inferInstanceAs (IsEmpty (∅ : Set M))
   let e := asIso ((TopPair.ofSubset ((univ : Set (TopCat.of M))ᶜ)).singularHomologyπ
     (C := ModuleCat.{w} Λ) N n)
   refine ⟨e.inv β, fun x ↦ (singularHomologyToLocalHomology_apply N x _).trans ?_, fun δ hδ ↦ ?_⟩

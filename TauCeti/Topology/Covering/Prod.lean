@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.Covering.Basic
 
+import TauCeti.Topology.Covering.Homeomorph
+
 /-!
 # Products of covering maps
 
@@ -34,9 +36,19 @@ theorem IsEvenlyCovered.prodMap (hf : IsEvenlyCovered f x A) (hg : IsEvenlyCover
       ((H.prodCongr K).trans ((Homeomorph.prodProdProdComm U A V B).trans
         ((Homeomorph.Set.prod U V).symm.prodCongr (Homeomorph.refl (A × B)))))
   · intro z
-    exact Prod.ext (hH ⟨z.1.1, z.2.1⟩) (hK ⟨z.1.2, z.2.2⟩)
+    exact Prod.ext (hH ⟨z.val.1, z.property.1⟩) (hK ⟨z.val.2, z.property.2⟩)
 
 /-- Products of covering maps are covering maps. Surjectivity of the factors is not required. -/
 theorem IsCoveringMap.prodMap (hf : IsCoveringMap f) (hg : IsCoveringMap g) :
     IsCoveringMap (Prod.map f g) :=
   fun z ↦ ((hf z.1).prodMap (hg z.2)).to_isEvenlyCovered_preimage
+
+namespace TauCeti
+
+/-- **The trivial cover.** The projection `X × A → X` is a covering map when `A` is discrete. -/
+theorem isCoveringMap_fst [DiscreteTopology A] : IsCoveringMap (Prod.fst : X × A → X) := by
+  have h : IsCoveringMap (Prod.map id fun _ : A ↦ () : X × A → X × Unit) :=
+    (Homeomorph.refl X).isCoveringMap.prodMap (.of_discreteTopology _)
+  exact h.homeomorph_comp (Homeomorph.prodPUnit X)
+
+end TauCeti

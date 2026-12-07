@@ -62,8 +62,8 @@ private theorem comp_circleExp (K : SmoothEmbedding (𝓡 1) 𝓘(ℝ, E) n Circ
   exact ⟨(contMDiff_iff_contDiff.1 (K.contMDiff.comp contMDiff_circleExp)).of_le hn,
     fun t ↦ by simp only [comp_apply, Circle.periodic_exp t],
     fun s t hst ↦ Circle.exp_eq_exp.1 (K.isEmbedding.injective hst), fun t ↦
-    (deriv_comp_circleExp_ne_zero_and_range_mfderiv (K.contMDiff.of_le hn)
-      (K.isImmersion.mfderiv_injective hn0) t).1⟩
+    (deriv_comp_circleExp_ne_zero_and_range_mfderiv
+      (K.isImmersion.mfderiv_injective hn0 _)).1⟩
 
 /-- **Inscribed polygons of a smooth knot are eventually simple.** For a `C^n` embedding
 `K : S¹ → E`, `n ≥ 1`, of the circle into a real normed space, read through `Circle.exp` as a loop
@@ -103,34 +103,28 @@ theorem exists_combinatoriallyEquivalent_inscribed_of_smoothIsotopic
         (hm' : (Polygon.inscribed (K₁ ∘ Circle.exp) (2 * Real.pi) m').IsSimple ℝ),
         SimplePolygon.CombinatoriallyEquivalent ⟨m, _, hm⟩ ⟨m', _, hm'⟩ := by
   obtain ⟨F⟩ := smoothIsotopic_def.1 h
-  -- Run through the isotopy along the smooth step `σ` from time `0` to time `1`.
-  set σ : ℝ → unitInterval := fun t ↦
-    ⟨Real.smoothTransition t, Real.smoothTransition.nonneg t, Real.smoothTransition.le_one t⟩
-  set Γ : ℝ → ℝ → E := fun t s ↦ F (σ t, Circle.exp s) with hΓ_def
+  -- Run through the isotopy along the smooth step `unitInterval.smoothTransition` from time `0`
+  -- to time `1`.
+  set Γ : ℝ → ℝ → E := fun t s ↦ F (unitInterval.smoothTransition t, Circle.exp s) with hΓ_def
   have hΓ : ContDiff ℝ 1 (uncurry Γ) := by
     have hpair : ContMDiff 𝓘(ℝ, ℝ × ℝ) ((𝓡∂ 1).prod (𝓡 1)) 1
-        (fun p : ℝ × ℝ ↦ (σ p.1, Circle.exp p.2)) :=
+        (fun p : ℝ × ℝ ↦ (unitInterval.smoothTransition p.1, Circle.exp p.2)) :=
       (contDiff_fst.contMDiff.smoothTransition (by simp)).prodMk
         ((contMDiff_circleExp (m := 1)).comp contDiff_snd.contMDiff)
-    have e : uncurry Γ = F ∘ fun p : ℝ × ℝ ↦ (σ p.1, Circle.exp p.2) := by
-      funext p
-      simp [uncurry_def, hΓ_def]
-    rw [e]
-    exact contMDiff_iff_contDiff.1 ((F.contMDiff.of_le hn).comp hpair)
+    simpa only [hΓ_def, uncurry_def, Function.comp_def] using
+      contMDiff_iff_contDiff.1 ((F.contMDiff.of_le hn).comp hpair)
   -- Each time slice is a smooth knot.
   have hslice (t : ℝ) := comp_circleExp (SmoothEmbedding.ofIsSmoothEmbedding _
-    (F.isSmoothEmbedding (σ t))) hn
+    (F.isSmoothEmbedding (unitInterval.smoothTransition t))) hn
   simp only [coe_ofIsSmoothEmbedding] at hslice
   obtain ⟨N, hN⟩ := Polygon.exists_combinatoriallyEquivalent_inscribed_of_isotopy Real.two_pi_pos hΓ
     (fun t _ ↦ (hslice t).2.1) (fun t _ ↦ (hslice t).2.2.1) (fun t _ ↦ (hslice t).2.2.2)
-  have hσ₀ : σ 0 = 0 := Subtype.ext (Real.smoothTransition.zero_of_nonpos le_rfl)
-  have hσ₁ : σ 1 = 1 := Subtype.ext (Real.smoothTransition.one_of_one_le le_rfl)
   have hΓ₀ : Γ 0 = K₀ ∘ Circle.exp := by
     funext s
-    simp [hΓ_def, hσ₀, F.apply_zero]
+    simp [hΓ_def, F.apply_zero]
   have hΓ₁ : Γ 1 = K₁ ∘ Circle.exp := by
     funext s
-    simp [hΓ_def, hσ₁, F.apply_one]
+    simp [hΓ_def, F.apply_one]
   rw [hΓ₀, hΓ₁] at hN
   exact ⟨N, hN⟩
 

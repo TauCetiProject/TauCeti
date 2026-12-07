@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Descent
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Prod
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Cover
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 
 /-!
 # Block almost complex structures on a symplectic suspension
@@ -69,6 +70,12 @@ structure is compatible with `Ω`.
   `σ`-compatible structures descends to an `Ω`-compatible structure.
 * `TauCeti.SmoothMappingTorus.contMDiff_suspensionAlmostComplexStructure_family`: vertical
   families depending smoothly on a parameter descend to structures depending smoothly on it.
+* `TauCeti.SmoothMappingTorus.mfderiv_iterate_symm_apply_eq_apply_mfderiv`: the seam identity
+  of any family of maps `A_(q, y)` of the tangent spaces iterates along orbits,
+  `dφ⁻ʲ ∘ A_(q, y) = A_(q + (0, j), φ⁻ʲ y) ∘ dφ⁻ʲ`.
+* `TauCeti.SmoothMappingTorus.apply_apply_add_eq_apply_apply_of_hasMFDerivAt_iterate`: at a
+  periodic point `x` of period `d`, the linearized return map `P = dφ^d_x` satisfies
+  `P ∘ K_((s, t + d), x) = K_((s, t), x) ∘ P`.
 
 ## References
 
@@ -229,26 +236,6 @@ theorem suspensionAlmostComplexStructure_mk (s t : ℝ) (x : M) (a b : ℝ) (v :
       (Manifold.tangentSpaceProdEquiv _).symm
         (-b, mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
           ((Manifold.tangentSpaceProdEquiv (t, x)).symm (a, K ((s, t), x) v))) := by
-  -- The tangent vectors `a ∂_s + b ∂_t + v` and `-b ∂_s + a ∂_t + K v` are images under the
-  -- covering map; `([s], [t, x])` is the image of `((s, t), x)` by definition.
-  have hv : mfderiv (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (suspensionCover φ) ((s, t), x)
-      ((Manifold.tangentSpaceProdEquiv ((s, t), x)).symm
-        ((NormedSpace.fromTangentSpace (𝕜 := ℝ) (s, t)).symm (a, b), v)) =
-      (Manifold.tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := 𝓘(ℝ).prod I)
-        ((s : UnitAddCircle), mk φ t x)).symm
-        (a, mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
-          ((Manifold.tangentSpaceProdEquiv (t, x)).symm (b, v))) := by
-    rw [mfderiv_suspensionCover_apply, suspensionCover_apply]
-    simp only [ContinuousLinearEquiv.apply_symm_apply]
-  have hJv : mfderiv (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (suspensionCover φ)
-      ((s, t), x) ((Manifold.tangentSpaceProdEquiv ((s, t), x)).symm
-        ((NormedSpace.fromTangentSpace (𝕜 := ℝ) (s, t)).symm (-b, a), K ((s, t), x) v)) =
-      (Manifold.tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := 𝓘(ℝ).prod I)
-        ((s : UnitAddCircle), mk φ t x)).symm
-        (-b, mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
-          ((Manifold.tangentSpaceProdEquiv (t, x)).symm (a, K ((s, t), x) v))) := by
-    rw [mfderiv_suspensionCover_apply, suspensionCover_apply]
-    simp only [ContinuousLinearEquiv.apply_symm_apply]
   -- The standard structure of the plane sends `(a, b)` to `(-b, a)`.
   have hJ : (AlmostComplexStructure.product ℝ).constSmooth (s, t)
       ((NormedSpace.fromTangentSpace (𝕜 := ℝ) (s, t)).symm (a, b)) =
@@ -257,7 +244,10 @@ theorem suspensionAlmostComplexStructure_mk (s t : ℝ) (x : M) (a b : ℝ) (v :
     rw [AlmostComplexStructure.fromTangentSpace_constSmooth_apply,
       ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply,
       AlmostComplexStructure.product_apply]
-  rw [← hv, ← hJv, ← suspensionCover_apply φ s t x]
+  -- The tangent vectors `a ∂_s + b ∂_t + v` and `-b ∂_s + a ∂_t + K v` are images under the
+  -- covering map; `([s], [t, x])` is the image of `((s, t), x)` by definition.
+  rw [← mfderiv_suspensionCover_mk φ s t x a b v,
+    ← mfderiv_suspensionCover_mk φ s t x (-b) a (K ((s, t), x) v), ← suspensionCover_apply φ s t x]
   refine (suspensionAlmostComplexStructure_apply_mfderiv φ hK hs ht ((s, t), x) _).trans ?_
   rw [SmoothAlmostComplexStructure.prodFamily_apply]
   simp only [ContinuousLinearEquiv.apply_symm_apply, hJ]
@@ -350,5 +340,70 @@ theorem contMDiff_suspensionAlmostComplexStructure_family {EΛ HΛ Λ : Type*}
       (exists_deck_of_deckStep φ (hK.comp (contMDiff_const.prodMk contMDiff_id)) (hs l) (ht l))
       (eqvGen_deckStep_of_suspensionCover_eq φ h) v v' hv)
     (SmoothAlmostComplexStructure.contMDiff_prodFamily_family _ hK)
+
+/-! ### The seam identity along orbits -/
+
+section Orbit
+
+variable {φ}
+
+omit [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] [FiniteDimensional ℝ E]
+
+/-- **The seam identity along an orbit.** If a family `A_(q, y)` of maps of the tangent spaces of
+`M`, indexed by the time plane, satisfies the seam identity
+`dφ⁻¹ ∘ A_(q, y) = A_(q + (0, 1), φ⁻¹ y) ∘ dφ⁻¹`, then for every `j : ℕ` the differential of `φ⁻ʲ`
+intertwines `A_(q, y)` with `A_(q + (0, j), φ⁻ʲ y)`. -/
+theorem mfderiv_iterate_symm_apply_eq_apply_mfderiv {A : ℝ × ℝ → M → E → E}
+    (hA : ∀ q y (v : TangentSpace I y),
+      mfderiv I I φ.symm y (A q y v) = A (q + (0, 1)) (φ.symm y) (mfderiv I I φ.symm y v))
+    (j : ℕ) (q : ℝ × ℝ) (y : M) (v : TangentSpace I y) :
+    mfderiv I I (⇑φ.symm)^[j] y (A q y v) =
+      A (q + (0, (j : ℝ))) ((⇑φ.symm)^[j] y) (mfderiv I I (⇑φ.symm)^[j] y v) := by
+  induction j generalizing q y v with
+  | zero =>
+    rw [Nat.cast_zero, Prod.mk_zero_zero, add_zero, iterate_zero, id_eq, mfderiv_id,
+      ContinuousLinearMap.id_apply]
+    exact ContinuousLinearMap.id_apply _
+  | succ j ih =>
+    have hg : MDifferentiableAt I I (⇑φ.symm)^[j] (φ.symm y) :=
+      (φ.symm.contMDiff.iterate j).mdifferentiableAt (by simp)
+    have hh : MDifferentiableAt I I φ.symm y := φ.symm.contMDiff.mdifferentiableAt (by simp)
+    rw [show q + (0, ((j + 1 : ℕ) : ℝ)) = q + (0, 1) + (0, (j : ℝ)) by ext <;> simp; ring,
+      iterate_succ_apply, iterate_succ, mfderiv_comp y hg hh]
+    exact (congrArg (mfderiv I I (⇑φ.symm)^[j] (φ.symm y)) (hA q y v)).trans (ih _ _ _)
+
+include ht
+
+/-- **The seam identity of the return map.** Let `K` be a vertical family satisfying the seam
+identity, let `x` be a periodic point of `φ` of period `d`, and let `P` be the differential of
+`φ^d` at `x`, the linearized return map of the orbit of `x`. Then
+`P ∘ K_((s, t + d), x) = K_((s, t), x) ∘ P`. -/
+theorem apply_apply_add_eq_apply_apply_of_hasMFDerivAt_iterate {d : ℕ} {x : M}
+    (hx : IsPeriodicPt φ d x) {P : E →L[ℝ] E} (hP : HasMFDerivAt I I (⇑φ)^[d] x P) (s t : ℝ)
+    (v : E) :
+    P (K ((s, t + d), x) v) = K ((s, t), x) (P v) := by
+  have hl : LeftInverse (⇑φ.symm)^[d] (⇑φ)^[d] := LeftInverse.iterate φ.symm_apply_apply d
+  have hxs : (⇑φ.symm)^[d] x = x := by simpa [hx.eq] using hl x
+  have hf : MDifferentiableAt I I (⇑φ)^[d] x := hP.mdifferentiableAt
+  have hg (y : M) : MDifferentiableAt I I (⇑φ.symm)^[d] y :=
+    (φ.symm.contMDiff.iterate d).mdifferentiableAt (by simp)
+  -- `P` and the differential of `φ⁻ᵈ` at `x` are mutually inverse, by the chain rule.
+  have hPQ (w : E) : P (mfderiv I I (⇑φ.symm)^[d] x w) = w := by
+    have hr : LeftInverse (⇑φ)^[d] (⇑φ.symm)^[d] := LeftInverse.iterate φ.apply_symm_apply d
+    have h := mfderiv_apply_mfderiv_of_eventuallyEq_comp
+      (Filter.Eventually.of_forall (funext_iff.1 hr.comp_eq_id)) (by rw [hxs]; exact hf) (hg x) w
+    rwa [hxs, hP.mfderiv, mfderiv_id] at h
+  have hQP (w : E) : mfderiv I I (⇑φ.symm)^[d] x (P w) = w := by
+    have h := mfderiv_apply_mfderiv_of_eventuallyEq_comp
+      (Filter.Eventually.of_forall (funext_iff.1 hl.comp_eq_id)) (hg _) hf w
+    rwa [hx.eq, hP.mfderiv, mfderiv_id] at h
+  have h := mfderiv_iterate_symm_apply_eq_apply_mfderiv (A := fun q y v ↦ K (q, y) v)
+    (fun q y ↦ ht (q, y)) d (s, t) x (P v)
+  rw [Prod.mk_add_mk, add_zero] at h
+  rw [hQP, hxs] at h
+  rw [← h]
+  exact hPQ _
+
+end Orbit
 
 end TauCeti.SmoothMappingTorus

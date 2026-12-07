@@ -28,8 +28,9 @@ For a preadditive category `C`, the preadditive Yoneda embedding sends `Y : C` t
 it, and its restriction to a full subcategory.
 
 * The embedding is itself additive: `preadditiveYoneda.map (f + g)` is the sum of the images.
-* A natural transformation out of `(-, Y)` is determined by its value on `𝟙 Y`, by the Yoneda
-  lemma. No additivity of the target functor is needed.
+* A natural transformation `α` out of `(-, Y)` is determined by its value on `𝟙 Y`, by the
+  Yoneda lemma: it sends `g : X ⟶ Y` to `G(g)` of `α (𝟙 Y)`. Evaluation is injective for any
+  target and an additive equivalence for an additive target.
 * A morphism `(-, Y) ⟶ G` lifts along every epimorphism `F ⟶ G` out of an additive functor `F`.
   So representable functors are projective among additive functors. In particular a morphism
   `(-, Y) ⟶ F` lifts along every epimorphism `(-, Y') ⟶ F` to the image of a morphism `Y ⟶ Y'`,
@@ -45,7 +46,9 @@ Dually, for an object `M` with `Γ = End M`, the functor `Hom(M, -)` (Mathlib's
 `CategoryTheory.preadditiveCoyonedaObj M`) takes values in `Γᵐᵒᵖ`-modules. By the Yoneda
 argument, it is bijective on the morphisms `M ⟶ Y`: a `Γᵐᵒᵖ`-linear map
 `φ : Hom(M, M) → Hom(M, Y)` is composition with `φ (𝟙 M)`, since
-`φ f = φ (f • 𝟙 M) = f ≫ φ (𝟙 M)`.
+`φ f = φ (f • 𝟙 M) = f ≫ φ (𝟙 M)`. In the same way the functor `Hom(-, M)` (Mathlib's
+`CategoryTheory.preadditiveYonedaObj M`) takes values in `Γ`-modules, and it is bijective on the
+morphisms `Y ⟶ M`.
 
 For an additive functor `G : C ⥤ D`, Mathlib's natural transformation
 `CategoryTheory.preadditiveYonedaMap G X : (-, X) ⟶ (G -, G X)` is an epimorphism when `G` is
@@ -64,12 +67,19 @@ which is moreover additive.
 * `CategoryTheory.preadditiveYoneda_additive`: the preadditive Yoneda embedding is additive.
 * `CategoryTheory.preadditiveYoneda_obj_hom_ext`: morphisms out of `(-, Y)` agreeing on `𝟙 Y`
   are equal.
+* `CategoryTheory.preadditiveYoneda_obj_hom_app_apply`: a morphism `α` out of `(-, Y)` sends
+  `g : X ⟶ Y` to `G(g)` of `α (𝟙 Y)`.
+* `TauCeti.preadditiveYonedaHomEquiv`: evaluation at `𝟙 Y` identifies morphisms from
+  `(-, Y)` to an additive presheaf with the elements of that presheaf at `Y`. Its inverse sends
+  an element `x` to `g ↦ G(g) x` (`TauCeti.preadditiveYonedaHomEquiv_symm_app_apply`).
 * `CategoryTheory.exists_comp_eq_preadditiveYoneda_obj_of_epi`: lifting along an epimorphism out of
   an additive functor.
 * `CategoryTheory.exists_preadditiveYoneda_map_comp_eq`: lifting along an epimorphism out of a
   representable functor.
 * `CategoryTheory.preadditiveCoyonedaObj_map_bijective_self`: `Hom(M, -)` is bijective on the
   morphisms out of `M`.
+* `CategoryTheory.preadditiveYonedaObj_map_bijective_self`: `Hom(-, M)` is bijective on the
+  morphisms into `M`.
 * `CategoryTheory.preadditiveYonedaMap_app_apply`: the natural transformation
   `(-, X) ⟶ (G -, G X)` acts by applying `G`.
 * `CategoryTheory.preadditiveYoneda_map_comp_preadditiveYonedaMap_eq_zero_iff`: the natural
@@ -128,6 +138,127 @@ instance preadditiveYoneda_additive :
     ext Z (h : Z.unop ⟶ _)
     exact Preadditive.comp_add _ _ _ h f g
 
+/-- A morphism `α : (-, Y) ⟶ G` sends `g : X ⟶ Y` to `G(g)` of the image of `𝟙 Y`. -/
+theorem preadditiveYoneda_obj_hom_app_apply {Y : C} {G : Cᵒᵖ ⥤ AddCommGrpCat.{v}}
+    (α : preadditiveYoneda.obj Y ⟶ G) {X : C} (g : X ⟶ Y) :
+    α.app (op X) g = G.map g.op (α.app (op Y) (𝟙 Y)) := by
+  simpa using NatTrans.naturality_apply α g.op (𝟙 Y)
+
+end CategoryTheory
+
+namespace TauCeti
+
+open CategoryTheory
+
+variable {C : Type u} [Category.{v} C] [Preadditive C]
+
+/-- The morphism `(-, X) ⟶ F` attached to an element `x` of an additive presheaf `F` at `X`: it
+sends `f : Y ⟶ X` to `F(f) x`. It is the inverse of `preadditiveYonedaHomEquiv`. -/
+private def preadditiveYonedaHomOfElement {X : C} {F : Cᵒᵖ ⥤ AddCommGrpCat.{v}} [F.Additive]
+    (x : F.obj (op X)) : preadditiveYoneda.obj X ⟶ F where
+  app Y := AddCommGrpCat.ofHom
+    ((AddMonoidHom.eval x).comp (AddCommGrpCat.homAddEquiv.toAddMonoidHom.comp
+      ((F.mapAddHom (X := op X) (Y := Y)).comp (opHom Y.unop X))))
+  naturality Y Z g := by
+    ext (f : Y.unop ⟶ X)
+    exact ConcreteCategory.congr_hom (F.map_comp f.op g) x
+
+/-- The morphism attached to an element `x` sends an arrow `f` to `F(f) x`. -/
+private theorem preadditiveYonedaHomOfElement_app_apply {X : C} {F : Cᵒᵖ ⥤ AddCommGrpCat.{v}}
+    [F.Additive] (x : F.obj (op X)) (Y : Cᵒᵖ) (f : Y.unop ⟶ X) :
+    dsimp% (preadditiveYonedaHomOfElement x).app Y f = F.map f.op x :=
+  (rfl)
+
+/-- Evaluation at `𝟙 X` identifies morphisms from `(-, X)` to an additive presheaf `F` with
+the elements of `F` at `X`. -/
+def preadditiveYonedaHomEquiv {X : C} {F : Cᵒᵖ ⥤ AddCommGrpCat.{v}} [F.Additive] :
+    (preadditiveYoneda.obj X ⟶ F) ≃+ F.obj (op X) where
+  toFun α := α.app (op X) (𝟙 X)
+  invFun := preadditiveYonedaHomOfElement
+  left_inv α := by
+    ext Y (f : Y.unop ⟶ X)
+    rw [preadditiveYonedaHomOfElement_app_apply]
+    exact (preadditiveYoneda_obj_hom_app_apply α f).symm
+  right_inv x :=
+    (preadditiveYonedaHomOfElement_app_apply x (op X) (𝟙 X)).trans <| by
+      rw [op_id, F.map_id, AddCommGrpCat.id_apply]
+  map_add' _ _ := rfl
+
+/-- The additive Yoneda equivalence evaluates a morphism at the representing identity. -/
+theorem preadditiveYonedaHomEquiv_apply {X : C} {F : Cᵒᵖ ⥤ AddCommGrpCat.{v}} [F.Additive]
+    (α : preadditiveYoneda.obj X ⟶ F) :
+    preadditiveYonedaHomEquiv α = α.app (op X) (𝟙 X) :=
+  (rfl)
+
+/-- The inverse additive Yoneda equivalence sends an arrow to its action on the given element. -/
+@[simp]
+theorem preadditiveYonedaHomEquiv_symm_app_apply {X : C} {F : Cᵒᵖ ⥤ AddCommGrpCat.{v}}
+    [F.Additive] (x : F.obj (op X)) (Y : Cᵒᵖ) (f : Y.unop ⟶ X) :
+    dsimp% (preadditiveYonedaHomEquiv.symm x).app Y f = F.map f.op x :=
+  preadditiveYonedaHomOfElement_app_apply x Y f
+
+/-- The inverse additive Yoneda equivalence of an element takes that element as its value at
+the identity. -/
+theorem preadditiveYonedaHomEquiv_symm_app_id {X : C} {F : Cᵒᵖ ⥤ AddCommGrpCat.{v}}
+    [F.Additive] (x : F.obj (op X)) :
+    (preadditiveYonedaHomEquiv.symm x).app (op X) (𝟙 X) = x :=
+  preadditiveYonedaHomEquiv.apply_symm_apply x
+
+-- `rw [AddCommGrpCat.comp_apply]` does not apply to the left-hand side: the element type
+-- `(preadditiveYoneda.obj X).obj (op X)` only unfolds to `X ⟶ X`.
+private theorem preadditiveYoneda_obj_comp_app_id {X : C} {F G : Cᵒᵖ ⥤ AddCommGrpCat.{v}}
+    (α : preadditiveYoneda.obj X ⟶ F) (β : F ⟶ G) :
+    (α ≫ β).app (op X) (𝟙 X) = β.app (op X) (α.app (op X) (𝟙 X)) :=
+  AddCommGrpCat.comp_apply (α.app (op X)) (β.app (op X)) (𝟙 X)
+
+/-- The additive Yoneda equivalence is natural in the target presheaf. -/
+theorem preadditiveYonedaHomEquiv_comp {X : C} {F G : Cᵒᵖ ⥤ AddCommGrpCat.{v}}
+    [F.Additive] [G.Additive] (α : preadditiveYoneda.obj X ⟶ F) (β : F ⟶ G) :
+    preadditiveYonedaHomEquiv (α ≫ β) = β.app (op X) (preadditiveYonedaHomEquiv α) := by
+  rw [preadditiveYonedaHomEquiv_apply, preadditiveYonedaHomEquiv_apply,
+    preadditiveYoneda_obj_comp_app_id]
+
+/-- The additive Yoneda equivalence is natural in the representing object. -/
+theorem preadditiveYonedaHomEquiv_naturality {X Y : C} {F : Cᵒᵖ ⥤ AddCommGrpCat.{v}}
+    [F.Additive] (α : preadditiveYoneda.obj X ⟶ F) (g : Y ⟶ X) :
+    preadditiveYonedaHomEquiv (preadditiveYoneda.map g ≫ α) =
+      F.map g.op (preadditiveYonedaHomEquiv α) := by
+  calc preadditiveYonedaHomEquiv (preadditiveYoneda.map g ≫ α)
+    _ = α.app (op Y) ((preadditiveYoneda.map g).app (op Y) (𝟙 Y)) := by
+      rw [preadditiveYonedaHomEquiv_apply, preadditiveYoneda_obj_comp_app_id]
+    _ = α.app (op Y) g := by rw [preadditiveYoneda_map_app_apply, Category.id_comp]
+    _ = F.map g.op (α.app (op X) (𝟙 X)) := preadditiveYoneda_obj_hom_app_apply α g
+    _ = F.map g.op (preadditiveYonedaHomEquiv α) := by rw [preadditiveYonedaHomEquiv_apply]
+
+/-- Evaluating the Yoneda image of an arrow recovers that arrow. -/
+@[simp]
+theorem preadditiveYonedaHomEquiv_yoneda_map {X Y : C} (g : X ⟶ Y) :
+    preadditiveYonedaHomEquiv (preadditiveYoneda.map g) = g := by
+  rw [preadditiveYonedaHomEquiv_apply, preadditiveYoneda_map_app_apply, Category.id_comp]
+
+/-- The inverse additive Yoneda equivalence is natural in the representing object. -/
+theorem preadditiveYonedaHomEquiv_symm_naturality_left {X Y : C}
+    {F : Cᵒᵖ ⥤ AddCommGrpCat.{v}} [F.Additive] (g : Y ⟶ X) (x : F.obj (op X)) :
+    preadditiveYoneda.map g ≫ preadditiveYonedaHomEquiv.symm x =
+      preadditiveYonedaHomEquiv.symm (F.map g.op x) :=
+  preadditiveYonedaHomEquiv.injective <| by
+    rw [preadditiveYonedaHomEquiv_naturality, AddEquiv.apply_symm_apply,
+      AddEquiv.apply_symm_apply]
+
+/-- The inverse additive Yoneda equivalence is natural in the target presheaf. -/
+theorem preadditiveYonedaHomEquiv_symm_naturality_right {X : C}
+    {F G : Cᵒᵖ ⥤ AddCommGrpCat.{v}} [F.Additive] [G.Additive] (x : F.obj (op X)) (β : F ⟶ G) :
+    preadditiveYonedaHomEquiv.symm x ≫ β =
+      preadditiveYonedaHomEquiv.symm (β.app (op X) x) :=
+  preadditiveYonedaHomEquiv.injective <| by
+    rw [preadditiveYonedaHomEquiv_comp, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
+
+end TauCeti
+
+namespace CategoryTheory
+
+variable {C : Type u} [Category.{v} C] [Preadditive C]
+
 /-- A morphism from a representable functor `(-, Y)` to `G` lifts along any epimorphism
 `F ⟶ G` out of an additive functor `F`. -/
 theorem exists_comp_eq_preadditiveYoneda_obj_of_epi {Y : C} {F G : Cᵒᵖ ⥤ AddCommGrpCat.{v}}
@@ -135,20 +266,19 @@ theorem exists_comp_eq_preadditiveYoneda_obj_of_epi {Y : C} {F G : Cᵒᵖ ⥤ A
     ∃ s : preadditiveYoneda.obj Y ⟶ F, s ≫ π = α := by
   obtain ⟨x, hx⟩ :=
     (AddCommGrpCat.epi_iff_surjective (π.app (op Y))).1 inferInstance (α.app (op Y) (𝟙 Y))
-  -- The Yoneda morphism of `x` sends `h : Z ⟶ Y` to `F(h) x`; it respects addition because `F`
-  -- is additive. Elements of `(-, Y)` at `Z` are morphisms `Z ⟶ Y`, but only up to unfolding
-  -- `preadditiveYoneda`, so the components are given on `Z.unop ⟶ Y` and naturality is
-  -- `F.map_comp` applied to `x`.
-  let s : preadditiveYoneda.obj Y ⟶ F :=
-    { app Z := AddCommGrpCat.ofHom (
-        { toFun h := F.map h.op x
-          map_zero' := by simp
-          map_add' a b := by simp } : (Z.unop ⟶ Y) →+ F.obj Z)
-      naturality Z Z' h := by
-        ext (a : Z.unop ⟶ Y)
-        exact ConcreteCategory.congr_hom (F.map_comp a.op h) x }
-  refine ⟨s, preadditiveYoneda_obj_hom_ext ?_⟩
-  exact (congrArg (π.app (op Y)) (by simp : F.map (𝟙 Y).op x = x)).trans hx
+  refine ⟨TauCeti.preadditiveYonedaHomEquiv.symm x, preadditiveYoneda_obj_hom_ext ?_⟩
+  exact (congrArg (π.app (op Y)) (TauCeti.preadditiveYonedaHomEquiv.apply_symm_apply x)).trans hx
+
+/-- A morphism from a sum `∐ (-, Y j)` of representable functors to `G` lifts along any
+epimorphism `F ⟶ G` out of an additive functor `F`: lift each summand by
+`exists_comp_eq_preadditiveYoneda_obj_of_epi`. -/
+theorem exists_comp_eq_sigma_preadditiveYoneda_obj_of_epi {J : Type*} {Y : J → C}
+    {F G : Cᵒᵖ ⥤ AddCommGrpCat.{v}} [HasCoproduct fun j ↦ preadditiveYoneda.obj (Y j)]
+    [F.Additive] (π : F ⟶ G) [Epi π] (α : (∐ fun j ↦ preadditiveYoneda.obj (Y j)) ⟶ G) :
+    ∃ s : (∐ fun j ↦ preadditiveYoneda.obj (Y j)) ⟶ F, s ≫ π = α := by
+  choose s hs using fun j ↦ exists_comp_eq_preadditiveYoneda_obj_of_epi π
+    (Sigma.ι (fun j ↦ preadditiveYoneda.obj (Y j)) j ≫ α)
+  exact ⟨Sigma.desc s, Sigma.hom_ext _ _ fun j ↦ by simp [hs]⟩
 
 /-- A morphism from a representable functor `(-, Y)` to `F` lifts along any epimorphism
 `(-, Y') ⟶ F`, and the lift is the image of a morphism `Y ⟶ Y'`. -/
@@ -176,6 +306,27 @@ theorem preadditiveCoyonedaObj_map_bijective_self (M Y : C) :
         _ = ψ (MulOpposite.op (End.of f) • 𝟙 M) := (ψ.map_smul _ _).symm
         _ = ψ f := congrArg ψ ((End.smul_left (r := .op (.of f)) (f := 𝟙 M)).trans
             (Category.comp_id f))
+    ext f
+    exact key f
+
+/-- **Yoneda for `Hom(-, M)` as a `Γ`-module, `Γ = End M`.** Composition identifies the
+morphisms `Y ⟶ M`, the morphisms `op M ⟶ op Y` of `Cᵒᵖ`, with the `Γ`-linear maps
+`Hom(M, M) → Hom(Y, M)`: a linear map `φ` is composition with `φ (𝟙 M)`. -/
+theorem preadditiveYonedaObj_map_bijective_self (M Y : C) :
+    Function.Bijective ((preadditiveYonedaObj M).map : (op M ⟶ op Y) → _) := by
+  -- The elements of `(preadditiveYonedaObj M).obj (op X)` are the morphisms `X ⟶ M`, and
+  -- `(preadditiveYonedaObj M).map g` acts on them by precomposition with `g.unop`; both facts hold
+  -- by definition, so the steps below are stated as equalities of morphisms of `C`.
+  refine ⟨fun g g' h ↦ Quiver.Hom.unop_inj ?_, fun φ ↦ ⟨(φ.hom (𝟙 M)).op, ?_⟩⟩
+  · exact (Category.comp_id g.unop).symm.trans
+      (congr(($h).hom (𝟙 M)).trans (Category.comp_id g'.unop))
+  · let ψ : (M ⟶ M) →ₗ[End M] (Y ⟶ M) := φ.hom
+    have key (f : M ⟶ M) : ψ (𝟙 M) ≫ f = ψ f :=
+      calc ψ (𝟙 M) ≫ f = End.of f • ψ (𝟙 M) :=
+            (End.smul_right (r := .of f) (f := ψ (𝟙 M))).symm
+        _ = ψ (End.of f • 𝟙 M) := (ψ.map_smul _ _).symm
+        _ = ψ f := congrArg ψ ((End.smul_right (r := .of f) (f := 𝟙 M)).trans
+            (Category.id_comp f))
     ext f
     exact key f
 

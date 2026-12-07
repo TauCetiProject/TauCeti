@@ -22,7 +22,8 @@ kernel of series psi via the Amice transform. Both comparisons are linear: addit
 `ℤ_p` and multiplicative convolution on `ℤ_pˣ` are different operations.
 
 The construction uses the existing clopen restriction and pushforward APIs. Coefficients may be
-any normed commutative ring, including the zero ring; no completeness or ultrametricity is needed.
+any topological commutative ring, including the zero ring; no completeness or ultrametricity is
+needed.
 
 ## References
 
@@ -36,7 +37,7 @@ open ContinuousMap PowerSeries
 
 namespace AbstractMeasure
 
-variable {p : ℕ} [Fact p.Prime] {R : Type*} [NormedCommRing R]
+variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
 
 /-- Restrict an ambient measure to the intrinsic p-adic unit group. -/
 def restrictUnits : D(ℤ_[p], R) →ₗ[R] D(ℤ_[p]ˣ, R) :=
@@ -52,7 +53,7 @@ theorem restrictUnits_def (μ : D(ℤ_[p], R)) :
 @[simp]
 theorem restrictUnits_apply (μ : D(ℤ_[p], R)) (f : C(ℤ_[p]ˣ, R)) :
     restrictUnits μ f = μ (zeroExtendClopen R (PadicInt.unitsClopen p)
-      (f.comp (PadicInt.unitsHomeomorphIsUnit p).symm)) := by
+      (f.comp (PadicInt.unitsHomeomorphIsUnit p).symm.toContinuousMap)) := by
   rw [restrictUnits_def, arrowCongrLeft_apply, restrictClopen_apply]
 
 /-- Restricting the pushforward of a unit-group measure recovers that measure. -/
@@ -141,7 +142,7 @@ def unitsMeasureAmiceEquiv : D(ℤ_[p]ˣ, ℤ_[p]) ≃ₗ[ℤ_[p]] LinearMap.ker
     ext F
     simp only [Submodule.mem_comap, LinearMap.mem_ker]
     rw [TauCeti.psiSeries_apply, map_eq_zero_iff _ injective_amiceTransform]
-    simp only [LinearEquiv.coe_coe])
+    simp only [LinearEquiv.coe_toLinearMap])
 
 /-- The underlying series is the included measure's Amice transform, with no scalar
 factor or derivative. -/

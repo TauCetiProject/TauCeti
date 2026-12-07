@@ -180,7 +180,7 @@ private theorem scalarBialgHom_apply (x : CoordinateRing R ι) :
 private theorem scalarBialgHom_comp_coordinateBialgebraAlgEquiv :
     (scalarBialgHom R ι).toLinearMap ∘ₗ (coordinateBialgebraAlgEquiv R ι).toAlgHom.toLinearMap =
       (scalarAlgHomAux R ι).toLinearMap :=
-  LinearMap.ext fun x ↦ by simp [BialgHom.toCoalgHom_apply, scalarBialgHom_apply]
+  LinearMap.ext fun x ↦ by simp [scalarBialgHom_apply]
 
 /-- The scalar matrices have diagonal coordinates `t` and off-diagonal coordinates `0`. -/
 @[simp]
@@ -217,7 +217,7 @@ private theorem homogeneousProj_of_mem {d : ℕ} {c : coordinateBialgebra R ι}
 private theorem homogeneousProj_comp_subtype (d : ℕ) :
     homogeneousProj R ι d ∘ₗ (homogeneousSubcoalgebra R ι d).toSubmodule.subtype =
       (homogeneousSubcoalgebra R ι d).toSubmodule.subtype :=
-  LinearMap.ext fun c ↦ homogeneousProj_of_mem R ι c.2
+  LinearMap.ext fun c ↦ homogeneousProj_of_mem R ι c.property
 
 private theorem homogeneousProj_idem (d : ℕ) :
     homogeneousProj R ι d ∘ₗ homogeneousProj R ι d = homogeneousProj R ι d :=
@@ -264,7 +264,7 @@ private theorem lid_rTensor_comp_comul (d : ℕ) :
     homogeneousProj_apply, ← tensorComponent_grading, h]
   generalize comul R ι x = y
   induction y using TensorProduct.inductionOn with
-  | tmul a b => simp [BialgHom.toCoalgHom_apply, scalarBialgHom_apply]
+  | tmul a b => simp [scalarBialgHom_apply]
   | add y z hy hz => simp only [map_add, hy, hz]
 
 /-- On coordinates, the coefficient of `tᵈ` in the scalar map is the counit of the homogeneous
@@ -275,7 +275,7 @@ private theorem monoidCoeff_comp_scalarBialgHom (d : ℕ) :
   rw [← lid_rTensor_comp_comul, ← LinearMap.comp_assoc, ← LinearMap.comp_assoc,
     LinearMap.comp_assoc _ _ Coalgebra.counit, ← LinearMap.comp_tensorComponent]
   refine LinearMap.ext fun c ↦ ?_
-  simp only [LinearMap.comp_apply, LinearMap.tensorComponent_def, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, LinearMap.tensorComponent_def, LinearEquiv.coe_toLinearMap,
     Coalgebra.lTensor_counit_comul, TensorProduct.rid_tmul, one_smul]
 
 /-! ### Homogeneous components of comodules -/
@@ -297,7 +297,7 @@ private theorem degreeProj_apply (d : ℕ) (m : M) :
       ((homogeneousProj R ι d).lTensor M (Comodule.coact (R := R) m))) := by
   rw [degreeProj, Comodule.coactComponent_apply, monoidCoeff_comp_scalarBialgHom,
     LinearMap.tensorComponent_def, LinearMap.lTensor_comp, LinearMap.comp_apply,
-    LinearMap.comp_apply, LinearEquiv.coe_coe]
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
 
 private theorem coact_degreeProj (d : ℕ) (m : M) :
     Comodule.coact (degreeProj R ι M d m) =

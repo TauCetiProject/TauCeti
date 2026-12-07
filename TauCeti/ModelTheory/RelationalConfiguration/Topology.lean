@@ -7,7 +7,9 @@ module
 
 public import TauCeti.ModelTheory.RelationalConfiguration.Basic
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
-public import Mathlib.SetTheory.Cardinal.Continuum
+public import TauCeti.Topology.Algebra.Group.Perm
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.Perm
+import TauCeti.Dynamics.SymbolicDynamics.Basic
 
 /-!
 # Topology of relational configurations
@@ -15,9 +17,24 @@ public import Mathlib.SetTheory.Cardinal.Continuum
 The product topology on relational configurations is compact Hausdorff, and relabelling by a
 permutation of the carrier is continuous. Restriction along a vertex map is continuous, and
 jointly continuous in the vertex map when the target carrier is discrete. Specifying an atom's
-truth value gives a clopen, measurable cylinder. On countable carriers in countable relational
-vocabularies the topology is Polish and its Borel σ-algebra is the existing product σ-algebra.
-The same construction handles finite and empty carriers.
+truth value gives a clopen, measurable cylinder (`isClopen_setOf_eval`,
+`measurableSet_setOf_eval`). Specifying the truth values of a finite set of atoms gives a clopen,
+measurable finite cylinder (`isClopen_setOf_forall_eval`, `measurableSet_setOf_forall_eval`), and
+the finite cylinders form a basis of the topology (`isTopologicalBasis_setOf_forall_eval`), so a
+set of configurations is open exactly when each of its members lies in a finite cylinder inside
+it. Read through the atom coordinates, these are the cylinders
+`SymbolicDynamics.FullShift.cylinder` of the full shift on the alphabet `Bool` indexed by atoms.
+On countable carriers in countable relational vocabularies the topology is Polish and its Borel
+σ-algebra is the existing product σ-algebra. The same construction handles finite and empty
+carriers.
+
+For a discrete carrier, the *logic action* of its permutation group, with the topology of
+pointwise convergence, is jointly continuous, for every language, so stabilizers of
+configurations are closed subgroups (`TauCeti.isClosed_stabilizer`). On a countable discrete
+carrier in a countable relational vocabulary both spaces are second countable and carry their
+Borel σ-algebras, so the action is jointly measurable (Mathlib's instance
+`ContinuousSMul.measurableSMul₂`): the coding space on `ℕ` is a Borel `S∞`-space, whose orbit
+relation is isomorphism (`TauCeti.RelationalConfiguration.isoSetoid_eq_orbitRel`).
 
 These are the usual spaces of structures used for the logic action; see Gao,
 *Invariant Descriptive Set Theory*. The measurable coordinates and encoding of structures are
@@ -54,6 +71,14 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → RelationalCon
   simp only [eval_def]
   exact continuous_pi_iff
 
+/-- Convergence of configurations is convergence of every atom coordinate. -/
+theorem tendsto_nhds_iff {ι : Type*} {l : Filter ι} {f : ι → RelationalConfiguration L V}
+    {c : RelationalConfiguration L V} :
+    Filter.Tendsto f l (nhds c) ↔
+      ∀ a, Filter.Tendsto (fun i => (f i).eval a) l (nhds (c.eval a)) := by
+  simp only [eval_def]
+  exact tendsto_pi_nhds
+
 /-- Building a configuration from its atom values is continuous. -/
 @[fun_prop]
 theorem continuous_mk : Continuous (mk : (Atom L V → Bool) → RelationalConfiguration L V) :=
@@ -85,10 +110,35 @@ theorem continuous_uncurry_restrict {W : Type*} [TopologicalSpace W] [DiscreteTo
 instance : ContinuousConstSMul (Equiv.Perm V) (RelationalConfiguration L V) :=
   ⟨fun _ => continuous_restrict _⟩
 
+/-- **The logic action is jointly continuous**, for every language: relabelling by `σ` is
+restriction along `σ⁻¹`, which is jointly continuous in the vertex map and the configuration,
+and `σ⁻¹` depends continuously on `σ`. On `ℕ` this makes the coding space an `S∞`-space. -/
+instance instContinuousSMulPerm [TopologicalSpace V] [DiscreteTopology V] :
+    ContinuousSMul (Equiv.Perm V) (RelationalConfiguration L V) where
+  continuous_smul := continuous_uncurry_restrict.comp
+    (((continuous_pi Equiv.Perm.continuous_inv_apply).comp continuous_fst).prodMk continuous_snd)
+
 /-- The configurations giving a fixed answer to one atom form a clopen cylinder. -/
 theorem isClopen_setOf_eval (a : Atom L V) (b : Bool) :
     IsClopen {c : RelationalConfiguration L V | c.eval a = b} :=
   (isClopen_discrete {b}).preimage (continuous_eval a)
+
+/-- The configurations giving prescribed answers to finitely many atoms form a clopen finite
+cylinder. -/
+theorem isClopen_setOf_forall_eval (s : Finset (Atom L V)) (f : Atom L V → Bool) :
+    IsClopen {c : RelationalConfiguration L V | ∀ a ∈ s, c.eval a = f a} := by
+  simp only [Set.ofPred_forall]
+  exact isClopen_biInter_finset fun a _ => isClopen_setOf_eval a (f a)
+
+/-- **The finite cylinders form a basis of the topology** of the coding space: every open set of
+configurations is a union of sets prescribing the answers to finitely many atoms. -/
+theorem isTopologicalBasis_setOf_forall_eval :
+    IsTopologicalBasis (Set.range fun p : Finset (Atom L V) × (Atom L V → Bool) =>
+      {c : RelationalConfiguration L V | ∀ a ∈ p.1, c.eval a = p.2 a}) := by
+  -- The topology is the product topology on `Atom L V → Bool`, and reading an atom is applying
+  -- the function, so these are the cylinders of the full shift.
+  simp only [eval_def]
+  exact SymbolicDynamics.FullShift.isTopologicalBasis_cylinders
 
 instance [∀ n, Countable (L.Relations n)] [Countable V] :
     SecondCountableTopology (RelationalConfiguration L V) :=
@@ -103,14 +153,5 @@ instance [∀ n, Countable (L.Relations n)] [Countable V] :
 instance [∀ n, Countable (L.Relations n)] [Countable V] :
     BorelSpace (RelationalConfiguration L V) :=
   inferInstanceAs (BorelSpace (Atom L V → Bool))
-
-/-- There are at most continuum many configurations on a countable carrier in a countable
-relational vocabulary. Function symbols play no role. -/
-theorem mk_le_continuum (L : FirstOrder.Language) (V : Type*)
-    [∀ n, Countable (L.Relations n)] [Countable V] :
-    Cardinal.mk (RelationalConfiguration L V) ≤ Cardinal.continuum := by
-  rw [RelationalConfiguration, Cardinal.mk_arrow, Cardinal.mk_bool, Cardinal.lift_ofNat]
-  exact (Cardinal.power_le_power_left (by norm_num) Cardinal.mk_le_aleph0).trans_eq
-    Cardinal.two_power_aleph0
 
 end TauCeti.RelationalConfiguration

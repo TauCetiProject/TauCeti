@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SumIntegralComparisons
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 
 /-!
 # Darboux sums and decreasing integrable functions
@@ -17,12 +18,32 @@ size times the value at zero. Consequently both sums converge to the integral as
 tends to zero through positive values, even on the unbounded interval and without continuity.
 These estimates allow step-function approximations in convolution limit theorems.
 Finite uniform-mesh sums also bracket the integral on `[0, δ * N]`, including zero mesh,
-and their gap vanishes under refinement of a fixed interval. A nonnegative decreasing
-integrable function on the positive half-line vanishes at infinity.
+and their gap vanishes under refinement of a fixed interval. For a decreasing or increasing
+function on `[x₀, x₀ + a]` with `a` a natural number, the sum of its values at the right
+endpoints of the unit cells differs from its integral by at most `|f x₀ - f (x₀ + a)|`.
+`AntitoneOn.sum_Ioc_le_integral` bounds the right-endpoint sum over `a < n ≤ b`
+by the integral over `[a, b]` for a decreasing function and natural endpoints.
+A nonnegative decreasing integrable function on the positive half-line vanishes at infinity.
+
+For `f` nonnegative and decreasing on `[a, ∞)`, with `a` a natural number, the differences
+`∑_{a < n ≤ N} f n - ∫_a^N f` decrease (`AntitoneOn.antitoneOn_sum_Ioc_sub_integral`), while
+subtracting `∫_N^{N+1} f` from them gives an increasing sequence
+(`AntitoneOn.monotoneOn_sum_Ioc_sub_integral_sub_integral`). They converge to a constant `C`,
+the constant of the Maclaurin–Cauchy integral test
+(`AntitoneOn.exists_tendsto_sum_Ioc_sub_integral`); for every real `x ≥ a`,
+`∑_{a < n ≤ x} f n - ∫_a^x f` lies within `f x` of `C`
+(`AntitoneOn.abs_sum_Ioc_natFloor_sub_integral_sub_le`). Decreasing functions on `[c, ∞)` are
+interval integrable between any two points of `[c, ∞)` (`AntitoneOn.intervalIntegrable_of_le`).
+Euler's constant `γ` and the first Stieltjes constant arise in this way from `f x = 1 / x` and
+`f x = log x / x`, once the terms with `n ≤ a` and the integral over `[1, a]` are added back.
+
+For `b > 0` and `s > 1/2`, summing `((t + a)² + b²)^(-s)` over integer samples differs from
+integrating it over the real line by at most `2 b^(-2s)`.
 
 The proofs use Mathlib's integral test (`AntitoneOn.summable_of_integrableOn_Ioi_zero`,
 `AntitoneOn.tsum_add_one_le_integral`, and `AntitoneOn.integral_le_tsum`) after dilation,
-and the finite comparisons `AntitoneOn.sum_le_integral` and `AntitoneOn.integral_le_sum`.
+and the finite comparisons `AntitoneOn.sum_le_integral`, `AntitoneOn.integral_le_sum`,
+`AntitoneOn.sum_le_integral_Ico` and `AntitoneOn.integral_le_sum_Ico`.
 The half-line approximation is used in Feller, *An Introduction to Probability Theory and
 Its Applications*, vol. II, second edition, Chapter XI, in the key renewal theorem.
 -/
@@ -126,7 +147,8 @@ theorem mul_sum_le_integral_le_mul_sum {f : ℝ → ℝ} {δ : ℝ} (hδ : 0 ≤
       ⟨mul_nonneg hδ hy.1, mul_le_mul_of_nonneg_left hy.2 hδ⟩
       (mul_le_mul_of_nonneg_left hxy hδ)
   have heq : δ * (∫ x in (0 : ℝ)..N, f (δ * x)) = ∫ x in 0..δ * N, f x := by
-    simpa using intervalIntegral.smul_integral_comp_mul_left (a := 0) (b := N) f δ
+    simpa only [smul_eq_mul, mul_zero] using
+      intervalIntegral.smul_integral_comp_mul_left (a := 0) (b := N) f δ
   have hg' : AntitoneOn (fun x => f (δ * x)) (Icc 0 (0 + (N : ℝ))) := by
     simpa only [zero_add] using hg
   constructor
@@ -188,4 +210,230 @@ theorem tendsto_zero_of_integrableOn_Ioi (hf : AntitoneOn f (Ici 0))
     filter_upwards [eventually_ge_atTop (n : ℝ)] with x hx
     exact (hf (Nat.cast_nonneg n) ((Nat.cast_nonneg n).trans hx) hx).trans_lt hn'
 
+/-- The sum of a decreasing function at the right endpoints of the unit cells of
+`[x₀, x₀ + a]` differs from its integral by at most `f x₀ - f (x₀ + a)`. -/
+theorem abs_sum_range_sub_integral_le {x₀ : ℝ} {a : ℕ} (hf : AntitoneOn f (Icc x₀ (x₀ + a))) :
+    |∑ i ∈ Finset.range a, f (x₀ + ↑(i + 1)) - ∫ x in x₀..x₀ + a, f x| ≤
+      f x₀ - f (x₀ + a) := by
+  have htel := Finset.sum_range_sub' (fun i : ℕ => f (x₀ + i)) a
+  rw [Finset.sum_sub_distrib, Nat.cast_zero, add_zero] at htel
+  rw [abs_le]
+  constructor <;> linarith [hf.integral_le_sum, hf.sum_le_integral]
+
+/-- For a decreasing function on `[a, b]` with natural endpoints `a ≤ b`, its sum at
+the right endpoints of the unit intervals is at most its integral. -/
+theorem sum_Ioc_le_integral {a b : ℕ} (hf : AntitoneOn f (Icc (a : ℝ) (b : ℝ)))
+    (hab : a ≤ b) :
+    (∑ n ∈ Finset.Ioc a b, f n) ≤ ∫ t in (a : ℝ)..(b : ℝ), f t := by
+  have h := hf.sum_le_integral_Ico hab
+  rwa [Finset.sum_Ico_add' (fun n : ℕ => f n) a b 1, Finset.Ico_add_one_add_one_eq_Ioc] at h
+
+/-! ### The integral-test constant -/
+
+section IntegralTestConstant
+
+variable {a : ℕ}
+
+/-- A function decreasing on `[c, ∞)` is interval integrable between any two points of
+`[c, ∞)`. -/
+theorem intervalIntegrable_of_le {c u v : ℝ} (hf : AntitoneOn f (Ici c)) (hu : c ≤ u)
+    (hv : c ≤ v) : IntervalIntegrable f volume u v :=
+  (hf.mono fun _ (ht : _ ∈ uIcc u v) => (le_inf hu hv).trans ht.1).intervalIntegrable
+
+/-- For `f` decreasing on `[a, ∞)`, the differences `∑_{a < n ≤ N} f n - ∫_a^N f` decrease
+for natural `N ≥ a`. -/
+theorem antitoneOn_sum_Ioc_sub_integral (hf : AntitoneOn f (Ici (a : ℝ))) :
+    AntitoneOn (fun N : ℕ => ∑ n ∈ Finset.Ioc a N, f n - ∫ t in (a : ℝ)..N, f t) (Ici a) := by
+  intro N (hN : a ≤ N) M (hM : a ≤ M) hNM
+  have hN' : (a : ℝ) ≤ N := Nat.cast_le.2 hN
+  have hM' : (a : ℝ) ≤ M := Nat.cast_le.2 hM
+  have hanti : AntitoneOn f (Icc (N : ℝ) (M : ℝ)) := hf.mono fun _ ht => hN'.trans ht.1
+  have hsum := hanti.sum_Ioc_le_integral hNM
+  simp only
+  rw [← Finset.sum_Ioc_consecutive _ hN hNM, ← intervalIntegral.integral_add_adjacent_intervals
+    (hf.intervalIntegrable_of_le le_rfl hN') (hf.intervalIntegrable_of_le hN' hM')]
+  linarith
+
+/-- For `f` decreasing on `[a, ∞)`, the differences `∑_{a < n ≤ N} f n - ∫_a^N f - ∫_N^{N+1} f`
+increase for natural `N ≥ a`: between `a ≤ N ≤ M`, the differences
+`∑_{a < n ≤ N} f n - ∫_a^N f` decrease by at most `∫_N^{N+1} f - ∫_M^{M+1} f`. -/
+theorem monotoneOn_sum_Ioc_sub_integral_sub_integral (hf : AntitoneOn f (Ici (a : ℝ))) :
+    MonotoneOn (fun N : ℕ => ∑ n ∈ Finset.Ioc a N, f n - (∫ t in (a : ℝ)..N, f t) -
+      ∫ t in (N : ℝ)..N + 1, f t) (Ici a) := by
+  intro N (hN : a ≤ N) M (hM : a ≤ M) hNM
+  have hN' : (a : ℝ) ≤ N := Nat.cast_le.2 hN
+  have hM' : (a : ℝ) ≤ M := Nat.cast_le.2 hM
+  -- the right-endpoint sum over `(N, M]` lies above `∫_{N+1}^{M+1} f`
+  have hint : ∫ t in (N : ℝ) + 1..(M : ℝ) + 1, f t ≤ ∑ n ∈ Finset.Ioc N M, f n := by
+    have h := (hf.mono fun t (ht : t ∈ Icc ((N + 1 : ℕ) : ℝ) (M + 1 : ℕ)) =>
+      (Nat.cast_le.2 (hN.trans N.le_succ)).trans ht.1).integral_le_sum_Ico
+      (Nat.add_le_add_right hNM 1)
+    rw [Finset.Ico_add_one_add_one_eq_Ioc] at h
+    exact_mod_cast h
+  simp only
+  rw [← Finset.sum_Ioc_consecutive _ hN hNM, ← intervalIntegral.integral_add_adjacent_intervals
+    (hf.intervalIntegrable_of_le le_rfl hN') (hf.intervalIntegrable_of_le hN' hM')]
+  have h₁ := intervalIntegral.integral_add_adjacent_intervals
+    (hf.intervalIntegrable_of_le (v := (N : ℝ) + 1) hN' (by linarith))
+    (hf.intervalIntegrable_of_le (v := (M : ℝ) + 1) (by linarith) (by linarith))
+  have h₂ := intervalIntegral.integral_add_adjacent_intervals
+    (hf.intervalIntegrable_of_le hN' hM')
+    (hf.intervalIntegrable_of_le (v := (M : ℝ) + 1) hM' (by linarith))
+  linarith
+
+/-- **The integral-test constant.** For `f` nonnegative and decreasing on `[a, ∞)`, with `a` a
+natural number, the differences `∑_{a < n ≤ N} f n - ∫_a^N f` converge as `N → ∞`. -/
+theorem exists_tendsto_sum_Ioc_sub_integral (hf : AntitoneOn f (Ici (a : ℝ)))
+    (nonneg : ∀ x ∈ Ici (a : ℝ), 0 ≤ f x) :
+    ∃ C, Tendsto (fun N : ℕ => ∑ n ∈ Finset.Ioc a N, f n - ∫ t in (a : ℝ)..N, f t) atTop
+      (𝓝 C) := by
+  set e := fun N : ℕ => ∑ n ∈ Finset.Ioc a N, f n - ∫ t in (a : ℝ)..N, f t
+  have hanti : Antitone fun k : ℕ => e (k + a) := antitone_nat_of_succ_le fun k =>
+    hf.antitoneOn_sum_Ioc_sub_integral (Nat.le_add_left a k) (Nat.le_add_left a (k + 1))
+      (by omega)
+  have hbdd : BddBelow (range fun k : ℕ => e (k + a)) := by
+    refine ⟨e a - ∫ t in (a : ℝ)..a + 1, f t, ?_⟩
+    rintro _ ⟨k, rfl⟩
+    have h := hf.monotoneOn_sum_Ioc_sub_integral_sub_integral (le_refl a) (Nat.le_add_left a k)
+      (Nat.le_add_left a k)
+    have hk : (a : ℝ) ≤ (k + a : ℕ) := Nat.cast_le.2 (Nat.le_add_left a k)
+    have h0 : 0 ≤ ∫ t in ((k + a : ℕ) : ℝ)..(k + a : ℕ) + 1, f t :=
+      intervalIntegral.integral_nonneg (by linarith) fun t ht => nonneg t (hk.trans ht.1)
+    simp only [e] at h ⊢
+    linarith
+  exact ⟨_, (tendsto_add_atTop_iff_nat a).1 (tendsto_atTop_ciInf hanti hbdd)⟩
+
+/-- For `f` decreasing on `[a, ∞)`, the differences `∑_{a < n ≤ N} f n - ∫_a^N f` decrease from
+`N = a` on, so they all lie above their limit. -/
+theorem le_sum_Ioc_sub_integral (hf : AntitoneOn f (Ici (a : ℝ))) {C : ℝ}
+    (hC : Tendsto (fun N : ℕ => ∑ n ∈ Finset.Ioc a N, f n - ∫ t in (a : ℝ)..N, f t) atTop (𝓝 C))
+    {N : ℕ} (hN : a ≤ N) : C ≤ ∑ n ∈ Finset.Ioc a N, f n - ∫ t in (a : ℝ)..N, f t :=
+  le_of_tendsto hC <| eventually_atTop.2 ⟨N, fun _ hM =>
+    hf.antitoneOn_sum_Ioc_sub_integral hN (hN.trans hM) hM⟩
+
+/-- For `f` nonnegative and decreasing on `[a, ∞)`, each difference
+`∑_{a < n ≤ N} f n - ∫_a^N f` with `N ≥ a` exceeds the limit `C` by at most `∫_N^{N+1} f`. -/
+theorem sum_Ioc_sub_integral_le_add_integral (hf : AntitoneOn f (Ici (a : ℝ)))
+    (nonneg : ∀ x ∈ Ici (a : ℝ), 0 ≤ f x) {C : ℝ}
+    (hC : Tendsto (fun N : ℕ => ∑ n ∈ Finset.Ioc a N, f n - ∫ t in (a : ℝ)..N, f t) atTop (𝓝 C))
+    {N : ℕ} (hN : a ≤ N) :
+    ∑ n ∈ Finset.Ioc a N, f n - ∫ t in (a : ℝ)..N, f t ≤ C + ∫ t in (N : ℝ)..N + 1, f t := by
+  rw [← sub_le_iff_le_add]
+  refine ge_of_tendsto hC <| eventually_atTop.2 ⟨N, fun M hM => ?_⟩
+  have h := hf.monotoneOn_sum_Ioc_sub_integral_sub_integral hN (hN.trans hM) hM
+  have hM' : (a : ℝ) ≤ M := Nat.cast_le.2 (hN.trans hM)
+  have h0 : 0 ≤ ∫ t in (M : ℝ)..M + 1, f t :=
+    intervalIntegral.integral_nonneg (by linarith) fun t ht => nonneg t (hM'.trans ht.1)
+  linarith
+
+/-- **Sum–integral comparison with the integral-test constant.** Let `f` be nonnegative and
+decreasing on `[a, ∞)`, with `a` a natural number, and let `C` be the limit of
+`∑_{a < n ≤ N} f n - ∫_a^N f`. Then for every real `x ≥ a`,
+`∑_{a < n ≤ x} f n = ∫_a^x f + C + O*(f x)`. -/
+theorem abs_sum_Ioc_natFloor_sub_integral_sub_le (hf : AntitoneOn f (Ici (a : ℝ)))
+    (nonneg : ∀ x ∈ Ici (a : ℝ), 0 ≤ f x) {C : ℝ}
+    (hC : Tendsto (fun N : ℕ => ∑ n ∈ Finset.Ioc a N, f n - ∫ t in (a : ℝ)..N, f t) atTop (𝓝 C))
+    {x : ℝ} (hx : a ≤ x) :
+    |∑ n ∈ Finset.Ioc a ⌊x⌋₊, f n - (∫ t in (a : ℝ)..x, f t) - C| ≤ f x := by
+  set N := ⌊x⌋₊
+  have hN : a ≤ N := Nat.le_floor hx
+  have hN' : (a : ℝ) ≤ N := Nat.cast_le.2 hN
+  have hNx : (N : ℝ) ≤ x := Nat.floor_le (a.cast_nonneg.trans hx)
+  have hxN : x < N + 1 := Nat.lt_floor_add_one x
+  have h₁ := intervalIntegral.integral_add_adjacent_intervals
+    (hf.intervalIntegrable_of_le le_rfl hN') (hf.intervalIntegrable_of_le hN' hx)
+  have h₂ := intervalIntegral.integral_add_adjacent_intervals
+    (hf.intervalIntegrable_of_le hN' hx)
+    (hf.intervalIntegrable_of_le (v := (N : ℝ) + 1) hx (by linarith))
+  have hup := hf.sum_Ioc_sub_integral_le_add_integral nonneg hC hN
+  have hlow := hf.le_sum_Ioc_sub_integral hC (hN.trans N.le_succ)
+  rw [Finset.sum_Ioc_succ_top hN] at hlow
+  push_cast at hlow
+  have h₃ := intervalIntegral.integral_add_adjacent_intervals
+    (hf.intervalIntegrable_of_le le_rfl hN')
+    (hf.intervalIntegrable_of_le (v := (N : ℝ) + 1) hN' (by linarith))
+  have hI₀ : 0 ≤ ∫ t in x..N + 1, f t :=
+    intervalIntegral.integral_nonneg hxN.le fun t ht => nonneg t (hx.trans ht.1)
+  have hI₁ : ∫ t in x..N + 1, f t ≤ f x :=
+    calc ∫ t in x..N + 1, f t ≤ ∫ _ in x..N + 1, f x :=
+          intervalIntegral.integral_mono_on hxN.le (hf.intervalIntegrable_of_le hx (by linarith))
+            intervalIntegrable_const fun t ht => hf hx (hx.trans ht.1) ht.1
+      _ = (N + 1 - x) * f x := by simp
+      _ ≤ f x := by nlinarith [nonneg x hx]
+  have hfN : f (N + 1) ≤ f x := hf hx (by simp only [mem_Ici]; linarith) hxN.le
+  rw [abs_le]
+  constructor <;> linarith
+
+end IntegralTestConstant
+
 end AntitoneOn
+
+/-- The sum of an increasing function at the right endpoints of the unit cells of
+`[x₀, x₀ + a]` differs from its integral by at most `f (x₀ + a) - f x₀`. -/
+theorem MonotoneOn.abs_sum_range_sub_integral_le {f : ℝ → ℝ} {x₀ : ℝ} {a : ℕ}
+    (hf : MonotoneOn f (Icc x₀ (x₀ + a))) :
+    |∑ i ∈ Finset.range a, f (x₀ + ↑(i + 1)) - ∫ x in x₀..x₀ + a, f x| ≤
+      f (x₀ + a) - f x₀ := by
+  have h := hf.neg.abs_sum_range_sub_integral_le
+  rwa [Finset.sum_neg_distrib, intervalIntegral.integral_neg, neg_sub_neg, abs_sub_comm,
+    sub_neg_eq_add, neg_add_eq_sub] at h
+
+open Real in
+/-- For `s > 1/2`, the integer sum of the `s`-th power of the translated Cauchy kernel
+`t ↦ ((t + a)² + b²)⁻¹` differs from its full-line integral by at most `2 b^(-2s)`. -/
+theorem TauCeti.abs_tsum_int_add_sq_add_sq_rpow_neg_sub_integral_le (a : ℝ) {b s : ℝ}
+    (hb : 0 < b) (hs : 1 / 2 < s) :
+    |(∑' n : ℤ, (((n : ℝ) + a) ^ 2 + b ^ 2) ^ (-s)) - ∫ t : ℝ, ((t + a) ^ 2 + b ^ 2) ^ (-s)| ≤
+      2 * b ^ (-2 * s) := by
+  let φ : ℝ → ℝ := fun t ↦ ((t + a) ^ 2 + b ^ 2) ^ (-s)
+  let k : ℤ := ⌊-a⌋
+  have hφ_nn (t : ℝ) : 0 ≤ φ t := rpow_nonneg (by positivity) _
+  have hφ_le (t : ℝ) : φ t ≤ b ^ (-2 * s) :=
+    (rpow_le_rpow_of_nonpos (sq_pos_of_pos hb) (le_add_of_nonneg_left (sq_nonneg _))
+      (by linarith)).trans_eq (by
+        rw [← rpow_natCast b 2, ← rpow_mul hb.le]; congr 1; push_cast; ring)
+  have hφ_int : Integrable φ :=
+    (TauCeti.integrable_sq_add_sq_rpow hb.ne' hs).comp_add_right a
+  -- Split the samples at the two integers bracketing the maximum at `-a`.
+  let fR : ℝ → ℝ := fun u ↦ φ ((k : ℝ) + 1 + u)
+  let fL : ℝ → ℝ := fun u ↦ φ ((k : ℝ) - u)
+  have hfR_anti : AntitoneOn fR (Set.Ici 0) := fun u hu _ _ huv ↦
+    rpow_le_rpow_of_nonpos (by positivity)
+      (by nlinarith [Set.mem_Ici.mp hu, Int.lt_floor_add_one (-a)]) (by linarith)
+  have hfL_anti : AntitoneOn fL (Set.Ici 0) := fun u hu _ _ huv ↦
+    rpow_le_rpow_of_nonpos (by positivity)
+      (by nlinarith [Set.mem_Ici.mp hu, Int.floor_le (-a)]) (by linarith)
+  have hfR_int : IntegrableOn fR (Set.Ioi 0) := (hφ_int.comp_add_left ((k : ℝ) + 1)).integrableOn
+  have hfL_int : IntegrableOn fL (Set.Ioi 0) := (hφ_int.comp_sub_left (k : ℝ)).integrableOn
+  have hfR_sum := hfR_anti.summable_of_integrableOn_Ioi_zero hfR_int fun _ _ ↦ hφ_nn _
+  have hfL_sum := hfL_anti.summable_of_integrableOn_Ioi_zero hfL_int fun _ _ ↦ hφ_nn _
+  have hsum_split : ∑' n : ℤ, φ n = (∑' n : ℕ, fR n) + ∑' n : ℕ, fL n := by
+    rw [← (Equiv.addLeft (k + 1)).tsum_eq]
+    simpa [Equiv.addLeft, fR, fL, sub_eq_add_neg, add_assoc] using
+      tsum_of_nat_of_neg_add_one (f := fun n : ℤ ↦ φ ((k + 1 + n : ℤ) : ℝ))
+        (by simpa [fR, add_assoc] using hfR_sum) (by simpa [fL, sub_eq_add_neg] using hfL_sum)
+  -- The two half-line integrals leave only the unit interval containing the maximum.
+  have hI_R : ∫ u in Set.Ioi (0 : ℝ), fR u = ∫ t in Set.Ioi ((k : ℝ) + 1), φ t := by
+    simpa only [Set.image_const_add_Ioi, add_zero] using
+      ((measurePreserving_add_left volume ((k : ℝ) + 1)).setIntegral_image_emb
+        (measurableEmbedding_addLeft _) φ (Set.Ioi 0)).symm
+  have hI_L : ∫ u in Set.Ioi (0 : ℝ), fL u = ∫ t in Set.Iio (k : ℝ), φ t := by
+    simpa only [Set.image_const_sub_Ioi, sub_zero] using
+      ((volume.measurePreserving_sub_left (k : ℝ)).setIntegral_image_emb
+        (measurableEmbedding_subLeft _) φ (Set.Ioi 0)).symm
+  have hI_split : ∫ t : ℝ, φ t = (∫ t in Set.Iio (k : ℝ), φ t) +
+      (∫ t in Set.Icc (k : ℝ) ((k : ℝ) + 1), φ t) + ∫ t in Set.Ioi ((k : ℝ) + 1), φ t := by
+    rw [← setIntegral_union ((Set.Iio_disjoint_Ici le_rfl).mono_right Set.Icc_subset_Ici_self)
+      measurableSet_Icc hφ_int.integrableOn hφ_int.integrableOn,
+      Set.Iio_union_Icc_eq_Iic (by linarith),
+      intervalIntegral.integral_Iic_add_Ioi hφ_int.integrableOn hφ_int.integrableOn]
+  have hI_mid_nn : 0 ≤ ∫ t in Set.Icc (k : ℝ) ((k : ℝ) + 1), φ t :=
+    setIntegral_nonneg measurableSet_Icc fun t _ ↦ hφ_nn t
+  have hI_mid_le : ∫ t in Set.Icc (k : ℝ) ((k : ℝ) + 1), φ t ≤ b ^ (-2 * s) :=
+    (setIntegral_mono_on hφ_int.integrableOn (integrableOn_const (by simp))
+      measurableSet_Icc fun t _ ↦ hφ_le t).trans_eq (by simp)
+  refine abs_le.mpr ⟨?_, ?_⟩ <;> linarith [hfR_anti.tsum_le_integral hfR_int fun _ _ ↦ hφ_nn _,
+    hfR_anti.integral_le_tsum hfR_sum fun _ _ ↦ hφ_nn _,
+    hfL_anti.tsum_le_integral hfL_int fun _ _ ↦ hφ_nn _,
+    hfL_anti.integral_le_tsum hfL_sum fun _ _ ↦ hφ_nn _,
+    hφ_le ((k : ℝ) + 1 + 0), hφ_le ((k : ℝ) - 0)]

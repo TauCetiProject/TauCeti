@@ -63,13 +63,15 @@ namespace TestFunction
 theorem ofReal_abs_integral_lineDeriv_mul_le_enorm_mul_enorm_mul_totalVariationOn (φ : 𝓓(Ω, ℝ))
     (v : E) :
     ENNReal.ofReal |∫ x, ∂_{v} φ x * u x ∂μ| ≤
-      ‖v‖ₑ * ‖(φ : E →ᵇ ℝ)‖ₑ * totalVariationOn μ Ω u := by
+      ‖v‖ₑ * ‖φ.toBoundedContinuousFunction‖ₑ * totalVariationOn μ Ω u := by
   -- `∂_v φ` is the divergence of the vector field `φ v`, which is bounded by `‖v‖ ‖φ‖_∞`.
   have h := ofReal_abs_integral_le_ofReal_mul_totalVariationOn (μ := μ) (u := u)
-    (postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v) φ) (c := ‖v‖ * ‖(φ : E →ᵇ ℝ)‖)
+    (postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v) φ)
+    (c := ‖v‖ * ‖φ.toBoundedContinuousFunction‖)
     fun x => by
-      simpa [norm_smul, mul_comm] using
-        mul_le_mul_of_nonneg_left ((φ : E →ᵇ ℝ).norm_coe_le_norm x) (norm_nonneg v)
+      simpa [norm_smul, mul_comm, TestFunction.coe_toBoundedContinuousFunction] using
+        mul_le_mul_of_nonneg_left (φ.toBoundedContinuousFunction.norm_coe_le_norm x)
+          (norm_nonneg v)
   rwa [divergenceCLM_postcompCLM_toSpanSingleton, ENNReal.ofReal_mul (norm_nonneg v), ofReal_norm,
     ofReal_norm] at h
 
@@ -90,11 +92,12 @@ theorem exists_regular_lineDeriv_ofFun_apply_eq [BorelSpace E]
     (v : E) :
     ∃ ν₁ ν₂ : Measure Ω, ν₁.Regular ∧ ν₂.Regular ∧
       ∀ φ : 𝓓(Ω, ℝ), ∂_{v} (Distribution.ofFun Ω u μ ⊤) φ = ∫ x, φ x ∂ν₁ - ∫ x, φ x ∂ν₂ := by
-  refine (Distribution.forall_exists_abs_le_iff_exists_regular _).1 fun K hK hKΩ => ?_
+  refine (Distribution.hasLocallyFiniteMass_iff_exists_regular _).1
+    (Distribution.hasLocallyFiniteMass_def.2 fun K hK hKΩ => ?_)
   obtain ⟨U, hKU, hU⟩ := hu K hK hKΩ
-  refine ⟨‖v‖ * (totalVariationOn μ U u).toReal, fun φ hφ => ?_⟩
   have hC : 0 ≤ ‖v‖ * (totalVariationOn μ U u).toReal := by positivity
-  rw [Distribution.lineDerivOp_apply_apply]
+  refine ⟨‖v‖ * (totalVariationOn μ U u).toReal, hC, fun φ hφ => ?_⟩
+  rw [Real.norm_eq_abs, Distribution.lineDerivOp_apply_apply]
   by_cases hli : LocallyIntegrableOn u Ω μ
   · -- The same function, as a test function on `U`.
     let φ' : 𝓓(U, ℝ) := ⟨φ, φ.contDiff, φ.hasCompactSupport, hφ.trans hKU⟩
@@ -104,11 +107,12 @@ theorem exists_regular_lineDeriv_ofFun_apply_eq [BorelSpace E]
     simp_rw [hφ'] at h
     rw [Distribution.ofFun_apply hli]
     simp only [neg_apply, smul_eq_mul, neg_mul, integral_neg, abs_neg]
-    have hfin : ‖v‖ₑ * ‖(φ' : E →ᵇ ℝ)‖ₑ * totalVariationOn μ U u ≠ ∞ := by
+    have hfin : ‖v‖ₑ * ‖φ'.toBoundedContinuousFunction‖ₑ * totalVariationOn μ U u ≠ ∞ := by
       simp [ENNReal.mul_eq_top, hU]
     refine ((ENNReal.ofReal_le_iff_le_toReal hfin).1 h).trans_eq ?_
-    have hnorm : ‖(φ' : E →ᵇ ℝ)‖ = ‖(φ : E →ᵇ ℝ)‖ :=
-      congrArg norm (BoundedContinuousFunction.ext fun x => by simp [φ'])
+    have hnorm : ‖φ'.toBoundedContinuousFunction‖ = ‖φ.toBoundedContinuousFunction‖ :=
+      congrArg norm (BoundedContinuousFunction.ext fun x => by
+        simp [φ', TestFunction.coe_toBoundedContinuousFunction])
     simp only [ENNReal.toReal_mul, toReal_eNorm, hnorm]
     ring
   · rw [Distribution.ofFun_eq_zero hli]

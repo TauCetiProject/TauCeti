@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
-# Linear independence of rows in partitioned matrices
+# Linear independence of rows in partitioned matrices, and standard frames
 
 This file proves that the rows of a column-partitioned matrix `[A | B]` are linearly independent
 as soon as the rows of one of its blocks are: two distinct combinations of the rows already
@@ -22,6 +23,19 @@ which is what turns a row count into a dimension: over a field, `[I | A]` has as
 dimension of the code it generates, and `[B | I]` has as many rows as the codimension of the code
 it checks.
 
+Sums of partitioned matrices are computed blockwise (`Matrix.fromCols_add`,
+`Matrix.fromRows_add`), as for `Matrix.fromBlocks_add`.
+
+It also identifies the row-partitioned matrix `(0; 1)`, reindexed along an equivalence
+`e : ι ≃ n₁ ⊕ n₂`, with the frame of the standard basis columns `e⁻¹ (inr j)` of `ι`.
+
+Over a field, `A.mulVec` is surjective exactly when the rows of `A` are linearly independent
+(`Matrix.mulVec_surjective_iff_linearIndependent_row`). Stacking one more row `r` under a matrix
+`A` of full row rank therefore keeps the row rank full exactly when `r` is not a combination
+`c ᵥ* A` of the rows of `A`. For a Jacobian matrix this is the transversality test for a
+hyperplane section: the hyperplane `ℓ = 0` is transverse to the zero set exactly where `ℓ` is not
+a combination of the gradients of the equations.
+
 ## Main declarations
 
 * `Matrix.linearIndependent_row_fromCols_of_left`,
@@ -30,11 +44,61 @@ it checks.
 * `Matrix.linearIndependent_row_one_fromCols`: the rows of `[I | A]` are linearly independent.
 * `Matrix.linearIndependent_row_fromCols_one`: the rows of `[B | I]` are linearly
   independent.
+* `Matrix.fromCols_add` and `Matrix.fromRows_add`: sums of partitioned matrices are blockwise.
+* `Matrix.range_mulVecLin_fromCols`: the column span of `fromCols x y` is the supremum of the
+  column spans of `x` and `y`.
+* `Matrix.fromRows_zero_one_submatrix_equiv`: reindexed along `e : ι ≃ n₁ ⊕ n₂`, the matrix
+  `(0; 1)` is the frame of the standard basis columns `e⁻¹ (inr j)`.
+* `Matrix.eq_mulVec_mulVec_of_mulVec_eq_zero`: if `P` has a right inverse and `F` a left inverse
+  `L` with `P F = 0`, of complementary sizes, then every `u` with `P u = 0` is `F (L u)`.
+* `Matrix.mulVec_surjective_fromRows_replicateRow_iff`: if `A` has full row rank, the matrix
+  `(A; r)` has full row rank exactly when `r` is not of the form `c ᵥ* A`.
 -/
 
 public section
 
 namespace Matrix
+
+/-- The row indexed by `Sum.inr j` in `A.fromRows (a • 1)` is the scaled standard basis vector. -/
+@[simp]
+theorem row_fromRows_smul_one_inr {R r k : Type*} [MulZeroOneClass R] [DecidableEq k]
+    (A : Matrix r k R) (a : R) (j : k) :
+    (A.fromRows (a • (1 : Matrix k k R))).row (.inr j) = a • Pi.single j (1 : R) := by
+  ext i
+  simp [Matrix.one_apply, Pi.single_apply, eq_comm]
+
+section Add
+
+variable {R m m₁ m₂ n n₁ n₂ : Type*} [Add R]
+
+@[simp]
+theorem fromCols_add (A₁ B₁ : Matrix m n₁ R) (A₂ B₂ : Matrix m n₂ R) :
+    fromCols A₁ A₂ + fromCols B₁ B₂ = fromCols (A₁ + B₁) (A₂ + B₂) := by
+  ext i (j | j) <;> rfl
+
+@[simp]
+theorem fromRows_add (A₁ B₁ : Matrix m₁ n R) (A₂ B₂ : Matrix m₂ n R) :
+    fromRows A₁ A₂ + fromRows B₁ B₂ = fromRows (A₁ + B₁) (A₂ + B₂) := by
+  ext (i | i) j <;> rfl
+
+end Add
+
+/-- The column span of `fromCols x y` is the supremum of the column spans of `x` and `y`. -/
+@[simp]
+theorem range_mulVecLin_fromCols {R P σ τ : Type*} [CommSemiring R] [Fintype σ] [Fintype τ]
+    (x : Matrix P σ R) (y : Matrix P τ R) :
+    LinearMap.range (fromCols x y).mulVecLin =
+      LinearMap.range x.mulVecLin ⊔ LinearMap.range y.mulVecLin := by
+  refine le_antisymm ?_ (sup_le ?_ ?_)
+  · rintro _ ⟨c, rfl⟩
+    rw [mulVecLin_apply, fromCols_mulVec]
+    exact Submodule.add_mem_sup ⟨c ∘ Sum.inl, rfl⟩ ⟨c ∘ Sum.inr, rfl⟩
+  · rintro _ ⟨r, rfl⟩
+    refine ⟨Sum.elim r 0, ?_⟩
+    rw [mulVecLin_apply, fromCols_mulVec_sumElim, mulVec_zero, add_zero, mulVecLin_apply]
+  · rintro _ ⟨t, rfl⟩
+    refine ⟨Sum.elim 0 t, ?_⟩
+    rw [mulVecLin_apply, fromCols_mulVec_sumElim, mulVec_zero, zero_add, mulVecLin_apply]
 
 variable {R m n₁ n₂ : Type*} [Semiring R]
 
@@ -59,5 +123,59 @@ theorem linearIndependent_row_one_fromCols [DecidableEq m] (A : Matrix m n₂ R)
 theorem linearIndependent_row_fromCols_one [DecidableEq m] (B : Matrix m n₁ R) :
     LinearIndependent R (fromCols B (1 : Matrix m m R)).row :=
   linearIndependent_row_fromCols_of_right linearIndependent_row_one B
+
+/-- Reindexed along an equivalence `e : ι ≃ n₁ ⊕ n₂`, the matrix `(0; 1)` is the frame of the
+standard basis columns `e⁻¹ (inr j)`, `j : n₂`. -/
+theorem fromRows_zero_one_submatrix_equiv {R ι n₁ n₂ : Type*} [Zero R] [One R] [DecidableEq ι]
+    [DecidableEq n₂] (e : ι ≃ n₁ ⊕ n₂) :
+    (fromRows (0 : Matrix n₁ n₂ R) (1 : Matrix n₂ n₂ R)).submatrix e id =
+      (1 : Matrix ι ι R).submatrix id (e.symm ∘ Sum.inr) := by
+  ext i j
+  obtain ⟨i, rfl⟩ := e.symm.surjective i
+  rcases i with i | i <;> simp [Matrix.one_apply, Function.comp_def, id_eq]
+
+/-- **The kernel of a split frame.** Let `P : β × ν` have a right inverse `B`, and let `F : ν × α`
+have a left inverse `L` with `P F = 0`, where `e : β ⊕ α ≃ ν`. Then every `u` with `P u = 0` is
+`F (L u)`: the square matrix stacking `P` over `L` has the inverse `(B - F L B | F)`. -/
+theorem eq_mulVec_mulVec_of_mulVec_eq_zero {A ν β α : Type*} [Ring A] [IsStablyFiniteRing A]
+    [Fintype ν] [DecidableEq β] [Fintype α] [DecidableEq α] {P : Matrix β ν A} {B : Matrix ν β A}
+    {F : Matrix ν α A} {L : Matrix α ν A} (e : β ⊕ α ≃ ν) (hPB : P * B = 1) (hLF : L * F = 1)
+    (hPF : P * F = 0) {u : ν → A} (hu : P *ᵥ u = 0) : u = F *ᵥ (L *ᵥ u) := by
+  classical
+  have : Finite β := Finite.of_injective _ (e.injective.comp Sum.inl_injective)
+  cases nonempty_fintype β
+  have h₁ : P * (B - F * L * B) = 1 := by simp [Matrix.mul_sub, ← Matrix.mul_assoc, hPF, hPB]
+  have h₂ : L * (B - F * L * B) = 0 := by simp [Matrix.mul_sub, ← Matrix.mul_assoc, hLF]
+  have h : fromRows P L * fromCols (B - F * L * B) F = 1 := by
+    rw [fromRows_mul_fromCols, h₁, hPF, h₂, hLF, fromBlocks_one]
+  -- the square matrices are inverse on both sides
+  have h' := (mul_eq_one_comm_of_equiv e).1 h
+  rw [fromCols_mul_fromRows] at h'
+  calc u
+    _ = ((B - F * L * B) * P + F * L) *ᵥ u := by rw [h', one_mulVec]
+    _ = F *ᵥ (L *ᵥ u) := by simp [add_mulVec, ← mulVec_mulVec, hu]
+
+section Field
+
+variable {K m n : Type*} [Field K] [Fintype n]
+
+/-- Stacking a row `r` under a matrix `A` whose `mulVec` is surjective keeps `mulVec` surjective
+exactly when `r` is not a linear combination `c ᵥ* A` of the rows of `A`. -/
+theorem mulVec_surjective_fromRows_replicateRow_iff [Fintype m] {A : Matrix m n K}
+    (hA : A.mulVec.Surjective) (r : n → K) :
+    (A.fromRows (replicateRow Unit r)).mulVec.Surjective ↔ r ∉ Set.range (· ᵥ* A) := by
+  rw [mulVec_surjective_iff_linearIndependent_row] at hA ⊢
+  have hrow : (A.fromRows (replicateRow Unit r)).row = Sum.elim A.row fun _ ↦ r := by
+    ext (i | i) j <;> simp
+  rw [hrow, linearIndependent_sum]
+  simp only [Sum.elim_comp_inl, Sum.elim_comp_inr, Set.range_const, hA, true_and,
+    linearIndependent_unique_iff (v := fun _ : Unit ↦ r)]
+  have hspan : (Set.range fun c : m → K ↦ c ᵥ* A) = Submodule.span K (Set.range A.row) := by
+    rw [← range_vecMulLinear, LinearMap.coe_range, coe_vecMulLinear]
+  rw [hspan, SetLike.mem_coe, Submodule.disjoint_span_singleton]
+  exact ⟨fun ⟨hr, h⟩ hmem ↦ hr (h hmem), fun h ↦ ⟨fun hr ↦ h (hr ▸ zero_mem _),
+    fun hmem ↦ (h hmem).elim⟩⟩
+
+end Field
 
 end Matrix

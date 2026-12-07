@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRingMap
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Map.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Translation.Basic
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Basic
 
 /-!
 # Galois actions on function fields of Weierstrass curves
@@ -111,6 +111,17 @@ theorem functionFieldGaloisAction_genericX (σ : K ≃ₐ[F] K) :
 theorem functionFieldGaloisAction_genericY (σ : K ≃ₐ[F] K) :
     functionFieldGaloisAction W σ (W⁄K).toAffine.genericY = (W⁄K).toAffine.genericY := by
   rw [Affine.genericY_def, functionFieldGaloisAction_algebraMap_mk, Polynomial.map_X]
+
+/-- For a coefficient automorphism, the function-field map agrees with the coefficient action. -/
+theorem functionFieldMapBaseChange_eq_galoisAction (σ : K ≃ₐ[F] K) :
+    W.functionFieldMapBaseChange σ.toAlgHom = (W.functionFieldGaloisAction σ).toRingHom := by
+  apply Affine.FunctionField.ringHom_ext <;>
+    simp only [functionFieldMapBaseChange_algebraMap, functionFieldMapBaseChange_genericX,
+      functionFieldMapBaseChange_genericY, RingEquiv.toRingHom_eq_coe,
+      RingEquiv.coe_toRingHom, AlgEquiv.coe_toAlgHom,
+      functionFieldGaloisAction_algebraMap, functionFieldGaloisAction_genericX,
+      functionFieldGaloisAction_genericY]
+  exact fun _ ↦ trivial
 
 /-- **The Galois action fixes the function field defined over the ground field.** -/
 @[simp]

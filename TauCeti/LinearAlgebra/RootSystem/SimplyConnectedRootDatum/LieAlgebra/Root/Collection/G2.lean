@@ -28,6 +28,8 @@ formula and commuting pairs, show that commutators strictly increase this table 
 to be inverted in the value ring. The root formulas used here are those of the imported native
 Chevalley commutator development; the collection argument is the graded-subgroup construction
 in `TauCeti.Algebra.Group.Subgroup.OrderedProduct`.
+Collection also holds after omitting either simple root: the correction index is greater
+than both distinct input indices, so it cannot be one of the two simple indices.
 
 ## References
 
@@ -54,28 +56,6 @@ variable (hnil : ∀ r, IsNilpotent
 
 attribute [local instance high] Algebra.toModule
 
--- The finite certificates repeatedly expose the same opaque root and length tables.
-local macro "g2_table" : tactic => `(tactic|
-  (try simp only [simplyConnectedRootDatum_G2, g2SimplyConnectedRootDatum_root, Set.mem_range]
-   try dsimp +instances only [numRoots, rank]
-   simp only [g2Root_apply, g2Length_apply]
-   try dsimp +instances only [numRoots, rank]
-   decide))
-
-private theorem g2_positive_root_sum_pairs : ∀ i j : Fin 6, i < j →
-    (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 i) +
-      (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 j) ∈
-        Set.range (G2.simplyConnectedRootDatum ht).root →
-    (i = 0 ∧ j = 1) ∨ (i = 0 ∧ j = 2) ∨ (i = 0 ∧ j = 3) ∨
-      (i = 1 ∧ j = 4) ∨ (i = 2 ∧ j = 3) := by
-  g2_table
-
-private theorem g2_positive_root_add_ne_zero : ∀ i j : Fin 6,
-    (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 i) +
-      (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 j) ≠ 0 := by
-  simp only [ne_eq, funext_iff, Pi.add_apply, Pi.zero_apply]
-  g2_table
-
 private theorem g2_positive_commutator_mem (A : CommAlgCat ℤ) (i j : Fin 6) (hij : i < j)
     (u v : A) :
     ⁅chevalleyRootSubgroup ρ M hM hnil (Fin.castAdd 6 i) A (Multiplicative.ofAdd u),
@@ -90,22 +70,23 @@ private theorem g2_positive_commutator_mem (A : CommAlgCat ℤ) (i j : Fin 6) (h
       (hsum : (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 k) =
         (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 i) +
           (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 j))
-      (hleft : 2 • (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 i) +
-        (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 j) ∉
-          Set.range (G2.simplyConnectedRootDatum ht).root)
-      (hright : (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 i) +
-        2 • (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 j) ∉
-          Set.range (G2.simplyConnectedRootDatum ht).root) :
+      (hdouble : 2 • (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 i) +
+          (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 j) ∉
+            Set.range (G2.simplyConnectedRootDatum ht).root ∧
+        (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 i) +
+          2 • (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 j) ∉
+            Set.range (G2.simplyConnectedRootDatum ht).root) :
       ⁅X i (Multiplicative.ofAdd u), X j (Multiplicative.ofAdd v)⁆ ∈ P := by
     rw [commutatorElement_chevalleyRootSubgroup_of_root_eq_add ρ M hM hnil
-      hsum hleft hright]
+      hsum hdouble.1 hdouble.2]
     exact mem k hk _
+  obtain ⟨h2, h3, h4, h5, h5'⟩ := root_castAdd_eq_add_g2 ht
   -- Three sum pairs use the one-factor formula, (0,1) the short–long formula,
   -- (0,2) the short–short formula; all other pairs commute.
   by_cases hsum : (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 i) +
       (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 j) ∈
         Set.range (G2.simplyConnectedRootDatum ht).root
-  · rcases g2_positive_root_sum_pairs i j hij hsum with
+  · rcases index_pair_of_root_add_mem_range_root_g2 ht i j hij hsum with
       ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
       ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · -- State the equality through X: elaboration normalizes both the formula's coefficient/
@@ -115,7 +96,7 @@ private theorem g2_positive_commutator_mem (A : CommAlgCat ℤ) (i j : Fin 6) (h
         (α := Fin.castAdd 6 (0 : Fin 6)) (β := Fin.castAdd 6 (1 : Fin 6))
         (γ := Fin.castAdd 6 (2 : Fin 6)) (δ := Fin.castAdd 6 (3 : Fin 6))
         (ε := Fin.castAdd 6 (4 : Fin 6)) (ζ := Fin.castAdd 6 (5 : Fin 6))
-        (by g2_table) (by g2_table) (by g2_table) (by g2_table) A u v
+        h2 h3 h4 h5 A u v
       rw [h]
       exact P.mul_mem (P.mul_mem (P.mul_mem (mem 2 (by decide) _) (mem 3 (by decide) _))
         (mem 4 (by decide) _)) (mem 5 (by decide) _)
@@ -125,16 +106,21 @@ private theorem g2_positive_commutator_mem (A : CommAlgCat ℤ) (i j : Fin 6) (h
         (i := Fin.castAdd 6 (0 : Fin 6)) (j := Fin.castAdd 6 (2 : Fin 6))
         (k := Fin.castAdd 6 (3 : Fin 6)) (l := Fin.castAdd 6 (4 : Fin 6))
         (m := Fin.castAdd 6 (5 : Fin 6))
-        (by g2_table) (by g2_table) (by g2_table)
-        (by g2_table) (by g2_table) (by g2_table) A u v
+        h3 h4 h5 A u v
       rw [h]
       exact P.mul_mem (P.mul_mem (mem 3 (by decide) _) (mem 4 (by decide) _))
         (mem 5 (by decide) _)
-    · exact one_factor 4 (by decide) (by g2_table) (by g2_table) (by g2_table)
-    · exact one_factor 5 (by decide) (by g2_table) (by g2_table) (by g2_table)
-    · exact one_factor 5 (by decide) (by g2_table) (by g2_table) (by g2_table)
-  · have hc := commute_chevalleyRootSubgroup ρ M hM hnil hsum
-      (g2_positive_root_add_ne_zero i j) A u v
+    · exact one_factor 4 (by decide) h4 (two_nsmul_add_notMem_range_root_g2 ht 0 3 (by decide))
+    · exact one_factor 5 (by decide) h5' (two_nsmul_add_notMem_range_root_g2 ht 1 4 (by decide))
+    · exact one_factor 5 (by decide) (h5.trans (add_comm _ _))
+        (two_nsmul_add_notMem_range_root_g2 ht 2 3 (by decide))
+  · -- Positive roots never cancel.
+    have hpos (k : Fin 6) : Fin.castAdd 6 k ∈
+        posRoots (G2.simplyConnectedRootDatum ht) (G2.simplyConnectedBase ht) :=
+      posRoots_rationalRootSystem G2 ht ▸ (mem_posRoots_rational_g2_iff ht _).mpr k.isLt
+    have hc := commute_chevalleyRootSubgroup ρ M hM hnil hsum
+      (root_add_ne_zero_of_mem_posRoots_of_mem_posRootCone _ _ (hpos i)
+        (root_mem_posRootCone_of_mem_posRoots _ _ (hpos j))) A u v
     rw [commutatorElement_def, hc]
     simp
 
@@ -198,6 +184,88 @@ theorem mem_biSup_posRoots_g2_iff_exists_list_prod_map (A : CommAlgCat ℤ)
   simpa only [Finset.mem_univ, iSup_true] using
     mem_biSup_range_iff_exists_list_prod_map (X := X) (ht := id) hcomm hl
       (fun i => by simp [hlall i]) (g := g)
+
+/-- The six-row G₂ collection theorem, indexed by the native positive-root subtype. -/
+theorem exists_prod_of_mem_iSup_posRoots_chevalleyRootSubgroup_G2 {ht : G2.Valid}
+    (ρ : _root_.UniversalEnvelopingAlgebra ℚ (G2.lieAlgebra ht) →ₐ[ℚ] Module.End ℚ V)
+    (M : AddSubgroup V)
+    (hM : ∀ z ∈ TauCeti.UniversalEnvelopingAlgebra.kostantForm
+      (G2.lieBasis ht).rootGenerator (G2.lieBasis ht).h,
+      ∀ v ∈ M, ρ z v ∈ M)
+    (hnil : ∀ r, IsNilpotent
+      (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ ((G2.lieBasis ht).rootGenerator r))))
+    (A : CommAlgCat ℤ)
+    (l : List (posRoots (G2.rationalRootSystem ht) (G2.rationalBase ht)))
+    (hl : l.Nodup) (hcover : ∀ γ, γ ∈ l)
+    (q : LinearMap.GeneralLinearGroup A (A ⊗[ℤ] M))
+    (hq : q ∈ ⨆ γ ∈ posRoots (G2.rationalRootSystem ht) (G2.rationalBase ht),
+      (chevalleyRootSubgroup ρ M hM hnil γ A).range) :
+    ∃ u : posRoots (G2.rationalRootSystem ht) (G2.rationalBase ht) → A,
+      (l.map fun γ => chevalleyRootSubgroup ρ M hM hnil γ.val A
+        (Multiplicative.ofAdd (u γ))).prod = q := by
+  let e := g2PositiveRootEquiv ht
+  obtain ⟨u, hu⟩ := (mem_biSup_posRoots_g2_iff_exists_list_prod_map ρ M hM hnil A
+    (l.map e) (hl.map e.injective)
+    (fun i => List.mem_map.mpr ⟨e.symm i, hcover _, e.apply_symm_apply i⟩) q).mp hq
+  exact ⟨fun γ => u (e γ), by
+    simpa only [List.map_map, Function.comp_def, e, castAdd_g2PositiveRootEquiv] using hu⟩
+
+open scoped Classical in
+/-- In G₂, the positive root groups other than one simple root admit ordered collection
+over every commutative value ring, using the native six-row commutator filtration. -/
+theorem exists_prod_of_mem_iSup_punctured_posRoots_G2 {ht : G2.Valid}
+    (ρ : _root_.UniversalEnvelopingAlgebra ℚ (G2.lieAlgebra ht) →ₐ[ℚ] Module.End ℚ V)
+    (M : AddSubgroup V)
+    (hM : ∀ z ∈ TauCeti.UniversalEnvelopingAlgebra.kostantForm
+      (G2.lieBasis ht).rootGenerator (G2.lieBasis ht).h,
+      ∀ v ∈ M, ρ z v ∈ M)
+    (hnil : ∀ r, IsNilpotent
+      (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ ((G2.lieBasis ht).rootGenerator r))))
+    (A : CommAlgCat ℤ) (i : Fin G2.rank)
+    (l : List {γ // γ ∈ posRoots (G2.rationalRootSystem ht) (G2.rationalBase ht)})
+    (hl : l.Nodup) (hall : ∀ γ, γ ∈ l ↔ γ ≠ ⟨G2.simpleIndex ht i, simpleIndex_mem_posRoots i⟩)
+    (g : LinearMap.GeneralLinearGroup A (A ⊗[ℤ] M))
+    (hg : g ∈ ⨆ γ ∈ Finset.univ.erase
+      (⟨G2.simpleIndex ht i, simpleIndex_mem_posRoots i⟩ :
+        {γ // γ ∈ posRoots (G2.rationalRootSystem ht) (G2.rationalBase ht)}),
+      (chevalleyRootSubgroup ρ M hM hnil γ.val A).range) :
+    ∃ u : {γ // γ ∈ posRoots (G2.rationalRootSystem ht) (G2.rationalBase ht)} → A,
+      (l.map fun γ => chevalleyRootSubgroup ρ M hM hnil γ.val A
+        (Multiplicative.ofAdd (u γ))).prod = g := by
+  classical
+  let X (γ : {γ // γ ∈ posRoots (G2.rationalRootSystem ht) (G2.rationalBase ht)}) :=
+    chevalleyRootSubgroup ρ M hM hnil γ.val A
+  let S := Finset.univ.erase (⟨G2.simpleIndex ht i, simpleIndex_mem_posRoots i⟩ :
+      {γ // γ ∈ posRoots (G2.rationalRootSystem ht) (G2.rationalBase ht)})
+  let e := g2PositiveRootEquiv ht
+  have hcomm (α) (_ : α ∈ S) (β) (_ : β ∈ S) (hne : α ≠ β) :
+      ⁅(X α).range, (X β).range⁆ ≤
+        ⨆ γ ∈ {γ ∈ S | max (e α) (e β) < e γ}, (X γ).range := by
+    let a := e α
+    let b := e β
+    have hab : a ≠ b := e.injective.ne hne
+    have hbound := commutator_range_chevalleyRootSubgroup_g2_le ρ M hM hnil A a b hab
+    rw [castAdd_g2PositiveRootEquiv, castAdd_g2PositiveRootEquiv] at hbound
+    refine hbound.trans (iSup₂_le fun k hk => ?_)
+    let γ := e.symm k
+    have hγval : γ.val = Fin.castAdd 6 k := by
+      rw [← castAdd_g2PositiveRootEquiv ht γ, ← e.apply_symm_apply k]
+    have hk' : max α.val.val β.val.val < k.val := by
+      simpa only [Fin.lt_def, Fin.val_max, a, b, e, g2PositiveRootEquiv_apply_val] using hk
+    have hγ : γ ≠ ⟨G2.simpleIndex ht i, simpleIndex_mem_posRoots i⟩ := by
+      intro heq
+      have heq' := congrArg (fun x => x.val.val) heq
+      have hi : i.val < 2 := i.isLt
+      have hne' : α.val.val ≠ β.val.val := by
+        simpa only [a, b, e, g2PositiveRootEquiv_apply_val] using Fin.val_injective.ne hab
+      simp only [hγval, val_simpleIndex, Fin.val_castAdd] at heq'
+      omega
+    refine le_iSup_of_le γ (le_iSup_of_le
+      (Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨hγ, Finset.mem_univ _⟩, by
+        simpa only [γ, e.apply_symm_apply] using hk⟩) ?_)
+    simp only [X, hγval, le_refl]
+  exact (mem_biSup_range_iff_exists_list_prod_map hcomm hl
+    (fun γ => by simpa only [S, Finset.mem_erase, Finset.mem_univ, and_true] using hall γ)).mp hg
 
 end
 

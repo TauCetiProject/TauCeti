@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Filtered.Connected
+public import Mathlib.CategoryTheory.Filtered.Final
 public import Mathlib.CategoryTheory.Limits.FormalCoproducts.Basic
 public import Mathlib.Data.Fintype.EquivFin
+public import Mathlib.Topology.Category.TopCat.Opens
+public import Mathlib.Topology.Sets.Compacts
 public import Mathlib.Topology.Sets.OpenCover
 public import Mathlib.Topology.ShrinkingLemma
+public import TauCeti.Topology.Maps.IsInducing
 
 /-!
-# Small cofinal systems of open covers
+# Small cofinal systems of open and compact covers
 
 Point-neighborhood covers of a space `X : Type u` form a `u`-small system: their index type
 is `X` itself. Every `u`-small open cover admits a refinement of this form, and pointwise
@@ -33,6 +36,27 @@ categories for colimits of cover-dependent invariants whose transition maps are 
 refinement functions.
 Finite covers retain repeated members and include the empty cover of the empty space.
 
+Finite indexed covers by compact sets (`FiniteCompactCover X`) form the analogous refinement
+preorder for K-presheaves. Pairwise intersections give common refinements on a Hausdorff space,
+where compact sets are closed under finite intersections, and the single set `X` is a cover of a
+compact space. On a compact Hausdorff space every finite open cover shrinks to a finite compact
+cover with the same indices (`FiniteOpenCover.exists_compacts_subset`).
+
+The subtype `finiteRangePointCover X` consists of point-neighborhood covers with finitely many
+distinct opens. It is nonempty and directed on every space. On compact spaces,
+`PointOpenCover.exists_finiteRange_refinement` gives a finite-range refinement of every point
+cover, and the inclusion `finiteRangePointCover.inclusion` is final.
+
+Homeomorphisms transport point-neighborhood covers and actual refinements
+(`PointOpenCover.mapHomeomorph`, `PointOpenCover.mapHomeomorphHom`) and identify the refinement
+preorders (`Homeomorph.pointOpenCoverOrderIso`) and categories
+(`Homeomorph.pointOpenCoverEquivalence`). For a homeomorphism `h` in `TopCat`, the original cover
+refines the preimage along `h` of its transported cover (`Homeomorph.cechPullbackRefinement`).
+An inducing map `f : X → Y` with closed range extends point covers of a nonempty `X` to point
+covers of `Y` (`PointOpenCover.extend`), assigning to each point the extension
+`f V ∪ (range f)ᶜ` of an open `V` of `X` (`Topology.IsInducing.extendOpens`); the inverse image
+of the extended cover refines the original cover (`PointOpenCover.extendRefinement`).
+
 The cover-refinement description follows the Stacks Project, Cohomology of Sheaves, §20.15
 (tag 09UY). Finite cofinality is the compactness argument of J. Pardon, arXiv:1309.2370v6,
 Appendix A, Lemma A.4.4, here without separation or local compactness assumptions.
@@ -42,7 +66,7 @@ public section
 
 open CategoryTheory Limits TopologicalSpace Topology
 
-universe u
+universe u v
 
 namespace TauCeti.Topology
 
@@ -139,7 +163,181 @@ theorem exists_refinement_mem_of_mem_of_mem [NormalSpace X] {ι : Type*} [Finite
   by_contra h
   exact (hW x y hx).2.2 _ h (subset_closure (hW z y hz).1)
 
+variable {Y : Type v} [TopologicalSpace Y]
+
+/-- A refinement can be specified point by point, without choosing its function in advance. -/
+theorem le_iff_forall_exists (U V : PointOpenCover X) :
+    U ≤ V ↔ ∀ x, ∃ y, V.opens x ≤ U.opens y := by
+  constructor
+  · rintro ⟨f⟩ x
+    exact ⟨f.f x, leOfHom (f.φ x)⟩
+  · intro h
+    choose f hf using h
+    exact ⟨⟨f, fun x ↦ homOfLE (hf x)⟩⟩
+
+/-- Move the neighborhoods of a point cover through a homeomorphism. -/
+def mapHomeomorph (U : PointOpenCover X) (h : X ≃ₜ Y) : PointOpenCover Y where
+  opens y := h.opensCongr (U.opens (h.symm y))
+  mem_opens y := U.mem_opens (h.symm y)
+
+/-- The neighborhood assigned to an arbitrary point of the transported cover. -/
+@[simp]
+theorem mapHomeomorph_opens (U : PointOpenCover X) (h : X ≃ₜ Y) (y : Y) :
+    (U.mapHomeomorph h).opens y = h.opensCongr (U.opens (h.symm y)) := by rfl
+
+/-- The identity homeomorphism leaves every actual point-neighborhood cover unchanged. -/
+@[simp]
+theorem mapHomeomorph_refl (U : PointOpenCover X) :
+    U.mapHomeomorph (Homeomorph.refl X) = U := by
+  ext x z
+  rfl
+
+/-- Successive homeomorphisms transport the same actual neighborhoods as their composite. -/
+@[simp]
+theorem mapHomeomorph_trans {Z : Type*} [TopologicalSpace Z]
+    (U : PointOpenCover X) (h : X ≃ₜ Y) (k : Y ≃ₜ Z) :
+    (U.mapHomeomorph h).mapHomeomorph k = U.mapHomeomorph (h.trans k) := by
+  ext x z
+  rfl
+
+/-- Transporting through a homeomorphism and back recovers the same native cover. -/
+theorem mapHomeomorph_symm_mapHomeomorph (U : PointOpenCover X) (h : X ≃ₜ Y) :
+    (U.mapHomeomorph h).mapHomeomorph h.symm = U := by
+  ext x z
+  simp [mapHomeomorph, Homeomorph.opensCongr]
+
+/-- Transport both the neighborhoods and the actual refinement relation. -/
+@[simp]
+theorem mapHomeomorph_le_mapHomeomorph_iff (U V : PointOpenCover X) (h : X ≃ₜ Y) :
+    U.mapHomeomorph h ≤ V.mapHomeomorph h ↔ U ≤ V := by
+  rw [le_iff_forall_exists, le_iff_forall_exists]
+  constructor
+  · intro hUV x
+    obtain ⟨y, hxy⟩ := hUV (h x)
+    refine ⟨h.symm y, h.opensCongr.le_iff_le.mp ?_⟩
+    simpa [mapHomeomorph] using hxy
+  · intro hUV y
+    obtain ⟨x, hyx⟩ := hUV (h.symm y)
+    refine ⟨h x, ?_⟩
+    simpa [mapHomeomorph] using h.opensCongr.monotone hyx
+
+/-- A homeomorphism identifies the native refinement preorders, with no universe restriction. -/
+def _root_.Homeomorph.pointOpenCoverOrderIso (h : X ≃ₜ Y) :
+    PointOpenCover X ≃o PointOpenCover Y where
+  toFun := fun U ↦ U.mapHomeomorph h
+  invFun := fun U ↦ U.mapHomeomorph h.symm
+  left_inv := fun U ↦ U.mapHomeomorph_symm_mapHomeomorph h
+  right_inv := fun U ↦ U.mapHomeomorph_symm_mapHomeomorph h.symm
+  map_rel_iff' := mapHomeomorph_le_mapHomeomorph_iff _ _ h
+
+/-- The cover order equivalence applies by the actual neighborhood transport. -/
+@[simp]
+theorem _root_.Homeomorph.pointOpenCoverOrderIso_apply (h : X ≃ₜ Y) (U : PointOpenCover X) :
+    h.pointOpenCoverOrderIso U = U.mapHomeomorph h := by rfl
+
+/-- The inverse cover order equivalence transports neighborhoods by the inverse homeomorphism. -/
+@[simp]
+theorem _root_.Homeomorph.pointOpenCoverOrderIso_symm_apply (h : X ≃ₜ Y) (U : PointOpenCover Y) :
+    (h.pointOpenCoverOrderIso).symm U = U.mapHomeomorph h.symm := by rfl
+
+/-- Transport an actual refinement function and all its open inclusions. -/
+def mapHomeomorphHom (U : PointOpenCover X) (h : X ≃ₜ Y) {V : PointOpenCover X}
+    (φ : U.toFormalCoproduct ⟶ V.toFormalCoproduct) :
+    (U.mapHomeomorph h).toFormalCoproduct ⟶ (V.mapHomeomorph h).toFormalCoproduct where
+  f y := h (φ.f (h.symm y))
+  φ y := homOfLE (by
+    simpa only [mapHomeomorph_opens, Homeomorph.symm_apply_apply] using
+      h.opensCongr.monotone (leOfHom (φ.φ (h.symm y))))
+
+/-- The actual transported refinement uses the conjugated function on points. -/
+@[simp]
+theorem mapHomeomorphHom_f (U : PointOpenCover X) (h : X ≃ₜ Y) {V : PointOpenCover X}
+    (φ : U.toFormalCoproduct ⟶ V.toFormalCoproduct) (y : Y) :
+    (U.mapHomeomorphHom h φ).f y = h (φ.f (h.symm y)) := by rfl
+
+-- Mathlib's changeFunctor retains the order equivalence and gives its functor the literal
+-- cover-transport object function, so diagrams reindexed along it need no dependent casts.
+/-- A homeomorphism identifies the refinement categories of point-neighborhood covers, with no
+universe restriction. Its functor transports each cover by `PointOpenCover.mapHomeomorph`. -/
+@[expose]
+def _root_.Homeomorph.pointOpenCoverEquivalence (h : X ≃ₜ Y) :
+    PointOpenCover X ≌ PointOpenCover Y :=
+  let G : PointOpenCover X ⥤ PointOpenCover Y :=
+    { obj := fun U ↦ U.mapHomeomorph h
+      map := fun f ↦ homOfLE ((mapHomeomorph_le_mapHomeomorph_iff _ _ h).mpr (leOfHom f)) }
+  (h.pointOpenCoverOrderIso).equivalence.changeFunctor
+    (NatIso.ofComponents (fun U ↦ eqToIso (by
+      simp only [OrderIso.equivalence_functor, Monotone.functor_obj,
+        Homeomorph.pointOpenCoverOrderIso_apply, G])) (fun _ ↦ Subsingleton.elim _ _)
+      : (h.pointOpenCoverOrderIso).equivalence.functor ≅ G)
+
+/-- The cover equivalence transports each cover by the actual neighborhood transport. -/
+@[simp]
+theorem _root_.Homeomorph.pointOpenCoverEquivalence_functor_obj (h : X ≃ₜ Y)
+    (U : PointOpenCover X) : h.pointOpenCoverEquivalence.functor.obj U = U.mapHomeomorph h := by
+  rfl
+
 end PointOpenCover
+
+/-- The original cover refines the inverse image of its transported cover. -/
+@[expose]
+def _root_.Homeomorph.cechPullbackRefinement {X Y : TopCat.{u}} (h : X ≃ₜ Y)
+    (U : PointOpenCover X) :
+    FormalCoproduct.mk Y (fun y ↦ (Opens.map (TopCat.isoOfHomeo h).hom).obj
+      ((U.mapHomeomorph h).opens y)) ⟶ U.toFormalCoproduct :=
+  ⟨h.symm, fun y ↦ homOfLE (by
+    -- FormalCoproduct.mk/toFormalCoproduct reduce the component goal to an Opens inclusion.
+    change (Opens.map (TopCat.isoOfHomeo h).hom).obj ((U.mapHomeomorph h).opens y) ≤
+      U.opens (h.symm y)
+    rw [PointOpenCover.mapHomeomorph_opens]
+    exact le_of_eq (h.opensCongr.symm_apply_apply _))⟩
+
+/-- The actual refinement reads a transported point at its inverse image. -/
+@[simp]
+theorem _root_.Homeomorph.cechPullbackRefinement_f {X Y : TopCat.{u}} (h : X ≃ₜ Y)
+    (U : PointOpenCover X) (y : Y) : (h.cechPullbackRefinement U).f y = h.symm y := by
+  rfl
+
+section Extend
+
+variable {X : Type u} {Y : Type v} [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y}
+
+namespace PointOpenCover
+
+/-- Extend a point-neighborhood cover `V` of a nonempty space `X` along an inducing map `f` with
+closed range: the point `y` is assigned the extension (`Topology.IsInducing.extendOpens`) of the
+open of `V` at `invFun f y`. This is a preimage of `y` when there is one, and otherwise an arbitrary
+point of `X`; then `y` lies in the complement of the range. -/
+noncomputable def extend [Nonempty X] (V : PointOpenCover X) (hf : IsInducing f)
+    (hr : IsClosed (Set.range f)) : PointOpenCover Y where
+  opens y := hf.extendOpens hr (V.opens (Function.invFun f y))
+  mem_opens y := by
+    by_cases hy : y ∈ Set.range f
+    · exact (hf.mem_extendOpens hr).2 (Or.inl ⟨_, V.mem_opens _, Function.invFun_eq hy⟩)
+    · exact (hf.mem_extendOpens hr).2 (Or.inr hy)
+
+/-- The open assigned to `y` by the extended cover. -/
+@[simp]
+theorem extend_opens [Nonempty X] (V : PointOpenCover X) (hf : IsInducing f)
+    (hr : IsClosed (Set.range f)) (y : Y) :
+    (V.extend hf hr).opens y = hf.extendOpens hr (V.opens (Function.invFun f y)) := (rfl)
+
+/-- The inverse image of the extension of `V` along `f` refines `V` through `invFun f`. -/
+noncomputable def extendRefinement {X Y : TopCat.{u}} {f : X ⟶ Y} [Nonempty X]
+    (V : PointOpenCover X) (hf : IsInducing f) (hr : IsClosed (Set.range f)) :
+    FormalCoproduct.mk Y (fun y ↦ (Opens.map f).obj ((V.extend hf hr).opens y)) ⟶
+      V.toFormalCoproduct :=
+  ⟨Function.invFun f, fun _ ↦ homOfLE (Opens.ext (hf.preimage_extendOpens hr _)).le⟩
+
+/-- The refinement of the extension reads a point `y` at `invFun f y`. -/
+@[simp]
+theorem extendRefinement_f {X Y : TopCat.{u}} {f : X ⟶ Y} [Nonempty X] (V : PointOpenCover X)
+    (hf : IsInducing f) (hr : IsClosed (Set.range f)) :
+    (V.extendRefinement hf hr).f = Function.invFun f := (rfl)
+
+end PointOpenCover
+
+end Extend
 
 /-- A finite indexed open cover. The lifted index type lives in the universe of `X`, so the
 collection of all these covers is small in that same universe. Repetitions are allowed. -/
@@ -187,6 +385,16 @@ theorem exists_iso {ι : Type u} [Finite ι] (U : ι → Opens X) (hU : IsOpenCo
     ⟨Fintype.card ι, fun i ↦ U (e i), e.iSup_comp.trans hU.iSup_eq_top⟩
   exact ⟨V, ⟨FormalCoproduct.isoOfComponents e (fun _ ↦ Iso.refl _)⟩⟩
 
+/-- The members of a finite indexed cover isomorphic to a family `W` are members of `W`: the
+member at `i` is the member of `W` at the image of `i`. -/
+theorem opens_eq_of_iso {ν : Type u} {W : ν → Opens X} {T : FiniteOpenCover X}
+    (e : T.toFormalCoproduct ≅ FormalCoproduct.mk ν W) (i : ULift.{u} (Fin T.n)) :
+    T.opens i = W (e.hom.f i) := by
+  have h : e.inv.f (e.hom.f i) = i := congrArg (fun φ ↦ φ.f i) e.hom_inv_id
+  have h' := leOfHom (e.inv.φ (e.hom.f i))
+  rw [h] at h'
+  exact le_antisymm (leOfHom (e.hom.φ i)) h'
+
 /-- On a compact space every small open cover admits a finite indexed refinement. The finite
 subcover is enumerated without excluding the empty subcover. -/
 theorem exists_refinement [CompactSpace X] {ι : Type u} (U : ι → Opens X)
@@ -227,5 +435,139 @@ theorem le_empty [IsEmpty X] (U : FiniteOpenCover X) : U ≤ empty :=
   ⟨⟨fun i ↦ Fin.elim0 i.down, fun i ↦ Fin.elim0 i.down⟩⟩
 
 end FiniteOpenCover
+
+/-- A finite indexed cover of `X` by compact sets. The lifted index type lives in the universe of
+`X`, so the collection of all these covers is small in that same universe. Repetitions and empty
+members are allowed. A space with such a cover is compact. -/
+@[ext]
+structure FiniteCompactCover (X : Type u) [TopologicalSpace X] where
+  /-- The number of indexed members, possibly zero. -/
+  n : ℕ
+  /-- The indexed compact sets; different indices may name the same set. -/
+  compacts : ULift.{u} (Fin n) → Compacts X
+  /-- The members cover the whole space. -/
+  iUnion_eq_univ : ⋃ i, (compacts i : Set X) = Set.univ
+
+namespace FiniteCompactCover
+
+variable {X : Type u} [TopologicalSpace X]
+
+/-- The native family underlying a finite compact cover. -/
+@[simps]
+abbrev toFormalCoproduct (U : FiniteCompactCover X) : FormalCoproduct.{u} (Compacts X) :=
+  ⟨ULift (Fin U.n), U.compacts⟩
+
+/-- Finite compact covers are ordered towards finer covers, forgetting the refinement function. -/
+instance : Preorder (FiniteCompactCover X) where
+  le U V := Nonempty (V.toFormalCoproduct ⟶ U.toFormalCoproduct)
+  le_refl U := ⟨𝟙 _⟩
+  le_trans _ _ _ hUV hVW := ⟨hVW.some ≫ hUV.some⟩
+
+/-- Comparison of finite compact covers means existence of an actual refinement. -/
+theorem le_iff (U V : FiniteCompactCover X) :
+    U ≤ V ↔ Nonempty (V.toFormalCoproduct ⟶ U.toFormalCoproduct) := Iff.rfl
+
+/-- Any finite family of compact sets covering `X` can be enumerated by a lifted `Fin n`, preserving
+the entire indexed family up to a native formal-coproduct isomorphism. -/
+theorem exists_iso {ι : Type u} [Finite ι] (K : ι → Compacts X)
+    (hK : ⋃ i, (K i : Set X) = Set.univ) :
+    ∃ V : FiniteCompactCover X, Nonempty (V.toFormalCoproduct ≅ FormalCoproduct.mk ι K) := by
+  classical
+  let := Fintype.ofFinite ι
+  let e : ULift.{u} (Fin (Fintype.card ι)) ≃ ι := Equiv.ulift.trans (Fintype.equivFin ι).symm
+  refine ⟨⟨Fintype.card ι, fun i ↦ K (e i), ?_⟩,
+    ⟨FormalCoproduct.isoOfComponents e (fun _ ↦ Iso.refl _)⟩⟩
+  rw [← hK]
+  exact e.surjective.iUnion_comp (fun i ↦ (K i : Set X))
+
+/-- The cover of a compact space by the single compact set `X`. -/
+instance [CompactSpace X] : Inhabited (FiniteCompactCover X) :=
+  ⟨⟨1, fun _ ↦ ⊤, by simp only [Compacts.coe_top]; exact Set.iUnion_const _⟩⟩
+
+/-- Any two finite compact covers of a Hausdorff space have a common refinement, by pairwise
+intersections. -/
+instance [T2Space X] : IsDirectedOrder (FiniteCompactCover X) where
+  directed U V := by
+    let W (i : ULift.{u} (Fin U.n) × ULift.{u} (Fin V.n)) := U.compacts i.1 ⊓ V.compacts i.2
+    have hW : ⋃ i, (W i : Set X) = Set.univ := by
+      simp only [W, Compacts.coe_inf, Set.iUnion_prod', ← Set.iUnion_inter_iUnion,
+        U.iUnion_eq_univ, V.iUnion_eq_univ, Set.univ_inter]
+    obtain ⟨T, ⟨e⟩⟩ := exists_iso W hW
+    exact ⟨T, ⟨e.hom ≫ ⟨Prod.fst, fun _ ↦ homOfLE inf_le_left⟩⟩,
+      ⟨e.hom ≫ ⟨Prod.snd, fun _ ↦ homOfLE inf_le_right⟩⟩⟩
+
+/-- On a compact Hausdorff space the finite compact covers form a nonempty directed preorder, hence
+a connected category. -/
+instance [CompactSpace X] [T2Space X] : IsConnected (FiniteCompactCover X) :=
+  IsFiltered.isConnected _
+
+/-- The empty indexed family is a compact cover of the empty space. -/
+def empty [IsEmpty X] : FiniteCompactCover X where
+  n := 0
+  compacts i := Fin.elim0 i.down
+  iUnion_eq_univ := Subsingleton.elim _ _
+
+@[simp]
+theorem empty_n [IsEmpty X] : (empty : FiniteCompactCover X).n = 0 := (rfl)
+
+/-- The empty cover refines every cover of the empty space, so it is a greatest element in the
+refinement preorder. -/
+theorem le_empty [IsEmpty X] (U : FiniteCompactCover X) : U ≤ empty :=
+  ⟨⟨fun i ↦ Fin.elim0 i.down, fun i ↦ Fin.elim0 i.down⟩⟩
+
+end FiniteCompactCover
+
+/-- **Shrinking a finite open cover to a compact cover.** On a compact Hausdorff space, every finite
+open cover `W` has compact members `K i ⊆ W i` that still cover the space. -/
+theorem FiniteOpenCover.exists_compacts_subset {X : Type u} [TopologicalSpace X] [CompactSpace X]
+    [T2Space X] (W : FiniteOpenCover X) : ∃ K : ULift.{u} (Fin W.n) → Compacts X,
+      (∀ i, (K i : Set X) ⊆ W.opens i) ∧ ⋃ i, (K i : Set X) = Set.univ := by
+  obtain ⟨v, hv, -, hvW⟩ := exists_iUnion_eq_closure_subset (u := fun i ↦ (W.opens i : Set X))
+    (fun i ↦ (W.opens i).isOpen) (fun _ ↦ Set.toFinite _) W.isOpenCover.iSup_set_eq_univ
+  exact ⟨fun i ↦ ⟨closure (v i), isClosed_closure.isCompact⟩, hvW,
+    Set.univ_subset_iff.1 (hv ▸ Set.iUnion_mono fun i ↦ subset_closure)⟩
+
+/-- Point-neighborhood covers with finitely many distinct opens, ordered towards refinement. -/
+abbrev finiteRangePointCover (X : Type u) [TopologicalSpace X] :=
+  {W : PointOpenCover X // (Set.range W.opens).Finite}
+
+/-- On a compact space every point-neighborhood cover has a refinement with finitely many
+distinct opens. -/
+theorem PointOpenCover.exists_finiteRange_refinement {X : Type u} [TopologicalSpace X]
+    [CompactSpace X] (U : PointOpenCover X) :
+    ∃ W : finiteRangePointCover X, U ≤ W.val := by
+  classical
+  obtain ⟨V, ⟨φ⟩⟩ := FiniteOpenCover.exists_refinement U.opens U.isOpenCover
+  choose a ha using V.isOpenCover.exists_mem
+  let W : PointOpenCover X := ⟨fun x ↦ V.opens (a x), ha⟩
+  have hW : (Set.range W.opens).Finite :=
+    (Set.finite_range V.opens).subset (by rintro _ ⟨x, rfl⟩; exact ⟨a x, rfl⟩)
+  exact ⟨⟨W, hW⟩, ⟨(⟨a, fun _ ↦ 𝟙 _⟩ : W.toFormalCoproduct ⟶ V.toFormalCoproduct) ≫ φ⟩⟩
+
+namespace finiteRangePointCover
+
+variable {X : Type u} [TopologicalSpace X]
+
+instance : IsDirectedOrder (finiteRangePointCover X) where
+  directed U V := by
+    refine ⟨⟨U.val.inter V.val, ?_⟩, U.val.le_inter_left V.val, U.val.le_inter_right V.val⟩
+    refine ((U.property.prod V.property).image
+      (fun p : Opens X × Opens X ↦ p.1 ⊓ p.2)).subset ?_
+    rintro _ ⟨x, rfl⟩
+    exact ⟨(U.val.opens x, V.val.opens x), ⟨⟨x, rfl⟩, ⟨x, rfl⟩⟩, rfl⟩
+
+instance : Nonempty (finiteRangePointCover X) :=
+  ⟨⟨default, Set.finite_range_const⟩⟩
+
+/-- Forget that a point-neighborhood cover has finite range. -/
+abbrev inclusion : finiteRangePointCover X ⥤ PointOpenCover X :=
+  (show Monotone (fun W : finiteRangePointCover X ↦ W.val) from fun _ _ h ↦ h).functor
+
+/-- On compact spaces, finite-range point-neighborhood covers are cofinal among all point
+covers. -/
+instance [CompactSpace X] : (inclusion (X := X)).Final :=
+  (Monotone.final_functor_iff _).2 PointOpenCover.exists_finiteRange_refinement
+
+end finiteRangePointCover
 
 end TauCeti.Topology

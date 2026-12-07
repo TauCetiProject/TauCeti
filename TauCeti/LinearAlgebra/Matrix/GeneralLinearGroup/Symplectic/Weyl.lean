@@ -56,6 +56,9 @@ the signed permutation group, the Weyl group of the standard symplectic torus.
   diagonal-torus coordinates.
 * `differenceShortRootWeylElement_mem_normalizer_diagonalTorus`: the short-root representative
   belongs to the normalizer of the paired diagonal torus.
+* `isConj_diagonal_comp_perm` and `isConj_diagonal_of_forall_eq_or_eq_inv`: permuting the
+  parameters of a paired diagonal element, or inverting any of them, gives a conjugate element of
+  the symplectic group.
 
 ## References
 
@@ -119,11 +122,11 @@ theorem coe_differenceShortRootWeylElement (hij : i ≠ j) :
   -- the `Ne` proof arguments for `hij.symm` are identified here by proof irrelevance.
   change (a * c) * (b * d) * (a * c) = (a * b * a) * (c * d * c)
   have hac : Commute a c := TauCeti.commute_transvectionUnit _ _
-    (finSumFinEquiv_inl_ne_inr j j) (finSumFinEquiv_inr_ne_inl i i) 1 (-1)
+    (Fin.finSumFinEquiv_inl_ne_inr j j) (Fin.finSumFinEquiv_inr_ne_inl i i) 1 (-1)
   have had : Commute a d := TauCeti.commute_transvectionUnit _ _
-    (finSumFinEquiv_inl_ne_inr j i) (finSumFinEquiv_inr_ne_inl j i) 1 1
+    (Fin.finSumFinEquiv_inl_ne_inr j i) (Fin.finSumFinEquiv_inr_ne_inl j i) 1 1
   have hbc : Commute b c := TauCeti.commute_transvectionUnit _ _
-    (finSumFinEquiv_inl_ne_inr i j) (finSumFinEquiv_inr_ne_inl i j) (-1) (-1)
+    (Fin.finSumFinEquiv_inl_ne_inr i j) (Fin.finSumFinEquiv_inr_ne_inl i j) (-1) (-1)
   calc
     (a * c) * (b * d) * (a * c) = a * (c * b) * d * a * c := by group
     _ = a * (b * c) * d * a * c := by rw [hbc.eq]
@@ -145,8 +148,8 @@ private theorem commute_differenceShortRootWeylElements (hij : i ≠ j) : Commut
     TauCeti.commute_transvectionUnit_transvectionWeylElement
       (differenceShortRoot_second_indices_ne hij)
       (differenceShortRoot_first_indices_ne hij)
-      (finSumFinEquiv_inr_ne_inl i i) (finSumFinEquiv_inl_ne_inr j j)
-      (finSumFinEquiv_inr_ne_inl j i) (finSumFinEquiv_inl_ne_inr j i) 1
+      (Fin.finSumFinEquiv_inr_ne_inl i i) (Fin.finSumFinEquiv_inl_ne_inr j j)
+      (Fin.finSumFinEquiv_inr_ne_inl j i) (Fin.finSumFinEquiv_inl_ne_inr j i) 1
   have hmiddle : Commute
       (TauCeti.transvectionUnit (differenceShortRoot_first_indices_ne hij).symm (-1 : R))
       (TauCeti.transvectionWeylElement (A := R)
@@ -154,8 +157,8 @@ private theorem commute_differenceShortRootWeylElements (hij : i ≠ j) : Commut
     TauCeti.commute_transvectionUnit_transvectionWeylElement
       (differenceShortRoot_second_indices_ne hij)
       (differenceShortRoot_first_indices_ne hij).symm
-      (finSumFinEquiv_inr_ne_inl i j) (finSumFinEquiv_inl_ne_inr i j)
-      (finSumFinEquiv_inr_ne_inl j j) (finSumFinEquiv_inl_ne_inr i i) (-1)
+      (Fin.finSumFinEquiv_inr_ne_inl i j) (Fin.finSumFinEquiv_inl_ne_inr i j)
+      (Fin.finSumFinEquiv_inr_ne_inl j j) (Fin.finSumFinEquiv_inl_ne_inr i i) (-1)
   rw [TauCeti.transvectionWeylElement_def]
   exact (houter.mul_left hmiddle).mul_left houter
 
@@ -211,14 +214,14 @@ theorem differenceShortRootWeylElement_mul_differenceShortRootUnit_mul_inv
     (TauCeti.commute_transvectionUnit_transvectionWeylElement
       (differenceShortRoot_second_indices_ne hij).symm
       (differenceShortRoot_first_indices_ne hij)
-      (finSumFinEquiv_inr_ne_inl j i) (finSumFinEquiv_inl_ne_inr j i)
-      (finSumFinEquiv_inr_ne_inl i i) (finSumFinEquiv_inl_ne_inr j j) c).symm
+      (Fin.finSumFinEquiv_inr_ne_inl j i) (Fin.finSumFinEquiv_inl_ne_inr j i)
+      (Fin.finSumFinEquiv_inr_ne_inl i i) (Fin.finSumFinEquiv_inl_ne_inr j j) c).symm
   have hleft_v : Commute left v :=
     (TauCeti.commute_transvectionUnit_transvectionWeylElement
       (differenceShortRoot_first_indices_ne hij)
       (differenceShortRoot_second_indices_ne hij).symm
-      (finSumFinEquiv_inl_ne_inr j i) (finSumFinEquiv_inr_ne_inl j i)
-      (finSumFinEquiv_inl_ne_inr i i) (finSumFinEquiv_inr_ne_inl j j) c).symm
+      (Fin.finSumFinEquiv_inl_ne_inr j i) (Fin.finSumFinEquiv_inr_ne_inl j i)
+      (Fin.finSumFinEquiv_inl_ne_inr i i) (Fin.finSumFinEquiv_inr_ne_inl j j) c).symm
   calc
     (left * right) * (x * y) * (left * right)⁻¹ =
         left * (right * x * right⁻¹) * (right * y * right⁻¹) * left⁻¹ := by group
@@ -276,8 +279,8 @@ theorem differenceShortRootWeylElement_mul_positiveLongRootTransvectionUnit_mul_
   exact conjugate_crossBlockTransvectionByWeylPair
     (differenceShortRoot_first_indices_ne hij)
     (differenceShortRoot_second_indices_ne hij).symm
-    (finSumFinEquiv_inl_ne_inr j j) (finSumFinEquiv_inl_ne_inr j i)
-    (finSumFinEquiv_inl_ne_inr i i) c
+    (Fin.finSumFinEquiv_inl_ne_inr j j) (Fin.finSumFinEquiv_inl_ne_inr j i)
+    (Fin.finSumFinEquiv_inl_ne_inr i i) c
 
 /-- **A short-root Weyl element transports negative long roots.** Conjugation by the reflection
 representative for `e_i-e_j` sends `x_{-2e_j}(c)` to `x_{-2e_i}(c)`, with no change of parameter. -/
@@ -304,8 +307,8 @@ theorem differenceShortRootWeylElement_mul_negativeLongRootTransvectionUnit_mul_
   exact conjugate_crossBlockTransvectionByWeylPair
     (differenceShortRoot_second_indices_ne hij).symm
     (differenceShortRoot_first_indices_ne hij)
-    (finSumFinEquiv_inr_ne_inl j j) (finSumFinEquiv_inr_ne_inl j i)
-    (finSumFinEquiv_inr_ne_inl i i) c
+    (Fin.finSumFinEquiv_inr_ne_inl j j) (Fin.finSumFinEquiv_inr_ne_inl j i)
+    (Fin.finSumFinEquiv_inr_ne_inl i i) c
 
 /-- Applying a ring homomorphism entrywise to a short-root Weyl element gives the corresponding
 Weyl element over the target ring. -/
@@ -327,22 +330,22 @@ private theorem diagonalCoordinates_comp_swaps (t : Fin m → Rˣ) :
     rw [Function.comp_apply, Function.comp_apply]
     by_cases hai : a = i
     · rw [hai, Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne
-        (finSumFinEquiv_inl_ne_inr j i) (finSumFinEquiv_inl_ne_inr j j)]
+        (Fin.finSumFinEquiv_inl_ne_inr j i) (Fin.finSumFinEquiv_inl_ne_inr j j)]
       simp [finSumFinEquiv_apply_left]
     · by_cases haj : a = j
       · rw [haj, Equiv.swap_apply_right, Equiv.swap_apply_of_ne_of_ne
-          (finSumFinEquiv_inl_ne_inr i i) (finSumFinEquiv_inl_ne_inr i j)]
+          (Fin.finSumFinEquiv_inl_ne_inr i i) (Fin.finSumFinEquiv_inl_ne_inr i j)]
         simp [finSumFinEquiv_apply_left]
       · rw [Equiv.swap_apply_of_ne_of_ne
             (finSumFinEquiv.injective.ne (Sum.inl_injective.ne hai))
             (finSumFinEquiv.injective.ne (Sum.inl_injective.ne haj)),
-          Equiv.swap_apply_of_ne_of_ne (finSumFinEquiv_inl_ne_inr a i)
-            (finSumFinEquiv_inl_ne_inr a j)]
+          Equiv.swap_apply_of_ne_of_ne (Fin.finSumFinEquiv_inl_ne_inr a i)
+            (Fin.finSumFinEquiv_inl_ne_inr a j)]
         simp [finSumFinEquiv_apply_left, Equiv.swap_apply_of_ne_of_ne hai haj]
   · -- On the second block only the second-block swap moves the index.
     rw [Function.comp_apply, Function.comp_apply,
-      Equiv.swap_apply_of_ne_of_ne (finSumFinEquiv_inr_ne_inl a i)
-        (finSumFinEquiv_inr_ne_inl a j)]
+      Equiv.swap_apply_of_ne_of_ne (Fin.finSumFinEquiv_inr_ne_inl a i)
+        (Fin.finSumFinEquiv_inr_ne_inl a j)]
     by_cases hai : a = i
     · rw [hai, Equiv.swap_apply_left]
       simp [finSumFinEquiv_apply_right, Fin.natAdd_eq_addNat]
@@ -455,7 +458,7 @@ matrix exchanging the two symplectic coordinates belonging to `i`. -/
 theorem coe_positiveLongRootWeylElement (i : Fin m) :
     ((positiveLongRootWeylElement (R := R) i : GLSymplecticFin m R) :
         GL (Fin (m + m)) R) =
-      TauCeti.transvectionWeylElement (finSumFinEquiv_inl_ne_inr i i) := by
+      TauCeti.transvectionWeylElement (Fin.finSumFinEquiv_inl_ne_inr i i) := by
   rw [positiveLongRootWeylElement, TauCeti.transvectionWeylElement_def]
   simp
 
@@ -465,7 +468,7 @@ matrix for the opposite ordered pair of symplectic coordinates. -/
 theorem coe_negativeLongRootWeylElement (i : Fin m) :
     ((negativeLongRootWeylElement (R := R) i : GLSymplecticFin m R) :
         GL (Fin (m + m)) R) =
-      TauCeti.transvectionWeylElement (finSumFinEquiv_inr_ne_inl i i) := by
+      TauCeti.transvectionWeylElement (Fin.finSumFinEquiv_inr_ne_inl i i) := by
   rw [negativeLongRootWeylElement, TauCeti.transvectionWeylElement_def]
   simp
 
@@ -500,7 +503,7 @@ theorem positiveLongRootWeylElement_mul_positiveLongRootTransvectionUnit_mul_inv
     coe_negativeLongRootTransvectionUnit]
   rw [TauCeti.transvectionWeylElement_inv]
   exact TauCeti.transvectionWeylElement_mul_transvectionUnit_mul_inv_self
-    (finSumFinEquiv_inl_ne_inr i i) c
+    (Fin.finSumFinEquiv_inl_ne_inr i i) c
 
 /-- Conjugation by the long-root Weyl representative exchanges the negative and positive long
 root subgroups and negates the parameter. -/
@@ -517,7 +520,7 @@ theorem positiveLongRootWeylElement_mul_negativeLongRootTransvectionUnit_mul_inv
     coe_positiveLongRootTransvectionUnit]
   rw [TauCeti.transvectionWeylElement_inv]
   exact TauCeti.transvectionWeylElement_mul_transvectionUnit_mul_inv_symm
-    (finSumFinEquiv_inl_ne_inr i i) c
+    (Fin.finSumFinEquiv_inl_ne_inr i i) c
 
 /-- Conjugation by the long-root Weyl representative inverts the corresponding coordinate of
 the paired diagonal torus and fixes every other coordinate. -/
@@ -543,7 +546,7 @@ theorem positiveLongRootWeylElement_mul_diagonal_mul_inv
         (Fin.castAdd_injective m m).ne hai
       have hright : Fin.castAdd m a ≠ i.addNat m := by
         simpa only [finSumFinEquiv_apply_left, finSumFinEquiv_apply_right,
-          Fin.natAdd_eq_addNat] using finSumFinEquiv_inl_ne_inr a i
+          Fin.natAdd_eq_addNat] using Fin.finSumFinEquiv_inl_ne_inr a i
       rw [Equiv.swap_apply_of_ne_of_ne hleft hright]
       simp [Function.update_of_ne hai]
   · simp only [Function.comp_apply, finSumFinEquiv_apply_left,
@@ -553,7 +556,7 @@ theorem positiveLongRootWeylElement_mul_diagonal_mul_inv
       simp
     · have hleft : a.addNat m ≠ Fin.castAdd m i := by
         simpa only [finSumFinEquiv_apply_left, finSumFinEquiv_apply_right,
-          Fin.natAdd_eq_addNat] using finSumFinEquiv_inr_ne_inl a i
+          Fin.natAdd_eq_addNat] using Fin.finSumFinEquiv_inr_ne_inl a i
       have hright : a.addNat m ≠ i.addNat m := by
         simpa only [Fin.natAdd_eq_addNat] using (Fin.natAdd_injective m m).ne hai
       rw [Equiv.swap_apply_of_ne_of_ne hleft hright]
@@ -639,5 +642,51 @@ theorem map_negativeLongRootWeylElement {S : Type v} [CommRing S]
     GLSymplecticFin.map m R f (negativeLongRootWeylElement i) =
       negativeLongRootWeylElement i := by
   simp [negativeLongRootWeylElement]
+
+/-! ### Conjugacy of paired diagonal elements -/
+
+/-- **Permuting the parameters of a paired diagonal element is a conjugation in the symplectic
+group.** For a permutation `σ` of the coordinates, `diag(t, t⁻¹)` and `diag(t ∘ σ, (t ∘ σ)⁻¹)`
+are conjugate in `TauCeti.GLSymplecticFin m R`. -/
+theorem isConj_diagonal_comp_perm (t : Fin m → Rˣ) (σ : Equiv.Perm (Fin m)) :
+    IsConj (diagonal t) (diagonal (t ∘ σ)) := by
+  induction σ using Equiv.Perm.swap_induction_on generalizing t with
+  | one => exact IsConj.refl _
+  | swap_mul σ i j hij ih =>
+    rw [Equiv.Perm.coe_mul, ← Function.comp_assoc]
+    refine (isConj_iff.2 ⟨differenceShortRootWeylElement hij, ?_⟩).trans (ih (t ∘ Equiv.swap i j))
+    rw [differenceShortRootWeylElement_inv, differenceShortRootWeylElement_mul_diagonal_mul_inv]
+
+/-- Inverting one parameter of a paired diagonal element is a conjugation in the symplectic group,
+by a long-root Weyl representative. -/
+theorem isConj_diagonal_update_inv (t : Fin m → Rˣ) (i : Fin m) :
+    IsConj (diagonal t) (diagonal (Function.update t i (t i)⁻¹)) :=
+  isConj_iff.2 ⟨positiveLongRootWeylElement i, by
+    rw [positiveLongRootWeylElement_inv, positiveLongRootWeylElement_mul_diagonal_mul_inv]⟩
+
+/-- **Inverting any of the parameters of a paired diagonal element is a conjugation in the
+symplectic group.** If each `t' i` is `t i` or `(t i)⁻¹`, then `diag(t, t⁻¹)` and
+`diag(t', t'⁻¹)` are conjugate in `TauCeti.GLSymplecticFin m R`. -/
+theorem isConj_diagonal_of_forall_eq_or_eq_inv {t t' : Fin m → Rˣ}
+    (h : ∀ i, t' i = t i ∨ t' i = (t i)⁻¹) : IsConj (diagonal t) (diagonal t') := by
+  classical
+  -- Invert the parameters in a finite set `s` one at a time.
+  have key (s : Finset (Fin m)) :
+      IsConj (diagonal t) (diagonal fun i ↦ if i ∈ s then (t i)⁻¹ else t i) := by
+    induction s using Finset.induction_on with
+    | empty => simpa using IsConj.refl (diagonal t)
+    | insert a s ha ih =>
+      refine ih.trans ?_
+      convert isConj_diagonal_update_inv _ a using 2
+      funext i
+      by_cases hia : i = a
+      · subst hia
+        simp [ha]
+      · simp [hia]
+  convert key {i | t' i ≠ t i} using 2
+  funext i
+  by_cases hi : t' i = t i
+  · simp [hi]
+  · simpa [hi] using (h i).resolve_left hi
 
 end TauCeti.GLSymplecticFin

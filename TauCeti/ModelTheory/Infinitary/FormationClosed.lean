@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.Infinitary.NegationClosed
-public import TauCeti.ModelTheory.Infinitary.Symbols
 import Mathlib.ModelTheory.Encoding
 import TauCeti.ModelTheory.Basic
 
@@ -32,7 +31,7 @@ uses it.
 Unlike a fragment, a formation-closed fragment determines the size of the language: every function
 and relation symbol occurs in an atomic member. So a formation-closed fragment has at least as many
 members as there are function symbols, and at least as many as there are relation symbols, and the
-formation closure of a countable set is countable exactly over languages with countably many
+formation closure of a countable fragment is countable exactly over languages with countably many
 function and relation symbols. A formation-closed fragment is also infinite, whatever the
 language: formulas are tagged with their arity, so the members `⊥` at different arities are
 distinct.
@@ -41,8 +40,8 @@ distinct.
 
 * `FirstOrder.Language.Fragment.FormationClosed`: a fragment containing the atomic formulas and
   `⊥` and closed under implication, universal quantification and relabelling.
-* `FirstOrder.Language.Fragment.formationClosure`: the least formation-closed fragment containing
-  a set of formulas.
+* `FirstOrder.Language.Fragment.formationClosure`: the closure operator sending a fragment to the
+  least formation-closed fragment containing it.
 
 ## Main results
 
@@ -53,9 +52,10 @@ distinct.
 * `FirstOrder.Language.Fragment.FormationClosed.negationClosed` and
   `FirstOrder.Language.Fragment.negationClosure_le_formationClosure`: a formation-closed fragment
   is negation-closed, so the negation closure lies below the formation closure.
-* `FirstOrder.Language.Fragment.formationClosure_le_iff`: leastness of the formation closure.
+* `FirstOrder.Language.Fragment.isClosed_formationClosure`: the closed fragments of the formation
+  closure are the formation-closed ones.
 * `FirstOrder.Language.Fragment.formationClosure_countable`: over a language with countably many
-  function and relation symbols, a countable set has a countable formation closure.
+  function and relation symbols, a countable fragment has a countable formation closure.
 * `FirstOrder.Language.Fragment.FormationClosed.aleph0_le_mk`: a formation-closed fragment is
   infinite.
 * `FirstOrder.Language.Fragment.FormationClosed.lift_mk_functions_le` and
@@ -66,6 +66,10 @@ distinct.
   formation-closed fragment forces countably many function and relation symbols.
 * `FirstOrder.Language.BoundedFormulaInf.countable_setOf_isAtomic`: over a countable language and
   countably many free variables, there are countably many atomic formulas of each arity.
+* `FirstOrder.Language.Fragment.FormationClosed.comap`,
+  `FirstOrder.Language.LEquiv.formationClosed_map_iff` and
+  `FirstOrder.Language.LEquiv.map_formationClosure`: formation closure pulls back along any
+  language homomorphism and is preserved and reflected by language equivalences.
 
 ## References
 
@@ -74,7 +78,7 @@ distinct.
 
 public section
 
-universe u v u' uι
+universe u v u' v' uι
 
 namespace FirstOrder
 
@@ -268,7 +272,7 @@ open Cardinal in
 members are distinct because each formula is tagged with its arity. -/
 theorem aleph0_le_mk : ℵ₀ ≤ #A := by
   have h : Function.Injective fun n : ℕ => (⟨⟨n, ⊥⟩, hA.bot_mem n⟩ : A) := fun m n h => by
-    simpa using congrArg (fun p : A => p.1.1) h
+    simpa using congrArg (fun p : A => p.val.1) h
   simpa using lift_mk_le_lift_mk_of_injective h
 
 open Cardinal in
@@ -343,63 +347,42 @@ theorem FormationClosed.inf {A B : Fragment L} (hA : A.FormationClosed) (hB : B.
 
 /-! ### The formation closure -/
 
-/-- The **formation closure** of a set of formulas: the least formation-closed fragment containing
-it. -/
-def formationClosure (S : Set (Σ n, L.BoundedFormulaω Empty n)) : Fragment L :=
-  sInf {A | A.FormationClosed ∧ S ⊆ A}
+/-- The **formation closure** of a fragment: the least formation-closed fragment containing it.
+It is built with Mathlib's `ClosureOperator.ofCompletePred` from `FormationClosed.sInf`, and
+leastness, monotonicity and idempotence come from the `ClosureOperator` API. -/
+def formationClosure : ClosureOperator (Fragment L) :=
+  .ofCompletePred FormationClosed fun _ => FormationClosed.sInf
 
-/-- A formula belongs to the formation closure of `S` exactly when it belongs to every
-formation-closed fragment containing `S`. -/
-theorem mem_formationClosure {S : Set (Σ n, L.BoundedFormulaω Empty n)}
-    {p : Σ n, L.BoundedFormulaω Empty n} :
-    p ∈ formationClosure S ↔ ∀ A : Fragment L, A.FormationClosed → S ⊆ A → p ∈ A := by
-  simp [formationClosure, and_imp]
+/-- The closed fragments of the formation closure are the formation-closed ones. -/
+@[simp]
+theorem isClosed_formationClosure {A : Fragment L} :
+    formationClosure.IsClosed A ↔ A.FormationClosed :=
+  Iff.rfl
 
 /-- The formation closure is formation-closed. -/
-theorem formationClosed_formationClosure (S : Set (Σ n, L.BoundedFormulaω Empty n)) :
-    (formationClosure S).FormationClosed :=
-  FormationClosed.sInf fun _ hA => hA.1
+theorem formationClosed_formationClosure (A : Fragment L) :
+    (formationClosure A).FormationClosed :=
+  isClosed_formationClosure.1 (formationClosure.isClosed_closure A)
 
-/-- A set of formulas lies in its formation closure. -/
-theorem subset_formationClosure (S : Set (Σ n, L.BoundedFormulaω Empty n)) :
-    S ⊆ formationClosure S :=
-  fun _ hp => mem_formationClosure.2 fun _ _ hS => hS hp
+/-- A formula belongs to the formation closure of `A` exactly when it belongs to every
+formation-closed fragment containing `A`. -/
+theorem mem_formationClosure {A : Fragment L} {p : Σ n, L.BoundedFormulaω Empty n} :
+    p ∈ formationClosure A ↔ ∀ B : Fragment L, B.FormationClosed → A ≤ B → p ∈ B :=
+  ⟨fun hp _ hB hAB => formationClosure.closure_min hAB (isClosed_formationClosure.2 hB) hp,
+    fun h => h _ (formationClosed_formationClosure A) (formationClosure.le_closure A)⟩
 
-/-- **Leastness.** The formation closure of `S` lies below a formation-closed fragment exactly
-when `S` does. -/
-theorem formationClosure_le_iff {S : Set (Σ n, L.BoundedFormulaω Empty n)} {A : Fragment L}
-    (hA : A.FormationClosed) : formationClosure S ≤ A ↔ S ⊆ A :=
-  ⟨fun h => (subset_formationClosure S).trans (SetLike.coe_subset_coe.2 h),
-    fun h => sInf_le ⟨hA, h⟩⟩
-
-/-- The formation closure is monotone. -/
-theorem formationClosure_mono {S T : Set (Σ n, L.BoundedFormulaω Empty n)} (h : S ⊆ T) :
-    formationClosure S ≤ formationClosure (L := L) T :=
-  (formationClosure_le_iff (formationClosed_formationClosure T)).2
-    (h.trans (subset_formationClosure T))
-
-/-- The fragment generated by `S` lies below its formation closure. -/
-theorem generated_le_formationClosure (S : Set (Σ n, L.BoundedFormulaω Empty n)) :
-    generated S ≤ formationClosure S :=
-  generated_le_iff.2 (subset_formationClosure S)
-
-/-- The negation closure of `S` lies below its formation closure. -/
-theorem negationClosure_le_formationClosure (S : Set (Σ n, L.BoundedFormulaω Empty n)) :
-    negationClosure S ≤ formationClosure S :=
-  (negationClosure_le_iff (formationClosed_formationClosure S).negationClosed).2
-    (subset_formationClosure S)
-
-/-- A formation-closed fragment is its own formation closure. -/
-theorem FormationClosed.formationClosure_eq {A : Fragment L} (hA : A.FormationClosed) :
-    formationClosure (A : Set (Σ n, L.BoundedFormulaω Empty n)) = A :=
-  le_antisymm ((formationClosure_le_iff hA).2 subset_rfl) (subset_formationClosure _)
+/-- The negation closure of a fragment lies below its formation closure. -/
+theorem negationClosure_le_formationClosure (A : Fragment L) :
+    negationClosure A ≤ formationClosure A :=
+  negationClosure.closure_min (formationClosure.le_closure A)
+    (isClosed_negationClosure.2 (formationClosed_formationClosure A).negationClosed)
 
 /-! ### Countability of the formation closure
 
-The formation closure of a countable set is the union of countably many countable stages: start
-from the set, the atomic formulas and `⊥` at every arity, and at each stage add the implications,
-universal quantifications and relabellings of members of the previous stage, closing under
-components. -/
+The formation closure of a countable fragment is the union of countably many countable stages:
+start from the fragment, the atomic formulas and `⊥` at every arity, and at each stage add the
+implications, universal quantifications and relabellings of members of the previous stage, closing
+under components. -/
 
 /-- One stage of formation: the implications, universal quantifications and relabellings of
 members of `X`, together with `X`, closed under components. -/
@@ -478,17 +461,82 @@ private theorem formationClosed_formationLimit (S : Set (Σ n, L.BoundedFormula�
       Set.mem_iUnion.2 ⟨_, Set.mem_iUnion.2 ⟨f, Set.mem_image_of_mem _ hi⟩⟩⟩))⟩
 
 /-- **Countability.** Over a language with countably many function and relation symbols, the
-formation closure of a countable set of formulas is countable. -/
+formation closure of a countable fragment is countable. -/
 theorem formationClosure_countable [Countable (Σ l, L.Functions l)]
-    [Countable (Σ l, L.Relations l)] {S : Set (Σ n, L.BoundedFormulaω Empty n)}
-    (hS : S.Countable) :
-    ((formationClosure S : Fragment L) : Set (Σ n, L.BoundedFormulaω Empty n)).Countable := by
-  refine ((Set.countable_iUnion (formationStage_countable hS)).mono
-    fun p hp => Set.mem_iUnion.2 (mem_formationLimit.1 hp)).mono
-    (SetLike.coe_subset_coe.2 ((formationClosure_le_iff (formationClosed_formationLimit S)).2 ?_))
-  exact fun p hp => mem_formationLimit.2 ⟨0, Or.inl (Or.inl hp)⟩
+    [Countable (Σ l, L.Relations l)] {A : Fragment L}
+    (hA : (A : Set (Σ n, L.BoundedFormulaω Empty n)).Countable) :
+    ((formationClosure A : Fragment L) : Set (Σ n, L.BoundedFormulaω Empty n)).Countable :=
+  ((Set.countable_iUnion (formationStage_countable hA)).mono
+    fun _ hp => Set.mem_iUnion.2 (mem_formationLimit.1 hp)).mono
+    (SetLike.coe_subset_coe.2 (formationClosure.closure_min
+      (fun _ hp => mem_formationLimit.2 ⟨0, Or.inl (Or.inl hp)⟩)
+      (isClosed_formationClosure.2 (formationClosed_formationLimit _))))
+
+/-! ### Transport along language maps -/
+
+section LanguageMap
+
+variable {L' : Language.{u', v'}}
+
+/-- Pulling back a formation-closed fragment along any language homomorphism gives a
+formation-closed fragment. -/
+theorem FormationClosed.comap {B : Fragment L'} (hB : B.FormationClosed) (g : L →ᴸ L') :
+    (B.comap g).FormationClosed where
+  bot_mem n := mem_comap.2 (by rw [LHom.onBoundedFormulaInf_bot]; exact hB.bot_mem n)
+  atomic_mem h := by
+    cases h with
+    | equal t₁ t₂ =>
+      exact mem_comap.2 (by rw [LHom.onBoundedFormulaInf_equal]; exact hB.atomic_mem (.equal _ _))
+    | rel R ts =>
+      exact mem_comap.2 (by rw [LHom.onBoundedFormulaInf_rel]; exact hB.atomic_mem (.rel _ _))
+  imp_mem hφ hψ := mem_comap.2 (by
+    rw [LHom.onBoundedFormulaInf_imp]
+    exact hB.imp_mem (mem_comap.1 hφ) (mem_comap.1 hψ))
+  all_mem hφ := mem_comap.2 (by
+    rw [LHom.onBoundedFormulaInf_all]
+    exact hB.all_mem (mem_comap.1 hφ))
+  mapBound_mem f hφ := mem_comap.2 (by
+    rw [LHom.onBoundedFormulaInf_mapBound]
+    exact hB.mapBound_mem f (mem_comap.1 hφ))
+
+/-- The image of a formation closure along a language homomorphism lies inside the formation
+closure of the image. Equality need not hold when `g` misses symbols of `L'`, since the formation
+closure in `L'` contains atomic formulas in those symbols. -/
+theorem map_formationClosure_le (g : L →ᴸ L') (A : Fragment L) :
+    (formationClosure A).map g ≤ formationClosure (A.map g) :=
+  map_le_iff_le_comap.2 (formationClosure.closure_min
+    (map_le_iff_le_comap.1 (formationClosure.le_closure _))
+    (isClosed_formationClosure.2 ((formationClosed_formationClosure _).comap g)))
+
+end LanguageMap
 
 end Fragment
+
+namespace LEquiv
+
+variable {L : Language.{u, v}} {L' : Language.{u', v'}}
+
+/-- Mapping along a language equivalence preserves and reflects formation closure. -/
+@[simp]
+theorem formationClosed_map_iff (e : L ≃ᴸ L') {A : Fragment L} :
+    (A.map e.toLHom).FormationClosed ↔ A.FormationClosed := by
+  constructor
+  · intro h
+    simpa only [Fragment.comap_comap, e.left_inv, Fragment.comap_id,
+      ← e.comap_invLHom_eq_map_toLHom] using h.comap e.toLHom
+  · rw [← e.comap_invLHom_eq_map_toLHom]
+    exact fun h => h.comap e.invLHom
+
+/-- Mapping along a language equivalence commutes with formation closure. -/
+theorem map_formationClosure (e : L ≃ᴸ L') (A : Fragment L) :
+    (Fragment.formationClosure A).map e.toLHom = Fragment.formationClosure (A.map e.toLHom) :=
+  le_antisymm (Fragment.map_formationClosure_le e.toLHom A)
+    (Fragment.formationClosure.closure_min
+      (Fragment.monotone_map e.toLHom (Fragment.formationClosure.le_closure A))
+      (Fragment.isClosed_formationClosure.2
+        (e.formationClosed_map_iff.2 (Fragment.formationClosed_formationClosure A))))
+
+end LEquiv
 
 end Language
 

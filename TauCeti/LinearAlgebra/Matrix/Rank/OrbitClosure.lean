@@ -83,10 +83,10 @@ then `Y` is nilpotent too. -/
 theorem isNilpotent_of_forall_rank_pow_le {K : Type*} [Field K] {X Y : Matrix n n K}
     (hX : IsNilpotent X) (h : ∀ k, (Y ^ k).rank ≤ (X ^ k).rank) : IsNilpotent Y := by
   obtain ⟨N, hN⟩ := hX
-  apply (isNilpotent_toLin'_iff Y).1
+  apply (isNilpotent_mulVecLin_iff Y).1
   refine ⟨N, LinearMap.range_eq_bot.1 (Submodule.finrank_eq_zero.1 ?_)⟩
   have := h N
-  rwa [hN, rank_zero, Nat.le_zero, rank, ← toLin'_apply', toLin'_pow] at this
+  rwa [hN, rank_zero, Nat.le_zero, ← finrank_range_mulVecLin, mulVecLin_pow] at this
 
 section Zariski
 
@@ -132,7 +132,7 @@ theorem add_smul_toMatrix'_joinEnds_mem_orbit (c : Module.End.JordanChainBasis (
       MulAction.orbit (ConjAct (GL n K)) (Y + LinearMap.toMatrix' (c.joinEnds i j)) := by
   obtain ⟨e, he⟩ := c.exists_linearEquiv_conj_add_smul_joinEnds hij one_ne_zero ht
   refine mem_orbit_conjAct_iff_exists_linearEquiv_conj.2 ⟨e, ?_⟩
-  simpa only [map_add, map_smul, toLin'_toMatrix', one_smul] using he
+  simpa only [map_add, map_smul, toLin'_apply', LinearMap.mulVecLin_toMatrix', one_smul] using he
 
 /-- **Ranks along an elementary degeneration.** For distinct chains `i ≠ j` and `t ≠ 0`, the rank
 of `(Y + t • M) ^ k`, where `M` is the matrix of `c.joinEnds i j`, is the rank of `Y ^ k` plus one
@@ -141,8 +141,10 @@ theorem rank_pow_add_smul_toMatrix'_joinEnds (c : Module.End.JordanChainBasis (t
     {i j : ι} (hij : i ≠ j) {t : K} (ht : t ≠ 0) (k : ℕ) :
     ((Y + t • LinearMap.toMatrix' (c.joinEnds i j)) ^ k).rank =
       (Y ^ k).rank + if c.len j ≤ k ∧ k ≤ c.len i then 1 else 0 := by
-  rw [rank, rank, ← toLin'_apply', ← toLin'_apply', toLin'_pow, toLin'_pow, map_add, map_smul,
-    toLin'_toMatrix', c.finrank_range_add_smul_joinEnds_pow hij ht]
+  rw [← finrank_range_mulVecLin, ← finrank_range_mulVecLin, mulVecLin_pow, mulVecLin_pow,
+    ← toLin'_apply', ← toLin'_apply', map_add, map_smul,
+    toLin'_apply' (LinearMap.toMatrix' _), LinearMap.mulVecLin_toMatrix',
+    c.finrank_range_add_smul_joinEnds_pow hij ht]
 
 omit [Finite ι] in
 /-- **Elementary degenerations lie in orbit closures.** Over a field with continuous ring
@@ -189,7 +191,7 @@ variable {K : Type*} [Field K]
 private theorem rank_pow_add_sum_min_len {Y : Matrix n n K} {ι : Type*} [Fintype ι]
     (c : Module.End.JordanChainBasis (toLin' Y) ι) (k : ℕ) :
     (Y ^ k).rank + ∑ i, min k (c.len i) = Fintype.card n := by
-  rw [rank, ← toLin'_apply', toLin'_pow, ← c.finrank_ker_pow,
+  rw [← finrank_range_mulVecLin, mulVecLin_pow, ← toLin'_apply', ← c.finrank_ker_pow,
     LinearMap.finrank_range_add_finrank_ker, Module.finrank_fintype_fun_eq_card]
 
 /-- If the rank of some power of `Y` is strictly smaller than that of the same power of `X`, then
@@ -233,10 +235,10 @@ theorem mem_of_forall_rank_pow_le {X : Matrix n n K} (hX : IsNilpotent X)
   induction d using Nat.strong_induction_on with
   | _ d ih =>
   rintro Y rfl h
-  have hXl : IsNilpotent (toLin' X) := (isNilpotent_toLin'_iff X).2 hX
+  have hXl : IsNilpotent (toLin' X) := (isNilpotent_mulVecLin_iff X).2 hX
   obtain ⟨κ, _, ⟨b⟩⟩ := Module.End.exists_jordanChainBasis hXl
   have hYl : IsNilpotent (toLin' Y) :=
-    (isNilpotent_toLin'_iff Y).2 (isNilpotent_of_forall_rank_pow_le hX h)
+    (isNilpotent_mulVecLin_iff Y).2 (isNilpotent_of_forall_rank_pow_le hX h)
   obtain ⟨ι, _, ⟨c⟩⟩ := Module.End.exists_jordanChainBasis hYl
   by_cases heq : ∀ k, (Y ^ k).rank = (X ^ k).rank
   · -- Equal ranks of powers make `Y` conjugate to `X`.
@@ -309,12 +311,15 @@ theorem mem_zeroLocus_vanishingIdeal_orbit_iff_forall_rank_pow_le {k : Type*} [F
 exactly when `rank (Y ^ k) ≤ rank (X ^ k)` for every `k`. -/
 theorem jordanPartition_dominates_jordanPartition_iff {X Y : Matrix n n K} (hX : IsNilpotent X)
     (hY : IsNilpotent Y) :
-    (Module.End.jordanPartition (toLin' X) ((isNilpotent_toLin'_iff X).2 hX)).Dominates
-        (Module.End.jordanPartition (toLin' Y) ((isNilpotent_toLin'_iff Y).2 hY)) ↔
+    (Module.End.jordanPartition (toLin' X)
+      ((toLin'_apply' X).symm ▸ (isNilpotent_mulVecLin_iff X).2 hX)).Dominates
+        (Module.End.jordanPartition (toLin' Y)
+          ((toLin'_apply' Y).symm ▸ (isNilpotent_mulVecLin_iff Y).2 hY)) ↔
       ∀ k, (Y ^ k).rank ≤ (X ^ k).rank := by
   rw [Module.End.jordanPartition_dominates_jordanPartition_iff]
   refine forall_congr' fun k => ?_
-  rw [rank, rank, ← toLin'_apply', ← toLin'_apply', toLin'_pow, toLin'_pow]
+  rw [← finrank_range_mulVecLin, ← finrank_range_mulVecLin, mulVecLin_pow, mulVecLin_pow,
+    ← toLin'_apply', ← toLin'_apply']
 
 /-- **Orbit closures and dominance.** Over a field with continuous ring operations and closed
 points in which `0` is not isolated, such as `ℂ`, a nilpotent matrix `Y` lies in the closure of the
@@ -324,8 +329,10 @@ theorem mem_closure_orbit_iff_jordanPartition_dominates [TopologicalSpace K]
     [IsTopologicalRing K] [T1Space K] [(𝓝[≠] (0 : K)).NeBot] {X Y : Matrix n n K}
     (hX : IsNilpotent X) (hY : IsNilpotent Y) :
     Y ∈ closure (MulAction.orbit (ConjAct (GL n K)) X) ↔
-      (Module.End.jordanPartition (toLin' X) ((isNilpotent_toLin'_iff X).2 hX)).Dominates
-        (Module.End.jordanPartition (toLin' Y) ((isNilpotent_toLin'_iff Y).2 hY)) := by
+      (Module.End.jordanPartition (toLin' X)
+      ((toLin'_apply' X).symm ▸ (isNilpotent_mulVecLin_iff X).2 hX)).Dominates
+        (Module.End.jordanPartition (toLin' Y)
+          ((toLin'_apply' Y).symm ▸ (isNilpotent_mulVecLin_iff Y).2 hY)) := by
   rw [mem_closure_orbit_iff_forall_rank_pow_le hX,
     jordanPartition_dominates_jordanPartition_iff hX hY]
 
@@ -336,8 +343,10 @@ theorem mem_zeroLocus_vanishingIdeal_orbit_iff_jordanPartition_dominates {k : Ty
     [Algebra k K] [Infinite K] {X Y : Matrix n n K} (hX : IsNilpotent X) (hY : IsNilpotent Y) :
     Function.uncurry Y ∈ zeroLocus K (vanishingIdeal k
         (Function.uncurry '' (MulAction.orbit (ConjAct (GL n K)) X : Set (Matrix n n K)))) ↔
-      (Module.End.jordanPartition (toLin' X) ((isNilpotent_toLin'_iff X).2 hX)).Dominates
-        (Module.End.jordanPartition (toLin' Y) ((isNilpotent_toLin'_iff Y).2 hY)) := by
+      (Module.End.jordanPartition (toLin' X)
+      ((toLin'_apply' X).symm ▸ (isNilpotent_mulVecLin_iff X).2 hX)).Dominates
+        (Module.End.jordanPartition (toLin' Y)
+          ((toLin'_apply' Y).symm ▸ (isNilpotent_mulVecLin_iff Y).2 hY)) := by
   rw [mem_zeroLocus_vanishingIdeal_orbit_iff_forall_rank_pow_le hX,
     jordanPartition_dominates_jordanPartition_iff hX hY]
 

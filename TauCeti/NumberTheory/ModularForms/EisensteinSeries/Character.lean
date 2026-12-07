@@ -103,9 +103,7 @@ theorem charWeight_intCast [NeZero N] (huv : u * v ∣ N) (x : Fin 2 → ℤ) :
   simp only [charWeight, Function.comp_apply]
   have h1 : (((x 1 : ZMod N).val : ℕ) : ZMod v) = (x 1 : ZMod v) := by
     rw [ZMod.natCast_val, ZMod.cast_intCast hv]
-  have hdvd : v ∣ (x 0 : ZMod N).val ↔ (v : ℤ) ∣ x 0 := by
-    rw [← ZMod.natCast_eq_zero_iff, ZMod.natCast_val,
-      ZMod.cast_intCast hv, ZMod.intCast_zmod_eq_zero_iff_dvd]
+  have hdvd := ZMod.dvd_val_intCast_iff hv (x 0)
   rw [h1]
   simp only [hdvd]
   split_ifs with h
@@ -332,7 +330,7 @@ theorem mem_modFormCharSpace_of_slash_Gamma0_eq (huv : u * v ∣ N)
   rw [mem_modFormCharSpace_iff_nebentypus]
   intro g
   -- `SL_slash`: slashing by `g` is slashing by its image `mapGL ℝ g`
-  have hslash : ⇑f ∣[k] mapGL ℝ (g : SL(2, ℤ)) = _ := (SL_slash _ _).symm.trans (hf _ g.2)
+  have hslash : ⇑f ∣[k] mapGL ℝ (g : SL(2, ℤ)) = _ := (SL_slash _ _).symm.trans (hf _ g.property)
   rw [hslash, MulChar.coe_toUnitHom, MulChar.coeToFun_mul,
     Pi.mul_apply, DirichletCharacter.changeLevel_eq_cast_of_dvd,
     DirichletCharacter.changeLevel_eq_cast_of_dvd]

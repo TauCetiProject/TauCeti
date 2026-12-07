@@ -24,8 +24,10 @@ import TauCeti.LinearAlgebra.Alternating.Alternatization
 This file constructs the paired wedge of continuous alternating maps on real modules with a
 topology. Its determinant normalization is the signed-permutation sum divided by the two input
 factorials. It provides bilinearity and pullback compatibility for general topological coefficient
-spaces, including the flip law, and transports a degree equality in the first factor through the
-wedge (`ContinuousAlternatingMap.pairedWedge_apply_of_left_eq_smul_cast`). A pairing that turns
+spaces, including the flip law and its consequence that a form of odd degree wedges to zero with
+itself along a symmetric pairing (`ContinuousAlternatingMap.pairedWedge_self_eq_zero_of_odd`), and
+transports a degree equality in the first factor through the wedge
+(`ContinuousAlternatingMap.pairedWedge_apply_of_left_eq_smul_cast`). A pairing that turns
 multiplication by one scalar into multiplication by another, such as a complex-bilinear pairing,
 makes the paired wedge semilinear in the same way, and the paired wedge is natural for coefficient
 maps intertwining two pairings.
@@ -145,7 +147,7 @@ theorem pairedWedge_apply {k l : ℕ} (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
         ∑ σ : Equiv.Perm (Fin (k + l)), Equiv.Perm.sign σ •
           μ (φ (fun i ↦ v (σ (Fin.castAdd l i))))
             (ψ (fun j ↦ v (σ (Fin.natAdd k j)))) := by
-  simp only [pairedWedge, ContinuousAlternatingMap.smul_apply,
+  simp only [pairedWedge, smul_apply,
     ContinuousMultilinearMap.alternatization_apply_apply,
     wedgeWithUnalternatedContinuous_apply]
   simp only [Function.comp_apply]
@@ -245,7 +247,7 @@ theorem pairedWedge_add_left [ContinuousAdd F₁] {k l : ℕ} (μ : F₁ →L[�
     (φ φ' : E [⋀^Fin k]→L[ℝ] F₁) (ψ : E [⋀^Fin l]→L[ℝ] F₂) :
     pairedWedge μ hμ (φ + φ') ψ = pairedWedge μ hμ φ ψ + pairedWedge μ hμ φ' ψ := by
   ext v
-  simp only [pairedWedge_apply, ContinuousAlternatingMap.add_apply, map_add, _root_.add_apply,
+  simp only [pairedWedge_apply, add_apply, map_add, _root_.add_apply,
     smul_add, Finset.sum_add_distrib]
 
 /-- The paired wedge is additive in its second alternating map. -/
@@ -255,7 +257,7 @@ theorem pairedWedge_add_right [ContinuousAdd F₂] {k l : ℕ} (μ : F₁ →L[�
     (φ : E [⋀^Fin k]→L[ℝ] F₁) (ψ ψ' : E [⋀^Fin l]→L[ℝ] F₂) :
     pairedWedge μ hμ φ (ψ + ψ') = pairedWedge μ hμ φ ψ + pairedWedge μ hμ φ ψ' := by
   ext v
-  simp only [pairedWedge_apply, ContinuousAlternatingMap.add_apply, map_add,
+  simp only [pairedWedge_apply, add_apply, map_add,
     smul_add, Finset.sum_add_distrib]
 
 /-- The paired wedge distributes over finite sums in its first alternating map. -/
@@ -284,7 +286,7 @@ theorem pairedWedge_smul_left_of_map_smul {S S' : Type*} [Monoid S] [DistribMulA
     (φ : E [⋀^Fin k]→L[ℝ] F₁) (ψ : E [⋀^Fin l]→L[ℝ] F₂) :
     pairedWedge μ hμ (c • φ) ψ = d • pairedWedge μ hμ φ ψ := by
   ext v
-  simp only [pairedWedge_apply, ContinuousAlternatingMap.smul_apply, hcd, Finset.smul_sum,
+  simp only [pairedWedge_apply, smul_apply, hcd, Finset.smul_sum,
     smul_comm _ d]
 
 /-- If the pairing turns multiplication by `c` in its second argument into multiplication by
@@ -298,7 +300,7 @@ theorem pairedWedge_smul_right_of_map_smul {S S' : Type*} [Monoid S] [DistribMul
     (φ : E [⋀^Fin k]→L[ℝ] F₁) (ψ : E [⋀^Fin l]→L[ℝ] F₂) :
     pairedWedge μ hμ φ (c • ψ) = d • pairedWedge μ hμ φ ψ := by
   ext v
-  simp only [pairedWedge_apply, ContinuousAlternatingMap.smul_apply, hcd, Finset.smul_sum,
+  simp only [pairedWedge_apply, smul_apply, hcd, Finset.smul_sum,
     smul_comm _ d]
 
 /-- The paired wedge respects scalar multiplication in its first alternating map. -/
@@ -380,7 +382,7 @@ theorem pairedWedge_add_pairing {k l : ℕ} (mu nu : F₁ →L[ℝ] F₂ →L[�
         simp only [Function.uncurry_def, _root_.add_apply, Pi.add_apply]) phi psi =
       pairedWedge mu hmu phi psi + pairedWedge nu hnu phi psi := by
   ext v
-  simp only [pairedWedge_apply, _root_.add_apply, ContinuousAlternatingMap.add_apply,
+  simp only [pairedWedge_apply, _root_.add_apply, add_apply,
     Finset.smul_sum, smul_add]
   rw [Finset.sum_add_distrib]
 
@@ -395,7 +397,7 @@ theorem pairedWedge_smul_pairing {k l : ℕ} (c : ℝ) (mu : F₁ →L[ℝ] F₂
         simp only [Function.uncurry_def, _root_.smul_apply, Pi.smul_apply]) phi psi =
       c • pairedWedge mu hmu phi psi := by
   ext v
-  simp only [pairedWedge_apply, ContinuousAlternatingMap.smul_apply, _root_.smul_apply,
+  simp only [pairedWedge_apply, smul_apply, _root_.smul_apply,
     Finset.smul_sum, smul_comm _ c]
 
 /-- Negating the pairing negates the paired wedge. -/
@@ -409,7 +411,7 @@ theorem pairedWedge_neg_pairing {k l : ℕ} (mu : F₁ →L[ℝ] F₂ →L[ℝ] 
         simp only [Function.uncurry_def, _root_.neg_apply, Pi.neg_apply])
       phi psi = -pairedWedge mu hmu phi psi := by
   ext v
-  simp only [pairedWedge_apply, _root_.neg_apply, ContinuousAlternatingMap.neg_apply,
+  simp only [pairedWedge_apply, _root_.neg_apply, neg_apply,
     smul_neg, Finset.sum_neg_distrib]
 
 /-- The paired wedge for the zero pairing is zero. -/
@@ -421,8 +423,7 @@ theorem pairedWedge_zero_pairing {k l : ℕ} (phi : E [⋀^Fin k]→L[ℝ] F₁)
           (continuous_const : Continuous (fun _ : F₁ × F₂ ↦ (0 : F₃))))
       phi psi = 0 := by
   ext v
-  simp only [pairedWedge_apply, _root_.zero_apply, smul_zero, Finset.sum_const_zero,
-    ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+  simp only [pairedWedge_apply, _root_.zero_apply, smul_zero, Finset.sum_const_zero]
 
 /-- Wedge with the zero form on the left is zero. -/
 @[simp]
@@ -431,8 +432,8 @@ theorem pairedWedge_zero_left {k l : ℕ} (mu : F₁ →L[ℝ] F₂ →L[ℝ] F�
     (psi : E [⋀^Fin l]→L[ℝ] F₂) :
     pairedWedge mu hmu (0 : E [⋀^Fin k]→L[ℝ] F₁) psi = 0 := by
   ext v
-  simp only [pairedWedge_apply, ContinuousAlternatingMap.coe_zero, Pi.zero_apply, _root_.map_zero,
-    _root_.zero_apply, smul_zero, Finset.sum_const_zero]
+  simp only [pairedWedge_apply, _root_.map_zero, _root_.zero_apply, smul_zero,
+    Finset.sum_const_zero]
 
 /-- Wedge with the zero form on the right is zero. -/
 @[simp]
@@ -441,7 +442,7 @@ theorem pairedWedge_zero_right {k l : ℕ} (mu : F₁ →L[ℝ] F₂ →L[ℝ] F
     (phi : E [⋀^Fin k]→L[ℝ] F₁) :
     pairedWedge mu hmu phi (0 : E [⋀^Fin l]→L[ℝ] F₂) = 0 := by
   ext v
-  simp only [pairedWedge_apply, ContinuousAlternatingMap.coe_zero, Pi.zero_apply, _root_.map_zero,
+  simp only [pairedWedge_apply, FunLike.coe_zero, Pi.zero_apply, _root_.map_zero,
     smul_zero, Finset.sum_const_zero]
 
 /-- The flip identity for two pairings that are each other's transpose: swapping the two forms of
@@ -497,10 +498,11 @@ theorem pairedWedge_flip [IsTopologicalAddGroup F₂] [ContinuousConstSMul ℝ F
     (hmu : Continuous (Function.uncurry fun x y ↦ mu x y))
     (phi : E [⋀^Fin k]→L[ℝ] F₁) (psi : E [⋀^Fin l]→L[ℝ] F₂) (v : Fin (k + l) → E) :
     pairedWedge mu hmu phi psi v =
-      (-1 : ℝ) ^ (k * l) • pairedWedge (mu.pairingFlip hmu)
-        (mu.pairingFlip_continuous hmu) psi phi (v ∘ Fin.cast (Nat.add_comm l k)) :=
-  pairedWedge_flip_of_forall_apply_eq mu hmu _ (mu.pairingFlip_continuous hmu)
-    (fun a b ↦ ContinuousLinearMap.pairingFlip_apply mu hmu b a) phi psi v
+      (-1 : ℝ) ^ (k * l) • pairedWedge (mu.toLinearMap.pairingFlip hmu)
+        (mu.toLinearMap.continuous_uncurry_pairingFlip hmu) psi phi
+        (v ∘ Fin.cast (Nat.add_comm l k)) :=
+  pairedWedge_flip_of_forall_apply_eq mu hmu _ (mu.toLinearMap.continuous_uncurry_pairingFlip hmu)
+    (fun a b ↦ mu.toLinearMap.pairingFlip_apply hmu b a) phi psi v
 
 /-- Anticommutation of a paired wedge along a skew-symmetric pairing. -/
 theorem pairedWedge_anticomm {k l : ℕ} {mu : F₁ →L[ℝ] F₁ →L[ℝ] F₃}
@@ -517,7 +519,7 @@ theorem pairedWedge_anticomm {k l : ℕ} {mu : F₁ →L[ℝ] F₁ →L[ℝ] F�
       ext p
       simp only [Function.uncurry_def, _root_.neg_apply, Pi.neg_apply])
     (fun a b ↦ by simp [hskew a b]) phi psi v, pairedWedge_neg_pairing mu hmu]
-  simp only [ContinuousAlternatingMap.neg_apply, smul_neg]
+  simp only [neg_apply, smul_neg]
 
 /-- Graded commutativity of the paired wedge along a symmetric pairing. -/
 theorem pairedWedge_comm {k l : ℕ} {mu : F₁ →L[ℝ] F₁ →L[ℝ] F₃}
@@ -527,6 +529,28 @@ theorem pairedWedge_comm {k l : ℕ} {mu : F₁ →L[ℝ] F₁ →L[ℝ] F₃}
     pairedWedge mu hmu phi psi v =
       (-1 : ℝ) ^ (k * l) • pairedWedge mu hmu psi phi (v ∘ Fin.cast (Nat.add_comm l k)) :=
   pairedWedge_flip_of_forall_apply_eq mu hmu mu hmu (fun a b ↦ hsymm b a) phi psi v
+
+/-- Commutativity of the paired wedge along a symmetric pairing when the product of the degrees
+is even, for instance when one of the two forms has even degree. -/
+theorem pairedWedge_comm_of_even {k l : ℕ} {mu : F₁ →L[ℝ] F₁ →L[ℝ] F₃}
+    (hmu : Continuous (Function.uncurry fun x y ↦ mu x y))
+    (hsymm : ∀ a b, mu a b = mu b a) (hkl : Even (k * l))
+    (phi : E [⋀^Fin k]→L[ℝ] F₁) (psi : E [⋀^Fin l]→L[ℝ] F₁) (v : Fin (k + l) → E) :
+    pairedWedge mu hmu phi psi v =
+      pairedWedge mu hmu psi phi (v ∘ Fin.cast (Nat.add_comm l k)) := by
+  rw [pairedWedge_comm hmu hsymm phi psi v, hkl.neg_one_pow, one_smul]
+
+/-- A form of odd degree wedges to zero with itself along a symmetric pairing. For real one-forms
+this is `a ∧ a = 0`. -/
+theorem pairedWedge_self_eq_zero_of_odd {k : ℕ} {mu : F₁ →L[ℝ] F₁ →L[ℝ] F₃}
+    (hmu : Continuous (Function.uncurry fun x y ↦ mu x y))
+    (hsymm : ∀ a b, mu a b = mu b a) (hk : Odd k) (phi : E [⋀^Fin k]→L[ℝ] F₁) :
+    pairedWedge mu hmu phi phi = 0 := by
+  ext v
+  have h := pairedWedge_comm hmu hsymm phi phi v
+  rw [Fin.cast_refl, Function.comp_id, (hk.mul hk).neg_one_pow, neg_one_smul,
+    eq_neg_iff_add_eq_zero, ← two_smul ℝ, smul_eq_zero] at h
+  simpa using h
 
 /-- Wedge with a degree-zero form on the left pairs its value on the empty tuple with the other
 form. -/

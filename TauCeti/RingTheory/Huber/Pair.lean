@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Perfect
 public import TauCeti.RingTheory.Huber.Basic
 public import TauCeti.Topology.Algebra.Ring.Subring
 
 import TauCeti.RingTheory.Huber.RingOfDefinition
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.RingTheory.IntegralClosure.Quotient
 
 /-!
 # Huber pairs
@@ -27,7 +29,8 @@ than selected by a typeclass.
 * `TauCeti.Huber.IsRingOfIntegralElements`: `A⁺` is open, integrally closed in `A` in the
   sense of Mathlib's `IsIntegrallyClosedIn`, and contained in `A°`.
 * `TauCeti.Huber.Pair`: a Huber pair, that is, a choice of `A⁺`.
-* `TauCeti.Huber.Pair.Hom`: a continuous ring homomorphism carrying `A⁺` into `B⁺`.
+* `TauCeti.Huber.Pair.Hom`: a continuous ring homomorphism carrying `A⁺` into `B⁺`, a
+  `RingHomClass` through `TauCeti.Huber.Pair.Hom.toRingHom`.
 
 ## Main results
 
@@ -35,12 +38,21 @@ than selected by a typeclass.
   every ring of integral elements.
 * `TauCeti.Huber.IsRingOfIntegralElements.mem_of_pow_mem`: `A⁺` contains every element some
   positive power of which lies in `A⁺`.
+* `TauCeti.Huber.IsRingOfIntegralElements.exists_isPseudoUniformizer`: in a Tate ring, `A⁺`
+  contains a pseudouniformiser.
+* `TauCeti.Huber.IsRingOfIntegralElements.isLocalization`: a Tate ring is the localisation of
+  `A⁺` at the elements of `A⁺` which are units of the ambient ring.
 * `TauCeti.Huber.IsRingOfIntegralElements.map`: an isomorphism of topological rings carries a
   ring of integral elements onto a ring of integral elements.
+* `TauCeti.Huber.IsRingOfIntegralElements.comap_subtype`: `A⁺ ∩ S` is a ring of integral
+  elements of every subring `S`.
 * `TauCeti.Huber.isRingOfIntegralElements_powerBoundedSubring`, `TauCeti.Huber.Pair.powerBounded`:
   `A⁺ = A°` is a ring of integral elements, the largest one.
-* `TauCeti.Huber.Pair.discrete`: a discrete ring is a Huber pair with `A⁺ = A`, so the
-  definitions above are not vacuous.
+* `TauCeti.Huber.Pair.instPerfectRingPlus`: the plus ring of a Huber pair on a perfect ring is
+  perfect.
+* `TauCeti.Huber.Pair.discrete`, `TauCeti.Huber.Pair.Hom.ofDiscrete`: a discrete ring is a Huber
+  pair with `A⁺ = A`, and any ring homomorphism between discrete rings is a morphism of discrete
+  Huber pairs.
 * `TauCeti.Huber.Pair.Hom.id`, `TauCeti.Huber.Pair.Hom.comp`: morphisms of Huber pairs compose,
   associatively and unitally (`TauCeti.Huber.Pair.Hom.comp_assoc`,
   `TauCeti.Huber.Pair.Hom.id_comp`, `TauCeti.Huber.Pair.Hom.comp_id`).
@@ -59,6 +71,10 @@ than selected by a typeclass.
   the quotient ideal.
 * `TauCeti.Huber.Pair.Hom.isOpen_map_quotientLift`: the factorisation carries open ideals to
   ideals generating open ideals when the original morphism does.
+* `TauCeti.Huber.Pair.comap_quotient_plus`: if `J ⊆ A⁺`, the plus ring of `(A ⧸ J, (A ⧸ J)⁺)`
+  pulls back to `A⁺`, which holds for every ideal of square zero
+  (`TauCeti.Huber.Pair.coe_subset_plus_of_sq_eq_bot`). So a continuous ring map lifting a morphism
+  into the quotient pair is a morphism of Huber pairs (`TauCeti.Huber.Pair.Hom.liftQuotient`).
 
 ## Provenance
 
@@ -110,7 +126,7 @@ theorem mem_of_isTopologicallyNilpotent_of_isIntegrallyClosedIn {Aplus : Subring
   have hpow : IsIntegral Aplus (a ^ n) :=
     isIntegral_algebraMap (R := Aplus) (x := (⟨a ^ n, hmem⟩ : Aplus))
   obtain ⟨y, hy⟩ := IsIntegrallyClosedIn.exists_algebraMap_eq_of_isIntegral_pow hn hpow
-  exact hy ▸ y.2
+  exact hy ▸ y.property
 
 /-- `A°° ⊆ A⁺` for every ring of integral elements. -/
 theorem IsRingOfIntegralElements.mem_of_isTopologicallyNilpotent [NonarchimedeanRing A]
@@ -126,6 +142,21 @@ theorem IsRingOfIntegralElements.mem_of_pow_mem [NonarchimedeanRing A] {Aplus : 
     a ∈ Aplus :=
   have := h.isIntegrallyClosedIn
   Subring.mem_of_pow_mem_of_isIntegrallyClosedIn hn ha
+
+/-- A ring of integral elements of a Tate ring contains a pseudouniformiser of the ambient ring. -/
+theorem IsRingOfIntegralElements.exists_isPseudoUniformizer [IsTopologicalRing A]
+    [IsTateRing A] {Aplus : Subring A} (h : IsRingOfIntegralElements Aplus) :
+    ∃ ϖ : Aplus, IsPseudoUniformizer (ϖ : A) :=
+  have ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
+  ⟨⟨ϖ, h.mem_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent⟩, hϖ⟩
+
+/-- A Tate ring `A` is the localisation of a ring of integral elements `A⁺` at the elements of
+`A⁺` which are units of `A`. -/
+theorem IsRingOfIntegralElements.isLocalization [IsTopologicalRing A] [IsTateRing A]
+    {Aplus : Subring A} (h : IsRingOfIntegralElements Aplus) :
+    IsLocalization ((IsUnit.submonoid A).comap Aplus.subtype) A :=
+  have hϖ := h.exists_isPseudoUniformizer.choose_spec
+  Aplus.isLocalization_of_isOpen h.isOpen _ hϖ.isTopologicallyNilpotent hϖ.isUnit
 
 /-- An isomorphism of topological rings carries a ring of integral elements onto a ring of
 integral elements. -/
@@ -147,6 +178,24 @@ theorem IsRingOfIntegralElements.map {B : Type*} [CommRing B] [TopologicalSpace 
   le_powerBoundedSubring := by
     rw [← map_powerBoundedSubring e he he']
     exact (Subring.gc_map_comap _).monotone_l h.le_powerBoundedSubring
+
+/-- **A ring of integral elements restricts to every subring.** If `A⁺` is a ring of integral
+elements of `A`, then `A⁺ ∩ S` is a ring of integral elements of any subring `S` with the subspace
+topology: it is open by continuity of the inclusion, integrally closed in `S` because `A⁺` is
+integrally closed in `A`, and power-bounded in `S` because power-boundedness descends to a
+subspace. -/
+theorem IsRingOfIntegralElements.comap_subtype [NonarchimedeanRing A] {Aplus : Subring A}
+    (h : IsRingOfIntegralElements Aplus) (S : Subring A) [NonarchimedeanRing S] :
+    IsRingOfIntegralElements (Aplus.comap S.subtype) where
+  isOpen := h.isOpen.preimage continuous_subtypeVal
+  isIntegrallyClosedIn := by
+    have := h.isIntegrallyClosedIn
+    infer_instance
+  le_powerBoundedSubring x hx := by
+    refine mem_powerBoundedSubring.mpr <| isPowerBounded_iff.mpr <|
+      (S.isBounded_preimage_subtype (isPowerBounded_iff.mp (h.isPowerBounded_of_mem hx))).subset ?_
+    rintro _ ⟨n, rfl⟩
+    exact ⟨n, (SubmonoidClass.coe_pow x n).symm⟩
 
 variable (A) [IsTopologicalRing A] in
 /-- A *Huber pair* `(A, A⁺)`: a Huber ring together with a ring of integral elements. Only the
@@ -224,6 +273,35 @@ theorem Hom.id_comp {S : Pair A} {T : Pair B} (f : Hom S T) : (Hom.id T).comp f 
 theorem Hom.comp_id {S : Pair A} {T : Pair B} (f : Hom S T) : f.comp (Hom.id S) = f := by
   ext; simp
 
+/-- A morphism of Huber pairs is a function `A → B`, through its ring homomorphism. -/
+instance Hom.instFunLike {S : Pair A} {T : Pair B} : FunLike (Hom S T) A B where
+  coe f := f.toRingHom
+  coe_injective _ _ h := Hom.ext (RingHom.coe_inj h)
+
+instance Hom.instRingHomClass {S : Pair A} {T : Pair B} : RingHomClass (Hom S T) A B where
+  map_mul f := f.toRingHom.map_mul
+  map_one f := f.toRingHom.map_one
+  map_add f := f.toRingHom.map_add
+  map_zero f := f.toRingHom.map_zero
+
+/-- The function underlying a morphism of Huber pairs is that of its ring homomorphism.
+
+Not `@[simp]`: the Huber library states its API through `toRingHom`, and rewriting `f.toRingHom a`
+to `f a` would take those terms out of reach of that API. -/
+theorem Hom.coe_toRingHom {S : Pair A} {T : Pair B} (f : Hom S T) : ⇑f.toRingHom = ⇑f := (rfl)
+
+/-- The identity morphism of a Huber pair is the identity function. -/
+@[simp]
+theorem Hom.coe_id (S : Pair A) : ⇑(Hom.id S) = _root_.id := by
+  rw [← Hom.coe_toRingHom, Hom.toRingHom_id, RingHom.coe_id]
+
+/-- A composite of morphisms of Huber pairs is the composite of functions. -/
+@[simp]
+theorem Hom.coe_comp {S : Pair A} {T : Pair B} {U : Pair C} (g : Hom T U) (f : Hom S T) :
+    ⇑(g.comp f) = g ∘ f := by
+  rw [← Hom.coe_toRingHom, Hom.toRingHom_comp, RingHom.coe_comp, Hom.coe_toRingHom,
+    Hom.coe_toRingHom]
+
 /-- An element integral over the image of the source plus ring lies in the target plus ring,
 which is integrally closed and contains that image. -/
 theorem Hom.mem_plus_of_isIntegral {S : Pair A} {T : Pair B} (f : Hom S T) {b : B}
@@ -266,6 +344,38 @@ def discrete [DiscreteTopology A] : Pair A where
 @[simp]
 theorem discrete_plus [DiscreteTopology A] : (discrete A).plus = ⊤ := (rfl)
 
+end
+
+section DiscreteHom
+
+variable [DiscreteTopology A]
+  {B : Type*} [CommRing B] [TopologicalSpace B] [DiscreteTopology B]
+  {C : Type*} [CommRing C] [TopologicalSpace C] [DiscreteTopology C]
+
+/-- Package any ring homomorphism between discrete commutative rings as a morphism of discrete
+Huber pairs `Pair.discrete A → Pair.discrete B`. -/
+def Hom.ofDiscrete (φ : A →+* B) : Hom (discrete A) (discrete B) where
+  toRingHom := φ
+  continuous_toRingHom := continuous_of_discreteTopology
+  map_mem_plus _ _ := Subring.mem_top _
+
+/-- The underlying ring homomorphism of `Pair.Hom.ofDiscrete φ` is `φ`. -/
+@[simp]
+theorem Hom.toRingHom_ofDiscrete (φ : A →+* B) : (Hom.ofDiscrete φ).toRingHom = φ := (rfl)
+
+/-- Any morphism `Pair.discrete A → Pair.discrete B` (both plus subrings equal to the whole ring)
+equals `Pair.Hom.ofDiscrete` applied to its underlying ring homomorphism. -/
+@[simp]
+theorem Hom.ofDiscrete_toRingHom (f : Hom (discrete A) (discrete B)) :
+    Hom.ofDiscrete f.toRingHom = f := by
+  ext; simp
+
+end DiscreteHom
+
+section
+
+variable [IsTopologicalRing A] [IsHuberRing A]
+
 variable (A) in
 /-- In a Huber ring, `A°` is a ring of integral elements: it is open
 (`TauCeti.Huber.isOpen_powerBoundedSubring`) and integrally closed in `A`
@@ -288,6 +398,11 @@ def powerBounded : Pair A where
 /-- The ring of integral elements of the largest Huber pair is `A°`. -/
 @[simp]
 theorem powerBounded_plus : (powerBounded A).plus = powerBoundedSubring A := (rfl)
+
+/-- The plus ring of a Huber pair on a perfect ring is perfect. -/
+instance instPerfectRingPlus (P : Pair A) (p : ℕ) [PerfectRing A p] : PerfectRing P.plus p :=
+  have := P.isRingOfIntegralElements.isIntegrallyClosedIn
+  inferInstance
 
 end
 
@@ -364,7 +479,7 @@ noncomputable def Hom.quotientLift {S : Pair A} {T : Pair B} (J : Ideal A) (f : 
     let R : Subring (A ⧸ J) := S.plus.map (Ideal.Quotient.mk J)
     let φ : R →+* T.plus :=
       (ψ.comp R.subtype).codRestrict T.plus fun x ↦ by
-        obtain ⟨a, ha, hax⟩ := Subring.mem_map.mp x.2
+        obtain ⟨a, ha, hax⟩ := Subring.mem_map.mp x.property
         have hψx : ψ x = f.toRingHom a := by
           rw [← hax]
           exact Ideal.Quotient.lift_mk J f.toRingHom _
@@ -416,6 +531,65 @@ theorem Hom.isOpen_map_quotientLift {S : Pair A} {T : Pair B} (J : Ideal A) (f :
   rw [← Ideal.map_comap_of_surjective _ Ideal.Quotient.mk_surjective I, Ideal.map_map,
     ← Hom.toRingHom_quotientHom S J, ← Hom.toRingHom_comp, Hom.quotientLift_comp_quotientHom]
   exact hopen (hI.preimage (quotientHom S J).continuous_toRingHom)
+
+
+/-- If `J ⊆ A⁺`, an element of `A` lies in `A⁺` exactly when its image lies in the plus ring of the
+quotient pair `(A ⧸ J, (A ⧸ J)⁺)`. This applies to every ideal of square zero
+(`Pair.coe_subset_plus_of_sq_eq_bot`). -/
+theorem comap_quotient_plus (S : Pair A) {J : Ideal A} (hJ : (J : Set A) ⊆ S.plus) :
+    (S.quotient J).plus.comap (Ideal.Quotient.mk J) = S.plus := by
+  ext x
+  refine ⟨fun hx ↦ ?_, fun hx ↦ by simpa using (quotientHom S J).map_mem_plus x hx⟩
+  rcases subsingleton_or_nontrivial (A ⧸ J) with hA | hA
+  · -- `J = ⊤`, so `A⁺ = A`
+    exact hJ (Ideal.Quotient.subsingleton_iff.mp hA ▸ Submodule.mem_top)
+  rw [Subring.mem_comap, quotient_plus, Subalgebra.mem_toSubring, mem_integralClosure_iff] at hx
+  have := S.isRingOfIntegralElements.isIntegrallyClosedIn
+  refine Subring.isIntegrallyClosedIn_iff.mp this ?_
+  -- a monic `q` over `A⁺` sends `x` into `J ⊆ A⁺`, so `q(x)`, hence `x`, is integral over `A⁺`
+  obtain ⟨q, hqm, hqJ⟩ :=
+    (isIntegral_quotient_iff x J).1 (isIntegral_of_isIntegral_map S.plus x J hx)
+  have hq0 : q.natDegree ≠ 0 := by
+    intro h0
+    rw [Polynomial.eq_one_of_monic_natDegree_zero hqm h0, map_one] at hqJ
+    exact one_ne_zero (α := A ⧸ J) (by simpa using Ideal.Quotient.eq_zero_iff_mem.mpr hqJ)
+  exact .of_aeval_monic hqm hq0 (isIntegral_algebraMap (x := (⟨_, hJ hqJ⟩ : S.plus)))
+
+/-- An ideal of square zero consists of nilpotent elements, so it lies in every ring of integral
+elements. -/
+theorem coe_subset_plus_of_sq_eq_bot (S : Pair A) {J : Ideal A} (hJ : J ^ 2 = ⊥) :
+    (J : Set A) ⊆ S.plus := fun x hx ↦ by
+  have hx2 : x ^ 2 = 0 := by
+    rw [← Ideal.mem_bot, ← hJ]
+    exact Ideal.pow_mem_pow hx 2
+  exact S.isRingOfIntegralElements.mem_of_pow_mem two_pos (hx2 ▸ S.plus.zero_mem)
+
+/-- A continuous ring map `g : B → A` lifting a morphism `b : (B, B⁺) → (A ⧸ J, (A ⧸ J)⁺)` along an
+ideal `J ⊆ A⁺` is a morphism of Huber pairs `(B, B⁺) → (A, A⁺)`: by `Pair.comap_quotient_plus`, it
+carries `B⁺` into `A⁺`. -/
+def Hom.liftQuotient {S : Pair A} {T : Pair B} {J : Ideal A} (b : Hom T (S.quotient J))
+    (hJ : (J : Set A) ⊆ S.plus) (g : B →+* A) (hg : Continuous g)
+    (hgb : (Ideal.Quotient.mk J).comp g = b.toRingHom) : Hom T S where
+  toRingHom := g
+  continuous_toRingHom := hg
+  map_mem_plus t ht := by
+    rw [← comap_quotient_plus S hJ, Subring.mem_comap, ← RingHom.comp_apply, hgb]
+    exact b.map_mem_plus t ht
+
+/-- The ring map underlying `Pair.Hom.liftQuotient` is the given lift. -/
+@[simp]
+theorem Hom.toRingHom_liftQuotient {S : Pair A} {T : Pair B} {J : Ideal A}
+    (b : Hom T (S.quotient J)) (hJ : (J : Set A) ⊆ S.plus) (g : B →+* A) (hg : Continuous g)
+    (hgb : (Ideal.Quotient.mk J).comp g = b.toRingHom) :
+    (b.liftQuotient hJ g hg hgb).toRingHom = g := (rfl)
+
+/-- The lift `Pair.Hom.liftQuotient` recovers the morphism into the quotient pair. -/
+@[simp]
+theorem Hom.quotientHom_comp_liftQuotient {S : Pair A} {T : Pair B} {J : Ideal A}
+    (b : Hom T (S.quotient J)) (hJ : (J : Set A) ⊆ S.plus) (g : B →+* A) (hg : Continuous g)
+    (hgb : (Ideal.Quotient.mk J).comp g = b.toRingHom) :
+    (quotientHom S J).comp (b.liftQuotient hJ g hg hgb) = b :=
+  Hom.ext (by simpa using hgb)
 
 end Quotient
 

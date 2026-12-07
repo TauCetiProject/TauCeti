@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.H1
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Geometry.Manifold.Riemannian.ChartCutoff
 import TauCeti.MeasureTheory.Function.Lp.Precomposition
+import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
 # Elements of `H¹(M)` read in a chart
@@ -219,13 +221,11 @@ private theorem exists_compL_extChartAt_symm {p : M} {r m : ℝ} (L : E ≃L[ℝ
           fun y ↦ G ((extChartAt I p).symm (L.symm y)) := by
   let _ : MeasurableSpace E := borel E
   have : BorelSpace E := ⟨rfl⟩
-  have : ((volume : Measure F).map L.symm).IsAddHaarMeasure := L.symm.isAddHaarMeasure_map volume
   -- The image of the Haar measure of `F` is a multiple of the Haar measure of the model space.
-  obtain ⟨c, hc⟩ : ∃ c : ℝ≥0, (volume : Measure F).map L.symm = c • (Module.finBasis ℝ E).addHaar :=
-    ⟨_, Measure.isAddLeftInvariant_eq_smul _ _⟩
+  obtain ⟨c, -, hc⟩ := L.symm.exists_map_restrict_preimage_eq_smul_addHaar (volume : Measure F)
   have hres : ((volume : Measure F).restrict (coordBall (I := I) L p r : Set F)).map L.symm =
-      ((volume : Measure F).map L.symm).restrict (ball (extChartAt I p p) r) :=
-    (L.symm.toHomeomorph.toMeasurableEquiv.restrict_map volume _).symm
+      c • (Module.finBasis ℝ E).addHaar.restrict (ball (extChartAt I p p) r) :=
+    hc _
   have hf : Measurable (ballChartInv (I := I) p r ∘ L.symm) :=
     (measurable_ballChartInv hr).comp L.symm.continuous.measurable
   -- The inverse chart pushes the Haar measure on the coordinate ball forward to at most a finite
@@ -233,15 +233,15 @@ private theorem exists_compL_extChartAt_symm {p : M} {r m : ℝ} (L : E ≃L[ℝ
   have hmap : ((volume : Measure F).restrict (coordBall (I := I) L p r : Set F)).map
       (ballChartInv (I := I) p r ∘ L.symm) ≤ ((c : ℝ≥0∞) * ENNReal.ofReal m⁻¹) •
         riemannianVolume I M := by
-    rw [← Measure.map_map (measurable_ballChartInv hr) L.symm.continuous.measurable, hres, hc,
-      Measure.restrict_smul, Measure.map_smul, ENNReal.smul_def, mul_smul]
+    rw [← Measure.map_map (measurable_ballChartInv hr) L.symm.continuous.measurable, hres,
+      Measure.map_smul, ENNReal.smul_def, mul_smul]
     exacts [smul_le_smul_left _ (map_restrict_ballChartInv_le hr hm hρ),
       (measurable_ballChartInv hr).aemeasurable]
   have hK : (c : ℝ≥0∞) * ENNReal.ofReal m⁻¹ ≠ ⊤ :=
     ENNReal.mul_ne_top ENNReal.coe_ne_top ENNReal.ofReal_ne_top
-  refine ⟨Lp.compOfMapLeSmul ℝ hf hK hmap, fun {g G} hg ↦ ?_⟩
-  filter_upwards [Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) hf hK hmap g,
-    (QuasiMeasurePreserving.of_map_le_smul hf hmap).ae_eq_comp hg,
+  refine ⟨Lp.compOfMapLeSmul ℝ hf.aemeasurable hK hmap, fun {g G} hg ↦ ?_⟩
+  filter_upwards [Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) hf.aemeasurable hK hmap g,
+    (QuasiMeasurePreserving.of_map_le_smul hf.aemeasurable hmap).ae_eq_comp hg,
     ae_restrict_mem (coordBall (I := I) L p r).isOpen.measurableSet] with y h1 h2 hy
   simp only [Function.comp_apply] at h1 h2
   rw [h1, h2, ballChartInv_of_mem (mem_coordBall.1 hy)]
@@ -313,11 +313,11 @@ theorem exists_continuousLinearMap_w1p_extChartAt (p : M) (L : E ≃L[ℝ] F) :
   let T₁ : PreSobolevH1 I M →ₗ[ℝ] W1p volume Ω 2 :=
     { toFun v := T₀ (PreSobolevH1.ofPreSobolevH1 v)
       map_add' v w := W1p.ext_value <| by
-        simp only [← W1p.valueL_apply, map_add]
-        simp only [W1p.valueL_apply, hval, map_add]
+        simp only [map_add]
+        simp only [hval, map_add]
       map_smul' a v := W1p.ext_value <| by
-        simp only [← W1p.valueL_apply, map_smul]
-        simp only [W1p.valueL_apply, hval, map_smul, RingHom.id_apply] }
+        simp only [map_smul]
+        simp only [hval, map_smul, RingHom.id_apply] }
   have hT₁u (u : C^∞⟮I, M; ℝ⟯) : T₁ (PreSobolevH1.toPreSobolevH1 u) = T₀ u := by
     simp only [T₁, LinearMap.coe_mk, AddHom.coe_mk, PreSobolevH1.ofPreSobolevH1_toPreSobolevH1]
   have hT₁ (v : PreSobolevH1 I M) : ‖T₁ v‖ ≤ A * ‖v‖ := by
@@ -329,12 +329,12 @@ theorem exists_continuousLinearMap_w1p_extChartAt (p : M) (L : E ≃L[ℝ] F) :
     rw [ofSmooth_apply, ContinuousLinearMap.fromCompletion_apply_coe,
       LinearMap.mkContinuous_apply, hT₁u]
   -- By density, the value of `T w` is `P` applied to the value of `w`.
-  have hTP : W1p.valueL.comp T = P.comp toLp := by
+  have hTP : W1p.value.comp T = P.comp toLp := by
     ext1 w
     induction w using induction_on with
     | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
     | h u =>
-      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, W1p.valueL_apply,
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
         hTu, hval]
   refine ⟨Ω, ?_, fun y hy ↦ hrt (hsr hy), T, fun u ↦ ?_, fun w ↦ ?_⟩
   · refine mem_coordBall.2 ?_
@@ -343,7 +343,7 @@ theorem exists_continuousLinearMap_w1p_extChartAt (p : M) (L : E ≃L[ℝ] F) :
   · rw [hTu]
     exact ⟨hT₀v u, hT₀g u⟩
   · have h := congr($hTP w)
-    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, W1p.valueL_apply] at h
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply] at h
     rw [h]
     exact hP (Filter.EventuallyEq.refl _ _)
 

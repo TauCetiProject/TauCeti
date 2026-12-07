@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
@@ -48,9 +49,16 @@ can be written on `κ → S` without tensor products, see
 
 ## Main results
 
-* `RootPairing.baseChange_pairing`: the pairings of the extension are the images of those of `P`.
+* `RootPairing.tensorProduct_mk_injective`: for a faithful algebra `S`, the map `m ↦ 1 ⊗ m` on the
+  weight module is injective.
+* `RootPairing.baseChange_pairing`, `RootPairing.baseChange_coroot'_tmul`, and
+  `RootPairing.baseChange_root'_tmul`: the pairings and root/coroot forms of the extension on pure
+  tensors.
 * `RootPairing.baseChange_reflection_tmul` and `RootPairing.baseChange_coreflection_tmul`: the
   reflections of the extension are the extensions of the reflections of `P`.
+* `RootPairing.tmul_coroot_reflectionPerm` and `RootPairing.root'_reflectionPerm_baseChange_apply`:
+  the scalar-extended coroots and roots are permuted by the scalar-extended coreflections, for any
+  `R`-algebra `S` and any coweight space.
 * `RootPairing.isValuedIn_baseChange` and `RootPairing.baseChange_pairingIn`: the extension of a
   pairing valued in `T` is valued in `T`, with the same values; in particular extension of scalars
   preserves being crystallographic.
@@ -77,9 +85,46 @@ open Submodule (span)
 namespace RootPairing
 
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-  (P : RootPairing ι R M N) (S : Type*) [CommRing S] [Algebra R S] [FaithfulSMul R S]
 
-variable [Free R N] [Module.Finite R N]
+/-- For a faithful `R`-algebra `S`, the canonical map `m ↦ 1 ⊗ m` on the weight module of a root
+pairing is injective. -/
+theorem tensorProduct_mk_injective (P : RootPairing ι R M N) (S : Type*) [CommSemiring S]
+    [Algebra R S] [FaithfulSMul R S] : Function.Injective (TensorProduct.mk R S M 1) :=
+  P.toLinearMap.tensorProduct_mk_injective_of_injective S
+    (LinearMap.IsPerfPair.bijective_left _).injective
+
+section Reflection
+
+variable (P : RootPairing ι R M N) (S : Type*) [CommRing S] [Algebra R S]
+
+/-- The scalar-extended coroots are permuted by the scalar-extended coreflections. This holds for
+every `R`-algebra `S`, including those over which `P` has no extension of scalars as a root
+pairing. -/
+theorem tmul_coroot_reflectionPerm (i j : ι) (a : S) :
+    a ⊗ₜ[R] P.coroot (P.reflectionPerm i j) = a ⊗ₜ[R] P.coroot j -
+      (P.root' i).baseChange S (a ⊗ₜ[R] P.coroot j) • (1 : S) ⊗ₜ[R] P.coroot i := by
+  simp [coroot_reflectionPerm, coreflection_apply, tmul_sub, smul_tmul']
+
+/-- The scalar-extended roots are permuted by the scalar-extended coreflections. This holds for
+every `R`-algebra `S`, including those over which `P` has no extension of scalars as a root
+pairing. -/
+theorem root'_reflectionPerm_baseChange_apply (i j : ι) (y : S ⊗[R] N) :
+    (P.root' (P.reflectionPerm i j)).baseChange S y =
+      (P.root' j).baseChange S
+        (y - (P.root' i).baseChange S y • (1 : S) ⊗ₜ[R] P.coroot i) := by
+  induction y using TensorProduct.inductionOn with
+  | tmul a y =>
+    simp [root', root_reflectionPerm, reflection_apply, Algebra.smul_def]
+    ring
+  | add y z hy hz =>
+    simp only [map_add, map_sub, map_smul, smul_eq_mul] at hy hz ⊢
+    rw [hy, hz]
+    ring
+
+end Reflection
+
+variable (P : RootPairing ι R M N) (S : Type*) [CommRing S] [Algebra R S] [FaithfulSMul R S]
+  [Free R N] [Module.Finite R N]
 
 /-- **Extension of scalars of a root pairing.** For an `R`-algebra `S` with `algebraMap R S`
 injective, and a finite free coweight space, the root pairing `P` extends to a root pairing over `S`
@@ -88,11 +133,9 @@ permutations, and the `S`-bilinear extension of the pairing of `P`. -/
 noncomputable def baseChange : RootPairing ι S (S ⊗[R] M) (S ⊗[R] N) where
   toLinearMap := P.toLinearMap.baseChangePairing S
   root := ⟨TensorProduct.mk R S M 1 ∘ P.root,
-    (P.toLinearMap.tensorProduct_mk_injective_of_injective S
-      (LinearMap.IsPerfPair.bijective_left _).injective).comp P.root.injective⟩
+    (P.tensorProduct_mk_injective S).comp P.root.injective⟩
   coroot := ⟨TensorProduct.mk R S N 1 ∘ P.coroot,
-    (P.toLinearMap.flip.tensorProduct_mk_injective_of_injective S
-      (LinearMap.IsPerfPair.bijective_right _).injective).comp P.coroot.injective⟩
+    (P.flip.tensorProduct_mk_injective S).comp P.coroot.injective⟩
   root_coroot_two i := by simp [P.root_coroot_two, map_ofNat]
   reflectionPerm := P.reflectionPerm
   reflectionPerm_root i j := by
@@ -113,6 +156,27 @@ theorem baseChange_root (i : ι) : (P.baseChange S).root i = 1 ⊗ₜ P.root i :
 theorem baseChange_coroot (i : ι) : (P.baseChange S).coroot i = 1 ⊗ₜ P.coroot i :=
   (rfl)
 
+/-- An original weight belongs to the additive cone of a family of roots exactly when its
+image belongs to the corresponding cone after extension of scalars. -/
+theorem mem_closure_root_baseChange_iff {s : Set ι} {x : M} :
+    (1 : S) ⊗ₜ[R] x ∈ AddSubmonoid.closure ((P.baseChange S).root '' s) ↔
+      x ∈ AddSubmonoid.closure (P.root '' s) := by
+  have himage : (TensorProduct.mk R S M 1).toAddMonoidHom '' (P.root '' s) =
+      (P.baseChange S).root '' s := by
+    simp only [image_image, baseChange_root, LinearMap.toAddMonoidHom_coe, TensorProduct.mk_apply]
+  rw [← himage, ← AddMonoidHom.map_mclosure]
+  exact AddSubmonoid.mem_map_iff_mem (P.tensorProduct_mk_injective S)
+
+/-- The analogous comparison of additive cones for coroots. -/
+theorem mem_closure_coroot_baseChange_iff {s : Set ι} {y : N} :
+    (1 : S) ⊗ₜ[R] y ∈ AddSubmonoid.closure ((P.baseChange S).coroot '' s) ↔
+      y ∈ AddSubmonoid.closure (P.coroot '' s) := by
+  have himage : (TensorProduct.mk R S N 1).toAddMonoidHom '' (P.coroot '' s) =
+      (P.baseChange S).coroot '' s := by
+    simp only [image_image, baseChange_coroot, LinearMap.toAddMonoidHom_coe, TensorProduct.mk_apply]
+  rw [← himage, ← AddMonoidHom.map_mclosure]
+  exact AddSubmonoid.mem_map_iff_mem (P.flip.tensorProduct_mk_injective S)
+
 @[simp]
 theorem baseChange_reflectionPerm : (P.baseChange S).reflectionPerm = P.reflectionPerm :=
   (rfl)
@@ -123,6 +187,24 @@ theorem baseChange_pairing (i j : ι) :
   rw [← root_coroot_eq_pairing, ← root_coroot_eq_pairing]
   simp only [baseChange_toLinearMap, baseChange_root, baseChange_coroot,
     LinearMap.baseChangePairing_tmul_tmul, one_mul]
+
+/-- Injective extension of scalars preserves and reflects orthogonality of roots. -/
+@[simp]
+theorem isOrthogonal_baseChange_iff (i j : ι) :
+    (P.baseChange S).IsOrthogonal i j ↔ P.IsOrthogonal i j := by
+  simp only [IsOrthogonal, baseChange_pairing,
+    map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective R S)]
+
+-- Not `@[simp]`: `coroot'` is `abbrev` for `toLinearMap.flip ∘ coroot`, so `LinearMap.flip_apply`
+-- and `LinearMap.baseChangePairing_tmul_tmul` already simplify the left-hand side (`simpNF`).
+theorem baseChange_coroot'_tmul (i : ι) (a : S) (x : M) :
+    (P.baseChange S).coroot' i (a ⊗ₜ x) = a * algebraMap R S (P.coroot' i x) := by
+  simp
+
+@[simp]
+theorem baseChange_root'_tmul (i : ι) (a : S) (y : N) :
+    (P.baseChange S).root' i (a ⊗ₜ y) = a * algebraMap R S (P.root' i y) := by
+  simp [root']
 
 /-- The Coxeter weights of the extension are those of `P`, mapped to `S`. -/
 @[simp]
@@ -140,7 +222,7 @@ theorem baseChange_reflection_tmul (i : ι) (a : S) (x : M) :
 @[simp]
 theorem baseChange_coreflection_tmul (i : ι) (a : S) (y : N) :
     (P.baseChange S).coreflection i (a ⊗ₜ y) = a ⊗ₜ P.coreflection i y := by
-  simp [coreflection_apply, root', tmul_sub, smul_tmul', Algebra.smul_def, mul_comm]
+  simp [coreflection_apply, tmul_sub, smul_tmul', Algebra.smul_def, mul_comm]
 
 section IsValuedIn
 
@@ -156,10 +238,16 @@ instance isValuedIn_baseChange [P.IsValuedIn T] : (P.baseChange S).IsValuedIn T 
 /-- The `T`-valued pairings of the extension are those of `P`; for `T = ℤ` these are the
 Cartan integers. -/
 @[simp]
-theorem baseChange_pairingIn [FaithfulSMul T S] [P.IsValuedIn T] (i j : ι) :
+theorem baseChange_pairingIn [P.IsValuedIn T] (i j : ι) :
     (P.baseChange S).pairingIn T i j = P.pairingIn T i j := by
-  apply FaithfulSMul.algebraMap_injective T S
-  simp [IsScalarTower.algebraMap_apply T R S]
+  -- Without injectivity of the maps from T, the chosen preimage need not be unique.
+  -- Unfold pairingIn to compare the predicates from which it chooses; injectivity of
+  -- R → S identifies those predicates, so their chosen values agree.
+  simp only [pairingIn]
+  congr! 1
+  ext t
+  rw [baseChange_pairing, IsScalarTower.algebraMap_apply T R S,
+    (FaithfulSMul.algebraMap_injective R S).eq_iff]
 
 end IsValuedIn
 

@@ -7,8 +7,13 @@ module
 
 public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.RingQuot
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.Notation
+import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+-- Supplies `CommSemiring.strongRankCondition_of_nontrivial` for `finrank_two`.
+import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # The Temperley-Lieb algebra
@@ -45,11 +50,14 @@ nontrivial base ring (`TauCeti.TemperleyLieb.e_ne_zero_two`, from an explicit
 two-dimensional representation). The latter assumes `[Nontrivial R]`, as it must: over the zero
 ring the whole algebra is zero.
 
-That `e i ≠ 0` for *every* `n` over a nontrivial base ring — indeed that `TemperleyLieb R δ n` is
-free of rank the Catalan number `catalan n` on the planar-matching diagrams, so that `TL_1` has
-basis `1` and `TL_2` has basis `1, e 0` — is the fundamental structure theorem of the algebra, and
-it is not proved here: it needs the diagram basis, which is a separate construction. The
-two-strand case above is the part of it that the presentation alone can see.
+On at most one strand, `algEquivOfLeOne` transports the singleton basis of `R` to a singleton free
+`R`-basis `TauCeti.TemperleyLieb.basisOfLeOne` (`TauCeti.TemperleyLieb.finrank_of_le_one`), and on
+two strands `twoStrandRep` certifies that `1` and `e 0` are `R`-linearly independent
+(`TauCeti.TemperleyLieb.linearIndependent_two`), yielding the free `R`-basis
+`TauCeti.TemperleyLieb.basisTwo` (`TauCeti.TemperleyLieb.finrank_two`). That `e i ≠ 0` for *every*
+`n` over a nontrivial base ring — indeed that `TemperleyLieb R δ n` is free of rank the Catalan
+number `catalan n` on the planar-matching diagrams — is the fundamental structure theorem of the
+algebra, which needs the diagram basis developed separately.
 
 ## Main definitions
 
@@ -63,6 +71,9 @@ two-strand case above is the part of it that the presentation alone can see.
 * `TauCeti.TemperleyLieb.aug`: the augmentation killing every generator.
 * `TauCeti.TemperleyLieb.algEquivOfLeOne`: the algebra on at most one strand is the
   base ring.
+* `TauCeti.TemperleyLieb.basisOfLeOne`: the singleton free `R`-basis on at most one
+  strand.
+* `TauCeti.TemperleyLieb.basisTwo`: the free `R`-basis `![1, e δ 0]` on two strands.
 * `TauCeti.TemperleyLieb.crossing`: the Kauffman-bracket expansion `α • 1 + β • e i`
   of a crossing.
 
@@ -77,7 +88,12 @@ two-strand case above is the part of it that the presentation alone can see.
 * `TauCeti.TemperleyLieb.crossing_mul_crossing_swap_eq_one` and
   `TauCeti.TemperleyLieb.crossing_braid`: a crossing is invertible and crossings satisfy the braid
   relation under their respective scalar hypotheses.
-* `TauCeti.TemperleyLieb.e_ne_zero_two`: non-degeneracy on two strands.
+* `TauCeti.TemperleyLieb.finrank_of_le_one`: the algebra on at most one strand has `finrank` equal
+  to `1`.
+* `TauCeti.TemperleyLieb.linearIndependent_two`, `TauCeti.TemperleyLieb.finrank_two`, and
+  `TauCeti.TemperleyLieb.e_ne_zero_two`: linear independence of `![1, e δ 0]`, exact `finrank`
+  equal to `2`, and non-degeneracy on two strands.
+* `TauCeti.TemperleyLieb.eq_of_algHom_e_two`: parameter rigidity on two strands.
 
 ## References
 
@@ -124,8 +140,15 @@ instance [CommSemiring R] : Semiring (TemperleyLieb R δ n) :=
 instance [CommRing R] : Ring (TemperleyLieb R δ n) :=
   inferInstanceAs (Ring (RingQuot (TemperleyLieb.Rel R δ n)))
 
-instance [CommSemiring R] : Algebra R (TemperleyLieb R δ n) :=
-  inferInstanceAs (Algebra R (RingQuot (TemperleyLieb.Rel R δ n)))
+/-- The `R`-algebra structure on the Temperley–Lieb algebra restricts along an algebra `S → R`. -/
+instance {S : Type*} [CommSemiring S] [CommSemiring R] [Algebra S R] :
+    Algebra S (TemperleyLieb R δ n) :=
+  inferInstanceAs (Algebra S (RingQuot (TemperleyLieb.Rel R δ n)))
+
+/-- The restricted `S`-algebra structure is compatible with the original `R`-algebra structure. -/
+instance {S : Type*} [CommSemiring S] [CommSemiring R] [Algebra S R] :
+    IsScalarTower S R (TemperleyLieb R δ n) :=
+  inferInstanceAs (IsScalarTower S R (RingQuot (TemperleyLieb.Rel R δ n)))
 
 namespace TemperleyLieb
 
@@ -210,8 +233,9 @@ theorem adjoin_range_e : Algebra.adjoin R (Set.range (e δ (n := n))) = ⊤ := b
   have hrange : Set.range (e δ (n := n))
       = mkAlgHom R δ n '' Set.range (FreeAlgebra.ι R (X := Fin (n - 1))) := by
     simp only [← Set.range_comp, Function.comp_def, mkAlgHom_ι]
-  rw [hrange, ← AlgHom.map_adjoin, FreeAlgebra.adjoin_range_ι, Algebra.map_top]
-  exact (AlgHom.range_eq_top _).2 mkAlgHom_surjective
+  rw [hrange, Algebra.adjoin_image_eq_range _ (FreeAlgebra.adjoin_range_ι R _),
+    AlgHom.range_eq_top]
+  exact mkAlgHom_surjective
 
 /-- Induction on Temperley–Lieb elements using generators, scalars, addition and multiplication. -/
 @[elab_as_elim]
@@ -242,6 +266,34 @@ def strandIncl : TemperleyLieb R δ (n + 1) →ₐ[R] TemperleyLieb R δ (n + 2)
 theorem strandIncl_e (i : Fin n) : strandIncl (e δ i) = e δ i.castSucc := by
   rw [strandIncl, lift_e]
 
+section Map
+
+variable {S : Type*} [CommSemiring S] [Algebra R S] {δ' : S}
+
+variable (n) in
+/-- The coefficient-change map along an `R`-algebra `S`, when `δ` maps to `δ'`.
+Each generator is sent to the generator with the same index. -/
+def map (hδ : algebraMap R S δ = δ') : TemperleyLieb R δ n →ₐ[R] TemperleyLieb S δ' n :=
+  lift (fun i ↦ e δ' i)
+    (fun i ↦ by rw [e_mul_self, ← hδ, IsScalarTower.algebraMap_smul])
+    (fun h ↦ e_mul_e_mul_e h) (fun h ↦ (commute_e h).eq)
+
+/-- The coefficient-change map preserves Temperley–Lieb generators. -/
+@[simp]
+theorem map_e (hδ : algebraMap R S δ = δ') (i : Fin (n - 1)) :
+    map n hδ (e δ i) = e δ' i := lift_e _ _ _ _ _
+
+/-- The coefficient-change map commutes with the strand inclusion. -/
+@[simp]
+theorem map_strandIncl (hδ : algebraMap R S δ = δ') (x : TemperleyLieb R δ (n + 1)) :
+    map (n + 2) hδ (strandIncl x) = strandIncl (map (n + 1) hδ x) := by
+  have h : (map (n + 2) hδ).comp strandIncl =
+      ((strandIncl (R := S) (δ := δ')).restrictScalars R).comp (map (n + 1) hδ) :=
+    hom_ext fun i ↦ by simp
+  exact AlgHom.congr_fun h x
+
+end Map
+
 /-- The last generator commutes with every element coming from two stages earlier in the strand
 tower: such an element lives on the first `n + 1` strands, disjoint from the strands `n + 1` and
 `n + 2` that the last generator caps. -/
@@ -249,11 +301,11 @@ theorem commute_e_last_strandIncl_strandIncl (x : TemperleyLieb R δ (n + 1)) :
     Commute (e δ (Fin.last (n + 1))) (strandIncl (strandIncl x)) := by
   have hx : strandIncl (strandIncl x) ∈ (strandIncl.comp (strandIncl (R := R) (δ := δ))).range :=
     ⟨x, rfl⟩
-  rw [← Algebra.map_top, ← adjoin_range_e, AlgHom.map_adjoin, ← Set.range_comp] at hx
+  rw [← Algebra.adjoin_image_eq_range _ adjoin_range_e, ← Set.range_comp] at hx
   apply Algebra.commute_of_mem_adjoin_of_forall_mem_commute hx
   rintro _ ⟨i, rfl⟩
   simp only [Function.comp_apply, AlgHom.comp_apply, strandIncl_e]
-  exact commute_e (Or.inr (by simp; omega))
+  exact commute_e (Or.inr (by simp))
 
 section Augmentation
 
@@ -307,6 +359,46 @@ theorem algEquivOfLeOne_symm_apply (h : n ≤ 1) (r : R) :
     (algEquivOfLeOne δ h).symm r = algebraMap R (TemperleyLieb R δ n) r := by
   simp only [algEquivOfLeOne, AlgEquiv.ofAlgHom_symm_apply, Algebra.ofId_apply]
 
+/-- On at most one strand, every element of `TemperleyLieb R δ n` is the scalar image of its
+augmentation. -/
+theorem eq_algebraMap_aug_of_le_one {δ : R} {n : ℕ} (hn : n ≤ 1) (x : TemperleyLieb R δ n) :
+    x = algebraMap R (TemperleyLieb R δ n) (aug x) := by
+  have h := ((algEquivOfLeOne δ hn).symm_apply_apply x).symm
+  rwa [algEquivOfLeOne_apply, algEquivOfLeOne_symm_apply] at h
+
+/-- Strand inclusion `TemperleyLieb R δ n →ₐ[R] TemperleyLieb R δ (n + 1)` defined for every
+`n ≥ 0`, extending `strandIncl` by the augmentation-scalar map at `n = 0`. -/
+def strandInclAll {δ : R} : ∀ n : ℕ, TemperleyLieb R δ n →ₐ[R] TemperleyLieb R δ (n + 1)
+  | 0 => (Algebra.ofId R _).comp aug
+  | _ + 1 => strandIncl
+
+/-- On zero strands, `strandInclAll 0` sends an element to the scalar image of its augmentation. -/
+@[simp]
+theorem strandInclAll_zero {δ : R} (x : TemperleyLieb R δ 0) :
+    strandInclAll 0 x = algebraMap R (TemperleyLieb R δ 1) (aug x) := (rfl)
+
+/-- On at least one strand, `strandInclAll (n + 1)` agrees with `strandIncl`. -/
+@[simp]
+theorem strandInclAll_succ {δ : R} (n : ℕ) :
+    strandInclAll (R := R) (δ := δ) (n + 1) = strandIncl := (rfl)
+
+/-- On at most one strand, `1` forms a singleton free `R`-basis of `TemperleyLieb R δ n`. -/
+noncomputable def basisOfLeOne (hn : n ≤ 1) :
+    Module.Basis (Fin 1) R (TemperleyLieb R δ n) :=
+  (Module.Basis.singleton (Fin 1) R).map (algEquivOfLeOne δ hn).symm.toLinearEquiv
+
+/-- The single basis vector of `basisOfLeOne` is `1`. -/
+@[simp]
+theorem basisOfLeOne_apply (hn : n ≤ 1) (i : Fin 1) :
+    basisOfLeOne (R := R) δ hn i = 1 := by
+  simp [basisOfLeOne]
+
+/-- On at most one strand, `TemperleyLieb R δ n` has `finrank` equal to `1` over every commutative
+semiring `R`. -/
+theorem finrank_of_le_one (hn : n ≤ 1) :
+    Module.finrank R (TemperleyLieb R δ n) = 1 :=
+  (algEquivOfLeOne δ hn).toLinearEquiv.finrank_eq.trans (CommSemiring.finrank_self R)
+
 /-- A two-dimensional representation of the two-strand Temperley-Lieb algebra, sending the
 generator to `!![0, 0; 1, δ]`, the matrix of left multiplication by the generator in the pair
 `(1, e)`. On two strands there is a single generator and the adjacency and distance relations are
@@ -320,6 +412,63 @@ def twoStrandRep : TemperleyLieb R δ 2 →ₐ[R] Matrix (Fin 2) (Fin 2) R :=
 @[simp]
 theorem twoStrandRep_e (i : Fin (2 - 1)) : twoStrandRep δ (e δ i) = !![0, 0; 1, δ] :=
   lift_e _ _ _ _ i
+
+/-- On two strands, `![1, e δ 0]` is `R`-linearly independent over every commutative
+semiring `R`. -/
+theorem linearIndependent_two :
+    LinearIndependent R ![1, e (R := R) (n := 2) δ 0] := by
+  intro g₁ g₂ hg
+  have hrep := congrArg (twoStrandRep δ) hg
+  have hcol (x : Fin 2 →₀ R) :
+      twoStrandRep δ (Finsupp.linearCombination R ![1, e (R := R) (n := 2) δ 0] x) =
+        x 0 • (1 : Matrix (Fin 2) (Fin 2) R) + x 1 • !![0, 0; 1, δ] := by
+    rw [Finsupp.linearCombination_apply, Finsupp.sum_fintype _ _ (by simp), Fin.sum_univ_two]
+    simp [twoStrandRep_e]
+  rw [hcol, hcol] at hrep
+  ext i
+  fin_cases i
+  · simpa using congr_fun₂ hrep 0 0
+  · simpa using congr_fun₂ hrep 1 0
+
+/-- On two strands, `![1, e δ 0]` is a free `R`-basis of `TemperleyLieb R δ 2` over every
+commutative semiring `R`. -/
+noncomputable def basisTwo : Module.Basis (Fin 2) R (TemperleyLieb R δ 2) :=
+  Module.Basis.mk (linearIndependent_two δ) <| by
+    let S := Submodule.span R (Set.range ![1, e (R := R) (n := 2) δ 0])
+    have h1 : (1 : TemperleyLieb R δ 2) ∈ S := Submodule.subset_span ⟨0, rfl⟩
+    have he : e (R := R) (n := 2) δ 0 ∈ S := Submodule.subset_span ⟨1, rfl⟩
+    have hmul : ∀ x ∈ S, ∀ y ∈ S, x * y ∈ S := Submodule.mul_le.mp <| by
+      rw [Submodule.span_mul_span, Submodule.span_le]
+      rintro _ ⟨_, ⟨i, rfl⟩, _, ⟨j, rfl⟩, rfl⟩
+      fin_cases i <;> fin_cases j
+      · simpa using h1
+      · simpa using he
+      · simpa using he
+      · simpa [e_mul_self] using Submodule.smul_mem S δ he
+    suffices ∀ x : TemperleyLieb R δ 2, x ∈ S from fun x _ ↦ this x
+    intro x
+    induction x using TemperleyLieb.induction with
+    | e i => fin_cases i; exact he
+    | algebraMap r => rw [Algebra.algebraMap_eq_smul_one]; exact Submodule.smul_mem S r h1
+    | add _ _ hx hy => exact Submodule.add_mem S hx hy
+    | mul _ _ hx hy => exact hmul _ hx _ hy
+
+/-- The `0`-th vector of `basisTwo` is `1`. -/
+@[simp]
+theorem basisTwo_zero : basisTwo (R := R) δ 0 = 1 := by
+  simp [basisTwo]
+
+/-- The `1`-st vector of `basisTwo` is `e δ 0`. -/
+@[simp]
+theorem basisTwo_one : basisTwo (R := R) δ 1 = e δ 0 := by
+  simp [basisTwo]
+
+/-- On two strands over a nontrivial commutative semiring `R`, `TemperleyLieb R δ 2` has `finrank`
+equal to `2`. Nontriviality is required because `Module.finrank_subsingleton` equals `1` over a
+trivial semiring. -/
+theorem finrank_two [Nontrivial R] :
+    Module.finrank R (TemperleyLieb R δ 2) = 2 := by
+  rw [Module.finrank_eq_card_basis (basisTwo δ), Fintype.card_fin]
 
 variable {δ}
 
@@ -335,6 +484,18 @@ theorem smul_left_injective_e_two (i : Fin (2 - 1)) :
   intro r s h
   have h' := congrArg (fun x ↦ twoStrandRep δ x 1 0) h
   simpa using h'
+
+/-- On two strands, an `R`-algebra map sending `e δ 0` to `e δ' 0` forces `δ = δ'`, since
+`e 0 ^ 2 = δ • e 0` and scalar multiples of the two-strand generator are distinct. -/
+theorem eq_of_algHom_e_two {δ' : R}
+    (f : TemperleyLieb R δ 2 →ₐ[R] TemperleyLieb R δ' 2)
+    (hf : f (e δ 0) = e δ' 0) : δ = δ' := by
+  apply smul_left_injective_e_two (R := R) (δ := δ') 0
+  calc
+    δ • e δ' 0 = f (δ • e δ 0) := by rw [map_smul, hf]
+    _ = f (e δ 0 * e δ 0) := by rw [e_mul_self]
+    _ = e δ' 0 * e δ' 0 := by rw [map_mul, hf]
+    _ = δ' • e δ' 0 := e_mul_self 0
 
 end SmallCases
 

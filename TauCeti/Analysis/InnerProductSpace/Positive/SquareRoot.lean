@@ -17,9 +17,9 @@ positive square root.  It is obtained by applying the finite symmetric functiona
 the construction to the source Gram operator `A† A` of a rectangular map.
 
 The resulting `LinearMap.operatorAbs A` is the finite-dimensional operator modulus.  Its square is
-`A† A`, it has the same pointwise norms and kernel as `A`, and its range is `(ker A)ᗮ`.  A normal
-endomorphism commutes with its modulus.  These facts are the spectral input to finite-dimensional
-polar decomposition.
+`A† A`, it has the same pointwise norms and kernel as `A`, its range is `(ker A)ᗮ`, and it scales
+by `‖z‖` when `A` is scaled by `z`.  A normal endomorphism commutes with its modulus.  These facts
+are the spectral input to finite-dimensional polar decomposition.
 
 ## Main declarations
 
@@ -34,6 +34,7 @@ polar decomposition.
 * `LinearMap.norm_operatorAbs_apply`: `‖|A|x‖ = ‖Ax‖`.
 * `LinearMap.ker_operatorAbs`, `LinearMap.range_operatorAbs`: the kernel and range of the modulus.
 * `LinearMap.operatorAbs_injective_iff`: the modulus is injective exactly when the map is.
+* `LinearMap.operatorAbs_smul`, `LinearMap.operatorAbs_neg`: `|z A| = ‖z‖ |A|` and `|-A| = |A|`.
 * `LinearMap.commute_operatorAbs_of_commute`: an endomorphism commuting with `A† A` commutes
   with `|A|`.
 * `LinearMap.commute_operatorAbs`: a normal endomorphism commutes with its modulus.
@@ -83,7 +84,7 @@ theorem sqrt_apply_eigenvectorBasis (hT : T.IsPositive) {n : ℕ}
 
 /-- The square root of a positive endomorphism is positive. -/
 theorem sqrt_isPositive (hT : T.IsPositive) : hT.sqrt.IsPositive :=
-  hT.isSymmetric.isPositive_cfc fun _ _ ↦ Real.sqrt_nonneg _
+  hT.isSymmetric.isPositive_cfc_iff.mpr fun _ _ ↦ Real.sqrt_nonneg _
 
 /-- The positive square root is symmetric. -/
 theorem sqrt_isSymmetric (hT : T.IsPositive) : hT.sqrt.IsSymmetric :=
@@ -101,6 +102,15 @@ theorem norm_sqrt_apply_sq (hT : T.IsPositive) (x : E) :
     ‖hT.sqrt x‖ ^ 2 = RCLike.re ⟪T x, x⟫_𝕜 := by
   rw [@InnerProductSpace.norm_sq_eq_re_inner 𝕜 E, ← hT.sqrt_isSymmetric (hT.sqrt x) x,
     ← comp_apply, hT.sqrt_sq]
+
+/-- The squared norm of the positive square root at a vector of the ordered eigenbasis is the
+corresponding eigenvalue. -/
+theorem norm_sqrt_eigenvectorBasis_sq (hT : T.IsPositive) {n : ℕ}
+    (hn : Module.finrank 𝕜 E = n) (i : Fin n) :
+    ‖hT.sqrt (hT.isSymmetric.eigenvectorBasis hn i)‖ ^ 2 = hT.isSymmetric.eigenvalues hn i := by
+  rw [hT.norm_sqrt_apply_sq, hT.isSymmetric.apply_eigenvectorBasis, inner_smul_left,
+    inner_self_eq_norm_sq_to_K, OrthonormalBasis.norm_eq_one]
+  simp
 
 /-- The positive square root has the same kernel as the original endomorphism. -/
 @[simp]
@@ -216,6 +226,18 @@ theorem operatorAbs_injective_iff {A : E →ₗ[𝕜] F} :
 theorem range_operatorAbs (A : E →ₗ[𝕜] F) : A.operatorAbs.range = A.kerᗮ := by
   rw [operatorAbs, (isPositive_adjoint_comp_self A).range_sqrt,
     range_adjoint_comp_self, ← orthogonal_ker]
+
+/-- Scaling a map by `z` scales its modulus by `‖z‖`: `|z A| = ‖z‖ |A|`. -/
+@[simp]
+theorem operatorAbs_smul (z : 𝕜) (A : E →ₗ[𝕜] F) :
+    (z • A).operatorAbs = (‖z‖ : 𝕜) • A.operatorAbs := by
+  refine ((A.isPositive_operatorAbs.smul_of_nonneg (by simp)).eq_operatorAbs ?_).symm
+  simp only [smul_comp, comp_smul, operatorAbs_sq, map_smulₛₗ, smul_smul, RCLike.mul_conj, sq]
+
+/-- A map and its negative have the same modulus. -/
+@[simp]
+theorem operatorAbs_neg (A : E →ₗ[𝕜] F) : (-A).operatorAbs = A.operatorAbs :=
+  (A.isPositive_operatorAbs.eq_operatorAbs (by simp)).symm
 
 /-- An endomorphism commuting with the source Gram operator `A† A` commutes with the modulus. -/
 theorem commute_operatorAbs_of_commute {A : E →ₗ[𝕜] F} {S : E →ₗ[𝕜] E}

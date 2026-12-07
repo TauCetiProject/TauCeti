@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Topology.Semicontinuity.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+public import Mathlib.Topology.LocallyConstant.Basic
 
 /-!
-# Lower semicontinuity of suprema over neighbourhoods
+# Semicontinuity of suprema, series, and locally constant sums
 
 A function of the form `x ↦ ⨆ s ∈ 𝓝 x, G s`, for an arbitrary `G : Set X → β` with values in a
 complete linear order, is lower semicontinuous (`TauCeti.lowerSemicontinuous_iSup_nhds`): a strict
@@ -20,6 +21,17 @@ A lower semicontinuous subadditive function `A` with values in `ℝ≥0∞` and 
 lower semicontinuous extended seminorm, satisfies the triangle inequality for convergent series:
 `A (∑ f) ≤ ∑' b, A (f b)` (`LowerSemicontinuous.le_tsum_of_hasSum`). No continuity of `A` is needed,
 because the bound on the partial sums passes to their limit through the closed sublevel set.
+In the same way, a bound `g (u i) ≤ c + ε i` along a family `u`, with errors `ε i` tending to `0`,
+passes to every cluster point of `u` (`MapClusterPt.le_of_eventually_le_add`).
+
+Two upper semicontinuous functions with values in `ℕ` whose sum is locally constant are each
+locally constant (`UpperSemicontinuous.isLocallyConstant_of_isLocallyConstant_add`): near a point
+neither can increase, so neither can decrease. This is how constancy of a sum of fibre dimensions
+forces constancy of each summand.
+
+If `f` and `g` are lower semicontinuous on a compact set `K`, with `f ≥ 0` on `K` and `g > 0` at
+the zeros of `f` in `K`, then `t f + g` is positive on `K` for every sufficiently large `t`
+(`IsCompact.eventually_forall_mul_add_pos`).
 -/
 
 public section
@@ -56,3 +68,77 @@ theorem le_tsum_of_hasSum (hA : LowerSemicontinuous A) (h0 : A 0 = 0)
     (Finset.le_sum_of_subadditive A h0.le hadd t f).trans (sum_le_tsum t)
 
 end LowerSemicontinuous
+
+namespace MapClusterPt
+
+open Filter
+
+variable {X β ι : Type*} [TopologicalSpace X] [AddCommGroup β] [LinearOrder β]
+  [IsOrderedAddMonoid β] [DenselyOrdered β] [TopologicalSpace β] [OrderTopology β]
+
+/-- **Bounds with vanishing errors pass to cluster points.** If a lower semicontinuous `g`
+satisfies `g (u i) ≤ c + ε i` eventually along `l`, with errors `ε i` tending to `0`, then
+`g x ≤ c` at every cluster point `x` of `u` along `l`. -/
+theorem le_of_eventually_le_add {l : Filter ι} {u : ι → X} {x : X} (hx : MapClusterPt x l u)
+    {g : X → β} (hg : LowerSemicontinuous g) {c : β} {ε : ι → β} (hε : Tendsto ε l (𝓝 0))
+    (hu : ∀ᶠ i in l, g (u i) ≤ c + ε i) : g x ≤ c := by
+  refine le_of_forall_pos_le_add fun δ hδ ↦ (hg.isClosed_preimage (c + δ)).mem_of_mapClusterPt hx ?_
+  filter_upwards [hu, hε.eventually (eventually_le_nhds hδ)] with i hi hεi
+  exact hi.trans (add_le_add_right hεi c)
+
+end MapClusterPt
+
+open Filter in
+/-- **Eventual positivity of `t f + g` on a compact set.** Let `f` and `g` be lower semicontinuous
+on a compact set `K`, with `f ≥ 0` on `K` and `g > 0` at the points of `K` where `f` vanishes.
+Then for every sufficiently large `t`, `t f + g` is positive on all of `K`. For continuous `f` and
+`g` this is the scalar form of the case of Finsler's lemma where the first form is positive
+semidefinite. -/
+theorem IsCompact.eventually_forall_mul_add_pos {X 𝕜 : Type*} [TopologicalSpace X] [Field 𝕜]
+    [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] {K : Set X} (hK : IsCompact K) {f g : X → 𝕜}
+    (hf : LowerSemicontinuousOn f K) (hg : LowerSemicontinuousOn g K)
+    (hf₀ : ∀ x ∈ K, 0 ≤ f x) (hg₀ : ∀ x ∈ K, f x = 0 → 0 < g x) :
+    ∀ᶠ t in atTop, ∀ x ∈ K, 0 < t * f x + g x := by
+  -- It suffices to find a threshold near each point of `K`; compactness then makes one work.
+  have hmem := hK.mem_prod_nhdsSet_of_forall (l := atTop)
+    (s := {z : 𝕜 × X | z.2 ∈ K → 0 < z.1 * f z.2 + g z.2}) fun p hp ↦ ?_
+  · exact (Filter.Eventually.curry hmem).mono fun t ht x hx ↦ ht.self_of_nhdsSet x hx hx
+  -- Lower semicontinuity keeps `f` and `g` above any strict lower bound of their values at `p`.
+  have hf' := lowerSemicontinuousWithinAt_iff.1 (lowerSemicontinuousOn_iff.1 hf p hp)
+  have hg' := lowerSemicontinuousWithinAt_iff.1 (lowerSemicontinuousOn_iff.1 hg p hp)
+  rcases (hf₀ p hp).eq_or_lt with h0 | h0
+  · -- Near a zero of `f`, `g` stays positive and `t f ≥ 0` for `t ≥ 0`.
+    have hG := hg' 0 (hg₀ p hp h0.symm)
+    rw [eventually_nhdsWithin_iff] at hG
+    filter_upwards [(eventually_ge_atTop 0).prod_mk hG] with z ⟨hz₁, hz₂⟩ hzK
+    exact add_pos_of_nonneg_of_pos (mul_nonneg hz₁ (hf₀ _ hzK)) (hz₂ hzK)
+  · -- Near a point where `f` is positive, `f > f p / 2` and `g > g p - 1`, so `t f` dominates
+    -- `g` once `t ≥ T = 2 (|g p| + 1) / f p`.
+    have hFG := (hf' _ (half_lt_self h0)).and (hg' _ (sub_one_lt _))
+    rw [eventually_nhdsWithin_iff] at hFG
+    set T := 2 * (|g p| + 1) / f p
+    have hT : 0 ≤ T := by positivity
+    have hTf : T * (f p / 2) = |g p| + 1 := by
+      simp only [T]
+      field_simp
+    filter_upwards [(eventually_ge_atTop T).prod_mk hFG] with z ⟨hz₁, hz₂⟩ hzK
+    obtain ⟨hzf, hzg⟩ := hz₂ hzK
+    have h₁ : z.1 * (f p / 2) ≤ z.1 * f z.2 := mul_le_mul_of_nonneg_left hzf.le (hT.trans hz₁)
+    have h₂ : T * (f p / 2) ≤ z.1 * (f p / 2) := mul_le_mul_of_nonneg_right hz₁ (by positivity)
+    linarith [neg_abs_le (g p)]
+
+namespace UpperSemicontinuous
+
+variable {X : Type*} [TopologicalSpace X] {u v : X → ℕ}
+
+/-- If two upper semicontinuous functions with values in `ℕ` have a locally constant sum, then the
+first is locally constant. -/
+theorem isLocallyConstant_of_isLocallyConstant_add (hu : UpperSemicontinuous u)
+    (hv : UpperSemicontinuous v) (h : IsLocallyConstant fun x ↦ u x + v x) :
+    IsLocallyConstant u := by
+  refine (IsLocallyConstant.iff_eventually_eq u).2 fun x ↦ ?_
+  filter_upwards [hu x _ (Nat.lt_succ_self _), hv x _ (Nat.lt_succ_self _), h.eventually_eq x]
+    with y hux hvx hx
+  omega
+
+end UpperSemicontinuous

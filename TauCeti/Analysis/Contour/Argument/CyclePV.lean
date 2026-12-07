@@ -31,12 +31,13 @@ The proof is the Hungerbühler–Wasem residue theorem in its simple-pole regime
 (`TauCeti.Contour.hungerbuhlerWasem_residueTheorem_of_simple_poles`) applied to `logDeriv f`,
 whose residue at each point is the order of `f` there
 (`TauCeti.Contour.residue_logDeriv_eq_meromorphicOrderAt`). What that regime asks for is that
-`logDeriv f` have at worst a simple pole at each point of `S`, which is
-`TauCeti.Contour.neg_one_le_meromorphicOrderAt_logDeriv`: HW's conditions (A′) and (B) are then
-automatic, so no regularity hypothesis beyond the immersion survives into the statement. That
-bound is not an extra assumption on `f` but a fact about logarithmic derivatives — `f'/f` has a
-simple pole at a zero or pole of `f` whatever the order there — which is why the hypotheses below
-are those of the classical statement with the avoidance dropped.
+`logDeriv f` have at worst a simple pole at each point of `S` on the curve, which
+`TauCeti.Contour.neg_one_le_meromorphicOrderAt_logDeriv` gives at every point of `S`: HW's
+conditions (A′) and (B) are then automatic, so no regularity hypothesis beyond the immersion
+survives into the statement. That bound is not an extra assumption on `f` but a fact about
+logarithmic derivatives — `f'/f` has a simple pole at a zero or pole of `f` whatever the order
+there — which is why the hypotheses below are those of the classical statement with the avoidance
+dropped.
 
 Immersion, rather than mere piecewise-`C¹` regularity, is what the principal value at an on-curve
 singularity needs: the curve must leave the point at a definite speed for the excised integrals to
@@ -95,7 +96,7 @@ theorem hasCauchyPV_logDeriv_nullHomologous {f : ℂ → ℂ} {S : Finset ℂ} {
     HasCauchyPV γ a b (logDeriv f)
       (2 * (Real.pi : ℂ) * Complex.I * ∑ z ∈ S, windingNumber γ a b z * (ord z : ℂ)) := by
   have hdiff : DifferentiableOn ℂ (logDeriv f) (U \ (↑S : Set ℂ)) := fun z hz =>
-    (analyticAt_logDeriv_of_analyticAt (hoff z hz.1 hz.2).1
+    ((hoff z hz.1 hz.2).1.logDeriv
       (hoff z hz.1 hz.2).2).differentiableAt.differentiableWithinAt
   have hmeroL : ∀ s ∈ S, s ∈ U → MeromorphicAt (logDeriv f) s := fun s hs hsU =>
     (hmero s hs hsU).deriv.div (hmero s hs hsU)
@@ -108,7 +109,8 @@ theorem hasCauchyPV_logDeriv_nullHomologous {f : ℂ → ℂ} {S : Finset ℂ} {
       · rw [isNullHomologous_iff.mp hnull s hsU, zero_mul, zero_mul]
   rw [← hsum]
   exact hungerbuhlerWasem_residueTheorem_of_simple_poles hU S γ a b hγ_imm hclosed hγa hγU hdiff
-    hmeroL hnull fun s hs hsU => neg_one_le_meromorphicOrderAt_logDeriv (hmero s hs hsU)
+    (fun s hs ⟨t, ht, hts⟩ ↦ hmeroL s hs (hts ▸ hγU t ht)) hnull fun s hs ⟨t, ht, hts⟩ ↦
+      neg_one_le_meromorphicOrderAt_logDeriv (hmero s hs (hts ▸ hγU t ht))
 
 end TauCeti.Contour
 

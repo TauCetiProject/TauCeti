@@ -10,7 +10,9 @@ public import Mathlib.Data.Finsupp.SMul
 public import Mathlib.NumberTheory.HeckeRing.Defs
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.Group.Subgroup.Map
+public import TauCeti.GroupTheory.DoubleCoset.RightCoset
 import Mathlib.Tactic.Group
+import TauCeti.GroupTheory.Coset.RightCosetFamily
 
 /-!
 # Hecke rings: the double coset API
@@ -92,8 +94,6 @@ degree section is instead ported from the AINTLIB `LeanModularForms` project
   `DoubleCoset.op_mul_out_inv_smul_injective`: Shimura's decomposition `Γ₁gΓ₂ = ⊔ᵥ Γ₁(gτᵥ⁻¹)`
   into *right* cosets, indexed without repetition by `DecompQuotient Γ₂ Γ₁ g⁻¹` — the mirror of
   `DoubleCoset.doubleCoset_eq_iUnion_leftCosets` and `mk_out_mul_injective`.
-* `DoubleCoset.doubleCoset_eq_iUnion_rightCosets_of_forall_exists`: a criterion for a supplied
-  family of right-coset representatives to cover a double coset.
 * `DoubleCoset.rightCosetRep_mem`, `DoubleCoset.exists_mem_out_mul_inv_eq_mul_rightCosetRep` and
   `DoubleCoset.exists_bijective_rightCosetRep_smul_eq`: the representatives `δ τᵥ⁻¹` lie in any
   submonoid containing `δ` and `Γ₂`; an element `δ h₂⁻¹` of the double coset is a `Γ₁`-multiple of
@@ -199,6 +199,15 @@ lemma mem_toSet_iff {D : HeckeCoset Δ H₁ H₂} {g : Δ} : (g : G) ∈ D.toSet
   · rintro rfl
     rw [toSet_mk]
     exact mem_doubleCoset_self H₁ H₂ _
+
+/-- The chosen representative of a double coset `D` lies in the double coset of `g : Δ` exactly
+when `D` is the double coset of `g`.
+
+This is `mem_toSet_iff` read at the representative of `D` instead of at `g`. -/
+-- Not `@[simp]`, for the same reason as `mem_toSet_iff`.
+lemma rep_mem_doubleCoset_iff (D : HeckeCoset Δ H₁ H₂) (g : Δ) :
+    (D.rep : G) ∈ doubleCoset (g : G) H₁ H₂ ↔ mk H₁ H₂ g = D := by
+  rw [← toSet_mk, mem_toSet_iff, mk_rep, eq_comm]
 
 /-- A double coset is determined by its underlying set.
 
@@ -323,12 +332,12 @@ end Map
 protected lemma induction {motive : HeckeCoset Δ H₁ H₂ → Prop}
     (h : ∀ g : Δ, motive (mk H₁ H₂ g)) :
     ∀ D, motive D :=
-  Quotient.ind' h
+  Quotient.ind h
 
 /-- Two-argument induction for double cosets. -/
 protected lemma induction₂ {motive : HeckeCoset Δ H₁ H₂ → HeckeCoset Δ H₁ H₂ → Prop}
     (h : ∀ g₁ g₂ : Δ, motive (mk H₁ H₂ g₁) (mk H₁ H₂ g₂)) : ∀ D₁ D₂, motive D₁ D₂ := fun D₁ D₂ ↦
-  Quotient.inductionOn₂' D₁ D₂ h
+  Quotient.inductionOn₂ D₁ D₂ h
 
 variable {H : Subgroup G}
 
@@ -361,7 +370,7 @@ so `restrict_mk` is its defining equation. -/
 noncomputable def restrict (D : HeckeCoset Δ H₁ H₂) (hΔ : Δ ≤ H.toSubmonoid)
     (h₁ : H₁ ≤ H) (h₂ : H₂ ≤ H) :
     HeckeCoset (Δ.comap H.subtype) (H₁.subgroupOf H) (H₂.subgroupOf H) :=
-  Quotient.map (fun g : Δ ↦ (⟨⟨(g : G), hΔ g.2⟩, g.2⟩ : ↥(Δ.comap H.subtype)))
+  Quotient.map (fun g : Δ ↦ (⟨⟨(g : G), hΔ g.property⟩, g.property⟩ : ↥(Δ.comap H.subtype)))
     (fun a b hab ↦ by
       obtain ⟨γ₁, hγ₁, γ₂, hγ₂, hb⟩ := DoubleCoset.rel_iff.mp hab
       exact DoubleCoset.rel_iff.mpr
@@ -377,7 +386,7 @@ noncomputable def restrict (D : HeckeCoset Δ H₁ H₂) (hΔ : Δ ≤ H.toSubmo
 @[simp] theorem restrict_mk (g : Δ) (hΔ : Δ ≤ H.toSubmonoid) (h₁ : H₁ ≤ H) (h₂ : H₂ ≤ H) :
     (mk H₁ H₂ g).restrict hΔ h₁ h₂ =
       mk (H₁.subgroupOf H) (H₂.subgroupOf H)
-        (⟨⟨(g : G), hΔ g.2⟩, g.2⟩ : ↥(Δ.comap H.subtype)) := (rfl)
+        (⟨⟨(g : G), hΔ g.property⟩, g.property⟩ : ↥(Δ.comap H.subtype)) := (rfl)
 
 /-- **Restriction is an equivalence.** With the whole triple inside `H`, the double cosets of
 `Δ` and those of `Δ.comap H.subtype` are the same objects described twice, so the two quotients
@@ -387,7 +396,7 @@ noncomputable def restrictEquiv (hΔ : Δ ≤ H.toSubmonoid) (h₁ : H₁ ≤ H)
     HeckeCoset Δ H₁ H₂ ≃
       HeckeCoset (Δ.comap H.subtype) (H₁.subgroupOf H) (H₂.subgroupOf H) where
   toFun D := D.restrict hΔ h₁ h₂
-  invFun := Quotient.map (fun g : ↥(Δ.comap H.subtype) ↦ (⟨((g : ↥H) : G), g.2⟩ : Δ))
+  invFun := Quotient.map (fun g : ↥(Δ.comap H.subtype) ↦ (⟨((g : ↥H) : G), g.property⟩ : Δ))
     fun a b hab ↦ by
       obtain ⟨γ₁, hγ₁, γ₂, hγ₂, hb⟩ := DoubleCoset.rel_iff.mp hab
       exact DoubleCoset.rel_iff.mpr
@@ -404,7 +413,7 @@ representative lies in `H`. -/
 @[simp] lemma restrictEquiv_symm_mk (hΔ : Δ ≤ H.toSubmonoid) (h₁ : H₁ ≤ H) (h₂ : H₂ ≤ H)
     (g : ↥(Δ.comap H.subtype)) :
     (restrictEquiv hΔ h₁ h₂).symm (mk (H₁.subgroupOf H) (H₂.subgroupOf H) g) =
-      mk H₁ H₂ (⟨((g : ↥H) : G), g.2⟩ : Δ) := (rfl)
+      mk H₁ H₂ (⟨((g : ↥H) : G), g.property⟩ : Δ) := (rfl)
 
 /-- **The round trip through `restrictEquiv` is the identity**, in the direction that starts in
 the ambient group. -/
@@ -464,7 +473,7 @@ open scoped Pointwise in
 of `(ConjAct.toConjAct g • H₂).subgroupOf H₁` conjugates by `g` into `H₂`. -/
 lemma conj_mem_of_stabilizer {H₁ H₂ : Subgroup G} (g : G)
     (n : (ConjAct.toConjAct g • H₂).subgroupOf H₁) : g⁻¹ * (n : G) * g ∈ H₂ := by
-  have hn := n.2
+  have hn := n.property
   rw [Subgroup.mem_subgroupOf, Subgroup.mem_pointwise_smul_iff_inv_smul_mem,
     ConjAct.smul_def] at hn
   simpa [ConjAct.ofConjAct_toConjAct] using hn
@@ -488,7 +497,7 @@ lemma map_subgroupOf_smul {G' : Type*} [Group G'] (φ : G →* G') (hφ : Functi
     exact ⟨g⁻¹ * (y : G) * g, hy, by
       simp [Subgroup.coe_equivMapOfInjective_apply, mul_assoc]⟩
   · rintro ⟨z, hz, hzx⟩
-    obtain ⟨y, hy, hyx⟩ := x.2
+    obtain ⟨y, hy, hyx⟩ := x.property
     have hzy : z = g⁻¹ * y * g := hφ (by rw [hzx, ← hyx]; simp [mul_assoc])
     exact ⟨⟨y, hy⟩, hzy ▸ hz, Subtype.ext (by simpa [Subgroup.coe_equivMapOfInjective_apply])⟩
 
@@ -543,7 +552,7 @@ lemma map_subgroupOf_smul_of_ker_inf_le {G' : Type*} [Group G'] (φ : G →* G')
     refine ⟨g⁻¹ * (y : G) * g, hy, ?_⟩
     simp [map_mul, map_inv, mul_assoc]
   · rintro ⟨z, hz, hzx⟩
-    obtain ⟨y, hy, hyx⟩ := x.2
+    obtain ⟨y, hy, hyx⟩ := x.property
     refine ⟨⟨y, hy⟩, ?_, Subtype.ext hyx⟩
     have hφ : φ (g⁻¹ * y * g) = φ z := by rw [hzx, ← hyx]; simp [mul_assoc]
     have hmemker : z⁻¹ * (g⁻¹ * y * g) ∈ φ.ker := by simp [MonoidHom.mem_ker, hφ]
@@ -568,7 +577,7 @@ noncomputable def decompQuotientEquivMapOfKerInfLe {G' : Type*} [Group G'] (φ :
       refine (Subgroup.mem_subgroupOf).mpr ?_
       rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def,
         ConjAct.ofConjAct_inv, ConjAct.ofConjAct_toConjAct, inv_inv]
-      refine hker ⟨?_, hconj (y : G) y.2⟩
+      refine hker ⟨?_, hconj (y : G) y.property⟩
       simpa [mul_assoc] using (MonoidHom.normal_ker φ).conj_mem (y : G) hyker g⁻¹)
     (map_subgroupOf_smul_of_ker_inf_le φ Γ₁ Γ₂ H g h₂ hconj hker)
 
@@ -593,7 +602,7 @@ noncomputable def decompQuotientEquivOfInf {H H' P : Subgroup G} (hHP : H = H' �
       ((ConjAct.toConjAct g • H').subgroupOf H').comap
         (Subgroup.inclusion (hHP ▸ inf_le_left)) := by
     have hmem_iff (w : G) : w ∈ H ↔ w ∈ H' ∧ w ∈ P := by rw [hHP, Subgroup.mem_inf]
-    ext x; have hxP : (x : G) ∈ P := ((hmem_iff (x : G)).mp x.2).2
+    ext x; have hxP : (x : G) ∈ P := ((hmem_iff (x : G)).mp x.property).2
     simp only [Subgroup.mem_subgroupOf, Subgroup.mem_comap, Subgroup.coe_inclusion,
       Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def, ConjAct.ofConjAct_inv,
       ConjAct.ofConjAct_toConjAct, inv_inv, hmem_iff]
@@ -602,7 +611,7 @@ noncomputable def decompQuotientEquivOfInf {H H' P : Subgroup G} (hHP : H = H' �
     (TauCeti.QuotientGroup.congrComapOfSurjectiveMk (Subgroup.inclusion (hHP ▸ inf_le_left))
       ((ConjAct.toConjAct g • H').subgroupOf H') fun q ↦
         QuotientGroup.induction_on q fun u ↦
-          let ⟨x, hxH, hxu⟩ := hstab (u : G) u.2
+          let ⟨x, hxH, hxu⟩ := hstab (u : G) u.property
           ⟨⟨x, hxH⟩, QuotientGroup.eq.mpr (by simpa [Subgroup.mem_subgroupOf] using hxu)⟩)
 
 open scoped Pointwise in
@@ -651,31 +660,6 @@ lemma doubleCoset_eq_iUnion_rightCosets (Γ₁ Γ₂ : Subgroup G) (g : G) :
     have h := conj_mem_of_mk_eq (H₁ := Γ₂) (H₂ := Γ₁) g⁻¹ (Quotient.out_eq (QuotientGroup.mk t⁻¹))
     simpa [mul_assoc] using h
   · exact Set.subset_iUnion_of_subset ((v.out)⁻¹) (le_of_eq (by simp))
-
-/-- **A right-coset decomposition criterion.** Suppose every product `a * g` with `g ∈ Γ₂`
-factors as `d * rep i` with `d ∈ Γ₁`, and conversely every `rep i` equals `a * g` for some
-`g ∈ Γ₂`. Then the double coset `Γ₁ a Γ₂` is the union of the right cosets
-`Γ₁ · rep i`.
-
-This criterion proves coverage only; injectivity of the representative family is a separate
-property. -/
-lemma doubleCoset_eq_iUnion_rightCosets_of_forall_exists {ι : Type*} (Γ₁ Γ₂ : Subgroup G)
-    (a : G) (rep : ι → G)
-    (hforward : ∀ g : G, g ∈ Γ₂ → ∃ (i : ι) (d : G), d ∈ Γ₁ ∧ a * g = d * rep i)
-    (hreverse : ∀ i : ι, ∃ g : G, g ∈ Γ₂ ∧ a * g = rep i) :
-    doubleCoset a Γ₁ Γ₂ = ⋃ i : ι, MulOpposite.op (rep i) • (Γ₁ : Set G) := by
-  refine Set.Subset.antisymm (fun x hx ↦ ?_) (Set.iUnion_subset fun i x hx ↦ ?_)
-  · obtain ⟨g₁, hg₁, g₂, hg₂, rfl⟩ := mem_doubleCoset.mp hx
-    obtain ⟨i, d, hd, heq⟩ := hforward g₂ hg₂
-    refine Set.mem_iUnion.mpr ⟨i, (mem_rightCoset_iff _).mpr ?_⟩
-    have hx' : g₁ * a * g₂ * (rep i)⁻¹ = g₁ * d := by
-      rw [mul_assoc g₁, heq, mul_assoc, mul_inv_cancel_right]
-    rw [hx']
-    exact Γ₁.mul_mem hg₁ hd
-  · obtain ⟨g, hg, hgeq⟩ := hreverse i
-    refine mem_doubleCoset.mpr ⟨x * (rep i)⁻¹, (mem_rightCoset_iff _).mp hx,
-      g, hg, ?_⟩
-    rw [mul_assoc, hgeq, inv_mul_cancel_right]
 
 /-- The right cosets of `doubleCoset_eq_iUnion_rightCosets` are pairwise distinct, so that union
 is a partition and the sum of a `Γ₁`-invariant function over it counts each coset once. -/
@@ -799,7 +783,7 @@ group. -/
 lemma rightCosetRep_mem {Γ₁ Γ₂ : Subgroup G} (D : HeckeCoset Δ Γ₁ Γ₂) {Δ' : Submonoid G}
     (hD : (D.out : G) ∈ Δ') (hΓ₂ : Γ₂.toSubmonoid ≤ Δ')
     (v : DecompQuotient Γ₂ Γ₁ (D.out : G)⁻¹) : rightCosetRep D v ∈ Δ' := by
-  have hv : ((v.out : Γ₂) : G)⁻¹ ∈ Γ₂ := inv_mem v.out.2
+  have hv : ((v.out : Γ₂) : G)⁻¹ ∈ Γ₂ := inv_mem v.out.property
   rw [rightCosetRep_def]
   exact mul_mem hD (hΓ₂ hv)
 
@@ -844,29 +828,10 @@ theorem exists_bijective_rightCosetRep_smul_eq {Γ₁ Γ₂ : Subgroup G} (D : H
     ∃ φ : ι → DecompQuotient Γ₂ Γ₁ (D.out : G)⁻¹, Function.Bijective φ ∧
       ∀ i, MulOpposite.op (a i) • (Γ₁ : Set G) =
         MulOpposite.op (rightCosetRep D (φ i)) • (Γ₁ : Set G) := by
-  classical
-  -- Mathlib's own lemma; stated for a submonoid, so `Γ₁` is passed through `toSubmonoid`.
-  have hself : ∀ x : G, x ∈ MulOpposite.op x • (Γ₁ : Set G) := fun x ↦
-    mem_own_rightCoset Γ₁.toSubmonoid x
-  -- Each family's cosets occur in the other: every `aᵢ` lies in the double coset, and every
-  -- chosen representative lies in some `Γ₁ aᵢ`, two right cosets that meet being equal.
-  choose φ hφ using fun i ↦ exists_rightCosetRep_smul_eq D
-    (hcover ▸ Set.mem_iUnion_of_mem i (hself (a i)))
-  have key' : ∀ v, ∃ i, MulOpposite.op (rightCosetRep D v) • (Γ₁ : Set G) =
-      MulOpposite.op (a i) • (Γ₁ : Set G) := by
-    intro v
-    have hmem := rightCosetRep_mem_doubleCoset D v
-    rw [hcover] at hmem
-    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hmem
-    exact ⟨i, (rightCoset_eq_iff Γ₁).mpr (by simpa using inv_mem ((mem_rightCoset_iff _).mp hi))⟩
-  -- Indices with the same image under `φ` name the same coset of the family `(aᵢ)`, which `hinj`
-  -- then identifies; stated separately so that `hinj` is applied to this equality itself.
-  have hcoset : ∀ i j, φ i = φ j → MulOpposite.op (a i) • (Γ₁ : Set G) =
-      MulOpposite.op (a j) • (Γ₁ : Set G) := fun i j hij ↦ by
-    rw [hφ i, hφ j, hij]
-  refine ⟨φ, ⟨fun i j hij ↦ hinj (hcoset i j hij), fun v ↦ ?_⟩, hφ⟩
-  obtain ⟨i, hi⟩ := key' v
-  exact ⟨i, (op_rightCosetRep_smul_injective D (hi.trans (hφ i))).symm⟩
+  obtain ⟨e, he⟩ := Subgroup.exists_equiv_rightCoset_eq_of_iUnion_eq
+    (hcover.symm.trans (doubleCoset_eq_iUnion_rightCosetRep D)) hinj
+    (op_rightCosetRep_smul_injective D)
+  exact ⟨e, e.bijective, fun i ↦ (he i).symm⟩
 
 /-- **Each fibre of the naming map has `m` elements.** Let `g` name, for each index `i`, the
 right coset that `aᵢ` lies in — `Γ₁ aᵢ = Γ₁ (rightCosetRep D (g i))` — and let every right coset

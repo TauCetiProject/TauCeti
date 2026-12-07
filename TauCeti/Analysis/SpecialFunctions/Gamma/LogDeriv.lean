@@ -6,7 +6,9 @@ Authors: OpenAI Codex
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
-public import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Polygamma
+import TauCeti.Analysis.Calculus.Deriv.Second
 
 /-!
 # Logarithmic derivatives of the archimedean gamma factors
@@ -16,6 +18,9 @@ Deligne's factors have logarithmic derivatives
 `Γℂ'/Γℂ(s) = ψ(s) - log(2π)`, where `ψ = Complex.digamma`.
 The identities hold away from the corresponding poles. The factor two in Mathlib's
 complex-place normalization contributes no logarithmic derivative.
+
+Away from its poles the higher derivatives of the real-place one are polygamma values,
+`(Γℝ'/Γℝ)⁽ᵐ⁾(s) = ψ⁽ᵐ⁾(s/2)/2ᵐ⁺¹` for `m ≥ 1` (`Complex.iteratedDeriv_logDeriv_Gammaℝ`).
 
 The logarithmic derivatives are analytic wherever the factors are nonzero. On every
 compact subset of the positive half-plane they have a uniform norm bound. Taking the
@@ -61,6 +66,21 @@ theorem logDeriv_Gammaℝ {s : ℂ} (hs : ∀ n : ℕ, s ≠ -(2 * n)) :
     ((hasDerivAt_id' s).div_const 2).logDeriv_Gamma hh]
   ring
 
+/-- The real-place gamma recurrence adds `1 / s` to the logarithmic derivative when
+shifting `s` by two, away from the poles of `Gammaℝ`. -/
+theorem logDeriv_Gammaℝ_add_two {s : ℂ} (hs : Gammaℝ s ≠ 0) :
+    logDeriv Gammaℝ (s + 2) = logDeriv Gammaℝ s + s⁻¹ := by
+  have hnp := ne_neg_two_mul_of_Gammaℝ_ne_zero hs
+  have hnp' := ne_neg_two_mul_of_Gammaℝ_ne_zero (Gammaℝ_add_two_ne_zero hs)
+  have hhalf : ∀ n : ℕ, s / 2 ≠ -(n : ℂ) := by
+    intro n hn
+    apply hnp n
+    linear_combination 2 * hn
+  rw [logDeriv_Gammaℝ hnp', logDeriv_Gammaℝ hnp,
+    (by ring : (s + 2) / 2 = s / 2 + 1), digamma_apply_add_one _ hhalf]
+  field_simp
+  ring
+
 /-- The logarithmic derivative of the complex-place gamma factor, away from its poles. -/
 theorem logDeriv_Gammaℂ {s : ℂ} (hs : ∀ n : ℕ, s ≠ -(n : ℂ)) :
     logDeriv Gammaℂ s = digamma s - (Real.log (2 * Real.pi) : ℂ) := by
@@ -84,29 +104,48 @@ theorem logDeriv_Gammaℂ {s : ℂ} (hs : ∀ n : ℕ, s ≠ -(n : ℂ)) :
       (differentiableAt_Gamma _ hs), hlog, ← digamma_def]
   ring
 
+/-- At one the complex-place normalization contributes log of two pi, not log of pi. -/
+example : logDeriv Gammaℂ 1 =
+    -(Real.eulerMascheroniConstant : ℂ) - (Real.log (2 * Real.pi) : ℂ) := by
+  simpa only [digamma_one] using
+    logDeriv_Gammaℂ (s := 1) (by
+      simpa only [Ne, Complex.Gamma_eq_zero_iff, not_exists] using
+        Gamma_ne_zero_of_re_pos (by norm_num : 0 < (1 : ℂ).re))
+
 /-- The logarithmic derivative is analytic off the poles of the real-place gamma factor. -/
 theorem analyticAt_logDeriv_Gammaℝ {s : ℂ} (hs : Gammaℝ s ≠ 0) :
     AnalyticAt ℂ (logDeriv Gammaℝ) s := by
-  have ha : AnalyticAt ℂ Gammaℝ s := by
-    have h := (differentiable_Gammaℝ_inv.analyticAt s).inv (inv_ne_zero hs)
-    rw [show (fun z ↦ (Gammaℝ z)⁻¹)⁻¹ = Gammaℝ from funext (fun z ↦ inv_inv _)] at h
-    exact h
+  have ha := analyticAt_Gammaℝ_of_ne_zero hs
   exact ha.deriv.div ha hs
 
 /-- The logarithmic derivative is analytic off the poles of the complex-place gamma factor. -/
 theorem analyticAt_logDeriv_Gammaℂ {s : ℂ} (hs : Gammaℂ s ≠ 0) :
     AnalyticAt ℂ (logDeriv Gammaℂ) s := by
-  have ha : AnalyticAt ℂ Gammaℂ s := by
-    have h := (differentiable_Gammaℂ_inv.analyticAt s).inv (inv_ne_zero hs)
-    rw [show (fun z ↦ (Gammaℂ z)⁻¹)⁻¹ = Gammaℂ from funext (fun z ↦ inv_inv _)] at h
-    exact h
+  have ha := analyticAt_Gammaℂ_of_ne_zero hs
   exact ha.deriv.div ha hs
 
-/-- The complex-place gamma factor is nonzero on the positive half-plane. -/
-theorem Gammaℂ_ne_zero_of_re_pos {s : ℂ} (hs : 0 < s.re) : Gammaℂ s ≠ 0 := by
-  rw [Gammaℂ_def]
-  exact mul_ne_zero (mul_ne_zero (by norm_num) (by simp [Real.pi_ne_zero]))
-    (Gamma_ne_zero_of_re_pos hs)
+/-- For `m ≥ 1`, the `m`-th derivative of `Γℝ'/Γℝ` away from the poles of `Γℝ` is
+`ψ⁽ᵐ⁾(s/2)/2ᵐ⁺¹`, where `ψ⁽ᵐ⁾ = Complex.polygamma m`. -/
+theorem iteratedDeriv_logDeriv_Gammaℝ {m : ℕ} (hm : 1 ≤ m) {s : ℂ} (hs : Gammaℝ s ≠ 0) :
+    iteratedDeriv m (logDeriv Gammaℝ) s = polygamma m (s / 2) / 2 ^ (m + 1) := by
+  -- near `s`, `Γℝ'/Γℝ` is `z ↦ ψ(2⁻¹ z)/2` up to a constant
+  have heq : logDeriv Gammaℝ =ᶠ[nhds s]
+      fun z ↦ digamma (2⁻¹ * z) / 2 - (Real.log Real.pi : ℂ) / 2 := by
+    filter_upwards [(analyticAt_Gammaℝ_of_ne_zero hs).continuousAt.eventually_ne hs] with z hz
+    rw [logDeriv_Gammaℝ (ne_neg_two_mul_of_Gammaℝ_ne_zero hz), inv_mul_eq_div]
+  have hhalf : ∀ n : ℕ, 2⁻¹ * s ≠ -n := by
+    intro n hn
+    exact ne_neg_two_mul_of_Gammaℝ_ne_zero hs n (by linear_combination 2 * hn)
+  have hψ : ContDiffAt ℂ m (fun z ↦ digamma (2⁻¹ * z) / 2) s := by
+    rw [← polygamma_zero]
+    exact (((analyticAt_polygamma 0 hhalf).comp (f := fun z : ℂ ↦ 2⁻¹ * z) (x := s)
+      (by fun_prop)).div_const).contDiffAt
+  rw [heq.iteratedDeriv_eq, iteratedDeriv_fun_sub hψ contDiffAt_const, iteratedDeriv_const,
+    iteratedDeriv_div_const, TauCeti.iteratedDeriv_comp_mul_left m 2⁻¹ digamma, ← polygamma_def]
+  simp only [Nat.one_le_iff_ne_zero.mp hm, ↓reduceIte, sub_zero, smul_eq_mul, inv_pow,
+    inv_mul_eq_div]
+  field_simp
+  ring
 
 /-- The real-place logarithmic derivative is continuous on the positive half-plane. -/
 theorem continuousOn_logDeriv_Gammaℝ :

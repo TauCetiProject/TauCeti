@@ -7,11 +7,15 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Order.Concept
 public import Mathlib.Topology.Algebra.MvPolynomial
+import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Analysis.Complex.AbsMax
+import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.MetricSpace.ProperSpace
 import Mathlib.Topology.Order.Compact
+import TauCeti.Algebra.MvPolynomial.AevalConstX
 import TauCeti.Topology.Algebra.MvPolynomial.Nonvanishing
 
 /-!
@@ -46,9 +50,9 @@ The two main results are the following.
 
 ## Main declarations
 
-* `TauCeti.polynomialHull K`: the polynomial hull of `K`; it contains `K`
-  (`TauCeti.subset_polynomialHull`), is closed (`TauCeti.isClosed_polynomialHull`) and is
-  idempotent (`TauCeti.polynomialHull_polynomialHull`).
+* `TauCeti.polynomialHull`: the polynomial hull, a closure operator on sets of points
+  (`extentClosure` of the relation `|p(z)| ≤ c`); the hull of `K` is closed
+  (`TauCeti.isClosed_polynomialHull`).
 * `TauCeti.IsPolynomiallyConvex K`: `K` contains its polynomial hull. Polynomial convexity is
   preserved by arbitrary intersections (`TauCeti.isPolynomiallyConvex_iInter`) and holds for the
   sublevel sets `{|p| ≤ c}` (`TauCeti.isPolynomiallyConvex_setOfPred_norm_eval_le`) and for closed
@@ -80,6 +84,11 @@ The two main results are the following.
   the polynomial polyhedron neighbourhoods can be cut out by nonconstant polynomials.
 * `TauCeti.interior_setOfPred_norm_eval_le`: the interior of `{|p| ≤ c}` is `{|p| < c}` for a
   nonconstant polynomial `p`.
+* `TauCeti.isPolynomiallyConvex_range_const` and
+  `TauCeti.polynomialHull_image_const_of_not_isBounded`: the diagonal `range (Function.const ι)`
+  is polynomially convex and equals the polynomial hull of `Function.const ι '' K` for every
+  unbounded `K ⊆ ℂ` (in particular, all of `ι → ℂ` for `[Subsingleton ι]` and the real axis,
+  `TauCeti.polynomialHull_image_const_range_ofReal`).
 
 ## References
 
@@ -97,10 +106,12 @@ namespace TauCeti
 variable {ι : Type*}
 
 /-- The polynomial hull of a set `K ⊆ ℂⁿ`: the points `z` such that `|p(z)| ≤ c` for every
-polynomial `p` and every bound `c` with `|p| ≤ c` on `K`. For compact `K` these are the points
-with `|p(z)| ≤ max_K |p|` for every polynomial `p`. -/
-def polynomialHull (K : Set (ι → ℂ)) : Set (ι → ℂ) :=
-  {z | ∀ (p : MvPolynomial ι ℂ) (c : ℝ), (∀ w ∈ K, ‖eval w p‖ ≤ c) → ‖eval z p‖ ≤ c}
+polynomial `p` and every bound `c` with `|p| ≤ c` on `K` (`TauCeti.mem_polynomialHull_iff`). For
+compact `K` these are the points with `|p(z)| ≤ max_K |p|` for every polynomial `p`. It is the
+closure operator `extentClosure` of the relation `|p(z)| ≤ c` between points `z` and pairs
+`(p, c)`. -/
+def polynomialHull : ClosureOperator (Set (ι → ℂ)) :=
+  extentClosure fun z (pc : MvPolynomial ι ℂ × ℝ) ↦ ‖eval z pc.1‖ ≤ pc.2
 
 /-- A set `K ⊆ ℂⁿ` is polynomially convex if it contains its polynomial hull. For compact `K`
 this is the standard notion; for unbounded `K` it is stricter than the convention that the hull
@@ -116,24 +127,13 @@ theorem isPolynomiallyConvex_iff : IsPolynomiallyConvex K ↔ polynomialHull K �
 
 theorem mem_polynomialHull_iff :
     z ∈ polynomialHull K ↔
-      ∀ (p : MvPolynomial ι ℂ) (c : ℝ), (∀ w ∈ K, ‖eval w p‖ ≤ c) → ‖eval z p‖ ≤ c :=
-  Iff.rfl
-
-theorem subset_polynomialHull (K : Set (ι → ℂ)) : K ⊆ polynomialHull K :=
-  fun _ hz _ _ hc ↦ hc _ hz
-
-theorem polynomialHull_mono (h : K ⊆ L) : polynomialHull K ⊆ polynomialHull L :=
-  fun _ hz p c hc ↦ hz p c fun w hw ↦ hc w (h hw)
+      ∀ (p : MvPolynomial ι ℂ) (c : ℝ), (∀ w ∈ K, ‖eval w p‖ ≤ c) → ‖eval z p‖ ≤ c := by
+  simp [polynomialHull, mem_lowerPolar_iff, mem_upperPolar_iff, Prod.forall]
 
 @[simp]
 theorem polynomialHull_empty : polynomialHull (∅ : Set (ι → ℂ)) = ∅ :=
-  eq_empty_of_forall_notMem fun z hz ↦ (hz 1 0 (by simp)).not_gt (by simp)
-
-/-- Taking the polynomial hull is idempotent. -/
-@[simp]
-theorem polynomialHull_polynomialHull (K : Set (ι → ℂ)) :
-    polynomialHull (polynomialHull K) = polynomialHull K :=
-  (subset_polynomialHull _).antisymm' fun _ hz p c hc ↦ hz p c fun _ hw ↦ hw p c hc
+  eq_empty_of_forall_notMem fun z hz ↦
+    (mem_polynomialHull_iff.1 hz 1 0 (by simp)).not_gt (by simp)
 
 /-- The polynomial hull of any set is closed. -/
 theorem isClosed_polynomialHull (K : Set (ι → ℂ)) : IsClosed (polynomialHull K) := by
@@ -179,15 +179,15 @@ theorem _root_.IsCompact.notMem_polynomialHull_of_forall_norm_eval_lt (hK : IsCo
   rcases K.eq_empty_or_nonempty with rfl | hne
   · simp
   obtain ⟨w₀, hw₀, hmax⟩ := hK.exists_isMaxOn hne (continuous_eval p).norm.continuousOn
-  exact fun hz ↦ (hz p _ fun w hw ↦ hmax hw).not_gt (hp w₀ hw₀)
+  exact fun hz ↦ (mem_polynomialHull_iff.1 hz p _ fun w hw ↦ hmax hw).not_gt (hp w₀ hw₀)
 
 theorem isPolynomiallyConvex_iff_polynomialHull_eq :
     IsPolynomiallyConvex K ↔ polynomialHull K = K :=
-  ⟨fun h ↦ h.antisymm (subset_polynomialHull K), fun h ↦ h.subset⟩
+  ⟨fun h ↦ h.antisymm (polynomialHull.le_closure K), fun h ↦ h.subset⟩
 
 theorem isPolynomiallyConvex_polynomialHull (K : Set (ι → ℂ)) :
     IsPolynomiallyConvex (polynomialHull K) :=
-  (polynomialHull_polynomialHull K).subset
+  (polynomialHull.idempotent K).subset
 
 /-- A point outside a polynomially convex set `K` is separated from `K` by a polynomial of
 modulus `< 1` on `K` and `> 1` at the point. -/
@@ -213,19 +213,19 @@ theorem isPolynomiallyConvex_empty : IsPolynomiallyConvex (∅ : Set (ι → ℂ
 theorem isPolynomiallyConvex_iInter {κ : Sort*} {K : κ → Set (ι → ℂ)}
     (hK : ∀ k, IsPolynomiallyConvex (K k)) : IsPolynomiallyConvex (⋂ k, K k) :=
   isPolynomiallyConvex_iff.2 fun _ hz ↦ mem_iInter.2 fun k ↦
-    isPolynomiallyConvex_iff.1 (hK k) (polynomialHull_mono (iInter_subset K k) hz)
+    isPolynomiallyConvex_iff.1 (hK k) (polynomialHull.monotone (iInter_subset K k) hz)
 
 /-- The intersection of two polynomially convex sets is polynomially convex. -/
 theorem IsPolynomiallyConvex.inter (hK : IsPolynomiallyConvex K) (hL : IsPolynomiallyConvex L) :
     IsPolynomiallyConvex (K ∩ L) :=
   isPolynomiallyConvex_iff.2 fun _ hz ↦
-    ⟨isPolynomiallyConvex_iff.1 hK (polynomialHull_mono inter_subset_left hz),
-      isPolynomiallyConvex_iff.1 hL (polynomialHull_mono inter_subset_right hz)⟩
+    ⟨isPolynomiallyConvex_iff.1 hK (polynomialHull.monotone inter_subset_left hz),
+      isPolynomiallyConvex_iff.1 hL (polynomialHull.monotone inter_subset_right hz)⟩
 
 /-- A sublevel set `{w | |p(w)| ≤ c}` of the modulus of a polynomial is polynomially convex. -/
 theorem isPolynomiallyConvex_setOfPred_norm_eval_le (p : MvPolynomial ι ℂ) (c : ℝ) :
     IsPolynomiallyConvex {w | ‖eval w p‖ ≤ c} :=
-  isPolynomiallyConvex_iff.2 fun _ hz ↦ hz p c fun _ hw ↦ hw
+  isPolynomiallyConvex_iff.2 fun _ hz ↦ mem_polynomialHull_iff.1 hz p c fun _ hw ↦ hw
 
 /-- The interior of a sublevel set `{w | |p(w)| ≤ c}` of the modulus of a nonconstant polynomial
 `p` is the strict sublevel set `{w | |p(w)| < c}`. -/
@@ -390,8 +390,8 @@ theorem IsPolynomiallyConvex.exists_polynomialPolyhedron_subset [Fintype ι]
   -- of modulus `< 1` on `K`; finitely many of these separators cover it.
   set S := {p : MvPolynomial ι ℂ // ∀ w ∈ K, ‖eval w p‖ < 1}
   obtain ⟨t, ht⟩ := (isCompact_closedBall (0 : ι → ℂ) R).diff hU |>.elim_finite_subcover
-    (fun p : S ↦ {w | 1 < ‖eval w p.1‖})
-    (fun p ↦ isOpen_lt continuous_const (continuous_eval p.1).norm)
+    (fun p : S ↦ {w | 1 < ‖eval w p.val‖})
+    (fun p ↦ isOpen_lt continuous_const (continuous_eval p.val).norm)
     (fun ζ hζ ↦ by
       obtain ⟨p, hpK, hpζ⟩ := hKc.exists_norm_eval_lt_one_lt fun h ↦ hζ.2 (hKU h)
       exact mem_iUnion.2 ⟨⟨p, hpK⟩, hpζ⟩)
@@ -399,11 +399,11 @@ theorem IsPolynomiallyConvex.exists_polynomialPolyhedron_subset [Fintype ι]
   · exact ball_subset_ball (le_max_left _ _) (hR₀ hw)
   · simp only [Finset.mem_map, Function.Embedding.coe_subtype, mem_iInter]
     rintro _ ⟨p, -, rfl⟩
-    exact p.2 w hw
+    exact p.property w hw
   · rintro w ⟨hwR, hws⟩
     by_contra hwU
     obtain ⟨p, hpt, hpw⟩ := mem_iUnion₂.1 (ht ⟨hwR, hwU⟩)
-    have hpw' := mem_iInter₂.1 hws p.1 (Finset.mem_map_of_mem _ hpt)
+    have hpw' := mem_iInter₂.1 hws p.val (Finset.mem_map_of_mem _ hpt)
     simp only [mem_ofPred_eq] at hpw hpw'
     linarith
 
@@ -442,5 +442,71 @@ theorem IsPolynomiallyConvex.exists_polynomialPolyhedron_subset_of_nonempty [Fin
     rw [totalDegree_eq_zero_iff_eq_C.1 hpd, eval_C] at hpk ⊢
     exact hpk.le
   · exact hw.2 p (Finset.mem_filter.2 ⟨hp, hpd⟩)
+
+/-- For any index type `ι`, the diagonal `range (Function.const ι)` is polynomially convex. -/
+theorem isPolynomiallyConvex_range_const :
+    IsPolynomiallyConvex (range (Function.const ι : ℂ → ι → ℂ)) := by
+  intro u hu
+  rcases isEmpty_or_nonempty ι with _ | ⟨⟨i₀⟩⟩
+  · exact ⟨0, Subsingleton.elim _ _⟩
+  · refine ⟨u i₀, funext fun i ↦ ?_⟩
+    have h0 : ‖eval u (X i - X i₀)‖ ≤ 0 :=
+      mem_polynomialHull_iff.mp hu _ 0 (by rintro _ ⟨_, rfl⟩; simp)
+    exact (sub_eq_zero.mp (norm_le_zero_iff.mp (by simpa using h0))).symm
+
+/-- For any index type `ι` and any `K ⊆ ℂ`, the polynomial hull of the diagonal image
+`Function.const ι '' K` lies in the diagonal `range (Function.const ι)`. -/
+theorem polynomialHull_image_const_subset_range (K : Set ℂ) :
+    polynomialHull (Function.const ι '' K) ⊆ range (Function.const ι) :=
+  (polynomialHull.monotone (image_subset_range _ K)).trans isPolynomiallyConvex_range_const
+
+/-- For any index type `ι` and any unbounded `K ⊆ ℂ`, the polynomial hull of the diagonal image
+`Function.const ι '' K` is the entire diagonal `range (Function.const ι)`. -/
+theorem polynomialHull_image_const_of_not_isBounded {K : Set ℂ} (hK : ¬ Bornology.IsBounded K) :
+    polynomialHull (Function.const ι '' K) = range (Function.const ι) := by
+  refine (polynomialHull_image_const_subset_range K).antisymm ?_
+  rintro _ ⟨w₀, rfl⟩
+  rw [mem_polynomialHull_iff]
+  intro p c hc
+  rw [← MvPolynomial.eval_aeval_const_X]
+  set q : Polynomial ℂ := aeval (Function.const ι Polynomial.X) p
+  have hq_le : ∀ w ∈ K, ‖q.eval w‖ ≤ c := fun w hw ↦ by
+    simpa only [q, MvPolynomial.eval_aeval_const_X] using hc _ (mem_image_of_mem _ hw)
+  have hdeg : q.degree ≤ 0 := by
+    by_contra hlt
+    rw [not_le] at hlt
+    have htend : Tendsto (fun w : ℂ ↦ ‖q.eval w‖) (Bornology.cobounded ℂ) atTop :=
+      q.tendsto_norm_atTop hlt tendsto_norm_cobounded_atTop
+    have hbd : Bornology.IsBounded {w : ℂ | ‖q.eval w‖ ≤ c} := by
+      rw [← compl_compl {w : ℂ | ‖q.eval w‖ ≤ c}, Bornology.isBounded_compl_iff]
+      filter_upwards [htend.eventually_gt_atTop c] with w hw
+      exact not_le.mpr hw
+    exact hK (hbd.subset hq_le)
+  obtain ⟨w₁, hw₁⟩ := Bornology.nonempty_of_not_isBounded hK
+  rw [Polynomial.eq_C_of_degree_le_zero hdeg] at hq_le ⊢
+  simpa using hq_le w₁ hw₁
+
+/-- For a subsingleton index type `ι` (such as `Fin 1`) and any unbounded `K ⊆ ℂ`, the polynomial
+hull of `Function.const ι '' K` is all of `ι → ℂ`. -/
+theorem polynomialHull_image_const_eq_univ_of_not_isBounded [Subsingleton ι] {K : Set ℂ}
+    (hK : ¬ Bornology.IsBounded K) :
+    polynomialHull (Function.const ι '' K) = univ := by
+  rw [polynomialHull_image_const_of_not_isBounded hK, eq_univ_iff_forall]
+  intro u
+  rcases isEmpty_or_nonempty ι with _ | ⟨⟨i₀⟩⟩
+  · exact ⟨0, Subsingleton.elim _ _⟩
+  · exact ⟨u i₀, funext fun i ↦ congrArg u (Subsingleton.elim i₀ i)⟩
+
+/-- For a subsingleton index type `ι` (such as `Fin 1`), the polynomial hull of the real axis
+`Function.const ι '' range Complex.ofReal` is all of `ι → ℂ`. -/
+@[simp]
+theorem polynomialHull_image_const_range_ofReal [Subsingleton ι] :
+    polynomialHull (Function.const ι '' range Complex.ofReal) = univ := by
+  refine polynomialHull_image_const_eq_univ_of_not_isBounded fun hbd ↦ ?_
+  obtain ⟨r, hr⟩ := hbd.subset_closedBall 0
+  obtain ⟨n, hn⟩ := exists_nat_gt r
+  have hle : (n : ℝ) ≤ r := by
+    simpa [mem_closedBall_zero_iff] using hr ⟨(n : ℝ), rfl⟩
+  exact hn.not_ge hle
 
 end TauCeti

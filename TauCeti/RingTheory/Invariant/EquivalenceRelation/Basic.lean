@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Epi
-public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
-public import Mathlib.RingTheory.Polynomial.Subring
+public import Mathlib.Algebra.Category.Ring.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.RingTheory.QuasiFinite.Basic
 public import TauCeti.LinearAlgebra.Charpoly.Projective
 public import TauCeti.RingTheory.Norm.Projective
@@ -75,6 +75,8 @@ relation does not come from the action of a finite group.
   ring of invariants `RingHom.eqLocus s t`.
 * `RingHom.IsSpecEquivRel.exists_comp_algebraMap_eq_includeLeft_and_comp_eq_includeRight`: the
   division `((u, v), (u, w)) ↦ (v, w)` of related pairs with a common source.
+* `CategoryTheory.IsPushout.isSpecEquivRel`: a pushout along the same ring map twice defines an
+  affine equivalence relation.
 * `RingHom.isSpecEquivRel_tensorProduct`: for commutative semiring scalars `C` in an independent
   universe, the two inclusions `A ⇉ A ⊗[C] A` define an equivalence relation. For ring scalars, this
   is the kernel pair of `Spec A ⟶ Spec C`.
@@ -97,7 +99,7 @@ public section
 
 universe u
 
-open Polynomial TensorProduct Algebra.TensorProduct
+open Polynomial TensorProduct Algebra.TensorProduct CategoryTheory
 
 namespace RingHom
 
@@ -119,6 +121,35 @@ structure IsSpecEquivRel (s t : A →+* B) : Prop where
   /-- Transitivity: if `u` is related to `v` and `v` to `w`, then `u` is related to `w`. -/
   trans ⦃T : Type u⦄ [CommRing T] (x y : B →+* T) (h : x.comp t = y.comp s) :
     ∃ z : B →+* T, z.comp s = x.comp s ∧ z.comp t = y.comp t
+
+/-- The two maps into a pushout of a ring homomorphism along itself define an affine
+equivalence relation: pairs of points are related exactly when their restrictions agree. -/
+theorem _root_.CategoryTheory.IsPushout.isSpecEquivRel {C A P : Type u}
+    [CommRing C] [CommRing A] [CommRing P] {f : C →+* A} {s t : A →+* P}
+    (h : IsPushout (CommRingCat.ofHom f) (CommRingCat.ofHom f)
+      (CommRingCat.ofHom s) (CommRingCat.ofHom t)) : s.IsSpecEquivRel t := by
+  have hw : s.comp f = t.comp f := congrArg CommRingCat.Hom.hom h.w
+  have hcomp {T : Type u} [CommRing T] (x : P →+* T) :
+      (x.comp s).comp f = (x.comp t).comp f := by
+    rw [RingHom.comp_assoc, RingHom.comp_assoc, hw]
+  have lift {T : Type u} [CommRing T] (x y : A →+* T) (w : x.comp f = y.comp f) :
+      ∃ z : P →+* T, z.comp s = x ∧ z.comp t = y := by
+    have hc : CommRingCat.ofHom f ≫ CommRingCat.ofHom x =
+        CommRingCat.ofHom f ≫ CommRingCat.ofHom y := congrArg CommRingCat.ofHom w
+    exact ⟨(h.desc _ _ hc).hom, congrArg CommRingCat.Hom.hom (h.inl_desc _ _ hc),
+      congrArg CommRingCat.Hom.hom (h.inr_desc _ _ hc)⟩
+  refine ⟨?_, fun _ _ x ↦ lift x x rfl, ?_, ?_⟩
+  · intro T _ x y hs ht
+    exact congrArg CommRingCat.Hom.hom
+      (h.hom_ext (congrArg CommRingCat.ofHom hs) (congrArg CommRingCat.ofHom ht))
+  · intro T _ x
+    exact lift (x.comp t) (x.comp s) (hcomp x).symm
+  · intro T _ x y hxy
+    refine lift (x.comp s) (y.comp t) ?_
+    calc
+      (x.comp s).comp f = (x.comp t).comp f := hcomp x
+      _ = (y.comp s).comp f := congrArg (·.comp f) hxy
+      _ = (y.comp t).comp f := hcomp y
 
 namespace IsSpecEquivRel
 
@@ -204,18 +235,20 @@ ring of invariants. When `t` defines an equivalence relation with a basis coming
 the isomorphism `RingHom.IsSpecEquivRel.tensorProductEquiv`. -/
 noncomputable def tensorProductMap : A ⊗[(algebraMap A B).eqLocus t] A →ₐ[A] B :=
   Algebra.TensorProduct.lift (Algebra.ofId A B)
-    (AlgHom.mk t fun c ↦ by
-      simpa [IsScalarTower.algebraMap_apply _ A B, Algebra.algebraMap_ofSubsemiring_apply] using
-        (mem_eqLocus.mp c.2).symm) fun _ _ ↦ .all _ _
+    { toRingHom := t
+      commutes' := fun c ↦ by
+        simpa [IsScalarTower.algebraMap_apply _ A B, Algebra.algebraMap_ofSubsemiring_apply] using
+          (mem_eqLocus.mp c.property).symm } fun _ _ ↦ .all _ _
 
 variable (t) in
 /-- The map `A ⊗[C] A → B` is the lift of `Algebra.ofId A B` and of `t`, viewed as a map of
 `C`-algebras. -/
 theorem tensorProductMap_def :
     tensorProductMap t = Algebra.TensorProduct.lift (Algebra.ofId A B)
-      (AlgHom.mk t fun c ↦ by
-        simpa [IsScalarTower.algebraMap_apply _ A B, Algebra.algebraMap_ofSubsemiring_apply] using
-          (mem_eqLocus.mp c.2).symm) fun _ _ ↦ .all _ _ :=
+      { toRingHom := t
+        commutes' := fun c ↦ by
+          simpa [IsScalarTower.algebraMap_apply _ A B, Algebra.algebraMap_ofSubsemiring_apply] using
+            (mem_eqLocus.mp c.property).symm } fun _ _ ↦ .all _ _ :=
   (rfl)
 
 /-- The map `A ⊗[C] A → B` sends `x ⊗ y` to `s x * t y`. -/
@@ -346,7 +379,7 @@ theorem span_range_eq_top [Module.Finite A B] : Submodule.span A (Set.range t) =
   rw [← hS, eq_top_iff]
   rintro y -
   obtain ⟨z, rfl⟩ := hsurj y
-  exact z.2
+  exact z.property
 
 variable [Module.Finite A B] [Module.Projective A B]
 
@@ -380,36 +413,9 @@ theorem coeff_projectiveCharpolyRev_mem_eqLocus (f : A) (i : ℕ) :
 relation whose first morphism is finite locally free, that is, `B` is a finite projective
 `A`-module, then `A` is integral over the ring of invariants `{a : s a = t a}`. -/
 @[stacks 03BK]
-theorem isIntegral : Algebra.IsIntegral ((algebraMap A B).eqLocus t) A := by
-  refine ⟨fun f ↦ ?_⟩
-  set Q := LinearMap.projectiveCharpolyRev (Algebra.lmul A B (t f))
-  -- by Cayley–Hamilton, a monic reflection `p = Q.reflect n` of `Q` kills `t f`
-  obtain ⟨n, hn, hQn⟩ :=
-    LinearMap.exists_aeval_reflect_projectiveCharpolyRev_eq_zero (Algebra.lmul A B (t f))
-  have h1 : aeval (t f) (Q.reflect n) = 0 := by
-    have h1 := congr($hQn 1)
-    rw [Polynomial.aeval_algHom_apply, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', mul_one]
-      at h1
-    exact h1
-  -- the coefficients of `p` are invariants
-  have hS : ((Q.reflect n).coeffs : Set A) ⊆ (algebraMap A B).eqLocus t := by
-    intro c hc
-    obtain ⟨i, -, rfl⟩ := mem_coeffs_iff.mp hc
-    rw [coeff_reflect]
-    exact h.coeff_projectiveCharpolyRev_mem_eqLocus f _
-  -- so `t (p f) = p (t f) = 0`, and `p f = 0` since `t` is injective
-  have hp : (Q.reflect n).map t = (Q.reflect n).map (algebraMap A B) := by
-    ext i
-    rw [coeff_map, coeff_map, coeff_reflect]
-    exact (mem_eqLocus.mp (h.coeff_projectiveCharpolyRev_mem_eqLocus f _)).symm
-  have h2 : eval f (Q.reflect n) = 0 := by
-    apply h.injective_right
-    rw [map_zero, ← h1, aeval_def, ← eval_map, ← hp, eval_map, eval₂_at_apply]
-  refine ⟨(Q.reflect n).toSubring _ hS,
-    (monic_toSubring _ _ _).mpr (LinearMap.monic_reflect_projectiveCharpolyRev _ hn), ?_⟩
-  rw [← eval_map]
-  convert h2
-  exact map_toSubring _ _ _
+theorem isIntegral : Algebra.IsIntegral ((algebraMap A B).eqLocus t) A :=
+  ⟨fun f ↦ t.isIntegral_of_coeff_projectiveCharpolyRev_mem_eqLocus h.injective_right f
+    (h.coeff_projectiveCharpolyRev_mem_eqLocus f)⟩
 
 /-! ### Points of the quotient
 
@@ -452,7 +458,7 @@ private theorem exists_mem_forall_notMem_primesOver {q q' : PrimeSpectrum A}
   have := h.isIntegral
   have hC : t.comp (algebraMap C A) = (algebraMap A B).comp (algebraMap C A) := by
     ext x
-    exact x.2.symm
+    exact x.property.symm
   -- `q` is contained in none of the primes `t⁻¹ P` for `P` over `q'`
   have hnle : ∀ P ∈ q'.asIdeal.primesOver B, ¬ q.asIdeal ≤ P.comap t := by
     rintro P ⟨hP, hPq'⟩ hle
@@ -497,7 +503,7 @@ theorem comap_subtype_eqLocus_eq_iff {q q' : PrimeSpectrum A} :
   set C := (algebraMap A B).eqLocus t
   have hC : (algebraMap A B).comp C.subtype = t.comp C.subtype := by
     ext x
-    exact x.2
+    exact x.property
   refine ⟨fun hqq' ↦ ?_, ?_⟩
   · by_contra hne
     push Not at hne

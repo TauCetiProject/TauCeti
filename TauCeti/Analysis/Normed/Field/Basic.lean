@@ -19,16 +19,18 @@ import Mathlib.Topology.Order.IntermediateValue
 
 In a nontrivially normed field `𝕜` the norms need not be dense, so two radii `0 < r < s` need not
 be separated by the norm of an element of `𝕜`. They are separated after raising to a power:
-`NormedField.exists_pow_lt_norm_lt_pow` gives `m : ℕ` and `c : 𝕜` with `rᵐ < ‖c‖ < sᵐ`. Compare
-`NormedField.exists_lt_norm_lt`, which separates the radii themselves in a densely normed field.
+`NormedField.exists_pow_lt_norm_lt_pow` gives `m : ℕ` and `c : 𝕜` with `rᵐ < ‖c‖ < sᵐ`, also for
+`r = 0`. Compare `NormedField.exists_lt_norm_lt`, which separates the radii themselves in a densely
+normed field.
 Over an algebraically closed field `m`-th roots exist, so the radii themselves are separated:
 `NormedField.exists_lt_norm_lt_of_isAlgClosed`. Iterating, the norms of a sequence decrease
 strictly inside any interval `(r, s)`: `NormedField.exists_strictAnti_norm_mem_Ioo_of_isAlgClosed`.
 If instead the norms accumulate at `1`, then for `r < 1` and any `n` some `ϖ` with `‖ϖ‖ < 1` has
 `r < ‖ϖ‖ ^ n`: `NormedField.exists_lt_norm_pow_of_forall_exists_one_lt_norm_lt`.
 
-The same roots solve norm equations: over an algebraically closed normed field, for a multiset `s`
-containing `0` and any `c`, some `d` has `∏_{a ∈ s} max ‖d‖ ‖a‖ = ‖c‖`
+The same roots solve norm equations: over an algebraically closed normed field, every norm `‖c‖`
+is an `N`-th power `‖d‖ ^ N` for every `N > 0` (`NormedField.exists_norm_pow_eq_of_isAlgClosed`),
+and for a multiset `s` containing `0` and any `c`, some `d` has `∏_{a ∈ s} max ‖d‖ ‖a‖ = ‖c‖`
 (`NormedField.exists_prod_map_max_norm_eq_of_isAlgClosed`). For a nonarchimedean norm the left
 side is the Gauss norm at radius `‖d‖` of the polynomial with roots `s`, so `‖d‖` is a radius at
 which that Gauss norm equals `‖c‖`.
@@ -36,8 +38,15 @@ which that Gauss norm equals `‖c‖`.
 A normed field whose norm takes every positive real value is densely normed
 (`DenselyNormedField.ofForallExistsNormEq`).
 
-Finally, `TauCeti.norm_sub_div_le_of_dist_div_le` turns a bound on the ratio `F / w` near `c⁻¹`
-into a relative error bound for `F - w / c`.
+Finally, `NormedField.iSup_eNorm_eq_top` records that the extended norms of a nontrivially normed
+field have supremum `⊤`, `TauCeti.norm_sub_div_le_of_dist_inv_mul_le` turns a bound on the
+ratio `w⁻¹ * F` near `c⁻¹` into a relative error bound for `F - w / c`,
+`TauCeti.norm_pow_div_le_norm_inv` bounds `‖z ^ m / a‖` by `‖a⁻¹‖` when `‖z‖ ≤ 1`, and
+`TauCeti.norm_inv_sub_inv_of_norm_eq_one` (with `b = 1` specialization
+`TauCeti.norm_inv_sub_one_eq_of_norm_eq_one`) shows `‖a⁻¹ - b⁻¹‖ = ‖a - b‖` for unit-norm elements
+(adapted from `New.Selmer.ellVal_inv_sub_inv` in `src/New/Congruences/Selmer/StickelbergerLine.lean`
+of https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -47,14 +56,42 @@ theorem TauCeti.norm_inv_lt_one_of_one_lt_norm {K : Type*} [NormedDivisionRing K
     {j : K} (hj : 1 < ‖j‖) : ‖j⁻¹‖ < 1 := by
   simpa only [norm_inv] using inv_lt_one_of_one_lt₀ hj
 
+/-- A power of an element of norm at most one, divided by `a`, has norm at most `‖a⁻¹‖`. -/
+theorem TauCeti.norm_pow_div_le_norm_inv {K : Type*} [NormedDivisionRing K] {z : K}
+    (hz : ‖z‖ ≤ 1) (m : ℕ) (a : K) : ‖z ^ m / a‖ ≤ ‖a⁻¹‖ := by
+  rw [div_eq_mul_inv, norm_mul, norm_pow]
+  exact mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hz)
+
+/-- In a normed division ring, elements of norm `1` satisfy `‖a⁻¹ - b⁻¹‖ = ‖a - b‖`. -/
+theorem TauCeti.norm_inv_sub_inv_of_norm_eq_one {K : Type*} [NormedDivisionRing K] {a b : K}
+    (ha : ‖a‖ = 1) (hb : ‖b‖ = 1) : ‖a⁻¹ - b⁻¹‖ = ‖a - b‖ := by
+  have ha0 : a ≠ 0 := norm_ne_zero_iff.1 (by simp [ha])
+  have hb0 : b ≠ 0 := norm_ne_zero_iff.1 (by simp [hb])
+  simpa [ha, hb, dist_eq_norm] using dist_inv_inv₀ ha0 hb0
+
+/-- In a normed division ring, an element of norm `1` satisfies `‖x⁻¹ - 1‖ = ‖x - 1‖`. -/
+theorem TauCeti.norm_inv_sub_one_eq_of_norm_eq_one {K : Type*} [NormedDivisionRing K] {x : K}
+    (hx : ‖x‖ = 1) : ‖x⁻¹ - 1‖ = ‖x - 1‖ := by
+  simpa using norm_inv_sub_inv_of_norm_eq_one hx norm_one
+
 namespace NormedField
 
 variable (𝕜 : Type*) [NontriviallyNormedField 𝕜]
 
-/-- **Two radii `0 < r < s` are separated by a norm after raising to a power**: there are `m : ℕ`
+/-- Over a nontrivially normed field `𝕜`, the norms are unbounded, so `⨆ x : 𝕜, ‖x‖ₑ = ⊤`. -/
+@[simp]
+theorem iSup_eNorm_eq_top : (⨆ x : 𝕜, ‖x‖ₑ) = ⊤ := by
+  refine ENNReal.eq_top_of_forall_nnreal_le fun r ↦ ?_
+  obtain ⟨x, hx⟩ := exists_lt_nnNorm 𝕜 r
+  exact (ENNReal.coe_le_coe.mpr hx.le).trans (le_iSup (fun y : 𝕜 ↦ ‖y‖ₑ) x)
+
+/-- **Two radii `0 ≤ r < s` are separated by a norm after raising to a power**: there are `m : ℕ`
 and `c : 𝕜` with `rᵐ < ‖c‖ < sᵐ`. -/
-theorem exists_pow_lt_norm_lt_pow {r s : ℝ} (hr₀ : 0 < r) (hlt : r < s) :
+theorem exists_pow_lt_norm_lt_pow {r s : ℝ} (hr₀ : 0 ≤ r) (hlt : r < s) :
     ∃ (m : ℕ) (c : 𝕜), r ^ m < ‖c‖ ∧ ‖c‖ < s ^ m := by
+  rcases hr₀.eq_or_lt with rfl | hr₀
+  · obtain ⟨c, hc₀, hcs⟩ := exists_norm_lt 𝕜 hlt
+    exact ⟨1, c, by simpa using hc₀, by simpa using hcs⟩
   -- choose `m` with `‖k‖ < (s / r)ᵐ` and `c` in the shell `sᵐ / ‖k‖ ≤ ‖c‖ < sᵐ`
   obtain ⟨k, hk⟩ := exists_one_lt_norm 𝕜
   obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt ‖k‖ ((one_lt_div hr₀).mpr hlt)
@@ -70,17 +107,14 @@ theorem exists_pow_lt_norm_lt_pow {r s : ℝ} (hr₀ : 0 < r) (hlt : r < s) :
 `NormedField.exists_lt_norm_lt` without a `DenselyNormedField` instance. -/
 theorem exists_lt_norm_lt_of_isAlgClosed [IsAlgClosed 𝕜] {r s : ℝ} (hr₀ : 0 ≤ r) (hlt : r < s) :
     ∃ c : 𝕜, r < ‖c‖ ∧ ‖c‖ < s := by
-  -- separate a positive radius `r' ≥ r` from `s`, so that `r = 0` needs no special case
-  have hr' : 0 < max r (s / 2) := lt_max_of_lt_right (by linarith)
-  have hlt' : max r (s / 2) < s := max_lt hlt (by linarith)
-  obtain ⟨m, c, hm, hc⟩ := exists_pow_lt_norm_lt_pow 𝕜 hr' hlt'
+  obtain ⟨m, c, hm, hc⟩ := exists_pow_lt_norm_lt_pow 𝕜 hr₀ hlt
   have hm₀ : m ≠ 0 := by
     rintro rfl
     exact (hm.trans hc).ne (by simp)
   obtain ⟨d, rfl⟩ := IsAlgClosed.exists_pow_nat_eq c (Nat.pos_of_ne_zero hm₀)
   rw [norm_pow] at hm hc
-  exact ⟨d, (le_max_left _ _).trans_lt ((pow_lt_pow_iff_left₀ hr'.le (norm_nonneg d) hm₀).mp hm),
-    (pow_lt_pow_iff_left₀ (norm_nonneg d) (hr'.trans hlt').le hm₀).mp hc⟩
+  exact ⟨d, (pow_lt_pow_iff_left₀ hr₀ (norm_nonneg d) hm₀).mp hm,
+    (pow_lt_pow_iff_left₀ (norm_nonneg d) (hr₀.trans hlt.le) hm₀).mp hc⟩
 
 /-- **The norms of an algebraically closed nontrivially normed field contain a strictly decreasing
 sequence in any interval** `(r, s)` with `0 ≤ r < s`. -/
@@ -103,27 +137,37 @@ theorem exists_strictAnti_norm_mem_Ioo_of_isAlgClosed [IsAlgClosed 𝕜] {r s : 
   refine ⟨fun n ↦ next^[n] c₀, strictAnti_nat_of_succ_lt fun n ↦ ?_, hmem⟩
   simpa only [Function.iterate_succ_apply'] using (hnext _ (hmem n).1).2
 
-variable {𝕜} in
 /-- **If the norms of `𝕜` accumulate at `1`, some element of norm less than one has `n`-th power
-of norm above any `r < 1`**: for every `n` some `ϖ` with `0 < ‖ϖ‖ < 1` has `r < ‖ϖ‖ ^ n`. -/
-theorem exists_lt_norm_pow_of_forall_exists_one_lt_norm_lt
+of norm above any `r < 1`**: for every `n` some `ϖ` with `0 < ‖ϖ‖ < 1` has `r < ‖ϖ‖ ^ n`. The
+accumulation hypothesis already makes the norm of `𝕜` nontrivial. -/
+theorem exists_lt_norm_pow_of_forall_exists_one_lt_norm_lt {𝕜 : Type*} [NormedDivisionRing 𝕜]
     (hacc : ∀ ε : ℝ, 1 < ε → ∃ x : 𝕜, 1 < ‖x‖ ∧ ‖x‖ < ε) {r : ℝ} (hr : r < 1) (n : ℕ) :
     ∃ ϖ : 𝕜, 0 < ‖ϖ‖ ∧ ‖ϖ‖ < 1 ∧ r < ‖ϖ‖ ^ n := by
+  -- take `ϖ = x⁻¹` for some `x` with `1 < ‖x‖` and `r < ‖x‖⁻¹ ^ n`
+  suffices ∃ x : 𝕜, 1 < ‖x‖ ∧ r < ‖x‖⁻¹ ^ n by
+    obtain ⟨x, hx1, hxr⟩ := this
+    refine ⟨x⁻¹, ?_, ?_, ?_⟩ <;> rw [norm_inv]
+    exacts [inv_pos.mpr (zero_lt_one.trans hx1), inv_lt_one_of_one_lt₀ hx1, hxr]
+  obtain ⟨x₀, hx₀, -⟩ := hacc 2 one_lt_two
   rcases eq_or_ne n 0 with rfl | hn
-  · obtain ⟨ϖ, hϖ0, hϖ1⟩ := exists_norm_lt_one 𝕜
-    exact ⟨ϖ, hϖ0, hϖ1, by simpa using hr⟩
+  · exact ⟨x₀, hx₀, by simpa using hr⟩
   rcases le_or_gt r 0 with hr0 | hr0
-  · obtain ⟨ϖ, hϖ0, hϖ1⟩ := exists_norm_lt_one 𝕜
-    exact ⟨ϖ, hϖ0, hϖ1, hr0.trans_lt (by positivity)⟩
-  -- take `ϖ = x⁻¹` for `1 < ‖x‖ < r ^ (-1 / n)`
+  · exact ⟨x₀, hx₀, hr0.trans_lt (pow_pos (inv_pos.mpr (zero_lt_one.trans hx₀)) n)⟩
+  -- otherwise take `1 < ‖x‖ < r ^ (-1 / n)`
   obtain ⟨x, hx1, hxε⟩ := hacc (r⁻¹ ^ (n : ℝ)⁻¹)
     (Real.one_lt_rpow ((one_lt_inv₀ hr0).mpr hr) (by simpa using Nat.pos_of_ne_zero hn))
   have hx0 : 0 < ‖x‖ := zero_lt_one.trans hx1
-  refine ⟨x⁻¹, by rw [norm_inv]; positivity, by rw [norm_inv]; exact inv_lt_one_of_one_lt₀ hx1,
-    ?_⟩
-  rw [norm_inv, inv_pow, lt_inv_comm₀ hr0 (by positivity)]
+  refine ⟨x, hx1, ?_⟩
+  rw [inv_pow, lt_inv_comm₀ hr0 (by positivity)]
   calc ‖x‖ ^ n < (r⁻¹ ^ (n : ℝ)⁻¹) ^ n := pow_lt_pow_left₀ hxε hx0.le hn
     _ = r⁻¹ := Real.rpow_inv_natCast_pow (by positivity) hn
+
+/-- **Every norm is an `N`-th power of a norm over an algebraically closed field**: for every `c`
+and every `N > 0`, an `N`-th root `d` of `c` satisfies `‖d‖ ^ N = ‖c‖`. -/
+theorem exists_norm_pow_eq_of_isAlgClosed {𝕜 : Type*} [NormedField 𝕜] [IsAlgClosed 𝕜] (c : 𝕜)
+    {N : ℕ} (hN : 0 < N) : ∃ d : 𝕜, ‖d‖ ^ N = ‖c‖ := by
+  obtain ⟨d, hd⟩ := IsAlgClosed.exists_pow_nat_eq c hN
+  exact ⟨d, by rw [← norm_pow, hd]⟩
 
 /-- **Solving `∏_{a ∈ s} max ‖d‖ ‖a‖ = ‖c‖` over an algebraically closed field**: if `0 ∈ s`, then
 for every `c` some `d` satisfies this equation. For a nonarchimedean norm its left side is the
@@ -192,16 +236,37 @@ def DenselyNormedField.ofForallExistsNormEq {𝕜 : Type*} [h' : NormedField �
 
 namespace TauCeti
 
-/-- A bound on the ratio `F / w` near `c⁻¹` is a relative error bound for `w / c`: if
-`dist (F / w) c⁻¹ ≤ η / ‖c‖` and `w ≠ 0`, then `‖F - w / c‖ ≤ η * ‖w / c‖`. -/
-theorem norm_sub_div_le_of_dist_div_le {𝕜 : Type*} [NormedField 𝕜] {F w c : 𝕜} {η : ℝ}
-    (hw : w ≠ 0) (h : dist (F / w) c⁻¹ ≤ η / ‖c‖) : ‖F - w / c‖ ≤ η * ‖w / c‖ := by
-  have hmul := mul_le_mul_of_nonneg_right h (norm_nonneg w)
-  rw [dist_eq_norm, ← norm_mul] at hmul
-  have heq : (F / w - c⁻¹) * w = F - w / c := by
-    field_simp
-  rw [heq] at hmul
-  calc ‖F - w / c‖ ≤ η / ‖c‖ * ‖w‖ := hmul
-    _ = η * ‖w / c‖ := by rw [norm_div]; ring
+/-- A bound on the ratio `w⁻¹ * F` near `c⁻¹` is a relative error bound for `w / c`: if
+`dist (w⁻¹ * F) c⁻¹ ≤ η / ‖c‖` and `w ≠ 0`, then `‖F - w / c‖ ≤ η * ‖w / c‖`. In a field the
+ratio `w⁻¹ * F` is `F / w`. -/
+theorem norm_sub_div_le_of_dist_inv_mul_le {𝕜 : Type*} [NormedDivisionRing 𝕜] {F w c : 𝕜}
+    {η : ℝ} (hw : w ≠ 0) (h : dist (w⁻¹ * F) c⁻¹ ≤ η / ‖c‖) : ‖F - w / c‖ ≤ η * ‖w / c‖ := by
+  have heq : F - w / c = w * (w⁻¹ * F - c⁻¹) := by
+    rw [mul_sub, mul_inv_cancel_left₀ hw, div_eq_mul_inv]
+  rw [heq, norm_mul, ← dist_eq_norm, norm_div]
+  calc ‖w‖ * dist (w⁻¹ * F) c⁻¹ ≤ ‖w‖ * (η / ‖c‖) := mul_le_mul_of_nonneg_left h (norm_nonneg w)
+    _ = η * (‖w‖ / ‖c‖) := by ring
+
+/-- A quotient perturbation bound. If the first denominator has norm at least one and the
+second numerator has norm at most that of its denominator, the quotient difference is
+bounded by the sum of the numerator and denominator differences. -/
+theorem norm_div_sub_div_le_of_one_le_norm {𝕜 : Type*} [NormedDivisionRing 𝕜]
+    {a b c d : 𝕜} (ha : 1 ≤ ‖a‖) (hd : ‖d‖ ≤ ‖c‖) :
+    ‖b / a - d / c‖ ≤ ‖b - d‖ + ‖a - c‖ := by
+  have ha' : a ≠ 0 := norm_pos_iff.mp (zero_lt_one.trans_le ha)
+  -- `‖d / c‖ ≤ 1`, also for `c = 0`, where `d / c = 0`
+  have hdc : ‖d / c‖ ≤ 1 := by
+    rw [norm_div]
+    exact div_le_one_of_le₀ hd (norm_nonneg c)
+  have he : b / a - d / c = ((b - d) - (d / c) * (a - c)) / a := by
+    rcases eq_or_ne c 0 with rfl | hc
+    · obtain rfl : d = 0 := by simpa using hd
+      simp
+    rw [mul_sub, div_mul_cancel₀ d hc, sub_sub_sub_cancel_right, sub_div,
+      mul_div_cancel_right₀ _ ha']
+  rw [he, norm_div]
+  refine (div_le_self (norm_nonneg _) ha).trans ((norm_sub_le _ _).trans ?_)
+  rw [norm_mul]
+  exact add_le_add le_rfl (mul_le_of_le_one_left (norm_nonneg _) hdc)
 
 end TauCeti

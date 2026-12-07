@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Compression
 
 import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
+import TauCeti.Topology.CWComplex.Classical.Zero
 
 /-!
 # Attaching cells of dimension other than one creates no loops
@@ -29,10 +30,10 @@ homotopic, relative to its basepoint, to a loop in the `1`-skeleton
 (`TauCeti.exists_path_homotopic_skeletonLT`). Without `1`-cells the `1`-skeleton equals the
 `0`-skeleton `skeletonLT C 1`, the union of `D` with the `0`-cells. Every subset of the
 `0`-skeleton meeting `D` in a closed set is closed
-(`TauCeti.isClosed_of_subset_skeletonLT_one`), so a loop in the `0`-skeleton cannot leave such a
-subset whose complement there is also closed (`TauCeti.forall_mem_of_subset_skeletonLT_one`). So
-a loop in the `1`-skeleton stays in `D` when its basepoint lies in `D`, where it is nullhomotopic,
-and is constant at a `0`-cell otherwise.
+(`TauCeti.isClosed_iff_isClosed_inter_base_of_subset_skeletonLT_one`), so a loop in the
+`0`-skeleton cannot leave such a subset whose complement there is also closed
+(`TauCeti.forall_mem_of_subset_skeletonLT_one`). So a loop in the `1`-skeleton stays in `D` when its
+basepoint lies in `D`, where it is nullhomotopic, and is constant at a `0`-cell otherwise.
 
 ## Main results
 
@@ -67,7 +68,6 @@ theorem subsingleton_fundamentalGroup_of_isEmpty_cell_one (h₁ : IsEmpty (cell 
   have hA₁ : A ⊆ skeletonLT C 1 := by
     rw [hA, ← skeletonLT_union_iUnion_closedCell_eq_skeletonLT_succ (C := C) 1, iUnion_of_empty,
       union_empty, Nat.cast_one]
-  have hD₁ : D ⊆ skeletonLT C 1 := fun y hy ↦ mem_skeletonLT_iff.2 (.inl hy)
   have hDC : D ⊆ C := base_subset_complex
   -- Move the basepoint to a point `a` of the `1`-skeleton.
   obtain ⟨a, ha⟩ := exists_joined_skeletonLT (n := 1) rfl hAC x
@@ -76,31 +76,24 @@ theorem subsingleton_fundamentalGroup_of_isEmpty_cell_one (h₁ : IsEmpty (cell 
   refine subsingleton_fundamentalGroup_iff.2 fun γ ↦ ?_
   -- Compress the loop into the `1`-skeleton.
   obtain ⟨γ', hγ'⟩ := exists_path_homotopic_skeletonLT one_pos rfl hAC γ
-  have hγ'₁ (t : I) : ((γ' t : A) : X) ∈ skeletonLT C 1 := hA₁ (γ' t).2
+  have hγ'₁ (t : I) : ((γ' t : A) : X) ∈ skeletonLT C 1 := hA₁ (γ' t).property
   let γ'X : C(I, X) := ⟨fun t ↦ γ' t, by fun_prop⟩
   -- `γ'X` is the compressed loop read in `X`, pointwise the loop `γ'` pushed into `C`.
   have hγ'X (t : I) : ((γ'.map (continuous_inclusion hAC) t : C) : X) = γ'X t := rfl
-  by_cases haD : (a : X) ∈ D
-  · -- The compressed loop stays in `D`, where it is nullhomotopic.
-    have hmem := forall_mem_of_subset_skeletonLT_one hD₁ (by simpa using isClosedBase C)
-      (by simp) γ'X hγ'₁ (y₀ := 0) (by simpa [γ'X] using haD)
-    -- Inside `C`, the base `D` is homeomorphic to `D` itself, so its loops are nullhomotopic.
+  have hγ'X₀ : γ'X 0 = a := by simp [γ'X]
+  -- The compressed loop stays in `D` or at a single `0`-cell, an isolated point of the 1-skeleton.
+  rcases forall_mem_base_or_exists_forall_eq_zeroCellCenter γ'X hγ'₁ with hmem | ⟨i, hi⟩
+  · -- Inside `C`, the base `D` is homeomorphic to `D` itself, so its loops are nullhomotopic.
     let e := (IsEmbedding.inclusion hDC).toHomeomorph
-    let b : range (inclusion hDC) := ⟨inclusion hAC a, ⟨a, haD⟩, rfl⟩
+    let b : range (inclusion hDC) := ⟨inclusion hAC a, ⟨a, hγ'X₀ ▸ hmem 0⟩, rfl⟩
     have := hD (e.symm b)
     have : Subsingleton (FundamentalGroup (range (inclusion hDC)) b) :=
       e.symm.toHomotopyEquiv.subsingleton_fundamentalGroup b
     exact hγ'.symm.trans (Path.homotopic_refl_of_forall_mem_of_subsingleton (x := b) _
       fun t ↦ ⟨⟨_, hmem t⟩, Subtype.ext (hγ'X t).symm⟩)
-  · -- The basepoint is a `0`-cell, an isolated point of the `1`-skeleton.
-    have hD' : ((skeletonLT C 1 : Set X) \ {↑a}) ∩ D = D :=
-      inter_eq_right.2 fun y hy ↦ ⟨hD₁ hy, fun h ↦ haD (h ▸ hy)⟩
-    have hmem := forall_mem_of_subset_skeletonLT_one (B := {↑a})
-      (singleton_subset_iff.2 (hA₁ a.2)) (by simp [haD]) (by rw [hD']; exact isClosedBase C)
-      γ'X hγ'₁ (y₀ := 0) (by simp [γ'X])
-    have hconst : γ'.map (continuous_inclusion hAC) = Path.refl _ := by
+  · have hconst : γ'.map (continuous_inclusion hAC) = Path.refl _ := by
       ext t
-      exact (hγ'X t).trans (mem_singleton_iff.1 (hmem t))
+      exact (hγ'X t).trans ((hi t).trans ((hi 0).symm.trans hγ'X₀))
     exact hγ'.symm.trans (by rw [hconst])
 
 end TauCeti

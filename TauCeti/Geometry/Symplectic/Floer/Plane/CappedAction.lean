@@ -8,9 +8,11 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Capped
 public import Mathlib.Analysis.SpecialFunctions.PolarCoord
-import TauCeti.LinearAlgebra.BilinearMap.Multilinear
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.PolarCoord
+import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
+import TauCeti.Topology.MetricSpace.Annulus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
@@ -38,8 +40,8 @@ angle `2π ε t` (`TauCeti.Floer.PSSPlane.endDisc_eq_polarCoord_symm`). For a `C
 `TauCeti.cappedLoopAction` apply to it.
 
 **Its area.** The end disc multiplies area by the polar Jacobian `2π ε exp (2πR)² r`, so for every
-continuous two-form `φ` and every `C¹` map `u`, the integral of `φ` over `u ∘ endDisc R` on the
-unit square is `ε` times the integral of `u^* φ` over `D_R`
+continuous two-form `φ` and every map `u` which is `C¹` near `D_R`, the integral of `φ` over
+`u ∘ endDisc R` on the unit square is `ε` times the integral of `u^* φ` over `D_R`
 (`TauCeti.rectangleIntegral_comp_endDisc`). The sign records the direction in which
 the angular coordinate of the end runs around the circle: counterclockwise on the positive plane,
 clockwise on the negative plane.
@@ -63,7 +65,9 @@ capped actions converge to `a` as `R → ∞`, then the energy of the solution o
 results following it). These are the energy and action bounds of PSS planes in a manifold whose
 asymptotic orbits carry the cap given by the plane itself: the capped output orbits of negative
 planes have action at most `B`, and the energy of a plane is bounded by its capped end action. The
-convergence of the capped actions is a hypothesis here; it is not derived from finite energy.
+convergence of the capped actions is a hypothesis here. It follows from the integrability of the
+energy density, and the limit is identified with the capped action of the asymptotic orbit, in
+`TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Energy`.
 
 ## References
 
@@ -154,6 +158,17 @@ theorem hasFDerivAt_endDisc (p : PSSPlane) (R : ℝ) (z : ℝ × ℝ) :
   rw [show p.endDisc R = _ from funext (endDisc_eq_polarCoord_symm p R)]
   exact (hasFDerivAt_polarCoord_symm _).comp z hA
 
+/-- On the unit square, the end disc stays in the closed disc `‖w‖ ≤ exp (2πR)` bounded by the
+circle `ε s = R`. -/
+theorem endDisc_mem_preimage_closedBall (p : PSSPlane) (R : ℝ) {r : ℝ} (hr : r ∈ Icc (0 : ℝ) 1)
+    (t : ℝ) :
+    p.endDisc R (r, t) ∈
+      Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)) := by
+  rw [mem_preimage, endDisc_eq_circleMap, ContinuousLinearEquiv.symm_apply_apply,
+    Metric.mem_closedBall, dist_zero_right, norm_circleMap_zero,
+    abs_of_nonneg (mul_nonneg (Real.exp_pos _).le hr.1)]
+  exact mul_le_of_le_one_right (Real.exp_pos _).le hr.2
+
 end Floer.PSSPlane
 
 open Floer Floer.PSSPlane
@@ -186,42 +201,19 @@ private theorem mpullback_comp_endDisc_apply (φ : RoughForm I M F 2) {u : ℝ �
       (2 * π * p.endSign * Real.exp (2 * π * R) * (Real.exp (2 * π * R) * z.1)) •
         mpullback 𝓘(ℝ, ℝ × ℝ) I u φ (p.endDisc R z) ![(1, 0), (0, 1)] := by
   set q : ℝ × ℝ := (Real.exp (2 * π * R) * z.1, 2 * π * p.endSign * z.2)
-  rw [mpullback_comp_apply_of_hasFDerivAt (p.hasFDerivAt_endDisc R z) hu]
-  -- Read the pullback along `u` as a flat form on the plane, whose tangent spaces are `ℝ × ℝ`.
-  let ψ : (ℝ × ℝ) [⋀^Fin 2]→L[ℝ] F := mpullback 𝓘(ℝ, ℝ × ℝ) I u φ (p.endDisc R z)
-  refine (ContinuousAlternatingMap.compContinuousLinearMap_apply ψ _ _).trans ?_
-  set B := ψ.toMultilinearMap.toBilinMap
-  have hB (v w : ℝ × ℝ) : ψ ![v, w] = B v w := (MultilinearMap.toBilinMap_apply _ v w).symm
-  have h2 (v w : ℝ × ℝ) : B v w - B w v = (2 : ℝ) • B v w := by
-    rw [← ψ.toAlternatingMap.isAlt_toBilinMap.neg v w, sub_neg_eq_add, two_smul]
-  -- The polar Jacobian identity, for `B` in the real coordinates of `ℂ`.
-  have key := B.apply_exp_circleMap_sub_swap Complex.equivRealProdCLM.toLinearMap q.1 q.2
-  rw [h2, h2, smul_comm] at key
-  have key' := smul_right_injective F (two_ne_zero' ℝ) key
-  have h₁ : fderivPolarCoordSymm q (1, 0) =
-      Complex.equivRealProdCLM (Complex.exp (q.2 * Complex.I)) := by
-    rw [← equivRealProd_symm_fderivPolarCoordSymm_apply_one_zero,
-      ContinuousLinearEquiv.apply_symm_apply]
-  have h₂ : fderivPolarCoordSymm q (0, 1) =
-      Complex.equivRealProdCLM (circleMap 0 q.1 q.2 * Complex.I) := by
-    rw [← equivRealProd_symm_fderivPolarCoordSymm_apply_zero_one,
-      ContinuousLinearEquiv.apply_symm_apply]
-  have he₁ : Complex.equivRealProdCLM 1 = ((1 : ℝ), (0 : ℝ)) := by simp
-  have he₂ : Complex.equivRealProdCLM Complex.I = ((0 : ℝ), (1 : ℝ)) := by simp
-  have hq : B (fderivPolarCoordSymm q (1, 0)) (fderivPolarCoordSymm q (0, 1)) =
-      q.1 • B (1, 0) (0, 1) := by
-    rw [h₁, h₂, ← he₁, ← he₂]
-    exact key'
-  have hv : (((fderivPolarCoordSymm q).comp
+  -- The Jacobian of the end disc is that of the inverse polar map, `exp (2πR) r`, times that of
+  -- the scaling `(r, t) ↦ (exp (2πR) r, 2π ε t)`.
+  have hdet : ((fderivPolarCoordSymm q).comp
       ((Real.exp (2 * π * R) • ContinuousLinearMap.fst ℝ ℝ ℝ).prod
-        ((2 * π * p.endSign) • ContinuousLinearMap.snd ℝ ℝ ℝ))) ∘ ![(1, 0), (0, 1)]) =
-      ![Real.exp (2 * π * R) • fderivPolarCoordSymm q (1, 0),
-        (2 * π * p.endSign) • fderivPolarCoordSymm q (0, 1)] := by
-    funext i
-    fin_cases i <;> simp [← map_smul]
-  refine (congrArg ψ hv).trans ((hB _ _).trans ?_)
-  rw [map_smul, map_smul, LinearMap.smul_apply, hq, smul_smul, smul_smul]
-  exact congrArg₂ (· • ·) (by ring) (hB _ _).symm
+        ((2 * π * p.endSign) • ContinuousLinearMap.snd ℝ ℝ ℝ))).det =
+      2 * π * p.endSign * Real.exp (2 * π * R) * (Real.exp (2 * π * R) * z.1) := by
+    rw [ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_comp, LinearMap.det_comp,
+      ← ContinuousLinearMap.det, det_fderivPolarCoordSymm, LinearMap.det_finTwoProd]
+    simp only [q, ContinuousLinearMap.coe_coe, ContinuousLinearMap.prod_apply,
+      smul_apply, ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
+      smul_eq_mul, mul_one, mul_zero, sub_zero]
+    ring
+  rw [mpullback_comp_apply_eq_det_smul φ (p.hasFDerivAt_endDisc R z) hu, hdet]
 
 /-- Over the arc of angles `[0, 2π ε]`, a `2π`-periodic function integrates to `ε` times its
 integral over one period. -/
@@ -238,14 +230,15 @@ private theorem intervalIntegral_zero_endSign {g : ℝ → F} (hg : Periodic g (
     ring_nf
 
 /-- **The area of the end disc of a PSS plane.** Let `φ` be a continuous two-form on `M` and `u` a
-`C¹` map of the plane. The integral of `φ` over the end disc `u ∘ endDisc R` of the circle
-`ε s = R`, on the unit square, is `ε` times the integral of `u^* φ` over the disc
-`‖w‖ ≤ exp (2πR)` of the plane. The sign records the direction in which the angular coordinate of
-the end runs around the circle: counterclockwise on the positive plane and clockwise on the
-negative plane. -/
+map of the plane which is `C¹` on an open set `U` containing the disc `‖w‖ ≤ exp (2πR)`. The
+integral of `φ` over the end disc `u ∘ endDisc R` of the circle `ε s = R`, on the unit square, is
+`ε` times the integral of `u^* φ` over that disc. The sign records the direction in which the
+angular coordinate of the end runs around the circle: counterclockwise on the positive plane and
+clockwise on the negative plane. -/
 theorem rectangleIntegral_comp_endDisc [IsManifold I 1 M] {φ : RoughForm I M F 2}
-    (hφ : IsSmoothForm I 0 φ)
-    {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (R : ℝ) :
+    (hφ : IsSmoothForm I 0 φ) {u : ℝ × ℝ → M} {U : Set (ℝ × ℝ)} (hU : IsOpen U)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U) (R : ℝ)
+    (hUR : Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)) ⊆ U) :
     rectangleIntegral φ (u ∘ p.endDisc R) (0, 0) (1, 1) =
       p.endSign • ∫ z in Complex.equivRealProdCLM.symm ⁻¹'
           Metric.closedBall 0 (Real.exp (2 * π * R)),
@@ -254,43 +247,50 @@ theorem rectangleIntegral_comp_endDisc [IsManifold I 1 M] {φ : RoughForm I M F 
   -- The pulled-back area density `f` of `u`, its values `g s` on the circles of radius `s`, and
   -- their integrals `A s` over the circles.
   set f : ℝ × ℝ → F := fun z ↦ mpullback 𝓘(ℝ, ℝ × ℝ) I u φ z ![(1, 0), (0, 1)]
-  have hf : Continuous f := hφ.continuous_mpullback_apply hu ![(1, 0), (0, 1)]
+  have hf : ContinuousOn f U := (hφ.continuousOn_apply_mfderiv hU hu (1, 0) (0, 1)).congr
+    fun z _ ↦ mpullback_apply_pair u φ z (1, 0) (0, 1)
   set g : ℝ → ℝ → F := fun s θ ↦ f (Complex.equivRealProdCLM (circleMap 0 s θ))
   have hg (s : ℝ) : Periodic (g s) (2 * π) := fun θ ↦ by
     simp only [g, periodic_circleMap 0 s θ]
   set A : ℝ → F := fun s ↦ ∫ θ in -π..π, g s θ
   -- On the square, the integrand is the polar Jacobian times the area density of `u`.
-  have hint (r t : ℝ) : mpullback 𝓘(ℝ, ℝ × ℝ) I (u ∘ p.endDisc R) φ (r, t) ![(1, 0), (0, 1)] =
-      (ρ * (ρ * r)) • ((2 * π * p.endSign) • g (ρ * r) (2 * π * p.endSign * t)) := by
-    rw [mpullback_comp_endDisc_apply φ R (r, t) ((hu _).mdifferentiableAt one_ne_zero), smul_smul,
+  have hint {r : ℝ} (hr : r ∈ Icc (0 : ℝ) 1) (t : ℝ) :
+      mpullback 𝓘(ℝ, ℝ × ℝ) I (u ∘ p.endDisc R) φ (r, t) ![(1, 0), (0, 1)] =
+        (ρ * (ρ * r)) • ((2 * π * p.endSign) • g (ρ * r) (2 * π * p.endSign * t)) := by
+    have hd := (hu.contMDiffAt (hU.mem_nhds (hUR (p.endDisc_mem_preimage_closedBall R hr t))))
+    rw [mpullback_comp_endDisc_apply φ R (r, t) (hd.mdifferentiableAt one_ne_zero), smul_smul,
       endDisc_eq_circleMap]
     congr 1
     ring
   -- Integrating in the angle gives `ε` times the integral over the circle.
-  have hangle (r : ℝ) : ∫ t in (0 : ℝ)..1,
+  have hangle {r : ℝ} (hr : r ∈ Icc (0 : ℝ) 1) : ∫ t in (0 : ℝ)..1,
       mpullback 𝓘(ℝ, ℝ × ℝ) I (u ∘ p.endDisc R) φ (r, t) ![(1, 0), (0, 1)] =
         p.endSign • (ρ • ((ρ * r) • A (ρ * r))) := by
-    simp only [hint, intervalIntegral.integral_smul, intervalIntegral.smul_integral_comp_mul_left,
-      mul_zero, mul_one, intervalIntegral_zero_endSign (hg _), A]
+    simp only [hint hr, intervalIntegral.integral_smul,
+      intervalIntegral.smul_integral_comp_mul_left, mul_zero, mul_one,
+      intervalIntegral_zero_endSign (hg _), A]
     module
   have hρ : 0 ≤ ρ := (Real.exp_pos _).le
   -- Integrating in the radius, rescaled to `[0, ρ]`.
   have hrect : rectangleIntegral φ (u ∘ p.endDisc R) (0, 0) (1, 1) =
       p.endSign • ∫ s in (0 : ℝ)..ρ, s • A s := by
-    rw [rectangleIntegral_def]
-    simp only [hangle, intervalIntegral.integral_smul]
+    rw [rectangleIntegral_def, intervalIntegral.integral_congr fun r hr ↦
+      hangle (by rwa [uIcc_of_le zero_le_one] at hr)]
+    simp only [intervalIntegral.integral_smul]
     rw [intervalIntegral.smul_integral_comp_mul_left (fun s ↦ s • A s) ρ, mul_zero, mul_one]
   -- Polar coordinates on the disc.
-  have hpre : Complex.measurableEquivRealProd ⁻¹' (Complex.equivRealProdCLM.symm ⁻¹'
-      Metric.closedBall 0 ρ) = {w : ℂ | 0 ≤ ‖w - 0‖ ∧ ‖w - 0‖ ≤ ρ} := by
+  have hball : Metric.closedBall (0 : ℂ) ρ = {w : ℂ | 0 ≤ ‖w - 0‖ ∧ ‖w - 0‖ ≤ ρ} := by
     ext w
-    simp [Complex.measurableEquivRealProd]
+    simp
   have hdisc : ∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 ρ, f z =
       ∫ s in (0 : ℝ)..ρ, s • A s := by
-    rw [← Complex.volume_preserving_equiv_real_prod.setIntegral_preimage_emb
-      Complex.measurableEquivRealProd.measurableEmbedding _ _, hpre]
-    exact integral_annulus_eq_integral_circleMap le_rfl hρ
-      (hf.comp Complex.equivRealProdCLM.continuous).continuousOn
+    rw [Complex.setIntegral_preimage_equivRealProdCLM_symm, hball]
+    refine integral_annulus_eq_integral_circleMap le_rfl hρ
+      ((hf.comp Complex.equivRealProdCLM.continuous.continuousOn fun w hw ↦ hUR ?_)
+        |>.integrableOn_compact (isCompact_setOf_le_norm_sub_le 0 0 ρ))
+    rw [mem_preimage, ContinuousLinearEquiv.symm_apply_apply, Metric.mem_closedBall,
+      dist_zero_right]
+    simpa only [sub_zero] using hw.2
   rw [hrect, ← hdisc]
   congr 1
   refine setIntegral_congr_fun ?_ fun z _ ↦ mpullback_apply_pair u φ z (1, 0) (0, 1)
@@ -322,7 +322,7 @@ theorem
         ω.floerEnergyDensity
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
-      p.endSign * cappedLoopAction ω.1 H (fun t ↦ u (Complex.equivRealProdCLM
+      p.endSign * cappedLoopAction ω.val H (fun t ↦ u (Complex.equivRealProdCLM
           (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R) -
         ∫ z, ω.hamiltonianCurvature
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
@@ -331,8 +331,9 @@ theorem
   have harea : ∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)),
       (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) =
-      p.endSign * rectangleIntegral ω.1 (u ∘ p.endDisc R) (0, 0) (1, 1) := by
-    rw [rectangleIntegral_comp_endDisc (ω.isSmoothForm.of_le (by simp)) hu R, smul_eq_mul,
+      p.endSign * rectangleIntegral ω.val (u ∘ p.endDisc R) (0, 0) (1, 1) := by
+    rw [rectangleIntegral_comp_endDisc (ω.isSmoothForm.of_le (by simp)) isOpen_univ
+      hu.contMDiffOn R (subset_univ _), smul_eq_mul,
       ← mul_assoc, endSign_mul_endSign, one_mul]
     simp only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag]
   rw [hω.integral_floerEnergyDensity_pssPlanePerturbation_closedBall hH hHs hu (by linarith),
@@ -362,9 +363,9 @@ theorem integral_floerEnergyDensity_pssPlanePerturbation_closedBall_of_isLoopCyl
         ω.floerEnergyDensity
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
-      p.endSign * (cappedLoopAction ω.1 H (fun t ↦ u (Complex.equivRealProdCLM
+      p.endSign * (cappedLoopAction ω.val H (fun t ↦ u (Complex.equivRealProdCLM
           (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) D -
-          rectangleIntegral ω.1
+          rectangleIntegral ω.val
             (rectangleTrans D ((u ∘ p.endDisc R) ∘ Prod.map (fun s ↦ 1 - s) id)) (0, 0) (1, 1)) -
         ∫ z, ω.hamiltonianCurvature
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
@@ -385,7 +386,7 @@ theorem abs_integral_floerEnergyDensity_pssPlanePerturbation_closedBall_sub_le
         ω.floerEnergyDensity
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z) -
-      p.endSign * cappedLoopAction ω.1 H (fun t ↦ u (Complex.equivRealProdCLM
+      p.endSign * cappedLoopAction ω.val H (fun t ↦ u (Complex.equivRealProdCLM
           (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R)| ≤ B := by
   rw [hω.integral_floerEnergyDensity_pssPlanePerturbation_closedBall_eq_endSign_mul_cappedLoopAction
       hH hHs hu hR, sub_sub_cancel_left, abs_neg]
@@ -410,7 +411,7 @@ theorem neg_le_endSign_mul_cappedLoopAction_pssPlanePerturbation
         (ω.perturbedMFDeriv (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
           u z).toLinearMap) :
-    -B ≤ p.endSign * cappedLoopAction ω.1 H (fun t ↦ u (Complex.equivRealProdCLM
+    -B ≤ p.endSign * cappedLoopAction ω.val H (fun t ↦ u (Complex.equivRealProdCLM
       (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R) := by
   -- The energy over the disc is nonnegative.
   have hE := setIntegral_nonneg (μ := volume)
@@ -438,7 +439,7 @@ theorem lintegral_floerEnergyDensity_pssPlanePerturbation_eq
       (ω.perturbedMFDeriv (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z).toLinearMap)
-    {a : ℝ} (ha : Tendsto (fun R ↦ cappedLoopAction ω.1 H (fun t ↦ u (Complex.equivRealProdCLM
+    {a : ℝ} (ha : Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u (Complex.equivRealProdCLM
       (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R)) atTop
         (𝓝 a)) :
     ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
@@ -477,7 +478,7 @@ theorem lintegral_floerEnergyDensity_pssPlanePerturbation_le
       (ω.perturbedMFDeriv (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z).toLinearMap)
-    {a : ℝ} (ha : Tendsto (fun R ↦ cappedLoopAction ω.1 H (fun t ↦ u (Complex.equivRealProdCLM
+    {a : ℝ} (ha : Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u (Complex.equivRealProdCLM
       (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R)) atTop
         (𝓝 a)) :
     ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
@@ -506,13 +507,52 @@ theorem neg_le_endSign_mul_of_tendsto_cappedLoopAction_pssPlanePerturbation
       (ω.perturbedMFDeriv (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z).toLinearMap)
-    {a : ℝ} (ha : Tendsto (fun R ↦ cappedLoopAction ω.1 H (fun t ↦ u (Complex.equivRealProdCLM
+    {a : ℝ} (ha : Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u (Complex.equivRealProdCLM
       (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R)) atTop
         (𝓝 a)) :
     -B ≤ p.endSign * a :=
   ge_of_tendsto (ha.const_mul _) <| eventually_atTop.2 ⟨2, fun _ hR ↦
     hω.neg_le_endSign_mul_cappedLoopAction_pssPlanePerturbation hH hHs hB hu hR
       (fun z _ ↦ hJ z) fun z _ ↦ hfloer z⟩
+
+/-- **The energy bound for a PSS plane with bounded end action.** Under the hypotheses of
+`SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_pssPlanePerturbation_le`, for
+structures `J(z, x)` tamed by `ω`, if the limiting capped end action `a` satisfies `ε a ≤ A`, then
+the energy of `u` is at most `A + B`, which is nonnegative. -/
+theorem nonneg_and_lintegral_floerEnergyDensity_pssPlanePerturbation_le
+    (hω : ω.IsNondegenerate) (hH : Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {B : ℝ} (hB : ∀ t x, |H t x| ≤ B)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x))
+    {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedMFDeriv (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u z).toLinearMap)
+    {a A : ℝ} (ha : Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u (Complex.equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R)) atTop
+        (𝓝 a))
+    (hA : p.endSign * a ≤ A) :
+    0 ≤ A + B ∧ ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≤
+        ENNReal.ofReal (A + B) := by
+  have h := hω.neg_le_endSign_mul_of_tendsto_cappedLoopAction_pssPlanePerturbation hH hHs hB hu
+    (fun z ↦ hJt z _) hfl ha
+  exact ⟨by linarith, (hω.lintegral_floerEnergyDensity_pssPlanePerturbation_le hH hHs hB hu
+    (fun z ↦ hJt z _) hfl ha).trans (ENNReal.ofReal_le_ofReal (by linarith))⟩
+
+/-- For a period-one `C¹` Hamiltonian `H`, the Hamiltonian vector field `X_{K_z(w)}` of each
+component of the perturbation of a PSS plane is continuous into the tangent bundle, jointly in the
+point `z` of the plane and the target point. This is the continuity that the integrability of the
+energy density of a PSS plane needs. -/
+theorem continuous_hamiltonianVectorField_pssPlanePerturbation (hω : ω.IsNondegenerate)
+    (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) (w : ℂ) :
+    Continuous fun q : (ℝ × ℝ) × M ↦ (⟨q.2, ω.hamiltonianVectorField
+      (fun y ↦ p.perturbation H (Complex.equivRealProdCLM.symm q.1) y w) q.2⟩ :
+        TangentBundle I M) :=
+  (hω.contMDiff_hamiltonianVectorField_uncurry (n := 0) (by simp)
+    (by simpa using contMDiff_uncurry_perturbation (p := p) hH hHs w)).continuous
 
 end IsNondegenerate
 

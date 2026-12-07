@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Group.Profinite.Demushkin.NormalForm.Two.Even.Exact
+public import TauCeti.Topology.Algebra.Group.Profinite.Demushkin.NormalForm.Two.Even.Image
 public import TauCeti.Topology.Algebra.Group.Profinite.Demushkin.Character.Image
 public import TauCeti.Topology.Algebra.Group.Profinite.Demushkin.Equiv
 public import TauCeti.Topology.Algebra.Group.Profinite.Free.ElementaryAutomorphism
@@ -17,11 +18,14 @@ import TauCeti.Topology.Algebra.Group.Profinite.Demushkin.Labute.RelatorCharacte
 /-!
 # Labute's normal form for the dyadic Demushkin groups of even rank with image `{±1} × U^(f)`
 
-Let `G` be a Demushkin group at `p = 2` of even rank `n ≥ 4` whose canonical character has image
-`V^(f) = {±1} × U^(f)` for a finite `f ≥ 2`. Labute's Theorem 6 says that `G` is presented on
-`n` generators by the single relator `x₁² (x₁, x₂) x₃^{2^f} (x₃, x₄) ⋯ (x_{n-1}, x_n)`, the
-normal-form word `TauCeti.demushkinWordTwoEven 0 f n`; in particular two such groups with the same
-rank and the same `f` are topologically isomorphic. This file proves that theorem, from the exact
+Let `G` be a Demushkin group at `p = 2` of even rank `n` whose canonical character has image
+`V^(f) = {±1} × U^(f)` for a finite `f ≥ 2`. Then `n ≥ 4`, since this image is not procyclic and
+so does not occur at rank two
+(`TauCeti.IsDemushkin.three_lt_demushkinRank_of_even_of_range_eq_unitsPlusMinus`), and
+Labute's Theorem 6 says that `G` is presented on `n` generators by the single relator
+`x₁² (x₁, x₂) x₃^{2^f} (x₃, x₄) ⋯ (x_{n-1}, x_n)`, the normal-form word
+`TauCeti.demushkinWordTwoEven 0 f n`; in particular two such groups with the same rank and the same
+`f` are topologically isomorphic. This file proves that theorem, from the exact
 normal form of the dyadic relators of even rank
 (`TauCeti.Topology.Algebra.Group.Profinite.Demushkin.NormalForm.Two.Even.Exact`), the values of
 the canonical character forced by that normal form, the symplectic transvection pair
@@ -40,7 +44,7 @@ character value at `x₂`, and the constrained successive approximation of
   normal-form relator `x₁^{2+α} (x₁, x₂) x₃^{q} (x₃, x₄) ⋯ (x_{n-1}, x_n)`.
 * `TauCeti.freeProP.exists_continuousMulEquiv_apply_eq_demushkinWordTwoEven_of_range_eq`:
   **Labute's Theorem 6, relator form**: a relator of `F` presenting a Demushkin group of even rank
-  `n ≥ 4` whose canonical character has image `{±1} × U^(f)` is carried to
+  `n` whose canonical character has image `{±1} × U^(f)` is carried to
   `x₁² (x₁, x₂) x₃^{2^f} (x₃, x₄) ⋯ (x_{n-1}, x_n)` by a continuous automorphism of `F`.
 * `TauCeti.freeProP.exists_continuousMulEquiv_presentedProP_demushkinWordTwoEven_of_range_eq`
   and its intrinsic form
@@ -49,7 +53,7 @@ character value at `x₂`, and the constrained successive approximation of
   `⟨x₁, …, x_n ∣ x₁² (x₁, x₂) x₃^{2^f} (x₃, x₄) ⋯ (x_{n-1}, x_n)⟩` on `n = demushkinRank hG`
   generators.
 * `TauCeti.IsDemushkin.nonempty_continuousMulEquiv_of_even_demushkinRank_of_range_eq_unitsPlusMinus`
-  is **uniqueness**: two Demushkin groups at `p = 2` of the same even rank `n ≥ 4` whose canonical
+  is **uniqueness**: two Demushkin groups at `p = 2` of the same even rank whose canonical
   characters have the same image `{±1} × U^(f)` are topologically isomorphic.
 
 ## References
@@ -81,8 +85,8 @@ variable {p : ℕ} [Fact p.Prime] (hn3 : 3 < n) (c : ℤ_[p])
 `x₁^q (x₁, x₂)(x₃, x₄) ⋯ (x_{n-1}, x_n)` in `gr_1(F)`, for `n ≥ 4` and `p ∣ q`. -/
 theorem gradedMap_symplecticTransvection_gradedMk_demushkinWordNeTwo {q : ℕ} (hq : p ∣ q) :
     gradedMap p
-        (symplecticTransvection hn3 c : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
-        (symplecticTransvection hn3 c : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).continuous 1
+        (symplecticTransvection hn3 c).toContinuousMonoidHom.toMonoidHom
+        (symplecticTransvection hn3 c).toContinuousMonoidHom.continuous 1
         (gradedMk p (freeProP p (Fin n)) 1 ⟨demushkinWordNeTwo q n (freeProPGen p n),
           demushkinWordNeTwo_mem_pLowerCentralSeries_one hq n _⟩) =
       gradedMk p (freeProP p (Fin n)) 1 ⟨demushkinWordNeTwo q n (freeProPGen p n),
@@ -91,14 +95,14 @@ theorem gradedMap_symplecticTransvection_gradedMk_demushkinWordNeTwo {q : ℕ} (
   -- `[ξ₁, c ξ₄]` it creates from `(x₁, x₂)` and `[-c ξ₁, ξ₄]` from `(x₃, x₄)` cancel.
   obtain ⟨k, hk⟩ : ∃ k, n / 2 = k + 2 := ⟨n / 2 - 2, by omega⟩
   have hσ : ∀ m, m ≠ 1 → m ≠ 2 →
-      (symplecticTransvection hn3 c : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
+      (symplecticTransvection hn3 c).toContinuousMonoidHom.toMonoidHom
         (freeProPGen p n m) = freeProPGen p n m :=
     fun m hm₁ hm₂ ↦ symplecticTransvection_freeProPGen_of_ne hn3 c m hm₁ hm₂
-  have hσ₁ : (symplecticTransvection hn3 c : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
+  have hσ₁ : (symplecticTransvection hn3 c).toContinuousMonoidHom.toMonoidHom
       (freeProPGen p n 1) =
       freeProPGen p n 1 * (isProP_freeProP p (Fin n)).padicPow (freeProPGen p n 3) c :=
     symplecticTransvection_freeProPGen_one hn3 c
-  have hσ₂ : (symplecticTransvection hn3 c : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
+  have hσ₂ : (symplecticTransvection hn3 c).toContinuousMonoidHom.toMonoidHom
       (freeProPGen p n 2) =
       freeProPGen p n 2 * (isProP_freeProP p (Fin n)).padicPow (freeProPGen p n 0) (-c) :=
     symplecticTransvection_freeProPGen_two hn3 c
@@ -111,10 +115,10 @@ theorem gradedMap_symplecticTransvection_gradedMk_demushkinWordNeTwo {q : ℕ} (
   have hrest : ∀ i ∈ Finset.range k,
       gradedBracket p (freeProP p (Fin n)) 0 0
         (gradedMkZero p _
-          ((symplecticTransvection hn3 c : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
+          ((symplecticTransvection hn3 c).toContinuousMonoidHom.toMonoidHom
             (freeProPGen p n (2 * (i + 1 + 1)))))
         (gradedMkZero p _
-          ((symplecticTransvection hn3 c : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
+          ((symplecticTransvection hn3 c).toContinuousMonoidHom.toMonoidHom
             (freeProPGen p n (2 * (i + 1 + 1) + 1)))) =
       gradedBracket p (freeProP p (Fin n)) 0 0
         (gradedMkZero p _ (freeProPGen p n (2 * (i + 1 + 1))))
@@ -405,19 +409,14 @@ private theorem gradedMk_demushkinWordTwoEven_eq_gradedMk_symm (hn3 : 3 < n) (d 
       gradedMk 2 (freeProP 2 (Fin n)) 1 ⟨(symplecticTransvection hn3 d).symm r, hr₂₁⟩ := by
   -- Apply the graded map of the transvection pair, which is injective and fixes the class of the
   -- normal-form word.
-  have hinj : Function.Injective (gradedMap 2
-      (symplecticTransvection hn3 d : freeProP 2 (Fin n) →* freeProP 2 (Fin n))
-      (map_continuous (symplecticTransvection hn3 d)) 1) :=
-    fun a b hab ↦ by
-      rw [← gradedMap_symm_gradedMap (symplecticTransvection hn3 d) 1 a,
-        ← gradedMap_symm_gradedMap (symplecticTransvection hn3 d) 1 b, hab]
+  have hinj := gradedMap_injective (p := 2) (symplecticTransvection hn3 d) 1
   have h : gradedMap 2
-      (symplecticTransvection hn3 d : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).toMonoidHom
-      (symplecticTransvection hn3 d : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).continuous 1
+      (symplecticTransvection hn3 d).toContinuousMonoidHom.toMonoidHom
+      (symplecticTransvection hn3 d).toContinuousMonoidHom.continuous 1
         (gradedMk 2 (freeProP 2 (Fin n)) 1 ⟨(symplecticTransvection hn3 d).symm r, hr₂₁⟩) =
       gradedMap 2
-      (symplecticTransvection hn3 d : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).toMonoidHom
-      (symplecticTransvection hn3 d : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).continuous 1
+      (symplecticTransvection hn3 d).toContinuousMonoidHom.toMonoidHom
+      (symplecticTransvection hn3 d).toContinuousMonoidHom.continuous 1
         (gradedMk 2 (freeProP 2 (Fin n)) 1 ⟨demushkinWordNeTwo 2 n (freeProPGen 2 n), h₀⟩) := by
     rw [gradedMap_symplecticTransvection_gradedMk_demushkinWordNeTwo hn3 d dvd_rfl,
       gradedMap_gradedMk, ← hcls]
@@ -459,7 +458,7 @@ private theorem eq_two_pow_and_exists_padicPow_eq_neg_inv_of_range_eq {f : ℕ} 
     rintro rfl
     have h3 : χ (freeProPGen 2 n 3) = 1 := by simpa using h₃
     rw [h3, zpowers_one_eq_bot, sup_bot_eq] at hV
-    exact not_exists_topologicalClosure_zpowers_eq_unitsPlusMinus hf ⟨_, hV⟩
+    exact not_exists_topologicalClosure_zpowers_eq_unitsPlusMinus ⟨_, hV⟩
   obtain ⟨g, hg, rfl⟩ : ∃ g, 2 ≤ g ∧ q = 2 ^ g := hq.resolve_left hq0
   have h₃g : (χ (freeProPGen 2 n 3) : ℤ_[2]) * (1 - ((2 : ℕ) : ℤ_[2]) ^ g) = 1 := by
     push_cast at h₃ ⊢
@@ -503,25 +502,26 @@ private theorem exists_continuousMulEquiv_apply_eq_demushkinWordTwoEven_of_isCro
   -- Step 4: the symplectic transvection pair `x₂ ↦ x₂ x₄^d`, `x₃ ↦ x₃ x₁^{-d}` makes `χ(x₂) = -1`.
   obtain ⟨χ₂, hχ₂⟩ : ∃ χ₂ : freeProP 2 (Fin n) →ₜ* ℤ_[2]ˣ,
       ∀ y, χ₂ y = χ (symplecticTransvection hn3 d y) :=
-    ⟨χ.comp (symplecticTransvection hn3 d : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)),
+    ⟨χ.comp (symplecticTransvection hn3 d).toContinuousMonoidHom,
       fun y ↦ by
-        rw [ContinuousMonoidHom.coe_comp, Function.comp_apply, ContinuousMonoidHom.coe_coe]⟩
+        rw [ContinuousMonoidHom.coe_comp, Function.comp_apply,
+          ContinuousMulEquiv.coe_toContinuousMonoidHom]⟩
   obtain ⟨hχ₂₁, hχ₂₃, hχ₂ne⟩ :=
     apply_freeProPGen_of_forall_apply_eq_symplecticTransvection hn3 hχ₂ hd hv
   -- The relator `r₂` in the new basis: every crossed homomorphism for `χ₂` kills it.
   have hr₂₁ : (symplecticTransvection hn3 d).symm r ∈
       pLowerCentralSeries 2 (freeProP 2 (Fin n)) 1 :=
     MonoidHom.map_pLowerCentralSeries_le
-      ((symplecticTransvection hn3 d).symm : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).toMonoidHom
-      ((symplecticTransvection hn3 d).symm : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).continuous
+      (symplecticTransvection hn3 d).symm.toContinuousMonoidHom.toMonoidHom
+      (symplecticTransvection hn3 d).symm.toContinuousMonoidHom.continuous
       1 ⟨r, hr₁, rfl⟩
   have hkill₂ : ∀ D : freeProP 2 (Fin n) → ℤ_[2], Continuous D → IsCrossedHom χ₂ D →
       D ((symplecticTransvection hn3 d).symm r) = 0 := fun D hDc hD ↦
-    hkill _ (hDc.comp ((symplecticTransvection hn3 d).symm :
-        freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).continuous)
-      (hD.comp ((symplecticTransvection hn3 d).symm : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n))
+    hkill _ (hDc.comp (symplecticTransvection hn3 d).symm.toContinuousMonoidHom.continuous)
+      (hD.comp (symplecticTransvection hn3 d).symm.toContinuousMonoidHom
         fun y ↦ by
-          rw [hχ₂, ContinuousMonoidHom.coe_coe, (symplecticTransvection hn3 d).apply_symm_apply])
+          rw [hχ₂, ContinuousMulEquiv.coe_toContinuousMonoidHom,
+            (symplecticTransvection hn3 d).apply_symm_apply])
   -- `r₂` has the class of the exact normal-form word in `gr_1(F)`.
   have hcls := gradedMk_demushkinWordTwoEven_eq_gradedMk_symm hn3 d (by omega) hr₁ hr₂₁
     (demushkinWordNeTwo_mem_pLowerCentralSeries_one dvd_rfl n _)
@@ -550,16 +550,18 @@ private theorem exists_continuousMulEquiv_apply_eq_demushkinWordTwoEven_of_isCro
 /-! ### Labute's Theorem 6 -/
 
 /-- **Labute's normal form for the dyadic Demushkin groups of even rank with image `{±1} × U^(f)`**
-(Labute, Theorem 6). Let `r ∈ Φ(F)` be a relator of the free pro-`2` group on an even number
-`n ≥ 4` of generators presenting a Demushkin group `G = ⟨x₁, …, x_n ∣ r⟩` whose canonical character
-has image `V^(f) = {±1} × U^(f)` for a finite `f ≥ 2`. Then a continuous automorphism of `F`
-carries `r` to `x₁² (x₁, x₂) x₃^{2^f} (x₃, x₄) ⋯ (x_{n-1}, x_n)`. -/
+(Labute, Theorem 6). Let `r` be a relator of the free pro-`2` group on an even number `n` of
+generators presenting a Demushkin group `G = ⟨x₁, …, x_n ∣ r⟩` whose canonical character has image
+`V^(f) = {±1} × U^(f)` for a finite `f ≥ 2` (such a relator automatically lies in `Φ(F)`, and
+`n ≥ 4`). Then a continuous automorphism of `F` carries `r` to
+`x₁² (x₁, x₂) x₃^{2^f} (x₃, x₄) ⋯ (x_{n-1}, x_n)`. -/
 theorem exists_continuousMulEquiv_apply_eq_demushkinWordTwoEven_of_range_eq
-    {r : freeProP 2 (Fin n)} (hr : r ∈ proPFrattini 2 (freeProP 2 (Fin n)))
-    (hG : IsDemushkin 2 (presentedProP 2 (Fin n) {r})) (hn : Even n) (hn3 : 3 < n) {f : ℕ}
-    (hf : 2 ≤ f) (hA : (demushkinCharacter hG).toMonoidHom.range = unitsPlusMinus f) :
+    {r : freeProP 2 (Fin n)} (hG : IsDemushkin 2 (presentedProP 2 (Fin n) {r})) (hn : Even n)
+    {f : ℕ} (hf : 2 ≤ f) (hA : (demushkinCharacter hG).toMonoidHom.range = unitsPlusMinus f) :
     ∃ e : freeProP 2 (Fin n) ≃ₜ* freeProP 2 (Fin n),
       e r = demushkinWordTwoEven 0 f n (freeProPGen 2 n) := by
+  have hr := hG.mem_proPFrattini_of_presentedProP_singleton
+  have hn3 := hG.three_lt_of_presentedProP_of_even_of_range_eq_unitsPlusMinus hn hA
   -- Step 0: `q(G) = 2`, because `-1 ∉ 1 + 4ℤ_2` is a value of the canonical character.
   have hq : demushkinQ hG = 2 := by
     by_contra hq
@@ -568,13 +570,13 @@ theorem exists_continuousMulEquiv_apply_eq_demushkinWordTwoEven_of_range_eq
     omega
   -- Step 1: the exact normal form `x₁^{2+α} (x₁, x₂) x₃^{q} (x₃, x₄) ⋯` of the relator.
   obtain ⟨e₀, α, q, hα, hq', he₀⟩ :=
-    hG.exists_continuousMulEquiv_apply_eq_padicPow_mul_labuteComm_mul_demushkinWordNeTwo hn hr hq
+    hG.exists_continuousMulEquiv_apply_eq_padicPow_mul_labuteComm_mul_demushkinWordNeTwo hn hq
   set rex := (isProP_freeProP 2 (Fin n)).padicPow (freeProPGen 2 n 0) (2 + α) *
     labuteComm (freeProPGen 2 n 0) (freeProPGen 2 n 1) *
     demushkinWordNeTwo q (n - 2) (fun i ↦ freeProPGen 2 n (i + 2)) with hrex
   have hrex₁ : rex ∈ pLowerCentralSeries 2 (freeProP 2 (Fin n)) 1 := he₀ ▸
-    (e₀ : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).toMonoidHom.map_pLowerCentralSeries_le
-      (e₀ : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).continuous 1
+    e₀.toContinuousMonoidHom.toMonoidHom.map_pLowerCentralSeries_le
+      e₀.toContinuousMonoidHom.continuous 1
       ⟨r, (pLowerCentralSeries_one_eq_proPFrattini Nat.prime_two).symm.le hr, rfl⟩
   -- Step 2: the presented group on `rex` is Demushkin with the same image of the canonical
   -- character, which is read on `F` as a character `χ₁` killed by the crossed homomorphisms.
@@ -601,18 +603,16 @@ theorem exists_continuousMulEquiv_apply_eq_demushkinWordTwoEven_of_range_eq
   exact ⟨e₀.trans e₃, by rw [ContinuousMulEquiv.trans_apply, he₀]; exact he₃⟩
 
 /-- **Labute's normal form for a one-relator dyadic Demushkin group of even rank with image
-`{±1} × U^(f)`.** Let `r ∈ Φ(F)` be a relator of the free pro-`2` group on an even number `n ≥ 4`
+`{±1} × U^(f)`.** Let `r` be a relator of the free pro-`2` group on an even number `n`
 of generators presenting a Demushkin group whose canonical character has image `V^(f)`, `f ≥ 2`
 finite. Then `⟨x₁, …, x_n ∣ r⟩` is topologically isomorphic to
 `⟨x₁, …, x_n ∣ x₁² (x₁, x₂) x₃^{2^f} (x₃, x₄) ⋯ (x_{n-1}, x_n)⟩`. -/
 theorem exists_continuousMulEquiv_presentedProP_demushkinWordTwoEven_of_range_eq
-    {r : freeProP 2 (Fin n)} (hr : r ∈ proPFrattini 2 (freeProP 2 (Fin n)))
-    (hG : IsDemushkin 2 (presentedProP 2 (Fin n) {r})) (hn : Even n) (hn3 : 3 < n) {f : ℕ}
-    (hf : 2 ≤ f) (hA : (demushkinCharacter hG).toMonoidHom.range = unitsPlusMinus f) :
+    {r : freeProP 2 (Fin n)} (hG : IsDemushkin 2 (presentedProP 2 (Fin n) {r})) (hn : Even n)
+    {f : ℕ} (hf : 2 ≤ f) (hA : (demushkinCharacter hG).toMonoidHom.range = unitsPlusMinus f) :
     Nonempty (presentedProP 2 (Fin n) {r} ≃ₜ*
       presentedProP 2 (Fin n) {demushkinWordTwoEven 0 f n (freeProPGen 2 n)}) := by
-  obtain ⟨e, he⟩ :=
-    exists_continuousMulEquiv_apply_eq_demushkinWordTwoEven_of_range_eq hr hG hn hn3 hf hA
+  obtain ⟨e, he⟩ := exists_continuousMulEquiv_apply_eq_demushkinWordTwoEven_of_range_eq hG hn hf hA
   exact ⟨presentedProP.congrSingleton e he⟩
 
 end freeProP
@@ -621,13 +621,13 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Com
   [TotallyDisconnectedSpace G]
 
 /-- **Labute's normal form for a dyadic Demushkin group of even rank with image `{±1} × U^(f)`,
-intrinsic form** (Labute, Theorem 6). A Demushkin group `G` at `p = 2` of even rank `n ≥ 4` whose
+intrinsic form** (Labute, Theorem 6). A Demushkin group `G` at `p = 2` of even rank `n` whose
 canonical character has image `V^(f) = {±1} × U^(f)` for a finite `f ≥ 2` is topologically
 isomorphic to `⟨x₁, …, x_n ∣ x₁² (x₁, x₂) x₃^{2^f} (x₃, x₄) ⋯ (x_{n-1}, x_n)⟩` on
 `n = demushkinRank hG` generators. -/
 theorem IsDemushkin.exists_continuousMulEquiv_presentedProP_demushkinWordTwoEven_of_range_eq
-    (hG : IsDemushkin 2 G) (hn : Even (demushkinRank hG)) (hn3 : 3 < demushkinRank hG) {f : ℕ}
-    (hf : 2 ≤ f) (hA : (demushkinCharacter hG).toMonoidHom.range = unitsPlusMinus f) :
+    (hG : IsDemushkin 2 G) (hn : Even (demushkinRank hG)) {f : ℕ} (hf : 2 ≤ f)
+    (hA : (demushkinCharacter hG).toMonoidHom.range = unitsPlusMinus f) :
     Nonempty (G ≃ₜ* presentedProP 2 (Fin (demushkinRank hG))
       {demushkinWordTwoEven 0 f (demushkinRank hG) (freeProPGen 2 (demushkinRank hG))}) := by
   obtain ⟨r, hr, ⟨e⟩⟩ := hG.exists_mem_proPFrattini_continuousMulEquiv_presentedProP_fin
@@ -638,27 +638,23 @@ theorem IsDemushkin.exists_continuousMulEquiv_presentedProP_demushkinWordTwoEven
   have hA' : (demushkinCharacter hG').toMonoidHom.range = unitsPlusMinus f := by
     rw [range_demushkinCharacter_of_equiv hG hG' e.symm, hA]
   obtain ⟨e'⟩ :=
-    freeProP.exists_continuousMulEquiv_presentedProP_demushkinWordTwoEven_of_range_eq hr hG' hn
-      hn3 hf hA'
+    freeProP.exists_continuousMulEquiv_presentedProP_demushkinWordTwoEven_of_range_eq hG' hn hf hA'
   exact ⟨e.symm.trans e'⟩
 
 /-- **Uniqueness of the dyadic Demushkin groups of even rank with image `{±1} × U^(f)`** (Labute,
-Theorem 6). Two Demushkin groups at `p = 2` of the same even rank `n ≥ 4` whose canonical
-characters have the same image `V^(f) = {±1} × U^(f)`, `f ≥ 2` finite, are topologically
-isomorphic. -/
+Theorem 6). Two Demushkin groups at `p = 2` of the same even rank whose canonical characters have
+the same image `V^(f) = {±1} × U^(f)`, `f ≥ 2` finite, are topologically isomorphic. -/
 theorem IsDemushkin.nonempty_continuousMulEquiv_of_even_demushkinRank_of_range_eq_unitsPlusMinus
     {H : Type v} [Group H] [TopologicalSpace H] [IsTopologicalGroup H] [CompactSpace H]
     [TotallyDisconnectedSpace H] (hG : IsDemushkin 2 G) (hH : IsDemushkin 2 H)
-    (hn : demushkinRank hG = demushkinRank hH) (heven : Even (demushkinRank hG))
-    (hn3 : 3 < demushkinRank hG) {f : ℕ} (hf : 2 ≤ f)
-    (hA : (demushkinCharacter hG).toMonoidHom.range = unitsPlusMinus f)
+    (hn : demushkinRank hG = demushkinRank hH) (heven : Even (demushkinRank hG)) {f : ℕ}
+    (hf : 2 ≤ f) (hA : (demushkinCharacter hG).toMonoidHom.range = unitsPlusMinus f)
     (hB : (demushkinCharacter hH).toMonoidHom.range = unitsPlusMinus f) :
     Nonempty (G ≃ₜ* H) := by
   obtain ⟨e⟩ :=
-    hG.exists_continuousMulEquiv_presentedProP_demushkinWordTwoEven_of_range_eq heven hn3 hf hA
+    hG.exists_continuousMulEquiv_presentedProP_demushkinWordTwoEven_of_range_eq heven hf hA
   obtain ⟨e'⟩ :=
-    hH.exists_continuousMulEquiv_presentedProP_demushkinWordTwoEven_of_range_eq (hn ▸ heven)
-      (hn ▸ hn3) hf hB
+    hH.exists_continuousMulEquiv_presentedProP_demushkinWordTwoEven_of_range_eq (hn ▸ heven) hf hB
   rw [hn] at e
   exact ⟨e.trans e'.symm⟩
 

@@ -10,10 +10,9 @@ public import TauCeti.RingTheory.Iwasawa.MuInvariant
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.HeightOne
 
 import Mathlib.NumberTheory.Padics.PadicIntegers
-import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.NumberTheory.Padics.PowerSeriesIdeal
 import TauCeti.RingTheory.Polynomial.Distinguished
-import TauCeti.RingTheory.Polynomial.Eisenstein.DiscreteValuationRing
+import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 
 /-!
 # The characteristic polynomial and the `λ`-invariant of an Iwasawa module
@@ -61,10 +60,12 @@ of any elementary module pseudo-isomorphic to `M`, independently of the choice. 
   pseudo-isomorphic to an elementary module.
 * `TauCeti.Iwasawa.charIdeal_eq_span_C_pow_mul_charPoly`: `char_Λ(M) = (ϖ ^ μ(M) F_M)` for a
   torsion module `M`.
+* `TauCeti.Iwasawa.finite_iff_muInvariant_eq_zero_and_lambdaInvariant_eq_zero`: when `O` has finite
+  residue field, a finitely generated torsion module over `Λ` is finite exactly when its `μ`- and
+  `λ`-invariants both vanish.
 
-The examples at the end of the file are over `Λ = ℤ_p⟦T⟧`: `Λ ⧸ (p)` and the finite module
-`Λ ⧸ (p, T)` have `F_M = 1` and `λ = 0`, while the module `Λ ⧸ (T² + pT + p)`, cut out by an
-Eisenstein polynomial, has `F_M = T² + pT + p` and `λ = 2`.
+The example at the end of the file is over `Λ = ℤ_p⟦T⟧`: `Λ ⧸ (p)` and the finite module
+`Λ ⧸ (p, T)` have `F_M = 1` and `λ = 0`.
 
 ## References
 
@@ -382,14 +383,30 @@ theorem charIdeal_eq_span_C_pow_mul_charPoly (hϖ : Irreducible ϖ)
     (hM : Module.IsTorsion O⟦X⟧ M) :
     charIdeal O⟦X⟧ M = Ideal.span {C (ϖ ^ muInvariant O M) * (charPoly O M : O⟦X⟧)} := by
   classical
-  have hd : ∀ 𝔭 ∈ (charDivisor O⟦X⟧ M).support, 𝔭.asIdeal.height = 1 := fun 𝔭 h𝔭 ↦ by
-    by_contra hne
-    exact Finsupp.mem_support_iff.mp h𝔭 (charDivisor_apply_of_height_ne_one hne)
+  have hd : ∀ 𝔭 ∈ (charDivisor O⟦X⟧ M).support, 𝔭.asIdeal.height = 1 := fun _ ↦
+    height_eq_one_of_mem_support_charDivisor
   -- Split off the vertical prime from the divisor; the remaining primes are horizontal.
   rw [charIdeal_def, ← Finsupp.mul_prod_erase' _ (verticalPrime O) _ fun _ ↦ pow_zero _,
     prod_erase_verticalPrime_asIdeal_pow_eq_span hd, ← charPoly_eq_prod_erase_verticalPrime hM,
     ← muInvariant_eq_charDivisor hM, verticalPrime_asIdeal_eq_span hϖ, Ideal.span_singleton_pow,
     Ideal.span_singleton_mul_span_singleton, map_pow]
+
+/-- A finitely generated torsion module over `O⟦X⟧`, with `O` a complete discrete valuation
+ring with finite residue field, is finite exactly when its `μ`- and `λ`-invariants both vanish
+(NSW, (5.3.9)). -/
+theorem finite_iff_muInvariant_eq_zero_and_lambdaInvariant_eq_zero
+    [Finite (ResidueField O)] [Module.Finite O⟦X⟧ M]
+    (hM : Module.IsTorsion O⟦X⟧ M) :
+    Finite M ↔ muInvariant O M = 0 ∧ lambdaInvariant O M = 0 := by
+  rw [← isPseudoNull_iff_finite (PowerSeries.ringKrullDim_of_isDiscreteValuationRing (R := O))]
+  refine ⟨fun h ↦ ⟨?_, h.lambdaInvariant_eq_zero⟩,
+    fun ⟨hmu, hlam⟩ ↦ (charIdeal_eq_top_iff hM).mp ?_⟩
+  · rw [muInvariant_eq_charDivisor hM, h.charDivisor_eq_zero, Finsupp.zero_apply]
+  · have hpoly : charPoly O M = 1 :=
+      (monic_charPoly (O := O) (M := M)).natDegree_eq_zero.mp
+        ((lambdaInvariant_def (O := O) (M := M)) ▸ hlam)
+    obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
+    simp [charIdeal_eq_span_C_pow_mul_charPoly hϖ hM, hmu, hpoly]
 
 end Elementary
 
@@ -410,29 +427,5 @@ example (p : ℕ) [Fact p.Prime] :
     rwa [pow_one] at h
   · have h := lambdaInvariant_quotient_span_C_pow hϖ 1
     rwa [pow_one] at h
-
--- The module `Λ ⧸ (T² + pT + p)`, cut out by an Eisenstein polynomial, has characteristic
--- polynomial `T² + pT + p` and `λ = 2`.
-example (p : ℕ) [Fact p.Prime] :
-    let F : ℤ_[p][X] := .X ^ 2 + .C (p : ℤ_[p]) * .X + .C (p : ℤ_[p])
-    charPoly ℤ_[p] (ℤ_[p]⟦X⟧ ⧸ Ideal.span {(F : ℤ_[p]⟦X⟧)}) = F ∧
-      lambdaInvariant ℤ_[p] (ℤ_[p]⟦X⟧ ⧸ Ideal.span {(F : ℤ_[p]⟦X⟧)}) = 2 := by
-  intro F
-  have hp : (p : ℤ_[p]) ∈ maximalIdeal ℤ_[p] := by
-    rw [PadicInt.maximalIdeal_eq_span_p]
-    exact Ideal.mem_span_singleton_self _
-  have hE : F.IsEisensteinAt (maximalIdeal ℤ_[p]) :=
-    TauCeti.isEisensteinAt_X_pow_add_C_mul_X_add_C_of_irreducible hp PadicInt.irreducible_p le_rfl
-  have hdeg : F.natDegree = 2 := Polynomial.natDegree_X_pow_add_C_mul_X_add_C _ _ le_rfl
-  have hmon : F.Monic := by
-    rw [Polynomial.Monic, Polynomial.leadingCoeff, hdeg]
-    simp [F]
-  have hF : F.IsDistinguishedAt (maximalIdeal ℤ_[p]) := ⟨hE.isWeaklyEisensteinAt, hmon⟩
-  have hirr : Irreducible F := hE.irreducible (maximalIdeal.isMaximal _).isPrime hmon.isPrimitive
-    (by rw [hdeg]; norm_num)
-  have h := charPoly_quotient_span_pow hF hirr 1
-  have h' := lambdaInvariant_quotient_span_pow hF hirr 1
-  rw [pow_one] at h h'
-  exact ⟨h, by rw [h', one_mul, hdeg]⟩
 
 end TauCeti.Iwasawa

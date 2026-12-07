@@ -33,6 +33,9 @@ structure. `loopHomologyZeroAlgEquiv` identifies it with the group algebra, and
 `loopHomologyZeroπ_mul` and `loopHomologyZeroπ_one` identify the actual chain product and unit
 with the homology operations. The projection `loopZeroChainToGroupAlgebra` of zero chains is
 surjective, and its kernel is exactly the boundaries (`loopZeroChainToGroupAlgebra_eq_zero_iff`).
+When the fundamental group is trivial, every zero chain of augmentation zero is a boundary
+(`loopZeroChain_mem_range_boundary_of_augment_eq_zero`), and the zeroth homology is free of rank
+one on the unit (`bijective_smul_one_loopHomologyZero`).
 This supplies the algebraic bridge from loop chains to classical
 local coefficients. References: W. S. Massey, *Singular Homology Theory*,
 Chapter VII; Barraud--Damian--Humilière--Oancea, *Floer homology with DG coefficients*, §2.2,
@@ -83,6 +86,15 @@ def loopZeroChainToGroupAlgebra :
   (loopHomologyZeroIso X x R).hom.hom.comp (loopHomologyZeroπ X x R)
 
 variable {X x R}
+
+/-- The class of a zero chain is its class in the homology of the normalized cubical chain
+complex, through the identification `cycles₀Iso` of the zero cycles with the zero chains. -/
+theorem loopHomologyZeroπ_apply (a : NormalizedCubicalChain (MooreLoopSpace X x) R 0) :
+    loopHomologyZeroπ X x R a =
+      (((normalizedCubicalChainComplex R).obj (TopCat.of (MooreLoopSpace X x))).homologyπ 0).hom
+        (((normalizedCubicalChainComplex R).obj (TopCat.of (MooreLoopSpace X x))).cycles₀Iso.inv
+          a) :=
+  (rfl)
 
 /-- The isomorphism on homology agrees with the zero-chain group-algebra projection. -/
 @[simp]
@@ -232,6 +244,22 @@ theorem loopZeroChainToGroupAlgebra_eq_zero_iff
   rw [← loopHomologyZeroπ_eq_zero_iff, ← loopHomologyZeroIso_hom_π]
   exact (loopHomologyZeroIso X x R).toLinearEquiv.map_eq_zero_iff
 
+/-- **A zero chain of Moore loops of augmentation zero is a boundary when the fundamental group is
+trivial**, for instance over a simply connected space: the Moore loops then form a path connected
+space. -/
+theorem loopZeroChain_mem_range_boundary_of_augment_eq_zero [Subsingleton (FundamentalGroup X x)]
+    {a : NormalizedCubicalChain (MooreLoopSpace X x) R 0}
+    (ha : NormalizedCubicalChain.augment (MooreLoopSpace X x) R a = 0) :
+    a ∈ LinearMap.range (NormalizedCubicalChain.boundary (MooreLoopSpace X x) R 0) := by
+  refine (loopZeroChainToGroupAlgebra_eq_zero_iff a).1 ?_
+  have h : loopZeroChainToGroupAlgebra X x R =
+      MonoidAlgebra.lsingle 1 ∘ₗ NormalizedCubicalChain.augment (MooreLoopSpace X x) R :=
+    NormalizedCubicalChain.linearMap_ext fun c ↦ by
+      rw [loopZeroChainToGroupAlgebra_ofCube, LinearMap.comp_apply,
+        NormalizedCubicalChain.augment_ofCube, MonoidAlgebra.lsingle_apply,
+        Subsingleton.elim (MooreLoopSpace.fundamentalGroupHom x (c 0)) 1]
+  rw [h, LinearMap.comp_apply, ha, map_zero]
+
 /-- The projection of zero chains of Moore loops to the group algebra is surjective. -/
 theorem loopZeroChainToGroupAlgebra_surjective :
     Function.Surjective (loopZeroChainToGroupAlgebra X x R) :=
@@ -308,7 +336,6 @@ Its underlying linear equivalence is exactly `loopHomologyZeroIso`. -/
 def loopHomologyZeroAlgEquiv :
     loopHomologyZero X x R ≃ₐ[R] MonoidAlgebra R (FundamentalGroup X x) :=
   AlgEquiv.ofLinearEquiv (loopHomologyZeroIso X x R).toLinearEquiv
-    ((loopHomologyZeroIso X x R).toLinearEquiv.apply_symm_apply 1)
     (fun a b ↦ (loopHomologyZeroIso X x R).toLinearEquiv.apply_symm_apply
       ((loopHomologyZeroIso X x R).hom a * (loopHomologyZeroIso X x R).hom b))
 
@@ -346,6 +373,21 @@ theorem loopHomologyZeroπ_one :
   apply (loopHomologyZeroAlgEquiv X x R).injective
   rw [map_one, loopHomologyZeroAlgEquiv_π, loopZeroChainToGroupAlgebra_one]
 
+/-- **`H₀` of the Moore loops is free of rank one on the unit when the fundamental group is
+trivial**: if `π₁(X, x)` is trivial, for instance if `X` is simply connected, `r ↦ r • 1` is a
+bijection `R ≃ H₀(Ω_x X; R)`. -/
+theorem bijective_smul_one_loopHomologyZero [Subsingleton (FundamentalGroup X x)] :
+    Function.Bijective fun r : R ↦ r • (1 : loopHomologyZero X x R) := by
+  -- `H₀(ΩX; R) ≃ R[π₁(X, x)] ≃ R`, sending the unit to `1`.
+  let e := (loopHomologyZeroAlgEquiv X x R).toLinearEquiv ≪≫ₗ
+    MonoidAlgebra.uniqueLinearEquiv R (FundamentalGroup X x)
+  have he : (fun r : R ↦ r • (1 : loopHomologyZero X x R)) = e.symm := by
+    ext r
+    rw [LinearEquiv.eq_symm_apply, map_smul]
+    simp [e, MonoidAlgebra.one_def]
+  rw [he]
+  exact e.symm.bijective
+
 variable {Y : Type u} [TopologicalSpace Y] {y : Y}
 
 /-- Taking the zeroth homology class of a chain commutes with a based continuous map. -/
@@ -353,15 +395,15 @@ variable {Y : Type u} [TopologicalSpace Y] {y : Y}
 theorem loopHomologyZeroπ_map (f : C(X, Y)) (hf : f x = y)
     (a : NormalizedCubicalChain (MooreLoopSpace X x) R 0) :
     loopHomologyZeroπ Y y R
-        (NormalizedCubicalChain.map R (MooreLoopSpace.map f hf : C(_, _)) 0 a) =
+        (NormalizedCubicalChain.map R (ContinuousMap.ofClass (MooreLoopSpace.map f hf)) 0 a) =
       HomologicalComplex.homologyMap
         ((normalizedCubicalChainComplex R).map
-          (TopCat.ofHom (MooreLoopSpace.map f hf : C(_, _)))) 0
+          (TopCat.ofHom (ContinuousMap.ofClass (MooreLoopSpace.map f hf)))) 0
         (loopHomologyZeroπ X x R a) := by
   let K := (normalizedCubicalChainComplex R).obj (TopCat.of (MooreLoopSpace X x))
   let L := (normalizedCubicalChainComplex R).obj (TopCat.of (MooreLoopSpace Y y))
   let φ : K ⟶ L := (normalizedCubicalChainComplex R).map
-    (TopCat.ofHom (MooreLoopSpace.map f hf : C(_, _)))
+    (TopCat.ofHom (ContinuousMap.ofClass (MooreLoopSpace.map f hf)))
   let a' : K.X 0 := a
   have h : K.cycles₀Iso.inv ≫ K.homologyπ 0 ≫ HomologicalComplex.homologyMap φ 0 =
       φ.f 0 ≫ L.cycles₀Iso.inv ≫ L.homologyπ 0 := by
@@ -378,11 +420,11 @@ theorem loopHomologyZeroπ_map (f : C(X, Y)) (hf : f x = y)
 theorem loopZeroChainToGroupAlgebra_map (f : C(X, Y)) (hf : f x = y)
     (a : NormalizedCubicalChain (MooreLoopSpace X x) R 0) :
     loopZeroChainToGroupAlgebra Y y R
-        (NormalizedCubicalChain.map R (MooreLoopSpace.map f hf : C(_, _)) 0 a) =
+        (NormalizedCubicalChain.map R (ContinuousMap.ofClass (MooreLoopSpace.map f hf)) 0 a) =
       MonoidAlgebra.mapDomainLinearMap R R (FundamentalGroup.mapOfEq f hf)
         (loopZeroChainToGroupAlgebra X x R a) := by
   have h : (loopZeroChainToGroupAlgebra Y y R).comp
-      (NormalizedCubicalChain.map R (MooreLoopSpace.map f hf : C(_, _)) 0) =
+      (NormalizedCubicalChain.map R (ContinuousMap.ofClass (MooreLoopSpace.map f hf)) 0) =
       (MonoidAlgebra.mapDomainLinearMap R R (FundamentalGroup.mapOfEq f hf)).comp
         (loopZeroChainToGroupAlgebra X x R) := by
     apply NormalizedCubicalChain.linearMap_ext
@@ -399,7 +441,7 @@ Moore loops to the linear map induced by the fundamental-group map. -/
 theorem loopHomologyZeroIso_hom_naturality (f : C(X, Y)) (hf : f x = y) :
     HomologicalComplex.homologyMap
         ((normalizedCubicalChainComplex R).map
-          (TopCat.ofHom (MooreLoopSpace.map f hf : C(_, _)))) 0 ≫
+          (TopCat.ofHom (ContinuousMap.ofClass (MooreLoopSpace.map f hf)))) 0 ≫
         (loopHomologyZeroIso Y y R).hom =
       (loopHomologyZeroIso X x R).hom ≫
         ModuleCat.ofHom

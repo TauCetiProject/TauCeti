@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.BaseChange
 
 /-!
-# Transport of elliptic-curve points along an algebra equivalence
+# Transport of points of a Weierstrass curve along an algebra equivalence
 
 Let `W` be a Weierstrass curve over a field `F`. Mathlib's `WeierstrassCurve.Affine.Point.map`
 carries the points of `W` over one `F`-algebra to its points over another along an algebra
@@ -23,6 +23,8 @@ additive equivalence of point groups, and proves its identity, composition and i
 
 * `WeierstrassCurve.Affine.Point.mapEquiv_refl`, `mapEquiv_trans` and `mapEquiv_symm`: the
   transport is functorial in the algebra equivalence.
+* `WeierstrassCurve.Affine.Point.map_toAlgHom_mul`: the automorphisms of `L` over `K` act on the
+  points of `W` over `L`.
 
 ## References
 
@@ -37,9 +39,9 @@ namespace WeierstrassCurve.Affine.Point
 
 variable {F K L M : Type*} [Field F] [Field K] [Field L] [Field M]
   [DecidableEq K] [DecidableEq L] [DecidableEq M]
-  [Algebra F K] [Algebra F L] [Algebra F M] (W : _root_.WeierstrassCurve F) [W.IsElliptic]
+  [Algebra F K] [Algebra F L] [Algebra F M] (W : _root_.WeierstrassCurve F)
 
-/-- **Transport of elliptic-curve points along an algebra equivalence.** This is Mathlib's
+/-- **Transport of points of a Weierstrass curve along an algebra equivalence.** This is Mathlib's
 additive point map, with inverse induced by the inverse algebra equivalence. -/
 noncomputable def mapEquiv (e : K ≃ₐ[F] L) :
     (W⁄K).toAffine.Point ≃+ (W⁄L).toAffine.Point where
@@ -57,27 +59,23 @@ noncomputable def mapEquiv (e : K ≃ₐ[F] L) :
       congr <;> exact e.apply_symm_apply _
   map_add' := map_add (Point.map e.toAlgHom)
 
-omit [W.IsElliptic] in
 /-- `mapEquiv W e` applies Mathlib's point map along `e`. -/
 @[simp]
 theorem mapEquiv_apply (e : K ≃ₐ[F] L) (P : (W⁄K).toAffine.Point) :
     mapEquiv W e P = Point.map e.toAlgHom P :=
   by rw [mapEquiv]; rfl
 
-omit [W.IsElliptic] in
 /-- The inverse of `mapEquiv W e` applies Mathlib's point map along `e.symm`. -/
 theorem mapEquiv_symm_apply (e : K ≃ₐ[F] L) (P : (W⁄L).toAffine.Point) :
     (mapEquiv W e).symm P = Point.map e.symm.toAlgHom P :=
   by rw [mapEquiv]; rfl
 
-omit [W.IsElliptic] in
 /-- Transport along the identity algebra equivalence is the identity. -/
 @[simp]
 theorem mapEquiv_refl : mapEquiv W (AlgEquiv.refl : K ≃ₐ[F] K) = AddEquiv.refl _ := by
   ext P
   exact Point.map_id P
 
-omit [W.IsElliptic] in
 /-- Transport along a composite algebra equivalence is the composite of the transports. -/
 @[simp]
 theorem mapEquiv_trans (e : K ≃ₐ[F] L) (f : L ≃ₐ[F] M) :
@@ -85,7 +83,6 @@ theorem mapEquiv_trans (e : K ≃ₐ[F] L) (f : L ≃ₐ[F] M) :
   ext P
   exact (Point.map_map e.toAlgHom f.toAlgHom P).symm
 
-omit [W.IsElliptic] in
 /-- The inverse of the transport along `e` is the transport along `e.symm`. -/
 @[simp]
 theorem mapEquiv_symm (e : K ≃ₐ[F] L) :
@@ -93,6 +90,20 @@ theorem mapEquiv_symm (e : K ≃ₐ[F] L) :
   by
     ext P
     rw [mapEquiv_symm_apply, mapEquiv_apply]
+
+end WeierstrassCurve.Affine.Point
+
+namespace WeierstrassCurve.Affine.Point
+
+variable {R : Type*} [CommRing R] {W : _root_.WeierstrassCurve R} (K L : Type*) [Field K]
+  [Field L] [DecidableEq L] [Algebra R K] [Algebra R L] [Algebra K L] [IsScalarTower R K L]
+
+/-- **Automorphisms act on points**: the point map along a product of automorphisms of `L` over
+`K` is the composite of the point maps. -/
+theorem map_toAlgHom_mul (σ τ : L ≃ₐ[K] L) (P : (W⁄L).toAffine.Point) :
+    map (σ * τ).toAlgHom P = map σ.toAlgHom (map τ.toAlgHom P) := by
+  rw [map_map]
+  exact congrArg (map · P) (AlgHom.ext fun x ↦ by simp [AlgEquiv.mul_apply])
 
 end WeierstrassCurve.Affine.Point
 

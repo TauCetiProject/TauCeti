@@ -290,7 +290,7 @@ theorem completionIntegersEquivPowerSeriesOfSection_section (a : P.ResidueField)
     P.completionIntegersEquivPowerSeriesOfSection s hs ht (s a) = PowerSeries.C a := by
   refine (P.completionIntegersEquivPowerSeriesOfSection_eq_iff s hs ht _ _).mpr fun n ↦ ?_
   rcases n with _ | n
-  · simpa using P.completionPlace.mem_filtration_zero_iff.mpr (s a).2
+  · simpa using P.completionPlace.mem_filtration_zero_iff.mpr (s a).property
   · rw [Fin.sum_univ_succ]
     simp [PowerSeries.coeff_C]
 
@@ -357,7 +357,7 @@ uniformizer `t`, with coefficients `aᵢ ∈ F_P` read in the coefficient field
 `TauCeti.Place.completionIntegersEquivPowerSeriesOfSection` for that coefficient field. -/
 noncomputable def completionIntegersEquivPowerSeriesResidueField :
     P.completionPlace.integers ≃ₐ[k] PowerSeries P.ResidueField :=
-  AlgEquiv.ofRingEquiv (f := P.completionIntegersEquivPowerSeriesOfSection
+  AlgEquiv.ofCommutes (e := P.completionIntegersEquivPowerSeriesOfSection
     P.completionResidueFieldSection P.residue_completionResidueFieldSection ht) fun c ↦ by
       simpa [PowerSeries.algebraMap_apply] using
         P.completionIntegersEquivPowerSeriesOfSection_section _

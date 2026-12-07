@@ -28,6 +28,9 @@ may move between the two conventions without choosing representatives.
 * `TauCeti.MultiplicativeSquareClassGroup`: the literal quotient `Kˣ ⧸ (Kˣ)²`.
 * `TauCeti.multiplicativeSquareClassEquiv`: its canonical multiplicative equivalence with
   `Multiplicative (SquareClassGroup K)`.
+* `TauCeti.quotientRangePowMonoidHomEquiv`: the same comparison for the quotient
+  `Kˣ ⧸ (powMonoidHom 2).range` used by Mathlib's Selmer groups, with
+  `TauCeti.quotientRangePowMonoidHom_mk_eq_mk_iff` comparing classes of units.
 * `TauCeti.elementaryTwoQuotientEquivSquareClassGroup`: the `ZMod 2`-linear comparison with the
   generic elementary-two quotient.
 * `TauCeti.natCard_multiplicativeSquareClassGroup`: equality of the cardinalities of the two
@@ -71,6 +74,18 @@ theorem ker_squareClassHom : squareClassHom.ker = Subgroup.square Kˣ := by
   ext
   simp [squareClassHom_apply]
 
+/-- Every square maps to the trivial multiplicative square class. -/
+theorem squareClassHom_sq (u : Kˣ) : squareClassHom (u ^ 2) = 1 :=
+  (squareClassHom_eq_one_iff _).mpr ⟨u, sq u⟩
+
+/-- Multiplying on the left by a square leaves the multiplicative square class unchanged. -/
+theorem squareClassHom_sq_mul (u x : Kˣ) : squareClassHom (u ^ 2 * x) = squareClassHom x := by
+  rw [map_mul, squareClassHom_sq, one_mul]
+
+/-- Multiplying on the right by a square leaves the multiplicative square class unchanged. -/
+theorem squareClassHom_mul_sq (x u : Kˣ) : squareClassHom (x * u ^ 2) = squareClassHom x := by
+  rw [map_mul, squareClassHom_sq, mul_one]
+
 private theorem additiveSquareClassQuotient_surjective :
     Function.Surjective
       ((QuotientAddGroup.mk' (Subgroup.square Kˣ).toAddSubgroup).toMultiplicativeRight :
@@ -107,6 +122,31 @@ theorem squareClassHom_eq_iff (u v : Kˣ) :
   rw [← multiplicativeSquareClassEquiv.injective.eq_iff]
   simp only [squareClassHom_apply, multiplicativeSquareClassEquiv_mk]
   exact Multiplicative.ofAdd.injective.eq_iff
+
+/-- The canonical equivalence from the quotient `Kˣ ⧸ (powMonoidHom 2).range`, the form of
+`Kˣ ⧸ (Kˣ)²` used by Mathlib's `IsDedekindDomain.selmerGroup`, to the multiplicative form of the
+square-class group. -/
+noncomputable def quotientRangePowMonoidHomEquiv :
+    Kˣ ⧸ (powMonoidHom 2 : Kˣ →* Kˣ).range ≃* Multiplicative (SquareClassGroup K) :=
+  (QuotientGroup.quotientMulEquivOfEq square_eq_range_powMonoidHom.symm).trans
+    multiplicativeSquareClassEquiv
+
+/-- The equivalence `quotientRangePowMonoidHomEquiv` sends the class of a unit to its square
+class. -/
+@[simp]
+theorem quotientRangePowMonoidHomEquiv_mk (u : Kˣ) :
+    quotientRangePowMonoidHomEquiv (QuotientGroup.mk u) = Multiplicative.ofAdd (squareClass u) := by
+  rw [quotientRangePowMonoidHomEquiv, MulEquiv.trans_apply,
+    QuotientGroup.quotientMulEquivOfEq_mk, multiplicativeSquareClassEquiv_mk]
+
+/-- Two units have the same class in `Kˣ ⧸ (powMonoidHom 2).range` exactly when they have the
+same square class. -/
+@[simp]
+theorem quotientRangePowMonoidHom_mk_eq_mk_iff (u w : Kˣ) :
+    (QuotientGroup.mk u : Kˣ ⧸ (powMonoidHom 2 : Kˣ →* Kˣ).range) = QuotientGroup.mk w ↔
+      squareClass u = squareClass w := by
+  rw [← quotientRangePowMonoidHomEquiv.injective.eq_iff, quotientRangePowMonoidHomEquiv_mk,
+    quotientRangePowMonoidHomEquiv_mk, Multiplicative.ofAdd.injective.eq_iff]
 
 /-- The generic elementary-two quotient of the unit group is canonically `ZMod 2`-linearly
 equivalent to the square-class group. -/
@@ -193,7 +233,7 @@ theorem squareClassMap_apply (f : K →+* L) (u : Kˣ) :
     apply (elementaryTwoQuotientEquivSquareClassGroup (K := K)).injective
     rw [LinearEquiv.apply_symm_apply, elementaryTwoQuotientEquivSquareClassGroup_mk]
   rw [squareClassMap, LinearMap.comp_apply, LinearMap.comp_apply]
-  simp only [LinearEquiv.coe_coe, hu, elementaryTwoQuotientMap_mk,
+  simp only [LinearEquiv.coe_toLinearMap, hu, elementaryTwoQuotientMap_mk,
     elementaryTwoQuotientEquivSquareClassGroup_mk]
 
 /-- The canonical equivalence between the two square-class conventions commutes with pushforward
@@ -215,7 +255,7 @@ theorem squareClassMap_id : (RingHom.id K).squareClassMap = LinearMap.id := by
       (elementaryTwoQuotientEquivSquareClassGroup (K := K)).symm x :=
     elementaryTwoQuotientMap_id_apply _
   rw [squareClassMap]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, h, LinearMap.id_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h, LinearMap.id_apply,
     LinearEquiv.apply_symm_apply]
 
 /-- Pushforward on additive square classes preserves composition of field homomorphisms. -/
@@ -227,7 +267,7 @@ theorem squareClassMap_comp (g : L →+* F) (f : K →+* L) :
     Units.map_comp f.toMonoidHom g.toMonoidHom
   ext x
   rw [squareClassMap, squareClassMap, squareClassMap, hmap]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, elementaryTwoQuotientMap_comp_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, elementaryTwoQuotientMap_comp_apply,
     LinearEquiv.symm_apply_apply]
 
 end RingHom

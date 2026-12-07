@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Parabolic.Basic
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Reverse
 public import TauCeti.Algebra.Ring.QuadraticPow
 
 /-!
@@ -19,7 +20,9 @@ parabolic sums used to construct Hecke permutation modules and Specht modules.
 
 The identity coefficient is always `1`, even when the parameter is a root of unity. The sum
 is a quasi-idempotent with scalar `∑ w ∈ W_J, a ^ (2 * length w)`. Dividing by this scalar
-produces an idempotent only when it is a unit; no division is made in the definition.
+produces an idempotent only when it is a unit; no division is made in the definition. Since `W_J`
+is closed under inversion and `length w⁻¹ = length w`, the sum is fixed by the reversal
+anti-involution `T_w ↦ T_(w⁻¹)`.
 Only the parabolic subgroup being summed over needs to be finite.
 
 ## References
@@ -39,6 +42,28 @@ open CoxeterSystem
 variable {R : Type*} [CommRing R] {q : Rˣ} {n : ℕ}
 variable {W : Type*} [Group W] (cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W)
 variable (J : Set (Fin (n - 1)))
+
+section Module
+
+variable {V : Type*} [AddCommMonoid V] [Module (TypeAHeckeAlgebra R q n) V] [Module R V]
+  [IsScalarTower R (TypeAHeckeAlgebra R q n) V]
+
+/-- If every generator indexed by `J` acts on a vector of a Hecke module by `b`, then every
+PBW element of the parabolic subgroup acts on it by `b ^ length w`. No quadratic relation for
+`b` is assumed. -/
+theorem Tw_smul_of_forall_T_smul_eq {b : R} {v : V} (hv : ∀ i ∈ J, T q i • v = b • v)
+    {w : W} (hw : w ∈ cs.parabolic J) :
+    Tw q cs w • v = b ^ cs.length w • v := by
+  obtain ⟨ω, hω, hωJ, rfl⟩ := cs.exists_isReduced_wordProd_eq_of_mem_parabolic hw
+  rw [Tw_wordProd cs hω, hω.eq]
+  clear hω hw
+  induction ω with
+  | nil => simp
+  | cons i ω ih =>
+    rw [List.map_cons, List.prod_cons, mul_smul, ih fun j hj ↦ hωJ j (by simp [hj]),
+      smul_comm, hv i (hωJ i (by simp)), smul_smul, List.length_cons, pow_succ]
+
+end Module
 
 section Finite
 
@@ -65,7 +90,7 @@ theorem parabolicEigenSum_mem_parabolic (a : R) :
   let := Fintype.ofFinite (cs.parabolic J)
   rw [parabolicEigenSum_eq_sum]
   exact Subalgebra.sum_mem _ fun w _ ↦
-    Subalgebra.smul_mem _ (Tw_mem_parabolic cs w.2) _
+    Subalgebra.smul_mem _ (Tw_mem_parabolic cs w.property) _
 
 open scoped Classical in
 /-- The PBW coefficients of a parabolic weighted sum, extended by zero off the subgroup. -/
@@ -75,19 +100,8 @@ theorem basisTw_repr_parabolicEigenSum (a : R) (w : W) :
       if w ∈ cs.parabolic J then a ^ cs.length w else 0 := by
   classical
   let _ := Fintype.ofFinite (cs.parabolic J)
-  have hrepr (v : W) : (basisTw q cs).repr (Tw q cs v) w = if v = w then 1 else 0 := by
-    rw [← coe_basisTw, Module.Basis.repr_self_apply]
   rw [parabolicEigenSum_eq_sum]
-  simp only [map_sum, map_smul]
-  simp only [Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.smul_apply, hrepr, smul_eq_mul]
-  by_cases hw : w ∈ cs.parabolic J
-  · rw [ite_eq_left hw, Finset.sum_eq_single (⟨w, hw⟩ : cs.parabolic J)]
-    · simp
-    · intro v _ hv
-      have : (v : W) ≠ w := fun h ↦ hv (Subtype.ext h)
-      simp [this]
-    · simp
-  · simp [hw, show ∀ v : cs.parabolic J, (v : W) ≠ w from fun v h ↦ hw (h ▸ v.property)]
+  exact basisTw_repr_sum_subtype cs (cs.parabolic J : Set W) a w
 
 variable {cs J} in
 /-- The identity PBW coefficient recovers the scalar multiplying a parabolic weighted sum.
@@ -120,6 +134,16 @@ theorem linearIndependent_Tw_mul_parabolicEigenSum (a : R) :
       (LinearMap.ker_eq_bot.mpr hF) using 1
   ext d
   simp [F, f, c]
+
+/-- A parabolic weighted sum is fixed by the reversal anti-involution `T_w ↦ T_(w⁻¹)`, since the
+parabolic subgroup is closed under inversion and inversion preserves length. -/
+@[simp]
+theorem reverse_parabolicEigenSum (a : R) :
+    reverse q (parabolicEigenSum (q := q) cs J a) = parabolicEigenSum cs J a := by
+  let _ := Fintype.ofFinite (cs.parabolic J)
+  rw [parabolicEigenSum_eq_sum, map_sum]
+  refine Fintype.sum_equiv (Equiv.inv (cs.parabolic J)) _ _ fun w ↦ ?_
+  rw [map_smul, reverse_Tw, Equiv.inv_apply, Subgroup.coe_inv, cs.length_inv]
 
 /-- A parabolic weighted sum is nonzero over every nontrivial coefficient ring. -/
 theorem parabolicEigenSum_ne_zero [Nontrivial R] (a : R) :
@@ -174,18 +198,27 @@ theorem parabolicEigenSum_mul_T {a : R} (ha : a * a = ((q : R) - ↑q⁻¹) * a 
 theorem Tw_mul_parabolicEigenSum {a : R} (ha : a * a = ((q : R) - ↑q⁻¹) * a + 1)
     {w : W} (hw : w ∈ cs.parabolic J) :
     Tw q cs w * parabolicEigenSum cs J a = a ^ cs.length w • parabolicEigenSum cs J a := by
-  obtain ⟨ω, hω, hωJ, rfl⟩ := cs.exists_isReduced_wordProd_eq_of_mem_parabolic hw
-  rw [Tw_wordProd cs hω, hω.eq]
-  suffices ∀ ω : List (Fin (n - 1)), (∀ i ∈ ω, i ∈ J) →
-      (ω.map (T q)).prod * parabolicEigenSum cs J a =
-        a ^ ω.length • parabolicEigenSum cs J a from this ω hωJ
-  intro ω hJ
-  induction ω with
-  | nil => simp
-  | cons i ω ih =>
-    simp only [List.map_cons, List.prod_cons, List.length_cons, mul_assoc]
-    rw [ih (fun j hj ↦ hJ j (by simp [hj])), mul_smul_comm,
-      T_mul_parabolicEigenSum cs J ha (hJ i (by simp)), smul_smul, pow_succ]
+  rw [← smul_eq_mul]
+  exact Tw_smul_of_forall_T_smul_eq cs J
+    (fun _ hi ↦ (smul_eq_mul ..).trans (T_mul_parabolicEigenSum cs J ha hi)) hw
+
+/-- An arbitrary PBW translate of a parabolic eigen-sum reduces to its minimal coset
+representative. The removed parabolic factor contributes exactly the indicated power of the
+eigenvalue. No quantum factorial or difference of eigenvalues is inverted. -/
+theorem Tw_mul_parabolicEigenSum_eq_smul_minimalCosetRep {a : R}
+    (ha : a * a = ((q : R) - ↑q⁻¹) * a + 1) (w : W) :
+    Tw q cs w * parabolicEigenSum cs J a =
+      a ^ (cs.length w - cs.length (cs.minimalCosetRep J w)) •
+        (Tw q cs (cs.minimalCosetRep J w) * parabolicEigenSum cs J a) := by
+  obtain ⟨⟨d, v⟩, rfl⟩ := (cs.minimalCosetRepProdParabolicEquiv J).surjective w
+  rw [CoxeterSystem.minimalCosetRepProdParabolicEquiv_apply]
+  have hd : cs.minimalCosetRep J ((d : W) * v) = d := by
+    apply (cs.eq_minimalCosetRep_iff.mpr ⟨d.property, ?_⟩).symm
+    simp
+  rw [hd, cs.length_mul_of_isMinimalCosetRep d.property v.property,
+    Nat.add_sub_cancel_left,
+    ← Tw_mul_Tw cs (cs.length_mul_of_isMinimalCosetRep d.property v.property),
+    mul_assoc, Tw_mul_parabolicEigenSum cs J ha v.property, mul_smul_comm]
 
 /-- A parabolic PBW element acts on the weighted sum on the right by `a ^ length w`. -/
 theorem parabolicEigenSum_mul_Tw {a : R} (ha : a * a = ((q : R) - ↑q⁻¹) * a + 1)
@@ -249,7 +282,48 @@ theorem parabolicEigenSum_neg_inv_mul_self :
   rw [parabolicEigenSum_mul_self cs J ha]
   simp [pow_mul]
 
+/-- **The weighted sum on a common eigenvector.** In a representation `ρ` of `H_n(q)`, if every
+generator indexed by `J` acts on a vector `v` by the scalar `a`, then the parabolic weighted sum
+`C_J(a)` acts on `v` by its quasi-idempotence scalar `∑ w ∈ W_J, a ^ (2 * length w)`. -/
+theorem parabolicEigenSum_apply_of_forall_T_apply_eq {M : Type*} [AddCommMonoid M] [Module R M]
+    (ρ : TypeAHeckeAlgebra R q n →ₐ[R] Module.End R M) {a : R} {v : M}
+    (hv : ∀ i ∈ J, ρ (T q i) v = a • v) :
+    ρ (parabolicEigenSum cs J a) v = (∑ w : cs.parabolic J, a ^ (2 * cs.length w)) • v := by
+  -- Along a reduced word of `w ∈ W_J`, each generator contributes one factor `a`.
+  have hword (ω : List (Fin (n - 1))) (hω : ∀ i ∈ ω, i ∈ J) :
+      ρ (ω.map (T q)).prod v = a ^ ω.length • v := by
+    induction ω with
+    | nil => simp
+    | cons i ω ih =>
+      simp [mul_apply_eq_comp, ih fun j hj ↦ hω j (by simp [hj]), hv i (hω i (by simp)),
+        smul_smul, pow_succ]
+  have hTw (w : cs.parabolic J) : ρ (Tw q cs w) v = a ^ cs.length w • v := by
+    obtain ⟨ω, hω, hωJ, hw⟩ := cs.exists_isReduced_wordProd_eq_of_mem_parabolic w.property
+    rw [← hw, Tw_wordProd cs hω, hω.eq]
+    exact hword ω hωJ
+  rw [parabolicEigenSum_eq_sum, map_sum, LinearMap.sum_apply, Finset.sum_smul]
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  rw [map_smul, LinearMap.smul_apply, hTw, smul_smul, ← pow_add, ← two_mul]
+
 end Fintype
+
+section Module
+
+variable {V : Type*} [AddCommMonoid V] [Module (TypeAHeckeAlgebra R q n) V] [Module R V]
+  [IsScalarTower R (TypeAHeckeAlgebra R q n) V]
+
+/-- A parabolic weighted sum with weight `a` acts on a simultaneous `b`-eigenvector of the
+generators indexed by `J` by the scalar `∑ w ∈ W_J, (a * b) ^ length w`. With `a = b` a root of
+the Hecke quadratic this is the quasi-idempotence scalar of `parabolicEigenSum_mul_self`. -/
+theorem parabolicEigenSum_smul_of_forall_T_smul_eq [Fintype (cs.parabolic J)] {a b : R} {v : V}
+    (hv : ∀ i ∈ J, T q i • v = b • v) :
+    parabolicEigenSum (q := q) cs J a • v =
+      (∑ w : cs.parabolic J, (a * b) ^ cs.length w) • v := by
+  rw [parabolicEigenSum_eq_sum, Finset.sum_smul, Finset.sum_smul]
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  rw [smul_assoc, Tw_smul_of_forall_T_smul_eq cs J hv w.property, smul_smul, mul_pow]
+
+end Module
 
 /-- The full weighted sum has quasi-idempotence scalar indexed by the original Coxeter
 carrier, rather than by the full parabolic subgroup subtype. -/

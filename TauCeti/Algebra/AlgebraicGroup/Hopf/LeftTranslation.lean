@@ -17,12 +17,14 @@ This is the source translation that intertwines a representation's orbit map wit
 linear action on its target. The formula holds on points over every commutative algebra.
 Equivalently, left translation applies the point to the first tensor factor of the
 comultiplication, and it fixes a point valued in an algebra with injective structure map only
-when the translating point is the identity.
+when the translating point is the identity. Over a field this makes the translation by a
+rational point `g ≠ 1` free: the differences `leftTranslationAlgEquiv g a - a` generate the unit
+ideal (`TauCeti.HopfAlgebra.span_range_leftTranslationAlgEquiv_sub_eq_top`).
 
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), §§2 and 7.c.
-* Formal precursors: `HopfAlgebra.rightTranslationAlgEquiv` and
+* Formal precursors: `HopfAlgebra.rightTranslationAlgAut` and
   `HopfAlgebra.pointConjugationBialgEquiv`.
 -/
 
@@ -36,7 +38,7 @@ variable {R H : Type*} [CommRing R] [CommRing H] [_root_.HopfAlgebra R H]
 
 /-- Pullback by left translation by a base-valued point. -/
 noncomputable def leftTranslationAlgEquiv (g : WithConv (H →ₐ[R] R)) : H ≃ₐ[R] H :=
-  (pointConjugationBialgEquiv g).toAlgEquiv.trans (rightTranslationAlgEquiv g)
+  (pointConjugationBialgEquiv g).toAlgEquiv.trans (rightTranslationAlgAut g)
 
 /-- The coordinate map of left translation is convolution of the constant translating
 point with the universal point. -/
@@ -44,10 +46,10 @@ theorem toConv_leftTranslationAlgEquiv (g : WithConv (H →ₐ[R] R)) :
     toConv (leftTranslationAlgEquiv g).toAlgHom =
       AlgHom.mapValue (Algebra.ofId R H) g * toConv (AlgHom.id R H) := by
   have hcomp : (leftTranslationAlgEquiv g).toAlgHom =
-      (rightTranslationAlgEquiv g).toAlgHom.comp (pointConjugationAlgHom g) := by
-    rw [← pointConjugationBialgEquiv_toAlgHom]
+      (rightTranslationAlgHom g).comp (pointConjugationAlgHom g) := by
+    rw [← pointConjugationBialgEquiv_toAlgHom, ← rightTranslationAlgAut_toAlgHom]
     rfl
-  rw [hcomp, comp_pointConjugationAlgHom, toConv_rightTranslationAlgEquiv]
+  rw [hcomp, comp_pointConjugationAlgHom, toConv_rightTranslationAlgHom]
   simp [mul_assoc]
 
 /-- Left translation evaluates by applying the point to the first tensor factor of the
@@ -69,7 +71,7 @@ theorem toConv_comp_leftTranslationAlgEquiv {A : Type*} [CommRing A] [Algebra R 
     toConv (x.ofConv.comp (leftTranslationAlgEquiv g).toAlgHom) =
       AlgHom.mapValue (Algebra.ofId R A) g * x := by
   have h := congrArg (AlgHom.mapValue x.ofConv) (toConv_leftTranslationAlgEquiv g)
-  rw [map_mul, WithConv.mapValue_algebraOfId] at h
+  rw [map_mul, AlgHom.mapValue_mapValue_ofId] at h
   simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id] using h
 
 /-- Left translation by the identity point is the identity algebra automorphism. -/
@@ -117,5 +119,19 @@ theorem comp_leftTranslationAlgEquiv_eq_self_iff {A : Type*} [CommRing A] [Algeb
   · rw [h, leftTranslationAlgEquiv_one]
     ext a
     simp
+
+/-- Over a field `k`, left translation by a rational point `g ≠ 1` fixes no point valued in a
+residue field of `H`: the differences `leftTranslationAlgEquiv g a - a` generate the unit ideal. -/
+theorem span_range_leftTranslationAlgEquiv_sub_eq_top {k : Type*} [Field k] [_root_.HopfAlgebra k H]
+    {g : WithConv (H →ₐ[k] k)} (hg : g ≠ 1) :
+    Ideal.span (Set.range fun a : H ↦ leftTranslationAlgEquiv g a - a) = ⊤ := by
+  -- Otherwise the differences lie in a maximal ideal `m`, and translation by `g` fixes the
+  -- point `H → H ⧸ m`.
+  by_contra hne
+  obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
+  let : Field (H ⧸ m) := Ideal.Quotient.field m
+  refine hg ((comp_leftTranslationAlgEquiv_eq_self_iff (algebraMap k (H ⧸ m)).injective g
+    (Ideal.Quotient.mkₐ k m)).1 (AlgHom.ext fun a ↦ ?_))
+  exact Ideal.Quotient.eq.2 (hle (Ideal.subset_span ⟨a, rfl⟩))
 
 end TauCeti.HopfAlgebra

@@ -113,26 +113,27 @@ private theorem exists_continuousMulEquiv_gradedMk_eq_demushkinWordNeTwo
     exists_continuousMulEquiv_freeProPGen_zero_eq_inv_mul_demushkinWordNeTwo_mem r hnd
       (isAlt_degreeOneForm_of_repr_inl_eq_zero _ hc) hpq hv
   have hmem : e₁ r ∈ pLowerCentralSeries p (freeProP p (Fin n)) 1 :=
-    (e₁ : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom.map_pLowerCentralSeries_le
-      (e₁ : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).continuous 1 ⟨r, r.2, rfl⟩
+    e₁.toContinuousMonoidHom.toMonoidHom.map_pLowerCentralSeries_le
+      e₁.toContinuousMonoidHom.continuous 1 ⟨r, r.property, rfl⟩
   refine ⟨e₁, hmem, ?_, ?_, ?_⟩
   · -- `e₁ r` and the normal-form word have the same class in `gr_1(F)`.
     rw [gradedMk_eq_gradedMk_iff]
     exact QuotientGroup.eq.mpr he₁
   · -- They have the same exponent vector `q e₁`, because `e₁` fixes `x₁`.
     refine Multiplicative.toAdd.injective ?_
-    rw [toAdd_exponentSum_demushkinWordNeTwo, ← ContinuousMonoidHom.coe_coe e₁,
+    rw [toAdd_exponentSum_demushkinWordNeTwo, ← ContinuousMulEquiv.coe_toContinuousMonoidHom e₁,
       toAdd_exponentSum_apply_eq_sum_smul]
     -- Only the summand at `x₁` survives, since `r` has exponent `q` there and `0` elsewhere.
     rw [Finset.sum_eq_single ⟨0, hn⟩]
-    · rw [hv, ite_eq_left rfl, ContinuousMonoidHom.coe_coe, ← freeProPGen_of_lt p hn, he₁0]
+    · rw [hv, ite_eq_left rfl, ContinuousMulEquiv.coe_toContinuousMonoidHom,
+        ← freeProPGen_of_lt p hn, he₁0]
     · intro k _ hk
       rw [hv, ite_eq_right fun h ↦ hk (Fin.ext h), zero_smul]
     · exact fun h ↦ (h (Finset.mem_univ _)).elim
   · -- The class of `e₁ r` has derivatives spanning `gr_0(F)`.
     have hr' : gradedMk p (freeProP p (Fin n)) 1 ⟨e₁ r, hmem⟩ =
-        gradedMap p (e₁ : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
-          (e₁ : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).continuous 1
+        gradedMap p e₁.toContinuousMonoidHom.toMonoidHom
+          e₁.toContinuousMonoidHom.continuous 1
           (gradedMk p (freeProP p (Fin n)) 1 r) := by
       rw [gradedMap_gradedMk]
       rfl
@@ -220,8 +221,8 @@ theorem exists_continuousMulEquiv_apply_eq_demushkinWordNeTwo_of_demushkinQ_ne
   -- The dilation `x₁ ↦ x₁ ^ u` brings the exponent vector to `q(G) e₁`.
   set e₁₂ : freeProP p (Fin n) ≃ₜ* freeProP p (Fin n) := e₁.trans (dilation ⟨0, hn⟩ u) with he₁₂
   have hmem : e₁₂ r ∈ pLowerCentralSeries p (freeProP p (Fin n)) 1 :=
-    (e₁₂ : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom.map_pLowerCentralSeries_le
-      (e₁₂ : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).continuous 1 ⟨r, hr₁, rfl⟩
+    e₁₂.toContinuousMonoidHom.toMonoidHom.map_pLowerCentralSeries_le
+      e₁₂.toContinuousMonoidHom.continuous 1 ⟨r, hr₁, rfl⟩
   have hv' : ∀ k : Fin n, (exponentSum p (Fin n) (e₁₂ r)).toAdd k =
       if (k : ℕ) = 0 then ((demushkinQ hG : ℕ) : ℤ_[p]) else 0 := by
     intro k
@@ -234,8 +235,8 @@ theorem exists_continuousMulEquiv_apply_eq_demushkinWordNeTwo_of_demushkinQ_ne
   -- The class of `e₁₂ r` still has nondegenerate degree-one form.
   have hnd : (degreeOneForm (gradedMk p (freeProP p (Fin n)) 1 ⟨e₁₂ r, hmem⟩)).Nondegenerate := by
     have h : gradedMk p (freeProP p (Fin n)) 1 ⟨e₁₂ r, hmem⟩ =
-        gradedMap p (e₁₂ : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
-          (e₁₂ : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).continuous 1
+        gradedMap p e₁₂.toContinuousMonoidHom.toMonoidHom
+          e₁₂.toContinuousMonoidHom.continuous 1
           (gradedMk p (freeProP p (Fin n)) 1 ⟨r, hr₁⟩) := by
       rw [gradedMap_gradedMk]
       rfl

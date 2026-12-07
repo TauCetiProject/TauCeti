@@ -104,13 +104,7 @@ theorem sum_sq_conjugate_parts_eq_self_iff :
       have := h 0 (Nat.pos_of_ne_zero hn)
       rw [filter_pos_parts] at this
       omega
-    have hne : μ.parts ≠ 0 := fun h0 => hn (by rw [← μ.parts_sum, h0, Multiset.sum_zero])
-    obtain ⟨a, ha⟩ := Multiset.card_eq_one.mp
-      (le_antisymm hcard (Multiset.card_pos.mpr hne))
-    have hsum := μ.parts_sum
-    rw [ha, Multiset.sum_singleton] at hsum
-    ext1
-    rw [ha, indiscrete_parts hn, hsum]
+    exact μ.card_parts_le_one_iff.mp hcard
   · rintro rfl k -
     rw [indiscrete_parts hn]
     exact (Multiset.card_le_card (Multiset.filter_le _ _)).trans_lt (by simp)
@@ -123,6 +117,28 @@ theorem add_two_le_sum_sq_conjugate_parts (h : μ ≠ indiscrete n) :
   rw [sum_sq_conjugate_parts_eq_add_two_mul_sum_choose_two] at h' ⊢
   omega
 
+/-- If exactly one pair of cells of `μ` lies in a common column, then `μ` has exactly two parts:
+the first column, of length `#μ.parts`, holds at most one pair, and it holds one as soon as some
+column does. -/
+private theorem card_parts_eq_two_of_sum_choose_two_eq_one
+    (h : ∑ k ∈ range n, (μ.parts.filter (k < ·)).card.choose 2 = 1) : μ.parts.card = 2 := by
+  rcases lt_trichotomy μ.parts.card 2 with hlt | heq | hgt
+  · -- With at most one part, no column holds a pair.
+    have : ∑ k ∈ range n, (μ.parts.filter (k < ·)).card.choose 2 = 0 :=
+      sum_eq_zero fun k _ => Nat.choose_eq_zero_of_lt
+        ((Multiset.card_le_card (Multiset.filter_le _ _)).trans_lt hlt)
+    omega
+  · exact heq
+  · -- With at least three parts, the first column alone holds three pairs.
+    have hn : 0 < n := Nat.pos_of_ne_zero fun hn => by subst hn; simp at h
+    have h0 : (μ.parts.filter (0 < ·)).card.choose 2 ≤ 1 :=
+      h ▸ single_le_sum (f := fun k => (μ.parts.filter (k < ·)).card.choose 2)
+        (fun _ _ => Nat.zero_le _) (mem_range.2 hn)
+    rw [filter_pos_parts] at h0
+    have := Nat.choose_le_choose 2 (show 3 ≤ μ.parts.card by omega)
+    simp [Nat.choose] at this
+    omega
+
 /-- **The subregular Jordan type.** The sum of the squares of the parts of the conjugate
 partition equals `n + 2` exactly for the partition `(n - 1, 1)`. -/
 theorem sum_sq_conjugate_parts_eq_add_two_iff :
@@ -131,29 +147,14 @@ theorem sum_sq_conjugate_parts_eq_add_two_iff :
   constructor
   · intro h
     replace h : ∑ k ∈ range n, (μ.parts.filter (k < ·)).card.choose 2 = 1 := by omega
-    have hsub (s : Finset ℕ) (hs : s ⊆ range n) :
-        ∑ k ∈ s, (μ.parts.filter (k < ·)).card.choose 2 ≤ 1 :=
-      h ▸ sum_le_sum_of_subset hs
-    -- The first column has exactly two cells, so there are exactly two parts.
-    have hcard : μ.parts.card = 2 := by
-      rcases lt_trichotomy μ.parts.card 2 with hlt | heq | hgt
-      · have : ∑ k ∈ range n, (μ.parts.filter (k < ·)).card.choose 2 = 0 :=
-          sum_eq_zero fun k _ => Nat.choose_eq_zero_of_lt
-            ((Multiset.card_le_card (Multiset.filter_le _ _)).trans_lt hlt)
-        omega
-      · exact heq
-      · have hn : 0 < n := Nat.pos_of_ne_zero fun hn => by subst hn; simp at h
-        have h0 := hsub {0} (by simpa using hn)
-        rw [sum_singleton, filter_pos_parts] at h0
-        have := Nat.choose_le_choose 2 (show 3 ≤ μ.parts.card by omega)
-        simp [Nat.choose] at this
-        omega
+    have hcard := card_parts_eq_two_of_sum_choose_two_eq_one μ h
     obtain ⟨x, y, hxy⟩ := Multiset.card_eq_two.mp hcard
     have hx : 0 < x := μ.parts_pos (by simp [hxy])
     have hy : 0 < y := μ.parts_pos (by simp [hxy])
     have hsum : x + y = n := by simpa [hxy] using μ.parts_sum
     -- The second column has at most one cell, so one of the two parts is `1`.
-    have h01 := hsub {0, 1} (by intro k; simp only [mem_insert, mem_singleton, mem_range]; omega)
+    have h01 : ∑ k ∈ {0, 1}, (μ.parts.filter (k < ·)).card.choose 2 ≤ 1 :=
+      h ▸ sum_le_sum_of_subset (by intro k; simp only [mem_insert, mem_singleton, mem_range]; omega)
     rw [sum_pair zero_ne_one, filter_pos_parts, hcard, Nat.choose_self] at h01
     have hxy1 : x = 1 ∨ y = 1 := by
       by_contra! hne

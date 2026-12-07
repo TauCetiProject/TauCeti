@@ -58,7 +58,7 @@ theorem traceTransfer_sq_basisRepr {x : L} {d : K}
   rw [QuadraticMap.basisRepr, QuadraticMap.comp_apply,
     QuadraticMap.traceTransfer_sq, LinearMap.BilinMap.toQuadraticMap_apply,
     Algebra.traceForm_apply]
-  simp only [LinearEquiv.coe_coe, Module.Basis.equivFun_symm_apply,
+  simp only [LinearEquiv.coe_toLinearMap, Module.Basis.equivFun_symm_apply,
     Fin.sum_univ_two, quadraticExtensionBasis_zero, quadraticExtensionBasis_one,
     Algebra.smul_def]
   have hpoly :
@@ -149,7 +149,7 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 
 The hypothesis `Tr a ≠ 0` cannot be dropped: at `Tr a = 0` both entries vanish, while for
 `a ≠ 0` the form is the hyperbolic plane (`equivalent_traceTransfer_smul_sq_hyperbolicPlane`). -/
-theorem equivalent_traceTransfer_smul_sq_weightedSumSquares_of_sq [Invertible (2 : K)]
+theorem equivalent_traceTransfer_smul_sq_weightedSumSquares_of_sq
     {x : L} {d : K} (hfin : Module.finrank K L = 2)
     (hx : x ∉ Set.range (algebraMap K L)) (hx2 : x ^ 2 = algebraMap K L d) {a : L}
     (htr : Algebra.trace K L a ≠ 0) :
@@ -161,6 +161,15 @@ theorem equivalent_traceTransfer_smul_sq_weightedSumSquares_of_sq [Invertible (2
   have ha : a ≠ 0 := by
     rintro rfl
     simp at htr
+  -- the trace of `c + e x` is `2 c`, so `Tr a ≠ 0` forces `2 ≠ 0`
+  have h2 : (2 : K) ≠ 0 := by
+    intro h2
+    obtain ⟨e, c, ha'⟩ := Algebra.IsQuadraticExtension.exists_eq_algebraMap_add_algebraMap_mul
+      K L hx a
+    rw [ha', Algebra.IsQuadraticExtension.trace_algebraMap_add_algebraMap_mul_of_sq_eq hx hx2]
+      at htr
+    exact htr (by rw [h2, zero_mul])
+  have : Invertible (2 : K) := invertibleOfNonzero h2
   set Q := (a • QuadraticMap.sq (R := L) (A := L)).traceTransfer K
   have hQ (z : L) : Q z = Algebra.trace K L (a * (z * z)) := by
     simp [Q]

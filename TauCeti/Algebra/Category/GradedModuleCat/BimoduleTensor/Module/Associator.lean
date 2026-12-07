@@ -38,30 +38,30 @@ universe vM vN vP uk uA uB uC
 variable {k : Type uk} {A : Type uA} {B : Type uB} {C : Type uC}
   [CommRing k] [Ring A] [Ring B] [Ring C]
   [Algebra k A] [Algebra k B] [Algebra k C]
-  (Γ : InternalGrading k A) (Δ : InternalGrading k B) (Θ : InternalGrading k C)
+  (Γ : InternalGrading k A ℤ) (Δ : InternalGrading k B ℤ) (Θ : InternalGrading k C ℤ)
   [GradedAlgebra Γ.piece] [GradedAlgebra Δ.piece] [GradedAlgebra Θ.piece]
   (M : GradedModuleCat.{vM} (Γ.tensorProduct Δ.opposite).piece)
   (N : GradedModuleCat.{vN} (Δ.tensorProduct Θ.opposite).piece)
   (P : GradedModuleCat.{vP} Θ.piece)
 
 private local instance moduleAssocLeftModule {S T : Type*} [Ring S] [Ring T]
-    [Algebra k S] [Algebra k T] (G : InternalGrading k S) (H : InternalGrading k T)
+    [Algebra k S] [Algebra k T] (G : InternalGrading k S ℤ) (H : InternalGrading k T ℤ)
     (X : GradedModuleCat (G.tensorProduct H.opposite).piece) : Module S X :=
   TauCeti.Algebra.TensorProduct.moduleLeft (k := k) (A := S) (B := Tᵐᵒᵖ) X
 private local instance moduleAssocRightModule {S T : Type*} [Ring S] [Ring T]
-    [Algebra k S] [Algebra k T] (G : InternalGrading k S) (H : InternalGrading k T)
+    [Algebra k S] [Algebra k T] (G : InternalGrading k S ℤ) (H : InternalGrading k T ℤ)
     (X : GradedModuleCat (G.tensorProduct H.opposite).piece) : Module Tᵐᵒᵖ X :=
   TauCeti.Algebra.TensorProduct.moduleRight (k := k) (A := S) (B := Tᵐᵒᵖ) X
 private local instance moduleAssocLeftTower {S T : Type*} [Ring S] [Ring T]
-    [Algebra k S] [Algebra k T] (G : InternalGrading k S) (H : InternalGrading k T)
+    [Algebra k S] [Algebra k T] (G : InternalGrading k S ℤ) (H : InternalGrading k T ℤ)
     (X : GradedModuleCat (G.tensorProduct H.opposite).piece) : IsScalarTower k S X :=
   TauCeti.Algebra.TensorProduct.moduleLeftIsScalarTower (k := k) (A := S) (B := Tᵐᵒᵖ) X
 private local instance moduleAssocRightTower {S T : Type*} [Ring S] [Ring T]
-    [Algebra k S] [Algebra k T] (G : InternalGrading k S) (H : InternalGrading k T)
+    [Algebra k S] [Algebra k T] (G : InternalGrading k S ℤ) (H : InternalGrading k T ℤ)
     (X : GradedModuleCat (G.tensorProduct H.opposite).piece) : IsScalarTower k Tᵐᵒᵖ X :=
   TauCeti.Algebra.TensorProduct.moduleRightIsScalarTower (k := k) (A := S) (B := Tᵐᵒᵖ) X
 private local instance moduleAssocComm {S T : Type*} [Ring S] [Ring T]
-    [Algebra k S] [Algebra k T] (G : InternalGrading k S) (H : InternalGrading k T)
+    [Algebra k S] [Algebra k T] (G : InternalGrading k S ℤ) (H : InternalGrading k T ℤ)
     (X : GradedModuleCat (G.tensorProduct H.opposite).piece) : SMulCommClass S Tᵐᵒᵖ X :=
   TauCeti.Algebra.TensorProduct.moduleSMulCommClass (k := k) (A := S) (B := Tᵐᵒᵖ) X
 
@@ -190,7 +190,7 @@ private theorem leftUnderlying_homogeneous :
     (fun c x ↦ bimoduleTensorUnderlyingEquiv_smul_right Γ Δ Θ M N (op c) x)
     (refl_smul (k := k)) (bimoduleTensorUnderlyingEquiv_isHomogeneous Γ Δ Θ M N)
     (by simpa only [LinearEquiv.refl_toLinearMap] using LinearMap.isHomogeneous_id P.grading.piece)
-  simpa only [LinearMap.isHomogeneous_def, leftUnderlying, LinearEquiv.coe_coe,
+  simpa only [LinearMap.isHomogeneous_def, leftUnderlying, LinearEquiv.coe_toLinearMap,
     LinearEquiv.coe_trans, Function.comp_apply, BalancedTensorProduct.congr_apply,
     LinearMap.comp_apply, add_zero] using
     h.comp (bimoduleModuleTensorUnderlyingEquiv_isHomogeneous Γ Θ MN P)
@@ -206,7 +206,7 @@ private theorem rightUnderlying_homogeneous :
     (fun b x ↦ bimoduleModuleTensorUnderlyingEquiv_smul Δ Θ N P b x)
     (by simpa only [LinearEquiv.refl_toLinearMap] using LinearMap.isHomogeneous_id M.grading.piece)
     (bimoduleModuleTensorUnderlyingEquiv_isHomogeneous Δ Θ N P)
-  simpa only [LinearMap.isHomogeneous_def, rightUnderlying, LinearEquiv.coe_coe,
+  simpa only [LinearMap.isHomogeneous_def, rightUnderlying, LinearEquiv.coe_toLinearMap,
     LinearEquiv.coe_trans, Function.comp_apply, BalancedTensorProduct.congr_apply,
     LinearMap.comp_apply, add_zero] using
     h.comp (bimoduleModuleTensorUnderlyingEquiv_isHomogeneous Γ Δ M NP)
@@ -217,25 +217,25 @@ private theorem assocCarrier_mem {r : ℤ} {x : L} (hx : x ∈ (L).grading.piece
   have ha := (BalancedTensorProduct.isHomogeneous_assoc (ℬ := Δ.piece) (𝒞 := Θ.piece)
     M.grading N.grading P.grading).map_mem hl
   have hr := (rightUnderlying_homogeneous Γ Δ Θ M N P).linearEquiv_symm.map_mem ha
-  simpa only [assocCarrier, LinearEquiv.trans_apply, LinearEquiv.coe_coe,
+  simpa only [assocCarrier, LinearEquiv.trans_apply, LinearEquiv.coe_toLinearMap,
     add_zero, neg_zero] using hr
 
 private theorem assocEquiv_homogeneous :
     LinearMap.IsHomogeneous (assocEquiv Γ Δ Θ M N P).toLinearMap
       (L).grading.piece (R).grading.piece 0 :=
   LinearMap.isHomogeneous_def.2 fun r x hx ↦ by
-    rw [add_zero, LinearEquiv.coe_coe, assocEquiv_apply]
+    rw [add_zero, LinearEquiv.coe_toLinearMap, assocEquiv_apply]
     exact assocCarrier_mem Γ Δ Θ M N P hx
 
 /-- Reassociate two graded bimodules acting on a graded left module. -/
 def bimoduleModuleTensorAssociator : L ≅ R :=
   isoMk (assocEquiv Γ Δ Θ M N P) (fun r x ↦ ⟨
     fun hx ↦ by
-      simpa only [add_zero, LinearEquiv.coe_coe] using
+      simpa only [add_zero, LinearEquiv.coe_toLinearMap] using
         (assocEquiv_homogeneous Γ Δ Θ M N P).map_mem hx,
     fun hx ↦ by
       have h := (assocEquiv_homogeneous Γ Δ Θ M N P).linearEquiv_symm.map_mem hx
-      simpa only [add_zero, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] using h⟩)
+      simpa only [add_zero, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] using h⟩)
 
 /-- Reassociation changes only the parentheses of a nested pure tensor. -/
 @[simp]
@@ -243,7 +243,7 @@ theorem bimoduleModuleTensorAssociator_hom_tmul (m : M) (n : N) (p : P) :
     (bimoduleModuleTensorAssociator Γ Δ Θ M N P).hom.hom
       (bimoduleModuleTensorTmul Γ Θ MN P (bimoduleTensorTmul Γ Δ Θ M N m n) p) =
       bimoduleModuleTensorTmul Γ Δ M NP m (bimoduleModuleTensorTmul Δ Θ N P n p) := by
-  simp only [bimoduleModuleTensorAssociator, isoMk_hom_hom, LinearEquiv.coe_coe,
+  simp only [bimoduleModuleTensorAssociator, isoMk_hom_hom, LinearEquiv.coe_toLinearMap,
     assocEquiv_apply, assocCarrier_tmul]
 
 /-- The inverse associator restores the original nested pure tensor. -/
@@ -253,7 +253,7 @@ theorem bimoduleModuleTensorAssociator_inv_tmul (m : M) (n : N) (p : P) :
       (bimoduleModuleTensorTmul Γ Δ M NP m (bimoduleModuleTensorTmul Δ Θ N P n p)) =
       bimoduleModuleTensorTmul Γ Θ MN P (bimoduleTensorTmul Γ Δ Θ M N m n) p := by
   apply (assocEquiv Γ Δ Θ M N P).injective
-  simp only [bimoduleModuleTensorAssociator, isoMk_inv_hom, LinearEquiv.coe_coe,
+  simp only [bimoduleModuleTensorAssociator, isoMk_inv_hom, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply, assocEquiv_apply, assocCarrier_tmul]
 
 /-- Reassociation is natural in each bimodule and the left module. -/
@@ -289,8 +289,7 @@ def bimoduleModuleTensorAssociatorNatIso :
         intro P P' h
         simp only [bifunctorComp₁₂_obj, bifunctorComp₁₂Obj_obj_obj, bifunctorComp₁₂Obj_obj_map,
           bifunctorComp₂₃_obj, bifunctorComp₂₃Obj_obj_obj, bifunctorComp₂₃Obj_obj_map,
-          bimoduleModuleTensor_obj_map, bimoduleTensor_obj_obj,
-          eqToHom_refl, Category.id_comp, Category.comp_id]
+          bimoduleModuleTensor_obj_map, bimoduleTensor_obj_obj]
         simpa only [bimoduleTensorMap_id] using
           bimoduleModuleTensorAssociator_naturality Γ Δ Θ M N P (𝟙 M) (𝟙 N) h))
     (by
@@ -301,8 +300,7 @@ def bimoduleModuleTensorAssociatorNatIso :
         bifunctorComp₁₂_obj, bifunctorComp₁₂Obj_obj_obj, bifunctorComp₁₂Obj_map_app,
         bifunctorComp₂₃_obj, bifunctorComp₂₃Obj_obj_obj, bifunctorComp₂₃Obj_map_app,
         bimoduleTensor_obj_map, bimoduleModuleTensor_map_app, bimoduleModuleTensor_obj_map,
-        bimoduleTensor_obj_obj,
-        eqToHom_refl, Category.id_comp, Category.comp_id]
+        bimoduleTensor_obj_obj]
       exact bimoduleModuleTensorAssociator_naturality Γ Δ Θ M N P (𝟙 M) g (𝟙 P)))
     (by
       intro M M' f
@@ -314,8 +312,7 @@ def bimoduleModuleTensorAssociatorNatIso :
         bifunctorComp₁₂_obj, bifunctorComp₁₂Obj_obj_obj, bifunctorComp₁₂_map_app_app,
         bifunctorComp₂₃_obj, bifunctorComp₂₃Obj_obj_obj, bifunctorComp₂₃_map_app_app,
         bimoduleTensor_map_app, bimoduleModuleTensor_map_app,
-        bimoduleTensor_obj_obj,
-        eqToHom_refl, Category.id_comp, Category.comp_id]
+        bimoduleTensor_obj_obj]
       simpa only [bimoduleModuleTensor, bimoduleModuleTensorMap_id] using
         bimoduleModuleTensorAssociator_naturality Γ Δ Θ M N P f (𝟙 N) (𝟙 P))
 

@@ -137,7 +137,7 @@ private theorem exists_basis_condensation_mem {n : ℕ} {T : Finset (Matrix (Fin
   -- The condensed form `S(y, z) = μ B(φ y, φ z) - B(φ y, v) B(v, φ z)` on `ℤⁿ`.
   obtain ⟨S, hSsymm, hS⟩ := hB.exists_isSymm_forall_apply_eq v φ
   have hSpos (y) (hy : y ≠ 0) : 0 < S y y := hS y y ▸ sub_pos.mpr
-    (apply_mul_apply_lt_of_mem_ker hpos (by simp [hf]) (bK.equivFun.symm y).2
+    (apply_mul_apply_lt_of_mem_ker hpos (by simp [hf]) (bK.equivFun.symm y).property
       (by simpa [φ, -Basis.equivFun_symm_apply] using hy))
   -- Chiò's identity bounds the determinant of `S`.
   have hdetS : (toMatrix (Pi.basisFun ℤ (Fin n)) S).det ≤ D' := by
@@ -227,7 +227,7 @@ theorem exists_finset_forall_exists_toMatrix_mem (n : ℕ) (D : ℤ) :
     simpa [B'] using hpos (f x) (by simpa using hx)
   have hdet : toMatrix (Pi.basisFun ℤ (Fin n)) B' = toMatrix b B := by
     ext i j
-    simp only [toMatrix_apply, B', compl₁₂_apply, LinearEquiv.coe_coe, hf]
+    simp only [toMatrix_apply, B', compl₁₂_apply, LinearEquiv.coe_toLinearMap, hf]
   obtain ⟨c', hc'⟩ := hS B' hB' hpos' (hdet ▸ hD)
   refine ⟨c'.map f, ?_⟩
   convert hc' using 1

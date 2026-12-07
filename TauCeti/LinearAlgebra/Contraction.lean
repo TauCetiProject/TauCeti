@@ -48,12 +48,12 @@ theorem mem_range_dualTensorHom_iff {f : M →ₗ[R] N} :
   constructor
   · rintro ⟨t, rfl⟩
     obtain ⟨s, rfl⟩ := TensorProduct.exists_finset t
-    refine ⟨s.card, LinearMap.pi fun i ↦ (s.equivFin.symm i).1.1,
-      Fintype.linearCombination R fun i ↦ (s.equivFin.symm i).1.2, LinearMap.ext fun x ↦ ?_⟩
+    refine ⟨s.card, LinearMap.pi fun i ↦ (s.equivFin.symm i).val.1,
+      Fintype.linearCombination R fun i ↦ (s.equivFin.symm i).val.2, LinearMap.ext fun x ↦ ?_⟩
     simp only [LinearMap.comp_apply, LinearMap.pi_apply, Fintype.linearCombination_apply,
       map_sum, LinearMap.sum_apply, dualTensorHom_apply]
     rw [← Finset.sum_coe_sort s]
-    exact Fintype.sum_equiv s.equivFin.symm _ (fun i ↦ i.1.1 x • i.1.2) fun _ ↦ rfl
+    exact Fintype.sum_equiv s.equivFin.symm _ (fun i ↦ i.val.1 x • i.val.2) fun _ ↦ rfl
   · rintro ⟨n, u, v, rfl⟩
     refine ⟨∑ i, (LinearMap.proj i ∘ₗ u) ⊗ₜ v (Pi.single i 1), LinearMap.ext fun x ↦ ?_⟩
     rw [map_sum, LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.pi_apply_eq_sum_univ v (u x)]
@@ -74,7 +74,8 @@ theorem induction_on_smulRight {P : (M →ₗ[R] N) → Prop} (f : M →ₗ[R] N
   obtain ⟨x, rfl⟩ := (dualTensorHomEquiv R M N).surjective f
   induction x using TensorProduct.inductionOn with
   | tmul φ n =>
-    rw [← LinearEquiv.coe_coe, toLinearMap_dualTensorHomEquiv, dualTensorHom_tmul_eq_smulRight]
+    rw [← LinearEquiv.coe_toLinearMap, toLinearMap_dualTensorHomEquiv,
+        dualTensorHom_tmul_eq_smulRight]
     exact smulRight φ n
   | add x y hx hy => simpa using add _ _ hx hy
 
@@ -96,6 +97,6 @@ theorem map_lTensor_eval_tensorTensorTensorComm_tmul {A B X Y : Type*} [AddCommM
   | add ψ ψ' h h' => rw [tmul_add, map_add, map_add, h, h', map_add, LinearMap.add_apply, add_smul]
   | tmul φ φ' =>
     simp only [tensorTensorTensorComm_tmul, map_tmul, LinearMap.comp_apply, LinearMap.lTensor_tmul,
-      Dual.eval_apply, LinearEquiv.coe_coe, rid_tmul, dualDistrib_apply, smul_tmul_smul]
+      Dual.eval_apply, LinearEquiv.coe_toLinearMap, rid_tmul, dualDistrib_apply, smul_tmul_smul]
 
 end TensorProduct

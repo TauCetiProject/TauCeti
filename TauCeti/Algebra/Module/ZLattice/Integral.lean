@@ -27,7 +27,10 @@ In a real inner product space, an even lattice is integral, by polarization:
 (`ZLattice.IsEven.isIntegral`). The converse fails: `ℤ ⊆ ℝ` is unimodular, hence integral, but not
 even (`ZLattice.not_isEven_span_one`), while `√2 ℤ ⊆ ℝ` is even (`ZLattice.isEven_span_sqrt_two`).
 More generally the `ℤ`-span of an orthonormal basis, the lattice `ℤⁿ ⊆ ℝⁿ`, is unimodular
-(`ZLattice.isUnimodular_span_orthonormalBasis`).
+(`ZLattice.isUnimodular_span_orthonormalBasis`). On the other hand, `½ ℤ ⊆ ℝ` is not integral
+(`ZLattice.not_isIntegral_span_one_half`). The zero lattice is even and integral, and it is
+unimodular exactly in the zero space, where its dual is again zero
+(`ZLattice.isUnimodular_bot_iff`).
 
 All three predicates are invariant under linear isometry equivalences
 (`ZLattice.isIntegral_comap_iff`, `ZLattice.isEven_comap_iff`, `ZLattice.isUnimodular_comap_iff`),
@@ -84,6 +87,16 @@ theorem isEven_iff {L : Submodule ℤ E} : IsEven L ↔ ∀ x ∈ L, ∃ m : ℤ
 theorem IsEven.mono {L M : Submodule ℤ E} (hM : IsEven M) (h : L ≤ M) : IsEven L :=
   fun x hx ↦ hM x (h hx)
 
+/-- The zero lattice is even. -/
+@[simp]
+theorem isEven_bot : IsEven (⊥ : Submodule ℤ E) :=
+  fun x hx ↦ ⟨0, by simp [(mem_bot ℤ).mp hx]⟩
+
+/-- Every lattice in the zero space is even, being the zero lattice. -/
+@[simp]
+theorem isEven_of_subsingleton [Subsingleton E] (L : Submodule ℤ E) : IsEven L :=
+  Subsingleton.elim (⊥ : Submodule ℤ E) L ▸ isEven_bot
+
 /-- The lattice spanned by a single vector `v` is even if and only if `‖v‖²` is an even
 integer. -/
 theorem isEven_span_singleton_iff [NormSMulClass ℤ E] {v : E} :
@@ -113,7 +126,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F]
 @[simp]
 theorem isEven_comap_iff [NormedSpace ℝ E] [NormedSpace ℝ F] (L : Submodule ℤ E)
     (e : F ≃ₗᵢ[ℝ] E) : IsEven (ZLattice.comap ℝ L e.toLinearEquiv.toLinearMap) ↔ IsEven L := by
-  simp only [isEven_iff, mem_comap, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv]
+  simp only [isEven_iff, mem_comap, LinearEquiv.coe_toLinearMap,
+      LinearIsometryEquiv.coe_toLinearEquiv]
   refine ⟨fun h y hy ↦ ?_, fun h x hx ↦ e.norm_map x ▸ h _ hx⟩
   simpa using h (e.symm y) (by rwa [e.apply_symm_apply])
 
@@ -137,11 +151,16 @@ theorem isIntegral_iff_le_dual {L : Submodule ℤ E} : IsIntegral L ↔ L ≤ du
 integer. -/
 theorem isIntegral_iff {L : Submodule ℤ E} :
     IsIntegral L ↔ ∀ x ∈ L, ∀ y ∈ L, ∃ m : ℤ, ⟪x, y⟫ = m := by
-  simp only [isIntegral_iff_le_dual, IsConcreteLE.le_iff, mem_dual]
+  simp only [isIntegral_iff_le_dual, IsMemLE.le_iff_mem_imp_mem, mem_dual]
 
 /-- A sublattice of an integral lattice is integral. -/
 theorem IsIntegral.mono {L M : Submodule ℤ E} (hM : IsIntegral M) (h : L ≤ M) : IsIntegral L :=
   h.trans (hM.trans (dual_anti h))
+
+/-- The zero lattice is integral. -/
+@[simp]
+theorem isIntegral_bot : IsIntegral (⊥ : Submodule ℤ E) :=
+  bot_le
 
 /-- An integral lattice is discrete. -/
 theorem IsIntegral.discreteTopology {L : Submodule ℤ E} (h : IsIntegral L) :
@@ -152,7 +171,7 @@ theorem IsIntegral.discreteTopology {L : Submodule ℤ E} (h : IsIntegral L) :
   refine ⟨1, one_pos, fun x hx ↦ ?_⟩
   have hx1 : ‖(x : E)‖ < 1 := by simpa using hx
   by_contra hx0
-  obtain ⟨m, hm⟩ := isIntegral_iff.1 h x.1 x.2 x.1 x.2
+  obtain ⟨m, hm⟩ := isIntegral_iff.1 h x.val x.property x.val x.property
   rw [real_inner_self_eq_norm_sq] at hm
   have hpos : (0 : ℝ) < ‖(x : E)‖ := norm_pos_iff.2 fun h0 ↦ hx0 (Subtype.ext h0)
   have hm0 : (0 : ℤ) < m := by exact_mod_cast hm ▸ pow_pos hpos 2
@@ -219,6 +238,11 @@ theorem IsEven.exists_natCast_mul_norm_add_sq_eq {L : Submodule ℤ E} (hL : IsE
   obtain ⟨j, hj⟩ := hL.exists_norm_add_sq_sub_norm_sq_eq hγ hv
   exact ⟨n + N * j, by push_cast; linear_combination (N : ℝ) * hj + hn⟩
 
+/-- The lattice `½ ℤ ⊆ ℝ` is not integral. -/
+theorem not_isIntegral_span_one_half :
+    ¬ IsIntegral (span ℤ {1 / 2} : Submodule ℤ ℝ) :=
+  mt isIntegral_iff_le_dual.mp dual_span_one_half_lt.not_ge
+
 /-! ### Unimodular lattices -/
 
 /-- A lattice is unimodular if it is equal to its dual. -/
@@ -234,6 +258,19 @@ theorem IsUnimodular.dual_eq {L : Submodule ℤ E} (h : IsUnimodular L) : dual L
 /-- A unimodular lattice is integral. -/
 theorem IsUnimodular.isIntegral {L : Submodule ℤ E} (h : IsUnimodular L) : IsIntegral L :=
   h.le
+
+/-- The zero lattice is unimodular exactly in the zero space: its dual is the whole space. -/
+@[simp]
+theorem isUnimodular_bot_iff : IsUnimodular (⊥ : Submodule ℤ E) ↔ Subsingleton E := by
+  rw [isUnimodular_iff_eq_dual, dual_bot, ← Submodule.subsingleton_iff ℤ,
+    subsingleton_iff_bot_eq_top]
+
+/-- Every lattice in the zero space is unimodular, being the zero lattice. In particular it is
+fixed by every scaling, so statements that a scaled lattice is not unimodular need a nontrivial
+space. -/
+@[simp]
+theorem isUnimodular_of_subsingleton [Subsingleton E] (L : Submodule ℤ E) : IsUnimodular L :=
+  Subsingleton.elim _ _
 
 /-- A unimodular lattice in a finite-dimensional real inner product space spans the space over
 `ℝ`; in particular it is a full lattice. -/
@@ -284,7 +321,7 @@ variable (L : Submodule ℤ E) (e : F ≃ₗᵢ[ℝ] E)
 theorem isIntegral_comap_iff :
     IsIntegral (ZLattice.comap ℝ L e.toLinearEquiv.toLinearMap) ↔ IsIntegral L := by
   rw [isIntegral_iff_le_dual, isIntegral_iff_le_dual, dual_comap]
-  simp only [IsConcreteLE.le_iff, mem_comap, LinearEquiv.coe_coe,
+  simp only [IsMemLE.le_iff_mem_imp_mem, mem_comap, LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv]
   exact (e.surjective.forall (p := fun y ↦ y ∈ L → y ∈ dual L)).symm
 
@@ -293,7 +330,7 @@ theorem isIntegral_comap_iff :
 theorem isUnimodular_comap_iff :
     IsUnimodular (ZLattice.comap ℝ L e.toLinearEquiv.toLinearMap) ↔ IsUnimodular L := by
   rw [isUnimodular_iff_eq_dual, isUnimodular_iff_eq_dual, dual_comap]
-  simp only [SetLike.ext_iff, mem_comap, LinearEquiv.coe_coe,
+  simp only [SetLike.ext_iff, mem_comap, LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv]
   exact (e.surjective.forall (p := fun y ↦ y ∈ L ↔ y ∈ dual L)).symm
 

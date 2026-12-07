@@ -125,9 +125,9 @@ private theorem exists_lift (h : Circle × Circle ≃ₜ Circle × Circle) (h₁
     ∃ G : C(ℝ × ℝ, ℝ × ℝ), G (-1, -1) = (-1, -1) ∧ ∀ v, cover (G v) = h (cover v) := by
   have hcover : cover (-1, -1) = (1, 1) := by simp [cover_apply]
   obtain ⟨G, hG₀, hG⟩ := (isCoveringMap_cover.existsUnique_continuousMap_lifts
-    ((h : C(Circle × Circle, Circle × Circle)).comp cover) (-1, -1) (-1, -1)
+    (h.toContinuousMap.comp cover) (-1, -1) (-1, -1)
     (by simp [hcover, h₁₁])).exists
-  exact ⟨G, hG₀, fun v ↦ congrFun hG v⟩
+  exact ⟨(ContinuousMap.ofClass G), hG₀, fun v ↦ congrFun hG v⟩
 
 /-! ### The lift of a homeomorphism fixing the coordinate circles -/
 
@@ -268,7 +268,7 @@ private theorem exists_homeomorph_closedBall {h : Circle × Circle ≃ₜ Circle
       (hgb : ∀ v, ‖v‖ < 1 → ‖g v‖ < 1) (x : closedBall (0 : ℝ × ℝ) 1) :
       g x ∈ closedBall (0 : ℝ × ℝ) 1 := by
     rw [mem_closedBall_zero_iff]
-    rcases (mem_closedBall_zero_iff.1 x.2).lt_or_eq with hx | hx
+    rcases (mem_closedBall_zero_iff.1 x.property).lt_or_eq with hx | hx
     · exact (hgb x hx).le
     · rw [hgs x hx, hx]
   have hGs' (v : ℝ × ℝ) (hv : ‖v‖ = 1) : G' v = v := by
@@ -358,7 +358,7 @@ private theorem cover_apply_eq_cover_apply_iff
     (hA : ∀ t (x : closedBall (0 : ℝ × ℝ) 1), ‖(x : ℝ × ℝ)‖ = 1 → A.toContinuousMap (t, x) = x)
     {t : I} {x y : closedBall (0 : ℝ × ℝ) 1} :
     cover (A.toContinuousMap (t, x)) = cover (A.toContinuousMap (t, y)) ↔ cover x = cover y := by
-  have hB (z : closedBall (0 : ℝ × ℝ) 1) : ‖(z : ℝ × ℝ)‖ ≤ 1 := mem_closedBall_zero_iff.1 z.2
+  have hB (z : closedBall (0 : ℝ × ℝ) 1) : ‖(z : ℝ × ℝ)‖ ≤ 1 := mem_closedBall_zero_iff.1 z.property
   have hAs {z : closedBall (0 : ℝ × ℝ) 1} (hz : ‖(A.toContinuousMap (t, z) : ℝ × ℝ)‖ = 1) :
       ‖(z : ℝ × ℝ)‖ = 1 := by
     rwa [← (A.isHomeomorph_apply t).injective (hA t _ hz)]
@@ -421,7 +421,7 @@ identity.** If a homeomorphism `h` of `S¹ × S¹` fixes every point of `S¹ × 
 it is the end of an ambient isotopy of the torus fixing those two circles at every time. -/
 theorem exists_ambientIsotopy_final_eq_of_apply_mk_one_eq (h : Circle × Circle ≃ₜ Circle × Circle)
     (h₁ : ∀ a, h (a, 1) = (a, 1)) (h₂ : ∀ b, h (1, b) = (1, b)) :
-    ∃ Φ : AmbientIsotopy (Circle × Circle), Φ.final = h ∧
+    ∃ Φ : AmbientIsotopy (Circle × Circle), Φ.final = h.toContinuousMap ∧
       ∀ t a, Φ.toContinuousMap (t, (a, 1)) = (a, 1) ∧ Φ.toContinuousMap (t, (1, a)) = (1, a) := by
   obtain ⟨f, hf, hfh⟩ := exists_homeomorph_closedBall h₁ h₂
   obtain ⟨Φ, hΦ⟩ := exists_ambientIsotopy_cover_eq (f.alexanderIsotopyClosedBall hf)
@@ -432,22 +432,22 @@ theorem exists_ambientIsotopy_final_eq_of_apply_mk_one_eq (h : Circle × Circle 
       Φ.toContinuousMap (t, w) = w := by
     obtain ⟨x, rfl⟩ := exists_mem_closedBall_cover_eq w
     rw [hΦ, f.alexanderIsotopyClosedBall_apply_of_norm_eq_one hf t x
-      (norm_eq_one_of_cover (mem_closedBall_zero_iff.1 x.2) hw)]
+      (norm_eq_one_of_cover (mem_closedBall_zero_iff.1 x.property) hw)]
   refine ⟨Φ, ContinuousMap.ext fun w ↦ ?_, fun t a ↦ ⟨hfix (.inr rfl) t, hfix (.inl rfl) t⟩⟩
   obtain ⟨x, rfl⟩ := exists_mem_closedBall_cover_eq w
   rw [AmbientIsotopy.final_apply, hΦ, ← AmbientIsotopy.final_apply,
-    alexanderIsotopyClosedBall_final, hfh, ContinuousMap.coe_ofClass]
+    alexanderIsotopyClosedBall_final, hfh, Homeomorph.coe_toContinuousMap]
 
 /-- **Homeomorphisms of the torus agreeing on the two coordinate circles are isotopic.** -/
 theorem isotopic_of_apply_mk_one_eq (g k : Circle × Circle ≃ₜ Circle × Circle)
     (h₁ : ∀ a, g (a, 1) = k (a, 1)) (h₂ : ∀ b, g (1, b) = k (1, b)) :
-    Isotopic (g : C(Circle × Circle, Circle × Circle)) k := by
+    Isotopic g.toContinuousMap k.toContinuousMap := by
   obtain ⟨Φ, hΦ, -⟩ := exists_ambientIsotopy_final_eq_of_apply_mk_one_eq (k.trans g.symm)
     (fun a ↦ by rw [trans_apply, ← h₁, symm_apply_apply])
     (fun b ↦ by rw [trans_apply, ← h₂, symm_apply_apply])
   have := (Φ.isotopic (f := ContinuousMap.id _) Topology.IsEmbedding.id).postcomp_homeomorph g
-  have hk : (g : C(Circle × Circle, Circle × Circle)).comp
-      ((k.trans g.symm : C(Circle × Circle, Circle × Circle)).comp (ContinuousMap.id _)) = k :=
+  have hk : g.toContinuousMap.comp
+      ((k.trans g.symm).toContinuousMap.comp (ContinuousMap.id _)) = k.toContinuousMap :=
     ContinuousMap.ext fun w ↦ by simp
   rwa [hΦ, hk, ContinuousMap.comp_id] at this
 

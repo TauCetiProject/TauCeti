@@ -14,6 +14,8 @@ public import TauCeti.ModelTheory.BackAndForth.Karp
 public import TauCeti.ModelTheory.Scott.ExtensionPair
 public import TauCeti.ModelTheory.Scott.PotentialIso
 
+import TauCeti.ModelTheory.BackAndForth.Countable
+
 /-!
 # Scott analysis of equivalence relations
 
@@ -116,8 +118,8 @@ private theorem encard_range_mk_eq {n : ℕ} {a : Fin n → V} {b : Fin n → W}
       SameAtomicType (L := Language.graph) a b) :
     (Set.range (Quotient.mk r ∘ a)).encard = (Set.range (Quotient.mk s ∘ b)).encard := by
   obtain ⟨-, hrel⟩ := (sameAtomicType_fromRel_iff r s a b).mp h
-  simpa only [Set.image_univ] using Set.encard_image_eq_encard_image_of_eq_iff
-    (fun i j => by simpa [Quotient.eq] using hrel i j) Set.univ
+  simpa only [Set.image_univ] using Set.encard_image_eq_encard_image_of_eq_iff (I := Set.univ)
+    fun i _ j _ => by simpa [Quotient.eq] using hrel i j
 
 /-- If `s` has at least as many classes as `r`, a new class of `r` beyond those met by `a` is
 matched by a class of `s` beyond those met by a tuple `b` with the same atomic type. -/
@@ -249,7 +251,7 @@ private theorem encard_ofPred_rel_inter_range_eq {n : ℕ} {a : Fin n → V} {b 
     ({x | r x (a i)} ∩ Set.range a).encard = ({y | s y (b i)} ∩ Set.range b).encard := by
   obtain ⟨heq, hrel⟩ := (sameAtomicType_fromRel_iff r s a b).mp h
   rw [← Set.image_preimage_eq_inter_range, ← Set.image_preimage_eq_inter_range,
-    Set.encard_image_eq_encard_image_of_eq_iff heq]
+    Set.encard_image_eq_encard_image_of_eq_iff fun i _ j _ => heq i j]
   simp only [Set.preimage_ofPred_eq, hrel]
 
 /-- Extending a tuple by `w` removes `w` from the elements of the class of an old entry that are
@@ -325,7 +327,7 @@ private theorem encard_classes_le_of_isTupleBFSystem {S : Set (Σ n, (Fin n → 
   obtain ⟨t, ht, htm⟩ := Set.exists_subset_encard_eq hm
   obtain ⟨t, rfl⟩ := (Set.finite_of_encard_eq_coe htm).exists_finset_coe
   -- Pick one element of each class in `t`, and match the tuple of these elements.
-  choose x hx using fun c : t => (ht c.2).1
+  choose x hx using fun c : t => (ht c.property).1
   let a : Fin t.card → V := fun i => x (t.equivFin.symm i)
   obtain ⟨b, hab⟩ := hS.exists_snd_mem a
   obtain ⟨-, hrel⟩ := (sameAtomicType_fromRel_iff r s a b).mp (hS.sameAtomicType hab)
@@ -334,13 +336,13 @@ private theorem encard_classes_le_of_isTupleBFSystem {S : Set (Σ n, (Fin n → 
     refine Set.ext fun c => ⟨?_, fun hc => ⟨t.equivFin ⟨c, hc⟩, trivial, by simp [ha]⟩⟩
     rintro ⟨i, -, rfl⟩
     simp [ha]
-  rw [← htm, ← hrange, Set.encard_image_eq_encard_image_of_eq_iff
-    (g := fun i => {y | s y (b i)}) fun i j => by rw [ofPred_rel_eq_iff, ofPred_rel_eq_iff, hrel] ]
+  rw [← htm, ← hrange, Set.encard_image_eq_encard_image_of_eq_iff (g := fun i => {y | s y (b i)})
+    fun i _ j _ => by rw [ofPred_rel_eq_iff, ofPred_rel_eq_iff, hrel] ]
   refine Set.encard_le_encard ?_
   rintro _ ⟨i, -, rfl⟩
   refine ⟨s.mem_classes (b i), ?_⟩
   rw [← encard_ofPred_rel_eq_of_isTupleBFSystem hS hab i, ha]
-  exact (ht (t.equivFin.symm i).2).2
+  exact (ht (t.equivFin.symm i).property).2
 
 /-- Potentially isomorphic equivalence relations have equally many classes in `ℕ∞`, whatever
 their cardinalities. -/
@@ -415,7 +417,7 @@ private theorem exists_forall_not_rel_encard_eq
     rw [ofPred_rel_eq_iff, ofPred_rel_eq_iff, hrel]
   have hlt : ((fun i => {y' | s y' (b i)}) '' I).encard <
       {c ∈ r.classes | c.encard = {x' | r x' x}.encard}.encard := by
-    rw [← Set.encard_image_eq_encard_image_of_eq_iff hfg]
+    rw [← Set.encard_image_eq_encard_image_of_eq_iff fun i _ j _ => hfg i j]
     refine ((Set.toFinite I).image _).encard_lt_encard ((Set.ssubset_iff_of_subset ?_).mpr
       ⟨_, ⟨r.mem_classes x, rfl⟩, ?_⟩)
     · rintro _ ⟨i, hi, rfl⟩

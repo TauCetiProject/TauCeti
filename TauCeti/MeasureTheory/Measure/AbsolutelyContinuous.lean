@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.AbsolutelyContinuous
-public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
+public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 
 /-!
@@ -23,8 +23,14 @@ property holding `ν`-almost everywhere holds at `f x` for `μ`-almost every `x`
 
 If a finite measure `ν` is absolutely continuous with respect to `μ`, then `ν s` is uniformly
 small whenever `μ s` is small. This quantitative form of `ν ≪ μ` holds for an arbitrary
-reference measure `μ`, with no σ-finiteness and hence no Radon–Nikodym derivative. It is what
-transfers approximation properties, such as regularity, from `μ` to `ν`.
+reference measure `μ`: it requires neither σ-finiteness of `μ` nor the existence of a
+Radon–Nikodym derivative, and it is equivalent to `ν ≪ μ`. It is what transfers approximation
+properties, such as regularity, from `μ` to `ν`. For σ-finite `μ` it suffices that `μ s` be small
+inside each set of finite `μ`-measure, since `ν` gives small mass to the complements of an
+exhaustion by such sets.
+
+Each summand of a sum of measures is absolutely continuous with respect to the sum, so `μ + ν`
+is a common dominating measure for `μ` and `ν`.
 
 ## Main declarations
 
@@ -34,6 +40,14 @@ transfers approximation properties, such as regularity, from `μ` to `ν`.
   along `f` `μ`-almost everywhere.
 * `MeasureTheory.Measure.AbsolutelyContinuous.exists_pos_measure_lt_of_measure_lt`: the `ε`–`δ`
   form of absolute continuity of a finite measure.
+* `MeasureTheory.Measure.absolutelyContinuous_iff_forall_exists_pos_measure_lt`: absolute
+  continuity of a finite measure is equivalent to its `ε`–`δ` form.
+* `MeasureTheory.Measure.absolutelyContinuous_self_add`,
+  `MeasureTheory.Measure.absolutelyContinuous_add_self`: `μ ≪ μ + ν` and `ν ≪ μ + ν`.
+* `MeasureTheory.Measure.AbsolutelyContinuous.tendsto_measure_zero`: transfer vanishing
+  measures of arbitrary families of sets to an absolutely continuous finite measure.
+* `MeasureTheory.Measure.AbsolutelyContinuous.tendsto_measure_zero_of_forall_restrict`: the same
+  transfer when the measures vanish only inside each set of finite measure of a σ-finite `μ`.
 
 ## References
 
@@ -44,7 +58,7 @@ transfers approximation properties, such as regularity, from `μ` to `ν`.
 public section
 
 open MeasureTheory Filter Set
-open scoped ENNReal
+open scoped ENNReal Topology
 
 namespace TauCeti
 
@@ -70,11 +84,25 @@ theorem ae_comp_of_map_absolutelyContinuous {α β : Type*} [MeasurableSpace α]
     {P : β → Prop} (h : ∀ᵐ y ∂ν, P y) : ∀ᵐ x ∂μ, P (f x) :=
   ae_of_ae_map hf (hmap.ae_le h)
 
+namespace Measure
+
+variable {α : Type*} [MeasurableSpace α]
+
+/-- A measure is absolutely continuous with respect to its sum with any other measure. -/
+theorem absolutelyContinuous_self_add (μ ν : Measure α) : μ ≪ μ + ν :=
+  AbsolutelyContinuous.rfl.add_right ν
+
+/-- A measure is absolutely continuous with respect to its sum with any other measure. -/
+theorem absolutelyContinuous_add_self (μ ν : Measure α) : ν ≪ μ + ν :=
+  AbsolutelyContinuous.rfl.add_right' μ
+
+end Measure
+
 end MeasureTheory
 
 namespace MeasureTheory.Measure.AbsolutelyContinuous
 
-variable {α : Type*} [MeasurableSpace α] {μ ν : Measure α}
+variable {α : Type*} {m : MeasurableSpace α} {μ ν : Measure α}
 
 /-- **`ε`–`δ` absolute continuity.** If a finite measure `ν` is absolutely continuous with respect
 to `μ`, then for every `ε ≠ 0` there is `δ > 0` such that `μ s < δ` implies `ν s < ε`, for every
@@ -97,7 +125,63 @@ theorem exists_pos_measure_lt_of_measure_lt [IsFiniteMeasure ν] (h : ν ≪ μ)
       measurableSet_toMeasurable μ (s i)).nullMeasurableSet) ⟨0, measure_ne_top _ _⟩]
     simpa [limsup_eq_iInf_iSup_of_nat] using h (measure_limsup_atTop_eq_zero hsum)
   -- But every tail has `ν`-measure at least `ε`.
-  exact hε (le_zero_iff.1 <| hzero ▸ le_iInf fun n ↦ (hνs n).trans <| measure_mono <|
+  exact hε (nonpos_iff_eq_zero.1 <| hzero ▸ le_iInf fun n ↦ (hνs n).trans <| measure_mono <|
     (subset_toMeasurable μ (s n)).trans <| subset_iUnion₂_of_subset n le_rfl subset_rfl)
 
+/-- If the `μ`-measures of a family of sets tend to zero, so do their `ν`-measures for any
+finite `ν ≪ μ`. The sets need not be measurable, and the index filter is arbitrary. -/
+theorem tendsto_measure_zero {ι : Type*} {l : Filter ι} {s : ι → Set α}
+    [IsFiniteMeasure ν] (h : ν ≪ μ) (hs : Tendsto (fun i ↦ μ (s i)) l (𝓝 0)) :
+    Tendsto (fun i ↦ ν (s i)) l (𝓝 0) := by
+  refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
+  obtain ⟨δ, hδ, hsmall⟩ := h.exists_pos_measure_lt_of_measure_lt hε.ne'
+  exact (hs.eventually_lt_const hδ).mono fun i hi ↦ (hsmall (s i) hi).le
+
+/-- **Local form of `tendsto_measure_zero`.** If a family of sets has vanishing `μ`-measure
+inside every measurable set of finite `μ`-measure, then its measure tends to zero for every
+finite measure `ν ≪ μ`, provided `μ` is σ-finite. The sets need not be measurable, and the
+index filter is arbitrary. -/
+theorem tendsto_measure_zero_of_forall_restrict {ι : Type*} {l : Filter ι} {s : ι → Set α}
+    [IsFiniteMeasure ν] [SigmaFinite μ] (h : ν ≪ μ)
+    (hs : ∀ A, MeasurableSet A → μ A < ∞ → Tendsto (fun i ↦ μ.restrict A (s i)) l (𝓝 0)) :
+    Tendsto (fun i ↦ ν (s i)) l (𝓝 0) := by
+  refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
+  -- The complements of the spanning sets of `μ` have vanishing `ν`-measure.
+  have hcompl : Tendsto (fun n ↦ ν (spanningSets μ n)ᶜ) atTop (𝓝 0) := by
+    have hlim := tendsto_measure_iInter_atTop (μ := ν) (s := fun n ↦ (spanningSets μ n)ᶜ)
+      (fun n ↦ (measurableSet_spanningSets μ n).compl.nullMeasurableSet)
+      (fun _ _ hnm ↦ compl_subset_compl.2 (monotone_spanningSets μ hnm))
+      ⟨0, measure_ne_top ν _⟩
+    rwa [← compl_iUnion, iUnion_spanningSets, compl_univ, measure_empty] at hlim
+  obtain ⟨n, hn⟩ := (hcompl.eventually (gt_mem_nhds (ENNReal.half_pos hε.ne'))).exists
+  set B := spanningSets μ n
+  have hB : MeasurableSet B := measurableSet_spanningSets μ n
+  -- Inside `B`, absolute continuity transfers the vanishing `μ`-mass to `ν`.
+  have hrest : Tendsto (fun i ↦ ν.restrict B (s i)) l (𝓝 0) :=
+    (h.restrict B).tendsto_measure_zero (hs B hB (measure_spanningSets_lt_top μ n))
+  filter_upwards [ENNReal.tendsto_nhds_zero.1 hrest (ε / 2) (ENNReal.half_pos hε.ne')]
+    with i hi
+  calc ν (s i) ≤ ν (s i ∩ B) + ν (s i \ B) := measure_le_inter_add_sdiff ν (s i) B
+    _ ≤ ε / 2 + ε / 2 := by
+      gcongr
+      · rwa [← Measure.restrict_apply' hB]
+      · exact (measure_mono (sdiff_subset_compl _ _)).trans hn.le
+    _ = ε := ENNReal.add_halves ε
+
 end MeasureTheory.Measure.AbsolutelyContinuous
+
+namespace MeasureTheory.Measure
+
+variable {α : Type*} {m : MeasurableSpace α} {μ ν : Measure α}
+
+/-- **`ε`–`δ` characterization of absolute continuity.** A finite measure `ν` is absolutely
+continuous with respect to `μ` exactly when for every `ε ≠ 0` there is `δ > 0` such that
+`μ s < δ` implies `ν s < ε`, for every set `s`. The reference measure `μ` is arbitrary. -/
+theorem absolutelyContinuous_iff_forall_exists_pos_measure_lt [IsFiniteMeasure ν] :
+    ν ≪ μ ↔ ∀ ε ≠ 0, ∃ δ > 0, ∀ s, μ s < δ → ν s < ε := by
+  refine ⟨fun h _ hε ↦ h.exists_pos_measure_lt_of_measure_lt hε, fun h s hs ↦ ?_⟩
+  by_contra hνs
+  obtain ⟨δ, hδ, hsmall⟩ := h (ν s) hνs
+  exact (hsmall s (hs ▸ hδ)).false
+
+end MeasureTheory.Measure

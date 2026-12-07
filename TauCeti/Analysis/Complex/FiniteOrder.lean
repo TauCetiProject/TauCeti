@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Meromorphic.NormalForm
 public import TauCeti.Analysis.Complex.GrowthOrder
+import TauCeti.Analysis.Meromorphic.Order
 
 /-!
 # Functions of finite order
@@ -18,8 +20,11 @@ Finite order is preserved by sums, products, and affine substitution. Multiplica
 a nonzero polynomial and invertible affine substitution preserve it in both directions.
 These equivalences allow pole-clearing polynomials and changes of variable to be removed
 from growth hypotheses. For continuous functions, finite order is equivalent to a global
-bound by `C * exp (‖z‖ ^ A)` with positive constants. The exponential has finite order,
-whereas its self-composition does not.
+bound by `C * exp (‖z‖ ^ A)` with positive constants, and it gives a bound
+`exp (C * (1 + ‖z‖) ^ d)` with a natural exponent `d`, which is convenient for composing with
+polynomial maps. The exponential has finite order, whereas its self-composition does not. A
+function in meromorphic normal form of finite order has no poles outside a bounded set, since it
+is bounded near every point there.
 
 ## References
 
@@ -28,7 +33,7 @@ whereas its self-composition does not.
 
 public section
 
-open Complex Filter Asymptotics Bornology
+open Complex Filter Asymptotics Bornology Topology
 
 namespace TauCeti
 
@@ -88,14 +93,23 @@ theorem isFiniteOrder_const (c : ℂ) : IsFiniteOrder (fun _ ↦ c) :=
 theorem _root_.Polynomial.isFiniteOrder_eval (p : Polynomial ℂ) : IsFiniteOrder p.eval :=
   p.orderLE_eval.isFiniteOrder
 
+/-- Multiplication by a nonzero polynomial preserves an order bound `A ≥ 0` in both directions.
+For `A < 0` the reverse direction fails: `1` has order at most `-1`, but `z` does not. -/
+@[simp]
+theorem orderLE_polynomial_mul_iff {p : Polynomial ℂ} (hp : p ≠ 0) (hA : 0 ≤ A) :
+    OrderLE (fun z ↦ p.eval z * f z) A ↔ OrderLE f A := by
+  refine ⟨fun h ↦ IsBigO.orderLE ?_ h, fun h ↦ (p.orderLE_eval.mono hA).mul h⟩
+  have hpoly := Polynomial.isBigO_cobounded_of_degree_le
+    (P := (1 : Polynomial ℂ)) (Q := p) (by simpa using Polynomial.zero_le_degree_iff.mpr hp)
+  simpa using hpoly.mul (isBigO_refl f (cobounded ℂ))
+
 /-- Multiplication by a nonzero polynomial preserves finite order in both directions. -/
 @[simp]
 theorem isFiniteOrder_polynomial_mul_iff {p : Polynomial ℂ} (hp : p ≠ 0) :
     IsFiniteOrder (fun z ↦ p.eval z * f z) ↔ IsFiniteOrder f := by
-  refine ⟨fun h ↦ h.of_isBigO ?_, fun h ↦ p.isFiniteOrder_eval.mul h⟩
-  have hpoly := Polynomial.isBigO_cobounded_of_degree_le
-    (P := (1 : Polynomial ℂ)) (Q := p) (by simpa using Polynomial.zero_le_degree_iff.mpr hp)
-  simpa using hpoly.mul (isBigO_refl f (cobounded ℂ))
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩ <;> obtain ⟨B, hB0, hB⟩ := h.exists_nonneg
+  exacts [((orderLE_polynomial_mul_iff hp hB0).mp hB).isFiniteOrder,
+    ((orderLE_polynomial_mul_iff hp hB0).mpr hB).isFiniteOrder]
 
 /-- A nonconstant affine change of variable preserves finite order in both directions. -/
 @[simp]
@@ -116,27 +130,37 @@ theorem isFiniteOrder_iff_exists_bound (hf : Continuous f) :
   constructor
   · intro h
     obtain ⟨A, hA0, hA⟩ := h.exists_nonneg
-    let B := A + 1
-    have hB : A < B := by dsimp [B]; linarith
-    have hB0 : 0 < B := by dsimp [B]; linarith
-    let g : ℂ → ℝ := fun z ↦ Real.exp (‖z‖ ^ B)
-    have hg : Continuous g :=
-      Real.continuous_exp.comp (continuous_norm.rpow_const fun _ ↦ Or.inr hB0.le)
-    have hq : Continuous (fun z ↦ ‖f z‖ / g z) :=
-      hf.norm.div hg (fun z ↦ Real.exp_ne_zero _)
-    have hO : (fun z ↦ ‖f z‖ / g z) =O[cocompact ℂ] (1 : ℂ → ℝ) := by
-      rw [← Metric.cobounded_eq_cocompact]
-      exact (div_isBoundedUnder_of_isBigO (hA.isBigO hB).norm_left).isBigO_const one_ne_zero
-    obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.mp
-      (hq.isBounded_range_iff_isBigO.mpr hO)
-    refine ⟨B, hB0, max C 1, lt_of_lt_of_le zero_lt_one (le_max_right _ _), fun z ↦ ?_⟩
-    apply (div_le_iff₀ (Real.exp_pos _)).mp
-    exact (le_abs_self _).trans ((hC _ (Set.mem_range_self z)).trans (le_max_left _ _))
+    refine ⟨A + 1, by linarith, ?_⟩
+    exact hA.exists_norm_le_mul_exp_rpow hf (by linarith)
   · rintro ⟨A, _, C, _, hC⟩
     refine ⟨A, orderLE_def.mpr fun B hB ↦ ?_⟩
     have hO : f =O[cobounded ℂ] (fun z ↦ Real.exp (‖z‖ ^ A)) := by
       exact IsBigO.of_bound C (Filter.Eventually.of_forall fun z ↦ by simpa using hC z)
     exact hO.trans (by simpa using isBigO_exp_mul_norm_rpow (E := ℂ) 1 hB)
+
+/-- A continuous function of finite order has a global bound `exp (C * (1 + ‖z‖) ^ d)` with
+`C > 0` and a natural exponent `d`. Since only natural powers of `1 + ‖z‖` occur, the bound is
+easily transported along polynomial maps. -/
+theorem IsFiniteOrder.exists_norm_le_exp_mul_one_add_norm_pow (h : IsFiniteOrder f)
+    (hf : Continuous f) : ∃ C > 0, ∃ d : ℕ, ∀ z, ‖f z‖ ≤ Real.exp (C * (1 + ‖z‖) ^ d) := by
+  obtain ⟨A, hA, C, hC, hbound⟩ := (isFiniteOrder_iff_exists_bound hf).mp h
+  refine ⟨C + 1, by positivity, ⌈A⌉₊, fun z ↦ ?_⟩
+  have h1 : 1 ≤ 1 + ‖z‖ := le_add_of_nonneg_right (norm_nonneg z)
+  have hpow : ‖z‖ ^ A ≤ (1 + ‖z‖) ^ ⌈A⌉₊ :=
+    calc
+      ‖z‖ ^ A ≤ (1 + ‖z‖) ^ A := Real.rpow_le_rpow (norm_nonneg z) (by linarith) hA.le
+      _ ≤ (1 + ‖z‖) ^ (⌈A⌉₊ : ℝ) := Real.rpow_le_rpow_of_exponent_le h1 (Nat.le_ceil A)
+      _ = _ := Real.rpow_natCast _ _
+  have hd : 1 ≤ (1 + ‖z‖) ^ ⌈A⌉₊ := one_le_pow₀ h1
+  calc
+    ‖f z‖ ≤ C * Real.exp (‖z‖ ^ A) := hbound z
+    _ ≤ Real.exp C * Real.exp ((1 + ‖z‖) ^ ⌈A⌉₊) := by
+      gcongr
+      linarith [Real.add_one_le_exp C]
+    _ ≤ Real.exp ((C + 1) * (1 + ‖z‖) ^ ⌈A⌉₊) := by
+      rw [← Real.exp_add]
+      gcongr
+      nlinarith
 
 /-- The exponential is a nonconstant example of a finite-order entire function. -/
 theorem isFiniteOrder_cexp : IsFiniteOrder cexp :=
@@ -163,5 +187,24 @@ theorem not_isFiniteOrder_cexp_cexp : ¬ IsFiniteOrder (fun z ↦ cexp (cexp z))
     filter_upwards [eventually_ge_atTop 0] with x hx
     simp [abs_of_nonneg hx]
   exact not_isBoundedUnder_of_tendsto_atTop hl hO
+
+/-- **A function of finite order has no poles outside a bounded set.** If `f` is in meromorphic
+normal form everywhere and has order at most `A`, then it is analytic outside a bounded set: near
+each point there, `f` is bounded by the continuous function `C * exp (‖z‖ ^ B)`, `B > max A 0`. -/
+theorem OrderLE.eventually_analyticAt_cobounded (hf : ∀ z, MeromorphicNFAt f z)
+    (hA : OrderLE f A) : ∀ᶠ z in cobounded ℂ, AnalyticAt ℂ f z := by
+  set B := max A 0 + 1
+  obtain ⟨c, hc⟩ := (hA.isBigO (show A < B by have := le_max_left A 0; linarith)).bound
+  rw [Metric.cobounded_eq_cocompact] at hc ⊢
+  obtain ⟨K, hK, hKc⟩ := hasBasis_cocompact.eventually_iff.mp hc
+  filter_upwards [hK.compl_mem_cocompact] with z hz
+  refine (hf z).meromorphicOrderAt_nonneg_iff_analyticAt.mp
+    (BoundedAtFilter.meromorphicOrderAt_nonneg ?_)
+  have hg : ContinuousAt (fun w : ℂ ↦ Real.exp (‖w‖ ^ B)) z :=
+    Real.continuous_exp.continuousAt.comp
+      (continuous_norm.continuousAt.rpow_const (Or.inr (by positivity)))
+  have hfg : f =O[𝓝 z] fun w ↦ Real.exp (‖w‖ ^ B) :=
+    IsBigO.of_bound c (eventually_of_mem (hK.isClosed.isOpen_compl.mem_nhds hz) fun _ hw ↦ hKc hw)
+  exact (hfg.trans (hg.tendsto.isBigO_one ℝ)).mono nhdsWithin_le_nhds
 
 end TauCeti

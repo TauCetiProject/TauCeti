@@ -17,6 +17,10 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.Probability.GeneratingFunction
+import TauCeti.Probability.Moments.IntegrableExpMul
+import TauCeti.Probability.HasLaw
 
 /-!
 # The Laplace distribution
@@ -43,6 +47,8 @@ hypothesis.
 ## Main results
 
 * `isProbabilityMeasure_laplaceMeasure` — it is a probability measure when `0 < b`;
+* `laplacePDF_le_exp_mul_laplacePDF` — moving the location by `δ` changes the density by at most
+  the factor `exp (|δ| / b)`;
 * `hasPDF_of_hasLaw_laplaceMeasure`, `pdf_eq_laplacePDF_of_hasLaw_laplaceMeasure` and
   `rnDeriv_laplaceMeasure` — the `HasPDF` bridge, the density, and the Radon–Nikodym derivative;
 * `cdf_laplaceMeasure_eq` — the cdf is `exp ((x - μ) / b) / 2` below the location and
@@ -57,6 +63,9 @@ hypothesis.
   standard transforms;
 * `measurable_laplaceMeasure` — the family is measurable in its two parameters, so it can be used
   as a kernel.
+* the corresponding declarations in `ProbabilityTheory.HasLaw` transfer the cdf, moment,
+  exponential-integrability-domain, MGF, and CGF formulas to random variables carrying a Laplace
+  law.
 
 ## Implementation
 
@@ -75,8 +84,6 @@ moment.
 
 ## References
 
-* Roadmap: `TauCetiRoadmap/StandardDistributions/README.md`, Layer 3, the **Laplace** target.
-* Formal declaration scaffold: `TauCetiRoadmap/StandardDistributions/Suggested.lean`, Layer 3.
 * N. L. Johnson, S. Kotz, N. Balakrishnan, *Continuous Univariate Distributions*, vol. 2, 2nd ed.,
   Wiley (1995), ch. 24.
 -/
@@ -169,6 +176,22 @@ theorem measurable_laplacePDFReal (μ b : ℝ) : Measurable (laplacePDFReal μ b
 @[fun_prop]
 theorem measurable_laplacePDF (μ b : ℝ) : Measurable (laplacePDF μ b) :=
   (measurable_laplacePDFReal μ b).ennreal_ofReal
+
+/-- Moving the location of the Laplace density from `μ'` to `μ` multiplies it by at most
+`exp (|μ - μ'| / b)`. For `b ≤ 0` both densities vanish.
+
+Adapted from `CKSD.laplacePDF_le_exp_mul` in lean-CKSD
+(<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Learning/Privacy/Mechanisms.lean`. -/
+theorem laplacePDF_le_exp_mul_laplacePDF (μ μ' b x : ℝ) :
+    laplacePDF μ b x ≤ ENNReal.ofReal (Real.exp (|μ - μ'| / b)) * laplacePDF μ' b x := by
+  rcases le_or_gt b 0 with hb | hb
+  · simp [laplacePDF_of_nonpos hb]
+  rw [laplacePDF_of_pos hb, laplacePDF_of_pos hb, ← ENNReal.ofReal_mul (Real.exp_pos _).le,
+    mul_left_comm, ← Real.exp_add]
+  refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_)
+    (by positivity))
+  rw [← add_div, div_le_div_iff_of_pos_right hb]
+  linarith [abs_sub_le x μ μ']
 
 /-- Below the location the absolute value resolves and the density is an exponential factor. -/
 private lemma laplacePDFReal_eq_left (hb : 0 < b) {y : ℝ} (hy : y ≤ μ) :
@@ -288,6 +311,16 @@ theorem isProbabilityMeasure_laplaceMeasure (hb : 0 < b) (μ : ℝ) :
   rw [laplaceMeasure_eq_withDensity, withDensity_apply _ MeasurableSet.univ,
     Measure.restrict_univ, lintegral_laplacePDF_eq_one hb μ]
 
+/-- The Laplace law is a probability measure for a positive scale and the zero measure
+otherwise. -/
+instance isZeroOrProbabilityMeasure_laplaceMeasure (μ b : ℝ) :
+    IsZeroOrProbabilityMeasure (laplaceMeasure μ b) := by
+  rcases le_or_gt b 0 with hb | hb
+  · rw [laplaceMeasure_of_nonpos hb]
+    infer_instance
+  · have := isProbabilityMeasure_laplaceMeasure hb μ
+    infer_instance
+
 /-! ### Transfer to the density -/
 
 section Transfer
@@ -301,7 +334,7 @@ theorem integrable_laplaceMeasure_iff (μ b : ℝ) {g : ℝ → E} :
     Integrable g (laplaceMeasure μ b) ↔
       Integrable fun y ↦ laplacePDFReal μ b y • g y := by
   rw [laplaceMeasure_eq_withDensity, funext (laplacePDF_eq_ofReal μ b)]
-  exact integrable_withDensity_ofReal_iff (measurable_laplacePDFReal μ b).aemeasurable
+  exact MeasureTheory.integrable_withDensity_ofReal_iff (measurable_laplacePDFReal μ b).aemeasurable
     (ae_of_all _ (laplacePDFReal_nonneg μ b))
 
 /-- **Integral transfer.** An integral against a Laplace measure is the density-weighted Lebesgue
@@ -309,7 +342,7 @@ integral. This holds at every scale, the zero measure included. -/
 theorem integral_laplaceMeasure_eq (μ b : ℝ) (g : ℝ → E) :
     ∫ y, g y ∂laplaceMeasure μ b = ∫ y, laplacePDFReal μ b y • g y := by
   rw [laplaceMeasure_eq_withDensity, funext (laplacePDF_eq_ofReal μ b)]
-  exact integral_withDensity_ofReal (measurable_laplacePDFReal μ b).aemeasurable
+  exact MeasureTheory.integral_withDensity_ofReal (measurable_laplacePDFReal μ b).aemeasurable
     (ae_of_all _ (laplacePDFReal_nonneg μ b)) g
 
 end Transfer
@@ -335,23 +368,23 @@ theorem rnDeriv_laplaceMeasure (μ b : ℝ) :
 
 /-! ### The cumulative distribution function -/
 
-/-- The mass a Laplace law assigns to a measurable set on which its density is integrable. -/
-private lemma measureReal_laplaceMeasure {s : Set ℝ} (hs : MeasurableSet s)
-    (hint : IntegrableOn (laplacePDFReal μ b) s) :
+/-- The mass a Laplace law assigns to a measurable set is the integral of its density there. -/
+private lemma measureReal_laplaceMeasure {s : Set ℝ} (hs : MeasurableSet s) :
     (laplaceMeasure μ b).real s = ∫ y in s, laplacePDFReal μ b y := by
   rw [laplaceMeasure_eq_withDensity, funext (laplacePDF_eq_ofReal μ b)]
-  exact measureReal_withDensity_ofReal (ae_of_all _ (laplacePDFReal_nonneg μ b)) hs hint
+  exact MeasureTheory.measureReal_withDensity_ofReal (ae_of_all _ (laplacePDFReal_nonneg μ b))
+    hs.nullMeasurableSet (measurable_laplacePDFReal μ b).aemeasurable
 
 /-- The upper tail of a Laplace law above its location. -/
 theorem measureReal_Ioi_laplaceMeasure (hb : 0 < b) (hx : μ ≤ x) :
     (laplaceMeasure μ b).real (Ioi x) = Real.exp (-(x - μ) / b) / 2 := by
-  rw [measureReal_laplaceMeasure measurableSet_Ioi integrableOn_laplacePDFReal_Ioi,
+  rw [measureReal_laplaceMeasure measurableSet_Ioi,
     integral_laplacePDFReal_Ioi hb hx]
 
 /-- The lower tail of a Laplace law below its location. -/
 theorem measureReal_Iic_laplaceMeasure_of_le (hb : 0 < b) (hx : x ≤ μ) :
     (laplaceMeasure μ b).real (Iic x) = Real.exp ((x - μ) / b) / 2 := by
-  rw [measureReal_laplaceMeasure measurableSet_Iic integrableOn_laplacePDFReal_Iic,
+  rw [measureReal_laplaceMeasure measurableSet_Iic,
     integral_laplacePDFReal_Iic hb hx]
 
 /-- **The cumulative distribution function of the Laplace law.** -/
@@ -433,14 +466,9 @@ theorem integrable_sub_const_laplaceMeasure (μ : ℝ) :
   simpa [Real.norm_eq_abs] using h
 
 /-- The identity is integrable against a Laplace law for every scale. -/
-theorem integrable_id_laplaceMeasure (μ : ℝ) : Integrable id (laplaceMeasure μ b) := by
-  by_cases hb : 0 < b
-  · have hp : IsProbabilityMeasure (laplaceMeasure μ b) :=
-      isProbabilityMeasure_laplaceMeasure hb μ
-    have h := (integrable_sub_const_laplaceMeasure (b := b) μ).add (integrable_const μ)
-    refine h.congr (ae_of_all _ fun y => ?_)
-    simp
-  · simp [laplaceMeasure_of_nonpos (not_lt.mp hb)]
+theorem integrable_id_laplaceMeasure (μ : ℝ) : Integrable id (laplaceMeasure μ b) :=
+  ((integrable_sub_const_laplaceMeasure (b := b) μ).add (integrable_const μ)).congr
+    (ae_of_all _ fun y => by simp)
 
 /-- **The mean deviation of a Laplace law from its location vanishes.**
 
@@ -700,3 +728,103 @@ theorem measurable_laplaceMeasure : Measurable fun p : ℝ × ℝ => laplaceMeas
 end Probability
 
 end TauCeti
+
+namespace ProbabilityTheory.HasLaw
+
+open TauCeti.Probability
+
+variable {Omega : Type*} [MeasurableSpace Omega] {P : Measure Omega} {X : Omega → ℝ}
+  {m b : ℝ}
+
+/-- Every natural power of the absolute deviation of a Laplace random variable from its location
+is integrable. This remains true at nonpositive scales, where the totalized law is zero. -/
+theorem integrable_pow_abs_sub_laplaceMeasure
+    (hX : HasLaw X (laplaceMeasure m b) P) (n : ℕ) :
+    Integrable (fun omega ↦ |X omega - m| ^ n) P :=
+  hX.integrable_fun_comp
+    (TauCeti.Probability.integrable_pow_abs_sub_laplaceMeasure m n)
+
+/-- At positive scale, the absolute central moments of a Laplace random variable are
+`n ! * b ^ n`. -/
+theorem integral_pow_abs_sub_laplaceMeasure
+    (hX : HasLaw X (laplaceMeasure m b) P) (hb : 0 < b) (n : ℕ) :
+    ∫ omega, |X omega - m| ^ n ∂P = n ! * b ^ n := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ |x - m| ^ n),
+    hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_pow_abs_sub_laplaceMeasure hb]
+
+/-- The deviation of a Laplace random variable from its location is integrable. This also holds
+at nonpositive scales, where the totalized law is zero. -/
+theorem integrable_sub_const_laplaceMeasure (hX : HasLaw X (laplaceMeasure m b) P) :
+    Integrable (fun omega ↦ X omega - m) P :=
+  hX.integrable_fun_comp (TauCeti.Probability.integrable_sub_const_laplaceMeasure m)
+
+/-- A Laplace random variable is integrable, including at the totalized nonpositive-scale
+parameters. -/
+theorem integrable_laplaceMeasure (hX : HasLaw X (laplaceMeasure m b) P) :
+    Integrable X P :=
+  hX.integrable (TauCeti.Probability.integrable_id_laplaceMeasure m)
+
+/-- The expected deviation of a Laplace random variable from its location vanishes. This also
+holds at nonpositive scales, where the totalized law is zero. -/
+theorem integral_sub_const_laplaceMeasure (hX : HasLaw X (laplaceMeasure m b) P) :
+    ∫ omega, X omega - m ∂P = 0 := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ x - m), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_sub_const_laplaceMeasure]
+
+/-- At positive scale, the expectation of a Laplace random variable is its location parameter. -/
+theorem integral_laplaceMeasure (hX : HasLaw X (laplaceMeasure m b) P) (hb : 0 < b) :
+    ∫ omega, X omega ∂P = m := by
+  rw [hX.integral_eq, TauCeti.Probability.integral_id_laplaceMeasure hb]
+
+/-- At positive scale, the variance of a Laplace random variable is twice the squared scale. -/
+theorem variance_laplaceMeasure (hX : HasLaw X (laplaceMeasure m b) P) (hb : 0 < b) :
+    variance X P = 2 * b ^ 2 := by
+  rw [hX.variance_eq, TauCeti.Probability.variance_id_laplaceMeasure hb]
+
+/-- At positive scale, the threshold probability of a Laplace random variable is the two-branch
+Laplace cdf. -/
+theorem measureReal_le_laplaceMeasure
+    (hX : HasLaw X (laplaceMeasure m b) P) (hb : 0 < b) (x : ℝ) :
+    P.real {omega | X omega ≤ x} =
+      if x < m then Real.exp ((x - m) / b) / 2
+      else 1 - Real.exp (-(x - m) / b) / 2 := by
+  have hp : IsProbabilityMeasure (laplaceMeasure m b) :=
+    TauCeti.Probability.isProbabilityMeasure_laplaceMeasure hb m
+  rw [hX.measureReal_eq (p := fun y : ℝ ↦ y ≤ x) measurableSet_Iic, Set.Iic_def,
+    ← cdf_eq_real, TauCeti.Probability.cdf_laplaceMeasure_eq hb]
+
+/-- At positive scale, an exponential moment of a Laplace random variable is integrable exactly
+when its rate lies strictly between the two reciprocal-scale endpoints. -/
+theorem integrable_exp_mul_laplaceMeasure_iff
+    (hX : HasLaw X (laplaceMeasure m b) P) (hb : 0 < b) (t : ℝ) :
+    Integrable (fun omega ↦ Real.exp (t * X omega)) P ↔ t ∈ Set.Ioo (-b⁻¹) b⁻¹ := by
+  simpa only [Function.comp_def] using
+    (integrable_comp_iff hX (f := fun x : ℝ ↦ Real.exp (t * x)) (by fun_prop)).trans
+      (TauCeti.Probability.integrable_exp_mul_laplaceMeasure_iff hb m t)
+
+/-- At positive scale, the exact exponential-integrability domain of a Laplace random variable is
+`(-b⁻¹, b⁻¹)`. -/
+theorem integrableExpSet_laplaceMeasure
+    (hX : HasLaw X (laplaceMeasure m b) P) (hb : 0 < b) :
+    integrableExpSet X P = Set.Ioo (-b⁻¹) b⁻¹ := by
+  exact hX.integrableExpSet_eq.trans (TauCeti.Probability.integrableExpSet_id_laplaceMeasure hb m)
+
+/-- On the positive-scale exponential-integrability domain `(-b⁻¹, b⁻¹)`, the
+moment-generating function of a Laplace random variable is an exponential factor times a rational
+function. -/
+theorem mgf_laplaceMeasure (hX : HasLaw X (laplaceMeasure m b) P) {t : ℝ}
+    (ht : t ∈ Set.Ioo (-b⁻¹) b⁻¹) :
+    mgf X P t = Real.exp (m * t) / (1 - b ^ 2 * t ^ 2) := by
+  rw [← mgf_id_map hX.aemeasurable, hX.map_eq,
+    TauCeti.Probability.mgf_id_laplaceMeasure m ht]
+
+/-- On the positive-scale exponential-integrability domain `(-b⁻¹, b⁻¹)`, the
+cumulant-generating function of a Laplace random variable is
+`Real.log (Real.exp (m * t) / (1 - b ^ 2 * t ^ 2))`. -/
+theorem cgf_laplaceMeasure (hX : HasLaw X (laplaceMeasure m b) P) {t : ℝ}
+    (ht : t ∈ Set.Ioo (-b⁻¹) b⁻¹) :
+    cgf X P t = Real.log (Real.exp (m * t) / (1 - b ^ 2 * t ^ 2)) := by
+  rw [cgf, hX.mgf_laplaceMeasure ht]
+
+end ProbabilityTheory.HasLaw

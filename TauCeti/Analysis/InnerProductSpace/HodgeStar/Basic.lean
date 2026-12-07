@@ -22,10 +22,6 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
--- The Gram-determinant formula `LinearMap.BilinForm.bilinForm_ιMulti_ιMulti` for the induced
--- bilinear form on an exterior power is private to its file, and the body of
--- `LinearMap.BilinForm.exteriorPower` is not exposed, so evaluating that form needs this import.
-import all Mathlib.LinearAlgebra.ExteriorPower.BilinForm
 
 /-!
 # The Hodge star of an oriented real inner product space
@@ -74,7 +70,8 @@ of a curvature form, its self-dual part and its Chern–Weil density.
   `Orientation.two_mul_finrank_eigenspace_hodgeStar_one` and
   `Orientation.two_mul_finrank_eigenspace_hodgeStar_neg_one`: in an even positive middle degree
   the self-dual and anti-self-dual forms each make up half of `⋀ᵏ V`. In dimension four, `Λ⁺` and
-  `Λ⁻` have dimension three.
+  `Λ⁻` have dimension three (`Orientation.finrank_eigenspace_hodgeStar_one_of_finrank_eq_four`,
+  `Orientation.finrank_eigenspace_hodgeStar_neg_one_of_finrank_eq_four`).
 * `Orientation.hodgeStar_coe_of_mem_eigenspace_one`: forms in the `1`-eigenspace of `⋆` are
   self-dual, `⋆x = x`.
 * `Orientation.inner_ιMulti_twoVectorContraction_add_hodgeStar`: for a unit vector `s` in dimension
@@ -229,7 +226,8 @@ theorem hodgeStar_hodgeStar {k l : ℕ} (hkl : k + l = finrank ℝ V) (hlk : l +
     rw [← abs_mul_abs_self, o.abs_volumeForm_apply_of_orthonormal, one_mul]
   have hsign := congrArg (fun u : ℤˣ ↦ ((u : ℤ) : ℝ)) (powersetCard.sign_mul_sign_compl hcard s)
   push_cast at hsign
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.smul_apply, LinearMap.id_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.smul_apply,
+      LinearMap.id_apply]
   rw [hodgeStar_orthonormalBasis, map_smul, map_zsmul_unit, hodgeStar_orthonormalBasis, hs]
   simp only [Units.smul_def, ← Int.cast_smul_eq_zsmul ℝ, smul_smul]
   congr 1
@@ -274,10 +272,11 @@ theorem trace_hodgeStar {k : ℕ} (hk : 0 < k) (hkk : k + k = finrank ℝ V) :
   -- A `k`-element set with `0 < k` is not disjoint from itself, so it is not its own complement.
   have hne : powersetCard.compl hcard s ≠ s := fun h ↦ by
     have hs := disjoint_self.1 ((powersetCard.disjoint_iff_eq_compl hcard).2 h.symm)
-    have := powersetCard.mem_iff.1 s.2
+    have := powersetCard.mem_iff.1 s.property
     simp_all
   -- The diagonal entry is the `e_I` coordinate of `⋆ e_I = ±e_{Iᶜ}`, which vanishes.
-  rw [Matrix.diag_apply, LinearMap.toMatrix_apply, LinearEquiv.coe_coe, hodgeStar_orthonormalBasis]
+  rw [Matrix.diag_apply, LinearMap.toMatrix_apply, LinearEquiv.coe_toLinearMap,
+      hodgeStar_orthonormalBasis]
   simp only [map_smul, map_zsmul_unit, Basis.repr_self]
   simp [hne]
 
@@ -313,6 +312,13 @@ theorem two_mul_finrank_eigenspace_hodgeStar_one {k : ℕ} (hk : Even k) (hk₀ 
       n.choose k :=
   o.two_mul_finrank_eigenspace_hodgeStar hk hk₀ hkk (one_mul 1)
 
+/-- In dimension four, the self-dual two-forms `Λ⁺` have dimension three. -/
+theorem finrank_eigenspace_hodgeStar_one_of_finrank_eq_four (hkk : 2 + 2 = finrank ℝ V) :
+    finrank ℝ (Module.End.eigenspace (o.hodgeStar hkk : Module.End ℝ (⋀[ℝ]^2 V)) 1) = 3 := by
+  have h := o.two_mul_finrank_eigenspace_hodgeStar_one even_two two_pos hkk
+  have hc : n.choose 2 = 6 := by rw [← _i.out, ← hkk]; decide
+  omega
+
 /-- In an even positive middle degree, the anti-self-dual forms make up half of `⋀ᵏ V`: twice the
 dimension of the `-1` eigenspace of `⋆` is `n.choose k`. For two-forms in dimension four, the
 anti-self-dual two-forms `Λ⁻` have dimension three. -/
@@ -322,12 +328,19 @@ theorem two_mul_finrank_eigenspace_hodgeStar_neg_one {k : ℕ} (hk : Even k) (hk
       n.choose k :=
   o.two_mul_finrank_eigenspace_hodgeStar hk hk₀ hkk (by norm_num)
 
+/-- In dimension four, the anti-self-dual two-forms `Λ⁻` have dimension three. -/
+theorem finrank_eigenspace_hodgeStar_neg_one_of_finrank_eq_four (hkk : 2 + 2 = finrank ℝ V) :
+    finrank ℝ (Module.End.eigenspace (o.hodgeStar hkk : Module.End ℝ (⋀[ℝ]^2 V)) (-1)) = 3 := by
+  have h := o.two_mul_finrank_eigenspace_hodgeStar_neg_one even_two two_pos hkk
+  have hc : n.choose 2 = 6 := by rw [← _i.out, ← hkk]; decide
+  omega
+
 /-- A form in the `1`-eigenspace of the Hodge star is self-dual: `⋆x = x`. -/
 @[simp]
 theorem hodgeStar_coe_of_mem_eigenspace_one {k : ℕ} (hkk : k + k = finrank ℝ V)
     (x : Module.End.eigenspace (o.hodgeStar hkk : Module.End ℝ (⋀[ℝ]^k V)) 1) :
     o.hodgeStar hkk x = x := by
-  simpa using Module.End.mem_eigenspace_iff.1 x.2
+  simpa using Module.End.mem_eigenspace_iff.1 x.property
 
 /-! ### Two-forms split along a unit vector -/
 
@@ -348,19 +361,16 @@ theorem inner_ιMulti_twoVectorContraction_add_hodgeStar (hkk : 2 + 2 = finrank 
   have hss : innerₗ V s s = 1 := by
     rw [innerₗ_apply_apply, real_inner_self_eq_norm_sq, hs, one_pow]
   -- The contraction `s ⌟ F` is a one-form, the image of the vector `a`.
-  have hιa : ExteriorAlgebra.ι ℝ a = contractLeft (innerₗ V s) (F : ExteriorAlgebra ℝ V) := by
-    rw [ha, TauCeti.twoVectorContraction_apply]
-    exact TauCeti.ExteriorAlgebra.ι_ιInv_of_mem_exteriorPower_one
-      (TauCeti.ExteriorAlgebra.contractLeft_mem_exteriorPower (innerₗ V s) (n := 1) F.2)
+  have hιa : ExteriorAlgebra.ι ℝ a = contractLeft (innerₗ V s) (F : ExteriorAlgebra ℝ V) :=
+    TauCeti.ι_twoVectorContraction F s
   -- In dimension four, `F ∧ F` is twice `F ∧ (s ∧ a)`.
   have hwedge : exteriorPower.wedge ℝ V 2 2 F F =
       2 • exteriorPower.wedge ℝ V 2 2 F (ιMulti ℝ 2 ![s, a]) := by
     apply Subtype.ext
-    simp only [exteriorPower.coe_wedge, exteriorPower.ιMulti_apply_coe,
-      ExteriorAlgebra.ιMulti_apply, Submodule.coe_smul_of_tower]
-    simp only [List.ofFn_succ, List.ofFn_zero, List.prod_cons, List.prod_nil, mul_one,
-      Matrix.cons_val_zero, Matrix.cons_val_succ, hιa]
-    exact TauCeti.ExteriorAlgebra.mul_self_eq_two_smul_mul_ι_mul_contractLeft hss (by omega) F.2
+    rw [Submodule.coe_smul_of_tower, exteriorPower.coe_wedge, exteriorPower.coe_wedge,
+      exteriorPower.coe_ιMulti_two, hιa]
+    exact TauCeti.ExteriorAlgebra.mul_self_eq_two_smul_mul_ι_mul_contractLeft hss
+        (by omega) F.property
   rw [inner_add_right, real_inner_comm, ← TauCeti.inner_twoVectorContraction_apply, ← ha,
     real_inner_self_eq_norm_sq, real_inner_comm, inner_hodgeStar_apply]
   simp only [LinearMap.compr₂_apply, hwedge, map_nsmul, nsmul_eq_mul]

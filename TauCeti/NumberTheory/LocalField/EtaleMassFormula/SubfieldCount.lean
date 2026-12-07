@@ -7,8 +7,8 @@ module
 
 public import TauCeti.NumberTheory.LocalField.MassFormula.Main
 public import TauCeti.NumberTheory.LocalField.Unramified.IntermediateField
+import Mathlib.Data.Set.Card.Arithmetic
 import TauCeti.FieldTheory.IntermediateField.Map
-import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.IsSepClosed
 import TauCeti.NumberTheory.LocalField.Discriminant.Tower
 
@@ -31,10 +31,32 @@ residue field of `K_f` has `q ^ f` elements, and the tower law for discriminants
 `d(K_f / K) = 0` gives `d(L / K) = f · d(L / K_f)`; the wild exponent `c = d(L / K_f) - e + 1`
 then turns Serre's `∑ (q ^ f) ^ (-c) = e` into the formula above.
 
+The same identification counts the subextensions themselves. Those of degree `f * e` and residue
+degree `f` are as many as the members of `σ_F(e)` for any unramified extension `F / K` of degree
+`f`, and sorting the subextensions of degree `n` by their residue degree gives Krasner's count
+`#{L : [L : K] = n} = ∑_{f e = n} #σ_{K_f}(e)` of all extensions of degree `n`, in `ℕ∞`.
+
 ## Main results
 
+* `TauCeti.map_mem_totallyRamifiedOfDegree_iff`: over a finite extension `F / K`, transporting an
+  intermediate field of `SeparableClosure K / F` to `SeparableClosure F` lands in `σ_F(e)`
+  precisely when its restriction of scalars to `K` has degree `[F : K] * e` and residue degree
+  `f(F / K)`.
+* `TauCeti.one_div_natCard_residueField_pow_discriminantExponent_restrictScalars`: the discriminant
+  weight `q ^ (-d)` over `K` factors into the wild-exponent weight `(q ^ f) ^ (-c)` over `F` times
+  `q ^ (-f(e - 1))`.
 * `TauCeti.tsum_inertiaDegree_eq`: the subextensions of degree `f * e` and residue degree `f`
   satisfy `∑_L q ^ (-d(L)) = e · q ^ (-f(e - 1))`.
+* `TauCeti.finite_setOf_finrank_eq_and_inertiaDegree_eq`: if `e` is nonzero in `K`, there are
+  finitely many such subextensions, by Serre's finiteness of `σ_{K_f}(e)`.
+* `TauCeti.encard_setOf_finrank_eq_mul_and_inertiaDegree_eq`: for `F / K` unramified of degree
+  `f`, the subextensions of degree `f * e` and residue degree `f` are as many as the members of
+  `σ_F(e)`.
+  `TauCeti.encard_setOf_finrank_eq_mul_and_inertiaDegree_eq_unramifiedExtension` is the case
+  `F = K_f`, with its canonical local-field structure.
+* `TauCeti.encard_setOf_finrank_eq_sum_divisors` and
+  `TauCeti.encard_setOf_finrank_eq_sum_encard_totallyRamifiedOfDegree`: for `n ≥ 1`, the
+  subextensions of degree `n` are counted by residue degree, `∑_{f e = n} #σ_{K_f}(e)`.
 
 ## References
 
@@ -42,6 +64,10 @@ then turns Serre's `∑ (q ^ f) ^ (-c) = e` into the formula above.
   number field discriminants*, IMRN **2007**, rnm052, §2.
 * J.-P. Serre, *Une « formule de masse » pour les extensions totalement ramifiées de degré donné
   d'un corps local*, C. R. Acad. Sci. Paris Sér. A **286** (1978), 1031–1036, Théorème 1.
+* M. Krasner, *Nombre des extensions d'un degré donné d'un corps p-adique*, Colloques
+  Internationaux du CNRS **143**, Paris, 1966, 143–169.
+* S. Pauli and X.-F. Roblot, *On the computation of all extensions of a p-adic field of a given
+  degree*, Math. Comp. **70** (2001), 1641–1659.
 -/
 
 public section
@@ -55,39 +81,119 @@ namespace TauCeti
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
 
-/-! ### Transport from `SeparableClosure K` to the separable closure of an unramified base
+/-! ### Transport from `SeparableClosure K` to the separable closure of a finite base
 
-Throughout, `F` is a finite unramified extension of `K` with an embedding into
-`SeparableClosure K`, and `Φ` identifies the separable closure of `F` with `SeparableClosure K`
-over `F`. An intermediate field `E` of `SeparableClosure K / F` is then read over `K` as
-`E.restrictScalars K`, and over `F` inside the separable closure of `F` as its image under
-`Φ.symm`. -/
+Throughout, `F` is a finite extension of `K` with an embedding into `SeparableClosure K` (assumed
+unramified over `K` once discriminants enter), and `Φ` identifies the separable closure of `F` with
+`SeparableClosure K` over `F`. An intermediate field `E` of `SeparableClosure K / F` is then read
+over `K` as `E.restrictScalars K`, and over `F` inside the separable closure of `F` as its image
+under `Φ.symm`. -/
 
 section Transport
 
 variable (F : Type*) [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
-  [Algebra K F] [ValuativeExtension K F] [IsUnramified K F] [Algebra F (SeparableClosure K)]
+  [Algebra K F] [ValuativeExtension K F] [Algebra F (SeparableClosure K)]
   [IsScalarTower K F (SeparableClosure K)] (Φ : SeparableClosure F ≃ₐ[F] SeparableClosure K)
   (E : IntermediateField F (SeparableClosure K))
 
-/-- Over an unramified base `F`, the residue degree and the discriminant exponent of
-`E.restrictScalars K` over `K` are `f(F / K)` times those of the transported intermediate field
-over `F`: the residue degree is multiplicative in the tower `K ⊆ F ⊆ E`, and the tower law for
-discriminants has no contribution from `d(F / K) = 0`. -/
-private theorem inertiaDegree_restrictScalars_and_discriminantExponent_restrictScalars
+/-- Over a finite extension `F / K`, the residue degree of `E.restrictScalars K` over `K` is
+`f(F / K)` times that of the transported intermediate field over `F`, by multiplicativity of
+residue degrees in the tower `K ⊆ F ⊆ E`. -/
+private theorem inertiaDegree_restrictScalars
     (hE : Module.Finite F (E.map Φ.symm.toAlgHom)) :
     (E.restrictScalars K).inertiaDegree =
-        inertiaDegree K F * (E.map Φ.symm.toAlgHom).inertiaDegree ∧
-      (E.restrictScalars K).discriminantExponent =
-        inertiaDegree K F * (E.map Φ.symm.toAlgHom).discriminantExponent := by
+      inertiaDegree K F * (E.map Φ.symm.toAlgHom).inertiaDegree := by
   let e₁ := restrictScalarsAlgEquiv K E
   let e₂ : E ≃ₐ[F] E.map Φ.symm.toAlgHom := intermediateFieldMap Φ.symm E
   have : Module.Finite K F := finite_of_valuativeExtension K F
   have : Module.Finite F E := Module.Finite.equiv e₂.symm.toLinearEquiv
   have : Module.Finite K E := Module.Finite.trans F E
   have : Module.Finite K (E.restrictScalars K) := Module.Finite.equiv e₁.symm.toLinearEquiv
-  rw [IntermediateField.inertiaDegree_eq, IntermediateField.inertiaDegree_eq,
-    IntermediateField.discriminantExponent_eq, IntermediateField.discriminantExponent_eq]
+  rw [IntermediateField.inertiaDegree_eq, IntermediateField.inertiaDegree_eq]
+  let _ := finiteIntermediateFieldValuativeRel K (SeparableClosure K) (E.restrictScalars K)
+  let _ := finiteIntermediateFieldTopology K (SeparableClosure K) (E.restrictScalars K)
+  have := finiteIntermediateField_isNonarchimedeanLocalField K (SeparableClosure K)
+    (E.restrictScalars K)
+  have := finiteIntermediateField_valuativeExtension K (SeparableClosure K) (E.restrictScalars K)
+  let _ := finiteIntermediateFieldValuativeRel F (SeparableClosure F) (E.map Φ.symm.toAlgHom)
+  let _ := finiteIntermediateFieldTopology F (SeparableClosure F) (E.map Φ.symm.toAlgHom)
+  have := finiteIntermediateField_isNonarchimedeanLocalField F (SeparableClosure F)
+    (E.map Φ.symm.toAlgHom)
+  have := finiteIntermediateField_valuativeExtension F (SeparableClosure F) (E.map Φ.symm.toAlgHom)
+  let _ := finiteIntermediateFieldValuativeRel F (SeparableClosure K) E
+  let _ := finiteIntermediateFieldTopology F (SeparableClosure K) E
+  have := finiteIntermediateField_isNonarchimedeanLocalField F (SeparableClosure K) E
+  have := finiteIntermediateField_valuativeExtension F (SeparableClosure K) E
+  have : ValuativeExtension K E := ValuativeExtension.trans K F E
+  rw [TauCeti.inertiaDegree_eq_of_algEquiv K _ E e₁, TauCeti.inertiaDegree_tower K F E,
+    TauCeti.inertiaDegree_eq_of_algEquiv F E _ e₂]
+
+/-- Over a finite extension `F / K`, the transported intermediate field lies in `σ_F(e)` exactly
+when `E.restrictScalars K` has degree `[F : K] * e` and residue degree `f(F / K)` over `K`. -/
+theorem map_mem_totallyRamifiedOfDegree_iff (e : ℕ) :
+    E.map Φ.symm.toAlgHom ∈ totallyRamifiedOfDegree F e ↔
+      Module.finrank K (E.restrictScalars K) = Module.finrank K F * e ∧
+        (E.restrictScalars K).inertiaDegree = inertiaDegree K F := by
+  let e₁ := restrictScalarsAlgEquiv K E
+  let e₂ : E ≃ₐ[F] E.map Φ.symm.toAlgHom := intermediateFieldMap Φ.symm E
+  have : Module.Finite K F := finite_of_valuativeExtension K F
+  have hrank : Module.finrank K (E.restrictScalars K) =
+      Module.finrank K F * Module.finrank F (E.map Φ.symm.toAlgHom) := by
+    rw [e₁.toLinearEquiv.finrank_eq, ← e₂.toLinearEquiv.finrank_eq, Module.finrank_mul_finrank]
+  have hf : 0 < inertiaDegree K F := inertiaDegree_pos
+  rw [mem_totallyRamifiedOfDegree_iff, hrank,
+    IntermediateField.isTotallyRamified_iff_inertiaDegree_eq_one]
+  constructor
+  · rintro ⟨he, hM⟩
+    have : Module.Finite F (E.map Φ.symm.toAlgHom) := by
+      by_contra h
+      rw [← inertiaDegree_eq_zero_iff] at h
+      omega
+    rw [he, inertiaDegree_restrictScalars F Φ E this, hM, mul_one]
+    exact ⟨rfl, rfl⟩
+  · rintro ⟨he, hi⟩
+    -- A subextension of positive residue degree is finite.
+    have : Module.Finite K (E.restrictScalars K) := by
+      by_contra h
+      rw [← inertiaDegree_eq_zero_iff] at h
+      omega
+    have : Module.Finite K E := Module.Finite.equiv e₁.toLinearEquiv
+    have : Module.Finite F E := Module.Finite.of_restrictScalars_finite K F E
+    have : Module.Finite F (E.map Φ.symm.toAlgHom) := Module.Finite.equiv e₂.toLinearEquiv
+    rw [inertiaDegree_restrictScalars F Φ E this] at hi
+    exact ⟨Nat.eq_of_mul_eq_mul_left Module.finrank_pos he,
+      Nat.eq_of_mul_eq_mul_left hf (hi.trans (mul_one _).symm)⟩
+
+/-- Over a finite extension `F / K`, the intermediate fields of `SeparableClosure K` containing `F`,
+of degree `[F : K] * e` and residue degree `f(F / K)` over `K`, correspond to `σ_F(e)`: read them
+over `F` and transport them along `Φ`. -/
+private def subtypeEquivTotallyRamifiedOfDegree (e : ℕ) :
+    {L : IntermediateField K (SeparableClosure K) //
+        (∀ x : F, algebraMap F (SeparableClosure K) x ∈ L) ∧
+          Module.finrank K L = Module.finrank K F * e ∧ L.inertiaDegree = inertiaDegree K F} ≃
+      totallyRamifiedOfDegree F e :=
+  (Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm.trans
+    (Equiv.subtypeEquiv ((restrictScalarsOrderIso K).symm.trans
+        (orderIsoMapComap Φ.symm)).toEquiv fun L ↦ by
+      rw [OrderIso.coe_toEquiv, OrderIso.trans_apply, orderIsoMapComap_apply,
+        map_mem_totallyRamifiedOfDegree_iff F Φ _ e, restrictScalars_restrictScalarsOrderIso_symm])
+
+variable [IsUnramified K F]
+
+/-- Over an unramified base `F`, the discriminant exponent of `E.restrictScalars K` over `K` is
+`f(F / K)` times that of the transported intermediate field over `F`, since `d(F / K) = 0` in the
+tower law for discriminants. -/
+private theorem discriminantExponent_restrictScalars
+    (hE : Module.Finite F (E.map Φ.symm.toAlgHom)) :
+    (E.restrictScalars K).discriminantExponent =
+      inertiaDegree K F * (E.map Φ.symm.toAlgHom).discriminantExponent := by
+  let e₁ := restrictScalarsAlgEquiv K E
+  let e₂ : E ≃ₐ[F] E.map Φ.symm.toAlgHom := intermediateFieldMap Φ.symm E
+  have : Module.Finite K F := finite_of_valuativeExtension K F
+  have : Module.Finite F E := Module.Finite.equiv e₂.symm.toLinearEquiv
+  have : Module.Finite K E := Module.Finite.trans F E
+  have : Module.Finite K (E.restrictScalars K) := Module.Finite.equiv e₁.symm.toLinearEquiv
+  rw [IntermediateField.discriminantExponent_eq, IntermediateField.discriminantExponent_eq]
   -- The local-field structures: `E.restrictScalars K` over `K`, the transported field over `F`,
   -- and `E` itself over `F`, which is also an extension of `K` through `F`.
   let _ := finiteIntermediateFieldValuativeRel K (SeparableClosure K) (E.restrictScalars K)
@@ -113,57 +219,16 @@ private theorem inertiaDegree_restrictScalars_and_discriminantExponent_restrictS
     Algebra.isSeparable_tower_top_of_isSeparable K F (SeparableClosure K)
   have : Algebra.IsSeparable F E :=
     Algebra.isSeparable_tower_bot_of_isSeparable F E (SeparableClosure K)
-  refine ⟨?_, ?_⟩
-  · rw [TauCeti.inertiaDegree_eq_of_algEquiv K _ E e₁, TauCeti.inertiaDegree_tower K F E,
-      TauCeti.inertiaDegree_eq_of_algEquiv F E _ e₂]
-  · rw [TauCeti.discriminantExponent_eq_of_algEquiv K _ E e₁]
-    convert TauCeti.discriminantExponent_tower K F E using 1
-    rw [(discriminantExponent_eq_zero_iff K F).2 ‹_›, mul_zero, zero_add,
-      TauCeti.discriminantExponent_eq_of_algEquiv F E _ e₂]
-
-/-- Over an unramified base `F`, the transported intermediate field lies in `σ_F(e)` exactly when
-`E.restrictScalars K` has degree `[F : K] * e` and residue degree `f(F / K)` over `K`. -/
-private theorem map_mem_totallyRamifiedOfDegree_iff (e : ℕ) :
-    E.map Φ.symm.toAlgHom ∈ totallyRamifiedOfDegree F e ↔
-      Module.finrank K (E.restrictScalars K) = Module.finrank K F * e ∧
-        (E.restrictScalars K).inertiaDegree = inertiaDegree K F := by
-  let e₁ := restrictScalarsAlgEquiv K E
-  let e₂ : E ≃ₐ[F] E.map Φ.symm.toAlgHom := intermediateFieldMap Φ.symm E
-  have : Module.Finite K F := finite_of_valuativeExtension K F
-  have hrank : Module.finrank K (E.restrictScalars K) =
-      Module.finrank K F * Module.finrank F (E.map Φ.symm.toAlgHom) := by
-    rw [e₁.toLinearEquiv.finrank_eq, ← e₂.toLinearEquiv.finrank_eq, Module.finrank_mul_finrank]
-  have hf : 0 < inertiaDegree K F := inertiaDegree_pos
-  rw [mem_totallyRamifiedOfDegree_iff, hrank,
-    IntermediateField.isTotallyRamified_iff_inertiaDegree_eq_one]
-  constructor
-  · rintro ⟨he, hM⟩
-    have : Module.Finite F (E.map Φ.symm.toAlgHom) := by
-      by_contra h
-      rw [← inertiaDegree_eq_zero_iff] at h
-      omega
-    rw [he, (inertiaDegree_restrictScalars_and_discriminantExponent_restrictScalars F Φ E
-      this).1, hM, mul_one]
-    exact ⟨rfl, rfl⟩
-  · rintro ⟨he, hi⟩
-    -- A subextension of positive residue degree is finite.
-    have : Module.Finite K (E.restrictScalars K) := by
-      by_contra h
-      rw [← inertiaDegree_eq_zero_iff] at h
-      omega
-    have : Module.Finite K E := Module.Finite.equiv e₁.toLinearEquiv
-    have : Module.Finite F E := Module.Finite.of_restrictScalars_finite K F E
-    have : Module.Finite F (E.map Φ.symm.toAlgHom) := Module.Finite.equiv e₂.toLinearEquiv
-    rw [(inertiaDegree_restrictScalars_and_discriminantExponent_restrictScalars F Φ E
-      this).1] at hi
-    exact ⟨Nat.eq_of_mul_eq_mul_left Module.finrank_pos he,
-      Nat.eq_of_mul_eq_mul_left hf (hi.trans (mul_one _).symm)⟩
+  rw [TauCeti.discriminantExponent_eq_of_algEquiv K _ E e₁]
+  convert TauCeti.discriminantExponent_tower K F E using 1
+  rw [(discriminantExponent_eq_zero_iff K F).2 ‹_›, mul_zero, zero_add,
+    TauCeti.discriminantExponent_eq_of_algEquiv F E _ e₂]
 
 /-- For `E` whose transport lies in `σ_F(e)`, the weight `q ^ (-d)` of `E.restrictScalars K`
 splits as `(q ^ f) ^ (-c) · q ^ (-f(e - 1))`, where `f = f(F / K)`, `q ^ f` is the residue
 cardinality of `F` and `c` is the wild exponent of the transport over `F`: indeed
 `d(E / K) = f · d(E / F)` and `d(E / F) = c + e - 1`. -/
-private theorem one_div_natCard_residueField_pow_discriminantExponent_restrictScalars {e : ℕ}
+theorem one_div_natCard_residueField_pow_discriminantExponent_restrictScalars {e : ℕ}
     (hE : E.map Φ.symm.toAlgHom ∈ totallyRamifiedOfDegree F e) :
     1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ (E.restrictScalars K).discriminantExponent =
       1 / (Nat.card 𝓀[F] : ℝ≥0∞) ^ (E.map Φ.symm.toAlgHom).wildExponent *
@@ -172,8 +237,8 @@ private theorem one_div_natCard_residueField_pow_discriminantExponent_restrictSc
     rintro rfl
     simp at hE
   have hc := IntermediateField.wildExponent_add_eq_discriminantExponent_add_one hE
-  have hd := (inertiaDegree_restrictScalars_and_discriminantExponent_restrictScalars F Φ E
-    (mem_totallyRamifiedOfDegree_iff.1 hE).2.finite).2
+  have hd := discriminantExponent_restrictScalars F Φ E
+    (mem_totallyRamifiedOfDegree_iff.1 hE).2.finite
   have hdc : (E.map Φ.symm.toAlgHom).discriminantExponent =
       (E.map Φ.symm.toAlgHom).wildExponent + (e - 1) := by
     omega
@@ -187,50 +252,45 @@ with residue degree `f`, the subextensions of `SeparableClosure K` containing `F
 private theorem tsum_one_div_natCard_residueField_pow_discriminantExponent_eq (e : ℕ) :
     ∑' L : {L : IntermediateField K (SeparableClosure K) //
         (∀ x : F, algebraMap F (SeparableClosure K) x ∈ L) ∧
-          Module.finrank K L = inertiaDegree K F * e ∧ L.inertiaDegree = inertiaDegree K F},
-      1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.1.discriminantExponent =
+          Module.finrank K L = Module.finrank K F * e ∧ L.inertiaDegree = inertiaDegree K F},
+      1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.val.discriminantExponent =
       e / (Nat.card 𝓀[K] : ℝ≥0∞) ^ (inertiaDegree K F * (e - 1)) := by
   have := isSepClosure_tower_top K F (SeparableClosure K)
   let Φ := IsSepClosure.equiv F (SeparableClosure F) (SeparableClosure K)
-  have hfr : Module.finrank K F = inertiaDegree K F := IsUnramified.inertiaDegree_eq_finrank.symm
-  -- The intermediate fields of `Kˢ / F` are the intermediate fields of `Kˢ / K` containing `F`.
-  let ρ : IntermediateField F (SeparableClosure K) ≃
-      {L : IntermediateField K (SeparableClosure K) //
-        ∀ x : F, algebraMap F (SeparableClosure K) x ∈ L} :=
-    { toFun E := ⟨E.restrictScalars K, E.algebraMap_mem⟩
-      invFun L := L.1.toSubfield.toIntermediateField L.2
-      left_inv _ := rfl
-      right_inv _ := rfl }
-  -- Transported to the separable closure of `F`, the subextensions being counted are `σ_F(e)`.
-  let ε : {L : IntermediateField K (SeparableClosure K) //
-      (∀ x : F, algebraMap F (SeparableClosure K) x ∈ L) ∧
-        Module.finrank K L = inertiaDegree K F * e ∧ L.inertiaDegree = inertiaDegree K F} ≃
-      totallyRamifiedOfDegree F e :=
-    (Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm.trans
-      (Equiv.subtypeEquiv (ρ.symm.trans (orderIsoMapComap Φ.symm).toEquiv) fun L ↦ by
-        rw [Equiv.trans_apply, OrderIso.coe_toEquiv, orderIsoMapComap_apply,
-          map_mem_totallyRamifiedOfDegree_iff F Φ (ρ.symm L) e, hfr]
-        -- `ρ.symm L` restricts back to `L` itself.
-        rfl)
-  have hw (L) : 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.1.discriminantExponent =
-      1 / (Nat.card 𝓀[F] : ℝ≥0∞) ^ (ε L).1.wildExponent *
+  let ε := subtypeEquivTotallyRamifiedOfDegree F Φ e
+  have hw (L) : 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.val.discriminantExponent =
+      1 / (Nat.card 𝓀[F] : ℝ≥0∞) ^ (ε L).val.wildExponent *
         (1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ (inertiaDegree K F * (e - 1))) := by
-    have hε : (ε L).1 = (ρ.symm ⟨L.1, L.2.1⟩).map Φ.symm.toAlgHom := orderIsoMapComap_apply _ _
-    have hM := (ε L).2
+    let ρ := restrictScalarsOrderIso K (L' := F) (L := SeparableClosure K)
+    have hε : (ε L).val = (ρ.symm ⟨L.val, L.property.1⟩).map Φ.symm.toAlgHom
+        := orderIsoMapComap_apply _ _
+    have hM := (ε L).property
     rw [hε] at hM ⊢
     have h := one_div_natCard_residueField_pow_discriminantExponent_restrictScalars F Φ
-      (ρ.symm ⟨L.1, L.2.1⟩) hM
-    -- `ρ.symm` followed by restriction of scalars is the identity.
-    rwa [show (ρ.symm ⟨L.1, L.2.1⟩).restrictScalars K = L.1 from rfl] at h
-  calc _ = ∑' L, 1 / (Nat.card 𝓀[F] : ℝ≥0∞) ^ (ε L).1.wildExponent *
+      (ρ.symm ⟨L.val, L.property.1⟩) hM
+    rwa [restrictScalars_restrictScalarsOrderIso_symm] at h
+  calc _ = ∑' L, 1 / (Nat.card 𝓀[F] : ℝ≥0∞) ^ (ε L).val.wildExponent *
         (1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ (inertiaDegree K F * (e - 1))) := tsum_congr hw
-    _ = (∑' M : totallyRamifiedOfDegree F e, 1 / (Nat.card 𝓀[F] : ℝ≥0∞) ^ M.1.wildExponent) *
+    _ = (∑' M : totallyRamifiedOfDegree F e, 1 / (Nat.card 𝓀[F] : ℝ≥0∞) ^ M.val.wildExponent) *
         (1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ (inertiaDegree K F * (e - 1))) := by
-      rw [ε.tsum_eq (fun M ↦ 1 / (Nat.card 𝓀[F] : ℝ≥0∞) ^ M.1.wildExponent *
+      rw [ε.tsum_eq (fun M ↦ 1 / (Nat.card 𝓀[F] : ℝ≥0∞) ^ M.val.wildExponent *
         (1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ (inertiaDegree K F * (e - 1)))), ENNReal.tsum_mul_right]
     _ = _ := by rw [tsum_one_div_natCard_residueField_pow_wildExponent, mul_one_div]
 
 end Transport
+
+/-- The subextensions of degree `f * e` and residue degree `f ≥ 1` are those of the same degree
+and residue degree that contain the unramified extension of degree `f`. -/
+private def subtypeEquivSubtypeUnramifiedExtension {f : ℕ} (hf : f ≠ 0) (e : ℕ) :
+    {L : IntermediateField K (SeparableClosure K) //
+        Module.finrank K L = f * e ∧ L.inertiaDegree = f} ≃
+      {L : IntermediateField K (SeparableClosure K) //
+        (∀ x : unramifiedExtension K (SeparableClosure K) f,
+          algebraMap (unramifiedExtension K (SeparableClosure K) f) (SeparableClosure K) x ∈ L) ∧
+          Module.finrank K L = f * e ∧ L.inertiaDegree = f} :=
+  Equiv.subtypeEquivRight fun L ↦
+    ⟨fun h ↦ ⟨fun x ↦ L.unramifiedExtension_le_of_inertiaDegree_eq hf h.2 x.property, h⟩,
+      And.right⟩
 
 /-- **The subfield count by residue degree** ([Bhargava 2007, §2]): for `f ≥ 1`, the
 subextensions `L` of `SeparableClosure K` of degree `f * e` and residue degree `f` satisfy
@@ -240,7 +300,7 @@ finite. For `e = 0` both sides vanish. -/
 theorem tsum_inertiaDegree_eq {f : ℕ} (hf : f ≠ 0) (e : ℕ) :
     ∑' L : {L : IntermediateField K (SeparableClosure K) //
         Module.finrank K L = f * e ∧ L.inertiaDegree = f},
-      1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.1.discriminantExponent =
+      1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.val.discriminantExponent =
       e / (Nat.card 𝓀[K] : ℝ≥0∞) ^ (f * (e - 1)) := by
   set U := unramifiedExtension K (SeparableClosure K) f
   let _ := finiteIntermediateFieldValuativeRel K (SeparableClosure K) U
@@ -248,25 +308,135 @@ theorem tsum_inertiaDegree_eq {f : ℕ} (hf : f ≠ 0) (e : ℕ) :
   have := finiteIntermediateField_isNonarchimedeanLocalField K (SeparableClosure K) U
   have := finiteIntermediateField_valuativeExtension K (SeparableClosure K) U
   have : IsUnramified K U := isUnramified_unramifiedExtension
-  have hUf : inertiaDegree K U = f := by
-    rw [IsUnramified.inertiaDegree_eq_finrank, finrank_unramifiedExtension hf]
-  -- A subextension of residue degree `f` contains `U`.
-  have hle : ∀ {L : IntermediateField K (SeparableClosure K)}, L.inertiaDegree = f → U ≤ L := by
-    intro L hL
-    have : Module.Finite K L := by
-      by_contra h
-      rw [← inertiaDegree_eq_zero_iff] at h
-      omega
-    simpa [U, hL] using L.unramifiedExtension_inertiaDegree_le
-  let τ : {L : IntermediateField K (SeparableClosure K) //
-      Module.finrank K L = f * e ∧ L.inertiaDegree = f} ≃
-      {L : IntermediateField K (SeparableClosure K) //
-        (∀ x : U, algebraMap U (SeparableClosure K) x ∈ L) ∧
-          Module.finrank K L = f * e ∧ L.inertiaDegree = f} :=
-    Equiv.subtypeEquivRight fun L ↦ ⟨fun h ↦ ⟨fun x ↦ hle h.2 x.2, h⟩, And.right⟩
+  have hUr : Module.finrank K U = f := finrank_unramifiedExtension hf
+  have hUf : inertiaDegree K U = f := by rw [IsUnramified.inertiaDegree_eq_finrank, hUr]
   have h := tsum_one_div_natCard_residueField_pow_discriminantExponent_eq (K := K) U e
-  rw [hUf] at h
+  rw [hUr, hUf] at h
   rw [← h]
-  exact τ.tsum_eq (fun L ↦ 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.1.discriminantExponent)
+  exact (subtypeEquivSubtypeUnramifiedExtension hf e).tsum_eq
+    (fun L ↦ 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.val.discriminantExponent)
+
+/-! ### Counting subextensions by their unramified part -/
+
+/-- **Subextensions of given degree and residue degree, counted over the unramified part.** For an
+unramified extension `F / K` of degree `f`, the subextensions of `SeparableClosure K` of degree
+`f * e` and residue degree `f` over `K` are as many as the members of `σ_F(e)`, the totally
+ramified subextensions of degree `e` of the separable closure of `F`. The count is in `ℕ∞`, so it
+also covers the infinite case. -/
+theorem encard_setOf_finrank_eq_mul_and_inertiaDegree_eq (F : Type*) [Field F] [ValuativeRel F]
+    [TopologicalSpace F] [IsNonarchimedeanLocalField F] [Algebra K F] [ValuativeExtension K F]
+    [IsUnramified K F] (e : ℕ) :
+    {L : IntermediateField K (SeparableClosure K) |
+        Module.finrank K L = Module.finrank K F * e ∧
+          L.inertiaDegree = Module.finrank K F}.encard =
+      (totallyRamifiedOfDegree F e).encard := by
+  have := IsUnramified.isGalois K F
+  have hf : inertiaDegree K F = Module.finrank K F := IsUnramified.inertiaDegree_eq_finrank
+  have hf0 : Module.finrank K F ≠ 0 := hf ▸ inertiaDegree_pos.ne'
+  -- Embed `F` in `SeparableClosure K`; its image is the unramified extension of degree `f`, which
+  -- every subextension of residue degree `f` contains.
+  let ι : F →ₐ[K] SeparableClosure K := IsSepClosed.lift
+  let _ : Algebra F (SeparableClosure K) := ι.toAlgebra
+  have : IsScalarTower K F (SeparableClosure K) := .of_algHom ι
+  have hι : ι.fieldRange = unramifiedExtension K (SeparableClosure K) (Module.finrank K F) :=
+    hf ▸ ι.fieldRange_eq_unramifiedExtension
+  have := isSepClosure_tower_top K F (SeparableClosure K)
+  let Φ := IsSepClosure.equiv F (SeparableClosure F) (SeparableClosure K)
+  refine Set.encard_congr <| (subtypeEquivSubtypeUnramifiedExtension hf0 e).trans <|
+    (Equiv.subtypeEquivRight fun L ↦ ?_).trans (subtypeEquivTotallyRamifiedOfDegree F Φ e)
+  rw [hf, ← hι]
+  refine and_congr_left' ⟨fun h x ↦ h ⟨ι x, x, rfl⟩, ?_⟩
+  rintro h ⟨_, x, rfl⟩
+  exact h x
+
+/-- **Subextensions of given degree and residue degree, counted over `K_f`.** For `f ≥ 1`, the
+subextensions of `SeparableClosure K` of degree `f * e` and residue degree `f` over `K` are as many
+as the members of `σ_{K_f}(e)`, where `K_f` is the unramified extension of `K` of degree `f` inside
+`SeparableClosure K`, with its canonical local-field structure. The count is in `ℕ∞`, so it also
+covers the infinite case. -/
+theorem encard_setOf_finrank_eq_mul_and_inertiaDegree_eq_unramifiedExtension {f : ℕ} (hf : f ≠ 0)
+    (e : ℕ) :
+    {L : IntermediateField K (SeparableClosure K) |
+        Module.finrank K L = f * e ∧ L.inertiaDegree = f}.encard =
+      letI := finiteIntermediateFieldValuativeRel K (SeparableClosure K)
+        (unramifiedExtension K (SeparableClosure K) f)
+      letI := finiteIntermediateFieldTopology K (SeparableClosure K)
+        (unramifiedExtension K (SeparableClosure K) f)
+      haveI := finiteIntermediateField_isNonarchimedeanLocalField K (SeparableClosure K)
+        (unramifiedExtension K (SeparableClosure K) f)
+      (totallyRamifiedOfDegree (unramifiedExtension K (SeparableClosure K) f) e).encard := by
+  set U := unramifiedExtension K (SeparableClosure K) f
+  let _ := finiteIntermediateFieldValuativeRel K (SeparableClosure K) U
+  let _ := finiteIntermediateFieldTopology K (SeparableClosure K) U
+  have := finiteIntermediateField_isNonarchimedeanLocalField K (SeparableClosure K) U
+  have := finiteIntermediateField_valuativeExtension K (SeparableClosure K) U
+  have : IsUnramified K U := isUnramified_unramifiedExtension
+  have h := encard_setOf_finrank_eq_mul_and_inertiaDegree_eq (K := K) U e
+  rwa [finrank_unramifiedExtension hf] at h
+
+/-- **Finitely many subextensions of a given degree and residue degree**: for `f ≥ 1` and `e`
+nonzero in `K`, `SeparableClosure K` has only finitely many subextensions of degree `f * e` and
+residue degree `f`. They are the totally ramified extensions of degree `e` of the unramified
+extension `K_f` of degree `f`, and `σ_{K_f}(e)` is finite because `e` is nonzero in `K_f`. -/
+theorem finite_setOf_finrank_eq_and_inertiaDegree_eq {f e : ℕ} (hf : f ≠ 0) (he : (e : K) ≠ 0) :
+    {L : IntermediateField K (SeparableClosure K) |
+      Module.finrank K L = f * e ∧ L.inertiaDegree = f}.Finite := by
+  set U := unramifiedExtension K (SeparableClosure K) f
+  let _ := finiteIntermediateFieldValuativeRel K (SeparableClosure K) U
+  let _ := finiteIntermediateFieldTopology K (SeparableClosure K) U
+  have := finiteIntermediateField_isNonarchimedeanLocalField K (SeparableClosure K) U
+  have heU : (e : U) ≠ 0 := by
+    rwa [← map_natCast (algebraMap K U), map_ne_zero]
+  have hfin : (totallyRamifiedOfDegree U e).Finite :=
+    (tsum_one_div_natCard_residueField_pow_wildExponent_ne_top_iff_finite heU).1
+      (by rw [tsum_one_div_natCard_residueField_pow_wildExponent]; exact ENNReal.natCast_ne_top e)
+  exact Set.encard_ne_top_iff.1 <|
+    encard_setOf_finrank_eq_mul_and_inertiaDegree_eq_unramifiedExtension (K := K) hf e ▸
+      hfin.encard_lt_top.ne
+
+/-- **Subextensions of given degree, sorted by residue degree.** For `n ≥ 1`, the number of
+subextensions of `SeparableClosure K` of degree `n` is the sum, over the divisors `f` of `n`, of the
+number of those of residue degree `f`. The count is in `ℕ∞`, so it also covers the infinite case. -/
+theorem encard_setOf_finrank_eq_sum_divisors {n : ℕ} (hn : n ≠ 0) :
+    {L : IntermediateField K (SeparableClosure K) | Module.finrank K L = n}.encard =
+      ∑ f ∈ n.divisors, {L : IntermediateField K (SeparableClosure K) |
+        Module.finrank K L = n ∧ L.inertiaDegree = f}.encard := by
+  have hunion : {L : IntermediateField K (SeparableClosure K) | Module.finrank K L = n} =
+      ⋃ f ∈ (n.divisors : Set ℕ), {L : IntermediateField K (SeparableClosure K) |
+        Module.finrank K L = n ∧ L.inertiaDegree = f} := by
+    ext L
+    simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Finset.mem_coe, Nat.mem_divisors, exists_prop]
+    refine ⟨fun hL ↦ ⟨L.inertiaDegree, ⟨hL ▸ L.inertiaDegree_dvd_finrank, hn⟩, hL, rfl⟩, ?_⟩
+    rintro ⟨_, _, hL, _⟩
+    exact hL
+  rw [hunion, Set.Finite.encard_biUnion (Set.toFinite _) ?_, finsum_mem_coe_finset]
+  -- Subextensions of different residue degrees are distinct.
+  exact fun f _ g _ hfg ↦ Set.disjoint_left.2 fun L (hf : _ ∧ _) (hg : _ ∧ _) ↦
+    hfg (hf.2.symm.trans hg.2)
+
+/-- **Krasner's total count of extensions of degree `n`.** For `n ≥ 1`, the number of
+subextensions of `SeparableClosure K` of degree `n` over `K` is `∑_{f e = n} #σ_{K_f}(e)`, where
+`K_f` is the unramified extension of `K` of degree `f` inside `SeparableClosure K`, with its
+canonical local-field structure, and `σ_{K_f}(e)` is the set of totally ramified subextensions of
+degree `e` of the separable closure of `K_f`. Each extension `L` is counted once, through its
+unramified part `K_{f(L/K)}`, over which it is totally ramified. The count is in `ℕ∞`; it is
+infinite exactly when `K` has equal characteristic `p` and `p ∣ n`
+(`TauCeti.infinite_setOf_finrank_eq_iff`). -/
+theorem encard_setOf_finrank_eq_sum_encard_totallyRamifiedOfDegree {n : ℕ} (hn : n ≠ 0) :
+    {L : IntermediateField K (SeparableClosure K) | Module.finrank K L = n}.encard =
+      ∑ f ∈ n.divisors,
+        letI := finiteIntermediateFieldValuativeRel K (SeparableClosure K)
+          (unramifiedExtension K (SeparableClosure K) f)
+        letI := finiteIntermediateFieldTopology K (SeparableClosure K)
+          (unramifiedExtension K (SeparableClosure K) f)
+        haveI := finiteIntermediateField_isNonarchimedeanLocalField K (SeparableClosure K)
+          (unramifiedExtension K (SeparableClosure K) f)
+        (totallyRamifiedOfDegree (unramifiedExtension K (SeparableClosure K) f)
+          (n / f)).encard := by
+  rw [encard_setOf_finrank_eq_sum_divisors hn]
+  refine Finset.sum_congr rfl fun f hf ↦ ?_
+  have h := encard_setOf_finrank_eq_mul_and_inertiaDegree_eq_unramifiedExtension (K := K)
+    (Nat.pos_of_mem_divisors hf).ne' (n / f)
+  rwa [Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors hf)] at h
 
 end TauCeti

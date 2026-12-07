@@ -8,28 +8,51 @@ module
 public import Mathlib.Data.Multiset.Fintype
 
 /-!
-# Elements of a multiset without duplicates
+# Multisets and finite types
 
 Mathlib coerces a multiset `m` to the type of its elements, where an element is a value of `m`
 together with an occurrence index below its multiplicity. When `m` has no duplicates every value
 occurs once, so an element is determined by its value: this file records that the coercion to
-the ambient type is injective.
+the ambient type is injective exactly when `m` has no duplicates
+(`Multiset.nodup_iff_injective_coe`). It also records that the occurrence index of an element is
+below the multiplicity of its value.
+
+The file also records that reindexing a family along a bijection preserves the multiset of its
+values (`Multiset.map_univ_val_eq_of_equiv`).
 -/
 
 public section
 
 namespace Multiset
 
+/-- **Reindexing preserves the multiset of values.** If an equivalence `e : α ≃ β` matches the
+values of `f : α → γ` with those of `g : β → γ`, then the multisets of values of `f` and `g`
+agree. -/
+theorem map_univ_val_eq_of_equiv {α β γ : Type*} [Fintype α] [Fintype β]
+    {f : α → γ} {g : β → γ} (e : α ≃ β) (h : ∀ a, f a = g (e a)) :
+    Finset.univ.val.map f = Finset.univ.val.map g := by
+  have hf : f = g ∘ e := funext h
+  rw [hf, ← Multiset.map_map, Multiset.map_univ_val_equiv]
+
 variable {α : Type*} [DecidableEq α] {m : Multiset α}
 
-/-- For a multiset without duplicates, an element is determined by its value. -/
-theorem Nodup.coe_injective (h : m.Nodup) : Function.Injective fun x : m ↦ (x : α) := by
-  intro x y hxy
-  apply (coeEmbedding m).injective
-  have hx := x.2.2
-  have hy := y.2.2
-  simp only [count_eq_one_of_mem h coe_mem] at hx hy
-  simp only [coeEmbedding_apply, Prod.mk.injEq]
-  exact ⟨hxy, by lia⟩
+/-- The occurrence index `j` of an element `⟨a, j⟩` of a multiset is below the multiplicity of
+`a`. -/
+theorem ToType.add_one_le_count (i : m.ToType) : (i.2 : ℕ) + 1 ≤ m.count i.1 :=
+  Nat.succ_le_of_lt i.2.isLt
+
+/-- A multiset has no duplicates exactly when an element of its coercion to a type is
+determined by its value. -/
+theorem nodup_iff_injective_coe : m.Nodup ↔ Function.Injective fun x : m ↦ (x : α) := by
+  refine ⟨fun h x y hxy ↦ ?_, fun h ↦ nodup_iff_count_le_one.2 fun a ↦ ?_⟩
+  · apply (coeEmbedding m).injective
+    have hx := x.2.isLt
+    have hy := y.2.isLt
+    simp only [count_eq_one_of_mem h coe_mem] at hx hy
+    simp only [coeEmbedding_apply, Prod.mk.injEq]
+    exact ⟨hxy, by lia⟩
+  · by_contra! ha
+    have h01 := @h (m.mkToType a ⟨0, by lia⟩) (m.mkToType a ⟨1, ha⟩) rfl
+    simpa using congrArg (fun x : m ↦ (x.2 : ℕ)) h01
 
 end Multiset

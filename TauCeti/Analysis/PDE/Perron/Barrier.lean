@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.LogNorm
 public import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Basic
 public import TauCeti.Analysis.PDE.Perron.Basic
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Perron's method: barriers and boundary values
@@ -33,13 +34,20 @@ function `log ‖x - y‖ - log ‖ξ - y‖` plays the same role. In every dime
 problem in `ℝⁿ` is therefore solvable on every bounded open set satisfying this exterior sphere
 condition at each boundary point.
 
+A ball `ball c r` satisfies the exterior sphere condition at each `ξ ∈ sphere c r`, with the pole
+`y = Equiv.pointReflection ξ c = 2 ξ - c`, the reflection of the centre through `ξ`: see
+`TauCeti.dist_lt_dist_pointReflection` in `TauCeti.Analysis.Convex.PointReflection`.
+
 ## Main declarations
 
 * `TauCeti.IsBarrier`: a barrier at a point relative to `Ω`.
 * `TauCeti.IsBarrier.mono`: a barrier relative to `Ω` is a barrier relative to every subset.
+* `TauCeti.isBarrier_ite_of_notMem_closure`: a point outside `closure Ω` admits a barrier.
 * `TauCeti.tendsto_perronSolution_of_isBarrier`: at a point with a barrier where the boundary
   data is continuous, the Perron solution tends to the boundary value.
 * `TauCeti.perronSolution_eq_of_isBarrier`: there the Perron solution equals the boundary value.
+* `TauCeti.eqOn_frontier_perronSolution`: if every boundary point admits a barrier, the Perron
+  solution of continuous boundary data equals the data on `frontier Ω`.
 * `TauCeti.continuousOn_perronSolution`: if every boundary point admits a barrier, the Perron
   solution of continuous boundary data is continuous on `closure Ω`.
 * `TauCeti.exists_harmonicOnNhd_continuousOn_closure_eqOn_frontier`: **the Dirichlet problem**
@@ -85,6 +93,19 @@ structure IsBarrier (Ω : Set E) (ξ : E) (w : E → ℝ) : Prop where
 theorem IsBarrier.mono {Ω' : Set E} (hw : IsBarrier Ω ξ w) (h : Ω' ⊆ Ω) : IsBarrier Ω' ξ w :=
   ⟨hw.subharmonicOn_neg.mono h, hw.continuousOn.mono (closure_mono h), hw.apply_self,
     fun x hx ↦ hw.pos x (closure_mono h hx)⟩
+
+open scoped Classical in
+/-- **A point away from `closure Ω` admits a barrier.** At a point outside `closure Ω`, the
+function equal to `0` there and to `1` elsewhere is a barrier relative to the open set `Ω`. -/
+theorem isBarrier_ite_of_notMem_closure (hΩ : IsOpen Ω)
+    (hξ : ξ ∉ closure Ω) : IsBarrier Ω ξ fun x ↦ if x = ξ then 0 else 1 := by
+  have hne : ∀ x ∈ closure Ω, x ≠ ξ := fun x hx h ↦ hξ (h ▸ hx)
+  have h1 : SubharmonicOn (fun _ : E ↦ (-1 : ℝ)) Ω := (harmonicOnNhd_const (-1 : ℝ)).subharmonicOn
+  have h2 : ContinuousOn (fun _ : E ↦ (1 : ℝ)) (closure Ω) := continuousOn_const
+  refine ⟨h1.congr hΩ fun x hx ↦ ?_, h2.congr fun x hx ↦ ?_, by simp, fun x hx _ ↦ ?_⟩
+  · simp [hne x (subset_closure hx)]
+  · simp [hne x hx]
+  · simp [hne x hx]
 
 /-- The function `c + k w`, for `k ≥ 0` and a barrier `w`, is superharmonic on the open set
 `Ω`. -/
@@ -191,6 +212,16 @@ theorem perronSolution_eq_of_isBarrier (hΩ : IsOpen Ω) (hb : Bornology.IsBound
   tendsto_nhds_unique (tendsto_pure_nhds _ ξ)
     ((tendsto_perronSolution_of_isBarrier hΩ hb hg hw hgξ).mono_left (pure_le_nhdsWithin hξ))
 
+/-- If every boundary point of the bounded open set `Ω` admits a barrier, the Perron solution of
+boundary data `g` continuous on `frontier Ω` equals `g` on `frontier Ω`. -/
+theorem eqOn_frontier_perronSolution (hΩ : IsOpen Ω) (hb : Bornology.IsBounded Ω)
+    (hreg : ∀ ξ ∈ frontier Ω, ∃ w, IsBarrier Ω ξ w) (hg : ContinuousOn g (frontier Ω)) :
+    EqOn (perronSolution Ω g) g (frontier Ω) := fun ξ hξ ↦ by
+  obtain ⟨w, hw⟩ := hreg ξ hξ
+  exact perronSolution_eq_of_isBarrier hΩ hb
+    (hb.isCompact_frontier.image_of_continuousOn hg).isBounded hw (hg ξ hξ)
+    (frontier_subset_closure hξ)
+
 omit [Nontrivial E] in
 /-- If every boundary point of the bounded open set `Ω` admits a barrier, the Perron solution of
 boundary data `g` continuous on `frontier Ω` is continuous on `closure Ω`. -/
@@ -200,18 +231,15 @@ theorem continuousOn_perronSolution (hΩ : IsOpen Ω) (hb : Bornology.IsBounded 
   rcases subsingleton_or_nontrivial E with hE | hE
   · -- In the trivial space every function is continuous.
     exact Set.subsingleton_of_subsingleton.continuousOn _
-  have hgb : Bornology.IsBounded (g '' frontier Ω) :=
-    ((hb.isCompact_closure.of_isClosed_subset isClosed_frontier
-      frontier_subset_closure).image_of_continuousOn hg).isBounded
+  have hgb := (hb.isCompact_frontier.image_of_continuousOn hg).isBounded
   intro x hx
   by_cases hxΩ : x ∈ Ω
   · exact ((harmonicOnNhd_perronSolution hΩ hb hgb.bddAbove (perronFamily_nonempty hgb.bddBelow)
       x hxΩ).1.continuousAt.continuousWithinAt)
   have hxf : x ∈ frontier Ω := hΩ.frontier_eq ▸ ⟨hx, hxΩ⟩
   obtain ⟨w, hw⟩ := hreg x hxf
-  have hgx : ContinuousWithinAt g (frontier Ω) x := hg x hxf
-  rw [ContinuousWithinAt, perronSolution_eq_of_isBarrier hΩ hb hgb hw hgx hx]
-  exact tendsto_perronSolution_of_isBarrier hΩ hb hgb hw hgx
+  rw [ContinuousWithinAt, eqOn_frontier_perronSolution hΩ hb hreg hg hxf]
+  exact tendsto_perronSolution_of_isBarrier hΩ hb hgb hw (hg x hxf)
 
 end Nontrivial
 
@@ -230,14 +258,10 @@ theorem exists_harmonicOnNhd_continuousOn_closure_eqOn_frontier (hΩ : IsOpen Ω
       rw [hconst]
       exact harmonicAt_const _
     · exact (continuous_of_const fun a b ↦ congrArg g (Subsingleton.elim a b)).continuousOn
-  have hgb : Bornology.IsBounded (g '' frontier Ω) :=
-    ((hb.isCompact_closure.of_isClosed_subset isClosed_frontier
-      frontier_subset_closure).image_of_continuousOn hg).isBounded
+  have hgb := (hb.isCompact_frontier.image_of_continuousOn hg).isBounded
   refine ⟨perronSolution Ω g, harmonicOnNhd_perronSolution hΩ hb hgb.bddAbove
     (perronFamily_nonempty hgb.bddBelow), continuousOn_perronSolution hΩ hb hreg hg,
-    fun ξ hξ ↦ ?_⟩
-  obtain ⟨w, hw⟩ := hreg ξ hξ
-  exact perronSolution_eq_of_isBarrier hΩ hb hgb hw (hg ξ hξ) (frontier_subset_closure hξ)
+    eqOn_frontier_perronSolution hΩ hb hreg hg⟩
 
 /-! ### The exterior sphere condition -/
 

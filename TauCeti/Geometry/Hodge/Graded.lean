@@ -182,7 +182,7 @@ image. -/
 theorem weightGradedRatMap_mk (WQ : ℤ → Submodule ℚ Vℚ) (W'Q : ℤ → Submodule ℚ V'ℚ)
     (f : Vℚ →ₗ[ℚ] V'ℚ) (hf : ∀ k x, x ∈ WQ k → f x ∈ W'Q k) (k : ℤ) (x : WQ k) :
     weightGradedRatMap WQ W'Q f hf k (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨f x, hf k x x.2⟩ :=
+      Submodule.Quotient.mk ⟨f x, hf k x x.property⟩ :=
   (rfl)
 
 /-- The map induced on the `k`-th graded piece of a complex filtration by a complex-linear map
@@ -199,7 +199,7 @@ theorem weightGradedComplexMap_mk (WC : ℤ → Submodule ℂ Vℂ) (W'C : ℤ �
     (g : Vℂ →ₗ[ℂ] V'ℂ) (hg : ∀ k x, x ∈ WC k → g x ∈ W'C k) (k : ℤ)
     (x : WC k) :
     weightGradedComplexMap WC W'C g hg k (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨g x, hg k x x.2⟩ :=
+      Submodule.Quotient.mk ⟨g x, hg k x x.property⟩ :=
   (rfl)
 
 /-- Passage to the complex graded pieces sends the identity map to the identity. -/
@@ -423,7 +423,7 @@ conjugation. -/
 theorem complexGradedConjugation_mk (hk : ∀ x ∈ WC k, ω.toEquiv x ∈ WC k)
     (hk₁ : ∀ x ∈ WC (k - 1), ω.toEquiv x ∈ WC (k - 1)) (x : WC k) :
     (complexGradedConjugation WC ω k hk hk₁).toEquiv (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨ω.toEquiv (x : Vℂ), hk (x : Vℂ) x.2⟩ := by
+      Submodule.Quotient.mk ⟨ω.toEquiv (x : Vℂ), hk (x : Vℂ) x.property⟩ := by
   rw [complexGradedConjugation, Conjugation.quotient_toEquiv_mk]
   exact congrArg Submodule.Quotient.mk (Subtype.ext (ω.restrict_toEquiv_apply hk x))
 
@@ -439,18 +439,18 @@ theorem map_complexGradedConjugation_complexGradedF
   · rw [Submodule.map_le_iff_le_comap]
     intro u hu
     obtain ⟨z, hz, rfl⟩ := (mem_complexGradedF_iff WC F k p u).1 hu
-    rw [Submodule.mem_comap, LinearEquiv.coe_coe, complexGradedConjugation_mk,
+    rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, complexGradedConjugation_mk,
       mem_complexGradedF_iff]
     exact ⟨_, ⟨z, hz, rfl⟩, rfl⟩
   · intro u hu
     obtain ⟨y, hy, rfl⟩ :=
       (mem_complexGradedF_iff WC (fun q ↦ (F q).map ω.toEquiv.toLinearMap) k p u).1 hu
     obtain ⟨w, hw, hwy⟩ := hy
-    refine ⟨Submodule.Quotient.mk ⟨ω.toEquiv (y : Vℂ), hk (y : Vℂ) y.2⟩, ?_, ?_⟩
+    refine ⟨Submodule.Quotient.mk ⟨ω.toEquiv (y : Vℂ), hk (y : Vℂ) y.property⟩, ?_, ?_⟩
     · simp only [SetLike.mem_coe, mem_complexGradedF_iff]
       refine ⟨_, ?_, rfl⟩
-      simpa only [← hwy, LinearEquiv.coe_coe, ω.apply_apply, SetLike.mem_coe] using hw
-    · rw [LinearEquiv.coe_coe, complexGradedConjugation_mk]
+      simpa only [← hwy, LinearEquiv.coe_toLinearMap, ω.apply_apply, SetLike.mem_coe] using hw
+    · rw [LinearEquiv.coe_toLinearMap, complexGradedConjugation_mk]
       exact congrArg Submodule.Quotient.mk (Subtype.ext (ω.apply_apply (y : Vℂ)))
 
 end GradedConjugation
@@ -480,7 +480,7 @@ theorem gradedComplexConjugation_mk (k : ℤ)
     (x : rationalToComplexSubmodule hℚ hℂ (WQ k)) :
     (gradedComplexConjugation hℚ hℂ WQ k).toEquiv (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk ⟨latticeConj hℂ (x : Vℂ),
-        (rationalToComplexSubmodule_conj hℚ hℂ (WQ k)).le ⟨x, x.2, rfl⟩⟩ := by
+        (rationalToComplexSubmodule_conj hℚ hℂ (WQ k)).le ⟨x, x.property, rfl⟩⟩ := by
   rw [gradedComplexConjugation, complexGradedConjugation_mk]
   exact congrArg Submodule.Quotient.mk (Subtype.ext (latticeConjugation_toEquiv_apply hℂ _))
 
@@ -568,7 +568,7 @@ theorem gradedF_eq_comap (F : ℤ → Submodule ℂ Vℂ) (p : ℤ) :
       (F p).comap (gradedEquivOfEqBotOfEqTop hℚ hℂ WQ hWQ hbot htop).toLinearMap := by
   have hker := submoduleOf_rationalToComplexSubmodule_eq_bot hℚ hℂ WQ hbot
   ext t
-  simp only [gradedF, gradedEquivOfEqBotOfEqTop, Submodule.mem_comap, LinearEquiv.coe_coe,
+  simp only [gradedF, gradedEquivOfEqBotOfEqTop, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
     LinearEquiv.trans_apply]
   generalize gradedComplexEquiv hℚ hℂ WQ hWQ k t = q
   induction q using Submodule.Quotient.induction_on with
@@ -605,13 +605,15 @@ theorem gradedEquivOfEqBotOfEqTop_latticeConj (x : ℂ ⊗[ℚ] weightGradedRat 
         (1 : ℂ) ⊗ₜ[ℚ] Submodule.Quotient.mk ⟨ιℚ v, hmem⟩ := by
       rw [LinearEquiv.symm_apply_eq, gradedEquivOfEqBotOfEqTop_tmul_mk]
       simp
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.coe_toLinearMap,
       hpre, latticeConj_ratTensorMap_tmul, map_one, gradedEquivOfEqBotOfEqTop_tmul_mk]
     simp
   have hx := congrArg
     (fun f : Vℂ →ₛₗ[starRingEnd ℂ] Vℂ ↦ f (gradedEquivOfEqBotOfEqTop hℚ hℂ WQ hWQ hbot htop x))
     (latticeConj_unique hℂ _ hfix)
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] using hx
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.symm_apply_apply] using hx
 
 end Concentrated
 

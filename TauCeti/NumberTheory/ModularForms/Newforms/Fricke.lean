@@ -194,7 +194,7 @@ theorem exists_normalizedFrickeOperatorCusp_eq_smul_of_mem_cuspFormsNew
   · exact ⟨1, Or.inl rfl, by rw [hf0, map_zero, smul_zero]⟩
   -- `𝒲_N ∘ 𝒲_N = (-1) ^ k`, and `(-1) ^ k = 1` since `f ≠ 0` has trivial nebentypus
   have hk : (-1 : ℂ) ^ k = 1 := by
-    simpa using (char_neg_one_of_mem_cuspFormCharSpace f.2 hf0).symm
+    simpa using (char_neg_one_of_mem_cuspFormCharSpace f.property hf0).symm
   have hWW : normalizedFrickeCharCuspOneEnd k (normalizedFrickeCharCuspOneEnd k f) = f := by
     rw [Subtype.ext_iff, coe_normalizedFrickeCharCuspOneEnd_apply,
       coe_normalizedFrickeCharCuspOneEnd_apply,
@@ -319,6 +319,11 @@ theorem Newform.norm_frickePseudoEigenvalue (f : Newform N k) :
   have hsq : ‖f.frickePseudoEigenvalue‖ ^ 2 = 1 := by
     exact_mod_cast mul_right_cancel₀ hP (h.trans (one_mul _).symm)
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp hsq
+
+/-- **The Fricke pseudo-eigenvalue is nonzero**, since it has absolute value `1`. -/
+@[simp] theorem Newform.frickePseudoEigenvalue_ne_zero (f : Newform N k) :
+    f.frickePseudoEigenvalue ≠ 0 :=
+  norm_ne_zero_iff.mp (f.norm_frickePseudoEigenvalue.symm ▸ one_ne_zero)
 
 /-- **The pseudo-eigenvalues of a newform and of its conjugate multiply to `(-1) ^ k`**:
 `λ_N(f) λ_N(f_ρ) = (-1) ^ k`, because `𝒲_N f = λ_N(f) • f_ρ`, `𝒲_N f_ρ = λ_N(f_ρ) • f` and

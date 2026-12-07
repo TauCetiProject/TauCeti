@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.LinearAlgebra.Basis.Fin
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # Top-degree alternating forms and hyperplanes
@@ -24,6 +26,21 @@ vanishes exactly when this restriction does
 some covector takes the value `1` at `v`, so a top-degree form `ω` with `ι_v ω = 0` vanishes
 (`AlternatingMap.eq_zero_of_curryLeft_eq_zero`).
 
+If all vectors in a tuple `u` lie in `ker f`, evaluations on `Matrix.vecCons W u` are
+proportional to `f W` (`AlternatingMap.smul_map_vecCons_eq`). In dimension two this compares
+area contractions with conormal values, providing the linear-algebra input for independence
+of boundary orientation from the choice of inward transverse vector.
+
+A nonzero top-degree form vanishes exactly on the linearly dependent families
+(`AlternatingMap.map_eq_zero_iff_not_linearIndependent`): a linearly independent family of the
+right size is a basis, on which a nonzero form does not vanish. In dimension two this says that
+`ω (u, w) = 0` for a nonzero `u` exactly when `w` is a multiple of `u`
+(`AlternatingMap.map_eq_zero_iff_exists_smul_eq`).
+
+An alternating map of top degree with values in any module vanishes exactly when it vanishes on a
+basis (`AlternatingMap.map_basis_eq_zero_iff'`), the module-valued form of Mathlib's
+`AlternatingMap.map_basis_eq_zero_iff`.
+
 These are the steps from a top wedge power to nondegeneracy: a two-form with a nonzero vector in
 its kernel has vanishing top power, and the top-degree form `α ∧ (dα)ⁿ` on a space of dimension
 `2 n + 1` is determined by `(dα)ⁿ` on the hyperplane `ker α`.
@@ -35,7 +52,58 @@ open Module
 
 namespace AlternatingMap
 
+section Module
+
+variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
+  [Module R N]
+
+/-- **A top-degree alternating map vanishing on a basis vanishes.** This is Mathlib's
+`AlternatingMap.map_basis_eq_zero_iff` with values in an arbitrary module rather than in `R`. -/
+theorem map_basis_eq_zero_iff' [Finite ι] (e : Basis ι R M) (f : M [⋀^ι]→ₗ[R] N) :
+    f e = 0 ↔ f = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, zero_apply]⟩
+  cases nonempty_fintype ι
+  classical
+  -- `f` is its value on `e` times the determinant of `e`.
+  rw [eq_basis_det_smulRight e f, h]
+  ext v
+  rw [smulRight_apply, smul_zero, zero_apply]
+
+/-- **A nonzero top-degree alternating map does not vanish on a basis.** This is Mathlib's
+`AlternatingMap.map_basis_ne_zero_iff` with values in an arbitrary module rather than in `R`. -/
+theorem map_basis_ne_zero_iff' [Finite ι] (e : Basis ι R M) (f : M [⋀^ι]→ₗ[R] N) :
+    f e ≠ 0 ↔ f ≠ 0 :=
+  not_congr (f.map_basis_eq_zero_iff' e)
+
+end Module
+
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {n : ℕ}
+
+/-- In dimension `n + 1`, if every `u i` lies in `ker f`, then
+`f W • ω (Matrix.vecCons W' u) = f W' • ω (Matrix.vecCons W u)`.
+This proportionality identity holds for any module codomain, including when either
+functional value vanishes. -/
+theorem smul_map_vecCons_eq {N : Type*} [AddCommGroup N] [Module K N]
+    (ω : V [⋀^Fin (n + 1)]→ₗ[K] N) (hn : finrank K V = n + 1) (f : Dual K V)
+    {u : Fin n → V} (hu : ∀ i, f (u i) = 0) (W W' : V) :
+    f W • ω (Matrix.vecCons W' u) = f W' • ω (Matrix.vecCons W u) := by
+  by_cases hf : f = 0
+  · simp [hf]
+  have := Module.finite_of_finrank_eq_succ hn
+  have hker : finrank K (LinearMap.ker f) = n := by
+    have := Dual.finrank_ker_add_one_of_ne_zero hf
+    omega
+  -- The difference and all the `u i` lie in the `n`-dimensional kernel.
+  let v : LinearMap.ker f := ⟨f W • W' - f W' • W, by simp [mul_comm]⟩
+  let u' : Fin n → LinearMap.ker f := fun i ↦ ⟨u i, LinearMap.mem_ker.mpr (hu i)⟩
+  have hz := (ω.compLinearMap (LinearMap.ker f).subtype).map_linearDependent
+    (Matrix.vecCons v u') (by
+      intro hli
+      have := hli.fintype_card_le_finrank
+      simp only [Fintype.card_fin, hker] at this
+      omega)
+  rw [← curryLeft_apply_apply] at hz
+  simpa [v, u', sub_eq_zero] using hz
 
 /-- **A top-degree form is determined by an interior product on a hyperplane.** On a space of
 dimension `n + 1`, let `f v = 1`. A top-degree alternating form `ω` vanishes exactly when the
@@ -68,5 +136,25 @@ theorem eq_zero_of_curryLeft_eq_zero (hn : finrank K V = n + 1) (ω : V [⋀^Fin
     {v : V} (hv : v ≠ 0) (hω : ω.curryLeft v = 0) : ω = 0 := by
   obtain ⟨f, hf⟩ := Projective.exists_dual_eq_one K hv
   rw [← curryLeft_compLinearMap_subtype_eq_zero_iff hn ω hf, hω, zero_compLinearMap]
+
+/-- **A nonzero top-degree form vanishes exactly on linearly dependent families.** On a
+finite-dimensional space `V`, a nonzero alternating form `ω` of degree `finrank K V` vanishes on a
+family `v` exactly when `v` is linearly dependent. -/
+theorem map_eq_zero_iff_not_linearIndependent [FiniteDimensional K V] {ι : Type*} [Fintype ι]
+    (hι : Fintype.card ι = finrank K V) {ω : V [⋀^ι]→ₗ[K] K} (hω : ω ≠ 0) {v : ι → V} :
+    ω v = 0 ↔ ¬LinearIndependent K v := by
+  refine ⟨fun h hv ↦ ?_, fun hv ↦ ω.map_linearDependent v hv⟩
+  have hb := (map_basis_ne_zero_iff (basisOfLinearIndependentOfCardEqFinrank' v hv hι) ω).2 hω
+  rw [coe_basisOfLinearIndependentOfCardEqFinrank'] at hb
+  exact hb h
+
+/-- **A nonzero area form vanishes exactly on parallel pairs.** On a space of dimension two, a
+nonzero alternating form `ω` of degree two vanishes on `(u, w)`, for a nonzero `u`, exactly when
+`w` is a multiple of `u`. -/
+theorem map_eq_zero_iff_exists_smul_eq (hV : finrank K V = 2) {ω : V [⋀^Fin 2]→ₗ[K] K}
+    (hω : ω ≠ 0) {u : V} (hu : u ≠ 0) (w : V) : ω ![u, w] = 0 ↔ ∃ a : K, a • u = w := by
+  have := Module.finite_of_finrank_eq_succ hV
+  rw [map_eq_zero_iff_not_linearIndependent (by simp [hV]) hω, LinearIndependent.pair_iff' hu]
+  simp only [not_forall, not_not]
 
 end AlternatingMap

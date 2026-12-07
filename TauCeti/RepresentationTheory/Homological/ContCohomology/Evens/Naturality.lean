@@ -60,11 +60,6 @@ variable {G H : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
 
-/-- A group acts continuously on its trivial coefficients `𝔽₂`, which are smooth discrete. -/
-local instance continuousSMul_trivialF2_naturality (K : Type u) [Group K] [TopologicalSpace K]
-    [IsTopologicalGroup K] : ContinuousSMul K (trivialF2 K).V :=
-  (isSmoothDiscrete_trivialF2 K).continuousSMul
-
 /-- **Naturality of the graph class.** For a continuous homomorphism `φ : H → G`, an open
 subgroup `U` of index two in `G` whose preimage `φ⁻¹(U)` also has index two, and a continuous
 homomorphism `α : U → 𝔽₂`, pulling the graph class of `α` back along `φ` gives the graph class of
@@ -109,14 +104,14 @@ theorem graphClass_comp_of_conj (U V : OpenSubgroup G) (hU : U.toSubgroup.index 
     graphClass V hV (α.comp κ) (hα.comp κ.continuous) = graphClass U hU α hα := by
   -- Conjugation `x ↦ g⁻¹ x g` is inner, so it acts trivially on `H²(G, 𝔽₂)`; by naturality the
   -- graph class of `α` is therefore that of its pullback to `U.comap c`, which is `V`.
-  let c : G →ₜ* G := ContinuousMonoidHom.toContinuousMonoidHom (ContinuousAut.conj g⁻¹)
+  let c : G →ₜ* G := ContinuousMonoidHom.ofClass (ContinuousAut.conj g⁻¹)
   have hc (x : G) : (c : G →* G) x = g⁻¹ * x * g := by simp [c]
   have hcid : trivialF2Map c 2 = 𝟙 _ := by
     rw [trivialF2Map_eq_of_conj (ContinuousMonoidHom.id G) c g⁻¹ (fun x => (hc x).trans (by simp)),
       trivialF2Map_id]
   have hVW : V = U.comap (c : G →* G) c.continuous := by
     have hle : V.toSubgroup ≤ (U.comap (c : G →* G) c.continuous).toSubgroup := fun v hv =>
-      Subgroup.mem_comap.2 (by rw [hc, ← hκ ⟨v, hv⟩]; exact (κ ⟨v, hv⟩).2)
+      Subgroup.mem_comap.2 (by rw [hc, ← hκ ⟨v, hv⟩]; exact (κ ⟨v, hv⟩).property)
     have hW : (U.comap (c : G →* G) c.continuous).toSubgroup.index = 2 := by
       rw [OpenSubgroup.toSubgroup_comap, Subgroup.index_comap_of_surjective U.toSubgroup
         fun y => ⟨g * y * g⁻¹, by rw [hc]; group⟩, hU]

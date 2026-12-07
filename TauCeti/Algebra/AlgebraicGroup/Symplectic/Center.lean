@@ -86,6 +86,35 @@ theorem isCentralPoint_rootsOfUnityScalarPoints {R : Type u} [CommRing R]
   simp only [Subgroup.coe_mul, Units.val_mul, GLSymplecticFin.coe_rootsOfUnityScalar]
   exact (Matrix.scalar_commute _ (fun r ↦ Commute.all _ r) _).eq
 
+private theorem exists_rootsOfUnityScalarPoints_of_mem_center {R : Type u} [CommRing R]
+    {A : Type v} [CommRing A] [Algebra R A]
+    (g : WithConv (coordinateHopfAlgebra R m →ₐ[R] A))
+    (hg : pointsMulEquiv R m (A := A) g ∈ Subgroup.center (GLSymplecticFin m A)) :
+    ∃ f, rootsOfUnityScalarPoints m f = g := by
+  obtain ⟨c, hc, hc2⟩ := (GLSymplecticFin.mem_center_iff _).mp hg
+  let ζ := rootsOfUnity.mkOfPowEq c hc2
+  refine ⟨(RootsOfUnityGroup.pointsMulEquiv (R := R) (A := A) 2).symm ζ, ?_⟩
+  apply (pointsMulEquiv R m (A := A)).injective
+  rw [pointsMulEquiv_rootsOfUnityScalarPoints, MulEquiv.apply_symm_apply]
+  apply Subtype.ext
+  apply Units.ext
+  rw [GLSymplecticFin.coe_rootsOfUnityScalar]
+  simpa only [ζ, rootsOfUnity.coe_mkOfPowEq] using hc.symm
+
+/-- A symplectic point over any commutative value algebra is universally central exactly when
+its matrix belongs to the center of the symplectic group over that algebra. -/
+theorem isCentralPoint_iff_mem_center_pointsMulEquiv {R : Type u} [CommRing R]
+    {A : Type v} [CommRing A] [Algebra R A]
+    (g : WithConv (coordinateHopfAlgebra R m →ₐ[R] A)) :
+    HopfAlgebra.IsCentralPoint g ↔
+      pointsMulEquiv R m (A := A) g ∈ Subgroup.center (GLSymplecticFin m A) := by
+  constructor
+  · exact fun hg ↦ MulEquivClass.apply_mem_center (pointsMulEquiv R m (A := A))
+      (HopfAlgebra.center_le_center (HopfAlgebra.mem_center.mpr hg))
+  · intro hg
+    obtain ⟨f, rfl⟩ := exists_rootsOfUnityScalarPoints_of_mem_center m g hg
+    exact isCentralPoint_rootsOfUnityScalarPoints m f
+
 variable {m}
 
 /-- In positive rank distinct square roots of one give distinct scalar symplectic points. -/
@@ -113,20 +142,8 @@ theorem isCentralPoint_iff_existsUnique_rootsOfUnityScalarPoints
     HopfAlgebra.IsCentralPoint g ↔ ∃! f, rootsOfUnityScalarPoints m f = g := by
   constructor
   · intro hg
-    have hcenter := MulEquivClass.apply_mem_center (pointsMulEquiv R m (A := A))
-      (HopfAlgebra.center_le_center (HopfAlgebra.mem_center.mpr hg))
-    obtain ⟨c, hc, hc2⟩ := (GLSymplecticFin.mem_center_iff _).mp hcenter
-    let ζ : rootsOfUnity 2 A :=
-      ⟨Units.mkOfMulEqOne c c (by simpa [sq] using hc2),
-        (mem_rootsOfUnity' 2 _).mpr hc2⟩
-    have hf : rootsOfUnityScalarPoints m
-        ((RootsOfUnityGroup.pointsMulEquiv (R := R) (A := A) 2).symm ζ) = g := by
-      apply (pointsMulEquiv R m (A := A)).injective
-      rw [pointsMulEquiv_rootsOfUnityScalarPoints, MulEquiv.apply_symm_apply]
-      apply Subtype.ext
-      apply Units.ext
-      rw [GLSymplecticFin.coe_rootsOfUnityScalar]
-      exact hc.symm
+    obtain ⟨f, hf⟩ := exists_rootsOfUnityScalarPoints_of_mem_center m g
+      ((isCentralPoint_iff_mem_center_pointsMulEquiv m g).mp hg)
     exact ⟨_, hf, fun f hh ↦ rootsOfUnityScalarPoints_injective hm (hh.trans hf.symm)⟩
   · rintro ⟨f, rfl, -⟩
     exact isCentralPoint_rootsOfUnityScalarPoints m f
@@ -145,7 +162,7 @@ def rootsOfUnityScalarCenterHom (A : Type v) [CommRing A] [Algebra R A] :
 theorem coe_rootsOfUnityScalarCenterHom_apply
     (A : Type v) [CommRing A] [Algebra R A]
     (f : WithConv (MonoidAlgebra R (Multiplicative (ZMod 2)) →ₐ[R] A)) :
-    (rootsOfUnityScalarCenterHom (m := m) A f).1 = rootsOfUnityScalarPoints m f := (rfl)
+    (rootsOfUnityScalarCenterHom (m := m) A f).val = rootsOfUnityScalarPoints m f := (rfl)
 
 /-- In positive rank scalar square roots of one exhaust the universal center. -/
 theorem rootsOfUnityScalarCenterHom_bijective (hm : m ≠ 0)
@@ -173,7 +190,7 @@ def rootsOfUnityScalarCenterMulEquiv (hm : m ≠ 0)
 theorem rootsOfUnityScalarCenterMulEquiv_apply (hm : m ≠ 0)
     (A : Type v) [CommRing A] [Algebra R A]
     (f : WithConv (MonoidAlgebra R (Multiplicative (ZMod 2)) →ₐ[R] A)) :
-    (rootsOfUnityScalarCenterMulEquiv (m := m) hm A f).1 =
+    (rootsOfUnityScalarCenterMulEquiv (m := m) hm A f).val =
       rootsOfUnityScalarPoints m f := (rfl)
 
 /-- Extract the square root of one from the upper-left matrix entry of a central point. -/
@@ -181,13 +198,13 @@ def rootsOfUnityOfCenterPoint (hm : m ≠ 0)
     {A : Type v} [CommRing A] [Algebra R A]
     (g : HopfAlgebra.center R (coordinateHopfAlgebra R m) A) : rootsOfUnity 2 A :=
   let i : Fin (m + m) := ⟨0, by omega⟩
-  let c := ((pointsMulEquiv R m (A := A) g.1).val : Matrix _ _ A) i i
+  let c := ((pointsMulEquiv R m (A := A) g.val).val : Matrix _ _ A) i i
   have hc : c ^ 2 = 1 := by
     obtain ⟨d, hd, hd2⟩ := (GLSymplecticFin.mem_center_iff _).mp
       (MulEquivClass.apply_mem_center (pointsMulEquiv R m (A := A))
-        (HopfAlgebra.center_le_center g.2))
+        (HopfAlgebra.center_le_center g.property))
     simpa [c, hd, Matrix.scalar_apply] using hd2
-  ⟨Units.mkOfMulEqOne c c (by simpa [sq] using hc), (mem_rootsOfUnity' 2 _).mpr hc⟩
+  rootsOfUnity.mkOfPowEq c hc
 
 /-- Extraction recovers the root of unity of a scalar central point. -/
 @[simp↓]
@@ -198,7 +215,7 @@ theorem rootsOfUnityOfCenterPoint_rootsOfUnityScalarCenterHom (hm : m ≠ 0)
       RootsOfUnityGroup.pointsMulEquiv 2 f := by
   apply Subtype.ext
   apply Units.ext
-  simp only [rootsOfUnityOfCenterPoint, Units.val_mkOfMulEqOne]
+  simp only [rootsOfUnityOfCenterPoint, rootsOfUnity.coe_mkOfPowEq]
   rw [coe_rootsOfUnityScalarCenterHom_apply, pointsMulEquiv_rootsOfUnityScalarPoints,
     GLSymplecticFin.coe_rootsOfUnityScalar]
   simp [Matrix.scalar_apply]
@@ -254,7 +271,7 @@ theorem rootsOfUnityScalarCenterNatIso_hom_app_apply (hm : m ≠ 0) (A : CommAlg
       (X := (HopfAlgebra.pointsFunctor (R := k)
         (H := MonoidAlgebra k (Multiplicative (ZMod 2)))).obj A)
       (Y := GrpCat.of (CommHopfAlgCat.centerPointsSubgroup (coordinateHopfAlgebra k m) A))
-      ((rootsOfUnityScalarCenterNatIso hm).hom.app A) f).1 =
+      ((rootsOfUnityScalarCenterNatIso hm).hom.app A) f).val =
         rootsOfUnityScalarPoints m f := (rfl)
 
 /-- The inverse natural center comparison extracts the scalar square root of one. -/
@@ -268,8 +285,8 @@ theorem rootsOfUnityScalarCenterNatIso_inv_app_apply (hm : m ≠ 0) (A : CommAlg
       ((rootsOfUnityScalarCenterNatIso hm).inv.app A) g =
         (RootsOfUnityGroup.pointsMulEquiv (R := k) 2).symm
           (rootsOfUnityOfCenterPoint hm
-            ⟨g.1, HopfAlgebra.mem_center.mpr
-              ((CommHopfAlgCat.mem_centerPointsSubgroup_iff _ _ _).mp g.2)⟩) := by
+            ⟨g.val, HopfAlgebra.mem_center.mpr
+              ((CommHopfAlgCat.mem_centerPointsSubgroup_iff _ _ _).mp g.property)⟩) := by
   -- The categorical inverse is built from toGrpIso and subgroupCongr, whose
   -- application wrappers have no rewrite rule to the universal-center equivalence.
   change (rootsOfUnityScalarCenterMulEquiv (R := k) hm A).symm _ = _

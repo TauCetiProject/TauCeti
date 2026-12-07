@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import TauCeti.AlgebraicTopology.Singular.Straightening
+public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
 
 /-!
 # The hyperboloid model and straight simplices
@@ -20,7 +21,9 @@ Equip `ℝ × E`, for a real normed space `E`, with the Minkowski square norm
 When `E` is an inner product space of dimension `n`, the hyperboloid with the metric induced by
 the Minkowski form is hyperbolic `n`-space, its geodesics are its intersections with planes
 through the origin, and its isometries are the linear maps of `ℝ × E` preserving the Minkowski
-form and the future cone.
+form and the future cone. By `Prod.mem_futureCone_iff_isTimelike_and_minkowskiForm_neg`, the
+future cone consists of the timelike vectors that pair negatively with the standard time vector
+`(1, 0)` under `TauCeti.minkowskiForm`.
 
 Spatial projection is a global homeomorphism from this hyperboloid to `E`, with inverse
 `x ↦ (√(1 + ‖x‖²), x)` (`Hyperboloid.parametrization`). These coordinates use the existing
@@ -94,6 +97,21 @@ lemma minkowskiNormSq_pos {v : ℝ × E} (hv : v ∈ futureCone E) : 0 < minkows
   rw [minkowskiNormSq_def, sub_pos]
   exact pow_lt_pow_left₀ hv (norm_nonneg _) two_ne_zero
 
+-- Not a `simp` lemma: `mem_futureCone` already gives the normal form for cone membership.
+/-- A vector belongs to `futureCone` exactly when it is timelike for `minkowskiForm` and pairs
+negatively with the standard time vector `(1, 0)`. -/
+theorem _root_.Prod.mem_futureCone_iff_isTimelike_and_minkowskiForm_neg
+    [InnerProductSpace ℝ E] (v : ℝ × E) :
+    v ∈ futureCone E ↔
+      (minkowskiForm E).IsTimelike v ∧ minkowskiForm E v (1, 0) < 0 := by
+  simp only [v.isTimelike_minkowskiForm_iff, minkowskiForm_apply, mul_one, inner_zero_right,
+    add_zero, neg_neg_iff_pos]
+  refine ⟨fun h ↦ ?_, fun ⟨hsq, ht⟩ ↦ ?_⟩
+  · have hsq : ‖v.2‖ ^ 2 < v.1 ^ 2 := by
+      simpa only [minkowskiNormSq_def, sub_pos] using minkowskiNormSq_pos h
+    exact ⟨hsq, (norm_nonneg _).trans_lt (mem_futureCone.mp h)⟩
+  · exact mem_futureCone.mpr ((sq_lt_sq₀ (norm_nonneg _) ht.le).mp hsq)
+
 variable (E) in
 /-- The upper sheet `{(t, x) | t > 0, t² - ‖x‖² = 1}` of the unit hyperboloid in `ℝ × E`: for an
 inner product space `E`, the hyperboloid model of hyperbolic space. -/
@@ -140,7 +158,7 @@ def parametrization : E ≃ₜ hyperboloid E where
   continuous_toFun :=
     ((Real.continuous_sqrt.comp (continuous_const.add (continuous_norm.pow 2))).prodMk
       continuous_id).subtype_mk _
-  continuous_invFun := continuous_snd.comp continuous_subtype_val
+  continuous_invFun := continuous_snd.comp continuous_subtypeVal
 
 /-- The ambient formula for the global parametrization. -/
 @[simp] theorem coe_parametrization (x : E) :
@@ -203,12 +221,12 @@ variable (E) in
 def hyperboloidConvexRetract : ConvexRetract (hyperboloid E) (ℝ × E) where
   carrier := futureCone E
   convex := convex_futureCone
-  embed := ⟨Subtype.val, continuous_subtype_val⟩
-  embed_mem v := hyperboloid_subset_futureCone v.2
-  retraction := ⟨fun v ↦ ⟨hyperboloidNormalize v, hyperboloidNormalize_mem v.2⟩,
-    (continuousOn_hyperboloidNormalize.comp_continuous continuous_subtype_val
+  embed := ⟨Subtype.val, continuous_subtypeVal⟩
+  embed_mem v := hyperboloid_subset_futureCone v.property
+  retraction := ⟨fun v ↦ ⟨hyperboloidNormalize v, hyperboloidNormalize_mem v.property⟩,
+    (continuousOn_hyperboloidNormalize.comp_continuous continuous_subtypeVal
       Subtype.prop).subtype_mk _⟩
-  retraction_embed v := Subtype.ext (hyperboloidNormalize_of_mem v.2)
+  retraction_embed v := Subtype.ext (hyperboloidNormalize_of_mem v.property)
 
 lemma hyperboloidConvexRetract_carrier : (hyperboloidConvexRetract E).carrier = futureCone E :=
   (rfl)
@@ -244,8 +262,8 @@ lemma map_mem_hyperboloid {v : ℝ × E} (hv : v ∈ hyperboloid E) : L v ∈ hy
 /-- The self-map of the hyperboloid induced by a continuous linear map of `ℝ × E` preserving the
 Minkowski square norm and the future cone. -/
 def hyperboloidMap : C(hyperboloid E, hyperboloid E) :=
-  ⟨fun v ↦ ⟨L v, map_mem_hyperboloid hq hL v.2⟩,
-    (L.continuous.comp continuous_subtype_val).subtype_mk _⟩
+  ⟨fun v ↦ ⟨L v, map_mem_hyperboloid hq hL v.property⟩,
+    (L.continuous.comp continuous_subtypeVal).subtype_mk _⟩
 
 @[simp]
 lemma coe_hyperboloidMap_apply (v : hyperboloid E) : (hyperboloidMap hq hL v : ℝ × E) = L v :=

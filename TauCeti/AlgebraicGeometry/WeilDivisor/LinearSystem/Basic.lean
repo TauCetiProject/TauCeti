@@ -99,10 +99,10 @@ lemma mem_completeLinearSystem_iff_exists_principalDivisor {D E : WeilDivisor X}
   constructor
   · rintro ⟨g, hg⟩
     refine ⟨-g, ?_⟩
-    rw [S.principalDivisor_neg, hg, ← sub_eq_add_neg, sub_sub_cancel]
+    rw [map_neg, hg, ← sub_eq_add_neg, sub_sub_cancel]
   · rintro ⟨g, hg⟩
     refine ⟨-g, ?_⟩
-    rw [S.principalDivisor_neg, hg, sub_add_cancel_left]
+    rw [map_neg, hg, sub_add_cancel_left]
 
 /-- The complete linear system depends only on the divisor class: linearly equivalent divisors
 have the same complete linear system. -/
@@ -150,7 +150,7 @@ lemma completeLinearSystem_eq_empty_of_weightedDegree_neg {w : X → ℤ} (hw : 
   have hEeff : 0 ≤ E := (S.mem_completeLinearSystem.mp hE).1
   have hdeg : weightedDegree w E = weightedDegree w D :=
     S.weightedDegree_eq_of_mem_completeLinearSystem h hE
-  have hpos : 0 ≤ weightedDegree w E := weightedDegree_nonneg hw hEeff
+  have hpos : 0 ≤ weightedDegree w E := weightedDegree_nonneg (fun x _ => hw x) hEeff
   rw [hdeg] at hpos
   exact absurd hD (not_lt.mpr hpos)
 

@@ -1,0 +1,167 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.Smooth.Basic
+public import TauCeti.RepresentationTheory.FinitelyGenerated
+public import TauCeti.RepresentationTheory.Smooth.CompactInduction
+public import Mathlib.RingTheory.FiniteLength
+public import Mathlib.RingTheory.KrullDimension.Basic
+import Mathlib.RepresentationTheory.Invariants
+import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RingTheory.Length
+
+/-!
+# Finitely generated smooth representations
+
+A representation `ρ` of a group `G` on an `A`-module `V` is *finitely generated* when `V` is a
+finitely generated module over the group algebra `A[G]`, that is
+`Module.Finite A[G] ρ.asModule`. This file proves that a smooth representation of a topological
+group is finitely generated exactly when it is a quotient of a finite direct sum
+`⊕_{i < n} A[G ⧸ U_i]` of permutation representations on the cosets of open subgroups `U_i`, and,
+for a locally profinite group, of compact open subgroups `U_i`.
+
+Both directions are algebraic (`TauCeti.RepresentationTheory.FinitelyGenerated`): generators
+`v_i` give a surjection from `⊕_{i < n} A[G ⧸ U_i]` for any subgroups `U_i` fixing `v_i`
+(`Representation.exists_surjective_of_finite_asModule`), which for a smooth representation may
+be taken open, or compact open; conversely each `A[G ⧸ U]` is finitely generated, and finite
+generation passes to finite direct sums and quotients.
+
+## Main results
+
+* `Representation.finite_asModule_iff_exists_surjective`: a smooth representation is finitely
+  generated exactly when it is a quotient of `⊕_{i < n} A[G ⧸ U_i]` with `U_i` open.
+* `Representation.finite_asModule_iff_exists_surjective_isCompact`: for a locally profinite
+  group, the `U_i` may be taken compact open.
+
+* `OpenSubgroup.exists_compactInduction_surjective_of_finite`: given a compact open subgroup,
+  a finitely generated smooth representation is a quotient of compact induction from a compact
+  open subgroup contained in it, with finitely generated trivial coefficients.
+* `Representation.exists_compactInduction_surjective_isFiniteLength_of_isTorsion`:
+  when the group has a compact open subgroup and the representation is torsion over a Noetherian
+  ring of dimension at most one, the coefficients can be taken of finite length. These quotients
+  supply finite-length inducing data for finiteness and presentation arguments.
+
+## References
+
+* J. Bernstein, *Representations of p-adic groups*, Harvard lectures 1992, written by
+  K. Rumelhart, Chapter I, §2.2, Theorem 3 and its proof, p. 13 (over `ℂ`, every smooth
+  representation is a quotient of a direct sum of the modules `H(G) e_K ≅ ℂ[G ⧸ K]`).
+* J. Shotton, *The category of finitely presented smooth mod p representations of GL₂(F)*,
+  Documenta Mathematica 25 (2020), 143–157, Lemma 2.4 (the compact-induction quotient
+  construction in `OpenSubgroup.exists_compactInduction_surjective_of_finite`).
+* P. Colmez, G. Dospinescu, and W. Nizioł, *Factorisation de la cohomologie étale p-adique
+  de la tour de Drinfeld*, Forum of Mathematics, Pi 11 (2023), e16, §1.1.2, p. 10
+  (the finite-length coefficient version in
+  `Representation.exists_compactInduction_surjective_isFiniteLength_of_isTorsion`).
+-/
+
+public section
+
+open scoped MonoidAlgebra
+
+namespace Representation
+
+variable {A G V : Type*} [CommSemiring A] [Group G] [AddCommMonoid V] [Module A V]
+  {ρ : Representation A G V}
+
+variable [TopologicalSpace G]
+
+/-- **Finitely generated smooth representations are quotients of permutation representations.**
+A smooth representation is finitely generated over `A[G]` exactly when it is a quotient of a
+finite direct sum `⊕_{i < n} A[G ⧸ U_i]` for open subgroups `U_i`. -/
+theorem finite_asModule_iff_exists_surjective [IsSmooth ρ] :
+    Module.Finite A[G] ρ.asModule ↔
+      ∃ (n : ℕ) (U : Fin n → OpenSubgroup G)
+        (f : IntertwiningMap (directSum fun i ↦ ofMulAction A G (G ⧸ (U i : Subgroup G))) ρ),
+        Function.Surjective f := by
+  refine ⟨fun _ ↦ ?_, fun ⟨n, U, f, hf⟩ ↦ finite_asModule_of_surjective f hf⟩
+  obtain ⟨n, U, hU, hf⟩ := exists_surjective_of_finite_asModule (ρ := ρ)
+    (P := fun U ↦ IsOpen (U : Set G)) fun v ↦ ⟨ρ.stabilizer v, IsSmooth.isOpen_stabilizer v, le_rfl⟩
+  exact ⟨n, fun i ↦ ⟨U i, hU i⟩, hf⟩
+
+/-- For a locally profinite group, a smooth representation is finitely generated over `A[G]`
+exactly when it is a quotient of a finite direct sum `⊕_{i < n} A[G ⧸ U_i]` for compact open
+subgroups `U_i`. -/
+theorem finite_asModule_iff_exists_surjective_isCompact [NonarchimedeanGroup G]
+    [WeaklyLocallyCompactSpace G] [IsSmooth ρ] :
+    Module.Finite A[G] ρ.asModule ↔
+      ∃ (n : ℕ) (U : Fin n → OpenSubgroup G), (∀ i, IsCompact (U i : Set G)) ∧
+        ∃ f : IntertwiningMap (directSum fun i ↦ ofMulAction A G (G ⧸ (U i : Subgroup G))) ρ,
+          Function.Surjective f := by
+  refine ⟨fun _ ↦ ?_, fun ⟨n, U, _, f, hf⟩ ↦ finite_asModule_of_surjective f hf⟩
+  obtain ⟨n, U, hU, hf⟩ := exists_surjective_of_finite_asModule (ρ := ρ)
+    (P := fun U ↦ IsOpen (U : Set G) ∧ IsCompact (U : Set G)) fun v ↦ by
+      obtain ⟨U, hU, hUv⟩ := mem_smoothVectors_iff_exists_isCompact_openSubgroup.1
+        (IsSmooth.mem_smoothVectors (ρ := ρ) v)
+      exact ⟨U, ⟨U.isOpen, hU⟩, hUv⟩
+  exact ⟨n, fun i ↦ ⟨U i, (hU i).1⟩, fun i ↦ (hU i).2, hf⟩
+
+end Representation
+
+namespace Representation
+
+variable {A G V : Type*} [CommRing A] [Group G] [AddCommGroup V] [Module A V]
+  [TopologicalSpace G] [SeparatelyContinuousMul G] {ρ : Representation A G V}
+
+/-- Given a compact open subgroup `U₀`, a finitely generated smooth representation is a
+quotient of compact induction from a compact open subgroup of `U₀` acting trivially on a finite
+module. The construction uses the finite-generator argument of Shotton (2020), Lemma 2.4;
+see also Colmez–Dospinescu–Nizioł (2023), §1.1.2, p. 10. -/
+theorem _root_.OpenSubgroup.exists_compactInduction_surjective_of_finite
+    [IsSmooth ρ] [Module.Finite A[G] ρ.asModule]
+    (U₀ : OpenSubgroup G) (hU₀ : IsCompact (U₀ : Set G)) :
+    ∃ U : OpenSubgroup G, U ≤ U₀ ∧ IsCompact (U : Set G) ∧
+      ∃ S : Submodule A V, Module.Finite A S ∧
+      ∃ f : IntertwiningMap (trivial A (U : Subgroup G) S).compactInduction.toRepresentation ρ,
+        Function.Surjective f := by
+  obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin (R := A[G]) (M := ρ.asModule)
+  let v (i : Fin n) : V := ρ.asModuleEquiv (s i)
+  let K := ⨅ i, ρ.stabilizer (v i)
+  have hK : IsOpen (K : Set G) := by
+    rw [Subgroup.coe_iInf]
+    exact isOpen_iInter_of_finite fun i ↦ IsSmooth.isOpen_stabilizer (v i)
+  let K₀ : OpenSubgroup G := ⟨K, hK⟩
+  let U := U₀ ⊓ K₀
+  have hU : IsCompact (U : Set G) := hU₀.inter_right K₀.isClosed
+  have hUK : (U : Subgroup G) ≤ K := inf_le_right
+  let S := Submodule.span A (Set.range v)
+  have hS : S ≤ invariants (ρ.comp (U : Subgroup G).subtype) := by
+    rw [Submodule.span_le]
+    rintro _ ⟨i, rfl⟩
+    exact (mem_invariants _ _).2 fun g ↦
+      mem_stabilizer.1 (Subgroup.mem_iInf.1 (hUK g.property) i)
+  let f : IntertwiningMap (trivial A (U : Subgroup G) S) (ρ.comp (U : Subgroup G).subtype) :=
+    S.subtype.intertwiningMap_of_isIntertwiningMap _ _ fun g x ↦
+      ((mem_invariants _ _).1 (hS x.property) g).symm
+  let F := f.compactInductionLift U.isOpen
+  refine ⟨U, inf_le_left, hU, S, Module.Finite.span_of_finite A (Set.finite_range v),
+    F, F.surjective_of_span_eq_top hs fun i ↦ ?_⟩
+  exact f.mem_range_compactInductionLift U.isOpen
+    (IsSmooth.isOpen_stabilizer (ρ := trivial A (U : Subgroup G) S)
+      ⟨v i, Submodule.subset_span (Set.mem_range_self i)⟩)
+
+/-- If `G` admits a compact open subgroup, a smooth torsion representation of finite type
+over the group algebra of a Noetherian ring of dimension at most one is a quotient of
+compact induction from a compact open subgroup acting trivially on a finite-length module.
+The construction starts with the quotient argument of Shotton (2020), Lemma 2.4.
+For the finite-length version over a ring of integers, see Colmez–Dospinescu–Nizioł (2023),
+§1.1.2, p. 10. -/
+theorem exists_compactInduction_surjective_isFiniteLength_of_isTorsion
+    [IsNoetherianRing A]
+    [Ring.KrullDimLE 1 A] [IsSmooth ρ] [Module.Finite A[G] ρ.asModule]
+    (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) (ht : Module.IsTorsion A V) :
+    ∃ (U : OpenSubgroup G) (S : Submodule A V), IsCompact (U : Set G) ∧ IsFiniteLength A S ∧
+      ∃ f : IntertwiningMap (trivial A (U : Subgroup G) S).compactInduction.toRepresentation ρ,
+        Function.Surjective f := by
+  obtain ⟨U₀, hU₀⟩ := hG
+  obtain ⟨U, _, hU, S, hfin, f, hf⟩ := U₀.exists_compactInduction_surjective_of_finite (ρ := ρ) hU₀
+  have htS : Module.IsTorsion A S := fun x ↦ by
+    obtain ⟨a, ha⟩ := ht (x := (x : V))
+    exact ⟨a, Subtype.ext ha⟩
+  exact ⟨U, S, hU, htS.isFiniteLength, f, hf⟩
+
+end Representation

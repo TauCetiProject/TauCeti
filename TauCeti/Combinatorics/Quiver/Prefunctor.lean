@@ -16,12 +16,16 @@ Elementary facts about a prefunctor `φ : Q ⥤q R` which `Prefunctor.mapPath` a
 leave unrecorded: pushing a path along `φ` preserves its length and maps its vertices along
 `φ.obj`, a prefunctor with a two-sided inverse is bijective on vertices, a pair of composable
 one-sided inverse pairs composes to a one-sided inverse pair, and a prefunctor that undoes another
-on vertices and arrows also undoes it on paths. It also records the map `Prefunctor.mapTotal` that
+on vertices and arrows also undoes it on paths. A prefunctor maps heterogeneously equal arrows,
+whose endpoints agree only up to equalities of vertices, to heterogeneously equal arrows. It also
+records the map `Prefunctor.mapTotal` that
 a prefunctor induces on the total spaces of arrows `Quiver.Total`, used to state that a functor
 between categories with topologies on their arrows is continuous.
 
 ## Main results
 
+* `Quiver.Path.vertices_cast`, `Quiver.Path.length_cast`: casting the endpoints of a path does not
+  change its vertex list or its length.
 * `Prefunctor.length_mapPath`: pushing a path along a prefunctor preserves its length.
 * `Prefunctor.vertices_mapPath`: the vertices of the pushed path are the images of the vertices of
   the original path.
@@ -32,6 +36,8 @@ between categories with topologies on their arrows is continuous.
   endpoints.
 * `Prefunctor.cast_mapPath_mapPath`: a prefunctor that undoes another on vertices and arrows
   undoes it on paths.
+* `Prefunctor.map_congr_heq`: a prefunctor maps heterogeneously equal arrows to heterogeneously
+  equal arrows.
 * `Prefunctor.mapTotal`: the map induced by a prefunctor on total spaces of arrows, with its
   identity and composition laws `Prefunctor.mapTotal_id` and `Prefunctor.mapTotal_comp`.
 
@@ -48,11 +54,55 @@ bounded networks in `TauCeti/Combinatorics/Network/Isomorphism/Basic.lean`.
 
 public section
 
+namespace Quiver.Path
+
+universe u v
+
+/-- Casting the endpoints of a path does not change its vertex list. -/
+@[simp]
+theorem vertices_cast {V : Type u} [Quiver.{v} V] {s t s' t' : V} (hs : s = s') (ht : t = t')
+    (p : Quiver.Path s t) : (p.cast hs ht).vertices = p.vertices := by
+  subst hs ht
+  rfl
+
+/-- Casting the endpoints of a path does not change its length. -/
+@[simp]
+theorem length_cast {V : Type u} [Quiver.{v} V] {s t s' t' : V} (hs : s = s') (ht : t = t')
+    (p : Quiver.Path s t) : (p.cast hs ht).length = p.length := by
+  subst hs ht
+  rfl
+
+end Quiver.Path
+
+/-- Singleton paths reflect heterogeneous equality of arrows with equal endpoints. -/
+theorem Quiver.Hom.heq_of_toPath_heq {V : Type u} [Quiver.{v} V] {a b a' b' : V}
+    (ha : a = a') (hb : b = b') {f : a ⟶ b} {g : a' ⟶ b'}
+    (h : f.toPath ≍ g.toPath) : f ≍ g := by
+  subst ha hb
+  cases eq_of_heq h
+  rfl
+
+
 namespace Prefunctor
 
 universe u u' u'' v v' v''
 
 variable {Q : Type u} {R : Type u'} {S : Type u''} [Quiver.{v} Q] [Quiver.{v'} R] [Quiver.{v''} S]
+
+/-- A prefunctor fixing objects and arrows fixes every path up to heterogeneous equality. -/
+theorem mapPath_heq_self {Q : Type*} [Quiver Q] (φ : Q ⥤q Q)
+    (hobj : ∀ a, φ.obj a = a) (hmap : ∀ {a b : Q} (f : a ⟶ b), φ.map f ≍ f)
+    {a b : Q} (p : Quiver.Path a b) : φ.mapPath p ≍ p := by
+  have hφ : φ = Prefunctor.id Q := by
+    rcases φ with ⟨obj, map⟩
+    have ho : obj = _root_.id := funext hobj
+    subst ho
+    congr
+    funext a b f
+    exact eq_of_heq (hmap f)
+  cases hφ
+  rw [Prefunctor.mapPath_id]
+  rfl
 
 /-- **Pushing a path along a prefunctor preserves its length**: the image path traverses the image
 of each arrow of the original, in order. -/
@@ -114,6 +164,13 @@ theorem cast_mapPath_mapPath (φ : Q ⥤q R) (ψ : R ⥤q Q)
         subst ha hb hc
         rfl
       rw [Prefunctor.mapPath_cons, Prefunctor.mapPath_cons, cast_cons _ _ _ (hobj b), ih, hmap]
+
+/-- A prefunctor maps heterogeneously equal arrows with equal endpoints to heterogeneously equal
+arrows. -/
+theorem map_congr_heq (φ : Q ⥤q R) {a b a' b' : Q} (ha : a = a') (hb : b = b') {f : a ⟶ b}
+    {f' : a' ⟶ b'} (h : f ≍ f') : φ.map f ≍ φ.map f' := by
+  subst ha hb
+  rw [eq_of_heq h]
 
 /-- The map on total spaces of arrows induced by a prefunctor, sending `f : a ⟶ b` to
 `φ.map f : φ.obj a ⟶ φ.obj b`. -/

@@ -48,6 +48,9 @@ functoriality precomposes with `φ`, and `φ 1 = 1`, which is the whole content.
 * `TauCeti.ContinuousCohomology.degreeZeroCocycle`: the constant `0`-cocycle of an invariant
   vector, a representative of its degree-zero class (`π_degreeZeroCocycle`).
 * `TauCeti.ContinuousCohomology.zeroIsoNatIso`: `H⁰_cont(G, -) ≅ (-)^G` as functors.
+* `TauCeti.ContinuousCohomology.orbitCochain`: the homogeneous `0`-cochain `g ↦ g • v` of a vector
+  with continuous orbit map, with its differential `d_orbitCochain_apply`; every homogeneous
+  `0`-cochain is one (`eq_orbitCochain`).
 
 ## Main results
 
@@ -56,6 +59,8 @@ functoriality precomposes with `φ`, and `φ 1 = 1`, which is the whole content.
 * `TauCeti.ContinuousCohomology.coeffMap_comp_zeroIso_hom`,
   `TauCeti.ContinuousCohomology.res_comp_zeroIso_hom`,
   `TauCeti.ContinuousCohomology.infl_comp_zeroIso_hom`: the same for the three named instances.
+* `TauCeti.ContinuousCohomology.degreeZeroClass_inj`: a degree-zero class determines its
+  invariant vector.
 * `TauCeti.ContinuousCohomology.degreeZeroClass_eq_π`: the degree-zero class of an invariant
   vector is the class of any `0`-cocycle with that value at `1`.
 * `TopRep.cochainClass_eq_degreeZeroClass`: the class of a homogeneous `0`-cocycle is the
@@ -112,7 +117,7 @@ element of `C(G, X)`; `zeroIso` sends the class of a `0`-cocycle to its value at
 compatible-pair square below, including its coefficient, restriction, and inflation
 specializations, follows from this formula together with `φ 1 = 1`. -/
 theorem coe_zeroIso_hom_π (X : TopRep R G) (σ : cocycles X 0) :
-    (((zeroIso X).hom (π X 0 σ)) : X.V) = ((homogeneousCochains X).iCycles 0 σ).1 1 := by
+    (((zeroIso X).hom (π X 0 σ)) : X.V) = ((homogeneousCochains X).iCycles 0 σ).val 1 := by
   have h := congr($(π_comp_zeroIso_hom X) σ)
   simp only [ConcreteCategory.comp_apply] at h
   rw [h, ← coe_cocycles₀Iso_hom]
@@ -204,8 +209,8 @@ theorem infl_comp_zeroIso_hom (N : Subgroup G) [N.Normal] (X : TopRep R G) :
   -- transport; it does not match through the outer coerced composite.
   change (TopRep.quotientToInvariantsι X N).hom
       ((eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants X N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N))).hom v.1) =
-    (TopRep.quotientToInvariantsι X N).hom v.1
+        (Subgroup.coe_quotientMkContinuousMonoidHom N))).hom v.val) =
+    (TopRep.quotientToInvariantsι X N).hom v.val
   rw [TopRep.eqToHom_hom_apply (congrArg (fun ψ =>
     TopRep.res ψ (TopRep.quotientToInvariants X N))
       (Subgroup.coe_quotientMkContinuousMonoidHom N))]
@@ -241,11 +246,18 @@ theorem coe_zeroIso_hom_degreeZeroClass (u : X.V) (hu : ∀ g : G, X.ρ g u = u)
     (dsimp% only (((zeroIso X).hom (degreeZeroClass X u hu)) : X.V)) = u := by
   simp [degreeZeroClass]
 
+/-- **A degree-zero class determines its invariant vector.** -/
+@[simp]
+theorem degreeZeroClass_inj {u v : X.V} (hu : ∀ g : G, X.ρ g u = u) (hv : ∀ g : G, X.ρ g v = v) :
+    degreeZeroClass X u hu = degreeZeroClass X v hv ↔ u = v := by
+  rw [degreeZeroClass, degreeZeroClass,
+    (ConcreteCategory.bijective_of_isIso (zeroIso X).inv).1.eq_iff, Subtype.mk.injEq]
+
 /-- **The degree-zero class of an invariant vector is the class of any `0`-cocycle whose value at
 `1` is that vector.** A homogeneous `0`-cocycle is determined by its value at `1`, so this
 identifies `degreeZeroClass` with the class map `π X 0` on cocycles. -/
 theorem degreeZeroClass_eq_π (σ : cocycles X 0) (u : X.V) (hu : ∀ g : G, X.ρ g u = u)
-    (h : ((homogeneousCochains X).iCycles 0 σ).1 1 = u) :
+    (h : ((homogeneousCochains X).iCycles 0 σ).val 1 = u) :
     degreeZeroClass X u hu = π X 0 σ := by
   have hσ : (zeroIso X).hom (π X 0 σ) = ⟨u, (ContRepresentation.mem_invariants u).2 hu⟩ :=
     Subtype.ext ((coe_zeroIso_hom_π X σ).trans h)
@@ -262,7 +274,7 @@ noncomputable def degreeZeroCocycle (X : TopRep R G) (u : X.V) (hu : ∀ g : G, 
 
 /-- The constant `0`-cocycle of `u` is, as a homogeneous cochain, the constant map `g ↦ u`. -/
 theorem coe_iCycles_degreeZeroCocycle (u : X.V) (hu : ∀ g : G, X.ρ g u = u) :
-    ((homogeneousCochains X).iCycles 0 (degreeZeroCocycle X u hu)).1 = (TopRep.d X 0).hom u := by
+    ((homogeneousCochains X).iCycles 0 (degreeZeroCocycle X u hu)).val = (TopRep.d X 0).hom u := by
   rw [← coe_cocycles₀Iso_hom, degreeZeroCocycle, Iso.inv_hom_id_apply]
   rfl
 
@@ -275,7 +287,7 @@ theorem π_degreeZeroCocycle (u : X.V) (hu : ∀ g : G, X.ρ g u = u) :
 /-- Every degree-zero class is the class of an invariant vector. -/
 theorem exists_degreeZeroClass_eq (x : continuousCohomology 0 X) :
     ∃ (u : X.V) (hu : ∀ g : G, X.ρ g u = u), degreeZeroClass X u hu = x :=
-  ⟨((zeroIso X).hom x : X.V), (ContRepresentation.mem_invariants _).1 ((zeroIso X).hom x).2,
+  ⟨((zeroIso X).hom x : X.V), (ContRepresentation.mem_invariants _).1 ((zeroIso X).hom x).property,
     congr($((zeroIso X).hom_inv_id) x)⟩
 
 /-- **Compatible-pair functoriality on the class of an invariant vector.** -/
@@ -288,6 +300,58 @@ theorem map_degreeZeroClass (φ : H →ₜ* G) (f : TopRep.res (φ : H →* G) X
   congr($(zeroIso_inv_comp_map φ f) ⟨u, (ContRepresentation.mem_invariants u).2 hu⟩)
 
 end Class
+
+section OrbitCochain
+
+/-- **The homogeneous `0`-cochain of a vector with continuous orbit map**: `g ↦ g • v`. Every
+homogeneous `0`-cochain is of this form, for `v` its value at `1`
+(`TauCeti.ContinuousCohomology.eq_orbitCochain`). It is a cocycle exactly when
+`v` is invariant, when it is the constant cocycle `degreeZeroCocycle X v`
+(`TauCeti.ContinuousCohomology.orbitCochain_eq_iCycles_degreeZeroCocycle`), and its differential is
+`(g₀, g₁) ↦ g₁ • v - g₀ • v` (`TauCeti.ContinuousCohomology.d_orbitCochain_apply`). -/
+def orbitCochain (X : TopRep R G) (v : X.V) (hv : Continuous fun g => X.ρ g v) :
+    (homogeneousCochains X).X 0 :=
+  ⟨⟨fun g => X.ρ g v, hv⟩, fun g => by
+    ext h
+    simp only [ContRepresentation.coind₁_apply_apply, ContinuousMap.coe_mk]
+    rw [ContRepresentation.apply_apply, mul_inv_cancel_left]⟩
+
+/-- The homogeneous `0`-cochain of `v` takes the value `g • v` at `g`. -/
+@[simp]
+theorem orbitCochain_apply (X : TopRep R G) (v : X.V) (hv : Continuous fun g => X.ρ g v) (g : G) :
+    (orbitCochain X v hv).val g = X.ρ g v := (rfl)
+
+/-- Every homogeneous `0`-cochain is the homogeneous `0`-cochain of its value at `1`. -/
+theorem eq_orbitCochain {X : TopRep R G} (a : (homogeneousCochains X).X 0) :
+    a = orbitCochain X (a.val 1)
+      (a.val.continuous.congr (homogeneousCochains.zero_apply_eq_ρ_apply_one a)) :=
+  Subtype.ext (ContinuousMap.ext (homogeneousCochains.zero_apply_eq_ρ_apply_one a))
+
+/-- The differential of the homogeneous `0`-cochain of `v` is `(g₀, g₁) ↦ g₁ • v - g₀ • v`. -/
+theorem d_orbitCochain_apply (X : TopRep R G) (v : X.V) (hv : Continuous fun g => X.ρ g v)
+    (g₀ g₁ : G) :
+    (((homogeneousCochains X).d 0 1).hom (orbitCochain X v hv)).val g₀ g₁ =
+      X.ρ g₁ v - X.ρ g₀ v := by
+  rw [homogeneousCochains.d_zero_apply, orbitCochain_apply, orbitCochain_apply]
+
+/-- A coefficient map sends the homogeneous `0`-cochain of `v` to that of its image. -/
+theorem cochainsMap_orbitCochain {X Y : TopRep R G} (f : X ⟶ Y) {v : X.V}
+    (hv : Continuous fun g => X.ρ g v) :
+    (cochainsMap (ContinuousMonoidHom.id G) f).f 0 (orbitCochain X v hv) =
+      orbitCochain Y (f.hom v) ((f.hom.continuous.comp hv).congr (f.hom.isIntertwining · v)) := by
+  refine Subtype.ext (ContinuousMap.ext fun g => ?_)
+  -- in degree `0` the cochain map of `f` is postcomposition with `f`, so this is
+  -- `f (g • v) = g • f v`
+  exact (cochainsMap_f_zero_apply (ContinuousMonoidHom.id G) f _ g).trans
+    (f.hom.isIntertwining g v)
+
+/-- The homogeneous `0`-cochain of an invariant vector is its constant `0`-cocycle. -/
+theorem orbitCochain_eq_iCycles_degreeZeroCocycle (X : TopRep R G) (v : X.V)
+    (hv : Continuous fun g => X.ρ g v) (hinv : ∀ g : G, X.ρ g v = v) :
+    orbitCochain X v hv = (homogeneousCochains X).iCycles 0 (degreeZeroCocycle X v hinv) :=
+  Subtype.ext ((ContinuousMap.ext hinv).trans (coe_iCycles_degreeZeroCocycle v hinv).symm)
+
+end OrbitCochain
 
 section Edge
 
@@ -335,7 +399,7 @@ variable {R G : Type*} [Ring R] [TopologicalSpace R] [Group G] [TopologicalSpace
 /-- **The class of a homogeneous `0`-cocycle is the degree-zero class of its value at `1`.** -/
 theorem cochainClass_eq_degreeZeroClass (X : TopRep R G)
     (a : (homogeneousCochains X).X 0) (ha : ((homogeneousCochains X).d 0 (0 + 1)).hom a = 0)
-    (u : X.V) (hu : ∀ g : G, X.ρ g u = u) (h : a.1 1 = u) :
+    (u : X.V) (hu : ∀ g : G, X.ρ g u = u) (h : a.val 1 = u) :
     X.cochainClass 0 a ha = TauCeti.ContinuousCohomology.degreeZeroClass X u hu :=
   (cochainClass_def X 0 a ha).trans (TauCeti.ContinuousCohomology.degreeZeroClass_eq_π
     ((homogeneousCochains X).cyclesMkOfEq a (0 + 1) (CochainComplex.next ℕ 0) ha) u hu

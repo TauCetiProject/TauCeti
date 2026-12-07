@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Normed.Module.Ball.Action
 public import Mathlib.Analysis.Normed.Module.Connected
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.Topology.Algebra.ProperAction.Basic
-import TauCeti.Analysis.Normed.Module.Ball.Action
+public import TauCeti.Analysis.Normed.Module.Ball.Action
 
 /-!
 # Complex projective space as a quotient of an odd sphere
@@ -33,8 +33,12 @@ connected as a continuous image of the sphere, and the projection is an open quo
 * `TauCeti.ComplexProjectiveSpace.lift`: functions on the sphere invariant under unit complex
   scalars descend to `CPⁿ`.
 * `TauCeti.ComplexProjectiveSpace.mk_eq_mk_iff`: two unit vectors define the same point exactly
-  when they differ by a unit complex scalar.
+  when they differ by a unit complex scalar; `mk_eq_mk_iff_exists_circle_smul` states this for the
+  action of the circle group `Circle`, and `mk_circle_smul` is the resulting invariance of
+  `mk`.
 * `TauCeti.ComplexProjectiveSpace.isOpenQuotientMap_mk`: the projection is an open quotient map.
+* `TauCeti.ComplexProjectiveSpace.instPathConnectedSpaceSphere`: the sphere `S²ⁿ⁺¹` is path
+  connected.
 * `TauCeti.ComplexProjectiveSpace.instT2Space`, `instCompactSpace`, `instPathConnectedSpace`:
   `CPⁿ` is a compact, path-connected Hausdorff space.
 * `TauCeti.ComplexProjectiveSpace.instSubsingletonZero`: `CP⁰` is a point.
@@ -96,7 +100,7 @@ the image of every unit vector. -/
 protected theorem inductionOn {motive : ComplexProjectiveSpace n → Prop}
     (x : ComplexProjectiveSpace n)
     (h : ∀ y : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1, motive (mk n y)) : motive x :=
-  Quotient.inductionOn' x h
+  Quotient.inductionOn x h
 
 /-- Two unit vectors define the same point of complex projective space exactly when they differ
 by a unit complex scalar. -/
@@ -111,6 +115,21 @@ theorem mk_eq_mk_iff (x y : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
 theorem mk_smul (c : sphere (0 : ℂ) 1) (x : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
     mk n (c • x) = mk n x :=
   (mk_eq_mk_iff n _ _).2 ⟨c, rfl⟩
+
+/-- Two unit vectors define the same point of complex projective space exactly when one is carried
+to the other by the action of the circle group `Circle`. -/
+theorem mk_eq_mk_iff_exists_circle_smul (x y : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
+    mk n x = mk n y ↔ ∃ c : Circle, c • y = x :=
+  -- `Circle` is Mathlib's type synonym for the unit sphere of `ℂ`, and its action on spheres is
+  -- that of the unit sphere (`Circle.instMulActionSphere`), so this is `mk_eq_mk_iff`.
+  mk_eq_mk_iff n x y
+
+/-- Multiples of a unit vector by elements of the circle group `Circle` define the same point of
+complex projective space. -/
+@[simp]
+theorem mk_circle_smul (c : Circle) (x : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
+    mk n (c • x) = mk n x :=
+  (mk_eq_mk_iff_exists_circle_smul n _ _).2 ⟨c, rfl⟩
 
 /-- A function on the unit sphere invariant under unit complex scalars descends to complex
 projective space. -/
@@ -155,23 +174,27 @@ instance instSubsingletonZero : Subsingleton (ComplexProjectiveSpace 0) where
   allEq p q := by
     induction p using ComplexProjectiveSpace.inductionOn with | h x => ?_
     induction q using ComplexProjectiveSpace.inductionOn with | h y => ?_
-    have hnorm (z : sphere (0 : EuclideanSpace ℂ (Fin 1)) 1) : ‖z.1 0‖ = 1 := by
-      simpa using (EuclideanSpace.norm_eq z.1).symm.trans (norm_eq_of_mem_sphere z)
-    have hy : y.1 0 ≠ 0 := norm_ne_zero_iff.1 (by rw [hnorm]; exact one_ne_zero)
-    refine (mk_eq_mk_iff 0 x y).2 ⟨⟨x.1 0 / y.1 0, by simp [hnorm]⟩, Subtype.ext ?_⟩
+    have hnorm (z : sphere (0 : EuclideanSpace ℂ (Fin 1)) 1) : ‖z.val 0‖ = 1 := by
+      simpa using (EuclideanSpace.norm_eq z.val).symm.trans (norm_eq_of_mem_sphere z)
+    have hy : y.val 0 ≠ 0 := norm_ne_zero_iff.1 (by rw [hnorm]; exact one_ne_zero)
+    refine (mk_eq_mk_iff 0 x y).2 ⟨⟨x.val 0 / y.val 0, by simp [hnorm]⟩, Subtype.ext ?_⟩
     ext i
     simp [Fin.fin_one_eq_zero i, div_mul_cancel₀ _ hy]
 
-/-- Complex projective space is path connected, as a continuous image of the unit sphere of the
-real vector space underlying `ℂⁿ⁺¹`, of real dimension `2n + 2 > 1`. -/
-instance instPathConnectedSpace : PathConnectedSpace (ComplexProjectiveSpace n) := by
+/-- The unit sphere `S²ⁿ⁺¹` of `ℂⁿ⁺¹` is path connected: the real vector space underlying `ℂⁿ⁺¹`
+has dimension `2n + 2 > 1`. -/
+instance instPathConnectedSpaceSphere :
+    PathConnectedSpace (sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) := by
   have hrank : 1 < Module.rank ℝ (EuclideanSpace ℂ (Fin (n + 1))) := by
     rw [← Module.finrank_eq_rank, finrank_real_of_complex, finrank_euclideanSpace_fin]
     norm_cast
     omega
-  have := isPathConnected_iff_pathConnectedSpace.1
-    (isPathConnected_sphere hrank (0 : EuclideanSpace ℂ (Fin (n + 1))) zero_le_one)
-  exact Quotient.instPathConnectedSpace
+  exact isPathConnected_iff_pathConnectedSpace.1 (isPathConnected_sphere hrank 0 zero_le_one)
+
+/-- Complex projective space is path connected, as a continuous image of the unit sphere
+`S²ⁿ⁺¹` of `ℂⁿ⁺¹`. -/
+instance instPathConnectedSpace : PathConnectedSpace (ComplexProjectiveSpace n) :=
+  Quotient.instPathConnectedSpace
 
 end ComplexProjectiveSpace
 

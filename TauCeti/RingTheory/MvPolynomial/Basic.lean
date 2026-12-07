@@ -5,34 +5,120 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 public import TauCeti.LinearAlgebra.Dimension.BaseChange
 
 /-!
-# Finiteness of `MvPolynomial.map`
+# Module-finiteness, monomial coordinates, and linear maps on multivariate polynomials
 
 `MvPolynomial.map f` is a finite ring map whenever `f` is: a family generating `S` over `R`
 generates `MvPolynomial σ S` over `MvPolynomial σ R` once its members are read as constants.
+Moreover, module-finiteness of `MvPolynomial.aeval x` is preserved under precomposition with any
+surjective reindexing of the variables (`AlgHom.Finite.aeval_comp_of_surjective`).
 
-This is the coefficient-extension half of the finiteness that Stacks 10.161.13 (tag 032O)
-records as "`R'[x^{1/q}]` is finite over `R[x]`"; the `expand` half lives in
+The `MvPolynomial.map` lemma is the coefficient-extension half of the finiteness that Stacks
+10.161.13 (tag 032O) records as "`R'[x^{1/q}]` is finite over `R[x]`"; the `expand` half lives in
 `TauCeti/RingTheory/MvPolynomial/Expand.lean`. Nothing here mentions `expand`, which is why it
 sits in this file rather than that one.
+
+The coordinates of a polynomial in the monomial basis `MvPolynomial.basisMonomials` are its
+coefficients (`MvPolynomial.basisMonomials_repr_apply`). Correspondingly, any `R`-linear map on
+`MvPolynomial σ R` expands over the support of a polynomial in terms of its values on monomials
+(`MvPolynomial.linearMap_apply_eq_sum_coeff_smul`), yielding a monomial divisibility criterion for
+linear forms (`MvPolynomial.dvd_dual_apply_of_forall_monomial`). On product variable types `ι × σ`
+with `ι` finite, every monomial factors as the product of the renamed monomials of its curried
+slices (`MvPolynomial.monomial_eq_prod_rename_curry`).
 
 ## Main results
 
 * `TauCeti.MvPolynomial.finite_map`: `MvPolynomial.map f` is finite when `f` is.
+* `AlgHom.Finite.aeval_comp_of_surjective`: `(MvPolynomial.aeval x).Finite` implies
+  `(MvPolynomial.aeval (x ∘ e)).Finite` when `e` is surjective.
+* `MvPolynomial.basisMonomials_repr_apply`: coordinates in the monomial basis are coefficients.
+* `MvPolynomial.linearMap_apply_eq_sum_coeff_smul`: any `R`-linear map on `MvPolynomial σ R`
+  expands as a sum over `ψ.support` of `ψ.coeff α • m (monomial α 1)`.
+* `MvPolynomial.dvd_dual_apply_of_forall_monomial`: divisibility criterion for a linear form on
+  `MvPolynomial σ R` via monomials.
+* `MvPolynomial.monomial_eq_prod_rename_curry`: every monomial in `MvPolynomial (ι × σ) R` factors
+  as the product over `j : ι` of the renamed monomials of its curried slices `ν.curry j`.
 
 ## Provenance
 
-The argument is Stacks 10.161.13 (tag 032O), which is univariate and whose proof records it as
-"Since `R` is N-2 we see that `R′` is finite over `R` and hence `R′[x^{1/q}]` is finite over
-`R[x]`"; the multivariate form is not claimed as source material.
+The argument for `finite_map` is Stacks 10.161.13 (tag 032O), which is univariate and whose proof
+records it as "Since `R` is N-2 we see that `R′` is finite over `R` and hence `R′[x^{1/q}]` is
+finite over `R[x]`"; the multivariate form is not claimed as source material.
 -/
 
 public section
+
+namespace MvPolynomial
+
+/-- The coordinates of a polynomial in the monomial basis are its coefficients. -/
+@[simp]
+theorem basisMonomials_repr_apply {σ R : Type*} [CommSemiring R] (p : MvPolynomial σ R)
+    (s : σ →₀ ℕ) : (basisMonomials σ R).repr p s = p.coeff s :=
+  (rfl)
+
+/-- Scaling `monomial ν 1` by `c` yields `monomial ν c`. -/
+theorem smul_monomial_one {σ R : Type*} [CommSemiring R] (ν : σ →₀ ℕ) (c : R) :
+    c • monomial ν (1 : R) = monomial ν c := by
+  simp [smul_monomial]
+
+/-- An `R`-linear map on `MvPolynomial σ R` is determined by its values on monomials:
+`m ψ = ∑ α ∈ ψ.support, ψ.coeff α • m (monomial α 1)`. -/
+theorem linearMap_apply_eq_sum_coeff_smul {σ R M : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] (ψ : MvPolynomial σ R) (m : MvPolynomial σ R →ₗ[R] M) :
+    m ψ = ∑ α ∈ ψ.support, ψ.coeff α • m (monomial α 1) := by
+  conv_lhs => rw [ψ.as_sum, map_sum]
+  refine Finset.sum_congr rfl fun α _ ↦ ?_
+  rw [← map_smul, smul_monomial_one]
+
+/-- If for each exponent `α` either `z` divides the coefficient of `α` in `ψ` or the linear form `m`
+vanishes on `monomial α 1`, then `z` divides `m ψ`. -/
+theorem dvd_dual_apply_of_forall_monomial {σ R : Type*} [CommSemiring R] (ψ : MvPolynomial σ R)
+    {m : Module.Dual R (MvPolynomial σ R)} {z : R}
+    (h_all : ∀ α : σ →₀ ℕ, ¬z ∣ ψ.coeff α → m (monomial α 1) = 0) : z ∣ m ψ := by
+  rw [ψ.linearMap_apply_eq_sum_coeff_smul]
+  refine Finset.dvd_sum fun α _ ↦ ?_
+  rw [smul_eq_mul]
+  by_cases h_dvd : z ∣ ψ.coeff α
+  · exact dvd_mul_of_dvd_left h_dvd _
+  · simp [h_all α h_dvd]
+
+/-- Every monomial in `MvPolynomial (ι × σ) R` factors as the product over `j : ι` of the renamed
+monomials of its curried slices `ν.curry j`. -/
+theorem monomial_eq_prod_rename_curry {ι σ R : Type*} [Fintype ι] [CommSemiring R]
+    (ν : ι × σ →₀ ℕ) :
+    monomial ν (1 : R) = ∏ j : ι, rename (fun v : σ ↦ (j, v)) (monomial (ν.curry j) 1) := by
+  classical
+  simp_rw [rename_monomial]
+  rw [← monomial_sum_one]
+  refine congrArg (monomial · 1) ?_
+  ext ⟨j, v⟩
+  conv_rhs => rw [← Finsupp.applyAddHom_apply, map_sum]
+  rw [Finset.sum_eq_single j]
+  · rw [Finsupp.applyAddHom_apply, Finsupp.mapDomain_apply_of_injective (Prod.mk_right_injective j),
+      Finsupp.curry_apply]
+  · intro i _ hij
+    rw [Finsupp.applyAddHom_apply, Finsupp.mapDomain_of_notMem_range]
+    rintro ⟨u, hu⟩
+    exact hij (Prod.mk.inj hu).1
+  · intro hj
+    exact absurd (Finset.mem_univ j) hj
+
+end MvPolynomial
+
+/-- Module-finiteness of `MvPolynomial.aeval x` is preserved under precomposition with a surjective
+reindexing of the variables. -/
+theorem AlgHom.Finite.aeval_comp_of_surjective {σ τ R A : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] {x : τ → A} {e : σ → τ} (hx : (MvPolynomial.aeval (R := R) x).Finite)
+    (he : Function.Surjective e) :
+    (MvPolynomial.aeval (R := R) (x ∘ e)).Finite := by
+  rw [← MvPolynomial.aeval_comp_rename]
+  exact hx.comp (.of_surjective _ (MvPolynomial.rename_surjective e he))
 
 namespace TauCeti
 

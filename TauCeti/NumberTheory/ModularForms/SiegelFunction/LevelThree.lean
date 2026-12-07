@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Basic
 import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
@@ -76,9 +77,7 @@ theorem siegelFunction_zero_third_eq_eta {τ : ℂ} (hτ : 0 < τ.im) :
     siegelFunction ![0, 1 / 3] τ = √3 * I * (η (3 * τ) / η τ) := by
   have hη : η τ ≠ 0 := _root_.ModularForm.eta_ne_zero hτ
   have hq := norm_exp_two_pi_I_lt_one ⟨τ, hτ⟩
-  have h3 : ((√3 : ℝ) : ℂ) ^ 2 = 3 := by
-    rw [← ofReal_pow, Real.sq_sqrt (by norm_num)]
-    norm_num
+  have h3 := sq_ofReal_sqrt_three
   -- `w = e^{2π i / 3} = -1/2 + (√3/2) i` and the phase `e^{-π i / 3} = 1/2 - (√3/2) i`.
   have hw : cexp (2 * π * I * (((0 : ℝ) : ℂ) * τ + ((1 / 3 : ℝ) : ℂ))) = -1 / 2 + √3 / 2 * I := by
     have harg : 2 * π * I * (((0 : ℝ) : ℂ) * τ + ((1 / 3 : ℝ) : ℂ)) =
@@ -110,7 +109,7 @@ theorem siegelFunction_zero_third_eq_eta {τ : ℂ} (hτ : 0 < τ.im) :
     congr 1
     ring
   have hq₃ : cexp (2 * π * I * (3 * τ)) = cexp (2 * π * I * τ) ^ 3 := by
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     congr 1
     push_cast
     ring
@@ -134,7 +133,7 @@ theorem siegelFunction_third_eq_eta (k : ℤ) {τ : ℂ} (hτ : 0 < τ.im) :
   have ht : ‖t‖ < 1 := norm_exp_two_pi_I_lt_one ⟨_, hz⟩
   -- With `t = e^{2π i (τ + k)/3}` the nome is `q = t³`, and `w = t`.
   have hq : cexp (2 * π * I * τ) = t ^ 3 := by
-    rw [ht_def, ← Complex.exp_nat_mul,
+    rw [ht_def, ← Complex.exp_natCast_mul,
       show ((3 : ℕ) : ℂ) * (2 * π * I * ((τ + k) / 3)) = 2 * π * I * τ + k * (2 * π * I) by
         push_cast
         ring,
@@ -280,7 +279,7 @@ theorem siegelFunction_third_third_apply_neg_one_div {τ : ℂ} (hτ : 0 < τ.im
   rw [sub_add_cancel] at hd
   have he₆ : cexp (π * I / 6) ≠ 0 := exp_ne_zero _
   have hI : cexp (π * I / 6) ^ 3 = I := by
-    rw [← Complex.exp_nat_mul, show ((3 : ℕ) : ℂ) * (π * I / 6) = π / 2 * I by push_cast; ring,
+    rw [← Complex.exp_natCast_mul, show ((3 : ℕ) : ℂ) * (π * I / 6) = π / 2 * I by push_cast; ring,
       exp_pi_div_two_mul_I]
   refine mul_left_cancel₀ (pow_ne_zero 2 he₆) ?_
   linear_combination (-cexp (π * I / 6)) * ha + cexp (π * I / 6) * hb - I * hc -
@@ -401,7 +400,7 @@ theorem siegelFunction_zero_third_mul_third_zero_mul_third_third_mul_third_two_t
       have hT : ((ModularGroup.T • τ : ℍ) : ℂ) = τ + 1 := by
         rw [modular_T_smul, coe_vadd, add_comm, ofReal_one]
       have he : cexp (π * I / 6) ^ 3 = I := by
-        rw [← Complex.exp_nat_mul,
+        rw [← Complex.exp_natCast_mul,
           show ((3 : ℕ) : ℂ) * (π * I / 6) = π / 2 * I by push_cast; ring, exp_pi_div_two_mul_I]
       rw [hT, siegelFunction_zero_third_apply_add_one, siegelFunction_third_zero_apply_add_one,
         siegelFunction_third_third_apply_add_one,

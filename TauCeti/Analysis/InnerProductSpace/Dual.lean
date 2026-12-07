@@ -11,6 +11,8 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 -- Private: the norms of `re` and `im` are used only in proofs.
 import Mathlib.Analysis.Complex.OperatorNorm
+import Mathlib.Analysis.RCLike.Extend
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
 # The Riesz isomorphism and the positive dual metric
@@ -34,9 +36,18 @@ No inner product instance on the algebraic dual is installed.
 
 * `InnerProductSpace.toDual_symm_innerSL`: `(toDual 𝕜 E).symm (innerSL 𝕜 w) = w`.
 * `InnerProductSpace.innerSL_toDual_symm`: `innerSL 𝕜 ((toDual 𝕜 E).symm q) = q`.
+* `InnerProductSpace.inner_toDual_symm_right`: `⟪x, (toDual 𝕜 E).symm q⟫ = conj (q x)`.
+* `InnerProductSpace.inner_toDual_symm_comp_inr`: for a functional `φ` on `F × E`,
+  `⟪(toDual 𝕜 E).symm (φ ∘ inr), w⟫ = φ (0, w)`.
+* `InnerProductSpace.toDual_self_symm_apply`: on the scalar field,
+  `(toDual 𝕜 𝕜).symm q = conj (q 1)`.
+* `InnerProductSpace.reRiesz`, `InnerProductSpace.re_inner_reRiesz`: for a complex isomorphism
+  `e : W ≃L[ℂ] W'` onto a complex Hilbert space, the real-linear map sending a real functional `f`
+  on `W` to the vector `w` of `W'` with `Re ⟪w', w⟫ = f (e⁻¹ w')` for every `w'`.
 * `InnerProductSpace.apply_toDual_symm_eq_conj`: `β(α♯) = conj (α(β♯))`, writing `α♯` for
   `(toDual 𝕜 E).symm α`.
 * `InnerProductSpace.apply_toDual_symm_self`: `q(q♯) = ‖q‖²`.
+* `InnerProductSpace.toDual_symm_eq_sum`: `q♯ = ∑ᵢ conj (q(eᵢ)) eᵢ` in an orthonormal basis `eᵢ`.
 * `InnerProductSpace.toDualSymmL`: over `ℝ`, the inverse Riesz map `q ↦ q♯` as a continuous
   linear map.
 * `InnerProductSpace.isInvertible_of_apply_apply_eq_mul_inner`: over `ℝ`, a bilinear form that is
@@ -57,20 +68,32 @@ No inner product instance on the algebraic dual is installed.
   invertible.
 * `InnerProductSpace.isSymmetric_continuousLinearMapOfBilin`: over `ℝ`, the Riesz operator of a
   symmetric form is symmetric.
+* `InnerProductSpace.norm_continuousLinearMapOfBilin_apply`: the Riesz representative of a
+  partially evaluated form has the same norm as the resulting covector.
+* `InnerProductSpace.isUnit_continuousLinearMapOfBilin_of_pos`: a strictly positive real form
+  in finite dimension has an invertible Riesz operator.
 * `ContinuousLinearMap.continuousLinearMapOfBilin_bilinearComp`: pulling a real bilinear form back
   along a linear isometry equivalence conjugates its Riesz operator.
 * `ContinuousLinearMap.reGradient P`, `ContinuousLinearMap.imGradient P`: the vectors
   representing the real and imaginary parts of a complex-valued covector `P`, with
   `⟪P.reGradient, v⟫ = Re (P v)`, `⟪P.imGradient, v⟫ = Im (P v)` and norms at most `‖P‖`.
+* `OrthonormalBasis.exists_inner_eq_re_and_inner_eq_im`: in a space with a finite orthonormal
+  basis, the real and imaginary parts of a complex-valued covector are represented by vectors.
+* `OrthonormalBasis.sum_smul_apply_eq_add`: if `g₁` and `p` represent the real and imaginary parts
+  of `L : E → ℂ`, then `∑ᵢ L(bᵢ) T(bᵢ) = T g₁ + i T p` for every real-linear `T`.
 * `InnerProductSpace.dualMetric`: the Hermitian form on the algebraic dual transported by Riesz.
 * `InnerProductSpace.dualMetric_innerₛₗ`: its value on Riesz functionals is `⟪y, x⟫`.
 * `InnerProductSpace.isPosSemidef_dualMetric`: the dual metric is Hermitian and
   positive semidefinite.
 * `InnerProductSpace.dualMetric_self_eq_zero_iff`: a functional has zero square norm iff it is zero.
 * `LinearMap.dualMetric_dualMap_left`: transposition and Hermitian adjunction commute.
+* `LinearIndependent.innerSL`: the functionals `⟪vᵢ, ·⟫` of a linearly independent family are
+  linearly independent.
 -/
 
 public section
+
+open scoped ContDiff
 
 namespace InnerProductSpace
 
@@ -110,6 +133,27 @@ theorem toDual_symm_innerSL (w : E) : (toDual 𝕜 E).symm (innerSL 𝕜 w) = w 
 theorem innerSL_toDual_symm (q : StrongDual 𝕜 E) : innerSL 𝕜 ((toDual 𝕜 E).symm q) = q := by
   ext v; simp [toDual_symm_apply]
 
+/-- The inner product with the vector `(toDual 𝕜 E).symm q` representing a functional `q`, in the
+second slot, is the conjugate of `q`: `⟪x, (toDual 𝕜 E).symm q⟫ = conj (q x)`. -/
+@[simp]
+theorem inner_toDual_symm_right (x : E) (q : StrongDual 𝕜 E) :
+    inner 𝕜 x ((toDual 𝕜 E).symm q) = starRingEnd 𝕜 (q x) := by
+  rw [← inner_conj_symm, toDual_symm_apply]
+
+/-- The vector representing the restriction `φ ∘ inr` of a functional `φ` on `F × E` to the second
+factor represents `φ` on vectors `(0, w)`: `⟪(toDual 𝕜 E).symm (φ ∘ inr), w⟫ = φ (0, w)`. -/
+theorem inner_toDual_symm_comp_inr {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (φ : StrongDual 𝕜 (F × E)) (w : E) :
+    inner 𝕜 ((toDual 𝕜 E).symm (φ.comp (ContinuousLinearMap.inr 𝕜 F E))) w = φ (0, w) := by
+  rw [toDual_symm_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply]
+
+/-- On the scalar field itself, the vector `(toDual 𝕜 𝕜).symm q` representing a functional `q` is
+the conjugate `conj (q 1)` of its value at `1`. -/
+@[simp]
+theorem toDual_self_symm_apply (q : StrongDual 𝕜 𝕜) :
+    (toDual 𝕜 𝕜).symm q = starRingEnd 𝕜 (q 1) := by
+  simpa using inner_toDual_symm_right (1 : 𝕜) q
+
 /-- The Riesz operator `continuousLinearMapOfBilin B` depends continuously on the sesquilinear
 form `B`: it is the composite of `B` with the inverse Riesz isomorphism. -/
 theorem continuous_continuousLinearMapOfBilin :
@@ -142,6 +186,13 @@ theorem apply_toDual_symm_self (q : StrongDual 𝕜 E) :
     q ((toDual 𝕜 E).symm q) = (‖q‖ : 𝕜) ^ 2 := by
   rw [← toDual_symm_apply, inner_self_eq_norm_sq_to_K, LinearIsometryEquiv.norm_map]
 
+/-- The Riesz representative in an orthonormal basis `eᵢ`: `q♯ = ∑ᵢ conj (q(eᵢ)) eᵢ`. -/
+theorem toDual_symm_eq_sum (q : StrongDual 𝕜 E) {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι 𝕜 E) :
+    (toDual 𝕜 E).symm q = ∑ i, starRingEnd 𝕜 (q (b i)) • b i := by
+  conv_lhs => rw [← b.sum_repr' ((toDual 𝕜 E).symm q)]
+  simp only [← inner_conj_symm (b _), toDual_symm_apply]
+
 section Real
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [CompleteSpace F]
@@ -163,6 +214,14 @@ theorem isInvertible_of_apply_apply_eq_mul_inner {c : ℝ} (hc : c ≠ 0)
   refine ⟨(Units.mk0 c hc) • e,
     ContinuousLinearMap.ext fun b ↦ ContinuousLinearMap.ext fun a ↦ ?_⟩
   simpa [e] using (hB b a).symm
+
+/-- The real Riesz map to the continuous dual is invertible on every Hilbert space. -/
+theorem isInvertible_innerSL {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] :
+    (innerSL ℝ (E := E)).IsInvertible :=
+  isInvertible_of_apply_apply_eq_mul_inner one_ne_zero fun b a ↦ by
+    rw [one_mul]
+    exact innerSL_apply_apply ℝ b a
 
 /-- The adjoint of the Fréchet–Riesz operator of a real bilinear form represents the transposed
 form. -/
@@ -198,6 +257,24 @@ theorem isSymmetric_continuousLinearMapOfBilin {B : F →L[ℝ] F →L[ℝ] ℝ}
   fun u v ↦ by
     rw [ContinuousLinearMap.coe_coe, continuousLinearMapOfBilin_apply, real_inner_comm,
       continuousLinearMapOfBilin_apply, hB]
+
+/-- The Riesz operator preserves the norm of the covector obtained by fixing the first argument. -/
+@[simp]
+theorem norm_continuousLinearMapOfBilin_apply (B : F →L[ℝ] F →L[ℝ] ℝ) (v : F) :
+    ‖continuousLinearMapOfBilin B v‖ = ‖B v‖ := by
+  simp [continuousLinearMapOfBilin]
+
+/-- A strictly positive real bilinear form in finite dimension has an invertible Riesz operator. -/
+theorem isUnit_continuousLinearMapOfBilin_of_pos
+    [FiniteDimensional ℝ F] {B : F →L[ℝ] F →L[ℝ] ℝ}
+    (hpos : ∀ v : F, v ≠ 0 → 0 < B v v) : IsUnit (continuousLinearMapOfBilin B) := by
+  apply isUnit_continuousLinearMapOfBilin
+  apply (LinearMap.ker_eq_bot).mp
+  apply LinearMap.ker_eq_bot'.mpr
+  intro v hv
+  by_contra hne
+  have hvv : B v v = 0 := congrArg (fun l : F →L[ℝ] ℝ ↦ l v) hv
+  exact (hpos v hne).ne' hvv
 
 end Real
 
@@ -299,7 +376,54 @@ theorem _root_.LinearMap.dualMetric_dualMap_left (T : E →ₗ[𝕜] F)
 
 end FiniteDimensional
 
+section ReRiesz
+
+open Complex
+open scoped InnerProductSpace
+
+variable {W W' : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  [NormedAddCommGroup W'] [InnerProductSpace ℂ W'] [CompleteSpace W']
+
+/-- **The real Riesz representative.** For a complex isomorphism `e : W ≃L[ℂ] W'` onto a complex
+Hilbert space, the vector `w ∈ W'` representing a real functional `f` on `W` through the real part
+of the inner product: `Re ⟪w', w⟫ = f (e⁻¹ w')` for every `w'` (`re_inner_reRiesz`). It is the
+Riesz representative of the complex-linear extension of `f ∘ e⁻¹`. -/
+noncomputable def reRiesz (e : W ≃L[ℂ] W') : (W →L[ℝ] ℝ) →L[ℝ] W' :=
+  LinearMap.toContinuousLinearMap
+    { toFun := fun f ↦ (toDual ℂ W').symm
+        (StrongDual.extendRCLike (f ∘L (e.symm : W' →L[ℂ] W).restrictScalars ℝ))
+      map_add' := fun f g ↦ ext_inner_left ℂ fun w ↦ by
+        simp [StrongDual.extendRCLike_apply, inner_add_right]
+        ring
+      map_smul' := fun r f ↦ ext_inner_left ℂ fun w ↦ by
+        simp [StrongDual.extendRCLike_apply, inner_smul_right_eq_smul]
+        ring }
+
+theorem reRiesz_apply (e : W ≃L[ℂ] W') (f : W →L[ℝ] ℝ) :
+    reRiesz e f = (toDual ℂ W').symm
+      (StrongDual.extendRCLike (f ∘L (e.symm : W' →L[ℂ] W).restrictScalars ℝ)) :=
+  (rfl)
+
+/-- The real Riesz representative of `f` represents `f ∘ e⁻¹` through the real part of the inner
+product. -/
+@[simp]
+theorem re_inner_reRiesz (e : W ≃L[ℂ] W') (f : W →L[ℝ] ℝ) (w : W') :
+    re ⟪w, reRiesz e f⟫_ℂ = f (e.symm w) := by
+  simp [reRiesz_apply, ← RCLike.re_to_complex]
+
+end ReRiesz
+
 end InnerProductSpace
+
+/-- The inner-product functionals `⟪vᵢ, ·⟫` of a linearly independent family `vᵢ` are linearly
+independent, since `v ↦ ⟪v, ·⟫` is injective and conjugate-linear. -/
+theorem LinearIndependent.innerSL {𝕜 F ι : Type*} [RCLike 𝕜] [NormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] {v : ι → F} (hv : LinearIndependent 𝕜 v) :
+    LinearIndependent 𝕜 fun i ↦ _root_.innerSL 𝕜 (v i) :=
+  -- `_root_` is needed because `innerSL` alone would refer to this theorem.
+  hv.map_of_surjective_injectiveₛ (starRingEnd 𝕜)
+    (_root_.innerSL 𝕜 : F →L⋆[𝕜] StrongDual 𝕜 F).toLinearMap.toAddMonoidHom
+    (starRingEnd 𝕜).surjective (fun _ _ ↦ innerSL_inj.mp) fun _ _ ↦ by simp
 
 namespace ContinuousLinearMap
 
@@ -353,3 +477,38 @@ theorem norm_imGradient_le (P : E →L[ℝ] ℂ) : ‖P.imGradient‖ ≤ ‖P�
   exact (Complex.imCLM.opNorm_comp_le P).trans (by rw [Complex.imCLM_norm, one_mul])
 
 end ContinuousLinearMap
+
+namespace OrthonormalBasis
+
+open scoped RealInnerProductSpace
+
+variable {E ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fintype ι]
+
+/-- A space with a finite orthonormal basis is complete, so the real and imaginary parts of a
+real-linear `P : E → ℂ` are represented by vectors `g₁` and `p`: `⟪g₁, v⟫ = Re (P v)` and
+`⟪p, v⟫ = Im (P v)`. -/
+theorem exists_inner_eq_re_and_inner_eq_im (b : OrthonormalBasis ι ℝ E) (P : E →L[ℝ] ℂ) :
+    ∃ g₁ p : E, (∀ v, ⟪g₁, v⟫ = (P v).re) ∧ ∀ v, ⟪p, v⟫ = (P v).im := by
+  have := Module.Finite.of_basis b.toBasis
+  have := FiniteDimensional.completeSpace ℝ E
+  exact ⟨P.reGradient, P.imGradient, P.inner_reGradient, P.inner_imGradient⟩
+
+/-- **A complex-valued covector expanded in an orthonormal basis.** If `g₁` and `p` represent the
+real and imaginary parts of `L : E → ℂ`, then for every real-linear `T` into a complex vector space,
+`∑ᵢ L(bᵢ) T(bᵢ) = T g₁ + i T p`. In particular the sum does not depend on the basis. -/
+theorem sum_smul_apply_eq_add (b : OrthonormalBasis ι ℝ E) {M : Type*} [AddCommGroup M]
+    [Module ℂ M] [Module ℝ M] [IsScalarTower ℝ ℂ M] (T : E →ₗ[ℝ] M) {L : E → ℂ} {g₁ p : E}
+    (h₁ : ∀ v, ⟪g₁, v⟫ = (L v).re) (h₂ : ∀ v, ⟪p, v⟫ = (L v).im) :
+    ∑ i, L (b i) • T (b i) = T g₁ + Complex.I • T p := by
+  -- Expand `g₁` and `p` in the basis `b`.
+  have hexp (g : E) : T g = ∑ i, ⟪g, b i⟫ • T (b i) := by
+    conv_lhs => rw [← b.sum_repr' g]
+    simp only [map_sum, map_smul, real_inner_comm g]
+  rw [hexp, hexp, Finset.smul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [h₁, h₂, RCLike.real_smul_eq_coe_smul (K := ℂ), RCLike.real_smul_eq_coe_smul (K := ℂ),
+    smul_smul, ← add_smul]
+  conv_lhs => rw [← Complex.re_add_im (L (b i))]
+  simp [mul_comm]
+
+end OrthonormalBasis

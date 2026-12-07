@@ -24,6 +24,7 @@ formalizations for group homomorphisms.
 
 ## Main results
 
+* `LieSubalgebra.eq_graph_iff`: recognition by the first projection and coordinate agreement.
 * `LieHom.mem_graph_iff`: membership in the graph is equality with the image.
 * `LieHom.graph_eq_range_prod`: the graph is the range of the product of the identity with the map.
 -/
@@ -63,12 +64,12 @@ theorem graph_eq_range_prod (f : L →ₗ⁅R⁆ L₂) :
 /-- A Lie algebra is naturally equivalent to the graph of any homomorphism out of it. -/
 def graphEquiv (f : L →ₗ⁅R⁆ L₂) : L ≃ₗ⁅R⁆ f.graph where
   toFun x := ⟨(x, f x), (f.mem_graph_iff _).2 rfl⟩
-  invFun x := x.1.1
+  invFun x := x.val.1
   map_add' x y := by ext <;> simp
   map_smul' c x := by ext <;> simp
   map_lie' {x y} := by ext <;> simp
   left_inv _ := rfl
-  right_inv x := Subtype.ext (Prod.ext rfl ((f.mem_graph_iff _).1 x.2).symm)
+  right_inv x := Subtype.ext (Prod.ext rfl ((f.mem_graph_iff _).1 x.property).symm)
 
 /-- The canonical equivalence to the graph sends `x` to `(x, f x)`. -/
 @[simp]
@@ -78,6 +79,30 @@ theorem coe_graphEquiv_apply (f : L →ₗ⁅R⁆ L₂) (x : L) :
 /-- The inverse of the canonical equivalence to the graph is first-coordinate projection. -/
 @[simp]
 theorem graphEquiv_symm_apply (f : L →ₗ⁅R⁆ L₂) (x : f.graph) :
-    f.graphEquiv.symm x = x.1.1 := (rfl)
+    f.graphEquiv.symm x = x.val.1 := (rfl)
 
 end LieHom
+
+namespace LieSubalgebra
+
+/-- A Lie subalgebra is the graph of a given homomorphism exactly when its first projection
+is surjective and its second coordinate agrees with that homomorphism. -/
+theorem eq_graph_iff (S : LieSubalgebra R (L × L₂)) (f : L →ₗ⁅R⁆ L₂) :
+    S = f.graph ↔ Function.Surjective (fun x : S ↦ x.val.1) ∧
+      ∀ x : S, x.val.2 = f x.val.1 := by
+  constructor
+  · rintro rfl
+    exact ⟨fun a ↦ ⟨⟨(a, f a), (f.mem_graph_iff _).mpr rfl⟩, rfl⟩,
+      fun x ↦ (f.mem_graph_iff _).mp x.property⟩
+  · rintro ⟨hf, hc⟩
+    apply SetLike.ext
+    rintro ⟨a, b⟩
+    rw [f.mem_graph_iff]
+    constructor
+    · exact fun hz ↦ hc ⟨(a, b), hz⟩
+    · intro hab
+      obtain ⟨x, hx⟩ := hf a
+      have he : x.val = (a, b) := Prod.ext hx ((hc x).trans ((congrArg f hx).trans hab.symm))
+      exact he ▸ x.property
+
+end LieSubalgebra

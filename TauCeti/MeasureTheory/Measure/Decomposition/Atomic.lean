@@ -5,10 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Measure.Atom
 public import Mathlib.MeasureTheory.Measure.AEMeasurable
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+public import Mathlib.MeasureTheory.Measure.MutuallySingular
 public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
+public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+import Mathlib.MeasureTheory.Measure.Real
+import Mathlib.MeasureTheory.Measure.WithDensityFinite
+import Mathlib.Topology.Order.IsLUB
 
 /-!
 # Atomic/diffuse decomposition of an s-finite measure
@@ -16,6 +23,15 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 For an s-finite measure with measurable singletons, the points of positive singleton mass form a
 countable, hence measurable, set. Restricting the measure to this set preserves every point mass;
 restricting it to the complement gives a measure with zero mass on every singleton.
+
+Without measurable singletons, atoms are measurable sets of positive mass whose measurable subsets
+have zero or full mass (`MeasureTheory.Measure.IsAtom`). Every s-finite measure is carried, up to
+an atomless part, by countably many pairwise disjoint atoms: there is a countable family of such
+atoms off whose union the measure has no atoms
+(`MeasureTheory.Measure.exists_countable_isAtom_noAtoms_restrict_compl`). Such a family of atoms
+has maximal mass for an equivalent finite measure, so an atom of the remaining part could be added
+to it. For a σ-finite measure every atom has finite mass, so the measure splits into countably many
+finite atoms and an atomless remainder.
 
 ## Main definitions
 
@@ -31,7 +47,21 @@ restricting it to the complement gives a measure with zero mass on every singlet
   `MeasureTheory.Measure.diffusePart_apply_singleton`: singleton evaluations of the two parts.
 * `MeasureTheory.Measure.atomicPart_eq_sum_dirac`: the atomic part as a sum of weighted Dirac
   measures.
+* `MeasureTheory.Measure.lintegral_measure_singleton`: `∫⁻ x, ν {x} ∂μ = ∑' x, ν {x} * μ {x}`.
 * `MeasureTheory.Measure.atomicPart_add_diffusePart`: `atomicPart μ + diffusePart μ = μ`.
+* `MeasureTheory.Measure.eq_atomicPart_and_eq_diffusePart_of_eq_add`: the split is unique among
+  sums of a countably carried measure and a measure with zero singleton masses.
+* `MeasureTheory.Measure.mutuallySingular_atomicPart`: the atomic part is mutually singular to
+  every measure with zero singleton masses.
+* `MeasureTheory.Measure.not_isAtom_diffusePart`: on a countably separated space, the diffuse part
+  of a σ-finite measure has no atoms.
+* `MeasureTheory.Measure.exists_countable_isAtom_noAtoms_restrict_compl`: an s-finite measure has a
+  countable family of pairwise disjoint atoms off whose union it has no atoms.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
+  Springer, 2016, proof of Theorem 1.3.26 (the splitting into an atomic and an atomless part).
 -/
 
 public section
@@ -39,6 +69,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set
+open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
@@ -108,6 +139,28 @@ instance diffusePart_isFiniteMeasure (μ : Measure X) [IsFiniteMeasure μ] :
   unfold diffusePart
   infer_instance
 
+/-- The atomic part of a σ-finite measure is σ-finite. -/
+instance atomicPart_sigmaFinite (μ : Measure X) [SigmaFinite μ] :
+    SigmaFinite (atomicPart μ) := by
+  unfold atomicPart
+  infer_instance
+
+/-- The diffuse part of a σ-finite measure is σ-finite. -/
+instance diffusePart_sigmaFinite (μ : Measure X) [SigmaFinite μ] :
+    SigmaFinite (diffusePart μ) := by
+  unfold diffusePart
+  infer_instance
+
+/-- The atomic part of an s-finite measure is s-finite. -/
+instance atomicPart_sFinite (μ : Measure X) [SFinite μ] : SFinite (atomicPart μ) := by
+  unfold atomicPart
+  infer_instance
+
+/-- The diffuse part of an s-finite measure is s-finite. -/
+instance diffusePart_sFinite (μ : Measure X) [SFinite μ] : SFinite (diffusePart μ) := by
+  unfold diffusePart
+  infer_instance
+
 variable [MeasurableSingletonClass X]
 
 /-- An s-finite measure has at most countably many positive-mass singleton sets. -/
@@ -115,6 +168,28 @@ theorem countable_positiveSingletons (μ : Measure X) [SFinite μ] :
     (positiveSingletons μ).Countable := by
   simpa [positiveSingletons, pos_iff_ne_zero] using
     (Measure.countable_meas_level_set_pos (μ := μ) (g := id) measurable_id)
+
+/-- A finite measure has only finitely many singletons of mass at least a nonzero threshold. -/
+theorem finite_setOf_le_measure_singleton (μ : Measure X) [IsFiniteMeasure μ]
+    {ε : ℝ≥0∞} (hε : ε ≠ 0) : {x | ε ≤ μ {x}}.Finite := by
+  by_contra hinf
+  exact measure_ne_top μ _ (Set.Infinite.meas_eq_top hinf ⟨ε, hε, fun _ hx ↦ hx⟩)
+
+/-- The number of singletons of mass at least `ε`, multiplied by `ε`, is bounded by the
+mass of the whole space. For an infinite set of such points, `Set.ncard` is zero. -/
+theorem ncard_setOf_le_measure_singleton_mul_le (μ : Measure X) (ε : ℝ≥0∞) :
+    ({x | ε ≤ μ {x}}.ncard : ℝ≥0∞) * ε ≤ μ univ := by
+  classical
+  by_cases hB : {x | ε ≤ μ {x}}.Finite
+  · rw [Set.ncard_eq_toFinset_card _ hB]
+    calc
+      (hB.toFinset.card : ℝ≥0∞) * ε = ∑ _x ∈ hB.toFinset, ε := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ ∑ x ∈ hB.toFinset, μ {x} :=
+        Finset.sum_le_sum fun x hx ↦ hB.mem_toFinset.mp hx
+      _ = μ hB.toFinset := sum_measure_singleton
+      _ ≤ μ univ := measure_mono (subset_univ _)
+  · simp [Set.Infinite.ncard hB]
 
 /-- The positive-mass singleton points form a measurable set for an s-finite measure. -/
 theorem measurableSet_positiveSingletons (μ : Measure X) [SFinite μ] :
@@ -129,48 +204,46 @@ theorem atomicPart_apply_singleton (μ : Measure X) (x : X) :
   · exact le_antisymm (restrict_apply_le _ _) (by simp [hx])
   · exact restrict_eq_self μ (singleton_subset_iff.2 hx)
 
+open Function in
 /-- The atomic part is the sum of the point masses at its supporting points. -/
 theorem atomicPart_eq_sum_dirac (μ : Measure X) :
     atomicPart μ = Measure.sum fun x : positiveSingletons μ ↦
       μ {(x : X)} • Measure.dirac (x : X) := by
   ext s hs
-  rw [atomicPart, restrict_apply hs, Measure.sum_apply _ hs]
-  set A := s ∩ positiveSingletons μ with hA
-  have hsum : ∑' x : positiveSingletons μ, (μ {(x : X)} • Measure.dirac (x : X)) s =
-      ∑' x : X, A.indicator (fun y ↦ μ {y}) x := by
-    simp only [smul_apply, Measure.dirac_apply' _ hs, smul_eq_mul]
-    rw [tsum_subtype (positiveSingletons μ) fun x ↦ μ {x} * s.indicator 1 x]
+  set A := s ∩ positiveSingletons μ
+  -- both sides are the sum of the singleton masses over `A`
+  have hsum : (Measure.sum fun x : positiveSingletons μ ↦ μ {(x : X)} • dirac (x : X)) s =
+      ∑' x : A, μ {(x : X)} := by
+    rw [Measure.sum_apply _ hs, tsum_subtype (positiveSingletons μ) fun x ↦ (μ {x} • dirac x) s,
+      tsum_subtype A fun x ↦ μ {x}]
     congr 1
     ext x
     by_cases hxs : x ∈ s <;> by_cases hxP : x ∈ positiveSingletons μ <;>
-      simp [Set.indicator, hA, hxs, hxP]
-  rw [hsum]
-  by_cases hc : A.Countable
-  · have := hc.to_subtype
-    rw [← tsum_subtype A fun y ↦ μ {y}, ← measure_iUnion
-      (fun x y hxy ↦ disjoint_singleton.2 (fun h ↦ hxy (Subtype.ext h)))
-      (fun x ↦ measurableSet_singleton (x : X))]
-    congr 1
-    ext y
-    simp
-  · have htop : ∑' x : X, A.indicator (fun y ↦ μ {y}) x = ⊤ := by
-      by_contra h
-      refine hc ((Summable.countable_support_ennreal h).mono fun y hy ↦ ?_)
-      simp only [Function.mem_support, Set.indicator_apply_ne_zero]
-      exact ⟨hy, hy.2⟩
-    have hμ : μ A = ⊤ := by
-      by_contra h
-      have hU : (⋃ x : A, ({(x : X)} : Set X)) = A := by
-        ext y
-        simp
-      refine hc (Set.countable_coe_iff.1 (Set.countable_univ_iff.1 ?_))
-      refine (countable_meas_pos_of_disjoint_of_meas_iUnion_ne_top μ
-        (As := fun x : A ↦ ({(x : X)} : Set X)) (fun x ↦ measurableSet_singleton (x : X))
-        (fun x y hxy ↦ disjoint_singleton.2 (fun h ↦ hxy (Subtype.ext h)))
-        (by rw [hU]; exact h)).mono ?_
-      intro x _
-      exact pos_iff_ne_zero.2 x.2.2
-    rw [htop, hμ]
+      simp [A, indicator, hs, hxs, hxP]
+  have hdisj : Pairwise (Disjoint on fun x : A ↦ ({(x : X)} : Set X)) :=
+    fun x y hxy ↦ disjoint_singleton.2 fun h ↦ hxy (Subtype.ext h)
+  have hU : μ A = μ (⋃ x : A, ({(x : X)} : Set X)) := by rw [iUnion_of_singleton_coe]
+  rw [atomicPart_apply μ s hs, hsum, hU]
+  refine le_antisymm ?_
+    (tsum_meas_le_meas_iUnion_of_disjoint μ (fun x ↦ measurableSet_singleton _) hdisj)
+  rcases eq_or_ne (∑' x : A, μ {(x : X)}) ⊤ with htop | htop
+  · exact htop ▸ le_top
+  · -- a finite sum of positive masses has only countably many terms
+    have : Countable A := countable_univ_iff.1 <|
+      (Summable.countable_support_ennreal htop).mono fun x _ ↦
+        (mem_positiveSingletons_iff μ x).1 x.property.2
+    rw [measure_iUnion hdisj fun x ↦ measurableSet_singleton _]
+
+/-- Integrating the singleton masses of an s-finite measure `ν` against a measure `μ` sums the
+products of their singleton masses: `∫⁻ x, ν {x} ∂μ = ∑' x, ν {x} * μ {x}`. Only the countably
+many positive-mass singletons of `ν` contribute. When the diagonal of `X × X` is measurable and
+`μ = ν` is s-finite, this is the mass `∑' x, μ {x} ^ 2` of the diagonal under `μ.prod μ`. -/
+theorem lintegral_measure_singleton (μ ν : Measure X) [SFinite ν] :
+    ∫⁻ x, ν {x} ∂μ = ∑' x, ν {x} * μ {x} := by
+  rw [← setLIntegral_eq_of_support_subset (s := positiveSingletons ν) fun _ hx ↦ hx,
+    lintegral_countable _ (countable_positiveSingletons ν),
+    tsum_subtype_eq_of_support_subset (f := fun x ↦ ν {x} * μ {x})
+      fun _ hx ↦ left_ne_zero_of_mul hx]
 
 /-- The diffuse part gives zero mass to every singleton. -/
 theorem diffusePart_apply_singleton (μ : Measure X) (x : X) :
@@ -185,6 +258,12 @@ theorem atomicPart_apply_compl (μ : Measure X) [SFinite μ] :
   rw [atomicPart_apply μ _ (measurableSet_positiveSingletons μ).compl]
   simp
 
+/-- On a space with measurable singletons, the atomic part of an s-finite measure is mutually
+singular to every measure with zero singleton masses. -/
+theorem mutuallySingular_atomicPart (μ ν : Measure X) [SFinite μ] [NullSingletonClass ν] :
+    atomicPart μ ⟂ₘ ν :=
+  .of_countable (countable_positiveSingletons μ) (atomicPart_apply_compl μ)
+
 /-- The point-mass part and the diffuse remainder sum to the original s-finite measure. -/
 theorem atomicPart_add_diffusePart (μ : Measure X) [SFinite μ] :
     atomicPart μ + diffusePart μ = μ := by
@@ -194,6 +273,115 @@ theorem atomicPart_add_diffusePart (μ : Measure X) [SFinite μ] :
 instance diffusePart_nullSingletonClass (μ : Measure X) :
     NullSingletonClass (diffusePart μ) :=
   ⟨diffusePart_apply_singleton μ⟩
+
+omit [MeasurableSingletonClass X] in
+/-- **Uniqueness of the atomic/diffuse split.** If `μ = ν₁ + ν₂`, where `ν₁` is carried by a
+countable set and `ν₂` gives zero mass to every singleton, then `ν₁` is the atomic part and `ν₂`
+the diffuse part of `μ`. -/
+theorem eq_atomicPart_and_eq_diffusePart_of_eq_add {μ ν₁ ν₂ : Measure X} {S : Set X}
+    (hS : S.Countable) (hν₁ : ν₁ Sᶜ = 0) [NullSingletonClass ν₂] (h : μ = ν₁ + ν₂) :
+    ν₁ = atomicPart μ ∧ ν₂ = diffusePart μ := by
+  have hsing (x : X) : μ {x} = ν₁ {x} := by simp [h]
+  have hsub : positiveSingletons μ ⊆ S := fun x hx ↦ by
+    by_contra hxS
+    exact hx ((hsing x).trans (measure_mono_null (singleton_subset_iff.2 hxS) hν₁))
+  have h₁ : ν₁ (positiveSingletons μ)ᶜ = 0 := by
+    -- inside `S`, the complement consists of countably many `ν₁`-null points
+    rw [← inter_union_sdiff (positiveSingletons μ)ᶜ S]
+    refine measure_union_null ((measure_null_iff_singleton (hS.mono inter_subset_right)).2
+      fun x hx ↦ ?_) (measure_mono_null (sdiff_subset_compl _ _) hν₁)
+    simpa [hsing] using hx.1
+  have h₂ : ν₂ (positiveSingletons μ) = 0 := (hS.mono hsub).measure_zero ν₂
+  have hres (A : Set X) : μ.restrict A = ν₁.restrict A + ν₂.restrict A := by
+    rw [h, restrict_add]
+  constructor
+  · rw [atomicPart, hres, restrict_eq_zero.2 h₂, add_zero,
+      restrict_eq_self_of_ae_mem (mem_ae_iff.2 h₁)]
+  · rw [diffusePart, hres, restrict_eq_zero.2 h₁, zero_add,
+      restrict_eq_self_of_ae_mem (s := (positiveSingletons μ)ᶜ) (compl_mem_ae_iff.2 h₂)]
+
+omit [MeasurableSingletonClass X] in
+/-- The diffuse part of a σ-finite measure on a countably separated space has no atoms. -/
+theorem not_isAtom_diffusePart [MeasurableSpace.CountablySeparated X] (μ : Measure X)
+    [SigmaFinite μ] (s : Set X) : ¬ (diffusePart μ).IsAtom s :=
+  have := MeasurableSpace.measurableSingletonClass_of_countablySeparated (α := X)
+  not_isAtom_of_nullSingletonClass s
+
+end MeasureTheory.Measure
+
+namespace MeasureTheory.Measure
+
+variable {X : Type*} [MeasurableSpace X]
+
+/-- An s-finite measure has a countable family of atoms off whose union it has no atoms. The atoms
+are not yet disjoint; see `exists_countable_isAtom_noAtoms_restrict_compl`. -/
+private theorem exists_countable_isAtom_noAtoms_restrict_compl_aux (μ : Measure X) [SFinite μ] :
+    ∃ 𝒜 : Set (Set X), 𝒜.Countable ∧ (∀ A ∈ 𝒜, μ.IsAtom A) ∧
+      NoAtoms (μ.restrict (⋃₀ 𝒜)ᶜ) := by
+  -- Measure countable unions of atoms by the equivalent finite measure `ν` and take a family of
+  -- maximal `ν`-mass, as the union of a maximizing sequence of families.
+  set ν := μ.toFinite
+  set F := {𝒜 : Set (Set X) | 𝒜.Countable ∧ ∀ A ∈ 𝒜, μ.IsAtom A}
+  set V := (fun 𝒜 ↦ ν.real (⋃₀ 𝒜)) '' F
+  have hF : ∀ 𝒜 ∈ F, MeasurableSet (⋃₀ 𝒜) := fun 𝒜 h𝒜 ↦
+    MeasurableSet.sUnion h𝒜.1 fun A hA ↦ (h𝒜.2 A hA).measurableSet
+  have hVne : V.Nonempty := ⟨_, ∅, ⟨countable_empty, by simp⟩, rfl⟩
+  have hVbdd : BddAbove V := ⟨ν.real univ, by
+    rintro _ ⟨𝒜, -, rfl⟩
+    exact measureReal_mono (subset_univ _)⟩
+  obtain ⟨u, -, hu, huV⟩ := exists_seq_tendsto_sSup hVne hVbdd
+  choose 𝒜 h𝒜F h𝒜u using huV
+  have hmemF : (⋃ n, 𝒜 n) ∈ F := ⟨countable_iUnion fun n ↦ (h𝒜F n).1, fun A hA ↦ by
+    obtain ⟨n, hn⟩ := mem_iUnion.1 hA
+    exact (h𝒜F n).2 A hn⟩
+  refine ⟨⋃ n, 𝒜 n, hmemF.1, hmemF.2, ?_⟩
+  set U := ⋃₀ ⋃ n, 𝒜 n with hUdef
+  have hU : MeasurableSet U := hF _ hmemF
+  have hmax : ∀ 𝒜' ∈ F, ν.real (⋃₀ 𝒜') ≤ ν.real U := by
+    intro 𝒜' h𝒜'
+    refine (le_csSup hVbdd ⟨𝒜', h𝒜', rfl⟩).trans (le_of_tendsto' hu fun n ↦ ?_)
+    rw [← h𝒜u n]
+    exact measureReal_mono (sUnion_mono (subset_iUnion 𝒜 n))
+  -- An atom `s` of the remaining part gives an atom `s ∩ Uᶜ` of `μ` that would increase the mass.
+  refine ⟨fun s hs ↦ ?_⟩
+  have hB : μ.IsAtom (s ∩ Uᶜ) := hs.inter_of_restrict hU.compl
+  have hins : insert (s ∩ Uᶜ) (⋃ n, 𝒜 n) ∈ F :=
+    ⟨hmemF.1.insert _, fun A hA ↦ hA.elim (fun h ↦ h ▸ hB) (hmemF.2 A)⟩
+  have hνB : ν.real (s ∩ Uᶜ) ≠ 0 := by
+    rw [measureReal_ne_zero_iff]
+    exact fun h ↦ hB.measure_ne_zero (absolutelyContinuous_toFinite μ h)
+  have := hmax _ hins
+  rw [sUnion_insert, ← hUdef,
+    measureReal_union (s₂ := U) (disjoint_compl_left.mono_left inter_subset_right) hU] at this
+  exact hνB (le_antisymm (by linarith) measureReal_nonneg)
+
+/-- **Atomic decomposition.** An s-finite measure has a countable family of pairwise disjoint atoms
+off whose union it has no atoms. -/
+theorem exists_countable_isAtom_noAtoms_restrict_compl (μ : Measure X) [SFinite μ] :
+    ∃ 𝒜 : Set (Set X), 𝒜.Countable ∧ 𝒜.PairwiseDisjoint id ∧ (∀ A ∈ 𝒜, μ.IsAtom A) ∧
+      NoAtoms (μ.restrict (⋃₀ 𝒜)ᶜ) := by
+  obtain ⟨ℬ, hℬc, hℬa, hℬ⟩ := exists_countable_isAtom_noAtoms_restrict_compl_aux μ
+  rcases ℬ.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨∅, countable_empty, pairwiseDisjoint_empty, by simp, hℬ⟩
+  obtain ⟨B, rfl⟩ := hℬc.exists_eq_range hne
+  have hBa (n : ℕ) : μ.IsAtom (B n) := hℬa _ (mem_range_self n)
+  -- Make the atoms disjoint: each piece is null or an atom, and the null pieces are discarded.
+  set D := disjointed B
+  have hDm (n : ℕ) : MeasurableSet (D n) :=
+    MeasurableSet.disjointed (fun k ↦ (hBa k).measurableSet) n
+  have hae : ⋃₀ (D '' {n | μ (D n) ≠ 0}) =ᵐ[μ] ⋃₀ range B := by
+    rw [sUnion_range, ← iUnion_disjointed, sUnion_image]
+    -- Piecewise, only the null pieces are dropped.
+    refine Filter.EventuallyEqSet.countable_iUnion fun n ↦ ?_
+    by_cases hn : μ (D n) = 0
+    · simpa [hn] using (ae_eq_empty.2 hn).symm
+    · simp [hn, D]
+  refine ⟨D '' {n | μ (D n) ≠ 0}, (to_countable _).image D, ?_, ?_, ?_⟩
+  · rintro _ ⟨i, -, rfl⟩ _ ⟨j, -, rfl⟩ hij
+    exact disjoint_disjointed B fun h ↦ hij (h ▸ rfl)
+  · rintro _ ⟨n, hn, rfl⟩
+    exact (hBa n).of_subset (disjointed_subset B n) (hDm n) hn
+  · rwa [restrict_congr_set hae.compl]
 
 end MeasureTheory.Measure
 

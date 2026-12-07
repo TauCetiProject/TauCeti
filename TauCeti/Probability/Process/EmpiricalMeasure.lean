@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.Probability.UniformOn
+public import Mathlib.Dynamics.Ergodic.EmpiricalMeasure
+import Mathlib.MeasureTheory.Group.LIntegral
+import all Mathlib.Dynamics.Ergodic.EmpiricalMeasure
 
 /-!
 # Empirical measures of finite families and sequences
@@ -19,7 +23,9 @@ For a nonempty index type its underlying measure is a probability measure, packa
 `empiricalMeasureOfFintype`; as its `κ := Fin (n + 1)` case, `empiricalMeasure` is the empirical
 probability measure of the first `n + 1` terms of a sequence. The successor indexing is what
 supplies the `Nonempty` instance for the sequence form, so it needs no side condition, and it
-matches the shape used in limit theorems.
+matches the shape used in limit theorems. For an orbit `i ↦ f^[i] x`, the underlying measure
+agrees with Mathlib's dynamical `MeasureTheory.empiricalMeasure`
+(`empiricalMeasure_iterate_toMeasure`), so Mathlib's Birkhoff-average results apply.
 
 There is one construction, not three: the probability measures are *defined* from the finite
 measure, and the sequence form as a specialization, so they can never drift apart.
@@ -27,7 +33,10 @@ measure, and the sequence form as a specialization, so they can never drift apar
 The API covers evaluation, integration, pushforward, continuity, measurability and finite support.
 Values are counted with multiplicity: the empirical measure depends only on the multiset of values,
 so it is invariant under reindexing. The empirical measure of a concatenation is the average of the
-empirical measures of its pieces weighted by their sizes. The finite-population form is used by
+empirical measures of its pieces weighted by their sizes. On a commutative additive group with
+jointly measurable addition and an s-finite translation-invariant measure `μ`, the convolution of
+the empirical measure with `μ.withDensity g`, for an almost everywhere measurable `g`, has density
+the average of the translates of `g` by the sample points. The finite-population form is used by
 quantitative sampling arguments and, applied to eigenvalues, defines empirical spectral measures of
 matrices. The sequence form is the process-level input to the empirical-measure form of de
 Finetti's theorem.
@@ -38,7 +47,7 @@ public section
 noncomputable section
 
 open MeasureTheory
-open scoped ENNReal NNReal
+open scoped ENNReal Function NNReal
 
 namespace TauCeti
 
@@ -95,6 +104,22 @@ theorem empiricalFiniteMeasure_apply {x : κ → α} {s : Set α} (hs : Measurab
   rw [empiricalFiniteMeasure_toMeasure]
   simp only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply,
     smul_eq_mul, Measure.dirac_apply' _ hs, Finset.mul_sum]
+
+/-- Evaluation of an empirical finite measure on a measurable set is the proportion of the
+family lying in it, counted with multiplicity. -/
+theorem empiricalFiniteMeasure_apply_eq_card_filter {x : κ → α} {s : Set α}
+    [DecidablePred (· ∈ s)] (hs : MeasurableSet s) :
+    (empiricalFiniteMeasure x : Measure α) s =
+      ((Fintype.card κ : ℕ) : ℝ≥0∞)⁻¹ * (Finset.univ.filter fun i ↦ x i ∈ s).card := by
+  rw [empiricalFiniteMeasure_apply hs]
+  simp [Set.indicator_apply]
+
+/-- An empirical finite measure is carried by the finite set of values of the family. -/
+theorem ae_mem_image_empiricalFiniteMeasure [MeasurableSingletonClass α] [DecidableEq α]
+    (x : κ → α) : ∀ᵐ y ∂(empiricalFiniteMeasure x : Measure α), y ∈ Finset.univ.image x := by
+  rw [empiricalFiniteMeasure_toMeasure, ae_finsetSum_measure_iff]
+  intro i _
+  exact Measure.ae_smul_measure (by simp) _
 
 /-- A nonempty family has an empirical probability measure. -/
 instance isProbabilityMeasure_empiricalFiniteMeasure [Nonempty κ] (x : κ → α) :
@@ -223,6 +248,42 @@ theorem continuous_empiricalFiniteMeasure [TopologicalSpace α] [OpensMeasurable
 
 end FiniteFamily
 
+section Convolution
+
+open Finset
+
+variable {κ G : Type*} [Fintype κ] [AddCommGroup G] [MeasurableSpace G] [MeasurableAdd₂ G]
+  {μ : Measure G} [SFinite μ] [μ.IsAddLeftInvariant]
+
+/-- The convolution of the empirical measure of `x` with `μ.withDensity g`, for an s-finite,
+translation-invariant measure `μ` on a commutative additive group with jointly measurable addition
+and an almost everywhere measurable density `g`, has density the average
+`(card κ)⁻¹ ∑ᵢ g (t - xᵢ)` of the translates of `g` by the sample points. -/
+theorem empiricalFiniteMeasure_conv_withDensity (x : κ → G) {g : G → ℝ≥0∞}
+    (hg : AEMeasurable g μ) :
+    (empiricalFiniteMeasure x : Measure G) ∗ μ.withDensity g =
+      μ.withDensity fun t ↦ ∑ i, ((Fintype.card κ : ℕ) : ℝ≥0∞)⁻¹ * g (t - x i) := by
+  have hgi (i : κ) : AEMeasurable (fun t ↦ g (t - x i)) μ :=
+    hg.comp_quasiMeasurePreserving (measurePreserving_sub_right μ (x i)).quasiMeasurePreserving
+  refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
+  rw [Measure.lintegral_conv hf, lintegral_empiricalFiniteMeasure
+      (f := fun y ↦ ∫⁻ z, f (y + z) ∂μ.withDensity g)
+      (hf.comp measurable_add).lintegral_prod_right',
+    lintegral_withDensity_eq_lintegral_mul₀
+      (Finset.aemeasurable_fun_sum _ fun i _ ↦ (hgi i).const_mul _) hf.aemeasurable]
+  simp only [Pi.mul_apply, sum_mul]
+  rw [lintegral_finsetSum' (f := fun i a ↦ _ * g (a - x i) * f a) _
+      fun i _ ↦ ((hgi i).const_mul _).mul hf.aemeasurable, mul_sum]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [lintegral_withDensity_eq_lintegral_mul₀ hg (by fun_prop : Measurable _).aemeasurable]
+  simp_rw [mul_assoc]
+  rw [lintegral_const_mul'' (f := fun a ↦ g (a - x i) * f a) _ ((hgi i).mul hf.aemeasurable)]
+  congr 1
+  rw [← lintegral_add_left_eq_self (fun t ↦ g (t - x i) * f t) (x i)]
+  simp
+
+end Convolution
+
 section FinitePopulation
 
 variable {κ : Type*} [Fintype κ] [Nonempty κ]
@@ -242,6 +303,12 @@ theorem toFiniteMeasure_empiricalMeasureOfFintype (x : κ → α) :
     (empiricalMeasureOfFintype x).toFiniteMeasure = empiricalFiniteMeasure x :=
   (rfl)
 
+/-- The measure underlying a finite empirical population is the measure underlying its
+empirical finite measure. -/
+theorem empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure (x : κ → α) :
+    (empiricalMeasureOfFintype x : Measure α) = (empiricalFiniteMeasure x : Measure α) :=
+  (rfl)
+
 /-- The measure underlying a finite empirical population is the normalized sum of its Dirac
 masses. -/
 @[simp]
@@ -257,6 +324,14 @@ theorem empiricalMeasureOfFintype_apply {x : κ → α} {s : Set α} (hs : Measu
       ∑ i, s.indicator (1 : α → ℝ≥0∞) (x i) := by
   rw [← ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
     toFiniteMeasure_empiricalMeasureOfFintype, empiricalFiniteMeasure_apply hs]
+
+/-- A finite empirical population charges a set exactly when some member of the population lies
+in it. The set need not be measurable. -/
+theorem empiricalMeasureOfFintype_pos_iff [MeasurableSingletonClass α] {x : κ → α}
+    {s : Set α} :
+    0 < (empiricalMeasureOfFintype x : Measure α) s ↔ ∃ i, x i ∈ s := by
+  simp [empiricalMeasureOfFintype_toMeasure, Measure.dirac_apply, pos_iff_ne_zero,
+    Finset.sum_eq_zero_iff]
 
 /-- Two nonempty finite populations with the same values, counted with multiplicity, have the
 same empirical measure. -/
@@ -301,19 +376,15 @@ theorem empiricalMeasureOfFintype_eq_map_uniformOn [MeasurableSpace κ] [Measura
     (empiricalMeasureOfFintype x : Measure α) =
       (ProbabilityTheory.uniformOn (Set.univ : Set κ)).map x := by
   ext s hs
-  rw [empiricalMeasureOfFintype_apply hs, Measure.map_apply (measurable_of_countable x) hs,
-    ProbabilityTheory.uniformOn_univ]
   classical
   have hpreimage :
       x ⁻¹' s = (Finset.univ.filter fun i => x i ∈ s : Finset κ) := by
     ext i
     simp
-  rw [hpreimage, Measure.count_apply_finset]
-  simp only [Set.indicator_apply, Pi.one_apply]
-  rw [← ENNReal.div_eq_inv_mul]
-  congr 1
-  norm_cast
-  simp
+  rw [empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure,
+    empiricalFiniteMeasure_apply_eq_card_filter hs,
+    Measure.map_apply (measurable_of_countable x) hs, ProbabilityTheory.uniformOn_univ,
+    hpreimage, Measure.count_apply_finset, ENNReal.div_eq_inv_mul]
 
 /-- Integrating against a finite empirical population is averaging over its values. -/
 theorem integral_empiricalMeasureOfFintype [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -323,6 +394,15 @@ theorem integral_empiricalMeasureOfFintype [NormedAddCommGroup E] [NormedSpace �
       ((Fintype.card κ : ℕ) : ℝ)⁻¹ • ∑ i, f (x i) := by
   rw [← ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
     toFiniteMeasure_empiricalMeasureOfFintype, integral_empiricalFiniteMeasure hf]
+
+/-- When singletons are measurable, integrating any function against a finite empirical population
+is averaging over its values; no measurability of the integrand is needed. -/
+theorem integral_empiricalMeasureOfFintype_of_measurableSingletonClass [MeasurableSingletonClass α]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {x : κ → α} (f : α → E) :
+    ∫ y, f y ∂(empiricalMeasureOfFintype x : Measure α) =
+      ((Fintype.card κ : ℕ) : ℝ)⁻¹ • ∑ i, f (x i) := by
+  rw [empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure,
+    integral_empiricalFiniteMeasure_of_measurableSingletonClass]
 
 /-- The Lebesgue integral against a finite empirical population is the average of the values. -/
 theorem lintegral_empiricalMeasureOfFintype {x : κ → α} {f : α → ℝ≥0∞} (hf : Measurable f) :
@@ -344,7 +424,7 @@ theorem continuous_empiricalMeasureOfFintype [TopologicalSpace α] [OpensMeasura
 /-- Finite empirical distributions depend measurably on the population. -/
 theorem measurable_empiricalMeasureOfFintype :
     Measurable (empiricalMeasureOfFintype : (κ → α) → ProbabilityMeasure α) :=
-  (measurable_subtype_coe.comp measurable_empiricalFiniteMeasure).subtype_mk
+  (measurable_subtypeVal.comp measurable_empiricalFiniteMeasure).subtype_mk
 
 /-- A finite empirical population is concentrated on the finite set of its values. -/
 theorem exists_finset_ae_mem_empiricalMeasureOfFintype [MeasurableSingletonClass α]
@@ -352,9 +432,8 @@ theorem exists_finset_ae_mem_empiricalMeasureOfFintype [MeasurableSingletonClass
     ∃ s : Finset α, ∀ᵐ y ∂(empiricalMeasureOfFintype x : Measure α), y ∈ s := by
   classical
   refine ⟨Finset.univ.image x, ?_⟩
-  rw [empiricalMeasureOfFintype_toMeasure, ae_finsetSum_measure_iff]
-  intro i _
-  exact Measure.ae_smul_measure (by simp) _
+  rw [empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure]
+  exact ae_mem_image_empiricalFiniteMeasure x
 
 end FinitePopulation
 
@@ -365,6 +444,22 @@ supplies the `Nonempty` instance, so no side condition is needed. -/
 def empiricalMeasure (x : ℕ → α) (n : ℕ) : ProbabilityMeasure α :=
   empiricalMeasureOfFintype (fun i : Fin (n + 1) => x i)
 
+/-- The finite measure underlying the empirical measure of the first `n + 1` terms of a sequence is
+the empirical finite measure of those terms. -/
+@[simp]
+theorem toFiniteMeasure_empiricalMeasure (x : ℕ → α) (n : ℕ) :
+    (empiricalMeasure x n).toFiniteMeasure =
+      empiricalFiniteMeasure (fun i : Fin (n + 1) => x i) := by
+  rw [empiricalMeasure]
+  exact toFiniteMeasure_empiricalMeasureOfFintype _
+
+/-- The measure underlying the empirical measure of the first `n + 1` terms of a sequence is the
+measure underlying the empirical finite measure of those terms. -/
+theorem empiricalMeasure_toMeasure_eq_empiricalFiniteMeasure (x : ℕ → α) (n : ℕ) :
+    (empiricalMeasure x n : Measure α) =
+      (empiricalFiniteMeasure (fun i : Fin (n + 1) => x i) : Measure α) :=
+  (rfl)
+
 /-- The measure underlying an empirical measure is the uniform finite sum of Dirac measures. -/
 @[simp]
 theorem empiricalMeasure_toMeasure (x : ℕ → α) (n : ℕ) : (empiricalMeasure x n : Measure α) =
@@ -373,6 +468,17 @@ theorem empiricalMeasure_toMeasure (x : ℕ → α) (n : ℕ) : (empiricalMeasur
   simp only [Fintype.card_fin]
   exact Fin.sum_univ_eq_sum_range
     (fun i => ((n + 1 : ℕ) : ℝ≥0∞)⁻¹ • Measure.dirac (x i)) (n + 1)
+
+/-- The measure underlying the sequence empirical measure of the first `n + 1` iterates of
+`f` at `x` equals Mathlib's dynamical empirical measure. -/
+@[simp high]
+theorem empiricalMeasure_iterate_toMeasure (f : α → α) (x : α) (n : ℕ) :
+    (empiricalMeasure (fun i ↦ f^[i] x) n : Measure α) =
+      MeasureTheory.empiricalMeasure f x n := by
+  rw [empiricalMeasure_toMeasure, MeasureTheory.empiricalMeasure,
+    birkhoffAverage, birkhoffSum, Finset.smul_sum]
+  have hn : ((n + 1 : ℕ) : NNReal) ≠ 0 := by positivity
+  simp only [ENNReal.smul_def, ENNReal.coe_inv hn, ENNReal.coe_natCast]
 
 /-- An empirical measure is concentrated on a finite set. -/
 theorem exists_finset_ae_mem_empiricalMeasure [MeasurableSingletonClass α]
@@ -419,6 +525,14 @@ theorem integral_empiricalMeasure [NormedAddCommGroup E] [NormedSpace ℝ E] [Co
       ((n + 1 : ℕ) : ℝ)⁻¹ • ∑ i ∈ Finset.range (n + 1), f (x i) := by
   rw [empiricalMeasure, integral_empiricalMeasureOfFintype hf, Fintype.card_fin,
     Fin.sum_univ_eq_sum_range (fun i => f (x i))]
+
+/-- Integrating against the uniform probability measure on `{1, …, m + 1}` is averaging the values
+at `1, …, m + 1`. -/
+theorem integral_empiricalMeasure_add_one [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (m : ℕ) (f : ℕ → E) :
+    ∫ n, f n ∂(empiricalMeasure (· + 1) m : Measure ℕ) =
+      (m + 1 : ℝ)⁻¹ • ∑ k ∈ Finset.range (m + 1), f (k + 1) := by
+  rw [integral_empiricalMeasure .of_discrete, Nat.cast_add_one]
 
 /-- The Lebesgue integral against an empirical measure is the average of the sampled values. -/
 theorem lintegral_empiricalMeasure {x : ℕ → α} {n : ℕ} {f : α → ℝ≥0∞} (hf : Measurable f) :

@@ -14,7 +14,11 @@ public import TauCeti.Geometry.Manifold.Algebra.LieGroup
 public import TauCeti.Geometry.Manifold.Instances.Quotient
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod
+import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Geometry.Manifold.IsManifold.Pi
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.OfCompLeft
 
 /-!
 # The circle `AddCircle p` as a smooth manifold
@@ -63,7 +67,17 @@ analytic diffeomorphism with derivative `p⁻¹ * q`.
   lifts and the inverses of the extended charts have derivative the identity of `ℝ`.
 * `AddCircle.coe_extChartAt_apply`, `AddCircle.coe_extChartAt_self`,
   `AddCircle.extChartAt_symm_apply`: the extended charts are local lifts, and their inverses are
-  the quotient map on their targets.
+  the quotient map on their targets. Hence a `C^n` map into `AddCircle p` is, near each point, the
+  class of a `C^n` real function (`AddCircle.exists_contMDiffOn_coe_comp_eq`). On a torus
+  `∀ i, AddCircle (p i)`, the inverses of the extended charts are the coordinatewise quotient map
+  (`AddCircle.extChartAt_pi_symm_apply`).
+* `AddCircle.exists_extChartAt_coe_self_eq_add_zsmul`,
+  `AddCircle.exists_eventually_extChartAt_coe_eq_add_zsmul`: read along the quotient map, an
+  extended chart is near each point a translation by an integer multiple of the period. So a map
+  of circles with a continuous lift `F`, read in charts, is near each point `F` plus such a
+  multiple (`AddCircle.exists_extChartAt_comp_eventuallyEq_add_zsmul`), and its iterated
+  derivatives of positive order in charts are those of `F`
+  (`AddCircle.iteratedFDerivWithin_extChartAt_comp_of_lift`).
 * `AddCircle.contDiffAt_chartAt_comp_coe`, `AddCircle.hasFDerivAt_chartAt_comp_coe`: a map out of
   `AddCircle p`, lifted to `ℝ` and read in a chart of its target, keeps its smoothness and its
   derivative.
@@ -73,16 +87,22 @@ analytic diffeomorphism with derivative `p⁻¹ * q`.
   `AddCircle p → AddCircle q` lifting a map `f : ℝ → ℝ` is as smooth as `f`, and has the
   derivative of `f`. Conversely a continuous lift of a `C^n` map is `C^n`
   (`AddCircle.contDiff_of_comp_coe_eq`).
+* `Function.Periodic.contMDiff_lift_iff`: the lift of a `p`-periodic function to `AddCircle p` is
+  `C^n` exactly when the function is.
 * `AddCircle.hasMFDerivAt_coe`, `AddCircle.mfderiv_add_right`: the quotient map and the
   translations have derivative the identity of `ℝ`.
 * `AddCircle.isLocalDiffeomorph_prodMap_coe`, `AddCircle.hasMFDerivAt_prodMap_coe`,
   `AddCircle.mfderiv_prodMap_coe`: the quotient map
   `ℝ × ℝ → AddCircle p × AddCircle q` is an analytic local diffeomorphism whose differential is the
   identity of `ℝ × ℝ`.
+* `AddCircle.mvfderiv_eq_smulRight_of_hasDerivAt`: the differential of a vector-valued function on
+  `AddCircle p` is the derivative of its lift to `ℝ`.
 * `AddCircle.mvfderiv_prodMap_coe_apply`: the differential of a vector-valued function on
   `AddCircle p × AddCircle q` is the derivative of its lift to `ℝ × ℝ`.
 * `AddCircle.hasMFDerivAt_add_coe_comp`: the velocity of a curve `s ↦ x + [f s]` is the derivative
   of `f`.
+* `AddCircle.hasDerivAt_of_hasMFDerivAt_coe_comp`: conversely, a continuous lift `Θ` of a curve
+  `s ↦ [Θ s]` has the derivative given by its velocity.
 * `AddCircle.mfderiv_zsmul`: multiplication by an integer `k` has derivative multiplication by `k`.
 * `AddCircle.mfderiv_diffeomorphAddCircle`: the rescaling from period `p` to period `q` has
   derivative multiplication by `p⁻¹ * q`.
@@ -361,7 +381,7 @@ theorem mem_maximalAtlas_of_coe_apply {n : ℕ∞ω} {c : OpenPartialHomeomorph 
     (hc : ∀ x ∈ c.source, (c x : AddCircle p) = x) :
     c ∈ IsManifold.maximalAtlas 𝓘(ℝ) n (AddCircle p) := by
   rw [IsManifold.mem_maximalAtlas_iff_contMDiffOn]
-  exact ⟨ContMDiffOn.of_comp_isLocalDiffeomorph (isLocalDiffeomorph_coe p n) c.continuousOn
+  exact ⟨((isLocalDiffeomorph_coe p n).comp_contMDiffOn_iff c.continuousOn).1
       (contMDiffOn_id.congr fun x hx ↦ hc x hx),
     (contMDiff_coe p n).contMDiffOn.congr fun _ hu ↦ symm_apply_of_coe_apply hc hu⟩
 
@@ -461,6 +481,22 @@ theorem hasMFDerivAt_add_coe_comp {f : ℝ → ℝ} {f' t : ℝ} (hf : HasDerivA
     (hf.const_add a).hasFDerivAt.hasMFDerivAt).congr_mfderiv (ContinuousLinearMap.id_comp _)
 
 variable {p} in
+/-- **The derivative of a continuous lift.** If `Θ : ℝ → ℝ` is continuous at `s` and the curve
+`u ↦ [Θ u]` of `AddCircle p` has velocity `w` at `s`, read in the tangent line of `AddCircle p`,
+then `Θ` has derivative `w` at `s`. -/
+theorem hasDerivAt_of_hasMFDerivAt_coe_comp {Θ : ℝ → ℝ} {s w : ℝ} (hΘ : ContinuousAt Θ s)
+    (h : HasMFDerivAt 𝓘(ℝ) 𝓘(ℝ) (fun u ↦ (Θ u : AddCircle p)) s
+      ((1 : ℝ →L[ℝ] ℝ).smulRight w)) :
+    HasDerivAt Θ w s := by
+  -- The quotient map has derivative the identity, which is its own left inverse.
+  have h' := HasMFDerivWithinAt.of_comp_of_leftInverse (L := ContinuousLinearMap.id ℝ ℝ)
+    (hasMFDerivAt_coe p (Θ s)) hΘ.continuousWithinAt (s := univ) h.hasMFDerivWithinAt
+    fun _ ↦ rfl
+  rw [hasMFDerivWithinAt_univ] at h'
+  exact hasDerivAt_iff_hasFDerivAt.2
+    (hasMFDerivAt_iff_hasFDerivAt.1 (h'.congr_mfderiv (ContinuousLinearMap.id_comp _)))
+
+variable {p} in
 /-- At the image of `t`, a map out of `AddCircle p` has the derivative of its
 periodic lift at `t`. -/
 theorem mfderiv_comp_coe {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
@@ -477,6 +513,19 @@ theorem mfderiv_comp_coe {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace 
     ((isLocalDiffeomorph_coe p 1 t).mdifferentiableAt_comp_iff one_ne_zero).not.mpr hg
   rw [mfderiv_zero_of_not_mdifferentiableAt hg, mfderiv_zero_of_not_mdifferentiableAt hgc]
   -- Both `TangentSpace`s unfold to `ℝ`, so the two zero maps coincide.
+  rfl
+
+variable {p} in
+/-- If the lift `f ∘ (↑)` of a function `f` on `AddCircle p` with values in a normed space has
+derivative `c` at `t`, the differential of `f` at the image of `t` is `u ↦ u • c`, the tangent
+line of `AddCircle p` being read in its charts as `ℝ`. -/
+theorem mvfderiv_eq_smulRight_of_hasDerivAt {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : AddCircle p → F} {c : F} {t : ℝ}
+    (h : HasDerivAt (f ∘ (↑)) c t) :
+    mvfderiv 𝓘(ℝ) f (t : AddCircle p) = (1 : ℝ →L[ℝ] ℝ).smulRight c := by
+  rw [mvfderiv, ← mfderiv_comp_coe, h.hasFDerivAt.hasMFDerivAt.mfderiv]
+  -- The tangent lines of `ℝ` and of the circle are `ℝ` by definition, and so is the
+  -- identification `NormedSpace.fromTangentSpace`.
   rfl
 
 variable {p} in
@@ -507,6 +556,24 @@ variable {p} in
 theorem coe_extChartAt_self (x : AddCircle p) : (extChartAt 𝓘(ℝ) x x : AddCircle p) = x :=
   coe_extChartAt_apply x (mem_extChartAt_source x)
 
+section LocalLift
+
+variable {p} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {N : Type*} [TopologicalSpace N] [ChartedSpace H N]
+
+/-- **Smooth local lifts to `ℝ`.** A `C^n` map `g` into `AddCircle p` is, near each point `x`, the
+class of a `C^n` real function: on the open neighbourhood `g ⁻¹' (chartAt ℝ (g x)).source` of `x`,
+the function `extChartAt 𝓘(ℝ) (g x) ∘ g` is `C^n` and represents `g`. -/
+theorem exists_contMDiffOn_coe_comp_eq {n : ℕ∞ω} {g : N → AddCircle p} (hg : ContMDiff I 𝓘(ℝ) n g)
+    (x : N) : ∃ W : Set N, IsOpen W ∧ x ∈ W ∧ ∃ f : N → ℝ, ContMDiffOn I 𝓘(ℝ) n f W ∧
+      ∀ y ∈ W, (f y : AddCircle p) = g y := by
+  refine ⟨g ⁻¹' (chartAt ℝ (g x)).source,
+    (chartAt ℝ (g x)).open_source.preimage hg.continuous, mem_chart_source ℝ (g x),
+    extChartAt 𝓘(ℝ) (g x) ∘ g, ?_, fun y hy ↦ coe_extChartAt_apply (g x) (by simpa using hy)⟩
+  exact (contMDiffOn_extChartAt (n := n)).comp hg.contMDiffOn fun y hy ↦ hy
+
+end LocalLift
+
 variable {p} in
 /-- On its target, the inverse of an extended chart of `AddCircle p` is the quotient map
 `ℝ → AddCircle p`. -/
@@ -514,6 +581,49 @@ theorem extChartAt_symm_apply (x : AddCircle p) {z : ℝ} (hz : z ∈ (extChartA
     (extChartAt 𝓘(ℝ) x).symm z = (z : AddCircle p) := by
   simpa using symm_apply_of_coe_apply
     (fun y hy ↦ coe_apply_of_mem_atlas (chart_mem_atlas ℝ x) hy) (by simpa using hz)
+
+/-- On its target, the inverse of an extended chart of a torus `∀ i, AddCircle (p i)` is the
+coordinatewise quotient map. -/
+theorem extChartAt_pi_symm_apply {ι : Type*} [Fintype ι] {p : ι → ℝ} [∀ i, Fact (0 < p i)]
+    (x : ∀ i, AddCircle (p i)) {y : ι → ℝ}
+    (hy : y ∈ (extChartAt (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) x).target) :
+    (extChartAt (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) x).symm y =
+      fun i ↦ (y i : AddCircle (p i)) := by
+  rw [extChartAt_pi] at hy ⊢
+  rw [PartialEquiv.pi_symm_apply]
+  exact funext fun i ↦ extChartAt_symm_apply (x i) (hy i (Set.mem_univ i))
+
+variable {p} in
+/-- The extended chart of `AddCircle p` at the class of `w` sends it to a representative
+`w + j • p` of that class. -/
+theorem exists_extChartAt_coe_self_eq_add_zsmul (w : ℝ) :
+    ∃ j : ℤ, extChartAt 𝓘(ℝ) (w : AddCircle p) w = w + j • p := by
+  obtain ⟨j, hj⟩ := AddSubgroup.mem_zmultiples_iff.mp
+    (QuotientAddGroup.eq.mp (coe_extChartAt_self (w : AddCircle p)))
+  exact ⟨-j, by rw [neg_smul, hj]; abel⟩
+
+variable {p} in
+/-- An extended chart of `AddCircle p`, read along the quotient map `ℝ → AddCircle p`, is near
+each point of the preimage of its source a translation by an integer multiple of the period. -/
+theorem exists_eventually_extChartAt_coe_eq_add_zsmul (y : AddCircle p) {u : ℝ}
+    (hu : (u : AddCircle p) ∈ (extChartAt 𝓘(ℝ) y).source) :
+    ∃ k : ℤ, ∀ᶠ v : ℝ in 𝓝 u, extChartAt 𝓘(ℝ) y (v : AddCircle p) = v + k • p := by
+  -- Compare the chart with the local inverse of the quotient map on `(u - p / 2, u + p / 2)`.
+  have hp : (0 : ℝ) < p := Fact.out
+  set e := openPartialHomeomorphCoe p (u - p / 2)
+  have hu' : u ∈ e.source := ⟨by linarith, by linarith⟩
+  have hsrc : e u ∈ (chartAt ℝ y).source := by
+    rwa [← extChartAt_source 𝓘(ℝ)]
+  obtain ⟨k, hk⟩ := exists_eventuallyEq_add_zsmul (c := e.symm) (c' := chartAt ℝ y)
+    (fun a _ ↦ by rw [openPartialHomeomorphCoe_symm_apply, coe_equivIco])
+    (fun a ha ↦ coe_apply_of_mem_atlas (chart_mem_atlas ℝ y) ha)
+    (e.map_source hu') hsrc
+  refine ⟨k, ?_⟩
+  filter_upwards [continuous_quotient_mk'.continuousAt.eventually hk,
+    e.open_source.mem_nhds hu'] with v hv hve
+  have hinv : e.symm (v : AddCircle p) = v := e.left_inv hve
+  rw [extChartAt_coe, Function.comp_apply, modelWithCornersSelf_coe, id]
+  exact hv.trans (congrArg (· + k • p) hinv)
 
 variable {p} in
 /-- At each point of its target, the inverse of an extended chart of `AddCircle p` has derivative
@@ -563,6 +673,37 @@ section Lift
 
 variable {p} {q : ℝ} [Fact (0 < q)]
 
+/-- **Circle maps read in charts.** Read in the extended charts at `x` and `y`, a map `f` of
+circles with a continuous lift `F` is near each tested point `F` plus an integer multiple of the
+period of the target. -/
+theorem exists_extChartAt_comp_eventuallyEq_add_zsmul {f : AddCircle p → AddCircle q}
+    {F : ℝ → ℝ} (hF : Continuous F) (hfF : ∀ x : ℝ, f x = F x) {x : AddCircle p}
+    {y : AddCircle q} {z : ℝ} (hz : z ∈ (extChartAt 𝓘(ℝ) x).target)
+    (hy : f z ∈ (extChartAt 𝓘(ℝ) y).source) :
+    ∃ k : ℤ, extChartAt 𝓘(ℝ) y ∘ f ∘ (extChartAt 𝓘(ℝ) x).symm =ᶠ[𝓝 z]
+      fun w ↦ F w + k • q := by
+  rw [hfF] at hy
+  obtain ⟨k, hk⟩ := exists_eventually_extChartAt_coe_eq_add_zsmul y hy
+  refine ⟨k, ?_⟩
+  filter_upwards [(isOpen_extChartAt_target x).mem_nhds hz, hF.continuousAt.eventually hk]
+    with w hw hwk
+  rw [Function.comp_apply, Function.comp_apply, extChartAt_symm_apply x hw, hfF]
+  exact hwk
+
+/-- Read in charts, a map of circles with a continuous lift `F` has the iterated derivatives of
+positive order of `F`. -/
+theorem iteratedFDerivWithin_extChartAt_comp_of_lift {f : AddCircle p → AddCircle q}
+    {F : ℝ → ℝ} (hF : Continuous F) (hfF : ∀ x : ℝ, f x = F x) {x : AddCircle p}
+    {y : AddCircle q} {z : ℝ} (hz : z ∈ (extChartAt 𝓘(ℝ) x).target)
+    (hy : f z ∈ (extChartAt 𝓘(ℝ) y).source) {m : ℕ} (hm : m ≠ 0) :
+    iteratedFDerivWithin ℝ m (extChartAt 𝓘(ℝ) y ∘ f ∘ (extChartAt 𝓘(ℝ) x).symm)
+      (extChartAt 𝓘(ℝ) x).target z = iteratedFDeriv ℝ m F z := by
+  obtain ⟨k, hk⟩ := exists_extChartAt_comp_eventuallyEq_add_zsmul hF hfF hz hy
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
+  rw [iteratedFDerivWithin_of_isOpen _ (isOpen_extChartAt_target x) hz,
+    (Filter.EventuallyEq.iteratedFDeriv ℝ hk _).eq_of_nhds,
+    TauCeti.iteratedFDeriv_succ_add_const]
+
 /-- A map `g : AddCircle p → AddCircle q` lifting a `C^n` map `f : ℝ → ℝ`, in the sense that
 `g ∘ (↑) = (↑) ∘ f`, is `C^n`. -/
 theorem contMDiff_of_comp_coe_eq {n : ℕ∞ω} {g : AddCircle p → AddCircle q} {f : ℝ → ℝ}
@@ -575,8 +716,7 @@ the sense that `g ∘ (↑) = (↑) ∘ f`, is `C^n`, since the quotient map is 
 theorem contDiff_of_comp_coe_eq {n : ℕ∞ω} {g : AddCircle p → AddCircle q} {f : ℝ → ℝ}
     (h : g ∘ (↑) = (↑) ∘ f) (hf : Continuous f) (hg : ContMDiff 𝓘(ℝ) 𝓘(ℝ) n g) :
     ContDiff ℝ n f := by
-  refine contMDiff_iff_contDiff.1 ((ContMDiff.of_comp_isLocalDiffeomorph
-    (isLocalDiffeomorph_coe q n) hf) ?_)
+  refine contMDiff_iff_contDiff.1 (((isLocalDiffeomorph_coe q n).comp_contMDiff_iff hf).1 ?_)
   rw [← h]
   exact hg.comp (contMDiff_coe p n)
 
@@ -625,6 +765,33 @@ theorem mfderiv_zsmul (k : ℤ) (x : AddCircle p) :
   -- Multiplication by `k` lifts multiplication by `k` on `ℝ`.
   exact (hasMFDerivAt_of_comp_coe_eq (funext fun u ↦ (QuotientAddGroup.mk_zsmul _ u k).symm)
     ((hasFDerivAt_id t).const_smul k)).mfderiv
+
+end AddCircle
+
+/-! ### Functions on a circle lifting periodic functions -/
+
+namespace Function.Periodic
+
+variable {p : ℝ} [Fact (0 < p)] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ℝ → F}
+
+/-- The lift of a `p`-periodic function to `AddCircle p` is `C^n` exactly when the function is. -/
+theorem contMDiff_lift_iff (hf : Periodic f p) {n : ℕ∞ω} :
+    ContMDiff 𝓘(ℝ) 𝓘(ℝ, F) n hf.lift ↔ ContDiff ℝ n f := by
+  rw [← (AddCircle.isLocalDiffeomorph_coe p n).contMDiff_comp_iff QuotientAddGroup.mk_surjective
+    le_rfl, hf.lift_comp_coe, contMDiff_iff_contDiff]
+
+/-- The lift of a `C^n` periodic function to the circle is `C^n`. -/
+theorem contMDiff_lift (hf : Periodic f p) {n : ℕ∞ω} (h : ContDiff ℝ n f) :
+    ContMDiff 𝓘(ℝ) 𝓘(ℝ, F) n hf.lift :=
+  hf.contMDiff_lift_iff.2 h
+
+end Function.Periodic
+
+namespace AddCircle
+
+open TauCeti PeriodLine
+
+variable (p : ℝ) [Fact (0 < p)]
 
 /-! ### Rescaling the period -/
 
@@ -693,6 +860,13 @@ theorem diffeomorphAddCircle_trans (n : ℕ∞ω) :
   simp only [Diffeomorph.coe_trans, Function.comp_apply, diffeomorphAddCircle_apply_mk]
   congr 1
   field_simp [(Fact.out : 0 < q).ne']
+
+/-- Rescaling a point of `AddCircle p` to `AddCircle q` and then to `AddCircle r` is rescaling it
+from `AddCircle p` to `AddCircle r`, whatever the smoothness exponents of the two rescalings. -/
+@[simp]
+theorem diffeomorphAddCircle_apply_diffeomorphAddCircle (n m : ℕ∞ω) (x : AddCircle p) :
+    diffeomorphAddCircle q r m (diffeomorphAddCircle p q n x) = diffeomorphAddCircle p r n x :=
+  DFunLike.congr_fun (diffeomorphAddCircle_trans p q r n) x
 
 /-- The rescaling from `AddCircle p` to `AddCircle q` has derivative multiplication by `p⁻¹ * q`
 at every point. -/

@@ -22,11 +22,18 @@ isomorphic to the limit object `E^{p+q}(⊥ ≤ q ≤ q + 1 ≤ ⊤)` as soon as
 
 ## Main results
 
+* `CochainComplex.spectralObjectHBotIso`: `H^m(⊥ ≤ a)` is the cohomology of the object at `a`
+  when the object at `⊥` is zero, for instance the piece at `a` of a filtration.
 * `CochainComplex.isZero_spectralObject_H_bot`, `CochainComplex.isZero_spectralObject_H_top`: the
   vanishing of `H^m(⊥ ≤ a)` and `H^m(b ≤ ⊤)` for the spectral object of a filtration, from the
-  vanishing of `H^m(F_a)` and `H^m(K / F_b)`.
+  vanishing of `H^m(F_a)` and `H^m(K / F_b)`;
+  `CochainComplex.isZero_spectralObject_H_bot_of_isZero_X` derives the first from the vanishing of
+  a stage in degree `m`.
+* `CochainComplex.isZero_spectralObject_H_of_eq`: the vanishing of `H^m(a ≤ b)` when the pieces
+  at `a` and `b` agree.
 * `CochainComplex.filtrationSpectralSequencePageXIsoEInfty`: identification of the page objects
-  with `EInfty` under the two vanishing conditions.
+  with `EInfty` under the two vanishing conditions; it is the epimorphism
+  `spectralSequencePageXToEInfty` (`CochainComplex.filtrationSpectralSequencePageXIsoEInfty_hom`).
 * `CochainComplex.filtrationSpectralSequencePageXIsoEInftyOfFinite`: the case of a finite
   filtration.
 -/
@@ -37,24 +44,64 @@ open CategoryTheory Limits ComposableArrows
 
 namespace CochainComplex
 
-variable {C : Type*} [Category* C] [Abelian C] {K : CochainComplex C ℤ} (F : ℤ → Subobject K)
-  (hF : Monotone F)
+variable {C : Type*} [Category* C] [Abelian C]
+
+section HBot
+
+variable (F : EInt ⥤ CochainComplex C ℤ) (hF : IsZero (F.obj ⊥))
+
+/-- `H^m(⊥ ≤ a)` for the spectral object of a functor `F : EInt ⥤ CochainComplex C ℤ` whose value
+at `⊥` is zero, for instance the functor of a filtration (`isZero_filtrationFunctor_obj_bot`), is
+the cohomology `H^m` of `F.obj a`: the transition map from the zero object at `⊥` vanishes, so its
+cokernel is the object at `a`. -/
+noncomputable def spectralObjectHBotIso (a : EInt) (m : ℤ) :
+    ((spectralObject F).H m).obj (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ a))) ≅
+      (F.obj a).homology m :=
+  have := mono_of_source_iso_zero (F.map (homOfLE (bot_le : (⊥ : EInt) ≤ a))) hF.isoZero
+  spectralObjectHIsoCokernel _ _ m ≪≫ (HomologicalComplex.homologyFunctor C _ m).mapIso
+    (cokernelIsoOfEq (hF.eq_of_src _ _) ≪≫ cokernelZeroIsoTarget)
+
+/-- The isomorphism `spectralObjectHBotIso` is `spectralObjectHIsoCokernel` followed by the map in
+cohomology induced by the identification of the cokernel of the zero map with its target. -/
+lemma spectralObjectHBotIso_hom (a : EInt) (m : ℤ) :
+    have := mono_of_source_iso_zero (F.map (homOfLE (bot_le : (⊥ : EInt) ≤ a))) hF.isoZero
+    (spectralObjectHBotIso F hF a m).hom = (spectralObjectHIsoCokernel _ _ m).hom ≫
+      HomologicalComplex.homologyMap ((cokernelIsoOfEq (hF.eq_of_src _ _)).hom ≫
+        cokernelZeroIsoTarget.hom) m :=
+  (rfl)
+
+end HBot
+
+variable {K : CochainComplex C ℤ} (F : ℤ → Subobject K) (hF : Monotone F)
+
+/-- `H^m(a ≤ b)` vanishes for the spectral object of a filtration when the pieces at `a` and `b`
+agree: the transition map is then an isomorphism, so its cokernel is zero. -/
+lemma isZero_spectralObject_H_of_eq {a b : EInt} (f : a ⟶ b)
+    (h : filtrationEInt F a = filtrationEInt F b) (m : ℤ) :
+    IsZero (((spectralObject (filtrationFunctor F hF)).H m).obj (mk₁ f)) := by
+  have := isIso_filtrationFunctor_map_of_eq F hF f h
+  exact IsZero.of_iso
+    (HomologicalComplex.acyclic_of_isZero _ (isZero_cokernel_of_epi _) m).isZero_homology
+    (spectralObjectHIsoCokernel _ f m)
 
 /-- `H^m(⊥ ≤ a)` vanishes for the spectral object of a filtration when `H^m(F_a)` does. -/
 lemma isZero_spectralObject_H_bot (a m : ℤ)
     (h : IsZero ((F a : CochainComplex C ℤ).homology m)) :
     IsZero (((spectralObject (filtrationFunctor F hF)).H m).obj
       (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ a)))) := by
-  refine IsZero.of_iso ?_ (spectralObjectHIsoCokernel _ _ m)
-  have hz : (filtrationFunctor F hF).map (homOfLE (bot_le : (⊥ : EInt) ≤ a)) = 0 := by
-    refine IsZero.eq_of_src ?_ _ _
-    rw [filtrationFunctor_obj, filtrationEInt_bot]
-    exact IsZero.of_iso (isZero_zero _) Subobject.botCoeIsoZero
-  have h' : IsZero (((filtrationFunctor F hF).obj (a : EInt)).homology m) := by
-    rw [filtrationFunctor_obj_coe]
-    exact h
-  exact IsZero.of_iso h' ((HomologicalComplex.homologyFunctor C _ m).mapIso
-    (cokernelIsoOfEq hz ≪≫ cokernelZeroIsoTarget))
+  refine IsZero.of_iso ?_ (spectralObjectHBotIso _ (isZero_filtrationFunctor_obj_bot F hF) a m)
+  rw [filtrationFunctor_obj_coe]
+  exact h
+
+/-- `H^m(⊥ ≤ i)` vanishes for the spectral object of a filtration when the stage `F_s` of some
+`s ≥ i` vanishes in degree `m`: the filtration is then bounded below in degree `m`. -/
+lemma isZero_spectralObject_H_bot_of_isZero_X {s m : ℤ}
+    (hs : IsZero ((F s : CochainComplex C ℤ).X m)) {i : ℤ} (hi : i ≤ s) :
+    IsZero (((spectralObject (filtrationFunctor F hF)).H m).obj
+      (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ i)))) :=
+  isZero_spectralObject_H_bot F hF i m
+    (((F i : CochainComplex C ℤ).sc m).isZero_homology_of_isZero_X₂
+      (hs.of_mono ((Subobject.ofLE _ _ (hF hi)).f m)))
 
 /-- `H^m(b ≤ ⊤)` vanishes for the spectral object of a filtration when `H^m(K / F_b)` does. -/
 lemma isZero_spectralObject_H_top (b m : ℤ)
@@ -62,17 +109,14 @@ lemma isZero_spectralObject_H_top (b m : ℤ)
     IsZero (((spectralObject (filtrationFunctor F hF)).H m).obj
       (mk₁ (homOfLE (le_top : (b : EInt) ≤ ⊤)))) := by
   refine IsZero.of_iso ?_ (spectralObjectHIsoCokernel _ _ m)
-  have : IsIso (filtrationEInt F ⊤).arrow := by
-    rw [filtrationEInt_top]
-    infer_instance
   -- The transition map to `⊤` followed by the inclusion `K ≅ ⊤ ⟶ K` is the inclusion of `F_b`.
   have e : (filtrationFunctor F hF).map (homOfLE (le_top : (b : EInt) ≤ ⊤)) ≫
       (filtrationFunctorObjIso F hF ⊤).hom ≫ (filtrationEInt F ⊤).arrow =
       (filtrationFunctorObjIso F hF b).hom ≫ (filtrationEInt F b).arrow := by
     rw [reassoc_of% filtrationFunctor_map_comp_objIso_hom, Subobject.ofLE_arrow]
   refine IsZero.of_iso ?_ ((HomologicalComplex.homologyFunctor C _ m).mapIso
-    ((cokernelCompIsIso _ ((filtrationFunctorObjIso F hF ⊤).hom ≫
-      (filtrationEInt F ⊤).arrow)).symm ≪≫ cokernelIsoOfEq e ≪≫ cokernelEpiComp _ _))
+    ((cokernelCompIsIso (filtrationFunctorArrow F hF ⊤) _).symm ≪≫ cokernelIsoOfEq e ≪≫
+      cokernelEpiComp _ _))
   rw [HomologicalComplex.homologyFunctor_obj]
   convert h using 1
   rw [filtrationEInt_coe]
@@ -89,6 +133,17 @@ noncomputable def filtrationSpectralSequencePageXIsoEInfty (r : ℤ) (hr : 2 ≤
   (spectralObject _).spectralSequencePageXIsoEInfty r hr pq n hn
     (isZero_spectralObject_H_bot F hF _ _ h₀) (isZero_spectralObject_H_top F hF _ _ h₃)
 
+/-- The isomorphism `filtrationSpectralSequencePageXIsoEInfty` is the epimorphism
+`spectralSequencePageXToEInfty` from the page object onto `E^n(⊥ ≤ q ≤ q + 1 ≤ ⊤)`. -/
+lemma filtrationSpectralSequencePageXIsoEInfty_hom (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ)
+    (n : ℤ) (hn : n = pq.1 + pq.2)
+    (h₀ : IsZero ((F (pq.2 - r + 2) : CochainComplex C ℤ).homology (n + 1)))
+    (h₃ : IsZero ((cokernel (F (pq.2 + r - 1)).arrow).homology (n - 1))) :
+    (filtrationSpectralSequencePageXIsoEInfty F hF r hr pq n hn h₀ h₃).hom =
+      (spectralObject _).spectralSequencePageXToEInfty r hr pq n hn
+        (isZero_spectralObject_H_bot F hF _ _ h₀) :=
+  (spectralObject _).spectralSequencePageXIsoEInfty_hom ..
+
 /-- **Stabilization for a finite filtration.** If `F_a = ⊥` and `F_b = ⊤`, then the object at
 `pq = (p, q)` on every page `r ≥ 2` with `q - r + 2 ≤ a` and `b ≤ q + r - 1` is
 `E^{p+q}(⊥ ≤ q ≤ q + 1 ≤ ⊤)`. -/
@@ -100,5 +155,16 @@ noncomputable def filtrationSpectralSequencePageXIsoEInftyOfFinite {a b : ℤ} (
   filtrationSpectralSequencePageXIsoEInfty F hF r hr pq _ rfl
     ((F _).isZero_homology_of_eq_bot (eq_bot_iff.2 ((hF hra).trans ha.le)) _)
     ((F _).isZero_homology_cokernel_of_eq_top (eq_top_iff.2 (hb.ge.trans (hF hrb))) _)
+
+/-- The isomorphism `filtrationSpectralSequencePageXIsoEInftyOfFinite` is the epimorphism
+`spectralSequencePageXToEInfty` from the page object onto `E^n(⊥ ≤ q ≤ q + 1 ≤ ⊤)`. -/
+lemma filtrationSpectralSequencePageXIsoEInftyOfFinite_hom {a b : ℤ} (ha : F a = ⊥)
+    (hb : F b = ⊤) (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ) (hra : pq.2 - r + 2 ≤ a)
+    (hrb : b ≤ pq.2 + r - 1) :
+    (filtrationSpectralSequencePageXIsoEInftyOfFinite F hF ha hb r hr pq hra hrb).hom =
+      (spectralObject _).spectralSequencePageXToEInfty r hr pq _ rfl
+        (isZero_spectralObject_H_bot F hF _ _
+          ((F _).isZero_homology_of_eq_bot (eq_bot_iff.2 ((hF hra).trans ha.le)) _)) :=
+  filtrationSpectralSequencePageXIsoEInfty_hom ..
 
 end CochainComplex

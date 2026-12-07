@@ -44,6 +44,8 @@ and upper bounds and preserves every excess: this is cycle augmentation of bound
   weighting a walk.
 * `TauCeti.excessAt_walkAssignment`: a walk from `s` to `t` weighted by `q` has excess `q` at `t`
   and `-q` at `s`.
+* `TauCeti.walkAssignment_nonneg_of_nodup`: a walk repeating no arrow, weighted by `q ≥ 0`, gives a
+  nonnegative assignment.
 * `TauCeti.walkAssignment_mem_Icc`: a walk repeating no arrow, weighted by `q`, lies between zero
   and any nonnegative capacities that are at least `q` along the walk.
 * `TauCeti.walkAssignment_bottleneck_le`: a walk repeating no arrow, weighted by its bottleneck
@@ -177,14 +179,22 @@ theorem walkAssignment_le {s t : V} {p : ArrowWalk Q s t} (hp : p.arrows.Nodup) 
   · rw [walkAssignment_eq_zero_of_notMem p q he]
     exact hq
 
+/-- A walk that traverses no arrow twice, weighted by `q ≥ 0`, gives a nonnegative assignment: on
+each arrow it carries either `q` or `0`. -/
+theorem walkAssignment_nonneg_of_nodup {s t : V} {p : ArrowWalk Q s t} (hp : p.arrows.Nodup)
+    {q : K} (hq : 0 ≤ q) : 0 ≤ walkAssignment p q := by
+  intro x y e
+  by_cases he : ⟨x, y, e⟩ ∈ p.arrows
+  · simpa only [walkAssignment_eq_of_mem hp q he, Pi.zero_apply] using hq
+  · simp only [walkAssignment_eq_zero_of_notMem p q he, Pi.zero_apply, le_refl]
+
 /-- **Feasibility of a walk.** A walk that traverses no arrow twice, weighted by `q ≥ 0`, lies
 between zero and any nonnegative capacities that are at least `q` on every arrow it traverses. -/
 theorem walkAssignment_mem_Icc {s t : V} {p : ArrowWalk Q s t} (hp : p.arrows.Nodup) {q : K}
     (hq : 0 ≤ q) {cap : Assignment Q K} (hcap : 0 ≤ cap) (hle : ∀ a ∈ p.arrows, q ≤ cap a.2.2) :
     walkAssignment p q ∈ Set.Icc 0 cap := by
-  constructor <;> intro x y e <;> by_cases he : ⟨x, y, e⟩ ∈ p.arrows
-  · simpa only [walkAssignment_eq_of_mem hp q he, Pi.zero_apply] using hq
-  · simp only [walkAssignment_eq_zero_of_notMem p q he, Pi.zero_apply, le_refl]
+  refine ⟨walkAssignment_nonneg_of_nodup hp hq, fun x y e ↦ ?_⟩
+  by_cases he : ⟨x, y, e⟩ ∈ p.arrows
   · simpa only [walkAssignment_eq_of_mem hp q he] using hle _ he
   · simpa only [walkAssignment_eq_zero_of_notMem p q he, Pi.zero_apply] using hcap x y e
 
@@ -227,6 +237,47 @@ theorem arrowSum_walkAssignment_univ_singleton [Fintype V] [DecidableEq V]
     · simp [one_nsmul]
     · simp [h, h.symm]
 
+section Preorder
+
+variable [Preorder K]
+
+/-- The sum of equally weighted assignments of pairwise arrow-disjoint, arrow-nodup walks carries
+at most that weight on every arrow. -/
+theorem sum_walkAssignment_le_of_pairwise_disjoint
+    {I : Type*} [Fintype I] {a b : I → V} (P : ∀ i, ArrowWalk Q (a i) (b i))
+    (hnodup : ∀ i, (P i).arrows.Nodup)
+    (hdisj : Pairwise fun i j ↦ (P i).arrows.Disjoint (P j).arrows) {q : K} (hq : 0 ≤ q) :
+    ∑ i, walkAssignment (P i) q ≤ fun _ _ _ ↦ q := by
+  classical
+  intro x y e
+  simp only [Fintype.sum_apply]
+  by_cases he : ∃ i, ⟨x, y, e⟩ ∈ (P i).arrows
+  · obtain ⟨i, hei⟩ := he
+    rw [sum_eq_single i]
+    · exact walkAssignment_le (hnodup i) hq e
+    · intro j _ hji
+      rw [walkAssignment_eq_zero_of_notMem]
+      intro hej
+      exact hdisj hji hej hei
+    · simp
+  · simp only [not_exists] at he
+    simp_rw [walkAssignment_eq_zero_of_notMem (P _) q (he _)]
+    simpa using hq
+
+end Preorder
+
+/-- A path weighted by `w` brings the weight `w` into every vertex `v ≠ s` it visits. -/
+theorem arrowSum_walkAssignment_univ_singleton_eq_of_mem_vertices [Fintype V]
+    [∀ x y, Fintype (Q x y)] {s t : V} {p : ArrowWalk Q s t} (hp : p.IsPath) {w : K} {v : V}
+    (hv : v ≠ s) (hvp : v ∈ p.vertices) : arrowSum (walkAssignment p w) univ {v} = w := by
+  classical
+  rw [arrowSum_walkAssignment_univ_singleton, ← ArrowWalk.map_target_arrows,
+    List.count_eq_one_of_mem, one_nsmul]
+  · rw [ArrowWalk.map_target_arrows]
+    exact ((ArrowWalk.isPath_def _).1 hp).tail
+  · rw [ArrowWalk.vertices_eq_cons_map_target_arrows, List.mem_cons] at hvp
+    exact hvp.resolve_left hv
+
 end AddCommMonoid
 
 section AddCommGroup
@@ -241,8 +292,20 @@ theorem excessAt_walkAssignment [DecidableEq V] {s t : V} (p : ArrowWalk Q s t) 
   induction p with
   | nil => simp
   | cons p e ih =>
-    rw [walkAssignment_cons, excessAt_add, ih, excessAt_single]
+    rw [walkAssignment_cons, excessAt_add_apply, ih, excessAt_single]
     abel
+
+/-- The excess of a finite sum of equally weighted walk assignments is the sum of their endpoint
+contributions. -/
+theorem excessAt_sum_walkAssignment
+    {I : Type*} [Fintype I] [DecidableEq V] {a b : I → V}
+    (P : ∀ i, ArrowWalk Q (a i) (b i)) (q : K) (v : V) :
+    excessAt (∑ i, walkAssignment (P i) q) v =
+      ∑ i, ((if v = b i then q else 0) - if v = a i then q else 0) := by
+  rw [excessAt_sum]
+  apply sum_congr rfl
+  intro i _
+  rw [excessAt_walkAssignment]
 
 /-- A closed walk gives a circulation. -/
 theorem isCirculation_walkAssignment {s : V} (c : ArrowWalk Q s s) (q : K) :
@@ -350,7 +413,7 @@ lemma excessAt_sign_of_sub_walkAssignment {f : Assignment Q K} {s t : V}
   have hgf : f - walkAssignment p q ≤ f := sub_le_self _ (walkAssignment_nonneg p hq.le)
   have hexc (v : V) : excessAt f v = excessAt (f - walkAssignment p q) v +
       ((if v = t then q else 0) - if v = s then q else 0) := by
-    simp [excessAt_sub]
+    simp [excessAt_sub_apply]
   -- The difference vanishes on the arrows entering `s` and on those leaving `t`, so its excess
   -- is nonpositive at `s` and nonnegative at `t`.
   have hgs : excessAt (f - walkAssignment p q) s ≤ 0 :=

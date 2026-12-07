@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Coinvariants
-public import TauCeti.Algebra.MonoidAlgebra.Augmentation
+public import Mathlib.RepresentationTheory.Subrepresentation
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.RepresentationTheory.OfMulAction
 
 /-!
@@ -48,6 +49,10 @@ the degree `-1` Tate cohomology of a permutation module vanishes.
 Finally, if a finset `s ⊆ X` meets every `G`-orbit in exactly one point, then for `r : k` the
 element `∑ x ∈ s, single x r` has every orbit sum equal to `r`.
 
+For a normal subgroup `S` of a group `G`, Mathlib's functor `Rep.quotientToCoinvariantsFunctor`
+taking `S`-coinvariants is additive, so it maps short complexes of representations of `G` to short
+complexes of representations of `G ⧸ S`.
+
 ## Main results
 
 * `Representation.coinvariantsKer_eq_map_ker_augmentation_smul_top`: the coinvariant kernel is
@@ -58,6 +63,8 @@ element `∑ x ∈ s, single x r` has every orbit sum equal to `r`.
   the augmentation submodule.
 * `Representation.coinvariantsKer_comp_of_surjective`: surjective precomposition preserves
   the augmentation submodule.
+* `Representation.apply_mem_coinvariantsKer` and `Representation.coinvariantsKerSubrepresentation`:
+  the coinvariant kernel is stable under the action, so it is a subrepresentation.
 * `Representation.coinvariantsKer_ofMulAction_eq_ker`: the coinvariant kernel of the permutation
   representation `k[X]` is the kernel of the orbit-sum map `k[X] → k[X ⧸ G]`.
 * `MonoidAlgebra.mapDomainLinearMap_orbitRel_mk_norm_ofMulAction`: over a semiring, the orbit sums
@@ -68,12 +75,25 @@ element `∑ x ∈ s, single x r` has every orbit sum equal to `r`.
   `⨆ g ∈ s, range (ρ g - 1)`.
 * `Representation.coinvariantsKer_eq_range_of_forall_mem_zpowers`: if `g` generates `G`, the
   coinvariant kernel is `range (ρ g - 1)`.
+* `Representation.sum_apply_sub_card_nsmul_mem_coinvariantsKer`: modulo the coinvariant kernel,
+  a sum of `#s` translates of `v` is `#s • v`.
 * `Representation.mem_coinvariantsKer_iff_exists_sum`: for finite `G`, the coinvariant kernel
   is the set of sums `∑ g, (ρ g (y g) - y g)`.
+* `Representation.coinvariantsEquivOfIsTrivial`: the coinvariants of a trivial representation are
+  the representation space.
+* `Representation.coinvariantsKer_eq_span_two_smul_top` and
+  `Representation.coinvariantsEquivQuotientTwo`: if every element acts by `1` or `-1`, and some
+  element acts by `-1`, the coinvariants are `V ⧸ 2V`. This is the zeroth homology of a sign local
+  system, such as the orientation system of a non-orientable bundle.
 * `Representation.mem_range_ofMulAction_sub_id_iff`: an element of `k[X]` lies in the range of
   `ρ g - 1` if and only if its coefficient sums along the orbits of `⟨g⟩` vanish.
 * `MonoidAlgebra.coeff_mapDomainLinearMap_orbitRel_sum_single`: the orbit sums of
   `∑ x ∈ s, single x r` are all equal to `r` when the finset `s` is a set of orbit representatives.
+* `Rep.toCoinvariants_hom_ext`, `Rep.toCoinvariantsHomEquiv`,
+  `Rep.quotientToCoinvariantsHomEquiv`, and `Rep.quotientToCoinvariantsAdjunction`: universal
+  property of `S`-coinvariants for morphisms out of `X` into a representation trivial on `S` (or
+  inflated from `G ⧸ S`), together with the adjunction
+  `Rep.quotientToCoinvariantsFunctor k S ⊣ Rep.resFunctor (QuotientGroup.mk' S)`.
 
 ## Implementation notes
 
@@ -111,38 +131,38 @@ variable {k G V : Type*} [CommRing k] [Monoid G] [AddCommGroup V] [Module k V]
 @[simp]
 theorem Coinvariants.mk_asAlgebraHom (r : MonoidAlgebra k G) (v : V) :
     Coinvariants.mk ρ (ρ.asAlgebraHom r v) =
-      TauCeti.MonoidAlgebra.augmentation k G r • Coinvariants.mk ρ v := by
+      MonoidAlgebra.augmentation k G r • Coinvariants.mk ρ v := by
   induction r using MonoidAlgebra.induction_linear with
   | zero => simp
   | add r s hr hs => simp only [map_add, LinearMap.add_apply, add_smul, hr, hs]
   | single g a =>
     simp only [asAlgebraHom_single, LinearMap.smul_apply, map_smul,
-      Coinvariants.mk_self_apply, TauCeti.MonoidAlgebra.augmentation_single]
+      Coinvariants.mk_self_apply, MonoidAlgebra.augmentation_single]
 
 /-- The coinvariant kernel is the augmentation ideal times the associated monoid-algebra
 module, transported back to the representation by `asModuleEquiv`. -/
 theorem coinvariantsKer_eq_map_ker_augmentation_smul_top :
     Coinvariants.ker ρ =
-      ((RingHom.ker (TauCeti.MonoidAlgebra.augmentation k G) •
+      ((RingHom.ker (MonoidAlgebra.augmentation k G) •
         (⊤ : Submodule (MonoidAlgebra k G) ρ.asModule)).restrictScalars k).map
           ρ.asModuleEquiv.toLinearMap := by
   apply le_antisymm
   · rw [Coinvariants.ker, Submodule.span_le]
     rintro _ ⟨⟨g, v⟩, rfl⟩
     have hgen : single g (1 : k) - 1 ∈
-        RingHom.ker (TauCeti.MonoidAlgebra.augmentation k G) := by simp [RingHom.mem_ker]
+        RingHom.ker (MonoidAlgebra.augmentation k G) := by simp [RingHom.mem_ker]
     have hmem : (single g (1 : k) - 1) • ρ.asModuleEquiv.symm v ∈
-        RingHom.ker (TauCeti.MonoidAlgebra.augmentation k G) •
+        RingHom.ker (MonoidAlgebra.augmentation k G) •
           (⊤ : Submodule (MonoidAlgebra k G) ρ.asModule) :=
       Submodule.smul_mem_smul hgen Submodule.mem_top
     refine Submodule.mem_map.2 ⟨_, hmem, ?_⟩
-    simp only [LinearEquiv.coe_coe, asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply,
+    simp only [LinearEquiv.coe_toLinearMap, asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply,
       map_sub, asAlgebraHom_single_one, map_one, LinearMap.sub_apply, one_apply_eq_self]
   · rw [Submodule.map_le_iff_le_comap]
     intro x hx
     apply (Coinvariants.mk_eq_zero ρ).1
     refine Submodule.smul_induction_on
-      (I := RingHom.ker (TauCeti.MonoidAlgebra.augmentation k G))
+      (I := RingHom.ker (MonoidAlgebra.augmentation k G))
       (N := (⊤ : Submodule (MonoidAlgebra k G) ρ.asModule))
       (p := fun v : ρ.asModule ↦ Coinvariants.mk ρ (ρ.asModuleEquiv v) = 0) hx
       (fun r hr v _ ↦ ?_) (fun x y hx hy ↦ ?_)
@@ -153,7 +173,7 @@ theorem coinvariantsKer_eq_map_ker_augmentation_smul_top :
 in the augmentation ideal times the module. -/
 theorem mem_coinvariantsKer_iff_mem_ker_augmentation_smul_top {v : V} :
     v ∈ Coinvariants.ker ρ ↔
-      ρ.asModuleEquiv.symm v ∈ RingHom.ker (TauCeti.MonoidAlgebra.augmentation k G) •
+      ρ.asModuleEquiv.symm v ∈ RingHom.ker (MonoidAlgebra.augmentation k G) •
         (⊤ : Submodule (MonoidAlgebra k G) ρ.asModule) := by
   rw [coinvariantsKer_eq_map_ker_augmentation_smul_top, Submodule.mem_map_equiv]
   rfl
@@ -197,6 +217,33 @@ theorem coinvariantsKer_comp_of_surjective {G' : Type*} [Monoid G'] (ψ : G' →
   exact congrArg (Submodule.span k)
     ((Prod.map_surjective.2 ⟨hψ, Function.surjective_id⟩).range_comp
       fun gv : G × V => ρ gv.1 gv.2 - gv.2)
+
+/-- The coinvariant kernel is stable under the action: `ρ g (ρ h x - x)` is the difference of
+`ρ (g * h) x - x` and `ρ g x - x`. The acting monoid need not be a group. -/
+theorem apply_mem_coinvariantsKer (g : G) {v : V} (hv : v ∈ Coinvariants.ker ρ) :
+    ρ g v ∈ Coinvariants.ker ρ := by
+  refine (Submodule.span_le (p := (Coinvariants.ker ρ).comap (ρ g))).2 ?_ hv
+  rintro _ ⟨⟨h, x⟩, rfl⟩
+  have e : ρ g (ρ h x - x) = (ρ (g * h) x - x) - (ρ g x - x) := by
+    rw [map_mul, mul_apply_eq_comp, map_sub]
+    abel
+  rw [SetLike.mem_coe, Submodule.mem_comap, e]
+  exact sub_mem (Coinvariants.sub_mem_ker _ _) (Coinvariants.sub_mem_ker _ _)
+
+/-- The coinvariant kernel `Representation.Coinvariants.ker ρ` as a subrepresentation of `ρ`. -/
+def coinvariantsKerSubrepresentation : Subrepresentation ρ where
+  toSubmodule := Coinvariants.ker ρ
+  apply_mem_toSubmodule g _ hv := ρ.apply_mem_coinvariantsKer g hv
+
+@[simp]
+theorem toSubmodule_coinvariantsKerSubrepresentation :
+    ρ.coinvariantsKerSubrepresentation.toSubmodule = Coinvariants.ker ρ :=
+  (rfl)
+
+@[simp]
+theorem mem_coinvariantsKerSubrepresentation {v : V} :
+    v ∈ ρ.coinvariantsKerSubrepresentation ↔ v ∈ Coinvariants.ker ρ :=
+  Iff.rfl
 
 end Functoriality
 
@@ -298,6 +345,86 @@ theorem coinvariantsKer_eq_range_of_forall_mem_zpowers (g : G) (hg : ∀ x, x �
 
 end Generators
 
+/-! ### Representations acting by signs -/
+
+section Sign
+
+variable {k G V : Type*} [CommRing k] [Monoid G] [AddCommGroup V] [Module k V]
+  {ρ : Representation k G V}
+
+/-- The coinvariant kernel of a trivial representation is zero. -/
+theorem coinvariantsKer_eq_bot [ρ.IsTrivial] : Coinvariants.ker ρ = ⊥ :=
+  Submodule.span_eq_bot.2 <| by
+    rintro _ ⟨⟨g, v⟩, rfl⟩
+    simp [isTrivial_apply]
+
+/-- If every element of `G` acts by `1` or by `-1`, and some element acts by `-1`, the coinvariant
+kernel is `2 V`: the coinvariants are `V ⧸ 2 V`. -/
+theorem coinvariantsKer_eq_span_two_smul_top (h : ∀ g, ρ g = 1 ∨ ρ g = -1) {g₀ : G}
+    (hg₀ : ρ g₀ = -1) : Coinvariants.ker ρ = Ideal.span {(2 : k)} • ⊤ := by
+  rw [Submodule.ideal_span_singleton_smul]
+  refine le_antisymm (Submodule.span_le.2 ?_) ?_
+  · rintro _ ⟨⟨g, v⟩, rfl⟩
+    refine SetLike.mem_coe.2 ?_
+    rcases h g with hg | hg
+    · simp [hg]
+    · -- Here `ρ g v - v = 2 • (-v)`.
+      exact (Submodule.mem_smul_pointwise_iff_exists _ _ _).2
+        ⟨-v, Submodule.mem_top, by simp [hg, two_smul]; abel⟩
+  · rintro _ ⟨v, -, rfl⟩
+    -- Here `2 • v = ρ g₀ (-v) - (-v)`.
+    exact Coinvariants.mem_ker_of_eq g₀ (-v) _ (by simp [hg₀, two_smul])
+
+variable (ρ) in
+/-- The coinvariants of a trivial representation are the representation space itself. -/
+def coinvariantsEquivOfIsTrivial [ρ.IsTrivial] : ρ.Coinvariants ≃ₗ[k] V :=
+  Submodule.quotEquivOfEqBot _ coinvariantsKer_eq_bot
+
+@[simp]
+theorem coinvariantsEquivOfIsTrivial_mk [ρ.IsTrivial] (v : V) :
+    coinvariantsEquivOfIsTrivial ρ (Coinvariants.mk ρ v) = v :=
+  Submodule.quotEquivOfEqBot_apply_mk _ _ v
+
+@[simp]
+theorem coinvariantsEquivOfIsTrivial_symm_apply [ρ.IsTrivial] (v : V) :
+    (coinvariantsEquivOfIsTrivial ρ).symm v = Coinvariants.mk ρ v :=
+  (LinearEquiv.symm_apply_eq _).2 (coinvariantsEquivOfIsTrivial_mk v).symm
+
+/-- If every element of `G` acts by `1` or by `-1`, and some element acts by `-1`, the coinvariants
+are `V ⧸ 2 V`. -/
+def coinvariantsEquivQuotientTwo (h : ∀ g, ρ g = 1 ∨ ρ g = -1) {g₀ : G} (hg₀ : ρ g₀ = -1) :
+    ρ.Coinvariants ≃ₗ[k] V ⧸ (Ideal.span {(2 : k)} • ⊤ : Submodule k V) :=
+  Submodule.quotEquivOfEq _ _ (coinvariantsKer_eq_span_two_smul_top h hg₀)
+
+@[simp]
+theorem coinvariantsEquivQuotientTwo_mk (h : ∀ g, ρ g = 1 ∨ ρ g = -1) {g₀ : G}
+    (hg₀ : ρ g₀ = -1) (v : V) :
+    coinvariantsEquivQuotientTwo h hg₀ (Coinvariants.mk ρ v) = Submodule.Quotient.mk v :=
+  Submodule.quotEquivOfEq_mk _ _ _ v
+
+@[simp]
+theorem coinvariantsEquivQuotientTwo_symm_mk (h : ∀ g, ρ g = 1 ∨ ρ g = -1) {g₀ : G}
+    (hg₀ : ρ g₀ = -1) (v : V) :
+    (coinvariantsEquivQuotientTwo h hg₀).symm (Submodule.Quotient.mk v) = Coinvariants.mk ρ v :=
+  (LinearEquiv.symm_apply_eq _).2 (coinvariantsEquivQuotientTwo_mk h hg₀ v).symm
+
+end Sign
+
+/-! ### Finite sums of translates -/
+
+section Translates
+
+variable {k G V : Type*} [CommRing k] [Monoid G] [AddCommGroup V] [Module k V]
+
+/-- Modulo the coinvariant kernel, a sum of `#s` translates of `x` is `#s • x`. -/
+theorem sum_apply_sub_card_nsmul_mem_coinvariantsKer (ρ : Representation k G V) {ι : Type*}
+    (s : Finset ι) (f : ι → G) (x : V) :
+    ∑ i ∈ s, ρ (f i) x - s.card • x ∈ Coinvariants.ker ρ := by
+  rw [← Finset.sum_const, ← Finset.sum_sub_distrib]
+  exact Submodule.sum_mem _ fun i _ ↦ Coinvariants.sub_mem_ker _ _
+
+end Translates
+
 /-! ### The coinvariant kernel of a representation of a finite monoid -/
 
 section Finite
@@ -373,3 +500,267 @@ theorem coeff_mapDomainLinearMap_orbitRel_sum_single {s : Finset X}
   exact hfix _ hg h hx
 
 end MonoidAlgebra
+
+namespace TauCeti
+
+variable {k G : Type*} [CommRing k] [Group G] (S : Subgroup G) [S.Normal]
+
+open CategoryTheory Representation in
+/-- Taking `S`-coinvariants is additive, so it maps short complexes of representations of `G` to
+short complexes of representations of `G ⧸ S`. -/
+instance : (Rep.quotientToCoinvariantsFunctor k S).Additive where
+  -- Both sides act on classes of representatives by the sum of the underlying maps.
+  map_add :=
+    Rep.hom_ext <| IntertwiningMap.ext <| Coinvariants.hom_ext <| LinearMap.ext fun _ => rfl
+
+end TauCeti
+
+namespace Rep
+
+open CategoryTheory Representation
+
+section CoinvariantsHomEquiv
+
+variable {k G : Type*} [CommRing k] [Group G] (S : Subgroup G) [S.Normal]
+
+/-- Two morphisms out of `X.toCoinvariants S` that agree after precomposition with
+`Rep.toCoinvariantsMkQ X S` are equal. -/
+@[ext]
+theorem toCoinvariants_hom_ext {X Y : Rep k G} {f g : X.toCoinvariants S ⟶ Y}
+    (h : Rep.toCoinvariantsMkQ X S ≫ f = Rep.toCoinvariantsMkQ X S ≫ g) : f = g := by
+  apply Rep.hom_ext
+  apply IntertwiningMap.ext
+  apply Coinvariants.hom_ext
+  ext x
+  exact congrArg (fun φ : X ⟶ Y ↦ φ.hom x) h
+
+/-- Universal property of `S`-coinvariants for morphisms in `Rep k G`: when `S` acts trivially on
+`Y`, morphisms `X_S ⟶ Y` correspond bijectively to morphisms `X ⟶ Y` via precomposition with
+`Rep.toCoinvariantsMkQ X S`. -/
+noncomputable def toCoinvariantsHomEquiv {X Y : Rep k G}
+    [Representation.IsTrivial (Y.ρ.comp S.subtype)] : (X.toCoinvariants S ⟶ Y) ≃ (X ⟶ Y) where
+  toFun f := Rep.toCoinvariantsMkQ X S ≫ f
+  invFun f :=
+    Rep.ofHom
+      ⟨Coinvariants.lift (X.ρ.comp S.subtype) f.hom.toLinearMap fun s ↦ by
+          ext x
+          have h := Rep.hom_comm_apply f s.val x
+          have hs : Y.ρ s.val = LinearMap.id :=
+            Representation.IsTrivial.out (ρ := Y.ρ.comp S.subtype) s
+          simpa [hs] using h,
+        fun g ↦ by
+          apply Coinvariants.hom_ext
+          ext x
+          simpa using Rep.hom_comm_apply f g x⟩
+  left_inv f := by
+    apply toCoinvariants_hom_ext
+    apply Rep.hom_ext
+    ext x
+    simp
+  right_inv f := by
+    apply Rep.hom_ext
+    ext x
+    simp
+
+/-- Forward direction of `Rep.toCoinvariantsHomEquiv`: precomposition with `toCoinvariantsMkQ`. -/
+theorem toCoinvariantsHomEquiv_apply {X Y : Rep k G} [Representation.IsTrivial (Y.ρ.comp S.subtype)]
+    (f : X.toCoinvariants S ⟶ Y) :
+    toCoinvariantsHomEquiv S f = Rep.toCoinvariantsMkQ X S ≫ f := by
+  rfl
+
+/-- Pointwise evaluation of the forward direction of `Rep.toCoinvariantsHomEquiv`. -/
+@[simp]
+theorem toCoinvariantsHomEquiv_apply_hom_apply {X Y : Rep k G}
+    [Representation.IsTrivial (Y.ρ.comp S.subtype)] (f : X.toCoinvariants S ⟶ Y) (x : X) :
+    (toCoinvariantsHomEquiv S f).hom x = f.hom (Coinvariants.mk (X.ρ.comp S.subtype) x) := by
+  -- `toCoinvariantsHomEquiv` precomposes with `toCoinvariantsMkQ`, whose map is `Coinvariants.mk`.
+  rfl
+
+/-- Inverse of `Rep.toCoinvariantsHomEquiv` evaluated on a coinvariant class `mk x`. -/
+@[simp]
+theorem toCoinvariantsHomEquiv_symm_apply_hom_mk {X Y : Rep k G}
+    [Representation.IsTrivial (Y.ρ.comp S.subtype)] (f : X ⟶ Y) (x : X) :
+    ((toCoinvariantsHomEquiv S).symm f).hom (Coinvariants.mk (X.ρ.comp S.subtype) x) =
+      f.hom x := by
+  simp [toCoinvariantsHomEquiv]
+
+/-- Naturality of `Rep.toCoinvariantsHomEquiv` in the target representation `Y`. -/
+theorem toCoinvariantsHomEquiv_comp {X Y Y' : Rep k G}
+    [Representation.IsTrivial (Y.ρ.comp S.subtype)]
+    [Representation.IsTrivial (Y'.ρ.comp S.subtype)]
+    (f : X.toCoinvariants S ⟶ Y) (g : Y ⟶ Y') :
+    toCoinvariantsHomEquiv S (f ≫ g) = toCoinvariantsHomEquiv S f ≫ g := by
+  simp [toCoinvariantsHomEquiv_apply]
+
+/-- Naturality of `(Rep.toCoinvariantsHomEquiv).symm` in the source representation `X`. -/
+theorem toCoinvariantsHomEquiv_symm_comp {X' X Y : Rep k G}
+    [Representation.IsTrivial (Y.ρ.comp S.subtype)] (f : X' ⟶ X) (g : X ⟶ Y) :
+    (toCoinvariantsHomEquiv S).symm (f ≫ g) =
+      Rep.resMap (QuotientGroup.mk' S) ((Rep.quotientToCoinvariantsFunctor k S).map f) ≫
+        (toCoinvariantsHomEquiv S).symm g := by
+  have hsq :
+      Rep.toCoinvariantsMkQ X' S ≫
+          Rep.resMap (QuotientGroup.mk' S) ((Rep.quotientToCoinvariantsFunctor k S).map f) =
+        f ≫ Rep.toCoinvariantsMkQ X S := by
+    apply Rep.hom_ext
+    ext x
+    exact Coinvariants.map_mk _ x
+  apply toCoinvariants_hom_ext
+  calc Rep.toCoinvariantsMkQ X' S ≫ (toCoinvariantsHomEquiv S).symm (f ≫ g)
+      = f ≫ g := (toCoinvariantsHomEquiv S).apply_symm_apply (f ≫ g)
+    _ = f ≫ (Rep.toCoinvariantsMkQ X S ≫ (toCoinvariantsHomEquiv S).symm g) := by
+        rw [← toCoinvariantsHomEquiv_apply, Equiv.apply_symm_apply]
+    _ = (f ≫ Rep.toCoinvariantsMkQ X S) ≫ (toCoinvariantsHomEquiv S).symm g :=
+        (Category.assoc _ _ _).symm
+    _ = (Rep.toCoinvariantsMkQ X' S ≫
+          Rep.resMap (QuotientGroup.mk' S) ((Rep.quotientToCoinvariantsFunctor k S).map f)) ≫
+          (toCoinvariantsHomEquiv S).symm g := congrArg (· ≫ _) hsq.symm
+    _ = _ := Category.assoc _ _ _
+
+/-- Naturality of `(Rep.toCoinvariantsHomEquiv).symm` in the target representation `Y`. -/
+theorem toCoinvariantsHomEquiv_symm_comp_right {X Y Y' : Rep k G}
+    [Representation.IsTrivial (Y.ρ.comp S.subtype)] [Representation.IsTrivial (Y'.ρ.comp S.subtype)]
+    (f : X ⟶ Y) (g : Y ⟶ Y') :
+    (toCoinvariantsHomEquiv S).symm (f ≫ g) = (toCoinvariantsHomEquiv S).symm f ≫ g := by
+  rw [Equiv.symm_apply_eq, toCoinvariantsHomEquiv_comp, Equiv.apply_symm_apply]
+
+/-- Restriction of a `G ⧸ S`-representation along `QuotientGroup.mk' S` is trivial on `S`. -/
+instance (Z : Rep k (G ⧸ S)) :
+    Representation.IsTrivial ((Rep.res (QuotientGroup.mk' S) Z).ρ.comp S.subtype) where
+  out s := by
+    have hs : (s.val : G ⧸ S) = 1 := (QuotientGroup.eq_one_iff s.val).mpr s.property
+    simp [hs, Module.End.one_eq_id]
+
+/-- Universal property of `S`-coinvariants as a `G ⧸ S`-representation: morphisms
+`X.quotientToCoinvariants S ⟶ Z` in `Rep k (G ⧸ S)` correspond bijectively to morphisms
+`X ⟶ Rep.res (QuotientGroup.mk' S) Z` in `Rep k G`. -/
+noncomputable def quotientToCoinvariantsHomEquiv (X : Rep k G) (Z : Rep k (G ⧸ S)) :
+    (X.quotientToCoinvariants S ⟶ Z) ≃ (X ⟶ Rep.res (QuotientGroup.mk' S) Z) :=
+  -- `Rep.res (QuotientGroup.mk' S) (X.quotientToCoinvariants S)` is definitionally equal to
+  -- `X.toCoinvariants S` (Mathlib's `Rep.resOfQuotientIso` is `Iso.refl _`), so
+  -- `FullyFaithful.homEquiv` composes directly with `toCoinvariantsHomEquiv`.
+  letI := Rep.full_res (k := k) (QuotientGroup.mk' S) (QuotientGroup.mk'_surjective S)
+  (Functor.FullyFaithful.ofFullyFaithful
+    (Rep.resFunctor (k := k) (QuotientGroup.mk' S))).homEquiv.trans
+    (toCoinvariantsHomEquiv S)
+
+/-- Forward direction of `Rep.quotientToCoinvariantsHomEquiv` in terms of
+`Rep.toCoinvariantsHomEquiv` and `Rep.resMap`. -/
+theorem quotientToCoinvariantsHomEquiv_apply (X : Rep k G) (Z : Rep k (G ⧸ S))
+    (f : X.quotientToCoinvariants S ⟶ Z) :
+    quotientToCoinvariantsHomEquiv S X Z f =
+      toCoinvariantsHomEquiv S (Rep.resMap (QuotientGroup.mk' S) f) := by
+  -- `Rep.res (QuotientGroup.mk' S) (X.quotientToCoinvariants S)` is definitionally equal to
+  -- `X.toCoinvariants S` (`Rep.resOfQuotientIso` is `Iso.refl _`).
+  rfl
+
+/-- Forward direction of `Rep.quotientToCoinvariantsHomEquiv` on a vector `x`. -/
+@[simp]
+theorem quotientToCoinvariantsHomEquiv_apply_hom_apply (X : Rep k G) (Z : Rep k (G ⧸ S))
+    (f : X.quotientToCoinvariants S ⟶ Z) (x : X) :
+    (quotientToCoinvariantsHomEquiv S X Z f).hom x =
+      f.hom (Coinvariants.mk (X.ρ.comp S.subtype) x) := by
+  rw [quotientToCoinvariantsHomEquiv_apply]
+  exact (toCoinvariantsHomEquiv_apply_hom_apply S _ x).trans (Rep.resMap_hom_apply _ f _)
+
+/-- Restricting `(Rep.quotientToCoinvariantsHomEquiv S X Z).symm f` along `G → G ⧸ S` recovers
+`(Rep.toCoinvariantsHomEquiv S).symm f`. -/
+@[simp]
+theorem resMap_quotientToCoinvariantsHomEquiv_symm (X : Rep k G) (Z : Rep k (G ⧸ S))
+    (f : X ⟶ Rep.res (QuotientGroup.mk' S) Z) :
+    Rep.resMap (QuotientGroup.mk' S) ((quotientToCoinvariantsHomEquiv S X Z).symm f) =
+      (toCoinvariantsHomEquiv S).symm f := by
+  have := Rep.full_res (k := k) (QuotientGroup.mk' S) (QuotientGroup.mk'_surjective S)
+  exact (Functor.FullyFaithful.ofFullyFaithful
+    (Rep.resFunctor (k := k) (QuotientGroup.mk' S))).map_preimage _
+
+/-- Inverse of `Rep.quotientToCoinvariantsHomEquiv` on a coinvariant class `mk x`. -/
+@[simp]
+theorem quotientToCoinvariantsHomEquiv_symm_apply_hom_mk (X : Rep k G) (Z : Rep k (G ⧸ S))
+    (f : X ⟶ Rep.res (QuotientGroup.mk' S) Z) (x : X) :
+    ((quotientToCoinvariantsHomEquiv S X Z).symm f).hom
+        (Coinvariants.mk (X.ρ.comp S.subtype) x) = f.hom x := by
+  rw [← Rep.resMap_hom_apply (f := QuotientGroup.mk' S),
+    resMap_quotientToCoinvariantsHomEquiv_symm]
+  exact toCoinvariantsHomEquiv_symm_apply_hom_mk S f x
+
+/-- Naturality of `Rep.quotientToCoinvariantsHomEquiv` in the target representation `Z`. -/
+theorem quotientToCoinvariantsHomEquiv_comp (X : Rep k G) {Z Z' : Rep k (G ⧸ S)}
+    (f : X.quotientToCoinvariants S ⟶ Z) (g : Z ⟶ Z') :
+    quotientToCoinvariantsHomEquiv S X Z' (f ≫ g) =
+      quotientToCoinvariantsHomEquiv S X Z f ≫ Rep.resMap (QuotientGroup.mk' S) g := by
+  rw [quotientToCoinvariantsHomEquiv_apply, quotientToCoinvariantsHomEquiv_apply]
+  exact (congrArg (toCoinvariantsHomEquiv S)
+    ((Rep.resFunctor (k := k) (QuotientGroup.mk' S)).map_comp f g)).trans
+    (toCoinvariantsHomEquiv_comp S _ _)
+
+/-- Naturality of `(Rep.quotientToCoinvariantsHomEquiv).symm` in the source representation `X`. -/
+theorem quotientToCoinvariantsHomEquiv_symm_comp {X' X : Rep k G} (Z : Rep k (G ⧸ S))
+    (f : X' ⟶ X) (g : X ⟶ Rep.res (QuotientGroup.mk' S) Z) :
+    (quotientToCoinvariantsHomEquiv S X' Z).symm (f ≫ g) =
+      (Rep.quotientToCoinvariantsFunctor k S).map f ≫
+        (quotientToCoinvariantsHomEquiv S X Z).symm g := by
+  apply (Rep.resFunctor (k := k) (QuotientGroup.mk' S)).map_injective
+  rw [Functor.map_comp]
+  dsimp only [Rep.resFunctor]
+  rw [resMap_quotientToCoinvariantsHomEquiv_symm, resMap_quotientToCoinvariantsHomEquiv_symm,
+    toCoinvariantsHomEquiv_symm_comp]
+
+variable (k) in
+/-- Taking `S`-coinvariants is left adjoint to restriction along `QuotientGroup.mk' S`. -/
+noncomputable def quotientToCoinvariantsAdjunction :
+    Rep.quotientToCoinvariantsFunctor k S ⊣ Rep.resFunctor (QuotientGroup.mk' S) :=
+  Adjunction.mkOfHomEquiv
+    { homEquiv := fun X Z ↦ quotientToCoinvariantsHomEquiv S X Z
+      homEquiv_naturality_left_symm := fun f g ↦ quotientToCoinvariantsHomEquiv_symm_comp S _ f g
+      homEquiv_naturality_right := fun f g ↦ quotientToCoinvariantsHomEquiv_comp S _ f g }
+
+/-- The hom-equivalence of `Rep.quotientToCoinvariantsAdjunction` is
+`Rep.quotientToCoinvariantsHomEquiv`. -/
+@[simp]
+theorem quotientToCoinvariantsAdjunction_homEquiv (X : Rep k G) (Z : Rep k (G ⧸ S)) :
+    (quotientToCoinvariantsAdjunction k S).homEquiv X Z =
+      quotientToCoinvariantsHomEquiv S X Z :=
+  congrFun (congrFun (Adjunction.mkOfHomEquiv_homEquiv _) X) Z
+
+/-- The unit of `Rep.quotientToCoinvariantsAdjunction` is `Rep.toCoinvariantsMkQ`. -/
+@[simp]
+theorem quotientToCoinvariantsAdjunction_unit_app (X : Rep k G) :
+    (quotientToCoinvariantsAdjunction k S).unit.app X = Rep.toCoinvariantsMkQ X S := by
+  have hu : (quotientToCoinvariantsAdjunction k S).unit.app X =
+      quotientToCoinvariantsHomEquiv S X (X.quotientToCoinvariants S) (𝟙 _) := by
+    rw [← quotientToCoinvariantsAdjunction_homEquiv]
+    exact ((quotientToCoinvariantsAdjunction k S).homEquiv_id X).symm
+  rw [hu, quotientToCoinvariantsHomEquiv_apply]
+  exact (congrArg (toCoinvariantsHomEquiv S (Y := X.toCoinvariants S))
+    ((Rep.resFunctor (k := k) (QuotientGroup.mk' S)).map_id _)).trans
+    ((toCoinvariantsHomEquiv_apply S (𝟙 (X.toCoinvariants S))).trans (Category.comp_id _))
+
+/-- The unit of `Rep.quotientToCoinvariantsAdjunction` sends `x` to `Coinvariants.mk _ x`. -/
+theorem quotientToCoinvariantsAdjunction_unit_app_hom_apply (X : Rep k G) (x : X) :
+    ((quotientToCoinvariantsAdjunction k S).unit.app X).hom x =
+      Coinvariants.mk (X.ρ.comp S.subtype) x := by
+  rw [quotientToCoinvariantsAdjunction_unit_app]
+  -- `Rep.toCoinvariantsMkQ X S` is `Coinvariants.mk` on the underlying linear map.
+  rfl
+
+/-- The counit of `Rep.quotientToCoinvariantsAdjunction` is the inverse of
+`Rep.quotientToCoinvariantsHomEquiv` applied to `𝟙`. -/
+@[simp]
+theorem quotientToCoinvariantsAdjunction_counit_app (Z : Rep k (G ⧸ S)) :
+    (quotientToCoinvariantsAdjunction k S).counit.app Z =
+      (quotientToCoinvariantsHomEquiv S (Rep.res (QuotientGroup.mk' S) Z) Z).symm (𝟙 _) := by
+  rw [← quotientToCoinvariantsAdjunction_homEquiv, Adjunction.homEquiv_counit]
+  simp
+
+/-- The counit of `Rep.quotientToCoinvariantsAdjunction` sends a coinvariant class `mk z` to `z`. -/
+theorem quotientToCoinvariantsAdjunction_counit_app_hom_mk (Z : Rep k (G ⧸ S)) (z : Z) :
+    ((quotientToCoinvariantsAdjunction k S).counit.app Z).hom
+        (Coinvariants.mk ((Rep.res (QuotientGroup.mk' S) Z).ρ.comp S.subtype) z) = z := by
+  rw [quotientToCoinvariantsAdjunction_counit_app]
+  exact (quotientToCoinvariantsHomEquiv_symm_apply_hom_mk S (Rep.res (QuotientGroup.mk' S) Z) Z
+    (𝟙 _) z).trans (by simp)
+
+end CoinvariantsHomEquiv
+
+end Rep

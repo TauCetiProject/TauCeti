@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Young.RobinsonSchensted
 import TauCeti.Combinatorics.Young.StandardTableau.Order
-public import TauCeti.Combinatorics.Young.StandardTableau.Corner
+public import TauCeti.Combinatorics.Young.StandardTableau.Corner.Basic
 import TauCeti.Combinatorics.Young.StandardTableau.Reading
 
 /-!
@@ -60,20 +60,6 @@ theorem rowWord_injective : Function.Injective (rowWord (μ := μ)) := by
   intro T U h
   exact rowIndex_injective μ (List.ofFn_injective h)
 
-private theorem rowIndex_extend_of_lt (hc : YoungDiagram.IsCorner μ c)
-    (T : StandardYoungTableau (YoungDiagram.erase μ c)) (k : Fin (YoungDiagram.erase μ c).card) :
-    rowIndex (extend hc T).toTableau ⟨k.val, by have := hc.card_erase; omega⟩ =
-      rowIndex T.toTableau k := by
-  let d := T.toTableau.symm k
-  have hd : d.1 ≠ c := (hc.mem_erase_iff.mp d.2).2
-  have he : (extend hc T).toTableau ⟨d.1, (hc.mem_erase_iff.mp d.2).1⟩ =
-      ⟨k.val, by have := hc.card_erase; omega⟩ := by
-    apply Fin.ext
-    rw [toTableau_apply, extend_apply_val_of_ne hc T _ hd]
-    exact congrArg Fin.val (T.toTableau.apply_symm_apply k)
-  rw [← he, rowIndex_apply]
-  exact (rowIndex_def T.toTableau k).symm
-
 /-- Restoring a corner appends its row to the row word. -/
 @[simp]
 theorem rowWord_extend (hc : YoungDiagram.IsCorner μ c)
@@ -82,17 +68,13 @@ theorem rowWord_extend (hc : YoungDiagram.IsCorner μ c)
   rw [rowWord_def, List.ofFn_congr hc.card_erase.symm, List.ofFn_succ']
   simp only [List.concat_eq_append]
   apply congrArg₂ (· ++ ·)
-  · exact (congrArg List.ofFn (funext fun k => rowIndex_extend_of_lt hc T k)).trans
-      T.rowWord_def.symm
+  · rw [rowWord_def]
+    congr 1
+    funext k
+    rw [← toRowStandard_toTableau, toRowStandard_extend, RowStandardTableau.rowIndex_extend,
+      toRowStandard_toTableau]
   · congr 1
-    have he : (extend hc T).toTableau ⟨c, hc.mem⟩ =
-        Fin.cast hc.card_erase (Fin.last (YoungDiagram.erase μ c).card) := by
-      apply Fin.ext
-      have := extend_apply_self hc T
-      have := hc.card_erase
-      simp only [toTableau_apply, Fin.val_cast, Fin.val_last]
-      omega
-    rw [← he, rowIndex_apply]
+    rw [← toRowStandard_toTableau, toRowStandard_extend, RowStandardTableau.rowIndex_extend_last]
 
 /-- The number of occurrences of a row in the row word is its length. -/
 @[simp]

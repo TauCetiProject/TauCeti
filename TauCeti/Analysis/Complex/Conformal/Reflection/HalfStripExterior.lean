@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Conformal.Reflection.Infinity
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Logic.Function.Update
 import TauCeti.Topology.MetricSpace.CoboundedImage
@@ -201,11 +202,10 @@ private theorem norm_log_sub_log_le_of_im_sub_re {z w : ℂ}
     have h := hζ.1
     linarith [(neg_le_abs ζ.re).trans (abs_re_le_norm ζ), im_le_norm ζ]
   have hlog : ∀ ζ ∈ P, log ζ = log (-ζ) + Real.pi * Complex.I := fun ζ hζ => by
-    have harg : arg (-ζ) = arg ζ - Real.pi := arg_neg_eq_arg_sub_pi_iff.mpr <| by
-      rcases hζ.2.lt_or_eq with h | h
-      · exact Or.inl h
-      · exact Or.inr ⟨h.symm, by linarith [hζ.1]⟩
-    apply Complex.ext <;> simp [log_re, log_im, harg]
+    refine (eq_sub_iff_add_eq.1 (log_neg_eq_log_sub_pi_mul_I_iff.2 ?_)).symm
+    rcases hζ.2.lt_or_eq with h | h
+    · exact Or.inl h
+    · exact Or.inr ⟨h.symm, by linarith [hζ.1]⟩
   have hslit : ∀ ζ ∈ P, -ζ ∈ slitPlane := fun ζ hζ => by
     rcases hζ.2.lt_or_eq with h | h
     · exact mem_slitPlane_iff.mpr (Or.inr (by simpa using h.ne'))
@@ -454,7 +454,7 @@ private theorem continuousOn_update_neg_inv_invFunOn {A : Set ℂ} {c b : ℂ} {
   · have hq : Tendsto (fun s => c + b * model (-s⁻¹))
         (𝓝[(ball 0 r ∩ {z : ℂ | 0 ≤ z.im}) \ {0}] 0) (cobounded ℂ ⊓ 𝓟 (f '' A)) := by
       refine tendsto_inf.mpr ⟨?_, tendsto_principal.mpr ?_⟩
-      · exact (tendsto_comp_neg_inv_cobounded ((tendsto_const_add_mul_model hb).mono_left
+      · exact (tendsto_comp_neg_inv_nhdsWithin_zero ((tendsto_const_add_mul_model hb).mono_left
           inf_le_left)).mono_left
             (nhdsWithin_mono _ (sdiff_subset_sdiff_left inter_subset_right))
       · exact eventually_nhdsWithin_of_forall fun s hs => hfAq s hs.1.1 hs.1.2 hs.2

@@ -17,6 +17,11 @@ Both statements use centered coordinate products and include
 their integrability. Thus the factor one half and the signs of the off-diagonal blocks
 in the real covariance agree with the proper complex convention, including singular laws.
 The squared modulus of each centered coordinate is integrable and has mean its complex variance.
+In particular, `integrable_norm_sq_properComplexGaussianScalar` and
+`integral_norm_sq_properComplexGaussianScalar` give integrability and unit second moment for
+the standard scalar law, `memLp_id_properComplexGaussianScalar` gives all its finite moments,
+while `integral_id_properComplexGaussianScalar` and `integral_sq_properComplexGaussianScalar` say
+that its mean and its pseudovariance `E w²` vanish.
 
 The proofs use Mathlib's real Gaussian coordinate covariance and Fernique integrability.
 
@@ -183,5 +188,51 @@ theorem integral_norm_sq_sub_eval_properComplexGaussianMeasure (m : ι → ℂ)
     Complex.ofReal_re, Complex.normSq_eq_norm_sq] using
     (integral_re (integrable_mul_conj_sub_properComplexGaussianMeasure m C i i)).trans
       (congrArg RCLike.re (integral_mul_conj_sub_properComplexGaussianMeasure m hC i i))
+
+/-- The squared modulus of a standard scalar proper complex Gaussian is integrable. -/
+theorem integrable_norm_sq_properComplexGaussianScalar :
+    Integrable (fun z : ℂ ↦ ‖z‖ ^ 2) properComplexGaussianScalar := by
+  rw [properComplexGaussianScalar_def]
+  have hcont : Continuous (fun z : ℂ ↦ ‖z‖ ^ 2) := by fun_prop
+  apply (integrable_map_measure (f := fun z : Unit → ℂ ↦ z ())
+    (g := fun z : ℂ ↦ ‖z‖ ^ 2) hcont.aestronglyMeasurable
+    (measurable_pi_apply ()).aemeasurable).2
+  simpa [Function.comp_def] using integrable_norm_sq_sub_eval_properComplexGaussianMeasure
+    (fun _ : Unit ↦ (0 : ℂ)) 1 ()
+
+/-- A standard scalar proper complex Gaussian has finite absolute moments of every finite
+order. -/
+theorem memLp_id_properComplexGaussianScalar (p : ℝ≥0∞) (hp : p ≠ ∞) :
+    MemLp id p properComplexGaussianScalar := by
+  rw [properComplexGaussianScalar_def, memLp_map_measure_iff aestronglyMeasurable_id
+    (by fun_prop : Measurable fun z : Unit → ℂ ↦ z ()).aemeasurable]
+  exact memLp_apply_properComplexGaussianMeasure _ _ () p hp
+
+/-- The expected squared modulus of a standard scalar proper complex Gaussian is `1`. -/
+theorem integral_norm_sq_properComplexGaussianScalar :
+    ∫ z : ℂ, ‖z‖ ^ 2 ∂properComplexGaussianScalar = 1 := by
+  rw [properComplexGaussianScalar_def,
+    integral_map (measurable_pi_apply ()).aemeasurable (by fun_prop)]
+  simpa using integral_norm_sq_sub_eval_properComplexGaussianMeasure
+    (fun _ : Unit ↦ (0 : ℂ)) Matrix.PosSemidef.one ()
+
+/-- A standard scalar proper complex Gaussian has mean zero. -/
+@[simp]
+theorem integral_id_properComplexGaussianScalar :
+    ∫ z : ℂ, z ∂properComplexGaussianScalar = 0 := by
+  rw [properComplexGaussianScalar_def,
+    integral_map (measurable_pi_apply ()).aemeasurable (by fun_prop),
+    ← eval_integral fun i ↦
+      (memLp_apply_properComplexGaussianMeasure _ 1 i 1 (by simp)).integrable le_rfl,
+    integral_id_properComplexGaussianMeasure]
+
+/-- The pseudovariance `E w²` of a standard scalar proper complex Gaussian vanishes. -/
+@[simp]
+theorem integral_sq_properComplexGaussianScalar :
+    ∫ z : ℂ, z ^ 2 ∂properComplexGaussianScalar = 0 := by
+  rw [properComplexGaussianScalar_def,
+    integral_map (measurable_pi_apply ()).aemeasurable (by fun_prop)]
+  simpa only [sub_zero, ← sq] using integral_mul_sub_properComplexGaussianMeasure
+    (fun _ : Unit ↦ (0 : ℂ)) Matrix.PosSemidef.one () ()
 
 end TauCeti.Probability

@@ -33,6 +33,8 @@ presheaf of `Spa(B, B⁺)` to be a sheaf, which is part of the data of the defin
   weaker chart-local property, with the same charts.
 * `TauCeti.PreAdicSpace.chartLocally_respectsIso`: every chart-local property is invariant under
   isomorphisms of the source and of the target.
+* `TauCeti.PreAdicSpace.chartLocally_of_iSup_eq_top`: a chart-local property can be checked on an
+  open cover of the source.
 * `TauCeti.ValuationSpectrum.chartLocally_presentationLimitPreAdicSpaceComap`: the morphism
   `Spa(B, B⁺) ⟶ Spa(A, A⁺)` induced by a morphism of Huber pairs satisfying `Q` is chart-locally
   `Q`.
@@ -182,6 +184,24 @@ for every property `Q` of morphisms of Huber pairs. -/
 instance chartLocally_respectsIso : MorphismProperty.RespectsIso (chartLocally.{u} Q) :=
   MorphismProperty.RespectsIso.mk _ (fun e _ hf ↦ chartLocally_iso_hom_comp e hf)
     (fun e _ hf ↦ chartLocally_comp_iso_hom e hf)
+
+/-- **Being chart-locally `Q` can be checked on an open cover of the source**: if `X` is covered
+by opens `Uᵢ` such that every restriction `Uᵢ → X → Y` of `f` is chart-locally `Q`, then so is
+`f`. -/
+theorem chartLocally_of_iSup_eq_top {f : X ⟶ Y} {ι : Type*} (U : ι → Opens X)
+    (hU : iSup U = ⊤) (h : ∀ i, chartLocally Q (X.ofRestrict (U i).isOpenEmbedding ≫ f)) :
+    chartLocally Q f := by
+  refine (chartLocally_iff _).mpr fun x ↦ ?_
+  obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hU.symm ▸ Set.mem_univ x : x ∈ iSup U)
+  obtain ⟨W, hx, V, hWV, A, _, _, _, _, S, P, hP, B, _, _, _, _, _, _, _, T, P', hP', φ, hφ,
+    hsheaf, eW, eV, hfac⟩ := (chartLocally_iff _).mp (h i) ⟨x, hi⟩
+  refine ⟨(U i).isOpenEmbedding.isOpenMap.functor.obj W, ⟨⟨x, hi⟩, hx, rfl⟩, V,
+    fun _ ⟨y, hy, hxy⟩ ↦ hxy ▸ hWV hy, A, inferInstance, inferInstance, inferInstance,
+    inferInstance, S, P, hP, B, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, inferInstance, T, P', hP', φ, hφ, hsheaf,
+    (restrictRestrictIso X (U i).isOpenEmbedding W).symm ≪≫ eW, eV, ?_⟩
+  rw [Iso.trans_hom, Iso.symm_hom, Category.assoc, ← hfac, Iso.eq_inv_comp,
+    restrictRestrictIso_hom_ofRestrict_assoc]
 
 end
 

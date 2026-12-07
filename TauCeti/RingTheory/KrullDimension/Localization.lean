@@ -1,0 +1,61 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.Ideal.Height
+import Mathlib.RingTheory.Spectrum.Prime.Topology
+
+/-!
+# Krull dimension of a localization
+
+The primes of a localization at `M` correspond to the primes of the base ring disjoint from
+`M`, with the same heights (`IsLocalization.height_under`). Thus the dimension of the localization
+is bounded by `d` exactly when the heights of these primes are
+(`TauCeti.ringKrullDim_localization_le_iff_height_le`).
+
+Localizing a quotient `A ⧸ I` gives the quotient `S ⧸ I S` of the localization, whose primes are
+among those of `A ⧸ I`, so its dimension is at most that of `A ⧸ I`
+(`TauCeti.ringKrullDim_quotient_map_algebraMap_le`).
+-/
+
+public section
+
+namespace TauCeti
+
+/-- A localization of `A` at `M` has Krull dimension at most `d` if and only if every prime of `A`
+disjoint from `M` has height at most `d`. -/
+theorem ringKrullDim_localization_le_iff_height_le {A S : Type*} [CommRing A] [CommRing S]
+    [Algebra A S] (M : Submonoid A) [IsLocalization M S] (d : WithBot ℕ∞) :
+    ringKrullDim S ≤ d ↔
+      ∀ p : Ideal A, p.IsPrime → Disjoint (M : Set A) p → (Ideal.height p : WithBot ℕ∞) ≤ d := by
+  rw [ringKrullDim_le_iff_height_le]
+  refine ⟨fun h p hp hdisj ↦ ?_, fun h p hp ↦ ?_⟩
+  · rw [← IsLocalization.height_map_of_disjoint (S := S) M p hdisj]
+    exact h (IsLocalization.isPrime_of_isPrime_disjoint M S p hp hdisj)
+  · rw [← IsLocalization.height_under M p]
+    exact h (p.under A) inferInstance
+      ((IsLocalization.isPrime_iff_isPrime_disjoint M S p).mp hp).2
+
+/-- **Localizing a quotient does not raise its dimension.** For a localization `S` of `A` and an
+ideal `I` of `A`, the Krull dimension of `S ⧸ I S` is at most that of `A ⧸ I`: the primes of
+`S ⧸ I S` pull back injectively, and monotonically, to primes of `A ⧸ I`. -/
+theorem ringKrullDim_quotient_map_algebraMap_le {A S : Type*} [CommRing A] [CommRing S]
+    [Algebra A S] (M : Submonoid A) [IsLocalization M S] (I : Ideal A) :
+    ringKrullDim (S ⧸ I.map (algebraMap A S)) ≤ ringKrullDim (A ⧸ I) := by
+  set g := Ideal.quotientMap (I.map (algebraMap A S)) (algebraMap A S) Ideal.le_comap_map
+  -- `g` composed with the quotient map of `A` is the quotient map of `S` composed with `A → S`
+  have hg : g.comp (Ideal.Quotient.mk I) =
+      (Ideal.Quotient.mk (I.map (algebraMap A S))).comp (algebraMap A S) :=
+    Ideal.quotientMap_comp_mk Ideal.le_comap_map
+  refine Order.krullDim_le_of_strictMono (PrimeSpectrum.comap g)
+    (Monotone.strictMono_of_injective (fun P Q h ↦ Ideal.comap_mono h) fun P Q h ↦ ?_)
+  have h' := congrArg (PrimeSpectrum.comap (Ideal.Quotient.mk I)) h
+  rw [← PrimeSpectrum.comap_comp_apply, ← PrimeSpectrum.comap_comp_apply, hg,
+    PrimeSpectrum.comap_comp_apply, PrimeSpectrum.comap_comp_apply] at h'
+  exact PrimeSpectrum.comap_injective_of_surjective _ Ideal.Quotient.mk_surjective
+    (PrimeSpectrum.localization_comap_injective S M h')
+
+end TauCeti

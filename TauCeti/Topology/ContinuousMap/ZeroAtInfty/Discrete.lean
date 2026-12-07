@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
+public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Curry
 public import TauCeti.Analysis.Normed.Group.NullFamily
 public import Mathlib.Topology.Algebra.InfiniteSum.Module
 public import Mathlib.Analysis.Normed.Group.Indicator
@@ -14,6 +15,7 @@ public import TauCeti.Algebra.Module.LinearMap.FiniteRank
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
+public import TauCeti.Topology.ContinuousMap.Bounded.FiniteSupport
 
 /-!
 # The model space `C₀(I, E)` on a discrete index
@@ -35,20 +37,29 @@ This file develops the coordinate structure of `C₀(I, E)`:
   distinct coordinates has the maximum of their norms
   (`ZeroAtInftyContinuousMap.nnnorm_sum_single`), so any family supported on a finite set has norm
   equal to its maximum on that set (`ZeroAtInftyContinuousMap.norm_eq_sup_of_forall_eq_zero`);
+* `ZeroAtInftyContinuousMap.not_exists_identity`: on an infinite index, `C₀(I, β)` has no
+  multiplicative identity;
 * `ZeroAtInftyContinuousMap.singleCLM R i`: the isometry `x ↦ single i x` as a continuous linear
   map;
-* `ZeroAtInftyContinuousMap.tendsto_toWeakDual_evalCLM_cofinite`: the coordinate functionals
-  `evalCLM R i` of `C₀(I, R)` are weak-star null along the cofinite filter;
+* `ZeroAtInftyContinuousMap.tendsto_toWeakDual_evalCLM_cofinite` and
+  `ZeroAtInftyContinuousMap.opNorm_evalCLM`: the coordinate functionals `evalCLM R i` of
+  `C₀(I, R)` are weak-star null along the cofinite filter, and over a nontrivially normed field and
+  nontrivial normed space have operator norm `1`;
 * `ZeroAtInftyContinuousMap.cons`: prepend one entry to a null sequence, with norm
   `max ‖b‖ ‖f‖` (`ZeroAtInftyContinuousMap.norm_cons`);
 * `ZeroAtInftyContinuousMap.exists_norm_coe_eq_norm`: the sup norm is attained at some
   coordinate when `I` is nonempty;
 * `ZeroAtInftyContinuousMap.hasSum_single`: every `f` is the unconditional sum of its coordinate
-  vectors `single i (f i)`, and for scalar families `f = ∑ i, f i • single i 1`
-  (`ZeroAtInftyContinuousMap.hasSum_smul_single_one`);
+  vectors `single i (f i)`, every continuous linear map out of `C₀(I, E)` is given by its
+  coordinate-map series (`ZeroAtInftyContinuousMap.hasSum_comp_singleCLM`), and for scalar families
+  `f = ∑ i, f i • single i 1` (`ZeroAtInftyContinuousMap.hasSum_smul_single_one`);
 * `ZeroAtInftyContinuousMap.dense_setOf_finite_support` and
   `ZeroAtInftyContinuousMap.dense_span_single_one`: finitely supported families are dense, and
   the coordinate vectors `single i 1` span a dense submodule of `C₀(I, R)`;
+* `ZeroAtInftyContinuousMap.closure_setOf_hasFiniteSupport_eq_range_toBCF`:
+  the uniform closure of finitely supported bounded continuous functions is the image of
+  `C₀(I, E)` under `ZeroAtInftyContinuousMap.toBCF`; for sequences this identifies
+  `c₀` inside `ℓ∞`;
 * `ZeroAtInftyContinuousMap.linearIndependent_single_one`: the coordinate vectors `single i 1`
   are linearly independent, so over a ring with the strong rank condition a finitely generated
   submodule contains only finitely many of them
@@ -68,7 +79,8 @@ coordinate vectors to coordinate vectors and commute with the coordinatewise act
 
 * `ZeroAtInftyContinuousMap.sumEquiv`: `C₀(I ⊕ J, E) ≃ₗᵢ[R] C₀(I, E) × C₀(J, E)`;
 * `ZeroAtInftyContinuousMap.equivFunOnFintype`: `C₀(I, E) ≃ₗᵢ[R] (I → E)` for finite `I`;
-* `ZeroAtInftyContinuousMap.curryEquiv`: `C₀(I × J, E) ≃ₗᵢ[R] C₀(I, C₀(J, E))`.
+* `ZeroAtInftyContinuousMap.curryEquiv`: `C₀(I × J, E) ≃ₗᵢ[R] C₀(I, C₀(J, E))`, constructed for
+  arbitrary topological spaces in `TauCeti.Topology.ContinuousMap.ZeroAtInfty.Curry`.
 
 Reindexing along an equivalence `e : I ≃ J` is the case `e.toHomeomorphOfDiscrete` of
 `ZeroAtInftyContinuousMap.congrLeft`.
@@ -251,6 +263,18 @@ theorem sum_single_apply [AddCommMonoid β] [ContinuousAdd β] (b : I → β) (s
   simp [Pi.single_apply]
 
 end Algebra
+
+/-- On an infinite discrete index, `C₀(I, β)` has no unit: no element is a two-sided
+multiplicative identity. -/
+theorem not_exists_identity [Infinite I] [TopologicalSpace β] [T2Space β] [MulZeroOneClass β]
+    [Nontrivial β] [ContinuousMul β] :
+    ¬∃ e : C₀(I, β), ∀ a : C₀(I, β), e * a = a ∧ a * e = a := by
+  classical
+  rintro ⟨e, he⟩
+  have h1 (i : I) : e i = 1 := by
+    simpa using congrArg (· i) (he (single i 1)).1
+  exact one_ne_zero <|
+    tendsto_nhds_unique (tendsto_const_nhds.congr fun i ↦ (h1 i).symm) e.tendsto_cofinite
 
 section Single
 
@@ -440,6 +464,14 @@ theorem hasSum_single (f : C₀(I, β)) : HasSum (fun i ↦ single i (f i)) f :=
     tendsto_indicatorCLM ℕ (s := fun s : Finset I ↦ (s : Set I))
       eventually_finset_mem_atTop f
 
+/-- Every continuous linear map out of `C₀(I, β)` is given by the series of its coordinate maps
+`φ ∘ singleCLM R i`. -/
+theorem hasSum_comp_singleCLM {R M : Type*} [Semiring R] [Module R β] [ContinuousConstSMul R β]
+    [AddCommMonoid M] [TopologicalSpace M] [Module R M]
+    (φ : C₀(I, β) →L[R] M) (f : C₀(I, β)) :
+    HasSum (fun i ↦ φ.comp (singleCLM R i) (f i)) (φ f) := by
+  simpa using (hasSum_single f).mapL φ
+
 /-- Continuous linear maps out of `C₀(I, β)` agreeing on all coordinate vectors are equal. -/
 theorem continuousLinearMap_ext {R M : Type*} [Semiring R] [Module R β] [ContinuousConstSMul R β]
     [AddCommMonoid M] [Module R M] [TopologicalSpace M] [T2Space M]
@@ -459,6 +491,21 @@ theorem dense_setOf_finite_support : Dense {f : C₀(I, β) | (Function.support 
 
 end Normed
 
+open scoped BoundedContinuousFunction
+
+open Set in
+/-- On a discrete source, the uniform closure of the finitely supported bounded continuous
+functions is the image of the functions vanishing at infinity under `toBCF`. -/
+theorem closure_setOf_hasFiniteSupport_eq_range_toBCF [PseudoMetricSpace β] [Zero β] :
+    closure {g : I →ᵇ β | Function.HasFiniteSupport g} =
+      range (toBCF : C₀(I, β) → I →ᵇ β) := by
+  ext f
+  rw [f.mem_closure_setOf_hasFiniteSupport_iff_tendsto_cofinite]
+  refine ⟨fun hf ↦ ⟨mkOfDiscrete f hf, BoundedContinuousFunction.ext fun _ ↦ by
+    simp only [toBCF_apply, coe_mkOfDiscrete]⟩, ?_⟩
+  rintro ⟨g, rfl⟩
+  exact g.tendsto_cofinite
+
 /-- On an infinite index type, the coordinate vectors `single i b` with a fixed nonzero value `b`
 do not tend to zero in norm along the cofinite filter. In particular the unit coordinate vectors
 of `c₀` are not norm null. -/
@@ -474,10 +521,24 @@ cofinite filter. -/
 theorem tendsto_toWeakDual_evalCLM_cofinite :
     Tendsto (fun i : I ↦ StrongDual.toWeakDual (evalCLM R i : StrongDual R C₀(I, R))) cofinite
       (𝓝 0) :=
-  tendsto_iff_forall_eval_tendsto_topDualPairing.2 fun f ↦ by
+  WeakDual.tendsto_iff_forall_eval_tendsto.2 fun f ↦ by
     have : Tendsto (fun i ↦ evalCLM R i f) cofinite (𝓝 0) := by simpa using f.tendsto_cofinite
     -- `topDualPairing R _ (StrongDual.toWeakDual g) f` is `g f` by definition of the pairing.
     exact this
+
+/-- Over a nontrivially normed field and a nontrivial normed space, evaluation at a point of a
+discrete index has operator norm `1`. -/
+@[simp]
+theorem opNorm_evalCLM {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [Nontrivial E] (i : I) :
+    ‖(evalCLM 𝕜 i : C₀(I, E) →L[𝕜] E)‖ = 1 := by
+  classical
+  refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ by
+    simpa only [evalCLM_apply, one_mul] using f.norm_coe_le_norm i) ?_
+  obtain ⟨e, he⟩ := exists_ne (0 : E)
+  have hle := (evalCLM 𝕜 i : C₀(I, E) →L[𝕜] E).le_opNorm (single i e)
+  rw [evalCLM_apply, single_eq_same, norm_single] at hle
+  exact le_of_mul_le_mul_right (by simpa only [one_mul] using hle) (norm_pos_iff.mpr he)
 
 section Ring
 
@@ -509,7 +570,7 @@ theorem finite_setOf_single_one_mem [StrongRankCondition R] {Q : Submodule R C�
   obtain ⟨s, rfl⟩ := hQ
   have := (linearIndependent_single_one.comp _ Subtype.val_injective).finite_of_le_span_finite _
     (s : Set C₀(I, R)) <| Set.range_subset_iff.2
-      fun i : {i | single i (1 : R) ∈ Submodule.span R s} ↦ i.2
+      fun i : {i | single i (1 : R) ∈ Submodule.span R s} ↦ i.property
   exact Set.toFinite _
 
 /-- Continuous linear maps out of `C₀(I, R)` agreeing on the unit vectors `single i 1` are
@@ -639,78 +700,12 @@ theorem equivFunOnFintype_compLeft [Fintype I] (u : E →L[R] F)
 
 section Curry
 
-/-- The rows `j ↦ f (i, j)` of a family `f` vanishing at infinity on `I × J` tend to zero
-uniformly: their sup norms tend to zero along the cofinite filter on `I`. -/
-private theorem tendsto_cofinite_curry (f : C₀(I × J, E)) :
-    Tendsto (fun i ↦ mkOfDiscrete (fun j ↦ f (i, j))
-      (f.tendsto_cofinite.comp (Prod.mk_right_injective i).tendsto_cofinite)) cofinite (𝓝 0) := by
-  refine NormedAddGroup.tendsto_nhds_zero.2 fun ε hε ↦ ?_
-  -- The coordinates of norm at least `ε / 2` lie in finitely many rows; every other row has norm
-  -- at most `ε / 2`.
-  have hS : {p : I × J | ¬‖f p‖ < ε / 2}.Finite :=
-    eventually_cofinite.1 (NormedAddGroup.tendsto_nhds_zero.1 f.tendsto_cofinite _ (half_pos hε))
-  refine eventually_cofinite.2 ((hS.image Prod.fst).subset fun i hi ↦ ?_)
-  by_contra hni
-  refine hi (((norm_le (half_pos hε).le).2 fun j ↦ ?_).trans_lt (half_lt_self hε))
-  rw [coe_mkOfDiscrete]
-  exact not_lt.1 fun h ↦ hni ⟨(i, j), not_lt.2 h.le, rfl⟩
-
-/-- A family of families vanishing at infinity whose sup norms vanish at infinity defines a family
-vanishing at infinity on `I × J`. -/
-private theorem tendsto_cofinite_uncurry (g : C₀(I, C₀(J, E))) :
-    Tendsto (fun p : I × J ↦ g p.1 p.2) cofinite (𝓝 0) := by
-  refine NormedAddGroup.tendsto_nhds_zero.2 fun ε hε ↦ eventually_cofinite.2 ?_
-  -- A coordinate of norm at least `ε` lies in a row of norm at least `ε`; there are finitely many
-  -- such rows, each with finitely many such coordinates.
-  have hA : {i | ¬‖g i‖ < ε}.Finite :=
-    eventually_cofinite.1 (NormedAddGroup.tendsto_nhds_zero.1 g.tendsto_cofinite ε hε)
-  have hB (i : I) : {j | ¬‖g i j‖ < ε}.Finite :=
-    eventually_cofinite.1 (NormedAddGroup.tendsto_nhds_zero.1 (g i).tendsto_cofinite ε hε)
-  refine (hA.prod (hA.biUnion fun i _ ↦ hB i)).subset fun p hp ↦ ?_
-  have h1 : p.1 ∈ {i | ¬‖g i‖ < ε} := fun h ↦ hp ((norm_coe_le_norm _ _).trans_lt h)
-  exact ⟨h1, Set.mem_biUnion h1 hp⟩
-
-variable (R E) in
-/-- **Currying.** A family on `I × J` vanishing at infinity is the same as a family on `I` of
-families on `J` vanishing at infinity: `C₀(I × J, E)` is isometric to `C₀(I, C₀(J, E))` by
-`f ↦ (i ↦ (j ↦ f (i, j)))`. -/
-noncomputable def curryEquiv : C₀(I × J, E) ≃ₗᵢ[R] C₀(I, C₀(J, E)) where
-  toFun f := mkOfDiscrete _ (tendsto_cofinite_curry f)
-  invFun g := mkOfDiscrete _ (tendsto_cofinite_uncurry g)
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  norm_map' f := by
-    refine le_antisymm ((norm_le (norm_nonneg f)).2 fun i ↦
-      (norm_le (norm_nonneg f)).2 fun j ↦ norm_coe_le_norm f (i, j))
-      ((norm_le (norm_nonneg _)).2 fun p ↦ ?_)
-    exact (norm_coe_le_norm (mkOfDiscrete _ (tendsto_cofinite_curry f) p.1) p.2).trans
-      (norm_coe_le_norm (mkOfDiscrete _ (tendsto_cofinite_curry f)) p.1)
-
-/-- `curryEquiv R E f i j = f (i, j)`. -/
-@[simp]
-theorem curryEquiv_apply_apply (f : C₀(I × J, E)) (i : I) (j : J) :
-    curryEquiv R E f i j = f (i, j) := (rfl)
-
-/-- The inverse of `curryEquiv` uncurries. -/
-@[simp]
-theorem curryEquiv_symm_apply (g : C₀(I, C₀(J, E))) (p : I × J) :
-    (curryEquiv R E).symm g p = g p.1 p.2 := (rfl)
-
 /-- Currying a coordinate vector gives a coordinate vector of coordinate vectors. -/
 @[simp]
 theorem curryEquiv_single [DecidableEq I] [DecidableEq J] (i : I) (j : J) (b : E) :
     curryEquiv R E (single (i, j) b) = single i (single j b) := by
   ext i' j'
   by_cases hi : i' = i <;> by_cases hj : j' = j <;> simp [hi, hj]
-
-/-- Currying commutes with the coordinatewise action of a bounded coefficient map. -/
-theorem curryEquiv_compLeft (u : E →L[R] F) (hu : ∃ C, ∀ x, ‖u x‖ ≤ C * ‖x‖)
-    (f : C₀(I × J, E)) :
-    curryEquiv R F (compLeft u hu f) =
-      compLeft (compLeft u hu) (exists_norm_compLeft_apply_le u hu) (curryEquiv R E f) := by
-  ext; simp
 
 end Curry
 

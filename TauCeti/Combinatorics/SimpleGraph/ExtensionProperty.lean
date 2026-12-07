@@ -25,8 +25,12 @@ set, has the extension property.
 
 ## Main results
 
-* `SimpleGraph.HasExtensionProperty.exists_adj_iff`: over any tuple of vertices, a graph with the
-  extension property realises any adjacency pattern compatible with the repetitions in the tuple.
+* `SimpleGraph.HasExtensionProperty.exists_adj_iff`: over any finite family of vertices, a graph
+  with the extension property realises any adjacency pattern compatible with the repetitions in
+  the family.
+* `SimpleGraph.HasExtensionProperty.infinite_setOf_witness`: the witness set for each disjoint
+  finite request is infinite.
+* `SimpleGraph.HasExtensionProperty.infinite`: in particular, the vertex type is infinite.
 * `TauCeti.hasExtensionProperty_radoGraph`: the Rado graph has the extension property.
 
 ## References
@@ -58,29 +62,57 @@ theorem hasExtensionProperty_def : G.HasExtensionProperty ↔ ∀ s t : Finset V
 
 namespace HasExtensionProperty
 
-/-- Over any tuple of vertices, a graph with the extension property has a vertex outside the
-tuple whose adjacencies to the entries follow any prescribed pattern compatible with the
-repetitions in the tuple. -/
-theorem exists_adj_iff (hG : G.HasExtensionProperty) {n : ℕ} (a : Fin n → V)
-    (p : Fin n → Prop) (hp : ∀ i j, a i = a j → (p i ↔ p j)) :
+/-- Over any finite family of vertices, a graph with the extension property has a vertex outside
+the family whose adjacencies to the members follow any prescribed pattern compatible with the
+repetitions in the family. -/
+theorem exists_adj_iff (hG : G.HasExtensionProperty) {ι : Type*} [Finite ι] (a : ι → V)
+    (p : ι → Prop) (hp : ∀ i j, a i = a j → (p i ↔ p j)) :
     ∃ x, (∀ i, x ≠ a i) ∧ ∀ i, G.Adj x (a i) ↔ p i := by
   classical
+  have := Fintype.ofFinite ι
   obtain ⟨x, hxt, hs, ht⟩ := hasExtensionProperty_def.mp hG ((Finset.univ.filter p).image a)
     ((Finset.univ.filter fun i => ¬ p i).image a) (by
-      simp only [Finset.disjoint_left, Finset.mem_image, Finset.mem_filter, Finset.mem_univ,
-        true_and]
+      simp only [Finset.disjoint_left, Finset.mem_image, Finset.mem_filter_univ]
       rintro _ ⟨i, hi, rfl⟩ ⟨j, hj, hji⟩
       exact hj ((hp j i hji).mpr hi))
-  have hadj (i : Fin n) : G.Adj x (a i) ↔ p i := by
+  have hadj (i : ι) : G.Adj x (a i) ↔ p i := by
     by_cases hi : p i
-    · exact iff_of_true (hs _ (Finset.mem_image_of_mem _ (by simpa using hi))) hi
-    · exact iff_of_false (ht _ (Finset.mem_image_of_mem _ (by simpa using hi))) hi
+    · exact iff_of_true (hs _ (Finset.mem_image_of_mem _ ((Finset.mem_filter_univ _).mpr hi))) hi
+    · exact iff_of_false (ht _ (Finset.mem_image_of_mem _ ((Finset.mem_filter_univ _).mpr hi))) hi
   refine ⟨x, fun i => ?_, hadj⟩
   by_cases hi : p i
   · exact ((hadj i).mpr hi).ne
   · rintro rfl
-    exact hxt (Finset.mem_image_of_mem _ (by simpa using hi))
+    exact hxt (Finset.mem_image_of_mem _ ((Finset.mem_filter_univ _).mpr hi))
 
+/-- In a graph with the extension property, disjoint finite sets `s` and `t` admit infinitely many
+vertices outside `t` adjacent to every vertex in `s` and nonadjacent to every vertex in `t`. -/
+theorem infinite_setOf_witness (hG : G.HasExtensionProperty) {s t : Finset V}
+    (hst : Disjoint s t) :
+    {z | z ∉ t ∧ (∀ u ∈ s, G.Adj z u) ∧ ∀ w ∈ t, ¬ G.Adj z w}.Infinite := by
+  classical
+  by_contra hInfinite
+  let S := {z | z ∉ t ∧ (∀ u ∈ s, G.Adj z u) ∧ ∀ w ∈ t, ¬ G.Adj z w}
+  have hFinite : S.Finite := Set.not_infinite.mp hInfinite
+  let SFin := hFinite.toFinset
+  have hdisj : Disjoint s SFin := by
+    apply Finset.disjoint_left.mpr
+    intro v hvs hvS
+    have hvWitness : v ∈ S := hFinite.mem_toFinset.mp hvS
+    exact (hvWitness.2.1 v hvs).ne rfl
+  have hrequest : Disjoint s (t ∪ SFin) :=
+    Finset.disjoint_union_right.mpr ⟨hst, hdisj⟩
+  obtain ⟨z, hz, hzAdj, hzNonadj⟩ := hasExtensionProperty_def.mp hG s (t ∪ SFin) hrequest
+  have hzWitness : z ∈ S :=
+    ⟨fun hzt => hz (Finset.mem_union_left _ hzt), hzAdj,
+      fun w hw => hzNonadj w (Finset.mem_union_left _ hw)⟩
+  exact hz (Finset.mem_union_right _ (hFinite.mem_toFinset.mpr hzWitness))
+
+/-- A graph with the extension property has an infinite vertex type. -/
+theorem infinite (hG : G.HasExtensionProperty) : Infinite V :=
+  Set.infinite_univ_iff.mp
+    ((hG.infinite_setOf_witness (Finset.disjoint_empty_left (∅ : Finset V))).mono
+      (Set.subset_univ _))
 end HasExtensionProperty
 
 end SimpleGraph

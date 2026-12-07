@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.HighestWeight.Module
+public import TauCeti.Algebra.Lie.Quotient
 public import TauCeti.Algebra.Lie.Submodule.Atom
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 
@@ -194,7 +195,7 @@ private theorem smul_mem_of_add_mem_iSup (hv : IsHighestWeightVector b lam v)
     -- separate the weight `chi0` from `lam`
     obtain ⟨x, hx⟩ : ∃ x : H, (chi0 : H → K) x ≠ ((lam : Dual K H) : H → K) x := by
       by_contra! hcontra
-      exact chi0.2 (funext hcontra)
+      exact chi0.property (funext hcontra)
     obtain ⟨k, hk⟩ := (mem_genWeightSpace M (chi0 : H → K) m0).mp hm0 x
     set f := (toEnd K H M x - (chi0 : H → K) x • (1 : Module.End K M)) with hf
     -- the scalar by which the operator below multiplies the generator
@@ -427,27 +428,10 @@ irreducible quotient. -/
 noncomputable def quotientMaximalSubmoduleEquivOfSurjectiveOfIsIrreducible
     (hv : IsHighestWeightVector b lam v) (hgen : LieSubmodule.lieSpan K L {v} = ⊤)
     (f : M →ₗ⁅K,L⁆ Q) (hf : Function.Surjective f)
-    [LieModule.IsIrreducible K L Q] : (M ⧸ maximalSubmodule H M lam) ≃ₗ⁅K,L⁆ Q := by
-  have hker : (maximalSubmodule H M lam : Submodule K M) =
-      LinearMap.ker (f : M →ₗ[K] Q) := by
-    rw [← LieModuleHom.ker_toSubmodule,
-      ker_eq_maximalSubmodule_of_surjective_of_isIrreducible hv hgen f hf]
-  let e : (M ⧸ maximalSubmodule H M lam) ≃ₗ[K] Q :=
-    (Submodule.quotEquivOfEq _ _ hker).trans
-      ((f : M →ₗ[K] Q).quotKerEquivOfSurjective hf)
-  exact { e with
-    map_lie' := by
-      intro y q
-      obtain ⟨m, rfl⟩ := LieSubmodule.Quotient.surjective_mk' (maximalSubmodule H M lam) q
-      -- A quotient by a Lie submodule is defined as the quotient by its underlying submodule, and
-      -- `LieSubmodule.Quotient.mk` abbreviates `Submodule.Quotient.mk`; expose exactly those two
-      -- wrappers so the linear quotient equivalence lemmas below apply.
-      change e (Submodule.Quotient.mk (⁅y, m⁆)) = ⁅y, e (Submodule.Quotient.mk m)⁆
-      dsimp only [e]
-      rw [LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
-        LinearMap.quotKerEquivOfSurjective_apply_mk, LinearEquiv.trans_apply,
-        Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
-      exact f.map_lie y m }
+    [LieModule.IsIrreducible K L Q] : (M ⧸ maximalSubmodule H M lam) ≃ₗ⁅K,L⁆ Q :=
+  (LieSubmodule.quotEquivOfEq _ _
+    (ker_eq_maximalSubmodule_of_surjective_of_isIrreducible hv hgen f hf).symm).trans
+    (f.quotKerEquivOfSurjective hf)
 
 @[simp]
 theorem quotientMaximalSubmoduleEquivOfSurjectiveOfIsIrreducible_apply_mk
@@ -456,6 +440,7 @@ theorem quotientMaximalSubmoduleEquivOfSurjectiveOfIsIrreducible_apply_mk
     [LieModule.IsIrreducible K L Q] (m : M) :
     quotientMaximalSubmoduleEquivOfSurjectiveOfIsIrreducible hv hgen f hf
         (LieSubmodule.Quotient.mk (N := maximalSubmodule H M lam) m) = f m := by
-  rfl
+  rw [quotientMaximalSubmoduleEquivOfSurjectiveOfIsIrreducible, LieModuleEquiv.trans_apply,
+    LieSubmodule.quotEquivOfEq_mk, LieModuleHom.quotKerEquivOfSurjective_apply_mk]
 
 end TauCeti

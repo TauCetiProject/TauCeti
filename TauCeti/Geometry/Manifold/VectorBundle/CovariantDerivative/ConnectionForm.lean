@@ -24,9 +24,17 @@ Section coefficients are columns, so the matrix convention is `F = dA + A∧A`.
 The formula uses the actual exterior derivative and wedge product of differential
 forms. The direction fields need not commute, and no metric is required.
 
+In the same convention a covariant derivative reads `(∇σ)ˡ = dσˡ + ∑ⱼ σʲ Aˡⱼ` in the frame
+(`IsLocalFrameOn.coeff_covariantDerivative_eq_add_sum`). Applied to the members of a second
+frame, this gives the change of frame formula `A(s) = P⁻¹ dP + P⁻¹ A(t) P`, where `P` is the
+matrix of coefficients of the frame `s` in the frame `t`
+(`IsLocalFrameOn.connectionForm_eq_sum_coeff_smul`).
+
 ## References
 
 * J. M. Lee, *Introduction to Riemannian Manifolds*, second edition, Chapter 7.
+* S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
+  Chapter II, §1 (the transformation law of connection forms under a change of frame).
 * The expanded moving-frame calculation is `IsLocalFrameOn.coeff_curvatureOperator`;
   `TauCeti.mextDeriv_apply_one` identifies its differential terms.
 -/
@@ -48,8 +56,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
   [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
   [∀ x, ContinuousSMul ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
-  {ι : Type*} {s : ι → Π x, V x} {u : Set M}
-  (hs : IsLocalFrameOn I F 2 s u) (cov : CovariantDerivative I F V)
+  {ι : Type*} {n : ℕ∞ω} {s : ι → Π x, V x} {u : Set M}
+  (hs : IsLocalFrameOn I F n s u) (cov : CovariantDerivative I F V)
 
 /-- The connection coefficient one-form `Aˡⱼ` in a local frame. The input frame
 index `j` precedes the output coefficient `l`, as in the Christoffel-symbol API. -/
@@ -64,11 +72,51 @@ theorem connectionForm_apply (j l : ι) (x : M) (v : Fin 1 → TangentSpace I x)
     hs.connectionForm cov j l x v = hs.coeff l x (cov (s j) x (v 0)) := by
   rfl
 
+/-- **A covariant derivative in its connection forms.** The coefficient of `∇_v σ` along `sₗ`
+is the derivative of the coefficient `σˡ` of `σ` along `v`, plus the coefficients `σʲ` paired
+with the connection forms `Aˡⱼ(v)`: `(∇σ)ˡ = dσˡ + ∑ⱼ σʲ Aˡⱼ`. Only differentiability of the
+coefficients of `σ` at the point is required. -/
+theorem coeff_covariantDerivative_eq_add_sum [Fintype ι] (hn : 1 ≤ n) {x : M} (hu : u ∈ 𝓝 x)
+    {σ : Π x, V x} (hσ : ∀ i, MDiffAt (fun y ↦ hs.coeff i y (σ y)) x) (l : ι)
+    (v : TangentSpace I x) :
+    hs.coeff l x (cov σ x v) = mvfderiv I (fun y ↦ hs.coeff l y (σ y)) x v +
+      ∑ j, hs.coeff j x (σ x) * hs.connectionForm cov j l x ![v] := by
+  classical
+  have hx : x ∈ u := mem_of_mem_nhds hu
+  rw [hs.covariantDerivative_eq_sum hn hu (cov.isCovariantDerivativeOnUniv.mono (subset_univ u))
+    hσ]
+  have hδ (i : ι) (c : ℝ) : hs.coeff l x (c • s i x) = if i = l then c else 0 := by
+    rw [map_smul, hs.coeff_apply_self hx, smul_eq_mul, mul_ite, mul_one, mul_zero]
+  simp [-mvfderiv_apply_eq_mfderiv_apply, map_sum, hδ, Finset.sum_add_distrib, add_comm]
+
+/-- **The change of frame formula for connection forms.** Let `s` and `t` be local frames, and
+write `Pᵐⱼ = tᵐ(sⱼ)` for the coefficients of `sⱼ` in `t`. Then the connection forms of `s` are
+`Aˡⱼ(s) = ∑ₘ sˡ(tₘ) (dPᵐⱼ + ∑ₖ Pᵏⱼ Aᵐₖ(t))`, that is `A(s) = P⁻¹ dP + P⁻¹ A(t) P` in matrix
+notation, since on the domain of `s` the coefficients `sˡ(tₘ)` form the inverse matrix `P⁻¹`.
+The frame `t` must be a `C¹` frame on a neighbourhood of the point, and the coefficients `Pᵐⱼ`
+differentiable there. No hypothesis on the frame `s` is needed: off its domain both sides
+vanish. -/
+theorem connectionForm_eq_sum_coeff_smul {κ : Type*} [Fintype κ] {t : κ → Π x, V x} {u' : Set M}
+    {n' : ℕ∞ω} (ht : IsLocalFrameOn I F n' t u') (hn' : 1 ≤ n') {x : M} (hu' : u' ∈ 𝓝 x)
+    (j : ι) (hP : ∀ m, MDiffAt (fun y ↦ ht.coeff m y (s j y)) x) (l : ι) :
+    hs.connectionForm cov j l x = ∑ m, hs.coeff l x (t m x) •
+      (TauCeti.mextDeriv (TauCeti.RoughForm.ofFunction I fun y ↦ ht.coeff m y (s j y)) x +
+        ∑ k, ht.coeff k x (s j x) • ht.connectionForm cov k m x) := by
+  ext v
+  rw [connectionForm_apply, ht.coeff_sum_eq (fun y ↦ cov (s j) y (v 0)) (mem_of_mem_nhds hu')]
+  simp only [map_sum, map_smul, smul_eq_mul, _root_.sum_apply,
+    _root_.smul_apply, _root_.add_apply]
+  refine Finset.sum_congr rfl fun m _ ↦ ?_
+  rw [mul_comm, ht.coeff_covariantDerivative_eq_add_sum cov hn' hu' hP m (v 0),
+    TauCeti.mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply]
+  simp
+
 variable [IsManifold I 2 M] [FiniteDimensional ℝ F]
   [ContMDiffVectorBundle 2 F V I]
+  (hn : 2 ≤ n)
   (hu : IsOpen u) [ContMDiffCovariantDerivativeOn F 1 cov.toFun u]
 
-include hu in
+include hn hu in
 /-- The connection one-forms of a C¹ connection in a C² local frame are C¹
 at every point of the open frame domain. -/
 theorem contMDiffAt_connectionForm {x : M} (hx : x ∈ u) (j l : ι) :
@@ -89,10 +137,11 @@ theorem contMDiffAt_connectionForm {x : M} (hx : x ∈ u) (j l : ι) :
   have hd : CMDiff[u ∩ e.baseSet] 1
       (T% (fun y ↦ cov (s j) y (e.symmL ℝ y (v 0)))) :=
     ContMDiffOn.clm_bundle_apply
-      ((ContMDiffCovariantDerivativeOn.contMDiff (hs.contMDiffOn j)).mono inter_subset_left)
+      ((ContMDiffCovariantDerivativeOn.contMDiff
+        ((hs.contMDiffOn j).of_le hn)).mono inter_subset_left)
       (hdir.mono inter_subset_right)
   have hc := (hs.mono inter_subset_left).contMDiffOn_coeff
-    (hu.inter e.open_baseSet) one_le_two hd l
+    (hu.inter e.open_baseSet) (one_le_two.trans hn) hd l
   refine (hc.contMDiffAt ((hu.inter e.open_baseSet).mem_nhds ⟨hx, he⟩)).congr_of_eventuallyEq ?_
   filter_upwards [(hu.inter e.open_baseSet).mem_nhds ⟨hx, he⟩] with y hy
   have hy' : y ∈ u ∩ (chartAt H x).source := hy
@@ -103,7 +152,7 @@ theorem contMDiffAt_connectionForm {x : M} (hx : x ∈ u) (j l : ι) :
 
 variable [Fintype ι]
 
-include hu in
+include hn hu in
 /-- **Cartan's second structure equation**, evaluated on C¹ direction fields in
 a C² local frame: `Fˡⱼ = dAˡⱼ + ∑ₘ Aˡₘ ∧ Aᵐⱼ`.
 Section coefficients are columns, and the order of the wedge factors is matrix
@@ -115,11 +164,12 @@ theorem coeff_curvatureOperator_eq_mextDeriv_add_wedge {x : M} (hx : x ∈ u)
       TauCeti.mextDeriv (hs.connectionForm cov j l) x ![X x, Y x] +
         ∑ m, ((hs.connectionForm cov m l).wedge (hs.connectionForm cov j m))
           x ![X x, Y x] := by
+  have hcurv := hs.coeff_curvatureOperator hn hu cov hx hX hY j l
   rw [TauCeti.mextDeriv_apply_one
-    ((hs.contMDiffAt_connectionForm cov hu hx j l).mdifferentiableAt one_ne_zero)
+    ((hs.contMDiffAt_connectionForm cov hn hu hx j l).mdifferentiableAt one_ne_zero)
     ((hX.contMDiffAt (hu.mem_nhds hx)).mdifferentiableAt one_ne_zero)
     ((hY.contMDiffAt (hu.mem_nhds hx)).mdifferentiableAt one_ne_zero),
-    hs.coeff_curvatureOperator hu cov hx hX hY j l]
+    hcurv]
   simp only [TauCeti.RoughForm.wedge_apply_one_one, connectionForm_apply,
     Matrix.cons_val_zero]
   simp only [mul_comm]

@@ -182,10 +182,16 @@ noncomputable def indProjectionEquiv :
     IndV.hom_ext φ _ fun h => TensorProduct.ext' fun a b => by
       conv_lhs => rw [LinearMap.comp_apply, LinearMap.comp_apply]
       conv_rhs => rw [LinearMap.comp_apply, LinearMap.comp_apply]
-      rw [LinearEquiv.coe_coe, indProjectionLEquiv_apply, indProjectionLEquiv_apply,
+      rw [LinearEquiv.coe_toLinearMap, indProjectionLEquiv_apply, indProjectionLEquiv_apply,
         Representation.tprod_apply, Representation.ind_mk, indProjectionHom_apply_mk,
         indProjectionHom_apply_mk]
       simp
+
+/-- `TauCeti.indProjectionEquiv` is `TauCeti.indProjectionHom` in the forward direction. -/
+@[simp]
+theorem indProjectionEquiv_apply (x : IndV φ (ρ.tprod (τ.comp φ))) :
+    indProjectionEquiv φ ρ τ x = indProjectionHom φ ρ τ x :=
+  (rfl)
 
 end Linear
 

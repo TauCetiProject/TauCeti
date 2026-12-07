@@ -37,6 +37,9 @@ closed-subgroup inclusion assumes the source Hopf algebra `H` is commutative.
   the inverse equivalence with the quotient-points inclusion.
 * `TauCeti.HopfIdeal.quotientPointsHom_quotientKerPointsMulEquiv_apply`: the corresponding
   compatibility for an arbitrary point of the kernel quotient.
+* `TauCeti.HopfIdeal.quotientPointsHom_quotientKerPointsMulEquiv_symm_apply_apply` and
+  `TauCeti.HopfIdeal.quotientPointsHom_quotientKerPointsMulEquiv_apply_apply`: the pointwise
+  forms of these two compatibilities.
 * `TauCeti.HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range`: the subgroup cut out by
   the kernel consists exactly of points obtained by pre-composition with the morphism.
 * `TauCeti.HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range_mapPointsFunctor`: its form
@@ -83,8 +86,7 @@ theorem quotientKerPointsMulEquiv_apply (f : H →ₐc[R] K)
     (g : WithConv (H ⧸ (kerOfSurjective f hf).toIdeal →ₐ[R] A)) :
     quotientKerPointsMulEquiv f hf A g =
       BialgHom.mapDomain (A := A)
-        ((kerLiftBialgEquiv f hf).symm :
-          K →ₐc[R] H ⧸ (kerOfSurjective f hf).toIdeal) g := by
+        (kerLiftBialgEquiv f hf).symm.toBialgHom g := by
   rw [quotientKerPointsMulEquiv, BialgEquiv.mapDomainMulEquiv_symm_apply]
 
 /-- The inverse quotient-kernel point equivalence acts by pre-composition with the
@@ -94,7 +96,7 @@ theorem quotientKerPointsMulEquiv_symm_apply (f : H →ₐc[R] K)
     (g : WithConv (K →ₐ[R] A)) :
     (quotientKerPointsMulEquiv f hf A).symm g =
       BialgHom.mapDomain (A := A)
-        (kerLiftBialgEquiv f hf : H ⧸ (kerOfSurjective f hf).toIdeal →ₐc[R] K) g := by
+        (kerLiftBialgEquiv f hf).toBialgHom g := by
   rw [quotientKerPointsMulEquiv, MulEquiv.symm_symm, BialgEquiv.mapDomainMulEquiv_apply]
 
 /-- The quotient-kernel point equivalence is natural in the value algebra. -/
@@ -107,8 +109,7 @@ theorem quotientKerPointsMulEquiv_mapValue {B : Type*} [CommRing B] [Algebra R B
   rw [quotientKerPointsMulEquiv_apply, quotientKerPointsMulEquiv_apply]
   exact DFunLike.congr_fun
     (BialgHom.mapValue_mapDomain
-      ((kerLiftBialgEquiv f hf).symm :
-        K →ₐc[R] H ⧸ (kerOfSurjective f hf).toIdeal) χ) g
+      (kerLiftBialgEquiv f hf).symm.toBialgHom χ) g
 
 /-- The inverse quotient-kernel point equivalence is natural in the value algebra. -/
 theorem mapValue_quotientKerPointsMulEquiv_symm_apply {B : Type*} [CommRing B] [Algebra R B]
@@ -121,7 +122,7 @@ theorem mapValue_quotientKerPointsMulEquiv_symm_apply {B : Type*} [CommRing B] [
   rw [quotientKerPointsMulEquiv_symm_apply, quotientKerPointsMulEquiv_symm_apply]
   exact (DFunLike.congr_fun
     (BialgHom.mapValue_mapDomain
-      (kerLiftBialgEquiv f hf : H ⧸ (kerOfSurjective f hf).toIdeal →ₐc[R] K) χ) g).symm
+      (kerLiftBialgEquiv f hf).toBialgHom χ) g).symm
 
 end RingSource
 
@@ -141,8 +142,7 @@ theorem quotientPointsHom_quotientKerPointsMulEquiv_symm_apply (f : H →ₐc[R]
   ext h
   rw [CommHopfAlgCat.quotientPointsHom_apply_apply, quotientKerPointsMulEquiv_symm_apply,
     BialgHom.mapDomain_apply_apply, kerLiftBialgEquiv_toBialgHom, Ideal.Quotient.mkₐ_eq_mk,
-    kerLiftBialgHom_mk]
-  rw [BialgHom.mapDomain_apply_apply]
+    kerLiftBialgHom_mk, BialgHom.mapDomain_apply_apply]
 
 /-- Pointwise form of `quotientPointsHom_quotientKerPointsMulEquiv_symm_apply`. -/
 theorem quotientPointsHom_quotientKerPointsMulEquiv_symm_apply_apply

@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Matrix.Polar.Symplectic
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
 public import TauCeti.Topology.Algebra.Matrix.Realify
+import TauCeti.Topology.Algebra.Group.Connected
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.SymplecticGroup
 
 /-!
@@ -20,7 +22,8 @@ unitary group, which is path connected. Concatenating these paths joins every sy
 to the identity.
 
 We provide path connectedness both for the native matrix submonoid `Matrix.symplecticGroup`
-and for the subgroup `TauCeti.GLSymplectic` of the general linear group.
+and for the subgroup `TauCeti.GLSymplectic` of the general linear group, as well as for its
+`Fin (n + n)` version `TauCeti.GLSymplecticFin`.
 
 ## References
 
@@ -42,7 +45,7 @@ theorem isPathConnected_symplecticGroup :
     IsPathConnected (symplecticGroup n ℝ : Set (Matrix (n ⊕ n) (n ⊕ n) ℝ)) := by
   let f : unitaryGroup n ℂ → Matrix (n ⊕ n) (n ⊕ n) ℝ := fun U ↦ (U : Matrix n n ℂ).realify
   have hf : Continuous f :=
-    isClosedEmbedding_realify.continuous.comp continuous_subtype_val
+    isClosedEmbedding_realify.continuous.comp continuous_subtypeVal
   have hrange : Set.range f =
       ((symplecticGroup n ℝ ⊓ orthogonalGroup (n ⊕ n) ℝ :
         Submonoid (Matrix (n ⊕ n) (n ⊕ n) ℝ)) : Set _) := by
@@ -56,7 +59,7 @@ theorem isPathConnected_symplecticGroup :
   have hU : (u.polarUnitary : Matrix (n ⊕ n) (n ⊕ n) ℝ) ∈
       (symplecticGroup n ℝ ⊓ orthogonalGroup (n ⊕ n) ℝ :
         Submonoid (Matrix (n ⊕ n) (n ⊕ n) ℝ)) :=
-    ⟨SymplecticGroup.polarUnitary_mem hA, u.polarUnitary.2⟩
+    ⟨SymplecticGroup.polarUnitary_mem hA, u.polarUnitary.property⟩
   exact ((hconn.joinedIn 1 (Submonoid.one_mem _) _ hU).mono
     (fun _ h ↦ h.1)).trans (SymplecticGroup.joinedIn_polarUnitary hA).symm
 
@@ -80,5 +83,11 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 instance instPathConnectedSpaceGLSymplectic : PathConnectedSpace (GLSymplectic n ℝ) :=
   (GLSymplectic.symplecticGroupContinuousMulEquiv n ℝ).surjective.pathConnectedSpace
     (GLSymplectic.symplecticGroupContinuousMulEquiv n ℝ).continuous
+
+/-- The real symplectic group `Sp(2n, ℝ)` on `Fin (n + n)` is path connected. -/
+instance instPathConnectedSpaceGLSymplecticFin (m : ℕ) :
+    PathConnectedSpace (GLSymplecticFin m ℝ) := by
+  rw [GLSymplecticFin_eq_map_reindexGL]
+  exact Subgroup.pathConnectedSpace_map _ _ Equiv.continuous_reindexGL
 
 end TauCeti

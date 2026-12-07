@@ -12,8 +12,6 @@ public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Coefficients
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Radius
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Units
 
-import Mathlib.Analysis.Normed.Ring.Units
-
 /-!
 # The Monsky–Washnitzer algebra of overconvergent power series
 
@@ -42,14 +40,16 @@ the Tate algebra `T = R{X/1}` and carries the restricted Gauss norm.
   algebra.
 * `TauCeti.Dagger.washnitzerAlgebra.ofRestricted`: the inclusion into `W` of the series
   restricted at a polyradius bounded below by some `ρ > 1`.
-* `TauCeti.Dagger.washnitzerAlgebra.renameEquiv`: renaming the variables along an equivalence.
+* `TauCeti.Dagger.washnitzerAlgebra.renameAlgEquiv`: renaming the variables along an equivalence.
 * `TauCeti.Dagger.washnitzerAlgebra.isEmptyAlgEquiv`: with no variables, `W` is the coefficient
   ring, via the constant coefficient.
 
 ## Main results
 
 * `TauCeti.Dagger.mem_washnitzerAlgebra_iff_norm_coeff_le`: for finitely many variables,
-  `f ∈ W` iff `‖aᵥ‖ ≤ C ρ^{-|ν|}` for some `ρ > 1` and `C`.
+  `f ∈ W` iff `‖aᵥ‖ ≤ C ρ^{-|ν|}` for some `ρ > 1` and `C`; such bounds follow from the
+  geometric decay `‖aᵥ‖ ≤ q ^ ⌊|ν| / c⌋` with `0 < q < 1`
+  (`MvPowerSeries.exists_norm_coeff_le_mul_inv_pow_of_le_pow`).
 * `TauCeti.Dagger.mem_washnitzerAlgebra_iff_exists_pow_eq_norm`: over a nontrivially normed
   field the radii may be taken in the divisible hull `√|K^×|` of the value group.
 * `TauCeti.Dagger.washnitzerAlgebra.denseRange_toTate`: `W` is dense in the Tate algebra;
@@ -66,11 +66,13 @@ the Tate algebra `T = R{X/1}` and carries the restricted Gauss norm.
   coefficients at any set of exponents, and by
   `TauCeti.Dagger.eventually_isRestricted_forall_norm_coeff_mul_pow_lt` at every radius close
   enough to `1`.
-* `TauCeti.Dagger.isUnit_washnitzerAlgebra_iff` and
-  `TauCeti.Dagger.washnitzerAlgebra.isUnit_toTate_iff`: over a complete ultrametric field an
-  overconvergent series is a unit of `W` iff it is a unit of the Tate algebra, iff its constant
-  coefficient is nonzero and strictly dominates all others, so `toTate` is a local homomorphism
-  (`TauCeti.Dagger.washnitzerAlgebra.isLocalHom_toTate`). In Gauss norm form,
+* `TauCeti.Dagger.isUnit_washnitzerAlgebra_iff_isUnit_constantCoeff_and_norm_coeff_lt` and
+  `TauCeti.Dagger.washnitzerAlgebra.isUnit_toTate_iff`: over an ultrametric normed ring with
+  multiplicative norm an overconvergent series is a unit of `W` iff it is a unit of the Tate
+  algebra, iff its constant coefficient is a unit and strictly dominates all others, so
+  `toTate` is a local homomorphism (`TauCeti.Dagger.washnitzerAlgebra.isLocalHom_toTate`).
+  Over a field, `TauCeti.Dagger.isUnit_washnitzerAlgebra_iff` asks only for a nonzero constant
+  coefficient. In Gauss norm form,
   `TauCeti.Dagger.isUnit_washnitzerAlgebra_iff_norm_sub_lt` reads `|f - f(0)| < |f(0)|`.
   Consequently `1 + c • f` is a unit for all scalars `c` near `0`
   (`TauCeti.Dagger.washnitzerAlgebra.eventually_isUnit_one_add_smul`).
@@ -206,11 +208,12 @@ theorem algebraMap_surjective [IsEmpty σ] :
   obtain ⟨c, hc⟩ := C_surjective (σ := σ) (f : MvPowerSeries σ R)
   exact ⟨c, Subtype.ext (by simpa [MvPowerSeries.algebraMap_apply] using hc)⟩
 
-/-- Renaming variables along an equivalence preserves overconvergence. -/
+/-- **Renaming the variables of overconvergent series.** Renaming along an equivalence
+`e : σ ≃ τ` is an `R`-algebra isomorphism `R⟨X_σ⟩† ≃ R⟨X_τ⟩†`. -/
 noncomputable def renameAlgEquiv {τ : Type*} (e : σ ≃ τ) :
     washnitzerAlgebra σ R ≃ₐ[R] washnitzerAlgebra τ R :=
-  AlgEquiv.ofRingEquiv
-    (f := (MvPowerSeries.renameEquiv R e).toRingEquiv.restrict _ _ fun f ↦ by
+  AlgEquiv.ofCommutes
+    (e := (MvPowerSeries.renameEquiv R e).toRingEquiv.restrict _ _ fun f ↦ by
       simp only [mem_washnitzerAlgebra, AlgEquiv.coe_toRingEquiv]
       exact exists_congr fun ρ ↦ and_congr_right fun _ ↦
         (isRestricted_renameEquiv_iff (R := R) (c := fun _ ↦ ρ) e).symm)
@@ -318,7 +321,7 @@ theorem denseRange_toTate : DenseRange (toTate σ R) := by
   refine (denseRange_restrictedRadiusHom (R := R) (r := fun _ : σ ↦ (1 : ℝ))
     (s := fun _ ↦ 2) (fun _ ↦ zero_le_one) fun _ ↦ one_le_two).mono ?_
   rintro _ ⟨f, rfl⟩
-  exact ⟨⟨f, 2, one_lt_two, f.2⟩, Subtype.ext (by simp)⟩
+  exact ⟨⟨f, 2, one_lt_two, f.property⟩, Subtype.ext (by simp)⟩
 
 /-- For a polyradius `c` bounded below by some `ρ > 1`, the inclusion of the series restricted at
 `c` into the Monsky–Washnitzer algebra. -/
@@ -326,7 +329,7 @@ noncomputable def ofRestricted {c : σ → ℝ} {ρ : ℝ} (hρ : 1 < ρ) (hc : 
     IsRestricted.subring (R := R) c →ₐ[R] washnitzerAlgebra σ R where
   toRingHom := (IsRestricted.subring (R := R) c).subtype.codRestrict
     (washnitzerAlgebra σ R).toSubring fun f ↦ mem_washnitzerAlgebra.mpr
-      ⟨ρ, hρ, isRestricted_of_le f.2 (fun _ ↦ (zero_lt_one.trans hρ).le) hc⟩
+      ⟨ρ, hρ, isRestricted_of_le f.property (fun _ ↦ (zero_lt_one.trans hρ).le) hc⟩
   commutes' _ := (rfl)
 
 /-- The inclusion of a restricted subring does not change the underlying series. -/
@@ -335,36 +338,18 @@ theorem coe_ofRestricted {c : σ → ℝ} {ρ : ℝ} (hρ : 1 < ρ) (hc : ∀ i,
     (f : IsRestricted.subring (R := R) c) : (ofRestricted hρ hc f : MvPowerSeries σ R) = f :=
   (rfl)
 
-/-- A renamed series is overconvergent iff the original one is. -/
-private theorem renameEquiv_mem_iff {τ : Type*} (e : σ ≃ τ) (f : MvPowerSeries σ R) :
-    f ∈ washnitzerAlgebra σ R ↔
-      _root_.MvPowerSeries.renameEquiv R e f ∈ washnitzerAlgebra τ R := by
-  simp only [mem_washnitzerAlgebra]
-  exact exists_congr fun ρ ↦
-    and_congr_right' (isRestricted_renameEquiv_iff e (c := fun _ ↦ ρ)).symm
-
-/-- **Renaming the variables of overconvergent series.** Renaming along an equivalence
-`e : σ ≃ τ` is an `R`-algebra isomorphism `R⟨X_σ⟩† ≃ R⟨X_τ⟩†`. -/
-noncomputable def renameEquiv {τ : Type*} (e : σ ≃ τ) :
-    washnitzerAlgebra σ R ≃ₐ[R] washnitzerAlgebra τ R :=
-  AlgEquiv.ofRingEquiv
-    (f := (_root_.MvPowerSeries.renameEquiv R e).toRingEquiv.restrict _ _ (renameEquiv_mem_iff e))
-    fun r ↦ Subtype.ext (rename_C _ r)
-
-/-- The renaming isomorphism of overconvergent series is `MvPowerSeries.renameEquiv` on the
-underlying series. -/
-@[simp]
-theorem coe_renameEquiv {τ : Type*} (e : σ ≃ τ) (f : washnitzerAlgebra σ R) :
-    (washnitzerAlgebra.renameEquiv e f : MvPowerSeries τ R) =
-      _root_.MvPowerSeries.renameEquiv R e f :=
-  (rfl)
-
 /-- Renaming the variables commutes with the inclusion of the polynomials. -/
 @[simp]
-theorem renameEquiv_ofMvPolynomial {τ : Type*} (e : σ ≃ τ) (p : MvPolynomial σ R) :
-    washnitzerAlgebra.renameEquiv e (ofMvPolynomial σ R p) =
+theorem renameAlgEquiv_ofMvPolynomial {τ : Type*} (e : σ ≃ τ) (p : MvPolynomial σ R) :
+    renameAlgEquiv e (ofMvPolynomial σ R p) =
       ofMvPolynomial τ R (MvPolynomial.rename e p) :=
   Subtype.ext (by simp [_root_.MvPowerSeries.rename_coe])
+
+/-- Renaming the variables along `e` sends the variable `Xᵢ` to `X_{e i}`. -/
+@[simp]
+theorem renameAlgEquiv_X {τ : Type*} (e : σ ≃ τ) (i : σ) :
+    renameAlgEquiv e (X σ R i) = X τ R (e i) := by
+  rw [← ofMvPolynomial_X, renameAlgEquiv_ofMvPolynomial, MvPolynomial.rename_X, ofMvPolynomial_X]
 
 variable (σ R) in
 /-- **Overconvergent series in no variables.** With no variables every series is a constant, so
@@ -473,6 +458,53 @@ theorem mem_washnitzerAlgebra_iff_exists_pow_eq_norm {f : MvPowerSeries σ K} :
   rw [hpow]
   exact hm.le
 
+omit [IsUltrametricDist K] in
+/-- The series `∑ₖ c^⌊√k⌋ Xᵢᵏ` for `‖c‖ < 1` is restricted at unit radius. -/
+private theorem isRestricted_one_sqrtSeries [DecidableEq σ] {c : K} (hc1 : ‖c‖ < 1) (i : σ)
+    {f : MvPowerSeries σ K}
+    (hcoeff : ∀ t, coeff t f = if t = Finsupp.single i (t i) then c ^ Nat.sqrt (t i) else 0) :
+    IsRestricted (fun _ : σ ↦ (1 : ℝ)) f := by
+  refine isRestricted_one_iff.2 (NormedAddGroup.tendsto_nhds_zero.2 fun ε hε ↦ ?_)
+  obtain ⟨n, hn⟩ := (tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg c) hc1).eventually
+    (gt_mem_nhds hε) |>.exists
+  -- The coefficients of norm at least `ε` sit at the exponents `k • eᵢ` with `k < n²`.
+  refine eventually_cofinite.2 (((Set.finite_Iio (n ^ 2)).image
+    fun k ↦ Finsupp.single i k).subset fun t ht ↦ ?_)
+  simp only [Set.mem_ofPred_eq, not_lt, norm_norm, hcoeff] at ht
+  split_ifs at ht with h
+  · refine ⟨t i, Set.mem_Iio.2 (not_le.1 fun hk ↦ ?_), h.symm⟩
+    rw [norm_pow] at ht
+    exact (pow_le_pow_of_le_one (norm_nonneg c) hc1.le (Nat.le_sqrt'.2 hk)).not_gt
+      (hn.trans_le ht)
+  · rw [norm_zero] at ht
+    exact absurd ht (not_le.2 hε)
+
+/-- The series `∑ₖ c^⌊√k⌋ Xᵢᵏ` for `0 < ‖c‖ < 1` is not overconvergent: its weighted coefficients at
+radius `ρ > 1` grow along `k = m²` like `(‖c‖ ρ^m)^m`. -/
+private theorem sqrtSeries_notMem_washnitzerAlgebra [DecidableEq σ] {c : K} (hc0 : 0 < ‖c‖)
+    (i : σ) {f : MvPowerSeries σ K}
+    (hcoeff : ∀ t, coeff t f = if t = Finsupp.single i (t i) then c ^ Nat.sqrt (t i) else 0) :
+    f ∉ washnitzerAlgebra σ K := by
+  rintro ⟨ρ, hρ, hf⟩
+  have hinj : Function.Injective fun m : ℕ ↦ Finsupp.single i (m ^ 2) :=
+    (Finsupp.single_injective i).comp (Nat.pow_left_injective two_ne_zero)
+  have hlim := (isRestricted_const_iff.1 hf).comp hinj.tendsto_cofinite
+  rw [Nat.cofinite_eq_atTop] at hlim
+  obtain ⟨M, hM⟩ := pow_unbounded_of_one_lt ‖c‖⁻¹ hρ
+  -- Along `k = m²` the weighted coefficient norm is `(‖c‖ ρ^m)^m ≥ 1` once `m ≥ M`.
+  have hge : ∀ m ≥ M, 1 ≤ ‖coeff (Finsupp.single i (m ^ 2)) f‖ * ρ ^ (m ^ 2) := by
+    intro m hm
+    have hcm : 1 ≤ ‖c‖ * ρ ^ m := by
+      rw [← inv_mul_le_iff₀ hc0, mul_one]
+      exact hM.le.trans (pow_le_pow_right₀ hρ.le hm)
+    simp only [hcoeff, Finsupp.single_eq_same, ↓reduceIte, Nat.sqrt_eq', norm_pow]
+    rw [sq, pow_mul, ← mul_pow]
+    exact one_le_pow₀ hcm
+  obtain ⟨m, hm1, hm2⟩ :=
+    ((hlim.eventually (gt_mem_nhds one_pos)).and (eventually_ge_atTop M)).exists
+  simp only [Function.comp_apply, Finsupp.degree_single] at hm1
+  exact (hge m hm2).not_gt hm1
+
 /-- A unit-radius restricted series which is not overconvergent: `∑ₖ c^⌊√k⌋ Xᵢᵏ` for any
 `0 < ‖c‖ < 1`, whose weighted coefficients at radius `ρ > 1` grow along `k = m²` like
 `(‖c‖ ρ^m)^m`. -/
@@ -487,95 +519,63 @@ private theorem exists_isRestricted_one_notMem_washnitzerAlgebra [Nonempty σ] :
   have hcoeff (t : σ →₀ ℕ) :
       coeff t f = if t = Finsupp.single i (t i) then c ^ Nat.sqrt (t i) else 0 :=
     coeff_apply f t
-  refine ⟨f, isRestricted_one_iff.2 ?_, ?_⟩
-  · refine NormedAddGroup.tendsto_nhds_zero.2 fun ε hε ↦ ?_
-    obtain ⟨n, hn⟩ := (tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg c) hc1).eventually
-      (gt_mem_nhds hε) |>.exists
-    -- The coefficients of norm at least `ε` sit at the exponents `k • eᵢ` with `k < n²`.
-    refine eventually_cofinite.2 (((Set.finite_Iio (n ^ 2)).image
-      fun k ↦ Finsupp.single i k).subset fun t ht ↦ ?_)
-    simp only [Set.mem_ofPred_eq, not_lt, norm_norm, hcoeff] at ht
-    split_ifs at ht with h
-    · refine ⟨t i, Set.mem_Iio.2 (not_le.1 fun hk ↦ ?_), h.symm⟩
-      rw [norm_pow] at ht
-      exact (pow_le_pow_of_le_one (norm_nonneg c) hc1.le (Nat.le_sqrt'.2 hk)).not_gt
-        (hn.trans_le ht)
-    · rw [norm_zero] at ht
-      exact absurd ht (not_le.2 hε)
-  · rintro ⟨ρ, hρ, hf⟩
-    have hinj : Function.Injective fun m : ℕ ↦ Finsupp.single i (m ^ 2) :=
-      (Finsupp.single_injective i).comp (Nat.pow_left_injective two_ne_zero)
-    have hlim := (isRestricted_const_iff.1 hf).comp hinj.tendsto_cofinite
-    rw [Nat.cofinite_eq_atTop] at hlim
-    obtain ⟨M, hM⟩ := pow_unbounded_of_one_lt ‖c‖⁻¹ hρ
-    -- Along `k = m²` the weighted coefficient norm is `(‖c‖ ρ^m)^m ≥ 1` once `m ≥ M`.
-    have hge : ∀ m ≥ M, 1 ≤ ‖coeff (Finsupp.single i (m ^ 2)) f‖ * ρ ^ (m ^ 2) := by
-      intro m hm
-      have hcm : 1 ≤ ‖c‖ * ρ ^ m := by
-        rw [← inv_mul_le_iff₀ hc0, mul_one]
-        exact hM.le.trans (pow_le_pow_right₀ hρ.le hm)
-      simp only [hcoeff, Finsupp.single_eq_same, ↓reduceIte, Nat.sqrt_eq', norm_pow]
-      rw [sq, pow_mul, ← mul_pow]
-      exact one_le_pow₀ hcm
-    obtain ⟨m, hm1, hm2⟩ :=
-      ((hlim.eventually (gt_mem_nhds one_pos)).and (eventually_ge_atTop M)).exists
-    simp only [Function.comp_apply, Finsupp.degree_single] at hm1
-    exact (hge m hm2).not_gt hm1
+  exact ⟨f, isRestricted_one_sqrtSeries hc1 i hcoeff,
+    sqrtSeries_notMem_washnitzerAlgebra hc0 i hcoeff⟩
 
 /-- Over a nontrivially normed field, the Monsky–Washnitzer algebra in at least one variable is
 a proper subring of the Tate algebra. -/
 theorem washnitzerAlgebra_toSubring_lt [Nonempty σ] :
     (washnitzerAlgebra σ K).toSubring < IsRestricted.subring (R := K) (fun _ : σ ↦ (1 : ℝ)) := by
   obtain ⟨f, hf, hfW⟩ := exists_isRestricted_one_notMem_washnitzerAlgebra (σ := σ) (K := K)
-  exact IsConcreteLE.lt_iff_le_and_exists.2 ⟨washnitzerAlgebra_toSubring_le, f, hf, hfW⟩
+  exact lt_iff_le_and_exists_mem_notMem.2 ⟨washnitzerAlgebra_toSubring_le, f, hf, hfW⟩
 
 end NontriviallyNormedField
 
 section Units
 
-variable {σ K : Type*} [NormedField K] [IsUltrametricDist K]
+section NormMulClass
 
-/-- The constant coefficient of a unit of the Tate algebra over an ultrametric normed field
-strictly dominates every other coefficient. -/
-private theorem norm_coeff_lt_of_isUnit_toTate {f : washnitzerAlgebra σ K}
-    (hf : IsUnit (washnitzerAlgebra.toTate σ K f)) {t : σ →₀ ℕ} (ht : t ≠ 0) :
-    ‖coeff t (f : MvPowerSeries σ K)‖ < ‖constantCoeff (f : MvPowerSeries σ K)‖ := by
+variable {σ R : Type*} [NormedCommRing R] [IsUltrametricDist R] [NormMulClass R]
+
+/-- The constant coefficient of a unit of the Tate algebra over an ultrametric normed ring with
+multiplicative norm strictly dominates every other coefficient. -/
+private theorem norm_coeff_lt_of_isUnit_toTate [Nontrivial R] {f : washnitzerAlgebra σ R}
+    (hf : IsUnit (washnitzerAlgebra.toTate σ R f)) {t : σ →₀ ℕ} (ht : t ≠ 0) :
+    ‖coeff t (f : MvPowerSeries σ R)‖ < ‖constantCoeff (f : MvPowerSeries σ R)‖ := by
   simpa using MvPowerSeries.norm_coeff_mul_prod_lt_of_isUnit hf ht
 
-/-- The constant coefficient of a unit of the Tate algebra is nonzero. -/
-private theorem constantCoeff_ne_zero_of_isUnit_toTate {f : washnitzerAlgebra σ K}
-    (hf : IsUnit (washnitzerAlgebra.toTate σ K f)) :
-    constantCoeff (f : MvPowerSeries σ K) ≠ 0 :=
-  (hf.map (constantCoeff.comp
-    (IsRestricted.subring (R := K) (fun _ : σ ↦ (1 : ℝ))).subtype)).ne_zero
+omit [NormMulClass R] in
+/-- The constant coefficient of a unit of the Tate algebra is a unit. -/
+private theorem isUnit_constantCoeff_of_isUnit_toTate {f : washnitzerAlgebra σ R}
+    (hf : IsUnit (washnitzerAlgebra.toTate σ R f)) :
+    IsUnit (constantCoeff (f : MvPowerSeries σ R)) :=
+  hf.map (constantCoeff.comp (IsRestricted.subring (R := R) (fun _ : σ ↦ (1 : ℝ))).subtype)
 
-variable [CompleteSpace K]
-
-/-- **Units of the Monsky–Washnitzer algebra.** Over a complete ultrametric normed field, an
-overconvergent series is a unit of `W` iff its constant coefficient is nonzero and strictly
-dominates the norm of every other coefficient. -/
-theorem isUnit_washnitzerAlgebra_iff (f : washnitzerAlgebra σ K) :
-    IsUnit f ↔ constantCoeff (f : MvPowerSeries σ K) ≠ 0 ∧
-      ∀ t ≠ 0, ‖coeff t (f : MvPowerSeries σ K)‖ < ‖constantCoeff (f : MvPowerSeries σ K)‖ := by
-  refine ⟨fun hf ↦ ⟨constantCoeff_ne_zero_of_isUnit_toTate (hf.map _),
+/-- **Units of the Monsky–Washnitzer algebra.** Over an ultrametric normed commutative ring with
+multiplicative norm, an overconvergent series is a unit of `W` iff its constant coefficient is a
+unit and strictly dominates the norm of every other coefficient. -/
+theorem isUnit_washnitzerAlgebra_iff_isUnit_constantCoeff_and_norm_coeff_lt [Nontrivial R]
+    (f : washnitzerAlgebra σ R) :
+    IsUnit f ↔ IsUnit (constantCoeff (f : MvPowerSeries σ R)) ∧
+      ∀ t ≠ 0, ‖coeff t (f : MvPowerSeries σ R)‖ < ‖constantCoeff (f : MvPowerSeries σ R)‖ := by
+  refine ⟨fun hf ↦ ⟨isUnit_constantCoeff_of_isUnit_toTate (hf.map _),
     fun t ht ↦ norm_coeff_lt_of_isUnit_toTate (hf.map _) ht⟩, ?_⟩
   classical
-  intro hf0
-  have hsub := (forall_norm_coeff_sub_C_lt_iff (f : MvPowerSeries σ K)).2 hf0
-  obtain ⟨h0, -⟩ := hf0
-  set a := constantCoeff (f : MvPowerSeries σ K)
-  have hmem : (f : MvPowerSeries σ K) - C a ∈ washnitzerAlgebra σ K :=
-    sub_mem f.2 (C_mem_washnitzerAlgebra a)
+  rintro ⟨h0, hlt⟩
+  have hsub := (forall_norm_coeff_sub_C_lt_iff (f : MvPowerSeries σ R)).2 ⟨h0.ne_zero, hlt⟩
+  set a := constantCoeff (f : MvPowerSeries σ R)
+  have hmem : (f : MvPowerSeries σ R) - C a ∈ washnitzerAlgebra σ R :=
+    sub_mem f.property (C_mem_washnitzerAlgebra a)
   obtain ⟨ρ, hρ, hsubρ, hρt⟩ := exists_isRestricted_forall_norm_coeff_mul_pow_lt hmem hsub
-  obtain ⟨ρ', hρ', hf⟩ := f.2
+  obtain ⟨ρ', hρ', hf⟩ := f.property
   -- At the radius `min ρ ρ' > 1`, `f` is a unit of the restricted series by the Tate-algebra
   -- unit criterion, and its inverse there is again overconvergent.
   have hm1 : 1 < min ρ ρ' := lt_min hρ hρ'
   have : Fact (0 < min ρ ρ') := ⟨zero_lt_one.trans hm1⟩
-  let g : IsRestricted.subring (R := K) (fun _ : σ ↦ min ρ ρ') :=
+  let g : IsRestricted.subring (R := R) (fun _ : σ ↦ min ρ ρ') :=
     ⟨f, (isRestricted_min_of_one_lt hρ hρ' hsubρ hf).2⟩
   have hg : IsUnit g := by
-    refine (isUnit_iff_constantCoeff_ne_zero_and_norm_coeff_mul_prod_lt g).2
+    refine (isUnit_iff_isUnit_constantCoeff_and_norm_coeff_mul_prod_lt g).2
       ⟨h0, fun t ht ↦ ?_⟩
     have := hρt t
     simp only [map_sub, coeff_C, ht, ↓reduceIte, sub_zero] at this
@@ -584,22 +584,41 @@ theorem isUnit_washnitzerAlgebra_iff (f : washnitzerAlgebra σ K) :
       (pow_le_pow_left₀ (zero_lt_one.trans hm1).le (min_le_left _ _) _)
       (norm_nonneg _)).trans_lt this
   obtain ⟨u, hu⟩ := hg
-  let v : IsRestricted.subring (R := K) (fun _ : σ ↦ min ρ ρ') := ↑u⁻¹
-  refine ⟨⟨f, ⟨v, min ρ ρ', hm1, v.2⟩, ?_, ?_⟩, rfl⟩
+  let v : IsRestricted.subring (R := R) (fun _ : σ ↦ min ρ ρ') := ↑u⁻¹
+  refine ⟨⟨f, ⟨v, min ρ ρ', hm1, v.property⟩, ?_, ?_⟩, rfl⟩
   · exact Subtype.ext (by simpa [hu, g, v] using congrArg Subtype.val u.mul_inv)
   · exact Subtype.ext (by simpa [hu, g, v] using congrArg Subtype.val u.inv_mul)
 
 /-- An overconvergent series is a unit of the Tate algebra iff it is a unit of the
-Monsky–Washnitzer algebra: the inverse of an overconvergent series is overconvergent. -/
-theorem washnitzerAlgebra.isUnit_toTate_iff (f : washnitzerAlgebra σ K) :
-    IsUnit (washnitzerAlgebra.toTate σ K f) ↔ IsUnit f :=
-  ⟨fun hf ↦ (isUnit_washnitzerAlgebra_iff f).2 ⟨constantCoeff_ne_zero_of_isUnit_toTate hf,
-    fun _ ht ↦ norm_coeff_lt_of_isUnit_toTate hf ht⟩, fun hf ↦ hf.map _⟩
+Monsky–Washnitzer algebra: the Tate-algebra inverse of an overconvergent series, when it exists, is
+overconvergent. -/
+theorem washnitzerAlgebra.isUnit_toTate_iff (f : washnitzerAlgebra σ R) :
+    IsUnit (washnitzerAlgebra.toTate σ R f) ↔ IsUnit f := by
+  refine ⟨fun hf ↦ ?_, fun hf ↦ hf.map _⟩
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · -- Over the zero ring every series is zero, hence a unit.
+    have : Subsingleton (washnitzerAlgebra σ R) :=
+      ⟨fun x y ↦ Subtype.ext (MvPowerSeries.ext fun _ ↦ Subsingleton.elim _ _)⟩
+    exact isUnit_of_subsingleton f
+  exact (isUnit_washnitzerAlgebra_iff_isUnit_constantCoeff_and_norm_coeff_lt f).2
+    ⟨isUnit_constantCoeff_of_isUnit_toTate hf, fun _ ht ↦ norm_coeff_lt_of_isUnit_toTate hf ht⟩
 
 /-- The inclusion of the Monsky–Washnitzer algebra into the Tate algebra is a local
 homomorphism. -/
-instance washnitzerAlgebra.isLocalHom_toTate : IsLocalHom (washnitzerAlgebra.toTate σ K) :=
+instance washnitzerAlgebra.isLocalHom_toTate : IsLocalHom (washnitzerAlgebra.toTate σ R) :=
   ⟨fun f ↦ (washnitzerAlgebra.isUnit_toTate_iff f).1⟩
+
+end NormMulClass
+
+variable {σ K : Type*} [NormedField K] [IsUltrametricDist K]
+
+/-- **Units of the Monsky–Washnitzer algebra over a field.** Over an ultrametric normed field, an
+overconvergent series is a unit of `W` iff its constant coefficient is nonzero and strictly
+dominates the norm of every other coefficient. -/
+theorem isUnit_washnitzerAlgebra_iff (f : washnitzerAlgebra σ K) :
+    IsUnit f ↔ constantCoeff (f : MvPowerSeries σ K) ≠ 0 ∧
+      ∀ t ≠ 0, ‖coeff t (f : MvPowerSeries σ K)‖ < ‖constantCoeff (f : MvPowerSeries σ K)‖ := by
+  rw [isUnit_washnitzerAlgebra_iff_isUnit_constantCoeff_and_norm_coeff_lt, isUnit_iff_ne_zero]
 
 /-- **The unit criterion in Gauss norm form.** An overconvergent series `f` is a unit of `W` iff
 `|f - f(0)| < |f(0)|` for the Gauss norm of the Tate algebra. -/
@@ -611,16 +630,22 @@ theorem isUnit_washnitzerAlgebra_iff_norm_sub_lt (f : washnitzerAlgebra σ K) :
     ← forall_norm_coeff_sub_C_lt_iff]
   simp [coe_algebraMap_isRestrictedSubring]
 
-/-- **Small perturbations of `1` are units.** Over a complete ultrametric normed field, for every
+/-- **Small perturbations of `1` are units.** Over an ultrametric normed field, for every
 overconvergent series `f`, `1 + c • f` is a unit of the Monsky–Washnitzer algebra for all scalars
 `c` near `0`. -/
 theorem washnitzerAlgebra.eventually_isUnit_one_add_smul (f : washnitzerAlgebra σ K) :
     ∀ᶠ c in 𝓝 (0 : K), IsUnit (1 + c • f) := by
-  -- Units of the complete Tate algebra form an open set containing `1 = 1 + 0 • f`.
-  have hcont : Continuous fun c : K ↦ 1 + c • washnitzerAlgebra.toTate σ K f :=
-    continuous_const.add (continuous_id.smul continuous_const)
-  filter_upwards [(hcont.tendsto 0).eventually (Units.isOpen.mem_nhds (by simp))] with c hc
-  exact (washnitzerAlgebra.isUnit_toTate_iff _).1 (by simpa using hc)
+  have hc : ∀ᶠ c in 𝓝 (0 : K), ‖c‖ * ‖washnitzerAlgebra.toTate σ K f‖ < 1 :=
+    ((continuous_norm.mul continuous_const).tendsto' (0 : K) 0 (by simp)).eventually
+      (gt_mem_nhds zero_lt_one)
+  have hC : (⟨C 1, isRestricted_C _ 1⟩ : IsRestricted.subring (R := K) (fun _ : σ ↦ (1 : ℝ))) =
+      1 :=
+    Subtype.ext (by simp)
+  filter_upwards [hc] with c hc
+  -- `1 + c • f` is within `‖c‖ ‖f‖ < 1` of the constant `1` in the Tate algebra.
+  refine (washnitzerAlgebra.isUnit_toTate_iff _).1 (isUnit_of_norm_sub_C_lt (a := (1 : K)) ?_)
+  rw [hC]
+  simpa using (norm_smul_le c _).trans_lt hc
 
 end Units
 
@@ -643,7 +668,7 @@ Monsky–Washnitzer algebra. -/
 noncomputable def washnitzerAlgebra.primitive (i : σ) :
     washnitzerAlgebra σ K →ₗ[K] washnitzerAlgebra σ K :=
   (MvPowerSeries.primitive i ∘ₗ (washnitzerAlgebra σ K).toSubmodule.subtype).codRestrict
-    (washnitzerAlgebra σ K).toSubmodule fun f ↦ primitive_mem_washnitzerAlgebra f.2 i
+    (washnitzerAlgebra σ K).toSubmodule fun f ↦ primitive_mem_washnitzerAlgebra f.property i
 
 /-- The primitive in `W` is the termwise primitive of the underlying series. -/
 @[simp]

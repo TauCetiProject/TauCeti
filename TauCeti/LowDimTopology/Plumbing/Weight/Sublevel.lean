@@ -53,8 +53,9 @@ to `k + 2 · A m` shifts it by `-χ_k(m)`, and spin^c conjugation leaves it fixe
   `TauCeti.PlumbingGraph.le_sInfCharacteristicWeight` the greatest-lower-bound rule, and
   `TauCeti.PlumbingGraph.sInfCharacteristicWeight_le` and
   `TauCeti.PlumbingGraph.exists_characteristicWeight_eq_sInfCharacteristicWeight` saying that on a
-  negative-definite plumbing it is a lower bound, and that it is attained on every plumbing.
-* `TauCeti.PlumbingGraph.sInfCharacteristicWeight_add_two_mulVec` and
+  negative-definite plumbing it is a lower bound, and that it is attained on every plumbing;
+  `TauCeti.PlumbingGraph.sInfCharacteristicWeight_nonpos` that it is never positive.
+* `TauCeti.PlumbingGraph.sInfCharacteristicWeight_addTwoMulVec` and
   `TauCeti.PlumbingGraph.sInfCharacteristicWeight_conjugate`: how that value transforms under the
   two moves on the representative of a spin^c structure.
 * `TauCeti.PlumbingGraph.IsNegativeDefinite.not_bddAbove_range_characteristicWeight`: on a nonempty
@@ -177,14 +178,9 @@ noncomputable def sInfCharacteristicWeight (k : P.characteristicVectors) : ℤ :
   sInf (Set.range (P.characteristicWeight k))
 
 /-- The infimum of the characteristic weight, as the infimum of its range. -/
-private theorem sInfCharacteristicWeight_def_aux (k : P.characteristicVectors) :
-    P.sInfCharacteristicWeight k = sInf (Set.range (P.characteristicWeight k)) :=
-  rfl
-
-/-- The infimum of the characteristic weight, as the infimum of its range. -/
 theorem sInfCharacteristicWeight_def (k : P.characteristicVectors) :
     P.sInfCharacteristicWeight k = sInf (Set.range (P.characteristicWeight k)) :=
-  sInfCharacteristicWeight_def_aux P k
+  (rfl)
 
 /-- The greatest-lower-bound rule for the infimum of the characteristic weight: any lower bound
 for the weight is a lower bound for the infimum. No hypothesis on the plumbing is needed, since
@@ -210,27 +206,35 @@ theorem exists_characteristicWeight_eq_sInfCharacteristicWeight (k : P.character
   · exact ⟨0, by rw [P.characteristicWeight_zero, sInfCharacteristicWeight_def,
       Int.csInf_of_not_bddBelow hb]⟩
 
+/-- The infimum of the characteristic weight is nonpositive, since the weight vanishes at the
+origin. This holds on every plumbing: when the weight is unbounded below, the infimum is the junk
+value `0`. -/
+theorem sInfCharacteristicWeight_nonpos (k : P.characteristicVectors) :
+    P.sInfCharacteristicWeight k ≤ 0 := by
+  rw [sInfCharacteristicWeight_def]
+  by_cases hb : BddBelow (Set.range (P.characteristicWeight k))
+  · exact (csInf_le hb ⟨0, rfl⟩).trans_eq (P.characteristicWeight_zero k)
+  · rw [Int.csInf_of_not_bddBelow hb]
+
 /-- Passing to the other representative `k + 2 · A m` of the same spin^c structure shifts the
 minimal characteristic weight by the constant `-χ_k(m)`.
 
 The two weight functions differ by the translation `χ_{k + 2·A m}(x) = χ_k(x + m) - χ_k(m)` of
-`characteristicWeight_add_two_mulVec_eq_sub`, and translating the lattice argument permutes the
+`characteristicWeight_addTwoMulVec_eq_sub`, and translating the lattice argument permutes the
 range; so the minimum picks up exactly the constant. This is what lets a `d`-invariant computed
 from a chosen representative be transported to any other. -/
-theorem sInfCharacteristicWeight_add_two_mulVec (h : P.IsNegativeDefinite)
+theorem sInfCharacteristicWeight_addTwoMulVec (h : P.IsNegativeDefinite)
     (k : P.characteristicVectors) (m : V → ℤ) :
-    P.sInfCharacteristicWeight
-        ⟨fun v => k.val v + 2 * (P.intersectionMatrix.mulVec m) v, k.property.add_two_mul⟩ =
+    P.sInfCharacteristicWeight (P.addTwoMulVec k m) =
       P.sInfCharacteristicWeight k - P.characteristicWeight k m := by
-  obtain ⟨x₀, hx₀⟩ := P.exists_characteristicWeight_eq_sInfCharacteristicWeight
-    ⟨fun v => k.val v + 2 * (P.intersectionMatrix.mulVec m) v, k.property.add_two_mul⟩
+  obtain ⟨x₀, hx₀⟩ :=
+    P.exists_characteristicWeight_eq_sInfCharacteristicWeight (P.addTwoMulVec k m)
   obtain ⟨x₁, hx₁⟩ := P.exists_characteristicWeight_eq_sInfCharacteristicWeight k
   -- the shifted weight at `x₀` and at `x₁ - m` compares the two infima in both directions
-  have hx₀' := P.characteristicWeight_add_two_mulVec_eq_sub k m x₀
-  have hx₁' := P.characteristicWeight_add_two_mulVec_eq_sub k m (x₁ - m)
+  have hx₀' := P.characteristicWeight_addTwoMulVec_eq_sub k m x₀
+  have hx₁' := P.characteristicWeight_addTwoMulVec_eq_sub k m (x₁ - m)
   rw [sub_add_cancel] at hx₁'
-  have hle := P.sInfCharacteristicWeight_le h
-    ⟨fun v => k.val v + 2 * (P.intersectionMatrix.mulVec m) v, k.property.add_two_mul⟩ (x₁ - m)
+  have hle := P.sInfCharacteristicWeight_le h (P.addTwoMulVec k m) (x₁ - m)
   have hge := P.sInfCharacteristicWeight_le h k (x₀ + m)
   omega
 

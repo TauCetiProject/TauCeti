@@ -19,11 +19,11 @@ import Mathlib.Algebra.Polynomial.Div
 `Polynomial.ofFn n` and `Polynomial.toFn n` pass between vectors of length `n` and polynomials.
 Mathlib records that a polynomial of `natDegree` below `n` is recovered from its first `n`
 coefficients; this file states the same recovery in terms of `degree`, so that it also applies
-to the zero polynomial. This file also records evaluation of the coefficient vector and
-reconstruction of a coordinate vector as a power of `X`, and characterizes divisibility of
-`ofFn n f` by `(X - t) ^ r` through the Taylor coefficients of order `< r` at `t`. Finally, the
-polynomials whose coefficient vectors are the coordinates of finitely many vectors in a basis of
-their span are linearly independent.
+to the zero polynomial. This file also records evaluation of the coefficient vector, evaluation
+of `ofFn n c` as the sum `∑ j, c j * t ^ j`, and reconstruction of a coordinate vector as a power
+of `X`, and characterizes divisibility of `ofFn n f` by `(X - t) ^ r` through the Taylor
+coefficients of order `< r` at `t`. Finally, the polynomials whose coefficient vectors are the
+coordinates of finitely many vectors in a basis of their span are linearly independent.
 -/
 
 public section
@@ -46,6 +46,12 @@ theorem _root_.Polynomial.toFn_apply (n : ℕ) (p : R[X]) (i : Fin n) :
 theorem _root_.Polynomial.eval₂_ofFn {S : Type*} [Semiring S] (f : R →+* S) (t : S) {n : ℕ}
     (c : Fin n → R) : (ofFn n c).eval₂ f t = ∑ j, f (c j) * t ^ (j : ℕ) := by
   simp only [ofFn_eq_sum_monomial, eval₂_finsetSum, eval₂_monomial]
+
+/-- Evaluating the polynomial with coefficient vector `c` at `t` is the sum of `c j * t ^ j`. -/
+@[simp]
+theorem _root_.Polynomial.eval_ofFn (t : R) {n : ℕ} (c : Fin n → R) :
+    (ofFn n c).eval t = ∑ j, c j * t ^ (j : ℕ) := by
+  simp only [← eval₂_id, eval₂_ofFn, RingHom.id_apply]
 
 /-- The coefficient of the product of two polynomials given by coefficient vectors is the
 convolution over bounded pairs of indices of total degree equal to the requested degree. -/
@@ -84,26 +90,22 @@ theorem _root_.Polynomial.X_sub_C_pow_dvd_ofFn_iff {R : Type*} [CommRing R] [Dec
   simp [← C_mul_X_pow_eq_monomial, coeff_X_add_C_pow]
 
 /-- If a basis `b` of the span of finitely many vectors `Qⱼ` is given, the polynomials
-`∑ⱼ (b.repr Qⱼ k) Tʲ`, one for each basis index `k`, are linearly independent: a relation among
-them is a linear form on the span vanishing on every `Qⱼ`. -/
-theorem linearIndependent_ofFn_repr {K : Type*} [CommRing K] [DecidableEq K] {W : Type*}
-    [AddCommGroup W] [Module K W] {r N : ℕ}
-    (Q : Fin N → W) (b : Module.Basis (Fin r) K (Submodule.span K (Set.range Q))) :
-    LinearIndependent K fun k : Fin r ↦
+`∑ⱼ (b.repr Qⱼ k) Tʲ`, one for each basis index `k`, are linearly independent. -/
+theorem linearIndependent_ofFn_repr {R : Type*} [CommSemiring R] [DecidableEq R] {M : Type*}
+    [AddCommMonoid M] [Module R M] {ι : Type*} {N : ℕ}
+    (Q : Fin N → M) (b : Module.Basis ι R (Submodule.span R (Set.range Q))) :
+    LinearIndependent R fun k : ι ↦
       ofFn N fun j ↦ b.repr ⟨Q j, Submodule.subset_span (Set.mem_range_self j)⟩ k := by
-  refine Fintype.linearIndependent_iff.2 fun a ha k ↦ ?_
-  set φ : Submodule.span K (Set.range Q) →ₗ[K] K := ∑ k, a k • b.coord k
-  have hφQ (j : Fin N) :
-      ∑ k, a k * b.repr ⟨Q j, Submodule.subset_span (Set.mem_range_self j)⟩ k = 0 := by
-    have hac : ∑ k, a k • (fun j ↦
-        b.repr ⟨Q j, Submodule.subset_span (Set.mem_range_self j)⟩ k) = 0 :=
-      injective_ofFn N (by simpa [map_sum] using ha)
-    simpa using congr_fun hac j
-  have hv : Submodule.span K (Set.range fun j : Fin N ↦
-      (⟨Q j, Submodule.subset_span (Set.mem_range_self j)⟩ : Submodule.span K (Set.range Q))) =
+  classical
+  have hv : Submodule.span R (Set.range fun j : Fin N ↦
+      (⟨Q j, Submodule.subset_span (Set.mem_range_self j)⟩ : Submodule.span R (Set.range Q))) =
       ⊤ :=
     (Submodule.span_range_subtype_eq_top_iff _ _).mpr rfl
-  have hφ : φ = 0 := LinearMap.ext_on_range hv fun j ↦ by simpa [φ, mul_comm] using hφQ j
-  simpa [φ, Finsupp.single_apply] using LinearMap.congr_fun hφ (b k)
+  -- Adapted from the proof of Mathlib's `Module.Basis.linearIndependent_coord`.
+  -- Two combinations with equal polynomials give linear forms on the span agreeing on every `Qⱼ`.
+  refine linearIndependent_iff'ₛ.2 fun s f g h i hi ↦ ?_
+  have hφ : ∑ k ∈ s, f k • b.coord k = ∑ k ∈ s, g k • b.coord k :=
+    LinearMap.ext_on_range hv fun j ↦ by simpa [mul_comm] using congr_fun congr(toFn N $h) j
+  simpa [hi, Finsupp.single_apply] using congr($hφ (b i))
 
 end TauCeti

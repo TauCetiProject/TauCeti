@@ -262,21 +262,24 @@ theorem subgroupInvMap_characterCarryCocycle_of_mk_eq_artinMap {L : Type} [Field
   have hχ : IsOpen (χ.ker : Set (Additive (AbsoluteGaloisGroup L))) := by
     rw [← AddMonoidHom.comap_ker, AddSubgroup.coe_comap]
     exact hψ.preimage (continuous_ofMul.comp (T.continuous.comp continuous_toMul))
-  have hχψ : χ.comp ((T.symm : ↥σ.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup L) :
+  have hχψ : χ.comp (T.symm.toContinuousMonoidHom :
       ↥σ.fieldRange.fixingSubgroup →* AbsoluteGaloisGroup L).toAdditive = ψ :=
     AddMonoidHom.ext fun h ↦ by simp [χ]
   -- The carry class over `H` is transported from the carry class over `G_L` of `χ` and `b`.
   have hcarry : (characterCarryCocycle ψ hψ (embeddedUnitsInvariants K L σ b) :
       H2 ↥σ.fieldRange.fixingSubgroup (UnitsCoeff K)) = explicitMap2 _ _ _ _
-        ((T.symm : ↥σ.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup L))
+        (T.symm.toContinuousMonoidHom)
         (unitsCoeffMapSymm K L σ) continuous_of_discreteTopology (unitsCoeffMapSymm_smul K L σ)
         ((unitsRepH2Equiv L).symm (unitsRepH2Equiv L
           (characterCarryCocycle χ hχ (baseUnitsEquivInvariants L (.ofMul b))))) := by
-    rw [AddEquiv.symm_apply_apply, explicitMap2_characterCarryCocycle]
+    rw [AddEquiv.symm_apply_apply, explicitMap2_characterCarryCocycle
+      T.symm.toContinuousMonoidHom _ _
+      (unitsCoeffMapSymm_smul K L σ)]
     congr 2
     · simp only [hχψ]
-    · exact Subtype.ext ((unitsCoeffMapSymm_coe_baseUnitsEquivInvariants K L σ b).symm.trans
-        (coe_explicitMap0 _ _ _ _ _ _).symm)
+    · exact Subtype.ext
+        ((unitsCoeffMapSymm_coe_baseUnitsEquivInvariants K L σ (.ofMul b)).symm.trans
+          (coe_explicitMap0 _ _ _ _ _ _).symm)
   rw [hcarry, subgroupInvMap_explicitMap2,
     invMap_characterCarryCocycle_of_mk_eq_artinMap χ hχ b ρ hρ]
   -- `χ` is `ψ` read along `T`.
@@ -297,6 +300,10 @@ theorem exists_subgroupInvMap_characterCarryCocycle_eq (H : Subgroup (AbsoluteGa
     let U : OpenSubgroup (AbsoluteGaloisGroup K) := ⟨H, hH⟩
     refine ⟨_, finiteDimensional_fixedField_toSubgroup U, ?_⟩
     rw [IntermediateField.fieldRange_val, ← toSubgroup_eq_fixingSubgroup_of_fixedField_eq rfl]
+  -- Instance search for these two times out here, first trying the `IntermediateField` instance
+  -- `Algebra E X` from `Algebra (SeparableClosure K) X`, so provide the canonical ones directly.
+  let : Algebra E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra'
+  let : Module E (SeparableClosure E) := Algebra.toModule
   let T := absoluteGaloisGroupEquivFixingSubgroup K E E.val
   let e := absoluteGaloisGroupRestrictEquiv E
   -- The elements on which `ψ` takes the value `ψ(h)` form an open set, `ψ` being locally constant.

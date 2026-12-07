@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
+public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 
 /-!
@@ -16,7 +17,8 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 A countable Hilbert basis identifies the first `n + 1` coordinates with the genuine
 Euclidean space on `Fin (n + 1)`. Compression to these coordinates is contractive,
 commutes with adjoints, and its zero extension converges strongly to the original
-operator, together with its adjoint. This provides the common finite-section
+operator, together with its adjoint. The finite-coordinate projection is the coordinate
+projection `b.projection (Set.Iio (n + 1))`. This provides the common finite-section
 construction for native square-summable sequences and Hardy space via its Hilbert basis.
 
 ## References
@@ -134,6 +136,15 @@ theorem finiteProjection_basis (b : HilbertBasis ℕ 𝕜 H) (n i : ℕ) :
   simp [HilbertBasis.repr_apply_apply, orthonormal_iff_ite.mp b.orthonormal,
     ite_smul, Finset.mem_range]
 
+/-- The finite-section projection onto the first `n + 1` basis vectors is the coordinate
+projection onto the indices `i < n + 1`. -/
+theorem finiteProjection_eq_projection (b : HilbertBasis ℕ 𝕜 H) (n : ℕ) :
+    b.finiteProjection n = b.projection (Set.Iio (n + 1)) := by
+  ext1 x
+  apply b.repr.injective
+  ext i
+  by_cases hi : i < n + 1 <;> simp [hi]
+
 /-- Finite-coordinate projection is idempotent. -/
 @[simp]
 theorem finiteProjection_comp_self (b : HilbertBasis ℕ 𝕜 H) (n : ℕ) :
@@ -159,6 +170,14 @@ theorem norm_finiteProjection_le (b : HilbertBasis ℕ 𝕜 H) (n : ℕ) :
       · exact (b.finiteInclusion n).norm_toContinuousLinearMap_le
       · exact b.norm_coordinateCutoff_le n
     _ = 1 := by simp
+
+/-- The complementary projection `1 - Pₙ` of a finite-coordinate projection has norm exactly
+one: it is a contraction, and it fixes the basis vector `b (n + 1)`. Hence the projections `Pₙ`
+converge to `1` only strongly, never in norm. -/
+theorem norm_one_sub_finiteProjection (b : HilbertBasis ℕ 𝕜 H) (n : ℕ) :
+    ‖1 - b.finiteProjection n‖ = 1 := by
+  rw [finiteProjection_eq_projection, ← projection_compl]
+  exact b.norm_projection ⟨n + 1, by simp⟩
 
 /-- The partial Hilbert expansions converge to the original vector. -/
 theorem tendsto_finiteProjection (b : HilbertBasis ℕ 𝕜 H) (x : H) :
@@ -203,7 +222,7 @@ theorem finiteSection_coordinateCutoff (T : H →L[𝕜] H) (b : HilbertBasis �
 /-- The finite-section matrix entry is the corresponding Hilbert inner product. -/
 theorem finiteSection_single_apply (T : H →L[𝕜] H) (b : HilbertBasis ℕ 𝕜 H) (n : ℕ)
     (i j : Fin (n + 1)) :
-    T.finiteSection b n (PiLp.single 2 j (1 : 𝕜)) i = ⟪b i, T (b j)⟫_𝕜 := by
+    T.finiteSection b n (EuclideanSpace.single j (1 : 𝕜)) i = ⟪b i, T (b j)⟫_𝕜 := by
   simp [HilbertBasis.repr_apply_apply]
 
 /-- Compression preserves the zero operator. -/
@@ -262,6 +281,11 @@ theorem norm_finiteSection_le (T : H →L[𝕜] H) (b : HilbertBasis ℕ 𝕜 H)
 noncomputable def zeroExtendedFiniteSection (T : H →L[𝕜] H)
     (b : HilbertBasis ℕ 𝕜 H) (n : ℕ) : H →L[𝕜] H :=
   (b.finiteInclusion n).cornerEmbedding (T.finiteSection b n)
+
+/-- A zero-extended finite section is the extension by zero of the finite section. -/
+theorem zeroExtendedFiniteSection_def (T : H →L[𝕜] H) (b : HilbertBasis ℕ 𝕜 H) (n : ℕ) :
+    T.zeroExtendedFiniteSection b n = (b.finiteInclusion n).cornerEmbedding (T.finiteSection b n) :=
+  (rfl)
 
 /-- The zero extension applies the finite section to the restricted coordinates and includes the
 result. -/

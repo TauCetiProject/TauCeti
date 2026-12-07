@@ -65,7 +65,7 @@ theorem exists_finite_stem_factorSet_bijective_characterTransgression :
   have hnroot (i : ι) : NeZero (n i : k) := ⟨hncast i⟩
   have hne (i : ι) : NeZero (n i) := .of_neZero_natCast k
   have : NeZero (Monoid.exponent (∀ i, rootsOfUnity (n i) k) : k) :=
-    ⟨exponent_pi_rootsOfUnity_cast_ne_zero n hncast⟩
+    ⟨exponent_pi_rootsOfUnity_cast_ne_zero n fun i ↦ NeZero.ne (n i)⟩
   obtain ⟨α, hsurj⟩ := exists_factorSet_surjective_characterTransgression k G n x hx hgen
   have : NeZero ((∏ i, n i : ℕ) : k) :=
     ⟨by simpa using Finset.prod_ne_zero_iff.mpr fun i _ ↦ hncast i⟩
@@ -75,7 +75,7 @@ theorem exists_finite_stem_factorSet_bijective_characterTransgression :
   -- Injectivity of transgression forces the central kernel into the commutator subgroup.
   refine ⟨_, inferInstance, inferInstance, α, ?_, ?_, hbij⟩
   · rw [← FactorSet.range_inl_eq_ker_rightHom]
-    exact α.inl_range_le_center trivialMulDistribMulAction_smul
+    exact α.range_inl_le_center_iff.2 trivialMulDistribMulAction_smul
   · rw [← FactorSet.range_inl_eq_ker_rightHom]
     exact (α.characterTransgression_injective_iff_range_inl_le_commutator_of_rootableBy
       trivialMulDistribMulAction_smul).mp hbij.injective

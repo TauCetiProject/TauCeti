@@ -23,7 +23,9 @@ product of classes of degree one induces linear maps `⋀ⁿ H₁(Tⁱ; k) → H
 (`TopCat.pontryaginExteriorPower`). This file proves that these maps are isomorphisms
 (`TauCeti.bijective_pontryaginExteriorPower_torus`, `TauCeti.torusExteriorPowerEquiv`): the
 homology of a torus is the exterior algebra on its first homology. The isomorphisms are natural
-in continuous homomorphisms of tori, by `TopCat.pontryaginExteriorPower_naturality`.
+in continuous homomorphisms of tori, by `TopCat.pontryaginExteriorPower_naturality`. Through its
+circle coordinates, the same holds for the torus `ι → AddCircle p` of additive circles of a
+nonzero period `p` (`AddCircle.bijective_pontryaginExteriorPower_pi`).
 
 The proof first shows surjectivity, by induction on the number of circle factors, splitting
 `T^{Option α}` as `S¹ × T^α`. By the Künneth theorem
@@ -46,6 +48,8 @@ same finite rank is bijective.
 * `TauCeti.bijective_pontryaginExteriorPower_torus`: the Pontryagin map
   `⋀ⁿ H₁(Tⁱ; k) → Hₙ(Tⁱ; k)` is bijective.
 * `TauCeti.torusExteriorPowerEquiv`: the resulting isomorphism `⋀ⁿ H₁(Tⁱ; k) ≃ₗ[k] Hₙ(Tⁱ; k)`.
+* `AddCircle.bijective_pontryaginExteriorPower_pi`: for `p ≠ 0`, the Pontryagin maps of the torus
+  `ι → AddCircle p` of additive circles, through its circle coordinates, are bijective.
 
 ## References
 
@@ -131,7 +135,7 @@ private lemma map_cross_mem_range_pontryaginExteriorPower
       (TopCat.of (ULift.{u} Circle)))
     (b : ((singularHomologyFunctor (ModuleCat.{u} k) q).obj (𝟙_ _)).obj (TopCat.of B)) :
     ((singularHomologyFunctor (ModuleCat.{u} k) (n + 2)).obj (𝟙_ _)).map
-        ((ofHom (f : C(ULift.{u} Circle, G)) ⊗ₘ ofHom (g : C(B, G))) ≫ μ[TopCat.of G])
+        ((ofHom f.toContinuousMap ⊗ₘ ofHom g.toContinuousMap) ≫ μ[TopCat.of G])
         (((singularHomologyFunctor (ModuleCat.{u} k) (n + 2)).map (λ_ (𝟙_ _)).hom).app _
           (singularHomologyCross (C := ModuleCat.{u} k) (TopCat.of (ULift.{u} Circle))
             (TopCat.of B) (𝟙_ _) (𝟙_ _) p q (n + 2) h (a ⊗ₜ b))) ∈
@@ -147,14 +151,14 @@ private lemma map_cross_mem_range_pontryaginExteriorPower
     have hc : ((singularHomologyFunctor (ModuleCat.{u} k) 0).obj (𝟙_ _)).map c a = a := by
       rw [singularHomology₀_map_eq_id_of_pathConnectedSpace, ModuleCat.id_apply]
     have hfac : (c ⊗ₘ 𝟙 (TopCat.of B)) ≫
-        (ofHom (f : C(ULift.{u} Circle, G)) ⊗ₘ ofHom (g : C(B, G))) ≫ μ[TopCat.of G] =
-          CartesianMonoidalCategory.snd _ _ ≫ ofHom (g : C(B, G)) := by
+        (ofHom f.toContinuousMap ⊗ₘ ofHom g.toContinuousMap) ≫ μ[TopCat.of G] =
+          CartesianMonoidalCategory.snd _ _ ≫ ofHom g.toContinuousMap := by
       ext x
       simp only [c, ConcreteCategory.comp_apply]
       rw [of_mul_apply, TopCat.tensor_apply]
       -- the multiplication of `G` sends `(f 1, g y)` to `g y`, and `snd` is the second projection
       simp only [ConcreteCategory.hom_ofHom, tensorHom_id, TopCat.whiskerRight_apply,
-        ContinuousMap.const_apply, ContinuousMap.coe_mk, map_one, _root_.one_mul]
+        ContinuousMap.const_apply, ContinuousMonoidHom.coe_toContinuousMap, map_one, _root_.one_mul]
       rfl
     have hcross := congrArg (fun φ ↦ φ (a ⊗ₜ b)) (singularHomologyCross_naturality
       (C := ModuleCat.{u} k) c (𝟙 (TopCat.of B)) (𝟙_ _) (𝟙_ _) 0 (n + 2) (n + 2) h)
@@ -169,7 +173,7 @@ private lemma map_cross_mem_range_pontryaginExteriorPower
     -- the image of `a × b` is `f_* a · g_* b`, and `g_* b` is in the image of the Pontryagin map
     obtain rfl : q = n + 1 := by omega
     rw [← pontryaginMul_map_map]
-    obtain ⟨w, hw⟩ := map_mem_range_pontryaginExteriorPower (ofHom (g : C(B, G))) (hB n) b
+    obtain ⟨w, hw⟩ := map_mem_range_pontryaginExteriorPower (ofHom g.toContinuousMap) (hB n) b
     rw [← hw]
     exact pontryaginMul_mem_range_pontryaginExteriorPower n _ w
   | j + 2, h =>
@@ -188,7 +192,7 @@ private lemma surjective_pontryaginExteriorPower_add_two
     (hB : ∀ m, Function.Surjective (pontryaginExteriorPower k (TopCat.of B) (m + 1))) (n : ℕ) :
     Function.Surjective (pontryaginExteriorPower k (TopCat.of G) (n + 2)) := by
   let e : TopCat.of (ULift.{u} Circle) ⊗ TopCat.of B ⟶ TopCat.of G :=
-    (ofHom (f : C(ULift.{u} Circle, G)) ⊗ₘ ofHom (g : C(B, G))) ≫ μ[TopCat.of G]
+    (ofHom f.toContinuousMap ⊗ₘ ofHom g.toContinuousMap) ≫ μ[TopCat.of G]
   let ρ : TopCat.of G ⟶ TopCat.of (ULift.{u} Circle) ⊗ TopCat.of B := ofHom r
   have hre : ρ ≫ e = 𝟙 _ := by
     ext x
@@ -297,8 +301,8 @@ private lemma surjective_pontryaginExteriorPower_torus (ι : Type u) [Finite ι]
       (pontryaginExteriorPower k (TopCat.of (ι → ULift.{u} Circle)) (n + 2))) ?_ ?_ ?_ ι
     · intro α β _ e ih n
       refine surjective_pontryaginExteriorPower_of_comp_eq_id
-        (ofHom (piCongrLeftHom e : C(α → ULift.{u} Circle, β → ULift.{u} Circle)))
-        (ofHom (piCongrLeftHom e.symm : C(β → ULift.{u} Circle, α → ULift.{u} Circle))) ?_ (ih n)
+        (ofHom (piCongrLeftHom e).toContinuousMap)
+        (ofHom (piCongrLeftHom e.symm).toContinuousMap) ?_ (ih n)
       ext x b
       exact congrArg (fun z : ULift.{u} Circle ↦ (z.down : ℂ))
         (congrArg x (e.apply_symm_apply b))
@@ -312,8 +316,7 @@ private lemma surjective_pontryaginExteriorPower_torus (ι : Type u) [Finite ι]
     · intro α _ ih n
       classical
       refine surjective_pontryaginExteriorPower_add_two k (optionNoneHom α) (optionSomeHom α)
-        (piOptionEquivProdHomeomorph fun _ : Option α ↦ ULift.{u} Circle :
-          C(Option α → ULift.{u} Circle, ULift.{u} Circle × (α → ULift.{u} Circle)))
+        (piOptionEquivProdHomeomorph fun _ : Option α ↦ ULift.{u} Circle).toContinuousMap
         (optionNoneHom_mul_optionSomeHom α) (fun m ↦ ?_) n
       cases m with
       | zero => exact bijective_pontryaginExteriorPower_one.surjective
@@ -358,3 +361,49 @@ theorem torusExteriorPowerEquiv_apply (ι : Type u) [Finite ι] (n : ℕ)
 end Torus
 
 end TauCeti
+
+/-! ### Tori of additive circles -/
+
+namespace AddCircle
+
+variable {ι : Type} {p : ℝ}
+
+/-- Circle coordinates on the torus `ι → AddCircle p`, as a continuous homomorphism from its
+multiplicative form to the torus `ι → S¹` of unit complex numbers. -/
+private def piToCircle : Multiplicative (ι → AddCircle p) →ₜ* (ι → ULift Circle) where
+  toFun x i := ULift.up (toCircle (Multiplicative.toAdd x i))
+  map_one' := funext fun _ ↦ ULift.ext toCircle_zero
+  map_mul' x y := funext fun i ↦ ULift.ext (toCircle_add (x.toAdd i) (y.toAdd i))
+  continuous_toFun := continuous_pi fun i ↦ continuous_uliftUp.comp <|
+    continuous_toCircle.comp <| (continuous_apply i).comp continuous_toAdd
+
+/-- For `p ≠ 0` the circle coordinates are an isomorphism of topological groups. -/
+private theorem isIso_ofHom_piToCircle (hp : p ≠ 0) :
+    IsIso (TopCat.ofHom
+      (piToCircle : Multiplicative (ι → AddCircle p) →ₜ* (ι → ULift Circle)).toContinuousMap) := by
+  rw [TopCat.isIso_iff_isHomeomorph]
+  -- factorwise, the circle coordinates are the homeomorphisms `AddCircle p ≃ₜ S¹`
+  have h : IsHomeomorph fun x : ι → AddCircle p ↦ fun i ↦ ULift.up.{0} (toCircle (x i)) := by
+    convert (Homeomorph.piCongrRight fun _ : ι ↦
+      (homeomorphCircle hp).trans Homeomorph.ulift.symm).isHomeomorph using 1
+    ext x i
+    simp [homeomorphCircle_apply, Homeomorph.ulift]
+  -- `Multiplicative (ι → AddCircle p)` is a type synonym carrying the topology of the torus
+  exact h
+
+variable (ι) in
+/-- **The homology of a torus of additive circles is the exterior algebra on its first homology.**
+For `p ≠ 0` and every commutative ring `k`, the Pontryagin map `⋀ⁿ H₁(Tⁱ; k) → Hₙ(Tⁱ; k)` of the
+torus `Tⁱ = ι → AddCircle p` is bijective. The Pontryagin product is taken on the multiplicative
+form of the torus, the monoid object of `TopCat` with the same underlying space. -/
+theorem bijective_pontryaginExteriorPower_pi [Finite ι] {k : Type} [CommRing k] (hp : p ≠ 0)
+    (n : ℕ) :
+    Function.Bijective
+      (TopCat.pontryaginExteriorPower k (TopCat.of (Multiplicative (ι → AddCircle p))) n) :=
+  have := isIso_ofHom_piToCircle (ι := ι) hp
+  TopCat.bijective_pontryaginExteriorPower_of_isIso
+    (TopCat.ofHom
+      (piToCircle : Multiplicative (ι → AddCircle p) →ₜ* (ι → ULift Circle)).toContinuousMap)
+    (TauCeti.bijective_pontryaginExteriorPower_torus k ι n)
+
+end AddCircle

@@ -29,9 +29,15 @@ Hausdorff boundaryless manifold.
 
 * `Diffeomorph.mfderiv_symm_apply_eq_of_mfderiv_apply_eq`: the inverse of a diffeomorphism
   carrying `X` to `Y` carries `Y` to `X`.
+* `Diffeomorph.isMIntegralCurveOn_comp_iff`: a diffeomorphism carrying `X` to `Y` identifies
+  integral curves of `X` and of `Y` on every parameter set.
 * `Diffeomorph.maximalIntegralCurveInterval_apply`, `Diffeomorph.mem_flowDomain_apply_iff`:
   related fields have the same maximal intervals of existence at corresponding points.
 * `Diffeomorph.apply_flowOf`: a diffeomorphism carrying `X` to `Y` conjugates their maximal flows.
+
+* `Diffeomorph.flowOf_mpullback`: pulling back a field conjugates its maximal flow.
+* `VectorField.mpullback_eq_zero_of_eq_zero_off`: pullback along any map preserves vanishing
+  off the preimage.
 
 ## References
 
@@ -43,6 +49,25 @@ public section
 
 open Function Set
 open scoped ContDiff Manifold
+
+namespace VectorField
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {H : Type*} [TopologicalSpace H] {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {I : ModelWithCorners 𝕜 E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {H' : Type*} [TopologicalSpace H'] {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  {I' : ModelWithCorners 𝕜 E' H'} {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
+  {Y : (y : M') → TangentSpace I' y}
+
+/-- If the vector field `Y` vanishes off `K`, its pullback by `f` vanishes off the preimage
+`f ⁻¹' K`. -/
+theorem mpullback_eq_zero_of_eq_zero_off {f : M → M'} {K : Set M'}
+    (hY : ∀ y ∉ K, Y y = 0) :
+    ∀ x ∉ f ⁻¹' K, mpullback I I' f Y x = 0 := by
+  intro x hx
+  simp only [mpullback_apply, hY _ hx, map_zero]
+
+end VectorField
 
 namespace Diffeomorph
 
@@ -65,6 +90,18 @@ theorem mfderiv_symm_apply_eq_of_mfderiv_apply_eq
     mfderiv I' I ψ.symm y (Y y) = X (ψ.symm y) := by
   obtain ⟨x, rfl⟩ := ψ.toEquiv.surjective y
   rw [coe_toEquiv, ← hXY x, ψ.mfderiv_symm_apply_mfderiv_apply hn, ψ.symm_apply_apply]
+
+/-- **A diffeomorphism conjugates integral curves.** If `ψ` carries `X` to `Y`, then `ψ ∘ γ` is
+an integral curve of `Y` on a parameter set `s` exactly when `γ` is an integral curve of `X`
+on `s`. -/
+theorem isMIntegralCurveOn_comp_iff
+    (hXY : ∀ x, mfderiv I I' ψ x (X x) = Y (ψ x)) {γ : ℝ → M} {s : Set ℝ} :
+    IsMIntegralCurveOn (ψ ∘ γ) Y s ↔ IsMIntegralCurveOn γ X s := by
+  refine ⟨fun hγ ↦ ?_, fun hγ ↦
+    hγ.map_of_mfderiv_eq (fun _ _ ↦ ψ.mdifferentiable hn _) (fun _ _ ↦ hXY _)⟩
+  have h := hγ.map_of_mfderiv_eq (fun _ _ ↦ ψ.symm.mdifferentiable hn _)
+    (fun _ _ ↦ ψ.mfderiv_symm_apply_eq_of_mfderiv_apply_eq hn hXY _)
+  simpa only [Function.comp_def, ψ.symm_apply_apply] using h
 
 /-- **Related vector fields have the same maximal intervals.** If a diffeomorphism `ψ` carries `X`
 to `Y`, the maximal interval of existence of `Y` through `ψ x` is that of `X` through `x`. -/
@@ -93,10 +130,16 @@ theorem apply_flowOf (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' 
     ψ (flowOf X t x) = flowOf Y t (ψ x) := by
   by_cases ht : (t, x) ∈ flowDomain X
   · exact (ψ.mdifferentiable hn).apply_flowOf hY hXY ht
-  · rw [TauCeti.flowOf_apply, TauCeti.flowOf_apply,
-      maximalIntegralCurve_eq_of_not_mem (mt mem_flowDomain.mpr ht),
-      maximalIntegralCurve_eq_of_not_mem
-        (by simpa only [ψ.maximalIntegralCurveInterval_apply hn hXY] using
-          mt mem_flowDomain.mpr ht)]
+  · rw [flowOf_of_notMem ht, flowOf_of_notMem]
+    simpa only [mem_flowDomain, ψ.maximalIntegralCurveInterval_apply hn hXY] using
+      mt mem_flowDomain.mpr ht
+
+/-- The pullback of a `C^1` field has the conjugate maximal flow, including at times outside
+the flow domain. -/
+theorem flowOf_mpullback (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')))
+    (t : ℝ) (x : M) :
+    flowOf (VectorField.mpullback I I' ψ Y) t x = ψ.symm (flowOf Y t (ψ x)) :=
+  ψ.symm_apply_apply _ |>.symm.trans
+    (congrArg ψ.symm (ψ.apply_flowOf hn hY (ψ.mfderiv_apply_mpullback hn Y) t x))
 
 end Diffeomorph

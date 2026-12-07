@@ -1,12 +1,14 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors and Kitware, Inc. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Jon Crall, GPT-6
 -/
 module
 
 public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
+import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
+import Mathlib.Tactic.Module
 
 /-!
 # Unitarily invariant seminorms on rectangular linear maps
@@ -59,11 +61,19 @@ values:
   the orbit hull have certificates of mass one, so
   `TauCeti.UnitarilyInvariantSeminorm.map_le_of_mem_twoSidedUnitaryOrbitHull`: `N X ≤ N C` on the
   hull.
+* `TauCeti.UnitarilyInvariantSeminorm.map_le_of_eigenvalues_mem_convexHull`: eigenvalue
+  majorization between self-adjoint operators gives the inequality in every unitarily invariant
+  seminorm.
 * `TauCeti.UnitarilyInvariantSeminorm.arrowCongr`: transport along isometric isomorphisms of the
   source and the target.
 * `TauCeti.UnitarilyInvariantSeminorm.compAdjoint`: the seminorm `B ↦ N B†` on the adjoint maps.
 * `TauCeti.UnitarilyInvariantSeminorm.map_operatorAbs`: on endomorphisms, `N |A| = N A` for the
   operator modulus `|A| = √(A† A)`.
+* `TauCeti.UnitarilyInvariantSeminorm.map_comp_starProjection_sub_starProjection_comp_le`: the
+  checkerboard contraction `N (H P_U - P_V H) ≤ N H`; composing with an orthogonal projection on
+  either side does not increase `N`
+  (`TauCeti.UnitarilyInvariantSeminorm.map_starProjection_comp_le`,
+  `TauCeti.UnitarilyInvariantSeminorm.map_comp_starProjection_le`).
 
 ## Source
 
@@ -72,6 +82,10 @@ certificates are adapted from the
 [AIQ-Kitware DKPS formalization](https://github.com/AIQ-Kitware/aiq-dkps-formalization)
 (`ForTauCeti/Analysis/InnerProductSpace/UnitarilyInvariantSeminorm/Basic.lean`).
 Original copyright (c) 2026 Kitware, Inc.; Apache-2.0.
+
+The checkerboard contraction was factored from the symmetric two-orientation proof adapted from
+`ForTauCeti/Analysis/InnerProductSpace/SinTheta/Perturbation.lean` in the same formalization
+(Apache-2.0; copyright 2026 Kitware, Inc.; Jon Crall, GPT-6).
 
 ## References
 
@@ -415,6 +429,63 @@ theorem map_operatorAbs [FiniteDimensional 𝕜 E] (N : UnitarilyInvariantSemino
     (A : E →ₗ[𝕜] E) : N A.operatorAbs = N A :=
   N.map_eq_of_singularValues_eq A.singularValues_operatorAbs
 
+/-! ### Orthogonal projections -/
+
+/-- **Checkerboard contraction.** For any `H`, the off-diagonal difference
+`H P_U - P_V H` has no larger unitarily invariant seminorm than `H`.
+No symmetry, invariance or spectral-gap hypotheses on `H` are needed. -/
+theorem map_comp_starProjection_sub_starProjection_comp_le
+    (N : UnitarilyInvariantSeminorm 𝕜 E F)
+    (U : Submodule 𝕜 E) (V : Submodule 𝕜 F)
+    [U.HasOrthogonalProjection] [V.HasOrthogonalProjection]
+    (H : E →ₗ[𝕜] F) :
+    N (H ∘ₗ (U.starProjection : E →ₗ[𝕜] E) -
+      (V.starProjection : F →ₗ[𝕜] F) ∘ₗ H) ≤ N H := by
+  let JU : E ≃ₗᵢ[𝕜] E := U.reflection
+  let JV : F ≃ₗᵢ[𝕜] F := V.reflection
+  -- Two reflections turn the checkerboard into a difference of isometric multiples.
+  have hdouble :
+      (2 : 𝕜) • (H ∘ₗ (U.starProjection : E →ₗ[𝕜] E) -
+          (V.starProjection : F →ₗ[𝕜] F) ∘ₗ H) =
+        H ∘ₗ (JU : E →ₗ[𝕜] E) - (JV : F →ₗ[𝕜] F) ∘ₗ H := by
+    ext x
+    simp [JU, JV, Submodule.reflection_apply, LinearMap.comp_apply]
+    module
+  have hscaled :
+      2 * N (H ∘ₗ (U.starProjection : E →ₗ[𝕜] E) -
+          (V.starProjection : F →ₗ[𝕜] F) ∘ₗ H) ≤ 2 * N H := by
+    calc
+      _ = N ((2 : 𝕜) • (H ∘ₗ (U.starProjection : E →ₗ[𝕜] E) -
+          (V.starProjection : F →ₗ[𝕜] F) ∘ₗ H)) := by
+        simp only [map_smul_eq_mul, RCLike.norm_ofNat]
+      _ = N (H ∘ₗ (JU : E →ₗ[𝕜] E) - (JV : F →ₗ[𝕜] F) ∘ₗ H) := by
+        rw [hdouble]
+      _ ≤ N (H ∘ₗ (JU : E →ₗ[𝕜] E)) + N (-((JV : F →ₗ[𝕜] F) ∘ₗ H)) := by
+        simpa [sub_eq_add_neg] using
+          map_add_le_add N (H ∘ₗ (JU : E →ₗ[𝕜] E))
+            (-((JV : F →ₗ[𝕜] F) ∘ₗ H))
+      _ = N H + N H := by
+        rw [map_neg_eq_map N, N.map_comp_linearIsometryEquiv JU H,
+          N.map_linearIsometryEquiv_comp JV H]
+      _ = 2 * N H := by ring
+  exact le_of_mul_le_mul_left hscaled (by norm_num : (0 : ℝ) < 2)
+
+/-- Composing with an orthogonal projection on the left does not increase a unitarily invariant
+seminorm. -/
+theorem map_starProjection_comp_le (N : UnitarilyInvariantSeminorm 𝕜 E F) (U : Submodule 𝕜 F)
+    [U.HasOrthogonalProjection] (A : E →ₗ[𝕜] F) :
+    N ((U.starProjection : F →ₗ[𝕜] F) ∘ₗ A) ≤ N A := by
+  have h := N.map_comp_starProjection_sub_starProjection_comp_le (⊥ : Submodule 𝕜 E) U A
+  simpa [Submodule.starProjection_bot, map_neg_eq_map] using h
+
+/-- Composing with an orthogonal projection on the right does not increase a unitarily invariant
+seminorm. -/
+theorem map_comp_starProjection_le (N : UnitarilyInvariantSeminorm 𝕜 E F) (U : Submodule 𝕜 E)
+    [U.HasOrthogonalProjection] (A : E →ₗ[𝕜] F) :
+    N (A ∘ₗ (U.starProjection : E →ₗ[𝕜] E)) ≤ N A := by
+  have h := N.map_comp_starProjection_sub_starProjection_comp_le U (⊥ : Submodule 𝕜 F) A
+  simpa [Submodule.starProjection_bot] using h
+
 end UnitarilyInvariantSeminorm
 
 /-! ### Finite orbit certificates -/
@@ -505,6 +576,38 @@ theorem UnitarilyInvariantSeminorm.map_le_of_mem_twoSidedUnitaryOrbitHull
     (N : UnitarilyInvariantSeminorm 𝕜 E F) {C X : E →ₗ[𝕜] F}
     (h : X ∈ C.twoSidedUnitaryOrbitHull) : N X ≤ N C := by
   obtain ⟨n, c, hc⟩ := UnitaryOrbitCertificate.exists_mass_eq_one_of_mem_twoSidedUnitaryOrbitHull h
+  simpa [hc] using c.apply_le_mass_mul N
+
+/-- **Eigenvalue majorization gives the norm inequality.** If `P` and `H` are self-adjoint and
+the eigenvalues of `P` lie in the convex hull of the rearrangements of the eigenvalues of `H`,
+then `N P ≤ N H` for every unitarily invariant seminorm `N`. -/
+theorem UnitarilyInvariantSeminorm.map_le_of_eigenvalues_mem_convexHull
+    [FiniteDimensional 𝕜 E] (N : UnitarilyInvariantSeminorm 𝕜 E E)
+    {P H : E →ₗ[𝕜] E} (hP : P.IsSymmetric) (hH : H.IsSymmetric) {n : ℕ} (hn : finrank 𝕜 E = n)
+    (h : hP.eigenvalues hn ∈
+      convexHull ℝ (Set.range fun σ : Equiv.Perm (Fin n) ↦ hH.eigenvalues hn ∘ σ)) :
+    N P ≤ N H := by
+  obtain ⟨κ, _, w, z, hw₀, hw₁, hz, hsum⟩ := mem_convexHull_iff_exists_fintype.1 h
+  choose τ hτ using hz
+  -- `U k` maps the eigenvector of `H` for `λ (τ k j)` to the eigenvector of `P` for `μ j`.
+  let U : κ → E ≃ₗᵢ[𝕜] E := fun k ↦
+    (hH.eigenvectorBasis hn).equiv (hP.eigenvectorBasis hn) (τ k).symm
+  have hU (k : κ) (j : Fin n) :
+      ((U k : E →ₗ[𝕜] E) ∘ₗ H ∘ₗ ((U k).symm : E →ₗ[𝕜] E)) (hP.eigenvectorBasis hn j) =
+        (hH.eigenvalues hn (τ k j) : 𝕜) • hP.eigenvectorBasis hn j := by
+    simp [U, hH.apply_eigenvectorBasis]
+  have hμ (j : Fin n) : ∑ k, w k * hH.eigenvalues hn (τ k j) = hP.eigenvalues hn j := by
+    simpa [← hτ] using congrFun hsum j
+  let c : UnitaryOrbitCertificate κ H P :=
+    { coeff := fun k ↦ (w k : 𝕜)
+      left := U
+      right := fun k ↦ (U k).symm
+      sum_smul_comp_comp_eq := (hP.eigenvectorBasis hn).toBasis.ext fun j ↦ by
+        rw [OrthonormalBasis.coe_toBasis, LinearMap.sum_apply, hP.apply_eigenvectorBasis, ← hμ]
+        simp only [LinearMap.smul_apply, hU, smul_smul, ← Finset.sum_smul]
+        simp only [RCLike.ofReal_sum, RCLike.ofReal_mul] }
+  have hc : c.mass = 1 := by
+    simp [c, UnitaryOrbitCertificate.mass_def, abs_of_nonneg (hw₀ _), hw₁]
   simpa [hc] using c.apply_le_mass_mul N
 
 end TauCeti

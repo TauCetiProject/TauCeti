@@ -17,7 +17,13 @@ an isometry it is `A` cut down to the subspace `range X`, read in the coordinate
 file records its basic algebra: it is additive and homogeneous in `A`, commutes with adjoints,
 preserves symmetry, and compressing in two steps is compressing along the composite. Compressing
 to the orthogonal complement of an eigenvector creates no new eigenvalues
-(`ContinuousLinearMap.hasEigenvalue_of_hasEigenvalue_compression_orthogonal_span_singleton`).
+(`ContinuousLinearMap.hasEigenvalue_of_hasEigenvalue_compression_orthogonal_span_singleton`), and
+compressing an operator that commutes with linear isometries eventually shifting a dense set into a
+subspace does not decrease its norm
+(`Submodule.norm_le_norm_orthogonalProjectionOnto_comp_comp_subtypeL`).
+
+For an algebraic endomorphism `U` and a subspace `Z` with an orthogonal projection,
+`Submodule.orthogonalCompression Z U` is the restriction of `U` followed by projection onto `Z`.
 
 Compressions model operators on a trial subspace in the Rayleigh–Ritz procedure, and compress
 representations to invariant subspaces.
@@ -86,6 +92,19 @@ theorem compression_id : A.compression (ContinuousLinearMap.id 𝕜 E) = A := by
   ext x
   simp [compression_def, adjoint_id]
 
+/-- The adjoint of a linear isometry cancels it on the left of a composite: `V† (V Y) = Y`. -/
+@[simp]
+theorem _root_.LinearIsometry.adjoint_comp_self_comp (V : F →ₗᵢ[𝕜] E) {G : Type*}
+    [TopologicalSpace G] [AddCommMonoid G] [Module 𝕜 G] (Y : G →L[𝕜] F) :
+    adjoint V.toContinuousLinearMap ∘L (V.toContinuousLinearMap ∘L Y) = Y := by
+  rw [← comp_assoc, LinearIsometry.adjoint_comp_self, one_def, id_comp]
+
+/-- Compressing the identity along a linear isometry gives the identity, since `V† V = 1`. -/
+@[simp]
+theorem compression_one (V : F →ₗᵢ[𝕜] E) :
+    (1 : E →L[𝕜] E).compression V.toContinuousLinearMap = 1 := by
+  rw [compression_def, one_def, id_comp, LinearIsometry.adjoint_comp_self]
+
 /-- Compressing in two steps is compressing along the composite. -/
 theorem compression_comp {G : Type*} [NormedAddCommGroup G] [InnerProductSpace 𝕜 G]
     [CompleteSpace G] (Y : G →L[𝕜] F) :
@@ -144,3 +163,117 @@ theorem hasEigenvalue_of_hasEigenvalue_compression_orthogonal_span_singleton {A 
   exact Module.End.hasEigenvalue_of_hasEigenvector ⟨Module.End.mem_eigenspace_iff.mpr hAz, hz0⟩
 
 end ContinuousLinearMap
+
+namespace Submodule
+
+/-- Compression of an ambient operator to `Z` by orthogonal projection. -/
+def orthogonalCompression {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] (Z : Submodule 𝕜 E) [Z.HasOrthogonalProjection]
+    (U : Module.End 𝕜 E) : Module.End 𝕜 Z :=
+  Z.orthogonalProjectionOnto.toLinearMap ∘ₗ U ∘ₗ Z.subtype
+
+/-- A compression evaluates by projecting the ambient image. -/
+@[simp]
+theorem orthogonalCompression_apply {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] (Z : Submodule 𝕜 E) [Z.HasOrthogonalProjection]
+    (U : Module.End 𝕜 E) (z : Z) :
+    orthogonalCompression Z U z = Z.orthogonalProjectionOnto (U z) := by
+  simp [orthogonalCompression]
+
+/-- The matrix coefficients of algebraic compression are the ambient matrix coefficients
+on vectors of the subspace. -/
+theorem inner_orthogonalCompression_apply {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] (Z : Submodule 𝕜 E)
+    [Z.HasOrthogonalProjection] (U : Module.End 𝕜 E) (x y : Z) :
+    ⟪x, Z.orthogonalCompression U y⟫_𝕜 = ⟪(x : E), U y⟫_𝕜 := by
+  simpa only [orthogonalCompression_apply, Submodule.coe_inner] using
+    Z.inner_orthogonalProjectionOnto_eq_of_mem_left x (U y)
+
+section OrthogonalCompression
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] (Z : Submodule 𝕜 V)
+
+section
+
+variable [Z.HasOrthogonalProjection]
+
+/-- Orthogonal compression is restriction to the subspace followed by the orthogonal projection. -/
+theorem orthogonalCompression_def (U : Module.End 𝕜 V) :
+    Z.orthogonalCompression U = Z.orthogonalProjectionOnto.toLinearMap ∘ₗ U ∘ₗ Z.subtype :=
+  (rfl)
+
+/-- Orthogonal compression preserves the zero endomorphism. -/
+@[simp]
+theorem orthogonalCompression_zero : Z.orthogonalCompression (0 : Module.End 𝕜 V) = 0 := by
+  ext z
+  simp
+
+/-- Orthogonal compression preserves addition of endomorphisms. -/
+@[simp]
+theorem orthogonalCompression_add (U W : Module.End 𝕜 V) :
+    Z.orthogonalCompression (U + W) = Z.orthogonalCompression U + Z.orthogonalCompression W := by
+  ext z
+  simp
+
+/-- Orthogonal compression preserves subtraction of endomorphisms. -/
+@[simp]
+theorem orthogonalCompression_sub (U W : Module.End 𝕜 V) :
+    Z.orthogonalCompression (U - W) = Z.orthogonalCompression U - Z.orthogonalCompression W := by
+  ext z
+  simp
+
+/-- Orthogonal compression preserves scalar multiplication of an endomorphism. -/
+@[simp]
+theorem orthogonalCompression_smul (c : 𝕜) (U : Module.End 𝕜 V) :
+    Z.orthogonalCompression (c • U) = c • Z.orthogonalCompression U := by
+  ext z
+  simp
+
+/-- Orthogonal compression of the ambient identity is the identity on the subspace. -/
+@[simp]
+theorem orthogonalCompression_id :
+    Z.orthogonalCompression (LinearMap.id : Module.End 𝕜 V) = LinearMap.id := by
+  ext z
+  simp [orthogonalProjectionOnto_mem_subspace_eq_self]
+
+end
+
+/-- On a complete subspace of a Hilbert space, orthogonal compression of a continuous operator
+agrees with compression along the subspace inclusion. -/
+theorem orthogonalCompression_eq_compression [CompleteSpace V] [CompleteSpace Z]
+    (U : V →L[𝕜] V) :
+    Z.orthogonalCompression U.toLinearMap = (U.compression Z.subtypeL).toLinearMap := by
+  ext z
+  simp [adjoint_subtypeL]
+
+end OrthogonalCompression
+
+/-- If a family of linear isometries `U` commutes with `M : X →L[𝕜] X` and eventually along a
+non-trivial filter `l` shifts every vector of a dense set `s` into `H`, then compressing `M` to `H`
+does not decrease its operator norm: `‖M‖ ≤ ‖H.orthogonalProjectionOnto ∘L M ∘L H.subtypeL‖`. -/
+theorem norm_le_norm_orthogonalProjectionOnto_comp_comp_subtypeL
+    {X ι : Type*} [NormedAddCommGroup X] [InnerProductSpace 𝕜 X]
+    (H : Submodule 𝕜 X) [H.HasOrthogonalProjection] (M : X →L[𝕜] X)
+    {l : Filter ι} [l.NeBot] (U : ι → X →ₗᵢ[𝕜] X) {s : Set X} (hs : Dense s)
+    (hshift : ∀ g ∈ s, ∀ᶠ i in l, U i g ∈ H) (hcomm : ∀ i g, M (U i g) = U i (M g)) :
+    ‖M‖ ≤ ‖H.orthogonalProjectionOnto ∘L M ∘L H.subtypeL‖ := by
+  set T := H.orthogonalProjectionOnto ∘L M ∘L H.subtypeL
+  have hbound : ∀ p : X × X, ‖⟪p.1, M p.2⟫_𝕜‖ ≤ ‖T‖ * ‖p.1‖ * ‖p.2‖ :=
+    (hs.prod hs).induction (fun ⟨f, g⟩ ⟨hf, hg⟩ ↦ by
+      obtain ⟨i, hfi, hgi⟩ := ((hshift f hf).and (hshift g hg)).exists
+      have hinner : ⟪f, M g⟫_𝕜 = ⟪(⟨U i f, hfi⟩ : ↥H), T ⟨U i g, hgi⟩⟫_𝕜 := by
+        rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+          H.inner_orthogonalProjectionOnto_eq_of_mem_left, Submodule.coe_mk, H.subtypeL_apply,
+          hcomm i g, (U i).inner_map_map]
+      calc ‖⟪f, M g⟫_𝕜‖ ≤ ‖(⟨U i f, hfi⟩ : ↥H)‖ * (‖T‖ * ‖(⟨U i g, hgi⟩ : ↥H)‖) := by
+            rw [hinner]; exact (norm_inner_le_norm _ _).trans (by gcongr; exact T.le_opNorm _)
+        _ = ‖T‖ * ‖f‖ * ‖g‖ := by
+            rw [← Submodule.norm_coe, ← Submodule.norm_coe, Submodule.coe_mk, Submodule.coe_mk,
+              (U i).norm_map, (U i).norm_map]; ring)
+      (isClosed_le (by fun_prop) (by fun_prop))
+  refine ContinuousLinearMap.opNorm_le_of_re_inner_le (norm_nonneg T) fun x y hx hy ↦ ?_
+  calc RCLike.re ⟪M x, y⟫_𝕜 ≤ ‖⟪M x, y⟫_𝕜‖ := RCLike.re_le_norm _
+    _ = ‖⟪y, M x⟫_𝕜‖ := norm_inner_symm _ _
+    _ ≤ ‖T‖ := by simpa only [hx, hy, mul_one] using hbound (y, x)
+
+end Submodule

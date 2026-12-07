@@ -175,10 +175,10 @@ noncomputable def explicitCor1Le [(V.subgroupOf U).FiniteIndex]
     (hV : IsOpen ((V.subgroupOf U : Subgroup U) : Set U)) : H1 V M →+ H1 U M :=
   (explicitCor1 U M (V.subgroupOf U) hV).comp
     (explicitMap1 V M (V.subgroupOf U) M
-      (Subgroup.subgroupOfContinuousMulEquivOfLe hVU : V.subgroupOf U →ₜ* V)
+      (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom
       (AddMonoidHom.id M) continuous_id
       (by
-        simpa only [AddMonoidHom.id_apply, ContinuousMonoidHom.coe_coe,
+        simpa only [AddMonoidHom.id_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
           MonoidHom.coe_ofClass] using
           Subgroup.subgroupOfContinuousMulEquivOfLe_smul (M := M) hVU))
 
@@ -191,10 +191,10 @@ theorem explicitCor1Le_mk [(V.subgroupOf U).FiniteIndex]
     explicitCor1Le G M U V hVU hV (f : H1 V M) =
       (cocyclesCor1 U M (V.subgroupOf U) Quotient.out Quotient.out_eq hV
         (cocyclesMap1 V M (V.subgroupOf U) M
-          (Subgroup.subgroupOfContinuousMulEquivOfLe hVU : V.subgroupOf U →ₜ* V)
+          (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom
           (AddMonoidHom.id M) continuous_id
           (by
-            simpa only [AddMonoidHom.id_apply, ContinuousMonoidHom.coe_coe,
+            simpa only [AddMonoidHom.id_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
               MonoidHom.coe_ofClass] using
               Subgroup.subgroupOfContinuousMulEquivOfLe_smul (M := M) hVU) f) : H1 U M) := by
   rw [explicitCor1Le, AddMonoidHom.comp_apply, explicitMap1_mk, explicitCor1_mk]
@@ -212,10 +212,10 @@ noncomputable def explicitCor2Le [(V.subgroupOf U).FiniteIndex]
     (hV : IsOpen ((V.subgroupOf U : Subgroup U) : Set U)) : H2 V M →+ H2 U M :=
   (explicitCor2 U M (V.subgroupOf U) hV).comp
     (explicitMap2 V M (V.subgroupOf U) M
-      (Subgroup.subgroupOfContinuousMulEquivOfLe hVU : V.subgroupOf U →ₜ* V)
+      (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom
       (AddMonoidHom.id M) continuous_id
       (by
-        simpa only [AddMonoidHom.id_apply, ContinuousMonoidHom.coe_coe,
+        simpa only [AddMonoidHom.id_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
           MonoidHom.coe_ofClass] using
           Subgroup.subgroupOfContinuousMulEquivOfLe_smul (M := M) hVU))
 
@@ -228,10 +228,10 @@ theorem explicitCor2Le_mk [(V.subgroupOf U).FiniteIndex]
     explicitCor2Le G M U V hVU hV (f : H2 V M) =
       (cocyclesCor2 U M (V.subgroupOf U) Quotient.out Quotient.out_eq hV
         (cocyclesMap2 V M (V.subgroupOf U) M
-          (Subgroup.subgroupOfContinuousMulEquivOfLe hVU : V.subgroupOf U →ₜ* V)
+          (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom
           (AddMonoidHom.id M) continuous_id
           (by
-            simpa only [AddMonoidHom.id_apply, ContinuousMonoidHom.coe_coe,
+            simpa only [AddMonoidHom.id_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
               MonoidHom.coe_ofClass] using
               Subgroup.subgroupOfContinuousMulEquivOfLe_smul (M := M) hVU) f) : H2 U M) := by
   rw [explicitCor2Le, AddMonoidHom.comp_apply, explicitMap2_mk, explicitCor2_mk]
@@ -247,10 +247,10 @@ theorem explicitCor2Le_explicitMap2_subgroupInclusion [(V.subgroupOf U).FiniteIn
   -- The transport to `V.subgroupOf U` after the restriction to `V` is the restriction to
   -- `V.subgroupOf U`, since both pull back along the same inclusion into `U`.
   have hres : explicitMap2 V M (V.subgroupOf U) M
-      (Subgroup.subgroupOfContinuousMulEquivOfLe hVU : V.subgroupOf U →ₜ* V)
+      (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom
       (AddMonoidHom.id M) continuous_id
       (by
-        simpa only [AddMonoidHom.id_apply, ContinuousMonoidHom.coe_coe,
+        simpa only [AddMonoidHom.id_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
           MonoidHom.coe_ofClass] using
           Subgroup.subgroupOfContinuousMulEquivOfLe_smul (M := M) hVU)
       (explicitMap2 U M V M (ContinuousMonoidHom.subgroupInclusion hVU) (AddMonoidHom.id M)
@@ -260,10 +260,10 @@ theorem explicitCor2Le_explicitMap2_subgroupInclusion [(V.subgroupOf U).FiniteIn
     refine (DFunLike.congr_fun (explicitMap2_comp U M V M
       (ContinuousMonoidHom.subgroupInclusion hVU) (AddMonoidHom.id M) continuous_id
       (fun _ _ => rfl) (V.subgroupOf U) M
-      (Subgroup.subgroupOfContinuousMulEquivOfLe hVU : V.subgroupOf U →ₜ* V)
+      (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom
       (AddMonoidHom.id M) continuous_id
       (by
-        simpa only [AddMonoidHom.id_apply, ContinuousMonoidHom.coe_coe,
+        simpa only [AddMonoidHom.id_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
           MonoidHom.coe_ofClass] using
           Subgroup.subgroupOfContinuousMulEquivOfLe_smul (M := M) hVU)) x).symm.trans ?_
     exact DFunLike.congr_fun (explicitMap2_congr_of_eq _ _ _ _ _ _ _ _
@@ -305,7 +305,7 @@ private theorem finsum_smul_quotient_trans (hVU : V ≤ U) (W : Subgroup G) (hUW
   let UW := U.subgroupOf W
   let VW := V.subgroupOf W
   have hVWUW : VW ≤ UW := fun v hv ↦ hVU hv
-  let mVW : H0 VW M := ⟨m, fun v ↦ hm v (Subgroup.mem_subgroupOf.mp v.2)⟩
+  let mVW : H0 VW M := ⟨m, fun v ↦ hm v (Subgroup.mem_subgroupOf.mp v.property)⟩
   let _ : (VW.subgroupOf UW).FiniteIndex :=
     ⟨(Subgroup.relIndex_subgroupOf hUW).trans_ne Subgroup.FiniteIndex.index_ne_zero⟩
   have : VW.FiniteIndex := Subgroup.finiteIndex_of_finiteIndex_subgroupOf VW UW
@@ -319,7 +319,7 @@ private theorem finsum_smul_quotient_trans (hVU : V ≤ U) (W : Subgroup G) (hUW
     · rintro ⟨y, hy, rfl⟩
       exact hy
     · intro hx
-      exact ⟨⟨⟨x, hUW x.2⟩, x.2⟩, hx, Subtype.ext rfl⟩)
+      exact ⟨⟨⟨x, hUW x.property⟩, x.property⟩, hx, Subtype.ext rfl⟩)
   have hsum :
       ∑ r : UW ⧸ VW.subgroupOf UW, ((r.out : UW) : G) • m =
         ∑ r : U ⧸ V.subgroupOf U, (r.out : G) • m := by
@@ -330,7 +330,7 @@ private theorem finsum_smul_quotient_trans (hVU : V ≤ U) (W : Subgroup G) (hUW
       (Subgroup.subgroupOfEquivOfLe hUW r.out)
     rw [← QuotientGroup.out_eq' r, QuotientGroup.congrOfMapEq_mk, hv,
       QuotientGroup.out_eq' r, Subgroup.coe_mul, mul_smul,
-      hm _ (Subgroup.mem_subgroupOf.mp v.2), Subgroup.subgroupOfEquivOfLe_apply_coe]
+      hm _ (Subgroup.mem_subgroupOf.mp v.property), Subgroup.subgroupOfEquivOfLe_apply_coe]
   rw [finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype,
     finsum_eq_sum_of_fintype]
   calc
@@ -360,7 +360,7 @@ theorem explicitCor0Le_trans (W : Subgroup G) (hUW : U ≤ W)
   simp only [coe_explicitCor0Le, AddMonoidHom.comp_apply, Subgroup.smul_def]
   simpa only [finsum_eq_sum_of_fintype] using
     finsum_smul_quotient_trans G M U V hVU W hUW (m : M) fun v hv ↦
-      (FixedPoints.mem_addSubgroup V M m).1 m.2 ⟨v, hv⟩
+      (FixedPoints.mem_addSubgroup V M m).1 m.property ⟨v, hv⟩
 
 section TransitivityTopological
 
@@ -391,14 +391,14 @@ theorem explicitCor1_trans (hU : IsOpen (U : Set G)) (hV : IsOpen (V : Set G)) :
     explicitCor1_mk]
   apply congrArg (fun z : Z1 G M => (z : H1 G M))
   apply Subtype.ext
-  simp only [coe_cocyclesCor1, cocyclesMap1_coe]
+  simp only [coe_cocyclesCor1, coe_cocyclesMap1]
   have hpull :
-      cochainsMap1 ((Subgroup.subgroupOfContinuousMulEquivOfLe hVU : V.subgroupOf U →ₜ* V) :
+      cochainsMap1 ((Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom :
             V.subgroupOf U →* V) (AddMonoidHom.id M) f =
         fun x => (f : V → M) (Subgroup.subgroupOfEquivOfLe hVU x) := by
     ext x
     simp only [cochainsMap1_apply, AddMonoidHom.id_apply, MonoidHom.coe_ofClass,
-      ContinuousMonoidHom.coe_coe, Subgroup.subgroupOfContinuousMulEquivOfLe_apply]
+      ContinuousMulEquiv.coe_toContinuousMonoidHom, Subgroup.subgroupOfContinuousMulEquivOfLe_apply]
   rw [hpull]
   exact cochainsCor1_composite G M U V hVU t Quotient.out_eq s Quotient.out_eq f
 
@@ -425,16 +425,16 @@ theorem explicitCor2_trans (hU : IsOpen (U : Set G)) (hV : IsOpen (V : Set G)) :
     explicitCor2_mk]
   apply congrArg (fun z : Z2 G M => (z : H2 G M))
   apply Subtype.ext
-  simp only [coe_cocyclesCor2, cocyclesMap2_coe]
+  simp only [coe_cocyclesCor2, coe_cocyclesMap2]
   have hpull :
-      cochainsMap2 ((Subgroup.subgroupOfContinuousMulEquivOfLe hVU : V.subgroupOf U →ₜ* V) :
+      cochainsMap2 ((Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom :
             V.subgroupOf U →* V) (AddMonoidHom.id M) f =
         fun q => (f : V × V → M) (Subgroup.subgroupOfEquivOfLe hVU q.1,
           Subgroup.subgroupOfEquivOfLe hVU q.2) := by
     ext q
     obtain ⟨x, y⟩ := q
     simp only [cochainsMap2_apply, AddMonoidHom.id_apply, MonoidHom.coe_ofClass,
-      ContinuousMonoidHom.coe_coe, Subgroup.subgroupOfContinuousMulEquivOfLe_apply]
+      ContinuousMulEquiv.coe_toContinuousMonoidHom, Subgroup.subgroupOfContinuousMulEquivOfLe_apply]
   rw [hpull]
   exact cochainsCor2_composite G M U V hVU t Quotient.out_eq s Quotient.out_eq f
 

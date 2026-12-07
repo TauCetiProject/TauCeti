@@ -138,7 +138,7 @@ private theorem continuous_mulOperatorEquiv_symm :
     conv_rhs => rw [← mulOperatorEquiv.apply_symm_apply S]
     rw [coe_mulOperatorEquiv, mulOperator_apply_apply, mul_one]
   exact (continuous_congr h).2 <|
-    (ContinuousLinearMap.apply ℂ (CircleSobolev s A) 1).continuous.comp continuous_subtype_val
+    (ContinuousLinearMap.apply ℂ (CircleSobolev s A) 1).continuous.comp continuous_subtypeVal
 
 /-! ### Characters of `H^s(A)` -/
 
@@ -204,8 +204,8 @@ theorem exists_forall_apply_eq_apply_single_zero (φ : CircleSobolev s A →ₐ[
   obtain ⟨x, hx⟩ := (AddCircle.homeomorphCircle (Fact.out : 0 < T).ne').surjective
     ⟨w, mem_sphere_zero_iff_norm.2 hw⟩
   rw [AddCircle.homeomorphCircle_apply] at hx
-  have hfourier (n : ℤ) : fourier n x = w ^ n := by
-    rw [fourier_apply, AddCircle.toCircle_zsmul, hx]
+  have hfourier (n : ℤ) : AddCircle.fourier n x = w ^ n := by
+    rw [AddCircle.fourier_apply, AddCircle.toCircle_zsmul, hx]
     exact Circle.coe_zpow _ n
   -- Both sides are continuous linear functionals that agree on the monomials.
   refine ⟨x, fun a ↦ ?_⟩
@@ -240,7 +240,8 @@ private theorem exists_algHom_apply_eq_zero {a : CircleSobolev s A} (ha : ¬IsUn
   have he : ¬IsUnit (mulOperatorEquiv a) := fun h ↦ ha <| by
     simpa using h.map (mulOperatorEquiv (s := s) (A := A)).symm
   obtain ⟨χ, hχ⟩ := WeakDual.CharacterSpace.exists_apply_eq_zero he
-  exact ⟨(WeakDual.CharacterSpace.equivAlgHom χ).comp mulOperatorEquiv.toAlgHom, hχ⟩
+  exact ⟨(WeakDual.CharacterSpace.equivAlgHom χ).comp
+    (mulOperatorEquiv (s := s) (A := A)).toAlgHom, hχ⟩
 
 /-! ### Wiener's lemma -/
 

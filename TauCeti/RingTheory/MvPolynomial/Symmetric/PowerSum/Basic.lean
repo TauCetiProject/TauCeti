@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.GroupTheory.Perm.Cycle.Type
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.GroupTheory.Perm.Basic
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
+public import TauCeti.GroupTheory.Perm.SumCongr
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
@@ -33,9 +35,16 @@ characters of the Young permutation modules.
 
 ## Main results
 
+* `TauCeti.pderiv_psum`: the partial derivative of a power sum is a power of a single
+  variable multiplied by the degree.
+
 * `TauCeti.psumPart_isSymmetric` and `TauCeti.isHomogeneous_psumPart`: a product of power sums
   over a partition of `n` is symmetric and homogeneous of degree `n`, that is, it lies in
   `TauCeti.symmetricHomogeneousSubmodule` (`TauCeti.psumPart_mem_symmetricHomogeneousSubmodule`).
+* `TauCeti.psumPart_partition_sumCongr` and `TauCeti.psumPart_partition_finSumPerm`: the
+  power-sum product of a sum or block permutation is the product of the power-sum products of its
+  two blocks; `TauCeti.psumPart_partition_permCongr`: it is invariant under transport along an
+  equivalence.
 * `TauCeti.psumPart_partition_eq_sum_prod_X`: **the power-sum product over the cycle type of `π`
   is the generating function of the `π`-invariant colourings.**
 * `TauCeti.coeff_psumPart_partition`: its coefficient at `x^d` counts the `π`-invariant colourings
@@ -70,6 +79,17 @@ theorem psumPart_isSymmetric [Fintype σ] {n : ℕ} (μ : n.Partition) :
 theorem isHomogeneous_psum [Fintype σ] (k : ℕ) : (psum σ R k).IsHomogeneous k :=
   IsHomogeneous.sum _ _ _ fun i _ => isHomogeneous_X_pow i k
 
+/-- The `i`-th partial derivative of the degree-`n` power sum is `n * X i ^ (n - 1)`. -/
+@[simp]
+theorem pderiv_psum [Fintype σ] (i : σ) (n : ℕ) :
+    pderiv i (psum σ R n) = (n : MvPolynomial σ R) * X i ^ (n - 1) := by
+  classical
+  rw [psum, map_sum, Finset.sum_eq_single i]
+  · simp only [pderiv_pow, pderiv_X_self, mul_one]
+  · intro j _ hji
+    rw [pderiv_pow, pderiv_X_of_ne hji, mul_zero]
+  · exact fun hi ↦ (hi (Finset.mem_univ i)).elim
+
 variable {R} in
 /-- **Stability of the power sums of positive degree**: setting the last of `d + 1` variables to
 zero turns `p_n` in `d + 1` variables into `p_n` in `d` variables. For `n = 0` this fails, as the
@@ -87,16 +107,42 @@ theorem isHomogeneous_psumPart [Fintype σ] {n : ℕ} (μ : n.Partition) :
     (psumPart σ R μ).IsHomogeneous n := by
   rw [psumPart]
   have h := (mem_symmetricHomogeneousSubmodule.mp
-    (prod_map_mem_symmetricHomogeneousSubmodule (psum σ R)
-      (fun k => mem_symmetricHomogeneousSubmodule.mpr
-        ⟨psum_isSymmetric σ R k, isHomogeneous_psum R k⟩) μ.parts)).2
-  simpa only [μ.parts_sum] using h
+    (μ.parts.prod_map_mem_symmetricHomogeneousSubmodule id (psum σ R)
+      fun k _ => mem_symmetricHomogeneousSubmodule.mpr
+        ⟨psum_isSymmetric σ R k, isHomogeneous_psum R k⟩)).2
+  simpa only [Multiset.map_id, μ.parts_sum] using h
 
 /-- **A product of power sums is symmetric and homogeneous**, of degree the number its partition
 partitions. -/
 theorem psumPart_mem_symmetricHomogeneousSubmodule [Fintype σ] {n : ℕ} (μ : n.Partition) :
     psumPart σ R μ ∈ symmetricHomogeneousSubmodule σ R n :=
   mem_symmetricHomogeneousSubmodule.mpr ⟨psumPart_isSymmetric R μ, isHomogeneous_psumPart R μ⟩
+
+/-- The power-sum product of the cycle type of a sum permutation is the product of the power-sum
+products of the cycle types of its two summands. -/
+@[simp]
+theorem psumPart_partition_sumCongr [Fintype σ] {α β : Type*} [Fintype α] [DecidableEq α]
+    [Fintype β] [DecidableEq β] (a : Perm α) (b : Perm β) :
+    psumPart σ R (Perm.sumCongr a b).partition =
+      psumPart σ R a.partition * psumPart σ R b.partition := by
+  simp only [psumPart, parts_partition_sumCongr, Multiset.map_add, Multiset.prod_add]
+
+/-- Transporting a permutation along an equivalence does not change the power-sum product of its
+cycle type. -/
+@[simp]
+theorem psumPart_partition_permCongr [Fintype σ] {α β : Type*} [Fintype α] [DecidableEq α]
+    [Fintype β] [DecidableEq β] (e : α ≃ β) (a : Perm α) :
+    psumPart σ R (e.permCongr a).partition = psumPart σ R a.partition := by
+  simp only [psumPart, parts_partition_permCongr]
+
+/-- The power-sum product of the cycle type of a block permutation is the product of the
+power-sum products of the cycle types of its two blocks. -/
+@[simp]
+theorem psumPart_partition_finSumPerm [Fintype σ] {m n : ℕ} (a : Perm (Fin m))
+    (b : Perm (Fin n)) :
+    psumPart σ R (finSumPerm a b).partition =
+      psumPart σ R a.partition * psumPart σ R b.partition := by
+  simp only [psumPart, parts_partition_finSumPerm, Multiset.map_add, Multiset.prod_add]
 
 variable {α : Type*}
 

@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Convex.PartitionOfUnity
 public import Mathlib.Topology.VectorBundle.Basic
 
+import TauCeti.Topology.VectorBundle.RestrictScalars
 import TauCeti.Topology.VectorBundle.Smul
+import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # Continuous sections of vector bundles and partitions of unity
@@ -26,7 +28,9 @@ sections are continuous (`ContinuousAt.add_section`, `ContinuousAt.smul_section`
 multiples use `Continuous.smul_totalSpace`), and a function with
 closed support inside an open set multiplies a section continuous on that set into a globally
 continuous section (`ContinuousOn.smul_section_of_tsupport`). For global continuity of
-fibrewise sums along a varying base map from another space, use `Continuous.add_totalSpace`.
+fibrewise sums and differences along a varying base map from another space, use
+`Continuous.add_totalSpace` and `Continuous.sub_totalSpace`.
+The continuous sections form `TauCeti.VectorBundle.continuousSectionsSubmodule`.
 
 A linear trivialization reconstructs a section from arbitrary model coordinates by
 `Bundle.Trivialization.sectionFromCoordinates`, with the two coordinate inverse laws on its base
@@ -37,6 +41,11 @@ of `exists_continuous_forall_mem_convex_of_local`: over a normal paracompact bas
 fibrewise conditions can be met by sections that are continuous near each point, then they are met
 by a single global continuous section. This is how continuous fibre metrics, and other
 fibrewise-convex structures on bundles over paracompact bases, are constructed.
+Its affine counterpart `TauCeti.exists_continuous_section_map_eq_of_local` solves a fibrewise
+linear equation `A x (s x) = c x` globally once it is solvable locally; it applies to bundles over
+any normed `ℝ`-algebra, in particular to complex bundles. Local solutions can be built from
+single vectors with `FiberBundle.continuousOn_extend`: Mathlib's extension `FiberBundle.extend` of
+a vector of a fibre is a section continuous near its base point.
 
 The statements and proofs are the continuous counterparts of Mathlib's smooth section API
 `ContMDiffWithinAt.add_section`, `ContMDiffOn.smul_section_of_tsupport` and
@@ -97,12 +106,10 @@ theorem ContinuousWithinAt.add_totalSpace
     (ht : ContinuousWithinAt (fun y ↦ TotalSpace.mk' F (b y) (t y)) u y₀) :
     ContinuousWithinAt (fun y ↦ TotalSpace.mk' F (b y) (s y + t y)) u y₀ := by
   rw [FiberBundle.continuousWithinAt_totalSpace] at hs ht ⊢
-  let e := trivializationAt F E (b y₀)
-  have hy₀ : b y₀ ∈ e.baseSet := mem_baseSet_trivializationAt F E (b y₀)
-  refine ⟨hs.1, (hs.2.add ht.2).congr_of_eventuallyEq ?_
-    ((e.linear 𝕜 hy₀).map_add (s y₀) (t y₀))⟩
-  filter_upwards [hs.1.eventually (e.open_baseSet.mem_nhds hy₀)] with y hy
-  exact (e.linear 𝕜 hy).map_add (s y) (t y)
+  obtain ⟨h, h₀⟩ :=
+    (trivializationAt F E (b y₀)).toPretrivialization.snd_apply_mk_op_eventuallyEq_and_eq 𝕜
+      (s := s) (t := t) (fun _ g ↦ g.map_add) hs.1 (mem_baseSet_trivializationAt F E (b y₀))
+  exact ⟨hs.1, (hs.2.add ht.2).congr_of_eventuallyEq h h₀⟩
 
 variable (𝕜) in
 include 𝕜 in
@@ -126,6 +133,43 @@ theorem Continuous.add_totalSpace
   continuous_iff_continuousAt.2 fun _ ↦ hs.continuousAt.add_totalSpace 𝕜 ht.continuousAt
 
 end MovingBase
+
+section MovingBaseSub
+
+variable {𝕜 B F : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace B]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {E : B → Type*}
+  [∀ x, AddCommGroup (E x)] [∀ x, Module 𝕜 (E x)] [∀ x, TopologicalSpace (E x)]
+  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle 𝕜 F E]
+
+variable {Y : Type*} [TopologicalSpace Y] {b : Y → B} {s t : ∀ y, E (b y)}
+  {u : Set Y} {y₀ : Y}
+
+variable (𝕜) in
+include 𝕜 in
+/-- The fibrewise difference of maps into a vector bundle over a common, possibly varying, base
+map, both continuous at a point within a set, is continuous there. -/
+theorem ContinuousWithinAt.sub_totalSpace
+    (hs : ContinuousWithinAt (fun y ↦ TotalSpace.mk' F (b y) (s y)) u y₀)
+    (ht : ContinuousWithinAt (fun y ↦ TotalSpace.mk' F (b y) (t y)) u y₀) :
+    ContinuousWithinAt (fun y ↦ TotalSpace.mk' F (b y) (s y - t y)) u y₀ := by
+  rw [FiberBundle.continuousWithinAt_totalSpace] at hs ht ⊢
+  obtain ⟨h, h₀⟩ :=
+    (trivializationAt F E (b y₀)).toPretrivialization.snd_apply_mk_op_eventuallyEq_and_eq 𝕜
+      (s := s) (t := t) (fun _ g ↦ g.map_sub) hs.1 (mem_baseSet_trivializationAt F E (b y₀))
+  exact ⟨hs.1, (hs.2.sub ht.2).congr_of_eventuallyEq h h₀⟩
+
+variable (𝕜) in
+include 𝕜 in
+/-- The fibrewise difference of continuous maps into a vector bundle over a common, possibly
+varying, base map is continuous. -/
+theorem Continuous.sub_totalSpace
+    (hs : Continuous (fun y ↦ TotalSpace.mk' F (b y) (s y)))
+    (ht : Continuous (fun y ↦ TotalSpace.mk' F (b y) (t y))) :
+    Continuous (fun y ↦ TotalSpace.mk' F (b y) (s y - t y)) :=
+  continuous_iff_continuousAt.2 fun _ ↦ (continuousWithinAt_univ _ _).1 <|
+    hs.continuousWithinAt.sub_totalSpace 𝕜 ht.continuousWithinAt
+
+end MovingBaseSub
 
 section Operations
 
@@ -247,9 +291,56 @@ theorem Bundle.Trivialization.continuousOn_mk_symmL (e : Trivialization F (π F 
     rw [e.symmL_apply hx]
     exact e.mk_symm hx v
 
+namespace TauCeti.VectorBundle
+
+variable (𝕜 F E)
+
+/-- The submodule of sections whose maps into the total space are continuous. -/
+def continuousSectionsSubmodule : Submodule 𝕜 (∀ b, E b) where
+  carrier := {s | Continuous fun b ↦ TotalSpace.mk' F b (s b)}
+  zero_mem' := Bundle.Trivialization.continuous_zeroSection 𝕜
+  add_mem' hs ht := Continuous.add_section 𝕜 hs ht
+  smul_mem' c {_} hs :=
+    (continuous_smul 𝕜 F E).comp ((continuous_const (y := c)).prodMk hs)
+
+/-- Membership in the submodule means continuity of the section as a map into the total space. -/
+@[simp]
+theorem mem_continuousSectionsSubmodule (s : ∀ b, E b) :
+    s ∈ continuousSectionsSubmodule 𝕜 F E ↔
+      Continuous fun b ↦ TotalSpace.mk' F b (s b) := by
+  rfl
+
+end TauCeti.VectorBundle
+
+variable (𝕜) in
+include 𝕜 in
+/-- The negative of a continuous section is continuous. -/
+theorem Continuous.neg_section (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x)) :
+    Continuous fun x ↦ TotalSpace.mk' F x (-s x) :=
+  (TauCeti.VectorBundle.continuousSectionsSubmodule 𝕜 F E).neg_mem hs
+
 end Operations
 
+namespace FiberBundle
+
+variable {B : Type*} (F : Type*) [TopologicalSpace B] [TopologicalSpace F] {E : B → Type*}
+  [∀ x, Zero (E x)] [∀ x, TopologicalSpace (E x)] [TopologicalSpace (TotalSpace F E)]
+  [FiberBundle F E]
+
+/-- The extension `FiberBundle.extend F v₀` of a vector `v₀ ∈ E x₀`, which has constant coordinates
+in the trivialization at `x₀`, is a section continuous on the base set of that trivialization, an
+open neighbourhood of `x₀` (`FiberBundle.mem_baseSet_trivializationAt'`). -/
+theorem continuousOn_extend {x₀ : B} (v₀ : E x₀) :
+    ContinuousOn (fun x ↦ TotalSpace.mk' F x (extend F v₀ x)) (trivializationAt F E x₀).baseSet :=
+  (trivializationAt F E x₀).continuousOn_symm_prodMk_left.congr fun x hx ↦ by
+    rw [extend]
+    exact (trivializationAt F E x₀).mk_symm hx _
+
+end FiberBundle
+
 namespace TauCeti
+
+section ConvexGluing
 
 variable {B F : Type*} [TopologicalSpace B] [NormalSpace B] [ParacompactSpace B]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {E : B → Type*}
@@ -275,6 +366,41 @@ theorem exists_continuous_section_forall_mem_convex_of_local (t : ∀ x, Set (E 
       ((hsc i).mono interior_subset)
   · refine (ht x).finsum_mem (fun i ↦ ρ.nonneg i x) (ρ.sum_eq_one (mem_univ x)) fun i hi ↦ ?_
     exact hst i x (interior_subset (hρ i (subset_closure hi)))
+
+end ConvexGluing
+
+section AffineGluing
+
+variable {𝕜 B F : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+  [TopologicalSpace B] [NormalSpace B] [ParacompactSpace B]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {E : B → Type*}
+  [∀ x, AddCommGroup (E x)] [∀ x, Module 𝕜 (E x)] [∀ x, TopologicalSpace (E x)]
+  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle 𝕜 F E]
+  {G : B → Type*} [∀ x, AddCommMonoid (G x)] [∀ x, Module 𝕜 (G x)]
+
+/-- Let `A x : E x → G x` be a family of linear maps out of the fibres of a vector bundle over a
+normal paracompact space, and `c x ∈ G x`. If near each point the equation `A x (s x) = c x` has
+a solution `s` which is a section continuous there, then it has a global continuous solution.
+The scalar field `𝕜` may be any normed `ℝ`-algebra, for instance `ℝ` or `ℂ`. -/
+theorem exists_continuous_section_map_eq_of_local (A : ∀ x, E x →ₗ[𝕜] G x) (c : ∀ x, G x)
+    (H : ∀ x₀ : B, ∃ U ∈ 𝓝 x₀, ∃ s : ∀ x, E x,
+      ContinuousOn (fun x ↦ TotalSpace.mk' F x (s x)) U ∧ ∀ y ∈ U, A y (s y) = c y) :
+    ∃ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) ∧ ∀ x, A x (s x) = c x := by
+  -- Restrict the scalars of `F`, `E` and `G` to `ℝ` and glue along the convex sets of solutions.
+  -- The `ℝ`-actions are defined through `algebraMap ℝ 𝕜`, so the scalar towers hold by `rfl`.
+  let : NormedSpace ℝ F := NormedSpace.restrictScalars ℝ 𝕜 F
+  have : IsScalarTower ℝ 𝕜 F := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
+  let (x : B) : Module ℝ (E x) := Module.compHom (E x) (algebraMap ℝ 𝕜)
+  have (x : B) : IsScalarTower ℝ 𝕜 (E x) := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
+  let (x : B) : Module ℝ (G x) := Module.compHom (G x) (algebraMap ℝ 𝕜)
+  have (x : B) : IsScalarTower ℝ 𝕜 (G x) := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
+  have : VectorBundle ℝ F E := VectorBundle.restrictScalars ℝ 𝕜 F E
+  simpa only [mem_preimage, mem_singleton_iff] using
+    exists_continuous_section_forall_mem_convex_of_local (fun x ↦ A x ⁻¹' {c x})
+      (fun x ↦ (convex_singleton (c x)).linear_preimage ((A x).restrictScalars ℝ))
+      (by simpa only [mem_preimage, mem_singleton_iff] using H)
+
+end AffineGluing
 
 end TauCeti
 

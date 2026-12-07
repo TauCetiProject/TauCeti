@@ -7,10 +7,12 @@ module
 
 public import Mathlib.LinearAlgebra.Complex.Orientation
 public import Mathlib.RingTheory.AlgebraTower
+public import TauCeti.Algebra.Star.Basic
 public import TauCeti.LinearAlgebra.Basis.Semilinear
 public import TauCeti.LinearAlgebra.Complex.Determinant
 public import TauCeti.LinearAlgebra.Complex.Finrank
 public import TauCeti.LinearAlgebra.Complex.Module
+public import TauCeti.LinearAlgebra.Complex.Realification
 public import TauCeti.LinearAlgebra.Orientation.Prod
 
 /-!
@@ -30,14 +32,16 @@ canonical orientations of the factors, the first factor's directions before the 
 real basis underlying the complex product basis `(b, c)` is the real basis of `b` followed by that
 of `c`. Exchanging two factors of real dimensions `m` and `n` multiplies a product orientation by
 `(-1) ^ (m * n)`; for complex factors both real dimensions are even, so the exchange carries the
-product of the canonical orientations of `E` and `F` to that of `F` and `E`.
+product of the canonical orientations of `E` and `F` to that of `F` and `E`. More generally, a
+complex-linear equivalence `E × F ≃ G × H` carries the product of the canonical orientations of `E`
+and `F` to that of `G` and `H`.
 
 This is the linear model for the canonical orientation of a complex manifold, whose chart
 transitions have complex-linear derivatives.
 
 A conjugate-linear equivalence `f : E → F`, such as the quaternionic structure `j` of a
 two-dimensional complex space or charge conjugation on the kernel and cokernel of a complex-linear
-Dirac operator, is real-linear (`LinearEquiv.toRealLinearEquiv`). It does not preserve canonical
+Dirac operator, is real-linear (`LinearEquiv.restrictScalarsₛₗ`). It does not preserve canonical
 orientations: in the real basis `(b₀, I • b₀, …)` it sends `I • bᵢ` to `-(I • f bᵢ)`, so it
 multiplies the canonical orientation by `(-1) ^ n`, where `n` is the complex dimension. In
 particular the real determinant of a conjugate-linear automorphism has the sign of `(-1) ^ n`.
@@ -55,8 +59,6 @@ The real module structure of `E` is an ambient one compatible with the complex s
 * `Module.Basis.complexToReal`: the real basis `(b i, I • b i)` underlying a complex basis `b`.
 * `TauCeti.complexOrientation`: the canonical real orientation of a complex vector space, indexed
   by `Fin (2 * finrank ℂ E)`.
-* `TauCeti.complexToRealFamily v`: the real family `(v₀, I • v₀, v₁, I • v₁, …)` underlying a
-  family `v` of vectors of a complex vector space, which for a complex basis is its real basis.
 
 ## Main results
 
@@ -66,16 +68,21 @@ The real module structure of `E` is an ambient one compatible with the complex s
 * `Module.Basis.complexOrientation_eq`: every complex basis computes the canonical orientation.
 * `LinearEquiv.map_complexOrientation`: complex-linear equivalences transport canonical
   orientations.
-* `LinearEquiv.map_toRealLinearEquiv_complexOrientation`: conjugate-linear equivalences multiply
+* `LinearEquiv.map_restrictScalarsₛₗ_complexOrientation`: conjugate-linear equivalences multiply
   canonical orientations by `(-1) ^ n`, `n` the complex dimension.
-* `LinearEquiv.neg_one_pow_mul_det_toRealLinearEquiv_pos`: the real determinant of a
+* `LinearEquiv.neg_one_pow_mul_det_restrictScalarsₛₗ_pos`: the real determinant of a
   conjugate-linear automorphism has the sign of `(-1) ^ n`.
 * `TauCeti.reindex_complexOrientation_complex`: on `ℂ`, the canonical orientation is
   `Complex.orientation`.
+* `Complex.map_equivRealProdLm_orientation`: the real coordinates `z ↦ (Re z, Im z)` carry
+  `Complex.orientation` to the standard orientation of `ℝ × ℝ`.
 * `TauCeti.prod_complexOrientation`: the product of the canonical orientations of `E` and `F` is
   the canonical orientation of `E × F`.
 * `TauCeti.map_prodComm_prod_complexOrientation`: exchanging the factors carries the product of
   canonical orientations of `E` and `F` to that of `F` and `E`, with sign `1`.
+* `LinearEquiv.map_prod_complexOrientation`, `LinearEquiv.map_prod_prod_complexOrientation`:
+  complex-linear equivalences of products carry products of canonical orientations to products of
+  canonical orientations.
 
 ## References
 
@@ -126,6 +133,16 @@ theorem complexToReal_reindex (b : Basis ι ℂ E) (e : ι ≃ ι') :
     (b.reindex e).complexToReal = b.complexToReal.reindex (e.prodCongr (Equiv.refl _)) :=
   eq_of_apply_eq fun ⟨i, k⟩ ↦ by simp
 
+/-- The real family underlying a complex basis is its real basis `b.complexToReal`, listed as
+`(b₀, I • b₀, b₁, I • b₁, …)`. -/
+theorem coe_complexToReal_reindex_complexRealIndexEquiv {n : ℕ}
+    (b : Basis (Fin n) ℂ E) :
+    ⇑(b.complexToReal.reindex (TauCeti.complexRealIndexEquiv n)) =
+      TauCeti.complexToRealFamily ⇑b := by
+  funext j
+  obtain ⟨⟨i, k⟩, rfl⟩ := (TauCeti.complexRealIndexEquiv n).surjective j
+  simp
+
 variable [Fintype ι] [DecidableEq ι]
 
 /-- The real determinant between the real bases underlying two complex bases is the squared
@@ -136,9 +153,9 @@ theorem det_complexToReal (b c : Basis ι ℂ E) :
   set f : E ≃ₗ[ℂ] E := b.equiv c (Equiv.refl ι)
   have hc : c = b.map f := by simp [f, map_equiv]
   have hcR : ⇑c.complexToReal = (f.restrictScalars ℝ : E →ₗ[ℝ] E) ∘ b.complexToReal := by
-    rw [hc, complexToReal_map, coe_map, LinearEquiv.coe_coe]
+    rw [hc, complexToReal_map, coe_map, LinearEquiv.coe_toLinearMap]
   have hcC : ⇑c = (f : E →ₗ[ℂ] E) ∘ b := by
-    rw [hc, coe_map, LinearEquiv.coe_coe]
+    rw [hc, coe_map, LinearEquiv.coe_toLinearMap]
   rw [hcR, hcC]
   simp only [det_comp, det_self, mul_one]
   exact LinearMap.det_restrictScalars_eq_normSq _
@@ -155,24 +172,6 @@ namespace TauCeti
 
 variable (E : Type*) [AddCommGroup E] [Module ℂ E] [Module ℝ E] [IsScalarTower ℝ ℂ E]
   [FiniteDimensional ℂ E]
-
-/-- The index equivalence `Fin n × Fin 2 ≃ Fin (2 * n)` sending `(i, k)` to `2 * i + k`. It orders
-the real basis `b.complexToReal` as `(b₀, I • b₀, b₁, I • b₁, …)`. -/
-def complexRealIndexEquiv (n : ℕ) : Fin n × Fin 2 ≃ Fin (2 * n) :=
-  finProdFinEquiv.trans (finCongr (Nat.mul_comm n 2))
-
-/-- The position of `(i, k)` under `complexRealIndexEquiv` is `2 * i + k`. -/
-@[simp]
-theorem complexRealIndexEquiv_apply_val (n : ℕ) (i : Fin n) (k : Fin 2) :
-    (complexRealIndexEquiv n (i, k) : ℕ) = 2 * i + k := by
-  simp [complexRealIndexEquiv, Nat.add_comm]
-
-/-- Casting along an equality of real dimensions commutes with `complexRealIndexEquiv`. -/
-@[simp]
-theorem cast_complexRealIndexEquiv {m n : ℕ} (h : 2 * m = 2 * n) (i : Fin m) (k : Fin 2) :
-    Fin.cast h (complexRealIndexEquiv m (i, k)) =
-      complexRealIndexEquiv n (Fin.cast (by omega) i, k) :=
-  Fin.ext (by simp)
 
 /-- The canonical real orientation of a finite-dimensional complex vector space `E`: the
 orientation of the real basis `(b₀, I • b₀, b₁, I • b₁, …)` for any complex basis `b` of `E`
@@ -208,65 +207,6 @@ theorem complexOrientation_eq_reindex {m : ℕ} (c : Basis (Fin m) ℂ E) (h : m
   simp
 
 end Module.Basis
-
-namespace TauCeti
-
-/-! ### The real family underlying a complex family -/
-
-section Family
-
-variable {E F : Type*} [AddCommGroup E] [Module ℂ E] [AddCommGroup F] [Module ℂ F] {m n : ℕ}
-
-/-- The real family `(v₀, I • v₀, v₁, I • v₁, …)` underlying a family `v` of `n` vectors of a
-complex vector space, in the order of `TauCeti.complexRealIndexEquiv`. For a complex basis `b` it is
-the real basis `b.complexToReal` in that order
-(`Module.Basis.coe_complexToReal_reindex_complexRealIndexEquiv`). -/
-noncomputable def complexToRealFamily (v : Fin n → E) : Fin (2 * n) → E := fun j ↦
-  Complex.basisOneI ((complexRealIndexEquiv n).symm j).2 • v ((complexRealIndexEquiv n).symm j).1
-
-/-- The entry of `TauCeti.complexToRealFamily v` at position `2 * i + k` is `v i` for `k = 0` and
-`I • v i` for `k = 1`. -/
-@[simp]
-theorem complexToRealFamily_complexRealIndexEquiv (v : Fin n → E) (i : Fin n) (k : Fin 2) :
-    complexToRealFamily v (complexRealIndexEquiv n (i, k)) = Complex.basisOneI k • v i := by
-  simp [complexToRealFamily]
-
-/-- The real family underlying a complex basis is its real basis `b.complexToReal`, listed as
-`(b₀, I • b₀, b₁, I • b₁, …)`. -/
-theorem _root_.Module.Basis.coe_complexToReal_reindex_complexRealIndexEquiv [Module ℝ E]
-    [IsScalarTower ℝ ℂ E] (b : Basis (Fin n) ℂ E) :
-    ⇑(b.complexToReal.reindex (complexRealIndexEquiv n)) = complexToRealFamily ⇑b := by
-  funext j
-  obtain ⟨⟨i, k⟩, rfl⟩ := (complexRealIndexEquiv n).surjective j
-  simp
-
-/-- Taking the underlying real family commutes with complex-linear maps. -/
-theorem complexToRealFamily_comp (f : E →ₗ[ℂ] F) (v : Fin n → E) :
-    complexToRealFamily (f ∘ v) = f ∘ complexToRealFamily v := by
-  funext j
-  simp [complexToRealFamily]
-
-/-- The real family underlying an appended family is the appended real families, up to the
-identification `2 * m + 2 * n = 2 * (m + n)` of index types. -/
-theorem append_complexToRealFamily (u : Fin m → E) (v : Fin n → E) :
-    Fin.append (complexToRealFamily u) (complexToRealFamily v) =
-      complexToRealFamily (Fin.append u v) ∘ Fin.cast (by ring) := by
-  funext j
-  refine Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) j
-  · obtain ⟨⟨i, k⟩, rfl⟩ := (complexRealIndexEquiv m).surjective j
-    rw [Fin.append_left, Function.comp_apply,
-      show Fin.cast _ (Fin.castAdd (2 * n) (complexRealIndexEquiv m (i, k))) =
-        complexRealIndexEquiv (m + n) (Fin.castAdd n i, k) from Fin.ext (by simp)]
-    simp
-  · obtain ⟨⟨i, k⟩, rfl⟩ := (complexRealIndexEquiv n).surjective j
-    rw [Fin.append_right, Function.comp_apply,
-      show Fin.cast _ (Fin.natAdd (2 * m) (complexRealIndexEquiv n (i, k))) =
-        complexRealIndexEquiv (m + n) (Fin.natAdd m i, k) from Fin.ext (by simp; ring)]
-    simp
-
-end Family
-
-end TauCeti
 
 namespace LinearEquiv
 
@@ -307,19 +247,20 @@ variable {E F : Type*} [AddCommGroup E] [Module ℂ E] [Module ℝ E] [IsScalarT
 `(-1) ^ n` times that of `F`, where `n` is the complex dimension. In the real basis
 `(b₀, I • b₀, b₁, I • b₁, …)` of `E`, `f` sends `bᵢ` to `f bᵢ` but `I • bᵢ` to `-(I • f bᵢ)`, so it
 reverses one real direction in each complex line. -/
-theorem map_toRealLinearEquiv_complexOrientation (f : E ≃ₛₗ[starRingEnd ℂ] F) :
-    Orientation.map _ f.toRealLinearEquiv (complexOrientation E) =
+theorem map_restrictScalarsₛₗ_complexOrientation (f : E ≃ₛₗ[starRingEnd ℂ] F) :
+    Orientation.map _ (f.restrictScalarsₛₗ ℝ) (complexOrientation E) =
       (-1 : ℝˣ) ^ finrank ℂ E •
         Orientation.reindex ℝ F
           (finCongr (by rw [← finrank_real_eq_two_mul_finrank_complex,
-            ← finrank_real_eq_two_mul_finrank_complex, f.toRealLinearEquiv.finrank_eq]))
+            ← finrank_real_eq_two_mul_finrank_complex, (f.restrictScalarsₛₗ ℝ).finrank_eq]))
           (complexOrientation F) := by
   set b := finBasis ℂ E
   -- The sign `-1` on each vector `I • f bᵢ` of the real basis of `F`.
   set s : Fin (finrank ℂ E) × Fin 2 → ℝˣ := fun ik ↦ if ik.2 = 0 then 1 else -1
   -- The central comparison: `f` sends the real basis `(bᵢ, I • bᵢ)` of `E` to the real basis
   -- `(f bᵢ, I • f bᵢ)` of `F` with these signs, as `f (I • bᵢ) = -(I • f bᵢ)`.
-  have hbasis : b.complexToReal.map f.toRealLinearEquiv = (b.mapₛₗ f).complexToReal.unitsSMul s :=
+  have hbasis :
+      b.complexToReal.map (f.restrictScalarsₛₗ ℝ) = (b.mapₛₗ f).complexToReal.unitsSMul s :=
     Basis.eq_of_apply_eq fun ⟨i, k⟩ ↦ by
       fin_cases k <;> simp [s, Basis.unitsSMul_apply, map_smulₛₗ]
   have hs : (∏ ik, s ik)⁻¹ = (-1 : ℝˣ) ^ finrank ℂ E := by
@@ -331,20 +272,20 @@ theorem map_toRealLinearEquiv_complexOrientation (f : E ≃ₛₗ[starRingEnd �
 /-- A conjugate-linear automorphism multiplies the canonical real orientation by `(-1) ^ n`, where
 `n` is the complex dimension. -/
 @[simp]
-theorem map_toRealLinearEquiv_complexOrientation_self (f : E ≃ₛₗ[starRingEnd ℂ] E) :
-    Orientation.map _ f.toRealLinearEquiv (complexOrientation E) =
+theorem map_restrictScalarsₛₗ_complexOrientation_self (f : E ≃ₛₗ[starRingEnd ℂ] E) :
+    Orientation.map _ (f.restrictScalarsₛₗ ℝ) (complexOrientation E) =
       (-1 : ℝˣ) ^ finrank ℂ E • complexOrientation E := by
-  simpa using f.map_toRealLinearEquiv_complexOrientation
+  simpa using f.map_restrictScalarsₛₗ_complexOrientation
 
 /-- The real determinant of a conjugate-linear automorphism of a complex vector space of complex
 dimension `n` has the sign of `(-1) ^ n`. -/
-theorem neg_one_pow_mul_det_toRealLinearEquiv_pos (f : E ≃ₛₗ[starRingEnd ℂ] E) :
-    0 < (-1) ^ finrank ℂ E * LinearMap.det (f.toRealLinearEquiv : E →ₗ[ℝ] E) := by
+theorem neg_one_pow_mul_det_restrictScalarsₛₗ_pos (f : E ≃ₛₗ[starRingEnd ℂ] E) :
+    0 < (-1) ^ finrank ℂ E * LinearMap.det (f.restrictScalarsₛₗ ℝ : E →ₗ[ℝ] E) := by
   have : FiniteDimensional ℝ E := Module.Finite.trans ℂ E
   have h := (Orientation.map_units_smul_eq_iff_det_mul_pos (complexOrientation E)
-    f.toRealLinearEquiv 1 ((-1) ^ finrank ℂ E)
+    (f.restrictScalarsₛₗ ℝ) 1 ((-1) ^ finrank ℂ E)
     (by rw [Fintype.card_fin, finrank_real_eq_two_mul_finrank_complex])).mp
-    (by rw [one_smul, map_toRealLinearEquiv_complexOrientation_self])
+    (by rw [one_smul, map_restrictScalarsₛₗ_complexOrientation_self])
   simpa using h
 
 end LinearEquiv
@@ -368,6 +309,25 @@ theorem reindex_complexOrientation_complex :
   rw [Equiv.trans_apply, Basis.reindex_apply, Equiv.symm_apply_apply, Basis.reindex_apply,
     Equiv.symm_apply_apply, hk]
   simp [b]
+
+end TauCeti
+
+namespace Complex
+
+/-- The real coordinates `z ↦ (Re z, Im z)` carry the standard orientation of `ℂ`, given by the
+basis `(1, I)`, to the orientation of `ℝ × ℝ` given by its standard basis `((1, 0), (0, 1))`. -/
+@[simp]
+theorem map_equivRealProdLm_orientation :
+    Orientation.map (Fin 2) Complex.equivRealProdLm Complex.orientation =
+      (Basis.finTwoProd ℝ).orientation := by
+  rw [Complex.orientation, ← Basis.orientation_map]
+  congr 1
+  ext i : 1
+  fin_cases i <;> simp
+
+end Complex
+
+namespace TauCeti
 
 /-! ### Products -/
 
@@ -419,6 +379,48 @@ theorem map_prodComm_prod_complexOrientation :
         ((complexOrientation F).prod (complexOrientation E) finrank_real_eq_two_mul_finrank_complex
           finrank_real_eq_two_mul_finrank_complex) :=
   Orientation.map_prodComm_prod_of_even _ _ _ _ ((even_two_mul _).mul_right _)
+
+variable {G H K : Type*} [AddCommGroup G] [Module ℂ G] [Module ℝ G] [IsScalarTower ℝ ℂ G]
+  [FiniteDimensional ℂ G] [Module.Finite ℝ G] [AddCommGroup H] [Module ℂ H] [Module ℝ H]
+  [IsScalarTower ℝ ℂ H] [FiniteDimensional ℂ H] [Module.Finite ℝ H] [AddCommGroup K] [Module ℂ K]
+  [Module ℝ K] [IsScalarTower ℝ ℂ K] [FiniteDimensional ℂ K] [Module.Finite ℝ K]
+
+/-- A complex-linear equivalence `E × F ≃ G × H` carries the product of the canonical orientations
+of `E` and `F` to the product of those of `G` and `H`, after identifying the index types through
+the equality of dimensions. -/
+theorem _root_.LinearEquiv.map_prod_complexOrientation (f : (E × F) ≃ₗ[ℂ] (G × H)) :
+    Orientation.map _ (f.restrictScalars ℝ)
+        ((complexOrientation E).prod (complexOrientation F) finrank_real_eq_two_mul_finrank_complex
+          finrank_real_eq_two_mul_finrank_complex) =
+      Orientation.reindex ℝ (G × H) (finCongr (by
+          have := f.finrank_eq
+          simp only [finrank_prod] at this
+          omega))
+        ((complexOrientation G).prod (complexOrientation H) finrank_real_eq_two_mul_finrank_complex
+          finrank_real_eq_two_mul_finrank_complex) := by
+  rw [prod_complexOrientation, Orientation.map_reindex, f.map_complexOrientation,
+    prod_complexOrientation]
+  simp only [Orientation.reindex_finCongr_reindex_finCongr]
+
+/-- A complex-linear equivalence `E × F ≃ G × (H × K)` carries the product of the canonical
+orientations of `E` and `F` to the iterated product of those of `G`, `H` and `K`, after identifying
+the index types through the equality of dimensions. -/
+theorem _root_.LinearEquiv.map_prod_prod_complexOrientation (f : (E × F) ≃ₗ[ℂ] (G × (H × K))) :
+    Orientation.map _ (f.restrictScalars ℝ)
+        ((complexOrientation E).prod (complexOrientation F) finrank_real_eq_two_mul_finrank_complex
+          finrank_real_eq_two_mul_finrank_complex) =
+      Orientation.reindex ℝ (G × (H × K)) (finCongr (by
+          have := f.finrank_eq
+          simp only [finrank_prod] at this
+          omega))
+        ((complexOrientation G).prod
+          ((complexOrientation H).prod (complexOrientation K)
+            finrank_real_eq_two_mul_finrank_complex finrank_real_eq_two_mul_finrank_complex)
+          finrank_real_eq_two_mul_finrank_complex
+          (by simp only [finrank_prod, finrank_real_eq_two_mul_finrank_complex])) := by
+  rw [f.map_prod_complexOrientation, prod_complexOrientation (E := H) (F := K),
+    Orientation.prod_reindex_finCongr_right]
+  simp only [Orientation.reindex_finCongr_reindex_finCongr]
 
 end Prod
 

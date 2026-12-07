@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Evaluation
+public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Joint continuity of coordinate differentials
@@ -21,7 +24,19 @@ First coordinate derivatives, as linear operators, and second coordinate derivat
 operators, converge uniformly on compact subsets of the chart target
 (`TauCeti.tendstoUniformlyOn_fderivWithin_extChartAt`,
 `TauCeti.tendstoUniformlyOn_fderivWithin_fderivWithin_extChartAt`). This is the form of `C²`
-closeness used for the persistence of nondegenerate critical points.
+closeness used for the persistence of nondegenerate critical points. Quantitatively, on a compact
+subset `K` of the chart target, the first and second coordinate derivatives of two vector-valued
+maps differ at most by the compact chart derivative seminorms of order one and two on `K` of their
+difference (`ContMDiffMap.norm_fderivWithin_sub_le_chartDerivativeSeminorm`,
+`ContMDiffMap.norm_fderivWithin_fderivWithin_sub_le_chartDerivativeSeminorm`), so a ball for the
+compact chart `C²` seminorm of `K`, as in the neighbourhoods of the strong Whitney topology,
+controls both on `K`.
+
+For `1 ≤ n` and a point `x` of `M`, taking the derivative at `x` of vector-valued `C^n` maps is
+therefore a continuous linear map `h ↦ dh_x : C^n(M, F) →L T_x M →L F` for the weak Whitney
+topology (`ContMDiffMap.mvfderivCLM`). This holds on manifolds with boundary or corners and in any
+regularity `n ≥ 1`, including the finite orders `C^k` on which the Banach space structure of a
+compact manifold lives.
 -/
 
 public section
@@ -112,3 +127,85 @@ theorem tendstoUniformlyOn_fderivWithin_fderivWithin_extChartAt {f₀ : C^n⟮I,
       (Eventually.of_forall fun f w hw ↦ hc _ (hCx hw))).congr_right fun w hw ↦ hc _ (hCx hw)
 
 end TauCeti
+
+namespace ContMDiffMap
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {n : ℕ∞ω} [IsManifold I n M]
+
+/-- The **derivative at `x`** of vector-valued `C^n` maps, `1 ≤ n`, as a continuous linear map for
+the weak Whitney topology. -/
+noncomputable def mvfderivCLM (hn : 1 ≤ n) (x : M) :
+    C^n⟮I, M; 𝓘(𝕜, F), F⟯ →L[𝕜] TangentSpace I x →L[𝕜] F where
+  toFun f := mvfderiv I f x
+  map_add' f g := mvfderiv_add (f.contMDiff.mdifferentiableAt (zero_lt_one.trans_le hn).ne')
+    (g.contMDiff.mdifferentiableAt (zero_lt_one.trans_le hn).ne')
+  map_smul' c f := TauCeti.mvfderiv_const_smul_field f x c
+  cont := by
+    refine (continuous_congr fun f : C^n⟮I, M; 𝓘(𝕜, F), F⟯ ↦
+      TauCeti.mvfderiv_eq_fderivWithin_extChartAt_target
+        (f.contMDiff.mdifferentiableAt (zero_lt_one.trans_le hn).ne')).2
+      (continuous_iff_continuousAt.2 fun f₀ ↦ ?_)
+    -- The coordinate differentials converge uniformly on the compact set `{φ x}`.
+    have h := (TauCeti.tendstoUniformlyOn_fderivWithin_extChartAt (J := 𝓘(𝕜, F)) (y := f₀ x)
+      (f₀ := f₀) hn isCompact_singleton (singleton_subset_iff.2 (mem_extChartAt_target x))
+      (fun _ _ ↦ by simp)).tendsto_at (mem_singleton _)
+    simp only [extChartAt_model_space_eq_id, PartialEquiv.refl_coe, Function.id_comp] at h
+    -- `ContinuousAt` is this limit, with `TangentSpace I x` read as the model space `E`.
+    exact h
+
+/-- The derivative at `x` of a `C^n` map. -/
+@[simp]
+theorem mvfderivCLM_apply (hn : 1 ≤ n) (x : M) (f : C^n⟮I, M; 𝓘(𝕜, F), F⟯) :
+    mvfderivCLM hn x f = mvfderiv I f x :=
+  (rfl)
+
+/-- On a compact coordinate set `K`, the first coordinate derivatives of two `C^n` maps differ at
+most by the first-order derivative seminorm on `K` of their difference. -/
+theorem norm_fderivWithin_sub_le_chartDerivativeSeminorm {x : M}
+    (K : TopologicalSpace.Compacts (extChartAt I x).target) (hn : ((1 : ℕ) : ℕ∞ω) ≤ n)
+    (f g : C^n⟮I, M; 𝓘(𝕜, F), F⟯) {z : (extChartAt I x).target} (hz : z ∈ K) :
+    ‖fderivWithin 𝕜 (g ∘ (extChartAt I x).symm) (extChartAt I x).target z -
+        fderivWithin 𝕜 (f ∘ (extChartAt I x).symm) (extChartAt I x).target z‖ ≤
+      chartDerivativeSeminorm x K 1 hn (g - f) := by
+  have hK := (chartDerivativeSeminorm_le_iff x K 1 hn (g - f) (apply_nonneg _ _)).1 le_rfl z hz
+  rw [chartIteratedFDeriv_sub, ContinuousMap.sub_apply, chartIteratedFDeriv_self_target_apply,
+    chartIteratedFDeriv_self_target_apply] at hK
+  have hu := uniqueDiffOn_extChartAt_target (I := I) x z z.property
+  refine ContinuousLinearMap.opNorm_le_bound _ (apply_nonneg _ _) fun v ↦ ?_
+  calc _ = ‖(iteratedFDerivWithin 𝕜 1 (g ∘ (extChartAt I x).symm) (extChartAt I x).target z -
+          iteratedFDerivWithin 𝕜 1 (f ∘ (extChartAt I x).symm) (extChartAt I x).target z)
+            ![v]‖ := by
+        simp only [sub_apply, iteratedFDerivWithin_one_apply hu, Matrix.cons_val_fin_one]
+    _ ≤ _ * ∏ i, ‖(![v] : Fin 1 → E) i‖ := ContinuousMultilinearMap.le_opNorm _ _
+    _ ≤ _ := by simpa using mul_le_mul_of_nonneg_right hK (norm_nonneg v)
+
+/-- On a compact coordinate set `K`, the second coordinate derivatives of two `C^n` maps differ at
+most by the second-order derivative seminorm on `K` of their difference. -/
+theorem norm_fderivWithin_fderivWithin_sub_le_chartDerivativeSeminorm {x : M}
+    (K : TopologicalSpace.Compacts (extChartAt I x).target) (hn : ((2 : ℕ) : ℕ∞ω) ≤ n)
+    (f g : C^n⟮I, M; 𝓘(𝕜, F), F⟯) {z : (extChartAt I x).target} (hz : z ∈ K) :
+    ‖fderivWithin 𝕜 (fderivWithin 𝕜 (g ∘ (extChartAt I x).symm) (extChartAt I x).target)
+          (extChartAt I x).target z -
+        fderivWithin 𝕜 (fderivWithin 𝕜 (f ∘ (extChartAt I x).symm) (extChartAt I x).target)
+          (extChartAt I x).target z‖ ≤
+      chartDerivativeSeminorm x K 2 hn (g - f) := by
+  have hK := (chartDerivativeSeminorm_le_iff x K 2 hn (g - f) (apply_nonneg _ _)).1 le_rfl z hz
+  rw [chartIteratedFDeriv_sub, ContinuousMap.sub_apply, chartIteratedFDeriv_self_target_apply,
+    chartIteratedFDeriv_self_target_apply] at hK
+  have hu := uniqueDiffOn_extChartAt_target (I := I) x
+  refine ContinuousLinearMap.opNorm_le_bound₂ _ (apply_nonneg _ _) fun v w ↦ ?_
+  calc _ = ‖(iteratedFDerivWithin 𝕜 2 (g ∘ (extChartAt I x).symm) (extChartAt I x).target z -
+          iteratedFDerivWithin 𝕜 2 (f ∘ (extChartAt I x).symm) (extChartAt I x).target z)
+            ![v, w]‖ := by
+        simp only [sub_apply, iteratedFDerivWithin_two_apply' _ hu z.property]
+    _ ≤ _ * ∏ i, ‖(![v, w] : Fin 2 → E) i‖ := ContinuousMultilinearMap.le_opNorm _ _
+    _ ≤ _ := by
+        simpa [mul_assoc] using
+          mul_le_mul_of_nonneg_right hK (mul_nonneg (norm_nonneg v) (norm_nonneg w))
+
+end ContMDiffMap

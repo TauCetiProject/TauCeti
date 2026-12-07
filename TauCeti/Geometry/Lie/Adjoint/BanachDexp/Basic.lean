@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.OperatorExponential
 public import TauCeti.Analysis.Normed.Algebra.OneSubExpNegDivSelf.Basic
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # The Banach-algebra dexp factor
@@ -26,11 +27,6 @@ factor in the differential of a Lie-group exponential.
 * `TauCeti.Lie.commute_continuousCommutator_banachDexpFactor`: the factor commutes with `ad x`.
 * `TauCeti.Lie.continuousCommutator_banachDexpFactor_apply`: its concrete conjugation form.
 * `TauCeti.Lie.banachDexpFactor_continuousCommutator_apply`: the symmetric pointwise form.
-
-## References
-
-* [Lie groups and the Lie algebra correspondence roadmap](https://github.com/TauCetiProject/TauCetiRoadmap/blob/main/TauCetiRoadmap/RepresentationTheory/LieGroups/README.md),
-  Deliverable A, Layer 1, "The conjugation formulas".
 -/
 
 public section
@@ -99,8 +95,7 @@ exponential rewritten as concrete conjugation. -/
 theorem banachDexpFactor_continuousCommutator_apply (x y : R) :
     banachDexpFactor x (continuousCommutator ℝ x y) =
       y - exp (-x) * y * exp x := by
-  rw [← mul_apply_eq_comp,
-    ← (commute_continuousCommutator_banachDexpFactor x).eq, mul_apply_eq_comp]
+  rw [← (commute_continuousCommutator_banachDexpFactor x).apply_apply]
   exact continuousCommutator_banachDexpFactor_apply x y
 
 end TauCeti.Lie

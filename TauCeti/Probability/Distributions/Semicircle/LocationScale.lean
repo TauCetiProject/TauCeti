@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Semicircle.PDF
-import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
 # Semicircle laws with prescribed centre and variance
@@ -19,6 +18,8 @@ We give normalization, measurability in the parameters, support, integrability, 
 variance, and transport under every real affine map. For positive variance its density is
 obtained from the existing unit-radius density by `affineDensity`; no new density is defined.
 These laws provide the centre/variance normalization used for limiting spectral distributions.
+The `ProbabilityTheory.HasLaw` interface transfers the carrier, natural-power integrability,
+mean, variance, and exponential integrability to random variables with these laws.
 
 ## References
 
@@ -83,18 +84,22 @@ theorem ae_mem_Icc_semicircleReal (a : ℝ) (v : ℝ≥0) :
   filter_upwards [ae_mem_Ioo_semicircleMeasure] with x hx
   constructor <;> nlinarith [Real.sqrt_nonneg (v : ℝ), hx.1, hx.2]
 
+/-- Restriction to the support interval leaves the semicircle law unchanged. -/
+@[simp]
+theorem restrict_Icc_semicircleReal (a : ℝ) (v : ℝ≥0) :
+    (semicircleReal a v).restrict (Icc (a - 2 * Real.sqrt v) (a + 2 * Real.sqrt v)) =
+      semicircleReal a v :=
+  Measure.restrict_eq_self_of_ae_mem (ae_mem_Icc_semicircleReal a v)
+
 /-- The exact support is the closed interval between the semicircle edges, also at variance zero.
 -/
 @[simp]
 theorem support_semicircleReal (a : ℝ) (v : ℝ≥0) :
     (semicircleReal a v).support = Icc (a - 2 * Real.sqrt v) (a + 2 * Real.sqrt v) := by
-  by_cases hv : v = 0
-  · subst v
-    simp [Measure.support_dirac]
-  · have _ : 0 < Real.sqrt (v : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast pos_iff_ne_zero.2 hv)
-    rw [semicircleReal_def, support_map_affine (by positivity), support_semicircleMeasure]
-    simpa [add_comm, sub_eq_add_neg] using
-      (image_affine_Icc' (a := 2 * Real.sqrt (v : ℝ)) (by positivity) a (-1) 1)
+  rw [semicircleReal_def, support_map_affine, support_semicircleMeasure,
+    ← image_image (a + ·) (2 * Real.sqrt v * ·), image_mul_left_Icc (by positivity) (by norm_num),
+    image_const_add_Icc]
+  simp [sub_eq_add_neg]
 
 /-- All exponential moments of a centre/variance semicircle exist. -/
 @[simp]
@@ -172,16 +177,81 @@ theorem semicircleReal_eq_withDensity (a : ℝ) {v : ℝ≥0} (hv : 0 < v) :
   field_simp
   rw [hs2]
 
+/-- A positive-variance semicircle law is absolutely continuous with respect to volume. -/
+theorem semicircleReal_absolutelyContinuous (a : ℝ) {v : ℝ≥0} (hv : 0 < v) :
+    semicircleReal a v ≪ volume := by
+  rw [semicircleReal_eq_withDensity a hv]
+  exact withDensity_absolutelyContinuous _ _
+
+/-- A positive-variance semicircle law has no atoms. -/
+theorem nullSingletonClass_semicircleReal (a : ℝ) {v : ℝ≥0} (hv : 0 < v) :
+    NullSingletonClass (semicircleReal a v) := by
+  rw [semicircleReal_eq_withDensity a hv]
+  infer_instance
+
+/-- A positive-variance semicircle law has a uniformly bounded density. -/
+theorem semicircleReal_le_smul_volume (a : ℝ) {v : ℝ≥0} (hv : 0 < v) :
+    semicircleReal a v ≤ ENNReal.ofReal (Real.pi * Real.sqrt v)⁻¹ • (volume : Measure ℝ) := by
+  have hv' : 0 < (v : ℝ) := by exact_mod_cast hv
+  have hs : 0 < Real.sqrt (v : ℝ) := Real.sqrt_pos.2 hv'
+  have hs2 := Real.sq_sqrt v.coe_nonneg
+  rw [semicircleReal_eq_withDensity a hv, ← withDensity_const]
+  apply withDensity_mono
+  filter_upwards with y
+  apply ENNReal.ofReal_le_ofReal
+  have hrad : Real.sqrt (4 * (v : ℝ) - (y - a) ^ 2) ≤ 2 * Real.sqrt v := by
+    rw [Real.sqrt_le_left (by positivity)]
+    nlinarith [sq_nonneg (y - a)]
+  calc
+    (2 * Real.pi * (v : ℝ))⁻¹ * Real.sqrt (4 * (v : ℝ) - (y - a) ^ 2)
+        ≤ (2 * Real.pi * (v : ℝ))⁻¹ * (2 * Real.sqrt v) := by gcongr
+    _ = (Real.pi * Real.sqrt v)⁻¹ := by
+      field_simp [ne_of_gt hs]
+      nlinarith
+
 /-- A semicircle law carried by `[0, ∞)` with positive centre gives no mass to `(-∞, 0]`. -/
 theorem ae_pos_semicircleReal {a : ℝ} {v : ℝ≥0} (h : 2 * Real.sqrt v ≤ a) (ha : 0 < a) :
     ∀ᵐ x ∂semicircleReal a v, 0 < x := by
   rcases eq_zero_or_pos v with rfl | hv
   · simpa [ae_dirac_eq] using ha
-  have hac : semicircleReal a v ≪ volume := by
-    rw [semicircleReal_eq_withDensity _ hv]
-    exact withDensity_absolutelyContinuous _ _
   filter_upwards [ae_mem_Icc_semicircleReal a v,
-    measure_eq_zero_iff_ae_notMem.1 (hac (measure_singleton 0))] with x hx hx0
+    measure_eq_zero_iff_ae_notMem.1 ((semicircleReal_absolutelyContinuous a hv)
+      (measure_singleton 0))] with x hx hx0
   exact lt_of_le_of_ne (by linarith [hx.1]) (Ne.symm hx0)
 
 end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open MeasureTheory TauCeti.Probability
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+
+/-- A centre/variance semicircle random variable lies almost everywhere between its two edges. -/
+theorem ae_mem_Icc_semicircleReal (hX : HasLaw X (semicircleReal a v) P) :
+    ∀ᵐ ω ∂P, X ω ∈ Set.Icc (a - 2 * Real.sqrt v) (a + 2 * Real.sqrt v) :=
+  hX.ae_iff measurableSet_Icc.mem |>.2
+    (TauCeti.Probability.ae_mem_Icc_semicircleReal a v)
+
+/-- Every natural power of a centre/variance semicircle random variable is integrable. -/
+theorem integrable_pow_semicircleReal (hX : HasLaw X (semicircleReal a v) P) (n : ℕ) :
+    Integrable (fun ω ↦ X ω ^ n) P :=
+  hX.integrable_fun_comp (TauCeti.Probability.integrable_pow_semicircleReal a v n)
+
+/-- The expectation of a centre/variance semicircle random variable is its centre. -/
+theorem integral_semicircleReal (hX : HasLaw X (semicircleReal a v) P) : ∫ ω, X ω ∂P = a := by
+  rw [hX.integral_eq, TauCeti.Probability.integral_id_semicircleReal]
+
+/-- The variance of a centre/variance semicircle random variable is its variance parameter. -/
+theorem variance_semicircleReal (hX : HasLaw X (semicircleReal a v) P) :
+    variance X P = v := by
+  rw [hX.variance_eq, TauCeti.Probability.variance_id_semicircleReal]
+
+/-- Every real exponential moment of a centre/variance semicircle random variable is integrable. -/
+theorem integrable_exp_mul_semicircleReal (hX : HasLaw X (semicircleReal a v) P) (t : ℝ) :
+    Integrable (fun ω ↦ Real.exp (t * X ω)) P := by
+  refine hX.integrable_fun_comp (f := fun x : ℝ ↦ Real.exp (t * x)) ?_
+  have ht : t ∈ integrableExpSet id (semicircleReal a v) := by simp
+  simpa only [integrableExpSet, Set.mem_ofPred_eq, id_eq] using ht
+
+end ProbabilityTheory.HasLaw

@@ -46,13 +46,19 @@ This shared descent abstracts the signature construction in
 
 * `TauCeti.IsMarkovMove.liftWord_eq` and `TauCeti.MarkovEquiv.liftWord_eq`: word independence,
   rotation invariance, and stabilization invariance give a Markov invariant.
+* `TauCeti.MarkovBraid.componentCount_pos`, `TauCeti.MarkovBraid.componentCount_strandIncl`, and
+  `TauCeti.MarkovBraid.componentCount_mul_sigma_inv_mul`: every braid closure has at least one
+  component, an uncrossed strand adds one, and reversing a crossing sign preserves the count.
+* `TauCeti.MarkovBraid.neg_one_pow_componentCount_sub_one`: the number of components minus one
+  has the parity of the strand count minus one plus the exponent sum.
 * `TauCeti.MarkovBraid.componentCount_conj`, `TauCeti.MarkovBraid.componentCount_stabilize` and
   `TauCeti.MarkovBraid.componentCount_stabilizeInv`: each move separately preserves the number of
   components of the closure.
 * `TauCeti.MarkovEquiv.componentCount_eq`: Markov-equivalent braids have closures with the same
   number of components. This is the invariant that keeps the relation from being everything.
-* `TauCeti.markovEquiv_sigma_last_one_one`: the trivial braid on one strand and the single
-  crossing `σ₀` on two strands are Markov equivalent.
+* `TauCeti.markovEquiv_sigma_last_one_one` and `TauCeti.markovEquiv_sigma_last_inv_one_one`:
+  the trivial braid on one strand and either single crossing `σ₀^(±1)` on two strands are Markov
+  equivalent.
 * `TauCeti.not_markovEquiv_one_of_ne`: trivial braids on different numbers of strands are *not*
   Markov equivalent.
 * `TauCeti.not_markovEquiv_sigma_last_one_two`: the single crossing and the trivial braid on two
@@ -146,6 +152,50 @@ theorem componentCount_conj {n : ℕ} (b c : BraidGroup (n + 1)) :
   unfold componentCount
   rw [map_mul, map_mul, map_inv, orbitCount_conj]
 
+/-- Every braid closure has at least one component, as a braid has at least one strand. -/
+theorem componentCount_pos (β : MarkovBraid) : 0 < β.componentCount := by
+  unfold componentCount
+  exact Equiv.Perm.orbitCount_pos _
+
+/-- Adding an uncrossed strand adds one component, a split unknot, to the closure. -/
+@[simp]
+theorem componentCount_strandIncl {n : ℕ} (b : BraidGroup (n + 1)) :
+    componentCount ⟨n + 1, strandIncl b⟩ = componentCount ⟨n, b⟩ + 1 := by
+  unfold componentCount
+  exact (orbitCount_add_one_eq_of_semiconj
+    (f := (Fin.castSucc : Fin (n + 1) → Fin (n + 2))) (p := Fin.last (n + 1))
+    (σ := permHom (n + 1) b) (τ := permHom (n + 2) (strandIncl b))
+    (Fin.castSucc_injective _) (fun i ↦ (Fin.castSucc_lt_last i).ne)
+    (fun _ hy ↦ Fin.eq_castSucc_of_ne_last hy) fun i ↦ (permHom_strandIncl_castSucc b i).symm).symm
+
+/-- Reversing the sign of a crossing does not change the number of components of the closure, as
+the underlying strand permutation of an elementary braid generator is an involution. -/
+theorem componentCount_mul_sigma_inv_mul {n : ℕ} (b c : BraidGroup (n + 1)) (i : Fin n) :
+    componentCount ⟨n, b * (sigma (n := n + 1) i)⁻¹ * c⟩ =
+      componentCount ⟨n, b * sigma (n := n + 1) i * c⟩ := by
+  unfold componentCount
+  simp only [map_mul, map_inv, permHom_sigma, transposition_eq_swap, Equiv.swap_inv]
+
+/-- **The parity of the number of components.** For a braid on `n + 1` strands with exponent sum
+`w`, the closure has `c` components with `(-1) ^ (c - 1) = (-1) ^ (n + w)`. The strand permutation
+has `c` orbits on `n + 1` points, so its sign is `(-1) ^ (n + 1 - c)`, and its sign is also
+`(-1) ^ w` (`TauCeti.BraidGroup.sign_permHom`). -/
+theorem neg_one_pow_componentCount_sub_one (β : MarkovBraid) :
+    (-1 : ℤˣ) ^ (β.componentCount - 1) =
+      (-1) ^ β.predStrands * (-1) ^ Multiplicative.toAdd (ArtinGroup.exponentSum _ β.braid) := by
+  have hsign := sign_permHom β.braid
+  rw [Equiv.Perm.sign_eq_neg_one_pow_card_sub_orbitCount, Fintype.card_fin] at hsign
+  have hle := (permHom _ β.braid).orbitCount_le_card.trans_eq
+    (Nat.card_eq_fintype_card.trans (Fintype.card_fin _))
+  have hpos := componentCount_pos β
+  unfold componentCount at hpos ⊢
+  rw [← hsign, ← pow_add,
+    show β.predStrands + (β.predStrands + 1 - orbitCount (permHom _ β.braid)) =
+      (orbitCount (permHom _ β.braid) - 1) +
+        2 * (β.predStrands + 1 - orbitCount (permHom _ β.braid)) by omega,
+    pow_add, pow_mul]
+  simp
+
 end MarkovBraid
 
 /-- The permutation-level content of both stabilization moves: adjoining an uncrossed strand adds
@@ -157,12 +207,10 @@ private theorem orbitCount_permHom_strandIncl_mul_swap {n : ℕ} (b : BraidGroup
       orbitCount (permHom (n + 1) b) := by
   have hsplice := orbitCount_mul_swap_add_one (τ := permHom (n + 2) (strandIncl b))
     (permHom_strandIncl_last b) (Fin.castSucc_lt_last (Fin.last n)).ne
-  have hextend := orbitCount_add_one_eq_of_semiconj
-    (f := (Fin.castSucc : Fin (n + 1) → Fin (n + 2))) (p := Fin.last (n + 1))
-    (σ := permHom (n + 1) b) (τ := permHom (n + 2) (strandIncl b))
-    (Fin.castSucc_injective _) (fun i ↦ (Fin.castSucc_lt_last i).ne)
-    (fun _ hy ↦ Fin.eq_castSucc_of_ne_last hy) fun i ↦ (permHom_strandIncl_castSucc b i).symm
-  omega
+  have hextend := MarkovBraid.componentCount_strandIncl b
+  unfold MarkovBraid.componentCount at hextend
+  dsimp only at hextend
+  exact Nat.add_right_cancel (hsplice.trans hextend)
 
 namespace MarkovBraid
 
@@ -212,7 +260,7 @@ namespace MarkovEquiv
 
 /-- Markov equivalence is an equivalence relation. -/
 theorem equivalence : Equivalence MarkovEquiv :=
-  Relation.EqvGen.is_equivalence IsMarkovMove
+  Relation.EqvGen.equivalence IsMarkovMove
 
 @[refl]
 theorem refl (β : MarkovBraid) : MarkovEquiv β β := Relation.EqvGen.refl β
@@ -342,6 +390,13 @@ by one stabilization. Informally, these are the two smallest braid presentations
 theorem markovEquiv_sigma_last_one_one :
     MarkovEquiv ⟨1, sigma (Fin.last 0)⟩ ⟨0, (1 : BraidGroup 1)⟩ := by
   have h := (IsMarkovMove.stabilize (1 : BraidGroup 1)).markovEquiv
+  rwa [map_one, one_mul] at h
+
+/-- The trivial braid on one strand and the single negative crossing on two strands are Markov
+equivalent, by one negative stabilization. -/
+theorem markovEquiv_sigma_last_inv_one_one :
+    MarkovEquiv ⟨1, (sigma (Fin.last 0))⁻¹⟩ ⟨0, (1 : BraidGroup 1)⟩ := by
+  have h := (IsMarkovMove.stabilizeInv (1 : BraidGroup 1)).markovEquiv
   rwa [map_one, one_mul] at h
 
 /-- **Markov equivalence is not the total relation.** Trivial braids on different numbers of

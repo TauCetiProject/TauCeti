@@ -9,14 +9,19 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
+public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.Algebra.Module.Equiv.AutCongr
 
-/-!
-# The topology of finite-dimensional linear automorphisms
+import TauCeti.Algebra.Module.Equiv.Basic
 
-The endomorphism algebra of a finite-dimensional vector space has its canonical module topology.
+/-!
+# The topology of linear automorphisms
+
+The endomorphism algebra of a module over a topological commutative semiring has its canonical
+module topology; it is finite and well behaved for finite free modules over a topological
+commutative ring, such as finite-dimensional vector spaces or free modules over the adeles.
 Mathlib's `IsModuleTopology.isTopologicalRing` supplies continuous composition. The unit
 topology on that algebra records both an automorphism and its inverse. Transporting it
 along Mathlib's `LinearMap.GeneralLinearGroup.generalLinearEquiv` equips linear automorphisms with
@@ -26,11 +31,15 @@ Conjugation by a linear equivalence `V ≃ₗ[K] W` acts on both the forward and
 endomorphism by the linear map `LinearEquiv.conj`, so it is continuous between these groups
 (`LinearEquiv.continuous_autCongr`).
 
-Over a field, the endomorphism algebra of a finite-dimensional space is itself finite-dimensional,
-so its module topology is Hausdorff when the field is Hausdorff and locally compact when the field
+Over a commutative ring, the endomorphism algebra of a finite free module is itself finite free,
+so its module topology is Hausdorff when the ring is Hausdorff and locally compact when the ring
 is locally compact. The unit topology inherits both properties, so the linear automorphisms of a
-finite-dimensional space over a Hausdorff locally compact field form a locally compact group. This
-is the local-compactness input for the orthogonal point group over `ℝ` and `ℚ_p`. Over a field
+finite free module over a Hausdorff locally compact ring form a locally compact group. This is the
+local-compactness input for the orthogonal point group over `ℝ` and `ℚ_p`, and it applies equally
+to free modules over the adeles of a number field. Evaluation of an automorphism and of its inverse
+is jointly continuous (`TauCeti.continuous_linearEquiv_apply`,
+`TauCeti.continuous_linearEquiv_symm_apply`), and so is multiplication by a unit of the scalar ring
+(`TauCeti.continuous_linearEquiv_smulOfUnit`). Over a field
 with the indiscrete topology, on the other hand, both the endomorphism algebra and the linear
 automorphisms are indiscrete, so no proper nonempty subset of them is open or closed.
 
@@ -106,6 +115,20 @@ theorem coe_generalLinearContinuousMulEquiv :
       LinearMap.GeneralLinearGroup K V ≃* V ≃ₗ[K] V) =
       LinearMap.GeneralLinearGroup.generalLinearEquiv K V := (rfl)
 
+/-- The automorphism attached to an invertible endomorphism has that endomorphism as its underlying
+linear map. -/
+@[simp]
+theorem coe_generalLinearContinuousMulEquiv_apply (u : LinearMap.GeneralLinearGroup K V) :
+    ((generalLinearContinuousMulEquiv u : V ≃ₗ[K] V) : Module.End K V) = u :=
+  (rfl)
+
+/-- The invertible endomorphism attached to an automorphism is its underlying linear map. -/
+@[simp]
+theorem coe_generalLinearContinuousMulEquiv_symm_apply (g : V ≃ₗ[K] V) :
+    ((generalLinearContinuousMulEquiv.symm g : LinearMap.GeneralLinearGroup K V) :
+      Module.End K V) = g :=
+  (rfl)
+
 /-- A family of linear automorphisms is continuous exactly when its forward and inverse
 endomorphisms are both continuous. -/
 theorem continuous_linearEquiv_iff {X : Type*} [TopologicalSpace X]
@@ -137,6 +160,61 @@ theorem continuous_linearEquiv_iff {X : Type*} [TopologicalSpace X]
 theorem continuous_linearEquiv_toLinearMap :
     Continuous (fun e : V ≃ₗ[K] V => (e : Module.End K V)) :=
   (continuous_linearEquiv_iff.mp (continuous_id : Continuous (fun e : V ≃ₗ[K] V => e))).1
+
+section Evaluation
+
+variable {K V : Type*} [CommRing K] [TopologicalSpace K] [IsTopologicalSemiring K]
+  [AddCommGroup V] [Module K V] [TopologicalSpace V] [IsModuleTopology K V]
+  [Module.Finite K V]
+
+/-- Evaluation of linear automorphisms on a finite module is jointly continuous for the
+forward-and-inverse topology and the caller's module topology. -/
+@[fun_prop]
+theorem continuous_linearEquiv_apply :
+    Continuous (fun p : (V ≃ₗ[K] V) × V ↦ p.1 p.2) := by
+  have : ContinuousAdd V := IsModuleTopology.toContinuousAdd K V
+  refine (IsModuleTopology.continuous_linearMap_apply_iff
+    (fun e : V ≃ₗ[K] V ↦ (e : Module.End K V))).2 fun v ↦ ?_
+  exact (IsModuleTopology.continuous_of_linearMap
+    ((LinearMap.applyₗ : V →ₗ[K] Module.End K V →ₗ[K] V) v)).comp
+      continuous_linearEquiv_toLinearMap
+
+/-- Evaluation of the inverse of a linear automorphism on a finite module is jointly continuous
+for the forward-and-inverse topology and the caller's module topology. -/
+@[fun_prop]
+theorem continuous_linearEquiv_symm_apply :
+    Continuous (fun p : (V ≃ₗ[K] V) × V ↦ p.1.symm p.2) := by
+  have : ContinuousAdd V := IsModuleTopology.toContinuousAdd K V
+  simp only [← LinearEquiv.coe_inv]
+  refine (IsModuleTopology.continuous_linearMap_apply_iff
+    (fun e : V ≃ₗ[K] V ↦ ((e⁻¹ : V ≃ₗ[K] V) : Module.End K V))).2 fun v ↦ ?_
+  exact (IsModuleTopology.continuous_of_linearMap
+    ((LinearMap.applyₗ : V →ₗ[K] Module.End K V →ₗ[K] V) v)).comp
+      (continuous_linearEquiv_iff.mp continuous_id).2
+
+end Evaluation
+
+section SMul
+
+variable {K V : Type*} [CommSemiring K] [TopologicalSpace K] [AddCommMonoid V] [Module K V]
+
+/-- Multiplication by a unit of the scalar ring is a continuous map from the units to the linear
+automorphisms with the forward-and-inverse topology. -/
+@[fun_prop]
+theorem continuous_linearEquiv_smulOfUnit :
+    Continuous (LinearEquiv.smulOfUnit : Kˣ → V ≃ₗ[K] V) := by
+  have : ContinuousSMul K (Module.End K V) := IsModuleTopology.toContinuousSMul K _
+  refine continuous_linearEquiv_iff.mpr ⟨?_, ?_⟩
+  · refine (Units.continuous_val.smul (continuous_const (y := (1 : Module.End K V)))).congr
+      fun a ↦ ?_
+    ext v
+    simp
+  · refine (Units.continuous_coe_inv.smul (continuous_const (y := (1 : Module.End K V)))).congr
+      fun a ↦ ?_
+    ext v
+    simp
+
+end SMul
 
 section AutCongr
 
@@ -186,28 +264,27 @@ theorem _root_.Module.Basis.continuous_iff_apply {X ι : Type*} [TopologicalSpac
 
 end Basis
 
-section FiniteDimensional
+section Free
 
-variable {K V : Type*} [Field K] [TopologicalSpace K] [IsTopologicalSemiring K]
-  [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-  [TopologicalSpace V] [IsModuleTopology K V]
+variable {K V : Type*} [CommRing K] [TopologicalSpace K] [IsTopologicalSemiring K]
+  [AddCommGroup V] [Module K V] [Module.Free K V] [Module.Finite K V]
 
-/-- The endomorphism algebra of a finite-dimensional space over a Hausdorff field is Hausdorff. -/
+/-- The endomorphism algebra of a finite free module over a Hausdorff ring is Hausdorff. -/
 instance instT2SpaceModuleEnd [T2Space K] : T2Space (Module.End K V) :=
   t2Space_moduleTopology
 
-/-- The endomorphism algebra of a finite-dimensional space over a locally compact field is
-locally compact. -/
+/-- The endomorphism algebra of a finite free module over a locally compact ring is locally
+compact. -/
 instance instLocallyCompactSpaceModuleEnd [LocallyCompactSpace K] :
     LocallyCompactSpace (Module.End K V) :=
-  locallyCompactSpace_moduleTopology
+  ModuleTopology.locallyCompactSpace (Module.Free.chooseBasis K (Module.End K V))
 
-/-- The linear automorphisms of a finite-dimensional space over a Hausdorff field form a
-Hausdorff space. -/
+/-- The linear automorphisms of a finite free module over a Hausdorff ring form a Hausdorff
+space. -/
 instance instT2SpaceLinearEquiv [T2Space K] : T2Space (V ≃ₗ[K] V) :=
   (generalLinearContinuousMulEquiv (K := K) (V := V)).toHomeomorph.symm.isEmbedding.t2Space
 
-end FiniteDimensional
+end Free
 
 section Indiscrete
 
@@ -231,12 +308,11 @@ end Indiscrete
 
 section LocallyCompact
 
-variable {K V : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [T2Space K]
-  [LocallyCompactSpace K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+variable {K V : Type*} [CommRing K] [TopologicalSpace K] [IsTopologicalRing K] [T2Space K]
+  [LocallyCompactSpace K] [AddCommGroup V] [Module K V] [Module.Free K V] [Module.Finite K V]
 
-/-- The linear automorphisms of a finite-dimensional space over a Hausdorff locally compact field
-form a locally compact group: the automorphism group is closed in the product of two copies of the
-locally compact endomorphism algebra, through an automorphism and its inverse. -/
+/-- The linear automorphisms of a finite free module over a Hausdorff locally compact ring form a
+locally compact group. -/
 instance instLocallyCompactSpaceLinearEquiv : LocallyCompactSpace (V ≃ₗ[K] V) :=
   (generalLinearContinuousMulEquiv (K := K) (V := V)).toHomeomorph.locallyCompactSpace_iff.mp
     inferInstance

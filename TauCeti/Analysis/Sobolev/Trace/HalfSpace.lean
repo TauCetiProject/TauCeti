@@ -26,7 +26,7 @@ local boundary charts of strips.
 
 The Euclidean product norm is represented by `WithLp 2`. The estimate is first proved on
 test functions using the one-sided trace inequality
-`TauCeti.integral_hyperplane_abs_rpow_le_integral_halfSpace`, then extended by whole-space Sobolev
+`TauCeti.integral_hyperplane_norm_rpow_le_integral_halfSpace`, then extended by whole-space Sobolev
 density. This one-sided estimate bounds the trace `TauCeti.W1p.halfSpaceTrace` of arbitrary
 half-space Sobolev functions, which is in `TauCeti.Analysis.Sobolev.Trace.Extension` together with
 the reflection extension operator `TauCeti.W1p.extendByReflectionL`.
@@ -67,12 +67,8 @@ private theorem norm_hyperplaneTrace_ofTestFunction_rpow_le (hp : p ≠ ∞) (a 
     have hφ := testFunctionLp_apply_ae (mu := volume) p φ
     simp only [Opens.coe_top, Measure.restrict_univ] at hφ
     exact hφ.filter_mono (ae_mono Measure.restrict_le_self)
-  have hg : W1p.gradient v =ᵐ[volume.restrict (normalHalfSpace (E := E) a)] ∇ φ := by
-    apply (W1p.gradient_restrictL_ae le_top _).trans
-    rw [W1p.gradient_ofTestFunctionₗ]
-    have hφ := gradientTestFunctionLp_apply_ae (mu := volume) p φ
-    simp only [Opens.coe_top, Measure.restrict_univ] at hφ
-    exact hφ.filter_mono (ae_mono Measure.restrict_le_self)
+  have hg : W1p.gradient v =ᵐ[volume.restrict (normalHalfSpace (E := E) a)] ∇ φ :=
+    W1p.gradient_restrictL_ofTestFunctionₗ_ae le_top φ
   -- The left side of the one-sided trace inequality, as a power of an `Lᵖ` norm.
   have htr : ‖W1p.hyperplaneTrace hp a (W1p.ofTestFunctionₗ volume ⊤ p φ)‖ ^ p.toReal =
       ∫ y : E, |φ (WithLp.toLp 2 (a, y))| ^ p.toReal := by
@@ -80,7 +76,8 @@ private theorem norm_hyperplaneTrace_ofTestFunction_rpow_le (hp : p ≠ ∞) (a 
     apply integral_congr_ae
     filter_upwards [W1p.hyperplaneTrace_ofTestFunction_apply_ae hp a φ] with y hy
     rw [hy, Real.norm_eq_abs]
-  have key := integral_hyperplane_abs_rpow_le_integral_halfSpace hu φ.hasCompactSupport a hr
+  have key := integral_hyperplane_norm_rpow_le_integral_halfSpace hu φ.hasCompactSupport a hr
+  simp only [WithLp.ofLp_fst, Real.norm_eq_abs] at key
   rw [← coe_normalHalfSpace a, integral_rpow_energy_eq_of_ae_eq hp hv hg, ← htr] at key
   exact key
 
@@ -96,11 +93,11 @@ theorem W1p.norm_hyperplaneTrace_rpow_le_restrictL (hp : p ≠ ∞) (a : ℝ)
   have hr0 : 0 ≤ p.toReal := ENNReal.toReal_nonneg
   let R := W1p.restrictL (mu := volume) (p := p) (le_top (a := normalHalfSpace (E := E) a))
   have hc1 : Continuous fun w ↦ ‖W1p.value (R w)‖ ^ p.toReal := by
-    simpa only [ContinuousLinearMap.comp_apply, W1p.valueL_apply] using
-      ((W1p.valueL.comp R).continuous.norm).rpow_const fun _ ↦ Or.inr hr0
+    simpa only [ContinuousLinearMap.comp_apply] using
+      ((W1p.value.comp R).continuous.norm).rpow_const fun _ ↦ Or.inr hr0
   have hc2 : Continuous fun w ↦ ‖W1p.gradient (R w)‖ ^ p.toReal := by
-    simpa only [ContinuousLinearMap.comp_apply, W1p.gradientL_apply] using
-      ((W1p.gradientL.comp R).continuous.norm).rpow_const fun _ ↦ Or.inr hr0
+    simpa only [ContinuousLinearMap.comp_apply] using
+      ((W1p.gradient.comp R).continuous.norm).rpow_const fun _ ↦ Or.inr hr0
   refine (W1p.denseRange_ofTestFunctionₗ_top
     (mu := (volume : Measure (WithLp 2 (ℝ × E)))) hp).induction_on u
       (isClosed_le ((W1p.hyperplaneTrace hp a).continuous.norm.rpow_const fun _ ↦ Or.inr hr0)
@@ -136,7 +133,7 @@ theorem W1p.hyperplaneTrace_eq_of_value_ae_eq (hp : p ≠ ∞) (a : ℝ)
       W1p.restrictL (le_top (a := normalHalfSpace (E := E) a)) (u - v) = 0 := by
     rw [map_sub, h, sub_self]
   have hb := W1p.norm_hyperplaneTrace_rpow_le_restrictL (E := E) hp a (u - v)
-  simp only [hsub, ← W1p.valueL_apply, ← W1p.gradientL_apply, map_zero, norm_zero,
+  simp only [hsub, map_zero, norm_zero,
     Real.zero_rpow hr0.ne', mul_zero, add_zero] at hb
   have hz : W1p.hyperplaneTrace (E := E) hp a (u - v) = 0 :=
     norm_le_zero_iff.mp (le_of_eq ((Real.rpow_eq_zero (norm_nonneg _) hr0.ne').mp

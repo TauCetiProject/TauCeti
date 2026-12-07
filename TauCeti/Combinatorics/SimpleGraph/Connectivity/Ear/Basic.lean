@@ -40,6 +40,8 @@ and Whitney's open ear characterization are proved in
 * `SimpleGraph.EarDecomposition G H`: a finite ear decomposition in `G` with final subgraph `H`.
 * `SimpleGraph.EarDecomposition.IsOpen`: predicate that a decomposition starts from a cycle and
   adds only open ears.
+* `SimpleGraph.EarDecomposition.IsVertexStart`: predicate that a decomposition starts from a single
+  vertex.
 
 ## Main results
 
@@ -62,11 +64,11 @@ and Whitney's open ear characterization are proved in
 
 All projection and predicate bodies (`Ear.kind`, `Ear.toWalk`, `Ear.toSubgraph`, `Ear.adjoin`,
 `EarStart.IsCycle`, `EarDecomposition.initial`, `EarDecomposition.kindAt`,
-`EarDecomposition.walkAt`, `EarDecomposition.IsOpen`) remain unexposed, with characteristic
-`@[simp]` lemmas proved via `:= (rfl)` so downstream consumers do not rely on definitional
-unfolding. Only the three length-transforming combinators `EarDecomposition.copy`,
-`EarDecomposition.snoc`, and `EarDecomposition.prefix` carry `@[expose]` so dependent `Fin` indices
-over `.length` compute in types.
+`EarDecomposition.walkAt`, `EarDecomposition.IsOpen`, `EarDecomposition.IsVertexStart`) remain
+unexposed, with characteristic `@[simp]` lemmas proved via `:= (rfl)` so downstream consumers do
+not rely on definitional unfolding. Only the three length-transforming combinators
+`EarDecomposition.copy`, `EarDecomposition.snoc`, and `EarDecomposition.prefix` carry `@[expose]`
+so dependent `Fin` indices over `.length` compute in types.
 
 ## References
 
@@ -134,6 +136,21 @@ theorem toWalk_open {u v : V} (p : G.Walk u v) (hp : p.IsPath) (hu : u ∈ H.ver
 theorem toWalk_closed {u : V} (c : G.Walk u u) (hc : c.IsCycle) (hu : u ∈ H.verts)
     (hint : ∀ w ∈ c.support, w ≠ u → w ∉ H.verts) :
     (Ear.closed c hc hu hint).toWalk = ⟨u, u, c⟩ := (rfl)
+
+/-- An ear is closed if and only if the endpoints of its underlying walk coincide. -/
+theorem kind_eq_closed_iff (e : G.Ear H) :
+    e.kind = .closed ↔ e.toWalk.1 = e.toWalk.2.1 := by
+  cases e with
+  | «open» _ _ _ _ huv _ _ => rw [kind_open, toWalk_open]; simp [huv]
+  | closed _ _ _ _ => rw [kind_closed, toWalk_closed]; simp
+
+/-- Two ears (possibly over different subgraphs) with the same underlying walk have the same
+kind. -/
+theorem kind_eq_of_toWalk_eq {H₁ H₂ : G.Subgraph} {e₁ : G.Ear H₁} {e₂ : G.Ear H₂}
+    (h : e₁.toWalk = e₂.toWalk) : e₁.kind = e₂.kind := by
+  have hiff : e₁.kind = .closed ↔ e₂.kind = .closed := by
+    rw [kind_eq_closed_iff, kind_eq_closed_iff, h]
+  cases he₁ : e₁.kind <;> cases he₂ : e₂.kind <;> simp_all
 
 /-- Ears over `H` are determined by their underlying walk; distinctness vs. equality of the walk's
 endpoints distinguishes open ears from closed ears. -/
@@ -212,6 +229,11 @@ def copy {H' : G.Subgraph} (e : G.Ear H) (h : H = H') : G.Ear H' :=
 
 @[simp]
 theorem copy_rfl (e : G.Ear H) : e.copy rfl = e := by cases e <;> rfl
+
+@[simp]
+theorem copy_copy {H' H'' : G.Subgraph} (e : G.Ear H) (h₁ : H = H') (h₂ : H' = H'') :
+    (e.copy h₁).copy h₂ = e.copy (h₁.trans h₂) := by
+  subst h₁; subst h₂; cases e <;> rfl
 
 @[simp]
 theorem kind_copy {H' : G.Subgraph} (e : G.Ear H) (h : H = H') : (e.copy h).kind = e.kind := by
@@ -326,12 +348,12 @@ theorem isEdgeConnected_two_adjoin (hH : H.coe.IsEdgeConnected 2) (e : G.Ear H) 
     intro a b ha hb
     induction f using Sym2.ind with
     | _ x y =>
-      by_cases hxy : H.Adj x.1 y.1
-      · let fH : Sym2 H.verts := s(⟨x.1, H.edge_vert hxy⟩, ⟨y.1, H.edge_vert hxy.symm⟩)
+      by_cases hxy : H.Adj x.val y.val
+      · let fH : Sym2 H.verts := s(⟨x.val, H.edge_vert hxy⟩, ⟨y.val, H.edge_vert hxy.symm⟩)
         have hr : (H.coe.deleteEdges {fH}).Reachable ⟨a, ha⟩ ⟨b, hb⟩ :=
           (isEdgeConnected_two_iff_forall_preconnected.mp hH) fH ⟨a, ha⟩ ⟨b, hb⟩
         let φ : H.coe.deleteEdges {fH} →g e.adjoin.coe.deleteEdges {s(x, y)} :=
-          { toFun z := ⟨z.1, hadj_le.1 z.2⟩
+          { toFun z := ⟨z.val, hadj_le.1 z.property⟩
             map_rel' {z₁ z₂} h := by
               rw [deleteEdges_adj, Set.mem_singleton_iff] at h ⊢
               refine ⟨(e.adjoin.coe_adj _ _).mpr (hadj_le.2 ((H.coe_adj _ _).mp h.1)),
@@ -411,6 +433,45 @@ theorem isCycle_vertex (v : V) : (EarStart.vertex (G := G) v).IsCycle ↔ False 
 theorem isCycle_cycle {u : V} (c : G.Walk u u) (hc : c.IsCycle) :
     (EarStart.cycle c hc).IsCycle ↔ True := (Iff.rfl)
 
+/-- Whether an initial witness `s : G.EarStart H` is a cycle is decidable by case analysis. -/
+instance instDecidableIsCycle : (s : G.EarStart H) → Decidable s.IsCycle
+  | .vertex v => isFalse (isCycle_vertex v).mp
+  | .cycle c hc => isTrue ((isCycle_cycle c hc).mpr trivial)
+
+/-- Equal cycle walks yield heterogeneously equal cycle initial witnesses. -/
+theorem heq_cycle_of_eq {u : V} {c₁ c₂ : G.Walk u u} (hc₁ : c₁.IsCycle) (hc₂ : c₂.IsCycle)
+    (h : c₁ = c₂) : HEq (EarStart.cycle c₁ hc₁) (EarStart.cycle c₂ hc₂) := by
+  subst h; rfl
+
+/-- Transporting an initial stage along an equality of its subgraphs preserves whether it is a
+cycle. -/
+@[simp]
+theorem isCycle_eqRec {K L : G.Subgraph} (h : K = L) (s : G.EarStart K) :
+    (h ▸ s).IsCycle ↔ s.IsCycle := by
+  subst h
+  rfl
+
+/-- A non-cycle initial subgraph is a singleton subgraph. -/
+theorem exists_singletonSubgraph_of_not_isCycle :
+    ∀ {s : G.EarStart H}, ¬s.IsCycle → ∃ v : V, H = G.singletonSubgraph v
+  | .vertex v, _ => ⟨v, rfl⟩
+  | .cycle c hc, h => False.elim (h ((isCycle_cycle c hc).mpr trivial))
+
+/-- A cycle initial witness comes from a cycle walk tracing its subgraph. -/
+theorem exists_cycle_of_isCycle :
+    ∀ {s : G.EarStart H}, s.IsCycle →
+      ∃ (u : V) (c : G.Walk u u) (hc : c.IsCycle), H = c.toSubgraph ∧ HEq s (EarStart.cycle c hc)
+  | .vertex v, h => False.elim ((isCycle_vertex v).mp h)
+  | .cycle c hc, _ => ⟨_, c, hc, rfl, HEq.rfl⟩
+
+/-- A cycle initial subgraph has at least one edge. -/
+theorem edgeSet_nonempty_of_isCycle : ∀ {s : G.EarStart H}, s.IsCycle → H.edgeSet.Nonempty
+  | .vertex v, h => False.elim ((isCycle_vertex v).mp h)
+  | .cycle c hc, _ => by
+      obtain ⟨e, he⟩ := List.exists_mem_of_ne_nil c.edges
+        (by intro h; simpa [← c.length_edges, h] using Walk.not_nil_iff_lt_length.mp hc.not_nil)
+      exact ⟨e, (Walk.mem_edges_toSubgraph c).mpr he⟩
+
 /-- Every valid initial subgraph is connected. -/
 theorem connected : ∀ _ : G.EarStart H, H.Connected
   | .vertex _ => Subgraph.singletonSubgraph_connected
@@ -464,6 +525,18 @@ def walkAt (d : G.EarDecomposition H) (i : Fin d.length) : Σ u v : V, G.Walk u 
 theorem walkAt_def (d : G.EarDecomposition H) (i : Fin d.length) :
     d.walkAt i = (d.earAt i).toWalk := (rfl)
 
+/-- An ear of a decomposition is closed if and only if the endpoints of its displayed walk
+coincide. -/
+theorem kindAt_eq_closed_iff (d : G.EarDecomposition H) (i : Fin d.length) :
+    d.kindAt i = .closed ↔ (d.walkAt i).1 = (d.walkAt i).2.1 :=
+  (d.earAt i).kind_eq_closed_iff
+
+/-- Two decomposition steps with the same displayed walk have the same ear kind. -/
+theorem kindAt_eq_of_walkAt_eq {H₁ H₂ : G.Subgraph} {d₁ : G.EarDecomposition H₁}
+    {d₂ : G.EarDecomposition H₂} {i : Fin d₁.length} {j : Fin d₂.length}
+    (h : d₁.walkAt i = d₂.walkAt j) : d₁.kindAt i = d₂.kindAt j :=
+  Ear.kind_eq_of_toWalk_eq h
+
 /-- An ear decomposition is determined by its length, initial subgraph and witness, and displayed
 ear walks; the intermediate prefix subgraphs and ear records are uniquely forced. -/
 @[ext (iff := false)]
@@ -512,6 +585,27 @@ theorem IsOpen.kindAt_eq_open {d : G.EarDecomposition H} (hd : d.IsOpen) (i : Fi
 theorem IsOpen.earAt_kind_eq_open {d : G.EarDecomposition H} (hd : d.IsOpen) (i : Fin d.length) :
     (d.earAt i).kind = .«open» := hd.2 i
 
+/-- An ear decomposition starts from a single vertex when its initial subgraph is a singleton
+subgraph `G.singletonSubgraph v`. -/
+def IsVertexStart (d : G.EarDecomposition H) : Prop :=
+  ∃ v : V, d.initial = G.singletonSubgraph v
+
+theorem isVertexStart_iff (d : G.EarDecomposition H) :
+    d.IsVertexStart ↔ ∃ v : V, d.initial = G.singletonSubgraph v := (Iff.rfl)
+
+/-- An ear decomposition starts from a single vertex if and only if its initial witness is not a
+cycle. -/
+theorem isVertexStart_iff_not_start_isCycle (d : G.EarDecomposition H) :
+    d.IsVertexStart ↔ ¬d.start.IsCycle := by
+  constructor
+  · rintro ⟨v, hv⟩ hc
+    obtain ⟨e, he⟩ := d.start.edgeSet_nonempty_of_isCycle hc
+    rw [d.subgraphAfter_zero, hv] at he
+    simp at he
+  · intro hnc
+    obtain ⟨v, hv⟩ := d.start.exists_singletonSubgraph_of_not_isCycle hnc
+    exact ⟨v, d.subgraphAfter_zero.symm.trans hv⟩
+
 /-- Reindex the target subgraph of an ear decomposition along `H = H'` without changing any data
 fields. -/
 @[expose]
@@ -524,6 +618,16 @@ def copy {H' : G.Subgraph} (d : G.EarDecomposition H) (h : H = H') : G.EarDecomp
   subgraphAfter_last := d.subgraphAfter_last.trans h
 
 @[simp] theorem copy_rfl (d : G.EarDecomposition H) : d.copy rfl = d := rfl
+
+@[simp]
+theorem copy_copy {H' H'' : G.Subgraph} (d : G.EarDecomposition H) (h : H = H')
+    (h' : H' = H'') : (d.copy h).copy h' = d.copy (h.trans h') := rfl
+
+@[simp]
+theorem copy_inj {H' : G.Subgraph} {d₁ d₂ : G.EarDecomposition H} {h : H = H'} :
+    d₁.copy h = d₂.copy h ↔ d₁ = d₂ := by
+  cases h
+  rfl
 
 @[simp]
 theorem length_copy {H' : G.Subgraph} (d : G.EarDecomposition H) (h : H = H') :
@@ -557,6 +661,10 @@ theorem kindAt_copy {H' : G.Subgraph} (d : G.EarDecomposition H) (h : H = H')
 theorem isOpen_copy {H' : G.Subgraph} (d : G.EarDecomposition H) (h : H = H') :
     (d.copy h).IsOpen ↔ d.IsOpen := (Iff.rfl)
 
+@[simp]
+theorem isVertexStart_copy {H' : G.Subgraph} (d : G.EarDecomposition H) (h : H = H') :
+    (d.copy h).IsVertexStart ↔ d.IsVertexStart := by simp [isVertexStart_iff]
+
 /-! ### Constructors: `vertex`, `cycle`, `snoc`, and `prefix` -/
 
 /-- The zero-ear decomposition starting at a single vertex `v`. -/
@@ -583,6 +691,8 @@ theorem start_vertex (v : V) :
         (motive := fun K _ ↦ G.EarStart K) (.vertex v) := (rfl)
 
 @[simp] theorem not_isOpen_vertex (v : V) : ¬(vertex G v).IsOpen := fun h ↦ h.1
+
+@[simp] theorem isVertexStart_vertex (v : V) : (vertex G v).IsVertexStart := ⟨v, initial_vertex v⟩
 
 /-- The zero-ear decomposition starting at a cycle `c`. -/
 def cycle {u : V} (c : G.Walk u u) (hc : c.IsCycle) : G.EarDecomposition c.toSubgraph where
@@ -614,6 +724,12 @@ theorem start_cycle {u : V} (c : G.Walk u u) (hc : c.IsCycle) :
 @[simp]
 theorem isOpen_cycle {u : V} (c : G.Walk u u) (hc : c.IsCycle) : (cycle c hc).IsOpen :=
   ⟨trivial, fun i ↦ i.elim0⟩
+
+@[simp]
+theorem not_isVertexStart_cycle {u : V} (c : G.Walk u u) (hc : c.IsCycle) :
+    ¬(cycle c hc).IsVertexStart := by
+  rw [isVertexStart_iff_not_start_isCycle]
+  exact not_not_intro (isOpen_cycle c hc).start_isCycle
 
 /-- Append one ear `e : G.Ear H` to the end of an ear decomposition `d : G.EarDecomposition H`. -/
 @[expose]
@@ -701,10 +817,8 @@ theorem kindAt_snoc_last (d : G.EarDecomposition H) (e : G.Ear H) :
 theorem isOpen_snoc (d : G.EarDecomposition H) (e : G.Ear H) :
     (d.snoc e).IsOpen ↔ d.IsOpen ∧ e.kind = .«open» := by
   have hstart : (d.snoc e).start.IsCycle ↔ d.start.IsCycle := by
-    dsimp only [snoc]
-    have hrec : ∀ {K L : G.Subgraph} (h : K = L) (s : G.EarStart L),
-        (Eq.mpr (congrArg G.EarStart h) s).IsCycle ↔ s.IsCycle := by rintro _ _ rfl _; rfl
-    exact hrec (d.initial_snoc e) d.start
+    rw [start_snoc]
+    exact EarStart.isCycle_eqRec _ _
   rw [isOpen_iff, isOpen_iff]
   refine ⟨fun ⟨hs, hk⟩ ↦ ⟨⟨hstart.mp hs, fun i ↦ ?_⟩, ?_⟩,
     fun ⟨⟨hs, hk⟩, he⟩ ↦ ⟨hstart.mpr hs, ?_⟩⟩
@@ -712,6 +826,10 @@ theorem isOpen_snoc (d : G.EarDecomposition H) (e : G.Ear H) :
   · simpa only [kindAt_snoc_last] using hk (Fin.last d.length)
   · exact Fin.lastCases (by simpa only [kindAt_snoc_last] using he)
       (fun i ↦ by simpa only [kindAt_snoc_castSucc] using hk i)
+
+@[simp]
+theorem isVertexStart_snoc (d : G.EarDecomposition H) (e : G.Ear H) :
+    (d.snoc e).IsVertexStart ↔ d.IsVertexStart := by simp [isVertexStart_iff]
 
 /-- The initial segment of `d` consisting of its first `k` ears, forming an ear decomposition of
 `d.subgraphAfter k`. -/
@@ -757,6 +875,10 @@ theorem kindAt_prefix (d : G.EarDecomposition H) (k : Fin (d.length + 1)) (j : F
 theorem IsOpen.prefix {d : G.EarDecomposition H} (hd : d.IsOpen) (k : Fin (d.length + 1)) :
     (d.prefix k).IsOpen :=
   ⟨hd.1, fun j ↦ hd.2 (j.castLE k.is_le)⟩
+
+@[simp]
+theorem isVertexStart_prefix (d : G.EarDecomposition H) (k : Fin (d.length + 1)) :
+    (d.prefix k).IsVertexStart ↔ d.IsVertexStart := by simp [isVertexStart_iff]
 
 /-! ### Prefix monotonicity and induction -/
 

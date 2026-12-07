@@ -21,7 +21,8 @@ definite integral lattice.  This file constructs that lattice uniformly in `t`,
 t.rootLattice ht = ℤ^{rank t} ⊆ ℚ^{rank t},   ⟨x, y⟩ = xᵀ (cartanMatrix t) y,
 ```
 
-so that the standard coordinate vectors are the simple roots in Bourbaki numbering.  It proves the
+so that the standard coordinate vectors are the simple roots, numbered as in `t.cartanMatrix`.  It
+proves the
 properties every orthogonal sum of such lattices inherits: the simple roots form a `ℤ`-basis with
 Gram matrix `t.cartanMatrix`, the lattice has rank `t.rank`, it is even and positive definite, its
 determinant is `det t.cartanMatrix`, and its norm-`2` vectors span the whole carrier.
@@ -36,7 +37,8 @@ family-specific models that carry the discriminant-form computations:
   `typeE₈RootLattice`;
 * for `4 ≤ n`, `(D n).rootLattice _` is isometric to the Conway--Sloane checkerboard lattice
   `TauCeti.IntegralLattice.checkerboardLattice n`, by the isometry sending the `i`-th simple root
-  to the `i`-th Bourbaki simple root `TauCeti.IntegralLattice.checkerboardSimpleRoot n hn i`.
+  to the `i`-th simple root `TauCeti.IntegralLattice.checkerboardSimpleRoot n hn i`, numbered as in
+  `CartanMatrix.D`.
 
 The hypothesis is that the *type* is simply laced.  Only the symmetry and positive definiteness of
 the Cartan matrix are used, and these also hold for the degenerate names `B 0`, `B 1`, `C 0` and
@@ -59,8 +61,9 @@ are excluded here (`TauCeti.DynkinType.isSimplyLaced_cartanMatrix_iff`).
   Dynkin types.
 * `TauCeti.DynkinType.rootLattice_A`, `rootLattice_E6`, `rootLattice_E7`, `rootLattice_E8`:
   identification with the family-specific simple-root lattices.
-* `TauCeti.DynkinType.rootLatticeIsometryCheckerboard`: the isometry of the type `Dₙ` root lattice
-  with the checkerboard lattice.
+* `TauCeti.DynkinType.rootLatticeIsometryCheckerboard` and
+  `TauCeti.DynkinType.rootLatticeIsometryCheckerboard_symm_apply`: the isometry of the type `Dₙ`
+  root lattice with the checkerboard lattice and its explicit inverse coordinate formula.
 
 ## References
 
@@ -80,7 +83,7 @@ variable (t : DynkinType) (ht : t.IsSimplyLaced)
 
 /-- **The positive root lattice of a simply-laced Dynkin type** `t`: the integral lattice on
 `Fin t.rank → ℚ` whose Gram matrix in the standard basis is the Cartan matrix `t.cartanMatrix`.
-The standard coordinate vectors are the simple roots, in Bourbaki numbering. -/
+The standard coordinate vectors are the simple roots, numbered as in `t.cartanMatrix`. -/
 noncomputable def rootLattice : IntegralLattice (Fin t.rank → ℚ) :=
   ofGramMatrix (Pi.basisFun ℚ (Fin t.rank)) t.cartanMatrix
     (cartanMatrix_isSymm_of_isSimplyLaced ((isSimplyLaced_cartanMatrix_iff t).mpr (.inl ht)))
@@ -181,7 +184,7 @@ theorem span_vectorsOfNorm_two_rootLattice :
       (t.rootLattice ht).carrier := by
   refine le_antisymm (Submodule.span_le.mpr ?_) ?_
   · rintro _ ⟨x, -, rfl⟩
-    exact x.2
+    exact x.property
   · refine (t.rootLattice_carrier ht).le.trans (Submodule.span_le.mpr ?_)
     rintro _ ⟨i, rfl⟩
     exact Submodule.subset_span ⟨t.simpleRootBasis ht i,
@@ -228,11 +231,8 @@ vectors by the Cartan integers, is the root lattice of `t`. -/
 theorem eq_rootLattice {L : IntegralLattice (Fin t.rank → ℚ)}
     (hcarrier : ∀ x, x ∈ L.carrier ↔ ∀ i, ∃ z : ℤ, (z : ℚ) = x i)
     (hform : ∀ i j, L.form (Pi.single i 1) (Pi.single j 1) = ((t.cartanMatrix i j : ℤ) : ℚ)) :
-    L = t.rootLattice ht := by
-  refine IntegralLattice.ext (Submodule.ext fun x ↦
-    (hcarrier x).trans (t.mem_rootLattice_carrier_iff ht x).symm) ?_
-  refine LinearMap.BilinForm.ext_basis (Pi.basisFun ℚ (Fin t.rank)) fun i j ↦ ?_
-  rw [Pi.basisFun_apply, Pi.basisFun_apply, hform, rootLattice_form_single_single]
+    L = t.rootLattice ht :=
+  eq_ofGramMatrix_basisFun _ _ hcarrier hform
 
 /-- The root lattice of type `Aₙ` is the simple-root lattice `typeARootLattice n`. -/
 theorem rootLattice_A (n : ℕ) (ht : (A n).IsSimplyLaced) :
@@ -272,8 +272,9 @@ theorem rootLattice_E8 (ht : E8.IsSimplyLaced) : E8.rootLattice ht = typeE₈Roo
   exact h.trans (congrArg _ (congr_fun₂ cartanMatrix_E8 i j).symm)
 
 /-- **The root lattice of type `Dₙ` is the checkerboard lattice.**  For `4 ≤ n`, the isometry
-sends the `i`-th simple root to the `i`-th Bourbaki simple root of the Conway--Sloane coordinate
-model `{x ∈ ℤⁿ | ∑ xᵢ even}`; both bases have Gram matrix `CartanMatrix.D n`. -/
+sends the `i`-th simple root to the `i`-th simple root, numbered as in `CartanMatrix.D`, of the
+Conway--Sloane coordinate model `{x ∈ ℤⁿ | ∑ xᵢ even}`; both bases have Gram matrix
+`CartanMatrix.D n`. -/
 noncomputable def rootLatticeIsometryCheckerboard (n : ℕ) (hn : 4 ≤ n)
     (ht : (D n).IsSimplyLaced) :
     IntegralLattice.Isometry ((D n).rootLattice ht) (checkerboardLattice n) :=
@@ -282,7 +283,7 @@ noncomputable def rootLatticeIsometryCheckerboard (n : ℕ) (hn : 4 ≤ n)
       ((cartanMatrix_D n).trans (gramMatrix_checkerboardSimpleRootBasis hn).symm)
 
 /-- The isometry `rootLatticeIsometryCheckerboard` sends the `i`-th simple root to the `i`-th
-Bourbaki simple root of the checkerboard lattice. -/
+simple root of the checkerboard lattice. -/
 -- Not a `simp` lemma: `rank_D` rewrites the index type `Fin (D n).rank` of `Pi.single` on the
 -- left-hand side, so the statement is not in simp-normal form.
 theorem rootLatticeIsometryCheckerboard_single (n : ℕ) (hn : 4 ≤ n)
@@ -290,5 +291,36 @@ theorem rootLatticeIsometryCheckerboard_single (n : ℕ) (hn : 4 ≤ n)
     rootLatticeIsometryCheckerboard n hn ht (Pi.single i 1) = checkerboardSimpleRoot n hn i :=
   (congrArg _ ((D n).coe_simpleRootBasis ht i).symm).trans <|
     (Isometry.ofGramMatrixEq_apply_basis _ _ _ i).trans (coe_checkerboardSimpleRootBasis_apply hn i)
+
+/-- **Inverse simple-root coordinates on `Dₙ`.**  For `4 ≤ n`, the inverse of
+`rootLatticeIsometryCheckerboard` reads prefix sums `y₀ + ⋯ + y_{n-1-k}` on the chain nodes
+`2 ≤ k`, `(∑ yⱼ) / 2 - y_{n-1}` at node `1`, and `(∑ yⱼ) / 2` at node `0`. -/
+theorem rootLatticeIsometryCheckerboard_symm_apply (n : ℕ) (hn : 4 ≤ n)
+    (ht : (D n).IsSimplyLaced) (y : Fin n → ℚ) (k : Fin n) :
+    (rootLatticeIsometryCheckerboard n hn ht).symm y k =
+      if 2 ≤ (k : ℕ) then ∑ j ∈ Finset.Iic k.rev, y j
+      else if (k : ℕ) = 1 then (∑ j, y j) / 2 - y ⟨n - 1, by omega⟩
+      else (∑ j, y j) / 2 := by
+  let : Invertible (2 : ℚ) := invertibleOfNonzero two_ne_zero
+  set e := rootLatticeIsometryCheckerboard n hn ht
+  have hexp (x : Fin n → ℚ) :
+      e x = ∑ i : Fin n, x i • typeDSimpleRootBasis ℚ n (by omega) i := by
+    have hx : x = ∑ i : Fin n, x i • Pi.single i 1 := by
+      ext j
+      simp [Finset.sum_apply, Pi.single_apply]
+    refine (congrArg e hx).trans ((map_sum e (fun i : Fin n ↦ x i • Pi.single i (1 : ℚ))
+      Finset.univ).trans ?_)
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have hcb : checkerboardSimpleRoot n hn i = typeDSimpleRootBasis ℚ n (by omega) i := by
+      ext j
+      rw [checkerboardSimpleRoot_apply, typeDSimpleRootBasis_apply]
+    exact (map_smul e (x i) (Pi.single i (1 : ℚ))).trans
+      (congrArg (x i • ·) ((rootLatticeIsometryCheckerboard_single n hn ht i).trans hcb))
+  have hrepr : e ((typeDSimpleRootBasis ℚ n (by omega)).repr y) = y :=
+    (hexp _).trans ((typeDSimpleRootBasis ℚ n (by omega)).sum_repr y)
+  have hsymm : e.symm y = (typeDSimpleRootBasis ℚ n (by omega)).repr y :=
+    (congrArg e.symm hrepr.symm).trans (e.symm_apply_apply _)
+  rw [congrFun hsymm k, typeDSimpleRootBasis_repr_apply ℚ (by omega) y k, invOf_eq_inv]
+  split_ifs <;> ring
 
 end TauCeti.DynkinType

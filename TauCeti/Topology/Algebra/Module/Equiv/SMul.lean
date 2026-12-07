@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
+public import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
 # Rescaling continuous linear equivalences
@@ -16,7 +17,15 @@ The construction uses Mathlib's `ContinuousLinearEquiv.equivOfInverse'`.
 
 Dually, multiplying a continuous linear map by a nonzero scalar `c` is composing it with the
 scalar equivalence `ContinuousLinearEquiv.smulLeft (Units.mk0 c hc)`, so results about
-composition with equivalences apply to scalar multiples.
+composition with equivalences apply to scalar multiples. As a continuous linear map, the scalar
+equivalence of a group element `g` is `g • id`, and its inverse is `g⁻¹ • id`
+(`ContinuousLinearEquiv.coe_smulLeft`, `ContinuousLinearEquiv.coe_smulLeft_symm`), for any group
+acting as `smulLeft` requires; pointwise, the inverse acts as `g⁻¹`
+(`ContinuousLinearEquiv.smulLeft_symm_apply`).
+
+For the plain linear equivalence `LinearEquiv.smulOfUnit a` of a unit `a` of a topological ring
+acting continuously on `M`, the inverse evaluated at a fixed vector depends continuously on `a`
+in the topology of the units (`LinearEquiv.continuous_smulOfUnit_symm_apply`).
 -/
 
 public section
@@ -32,7 +41,7 @@ equivalence, whose inverse is the inverse rescaled by `d⁻¹`. -/
 theorem exists_coe_eq_smul (T : E ≃L[𝕜] F) {d : 𝕜} (hd : d ≠ 0) :
     ∃ U : E ≃L[𝕜] F, (U : E →L[𝕜] F) = d • (T : E →L[𝕜] F) ∧
       (U.symm : F →L[𝕜] E) = d⁻¹ • (T.symm : F →L[𝕜] E) :=
-  ⟨.equivOfInverse' (d • (T : E →L[𝕜] F)) (d⁻¹ • (T.symm : F →L[𝕜] E))
+  ⟨.ofContinuousLinearMap (d • (T : E →L[𝕜] F)) (d⁻¹ • (T.symm : F →L[𝕜] E))
     (by simp [smul_smul, hd]) (by simp [smul_smul, hd]), by simp, by simp⟩
 
 end ContinuousLinearEquiv
@@ -49,3 +58,45 @@ theorem smul_eq_smulLeft_comp {c : 𝕜} (hc : c ≠ 0) (f : M →L[𝕜] M₂) 
   ext; simp
 
 end ContinuousLinearMap
+
+namespace ContinuousLinearEquiv
+
+variable {R M G : Type*} [Semiring R] [TopologicalSpace M] [AddCommMonoid M] [Module R M]
+  [Group G] [DistribMulAction G M] [ContinuousConstSMul G M] [SMulCommClass G R M]
+
+/-- The scalar equivalence `smulLeft g` of a group element `g` is `g • id` as a continuous linear
+map. The action of `G` on continuous linear maps uses `SMulCommClass.symm`. -/
+theorem coe_smulLeft (g : G) :
+    haveI := SMulCommClass.symm G R M
+    ((smulLeft g : M ≃L[R] M) : M →L[R] M) = g • ContinuousLinearMap.id R M := by
+  ext v
+  rw [coe_coe, smulLeft_apply_apply, _root_.smul_apply, ContinuousLinearMap.id_apply]
+
+/-- The inverse of the scalar equivalence `smulLeft g` acts as `g⁻¹`. -/
+@[simp]
+theorem smulLeft_symm_apply (g : G) (v : M) : (smulLeft g : M ≃L[R] M).symm v = g⁻¹ • v := by
+  rw [symm_apply_eq, smulLeft_apply_apply, smul_inv_smul]
+
+/-- The inverse of the scalar equivalence `smulLeft g` is `g⁻¹ • id` as a continuous linear map. -/
+theorem coe_smulLeft_symm (g : G) :
+    haveI := SMulCommClass.symm G R M
+    (((smulLeft g : M ≃L[R] M).symm : M ≃L[R] M) : M →L[R] M) =
+      g⁻¹ • ContinuousLinearMap.id R M := by
+  ext v
+  rw [_root_.smul_apply, ContinuousLinearMap.id_apply, coe_coe, smulLeft_symm_apply]
+
+end ContinuousLinearEquiv
+
+namespace LinearEquiv
+
+variable {R M : Type*} [CommSemiring R] [TopologicalSpace R] [AddCommMonoid M] [Module R M]
+  [TopologicalSpace M] [ContinuousSMul R M]
+
+/-- The inverse of multiplication by a unit `a`, evaluated at a fixed vector `y`, depends
+continuously on `a`: it is `a⁻¹ • y`, and inversion is continuous on the units. -/
+theorem continuous_smulOfUnit_symm_apply (y : M) :
+    Continuous fun a : Rˣ ↦ (smulOfUnit a : M ≃ₗ[R] M).symm y := by
+  simp_rw [smulOfUnit_symm_apply]
+  exact Units.continuous_coe_inv.smul continuous_const
+
+end LinearEquiv

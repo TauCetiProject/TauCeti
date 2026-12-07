@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.ConvexBody
 public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
+public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MeasurePi
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MixedImage
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.NumberTheory.NumberField.ProductFormula
@@ -45,9 +46,6 @@ localization or a basis.
 * `Submodule.exists_isGreatest_apply_det`: the values of a finite place on the determinants of
   `card ι` vectors of `Λ` have a largest element.
 * `Submodule.covolume_mixedImage`: the display above.
-* `NumberField.mixedEmbedding.instIsAddHaarMeasureVolumePi`,
-  `NumberField.mixedEmbedding.instBorelSpacePi`: the volume of `ι → mixedSpace K` is an additive
-  Haar measure for its Borel structure, which instance search does not find on its own.
 
 ## Implementation notes
 
@@ -84,24 +82,6 @@ open Module NumberField NumberField.mixedEmbedding MeasureTheory Ideal Matrix
 open scoped nonZeroDivisors
 
 variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Fintype ι]
-
-namespace NumberField.mixedEmbedding
-
-open scoped Classical in
-/-- The volume of `ι → mixedSpace K`, the product of the volumes of the factors, is an additive
-Haar measure. Instance search does not find this through `Measure.pi.isAddHaarMeasure`, whose
-hypothesis on the factors it fails to resolve for `mixedSpace K`. -/
-instance instIsAddHaarMeasureVolumePi : (volume : Measure (ι → mixedSpace K)).IsAddHaarMeasure :=
-  @Measure.pi.isAddHaarMeasure ι _ _ _ _ _ _ _ _ fun _ ↦ inferInstance
-
-open scoped Classical in
-/-- The Borel structure of `ι → mixedSpace K` for the topology of its sup norm. Instance search
-does not identify that topology with the product topology on its own. -/
-instance instBorelSpacePi :
-    @BorelSpace (ι → mixedSpace K) PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ :=
-  @Pi.borelSpace ι _ _ _ _ _ fun _ ↦ inferInstance
-
-end NumberField.mixedEmbedding
 
 namespace Submodule
 
@@ -266,7 +246,7 @@ theorem covolume_mixedImage [DecidableEq ι] {Λ : Submodule (𝓞 K) (ι → K)
   -- The local factors of the norms of the coefficient ideals.
   have hsupp (i : ι) : Function.HasFiniteMulSupport fun v : FinitePlace K ↦
       (v.maximalIdeal.asIdeal.absNorm : ℝ) ^ multiplicity v.maximalIdeal.asIdeal (J i) :=
-    FinitePlace.hasFiniteMulSupport_fun_pow_multiplicity (hJ i) fun I ↦ (absNorm I : ℝ)
+    FinitePlace.hasFiniteMulSupport_fun_pow_multiplicity (J i) fun I ↦ (absNorm I : ℝ)
   have hsupp' (i : ι) : Function.HasFiniteMulSupport fun v : FinitePlace K ↦
       ((v.maximalIdeal.asIdeal.absNorm : ℝ) ^ multiplicity v.maximalIdeal.asIdeal (J i))⁻¹ :=
     (hsupp i).inv

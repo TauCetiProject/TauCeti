@@ -50,7 +50,8 @@ These are what make the image of a simplex under a map affine on it, and injecti
 simplex.
 
 The closed interior of a simplex is the convex hull of its vertices
-(`Affine.Simplex.convexHull_eq_closedInterior`). When the vertices are the images of points `x i`
+(`Affine.Simplex.convexHull_eq_closedInterior`), so it is convex
+(`Affine.Simplex.convex_closedInterior`). When the vertices are the images of points `x i`
 of a vector space under an injective affine map `f`, the closed interior is the image under `f` of
 the convex hull of the `x i` (`Affine.Simplex.closedInterior_eq_image_convexHull`, and
 `Affine.Triangle.closedInterior_eq_image_convexHull` for triangles), so questions about a simplex
@@ -98,6 +99,13 @@ theorem Set.EqOn.image_convexHull {f : E → F} {g : E →ᵃ[𝕜] F} {s : Set 
   rw [h.image_eq, g.image_convexHull, (h.mono (subset_convexHull 𝕜 s)).image_eq]
 
 end EqOnAffine
+
+/-- A closed simplex is convex. -/
+theorem Affine.Simplex.convex_closedInterior {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsOrderedRing 𝕜] [AddCommGroup V] [Module 𝕜 V] {n : ℕ} (s : Simplex 𝕜 V n) :
+    Convex 𝕜 s.closedInterior := by
+  rw [← s.convexHull_eq_closedInterior]
+  exact convex_convexHull 𝕜 _
 
 variable {𝕜 E ι : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
   [Module 𝕜 E]
@@ -206,7 +214,8 @@ theorem exists_lineMap_centroid_mem_convexHull (s : Finset E) {p : E}
     simp only [μ, sub_smul, sum_sub_distrib, ← smul_sum, mul_smul]
     module
   rw [hq]
-  exact (convex_convexHull 𝕜 _).sum_mem (fun i _ => hμ i) hμsum fun i _ => subset_convexHull 𝕜 _ i.2
+  exact (convex_convexHull 𝕜 _).sum_mem (fun i _ => hμ i) hμsum fun i _ => subset_convexHull 𝕜 _
+      i.property
 
 end Finset
 

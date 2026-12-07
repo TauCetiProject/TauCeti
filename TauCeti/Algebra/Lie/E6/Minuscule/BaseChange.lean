@@ -283,11 +283,11 @@ noncomputable def rootSubgroupToBaseChangeCoordinateMap (k : Fin 6 ⊕ Fin 6) :
 @[simp]
 theorem coordinateMap_comp_rootSubgroupToBaseChangeCoordinateMap (k : Fin 6 ⊕ Fin 6) :
     coordinateMap A ≫ rootSubgroupToBaseChangeCoordinateMap A k =
-      kostantRootSubgroupBaseChangePresentationCoordinateMap
+      kostantRootSubgroupGeneralLinearBaseChangeCoordinateMap
         (TauCeti.serreRootGenerator weightTable.cartanMatrix)
         (TauCeti.serreH ℚ weightTable.cartanMatrix) weightTable.rep (Λ).toAddSubgroup
         weightTable.rep_kostantForm_mem_lattice
-        weightTable.isNilpotent_rep_serreRootGenerator 𝓑 A k := by
+        k (weightTable.isNilpotent_rep_serreRootGenerator k) 𝓑 A := by
   unfold coordinateMap baseChangeDefiningIdeal rootSubgroupToBaseChangeCoordinateMap
   exact mkQuotient_comp_kostantRootSubgroupToralBaseChangePresentationCoordinateMap
     (TauCeti.serreRootGenerator weightTable.cartanMatrix)
@@ -328,7 +328,7 @@ theorem baseChangeCoordinateIso_hom_comp_rootSubgroupBaseChangeMap (k : Fin 6 �
     (baseChangeCoordinateIso A).hom ≫
           CommHopfAlgCat.baseChangeMap (rootSubgroupIntegralCoordinateMap k) ≫
         (_root_.CommHopfAlgCat.ofHom
-          (AdditiveGroup.gaScalarTensorBialgEquiv (k := ℤ) (K := A))) =
+          (AdditiveGroup.gaScalarTensorBialgEquiv (k := ℤ) (K := A)).toBialgHom) =
       rootSubgroupToBaseChangeCoordinateMap A k := by
   rw [baseChangeCoordinateIso, rootSubgroupIntegralCoordinateMap,
     rootSubgroupToBaseChangeCoordinateMap]
@@ -413,9 +413,8 @@ theorem baseChangeCoordinateIso_hom_comp_weightTorusBaseChangeMap :
     (baseChangeCoordinateIso A).hom ≫
           CommHopfAlgCat.baseChangeMap weightTorusIntegralCoordinateMap ≫
         (_root_.CommHopfAlgCat.ofHom
-          (BialgHomClass.toBialgHom
-            (MonoidAlgebra.scalarTensorBialgEquiv ℤ A
-              (G := SplitTorus.characterGroup (Fin 6))))) =
+          (MonoidAlgebra.scalarTensorBialgEquiv ℤ A
+            (G := SplitTorus.characterGroup (Fin 6))).toBialgHom) =
       weightTorusToBaseChangeCoordinateMap A := by
   rw [baseChangeCoordinateIso, weightTorusIntegralCoordinateMap,
     weightTorusToBaseChangeCoordinateMap]
@@ -438,22 +437,22 @@ noncomputable def generatorCoordinateMap (j : Sum (Fin 6 ⊕ Fin 6) Unit) :
     GeneralLinear.coordinateHopfAlgebra A 27 ⟶ generatorCoordinateAlgebra A j :=
   match j with
   | .inl i =>
-      kostantRootSubgroupBaseChangePresentationCoordinateMap
+      kostantRootSubgroupGeneralLinearBaseChangeCoordinateMap
         (TauCeti.serreRootGenerator weightTable.cartanMatrix)
         (TauCeti.serreH ℚ weightTable.cartanMatrix) weightTable.rep (Λ).toAddSubgroup
-        weightTable.rep_kostantForm_mem_lattice weightTable.isNilpotent_rep_serreRootGenerator 𝓑
-        A i
+        weightTable.rep_kostantForm_mem_lattice i (weightTable.isNilpotent_rep_serreRootGenerator i)
+        𝓑 A
   | .inr _ => GeneralLinear.weightTorusBaseChangeCoordinateMap ℤ A weightTable.weight
 
 /-- The numbered branches of the generator family are the transported root-subgroup maps. -/
 @[simp]
 theorem generatorCoordinateMap_inl (i : Fin 6 ⊕ Fin 6) :
     generatorCoordinateMap A (.inl i) =
-      kostantRootSubgroupBaseChangePresentationCoordinateMap
+      kostantRootSubgroupGeneralLinearBaseChangeCoordinateMap
         (TauCeti.serreRootGenerator weightTable.cartanMatrix)
         (TauCeti.serreH ℚ weightTable.cartanMatrix) weightTable.rep (Λ).toAddSubgroup
-        weightTable.rep_kostantForm_mem_lattice weightTable.isNilpotent_rep_serreRootGenerator 𝓑
-        A i := by
+        weightTable.rep_kostantForm_mem_lattice i (weightTable.isNilpotent_rep_serreRootGenerator i)
+        𝓑 A := by
   simp [generatorCoordinateMap]
 
 /-- The remaining branch of the generator family is the transported weight-torus map. -/

@@ -59,7 +59,7 @@ theorem IsPure.dimension_le (h : IsPure K n) : dimension K ≤ (n : WithBot ℕ�
 /-- A nonvoid pure `n`-complex has dimension `n`. -/
 theorem IsPure.dimension_eq (h : IsPure K n) (hK : K ≠ ⊥) :
     dimension K = (n : WithBot ℕ∞) := by
-  obtain ⟨σ, hσ, -⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hK)
+  obtain ⟨σ, hσ, -⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hK)
   obtain ⟨τ, hτ, -, hcard⟩ := h hσ
   refine le_antisymm h.dimension_le ?_
   simpa [hcard] using le_dimension hτ
@@ -139,6 +139,16 @@ theorem IsPure.link_eq_bot_iff [DecidableEq ι] (h : IsPure K n) (hσ : σ ∈ K
     have hle := h.card_le hρσ
     rw [card_union_of_disjoint hdis, hcard] at hle
     have := card_pos.mpr hne
+    omega
+
+/-- Any finset with nonvoid link in a pure `n`-complex has at most `n` vertices. -/
+theorem IsPure.card_le_of_link_ne_bot [DecidableEq ι] (h : IsPure K n)
+    (hne : PreAbstractSimplicialComplex.link K σ ≠ ⊥) : σ.card ≤ n := by
+  rcases σ.eq_empty_or_nonempty with rfl | hσne
+  · exact Nat.zero_le n
+  · have hσ : σ ∈ K := mem_of_link_ne_bot hσne hne
+    have hle := h.card_le hσ
+    have htop : σ.card ≠ n + 1 := fun hcard => hne ((h.link_eq_bot_iff hσ).mpr hcard)
     omega
 
 /-- The link of a face below top dimension in a pure `n`-complex has dimension

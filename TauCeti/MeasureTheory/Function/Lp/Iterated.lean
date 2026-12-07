@@ -8,7 +8,10 @@ module
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.WithDensityFinite
 public import TauCeti.MeasureTheory.Function.Lp.TendstoExponentTop
+import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
+import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
 /-!
 # Iterated `Lᵖ` seminorms on a product measure
@@ -27,6 +30,17 @@ Only the second measure needs to be s-finite.
   almost-everywhere strongly measurable, function;
 * `TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm` — the `Lᵖ(μ ⊗ ν)` seminorm of `f` is the `Lᵖ(μ)`
   seminorm of its section seminorms.
+* `MeasureTheory.AEStronglyMeasurable.eLpNorm_prod_left` and
+  `TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left` — the same with the roles of the factors
+  exchanged, for s-finite `μ` and `ν`.
+* `TauCeti.lintegral_lintegral_enorm_sq_eq_eLpNorm_prod_sq` — the squared `L²(μ ⊗ ν)` seminorm
+  is the iterated integral of the squared extended norm, integrating over `μ` first.
+* `TauCeti.tendsto_measure_le_lintegral_enorm_sq_of_tendsto_eLpNorm` — convergence to zero in
+  `L²(μ ⊗ ν)` makes the section square energies over `μ` converge to zero in `ν`-measure.
+* `TauCeti.eLpNorm_integral_sub_integral_le_eLpNorm_prod` — Fubini `L¹` bound comparing
+  a difference of pathwise integrals with the `L¹(μ ⊗ ν)` seminorm.
+* `TauCeti.tendsto_eLpNorm_integral_norm_sq_sub` — `L²(μ ⊗ ν)` convergence implies `L¹(ν)`
+  convergence of section square integrals.
 * `TauCeti.eLpNorm_prod_smul` — the `Lᵖ(μ ⊗ ν)` seminorm of `(x, y) ↦ f x • g y` is the product
   of the `Lᵖ(μ)` seminorm of `f` and the `Lᵖ(ν)` seminorm of `g`.
 * `MeasureTheory.MemLp.ae_memLp_prod_right` — for `f ∈ Lᵖ(μ ⊗ ν)`, almost every section is in
@@ -111,6 +125,14 @@ theorem AEStronglyMeasurable.eLpNorm_prod_right [SFinite ν] {f : α × β → �
   rw [← eLpNorm_eNorm _ hx]
   exact (eLpNorm_congr_ae hxg).symm
 
+/-- For an almost-everywhere strongly measurable `f` on `μ ⊗ ν`, the section seminorms
+`y ↦ ‖f (·, y)‖_{Lᵖ(μ)}` form an almost-everywhere strongly measurable function, for every
+exponent including `p = ∞`. -/
+theorem AEStronglyMeasurable.eLpNorm_prod_left [SFinite μ] [SFinite ν] {f : α × β → ε}
+    (hf : AEStronglyMeasurable f (μ.prod ν)) :
+    AEStronglyMeasurable (fun y ↦ eLpNorm (fun x ↦ f (x, y)) p μ) ν :=
+  hf.prod_swap.eLpNorm_prod_right
+
 end MeasureTheory
 
 namespace TauCeti
@@ -176,6 +198,89 @@ theorem eLpNorm_prod_eq_eLpNorm_eLpNorm [SFinite ν] {f : α × β → ε}
   refine lintegral_congr fun x ↦ ?_
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp (hsec x)]
   simp only [eNorm_eq_self, one_div, ENNReal.rpow_inv_rpow hr]
+
+/-- **Iterated `Lᵖ` seminorms, integrating over the first factor first.** The `Lᵖ(μ ⊗ ν)`
+seminorm of an almost-everywhere strongly measurable function is the `Lᵖ(ν)` seminorm of its
+section seminorms `y ↦ ‖f (·, y)‖_{Lᵖ(μ)}`. -/
+theorem eLpNorm_prod_eq_eLpNorm_eLpNorm_left [SFinite μ] [SFinite ν] {f : α × β → ε}
+    (hf : AEStronglyMeasurable f (μ.prod ν)) :
+    eLpNorm f p (μ.prod ν) = eLpNorm (fun y ↦ eLpNorm (fun x ↦ f (x, y)) p μ) p ν :=
+  (eLpNorm_comp_measurePreserving hf Measure.measurePreserving_swap).symm.trans
+    (eLpNorm_prod_eq_eLpNorm_eLpNorm hf.prod_swap)
+
+/-- The squared `L²(μ ⊗ ν)` seminorm of an a.e. strongly measurable function is its iterated
+square energy, integrating over the first factor `μ` first. -/
+theorem lintegral_lintegral_enorm_sq_eq_eLpNorm_prod_sq [SFinite μ] [SFinite ν]
+    {f : α × β → ε} (hf : AEStronglyMeasurable f (μ.prod ν)) :
+    ∫⁻ y, ∫⁻ x, ‖f (x, y)‖ₑ ^ 2 ∂μ ∂ν = eLpNorm f 2 (μ.prod ν) ^ 2 := by
+  rw [eLpNorm_two_sq_eq_lintegral hf, lintegral_prod_symm _ (hf.eNorm.pow_const 2)]
+
+/-- **Markov's inequality for section energies.** If `f k → 0` in `L²(μ ⊗ ν)`, then the section
+square energies `y ↦ ∫⁻ x, ‖f k (x, y)‖ₑ ^ 2 ∂μ` converge to zero in `ν`-measure: for each
+`δ > 0`, the `ν`-measure of the set where the energy is at least `δ` tends to zero. -/
+theorem tendsto_measure_le_lintegral_enorm_sq_of_tendsto_eLpNorm [SFinite μ] [SFinite ν]
+    {ι : Type*} {l : Filter ι} {f : ι → α × β → ε}
+    (hf : ∀ k, AEStronglyMeasurable (f k) (μ.prod ν))
+    (h : Tendsto (fun k ↦ eLpNorm (f k) 2 (μ.prod ν)) l (𝓝 0)) {δ : ℝ≥0∞} (hδ : 0 < δ) :
+    Tendsto (fun k ↦ ν {y | δ ≤ ∫⁻ x, ‖f k (x, y)‖ₑ ^ 2 ∂μ}) l (𝓝 0) := by
+  -- Markov's inequality at the finite level `min δ 1`.
+  set c := min δ 1
+  have hc : c ≠ 0 := (lt_min hδ one_pos).ne'
+  have hc' : c ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (min_le_right _ _)
+  have hbound (k : ι) : ν {y | δ ≤ ∫⁻ x, ‖f k (x, y)‖ₑ ^ 2 ∂μ} ≤
+      eLpNorm (f k) 2 (μ.prod ν) ^ 2 / c := by
+    rw [← lintegral_lintegral_enorm_sq_eq_eLpNorm_prod_sq (hf k)]
+    exact (measure_mono fun y hy ↦ (min_le_left δ 1).trans hy).trans
+      (meas_ge_le_lintegral_div ((hf k).eNorm.pow_const 2).lintegral_prod_left' hc hc')
+  have hlim : Tendsto (fun k ↦ eLpNorm (f k) 2 (μ.prod ν) ^ 2 / c) l (𝓝 0) := by
+    simpa using ENNReal.Tendsto.div_const (((ENNReal.continuous_pow 2).tendsto 0).comp h)
+      (Or.inr hc)
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ bot_le)
+    hbound
+
+/-- **Fubini's `L¹` estimate for a difference of section integrals.** When almost every
+`μ`-section of `f` and `g` is integrable, the `L¹(ν)` seminorm of
+`y ↦ (∫ x, f x y ∂μ) - ∫ x, g x y ∂μ` is at most the `L¹(μ ⊗ ν)` seminorm of
+`(x, y) ↦ f x y - g x y`. -/
+theorem eLpNorm_integral_sub_integral_le_eLpNorm_prod [SFinite μ] [SFinite ν] {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f g : α → β → E}
+    (hf : ∀ᵐ y ∂ν, Integrable (fun x ↦ f x y) μ)
+    (hg : ∀ᵐ y ∂ν, Integrable (fun x ↦ g x y) μ)
+    (hprod : AEStronglyMeasurable (fun p : α × β ↦ f p.1 p.2 - g p.1 p.2) (μ.prod ν)) :
+    eLpNorm (fun y ↦ (∫ x, f x y ∂μ) - ∫ x, g x y ∂μ) 1 ν ≤
+      eLpNorm (fun p : α × β ↦ f p.1 p.2 - g p.1 p.2) 1 (μ.prod ν) := by
+  have hae : (fun y ↦ (∫ x, f x y ∂μ) - ∫ x, g x y ∂μ) =ᵐ[ν]
+      fun y ↦ ∫ x, (f x y - g x y) ∂μ :=
+    hf.mp (hg.mono fun y hgy hfy ↦ (integral_sub hfy hgy).symm)
+  rw [eLpNorm_congr_ae hae]
+  refine (TauCeti.eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top (F := fun y x ↦ f x y - g x y)
+    hprod.prod_swap le_rfl ENNReal.one_ne_top).trans_eq ?_
+  rw [eLpNorm_one_eq_lintegral_eNorm hprod, lintegral_prod _ hprod.eNorm]
+  refine lintegral_congr_ae (hprod.prodMk_left.mono fun x hx ↦ ?_)
+  exact eLpNorm_one_eq_lintegral_eNorm hx
+
+/-- If `K k → f` in `L²(μ ⊗ ν)` over s-finite measures `μ` and `ν`, then the section square
+integrals `y ↦ ∫ x, ‖K k x y‖ ^ 2 ∂μ` converge to `y ↦ ∫ x, ‖f x y‖ ^ 2 ∂μ` in `L¹(ν)`. -/
+theorem tendsto_eLpNorm_integral_norm_sq_sub [SFinite μ] [SFinite ν] {E ι : Type*}
+    [NormedAddCommGroup E] {l : Filter ι} {K : ι → α → β → E} {f : α → β → E}
+    (hf : MemLp (Function.uncurry f) 2 (μ.prod ν))
+    (hK_lim : Tendsto (fun k ↦ eLpNorm (Function.uncurry (K k) - Function.uncurry f) 2
+      (μ.prod ν)) l (𝓝 0)) :
+    Tendsto (fun k ↦ eLpNorm
+      (fun y ↦ (∫ x, ‖K k x y‖ ^ 2 ∂μ) - ∫ x, ‖f x y‖ ^ 2 ∂μ) 1 ν) l (𝓝 0) := by
+  have hf_sq : Integrable (fun p : α × β ↦ ‖f p.1 p.2‖ ^ 2) (μ.prod ν) :=
+    (memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable).mp hf
+  have hK_sq : ∀ᶠ k in l, Integrable (fun p : α × β ↦ ‖K k p.1 p.2‖ ^ 2) (μ.prod ν) := by
+    filter_upwards [hK_lim.eventually (eventually_lt_nhds ENNReal.zero_lt_top)] with k hk
+    have hk_mem : MemLp (Function.uncurry (K k)) 2 (μ.prod ν) := by
+      simpa only [sub_add_cancel] using MemLp.add (memLp_iff.mpr hk) hf
+    exact (memLp_two_iff_integrable_sq_norm hk_mem.aestronglyMeasurable).mp hk_mem
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (tendsto_eLpNorm_norm_sq_sub hf hK_lim) (.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hK_sq] with k hk
+  exact eLpNorm_integral_sub_integral_le_eLpNorm_prod
+    hk.prod_left_ae hf_sq.prod_left_ae
+    (hk.aestronglyMeasurable.sub hf_sq.aestronglyMeasurable)
 
 /-- **The `Lᵖ` seminorm of a tensor product.** The `Lᵖ(μ ⊗ ν)` seminorm of `(x, y) ↦ f x • g y`
 is the product of the `Lᵖ(μ)` seminorm of `f` and the `Lᵖ(ν)` seminorm of `g`, for every

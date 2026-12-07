@@ -10,10 +10,14 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
+public import TauCeti.Algebra.MvPolynomial.AffineMap
 public import TauCeti.Algebra.MvPolynomial.Equiv
-public import TauCeti.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+public import TauCeti.RingTheory.MvPowerSeries.Basic
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
 public import TauCeti.RingTheory.MvPowerSeries.Order
+import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # The order of vanishing of a multivariate polynomial at a point
@@ -37,10 +41,14 @@ order at most its total degree, so finitely many derivatives suffice. Over a rin
 polynomials into `p` can only increase the order at corresponding points. Renaming the variables
 along an injective map does not change it.
 The Taylor shift itself preserves the degree in each variable (`MvPolynomial.degreeOf_taylor`).
+Over a commutative ring and a finite type `σ`, the Taylor shift at `a` is the action of the
+translation by `-a` of the affine group of `σ → R` (`MvPolynomial.constVAdd_smul_eq_taylor`).
 
 ## Main definitions
 
 * `MvPolynomial.taylor`: the Taylor shift `p ↦ p(X + a)`.
+* `MvPolynomial.taylorEquiv`: over a commutative ring, the Taylor shift as an algebra
+  automorphism, with inverse the Taylor shift at `-a`.
 * `MvPolynomial.orderAt`: the order of vanishing of `p` at `a`.
 
 ## Main results
@@ -70,6 +78,8 @@ The Taylor shift itself preserves the degree in each variable (`MvPolynomial.deg
 * `MvPolynomial.coeff_single_one_taylor`, `MvPolynomial.homogeneousComponent_one_taylor`: the
   linear Taylor coefficients of `p` at `a` are the values `(∂p/∂Xᵢ)(a)` of its partial
   derivatives, so the linear part of `p(a + Y)` is the differential `∑ᵢ (∂p/∂Xᵢ)(a) Yᵢ`.
+* `MvPolynomial.aeval_comp_taylor`, `MvPolynomial.aeval_taylor`: evaluating `taylor a p` at `x`
+  evaluates `p` at the shifted point `x + a`.
 * `MvPolynomial.taylor_rename`: Taylor shifts commute with renaming the variables.
 * `MvPolynomial.taylor_aeval`: the Taylor shift of a substitution `p(g)` at `b` substitutes the
   Taylor shifts of the `g i` at `b`, without their constant terms, into the Taylor shift of `p`
@@ -83,6 +93,12 @@ The Taylor shift itself preserves the degree in each variable (`MvPolynomial.deg
   `MvPolynomial.coeff_taylor_snoc`: moving the last variable `Xₙ` into the coefficients turns the
   Taylor shift at `Fin.snoc α β` into the Taylor shift at the first coordinates `α`, followed by
   the univariate Taylor shift at `β` of each coefficient.
+* `MvPolynomial.optionEquivLeft_taylor_elim_zero`, `MvPolynomial.coeff_taylor_elim_zero_optionElim`:
+  moving the variable `X none` into the coefficients turns the Taylor shift at a point of the
+  hypersurface `X none = 0` into the coefficientwise Taylor shift.
+* `MvPolynomial.orderAt_elim_zero`, `MvPolynomial.natCast_le_orderAt_elim_zero_iff`: on the
+  hypersurface `X none = 0`, the order of `p` is the least value of `q` plus the order of the
+  coefficient of `X none ^ q`.
 
 ## References
 
@@ -119,6 +135,17 @@ theorem taylor_X (a : σ → R) (i : σ) : taylor a (X i) = X i + C (a i) :=
 
 theorem taylor_C (a : σ → R) (r : R) : taylor a (C r) = C r :=
   aeval_C _ _
+
+/-- Evaluating a Taylor shift at `x` is evaluating at the shifted point `x + a`. -/
+theorem aeval_comp_taylor {S : Type*} [CommSemiring S] [Algebra R S] (x : σ → S) (a : σ → R) :
+    (aeval x).comp (taylor a) = aeval fun i ↦ x i + algebraMap R S (a i) :=
+  algHom_ext fun i ↦ by simp
+
+@[simp]
+theorem aeval_taylor {S : Type*} [CommSemiring S] [Algebra R S] (x : σ → S) (a : σ → R)
+    (p : MvPolynomial σ R) :
+    aeval x (taylor a p) = aeval (fun i ↦ x i + algebraMap R S (a i)) p := by
+  rw [← AlgHom.comp_apply, aeval_comp_taylor]
 
 /-- Taylor shifts commute with coefficient maps, with the center mapped along the same
 homomorphism. -/
@@ -168,17 +195,9 @@ theorem taylor_rename (f : σ → τ) (b : τ → R) (p : MvPolynomial σ R) :
 /-- The Taylor shift does not increase the total degree. -/
 theorem totalDegree_taylor_le (a : σ → R) (p : MvPolynomial σ R) :
     (taylor a p).totalDegree ≤ p.totalDegree := by
-  conv_lhs => rw [p.as_sum, map_sum]
-  refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun d hd ↦ ?_)
-  rw [taylor_apply, aeval_monomial, algebraMap_eq]
-  refine (totalDegree_mul _ _).trans ?_
-  rw [totalDegree_C, zero_add]
-  refine (totalDegree_finsetProd _ _).trans (le_trans ?_ (le_totalDegree hd))
-  refine Finset.sum_le_sum fun i _ ↦ (totalDegree_pow _ _).trans ?_
-  refine (Nat.mul_le_mul_left _ ((totalDegree_add _ _).trans (max_le ?_ ?_))).trans_eq
-    (mul_one _)
-  · exact (totalDegree_monomial_le _ _).trans_eq (by simp)
-  · simp
+  rw [taylor_apply]
+  refine (totalDegree_aeval_le p fun i _ ↦ ?_).trans_eq (mul_one _)
+  exact (totalDegree_add _ _).trans (max_le (TauCeti.totalDegree_X_le i) (by simp))
 
 /-- Partial differentiation commutes with the Taylor shift. -/
 @[simp]
@@ -284,6 +303,26 @@ theorem coeff_taylor_snoc {n : ℕ} (α : Fin n → R) (β : R) (f : MvPolynomia
     optionEquivRight_rename_finSuccEquivLast_taylor, coeff_map]
   simp
 
+/-- Moving the variable `X none` into the coefficients commutes with the Taylor shift at a point
+whose `none`-coordinate is zero: the remaining variables are shifted coefficientwise. -/
+theorem optionEquivLeft_taylor_elim_zero (a : σ → R) (p : MvPolynomial (Option σ) R) :
+    optionEquivLeft R σ (taylor (fun x ↦ x.elim 0 a) p) =
+      (optionEquivLeft R σ p).map (taylor a : MvPolynomial σ R →+* MvPolynomial σ R) := by
+  induction p using MvPolynomial.induction_on with
+  | C r => simp
+  | add p q hp hq => simp [hp, hq]
+  | mul_X p i hp => cases i <;> simp [hp, Polynomial.map_mul]
+
+/-- The Taylor coefficients of `p` at a point with `none`-coordinate zero, read off after moving
+`X none` into the coefficients: the coefficient of `X none ^ q * Xᵘ` is the coefficient of `Xᵘ`
+in the Taylor shift of the `q`-th coefficient of `p` in `X none`. -/
+theorem coeff_taylor_elim_zero_optionElim (a : σ → R) (p : MvPolynomial (Option σ) R)
+    (u : σ →₀ ℕ) (q : ℕ) :
+    (taylor (fun x ↦ x.elim 0 a) p).coeff (u.optionElim q) =
+      (taylor a ((optionEquivLeft R σ p).coeff q)).coeff u := by
+  rw [← optionEquivLeft_coeff_coeff, optionEquivLeft_taylor_elim_zero, Polynomial.coeff_map,
+    AlgHom.coe_toRingHom]
+
 /-- A Taylor shift over a commutative semiring is zero exactly when the original polynomial
 is zero. -/
 @[simp]
@@ -328,6 +367,22 @@ variable [CommRing R]
 theorem taylor_neg_taylor (a : σ → R) (p : MvPolynomial σ R) : taylor (-a) (taylor a p) = p := by
   rw [taylor_taylor, neg_add_cancel, taylor_zero]
 
+/-- The Taylor shift `p ↦ p(X + a)` as an algebra automorphism, with inverse the Taylor shift
+at `-a`. -/
+noncomputable def taylorEquiv (a : σ → R) : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R :=
+  AlgEquiv.ofAlgHom (taylor a) (taylor (-a))
+    (AlgHom.ext fun _ ↦ by simp [taylor_taylor]) (AlgHom.ext fun _ ↦ taylor_neg_taylor a _)
+
+/-- The automorphism `taylorEquiv a` acts as the Taylor shift `taylor a`. -/
+@[simp]
+theorem coe_taylorEquiv (a : σ → R) : ⇑(taylorEquiv a) = taylor a :=
+  (rfl)
+
+/-- The inverse of `taylorEquiv a` is the Taylor shift at `-a`. -/
+@[simp]
+theorem taylorEquiv_symm (a : σ → R) : (taylorEquiv a).symm = taylorEquiv (-a) :=
+  AlgEquiv.ext fun _ ↦ rfl
+
 /-- The Taylor shift preserves the total degree. -/
 @[simp]
 theorem totalDegree_taylor (a : σ → R) (p : MvPolynomial σ R) :
@@ -356,18 +411,18 @@ theorem taylor_aeval (g : σ → MvPolynomial τ R) (b : τ → R) (p : MvPolyno
   ext i : 1
   simp [taylor]
 
+/-- The translation by `t` acts on polynomials as the Taylor shift at `-t`. -/
+theorem constVAdd_smul_eq_taylor [Fintype σ] [DecidableEq σ] (t : σ → R) (p : MvPolynomial σ R) :
+    AffineEquiv.constVAdd R (σ → R) t • p = taylor (-t) p := by
+  rw [affineEquiv_smul_def]
+  refine AlgHom.congr_fun (MvPolynomial.algHom_ext fun i ↦ ?_) p
+  rw [← affineEquiv_smul_def, constVAdd_smul_X, taylor_X, Pi.neg_apply, map_neg, sub_eq_add_neg]
+
 end TaylorRing
 
 section Substitution
 
 variable [CommSemiring R]
-
-/-- The constant coefficient of a polynomial viewed as a power series is its constant
-coefficient as a polynomial. -/
-@[simp]
-theorem constantCoeff_coe (p : MvPolynomial σ R) :
-    MvPowerSeries.constantCoeff (p : MvPowerSeries σ R) = constantCoeff p :=
-  (rfl)
 
 /-- Substituting polynomials without constant terms into a polynomial does not decrease its
 order. -/
@@ -640,6 +695,40 @@ theorem orderAt_le_totalDegree (hp : p ≠ 0) (a : σ → R) : p.orderAt a ≤ p
   calc p.orderAt a ≤ d.degree := orderAt_le hd
     _ ≤ p.totalDegree := by
       exact_mod_cast (le_totalDegree (mem_support_iff.2 hd)).trans (totalDegree_taylor_le a p)
+
+/-- The order of `p` at a point on the hypersurface `X none = 0` is the least value of `q` plus
+the order of the coefficient of `X none ^ q`. -/
+theorem orderAt_elim_zero (p : MvPolynomial (Option σ) R) (a : σ → R) :
+    p.orderAt (fun x ↦ x.elim 0 a) =
+      ⨅ q : ℕ, (q + ((optionEquivLeft R σ p).coeff q).orderAt a) := by
+  -- For a fixed `q`, the bound `n ≤ q + ord(c)` tests the Taylor coefficients of `c` shifted
+  -- by `q` in degree.
+  have key (c : MvPolynomial σ R) (q : ℕ) (n : ℕ∞) :
+      n ≤ q + c.orderAt a ↔ ∀ u : σ →₀ ℕ, (q + u.degree : ℕ∞) < n → (taylor a c).coeff u = 0 := by
+    rw [← tsub_le_iff_left, le_orderAt_iff]
+    exact forall_congr' fun u ↦ by rw [(ENat.addLECancellable_natCast q).lt_tsub_iff_left]
+  refine eq_of_forall_le_iff fun n ↦ ?_
+  simp only [le_iInf_iff, key, le_orderAt_iff]
+  constructor
+  · intro h q u hu
+    rw [← coeff_taylor_elim_zero_optionElim]
+    exact h _ (by rwa [degree_optionElim, Nat.cast_add])
+  · intro h d hd
+    rw [← optionElim_some d, coeff_taylor_elim_zero_optionElim]
+    exact h _ _ (by rwa [← Nat.cast_add, ← degree_optionElim, optionElim_some])
+
+/-- At a point on the hypersurface `X none = 0`, `p` has order at least `d` exactly when, for
+each `q < d`, the coefficient of `X none ^ q` has order at least `d - q`. -/
+theorem natCast_le_orderAt_elim_zero_iff (p : MvPolynomial (Option σ) R) (a : σ → R) (d : ℕ) :
+    (d : ℕ∞) ≤ p.orderAt (fun x ↦ x.elim 0 a) ↔
+      ∀ q < d, ((d - q : ℕ) : ℕ∞) ≤ ((optionEquivLeft R σ p).coeff q).orderAt a := by
+  rw [orderAt_elim_zero, le_iInf_iff]
+  refine forall_congr' fun q ↦ ?_
+  rw [← tsub_le_iff_left, ← ENat.natCast_sub]
+  refine ⟨fun h _ ↦ h, fun h ↦ ?_⟩
+  by_cases hq : q < d
+  · exact h hq
+  · simp [Nat.sub_eq_zero_of_le (not_lt.mp hq)]
 
 end CommSemiring
 

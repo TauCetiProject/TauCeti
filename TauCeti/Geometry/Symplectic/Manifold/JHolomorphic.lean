@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Line
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Varying
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
+import TauCeti.Geometry.Symplectic.JHolomorphic.ComplexDifferentiable
 
 /-!
 # Pseudoholomorphic maps between almost complex manifolds
@@ -48,6 +49,9 @@ model vector space, so the naming records a difference of setting, not of mathem
   reversing both structures changes nothing.
 * `TauCeti.isPseudoholomorphicAt_stdComplexLine_iff`: for a curve out of the standard complex
   line the equation reduces to the single coordinate identity `∂_t w = J(w) ∂_s w`.
+* `TauCeti.isComplexLinearMap_mfderiv_of_stdComplexLineImag_eq`: a curve satisfying the
+  Cauchy--Riemann equation `∂ₜu = J(u) ∂ₛu` for `mfderiv` at a point has complex-linear `mfderiv`
+  there.
 * `TauCeti.isPseudoholomorphicAt_iff_isJHolomorphicAt` and its within-set, setwise, and global
   analogues: on model vector spaces the predicate is the normed-space one.
 * `TauCeti.isPseudoholomorphicAt_constSmooth_iff` and its within-set, setwise, and global
@@ -273,6 +277,14 @@ theorem IsPseudoholomorphicAt.congr_of_eventuallyEq {u₁ : M → M'}
   refine ⟨hu.1.congr_of_eventuallyEq h, fun w ↦ ?_⟩
   rw [h.mfderiv_eq, h.eq_of_nhds]
   exact hu.2 w
+
+/-- Pseudoholomorphicity at a point depends on the target almost complex structure only through
+its value at the image point. -/
+theorem IsPseudoholomorphicAt.congr_target {J₁ : SmoothAlmostComplexStructure I' M'}
+    (hu : IsPseudoholomorphicAt j J u x) (h : J.toEndomorphism (u x) = J₁.toEndomorphism (u x)) :
+    IsPseudoholomorphicAt j J₁ u x := by
+  obtain ⟨u', hu', hc⟩ := hu
+  exact ⟨u', hu', fun w ↦ (hc w).trans (DFunLike.congr_fun h _)⟩
 
 /-- The inverse of a differentiable open partial homeomorphism is pseudoholomorphic at a point of
 its target when the homeomorphism itself is pseudoholomorphic at the preimage of that point. -/
@@ -535,6 +547,19 @@ theorem IsPseudoholomorphicAt.mfderiv_stdComplexLineImag {J : SmoothAlmostComple
       stdComplexLineReal_snd, neg_zero, stdComplexLineImag]
     rfl
   simpa only [hz] using hw.mfderiv_apply_commute stdComplexLineReal
+
+/-- A curve `u` from the standard complex line satisfying the Cauchy--Riemann equation
+`∂ₜu = J(u) ∂ₛu` for `mfderiv` at `z` has complex-linear `mfderiv` at `z`. No differentiability is
+assumed: `mfderiv` is zero where `u` is not differentiable. -/
+theorem isComplexLinearMap_mfderiv_of_stdComplexLineImag_eq
+    {J : SmoothAlmostComplexStructure I' M'} {u : ℝ × ℝ → M'} {z : ℝ × ℝ}
+    (hCR : mfderiv (modelWithCornersSelf ℝ (ℝ × ℝ)) I' u z stdComplexLineImag =
+      J (u z) (mfderiv (modelWithCornersSelf ℝ (ℝ × ℝ)) I' u z stdComplexLineReal)) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J.almostComplexStructureAt (u z))
+      (mfderiv (modelWithCornersSelf ℝ (ℝ × ℝ)) I' u z).toLinearMap :=
+  (isComplexLinearMap_stdComplexLine_iff _).2 (by
+    simp only [SmoothAlmostComplexStructure.almostComplexStructureAt_apply]
+    exact hCR)
 
 end StandardLine
 

@@ -83,8 +83,7 @@ topology. It is the inflation `ContinuousCohomology.comapInflation` of `B` to th
 read on `G_L` along `absoluteGaloisGroupExtendEquiv`. Its underlying module is identified with
 that of `B` by `shapiroGalRepLinearEquiv`. -/
 def shapiroGalRep (B : Rep (ZMod n) C) : GalRep n L :=
-  TopRep.res ((absoluteGaloisGroupExtendEquiv K L σ hσ :
-      Field.absoluteGaloisGroup L →ₜ* C.comap (QuotientGroup.mk' V.toSubgroup)) :
+  TopRep.res ((absoluteGaloisGroupExtendEquiv K L σ hσ).toContinuousMonoidHom :
       Field.absoluteGaloisGroup L →* C.comap (QuotientGroup.mk' V.toSubgroup))
     (ContinuousCohomology.comapInflation V C B).obj
 
@@ -106,7 +105,7 @@ theorem shapiroGalRepLinearEquiv_ρ_apply (g : Field.absoluteGaloisGroup L)
 
 /-- `shapiroGalRep` carries the discrete topology. -/
 instance : DiscreteTopology (shapiroGalRep σ n hσ B).V :=
-  (ContinuousCohomology.comapInflation V C B).2.discreteTopology
+  (ContinuousCohomology.comapInflation V C B).property.discreteTopology
 
 /-- `shapiroGalRep` of a finite representation is finite. -/
 instance [Finite B] : Finite (shapiroGalRep σ n hσ B).V :=
@@ -115,7 +114,7 @@ instance [Finite B] : Finite (shapiroGalRep σ n hσ B).V :=
 /-- `shapiroGalRep` is smooth: it is the restriction of a smooth representation along a continuous
 homomorphism. -/
 instance : Fact (IsSmoothDiscrete (ZMod n) (shapiroGalRep σ n hσ B)) :=
-  ⟨(ContinuousCohomology.comapInflation V C B).2.res
+  ⟨(ContinuousCohomology.comapInflation V C B).property.res
     (absoluteGaloisGroupExtendEquiv K L σ hσ).continuous_toFun⟩
 
 /-! ### Shapiro's lemma for the two invariants -/

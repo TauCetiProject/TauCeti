@@ -46,6 +46,8 @@ parameter worsened by a factor depending only on the relative size of `P'`.
   subpolyads.
 * `TauCeti.Colored3Graph.IsTopRegularOverPolyad.nonneg`: the parameter of a top-regular coloring
   is nonnegative.
+* `TauCeti.Colored3Graph.isTopRegularOverPolyad_of_abs_relDensityOn_sub_mul_card_le`: common
+  count-to-density reduction for `(δ, r)`-top regularity from a count-scaled discrepancy budget.
 * `TauCeti.Colored3Graph.IsTopRegularOverPolyad.abs_relativeDensity_sub_le`: a large polyad with
   smaller pair graphs inherits the relative densities up to `δ`.
 * `TauCeti.Colored3Graph.IsTopRegularOverPolyad.of_pairSupport_subset`: the slicing lemma; top
@@ -55,6 +57,9 @@ parameter worsened by a factor depending only on the relative size of `P'`.
   positive rank implies vertex-box regularity.
 * `TauCeti.Colored3Graph.isTopRegularOverPolyad_const`: a constant coloring is top-regular over
   every polyad, at every rank and every positive parameter.
+* `TauCeti.Colored3Graph.isTopRegularOverPolyad_of_card_support_le_one`: every coloring is
+  top-regular over any polyad of support cardinality at most `1`, at every rank and positive
+  parameter.
 
 ## References
 
@@ -151,7 +156,8 @@ variable (H P r) in
 /-- Every coloring is top-regular once `1 ≤ δ`, since relative densities lie in `[0, 1]`. -/
 theorem isTopRegularOverPolyad_of_one_le (hδ : 1 ≤ δ) : H.IsTopRegularOverPolyad P δ r := by
   intro c Q _
-  exact (H.abs_relDensityOn_sub_relativeDensity_le_one c _ P).trans hδ
+  exact (H.abs_relDensityOn_sub_le_one c _ (mod_cast H.relativeDensity_nonneg c P)
+    (mod_cast H.relativeDensity_le_one c P)).trans hδ
 
 /-- Top regularity over a polyad forces a nonnegative parameter when the top palette is
 nonempty: for a negative parameter, every family passes the size threshold. -/
@@ -161,6 +167,54 @@ theorem IsTopRegularOverPolyad.nonneg [Nonempty κ] (h : H.IsTopRegularOverPolya
   have hQ : δ * #P.support ≤ #(unionSupport fun _ : Fin r ↦ ofSubcells P ∅ ∅ ∅) :=
     (mul_nonpos_of_nonpos_of_nonneg hδ.le (Nat.cast_nonneg _)).trans (Nat.cast_nonneg _)
   exact (abs_nonneg _).not_gt ((h (Classical.arbitrary κ) _ hQ).trans_lt hδ)
+
+variable (H P r) in
+/-- Every coloring is `(δ, r)`-top-regular over any polyad whose support has cardinality at most
+`1`, for every positive parameter `δ` and every rank `r`: any nonempty subpolyad union equals the
+whole support. -/
+theorem isTopRegularOverPolyad_of_card_support_le_one (hP : #P.support ≤ 1) (hδ : 0 < δ) :
+    H.IsTopRegularOverPolyad P δ r := by
+  intro c Q hQ
+  obtain hP0 | hPne := P.support.eq_empty_or_nonempty
+  · have hU : unionSupport Q = ∅ := subset_empty.1 (hP0 ▸ unionSupport_subset Q)
+    rw [relativeDensity_of_support_eq_empty _ _ hP0, hU]
+    simpa using hδ.le
+  · have hUpos : 0 < #(unionSupport Q) := by
+      rw [← Nat.cast_pos (α := ℝ)]
+      exact (mul_pos hδ (Nat.cast_pos.2 hPne.card_pos)).trans_le hQ
+    have hUeq : unionSupport Q = P.support :=
+      eq_of_subset_of_card_le (unionSupport_subset Q) (hP.trans hUpos)
+    rw [relativeDensity_def, hUeq, sub_self, abs_zero]
+    exact hδ.le
+
+variable (H) in
+/-- **Count-to-density reduction for top regularity.** If `0 < δ`, `ε ≤ δ²`, and whenever `δ < 1`
+and `P.support.Nonempty` the count-scaled discrepancy of each top color `c` on `unionSupport U` is
+at most `ε * #P.support` for every family of `r` subpolyads of `P` whose union support has
+cardinality at least `δ * #P.support`, then `H` is `(δ, r)`-top-regular over `P`. -/
+theorem isTopRegularOverPolyad_of_abs_relDensityOn_sub_mul_card_le {ε : ℝ}
+    (hδ : 0 < δ) (hεδ : ε ≤ δ ^ 2)
+    (hcount : δ < 1 → P.support.Nonempty → ∀ (c : κ) (U : Fin r → Subpolyad3 P),
+      δ * #P.support ≤ #(unionSupport U) →
+      |(H.relDensityOn c (unionSupport U) : ℝ) - H.relativeDensity c P| * #(unionSupport U) ≤
+        ε * #P.support) :
+    H.IsTopRegularOverPolyad P δ r := by
+  obtain hδ₁ | hδ₁ := le_or_gt 1 δ
+  · exact isTopRegularOverPolyad_of_one_le (H := H) (P := P) (r := r) hδ₁
+  obtain hP0 | hPne := P.support.eq_empty_or_nonempty
+  · exact isTopRegularOverPolyad_of_card_support_le_one (H := H) (P := P) (r := r)
+      (by simp [hP0]) hδ
+  rw [isTopRegularOverPolyad_iff]
+  intro c U hU
+  set W := unionSupport U
+  have hPpos : (0 : ℝ) < #P.support := Nat.cast_pos.2 hPne.card_pos
+  have hW : (0 : ℝ) < #W := (mul_pos hδ hPpos).trans_le hU
+  refine le_of_mul_le_mul_right ?_ hW
+  calc |(H.relDensityOn c W : ℝ) - H.relativeDensity c P| * #W
+      ≤ ε * #P.support := hcount hδ₁ hPne c U hU
+    _ ≤ δ ^ 2 * #P.support := mul_le_mul_of_nonneg_right hεδ hPpos.le
+    _ = δ * (δ * #P.support) := by rw [sq, mul_assoc]
+    _ ≤ δ * #W := mul_le_mul_of_nonneg_left hU hδ.le
 
 /-- **Count-scaled rank-`r` test.** A `(δ, r)`-top-regular coloring bounds the count-scaled
 discrepancy of each top color on the union of any family of at most `r` subpolyads by `δ |P|`.
@@ -178,7 +232,9 @@ theorem IsTopRegularOverPolyad.abs_relDensityOn_unionSupport_sub_mul_card_le_of_
           exact h.abs_relDensityOn_sub_le c hι Q hQ
       _ ≤ _ := by gcongr; exact unionSupport_subset Q
   · calc _ ≤ 1 * (#(unionSupport Q) : ℝ) := by
-          gcongr; exact H.abs_relDensityOn_sub_relativeDensity_le_one c _ P
+          gcongr
+          exact H.abs_relDensityOn_sub_le_one c _ (mod_cast H.relativeDensity_nonneg c P)
+            (mod_cast H.relativeDensity_le_one c P)
       _ ≤ _ := by simpa using (lt_of_not_ge hQ).le
 
 section inclusion
@@ -262,8 +318,8 @@ def IsVertexBoxRegularOverPolyad (ε : ℝ) : Prop :=
 written as a filter of the support of `P`. -/
 theorem isVertexBoxRegularOverPolyad_iff {ε : ℝ} : H.IsVertexBoxRegularOverPolyad P ε ↔
     ∀ (c : κ), ∀ a₀ ⊆ P.c₀, ∀ a₁ ⊆ P.c₁, ∀ a₂ ⊆ P.c₂,
-      ε * #P.support ≤ #{x ∈ P.support | x.1 0 ∈ a₀ ∧ x.1 1 ∈ a₁ ∧ x.1 2 ∈ a₂} →
-        |(H.relDensityOn c {x ∈ P.support | x.1 0 ∈ a₀ ∧ x.1 1 ∈ a₁ ∧ x.1 2 ∈ a₂} : ℝ) -
+      ε * #P.support ≤ #{x ∈ P.support | x.val 0 ∈ a₀ ∧ x.val 1 ∈ a₁ ∧ x.val 2 ∈ a₂} →
+        |(H.relDensityOn c {x ∈ P.support | x.val 0 ∈ a₀ ∧ x.val 1 ∈ a₁ ∧ x.val 2 ∈ a₂} : ℝ) -
           H.relativeDensity c P| ≤ ε := by
   simp only [IsVertexBoxRegularOverPolyad, support_ofSubcells]
 

@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Contour.Winding.Number.AbsolutelyContinuous
-public import Mathlib.Analysis.Convex.Star
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Proximity
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Path
-import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Reparam
+import TauCeti.Analysis.Contour.Winding.Number.Reparam
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Path
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Reparam
 
@@ -66,7 +65,7 @@ private noncomputable def lineMapPath (hγ : AbsolutelyContinuousOnInterval γ a
   toFun t := γ (AffineMap.lineMap a b (t : ℝ))
   continuous_toFun :=
     (absolutelyContinuousOnInterval_comp_lineMap_iff.2 hγ).continuousOn.comp_continuous
-      continuous_subtype_val fun t ↦ (uIcc_of_le (zero_le_one' ℝ)).symm ▸ t.2
+      continuous_subtypeVal fun t ↦ (uIcc_of_le (zero_le_one' ℝ)).symm ▸ t.property
   source' := by simp
   target' := by simp
 
@@ -89,8 +88,8 @@ theorem _root_.AbsolutelyContinuousOnInterval.windingNumber_eq_of_starConvex_of_
   have hp₁ : AbsolutelyContinuousOnInterval p₁.extend 0 1 :=
     (absolutelyContinuousOnInterval_comp_lineMap_iff.2 h₁).congr fun t ht ↦
       (p₁.extend_apply (uIcc_of_le h01 ▸ ht)).symm
-  have hp₀Ω : ∀ t : Icc (0 : ℝ) 1, p₀ t ∈ Ω := fun t ↦ h₀Ω _ (hmap t.2)
-  have hp₁Ω : ∀ t : Icc (0 : ℝ) 1, p₁ t ∈ Ω := fun t ↦ h₁Ω _ (hmap t.2)
+  have hp₀Ω : ∀ t : Icc (0 : ℝ) 1, p₀ t ∈ Ω := fun t ↦ h₀Ω _ (hmap t.property)
+  have hp₁Ω : ∀ t : Icc (0 : ℝ) 1, p₁ t ∈ Ω := fun t ↦ h₁Ω _ (hmap t.property)
   have hp₁symm : ∀ t : Icc (0 : ℝ) 1, p₁.symm t ≠ w := fun t ht ↦ by
     obtain ⟨u, rfl⟩ : w ∈ range p₁ := by rw [← Path.symm_range]; exact ⟨t, ht⟩
     exact hw (hp₁Ω u)
@@ -110,11 +109,11 @@ theorem _root_.AbsolutelyContinuousOnInterval.windingNumber_eq_of_starConvex_of_
   have hw₀ : windingNumber p₀.extend 0 1 w = windingNumber γ₀ a b w := by
     rw [windingNumber_congr_curve (γ₂ := γ₀ ∘ AffineMap.lineMap a b)
       (fun t ht ↦ p₀.extend_apply (Ioo_subset_Icc_self (uIoo_of_le h01 ▸ ht))),
-      h₀.windingNumber_comp_lineMap fun ⟨t, ht, htw⟩ ↦ hw (htw ▸ h₀Ω t ht)]
+      windingNumber_comp_lineMap]
   have hw₁ : windingNumber p₁.extend 0 1 w = windingNumber γ₁ a b w := by
     rw [windingNumber_congr_curve (γ₂ := γ₁ ∘ AffineMap.lineMap a b)
       (fun t ht ↦ p₁.extend_apply (Ioo_subset_Icc_self (uIoo_of_le h01 ▸ ht))),
-      h₁.windingNumber_comp_lineMap fun ⟨t, ht, htw⟩ ↦ hw (htw ▸ h₁Ω t ht)]
+      windingNumber_comp_lineMap]
   exact sub_eq_zero.mp (by linear_combination -hw₀ + hw₁ + hzero)
 
 end TauCeti.Contour

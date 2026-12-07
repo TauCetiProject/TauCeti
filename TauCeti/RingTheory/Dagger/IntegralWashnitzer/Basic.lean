@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPowerSeries.PiTopology
-public import Mathlib.RingTheory.Polynomial.Quotient
+public import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 public import TauCeti.Analysis.Normed.Ring.UnitBall
 public import TauCeti.Analysis.Normed.Ring.Ultra
 public import TauCeti.RingTheory.Dagger.GaussNorm
@@ -29,11 +29,13 @@ formal cohomology: weak completions of finitely generated `O_K`-algebras are its
 inverting a uniformiser recovers the Monsky–Washnitzer algebra `K⟨X⟩†`. Its elements are the
 overconvergent series of Gauss norm at most one.
 
-Over an ultrametric normed field `K`, reduction modulo a nonzero `ϖ ∈ K°` turns `K°⟨X⟩†` into a
-polynomial ring: `K°⟨X⟩† ⧸ ϖ ≃ (K° ⧸ ϖ)[X]`. Indeed the coefficients of an overconvergent series
-tend to zero, so all but finitely many of them lie in `ϖ K°`. Taking `ϖ = πᵐ` gives the
+Over an ultrametric normed field `K`, reduction modulo a nonzero ideal `I` of `K°` turns `K°⟨X⟩†`
+into a polynomial ring: `K°⟨X⟩† ⧸ I ≃ (K° ⧸ I)[X]`. Indeed the coefficients of an overconvergent
+series tend to zero, so for a nonzero `ϖ ∈ I` all but finitely many of them lie in `ϖ K°`, while
+the coefficients of a series in `I · K°⟨X⟩†` lie in `I`. Taking `I = (πᵐ)` gives the
 isomorphisms `O_K⟨X⟩† ⧸ πᵐ ≃ (O_K ⧸ πᵐ)[X]` through which weak completions are compared with
-`π`-adic completions.
+`π`-adic completions; taking for `I` the maximal ideal of `K°` identifies the special fibre of
+`K°⟨X⟩†` with the polynomial ring over the residue field.
 
 The same reductions identify the `ϖ`-adic completion of `K°⟨X⟩†`, for `0 < ‖ϖ‖ < 1` over a complete
 field, with the ring `K°⟨X⟩ = T°` of restricted series with coefficients in `K°`, the closed unit
@@ -48,10 +50,11 @@ ball of the Tate algebra `T = K⟨X⟩`. Overconvergent series are dense in `T°
 * `TauCeti.Dagger.intWashnitzerAlgebra.toWashnitzerAlgebra`: its inclusion into `R⟨X⟩†`.
 * `TauCeti.Dagger.intWashnitzerAlgebra.restrictRingEquiv`: the restriction of a
   Gauss-norm-preserving isomorphism `R⟨X⟩† ≃ R⟨Y⟩†` to an isomorphism `R°⟨X⟩† ≃ R°⟨Y⟩†`.
+* `TauCeti.Dagger.intWashnitzerAlgebra.isEmptyAlgEquiv`: with no variables, `R°⟨⟩† ≃ₐ[R°] R°`.
 * `TauCeti.Dagger.intWashnitzerAlgebra.ofMvPolynomial`: the inclusion `R°[X] → R°⟨X⟩†` of the
   polynomials, an `R°`-algebra map for the structure of `R°⟨X⟩†` given by the constant series.
-* `TauCeti.Dagger.intWashnitzerAlgebra.quotientSpanEquivMvPolynomial`: the reduction
-  `K°⟨X⟩† ⧸ ϖ ≃ₐ[K°] (K° ⧸ ϖ)[X]` for a nonzero `ϖ ∈ K°`.
+* `TauCeti.Dagger.intWashnitzerAlgebra.quotientMapEquivMvPolynomial`: the reduction
+  `K°⟨X⟩† ⧸ I ≃ₐ[K°] (K° ⧸ I)[X]` for a nonzero ideal `I` of `K°`.
 * `TauCeti.Dagger.intWashnitzerAlgebra.toTate`: the inclusion `R°⟨X⟩† → T°` into the closed unit
   ball of the Tate algebra.
 * `TauCeti.Dagger.intWashnitzerAlgebra.adicCompletionEquiv`: the ring isomorphism between the
@@ -76,10 +79,10 @@ ball of the Tate algebra `T = K⟨X⟩`. Overconvergent series are dense in `T°
   is, every overconvergent series becomes integral after multiplication by a power of `π`.
 * `TauCeti.Dagger.intWashnitzerAlgebra.mem_span_algebraMap_iff_norm_le`: over a field, a series in
   `K°⟨X⟩†` is a multiple of the constant `a ∈ K°` iff its Gauss norm is at most `‖a‖`.
-* `TauCeti.Dagger.isUnit_intWashnitzerAlgebra_iff`: over a complete ultrametric normed field, `f`
+* `TauCeti.Dagger.isUnit_intWashnitzerAlgebra_iff`: over an ultrametric normed field, `f`
   is a unit of `K°⟨X⟩†` iff its constant coefficient has norm one and all other coefficients have
   norm less than one.
-* `TauCeti.Dagger.mem_jacobson_bot_intWashnitzerAlgebra_iff`: the Jacobson radical of
+* `TauCeti.Dagger.mem_jacobson_intWashnitzerAlgebra_iff`: the Jacobson radical of
   `K°⟨X⟩†` consists of the series all of whose coefficients have norm less than one. In
   particular every constant `π` with `‖π‖ < 1` lies in it, so `1 + π f` is a unit for every
   `f ∈ K°⟨X⟩†`.
@@ -87,6 +90,9 @@ ball of the Tate algebra `T = K⟨X⟩`. Overconvergent series are dense in `T°
   series in `K°⟨X⟩†` is a polynomial over `K°` plus `ϖ` times a series in `K°⟨X⟩†`, and
   `TauCeti.Dagger.intWashnitzerAlgebra.ker_mkₐ_comp_ofMvPolynomial`: for any `ϖ ∈ R°`, a
   polynomial over `R°` is divisible by `ϖ` in `R°⟨X⟩†` only if it is divisible by `ϖ` in `R°[X]`.
+* `TauCeti.Dagger.intWashnitzerAlgebra.algHom_ext`: `K°`-algebra homomorphisms out of `K°⟨X⟩†`
+  into a `ϖ`-adically separated `K°`-algebra agree if they agree on the variables, since every
+  series is a polynomial modulo every power of `ϖ`.
 * `TauCeti.Dagger.intWashnitzerAlgebra.mem_span_algebraMap_pow_iff`: a series lies in `ϖⁿ K°⟨X⟩†`
   iff all its coefficients have norm at most `‖ϖ‖ ^ n`.
 * `TauCeti.Dagger.intWashnitzerAlgebra.quotientMap_toTate_bijective`: `K°⟨X⟩† ⧸ ϖⁿ ≃ T° ⧸ ϖⁿ`.
@@ -130,7 +136,7 @@ theorem mem_intWashnitzerAlgebra_iff {f : MvPowerSeries σ R} :
   refine Subring.mem_inf.trans (and_congr Iff.rfl ⟨?_, fun h ↦ ?_⟩)
   · rintro ⟨g, rfl⟩ t
     rw [coeff_map]
-    exact Subring.mem_unitClosedBall.1 (coeff t g).2
+    exact Subring.mem_unitClosedBall.1 (coeff t g).property
   · let g : MvPowerSeries σ (Subring.unitClosedBall R) := fun t ↦
       ⟨coeff t f, Subring.mem_unitClosedBall.2 (h t)⟩
     -- `MvPowerSeries` is a function type, and `coeff t` evaluates at `t`.
@@ -147,7 +153,7 @@ namespace intWashnitzerAlgebra
 /-- The coefficients of a series in `R°⟨X⟩†` have norm at most one. -/
 theorem norm_coeff_le_one (f : intWashnitzerAlgebra σ R) (t : σ →₀ ℕ) :
     ‖coeff t (f : MvPowerSeries σ R)‖ ≤ 1 :=
-  (mem_intWashnitzerAlgebra_iff.1 f.2).2 t
+  (mem_intWashnitzerAlgebra_iff.1 f.property).2 t
 
 /-- The constant coefficient of a series in `R°⟨X⟩†` has norm at most one. -/
 theorem norm_constantCoeff_le_one (f : intWashnitzerAlgebra σ R) :
@@ -178,7 +184,8 @@ theorem coe_mem_intWashnitzerAlgebra_iff {p : MvPolynomial σ R} :
 theorem X_mem_intWashnitzerAlgebra (i : σ) :
     (MvPowerSeries.X i : MvPowerSeries σ R) ∈ intWashnitzerAlgebra σ R := by
   classical
-  refine mem_intWashnitzerAlgebra_iff.2 ⟨by simpa using (washnitzerAlgebra.X σ R i).2, fun t ↦ ?_⟩
+  refine mem_intWashnitzerAlgebra_iff.2 ⟨by simpa using (washnitzerAlgebra.X σ R i).property,
+      fun t ↦ ?_⟩
   rw [coeff_X]
   split_ifs <;> simp
 
@@ -195,7 +202,7 @@ Gauss norm is at most one. -/
 theorem mem_intWashnitzerAlgebra_iff_norm_le_one {f : washnitzerAlgebra σ R} :
     (f : MvPowerSeries σ R) ∈ intWashnitzerAlgebra σ R ↔ ‖f‖ ≤ 1 := by
   rw [mem_intWashnitzerAlgebra_iff, washnitzerAlgebra.norm_le_iff]
-  exact and_iff_right f.2
+  exact and_iff_right f.property
 
 namespace intWashnitzerAlgebra
 
@@ -204,7 +211,7 @@ variable (σ R) in
 algebra. -/
 noncomputable def toWashnitzerAlgebra : intWashnitzerAlgebra σ R →+* washnitzerAlgebra σ R :=
   (intWashnitzerAlgebra σ R).subtype.codRestrict (washnitzerAlgebra σ R) fun f ↦
-    intWashnitzerAlgebra_le f.2
+    intWashnitzerAlgebra_le f.property
 
 /-- The inclusion into `R⟨X⟩†` does not change the underlying series. -/
 @[simp]
@@ -236,7 +243,20 @@ theorem toWashnitzerAlgebra_injective : Function.Injective (toWashnitzerAlgebra 
 /-- An element of `R°⟨X⟩†` has Gauss norm at most one in `R⟨X⟩†`. -/
 theorem norm_toWashnitzerAlgebra_le_one (f : intWashnitzerAlgebra σ R) :
     ‖toWashnitzerAlgebra σ R f‖ ≤ 1 :=
-  mem_intWashnitzerAlgebra_iff_norm_le_one.1 (by rw [coe_toWashnitzerAlgebra]; exact f.2)
+  mem_intWashnitzerAlgebra_iff_norm_le_one.1 (by rw [coe_toWashnitzerAlgebra]; exact f.property)
+
+/-- If every coefficient of `f ∈ R°⟨X⟩†` has norm less than one, then so does every product
+`f y` with `y ∈ R°⟨X⟩†`. -/
+theorem norm_coeff_mul_lt_one {f : intWashnitzerAlgebra σ R}
+    (h : ∀ t, ‖coeff t (f : MvPowerSeries σ R)‖ < 1) (y : intWashnitzerAlgebra σ R) :
+    ∀ t, ‖coeff t ((f * y : intWashnitzerAlgebra σ R) : MvPowerSeries σ R)‖ < 1 := by
+  have hf : ‖toWashnitzerAlgebra σ R f‖ < 1 := by
+    rw [washnitzerAlgebra.norm_lt_iff, coe_toWashnitzerAlgebra]
+    exact h
+  have hlt := (norm_mul_le _ _).trans_lt
+    ((mul_le_of_le_one_right (norm_nonneg _) (norm_toWashnitzerAlgebra_le_one y)).trans_lt hf)
+  rw [← map_mul, washnitzerAlgebra.norm_lt_iff, coe_toWashnitzerAlgebra] at hlt
+  exact hlt
 
 /-- A Gauss-norm-preserving ring isomorphism of Monsky–Washnitzer algebras restricts to their
 integral subrings. -/
@@ -267,7 +287,7 @@ theorem toWashnitzerAlgebra_restrictRingEquiv {τ : Type*}
 noncomputable instance : Algebra (Subring.unitClosedBall R) (intWashnitzerAlgebra σ R) :=
   RingHom.toAlgebra <| ((C : R →+* MvPowerSeries σ R).comp
     (Subring.unitClosedBall R).subtype).codRestrict _ fun a ↦
-      C_mem_intWashnitzerAlgebra_iff.2 (Subring.mem_unitClosedBall.1 a.2)
+      C_mem_intWashnitzerAlgebra_iff.2 (Subring.mem_unitClosedBall.1 a.property)
 
 /-- The structure map `R° → R°⟨X⟩†` sends `a` to the constant series `a`. -/
 @[simp]
@@ -289,6 +309,32 @@ theorem toWashnitzerAlgebra_algebraMap (a : Subring.unitClosedBall R) :
     toWashnitzerAlgebra σ R (algebraMap (Subring.unitClosedBall R) (intWashnitzerAlgebra σ R) a) =
       algebraMap R (washnitzerAlgebra σ R) a :=
   Subtype.ext (by simp [MvPowerSeries.algebraMap_apply])
+
+variable (σ R) in
+/-- **Integral overconvergent series in no variables.** With no variables every series is a
+constant, so the constant coefficient is an `R°`-algebra isomorphism `R°⟨⟩† ≃ R°`. -/
+noncomputable def isEmptyAlgEquiv [IsEmpty σ] :
+    intWashnitzerAlgebra σ R ≃ₐ[Subring.unitClosedBall R] Subring.unitClosedBall R :=
+  .symm <| .ofBijective (Algebra.ofId _ _)
+    ⟨fun _ _ h ↦ Subtype.ext <| C_injective <| congrArg Subtype.val h, fun f ↦
+      ⟨⟨constantCoeff (f : MvPowerSeries σ R),
+        Subring.mem_unitClosedBall.2 (norm_constantCoeff_le_one f)⟩,
+      Subtype.ext <| MvPowerSeries.ext fun t ↦ by
+        rw [Subsingleton.elim t 0, Algebra.ofId_apply, coe_algebraMap, coeff_zero_C,
+          coeff_zero_eq_constantCoeff_apply]⟩⟩
+
+/-- The inverse of `R°⟨⟩† ≃ R°` is the structure map. -/
+@[simp]
+theorem isEmptyAlgEquiv_symm_apply [IsEmpty σ] (a : Subring.unitClosedBall R) :
+    (isEmptyAlgEquiv σ R).symm a = algebraMap _ (intWashnitzerAlgebra σ R) a :=
+  (rfl)
+
+/-- The isomorphism `R°⟨⟩† ≃ R°` is the constant coefficient. -/
+@[simp]
+theorem coe_isEmptyAlgEquiv_apply [IsEmpty σ] (f : intWashnitzerAlgebra σ R) :
+    (isEmptyAlgEquiv σ R f : R) = constantCoeff (f : MvPowerSeries σ R) := by
+  obtain ⟨a, rfl⟩ := (isEmptyAlgEquiv σ R).symm.surjective f
+  simp
 
 /-- A multiple of the constant `a ∈ R°` in `R°⟨X⟩†` has Gauss norm at most `‖a‖`. -/
 theorem norm_toWashnitzerAlgebra_le_of_mem_span {a : Subring.unitClosedBall R}
@@ -361,22 +407,8 @@ theorem mem_intWashnitzerAlgebra_iff_exists_norm_coeff_le_pow [Finite σ] {q : �
       _ ≤ q ^ j := mul_le_of_le_one_right (by positivity)
           ((div_le_one (by positivity)).2 (le_self_pow₀ hM hj.ne'))
   · rintro ⟨c, hc, h⟩
-    -- At the radius `ρ = q^{-1/c} > 1`, `‖aᵥ‖ ρ^{|ν|} ≤ q ^ j q ^ {-(j+1)} = q⁻¹`.
-    have hq : 1 < q⁻¹ := one_lt_inv_iff₀.2 ⟨hq0, hq1⟩
-    set ρ := q⁻¹ ^ ((c : ℝ)⁻¹)
-    have hρc : ρ ^ c = q⁻¹ := Real.rpow_inv_natCast_pow (inv_nonneg.2 hq0.le) hc.ne'
-    have hρ : 1 < ρ := Real.one_lt_rpow hq (by positivity)
-    refine ⟨⟨ρ, hρ, q⁻¹, fun t ↦ ?_⟩, fun t ↦ (h t).trans (pow_le_one₀ hq0.le hq1.le)⟩
-    rw [le_mul_inv_iff₀ (by positivity)]
-    calc ‖coeff t f‖ * ρ ^ t.degree ≤ q ^ (t.degree / c) * (ρ ^ c) ^ (t.degree / c + 1) := by
-          rw [← pow_mul]
-          gcongr
-          · exact h t
-          · exact hρ.le
-          · exact (Nat.lt_mul_div_succ _ hc).le
-      _ = q⁻¹ := by
-          rw [hρc, inv_pow, pow_succ]
-          field_simp
+    exact ⟨exists_norm_coeff_le_mul_inv_pow_of_le_pow hq0 hq1 hc h,
+      fun t ↦ (h t).trans (pow_le_one₀ hq0.le hq1.le)⟩
 
 end Defs
 
@@ -493,16 +525,14 @@ theorem mem_span_algebraMap_iff_norm_le {a : Subring.unitClosedBall K}
 
 end intWashnitzerAlgebra
 
-variable [CompleteSpace K]
-
-/-- **Units of the integral Monsky–Washnitzer algebra.** Over a complete ultrametric normed
-field, a series in `K°⟨X⟩†` is a unit there iff its constant coefficient has norm one and every
-other coefficient has norm less than one. -/
+/-- **Units of the integral Monsky–Washnitzer algebra.** Over an ultrametric normed field, a
+series in `K°⟨X⟩†` is a unit there iff its constant coefficient has norm one and every other
+coefficient has norm less than one. -/
 theorem isUnit_intWashnitzerAlgebra_iff {f : intWashnitzerAlgebra σ K} :
     IsUnit f ↔ ‖constantCoeff (f : MvPowerSeries σ K)‖ = 1 ∧
       ∀ t ≠ 0, ‖coeff t (f : MvPowerSeries σ K)‖ < 1 := by
   set F := intWashnitzerAlgebra.toWashnitzerAlgebra σ K f
-  have hF1 : ‖F‖ ≤ 1 := mem_intWashnitzerAlgebra_iff_norm_le_one.1 f.2
+  have hF1 : ‖F‖ ≤ 1 := mem_intWashnitzerAlgebra_iff_norm_le_one.1 f.property
   refine ⟨fun hf ↦ ?_, fun ⟨h0, hlt⟩ ↦ ?_⟩
   · -- The constant coefficients of `f` and of its inverse have norm at most one and multiply to
     -- one, so both have norm one; the other coefficients are then controlled by the unit
@@ -537,14 +567,15 @@ theorem isUnit_intWashnitzerAlgebra_iff {f : intWashnitzerAlgebra σ K} :
     · simpa [hu, F] using congrArg Subtype.val u.mul_inv
     · simpa [hu, F] using congrArg Subtype.val u.inv_mul
 
-/-- **The Jacobson radical of the integral Monsky–Washnitzer algebra.** Over a complete
-ultrametric normed field, a series in `K°⟨X⟩†` lies in the Jacobson radical iff all its
+/-- **The Jacobson radical of the integral Monsky–Washnitzer algebra.** Over an ultrametric
+normed field, a series in `K°⟨X⟩†` lies in the Jacobson radical iff all its
 coefficients have norm less than one. In particular, for every constant `π` with `‖π‖ < 1` and
 every `f ∈ K°⟨X⟩†`, the series `1 + π f` is a unit. -/
-theorem mem_jacobson_bot_intWashnitzerAlgebra_iff {f : intWashnitzerAlgebra σ K} :
-    f ∈ Ideal.jacobson ⊥ ↔ ∀ t, ‖coeff t (f : MvPowerSeries σ K)‖ < 1 := by
+theorem mem_jacobson_intWashnitzerAlgebra_iff {f : intWashnitzerAlgebra σ K} :
+    f ∈ Ring.jacobson (intWashnitzerAlgebra σ K) ↔
+      ∀ t, ‖coeff t (f : MvPowerSeries σ K)‖ < 1 := by
   classical
-  rw [Ideal.jacobson_bot, Ring.mem_jacobson_iff]
+  rw [Ring.mem_jacobson_iff]
   constructor
   · intro h t
     by_contra! ht
@@ -568,15 +599,7 @@ theorem mem_jacobson_bot_intWashnitzerAlgebra_iff {f : intWashnitzerAlgebra σ K
       simp [a, ha] at this
   · intro h y
     -- The coefficients of `f y` have norm less than one, so `f y + 1` passes the unit test.
-    have hfy : ∀ t, ‖coeff t ((f * y : intWashnitzerAlgebra σ K) : MvPowerSeries σ K)‖ < 1 := by
-      have hf : ‖intWashnitzerAlgebra.toWashnitzerAlgebra σ K f‖ < 1 :=
-        washnitzerAlgebra.norm_lt_iff.2 h
-      have hy : ‖intWashnitzerAlgebra.toWashnitzerAlgebra σ K y‖ ≤ 1 :=
-        mem_intWashnitzerAlgebra_iff_norm_le_one.1 y.2
-      have hlt := (norm_mul_le _ _).trans_lt
-        ((mul_le_of_le_one_right (norm_nonneg _) hy).trans_lt hf)
-      rw [← map_mul] at hlt
-      exact washnitzerAlgebra.norm_lt_iff.1 hlt
+    have hfy := intWashnitzerAlgebra.norm_coeff_mul_lt_one h y
     refine isUnit_intWashnitzerAlgebra_iff.2 ⟨?_, fun t ht ↦ ?_⟩
     · have h0 := hfy 0
       rw [coeff_zero_eq_constantCoeff_apply] at h0
@@ -598,23 +621,41 @@ local notation "R°" => Subring.unitClosedBall R
 
 namespace intWashnitzerAlgebra
 
+/-- **The coefficients of a series in `I · R°⟨X⟩†` lie in `I`**, for every ideal `I` of `R°`. -/
+private theorem coeff_mem_of_mem_map {I : Ideal R°} {f : intWashnitzerAlgebra σ R}
+    (hf : f ∈ I.map (algebraMap R° (intWashnitzerAlgebra σ R))) (t : σ →₀ ℕ) :
+    (⟨coeff t (f : MvPowerSeries σ R), Subring.mem_unitClosedBall.2 (norm_coeff_le_one f t)⟩ :
+      R°) ∈ I := by
+  have hf' : f ∈ I • (⊤ : Submodule R° (intWashnitzerAlgebra σ R)) := by
+    rwa [Ideal.smul_top_eq_map]
+  refine Submodule.smul_induction_on hf' (fun a ha g _ ↦ ?_) (fun f g hf hg ↦ ?_)
+  · convert I.mul_mem_right ⟨_, Subring.mem_unitClosedBall.2 (norm_coeff_le_one g t)⟩ ha using 1
+    exact Subtype.ext (by simp [Algebra.smul_def, coeff_C_mul])
+  · convert add_mem hf hg using 1
+    exact Subtype.ext (by simp)
+
+/-- **The polynomials lying in `I · R°⟨X⟩†` are those with coefficients in `I`.** For every ideal
+`I` of `R°`, the kernel of `R°[X] → R°⟨X⟩† ⧸ I` is `I · R°[X]`. -/
+theorem ker_mkₐ_map_comp_ofMvPolynomial (I : Ideal R°) :
+    RingHom.ker ((Ideal.Quotient.mkₐ R° (I.map (algebraMap R° (intWashnitzerAlgebra σ R)))).comp
+      (ofMvPolynomial σ R)) = I.map MvPolynomial.C := by
+  ext p
+  simp only [RingHom.mem_ker, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
+    Ideal.Quotient.eq_zero_iff_mem]
+  refine ⟨fun h ↦ MvPolynomial.mem_map_C_iff.2 fun t ↦ ?_, fun h ↦ ?_⟩
+  · convert coeff_mem_of_mem_map h t
+    exact (coeff_ofMvPolynomial p t).symm
+  · simpa [Ideal.map_map, ← MvPolynomial.algebraMap_eq] using
+      Ideal.mem_map_of_mem (ofMvPolynomial σ R) h
+
 /-- **The polynomials divisible by `ϖ` in `R°⟨X⟩†` are those divisible by `ϖ` in `R°[X]`.** The
 kernel of `R°[X] → R°⟨X⟩† ⧸ ϖ` is generated by `ϖ`. No hypothesis on `ϖ` is needed. -/
 theorem ker_mkₐ_comp_ofMvPolynomial (ϖ : R°) :
     RingHom.ker ((Ideal.Quotient.mkₐ R° (Ideal.span
       {algebraMap R° (intWashnitzerAlgebra σ R) ϖ})).comp (ofMvPolynomial σ R)) =
       Ideal.span {MvPolynomial.C ϖ} := by
-  ext p
-  simp only [RingHom.mem_ker, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
-    Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
-  refine ⟨fun ⟨g, hg⟩ ↦ (MvPolynomial.C_dvd_iff_dvd_coeff ϖ p).2 fun t ↦ ?_, fun h ↦ ?_⟩
-  · -- The coefficients of `p = ϖ g` are `ϖ` times the coefficients of `g`, which lie in `R°`.
-    refine ⟨⟨coeff t (g : MvPowerSeries σ R), Subring.mem_unitClosedBall.2
-      (norm_coeff_le_one g t)⟩, Subtype.ext ?_⟩
-    have := congrArg (fun x : intWashnitzerAlgebra σ R ↦ coeff t (x : MvPowerSeries σ R)) hg
-    simp only [coeff_ofMvPolynomial, MulMemClass.coe_mul, coe_algebraMap, coeff_C_mul] at this
-    exact this
-  · simpa using map_dvd (ofMvPolynomial σ R) h
+  convert ker_mkₐ_map_comp_ofMvPolynomial (σ := σ) (Ideal.span {ϖ}) using 4 <;>
+    rw [Ideal.map_span, Set.image_singleton]
 
 end intWashnitzerAlgebra
 
@@ -640,7 +681,8 @@ theorem exists_ofMvPolynomial_add_algebraMap_mul_eq {ϖ : K°} (hϖ : ϖ ≠ 0)
   have hf : Filter.Tendsto (fun t ↦ ‖coeff t (f : MvPowerSeries σ K)‖) Filter.cofinite
       (nhds 0) :=
     isRestricted_one_iff.1
-      (isRestricted_of_mem_washnitzerAlgebra (intWashnitzerAlgebra_le f.2) zero_le_one le_rfl)
+      (isRestricted_of_mem_washnitzerAlgebra (intWashnitzerAlgebra_le f.property) zero_le_one
+          le_rfl)
   have hS : {t | ¬ ‖coeff t (f : MvPowerSeries σ K)‖ < ‖(ϖ : K)‖}.Finite :=
     Filter.eventually_cofinite.1 (hf.eventually (gt_mem_nhds hϖ0))
   -- `p` is the part of `f` made of these coefficients.
@@ -664,52 +706,76 @@ theorem exists_ofMvPolynomial_add_algebraMap_mul_eq {ϖ : K°} (hϖ : ϖ ≠ 0)
     · simpa using ht.le
     · simp
   refine ⟨p, ⟨C (ϖ : K)⁻¹ * (h : MvPowerSeries σ K), mem_intWashnitzerAlgebra_iff.2
-    ⟨mul_mem (C_mem_washnitzerAlgebra _) (intWashnitzerAlgebra_le h.2), fun t ↦ ?_⟩⟩,
+    ⟨mul_mem (C_mem_washnitzerAlgebra _) (intWashnitzerAlgebra_le h.property), fun t ↦ ?_⟩⟩,
     Subtype.ext ?_⟩
   · simpa [coeff_C_mul] using hh t
   · simp [h, ← mul_assoc, ← map_mul, mul_inv_cancel₀ (show (ϖ : K) ≠ 0 by simpa using hϖ)]
 
-/-- **Polynomials surject onto `K°⟨X⟩† ⧸ ϖ`** for every nonzero `ϖ ∈ K°`. -/
-theorem surjective_mkₐ_comp_ofMvPolynomial {ϖ : K°} (hϖ : ϖ ≠ 0) :
-    Function.Surjective ((Ideal.Quotient.mkₐ K° (Ideal.span
-      {algebraMap K° (intWashnitzerAlgebra σ K) ϖ})).comp (ofMvPolynomial σ K)) := by
+/-- **Polynomials surject onto `K°⟨X⟩† ⧸ I`** for every nonzero ideal `I` of `K°`. -/
+theorem surjective_mkₐ_map_comp_ofMvPolynomial {I : Ideal K°} (hI : I ≠ ⊥) :
+    Function.Surjective ((Ideal.Quotient.mkₐ K°
+      (I.map (algebraMap K° (intWashnitzerAlgebra σ K)))).comp (ofMvPolynomial σ K)) := by
+  obtain ⟨ϖ, hϖI, hϖ⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hI
   intro x
   obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
   obtain ⟨p, g, rfl⟩ := exists_ofMvPolynomial_add_algebraMap_mul_eq hϖ f
   refine ⟨p, ?_⟩
   simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, map_add, map_mul,
-    Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_span_singleton_self _), zero_mul, add_zero]
+    Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_map_of_mem _ hϖI), zero_mul, add_zero]
 
-/-- **Reduction of the integral Monsky–Washnitzer algebra.** For every nonzero `ϖ ∈ K°`,
-`K°⟨X⟩† ⧸ ϖ ≃ (K° ⧸ ϖ)[X]`: overconvergent series with integral coefficients reduce modulo `ϖ`
-to polynomials. For a uniformiser `π` and `ϖ = πᵐ` this is
-`O_K⟨X⟩† ⧸ πᵐ ≃ (O_K ⧸ πᵐ)[X]`. -/
-noncomputable def quotientSpanEquivMvPolynomial {ϖ : K°} (hϖ : ϖ ≠ 0) :
-    (intWashnitzerAlgebra σ K ⧸ Ideal.span {algebraMap K° (intWashnitzerAlgebra σ K) ϖ}) ≃ₐ[K°]
-      MvPolynomial σ (K° ⧸ Ideal.span {ϖ}) :=
-  (Ideal.quotientKerAlgEquivOfSurjective (surjective_mkₐ_comp_ofMvPolynomial hϖ)).symm.trans <|
-    (Ideal.quotientEquivAlgOfEq K° (J := Ideal.map MvPolynomial.C (Ideal.span {ϖ})) (by
-      rw [ker_mkₐ_comp_ofMvPolynomial, Ideal.map_span, Set.image_singleton])).trans
-      (MvPolynomial.quotientEquivQuotientMvPolynomial (Ideal.span {ϖ})).symm
+/-- **Polynomials surject onto `K°⟨X⟩† ⧸ ϖ`** for every nonzero `ϖ ∈ K°`. -/
+theorem surjective_mkₐ_comp_ofMvPolynomial {ϖ : K°} (hϖ : ϖ ≠ 0) :
+    Function.Surjective ((Ideal.Quotient.mkₐ K° (Ideal.span
+      {algebraMap K° (intWashnitzerAlgebra σ K) ϖ})).comp (ofMvPolynomial σ K)) := by
+  convert surjective_mkₐ_map_comp_ofMvPolynomial (σ := σ) (I := Ideal.span {ϖ})
+    (by simpa using hϖ) using 4
+  all_goals rw [Ideal.map_span, Set.image_singleton]
+
+/-- **Reduction of the integral Monsky–Washnitzer algebra.** For every nonzero ideal `I` of `K°`,
+`K°⟨X⟩† ⧸ I ≃ (K° ⧸ I)[X]`: overconvergent series with integral coefficients reduce modulo `I`
+to polynomials. For a uniformiser `π` and `I = (πᵐ)` this is `O_K⟨X⟩† ⧸ πᵐ ≃ (O_K ⧸ πᵐ)[X]`; for
+the maximal ideal of `K°` it identifies the special fibre of `K°⟨X⟩†` with the polynomial ring over
+the residue field. -/
+noncomputable def quotientMapEquivMvPolynomial {I : Ideal K°} (hI : I ≠ ⊥) :
+    (intWashnitzerAlgebra σ K ⧸ I.map (algebraMap K° (intWashnitzerAlgebra σ K))) ≃ₐ[K°]
+      MvPolynomial σ (K° ⧸ I) :=
+  (Ideal.quotientKerAlgEquivOfSurjective (surjective_mkₐ_map_comp_ofMvPolynomial hI)).symm.trans <|
+    (Ideal.quotientEquivAlgOfEq K° (ker_mkₐ_map_comp_ofMvPolynomial I)).trans
+      (MvPolynomial.quotientEquivQuotientMvPolynomial I).symm
 
 /-- The reduction of the class of a polynomial over `K°` is its coefficientwise reduction. -/
 @[simp]
-theorem quotientSpanEquivMvPolynomial_mk_ofMvPolynomial {ϖ : K°} (hϖ : ϖ ≠ 0)
+theorem quotientMapEquivMvPolynomial_mk_ofMvPolynomial {I : Ideal K°} (hI : I ≠ ⊥)
     (p : MvPolynomial σ K°) :
-    quotientSpanEquivMvPolynomial hϖ (Ideal.Quotient.mk _ (ofMvPolynomial σ K p)) =
-      p.map (Ideal.Quotient.mk (Ideal.span {ϖ})) := by
-  have h : Ideal.Quotient.mk (Ideal.span {algebraMap K° (intWashnitzerAlgebra σ K) ϖ})
+    quotientMapEquivMvPolynomial hI (Ideal.Quotient.mk _ (ofMvPolynomial σ K p)) =
+      p.map (Ideal.Quotient.mk I) := by
+  have h : Ideal.Quotient.mk (I.map (algebraMap K° (intWashnitzerAlgebra σ K)))
       (ofMvPolynomial σ K p) = (Ideal.Quotient.mkₐ K° _).comp (ofMvPolynomial σ K) p := by
     rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk]
-  rw [quotientSpanEquivMvPolynomial, AlgEquiv.trans_apply, AlgEquiv.trans_apply, h,
+  rw [quotientMapEquivMvPolynomial, AlgEquiv.trans_apply, AlgEquiv.trans_apply, h,
     Ideal.quotientKerAlgEquivOfSurjective_symm_apply, Ideal.quotientEquivAlgOfEq_mk,
-    AlgEquiv.symm_apply_eq]
-  clear h
-  -- It remains to evaluate Mathlib's `(K° ⧸ ϖ)[X] ≃ K°[X] ⧸ ϖ` on a reduced polynomial.
-  induction p using MvPolynomial.induction_on with
-  | C a => simp [MvPolynomial.quotientEquivQuotientMvPolynomial]
-  | add p q hp hq => simp only [map_add, hp, hq]
-  | mul_X p i hp => simp [hp, MvPolynomial.quotientEquivQuotientMvPolynomial]
+    MvPolynomial.quotientEquivQuotientMvPolynomial_symm_mk]
+
+/-- **Homomorphisms out of `K°⟨X⟩†` are determined by the variables.** Two `K°`-algebra
+homomorphisms from `K°⟨X⟩†` into a `K°`-algebra `B` that is separated for the `ϖ`-adic topology
+of some nonzero `ϖ ∈ K°` agree as soon as they agree on the variables. -/
+theorem algHom_ext {B : Type*} [CommRing B] [Algebra K° B] {ϖ : K°} (hϖ : ϖ ≠ 0)
+    [IsHausdorff (Ideal.span {algebraMap K° B ϖ}) B] {φ ψ : intWashnitzerAlgebra σ K →ₐ[K°] B}
+    (h : ∀ i, φ (ofMvPolynomial σ K (MvPolynomial.X i)) =
+      ψ (ofMvPolynomial σ K (MvPolynomial.X i))) :
+    φ = ψ := by
+  have hpoly : φ.comp (ofMvPolynomial σ K) = ψ.comp (ofMvPolynomial σ K) :=
+    MvPolynomial.algHom_ext h
+  ext f
+  apply (IsHausdorff.eq_iff_smodEq (I := Ideal.span {algebraMap K° B ϖ})).mpr
+  intro n
+  obtain ⟨p, f', rfl⟩ := exists_ofMvPolynomial_add_algebraMap_mul_eq (pow_ne_zero n hϖ) f
+  rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, Ideal.span_singleton_pow,
+    Ideal.mem_span_singleton]
+  refine ⟨φ f' - ψ f', ?_⟩
+  have hp : φ (ofMvPolynomial σ K p) = ψ (ofMvPolynomial σ K p) := DFunLike.congr_fun hpoly p
+  rw [map_add, map_add, hp, map_mul, map_mul, AlgHom.commutes, AlgHom.commutes, map_pow]
+  ring
 
 end intWashnitzerAlgebra
 
@@ -736,7 +802,7 @@ ball `T°` of the unit-radius Tate algebra `T = R⟨X⟩`. The ring `T°` consis
 series with coefficients in `R°`. -/
 noncomputable def toTate : intWashnitzerAlgebra σ R →+* Subring.unitClosedBall T :=
   ((washnitzerAlgebra.toTate σ R).toRingHom.comp (toWashnitzerAlgebra σ R)).codRestrict _
-    fun f ↦ Subring.mem_unitClosedBall.2 (mem_intWashnitzerAlgebra_iff_norm_le_one.1 f.2)
+    fun f ↦ Subring.mem_unitClosedBall.2 (mem_intWashnitzerAlgebra_iff_norm_le_one.1 f.property)
 
 /-- The inclusion into `T°` does not change the underlying series. -/
 @[simp]
@@ -789,7 +855,7 @@ theorem mem_span_algebraMap_pow_iff {ϖ : K°} (n : ℕ)
   · intro h
     -- `ϖ⁻ⁿ f` is overconvergent with coefficients of norm at most one.
     refine ⟨⟨C ((ϖ : K) ^ n)⁻¹ * (f : MvPowerSeries σ K), mem_intWashnitzerAlgebra_iff.2
-      ⟨mul_mem (C_mem_washnitzerAlgebra _) (intWashnitzerAlgebra_le f.2), fun t ↦ ?_⟩⟩,
+      ⟨mul_mem (C_mem_washnitzerAlgebra _) (intWashnitzerAlgebra_le f.property), fun t ↦ ?_⟩⟩,
       Subtype.ext ?_⟩
     · rw [coeff_C_mul, norm_mul, norm_inv, norm_pow]
       exact inv_mul_le_one_of_le₀ (h t) (by positivity)
@@ -826,7 +892,7 @@ theorem quotientMap_toTate_bijective {ϖ : K°} (hϖ : ϖ ≠ 0) (n : ℕ) :
     Function.Bijective (Ideal.quotientMap (Ideal.span {toTate σ K (algebraMap K° _ ϖ)} ^ n)
       (toTate σ K) ((Ideal.pow_right_mono span_algebraMap_le_comap_toTate n).trans
         (Ideal.le_comap_pow _ n))) := by
-  rcases (Subring.mem_unitClosedBall.1 ϖ.2).lt_or_eq with hϖ1 | hϖ1
+  rcases (Subring.mem_unitClosedBall.1 ϖ.property).lt_or_eq with hϖ1 | hϖ1
   · have hr : 0 < ‖(ϖ : K)‖ ^ n := pow_pos (norm_pos_iff.2 (by simpa using hϖ)) n
     refine ⟨Ideal.quotientMap_injective' fun f hf ↦ ?_, fun y ↦ ?_⟩
     · rw [Ideal.mem_comap, mem_span_toTate_algebraMap_pow_iff hϖ hϖ1] at hf
@@ -839,7 +905,7 @@ theorem quotientMap_toTate_bijective {ϖ : K°} (hϖ : ϖ ≠ 0) (n : ℕ) :
       have hw1 : ‖w‖ ≤ 1 := by
         have h := IsUltrametricDist.norm_add_le_max (s : T) (washnitzerAlgebra.toTate σ K w - s)
         rw [add_sub_cancel] at h
-        exact h.trans (max_le (Subring.mem_unitClosedBall.1 s.2)
+        exact h.trans (max_le (Subring.mem_unitClosedBall.1 s.property)
           (hw.le.trans (pow_le_one₀ (norm_nonneg _) hϖ1.le)))
       refine ⟨Ideal.Quotient.mk _ ⟨w, mem_intWashnitzerAlgebra_iff_norm_le_one.2 hw1⟩, ?_⟩
       rw [Ideal.quotientMap_mk, Ideal.Quotient.eq, mem_span_toTate_algebraMap_pow_iff hϖ hϖ1]

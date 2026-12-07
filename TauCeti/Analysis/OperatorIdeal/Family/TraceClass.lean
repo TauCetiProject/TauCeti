@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten
+public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Scale
 public import TauCeti.Analysis.OperatorIdeal.Nuclear.Basic
 
 /-!
@@ -29,11 +30,14 @@ The trace-class family is the `p = 1` member of the Schatten scale.
 
 * `TauCeti.OperatorIdealFamily.traceClass`: the trace-class operator-ideal family.
 * `TauCeti.OperatorIdealFamily.gauge_traceClass`: its gauge is the nuclear gauge.
+* `TauCeti.OperatorIdealFamily.mem_finiteSubmodule_traceClass_iff_nuclearENorm_ne_top`:
+  membership in the ideal is finiteness of the nuclear gauge.
 * `TauCeti.OperatorIdealFamily.mem_finiteSubmodule_traceClass_iff`: membership in the ideal is
   summability of the approximation numbers.
 * `TauCeti.OperatorIdealFamily.traceClass_isComplete`: its normed carriers are complete.
 * `TauCeti.OperatorIdealFamily.schatten_one`: the Schatten family at `p = 1` is the trace-class
   family.
+* `TauCeti.schattenGauge_one`: the extended Schatten gauge at `p = 1` is the nuclear gauge.
 * `TauCeti.SymmetricOperatorIdealFamily.traceClass`: the adjoint-invariant diagonal family.
 
 ## References
@@ -73,12 +77,16 @@ variable {E : Type v} {F : Type w}
 theorem gauge_traceClass (T : E →L[𝕜] F) :
     (traceClass.{u, v, w} 𝕜).gauge T = T.nuclearENorm := (rfl)
 
+/-- An operator is trace class exactly when its nuclear gauge is finite. -/
+theorem mem_finiteSubmodule_traceClass_iff_nuclearENorm_ne_top (T : E →L[𝕜] F) :
+    T ∈ ((traceClass.{u, v, w} 𝕜).operatorGauge E F).finiteSubmodule ↔ T.nuclearENorm ≠ ∞ := by
+  rw [OperatorGauge.mem_finiteSubmodule, operatorGauge_apply, gauge_traceClass, lt_top_iff_ne_top]
+
 /-- An operator is trace class exactly when its approximation numbers are summable. -/
 theorem mem_finiteSubmodule_traceClass_iff (T : E →L[𝕜] F) :
     T ∈ ((traceClass.{u, v, w} 𝕜).operatorGauge E F).finiteSubmodule ↔
       Summable T.singularValue := by
-  rw [OperatorGauge.mem_finiteSubmodule, operatorGauge_apply, gauge_traceClass, lt_top_iff_ne_top,
-    T.nuclearENorm_ne_top_iff_summable]
+  rw [mem_finiteSubmodule_traceClass_iff_nuclearENorm_ne_top, T.nuclearENorm_ne_top_iff_summable]
 
 /-- The trace-class operator-ideal family has complete normed carriers. -/
 instance traceClass_isComplete : (traceClass.{u, v, w} 𝕜).IsComplete :=
@@ -92,6 +100,15 @@ theorem schatten_one : schatten.{u, v, w} 𝕜 1 le_rfl = traceClass 𝕜 := by
   simp [ContinuousLinearMap.nuclearENorm_def]
 
 end OperatorIdealFamily
+
+/-- The extended Schatten gauge at `p = 1` is the nuclear gauge `Σ aₙ`. -/
+@[simp]
+theorem schattenGauge_one {𝕜 E F : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+    (X : E →L[𝕜] F) : schattenGauge 1 X = X.nuclearENorm := by
+  rw [schattenGauge_eq_tsum_of_ne_top 1 ENNReal.one_ne_top, ContinuousLinearMap.nuclearENorm_def]
+  simp
 
 namespace SymmetricOperatorIdealFamily
 

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Lie.SemiDirect
 public import Mathlib.RingTheory.Finiteness.Prod
 public import TauCeti.Algebra.Lie.Solvable.Basic
 public import TauCeti.Algebra.Lie.Subalgebra.Normalizer
+import TauCeti.LinearAlgebra.Projection.ProdEquiv
 import TauCeti.LinearAlgebra.Submodule.Compl
 
 /-!
@@ -143,18 +144,14 @@ theorem semiDirectSumHom_apply (z : ↥S ⋊⁅(ad S).comp H.incl⁆ ↥H) :
 
 variable {S H}
 
--- `semiDirectSumHom S H` is, as a map of sets, the coproduct of the two inclusions precomposed
--- with `LieAlgebra.SemiDirectSum.toProdl`, so its injectivity and surjectivity are exactly
--- Mathlib's kernel and range computations for `LinearMap.coprod`.
 theorem semiDirectSumHom_injective (h : Disjoint S.toSubmodule H.toSubmodule) :
     Function.Injective (semiDirectSumHom S H) := by
-  have hd : Disjoint (LinearMap.range S.toSubmodule.subtype)
-      (LinearMap.range H.toSubmodule.subtype) := by
-    rwa [Submodule.range_subtype, Submodule.range_subtype]
-  have hcoprod : Function.Injective (S.toSubmodule.subtype.coprod H.toSubmodule.subtype) := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_coprod_of_disjoint_range _ _ hd,
-      Submodule.ker_subtype, Submodule.ker_subtype, Submodule.prod_bot]
-  exact hcoprod.comp (LieAlgebra.SemiDirectSum.toProdl ((ad S).comp H.incl)).injective
+  intro z w hzw
+  apply (LieAlgebra.SemiDirectSum.toProdl ((ad S).comp H.incl)).injective
+  apply (S.toSubmodule.prodEquivSupOfDisjoint H.toSubmodule h).injective
+  apply Subtype.val_injective
+  simpa only [Submodule.coe_prodEquivSupOfDisjoint_apply, LieAlgebra.SemiDirectSum.toProdl_coe,
+    LieAlgebra.SemiDirectSum.toProd_apply, semiDirectSumHom_apply] using hzw
 
 theorem semiDirectSumHom_surjective (h : Codisjoint S.toSubmodule H.toSubmodule) :
     Function.Surjective (semiDirectSumHom S H) := by
@@ -181,7 +178,7 @@ noncomputable def semiDirectSumEquiv (h : IsCompl S.toSubmodule H.toSubmodule) :
 theorem semiDirectSumEquiv_apply (h : IsCompl S.toSubmodule H.toSubmodule)
     (z : ↥S ⋊⁅(ad S).comp H.incl⁆ ↥H) :
     semiDirectSumEquiv S H h z = (z.left : L) + (z.right : L) :=
-  (LieEquiv.ofBijective_toFun _ (semiDirectSumHom_bijective h) z).trans
+  (LieEquiv.ofBijective_apply _ (semiDirectSumHom_bijective h) z).trans
     (semiDirectSumHom_apply S H z)
 
 theorem semiDirectSumEquiv_inl (h : IsCompl S.toSubmodule H.toSubmodule) (s : S) :
@@ -305,6 +302,11 @@ rewrites the left-hand side to `∃ y, inr ψ y = z`. -/
 theorem mem_range_inr {z : K ⋊⁅ψ⁆ L} : z ∈ (inr ψ).range ↔ z.left = 0 := by
   rw [LieHom.mem_range]
   exact ⟨fun ⟨y, hy⟩ => hy ▸ rfl, fun hz => ⟨z.right, by ext <;> simp [hz]⟩⟩
+
+/-- An element of the semidirect sum lies in the kernel of the projection to `L` exactly when its
+`L`-component vanishes. -/
+theorem mem_ker_projr {x : K ⋊⁅ψ⁆ L} : x ∈ (projr ψ).ker ↔ x.right = 0 := by
+  rw [LieHom.mem_ker, projr_mk]
 
 /-- An external semidirect sum carries the internal data that recognises it: the kernel of the
 projection onto the right factor is an ideal, the range of the inclusion of the right factor is a

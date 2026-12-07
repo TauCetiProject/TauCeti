@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Linearization
+public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Localized.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Localized.AlongMap
 
@@ -19,9 +19,14 @@ particular, it can be confined to a compact core, leaving the cylindrical end da
 
 The realization is an exact affine identity for the nonlinear operator, not only a formal
 linearization: adding `r δK_s` changes its value by `r v`. Consequently its parameter derivative
-is `v`. There is no immersion or nonconstancy hypothesis on the map. This distinguishes
-Hamiltonian variations from variations of the almost complex structure, which multiply the
-perturbed derivative of the map.
+is `v`. Over a point where `δK` vanishes identically, it does not change the operator at all
+(`SymplecticForm.floerOperator_add_sub_eq_zero`), so a `C¹` variation supported over a set on
+which the Hamiltonian is differentiable along the map changes the operator by `-r X_{δK}(u)`
+everywhere (`SymplecticForm.floerOperator_add_const_mul_left_of_tsupport_subset`; for `r = 1`,
+`SymplecticForm.floerOperator_add_sub_floerOperator` and
+`SymplecticForm.floerOperator_add_sub_floerOperator_of_tsupport_subset`). There is no
+immersion or nonconstancy hypothesis on the map. This distinguishes Hamiltonian variations from
+variations of the almost complex structure, which multiply the perturbed derivative of the map.
 
 The same holds for whole fields along the map: a single localized variation `δK` changes the
 operator by any prescribed smooth compactly supported field `ξ`
@@ -68,6 +73,24 @@ theorem floerOperator_add_const_mul_left (ω : SymplecticForm V)
   simp only [floerOperator_def, hX]
   abel
 
+/-- The change of the Floer operator at `u z` when a Hamiltonian variation `δK`, differentiable at
+`u z` like `K_s(z)`, is added to its `ds` component is `-X_{δK(z)}(u z)`. -/
+theorem floerOperator_add_sub_floerOperator (ω : SymplecticForm V)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt δK : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (z : ℝ × ℝ)
+    (hKs : DifferentiableAt ℝ (Ks z) (u z)) (hδK : DifferentiableAt ℝ (δK z) (u z)) :
+    ω.floerOperator J (fun w y ↦ Ks w y + δK w y) Kt u z - ω.floerOperator J Ks Kt u z =
+      -ω.hamiltonianVectorField (δK z) (u z) := by
+  have h := ω.floerOperator_add_const_mul_left J Ks Kt δK u z hKs hδK 1
+  simp only [one_mul, one_smul] at h
+  rw [h, sub_sub_cancel_left]
+
+/-- Over a point where the Hamiltonian variation `δK` vanishes identically, it does not change the
+Floer operator. -/
+theorem floerOperator_add_sub_eq_zero (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
+    (Ks Kt δK : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) {z : ℝ × ℝ} (hz : ∀ y, δK z y = 0) :
+    ω.floerOperator J (fun w y ↦ Ks w y + δK w y) Kt u z - ω.floerOperator J Ks Kt u z = 0 := by
+  simp [floerOperator_def, hz]
+
 /-- A smooth Hamiltonian variation supported in any neighborhood of `(z, u z)` realizes any
 prescribed direction of the Floer operator. The formula holds for every real parameter, and
 also when `u` is constant. Only the original `ds` Hamiltonian must be differentiable at the
@@ -108,12 +131,12 @@ theorem exists_contDiff_hasDerivAt_floerOperator (ω : SymplecticForm V)
   simp_rw [h]
   simpa using ((hasDerivAt_id r).smul_const v).const_add (ω.floerOperator J Ks Kt u z)
 
-/-- Adding a variation `r δK` supported over `Ω`, on which `Ks` is differentiable along `u`,
+/-- Adding a `C¹` variation `r δK` supported over `Ω`, on which `Ks` is differentiable along `u`,
 changes the Floer operator at every point by `-r X_{δK z}(u z)`. -/
-private theorem floerOperator_add_const_mul_left_of_tsupport_subset (ω : SymplecticForm V)
+theorem floerOperator_add_const_mul_left_of_tsupport_subset (ω : SymplecticForm V)
     (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V)
     {Ω : Set (ℝ × ℝ)} (hKs : ∀ z ∈ Ω, DifferentiableAt ℝ (Ks z) (u z))
-    {δK : ℝ × ℝ → V → ℝ} (hδK : ContDiff ℝ (⊤ : ℕ∞) (Function.uncurry δK))
+    {δK : ℝ × ℝ → V → ℝ} (hδK : ContDiff ℝ 1 (Function.uncurry δK))
     (hδKΩ : tsupport (Function.uncurry δK) ⊆ Ω ×ˢ univ) (z : ℝ × ℝ) (r : ℝ) :
     ω.floerOperator J (fun w y ↦ Ks w y + r * δK w y) Kt u z =
       ω.floerOperator J Ks Kt u z - r • ω.hamiltonianVectorField (δK z) (u z) := by
@@ -124,7 +147,22 @@ private theorem floerOperator_add_const_mul_left_of_tsupport_subset (ω : Symple
     have h0 : δK z = fun _ ↦ 0 := funext fun y ↦
       image_eq_zero_of_notMem_tsupport (f := Function.uncurry δK) (x := (z, y))
         fun h ↦ hz (hδKΩ h).1
-    simp [floerOperator_def, h0]
+    rw [sub_eq_zero.1 (ω.floerOperator_add_sub_eq_zero J Ks Kt (fun w y ↦ r * δK w y) u
+      fun y ↦ by simp [h0])]
+    simp [h0]
+
+/-- Adding a `C¹` variation `δK` supported over `Ω`, on which `Ks` is differentiable along `u`,
+changes the Floer operator at every point by `-X_{δK z}(u z)`. -/
+theorem floerOperator_add_sub_floerOperator_of_tsupport_subset (ω : SymplecticForm V)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V)
+    {Ω : Set (ℝ × ℝ)} (hKs : ∀ z ∈ Ω, DifferentiableAt ℝ (Ks z) (u z))
+    {δK : ℝ × ℝ → V → ℝ} (hδK : ContDiff ℝ 1 (Function.uncurry δK))
+    (hδKΩ : tsupport (Function.uncurry δK) ⊆ Ω ×ˢ univ) (z : ℝ × ℝ) :
+    ω.floerOperator J (fun w y ↦ Ks w y + δK w y) Kt u z - ω.floerOperator J Ks Kt u z =
+      -ω.hamiltonianVectorField (δK z) (u z) := by
+  have h := ω.floerOperator_add_const_mul_left_of_tsupport_subset J Ks Kt u hKs hδK hδKΩ z 1
+  simp only [one_mul, one_smul] at h
+  rw [h, sub_sub_cancel_left]
 
 /-- **Hamiltonian variations realize every field along a map.** Let `u` be continuous on an open
 set `Ω` on which `Ks` is differentiable along `u`, and let `W` be a neighborhood of each point
@@ -147,8 +185,9 @@ theorem exists_contDiff_floerOperator_add_const_mul_left_eq_add (ω : Symplectic
   obtain ⟨δK, hδK, hδKc, hδKW, hX⟩ := ω.exists_contDiff_hamiltonianVectorField_comp_eq hu hWΩ
     (ξ := -ξ) hξ.neg hξc.neg (by rwa [tsupport_neg])
   refine ⟨δK, hδK, hδKc, hδKW.trans inter_subset_left, fun z r ↦ ?_⟩
-  rw [floerOperator_add_const_mul_left_of_tsupport_subset ω J Ks Kt u hKs hδK
-    (hδKW.trans inter_subset_right), hX, Pi.neg_apply, smul_neg, sub_neg_eq_add]
+  rw [floerOperator_add_const_mul_left_of_tsupport_subset ω J Ks Kt u hKs
+    (hδK.of_le (WithTop.coe_le_coe.2 le_top)) (hδKW.trans inter_subset_right), hX,
+    Pi.neg_apply, smul_neg, sub_neg_eq_add]
 
 variable {μ : Measure (ℝ × ℝ)}
 
@@ -174,12 +213,8 @@ theorem ae_eq_zero_of_forall_integral_apply_floerOperator_add_sub_eq_zero (ω : 
     inter_mem (hW z hz) ((hΩ.prod isOpen_univ).mem_nhds ⟨hz, mem_univ _⟩)
   refine ω.ae_eq_zero_of_forall_integral_apply_hamiltonianVectorField_eq_zero hΩ hu hWΩ hη
     fun δK hδK hδKc hδKW ↦ ?_
-  have hF (z : ℝ × ℝ) : ω.floerOperator J (fun w y ↦ Ks w y + δK w y) Kt u z -
-      ω.floerOperator J Ks Kt u z = -ω.hamiltonianVectorField (δK z) (u z) := by
-    have h₁ := floerOperator_add_const_mul_left_of_tsupport_subset ω J Ks Kt u hKs hδK
-      (hδKW.trans inter_subset_right) z 1
-    simp only [one_mul, one_smul] at h₁
-    rw [h₁, sub_sub_cancel_left]
+  have hF := ω.floerOperator_add_sub_floerOperator_of_tsupport_subset J Ks Kt u hKs
+    (hδK.of_le (WithTop.coe_le_coe.2 le_top)) (hδKW.trans inter_subset_right)
   have h' := h δK hδK hδKc (hδKW.trans inter_subset_left)
   simp_rw [hF, map_neg, integral_neg, neg_eq_zero] at h'
   exact h'

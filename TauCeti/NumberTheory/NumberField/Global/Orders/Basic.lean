@@ -39,6 +39,8 @@ maximal order itself is packaged as `maximalNumberFieldOrder K`.
   of its number field.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.toRingOfIntegers_injective`: an order is determined
   by its copy inside the maximal order.
+* `TauCeti.GlobalNumberFields.NumberFieldOrder.range_unitsMap_le_range_unitsMap`: inside
+  `(𝓞 K)ˣ`, the units of `O` lie among the units of `O'`.
 * `Ideal.restrictScalars_coeIdeal_map_toRingOfIntegersEquiv_mul_one`:
   over `ℤ`, an ideal of an order times `𝓞 K` is its extension to `𝓞 K`.
 
@@ -140,8 +142,8 @@ theorem mem_toRingOfIntegers (O : NumberFieldOrder K) {x : 𝓞 K} :
 This moves ideals of the order between the two models: comparisons with ideals of `𝓞 K` use the
 former, fractional ideals and Picard groups the latter. -/
 def toRingOfIntegersEquiv (O : NumberFieldOrder K) : O.toRingOfIntegers ≃+* O.toSubalgebra where
-  toFun x := ⟨((x : 𝓞 K) : K), x.2⟩
-  invFun y := ⟨⟨y, O.le_ringOfIntegers y.2⟩, O.mem_toRingOfIntegers.mpr y.2⟩
+  toFun x := ⟨((x : 𝓞 K) : K), x.property⟩
+  invFun y := ⟨⟨y, O.le_ringOfIntegers y.property⟩, O.mem_toRingOfIntegers.mpr y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
@@ -165,6 +167,16 @@ theorem toRingOfIntegers_le_toRingOfIntegers_iff {O O' : NumberFieldOrder K} :
     O.toRingOfIntegers ≤ O'.toRingOfIntegers ↔ O.toSubalgebra ≤ O'.toSubalgebra :=
   ⟨fun h x hx ↦ O'.mem_toRingOfIntegers (x := ⟨x, O.le_ringOfIntegers hx⟩) |>.mp
     (h (O.mem_toRingOfIntegers.mpr hx)), fun h _ hx ↦ h hx⟩
+
+/-- **Units of an order are units of an overorder.** For orders `O ⊆ O'`, the image of `Oˣ` in
+`(𝓞 K)ˣ` lies in the image of `O'ˣ`. -/
+theorem range_unitsMap_le_range_unitsMap {O O' : NumberFieldOrder K}
+    (h : O.toSubalgebra ≤ O'.toSubalgebra) :
+    (Units.map (O.toRingOfIntegers.val : O.toRingOfIntegers →* 𝓞 K)).range ≤
+      (Units.map (O'.toRingOfIntegers.val : O'.toRingOfIntegers →* 𝓞 K)).range := by
+  rintro _ ⟨w, rfl⟩
+  exact ⟨Units.map (Subalgebra.inclusion (toRingOfIntegers_le_toRingOfIntegers_iff.mpr h) :
+    O.toRingOfIntegers →* O'.toRingOfIntegers) w, Units.ext rfl⟩
 
 /-- An order is determined by its copy inside the maximal order. -/
 theorem toRingOfIntegers_injective :
@@ -226,7 +238,7 @@ theorem _root_.Ideal.restrictScalars_coeIdeal_map_toRingOfIntegersEquiv_mul_one
   -- The extension of `I` is the `𝓞 K`-span of the elements of `I`.
   have hspan : (((I.map (O.toRingOfIntegers.val : O.toRingOfIntegers →+* 𝓞 K) : Ideal (𝓞 K)) :
       FractionalIdeal (𝓞 K)⁰ K) : Submodule (𝓞 K) K) = Submodule.span (𝓞 K) (i : Set K) := by
-    rw [FractionalIdeal.coe_coeIdeal, Ideal.map, IsLocalization.coeSubmodule_span,
+    rw [FractionalIdeal.coeToSubmodule_coeIdeal, Ideal.map, IsLocalization.coeSubmodule_span,
       Set.image_image]
     congr 1
     ext y

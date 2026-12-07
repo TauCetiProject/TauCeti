@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.CountableSeminorms
 public import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 
 /-!
 # Finite-atlas `C^k` norms
@@ -42,6 +43,11 @@ targets and interiors are relative to them. The coefficient space is an arbitrar
   seminorm is bounded by a multiple of the finite-atlas seminorm.
 * `ContMDiffMap.exists_finiteAtlasSeminorm_le`: the seminorm of any finite atlas is bounded by
   a multiple of that of a covering atlas; so any two covering atlases give equivalent norms.
+* `ContMDiffMap.exists_norm_iteratedFDeriv_extChartAt_symm_le_chartCkSeminorm` and
+  `ContMDiffMap.exists_norm_iteratedFDeriv_extChartAt_symm_le`: on a boundaryless manifold
+  modelled on a locally compact space, near each point of a chart target, a compact chart seminorm
+  and hence the finite-atlas seminorm bound the coordinate derivatives of order at most `k`.
+* `ContMDiffMap.norm_apply_le_finiteAtlasSeminorm`: the finite-atlas seminorm bounds every value.
 * `ContMDiffMap.finiteAtlasSeminorm_eq_zero_iff`: the finite-atlas seminorm is a norm.
 * `ContMDiffMap.withSeminorms_finiteAtlasSeminorm`: it generates the weak Whitney topology on
   `C^k` maps.
@@ -105,6 +111,44 @@ theorem continuous_finiteAtlasSeminorm (k : ℕ) (hk : k ≤ n) :
 
 variable {c K}
 
+/-- Convergence in the finite-atlas `C^k` seminorm gives pointwise convergence of the coordinate
+derivatives of order at most `k` on the pieces. -/
+theorem tendsto_chartIteratedFDeriv_of_tendsto_finiteAtlasSeminorm {k : ℕ} {hk : k ≤ n}
+    {β : Type*} {l : Filter β} {u : β → C^n⟮I, M; 𝓘(𝕜, F), F⟯} {g : C^n⟮I, M; 𝓘(𝕜, F), F⟯}
+    (h : Tendsto (fun b ↦ finiteAtlasSeminorm c K k hk (u b - g)) l (𝓝 0)) (i : ι) {m : ℕ}
+    (hm : m ≤ k) {z : (extChartAt I (c i)).target} (hz : z ∈ K i) :
+    Tendsto (fun b ↦ chartIteratedFDeriv (u b) (c i) m ((Nat.cast_le.mpr hm).trans hk) z) l
+      (𝓝 (chartIteratedFDeriv g (c i) m ((Nat.cast_le.mpr hm).trans hk) z)) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun b ↦ ?_) h
+  have hb := (finiteAtlasSeminorm_le_iff c K k hk (u b - g) (apply_nonneg _ _)).mp le_rfl i m hm
+    z hz
+  rwa [chartIteratedFDeriv_sub, ContinuousMap.sub_apply] at hb
+
+/-- **Coordinate derivatives are locally bounded by a compact chart seminorm.** On a
+boundaryless manifold modelled on a locally compact space, each point of a chart target has a
+neighbourhood on which the coordinate derivatives of order at most `k` of vector-valued maps are
+bounded by one compact chart `C^k` seminorm of the same chart. -/
+theorem exists_norm_iteratedFDeriv_extChartAt_symm_le_chartCkSeminorm [I.Boundaryless]
+    [LocallyCompactSpace E] (x : M) {w₀ : E} (hw₀ : w₀ ∈ (extChartAt I x).target) (k : ℕ)
+    (hk : k ≤ n) {m : ℕ} (hm : m ≤ k) :
+    ∃ L : TopologicalSpace.Compacts (extChartAt I x).target, ∀ᶠ z in 𝓝 w₀,
+      ∀ f : C^n⟮I, M; 𝓘(𝕜, F), F⟯,
+        ‖iteratedFDeriv 𝕜 m (fun w ↦ f ((extChartAt I x).symm w)) z‖ ≤
+          chartCkSeminorm x L k hk f := by
+  have ht : IsOpen (extChartAt I x).target := isOpen_extChartAt_target x
+  -- A compact neighbourhood of `w₀` in the chart target gives a compact chart seminorm.
+  obtain ⟨L, hL, hw₀L, hLt⟩ := exists_compact_subset ht hw₀
+  let L' : TopologicalSpace.Compacts (extChartAt I x).target := ⟨Subtype.val ⁻¹' L,
+    Topology.IsEmbedding.subtypeVal.isCompact_iff.2 (by
+      rwa [Subtype.image_preimage_coe, inter_eq_right.2 hLt])⟩
+  refine ⟨L', ?_⟩
+  filter_upwards [mem_interior_iff_mem_nhds.1 hw₀L] with z hz f
+  have hz' := (chartCkSeminorm_le_iff x L' k hk f (apply_nonneg _ _)).mp le_rfl m hm
+    ⟨z, hLt hz⟩ hz
+  rwa [chartIteratedFDeriv_self_target_apply, iteratedFDerivWithin_of_isOpen m ht (hLt hz)]
+    at hz'
+
 section Cover
 
 variable (hK : ∀ y : M, ∃ i, ∃ hy : y ∈ (extChartAt I (c i)).source,
@@ -142,7 +186,8 @@ theorem exists_chartCkSeminorm_le_finiteAtlasSeminorm (x : M)
   have hsum : 0 ≤ ∑ i, C i := Finset.sum_nonneg fun i _ ↦ (hC i).le
   refine ⟨1 + ∑ i, C i, add_pos_of_pos_of_nonneg zero_lt_one hsum, fun f ↦ ?_⟩
   refine chartCkSeminorm_le_of_subset_biUnion x L Finset.univ (fun i ↦ ⟨P i, hP i⟩) hLP.subset
-    k hk _ (fun i _ ↦ (hC i).le) f fun i _ ↦ (hbound i f).trans ?_
+    k hk (fun i _ ↦ (hC i).le) f (apply_nonneg (finiteAtlasSeminorm c K k hk) f)
+    fun i _ ↦ (hbound i f).trans ?_
   exact mul_le_mul_of_nonneg_left (chartCkSeminorm_le_finiteAtlasSeminorm c K k hk i f) (hC i).le
 
 include hK in
@@ -167,11 +212,47 @@ theorem exists_finiteAtlasSeminorm_le {ι' : Type*} [Fintype ι'] (c' : ι' → 
     _ ≤ (1 + ∑ i, C i) * finiteAtlasSeminorm c K k hk f :=
         mul_le_mul_of_nonneg_right (le_add_of_nonneg_left zero_le_one) (apply_nonneg _ _)
 
+include hK in
+/-- **Coordinate derivatives are locally bounded by the finite-atlas seminorm.** On a
+boundaryless manifold modelled on a locally compact space, near each point of a chart target, the
+coordinate derivatives of order at most `k` of vector-valued maps are bounded by one multiple of
+their finite-atlas seminorms. -/
+theorem exists_norm_iteratedFDeriv_extChartAt_symm_le [I.Boundaryless] [LocallyCompactSpace E]
+    (x : M) {w₀ : E} (hw₀ : w₀ ∈ (extChartAt I x).target) (k : ℕ) (hk : k ≤ n) {m : ℕ}
+    (hm : m ≤ k) :
+    ∃ C, ∀ᶠ z in 𝓝 w₀, ∀ f : C^n⟮I, M; 𝓘(𝕜, F), F⟯,
+      ‖iteratedFDeriv 𝕜 m (fun w ↦ f ((extChartAt I x).symm w)) z‖ ≤
+        C * finiteAtlasSeminorm c K k hk f := by
+  obtain ⟨L, hL⟩ := exists_norm_iteratedFDeriv_extChartAt_symm_le_chartCkSeminorm (F := F) x hw₀
+    k hk hm
+  obtain ⟨C, -, hC⟩ := exists_chartCkSeminorm_le_finiteAtlasSeminorm (F := F) hK x L k hk
+  exact ⟨C, hL.mono fun z hz f ↦ (hz f).trans (hC f)⟩
+
 end Cover
 
+/-- Every value of a map is bounded by its finite-atlas seminorm when the compact pieces cover the
+manifold, since every point then has coordinates in some compact piece, where the derivative of
+order zero is the value of the map. -/
+theorem norm_apply_le_finiteAtlasSeminorm
+    (hK : ∀ y : M, ∃ i, ∃ hy : y ∈ (extChartAt I (c i)).source,
+      (⟨extChartAt I (c i) y, (extChartAt I (c i)).map_source hy⟩ :
+        (extChartAt I (c i)).target) ∈ K i)
+    (k : ℕ) (hk : k ≤ n) (f : C^n⟮I, M; 𝓘(𝕜, F), F⟯) (y : M) :
+    ‖f y‖ ≤ finiteAtlasSeminorm c K k hk f := by
+  obtain ⟨i, hy, hyK⟩ := hK y
+  have hle := (finiteAtlasSeminorm_le_iff c K k hk f (apply_nonneg _ _)).mp le_rfl i 0
+    (Nat.zero_le k) _ hyK
+  have hval := chartIteratedFDeriv_zero_apply f (c i)
+    ⟨extChartAt I (c i) y, (extChartAt I (c i)).map_source hy⟩ (fun j ↦ Fin.elim0 j)
+  rw [(extChartAt I (c i)).left_inv hy] at hval
+  rw [← hval]
+  -- The two norms differ only in the spelling of the chart target in the coercion type.
+  exact ((ContinuousMultilinearMap.le_opNorm _ _).trans_eq
+    (by rw [Finset.univ_eq_empty, Finset.prod_empty, mul_one]; rfl)).trans hle
+
 /-- **The finite-atlas seminorm is a norm**: it vanishes only on the zero map when the compact
-pieces cover the manifold, since every point then has coordinates in some compact piece, where
-the derivative of order zero is the value of the map. -/
+pieces cover the manifold, since it bounds every value of the map
+(`ContMDiffMap.norm_apply_le_finiteAtlasSeminorm`). -/
 theorem finiteAtlasSeminorm_eq_zero_iff
     (hK : ∀ y : M, ∃ i, ∃ hy : y ∈ (extChartAt I (c i)).source,
       (⟨extChartAt I (c i) y, (extChartAt I (c i)).map_source hy⟩ :
@@ -180,16 +261,21 @@ theorem finiteAtlasSeminorm_eq_zero_iff
     finiteAtlasSeminorm c K k hk f = 0 ↔ f = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ map_zero _⟩
   ext y
-  obtain ⟨i, hy, hyK⟩ := hK y
-  have hle := (finiteAtlasSeminorm_le_iff c K k hk f le_rfl).mp h.le i 0 (Nat.zero_le k) _ hyK
-  have h0 : chartIteratedFDeriv f (c i) 0 ((Nat.cast_le.mpr (Nat.zero_le k)).trans hk)
-      ⟨extChartAt I (c i) y, (extChartAt I (c i)).map_source hy⟩ = 0 :=
-    norm_le_zero_iff.mp hle
-  have hval := chartIteratedFDeriv_zero_apply f (c i)
-    ⟨extChartAt I (c i) y, (extChartAt I (c i)).map_source hy⟩ (fun j ↦ Fin.elim0 j)
-  rw [(extChartAt I (c i)).left_inv hy] at hval
-  rw [← hval]
-  exact congrArg (fun A : E [×0]→L[𝕜] F ↦ A (fun j ↦ Fin.elim0 j)) h0
+  exact norm_le_zero_iff.mp ((norm_apply_le_finiteAtlasSeminorm hK k hk f y).trans h.le)
+
+/-- On a nonempty manifold covered by the compact pieces, the finite-atlas seminorm of the constant
+map with value `v` is `‖v‖`. -/
+theorem finiteAtlasSeminorm_const [Nonempty M]
+    (hK : ∀ y : M, ∃ i, ∃ hy : y ∈ (extChartAt I (c i)).source,
+      (⟨extChartAt I (c i) y, (extChartAt I (c i)).map_source hy⟩ :
+        (extChartAt I (c i)).target) ∈ K i)
+    (k : ℕ) (hk : k ≤ n) (v : F) :
+    finiteAtlasSeminorm c K k hk (const v : C^n⟮I, M; 𝓘(𝕜, F), F⟯) = ‖v‖ := by
+  -- At most `‖v‖` in every chart, and at least the norm of a value of the map.
+  refine le_antisymm (Seminorm.finset_sup_apply_le (norm_nonneg v) fun i _ ↦
+    chartCkSeminorm_const_le (c i) (K i) k hk v) ?_
+  obtain ⟨y⟩ := ‹Nonempty M›
+  simpa only [const_apply] using norm_apply_le_finiteAtlasSeminorm hK k hk (const v) y
 
 section Topology
 
@@ -214,13 +300,8 @@ theorem withSeminorms_finiteAtlasSeminorm
     obtain ⟨C, -, hbound⟩ :=
       exists_chartCkSeminorm_le_finiteAtlasSeminorm (F := F) hK x L k le_rfl
     refine ⟨{()}, C, fun f ↦ ?_⟩
-    have hderiv : chartDerivativeSeminorm (F := F) x L m hm f ≤
-        chartCkSeminorm x L k le_rfl f :=
-      (chartDerivativeSeminorm_le_iff x L m hm f (apply_nonneg _ _)).mpr
-        fun z hz ↦ (chartCkSeminorm_le_iff x L k le_rfl f (apply_nonneg _ _)).mp
-          le_rfl m hmk z hz
     simpa only [LinearMap.id_apply, chartSeminormFamily_apply, Finset.sup_singleton] using
-      hderiv.trans (hbound f)
+      (chartDerivativeSeminorm_le_chartCkSeminorm x L hm le_rfl hmk f).trans (hbound f)
 
 /-- **Normability of `C^k` maps on a compact manifold.** On a compact manifold modelled on a
 locally compact space, the weak Whitney topology on vector-valued `C^k` maps is generated by

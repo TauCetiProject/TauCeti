@@ -8,19 +8,25 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Trigonometric bounds and nonvanishing criteria
 
-The sine of `π / x` is positive for real `x > 1`, and the cosine of `π / x` for real `x > 2`.
+The sine of `x * π / l` is positive for real `0 < x < l` (in particular `sin (π / x) > 0` for
+`x > 1`), the sine of `π * x` is positive for `0 < x < 1`, and the cosine of `π / x` is positive for
+real `x > 2`.
 The sine of `π * x` is nonzero for nonzero `x ∈ (-1, 1)`, a criterion used to detect nonflat
-Schwarz–Christoffel turns. The sine is
-nonpositive on `[π, 2π]`. For real `a < 1` the quantity `1 - a sin² θ` is positive, a bound
-`a sin² φ < 1` with `φ ≤ π / 2` gives `a sin² θ < 1` for `|θ| ≤ φ`, and
+Schwarz–Christoffel turns. The sine exceeds `1/2` on `(π/6, 5π/6)`, and the cosine is at least
+`1/2` on `[-π/3, π/3]` (`TauCeti.two_inv_le_cos_of_abs_le`). The sine is nonpositive
+on `[π, 2π]` and negative on `(π, 2π)`. For real `a < 1` the quantity `1 - a sin² θ` is
+positive, a bound `a sin² φ < 1` with `φ ≤ π / 2` gives `a sin² θ < 1` for `|θ| ≤ φ`, and
 `1 - k² ≤ 1 - k² sin² θ ≤ 1` for every real `k`. Jordan's inequality gives `θ ≤ π / 2 * sin θ` on
 `[0, π / 2]`. Cosine is positive strictly between two
 angles in `[-π/2, π/2]`, in either orientation (`TauCeti.cos_pos_of_mem_uIoo`). On
 `(-π / 2, π / 2)` the square of the sine is less than `1`, so `sin (x / 2) ^ 2 < 1` for `|x| < π`.
+Every open interval of length greater than `π` contains a zero of cosine
+(`TauCeti.exists_cos_eq_zero_of_pi_lt_sub`).
 If `cos (2πr) < cos (2πx)` with `r ≥ 0`, then `x` lies within `r` of an integer
 (`TauCeti.exists_abs_sub_int_lt_of_cos_lt`).
 
@@ -29,13 +35,75 @@ For angles `α, β > 0` and `γ ≥ 0` with
 second hyperbolic law of cosines it is the hyperbolic cosine of the side opposite `γ` in a
 hyperbolic triangle with angles `α`, `β`, `γ`. These supply the positive sine factors and the
 hyperbolic scale in the matrix representations of triangle groups.
+A circle of positive perimeter `2πR` has positive radius `R`
+(`Real.pos_of_fact_two_pi_mul_pos`), under the instance `Fact (0 < 2 * Real.pi * R)` that makes
+`AddCircle (2 * Real.pi * R)` usable.
+
+For `|x| ≤ 1` the Taylor polynomials of degree `6` of the cosine and of degree `7` of the sine
+approximate them within `|x| ^ 8 / 35840` and `|x| ^ 9 / 326592` (`TauCeti.cos_bound_six`,
+`TauCeti.sin_bound_seven`); these refine Mathlib's `Real.cos_bound` and `Real.sin_bound` enough to
+locate the roots of trigonometric equations to three decimal places.
+
+For complex arguments, `(Complex.sin z).re = Real.sin z.re * Real.cosh z.im` (`Complex.sin_re`),
+which yields the vertical-line lower bound `|Real.sin z.re| * Real.cosh z.im ≤ ‖Complex.sin z‖`
+(`Complex.abs_sin_re_mul_cosh_im_le_norm_sin`) and the reciprocal exponential decay bound
+`‖(Complex.sin z)⁻¹‖ ≤ 2 / |Real.sin z.re| * Real.exp (-|z.im|)` (`Complex.norm_inv_sin_le`).
+This gives the uniform vertical-line bound `‖Complex.cot z‖ ≤ 2 / |Real.sin z.re|`
+(`Complex.norm_cot_le_two_div_abs_sin_re`). For `n : ℕ`, `‖sin (n z)‖ ≤ e^{n |Im z|}`
+(`Complex.norm_sin_natCast_mul_le`). The squared norm of the complex cosine is
+`Real.cos z.re ^ 2 + Real.sinh z.im ^ 2` (`Complex.sq_norm_cos`), so
+`|Real.sinh z.im| ≤ ‖Complex.cos z‖` (`Complex.abs_sinh_im_le_norm_cos`), and
+`‖Complex.cos z‖ ^ 2 + ‖Complex.sin z‖ ^ 2 = Real.cosh (2 * z.im)`
+(`Complex.sq_norm_cos_add_sq_norm_sin`).
 -/
 
 public section
 
 open Real
 
+/-- A circle of positive perimeter `2πR` has positive radius `R`. This recovers the radius from
+the instance `Fact (0 < 2 * Real.pi * R)` that makes `AddCircle (2 * Real.pi * R)` usable. -/
+theorem Real.pos_of_fact_two_pi_mul_pos {R : ℝ} [Fact (0 < 2 * Real.pi * R)] : 0 < R :=
+  pos_of_mul_pos_right (Fact.out : 0 < 2 * Real.pi * R) Real.two_pi_pos.le
+
 namespace TauCeti
+
+/-- The Taylor polynomial of degree `6` approximates the cosine within `|x| ^ 8 / 35840` for
+`|x| ≤ 1`. -/
+theorem cos_bound_six {x : ℝ} (hx : |x| ≤ 1) :
+    |cos x - (1 - x ^ 2 / 2 + x ^ 4 / 24 - x ^ 6 / 720)| ≤ |x| ^ 8 / 35840 := by
+  have h := Complex.exp_bound (x := x * Complex.I) (by simpa using hx) (n := 8) (by norm_num)
+  have hre : (Complex.exp (x * Complex.I) -
+      ∑ m ∈ Finset.range 8, (x * Complex.I) ^ m / m.factorial).re =
+      cos x - (1 - x ^ 2 / 2 + x ^ 4 / 24 - x ^ 6 / 720) := by
+    simp [Finset.sum_range_succ, Nat.factorial, pow_succ, Complex.mul_re, Complex.mul_im]
+    ring
+  rw [← hre]
+  refine (Complex.abs_re_le_norm _).trans (h.trans_eq ?_)
+  simp only [Complex.norm_mul, Complex.norm_real, Complex.norm_I, mul_one, Real.norm_eq_abs]
+  norm_num [Nat.factorial]
+  ring
+
+/-- The Taylor polynomial of degree `7` approximates the sine within `|x| ^ 9 / 326592` for
+`|x| ≤ 1`. -/
+theorem sin_bound_seven {x : ℝ} (hx : |x| ≤ 1) :
+    |sin x - (x - x ^ 3 / 6 + x ^ 5 / 120 - x ^ 7 / 5040)| ≤ |x| ^ 9 / 326592 := by
+  have h := Complex.exp_bound (x := x * Complex.I) (by simpa using hx) (n := 9) (by norm_num)
+  have him : (Complex.exp (x * Complex.I) -
+      ∑ m ∈ Finset.range 9, (x * Complex.I) ^ m / m.factorial).im =
+      sin x - (x - x ^ 3 / 6 + x ^ 5 / 120 - x ^ 7 / 5040) := by
+    simp [Finset.sum_range_succ, Nat.factorial, pow_succ, Complex.mul_re, Complex.mul_im]
+    ring
+  rw [← him]
+  refine (Complex.abs_im_le_norm _).trans (h.trans_eq ?_)
+  simp only [Complex.norm_mul, Complex.norm_real, Complex.norm_I, mul_one, Real.norm_eq_abs]
+  norm_num [Nat.factorial]
+  ring
+
+/-- The point `(a + b) / 2 + (b - a) / 2 · sin θ` of the substitution lies in `[a, b]`. -/
+theorem mem_Icc_add_mul_sin {a b : ℝ} (hab : a ≤ b) (θ : ℝ) :
+    (a + b) / 2 + (b - a) / 2 * sin θ ∈ Set.Icc a b :=
+  ⟨by nlinarith [neg_one_le_sin θ], by nlinarith [sin_le_one θ]⟩
 
 /-- Cosine is positive strictly between two angles in `[-π/2, π/2]`, in either orientation. -/
 theorem cos_pos_of_mem_uIoo {a b θ : ℝ}
@@ -43,10 +111,23 @@ theorem cos_pos_of_mem_uIoo {a b θ : ℝ}
     0 < cos θ :=
   cos_pos_of_mem_Ioo (Set.uIoo_subset_Ioo (abs_le.mp ha) (abs_le.mp hb) hθ)
 
+/-- Every open interval of length greater than `π` contains a zero of cosine. -/
+theorem exists_cos_eq_zero_of_pi_lt_sub {u v : ℝ} (h : π < v - u) :
+    ∃ w ∈ Set.Ioo u v, cos w = 0 := by
+  obtain ⟨n, hn, _⟩ := existsUnique_add_zsmul_mem_Ioc pi_pos (π / 2) u
+  rw [zsmul_eq_mul] at hn
+  refine ⟨π / 2 + n * π, ⟨hn.1, hn.2.trans_lt (by linarith)⟩, ?_⟩
+  rw [add_comm, cos_add_pi_div_two, sin_int_mul_pi, neg_zero]
+
 /-- The sine is nonpositive on `[π, 2π]`. -/
 theorem sin_nonpos_of_pi_le_of_le_two_pi {x : ℝ} (hpx : π ≤ x) (hxp : x ≤ 2 * π) : sin x ≤ 0 := by
   rw [← sin_sub_two_pi]
   exact sin_nonpos_of_nonpos_of_neg_pi_le (by linarith) (by linarith)
+
+/-- The sine is negative on `(π, 2π)`. -/
+theorem sin_neg_of_pi_lt_of_lt_two_pi {x : ℝ} (hpx : π < x) (hxp : x < 2 * π) : sin x < 0 := by
+  rw [← sin_sub_two_pi]
+  exact sin_neg_of_neg_of_neg_pi_lt (by linarith) (by linarith)
 
 /-- A step of nonnegative length whose direction `x` lies in `[θ, θ + π]` does not lower the
 height. -/
@@ -124,9 +205,35 @@ theorem sin_pi_mul_ne_zero_of_mem_Ioo_of_ne_zero {x : ℝ}
   rw [Ne, sin_eq_zero_iff_of_lt_of_lt (by nlinarith [hx.1, pi_pos]) (by nlinarith [hx.2, pi_pos])]
   exact mul_ne_zero pi_ne_zero hx0
 
+/-- For `0 < x < 1`, the sine of `π * x` is positive. -/
+theorem sin_pi_mul_pos_of_pos_of_lt_one {x : ℝ} (h₀ : 0 < x) (h₁ : x < 1) : 0 < sin (π * x) :=
+  sin_pos_of_pos_of_lt_pi (by positivity) (by nlinarith [pi_pos])
+
+/-- For `0 < x < l`, the sine of `x * π / l` is positive. -/
+theorem sin_mul_pi_div_pos {x l : ℝ} (h0 : 0 < x) (hx : x < l) : 0 < sin (x * π / l) := by
+  have hl : 0 < l := h0.trans hx
+  refine sin_pos_of_pos_of_lt_pi (div_pos (mul_pos h0 pi_pos) hl) ?_
+  rwa [div_lt_iff₀ hl, mul_comm π, mul_lt_mul_iff_left₀ pi_pos]
+
+/-- On `(π/6, 5π/6)`, `sin θ > 1/2`. -/
+theorem two_inv_lt_sin_of_mem_Ioo {θ : ℝ} (hθ : θ ∈ Set.Ioo (π / 6) (5 * π / 6)) :
+    2⁻¹ < sin θ := by
+  have hs : 0 < sin ((θ - π / 6) / 2) :=
+    sin_pos_of_pos_of_lt_pi (by linarith [hθ.1]) (by linarith [hθ.2, pi_pos])
+  have hc : 0 < cos ((θ + π / 6) / 2) :=
+    cos_pos_of_mem_Ioo ⟨by linarith [hθ.1, pi_pos], by linarith [hθ.2]⟩
+  have := sin_sub_sin θ (π / 6)
+  rw [sin_pi_div_six] at this
+  nlinarith [mul_pos hs hc]
+
+/-- On `[-π/3, π/3]`, `cos x ≥ 1/2`. -/
+theorem two_inv_le_cos_of_abs_le {x : ℝ} (hx : |x| ≤ π / 3) : 2⁻¹ ≤ cos x := by
+  rw [← cos_abs x, ← one_div, ← cos_pi_div_three]
+  exact cos_le_cos_of_nonneg_of_le_pi (abs_nonneg x) (by linarith [pi_pos]) hx
+
 /-- For a real denominator greater than one, the sine of `π / x` is positive. -/
-theorem sin_pi_div_pos {x : ℝ} (hx : 1 < x) : 0 < sin (π / x) :=
-  sin_pos_of_pos_of_lt_pi (div_pos pi_pos (by linarith)) (div_lt_self pi_pos hx)
+theorem sin_pi_div_pos {x : ℝ} (hx : 1 < x) : 0 < sin (π / x) := by
+  simpa only [one_mul] using sin_mul_pi_div_pos one_pos hx
 
 /-- For a real denominator greater than two, the cosine of `π / x` is positive. -/
 theorem cos_pi_div_pos {x : ℝ} (hx : 2 < x) : 0 < cos (π / x) := by
@@ -188,3 +295,92 @@ theorem exists_cosine_rule_parameter {α β γ : ℝ} (hα : 0 < α) (hβ : 0 < 
   field_simp
 
 end TauCeti
+
+namespace Complex
+
+/-- The real part of the complex sine is `Real.sin z.re * Real.cosh z.im`. -/
+theorem sin_re (z : ℂ) : (sin z).re = Real.sin z.re * Real.cosh z.im := by
+  rw [sin_eq]
+  simp only [add_re, mul_re, mul_im, I_re, I_im, sin_ofReal_re, sin_ofReal_im,
+    cos_ofReal_im, cosh_ofReal_re, cosh_ofReal_im, sinh_ofReal_im]
+  ring
+
+/-- The modulus of `Complex.sin z` is at least `|Real.sin z.re| * Real.cosh z.im`, the magnitude
+of its real part. -/
+theorem abs_sin_re_mul_cosh_im_le_norm_sin (z : ℂ) :
+    |Real.sin z.re| * Real.cosh z.im ≤ ‖sin z‖ := by
+  calc |Real.sin z.re| * Real.cosh z.im
+      = |(sin z).re| := by rw [sin_re, abs_mul, abs_of_pos (Real.cosh_pos _)]
+    _ ≤ ‖sin z‖ := abs_re_le_norm (sin z)
+
+/-- Whenever `Real.sin z.re ≠ 0`, the reciprocal of `Complex.sin z` decays exponentially in
+`|z.im|`: `‖(Complex.sin z)⁻¹‖ ≤ 2 / |Real.sin z.re| * Real.exp (-|z.im|)`. -/
+theorem norm_inv_sin_le {z : ℂ} (hz : Real.sin z.re ≠ 0) :
+    ‖(sin z)⁻¹‖ ≤ 2 / |Real.sin z.re| * Real.exp (-|z.im|) := by
+  have hsin_pos : 0 < |Real.sin z.re| := abs_pos.mpr hz
+  have hcosh : Real.exp |z.im| / 2 ≤ Real.cosh z.im := by
+    rw [← Real.cosh_abs, div_le_iff₀ two_pos, mul_comm]
+    exact Real.exp_le_two_mul_cosh |z.im|
+  have hge : |Real.sin z.re| * Real.exp |z.im| / 2 ≤ ‖sin z‖ :=
+    calc |Real.sin z.re| * Real.exp |z.im| / 2
+        = |Real.sin z.re| * (Real.exp |z.im| / 2) := by ring
+      _ ≤ |Real.sin z.re| * Real.cosh z.im := by gcongr
+      _ ≤ ‖sin z‖ := abs_sin_re_mul_cosh_im_le_norm_sin z
+  rw [norm_inv]
+  refine ((inv_le_inv₀ (lt_of_lt_of_le (by positivity) hge) (by positivity)).mpr hge).trans_eq ?_
+  rw [Real.exp_neg]
+  field_simp [hsin_pos.ne']
+
+/-- The norm of the complex sine is bounded by the exponential of the absolute imaginary part. -/
+theorem norm_sin_le_exp_abs_im (z : ℂ) : ‖sin z‖ ≤ Real.exp |z.im| := by
+  have h₁ : ‖exp (-z * I)‖ ≤ Real.exp |z.im| := by
+    simpa only [norm_exp, mul_I_re, neg_im, neg_neg] using
+      Real.exp_le_exp.mpr (le_abs_self z.im)
+  have h₂ : ‖exp (z * I)‖ ≤ Real.exp |z.im| := by
+    simpa only [norm_exp, mul_I_re] using Real.exp_le_exp.mpr (neg_le_abs z.im)
+  rw [Complex.sin, norm_div, norm_mul, norm_I, mul_one, show ‖(2 : ℂ)‖ = 2 by norm_num]
+  exact (div_le_iff₀ two_pos).mpr ((norm_sub_le _ _).trans (by linarith))
+
+/-- The norm of the complex cosine is bounded by the exponential of the absolute imaginary part. -/
+theorem norm_cos_le_exp_abs_im (z : ℂ) : ‖cos z‖ ≤ Real.exp |z.im| := by
+  simpa [sin_pi_div_two_sub] using norm_sin_le_exp_abs_im ((Real.pi : ℂ) / 2 - z)
+
+/-- The norm of `sin (n z)` is bounded by the `n`-th power of the exponential of `|Im z|`. -/
+theorem norm_sin_natCast_mul_le (n : ℕ) (z : ℂ) : ‖sin (n * z)‖ ≤ Real.exp |z.im| ^ n := by
+  refine (norm_sin_le_exp_abs_im _).trans_eq ?_
+  rw [← Real.exp_natCast_mul]
+  simp [abs_mul]
+
+/-- The squared norm of the complex cosine is `Real.cos z.re ^ 2 + Real.sinh z.im ^ 2`. -/
+theorem sq_norm_cos (z : ℂ) : ‖cos z‖ ^ 2 = Real.cos z.re ^ 2 + Real.sinh z.im ^ 2 := by
+  rw [Complex.sq_norm, cos_eq, normSq_apply]
+  simp only [sub_re, mul_re, sub_im, mul_im, ← ofReal_cos, ← ofReal_cosh, ← ofReal_sin,
+    ← ofReal_sinh, ofReal_re, ofReal_im, I_re, I_im]
+  nlinarith [Real.cosh_sq z.im, Real.sin_sq_add_cos_sq z.re]
+
+/-- The squared norms of the complex cosine and sine add up to `Real.cosh (2 * z.im)`. -/
+theorem sq_norm_cos_add_sq_norm_sin (z : ℂ) :
+    ‖cos z‖ ^ 2 + ‖sin z‖ ^ 2 = Real.cosh (2 * z.im) := by
+  rw [sq_norm_cos, Complex.sq_norm, sin_eq, normSq_apply, Real.cosh_two_mul]
+  simp only [add_re, mul_re, add_im, mul_im, ← ofReal_cos, ← ofReal_cosh, ← ofReal_sin,
+    ← ofReal_sinh, ofReal_re, ofReal_im, I_re, I_im]
+  linear_combination (1 + Real.sinh z.im ^ 2) * Real.sin_sq_add_cos_sq z.re +
+    (Real.sin z.re ^ 2 - 1) * Real.cosh_sq z.im
+
+/-- The norm of the complex cosine is at least `|Real.sinh z.im|`. -/
+theorem abs_sinh_im_le_norm_cos (z : ℂ) : |Real.sinh z.im| ≤ ‖cos z‖ := by
+  rw [← abs_norm, ← sq_le_sq, sq_norm_cos]
+  exact le_add_of_nonneg_left (sq_nonneg _)
+
+/-- On a vertical line with `Real.sin z.re ≠ 0`, the norm of cotangent is bounded independently
+of the imaginary part. -/
+theorem norm_cot_le_two_div_abs_sin_re {z : ℂ} (hz : Real.sin z.re ≠ 0) :
+    ‖cot z‖ ≤ 2 / |Real.sin z.re| := by
+  calc
+    ‖cot z‖ = ‖cos z‖ * ‖(sin z)⁻¹‖ := by rw [cot_eq_cos_div_sin, div_eq_mul_inv, norm_mul]
+    _ ≤ Real.exp |z.im| * (2 / |Real.sin z.re| * Real.exp (-|z.im|)) :=
+      mul_le_mul (norm_cos_le_exp_abs_im z) (norm_inv_sin_le hz) (norm_nonneg _)
+        (Real.exp_pos _).le
+    _ = 2 / |Real.sin z.re| := by rw [mul_left_comm, ← Real.exp_add]; simp
+
+end Complex

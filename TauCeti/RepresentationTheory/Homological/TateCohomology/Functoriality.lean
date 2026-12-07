@@ -5,6 +5,7 @@ Authors: Claude
 -/
 module
 
+import TauCeti.RepresentationTheory.Homological.TateCohomology.DimensionShift
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.LowDegree
 public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 
@@ -69,6 +70,8 @@ invariants of its conjugate through the resulting map in degree two.
 * `TauCeti.TateCohomology.tateCohomologyFunctor_map_comp_map` and
   `TauCeti.TateCohomology.δ_comp_map`: the construction is natural in the coefficients and commutes
   with the connecting maps of short exact sequences.
+* `TauCeti.TateCohomology.map_inner`: inner conjugation paired with the coefficient action
+  is the identity.
 * `TauCeti.TateCohomology.tateCohomologyFunctor_map_comp_map_res`: every compatible pair factors
   as a morphism into the restriction of its target followed by the pair `Res(e)(N) → N`.
 * `TauCeti.TateCohomology.isZero_of_forall_isZero_res`: vanishing on every subgroup includes
@@ -286,7 +289,7 @@ def mapInvariants {e : G ≃* H} {φ : M.V →ₗ[R] N.V}
     calc
       N.ρ h (φ x) = N.ρ (e (e.symm h)) (φ x) := by rw [e.apply_symm_apply]
       _ = φ (M.ρ (e.symm h) x) := (hφ.isIntertwining (e.symm h) x).symm
-      _ = φ x := congrArg φ (x.2 (e.symm h))
+      _ = φ x := congrArg φ (x.property (e.symm h))
 
 omit [Fintype G] [Fintype H] in
 @[simp]
@@ -351,6 +354,16 @@ theorem H0π_comp_map {e : G ≃* H} {φ : M.V →ₗ[R] N.V}
     (_ ≫= HomologicalComplex.homologyπ_naturality (complexMap hφ) 0).trans <|
       H0CyclesIso_inv_comp_cyclesMap_assoc hφ _
 
+/-- A compatible pair acting identically on invariants induces the identity on degree-zero Tate
+cohomology. -/
+theorem map_zero_eq_id_of_mapInvariants_eq_id {e : G ≃* G} {φ : M.V →ₗ[R] M.V}
+    {hφ : M.ρ.IsIntertwiningMap (M.ρ.comp (e : G →* G)) φ}
+    (hinv : mapInvariants hφ = LinearMap.id) :
+    map hφ 0 = 𝟙 (tateCohomology M 0) := by
+  apply (cancel_epi (H0π M)).mp
+  rw [H0π_comp_map, hinv]
+  simp only [ModuleCat.ofHom_id, Category.comp_id, Category.id_comp]
+
 /-- In degree zero, the map attached to a compatible pair is the induced map on the quotient of
 invariants by the norm image. -/
 theorem map_comp_H0IsoNormQuotient_hom {e : G ≃* H} {φ : M.V →ₗ[R] N.V}
@@ -373,7 +386,7 @@ def mapKerNorm {e : G ≃* H} {φ : M.V →ₗ[R] N.V}
   (φ.comp (LinearMap.ker M.ρ.norm).subtype).codRestrict (LinearMap.ker N.ρ.norm) fun x ↦ by
     rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.subtype_apply, ← LinearMap.comp_apply,
       ← Representation.IsIntertwiningMap.comp_norm hφ, LinearMap.comp_apply,
-      LinearMap.mem_ker.1 x.2, map_zero]
+      LinearMap.mem_ker.1 x.property, map_zero]
 
 @[simp]
 theorem mapKerNorm_apply_coe {e : G ≃* H} {φ : M.V →ₗ[R] N.V}
@@ -659,6 +672,42 @@ theorem tateCohomologyFunctor_map_comp_map_res {M : Rep R G} {N : Rep R H} {e : 
     (by rw [hf]; rfl) n, CategoryTheory.Functor.map_id, Category.comp_id]
 
 end Degrees
+
+section Inner
+
+variable [Fintype G]
+/-- Inner conjugation by `g`, paired with the coefficient action `M.ρ g`, induces the identity
+on Tate cohomology in every degree. For a subgroup, apply this to the restricted representation
+and an element of the subgroup (cf. Hochschild–Serre, Ch. I, §2, corollary to Proposition 2). -/
+@[simp]
+theorem map_inner (g : G) (M : Rep R G) (n : ℤ) :
+    map (e := MulAut.conj g) (M.ρ.isIntertwiningMap_conj g) n = 𝟙 (tateCohomology M n) := by
+  have naturality {S : ShortComplex (Rep R G)} (hS : S.ShortExact) (k : ℤ) :
+      _root_.TateCohomology.δ hS k ≫
+          map (e := MulAut.conj g) (S.X₁.ρ.isIntertwiningMap_conj g) (k + 1) =
+        map (e := MulAut.conj g) (S.X₃.ρ.isIntertwiningMap_conj g) k ≫
+          _root_.TateCohomology.δ hS k :=
+    δ_comp_map hS hS (e := MulAut.conj g) (S.X₁.ρ.isIntertwiningMap_conj g)
+      (S.X₂.ρ.isIntertwiningMap_conj g) (S.X₃.ρ.isIntertwiningMap_conj g)
+      (LinearMap.ext fun v ↦ (Rep.hom_comm_apply S.f g v).symm)
+      (LinearMap.ext fun v ↦ (Rep.hom_comm_apply S.g g v).symm) k
+  induction n using Int.inductionOn' (b := 0) generalizing M with
+  | zero =>
+    refine map_zero_eq_id_of_mapInvariants_eq_id (LinearMap.ext fun v ↦ Subtype.ext ?_)
+    simpa only [mapInvariants_apply_coe, LinearMap.id_apply] using v.property g
+  | succ k _ ih =>
+    apply (cancel_epi (dimensionShiftUpIso M k).hom).mp
+    simpa only [← dimensionShiftUpIso_hom M k, ih, Category.id_comp, Category.comp_id]
+      using naturality (Rep.dimensionShiftUpSES_shortExact M) k
+  | pred k _ ih =>
+    apply (cancel_mono (dimensionShiftDownIso M (k - 1)).hom).mp
+    have hk : ∀ A : Rep R G,
+        map (e := MulAut.conj g) (A.ρ.isIntertwiningMap_conj g) (k - 1 + 1) = 𝟙 _ := by
+      rwa [Int.sub_add_cancel]
+    simpa only [← dimensionShiftDownIso_hom M (k - 1), hk, Category.id_comp, Category.comp_id]
+      using (naturality (Rep.dimensionShiftDownSES_shortExact M) (k - 1)).symm
+
+end Inner
 
 end TateCohomology
 

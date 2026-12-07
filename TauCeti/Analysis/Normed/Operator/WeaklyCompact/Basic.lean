@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.DoubleDual
+public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import Mathlib.Analysis.LocallyConvex.WeakSpace
 import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
+import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
+import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
+import TauCeti.Analysis.Normed.Module.Dual.Goldstine
 import TauCeti.Analysis.Normed.Module.Dual.Submodule
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 
@@ -29,8 +32,9 @@ into `WeakSpace 𝕜 F`; this lets weak compactness reuse Mathlib's `IsCompactOp
   operators are stable under sums, scalar multiples and composition with bounded operators.
 * `IsCompactOperator.isWeaklyCompact`: compact operators are weakly compact.
 * `ContinuousLinearMap.isWeaklyCompact_id_iff`: the identity is weakly compact exactly on a
-  reflexive space; on an infinite-dimensional reflexive space it is weakly compact but not
-  compact.
+  reflexive space.
+* `ContinuousLinearMap.isWeaklyCompact_id_and_not_isCompactOperator_id`: on an
+  infinite-dimensional reflexive space the identity is weakly compact but not compact.
 * `ContinuousLinearMap.isWeaklyCompact_iff_range_subset`: **Gantmacher's criterion**, `T` is
   weakly compact iff its bidual adjoint `T**` takes values in the canonical image of `F`.
 * `ContinuousLinearMap.isWeaklyCompact_precomp_iff`: **Gantmacher's theorem**, an operator into
@@ -145,7 +149,7 @@ end ContinuousLinearMap
 theorem IsCompactOperator.isWeaklyCompact {𝕜 E F : Type*} [RCLike 𝕜]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     {T : E →L[𝕜] F} (hT : IsCompactOperator T) : T.IsWeaklyCompact := by
-  have h : ⇑(toWeakSpaceCLM 𝕜 F) = toWeakSpace 𝕜 F := funext (toWeakSpaceCLM_eq_toWeakSpace 𝕜 F)
+  have h : ⇑(toWeakSpaceCLM 𝕜 F) = toWeakSpace 𝕜 F := funext (toWeakSpaceCLM_apply 𝕜 F)
   exact .of_isCompactOperator (h ▸ hT.continuous_comp (toWeakSpaceCLM 𝕜 F).continuous)
 
 namespace ContinuousLinearMap
@@ -202,7 +206,7 @@ theorem IsWeaklyCompact.range_precomp_precomp_subset {T : E →L[𝕜] F} (hT : 
       (toWeakDual_precomp_precomp_inclusionInDoubleDualWeak T x).symm⟩
   obtain ⟨y, -, hy⟩ := closure_minimal hsub
     (hK.image (inclusionInDoubleDualWeak 𝕜 F).continuous).isClosed
-    (image_closure_subset_closure_image (continuous_toWeakDual_precomp_precomp T) ⟨_, hΦ, rfl⟩)
+    (image_closure_subset_closure_image (WeakDual.continuous_precomp (precomp 𝕜 T)) ⟨_, hΦ, rfl⟩)
   exact ⟨y, by simpa [A] using hy⟩
 
 /-- **Gantmacher's criterion**, reverse direction: a bounded operator whose bidual adjoint `T**`
@@ -229,7 +233,7 @@ theorem IsWeaklyCompact.of_range_precomp_precomp_subset {T : E →L[𝕜] F}
         mem_closedBall_zero_iff (E := StrongDual 𝕜 (StrongDual 𝕜 E))]
       exact (double_dual_bound 𝕜 E x).trans (mem_closedBall_zero_iff.1 hx)
     refine (closure_minimal hsub ((WeakDual.isCompact_closedBall 0 1).image
-      (continuous_toWeakDual_precomp_precomp T)).isClosed).trans ?_
+      (WeakDual.continuous_precomp (precomp 𝕜 T))).isClosed).trans ?_
     rintro _ ⟨Φ, -, rfl⟩
     exact (NormedSpace.toWeakDual_mem_range_inclusionInDoubleDualWeak_iff 𝕜 F _).2 (h ⟨_, rfl⟩)
 

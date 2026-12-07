@@ -7,9 +7,11 @@ module
 
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.RingTheory.HahnSeries.Map
+public import TauCeti.RingTheory.HahnSeries.Multiplication
 public import TauCeti.RingTheory.HahnSeries.PowerSeries
 public import TauCeti.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
+public import TauCeti.RingTheory.Valuation.Discrete.Basic
 
 /-!
 # The algebra action, derivatives, and residues of `φⁿ dφ` for Laurent series
@@ -28,6 +30,16 @@ of `R` on `A⸨X⸩` agrees with the coefficientwise action, and records that, o
 nonzero Laurent series `f ∈ K⸨X⸩` has valuation `exp (-ord f)`, since its power series part is a
 unit of `K⟦X⟧`. Consequently a field embedding `K → L`, applied to every coefficient, preserves
 valuations.
+
+It also packages the variable `X` as a unit of `R⸨X⸩` over any semiring `R`, whose integer
+powers are the monomials `Xⁿ`, and records as instances that the coefficientwise action of `R` and
+the action of `R⟦X⟧` on `R⸨X⸩` form a scalar tower `R → R⟦X⟧ → R⸨X⸩`, and that `R⟦X⟧` acts
+faithfully on `R⸨X⸩`.
+
+Over a domain, evaluating a polynomial `Q` at a Laurent series `x` of negative order is dominated
+by the leading term: `Q(x)` has order `deg Q` times that of `x`, and leading coefficient that of
+`Q` times that of `x` to the power `deg Q`. This reads off the leading coefficient of a polynomial
+in a function with a pole, such as a polynomial in the modular invariant `j` at `i∞`.
 
 This file also records the compatibility of Laurent-series differentiation with power-series
 differentiation.
@@ -49,6 +61,12 @@ derivative `f' / f` is the order of `f`.
   structure acts coefficientwise.
 * `TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff`: the Laurent series coming from power series
   are those with no negative exponents.
+* `TauCeti.LaurentSeries.ringHom_ext` and `TauCeti.LaurentSeries.algHom_ext`: homomorphisms out of
+  `R⸨X⸩` are determined by their values on power series.
+* `TauCeti.LaurentSeries.unitX` and `TauCeti.LaurentSeries.val_unitX_zpow`: the variable `X` is a
+  unit of `R⸨X⸩`, whose integer powers are the monomials `Xⁿ`.
+* `TauCeti.LaurentSeries.orderTop_eval₂_C` and `TauCeti.LaurentSeries.leadingCoeff_eval₂_C`: the
+  order and leading coefficient of a polynomial evaluated at a series of negative order.
 * `TauCeti.laurentSeries_algebraMap_mul_eq_smul`: the algebra action agrees with the
   coefficientwise scalar action, and `TauCeti.laurentSeries_isScalarTower_algebra` transfers
   scalar towers from the coefficientwise action to the algebra action.
@@ -56,8 +74,13 @@ derivative `f' / f` is the order of `f`.
   `exp (-ord f)`; `TauCeti.LaurentSeries.valuation_coe` gives the same for a nonzero power series.
 * `TauCeti.LaurentSeries.valuation_mapRingHom`: applying a field embedding to the coefficients
   preserves the valuation.
+* `TauCeti.LaurentSeries.isRankOneDiscrete_valued` and
+  `TauCeti.LaurentSeries.isUniformizer_single_one`: the valuation is discrete of rank one, with
+  uniformizer `X`.
 * `PowerSeries.order_coe`, `PowerSeries.orderTop_coe` and `PowerSeries.orderTop_coe_of_ne_zero`:
   the order of a power series in `R⸨X⸩` agrees with its power series order.
+* `PowerSeries.coe_aeval_polynomial_powerSeries`: bivariate polynomial evaluation commutes with
+  coercing `R⟦X⟧` into `R⸨X⸩`.
 * `PowerSeries.coe_derivative` and `PowerSeries.coe_hasseDeriv`: the derivative and the Hasse
   derivatives of Laurent series extend those of power series.
 * `LaurentSeries.valuation_derivative_sub_zsmul_single_mul_le`: if `f` vanishes to order at least
@@ -124,23 +147,39 @@ theorem order_coe {R : Type*} [Semiring R] (f : R⟦X⟧) :
     exact WithTop.coe_inj.mp
       ((order_eq_orderTop_of_ne_zero hf').trans (orderTop_coe_of_ne_zero hf))
 
+/-- Lifting bivariate evaluation `R[X][Y] → R⟦X⟧` into `R⸨X⸩`. -/
+@[simp]
+theorem coe_aeval_polynomial_powerSeries {R : Type*} [CommSemiring R] (f : R⟦X⟧)
+    (P : Polynomial (Polynomial R)) :
+    ((Polynomial.aeval f P : R⟦X⟧) : R⸨X⸩) = Polynomial.aeval (f : R⸨X⸩) P := by
+  rw [Polynomial.aeval_def, Polynomial.aeval_def, Polynomial.hom_eval₂,
+    HahnSeries.ofPowerSeries_comp_algebraMap]
+
 end PowerSeries
 
 namespace TauCeti.LaurentSeries
 
 variable {R : Type*} [CommSemiring R]
 
+/-- The scalar map into Laurent series is the composite of the coefficient map and the
+constant-series embedding. -/
+theorem algebraMap_eq_C_comp (R A : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A] :
+    algebraMap R A⸨X⸩ = HahnSeries.C.comp (algebraMap R A) := by
+  ext r : 1
+  rw [RingHom.comp_apply, HahnSeries.algebraMap_apply', PowerSeries.algebraMap_apply,
+    HahnSeries.ofPowerSeries_C]
+
 /-- Multiplying a Laurent series by a constant of the `R`-algebra structure on `R⸨X⸩` multiplies
 each coefficient by that constant. -/
 @[simp]
 theorem coeff_algebraMap_mul (c : R) (f : R⸨X⸩) (n : ℤ) :
     (algebraMap R R⸨X⸩ c * f).coeff n = c * f.coeff n := by
-  rw [HahnSeries.algebraMap_apply', PowerSeries.algebraMap_eq, HahnSeries.ofPowerSeries_C,
+  rw [algebraMap_eq_C_comp, RingHom.comp_apply, Algebra.algebraMap_self_apply,
     HahnSeries.C_mul_eq_smul, HahnSeries.coeff_smul, smul_eq_mul]
 
 /-- A Laurent series is the image of a power series exactly when its coefficients at negative
 exponents vanish. -/
-theorem mem_range_ofPowerSeries_iff {f : R⸨X⸩} :
+theorem mem_range_ofPowerSeries_iff {R : Type*} [Semiring R] {f : R⸨X⸩} :
     f ∈ Set.range (HahnSeries.ofPowerSeries ℤ R) ↔ ∀ n < 0, f.coeff n = 0 := by
   refine ⟨?_, fun hf ↦ ⟨PowerSeries.mk fun n ↦ f.coeff n, ?_⟩⟩
   · rintro ⟨g, rfl⟩ n hn
@@ -150,6 +189,61 @@ theorem mem_range_ofPowerSeries_iff {f : R⸨X⸩} :
   split_ifs with hn
   · exact (hf n hn).symm
   · rw [PowerSeries.coeff_mk, Int.natCast_natAbs, abs_of_nonneg (not_lt.mp hn)]
+
+/-- Ring homomorphisms out of `R⸨X⸩` that agree on power series are equal, since `R⸨X⸩` is the
+localization of `R⟦X⟧` at the powers of `X`. -/
+theorem ringHom_ext {R A : Type*} [CommRing R] [Semiring A] {f g : R⸨X⸩ →+* A}
+    (h : ∀ p : R⟦X⟧, f p = g p) : f = g :=
+  IsLocalization.ringHom_ext (Submonoid.powers (PowerSeries.X : R⟦X⟧)) (RingHom.ext h)
+
+/-- `R`-algebra homomorphisms out of `R⸨X⸩` that agree on power series are equal. -/
+theorem algHom_ext {R A : Type*} [CommRing R] [Semiring A] [Algebra R A]
+    {f g : R⸨X⸩ →ₐ[R] A} (h : ∀ p : R⟦X⟧, f p = g p) : f = g :=
+  AlgHom.toRingHom_injective <| ringHom_ext h
+
+/-- Power series act on Laurent series compatibly with the coefficientwise action of `R`. -/
+instance : IsScalarTower R R⟦X⟧ R⸨X⸩ where
+  smul_assoc r p f := by
+    rw [Algebra.smul_def (r • p) f, Algebra.smul_def p f, LaurentSeries.coe_algebraMap,
+      PowerSeries.coe_smul, smul_mul_assoc]
+
+/-- Power series embed into Laurent series. -/
+instance : FaithfulSMul R⟦X⟧ R⸨X⸩ :=
+  (faithfulSMul_iff_algebraMap_injective _ _).mpr HahnSeries.ofPowerSeries_injective
+
+section UnitX
+
+variable {R : Type*} [Semiring R]
+
+/-- The variable `X` as a unit of `R⸨X⸩`, with inverse `X⁻¹`. -/
+noncomputable def unitX : R⸨X⸩ˣ :=
+  ⟨HahnSeries.single 1 1, HahnSeries.single (-1) 1, by simp [HahnSeries.single_mul_single],
+    by simp [HahnSeries.single_mul_single]⟩
+
+@[simp]
+theorem val_unitX : ((unitX : R⸨X⸩ˣ) : R⸨X⸩) = HahnSeries.single 1 1 :=
+  (rfl)
+
+@[simp]
+theorem val_inv_unitX : ((unitX⁻¹ : R⸨X⸩ˣ) : R⸨X⸩) = HahnSeries.single (-1) 1 :=
+  (rfl)
+
+/-- The integer powers of the unit `X` are the monomials `Xⁿ`. -/
+@[simp]
+theorem val_unitX_zpow (n : ℤ) :
+    ((unitX ^ n : R⸨X⸩ˣ) : R⸨X⸩) = HahnSeries.single n 1 := by
+  rcases n.eq_nat_or_neg with ⟨m, rfl | rfl⟩
+  · simp [unitX, HahnSeries.single_pow]
+  · simp [unitX, HahnSeries.single_pow, ← inv_pow]
+
+end UnitX
+
+/-- The unit `X` of `R⸨X⸩`, the localization of `R⟦X⟧` at the powers of `X`, is `unitX`. -/
+-- Rewrite before simp normalizes the algebra-map expression indexing `IsUnit.unit`.
+@[simp↓]
+theorem algebraMap_isUnit_X_unit_eq_unitX {R : Type*} [CommRing R] :
+    (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧) (S := R⸨X⸩)).unit = unitX :=
+  Units.ext (by simp)
 
 section Valuation
 
@@ -207,7 +301,80 @@ theorem valuation_mapRingHom {L : Type*} [Field L] (σ : K →+* L) (f : K⸨X�
     valuation_eq_exp_neg_order ((map_ne_zero_iff _ (mapRingHom_injective σ.injective)).mpr hf),
     mapRingHom_apply, order_map_of_injective f σ.injective]
 
+/-- The `X`-adic valuation of `K⸨X⸩` is discrete of rank one: its value group is the cyclic
+group generated by the value `exp (-1)` of `X`. -/
+instance isRankOneDiscrete_valued : (Valued.v : Valuation K⸨X⸩ ℤᵐ⁰).IsRankOneDiscrete :=
+  Valuation.IsRankOneDiscrete.of_surjective (_root_.LaurentSeries.valuation_surjective K)
+
+/-- The variable `X` is a uniformizer of the `X`-adic valuation of `K⸨X⸩`. -/
+theorem isUniformizer_single_one :
+    (Valued.v : Valuation K⸨X⸩ ℤᵐ⁰).IsUniformizer (single 1 1) := by
+  have h : Valued.v (single (1 : ℤ) (1 : K)) = exp (-1) :=
+    _root_.LaurentSeries.valuation_single_zpow K 1
+  rw [Valuation.IsUniformizer.iff,
+    Valuation.IsRankOneDiscrete.generator_eq_exp_neg_one_of_mem_range ⟨_, h⟩, Units.val_mk0, h]
+
 end Valuation
+
+section Eval
+
+open Polynomial
+
+variable {R : Type*} [CommRing R] [IsDomain R] {x : R⸨X⸩}
+
+/-- **A polynomial evaluated at a Laurent series of negative order.** If `x` has negative order,
+the leading term of a nonzero polynomial `Q` dominates in `Q(x)`: the order of `Q(x)` is
+`deg Q` times that of `x`, and its leading coefficient is the leading coefficient of `Q` times
+that of `x` to the power `deg Q`. -/
+private theorem orderTop_eval₂_C_and_leadingCoeff (hx : x.orderTop < 0) {Q : R[X]} (hQ : Q ≠ 0) :
+    (Q.eval₂ HahnSeries.C x).orderTop = Q.natDegree • x.orderTop ∧
+      (Q.eval₂ HahnSeries.C x).leadingCoeff = Q.leadingCoeff * x.leadingCoeff ^ Q.natDegree := by
+  obtain ⟨o, ho⟩ := WithTop.ne_top_iff_exists.mp hx.ne_top
+  have ho0 : o < 0 := by
+    rw [← ho] at hx
+    exact_mod_cast hx
+  induction hm : Q.natDegree using Nat.strong_induction_on generalizing Q with
+  | _ m ih =>
+  set T := HahnSeries.C Q.leadingCoeff * x ^ m
+  have hc : Q.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hQ
+  have hTo : T.orderTop = m • x.orderTop := by
+    rw [HahnSeries.orderTop_mul, HahnSeries.C_apply, HahnSeries.orderTop_single hc,
+      HahnSeries.orderTop_pow, WithTop.coe_zero, zero_add]
+  have hTl : T.leadingCoeff = Q.leadingCoeff * x.leadingCoeff ^ m := by
+    rw [HahnSeries.leadingCoeff_mul, HahnSeries.C_apply, HahnSeries.leadingCoeff_of_single,
+      HahnSeries.leadingCoeff_pow]
+  have hQe : Q.eval₂ HahnSeries.C x = Q.eraseLead.eval₂ HahnSeries.C x + T := by
+    conv_lhs => rw [← Q.eraseLead_add_C_mul_X_pow]
+    simp [eval₂_add, hm, T]
+  -- the lower terms have strictly larger order than the leading term
+  have hlow : T.orderTop < (Q.eraseLead.eval₂ HahnSeries.C x).orderTop := by
+    by_cases he : Q.eraseLead = 0
+    · rw [he, eval₂_zero, HahnSeries.orderTop_zero, hTo, ← ho, ← WithTop.coe_nsmul]
+      exact WithTop.coe_lt_top _
+    have hlt : Q.eraseLead.natDegree < m :=
+      hm ▸ (Q.eraseLead_natDegree_lt_or_eraseLead_eq_zero.resolve_right he)
+    rw [(ih _ hlt he rfl).1, hTo, ← ho, ← WithTop.coe_nsmul, ← WithTop.coe_nsmul,
+      WithTop.coe_lt_coe, nsmul_eq_mul, nsmul_eq_mul]
+    have : (Q.eraseLead.natDegree : ℤ) < m := by exact_mod_cast hlt
+    nlinarith
+  rw [hQe, HahnSeries.orderTop_add_eq_right hlow, HahnSeries.leadingCoeff_add_eq_right hlow]
+  exact ⟨hTo, hTl⟩
+
+/-- The order of a nonzero polynomial evaluated at a Laurent series of negative order is the
+degree of the polynomial times the order of the series. -/
+theorem orderTop_eval₂_C (hx : x.orderTop < 0) {Q : R[X]} (hQ : Q ≠ 0) :
+    (Q.eval₂ HahnSeries.C x).orderTop = Q.natDegree • x.orderTop :=
+  (orderTop_eval₂_C_and_leadingCoeff hx hQ).1
+
+/-- The leading coefficient of a polynomial evaluated at a Laurent series of negative order is
+the leading coefficient of the polynomial times that of the series to the power of the degree. -/
+theorem leadingCoeff_eval₂_C (hx : x.orderTop < 0) (Q : R[X]) :
+    (Q.eval₂ HahnSeries.C x).leadingCoeff = Q.leadingCoeff * x.leadingCoeff ^ Q.natDegree := by
+  rcases eq_or_ne Q 0 with rfl | hQ
+  · simp
+  exact (orderTop_eval₂_C_and_leadingCoeff hx hQ).2
+
+end Eval
 
 end TauCeti.LaurentSeries
 
@@ -218,8 +385,8 @@ coefficientwise scalar action, for Laurent series with coefficients in any `R`-a
 theorem laurentSeries_algebraMap_mul_eq_smul {R A : Type*} [CommSemiring R] [CommSemiring A]
     [Algebra R A] (c : R) (f : LaurentSeries A) :
     algebraMap R (LaurentSeries A) c * f = c • f := by
-  rw [HahnSeries.algebraMap_apply', PowerSeries.algebraMap_apply, HahnSeries.ofPowerSeries_C,
-    HahnSeries.C_mul_eq_smul, algebraMap_smul]
+  rw [LaurentSeries.algebraMap_eq_C_comp, RingHom.comp_apply, HahnSeries.C_mul_eq_smul,
+    algebraMap_smul]
 
 /-- A scalar tower `R → R⸨X⸩ → M` for the coefficientwise action of `R` on `R⸨X⸩`, which is the
 one found by instance search, is also a scalar tower for the algebra action, since the two actions

@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Ordinary convergence of a Dirichlet series, and its abscissa
@@ -38,6 +39,9 @@ two abscissae is named.
 
 ## Main results
 
+* `TauCeti.LSeriesConverges_iff_summable`, `TauCeti.LSeriesConverges_iff_tendsto`: ordinary
+  convergence is summability for `SummationFilter.conditional ℕ`, that is, convergence of the
+  partial sums.
 * `TauCeti.LSeriesConverges_of_sum_isBigO`: partial sums of the coefficients that are `O(n ^ r)`
   give ordinary convergence on `Re s > r`.
 * `TauCeti.LSeriesConverges.of_re_lt_re`: ordinary convergence at `s` gives ordinary convergence
@@ -56,6 +60,10 @@ two abscissae is named.
 * `TauCeti.LSeries.abscissaOfConv_eq_abscissaOfAbsConv_of_nonneg`: for nonnegative coefficients
   they are equal, ordinary convergence at a real point being absolute there
   (`TauCeti.LSeriesConverges_iff_LSeriesSummable_of_nonneg`).
+* `TauCeti.LSeries.abscissaOfAbsConv_eq_of_LSeriesSummable_iff`: a series that converges
+  absolutely exactly on `Re s > a` has abscissa of absolute convergence `a`.
+* `TauCeti.one_lt_re_two_mul`: doubling preserves the half-plane `Re s > 1`, as needed to
+  evaluate `ζ(2s)` alongside `ζ(s)`.
 
 ## References
 
@@ -81,22 +89,44 @@ open scoped ComplexOrder Topology
 
 variable {f : ℕ → ℂ} {s s' : ℂ}
 
+/-- If `Re s > 1`, then `Re (2 * s) > 1`: doubling keeps a point of the half-plane `Re s > 1`,
+where the Riemann zeta series converges absolutely, inside that half-plane. -/
+theorem one_lt_re_two_mul (hs : 1 < s.re) : 1 < (2 * s).re := by
+  simp only [Complex.mul_re, Complex.re_ofNat, Complex.im_ofNat, zero_mul, sub_zero]
+  linarith
+
 /-- **Ordinary convergence of a Dirichlet series.**  The partial sums `∑_{n < N} f n / n ^ s`,
 taken in the natural order of the index, tend to a limit.
 
-This is weaker than `LSeriesSummable f s`, which in `ℂ` amounts to absolute convergence. -/
+This is summability of the terms for the conditional summation filter
+`SummationFilter.conditional ℕ`, whose limits are taken along the partial sums over `range N`
+(`TauCeti.LSeriesConverges_iff_tendsto`).  It is weaker than `LSeriesSummable f s`, which is
+summability for the unconditional filter and in `ℂ` amounts to absolute convergence; an absolutely
+convergent series converges (`LSeriesSummable.LSeriesConverges`). -/
 def LSeriesConverges (f : ℕ → ℂ) (s : ℂ) : Prop :=
-  ∃ L : ℂ, Tendsto (fun N ↦ ∑ n ∈ range N, LSeries.term f s n) atTop (𝓝 L)
+  Summable (LSeries.term f s) (SummationFilter.conditional ℕ)
+
+/-- Ordinary convergence of a Dirichlet series is conditional summability of its terms. -/
+theorem LSeriesConverges_iff_summable :
+    LSeriesConverges f s ↔ Summable (LSeries.term f s) (SummationFilter.conditional ℕ) :=
+  Iff.rfl
+
+/-- Ordinary convergence of a Dirichlet series is convergence of its partial sums
+`∑_{n < N} f n / n ^ s`. -/
+theorem LSeriesConverges_iff_tendsto : LSeriesConverges f s ↔
+    ∃ L : ℂ, Tendsto (fun N ↦ ∑ n ∈ range N, LSeries.term f s n) atTop (𝓝 L) :=
+  summable_conditional_nat_iff
+
+/-- An absolutely convergent Dirichlet series converges: unconditional summability implies
+summability for the conditional filter. -/
+theorem _root_.LSeriesSummable.LSeriesConverges (h : LSeriesSummable f s) :
+    LSeriesConverges f s :=
+  h.mono_filter SummationFilter.le_atTop
 
 /-- Ordinary convergence depends only on the coefficients away from the ignored index zero. -/
 theorem LSeriesConverges_congr {g : ℕ → ℂ} (s : ℂ) (h : ∀ {n}, n ≠ 0 → f n = g n) :
     LSeriesConverges f s ↔ LSeriesConverges g s := by
-  simp_rw [LSeriesConverges, LSeries.term_congr h s]
-
-/-- An absolutely convergent Dirichlet series converges. -/
-theorem _root_.LSeriesSummable.LSeriesConverges (h : LSeriesSummable f s) :
-    LSeriesConverges f s :=
-  ⟨_, h.hasSum.tendsto_sum_nat⟩
+  rw [LSeriesConverges, LSeriesConverges, funext (LSeries.term_congr h s)]
 
 /-- The Abel-summation core of `TauCeti.LSeriesConverges_of_sum_isBigO`, for a sequence already
 vanishing at `0`. -/
@@ -131,7 +161,8 @@ private theorem LSeriesConverges_of_sum_isBigO_aux (hf : f 0 = 0) {r : ℝ}
       (r - s.re - 1) hO.comp_natFloor_rpow (by rw [Complex.neg_re]; linarith))
     (integrableAtFilter_rpow_atTop_iff.mpr (by linarith))
   -- Read the conclusion back as the partial sums of the Dirichlet series.
-  refine ⟨_, (tendsto_add_atTop_iff_nat 1).mp (key.congr fun n ↦ ?_)⟩
+  refine LSeriesConverges_iff_tendsto.mpr
+    ⟨_, (tendsto_add_atTop_iff_nat 1).mp (key.congr fun n ↦ ?_)⟩
   rw [Nat.range_succ_eq_Icc_zero]
   exact Finset.sum_congr rfl fun k _ ↦ by simp [hg, LSeries.term_def₀ hf, mul_comm]
 
@@ -167,15 +198,15 @@ convergence at every point strictly to the right of `s`: the partial sums of the
 bounded, which is `TauCeti.LSeriesConverges_of_sum_isBigO` with exponent `0`. -/
 theorem LSeriesConverges.of_re_lt_re (h : LSeriesConverges f s) (hs : s.re < s'.re) :
     LSeriesConverges f s' := by
-  obtain ⟨L, hL⟩ := h
+  obtain ⟨L, hL⟩ := LSeriesConverges_iff_tendsto.mp h
   have hO : (fun n : ℕ ↦ ∑ k ∈ Icc 1 n, LSeries.term f s k) =O[atTop]
       fun n : ℕ ↦ (n : ℝ) ^ (0 : ℝ) := by
     simp_rw [Real.rpow_zero]
     refine Tendsto.isBigO_one ℝ (((tendsto_add_atTop_iff_nat 1).mpr hL).congr fun n ↦ ?_)
     rw [Nat.range_succ_eq_Icc_zero, ← insert_Icc_add_one_left_eq_Icc n.zero_le,
       sum_insert (by simp), LSeries.term_zero, zero_add, zero_add]
-  obtain ⟨L', hL'⟩ := LSeriesConverges_of_sum_isBigO (s := s' - s) hO (by simpa using hs)
-  exact ⟨L', by simpa using hL'⟩
+  have h' := LSeriesConverges_of_sum_isBigO (s := s' - s) hO (by simpa using hs)
+  rwa [LSeriesConverges, funext (LSeries.term_term f s (s' - s)), add_sub_cancel] at h'
 
 /-- **The abscissa of ordinary convergence** of the L-series of `f`: the infimum of the real
 points at which the partial sums of the series converge.  The series converges at every `s` with
@@ -238,7 +269,8 @@ theorem abscissaOfAbsConv_le_abscissaOfConv_add_one (f : ℕ → ℂ) :
   -- The series converges ordinarily at a real `x` with `x + 1 < y`, so its terms there are bounded.
   obtain ⟨x, hx, hxy⟩ := EReal.exists_between_coe_real
     ((EReal.lt_sub_iff_add_lt (.inl (EReal.coe_ne_bot 1)) (.inl (EReal.coe_ne_top 1))).mpr hy)
-  obtain ⟨L, hL⟩ := LSeriesConverges_of_abscissaOfConv_lt_re (s := x) (by simpa using hx)
+  obtain ⟨L, hL⟩ := LSeriesConverges_iff_tendsto.mp
+    (LSeriesConverges_of_abscissaOfConv_lt_re (s := x) (by simpa using hx))
   have hterm : Tendsto (LSeries.term f x) atTop (𝓝 0) := by
     simpa [Function.comp_def, sum_range_succ] using (hL.comp (tendsto_add_atTop_nat 1)).sub hL
   obtain ⟨C, hC⟩ := hterm.norm.bddAbove_range
@@ -299,7 +331,8 @@ they are bounded. -/
 theorem LSeriesConverges_iff_LSeriesSummable_of_nonneg
     (ha : ∀ n, n ≠ 0 → 0 ≤ f n) (x : ℝ) :
     LSeriesConverges f (x : ℂ) ↔ LSeriesSummable f (x : ℂ) := by
-  refine ⟨fun ⟨L, hL⟩ ↦ ?_, LSeriesSummable.LSeriesConverges⟩
+  refine ⟨fun h ↦ ?_, LSeriesSummable.LSeriesConverges⟩
+  obtain ⟨L, hL⟩ := LSeriesConverges_iff_tendsto.mp h
   have hre (n : ℕ) : (LSeries.term f x n).re = ‖LSeries.term f x n‖ := by
     rcases eq_or_ne n 0 with rfl | hn
     · simp
@@ -317,6 +350,15 @@ theorem abscissaOfConv_eq_abscissaOfAbsConv_of_nonneg (ha : ∀ n, n ≠ 0 → 0
     abscissaOfConv f = _root_.LSeries.abscissaOfAbsConv f :=
   congrArg sInf (congrArg _
     (Set.ext fun x ↦ LSeriesConverges_iff_LSeriesSummable_of_nonneg ha x))
+
+/-- A Dirichlet series that converges absolutely exactly on `Re s > a` has abscissa of absolute
+convergence `a`. -/
+theorem abscissaOfAbsConv_eq_of_LSeriesSummable_iff {a : ℝ}
+    (h : ∀ s : ℂ, LSeriesSummable f s ↔ a < s.re) : _root_.LSeries.abscissaOfAbsConv f = a := by
+  refine le_antisymm (_root_.LSeries.abscissaOfAbsConv_le_of_forall_lt_LSeriesSummable fun y hy ↦
+    (h y).mpr (by simpa using hy)) (not_lt.mp fun ha ↦ ?_)
+  exact lt_irrefl a <| by
+    simpa using (h a).mp (LSeriesSummable_of_abscissaOfAbsConv_lt_re (by simpa using ha))
 
 end LSeries
 

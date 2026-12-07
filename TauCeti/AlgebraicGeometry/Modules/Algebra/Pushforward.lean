@@ -22,7 +22,7 @@ and `NatIso.ofComponents`, together with the canonical lax monoidal pushforward 
 
 public section
 
-open CategoryTheory MonoidalCategory Opposite AlgebraicGeometry TauCeti
+open CategoryTheory MonoidalCategory Opposite AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme
 
@@ -152,6 +152,25 @@ lemma leftUnitor_hom_app_μ_tmul (U : X.Opens) (a b : Γ(X, U)) :
     Scheme.structureAlgebraSectionsRingEquiv_symm_apply,
     Scheme.structureAlgebraSectionsRingEquiv_symm_apply] at h
   exact (CommMon.sections_mul_def (CommMon.trivial X.Modules) U a b).symm.trans h.symm
+
+/-- A multiplication `M ⊗ N ⟶ P` compatible with maps of `M`, `N` and `P` to the structure sheaf
+sends the image of `s ⊗ t` in the sections of `M ⊗ N` to the product of the underlying regular
+functions of `s` and `t`. -/
+lemma app_μ_tmul_eq_mul_of_comp_eq {M N P : X.Modules} {μ : M ⊗ N ⟶ P}
+    {f : M ⟶ 𝟙_ X.Modules} {g : N ⟶ 𝟙_ X.Modules} {k : P ⟶ 𝟙_ X.Modules}
+    (h : μ ≫ k = (f ⊗ₘ g) ≫ (λ_ (𝟙_ X.Modules)).hom) (U : X.Opens)
+    (s : Γ(M, U)) (t : Γ(N, U)) :
+    k.app U (μ.app U (Functor.LaxMonoidal.μ (Scheme.Modules.sectionsFunctor U) M N (s ⊗ₜ t))) =
+      -- Sections of `𝟙_ X.Modules` over `U` are by definition the regular functions `Γ(X, U)`
+      -- (the identification `leftUnitor_hom_app_μ_tmul` also uses), but carry no `Mul` instance
+      -- of their own, so the product is ascribed the multiplication of `Γ(X, U)`.
+      (· * · : Γ(X, U) → Γ(X, U) → Γ(X, U)) (f.app U s) (g.app U t) := by
+  have hcomp := ConcreteCategory.congr_hom (congrArg (Scheme.Modules.Hom.app · U) h)
+    (Functor.LaxMonoidal.μ (Scheme.Modules.sectionsFunctor U) M N (s ⊗ₜ t))
+  have hμ := ConcreteCategory.congr_hom
+    (Functor.LaxMonoidal.μ_natural (Scheme.Modules.sectionsFunctor U) f g) (s ⊗ₜ t)
+  exact hcomp.trans ((congrArg ((λ_ (𝟙_ X.Modules)).hom.app U) hμ.symm).trans
+    (leftUnitor_hom_app_μ_tmul U _ _))
 
 variable (X) in
 /-- The presheaf of sections of the tensor-unit algebra is the structure presheaf. -/

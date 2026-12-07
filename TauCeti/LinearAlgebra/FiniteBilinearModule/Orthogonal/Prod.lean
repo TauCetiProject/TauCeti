@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.FiniteBilinearModule.Quadratic
+public import TauCeti.LinearAlgebra.FiniteBilinearModule.Quadratic.Quotient
 public import TauCeti.LinearAlgebra.Quotient.Prod
 
 /-!
@@ -129,7 +129,7 @@ orthogonal to `H`. -/
 def orthogonalComplementProdFst (H : AddSubgroup A) (K : AddSubgroup B) :
     (A.prod B).orthogonalComplement (H.prod K) →+ A.orthogonalComplement H where
   toFun x := ⟨(x : A.carrier × B.carrier).1,
-    ((A.mem_orthogonalComplement_prod_iff B H K x).mp x.2).1⟩
+    ((A.mem_orthogonalComplement_prod_iff B H K x).mp x.property).1⟩
   map_zero' := rfl
   map_add' _ _ := rfl
 
@@ -138,7 +138,7 @@ orthogonal to `K`. -/
 def orthogonalComplementProdSnd (H : AddSubgroup A) (K : AddSubgroup B) :
     (A.prod B).orthogonalComplement (H.prod K) →+ B.orthogonalComplement K where
   toFun x := ⟨(x : A.carrier × B.carrier).2,
-    ((A.mem_orthogonalComplement_prod_iff B H K x).mp x.2).2⟩
+    ((A.mem_orthogonalComplement_prod_iff B H K x).mp x.property).2⟩
   map_zero' := rfl
   map_add' _ _ := rfl
 
@@ -162,7 +162,7 @@ private def orthogonalComplementProdEquiv (H : AddSubgroup A) (K : AddSubgroup B
       A.orthogonalComplement H × B.orthogonalComplement K where
   toFun x := (orthogonalComplementProdFst H K x, orthogonalComplementProdSnd H K x)
   invFun x := ⟨((x.1 : A), (x.2 : B)),
-    (A.mem_orthogonalComplement_prod_iff B H K _).mpr ⟨x.1.2, x.2.2⟩⟩
+    (A.mem_orthogonalComplement_prod_iff B H K _).mpr ⟨x.1.property, x.2.property⟩⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -269,20 +269,19 @@ theorem isLagrangian_prod_iff (H : AddSubgroup A) (K : AddSubgroup B) :
     (A.prod B).IsLagrangian (H.prod K) ↔ A.IsLagrangian H ∧ B.IsLagrangian K := by
   constructor
   · intro h
-    have hisotropic := (A.isIsotropic_prod_iff B H K).mp (IsLagrangian.isIsotropic _ h)
+    have hisotropic := (A.isIsotropic_prod_iff B H K).mp h.isIsotropic
     have hlagrangian := (FiniteBilinearModule.isLagrangian_prod_iff
       A.toFiniteBilinearModule B.toFiniteBilinearModule H K).mp
-      (IsLagrangian.toFiniteBilinearModule _ h)
+      h.toFiniteBilinearModule
     exact ⟨(A.isLagrangian_def H).mpr ⟨hisotropic.1, hlagrangian.1⟩,
       (B.isLagrangian_def K).mpr ⟨hisotropic.2, hlagrangian.2⟩⟩
   · intro h
     refine ((A.prod B).isLagrangian_def (H.prod K)).mpr
       ⟨(A.isIsotropic_prod_iff B H K).mpr
-        ⟨IsLagrangian.isIsotropic _ h.1, IsLagrangian.isIsotropic _ h.2⟩, ?_⟩
+        ⟨h.1.isIsotropic, h.2.isIsotropic⟩, ?_⟩
     exact (FiniteBilinearModule.isLagrangian_prod_iff
       A.toFiniteBilinearModule B.toFiniteBilinearModule H K).mpr
-      ⟨IsLagrangian.toFiniteBilinearModule _ h.1,
-        IsLagrangian.toFiniteBilinearModule _ h.2⟩
+      ⟨h.1.toFiniteBilinearModule, h.2.toFiniteBilinearModule⟩
 
 /-! ## The orthogonal quotient of an orthogonal direct sum -/
 
@@ -367,7 +366,7 @@ noncomputable def orthogonalQuotientProdIsometry {H : AddSubgroup A} {K : AddSub
   map_app' q := by
     induction q using orthogonalQuotient_induction_on with
     | mk x =>
-      simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_coe, AddEquiv.coe_toIntLinearEquiv]
+      simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, AddEquiv.coe_toIntLinearEquiv]
       rw [orthogonalQuotientProdAddEquiv_orthogonalQuotientMk,
         prod_quadratic, A.orthogonalQuotient_quadratic_mk H hH,
         B.orthogonalQuotient_quadratic_mk K hK,

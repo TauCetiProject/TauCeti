@@ -44,7 +44,7 @@ theorem cohomFpAddEquivH2_cohomFpMap_quotientMk_eq_explicitInfl2
     (htrivG : ∀ (g : G) (m : ZMod p), g • m = m)
     (htrivQ : ∀ (q : G ⧸ N) (m : ZMod p), q • m = m)
     (e : ZMod p ≃+ FixedPoints.addSubgroup N (ZMod p))
-    (he : ∀ m, (e m).1 = m)
+    (he : ∀ m, (e m).val = m)
     (hequiv : ∀ (q : G ⧸ N) (m : ZMod p),
       e ((ContinuousMulEquiv.refl (G ⧸ N)) q • m) = q • e m)
     (x : cohomFp p (G ⧸ N) 2) :
@@ -70,6 +70,7 @@ theorem cohomFpAddEquivH2_cohomFpMap_quotientMk_eq_explicitInfl2
     rw [cocyclesMap2_apply, cocyclesMap2_apply]
     exact (he _).symm.trans
       (congrArg Subtype.val (cocyclesMap2_apply (G ⧸ N) (ZMod p) (G ⧸ N) _
-        (ContinuousMulEquiv.refl (G ⧸ N)) e.toAddMonoidHom _ hequiv c _ _)).symm
+        (ContinuousMulEquiv.refl (G ⧸ N)).toContinuousMonoidHom e.toAddMonoidHom _ hequiv c _
+          _)).symm
 
 end TauCeti

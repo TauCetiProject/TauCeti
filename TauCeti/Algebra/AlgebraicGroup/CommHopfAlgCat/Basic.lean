@@ -39,6 +39,11 @@ by pre-composition.
   Hopf-algebra morphisms.
 * `CommHopfAlgCat.coe_ofIso`: the bialgebra equivalence of an isomorphism has the forward
   morphism as its underlying bialgebra morphism.
+* `TauCeti.CommHopfAlgCat.hom_id_eq_bialgHom_id`: the underlying bialgebra morphism of the identity
+  in `CommHopfAlgCat` is `BialgHom.id`.
+* `TauCeti.CommHopfAlgCat.injective_hom_of_comp_eq`: in a commutative square `g ≫ j = i ≫ f`
+  with `f` and `i` injective, `g` is injective.
+* `CommHopfAlgCat.autToAlgEquiv`: the group homomorphism `Aut H →* (H ≃ₐ[R] H)`.
 
 ## See also
 
@@ -122,8 +127,41 @@ theorem _root_.CommHopfAlgCat.Hom.grpObjMap_comp
 /-- The bialgebra equivalence underlying an isomorphism of commutative Hopf algebras has the
 forward morphism of the isomorphism as its underlying bialgebra morphism. -/
 theorem coe_ofIso {H K : _root_.CommHopfAlgCat.{u} R} (e : H ≅ K) :
-    ((_root_.CommHopfAlgCat.ofIso e : H ≃ₐc[R] K) : H →ₐc[R] K) = e.hom.hom :=
+    (_root_.CommHopfAlgCat.ofIso e : H ≃ₐc[R] K).toBialgHom = e.hom.hom :=
   (rfl)
+
+/-- The underlying bialgebra morphism of the identity in `CommHopfAlgCat R` is `BialgHom.id`.
+This complements Mathlib's `CommHopfAlgCat.hom_id`, which states the `AlgHom` equality. -/
+@[simp]
+theorem hom_id_eq_bialgHom_id {H : _root_.CommHopfAlgCat.{v} R} :
+    (𝟙 H : H ⟶ H).hom = BialgHom.id R H :=
+  rfl
+
+/-- In a commutative square `g ≫ j = i ≫ f` of commutative Hopf algebras with `f` and `i`
+injective, the morphism `g` is injective. -/
+theorem injective_hom_of_comp_eq {H K P Q : _root_.CommHopfAlgCat.{v} R} {f : H ⟶ K}
+    {i : P ⟶ H} {j : Q ⟶ K} {g : P ⟶ Q} (hg : g ≫ j = i ≫ f)
+    (hf : Function.Injective f.hom) (hi : Function.Injective i.hom) :
+    Function.Injective g.hom := by
+  have hcomp : Function.Injective (j.hom.comp g.hom) := by
+    rw [← _root_.CommHopfAlgCat.hom_comp, hg, _root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
+    exact hf.comp hi
+  rw [BialgHom.coe_comp] at hcomp
+  exact hcomp.of_comp
+
+/-- Viewing a Hopf-algebra automorphism `e : Aut H` as an `R`-algebra equivalence `H ≃ₐ[R] H` is a
+group homomorphism. -/
+noncomputable def _root_.CommHopfAlgCat.autToAlgEquiv (H : _root_.CommHopfAlgCat.{v} R) :
+    Aut H →* (H ≃ₐ[R] H) where
+  toFun e := (_root_.CommHopfAlgCat.ofIso e.asIso).toAlgEquiv
+  map_one' := by ext x; simp [_root_.CommHopfAlgCat.ofIso_apply]
+  map_mul' _ _ := by ext x; simp [_root_.CommHopfAlgCat.ofIso_apply]
+
+/-- `autToAlgEquiv H e` acts on elements by `e.asIso.hom.hom`. -/
+@[simp]
+theorem _root_.CommHopfAlgCat.autToAlgEquiv_apply (H : _root_.CommHopfAlgCat.{v} R) (e : Aut H)
+    (x : H) : _root_.CommHopfAlgCat.autToAlgEquiv H e x = e.asIso.hom.hom x := by
+  simp [_root_.CommHopfAlgCat.autToAlgEquiv, _root_.CommHopfAlgCat.ofIso_apply]
 
 /-- A morphism represented by a commutative Hopf-algebra morphism preserves the group-object
 multiplication. -/

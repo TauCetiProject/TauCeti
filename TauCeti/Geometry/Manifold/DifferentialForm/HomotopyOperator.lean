@@ -8,9 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 public import Mathlib.Geometry.Manifold.Instances.Icc
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.Analysis.Calculus.DifferentialForm.CylinderHomotopy
+public import TauCeti.Analysis.Calculus.DifferentialForm.CylinderHomotopy
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -37,7 +38,9 @@ manifold, it satisfies the cochain-homotopy identity
 
 In particular, for a closed form `ι₁^* φ - ι₀^* φ = d (h φ)` is exact
 (`TauCeti.mextDeriv_homotopyOperator`); this is the analytic input for homotopy invariance of de
-Rham cohomology.
+Rham cohomology. In degree zero the identity is the fundamental theorem of calculus
+`h (d φ) = ι₁^* φ - ι₀^* φ` for a `C¹` function `φ` (`TauCeti.homotopyOperator_mextDeriv_eq_sub`).
+On smooth forms, `h` is a linear map `TauCeti.homotopyOperatorₗ`.
 
 The identity is proved in the preferred chart at each point `x₀`, directly and without Stokes'
 theorem on the manifold with corners `M × [0, 1]`, so `M` may have boundary. On the intersection
@@ -53,22 +56,42 @@ the unit tangent vector at every time.
 ## Main declarations
 
 * `TauCeti.homotopyOperator`: the homotopy operator `h`.
+* `TauCeti.homotopyOperator_apply_apply`: for a continuous form with values in a Banach space,
+  `h φ` evaluated on tangent vectors is the displayed integral.
+* `TauCeti.inChartAt_homotopyOperator`: in the chart at `x₀`, `h φ` is the flat cylinder homotopy
+  operator of the pullback of `φ` along `TauCeti.cylinderChart`.
 * `TauCeti.IsSmoothForm.homotopyOperator`: `h` preserves `C^r` regularity.
 * `TauCeti.homotopyOperator_add`, `TauCeti.homotopyOperator_sub`: `h` is additive on continuous
   forms.
+* `TauCeti.homotopyOperator_mpullback_apply_eq_zero`: `h (f^* σ)` vanishes over every point at
+  which `f` is stationary in time.
+* `TauCeti.homotopyOperator_mpullback_fst`: `h` kills forms pulled back from `M`.
 * `TauCeti.homotopyOperator_mpullback_prodMap_id`: `h` commutes with pullback along `g × id` for
   a map `g` with invertible derivatives.
 * `TauCeti.homotopyOperator_mpullback_prodMap_id_of_isSmoothForm`: the same for a continuous form
   and an arbitrary differentiable map `g`.
+* `TauCeti.mpullback_homotopyOperator_mpullback_of_comp_eq`: if `Φ : M × [0, 1] → N` intertwines
+  maps `g` of `M` and `ψ` of `N`, and `ψ` preserves `θ`, then `g` preserves `h (Φ^* θ)`.
 * `TauCeti.mextDeriv_homotopyOperator_add_homotopyOperator_mextDeriv`: the cochain-homotopy
   identity `d (h φ) + h (d φ) = ι₁^* φ - ι₀^* φ`.
 * `TauCeti.mextDeriv_homotopyOperator`: for a closed form, `d (h φ) = ι₁^* φ - ι₀^* φ`.
+* `TauCeti.homotopyOperator_mextDeriv_eq_sub`: in degree zero, `h (d φ) = ι₁^* φ - ι₀^* φ`.
+* `TauCeti.mextDeriv_homotopyOperator_mpullback_add_homotopyOperator_mpullback_mextDeriv`: the
+  homotopy formula `d (h (Φ^* θ)) + h (Φ^* (d θ)) = Φ (·, 1)^* θ - Φ (·, 0)^* θ` for a `C²` map
+  `Φ : M × [0, 1] → N`.
+* `TauCeti.mextDeriv_homotopyOperator_mpullback`: for a closed form `θ`,
+  `d (h (Φ^* θ)) = Φ (·, 1)^* θ - Φ (·, 0)^* θ`.
+* `TauCeti.homotopyOperator_mpullback_mextDeriv_eq_sub`: in degree zero,
+  `h (Φ^* (d θ)) = Φ (·, 1)^* θ - Φ (·, 0)^* θ`.
 * `TauCeti.homotopyOperator_mextDeriv_of_mpullback_eq_zero`: for a form whose end slices vanish,
   `h (d φ) = -d (h φ)`.
-* `TauCeti.homotopyOperator_mpullback_one_sub_mpullback_zero`: for a closed form `η` on the double
-  cylinder `(M × [0, 1]) × [0, 1]` vanishing on the second time vector over both ends of the inner
-  cylinder, `h (j₁^* η - j₀^* η) = -d (h (h η))`; this is the homotopy-rel-ends invariance of the
-  homotopy operator.
+* `TauCeti.mextDeriv_homotopyOperator_homotopyOperator`: for a closed form `φ` on the double
+  cylinder `(M × [0, 1]) × [0, 1]`, with `h_s` and `h_t` the homotopy operators in the outer and
+  inner time coordinates, `d (h_t (h_s φ)) = (ι₁^* (h_s φ) - ι₀^* (h_s φ)) - (h_t (j₁^* φ) -
+  h_t (j₀^* φ))`, where `ι_c x = (x, c)` and `j_c p = (p, c)`. No condition on `φ` at the ends of
+  the inner cylinder is needed; when `h_s φ` vanishes over both of them, this is the
+  homotopy-rel-ends invariance of the homotopy operator.
+* `TauCeti.homotopyOperatorₗ`: `h` as a linear map on smooth forms.
 
 ## References
 
@@ -142,6 +165,19 @@ theorem homotopyOperator_apply_eq_zero
       fun i ↦ ((w i : E), (0 : EuclideanSpace ℝ (Fin 1)))) = 0
   exact h _ _
 
+/-- The homotopy operator of a pullback `f^* σ` vanishes at every point `x` over which the map
+`f : M × [0, 1] → N` is stationary in time: when `f (x, t) = y` for every `t`, the derivative of
+`f` kills the unit time vector `∂ₜ` at every `(x, t)`. -/
+theorem homotopyOperator_mpullback_apply_eq_zero {E' H' N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] {f : M × Icc (0 : ℝ) 1 → N} {x : M} {y : N} (hx : ∀ t, f (x, t) = y)
+    (σ : RoughForm I' N F (k + 1)) :
+    homotopyOperator (mpullback (I.prod (𝓡∂ 1)) I' f σ) x = 0 := by
+  refine homotopyOperator_apply_eq_zero fun t v ↦ ?_
+  rw [mpullback_apply]
+  exact (σ (f (x, t))).map_coord_zero 0
+    (mfderiv_inr_eq_zero_of_forall_apply_eq (fun s ↦ (hx s).trans (hx t).symm) _)
+
 /-- The homotopy operator of the zero form is zero. -/
 @[simp]
 theorem homotopyOperator_zero :
@@ -158,6 +194,17 @@ theorem homotopyOperator_smul (c : ℝ)
   funext x
   -- The integrand of `c • φ` is `c` times the integrand of `φ`.
   exact intervalIntegral.integral_smul (μ := volume) (a := 0) (b := 1) c (homotopyIntegrand φ x)
+
+/-- The homotopy operator kills every form pulled back from `M` along the projection
+`M × [0, 1] → M`: such a form vanishes on the unit time vector `∂ₜ`. -/
+@[simp]
+theorem homotopyOperator_mpullback_fst (φ : RoughForm I M F (k + 1)) :
+    homotopyOperator (mpullback (I.prod (𝓡∂ 1)) I Prod.fst φ) = 0 := by
+  funext x
+  refine homotopyOperator_apply_eq_zero fun t v ↦ ?_
+  rw [mpullback_apply, mfderiv_fst]
+  -- The projection sends the first vector `∂ₜ = (0, 1)` to `0`.
+  exact (φ x).map_coord_zero 0 rfl
 
 /-- The integrand of the homotopy operator of a pullback along `g × id` is the integrand at the
 image point, evaluated on the images of the vectors under the derivative of `g`. -/
@@ -218,10 +265,12 @@ theorem homotopyOperator_mpullback_prodMap_id {E' H' M' : Type*} [NormedAddCommG
 
 /-- The map `(y, t) ↦ ((extChartAt I x₀).symm y, projIcc 0 1 t)` from a flat cylinder into
 `M × [0, 1]`, along which forms on `M × [0, 1]` are read in the chart at `x₀`. -/
-private def cylinderChart (I : ModelWithCorners ℝ E H) (x₀ : M) : E × ℝ → M × Icc (0 : ℝ) 1 :=
+def cylinderChart (I : ModelWithCorners ℝ E H) (x₀ : M) : E × ℝ → M × Icc (0 : ℝ) 1 :=
   Prod.map (extChartAt I x₀).symm (projIcc 0 1 zero_le_one)
 
-private theorem cylinderChart_apply (x₀ : M) (p : E × ℝ) :
+/-- The cylinder chart sends `(y, t)` to `((extChartAt I x₀).symm y, projIcc 0 1 t)`. -/
+@[simp]
+theorem cylinderChart_apply (x₀ : M) (p : E × ℝ) :
     cylinderChart I x₀ p = ((extChartAt I x₀).symm p.1, projIcc 0 1 zero_le_one p.2) :=
   (rfl)
 
@@ -291,11 +340,11 @@ private theorem continuousAlternatingMapCongrLeft_homotopyIntegrand [IsManifold 
           (0, 1)).compContinuousLinearMap (.inl ℝ E ℝ) := by
   rw [ContinuousLinearEquiv.continuousAlternatingMapCongrLeft_apply,
     ContinuousLinearEquiv.symm_symm, hD, curryLeft_mpullbackWithin_cylinder x₀ hs hsu ψ hy ht]
-  exact congrArg _ (mfderivWithin_extChartAt_symm_of_subset x₀ hs hsu hy).symm
+  exact congrArg _ (mfderivWithin_extChartAt_symm_of_subset x₀ hs hy (hsu _ hy)).symm
 
 /-- In the chart at `x₀`, the homotopy operator is the flat cylinder homotopy operator of the
 pullback of the form to the flat cylinder over `s`. -/
-private theorem inChartAt_homotopyOperator [IsManifold I 1 M] (x₀ : M) {s : Set E}
+theorem inChartAt_homotopyOperator [IsManifold I 1 M] (x₀ : M) {s : Set E}
     (hs : s ⊆ (extChartAt I x₀).target) (hsu : UniqueDiffOn ℝ s)
     (ψ : RoughForm (I.prod (𝓡∂ 1)) (M × Icc (0 : ℝ) 1) F (k + 1)) {y : E} (hy : y ∈ s) :
     (homotopyOperator ψ).inChartAt x₀ y =
@@ -326,7 +375,7 @@ private theorem inChartAt_homotopyOperator [IsManifold I 1 M] (x₀ : M) {s : Se
         exact continuousAlternatingMapCongrLeft_homotopyIntegrand x₀ hs hsu ψ hy ht hD'
 
 /-- The cylinder chart over a subset of the chart target is as smooth as the manifold. -/
-private theorem contMDiffOn_cylinderChart {n : WithTop ℕ∞} [IsManifold I n M] (x₀ : M) {s : Set E}
+theorem contMDiffOn_cylinderChart {n : WithTop ℕ∞} [IsManifold I n M] (x₀ : M) {s : Set E}
     (hs : s ⊆ (extChartAt I x₀).target) :
     ContMDiffOn 𝓘(ℝ, E × ℝ) (I.prod (𝓡∂ 1)) n (cylinderChart I x₀) (s ×ˢ Icc 0 1) := by
   rw [cylinderChart, modelWithCornersSelf_prod, ← chartedSpaceSelf_prod]
@@ -336,10 +385,10 @@ private theorem contMDiffOn_cylinderChart {n : WithTop ℕ∞} [IsManifold I n M
 target is `C^r`. -/
 private theorem contDiffOn_mpullbackWithin_cylinder {r : ℕ∞} [IsManifold I 1 M]
     [IsManifold I (r + 1) M] (x₀ : M) {s : Set E} (hs : s ⊆ (extChartAt I x₀).target)
-    (hsu : UniqueDiffOn ℝ s)
-    {φ : RoughForm (I.prod (𝓡∂ 1)) (M × Icc (0 : ℝ) 1) F (k + 1)}
+    (hsu : UniqueDiffOn ℝ s) {m : ℕ}
+    {φ : RoughForm (I.prod (𝓡∂ 1)) (M × Icc (0 : ℝ) 1) F m}
     (hφ : IsSmoothForm (I.prod (𝓡∂ 1)) r φ) :
-    ContDiffOn (F := (E × ℝ) [⋀^Fin (k + 1)]→L[ℝ] F) ℝ r
+    ContDiffOn (F := (E × ℝ) [⋀^Fin m]→L[ℝ] F) ℝ r
       (mpullbackWithin 𝓘(ℝ, E × ℝ) (I.prod (𝓡∂ 1)) (cylinderChart I x₀) (s ×ˢ Icc 0 1) φ)
       (s ×ˢ Icc 0 1) := by
   have h := ContMDiffOn.mpullbackWithin_form (hφ.contMDiff.contMDiffOn (s := univ))
@@ -352,21 +401,21 @@ private theorem contDiffOn_mpullbackWithin_cylinder {r : ℕ∞} [IsManifold I 1
 along the slice inclusion `x ↦ (x, t)`. -/
 private theorem compContinuousLinearMap_inl_mpullbackWithin_cylinder [IsManifold I 1 M]
     (x₀ : M) {s : Set E} (hs : s ⊆ (extChartAt I x₀).target) (hsu : UniqueDiffOn ℝ s)
-    (hx : extChartAt I x₀ x₀ ∈ s)
-    (φ : RoughForm (I.prod (𝓡∂ 1)) (M × Icc (0 : ℝ) 1) F (k + 1)) (t : Icc (0 : ℝ) 1) :
+    (hx : extChartAt I x₀ x₀ ∈ s) {m : ℕ}
+    (φ : RoughForm (I.prod (𝓡∂ 1)) (M × Icc (0 : ℝ) 1) F m) (t : Icc (0 : ℝ) 1) :
     (mpullbackWithin 𝓘(ℝ, E × ℝ) (I.prod (𝓡∂ 1)) (cylinderChart I x₀) (s ×ˢ Icc 0 1) φ
       (extChartAt I x₀ x₀, t)).compContinuousLinearMap (.inl ℝ E ℝ) =
       mpullback I (I.prod (𝓡∂ 1)) (fun x ↦ (x, t)) φ x₀ := by
   have hD : mfderivWithin 𝓘(ℝ, E) I (extChartAt I x₀).symm s (extChartAt I x₀ x₀) =
       ContinuousLinearMap.id ℝ E :=
-    (mfderivWithin_extChartAt_symm_of_subset x₀ hs hsu hx).trans
+    (mfderivWithin_extChartAt_symm_of_subset x₀ hs hx (hsu _ hx)).trans
       (mfderivWithin_range_extChartAt_symm (I := I) (x := x₀))
   have hpt : cylinderChart I x₀ (extChartAt I x₀ x₀, (t : ℝ)) = (x₀, t) := by
     rw [cylinderChart_apply, extChartAt_to_inv, projIcc_val]
   have hl (w : E) : mfderivWithin 𝓘(ℝ, E × ℝ) (I.prod (𝓡∂ 1)) (cylinderChart I x₀)
       (s ×ˢ Icc 0 1) (extChartAt I x₀ x₀, (t : ℝ)) (ContinuousLinearMap.inl ℝ E ℝ w) =
         (w, (0 : EuclideanSpace ℝ (Fin 1))) := by
-    rw [ContinuousLinearMap.inl_apply, mfderivWithin_cylinderChart_apply x₀ hs hsu ⟨hx, t.2⟩,
+    rw [ContinuousLinearMap.inl_apply, mfderivWithin_cylinderChart_apply x₀ hs hsu ⟨hx, t.property⟩,
       hD, zero_smul]
     -- `ContinuousLinearMap.id ℝ E w` is `w`, and `0 : TangentSpace (𝓡∂ 1) t` is
     -- `0 : EuclideanSpace ℝ (Fin 1)`, both by definition.
@@ -426,7 +475,7 @@ theorem homotopyOperator_add [IsManifold I 1 M]
         ({extChartAt I x₀ x₀} ×ˢ Icc (0 : ℝ) 1) :=
     (contDiffOn_mpullbackWithin_cylinder (r := 0) x₀ hsub hsu hχ).continuousOn.mono
       (prod_mono (singleton_subset_iff.2 hxs) subset_rfl)
-  rw [Pi.add_apply, key, key, key, mpullbackWithin_add]
+  rw [Pi.add_apply, key, key, key, map_add]
   exact cylinderHomotopy_add_apply (hc hφ) (hc hψ)
 
 /-- The homotopy operator commutes with subtraction of continuous forms, on a `C¹` manifold
@@ -467,6 +516,37 @@ private theorem intervalIntegrable_homotopyIntegrand [IsManifold I 1 M]
     (Ioc_subset_Icc_self ht) (D := D') hD, extChartAt_to_inv]
   exact L.symm_apply_apply _
 
+/-- **The homotopy operator on tangent vectors.** For a continuous form `φ` on the cylinder with
+values in a Banach space, `h φ` at `x` evaluated on tangent vectors `v` of `M` is the integral over
+`t ∈ [0, 1]` of `φ (x, t)` evaluated on the unit time vector `∂ₜ` followed by the vectors
+`(v i, 0)`. -/
+theorem homotopyOperator_apply_apply [IsManifold I 1 M] [CompleteSpace F]
+    {φ : RoughForm (I.prod (𝓡∂ 1)) (M × Icc (0 : ℝ) 1) F (k + 1)}
+    (hφ : IsSmoothForm (I.prod (𝓡∂ 1)) 0 φ) (x : M) (v : Fin k → E) :
+    homotopyOperator φ x v = ∫ t in (0 : ℝ)..1, φ (x, projIcc 0 1 zero_le_one t)
+      (Matrix.vecCons ((0 : E), (1 : TangentSpace (𝓡∂ 1) (projIcc 0 1 zero_le_one t)))
+        fun i ↦ ((v i : E), (0 : EuclideanSpace ℝ (Fin 1)))) :=
+  -- Evaluation at `v` commutes with the integral. The evaluated integrand is the curried form on
+  -- `∂ₜ` followed by the included vectors, which unfolds definitionally to the displayed one.
+  ((ContinuousAlternatingMap.apply ℝ E F v).intervalIntegral_comp_comm
+    (intervalIntegrable_homotopyIntegrand hφ x)).symm
+
+/-- The integrand of `TauCeti.homotopyOperator_apply_apply` is interval integrable: for a
+continuous form `φ` on the cylinder, `t ↦ φ (x, t) (∂ₜ, (v 0, 0), …)` is interval integrable on
+`[0, 1]`. -/
+theorem intervalIntegrable_homotopyOperator_integrand_apply [IsManifold I 1 M]
+    {φ : RoughForm (I.prod (𝓡∂ 1)) (M × Icc (0 : ℝ) 1) F (k + 1)}
+    (hφ : IsSmoothForm (I.prod (𝓡∂ 1)) 0 φ) (x : M) (v : Fin k → E) :
+    IntervalIntegrable (fun t ↦ φ (x, projIcc 0 1 zero_le_one t)
+      (Matrix.vecCons ((0 : E), (1 : TangentSpace (𝓡∂ 1) (projIcc 0 1 zero_le_one t)))
+        fun i ↦ ((v i : E), (0 : EuclideanSpace ℝ (Fin 1))))) volume 0 1 :=
+  -- Evaluation at `v` is a continuous linear map; the evaluated integrand unfolds
+  -- definitionally to the displayed one.
+  ⟨(ContinuousAlternatingMap.apply ℝ E F v).integrable_comp
+      (intervalIntegrable_homotopyIntegrand hφ x).1,
+    (ContinuousAlternatingMap.apply ℝ E F v).integrable_comp
+      (intervalIntegrable_homotopyIntegrand hφ x).2⟩
+
 /-- **Naturality of the homotopy operator** for continuous forms. Pulling a continuous form on
 the cylinder, with values in a Banach space, back along `g × id` commutes with the homotopy
 operator, for every differentiable map `g`. Unlike `TauCeti.homotopyOperator_mpullback_prodMap_id`,
@@ -496,6 +576,47 @@ theorem homotopyOperator_mpullback_prodMap_id_of_isSmoothForm {E' H' M' : Type*}
         ext v
         exact (mpullback_apply (I := I') (I' := I) g (homotopyOperator φ) y v).symm
 
+/-- **Invariance of the homotopy operator of a pulled back form.** Let `Φ : M × [0, 1] → N`
+intertwine differentiable maps `g` of `M` and `ψ` of `N`, `Φ (g x, t) = ψ (Φ (x, t))`, and let `ψ`
+preserve a form `θ` on `N` with values in a Banach space whose pullback `Φ^* θ` is continuous.
+Then `g` preserves the form `h (Φ^* θ)` on `M`. For instance, for a homotopy that is equivariant
+for a group acting on `N` by maps preserving `θ`, the form `h (Φ^* θ)` is invariant. -/
+theorem mpullback_homotopyOperator_mpullback_of_comp_eq {E' H' N : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I 1 M]
+    [CompleteSpace F] {Φ : M × Icc (0 : ℝ) 1 → N} (hΦ : MDifferentiable (I.prod (𝓡∂ 1)) I' Φ)
+    {θ : RoughForm I' N F (k + 1)}
+    (hθ : IsSmoothForm (I.prod (𝓡∂ 1)) 0 (mpullback (I.prod (𝓡∂ 1)) I' Φ θ)) {g : M → M}
+    (hg : MDifferentiable I I g) {ψ : N → N} (hψ : MDifferentiable I' I' ψ)
+    (hψθ : mpullback I' I' ψ θ = θ) (hgψ : ∀ x t, Φ (g x, t) = ψ (Φ (x, t))) :
+    mpullback I I g (homotopyOperator (mpullback (I.prod (𝓡∂ 1)) I' Φ θ)) =
+      homotopyOperator (mpullback (I.prod (𝓡∂ 1)) I' Φ θ) := by
+  have hgΦ : Φ ∘ Prod.map g id = ψ ∘ Φ := funext fun q ↦ hgψ q.1 q.2
+  -- Pull back along `g × id` inside the homotopy operator, then use `Φ ∘ (g × id) = ψ ∘ Φ`.
+  rw [← homotopyOperator_mpullback_prodMap_id_of_isSmoothForm hg hθ,
+    ← mpullback_comp (hg.prodMap mdifferentiable_id) hΦ, hgΦ, mpullback_comp hΦ hψ, hψθ]
+
+/-- In a chart at `x₀`, over a set `s` as in `exists_convex_uniqueDiffOn_mem_nhdsWithin_extChartAt`,
+`h (d φ)` at `x₀` is the flat cylinder homotopy operator of the flat exterior derivative of the
+pullback of `φ` to the cylinder `s ×ˢ [0, 1]`. -/
+private theorem homotopyOperator_mextDeriv_apply_eq_cylinderHomotopy [IsManifold I 2 M] {m : ℕ}
+    {φ : RoughForm (I.prod (𝓡∂ 1)) (M × Icc (0 : ℝ) 1) F m}
+    (hφ : IsSmoothForm (I.prod (𝓡∂ 1)) 1 φ) {x₀ : M} {s : Set E}
+    (hsub : s ⊆ (extChartAt I x₀).target) (hsu : UniqueDiffOn ℝ s) (hxs : extChartAt I x₀ x₀ ∈ s)
+    (hxc : extChartAt I x₀ x₀ ∈ closure (interior s)) :
+    homotopyOperator (mextDeriv φ) x₀ = cylinderHomotopy
+      (extDerivWithin (mpullbackWithin 𝓘(ℝ, E × ℝ) (I.prod (𝓡∂ 1)) (cylinderChart I x₀)
+        (s ×ˢ Icc 0 1) φ) (s ×ˢ Icc 0 1)) (extChartAt I x₀ x₀) := by
+  refine (RoughForm.inChartAt_extChartAt_self _ x₀).symm.trans ?_
+  refine (inChartAt_homotopyOperator x₀ hsub hsu (mextDeriv φ) hxs).trans ?_
+  refine cylinderHomotopy_congr fun t ht ↦ ?_
+  have hcl : (extChartAt I x₀ x₀, t) ∈ closure (interior (s ×ˢ Icc (0 : ℝ) 1)) := by
+    rw [interior_prod_eq, closure_prod_eq, interior_Icc, closure_Ioo zero_ne_one]
+    exact ⟨hxc, ht⟩
+  exact (extDerivWithin_mpullbackWithin (contMDiffOn_cylinderChart (n := 2) x₀ hsub _ ⟨hxs, ht⟩)
+    (hsu.prod uniqueDiffOn_Icc_zero_one) hcl ⟨hxs, ht⟩
+    ((hφ.contMDiff _).mdifferentiableAt one_ne_zero)).symm
+
 /-- **The cochain-homotopy identity** for the homotopy operator on the cylinder `M × [0, 1]`:
 for a `C¹` form `φ` with values in a Banach space on a `C²` manifold, possibly with boundary or
 corners, `d (h φ) + h (d φ) = ι₁^* φ - ι₀^* φ`, where `ιₜ x = (x, t)`. -/
@@ -523,20 +644,28 @@ theorem mextDeriv_homotopyOperator_add_homotopyOperator_mextDeriv [IsManifold I 
       exact ⟨fun h ↦ extChartAt_target_subset_range x₀ (hsub h), hy⟩
     rw [mextDeriv_def, ← extDerivWithin_congr_set hset]
     exact heq.extDerivWithin_eq (heq.self_of_nhdsWithin hxs)
-  -- `h (d φ)` at `x₀` is the cylinder homotopy operator of the flat exterior derivative of `η`.
-  have h₂ : homotopyOperator (mextDeriv φ) x₀ =
-      cylinderHomotopy (extDerivWithin η (s ×ˢ Icc 0 1)) (extChartAt I x₀ x₀) := by
-    refine (RoughForm.inChartAt_extChartAt_self _ x₀).symm.trans ?_
-    refine (inChartAt_homotopyOperator x₀ hsub hsu (mextDeriv φ) hxs).trans ?_
-    refine cylinderHomotopy_congr fun t ht ↦ ?_
-    have hcl : (extChartAt I x₀ x₀, t) ∈ closure (interior (s ×ˢ Icc (0 : ℝ) 1)) := by
-      rw [interior_prod_eq, closure_prod_eq, interior_Icc, closure_Ioo zero_ne_one]
-      exact ⟨hxc, ht⟩
-    exact (extDerivWithin_mpullbackWithin (contMDiffOn_cylinderChart (n := 2) x₀ hsub _ ⟨hxs, ht⟩)
-      (hsu.prod uniqueDiffOn_Icc_zero_one) hcl ⟨hxs, ht⟩
-      ((hφ.contMDiff _).mdifferentiableAt one_ne_zero)).symm
-  rw [h₁, h₂]
+  rw [h₁, homotopyOperator_mextDeriv_apply_eq_cylinderHomotopy hφ hsub hsu hxs hxc]
   refine key.trans ?_
+  congr 1
+  · exact compContinuousLinearMap_inl_mpullbackWithin_cylinder x₀ hsub hsu hxs φ 1
+  · exact compContinuousLinearMap_inl_mpullbackWithin_cylinder x₀ hsub hsu hxs φ 0
+
+/-- **The cochain-homotopy identity in degree zero**, the fundamental theorem of calculus: for a
+`C¹` function `φ` on the cylinder `M × [0, 1]`, viewed as a `0`-form with values in a Banach space,
+on a `C²` manifold possibly with boundary or corners, `h (d φ) = ι₁^* φ - ι₀^* φ`, where
+`ιₜ x = (x, t)`. -/
+theorem homotopyOperator_mextDeriv_eq_sub [IsManifold I 2 M] [CompleteSpace F]
+    {φ : RoughForm (I.prod (𝓡∂ 1)) (M × Icc (0 : ℝ) 1) F 0}
+    (hφ : IsSmoothForm (I.prod (𝓡∂ 1)) 1 φ) (x₀ : M) :
+    homotopyOperator (mextDeriv φ) x₀ =
+      mpullback I (I.prod (𝓡∂ 1)) (fun x ↦ (x, 1)) φ x₀ -
+        mpullback I (I.prod (𝓡∂ 1)) (fun x ↦ (x, 0)) φ x₀ := by
+  have : IsManifold I ((1 : ℕ∞) + 1 : WithTop ℕ∞) M := IsManifold.of_le (n := 2) (by norm_num)
+  obtain ⟨s, hsub, hsu, -, -, hxs, hxc⟩ :=
+    exists_convex_uniqueDiffOn_mem_nhdsWithin_extChartAt (I := I) x₀
+  rw [homotopyOperator_mextDeriv_apply_eq_cylinderHomotopy hφ hsub hsu hxs hxc,
+    cylinderHomotopy_extDerivWithin_eq_sub hsu
+      (contDiffOn_mpullbackWithin_cylinder (r := 1) x₀ hsub hsu hφ) hxs]
   congr 1
   · exact compContinuousLinearMap_inl_mpullbackWithin_cylinder x₀ hsub hsu hxs φ 1
   · exact compContinuousLinearMap_inl_mpullbackWithin_cylinder x₀ hsub hsu hxs φ 0
@@ -552,6 +681,61 @@ theorem mextDeriv_homotopyOperator [IsManifold I 2 M] [CompleteSpace F]
         mpullback I (I.prod (𝓡∂ 1)) (fun y ↦ (y, 0)) φ x := by
   rw [← mextDeriv_homotopyOperator_add_homotopyOperator_mextDeriv hφ x, hclosed,
     homotopyOperator_zero, Pi.zero_apply, add_zero]
+
+/-- **The homotopy formula.** Let `Φ : M × [0, 1] → N` be a `C²` map, a homotopy from
+`Φ (·, 0)` to `Φ (·, 1)`, between `C²` manifolds possibly with boundary or corners. For a `C¹`
+form `θ` on `N` with values in a Banach space, the operator `θ ↦ h (Φ^* θ)` is a cochain homotopy
+between the pullbacks along the ends of `Φ`:
+`d (h (Φ^* θ)) + h (Φ^* (d θ)) = Φ (·, 1)^* θ - Φ (·, 0)^* θ`. -/
+theorem mextDeriv_homotopyOperator_mpullback_add_homotopyOperator_mpullback_mextDeriv
+    {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+    [IsManifold I 2 M] [IsManifold I' 2 N] [CompleteSpace F] {Φ : M × Icc (0 : ℝ) 1 → N}
+    (hΦ : ContMDiff (I.prod (𝓡∂ 1)) I' 2 Φ) {θ : RoughForm I' N F (k + 1)}
+    (hθ : IsSmoothForm I' 1 θ) :
+    mextDeriv (homotopyOperator (mpullback (I.prod (𝓡∂ 1)) I' Φ θ)) +
+        homotopyOperator (mpullback (I.prod (𝓡∂ 1)) I' Φ (mextDeriv θ)) =
+      mpullback I I' (fun x ↦ Φ (x, 1)) θ - mpullback I I' (fun x ↦ Φ (x, 0)) θ := by
+  -- Pullback along `Φ` commutes with `d`, and the slices of `Φ^* θ` are the pullbacks along the
+  -- ends of `Φ`; the cochain-homotopy identity for `Φ^* θ` concludes.
+  rw [mpullback_mextDeriv hΦ ((isSmoothBundleForm_def 1 θ).mpr hθ.contMDiff)]
+  funext x
+  rw [Pi.add_apply, mextDeriv_homotopyOperator_add_homotopyOperator_mextDeriv
+    (hθ.mpullback (hΦ.of_le (by norm_num))) x, Pi.sub_apply,
+    mpullback_slice_mpullback (hΦ.mdifferentiable two_ne_zero),
+    mpullback_slice_mpullback (hΦ.mdifferentiable two_ne_zero)]
+
+/-- **The homotopy formula in degree zero.** Let `Φ : M × [0, 1] → N` be a `C²` map between `C²`
+manifolds possibly with boundary or corners. For a `C¹` function `θ` on `N`, viewed as a `0`-form
+with values in a Banach space, `h (Φ^* (d θ)) = Φ (·, 1)^* θ - Φ (·, 0)^* θ`. -/
+theorem homotopyOperator_mpullback_mextDeriv_eq_sub {E' H' N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] [IsManifold I 2 M] [IsManifold I' 2 N] [CompleteSpace F]
+    {Φ : M × Icc (0 : ℝ) 1 → N} (hΦ : ContMDiff (I.prod (𝓡∂ 1)) I' 2 Φ)
+    {θ : RoughForm I' N F 0} (hθ : IsSmoothForm I' 1 θ) :
+    homotopyOperator (mpullback (I.prod (𝓡∂ 1)) I' Φ (mextDeriv θ)) =
+      mpullback I I' (fun x ↦ Φ (x, 1)) θ - mpullback I I' (fun x ↦ Φ (x, 0)) θ := by
+  -- Pullback along `Φ` commutes with `d`, and the slices of `Φ^* θ` are the pullbacks along the
+  -- ends of `Φ`; the degree-zero identity for `Φ^* θ` concludes.
+  rw [mpullback_mextDeriv hΦ ((isSmoothBundleForm_def 1 θ).mpr hθ.contMDiff)]
+  funext x
+  rw [homotopyOperator_mextDeriv_eq_sub (hθ.mpullback (hΦ.of_le (by norm_num))) x, Pi.sub_apply,
+    mpullback_slice_mpullback (hΦ.mdifferentiable two_ne_zero),
+    mpullback_slice_mpullback (hΦ.mdifferentiable two_ne_zero)]
+
+/-- **The homotopy formula for closed forms.** Let `Φ : M × [0, 1] → N` be a `C²` map between
+`C²` manifolds possibly with boundary or corners. For a closed `C¹` form `θ` on `N` with values in a
+Banach space, the difference of the pullbacks along the ends of `Φ` is exact:
+`d (h (Φ^* θ)) = Φ (·, 1)^* θ - Φ (·, 0)^* θ`. -/
+theorem mextDeriv_homotopyOperator_mpullback {E' H' N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] [IsManifold I 2 M] [IsManifold I' 2 N] [CompleteSpace F]
+    {Φ : M × Icc (0 : ℝ) 1 → N} (hΦ : ContMDiff (I.prod (𝓡∂ 1)) I' 2 Φ)
+    {θ : RoughForm I' N F (k + 1)} (hθ : IsSmoothForm I' 1 θ) (hclosed : mextDeriv θ = 0) :
+    mextDeriv (homotopyOperator (mpullback (I.prod (𝓡∂ 1)) I' Φ θ)) =
+      mpullback I I' (fun x ↦ Φ (x, 1)) θ - mpullback I I' (fun x ↦ Φ (x, 0)) θ := by
+  rw [← mextDeriv_homotopyOperator_mpullback_add_homotopyOperator_mpullback_mextDeriv hΦ hθ,
+    hclosed, map_zero, homotopyOperator_zero, add_zero]
 
 /-! ### Forms vanishing at the ends of the cylinder, and the double cylinder -/
 
@@ -570,44 +754,64 @@ theorem homotopyOperator_mextDeriv_of_mpullback_eq_zero [IsManifold I 2 M] [Comp
   rw [Pi.neg_apply, eq_neg_iff_add_eq_zero]
   exact (add_comm _ _).trans key
 
-/-- **Closed forms on the double cylinder.** Let `η` be a closed `C¹` form, with values in a Banach
-space, on the double cylinder `(M × [0, 1]) × [0, 1]` over a `C²` manifold `M` possibly with
-boundary or corners, and write `jₛ p = (p, s)` for its slices. If `η` vanishes on every family
-starting with the second time vector `∂ₛ` over both ends `M × {0}` and `M × {1}` of the inner
-cylinder, then the homotopy operators of the two slices of `η` differ by an exact form:
-`h (j₁^* η - j₀^* η) = -d (h (h η))`. -/
-theorem homotopyOperator_mpullback_one_sub_mpullback_zero [IsManifold I 2 M] [CompleteSpace F]
-    {η : RoughForm ((I.prod (𝓡∂ 1)).prod (𝓡∂ 1)) ((M × Icc (0 : ℝ) 1) × Icc (0 : ℝ) 1) F
-      (k + 2)}
-    (hη : IsSmoothForm ((I.prod (𝓡∂ 1)).prod (𝓡∂ 1)) 1 η) (hclosed : mextDeriv η = 0)
-    (h₀ : ∀ (x : M) (s : Icc (0 : ℝ) 1) (v : Fin (k + 1) → (E × EuclideanSpace ℝ (Fin 1)) ×
-        EuclideanSpace ℝ (Fin 1)),
-      η ((x, 0), s) (Matrix.vecCons ((0 : E × EuclideanSpace ℝ (Fin 1)),
-        (1 : TangentSpace (𝓡∂ 1) s)) v) = 0)
-    (h₁ : ∀ (x : M) (s : Icc (0 : ℝ) 1) (v : Fin (k + 1) → (E × EuclideanSpace ℝ (Fin 1)) ×
-        EuclideanSpace ℝ (Fin 1)),
-      η ((x, 1), s) (Matrix.vecCons ((0 : E × EuclideanSpace ℝ (Fin 1)),
-        (1 : TangentSpace (𝓡∂ 1) s)) v) = 0) :
-    homotopyOperator
-        (mpullback (I.prod (𝓡∂ 1)) ((I.prod (𝓡∂ 1)).prod (𝓡∂ 1)) (fun p ↦ (p, 1)) η -
-          mpullback (I.prod (𝓡∂ 1)) ((I.prod (𝓡∂ 1)).prod (𝓡∂ 1)) (fun p ↦ (p, 0)) η) =
-      -mextDeriv (homotopyOperator (homotopyOperator η)) := by
+/-- **The iterated homotopy operator on the double cylinder.** For a closed `C¹` `(k + 2)`-form
+`φ` on `(M × [0, 1]) × [0, 1]` with values in a Banach space, on a `C²` manifold `M` possibly with
+boundary or corners, the exterior derivative of `h_t (h_s φ)` is
+`(ι₁^* (h_s φ) - ι₀^* (h_s φ)) - (h_t (j₁^* φ) - h_t (j₀^* φ))`, where the inner homotopy operator
+`h_s` integrates over the last coordinate `s` and the outer one `h_t` over `t`, `ι_c x = (x, c)`,
+and `j_c p = (p, c)`. -/
+theorem mextDeriv_homotopyOperator_homotopyOperator [IsManifold I 2 M] [CompleteSpace F]
+    {φ : RoughForm ((I.prod (𝓡∂ 1)).prod (𝓡∂ 1)) ((M × Icc (0 : ℝ) 1) × Icc (0 : ℝ) 1) F (k + 2)}
+    (hφ : IsSmoothForm ((I.prod (𝓡∂ 1)).prod (𝓡∂ 1)) 1 φ) (hclosed : mextDeriv φ = 0) :
+    mextDeriv (homotopyOperator (homotopyOperator φ)) =
+      (mpullback I (I.prod (𝓡∂ 1)) (fun x ↦ (x, 1)) (homotopyOperator φ) -
+          mpullback I (I.prod (𝓡∂ 1)) (fun x ↦ (x, 0)) (homotopyOperator φ)) -
+        (homotopyOperator
+            (mpullback (I.prod (𝓡∂ 1)) ((I.prod (𝓡∂ 1)).prod (𝓡∂ 1)) (fun p ↦ (p, 1)) φ) -
+          homotopyOperator
+            (mpullback (I.prod (𝓡∂ 1)) ((I.prod (𝓡∂ 1)).prod (𝓡∂ 1)) (fun p ↦ (p, 0)) φ)) := by
   have : IsManifold (I.prod (𝓡∂ 1)) ((1 : ℕ∞) + 1 : WithTop ℕ∞) (M × Icc (0 : ℝ) 1) :=
     IsManifold.of_le (n := 2) (by norm_num)
-  have : IsManifold (I.prod (𝓡∂ 1)) 1 (M × Icc (0 : ℝ) 1) := IsManifold.of_le (n := 2) (by norm_num)
-  -- The inner homotopy operator `β = h η` is a `C¹` form on `M × [0, 1]` with
-  -- `d β = j₁^* η - j₀^* η`.
-  have hβ : IsSmoothForm (I.prod (𝓡∂ 1)) 1 (homotopyOperator η) :=
-    IsSmoothForm.homotopyOperator (r := 1) hη
-  have hdβ : mextDeriv (homotopyOperator η) =
-      mpullback (I.prod (𝓡∂ 1)) ((I.prod (𝓡∂ 1)).prod (𝓡∂ 1)) (fun p ↦ (p, 1)) η -
-        mpullback (I.prod (𝓡∂ 1)) ((I.prod (𝓡∂ 1)).prod (𝓡∂ 1)) (fun p ↦ (p, 0)) η :=
-    funext fun p ↦ mextDeriv_homotopyOperator hη hclosed p
-  -- Over both ends of the inner cylinder `β` vanishes, since `η` vanishes on `∂ₛ` there; so
-  -- `h (d β) = -d (h β)`.
-  rw [← hdβ]
-  refine homotopyOperator_mextDeriv_of_mpullback_eq_zero hβ ?_ ?_
-  · exact funext fun x ↦ mpullback_apply_eq_zero (homotopyOperator_apply_eq_zero (h₀ x))
-  · exact funext fun x ↦ mpullback_apply_eq_zero (homotopyOperator_apply_eq_zero (h₁ x))
+  have hres (c : Icc (0 : ℝ) 1) : ContMDiff (I.prod (𝓡∂ 1)) ((I.prod (𝓡∂ 1)).prod (𝓡∂ 1))
+      ((0 : ℕ∞) + 1) fun p : M × Icc (0 : ℝ) 1 ↦ (p, c) :=
+    contMDiff_id.prodMk contMDiff_const
+  -- The slices `j₁^* φ` and `j₀^* φ` in `s` are continuous.
+  set φ₁ := mpullback (I.prod (𝓡∂ 1)) ((I.prod (𝓡∂ 1)).prod (𝓡∂ 1)) (fun p ↦ (p, 1)) φ
+  set φ₀ := mpullback (I.prod (𝓡∂ 1)) ((I.prod (𝓡∂ 1)).prod (𝓡∂ 1)) (fun p ↦ (p, 0)) φ
+  have hφ₁ : IsSmoothForm (I.prod (𝓡∂ 1)) 0 φ₁ := (hφ.of_le (by simp)).mpullback (hres 1)
+  have hφ₀ : IsSmoothForm (I.prod (𝓡∂ 1)) 0 φ₀ := (hφ.of_le (by simp)).mpullback (hres 0)
+  -- `L = h_s φ` is `C¹` and, by the cochain-homotopy identity in `s`, `d L = j₁^* φ - j₀^* φ`.
+  have hL : IsSmoothForm (I.prod (𝓡∂ 1)) 1 (homotopyOperator φ) := hφ.homotopyOperator
+  have hdL : mextDeriv (homotopyOperator φ) = φ₁ - φ₀ :=
+    funext (mextDeriv_homotopyOperator hφ hclosed)
+  -- The homotopy operator in `t` commutes with the difference of the continuous forms `j₁^* φ`
+  -- and `j₀^* φ`; the cochain-homotopy identity in `t` for `L` concludes.
+  funext x
+  have key := mextDeriv_homotopyOperator_add_homotopyOperator_mextDeriv hL x
+  rw [hdL, homotopyOperator_sub hφ₁ hφ₀] at key
+  rw [Pi.sub_apply, Pi.sub_apply, Pi.sub_apply, ← key, Pi.sub_apply]
+  abel
+
+/-! ### The homotopy operator on smooth forms -/
+
+/-- The homotopy operator `h` on smooth forms on the cylinder `M × [0, 1]`, over a smooth manifold
+`M` possibly with boundary or corners, as a linear map to smooth forms on `M`. -/
+def homotopyOperatorₗ [IsManifold I ∞ M] :
+    SmoothForm (I.prod (𝓡∂ 1)) (M × Icc (0 : ℝ) 1) F (k + 1) →ₗ[ℝ] SmoothForm I M F k where
+  toFun φ := ⟨homotopyOperator φ.val, by
+    -- `IsSmoothForm.homotopyOperator` at `r = ⊤` is stated for a `C^(⊤ + 1)` manifold.
+    have : IsManifold I ((⊤ : ℕ∞) + 1 : WithTop ℕ∞) M := IsManifold.of_le (n := ∞) (by simp)
+    exact (IsSmoothForm.homotopyOperator φ.isSmoothForm).mem_smoothBundleForms⟩
+  map_add' φ ψ := Subtype.ext
+    (homotopyOperator_add (φ.isSmoothForm.of_le (by simp)) (ψ.isSmoothForm.of_le (by simp)))
+  map_smul' c φ := Subtype.ext (homotopyOperator_smul c φ.val)
+
+/-- The underlying rough form of the homotopy operator of a smooth form is its homotopy
+operator. -/
+@[simp]
+theorem homotopyOperatorₗ_apply [IsManifold I ∞ M]
+    (φ : SmoothForm (I.prod (𝓡∂ 1)) (M × Icc (0 : ℝ) 1) F (k + 1)) :
+    (homotopyOperatorₗ φ : RoughForm I M F k) = homotopyOperator φ.val :=
+  (rfl)
 
 end TauCeti

@@ -14,7 +14,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.EmbeddingIndepen
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Extension
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteExtension
 import TauCeti.FieldTheory.Normal.Embeddings
-import TauCeti.GroupTheory.SpecificGroups.KleinFour
+import TauCeti.GroupTheory.FiniteAbelian.ElementProduct
 import TauCeti.RepresentationTheory.Homological.ContCohomology.ProjectionFormula
 
 /-!
@@ -541,7 +541,7 @@ private theorem exists_factor_of_ne_zero [W.toAffine.IsCharNeTwoNF] (h2 : IsUnit
   rcases Q with _ | ⟨x, y, h⟩
   · exact absurd (Subtype.ext (hQ.symm.trans (map_zero _))) hT
   -- `2 (x, y) = O` forces `ψ₂(x, y) = 2y = 0`
-  have h2T := AddSubgroup.torsionBy.nsmul_iff.1 T.2
+  have h2T := AddSubgroup.torsionBy.nsmul_iff.1 T.property
   rw [← hQ, ← map_nsmul, two_nsmul, AddEquiv.map_eq_zero_iff,
     WeierstrassCurve.Affine.Point.some_add_self_eq_zero_iff h,
     WeierstrassCurve.Affine.evalEval_polynomialY, WeierstrassCurve.a₁_of_isCharNeTwoNF,
@@ -592,7 +592,7 @@ private theorem torsionCoeffWeilPairing_eq_zero_of_smul_eq (h2 : IsUnit ((2 : �
   have hh : absoluteGaloisGroupMap (τ : SeparableClosure K →ₐ[K] SeparableClosure (𝕃 p)) h =
       g := by
     rw [absoluteGaloisGroupMap_separableClosureAlgEquiv, ContinuousMonoidHom.comp_toFun,
-      ContinuousMonoidHom.coe_coe, ContinuousMonoidHom.subgroupSubtype_apply,
+      ContinuousMulEquiv.coe_toContinuousMonoidHom, ContinuousMonoidHom.subgroupSubtype_apply,
       ContinuousMulEquiv.apply_symm_apply]
   -- the universal-root character kills `τ (z g)`, so `τ (z g)` is `O` or `(θ, 0)`
   have hzp := hz p τ
@@ -637,7 +637,7 @@ theorem eq_zero_of_forall_factorCohomologicalMap_eq_zero (h2 : IsUnit ((2 : ℕ)
   induction c using QuotientAddGroup.induction_on with
   | _ z =>
   rw [H1pi_eq_zero_iff, mem_B1_iff]
-  exact isCoboundary₁_of_torsionCoeffWeilPairing_eq_zero W h2 (mem_Z1_iff.1 z.2).2
+  exact isCoboundary₁_of_torsionCoeffWeilPairing_eq_zero W h2 (mem_Z1_iff.1 z.property).2
     fun _ _ hg ↦ torsionCoeffWeilPairing_eq_zero_of_smul_eq W h2 hc' hg
 
 /-- **The cohomological `2`-descent map is injective** (Silverman X.1.4):
@@ -869,7 +869,7 @@ theorem coe_embeddingTorsionCoeff (p : W.toAffine.f.Factors) (σ : 𝕃 p →ₐ
 private def embeddingH0 (p : W.toAffine.f.Factors) (σ : 𝕃 p →ₐ[K] SeparableClosure K) :
     H0 σ.fieldRange.fixingSubgroup (W.TorsionCoeff 2) :=
   ⟨embeddingTorsionCoeff W p σ, fun g ↦ by
-    have hg := (mem_fixingSubgroup_fieldRange_iff W p σ).1 g.2
+    have hg := (mem_fixingSubgroup_fieldRange_iff W p σ).1 g.property
     rw [Subgroup.smul_def, embeddingTorsionCoeff,
       smul_rootTorsionCoeff W _ _ (hg.symm ▸ aeval_embedding_root_f W p σ)]
     -- the two points agree since `g` fixes `σ θ`, which `congr` closes from `hg`
@@ -929,8 +929,7 @@ private theorem kummerCor_factorCohomologicalMap (p : W.toAffine.f.Factors)
   have hU := isOpen_fixingSubgroup_fieldRange K (𝕃 p) σ
   have key : explicitMap1 (AbsoluteGaloisGroup (𝕃 p)) (KummerCoeff (𝕃 p) 2)
       ↥σ.fieldRange.fixingSubgroup (KummerCoeff K 2)
-      ((absoluteGaloisGroupEquivFixingSubgroup K (𝕃 p) σ).symm :
-        ↥σ.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup (𝕃 p))
+      (absoluteGaloisGroupEquivFixingSubgroup K (𝕃 p) σ).symm.toContinuousMonoidHom
       (kummerCoeffMapSymm K 2 (𝕃 p) σ) continuous_of_discreteTopology
       (kummerCoeffMapSymm_smul K 2 (𝕃 p) σ)
       (factorCohomologicalMap W p
@@ -955,14 +954,14 @@ private theorem kummerCor_factorCohomologicalMap (p : W.toAffine.f.Factors)
     have hg : absoluteGaloisGroupMap
         (separableClosureAlgEquiv K (𝕃 p) σ : SeparableClosure K →ₐ[K] SeparableClosure (𝕃 p))
         (ContinuousMonoidHom.id (AbsoluteGaloisGroup (𝕃 p))
-          (((absoluteGaloisGroupEquivFixingSubgroup K (𝕃 p) σ).symm :
-            ↥σ.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup (𝕃 p)) g)) = g := by
+          ((absoluteGaloisGroupEquivFixingSubgroup K (𝕃 p) σ).symm.toContinuousMonoidHom g)) =
+          g := by
       rw [absoluteGaloisGroupMap_separableClosureAlgEquiv]
       simp
     rw [hg]
     refine (kummerCoeffMapSymm_factorTorsionCharacter W p σ h2 _).trans ?_
     dsimp only
-    rw [cocyclesMap1_apply, (embeddingH0 W p σ).2 g, AddMonoidHom.id_apply,
+    rw [cocyclesMap1_apply, (embeddingH0 W p σ).property g, AddMonoidHom.id_apply,
       ContinuousMonoidHom.subgroupSubtype_apply, coe_embeddingH0]
   refine Multiplicative.toAdd.injective ((toAdd_kummerCor K 2 (𝕃 p) σ _).trans ?_)
   exact (congrArg _ key).trans
@@ -1046,7 +1045,12 @@ private theorem sum_sum_out_smul_embeddingTorsionCoeff [Fintype W.toAffine.f.Fac
       (fun i ↦ embeddingTorsionCoeff W i.1 i.2) (fun S ↦ (S : W.TorsionCoeff 2))
       (fun _ ↦ rfl),
     ← Finset.sum_subtype {S | S ≠ 0} (fun _ ↦ by simp) (fun S ↦ S), Finset.sum_filter_ne_zero]
-  exact IsAddKleinFour.sum_univ_eq_zero
+  -- Every element of `E(Kˢ)[2]` satisfies `x + x = 0`, and there are `4 ≠ 2` elements,
+  -- so there is no unique element of order `2`.
+  refine AddCommGroup.sum_univ_eq_zero_iff.2 ?_
+  simp only [IsAddKleinFour.add_self, and_true, ← Nat.card_eq_two_iff' (0 : W.TorsionCoeff 2)]
+  rw [IsAddKleinFour.card_four]
+  decide
 
 /-- The norm class of a square class of the étale algebra is the product of the norm classes of
 its components at the field factors. -/

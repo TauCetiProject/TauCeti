@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Lagrangian.TotallyReal
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
 /-!
 # Totally real embeddings
@@ -23,7 +25,8 @@ assumes half-dimensionality or a nonempty source.
 ## Main declarations
 
 * `IsTotallyRealEmbedding`: a native `C^n` embedding with maximal totally real tangent images.
-* `IsMaximalTotallyRealMap.mfderiv_injective`: half-dimensionality forces immersion pointwise.
+* `IsMaximalTotallyRealMap.mfderiv_injective`: half-dimensionality forces immersion pointwise;
+  `IsMaximalTotallyRealMap.fderiv_writtenInExtChartAt_injective` reads this in extended charts.
 * `isTotallyRealEmbedding_of_contMDiff`: construct embeddings without supplying immersion.
 * `SmoothTwoForm.IsNondegenerate.IsLagrangianMap.isTotallyRealEmbedding`: the pointwise tame
   comparison with an independently supplied `C^n` embedding.
@@ -97,6 +100,15 @@ theorem IsMaximalTotallyRealMap.mfderiv_injective
   (h x).injective_of_two_mul_finrank_eq
     ((A (f x)).injective.comp (LinearMap.range (mfderiv I' I f x).toLinearMap).subtype_injective)
     (by simpa only [finrank_tangentSpace] using hdim)
+
+/-- Read in the extended charts at `x₀` and `f x₀`, the derivative at `x₀` of a maximal totally
+real map of half the ambient dimension, differentiable at `x₀`, is injective. -/
+theorem IsMaximalTotallyRealMap.fderiv_writtenInExtChartAt_injective
+    [FiniteDimensional ℝ F] [I'.Boundaryless] (h : IsMaximalTotallyRealMap I' I A f)
+    (hdim : 2 * finrank ℝ F = finrank ℝ E) {x₀ : N} (hf : MDifferentiableAt I' I f x₀) :
+    Function.Injective (fderiv ℝ (writtenInExtChartAt I' I x₀ f) (extChartAt I' x₀ x₀)) := by
+  rw [writtenInExtChartAt, ← hf.mfderiv_eq_fderiv_extChartAt_conj rfl]
+  exact h.mfderiv_injective hdim x₀
 
 /-- A totally real `C^n` embedding has half the ambient dimension, and its tangent images are
 maximal totally real. The structure field imposes no regularity on the almost complex field. -/
@@ -200,8 +212,8 @@ images. -/
 theorem _root_.Diffeomorph.isMaximalTotallyRealMap_comp_diffeomorph_iff
     (φ : P ≃ₘ^n⟮I', I'⟯ N) (hn : n ≠ 0) :
     IsMaximalTotallyRealMap I' I A (f ∘ φ) ↔ IsMaximalTotallyRealMap I' I A f := by
-  simp only [isMaximalTotallyRealMap_iff, φ.range_mfderiv_comp_diffeomorph hn,
-    Function.comp_apply]
+  simp only [isMaximalTotallyRealMap_iff,
+    fun x ↦ (φ.isLocalDiffeomorph x).range_mfderiv_comp (I' := I) (g := f) hn, Function.comp_apply]
   refine ⟨fun h y ↦ ?_, fun h x ↦ h (φ x)⟩
   obtain ⟨x, rfl⟩ := φ.surjective y
   exact h x
@@ -238,6 +250,14 @@ theorem SmoothTwoForm.IsNondegenerate.IsLagrangianMap.isMaximalTotallyRealMap_of
   intro x
   have hx := (SmoothTwoForm.IsNondegenerate.isLagrangianMap_iff_forall).1 h x
   exact hx.isMaximalTotallyReal_of_tames (htame x)
+
+omit [FiniteDimensional ℝ F] in
+/-- A Lagrangian tangent image is maximal totally real for every smooth almost complex structure
+tamed by the ambient form. -/
+theorem SmoothTwoForm.IsNondegenerate.IsLagrangianMap.isMaximalTotallyRealMap
+    (h : hσ.IsLagrangianMap I' f) {J : SmoothAlmostComplexStructure I M} (htame : σ.Tames J) :
+    IsMaximalTotallyRealMap I' I J.almostComplexStructureAt f :=
+  h.isMaximalTotallyRealMap_of_tames fun x ↦ hσ.tames_iff.1 htame (f x)
 
 /-- A half-dimensional `C^n` embedding with Lagrangian tangent images is totally real for
 any pointwise field tame along the image. This allows arbitrary finite embedding regularity. -/
@@ -310,10 +330,7 @@ theorem _root_.ContinuousLinearMap.isTotallyRealEmbedding_iff
       apply hi
       rw [ContinuousLinearMap.mfderiv_eq]
       exact hvw
-    have he : Topology.IsEmbedding L :=
-      (LinearMap.isClosedEmbedding_of_injective (LinearMap.ker_eq_bot.mpr hinj)).isEmbedding
-    exact ⟨⟨(ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional hinj).isImmersion,
-      he⟩, hdim, hmap⟩
+    exact ⟨L.isSmoothEmbedding_of_injective hinj, hdim, hmap⟩
 
 end LinearModel
 

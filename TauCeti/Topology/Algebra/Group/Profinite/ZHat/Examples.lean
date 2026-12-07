@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Decomposition
-public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Pow
+public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Pow.Basic
 
 /-!
 # Examples of profinite powers

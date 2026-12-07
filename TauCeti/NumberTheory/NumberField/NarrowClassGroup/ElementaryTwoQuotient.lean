@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassGroup.ElementaryTwoQuotient
 public import TauCeti.NumberTheory.NumberField.NarrowClassGroup.Finite
 public import TauCeti.NumberTheory.NumberField.NarrowClassGroup.TotallyComplex
+public import TauCeti.RingTheory.ClassGroup.ElementaryTwoQuotient
 
 /-!
 # The elementary-2 quotient of the narrow class group
@@ -25,7 +25,7 @@ elementary-2 quotients are linearly equivalent and their 2-ranks agree.
 
 The underlying construction is the general `TauCeti.ElementaryTwoQuotient`. This file specializes
 it to the finite group `NarrowClassGroup K`, records its induced map to
-`TauCeti.ClassGroup.ElementaryTwoQuotient (𝓞 K)`, and exposes the rank statements used in genus
+`ClassGroup.ElementaryTwoQuotient (𝓞 K)`, and exposes the rank statements used in genus
 theory.
 
 ## Main definitions and results
@@ -41,6 +41,10 @@ theory.
   ordinary class number is one, the narrow class group is its own elementary-`2` quotient.
 * `NumberField.NarrowClassGroup.classGroupTwoRank_le_twoRank`: the ordinary class-group
   2-rank is at most the narrow class-group 2-rank.
+* `NumberField.NarrowClassGroup.ker_toClassGroupElementaryTwoQuotient`: the kernel of
+  `Cl⁺(K) / Cl⁺(K)² → Cl(K) / Cl(K)²` is spanned by the narrow principal classes, and
+  `NumberField.NarrowClassGroup.classGroupTwoRank_add_finrank_ker_toClassGroupElementaryTwoQuotient`
+  gives its dimension as the difference of the two 2-ranks.
 * `NumberField.NarrowClassGroup.toClassGroupElementaryTwoQuotientEquiv`: for a totally
   complex field, the linear equivalence with the ordinary class-group quotient.
 * `NumberField.NarrowClassGroup.twoRank_eq_classGroupTwoRank_of_injective` and
@@ -70,7 +74,7 @@ abbrev ElementaryTwoQuotient : Type _ :=
 /-- Forgetting positivity induces a `ZMod 2`-linear map
 `Cl⁺(K) / Cl⁺(K)² → Cl(K) / Cl(K)²`. -/
 noncomputable def toClassGroupElementaryTwoQuotient :
-    ElementaryTwoQuotient K →ₗ[ZMod 2] TauCeti.ClassGroup.ElementaryTwoQuotient (𝓞 K) :=
+    ElementaryTwoQuotient K →ₗ[ZMod 2] ClassGroup.ElementaryTwoQuotient (𝓞 K) :=
   TauCeti.elementaryTwoQuotientMap (toClassGroup (K := K))
 
 /-- The map on elementary-2 quotients induced by forgetting positivity sends the class of `C` to
@@ -127,15 +131,34 @@ theorem card_eq_two_pow_twoRank_of_classNumber_eq_one
 /-- The ordinary class-group 2-rank is at most the narrow class-group 2-rank. The inequality can
 be strict for real fields because forgetting positivity is only a surjection. -/
 theorem classGroupTwoRank_le_twoRank :
-    TauCeti.ClassGroup.twoRank (𝓞 K) ≤ twoRank K := by
-  rw [TauCeti.ClassGroup.twoRank_def, ← TauCeti.twoRank_def]
+    ClassGroup.twoRank (𝓞 K) ≤ twoRank K := by
+  rw [ClassGroup.twoRank_def, ← TauCeti.twoRank_def]
   exact TauCeti.twoRank_le_twoRank_of_surjective
     (toClassGroup (K := K)) toClassGroup_surjective
+
+/-- **Exactness at `Cl⁺(K) / Cl⁺(K)²`.** The kernel of the map induced by forgetting positivity is
+the image of `Kˣ / (Kˣ)²` under the narrow principal class map: it is spanned by the narrow classes
+of principal ideals. -/
+theorem ker_toClassGroupElementaryTwoQuotient :
+    LinearMap.ker (toClassGroupElementaryTwoQuotient K) =
+      LinearMap.range (TauCeti.elementaryTwoQuotientMap (mkPrincipal (K := K))) :=
+  (toClassGroup (K := K)).ker_elementaryTwoQuotientMap_eq_range_elementaryTwoQuotientMap
+    toClassGroup_surjective _ toClassGroup_ker.symm
+
+/-- **The narrow 2-rank exceeds the ordinary one by the dimension of the kernel.** The 2-rank of
+the class group plus the dimension of the kernel of `Cl⁺(K) / Cl⁺(K)² → Cl(K) / Cl(K)²` is the
+2-rank of the narrow class group. -/
+theorem classGroupTwoRank_add_finrank_ker_toClassGroupElementaryTwoQuotient :
+    ClassGroup.twoRank (𝓞 K) +
+        Module.finrank (ZMod 2) (LinearMap.ker (toClassGroupElementaryTwoQuotient K)) =
+      twoRank K := by
+  rw [ClassGroup.twoRank_def, ← TauCeti.twoRank_def]
+  exact MonoidHom.twoRank_add_finrank_ker_elementaryTwoQuotientMap _ toClassGroup_surjective
 
 /-- For a totally complex field, the elementary-2 quotients of the narrow and ordinary class
 groups are linearly equivalent over `ZMod 2`. -/
 noncomputable def toClassGroupElementaryTwoQuotientEquiv [IsTotallyComplex K] :
-    ElementaryTwoQuotient K ≃ₗ[ZMod 2] TauCeti.ClassGroup.ElementaryTwoQuotient (𝓞 K) :=
+    ElementaryTwoQuotient K ≃ₗ[ZMod 2] ClassGroup.ElementaryTwoQuotient (𝓞 K) :=
   TauCeti.elementaryTwoQuotientCongr (toClassGroupEquiv (K := K))
 
 /-- For a totally complex field, the elementary-2 quotient equivalence is the linear map induced
@@ -153,15 +176,15 @@ forgetting positivity is always surjective, injectivity makes it an isomorphism 
 and isomorphic groups have the same 2-rank. -/
 theorem twoRank_eq_classGroupTwoRank_of_injective
     (h : Function.Injective (toClassGroup (K := K))) :
-    twoRank K = TauCeti.ClassGroup.twoRank (𝓞 K) := by
-  rw [TauCeti.ClassGroup.twoRank_def, ← TauCeti.twoRank_def]
+    twoRank K = ClassGroup.twoRank (𝓞 K) := by
+  rw [ClassGroup.twoRank_def, ← TauCeti.twoRank_def]
   exact TauCeti.twoRank_eq_of_mulEquiv
     (MulEquiv.ofBijective (toClassGroup (K := K)) ⟨h, toClassGroup_surjective⟩)
 
 /-- **For a totally complex field, the narrow and ordinary class-group 2-ranks agree.** The
 totally complex case of `twoRank_eq_classGroupTwoRank_of_injective`, where positivity is vacuous. -/
 theorem twoRank_eq_classGroupTwoRank [IsTotallyComplex K] :
-    twoRank K = TauCeti.ClassGroup.twoRank (𝓞 K) :=
+    twoRank K = ClassGroup.twoRank (𝓞 K) :=
   twoRank_eq_classGroupTwoRank_of_injective K toClassGroup_injective
 
 end NumberField.NarrowClassGroup

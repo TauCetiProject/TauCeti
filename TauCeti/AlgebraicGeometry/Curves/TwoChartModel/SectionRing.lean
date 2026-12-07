@@ -178,7 +178,7 @@ private noncomputable def overlapEvalOne (hF : IsFunctionField k F) (z : Fˣ) :
     rw [evalOne_apply, Polynomial.eval_eq_sum_range]
     simp only [one_pow, mul_one]
     refine sum_mem fun n _ ↦ ?_
-    have hn := mem_riemannRochSpace_iff.mp (mem_coeffSubalgebra_iff.mp g.2 n) P
+    have hn := mem_riemannRochSpace_iff.mp (mem_coeffSubalgebra_iff.mp g.property n) P
     rw [WeilDivisor.coeff_nsmul, hP0, mul_zero, WithZero.exp_zero] at hn
     exact P.mem_integers_iff.mpr hn
 
@@ -461,13 +461,12 @@ theorem sectionRingProjIso_hom_over (hF : IsFunctionField k F) (z : Fˣ) :
       sectionRingProjFiniteChartIso_inv_ι, Category.assoc, Proj.awayι_toSpecCoeff,
       ← Spec.map_comp, ← CommRingCat.ofHom_comp]
     congr 2
-    exact (sectionRingAwayOneEquiv hF z).toAlgHom.comp_algebraMap.symm
+    exact RingHom.ext fun x ↦ (sectionRingAwayOneEquiv_algebraMap hF z x).symm
   · rw [ιInfinity_over, ιInfinity_sectionRingProjIso_inv_assoc, ← Category.assoc,
       sectionRingProjInfinityChartIso_inv_ι, Category.assoc, Proj.awayι_toSpecCoeff,
       ← Spec.map_comp, ← CommRingCat.ofHom_comp]
     congr 2
-    refine RingHom.ext fun x => ?_
-    exact ((sectionRingAwayGeneratorEquiv hF z).commutes x).symm
+    exact RingHom.ext fun x ↦ (sectionRingAwayGeneratorEquiv_algebraMap hF z x).symm
 
 end AlgebraicGeometry.twoChartModel
 

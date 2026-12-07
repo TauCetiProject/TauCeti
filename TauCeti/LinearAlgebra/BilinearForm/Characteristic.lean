@@ -9,7 +9,9 @@ public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+public import TauCeti.LinearAlgebra.BilinearForm.Prod
 
 /-!
 # Characteristic vectors of symmetric bilinear forms
@@ -36,6 +38,8 @@ orthogonal basis. Over `ℤ_[2]` these are the odd unimodular forms, and the inv
   has a characteristic vector.
 * `LinearMap.BilinForm.Equivalent.forall_two_dvd_apply_self_iff`: isometric forms are even
   together.
+* `LinearMap.BilinForm.isCharacteristic_of_isOfFinAddOrder_sub_two_smul`: for an even form with
+  torsion-free values, a vector congruent to twice a vector modulo torsion is characteristic.
 * `LinearMap.BilinForm.IsCharacteristic.isCharacteristic_iff_exists_eq_add_two_smul`: the
   characteristic vectors form a single coset of twice the module.
 * `LinearMap.BilinForm.IsCharacteristic.eight_dvd_apply_self_sub_apply_self`: characteristic
@@ -70,6 +74,27 @@ def IsCharacteristic (B : BilinForm R M) (w : M) : Prop :=
 theorem isCharacteristic_iff : B.IsCharacteristic w ↔ ∀ x, (2 : R) ∣ B w x - B x x :=
   Iff.rfl
 
+/-- A vector is characteristic for a product form exactly when its components are characteristic. -/
+@[simp]
+theorem isCharacteristic_prod_iff {C : BilinForm R M'} {p : M × M'} :
+    (B.prod C).IsCharacteristic p ↔ B.IsCharacteristic p.1 ∧ C.IsCharacteristic p.2 := by
+  refine ⟨fun h ↦ ⟨fun x ↦ ?_, fun y ↦ ?_⟩, fun ⟨hB, hC⟩ x ↦ ?_⟩
+  · simpa using h (x, 0)
+  · simpa using h (0, y)
+  · simpa only [prod_apply, add_sub_add_comm] using dvd_add (hB x.1) (hC x.2)
+
+/-- The vector `1` is characteristic for multiplication when every scalar is idempotent modulo `2`.
+-/
+theorem isCharacteristic_mul_one (h : ∀ x : R, (2 : R) ∣ x ^ 2 - x) :
+    IsCharacteristic (LinearMap.mul R R) 1 := by
+  intro x
+  simpa [LinearMap.mul_apply', sq] using (h x).neg_right
+
+/-- A pair of characteristic vectors is characteristic for the product form. -/
+theorem IsCharacteristic.prod {C : BilinForm R M'} {v : M'} (hw : B.IsCharacteristic w)
+    (hv : C.IsCharacteristic v) : (B.prod C).IsCharacteristic (w, v) :=
+  isCharacteristic_prod_iff.mpr ⟨hw, hv⟩
+
 /-- Zero is characteristic exactly when every self-pairing is even. -/
 @[simp]
 theorem isCharacteristic_zero_iff : B.IsCharacteristic 0 ↔ ∀ x, (2 : R) ∣ B x x := by
@@ -91,6 +116,16 @@ theorem isCharacteristic_add_two_smul_iff (v : M) :
     B.IsCharacteristic (w + (2 : R) • v) ↔ B.IsCharacteristic w := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.add_two_smul v⟩
   simpa [smul_neg, add_assoc] using h.add_two_smul (-v)
+
+/-- **On an even form, twice a vector modulo torsion is characteristic.** If `2` divides every
+`B x x` and the values of `B` are additively torsion free, then a vector `w` that agrees with
+`2 • y` up to an element of finite additive order is characteristic. -/
+theorem isCharacteristic_of_isOfFinAddOrder_sub_two_smul [IsAddTorsionFree R]
+    (heven : ∀ x, (2 : R) ∣ B x x) {y : M} (h : IsOfFinAddOrder (w - (2 : R) • y)) :
+    B.IsCharacteristic w := by
+  intro x
+  rw [B.apply_eq_apply_of_isOfFinAddOrder_sub_left h]
+  simpa using (isCharacteristic_zero_iff.2 heven).add_two_smul y x
 
 /-- Negation preserves and reflects the characteristic condition. -/
 @[simp]

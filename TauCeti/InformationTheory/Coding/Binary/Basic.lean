@@ -17,7 +17,9 @@ import Mathlib.Tactic.FinCases
 
 Binary Hamming weights detect Euclidean orthogonality: the dot product is the parity of the
 intersection of supports, and the weight of a sum subtracts twice that intersection. Consequently,
-a binary linear code whose weights are all divisible by four is self-orthogonal.
+a binary linear code whose weights are all divisible by four is self-orthogonal, and two codewords
+in a binary additive code of minimum nonzero weight at least `d` coincide whenever they share
+enough nonzero coordinates (`TauCeti.eq_of_mem_of_hammingNorm_add_lt`).
 
 An even code is characterized by membership of the all-ones word in its dual. In particular,
 a binary self-dual code is even and contains the all-ones word. These facts supply the elementary
@@ -88,6 +90,23 @@ theorem four_dvd_hammingNorm_add_iff {x y : ι → ZMod 2}
   have h := hammingNorm_add_add_two_mul_card_support_inter x y
   omega
 
+/-- In a binary additive code whose nonzero codewords have Hamming weight at least `d`, two
+codewords whose supports both contain `s` are equal whenever the sum of their weights is strictly
+less than `d + 2 * s.card`. -/
+theorem eq_of_mem_of_hammingNorm_add_lt {S : Type*} [SetLike S (ι → ZMod 2)]
+    [AddSubgroupClass S (ι → ZMod 2)] {C : S} {d : ℕ}
+    (hd : ∀ z ∈ C, z ≠ 0 → d ≤ hammingNorm z) {x y : ι → ZMod 2} (hx : x ∈ C) (hy : y ∈ C)
+    {s : Finset ι} (hs : ∀ i ∈ s, x i ≠ 0 ∧ y i ≠ 0)
+    (hcard : hammingNorm x + hammingNorm y < d + 2 * s.card) : x = y := by
+  by_contra hxy
+  have hd_le : d ≤ hammingNorm (x + y) :=
+    (funext fun i ↦ CharTwo.sub_eq_add (x i) (y i) : x - y = x + y) ▸
+      hd (x - y) (sub_mem hx hy) (sub_ne_zero.mpr hxy)
+  have hinter : s.card ≤ (Finset.univ.filter fun i ↦ x i ≠ 0 ∧ y i ≠ 0).card :=
+    Finset.card_le_card fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ i, hs i hi⟩
+  have hnorm := hammingNorm_add_add_two_mul_card_support_inter x y
+  omega
+
 namespace BinaryCode
 
 /-- A binary code is even if all its words have even Hamming weight. -/
@@ -130,7 +149,7 @@ theorem isEven_iff_one_mem_euclideanDual :
 theorem isEven_iff_le_singleParityCheckCode :
     IsEven C ↔ C ≤ singleParityCheckCode (ZMod 2) ι := by
   rw [isEven_iff]
-  simp only [IsConcreteLE.le_iff, mem_singleParityCheckCode]
+  simp only [IsMemLE.le_iff_mem_imp_mem, mem_singleParityCheckCode]
   have hsum (x : ι → ZMod 2) : ∑ i, x i = (hammingNorm x : ZMod 2) := by
     simpa [dotProduct] using dotProduct_one_eq_hammingNorm x
   simp only [hsum, ZMod.natCast_eq_zero_iff_even]

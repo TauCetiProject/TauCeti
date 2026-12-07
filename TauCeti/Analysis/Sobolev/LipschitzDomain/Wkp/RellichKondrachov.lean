@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
+public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 import TauCeti.Analysis.Sobolev.Wkp.Compactness
+import TauCeti.Analysis.Sobolev.Wkp.FirstOrderZero
 
 /-!
 # Higher-order Rellich–Kondrachov on bounded Lipschitz domains
@@ -18,8 +20,8 @@ statement `TauCeti.Wkp.isCompactOperator_restrictL_lowerOrderL`, no restriction 
 contained subdomain is needed: the estimate holds up to the boundary.
 
 The proof applies the domain-independent lifting
-`TauCeti.Wkp.isCompactOperator_lowerOrderL_of_isCompactOperator_valueL` to the first-order theorem
-`TauCeti.W1p.isCompactOperator_valueL_of_isLipschitzDomainWith`. That lifting inducts on the order:
+`TauCeti.Wkp.isCompactOperator_lowerOrderL_of_isCompactOperator_w1pValue` to the first-order theorem
+`TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomainWith`. That lifting inducts on the order:
 the lower-order component is compact by induction, and the highest retained derivative field is
 compact coordinatewise, since each scalar coordinate is a `W^{1,p}(Ω)` function.
 
@@ -29,6 +31,11 @@ compact coordinatewise, since each scalar coordinate is a `W^{1,p}(Ω)` function
   `W^{k+1,p}(Ω) → W^{k,p}(Ω)`.
 * `TauCeti.Wkp.exists_subseq_tendsto_lowerOrder_of_isLipschitzDomainWith`: a bounded sequence in
   `W^{k+1,p}(Ω)` has a subsequence converging in `W^{k,p}(Ω)`.
+* `TauCeti.Wkp.exists_pos_mul_norm_le_of_mem_w1p0Submodule`: **Peetre's argument**: an operator
+  `T : W^{2,p}(Ω) → Y` into a normed space with `‖u‖ ≤ D (‖T u‖ + ‖u‖_{Lᵖ})` that is injective on
+  functions with zero boundary values is bounded below there.
+  It is `TauCeti.Wkp.exists_pos_mul_norm_le_of_mem_w1p0Submodule_of_isCompactOperator`, the
+  same argument on any open set on which `W^{2,p}(Ω) → Lᵖ(Ω)` is compact.
 
 ## References
 
@@ -58,8 +65,8 @@ theorem isCompactOperator_lowerOrderL_of_isLipschitzDomainWith
     (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
     (hb : IsBounded (Ω : Set (WithLp 2 (ℝ × E)))) :
     ∀ k : ℕ, IsCompactOperator (lowerOrderL (mu := volume) (Omega := Ω) (p := p) k) :=
-  isCompactOperator_lowerOrderL_of_isCompactOperator_valueL
-    (W1p.isCompactOperator_valueL_of_isLipschitzDomainWith hΩ hb)
+  isCompactOperator_lowerOrderL_of_isCompactOperator_w1pValue
+    (W1p.isCompactOperator_value_of_isLipschitzDomainWith hΩ hb)
 
 /-- On a bounded Lipschitz domain, a bounded sequence in `W^{k+1,p}(Ω)` has a subsequence whose
 lower-order parts converge in `W^{k,p}(Ω)`, for `1 ≤ p ≤ ∞`. -/
@@ -73,6 +80,22 @@ theorem exists_subseq_tendsto_lowerOrder_of_isLipschitzDomainWith
     (isCompactOperator_lowerOrderL_of_isLipschitzDomainWith hΩ hb k).exists_subseq_tendsto hu
   refine ⟨w, φ, hφ, ?_⟩
   simpa only [ContinuousLinearMap.coe_coe, lowerOrderL_apply k (u (φ _))] using hw
+
+/-- **Peetre's argument on `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`.** On a bounded Lipschitz domain, an operator
+`T : W^{2,p}(Ω) → Y` into a normed space with `‖u‖ ≤ D (‖T u‖ + ‖u‖_{Lᵖ})` that is injective on
+functions with zero boundary values is bounded below there. This is
+`TauCeti.Wkp.exists_pos_mul_norm_le_of_mem_w1p0Submodule_of_isCompactOperator`, the compactness
+coming from the Rellich–Kondrachov theorem. -/
+theorem exists_pos_mul_norm_le_of_mem_w1p0Submodule
+    (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
+    (hb : IsBounded (Ω : Set (WithLp 2 (ℝ × E))))
+    {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y] (T : Wkp volume Ω p 2 →L[ℝ] Y) {D : ℝ}
+    (hest : ∀ u, firstOrder 1 u ∈ w1p0Submodule volume Ω p → ‖u‖ ≤ D * (‖T u‖ + ‖value 2 u‖))
+    (hinj : ∀ u, firstOrder 1 u ∈ w1p0Submodule volume Ω p → T u = 0 → u = 0) :
+    ∃ κ : ℝ, 0 < κ ∧ ∀ u, firstOrder 1 u ∈ w1p0Submodule volume Ω p → κ * ‖u‖ ≤ ‖T u‖ :=
+  exists_pos_mul_norm_le_of_mem_w1p0Submodule_of_isCompactOperator
+    (isCompactOperator_valueL_of_isCompactOperator_lowerOrderL
+      (isCompactOperator_lowerOrderL_of_isLipschitzDomainWith hΩ hb 1)) T hest hinj
 
 end Wkp
 

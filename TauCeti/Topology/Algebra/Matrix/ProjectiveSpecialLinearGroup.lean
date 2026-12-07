@@ -6,8 +6,9 @@ Authors: The Tau Ceti authors
 module
 
 public import Mathlib.Topology.Algebra.Group.Matrix
-public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
 public import TauCeti.Topology.Algebra.Group.Subgroup
 
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -17,13 +18,16 @@ import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 The quotient topology on a projective special linear group over a `T0` topological ring is
 Hausdorff because the center of the special linear group is closed. The natural injection
-`PSL(2, ℤ) → PSL(2, ℝ)` is a topological embedding, so its range is discrete. In a discrete
-subgroup, convergent lifts eventually lift their limit. Finally, the
-translations `Matrix.ProjectiveSpecialLinearGroup.upperRightHom x` depend continuously on `x`
-for any topology on the coefficient ring.
+`PSL(2, ℤ) → PSL(2, ℝ)` is a topological embedding, so its range is discrete. More generally,
+the image of `SL(2, ℤ)` in `PSL(2, R)` is discrete when the integer cast is a topological
+embedding. In a discrete subgroup, convergent lifts eventually lift their limit. Finally, the
+translations `Matrix.ProjectiveSpecialLinearGroup.upperRightHom x`
+depend continuously on `x` for any topology on the coefficient ring.
 
 ## Main results
 
+* `discreteTopology_range_projectiveMap_intCast`: the image of `SL(2, ℤ)` in `PSL(2, R)`
+  is discrete when the integer cast is a topological embedding.
 * `isEmbedding_psl2zToPSL2R`: the natural injection from the integral projective special linear
   group to the real one is a topological embedding.
 * `Subgroup.discreteTopology_map_sl2zToPSL2R`: the image in `PSL(2, ℝ)` of any subgroup of
@@ -43,6 +47,44 @@ open Matrix.SpecialLinearGroup
 
 namespace TauCeti
 
+/-- The image of `SL(2, ℤ)` in `PSL(2, R)` is discrete when the integer cast
+is a topological embedding. -/
+theorem discreteTopology_range_projectiveMap_intCast {R : Type*} [CommRing R]
+    [TopologicalSpace R] [IsTopologicalRing R] (hR : IsEmbedding ((↑) : ℤ → R)) :
+    DiscreteTopology (SpecialLinear.projectiveMap 2 (Int.castRingHom R)).range := by
+  let f : SL(2, ℤ) →* SL(2, R) := Matrix.SpecialLinearGroup.map (Int.castRingHom R)
+  let m := (Int.castRingHom R).mapMatrix (m := Fin 2)
+  let q : SL(2, R) →* PSL(2, R) := QuotientGroup.mk' (Subgroup.center SL(2, R))
+  let v (g : SL(2, R)) : Matrix (Fin 2) (Fin 2) R := g 0 0 • (g : Matrix _ _ R)
+  have hv : Continuous v := by dsimp only [v]; fun_prop
+  obtain ⟨U, hU, hpre⟩ := (hR.matrix_map (m := Fin 2) (n := Fin 2)).isInducing.isOpen_iff.mp
+    (isOpen_discrete ({1} : Set (Matrix (Fin 2) (Fin 2) ℤ)))
+  rw [← MonoidHom.range_comp_of_surjective _ _ (QuotientGroup.mk'_surjective
+    (Subgroup.center SL(2, ℤ))), SpecialLinear.projectiveMap_comp_mk', MonoidHom.range_comp]
+  refine discreteTopology_of_isOpen_singleton_one <| isOpen_induced_iff.mpr
+    ⟨q '' (v ⁻¹' U), QuotientGroup.isOpenMap_coe _ (hU.preimage hv), ?_⟩
+  ext x
+  constructor
+  · rintro ⟨g, hg, heq⟩
+    obtain ⟨_, ⟨a, rfl⟩, ha⟩ := x.property
+    have hvg : v g = m (a 0 0 • (a : Matrix (Fin 2) (Fin 2) ℤ)) := calc
+      v g = v (f a) := zero_zero_smul_eq_of_div_mem_center
+        (QuotientGroup.eq_iff_div_mem.mp (heq.trans ha.symm))
+      _ = _ := by
+        simp only [v, f, m, map_apply_coe, RingHom.mapMatrix_apply, Matrix.map_apply,
+          Matrix.map_smul' _ _ _ (map_mul (Int.castRingHom R))]
+    have haz : a ∈ Subgroup.center SL(2, ℤ) := by
+      have haU : a 0 0 • (a : Matrix (Fin 2) (Fin 2) ℤ) ∈ m ⁻¹' U :=
+        Set.mem_preimage.mpr (hvg ▸ (hg : v g ∈ U))
+      exact mem_center_of_zero_zero_smul_eq_one (Set.mem_singleton_iff.mp (hpre ▸ haU))
+    exact Set.mem_singleton_iff.mpr (Subtype.ext
+      (ha.symm.trans ((QuotientGroup.eq_one_iff (f a)).mpr
+        (SpecialLinear.map_center_le_comap_center 2 _ haz))))
+  · rintro (rfl : x = 1)
+    have h₁ : (1 : Matrix (Fin 2) (Fin 2) ℤ) ∈ m ⁻¹' U :=
+      hpre.symm ▸ Set.mem_singleton _
+    exact ⟨1, by simpa [v] using Set.mem_preimage.mp h₁, map_one q⟩
+
 /-- The natural injection `PSL(2, ℤ) → PSL(2, ℝ)` is a topological embedding.
 
 Thus `PSL(2, ℤ)` has the topology induced from `PSL(2, ℝ)` on its image; in particular, the
@@ -61,7 +103,7 @@ theorem isEmbedding_psl2zToPSL2R :
     dsimp only [Function.comp_apply, p, q, f]
     rw [psl2zToPSL2R_mk]
     exact sl2zToPSL2R_apply g
-  · exact Real.isClosedEmbedding_intCast.specialLinearGroup_map.1.isInducing
+  · exact Real.isClosedEmbedding_intCast.specialLinearGroup_map.toIsEmbedding.isInducing
   · exact QuotientGroup.isQuotientMap_mk _
   · exact QuotientGroup.isOpenQuotientMap_mk
   · exact psl2zToPSL2R_injective

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.BackAndForth.Game.Infinite
 public import TauCeti.ModelTheory.BackAndForth.Karp
+public import TauCeti.ModelTheory.BackAndForth.LinearOrder
 public import TauCeti.ModelTheory.Order
 public import TauCeti.Order.SuccPred.Iterate
 public import TauCeti.Order.SuccPred.Sum
@@ -15,6 +16,8 @@ public import Mathlib.Order.SuccPred.Int
 public import Mathlib.Order.Interval.Set.OrderIso
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Finset.Max
+
+import TauCeti.ModelTheory.BackAndForth.Countable
 
 /-!
 # Back-and-forth for discrete linear orders without endpoints
@@ -44,8 +47,6 @@ strategy would make them potentially isomorphic.
 
 ## Main results
 
-* `TauCeti.sameAtomicType_order_iff`: in the language of orders, two tuples have the same atomic
-  type exactly when they have the same equalities and order relations between their entries.
 * `TauCeti.bfEquiv_omega0_of_succOrder_of_predOrder`: nonempty discrete linear orders without
   endpoints are back-and-forth equivalent at level `ω`.
 * `TauCeti.elementarilyEquivalent_of_succOrder_of_predOrder`: nonempty discrete linear orders
@@ -73,27 +74,7 @@ universe w w' o
 
 namespace TauCeti
 
-open FirstOrder FirstOrder.Language Order
-
-section Atomic
-
-variable {M : Type w} {N : Type w'} [LE M] [LE N]
-variable [Language.order.Structure M] [Language.order.OrderedStructure M]
-variable [Language.order.Structure N] [Language.order.OrderedStructure N]
-
-/-- In the language of orders, two tuples have the same atomic type exactly when they have the
-same equalities and the same order relations between their entries. -/
-theorem sameAtomicType_order_iff {n : ℕ} (a : Fin n → M) (b : Fin n → N) :
-    SameAtomicType (L := Language.order) a b ↔
-      (∀ i j, a i = a j ↔ b i = b j) ∧ ∀ i j, a i ≤ a j ↔ b i ≤ b j := by
-  rw [sameAtomicType_iff]
-  refine and_congr_right fun _ => ⟨fun h i j => ?_, fun h k r f => ?_⟩
-  · simpa [relMap_leSymb] using h leSymb ![i, j]
-  · obtain ⟨⟩ := r
-    rw [order.relation_eq_leSymb .le, relMap_leSymb, relMap_leSymb]
-    exact h (f 0) (f 1)
-
-end Atomic
+open FirstOrder FirstOrder.Language _root_.Order
 
 section Discrete
 
@@ -124,8 +105,8 @@ private theorem succ_iterate_le_iff_of_succ_iterate_eq {P : Type*} [LinearOrder 
       (succ^[e] y ≤ succ^[d] x ↔ succ^[e + c] y ≤ succ^[d] u) := by
   subst hx
   rw [← Function.iterate_add_apply]
-  exact ⟨(succ_iterate_add_le_succ_iterate_add_iff d e c).symm,
-    (succ_iterate_add_le_succ_iterate_add_iff e d c).symm⟩
+  exact ⟨(succ_iterate_add_le_succ_iterate_add_iff d e c fun _ _ => not_isMax _).symm,
+    (succ_iterate_add_le_succ_iterate_add_iff e d c fun _ _ => not_isMax _).symm⟩
 
 variable [NoMaxOrder M] [NoMaxOrder N]
 
@@ -220,14 +201,14 @@ private theorem ShiftAgree.exists_snoc [Nonempty N] (h : ShiftAgree K a b)
     refine ⟨m', h.snoc (by omega) fun j d e hd he => ?_⟩
     rcases (hA j 0 K'.zero_le).lt_or_gt with hj | hj
     · have ha := succ_iterate_lt_succ_iterate_of_succ_iterate_le (hbelow j hj)
-        (by omega : e < K' + 1) d
+        (by omega : e < K' + 1) (not_isMax _) d
       have hb := succ_iterate_lt_succ_iterate_of_succ_iterate_le ((hm' j).1 hj)
-        (by omega : e < K' + 1) d
+        (by omega : e < K' + 1) (not_isMax _) d
       exact ⟨iff_of_false ha.not_ge hb.not_ge, iff_of_true ha.le hb.le⟩
     · have ha := succ_iterate_lt_succ_iterate_of_succ_iterate_le (habove j hj)
-        (by omega : d < K' + 1) e
+        (by omega : d < K' + 1) (not_isMax _) e
       have hb := succ_iterate_lt_succ_iterate_of_succ_iterate_le ((hm' j).2 hj)
-        (by omega : d < K' + 1) e
+        (by omega : d < K' + 1) (not_isMax _) e
       exact ⟨iff_of_true ha.le hb.le, iff_of_false ha.not_ge hb.not_ge⟩
   exact h.exists_far hK hbelow habove
 

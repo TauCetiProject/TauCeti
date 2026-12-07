@@ -1,0 +1,113 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Limits.Preserves.Finite
+public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
+public import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
+
+import Mathlib.CategoryTheory.Limits.Constructions.Filtered
+import Mathlib.CategoryTheory.Limits.FullSubcategory
+
+/-!
+# Colimit closure of object properties
+
+In a category with zero morphisms, a colimit of zero objects is a zero object: the zero objects
+are closed under colimits of every shape. Combined with the closure of kernels and cokernels under
+colimits of morphisms (`CategoryTheory.ObjectProperty.prop_kernel_colimMap`), this says that a
+colimit of isomorphisms is an isomorphism when colimits are exact.
+
+Closure under finite and filtered colimits suffices for closure under all colimits
+of the given size, by expressing coproducts as filtered colimits of finite sums.
+
+When colimits of a shape exist, closure under them can be checked on the chosen colimits
+(`CategoryTheory.ObjectProperty.isClosedUnderColimitsOfShape_iff_forall_prop_colimit`), and in
+this form it transfers along an equivalence of categories
+(`CategoryTheory.Equivalence.forall_prop_colimit_iff`).
+-/
+
+public section
+
+namespace CategoryTheory.ObjectProperty
+
+open Limits
+
+/-- A colimit of zero objects is a zero object. -/
+instance {C : Type*} [Category* C] [HasZeroMorphisms C] {J : Type*} [Category* J] :
+    IsClosedUnderColimitsOfShape (IsZero (C := C)) J where
+  colimitsOfShape_le := by
+    rintro X ⟨h⟩
+    rw [IsZero.iff_id_eq_zero]
+    exact h.isColimit.hom_ext fun j ↦ (h.prop_diag_obj j).eq_of_src _ _
+
+universe w
+
+variable {C : Type*} [Category* C]
+
+/-- A full subcategory whose inclusion preserves finite colimits and whose objects are closed
+under filtered colimits is closed under all small colimits, provided these exist in the ambient
+category. -/
+lemma isClosedUnderColimitsOfShape_of_finite_and_filtered (P : ObjectProperty C)
+    [P.IsClosedUnderIsomorphisms] [HasColimitsOfSize.{w, w} C]
+    [HasFiniteColimits P.FullSubcategory] [PreservesFiniteColimits P.ι]
+    (hFiltered : ∀ (K : Type w) [SmallCategory K] [IsFiltered K],
+      P.IsClosedUnderColimitsOfShape K)
+    (J : Type w) [SmallCategory J] : P.IsClosedUnderColimitsOfShape J := by
+  have : HasFiniteCoproducts C := hasFiniteCoproducts_of_hasCoproducts.{w} C
+  have : HasFilteredColimitsOfSize.{w, w} P.FullSubcategory :=
+    ⟨fun K _ _ ↦
+      have := hFiltered K
+      inferInstance⟩
+  have : HasColimitsOfSize.{w, w} P.FullSubcategory := has_colimits_of_finite_and_filtered
+  have (α : Type w) : PreservesColimitsOfShape (Discrete α) P.ι := by
+    have : P.IsClosedUnderColimitsOfShape (Discrete α) := by
+      refine ⟨fun X ⟨p⟩ ↦ ?_⟩
+      -- The coproduct is the filtered colimit of its finite partial coproducts.
+      let c := CoproductsFromFiniteFiltered.liftToFinsetColimitCocone p.diag
+      refine P.prop_of_iso (c.isColimit.coconePointUniqueUpToIso p.isColimit) ?_
+      have := hFiltered (Finset (Discrete α))
+      refine P.prop_colimit (CoproductsFromFiniteFiltered.liftToFinsetObj p.diag) ?_
+      intro S
+      rw [CoproductsFromFiniteFiltered.liftToFinsetObj_obj]
+      have : P.IsClosedUnderColimitsOfShape (Discrete S) :=
+        P.isClosedUnderColimitsOfShape_of_preservesColimitsOfShape_ι _
+      exact P.prop_colimit _ (fun s ↦ p.prop_diag_obj s.as.val)
+    infer_instance
+  have := preservesColimits_of_preservesCoequalizers_and_coproducts.{w} P.ι
+  exact P.isClosedUnderColimitsOfShape_of_preservesColimitsOfShape_ι J
+
+/-- When colimits of shape `J` exist, a property closed under isomorphisms is closed under colimits
+of shape `J` exactly when the chosen colimit of every diagram of objects with the property has
+it. -/
+lemma isClosedUnderColimitsOfShape_iff_forall_prop_colimit (P : ObjectProperty C)
+    [P.IsClosedUnderIsomorphisms] (J : Type*) [Category* J] [HasColimitsOfShape J C] :
+    P.IsClosedUnderColimitsOfShape J ↔ ∀ F : J ⥤ C, (∀ j, P (F.obj j)) → P (colimit F) :=
+  ⟨fun _ F hF ↦ P.prop_colimit F hF, fun h ↦ ⟨fun _ ⟨c⟩ ↦ P.prop_of_iso
+    ((colimit.isColimit c.diag).coconePointUniqueUpToIso c.isColimit) (h _ c.prop_diag_obj)⟩⟩
+
+end CategoryTheory.ObjectProperty
+
+namespace CategoryTheory.Equivalence
+
+open Limits
+
+variable {C D : Type*} [Category* C] [Category* D]
+
+/-- **Colimit closure along an equivalence.** For properties `P` of `C` and `Q` of `D` that
+correspond under an equivalence `e : C ≌ D`, `P` is closed under colimits of shape `J` exactly
+when `Q` is. This is `CategoryTheory.ObjectProperty.isClosedUnderColimitsOfShape_inverseImage_iff`,
+stated for the chosen colimits. -/
+lemma forall_prop_colimit_iff (e : C ≌ D) (J : Type*) [Category* J] [HasColimitsOfShape J C]
+    [HasColimitsOfShape J D] {P : ObjectProperty C} {Q : ObjectProperty D}
+    [Q.IsClosedUnderIsomorphisms] (hPQ : ∀ X, Q (e.functor.obj X) ↔ P X) :
+    (∀ F : J ⥤ C, (∀ j, P (F.obj j)) → P (colimit F)) ↔
+      ∀ G : J ⥤ D, (∀ j, Q (G.obj j)) → Q (colimit G) := by
+  obtain rfl : P = Q.inverseImage e.functor := funext fun X ↦ (propext (hPQ X)).symm
+  rw [← ObjectProperty.isClosedUnderColimitsOfShape_iff_forall_prop_colimit,
+    ← ObjectProperty.isClosedUnderColimitsOfShape_iff_forall_prop_colimit,
+    ObjectProperty.isClosedUnderColimitsOfShape_inverseImage_iff]
+
+end CategoryTheory.Equivalence

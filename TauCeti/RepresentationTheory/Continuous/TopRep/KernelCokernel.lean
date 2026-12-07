@@ -55,12 +55,18 @@ def kerι : ker f ⟶ A :=
 -- `dsimp% only`, as in #8315.
 /-- The inclusion of the kernel sends a vector to the same vector of `A`. -/
 @[simp]
-theorem kerι_apply (a : ker f) : dsimp% only ((kerι f).hom a) = a.1 :=
+theorem kerι_apply (a : ker f) : dsimp% only ((kerι f).hom a) = a.val :=
   (rfl)
 
 /-- The inclusion of the kernel is injective. -/
 theorem kerι_injective : Function.Injective (kerι f).hom :=
   Subtype.val_injective
+
+/-- The inclusion of the kernel is an embedding for its subspace topology. -/
+theorem isEmbedding_kerι : Topology.IsEmbedding (kerι f).hom := by
+  have hker : ⇑(kerι f).hom = (Subtype.val : ker f → A.V) := funext (kerι_apply f)
+  rw [hker]
+  exact Topology.IsEmbedding.subtypeVal
 
 /-- The inclusion of the kernel of `f` is exact at `A` with `f`. -/
 theorem exact_kerι : Function.Exact (kerι f).hom f.hom :=
@@ -70,7 +76,7 @@ theorem exact_kerι : Function.Exact (kerι f).hom f.hom :=
 @[reassoc (attr := simp)]
 theorem kerι_comp : kerι f ≫ f = 0 := by
   ext a
-  exact LinearMap.mem_ker.1 a.2
+  exact LinearMap.mem_ker.1 a.property
 
 /-- `TopRep.kerι f` is a kernel of `f` in `TopRep k G`. -/
 def isLimitKer : IsLimit (KernelFork.ofι (kerι f) (kerι_comp f)) :=
@@ -141,7 +147,7 @@ variable {k G : Type*} [CommRing k] [TopologicalSpace k] [Monoid G] (A : TopRep 
 `a ↦ ℓ • a`. -/
 @[simp]
 theorem natCast_smul_id_apply (a : A.V) : ((ℓ : k) • 𝟙 A : A ⟶ A).hom a = ℓ • a := by
-  rw [hom_smul, ContIntertwiningMap.smul_apply, Nat.cast_smul_eq_nsmul]
+  rw [hom_smul, _root_.smul_apply, Nat.cast_smul_eq_nsmul]
   -- the underlying map of `𝟙 A` is the identity of the carrier
   rfl
 

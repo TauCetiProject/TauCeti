@@ -15,6 +15,8 @@ import Mathlib.MeasureTheory.Group.Integral
 -- `Mathlib.MeasureTheory.Measure.Prod` is imported privately: Tonelli's theorem
 -- appears only inside the proof of `TauCeti.eLpNorm_ballAverage_sub_le`.
 import Mathlib.MeasureTheory.Measure.Prod
+-- The measure of large balls is used only in the proof of `TauCeti.tendsto_ballAverage_atTop`.
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 -- `Mathlib.MeasureTheory.Integral.Prod` is imported privately: measurability of an integral in a
 -- parameter appears only inside the proof of `TauCeti.stronglyMeasurable_ballAverage`.
 import Mathlib.MeasureTheory.Integral.Prod
@@ -34,8 +36,9 @@ the mean of `f` over the ball of radius `r` centred at `x`. It is the mollificat
 normalized indicator of a ball, and it is the smoothing operator behind the Fréchet--Kolmogorov
 compactness criterion in `Lᵖ`, hence behind the Rellich--Kondrachov theorem.
 
-Four estimates are proved here, all for `1 ≤ p < ∞` and an additive Haar measure `μ` on a proper
-normed additive group. Writing `V = μ (Metric.ball 0 r)` for the volume of the ball, they are
+Four estimates are proved here, for an additive Haar measure `μ` on a proper normed additive
+group, the first two for `1 ≤ p ≤ ∞` and the last two for `1 ≤ p < ∞`. Writing
+`V = μ (Metric.ball 0 r)` for the volume of the ball, they are
 
 `‖A_r f x‖ ≤ V ^ (-1/p) ‖f‖_p`,
 `‖A_r f (x + e) - A_r f x‖ ≤ V ^ (-1/p) ‖f(· + e) - f‖_p`,
@@ -94,6 +97,8 @@ the maximal inequality, so the two developments are kept apart.
   continuous and remains in `Lᵖ`.
 * `TauCeti.tendsto_ballAverage_cocompact`: at every fixed scale the ball average of an `Lᵖ`
   function tends to zero at infinity, since `‖f‖ ^ p` has vanishing mass on far balls.
+* `TauCeti.tendsto_ballAverage_atTop`: at every fixed centre the ball average of an `Lᵖ` function
+  on a finite-dimensional real normed space tends to zero as the radius tends to infinity.
 * `TauCeti.ballAverage_sub_self`, `TauCeti.eLpNorm_ballAverage_sub_le`: the deviation of `f` from
   its ball average as an average of increments, and the `Lᵖ` approximation estimate.
 
@@ -244,11 +249,11 @@ omit [ProperSpace E] in
 /-- The `L^∞` bound on the ball average: it is controlled by the `Lᵖ` seminorm of `f`, at the
 cost of the scale-dependent volume factor `μ (ball 0 r) ^ (-1/p)`. No measurability hypothesis
 on `f` is needed. -/
-theorem enorm_ballAverage_le (hp : 1 ≤ p) (hp' : p ≠ ∞) (x : E) :
+theorem enorm_ballAverage_le (hp : 1 ≤ p) (x : E) :
     ‖ballAverage mu r f x‖ₑ ≤ mu (ball (0 : E) r) ^ (-(p.toReal)⁻¹) * eLpNorm f p mu := by
   have hball : mu (ball x r) = mu (ball (0 : E) r) := Measure.addHaar_ball_center mu x r
   rw [ballAverage_apply, ← hball]
-  refine (enorm_setAverage_le hp hp').trans ?_
+  refine (enorm_setAverage_le hp).trans ?_
   exact mul_le_mul' le_rfl (eLpNorm_mono_measure _ Measure.restrict_le_self)
 
 /-- The increment of the ball average is the ball average of the increment. -/
@@ -267,18 +272,17 @@ theorem ballAverage_sub_ballAverage (hp : 1 ≤ p) (hf : MemLp f p mu) (e x : E)
 continuity of `f` itself, up to the scale-dependent volume factor
 `μ (ball 0 r) ^ (-1/p)`. Thus, at each fixed positive `r`, a family whose translates move
 uniformly little in `Lᵖ` has uniformly equicontinuous ball averages. -/
-theorem enorm_ballAverage_add_sub_ballAverage_le (hp : 1 ≤ p) (hp' : p ≠ ∞) (hf : MemLp f p mu)
-    (e x : E) :
+theorem enorm_ballAverage_add_sub_ballAverage_le (hp : 1 ≤ p) (hf : MemLp f p mu) (e x : E) :
     ‖ballAverage mu r f (x + e) - ballAverage mu r f x‖ₑ ≤
       mu (ball (0 : E) r) ^ (-(p.toReal)⁻¹) * eLpNorm (fun y => f (y + e) - f y) p mu := by
   rw [ballAverage_sub_ballAverage hp hf]
-  exact enorm_ballAverage_le hp hp' x
+  exact enorm_ballAverage_le hp x
 
 /-- The ball averages of a family of `Lᵖ` functions whose translation
 increments are uniformly small in `Lᵖ` form a uniformly equicontinuous family. For `r ≤ 0` the
 balls are empty and every ball average is zero. -/
 theorem uniformEquicontinuous_ballAverage {ι : Type*} {u : ι → E → F}
-    (hp : 1 ≤ p) (hp' : p ≠ ∞) (hu : ∀ i, MemLp (u i) p mu)
+    (hp : 1 ≤ p) (hu : ∀ i, MemLp (u i) p mu)
     (htrans : ∀ ε : ℝ≥0∞, 0 < ε → ∃ δ > 0, ∀ i, ∀ h : E, ‖h‖ < δ →
       eLpNorm (fun x => u i (x + h) - u i x) p mu ≤ ε) :
     UniformEquicontinuous fun i => ballAverage mu r (u i) := by
@@ -299,8 +303,7 @@ theorem uniformEquicontinuous_ballAverage {ι : Type*} {u : ι → E → F}
     (ENNReal.mul_pos (ENNReal.ofReal_pos.2 (by linarith)).ne' hVinv)
   refine ⟨δ, hδ, fun x y hxy i => ?_⟩
   have hyx : ‖y - x‖ < δ := by rwa [← dist_eq_norm, dist_comm]
-  have hbound := enorm_ballAverage_add_sub_ballAverage_le (mu := mu) (r := r) hp hp' (hu i)
-    (y - x) x
+  have hbound := enorm_ballAverage_add_sub_ballAverage_le (mu := mu) (r := r) hp (hu i) (y - x) x
   rw [add_sub_cancel] at hbound
   have hb2 := hbound.trans (mul_le_mul' (le_refl (V ^ (-(p.toReal)⁻¹))) (hδS i _ hyx))
   rw [hcancel] at hb2
@@ -321,7 +324,7 @@ theorem continuous_ballAverage (hp : 1 ≤ p) (hp' : p ≠ ∞) (hf : MemLp f p 
   rw [ContinuousAt, tendsto_iff_edist_tendsto_0]
   have hsub : Filter.Tendsto (fun y : E => y - x) (nhds x) (nhds 0) := by
     simpa only [sub_self] using (continuous_sub_right x).tendsto x
-  have htrans := (hf.tendsto_eLpNorm_comp_add_sub hp hp').comp hsub
+  have htrans := (hf.tendsto_eLpNorm_comp_add_sub hp').comp hsub
   have hfactor : mu (ball (0 : E) r) ^ (-(p.toReal)⁻¹) ≠ ∞ :=
     ENNReal.rpow_ne_top_of_ne_zero (measure_ball_pos mu 0 hr).ne' measure_ball_lt_top.ne
   have hupper_zero : Filter.Tendsto
@@ -332,7 +335,7 @@ theorem continuous_ballAverage (hp : 1 ≤ p) (hp' : p ≠ ∞) (hf : MemLp f p 
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hupper_zero
     (fun _ => bot_le) fun y => ?_
   rw [eDist_eq_eNorm_sub]
-  have hbound := enorm_ballAverage_add_sub_ballAverage_le (r := r) hp hp' hf (y - x) x
+  have hbound := enorm_ballAverage_add_sub_ballAverage_le (r := r) hp hf (y - x) x
   rwa [add_sub_cancel] at hbound
 
 /-- **The ball average is an `Lᵖ` contraction**, for `1 ≤ p < ∞` (for `r ≤ 0` it is zero).
@@ -408,6 +411,24 @@ theorem tendsto_ballAverage_cocompact (hf : MemLp f p mu) (hp : 1 ≤ p) (hp' : 
   refine tendsto_iff_edist_tendsto_0.2 (hroot.congr fun x => ?_)
   rw [Function.comp_apply, ← ENNReal.rpow_mul, mul_inv_cancel₀ hq0.ne', ENNReal.rpow_one,
     edist_zero_right]
+
+omit [ProperSpace E] in
+/-- **Averages of an `Lᵖ` function over large balls tend to zero**, for `1 ≤ p < ∞`: at every
+fixed centre, `A_r f x → 0` as `r → ∞`. -/
+theorem tendsto_ballAverage_atTop [NormedSpace ℝ E] [FiniteDimensional ℝ E] [Nontrivial E]
+    (hf : MemLp f p mu) (hp : 1 ≤ p) (hp' : p ≠ ∞) (x : E) :
+    Filter.Tendsto (fun r => ballAverage mu r f x) Filter.atTop (nhds 0) := by
+  have hq : 0 < p.toReal⁻¹ :=
+    inv_pos.2 (ENNReal.toReal_pos (zero_lt_one.trans_le hp).ne' hp')
+  have hpow := (ENNReal.continuous_rpow_const (y := -p.toReal⁻¹)).tendsto ∞ |>.comp
+    (MeasureTheory.Measure.tendsto_addHaar_ball_atTop mu (0 : E))
+  rw [ENNReal.top_rpow_of_neg (neg_lt_zero.2 hq)] at hpow
+  have hlim := ENNReal.Tendsto.mul_const hpow (Or.inr hf.eLpNorm_ne_top)
+  rw [zero_mul] at hlim
+  refine tendsto_iff_edist_tendsto_0.2 (tendsto_of_tendsto_of_tendsto_of_le_of_le
+    tendsto_const_nhds hlim (fun _ => bot_le) fun r => ?_)
+  rw [edist_zero_right]
+  exact enorm_ballAverage_le hp x
 
 variable [CompleteSpace F]
 

@@ -29,16 +29,35 @@ as those of noncrossing partitions, into sums over `Finset.range`.
 
 ## Main results
 
+* `Finset.sum_range_sq_sub_eq`: the telescoping-square identity for successive differences.
+* `TauCeti.map_prod_iterate_div`, `TauCeti.map_sum_iterate_sub`: telescope the product or sum
+  of the first `n` iterates of an endomorphism.
+* `TauCeti.prod_range_iterate_div_eq_one_of_iterate_eq`,
+  `TauCeti.sum_range_iterate_sub_eq_zero_of_iterate_eq`: the orbit product of `x / f x` (or sum of
+  `x - f x`) over `range n` is trivial when `f^[n] x = x`.
+* `Finset.prod_range_ite_even`, `Finset.sum_range_ite_even`: keeping only the even-indexed factors
+  among the first `N` gives the first `(N + 1) / 2` values `g k` at the halved indices.
 * `sum_Ioo_eq_sum_range`: a sum over `Ioo 0 n` equals the sum over `range n` when the summand at
   `0` vanishes.
 * `Finset.sum_range_min_diag_flip`: reindex a three-variable truncated triangle as a slice of
   a cube.
+* `Finset.sum_sigma_min_smul_eq_sum_filter_product`: the same reindexing for a sum weighted by
+  `t ^ m * u ^ n`, which becomes the weight `u ^ p * (t * u) ^ k * t ^ q`.
 * `Finset.sum_smul_mul_sum_smul_of_mul_eq_sum`: turn coefficient-one normal ordering into a
   factorization of finite generating sums.
 * `sum_range_triangle`: summing over pairs `(c, p - c)` with `c ≤ p < K` equals the square
   `range K × range K` when the family vanishes off the triangle.
+* `Finset.sum_range_sum_range_tsub_eq_sum_ite`: the two orderings of a sum over the triples
+  `k + i + j = r`, as in the collection of the terms of a product of two expansions with a third
+  index.
+* `Finset.sum_range_succ_sum_range_succ_comm`: exchange the order of a double sum over the
+  triangle `k ≤ s ≤ n`, writing the outer index as `s = k + j`.
+* `Finset.sum_range_succ_sum_range_succ_sum_range_succ_sum_range_succ_comm`: the same exchange in
+  two pairs of indices at once.
 * `sum_range_add_antidiagonal_of_support`: a sum over antidiagonals below `k + l` equals
   the rectangle `range k × range l` when the summand vanishes outside that rectangle.
+* `sum_range_triangle_two_mul_add_one`: summing over pairs `(c, p - c)` with `c ≤ p ≤ 2 K`
+  equals the square `range K × range K` when the family vanishes off that square.
 * `sum_range_pow_mul_mul_sum_range_pow_mul_of_pow_eq_zero`: the product of two sums truncated
   at a vanishing power `eᵏ = 0` is the truncation of their Cauchy product.
 * `sum_sum_range_eq_of_eq_zero_right`: enlarging both ranges of a double sum that vanishes outside
@@ -60,10 +79,25 @@ as those of noncrossing partitions, into sums over `Finset.range`.
   `V m = ∑ k ∈ range (m + 1), c k • a ^ (m - k)` of scalars with the powers of `a`.
 * `Finset.sum_range_succ_eq_sum_range_add`: regroup a sum whose successive terms split into
   adjacent contributions, retaining the final boundary term.
+* `Finset.prod_range_two_mul`, `Finset.sum_range_two_mul`: split a product or sum over
+  `range (2 * k)` into its even and odd indices.
 * `Finset.prod_range_two_mul_add_one`, `Finset.sum_range_two_mul_add_one`: split a product or sum
   over `range (2 * k + 1)` into its even and odd indices.
+* `Finset.prod_range_add_sub_eq`, `Finset.sum_range_add_sub_eq`: reverse the order of `k`
+  consecutive factors or terms, `∏_{i<k} f(a+k-i) = ∏_{i<k} f(a+i+1)`.
+* `Finset.prod_range_two_mul_add_one_eq_prod_mul_mul`,
+  `Finset.sum_range_two_mul_add_one_eq_sum_add_add`: split a product or sum over `range (2 * k + 1)`
+  into the pairs of indices `i` and `2 * k - i` with `i < k`, and the middle index `k`.
 * `Finset.prod_range_ite_lt`, `Finset.sum_range_ite_lt`: a product or sum over `range n` whose
   factors past `x ≤ n` are replaced by `1` or `0` is the product or sum over `range x`.
+* `Finset.prod_range_ite_add_eq`, `Finset.sum_range_ite_add_eq`: a product or sum over `r ≤ n`
+  supported on `r + d = k` is the factor or term at `r = k - d`, if those beyond `n` are trivial.
+* `Finset.prod_range_eq_mul_prod_range_succ`, `Finset.sum_range_eq_add_sum_range_succ`: shift
+  the index of a product or sum over `range n` whose factor or term at the top index `n` is
+  trivial.
+* `Finset.prod_range_eq_prod_mul_prod_sub`, `Finset.sum_range_eq_sum_add_sum_sub`: split a
+  product or sum over `range n` at `k ≤ n` into a prefix over `range k` and a shifted tail over
+  `range (n - k)`.
 * `Finset.four_dvd_sum_range_two_mul_add_one`: a sum over `range (2 * k + 1)` of even terms,
   symmetric under `i ↦ 2 * k - i` and vanishing at the middle index `k`, is divisible by `4`.
 * `Finset.prod_card_filter_lt_card_filter_gt`, `Finset.sum_card_filter_lt_card_filter_gt`: reindex
@@ -77,11 +111,22 @@ as those of noncrossing partitions, into sums over `Finset.range`.
   with common difference `2` is `J (D + J)`.
 * `Finset.sum_range_min_add_one_sub_two_mul`: the Clebsch–Gordan dimension count
   `∑_{k ≤ min m n} (m + n - 2k + 1) = (m + 1)(n + 1)`.
+* `Finset.sum_range_sum_range_split_gap`: split a double sum over `range n × range n` by the gap
+  `N` between the indices into the pairs with `k < l - N`, those with `l < k - N` and those with
+  `|k - l| ≤ N`, as in Bony's decomposition of a product of two Littlewood–Paley partial sums.
 -/
 
 public section
 
 namespace Finset
+
+/-- The sum of squared successive differences is the difference of the endpoint squares
+minus twice the left-endpoint weighted sum of differences. -/
+theorem sum_range_sq_sub_eq {R : Type*} [CommRing R] (f : ℕ → R) (n : ℕ) :
+    ∑ i ∈ range n, (f (i + 1) - f i) ^ 2 =
+      f n ^ 2 - f 0 ^ 2 - 2 * ∑ i ∈ range n, f i * (f (i + 1) - f i) := by
+  rw [← sum_range_sub (fun i ↦ f i ^ 2) n, mul_sum, ← sum_sub_distrib]
+  exact sum_congr rfl fun i _ ↦ by ring
 
 /-- Regroup a sum whose initial term is `g 0` and whose successive terms are
 `g (k + 1) + h k`, retaining the final contribution `g n`. -/
@@ -93,6 +138,19 @@ theorem sum_range_succ_eq_sum_range_add {M : Type*} [AddCommMonoid M]
     sum_congr rfl (fun k hk ↦ hsucc k (mem_range.mp hk)), sum_add_distrib, sum_add_distrib]
   have hshift := (sum_range_succ' g n).symm.trans (sum_range_succ g n)
   simpa only [add_assoc, add_left_comm, add_comm] using congrArg (· + ∑ k ∈ range n, h k) hshift
+
+/-- A product over `range (2 * k)` splits into its factors at even and at odd indices. -/
+@[to_additive sum_range_two_mul /-- A sum over `range (2 * k)` splits into its terms at even
+and at odd indices. -/]
+theorem prod_range_two_mul {M : Type*} [CommMonoid M] (g : ℕ → M) (k : ℕ) :
+    ∏ i ∈ range (2 * k), g i =
+      (∏ j ∈ range k, g (2 * j)) * ∏ j ∈ range k, g (2 * j + 1) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Nat.mul_succ, prod_range_succ, prod_range_succ, ih,
+      prod_range_succ (fun j => g (2 * j)) k, prod_range_succ (fun j => g (2 * j + 1)) k]
+    ac_rfl
 
 /-- A product over `range (2 * k + 1)` splits into its factors at even and at odd indices. -/
 @[to_additive sum_range_two_mul_add_one /-- A sum over `range (2 * k + 1)` splits into its terms at
@@ -108,6 +166,43 @@ theorem prod_range_two_mul_add_one {M : Type*} [CommMonoid M] (g : ℕ → M) (k
       show 2 * k + 1 + 1 = 2 * (k + 1) by ring]
     ac_rfl
 
+/-- Reversing the order of `k` consecutive factors: `∏_{i<k} f(a+k-i) = ∏_{i<k} f(a+i+1)`. -/
+@[to_additive /-- Reversing the order of `k` consecutive terms:
+`∑_{i<k} f(a+k-i) = ∑_{i<k} f(a+i+1)`. -/]
+theorem prod_range_add_sub_eq {M : Type*} [CommMonoid M] (f : ℕ → M) (a k : ℕ) :
+    ∏ i ∈ range k, f (a + k - i) = ∏ i ∈ range k, f (a + i + 1) := by
+  rw [← prod_range_reflect (fun i ↦ f (a + i + 1))]
+  refine prod_congr rfl fun i hi ↦ ?_
+  rw [mem_range] at hi
+  congr 1
+  omega
+
+/-- A product over `range (2 * k + 1)` splits into the products over the pairs of indices `i` and
+`2 * k - i` with `i < k`, and the factor at the middle index `k`. -/
+@[to_additive sum_range_two_mul_add_one_eq_sum_add_add /-- A sum over `range (2 * k + 1)` splits
+into the sums over the pairs of indices `i` and `2 * k - i` with `i < k`, and the term at the middle
+index `k`. -/]
+theorem prod_range_two_mul_add_one_eq_prod_mul_mul {M : Type*} [CommMonoid M] (f : ℕ → M)
+    (k : ℕ) : ∏ i ∈ range (2 * k + 1), f i = (∏ i ∈ range k, (f i * f (2 * k - i))) * f k := by
+  rw [prod_mul_distrib, two_mul, prod_range_add_sub_eq, add_assoc, prod_range_add,
+    prod_range_succ']
+  simp only [add_zero, add_assoc, mul_assoc]
+
+/-- The product of the factors of even index `2k`, `k < (N + 1) / 2`, among the first `N`. -/
+@[to_additive /-- The sum of the terms of even index `2k`, `k < (N + 1) / 2`, among the first
+`N`. -/]
+theorem prod_range_ite_even {M : Type*} [CommMonoid M] (g : ℕ → M) (N : ℕ) :
+    ∏ j ∈ range N, (if Even j then g (j / 2) else 1) = ∏ k ∈ range ((N + 1) / 2), g k := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    rw [prod_range_succ, ih]
+    rcases Nat.even_or_odd N with ⟨k, rfl⟩ | ⟨k, rfl⟩
+    · rw [ite_eq_left ⟨k, rfl⟩, show (k + k + 1 + 1) / 2 = (k + k + 1) / 2 + 1 by omega,
+        prod_range_succ, show (k + k) / 2 = (k + k + 1) / 2 by omega]
+    · rw [ite_eq_right (Nat.not_even_iff_odd.2 ⟨k, rfl⟩), mul_one,
+        show (2 * k + 1 + 1 + 1) / 2 = (2 * k + 1 + 1) / 2 by omega]
+
 /-- Restricting a product over `range n` to the indices below `x ≤ n`, by replacing the other
 factors with `1`, gives the product over `range x`. -/
 @[to_additive /-- Restricting a sum over `range n` to the indices below `x ≤ n`, by replacing the
@@ -120,6 +215,41 @@ theorem prod_range_ite_lt {M : Type*} [CommMonoid M] (f : ℕ → M) {x n : ℕ}
   simp only [mem_filter, mem_range]
   omega
 
+/-- A product over `r ≤ n` of factors supported on `r + d = k` picks out the factor at `r = k - d`,
+provided the factors are `1` beyond `n`. -/
+@[to_additive /-- A sum over `r ≤ n` of terms supported on `r + d = k` picks out the term at
+`r = k - d`, provided the terms vanish beyond `n`. -/]
+theorem prod_range_ite_add_eq {M : Type*} [CommMonoid M] (n d k : ℕ) (f : ℕ → M)
+    (hf : ∀ t, n < t → f t = 1) :
+    ∏ r ∈ range (n + 1), (if k = r + d then f r else 1) = if d ≤ k then f (k - d) else 1 := by
+  split_ifs with hdk
+  · simp_rw [show ∀ r, (k = r + d) ↔ (k - d = r) by omega, prod_ite_eq, mem_range]
+    split_ifs with h
+    · rfl
+    · exact (hf _ (by omega)).symm
+  · exact prod_eq_one fun r _ => ite_eq_right_iff.mpr fun h => absurd h (by omega)
+
+/-- Shifting the index of a product over `range n` whose factor at the top index `n` is `1`. -/
+@[to_additive /-- Shifting the index of a sum over `range n` whose term at the top index `n`
+vanishes. -/]
+theorem prod_range_eq_mul_prod_range_succ {M : Type*} [CommMonoid M] (f : ℕ → M) {n : ℕ}
+    (hf : f n = 1) :
+    ∏ l ∈ range n, f l = f 0 * ∏ l ∈ range n, f (l + 1) := by
+  have h := prod_range_succ f n
+  rw [prod_range_succ', hf, mul_one] at h
+  rw [← h, mul_comm]
+
+/-- Splitting a product over `range n` at `k ≤ n` into the prefix over `range k` and the shifted
+tail over `range (n - k)`. -/
+@[to_additive
+  /-- Splitting a sum over `range n` at `k ≤ n` into the prefix over `range k` and the shifted
+  tail over `range (n - k)`. -/]
+theorem prod_range_eq_prod_mul_prod_sub {M : Type*} [CommMonoid M] (f : ℕ → M) {k n : ℕ}
+    (hk : k ≤ n) :
+    ∏ p ∈ range n, f p = (∏ p ∈ range k, f p) * ∏ t ∈ range (n - k), f (k + t) := by
+  have h := prod_range_add f k (n - k)
+  rwa [Nat.add_sub_of_le hk] at h
+
 
 /-- A sum over `range (2 * k + 1)` of a family that is symmetric under `i ↦ 2 * k - i`, vanishes
 at the middle index `k` and takes even values on `0, …, 2 * k`, is divisible by `4`: it is twice
@@ -127,16 +257,11 @@ the sum over `i < k`. -/
 theorem four_dvd_sum_range_two_mul_add_one {R : Type*} [Semiring R] (k : ℕ) (h : ℕ → R)
     (hsym : ∀ i ≤ 2 * k, h (2 * k - i) = h i) (hk : h k = 0) (h2 : ∀ i ≤ 2 * k, 2 ∣ h i) :
     4 ∣ ∑ i ∈ range (2 * k + 1), h i := by
-  rw [show 2 * k + 1 = (k + 1) + k by ring, sum_range_add, sum_range_succ, hk, add_zero]
-  have : ∑ x ∈ range k, h (k + 1 + x) = ∑ x ∈ range k, h x := by
-    rw [← sum_range_reflect h k]
-    refine sum_congr rfl fun x hx ↦ ?_
-    rw [mem_range] at hx
-    rw [← hsym (k - 1 - x) (by omega)]
-    congr 1
-    omega
-  rw [this, ← two_mul, ← two_add_two_eq_four, ← two_mul]
-  exact mul_dvd_mul_left 2 (dvd_sum fun i hi ↦ h2 i (by rw [mem_range] at hi; omega))
+  rw [sum_range_two_mul_add_one_eq_sum_add_add, hk, add_zero]
+  refine dvd_sum fun i hi ↦ ?_
+  have hi : i ≤ 2 * k := by rw [mem_range] at hi; omega
+  rw [hsym i hi, ← two_mul, ← two_add_two_eq_four, ← two_mul]
+  exact mul_dvd_mul_left 2 (h2 i hi)
 
 /-- Reindexing a product over a finite subset `s` of a linear order by the number `i` of elements
 of `s` before each element; there are then `#s - 1 - i` elements of `s` after it. -/
@@ -244,6 +369,29 @@ theorem sum_range_min_diag_flip {B : Type*} [AddCommMonoid B]
   · rintro ⟨⟨m, n⟩, k⟩ _
     rfl
 
+/-- Reindexing the `(t ^ m * u ^ n)`-weighted sum of `F (n - k, k, m - k)` over `m, n < N` and
+`k ≤ min m n` along `(m, n, k) ↦ (n - k, k, m - k)` gives the sum of `F (p, k, q)` with weight
+`u ^ p * (t * u) ^ k * t ^ q` over the part `p + k < N`, `q + k < N` of the cube. -/
+theorem sum_sigma_min_smul_eq_sum_filter_product {R : Type*} [CommMonoid R]
+    {B : Type*} [AddCommMonoid B] [SMul R B] (F : ℕ × ℕ × ℕ → B) (N : ℕ) (t u : R) :
+    ∑ w ∈ (range N ×ˢ range N).sigma (fun mn => range (min mn.1 mn.2 + 1)),
+        (t ^ w.1.1 * u ^ w.1.2) • F (w.1.2 - w.2, w.2, w.1.1 - w.2) =
+      ∑ w ∈ range N ×ˢ range N ×ˢ range N with w.1 + w.2.1 < N ∧ w.2.2 + w.2.1 < N,
+        (u ^ w.1 * (t * u) ^ w.2.1 * t ^ w.2.2) • F w := by
+  rw [← sum_range_min_diag_flip (fun w : ℕ × ℕ × ℕ =>
+    (u ^ w.1 * (t * u) ^ w.2.1 * t ^ w.2.2) • F w) N]
+  refine sum_congr rfl ?_
+  -- On the triangle `m = a + k`, `n = b + k`, so the scalar `t ^ m * u ^ n` is the weight
+  -- `u ^ b * (t * u) ^ k * t ^ a`.
+  rintro ⟨⟨m, n⟩, k⟩ hw
+  simp only [mem_sigma, mem_product, mem_range, Nat.lt_succ_iff, le_min_iff] at hw
+  obtain ⟨a, rfl⟩ : ∃ a, m = a + k := ⟨m - k, (Nat.sub_add_cancel hw.2.1).symm⟩
+  obtain ⟨b, rfl⟩ : ∃ b, n = b + k := ⟨n - k, (Nat.sub_add_cancel hw.2.2).symm⟩
+  simp only [Nat.add_sub_cancel]
+  congr 1
+  rw [mul_pow, pow_add, pow_add]
+  ac_rfl
+
 /-- A coefficient-one normal-ordering identity for three sequences gives a factorization of their
 finite generating sums, provided the reordered terms outside the truncated triangle vanish.
 The scalar parameters only need a commutative monoid, and the coefficients need neither a unit
@@ -275,22 +423,8 @@ theorem sum_smul_mul_sum_smul_of_mul_eq_sum {R : Type*} [CommMonoid R]
     rw [sum_sigma, sum_mul_sum]
     simp only [sum_product, smul_mul_smul_comm, hno, smul_sum]
   -- Step 3: the reindexing itself, onto the part of the cube it covers.
-  have hbij : ∑ w ∈ (range N ×ˢ range N).sigma (fun mn => range (min mn.1 mn.2 + 1)),
-        (t ^ w.1.1 * u ^ w.1.2) • (Dy (w.1.2 - w.2) * Dz w.2 * Dx (w.1.1 - w.2)) =
-      ∑ w ∈ range N ×ˢ range N ×ˢ range N with w.1 + w.2.1 < N ∧ w.2.2 + w.2.1 < N, G w := by
-    rw [← sum_range_min_diag_flip G N]
-    refine sum_congr rfl ?_
-    -- On the triangle `m = a + k`, `n = b + k`, so the scalar `t ^ m * u ^ n` is `G`'s
-    -- `u ^ b * (t * u) ^ k * t ^ a`.
-    rintro ⟨⟨m, n⟩, k⟩ hw
-    simp only [mem_sigma, mem_product, mem_range, Nat.lt_succ_iff,
-      le_min_iff] at hw
-    obtain ⟨a, rfl⟩ : ∃ a, m = a + k := ⟨m - k, (Nat.sub_add_cancel hw.2.1).symm⟩
-    obtain ⟨b, rfl⟩ : ∃ b, n = b + k := ⟨n - k, (Nat.sub_add_cancel hw.2.2).symm⟩
-    simp only [hG, Nat.add_sub_cancel]
-    congr 1
-    rw [mul_pow, pow_add, pow_add]
-    ac_rfl
+  have hbij := sum_sigma_min_smul_eq_sum_filter_product (fun w => Dy w.1 * Dz w.2.1 * Dx w.2.2) N
+    t u
   -- Step 4: the terms of the cube outside that part vanish.
   have hsub : ∑ w ∈ range N ×ˢ range N ×ˢ range N with w.1 + w.2.1 < N ∧ w.2.2 + w.2.1 < N,
         G w = ∑ w ∈ range N ×ˢ range N ×ˢ range N, G w := by
@@ -307,6 +441,26 @@ end Finset
 namespace TauCeti
 
 open Finset
+
+/-- The quotient of the image of the product of the first `n` iterates by that product
+is the quotient of the last iterate by the initial value. -/
+@[to_additive /-- Applying an additive endomorphism to the sum of the first `n` iterates
+and subtracting that sum gives the last iterate minus the initial value. -/]
+theorem map_prod_iterate_div {F M : Type*} [CommGroup M] [FunLike F M M] [MonoidHomClass F M M]
+    (f : F) (n : ℕ) (x : M) :
+    f (∏ i ∈ Finset.range n, f^[i] x) / ∏ i ∈ Finset.range n, f^[i] x = f^[n] x / x := by
+  simp only [map_prod, ← Finset.prod_div_distrib, ← Function.iterate_succ_apply']
+  exact Finset.prod_range_div (fun i ↦ f^[i] x) n
+
+/-- If `f^[n] x = x` for a monoid endomorphism `f` of a commutative group, then the product of
+`f^[i] (x / f x)` over `i ∈ range n` telescopes to `1`. -/
+@[to_additive /-- If `f^[n] x = x` for an additive monoid endomorphism `f` of an additive
+commutative group, then the sum of `f^[i] (x - f x)` over `i ∈ range n` telescopes to `0`. -/]
+theorem prod_range_iterate_div_eq_one_of_iterate_eq {F M : Type*} [CommGroup M]
+    [FunLike F M M] [MonoidHomClass F M M] (f : F) {n : ℕ} {x : M} (hx : f^[n] x = x) :
+    ∏ i ∈ Finset.range n, f^[i] (x / f x) = 1 := by
+  simp only [iterate_map_div, ← Function.iterate_succ_apply, Finset.prod_range_div',
+    Function.iterate_zero_apply, hx, div_self']
 
 /-- Replacing a summation over `Finset.Ioo 0 n` by one over `Finset.range n`, provided the
 summand at `0` vanishes. -/
@@ -342,44 +496,25 @@ theorem sum_range_add_antidiagonal_of_support
     (hf : ∀ i j, k ≤ i ∨ l ≤ j → f (i, j) = 0) :
     ∑ n ∈ range (k + l), ∑ ij ∈ antidiagonal n, f ij =
       ∑ i ∈ range k, ∑ j ∈ range l, f (i, j) := by
-  classical
-  let s := (range (k + l)).sigma fun n => antidiagonal n
-  let t := s.filter fun q => q.2.1 < k ∧ q.2.2 < l
-  rw [sum_sigma']
-  -- `sum_sigma'` leaves the sigma index in the dependent pair `q`; unfolding the local
-  -- abbreviation is the only normalization needed to expose the original summand `f q.2`.
-  change (∑ q ∈ s, f q.2) = _
-  have hfilter : (∑ q ∈ t, f q.2) = ∑ q ∈ s, f q.2 := by
-    apply sum_subset (by simp [t])
-    intro q hqs hqt
-    rw [mem_filter] at hqt
-    simp only [hqs, true_and, not_and_or, not_lt] at hqt
-    exact hf q.2.1 q.2.2 hqt
-  rw [← hfilter, ← sum_product']
-  apply sum_bij (fun q _ => q.2)
-  · intro q hq
-    rw [mem_filter] at hq
-    rw [mem_product, mem_range, mem_range]
-    exact hq.2
-  · intro q₁ hq₁ q₂ hq₂ hqq
-    rcases q₁ with ⟨n₁, ij₁⟩
-    rcases q₂ with ⟨n₂, ij₂⟩
-    dsimp only at hqq
-    subst ij₂
-    rw [mem_filter, mem_sigma, mem_antidiagonal] at hq₁ hq₂
-    have hn : n₁ = n₂ := hq₁.1.2.symm.trans hq₂.1.2
-    subst n₂
-    rfl
-  · intro ij hij
-    rw [mem_product, mem_range, mem_range] at hij
-    let q : (_ : ℕ) × (ℕ × ℕ) := ⟨ij.1 + ij.2, ij⟩
-    have hsum : ij.1 + ij.2 < k + l := by omega
-    have hq : q ∈ t := by
-      rw [mem_filter, mem_sigma, mem_range, mem_antidiagonal]
-      exact ⟨⟨hsum, rfl⟩, hij⟩
-    exact ⟨q, hq, rfl⟩
-  · intro q _
-    rfl
+  simp_rw [Nat.sum_antidiagonal_eq_sum_range_succ_mk,
+    sum_range_triangle (k + l) (fun c q ↦ f (c, q)) fun c q h ↦ hf c q (by omega)]
+  rw [← sum_subset (range_subset_range.2 (Nat.le_add_right k l)) fun i _ hi ↦
+    sum_eq_zero fun j _ ↦ hf i j (.inl (by simpa using hi))]
+  exact sum_congr rfl fun i _ ↦ (sum_subset (range_subset_range.2 (Nat.le_add_left l k))
+    fun j _ hj ↦ hf i j (.inr (by simpa using hj))).symm
+
+/-- Summing a two-variable family over the pairs `(c, p - c)` with `c ≤ p ≤ 2 K` is the same as
+summing it over the square `range K × range K`, when the family vanishes as soon as one of its
+arguments is at least `K`. -/
+theorem sum_range_triangle_two_mul_add_one {N : Type*} [AddCommMonoid N] (K : ℕ)
+    (g : ℕ → ℕ → N) (hg₁ : ∀ c q, K ≤ c → g c q = 0) (hg₂ : ∀ c q, K ≤ q → g c q = 0) :
+    ∑ p ∈ range (2 * K + 1), ∑ c ∈ range (p + 1), g c (p - c) =
+      ∑ c ∈ range K, ∑ q ∈ range K, g c q := by
+  have hlast : ∑ c ∈ range (K + K + 1), g c (K + K - c) = 0 :=
+    sum_eq_zero fun c _ => (le_or_gt K c).elim (hg₁ c _) fun _ => hg₂ c _ (by omega)
+  rw [sum_range_succ, two_mul, hlast, add_zero, ← sum_range_add_antidiagonal_of_support K K
+    (fun ij => g ij.1 ij.2) fun c q h => h.elim (hg₁ c q) (hg₂ c q)]
+  simp_rw [Nat.sum_antidiagonal_eq_sum_range_succ g]
 
 /-- Multiplying two sums `∑_{i < k} eⁱ uᵢ` and `∑_{j < k} eʲ vⱼ` truncated at a power `eᵏ = 0`
 gives the truncation of their Cauchy product, since the terms of total degree at least `k`
@@ -468,16 +603,9 @@ the terms at those positions. -/
 theorem sum_range_eq_of_eq_zero_off_pair {N : Type*} [AddCommMonoid N] {t : ℕ} {f : ℕ → N}
     {a b : ℕ} {v : N} (ha : a < t) (hb : b < t) (hab : a ≠ b)
     (hz : ∀ j < t, j ≠ a → j ≠ b → f j = 0) (hv : f a + f b = v) :
-    ∑ j ∈ range t, f j = v := by
-  classical
-  rw [← sum_subset (s₁ := ({a, b} : Finset ℕ)) (s₂ := range t)
-    (fun x hx ↦ by
-      simp only [mem_insert, mem_singleton] at hx
-      rcases hx with rfl | rfl <;> simpa using by omega)
-    (fun x hx hx' ↦ by
-      simp only [mem_insert, mem_singleton, not_or] at hx'
-      exact hz x (mem_range.mp hx) hx'.1 hx'.2),
-    sum_pair hab, hv]
+    ∑ j ∈ range t, f j = v :=
+  (sum_eq_add_of_mem a b (mem_range.2 ha) (mem_range.2 hb) hab
+    fun c hc h ↦ hz c (mem_range.1 hc) h.1 h.2).trans hv
 
 /-- A sum over `Finset.range t` whose terms vanish outside three pairwise distinct positions is
 the sum of the terms at those positions. -/
@@ -654,3 +782,91 @@ theorem sum_range_succ_smul_pow_sub' {R A : Type*} [CommSemiring R] [Semiring A]
   rw [mul_smul_comm, smul_mul_assoc, ← pow_succ', ← pow_succ]
 
 end TauCeti
+
+namespace Finset
+
+/-- **Reordering a sum over the triples `k + i + j = r`.** Summing over `k ≤ r` and `i ≤ r - k`,
+with `j = r - k - i`, gives the same as summing over the pairs `i + j ≤ r`, with
+`k = r - (i + j)`. -/
+theorem sum_range_sum_range_tsub_eq_sum_ite {M : Type*} [AddCommMonoid M] (F : ℕ → ℕ → ℕ → M)
+    (r : ℕ) :
+    ∑ k ∈ range (r + 1), ∑ i ∈ range (r - k + 1), F k i (r - k - i) =
+      ∑ i ∈ range (r + 1), ∑ j ∈ range (r + 1),
+        if i + j ≤ r then F (r - (i + j)) i j else 0 := by
+  rw [← TauCeti.sum_range_triangle (r + 1) _ fun _ _ h ↦ ite_eq_right (by omega),
+    ← sum_flip (fun k ↦ ∑ i ∈ range (r - k + 1), F k i (r - k - i))]
+  refine sum_congr rfl fun p hp ↦ ?_
+  rw [Nat.sub_sub_self (mem_range_succ_iff.1 hp)]
+  refine sum_congr rfl fun i hi ↦ ?_
+  simp only [mem_range] at hp hi
+  rw [ite_eq_left (by omega), Nat.add_sub_cancel' (by omega)]
+
+/-- **Splitting a double sum by the gap between the indices.** For every gap `N`, the double sum
+`∑_{k, l < n} c k l` is the sum of the terms with `k + N < l`, those with `l + N < k`, and those
+with `|k - l| ≤ N`. -/
+theorem sum_range_sum_range_split_gap {M : Type*} [AddCommMonoid M] (N n : ℕ)
+    (c : ℕ → ℕ → M) :
+    ∑ k ∈ range n, ∑ l ∈ range n, c k l =
+      ∑ l ∈ range n, ∑ k ∈ range (l - N), c k l + ∑ k ∈ range n, ∑ l ∈ range (k - N), c k l +
+        ∑ k ∈ range n, ∑ l ∈ (range n).filter (fun l ↦ l ≤ k + N ∧ k ≤ l + N), c k l := by
+  have hsplit : ∀ k ∈ range n, ∑ l ∈ range n, c k l =
+      ∑ l ∈ (range n).filter (fun l ↦ k + N < l), c k l + ∑ l ∈ range (k - N), c k l +
+        ∑ l ∈ (range n).filter (fun l ↦ l ≤ k + N ∧ k ≤ l + N), c k l := fun k hk ↦ by
+    rw [mem_range] at hk
+    rw [← sum_filter_add_sum_filter_not (range n) (fun l ↦ k + N < l),
+      ← sum_filter_add_sum_filter_not ((range n).filter fun l ↦ ¬k + N < l) (fun l ↦ l + N < k),
+      ← add_assoc]
+    congr 1
+    · congr 1
+      refine sum_congr ?_ fun _ _ ↦ rfl
+      ext l
+      simp only [mem_filter, mem_range]
+      omega
+    · refine sum_congr ?_ fun _ _ ↦ rfl
+      ext l
+      simp only [mem_filter, mem_range]
+      omega
+  rw [sum_congr rfl hsplit, sum_add_distrib, sum_add_distrib]
+  congr 2
+  refine sum_comm' fun k l ↦ ?_
+  simp only [mem_range, mem_filter]
+  omega
+
+/-- **Exchanging the order of a triangular double sum.** Summing over `s ≤ n` and `k ≤ s` gives
+the same as summing over `k ≤ n` and `j ≤ n - k`, with `s = k + j`. -/
+theorem sum_range_succ_sum_range_succ_comm {M : Type*} [AddCommMonoid M] (n : ℕ)
+    (f : ℕ → ℕ → M) :
+    ∑ s ∈ range (n + 1), ∑ k ∈ range (s + 1), f s k =
+      ∑ k ∈ range (n + 1), ∑ j ∈ range (n - k + 1), f (k + j) k := by
+  calc _ = ∑ s ∈ range (n + 1), ∑ k ∈ range (s + 1), f (k + (s - k)) k :=
+        sum_congr rfl fun s _ => sum_congr rfl fun k hk => by
+          rw [Nat.add_sub_cancel' (mem_range_succ_iff.mp hk)]
+    _ = ∑ k ∈ range (n + 1), ∑ j ∈ range (n + 1 - k), f (k + j) k :=
+        sum_range_diag_flip (n + 1) fun k j => f (k + j) k
+    _ = _ := sum_congr rfl fun k hk => by
+        rw [Nat.sub_add_comm (mem_range_succ_iff.mp hk)]
+
+/-- **Exchanging the order of two triangular double sums at once.** In the first pair of indices,
+summing over `s ≤ n` and `k ≤ s` gives the same as summing over `k ≤ n` and `j ≤ n - k`, with
+`s = k + j`; in the second pair, summing over `q ≤ t` and `r ≤ t - q` gives the same as summing over
+`v ≤ t` and `q ≤ v`, with `r = v - q`. This is how a composite of maps whose inputs are split on
+two sides at once is regrouped. -/
+theorem sum_range_succ_sum_range_succ_sum_range_succ_sum_range_succ_comm {M : Type*}
+    [AddCommMonoid M] (n t : ℕ) (f : ℕ → ℕ → ℕ → ℕ → M) :
+    ∑ s ∈ range (n + 1), ∑ q ∈ range (t + 1), ∑ k ∈ range (s + 1), ∑ r ∈ range (t - q + 1),
+        f s q k r =
+      ∑ k ∈ range (n + 1), ∑ v ∈ range (t + 1), ∑ j ∈ range (n - k + 1), ∑ q ∈ range (v + 1),
+        f (k + j) q k (v - q) := by
+  calc _ = ∑ s ∈ range (n + 1), ∑ k ∈ range (s + 1), ∑ q ∈ range (t + 1),
+        ∑ r ∈ range (t - q + 1), f s q k r := sum_congr rfl fun _ _ => sum_comm
+    _ = ∑ k ∈ range (n + 1), ∑ j ∈ range (n - k + 1), ∑ q ∈ range (t + 1),
+        ∑ r ∈ range (t - q + 1), f (k + j) q k r := sum_range_succ_sum_range_succ_comm n _
+    _ = ∑ k ∈ range (n + 1), ∑ j ∈ range (n - k + 1), ∑ v ∈ range (t + 1),
+        ∑ q ∈ range (v + 1), f (k + j) q k (v - q) :=
+        sum_congr rfl fun k _ => sum_congr rfl fun j _ => by
+          have h := sum_range_succ_sum_range_succ_comm t fun v q => f (k + j) q k (v - q)
+          simp only [Nat.add_sub_cancel_left] at h
+          exact h.symm
+    _ = _ := sum_congr rfl fun _ _ => sum_comm
+
+end Finset

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.IntegralOrder.Basic
+import TauCeti.Algebra.MonoidAlgebra.Trace
 
 /-!
 # One trace-dual lattice bounds every overorder
@@ -22,6 +23,14 @@ Over a noetherian `R` this module is noetherian, so the overorders of `Λ` satis
 chain condition. This is the finiteness input for the existence of maximal orders containing a given
 order.
 
+When instead the integral closure of a noetherian `R` in a commutative `E` is a finite `R`-module,
+every subalgebra between an order `Λ` and the integral closure is finitely generated, so the
+overorders of `Λ` are exactly the interval `[Λ, 𝓞_E]` of subalgebras.
+
+For the integral group ring of a finite group, the group order itself is a common denominator
+for all overorders. The regular trace of the product with the inverse of a group basis element
+extracts the corresponding coefficient multiplied by the group order.
+
 ## Main results
 
 * `TauCeti.IntegralOrder.det_smul_mem_span`: if `Γ` is an `R`-subalgebra of integral elements
@@ -30,6 +39,13 @@ order.
   every such `Γ` lies in `r⁻¹ • span R e`.
 * `TauCeti.IntegralOrder.IsOrder.wellFoundedGT_overorder`: over a noetherian integrally closed `R`,
   the orders containing a given order satisfy the ascending chain condition.
+* `TauCeti.IntegralOrder.IsOrder.isOrder_iff_le_integralClosure`: over a noetherian `R` whose
+  integral closure in `E` is a finite `R`-module, a subalgebra containing an order is an order
+  exactly when it lies in the integral closure.
+* `TauCeti.IntegralOrder.IsOrder.setOf_overorder_eq_Icc`: in that setting, the overorders of `Λ`
+  form the interval `[Λ, 𝓞_E]`.
+* `TauCeti.IntegralOrder.card_smul_mem_groupRingSubalgebra`: the group order clears denominators
+  in every integral overorder of `R[G]`.
 
 ## References
 
@@ -42,6 +58,37 @@ public section
 open Module Submodule Pointwise
 
 namespace TauCeti.IntegralOrder
+
+section Commutative
+
+variable {R F E : Type*} [CommRing R] [CommRing F] [CommRing E] [Algebra F E] [Algebra R E]
+  [IsNoetherianRing R] [Module.Finite R (integralClosure R E)]
+
+namespace IsOrder
+
+variable {Λ Γ : Subalgebra R E}
+
+/-- Over a noetherian ring `R` whose integral closure in `E` is a finite `R`-module, a subalgebra
+containing an order is an order exactly when it lies in the integral closure of `R`. -/
+theorem isOrder_iff_le_integralClosure (hΛ : IsOrder F Λ) (hle : Λ ≤ Γ) :
+    IsOrder F Γ ↔ Γ ≤ integralClosure R E := by
+  refine ⟨le_integralClosure, fun h => ?_⟩
+  have : Module.Finite R Γ := (Module.Finite.iff_fg (N := Subalgebra.toSubmodule Γ)).2
+    ((Module.Finite.iff_fg (N := Subalgebra.toSubmodule (integralClosure R E))).1
+      inferInstance |>.of_le h)
+  exact hΛ.of_le hle
+
+/-- **Overorders form an interval.** Over a noetherian ring `R` whose integral closure in `E` is a
+finite `R`-module, the orders containing an order `Λ` are exactly the subalgebras between `Λ` and
+the integral closure of `R`. -/
+theorem setOf_overorder_eq_Icc (hΛ : IsOrder F Λ) :
+    {Γ : Subalgebra R E | Λ ≤ Γ ∧ IsOrder F Γ} = Set.Icc Λ (integralClosure R E) := by
+  ext Γ
+  exact and_congr_right fun hle => hΛ.isOrder_iff_le_integralClosure hle
+
+end IsOrder
+
+end Commutative
 
 variable {R F E : Type*} [CommRing R] [Field F] [Ring E]
   [Algebra R F] [IsFractionRing R F] [Algebra F E] [Algebra R E] [IsScalarTower R F E]
@@ -90,11 +137,12 @@ theorem IsOrder.wellFoundedGT_overorder [IsNoetherianRing R]
   have he : ∀ i, e i ∈ Λ := fun i => Basis.ofSpan_subset _ ⟨i, rfl⟩
   let M := span R (Set.range ((Algebra.regularTraceForm F E).dualBasis hB e))
   have : IsNoetherian R M := isNoetherian_of_fg_of_noetherian M (fg_span (Set.finite_range _))
-  have hle (Γ : {Γ : Subalgebra R E // Λ ≤ Γ ∧ IsOrder F Γ}) : Subalgebra.toSubmodule Γ.1 ≤ M :=
-    toSubmodule_le_span_dualBasis hB e (fun i => Γ.2.1 (he i)) fun _ => Γ.2.2.isIntegral
+  have hle (Γ : {Γ : Subalgebra R E // Λ ≤ Γ ∧ IsOrder F Γ}) : Subalgebra.toSubmodule Γ.val ≤ M :=
+    toSubmodule_le_span_dualBasis hB e (fun i => Γ.property.1
+        (he i)) fun _ => Γ.property.2.isIntegral
   -- so the overorders embed strictly monotonically into the submodules of `M`
   let f (Γ : {Γ : Subalgebra R E // Λ ≤ Γ ∧ IsOrder F Γ}) : Submodule R M :=
-    (Subalgebra.toSubmodule Γ.1).comap M.subtype
+    (Subalgebra.toSubmodule Γ.val).comap M.subtype
   have hf : StrictMono f := by
     refine Monotone.strictMono_of_injective
       (fun _ _ h => comap_mono (Subalgebra.toSubmodule.monotone h)) fun Γ₁ Γ₂ h => ?_
@@ -102,5 +150,22 @@ theorem IsOrder.wellFoundedGT_overorder [IsNoetherianRing R]
     simp only [f, map_comap_subtype, inf_eq_right.2 (hle Γ₁), inf_eq_right.2 (hle Γ₂)] at h'
     exact Subtype.ext (Subalgebra.toSubmodule_injective h')
   exact hf.wellFoundedGT
+
+/-- Multiplication by `Nat.card G` takes every integral overorder of `R[G]` into `R[G]`,
+where `R` is integrally closed in its fraction field. For infinite `G` this scalar is zero. -/
+theorem card_smul_mem_groupRingSubalgebra {R K G : Type*} [CommRing R] [Field K] [Algebra R K]
+    [IsFractionRing R K] [IsIntegrallyClosed R] [Group G]
+    {Γ : Subalgebra R (MonoidAlgebra K G)} (hle : groupRingSubalgebra R K G ≤ Γ)
+    (hint : ∀ y ∈ Γ, IsIntegral R y) {x : MonoidAlgebra K G} (hx : x ∈ Γ) :
+    (Nat.card G : R) • x ∈ groupRingSubalgebra R K G := by
+  rcases finite_or_infinite G with hG | hG
+  · apply mem_groupRingSubalgebra.2
+    intro g
+    have ht := toSubmodule_le_dualSubmodule_regularTraceForm (F := K) hint hx
+      _ (hle (single_one_mem_groupRingSubalgebra g⁻¹))
+    rw [MonoidAlgebra.regularTraceForm_apply, mem_one] at ht
+    rw [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, Algebra.smul_def]
+    simpa using ht
+  · simp
 
 end TauCeti.IntegralOrder

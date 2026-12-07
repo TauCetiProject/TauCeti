@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Basic
-public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CayleyPath
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Path
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 
 /-!
 # Pair-of-pants almost complex data on a manifold
@@ -72,6 +73,27 @@ theorem contMDiffAt_toEndomorphism_comp_im_endCoord (q : Puncture) {n : ℕ∞ω
   exact (q.contMDiffAt_comp_im_endCoord hp hJs hq (b y₀)).comp y₀ (hf.prodMk hb)
 
 end TauCeti.ThricePuncturedSphere.Puncture
+
+namespace TauCeti.SmoothAlmostComplexStructure
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I (⊤ : ℕ∞) M]
+
+/-- On the tangent fiber at `x`, the end families with the family `q` replaced by `L`, read as
+linear end families over a point, are the fiberwise end families with the family `q` replaced by
+the fiberwise `L`. -/
+theorem almostComplexStructureAt_update {ι T : Type*} [DecidableEq ι]
+    (K : ι → T → SmoothAlmostComplexStructure I M) (q : ι)
+    (L : T → SmoothAlmostComplexStructure I M) (x : M) :
+    (fun p t (_ : Unit) => (Function.update K q L p t).almostComplexStructureAt x) =
+      Function.update (fun p t (_ : Unit) => (K p t).almostComplexStructureAt x) q
+        (fun t _ => (L t).almostComplexStructureAt x) := by
+  funext p t u
+  rcases eq_or_ne p q with rfl | hp
+  · simp
+  · simp [Function.update_of_ne hp]
+
+end TauCeti.SmoothAlmostComplexStructure
 
 namespace TauCeti.SmoothTwoForm.Compatible
 
@@ -253,6 +275,21 @@ theorem pairOfPantsAlmostComplex_cylindricalEndLift (w : ThricePuncturedSphere)
     exact Floer.pairOfPantsAlmostComplex_cylindricalEndLift (h₀.compatibleAt x)
       (fun t => by simp only [hJp t]) hz ()
 
+/-- On the part `±s ≥ 2` of the end `q`, read in its positive end chart, the extension is the end
+structure `J q (±t)`. -/
+theorem pairOfPantsAlmostComplex_positiveEndChart {q : Puncture}
+    (hJp : Function.Periodic (J q) 1) {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1)
+    (hζS : Floer.positiveEndChart q ζ ∈ Floer.thricePuncturedSphereReal) :
+    h₀.pairOfPantsAlmostComplex J hJ
+        ⟨Complex.equivRealProdCLM.symm (Floer.positiveEndChart q ζ), hζS⟩ =
+      J q (q.endSign * ζ.2) := by
+  obtain ⟨s, t⟩ := ζ
+  refine (pairOfPantsAlmostComplex_cylindricalEndLift h₀ J hJ _ hJp
+    (z := Complex.equivRealProdCLM.symm (q.endSign * s, q.endSign * t)) ?_ ?_).trans ?_
+  · simp only [Floer.positiveEndChart_mk, Floer.equivRealProdCLM_symm_endChart]
+  · simpa [Complex.equivRealProdCLM_symm_apply, ← mul_assoc] using hζ
+  · simp [Complex.equivRealProdCLM_symm_apply]
+
 /-- Where all the end cutoffs vanish, the extension is the base structure. -/
 theorem pairOfPantsAlmostComplex_eq_base_of_forall_le_one (w : ThricePuncturedSphere)
     (hw : ∀ q : Puncture, q.endSign * (q.endCoord w).re ≤ 1) :
@@ -288,7 +325,7 @@ theorem contMDiff_pairOfPantsAlmostComplex
   have hq (q : Puncture) : f y₀ ≠ q.endCenter := ne_endCenter (hS y₀) q
   simp only [pairOfPantsAlmostComplex]
   exact contMDiffAt_endWeightedAlmostComplex h₀ J hJ (hb y₀)
-    (fun q => Floer.contMDiffAt_smoothTransition_endCoord_comp q 1 (hf y₀) (hq q))
+    (fun q => Floer.contMDiffAt_smoothTransition_endCoord_comp q (hf y₀) contMDiffAt_const (hq q))
     fun q => q.contMDiffAt_toEndomorphism_comp_im_endCoord (hJp q) (hJs q) (hf y₀) (hb y₀) (hq q)
 
 end TauCeti.SmoothTwoForm.Compatible

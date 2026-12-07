@@ -112,9 +112,9 @@ theorem single_mem_lattice [DecidableEq ι] (C : AddSubgroup (ι → ZMod m)) (i
 
 /-- For a nonzero modulus and finite coordinates, every Construction A carrier is a full,
 finitely generated integer lattice. -/
-instance isLattice [NeZero m] [Finite ι] (C : AddSubgroup (ι → ZMod m)) :
-    (lattice m C).IsLattice ℚ where
-  fg := (IsNoetherian.noetherian _).map _
+instance isFullLattice [NeZero m] [Finite ι] (C : AddSubgroup (ι → ZMod m)) :
+    (lattice m C).IsFullLattice ℚ where
+  toIsLattice := Submodule.IsLattice.of_fg ℚ (M := lattice m C) ((IsNoetherian.noetherian _).map _)
   span_eq_top := by
     classical
     let := Fintype.ofFinite ι
@@ -215,7 +215,8 @@ theorem lattice_le_dualSubmodule_iff (C : AddSubgroup (ι → ZMod m)) :
     lattice m C ≤ (form m).dualSubmodule (lattice m C) ↔
       AddSubgroup.toZModSubmodule m C ≤ (AddSubgroup.toZModSubmodule m C).euclideanDual := by
   rw [dualSubmodule_lattice, lattice_le_lattice_iff]
-  simp only [IsConcreteLE.le_iff, Submodule.mem_toAddSubgroup, AddSubgroup.mem_toZModSubmodule]
+  simp only [IsMemLE.le_iff_mem_imp_mem, Submodule.mem_toAddSubgroup,
+    AddSubgroup.mem_toZModSubmodule]
 
 /-- Construction A as an integral lattice, under the exact self-orthogonality hypothesis. -/
 def integralLattice (C : AddSubgroup (ι → ZMod m))

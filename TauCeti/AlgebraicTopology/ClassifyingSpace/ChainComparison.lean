@@ -162,7 +162,7 @@ theorem universalGSpaceCellularChainLinearEquiv_comp_permutationAugmentation :
   refine (cellularChainBasis (univ : Set (universalGSpace G)) k 0).ext fun i ↦ ?_
   obtain ⟨c, rfl⟩ := (realizationCellEquiv _ 0).symm.surjective i
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
-    ModuleCat.hom_ofHom, LinearEquiv.coe_coe]
+    ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
   rw [universalGSpaceCellularChainLinearEquiv_cellularChainBasis,
     forget₂_map_permutationAugmentation]
   simp only [cellularChainBasis_apply, ← ConcreteCategory.comp_apply,
@@ -188,14 +188,14 @@ variable {G}
 /-- Translation of Milnor's join, restricted to the universal subset used by cellular chains. -/
 def universalGSpaceCellularTranslation (g : G) :
     TopCat.of (univ : Set (universalGSpace G)) ⟶ TopCat.of (univ : Set (universalGSpace G)) :=
-  TopCat.ofHom ⟨fun x ↦ ⟨g • x.1, mem_univ _⟩,
-    ((continuous_const_smul g).comp continuous_subtype_val).subtype_mk _⟩
+  TopCat.ofHom ⟨fun x ↦ ⟨g • x.val, mem_univ _⟩,
+    ((continuous_const_smul g).comp continuous_subtypeVal).subtype_mk _⟩
 
 /-- Translation on the universal subset is ordinary translation on the underlying point. -/
 @[simp]
 theorem universalGSpaceCellularTranslation_apply (g : G)
     (x : (univ : Set (universalGSpace G))) :
-    (universalGSpaceCellularTranslation g x).1 = g • x.1 := (rfl)
+    (universalGSpaceCellularTranslation g x).val = g • x.val := (rfl)
 
 /-- Translation by the identity is the identity map of the universal subset. -/
 @[simp]
@@ -206,7 +206,7 @@ theorem universalGSpaceCellularTranslation_one :
   apply Subtype.ext
   -- The concrete hom of `TopCat.ofHom` evaluates its stored continuous map; the subtype
   -- projection and the `TopCat` identity reduce to the underlying point and its translation.
-  exact one_smul G x.1
+  exact one_smul G x.val
 
 /-- Translation by a product is successive translation on the universal subset. -/
 theorem universalGSpaceCellularTranslation_mul (g h : G) :
@@ -217,7 +217,7 @@ theorem universalGSpaceCellularTranslation_mul (g h : G) :
   apply Subtype.ext
   -- Concrete `TopCat` composition evaluates the two stored continuous maps successively;
   -- projecting the subtype constructors gives the nested translations of the underlying point.
-  exact mul_smul g h x.1
+  exact mul_smul g h x.val
 
 /-- Translation preserves the skeletal filtration of the simplicial CW structure. -/
 theorem isCellular_universalGSpaceCellularTranslation (g : G) :
@@ -269,7 +269,7 @@ theorem universalGSpaceCellularChainLinearEquiv_translation (g : G) (n : ℕ)
     LinearMap.congr_fun h x
   refine (cellularChainBasis (univ : Set (universalGSpace G)) k n).ext fun i ↦ ?_
   obtain ⟨c, rfl⟩ := (realizationCellEquiv _ n).symm.surjective i
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [cellularChainGroupMap_universalGSpaceCellularTranslation_cellularChainBasis,
     ← realizationCellEquiv_symm_smul]
   rw [universalGSpaceCellularChainLinearEquiv_cellularChainBasis,

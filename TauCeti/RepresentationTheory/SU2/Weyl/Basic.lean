@@ -167,6 +167,13 @@ theorem torusHom_mul_weylElement_inv (z : Circle) :
     torusHom z * weylElement⁻¹ = weylElement⁻¹ * torusHom z⁻¹ := by
   rw [eq_inv_mul_iff_mul_eq, ← mul_assoc, weylElement_conj_torusHom]
 
+/-- Conjugation by the inverse quarter turn also inverts the maximal torus:
+`w⁻¹ diag (z, z⁻¹) w = diag (z⁻¹, z)`. -/
+@[simp]
+theorem weylElement_inv_conj_torusHom (z : Circle) :
+    weylElement⁻¹ * torusHom z * weylElement = torusHom z⁻¹ := by
+  rw [mul_assoc, inv_mul_eq_iff_eq_mul, weylElement_mul_torusHom, inv_inv]
+
 /-- The quarter turn normalizes the maximal torus. -/
 theorem weylElement_mem_normalizer :
     weylElement ∈ Subgroup.normalizer (torus : Set SU2) := by
@@ -276,7 +283,7 @@ theorem weylClass_inv : weylClass⁻¹ = weylClass :=
 /-- Every element of the Weyl group of `SU(2)` is trivial or the class of the quarter turn. -/
 theorem eq_one_or_eq_weylClass (q : weylGroup) : q = 1 ∨ q = weylClass := by
   obtain ⟨n, rfl⟩ := Subgroup.normalizerQuotientMk_surjective torus q
-  rcases mem_normalizer_torus_iff.mp n.2 with h | h
+  rcases mem_normalizer_torus_iff.mp n.property with h | h
   · exact Or.inl ((Subgroup.normalizerQuotientMk_eq_one_iff torus n).mpr h)
   · refine Or.inr ?_
     have hq : Subgroup.normalizerQuotientMk torus (weylNormalizerElement⁻¹ * n) = 1 :=

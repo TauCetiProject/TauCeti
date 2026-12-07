@@ -15,6 +15,7 @@ import Mathlib.Algebra.DirectSum.Decomposition
 import Mathlib.Algebra.Module.ZMod
 import Mathlib.Data.ZMod.QuotientRing
 import Mathlib.RingTheory.Coprime.Lemmas
+import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 
 /-!
 # The finite-level torsion structure of an elliptic curve
@@ -33,6 +34,7 @@ torsion available for studying isogenies and the Weil pairing. Upgrading this al
 
 * `WeierstrassCurve.torsion_addEquiv_prod`: `E[N] ≃+ ZMod N × ZMod N`.
 * `WeierstrassCurve.nonempty_basis_torsionBy`: `E[N]` has a basis of two points over `ZMod N`.
+* `WeierstrassCurve.finrank_torsionBy`: for `N ≠ 1`, `E[N]` has rank two over `ZMod N`.
 
 ## References
 
@@ -72,11 +74,11 @@ private noncomputable def primePowerComponentEquiv (W : WeierstrassCurve K) [W.I
   let q := (p : ℕ) ^ N.factorization p
   have hN0 : N ≠ 0 := NeZero.ne N
   have hq_dvd : q ∣ N :=
-    (Nat.prime_of_mem_primeFactors p.2).pow_dvd_iff_le_factorization hN0 |>.2 le_rfl
+    (Nat.prime_of_mem_primeFactors p.property).pow_dvd_iff_le_factorization hN0 |>.2 le_rfl
   have hp_dvd_q : (p : ℕ) ∣ q := by
     apply dvd_pow_self
-    exact (Nat.Prime.factorization_pos_of_dvd (Nat.prime_of_mem_primeFactors p.2) hN0
-      (Nat.dvd_of_mem_primeFactors p.2)).ne'
+    exact (Nat.Prime.factorization_pos_of_dvd (Nat.prime_of_mem_primeFactors p.property) hN0
+      (Nat.dvd_of_mem_primeFactors p.property)).ne'
   let : Finite G := W.finite_torsionBy (by exact_mod_cast hN0)
   let e : Submodule.torsionBy ℤ G (q : ℤ) ≃+
       AddSubgroup.torsionBy W.toAffine.Point (q : ℤ) :=
@@ -96,14 +98,14 @@ private noncomputable def primePowerComponentEquiv (W : WeierstrassCurve K) [W.I
     simpa only [Int.natAbs_natCast] using
       W.natCard_torsionBy (n := (p : ℤ)) (by
         exact_mod_cast ne_zero_of_dvd_ne_zero hN
-          (Nat.cast_dvd_cast (Nat.dvd_of_mem_primeFactors p.2)))
+          (Nat.cast_dvd_cast (Nat.dvd_of_mem_primeFactors p.property)))
   have hcardq' : Nat.card (Submodule.torsionBy ℤ G (q : ℤ)) =
       p ^ (2 * N.factorization p) := by
     dsimp only [q] at hcardq ⊢
     convert hcardq using 1
     rw [← pow_mul, mul_comm]
   exact (TauCeti.AddCommGroup.nonempty_addEquiv_prod_zmod_primePow
-    (Nat.prime_of_mem_primeFactors p.2) hpow hcardq' hcardp).some
+    (Nat.prime_of_mem_primeFactors p.property) hpow hcardq' hcardp).some
 
 open scoped Classical in
 /-- The primary decomposition of `E[N]`, with each component put in rank-two cyclic form. -/
@@ -156,6 +158,16 @@ theorem nonempty_basis_torsionBy [DecidableEq K] (W : WeierstrassCurve K) [W.IsE
   exact ⟨(Module.Basis.finTwoProd (ZMod N)).map
     ({ e with map_smul' := ZMod.map_smul e } :
       AddSubgroup.torsionBy W.toAffine.Point (N : ℤ) ≃ₗ[ZMod N] ZMod N × ZMod N).symm⟩
+
+/-- **`E[N]` has rank two over `ZMod N`**, over a separably closed field in which `N` is
+invertible. The hypothesis `N ≠ 1` excludes the zero ring `ZMod 1`, over which every module has
+rank zero. -/
+theorem finrank_torsionBy [DecidableEq K] (W : WeierstrassCurve K) [W.IsElliptic] {N : ℕ}
+    (hN1 : N ≠ 1) (hN : (N : K) ≠ 0) :
+    Module.finrank (ZMod N) (AddSubgroup.torsionBy W.toAffine.Point (N : ℤ)) = 2 := by
+  have : Nontrivial (ZMod N) := ZMod.nontrivial_iff.mpr hN1
+  obtain ⟨b⟩ := W.nonempty_basis_torsionBy N hN
+  rw [Module.finrank_eq_card_basis b, Fintype.card_fin]
 
 end WeierstrassCurve
 

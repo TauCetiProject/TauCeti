@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.ThricePuncturedSphere.EndCoordinate
+public import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Coordinate
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import Mathlib.Geometry.Manifold.MFDeriv.Defs
+import TauCeti.Analysis.Complex.HorizontalStrip
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -46,9 +47,11 @@ Given a period-one Hamiltonian `H`, the perturbation `TauCeti.Floer.PSSPlane.per
 * `TauCeti.Floer.PSSPlane.perturbation_eq_zero_of_norm_le`: the perturbation vanishes on the
   closed pole disc `‖w‖ ≤ exp (2π)`, where the Morse incidence condition is imposed;
 * `TauCeti.Floer.PSSPlane.contMDiff_perturbation`: it is smooth on the whole of `ℂ × M`,
-  including across the pole, and its components in the real coordinates `ℝ × ℝ ≃ ℂ` are `C¹`
-  for a `C¹` Hamiltonian (`TauCeti.Floer.PSSPlane.contDiff_uncurry_perturbation`, and
-  `TauCeti.Floer.PSSPlane.contMDiff_uncurry_perturbation` for a manifold target);
+  including across the pole, and its components in the real coordinates `ℝ × ℝ ≃ ℂ` are `C^n`
+  for a `C^n` Hamiltonian (`TauCeti.Floer.PSSPlane.contDiff_uncurry_perturbation`, and
+  `TauCeti.Floer.PSSPlane.contMDiff_uncurry_perturbation` for a manifold target), jointly in a
+  parameter for a family of Hamiltonians
+  (`TauCeti.Floer.PSSPlane.contDiff_uncurry_perturbation_family`);
 * `TauCeti.Floer.PSSPlane.perturbation_cylindricalEndLift`: its pullback along the end lift is the
   continuation datum `β(ε s - 1) H(t) dt` at every point of the cylinder;
 * `TauCeti.Floer.PSSPlane.perturbation_cylindricalEndLift_of_two_le` and
@@ -56,6 +59,16 @@ Given a period-one Hamiltonian `H`, the perturbation `TauCeti.Floer.PSSPlane.per
   it is `H(t) dt`, so it agrees there with the Floer datum of the end;
 * `TauCeti.Floer.PSSPlane.endComponent_one` and `TauCeti.Floer.PSSPlane.endComponent_I`: its
   components in end coordinates are `K_s = 0` and `K_t = β(ε s - 1) H(t)`.
+* `TauCeti.Floer.PSSPlane.perturbation_negative`: the perturbation of the negative plane given
+  by `H` is that of the positive plane given by the reversed Hamiltonian `-H(-t)`; correspondingly
+  the end lift of the negative plane is that of the positive plane composed with `z ↦ -z`
+  (`TauCeti.Floer.PSSPlane.cylindricalEndLift_negative`), so the loops of the negative plane are
+  those of the positive plane traversed backwards
+  (`TauCeti.Floer.PSSPlane.cylindricalEndLift_negative_endSign_mul`), and its angular coordinate
+  is the negative of that of the positive plane (`TauCeti.Floer.PSSPlane.im_endCoord_negative`).
+  The end lift of the negative plane is also the end lift `z ↦ 2 exp (-2πz)` of the output end at
+  `∞` of the thrice-punctured sphere, shifted by `log 2 / (2π)`
+  (`TauCeti.Floer.PSSPlane.cylindricalEndLift_negative_eq_inf_add`).
 
 The angular coordinate is defined only modulo `1`, which is why `H` is required to have period
 one. Smoothness across the ray where it jumps reuses the corresponding statement for the end at
@@ -151,6 +164,47 @@ theorem periodic_cylindricalEndLift (p : PSSPlane) (s : ℝ) :
   simp only [cylindricalEndLift_def, h, Complex.exp_add]
   cases p <;> simp [Complex.exp_neg]
 
+/-- The two end lifts are related by the reflection `z ↦ -z` of the cylinder: the negative plane
+reads its end through the coordinates `(-s, -t)` of the positive plane. -/
+theorem cylindricalEndLift_negative (z : ℂ) :
+    negative.cylindricalEndLift z = positive.cylindricalEndLift (-z) := by
+  simp only [cylindricalEndLift_def, endSign_negative, endSign_positive]
+  congr 1
+  push_cast
+  ring
+
+/-- The loops of the negative plane along its end are those of the positive plane traversed
+backwards: the point at angle `t` on the circle `s = -R` of the negative plane is the point at
+angle `-t` on the circle `s = R` of the positive plane. -/
+theorem cylindricalEndLift_negative_endSign_mul (R t : ℝ) :
+    negative.cylindricalEndLift (↑(negative.endSign * R) + ↑t * Complex.I) =
+      positive.cylindricalEndLift (↑(positive.endSign * R) + ↑(-t) * Complex.I) := by
+  rw [cylindricalEndLift_negative]
+  congr 1
+  simp only [endSign_negative, endSign_positive]
+  push_cast
+  ring
+
+/-- **The end of the negative plane is the output end of the pair of pants, shifted.** The end
+lift `z ↦ exp (-2πz)` of the negative plane is the end lift `z ↦ 2 exp (-2πz)` of the output end
+at `∞` of the pair of pants shifted by `log 2 / (2π)`. -/
+theorem cylindricalEndLift_negative_eq_inf_add (z : ℂ) :
+    negative.cylindricalEndLift z =
+      ThricePuncturedSphere.Puncture.inf.cylindricalEndLift (z + (Real.log 2 / (2 * π) : ℝ)) := by
+  have h2 : Complex.exp (-((Real.log 2 : ℝ) : ℂ)) = 1 / 2 := by
+    rw [← Complex.ofReal_neg, ← Complex.ofReal_exp, Real.exp_neg, Real.exp_log two_pos]
+    push_cast
+    ring
+  have he : -(2 * (π : ℂ)) * (z + ((Real.log 2 / (2 * π) : ℝ) : ℂ)) =
+      ((2 * π * negative.endSign : ℝ) : ℂ) * z + -((Real.log 2 : ℝ) : ℂ) := by
+    have hπ : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
+    push_cast [endSign_negative]
+    field_simp
+    ring
+  simp only [cylindricalEndLift_def, ThricePuncturedSphere.Puncture.cylindricalEndLift_inf]
+  rw [he, Complex.exp_add, h2]
+  ring
+
 /-- The end lift sends the circle `s = ε R` of the end to the circle of radius `exp (2πR)`,
 run through with angle `2π ε t`. -/
 theorem cylindricalEndLift_eq_circleMap (p : PSSPlane) (R t : ℝ) :
@@ -185,6 +239,41 @@ theorem im_endCoord (p : PSSPlane) (w : ℂ) :
 theorem endSign_mul_re_endCoord (p : PSSPlane) (w : ℂ) :
     p.endSign * (p.endCoord w).re = Real.log ‖w‖ / (2 * π) := by
   rw [re_endCoord, ← mul_assoc, mul_div_assoc', endSign_mul_endSign, one_div_mul_eq_div]
+
+/-- The longitudinal coordinate of a point of the positive plane is `log ‖w‖ / 2π`. -/
+theorem re_endCoord_positive (w : ℂ) : (positive.endCoord w).re = Real.log ‖w‖ / (2 * π) := by
+  rw [re_endCoord, endSign_positive]
+  ring
+
+/-- A point with `‖w‖ ≤ exp (2π c)`, for `c ≥ 0`, has longitudinal coordinate at most `c` on the
+positive plane. -/
+theorem re_endCoord_positive_le_of_norm_le {c : ℝ} (hc : 0 ≤ c) {w : ℂ}
+    (h : ‖w‖ ≤ Real.exp (2 * π * c)) : (positive.endCoord w).re ≤ c := by
+  rw [re_endCoord_positive, div_le_iff₀ Real.two_pi_pos]
+  rcases (norm_nonneg w).eq_or_lt with h0 | h0
+  · rw [← h0, Real.log_zero]
+    positivity
+  · rw [Real.log_le_iff_le_exp h0, mul_comm c]
+    exact h
+
+/-- A point with `‖w‖ < exp (2π c)`, for `c > 0`, has longitudinal coordinate less than `c` on the
+positive plane. -/
+theorem re_endCoord_positive_lt_of_norm_lt {c : ℝ} (hc : 0 < c) {w : ℂ}
+    (h : ‖w‖ < Real.exp (2 * π * c)) : (positive.endCoord w).re < c := by
+  rw [re_endCoord_positive, div_lt_iff₀ Real.two_pi_pos]
+  rcases (norm_nonneg w).eq_or_lt with h0 | h0
+  · rw [← h0, Real.log_zero]
+    positivity
+  · rw [Real.log_lt_iff_lt_exp h0, mul_comm c]
+    exact h
+
+/-- A point with `exp (2π c) ≤ ‖w‖` has longitudinal coordinate at least `c` on the positive
+plane. -/
+theorem le_re_endCoord_positive_of_le_norm {c : ℝ} {w : ℂ} (h : Real.exp (2 * π * c) ≤ ‖w‖) :
+    c ≤ (positive.endCoord w).re := by
+  rw [re_endCoord_positive, le_div_iff₀ Real.two_pi_pos,
+    Real.le_log_iff_exp_le ((Real.exp_pos _).trans_le h), mul_comm c]
+  exact h
 
 /-- **The signed angular coordinate is the argument.** On both planes `ε t = arg w / (2π)`. -/
 @[simp]
@@ -222,12 +311,30 @@ theorem exists_endCoord_cylindricalEndLift (p : PSSPlane) (z : ℂ) :
     field_simp
     ring
 
+/-- The end lift is injective on every band `t₀ ≤ t < t₀ + 1` of angular width one: two points
+with the same image differ by an integer multiple of `i`. -/
+theorem injOn_cylindricalEndLift (p : PSSPlane) (t₀ : ℝ) :
+    InjOn p.cylindricalEndLift {z | z.im ∈ Ico t₀ (t₀ + 1)} :=
+  TauCeti.Complex.injOn_of_exists_eq_add_intCast_mul_I
+    (fun z _ ↦ p.exists_endCoord_cylindricalEndLift z) fun _ ha _ hb ↦ by
+      simp only [mem_ofPred_eq, mem_Ico] at ha hb
+      exact ⟨by linarith, by linarith⟩
+
 /-- The longitudinal coordinate of the image of a cylinder point is its real part. -/
 @[simp]
 theorem re_endCoord_cylindricalEndLift (p : PSSPlane) (z : ℂ) :
     (p.endCoord (p.cylindricalEndLift z)).re = z.re := by
   obtain ⟨k, hk⟩ := p.exists_endCoord_cylindricalEndLift z
   simp [hk]
+
+/-- A family of period one in the angular coordinate takes the same value at the angular
+coordinate of the image of a cylinder point under the end lift as at the angular coordinate of the
+point itself. -/
+theorem apply_im_endCoord_cylindricalEndLift {α : Type*} {f : ℝ → α} (hf : Function.Periodic f 1)
+    (p : PSSPlane) (z : ℂ) : f (p.endCoord (p.cylindricalEndLift z)).im = f z.im := by
+  obtain ⟨k, hk⟩ := p.exists_endCoord_cylindricalEndLift z
+  rw [hk]
+  simpa using hf.int_mul k z.im
 
 /-- The norm of the image of a cylinder point is `exp (2π ε s)`. -/
 theorem norm_cylindricalEndLift (p : PSSPlane) (z : ℂ) :
@@ -247,7 +354,13 @@ theorem im_endCoord_eq_neg_endSign_mul (p : PSSPlane) (w : ℂ) :
     (p.endCoord w).im =
       -p.endSign * (ThricePuncturedSphere.Puncture.zero.endCoord w).im := by
   simp [im_endCoord, ThricePuncturedSphere.Puncture.im_endCoord, ← Complex.ofReal_ofNat,
-    Complex.arg_mul_real]
+    Complex.arg_mul_ofReal]
+  ring
+
+/-- The angular coordinate of the negative plane is the negative of that of the positive plane. -/
+theorem im_endCoord_negative (w : ℂ) :
+    (negative.endCoord w).im = -(positive.endCoord w).im := by
+  simp only [im_endCoord, endSign_negative, endSign_positive]
   ring
 
 section Periodic
@@ -336,6 +449,70 @@ theorem perturbation_def (p : PSSPlane) (H : ℝ → M → ℝ) (w : ℂ) (x : M
       (smoothTransition (p.endSign * (p.endCoord w).re - 1) * H (p.endCoord w).im x) •
         p.endAngularForm w :=
   (rfl)
+
+/-- **The perturbation read through a map.** Where `H t` agrees near `y` with `H' t ∘ φ` for every
+`t`, the perturbation of a PSS plane given by `H`, evaluated on a tangent vector `v` of the domain,
+agrees near `y` with the perturbation given by `H'` composed with `φ`. -/
+theorem perturbation_eventuallyEq_comp [TopologicalSpace M] {V : Type*} (p : PSSPlane)
+    {H : ℝ → M → ℝ} {H' : ℝ → V → ℝ} {φ : M → V} {y : M} (hHH' : ∀ t, H t =ᶠ[𝓝 y] H' t ∘ φ)
+    (w v : ℂ) :
+    (fun x ↦ p.perturbation H w x v) =ᶠ[𝓝 y] (fun x ↦ p.perturbation H' w x v) ∘ φ :=
+  (hHH' (p.endCoord w).im).mono fun x hx ↦ by
+    simp only [Function.comp_apply, perturbation_def] at hx ⊢
+    rw [hx]
+
+/-- **The negative plane is the positive plane for the reversed Hamiltonian.** The perturbation
+of the negative plane given by `H` is the perturbation of the positive plane given by the
+Hamiltonian `-H(-t)`: the two planes have the same signed longitudinal coordinate, while their
+angular coordinates, and their angular forms, differ by sign. -/
+theorem perturbation_negative (H : ℝ → M → ℝ) :
+    negative.perturbation H = positive.perturbation (fun t x ↦ -H (-t) x) := by
+  funext w x
+  have him : (negative.endCoord w).im = -(positive.endCoord w).im := by
+    simp only [im_endCoord, endSign_negative, endSign_positive]
+    ring
+  have hre : negative.endSign * (negative.endCoord w).re =
+      positive.endSign * (positive.endCoord w).re := by
+    rw [endSign_mul_re_endCoord, endSign_mul_re_endCoord]
+  have hform : negative.endAngularForm w = -positive.endAngularForm w := by
+    ext v
+    simp [endAngularForm_apply]
+  rw [perturbation_def, perturbation_def, hre, him, hform, smul_neg, ← neg_smul]
+  congr 1
+  ring
+
+/-- **Normalizing the Hamiltonian.** Adding a function `c` of time to the Hamiltonian adds the
+perturbation of the target-independent Hamiltonian `c`. -/
+theorem perturbation_add_const (p : PSSPlane) (H : ℝ → M → ℝ) (c : ℝ → ℝ) (w : ℂ) (x : M) :
+    p.perturbation (fun t y ↦ H t y + c t) w x =
+      p.perturbation H w x + p.perturbation (fun t (_ : M) ↦ c t) w x := by
+  simp only [perturbation_def, mul_add, add_smul]
+
+/-- The perturbation of a target-independent Hamiltonian does not depend on the target point. -/
+theorem perturbation_const_target (p : PSSPlane) (c : ℝ → ℝ) (w : ℂ) (x y : M) :
+    p.perturbation (fun t (_ : M) ↦ c t) w x = p.perturbation (fun t (_ : M) ↦ c t) w y := by
+  simp only [perturbation_def]
+
+/-- **Every PSS plane is the positive plane for a reflected Hamiltonian.** The perturbation of a
+PSS plane `p` with end sign `ε` given by `H` is the perturbation of the positive plane given by the
+Hamiltonian `ε H(ε t)`: this is `H` for the positive plane, and `-H(-t)` for the negative plane
+(`TauCeti.Floer.PSSPlane.perturbation_negative`). -/
+theorem perturbation_eq_positive (p : PSSPlane) (H : ℝ → M → ℝ) :
+    p.perturbation H = positive.perturbation (fun t x ↦ p.endSign * H (p.endSign * t) x) := by
+  cases p
+  · simp only [endSign_positive, one_mul]
+  · simp only [endSign_negative, neg_one_mul, perturbation_negative]
+
+/-- The reflected Hamiltonian `ε H(ε t)` of a plane with end sign `ε`, for which the perturbation
+of the plane is that of the positive plane (`TauCeti.Floer.PSSPlane.perturbation_eq_positive`), is
+of period one when `H` is. -/
+theorem periodic_endSign_mul (p : PSSPlane) {H : ℝ → M → ℝ} (hH : Function.Periodic H 1) :
+    Function.Periodic (fun t x ↦ p.endSign * H (p.endSign * t) x) 1 := by
+  intro t
+  funext x
+  cases p
+  · simp only [endSign_positive, one_mul, hH t]
+  · simp only [endSign_negative, neg_one_mul, neg_add, ← sub_eq_add_neg, hH.sub_eq]
 
 variable {p : PSSPlane} {H : ℝ → M → ℝ}
 
@@ -456,28 +633,81 @@ theorem contMDiff_perturbation {n : ℕ∞} (hH : Function.Periodic H 1)
     exact (hβ.smul (p.contMDiffAt_comp_im_endCoord hH hHs hw₀ x)).smul hf
 
 /-- In the real coordinates `ℝ × ℝ ≃ ℂ` of the plane, the component of the perturbation of a PSS
-plane along a tangent vector `v` is `C¹` jointly in the domain point and the target point, for a
-period-one `C¹` Hamiltonian. -/
+plane along a tangent vector `v` is `C^n` jointly in the domain point and the target point, for a
+period-one `C^n` Hamiltonian. -/
 theorem contDiff_uncurry_perturbation {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    {H : ℝ → V → ℝ} (hH : Function.Periodic H 1) (hHs : ContDiff ℝ 1 (Function.uncurry H))
-    (v : ℂ) :
-    ContDiff ℝ 1
+    {n : ℕ∞} {H : ℝ → V → ℝ} (hH : Function.Periodic H 1)
+    (hHs : ContDiff ℝ n (Function.uncurry H)) (v : ℂ) :
+    ContDiff ℝ n
       (Function.uncurry fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x v) :=
   ((contMDiff_prod_modelWithCornersSelf_iff.1 (contMDiff_perturbation hH
       (contMDiff_prod_modelWithCornersSelf_iff.2 hHs.contMDiff))).contDiff.comp
     ((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_fst).prodMk contDiff_snd)).clm_apply
     contDiff_const
 
+/-- **The perturbations of a family of Hamiltonians.** For period-one Hamiltonians `H_a` jointly
+`C^n` in the parameter `a`, the time and the point, the component of the perturbation of a PSS
+plane given by `H_a` along a tangent vector `v`, in the real coordinates `ℝ × ℝ ≃ ℂ` of the plane,
+is `C^n` jointly in the parameter, the domain point and the target point. -/
+theorem contDiff_uncurry_perturbation_family {V P : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [NormedAddCommGroup P] [NormedSpace ℝ P] {n : ℕ∞} {H : P → ℝ → V → ℝ}
+    (hH : ∀ a, Function.Periodic (H a) 1)
+    (hHs : ContDiff ℝ n fun r : P × ℝ × V ↦ H r.1 r.2.1 r.2.2) (v : ℂ) :
+    ContDiff ℝ n (Function.uncurry fun (q : P × (ℝ × ℝ)) x ↦
+      p.perturbation (H q.1) (Complex.equivRealProdCLM.symm q.2) x v) := by
+  -- The parameter is carried along as a coordinate of the target point.
+  set G : ℝ → P × V → ℝ := fun t y ↦ H y.1 t y.2
+  have hG : Function.Periodic G 1 := fun t ↦ funext fun y ↦ by simp only [G, hH y.1 t]
+  have hGs : ContDiff ℝ n (Function.uncurry G) :=
+    hHs.comp (contDiff_snd.fst.prodMk (contDiff_fst.prodMk contDiff_snd.snd))
+  have hfun : (Function.uncurry fun (q : P × (ℝ × ℝ)) x ↦
+      p.perturbation (H q.1) (Complex.equivRealProdCLM.symm q.2) x v) =
+      (Function.uncurry fun z y ↦ p.perturbation G (Complex.equivRealProdCLM.symm z) y v) ∘
+        fun r : (P × (ℝ × ℝ)) × V ↦ (r.1.2, (r.1.1, r.2)) := by
+    funext ⟨⟨a, z⟩, x⟩
+    simp only [Function.comp_apply, Function.uncurry_apply_pair, perturbation_def, G]
+  rw [hfun]
+  exact (contDiff_uncurry_perturbation hG hGs v).comp
+    (contDiff_fst.snd.prodMk (contDiff_fst.fst.prodMk contDiff_snd))
+
+/-- In the end coordinates of the plane, the component of the perturbation of a PSS plane along a
+tangent vector `v` is `C^n` jointly in the domain point and the target point, for a period-one
+`C^n` Hamiltonian. -/
+theorem contDiff_uncurry_endComponent {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {H : ℝ → V → ℝ} {n : ℕ∞} (hH : Function.Periodic H 1)
+    (hHs : ContDiff ℝ n (Function.uncurry H)) (v : ℂ) :
+    ContDiff ℝ n (Function.uncurry (p.endComponent H v)) := by
+  rw [endComponent_eq hH]
+  exact contDiff_const.mul ((smoothTransition.contDiff.comp
+    ((contDiff_const.mul (contDiff_fst.comp contDiff_fst)).sub contDiff_const)).mul
+    (hHs.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)))
+
 /-- In the real coordinates `ℝ × ℝ ≃ ℂ` of the plane, the component of the perturbation of a PSS
-plane along a tangent vector `v` is `C¹` jointly in the domain point and the point of the
-manifold, for a period-one `C¹` Hamiltonian. -/
-theorem contMDiff_uncurry_perturbation (hH : Function.Periodic H 1)
-    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (Function.uncurry H)) (v : ℂ) :
-    ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
+plane along a tangent vector `v` is `C^n` jointly in the domain point and the point of the
+manifold, for a period-one `C^n` Hamiltonian. -/
+theorem contMDiff_uncurry_perturbation {n : ℕ∞} (hH : Function.Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (Function.uncurry H)) (v : ℂ) :
+    ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
       (Function.uncurry fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x v) :=
   ((contMDiff_perturbation hH hHs).comp
     ((Complex.equivRealProdCLM.symm.contDiff.contMDiff.comp contMDiff_fst).prodMk
       contMDiff_snd)).clm_apply contMDiff_const
+
+/-- In the end coordinates of the plane, the component of the perturbation of a PSS plane along a
+tangent vector `v` is `C^n` jointly in the domain point and the point of the manifold, for a
+period-one `C^n` Hamiltonian. -/
+theorem contMDiff_uncurry_endComponent {n : ℕ∞} (hH : Function.Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (Function.uncurry H)) (v : ℂ) :
+    ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (Function.uncurry (p.endComponent H v)) := by
+  rw [endComponent_eq hH]
+  have hβ : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
+      (fun q : (ℝ × ℝ) × M ↦ smoothTransition (p.endSign * q.1.1 - 1)) :=
+    (smoothTransition.contDiff.comp
+      ((contDiff_const.mul contDiff_fst).sub contDiff_const)).contMDiff.comp contMDiff_fst
+  have hHq : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (fun q : (ℝ × ℝ) × M ↦ H q.1.2 q.2) :=
+    hHs.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
+  -- Products of real-valued functions are scalar multiplications.
+  exact (contMDiff_const (I' := 𝓘(ℝ)) (c := v.im)).smul (hβ.smul hHq)
 
 /-- In the real coordinates `ℝ × ℝ ≃ ℂ` of the plane, the component of the perturbation of a PSS
 plane along a tangent vector `v` is differentiable in the domain point, for a period-one `C¹`
@@ -497,6 +727,18 @@ theorem mdifferentiableAt_perturbation_target (hH : Function.Periodic H 1)
     MDifferentiableAt I 𝓘(ℝ) (fun y ↦ p.perturbation H w y v) x :=
   ((((contMDiff_perturbation hH hHs).comp (contMDiff_const.prodMk contMDiff_id)).clm_apply
     contMDiff_const) x).mdifferentiableAt one_ne_zero
+
+/-- The component of the perturbation of a PSS plane along a tangent vector `v` is differentiable
+in the target point of a normed space, for a period-one `C¹` Hamiltonian. -/
+theorem differentiableAt_perturbation_target {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {H : ℝ → V → ℝ} (hH : Function.Periodic H 1) (hHs : ContDiff ℝ 1 (Function.uncurry H))
+    (w : ℂ) (x : V) (v : ℂ) :
+    DifferentiableAt ℝ (fun y ↦ p.perturbation H w y v) x := by
+  have h := ((contDiff_uncurry_perturbation (p := p) hH hHs v).comp
+    ((contDiff_const (c := Complex.equivRealProdCLM w)).prodMk contDiff_id)).differentiable
+      one_ne_zero x
+  simpa only [Function.comp_def, Function.uncurry_apply_pair,
+    ContinuousLinearEquiv.symm_apply_apply, id_eq] using h
 
 end PSSPlane
 

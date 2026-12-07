@@ -73,7 +73,7 @@ theorem centerDefiningIdeal_le_of_isNormal_of_isSolvable
   let q := (CommHopfAlgCat.mkQuotient H I).hom
   let _ : IsReduced H := isReduced_of_smooth k H
   let _ : ConnectedSpace (PrimeSpectrum H) :=
-    geometricallyConnectedCommHopfAlgProperty.connectedSpace k H
+    geometricallyConnectedCommHopfAlgProperty.connectedSpace
       (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra k n)
   -- Lie–Kolchin and normality make the standard action scalar on rational subgroup points.
   have hcentral (f : Q →ₐ[k] k) :
@@ -179,13 +179,9 @@ theorem centerDefiningIdeal_le_of_isSolvableRadicalCandidate
   let _ : Algebra.Smooth K (CommHopfAlgCat.quotient G.obj J) := hJ.smooth
   let _ : IsReduced (CommHopfAlgCat.quotient G.obj J) := isReduced_of_smooth K _
   let _ : ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.quotient G.obj J)) :=
-    geometricallyConnectedCommHopfAlgProperty.connectedSpace K _ hJ.geometricallyConnected
-  let _ : Group.IsSolvable
-      (WithConv (CommHopfAlgCat.quotient G.obj J →ₐ[K] AlgebraicClosure K)) :=
-    (geometricallySolvablePointsCommHopfAlgProperty_iff K _).mp hJ.geometricallySolvable
-  let χ : K →ₐ[K] AlgebraicClosure K := Algebra.ofId K (AlgebraicClosure K)
+    geometricallyConnectedCommHopfAlgProperty.connectedSpace hJ.geometricallyConnected
   let _ : Group.IsSolvable (WithConv (CommHopfAlgCat.quotient G.obj J →ₐ[K] K)) :=
-    Group.isSolvable_of_isSolvable_injective (AlgHom.mapValue_injective χ.injective)
+    hJ.geometricallySolvable.isSolvable
   have hle := centerDefiningIdeal_le_of_isNormal_of_isSolvable n J hJ.isNormal
   apply (CommHopfAlgCat.baseChangeHopfIdeal_le_iff (K := K) (algebraMap k K).injective).mp
   rw [CommHopfAlgCat.baseChangeHopfIdeal_centerDefiningIdeal]

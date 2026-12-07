@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
 public import Mathlib.Analysis.InnerProductSpace.TwoDim
+import TauCeti.Geometry.Manifold.Riemannian.Orientation.Preserving
 
 /-!
 # Regularity of the right-angle rotation on an oriented Riemannian surface
@@ -23,6 +24,9 @@ Riemannian volume form (`Orientation.inner_rightAngleRotation_left`). The regula
 follows from that of the volume form (`TauCeti.isSmoothForm_riemannianVolumeForm`) and of the Riesz
 dual (`Riemannian.Tensor.contMDiffAt_rieszDual`); no local frame appears in the statement.
 
+Pointwise, a pair of unit vectors `(v₀, v₁)` satisfies `v₁ = J v₀` exactly when its oriented area is
+one (`TauCeti.Manifold.Orientation.eq_rightAngleRotation_iff_riemannianVolumeForm_eq_one`).
+
 ## References
 
 * J. M. Lee, *Introduction to Riemannian Manifolds*, second edition, Chapters 2 and 9.
@@ -35,13 +39,64 @@ open scoped Manifold ContDiff
 
 noncomputable section
 
+namespace Complex
+
+/-- Under the canonical identification of the tangent space of `ℂ` with `ℂ`, the right-angle
+rotation for the standard model orientation is multiplication by `Complex.I`.
+
+Adapted from Giada Franz's unit-disk orientation check in `ForTauCeti`,
+[8502f52e](https://github.com/riccardobrasca/ColdingMinicozziTheory/commit/8502f52e18020541617643a93db6b41c83b93064). -/
+theorem fromTangentSpace_rotation_complex (x : ℂ) (v : TangentSpace 𝓘(ℝ, ℂ) x) :
+    letI := (Manifold.Orientation.model (I := 𝓘(ℝ, ℂ)) Complex.orientation
+      (by simp)).fact_finrank_tangentSpace x
+    NormedSpace.fromTangentSpace x (((Manifold.Orientation.model (I := 𝓘(ℝ, ℂ))
+        Complex.orientation (by simp)).orientationAt x).rightAngleRotation v) =
+      Complex.I * NormedSpace.fromTangentSpace x v := by
+  let := (Manifold.Orientation.model (I := 𝓘(ℝ, ℂ)) Complex.orientation
+    (by simp)).fact_finrank_tangentSpace x
+  have hf : _root_.Orientation.map (Fin 2) (fromTangentSpaceₗᵢ x).toLinearEquiv
+      ((Manifold.Orientation.model (I := 𝓘(ℝ, ℂ)) Complex.orientation (by simp)).orientationAt x) =
+        Complex.orientation := by
+    rw [fromTangentSpaceₗᵢ_toLinearEquiv]
+    -- `NormedSpace.fromTangentSpace x` is the identity of the type synonym `TangentSpace`.
+    exact Manifold.Orientation.map_orientationAt_model Complex.orientation (by simp) x
+  simpa only [fromTangentSpaceₗᵢ_apply] using
+    Orientation.rightAngleRotation_map_complex _ (fromTangentSpaceₗᵢ x) hf v
+
+end Complex
+
 namespace TauCeti.Manifold.Orientation
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {n : ℕ∞ω} [IsManifold I 1 M] [IsManifold I (n + 1) M]
+  [IsManifold I 1 M]
   [RiemannianBundle (TangentSpace I : M → Type _)]
+
+/-- Rotation of equal model vectors at equal base points gives equal model vectors in the
+oriented tangent planes. -/
+theorem rightAngleRotation_tangentSpace_congr
+    (o : Manifold.Orientation I M (Fin 2)) {p q : M} (hp : p = q)
+    {v : TangentSpace I p} {w : TangentSpace I q} (hv : (v : E) = w) :
+    (letI := o.fact_finrank_tangentSpace p;
+      ((o.orientationAt p).rightAngleRotation v : E)) =
+    (letI := o.fact_finrank_tangentSpace q;
+      (o.orientationAt q).rightAngleRotation w) := by
+  subst hp hv
+  rfl
+
+/-- A pair of unit tangent vectors `(v₀, v₁)` satisfies `v₁ = J v₀` exactly when it has
+oriented area one, `vol(v₀, v₁) = 1`. -/
+theorem eq_rightAngleRotation_iff_riemannianVolumeForm_eq_one
+    (o : Manifold.Orientation I M (Fin 2)) {x : M} {v₀ v₁ : TangentSpace I x}
+    (h₀ : ‖v₀‖ = 1) (h₁ : ‖v₁‖ = 1) :
+    v₁ = (letI := o.fact_finrank_tangentSpace x; (o.orientationAt x).rightAngleRotation v₀) ↔
+      riemannianVolumeForm o x ![v₀, v₁] = 1 := by
+  let := o.fact_finrank_tangentSpace x
+  rw [o.riemannianVolumeForm_eq_areaForm, ← (o.orientationAt x).inner_rightAngleRotation_left,
+    inner_eq_one_iff_of_norm_eq_one (by simpa using h₀) h₁, eq_comm]
+
+variable {n : ℕ∞ω} [IsManifold I (n + 1) M]
   [IsContMDiffRiemannianBundle I n E (TangentSpace I : M → Type _)]
 
 /-- **The right-angle rotation preserves regularity at a point.** On a Riemannian surface with a
@@ -54,12 +109,17 @@ theorem contMDiffAt_rightAngleRotation (o : Manifold.Orientation I M (Fin 2))
   let Φ : Π y : M, TangentSpace I y →L[ℝ] ℝ := fun y ↦
     letI := o.fact_finrank_tangentSpace y
     (o.orientationAt y).areaForm' (s y)
+  have hΦ (y : M) (w : TangentSpace I y) : Φ y w =
+      (letI := o.fact_finrank_tangentSpace y; (o.orientationAt y).areaForm (s y) w) := by
+    let := o.fact_finrank_tangentSpace y
+    simp only [Φ, _root_.Orientation.areaForm'_apply, LinearMap.coe_toContinuousLinearMap']
   have hJ (y : M) : (letI := o.fact_finrank_tangentSpace y
       (o.orientationAt y).rightAngleRotation (s y)) =
         Riemannian.Tensor.rieszDual (I := I) y (Φ y) := by
     apply Riemannian.Tensor.eq_rieszDual_iff_inner_eq.mpr
     intro w
     let := o.fact_finrank_tangentSpace y
+    rw [hΦ]
     exact (o.orientationAt y).inner_rightAngleRotation_left (s y) w
   have hd : ContMDiffAt I I.tangent n
       (fun y ↦ TotalSpace.mk' E y (Riemannian.Tensor.rieszDual (I := I) y (Φ y))) x := by
@@ -78,10 +138,7 @@ theorem contMDiffAt_rightAngleRotation (o : Manifold.Orientation I M (Fin 2))
     have hscalar := (contMDiffAt_totalSpace_iff.mp heval).2
     convert hscalar using 1
     funext y
-    dsimp only [Φ]
-    let := o.fact_finrank_tangentSpace y
-    rw [riemannianVolumeForm_apply, ← (o.orientationAt y).areaForm_to_volumeForm]
-    rfl
+    exact (hΦ y _).trans (o.riemannianVolumeForm_eq_areaForm _ _).symm
   exact hd.congr_of_eventuallyEq (Filter.Eventually.of_forall fun y ↦
     congrArg (TotalSpace.mk' E y) (hJ y))
 

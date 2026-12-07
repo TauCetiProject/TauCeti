@@ -86,7 +86,7 @@ theorem mahlerEquiv_eval_amiceMap (c : C₀(ℕ, E)) (n : ℕ) :
     refine squeeze_zero_norm (fun n ↦ ?_) (tendsto_zero_iff_norm_tendsto_zero.mp
       (by simpa [Nat.cofinite_eq_atTop] using c.tendsto_cofinite))
     rw [← Nat.cast_smul_eq_nsmul ℤ_[p]]
-    exact (norm_smul_le _ _).trans (mul_le_of_le_one_left (norm_nonneg _) (PadicInt.norm_le_one _))
+    exact PadicInt.norm_smul_le_norm _ _
   rw [eval_amiceMap, mahlerEquiv_apply]
   exact fwdDiff_mahlerSeries hc n
 
@@ -178,7 +178,7 @@ theorem exists_mem_range_eval_iff {f : C(ℤ_[p], E)} :
     exact ⟨p * ‖c‖, amiceRadius p (h + 1), (amiceRadius_pos _).le, amiceRadius_lt_one _,
       norm_mahlerEquiv_eval_le S c⟩
   · rintro ⟨C, ρ, hρ₀, hρ₁, hC⟩
-    obtain ⟨h, hh⟩ := (tendsto_amiceRadius (p := p)).eventually (lt_mem_nhds hρ₁) |>.exists
+    obtain ⟨h, hh⟩ := exists_lt_amiceRadius (p := p) hρ₁
     have hr := amiceRadius_pos (p := p) h
     refine ⟨h, (mem_range_eval_iff S).mpr <| squeeze_zero_norm (fun n ↦ ?_) <| by
       simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (div_nonneg hρ₀ hr.le)

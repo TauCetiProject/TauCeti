@@ -6,22 +6,35 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Equiv
+public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
+import TauCeti.Logic.Function.Iterate
 
 /-!
 # Algebra automorphisms as ring automorphisms; cancelling factors
 
 The underlying ring automorphism of an algebra automorphism turns the identity and product of
 `A ≃ₐ[R] A` into the identity and composition of ring equivalences
-(`AlgEquiv.toRingEquiv_one`, `AlgEquiv.toRingEquiv_mul`). For inverses, Mathlib's
+(`AlgEquiv.toRingEquiv_one`, `AlgEquiv.toRingEquiv_mul`, `AlgEquiv.toRingEquiv_pow`,
+`AlgEquiv.orderOf_toRingEquiv`). For inverses, Mathlib's
 `AlgEquiv.aut_inv` and `AlgEquiv.symm_toRingEquiv` already apply. An algebra with no nontrivial
 automorphisms admits at most one isomorphism from any algebra
-(`AlgEquiv.subsingleton_of_subsingleton_aut`).
+(`AlgEquiv.subsingleton_of_subsingleton_aut`). A group homomorphism into the algebra
+endomorphisms, lifted to the automorphisms through `AlgEquiv.algHomUnitsEquiv`, still acts by the
+same endomorphisms (`AlgEquiv.algHomUnitsEquiv_comp_toHomUnits_apply`). The iterates of an
+automorphism and of its inverse cancel (`AlgEquiv.iterate_apply_iterate_symm_apply`,
+`AlgEquiv.iterate_symm_apply_iterate_apply`): these restate `Equiv.iterate_apply_iterate_symm_apply`
+and `Equiv.iterate_symm_apply_iterate_apply` with the coercions of `A ≃ₐ[R] A`, which `simp` and
+`rw` do not identify with those of `A ≃ A`.
 
 The remaining lemmas relate the action of an algebra automorphism on one factor to its action
 on a product or quotient with a fixed cancellable factor. An automorphism negating a nonzero
 element is nontrivial when multiplication by `2` is injective. An automorphism multiplying an
-element by a fixed factor `c` multiplies it by `cᵏ` under its `k`-th power.
+element by a fixed factor `c` multiplies it by `cᵏ` under its `k`-th power, so when the element is
+cancellable, the order of `c` divides the order of the automorphism
+(`AlgEquiv.orderOf_dvd_orderOf_of_apply_eq_mul`). Finally, compatible
+ring equivalences `e : K ≃+* K'` and `eL : L ≃+* L'` induce a group isomorphism
+`RingEquiv.algAutCongr : (L ≃ₐ[K] L) ≃* (L' ≃ₐ[K'] L')` by conjugation.
 -/
 
 public section
@@ -34,6 +47,20 @@ section Semiring
 
 variable [Semiring A] [Algebra R A]
 
+/-- `n` steps of an algebra automorphism `σ` cancel `n` steps of `σ⁻¹`: the form of
+`Equiv.iterate_apply_iterate_symm_apply` that `simp` and `rw` find for `σ`. -/
+@[simp]
+theorem iterate_apply_iterate_symm_apply (σ : A ≃ₐ[R] A) (n : ℕ) (a : A) :
+    σ^[n] (σ.symm^[n] a) = a :=
+  σ.toEquiv.iterate_apply_iterate_symm_apply n a
+
+/-- `n` steps of the inverse `σ⁻¹` of an algebra automorphism cancel `n` steps of `σ`: the form of
+`Equiv.iterate_symm_apply_iterate_apply` that `simp` and `rw` find for `σ`. -/
+@[simp]
+theorem iterate_symm_apply_iterate_apply (σ : A ≃ₐ[R] A) (n : ℕ) (a : A) :
+    σ.symm^[n] (σ^[n] a) = a :=
+  σ.toEquiv.iterate_symm_apply_iterate_apply n a
+
 /-- The identity algebra automorphism is the identity ring automorphism. -/
 @[simp]
 theorem toRingEquiv_one : ((1 : A ≃ₐ[R] A) : A ≃+* A) = RingEquiv.refl A :=
@@ -45,6 +72,23 @@ factor applied first. -/
 theorem toRingEquiv_mul (σ τ : A ≃ₐ[R] A) :
     ((σ * τ : A ≃ₐ[R] A) : A ≃+* A) = (τ : A ≃+* A).trans σ :=
   (rfl)
+
+/-- A power of an algebra automorphism has underlying ring automorphism equal to the same power of
+its underlying ring automorphism. -/
+@[simp]
+theorem toRingEquiv_pow (σ : A ≃ₐ[R] A) (n : ℕ) :
+    ((σ ^ n : A ≃ₐ[R] A) : A ≃+* A) = (σ : A ≃+* A) ^ n := by
+  simpa only [MulSemiringAction.toRingEquiv_algEquiv] using
+    map_pow (MulSemiringAction.toRingEquiv (A ≃ₐ[R] A) A) σ n
+
+/-- The multiplicative order of an algebra automorphism agrees with that of its underlying ring
+automorphism. -/
+@[simp]
+theorem orderOf_toRingEquiv (σ : A ≃ₐ[R] A) : orderOf (σ : A ≃+* A) = orderOf σ := by
+  simpa only [MulSemiringAction.toRingEquiv_algEquiv] using
+    orderOf_injective (MulSemiringAction.toRingEquiv (A ≃ₐ[R] A) A)
+      (fun _ _ h ↦ AlgEquiv.toRingEquiv_injective (by
+        simpa only [MulSemiringAction.toRingEquiv_algEquiv] using h)) σ
 
 /-- If an algebra `B` has no nontrivial automorphisms, then there is at most one isomorphism from
 any algebra onto `B`. -/
@@ -66,6 +110,24 @@ theorem pow_apply_eq_mul_pow (σ : A ≃ₐ[R] A) {u c : A} (hc : σ c = c) (h :
   | zero => simp
   | succ k ih => simp only [pow_succ', mul_apply, ih, map_mul, map_pow, h, hc, mul_assoc]
 
+/-- If an automorphism `σ` multiplies a left-cancellable `u` by a factor `c` that it fixes, then the
+order of `c` divides the order of `σ`: `σ ^ orderOf σ = 1` multiplies `u` by `c ^ orderOf σ`. -/
+theorem orderOf_dvd_orderOf_of_apply_eq_mul (σ : A ≃ₐ[R] A) {u c : A} (hu : IsLeftRegular u)
+    (hc : σ c = c) (h : σ u = u * c) : orderOf c ∣ orderOf σ := by
+  -- `σ ^ orderOf σ = 1` fixes `u`, and multiplies it by `c ^ orderOf σ`
+  refine orderOf_dvd_of_pow_eq_one (hu.mul_left_eq_self_iff.1 ?_)
+  rw [← σ.pow_apply_eq_mul_pow hc h, pow_orderOf_eq_one, one_apply]
+
+/-- A group homomorphism `f` into the algebra endomorphisms, lifted to the units and then to the
+algebra automorphisms through `AlgEquiv.algHomUnitsEquiv`, still acts by `f`: the automorphism
+attached to `g` applies `f g`. -/
+theorem algHomUnitsEquiv_comp_toHomUnits_apply {G : Type*} [Group G] (f : G →* (A →ₐ[R] A))
+    (g : G) (x : A) : (algHomUnitsEquiv R A).toMonoidHom.comp f.toHomUnits g x = f g x := by
+  rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, algHomUnitsEquiv_apply_apply,
+    MonoidHom.coe_toHomUnits]
+  simp only [AlgHom.toRingHom_eq_coe, RingHom.toMonoidHom_eq_coe, AlgHom.toRingHom_toMonoidHom,
+    OneHom.toFun_eq_coe, MonoidHom.toOneHom_coe, MonoidHom.coe_ofClass]
+
 end Semiring
 
 /-- An automorphism that negates a nonzero element is not the identity when multiplication by
@@ -78,6 +140,85 @@ theorem ne_one_of_apply_eq_neg [Ring A] [Algebra R A] (σ : A ≃ₐ[R] A)
 /-- An automorphism fixing the nonzero element `e` negates `x / e` exactly when it negates `x`. -/
 theorem apply_div_eq_neg_iff [DivisionRing A] [Algebra R A] (σ : A ≃ₐ[R] A) {x e : A}
     (he : e ≠ 0) (hσe : σ e = e) : σ (x / e) = -(x / e) ↔ σ x = -x := by
-  rw [map_div₀, hσe, ← neg_div, div_left_inj' he]
+  rw [map_div₀, hσe, ← neg_div, div_left_inj₀ he]
 
 end AlgEquiv
+
+namespace RingEquiv
+
+variable {K K' L L' : Type*} [CommSemiring K] [CommSemiring K'] [Semiring L] [Semiring L']
+  [Algebra K L] [Algebra K' L']
+
+/-- **Conjugation of algebra automorphisms along compatible ring equivalences.** Given ring
+equivalences `e : K ≃+* K'` and `eL : L ≃+* L'` commuting with `algebraMap`, conjugation
+`σ ↦ eL ∘ σ ∘ eL⁻¹` is a group isomorphism `(L ≃ₐ[K] L) ≃* (L' ≃ₐ[K'] L')`. -/
+def algAutCongr (e : K ≃+* K') (eL : L ≃+* L')
+    (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) :
+    (L ≃ₐ[K] L) ≃* (L' ≃ₐ[K'] L') where
+  toFun σ := AlgEquiv.ofCommutes (e := eL.symm.trans (σ.toRingEquiv.trans eL)) fun c' ↦ by
+    have hc : eL.symm (algebraMap K' L' c') = algebraMap K L (e.symm c') :=
+      eL.symm_apply_eq.2 (by rw [heL, e.apply_symm_apply])
+    rw [RingEquiv.trans_apply, RingEquiv.trans_apply, hc, AlgEquiv.coe_toRingEquiv,
+      AlgEquiv.commutes, heL, e.apply_symm_apply]
+  invFun σ' := AlgEquiv.ofCommutes (e := eL.trans (σ'.toRingEquiv.trans eL.symm)) fun c ↦ by
+    rw [RingEquiv.trans_apply, RingEquiv.trans_apply, heL, AlgEquiv.coe_toRingEquiv,
+      AlgEquiv.commutes]
+    exact eL.symm_apply_eq.2 (heL c).symm
+  left_inv σ := AlgEquiv.ext fun x ↦ by simp
+  right_inv σ' := AlgEquiv.ext fun x' ↦ by simp
+  map_mul' σ τ := AlgEquiv.ext fun x' ↦ by simp
+
+/-- Conjugation along `(e, eL)` evaluates on `x'` as `eL (σ (eL.symm x'))`. -/
+@[simp]
+theorem algAutCongr_apply (e : K ≃+* K') (eL : L ≃+* L')
+    (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c))
+    (σ : L ≃ₐ[K] L) (x' : L') :
+    algAutCongr e eL heL σ x' = eL (σ (eL.symm x')) :=
+  (rfl)
+
+/-- The underlying ring equivalence of `algAutCongr e eL heL σ` is `eL.symm.trans (σ.trans eL)`. -/
+@[simp]
+theorem toRingEquiv_algAutCongr (e : K ≃+* K') (eL : L ≃+* L')
+    (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c))
+    (σ : L ≃ₐ[K] L) :
+    ((algAutCongr e eL heL σ : L' ≃ₐ[K'] L') : L' ≃+* L') =
+      eL.symm.trans ((σ : L ≃+* L).trans eL) :=
+  (rfl)
+
+/-- Conjugation along identity ring equivalences is the identity automorphism of `L ≃ₐ[K] L`. -/
+@[simp]
+theorem algAutCongr_refl
+    (h : ∀ c : K, RingEquiv.refl L (algebraMap K L c) = algebraMap K L (RingEquiv.refl K c)) :
+    algAutCongr (RingEquiv.refl K) (RingEquiv.refl L) h = MulEquiv.refl (L ≃ₐ[K] L) := by
+  ext; rfl
+
+/-- The inverse of `algAutCongr e eL heL` is `algAutCongr e.symm eL.symm _`. -/
+@[simp]
+theorem algAutCongr_symm (e : K ≃+* K') (eL : L ≃+* L')
+    (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) :
+    (algAutCongr e eL heL).symm = algAutCongr e.symm eL.symm
+      (fun c' ↦ eL.symm_apply_eq.2 (by rw [heL, e.apply_symm_apply])) :=
+  (rfl)
+
+/-- Conjugating along `(e, eL)` and then `(e', eL')` is conjugating along
+`(e.trans e', eL.trans eL')`. -/
+@[simp]
+theorem algAutCongr_trans {K'' L'' : Type*} [CommSemiring K''] [Semiring L''] [Algebra K'' L'']
+    (e : K ≃+* K') (eL : L ≃+* L')
+    (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c))
+    (e' : K' ≃+* K'') (eL' : L' ≃+* L'')
+    (heL' : ∀ c' : K', eL' (algebraMap K' L' c') = algebraMap K'' L'' (e' c')) :
+    (algAutCongr e eL heL).trans (algAutCongr e' eL' heL') =
+      algAutCongr (e.trans e') (eL.trans eL') (fun c ↦ by simp [heL, heL']) := by
+  ext; simp
+
+omit [CommSemiring K'] [Algebra K' L'] in
+/-- Over a fixed base ring `K`, conjugating along `(RingEquiv.refl K, φ)` for an algebra
+equivalence `φ : L ≃ₐ[K] L'` recovers `AlgEquiv.autCongr φ`. -/
+@[simp]
+theorem algAutCongr_refl_toRingEquiv [Algebra K L'] (φ : L ≃ₐ[K] L')
+    (h : ∀ c : K, (φ : L ≃+* L') (algebraMap K L c) = algebraMap K L' (RingEquiv.refl K c)) :
+    algAutCongr (RingEquiv.refl K) (φ : L ≃+* L') h = AlgEquiv.autCongr φ := by
+  ext; rfl
+
+end RingEquiv

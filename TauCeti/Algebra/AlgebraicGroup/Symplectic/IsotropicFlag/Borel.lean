@@ -15,7 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Lagrangian
 import TauCeti.Algebra.Coalgebra.Comodule.Flag.Extension
-import TauCeti.LinearAlgebra.BilinearForm.LagrangianBasis
+import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Basis
 import TauCeti.RepresentationTheory.ClassicalGroups.Symplectic
 
 /-!
@@ -145,7 +145,7 @@ private theorem isInvariantForm_toBilin'_JFin (π : Symplectic.coordinateHopfAlg
       GeneralLinear.basePointsRepresentation_eq_mulVec, ← GeneralLinear.pointsMulEquiv_apply,
       BialgHom.mapDomain_apply, ← pointsMulEquiv_comp_coordinateMap, BialgHom.comp_toAlgHom,
       BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_assoc]
-  have hS := GLSymplecticFin.mem_iff'.mp S.2
+  have hS := GLSymplecticFin.mem_iff'.mp S.property
   rw [hact, hact, Matrix.toBilin'_apply', Matrix.toBilin'_apply']
   conv_rhs => rw [← hS, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
     Matrix.dotProduct_mulVec, Matrix.vecMul_transpose]
@@ -181,11 +181,7 @@ private theorem exists_basis_castAdd_eq [IsAlgClosed k] [Algebra.FiniteType k Q]
   dsimp only
   let _ : ConnectedSpace (PrimeSpectrum Q) :=
     (geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace k _).mp hconn
-  let _ : Group.IsSolvable (WithConv (Q →ₐ[k] AlgebraicClosure k)) :=
-    (geometricallySolvablePointsCommHopfAlgProperty_iff k _).mp hsolv
-  let _ : Group.IsSolvable (WithConv (Q →ₐ[k] k)) :=
-    Group.isSolvable_of_isSolvable_injective
-      (AlgHom.mapValue_injective (Algebra.ofId k (AlgebraicClosure k)).injective)
+  let _ : Group.IsSolvable (WithConv (Q →ₐ[k] k)) := hsolv.isSolvable
   obtain ⟨N, hN⟩ := isAlt_toBilin'_JFin.exists_subcomodule_eq_orthogonal_of_isSolvable
     (isInvariantForm_toBilin'_JFin π)
   let _ : AddCommGroup N := Module.addCommMonoidToAddCommGroup k

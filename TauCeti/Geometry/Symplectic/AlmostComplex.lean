@@ -8,12 +8,15 @@ module
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Hom
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
+public import TauCeti.Algebra.Ring.CayleyChart
 public import TauCeti.LinearAlgebra.Complex.LinearPart
 public import TauCeti.LinearAlgebra.Determinant.Prod
 
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NoncommRing
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
@@ -37,7 +40,11 @@ on tangent fibers rather than restating the linear algebra.
   determinant, and `TauCeti.SymplecticForm.exists_apply_eq_one`: existence of a
   hyperbolic partner for every nonzero vector.
 * `TauCeti.SymplecticForm.Tames`: the positivity condition `0 < ω v (J v)` for `v ≠ 0`.
+* `TauCeti.SymplecticForm.ofTames`: an alternating form `B` with `B v (J v) > 0` for every
+  nonzero `v` is a symplectic form, which tames `J` (`TauCeti.SymplecticForm.tames_ofTames`).
 * `TauCeti.SymplecticForm.Compatible`: `J`-invariance plus positivity of `ω(·, J ·)`.
+* `TauCeti.SymplecticForm.exists_tames_not_compatible`: a tame pair on `ℝ⁴` which is not
+  compatible, so taming is strictly weaker than compatibility.
 * `TauCeti.AlmostComplexStructure.product`: the standard almost complex structure on
   `V × V`, sending `(x, y)` to `(-y, x)`.
 * `TauCeti.cayleyFormula`: the Cayley coordinate expression `-(1 + A B)(1 - A B)⁻¹` in any ring,
@@ -46,20 +53,35 @@ on tangent fibers rather than restating the linear algebra.
 * `TauCeti.AlmostComplexStructure.bilinForm_apply_left_eq_neg_apply_right` and
   `TauCeti.AlmostComplexStructure.bilinForm_apply_apply_self_eq_zero`: a bilinear form preserved
   by `J` satisfies `g (J v, w) = -g (v, J w)`, and `g (v, J v) = 0` when it is symmetric.
+* `TauCeti.AlmostComplexStructure.bilinForm_apply_left_symm`: an alternating form `B` preserved by
+  `J` satisfies `B (J v, w) = B (J w, v)`.
 * `TauCeti.AlmostComplexStructure.restrict`: the restriction of `J` to a `J`-invariant subspace.
+* `TauCeti.AlmostComplexStructure.restrictEigenspace`: the restriction of `J` to an eigenspace of an
+  endomorphism commuting with it.
+* `TauCeti.AlmostComplexStructure.involutive_comp_of_commute`: the composite `σ = J K` of commuting
+  almost complex structures is an involution, and on its `-1`- and `1`-eigenspaces `K = J` and
+  `K = -J` (`TauCeti.AlmostComplexStructure.restrictEigenspace_neg_one_eq_of_commute`,
+  `TauCeti.AlmostComplexStructure.restrictEigenspace_one_eq_neg_of_commute`). A map complex linear
+  for two pairs of structures intertwines their composites
+  (`TauCeti.IsComplexLinearMap.comp_eq_comp_of_isComplexLinearMap`).
 * `TauCeti.IsComplexLinearMap.restrict`: a complex-linear map preserving a `J`-invariant subspace
   restricts to a complex-linear map of the restricted structure.
+* `TauCeti.isComplexLinearMap_comp_iff_of_surjective`: along a complex-linear surjection `F`,
+  `G ∘ F` is complex-linear exactly when `G` is.
 * `TauCeti.IsComplexLinearMap.apply_apply_eq_of_apply_eq`: a complex-linear map acting on `v` by
   `a + b i` acts on `J v` by the same number.
 * `TauCeti.SymplecticForm.sq_add_sq_eq_one_of_apply_eq`: complex-linear symplectic maps rotate
   their complex eigenlines by complex numbers of modulus one.
 * `TauCeti.SymplecticForm.Invariant.apply_add_apply_eq_zero`: invariance of `ω` under `J` in the
-  form `ω (J v) w + ω v (J w) = 0`, which is linear in `J`.
+  form `ω (J v) w + ω v (J w) = 0`, which is linear in `J`, and
+  `TauCeti.SymplecticForm.Invariant.apply_apply_eq_neg`: `ω (J v) w = -ω v (J w)`.
 * `TauCeti.AlmostComplexStructure.tangentSpace J`: the tangent condition `Y J + J Y = 0` for
   variations `Y` of `J`, and `TauCeti.SymplecticForm.compatibleTangentSpace ω J`: the variations
   that are moreover skew-adjoint for `ω`. Among variations anticommuting with `J`, skew-adjointness
   for `ω` is self-adjointness for `ω(·, J ·)`
-  (`TauCeti.SymplecticForm.mem_compatibleTangentSpace_iff_isSelfAdjoint`). The smooth
+  (`TauCeti.SymplecticForm.mem_compatibleTangentSpace_iff_isSelfAdjoint`). The variations of `J` are
+  its complex-antilinear endomorphisms
+  (`TauCeti.AlmostComplexStructure.tangentSpace_eq_complexAntilinearMaps`). The smooth
   characterizations of these spaces as velocities of curves of tame, respectively compatible,
   structures are in `TauCeti.Geometry.Symplectic.Cayley.Tangent`.
 * `TauCeti.AlmostComplexStructure.add_mul_mul_mem_tangentSpace` and
@@ -106,6 +128,32 @@ theorem map_cayleyFormula {S F : Type*} [Ring S] [EquivLike F R S] [RingEquivCla
     (f : F) (A B : R) :
     f (cayleyFormula A B) = cayleyFormula (f A) (f B) := by
   simp only [cayleyFormula_def, map_mul, map_add, map_one, map_neg, map_sub, map_ringInverse]
+
+/-- For square roots `A`, `B` of `-1`, the Cayley coordinate expression `-(1 + A B)(1 - A B)⁻¹`
+is the Cayley coordinate `(A - B)(A + B)⁻¹` of `TauCeti.cayleyCoord`, the inverse of the
+conjugation chart `TauCeti.cayleyParam A`. Both vanish when `A + B`, equivalently `1 - A B`, is
+not invertible. -/
+theorem cayleyCoord_eq_cayleyFormula {A B : R} (hA : A * A = -1) (hB : B * B = -1) :
+    cayleyCoord A B = cayleyFormula A B := by
+  by_cases hu : IsUnit (A + B)
+  · have hu' := (isUnit_add_iff_isUnit_one_sub_mul hA).1 hu
+    rw [cayleyFormula_def, ← neg_mul, Ring.eq_mul_inverse_iff_mul_eq _ _ _ hu']
+    -- `1 - A B = -A (A + B)`, and `(A + B)⁻¹ A = B (A + B)⁻¹`.
+    have h : 1 - A * B = -A * (A + B) := by
+      rw [neg_mul, mul_add, hA]
+      noncomm_ring
+    rw [h, cayleyCoord_def]
+    calc (A - B) * Ring.inverse (A + B) * (-A * (A + B))
+        = -((A - B) * (Ring.inverse (A + B) * A) * (A + B)) := by noncomm_ring
+      _ = -((A - B) * B * (Ring.inverse (A + B) * (A + B))) := by
+          rw [inverse_add_mul_eq_mul_inverse_add_of_mul_self_eq_neg_one hA hB]
+          noncomm_ring
+      _ = -(1 + A * B) := by
+          rw [Ring.inverse_mul_cancel _ hu, mul_one, sub_mul, hB]
+          noncomm_ring
+  · have hu' : ¬IsUnit (1 - A * B) := fun h ↦ hu ((isUnit_add_iff_isUnit_one_sub_mul hA).2 h)
+    simp [cayleyCoord_def, cayleyFormula_def, Ring.inverse_non_unit _ hu,
+      Ring.inverse_non_unit _ hu']
 
 end CayleyFormula
 
@@ -170,11 +218,23 @@ lemma toLinearMap_mul_self (J : AlmostComplexStructure V) :
   ext v
   exact J.apply_apply v
 
+/-- `a + b J` inverts `a - b J` up to the factor `a² + b²`: `(a + b J) (a - b J) = a² + b²`. -/
+lemma smul_add_smul_apply_smul_sub_smul (J : AlmostComplexStructure V) (a b : ℝ) (v : V) :
+    a • (a • v - b • J v) + b • J (a • v - b • J v) = (a ^ 2 + b ^ 2) • v := by
+  rw [apply_sub, apply_smul, apply_smul, apply_apply]
+  module
+
 /-- The underlying linear map of an almost complex structure is injective. -/
 lemma injective (J : AlmostComplexStructure V) : Function.Injective J := by
   intro v w h
   have h' : J (J v) = J (J w) := congrArg J h
   simpa using h'
+
+/-- An almost complex structure is injective on every subspace. This is the injectivity hypothesis
+of the totally real API, such as `TauCeti.IsMaximalTotallyReal.normalEquiv`. -/
+theorem injective_domRestrict (J : AlmostComplexStructure V) (L : Submodule ℝ V) :
+    Function.Injective (J.toLinearMap.domRestrict L) :=
+  J.injective.comp L.subtype_injective
 
 /-- The underlying linear map of an almost complex structure is surjective. -/
 lemma surjective (J : AlmostComplexStructure V) : Function.Surjective J := by
@@ -298,6 +358,13 @@ theorem bilinForm_apply_left_eq_neg_apply_right (J : AlmostComplexStructure V)
   rw [apply_apply, map_neg] at h
   rw [← h, neg_neg]
 
+/-- An alternating bilinear form preserved by `J` becomes symmetric after precomposing its first
+slot with `J`: `B (J v) w = B (J w) v`. -/
+theorem bilinForm_apply_left_symm (J : AlmostComplexStructure V) {B : LinearMap.BilinForm ℝ V}
+    (hB : B.IsAlt) (hBJ : ∀ v w, B (J v) (J w) = B v w) (v w : V) :
+    B (J v) w = B (J w) v := by
+  rw [J.bilinForm_apply_left_eq_neg_apply_right hBJ, hB.neg_eq]
+
 /-- A symmetric bilinear form preserved by `J` pairs every vector `v` trivially with `J v`. -/
 theorem bilinForm_apply_apply_self_eq_zero (J : AlmostComplexStructure V)
     {g : LinearMap.BilinForm ℝ V} (hg : g.IsSymm) (hgJ : ∀ v w, g (J v) (J w) = g v w)
@@ -318,6 +385,68 @@ def restrict (J : AlmostComplexStructure V) (L : Submodule ℝ V) (hL : ∀ x �
 lemma coe_restrict_apply (J : AlmostComplexStructure V) (L : Submodule ℝ V)
     (hL : ∀ x ∈ L, J x ∈ L) (x : L) : (J.restrict L hL x : V) = J x :=
   (rfl)
+
+/-- An almost complex structure `J` commuting with an endomorphism `σ` preserves the eigenspaces of
+`σ`; this is its restriction to the `μ`-eigenspace. -/
+def restrictEigenspace (J : AlmostComplexStructure V) {σ : Module.End ℝ V}
+    (hσ : ∀ x, σ (J x) = J (σ x)) (μ : ℝ) : AlmostComplexStructure (Module.End.eigenspace σ μ) :=
+  J.restrict _ fun x hx ↦ by
+    rw [Module.End.mem_eigenspace_iff] at hx ⊢
+    rw [hσ, hx, J.apply_smul]
+
+/-- The restriction of `J` to an eigenspace acts as `J`. -/
+@[simp]
+theorem coe_restrictEigenspace_apply (J : AlmostComplexStructure V) {σ : Module.End ℝ V}
+    (hσ : ∀ x, σ (J x) = J (σ x)) (μ : ℝ) (x : Module.End.eigenspace σ μ) :
+    (J.restrictEigenspace hσ μ x : V) = J x :=
+  J.coe_restrict_apply _ _ x
+
+section Commute
+
+variable {J K : AlmostComplexStructure V} {σ : Module.End ℝ V}
+
+/-- The composite `σ = J K` of commuting almost complex structures commutes with `J`. -/
+theorem apply_apply_comm_left_of_commute (hJK : ∀ x, J (K x) = K (J x))
+    (hσ : ∀ x, σ x = J (K x)) (x : V) : σ (J x) = J (σ x) := by
+  rw [hσ, hσ, ← hJK]
+
+/-- The composite `σ = J K` of commuting almost complex structures commutes with `K`. -/
+theorem apply_apply_comm_right_of_commute (hJK : ∀ x, J (K x) = K (J x))
+    (hσ : ∀ x, σ x = J (K x)) (x : V) : σ (K x) = K (σ x) := by
+  rw [hσ, hσ, hJK (K x)]
+
+/-- The composite `σ = J K` of commuting almost complex structures is an involution. -/
+theorem involutive_comp_of_commute (hJK : ∀ x, J (K x) = K (J x)) (hσ : ∀ x, σ x = J (K x)) :
+    Function.Involutive σ := fun x ↦ by
+  rw [hσ, hσ, ← hJK (K x), K.apply_apply, map_neg, map_neg, J.apply_apply, neg_neg]
+
+/-- On the `-1`-eigenspace of the composite `σ = J K` of commuting almost complex structures, `K`
+is `J`. -/
+theorem restrictEigenspace_neg_one_eq_of_commute (hJK : ∀ x, J (K x) = K (J x))
+    (hσ : ∀ x, σ x = J (K x)) :
+    K.restrictEigenspace (apply_apply_comm_right_of_commute hJK hσ) (-1) =
+      J.restrictEigenspace (apply_apply_comm_left_of_commute hJK hσ) (-1) := by
+  ext x
+  have hx : J (K x) = -x := by
+    rw [← hσ, Module.End.mem_eigenspace_iff.1 x.property, neg_one_smul]
+  have h := congrArg J hx
+  rw [J.apply_apply, map_neg, neg_inj] at h
+  simpa using h
+
+/-- On the `1`-eigenspace of the composite `σ = J K` of commuting almost complex structures, `K`
+is `-J`. -/
+theorem restrictEigenspace_one_eq_neg_of_commute (hJK : ∀ x, J (K x) = K (J x))
+    (hσ : ∀ x, σ x = J (K x)) :
+    K.restrictEigenspace (apply_apply_comm_right_of_commute hJK hσ) 1 =
+      -J.restrictEigenspace (apply_apply_comm_left_of_commute hJK hσ) 1 := by
+  ext x
+  have hx : J (K x) = x := by
+    rw [← hσ, Module.End.mem_eigenspace_iff.1 x.property, one_smul]
+  have h := congrArg J hx
+  rw [J.apply_apply, neg_eq_iff_eq_neg] at h
+  simpa using h
+
+end Commute
 
 /-- The tangent condition at a complex structure `J`: the endomorphisms `Y` with
 `Y J + J Y = 0`. Velocities of families of complex structures through `J` satisfy it
@@ -340,6 +469,13 @@ theorem mem_tangentSpace_iff_apply {J : AlmostComplexStructure V} {Y : Module.En
   refine forall_congr' fun v => ?_
   simp only [LinearMap.add_apply, mul_apply_eq_comp, LinearMap.zero_apply]
   exact add_eq_zero_iff_eq_neg
+
+/-- The variations of `J` are its complex-antilinear endomorphisms. -/
+theorem tangentSpace_eq_complexAntilinearMaps (J : AlmostComplexStructure V) :
+    J.tangentSpace = complexAntilinearMaps J.toLinearMap J.toLinearMap := by
+  ext Y
+  rw [mem_tangentSpace_iff_apply, mem_complexAntilinearMaps]
+  exact ⟨isComplexAntilinear_of_apply, IsComplexAntilinear.apply⟩
 
 /-- Averaging an endomorphism with its conjugate by `J` gives a variation of `J`: `Y + J Y J`
 anticommutes with `J` for every `Y`. -/
@@ -420,7 +556,7 @@ underlying endomorphisms. -/
 lemma isComplexLinearMap_iff_isComplexLinear (J : AlmostComplexStructure V)
     (J' : AlmostComplexStructure W) (F : V →ₗ[ℝ] W) :
     IsComplexLinearMap J J' F ↔ IsComplexLinear J.toLinearMap J'.toLinearMap F :=
-  Iff.rfl
+  isComplexLinear_iff.symm
 
 /-- Rewrite complex-linearity of a real-linear map as the pointwise equation
 `F (J v) = J' (F v)`. -/
@@ -440,7 +576,7 @@ lemma isComplexLinearMap_iff_mem_complexLinearMaps (J : AlmostComplexStructure V
 @[simp]
 lemma isComplexLinearMap_zero (J : AlmostComplexStructure V) (J' : AlmostComplexStructure W) :
     IsComplexLinearMap J J' (0 : V →ₗ[ℝ] W) :=
-  isComplexLinear_zero
+  (isComplexLinearMap_iff_isComplexLinear J J' 0).mpr isComplexLinear_zero
 
 /-- Complex-linear maps are closed under addition. -/
 lemma IsComplexLinearMap.add {J : AlmostComplexStructure V} {J' : AlmostComplexStructure W}
@@ -453,7 +589,8 @@ lemma IsComplexLinearMap.add {J : AlmostComplexStructure V} {J' : AlmostComplexS
 lemma IsComplexLinearMap.neg {J : AlmostComplexStructure V} {J' : AlmostComplexStructure W}
     {F : V →ₗ[ℝ] W} (hF : IsComplexLinearMap J J' F) :
     IsComplexLinearMap J J' (-F) :=
-  IsComplexLinear.neg hF
+  (isComplexLinearMap_iff_isComplexLinear J J' (-F)).mpr
+    ((isComplexLinearMap_iff_isComplexLinear J J' F).mp hF).neg
 
 /-- Negating a map preserves and reflects complex-linearity. -/
 @[simp]
@@ -504,14 +641,57 @@ lemma IsComplexLinearMap.smul {J : AlmostComplexStructure V} {J' : AlmostComplex
 @[simp]
 lemma isComplexLinearMap_id (J : AlmostComplexStructure V) :
     IsComplexLinearMap J J (LinearMap.id : V →ₗ[ℝ] V) :=
-  isComplexLinear_id
+  (isComplexLinearMap_iff_isComplexLinear J J LinearMap.id).mpr isComplexLinear_id
 
 /-- Complex-linear maps are closed under composition. -/
 lemma IsComplexLinearMap.comp {J : AlmostComplexStructure V} {J' : AlmostComplexStructure W}
     {J'' : AlmostComplexStructure X} {F : V →ₗ[ℝ] W} {G : W →ₗ[ℝ] X}
     (hG : IsComplexLinearMap J' J'' G) (hF : IsComplexLinearMap J J' F) :
     IsComplexLinearMap J J'' (G.comp F) :=
-  IsComplexLinear.comp hG hF
+  (isComplexLinearMap_iff_isComplexLinear J J'' (G.comp F)).mpr
+    (((isComplexLinearMap_iff_isComplexLinear J' J'' G).mp hG).comp
+      ((isComplexLinearMap_iff_isComplexLinear J J' F).mp hF))
+
+/-- If `G ∘ F` is complex-linear and `F` is complex-linear and onto, then `G` is complex-linear. -/
+lemma IsComplexLinearMap.of_comp_of_surjective {J : AlmostComplexStructure V}
+    {J' : AlmostComplexStructure W} {J'' : AlmostComplexStructure X} {F : V →ₗ[ℝ] W}
+    {G : W →ₗ[ℝ] X} (hG : IsComplexLinearMap J J'' (G.comp F)) (hF : IsComplexLinearMap J J' F)
+    (hs : Function.Surjective F) : IsComplexLinearMap J' J'' G := by
+  refine (isComplexLinearMap_iff_apply _ _ _).2 fun w ↦ ?_
+  obtain ⟨v, rfl⟩ := hs w
+  rw [← (isComplexLinearMap_iff_apply _ _ _).1 hF v]
+  exact (isComplexLinearMap_iff_apply _ _ _).1 hG v
+
+/-- Along a complex-linear surjection `F`, `G ∘ F` is complex-linear exactly when `G` is. -/
+lemma isComplexLinearMap_comp_iff_of_surjective {J : AlmostComplexStructure V}
+    {J' : AlmostComplexStructure W} {J'' : AlmostComplexStructure X} {F : V →ₗ[ℝ] W}
+    {G : W →ₗ[ℝ] X} (hF : IsComplexLinearMap J J' F) (hs : Function.Surjective F) :
+    IsComplexLinearMap J J'' (G.comp F) ↔ IsComplexLinearMap J' J'' G :=
+  ⟨fun hG ↦ hG.of_comp_of_surjective hF hs, fun hG ↦ hG.comp hF⟩
+
+/-- The range of a complex-linear map is invariant under the target structure. -/
+theorem IsComplexLinearMap.apply_mem_range
+    {j : AlmostComplexStructure V} {J : AlmostComplexStructure W} {f : V →ₗ[ℝ] W}
+    (hf : IsComplexLinearMap j J f) {v : W} (hv : v ∈ LinearMap.range f) :
+    J v ∈ LinearMap.range f := by
+  obtain ⟨u, rfl⟩ := hv
+  exact ⟨j u, (isComplexLinearMap_iff_apply _ _ _).1 hf u⟩
+
+/-- The kernel of a complex-linear map is invariant under the source structure: if `f u = 0`
+then `f (j u) = J (f u) = 0`. -/
+theorem IsComplexLinearMap.apply_apply_eq_zero_of_apply_eq_zero
+    {j : AlmostComplexStructure V} {J : AlmostComplexStructure W} {f : V →ₗ[ℝ] W}
+    (hf : IsComplexLinearMap j J f) {u : V} (hu : f u = 0) : f (j u) = 0 := by
+  rw [(isComplexLinearMap_iff_apply j J f).1 hf u, hu, J.apply_zero]
+
+/-- The kernel of a complex-linear map is invariant under the source structure, in both
+directions: `f (j u) = 0` exactly when `f u = 0`, since `f (j u) = J (f u)` and `J` is
+injective. -/
+theorem IsComplexLinearMap.apply_apply_eq_zero_iff
+    {j : AlmostComplexStructure V} {J : AlmostComplexStructure W} {f : V →ₗ[ℝ] W}
+    (hf : IsComplexLinearMap j J f) (u : V) : f (j u) = 0 ↔ f u = 0 := by
+  rw [(isComplexLinearMap_iff_apply j J f).1 hf u]
+  exact J.map_eq_zero_iff
 
 /-- A complex-linear map preserving a `J`-invariant submodule restricts to a complex-linear map of
 the restricted complex structure. -/
@@ -575,6 +755,16 @@ lemma IsComplexLinearMap.apply_apply_eq_of_apply_eq {J : AlmostComplexStructure 
   rw [(isComplexLinearMap_iff_apply J J f).1 hf v, h, map_add, map_smul, map_smul,
     J.apply_apply, smul_neg, neg_smul, add_comm]
 
+/-- A map `A` complex linear for the almost complex structures `J`, `J'` and for `K`, `K'`
+intertwines the composites `σV = J K` and `σW = J' K'`. -/
+theorem IsComplexLinearMap.comp_eq_comp_of_isComplexLinearMap {J K : AlmostComplexStructure V}
+    {J' K' : AlmostComplexStructure W} {A : V →ₗ[ℝ] W} {σV : Module.End ℝ V}
+    {σW : Module.End ℝ W} (hA : IsComplexLinearMap J J' A) (hAK : IsComplexLinearMap K K' A)
+    (hσV : ∀ x, σV x = J (K x)) (hσW : ∀ y, σW y = J' (K' y)) : A ∘ₗ σV = σW ∘ₗ A := by
+  ext x
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, hσV, hσW,
+    (isComplexLinearMap_iff_apply _ _ _).1 hA, (isComplexLinearMap_iff_apply _ _ _).1 hAK]
+
 end ComplexLinearMap
 
 /-- The ordered pairing `B (F v) (F (J₀ v))` of an alternating bilinear form `B` is unchanged when
@@ -633,6 +823,11 @@ lemma neg_eq (ω : SymplecticForm V) (v w : V) :
     -ω v w = ω w v :=
   ω.isAlt.neg_eq v w
 
+/-- A symplectic form is linear in its second argument; in particular it commutes with negation
+there. -/
+lemma apply_neg (ω : SymplecticForm V) (v w : V) : ω v (-w) = -ω v w :=
+  map_neg (ω.toBilinForm v) w
+
 /-- Bilinear expansion of `ω` on the plane spanned by a pair of vectors: only the mixed term
 `ω x y` survives. -/
 lemma apply_smul_add_smul (ω : SymplecticForm V) (x y : V) (a b c d : ℝ) :
@@ -679,6 +874,12 @@ lemma separatingRight (ω : SymplecticForm V) :
     ω.toBilinForm.SeparatingRight :=
   (LinearMap.IsRefl.nondegenerate_iff_separatingRight ω.isRefl).mp ω.nondegenerate
 
+/-- A vector is determined by its pairings under `ω`. -/
+theorem eq_of_forall_apply_eq (ω : SymplecticForm V) {x y : V} (h : ∀ w, ω x w = ω y w) :
+    x = y :=
+  LinearMap.ker_eq_bot.1 (LinearMap.separatingLeft_iff_ker_eq_bot.1 ω.separatingLeft)
+    (LinearMap.ext h)
+
 /-- Nondegeneracy supplies a **hyperbolic partner**: every nonzero vector `x` admits a vector `y`
 with `ω x y = 1`. -/
 lemma exists_apply_eq_one (ω : SymplecticForm V) {x : V} (hx : x ≠ 0) : ∃ y : V, ω x y = 1 := by
@@ -686,6 +887,17 @@ lemma exists_apply_eq_one (ω : SymplecticForm V) {x : V} (hx : x ≠ 0) : ∃ y
     by_contra hcon
     exact hx (ω.separatingLeft x fun y => not_not.1 fun hne => hcon ⟨y, hne⟩)
   exact ⟨(ω x y)⁻¹ • y, by simp [inv_mul_cancel₀ hy]⟩
+
+/-- An additive map that is conformally symplectic with nonzero multiplier `c`, that is
+`ω(A u, A w) = c ω(u, w)`, is injective, since `ω` is nondegenerate. -/
+theorem injective_of_map_eq_mul {F : Type*} [FunLike F V V] [AddMonoidHomClass F V V]
+    (ω : SymplecticForm V) {A : F} {c : ℝ} (hc : c ≠ 0)
+    (hA : ∀ u w, ω (A u) (A w) = c * ω u w) : Function.Injective A := by
+  refine (injective_iff_map_eq_zero A).2 fun u hu ↦ ω.separatingLeft u fun w ↦ ?_
+  have h := hA u w
+  rw [hu] at h
+  have h₀ : ω 0 (A w) = 0 := LinearMap.map_zero₂ _ _
+  exact (mul_eq_zero.1 (h.symm.trans h₀)).resolve_left hc
 
 /-- The bilinear form `ω(J ·, J ·)`. -/
 @[expose] def pullback (ω : SymplecticForm V) (J : AlmostComplexStructure V) :
@@ -737,6 +949,39 @@ lemma tames_iff_associated_pos (ω : SymplecticForm V) (J : AlmostComplexStructu
     fun h v hv => by
       simpa [associatedBilinForm, LinearMap.BilinMap.toQuadraticMap_apply] using h v hv⟩
 
+section OfTames
+
+variable {B : LinearMap.BilinForm ℝ V} {J : AlmostComplexStructure V}
+
+/-- An alternating bilinear form `B` with `B v (J v) > 0` for every nonzero `v` is nondegenerate,
+hence a symplectic form; it tames `J` (`TauCeti.SymplecticForm.tames_ofTames`). -/
+def ofTames (B : LinearMap.BilinForm ℝ V) (hB : B.IsAlt) (hJ : ∀ v, v ≠ 0 → 0 < B v (J v)) :
+    SymplecticForm V where
+  toBilinForm := B
+  isAlt := hB
+  nondegenerate := hB.isRefl.nondegenerate_iff_separatingLeft.mpr fun v hv ↦ by
+    by_contra h
+    exact (hJ v h).ne' (hv (J v))
+
+@[simp]
+theorem ofTames_toBilinForm (hB : B.IsAlt) (hJ : ∀ v, v ≠ 0 → 0 < B v (J v)) :
+    (ofTames B hB hJ).toBilinForm = B :=
+  (rfl)
+
+/-- Evaluation of `TauCeti.SymplecticForm.ofTames`. This is not a `simp` lemma: the coercion of a
+symplectic form to a function unfolds to `toBilinForm`, so `ofTames_toBilinForm` already
+simplifies the left-hand side. -/
+theorem ofTames_apply (hB : B.IsAlt) (hJ : ∀ v, v ≠ 0 → 0 < B v (J v)) (v w : V) :
+    ofTames B hB hJ v w = B v w :=
+  (rfl)
+
+theorem tames_ofTames (hB : B.IsAlt) (hJ : ∀ v, v ≠ 0 → 0 < B v (J v)) :
+    (ofTames B hB hJ).Tames J := by
+  intro v hv
+  simpa using hJ v hv
+
+end OfTames
+
 /-- `ω` is compatible with `J` if it is `J`-invariant and `ω(·, J ·)` is positive definite. -/
 structure Compatible (ω : SymplecticForm V) (J : AlmostComplexStructure V) : Prop where
   /-- The form is invariant under applying `J` to both variables. -/
@@ -759,9 +1004,75 @@ lemma Compatible.tames {ω : SymplecticForm V} {J : AlmostComplexStructure V}
     (h : ω.Compatible J) : ω.Tames J :=
   (ω.tames_iff_associated_pos J).mpr h.positive
 
+/-- **Structures tamed by a common form are nowhere opposite.** If `ω` tames both `J₀` and `J₁`,
+no nonzero vector `v` has `J₁ v = -J₀ v`, since `ω(v, J₀ v)` and `ω(v, J₁ v)` are both positive:
+the map `J₀ + J₁` is injective. It is complex linear from `(V, J₀)` to `(V, J₁)`, since
+`(J₀ + J₁) J₀ = J₁ J₀ - 1 = J₁ (J₀ + J₁)`. -/
+theorem Tames.injective_add {ω : SymplecticForm V} {J₀ J₁ : AlmostComplexStructure V}
+    (h₀ : ω.Tames J₀) (h₁ : ω.Tames J₁) :
+    Function.Injective (J₀.toLinearMap + J₁.toLinearMap) := by
+  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
+  by_contra hv₀
+  have h : ω v (J₁ v) = -ω v (J₀ v) := by
+    rw [eq_neg_of_add_eq_zero_right hv]
+    exact map_neg (ω.toBilinForm v) (J₀ v)
+  linarith [h₀ v hv₀, h₁ v hv₀]
+
 lemma Compatible.invariant_apply {ω : SymplecticForm V} {J : AlmostComplexStructure V}
     (h : ω.Compatible J) (v w : V) : ω (J v) (J w) = ω v w :=
   (ω.invariant_iff J).mp h.invariant v w
+
+/-! ### A tame structure which is not compatible -/
+
+section TameNotCompatible
+
+/-- The alternating form on `ℝ⁴ = (ℝ × ℝ) × (ℝ × ℝ)` which is the sum of the standard form
+`ω₀ = da ∧ dc + db ∧ dd`, compatible with `J(x, y) = (-y, x)`, and the anti-invariant form
+`β = da ∧ db - dc ∧ dd`, for the coordinates `((a, b), (c, d))`. -/
+private def tameNotCompatibleBilinForm : LinearMap.BilinForm ℝ ((ℝ × ℝ) × (ℝ × ℝ)) :=
+  LinearMap.mk₂ ℝ
+    (fun v w ↦ v.1.1 * w.2.1 - v.2.1 * w.1.1 + v.1.2 * w.2.2 - v.2.2 * w.1.2 +
+      (v.1.1 * w.1.2 - v.1.2 * w.1.1) - (v.2.1 * w.2.2 - v.2.2 * w.2.1))
+    (fun _ _ _ ↦ by simp only [Prod.fst_add, Prod.snd_add]; ring)
+    (fun _ _ _ ↦ by simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]; ring)
+    (fun _ _ _ ↦ by simp only [Prod.fst_add, Prod.snd_add]; ring)
+    (fun _ _ _ ↦ by simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]; ring)
+
+private theorem tameNotCompatibleBilinForm_apply (v w : (ℝ × ℝ) × (ℝ × ℝ)) :
+    tameNotCompatibleBilinForm v w =
+      v.1.1 * w.2.1 - v.2.1 * w.1.1 + v.1.2 * w.2.2 - v.2.2 * w.1.2 +
+        (v.1.1 * w.1.2 - v.1.2 * w.1.1) - (v.2.1 * w.2.2 - v.2.2 * w.2.1) :=
+  (rfl)
+
+/-- **Tameness does not imply compatibility.** On `ℝ⁴ = (ℝ × ℝ) × (ℝ × ℝ)` with the almost
+complex structure `J(x, y) = (-y, x)`, the form `ω = ω₀ + β`, where `ω₀` is the standard
+compatible form and `β = da ∧ db - dc ∧ dd` satisfies `β(J ·, J ·) = -β`, has
+`ω(v, J v) = ω₀(v, J v) = a² + b² + c² + d²` for `v = ((a, b), (c, d))`, so it tames `J`; but
+`ω(J v, J w) = ω₀(v, w) - β(v, w)` differs from `ω(v, w)` when `β(v, w) ≠ 0`, so it is not
+compatible with `J`. -/
+theorem exists_tames_not_compatible :
+    ∃ (ω : SymplecticForm ((ℝ × ℝ) × (ℝ × ℝ)))
+      (J : AlmostComplexStructure ((ℝ × ℝ) × (ℝ × ℝ))), ω.Tames J ∧ ¬ω.Compatible J := by
+  have hB : tameNotCompatibleBilinForm.IsAlt := fun v ↦ by
+    rw [tameNotCompatibleBilinForm_apply]
+    ring
+  have hJ : ∀ v, v ≠ 0 → 0 < tameNotCompatibleBilinForm v (AlmostComplexStructure.product _ v) := by
+    rintro ⟨⟨a, b⟩, ⟨c, d⟩⟩ hv
+    simp only [tameNotCompatibleBilinForm_apply, AlmostComplexStructure.product_apply,
+      Prod.fst_neg, Prod.snd_neg]
+    have : a ≠ 0 ∨ b ≠ 0 ∨ c ≠ 0 ∨ d ≠ 0 := by
+      by_contra! h
+      obtain ⟨rfl, rfl, rfl, rfl⟩ := h
+      exact hv rfl
+    rcases this with h | h | h | h <;>
+      nlinarith [sq_pos_of_ne_zero h, sq_nonneg a, sq_nonneg b, sq_nonneg c, sq_nonneg d]
+  refine ⟨ofTames _ hB hJ, AlmostComplexStructure.product _, tames_ofTames hB hJ, fun hc ↦ ?_⟩
+  have := hc.invariant_apply ((1, 0), (0, 0)) ((0, 1), (0, 0))
+  simp only [ofTames_apply, tameNotCompatibleBilinForm_apply,
+    AlmostComplexStructure.product_apply] at this
+  norm_num at this
+
+end TameNotCompatible
 
 /-- For a complex structure `J` preserving `ω`, the endomorphism `J` itself is skew-adjoint
 for `ω`. This is the form of invariance that is linear in `J`. -/
@@ -771,6 +1082,12 @@ theorem Invariant.apply_add_apply_eq_zero {ω : SymplecticForm V} {J : AlmostCom
   beta_reduce
   rw [J.bilinForm_apply_left_eq_neg_apply_right ((ω.invariant_iff J).mp hJ) v w]
   exact neg_add_cancel _
+
+/-- For a complex structure `J` preserving `ω`, moving `J` across `ω` negates it:
+`ω (J v) w = -ω v (J w)`. -/
+theorem Invariant.apply_apply_eq_neg {ω : SymplecticForm V} {J : AlmostComplexStructure V}
+    (hJ : ω.Invariant J) (v w : V) : ω (J v) w = -ω v (J w) :=
+  J.bilinForm_apply_left_eq_neg_apply_right ((ω.invariant_iff J).mp hJ) v w
 
 /-- For a `J`-invariant form, the associated bilinear form is symmetric pointwise. Only invariance
 is needed. -/
@@ -816,6 +1133,18 @@ lemma associatedBilinForm_apply_apply_self_eq (ω : SymplecticForm V)
     _ = ω.associatedBilinForm J v v := by
       rw [associatedBilinForm_apply]
 
+/-- The endomorphism `a - b J`, multiplication by the complex number `a - b i`, scales the diagonal
+of the associated bilinear form by `a² + b²`. -/
+lemma associatedBilinForm_smul_sub_smul_apply_self (ω : SymplecticForm V)
+    (J : AlmostComplexStructure V) (a b : ℝ) (v : V) :
+    ω.associatedBilinForm J (a • v - b • J v) (a • v - b • J v) =
+      (a ^ 2 + b ^ 2) * ω.associatedBilinForm J v v := by
+  have h := ω.neg_eq v (J v)
+  simp only [associatedBilinForm_apply, map_sub, map_smul, map_neg,
+    AlmostComplexStructure.apply_apply, LinearMap.sub_apply, LinearMap.smul_apply,
+    ω.self_eq_zero, smul_eq_mul]
+  linear_combination (b ^ 2) * h
+
 lemma Compatible.associated_pos {ω : SymplecticForm V} {J : AlmostComplexStructure V}
     (h : ω.Compatible J) {v : V} (hv : v ≠ 0) : 0 < ω v (J v) :=
   h.tames v hv
@@ -849,6 +1178,11 @@ theorem mem_compatibleTangentSpace :
 /-- The compatible tangent condition is stronger than the tangent condition. -/
 theorem compatibleTangentSpace_le_tangentSpace : ω.compatibleTangentSpace J ≤ J.tangentSpace :=
   inf_le_left
+
+/-- The compatible tangent condition is stronger than `ω`-skew-adjointness. -/
+theorem compatibleTangentSpace_le_skewAdjointSubmodule :
+    ω.compatibleTangentSpace J ≤ ω.toBilinForm.skewAdjointSubmodule :=
+  inf_le_right
 
 /-- Among endomorphisms anticommuting with `J`, skew-adjointness for `ω` is self-adjointness for
 the associated form `g = ω(·, J ·)`. No compatibility of `J` is needed. -/

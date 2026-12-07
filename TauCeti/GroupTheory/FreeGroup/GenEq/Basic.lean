@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finset.Image
-import Mathlib.Algebra.BigOperators.Group.List.Basic
-import Mathlib.Data.Fin.VecNotation
 public import TauCeti.GroupTheory.FreeGroup.EqIneqSystem.Basic
 public import TauCeti.GroupTheory.FreeGroup.Reduce
 public import TauCeti.GroupTheory.FreeGroup.Substitution
-public import TauCeti.GroupTheory.GroupAlgGeom.AlgebraicSet
+public import TauCeti.GroupTheory.GroupAlgGeom.CoordGroup
 
 /-!
 # Generalised equations over a free group
@@ -32,22 +29,14 @@ Writing `h[i, j] = hᵢ ⋯ h_{j-1}`, the data define three kinds of equations i
   `h[α(μ), p] = h[q, β(Δμ)]⁻¹` otherwise.
 
 Each side is a word in the items and the letters of `A`, an element of
-`List ((Fin ρ ⊕ A) × Bool)`. A *solution* is a tuple of nonempty reduced words over `A^{±1}`,
-one for each item, such that after substitution every side is reduced as written and both sides
-of every equation agree letter by letter (Definition 9). Reading the equations in the free group
-gives the system `Ω*` over `F(A)` in the items (`TauCeti.GenEq.toSystem`); its coordinate group
-`F_{R(Ω)}` is the coordinate group of algebraic geometry over groups, and every solution of `Ω`
-gives a point of `Ω*`, hence an `F(A)`-homomorphism `F_{R(Ω)} → F(A)`. The converse fails:
-a group solution may cancel within a side (see the examples at the end of the file). It holds for
-a tuple of nonempty reduced words which makes every side reduced as written (Remark 4), since two
-reduced words representing the same element of `F(A)` are equal. This is the form in which the
-elementary transformations of Makanin's process produce solutions: they change the equations in a
-way that is easy to follow in the group, and it remains to check that every side is reduced.
+`List ((Fin ρ ⊕ A) × Bool)`. Reading the equations in the free group gives the system `Ω*` over
+`F(A)` in the items (`TauCeti.GenEq.toSystem`); its coordinate group `F_{R(Ω)}` is the coordinate
+group of algebraic geometry over groups (`TauCeti.GenEq.coordGroup`). Solutions of `Ω` by nonempty
+reduced words with graphical equality, and their relation to `Ω*` and `F_{R(Ω)}`, are developed in
+`TauCeti.GroupTheory.FreeGroup.GenEq.Solution`.
 
 A generalised equation is *formally consistent* (Definition 10) when five combinatorial
-conditions hold. They are decidable, and every generalised equation with a solution is formally
-consistent (Lemma 12): the conditions are forced by comparing lengths of the substituted words,
-together with the fact that a nonempty reduced word is not its own formal inverse.
+conditions hold; formal consistency is decidable (Lemma 12(2)).
 
 Generalised equations are the objects on which Makanin's process acts: a system of equations and
 inequations over `F(A)` is equivalent to a finite family of generalised equations, and the
@@ -57,32 +46,30 @@ elementary transformations of the process act on generalised equations.
 
 * `TauCeti.GenEq A`: combinatorial generalised equations with constants from `A^{±1}`.
 * `TauCeti.GenEq.equations`: the basic, coefficient and boundary equations, as pairs of words.
-* `TauCeti.GenEq.Solution`: solutions by nonempty reduced words, with graphical equality.
-* `TauCeti.GenEq.IsFormallyConsistent`: the conditions of Definition 10, with a `Decidable`
-  instance.
 * `TauCeti.GenEq.toSystem`: the system `Ω*` of group equations over `F(A)` in the items.
 * `TauCeti.GenEq.coordGroup`: the coordinate group `F_{R(Ω)}` of `Ω*` over `F(A)`.
-* `TauCeti.GenEq.Solution.toHom`: the `F(A)`-homomorphism `F_{R(Ω)} → F(A)` of a solution.
-* `TauCeti.GenEq.Solution.ofMemV`: the solution given by a tuple of nonempty reduced words which
-  is a point of `Ω*` and makes every side reduced as written.
-* `TauCeti.GenEq.Solution.prefixLength`: the position of a boundary in the words of a solution.
+* `TauCeti.GenEq.IsFormallyConsistent`: the conditions of Definition 10, with a `Decidable`
+  instance.
 * `TauCeti.GenEq.ofBases`: the generalised equation without boundary connections whose variable
   bases are indexed by a finite type with an involution.
+* `TauCeti.GenEq.empty`: the generalised equation with no items and no bases.
 
 ## Main results
 
 * `TauCeti.GenEq.mem_V_toSystem_iff`: the points of `Ω*` are the group solutions of the
   equations of `Ω`.
-* `TauCeti.GenEq.Solution.point_mem_V`: a solution of `Ω` is a solution of `Ω*` in `F(A)`.
 * `TauCeti.GenEq.substituteVars_eq_of_mem_V`: for a point of `Ω*`, the two sides of an equation
   are equal as words as soon as both are reduced as written.
-* `TauCeti.GenEq.Solution.isFormallyConsistent`: a generalised equation with a solution is
-  formally consistent.
+* `TauCeti.GenEq.forall_mem_equations_isReduced_iff`: a tuple of reduced words makes both sides of
+  every equation reduced as written if and only if it makes the word of every variable base reduced
+  as written.
+* `TauCeti.GenEq.lift_mk_boundaryEquation_dual_iff`: under a group assignment satisfying the basic
+  equation of `μ`, the boundary equation of `(q, Δ(μ), p)` holds iff that of `(p, μ, q)` holds.
 
 ## References
 
 * O. Kharlampovich, A. Myasnikov, *Implicit function theorem over free groups*, J. Algebra 290
-  (2005), §4.1, Definitions 8–10, Remark 4 and Lemma 12.
+  (2005), §4.1, Definitions 8 and 10, Remark 4 and Lemma 12(2).
 * G. S. Makanin, *Equations in a free group*, Izv. Akad. Nauk SSSR Ser. Mat. 46 (1982).
 -/
 
@@ -91,8 +78,7 @@ public section
 namespace TauCeti
 
 open Monoid.Coprod GroupAlgGeom
-open FreeGroup (substituteVars substituteVars_append substituteVars_invRev substituteVars_map_inl
-  substituteVars_singleton_inl substituteVars_singleton_inr mk_substituteVars)
+open FreeGroup (substituteVars substituteVars_append substituteVars_invRev mk_substituteVars)
 
 /-- A combinatorial generalised equation with constants from `A^{±1}` (Kharlampovich–Myasnikov,
 Definition 8): `numItems` items between the boundaries `0, …, numItems`, `numBases` variable bases
@@ -149,6 +135,17 @@ theorem segment_true (i j : ℕ) : Ω.segment i j true =
 theorem segment_false (i j : ℕ) : Ω.segment i j false = FreeGroup.invRev (Ω.segment i j true) := by
   simp [segment]
 
+/-- The letters of `h[i, j]` are the items `hₖ` with `i ≤ k < j`, each with exponent `1`. -/
+theorem mem_segment_true_iff {i j : ℕ} {p : (Fin Ω.numItems ⊕ A) × Bool} :
+    p ∈ Ω.segment i j true ↔
+      ∃ k : Fin Ω.numItems, (i ≤ k ∧ (k : ℕ) < j) ∧ (Sum.inl k, true) = p := by
+  have hmem (k : Fin Ω.numItems) :
+      k ∈ ((List.finRange Ω.numItems).take j).drop i ↔ i ≤ k ∧ (k : ℕ) < j := by
+    simp only [List.mem_iff_getElem, List.getElem_drop, List.getElem_take, List.getElem_finRange,
+      List.length_drop, List.length_take, List.length_finRange, Fin.ext_iff, Fin.val_cast]
+    exact ⟨by grind, fun h => ⟨k - i, by grind⟩⟩
+  simp only [segment_true, List.mem_map, hmem]
+
 /-- A homomorphism out of the free group on the items and constants evaluates `h[i, j] ^ ±1` as
 its value on `h[i, j]`, or the inverse of that value. -/
 theorem lift_mk_segment {H : Type*} [Group H] (f : Fin Ω.numItems ⊕ A → H) (i j : ℕ) (s : Bool) :
@@ -160,33 +157,206 @@ theorem lift_mk_segment {H : Type*} [Group H] (f : Fin Ω.numItems ⊕ A → H) 
     rfl
   · rfl
 
+/-- A homomorphism out of the free group on the items and constants evaluates `h[i, j] ^ -1` as
+the inverse of its value on `h[i, j]`. -/
+theorem lift_mk_segment_false {H : Type*} [Group H] (f : Fin Ω.numItems ⊕ A → H) (i j : ℕ) :
+    FreeGroup.lift f (FreeGroup.mk (Ω.segment i j false)) =
+      (FreeGroup.lift f (FreeGroup.mk (Ω.segment i j true)))⁻¹ := Ω.lift_mk_segment f i j false
+
 /-- The word `h[i, j] ^ ±1` has one letter for each item between the boundaries `i` and `j`. -/
 @[simp]
 theorem length_segment (i j : ℕ) (s : Bool) :
     (Ω.segment i j s).length = min j Ω.numItems - i := by
   cases s <;> simp [segment, FreeGroup.invRev_length]
 
+/-- The word `h[i, j] ^ ±1` is empty for `j ≤ i`. -/
+theorem segment_eq_nil_of_le {i j : ℕ} (h : j ≤ i) (s : Bool) : Ω.segment i j s = [] :=
+  List.eq_nil_of_length_eq_zero (by simp; omega)
+
 /-- The word of a single item: `h[k, k + 1] ^ ±1 = hₖ ^ ±1`. -/
 @[simp]
 theorem segment_succ (k : Fin Ω.numItems) (s : Bool) :
     Ω.segment k (k + 1) s = [(Sum.inl k, s)] := by
   have h : Ω.segment k (k + 1) true = [(Sum.inl k, true)] := by
-    apply List.ext_getElem <;> simp [segment] <;> grind
+    apply List.ext_getElem <;> simp [segment]; grind
   cases s
   · simp [segment_false, h, FreeGroup.invRev]
   · exact h
 
-/-- Concatenation of segments: `h[i, j] h[j, k] = h[i, k]` for `i ≤ j ≤ k ≤ ρ`. -/
-theorem segment_append {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k) (hk : k ≤ Ω.numItems) :
+/-- Concatenation of segments: `h[i, j] h[j, k] = h[i, k]` for `i ≤ j ≤ k`. -/
+theorem segment_append {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k) :
     Ω.segment i j true ++ Ω.segment j k true = Ω.segment i k true := by
   simp only [segment_true, ← List.map_append]
   congr 1
-  set M := (List.finRange Ω.numItems).take k
-  have hM : (List.finRange Ω.numItems).take j = M.take j := by
-    simp [M, List.take_take, min_eq_left hjk]
-  rw [hM]
-  conv_rhs => rw [← List.take_append_drop j M]
-  rw [List.drop_append_of_le_length (by simp [M]; omega)]
+  rcases le_or_gt i Ω.numItems with hi | hi
+  · set M := (List.finRange Ω.numItems).take k
+    have hM : (List.finRange Ω.numItems).take j = M.take j := by
+      simp [M, List.take_take, min_eq_left hjk]
+    rw [hM]
+    conv_rhs => rw [← List.take_append_drop j M]
+    rw [List.drop_append_of_le_length (by rw [← hM]; simp [hij, hi])]
+  · rw [List.drop_eq_nil_of_le (by simp; omega), List.drop_eq_nil_of_le (by simp; omega),
+      List.drop_eq_nil_of_le (by simp; omega), List.append_nil]
+
+/-- An empty segment `h[i, j] ^ ±1` with `j ≤ i` evaluates to `1` in every group. -/
+theorem lift_mk_segment_eq_one {H : Type*} [Group H] (f : Fin Ω.numItems ⊕ A → H) {i j : ℕ}
+    (h : j ≤ i) (s : Bool) : FreeGroup.lift f (FreeGroup.mk (Ω.segment i j s)) = 1 := by
+  rw [Ω.segment_eq_nil_of_le h, ← FreeGroup.one_eq_mk, map_one]
+
+/-- Evaluation of `h[i, k]` in a group factors as `h[i, j] * h[j, k]` for `i ≤ j ≤ k`. -/
+theorem lift_mk_segment_eq_mul {H : Type*} [Group H] (f : Fin Ω.numItems ⊕ A → H) {i j k : ℕ}
+    (hij : i ≤ j) (hjk : j ≤ k) :
+    FreeGroup.lift f (FreeGroup.mk (Ω.segment i k true)) =
+      FreeGroup.lift f (FreeGroup.mk (Ω.segment i j true)) *
+        FreeGroup.lift f (FreeGroup.mk (Ω.segment j k true)) := by
+  rw [← Ω.segment_append hij hjk, ← FreeGroup.mul_mk, map_mul]
+
+/-- Evaluation of the one-item segment `h[i, i + 1]` in a group, for a natural number `i`. -/
+theorem lift_mk_segment_add_one {H : Type*} [Group H] (f : Fin Ω.numItems ⊕ A → H) {i : ℕ}
+    (hi : i < Ω.numItems) :
+    FreeGroup.lift f (FreeGroup.mk (Ω.segment i (i + 1) true)) = f (.inl ⟨i, hi⟩) := by
+  simpa using congrArg (fun w => FreeGroup.lift f (FreeGroup.mk w)) (Ω.segment_succ ⟨i, hi⟩ true)
+
+/-- Evaluation of the two-item segment `h[i, i + 2]` in a group, for a natural number `i`. -/
+theorem lift_mk_segment_add_two {H : Type*} [Group H] (f : Fin Ω.numItems ⊕ A → H) {i : ℕ}
+    (hi : i + 1 < Ω.numItems) :
+    FreeGroup.lift f (FreeGroup.mk (Ω.segment i (i + 2) true)) =
+      f (.inl ⟨i, by omega⟩) * f (.inl ⟨i + 1, hi⟩) := by
+  rw [Ω.lift_mk_segment_eq_mul f (Nat.le_succ i) (Nat.le_succ (i + 1)),
+    Ω.lift_mk_segment_add_one, Ω.lift_mk_segment_add_one]
+
+/-- The word `h[i, j]` is a prefix of `h[i, k]` for `j ≤ k`. -/
+theorem segment_prefix_segment {i j k : ℕ} (hjk : j ≤ k) :
+    Ω.segment i j true <+: Ω.segment i k true := by
+  simp only [segment_true]
+  exact ((List.take_prefix_take_left hjk).drop i).map _
+
+/-- The word `h[j, k]` is a suffix of `h[i, k]` for `i ≤ j`. -/
+theorem segment_suffix_segment {i j k : ℕ} (hij : i ≤ j) :
+    Ω.segment j k true <:+ Ω.segment i k true := by
+  simp only [segment_true]
+  exact (List.drop_suffix_drop_left _ hij).map _
+
+/-- The word `h[i, j]⁻¹` is the inverse of `h[i, j]` in `F(A)[h]`. -/
+theorem toGX_segment_false (i j : ℕ) :
+    EqIneqSystem.toGX _ FreeGroup.of (FreeGroup.mk (Ω.segment i j false)) =
+      (EqIneqSystem.toGX _ FreeGroup.of (FreeGroup.mk (Ω.segment i j true)))⁻¹ := by
+  rw [segment_false, ← FreeGroup.inv_mk, map_inv]
+
+/-- The word `h[i, j] ^ ±1` avoids the items outside the section `[i, j]`. -/
+theorem toGX_segment_mem_avoiding {i j : ℕ} (s : Bool) {k : Fin Ω.numItems}
+    (hk : (k : ℕ) < i ∨ j ≤ k) :
+    EqIneqSystem.toGX _ FreeGroup.of (FreeGroup.mk (Ω.segment i j s)) ∈ GX.avoiding k := by
+  have htrue :
+      EqIneqSystem.toGX _ FreeGroup.of (FreeGroup.mk (Ω.segment i j true)) ∈ GX.avoiding k := by
+    refine EqIneqSystem.toGX_mk_mem_avoiding fun p hp => ?_
+    obtain ⟨k', hk', rfl⟩ := Ω.mem_segment_true_iff.1 hp
+    simp only [ne_eq, Sum.inl.injEq, Fin.ext_iff]
+    omega
+  cases s
+  · rw [toGX_segment_false]
+    exact inv_mem htrue
+  · exact htrue
+
+/-- `h[l, r] = h[l, k] hₖ h[k + 1, r]` in `F(A)[h]` for `l ≤ k < r ≤ ρ`. -/
+theorem toGX_segment_eq_mul {l k r : ℕ} (hlk : l ≤ k) (hkr : k < r) (hr : r ≤ Ω.numItems) :
+    EqIneqSystem.toGX _ FreeGroup.of (FreeGroup.mk (Ω.segment l r true)) =
+      EqIneqSystem.toGX _ FreeGroup.of (FreeGroup.mk (Ω.segment l k true)) *
+        inr (FreeGroup.of ⟨k, by omega⟩) *
+          EqIneqSystem.toGX _ FreeGroup.of (FreeGroup.mk (Ω.segment (k + 1) r true)) := by
+  have hseg : Ω.segment l r true = Ω.segment l k true ++ [(Sum.inl ⟨k, by omega⟩, true)] ++
+      Ω.segment (k + 1) r true := by
+    rw [← Ω.segment_succ ⟨k, by omega⟩, Ω.segment_append hlk (by simp),
+      Ω.segment_append (by simp; omega) (by simp; omega)]
+  rw [hseg, ← FreeGroup.mul_mk, ← FreeGroup.mul_mk, map_mul, map_mul]
+  simp [EqIneqSystem.toGX_eq_lift, FreeGroup.lift_mk]
+
+/-- `h[l, r] = h[l, p] (h_p h_{p+1}) h[p + 2, r]` in `F(A)[h]` for `l ≤ p` and `p + 2 ≤ r ≤ ρ`. -/
+theorem toGX_segment_eq_mul_pair {l p r : ℕ} (hlp : l ≤ p) (hpr : p + 2 ≤ r)
+    (hr : r ≤ Ω.numItems) :
+    EqIneqSystem.toGX _ FreeGroup.of (FreeGroup.mk (Ω.segment l r true)) =
+      EqIneqSystem.toGX _ FreeGroup.of (FreeGroup.mk (Ω.segment l p true)) *
+        (inr (FreeGroup.of ⟨p, by omega⟩) * inr (FreeGroup.of ⟨p + 1, by omega⟩)) *
+          EqIneqSystem.toGX _ FreeGroup.of (FreeGroup.mk (Ω.segment (p + 2) r true)) := by
+  have hnil : Ω.segment (p + 1) (p + 1) true = [] := List.eq_nil_of_length_eq_zero (by simp)
+  rw [Ω.toGX_segment_eq_mul hlp (by omega) hr,
+    Ω.toGX_segment_eq_mul (l := p + 1) (k := p + 1) le_rfl (by omega) hr, hnil]
+  simp [← FreeGroup.one_eq_mk, mul_assoc]
+
+/-- The letters of `A` used by a word `h[i, j] ^ ±1` after substitution of words for the items
+are the letters used by the words of the items between the boundaries `i` and `j`. -/
+theorem exists_mem_substituteVars_segment_iff (u : Fin Ω.numItems → List (A × Bool))
+    {i j : ℕ} {s : Bool} {a : A} :
+    (∃ l ∈ substituteVars u (Ω.segment i j s), l.1 = a) ↔
+      ∃ k : Fin Ω.numItems, i ≤ k ∧ (k : ℕ) < j ∧ ∃ l ∈ u k, l.1 = a := by
+  have htrue : (∃ l ∈ substituteVars u (Ω.segment i j true), l.1 = a) ↔
+      ∃ k : Fin Ω.numItems, i ≤ k ∧ (k : ℕ) < j ∧ ∃ l ∈ u k, l.1 = a := by
+    simp only [substituteVars, List.mem_flatMap, mem_segment_true_iff, exists_exists_and_eq_and,
+      FreeGroup.substituteLetter_true, Sum.elim_inl]
+    grind
+  cases s
+  · rw [← htrue, segment_false, substituteVars_invRev]
+    simp [FreeGroup.invRev, or_comm]
+  · exact htrue
+
+/-- After substituting words for the items, `h[i, j] ^ ±1` is reduced exactly when `h[i, j]` is,
+since a formal inverse is reduced exactly when the word is. -/
+theorem isReduced_substituteVars_segment_iff (U : Fin Ω.numItems → List (A × Bool)) (i j : ℕ)
+    (s : Bool) : FreeGroup.IsReduced (substituteVars U (Ω.segment i j s)) ↔
+      FreeGroup.IsReduced (substituteVars U (Ω.segment i j true)) := by
+  cases s
+  · rw [segment_false, substituteVars_invRev, FreeGroup.isReduced_invRev]
+  · rfl
+
+/-- After substituting words for the items, a subword `h[i', j']` of `h[i, j]`, for `i ≤ i'` and
+`j' ≤ j`, is reduced as written if `h[i, j]` is. -/
+theorem isReduced_substituteVars_segment_of_le_of_le {w : Fin Ω.numItems → List (A × Bool)}
+    {i j i' j' : ℕ} (h : FreeGroup.IsReduced (substituteVars w (Ω.segment i j true)))
+    (hi : i ≤ i') (hj : j' ≤ j) :
+    FreeGroup.IsReduced (substituteVars w (Ω.segment i' j' true)) := by
+  obtain ⟨t, ht⟩ := Ω.segment_prefix_segment (i := i') hj
+  obtain ⟨t', ht'⟩ := Ω.segment_suffix_segment (k := j) hi
+  rw [← ht', ← ht, substituteVars_append, substituteVars_append] at h
+  exact h.infix ⟨substituteVars w t', substituteVars w t, List.append_assoc _ _ _⟩
+
+/-- If two substituted segments `u[a, b] ^ ±1` and `u[c, d] ^ ±1` (with the same sign `s`) are
+reduced and `u[c, b] ^ ±1` is nonempty, then `u[a, d] ^ ±1` is reduced. -/
+theorem isReduced_substituteVars_segment_of_overlap {u : Fin Ω.numItems → List (A × Bool)}
+    {a b c d : ℕ} {s : Bool}
+    (h₁ : FreeGroup.IsReduced (substituteVars u (Ω.segment a b s)))
+    (h₂ : FreeGroup.IsReduced (substituteVars u (Ω.segment c d s)))
+    (hne : substituteVars u (Ω.segment c b s) ≠ []) :
+    FreeGroup.IsReduced (substituteVars u (Ω.segment a d s)) := by
+  rw [isReduced_substituteVars_segment_iff] at h₁ h₂ ⊢
+  have hne' : substituteVars u (Ω.segment c b true) ≠ [] := by
+    cases s
+    · rw [segment_false, substituteVars_invRev] at hne
+      exact fun h => hne (by rw [h, FreeGroup.invRev_empty])
+    · exact hne
+  rcases le_or_gt c a with hca | hac
+  · exact h₂.infix ((Ω.segment_suffix_segment hca).flatMap _).isInfix
+  rcases le_or_gt d b with hdb | hbd
+  · exact h₁.infix ((Ω.segment_prefix_segment hdb).flatMap _).isInfix
+  have hseg (x y : ℕ) : Ω.segment x y true = Ω.segment x (min y Ω.numItems) true := by
+    have hlen : (List.finRange Ω.numItems).take Ω.numItems = List.finRange Ω.numItems :=
+      List.take_of_length_le (by simp)
+    simp only [segment_true, ← List.take_take, hlen]
+  set b' := min b Ω.numItems
+  set d' := min d Ω.numItems
+  have hcb' : c < b' := by
+    by_contra h
+    apply hne'
+    have hnil : Ω.segment c b true = [] :=
+      List.eq_nil_of_length_eq_zero (by rw [length_segment]; omega)
+    rw [hnil, FreeGroup.substituteVars_nil]
+  have hb'd' : b' ≤ d' := min_le_min_right _ hbd.le
+  rw [hseg a b, ← Ω.segment_append hac.le hcb'.le, substituteVars_append] at h₁
+  rw [hseg c d, ← Ω.segment_append hcb'.le hb'd', substituteVars_append] at h₂
+  rw [hseg c b] at hne'
+  rw [hseg a d, ← Ω.segment_append (hac.le.trans hcb'.le) hb'd',
+    ← Ω.segment_append hac.le hcb'.le,
+    substituteVars_append, substituteVars_append]
+  exact h₁.append_overlap h₂ hne'
 
 /-- The basic equation `h[α(μ), β(μ)] ^ ε(μ) = h[α(Δμ), β(Δμ)] ^ ε(Δμ)` of a variable base. -/
 def basicEquation (μ : Fin Ω.numBases) :
@@ -211,27 +381,35 @@ def boundaryEquation (c : Fin (Ω.numItems + 1) × Fin Ω.numBases × Fin (Ω.nu
 /-- The left side of the basic equation of `μ` is `h[α(μ), β(μ)] ^ ε(μ)`. -/
 @[simp]
 theorem basicEquation_fst (μ : Fin Ω.numBases) :
-    (Ω.basicEquation μ).1 = Ω.segment (Ω.left μ) (Ω.right μ) (Ω.sign μ) :=
-  (rfl)
+    (Ω.basicEquation μ).1 = Ω.segment (Ω.left μ) (Ω.right μ) (Ω.sign μ) := (rfl)
 
 /-- The right side of the basic equation of `μ` is `h[α(Δμ), β(Δμ)] ^ ε(Δμ)`. -/
 @[simp]
 theorem basicEquation_snd (μ : Fin Ω.numBases) :
     (Ω.basicEquation μ).2 =
-      Ω.segment (Ω.left (Ω.dual μ)) (Ω.right (Ω.dual μ)) (Ω.sign (Ω.dual μ)) :=
-  (rfl)
+      Ω.segment (Ω.left (Ω.dual μ)) (Ω.right (Ω.dual μ)) (Ω.sign (Ω.dual μ)) := (rfl)
+
+/-- The basic equation of `Δ(μ)` is the basic equation of `μ` with its sides exchanged. -/
+theorem basicEquation_dual (μ : Fin Ω.numBases) :
+    Ω.basicEquation (Ω.dual μ) = (Ω.basicEquation μ).swap :=
+  Prod.ext (by simp) (by simp [Ω.dual_involutive μ])
+
+/-- The basic equations of `μ` and `Δ(μ)` have the same two sides, exchanged: as relators, each is
+the inverse of the other. -/
+theorem mk_basicEquation_dual (μ : Fin Ω.numBases) :
+    FreeGroup.mk (Ω.basicEquation (Ω.dual μ)).1 * (FreeGroup.mk (Ω.basicEquation (Ω.dual μ)).2)⁻¹ =
+      (FreeGroup.mk (Ω.basicEquation μ).1 * (FreeGroup.mk (Ω.basicEquation μ).2)⁻¹)⁻¹ := by
+  rw [basicEquation_dual, Prod.fst_swap, Prod.snd_swap, mul_inv_rev, inv_inv]
 
 /-- The left side of the coefficient equation of a constant base on item `k` is `hₖ`. -/
 @[simp]
 theorem coeffEquation_fst (b : Fin Ω.numItems × (A × Bool)) :
-    (Ω.coeffEquation b).1 = [(Sum.inl b.1, true)] :=
-  (rfl)
+    (Ω.coeffEquation b).1 = [(Sum.inl b.1, true)] := (rfl)
 
 /-- The right side of the coefficient equation of a constant base is its letter. -/
 @[simp]
 theorem coeffEquation_snd (b : Fin Ω.numItems × (A × Bool)) :
-    (Ω.coeffEquation b).2 = [(Sum.inr b.2.1, b.2.2)] :=
-  (rfl)
+    (Ω.coeffEquation b).2 = [(Sum.inr b.2.1, b.2.2)] := (rfl)
 
 /-- The left side of the boundary equation of a connection `(p, μ, q)` is `h[α(μ), p]`. -/
 @[simp]
@@ -268,14 +446,12 @@ theorem basicEquation_mem_equations (μ : Fin Ω.numBases) : Ω.basicEquation μ
 
 /-- The coefficient equation of a constant base is an equation of `Ω`. -/
 theorem coeffEquation_mem_equations {b : Fin Ω.numItems × (A × Bool)} (hb : b ∈ Ω.constBases) :
-    Ω.coeffEquation b ∈ Ω.equations :=
-  Or.inl (Or.inr ⟨b, hb, rfl⟩)
+    Ω.coeffEquation b ∈ Ω.equations := Or.inl (Or.inr ⟨b, hb, rfl⟩)
 
 /-- The boundary equation of a boundary connection is an equation of `Ω`. -/
 theorem boundaryEquation_mem_equations
     {c : Fin (Ω.numItems + 1) × Fin Ω.numBases × Fin (Ω.numItems + 1)}
-    (hc : c ∈ Ω.connections) : Ω.boundaryEquation c ∈ Ω.equations :=
-  Or.inr ⟨c, hc, rfl⟩
+    (hc : c ∈ Ω.connections) : Ω.boundaryEquation c ∈ Ω.equations := Or.inr ⟨c, hc, rfl⟩
 
 /-- The equations of `Ω` are its basic, coefficient and boundary equations. -/
 theorem mem_equations_iff
@@ -298,38 +474,89 @@ theorem forall_mem_equations
   rintro ⟨h₁, h₂, h₃⟩ e ((⟨μ, rfl⟩ | ⟨b, hb, rfl⟩) | ⟨c, hc, rfl⟩)
   exacts [h₁ μ, h₂ b hb, h₃ c hc]
 
-/-! ### Solutions -/
+/-- When `ε(μ) = ε(Δμ)`, any group assignment satisfying the basic equation of `μ` gives the same
+value to `h[α(μ), β(μ)]` and `h[α(Δμ), β(Δμ)]`. -/
+theorem lift_mk_segment_eq_of_sign_eq {H : Type*} [Group H] {f : Fin Ω.numItems ⊕ A → H}
+    {μ : Fin Ω.numBases} (hs : Ω.sign μ = Ω.sign (Ω.dual μ))
+    (hb : FreeGroup.lift f (FreeGroup.mk (Ω.basicEquation μ).1) =
+      FreeGroup.lift f (FreeGroup.mk (Ω.basicEquation μ).2)) :
+    FreeGroup.lift f (FreeGroup.mk (Ω.segment (Ω.left μ) (Ω.right μ) true)) =
+      FreeGroup.lift f
+        (FreeGroup.mk (Ω.segment (Ω.left (Ω.dual μ)) (Ω.right (Ω.dual μ)) true)) := by
+  rw [basicEquation_fst, basicEquation_snd, Ω.lift_mk_segment f _ _ (Ω.sign μ),
+    Ω.lift_mk_segment f _ _ (Ω.sign (Ω.dual μ)), ← hs] at hb
+  cases h₁ : Ω.sign μ <;> simp only [h₁, Bool.cond_false, Bool.cond_true, inv_inj] at hb <;>
+    exact hb
 
-/-- A solution of a generalised equation (Kharlampovich–Myasnikov, Definition 9): a tuple of
-nonempty reduced words over `A^{±1}`, one for each item, such that after substitution both sides
-of every equation are reduced as written and agree letter by letter. In particular no item may be
-assigned the empty word. -/
-@[ext]
-structure Solution where
-  /-- The word assigned to each item. -/
-  word : Fin Ω.numItems → List (A × Bool)
-  /-- Each item is assigned a reduced word. -/
-  isReduced_word : ∀ k, FreeGroup.IsReduced (word k)
-  /-- Each item is assigned a nonempty word. -/
-  word_ne_nil : ∀ k, word k ≠ []
-  /-- Both sides of every equation are reduced as written. -/
-  isReduced_subst : ∀ e ∈ Ω.equations,
-    FreeGroup.IsReduced (substituteVars word e.1) ∧ FreeGroup.IsReduced (substituteVars word e.2)
-  /-- Both sides of every equation are equal as words. -/
-  subst_eq : ∀ e ∈ Ω.equations, substituteVars word e.1 = substituteVars word e.2
+/-- When `ε(μ) ≠ ε(Δμ)`, any group assignment satisfying the basic equation of `μ` evaluates
+`h[α(μ), β(μ)]` to the inverse of `h[α(Δμ), β(Δμ)]`. -/
+theorem lift_mk_segment_eq_inv_of_sign_ne {H : Type*} [Group H] {f : Fin Ω.numItems ⊕ A → H}
+    {μ : Fin Ω.numBases} (hs : Ω.sign μ ≠ Ω.sign (Ω.dual μ))
+    (hb : FreeGroup.lift f (FreeGroup.mk (Ω.basicEquation μ).1) =
+      FreeGroup.lift f (FreeGroup.mk (Ω.basicEquation μ).2)) :
+    FreeGroup.lift f (FreeGroup.mk (Ω.segment (Ω.left μ) (Ω.right μ) true)) =
+      (FreeGroup.lift f
+        (FreeGroup.mk (Ω.segment (Ω.left (Ω.dual μ)) (Ω.right (Ω.dual μ)) true)))⁻¹ := by
+  rw [basicEquation_fst, basicEquation_snd, Ω.lift_mk_segment f _ _ (Ω.sign μ),
+    Ω.lift_mk_segment f _ _ (Ω.sign (Ω.dual μ))] at hb
+  cases h₁ : Ω.sign μ <;> cases h₂ : Ω.sign (Ω.dual μ)
+  · exact absurd (h₁.trans h₂.symm) hs
+  · simpa only [h₁, h₂, Bool.cond_false, Bool.cond_true, inv_eq_iff_eq_inv] using hb
+  · simpa only [h₁, h₂, Bool.cond_false, Bool.cond_true] using hb
+  · exact absurd (h₁.trans h₂.symm) hs
+
+/-- Under any group assignment satisfying the basic equation of `μ`, the boundary equation of the
+dual triple `(q, Δ(μ), p)` holds in the group if and only if that of `(p, μ, q)` holds, for a
+boundary `p` of `μ` and a boundary `q` of `Δ(μ)`. -/
+theorem lift_mk_boundaryEquation_dual_iff {H : Type*} [Group H] (f : Fin Ω.numItems ⊕ A → H)
+    {p : Fin (Ω.numItems + 1)} {μ : Fin Ω.numBases} {q : Fin (Ω.numItems + 1)}
+    (hp₁ : Ω.left μ ≤ p) (hp₂ : p ≤ Ω.right μ)
+    (hq₁ : Ω.left (Ω.dual μ) ≤ q) (hq₂ : q ≤ Ω.right (Ω.dual μ))
+    (hb : FreeGroup.lift f (FreeGroup.mk (Ω.basicEquation μ).1) =
+      FreeGroup.lift f (FreeGroup.mk (Ω.basicEquation μ).2)) :
+    FreeGroup.lift f (FreeGroup.mk (Ω.boundaryEquation (q, Ω.dual μ, p)).1) =
+        FreeGroup.lift f (FreeGroup.mk (Ω.boundaryEquation (q, Ω.dual μ, p)).2) ↔
+      FreeGroup.lift f (FreeGroup.mk (Ω.boundaryEquation (p, μ, q)).1) =
+        FreeGroup.lift f (FreeGroup.mk (Ω.boundaryEquation (p, μ, q)).2) := by
+  by_cases hs : Ω.sign μ = Ω.sign (Ω.dual μ)
+  · have hs' : Ω.sign (Ω.dual μ) = Ω.sign (Ω.dual (Ω.dual μ)) := by
+      rw [Ω.dual_involutive μ]
+      exact hs.symm
+    rw [boundaryEquation_fst, Ω.boundaryEquation_snd_of_sign_eq (c := (q, Ω.dual μ, p)) hs',
+      boundaryEquation_fst, Ω.boundaryEquation_snd_of_sign_eq (c := (p, μ, q)) hs,
+      Ω.dual_involutive μ]
+    exact eq_comm
+  · have hs' : Ω.sign (Ω.dual μ) ≠ Ω.sign (Ω.dual (Ω.dual μ)) := by
+      rw [Ω.dual_involutive μ]
+      exact Ne.symm hs
+    have hbase := Ω.lift_mk_segment_eq_inv_of_sign_ne hs hb
+    rw [Ω.lift_mk_segment_eq_mul f hp₁ hp₂, Ω.lift_mk_segment_eq_mul f hq₁ hq₂,
+      mul_inv_rev] at hbase
+    rw [boundaryEquation_fst, Ω.boundaryEquation_snd_of_sign_ne (c := (q, Ω.dual μ, p)) hs',
+      boundaryEquation_fst, Ω.boundaryEquation_snd_of_sign_ne (c := (p, μ, q)) hs,
+      Ω.dual_involutive μ, Ω.lift_mk_segment_false, Ω.lift_mk_segment_false]
+    refine ⟨fun h1 => ?_, fun h2 => ?_⟩
+    · have h1' : (FreeGroup.lift f (FreeGroup.mk (Ω.segment (Ω.left (Ω.dual μ)) q true)))⁻¹ =
+          FreeGroup.lift f (FreeGroup.mk (Ω.segment p (Ω.right μ) true)) := by
+        rw [h1, inv_inv]
+      rw [h1'] at hbase
+      exact mul_right_cancel hbase
+    · rw [h2] at hbase
+      rw [← inv_inv (FreeGroup.lift f (FreeGroup.mk (Ω.segment (Ω.left (Ω.dual μ)) q true))),
+        ← mul_left_cancel hbase]
 
 /-! ### The system of group equations and the coordinate group -/
 
 /-- The system `Ω*` of group equations over `F(A)` in the items: `L R⁻¹` for each equation
 `L = R` of `Ω`. -/
 def toSystem : Set (GX (FreeGroup A) (Fin Ω.numItems)) :=
-  (fun e => EqIneqSystem.toGX _ A (FreeGroup.mk e.1 * (FreeGroup.mk e.2)⁻¹)) '' Ω.equations
+  (fun e => EqIneqSystem.toGX _ FreeGroup.of (FreeGroup.mk e.1 * (FreeGroup.mk e.2)⁻¹)) ''
+    Ω.equations
 
 /-- The elements of `Ω*` are the words `L R⁻¹` for the equations `L = R` of `Ω`. -/
 theorem mem_toSystem_iff {w : GX (FreeGroup A) (Fin Ω.numItems)} :
     w ∈ Ω.toSystem ↔ ∃ e ∈ Ω.equations,
-      EqIneqSystem.toGX _ A (FreeGroup.mk e.1 * (FreeGroup.mk e.2)⁻¹) = w :=
-  Iff.rfl
+      EqIneqSystem.toGX _ FreeGroup.of (FreeGroup.mk e.1 * (FreeGroup.mk e.2)⁻¹) = w := Iff.rfl
 
 /-- The points of `Ω*` are the group solutions of the equations of `Ω`: the assignments under
 which both sides of every equation agree in the group, possibly after cancellation. -/
@@ -353,76 +580,48 @@ theorem substituteVars_eq_of_mem_V {w : Fin Ω.numItems → List (A × Bool)}
   refine h₁.eq_of_mk_eq h₂ ?_
   simpa [mk_substituteVars] using Ω.mem_V_toSystem_iff.1 hV e he
 
+/-- After substituting reduced words, both sides of a coefficient equation are reduced as written:
+one is the word of an item, the other a single letter. -/
+theorem isReduced_substituteVars_coeffEquation {w : Fin Ω.numItems → List (A × Bool)}
+    (hw : ∀ k, FreeGroup.IsReduced (w k)) (b : Fin Ω.numItems × (A × Bool)) :
+    FreeGroup.IsReduced (substituteVars w (Ω.coeffEquation b).1) ∧
+      FreeGroup.IsReduced (substituteVars w (Ω.coeffEquation b).2) := by
+  simp [hw b.1, FreeGroup.IsReduced.singleton]
+
+/-- For a tuple of reduced words, both sides of every equation of `Ω` are reduced as written after
+substitution if and only if the word `h[α(μ), β(μ)]` of every variable base is reduced as written:
+coefficient equations substitute to an item word or a single letter, and the two sides of a
+boundary equation are factors (or formal inverses of factors) of the words of its base and dual
+base. -/
+theorem forall_mem_equations_isReduced_iff {w : Fin Ω.numItems → List (A × Bool)}
+    (hw : ∀ k, FreeGroup.IsReduced (w k)) :
+    (∀ e ∈ Ω.equations, FreeGroup.IsReduced (substituteVars w e.1) ∧
+        FreeGroup.IsReduced (substituteVars w e.2)) ↔
+      ∀ μ, FreeGroup.IsReduced (substituteVars w (Ω.segment (Ω.left μ) (Ω.right μ) true)) := by
+  refine ⟨fun h μ => (Ω.isReduced_substituteVars_segment_iff w _ _ (Ω.sign μ)).1
+    (h _ (Ω.basicEquation_mem_equations μ)).1, fun h => Ω.forall_mem_equations.2 ⟨?_, ?_, ?_⟩⟩
+  · intro μ
+    exact ⟨(Ω.isReduced_substituteVars_segment_iff w _ _ _).2 (h μ),
+      (Ω.isReduced_substituteVars_segment_iff w _ _ _).2 (h (Ω.dual μ))⟩
+  · exact fun b _ => Ω.isReduced_substituteVars_coeffEquation hw b
+  · intro c hc
+    obtain ⟨h₁, h₂, h₃, h₄⟩ := Ω.bounds_of_mem_connections c hc
+    rw [boundaryEquation_fst]
+    refine ⟨?_, ?_⟩
+    · have h' := h c.2.1
+      rw [← Ω.segment_append h₁.le h₂.le, substituteVars_append] at h'
+      exact h'.infix (List.prefix_append _ _).isInfix
+    · have h' := h (Ω.dual c.2.1)
+      rw [← Ω.segment_append h₃.le h₄.le, substituteVars_append] at h'
+      by_cases hs : Ω.sign c.2.1 = Ω.sign (Ω.dual c.2.1)
+      · rw [Ω.boundaryEquation_snd_of_sign_eq hs]
+        exact h'.infix (List.prefix_append _ _).isInfix
+      · rw [Ω.boundaryEquation_snd_of_sign_ne hs, Ω.isReduced_substituteVars_segment_iff]
+        exact h'.infix (List.suffix_append _ _).isInfix
+
 /-- The coordinate group `F_{R(Ω)}` of a generalised equation: the coordinate group of the system
 `Ω*` over `F(A)`, with solutions taken in `F(A)`. -/
-abbrev coordGroup : Type _ :=
-  CoordGroup (MonoidHom.id (FreeGroup A)) Ω.toSystem
-
-namespace Solution
-
-variable {Ω} (U : Ω.Solution)
-
-/-- The point of `F(A)^ρ` given by a solution. -/
-def point : Fin Ω.numItems → FreeGroup A :=
-  fun k => FreeGroup.mk (U.word k)
-
-@[simp]
-theorem point_apply (k : Fin Ω.numItems) : U.point k = FreeGroup.mk (U.word k) := (rfl)
-
-/-- A solution of a generalised equation is a solution of the system `Ω*` in `F(A)`. -/
-theorem point_mem_V : U.point ∈ V (MonoidHom.id (FreeGroup A)) Ω.toSystem := by
-  refine Ω.mem_V_toSystem_iff.2 fun e he => ?_
-  have h (w : List ((Fin Ω.numItems ⊕ A) × Bool)) :
-      FreeGroup.lift (Sum.elim U.point (MonoidHom.id (FreeGroup A) ∘ FreeGroup.of))
-        (FreeGroup.mk w) = FreeGroup.mk (substituteVars U.word w) := by
-    have hU : Sum.elim U.point FreeGroup.of =
-        Sum.elim (fun k => FreeGroup.mk (U.word k)) FreeGroup.of := by
-      funext y
-      cases y <;> simp
-    rw [mk_substituteVars, MonoidHom.coe_id, Function.id_comp, hU]
-  rw [h, h, U.subst_eq e he]
-
-/-- The solution given by a tuple of nonempty reduced words which is a point of `Ω*` in `F(A)` and
-makes both sides of every equation reduced as written. -/
-def ofMemV (w : Fin Ω.numItems → List (A × Bool)) (hw : ∀ k, FreeGroup.IsReduced (w k))
-    (hw' : ∀ k, w k ≠ [])
-    (hred : ∀ e ∈ Ω.equations, FreeGroup.IsReduced (substituteVars w e.1) ∧
-      FreeGroup.IsReduced (substituteVars w e.2))
-    (hV : (fun k => FreeGroup.mk (w k)) ∈ V (MonoidHom.id (FreeGroup A)) Ω.toSystem) :
-    Ω.Solution where
-  word := w
-  isReduced_word := hw
-  word_ne_nil := hw'
-  isReduced_subst := hred
-  subst_eq e he := substituteVars_eq_of_mem_V hV he (hred e he).1 (hred e he).2
-
-/-- The words of the solution built from a point of `Ω*` are the given words. -/
-@[simp]
-theorem ofMemV_word (w : Fin Ω.numItems → List (A × Bool)) (hw : ∀ k, FreeGroup.IsReduced (w k))
-    (hw' : ∀ k, w k ≠ [])
-    (hred : ∀ e ∈ Ω.equations, FreeGroup.IsReduced (substituteVars w e.1) ∧
-      FreeGroup.IsReduced (substituteVars w e.2))
-    (hV : (fun k => FreeGroup.mk (w k)) ∈ V (MonoidHom.id (FreeGroup A)) Ω.toSystem) :
-    (ofMemV w hw hw' hred hV).word = w :=
-  (rfl)
-
-/-- The `F(A)`-homomorphism `F_{R(Ω)} → F(A)` of a solution, sending each item to its word. -/
-def toHom : GHom (CoordGroup.coeff (MonoidHom.id (FreeGroup A)) Ω.toSystem)
-    (MonoidHom.id (FreeGroup A)) :=
-  CoordGroup.evalGHom U.point U.point_mem_V
-
-@[simp]
-theorem toHom_mk (w : GX (FreeGroup A) (Fin Ω.numItems)) :
-    U.toHom (w : Ω.coordGroup) = eval (MonoidHom.id (FreeGroup A)) U.point w :=
-  CoordGroup.evalGHom_mk U.point_mem_V w
-
-/-- The homomorphism of a solution sends each item to its word. -/
-theorem toHom_inr_of (k : Fin Ω.numItems) :
-    U.toHom ((inr (FreeGroup.of k) : GX (FreeGroup A) (Fin Ω.numItems)) : Ω.coordGroup) =
-      FreeGroup.mk (U.word k) := by
-  simp
-
-end Solution
+abbrev coordGroup : Type _ := CoordGroup (MonoidHom.id (FreeGroup A)) Ω.toSystem
 
 /-! ### Formal consistency -/
 
@@ -464,262 +663,38 @@ theorem isFormallyConsistent_iff : Ω.IsFormallyConsistent ↔
 
 /-- Formal consistency is decidable (Kharlampovich–Myasnikov, Lemma 12(2)). -/
 instance [DecidableEq A] : Decidable Ω.IsFormallyConsistent :=
+  letI : Decidable (∀ c ∈ Ω.connections, ∀ c' ∈ Ω.connections, c.2.1 = c'.2.1 → c.1 ≤ c'.1 →
+      if Ω.sign c.2.1 = Ω.sign (Ω.dual c.2.1) then c.2.2 ≤ c'.2.2 else c'.2.2 ≤ c.2.2) :=
+    Finset.decidableDforallFinset (_hp := fun _ _ => Finset.decidableDforallFinset)
+  letI : Decidable (∀ c ∈ Ω.connections, Ω.left c.2.1 = Ω.left (Ω.dual c.2.1) → c.1 = c.2.2) :=
+    Finset.decidableDforallFinset
+  letI : Decidable (∀ b ∈ Ω.constBases, ∀ c ∈ Ω.connections, ∀ c' ∈ Ω.connections,
+      c.2.1 = c'.2.1 → c.1 = b.1.castSucc → c'.1 = b.1.succ →
+        (c.2.2 : ℕ) + 1 = c'.2.2 ∨ (c'.2.2 : ℕ) + 1 = c.2.2) :=
+    Finset.decidableDforallFinset (_hp := fun _ _ =>
+      Finset.decidableDforallFinset (_hp := fun _ _ => Finset.decidableDforallFinset))
   decidable_of_iff _ Ω.isFormallyConsistent_iff.symm
 
-/-! ### Solutions force formal consistency -/
+variable {Ω} in
+/-- In a formally consistent generalised equation, dual bases starting at the same boundary (a
+matched pair) have the same sign, since they overlap. -/
+theorem IsFormallyConsistent.sign_eq_of_left_eq (hΩ : Ω.IsFormallyConsistent) {μ : Fin Ω.numBases}
+    (hl : Ω.left μ = Ω.left (Ω.dual μ)) : Ω.sign μ = Ω.sign (Ω.dual μ) := by
+  by_contra hs
+  rcases hΩ.disjoint_of_sign_ne μ hs with h | h
+  · exact absurd (h.trans_lt (hl ▸ Ω.left_lt_right μ)) (lt_irrefl _)
+  · exact absurd (h.trans_lt (hl ▸ Ω.left_lt_right (Ω.dual μ))) (lt_irrefl _)
 
-namespace Solution
-
-variable {Ω} (U : Ω.Solution)
-
-/-- The total length of the words of the items before boundary `i`: the position of boundary `i`
-in the words of a solution. -/
-def prefixLength (i : ℕ) : ℕ :=
-  (((List.finRange Ω.numItems).take i).map fun k => (U.word k).length).sum
-
-/-- The length of the substituted word `h[i, j] ^ ±1` is the total length of the words of the
-items between the boundaries `i` and `j`. -/
-theorem length_substituteVars_segment (s : Bool) (i j : ℕ) :
-    (substituteVars U.word (Ω.segment i j s)).length =
-      ((((List.finRange Ω.numItems).take j).drop i).map fun k => (U.word k).length).sum := by
-  have h : (substituteVars U.word (Ω.segment i j true)).length =
-      ((((List.finRange Ω.numItems).take j).drop i).map fun k => (U.word k).length).sum := by
-    rw [segment_true, substituteVars_map_inl, List.length_flatMap]
-  cases s
-  · rw [segment_false, substituteVars_invRev, FreeGroup.invRev_length, h]
-  · exact h
-
-/-- The substituted word `h[i, j] ^ ±1` spans the words of a solution from boundary `i` to
-boundary `j`. -/
-theorem length_substituteVars_segment_add_prefixLength (s : Bool) {i j : ℕ} (hij : i ≤ j) :
-    (substituteVars U.word (Ω.segment i j s)).length + U.prefixLength i = U.prefixLength j := by
-  rw [U.length_substituteVars_segment, prefixLength, prefixLength]
-  conv_rhs => rw [← List.take_append_drop i (List.take j (List.finRange Ω.numItems))]
-  rw [List.map_append, List.sum_append, List.take_take, min_eq_left hij, add_comm]
-
-/-- Each item carries a nonempty word, so the prefix length grows at least by the number of items
-between two boundaries. -/
-theorem prefixLength_add_le {i j : ℕ} (hij : i ≤ j) (hj : j ≤ Ω.numItems) :
-    U.prefixLength i + (j - i) ≤ U.prefixLength j := by
-  rw [← U.length_substituteVars_segment_add_prefixLength true hij, add_comm]
-  refine Nat.add_le_add_right ?_ _
-  rw [U.length_substituteVars_segment]
-  refine le_trans (le_of_eq ?_) (List.length_le_sum_of_one_le _ ?_)
-  · simp [hj]
-  · simp only [List.mem_map]
-    rintro _ ⟨k, -, rfl⟩
-    exact List.length_pos_iff.2 (U.word_ne_nil k)
-
-/-- The prefix length is strictly increasing on the boundaries. -/
-theorem prefixLength_lt {i j : ℕ} (hij : i < j) (hj : j ≤ Ω.numItems) :
-    U.prefixLength i < U.prefixLength j := by
-  have := U.prefixLength_add_le hij.le hj
-  omega
-
-/-- The prefix length is monotone. -/
-theorem prefixLength_mono : Monotone U.prefixLength := fun i j hij => by
-  have := U.length_substituteVars_segment_add_prefixLength true hij
-  omega
-
-/-- Distinct boundaries have distinct prefix lengths. -/
-theorem prefixLength_injOn : Set.InjOn U.prefixLength (Set.Iic Ω.numItems) := by
-  intro i hi j hj h
-  rw [Set.mem_Iic] at hi hj
-  rcases lt_trichotomy i j with hij | rfl | hij
-  · exact absurd h (U.prefixLength_lt hij hj).ne
-  · rfl
-  · exact absurd h (U.prefixLength_lt hij hi).ne'
-
-/-- A reduced substituted segment `h[a, b]` cannot equal the formal inverse of a substituted
-segment `h[c, d]` with `a ≤ c < b`: an overlap would be a nonempty reduced word equal to its own
-formal inverse, and a segment inside another one is too short. This is applied to the two bases of
-the basic equation of `μ`, for `ε(μ) = 1` and `ε(Δμ) = -1`, to show that they cannot overlap. -/
-private theorem not_overlap {a b c d : ℕ} (hab : a < b) (hb : b ≤ Ω.numItems) (hcd : c < d)
-    (hd : d ≤ Ω.numItems) (hac : a ≤ c) (hcb : c < b)
-    (hred : FreeGroup.IsReduced (substituteVars U.word (Ω.segment a b true)))
-    (heq : substituteVars U.word (Ω.segment a b true) =
-      FreeGroup.invRev (substituteVars U.word (Ω.segment c d true))) : False := by
-  have hlen := congrArg List.length heq
-  rw [FreeGroup.invRev_length] at hlen
-  have h₁ := U.length_substituteVars_segment_add_prefixLength true hab.le
-  have h₂ := U.length_substituteVars_segment_add_prefixLength true hcd.le
-  rcases le_or_gt b d with hbd | hdb
-  · -- The overlap `h[c, b]` is a nonempty reduced word equal to its formal inverse.
-    rw [← Ω.segment_append hac hcb.le hb, ← Ω.segment_append hcb.le hbd hd,
-      substituteVars_append, substituteVars_append, FreeGroup.invRev_append] at heq
-    have hX := U.length_substituteVars_segment_add_prefixLength true hac
-    have hZ := U.length_substituteVars_segment_add_prefixLength true hbd
-    have hC := U.length_substituteVars_segment_add_prefixLength true hcb.le
-    have hXZ : (substituteVars U.word (Ω.segment a c true)).length =
-        (FreeGroup.invRev (substituteVars U.word (Ω.segment b d true))).length := by
-      rw [FreeGroup.invRev_length]
-      omega
-    have hCC := (List.append_inj heq hXZ).2
-    have hCred : FreeGroup.IsReduced (substituteVars U.word (Ω.segment c b true)) := by
-      refine hred.infix ⟨substituteVars U.word (Ω.segment a c true), [], ?_⟩
-      rw [List.append_nil, ← substituteVars_append, Ω.segment_append hac hcb.le hb]
-    have hCne : substituteVars U.word (Ω.segment c b true) ≠ [] := by
-      have := U.prefixLength_lt hcb hb
-      intro h
-      rw [h, List.length_nil] at hC
-      omega
-    exact hCred.invRev_ne_self hCne hCC.symm
-  · -- The base `[c, d]` lies strictly inside `[a, b]`, so its word is shorter.
-    have := U.prefixLength_mono hac
-    have := U.prefixLength_lt hdb hb
-    omega
-
-include U in
-/-- Dual bases of opposite signs in a generalised equation with a solution do not overlap. -/
-private theorem disjoint_of_sign_ne (μ : Fin Ω.numBases) (hμ : Ω.sign μ ≠ Ω.sign (Ω.dual μ)) :
-    Ω.right μ ≤ Ω.left (Ω.dual μ) ∨ Ω.right (Ω.dual μ) ≤ Ω.left μ := by
-  -- Reduce to a base `x` of sign `+1` whose dual `y` has sign `-1`.
-  suffices H : ∀ x : Fin Ω.numBases, Ω.sign x = true → Ω.sign (Ω.dual x) = false →
-      Ω.right x ≤ Ω.left (Ω.dual x) ∨ Ω.right (Ω.dual x) ≤ Ω.left x by
-    cases hs : Ω.sign μ
-    · have := H (Ω.dual μ) (by simpa [hs] using hμ.symm) (by rw [Ω.dual_involutive]; exact hs)
-      rw [Ω.dual_involutive] at this
-      exact this.symm
-    · exact H μ hs (by simpa [hs] using hμ.symm)
-  intro x hx hy
-  have ex := U.subst_eq _ (Ω.basicEquation_mem_equations x)
-  have rx := (U.isReduced_subst _ (Ω.basicEquation_mem_equations x)).1
-  have ry := (U.isReduced_subst _ (Ω.basicEquation_mem_equations x)).2
-  simp only [basicEquation_fst, basicEquation_snd] at ex rx ry
-  rw [hx, hy, segment_false, substituteVars_invRev] at ex
-  rw [hy, segment_false, substituteVars_invRev, FreeGroup.isReduced_invRev] at ry
-  rw [hx] at rx
-  by_contra hne
-  push Not at hne
-  have hx' := Ω.left_lt_right x
-  have hy' := Ω.left_lt_right (Ω.dual x)
-  rcases le_total (Ω.left x : ℕ) (Ω.left (Ω.dual x)) with h | h
-  · exact U.not_overlap hx' (Ω.right x).is_le hy' (Ω.right (Ω.dual x)).is_le h hne.1 rx ex
-  · refine U.not_overlap hy' (Ω.right (Ω.dual x)).is_le hx' (Ω.right x).is_le h hne.2 ry ?_
-    rw [ex, FreeGroup.invRev_invRev]
-
-/-- The boundary equation of a connection `(p, μ, q)` of a generalised equation with a solution,
-as an identity between prefix lengths. -/
-theorem prefixLength_boundary {c : Fin (Ω.numItems + 1) × Fin Ω.numBases ×
-    Fin (Ω.numItems + 1)} (hc : c ∈ Ω.connections) :
-    if Ω.sign c.2.1 = Ω.sign (Ω.dual c.2.1) then
-      U.prefixLength c.1 + U.prefixLength (Ω.left (Ω.dual c.2.1)) =
-        U.prefixLength c.2.2 + U.prefixLength (Ω.left c.2.1)
-    else
-      U.prefixLength c.1 + U.prefixLength c.2.2 =
-        U.prefixLength (Ω.right (Ω.dual c.2.1)) + U.prefixLength (Ω.left c.2.1) := by
-  obtain ⟨h₁, -, h₃, h₄⟩ := Ω.bounds_of_mem_connections c hc
-  have e := congrArg List.length (U.subst_eq _ (Ω.boundaryEquation_mem_equations hc))
-  have l₁ := U.length_substituteVars_segment_add_prefixLength true h₁.le
-  split_ifs with hs
-  · rw [boundaryEquation_fst, Ω.boundaryEquation_snd_of_sign_eq hs] at e
-    have l₂ := U.length_substituteVars_segment_add_prefixLength true h₃.le
-    omega
-  · rw [boundaryEquation_fst, Ω.boundaryEquation_snd_of_sign_ne hs] at e
-    have l₂ := U.length_substituteVars_segment_add_prefixLength false h₄.le
-    omega
-
-include U in
-private theorem connections_monotone_or_antitone (c : Fin (Ω.numItems + 1) × Fin Ω.numBases ×
-    Fin (Ω.numItems + 1)) (hc : c ∈ Ω.connections) (c' : Fin (Ω.numItems + 1) × Fin Ω.numBases ×
-    Fin (Ω.numItems + 1)) (hc' : c' ∈ Ω.connections) (hμ : c.2.1 = c'.2.1) (hp : c.1 ≤ c'.1) :
-    if Ω.sign c.2.1 = Ω.sign (Ω.dual c.2.1) then c.2.2 ≤ c'.2.2 else c'.2.2 ≤ c.2.2 := by
-  obtain ⟨p, μ, q⟩ := c
-  obtain ⟨p', μ', q'⟩ := c'
-  obtain rfl : μ = μ' := hμ
-  have e := U.prefixLength_boundary hc
-  have e' := U.prefixLength_boundary hc'
-  have hpp := U.prefixLength_mono (Fin.le_def.1 hp)
-  simp only at e e' hpp ⊢
-  split_ifs at e e' ⊢
-  · rw [Fin.le_def]
-    by_contra hq
-    have := U.prefixLength_lt (not_le.1 hq) q.is_le
-    omega
-  · rw [Fin.le_def]
-    by_contra hq
-    have := U.prefixLength_lt (not_le.1 hq) q'.is_le
-    omega
-
-include U in
-private theorem eq_of_left_eq (c : Fin (Ω.numItems + 1) × Fin Ω.numBases × Fin (Ω.numItems + 1))
-    (hc : c ∈ Ω.connections) (hleft : Ω.left c.2.1 = Ω.left (Ω.dual c.2.1)) : c.1 = c.2.2 := by
-  obtain ⟨p, μ, q⟩ := c
-  simp only at hleft ⊢
-  -- Dual bases starting at the same boundary overlap, so they have the same sign.
-  have hs : Ω.sign μ = Ω.sign (Ω.dual μ) := by
-    by_contra hs
-    rcases U.disjoint_of_sign_ne μ hs with h | h
-    · exact absurd (h.trans_lt (hleft ▸ Ω.left_lt_right μ)) (lt_irrefl _)
-    · exact absurd (h.trans_lt (hleft ▸ Ω.left_lt_right (Ω.dual μ))) (lt_irrefl _)
-  have e := U.prefixLength_boundary hc
-  simp only [hs, ite_true] at e
-  rw [hleft] at e
-  exact Fin.ext (U.prefixLength_injOn (Set.mem_Iic.2 p.is_le) (Set.mem_Iic.2 q.is_le) (by omega))
-
-include U in
-private theorem label_eq (b : Fin Ω.numItems × (A × Bool)) (hb : b ∈ Ω.constBases)
-    (b' : Fin Ω.numItems × (A × Bool)) (hb' : b' ∈ Ω.constBases) (hk : b.1 = b'.1) :
-    b.2 = b'.2 := by
-  have e := U.subst_eq _ (Ω.coeffEquation_mem_equations hb)
-  have e' := U.subst_eq _ (Ω.coeffEquation_mem_equations hb')
-  simp only [coeffEquation_fst, coeffEquation_snd, substituteVars_singleton_inl,
-    substituteVars_singleton_inr] at e e'
-  rw [hk, e'] at e
-  simp only [List.cons.injEq, and_true] at e
-  exact e.symm
-
-/-- The item of a constant base carries a one-letter word, so the prefix length grows by one
-across it. -/
-theorem prefixLength_succ_of_mem_constBases {b : Fin Ω.numItems × (A × Bool)}
-    (hb : b ∈ Ω.constBases) : U.prefixLength (b.1 + 1) = U.prefixLength b.1 + 1 := by
-  have hone : (U.word b.1).length = 1 := by
-    have e := U.subst_eq _ (Ω.coeffEquation_mem_equations hb)
-    simp only [coeffEquation_fst, coeffEquation_snd, substituteVars_singleton_inl,
-      substituteVars_singleton_inr] at e
-    simp [e]
-  have := U.length_substituteVars_segment_add_prefixLength true (Nat.le_add_right b.1 1)
-  rw [segment_succ, substituteVars_singleton_inl, hone] at this
-  omega
-
-include U in
-private theorem connections_adjacent (b : Fin Ω.numItems × (A × Bool)) (hb : b ∈ Ω.constBases)
-    (c : Fin (Ω.numItems + 1) × Fin Ω.numBases × Fin (Ω.numItems + 1)) (hc : c ∈ Ω.connections)
-    (c' : Fin (Ω.numItems + 1) × Fin Ω.numBases × Fin (Ω.numItems + 1)) (hc' : c' ∈ Ω.connections)
-    (hμ : c.2.1 = c'.2.1) (hp : c.1 = b.1.castSucc) (hp' : c'.1 = b.1.succ) :
-    (c.2.2 : ℕ) + 1 = c'.2.2 ∨ (c'.2.2 : ℕ) + 1 = c.2.2 := by
-  obtain ⟨p, μ, q⟩ := c
-  obtain ⟨p', μ', q'⟩ := c'
-  obtain rfl : μ = μ' := hμ
-  simp only at hp hp' ⊢
-  subst hp hp'
-  have hsucc := U.prefixLength_succ_of_mem_constBases hb
-  have e := U.prefixLength_boundary hc
-  have e' := U.prefixLength_boundary hc'
-  simp only [Fin.val_castSucc, Fin.val_succ] at e e'
-  -- The prefix lengths at `q` and `q'` differ by one, which forces adjacent boundaries.
-  split_ifs at e e'
-  · have hlt : (q : ℕ) < q' := by
-      by_contra h
-      have := U.prefixLength_mono (not_lt.1 h)
-      omega
-    have := U.prefixLength_add_le hlt.le q'.is_le
-    omega
-  · have hlt : (q' : ℕ) < q := by
-      by_contra h
-      have := U.prefixLength_mono (not_lt.1 h)
-      omega
-    have := U.prefixLength_add_le hlt.le q.is_le
-    omega
-
-include U in
-/-- **Kharlampovich–Myasnikov, Lemma 12(1).** A generalised equation with a solution is formally
-consistent. -/
-theorem isFormallyConsistent : Ω.IsFormallyConsistent :=
-  ⟨U.disjoint_of_sign_ne, U.connections_monotone_or_antitone, U.eq_of_left_eq, U.label_eq,
-    U.connections_adjacent⟩
-
-end Solution
+variable {Ω} in
+/-- A generalised equation without constant bases or boundary connections whose dual bases have
+equal signs is formally consistent. -/
+theorem isFormallyConsistent_of_sign_eq (hs : ∀ μ, Ω.sign μ = Ω.sign (Ω.dual μ))
+    (hb : Ω.constBases = ∅) (hc : Ω.connections = ∅) : Ω.IsFormallyConsistent where
+  disjoint_of_sign_ne μ h := absurd (hs μ) h
+  connections_monotone_or_antitone _ h := absurd h (hc ▸ Finset.notMem_empty _)
+  eq_of_left_eq _ h := absurd h (hc ▸ Finset.notMem_empty _)
+  label_eq _ h := absurd h (hb ▸ Finset.notMem_empty _)
+  connections_adjacent _ h := absurd h (hb ▸ Finset.notMem_empty _)
 
 /-! ### Generalised equations with bases indexed by a finite type -/
 
@@ -771,7 +746,7 @@ theorem mem_equations_ofBases_iff {e : List ((Fin ρ ⊕ A) × Bool) × List ((F
 
 end OfBases
 
-/-! ### Examples -/
+/-! ### The empty generalised equation -/
 
 /-- The generalised equation with no items and no bases. -/
 @[expose] def empty : GenEq A where
@@ -801,130 +776,6 @@ theorem eq_empty_of_numItems_eq_zero {Ω : GenEq A} (h : Ω.numItems = 0) : Ω =
   obtain rfl : sign = Fin.elim0 := funext fun μ => μ.elim0
   obtain rfl : dual = Fin.elim0 := funext fun μ => μ.elim0
   rfl
-
-/-- The generalised equation with no items and no bases has exactly one solution, the empty
-tuple. -/
-instance : Unique (empty : GenEq A).Solution where
-  default :=
-    { word := Fin.elim0
-      isReduced_word := fun k => k.elim0
-      word_ne_nil := fun k => k.elim0
-      isReduced_subst := (forall_mem_equations _).2 ⟨fun μ => μ.elim0,
-        fun _ hb => absurd hb (Finset.notMem_empty _),
-        fun _ hc => absurd hc (Finset.notMem_empty _)⟩
-      subst_eq := (forall_mem_equations _).2 ⟨fun μ => μ.elim0,
-        fun _ hb => absurd hb (Finset.notMem_empty _),
-        fun _ hc => absurd hc (Finset.notMem_empty _)⟩ }
-  uniq _ := Solution.ext (funext fun k => k.elim0)
-
-/-- The generalised equation of Kharlampovich–Myasnikov, Fig. 2, read off a cancellation tree of
-the Malcev equation `[x, y][b, a] = 1` over `F(a, b)`, with `a = 0` and `b = 1`. Numbering the
-items `h₁, …, h₁₀` as in the source, its basic equations are `h₁ = h₇`, `h₂ = h₈`, `h₅ = h₆`,
-`h₁h₂h₃h₄ = h₆h₇` and `h₅ = h₈h₉h₁₀`, and its coefficient equations are `h₃ = b`, `h₄ = a`,
-`h₉ = a` and `h₁₀ = b`. -/
-private abbrev malcevExample : GenEq (Fin 2) where
-  numItems := 10
-  numBases := 10
-  left := ![0, 6, 1, 7, 4, 5, 0, 5, 4, 7]
-  right := ![1, 7, 2, 8, 5, 6, 4, 7, 5, 10]
-  left_lt_right := by decide
-  sign := fun _ => true
-  dual := ![1, 0, 3, 2, 5, 4, 7, 6, 9, 8]
-  dual_involutive := by unfold Function.Involutive; decide
-  constBases := {(2, (1, true)), (3, (0, true)), (8, (0, true)), (9, (1, true))}
-  connections := ∅
-  bounds_of_mem_connections := fun _ hc => absurd hc (Finset.notMem_empty _)
-  dual_mem_connections := fun _ hc => absurd hc (Finset.notMem_empty _)
-
-/-- A solution of the generalised equation of Fig. 2: `h₁ = h₇ = ba`, `h₂ = h₈ = b`,
-`h₅ = h₆ = bab`, together with the letters `h₃ = b`, `h₄ = a`, `h₉ = a` and `h₁₀ = b`. Both sides
-of `h₁h₂h₃h₄ = h₆h₇` become the reduced word `babba`. -/
-private def malcevSolution : malcevExample.Solution where
-  word := ![[(1, true), (0, true)], [(1, true)], [(1, true)], [(0, true)],
-    [(1, true), (0, true), (1, true)], [(1, true), (0, true), (1, true)], [(1, true), (0, true)],
-    [(1, true)], [(0, true)], [(1, true)]]
-  isReduced_word := by unfold FreeGroup.IsReduced; decide
-  word_ne_nil := by decide
-  isReduced_subst := (forall_mem_equations _).2 ⟨by unfold FreeGroup.IsReduced; decide,
-    by unfold FreeGroup.IsReduced; decide, fun _ hc => absurd hc (Finset.notMem_empty _)⟩
-  subst_eq := (forall_mem_equations _).2 ⟨by decide, by decide,
-    fun _ hc => absurd hc (Finset.notMem_empty _)⟩
-
-/-- The generalised equation of Fig. 2 is formally consistent, since it has a solution. -/
-example : malcevExample.IsFormallyConsistent :=
-  malcevSolution.isFormallyConsistent
-
-/-- The generalised equation with the single basic equation `h₁h₂ = h₃`. -/
-private abbrev cancelExample : GenEq (Fin 2) where
-  numItems := 3
-  numBases := 2
-  left := ![0, 2]
-  right := ![2, 3]
-  left_lt_right := by decide
-  sign := fun _ => true
-  dual := ![1, 0]
-  dual_involutive := by unfold Function.Involutive; decide
-  constBases := ∅
-  connections := ∅
-  bounds_of_mem_connections := fun _ hc => absurd hc (Finset.notMem_empty _)
-  dual_mem_connections := fun _ hc => absurd hc (Finset.notMem_empty _)
-
-/-- The assignment `h₁ = a`, `h₂ = a⁻¹b`, `h₃ = b`, with `a = 0` and `b = 1`. -/
-private def cancelWord : Fin 3 → List (Fin 2 × Bool) :=
-  ![[(0, true)], [(0, false), (1, true)], [(1, true)]]
-
-/-- The assignment `h₁ = a`, `h₂ = a⁻¹b`, `h₃ = b` is not a solution of `h₁h₂ = h₃`: the word
-`a a⁻¹ b` is not reduced as written and differs from `b`. -/
-example (U : cancelExample.Solution) : U.word ≠ cancelWord := by
-  intro hU
-  have h := U.subst_eq _ (cancelExample.basicEquation_mem_equations 0)
-  rw [hU] at h
-  revert h
-  decide
-
-/-- The assignment `h₁ = a`, `h₂ = a⁻¹b`, `h₃ = b` is a solution of `h₁h₂ = h₃` in the group
-`F(a, b)`, that is, a point of the system `Ω*`. -/
-example : (fun k => FreeGroup.mk (cancelWord k)) ∈
-    V (MonoidHom.id (FreeGroup (Fin 2))) cancelExample.toSystem := by
-  rw [mem_V_toSystem_iff, forall_mem_equations]
-  refine ⟨by decide, fun _ hb => absurd hb (Finset.notMem_empty _),
-    fun _ hc => absurd hc (Finset.notMem_empty _)⟩
-
-/-- The generalised equation with the single basic equation `h₁ = h₂`. -/
-private abbrev equalExample : GenEq A where
-  numItems := 2
-  numBases := 2
-  left := ![0, 1]
-  right := ![1, 2]
-  left_lt_right := by decide
-  sign := fun _ => true
-  dual := ![1, 0]
-  dual_involutive := by unfold Function.Involutive; decide
-  constBases := ∅
-  connections := ∅
-  bounds_of_mem_connections := fun _ hc => absurd hc (Finset.notMem_empty _)
-  dual_mem_connections := fun _ hc => absurd hc (Finset.notMem_empty _)
-
-/-- Every nonempty reduced word `u` gives the solution `h₁ = h₂ = u` of the generalised equation
-`h₁ = h₂`: the tuple `(u, u)` is a point of `Ω*`, and both sides of the equation are the reduced
-word `u`. -/
-example {u : List (A × Bool)} (hu : FreeGroup.IsReduced u) (hu' : u ≠ []) :
-    ∃ U : (equalExample (A := A)).Solution, ∀ k, U.word k = u := by
-  have h₀ : (equalExample (A := A)).segment 0 1 true = [(Sum.inl 0, true)] :=
-    equalExample.segment_succ 0 true
-  have h₁ : (equalExample (A := A)).segment 1 2 true = [(Sum.inl 1, true)] :=
-    equalExample.segment_succ 1 true
-  have hsub : ∀ e ∈ (equalExample (A := A)).equations,
-      substituteVars (fun _ => u) e.1 = u ∧ substituteVars (fun _ => u) e.2 = u := by
-    refine (forall_mem_equations _).2 ⟨?_, by simp, by simp⟩
-    rw [Fin.forall_fin_two]
-    simp [h₀, h₁, substituteVars_singleton_inl]
-  refine ⟨Solution.ofMemV (fun _ => u) (fun _ => hu) (fun _ => hu')
-    (fun e he => by rw [(hsub e he).1, (hsub e he).2]; exact ⟨hu, hu⟩) ?_,
-    fun k => congrFun (Solution.ofMemV_word ..) k⟩
-  refine (mem_V_toSystem_iff _).2 fun e he => ?_
-  rw [MonoidHom.coe_id, Function.id_comp, ← mk_substituteVars, ← mk_substituteVars,
-    (hsub e he).1, (hsub e he).2]
 
 end GenEq
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Basic
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Different.Wild
 import TauCeti.NumberTheory.RamificationInertia.Tower
+import Mathlib.RingTheory.RamificationInertia.Ramification
 
 /-!
 # Extensions of bounded degree unramified outside a finite set
@@ -101,11 +102,15 @@ theorem differentIdeal_dvd_map_span_factorial_mul_prod_ramifiedSupport :
       exact Nat.cast_dvd_cast (Nat.dvd_factorial (P.ramificationIdx_pos (𝓞 K)) hen)
     -- `e ≤ v_P(𝔯)`, since `𝔯 ≤ 𝔭` and `𝔭 𝓞_L ≤ P ^ e`
     have he𝔯 : e ≤ multiplicity P (𝔯.map (algebraMap (𝓞 K) (𝓞 L))) := by
-      refine (FiniteMultiplicity.of_prime_left hP h𝔯).le_multiplicity_of_pow_dvd ?_
-      rw [Ideal.dvd_iff_le, he,
-        ← Ideal.ramificationIdx'_eq_ramificationIdx v.asIdeal P v.ne_bot]
-      exact (Ideal.map_mono (Ideal.prod_le_inf.trans
-        (Finset.inf_le (f := HeightOneSpectrum.asIdeal) hv))).trans Ideal.le_pow_ramificationIdx'
+      have h𝔯v : 𝔯 ≤ v.asIdeal :=
+        Ideal.prod_le_inf.trans (Finset.inf_le (f := HeightOneSpectrum.asIdeal) hv)
+      have h𝔯0 : 𝔯 ≠ ⊥ := fun h ↦ h𝔯 (by rw [h, Ideal.map_bot])
+      have h1 : 1 ≤ multiplicity v.asIdeal 𝔯 :=
+        (FiniteMultiplicity.of_prime_left (Ideal.prime_of_isPrime v.ne_bot v.isPrime)
+          h𝔯0).le_multiplicity_of_pow_dvd (by rw [pow_one]; exact Ideal.dvd_iff_le.mpr h𝔯v)
+      rw [Ideal.IsDedekindDomain.multiplicity_map_eq_ramificationIdx_mul v.asIdeal P hP.ne_zero 𝔯,
+        he]
+      exact Nat.le_mul_of_pos_right _ h1
     omega
   · rw [multiplicity_eq_zero_of_not_dvd
       (not_dvd_differentIdeal_iff.mpr (isUnramifiedAway_ramifiedSupport v hv P))]
@@ -130,7 +135,7 @@ set.** Inside a field `A` containing the number field `K`, only finitely many fi
 theorem finite_of_finrank_le_of_ramifiedSupport_subset (A : Type*) [Field A] [Algebra K A]
     (d : ℕ) (S : Finset (HeightOneSpectrum (𝓞 K))) :
     {L : {F : IntermediateField K A // FiniteDimensional K F} |
-      haveI : NumberField L := haveI := L.2; NumberField.of_module_finite K L
+      haveI : NumberField L := haveI := L.property; NumberField.of_module_finite K L
       finrank K L ≤ d ∧ ramifiedSupport K L ⊆ S}.Finite := by
   have : CharZero A := charZero_of_injective_algebraMap (algebraMap K A).injective
   set B := Ideal.absNorm (Ideal.span {(d.factorial : 𝓞 K)} * ∏ v ∈ S, v.asIdeal) *
@@ -142,7 +147,8 @@ theorem finite_of_finrank_le_of_ramifiedSupport_subset (A : Type*) [Field A] [Al
     exact ⟨by exact_mod_cast d.factorial_ne_zero, fun ⟨v, _, hv⟩ ↦ v.ne_bot hv⟩
   let φ : {F : IntermediateField K A // FiniteDimensional K F} →
       {F : IntermediateField ℚ A // FiniteDimensional ℚ F} := fun L ↦
-    ⟨L.1.restrictScalars ℚ, haveI := L.2; (NumberField.of_module_finite K L.1).to_finiteDimensional⟩
+    ⟨L.val.restrictScalars ℚ, haveI := L.property; (NumberField.of_module_finite K
+        L.val).to_finiteDimensional⟩
   have hφ : Function.Injective φ := fun L₁ L₂ h ↦
     Subtype.ext (IntermediateField.restrictScalars_injective ℚ (congrArg Subtype.val h))
   refine ((finite_of_discr_bdd A (B ^ d)).preimage hφ.injOn).subset ?_
@@ -151,7 +157,7 @@ theorem finite_of_finrank_le_of_ramifiedSupport_subset (A : Type*) [Field A] [Al
   -- `L.restrictScalars ℚ` and `L` have the same underlying subfield of `A`
   let e : L.restrictScalars ℚ ≃+* L :=
     .subfieldCongr (IntermediateField.restrictScalars_toSubfield ℚ)
-  have : NumberField (L.restrictScalars ℚ) := @NumberField.mk _ _ inferInstance (φ ⟨L, hL⟩).2
+  have : NumberField (L.restrictScalars ℚ) := @NumberField.mk _ _ inferInstance (φ ⟨L, hL⟩).property
   rw [Set.mem_preimage, Set.mem_ofPred_eq, discr_eq_discr_of_ringEquiv _ e, Int.abs_eq_natAbs,
     Nat.cast_le]
   refine (Nat.le_of_dvd (pow_pos hB _)

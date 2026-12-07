@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Ideal.Extended
+public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.Noetherian.Defs
 import TauCeti.Algebra.Module.Submodule.Finite
-public import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Ideal.Extended
+import TauCeti.RingTheory.Ideal.Operations
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
+import Mathlib.RingTheory.Noetherian.Basic
 import Mathlib.RingTheory.TensorProduct.Finite
 -- Private: products indexed by a list and finiteness of a sigma type of tuples are used only
 -- inside proofs.
@@ -56,11 +60,16 @@ the base field.
 
 * `TauCeti.span_range_prod_quotient_span_pow_eq_top`: **an explicit spanning set of
   `R ⧸ Ideal.span s ^ n`**, the images of the products of fewer than `n` elements of `s`.
+* `TauCeti.span_range_prod_pow_quotient_span_pow_eq_top`: the same spanning set for a finite
+  family `c` of generators, written as the monomials `∏ i, c i ^ β i` of total degree `< n`.
 * `TauCeti.finite_quotient_span_pow_of_adjoin_eq_top`: `R ⧸ Ideal.span s ^ n` is a finite
   `A`-module when the finite set `s` generates `R` as an `A`-algebra, because that spanning set is
   then finite.
 * `TauCeti.finite_quotient_of_map_algebraMap_le`: finiteness of `R ⧸ I` over `A` transfers to
   `B ⧸ J` when `B ⧸ J` is finite over `R` and the two-sided ideal `J` contains the extension of `I`.
+* `TauCeti.span_range_smul_quotient_eq_top_of_map_algebraMap_le`: the explicit form of the
+  transfer, a spanning set of `B ⧸ J` over `A` from spanning sets of `R ⧸ I` over `A` and of `B`
+  over `R`.
 * `TauCeti.finite_quotient_pow_of_algebraMap_mem`: the combination of the two, for the powers of a
   two-sided ideal containing the image of a finite generating set, when `B` is finite over `R`.
 -/
@@ -124,12 +133,50 @@ theorem finite_quotient_span_pow_of_adjoin_eq_top {s : Set R} (hs : s.Finite)
   exact Module.finite_def.mpr (Submodule.fg_def.mpr
     ⟨_, Set.finite_range _, span_range_prod_quotient_span_pow_eq_top htop n⟩)
 
+/-- **A quotient by a power of the ideal spanned by a finite family of algebra generators is
+spanned by the monomials of total degree less than that power.**  This is
+`TauCeti.span_range_prod_quotient_span_pow_eq_top` with each product of generators collected
+into a monomial `∏ i, c i ^ β i`, whose total degree `∑ i, β i` is the length of the product. -/
+theorem span_range_prod_pow_quotient_span_pow_eq_top {ι : Type*} [Fintype ι] {c : ι → R}
+    (htop : Algebra.adjoin A (Set.range c) = ⊤) (n : ℕ) :
+    Submodule.span A (Set.range fun β : {β : ι → ℕ // ∑ i, β i < n} =>
+      Ideal.Quotient.mk (Ideal.span (Set.range c) ^ n) (∏ i, c i ^ (β : ι → ℕ) i)) = ⊤ := by
+  classical
+  refine top_unique ((span_range_prod_quotient_span_pow_eq_top htop n).ge.trans ?_)
+  rw [Submodule.span_le]
+  rintro - ⟨⟨k, f⟩, rfl⟩
+  choose g hg using fun j => (f j).property
+  refine Submodule.subset_span ⟨⟨fun i => Fintype.card {j // g j = i}, ?_⟩, ?_⟩
+  · have h := Fintype.sum_fiberwise' g fun _ => (1 : ℕ)
+    simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one, Fintype.card_fin] at h
+    simpa only [h] using k.isLt
+  · simp_rw [← hg, ← Fintype.prod_fiberwise' g c, Finset.prod_const, Finset.card_univ]
+
 end Commutative
 
 section Noncommutative
 
 variable {A R B : Type*} [CommSemiring A] [CommRing R] [Ring B] [Algebra A R] [Algebra A B]
   [Algebra R B] [IsScalarTower A R B]
+
+/-- If the two-sided ideal `J` of `B` contains the extension of the ideal `I` of `R`, then
+`B ⧸ J` is an `R ⧸ I`-algebra compatibly with its `R`- and `A`-algebra structures.  This is the
+quotient scalar-tower setup shared by `TauCeti.finite_quotient_of_map_algebraMap_le` and
+`TauCeti.span_range_smul_quotient_eq_top_of_map_algebraMap_le`. -/
+private theorem exists_algebra_quotient_isScalarTower {I : Ideal R} {J : Ideal B}
+    [J.IsTwoSided] (hIJ : I.map (algebraMap R B) ≤ J) :
+    ∃ _ : Algebra (R ⧸ I) (B ⧸ J),
+      IsScalarTower R (R ⧸ I) (B ⧸ J) ∧ IsScalarTower A (R ⧸ I) (B ⧸ J) := by
+  -- Quotient scalar-tower setup adapted from `Algebra.trace_quotient_pow_mk` in
+  -- `TauCeti.RingTheory.Trace.QuotientPow`.
+  let _ : Algebra (R ⧸ I) (B ⧸ J) :=
+    Ideal.Quotient.algebraQuotientOfLEComap (Ideal.map_le_iff_le_comap.mp hIJ)
+  -- The structure map is `Ideal.quotientMap`, whose defining lift sends `mk I r` to
+  -- `mk J (algebraMap R B r)`. This also defines the direct `R`-algebra map into `B ⧸ J`,
+  -- so composing with `mk I` gives that map definitionally.
+  refine ⟨‹_›, .of_algebraMap_eq' rfl, .of_algebraMap_eq fun a ↦ ?_⟩
+  -- Both quotient structure maps are induced by the original algebra maps.
+  exact congrArg (Ideal.Quotient.mk J) (IsScalarTower.algebraMap_apply A R B a)
 
 /-- **Module-finiteness of a quotient passes from the commutative base to a finite quotient
 module.** If `B ⧸ J` is finite over the commutative ring `R` of central scalars and the two-sided
@@ -140,19 +187,36 @@ theorem finite_quotient_of_map_algebraMap_le {I : Ideal R} {J : Ideal B}
     [J.IsTwoSided] [Module.Finite R (B ⧸ J)]
     (hIJ : I.map (algebraMap R B) ≤ J) (h : Module.Finite A (R ⧸ I)) :
     Module.Finite A (B ⧸ J) := by
-  -- Quotient scalar-tower setup adapted from `Algebra.trace_quotient_pow_mk` in
-  -- `TauCeti.RingTheory.Trace.QuotientPow`.
-  let _ : Algebra (R ⧸ I) (B ⧸ J) :=
-    Ideal.Quotient.algebraQuotientOfLEComap (Ideal.map_le_iff_le_comap.mp hIJ)
-  -- The structure map is `Ideal.quotientMap`, whose defining lift sends `mk I r` to
-  -- `mk J (algebraMap R B r)`. This also defines the direct `R`-algebra map into `B ⧸ J`,
-  -- so composing with `mk I` gives that map definitionally.
-  have : IsScalarTower R (R ⧸ I) (B ⧸ J) := .of_algebraMap_eq' rfl
+  obtain ⟨_, _, _⟩ := exists_algebra_quotient_isScalarTower (A := A) hIJ
   have : Module.Finite (R ⧸ I) (B ⧸ J) := Module.Finite.of_restrictScalars_finite R _ _
-  have : IsScalarTower A (R ⧸ I) (B ⧸ J) := .of_algebraMap_eq fun a ↦ by
-    -- Both quotient structure maps are induced by the original algebra maps.
-    exact congrArg (Ideal.Quotient.mk J) (IsScalarTower.algebraMap_apply A R B a)
   exact Module.Finite.trans (R ⧸ I) (B ⧸ J)
+
+/-- **An explicit spanning set of a quotient of an algebra over central scalars.**  If the
+two-sided ideal `J` of `B` contains the extension of the ideal `I` of `R`, the family `u` spans
+`R ⧸ I` over `A` and the family `t` spans `B` over `R`, then the products `u a • t j` span
+`B ⧸ J` over `A`.  This is the explicit form of `TauCeti.finite_quotient_of_map_algebraMap_le`. -/
+theorem span_range_smul_quotient_eq_top_of_map_algebraMap_le {I : Ideal R} {J : Ideal B}
+    [J.IsTwoSided] (hIJ : I.map (algebraMap R B) ≤ J) {μ κ : Type*} {u : μ → R}
+    (hu : Submodule.span A (Set.range fun a => Ideal.Quotient.mk I (u a)) = ⊤) {t : κ → B}
+    (ht : Submodule.span R (Set.range t) = ⊤) :
+    Submodule.span A (Set.range fun x : μ × κ => Ideal.Quotient.mk J (u x.1 • t x.2)) = ⊤ := by
+  obtain ⟨_, _, _⟩ := exists_algebra_quotient_isScalarTower (A := A) hIJ
+  have ht' : Submodule.span (R ⧸ I) (Set.range fun j => Ideal.Quotient.mk J (t j)) = ⊤ := by
+    have h : Submodule.span R (Set.range fun j => Ideal.Quotient.mk J (t j)) = ⊤ := by
+      have h := Submodule.span_image (Ideal.Quotient.mkₐ R J).toLinearMap (s := Set.range t)
+      rw [ht, Submodule.map_top, LinearMap.range_eq_top.mpr (Ideal.Quotient.mkₐ_surjective R J),
+        ← Set.range_comp] at h
+      simpa [Function.comp_def] using h
+    rw [← Submodule.restrictScalars_eq_top_iff R, eq_top_iff, ← h]
+    exact Submodule.span_le_restrictScalars R (R ⧸ I) _
+  -- `mk J` is `R`-linear, and `R` acts on `B ⧸ J` through `R ⧸ I` by the scalar tower.
+  have hx (x : μ × κ) : Ideal.Quotient.mk J (u x.1 • t x.2) =
+      Ideal.Quotient.mk I (u x.1) • Ideal.Quotient.mk J (t x.2) := by
+    rw [← Ideal.Quotient.mkₐ_eq_mk R, map_smul, Ideal.Quotient.mkₐ_eq_mk,
+      ← Ideal.Quotient.algebraMap_eq, IsScalarTower.algebraMap_smul]
+  have h := Submodule.span_smul_of_span_eq_top hu (Set.range fun j => Ideal.Quotient.mk J (t j))
+  rw [ht', Submodule.restrictScalars_top, Set.range_smul_range] at h
+  simpa only [hx] using h
 
 /-- **Every power of a two-sided ideal containing a finite set of algebra generators of the central
 scalars has a finite-module quotient.**  This is the form consumed downstream: `s` generates the

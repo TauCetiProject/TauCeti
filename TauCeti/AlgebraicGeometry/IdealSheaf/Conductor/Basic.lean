@@ -37,6 +37,10 @@ neighbourhood of `y` (`AlgebraicGeometry.Scheme.Hom.notMem_support_conductor_iff
   `Γ(X, f⁻¹ U)` over `Γ(Y, U)`.
 * `AlgebraicGeometry.Scheme.Hom.conductor_of_isAffine`: over an affine target it is the ideal sheaf
   of the conductor of the global sections.
+* `AlgebraicGeometry.Scheme.Hom.conductor_SpecMap`: for a ring map `f : A ⟶ B` with `Spec.map f`
+  finite, the conductor of `Spec.map f` is the ideal sheaf of the conductor of `A → B`.
+* `AlgebraicGeometry.Scheme.Hom.conductor_Spec_algebraMap`: the same formula for `Spec.algebraMap`,
+  using the given `A`-algebra structure on `B`.
 * `AlgebraicGeometry.Scheme.Hom.ker_le_conductor`: the kernel ideal sheaf of `f` is contained in
   the conductor.
 * `AlgebraicGeometry.Scheme.Hom.conductor_eq_top_iff`: the conductor is the unit ideal sheaf
@@ -54,6 +58,11 @@ neighbourhood of `y` (`AlgebraicGeometry.Scheme.Hom.notMem_support_conductor_iff
   (`TauCeti/AlgebraicGeometry/Modules/Annihilator.lean`) and
   `AlgebraicGeometry.Scheme.Modules.fittingIdeal`
   (`TauCeti/AlgebraicGeometry/Modules/FittingIdeal/Basic.lean`).
+
+The statement of `AlgebraicGeometry.Scheme.Hom.conductor_SpecMap` is adapted from
+[QPainleve (Apache-2.0)][QPainleve].
+
+[QPainleve]: https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/Conductor.lean
 -/
 
 public section
@@ -79,7 +88,7 @@ private theorem map_conductor_basicOpen (U : Y.affineOpens) (g : Γ(Y, U)) :
       TauCeti.Algebra.conductor Γ(Y, Y.basicOpen g) Γ(X, f ⁻¹ᵁ Y.basicOpen g) := by
   let := (f.app U).hom.toAlgebra
   let := (f.app (Y.basicOpen g)).hom.toAlgebra
-  have hle : f ⁻¹ᵁ Y.basicOpen g ≤ f ⁻¹ᵁ U.1 := f.preimage_mono (Y.basicOpen_le g)
+  have hle : f ⁻¹ᵁ Y.basicOpen g ≤ f ⁻¹ᵁ U.val := f.preimage_mono (Y.basicOpen_le g)
   let : Algebra Γ(X, f ⁻¹ᵁ U) Γ(X, f ⁻¹ᵁ Y.basicOpen g) :=
     (X.presheaf.map (homOfLE hle).op).hom.toAlgebra
   let : Algebra Γ(Y, U) Γ(X, f ⁻¹ᵁ Y.basicOpen g) :=
@@ -90,12 +99,12 @@ private theorem map_conductor_basicOpen (U : Y.affineOpens) (g : Γ(Y, U)) :
     .of_algebraMap_eq' (by
       simp only [RingHom.algebraMap_toAlgebra, ← CommRingCat.hom_comp, Scheme.Hom.naturality]
       rfl)
-  have : Module.Finite Γ(Y, U) Γ(X, f ⁻¹ᵁ U) := IsFinite.finite_app f U U.2
-  have := U.2.isLocalization_basicOpen g
+  have : Module.Finite Γ(Y, U) Γ(X, f ⁻¹ᵁ U) := IsFinite.finite_app f U U.property
+  have := U.property.isLocalization_basicOpen g
   -- `Γ(X, f⁻¹ D(g)) = Γ(X, D(f g))` is the localization of `Γ(X, f⁻¹ U)` at the image of `g`.
   have : IsLocalization.Away (algebraMap Γ(Y, U) Γ(X, f ⁻¹ᵁ U) g)
       Γ(X, f ⁻¹ᵁ Y.basicOpen g) :=
-    (U.2.preimage f).isLocalization_of_eq_basicOpen _ (homOfLE hle) (f.preimage_basicOpen g)
+    (U.property.preimage f).isLocalization_of_eq_basicOpen _ (homOfLE hle) (f.preimage_basicOpen g)
   have : IsLocalization (Algebra.algebraMapSubmonoid Γ(X, f ⁻¹ᵁ U) (.powers g))
       Γ(X, f ⁻¹ᵁ Y.basicOpen g) := by
     rwa [Algebra.algebraMapSubmonoid, Submonoid.map_powers]
@@ -154,7 +163,7 @@ theorem conductor_eq_top_iff : f.conductor = ⊤ ↔ IsClosedImmersion f := by
   rw [isClosedImmersion_iff_isAffineHom, and_iff_right (inferInstance : IsAffineHom f),
     Scheme.IdealSheafData.ext_iff, funext_iff]
   simp only [Scheme.IdealSheafData.ideal_top, Pi.top_apply, conductor_ideal_eq_top_iff]
-  exact ⟨fun h U hU ↦ h ⟨U, hU⟩, fun h U ↦ h U U.2⟩
+  exact ⟨fun h U hU ↦ h ⟨U, hU⟩, fun h U ↦ h U U.property⟩
 
 /-- The conductor of a closed immersion is the unit ideal sheaf. -/
 @[simp]
@@ -166,7 +175,7 @@ conductor of `f` exactly when it has an affine neighbourhood `U` over which
 `Γ(Y, U) → Γ(X, f⁻¹ U)` is surjective. -/
 theorem notMem_support_conductor_iff {y : Y} :
     y ∉ f.conductor.support ↔
-      ∃ U : Y.affineOpens, y ∈ U.1 ∧ Function.Surjective (f.app U) := by
+      ∃ U : Y.affineOpens, y ∈ U.val ∧ Function.Surjective (f.app U) := by
   refine ⟨fun hy ↦ ?_, fun ⟨U, hyU, hU⟩ ↦ ?_⟩
   · obtain ⟨_, ⟨U, hU, rfl⟩, hyU, -⟩ := Y.isBasis_affineOpens.exists_subset_of_mem_open
       (Set.mem_univ y) isOpen_univ
@@ -184,5 +193,29 @@ theorem notMem_support_conductor_iff {y : Y} :
     simp [hyU]
 
 end
+
+/-- The conductor ideal sheaf of a finite morphism of spectra `Spec.map f` is the ideal sheaf
+of the conductor of the ring map `f`. -/
+theorem conductor_SpecMap {A B : CommRingCat.{u}} (f : A ⟶ B) [IsFinite (Spec.map f)] :
+    (Spec.map f).conductor = IdealSheafData.ofIdealTop
+      (letI := f.hom.toAlgebra
+       (TauCeti.Algebra.conductor A B).map (Scheme.ΓSpecIso A).inv.hom) := by
+  let := f.hom.toAlgebra
+  let := (Spec.map f).appTop.hom.toAlgebra
+  rw [conductor_of_isAffine]
+  congr 1
+  refine TauCeti.Algebra.conductor_eq_map_of_ringEquiv
+    (Scheme.ΓSpecIso A).commRingCatIsoToRingEquiv.symm
+    (Scheme.ΓSpecIso B).commRingCatIsoToRingEquiv.symm (fun a ↦ ?_)
+  exact (congrArg (fun g : A ⟶ Γ(Spec B, ⊤) ↦ g a) (Scheme.ΓSpecIso_inv_naturality f)).symm
+
+/-- The conductor of the finite morphism `Spec.algebraMap A B` is the ideal sheaf associated to
+the conductor of the given `A`-algebra `B`. -/
+theorem conductor_Spec_algebraMap {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
+    [IsFinite (Spec.algebraMap A B)] :
+    (Spec.algebraMap A B).conductor = IdealSheafData.ofIdealTop
+      ((TauCeti.Algebra.conductor A B).map (Scheme.ΓSpecIso (.of A)).inv.hom) := by
+  unfold Spec.algebraMap
+  rw [conductor_SpecMap, CommRingCat.hom_ofHom, toAlgebra_algebraMap]
 
 end AlgebraicGeometry.Scheme.Hom

@@ -7,15 +7,16 @@ module
 
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Proper
 public import Mathlib.AlgebraicGeometry.Noetherian
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ClosedImmersion
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.KrullDimension
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.KrullDimension
 
 /-!
-# The projective spectrum of a finite module
+# The projective spectrum of a symmetric algebra
 
 The coefficient morphism `Proj(Sym M) ⟶ Spec R` is proper when `M` is a finite
 `R`-module, even when `M` is not free or projective. Over a Noetherian coefficient ring,
@@ -30,7 +31,16 @@ lines in a finite locally free representation `V`, use `M = V∨`.
 quasi-compactness instances require only `Module.Finite R M`; its Noetherianity instance
 also requires `IsNoetherianRing R`. The chart formula describes this morphism on the
 standard affine charts, and the standard opens of a spanning family of linear forms cover
-the projective spectrum. Its source is Jacobson whenever `Spec R` is Jacobson.
+the projective spectrum; for `M` free of rank one the standard open of the coordinate is
+already everything. Its source is Jacobson whenever `Spec R` is Jacobson. The morphism
+`Proj(Sym M) ⟶ Proj(Sym N)` induced by a graded lift `Sym N → Sym M` lies over `Spec R`.
+
+For an arbitrary family of coordinate modules, projection onto a block `M i` induces the
+closed immersion `projPiι R M i : Proj(Sym (M i)) ⟶ Proj(Sym (Π i, M i))` over `Spec R`.
+The lemma `projPiι_preimage_basicOpen_ι` describes its pullback of a standard open, and
+`pairwise_disjoint_range_projPiι` shows that distinct blocks have disjoint images, without
+any finiteness assumption on the family. These embeddings are used to embed finite scheme
+coproducts of projective schemes in the projective spectrum of a finite coordinate module.
 
 For a nonzero free module `M` over a domain, `Proj(Sym M)` is integral. Over a field `k` it is
 the projective space of lines in `M∨`, of Krull dimension at most `dim M - 1`. These are the
@@ -95,20 +105,14 @@ theorem awayι_projToSpec {f : SymmetricAlgebra R M} {n : ℕ}
 spectrum of the symmetric algebra. -/
 theorem iSup_basicOpen_ι_eq_top {κ : Type*} (v : κ → M)
     (hv : Submodule.span R (Set.range v) = ⊤) :
-    ⨆ j, Proj.basicOpen (homogeneousSubmodule R M) (_root_.SymmetricAlgebra.ι R M (v j)) = ⊤ := by
-  refine Proj.iSup_basicOpen_eq_top' _ _ (fun j ↦ ⟨1, ι_mem_homogeneousSubmodule R M _⟩)
-    (top_unique ?_)
-  rintro a -
-  -- The images of `v` generate over `R` because they span the generators `range ι`.
-  have ha : a ∈ Algebra.adjoin R (Set.range fun j ↦ _root_.SymmetricAlgebra.ι R M (v j)) := by
-    rw [← Algebra.adjoin_span, Set.range_comp', ← Submodule.map_span, hv, Submodule.map_top,
-      LinearMap.coe_range, SymmetricAlgebra.adjoin_range_ι]
-    exact Algebra.mem_top
-  induction ha using Algebra.adjoin_induction with
-  | mem x hx => exact Algebra.subset_adjoin hx
-  | algebraMap r => exact Subalgebra.algebraMap_mem _ (algebraMap R (homogeneousSubmodule R M 0) r)
-  | add x y _ _ hx hy => exact add_mem hx hy
-  | mul x y _ _ hx hy => exact mul_mem hx hy
+    ⨆ j, Proj.basicOpen (homogeneousSubmodule R M) (_root_.SymmetricAlgebra.ι R M (v j)) = ⊤ :=
+  Proj.iSup_basicOpen_eq_top _ _ (irrelevant_eq_span_ι v hv).le
+
+/-- If a single element `x` spans `M` (for instance the coordinate of projective space of
+dimension zero), the standard open `D₊(x)` is the whole of `Proj (Sym M)`. -/
+theorem basicOpen_ι_eq_top {x : M} (hx : Submodule.span R {x} = ⊤) :
+    Proj.basicOpen (homogeneousSubmodule R M) (_root_.SymmetricAlgebra.ι R M x) = ⊤ := by
+  simpa using iSup_basicOpen_ι_eq_top R M (fun _ : Unit ↦ x) (by simpa using hx)
 
 /-- The projective spectrum of a finite module is proper over the coefficient ring.
 Freeness and projectivity are not required. -/
@@ -126,6 +130,31 @@ noncomputable instance instOverProj : (Proj (homogeneousSubmodule R M)).Over (Sp
 /-- The structure morphism of the projective spectrum of a symmetric algebra is `projToSpec`. -/
 theorem over_eq_projToSpec : Proj (homogeneousSubmodule R M) ↘ Spec (.of R) = projToSpec R M :=
   (rfl)
+
+/-- The projective morphism induced by a graded lift `Sym_R N → Sym_R M` of a linear map from `N`
+to the degree-one part of `Sym_R M` commutes with the coefficient morphisms `projToSpec`. -/
+@[reassoc (attr := simp)]
+theorem map_gradedLift_projToSpec {N : Type u} [AddCommMonoid N] [Module R N]
+    (f : N →ₗ[R] homogeneousSubmodule R M 1)
+    (hf : HomogeneousIdeal.irrelevant (homogeneousSubmodule R M) ≤
+      (HomogeneousIdeal.irrelevant (homogeneousSubmodule R N)).map
+        (_root_.SymmetricAlgebra.gradedLift R (homogeneousSubmodule R M) f)) :
+    Proj.map (_root_.SymmetricAlgebra.gradedLift R (homogeneousSubmodule R M) f) hf ≫
+      projToSpec R N = projToSpec R M := by
+  rw [projToSpec_def, projToSpec_def, ← Proj.toSpecCoeff_def, ← Proj.toSpecCoeff_def]
+  exact Proj.map_toSpecCoeff _ _ hf
+    (_root_.SymmetricAlgebra.gradedLift_gradedZeroRingHom_algebraMap R _ f)
+
+/-- The projective morphism induced by a graded lift `Sym_R N → Sym_R M` lies over the
+coefficient ring. -/
+instance instIsOverMapGradedLift {N : Type u} [AddCommMonoid N] [Module R N]
+    (f : N →ₗ[R] homogeneousSubmodule R M 1)
+    (hf : HomogeneousIdeal.irrelevant (homogeneousSubmodule R M) ≤
+      (HomogeneousIdeal.irrelevant (homogeneousSubmodule R N)).map
+        (_root_.SymmetricAlgebra.gradedLift R (homogeneousSubmodule R M) f)) :
+    (Proj.map (_root_.SymmetricAlgebra.gradedLift R (homogeneousSubmodule R M) f) hf).IsOver
+      (Spec (.of R)) :=
+  ⟨map_gradedLift_projToSpec R M f hf⟩
 
 /-- The projective spectrum of a finite module is proper over the coefficient ring, as a scheme
 over it. -/
@@ -178,5 +207,107 @@ theorem topologicalKrullDim_proj_add_one_le_finrank (k : Type u) [Field k] [Modu
   let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
   exact (Proj.topologicalKrullDim_add_one_le_ringKrullDim _).trans_eq
     (ringKrullDim_eq_finrank k M)
+
+end TauCeti.SymmetricAlgebra
+
+namespace AlgebraicGeometry.Proj
+
+open TauCeti.SymmetricAlgebra
+
+variable (R : Type u) [CommRing R] {M N : Type u}
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+
+/-- When the graded lift of a linear map satisfies the irrelevant-ideal condition, the induced
+morphism of projective spectra commutes with the coefficient structure morphisms
+`TauCeti.SymmetricAlgebra.projToSpec`. -/
+@[reassoc (attr := simp)]
+theorem map_gradedMap_projToSpec (f : M →ₗ[R] N)
+    (hf : HomogeneousIdeal.irrelevant (homogeneousSubmodule R N) ≤
+      (HomogeneousIdeal.irrelevant (homogeneousSubmodule R M)).map
+        (SymmetricAlgebra.gradedMap R f)) :
+    map (SymmetricAlgebra.gradedMap R f) hf ≫ projToSpec R M = projToSpec R N := by
+  rw [projToSpec_def, projToSpec_def, ← toSpecCoeff_def, ← toSpecCoeff_def, map_toSpecCoeff]
+  intro r
+  apply Subtype.ext
+  simp [GradedRingHom.gradedZeroRingHom]
+
+end AlgebraicGeometry.Proj
+
+namespace TauCeti.SymmetricAlgebra
+
+universe v
+
+variable (R : Type (max u v)) [CommRing R] {ι : Type v}
+  (M : ι → Type (max u v)) [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+
+/-- The embedding of the projective spectrum of one coordinate block in that of the full
+product of coordinate modules. -/
+noncomputable def projPiι (i : ι) :
+    Proj (homogeneousSubmodule R (M i)) ⟶ Proj (homogeneousSubmodule R (∀ i, M i)) :=
+  Proj.map (SymmetricAlgebra.gradedMap R (LinearMap.proj i : (∀ i, M i) →ₗ[R] M i))
+    (HomogeneousIdeal.irrelevant_le_map_of_surjective _
+      (SymmetricAlgebra.gradedMap_surjective R (LinearMap.proj i) (Function.surjective_eval i)))
+
+/-- A coordinate-block embedding is the Proj map of the graded coordinate projection,
+independently of the proof that the irrelevant ideal maps onto the target irrelevant ideal. -/
+theorem projPiι_def (i : ι)
+    (h : HomogeneousIdeal.irrelevant (homogeneousSubmodule R (M i)) ≤
+      (HomogeneousIdeal.irrelevant (homogeneousSubmodule R (∀ i, M i))).map
+        (SymmetricAlgebra.gradedMap R (LinearMap.proj i))) :
+    projPiι R M i = Proj.map (SymmetricAlgebra.gradedMap R (LinearMap.proj i)) h := (rfl)
+
+/-- Each coordinate-block map is a closed immersion into the Proj of the product module. -/
+instance isClosedImmersion_projPiι (i : ι) : IsClosedImmersion (projPiι R M i) := by
+  rw [projPiι_def R M i (HomogeneousIdeal.irrelevant_le_map_of_surjective _
+    (SymmetricAlgebra.gradedMap_surjective R _ (Function.surjective_eval i)))]
+  exact Proj.isClosedImmersion_map _ _
+    (SymmetricAlgebra.gradedMap_surjective R (LinearMap.proj i) (Function.surjective_eval i))
+
+/-- Coordinate-block embeddings are morphisms over the coefficient ring. -/
+instance instIsOverProjPiι (i : ι) : (projPiι R M i).IsOver (Spec (.of R)) := by
+  rw [projPiι_def R M i (HomogeneousIdeal.irrelevant_le_map_of_surjective _
+    (SymmetricAlgebra.gradedMap_surjective R _ (Function.surjective_eval i)))]
+  simp only [SymmetricAlgebra.gradedMap_def]
+  exact instIsOverMapGradedLift R _ _ _
+
+/-- Pulling back a standard open along a coordinate-block embedding evaluates its linear
+coordinate in that block. -/
+@[simp]
+theorem projPiι_preimage_basicOpen_ι (i : ι) (m : ∀ i, M i) :
+    projPiι R M i ⁻¹ᵁ Proj.basicOpen (homogeneousSubmodule R (∀ i, M i))
+      (SymmetricAlgebra.ι R (∀ i, M i) m) =
+        Proj.basicOpen (homogeneousSubmodule R (M i)) (SymmetricAlgebra.ι R (M i) (m i)) := by
+  simp [projPiι]
+
+/-- The coordinate-block images in the projective spectrum of the product are pairwise
+disjoint for arbitrary index families and coordinate modules, with no finiteness hypothesis.
+This holds over every commutative ring, including nonreduced rings. -/
+theorem pairwise_disjoint_range_projPiι :
+    Pairwise fun i j ↦ Disjoint (Set.range (projPiι R M i)) (Set.range (projPiι R M j)) := by
+  classical
+  intro i j hij
+  apply Set.disjoint_left.mpr
+  rintro _ ⟨x, rfl⟩ ⟨y, hxy⟩
+  -- The degree-one standard-open cover supplies a nonvanishing coordinate in this block.
+  have hcover := iSup_basicOpen_ι_eq_top R (M i) (id : M i → M i)
+    (by simp)
+  simp only [id_eq] at hcover
+  have hx : x ∈ ⨆ m : M i, Proj.basicOpen (homogeneousSubmodule R (M i))
+      (SymmetricAlgebra.ι R (M i) m) := by rw [hcover]; trivial
+  obtain ⟨m, hm⟩ := TopologicalSpace.Opens.mem_iSup.mp hx
+  let v : ∀ i, M i := Pi.single i m
+  let U := Proj.basicOpen (homogeneousSubmodule R (∀ i, M i))
+    (SymmetricAlgebra.ι R (∀ i, M i) v)
+  have hxU : projPiι R M i x ∈ U := by
+    have heq := projPiι_preimage_basicOpen_ι R M i v
+    apply (Scheme.Hom.mem_preimage _).mp
+    rw [heq]
+    simpa [v] using hm
+  have hyU : y ∈ projPiι R M j ⁻¹ᵁ U :=
+    (Scheme.Hom.mem_preimage _).mpr (hxy ▸ hxU)
+  have heq := projPiι_preimage_basicOpen_ι R M j v
+  have : y ∈ Proj.basicOpen (homogeneousSubmodule R (M j)) (0 : SymmetricAlgebra R (M j)) := by
+    simpa [U, v, hij.symm] using (congrArg (fun W ↦ y ∈ W) heq).mp hyU
+  simp at this
 
 end TauCeti.SymmetricAlgebra

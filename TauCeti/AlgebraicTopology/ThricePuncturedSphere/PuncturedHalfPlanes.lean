@@ -45,6 +45,8 @@ the one for `B` is transported from it along the involution `z ↦ 1 − z`, whi
 * `zpowers_periph0Left`, `zpowers_periph1Right`: each class generates its fundamental group.
 * `isPathConnected_leftOpen`, `isPathConnected_rightOpen`: `A` and `B` are path connected, being
   homotopy equivalent to a circle.
+* `not_isSimplyConnected_leftOpen`, `not_isSimplyConnected_rightOpen`: neither piece is simply
+  connected, since each has infinite cyclic fundamental group.
 
 ## References
 
@@ -85,7 +87,7 @@ theorem map_val_periph0Left :
         FundamentalGroup ThricePuncturedSphere basePt)
       (FundamentalGroup leftOpen ⟨basePt, basePt_mem_leftOpen⟩)
       (fun _ => FundamentalGroup ThricePuncturedSphere basePt) MonoidHom.instFunLike
-      (FundamentalGroup.map ⟨Subtype.val, continuous_subtype_val⟩ _) periph0Left = periph0 := by
+      (FundamentalGroup.map ⟨Subtype.val, continuous_subtypeVal⟩ _) periph0Left = periph0 := by
   rw [periph0Left, periph0_def]
   -- Mapping a loop class is represented by mapping the loop, and `⟦γ0⟧` is notation for
   -- `Path.Homotopic.Quotient.mk γ0`.
@@ -102,7 +104,7 @@ theorem map_val_periph1Right :
         FundamentalGroup ThricePuncturedSphere basePt)
       (FundamentalGroup rightOpen ⟨basePt, basePt_mem_rightOpen⟩)
       (fun _ => FundamentalGroup ThricePuncturedSphere basePt) MonoidHom.instFunLike
-      (FundamentalGroup.map ⟨Subtype.val, continuous_subtype_val⟩ _) periph1Right = periph1 := by
+      (FundamentalGroup.map ⟨Subtype.val, continuous_subtypeVal⟩ _) periph1Right = periph1 := by
   rw [periph1Right, periph1_def]
   -- Mapping a loop class is represented by mapping the loop, and `⟦γ1⟧` is notation for
   -- `Path.Homotopic.Quotient.mk γ1`.
@@ -125,8 +127,9 @@ private theorem sphere_subset_halfPlane : sphere (0 : ℂ) (1 / 2) ⊆ {z : ℂ 
 
 /-- `A` as a subset of `ℂ`: the half-plane `re z < 1` punctured at `0`. -/
 private def leftOpenHomeomorph : leftOpen ≃ₜ ↥({z : ℂ | z.re < 1} \ {0}) where
-  toFun w := ⟨w.1.1, mem_leftOpen.mp w.2, w.1.ne_zero⟩
-  invFun z := ⟨⟨z.1, z.2.2, fun h => by simpa [h] using z.2.1⟩, mem_leftOpen.mpr z.2.1⟩
+  toFun w := ⟨w.val.val, mem_leftOpen.mp w.property, w.val.ne_zero⟩
+  invFun z := ⟨⟨z.val, z.property.2, fun h => by simpa [h] using z.property.1⟩,
+      mem_leftOpen.mpr z.property.1⟩
   left_inv _ := rfl
   right_inv _ := rfl
   continuous_toFun := by fun_prop
@@ -156,8 +159,9 @@ theorem leftOpenFundamentalGroupMulEquivInt_periph0Left :
     ← starConvex_halfPlane.fundamentalGroupMulEquivInt_sphereLoop one_half_pos
       sphere_subset_halfPlane]
   congr 1
-  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply, FundamentalGroup.mapOfEq_apply,
-    periph0Left]
+  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply]
+  erw [FundamentalGroup.mapOfEq_apply]
+  rw [periph0Left]
   dsimp only [FundamentalGroup.fromPath, FundamentalGroup.fromArrow]
   rw [← Path.Homotopic.Quotient.mk_map, ← Path.Homotopic.Quotient.mk_cast]
   congr 2
@@ -180,8 +184,9 @@ private theorem mob01LeftRight_basePt :
 private theorem homeomorphMulEquivOfEq_mob01LeftRight_periph0Left :
     FundamentalGroup.homeomorphMulEquivOfEq mob01LeftRight mob01LeftRight_basePt periph0Left =
       periph1Right := by
-  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply, FundamentalGroup.mapOfEq_apply,
-    periph0Left, periph1Right, ← Path.Homotopic.Quotient.mk_map,
+  rw [FundamentalGroup.homeomorphMulEquivOfEq_apply]
+  erw [FundamentalGroup.mapOfEq_apply]
+  rw [periph0Left, periph1Right, ← Path.Homotopic.Quotient.mk_map,
     ← Path.Homotopic.Quotient.mk_cast]
   congr 2
   ext t
@@ -206,7 +211,23 @@ theorem rightOpenFundamentalGroupMulEquivInt_periph1Right :
     homeomorphMulEquivOfEq_mob01LeftRight_periph0Left.symm,
     leftOpenFundamentalGroupMulEquivInt_periph0Left]
 
-/-! ### Path-connectedness -/
+/-! ### Connectedness of the pieces -/
+
+/-- The subset `leftOpen` of the thrice-punctured sphere is not simply connected: it is
+homeomorphic to the complex half-plane `re z < 1` punctured at `0`, whose fundamental group is
+infinite cyclic. -/
+theorem not_isSimplyConnected_leftOpen : ¬ IsSimplyConnected leftOpen := by
+  intro h
+  exact starConvex_halfPlane.not_simplyConnectedSpace_diff_singleton one_half_pos
+    sphere_subset_halfPlane
+    (leftOpenHomeomorph.toHomotopyEquiv.simplyConnectedSpace_iff.mp h.simplyConnectedSpace)
+
+/-- The punctured half-plane `rightOpen` is not simply connected, since it is homeomorphic
+to `leftOpen` by `z ↦ 1 − z`. -/
+theorem not_isSimplyConnected_rightOpen : ¬ IsSimplyConnected rightOpen := by
+  intro h
+  exact not_isSimplyConnected_leftOpen
+    (mob01LeftRight.toHomotopyEquiv.simplyConnectedSpace_iff.mpr h.simplyConnectedSpace)
 
 /-- `A = {re z < 1}` is path connected: it is homotopy equivalent to the circle `|z| = 1/2`. -/
 theorem isPathConnected_leftOpen : IsPathConnected leftOpen := by

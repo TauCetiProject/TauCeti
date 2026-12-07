@@ -8,9 +8,10 @@ module
 public import Mathlib.Topology.Algebra.Order.Field
 
 import Mathlib.Tactic.Linarith
+import Mathlib.Topology.Order.DenselyOrdered
 
 /-!
-# Ratios, reciprocals of vanishing powers, and one-sided bounds in ordered fields
+# Ratios, reciprocals of vanishing powers and one-sided bounds
 
 Mathlib's `Mathlib/Topology/Algebra/Order/Field.lean` proves
 `tendsto_bdd_div_atTop_nhds_zero`: a numerator confined to a fixed interval, divided by a
@@ -18,11 +19,13 @@ denominator that diverges to `atTop`, tends to `0`. This file records the compan
 for a numerator that is *not* bounded but instead tracks the denominator: if `f` agrees with `g`
 up to a two-sided additive bounded error and `g` diverges, then `f / g` tends to `1`.
 
-It also records that the reciprocal of a positive power of `x - a` diverges to `atTop` as `x`
-tends to `a` from the right, and likewise for `a - x` from the left. These are the one-sided
-blow-ups of `tendsto_inv_nhdsGT_zero` along a vanishing power, and their consequence that
-`x / (1 - x)` diverges as `x` tends to `1` from the left. Finally, it records the
-one-sided bound `x ^ 2 < 1` for `x` sufficiently close to `1` from below.
+It also records that the reciprocal of a power of `x - a` diverges to `atTop` as `x` tends to `a`
+from the right exactly when the exponent is positive, and likewise for `a - x` from the left.
+These are the one-sided blow-ups of `tendsto_inv_nhdsGT_zero` along a vanishing power, and their
+consequence that `x / (a - x)` diverges as `x` tends to `a` from the left exactly when `a > 0`.
+Multiplication by a positive constant maps the right neighbourhoods of `0` into themselves, and
+`r * c` tends to `0` as `r` tends to `0` from above. Finally, it records the one-sided bound
+`x ^ n < 1`, for `n ≠ 0`, for `x` sufficiently close to `1` from below.
 
 ## Main results
 
@@ -31,19 +34,27 @@ one-sided bound `x ^ 2 < 1` for `x` sufficiently close to `1` from below.
   eventually along `l`, `g - C₂ ≤ f ≤ g + C₁` for constants `C₁` and `C₂`, then `f / g` tends
   to `1`. No property of the denominator beyond divergence is used: the additive error washes
   out because `g` blows up.
-* `TauCeti.tendsto_inv_pow_sub_nhdsGT`, `TauCeti.tendsto_inv_pow_sub_nhdsLT` — for `k ≠ 0`,
+* `TauCeti.tendsto_inv_pow_sub_nhdsGT_iff`, `TauCeti.tendsto_inv_pow_sub_nhdsLT_iff` —
   `((x - a) ^ k)⁻¹` tends to `atTop` as `x` tends to `a` from the right, and `((a - x) ^ k)⁻¹`
-  tends to `atTop` as `x` tends to `a` from the left.
-* `TauCeti.tendsto_div_one_sub_nhdsLT_one` — `x / (1 - x)` tends to `atTop` as `x` tends to `1`
-  from the left.
-
-* `TauCeti.eventually_sq_lt_one_nhdsLT_one` — eventually `x ^ 2 < 1` along `𝓝[<] 1`.
+  tends to `atTop` as `x` tends to `a` from the left, if and only if `k ≠ 0`.
+* `TauCeti.tendsto_div_sub_nhdsLT_iff` — `x / (a - x)` tends to `atTop` as `x` tends to `a` from
+  the left if and only if `0 < a`.
+* `TauCeti.eventually_pow_lt_one_nhdsLT_one` — for `n ≠ 0`, eventually `x ^ n < 1` along
+  `𝓝[<] 1`, in any linearly ordered monoid with zero in which `0 ≤ 1` and left multiplication by
+  a nonnegative element is monotone.
+* `TauCeti.tendsto_const_mul_nhdsGT_zero` — `x ↦ c x` maps `𝓝[>] 0` into itself for `c > 0`, in an
+  ordered field and in `ℝ≥0` alike.
+* `TauCeti.tendsto_mul_const_nhdsGT_zero` — `r * c` tends to `0` as `r` tends to `0` from
+  above.
 
 ## Implementation notes
 
 The two error bounds are taken as separate `∃ C, ∀ᶠ …` hypotheses rather than as a single
 bound on `|f - g|`, because a caller that derives the two inequalities from different estimates
 arrives holding them in that shape and would otherwise have to recombine them.
+
+The two multiplication lemmas only need multiplication to be continuous in each argument
+separately (`SeparatelyContinuousMul`).
 
 ## References
 
@@ -77,43 +88,73 @@ theorem tendsto_div_nhds_one_of_le_add_const_of_sub_const_le {𝕜 α : Type*} [
   exact (add_zero (1 : 𝕜) ▸ h0.const_add 1).congr' <|
     (hg.eventually_gt_atTop 0).mono fun s h ↦ by grind
 
-/-- The square is strictly less than one sufficiently close to one from below. -/
-theorem eventually_sq_lt_one_nhdsLT_one {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] :
-    ∀ᶠ x : 𝕜 in 𝓝[<] 1, x ^ 2 < 1 := by
-  filter_upwards [Ioo_mem_nhdsLT (by simp : (-1 : 𝕜) < 1)] with x hx
-  nlinarith [hx.1, hx.2]
+/-- A nonzero power is strictly less than one sufficiently close to one from below. -/
+theorem eventually_pow_lt_one_nhdsLT_one {𝕜 : Type*} [MonoidWithZero 𝕜] [LinearOrder 𝕜]
+    [ZeroLEOneClass 𝕜] [PosMulMono 𝕜] [TopologicalSpace 𝕜] [ClosedIicTopology 𝕜] {n : ℕ}
+    (hn : n ≠ 0) : ∀ᶠ x : 𝕜 in 𝓝[<] 1, x ^ n < 1 := by
+  cases subsingleton_or_nontrivial 𝕜
+  · -- In the trivial monoid nothing lies below `1`.
+    filter_upwards [self_mem_nhdsWithin] with x hx
+    exact absurd (Subsingleton.elim x 1) hx.ne
+  · filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with x hx
+    exact pow_lt_one₀ hx.1.le hx.2 hn
+
+/-- A linear function `r ↦ r * c` tends to `0` as `r` tends to `0` from above. -/
+theorem tendsto_mul_const_nhdsGT_zero {𝕜 : Type*} [MulZeroClass 𝕜] [Preorder 𝕜]
+    [TopologicalSpace 𝕜] [SeparatelyContinuousMul 𝕜] (c : 𝕜) :
+    Tendsto (fun r : 𝕜 ↦ r * c) (𝓝[>] 0) (𝓝 0) :=
+  ((continuous_mul_const c).tendsto' 0 0 (zero_mul c)).mono_left nhdsWithin_le_nhds
 
 section InvPow
 
 variable {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜]
   [OrderTopology 𝕜] {a : 𝕜}
 
-/-- The reciprocal of `(x - a) ^ k`, for `k ≠ 0`, tends to `+∞` from the right of `a`. -/
-theorem tendsto_inv_pow_sub_nhdsGT {k : ℕ} (hk : k ≠ 0) :
-    Tendsto (fun x ↦ ((x - a) ^ k)⁻¹) (𝓝[>] a) atTop := by
-  refine tendsto_inv_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩)
+/-- The reciprocal of `(x - a) ^ k` tends to `+∞` from the right of `a` if and only if `k ≠ 0`. -/
+theorem tendsto_inv_pow_sub_nhdsGT_iff {k : ℕ} :
+    Tendsto (fun x ↦ ((x - a) ^ k)⁻¹) (𝓝[>] a) atTop ↔ k ≠ 0 := by
+  refine ⟨?_, fun hk ↦ tendsto_inv_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩)⟩
+  · rintro h rfl
+    simp only [pow_zero, inv_one] at h
+    exact not_tendsto_const_atTop _ _ h
   · exact (Continuous.tendsto' (f := fun x : 𝕜 ↦ (x - a) ^ k) (by fun_prop) a 0
       (by simp [zero_pow hk])).mono_left nhdsWithin_le_nhds
   · filter_upwards [self_mem_nhdsWithin] with x hx
     exact pow_pos (sub_pos.2 hx) k
 
-/-- The reciprocal of `(a - x) ^ k`, for `k ≠ 0`, tends to `+∞` from the left of `a`. -/
-theorem tendsto_inv_pow_sub_nhdsLT {k : ℕ} (hk : k ≠ 0) :
-    Tendsto (fun x ↦ ((a - x) ^ k)⁻¹) (𝓝[<] a) atTop := by
-  refine tendsto_inv_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩)
+/-- The reciprocal of `(a - x) ^ k` tends to `+∞` from the left of `a` if and only if `k ≠ 0`. -/
+theorem tendsto_inv_pow_sub_nhdsLT_iff {k : ℕ} :
+    Tendsto (fun x ↦ ((a - x) ^ k)⁻¹) (𝓝[<] a) atTop ↔ k ≠ 0 := by
+  refine ⟨?_, fun hk ↦ tendsto_inv_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩)⟩
+  · rintro h rfl
+    simp only [pow_zero, inv_one] at h
+    exact not_tendsto_const_atTop _ _ h
   · exact (Continuous.tendsto' (f := fun x : 𝕜 ↦ (a - x) ^ k) (by fun_prop) a 0
       (by simp [zero_pow hk])).mono_left nhdsWithin_le_nhds
   · filter_upwards [self_mem_nhdsWithin] with x hx
     exact pow_pos (sub_pos.2 hx) k
 
-/-- The ratio `x / (1 - x)` tends to `+∞` from the left of `1`. -/
-theorem tendsto_div_one_sub_nhdsLT_one :
-    Tendsto (fun x : 𝕜 ↦ x / (1 - x)) (𝓝[<] 1) atTop := by
-  have h := (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id).pos_mul_atTop one_pos
-    (tendsto_inv_pow_sub_nhdsLT (a := (1 : 𝕜)) one_ne_zero)
-  simpa [div_eq_mul_inv] using h
+/-- The ratio `x / (a - x)` tends to `+∞` from the left of `a` if and only if `0 < a`. -/
+theorem tendsto_div_sub_nhdsLT_iff :
+    Tendsto (fun x : 𝕜 ↦ x / (a - x)) (𝓝[<] a) atTop ↔ 0 < a := by
+  refine ⟨fun h ↦ ?_, fun ha ↦ ?_⟩
+  · -- Near `a` from the left the denominator is positive, so a positive ratio forces `0 < x < a`.
+    obtain ⟨x, hx, hxa⟩ := ((h.eventually_gt_atTop 0).and self_mem_nhdsWithin).exists
+    exact ((div_pos_iff_of_pos_right (sub_pos.2 hxa)).1 hx).trans hxa
+  · have h := (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id).pos_mul_atTop ha
+      (tendsto_inv_pow_sub_nhdsLT_iff (a := a).2 one_ne_zero)
+    simpa [div_eq_mul_inv] using h
 
 end InvPow
+
+/-- Multiplication by a constant `c > 0` maps the right neighbourhoods of `0` into themselves. This
+is the `Tendsto` form of Mathlib's `eventually_nhdsGT_zero_mul_left`, stated for any ordered type
+with a separately continuous strictly monotone multiplication, such as an ordered field or
+`ℝ≥0`. -/
+theorem tendsto_const_mul_nhdsGT_zero {𝕜 : Type*} [MulZeroClass 𝕜] [Preorder 𝕜]
+    [PosMulStrictMono 𝕜] [TopologicalSpace 𝕜] [SeparatelyContinuousMul 𝕜] {c : 𝕜} (hc : 0 < c) :
+    Tendsto (c * ·) (𝓝[>] 0) (𝓝[>] 0) :=
+  by simpa only [mul_zero, id_eq] using
+    Filter.TendstoNhdsWithinIoi.const_mul hc (tendsto_id (x := 𝓝[>] (0 : 𝕜)))
 
 end TauCeti

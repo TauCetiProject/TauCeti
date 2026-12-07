@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.EffectiveEpi.Comp
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import TauCeti.CategoryTheory.EffectiveEpi.Types
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
 
 /-!
 # Quasicompact and quasiseparated objects and morphisms of a topos
@@ -47,6 +48,8 @@ an object whose map to it is quasicompact is itself quasicompact
 * Quasicompact morphisms contain the identities and are stable under composition and base change;
   hence so are quasiseparated morphisms, through Mathlib's `MorphismProperty.diagonal`. Every
   monomorphism is quasiseparated (`TauCeti.Topos.monomorphisms_le_quasiseparated`).
+* `TauCeti.Topos.IsQuasiseparated.of_mono`: a subobject of a quasiseparated object is
+  quasiseparated.
 * `TauCeti.Topos.isQuasicompact_of_quasicompact`: the source of a quasicompact morphism with
   quasicompact target is quasicompact. In particular, if the terminal object is quasicompact, an
   object whose map to it is quasicompact is quasicompact
@@ -130,8 +133,14 @@ epimorphic. -/
 theorem isQuasicompact_of_isInitial {X : C} (hX : IsInitial X) : IsQuasicompact X := by
   intro ι Y π _
   refine ⟨∅, ⟨⟨{ desc := fun _ _ ↦ hX.to _, fac := fun _ _ i ↦ ?_, uniq := ?_ }⟩⟩⟩
-  · exact (Finset.notMem_empty _ i.2).elim
+  · exact (Finset.notMem_empty _ i.property).elim
   · exact fun _ _ _ _ ↦ hX.hom_ext _ _
+
+/-- A subobject of a quasiseparated object is quasiseparated: a fibre product over the subobject
+is also a fibre product over the ambient object. -/
+theorem IsQuasiseparated.of_mono {X X' : C} (m : X' ⟶ X) [Mono m] (hX : IsQuasiseparated X) :
+    IsQuasiseparated X' :=
+  fun _ _ _ f g _ _ h hY hZ ↦ hX (f ≫ m) (g ≫ m) _ _ (h.comp_mono m) hY hZ
 
 /-- Identities are quasicompact: a fibre product along an identity is isomorphic to the base. -/
 instance : (quasicompact : MorphismProperty C).ContainsIdentities where

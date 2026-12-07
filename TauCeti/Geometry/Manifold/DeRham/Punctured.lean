@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Geometry.Manifold.DeRham.HomotopyInvariance
 public import TauCeti.Geometry.Manifold.Instances.Sphere
 import Mathlib.Geometry.Manifold.Algebra.Structures
@@ -66,25 +67,25 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
 radial projection onto the unit sphere to the identity. It equals
 `((1 - t) / ‖x‖ + t) • x`, whose scalar factor is positive. -/
 private def puncturedHomotopy
-    (p : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens E) × Icc (0 : ℝ) 1) :
-    (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens E) :=
+    (p : puncturedSpace E × Icc (0 : ℝ) 1) : puncturedSpace E :=
   ⟨(1 - (p.2 : ℝ)) • NormedSpace.normalize (p.1 : E) + (p.2 : ℝ) • (p.1 : E), by
-    have h₁ : 0 < ‖(p.1 : E)‖⁻¹ := inv_pos.2 (norm_pos_iff.2 p.1.2)
+    have hp := mem_puncturedSpace.mp p.1.property
+    have h₁ : 0 < ‖(p.1 : E)‖⁻¹ := inv_pos.2 (norm_pos_iff.2 hp)
     have : 0 < (1 - (p.2 : ℝ)) * ‖(p.1 : E)‖⁻¹ + p.2 := by
-      rcases eq_or_lt_of_le p.2.2.1 with h | h
+      rcases eq_or_lt_of_le p.2.property.1 with h | h
       · simpa [← h] using h₁
-      · exact add_pos_of_nonneg_of_pos (mul_nonneg (sub_nonneg.2 p.2.2.2) h₁.le) h
+      · exact add_pos_of_nonneg_of_pos (mul_nonneg (sub_nonneg.2 p.2.property.2) h₁.le) h
     rw [NormedSpace.normalize, smul_smul, ← add_smul]
-    exact smul_ne_zero this.ne' p.1.2⟩
+    exact mem_puncturedSpace.mpr (smul_ne_zero this.ne' hp)⟩
 
 private theorem contMDiff_puncturedHomotopy :
     ContMDiff (𝓘(ℝ, E).prod (𝓡∂ 1)) 𝓘(ℝ, E) ∞ (puncturedHomotopy (E := E)) := by
   rw [← TauCeti.ContMDiff.subtypeVal_comp_iff]
   have ht : ContMDiff (𝓘(ℝ, E).prod (𝓡∂ 1)) 𝓘(ℝ) ∞
-      (fun p : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens E) × Icc (0 : ℝ) 1 ↦ (p.2 : ℝ)) :=
+      (fun p : puncturedSpace E × Icc (0 : ℝ) 1 ↦ (p.2 : ℝ)) :=
     contMDiff_subtypeVal_Icc.comp contMDiff_snd
   exact ((contMDiff_const.sub ht).smul (contMDiff_normalize_compl_zero.comp contMDiff_fst)).add
-    (ht.smul (contMDiff_subtype_val.comp contMDiff_fst))
+    (ht.smul (contMDiff_subtypeVal.comp contMDiff_fst))
 
 variable (E n) in
 /-- **The de Rham cohomology of a punctured space is that of the sphere.** For a real inner
@@ -93,7 +94,7 @@ equivalence `H^k_dR(E \ {0}) ≃ H^k_dR(Sⁿ)` in every degree `k`; its inverse 
 radial projection `x ↦ x / ‖x‖` (`TauCeti.deRhamCohomology.puncturedSpaceEquivSphere_symm_apply`).
 -/
 def puncturedSpaceEquivSphere (k : ℕ) :
-    deRhamCohomology 𝓘(ℝ, E) (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens E) k ≃ₗ[ℝ]
+    deRhamCohomology 𝓘(ℝ, E) (puncturedSpace E) k ≃ₗ[ℝ]
       deRhamCohomology (𝓡 n) (sphere (0 : E) 1) k :=
   equivOfHomotopy contMDiff_coe_sphere_compl_zero contMDiff_normalize_sphere contMDiff_fst
     (fun x ↦ Subtype.ext (NormedSpace.normalize_eq_self_of_norm_eq_one (by simp)).symm)
@@ -105,10 +106,10 @@ def puncturedSpaceEquivSphere (k : ℕ) :
 sphere, that is, pullback along its inclusion into `E \ {0}`. -/
 @[simp]
 theorem puncturedSpaceEquivSphere_apply (k : ℕ)
-    (c : deRhamCohomology 𝓘(ℝ, E) (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens E) k) :
+    (c : deRhamCohomology 𝓘(ℝ, E) (puncturedSpace E) k) :
     puncturedSpaceEquivSphere E n k c =
       map (fun x : sphere (0 : E) 1 ↦
-          (⟨x, ne_zero_of_mem_unit_sphere x⟩ : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens E)))
+          (⟨x, mem_puncturedSpace.mpr (ne_zero_of_mem_unit_sphere x)⟩ : puncturedSpace E))
         contMDiff_coe_sphere_compl_zero k c :=
   equivOfHomotopy_apply ..
 
@@ -118,9 +119,10 @@ radial projection `x ↦ x / ‖x‖` of `E \ {0}` onto the unit sphere. -/
 theorem puncturedSpaceEquivSphere_symm_apply (k : ℕ)
     (c : deRhamCohomology (𝓡 n) (sphere (0 : E) 1) k) :
     (puncturedSpaceEquivSphere E n k).symm c =
-      map (fun x : (⟨{0}ᶜ, isOpen_compl_singleton⟩ : Opens E) ↦
+      map (fun x : puncturedSpace E ↦
           (⟨NormedSpace.normalize (x : E),
-            mem_sphere_zero_iff_norm.2 (NormedSpace.norm_normalize_eq_one_iff.2 x.2)⟩ :
+            mem_sphere_zero_iff_norm.2
+              (NormedSpace.norm_normalize_eq_one_iff.2 (mem_puncturedSpace.mp x.property))⟩ :
               sphere (0 : E) 1))
         contMDiff_normalize_sphere k c :=
   equivOfHomotopy_symm_apply ..
@@ -139,44 +141,40 @@ variable {r : ℝ}
 omit [Fact (finrank ℝ E = n + 1)] in
 /-- A point of the segment from `(r + 1) • (x / ‖x‖)` to `x` stays outside the closed ball of
 radius `r`, when `x` does. -/
-private theorem homotopy_mem_compl_closedBall {x : E} (hx : r < ‖x‖) (hr : 0 ≤ r) {t : ℝ}
+private theorem homotopy_mem_normExterior {x : E} (hx : x ∈ normExterior E r) (hr : 0 ≤ r) {t : ℝ}
     (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1) :
-    ((1 - t) * (r + 1)) • NormedSpace.normalize x + t • x ∈ (closedBall (0 : E) r)ᶜ := by
-  have hx0 : ‖x‖ ≠ 0 := (hr.trans_lt hx).ne'
+    ((1 - t) * (r + 1)) • NormedSpace.normalize x + t • x ∈ normExterior E r := by
+  have hx0 := (norm_pos_of_mem_normExterior hr hx).ne'
+  have hnorm := (mem_normExterior E x).mp hx
   have hc : 0 ≤ (1 - t) * (r + 1) * ‖x‖⁻¹ + t :=
     add_nonneg (mul_nonneg (mul_nonneg (sub_nonneg.2 ht₁) (by linarith)) (by positivity)) ht₀
   -- The point is the nonnegative multiple `((1 - t) (r + 1) / ‖x‖ + t) • x` of `x`.
-  rw [NormedSpace.normalize, smul_smul, ← add_smul, mem_compl_iff, mem_closedBall_zero_iff,
-    not_le, norm_smul, Real.norm_of_nonneg hc, add_mul, mul_assoc, inv_mul_cancel₀ hx0, mul_one]
+  rw [NormedSpace.normalize, smul_smul, ← add_smul, mem_normExterior,
+    norm_smul, Real.norm_of_nonneg hc, add_mul, mul_assoc, inv_mul_cancel₀ hx0, mul_one]
   rcases ht₁.lt_or_eq with ht₁ | rfl
-  · nlinarith [mul_nonneg ht₀ (sub_nonneg.2 hx.le)]
+  · nlinarith [mul_nonneg ht₀ (sub_nonneg.2 hnorm.le)]
   · linarith
 
 /-- The straight-line homotopy `(x, t) ↦ ((1 - t) (r + 1)) • (x / ‖x‖) + t • x` in
 `E \ closedBall 0 r` from the radial projection onto the sphere of radius `r + 1` to the
 identity. -/
 private def closedBallComplHomotopy (hr : 0 ≤ r)
-    (p : (⟨(closedBall (0 : E) r)ᶜ, isClosed_closedBall.isOpen_compl⟩ : Opens E) ×
-      Icc (0 : ℝ) 1) :
-    (⟨(closedBall (0 : E) r)ᶜ, isClosed_closedBall.isOpen_compl⟩ : Opens E) :=
+    (p : normExterior E r × Icc (0 : ℝ) 1) : normExterior E r :=
   ⟨((1 - (p.2 : ℝ)) * (r + 1)) • NormedSpace.normalize (p.1 : E) + (p.2 : ℝ) • (p.1 : E),
-    homotopy_mem_compl_closedBall (not_le.1 fun h ↦ p.1.2 (mem_closedBall_zero_iff.2 h)) hr
-      p.2.2.1 p.2.2.2⟩
+    homotopy_mem_normExterior p.1.property hr p.2.property.1 p.2.property.2⟩
 
 private theorem contMDiff_closedBallComplHomotopy (hr : 0 ≤ r) :
     ContMDiff (𝓘(ℝ, E).prod (𝓡∂ 1)) 𝓘(ℝ, E) ∞ (closedBallComplHomotopy (E := E) hr) := by
   rw [← TauCeti.ContMDiff.subtypeVal_comp_iff]
   have ht : ContMDiff (𝓘(ℝ, E).prod (𝓡∂ 1)) 𝓘(ℝ) ∞
-      (fun p : (⟨(closedBall (0 : E) r)ᶜ, isClosed_closedBall.isOpen_compl⟩ : Opens E) ×
-        Icc (0 : ℝ) 1 ↦ (p.2 : ℝ)) :=
+      (fun p : normExterior E r × Icc (0 : ℝ) 1 ↦ (p.2 : ℝ)) :=
     contMDiff_subtypeVal_Icc.comp contMDiff_snd
   have hn : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E) ∞
-      (fun x : (⟨(closedBall (0 : E) r)ᶜ, isClosed_closedBall.isOpen_compl⟩ : Opens E) ↦
-        NormedSpace.normalize (x : E)) :=
+      (fun x : normExterior E r ↦ NormedSpace.normalize (x : E)) :=
     contMDiff_normalize_compl_zero.comp
-      (contMDiff_inclusion (compl_subset_compl.2 (singleton_subset_iff.2 (mem_closedBall_self hr))))
+      (contMDiff_inclusion (normExterior_le_puncturedSpace hr))
   exact (((contMDiff_const.sub ht).mul contMDiff_const).smul (hn.comp contMDiff_fst)).add
-    (ht.smul (contMDiff_subtype_val.comp contMDiff_fst))
+    (ht.smul (contMDiff_subtypeVal.comp contMDiff_fst))
 
 variable (E n) in
 /-- **The de Rham cohomology of the complement of a closed ball is that of the sphere.** For a
@@ -187,36 +185,39 @@ real inner product space `E` of dimension `n + 1` and `r ≥ 0`, pullback along 
 radial projection `x ↦ x / ‖x‖`
 (`TauCeti.deRhamCohomology.closedBallComplEquivSphere_symm_apply`). -/
 def closedBallComplEquivSphere (hr : 0 ≤ r) (k : ℕ) :
-    deRhamCohomology 𝓘(ℝ, E)
-        (⟨(closedBall (0 : E) r)ᶜ, isClosed_closedBall.isOpen_compl⟩ : Opens E) k ≃ₗ[ℝ]
+    deRhamCohomology 𝓘(ℝ, E) (normExterior E r) k ≃ₗ[ℝ]
       deRhamCohomology (𝓡 n) (sphere (0 : E) 1) k :=
   equivOfHomotopy
     (f := fun x : sphere (0 : E) 1 ↦
       (⟨(r + 1) • (x : E), by simp [norm_smul, abs_of_nonneg (by linarith : 0 ≤ r + 1)]⟩ :
-        (⟨(closedBall (0 : E) r)ᶜ, isClosed_closedBall.isOpen_compl⟩ : Opens E)))
+        normExterior E r))
     (by
       rw [← TauCeti.ContMDiff.subtypeVal_comp_iff]
       exact (contMDiff_const (I' := 𝓘(ℝ)) (c := r + 1)).smul contMDiff_coe_sphere)
-    (contMDiff_normalize_sphere.comp <| contMDiff_inclusion <|
-      compl_subset_compl.2 <| singleton_subset_iff.2 <| mem_closedBall_self hr)
+    (contMDiff_normalize_sphere.comp (contMDiff_inclusion (normExterior_le_puncturedSpace hr)))
     contMDiff_fst
     (fun x ↦ Subtype.ext <| by
+      -- The open inclusion preserves the vector that is normalized.
+      change (x : E) = NormedSpace.normalize ((r + 1) • (x : E))
       simp [NormedSpace.normalize_smul_of_pos (by linarith : (0 : ℝ) < r + 1),
         NormedSpace.normalize_eq_self_of_norm_eq_one])
     (fun _ ↦ rfl)
-    (contMDiff_closedBallComplHomotopy hr) (fun _ ↦ Subtype.ext (by simp [closedBallComplHomotopy]))
+    (contMDiff_closedBallComplHomotopy hr)
+    (fun x ↦ Subtype.ext <| by
+      -- At time zero the target is the scaled normalization in the ambient space.
+      change (closedBallComplHomotopy hr (x, 0) : E) = (r + 1) • NormedSpace.normalize (x : E)
+      simp [closedBallComplHomotopy])
     (fun _ ↦ Subtype.ext (by simp [closedBallComplHomotopy])) k
 
 /-- The equivalence `TauCeti.deRhamCohomology.closedBallComplEquivSphere` is pullback along the
 scaling `x ↦ (r + 1) • x` of the unit sphere into the complement of the closed ball. -/
 @[simp]
 theorem closedBallComplEquivSphere_apply (hr : 0 ≤ r) (k : ℕ)
-    (c : deRhamCohomology 𝓘(ℝ, E)
-      (⟨(closedBall (0 : E) r)ᶜ, isClosed_closedBall.isOpen_compl⟩ : Opens E) k) :
+    (c : deRhamCohomology 𝓘(ℝ, E) (normExterior E r) k) :
     closedBallComplEquivSphere E n hr k c =
       map (fun x : sphere (0 : E) 1 ↦
           (⟨(r + 1) • (x : E), by simp [norm_smul, abs_of_nonneg (by linarith : 0 ≤ r + 1)]⟩ :
-            (⟨(closedBall (0 : E) r)ᶜ, isClosed_closedBall.isOpen_compl⟩ : Opens E)))
+            normExterior E r))
         (by
           rw [← TauCeti.ContMDiff.subtypeVal_comp_iff]
           exact (contMDiff_const (I' := 𝓘(ℝ)) (c := r + 1)).smul contMDiff_coe_sphere)
@@ -229,12 +230,13 @@ radial projection `x ↦ x / ‖x‖` of the complement of the closed ball onto 
 theorem closedBallComplEquivSphere_symm_apply (hr : 0 ≤ r) (k : ℕ)
     (c : deRhamCohomology (𝓡 n) (sphere (0 : E) 1) k) :
     (closedBallComplEquivSphere E n hr k).symm c =
-      map (fun x : (⟨(closedBall (0 : E) r)ᶜ, isClosed_closedBall.isOpen_compl⟩ : Opens E) ↦
+      map (fun x : normExterior E r ↦
           (⟨NormedSpace.normalize (x : E), mem_sphere_zero_iff_norm.2
-            (NormedSpace.norm_normalize_eq_one_iff.2 fun h0 ↦ x.2 (by simp [h0, hr]))⟩ :
+            (NormedSpace.norm_normalize_eq_one_iff.2
+              (norm_pos_iff.mp (norm_pos_of_mem_normExterior hr x.property)))⟩ :
             sphere (0 : E) 1))
-        (contMDiff_normalize_sphere.comp <| contMDiff_inclusion <|
-          compl_subset_compl.2 <| singleton_subset_iff.2 <| mem_closedBall_self hr) k c :=
+        (contMDiff_normalize_sphere.comp (contMDiff_inclusion (normExterior_le_puncturedSpace hr)))
+        k c :=
   equivOfHomotopy_symm_apply ..
 
 end ClosedBallCompl

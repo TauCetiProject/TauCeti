@@ -9,9 +9,11 @@ public import Mathlib.CategoryTheory.Groupoid
 public import Mathlib.Combinatorics.Quiver.Subquiver
 public import Mathlib.CategoryTheory.ObjectProperty.ClosedUnderIsomorphisms
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
-public import TauCeti.Topology.IsLocalHomeomorph
+public import TauCeti.Topology.IsLocalHomeomorph.Basic
 public import TauCeti.Topology.Maps.Proper.Basic
 public import TauCeti.Combinatorics.Quiver.Prefunctor
+
+import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
 # Full restrictions of topological groupoids
@@ -73,12 +75,6 @@ theorem range_total_fullSubcategory :
   rw [← ha]
   exact ⟨a.left.property, a.right.property⟩
 
-/-- The objects of a full subcategory are exactly the ambient objects satisfying `P`. -/
-theorem range_obj_fullSubcategory :
-    range (ObjectProperty.FullSubcategory.obj : P.FullSubcategory → C) = {x | P x} := by
-  ext x
-  exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.property, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
-
 /-- For a property closed under isomorphisms of a groupoid, the total arrows of the full
 subcategory are exactly the ambient arrows whose source satisfies `P`. -/
 theorem range_total_fullSubcategory_eq_preimage_left [IsGroupoid C]
@@ -118,12 +114,12 @@ theorem isEmbedding_obj_fullSubcategory :
 /-- The objects of a full subcategory on an open set of objects form an open subspace. -/
 theorem isOpenEmbedding_obj_fullSubcategory (hP : IsOpen {x | P x}) :
     IsOpenEmbedding (ObjectProperty.FullSubcategory.obj : P.FullSubcategory → C) :=
-  ⟨isEmbedding_obj_fullSubcategory, (range_obj_fullSubcategory (P := P)) ▸ hP⟩
+  ⟨isEmbedding_obj_fullSubcategory, by rwa [P.range_fullSubcategory_obj]⟩
 
 /-- The objects of a full subcategory on a closed set of objects form a closed subspace. -/
 theorem isClosedEmbedding_obj_fullSubcategory (hP : IsClosed {x | P x}) :
     IsClosedEmbedding (ObjectProperty.FullSubcategory.obj : P.FullSubcategory → C) :=
-  ⟨isEmbedding_obj_fullSubcategory, (range_obj_fullSubcategory (P := P)) ▸ hP⟩
+  ⟨isEmbedding_obj_fullSubcategory, by rwa [P.range_fullSubcategory_obj]⟩
 
 /-- The objects of a full subcategory of a category with Hausdorff objects are Hausdorff. -/
 instance instT2SpaceFullSubcategory [T2Space C] : T2Space P.FullSubcategory :=
@@ -181,20 +177,21 @@ instance instSecondCountableTopologyTotalFullSubcategory
 composition is. -/
 theorem continuous_comp_fullSubcategory
     (hc : Continuous fun p : {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left} ↦
-      (⟨p.1.1.left, p.1.2.right, p.1.1.hom ≫ eqToHom p.2 ≫ p.1.2.hom⟩ : Quiver.Total C)) :
+      (⟨p.val.1.left, p.val.2.right, p.val.1.hom ≫ eqToHom p.property ≫ p.val.2.hom⟩ : Quiver.Total
+          C)) :
     Continuous fun p : {p : Quiver.Total P.FullSubcategory × Quiver.Total P.FullSubcategory //
         p.1.right = p.2.left} ↦
-      (⟨p.1.1.left, p.1.2.right, p.1.1.hom ≫ eqToHom p.2 ≫ p.1.2.hom⟩ :
+      (⟨p.val.1.left, p.val.2.right, p.val.1.hom ≫ eqToHom p.property ≫ p.val.2.hom⟩ :
         Quiver.Total P.FullSubcategory) := by
   let ι := fun a : Quiver.Total P.FullSubcategory ↦
     (⟨a.left.obj, a.right.obj, a.hom.hom⟩ : Quiver.Total C)
   let g := fun p : {p : Quiver.Total P.FullSubcategory × Quiver.Total P.FullSubcategory //
       p.1.right = p.2.left} ↦
-    (⟨(ι p.1.1, ι p.1.2), congrArg ObjectProperty.FullSubcategory.obj p.2⟩ :
+    (⟨(ι p.val.1, ι p.val.2), congrArg ObjectProperty.FullSubcategory.obj p.property⟩ :
       {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left})
   have hι : Continuous ι := isEmbedding_total_fullSubcategory.continuous
-  have hg : Continuous g := ((hι.comp (continuous_fst.comp continuous_subtype_val)).prodMk
-    (hι.comp (continuous_snd.comp continuous_subtype_val))).subtype_mk _
+  have hg : Continuous g := ((hι.comp (continuous_fst.comp continuous_subtypeVal)).prodMk
+    (hι.comp (continuous_snd.comp continuous_subtypeVal))).subtype_mk _
   refine isEmbedding_total_fullSubcategory.continuous_iff.mpr ?_
   convert hc.comp hg using 1
   funext ⟨⟨⟨x, y, f⟩, ⟨y', z, f'⟩⟩, h⟩
@@ -285,7 +282,7 @@ theorem isLocalHomeomorph_source_fullSubcategory_of_isClosedUnderIsomorphisms [I
     IsLocalHomeomorph
       (Quiver.Total.left : Quiver.Total P.FullSubcategory → P.FullSubcategory) :=
   hs.of_isEmbedding_of_range_eq isEmbedding_total_fullSubcategory isEmbedding_obj_fullSubcategory
-    rfl (by rw [range_total_fullSubcategory_eq_preimage_left, range_obj_fullSubcategory])
+    rfl (by rw [range_total_fullSubcategory_eq_preimage_left, P.range_fullSubcategory_obj])
 
 /-- **Saturated restrictions are étale.** For a property of the objects of a groupoid closed
 under isomorphisms, the target of the full subcategory is a local homeomorphism when the ambient
@@ -296,14 +293,14 @@ theorem isLocalHomeomorph_target_fullSubcategory_of_isClosedUnderIsomorphisms [I
     IsLocalHomeomorph
       (Quiver.Total.right : Quiver.Total P.FullSubcategory → P.FullSubcategory) :=
   ht.of_isEmbedding_of_range_eq isEmbedding_total_fullSubcategory isEmbedding_obj_fullSubcategory
-    rfl (by rw [range_total_fullSubcategory_eq_preimage_right, range_obj_fullSubcategory])
+    rfl (by rw [range_total_fullSubcategory_eq_preimage_right, P.range_fullSubcategory_obj])
 
 /-- The source-target map of a full subcategory is proper when the ambient source-target map
 is. No openness of the set of objects is needed. -/
 theorem isProperMap_source_target_fullSubcategory
     (hp : IsProperMap (fun a : Quiver.Total C ↦ (a.left, a.right))) :
     IsProperMap (fun a : Quiver.Total P.FullSubcategory ↦ (a.left, a.right)) := by
-  refine hp.of_isEmbedding_of_range_eq isEmbedding_total_fullSubcategory
+  refine hp.of_isEmbedding_of_range_eq isEmbedding_total_fullSubcategory.isInducing
     (isEmbedding_obj_fullSubcategory.prodMap isEmbedding_obj_fullSubcategory) rfl ?_
   rw [range_total_fullSubcategory]
   ext a

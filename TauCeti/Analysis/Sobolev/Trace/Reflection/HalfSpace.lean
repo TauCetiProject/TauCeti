@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.TangentCone.Prod
 public import Mathlib.Analysis.Calculus.TangentCone.Real
 public import Mathlib.Analysis.Calculus.BumpFunction.Basic
+public import Mathlib.Analysis.Normed.Operator.Prod
 public import TauCeti.Analysis.Calculus.ContDiff.FTaylorSeries
 public import TauCeti.Analysis.Sobolev.Trace.Reflection.Higher
 
@@ -17,8 +18,12 @@ public import TauCeti.Analysis.Sobolev.Trace.Reflection.Higher
 
 Functions of class Cᵏ on a closed half-space admit Cᵏ extensions by finite reflection.
 The `K`-term operator preserves Cⁿ regularity whenever `n < K`.
-Local versions extend near a boundary point; slab versions give Cⁿ regularity of the reflection
+Local versions extend near a boundary point, after cutting the function off near it
+(`exists_contDiffOn_upperHalfSpace_eqOn_ball`); slab versions give Cⁿ regularity of the reflection
 on `Ioo (-T) T ×ˢ A`.
+For `1 < K` the derivative of the reflection of a C¹ map is explicit: the derivative within the
+half-space above the hyperplane (`fderiv_halfSpaceReflection_of_nonneg`), and the weighted sum
+`∑ⱼ cⱼ Df(Tⱼ y) ∘ Tⱼ` below it (`fderiv_halfSpaceReflection_of_nonpos`).
 
 ## References
 
@@ -39,6 +44,8 @@ noncomputable section
 
 namespace TauCeti.HalfSpaceExtension
 
+section TimeScale
+
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
@@ -49,6 +56,14 @@ def timeScale (a : ℝ) : (ℝ × E) →L[ℝ] ℝ × E :=
 /-- Time dilation multiplies only the time coordinate. -/
 @[simp] theorem timeScale_apply (a : ℝ) (x : ℝ × E) :
     timeScale a x = (a * x.1, x.2) := (rfl)
+
+/-- A time dilation by `a` has operator norm at most `max |a| 1`. -/
+theorem norm_timeScale_le (a : ℝ) : ‖(timeScale a : (ℝ × E) →L[ℝ] ℝ × E)‖ ≤ max |a| 1 := by
+  rw [timeScale, ContinuousLinearMap.opNorm_prod, Prod.norm_mk]
+  refine max_le_max ((ContinuousLinearMap.opNorm_smul_le _ _).trans ?_)
+    (ContinuousLinearMap.norm_snd_le ℝ ℝ E)
+  rw [Real.norm_eq_abs]
+  exact mul_le_of_le_one_right (abs_nonneg a) (ContinuousLinearMap.norm_fst_le ℝ ℝ E)
 
 /-- Expand a time-dilated multilinear term by its subset of time-direction slots. -/
 theorem map_timeScale_eq_sum_pow_card_smul {m : ℕ}
@@ -96,31 +111,81 @@ theorem sum_higherReflectionCoeff_smul_compContinuousLinearMap_timeScale
   funext i
   ext <;> simp
 
+/-- The moment identity for linear maps: for `1 < K`, the coefficient-weighted sum of a linear map
+precomposed with the reflection time dilations equals the original map. This is the case of
+one-multilinear maps of `sum_higherReflectionCoeff_smul_compContinuousLinearMap_timeScale`. -/
+theorem sum_higherReflectionCoeff_smul_comp_timeScale {K : ℕ} (A : (ℝ × E) →L[ℝ] F)
+    (hK : 1 < K) :
+    ∑ j, higherReflectionCoeff K j • A.comp (timeScale (higherReflectionNode j)) = A := by
+  have h := sum_higherReflectionCoeff_smul_compContinuousLinearMap_timeScale
+    ((continuousMultilinearCurryFin1 ℝ (ℝ × E) F).symm A) hK
+  refine ContinuousLinearMap.ext fun v => ?_
+  simpa using congrArg (fun B : (ℝ × E) [×1]→L[ℝ] F => B fun _ => v) h
+
+/-- The reflection time dilations have operator norm at most one. -/
+theorem norm_timeScale_higherReflectionNode_le {K : ℕ} (j : Fin K) :
+    ‖(timeScale (higherReflectionNode j) : (ℝ × E) →L[ℝ] ℝ × E)‖ ≤ 1 :=
+  (norm_timeScale_le _).trans (max_le (abs_higherReflectionNode_le_one j) le_rfl)
+
+end TimeScale
+
 /-- The closed nonnegative-time half-space, with unrestricted spatial coordinate. -/
 def upperHalfSpace (E : Type*) : Set (ℝ × E) := Ici 0 ×ˢ univ
 
 /-- The closed nonpositive-time half-space, with unrestricted spatial coordinate. -/
 def lowerHalfSpace (E : Type*) : Set (ℝ × E) := Iic 0 ×ˢ univ
 
-omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
+section HalfSpaceSet
+
+variable {E : Type*}
+
 /-- Membership in the upper half-space is nonnegativity of time. -/
 @[simp] theorem mem_upperHalfSpace {x : ℝ × E} : x ∈ upperHalfSpace E ↔ 0 ≤ x.1 := by
   simp [upperHalfSpace]
 
-omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
 /-- Membership in the lower half-space is nonpositivity of time. -/
 @[simp] theorem mem_lowerHalfSpace {x : ℝ × E} : x ∈ lowerHalfSpace E ↔ x.1 ≤ 0 := by
   simp [lowerHalfSpace]
 
-omit [NormedSpace ℝ E] in
+/-- The two closed time half-spaces cover the whole product space. -/
+theorem upperHalfSpace_union_lowerHalfSpace : upperHalfSpace E ∪ lowerHalfSpace E = univ := by
+  ext x
+  simp only [mem_union, mem_upperHalfSpace, mem_lowerHalfSpace, mem_univ, iff_true]
+  exact le_total 0 x.1
+
+end HalfSpaceSet
+
+section HalfSpaceClosed
+
+variable {E : Type*} [TopologicalSpace E]
+
 /-- The upper half-space is closed. -/
 theorem isClosed_upperHalfSpace : IsClosed (upperHalfSpace E) :=
   isClosed_Ici.prod isClosed_univ
 
-omit [NormedSpace ℝ E] in
 /-- The lower half-space is closed. -/
 theorem isClosed_lowerHalfSpace : IsClosed (lowerHalfSpace E) :=
   isClosed_Iic.prod isClosed_univ
+
+end HalfSpaceClosed
+
+section HalfSpaceConvex
+
+variable {E : Type*} [AddCommMonoid E] [Module ℝ E]
+
+/-- The upper half-space is convex. -/
+theorem convex_upperHalfSpace : Convex ℝ (upperHalfSpace E) :=
+  (convex_Ici 0).prod convex_univ
+
+/-- The lower half-space is convex. -/
+theorem convex_lowerHalfSpace : Convex ℝ (lowerHalfSpace E) :=
+  (convex_Iic 0).prod convex_univ
+
+end HalfSpaceConvex
+
+section HalfSpaceUniqueDiff
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Within-set derivatives are unique on the upper half-space. -/
 theorem uniqueDiffOn_upperHalfSpace : UniqueDiffOn ℝ (upperHalfSpace E) :=
@@ -130,37 +195,50 @@ theorem uniqueDiffOn_upperHalfSpace : UniqueDiffOn ℝ (upperHalfSpace E) :=
 theorem uniqueDiffOn_lowerHalfSpace : UniqueDiffOn ℝ (lowerHalfSpace E) :=
   (uniqueDiffOn_Iic 0).prod uniqueDiffOn_univ
 
-omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
-/-- The two closed time half-spaces cover the whole product space. -/
-theorem upperHalfSpace_union_lowerHalfSpace : upperHalfSpace E ∪ lowerHalfSpace E = univ := by
-  ext x
-  simp only [mem_union, mem_upperHalfSpace, mem_lowerHalfSpace, mem_univ, iff_true]
-  exact le_total 0 x.1
+end HalfSpaceUniqueDiff
+
+section ReflectionBasic
+
+variable {E F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- `K`-term higher-order reflection of `f` along each time line `t ↦ f (t, x.2)`, extending
 `f` from the upper half-space. -/
 def halfSpaceReflection (K : ℕ) (f : ℝ × E → F) (x : ℝ × E) : F :=
   higherReflection K (fun t ↦ f (t, x.2)) x.1
 
-omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
 /-- Half-space reflection is additive in the input. -/
 theorem halfSpaceReflection_add (K : ℕ) (f g : ℝ × E → F) :
     halfSpaceReflection K (f + g) = halfSpaceReflection K f + halfSpaceReflection K g := by
   funext x
   exact congrFun (higherReflection_add K (fun t ↦ f (t, x.2)) (fun t ↦ g (t, x.2))) x.1
 
-omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
 /-- Half-space reflection commutes with real scalar multiplication. -/
 theorem halfSpaceReflection_smul (K : ℕ) (c : ℝ) (f : ℝ × E → F) :
     halfSpaceReflection K (c • f) = c • halfSpaceReflection K f := by
   funext x
   exact congrFun (higherReflection_smul K c (fun t ↦ f (t, x.2))) x.1
 
-omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
 /-- Reflection agrees with the input at nonnegative times. -/
 @[simp] theorem halfSpaceReflection_of_nonneg (K : ℕ) (f : ℝ × E → F)
     {x : ℝ × E} (hx : 0 ≤ x.1) : halfSpaceReflection K f x = f x :=
   higherReflection_of_nonneg K _ hx
+
+/-- Reflection extends the input on the closed upper half-space. -/
+theorem halfSpaceReflection_eqOn_upperHalfSpace (K : ℕ) (f : ℝ × E → F) :
+    EqOn (halfSpaceReflection K f) f (upperHalfSpace E) :=
+  fun _ hx ↦ halfSpaceReflection_of_nonneg K f (mem_upperHalfSpace.mp hx)
+
+/-- Reflection depends only on the input on the upper half-space. -/
+theorem halfSpaceReflection_congr {K : ℕ} {f g : ℝ × E → F}
+    (hfg : EqOn f g (upperHalfSpace E)) : halfSpaceReflection K f = halfSpaceReflection K g := by
+  funext x
+  exact congrFun (higherReflection_congr
+    (fun t ht ↦ hfg ((mem_upperHalfSpace (x := (t, x.2))).mpr ht))) x.1
+
+end ReflectionBasic
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- At negative times reflection is the coefficient-weighted sum of time dilations. -/
 @[simp] theorem halfSpaceReflection_of_neg (K : ℕ) (f : ℝ × E → F)
@@ -170,24 +248,10 @@ omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
   simp only [halfSpaceReflection, higherReflection_of_neg K _ hx,
     higherReflectionLower_apply, timeScale_apply]
 
-omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
-/-- Reflection extends the input on the closed upper half-space. -/
-theorem halfSpaceReflection_eqOn_upperHalfSpace (K : ℕ) (f : ℝ × E → F) :
-    EqOn (halfSpaceReflection K f) f (upperHalfSpace E) :=
-  fun _ hx ↦ halfSpaceReflection_of_nonneg K f (mem_upperHalfSpace.mp hx)
-
 /-- Reflecting a nonpositive time at a negative node lands in the upper half-space. -/
 theorem timeScale_higherReflectionNode_mem_upperHalfSpace {K : ℕ} (j : Fin K)
     {x : ℝ × E} (hx : x.1 ≤ 0) : timeScale (higherReflectionNode j) x ∈ upperHalfSpace E :=
   mem_upperHalfSpace.mpr (mul_nonneg_of_nonpos_of_nonpos (higherReflectionNode_neg j).le hx)
-
-omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
-/-- Reflection depends only on the input on the upper half-space. -/
-theorem halfSpaceReflection_congr {K : ℕ} {f g : ℝ × E → F}
-    (hfg : EqOn f g (upperHalfSpace E)) : halfSpaceReflection K f = halfSpaceReflection K g := by
-  funext x
-  exact congrFun (higherReflection_congr
-    (fun t ht ↦ hfg ((mem_upperHalfSpace (x := (t, x.2))).mpr ht))) x.1
 
 /-- The `K`-term reflection of a Cⁿ map on the closed upper half-space is globally Cⁿ
 whenever `n < K`. -/
@@ -233,6 +297,50 @@ theorem contDiff_halfSpaceReflection {n K : ℕ} (hn : n < K)
   · rw [halfSpaceReflection_of_neg _ _ (lt_of_not_ge hx),
       Set.piecewise_eq_of_notMem _ _ _ (fun h ↦ hx (mem_upperHalfSpace.mp h))]
 
+/-- In the closed upper half-space the derivative of the `K`-term reflection of a `C¹` map `f`,
+`1 < K`, is the derivative of `f` within the half-space. -/
+theorem fderiv_halfSpaceReflection_of_nonneg {K : ℕ} (hK : 1 < K) {f : ℝ × E → F}
+    (hf : ContDiffOn ℝ 1 f (upperHalfSpace E)) {y : ℝ × E} (hy : 0 ≤ y.1)
+    {f' : (ℝ × E) →L[ℝ] F} (hfy : HasFDerivWithinAt f f' (upperHalfSpace E) y) :
+    fderiv ℝ (halfSpaceReflection K f) y = f' :=
+  (uniqueDiffOn_upperHalfSpace y (mem_upperHalfSpace.2 hy)).eq
+    (((contDiff_halfSpaceReflection (n := 1) hK f hf).differentiable one_ne_zero
+      y).hasFDerivAt.hasFDerivWithinAt)
+    (hfy.congr (fun _ hz => halfSpaceReflection_eqOn_upperHalfSpace K f hz)
+      (halfSpaceReflection_eqOn_upperHalfSpace K f (mem_upperHalfSpace.2 hy)))
+
+/-- In the closed lower half-space the derivative of the `K`-term reflection of a `C¹` map `f`,
+`1 < K`, is `∑ⱼ cⱼ Df(Tⱼ y) ∘ Tⱼ`, with `Tⱼ` the time dilations, `cⱼ` the reflection coefficients
+and `Df` the derivative of `f` within the upper half-space. -/
+theorem fderiv_halfSpaceReflection_of_nonpos {K : ℕ} (hK : 1 < K) {f : ℝ × E → F}
+    (hf : ContDiffOn ℝ 1 f (upperHalfSpace E)) {f' : ℝ × E → (ℝ × E) →L[ℝ] F} {y : ℝ × E}
+    (hy : y.1 ≤ 0) (hfy : ∀ j : Fin K, HasFDerivWithinAt f
+      (f' (timeScale (higherReflectionNode j) y)) (upperHalfSpace E)
+      (timeScale (higherReflectionNode j) y)) :
+    fderiv ℝ (halfSpaceReflection K f) y = ∑ j, higherReflectionCoeff K j •
+      (f' (timeScale (higherReflectionNode j) y)).comp (timeScale (higherReflectionNode j)) := by
+  rcases hy.lt_or_eq with hy0 | hy0
+  · -- Below the hyperplane the reflection is `∑ⱼ cⱼ f ∘ Tⱼ` near `y`, and `Tⱼ y` lies above it.
+    have hd : HasFDerivAt (fun z => ∑ j, higherReflectionCoeff K j •
+        f (timeScale (higherReflectionNode j) z)) (∑ j, higherReflectionCoeff K j •
+          (f' (timeScale (higherReflectionNode j) y)).comp (timeScale (higherReflectionNode j)))
+        y := by
+      refine HasFDerivAt.fun_sum fun j _ =>
+        (HasFDerivAt.comp y ((hfy j).hasFDerivAt (Filter.mem_of_superset
+          (isOpen_lt (continuous_const (y := (0 : ℝ))) continuous_fst |>.mem_nhds ?_)
+          fun z hz => mem_upperHalfSpace.2 (le_of_lt hz)))
+          (ContinuousLinearMap.hasFDerivAt _)).const_smul _
+      simpa using mul_pos_of_neg_of_neg (higherReflectionNode_neg j) hy0
+    refine (hd.congr_of_eventuallyEq ?_).fderiv
+    filter_upwards [isOpen_lt continuous_fst (continuous_const (y := (0 : ℝ))) |>.mem_nhds hy0]
+      with z hz
+    exact halfSpaceReflection_of_neg K f hz
+  · -- On the hyperplane the dilations fix `y`, and the moment identity applies.
+    have hTy (j : Fin K) : timeScale (higherReflectionNode j) y = y := by ext <;> simp [hy0]
+    simp only [hTy] at hfy ⊢
+    rw [sum_higherReflectionCoeff_smul_comp_timeScale _ hK]
+    exact fderiv_halfSpaceReflection_of_nonneg hK hf hy0.ge (hfy ⟨0, by omega⟩)
+
 /-- Every Cᵏ function on the closed upper half-space admits a constructed global Cᵏ extension. -/
 theorem exists_contDiff_extension_halfSpace (k : ℕ) (f : ℝ × E → F)
     (hf : ContDiffOn ℝ k f (upperHalfSpace E)) :
@@ -241,6 +349,34 @@ theorem exists_contDiff_extension_halfSpace (k : ℕ) (f : ℝ × E → F)
     contDiff_halfSpaceReflection (Nat.lt_succ_self k) f hf,
     halfSpaceReflection_eqOn_upperHalfSpace (k + 1) f⟩
 
+/-- **Cutting off near a point.** A function that is `Cⁿ` on the part of an open set `W` in the
+closed upper half-space agrees, on a small ball `B(p, ε) ⊆ W` around a point `p ∈ W`, with a
+function that is `Cⁿ` on the whole closed upper half-space: multiply by a bump function supported
+in `W` and equal to one on `B(p, ε)`. -/
+theorem exists_contDiffOn_upperHalfSpace_eqOn_ball [HasContDiffBump (ℝ × E)]
+    {n : ℕ∞} {f : ℝ × E → F} {W : Set (ℝ × E)} (hW : IsOpen W)
+    (hf : ContDiffOn ℝ n f (upperHalfSpace E ∩ W)) {p : ℝ × E} (hpW : p ∈ W) :
+    ∃ ε > 0, Metric.ball p ε ⊆ W ∧ ∃ H : ℝ × E → F,
+      ContDiffOn ℝ n H (upperHalfSpace E) ∧ EqOn H f (Metric.ball p ε) := by
+  obtain ⟨δ, hδ, hδW⟩ := Metric.mem_nhds_iff.mp (hW.mem_nhds hpW)
+  let b : ContDiffBump p :=
+    { rIn := δ / 4
+      rOut := δ / 2
+      rIn_pos := by positivity
+      rIn_lt_rOut := by linarith }
+  have hbW : tsupport b ⊆ W := by
+    rw [b.tsupport_eq]
+    exact fun z hz => hδW (lt_of_le_of_lt (Metric.mem_closedBall.mp hz) (by dsimp [b]; linarith))
+  refine ⟨δ / 4, by positivity, (Metric.ball_subset_ball (by linarith)).trans hδW,
+    fun z => b z • f z, fun z hz => ?_, fun z hz => ?_⟩
+  · by_cases hzb : z ∈ tsupport b
+    · exact b.contDiffAt.contDiffWithinAt.smul
+        ((contDiffWithinAt_inter (hW.mem_nhds (hbW hzb))).mp (hf z ⟨hz, hbW hzb⟩))
+    · refine ((contDiffAt_const (c := (0 : F))).congr_of_eventuallyEq ?_).contDiffWithinAt
+      filter_upwards [notMem_tsupport_iff_eventuallyEq.mp hzb] with y hy
+      simp only [hy, Pi.zero_apply, zero_smul]
+  · simp only [b.one_of_mem_closedBall (Metric.ball_subset_closedBall hz), one_smul]
+
 /-- A Cᵏ function near a boundary point on the closed upper half-space has a global Cᵏ extension
 agreeing locally on that side. -/
 theorem exists_local_contDiff_extension_halfSpace [HasContDiffBump (ℝ × E)]
@@ -248,35 +384,11 @@ theorem exists_local_contDiff_extension_halfSpace [HasContDiffBump (ℝ × E)]
     (hf : ContDiffOn ℝ k f (upperHalfSpace E ∩ V)) (p : E) (hp : (0, p) ∈ V) :
     ∃ g : ℝ × E → F, ContDiff ℝ k g ∧
       ∀ᶠ z in 𝓝 ((0 : ℝ), p), 0 ≤ z.1 → g z = f z := by
-  obtain ⟨δ, hδ, hsub⟩ := Metric.mem_nhds_iff.mp (hV.mem_nhds hp)
-  let β : ContDiffBump ((0 : ℝ), p) :=
-    { rIn := δ / 4
-      rOut := δ / 2
-      rIn_pos := by positivity
-      rIn_lt_rOut := by linarith }
-  have hβV : tsupport β ⊆ V := by
-    rw [β.tsupport_eq]
-    intro z hz
-    apply hsub
-    exact lt_of_le_of_lt (Metric.mem_closedBall.mp hz) (by dsimp [β]; linarith)
-  let H : ℝ × E → F := fun z ↦ β z • f z
-  have hH : ContDiffOn ℝ k H (upperHalfSpace E) := by
-    intro z hz
-    by_cases hzβ : z ∈ tsupport β
-    · have hlocal : ContDiffWithinAt ℝ k f (upperHalfSpace E) z :=
-        (contDiffWithinAt_inter (hV.mem_nhds (hβV hzβ))).mp (hf z ⟨hz, hβV hzβ⟩)
-      exact β.contDiffAt.contDiffWithinAt.smul hlocal
-    · have hzero : ContDiffAt ℝ k H z := by
-        apply (contDiffAt_const (c := (0 : F))).congr_of_eventuallyEq
-        filter_upwards [notMem_tsupport_iff_eventuallyEq.mp hzβ] with y hy
-        simp only [H, hy, Pi.zero_apply, zero_smul]
-      exact hzero.contDiffWithinAt
+  obtain ⟨ε, hε, -, H, hH, hHf⟩ := exists_contDiffOn_upperHalfSpace_eqOn_ball hV hf hp
   obtain ⟨g, hg, hgeq⟩ := exists_contDiff_extension_halfSpace k H hH
   refine ⟨g, hg, ?_⟩
-  filter_upwards [Metric.ball_mem_nhds ((0 : ℝ), p) β.rIn_pos] with z hz htime
-  rw [hgeq (mem_upperHalfSpace.mpr htime)]
-  dsimp only [H]
-  rw [β.one_of_mem_closedBall (Metric.ball_subset_closedBall hz), one_smul]
+  filter_upwards [Metric.ball_mem_nhds ((0 : ℝ), p) hε] with z hz htime
+  rw [hgeq (mem_upperHalfSpace.mpr htime), hHf hz]
 
 /-- Reflection preserves local equality on the upper side near the time-zero boundary. -/
 theorem halfSpaceReflection_eventuallyEq_nhds_boundary {K : ℕ} {f g : ℝ × E → F} {p : E}

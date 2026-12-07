@@ -7,8 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
+public import Mathlib.MeasureTheory.MeasurableSpace.Prod
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.Compactness.SigmaCompact
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 
 /-!
 # Continuous functions and the product σ-algebra
@@ -17,7 +19,8 @@ A continuous function on a product need not be measurable for the product of the
 σ-algebras: that σ-algebra can be smaller than the Borel σ-algebra of the product. Nevertheless,
 a continuous function with values in a metrizable space is product-measurable when both factors
 are σ-compact and the second is Hausdorff, or when the first is σ-compact and the second is compact
-without separation assumptions. Neither factor needs to be second countable.
+without separation assumptions. Neither factor needs to be second countable. In the second case
+the function is also strongly measurable, its range being separable.
 
 We first treat a compact second factor. Currying gives a continuous map into the metrizable
 space of continuous functions on that factor. Its σ-compact range is separable; evaluation on
@@ -49,10 +52,8 @@ theorem Continuous.measurable_prod_of_sigmaCompact_of_compact
     {f : X × Y → E} (hf : Continuous f) : Measurable f := by
   let := TopologicalSpace.metrizableSpaceMetric E
   let F : C(X, C(Y, E)) := (⟨f, hf⟩ : C(X × Y, E)).curry
-  have hsep : IsSeparable (range F) := by
-    obtain ⟨K, hK, hcover⟩ := isSigmaCompact_range F.continuous
-    rw [← hcover]
-    exact .iUnion fun n => (hK n).isSeparable
+  have hsep : IsSeparable (range F) :=
+    F.continuous.stronglyMeasurable_of_sigmaCompactSpace.isSeparable_range
   let S := range F
   have : SecondCountableTopology S := hsep.secondCountableTopology
   have hF : Measurable (Set.rangeFactorization F) :=
@@ -62,6 +63,22 @@ theorem Continuous.measurable_prod_of_sigmaCompact_of_compact
       (fun y => by fun_prop)
       (fun u => (u : C(Y, E)).continuous.measurable)
   exact heval.comp ((hF.comp measurable_fst).prodMk measurable_snd)
+
+/-- A continuous map from a product to a metrizable space is strongly measurable for the product
+σ-algebra if the first factor is σ-compact and the second is compact: it is measurable, and its
+range is separable since the product is σ-compact. No separation assumption on either factor is
+needed. -/
+theorem Continuous.stronglyMeasurable_prod_of_sigmaCompact_of_compact
+    {X Y E : Type*} [TopologicalSpace X] [SigmaCompactSpace X]
+    [TopologicalSpace Y] [CompactSpace Y] [MeasurableSpace X] [OpensMeasurableSpace X]
+    [MeasurableSpace Y] [OpensMeasurableSpace Y] [TopologicalSpace E] [MetrizableSpace E]
+    {f : X × Y → E} (hf : Continuous f) : StronglyMeasurable f := by
+  borelize E
+  refine stronglyMeasurable_iff_measurable_separable.2
+    ⟨hf.measurable_prod_of_sigmaCompact_of_compact, ?_⟩
+  obtain ⟨K, hK, hcover⟩ := isSigmaCompact_range hf
+  rw [← hcover]
+  exact .iUnion fun n => (hK n).isSeparable
 
 /-- A continuous map from a product of σ-compact spaces to a metrizable space
 is measurable for the product σ-algebra. Only the second factor needs to be Hausdorff. In
@@ -77,7 +94,7 @@ theorem Continuous.measurable_prod_of_sigmaCompact
   have hlocal (n : ℕ) : Measurable (fun p : X × K n => f (p.1, p.2)) := by
     have := isCompact_iff_compactSpace.1 (hK n)
     exact Continuous.measurable_prod_of_sigmaCompact_of_compact
-      (hf.comp (continuous_id.prodMap continuous_subtype_val))
+      (hf.comp (continuous_id.prodMap continuous_subtypeVal))
   intro s hs
   have heq : f ⁻¹' s = ⋃ n : ℕ,
       (fun p : X × K n => (p.1, (p.2 : Y))) ''
@@ -94,7 +111,7 @@ theorem Continuous.measurable_prod_of_sigmaCompact
   rw [heq]
   exact MeasurableSet.iUnion fun n =>
     (MeasurableEmbedding.id.prodMap
-      (MeasurableEmbedding.subtype_coe (hK n).measurableSet)).measurableSet_image'
+      (MeasurableEmbedding.subtypeVal (hK n).measurableSet)).measurableSet_image'
         (hlocal n hs)
 
 /-- If the product of two topological spaces, the second nonempty, has the Borel property

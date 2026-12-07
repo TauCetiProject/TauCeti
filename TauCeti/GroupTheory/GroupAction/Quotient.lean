@@ -1,0 +1,108 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.GroupTheory.GroupAction.Quotient
+
+/-!
+# Orbit-stabilizer evaluation lemmas, faithful coset actions, and quotient actions
+
+Mathlib's `MulAction.selfEquivSigmaOrbits'`, `MulAction.selfEquivSigmaOrbitsQuotientStabilizer'`,
+and `MulAction.selfEquivSigmaOrbitsQuotientStabilizer` decompose a `G`-set `X` into a disjoint
+union of orbits and coset spaces `G ⧸ stabilizer G (φ ω)`. This file records the evaluation of
+their inverse equivalences on points and cosets. It also characterises when `G` acts faithfully
+on the left cosets `G ⧸ H` of a subgroup: exactly when the normal core of `H` is trivial.
+
+A monoid acting on a group `B` by endomorphisms acts on the left cosets of a subgroup it preserves,
+through Mathlib's `MulAction.quotient`; the last section supplies the `MulAction.QuotientAction`
+this needs.
+
+## Main results
+
+* `MulAction.selfEquivSigmaOrbits'_symm_apply` (and `AddAction.selfEquivSigmaOrbits'_symm_apply`):
+  the inverse of `selfEquivSigmaOrbits'` sends `⟨ω, x⟩` to `(x : X)`.
+* `MulAction.selfEquivSigmaOrbitsQuotientStabilizer'_symm_mk` (and
+  `AddAction.selfEquivSigmaOrbitsQuotientStabilizer'_symm_mk`): the inverse of
+  `selfEquivSigmaOrbitsQuotientStabilizer'` sends `⟨ω, QuotientGroup.mk g⟩` to `g • φ ω`.
+* `MulAction.selfEquivSigmaOrbitsQuotientStabilizer_symm_mk` (and
+  `AddAction.selfEquivSigmaOrbitsQuotientStabilizer_symm_mk`): the inverse of
+  `selfEquivSigmaOrbitsQuotientStabilizer` sends `⟨ω, QuotientGroup.mk g⟩` to `g • ω.out`.
+* `Subgroup.faithfulSMul_quotient_iff_normalCore_eq_bot`: `G` acts faithfully on `G ⧸ H` if and
+  only if the normal core of `H` is trivial.
+* `MulAction.quotientAction_of_smul_mem` and `MonoidHom.quotientAction_range`: a monoid acting on
+  `B` by endomorphisms acts on the left cosets of every subgroup it preserves, for instance of the
+  range of an equivariant homomorphism. The subgroup need not be normal.
+-/
+
+public section
+
+namespace MulAction
+
+variable {G X : Type*} [Group G] [MulAction G X]
+
+/-- The inverse of `MulAction.selfEquivSigmaOrbits'` sends `⟨ω, x⟩` to `(x : X)`. -/
+@[to_additive (attr := simp)
+  /-- The inverse of `AddAction.selfEquivSigmaOrbits'` sends `⟨ω, x⟩` to `(x : X)`. -/]
+theorem selfEquivSigmaOrbits'_symm_apply (ω : orbitRel.Quotient G X) (x : ω.orbit) :
+    (selfEquivSigmaOrbits' G X).symm ⟨ω, x⟩ = (x : X) := by
+  simp [selfEquivSigmaOrbits', Equiv.sigmaCongrRight_symm]
+
+/-- The inverse of `MulAction.selfEquivSigmaOrbitsQuotientStabilizer'` sends
+`⟨ω, QuotientGroup.mk g⟩` to `g • φ ω`. -/
+@[to_additive (attr := simp)
+  /-- The inverse of `AddAction.selfEquivSigmaOrbitsQuotientStabilizer'` sends
+  `⟨ω, QuotientAddGroup.mk g⟩` to `g +ᵥ φ ω`. -/]
+theorem selfEquivSigmaOrbitsQuotientStabilizer'_symm_mk
+    {φ : orbitRel.Quotient G X → X} (hφ : Function.LeftInverse Quotient.mk'' φ)
+    (ω : orbitRel.Quotient G X) (g : G) :
+    (selfEquivSigmaOrbitsQuotientStabilizer' G X hφ).symm ⟨ω, QuotientGroup.mk g⟩ = g • φ ω := by
+  simp [selfEquivSigmaOrbitsQuotientStabilizer', Equiv.sigmaCongrRight_symm]
+
+/-- The inverse of `MulAction.selfEquivSigmaOrbitsQuotientStabilizer` sends
+`⟨ω, QuotientGroup.mk g⟩` to `g • ω.out`. -/
+@[to_additive (attr := simp)
+  /-- The inverse of `AddAction.selfEquivSigmaOrbitsQuotientStabilizer` sends
+  `⟨ω, QuotientAddGroup.mk g⟩` to `g +ᵥ ω.out`. -/]
+theorem selfEquivSigmaOrbitsQuotientStabilizer_symm_mk
+    (ω : orbitRel.Quotient G X) (g : G) :
+    (selfEquivSigmaOrbitsQuotientStabilizer G X).symm ⟨ω, QuotientGroup.mk g⟩ = g • ω.out :=
+  selfEquivSigmaOrbitsQuotientStabilizer'_symm_mk Quotient.out_eq' ω g
+
+end MulAction
+
+namespace Subgroup
+
+variable {G : Type*} [Group G]
+
+/-- `G` acts faithfully on the left cosets of `H` if and only if the normal core of `H`, the
+kernel of this action, is trivial. -/
+theorem faithfulSMul_quotient_iff_normalCore_eq_bot (H : Subgroup G) :
+    FaithfulSMul G (G ⧸ H) ↔ H.normalCore = ⊥ := by
+  rw [faithfulSMul_iff, normalCore_eq_ker, eq_bot_iff_forall]
+  simp [Equiv.Perm.ext_iff]
+
+end Subgroup
+
+section QuotientAction
+
+variable {M B : Type*} [Monoid M] [Group B] [MulDistribMulAction M B]
+
+/-- A monoid acting on `B` by endomorphisms acts on the left cosets `B ⧸ H` of every subgroup `H`
+it preserves, by `m • [b] = [m • b]`. The subgroup `H` need not be normal. -/
+theorem MulAction.quotientAction_of_smul_mem {H : Subgroup B}
+    (hH : ∀ (m : M) {b : B}, b ∈ H → m • b ∈ H) : MulAction.QuotientAction M H where
+  inv_mul_mem m b b' hb := by
+    rw [← smul_inv', ← smul_mul']
+    exact hH m hb
+
+/-- A monoid acting on `A` and on `B` by endomorphisms acts on the left cosets of the range of an
+equivariant homomorphism `f : A →* B`. -/
+theorem MonoidHom.quotientAction_range {A : Type*} [Group A] [MulDistribMulAction M A]
+    (f : A →* B) (hf : ∀ (m : M) (a : A), f (m • a) = m • f a) :
+    MulAction.QuotientAction M f.range :=
+  MulAction.quotientAction_of_smul_mem fun m _ ⟨a, ha⟩ ↦ ⟨m • a, by rw [hf, ha]⟩
+
+end QuotientAction

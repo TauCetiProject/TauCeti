@@ -8,28 +8,43 @@ module
 public import Mathlib.Analysis.Calculus.LogDeriv
 public import Mathlib.Analysis.Complex.Periodic
 public import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
 # The local parameter under translation, period rescaling, and differentiation
 
 Identities for the local parameter `𝕢 h z = exp (2 π I z / h)` at a cusp: translating
-the argument multiplies by an exponential, the `m`-th power of the local parameter at
-period `m * h` is the local parameter at period `h`, the values at the integer offsets
-`b < p` satisfy the roots-of-unity orthogonality relation, the parameter differentiates to
-itself times `2πi/h`, and the logarithmic derivative of any periodic function of
-nonzero width `h` factors through its cusp function along the parameter.
+the argument multiplies by an exponential, so that `𝕢 h` has period `h`, for positive width
+`‖𝕢 h z‖ ≤ e^{-2π A / h}` exactly when `A ≤ Im z` (at width one, `‖exp (2 π I τ)‖ < 1` exactly
+on the upper half-plane), the `m`-th power of the local parameter at
+period `m * h` is the local parameter at period `h`, the values at the integer offsets `b < p`
+satisfy the roots-of-unity orthogonality relation for every integer frequency, the parameter
+differentiates to itself times `2πi/h`, and the logarithmic derivative of any periodic
+function of nonzero width `h` factors through its cusp function along the parameter.
 
 ## Main declarations
 
+* `TauCeti.Periodic.qParam_zpow`: `𝕢 h z ^ n = exp (2 π I n z / h)`.
 * `TauCeti.Periodic.qParam_sub`: `𝕢 h (z - j) = 𝕢 h z * exp (-2 π I j / h)`.
+* `TauCeti.Periodic.periodic_qParam`: the parameter `𝕢 h` has period `h`.
 * `TauCeti.Periodic.qParam_add_half`: translation by half a period negates the parameter.
-* `TauCeti.Periodic.qParam_add_mul_I_pow`: along the vertical ray from `z`, the powers of the
-  local parameter acquire the factor `e^{-2πmt/h}`; this decays when `h > 0` and `m > 0`.
+* `TauCeti.Periodic.qParam_add_mul_I_zpow`: along the vertical ray from `z`, the integer powers
+  of the local parameter acquire the factor `e^{-2πmt/h}`; this decays when `h > 0` and `m > 0`.
+* `TauCeti.Periodic.norm_qParam_le_iff`: for positive width `h`,
+  `‖𝕢 h z‖ ≤ e^{-2π A / h}` iff `A ≤ Im z`, the non-strict companion of Mathlib's
+  `Function.Periodic.norm_qParam_lt_iff`.
 * `TauCeti.Periodic.qParam_nat_mul_pow`: `𝕢 (m * h) z ^ m = 𝕢 h z` for `m ≠ 0`.
-* `TauCeti.Periodic.exp_pi_mul_I_mul_eq_qParam_pow`: `exp (π I t z) = 𝕢 h z ^ m` when
-  `h t = 2 m` and `h ≠ 0`.
-* `TauCeti.Periodic.sum_qParam_natCast_pow`: the roots-of-unity orthogonality relation
-  `∑_{b < p} 𝕢 p b ^ m = if p ∣ m then p else 0`.
+* `TauCeti.Periodic.exp_pi_mul_I_mul_eq_qParam_zpow`: `exp (π I t z) = 𝕢 h z ^ m` when
+  `h t = 2 m` with `m ∈ ℤ` and `h ≠ 0`.
+* `TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_le_iff`,
+  `TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff`,
+  `TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff`: the width-one and width-two cases of the
+  norm criteria, `‖exp (2 π I τ)‖ ≤ e^{-2π t}` iff `t ≤ Im τ`, and `‖exp (2 π I τ)‖ < 1`, or
+  `‖exp (π I τ)‖ < 1`, iff `0 < Im τ`.
+* `TauCeti.Periodic.norm_exp_pi_mul_I_mul`, `TauCeti.Periodic.norm_exp_pi_mul_I_mul_sq_lt_one`:
+  `‖exp (π I τ)‖ = e^{-π Im τ}`, and `‖exp (π I τ) ^ 2‖ < 1` for `0 < Im τ`.
+* `TauCeti.Periodic.sum_qParam_natCast_zpow`: the roots-of-unity orthogonality relation
+  `∑_{b < p} 𝕢 p b ^ m = if p ∣ m then p else 0` for `m ∈ ℤ`.
 * `TauCeti.Periodic.hasDerivAt_qParam` (with `deriv_qParam`): the `q`-parameter
   differentiates to itself times `2πi/h`.
 * `TauCeti.Periodic.logDeriv_eq_logDeriv_cuspFunction_mul_deriv_qParam`: the chain rule
@@ -55,11 +70,25 @@ local notation "𝕢" => Function.Periodic.qParam
 
 variable {h : ℝ}
 
+/-- An integer power of the local parameter `𝕢 h z` is `exp (2 π I n z / h)`. -/
+theorem qParam_zpow (z : ℂ) (n : ℤ) : 𝕢 h z ^ n = exp (2 * π * I * n * z / h) := by
+  rw [qParam, ← Complex.exp_intCast_mul]
+  congr 1
+  ring
+
 /-- Translation by `j` in the argument of `qParam` corresponds to multiplication by
 `exp (-2 π I j / h)`. -/
 theorem qParam_sub (z j : ℂ) : 𝕢 h (z - j) = 𝕢 h z * exp (-2 * π * I * j / h) := by
   simp only [qParam, ← Complex.exp_add]
   ring_nf
+
+/-- The local parameter `𝕢 h` has period `h`. -/
+theorem periodic_qParam (h : ℝ) : Function.Periodic (𝕢 h) h := fun z ↦ by
+  rcases eq_or_ne h 0 with rfl | hh
+  · simp
+  have : -2 * π * I * -(h : ℂ) / h = 2 * π * I := by
+    field_simp [ofReal_ne_zero.mpr hh]
+  rw [← sub_neg_eq_add, qParam_sub, this, exp_two_pi_mul_I, mul_one]
 
 /-- Translating by half a period negates the local parameter. -/
 theorem qParam_add_half (hh : h ≠ 0) (z : ℂ) :
@@ -68,66 +97,96 @@ theorem qParam_add_half (hh : h ≠ 0) (z : ℂ) :
     field_simp [Complex.ofReal_ne_zero.mpr hh]
   simp only [qParam, he, Complex.exp_add, Complex.exp_pi_mul_I, mul_neg_one]
 
-/-- Along the vertical ray from `z`, the powers of the local parameter acquire an exponential
-factor: `𝕢 h (z + t I) ^ m = 𝕢 h z ^ m * e^{-2πmt/h}`. When `h > 0` and `m > 0`, this factor
-decays exponentially as `t` increases. -/
-theorem qParam_add_mul_I_pow (z : ℂ) (t : ℝ) (m : ℕ) :
+/-- Along the vertical ray from `z`, the integer powers of the local parameter acquire an
+exponential factor: `𝕢 h (z + t I) ^ m = 𝕢 h z ^ m * e^{-2πmt/h}`. When `h > 0` and `m > 0`, this
+factor decays exponentially as `t` increases. -/
+theorem qParam_add_mul_I_zpow (z : ℂ) (t : ℝ) (m : ℤ) :
     𝕢 h (z + t * I) ^ m = 𝕢 h z ^ m * (Real.exp (-(2 * π * m / h * t)) : ℂ) := by
-  rw [← sub_neg_eq_add, qParam_sub, mul_pow, ← Complex.exp_nat_mul, ofReal_exp]
-  congr 2
+  rw [qParam_zpow, qParam_zpow, ofReal_exp, ← Complex.exp_add]
+  congr 1
   push_cast
-  ring_nf
-  rw [I_sq]
-  ring
+  linear_combination (2 * π * m * t / h) * I_sq
+
+/-- For positive width `h`, the local parameter satisfies `‖𝕢 h z‖ ≤ e^{-2π A / h}` exactly when
+`A ≤ Im z`: the non-strict companion of Mathlib's `Function.Periodic.norm_qParam_lt_iff`. -/
+theorem norm_qParam_le_iff (hh : 0 < h) (A : ℝ) (z : ℂ) :
+    ‖𝕢 h z‖ ≤ Real.exp (-2 * π * A / h) ↔ A ≤ z.im := by
+  rw [norm_qParam, Real.exp_le_exp, div_le_div_iff_of_pos_right hh, mul_le_mul_left_of_neg]
+  simpa using Real.pi_pos
 
 /-- The `m`-th power of the local parameter at period `m * h` is the local parameter at
 period `h`. -/
 theorem qParam_nat_mul_pow {m : ℕ} (hm : m ≠ 0) (z : ℂ) : 𝕢 (m * h) z ^ m = 𝕢 h z := by
-  simp only [qParam, ← Complex.exp_nat_mul, ofReal_mul, ofReal_natCast]
+  simp only [qParam, ← Complex.exp_natCast_mul, ofReal_mul, ofReal_natCast]
   rw [mul_div_assoc', mul_div_mul_left _ _ (Nat.cast_ne_zero.mpr hm)]
 
-/-- If `h t = 2 m` with `m ∈ ℕ` and `h ≠ 0`, then `exp (π I t z)` is the `m`-th power of the
+/-- If `h t = 2 m` with `m ∈ ℤ` and `h ≠ 0`, then `exp (π I t z)` is the `m`-th power of the
 local parameter `𝕢 h z = exp (2 π I z / h)`. This is how a term `exp (π I t z)` whose exponent
-`t` lies in the progression `(2 / h) ℕ` becomes a power of the local parameter. -/
-theorem exp_pi_mul_I_mul_eq_qParam_pow (hh : h ≠ 0) {t : ℝ} {m : ℕ} (ht : h * t = 2 * m)
+`t` lies in the lattice `(2 / h) ℤ` becomes an integer power of the local parameter. -/
+theorem exp_pi_mul_I_mul_eq_qParam_zpow (hh : h ≠ 0) {t : ℝ} {m : ℤ} (ht : h * t = 2 * m)
     (z : ℂ) : exp (π * I * t * z) = 𝕢 h z ^ m := by
-  rw [qParam, ← Complex.exp_nat_mul]
+  rw [qParam_zpow]
   congr 1
-  have ht' : t = 2 * m / h := by
-    rw [eq_div_iff hh]
-    linarith
   have hh' : (h : ℂ) ≠ 0 := ofReal_ne_zero.mpr hh
-  rw [ht']
-  push_cast
-  field_simp
+  have ht' : (h : ℂ) * t = 2 * m := by exact_mod_cast ht
+  rw [eq_div_iff hh']
+  linear_combination (π * I * z) * ht'
+
+/-- The local parameter at width two is `exp (π I z)`. -/
+theorem exp_pi_mul_I_mul_eq_qParam_two (z : ℂ) : exp (π * I * z) = 𝕢 2 z := by
+  simpa using exp_pi_mul_I_mul_eq_qParam_zpow
+    (h := 2) (t := 1) (m := 1) (by norm_num) (by norm_num) z
+
+/-- `‖exp (2 π I τ)‖ ≤ e^{-2π t}` exactly when `t ≤ Im τ`: the width-one case of
+`TauCeti.Periodic.norm_qParam_le_iff`. -/
+@[simp]
+theorem norm_exp_two_pi_mul_I_mul_le_iff {t : ℝ} {τ : ℂ} :
+    ‖exp (2 * π * I * τ)‖ ≤ Real.exp (-(2 * π * t)) ↔ t ≤ τ.im := by
+  simpa [qParam] using norm_qParam_le_iff one_pos t τ
+
+/-- The nome `exp (2 π I τ)` has norm less than `1` exactly on the upper half-plane: the
+width-one case of `Function.Periodic.norm_qParam_lt_iff`. -/
+@[simp]
+theorem norm_exp_two_pi_mul_I_mul_lt_one_iff {τ : ℂ} :
+    ‖exp (2 * π * I * τ)‖ < 1 ↔ 0 < τ.im := by
+  simpa [qParam] using norm_qParam_lt_iff one_pos 0 τ
+
+/-- The square root `exp (π I τ)` of the nome has norm less than `1` exactly on the upper
+half-plane: the width-two case of `Function.Periodic.norm_qParam_lt_iff`. -/
+@[simp]
+theorem norm_exp_pi_mul_I_mul_lt_one_iff {τ : ℂ} : ‖exp (π * I * τ)‖ < 1 ↔ 0 < τ.im := by
+  simpa [exp_pi_mul_I_mul_eq_qParam_two] using norm_qParam_lt_iff two_pos 0 τ
+
+/-- The square root `exp (π I τ)` of the nome has norm `e^{-π Im τ}`. -/
+theorem norm_exp_pi_mul_I_mul (τ : ℂ) : ‖exp (π * I * τ)‖ = Real.exp (-(π * τ.im)) := by
+  rw [norm_exp]
+  simp
+
+/-- On the upper half-plane the nome `exp (π I τ) ^ 2 = exp (2 π I τ)`, in its squared spelling,
+has norm less than `1`. -/
+theorem norm_exp_pi_mul_I_mul_sq_lt_one {τ : ℂ} (hτ : 0 < τ.im) : ‖exp (π * I * τ) ^ 2‖ < 1 := by
+  rw [norm_pow]
+  exact pow_lt_one₀ (norm_nonneg _) (norm_exp_pi_mul_I_mul_lt_one_iff.2 hτ) two_ne_zero
 
 /-- **Orthogonality of the `p`-th roots of unity**, in the local-parameter spelling: the
 values `𝕢 p b = exp (2 π I b / p)` at the integer offsets `b < p` are the `p`-th roots of
-unity, so summing their `m`-th powers gives `p` when `p ∣ m` and `0` otherwise.
+unity, so summing their `m`-th powers, for any integer `m`, gives `p` when `p ∣ m` and `0`
+otherwise.
 
 This is the identity that makes a sum over the offsets `b < p` of a translated
 `q`-expansion pick out the coefficients in the arithmetic progression `p ℕ`. -/
-theorem sum_qParam_natCast_pow {p : ℕ} (m : ℕ) :
-    ∑ b ∈ Finset.range p, 𝕢 (p : ℝ) (b : ℂ) ^ m = if p ∣ m then (p : ℂ) else 0 := by
+theorem sum_qParam_natCast_zpow {p : ℕ} (m : ℤ) :
+    ∑ b ∈ Finset.range p, 𝕢 (p : ℝ) (b : ℂ) ^ m = if (p : ℤ) ∣ m then (p : ℂ) else 0 := by
   rcases eq_or_ne p 0 with rfl | hp
   · simp
-  -- Every value `𝕢 p b` is a power of the primitive root `ζ = 𝕢 p 1`, so the sum is geometric
-  -- in `ζ ^ m`.
+  -- Every value `𝕢 p b` is the `b`-th power of the primitive root `ζ = 𝕢 p 1`.
   have hζ : IsPrimitiveRoot (𝕢 (p : ℝ) 1) p := by
-    have hqe : 𝕢 (p : ℝ) 1 = Complex.exp (2 * π * I / p) := by
-      rw [qParam, mul_one, Complex.ofReal_natCast]
-    rw [hqe]
-    exact Complex.isPrimitiveRoot_exp p hp
-  have hterm : ∀ b ∈ Finset.range p, 𝕢 (p : ℝ) (b : ℂ) ^ m = (𝕢 (p : ℝ) 1 ^ m) ^ b := by
-    intro b _
-    simp only [qParam, ← Complex.exp_nat_mul]
-    ring_nf
-  rw [Finset.sum_congr rfl hterm]
-  split_ifs with hd
-  · rw [(hζ.pow_eq_one_iff_dvd m).mpr hd]
-    simp
-  · rw [geom_sum_eq (fun hone ↦ hd ((hζ.pow_eq_one_iff_dvd m).mp hone)),
-      ← pow_mul, mul_comm m p, pow_mul, hζ.pow_eq_one, one_pow, sub_self, zero_div]
+    simpa [qParam] using Complex.isPrimitiveRoot_exp p hp
+  rw [← hζ.sum_zpow_pow_eq m, Fin.sum_univ_eq_sum_range (fun b ↦ (𝕢 (p : ℝ) 1 ^ m) ^ b)]
+  refine Finset.sum_congr rfl fun b _ ↦ ?_
+  rw [qParam_zpow, qParam_zpow, ← Complex.exp_natCast_mul]
+  congr 1
+  ring
 
 /-- The `q`-parameter differentiates to itself times `2πi/h`. For `h = 0` the parameter
 is the constant `1`, whose derivative is genuinely `0` — the value the division junk
@@ -145,8 +204,7 @@ theorem deriv_qParam (h : ℝ) (z : ℂ) : deriv (𝕢 h) z = 𝕢 h z * (2 * π
 /-- The chain rule for the logarithmic derivative of a periodic function through its
 cusp function: `logDeriv g` factors through `logDeriv (cuspFunction h g)` along the
 `q`-parameter, for nonzero width `h`. The statement needs no differentiability: where
-`g` is not
-differentiable, neither is the cusp function at `𝕢 h z` — the composition
+`g` is not differentiable, neither is the cusp function at `𝕢 h z` — the composition
 `cuspFunction h g ∘ 𝕢 h` is `g` — so both logarithmic derivatives take the junk
 value `0`. -/
 theorem logDeriv_eq_logDeriv_cuspFunction_mul_deriv_qParam {g : ℂ → ℂ} (hh : h ≠ 0)

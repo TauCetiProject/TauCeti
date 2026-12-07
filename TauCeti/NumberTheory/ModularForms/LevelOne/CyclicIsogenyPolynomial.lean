@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Roots
 public import TauCeti.Analysis.Complex.UpperHalfPlane.FixedDetMatrices
+public import TauCeti.LinearAlgebra.Matrix.PrimitiveRepsCard
 public import TauCeti.NumberTheory.ModularForms.Degeneracy
 public import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.MatrixModule
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
@@ -29,12 +30,12 @@ the monic polynomial
 
   `∏_{(a b; 0 d)} (X - f((a τ + b) / d))`
 
-over these representatives. For `f = j` it is the classical modular polynomial `Φ_n(X, j(τ))`.
+over these representatives. For `f = j` it is the classical modular polynomial `Φ_n(j(τ), X)`.
 When `f` is `SL(2, ℤ)`-invariant, so is this polynomial: right multiplication by `γ ∈ SL(2, ℤ)`
 permutes the orbits, and `f(A τ)` depends only on the orbit of `A`. The value `f(A τ)` at
 *every* primitive matrix `A` of determinant `n`, not only at a representative, is a root;
 in particular `f(n τ)` is. When `f` is holomorphic, so are the coefficients.
-The coefficients of `Φ_n(X, j(τ))` are therefore holomorphic `SL(2, ℤ)`-invariant functions:
+The coefficients of `Φ_n(j(τ), X)` are therefore holomorphic `SL(2, ℤ)`-invariant functions:
 these are the inputs to the `q`-expansion argument that makes `Φ_n` a polynomial in `j` with
 integer coefficients, and the root property at a fixed point `A τ = τ` of a primitive matrix is
 what makes the value of `j` at an imaginary quadratic point an algebraic integer.
@@ -67,7 +68,7 @@ permutation.
 
 * D. A. Cox, *Primes of the Form x² + ny²*, §11.C (the modular equation: the orbit
   representatives of the primitive matrices of determinant `m` and the invariance of
-  `Φ_m(X, j(τ))`).
+  `Φ_m(j(τ), X)`).
 * S. Lang, *Elliptic Functions*, Chapter 5 (the modular equation).
 -/
 
@@ -86,7 +87,7 @@ variable (n : ℕ) [NeZero n]
 
 /-- **The polynomial of `f` over the cyclic `n`-isogenies**: `∏ (X - f((a τ + b) / d))` over the
 primitive upper-triangular representatives `(a b; 0 d)` of determinant `n`. For `f = j` this is
-the classical modular polynomial `Φ_n(X, j(τ))`. -/
+the classical modular polynomial `Φ_n(j(τ), X)`. -/
 noncomputable def cyclicIsogenyPolynomial (f : ℍ → ℂ) (τ : ℍ) : ℂ[X] :=
   ∏ A ∈ primitiveReps (n : ℤ), (X - C (f (toGLReal (NeZero.ne (n : ℤ)) A • τ)))
 
@@ -109,6 +110,11 @@ theorem monic_cyclicIsogenyPolynomial (f : ℍ → ℂ) (τ : ℍ) :
 theorem natDegree_cyclicIsogenyPolynomial (f : ℍ → ℂ) (τ : ℍ) :
     (cyclicIsogenyPolynomial n f τ).natDegree = (primitiveReps (n : ℤ)).card :=
   natDegree_finsetProd_X_sub_C_eq_card _ _
+
+/-- The cyclic-isogeny polynomial at level `n` has degree equal to Dedekind's ψ of `n`. -/
+theorem natDegree_cyclicIsogenyPolynomial_eq_dedekindPsi (f : ℍ → ℂ) (τ : ℍ) :
+    ((cyclicIsogenyPolynomial n f τ).natDegree : ℤ) = ArithmeticFunction.dedekindPsi n := by
+  rw [natDegree_cyclicIsogenyPolynomial, card_primitiveReps, Int.natAbs_natCast]
 
 /-- The roots of the polynomial over the cyclic `n`-isogenies, with multiplicity, are the values
 `f(A τ)` at the representatives `A`. -/
@@ -141,7 +147,7 @@ theorem cyclicIsogenyPolynomial_smul {f : ℍ → ℂ} (hf : ∀ (γ : SL(2, ℤ
 of determinant `n` is a root of the polynomial over the cyclic `n`-isogenies at `τ`. -/
 theorem isRoot_cyclicIsogenyPolynomial {f : ℍ → ℂ}
     (hf : ∀ (γ : SL(2, ℤ)) (τ : ℍ), f (γ • τ) = f τ) {A : FixedDetMatrix (Fin 2) ℤ n}
-    (hA : IsPrimitive A.1) (τ : ℍ) :
+    (hA : IsPrimitive A.val) (τ : ℍ) :
     (cyclicIsogenyPolynomial n f τ).IsRoot
       (f (toGLReal (NeZero.ne (n : ℤ)) A • τ)) := by
   have hn : (n : ℤ) ≠ 0 := NeZero.ne (n : ℤ)
@@ -153,20 +159,13 @@ theorem isRoot_cyclicIsogenyPolynomial {f : ℍ → ℂ}
 
 /-- For an `SL(2, ℤ)`-invariant `f`, the value `f(n τ)` is a root of the polynomial over the
 cyclic `n`-isogenies at `τ`, where `n τ = TauCeti.scaleGL n • τ` is the action of `diag(n, 1)`.
-For `f = j` this is the classical identity `Φ_n(j(n τ), j(τ)) = 0`. -/
+For `f = j` this is the classical identity `Φ_n(j(τ), j(n τ)) = 0`. -/
 theorem isRoot_cyclicIsogenyPolynomial_scaleGL_smul {f : ℍ → ℂ}
     (hf : ∀ (γ : SL(2, ℤ)) (τ : ℍ), f (γ • τ) = f τ) (τ : ℍ) :
     (cyclicIsogenyPolynomial n f τ).IsRoot (f (scaleGL n • τ)) := by
-  -- `diag(n, 1)` is a primitive integral matrix of determinant `n`, acting as `scaleGL n`
-  let D := TraceFormulaMatrix.diagonal (n : ℤ) 1 (mul_one _)
-  have hD : toGLReal (NeZero.ne (n : ℤ)) D = scaleGL n := by
-    refine Units.ext ?_
-    rw [coe_toGLReal, coe_scaleGL]
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [D]
-  rw [← hD]
+  rw [← toGLReal_diagonal_one n]
   exact isRoot_cyclicIsogenyPolynomial hf
-    (isPrimitive_def.2 ⟨(entryAddMonoidHom ℤ 1 1).toIntLinearMap, by simp [D]⟩) τ
+    (isPrimitive_def.2 ⟨(entryAddMonoidHom ℤ 1 1).toIntLinearMap, by simp⟩) τ
 
 /-- **The coefficients of the polynomial over the cyclic `n`-isogenies of a holomorphic function
 are holomorphic.** -/

@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.SobolevEmbedding
 public import TauCeti.Analysis.Sobolev.Wkp.Embedding
-import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.Lp.Exponent
 
 /-!
 # Higher-order Sobolev embeddings on bounded Lipschitz domains
@@ -34,6 +35,10 @@ on bounded Lipschitz domains and iterates the exponent bookkeeping.
   derivative.
 * `TauCeti.Wkp.exists_w1pEmbeddingL_of_isLipschitzDomainWith`: the embedding
   `W^{k+1,p}(Ω) →L[ℝ] W^{1,q}(Ω)` for `1/p - k/n ≤ 1/q ≤ 1/p`, `q < ∞`.
+* `TauCeti.Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomainWith`: for the same
+  exponents, the value and the weak gradient of `u ∈ W^{k+1,p}(Ω)` lie in `L^q(Ω)`.
+* `TauCeti.Wkp.memLp_value_and_memLp_gradient_firstOrder_succ_mul_of_isLipschitzDomainWith`: the
+  case `q = (k + 1) p`, `n ≤ (k + 1) p`, for instance `W^{2,p}(Ω) → W^{1,2p}(Ω)` for `n ≤ 2 p`.
 * `TauCeti.Wkp.exists_lpEmbeddingL_of_isLipschitzDomainWith`: the embedding
   `W^{k,p}(Ω) →L[ℝ] L^q(Ω)` for `1/q + k/n = 1/p`, `q < ∞`.
 * `TauCeti.Wkp.exists_eLpNorm_value_le_of_isLipschitzDomainWith`: the estimate
@@ -77,7 +82,7 @@ theorem Wkp.exists_sobolevEmbeddingL_succ_of_isLipschitzDomainWith (hpstar : pst
           Wkp.iteratedGradient k (Wkp.lowerOrder (k + 1) u) := by
   let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
   obtain ⟨S, hS⟩ := W1p.exists_sobolevEmbeddingL_of_isLipschitzDomainWith hpstar hexp hΩ hb
-  exact Wkp.exists_sobolevEmbeddingL_succ_of_ae_eq S hS k
+  exact Wkp.exists_sobolevEmbeddingL_succ_of_ae_eq le_rfl S hS k
 
 /-- **Higher-order Sobolev embedding on bounded Lipschitz domains.** If `Ω ⊆ ℝ × E` is a bounded
 Lipschitz domain of dimension `n`, `1 ≤ p` and `1/p⋆ + 1/n = 1/p` with `p⋆ < ∞`, then for every
@@ -94,7 +99,7 @@ theorem Wkp.exists_sobolevEmbeddingL_of_isLipschitzDomainWith (hpstar : pstar �
         Wkp.value (k + 1) u := by
   let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
   obtain ⟨S, hS⟩ := W1p.exists_sobolevEmbeddingL_of_isLipschitzDomainWith hpstar hexp hΩ hb
-  exact Wkp.exists_sobolevEmbeddingL_of_ae_eq S hS k
+  exact Wkp.exists_sobolevEmbeddingL_of_ae_eq le_rfl S hS k
 
 /-- Iteration of the first-order embedding with steps `t ≤ 1/n` down to `W^{1,q}(Ω)`, where
 `1/q + k t = 1/p`. Each step `W^{1,p}(Ω) → L^r(Ω)` with `1/r + t = 1/p` is the subcritical
@@ -126,7 +131,7 @@ private theorem exists_lipschitzWkpW1pEmbedding
       rcases hle.lt_or_eq with hlt | heq
       · obtain ⟨S₁, hS₁⟩ := W1p.exists_lpEmbeddingL_of_eLpNorm_value_le subset_rfl
           (W1p.exists_eLpNorm_value_le_of_subcritical_gain_of_isLipschitzDomainWith hr hlt hΩ hb)
-        exact Wkp.exists_sobolevEmbeddingL_of_ae_eq S₁ hS₁ (k + 1)
+        exact Wkp.exists_sobolevEmbeddingL_of_ae_eq le_rfl S₁ hS₁ (k + 1)
       · exact Wkp.exists_sobolevEmbeddingL_of_isLipschitzDomainWith hr heq.symm hΩ hb (k + 1)
     obtain ⟨T, hT⟩ := exists_lipschitzWkpW1pEmbedding hΩ hb ht k (p := r) (q := q) hq
       hrinv.symm
@@ -154,6 +159,47 @@ theorem Wkp.exists_w1pEmbeddingL_of_isLipschitzDomainWith (k : ℕ) {q : ℝ≥0
     rwa [tsub_le_iff_left, mul_comm]
   · rw [ENNReal.mul_div_cancel (Nat.cast_ne_zero.2 hk) (ENNReal.natCast_ne_top k),
       add_tsub_cancel_of_le hq₂]
+
+/-- **The value and the weak gradient in `L^q` on bounded Lipschitz domains.** If `Ω ⊆ ℝ × E` is
+a bounded Lipschitz domain of dimension `n`, `1 ≤ p` and `1/p - k/n ≤ 1/q ≤ 1/p` with `q < ∞`,
+then the value and the weak gradient of every `u ∈ W^{k+1,p}(Ω)` lie in `L^q(Ω)`. -/
+theorem Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomainWith (k : ℕ)
+    {q : ℝ≥0∞} (hq : q ≠ ∞) (hq₁ : p⁻¹ ≤ q⁻¹ + k * (finrank ℝ (WithLp 2 (ℝ × E)) : ℝ≥0∞)⁻¹)
+    (hq₂ : q⁻¹ ≤ p⁻¹) (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
+    (hb : IsBounded (Ω : Set (WithLp 2 (ℝ × E)))) (u : Wkp volume Ω p (k + 1)) :
+    MemLp (Wkp.value (k + 1) u) q (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) ∧
+      MemLp (W1p.gradient (Wkp.firstOrder k u)) q
+        (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) := by
+  let _ : Fact (1 ≤ q) := ⟨(Fact.out : 1 ≤ p).trans (ENNReal.inv_le_inv.1 hq₂)⟩
+  obtain ⟨T, hT⟩ := Wkp.exists_w1pEmbeddingL_of_isLipschitzDomainWith k hq hq₁ hq₂ hΩ hb
+  -- Weak gradients are determined by the values, across exponents.
+  have hg : (W1p.gradient (T u) : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E))
+      =ᵐ[volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))] W1p.gradient (Wkp.firstOrder k u) := by
+    have hW := (W1p.hasWeakFDerivOn (T u)).congr_ae (w := W1p.value (Wkp.firstOrder k u))
+      (by rw [Wkp.value_firstOrder]; exact hT u)
+    filter_upwards [hW.ae_eq (W1p.hasWeakFDerivOn _)] with x hx
+    exact innerSL_inj.1 hx
+  exact ⟨(Lp.memLp (W1p.value (T u))).ae_eq (hT u), (Lp.memLp (W1p.gradient (T u))).ae_eq hg⟩
+
+/-- **The value and the weak gradient in `L^{(k+1)p}` on bounded Lipschitz domains.** If
+`Ω ⊆ ℝ × E` is a bounded Lipschitz domain of dimension `n`, `1 ≤ p < ∞` and `n ≤ (k + 1) p`, then
+the value and the weak gradient of every `u ∈ W^{k+1,p}(Ω)` lie in `L^{(k+1)p}(Ω)`. This is the
+case `q = (k + 1) p` of
+`TauCeti.Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomainWith`; for `k = 1` it
+is the embedding `W^{2,p}(Ω) → W^{1,2p}(Ω)` for `n ≤ 2 p`. -/
+theorem Wkp.memLp_value_and_memLp_gradient_firstOrder_succ_mul_of_isLipschitzDomainWith (k : ℕ)
+    (hp : p ≠ ∞) (hkp : (finrank ℝ (WithLp 2 (ℝ × E)) : ℝ≥0∞) ≤ (k + 1) * p)
+    (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
+    (hb : IsBounded (Ω : Set (WithLp 2 (ℝ × E)))) (u : Wkp volume Ω p (k + 1)) :
+    MemLp (Wkp.value (k + 1) u) ((k + 1) * p) (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) ∧
+      MemLp (W1p.gradient (Wkp.firstOrder k u)) ((k + 1) * p)
+        (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) := by
+  lift p to ℝ≥0 using hp
+  have hq : ((((k + 1 : ℕ) : ℝ≥0) * p : ℝ≥0) : ℝ≥0∞) = (k + 1) * p := by push_cast; rfl
+  obtain ⟨hq₁, hq₂⟩ := ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv (n := finrank ℝ _) (j := k)
+    (p := p) (by rw [← ENNReal.coe_le_coe, ENNReal.coe_natCast, hq]; exact hkp)
+  exact hq ▸ Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomainWith k
+    ENNReal.coe_ne_top hq₁ hq₂ hΩ hb u
 
 /-- **Higher-order Sobolev embedding into Lebesgue spaces on bounded Lipschitz domains.** If
 `Ω ⊆ ℝ × E` is a bounded Lipschitz domain of dimension `n`, `1 ≤ p`, and
@@ -198,7 +244,9 @@ theorem Wkp.exists_eLpNorm_value_le_of_isLipschitzDomainWith (k : ℕ) {q : ℝ�
   have hμ : volume.restrict (Ω : Set (WithLp 2 (ℝ × E))) univ ≠ ∞ := by
     rw [Measure.restrict_apply_univ]
     exact hb.measure_lt_top.ne
-  exact exists_eLpNorm_le_mul_enorm_of_ae_eq hμ hr T hT
+  refine exists_eLpNorm_le_mul_enorm_of_eLpNorm_le hμ hr (K := ‖T‖₊) fun u ↦ ?_
+  rw [← eLpNorm_congr_ae (hT u), ← Lp.eNorm_def, ← eNorm_eq_nnNorm]
+  exact T.le_opENorm u
 
 /-- **Integrability on bounded Lipschitz domains at higher order.** If `Ω ⊆ ℝ × E` is a bounded
 Lipschitz domain of dimension `n`, every `u ∈ W^{k,p}(Ω)` lies in `L^r(Ω)` for every `r ≤ q`,

@@ -9,9 +9,13 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.CategoryTheory.Limits.IsLimit
+public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.CategoryTheory.Preadditive.FunctorCategory
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.LinearAlgebra.Quotient.Basic
+import Mathlib.Order.SuccPred.Nat
+import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
+import TauCeti.CategoryTheory.Limits.Constructions.EventuallyConstant
 
 /-!
 # `lim` and `lim¹` of towers of modules
@@ -40,12 +44,14 @@ noncommutative ring are allowed.
 * `TauCeti.ModuleTower.isLimitLimCone`: `lim`, with its projections, is a limit of the tower.
 * `TauCeti.ModuleTower.limLift_bijective_of_le`: a compatible family of maps into the terms that
   are bijective from some index on induces a bijection onto `lim`.
+* `TauCeti.ModuleTower.exists_limπ_eq_of_forall_exists_transition_eq`: an element that lifts step
+  by step along the transitions, through elements with a given property, lifts to `lim A`.
 * `TauCeti.ModuleTower.limπ_surjective`: if the transitions are surjective, so are the
   projections `lim A → Aₙ`.
-* `TauCeti.ModuleTower.isSplitEpi_shift`: if the transitions are split epimorphisms, so is the
-  shift map.
 * `TauCeti.ModuleTower.limMap`, `TauCeti.ModuleTower.limOneMap`: the linear maps induced by a
-  morphism of towers, with their identity, composition, zero and addition laws.
+  morphism of towers, with their identity, composition, zero and addition laws, and, over a
+  commutative ring, their compatibility with scalar multiplication
+  (`TauCeti.ModuleTower.limMap_smul`, `TauCeti.ModuleTower.limOneMap_smul`).
 * `TauCeti.ModuleTower.limEquivOfIso`, `TauCeti.ModuleTower.limOneEquivOfIso`: the linear
   equivalences on `lim` and `lim¹` induced by an isomorphism of towers.
 * `TauCeti.ModuleTower.limMap_inj`: a morphism out of a tower with surjective transitions is
@@ -207,12 +213,12 @@ theorem lim_ext {x y : F.lim} (h : ∀ n, F.limπ n x = F.limπ n y) : x = y :=
 @[simp]
 theorem transition_coe_lim_succ (x : F.lim) (n : ℕ) :
     F.transition n ((x : F.Product) (n + 1)) = (x : F.Product) n :=
-  F.mem_lim.1 x.2 n
+  F.mem_lim.1 x.property n
 
 @[simp]
 theorem transition_comp_limπ (n : ℕ) : F.transition n ∘ₗ F.limπ (n + 1) = F.limπ n := by
   ext x
-  exact F.mem_lim.1 x.2 n
+  exact F.mem_lim.1 x.property n
 
 @[ext]
 theorem lim_hom_ext {P : Type*} [AddCommGroup P] [Module R P] {f g : P →ₗ[R] F.lim}
@@ -253,7 +259,7 @@ def limCone : Limits.Cone F where
   pt := ModuleCat.of R F.lim
   π := NatTrans.ofOpSequence (fun n ↦ ModuleCat.ofHom (F.limπ n)) fun n ↦ by
     ext x
-    exact (F.mem_lim.1 x.2 n).symm
+    exact (F.mem_lim.1 x.property n).symm
 
 @[simp]
 theorem limCone_pt : F.limCone.pt = ModuleCat.of R F.lim :=
@@ -277,7 +283,7 @@ theorem transitionOfLE_apply_of_mem_lim {x : F.Product} (hx : x ∈ F.lim) {n k 
 @[simp]
 theorem transitionOfLE_coe_lim (x : F.lim) {n k : ℕ} (h : n ≤ k) :
     F.transitionOfLE h ((x : F.Product) k) = (x : F.Product) n :=
-  F.transitionOfLE_apply_of_mem_lim x.2 h
+  F.transitionOfLE_apply_of_mem_lim x.property h
 
 @[simp]
 theorem transitionOfLE_comp_limπ {n k : ℕ} (h : n ≤ k) :
@@ -332,14 +338,14 @@ theorem mem_range_shift_of_le_map (B : ∀ n, Submodule R (F.obj (op n)))
   -- The equations `xₙ - φₙ(xₙ₊₁) = cₙ` are solved inside the `Bₙ` by choosing `x₀ = 0` and
   -- `xₙ₊₁ ∈ Bₙ₊₁` a preimage of `xₙ - cₙ ∈ Bₙ`.
   have hlift (n : ℕ) (y : B n) : ∃ z : B (n + 1), F.transition n z = y := by
-    obtain ⟨z, hz, h⟩ := hB n y.2
+    obtain ⟨z, hz, h⟩ := hB n y.property
     exact ⟨⟨z, hz⟩, h⟩
   choose s hs using hlift
   let x : ∀ n, B n := fun n ↦
     Nat.rec (motive := fun n ↦ B n) 0 (fun n xn ↦ s n (xn - ⟨c n, hc n⟩)) n
   -- The recursion step defining `x` computes definitionally.
   have hx (n : ℕ) : x (n + 1) = s n (x n - ⟨c n, hc n⟩) := rfl
-  refine ⟨fun n ↦ (x n).1, funext fun n ↦ ?_⟩
+  refine ⟨fun n ↦ (x n).val, funext fun n ↦ ?_⟩
   rw [shift_apply, hx, hs, Submodule.coe_sub, sub_sub_cancel]
 
 /-- If every transition map of a tower is surjective, then so is its shift map. -/
@@ -353,40 +359,43 @@ theorem subsingleton_limOne_of_surjective (h : ∀ n, Function.Surjective (F.tra
     Subsingleton F.limOne :=
   F.subsingleton_limOne_iff.2 (F.shift_surjective h)
 
+/-- **Lifting step by step to `lim A`.** Let `P k` be a property of elements of `Aₖ` such that
+every element of `Aₖ` with `P k` is the image under `φₖ` of an element of `Aₖ₊₁` with `P (k + 1)`.
+Then every element of `Aₙ` with `P n` is the `n`th component of an element of `lim A`. -/
+theorem exists_limπ_eq_of_forall_exists_transition_eq (P : ∀ k, F.obj (op k) → Prop)
+    (hP : ∀ k y, P k y → ∃ y', P (k + 1) y' ∧ F.transition k y' = y) {n : ℕ}
+    {x : F.obj (op n)} (hx : P n x) : ∃ y : F.lim, F.limπ n y = x := by
+  choose f hfP hf using hP
+  -- Lifts `g j ∈ A_{n + j}` of `x`, each chosen as a preimage of the previous one.
+  let g : ∀ j, {y : F.obj (op (n + j)) // P (n + j) y} := fun j ↦
+    Nat.rec (motive := fun j ↦ {y : F.obj (op (n + j)) // P (n + j) y}) ⟨x, hx⟩
+      (fun j y ↦ ⟨f (n + j) y.val y.property, hfP _ _ _⟩) j
+  have hg (j : ℕ) : F.transition (n + j) (g (j + 1)).val = (g j).val := hf _ _ _
+  have hgx (j : ℕ) : F.transitionOfLE (Nat.le_add_right n j) (g j).val = x := by
+    induction j with
+    | zero => exact LinearMap.congr_fun (F.transitionOfLE_refl n) x
+    | succ j ih => rwa [← hg j, transitionOfLE_transition] at ih
+  refine ⟨⟨fun k ↦ F.transitionOfLE (Nat.le_add_left k n) (g k).val,
+    F.mem_lim.2 fun k ↦ ?_⟩, (F.limπ_apply n _).trans (hgx n)⟩
+  rw [transition_transitionOfLE, ← hg k, transitionOfLE_transition]
+
 /-- If every transition map of a tower is surjective, then so is every projection
 `lim A → Aₙ`: an element of `Aₙ` lifts step by step to a compatible family. -/
 theorem limπ_surjective (h : ∀ n, Function.Surjective (F.transition n)) (n : ℕ) :
-    Function.Surjective (F.limπ n) := by
-  intro y
-  -- Lifts `g j ∈ A_{n + j}` of `y`, each chosen as a preimage of the previous one.
-  let g : ∀ j, F.obj (op (n + j)) := fun j ↦
-    Nat.rec (motive := fun j ↦ F.obj (op (n + j))) y (fun j x ↦ (h (n + j) x).choose) j
-  have hg (j : ℕ) : F.transition (n + j) (g (j + 1)) = g j := (h (n + j) (g j)).choose_spec
-  have hgy (j : ℕ) : F.transitionOfLE (Nat.le_add_right n j) (g j) = y := by
-    induction j with
-    | zero => exact LinearMap.congr_fun (F.transitionOfLE_refl n) y
-    | succ j ih => rwa [← hg j, transitionOfLE_transition] at ih
-  refine ⟨⟨fun k ↦ F.transitionOfLE (Nat.le_add_left k n) (g k), F.mem_lim.2 fun k ↦ ?_⟩, hgy n⟩
-  rw [transition_transitionOfLE, ← hg k, transitionOfLE_transition]
+    Function.Surjective (F.limπ n) := fun _ ↦
+  F.exists_limπ_eq_of_forall_exists_transition_eq (fun _ _ ↦ True)
+    (fun k y _ ↦ (h k y).imp fun _ hy ↦ ⟨trivial, hy⟩) trivial
 
-/-- If every transition map of a tower is a split epimorphism, then so is its shift map. -/
-theorem isSplitEpi_shift (h : ∀ n, IsSplitEpi (F.map (homOfLE (Nat.le_succ n)).op)) :
-    IsSplitEpi (ModuleCat.ofHom F.shift) := by
-  -- With sections `sₙ` of the transitions, `δ(x) = c` is solved linearly in `c` by `x₀ = 0` and
-  -- `xₙ₊₁ = sₙ(xₙ - cₙ)`.
-  let s (n : ℕ) : F.obj (op n) →ₗ[R] F.obj (op (n + 1)) :=
-    (section_ (F.map (homOfLE (Nat.le_succ n)).op)).hom
-  have hs (n : ℕ) (y : F.obj (op n)) : F.transition n (s n y) = y :=
-    congr($(IsSplitEpi.id (F.map (homOfLE (Nat.le_succ n)).op)).hom y)
-  let t : ∀ n, F.Product →ₗ[R] F.obj (op n) := fun n ↦
-    Nat.rec (motive := fun n ↦ F.Product →ₗ[R] F.obj (op n)) 0
-      (fun n tn ↦ s n ∘ₗ (tn - LinearMap.proj n)) n
-  -- The recursion step defining `t` computes definitionally.
-  have ht (n : ℕ) (c : F.Product) : t (n + 1) c = s n (t n c - c n) := rfl
-  refine IsSplitEpi.mk' ⟨ModuleCat.ofHom (LinearMap.pi t), ?_⟩
-  ext c : 2
-  funext n
-  simp [ht, hs]
+/-- If every transition map of a tower from the index `N` on is bijective, then so is every
+projection `lim A → Aₙ` with `N ≤ n`: the tower is constant from `N` on. -/
+theorem limπ_bijective_of_le (N : ℕ) (h : ∀ k, N ≤ k → Function.Bijective (F.transition k))
+    {n : ℕ} (hn : N ≤ n) : Function.Bijective (F.limπ n) := by
+  have hF : F.IsEventuallyConstantTo (op N) :=
+    Functor.isEventuallyConstantTo_of_isIso_map_succ (F := F) (m := N) fun k hk ↦
+      (ConcreteCategory.isIso_iff_bijective _).2 (h k hk)
+  have := hF.isIso_π_of_isLimit' F.isLimitLimCone (op n) (homOfLE hn).op
+  rw [← F.limCone_π_app]
+  exact (ConcreteCategory.isIso_iff_bijective _).1 this
 
 end Basic
 
@@ -592,6 +601,29 @@ end Functoriality
 end ModuleTower
 
 namespace ModuleTower
+
+section SMul
+
+variable {R : Type u} [CommRing R] {F G : ModuleTower.{v} R}
+
+/-- The map on products induced by `r • f` is `r` times the map induced by `f`. -/
+@[simp]
+theorem productMap_smul (r : R) (f : F ⟶ G) : productMap (r • f) = r • productMap f := by
+  ext x n
+  simp
+
+/-- The map on limits induced by `r • f` is `r` times the map induced by `f`. -/
+@[simp]
+theorem limMap_smul (r : R) (f : F ⟶ G) : limMap (r • f) = r • limMap f :=
+  LinearMap.ext fun x ↦ Subtype.ext <| by simp [coe_limMap_apply]
+
+/-- The map on first derived limits induced by `r • f` is `r` times the map induced by `f`. -/
+@[simp]
+theorem limOneMap_smul (r : R) (f : F ⟶ G) : limOneMap (r • f) = r • limOneMap f := by
+  ext x
+  simp [← Submodule.Quotient.mk_smul]
+
+end SMul
 
 section SMulTower
 

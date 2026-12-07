@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Convolution
 public import TauCeti.Analysis.Convolution.Jensen
 import TauCeti.Analysis.Convolution.Basic
+import TauCeti.Analysis.Distribution.TestFunction.Translation
 
 /-!
 # Mollification of weakly differentiable functions
@@ -47,6 +48,10 @@ pass to mollifications.
   with a weak derivative taken through a continuous linear map.
 * `TauCeti.HasWeakLineDerivOn.lineDeriv_convolution_right` and
   `TauCeti.HasWeakFDerivOn.fderiv_convolution_right`: the corresponding derivative equations.
+* `TauCeti.HasWeakFDerivOn.fderiv_convolution_left`: the Fréchet equation with the kernel on the
+  left, `D (rho ⋆ u) = rho ⋆ U`, and `TauCeti.HasWeakFDerivOn.fderiv_convolution_left_sub`, which
+  compares the mollification of another function `f` with it:
+  `D (rho ⋆ (f - u)) = D (rho ⋆ f) - rho ⋆ U`. Both need a negation-invariant measure.
 * `TauCeti.HasWeakFDerivOn.lintegral_ofReal_map_norm_fderiv_convolution_le`: for a whole-space
   weak derivative and a smooth compactly supported probability kernel `rho`, Jensen's bound
   `∫ Φ(‖D(u ⋆ rho)‖) ≤ ∫ Φ(‖U‖)` for every `Φ` convex and monotone on `[0, ∞)`, for a
@@ -79,16 +84,10 @@ theorem HasWeakLineDerivOn.hasLineDerivAt_convolution_right {u u' : E → F} {v 
     (hrho_cpt : HasCompactSupport rho) (x : E)
     (hx : ∀ y ∈ tsupport rho, x - y ∈ Omega) :
     HasLineDerivAt ℝ (u ⋆[(lsmul ℝ ℝ).flip, mu] rho) ((u' ⋆[(lsmul ℝ ℝ).flip, mu] rho) x) x v := by
-  have hsmooth : ContDiff ℝ ∞ fun t ↦ rho (x - t) := by fun_prop
-  have hcpt : HasCompactSupport fun t ↦ rho (x - t) :=
-    hrho_cpt.comp_homeomorph (Homeomorph.subLeft x)
-  have hsupp : tsupport (fun t ↦ rho (x - t)) ⊆ Omega := fun t ht ↦ by
-    simpa using hx _ (tsupport_comp_subset_preimage rho (f := (x - ·)) (by fun_prop) ht)
-  have hline (t : E) : lineDeriv ℝ (fun s ↦ rho (x - s)) t v = -fderiv ℝ rho (x - t) v := by
-    simpa [Function.comp_def] using ((hrho.differentiable (by simp) (x - t)).hasFDerivAt.comp t
-      ((hasFDerivAt_id t).const_sub x)).hasLineDerivAt v |>.lineDeriv
-  have hweak := h.integral_lineDeriv_smul_eq_neg_integral_smul ⟨_, hsmooth, hcpt, hsupp⟩
-  simp only [TestFunction.coe_mk, hline, neg_smul, integral_neg, neg_inj] at hweak
+  have hweak := h.integral_lineDeriv_smul_eq_neg_integral_smul
+    (reflectTranslateTestFunction rho x hrho hrho_cpt hx)
+  simp only [lineDeriv_reflectTranslateTestFunction, reflectTranslateTestFunction_apply, neg_smul,
+    integral_neg, neg_inj] at hweak
   convert (hrho_cpt.hasFDerivAt_convolution_right (lsmul ℝ ℝ).flip hu
     (hrho.of_le (by simp)) x).hasLineDerivAt v using 1
   rw [convolution_precompR_apply (lsmul ℝ ℝ).flip hu (hrho_cpt.fderiv ℝ)
@@ -162,6 +161,36 @@ theorem HasWeakFDerivOn.fderiv_convolution_right {u : E → F} {U : E → E →L
     fderiv ℝ (u ⋆[(lsmul ℝ ℝ).flip, mu] rho) x = (U ⋆[(lsmul ℝ ℝ).flip, mu] rho) x :=
   (h.hasFDerivAt_convolution_right hu hU rho hrho hrho_cpt x hx).fderiv
 
+/-- **The derivative of a mollification, with the kernel on the left.** This is
+`TauCeti.HasWeakFDerivOn.fderiv_convolution_right` for `rho ⋆ u` instead of `u ⋆ rho`. -/
+theorem HasWeakFDerivOn.fderiv_convolution_left [mu.IsNegInvariant] {u : E → F}
+    {U : E → E →L[ℝ] F} (h : HasWeakFDerivOn mu Omega u U) (hu : LocallyIntegrable u mu)
+    (hU : LocallyIntegrable U mu) (rho : E → ℝ)
+    (hrho : ContDiff ℝ ∞ rho) (hrho_cpt : HasCompactSupport rho) (x : E)
+    (hx : ∀ y ∈ tsupport rho, x - y ∈ Omega) :
+    fderiv ℝ (rho ⋆[lsmul ℝ ℝ, mu] u) x = (rho ⋆[lsmul ℝ ℝ, mu] U) x := by
+  rw [← convolution_flip, h.fderiv_convolution_right hu hU rho hrho hrho_cpt x hx,
+    convolution_flip]
+
+/-- **The derivative of the mollification of a difference.** If `U` is a weak derivative field of
+`u` on `Omega`, then `D (rho ⋆ (f - u)) = D (rho ⋆ f) - rho ⋆ U` at every point `x` whose
+translated kernel support `x - tsupport rho` lies in `Omega`. The function `f` is only locally
+integrable. So a bound on the derivative of `rho ⋆ (f - u)` compares the derivative of `rho ⋆ f`
+with the mollified weak derivative of `u`. -/
+theorem HasWeakFDerivOn.fderiv_convolution_left_sub [mu.IsNegInvariant] {u f : E → F}
+    {U : E → E →L[ℝ] F} (h : HasWeakFDerivOn mu Omega u U) (hu : LocallyIntegrable u mu)
+    (hU : LocallyIntegrable U mu) (hf : LocallyIntegrable f mu) (rho : E → ℝ)
+    (hrho : ContDiff ℝ ∞ rho) (hrho_cpt : HasCompactSupport rho) (x : E)
+    (hx : ∀ y ∈ tsupport rho, x - y ∈ Omega) :
+    fderiv ℝ (rho ⋆[lsmul ℝ ℝ, mu] (f - u)) x =
+      fderiv ℝ (rho ⋆[lsmul ℝ ℝ, mu] f) x - (rho ⋆[lsmul ℝ ℝ, mu] U) x := by
+  have hd {g : E → F} (hg : LocallyIntegrable g mu) :
+      DifferentiableAt ℝ (rho ⋆[lsmul ℝ ℝ, mu] g) x :=
+    (hrho_cpt.hasFDerivAt_convolution_left _ (hrho.of_le (by simp)) hg x).differentiableAt
+  rw [(hrho_cpt.convolutionExists_left _ hrho.continuous hf).distrib_sub
+    (hrho_cpt.convolutionExists_left _ hrho.continuous hu), fderiv_sub (hd hf) (hd hu),
+    h.fderiv_convolution_left hu hU rho hrho hrho_cpt x hx]
+
 /-- **Jensen's bound for the gradient of a mollification.** If `U` is a weak derivative field of
 `u` on the whole space and `rho` is a smooth compactly supported probability kernel, then
 `∫ Φ(‖D(u ⋆ rho)‖) ≤ ∫ Φ(‖U‖)` for every `Φ` convex and monotone on `[0, ∞)`, in extended
@@ -177,7 +206,7 @@ theorem HasWeakFDerivOn.lintegral_ofReal_map_norm_fderiv_convolution_le
       ∫⁻ x, ENNReal.ofReal (Φ ‖U x‖) ∂mu := by
   have hfderiv : fderiv ℝ (u ⋆[(lsmul ℝ ℝ).flip, mu] rho) = rho ⋆[lsmul ℝ ℝ, mu] U := by
     ext1 x
-    rw [h.fderiv_convolution_right hu hU rho hrho hrho_cpt x fun _ _ => trivial, convolution_flip]
+    rw [convolution_flip, h.fderiv_convolution_left hu hU rho hrho hrho_cpt x fun _ _ => trivial]
   rw [hfderiv]
   exact hΦ.lintegral_ofReal_map_norm_convolution_le hΦm hrho0 hrho1 hU.aestronglyMeasurable
 

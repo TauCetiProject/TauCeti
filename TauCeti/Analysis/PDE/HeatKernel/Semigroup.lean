@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.HeatKernel.ApproximateIdentity
 public import TauCeti.Analysis.Semigroups.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # The heat semigroup on `Lᵖ`
@@ -26,6 +27,10 @@ This file proves that it is a **strongly continuous contraction semigroup**:
 * `e^{tΔ} f → f` in `Lᵖ` as `t → 0⁺`: the heat kernel is an approximate identity, applied to the
   continuous bounded `Lᵖ`-valued orbit `y ↦ f(· + y)` of translations.
 
+It also proves that the semigroup is **positivity preserving** on real `Lᵖ`, since `K_t > 0`, and
+**mass preserving** on `L¹`, `∫ e^{tΔ} f = ∫ f`, since `K_t` has mass one; so on nonnegative
+functions it preserves the `L¹` norm.
+
 For `t > 0` the class `e^{tΔ} f` is represented almost everywhere by the classical convolution
 `K_t ⋆ f`; for essentially bounded `f`, `TauCeti.hasDerivAt_heatKernel_convolution` shows that
 this convolution is smooth and solves the heat equation pointwise. The generator of the
@@ -40,9 +45,19 @@ semigroup is not strongly continuous at `0`.
 * `TauCeti.heatSemigroup`: the heat semigroup on `Lᵖ`, as a `ContractionSemigroup`.
 * `TauCeti.heatSemigroup_apply`, `TauCeti.heatSemigroup_apply_apply`: for `t ≠ 0`, the operator
   at time `t` is convolution with `K_t`.
+* `TauCeti.heatSemigroup_realOperator`: the same for the real-time extension at `t > 0`.
 * `TauCeti.heatSemigroup_zero`: the operator at time `0` is the identity.
 * `TauCeti.heatSemigroup_ae_eq_convolution`: for `t ≠ 0`, `e^{tΔ} f` is represented almost
   everywhere by the classical convolution `K_t ⋆ f`.
+* `TauCeti.compLpL_heatSemigroup`: the semigroup commutes with postcomposition by continuous
+  linear maps.
+* `TauCeti.isSelfAdjoint_heatSemigroup`: on `L²`, the semigroup is self-adjoint.
+* `TauCeti.heatSemigroup_nonneg`, `TauCeti.heatSemigroup_mono`: the semigroup preserves
+  positivity and order.
+* `TauCeti.integral_heatSemigroup`: the semigroup preserves the integral on `L¹`.
+* `TauCeti.norm_heatSemigroup_of_nonneg`: it preserves the `L¹` norm of nonnegative functions.
+* `TauCeti.heatSemigroup_realOperator_heatKernel`: the semigroup sends the heat
+  kernel `K_s` to `K_{t+s}`.
 
 ## References
 
@@ -132,6 +147,15 @@ theorem heatSemigroup_apply (hp : p ≠ ∞) {t : ℝ≥0} (ht : t ≠ 0) :
     heatSemigroup (E := E) (F := F) hp t = convolutionLp hp (heatKernel t) volume :=
   ite_eq_right ht
 
+/-- At a positive real time `t` the real-time extension of the heat semigroup is convolution with
+the heat kernel `K_t`. -/
+theorem heatSemigroup_realOperator (hp : p ≠ ∞) {t : ℝ} (ht : 0 < t) :
+    (heatSemigroup (E := E) (F := F) hp).realOperator t =
+      convolutionLp hp (heatKernel t) volume := by
+  rw [StronglyContinuousSemigroup.realOperator_def,
+    ContractionSemigroup.toStronglyContinuousSemigroup_apply,
+    heatSemigroup_apply hp (Real.toNNReal_pos.2 ht).ne', Real.coe_toNNReal _ ht.le]
+
 /-- At a positive time `t` the heat semigroup sends `f` to the `Lᵖ`-valued integral
 `∫ y, K_t(y) • f(· - y) dy`. -/
 theorem heatSemigroup_apply_apply (hp : p ≠ ∞) {t : ℝ≥0} (ht : t ≠ 0)
@@ -154,5 +178,85 @@ theorem heatSemigroup_ae_eq_convolution_coeFn (hp : p ≠ ∞) {t : ℝ≥0} (ht
     (f : Lp F p (volume : Measure E)) :
     heatSemigroup hp t f =ᵐ[volume] heatKernel t ⋆ (f : E → F) := by
   simpa only [Lp.toLp_coeFn] using heatSemigroup_ae_eq_convolution hp ht (Lp.memLp f)
+
+/-- Splitting the evolution in two half-steps writes the heat semigroup at a positive time as the
+heat convolution of an essentially bounded function: `e^{tΔ} f = K_{t/2} ⋆ e^{(t/2)Δ} f`. -/
+theorem heatSemigroup_ae_eq_convolution_heatSemigroup_half {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : p ≠ ∞) {t : ℝ≥0} (ht : t ≠ 0) (f : Lp F p (volume : Measure E)) :
+    (heatSemigroup hp t f : E → F) =ᵐ[volume]
+      heatKernel ((t / 2 : ℝ≥0) : ℝ) ⋆ (heatSemigroup hp (t / 2) f : E → F) := by
+  have he : heatSemigroup hp t f = heatSemigroup hp (t / 2) (heatSemigroup hp (t / 2) f) := by
+    simpa only [add_halves, Semigroups.ContractionSemigroup.toStronglyContinuousSemigroup_apply]
+      using (heatSemigroup hp).toStronglyContinuousSemigroup.map_add_apply (t / 2) (t / 2) f
+  rw [he]
+  exact heatSemigroup_ae_eq_convolution_coeFn hp (by positivity) _
+
+/-- The heat semigroup commutes with postcomposition by a continuous linear map between Banach
+spaces: `L ∘ e^{tΔ} f = e^{tΔ} (L ∘ f)`. -/
+theorem compLpL_heatSemigroup {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [CompleteSpace G] (hp : p ≠ ∞) (t : ℝ≥0) (L : F →L[ℝ] G) (f : Lp F p (volume : Measure E)) :
+    L.compLpL p volume (heatSemigroup hp t f) = heatSemigroup hp t (L.compLpL p volume f) := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp
+  rw [heatSemigroup_apply hp ht, heatSemigroup_apply hp ht, compLpL_convolutionLp]
+
+/-- **The heat semigroup is self-adjoint** on `L²(E; H)`, for every real Hilbert space `H`: the
+heat kernel is even. -/
+theorem isSelfAdjoint_heatSemigroup {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    [CompleteSpace H] (t : ℝ≥0) :
+    IsSelfAdjoint (heatSemigroup (E := E) (F := H) (p := 2) ENNReal.ofNat_ne_top t) := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · rw [heatSemigroup_zero]
+    exact IsSelfAdjoint.one _
+  rw [ContinuousLinearMap.isSelfAdjoint_iff', heatSemigroup_apply _ ht, adjoint_convolutionLp]
+  simp only [heatKernel_neg]
+
+/-- **The heat semigroup preserves positivity.** If `f ∈ Lᵖ` is nonnegative almost everywhere,
+so is `e^{tΔ} f`. -/
+theorem heatSemigroup_nonneg (hp : p ≠ ∞) (t : ℝ≥0) {f : Lp ℝ p (volume : Measure E)}
+    (hf : 0 ≤ f) : 0 ≤ heatSemigroup hp t f := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simpa using hf
+  rw [heatSemigroup_apply hp ht]
+  exact convolutionLp_nonneg hp (ae_of_all _ fun x ↦ (heatKernel_pos (by positivity) x).le) hf
+
+/-- **The heat semigroup is monotone**: `f ≤ g` almost everywhere implies
+`e^{tΔ} f ≤ e^{tΔ} g` almost everywhere. -/
+theorem heatSemigroup_mono (hp : p ≠ ∞) (t : ℝ≥0) :
+    Monotone (heatSemigroup (E := E) (F := ℝ) hp t) := fun f g hfg ↦ by
+  simpa using heatSemigroup_nonneg hp t (sub_nonneg.2 hfg)
+
+/-- **The heat semigroup preserves mass on `L¹`**: `∫ e^{tΔ} f = ∫ f` for `f ∈ L¹`. -/
+@[simp]
+theorem integral_heatSemigroup (t : ℝ≥0) (f : Lp F 1 (volume : Measure E)) :
+    ∫ x, heatSemigroup ENNReal.one_ne_top t f x = ∫ x, f x := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp
+  have ht' : 0 < (t : ℝ) := by positivity
+  rw [heatSemigroup_apply ENNReal.one_ne_top ht, integral_convolutionLp,
+    integral_heatKernel ht', one_smul]
+
+/-- On nonnegative functions the heat semigroup preserves the `L¹` norm: for `0 ≤ f ∈ L¹`,
+`‖e^{tΔ} f‖₁ = ‖f‖₁`. -/
+theorem norm_heatSemigroup_of_nonneg (t : ℝ≥0) {f : Lp ℝ 1 (volume : Measure E)} (hf : 0 ≤ f) :
+    ‖heatSemigroup ENNReal.one_ne_top t f‖ = ‖f‖ := by
+  rw [L1.norm_eq_integral_of_nonneg (heatSemigroup_nonneg ENNReal.one_ne_top t hf),
+    L1.norm_eq_integral_of_nonneg hf, integral_heatSemigroup]
+
+/-- **The heat semigroup moves the heat kernel forward in time.** For `s > 0` and `t ≥ 0`, if
+`f, g ∈ Lᵖ` are the classes of `K_s` and `K_{t+s}`, then `e^{tΔ} f = g`: this is the
+Chapman–Kolmogorov identity `K_t ⋆ K_s = K_{t+s}` read in `Lᵖ`. -/
+theorem heatSemigroup_realOperator_heatKernel (hp : p ≠ ∞) {s t : ℝ} (hs : 0 < s)
+    (ht : 0 ≤ t) {f g : Lp ℝ p (volume : Measure E)} (hf : f =ᵐ[volume] heatKernel s)
+    (hg : g =ᵐ[volume] heatKernel (t + s)) : (heatSemigroup hp).realOperator t f = g := by
+  rcases ht.eq_or_lt with rfl | ht
+  · rw [zero_add] at hg
+    rw [StronglyContinuousSemigroup.realOperator_zero_apply]
+    exact Lp.ext (hf.trans hg.symm)
+  rw [heatSemigroup_realOperator hp ht]
+  refine Lp.ext ((convolutionLp_ae_eq_convolution_coeFn hp (integrable_heatKernel ht) f).trans ?_)
+  rw [convolution_congr _ (ae_eq_refl _) hf,
+    heatKernel_convolution_heatKernel ht hs]
+  exact hg.symm
 
 end TauCeti

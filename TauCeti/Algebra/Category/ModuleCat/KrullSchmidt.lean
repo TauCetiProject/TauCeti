@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Biproducts
-public import TauCeti.Algebra.Category.ModuleCat.FiniteLength
+public import TauCeti.Algebra.Category.ModuleCat.FiniteLength.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Indecomposable
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.FullSubcategory
 public import TauCeti.RingTheory.KrullSchmidt.DirectSum
@@ -44,12 +44,6 @@ biproduct with the external direct sum of the carriers of the summands, together
 * `TauCeti.isKrullSchmidt_isFiniteLength`: the finite-length modules form a Krull-Schmidt
   category.
 
-## Implementation notes
-
-The index types are taken in `Type`, the generality of Mathlib's `ModuleCat.biproductIsoPi`, while
-the summands stay in the universe `v` of the ambient object; nothing is lost, because an index type
-of a finite biproduct can be replaced by `Fin n`, which is what the existence theorem produces.
-
 ## References
 
 See I. Assem, D. Simson, A. Skowroński, *Elements of the Representation Theory of Associative
@@ -72,8 +66,7 @@ variable {A : Type u} [Ring A]
 `ModuleCat A` — in particular one of finite length — is isomorphic to a finite biproduct of
 indecomposable objects.
 
-The index type is produced as `Fin n`, so the statement stays inside the index universe in which
-`ModuleCat.biproductIsoPi`, and hence `TauCeti.biproductDirectSumEquiv`, is available. -/
+The index type is produced as `Fin n`. -/
 theorem exists_indecomposable_iso_biproduct (X : ModuleCat.{v} A) [IsArtinian A X] :
     ∃ (n : ℕ) (P : Fin n → ModuleCat.{v} A),
       (∀ i, Indecomposable (P i)) ∧ Nonempty (X ≅ biproduct P) := by
@@ -83,12 +76,12 @@ theorem exists_indecomposable_iso_biproduct (X : ModuleCat.{v} A) [IsArtinian A 
   let h : (s : Type v) ≃ Fin s.card := s.equivFin
   refine ⟨s.card, fun i ↦ ModuleCat.of A ((h.symm i : Submodule A X) : Type v), fun i ↦ ?_, ⟨?_⟩⟩
   · rw [indecomposable_iff_isIndecomposableModule]
-    exact hs _ (h.symm i).2
+    exact hs _ (h.symm i).property
   · exact (e.trans ((DirectSum.lequivCongrLeft A h).trans
       (biproductDirectSumEquiv
         fun i ↦ ModuleCat.of A ((h.symm i : Submodule A X) : Type v)).symm)).toModuleIso
 
-variable {ι κ : Type} [Finite ι] [Finite κ]
+variable {ι κ : Type*} [Finite ι] [Finite κ]
   {P : ι → ModuleCat.{v} A} {Q : κ → ModuleCat.{v} A}
 
 /-- **The Krull-Schmidt theorem for biproducts in `ModuleCat A`.** If an object of finite length is
@@ -103,8 +96,6 @@ theorem exists_equiv_iso_of_iso_biproduct {X : ModuleCat.{v} A} [IsNoetherian A 
     (eP : X ≅ biproduct P) (eQ : X ≅ biproduct Q)
     (hP : ∀ i, Indecomposable (P i)) (hQ : ∀ j, Indecomposable (Q j)) :
     ∃ e : ι ≃ κ, ∀ i, Nonempty (P i ≅ Q (e i)) := by
-  let _ := Fintype.ofFinite ι
-  let _ := Fintype.ofFinite κ
   obtain ⟨e, he⟩ := exists_equiv_linearEquiv_of_directSum
     (eP.toLinearEquiv.trans (biproductDirectSumEquiv P))
     (eQ.toLinearEquiv.trans (biproductDirectSumEquiv Q))

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Mon
+public import TauCeti.Algebra.Homology.DG.Bimodule.Monoid
 public import TauCeti.Algebra.Homology.DG.Bimodule.OfHom
 public import TauCeti.Algebra.Homology.DG.Module.Right.Restriction.Basic
 public import TauCeti.Algebra.Homology.DG.Bimodule.TensorProduct.Monoidal
@@ -186,14 +186,14 @@ private def algebraBimoduleMul :
         induction x using DirectSum.Decomposition.inductionOn Γ with
         | zero => simp
         | @homogeneous p x =>
-            rw [DGBimoduleCat.tensorObj_differential_tmul x.2, map_add, map_zsmul_unit,
+            rw [DGBimoduleCat.tensorObj_differential_tmul x.property, map_add, map_zsmul_unit,
               mulLinearMap_tmul, mulLinearMap_tmul, mulLinearMap_tmul]
             apply (E).injective
             simp only [RestrictScalars.linearEquiv_apply,
               IsDGRightModule.val_restrictScalarsDifferential,
               RestrictScalars.linearEquiv_symm_apply, RestrictScalars.val_add, Units.smul_def,
               RestrictScalars.val_zsmul]
-            have hx := (IsDGRightModule.mem_restrictScalarsGrading_iff f).1 x.2
+            have hx := (IsDGRightModule.mem_restrictScalarsGrading_iff f).1 x.property
             rw [RestrictScalars.linearEquiv_apply] at hx
             exact hB.leibniz hx y.val
         | add x x' hx hx' => simp only [add_tmul, map_add, hx, hx']
@@ -305,4 +305,118 @@ theorem algebraBimodule_mul_tmul (x y : f.algebraBimodule) :
     (μ[f.algebraBimodule] (tmul R A x y)).val = x.val * y.val := by
   exact algebraBimoduleMul_tmul f x y
 
+open DGBimoduleCat
+
+private local instance : Ring f.algebraBimodule.carrier := monObjRing _
+private local instance : Algebra R f.algebraBimodule.carrier := monObjAlgebra _
+private local instance : GradedAlgebra f.algebraBimodule.grading := monObjGradedAlgebra _
+
+/-- The realized base map evaluates to the original DG algebra map. -/
+@[simp]
+theorem algebraBimodule_base_apply_val (a : A) :
+    (monObjBaseHom f.algebraBimodule a).val = f a := by
+  rw [monObjBaseHom_apply, algebraBimodule_one_apply, tensorUnitEquiv_apply]
+
+/-- Forget the restricted-scalar wrapper on the algebra realized from a DG algebra map. -/
+def algebraBimoduleVal :
+    letI := monObjRing f.algebraBimodule
+    letI := monObjAlgebra f.algebraBimodule
+    f.algebraBimodule →ₐ[R] B :=
+  AlgHom.ofLinearMap (A := f.algebraBimodule) (E).toLinearMap
+    (by
+      simpa only [LinearEquiv.coe_toLinearMap, RestrictScalars.linearEquiv_apply, monObj_one_def,
+        tensorUnitEquiv_apply, map_one] using algebraBimodule_one_apply f (ULift.up 1))
+    (fun x y ↦ by
+      simp only [LinearEquiv.coe_toLinearMap, RestrictScalars.linearEquiv_apply]
+      rw [monObj_mul_def]
+      exact algebraBimodule_mul_tmul f x y)
+
+/-- The comparison to the original algebra takes the underlying element. -/
+@[simp]
+theorem algebraBimoduleVal_apply (x : f.algebraBimodule) : f.algebraBimoduleVal x = x.val :=
+  RestrictScalars.linearEquiv_apply ..
+
 end TauCeti.DGAlgHom
+
+namespace TauCeti.DGBimoduleCat
+
+universe v u
+variable {k : Type v} {S A : Type u} [CommRing k] [Ring S] [Algebra k S]
+  [Ring A] [Algebra k A] (j : S →ₐ[k] A)
+
+open DGRightModule
+open scoped DGAlgHom
+local notation "hS" => isDGAlgebra_zero (trivialGrading k S)
+local notation "Y" => j.toTriviallyGradedDGAlgHom.algebraBimodule
+
+/-- An equivariant linear map from a degree-zero bimodule to an ordinary algebra under the
+base defines a morphism into its restricted DG bimodule. -/
+def homToAlgebraBimodule {P : DGBimoduleCat.{v, u, u, u} hS hS}
+    (hP : P.toDGRightModuleCat.IsConcentratedInDegreeZero) (f : P →ₗ[k] A)
+    (hl : ∀ (s : S) x, f (s • x) = j s * f x)
+    (hr : ∀ (s : S) x, f (op s • x) = f x * j s) : P ⟶ Y := by
+  let l : P →ₗ[Sᵐᵒᵖ] Y :=
+    { toFun := fun x ↦ ⟨f x⟩
+      map_add' := fun x y ↦ RestrictScalars.ext (f.map_add x y)
+      map_smul' := fun s x ↦ RestrictScalars.ext <| by
+        rw [RingHom.id_apply, RestrictScalars.val_smul_eq,
+          AlgHom.toTriviallyGradedDGAlgHom_toAlgHom]
+        exact hr s.unop x }
+  refine ⟨{ toLinearMap := l, map_mem' := ?_, map_d' := ?_ }, ?_⟩
+  · intro p x hx
+    apply (IsDGRightModule.mem_restrictScalarsGrading_iff j.toTriviallyGradedDGAlgHom).2
+    rcases hP.mem_grading_iff.1 hx with rfl | rfl
+    · simp
+    · simp
+  · intro x
+    apply RestrictScalars.ext
+    rw [IsDGRightModule.val_restrictScalarsDifferential, hP.differential_eq_zero]
+    simp
+  · apply (mem_dgBimoduleHomSubmodule _ _ _).2
+    intro s x
+    apply RestrictScalars.ext
+    rw [DGAlgHom.algebraBimodule_val_smul, AlgHom.toTriviallyGradedDGAlgHom_apply]
+    exact hl s x
+
+/-- Evaluation of the bundled bimodule morphism recovers the given linear map. -/
+@[simp]
+theorem homToAlgebraBimodule_apply_val {P : DGBimoduleCat.{v, u, u, u} hS hS}
+    (hP : P.toDGRightModuleCat.IsConcentratedInDegreeZero) (g : P →ₗ[k] A)
+    (gl : ∀ (s : S) x, g (s • x) = j s * g x)
+    (gr : ∀ (s : S) x, g (op s • x) = g x * j s) (x : P) :
+    (homToAlgebraBimodule j hP g gl gr x).val = g x := (rfl)
+
+/-- A base-preserving algebra map out of a degree-zero bimodule monoid induces a monoid
+morphism into the bimodule of its target algebra. -/
+def monHomOfAlgHom (M : DGBimoduleCat.{v, u, u, u} hS hS) [MonObj M]
+    (hM : M.toDGRightModuleCat.IsConcentratedInDegreeZero) (g : M →ₐ[k] A)
+    (hb : ∀ s, g (monObjBaseHom M s) = j s) : Mon.mk M ⟶ Mon.mk Y := by
+  let l : M ⟶ Y := homToAlgebraBimodule j hM g.toLinearMap
+    (fun s x ↦ by
+      simp only [AlgHom.toLinearMap_apply, ← monObjBaseHom_mul_eq_smul M, map_mul, ← hb])
+    (fun s x ↦ by
+      simp only [AlgHom.toLinearMap_apply, ← mul_monObjBaseHom_eq_op_smul M, map_mul, ← hb])
+  have hl (x : M.carrier) : (l x).val = g x := homToAlgebraBimodule_apply_val ..
+  refine { hom := l, isMonHom_hom := { one_hom := ?_, mul_hom := ?_ } }
+  · apply DGBimoduleCat.hom_ext
+    intro x
+    apply RestrictScalars.ext
+    simpa only [DGBimoduleCat.comp_apply, hl, monObj_one_apply M,
+      DGAlgHom.algebraBimodule_one_apply j.toTriviallyGradedDGAlgHom,
+      AlgHom.toTriviallyGradedDGAlgHom_apply] using hb x.down
+  · apply tensorObj_hom_ext
+    intro x y
+    apply RestrictScalars.ext
+    simp (config := { index := false }) only [DGBimoduleCat.comp_apply, tensorHom_tmul,
+      DGAlgHom.algebraBimodule_mul_tmul j.toTriviallyGradedDGAlgHom, hl,
+      ← monObj_mul_def M, map_mul]
+
+/-- The induced monoid morphism evaluates to the original algebra homomorphism. -/
+@[simp]
+theorem monHomOfAlgHom_apply_val (M : DGBimoduleCat.{v, u, u, u} hS hS) [MonObj M]
+    (hM : M.toDGRightModuleCat.IsConcentratedInDegreeZero) (g : M →ₐ[k] A)
+    (hb : ∀ s, g (monObjBaseHom M s) = j s) (x : M) :
+    ((monHomOfAlgHom j M hM g hb).hom x).val = g x := by
+  simp only [monHomOfAlgHom, homToAlgebraBimodule_apply_val, AlgHom.toLinearMap_apply]
+
+end TauCeti.DGBimoduleCat

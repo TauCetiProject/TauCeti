@@ -72,9 +72,9 @@ theorem smoothTensorInducedTrivialF2Tprod_eq
 multiply the factors. The factors carry the `ℤ`-module structure of the `DiscreteRep`, which is the
 one the tensor induction is formed with. -/
 private noncomputable def tensorInducedTrivialF2LinearEquiv :=
-  @PiTensorProduct.congr (G ⧸ U) ℤ _ (fun _ ↦ (DiscreteRep.trivialF2 U).V) _
-      (fun _ ↦ (DiscreteRep.trivialF2 U).module) (fun _ ↦ ZMod 2) _
-      (fun _ ↦ AddCommGroup.toIntModule (ZMod 2))
+  @PiTensorProduct.congr (G ⧸ U) ℤ _ ℤ (fun _ ↦ (DiscreteRep.trivialF2 U).V) _
+      (fun _ ↦ (DiscreteRep.trivialF2 U).module) _ (RingHom.id ℤ) (RingHom.id ℤ) _ _
+      (fun _ ↦ ZMod 2) _ (fun _ ↦ AddCommGroup.toIntModule (ZMod 2))
       (fun _ ↦ (trivialF2Equiv U).toIntLinearEquiv
         (modM := (DiscreteRep.trivialF2 U).module)
         (modM₂ := AddCommGroup.toIntModule (ZMod 2))) ≪≫ₗ
@@ -140,7 +140,7 @@ private noncomputable def tensorInducedTrivialF2DiscreteIso :
   exact
     { hom := fe.toLinearMap.intertwiningMap_of_isIntertwiningMap TI.ρ AG.ρ hfe
       inv := fe.symm.toLinearMap.intertwiningMap_of_isIntertwiningMap AG.ρ TI.ρ fun g x ↦
-        fe.injective (by simp only [LinearEquiv.coe_coe, hfe, LinearEquiv.apply_symm_apply])
+        fe.injective (by simp only [LinearEquiv.coe_toLinearMap, hfe, LinearEquiv.apply_symm_apply])
       hom_inv_id := Representation.IntertwiningMap.ext (LinearMap.ext fe.symm_apply_apply)
       inv_hom_id := Representation.IntertwiningMap.ext (LinearMap.ext fe.apply_symm_apply) }
 

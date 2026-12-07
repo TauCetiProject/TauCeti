@@ -166,7 +166,25 @@ to `T`; this is the fraction-field extension of
 `TauCeti.Place.completionIntegersEquivPowerSeriesResidueField`. -/
 noncomputable def completionEquivLaurentSeriesResidueField :
     P.Completion ≃ₐ[k] LaurentSeries P.ResidueField :=
-  IsFractionRing.algEquivOfAlgEquiv (P.completionIntegersEquivPowerSeriesResidueField ht)
+  -- The `k`-action on `F_P((T))` in the statement is the one instance search finds, while the
+  -- fraction-ring extension is linear for the `k`-algebra structure inherited from `F_P[[T]]`.
+  let e := IsFractionRing.algEquivOfAlgEquiv (K := P.Completion)
+    (L := LaurentSeries P.ResidueField) (P.completionIntegersEquivPowerSeriesResidueField ht)
+  { e with
+    map_smul' r x := by
+      have hr : algebraMap k (LaurentSeries P.ResidueField) r =
+          HahnSeries.C (algebraMap k P.ResidueField r) := by
+        rw [HahnSeries.algebraMap_apply', PowerSeries.algebraMap_apply, HahnSeries.ofPowerSeries_C]
+      rw [Algebra.smul_def, ← algebraMap_smul P.ResidueField r, ← HahnSeries.C_mul_eq_smul, ← hr]
+      exact (map_mul e _ _).trans (congrArg (· * e x) (e.commutes r)) }
+
+/-- Laurent-series expansion over the residue field fixes the constants. -/
+@[simp]
+theorem completionEquivLaurentSeriesResidueField_algebraMap (r : k) :
+    P.completionEquivLaurentSeriesResidueField ht (algebraMap k P.Completion r) =
+      algebraMap k (LaurentSeries P.ResidueField) r :=
+  (IsFractionRing.algEquivOfAlgEquiv (K := P.Completion) (L := LaurentSeries P.ResidueField)
+    (P.completionIntegersEquivPowerSeriesResidueField ht)).commutes r
 
 /-- Laurent-series expansion restricts to power-series expansion on the completed valuation
 ring. -/
@@ -286,8 +304,8 @@ theorem exists_trunc_powerSeriesExpansionResidueField_eq (g : PowerSeries P.Resi
   set e := P.completionIntegersEquivPowerSeriesResidueField ht'
   -- Approximate the completed function with expansion `g` by a function regular at `P`.
   obtain ⟨y, hy⟩ := P.exists_filtration_sub_completionEmbedding_mem n
-    ⟨(e.symm g : P.Completion), P.completionPlace.mem_filtration_zero_iff.mpr (e.symm g).2⟩
-  have hyint : (y : F) ∈ P.integers := P.mem_filtration_zero_iff.mp y.2
+    ⟨(e.symm g : P.Completion), P.completionPlace.mem_filtration_zero_iff.mpr (e.symm g).property⟩
+  have hyint : (y : F) ∈ P.integers := P.mem_filtration_zero_iff.mp y.property
   refine ⟨⟨y, hyint⟩, ?_⟩
   have hdiff : ((e.symm g - P.completionIntegersEmbedding ⟨y, hyint⟩ :
       P.completionPlace.integers) : P.Completion) ∈ P.completionPlace.filtration n := by
@@ -304,9 +322,15 @@ theorem exists_trunc_powerSeriesExpansionResidueField_eq (g : PowerSeries P.Resi
 uniformizer `t`, with coefficients in the residue field: the image of the function under
 completion and `TauCeti.Place.completionEquivLaurentSeriesResidueField`. -/
 noncomputable def laurentSeriesExpansionResidueField : F →ₐ[k] LaurentSeries P.ResidueField :=
-  (P.completionEquivLaurentSeriesResidueField
-    (t := P.completionEmbedding t) (by rwa [ord_completionEmbedding])).toAlgHom.comp
-    P.completionEmbedding
+  -- `completionEquivLaurentSeriesResidueField` is linear for the `k`-action found by instance
+  -- search on `F_P((T))`, so it is not an `AlgHom` without a proof.
+  { (P.completionEquivLaurentSeriesResidueField (t := P.completionEmbedding t)
+        (by rwa [ord_completionEmbedding]) : P.Completion →+* LaurentSeries P.ResidueField).comp
+      (P.completionEmbedding : F →+* P.Completion) with
+    commutes' r := by
+      change P.completionEquivLaurentSeriesResidueField (t := P.completionEmbedding t)
+        (by rwa [ord_completionEmbedding]) (P.completionEmbedding (algebraMap k F r)) = _
+      rw [AlgHom.commutes, completionEquivLaurentSeriesResidueField_algebraMap] }
 
 /-- The Laurent expansion of a function is the Laurent expansion of its image in the
 completion. -/
@@ -442,7 +466,7 @@ theorem residueResidueField_mul_inv_uniformizer (u : P.integers) :
     simp at ht
   have hu : t ^ (0 + 1) * (u * t⁻¹) = u := by
     rw [zero_add, pow_one, mul_left_comm, mul_inv_cancel₀ ht0, mul_one]
-  have hmem : t ^ (0 + 1) * (u * t⁻¹) ∈ P.integers := by rw [hu]; exact u.2
+  have hmem : t ^ (0 + 1) * (u * t⁻¹) ∈ P.integers := by rw [hu]; exact u.property
   -- The power-series expansion is taken of `t ^ (0 + 1) * (u * t⁻¹)` as an element of
   -- `P.integers`; identify that element with `u`.
   have hsub : (⟨t ^ (0 + 1) * (u * t⁻¹), hmem⟩ : P.integers) = u := Subtype.ext hu

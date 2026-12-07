@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.Topology.Algebra.Ring.Ideal
+public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 
 /-!
@@ -69,6 +70,8 @@ a prior formalisation of this theory; its proofs were not used.
   `TauCeti.Huber.isIntegrallyClosedIn_powerBoundedSubring` (Wedhorn Proposition 5.30(4)): `A°` is
   integrally closed in `A`, elementwise and as a Mathlib instance.
 * `TauCeti.Huber.IsPowerBounded.of_isTopologicallyNilpotent`: `A°° ⊆ A°`.
+* `TauCeti.Huber.IsPowerBounded.of_sub_pow`: an approximate root with power-bounded input
+  and power-bounded error is power-bounded.
 * `TauCeti.Huber.isPowerBounded_iff_mem_of_isReduced_quotient` and
   `TauCeti.Huber.powerBoundedSubring_eq_of_isReduced_quotient` (Fujiwara–Kato Proposition
   B.1.3(1)): if `B` is an open bounded subring and `ϖ ∈ B` is topologically nilpotent and regular
@@ -135,6 +138,11 @@ ring of definition, and any other bounded subring, consists of power-bounded ele
 theorem IsBounded.isPowerBounded_of_mem {S : Type*} [SetLike S M] [SubmonoidClass S M] {T : S}
     (hT : IsBounded (T : Set M)) {a : M} (ha : a ∈ T) : IsPowerBounded a :=
   isPowerBounded_iff.mpr <| hT.subset <| by rintro _ ⟨n, rfl⟩; exact pow_mem ha n
+
+/-- Every element of a discrete monoid with zero is power-bounded, since every subset is bounded
+(`isBounded_of_discreteTopology`). -/
+theorem isPowerBounded_of_discreteTopology [DiscreteTopology M] (a : M) : IsPowerBounded a :=
+  isBounded_of_discreteTopology _
 
 /-- `0` is power-bounded. -/
 @[simp]
@@ -504,6 +512,17 @@ def powerBoundedSubring : Subring A where
 @[simp]
 theorem mem_powerBoundedSubring {a : A} : a ∈ powerBoundedSubring A ↔ IsPowerBounded a := Iff.rfl
 
+/-- If `x` and the error `x - y ^ k` are power-bounded, then the approximate root `y` is
+power-bounded for every nonzero exponent `k`. -/
+theorem IsPowerBounded.of_sub_pow [ContinuousConstSMul Aᵐᵒᵖ A] {x y : A} {k : ℕ}
+    (hx : IsPowerBounded x) (hk : k ≠ 0) (he : IsPowerBounded (x - y ^ k)) :
+    IsPowerBounded y := by
+  apply IsPowerBounded.of_pow hk
+  apply mem_powerBoundedSubring.mp
+  simpa only [sub_sub_cancel] using
+    (powerBoundedSubring A).sub_mem (mem_powerBoundedSubring.mpr hx)
+      (mem_powerBoundedSubring.mpr he)
+
 /-- The underlying set of `A°` is the set of power-bounded elements. -/
 @[simp, norm_cast]
 theorem coe_powerBoundedSubring : (powerBoundedSubring A : Set A) = {a | IsPowerBounded a} :=
@@ -525,7 +544,7 @@ theorem isPowerBounded_of_isIntegral {x : A} (hx : IsIntegral (powerBoundedSubri
       ∀ i, IsPowerBounded (p.coeff i) :=
     ⟨q.map (algebraMap (powerBoundedSubring A) A), hq.map _,
       by rw [Polynomial.eval_map]; exact hqx,
-      fun i ↦ by rw [Polynomial.coeff_map]; exact (q.coeff i).2⟩
+      fun i ↦ by rw [Polynomial.coeff_map]; exact (q.coeff i).property⟩
   refine isPowerBounded_of_isBounded_of_monic
     (isBounded_subringClosure p.coeffs.finite_toSet ?_) hmonic (fun i ↦ ?_) hroot
   · intro c hc
@@ -601,7 +620,7 @@ theorem isPowerBounded_iff_mem_of_isReduced_quotient (hBo : IsOpen (B : Set A))
         Ideal.Quotient.eq_zero_iff_mem.mp (hred.eq_zero _ ⟨2, hz2⟩)
       have hb : (ϖ : A) * b = (ϖ : A) * ((ϖ : A) ^ m * x ^ k) := by
         rw [mul_comm, ← Subring.coe_mul, hb, ← mul_assoc, ← pow_succ']
-      exact hϖr hb ▸ b.2
+      exact hϖr hb ▸ b.property
   simpa using key n hn 1
 
 /-- Under the hypotheses of `isPowerBounded_iff_mem_of_isReduced_quotient`, `A° = B`. -/
@@ -626,7 +645,7 @@ def topologicallyNilpotentIdeal : Ideal (powerBoundedSubring A) where
   carrier := {a | IsTopologicallyNilpotent (a : A)}
   add_mem' := isTopologicallyNilpotent_add
   zero_mem' := IsTopologicallyNilpotent.zero
-  smul_mem' a _ hb := a.2.isTopologicallyNilpotent_mul hb
+  smul_mem' a _ hb := a.property.isTopologicallyNilpotent_mul hb
 
 /-- Membership in `A°°` is topological nilpotence. -/
 @[simp]
@@ -681,6 +700,19 @@ theorem isPowerBounded_ringEquiv_iff (e : A ≃+* B) (he : Continuous e) (he' : 
       have := e.symm.toEquiv.continuous_symm_iff.mp (by simpa using he)
       simpa using h.map_of_isOpenMap he'.continuousAt this,
     fun h ↦ h.map_of_isOpenMap he.continuousAt (e.toEquiv.continuous_symm_iff.mp he')⟩
+
+/-- A continuous algebra equivalence preserves and reflects power-bounded elements. -/
+@[simp]
+theorem _root_.ContinuousAlgEquiv.isPowerBounded_apply_iff {R : Type*} [CommSemiring R]
+    [Algebra R A] [Algebra R B] (e : A ≃A[R] B) {a : A} :
+    IsPowerBounded (e a) ↔ IsPowerBounded a := by
+  have he : Continuous e.toAlgEquiv.toRingEquiv := by
+    simpa only [AlgEquiv.coe_toRingEquiv, ContinuousAlgEquiv.coe_toAlgEquiv] using e.continuous
+  have heSymm : Continuous e.toAlgEquiv.toRingEquiv.symm := by
+    simpa only [AlgEquiv.toRingEquiv_symm, ← ContinuousAlgEquiv.symm_toAlgEquiv,
+      AlgEquiv.coe_toRingEquiv, ContinuousAlgEquiv.coe_toAlgEquiv] using e.symm.continuous
+  simpa only [AlgEquiv.coe_toRingEquiv, ContinuousAlgEquiv.coe_toAlgEquiv] using
+    isPowerBounded_ringEquiv_iff e.toAlgEquiv.toRingEquiv he heSymm (a := a)
 
 /-- A topological ring isomorphism maps the set of power-bounded elements onto the corresponding
 set in the target. This set-level result applies to semirings, including when the

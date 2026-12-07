@@ -47,6 +47,8 @@ Uniqueness is not inertness — it excludes splitting, not ramification.
 * `NumberField.stabilizer_fixedField_zpowers_eq_top`: over `L ^ ⟨σ⟩`, every automorphism fixes `Q`.
 * `NumberField.isGaloisGroup_ringOfIntegers_fixedField`: `H` is a Galois group of `𝓞 L` over
   `𝓞 (L ^ H)`.
+* `NumberField.smulCommClass_ringOfIntegers_fixedField`: the action of `H` on `𝓞 L` commutes with
+  the `𝓞 (L ^ H)`-action.
 * `Ideal.eq_of_smul_eq_of_liesOver_under_fixedField`: `Q` is the only prime of `𝓞 L` lying over
   its contraction to `𝓞 (L ^ ⟨σ⟩)`.
 
@@ -137,13 +139,21 @@ instance isGaloisGroup_ringOfIntegers_fixedField [NumberField K] [NumberField L]
     (H : Subgroup (L ≃ₐ[K] L)) : IsGaloisGroup H (𝓞 ↥(fixedField H)) (𝓞 L) :=
   instIsGaloisGroupRingOfIntegersOfNumberField ↥(fixedField H) L H
 
+/-- **A subgroup acts on `𝓞 L` commuting with the ring of integers of its fixed field.** This is
+`IsGaloisGroup.commutes` for `isGaloisGroup_ringOfIntegers_fixedField`. Instance search does not
+find it unaided: the `H`-action on `𝓞 L` it finds is the restriction to `H` of the multiplicative
+action of `Gal(L/K)`, which agrees with the action of `H` as a `MulSemiringAction` only after
+unfolding past instance transparency. -/
+instance smulCommClass_ringOfIntegers_fixedField [NumberField K] [NumberField L]
+    (H : Subgroup (L ≃ₐ[K] L)) : SMulCommClass H (𝓞 ↥(fixedField H)) (𝓞 L) :=
+  @IsGaloisGroup.commutes H (𝓞 ↥(fixedField H)) (𝓞 L) _ _ _ _ inferInstance inferInstance
+
 end NumberField
 
 namespace Ideal
 
-variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
+variable {K L : Type*} [Field K] [Field L] [NumberField L] [Algebra K L]
 
-omit [NumberField K] in
 /-- **A prime is the only one above its contraction to the fixed field.**  If `σ` fixes the prime
 `Q` of `𝓞 L`, then `Q` is the only prime of `𝓞 L` lying over `Q ∩ 𝓞 (L ^ ⟨σ⟩)`.
 
@@ -175,7 +185,7 @@ section FixedFieldSubgroups
 
 variable [FiniteDimensional K L]
 
-omit [NumberField K] [NumberField L] in
+omit [NumberField L] in
 /-- **The decomposition group over a fixed field corresponds to the intersection.**  For a subgroup
 `H` of `Gal(L/K)` and `E = L ^ H`, the Galois correspondence `H ≃* Gal(L/E)` pulls the stabilizer
 of `Q` in `Gal(L/E)` back to the intersection of `H` with the stabilizer of `Q` in `Gal(L/K)`,
@@ -189,7 +199,7 @@ theorem comap_stabilizer_fixedField_eq_subgroupOf (Q : Ideal (𝓞 L)) (H : Subg
   simp only [Subgroup.mem_comap, MulAction.mem_stabilizer_iff, Subgroup.mem_subgroupOf]
   exact Eq.congr_left (H.subgroupEquivAlgEquiv_smul_ideal τ Q)
 
-omit [NumberField K] [NumberField L] in
+omit [NumberField L] in
 /-- A subgroup of `Gal(L / L ^ H)` whose pullback to `H` is `B.subgroupOf H` has as many elements as
 `B ⊓ H`. -/
 private theorem card_eq_card_inf_of_comap_eq (H : Subgroup (L ≃ₐ[K] L))
@@ -201,7 +211,7 @@ private theorem card_eq_card_inf_of_comap_eq (H : Subgroup (L ≃ₐ[K] L))
   exact Nat.card_congr
     (Subgroup.equivMapOfInjective _ _ (subgroupEquivAlgEquiv H).symm.injective).toEquiv
 
-omit [NumberField K] [NumberField L] in
+omit [NumberField L] in
 /-- **The decomposition group over a fixed field has the size of the intersection.**  For a
 subgroup `H` of `Gal(L/K)` and `E = L ^ H`, the stabilizer of `Q` in `Gal(L/E)` has as many
 elements as the intersection of `H` with the stabilizer of `Q` in `Gal(L/K)`. -/
@@ -213,7 +223,7 @@ theorem card_stabilizer_fixedField_eq_card_inf (Q : Ideal (𝓞 L)) (H : Subgrou
       = Nat.card ((MulAction.stabilizer (L ≃ₐ[K] L) Q ⊓ H : Subgroup (L ≃ₐ[K] L))) :=
   card_eq_card_inf_of_comap_eq H (comap_stabilizer_fixedField_eq_subgroupOf Q H)
 
-omit [NumberField K] [NumberField L] in
+omit [NumberField L] in
 /-- **The inertia group over a fixed field corresponds to the intersection.**  For a subgroup `H`
 of `Gal(L/K)` and `E = L ^ H`, the Galois correspondence `H ≃* Gal(L/E)` pulls the inertia group
 of `Q` in `Gal(L/E)` back to the intersection of `H` with the inertia group of `Q` in `Gal(L/K)`,
@@ -230,7 +240,7 @@ theorem comap_inertia_fixedField_eq_subgroupOf (Q : Ideal (𝓞 L)) (H : Subgrou
     NumberField.RingOfIntegers.ext (by simp)
   simp [this]
 
-omit [NumberField K] [NumberField L] in
+omit [NumberField L] in
 /-- **The inertia group over a fixed field has the size of the intersection.**  For a subgroup
 `H` of `Gal(L/K)` and `E = L ^ H`, the inertia group of `Q` in `Gal(L/E)` has as many elements as
 the intersection of `H` with the inertia group of `Q` in `Gal(L/K)`. -/

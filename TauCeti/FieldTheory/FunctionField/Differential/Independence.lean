@@ -232,16 +232,16 @@ theorem Place.ord_derivativeOfSeparating_eq_sub (P : Place k F)
     (hx : Transcendental k x) [Algebra.IsSeparable k⟮x⟯ F]
     (hy : Transcendental k y) [Algebra.IsSeparable k⟮y⟯ F] :
     P.ord (derivativeOfSeparating hx y) =
-      weilDifferentialOrder hF hex (weilDifferentialOfSeparating hF hy).2
+      weilDifferentialOrder hF hex (weilDifferentialOfSeparating hF hy).property
           (by simpa using weilDifferentialOfSeparating_ne_zero hF hy) P -
-        weilDifferentialOrder hF hex (weilDifferentialOfSeparating hF hx).2
+        weilDifferentialOrder hF hex (weilDifferentialOfSeparating hF hx).property
           (by simpa using weilDifferentialOfSeparating_ne_zero hF hx) P := by
   let := weilDifferentialSpaceModule hF
   have hchain := congrArg Subtype.val
     (weilDifferentialOfSeparating_eq_derivativeOfSeparating_smul hF hex hx hy)
   rw [coe_weilDifferentialSpaceModule_smul] at hchain
   rw [weilDifferentialOrder_eq_ord_add_of_eq_repartitionDualMul hF hex _ _
-    (weilDifferentialOfSeparating hF hx).2
+    (weilDifferentialOfSeparating hF hx).property
     (by simpa using weilDifferentialOfSeparating_ne_zero hF hx) hchain P, add_sub_cancel_right]
 
 /-- **The Kähler–Weil comparison does not depend on the separating element** (Stichtenoth,
@@ -256,7 +256,7 @@ theorem kaehlerDifferentialEquivWeilDifferentialOfSeparating_eq
   let := weilDifferentialSpaceModule hF
   -- Both are `F`-linear, so compare them on the basis `dx`.
   refine LinearEquiv.toLinearMap_injective ((kaehlerBasisOfSeparating hx).ext fun _ ↦ ?_)
-  rw [kaehlerBasisOfSeparating_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+  rw [kaehlerBasisOfSeparating_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
     kaehlerDifferentialEquivWeilDifferentialOfSeparating_D_self,
     kaehlerDifferentialEquivWeilDifferentialOfSeparating_D,
     weilDifferentialOfSeparating_eq_derivativeOfSeparating_smul hF hex hy hx]

@@ -36,6 +36,7 @@ the exponentials above preserve an integral lattice. The application to the Kost
 
 ## Main results
 
+* `IsNilpotent.exp_eq_zero_of_not_isNilpotent`: a non-nilpotent element has exponential `0`.
 * `IsNilpotent.unop_exp_op`: the exponential commutes with passage to the opposite ring.
 * `IsNilpotent.exp_mulLeft_apply`, `IsNilpotent.exp_mulRight_apply`: exponentiating multiplication
   by a nilpotent element gives multiplication by its exponential.
@@ -70,6 +71,11 @@ open Finset
 
 variable {A : Type*} [Ring A] [Module ℚ A]
 
+/-- The exponential of a non-nilpotent element is the junk value `0`. -/
+theorem exp_eq_zero_of_not_isNilpotent {x : A} (hx : ¬ IsNilpotent x) : exp x = 0 := by
+  rw [exp, Nat.eq_zero_of_not_pos (mt isNilpotent_of_pos_nilpotencyClass hx), range_zero,
+    sum_empty]
+
 /-- Taking the exponential in the opposite ring and reading it back in the original ring gives the
 original exponential. Both sides take the junk value `0` at a non-nilpotent element. -/
 @[simp]
@@ -81,8 +87,8 @@ theorem unop_exp_op {x : A} : MulOpposite.unop (exp (MulOpposite.op x)) = exp x 
     rw [exp_eq_sum hk, exp_eq_sum hk_op]
     simp
   · have hx_op : ¬ IsNilpotent (MulOpposite.op x) := by simpa only [isNilpotent_op] using hx
-    simp [exp, Nat.eq_zero_of_not_pos (mt isNilpotent_of_pos_nilpotencyClass hx),
-      Nat.eq_zero_of_not_pos (mt isNilpotent_of_pos_nilpotencyClass hx_op)]
+    rw [exp_eq_zero_of_not_isNilpotent hx_op, exp_eq_zero_of_not_isNilpotent hx,
+      MulOpposite.unop_zero]
 
 variable {R : Type*} [Semiring R] [Module R A]
 
@@ -168,81 +174,9 @@ end IsNilpotent
 
 namespace TauCeti
 
-open Finset IsNilpotent
+open IsNilpotent
 
-variable {A : Type*} [Ring A] [Algebra ℚ A]
-
-/-! ## The divided-power expansion -/
-
-/-- The exponential of a scalar multiple of a nilpotent element, expanded in divided powers.
-
-The scalars act additively and commute with multiplication in `A`. The divided powers themselves
-do not depend on the scalar: rescaling `x` only rescales the coefficients. -/
-theorem exp_smul_eq_sum_smul_dividedPower {M : Type*} [Monoid M] [DistribMulAction M A]
-    [IsScalarTower M A A] [SMulCommClass M A A]
-    {x : A} {k : ℕ} (hk : x ^ k = 0) (r : M) :
-    exp (r • x) = ∑ i ∈ range k, r ^ i • Associative.dividedPower i x := by
-  have hk' : (r • x) ^ k = 0 := by rw [smul_pow, hk, smul_zero]
-  rw [exp_eq_sum hk']
-  exact sum_congr rfl fun i _ => by
-    rw [smul_pow, Associative.dividedPower_def, smul_comm]
-
-/-- The exponential of an integer multiple of a nilpotent element has integer coefficients on the
-divided powers. This is the integrality that lets a root subgroup map be defined over `ℤ`. -/
-theorem exp_zsmul_eq_sum_zsmul_dividedPower {x : A} {k : ℕ} (hk : x ^ k = 0) (t : ℤ) :
-    exp (t • x) = ∑ i ∈ range k, t ^ i • Associative.dividedPower i x :=
-  exp_smul_eq_sum_smul_dividedPower hk t
-
-/-- The exponential of a nonzero integer multiple of a non-nilpotent element is `0` by
-convention. -/
-theorem exp_zsmul_eq_zero_of_not_isNilpotent {x : A} (hx : ¬ IsNilpotent x) {t : ℤ} (ht : t ≠ 0) :
-    exp (t • x) = 0 := by
-  have hnil : ¬ IsNilpotent (t • x) := fun h => hx <| by
-    simpa [← Int.cast_smul_eq_zsmul ℚ, smul_smul, ht] using h.smul ((t : ℚ)⁻¹)
-  rw [exp, Nat.eq_zero_of_not_pos (mt isNilpotent_of_pos_nilpotencyClass hnil)]
-  simp
-
-/-- An additive subgroup containing every divided power of an element contains every integral
-exponential of it. For a nilpotent element this is the integrality of root subgroup maps; for a
-non-nilpotent one the exponential is `0` by convention for `t ≠ 0` and `1` for `t = 0`. -/
-theorem exp_zsmul_mem {x : A} {S : Type*} [SetLike S A]
-    [AddSubgroupClass S A] {T : S} (hT : ∀ i, Associative.dividedPower i x ∈ T) (t : ℤ) :
-    exp (t • x) ∈ T := by
-  by_cases hx : IsNilpotent x
-  · obtain ⟨k, hk⟩ := hx
-    rw [exp_zsmul_eq_sum_zsmul_dividedPower hk]
-    exact sum_mem fun i _ => zsmul_mem (hT i) _
-  · obtain rfl | ht := eq_or_ne t 0
-    · simpa [Associative.dividedPower_zero] using hT 0
-    · rw [exp_zsmul_eq_zero_of_not_isNilpotent hx ht]
-      simp
-
-section Modules
-
-variable {V : Type*} [AddCommGroup V] [Module A V]
-
-/-- An additive subgroup of a module that is stable under the action of every divided power of an
-element is stable under the action of every integral exponential of it. For a non-nilpotent
-element the exponential is `0` by convention for `t ≠ 0` and `1` for `t = 0`.
-
-For the divided powers of a Chevalley root vector this says that a root subgroup element preserves
-an admissible lattice. -/
-theorem exp_zsmul_smul_mem {x : A} {S : Type*} [SetLike S V]
-    [AddSubgroupClass S V] {M : S}
-    (hM : ∀ n, ∀ v ∈ M, Associative.dividedPower n x • v ∈ M) (t : ℤ)
-    {v : V} (hv : v ∈ M) : exp (t • x) • v ∈ M := by
-  by_cases hx : IsNilpotent x
-  · obtain ⟨k, hk⟩ := hx
-    rw [exp_zsmul_eq_sum_zsmul_dividedPower hk, Finset.sum_smul]
-    exact sum_mem fun n _ => by
-      rw [← Int.cast_smul_eq_zsmul A, smul_assoc, Int.cast_smul_eq_zsmul]
-      exact zsmul_mem (hM n v hv) _
-  · obtain rfl | ht := eq_or_ne t 0
-    · simpa using hv
-    · rw [exp_zsmul_eq_zero_of_not_isNilpotent hx ht]
-      simp
-
-end Modules
+variable {A : Type*} [Ring A] [Module ℚ A]
 
 /-! ## The homomorphism from scalars to units -/
 
@@ -311,7 +245,7 @@ theorem coe_expSMulHom (R : Type*) [CommSemiring R] [Algebra R A]
 
 /-- A ring homomorphism compatible with a change of scalars preserves the exponential curve. -/
 theorem map_expSMulHom (R : Type*) [CommSemiring R] [Algebra R A]
-    {S B : Type*} [CommSemiring S] [Ring B] [Algebra ℚ B] [Algebra S B]
+    {S B : Type*} [CommSemiring S] [Ring B] [Module ℚ B] [Algebra S B]
     {x : A} (hx : IsNilpotent x) (f : A →+* B) (σ : R →+* S)
     (hf : ∀ r a, f (r • a) = σ r • f a) (t : Multiplicative R) :
     Units.map f.toMonoidHom (expSMulHom R hx t) =
@@ -327,6 +261,85 @@ theorem expSMulHom_ofAdd_natCast (R : Type*) [CommSemiring R] [Algebra R A]
       nilpotentExpUnit hx ^ m := by
   simpa only [← ofAdd_nsmul, nsmul_eq_mul, mul_one, expSMulHom_ofAdd_one] using
     (expSMulHom R hx).map_pow (Multiplicative.ofAdd 1) m
+
+end TauCeti
+
+namespace TauCeti
+
+open Finset IsNilpotent
+
+variable {A : Type*} [Ring A] [Algebra ℚ A]
+
+/-! ## The divided-power expansion -/
+
+/-- The exponential of a scalar multiple of a nilpotent element, expanded in divided powers.
+
+The scalars act additively and commute with multiplication in `A`. The divided powers themselves
+do not depend on the scalar: rescaling `x` only rescales the coefficients. -/
+theorem exp_smul_eq_sum_smul_dividedPower {M : Type*} [Monoid M] [DistribMulAction M A]
+    [IsScalarTower M A A] [SMulCommClass M A A]
+    {x : A} {k : ℕ} (hk : x ^ k = 0) (r : M) :
+    exp (r • x) = ∑ i ∈ range k, r ^ i • Associative.dividedPower i x := by
+  have hk' : (r • x) ^ k = 0 := by rw [smul_pow, hk, smul_zero]
+  rw [exp_eq_sum hk']
+  exact sum_congr rfl fun i _ => by
+    rw [smul_pow, Associative.dividedPower_def, smul_comm]
+
+/-- The exponential of an integer multiple of a nilpotent element has integer coefficients on the
+divided powers. This is the integrality that lets a root subgroup map be defined over `ℤ`. -/
+theorem exp_zsmul_eq_sum_zsmul_dividedPower {x : A} {k : ℕ} (hk : x ^ k = 0) (t : ℤ) :
+    exp (t • x) = ∑ i ∈ range k, t ^ i • Associative.dividedPower i x :=
+  exp_smul_eq_sum_smul_dividedPower hk t
+
+/-- The exponential of a nonzero integer multiple of a non-nilpotent element is `0` by
+convention. -/
+theorem exp_zsmul_eq_zero_of_not_isNilpotent {x : A} (hx : ¬ IsNilpotent x) {t : ℤ} (ht : t ≠ 0) :
+    exp (t • x) = 0 := by
+  have hnil : ¬ IsNilpotent (t • x) := fun h => hx <| by
+    simpa [← Int.cast_smul_eq_zsmul ℚ, smul_smul, ht] using h.smul ((t : ℚ)⁻¹)
+  exact exp_eq_zero_of_not_isNilpotent hnil
+
+/-- An additive subgroup containing every divided power of an element contains every integral
+exponential of it. For a nilpotent element this is the integrality of root subgroup maps; for a
+non-nilpotent one the exponential is `0` by convention for `t ≠ 0` and `1` for `t = 0`. -/
+theorem exp_zsmul_mem {x : A} {S : Type*} [SetLike S A]
+    [AddSubgroupClass S A] {T : S} (hT : ∀ i, Associative.dividedPower i x ∈ T) (t : ℤ) :
+    exp (t • x) ∈ T := by
+  by_cases hx : IsNilpotent x
+  · obtain ⟨k, hk⟩ := hx
+    rw [exp_zsmul_eq_sum_zsmul_dividedPower hk]
+    exact sum_mem fun i _ => zsmul_mem (hT i) _
+  · obtain rfl | ht := eq_or_ne t 0
+    · simpa [Associative.dividedPower_zero] using hT 0
+    · rw [exp_zsmul_eq_zero_of_not_isNilpotent hx ht]
+      simp
+
+section Modules
+
+variable {V : Type*} [AddCommGroup V] [Module A V]
+
+/-- An additive subgroup of a module that is stable under the action of every divided power of an
+element is stable under the action of every integral exponential of it. For a non-nilpotent
+element the exponential is `0` by convention for `t ≠ 0` and `1` for `t = 0`.
+
+For the divided powers of a Chevalley root vector this says that a root subgroup element preserves
+an admissible lattice. -/
+theorem exp_zsmul_smul_mem {x : A} {S : Type*} [SetLike S V]
+    [AddSubgroupClass S V] {M : S}
+    (hM : ∀ n, ∀ v ∈ M, Associative.dividedPower n x • v ∈ M) (t : ℤ)
+    {v : V} (hv : v ∈ M) : exp (t • x) • v ∈ M := by
+  by_cases hx : IsNilpotent x
+  · obtain ⟨k, hk⟩ := hx
+    rw [exp_zsmul_eq_sum_zsmul_dividedPower hk, Finset.sum_smul]
+    exact sum_mem fun n _ => by
+      rw [← Int.cast_smul_eq_zsmul A, smul_assoc, Int.cast_smul_eq_zsmul]
+      exact zsmul_mem (hM n v hv) _
+  · obtain rfl | ht := eq_or_ne t 0
+    · simpa using hv
+    · rw [exp_zsmul_eq_zero_of_not_isNilpotent hx ht]
+      simp
+
+end Modules
 
 /-! ## The action on an invariant additive subgroup -/
 
@@ -344,10 +357,10 @@ private noncomputable def expZSMulAddEquiv {x : A} (hx : IsNilpotent x)
     (t : Multiplicative ℤ) : M ≃+ M where
   toFun v := ⟨(expSMulHom ℤ hx t : Aˣ) • (v : V), by
     simpa only [Units.smul_def, coe_expSMulHom] using
-      exp_zsmul_smul_mem hM (Multiplicative.toAdd t) v.2⟩
+      exp_zsmul_smul_mem hM (Multiplicative.toAdd t) v.property⟩
   invFun v := ⟨(expSMulHom ℤ hx t)⁻¹ • (v : V), by
     simpa only [← map_inv, Units.smul_def, coe_expSMulHom] using
-      exp_zsmul_smul_mem hM (Multiplicative.toAdd t⁻¹) v.2⟩
+      exp_zsmul_smul_mem hM (Multiplicative.toAdd t⁻¹) v.property⟩
   left_inv v := by
     apply Subtype.ext
     simp

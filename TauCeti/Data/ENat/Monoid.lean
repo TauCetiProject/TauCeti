@@ -8,18 +8,24 @@ module
 public import Mathlib.Data.ENat.Monoid
 
 /-!
-# Successor bounds in extended natural numbers
+# Successor bounds and cancellation in extended natural numbers
 
 Krull dimensions take values in `WithBot ℕ∞`, and a dimension formula often has the shape
 `c + 1 = k` for a natural number `k`. In `WithBot ℕ∞` the inequality `c < c + 1` fails for
-`c = ⊤`, but a successor equal to a natural number rules that case out, so `c < k`.
+`c = ⊥` and `c = ⊤`, but a successor equal to a natural number rules both cases out, so `c < k`.
 
 A successor bound in `ℕ∞` also gives a nonzero order after coercion to `WithTop ℕ∞`.
+
+Two dimension formulas `a + b = N` and `a' + b' = N` with the same finite nonnegative total can
+be compared: the first summands compare in the opposite direction to the second summands.
+Additive cancellation fails in `WithBot ℕ∞` in general, because of `⊥` and `⊤`.
 
 ## Main results
 
 * `ENat.coe_ne_zero_of_add_one_le`: a successor bound gives a nonzero extended order.
 * `ENat.WithBot.lt_natCast_of_add_one_eq`: if `c + 1 = k` with `k : ℕ`, then `c < k`.
+* `ENat.WithBot.le_iff_le_of_add_eq`: if `a + b = N = a' + b'` with `0 ≤ N < ⊤`, then
+  `a ≤ a' ↔ b' ≤ b`.
 -/
 
 public section
@@ -38,5 +44,23 @@ namespace ENat.WithBot
 /-- In `WithBot ℕ∞`, an element whose successor is a natural number is smaller than it. -/
 theorem lt_natCast_of_add_one_eq {c : WithBot ℕ∞} {k : ℕ} (h : c + 1 = k) : c < k :=
   (le_add_of_nonneg_right zero_le_one).trans_eq h |>.lt_of_ne (by rintro rfl; norm_cast at h; omega)
+
+/-- Comparison in `WithBot ℕ∞`: if `a + b = N = a' + b'` with `N` finite and nonnegative, then
+`a ≤ a'` exactly when `b' ≤ b`. -/
+theorem le_iff_le_of_add_eq {a b a' b' N : WithBot ℕ∞} (h : a + b = N) (h' : a' + b' = N)
+    (hbot : 0 ≤ N) (htop : N < ⊤) : a ≤ a' ↔ b' ≤ b := by
+  lift N to ℕ∞ using ((WithBot.bot_lt_coe 0).trans_le hbot).ne'
+  lift N to ℕ using (WithBot.coe_lt_coe.1 htop).ne
+  obtain ⟨a, b, rfl, rfl, hN⟩ := WithBot.add_eq_coe.1 h
+  obtain ⟨a', b', rfl, rfl, hN'⟩ := WithBot.add_eq_coe.1 h'
+  have hab : a + b ≠ ⊤ := hN ▸ natCast_ne_top N
+  have hab' : a' + b' ≠ ⊤ := hN' ▸ natCast_ne_top N
+  simp only [ne_eq, add_eq_top, not_or] at hab hab'
+  lift a to ℕ using hab.1
+  lift b to ℕ using hab.2
+  lift a' to ℕ using hab'.1
+  lift b' to ℕ using hab'.2
+  norm_cast at hN hN' ⊢
+  omega
 
 end ENat.WithBot

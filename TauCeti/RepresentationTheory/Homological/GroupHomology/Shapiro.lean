@@ -34,6 +34,8 @@ This is the homological counterpart of `TauCeti.groupCohomology.coindIso_hom`.
 
 * `TauCeti.groupHomology.indIso_inv`: `(indIso A n).inv` is
   `groupHomology.map S.subtype ((indResAdjunction k S.subtype).unit.app A) n`.
+* `TauCeti.groupHomology.indIso_inv_comp_map`: read through Shapiro's isomorphism, the map induced
+  by a morphism out of `Ind_S^G A` is induced by the unit followed by that morphism.
 * `TauCeti.groupHomology.indIso_inv_comp_map_counit`: read through Shapiro's isomorphism,
   corestriction from `S` to `G` is the map induced by the counit `Ind_S^G Res_S B ⟶ B`.
 * `TauCeti.groupHomology.indIso_inv_naturality`, `TauCeti.groupHomology.indIso_hom_naturality`:
@@ -76,10 +78,11 @@ private theorem shapiroChains :
     inhomogeneousChainsIso, HomologicalComplex.Hom.isoOfComponents_hom_f,
     HomologicalComplex.Hom.isoOfComponents_inv_f, Iso.symm_hom, Iso.symm_inv,
     LinearEquiv.toModuleIso_inv, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
-    LinearEquiv.coe_coe, coinvariantsTensorFreeLEquiv_symm_apply,
-    finsuppToCoinvariantsTensorFree_single, Functor.mapHomologicalComplex_map_f,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap,
+    Functor.mapHomologicalComplex_map_f,
     TauCeti.Rep.barComplex.resChainMap_f, NatIso.mapHomologicalComplex_hom_app_f,
     coinvariantsTensorIndNatIso_inv_app]
+  erw [finsuppToCoinvariantsTensorFree_single (A := A) x a]
   simp only [Functor.mapHomologicalComplex_obj_X, Functor.postcompose₂_obj_obj_obj_obj,
     MonoidalCategory.curriedTensor_obj_obj, coinvariantsFunctor_obj_carrier, tensor_V, tensor_ρ,
     Functor.postcompose₂_obj_obj_obj_map, MonoidalCategory.curriedTensor_obj_map,
@@ -133,6 +136,19 @@ theorem indIso_inv (n : ℕ) :
   exact ((congrArg (_ ≫ ·) (HomologicalComplex.homologyMap_comp _ _ n).symm).trans
     (HomologicalComplex.homologyMap_comp _ _ n).symm).trans
     (congrArg (HomologicalComplex.homologyMap · n) (shapiroChains S A))
+
+/-- **Maps out of an induced representation through Shapiro's lemma.** For a morphism
+`f : Ind_S^G A ⟶ B` of `G`-representations, the inverse of Shapiro's isomorphism
+`Hₙ(G, Ind_S^G A) ≅ Hₙ(S, A)` followed by the map induced by `f` is the change-of-group map along
+`S ≤ G` induced by the unit `A ⟶ Res_S Ind_S^G A` followed by `f`. -/
+@[reassoc]
+theorem indIso_inv_comp_map {B : Rep.{u} k G} (f : ind.{u, u, u, u} S.subtype A ⟶ B) (n : ℕ) :
+    (indIso S A n).inv ≫ map (MonoidHom.id G) f n =
+      map S.subtype ((indResAdjunction.{u, u, u, u} k S.subtype).unit.app A ≫
+        (resFunctor S.subtype).map f) n := by
+  rw [indIso_inv]
+  exact (map_comp (C := B) S.subtype (MonoidHom.id G)
+    ((indResAdjunction.{u, u, u, u} k S.subtype).unit.app A) f n).symm
 
 /-- **Corestriction through Shapiro's lemma.** For a `G`-representation `B`, the inverse of
 Shapiro's isomorphism `Hₙ(G, Ind_S^G Res_S B) ≅ Hₙ(S, Res_S B)` followed by the map induced by the

@@ -10,8 +10,8 @@ import TauCeti.Probability.Exchangeability.PathSpace.Invariant.BlockTransport
 public import TauCeti.Probability.Process.PathLaw.InvariantConditionalLaw
 import Mathlib.Dynamics.BirkhoffSum.Average
 import TauCeti.Probability.Process.BlockAverage.Basic
-import TauCeti.Probability.Ergodic.CondExpProjection
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Probability.Ergodic.PointwiseErgodic
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Displacing the last coordinate of a block
@@ -22,15 +22,15 @@ Appending the coordinate `r + m` to the prefix `0, 1, …, r - 1` gives a strict
 selection for *every* `m`, so the block transport makes the set-integral of the resulting product
 independent of `m`. Averaging over `m < n` therefore leaves the left-hand side unchanged while
 turning the right-hand side into a Birkhoff average of `𝟙_B ∘ (· r)` under the shift — which is
-where the mean ergodic theorem enters.
+where the ergodic theorem enters.
 
 ## Source
 
 The Koopman route to de Finetti follows Kallenberg's first proof (see References). No material is
 adapted from `cameronfreer/exchangeability`: that development carries its own `ViaKoopman` subtree
 covering this argument, but the lemmas here are assembled from Tau Ceti's own pieces — the
-invariant block transport of `PathSpace/Invariant/BlockTransport.lean`, the `L¹` mean ergodic
-bridge of `Ergodic/CondExpProjection.lean`, and the invariant conditional law of
+invariant block transport of `PathSpace/Invariant/BlockTransport.lean`, the `L¹` ergodic theorem
+of `Ergodic/PointwiseErgodic.lean`, and the invariant conditional law of
 `Process/PathLaw/InvariantConditionalLaw.lean`.
 
 ## References
@@ -109,24 +109,7 @@ private theorem snoc_prefix_strictMono (r m : ℕ) :
   · rw [hj, Fin.snoc_last]
     exact lt_of_lt_of_le i.isLt (Nat.le_add_right r m)
 
-omit [MeasurableSpace α] in
-/-- **The displaced coordinates are a Birkhoff average.** Reading coordinate `r` along the shift
-orbit gives exactly the displaced coordinates `r, r + 1, …`, so the average over displacements is
-`birkhoffAverage` of the single observable `𝟙_B ∘ (· r)`.
-
-This is where the two halves of the argument meet: the left side is what the invariant transport
-controls (each term has the same integral over an invariant event), and the right side is what the
-mean ergodic theorem converges. -/
-private theorem birkhoffAverage_shift_coord_eq {B : Set α} (r n : ℕ) (x : ℕ → α) :
-    birkhoffAverage ℝ (shift α) (fun y : ℕ → α ↦ (B.indicator (fun _ ↦ (1 : ℝ)) (y r))) n x
-      = (n : ℝ)⁻¹ * ∑ m ∈ Finset.range n, B.indicator (fun _ ↦ (1 : ℝ)) (x (r + m)) := by
-  rw [birkhoffAverage, birkhoffSum, smul_eq_mul]
-  congr 1
-  refine Finset.sum_congr rfl fun m _ ↦ ?_
-  rw [shift_iterate_apply]
-
-
-/-- **The Birkhoff averages of a coordinate indicator converge in `L¹`.** The mean ergodic bridge,
+/-- **The Birkhoff averages of a coordinate indicator converge in `L¹`.** The `L¹` ergodic theorem,
 applied to the indicator of `B` at coordinate `r`: the limit is the conditional expectation of that
 same indicator given the shift-invariant σ-algebra. -/
 private theorem tendsto_integral_abs_birkhoffAverage_indicator_coord
@@ -141,8 +124,8 @@ private theorem tendsto_integral_abs_birkhoffAverage_indicator_coord
     (measurable_const.indicator hB).comp (measurable_pi_apply r)
   have hbdd : ∀ y : ℕ → α, ‖B.indicator (fun _ ↦ (1 : ℝ)) (y r)‖ ≤ 1 := fun y ↦ by
     simpa only [norm_one] using norm_indicator_le_norm_self (fun _ ↦ (1 : ℝ)) (y r)
-  exact tendsto_integral_abs_birkhoffAverage_sub_condExp (shift α) hmp
-    (MemLp.of_bound hmeas.aestronglyMeasurable 1 (Filter.Eventually.of_forall hbdd))
+  simpa only [Real.norm_eq_abs] using hmp.tendsto_integral_norm_birkhoffAverage_sub_condExp
+    (Integrable.of_bound hmeas.aestronglyMeasurable 1 (Filter.Eventually.of_forall hbdd))
 
 namespace ContractableLaw
 
@@ -274,7 +257,7 @@ private theorem setIntegral_weight_mul_prefix_mul_indicator_eq_birkhoffAverage
           * B.indicator (fun _ ↦ (1 : ℝ)) (x (r + m))) ∂ρ := by
     rw [← integral_finsetSum _ fun m _ ↦ hterm m, ← integral_const_mul]
     refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
-    simp only [birkhoffAverage_shift_coord_eq, ← Finset.mul_sum]
+    simp only [birkhoffAverage_shift_comp_eval, smul_eq_mul, ← Finset.mul_sum]
     ring
   rw [hrhs]
   simp only [hρ.setIntegral_weight_mul_prefix_mul_indicator_displaced_eq hw hg hB hA]

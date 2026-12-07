@@ -8,6 +8,9 @@ module
 public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.Separation.Hausdorff
 
+import Mathlib.Topology.Connected.Clopen
+import Mathlib.Topology.LocalAtTarget
+
 /-!
 # Preconnected sets: disjoint open covers and compact injective images
 
@@ -15,10 +18,22 @@ A preconnected set covered by a family of pairwise disjoint open sets lies in ea
 family that it meets. This is the form in which connectedness is used to show that a region
 contained in a union of disjoint open cells lies in a single cell.
 
+A preconnected set meeting an open parametrized image lies in that image when it admits
+continuous coordinates which are a left inverse of the parametrization
+(`IsPreconnected.subset_image_of_leftInvOn`).
+
 Dually, when a preconnected set is the union of a locally finite family of closed sets, any two
 nonempty members are joined by a chain of members in which consecutive sets meet
 (`IsPreconnected.transGen_of_iUnion_of_isClosed`). For instance, the irreducible components of a
-connected Noetherian space form a connected intersection graph.
+connected Noetherian space form a connected intersection graph. Conversely, for nonempty closed
+preconnected members, the union is preconnected exactly when the members form a connected
+intersection graph (`TauCeti.isPreconnected_iUnion_iff_reflTransGen`). Likewise, open sets
+covering a preconnected set and each meeting it are joined by chains of members overlapping inside
+the set (`IsPreconnected.reflTransGen_of_subset_biUnion`). The preimage of a connected subset of
+the range of a closed continuous map with preconnected fibres is connected
+(`IsClosedMap.isConnected_preimage`). The fibres `V ∩ f ⁻¹' {v}` of a map in a set
+`V` are all preconnected once those over points of `f '' V` are, the others being empty
+(`TauCeti.isPreconnected_inter_preimage_singleton_of_forall_mem_image`).
 
 The same principle selects a limit: a function which tends to a finite subset of a Hausdorff
 space along a filter in which arbitrarily small sets have preconnected images tends to a single
@@ -29,18 +44,45 @@ chooses one of its points.
 An open set is not preconnected exactly when it is the union of two disjoint nonempty open sets
 (`IsOpen.not_isPreconnected_iff`), as for clopen sets in Mathlib.
 
+For `f` continuously mapping a preconnected set `s` into `u`, with `x ∈ s` and
+`t ∈ closure s` at which `f` is continuous within `s`, `f t` lies in the closure of
+`connectedComponentIn u (f x)` (`IsPreconnected.mem_closure_connectedComponentIn`).
+
 A continuous injection on a compact set into a Hausdorff space is a closed embedding of that set,
 so preconnectedness of the image is equivalent to preconnectedness of the set
-(`IsCompact.isPreconnected_image_iff_of_injOn`).
+(`IsCompact.isPreconnected_image_iff_of_injOn`). An inducing map, such as the inclusion of a
+subspace, reflects connectedness of images (`Topology.IsInducing.isConnected_image`).
 
 A continuous function on a preconnected set that is locally constant near each point where it
 takes a given value `f z`, for some `z` in the set, is constant
 (`IsPreconnected.eqOn_const_of_eventually_eq`). This is how a strong maximum principle spreads
-from a neighbourhood of a maximum point to the whole domain.
+from a neighbourhood of a maximum point to the whole domain. In the same way, a map continuous on
+a preconnected set `U` which, at each point sent into a closed set `D`, either maps a whole
+neighbourhood into `D` or sends all other nearby points outside `D`, maps all of `U` into `D` as
+soon as it maps a neighbourhood of one point into `D`
+(`IsPreconnected.mapsTo_of_eventually_mem`); otherwise the points sent into `D` are isolated
+(`IsPreconnected.eventually_notMem_of_exists_notMem`). This is the shape of the identity theorem
+for the zero set of a holomorphic function.
+
+The same open-and-closed argument gives unique continuation for a dependent function `s` on a
+connected space with values in types with a zero, such as a section of a bundle: `s` vanishes
+identically as soon as it vanishes near one point, provided every point has a neighbourhood `N` on
+which vanishing near one point of `N` forces vanishing on all of `N`
+(`TauCeti.eq_zero_of_eventually_eq_zero_of_forall_mem_nhds`). This is the case when near every
+point `s` either vanishes identically or has no zero other than that point
+(`TauCeti.eq_zero_of_eventually_eq_zero_of_forall_eventually`). No continuity is needed: the set
+of points near which `s` vanishes is open and closed.
 
 In a `T₁` space, the connected component `connectedComponentIn s x` of a point isolated in `s` is
 the point itself (`TauCeti.connectedComponentIn_eq_singleton`): the component is covered by the
 open sets `{x}ᶜ` and a neighbourhood of `x` meeting `s` only at `x`, whose intersection misses `s`.
+
+## Attribution
+
+The closure lemma is adapted from `Mei/Topology/Connected/Basic.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), at
+`9cf969cdee9748087aae45dbf4888a130890655c` (Apache 2.0).
+Original copyright (c) 2026 Mei contributors; original author: Codex.
 -/
 
 public section
@@ -48,6 +90,43 @@ public section
 open Filter Function Set Topology
 
 variable {α ι : Type*} [TopologicalSpace α]
+
+/-- A preconnected set meeting the open image of a continuous parametrization lies in that
+image if it admits continuous coordinates there which are a left inverse of the parametrization.
+The coordinate domain may be any subset of a topological space. -/
+theorem IsPreconnected.subset_image_of_leftInvOn {β : Type*} [TopologicalSpace β] [T2Space α]
+    {U : Set α} {D : Set β} {σ : β → α} {a : α → β} (hU : IsPreconnected U)
+    (hσ : ContinuousOn σ D) (ha : ContinuousOn a U) (haD : MapsTo a U D)
+    (hleft : LeftInvOn a σ D) (hopen : IsOpen (σ '' D))
+    (hmeets : (U ∩ σ '' D).Nonempty) : U ⊆ σ '' D := by
+  let S : Set U := Subtype.val ⁻¹' (σ '' D)
+  have hc : Continuous (fun x : U ↦ σ (a x)) :=
+    continuousOn_iff_continuous_domRestrict.1 (hσ.comp ha haD)
+  have hclosed : IsClosed S := by
+    convert isClosed_eq hc continuous_subtypeVal using 1
+    ext x
+    simp only [S, mem_preimage, mem_ofPred_eq]
+    constructor
+    · rintro ⟨y, hy, hxy⟩
+      rw [← hxy, hleft hy]
+    · intro hx
+      exact ⟨a x, haD x.property, hx⟩
+  have := isPreconnected_iff_preconnectedSpace.1 hU
+  obtain ⟨x, hxU, hxW⟩ := hmeets
+  have hS : S = univ := IsClopen.eq_univ ⟨hclosed, hopen.preimage continuous_subtypeVal⟩
+    ⟨⟨x, hxU⟩, hxW⟩
+  intro y hy
+  exact Set.eq_univ_iff_forall.1 hS ⟨y, hy⟩
+
+/-- If `f` continuously maps a preconnected set `s` into `u` and is continuous within `s`
+at `t ∈ closure s`, then `f t` lies in the closure of `connectedComponentIn u (f x)` for any
+`x ∈ s`. -/
+theorem IsPreconnected.mem_closure_connectedComponentIn {β : Type*} [TopologicalSpace β]
+    {s : Set α} {u : Set β} {f : α → β} (hs : IsPreconnected s) (hf : ContinuousOn f s)
+    {x t : α} (hx : x ∈ s) (ht : t ∈ closure s) (hft : ContinuousWithinAt f s t)
+    (hu : MapsTo f s u) : f t ∈ closure (_root_.connectedComponentIn u (f x)) := by
+  exact hft.mem_closure ht (image_subset_iff.mp ((hs.image f hf).subset_connectedComponentIn
+    (mem_image_of_mem f hx) (image_subset_iff.mpr hu)))
 
 /-- A preconnected set covered by pairwise disjoint open sets `u i` lies in each `u i` that it
 meets. -/
@@ -88,6 +167,24 @@ theorem IsPreconnected.transGen_of_iUnion_of_isClosed {s : ι → Set α} (hf : 
   obtain ⟨l, hl, hxl⟩ := mem_iUnion₂.1 hxV
   exact hl (hk.tail ⟨x, hxk, hxl⟩)
 
+/-- **A union of closed preconnected sets is preconnected exactly when its intersection graph is
+connected.** Let `s i` be a locally finite family of nonempty, closed, preconnected sets and `R` a
+relation that holds between distinct indices `i ≠ j` exactly when `s i` and `s j` meet. Then
+`⋃ i, s i` is preconnected if and only if any two indices are joined by a chain of indices in which
+consecutive indices are distinct and related by `R`. -/
+theorem TauCeti.isPreconnected_iUnion_iff_reflTransGen {s : ι → Set α} {R : ι → ι → Prop}
+    (hf : LocallyFinite s) (hs : ∀ i, IsClosed (s i)) (hc : ∀ i, IsPreconnected (s i))
+    (hne : ∀ i, (s i).Nonempty) (hR : ∀ i j, i ≠ j → (R i j ↔ (s i ∩ s j).Nonempty)) :
+    IsPreconnected (⋃ i, s i) ↔ ∀ i j, Relation.ReflTransGen (fun i j ↦ i ≠ j ∧ R i j) i j := by
+  refine ⟨fun hconn i j ↦ ?_, fun h ↦ ?_⟩
+  · refine Relation.reflTransGen_closed (fun a b hab ↦ ?_) i j
+      (hconn.transGen_of_iUnion_of_isClosed hf hs i j (hne i) (hne j)).to_reflTransGen
+    by_cases hab' : a = b
+    · exact hab' ▸ .refl
+    · exact .single ⟨hab', (hR a b hab').mpr hab⟩
+  · exact IsPreconnected.iUnion_of_reflTransGen hc
+      fun i j ↦ Relation.ReflTransGen.mono (fun a b hab ↦ (hR a b hab.1).mp hab.2) _ _ (h i j)
+
 /-- **Local constancy at a value spreads over a preconnected set.** Let `f` be continuous at each
 point of a preconnected set `U` and `z ∈ U`. If `f` is identically `f z` near every point of `U`
 at which it takes the value `f z`, then `f = f z` on all of `U`. -/
@@ -106,6 +203,51 @@ theorem IsPreconnected.eqOn_const_of_eventually_eq {β : Type*} [TopologicalSpac
       ((hf x hxU).preimage_mem_nhds (isOpen_ne.mem_nhds hxz))
     exact hy hyO.self_of_nhds
   exact fun x hx ↦ (hsubset hx).self_of_nhds
+
+/-- **Identity principle for a closed set.** Let `f` be continuous at each point of a preconnected
+set `U`, and suppose that at each point of `U` sent into a closed set `D`, either `f` maps a whole
+neighbourhood into `D`, or `f` sends all other nearby points outside `D`. If `f` maps a
+neighbourhood of one point of `U` into `D`, then `f` maps all of `U` into `D`. -/
+theorem IsPreconnected.mapsTo_of_eventually_mem {β : Type*} [TopologicalSpace β] {U : Set α}
+    {D : Set β} {f : α → β} (hU : IsPreconnected U) (hD : IsClosed D)
+    (hf : ∀ x ∈ U, ContinuousAt f x)
+    (hlocal : ∀ x ∈ U, f x ∈ D → (∀ᶠ y in 𝓝 x, f y ∈ D) ∨ ∀ᶠ y in 𝓝[≠] x, f y ∉ D)
+    {z : α} (hz : z ∈ U) (hev : ∀ᶠ y in 𝓝 z, f y ∈ D) : MapsTo f U D := by
+  -- the points near which `f` maps into `D` form an open set `S`; it suffices to show that `S`
+  -- is relatively closed in `U`, since `U` is preconnected and meets `S` at `z`
+  set S : Set α := {x | ∀ᶠ y in 𝓝 x, f y ∈ D}
+  have hSD : S ⊆ f ⁻¹' D := fun y hy ↦ hy.self_of_nhds
+  suffices hsub : U ⊆ S from fun x hx ↦ hSD (hsub hx)
+  refine hU.subset_of_closure_inter_subset isOpen_setOfPred_eventually_nhds ⟨z, hz, hev⟩ ?_
+  rintro x ⟨hxS, hxU⟩
+  -- a closure point `x ∈ U` of `S` is sent into `D`, by continuity and closedness of `D`
+  have hxD : f x ∈ D :=
+    hD.closure_subset_iff.mpr (image_subset_iff.mpr hSD) (mem_closure_image (hf x hxU) hxS)
+  -- either `x ∈ S`, or `f` sends the points near `x` other than `x` outside `D`, which fails
+  -- since the points of `S` accumulate at `x`
+  rcases hlocal x hxU hxD with hx | hiso
+  · exact hx
+  by_contra hxS'
+  have hfreq : ∃ᶠ y in 𝓝[≠] x, y ∈ S :=
+    frequently_nhdsWithin_iff.mpr <| (mem_closure_iff_frequently.mp hxS).mono fun y hy ↦
+      ⟨hy, fun hyx ↦ hxS' (mem_singleton_iff.mp hyx ▸ hy)⟩
+  obtain ⟨y, hyS, hyD⟩ := (hfreq.and_eventually hiso).exists
+  exact hyD (hSD hyS)
+
+/-- **Isolated points of a closed set along a preconnected set.** Under the hypotheses of
+`IsPreconnected.mapsTo_of_eventually_mem`, if `f` sends some point of `U` outside `D`, then near
+each point of `U`, `f` sends all other points outside `D`. -/
+theorem IsPreconnected.eventually_notMem_of_exists_notMem {β : Type*} [TopologicalSpace β]
+    {U : Set α} {D : Set β} {f : α → β} (hU : IsPreconnected U) (hD : IsClosed D)
+    (hf : ∀ x ∈ U, ContinuousAt f x)
+    (hlocal : ∀ x ∈ U, f x ∈ D → (∀ᶠ y in 𝓝 x, f y ∈ D) ∨ ∀ᶠ y in 𝓝[≠] x, f y ∉ D)
+    (houtside : ∃ y ∈ U, f y ∉ D) {x : α} (hx : x ∈ U) : ∀ᶠ y in 𝓝[≠] x, f y ∉ D := by
+  by_cases hxD : f x ∈ D
+  · refine (hlocal x hx hxD).resolve_left fun hev ↦ ?_
+    obtain ⟨y, hyU, hyD⟩ := houtside
+    exact hyD (hU.mapsTo_of_eventually_mem hD hf hlocal hx hev hyU)
+  · -- the complement of `D` is open
+    exact nhdsWithin_le_nhds <| (hf x hx).eventually_mem (hD.isOpen_compl.mem_nhds hxD)
 
 /-- An open set is not preconnected exactly when it is the union of two disjoint nonempty open
 sets. -/
@@ -138,6 +280,41 @@ theorem connectedComponentIn_eq_singleton [T1Space α] {s : Set α} {x : α} (hx
     ⟨x, mem_connectedComponentIn hx, hxU⟩ ⟨z, hz, hzx⟩
   exact hyx (hUx y hyU (connectedComponentIn_subset _ _ hy))
 
+/-- **Unique continuation on a connected space from local unique continuation.** Let `M` be a
+connected space and `s` a dependent function on `M` with values in types with a zero, such as a
+section of a bundle. Suppose every point has a neighbourhood `N` such that, if `s` vanishes near
+some point of `N`, then `s` vanishes on all of `N`. If `s` vanishes near one point, then `s`
+vanishes identically: the set of points near which `s` vanishes is open, nonempty and closed. -/
+theorem eq_zero_of_eventually_eq_zero_of_forall_mem_nhds {M : Type*} [TopologicalSpace M]
+    [PreconnectedSpace M] {E : M → Type*} [∀ x, Zero (E x)] {s : ∀ x, E x}
+    (hloc : ∀ x, ∃ N ∈ 𝓝 x, ∀ x' ∈ N, (∀ᶠ y in 𝓝 x', s y = 0) → ∀ y ∈ N, s y = 0) {x₀ : M}
+    (h₀ : ∀ᶠ y in 𝓝 x₀, s y = 0) : s = 0 := by
+  set Z := {x | ∀ᶠ y in 𝓝 x, s y = 0}
+  have hZc : IsClosed Z := isClosed_of_closure_subset fun x hx ↦ by
+    obtain ⟨N, hN, hNs⟩ := hloc x
+    obtain ⟨x', hx'N, hx'Z⟩ := mem_closure_iff_nhds.1 hx N hN
+    exact eventually_of_mem hN (hNs x' hx'N hx'Z)
+  have hZ : Z = univ := IsClopen.eq_univ ⟨hZc, isOpen_setOfPred_eventually_nhds⟩ ⟨x₀, h₀⟩
+  funext x
+  exact (hZ ▸ mem_univ x : x ∈ Z).self_of_nhds
+
+/-- **Unique continuation on a connected space from isolated zeros.** Let `M` be a connected space
+and `s` a dependent function on `M` with values in types with a zero. If near every point `x`
+either `s` vanishes identically, or `s` has no zero other than possibly `x`, and `s` vanishes near
+one point, then `s` vanishes identically. -/
+theorem eq_zero_of_eventually_eq_zero_of_forall_eventually {M : Type*} [TopologicalSpace M]
+    [PreconnectedSpace M] {E : M → Type*} [∀ x, Zero (E x)] {s : ∀ x, E x}
+    (hdich : ∀ x, (∀ᶠ y in 𝓝 x, s y = 0) ∨ ∀ᶠ y in 𝓝[≠] x, s y ≠ 0) {x₀ : M}
+    (h₀ : ∀ᶠ y in 𝓝 x₀, s y = 0) : s = 0 := by
+  refine eq_zero_of_eventually_eq_zero_of_forall_mem_nhds (fun x ↦ ?_) h₀
+  by_cases hx : ∀ᶠ y in 𝓝 x, s y = 0
+  · exact ⟨_, hx, fun _ _ _ y hy ↦ hy⟩
+  -- Otherwise, near `x` the function `s` vanishes at most at `x`, and does not vanish near `x`.
+  refine ⟨_, eventually_nhdsWithin_iff.1 ((hdich x).resolve_left hx), fun x' hx' hx'0 ↦ ?_⟩
+  by_cases hx'x : x' = x
+  · exact absurd (hx'x ▸ hx'0) hx
+  · exact absurd hx'0.self_of_nhds (hx' hx'x)
+
 end TauCeti
 
 /-- A function tending to a finite subset `S` of a Hausdorff space along a nontrivial filter `l`
@@ -148,7 +325,7 @@ theorem Filter.Tendsto.exists_mem_tendsto_nhds {β : Type*} [T2Space α] {f : β
     (hl : ∀ s ∈ l, ∃ t ∈ l, t ⊆ s ∧ IsPreconnected (f '' t)) : ∃ y ∈ S, Tendsto f l (𝓝 y) := by
   obtain ⟨U, hU, hdisj⟩ := hS.t2_separation
   have hdisj' : Pairwise (Disjoint on fun y : S ↦ U y) :=
-    fun a b hab ↦ hdisj a.2 b.2 (Subtype.coe_injective.ne hab)
+    fun a b hab ↦ hdisj a.property b.property (Subtype.coe_injective.ne hab)
   -- Choose a set of `l` with preconnected image inside the union of the separating sets.
   have hV : (⋃ y : S, U y) ∈ 𝓝ˢ S :=
     (isOpen_iUnion fun y : S ↦ (hU y).2).mem_nhdsSet.2 fun y hy ↦
@@ -160,7 +337,7 @@ theorem Filter.Tendsto.exists_mem_tendsto_nhds {β : Type*} [T2Space α] {f : β
   have hsub : f '' t ⊆ U y₀ :=
     htc.subset_of_subset_iUnion (fun y : S ↦ (hU y).2) hdisj' (image_subset_iff.2 hts)
       ⟨f x, mem_image_of_mem f hx, hy₀⟩
-  refine ⟨y₀, y₀.2, fun W hW ↦ ?_⟩
+  refine ⟨y₀, y₀.property, fun W hW ↦ ?_⟩
   -- Near `y₀` shrink its separating set to `W`; near the other points keep theirs.
   have hW' : (W ∩ U y₀ ∪ ⋃ y : {y : S // y ≠ y₀}, U y) ∈ 𝓝ˢ S := by
     refine mem_nhdsSet_iff_forall.2 fun y hy ↦ ?_
@@ -174,7 +351,7 @@ theorem Filter.Tendsto.exists_mem_tendsto_nhds {β : Type*} [T2Space α] {f : β
   rcases hzW with hz | hz
   · exact hz.1
   · obtain ⟨y, hy⟩ := mem_iUnion.1 hz
-    exact absurd (hdisj' y.2 |>.ne_of_mem hy hz₀) (by simp)
+    exact absurd (hdisj' y.property |>.ne_of_mem hy hz₀) (by simp)
 
 /-- **Preconnectedness pulls back along a continuous injection on a compact set.** If `f` is
 continuous and injective on a compact `K` with values in a Hausdorff space, then `f '' K` is
@@ -187,6 +364,40 @@ theorem IsCompact.isPreconnected_image_iff_of_injOn {β : Type*} [TopologicalSpa
   rw [isPreconnected_iff_preconnectedSpace (s := K), preconnectedSpace_iff_univ,
     ← (hf.domRestrict.isClosedEmbedding hinj.injective).isInducing.isPreconnected_image, image_univ,
     range_domRestrict]
+
+/-- **Connectedness pulls back along an inducing map.** For an inducing map `f`, for instance the
+inclusion of a subspace, `f '' s` is connected exactly when `s` is. -/
+theorem Topology.IsInducing.isConnected_image {β : Type*} [TopologicalSpace β] {f : α → β}
+    {s : Set α} (hf : IsInducing f) : IsConnected (f '' s) ↔ IsConnected s :=
+  ⟨fun h ↦ ⟨h.nonempty.of_image, hf.isPreconnected_image.1 h.isPreconnected⟩,
+    fun h ↦ h.image f hf.continuous.continuousOn⟩
+
+/-- **Preimages of connected sets under a closed map with preconnected fibres.** If a closed
+continuous map `f` has preconnected fibres over the points of a connected set `s` contained in its
+range, then `f ⁻¹' s` is connected: the restriction `f ⁻¹' s → s` is a closed continuous
+surjection, hence a quotient map, with preconnected fibres. -/
+theorem IsClosedMap.isConnected_preimage {β : Type*} [TopologicalSpace β] {f : α → β}
+    {s : Set β} (hcl : IsClosedMap f) (hf : Continuous f)
+    (hfib : ∀ y ∈ s, IsPreconnected (f ⁻¹' {y})) (hs : IsConnected s) (hsf : s ⊆ range f) :
+    IsConnected (f ⁻¹' s) := by
+  -- The restriction `r : f⁻¹(s) → s` is a quotient map, being a closed continuous surjection.
+  have hr : IsQuotientMap (s.restrictPreimage f) :=
+    (hcl.restrictPreimage s).isQuotientMap hf.restrictPreimage fun ⟨_, hv⟩ ↦ by
+      obtain ⟨y, rfl⟩ := hsf hv
+      exact ⟨⟨y, hv⟩, rfl⟩
+  -- Its fibres are the fibres of `f` over points of `s`, which are connected.
+  have hfib' (t : s) : IsConnected (s.restrictPreimage f ⁻¹' {t}) := by
+    obtain ⟨_, hv⟩ := t
+    obtain ⟨y, rfl⟩ := hsf hv
+    refine ⟨⟨⟨y, hv⟩, rfl⟩, ?_⟩
+    rw [← IsInducing.subtypeVal.isPreconnected_image, image_val_preimage_restrictPreimage,
+      image_singleton]
+    exact hfib _ hv
+  -- The whole of `s` is connected, hence so is its preimage, the whole of `f⁻¹(s)`.
+  have : ConnectedSpace s := isConnected_iff_connectedSpace.1 hs
+  have hc := hr.isCoinducing.isConnected_preimage_of_isClosed hfib' isClosed_univ isConnected_univ
+  rw [preimage_univ, ← connectedSpace_iff_univ] at hc
+  exact isConnected_iff_connectedSpace.2 hc
 
 namespace TauCeti
 
@@ -202,7 +413,41 @@ theorem reflTransGen_inter_nonempty_of_isOpen_cover {t : Set ι} {V : ι → Set
     convert hU using 1
     ext
     simp
-  exact (hU'.transGen_of_iUnion (fun k ↦ hV k k.2) ⟨i₀, hi₀⟩ ⟨j, hj⟩
-    hVi₀ hVj).to_reflTransGen.lift Subtype.val (fun k l hkl ↦ ⟨k.2, l.2, hkl⟩)
+  exact (hU'.transGen_of_iUnion (fun k ↦ hV k k.property) ⟨i₀, hi₀⟩ ⟨j, hj⟩
+    hVi₀ hVj).to_reflTransGen.lift Subtype.val (fun k l hkl ↦ ⟨k.property, l.property, hkl⟩)
+
+/-- **Chains of overlaps along a preconnected set.** If open sets `U i`, `i ∈ T`, cover a
+preconnected set `C`, then any two members `U i` and `U j` meeting `C` are joined by a chain of
+members any two consecutive of which meet inside `C`. -/
+theorem _root_.IsPreconnected.reflTransGen_of_subset_biUnion {C : Set α} {T : Set ι}
+    {U : ι → Set α} (hC : IsPreconnected C) (hU : ∀ i ∈ T, IsOpen (U i))
+    (hcover : C ⊆ ⋃ i ∈ T, U i) {i j : ι} (hi : i ∈ T) (hiC : (U i ∩ C).Nonempty) (hj : j ∈ T)
+    (hjC : (U j ∩ C).Nonempty) :
+    Relation.ReflTransGen (fun i j ↦ i ∈ T ∧ j ∈ T ∧ (U i ∩ U j ∩ C).Nonempty) i j := by
+  have := isPreconnected_iff_preconnectedSpace.1 hC
+  have hunion : (⋃ k ∈ T, ((↑) : C → α) ⁻¹' U k) = univ :=
+    eq_univ_of_forall fun c ↦ by simpa using hcover c.property
+  have hne {k : ι} (hkC : (U k ∩ C).Nonempty) : (((↑) : C → α) ⁻¹' U k).Nonempty :=
+    let ⟨c, hcU, hcC⟩ := hkC
+    ⟨⟨c, hcC⟩, hcU⟩
+  refine Relation.ReflTransGen.mono ?_ _ _ (reflTransGen_inter_nonempty_of_isOpen_cover
+    (hunion ▸ isPreconnected_univ) (fun k hk ↦ continuous_subtypeVal.isOpen_preimage _ (hU k hk))
+    hi (hne hiC) hj (hne hjC))
+  rintro k l ⟨hk, hl, c, hck, hcl⟩
+  exact ⟨hk, hl, c, ⟨hck, hcl⟩, c.property⟩
+
+/-- Fibres of `f` in `V` over points outside `f '' V` are empty, so it suffices to check that the
+fibres over points of `f '' V` are preconnected. -/
+theorem isPreconnected_inter_preimage_singleton_of_forall_mem_image {β : Type*} {f : α → β}
+    {V : Set α} (h : ∀ v ∈ f '' V, IsPreconnected (V ∩ f ⁻¹' {v})) (v : β) :
+    IsPreconnected (V ∩ f ⁻¹' {v}) := by
+  by_cases hv : v ∈ f '' V
+  · exact h v hv
+  · convert isPreconnected_empty
+    ext x
+    simp only [mem_inter_iff, mem_preimage, mem_singleton_iff, mem_empty_iff_false, iff_false,
+      not_and]
+    rintro hxV rfl
+    exact hv (mem_image_of_mem f hxV)
 
 end TauCeti

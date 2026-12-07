@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
+public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.RingTheory.PowerBasis
 
 /-!
@@ -20,11 +21,13 @@ along `x ^ 0 = 1` is an `R`-linear map `S → R` sending `1` to `1`. So `R · 1`
 ## Main statements
 
 * `PowerBasis.exists_linearMap_apply_one`: an algebra with a power basis retracts onto its scalars.
-* `PowerBasis.exists_algebraMap_eq_of_algebraMap_eq_smul`: the scalars are saturated with respect
-  to nonzerodivisors: if `n • x` is a scalar for a nonzerodivisor `n`, then so is `x`.
+* `PowerBasis.smul_mem_range_algebraMap_iff`: the scalars are saturated with respect to
+  nonzerodivisors: for a nonzerodivisor `n`, `n • x` is a scalar if and only if `x` is.
 * `PowerBasis.charpoly_lmul_gen`: multiplication by the generator of a power basis has
   characteristic polynomial the minimal polynomial of the generator. This is the endomorphism form
   of Mathlib's `charpoly_leftMulMatrix`.
+* `PowerBasis.norm_gen_sub_algebraMap`: the norm of `pb.gen - a` for a scalar `a` is
+  `(-1) ^ pb.dim` times the minimal polynomial of the generator evaluated at `a`.
 * `PowerBasis.roots_map_minpoly_eq_map_algHom`: in a domain `E`, the roots of the minimal
   polynomial of the generator are the images of the generator under the `R`-algebra embeddings
   `S →ₐ[R] E`, each counted once.
@@ -40,26 +43,23 @@ theorem PowerBasis.exists_linearMap_apply_one {R S : Type*} [CommRing R] [Ring S
   have h : pb.basis ⟨0, pb.dim_pos⟩ = 1 := by rw [pb.basis_eq_pow, pow_zero]
   rw [← h, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_eq_same]
 
-/-- **The scalars are saturated in an algebra with a power basis**: if `n • x` lies in the image of
-`R` for a nonzerodivisor `n` of `R`, then so does `x`, namely as its coordinate along
-`pb.gen ^ 0 = 1`. -/
-theorem PowerBasis.exists_algebraMap_eq_of_algebraMap_eq_smul {R S : Type*} [CommRing R] [Ring S]
-    [Algebra R S] (pb : PowerBasis R S) {n : R} (hn : n ∈ nonZeroDivisors R) {x : S} {c : R}
-    (h : algebraMap R S c = n • x) : ∃ a : R, algebraMap R S a = x := by
-  rcases subsingleton_or_nontrivial S with hS | hS
-  · exact ⟨0, Subsingleton.elim _ _⟩
-  set j₀ : Fin pb.dim := ⟨0, pb.dim_pos⟩
-  have hrepr (c : R) : pb.basis.repr (algebraMap R S c) = Finsupp.single j₀ c := by
-    have hj₀ : pb.basis j₀ = 1 := by rw [pb.basis_eq_pow, pow_zero]
-    rw [Algebra.algebraMap_eq_smul_one, map_smul, ← hj₀, pb.basis.repr_self,
-      Finsupp.smul_single_one]
-  refine ⟨pb.basis.repr x j₀, pb.basis.ext_elem fun j ↦ ?_⟩
-  rw [hrepr]
-  obtain rfl | hj := eq_or_ne j j₀
-  · simp
-  · have := congr(pb.basis.repr $h j)
-    rw [hrepr, map_smul, Finsupp.smul_apply, smul_eq_mul, Finsupp.single_eq_of_ne hj] at this
-    rw [Finsupp.single_eq_of_ne hj, (mul_left_mem_nonZeroDivisors_eq_zero_iff hn).mp this.symm]
+/-- **The scalars are saturated in an algebra with a power basis**: for a nonzerodivisor `n` of `R`,
+`n • x` lies in the image of `R` if and only if `x` does. The coordinate of `x` along
+`pb.gen ^ 0 = 1` is then a preimage of `x`. -/
+theorem PowerBasis.smul_mem_range_algebraMap_iff {R S : Type*} [CommRing R] [Ring S]
+    [Algebra R S] (pb : PowerBasis R S) {n : R} (hn : n ∈ nonZeroDivisors R) {x : S} :
+    n • x ∈ Set.range (algebraMap R S) ↔ x ∈ Set.range (algebraMap R S) := by
+  refine ⟨fun ⟨c, hc⟩ ↦ ?_, fun ⟨a, ha⟩ ↦ ⟨n * a, by rw [map_mul, ha, Algebra.smul_def]⟩⟩
+  nontriviality S
+  obtain ⟨t, ht⟩ := pb.exists_linearMap_apply_one
+  have := Module.Free.of_basis pb.basis
+  -- Applying the retraction `t` to `algebraMap R S c = n • x` gives `c = n * t x`.
+  have hc' : c = n * t x := by
+    simpa [Algebra.algebraMap_eq_smul_one, ht] using congr(t $hc)
+  -- `S` is free, so the nonzerodivisor `n` acts injectively on it.
+  refine ⟨t x, (isRegular_iff_mem_nonZeroDivisors.mpr hn).isSMulRegular (M := S) ?_⟩
+  dsimp only
+  rw [Algebra.smul_def, ← map_mul, ← hc', hc]
 
 /-- For a power basis of `S` over `R`, the characteristic polynomial of multiplication by the
 generator is the minimal polynomial of the generator. -/
@@ -68,6 +68,21 @@ theorem PowerBasis.charpoly_lmul_gen {R S : Type*} [CommRing R] [Ring S] [Algebr
     (Algebra.lmul R S pb.gen).charpoly = minpoly R pb.gen := by
   rw [← LinearMap.charpoly_toMatrix _ pb.basis, ← Algebra.leftMulMatrix_apply,
     charpoly_leftMulMatrix]
+
+open Polynomial in
+/-- For a power basis of `S` over `R` and `a : R`, the norm of `pb.gen - algebraMap R S a` is
+`(-1) ^ pb.dim` times the minimal polynomial of the generator evaluated at `a`. -/
+theorem PowerBasis.norm_gen_sub_algebraMap {R S : Type*} [CommRing R] [Ring S] [Algebra R S]
+    (pb : PowerBasis R S) (a : R) :
+    Algebra.norm R (pb.gen - algebraMap R S a) = (-1) ^ pb.dim * (minpoly R pb.gen).eval a := by
+  nontriviality R
+  have := Module.Free.of_basis pb.basis
+  have := Module.Finite.of_basis pb.basis
+  have h : Algebra.lmul R S (pb.gen - algebraMap R S a) =
+      (-1 : R) • (algebraMap R (Module.End R S) a - Algebra.lmul R S pb.gen) := by
+    ext; simp [Algebra.algebraMap_eq_smul_one]
+  rw [← pb.charpoly_lmul_gen, LinearMap.eval_charpoly, Algebra.norm_apply, h, LinearMap.det_smul,
+    pb.finrank]
 
 open Polynomial in
 /-- The roots in a domain `E` of the minimal polynomial of the generator of a power basis are the
@@ -89,7 +104,7 @@ theorem PowerBasis.roots_map_minpoly_eq_map_algHom {R S E : Type*} [CommRing R] 
     (Multiset.le_iff_subset hrnodup).2 (by
       intro x hx
       obtain ⟨i, _, rfl⟩ := Multiset.mem_map.mp hx
-      exact (pb.liftEquiv' (e i)).2)
+      exact (pb.liftEquiv' (e i)).property)
   refine (Multiset.eq_of_le_of_card_le hle ?_).symm
   rw [Multiset.card_map, Finset.card_val, Finset.card_univ, Fintype.card_fin]
   exact (card_roots' _).trans (by

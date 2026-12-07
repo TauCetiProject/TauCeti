@@ -70,6 +70,7 @@ Dirichlet domain lying in the thin part near elliptic points.
 public section
 
 open Filter MeasureTheory Metric MulAction Set TauCeti TauCeti.UpperHalfPlane UpperHalfPlane
+open _root_.UpperHalfPlane (I)
 open scoped ENNReal MatrixGroups Pointwise Topology commutatorElement
 
 /-- For small `τ > 0`, the constants in the thin-part argument at an elliptic point are bounded:
@@ -290,8 +291,8 @@ theorem IsCofinite.finite_ellipticOrbits (hΓ : Γ.IsCofinite) : Γ.ellipticOrbi
     rw [quotientMk_mem_ellipticOrbits_iff] at hq
     have hne : stabilizer Γ w ≠ ⊥ := fun h ↦ hq ((mem_freeLocus Γ ℍ).2 h)
     obtain ⟨γ, hγ₁⟩ := (Subgroup.ne_bot_iff_exists_ne_one).1 hne
-    refine ⟨w, rfl, exists_dist_smul_eq_and_forall_le hτ hP (γ : Γ).2
-      (fun h ↦ hγ₁ (Subtype.ext (Subtype.ext h))) (mem_stabilizer_iff.1 γ.2)⟩
+    refine ⟨w, rfl, exists_dist_smul_eq_and_forall_le hτ hP (γ : Γ).property
+      (fun h ↦ hγ₁ (Subtype.ext (Subtype.ext h))) (mem_stabilizer_iff.1 γ.property)⟩
   choose! w hwq g hg hg₁ hgw y hgy hthick using hex
   -- if the ball about `y q₂` meets the `k`-translate of the ball about `y q₁`, then `q₁ = q₂`,
   -- and then `k = 1` since `y q₁` is `τ / 2`-thick

@@ -29,8 +29,15 @@ For a space that is not path-connected, one chooses a basepoint `b_c` in each pa
 systems on the pointed spaces `(B, b_c)` (`DGLocalSystemFamily`).  A map `f : B' → B` that sends
 each chosen basepoint of `B'` to the chosen basepoint of the path component of its image pulls
 such families back component by component (`DGLocalSystemFamily.pullback`), again functorially up
-to the canonical isomorphisms.  Basepoint change, and hence the pullback along maps that do not
-preserve the chosen basepoints, needs the derived tensor product and is not treated here.
+to the canonical isomorphisms.  The pullback along maps that do not preserve the chosen basepoints
+changes basepoints by tensoring with chains on Moore paths; it is
+`TauCeti.DGLocalSystemFamily.pullbackBasepointChange` in
+`TauCeti.AlgebraicTopology.DGLocalSystem.Path.Family.Basic`.  Changing the basepoint
+commutes with this pullback up to a natural quasi-isomorphism
+(`TauCeti.AlgebraicTopology.DGLocalSystem.Path.Family.Pullback`), and the pullback satisfies the
+identity and composition laws up to natural quasi-isomorphisms, so that the DG local systems on a
+space do not depend on the chosen basepoints
+(`TauCeti.AlgebraicTopology.DGLocalSystem.Path.Family.Functoriality`).
 
 ## Main definitions
 
@@ -68,7 +75,44 @@ modules over the chain algebra `C_*(Ω_b B; R)` of the Moore loop space. -/
 abbrev DGLocalSystem : Type _ :=
   DGRightModuleCat.{_, _, uM} (loopChain_isDGAlgebra B b R)
 
+/- Instance search finds different, but definitionally equal, instances on the chain algebra of
+the loop space than those recorded in `DGRightModuleCat.gradedSMul`, and does not see through
+them. So constructions on modules over the chain algebra, such as twisted complexes, do not find
+the bundled field; it is restated here in the form instance search produces. -/
+/-- The action of `C_*(Ω_b B; R)` on a DG local system respects degrees. -/
+instance (𝓕 : DGLocalSystem.{uM} B b R) :
+    SetLike.GradedSMul
+      (InternalGrading.ofDecomposition (cubicalChainGrading (MooreLoopSpace B b) R)).opposite.piece
+      𝓕.grading :=
+  𝓕.gradedSMul
+
 end Pointed
+
+section LoopChainRestriction
+
+variable {B B' : Type*} [TopologicalSpace B] [TopologicalSpace B'] {b : B} {b' : B'}
+  {R : Type*} [CommRing R]
+
+/- Instance search does not find that the loop chains at `b` act by maps of degree zero on a graded
+module over the loop chains at `b'` restricted along a morphism of DG algebras: the generic instance
+needs the `Algebra` structure of the chain algebra of the loop space while unifying, one
+pending-synthesis level deeper than instance search reaches. The general instance
+`TauCeti.gradedSMul_restrictScalarsGrading` is supplied for them here. -/
+/-- The action of `C_*(Ω_b B; R)` on a graded module over `C_*(Ω_{b'} B'; R)`, such as
+`C_*(Ω_{b'} B'; R)` itself or a DG local system at `b'`, restricted along a morphism of DG algebras,
+such as `C_*(Ωf)` (`TauCeti.loopChainMap`), respects degrees. -/
+instance instGradedSMulRestrictScalarsGradingLoopChain {M : Type*} [AddCommGroup M] [Module R M]
+    [Module (loopChainAlgebra B' b' R)ᵐᵒᵖ M] {ℳ : ℤ → Submodule R M} [DirectSum.Decomposition ℳ]
+    [SetLike.GradedSMul
+      (InternalGrading.ofDecomposition
+        (cubicalChainGrading (MooreLoopSpace B' b') R)).opposite.piece ℳ]
+    (f : DGAlgHom (loopChain_isDGAlgebra B b R) (loopChain_isDGAlgebra B' b' R)) :
+    SetLike.GradedSMul
+      (InternalGrading.ofDecomposition (cubicalChainGrading (MooreLoopSpace B b) R)).opposite.piece
+      (IsDGRightModule.restrictScalarsGrading (ℳ := ℳ) f) :=
+  gradedSMul_restrictScalarsGrading f
+
+end LoopChainRestriction
 
 namespace DGLocalSystem
 
@@ -131,6 +175,18 @@ theorem pullbackComp_inv_app (g : C(B', B'')) (f : C(B, B')) (hg : g b' = b'') (
         eqToHom (by rw [pullback, loopChainMap_comp R g f hg hf]) := by
   rw [pullbackComp, Iso.trans_inv, NatTrans.comp_app, eqToIso.inv, eqToHom_app, ← Iso.app_inv,
     DGRightModuleCat.restrictScalarsComp_app]
+
+/-- The inverse of `pullbackComp` is the identity of the underlying elements. -/
+theorem restrictScalarsEquiv_pullbackComp_inv_app_apply (g : C(B', B'')) (f : C(B, B'))
+    (hg : g b' = b'') (hf : f b = b') (M : DGLocalSystem.{uM} B'' b'' R)
+    (x : (pullback R f hf).obj ((pullback R g hg).obj M)) :
+    DGRightModuleCat.restrictScalarsEquiv (loopChainMap R (g.comp f)
+        (by rw [ContinuousMap.comp_apply, hf, hg])) M ((pullbackComp R g f hg hf).inv.app M x) =
+      DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) M
+        (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R f hf) _ x) := by
+  rw [pullbackComp_inv_app, DGRightModuleCat.comp_apply,
+    DGRightModuleCat.restrictScalarsEquiv_eqToHom_apply (loopChainMap_comp R g f hg hf).symm,
+    DGRightModuleCat.restrictScalarsCompApp_inv_apply]
 
 end DGLocalSystem
 

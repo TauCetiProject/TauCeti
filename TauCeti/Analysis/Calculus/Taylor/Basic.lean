@@ -8,28 +8,39 @@ module
 public import Mathlib.Analysis.Calculus.Taylor
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.UniformSpace.HeineCantor
+import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
+import TauCeti.Topology.MetricSpace.Lebesgue
 
 /-!
 # Taylor polynomials and remainder estimates
 
 Remainder bounds and identities for Mathlib's Taylor polynomials `taylorWithinEval f n s x₀ x`,
-including a uniform second-order estimate for functions C² near a compact interval.
+including uniform second-order estimates for functions C² near compact sets and for
+families whose spatial second derivatives are jointly continuous on a compact cylinder.
 The file provides:
 
-* **Uniform second-order remainder.** For a function C² near a compact interval, the
+* **Uniform second-order remainder.** For a function C² near a compact set, the
   second-order Taylor remainder is bounded by `ε * (y - x)²` whenever the increment is
-  sufficiently small, uniformly over endpoints in the interval.
+  sufficiently small, uniformly over expansion points in the set.
 * **Size of the remainder.** From the Lagrange form of the remainder, if `|f⁽ⁿ⁺¹⁾| ≤ M` between
   `x₀` and `x`, then `|f x - T(x)| ≤ M |x - x₀|ⁿ⁺¹ / (n+1)!`, where `T` is the Taylor polynomial
-  of order `n` expanded at `x₀`.
+  of order `n` expanded at `x₀`. The same bound holds in a real normed space, with derivatives
+  taken within an interval `[a, b]` and the expansion at `a`. For `f` of
+  class `C^(n+1)` within a convex set at `x₀`, the
+  remainder is `O((x - x₀)ⁿ⁺¹)` as `x → x₀` within the set, also when `x₀` is only in its closure.
 * **Sign of the remainder.** As a function of the expansion point, the derivative of
   `x₀ ↦ taylorWithinEval f n s x₀ x` is `(x - x₀)ⁿ / n! · f⁽ⁿ⁺¹⁾(x₀)`. If `(-1)ⁿ f⁽ⁿ⁺¹⁾ ≥ 0`
   on `(x, y)`, this derivative is nonnegative there, so the Taylor polynomial of order `n`
   expanded at `y` and evaluated at the left endpoint `x` dominates `f x`: the Taylor remainder
   has a sign.
+* **Leading coefficient.** A function that is `C^(m+1)` at `0` and `O(hᵐ)` there is
+  `hᵐ Φ^(m)(0) / m! + O(h^(m+1))`: its Taylor terms of lower order vanish, by the uniqueness of
+  finite power expansions.
 * **Derivatives of `f(x) / x`.** By the Leibniz rule and `dᵐ/dxᵐ x⁻¹ = (-1)ᵐ m! x⁻ᵐ⁻¹`,
 
   `dⁿ/dtⁿ (f(t) / t) = (-1)ⁿ n! t⁻ⁿ⁻¹ · Σ_{k ≤ n} f⁽ᵏ⁾(t) (0 - t)ᵏ / k!`,
@@ -45,14 +56,28 @@ function divided by its parameter is completely monotone.
 
 * `TauCeti.taylorWithinEval_univ_two`: the quadratic Taylor polynomial expressed using ordinary
   derivatives.
+* `TauCeti.exists_pos_forall_abs_sub_taylorWithinEval_two_le_param`: the uniform quadratic
+  remainder estimate for compact parameter families.
 * `TauCeti.exists_pos_forall_abs_sub_taylorWithinEval_two_le`: a uniform small-coefficient
-  second-order remainder estimate on a compact interval.
+  second-order remainder estimate on a compact interval. The variant
+  `TauCeti.exists_pos_forall_abs_sub_taylorWithinEval_two_le_of_isCompact` applies to any
+  compact set, requiring C² regularity only on a neighborhood of that set rather than on
+  an entire interval containing it.
 * `TauCeti.abs_sub_taylorWithinEval_le`: a bound on the Taylor remainder when the next derivative
   is bounded, with the error proportional to `|x - x₀|^(n+1)`.
+* `TauCeti.taylor_isBigO`: for `f` of class `C^(n+1)` within a convex set at `x₀` (not
+  necessarily in the set), the Taylor remainder of order `n` is `O((x - x₀)^(n+1))` within the set.
 * `TauCeti.le_taylorWithinEval_of_neg_one_pow_mul_iteratedDerivWithin_nonneg`: if
   `(-1)ⁿ f⁽ⁿ⁺¹⁾ ≥ 0` on `(x, y)`, then `f x` is at most the Taylor polynomial of order `n` at `y`,
   evaluated at `x`.
+* `TauCeti.isBigO_sub_pow_smul_iteratedDeriv`: a `C^(m+1)` function that is `O(hᵐ)` is
+  `hᵐ Φ^(m)(0) / m! + O(h^(m+1))`.
 * `TauCeti.iteratedDeriv_div_id`: the formula for the `n`-th derivative of `t ↦ f t / t`.
+
+## References
+
+* I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*, second edition,
+  Springer, 1991, §3.3 (the quadratic remainder estimate used in Itô's formula).
 -/
 
 public section
@@ -91,6 +116,105 @@ theorem abs_sub_taylorWithinEval_le {f : ℝ → ℝ} {n : ℕ} {M x₀ x : ℝ}
   gcongr
   exact hM y hy
 
+/-- **Taylor's theorem with a sharp bound on the remainder on an interval.** If `f`, with values
+in a real normed space, is `C^(n+1)` on `[a, b]` and the `(n+1)`st derivative within `[a, b]` has
+norm at most `C` there, then for `x ∈ [a, b]` the Taylor polynomial of order `n` about `a`
+approximates `f x` with error at most `C * (x - a)^(n+1) / (n+1)!`. Mathlib's
+`taylor_mean_remainder_bound` has `n!` in place of `(n+1)!`; no completeness is needed. -/
+theorem norm_sub_taylorWithinEval_Icc_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} {a b C x : ℝ} {n : ℕ}
+    (hf : ContDiffOn ℝ (n + 1) f (Icc a b)) (hx : x ∈ Icc a b)
+    (hC : ∀ y ∈ Icc a b, ‖iteratedDerivWithin (n + 1) f (Icc a b) y‖ ≤ C) :
+    ‖f x - taylorWithinEval f n (Icc a b) a x‖ ≤ C * (x - a) ^ (n + 1) / (n + 1)! := by
+  rcases eq_or_lt_of_le (hx.1.trans hx.2) with rfl | hab
+  · rw [Icc_self, mem_singleton_iff] at hx
+    simp [hx]
+  have hf' : DifferentiableOn ℝ (iteratedDerivWithin n f (Icc a b)) (Icc a b) :=
+    hf.differentiableOn_iteratedDerivWithin (mod_cast n.lt_succ_self) (uniqueDiffOn_Icc hab)
+  have hI : Icc a x ⊆ Icc a b := Icc_subset_Icc_right hx.2
+  -- the Taylor polynomial at the moving centre `s`, evaluated at `x`, minus its value at `s = a`
+  set g : ℝ → E := fun s ↦
+    taylorWithinEval f n (Icc a b) s x - taylorWithinEval f n (Icc a b) a x
+  have hg (s : ℝ) (hs : s ∈ Icc a x) : HasDerivWithinAt g
+      (((n ! : ℝ)⁻¹ * (x - s) ^ n) • iteratedDerivWithin (n + 1) f (Icc a b) s) (Icc a x) s :=
+    ((hasDerivWithinAt_taylorWithinEval_at_Icc x hab (hI hs) hf.of_succ hf').mono hI).sub_const _
+  -- the comparison function `B s = C ((x - a)^(n+1) - (x - s)^(n+1)) / (n+1)!`
+  have hB (s : ℝ) : HasDerivAt (fun s ↦ C * ((x - a) ^ (n + 1) - (x - s) ^ (n + 1)) / (n + 1)!)
+      (C * (x - s) ^ n / n !) s := by
+    convert (((((hasDerivAt_id' s).const_sub x).fun_pow (n + 1)).const_sub
+      ((x - a) ^ (n + 1))).const_mul C).div_const ((n + 1)! : ℝ) using 1
+    rw [Nat.add_sub_cancel, Nat.factorial_succ]
+    push_cast
+    field_simp
+  have hbound (s : ℝ) (hs : s ∈ Ico a x) :
+      ‖((n ! : ℝ)⁻¹ * (x - s) ^ n) • iteratedDerivWithin (n + 1) f (Icc a b) s‖ ≤
+        C * (x - s) ^ n / n ! := by
+    have hxs : 0 ≤ x - s := sub_nonneg.2 hs.2.le
+    rw [norm_smul, Real.norm_of_nonneg (by positivity), mul_comm]
+    calc ‖iteratedDerivWithin (n + 1) f (Icc a b) s‖ * ((n ! : ℝ)⁻¹ * (x - s) ^ n)
+        ≤ C * ((n ! : ℝ)⁻¹ * (x - s) ^ n) := by
+          gcongr
+          exact hC s (hI (Ico_subset_Icc_self hs))
+      _ = C * (x - s) ^ n / n ! := by ring
+  have key := image_norm_le_of_norm_deriv_right_le_deriv_boundary
+    (fun s hs ↦ (hg s hs).continuousWithinAt)
+    (fun s hs ↦ (hg s (Ico_subset_Icc_self hs)).mono_of_mem_nhdsWithin
+      (Icc_mem_nhdsGE_of_mem hs))
+    (by simp [g]) hB hbound (right_mem_Icc.2 hx.1)
+  simpa [g, taylorWithinEval_self] using key
+
+/-- **Taylor's theorem with a big-O remainder.** If `f` is `C^(n+1)` within a convex set `s` at a
+point `x₀`, then `f x - taylorWithinEval f n s x₀ x = O((x - x₀)^(n+1))` as `x → x₀` within `s`.
+The point `x₀` need not lie in `s`, so `s` may be an open interval with endpoint `x₀`. Mathlib's
+`taylor_isLittleO` gives `o((x - x₀)^n)` for `f` of class `C^n` on `s`. -/
+theorem taylor_isBigO {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E}
+    {x₀ : ℝ} {n : ℕ} {s : Set ℝ} (hs : Convex ℝ s) (hf : ContDiffWithinAt ℝ (n + 1) f s x₀) :
+    (fun x ↦ f x - taylorWithinEval f n s x₀ x) =O[𝓝[s] x₀] fun x ↦ (x - x₀) ^ (n + 1) := by
+  -- away from the closure of `s` the filter is `⊥`
+  by_cases hcl : x₀ ∈ closure s
+  swap
+  · simp [notMem_closure_iff_nhdsWithin_eq_bot.1 hcl]
+  -- otherwise work on the convex set `s' = insert x₀ s`, which gives the same Taylor polynomial
+  set s' := insert x₀ s
+  have hs' : Convex ℝ s' := Real.convex_iff_isPreconnected.2 <|
+    (Real.convex_iff_isPreconnected.1 hs).subset_closure (subset_insert _ _)
+      (insert_subset hcl subset_closure)
+  have hx₀s : x₀ ∈ s' := mem_insert _ _
+  replace hf : ContDiffWithinAt ℝ (n + 1) f s' x₀ := contDiffWithinAt_insert_self.2 hf
+  have hs's (k : ℕ) (x : ℝ) : taylorWithinEval f k s' x₀ x = taylorWithinEval f k s x₀ x := by
+    simp only [s', taylorWithinEval, taylorWithin, taylorCoeffWithin,
+      iteratedDerivWithin_eq_iteratedFDerivWithin, iteratedFDerivWithin_insert]
+  suffices h : (fun x ↦ f x - taylorWithinEval f n s' x₀ x) =O[𝓝[s'] x₀]
+      fun x ↦ (x - x₀) ^ (n + 1) by
+    simpa only [hs's] using h.mono (nhdsWithin_mono _ (subset_insert x₀ s))
+  -- `f` is `C^(n+1)` on the convex neighbourhood `t = s' ∩ ball x₀ r` of `x₀` in `s'`
+  obtain ⟨u, hu, hx₀u, hfu⟩ := hf.contDiffOn' le_rfl (by simp)
+  obtain ⟨r, hr, hru⟩ := Metric.isOpen_iff.1 hu x₀ hx₀u
+  set t := s' ∩ Metric.ball x₀ r
+  have hft : ContDiffOn ℝ (n + 1) f t :=
+    hfu.mono (by rw [insert_eq_of_mem hx₀s]; exact inter_subset_inter_right _ hru)
+  have hball : Metric.ball x₀ r ∈ 𝓝 x₀ := Metric.ball_mem_nhds x₀ hr
+  -- near `x₀` the sets `t` and `s'` agree, so they give the same Taylor polynomial at `x₀`
+  have hts : t =ᶠ[𝓝 x₀] s' := by
+    filter_upwards [hball] with y hy
+    exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, hy⟩⟩
+  have htaylor (k : ℕ) (x : ℝ) : taylorWithinEval f k t x₀ x = taylorWithinEval f k s' x₀ x := by
+    simp only [taylorWithinEval, taylorWithin, taylorCoeffWithin,
+      iteratedDerivWithin_eq_iteratedFDerivWithin, iteratedFDerivWithin_congr_set hts]
+  rw [← nhdsWithin_inter_of_mem' (mem_nhdsWithin_of_mem_nhds hball)]
+  set c : ℝ := ((n + 1 : ℝ) * n !)⁻¹
+  set d : E := iteratedDerivWithin (n + 1) f t x₀
+  -- the term of order `n + 1` of the Taylor polynomial is `O((x - x₀)^(n+1))`
+  have hterm : (fun x ↦ (c * (x - x₀) ^ (n + 1)) • d) =O[𝓝[t] x₀]
+      fun x ↦ (x - x₀) ^ (n + 1) :=
+    Asymptotics.IsBigO.of_bound (|c| * ‖d‖) (Eventually.of_forall fun x ↦ by
+      rw [norm_smul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
+      exact le_of_eq (by ring))
+  refine ((taylor_isLittleO (hs'.inter (convex_ball x₀ r)) ⟨hx₀s, Metric.mem_ball_self hr⟩
+    (n := n + 1) (mod_cast hft)).isBigO.add hterm).congr_left fun x ↦ ?_
+  rw [taylorWithinEval_succ, htaylor]
+  abel
+
 /-- The quadratic Taylor polynomial on the whole line, written using ordinary derivatives.
 No regularity hypothesis is needed for this algebraic identity. -/
 theorem taylorWithinEval_univ_two (f : ℝ → ℝ) (x y : ℝ) :
@@ -101,33 +225,19 @@ theorem taylorWithinEval_univ_two (f : ℝ → ℝ) (x y : ℝ) :
     Nat.cast_one, Nat.cast_zero, zero_add, one_mul, inv_one, pow_one, smul_eq_mul]
   ring
 
-/-- Uniform second-order Taylor remainder estimate for a function C² near a compact interval.
-The coefficient of the squared increment can be made arbitrarily small. -/
-theorem exists_pos_forall_abs_sub_taylorWithinEval_two_le {f : ℝ → ℝ} {a b : ℝ}
-    (hf : ∀ z ∈ Icc a b, ContDiffAt ℝ 2 f z) {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ > 0, ∀ x ∈ Icc a b, ∀ y ∈ Icc a b, |y - x| < δ →
-      |f y - taylorWithinEval f 2 univ x y| ≤ ε * (y - x) ^ 2 := by
-  have hu : UniformContinuousOn (iteratedDeriv 2 f) (Icc a b) := by
-    apply isCompact_Icc.uniformContinuousOn_of_continuous
-    intro z hz
-    simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using
-      (((hf z hz).derivWithin (m := 1) (by norm_num)).derivWithin
-        (m := 0) (by norm_num)).continuousAt.continuousWithinAt
-  obtain ⟨δ, hδ, hδf⟩ := Metric.uniformContinuousOn_iff.1 hu ε hε
-  refine ⟨δ, hδ, fun x hx y hy hxy ↦ ?_⟩
+/-- Oscillation of the second derivative controls the quadratic Taylor remainder. -/
+theorem abs_sub_taylorWithinEval_two_le_of_abs_iteratedDeriv_two_sub_le {f : ℝ → ℝ} {x y ε : ℝ}
+    (hf : ∀ z ∈ uIcc x y, ContDiffAt ℝ 2 f z)
+    (hosc : ∀ z ∈ uIoo x y, |iteratedDeriv 2 f z - iteratedDeriv 2 f x| ≤ ε) :
+    |f y - taylorWithinEval f 2 univ x y| ≤ ε / 2 * (y - x) ^ 2 := by
   by_cases h : x = y
   · subst y
     simp
   obtain ⟨z, hz, hTaylor⟩ := taylor_mean_remainder_lagrange_iteratedDeriv
-    (n := 1) h (fun t ht ↦ (hf t (uIcc_subset_Icc hx hy ht)).contDiffWithinAt)
-  have hz' : z ∈ Icc a b := uIcc_subset_Icc hx hy (uIoo_subset_uIcc_self hz)
-  have hzx : dist z x < δ := lt_of_le_of_lt
-    (by simpa [Real.dist_eq] using abs_sub_left_of_mem_uIcc (uIoo_subset_uIcc_self hz)) hxy
-  have hd : |iteratedDeriv 2 f z - iteratedDeriv 2 f x| < ε := by
-    simpa [Real.dist_eq] using hδf z hz' x hx hzx
+    (n := 1) h (fun t ht ↦ (hf t ht).contDiffWithinAt)
   have hpoly : taylorWithinEval f 1 (uIcc x y) x y =
       f x + deriv f x * (y - x) := by
-    rw [taylorWithinEval_uIcc_eq_univ h ((hf x hx).of_le (by norm_num))]
+    rw [taylorWithinEval_uIcc_eq_univ h ((hf x left_mem_uIcc).of_le (by norm_num))]
     simp [taylorWithinEval_succ, taylor_within_zero_eval, iteratedDeriv_one,
       smul_eq_mul, mul_comm]
   rw [hpoly] at hTaylor
@@ -139,14 +249,81 @@ theorem exists_pos_forall_abs_sub_taylorWithinEval_two_le {f : ℝ → ℝ} {a b
       simpa only [Nat.reduceAdd, Nat.factorial_two, Nat.cast_ofNat] using hTaylor
     rw [iteratedDeriv_succ, iteratedDeriv_one] at hTaylor' ⊢
     linarith
-  rw [heq]
-  calc
-    _ = |iteratedDeriv 2 f z - iteratedDeriv 2 f x| / 2 * (y - x) ^ 2 := by
-      rw [abs_div, abs_mul, abs_pow, sq_abs, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
-      ring
-    _ ≤ ε * (y - x) ^ 2 := by
-      gcongr
-      linarith [abs_nonneg (iteratedDeriv 2 f z - iteratedDeriv 2 f x)]
+  rw [heq, abs_div, abs_mul, abs_pow, sq_abs, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+  nlinarith [mul_le_mul_of_nonneg_right (hosc z hz) (sq_nonneg (y - x))]
+
+/-- The spatial quadratic Taylor remainder is uniformly small on a compact parameter/state
+cylinder when the spatial second derivative is jointly continuous there. -/
+theorem exists_pos_forall_abs_sub_taylorWithinEval_two_le_param
+    {A : Type*} [PseudoMetricSpace A] {s : Set A} (hs : IsCompact s)
+    {f : A → ℝ → ℝ} {a b : ℝ}
+    (hf : ∀ u ∈ s, ∀ z ∈ Icc a b, ContDiffAt ℝ 2 (f u) z)
+    (h₂ : ContinuousOn (fun p : A × ℝ ↦ iteratedDeriv 2 (f p.1) p.2) (s ×ˢ Icc a b))
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ u ∈ s, ∀ x ∈ Icc a b, ∀ y ∈ Icc a b, |y - x| < δ →
+      |f u y - taylorWithinEval (f u) 2 univ x y| ≤ ε * (y - x) ^ 2 := by
+  obtain ⟨δ, hδ, hosc⟩ := Metric.uniformContinuousOn_iff.1
+    ((hs.prod isCompact_Icc).uniformContinuousOn_of_continuous h₂) ε hε
+  refine ⟨δ, hδ, fun u hu x hx y hy hxy ↦ ?_⟩
+  have hbound := abs_sub_taylorWithinEval_two_le_of_abs_iteratedDeriv_two_sub_le (ε := ε)
+    (fun z hz ↦ hf u hu z (uIcc_subset_Icc hx hy hz)) (fun z hz ↦ ?_)
+  · exact hbound.trans (by gcongr; linarith)
+  · have hzx : dist (u, z) (u, x) < δ := by
+      rw [Prod.dist_eq]
+      exact max_lt (by simpa using hδ) (by
+        simpa only [Real.dist_eq] using
+          (abs_sub_left_of_mem_uIcc (uIoo_subset_uIcc_self hz)).trans_lt hxy)
+    apply le_of_lt
+    simpa only [Real.dist_eq] using
+      hosc (u, z) ⟨hu, uIcc_subset_Icc hx hy (uIoo_subset_uIcc_self hz)⟩ (u, x) ⟨hu, hx⟩ hzx
+
+/-- Uniform second-order Taylor remainder estimate for a function C² near a compact interval.
+The coefficient of the squared increment can be made arbitrarily small. -/
+theorem exists_pos_forall_abs_sub_taylorWithinEval_two_le {f : ℝ → ℝ} {a b : ℝ}
+    (hf : ∀ z ∈ Icc a b, ContDiffAt ℝ 2 f z) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ x ∈ Icc a b, ∀ y ∈ Icc a b, |y - x| < δ →
+      |f y - taylorWithinEval f 2 univ x y| ≤ ε * (y - x) ^ 2 := by
+  have h₂ : ContinuousOn (fun p : ℝ × ℝ ↦ iteratedDeriv 2 f p.2) ({0} ×ˢ Icc a b) := by
+    intro p hp
+    simpa only [iteratedDeriv_succ, iteratedDeriv_zero, Function.comp_def] using
+      ((((hf p.2 hp.2).derivWithin (m := 1) (by norm_num)).derivWithin
+        (m := 0) (by norm_num)).continuousAt.comp continuousAt_snd).continuousWithinAt
+  obtain ⟨δ, hδ, hTaylor⟩ := exists_pos_forall_abs_sub_taylorWithinEval_two_le_param
+    (isCompact_singleton (x := (0 : ℝ))) (f := fun _ ↦ f) (fun _ _ ↦ hf) h₂ hε
+  exact ⟨δ, hδ, hTaylor 0 (mem_singleton 0)⟩
+
+/-- Uniform second-order Taylor remainder estimate for a function C² near a compact set.
+The function need only be C² in a neighborhood of each point of the set, rather than across
+its convex hull when the set is disconnected. The evaluation point need not lie in the set. -/
+theorem exists_pos_forall_abs_sub_taylorWithinEval_two_le_of_isCompact {f : ℝ → ℝ}
+    {s : Set ℝ} (hf : ∀ z ∈ s, ContDiffAt ℝ 2 f z) (hs : IsCompact s)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ x ∈ s, ∀ y, |y - x| < δ →
+      |f y - taylorWithinEval f 2 univ x y| ≤ ε * (y - x) ^ 2 := by
+  have hlocal (z : s) : ∃ U : Set ℝ, U ∈ 𝓝 (z : ℝ) ∧
+      ∀ x ∈ U, ∀ y ∈ U,
+        |f y - taylorWithinEval f 2 univ x y| ≤ ε * (y - x) ^ 2 := by
+    obtain ⟨a, b, _, hab, hsub⟩ := exists_Icc_mem_subset_of_mem_nhds
+      ((hf z z.property).eventually (by norm_num))
+    obtain ⟨η, hη, hTaylor⟩ := exists_pos_forall_abs_sub_taylorWithinEval_two_le
+      (fun x hx ↦ hsub hx) hε
+    refine ⟨Icc a b ∩ Metric.ball (z : ℝ) (η / 2),
+      Filter.inter_mem hab (Metric.ball_mem_nhds _ (half_pos hη)), ?_⟩
+    intro x hx y hy
+    apply hTaylor x hx.1 y hy.1
+    rw [← Real.dist_eq]
+    have hx' := Metric.mem_ball.1 hx.2
+    have hy' := Metric.mem_ball.1 hy.2
+    have := dist_triangle y (z : ℝ) x
+    rw [dist_comm (z : ℝ) x] at this
+    linarith
+  choose U hU hTaylor using hlocal
+  obtain ⟨δ, hδ, hcover⟩ := lebesgue_number_lemma_of_metric_of_mem_nhds (c := U) hs
+    (fun x hx ↦ ⟨⟨x, hx⟩, hU ⟨x, hx⟩⟩)
+  refine ⟨δ, hδ, fun x hx y hxy ↦ ?_⟩
+  obtain ⟨z, hball⟩ := hcover x hx
+  exact hTaylor z x (hball (Metric.mem_ball_self hδ)) y
+    (hball (by simpa only [Metric.mem_ball, Real.dist_eq] using hxy))
 
 /-- **The Taylor remainder has a sign.** Let `f` be `C^(n+1)` on a set `s` of unique
 differentiability containing `[x, y]`, with `(-1)ⁿ f⁽ⁿ⁺¹⁾ ≥ 0` on `(x, y)`. Then the Taylor
@@ -203,5 +380,53 @@ theorem iteratedDeriv_div_id {f : ℝ → ℝ} {s : Set ℝ} {n : ℕ} {t : ℝ}
     pow_add (-1 : ℝ) k m]
   field_simp
   simp [pow_right_comm _ k 2]
+
+section LeadingCoefficient
+
+open Asymptotics
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **The leading coefficient of a function vanishing to order `m`.** If `Φ` is `C^(m+1)` at `0`
+and `Φ h = O(hᵐ)`, then `Φ h = hᵐ c + O(h^(m+1))`, where `c = Φ^(m)(0) / m!`. -/
+theorem isBigO_sub_pow_smul_iteratedDeriv {Φ : ℝ → E} {m : ℕ}
+    (hΦ : ContDiffAt ℝ (m + 1) Φ 0) (hm : Φ =O[𝓝 0] fun h ↦ h ^ m) :
+    (fun h ↦ Φ h - h ^ m • ((m ! : ℝ)⁻¹ • iteratedDeriv m Φ 0)) =O[𝓝 0]
+      fun h ↦ h ^ (m + 1) := by
+  have hconst (j : ℕ) (c : E) : (fun h : ℝ ↦ h ^ j • c) =O[𝓝 0] fun h ↦ h ^ j :=
+    isBigO_smul_const_self _ c (norm_smul_le · c)
+  obtain ⟨u, hu, hΦu⟩ := hΦ.contDiffOn le_rfl (by simp)
+  obtain ⟨ε, hε, hεu⟩ := Metric.mem_nhds_iff.1 hu
+  have hs : Metric.ball (0 : ℝ) ε ∈ 𝓝 (0 : ℝ) := Metric.ball_mem_nhds 0 hε
+  -- Taylor's theorem to order `m + 1` on the ball.
+  have hT := taylor_isLittleO (convex_ball (0 : ℝ) ε) (Metric.mem_ball_self hε)
+    (n := m + 1) (by exact_mod_cast hΦu.mono hεu)
+  rw [nhdsWithin_eq_nhds.2 hs] at hT
+  simp only [sub_zero] at hT
+  set a : ℕ → E := fun k ↦ (k ! : ℝ)⁻¹ • iteratedDerivWithin k Φ (Metric.ball 0 ε) 0
+  have hTa (h : ℝ) : taylorWithinEval Φ (m + 1) (Metric.ball 0 ε) 0 h =
+      ∑ k ∈ Finset.range m, h ^ k • a k + h ^ m • a m + h ^ (m + 1) • a (m + 1) := by
+    rw [taylor_within_apply, Finset.sum_range_succ, Finset.sum_range_succ]
+    simp [a, smul_smul, mul_comm]
+  -- The Taylor terms below order `m` form a polynomial that is `O(hᵐ)`, hence zero.
+  have hlow : (fun h : ℝ ↦ ∑ k ∈ Finset.range m, h ^ k • a k) =O[𝓝 0] fun h ↦ h ^ m := by
+    have hhigh := (hconst (m + 1) (a (m + 1))).trans
+      (isLittleO_pow_pow (𝕜 := ℝ) (Nat.lt_succ_self m)).isBigO
+    refine (((hm.sub (hconst m (a m))).sub hhigh).sub
+      (hT.isBigO.trans (isLittleO_pow_pow (𝕜 := ℝ) (Nat.lt_succ_self m)).isBigO)).congr_left
+      fun h ↦ ?_
+    rw [hTa]
+    abel
+  have ha := eq_zero_of_isBigO_sum_pow_smul (hlow.mono nhdsWithin_le_nhds)
+  have hzero (h : ℝ) : ∑ k ∈ Finset.range m, h ^ k • a k = 0 :=
+    Finset.sum_eq_zero fun k hk ↦ by rw [ha k (Finset.mem_range.1 hk), smul_zero]
+  have ham : a m = (m ! : ℝ)⁻¹ • iteratedDeriv m Φ 0 := by
+    simp only [a, iteratedDerivWithin_of_isOpen Metric.isOpen_ball (Metric.mem_ball_self hε)]
+  rw [← ham]
+  refine (hT.isBigO.add (hconst (m + 1) (a (m + 1)))).congr_left fun h ↦ ?_
+  rw [hTa, hzero]
+  abel
+
+end LeadingCoefficient
 
 end TauCeti

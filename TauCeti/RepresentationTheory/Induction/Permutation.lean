@@ -9,7 +9,9 @@ public import Mathlib.RepresentationTheory.Character
 public import TauCeti.RepresentationTheory.Induction.Projection
 public import TauCeti.RepresentationTheory.Induction.Transitivity
 public import TauCeti.RepresentationTheory.Rep.OfMulAction
-import TauCeti.RepresentationTheory.Invariants
+import TauCeti.GroupTheory.GroupAction.Transitive
+import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
+import TauCeti.RepresentationTheory.OfMulAction.Trace
 
 /-!
 # The permutation representation as an induced representation
@@ -22,10 +24,9 @@ More generally, for subgroups `D ≤ C ≤ G`, inducing the permutation represen
 `C ⧸ (D ⊓ C)` gives the permutation representation of `G` on `G ⧸ D`: a permutation
 representation on cosets can be induced in stages.
 
-Combined with Mathlib's induction-restriction adjunction (`Rep.indResHomEquiv`), the first
-identification is Frobenius reciprocity for permutation representations: a morphism
-`k[G ⧸ H] ⟶ Y` is determined by the image of the identity coset, which can be any `H`-invariant
-vector of `Y`.
+The file also records Frobenius reciprocity for permutation representations in `Rep k G`: a
+morphism `k[G ⧸ H] ⟶ Y` is determined by the image of the identity coset, which can be any
+`H`-invariant vector of `Y`.
 
 Feeding the first identification into the projection formula of
 `TauCeti/RepresentationTheory/Induction/Projection.lean` gives the classical description of
@@ -41,6 +42,9 @@ inducing a restricted representation, `Ind_H^G (Res_H^G Y) ≅ k[G ⧸ H] ⊗ Y`
   `H`-invariant vectors of `Y`, by evaluation at the identity coset.
 * `TauCeti.indResProjection`: the corollary `Ind_H^G (Res_H^G Y) ≅ k[G ⧸ H] ⊗ Y` of the projection
   formula `TauCeti.indProjection`.
+* `TauCeti.indTrivialIsoOfIsPretransitive`, `TauCeti.indResIsoOfIsPretransitive`: for a point `x`
+  of a transitive `G`-set `X`, `Ind_{Stab x}^G (trivial) ≅ k[X]` and
+  `Ind_{Stab x}^G (Res_{Stab x}^G Y) ≅ k[X] ⊗ Y`.
 
 ## Main statements
 
@@ -347,24 +351,18 @@ representation `k[G ⧸ H]` to a `G`-representation `Y` correspond to the `H`-in
 (`TauCeti.coe_quotientHomEquivInvariants_apply`), and an invariant vector `y` to the morphism
 sending the coset `⟦x⟧` to `Y.ρ x y` (`TauCeti.quotientHomEquivInvariants_symm_apply_single`).
 
-It is the composite of `TauCeti.indTrivialIso`, the induction-restriction adjunction
-`Rep.indResHomEquiv` for `H ≤ G`, and `Rep.trivialHomEquivInvariants`. -/
+It is the universal property `Representation.ofMulActionQuotientMapEquiv` of the permutation
+representation, read through `Rep.homLinearEquiv`. -/
 noncomputable def quotientHomEquivInvariants :
     (Rep.ofMulAction k G (G ⧸ H) ⟶ Y) ≃ₗ[k] (Rep.res H.subtype Y).ρ.invariants :=
-  (Linear.homCongr k (indTrivialIso k H) (Iso.refl Y)).symm ≪≫ₗ
-    Rep.indResHomEquiv H.subtype _ Y ≪≫ₗ Rep.trivialHomEquivInvariants _
+  Rep.homLinearEquiv _ Y ≪≫ₗ Y.ρ.ofMulActionQuotientMapEquiv H
 
 /-- `TauCeti.quotientHomEquivInvariants` evaluates a morphism at the identity coset. -/
 @[simp]
 theorem coe_quotientHomEquivInvariants_apply (f : Rep.ofMulAction k G (G ⧸ H) ⟶ Y) :
     (quotientHomEquivInvariants k H Y f : Y) =
-      f.hom (MonoidAlgebra.single (QuotientGroup.mk 1 : G ⧸ H) 1) := by
-  have h := indTrivialIso_hom_hom_apply_mk k H 1 1
-  rw [inv_one] at h
-  rw [quotientHomEquivInvariants, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    Rep.coe_trivialHomEquivInvariants_apply]
-  -- Keep `h` unevaluated: `simp` unfolds `Representation.IndV.mk` in both `h` and the goal.
-  simpa [Linear.homCongr_symm_apply, -indTrivialIso_hom_hom_apply_mk] using congrArg f.hom h
+      f.hom (MonoidAlgebra.single (QuotientGroup.mk 1 : G ⧸ H) 1) :=
+  Representation.coe_ofMulActionQuotientMapEquiv_apply Y.ρ H f.hom
 
 /-- The morphism `k[G ⧸ H] ⟶ Y` attached to an `H`-invariant vector `y` sends the coset `⟦x⟧` to
 `Y.ρ x y`. -/
@@ -372,16 +370,8 @@ theorem coe_quotientHomEquivInvariants_apply (f : Rep.ofMulAction k G (G ⧸ H) 
 theorem quotientHomEquivInvariants_symm_apply_single (y : (Rep.res H.subtype Y).ρ.invariants)
     (x : G) (r : k) :
     (dsimp% only ((quotientHomEquivInvariants k H Y).symm y).hom
-        (MonoidAlgebra.single (QuotientGroup.mk x : G ⧸ H) r)) = r • Y.ρ x y := by
-  set f := (quotientHomEquivInvariants k H Y).symm y
-  have hf : f.hom (MonoidAlgebra.single (QuotientGroup.mk 1 : G ⧸ H) 1) = y := by
-    rw [← coe_quotientHomEquivInvariants_apply, LinearEquiv.apply_symm_apply]
-  have hx : MonoidAlgebra.single (QuotientGroup.mk x : G ⧸ H) r =
-      r • Representation.ofMulAction k G (G ⧸ H) x
-        (MonoidAlgebra.single (QuotientGroup.mk 1 : G ⧸ H) 1) := by
-    simp [Representation.ofMulAction_single]
-  rw [hx, map_smul]
-  exact congrArg (r • ·) ((Rep.hom_comm_apply f x _).trans (congrArg (Y.ρ x) hf))
+        (MonoidAlgebra.single (QuotientGroup.mk x : G ⧸ H) r)) = r • Y.ρ x y :=
+  Representation.ofMulActionQuotientMapEquiv_symm_apply_single Y.ρ H y x r
 
 end HomEquivInvariants
 
@@ -412,6 +402,78 @@ theorem indResProjection_hom_hom_apply (x : G) (y : Y) :
 
 end Projection
 
+section Transitive
+
+variable (k : Type u) {G X : Type v} [CommRing k] [Group G] [MulAction G X]
+  [MulAction.IsPretransitive G X]
+
+/-- **The permutation representation of a transitive `G`-set is induced from a point stabilizer.**
+For a point `x` of a transitive `G`-set `X`, inducing the trivial representation of the stabilizer
+of `x` gives the permutation representation `k[X]`: this is `TauCeti.indTrivialIso` followed by
+the orbit map `G ⧸ Stab x ≃ X`. -/
+noncomputable def indTrivialIsoOfIsPretransitive (x : X) :
+    Rep.ind (MulAction.stabilizer G x).subtype (Rep.trivial k (MulAction.stabilizer G x) k) ≅
+      Rep.ofMulAction k G X :=
+  indTrivialIso k (MulAction.stabilizer G x) ≪≫
+    ofMulActionIsoCongr k (quotientStabilizerEquiv G x) (quotientStabilizerEquiv_smul G x)
+
+-- Pre-order simplification evaluates the map before `simp` unfolds `Representation.IndV.mk`.
+/-- `TauCeti.indTrivialIsoOfIsPretransitive` on generators: it sends `⟦single g 1 ⊗ₜ a⟧` to
+`single (g⁻¹ • x) a`. -/
+@[simp↓]
+theorem indTrivialIsoOfIsPretransitive_hom_hom_apply_mk (x : X) (g : G) (a : k) :
+    (indTrivialIsoOfIsPretransitive k x).hom.hom
+        (IndV.mk (MulAction.stabilizer G x).subtype
+          (Representation.trivial k (MulAction.stabilizer G x) k) g a) =
+      MonoidAlgebra.single (g⁻¹ • x) a := by
+  rw [indTrivialIsoOfIsPretransitive, Iso.trans_hom, Rep.hom_comp,
+    Representation.IntertwiningMap.comp_apply, indTrivialIso_hom_hom_apply_mk]
+  simp
+
+/-- The inverse of `TauCeti.indTrivialIsoOfIsPretransitive` on basis vectors in the orbit of `x`. -/
+@[simp]
+theorem indTrivialIsoOfIsPretransitive_inv_hom_apply_single (x : X) (g : G) (r : k) :
+    (dsimp% only
+      (indTrivialIsoOfIsPretransitive k x).inv.hom (MonoidAlgebra.single (g • x) r)) =
+      IndV.mk (MulAction.stabilizer G x).subtype
+        (Representation.trivial k (MulAction.stabilizer G x) k) g⁻¹ r := by
+  have h := indTrivialIsoOfIsPretransitive_hom_hom_apply_mk k x g⁻¹ r
+  simp only [inv_inv] at h
+  rw [← h]
+  exact Rep.inv_hom_apply _ _ (indTrivialIsoOfIsPretransitive k x) _
+
+end Transitive
+
+section TransitiveRes
+
+variable {k : Type u} {G X : Type u} [CommRing k] [Group G] [MulAction G X]
+  [MulAction.IsPretransitive G X]
+
+/-- **Inducing a restriction to a point stabilizer.** For a point `x` of a transitive `G`-set `X`
+and a representation `M` of `G`, restricting `M` to the stabilizer of `x` and inducing back up
+gives `k[X] ⊗ M`: this is `TauCeti.indResProjection` followed by the orbit map
+`G ⧸ Stab x ≃ X`. -/
+noncomputable def indResIsoOfIsPretransitive (x : X) (Y : Rep k G) :
+    Rep.ind (MulAction.stabilizer G x).subtype (Rep.res (MulAction.stabilizer G x).subtype Y) ≅
+      Rep.ofMulAction k G X ⊗ Y :=
+  indResProjection Y ≪≫ MonoidalCategory.whiskerRightIso
+    (ofMulActionIsoCongr k (quotientStabilizerEquiv G x) (quotientStabilizerEquiv_smul G x)) Y
+
+-- Pre-order simplification evaluates the map before `simp` unfolds `Representation.IndV.mk`.
+/-- `TauCeti.indResIsoOfIsPretransitive` on generators: it sends `⟦single g 1 ⊗ₜ y⟧` to
+`single (g⁻¹ • x) 1 ⊗ₜ g⁻¹ y`. -/
+@[simp↓]
+theorem indResIsoOfIsPretransitive_hom_hom_apply_mk (x : X) (Y : Rep k G) (g : G) (y : Y) :
+    (indResIsoOfIsPretransitive x Y).hom.hom
+        (IndV.mk (MulAction.stabilizer G x).subtype
+          (Rep.res (MulAction.stabilizer G x).subtype Y).ρ g y) =
+      MonoidAlgebra.single (g⁻¹ • x) (1 : k) ⊗ₜ[k] Y.ρ g⁻¹ y := by
+  rw [indResIsoOfIsPretransitive, Iso.trans_hom, Rep.hom_comp,
+    Representation.IntertwiningMap.comp_apply, indResProjection_hom_hom_apply]
+  simp
+
+end TransitiveRes
+
 section PermutationCharacter
 
 variable (k : Type u) [Field k] {G : Type v} [Monoid G]
@@ -421,12 +483,7 @@ is the number of points of `X` fixed by `g`, cast into `k`. -/
 @[simp]
 theorem char_ofMulAction (X : Type w) [MulAction G X] [Finite X] (g : G) :
     (Representation.ofMulAction k G X).character g = Nat.card {x : X // g • x = x} := by
-  classical
-  have := Fintype.ofFinite X
-  rw [Representation.character,
-    LinearMap.trace_eq_matrix_trace k (MonoidAlgebra.basis X k), Matrix.trace]
-  simp [LinearMap.toMatrix_apply, MonoidAlgebra.basis, Finsupp.single_apply,
-    Fintype.card_subtype]
+  rw [Representation.character, Representation.trace_ofMulAction]
 
 end PermutationCharacter
 

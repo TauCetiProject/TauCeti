@@ -6,20 +6,52 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.EReal.Lemmas
+import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
-# Limits of weighted extended-real sums
+# Extended-real limits, `limsup`, local bounds, and lower semicontinuity lemmas
 
-Weighted sums `s a + t b - r` with nonnegative real weights and a real correction preserve
-limits when both endpoint limits are different from `⊤`. This allows convexity inequalities
-for extended-real energies to pass to pointwise limits, including endpoint energies `⊥`.
+Complements `Mathlib.Topology.Instances.EReal.Lemmas` with limit, `limsup`, local bound, and lower
+semicontinuity lemmas for `EReal`-valued families:
+
+* `ContinuousAt.exists_eventually_le_real_of_ne_top`: an `EReal`-valued function continuous at a
+  point where it is not `⊤` is bounded above by a real constant near that point.
+* `EReal.tendsto_coe_mul_add_coe_mul_sub`: weighted sums `s a + t b - r` with nonnegative real
+  weights and a real correction preserve limits when both endpoint limits are different from `⊤`
+  (allowing endpoint limits equal to `⊥`).
+* `EReal.limsup_mul_eq_of_tendsto_one`: multiplying an `EReal`-valued family by factors converging
+  to `1` preserves its `limsup`.
+* `EReal.limsup_coe_add`, `EReal.liminf_coe_add`: adding a real constant commutes with `limsup`
+  and `liminf`.
+* `EReal.tendsto_natCeil_mul_div_atTop`: `⌈a * n⌉₊ / n → a` in `EReal` for real `a ≥ 0`, the
+  `EReal` form of Mathlib's `tendsto_nat_ceil_mul_div_atTop`.
+* `EReal.isBoundedUnder_abs_of_limsup_ne_top_of_liminf_ne_bot`: a real function whose lower and
+  upper limits in `EReal` are finite is eventually bounded in absolute value.
+* `EReal.Tendsto.add`: limits of sums of `EReal`-valued families add, whenever the sum of the
+  limits is defined.
+* `LowerSemicontinuous.ereal_add`: sums of lower semicontinuous extended-real functions are lower
+  semicontinuous.
 -/
 
 public section
 
 open Filter Topology
 
+/-- An extended-real function continuous at a point where its value is not `⊤` is bounded
+above by a real constant near that point. -/
+theorem ContinuousAt.exists_eventually_le_real_of_ne_top {E : Type*} [TopologicalSpace E]
+    {f : E → EReal} {x : E} (hc : ContinuousAt f x) (hx : f x ≠ ⊤) :
+    ∃ M : ℝ, ∀ᶠ y in 𝓝 x, f y ≤ M := by
+  obtain ⟨M, hM⟩ := EReal.lt_iff_exists_real_btwn.1 (lt_top_iff_ne_top.2 hx)
+  exact ⟨M, (hc.eventually (gt_mem_nhds hM.1)).mono fun _ h ↦ h.le⟩
+
 namespace EReal
+
+/-- **Limits of sums add** in `EReal`, whenever the sum of the limits is defined. -/
+protected theorem Tendsto.add {α : Type*} {l : Filter α} {u v : α → EReal} {a b : EReal}
+    (hu : Tendsto u l (𝓝 a)) (hv : Tendsto v l (𝓝 b)) (h : a ≠ ⊤ ∨ b ≠ ⊥) (h' : a ≠ ⊥ ∨ b ≠ ⊤) :
+    Tendsto (fun x ↦ u x + v x) l (𝓝 (a + b)) :=
+  (continuousAt_add (p := (a, b)) h h').tendsto.comp (hu.prodMk_nhds hv)
 
 /-- Weighted sums with nonnegative real weights and a real subtrahend preserve limits when
 both endpoint limits are different from `⊤`. Endpoint limits equal to `⊥` are allowed. -/
@@ -35,7 +67,7 @@ theorem tendsto_coe_mul_add_coe_mul_sub {ι : Type*} {l : Filter ι}
   have hadd {u v : ι → EReal} {a b : EReal} (hu : Tendsto u l (𝓝 a))
       (hv : Tendsto v l (𝓝 b)) (ha : a ≠ ⊤) (hb : b ≠ ⊤) :
       Tendsto (fun i ↦ u i + v i) l (𝓝 (a + b)) :=
-    (EReal.continuousAt_add (.inl ha) (.inr hb)).tendsto.comp (hu.prodMk_nhds hv)
+    EReal.Tendsto.add hu hv (.inl ha) (.inr hb)
   have hsa : (s : EReal) * a ≠ ⊤ := by simp [EReal.mul_ne_top, hs, ha]
   have htb : (t : EReal) * b ≠ ⊤ := by simp [EReal.mul_ne_top, ht, hb]
   -- Finite-above limits exclude the indeterminate sum `⊤ + ⊥`.
@@ -44,4 +76,85 @@ theorem tendsto_coe_mul_add_coe_mul_sub {ι : Type*} {l : Filter ι}
     (EReal.add_ne_top hsa htb) (EReal.coe_ne_top _)
   simpa only [EReal.coe_neg, ← sub_eq_add_neg] using hR
 
+/-- For real `a ≥ 0`, the ratios `⌈a * n⌉₊ / n` tend to `a` in `EReal`. -/
+theorem tendsto_natCeil_mul_div_atTop {a : ℝ} (ha : 0 ≤ a) :
+    Tendsto (fun n : ℕ ↦ ((⌈a * n⌉₊ : ℕ) : EReal) / n) atTop (𝓝 (a : EReal)) := by
+  refine ((continuous_coe_real_ereal.tendsto a).comp
+    ((tendsto_nat_ceil_mul_div_atTop ha).comp tendsto_natCast_atTop_atTop)).congr fun n ↦ ?_
+  simp [Function.comp_def, EReal.coe_div]
+
+/-- Multiplying an `EReal`-valued family by factors converging to `1` preserves its `limsup`. -/
+theorem limsup_mul_eq_of_tendsto_one {ι : Type*} {l : Filter ι} {u b : ι → EReal}
+    (hb : Tendsto b l (𝓝 1)) :
+    limsup (u * b) l = limsup u l := by
+  rcases l.eq_or_neBot with rfl | _
+  · simp
+  have hb0 : 0 ≤ᶠ[l] b :=
+    (hb.eventually (Ioi_mem_nhds (zero_lt_one (α := EReal)))).mono fun _ h ↦ h.le
+  by_cases hu : ∃ᶠ n in l, 0 ≤ u n
+  · exact le_antisymm
+      ((EReal.limsup_mul_le hu hb0 (.inr (by rw [hb.limsup_eq]; exact EReal.coe_ne_top 1))
+        (.inr (by simp [hb.limsup_eq]))).trans_eq (by rw [hb.limsup_eq, mul_one]))
+      (by simpa [hb.liminf_eq] using EReal.le_limsup_mul hu hb0)
+  · push Not at hu
+    have hneg_u : 0 ≤ᶠ[l] -u := hu.mono fun _ hn ↦ by simpa using hn.le
+    refine le_antisymm ?_ ?_
+    · have h1 := EReal.le_liminf_mul hneg_u hb0
+      have hneg : (-u) * b = -(u * b) := by ext n; simp [neg_mul]
+      rwa [hb.liminf_eq, mul_one, hneg, EReal.liminf_neg, EReal.liminf_neg,
+        EReal.neg_le_neg_iff] at h1
+    · have h2 := EReal.liminf_mul_le hb0 hneg_u
+        (.inl (by simp [hb.limsup_eq]))
+        (.inl (by rw [hb.limsup_eq]; exact EReal.coe_ne_top 1))
+      have hneg : b * (-u) = -(u * b) := by ext n; simp [mul_neg, mul_comm]
+      rwa [hb.limsup_eq, one_mul, hneg, EReal.liminf_neg, EReal.liminf_neg,
+        EReal.neg_le_neg_iff] at h2
+
+/-- Adding a real constant commutes with `limsup` in `EReal`. -/
+theorem limsup_coe_add {ι : Type*} {l : Filter ι} (c : ℝ) (u : ι → EReal) :
+    limsup (fun i ↦ (c : EReal) + u i) l = (c : EReal) + limsup u l := by
+  rcases l.eq_or_neBot with rfl | _
+  · simp
+  exact ((monotone_id.const_add (c : EReal)).map_limsup_of_continuousAt u
+    ((EReal.continuousAt_add (.inl (coe_ne_top c)) (.inl (coe_ne_bot c))).comp
+      (continuousAt_const.prodMk continuousAt_id))).symm
+
+/-- Adding a real constant commutes with `liminf` in `EReal`. -/
+theorem liminf_coe_add {ι : Type*} {l : Filter ι} (c : ℝ) (u : ι → EReal) :
+    liminf (fun i ↦ (c : EReal) + u i) l = (c : EReal) + liminf u l := by
+  rcases l.eq_or_neBot with rfl | _
+  · simp
+  exact ((monotone_id.const_add (c : EReal)).map_liminf_of_continuousAt u
+    ((EReal.continuousAt_add (.inl (coe_ne_top c)) (.inl (coe_ne_bot c))).comp
+      (continuousAt_const.prodMk continuousAt_id))).symm
+
+/-- **Finite lower and upper limits bound a real function.** If the upper limit of a real function
+`u` along a filter, taken in `EReal`, is not `⊤` and its lower limit is not `⊥`, then `|u|` is
+eventually bounded along that filter. -/
+theorem isBoundedUnder_abs_of_limsup_ne_top_of_liminf_ne_bot {α : Type*} {f : Filter α}
+    {u : α → ℝ} (hsup : limsup (fun x ↦ (u x : EReal)) f ≠ ⊤)
+    (hinf : liminf (fun x ↦ (u x : EReal)) f ≠ ⊥) :
+    IsBoundedUnder (· ≤ ·) f fun x ↦ |u x| := by
+  obtain ⟨x, hx, -⟩ := EReal.lt_iff_exists_real_btwn.1 (lt_top_iff_ne_top.2 hsup)
+  obtain ⟨y, -, hy⟩ := EReal.lt_iff_exists_real_btwn.1 (bot_lt_iff_ne_bot.2 hinf)
+  refine isBoundedUnder_of_eventually_le (a := max |x| |y|) ?_
+  filter_upwards [eventually_lt_of_limsup_lt hx, eventually_lt_of_lt_liminf hy] with z hxz hyz
+  rw [EReal.coe_lt_coe_iff] at hxz hyz
+  exact abs_le.2 ⟨by linarith [neg_abs_le y, le_max_right |x| |y|],
+    by linarith [le_abs_self x, le_max_left |x| |y|]⟩
+
 end EReal
+
+/-- The sum of two lower semicontinuous extended-real functions is lower semicontinuous. -/
+theorem LowerSemicontinuous.ereal_add {X : Type*} [TopologicalSpace X] {f g : X → EReal}
+    (hf : LowerSemicontinuous f) (hg : LowerSemicontinuous g) :
+    LowerSemicontinuous (fun x ↦ f x + g x) := by
+  intro x y hy
+  have hfbot : f x ≠ ⊥ := by
+    intro h
+    simp [h] at hy
+  have hgbot : g x ≠ ⊥ := by
+    intro h
+    simp [h] at hy
+  exact LowerSemicontinuousAt.add' (hf x) (hg x)
+    (EReal.continuousAt_add (.inr hgbot) (.inl hfbot)) y hy

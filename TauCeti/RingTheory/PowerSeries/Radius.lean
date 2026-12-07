@@ -38,10 +38,14 @@ formal multilinear series with the same coefficient norms. Through this comparis
   `f` is restricted at every `r` with `|r| < radius f` and at no `r` with `radius f < |r|`.
 * `PowerSeries.le_radius_of_bound`: bounded weighted coefficient norms at `r` give
   `r ≤ radius f`.
+* `PowerSeries.inv_le_radius_of_norm_coeff_le_mul_pow`: a geometric bound `‖aₙ‖ ≤ B * Cⁿ` gives
+  `C⁻¹ ≤ radius f` (with `0⁻¹ = ∞`).
 * `PowerSeries.radius_eq_top_iff`: the radius is infinite exactly for entire series; in
   particular `PowerSeries.radius_coe`: polynomials have infinite radius.
 * `PowerSeries.radius_pos_iff`: the radius is positive exactly when the series is restricted at
   some positive radius.
+* `PowerSeries.radius_le_radius_ofScalars`: the scalar formal multilinear series has radius at
+  least that of the power series, without assuming `NormOneClass`.
 * `PowerSeries.radius_eq_radius_of_norm_eq` and `PowerSeries.radius_eq_radius_ofScalars`: the
   radius is the radius of any formal multilinear series with the same coefficient norms.
 * `PowerSeries.radius_eq_liminf` and `PowerSeries.radius_inv_eq_limsup`: the Cauchy–Hadamard
@@ -103,6 +107,30 @@ theorem le_radius_of_bound (C : ℝ) {r : ℝ≥0} (h : ∀ n, ‖coeff n f‖ *
   have hf : f.IsRestricted s := PowerSeries.HasGaussNorm.isRestricted_of_abs_lt
     ⟨C, by rintro _ ⟨n, rfl⟩; exact h n⟩ (by simpa using hs)
   simpa using le_radius_of_isRestricted hf
+
+/-- If the coefficient norms satisfy `‖coeff n f‖ ≤ B * (C : ℝ) ^ n` for all `n`, then the radius
+of `f` is at least `C⁻¹` (with `0⁻¹ = ∞`). -/
+theorem inv_le_radius_of_norm_coeff_le_mul_pow {B : ℝ} {C : ℝ≥0}
+    (h : ∀ n, ‖coeff n f‖ ≤ B * (C : ℝ) ^ n) :
+    (C : ℝ≥0∞)⁻¹ ≤ f.radius := by
+  rcases eq_or_ne C 0 with rfl | hC
+  · rw [ENNReal.coe_zero, ENNReal.inv_zero, top_le_iff]
+    refine ENNReal.eq_top_of_forall_nnreal_le fun r ↦ le_radius_of_bound B fun n ↦ ?_
+    cases n with
+    | zero => simpa using h 0
+    | succ n =>
+      have hB : 0 ≤ B := by simpa using (norm_nonneg (coeff 0 f)).trans (h 0)
+      have h0 : ‖coeff (n + 1) f‖ = 0 := le_antisymm (by simpa using h (n + 1)) (norm_nonneg _)
+      simpa [h0] using hB
+  · rw [← ENNReal.coe_inv hC]
+    refine le_radius_of_bound B fun n ↦ ?_
+    calc ‖coeff n f‖ * ((C⁻¹ : ℝ≥0) : ℝ) ^ n
+        ≤ B * (C : ℝ) ^ n * (C : ℝ)⁻¹ ^ n := by
+          rw [NNReal.coe_inv]
+          gcongr
+          exact h n
+      _ = B * ((C : ℝ) * (C : ℝ)⁻¹) ^ n := by rw [mul_assoc, ← mul_pow]
+      _ = B := by rw [mul_inv_cancel₀ (NNReal.coe_ne_zero.mpr hC), one_pow, mul_one]
 
 /-- The radius is infinite exactly when the series is entire. -/
 @[simp]
@@ -210,6 +238,20 @@ theorem radius_mk_pow [NormMulClass R] (a : R) :
       mul_inv_cancel₀ (norm_ne_zero_iff.mpr ha), one_pow]
 
 end NormedRing
+
+/-- The radius of a scalar power series `f` is a lower bound for the radius of
+`FormalMultilinearSeries.ofScalars E (coeff · f)` in any normed algebra `E`. -/
+theorem radius_le_radius_ofScalars {K : Type*} [NontriviallyNormedField K] (E : Type*)
+    [NormedRing E] [NormedAlgebra K E] (f : K⟦X⟧) :
+    f.radius ≤ (FormalMultilinearSeries.ofScalars E fun n ↦ coeff n f).radius := by
+  refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_
+  obtain ⟨A, -, hA⟩ :=
+    (isRestricted_of_lt_radius (r := r) (by simpa using hr)).exists_nonneg_norm_coeff_mul_pow_le
+  refine FormalMultilinearSeries.le_radius_of_eventually_le _ A
+    ((eventually_gt_atTop 0).mono fun n hn ↦ ?_)
+  exact (mul_le_mul_of_nonneg_right
+    (FormalMultilinearSeries.ofScalars_norm_le E _ n hn) (by positivity)).trans
+      (by simpa only [abs_of_nonneg r.coe_nonneg] using hA n)
 
 /-- Over a nontrivially normed field `K`, the radius of `f` is the radius of the scalar formal
 multilinear series `FormalMultilinearSeries.ofScalars E (coeff · f)` in any normed `K`-algebra

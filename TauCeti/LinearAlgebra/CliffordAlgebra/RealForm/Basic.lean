@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Equivs
+public import TauCeti.Data.Fin.Sum
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Dimension
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
+public import TauCeti.LinearAlgebra.QuadraticForm.Prod
 public import TauCeti.LinearAlgebra.QuadraticForm.Real
 import TauCeti.Algebra.Quaternion.Split
 import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Conjugation
@@ -67,17 +69,29 @@ unfolding.
   `(q, p)` form, with coordinate equations `..._pos_of_neg` and `..._neg_of_pos`.
 * `TauCeti.CliffordAlgebra.realCliffordEvenToNeg p q`: the even-algebra comparison into
   the Clifford algebra of the negated signature.
-* `TauCeti.realCliffordSplitIsometry`: the shared splitter into two standard signature blocks.
+* `TauCeti.CliffordAlgebra.realCliffordEvenEquivNeg p q`: the algebra isomorphism
+  `even (realCliffordForm p q) ≃ₐ[ℝ] even (realCliffordForm q p)`, the composite of
+  `CliffordAlgebra.evenEquivEvenNeg` with the even-algebra map of `realCliffordFormNegIsometry p q`.
+* `TauCeti.realCliffordSplitIsometry` and `TauCeti.realCliffordNestedSplitIsometry`: the shared
+  splitter into two standard signature blocks and its four-block compact specialization.
 * `TauCeti.realCliffordFormCongr`: the coordinate isometry between equal signatures.
 * `TauCeti.realCliffordBlockIsometry`: the splitting of the `(p, q)` form into its
   positive-definite `(p, 0)` and negative-definite `(0, q)` blocks.
 * `TauCeti.realCliffordPositiveSplitIsometry`: the isometry which separates the last positive
   coordinate from a standard signature form.
+* `TauCeti.realCliffordFirstSplitIsometry`: the isometry which separates the first coordinate from
+  `realCliffordForm (n + 1) 0` via `Fin.cons`.
+* `TauCeti.realCliffordFormZeroReindex`, `TauCeti.realCliffordBlockSwapIsometry`, and
+  `TauCeti.realCliffordMiddleSwapIsometry`: coordinate reindexing of positive-definite signature
+  forms along `Fin m ≃ Fin n`, its specialization to the block swap `finAddFlip`, and the
+  four-block middle-block exchange (`TauCeti.realCliffordMiddleSwapIsometry_apply`,
+  `TauCeti.realCliffordMiddleSwapIsometry_symm`,
+  `TauCeti.realCliffordNestedSplitIsometry_symm_trans_realCliffordMiddleSwapIsometry`).
 * `TauCeti.realBottSplitIsometry`: the two-coordinate specialization of the same signature
   splitter, separating a hyperbolic plane.
 * `TauCeti.realCliffordSignSwitchStandardIsometry`: the isometry which puts a sign-switched form
   with one positive line back into standard signature coordinates.
-* `TauCeti.realCliffordZeroOneIsometry` and `TauCeti.realCliffordZeroTwoIsometry`: the coordinate
+* `TauCeti.realCliffordZeroOneIsometry`, `TauCeti.realCliffordZeroTwoIsometry`: the coordinate
   isometries used in the complex and quaternion base entries.
 * `TauCeti.realCliffordOneZeroEquivProd`, `TauCeti.realCliffordZeroOneEquivComplex`,
   `TauCeti.realCliffordZeroTwoEquivQuaternion`, `TauCeti.realCliffordOneOneEquivMatrix`: the four
@@ -93,6 +107,8 @@ unfolding.
   standard real sum-of-squares form.
 * `TauCeti.finrank_cliffordAlgebra_realCliffordForm`:
   `finrank ℝ (CliffordAlgebra (realCliffordForm p q)) = 2 ^ (p + q)`.
+* `TauCeti.CliffordAlgebra.realCliffordEvenEquivNeg_ι`: the even comparison sends a bivector
+  `ι a * ι b` to minus the transported bivector.
 
 ## References
 
@@ -137,12 +153,9 @@ theorem realCliffordWeight_of_le {p q : ℕ} {i : Fin (p + q)} (hi : p ≤ (i : 
 are isometric. -/
 theorem equivalent_realSignatureForm_realCliffordForm (p q : ℕ) :
     (_root_.QuadraticForm.realSignatureForm p q).Equivalent (realCliffordForm p q) := by
-  have hweight : realCliffordWeight p q ∘ finSumFinEquiv =
-      Sum.elim (fun _ ↦ (1 : ℝ)) fun _ ↦ -1 := by
-    funext x
-    cases x <;> simp
   rw [_root_.QuadraticForm.realSignatureForm_def, realCliffordForm_def]
-  exact _root_.QuadraticForm.equivalent_weightedSumSquares_of_comp_eq finSumFinEquiv hweight
+  exact _root_.QuadraticForm.equivalent_weightedSumSquares_of_comp_eq finSumFinEquiv fun x ↦ by
+    cases x <;> simp
 
 @[simp]
 theorem realCliffordWeight_mul_self (p q : ℕ) (i : Fin (p + q)) :
@@ -172,7 +185,7 @@ theorem realCliffordForm_zero_eq_weightedSumSquares_one (n : ℕ) :
 
 /-- The signature forms are nondegenerate. -/
 theorem nondegenerate_realCliffordForm (p q : ℕ) : (realCliffordForm p q).Nondegenerate :=
-  QuadraticMap.nondegenerate_weightedSumSquares fun i ↦
+  QuadraticMap.nondegenerate_weightedSumSquares_iff.mpr fun i ↦
     (realCliffordWeight_ne_zero p q i).isUnit.isRegular
 
 /-- The standard signature form with no negative coordinates is positive definite. -/
@@ -198,17 +211,8 @@ theorem realCliffordForm_apply_single (p q : ℕ) (i : Fin (p + q)) (x : ℝ) :
 
 /-- Distinct coordinate lines are orthogonal for the signature form. -/
 theorem isOrtho_realCliffordForm_single {p q : ℕ} {i j : Fin (p + q)} (hij : i ≠ j) (x y : ℝ) :
-    (realCliffordForm p q).IsOrtho (Pi.single i x) (Pi.single j y) := by
-  rw [QuadraticMap.isOrtho_def]
-  simp only [realCliffordForm_apply, ← Finset.sum_add_distrib, Pi.add_apply]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  by_cases hki : k = i
-  · subst hki
-    simp [hij]
-  · by_cases hkj : k = j
-    · subst hkj
-      simp [hki]
-    · simp [hki, hkj]
+    (realCliffordForm p q).IsOrtho (Pi.single i x) (Pi.single j y) :=
+  QuadraticMap.isOrtho_weightedSumSquares_single (realCliffordWeight p q) hij x y
 
 /-- The polar form of the signature form against a coordinate vector:
 `polar Q x (a eᵢ) = 2 wᵢ a xᵢ`, where `wᵢ` is the signature weight of the coordinate. -/
@@ -224,15 +228,25 @@ theorem polar_realCliffordForm_single (p q : ℕ) (x : Fin (p + q) → ℝ) (i :
 /-- The coordinate basis is orthogonal for the polar form of the signature form. -/
 theorem isOrthoᵢ_associated_realCliffordForm (p q : ℕ) :
     (QuadraticMap.associated (realCliffordForm p q)).IsOrthoᵢ (Pi.basisFun ℝ (Fin (p + q))) :=
-  fun _ _ hij ↦ by
-    simpa only [Function.onFun, Pi.basisFun_apply] using
-      QuadraticMap.associated_isOrtho.mpr (isOrtho_realCliffordForm_single hij 1 1)
+  QuadraticMap.isOrthoᵢ_associated_weightedSumSquares (realCliffordWeight p q)
 
 /-- Every coordinate unit vector has value one for the compact real Clifford form. -/
 @[simp]
 theorem realCliffordForm_zero_single_one (n : ℕ) (i : Fin n) :
     realCliffordForm n 0 (Pi.single i 1) = 1 := by
   rw [realCliffordForm_apply_single, realCliffordWeight_of_lt i.isLt, one_pow, mul_one]
+
+/-- Every coordinate unit vector among the first `p` coordinates has value one for the real
+Clifford form of signature `(p, q)`. -/
+theorem realCliffordForm_single_one_of_lt {p q : ℕ} {i : Fin (p + q)} (hi : (i : ℕ) < p) :
+    realCliffordForm p q (Pi.single i 1) = 1 := by
+  rw [realCliffordForm_apply_single, realCliffordWeight_of_lt hi, one_pow, mul_one]
+
+/-- Every coordinate unit vector among the last `q` coordinates has value `-1` for the real
+Clifford form of signature `(p, q)`. -/
+theorem realCliffordForm_single_one_of_le {p q : ℕ} {i : Fin (p + q)} (hi : p ≤ (i : ℕ)) :
+    realCliffordForm p q (Pi.single i 1) = -1 := by
+  rw [realCliffordForm_apply_single, realCliffordWeight_of_le hi, one_pow, mul_one]
 
 /-- The real Clifford algebra of signature `(p, q)` has dimension `2 ^ (p + q)`, as every Clifford
 algebra of a space of that dimension does. This is the count that forces the surjections built
@@ -255,7 +269,7 @@ def realCliffordFormNegIsometry (p q : ℕ) :
       ← (finAddFlip : Fin (q + p) ≃ Fin (p + q)).sum_comp]
     exact Finset.sum_congr rfl fun i _ ↦ by
       rw [← neg_realCliffordWeight_finAddFlip, neg_mul, LinearMap.toFun_eq_coe,
-        LinearEquiv.coe_coe, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply]
+        LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply]
 
 /-- `realCliffordFormNegIsometry` reads each coordinate through the block swap `finAddFlip`. -/
 @[simp]
@@ -305,16 +319,48 @@ theorem realCliffordEvenToNeg_ι (p q : ℕ) (a b : Fin (p + q) → ℝ) :
   simp only [Subalgebra.coe_neg, coe_even_ι_bilin, map_neg, map_mul,
     map_apply_ι, QuadraticMap.IsometryEquiv.toIsometry_apply]
 
+/-- The even Clifford algebras of signatures `(p, q)` and `(q, p)` are isomorphic: apply Mathlib's
+`CliffordAlgebra.evenEquivEvenNeg` and then the even-algebra map of the coordinate isometry
+`realCliffordFormNegIsometry p q`. A bivector `ι a * ι b` goes to minus the bivector of the
+transported vectors (`TauCeti.CliffordAlgebra.realCliffordEvenEquivNeg_ι`). -/
+noncomputable def realCliffordEvenEquivNeg (p q : ℕ) :
+    even (realCliffordForm p q) ≃ₐ[ℝ] even (realCliffordForm q p) :=
+  (evenEquivEvenNeg (realCliffordForm p q)).trans
+    (evenEquivOfIsometry (realCliffordFormNegIsometry p q))
+
+/-- `realCliffordEvenEquivNeg p q` applies `CliffordAlgebra.evenEquivEvenNeg` followed by the
+even-algebra map of `realCliffordFormNegIsometry p q`. -/
+theorem realCliffordEvenEquivNeg_apply (p q : ℕ) (x : even (realCliffordForm p q)) :
+    realCliffordEvenEquivNeg p q x =
+      evenEquivOfIsometry (realCliffordFormNegIsometry p q)
+        (evenEquivEvenNeg (realCliffordForm p q) x) :=
+  (rfl)
+
+/-- The Clifford value of `realCliffordEvenEquivNeg p q x` is the even comparison
+`realCliffordEvenToNeg p q x`. -/
+theorem coe_realCliffordEvenEquivNeg_apply (p q : ℕ) (x : even (realCliffordForm p q)) :
+    (realCliffordEvenEquivNeg p q x : CliffordAlgebra (realCliffordForm q p)) =
+      realCliffordEvenToNeg p q x := by
+  rw [realCliffordEvenEquivNeg, AlgEquiv.trans_apply, coe_evenEquivOfIsometry_apply,
+    equivOfIsometry_apply, realCliffordEvenToNeg_apply]
+
+/-- `realCliffordEvenEquivNeg` sends a bivector `ι a * ι b` to minus the bivector of the vectors
+transported by `realCliffordFormNegIsometry p q`. -/
+@[simp]
+theorem realCliffordEvenEquivNeg_ι (p q : ℕ) (a b : Fin (p + q) → ℝ) :
+    realCliffordEvenEquivNeg p q ((even.ι (realCliffordForm p q)).bilin a b) =
+      -(even.ι (realCliffordForm q p)).bilin (realCliffordFormNegIsometry p q a)
+        (realCliffordFormNegIsometry p q b) := by
+  rw [realCliffordEvenEquivNeg, AlgEquiv.trans_apply, evenEquivEvenNeg_apply, evenToNeg_ι,
+    map_neg, evenEquivOfIsometry_ι]
+
 end CliffordAlgebra
 
 /-! ### Standard signature coordinate isometries -/
 
 private def realCliffordSplitIndexEquiv (p₁ p₂ q₁ q₂ : ℕ) :
     Fin ((p₁ + p₂) + (q₁ + q₂)) ≃ Fin (p₁ + q₁) ⊕ Fin (p₂ + q₂) :=
-  finSumFinEquiv.symm |>.trans
-    (Equiv.sumCongr finSumFinEquiv.symm finSumFinEquiv.symm) |>.trans
-    (Equiv.sumSumSumComm (Fin p₁) (Fin p₂) (Fin q₁) (Fin q₂)) |>.trans
-    (Equiv.sumCongr finSumFinEquiv finSumFinEquiv)
+  (finSumFinSumFinComm p₁ p₂ q₁ q₂).trans finSumFinEquiv.symm
 
 private def realCliffordSplitLinearEquiv (p₁ p₂ q₁ q₂ : ℕ) :
     (Fin ((p₁ + p₂) + (q₁ + q₂)) → ℝ) ≃ₗ[ℝ]
@@ -424,6 +470,13 @@ theorem realCliffordFormCongr_apply {p q p' q' : ℕ} (hp : p = p') (hq : q = q'
   subst hp hq
   rfl
 
+/-- `realCliffordFormCongr` along self-equalities is the identity isometry. -/
+@[simp]
+theorem realCliffordFormCongr_rfl {p q : ℕ} (hp : p = p) (hq : q = q) :
+    realCliffordFormCongr hp hq = QuadraticMap.IsometryEquiv.refl (realCliffordForm p q) :=
+  DFunLike.ext _ _ fun _ ↦ funext fun _ ↦ by
+    rw [realCliffordFormCongr_apply, QuadraticMap.IsometryEquiv.refl_apply, Fin.cast_eq_self]
+
 /-- The coordinate isometry which splits a real signature form into its positive-definite block,
 the first `p` coordinates, and its negative-definite block, the last `q` coordinates. -/
 def realCliffordBlockIsometry (p q : ℕ) :
@@ -470,33 +523,299 @@ def realCliffordPositiveSplitIsometry (p q : ℕ) :
 theorem realCliffordPositiveSplitIsometry_fst_pos (p q : ℕ)
     (v : Fin ((p + 1) + q) → ℝ) (i : Fin p) :
     (realCliffordPositiveSplitIsometry p q v).1 (Fin.castAdd q i) =
-      v (Fin.castAdd q i.castSucc) := by
-  -- The composed-isometry coercion does not expose the shared splitter with `dsimp`.
-  change (realCliffordSplitIsometry p 1 q 0 v).1 _ = _
-  rw [realCliffordSplitIsometry_fst_pos]
-  congr 1
+      v (Fin.castAdd q i.castSucc) :=
+  realCliffordSplitIsometry_fst_pos p 1 q 0 v i
 
 /-- The negative coordinates retained by `realCliffordPositiveSplitIsometry`. -/
 @[simp]
 theorem realCliffordPositiveSplitIsometry_fst_neg (p q : ℕ)
     (v : Fin ((p + 1) + q) → ℝ) (i : Fin q) :
     (realCliffordPositiveSplitIsometry p q v).1 (Fin.natAdd p i) =
-      v (Fin.natAdd (p + 1) i) := by
-  -- The composed-isometry coercion does not expose the shared splitter with `dsimp`.
-  change (realCliffordSplitIsometry p 1 q 0 v).1 _ = _
-  rw [realCliffordSplitIsometry_fst_neg]
-  congr 1
+      v (Fin.natAdd (p + 1) i) :=
+  realCliffordSplitIsometry_fst_neg p 1 q 0 v i
 
 /-- The last positive coordinate extracted by `realCliffordPositiveSplitIsometry`. -/
 @[simp]
 theorem realCliffordPositiveSplitIsometry_snd (p q : ℕ)
     (v : Fin ((p + 1) + q) → ℝ) :
     (realCliffordPositiveSplitIsometry p q v).2 =
-      v (Fin.castAdd q (Fin.last p)) := by
-  -- The composed-isometry coercion does not expose the shared splitter with `dsimp`.
-  change (realCliffordSplitIsometry p 1 q 0 v).2 0 = _
-  convert realCliffordSplitIsometry_snd_pos p 1 q 0 v (0 : Fin 1) using 1 <;>
-    congr
+      v (Fin.castAdd q (Fin.last p)) :=
+  realCliffordSplitIsometry_snd_pos p 1 q 0 v 0
+
+/-- The coordinate isometry splitting the first coordinate off `realCliffordForm (n + 1) 0`,
+sending `w` to `(w 0, Fin.tail w)` with inverse `(r, v) ↦ Fin.cons r v`. -/
+def realCliffordFirstSplitIsometry (n : ℕ) :
+    (realCliffordForm (n + 1) 0).IsometryEquiv
+      ((QuadraticMap.sq (R := ℝ) (A := ℝ)).prod (realCliffordForm n 0)) where
+  toLinearEquiv := (Fin.consLinearEquiv ℝ (fun _ : Fin (n + 1) ↦ ℝ)).symm
+  map_app' w := by
+    rw [QuadraticMap.prod_apply, QuadraticMap.sq_apply, realCliffordForm_apply,
+      realCliffordForm_apply, Fin.sum_univ_succ, realCliffordWeight_of_lt (Nat.zero_lt_succ n),
+      one_mul]
+    congr 1
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [realCliffordWeight_of_lt i.isLt, realCliffordWeight_of_lt (Nat.succ_lt_succ i.isLt)]
+    rfl
+
+/-- The first component of `realCliffordFirstSplitIsometry` is the coordinate at `0`. -/
+@[simp]
+theorem realCliffordFirstSplitIsometry_fst (n : ℕ) (w : Fin (n + 1) → ℝ) :
+    (realCliffordFirstSplitIsometry n w).1 = w 0 :=
+  (rfl)
+
+/-- The second component of `realCliffordFirstSplitIsometry` is `Fin.tail`. -/
+@[simp]
+theorem realCliffordFirstSplitIsometry_snd (n : ℕ) (w : Fin (n + 1) → ℝ) :
+    (realCliffordFirstSplitIsometry n w).2 = Fin.tail w :=
+  (rfl)
+
+/-- Evaluating `realCliffordFirstSplitIsometry` on `Fin.cons r v` recovers `(r, v)`. -/
+@[simp]
+theorem realCliffordFirstSplitIsometry_cons (n : ℕ) (r : ℝ) (v : Fin n → ℝ) :
+    realCliffordFirstSplitIsometry n (Fin.cons r v) = (r, v) := by
+  ext <;> simp
+
+/-- The inverse of `realCliffordFirstSplitIsometry` prepends the scalar coordinate via
+`Fin.cons`. -/
+@[simp]
+theorem realCliffordFirstSplitIsometry_symm_apply (n : ℕ) (x : ℝ × (Fin n → ℝ)) :
+    (realCliffordFirstSplitIsometry n).symm x = Fin.cons x.1 x.2 := by
+  have h := (realCliffordFirstSplitIsometry n).symm_apply_apply (Fin.cons x.1 x.2)
+  rwa [realCliffordFirstSplitIsometry_cons] at h
+
+/-- `realCliffordFirstSplitIsometry` sends `Pi.single 0 r` to `(r, 0)`. -/
+@[simp]
+theorem realCliffordFirstSplitIsometry_single_zero (n : ℕ) (r : ℝ) :
+    realCliffordFirstSplitIsometry n (Pi.single 0 r) = (r, 0) := by
+  have h : (Pi.single 0 r : Fin (n + 1) → ℝ) = Fin.cons r 0 :=
+    funext (Fin.cases (by simp) (by simp))
+  rw [h, realCliffordFirstSplitIsometry_cons]
+
+-- Not `@[simp]`: `realCliffordSplitIsometry p q 0 0` has domain `realCliffordForm (p + q) (0 + 0)`,
+-- so `Nat.add_zero` simplifies `0 + 0` inside `@DFunLike.coe`'s type parameter (`simpNF`).
+/-- On compact forms, `realCliffordSplitIsometry p q 0 0` splits `Fin.append u v` into `(u, v)`. -/
+theorem realCliffordSplitIsometry_zero_append (p q : ℕ) (u : Fin p → ℝ) (v : Fin q → ℝ) :
+    realCliffordSplitIsometry p q 0 0 (Fin.append u v : Fin (p + q) → ℝ) = (u, v) := by
+  refine Prod.ext (funext fun i ↦ ?_) (funext fun j ↦ ?_)
+  · simpa [Fin.castAdd_zero] using
+      realCliffordSplitIsometry_fst_pos p q 0 0 (Fin.append u v : Fin (p + q) → ℝ) i
+  · simpa [Fin.castAdd_zero] using
+      realCliffordSplitIsometry_snd_pos p q 0 0 (Fin.append u v : Fin (p + q) → ℝ) j
+
+-- Not `@[simp]`: `realCliffordSplitIsometry p q 0 0` has domain `realCliffordForm (p + q) (0 + 0)`,
+-- so `Nat.add_zero` simplifies `0 + 0` inside `@DFunLike.coe`'s type parameter (`simpNF`).
+/-- On compact forms, the inverse of `realCliffordSplitIsometry p q 0 0` concatenates vectors via
+`Fin.append`. -/
+theorem realCliffordSplitIsometry_zero_symm_apply (p q : ℕ)
+    (x : (Fin (p + 0) → ℝ) × (Fin (q + 0) → ℝ)) :
+    (realCliffordSplitIsometry p q 0 0).symm x =
+      (Fin.append (x.1 : Fin p → ℝ) (x.2 : Fin q → ℝ) : Fin (p + q) → ℝ) := by
+  have h := (realCliffordSplitIsometry p q 0 0).symm_apply_apply
+    (Fin.append (x.1 : Fin p → ℝ) (x.2 : Fin q → ℝ) : Fin (p + q) → ℝ)
+  rwa [realCliffordSplitIsometry_zero_append] at h
+
+/-- Deleting a rank-zero right block via `IsometryEquiv.prodUnique` agrees with
+`(realCliffordSplitIsometry p 0 0 0).symm`. -/
+theorem realCliffordSplitIsometry_zero_right_symm_eq_prodUnique (p : ℕ) :
+    -- `realCliffordForm 0 0` lives on `Fin (0 + 0) → ℝ`, which is `Fin 0 → ℝ` by definition;
+    -- spelling the carrier `Fin 0 → ℝ` exposes `Unique (Fin 0 → ℝ)` to typeclass search.
+    (realCliffordSplitIsometry p 0 0 0).symm =
+      IsometryEquiv.prodUnique (realCliffordForm p 0)
+        (show QuadraticForm ℝ (Fin 0 → ℝ) from realCliffordForm 0 0) :=
+  DFunLike.ext _ _ fun ⟨u, v⟩ ↦ funext fun i ↦ by
+    have hv : (v : Fin 0 → ℝ) = Fin.elim0 := funext fun j ↦ Fin.elim0 j
+    rw [realCliffordSplitIsometry_zero_symm_apply, IsometryEquiv.prodUnique_apply, hv,
+      Fin.append_elim0]
+    simp
+
+/-- Deleting a rank-zero left block via `IsometryEquiv.uniqueProd` agrees with
+`(realCliffordSplitIsometry 0 q 0 0).symm` followed by
+`realCliffordFormCongr (Nat.zero_add q) rfl`. -/
+theorem realCliffordSplitIsometry_zero_left_symm_trans_eq_uniqueProd (q : ℕ) :
+    -- `realCliffordForm 0 0` lives on `Fin (0 + 0) → ℝ`, which is `Fin 0 → ℝ` by definition;
+    -- spelling the carrier `Fin 0 → ℝ` exposes `Unique (Fin 0 → ℝ)` to typeclass search.
+    (realCliffordSplitIsometry 0 q 0 0).symm.trans
+        (realCliffordFormCongr (Nat.zero_add q) rfl) =
+      IsometryEquiv.uniqueProd
+        (show QuadraticForm ℝ (Fin 0 → ℝ) from realCliffordForm 0 0)
+        (realCliffordForm q 0) :=
+  DFunLike.ext _ _ fun ⟨u, v⟩ ↦ funext fun i ↦ by
+    have hu : (u : Fin 0 → ℝ) = Fin.elim0 := funext fun j ↦ Fin.elim0 j
+    rw [QuadraticMap.IsometryEquiv.trans_apply, realCliffordSplitIsometry_zero_symm_apply,
+      IsometryEquiv.uniqueProd_apply, hu, Fin.elim0_append, realCliffordFormCongr_apply,
+      Function.comp_apply, Fin.cast_cast, Fin.cast_eq_self]
+
+/-- Reindexing the coordinates of a positive-definite signature form `realCliffordForm n 0` along
+an equivalence `e : Fin m ≃ Fin n` gives an isometric equivalence to `realCliffordForm m 0`. -/
+def realCliffordFormZeroReindex {m n : ℕ} (e : Fin m ≃ Fin n) :
+    (realCliffordForm n 0).IsometryEquiv (realCliffordForm m 0) :=
+  -- `realCliffordForm k 0` is `weightedSumSquares ℝ (realCliffordWeight k 0)` by definition.
+  (_root_.QuadraticForm.isometryEquivWeightedSumSquaresReindex
+      (realCliffordWeight n 0) e).trans
+    (_root_.QuadraticForm.weightedSumSquaresCongr
+      (funext fun i ↦ by
+        rw [Function.comp_apply, realCliffordWeight_of_lt (e i).isLt,
+          realCliffordWeight_of_lt i.isLt]))
+
+/-- `realCliffordFormZeroReindex e` acts on coordinates by precomposition with `e`. -/
+@[simp]
+theorem realCliffordFormZeroReindex_apply {m n : ℕ} (e : Fin m ≃ Fin n)
+    (x : Fin (n + 0) → ℝ) (i : Fin (m + 0)) :
+    realCliffordFormZeroReindex e x i = x (e i) :=
+  -- `QuadraticForm.weightedSumSquaresCongr` has underlying linear equivalence `LinearEquiv.refl`,
+  -- so composing with it leaves `isometryEquivWeightedSumSquaresReindex` unchanged on vectors.
+  _root_.QuadraticForm.isometryEquivWeightedSumSquaresReindex_apply
+    (realCliffordWeight n 0) e x i
+
+/-- The inverse of `realCliffordFormZeroReindex e` is `realCliffordFormZeroReindex e.symm`. -/
+@[simp]
+theorem realCliffordFormZeroReindex_symm {m n : ℕ} (e : Fin m ≃ Fin n) :
+    (realCliffordFormZeroReindex e).symm = realCliffordFormZeroReindex e.symm :=
+  DFunLike.ext _ _ fun x ↦ (realCliffordFormZeroReindex e).symm_apply_eq.mpr <|
+    funext fun i ↦ by simp
+
+/-- Swapping the first `p` and last `q` coordinates of the positive-definite form along
+`finAddFlip` is an isometric equivalence between `realCliffordForm (p + q) 0` and
+`realCliffordForm (q + p) 0`. -/
+def realCliffordBlockSwapIsometry (p q : ℕ) :
+    (realCliffordForm (p + q) 0).IsometryEquiv (realCliffordForm (q + p) 0) :=
+  realCliffordFormZeroReindex (finAddFlip : Fin (q + p) ≃ Fin (p + q))
+
+/-- `realCliffordBlockSwapIsometry` reads each coordinate through `finAddFlip`. -/
+@[simp]
+theorem realCliffordBlockSwapIsometry_apply (p q : ℕ)
+    (x : Fin ((p + q) + 0) → ℝ) (i : Fin ((q + p) + 0)) :
+    realCliffordBlockSwapIsometry p q x i = x ((finAddFlip : Fin (q + p) ≃ Fin (p + q)) i) :=
+  realCliffordFormZeroReindex_apply (finAddFlip : Fin (q + p) ≃ Fin (p + q)) x i
+
+/-- `realCliffordBlockSwapIsometry` swaps the two blocks of `Fin.append`. -/
+@[simp]
+theorem realCliffordBlockSwapIsometry_append (p q : ℕ) (u : Fin p → ℝ) (v : Fin q → ℝ) :
+    realCliffordBlockSwapIsometry p q (Fin.append u v : Fin (p + q) → ℝ) = Fin.append v u := by
+  funext (i : Fin (q + p))
+  refine Fin.addCases (fun j ↦ ?_) (fun k ↦ ?_) i
+  · rw [realCliffordBlockSwapIsometry_apply, finAddFlip_apply_castAdd, Fin.append_right,
+      Fin.append_left]
+  · rw [realCliffordBlockSwapIsometry_apply, finAddFlip_apply_natAdd, Fin.append_left,
+      Fin.append_right]
+
+/-- The inverse of `realCliffordBlockSwapIsometry p q` is `realCliffordBlockSwapIsometry q p`. -/
+@[simp]
+theorem realCliffordBlockSwapIsometry_symm (p q : ℕ) :
+    (realCliffordBlockSwapIsometry p q).symm = realCliffordBlockSwapIsometry q p := by
+  have hflip : (finAddFlip : Fin (q + p) ≃ Fin (p + q)).symm = finAddFlip := by
+    ext i; simp [finAddFlip]
+  rw [realCliffordBlockSwapIsometry, realCliffordFormZeroReindex_symm, hflip,
+    realCliffordBlockSwapIsometry]
+
+/-- The nested coordinate isometry splitting `ℝ^((a + b) + (c + d))` into
+`((ℝ^a ⊕ ℝ^b) ⊕ (ℝ^c ⊕ ℝ^d))`. -/
+def realCliffordNestedSplitIsometry (a b c d : ℕ) :
+    (realCliffordForm ((a + b) + (c + d)) 0).IsometryEquiv
+      (((realCliffordForm a 0).prod (realCliffordForm b 0)).prod
+        ((realCliffordForm c 0).prod (realCliffordForm d 0))) :=
+  (realCliffordSplitIsometry (a + b) (c + d) 0 0).trans
+    ((realCliffordSplitIsometry a b 0 0).prod (realCliffordSplitIsometry c d 0 0))
+
+/-- The inverse join isometry `(realCliffordNestedSplitIsometry a b c d).symm` factors as joining
+both inner pairs followed by joining the outer pair. -/
+theorem realCliffordNestedSplitIsometry_symm_eq (a b c d : ℕ) :
+    (realCliffordNestedSplitIsometry a b c d).symm =
+      ((realCliffordSplitIsometry a b 0 0).symm.prod
+        (realCliffordSplitIsometry c d 0 0).symm).trans
+        (realCliffordSplitIsometry (a + b) (c + d) 0 0).symm :=
+  DFunLike.ext _ _ fun ⟨x, y⟩ ↦ by
+    rw [QuadraticMap.IsometryEquiv.symm_apply_eq, realCliffordNestedSplitIsometry,
+      QuadraticMap.IsometryEquiv.trans_apply, QuadraticMap.IsometryEquiv.trans_apply]
+    simp only [IsometryEquiv.prod_apply, QuadraticMap.IsometryEquiv.apply_symm_apply]
+
+/-- On compact forms, `realCliffordNestedSplitIsometry` splits a four-block concatenation into
+`((u, v), (w, z))`. -/
+theorem realCliffordNestedSplitIsometry_append (a b c d : ℕ)
+    (u : Fin a → ℝ) (v : Fin b → ℝ) (w : Fin c → ℝ) (z : Fin d → ℝ) :
+    realCliffordNestedSplitIsometry a b c d
+        (Fin.append (Fin.append u v : Fin (a + b) → ℝ)
+          (Fin.append w z : Fin (c + d) → ℝ) : Fin ((a + b) + (c + d)) → ℝ) =
+      ((u, v), (w, z)) := by
+  rw [realCliffordNestedSplitIsometry, QuadraticMap.IsometryEquiv.trans_apply,
+    realCliffordSplitIsometry_zero_append, IsometryEquiv.prod_apply,
+    realCliffordSplitIsometry_zero_append, realCliffordSplitIsometry_zero_append]
+
+/-- On compact forms, the inverse join isometry `(realCliffordNestedSplitIsometry a b c d).symm`
+concatenates four blocks via `Fin.append`. -/
+theorem realCliffordNestedSplitIsometry_symm_apply (a b c d : ℕ)
+    (x : ((Fin (a + 0) → ℝ) × (Fin (b + 0) → ℝ)) ×
+      ((Fin (c + 0) → ℝ) × (Fin (d + 0) → ℝ))) :
+    (realCliffordNestedSplitIsometry a b c d).symm x =
+      (Fin.append
+        (Fin.append (x.1.1 : Fin a → ℝ) (x.1.2 : Fin b → ℝ) : Fin (a + b) → ℝ)
+        (Fin.append (x.2.1 : Fin c → ℝ) (x.2.2 : Fin d → ℝ) : Fin (c + d) → ℝ) :
+        Fin ((a + b) + (c + d)) → ℝ) := by
+  have h := (realCliffordNestedSplitIsometry a b c d).symm_apply_apply
+    (Fin.append
+      (Fin.append (x.1.1 : Fin a → ℝ) (x.1.2 : Fin b → ℝ) : Fin (a + b) → ℝ)
+      (Fin.append (x.2.1 : Fin c → ℝ) (x.2.2 : Fin d → ℝ) : Fin (c + d) → ℝ) :
+      Fin ((a + b) + (c + d)) → ℝ)
+  rwa [realCliffordNestedSplitIsometry_append] at h
+
+/-- The coordinate isometry exchanging the middle two blocks of `((ℝ^p ⊕ ℝ^q) ⊕ (ℝ^p ⊕ ℝ^q))` to
+form `((ℝ^p ⊕ ℝ^p) ⊕ (ℝ^q ⊕ ℝ^q))`, sending `Fin.append (Fin.append u₁ v₁) (Fin.append u₂ v₂)` to
+`Fin.append (Fin.append u₁ u₂) (Fin.append v₁ v₂)`. -/
+def realCliffordMiddleSwapIsometry (p q : ℕ) :
+    (realCliffordForm ((p + q) + (p + q)) 0).IsometryEquiv
+      (realCliffordForm ((p + p) + (q + q)) 0) :=
+  realCliffordFormZeroReindex (finSumFinSumFinComm p p q q)
+
+/-- `realCliffordMiddleSwapIsometry` reads each coordinate through `finSumFinSumFinComm`. -/
+@[simp]
+theorem realCliffordMiddleSwapIsometry_apply (p q : ℕ)
+    (x : Fin ((p + q) + (p + q)) → ℝ) (i : Fin ((p + p) + (q + q))) :
+    realCliffordMiddleSwapIsometry p q x i = x (finSumFinSumFinComm p p q q i) :=
+  realCliffordFormZeroReindex_apply (finSumFinSumFinComm p p q q) x i
+
+/-- `realCliffordMiddleSwapIsometry` exchanges the middle two blocks of a four-block
+concatenation. -/
+@[simp]
+theorem realCliffordMiddleSwapIsometry_append (p q : ℕ)
+    (u₁ u₂ : Fin p → ℝ) (v₁ v₂ : Fin q → ℝ) :
+    realCliffordMiddleSwapIsometry p q
+        (Fin.append (Fin.append u₁ v₁ : Fin (p + q) → ℝ)
+          (Fin.append u₂ v₂ : Fin (p + q) → ℝ) : Fin ((p + q) + (p + q)) → ℝ) =
+      Fin.append (Fin.append u₁ u₂ : Fin (p + p) → ℝ)
+        (Fin.append v₁ v₂ : Fin (q + q) → ℝ) := by
+  -- `realCliffordForm ((p + p) + (q + q)) 0` lives on `Fin (((p + p) + (q + q)) + 0) → ℝ`,
+  -- which is `Fin ((p + p) + (q + q)) → ℝ` by definition.
+  funext (i : Fin ((p + p) + (q + q)))
+  refine Fin.addCases (Fin.addCases (fun a ↦ ?_) (fun a ↦ ?_))
+    (Fin.addCases (fun b ↦ ?_) (fun b ↦ ?_)) i <;>
+    simp only [realCliffordMiddleSwapIsometry_apply,
+      finSumFinSumFinComm_castAdd_castAdd, finSumFinSumFinComm_castAdd_natAdd,
+      finSumFinSumFinComm_natAdd_castAdd, finSumFinSumFinComm_natAdd_natAdd,
+      Fin.append_left, Fin.append_right]
+
+/-- The inverse of `realCliffordMiddleSwapIsometry p q` is coordinate reindexing along
+`finSumFinSumFinComm p q p q`. -/
+@[simp]
+theorem realCliffordMiddleSwapIsometry_symm (p q : ℕ) :
+    (realCliffordMiddleSwapIsometry p q).symm =
+      realCliffordFormZeroReindex (finSumFinSumFinComm p q p q) := by
+  rw [realCliffordMiddleSwapIsometry, realCliffordFormZeroReindex_symm,
+    finSumFinSumFinComm_symm]
+
+/-- Composing the nested four-block join `(realCliffordNestedSplitIsometry p q p q).symm` with
+`realCliffordMiddleSwapIsometry p q` agrees with swapping the middle two factors via
+`IsometryEquiv.prodProdProdComm` and then joining
+`(realCliffordNestedSplitIsometry p p q q).symm`. -/
+theorem realCliffordNestedSplitIsometry_symm_trans_realCliffordMiddleSwapIsometry (p q : ℕ) :
+    (realCliffordNestedSplitIsometry p q p q).symm.trans (realCliffordMiddleSwapIsometry p q) =
+      (IsometryEquiv.prodProdProdComm
+          (realCliffordForm p 0) (realCliffordForm q 0)
+          (realCliffordForm p 0) (realCliffordForm q 0)).trans
+        (realCliffordNestedSplitIsometry p p q q).symm :=
+  DFunLike.ext _ _ fun x ↦ by
+    rw [QuadraticMap.IsometryEquiv.trans_apply, QuadraticMap.IsometryEquiv.trans_apply,
+      realCliffordNestedSplitIsometry_symm_apply, realCliffordMiddleSwapIsometry_append,
+      IsometryEquiv.prodProdProdComm_toFun, realCliffordNestedSplitIsometry_symm_apply]
 
 /-- The coordinate isometry which separates the last positive and negative coordinates of the
 signature form as a hyperbolic plane. -/
@@ -510,40 +829,32 @@ def realBottSplitIsometry (p q : ℕ) :
 theorem realBottSplitIsometry_fst_pos (p q : ℕ)
     (v : Fin ((p + 1) + (q + 1)) → ℝ) (i : Fin p) :
     (realBottSplitIsometry p q v).1 (Fin.castAdd q i) =
-      v (Fin.castAdd (q + 1) i.castSucc) := by
-  -- The bundled-isometry coercion does not expose the shared splitter with `dsimp`.
-  change (realCliffordSplitIsometry p 1 q 1 v).1 _ = _
-  rw [realCliffordSplitIsometry_fst_pos]
-  congr 1
+      v (Fin.castAdd (q + 1) i.castSucc) :=
+  realCliffordSplitIsometry_fst_pos p 1 q 1 v i
 
 /-- The negative coordinates retained by `realBottSplitIsometry`. -/
 @[simp]
 theorem realBottSplitIsometry_fst_neg (p q : ℕ)
     (v : Fin ((p + 1) + (q + 1)) → ℝ) (i : Fin q) :
     (realBottSplitIsometry p q v).1 (Fin.natAdd p i) =
-      v (Fin.natAdd (p + 1) i.castSucc) := by
-  -- The bundled-isometry coercion does not expose the shared splitter with `dsimp`.
-  change (realCliffordSplitIsometry p 1 q 1 v).1 _ = _
-  rw [realCliffordSplitIsometry_fst_neg]
-  congr 1
+      v (Fin.natAdd (p + 1) i.castSucc) :=
+  realCliffordSplitIsometry_fst_neg p 1 q 1 v i
 
 /-- The last positive coordinate extracted by `realBottSplitIsometry`. -/
 @[simp]
 theorem realBottSplitIsometry_snd_zero (p q : ℕ)
     (v : Fin ((p + 1) + (q + 1)) → ℝ) :
     (realBottSplitIsometry p q v).2 0 =
-      v (Fin.castAdd (q + 1) (Fin.last p)) := by
-  convert realCliffordSplitIsometry_snd_pos p 1 q 1 v (0 : Fin 1) using 1 <;>
-    congr
+      v (Fin.castAdd (q + 1) (Fin.last p)) :=
+  realCliffordSplitIsometry_snd_pos p 1 q 1 v 0
 
 /-- The last negative coordinate extracted by `realBottSplitIsometry`. -/
 @[simp]
 theorem realBottSplitIsometry_snd_one (p q : ℕ)
     (v : Fin ((p + 1) + (q + 1)) → ℝ) :
     (realBottSplitIsometry p q v).2 1 =
-      v (Fin.natAdd (p + 1) (Fin.last q)) := by
-  convert realCliffordSplitIsometry_snd_neg p 1 q 1 v (0 : Fin 1) using 1 <;>
-    congr
+      v (Fin.natAdd (p + 1) (Fin.last q)) :=
+  realCliffordSplitIsometry_snd_neg p 1 q 1 v 0
 
 /-- The coordinate isometry which turns the sign-switched form into the standard signature. -/
 def realCliffordSignSwitchStandardIsometry (p q : ℕ) :

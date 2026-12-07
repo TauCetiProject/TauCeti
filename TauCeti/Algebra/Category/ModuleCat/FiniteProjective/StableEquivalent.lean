@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Basic
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ScalarChange
 public import TauCeti.Algebra.Module.Projective.FreeComplement
 public import TauCeti.Algebra.Module.StableEquivalent
-public import TauCeti.CategoryTheory.GrothendieckGroup.Split
 
 /-!
 # Equality in the split `K₀` of finitely generated projective modules
@@ -37,6 +36,12 @@ The file also records additivity on products of modules, `[P × Q] = [P] + [Q]` 
 
 * `TauCeti.FiniteProjectiveModules.biprodLinearEquiv`: the underlying module of a biproduct
   of finite projective modules is linearly isomorphic to the product.
+* `TauCeti.FiniteProjectiveModules.biprodLinearEquiv_apply_inl`,
+  `TauCeti.FiniteProjectiveModules.biprodLinearEquiv_apply_inr`,
+  `TauCeti.FiniteProjectiveModules.fst_biprodLinearEquiv_symm_apply` and
+  `TauCeti.FiniteProjectiveModules.snd_biprodLinearEquiv_symm_apply`: this isomorphism sends the
+  inclusions of the biproduct to those of the product, and the projections of the biproduct
+  recover the two coordinates from its inverse.
 * `TauCeti.FiniteProjectiveModules.classOf_eq_zero_iff`: the class `[M] - n[R]` vanishes
   exactly when `M` is stably free of rank `n`.
 * `TauCeti.FiniteProjectiveModules.classOf_eq_classOf_iff`: equality of classes in the same
@@ -77,6 +82,76 @@ noncomputable def FiniteProjectiveModules.biprodLinearEquiv
     preservesBinaryBiproduct_of_preservesBinaryCoproduct _
   (((finiteProjectiveModules R).ι.mapBiprod X Y).trans (ModuleCat.biprodIsoProd _ _)).toLinearEquiv
 
+section biprodLinearEquiv
+
+-- The inclusion of `finiteProjectiveModules R` preserves binary coproducts, hence binary
+-- biproducts, which `Functor.mapBiprod` needs. In the proofs below, `biprodLinearEquiv X Y` is by
+-- definition the linear equivalence of `ι.mapBiprod X Y ≪≫ ModuleCat.biprodIsoProd _ _`, so each
+-- claim is the identity `h'` of morphisms applied to an element.
+attribute [local instance] preservesBinaryBiproduct_of_preservesBinaryCoproduct
+
+variable {X Y : (finiteProjectiveModules R).FullSubcategory}
+
+/-- `TauCeti.FiniteProjectiveModules.biprodLinearEquiv` sends the first inclusion of `X ⊞ Y` to the
+inclusion of the first factor of `X × Y`. -/
+@[simp]
+theorem FiniteProjectiveModules.biprodLinearEquiv_apply_inl (x : X.obj) :
+    biprodLinearEquiv X Y ((biprod.inl : X ⟶ X ⊞ Y).hom.hom x) = (x, 0) := by
+  have h : ModuleCat.ofHom (LinearMap.inl R X.obj Y.obj) ≫ (ModuleCat.biprodIsoProd _ _).inv =
+      biprod.inl := by
+    apply biprod.hom_ext <;> simp [← ModuleCat.ofHom_comp]
+  have h' : (biprod.inl : X ⟶ X ⊞ Y).hom ≫
+      ((finiteProjectiveModules R).ι.mapBiprod X Y ≪≫ ModuleCat.biprodIsoProd _ _).hom =
+        ModuleCat.ofHom (LinearMap.inl R X.obj Y.obj) := by
+    rw [← Iso.eq_comp_inv]
+    simp [reassoc_of% h]
+  exact congr($h' x)
+
+/-- `TauCeti.FiniteProjectiveModules.biprodLinearEquiv` sends the second inclusion of `X ⊞ Y` to
+the inclusion of the second factor of `X × Y`. -/
+@[simp]
+theorem FiniteProjectiveModules.biprodLinearEquiv_apply_inr (y : Y.obj) :
+    biprodLinearEquiv X Y ((biprod.inr : Y ⟶ X ⊞ Y).hom.hom y) = (0, y) := by
+  have h : ModuleCat.ofHom (LinearMap.inr R X.obj Y.obj) ≫ (ModuleCat.biprodIsoProd _ _).inv =
+      biprod.inr := by
+    apply biprod.hom_ext <;> simp [← ModuleCat.ofHom_comp]
+  have h' : (biprod.inr : Y ⟶ X ⊞ Y).hom ≫
+      ((finiteProjectiveModules R).ι.mapBiprod X Y ≪≫ ModuleCat.biprodIsoProd _ _).hom =
+        ModuleCat.ofHom (LinearMap.inr R X.obj Y.obj) := by
+    rw [← Iso.eq_comp_inv]
+    simp [reassoc_of% h]
+  exact congr($h' y)
+
+/-- The first projection of `X ⊞ Y` sends the inverse of
+`TauCeti.FiniteProjectiveModules.biprodLinearEquiv` at `p` to the first coordinate of `p`. -/
+@[simp]
+theorem FiniteProjectiveModules.fst_biprodLinearEquiv_symm_apply (p : X.obj × Y.obj) :
+    (biprod.fst : X ⊞ Y ⟶ X).hom.hom ((biprodLinearEquiv X Y).symm p) = p.1 := by
+  have h : (ModuleCat.biprodIsoProd _ _).hom ≫ ModuleCat.ofHom (LinearMap.fst R X.obj Y.obj) =
+      biprod.fst := by
+    rw [← ModuleCat.biprodIsoProd_inv_comp_fst, Iso.hom_inv_id_assoc]
+  have h' : ((finiteProjectiveModules R).ι.mapBiprod X Y ≪≫ ModuleCat.biprodIsoProd _ _).inv ≫
+      (biprod.fst : X ⊞ Y ⟶ X).hom = ModuleCat.ofHom (LinearMap.fst R X.obj Y.obj) := by
+    rw [Iso.inv_comp_eq]
+    simp [h]
+  exact congr($h' p)
+
+/-- The second projection of `X ⊞ Y` sends the inverse of
+`TauCeti.FiniteProjectiveModules.biprodLinearEquiv` at `p` to the second coordinate of `p`. -/
+@[simp]
+theorem FiniteProjectiveModules.snd_biprodLinearEquiv_symm_apply (p : X.obj × Y.obj) :
+    (biprod.snd : X ⊞ Y ⟶ Y).hom.hom ((biprodLinearEquiv X Y).symm p) = p.2 := by
+  have h : (ModuleCat.biprodIsoProd _ _).hom ≫ ModuleCat.ofHom (LinearMap.snd R X.obj Y.obj) =
+      biprod.snd := by
+    rw [← ModuleCat.biprodIsoProd_inv_comp_snd, Iso.hom_inv_id_assoc]
+  have h' : ((finiteProjectiveModules R).ι.mapBiprod X Y ≪≫ ModuleCat.biprodIsoProd _ _).inv ≫
+      (biprod.snd : X ⊞ Y ⟶ Y).hom = ModuleCat.ofHom (LinearMap.snd R X.obj Y.obj) := by
+    rw [Iso.inv_comp_eq]
+    simp [h]
+  exact congr($h' p)
+
+end biprodLinearEquiv
+
 /-- Two biproducts of finitely generated projective modules are isomorphic exactly when the
 products of the underlying modules are linearly isomorphic. -/
 private theorem nonempty_biprod_iso_biprod_iff
@@ -99,6 +174,24 @@ theorem of_eq_add_of_linearEquiv_prod {X P Q : (finiteProjectiveModules R).FullS
   exact of_congr ((finiteProjectiveModules R).fullyFaithfulι.preimageIso
     (e.trans (FiniteProjectiveModules.biprodLinearEquiv P Q).symm).toModuleIso)
 
+/-- **Additivity on finite products.** The class of a finitely generated projective module
+isomorphic to a finite product is the sum of the classes of the factors. -/
+theorem of_eq_sum_of_linearEquiv_pi {ι : Type} [Fintype ι]
+    {X : (finiteProjectiveModules R).FullSubcategory}
+    (P : ι → (finiteProjectiveModules R).FullSubcategory)
+    (e : X.obj ≃ₗ[R] (i : ι) → (P i).obj) : of.{u} X = ∑ i, of.{u} (P i) := by
+  have := hasFiniteProducts_of_has_binary_and_terminal
+    (C := (finiteProjectiveModules R).FullSubcategory)
+  have := HasFiniteBiproducts.of_hasFiniteProducts
+    (C := (finiteProjectiveModules R).FullSubcategory)
+  have := PreservesFiniteProducts.of_preserves_binary_and_terminal (finiteProjectiveModules R).ι
+  have : PreservesBiproduct P (finiteProjectiveModules R).ι :=
+    preservesBiproduct_of_preservesProduct _
+  rw [← of_biproduct.{u} P]
+  exact of_congr ((finiteProjectiveModules R).fullyFaithfulι.preimageIso
+    (e.toModuleIso ≪≫ (ModuleCat.biproductIsoPi fun i ↦ (P i).obj).symm ≪≫
+      ((finiteProjectiveModules R).ι.mapBiproduct P).symm))
+
 /-- The class of a finitely generated projective module isomorphic to `Rⁿ` is `n` times the class
 of `R`. -/
 theorem of_eq_nsmul_of_linearEquiv_fin {X R' : (finiteProjectiveModules R).FullSubcategory}
@@ -111,8 +204,7 @@ theorem of_eq_nsmul_of_linearEquiv_fin {X R' : (finiteProjectiveModules R).FullS
       X (ModuleCat.isZero_of_subsingleton _))
   | succ n ih =>
     -- Split `Rⁿ⁺¹ ≃ R × Rⁿ` and use additivity on products.
-    let Y : (finiteProjectiveModules R).FullSubcategory :=
-      ⟨ModuleCat.of R (Fin n → R), finiteProjectiveModules_iff.2 ⟨inferInstance, inferInstance⟩⟩
+    let Y := FiniteProjectiveModules.of R (Fin n → R)
     rw [of_eq_add_of_linearEquiv_prod (P := R') (Q := Y)
       (e.trans ((Fin.consLinearEquiv R fun _ ↦ R).symm.trans (e'.symm.prodCongr (.refl _ _)))),
       ih (X := Y) (.refl _ _), succ_nsmul']
@@ -132,9 +224,7 @@ theorem of_eq_of_iff_stableEquivalent {P Q : (finiteProjectiveModules R).FullSub
       (e.prodCongr (LinearEquiv.refl R N)).trans <|
       (LinearEquiv.prodAssoc R Q.obj T.obj N).trans <| (LinearEquiv.refl R Q.obj).prodCongr c⟩⟩
   · rintro ⟨n, h⟩
-    exact ⟨⟨ModuleCat.of R (Fin n → R),
-      finiteProjectiveModules_iff.2 ⟨inferInstance, inferInstance⟩⟩,
-      nonempty_biprod_iso_biprod_iff.2 h⟩
+    exact ⟨FiniteProjectiveModules.of R (Fin n → R), nonempty_biprod_iso_biprod_iff.2 h⟩
 
 /-- **Classes of finite free modules in projective `K₀`.** If `Q ≃ₗ[R] Rⁿ`, then a finitely
 generated projective module `P` has the class of `Q` in split `K₀` if and only if
@@ -155,38 +245,28 @@ variable (Λ : Type u) [Ring Λ]
   (M : Type u) [AddCommGroup M] [Module Λ M] [Module.Finite Λ M] [Module.Projective Λ M]
   {N : Type u} [AddCommGroup N] [Module Λ N] [Module.Finite Λ N] [Module.Projective Λ N]
 
-/-- A finitely generated projective module as an object of the subcategory of finitely generated
-projective modules. -/
-private abbrev obj (P : Type u) [AddCommGroup P] [Module Λ P] [Module.Finite Λ P]
-    [Module.Projective Λ P] : (finiteProjectiveModules Λ).FullSubcategory :=
-  ⟨ModuleCat.of Λ P, finiteProjectiveModules_iff.2 ⟨inferInstance, inferInstance⟩⟩
-
 /-- The class `[M] - n[Λ]` of a finitely generated projective `Λ`-module `M` in the split `K₀` of
 finitely generated projective `Λ`-modules. For a locally free `Λ`-lattice of rank `n` over a
 Dedekind domain `A` with `¬IsField A`, this is its class in the locally free class group. -/
 noncomputable def classOf (n : ℕ) : SplitK0.{u} (finiteProjectiveModules Λ).FullSubcategory :=
-  SplitK0.of ⟨ModuleCat.of Λ M, finiteProjectiveModules_iff.2 ⟨inferInstance, inferInstance⟩⟩ -
-    n • SplitK0.of ⟨ModuleCat.of Λ Λ, finiteProjectiveModules_iff.2 ⟨inferInstance, inferInstance⟩⟩
+  SplitK0.of.{u} (of Λ M) - n • SplitK0.of.{u} (of Λ Λ)
 
 theorem classOf_def (n : ℕ) :
-    classOf Λ M n =
-      SplitK0.of ⟨ModuleCat.of Λ M, finiteProjectiveModules_iff.2 ⟨inferInstance, inferInstance⟩⟩ -
-        n • SplitK0.of
-          ⟨ModuleCat.of Λ Λ, finiteProjectiveModules_iff.2 ⟨inferInstance, inferInstance⟩⟩ :=
+    classOf Λ M n = SplitK0.of.{u} (of Λ M) - n • SplitK0.of.{u} (of Λ Λ) :=
   (rfl)
 
 variable {Λ M}
 
 /-- Isomorphic modules have the same class. -/
 theorem classOf_congr (e : M ≃ₗ[Λ] N) (n : ℕ) : classOf Λ M n = classOf Λ N n := by
-  rw [classOf, classOf, SplitK0.of_congr.{u} (X := obj Λ M) (Y := obj Λ N)
+  rw [classOf, classOf, SplitK0.of_congr.{u} (X := of Λ M) (Y := of Λ N)
     (ObjectProperty.isoMk _ e.toModuleIso)]
 
 /-- **Stably free classes.** The class `[M] - n[Λ]` vanishes if and only if `M` is stably free of
 rank `n`: `M × Λᵏ ≃ Λⁿ⁺ᵏ` for some `k`. -/
 theorem classOf_eq_zero_iff (n : ℕ) :
     classOf Λ M n = 0 ↔ ∃ k : ℕ, Nonempty ((M × (Fin k → Λ)) ≃ₗ[Λ] (Fin (n + k) → Λ)) := by
-  rw [classOf, sub_eq_zero, ← SplitK0.of_eq_nsmul_of_linearEquiv_fin (X := obj Λ (Fin n → Λ))
+  rw [classOf, sub_eq_zero, ← SplitK0.of_eq_nsmul_of_linearEquiv_fin (X := of Λ (Fin n → Λ))
     (.refl _ _) (.refl _ _)]
   exact SplitK0.of_eq_of_iff_exists_prod_linearEquiv_fin (.refl _ _)
 
@@ -199,8 +279,8 @@ theorem classOf_eq_classOf_iff (n : ℕ) :
 
 /-- The class of a product is the sum of the classes, the ranks adding. -/
 theorem classOf_prod (n m : ℕ) : classOf Λ (M × N) (n + m) = classOf Λ M n + classOf Λ N m := by
-  rw [classOf, classOf, classOf, SplitK0.of_eq_add_of_linearEquiv_prod (X := obj Λ (M × N))
-    (P := obj Λ M) (Q := obj Λ N) (.refl _ _), add_nsmul]
+  rw [classOf, classOf, classOf, SplitK0.of_eq_add_of_linearEquiv_prod (X := of Λ (M × N))
+    (P := of Λ M) (Q := of Λ N) (.refl _ _), add_nsmul]
   abel
 
 variable (Λ) in
@@ -208,8 +288,19 @@ variable (Λ) in
 @[simp]
 theorem classOf_free (n : ℕ) : classOf Λ (Fin n → Λ) n = 0 := by
   rw [classOf, sub_eq_zero]
-  exact SplitK0.of_eq_nsmul_of_linearEquiv_fin (X := obj Λ (Fin n → Λ)) (R' := obj Λ Λ)
+  exact SplitK0.of_eq_nsmul_of_linearEquiv_fin (X := of Λ (Fin n → Λ)) (R' := of Λ Λ)
     (.refl _ _) (.refl _ _)
+
+/-- Extension of scalars on split `K₀` sends `[M] - n[Λ]` to `[Λ' ⊗_Λ M] - n[Λ']`, for every
+finitely generated projective `Λ`-module `M`. -/
+@[simp]
+theorem map_extendScalars_classOf {Λ' : Type u} [Ring Λ'] (f : Λ →+* Λ') (n : ℕ) :
+    SplitK0.map.{u, u} f.finiteProjectiveModulesExtendScalars (classOf Λ M n) =
+      classOf Λ' (BalancedExtension f M) n := by
+  rw [classOf_def, classOf_def, map_sub, map_nsmul,
+    SplitK0.map_of, SplitK0.map_of,
+    SplitK0.of_extendScalars_obj (Q := of Λ' (BalancedExtension f M)) (.refl _ _),
+    SplitK0.of_extendScalars_obj (Q := of Λ' Λ') (BalancedExtension.rid f)]
 
 end ClassOf
 

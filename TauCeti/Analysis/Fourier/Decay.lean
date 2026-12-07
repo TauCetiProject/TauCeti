@@ -5,14 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 
+import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
+import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.FourierCoeffOn
+import TauCeti.Analysis.Fourier.FourierTransformDeriv
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
 # Decay of Fourier transforms and Fourier coefficients of smooth functions
@@ -21,8 +27,9 @@ A smooth compactly supported function is a Schwartz function, so its Fourier tra
 Schwartz function and therefore decays faster than every negative power of `‖v‖`. This file records
 that decay in the elementary form `‖v‖ ^ k * ‖𝓕 f v‖ ≤ C`, which is the shape a Fourier transform
 is used in when it weights a comparison test. Without smoothness or compact support, integrating by
-parts `N` times gives the explicit bound `(2π ‖w‖) ^ N ‖𝓕 f w‖ ≤ ∫ ‖D^N f‖` for a `C^N` function
-whose derivatives up to order `N` are integrable. The file also records the angular-frequency form
+parts `N` times gives the explicit bound `(2π ‖w‖) ^ N ‖𝓕 f w‖ ≤ ∫ ‖D^N f‖` when the
+derivatives below order `N` are differentiable and those up to order `N` are integrable. The file
+also records the angular-frequency form
 `∫ exp(-i ⟪v, ξ⟫) f v dv = 𝓕 f ((2π)⁻¹ ξ)` of the Fourier transform, whose integrand is
 integrable whenever `f` is.
 
@@ -40,17 +47,32 @@ strip around the real axis has exponentially decaying Fourier coefficients, by C
   `‖v‖ ^ k * ‖𝓕 f v‖ ≤ C` for some `C > 0`.
 * `TauCeti.exists_one_add_norm_pow_mul_norm_fourier_le`: the same decay with the weight
   `(1 + ‖v‖) ^ k`.
-* `TauCeti.pow_mul_norm_fourier_le_integral_norm_iteratedFDeriv`: if `f` is `C^N` and its
-  derivatives up to order `N` are integrable, then `(2π ‖w‖) ^ N ‖𝓕 f w‖ ≤ ∫ ‖D^N f‖`.
+* `TauCeti.norm_fourier_le_integral_norm_half_period_translate_sub`: for integrable `f` and
+  `w ≠ 0`, `‖𝓕 f w‖ ≤ ½ ∫ ‖f (v + h) - f v‖` with `h` of length `(2 ‖w‖)⁻¹`.
+* `TauCeti.exists_norm_fourier_le_mul_one_add_norm_sq_rpow`: if the `L¹` distance between `f` and
+  its translate by `h` is `O(‖h‖ ^ α)`, then `‖𝓕 f w‖ ≤ K (1 + ‖w‖²) ^ (-α / 2)`.
+* `TauCeti.pow_mul_norm_fourier_le_integral_norm_iteratedFDeriv`: if derivatives below order `N`
+  are differentiable and those up to order `N` are integrable, then
+  `(2π ‖w‖) ^ N ‖𝓕 f w‖ ≤ ∫ ‖D^N f‖`.
 * `TauCeti.one_add_norm_pow_mul_norm_fourier_le_of_tsupport_subset`: if `f` is `C^N`, its closed
-  support `tsupport f` is contained in a measurable set `S` of finite volume and its derivatives of
+  support `tsupport f` is contained in any set `S` of finite outer volume and its derivatives of
   order at most `N` are bounded by `C`, then `(1 + ‖w‖) ^ N ‖𝓕 f w‖ ≤ 2 ^ N C vol(S)`.
+* `TauCeti.norm_fourier_le_of_tsupport_subset`: the same bound when the derivatives are bounded by
+  `C ⟨2π w⟩ ^ m` at the frequency `w`, in the form `‖𝓕 f w‖ ≤ C' ⟨w⟩ ^ (|m| - N)`.
+* `TauCeti.exists_norm_fourier_le_of_tsupport_subset`: for a family `f i w` with closed supports
+  in one set of finite volume and derivatives of every order bounded by `B_p ⟨2π w⟩ ^ m`, the
+  uniform bound `‖𝓕 (f i w) w‖ ≤ C ⟨w⟩ ^ (-r)` with `r` larger than the dimension.
 * `TauCeti.fourier_fderiv_apply`: the Fourier transform of the directional derivative `∂_v f` of an
   integrable differentiable function with integrable derivative is `2πi ⟪w, v⟫ 𝓕 f w`.
 * `TauCeti.integral_exp_smul_eq_fourier`: the integral `∫ exp(-i ⟪v, ξ⟫) f v dv` in angular
   frequency is the Fourier transform `𝓕 f ((2π)⁻¹ ξ)`.
 * `TauCeti.integrable_exp_neg_inner_smul`: multiplying an integrable function by the phase
   `exp(-i ⟪v, ξ⟫)` keeps it integrable.
+* `TauCeti.norm_exp_neg_inner_mul_I` and `TauCeti.hasLineDerivAt_exp_neg_inner_mul_I`: the phase
+  `exp(-i ⟪v, ξ⟫)` has norm `1`, and its derivative along `w` is `-i ⟪w, ξ⟫ exp(-i ⟪v, ξ⟫)`.
+* `TauCeti.integral_exp_smul_eq_of_hasLineDerivAt`: integration by parts against the phase, if
+  `g'` is the derivative of `g` along `w`, then
+  `∫ exp(-i ⟪v, ξ⟫) g' v dv = i ⟪w, ξ⟫ ∫ exp(-i ⟪v, ξ⟫) g v dv`.
 * `TauCeti.exists_abs_pow_mul_norm_fourierCoeff_le`: if `f : AddCircle T → ℂ` is `C^k` as a
   periodic function on `ℝ`, then `|n| ^ k * ‖fourierCoeff f n‖ ≤ C` for some `C`.
 * `TauCeti.summable_fourierCoeff_of_contDiff`: a `C²` function on the circle has summable Fourier
@@ -61,6 +83,8 @@ strip around the real axis has exponentially decaying Fourier coefficients, by C
 * `TauCeti.integral_eq_integral_add_mul_I_of_differentiableOn_strip`: the integral over a period of
   a periodic function holomorphic on a strip `|Im z| ≤ |y|` is unchanged by shifting the line of
   integration to `Im z = y`.
+* `Function.Periodic.intervalIntegral_comp_add_eq_of_differentiable`: for an entire periodic
+  function, the integral over a period of the line `ℝ + w` does not depend on `w : ℂ`.
 * `TauCeti.norm_fourierCoeff_le_of_differentiableOn_strip`: if `f : AddCircle T → ℂ` extends to a
   periodic function holomorphic and bounded by `M` on the strip `|Im z| ≤ δ`, then
   `‖fourierCoeff f n‖ ≤ M e^{-2π |n| δ / T}`.
@@ -98,14 +122,81 @@ theorem exists_one_add_norm_pow_mul_norm_fourier_le (hf : ContDiff ℝ ∞ f)
   have h := SchwartzMap.one_add_le_sup_seminorm_apply (𝕜 := ℂ) (m := (k, 0)) le_rfl le_rfl g v
   rwa [norm_iteratedFDeriv_zero, SchwartzMap.fourier_coe, hcoe] at h
 
+open MeasureTheory in
+open scoped RealInnerProductSpace in
+/-- **The Fourier transform is bounded by an `L¹` translation difference.** For an integrable `f`
+and a frequency `w ≠ 0`, `‖𝓕 f w‖ ≤ ½ ∫ ‖f (v + h) - f v‖ dv` for the translation
+`h = (2 ‖w‖²)⁻¹ w`, a vector of length `(2 ‖w‖)⁻¹` with `⟪h, w⟫ = 1 / 2`. -/
+theorem norm_fourier_le_integral_norm_half_period_translate_sub (hf : Integrable f) {w : V}
+    (hw : w ≠ 0) : ‖𝓕 f w‖ ≤ 2⁻¹ * ∫ v, ‖f (v + (2 * ‖w‖ ^ 2)⁻¹ • w) - f v‖ := by
+  rw [Real.fourier_eq, fourierIntegral_eq_half_sub_half_period_translate hw hf, norm_smul]
+  simp only [one_div, norm_inv, Complex.norm_ofNat]
+  gcongr
+  refine (norm_integral_le_integral_norm _).trans_eq (integral_congr_ae (.of_forall fun v ↦ ?_))
+  simp [norm_sub_rev]
+
+open MeasureTheory in
+/-- **Fourier decay from an `L¹` modulus of continuity.** If the `L¹` distance between an
+integrable `f` and its translate by `h` is at most `C ‖h‖ ^ α` for `‖h‖ ≤ 1`, then the Fourier
+transform of `f` decays like `⟨w⟩ ^ (-α)`: `‖𝓕 f w‖ ≤ K (1 + ‖w‖²) ^ (-α / 2)` for some `K`. -/
+theorem exists_norm_fourier_le_mul_one_add_norm_sq_rpow (hf : Integrable f) {C α : ℝ}
+    (hC : ∀ h : V, ‖h‖ ≤ 1 → ∫ v, ‖f (v + h) - f v‖ ≤ C * ‖h‖ ^ α) :
+    ∃ K, ∀ w : V, ‖𝓕 f w‖ ≤ K * (1 + ‖w‖ ^ 2) ^ (-α / 2) := by
+  set A := ∫ v, ‖f v‖
+  have hA : 0 ≤ A := integral_nonneg fun _ ↦ norm_nonneg _
+  rcases le_or_gt α 0 with hα | hα
+  · -- For `α ≤ 0` the weight is at least `1`, and `‖𝓕 f‖ ≤ ‖f‖₁` suffices.
+    refine ⟨A, fun w ↦ (Real.norm_fourier_le_integral_norm f w).trans ?_⟩
+    exact le_mul_of_one_le_right hA (Real.one_le_rpow (by nlinarith [norm_nonneg w])
+      (by linarith))
+  refine ⟨max (A * 2 ^ (α / 2)) (max C 0 / 2), fun w ↦ ?_⟩
+  have hw1 : 0 < 1 + ‖w‖ ^ 2 := by positivity
+  rcases le_or_gt ‖w‖ 1 with hw | hw
+  · -- Low frequencies: `‖𝓕 f w‖ ≤ ‖f‖₁` and `(1 + ‖w‖²) ^ (-α / 2) ≥ 2 ^ (-α / 2)`.
+    have h2 : (2 : ℝ) ^ (-α / 2) ≤ (1 + ‖w‖ ^ 2) ^ (-α / 2) :=
+      Real.rpow_le_rpow_of_nonpos hw1 (by nlinarith [norm_nonneg w]) (by linarith)
+    calc ‖𝓕 f w‖ ≤ A := Real.norm_fourier_le_integral_norm f w
+      _ = A * 2 ^ (α / 2) * 2 ^ (-α / 2) := by
+          rw [mul_assoc, ← Real.rpow_add two_pos, neg_div, add_neg_cancel, Real.rpow_zero,
+            mul_one]
+      _ ≤ max (A * 2 ^ (α / 2)) (max C 0 / 2) * (1 + ‖w‖ ^ 2) ^ (-α / 2) := by
+          gcongr
+          exact le_max_left _ _
+  · -- High frequencies: translate by `h` of length `(2 ‖w‖)⁻¹ ≤ 1`, and use
+    -- `(2 ‖w‖)⁻² ≤ (1 + ‖w‖²)⁻¹` for `‖w‖ ≥ 1`.
+    have hw0 : w ≠ 0 := norm_pos_iff.1 (one_pos.trans hw)
+    obtain ⟨h, hdef⟩ : ∃ h : V, h = (2 * ‖w‖ ^ 2)⁻¹ • w := ⟨_, rfl⟩
+    have hh : ‖h‖ = ((2 * ‖w‖) ^ 2) ^ (-1 / 2 : ℝ) := by
+      rw [← Real.rpow_natCast (2 * ‖w‖) 2, ← Real.rpow_mul (by positivity), hdef, norm_smul,
+        norm_inv, Real.norm_of_nonneg (by positivity)]
+      norm_num [Real.rpow_neg_one]
+      field_simp
+    have hh1 : ‖h‖ ≤ 1 :=
+      hh ▸ Real.rpow_le_one_of_one_le_of_nonpos (by nlinarith) (by norm_num)
+    have hhα : ‖h‖ ^ α ≤ (1 + ‖w‖ ^ 2) ^ (-α / 2) := by
+      have hexp : -1 / 2 * α = -α / 2 := by ring
+      rw [hh, ← Real.rpow_mul (by positivity), hexp]
+      exact Real.rpow_le_rpow_of_nonpos hw1 (by nlinarith) (by linarith)
+    calc ‖𝓕 f w‖ ≤ 2⁻¹ * ∫ v, ‖f (v + h) - f v‖ :=
+          hdef ▸ norm_fourier_le_integral_norm_half_period_translate_sub hf hw0
+      _ ≤ 2⁻¹ * (max C 0 * ‖h‖ ^ α) := by
+          gcongr
+          exact (hC h hh1).trans (by gcongr; exact le_max_left _ _)
+      _ ≤ 2⁻¹ * (max C 0 * (1 + ‖w‖ ^ 2) ^ (-α / 2)) := by gcongr
+      _ = max C 0 / 2 * (1 + ‖w‖ ^ 2) ^ (-α / 2) := by ring
+      _ ≤ max (A * 2 ^ (α / 2)) (max C 0 / 2) * (1 + ‖w‖ ^ 2) ^ (-α / 2) := by
+          gcongr
+          exact le_max_right _ _
+
 open MeasureTheory Real in
-/-- **Integration by parts.** If `f` is `C^N` and its derivatives of order at most `N` are
-integrable, then `(2π ‖w‖) ^ N ‖𝓕 f w‖ ≤ ∫ ‖D^N f‖`. -/
-theorem pow_mul_norm_fourier_le_integral_norm_iteratedFDeriv {N : ℕ} (hf : ContDiff ℝ N f)
+/-- **Integration by parts.** If the derivatives of `f` below order `N` are differentiable
+and its derivatives of order at most `N` are integrable, then
+`(2π ‖w‖) ^ N ‖𝓕 f w‖ ≤ ∫ ‖D^N f‖`. -/
+theorem pow_mul_norm_fourier_le_integral_norm_iteratedFDeriv {N : ℕ}
+    (hf : ∀ n < N, Differentiable ℝ (iteratedFDeriv ℝ n f))
     (hf' : ∀ n ≤ N, Integrable (iteratedFDeriv ℝ n f)) (w : V) :
     (2 * π * ‖w‖) ^ N * ‖𝓕 f w‖ ≤ ∫ v, ‖iteratedFDeriv ℝ N f v‖ := by
-  have key := congrFun (Real.fourier_iteratedFDeriv (N := N) hf
-    (fun n hn ↦ hf' n (mod_cast hn)) le_rfl) w
+  have key := congrFun (Real.fourier_iteratedFDeriv_of_differentiable hf hf') w
   have hle : ‖𝓕 (iteratedFDeriv ℝ N f) w (fun _ ↦ w)‖ ≤
       (∫ v, ‖iteratedFDeriv ℝ N f v‖) * ‖w‖ ^ N := by
     refine ((𝓕 (iteratedFDeriv ℝ N f) w).le_opNorm _).trans ?_
@@ -128,34 +219,42 @@ theorem pow_mul_norm_fourier_le_integral_norm_iteratedFDeriv {N : ℕ} (hf : Con
 
 open MeasureTheory Real in
 /-- **Explicit decay of the Fourier transform.** If `f` is `C^N`, its closed support `tsupport f`
-is contained in a measurable set `S` of finite volume, and its derivatives of order at most `N` are
+is contained in any set `S` of finite outer volume, and its derivatives of order at most `N` are
 bounded by `C`, then
 `(1 + ‖w‖) ^ N ‖𝓕 f w‖ ≤ 2 ^ N * (C * vol(S))`. The constant depends on `f` only through `C`
 and `S`, so the bound is uniform over families of functions with common such data. -/
 theorem one_add_norm_pow_mul_norm_fourier_le_of_tsupport_subset {N : ℕ} (hf : ContDiff ℝ N f)
-    {S : Set V} (hS : MeasurableSet S) (hS' : volume S ≠ ⊤) (hfS : tsupport f ⊆ S) {C : ℝ}
+    {S : Set V} (hS' : volume S ≠ ⊤) (hfS : tsupport f ⊆ S) {C : ℝ}
     (hC : ∀ p ≤ N, ∀ x, ‖iteratedFDeriv ℝ p f x‖ ≤ C) (w : V) :
     (1 + ‖w‖) ^ N * ‖𝓕 f w‖ ≤ 2 ^ N * (C * volume.real S) := by
+  have hC0 : 0 ≤ C := (norm_nonneg (iteratedFDeriv ℝ 0 f 0)).trans
+    (hC 0 (Nat.zero_le _) 0)
+  have hT : MeasurableSet (tsupport f) := (isClosed_tsupport f).measurableSet
+  have hT' : volume (tsupport f) ≠ ⊤ := measure_ne_top_of_subset hfS hS'
+  suffices h : (1 + ‖w‖) ^ N * ‖𝓕 f w‖ ≤ 2 ^ N * (C * volume.real (tsupport f)) by
+    exact h.trans (mul_le_mul_of_nonneg_left
+      (mul_le_mul_of_nonneg_left (measureReal_mono hfS hS') hC0) (by positivity))
   have hbound (p : ℕ) (hp : p ≤ N) (x : V) :
-      ‖iteratedFDeriv ℝ p f x‖ ≤ S.indicator (fun _ ↦ C) x := by
-    by_cases hx : x ∈ S
+      ‖iteratedFDeriv ℝ p f x‖ ≤ (tsupport f).indicator (fun _ ↦ C) x := by
+    by_cases hx : x ∈ tsupport f
     · simpa [hx] using hC p hp x
     · rw [Set.indicator_of_notMem hx, Function.notMem_support.1
-        fun h ↦ hx (hfS (support_iteratedFDeriv_subset p h)), norm_zero]
-  have hind : Integrable (S.indicator fun _ ↦ C) := (integrable_indicator_iff hS).2
-    (integrableOn_const hS')
+        fun h ↦ hx (support_iteratedFDeriv_subset p h), norm_zero]
+  have hind : Integrable ((tsupport f).indicator fun _ ↦ C) := (integrable_indicator_iff hT).2
+    (integrableOn_const hT')
   have hint : ∀ p ≤ N, Integrable (iteratedFDeriv ℝ p f) := fun p hp ↦
     hind.mono' (hf.continuous_iteratedFDeriv (by exact_mod_cast hp)).aestronglyMeasurable
       (ae_of_all _ (hbound p hp))
-  have hle : ∀ p ≤ N, ∫ x, ‖iteratedFDeriv ℝ p f x‖ ≤ C * volume.real S := fun p hp ↦ by
+  have hle : ∀ p ≤ N, ∫ x, ‖iteratedFDeriv ℝ p f x‖ ≤ C * volume.real (tsupport f) := fun p hp ↦ by
     refine (integral_mono (hint p hp).norm hind (hbound p hp)).trans_eq ?_
-    rw [integral_indicator_const _ hS, smul_eq_mul, mul_comm]
-  have h0 : ‖𝓕 f w‖ ≤ C * volume.real S :=
+    rw [integral_indicator_const _ hT, smul_eq_mul, mul_comm]
+  have h0 : ‖𝓕 f w‖ ≤ C * volume.real (tsupport f) :=
     (norm_fourier_le_integral_norm f w).trans (by simpa using hle 0 (Nat.zero_le _))
   rcases le_total ‖w‖ 1 with hw | hw
   · have h2 : (1 + ‖w‖) ^ N ≤ 2 ^ N := by gcongr; linarith
     exact mul_le_mul h2 h0 (norm_nonneg _) (by positivity)
-  · have hN := (pow_mul_norm_fourier_le_integral_norm_iteratedFDeriv hf hint w).trans
+  · have hN := (pow_mul_norm_fourier_le_integral_norm_iteratedFDeriv
+      (fun n hn ↦ hf.differentiable_iteratedFDeriv (by exact_mod_cast hn)) hint w).trans
       (hle N le_rfl)
     calc (1 + ‖w‖) ^ N * ‖𝓕 f w‖ ≤ (2 * ‖w‖) ^ N * ‖𝓕 f w‖ := by
           gcongr
@@ -164,7 +263,75 @@ theorem one_add_norm_pow_mul_norm_fourier_le_of_tsupport_subset {N : ℕ} (hf : 
       _ ≤ 2 ^ N * ((2 * π * ‖w‖) ^ N * ‖𝓕 f w‖) := by
           gcongr
           nlinarith [two_le_pi]
-      _ ≤ 2 ^ N * (C * volume.real S) := by gcongr
+      _ ≤ 2 ^ N * (C * volume.real (tsupport f)) := by gcongr
+
+open MeasureTheory Real in
+/-- **Fourier decay with a frequency-dependent bound.** If `f` is `C^N`, its closed support
+`tsupport f` is contained in a set `S` of finite outer volume, and its derivatives of order at most
+`N` are bounded by `C ⟨2π w⟩ ^ m`, then
+`‖𝓕 f w‖ ≤ 2 ^ N C vol(S) (2π) ^ |m| ⟨w⟩ ^ (|m| - N)`. This is the form needed for a family of
+functions indexed by a frequency `w`, such as rescaled slices of an amplitude, whose derivatives
+grow like a power of `⟨2π w⟩`. -/
+theorem norm_fourier_le_of_tsupport_subset {N : ℕ} (hf : ContDiff ℝ N f) {S : Set V}
+    (hS' : volume S ≠ ⊤) (hfS : tsupport f ⊆ S) {C m : ℝ} (w : V)
+    (hC : ∀ p ≤ N, ∀ x, ‖iteratedFDeriv ℝ p f x‖ ≤ C * (1 + ‖(2 * π) • w‖ ^ 2) ^ (m / 2)) :
+    ‖𝓕 f w‖ ≤ 2 ^ N * C * volume.real S * (2 * π) ^ |m| *
+      (1 + ‖w‖ ^ 2) ^ (-((N : ℝ) - |m|) / 2) := by
+  have h := one_add_norm_pow_mul_norm_fourier_le_of_tsupport_subset hf hS' hfS hC w
+  have hw : (1 + ‖w‖ ^ 2) ^ ((N : ℝ) / 2) ≤ (1 + ‖w‖) ^ N := by
+    simpa using one_add_norm_sq_rpow_le_one_add_norm_rpow w (Nat.cast_nonneg (α := ℝ) N)
+  have h2π : (1 + ‖(2 * π) • w‖ ^ 2) ^ (m / 2) ≤ (2 * π) ^ |m| * (1 + ‖w‖ ^ 2) ^ (|m| / 2) := by
+    refine (one_add_norm_smul_sq_rpow_le (by nlinarith [two_le_pi]) m w).trans ?_
+    gcongr
+    · nlinarith [sq_nonneg ‖w‖]
+    · linarith [le_abs_self m]
+  have hsplit : (1 + ‖w‖ ^ 2) ^ (|m| / 2) * (1 + ‖w‖ ^ 2) ^ (-(N : ℝ) / 2) =
+      (1 + ‖w‖ ^ 2) ^ (-((N : ℝ) - |m|) / 2) := by
+    rw [← Real.rpow_add (by positivity)]
+    ring_nf
+  have hF : ‖𝓕 f w‖ ≤
+      2 ^ N * (C * (1 + ‖(2 * π) • w‖ ^ 2) ^ (m / 2) * volume.real S) *
+        (1 + ‖w‖ ^ 2) ^ (-(N : ℝ) / 2) := by
+    rw [neg_div, Real.rpow_neg (by positivity), ← div_eq_mul_inv, le_div_iff₀ (by positivity)]
+    exact (mul_le_mul_of_nonneg_left hw (norm_nonneg _)).trans (by rw [mul_comm]; exact h)
+  have hC0 : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hC 0 (Nat.zero_le N) 0))
+    (by positivity)
+  calc ‖𝓕 f w‖
+      ≤ 2 ^ N * (C * ((2 * π) ^ |m| * (1 + ‖w‖ ^ 2) ^ (|m| / 2)) * volume.real S) *
+          (1 + ‖w‖ ^ 2) ^ (-(N : ℝ) / 2) := hF.trans (by gcongr)
+    _ = 2 ^ N * C * volume.real S * (2 * π) ^ |m| *
+          ((1 + ‖w‖ ^ 2) ^ (|m| / 2) * (1 + ‖w‖ ^ 2) ^ (-(N : ℝ) / 2)) := by ring
+    _ = _ := by rw [hsplit]
+
+open MeasureTheory Real in
+/-- **Uniform Fourier decay of a family.** Let `f i w` be smooth functions with closed supports in
+a set `S` of finite outer volume, indexed by `i` and a frequency `w`. If for every order `p` their
+derivatives of order `p` are bounded on `S` by `B_p ⟨2π w⟩ ^ m`, uniformly in `i` and `w`, then
+their Fourier transforms at `w` are bounded by `C ⟨w⟩ ^ (-r)`, uniformly in `i`, for some `r`
+larger than the dimension, so that the bound is integrable in `w`. -/
+theorem exists_norm_fourier_le_of_tsupport_subset {ι : Type*} {f : ι → V → V → E}
+    (hf : ∀ i w, ContDiff ℝ ∞ (f i w)) {S : Set V} (hS : volume S ≠ ⊤)
+    (hfS : ∀ i w, tsupport (f i w) ⊆ S) {m : ℝ}
+    (hB : ∀ p : ℕ, ∃ B : ℝ, ∀ i w, ∀ x ∈ S,
+      ‖iteratedFDeriv ℝ p (f i w) x‖ ≤ B * (1 + ‖(2 * π) • w‖ ^ 2) ^ (m / 2)) :
+    ∃ C r : ℝ, (Module.finrank ℝ V : ℝ) < r ∧ ∀ i w,
+      ‖𝓕 (f i w) w‖ ≤ C * (1 + ‖w‖ ^ 2) ^ (-r / 2) := by
+  choose B hB using hB
+  set N : ℕ := ⌈|m|⌉₊ + Module.finrank ℝ V + 1
+  set B' := ∑ p ∈ Finset.range (N + 1), max (B p) 0
+  refine ⟨2 ^ N * B' * volume.real S * (2 * π) ^ |m|, N - |m|, ?_, fun i w ↦ ?_⟩
+  · simp only [N]
+    push_cast
+    linarith [Nat.le_ceil |m|]
+  refine norm_fourier_le_of_tsupport_subset ((hf i w).of_le (by exact_mod_cast le_top)) hS
+    (hfS i w) w fun p hp x ↦ ?_
+  by_cases hx : x ∈ S
+  · exact (hB p i w x hx).trans (mul_le_mul_of_nonneg_right ((le_max_left _ 0).trans
+      (Finset.single_le_sum (f := fun p ↦ max (B p) 0) (fun _ _ ↦ le_max_right _ _)
+        (Finset.mem_range.2 (Nat.lt_succ_of_le hp)))) (by positivity))
+  · rw [image_eq_zero_of_notMem_tsupport fun h ↦
+      hx (hfS i w (tsupport_iteratedFDeriv_subset p h)), norm_zero]
+    exact mul_nonneg (Finset.sum_nonneg fun p _ ↦ le_max_right _ _) (by positivity)
 
 open MeasureTheory Real in
 open scoped RealInnerProductSpace in
@@ -199,6 +366,55 @@ theorem integrable_exp_neg_inner_smul (hf : Integrable f) (ξ : V) :
     Complex.exp (-(⟪v, ξ⟫ * Complex.I))).aestronglyMeasurable.smul hf.aestronglyMeasurable)
     (ae_of_all _ fun v ↦ by simp [norm_smul, Complex.norm_exp])
 
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
+open scoped RealInnerProductSpace in
+/-- The phase factor `exp(-i ⟪v, ξ⟫)` has norm `1`. -/
+theorem norm_exp_neg_inner_mul_I (v ξ : V) : ‖Complex.exp (-(⟪v, ξ⟫ * Complex.I))‖ = 1 := by
+  rw [Complex.norm_exp]
+  simp
+
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
+open scoped RealInnerProductSpace in
+/-- The phase `v ↦ exp(-i ⟪v, ξ⟫)` has derivative `-i ⟪w, ξ⟫ exp(-i ⟪v, ξ⟫)` along `w`. -/
+theorem hasLineDerivAt_exp_neg_inner_mul_I (v ξ w : V) :
+    HasLineDerivAt ℝ (fun v : V ↦ Complex.exp (-(⟪v, ξ⟫ * Complex.I)))
+      (-(⟪w, ξ⟫ * Complex.I) * Complex.exp (-(⟪v, ξ⟫ * Complex.I))) v w := by
+  have h : HasDerivAt (fun t : ℝ ↦ -((⟪v, ξ⟫ : ℂ) * Complex.I) + (t : ℂ) * -(⟪w, ξ⟫ * Complex.I))
+      (-(⟪w, ξ⟫ * Complex.I)) 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).ofReal_comp.mul_const (-((⟪w, ξ⟫ : ℂ) * Complex.I))
+      ).const_add (-((⟪v, ξ⟫ : ℂ) * Complex.I))
+  have hfun : (fun t : ℝ ↦ Complex.exp (-(⟪v + t • w, ξ⟫ * Complex.I))) =
+      fun t : ℝ ↦ Complex.exp (-((⟪v, ξ⟫ : ℂ) * Complex.I) + (t : ℂ) * -(⟪w, ξ⟫ * Complex.I)) := by
+    ext t
+    rw [inner_add_left, real_inner_smul_left]
+    push_cast
+    ring_nf
+  rw [HasLineDerivAt, hfun]
+  convert h.cexp using 1
+  simp [mul_comm]
+
+open MeasureTheory in
+open scoped RealInnerProductSpace in
+/-- **Integration by parts against the phase.** If `g'` is the derivative of `g` along `w`, and
+`g` and `g'` are integrable, then
+`∫ exp(-i ⟪v, ξ⟫) g'(v) dv = i ⟪w, ξ⟫ ∫ exp(-i ⟪v, ξ⟫) g(v) dv`. -/
+theorem integral_exp_smul_eq_of_hasLineDerivAt {g g' : V → E} {w : V} (hg : Integrable g)
+    (hg' : Integrable g') (hgd : ∀ v, HasLineDerivAt ℝ g (g' v) v w) (ξ : V) :
+    ∫ v, Complex.exp (-(⟪v, ξ⟫ * Complex.I)) • g' v =
+      (⟪w, ξ⟫ * Complex.I) • ∫ v, Complex.exp (-(⟪v, ξ⟫ * Complex.I)) • g v := by
+  have h := integral_bilinear_hasLineDerivAt_right_eq_neg_left_of_integrable
+    (B := ContinuousLinearMap.lsmul ℝ ℂ) (μ := volume)
+    (f := fun v : V ↦ Complex.exp (-(⟪v, ξ⟫ * Complex.I)))
+    (f' := fun v ↦ -(⟪w, ξ⟫ * Complex.I) * Complex.exp (-(⟪v, ξ⟫ * Complex.I)))
+    (g := g) (g' := g')
+    (by simpa only [ContinuousLinearMap.lsmul_apply, mul_smul, Pi.smul_def] using
+      (integrable_exp_neg_inner_smul hg ξ).smul (-(⟪w, ξ⟫ * Complex.I) : ℂ))
+    (by simpa only [ContinuousLinearMap.lsmul_apply] using integrable_exp_neg_inner_smul hg' ξ)
+    (by simpa only [ContinuousLinearMap.lsmul_apply] using integrable_exp_neg_inner_smul hg ξ)
+    (fun v _ ↦ hasLineDerivAt_exp_neg_inner_mul_I v ξ w) (fun v _ ↦ hgd v)
+  simp only [ContinuousLinearMap.lsmul_apply, mul_smul, integral_smul] at h
+  rw [h, neg_smul, neg_neg]
+
 section Circle
 
 open Complex
@@ -211,7 +427,7 @@ variable {T : ℝ} [hT : Fact (0 < T)]
 bounded. -/
 theorem exists_abs_pow_mul_norm_fourierCoeff_le {f : AddCircle T → ℂ} {k : ℕ}
     (hf : ContDiff ℝ k fun x : ℝ ↦ f x) :
-    ∃ C, ∀ n : ℤ, |(n : ℝ)| ^ k * ‖fourierCoeff f n‖ ≤ C := by
+    ∃ C, ∀ n : ℤ, |(n : ℝ)| ^ k * ‖AddCircle.fourierCoeff f n‖ ≤ C := by
   obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 0 + T)).exists_bound_of_continuousOn
     (hf.continuous_iteratedDeriv k le_rfl).continuousOn
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 ⟨le_rfl, by linarith [hT.out]⟩)
@@ -233,14 +449,15 @@ theorem exists_abs_pow_mul_norm_fourierCoeff_le {f : AddCircle T → ℂ} {k : �
     have hT0 : 0 < T ^ k := pow_pos hT.out k
     rw [div_pow]
     calc |(n : ℝ)| ^ k * _ = T ^ k / (2 * π) ^ k *
-        ((2 * π) ^ k * |(n : ℝ)| ^ k / T ^ k * ‖fourierCoeffOn _ (fun x : ℝ ↦ f x) n‖) := by
+        ((2 * π) ^ k * |(n : ℝ)| ^ k / T ^ k * ‖AddCircle.fourierCoeffOn _ (fun x : ℝ ↦ f x) n‖) :=
+            by
           field_simp
       _ ≤ T ^ k / (2 * π) ^ k * M := by gcongr
 
 /-- **A `C²` function on the circle has summable Fourier coefficients**, since they are
 `O(n⁻²)` (`exists_abs_pow_mul_norm_fourierCoeff_le`). -/
 theorem summable_fourierCoeff_of_contDiff {f : AddCircle T → ℂ}
-    (hf : ContDiff ℝ 2 fun x : ℝ ↦ f x) : Summable (fourierCoeff f) := by
+    (hf : ContDiff ℝ 2 fun x : ℝ ↦ f x) : Summable (AddCircle.fourierCoeff f) := by
   obtain ⟨C, hC⟩ := exists_abs_pow_mul_norm_fourierCoeff_le hf
   refine ((Real.summable_one_div_int_pow.mpr one_lt_two).mul_left C).of_norm_bounded_eventually ?_
   filter_upwards [Filter.eventually_cofinite_ne 0] with n hn
@@ -284,6 +501,25 @@ theorem integral_eq_integral_add_mul_I_of_differentiableOn_strip {h : ℂ → �
   rw [hside, add_sub_cancel_right, sub_eq_zero] at key
   exact key
 
+omit hT in
+/-- **Translating a period integral by a complex number.** If `h` is entire and `T`-periodic, then
+its integral over a period of the line `ℝ + w` equals its integral over a period of the real axis,
+for every `w : ℂ`. The real part of `w` does not matter by periodicity, and the imaginary part by
+`TauCeti.integral_eq_integral_add_mul_I_of_differentiableOn_strip`. -/
+theorem _root_.Function.Periodic.intervalIntegral_comp_add_eq_of_differentiable {h : ℂ → ℂ}
+    (hper : Function.Periodic h T) (hh : Differentiable ℂ h) (w : ℂ) :
+    ∫ x in (0 : ℝ)..T, h (x + w) = ∫ x in (0 : ℝ)..T, h x := by
+  have hline : Function.Periodic (fun t : ℝ ↦ h (t + w.im * I)) T := fun t ↦ by
+    simpa [add_right_comm] using hper (t + w.im * I)
+  have hre : ∫ x in (0 : ℝ)..T, h (x + w) = ∫ x in (0 : ℝ)..T, h (x + w.im * I) := by
+    have hw (x : ℝ) : h (x + w) = h (((x + w.re : ℝ) : ℂ) + w.im * I) := by
+      rw [ofReal_add, add_assoc, re_add_im]
+    simp_rw [hw]
+    rw [intervalIntegral.integral_comp_add_right (fun t : ℝ ↦ h (t + w.im * I)), zero_add,
+      add_comm T, hline.intervalIntegral_add_eq w.re 0, zero_add]
+  rw [hre, integral_eq_integral_add_mul_I_of_differentiableOn_strip (fun z _ ↦ hper z)
+    hh.differentiableOn]
+
 /-- **Exponential decay of the Fourier coefficients of a function holomorphic in a strip.** If
 `f : AddCircle T → ℂ` is the restriction to `ℝ` of a function `g` which is `T`-periodic and
 holomorphic on the closed strip `|Im z| ≤ δ`, and bounded there by `M`, then
@@ -292,7 +528,7 @@ theorem norm_fourierCoeff_le_of_differentiableOn_strip {f : AddCircle T → ℂ}
     {δ M : ℝ} (hδ : 0 ≤ δ) (hfg : ∀ x : ℝ, f x = g x)
     (hper : ∀ z : ℂ, |z.im| ≤ δ → g (z + T) = g z)
     (hg : DifferentiableOn ℂ g {z | |z.im| ≤ δ}) (hM : ∀ z : ℂ, |z.im| ≤ δ → ‖g z‖ ≤ M)
-    (n : ℤ) : ‖fourierCoeff f n‖ ≤ M * Real.exp (-(2 * π * |(n : ℝ)| * δ / T)) := by
+    (n : ℤ) : ‖AddCircle.fourierCoeff f n‖ ≤ M * Real.exp (-(2 * π * |(n : ℝ)| * δ / T)) := by
   have hT0 : 0 < T := hT.out
   -- The contour of the coefficient integral is shifted to the horizontal line `Im z = y`, on the
   -- side of the real axis where the Fourier monomial `e^{-2πinz/T}` is small.
@@ -317,12 +553,12 @@ theorem norm_fourierCoeff_le_of_differentiableOn_strip {f : AddCircle T → ℂ}
     rw [hh, norm_mul, norm_exp, hre, mul_comm]
     exact mul_le_mul_of_nonneg_right (hM _ (by simp [hyδ])) (Real.exp_pos _).le
   -- The coefficient is `T⁻¹ ∫₀ᵀ h`, which is now bounded by the shifted integral.
-  rw [fourierCoeff_eq_fourierCoeffOn 0, fourierCoeffOn_eq_integral]
-  have hint : ∫ x in (0 : ℝ)..0 + T, fourier (-n) (x : AddCircle (0 + T - 0)) • f x =
+  rw [fourierCoeff_eq_fourierCoeffOn 0, AddCircle.fourierCoeffOn_eq_integral]
+  have hint : ∫ x in (0 : ℝ)..0 + T, AddCircle.fourier (-n) (x : AddCircle (0 + T - 0)) • f x =
       ∫ x in (0 : ℝ)..T, h x := by
     rw [zero_add]
     refine intervalIntegral.integral_congr fun x _ ↦ ?_
-    rw [fourier_coe_apply, hfg, smul_eq_mul, hh]
+    rw [AddCircle.fourier_coe_apply, hfg, smul_eq_mul, hh]
     congr 2
     push_cast
     ring
@@ -347,7 +583,8 @@ local instance decayTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 class `C²`, its Fourier coefficients on `[0, 2π]` are summable. -/
 theorem summable_fourierCoeffOn_circleMap_of_contDiff {φ : ℂ → ℂ}
     (hφ : ContDiff ℝ 2 fun θ ↦ φ (circleMap 0 1 θ)) :
-    Summable fun n : ℤ ↦ fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n := by
+    Summable fun n : ℤ ↦ AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n
+        := by
   convert summable_fourierCoeff_of_contDiff (f := fun x : AddCircle (2 * π) ↦ φ (toCircle x))
     (by simpa [coe_toCircle_coe_eq_circleMap] using hφ) using 1
   exact (funext (fourierCoeff_comp_toCircle φ)).symm

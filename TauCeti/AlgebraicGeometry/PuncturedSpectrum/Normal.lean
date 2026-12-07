@@ -14,8 +14,8 @@ import Mathlib.RingTheory.LocalProperties.Reduced
 # Normality from the Hartogs property
 
 Let `W` be an open subset of `Spec B` such that every section of `Spec B` over `W` comes from a
-unique element of `B`, and such that `B_q` is an integrally closed domain at every point `q` of `W`.
-Then `B` is integrally closed in each localization `E` of `B` at nonzerodivisors. Indeed, an
+unique element of `B`, and such that `B_q` is integrally closed at every point `q` of `W`. Then `B`
+is integrally closed in each localization `E` of `B` at nonzerodivisors. Indeed, an
 element `x / t` of `E` which is integral over `B` lies in `B_q` for every `q ∈ W`, these local
 fractions glue to a section of `Spec B` over `W`, and the element `c` of `B` restricting to this
 section satisfies `c t = x`, because `c t - x` vanishes at every point of `W`.
@@ -78,31 +78,33 @@ private theorem mul_mul_eq_of_mul_eq_mul {t x b₁ u₁ w₁ b₂ u₂ w₂ : B}
 `Spec B` viewed on the topological space `PrimeSpectrum B`. -/
 private theorem isIntegrallyClosedIn_of_toOpenₗ_bijective (hT : T ≤ B⁰)
     (U : Opens (PrimeSpectrum.Top B))
-    (hU : ∀ p : PrimeSpectrum B, p ∈ U → IsDomain (Localization.AtPrime p.asIdeal) ∧
-      IsIntegrallyClosed (Localization.AtPrime p.asIdeal))
+    (hU : ∀ p : PrimeSpectrum B, p ∈ U → IsIntegrallyClosed (Localization.AtPrime p.asIdeal))
     (hbij : Function.Bijective (toOpenₗ B B U)) :
     IsIntegrallyClosedIn B E := by
   refine isIntegrallyClosedIn_iff.mpr ⟨IsLocalization.injective E hT, fun {e} he ↦ ?_⟩
   obtain ⟨⟨x, t⟩, rfl⟩ := IsLocalization.mk'_surjective T e
   -- At each point `q` of `U`, `x / t` is a fraction `b q / u q` of `B_q`.
-  have key (q : U) : ∃ b u w : B, u ∉ q.1.asIdeal ∧ w ∉ q.1.asIdeal ∧
+  have key (q : U) : ∃ b u w : B, u ∉ q.val.asIdeal ∧ w ∉ q.val.asIdeal ∧
       w * (b * t) = w * (u * x) := by
-    obtain ⟨_, _⟩ := hU q.1 q.2
-    exact IsLocalization.exists_mul_eq_mul_of_isIntegral_mk' hT x t he q.1.asIdeal
+    have := hU q.val q.property
+    obtain ⟨b, u, w, hu, hw, h⟩ :=
+      IsLocalization.exists_mul_eq_mul_of_isIntegral_mk' hT x t he q.val.asIdeal.primeCompl
+    exact ⟨b, u, w, Ideal.mem_primeCompl_iff.mp hu, Ideal.mem_primeCompl_iff.mp hw, h⟩
   choose b u w hu hw hbu using key
   -- These fractions glue to a section of `Spec B` over `U`.
-  let s : (structureSheafInType B B).1.obj (op U) :=
+  let s : (structureSheafInType B B).obj.obj (op U) :=
     ⟨fun q ↦ LocalizedModule.mk (b q) ⟨u q, hu q⟩, fun q₀ ↦ by
       let V := U ⊓ PrimeSpectrum.basicOpen (u q₀ * w q₀)
       let i : V ⟶ U := homOfLE inf_le_left
-      refine ⟨V, ⟨q₀.2, q₀.1.isPrime.mul_notMem (hu q₀) (hw q₀)⟩, i, b q₀, u q₀, fun q ↦ ?_⟩
-      have hq : u q₀ * w q₀ ∉ (i q).1.asIdeal := q.2.2
-      have h₀ : u q₀ ∉ (i q).1.asIdeal := fun h ↦ hq (Ideal.mul_mem_right _ _ h)
-      have h₀' : w q₀ ∉ (i q).1.asIdeal := fun h ↦ hq (Ideal.mul_mem_left _ _ h)
+      refine ⟨V, ⟨q₀.property, q₀.val.isPrime.mul_notMem (hu q₀) (hw q₀)⟩, i, b q₀, u q₀,
+          fun q ↦ ?_⟩
+      have hq : u q₀ * w q₀ ∉ (i q).val.asIdeal := q.property.2
+      have h₀ : u q₀ ∉ (i q).val.asIdeal := fun h ↦ hq (Ideal.mul_mem_right _ _ h)
+      have h₀' : w q₀ ∉ (i q).val.asIdeal := fun h ↦ hq (Ideal.mul_mem_left _ _ h)
       refine ⟨h₀, LocalizedModule.mk_eq.mpr
-        ⟨⟨w (i q) * w q₀, (i q).1.isPrime.mul_notMem (hw (i q)) h₀'⟩, ?_⟩⟩
+        ⟨⟨w (i q) * w q₀, (i q).val.isPrime.mul_notMem (hw (i q)) h₀'⟩, ?_⟩⟩
       simp only [Submonoid.smul_def, smul_eq_mul]
-      linear_combination mul_mul_eq_of_mul_eq_mul (hT t.2) (hbu (i q)) (hbu q₀)⟩
+      linear_combination mul_mul_eq_of_mul_eq_mul (hT t.property) (hbu (i q)) (hbu q₀)⟩
   obtain ⟨c, hc⟩ := hbij.2 s
   refine ⟨c, (IsLocalization.eq_mk'_iff_mul_eq).mpr ?_⟩
   rw [← map_mul]
@@ -110,7 +112,7 @@ private theorem isIntegrallyClosedIn_of_toOpenₗ_bijective (hT : T ≤ B⁰)
   suffices c * t = x by rw [this]
   rw [← sub_eq_zero]
   refine hbij.1 (((toOpenₗ B B U).map_zero).symm ▸ Subtype.ext (funext fun q ↦ ?_))
-  have hcq := congrArg (fun r ↦ r.1 q) hc
+  have hcq := congrArg (fun r ↦ r.val q) hc
   -- Evaluated at `q`, the two sections are the fractions `c / 1` and `b q / u q`.
   rw [toOpenₗ_eq_const] at hcq
   dsimp only [s] at hcq
@@ -120,17 +122,16 @@ private theorem isIntegrallyClosedIn_of_toOpenₗ_bijective (hT : T ≤ B⁰)
   rw [toOpenₗ_eq_const]
   refine (const_apply _ _ _ _ _).trans ?_
   refine (LocalizedModule.mk_eq.mpr ⟨⟨v * w q * u q, ?_⟩, ?_⟩).trans (LocalizedModule.zero_mk 1)
-  · exact q.1.isPrime.mul_notMem (q.1.isPrime.mul_notMem v.2 (hw q)) (hu q)
+  · exact q.val.isPrime.mul_notMem (q.val.isPrime.mul_notMem v.property (hw q)) (hu q)
   simp only [Submonoid.smul_def, OneMemClass.coe_one, smul_eq_mul, one_mul, mul_zero]
   linear_combination (w q * t) * hv + v * hbu q
 
 /-- Let `W` be an open subset of `Spec B` such that restriction of sections of `Spec B` to `W` is
-bijective and `B_q` is an integrally closed domain at every point `q` of `W`. Then `B` is
-integrally closed in every localization of `B` at a submonoid of nonzerodivisors. -/
+bijective and `B_q` is integrally closed at every point `q` of `W`. Then `B` is integrally closed
+in every localization of `B` at a submonoid of nonzerodivisors. -/
 theorem isIntegrallyClosedIn_of_presheaf_map_leTop_bijective (hT : T ≤ B⁰)
     (W : (Spec (.of B)).Opens)
-    (hW : ∀ p : PrimeSpectrum B, p ∈ W → IsDomain (Localization.AtPrime p.asIdeal) ∧
-      IsIntegrallyClosed (Localization.AtPrime p.asIdeal))
+    (hW : ∀ p : PrimeSpectrum B, p ∈ W → IsIntegrallyClosed (Localization.AtPrime p.asIdeal))
     (hbij : Function.Bijective ((Spec (.of B)).presheaf.map W.leTop.op)) :
     IsIntegrallyClosedIn B E :=
   isIntegrallyClosedIn_of_toOpenₗ_bijective hT W hW
@@ -146,20 +147,19 @@ theorem isReduced_of_presheaf_map_leTop_injective (W : (Spec (.of B)).Opens)
     hinj.comp (toOpenₗ_top_bijective (R := B) (M := B)).1
   refine ⟨fun b hb ↦ hinj' (((toOpenₗ B B W).map_zero).symm ▸
     Subtype.ext (funext fun q ↦ ?_))⟩
-  have := hW q.1 q.2
-  obtain ⟨c, hc⟩ := (IsLocalization.map_eq_zero_iff q.1.asIdeal.primeCompl _ _).mp
-    (hb.map (algebraMap B (Localization.AtPrime q.1.asIdeal))).eq_zero
+  have := hW q.val q.property
+  obtain ⟨c, hc⟩ := (IsLocalization.map_eq_zero_iff q.val.asIdeal.primeCompl _ _).mp
+    (hb.map (algebraMap B (Localization.AtPrime q.val.asIdeal))).eq_zero
   -- `toOpenₗ` sends `b` to the family of fractions `b / 1`.
-  refine (congrArg (·.1 q) (toOpenₗ_eq_const _ b)).trans ((const_apply _ _ _ _ _).trans ?_)
+  refine (congrArg (·.val q) (toOpenₗ_eq_const _ b)).trans ((const_apply _ _ _ _ _).trans ?_)
   exact (LocalizedModule.mk_eq.mpr ⟨c, by simp [Submonoid.smul_def, hc]⟩).trans
     (LocalizedModule.zero_mk 1)
 
 /-- Let `W` be an open subset of `Spec B` such that restriction of sections of `Spec B` to `W` is
-bijective and `B_q` is an integrally closed domain at every point `q` of `W`. Then `B` is
-integrally closed in its total ring of fractions. -/
+bijective and `B_q` is integrally closed at every point `q` of `W`. Then `B` is integrally closed
+in its total ring of fractions. -/
 theorem isIntegrallyClosed_of_presheaf_map_leTop_bijective (W : (Spec (.of B)).Opens)
-    (hW : ∀ p : PrimeSpectrum B, p ∈ W → IsDomain (Localization.AtPrime p.asIdeal) ∧
-      IsIntegrallyClosed (Localization.AtPrime p.asIdeal))
+    (hW : ∀ p : PrimeSpectrum B, p ∈ W → IsIntegrallyClosed (Localization.AtPrime p.asIdeal))
     (hbij : Function.Bijective ((Spec (.of B)).presheaf.map W.leTop.op)) :
     IsIntegrallyClosed B :=
   (isIntegrallyClosed_iff_isIntegrallyClosedIn (FractionRing B)).mpr
@@ -204,7 +204,8 @@ theorem isDomain_and_isIntegrallyClosed_localization_atPrime_of_isEtaleAt {A : T
       (Localization (Algebra.algebraMapSubmonoid B A⁰))).toRingHom
     (IsLocalization.algEquiv _ _ _).injective
   -- `B` is integrally closed in `E`, so it is normal.
-  have := isIntegrallyClosedIn_of_presheaf_map_leTop_bijective (E := E) hT W hW hbij
+  have := isIntegrallyClosedIn_of_presheaf_map_leTop_bijective (E := E) hT W
+    (fun p hp ↦ (hW p hp).2) hbij
   exact ⟨IsIntegrallyClosedIn.isDomain_localization_atPrime E q,
     IsIntegrallyClosedIn.isIntegrallyClosed_localization_atPrime E q⟩
 

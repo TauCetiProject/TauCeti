@@ -6,20 +6,71 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Logic.Equiv.Basic
+public import Mathlib.Logic.Equiv.Set
 public import Mathlib.Logic.Equiv.Sum
 
 /-!
-# Removing a left summand from a sum type
+# Equivalences of sum types
 
 For `a : α`, the elements of `α ⊕ β` other than `Sum.inl a` are the disjoint union of the
 elements of `α` other than `a` and of `β`. This file records this equivalence,
 `Equiv.sumSubtypeNe`, which identifies the columns left after deleting the column `Sum.inl a` of a
 matrix whose columns are indexed by `α ⊕ β`.
+
+Similarly, if `e : α ≃ β ⊕ γ`, the elements of `α` outside the image of `β` are identified with
+`γ` (`Equiv.complRangeSymmInl`). This counts the new elements when `α` is presented as an old part
+`β` together with new elements indexed by `γ`, as for the cells of a CW complex built from a
+subcomplex by attaching cells.
+
+The constructor equations for `Equiv.subtypeSum` compute the equivalence between a subtype of
+a sum and the sum of the two restricted subtypes, in both directions.
+
+`Equiv.quotSumLiftRel` splits a quotient of a sum into two quotients when the relation
+has no steps between the summands.
+
+The lemmas `Equiv.sumSigmaDistrib_apply_sigmaMap_inl` and `Equiv.sumSigmaDistrib_apply_sigmaMap_inr`
+compute Mathlib's `Equiv.sumSigmaDistrib` on the two parts of a disjoint union indexed by a sum,
+included by `Sigma.map`. They are not simp lemmas: Mathlib's simp lemma
+`Equiv.sumSigmaDistrib_apply` rewrites their left-hand sides first.
+
+`Equiv.sumRightComm` swaps the last two summands of `(α ⊕ β) ⊕ γ`, the right-handed analogue of
+Mathlib's `Equiv.sumAssoc` and `Equiv.sumComm`; it is its own inverse up to swapping `β` and `γ`.
+
+`Equiv.sumInterleave` regroups four pairs of summands into the sum of their left and right
+components, using Mathlib’s four-way commutations. Its application lemmas compute the image of
+each summand.
 -/
 
 public section
 
 namespace Equiv
+
+@[simp] theorem subtypeSum_apply_inl {α β : Type*} {p : α ⊕ β → Prop}
+    (a : α) (ha : p (Sum.inl a)) :
+    subtypeSum (p := p) ⟨Sum.inl a, ha⟩ = Sum.inl ⟨a, ha⟩ :=
+  (rfl)
+
+@[simp] theorem subtypeSum_apply_inr {α β : Type*} {p : α ⊕ β → Prop}
+    (b : β) (hb : p (Sum.inr b)) :
+    subtypeSum (p := p) ⟨Sum.inr b, hb⟩ = Sum.inr ⟨b, hb⟩ :=
+  (rfl)
+
+@[simp] theorem subtypeSum_symm_apply_inl {α β : Type*} {p : α ⊕ β → Prop}
+    (a : {a // p (Sum.inl a)}) :
+    (subtypeSum (p := p)).symm (Sum.inl a) = ⟨Sum.inl a.val, a.property⟩ :=
+  (rfl)
+
+@[simp] theorem subtypeSum_symm_apply_inr {α β : Type*} {p : α ⊕ β → Prop}
+    (b : {b // p (Sum.inr b)}) :
+    (subtypeSum (p := p)).symm (Sum.inr b) = ⟨Sum.inr b.val, b.property⟩ :=
+  (rfl)
+
+/-- Forgetting the subtype conditions after splitting a subtype of a sum recovers its value. -/
+theorem map_subtypeSum_apply {α β : Type*} {p : α ⊕ β → Prop} (x : {c // p c}) :
+    Sum.map Subtype.val Subtype.val (subtypeSum x) = x.val := by
+  rcases x with ⟨a | b, h⟩
+  · rw [subtypeSum_apply_inl, Sum.map_inl]
+  · rw [subtypeSum_apply_inr, Sum.map_inr]
 
 /-- The disjoint union of the elements other than `a` and of `β`, as the subtype of `α ⊕ β` of the
 elements other than `Sum.inl a`. -/
@@ -32,6 +83,143 @@ def sumSubtypeNe {α β : Type*} (a : α) : ({x // x ≠ a} ⊕ β) ≃ {j : α 
 @[simp]
 theorem coe_sumSubtypeNe_apply {α β : Type*} (a : α) (x : {x // x ≠ a} ⊕ β) :
     (sumSubtypeNe a x : α ⊕ β) = Sum.map Subtype.val id x := by
-  rcases x with x | y <;> simp [sumSubtypeNe, Equiv.subtypeSum]
+  rcases x with x | y <;> simp [sumSubtypeNe]
+
+/-- For `e : α ≃ β ⊕ γ`, the elements of `α` outside the image of `β` correspond to `γ`, through
+`e`. -/
+def complRangeSymmInl {α β γ : Type*} (e : α ≃ β ⊕ γ) : ↥(Set.range (e.symm ∘ Sum.inl))ᶜ ≃ γ :=
+  (e.subtypeEquiv fun x ↦ not_congr
+    ⟨fun ⟨b, hb⟩ ↦ ⟨b, by rw [← hb, Function.comp_apply, Equiv.apply_symm_apply]⟩,
+      fun ⟨b, hb⟩ ↦ ⟨b, by rw [Function.comp_apply, hb, Equiv.symm_apply_apply]⟩⟩).trans <|
+    (Set.equivOfEq Set.compl_range_inl).trans (Equiv.Set.rangeInr _ _)
+
+/-- `Equiv.complRangeSymmInl e x` is the `γ`-component of `e x`. -/
+@[simp]
+theorem inr_complRangeSymmInl_apply {α β γ : Type*} (e : α ≃ β ⊕ γ)
+    (x : ↥(Set.range (e.symm ∘ Sum.inl))ᶜ) : Sum.inr (e.complRangeSymmInl x) = e x := by
+  rcases hex : e x with b | c
+  · exact absurd ⟨b, by rw [Function.comp_apply, ← hex, Equiv.symm_apply_apply]⟩ x.property
+  · simp [complRangeSymmInl, Equiv.Set.rangeInr, hex]
+
+/-- The inverse of `Equiv.complRangeSymmInl e` sends `c` to `e.symm (Sum.inr c)`. -/
+@[simp]
+theorem coe_complRangeSymmInl_symm_apply {α β γ : Type*} (e : α ≃ β ⊕ γ) (c : γ) :
+    (e.complRangeSymmInl.symm c : α) = e.symm (Sum.inr c) :=
+  (e.symm_apply_eq.2 (by rw [← inr_complRangeSymmInl_apply, apply_symm_apply])).symm
+
+/-- `Equiv.sumSigmaDistrib` sends the part of a disjoint union indexed by `α` to the first
+summand. -/
+theorem sumSigmaDistrib_apply_sigmaMap_inl {α β : Type*} (t : α ⊕ β → Type*)
+    (x : Σ i, t (.inl i)) : sumSigmaDistrib t (Sigma.map Sum.inl (fun _ ↦ id) x) = .inl x :=
+  (rfl)
+
+/-- `Equiv.sumSigmaDistrib` sends the part of a disjoint union indexed by `β` to the second
+summand. -/
+theorem sumSigmaDistrib_apply_sigmaMap_inr {α β : Type*} (t : α ⊕ β → Type*)
+    (x : Σ i, t (.inr i)) : sumSigmaDistrib t (Sigma.map Sum.inr (fun _ ↦ id) x) = .inr x :=
+  (rfl)
+
+/-- Quotienting a disjoint sum by relations confined to each summand gives the sum of
+the corresponding quotients. -/
+def quotSumLiftRel {α β : Type*} (r : α → α → Prop) (s : β → β → Prop) :
+    Quot (Sum.LiftRel r s) ≃ Quot r ⊕ Quot s where
+  toFun := Quot.lift (Sum.map (Quot.mk r) (Quot.mk s)) (by
+    intro x y h
+    cases h with
+    | inl h => exact congrArg Sum.inl (Quot.sound h)
+    | inr h => exact congrArg Sum.inr (Quot.sound h))
+  invFun := Sum.elim (Quot.map Sum.inl (fun _ _ h ↦ .inl h))
+    (Quot.map Sum.inr (fun _ _ h ↦ .inr h))
+  left_inv := by rintro ⟨x | x⟩ <;> rfl
+  right_inv := by
+    rintro (x | x) <;> induction x using Quot.inductionOn <;> rfl
+
+@[simp] theorem quotSumLiftRel_mk_inl {α β : Type*} (r : α → α → Prop) (s : β → β → Prop) (a : α) :
+    quotSumLiftRel r s (Quot.mk _ (Sum.inl a)) = Sum.inl (Quot.mk r a) := (rfl)
+
+@[simp] theorem quotSumLiftRel_mk_inr {α β : Type*} (r : α → α → Prop) (s : β → β → Prop) (b : β) :
+    quotSumLiftRel r s (Quot.mk _ (Sum.inr b)) = Sum.inr (Quot.mk s b) := (rfl)
+
+@[simp] theorem quotSumLiftRel_symm_inl_mk {α β : Type*}
+    (r : α → α → Prop) (s : β → β → Prop) (a : α) :
+    (quotSumLiftRel r s).symm (Sum.inl (Quot.mk r a)) = Quot.mk _ (Sum.inl a) := (rfl)
+
+@[simp] theorem quotSumLiftRel_symm_inr_mk {α β : Type*}
+    (r : α → α → Prop) (s : β → β → Prop) (b : β) :
+    (quotSumLiftRel r s).symm (Sum.inr (Quot.mk s b)) = Quot.mk _ (Sum.inr b) := (rfl)
+
+section SumRightComm
+
+/-- Swap the last two summands: `(α ⊕ β) ⊕ γ ≃ (α ⊕ γ) ⊕ β`. -/
+@[expose] def sumRightComm (α β γ : Type*) : (α ⊕ β) ⊕ γ ≃ (α ⊕ γ) ⊕ β where
+  toFun := Sum.elim (Sum.map Sum.inl id) (Sum.inl ∘ Sum.inr)
+  invFun := Sum.elim (Sum.map Sum.inl id) (Sum.inl ∘ Sum.inr)
+  left_inv := by rintro ((a | b) | c) <;> rfl
+  right_inv := by rintro ((a | c) | b) <;> rfl
+
+variable (α β γ : Type*)
+
+/-- `Equiv.sumRightComm` fixes the first summand. -/
+@[simp] theorem sumRightComm_apply_inl_inl (a : α) :
+    sumRightComm α β γ (.inl (.inl a)) = .inl (.inl a) := (rfl)
+
+/-- `Equiv.sumRightComm` sends the second summand to the last one. -/
+@[simp] theorem sumRightComm_apply_inl_inr (b : β) :
+    sumRightComm α β γ (.inl (.inr b)) = .inr b := (rfl)
+
+/-- `Equiv.sumRightComm` sends the last summand to the second one. -/
+@[simp] theorem sumRightComm_apply_inr (c : γ) :
+    sumRightComm α β γ (.inr c) = .inl (.inr c) := (rfl)
+
+/-- `Equiv.sumRightComm` is inverted by swapping the last two summands back. -/
+@[simp] theorem sumRightComm_symm : (sumRightComm α β γ).symm = sumRightComm α γ β := (rfl)
+
+end SumRightComm
+
+section SumInterleave
+
+/-- Regroup four pairs of summands into the sum of their left and right components. -/
+def sumInterleave (α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ : Type*) :
+    (α₁ ⊕ α₂) ⊕ (β₁ ⊕ β₂) ⊕ (γ₁ ⊕ γ₂) ⊕ (δ₁ ⊕ δ₂) ≃
+      (α₁ ⊕ β₁ ⊕ γ₁ ⊕ δ₁) ⊕ (α₂ ⊕ β₂ ⊕ γ₂ ⊕ δ₂) :=
+  (Equiv.sumCongr (Equiv.refl _) ((Equiv.sumCongr (Equiv.refl _)
+    (Equiv.sumSumSumComm _ _ _ _)).trans (Equiv.sumSumSumComm _ _ _ _))).trans
+    (Equiv.sumSumSumComm _ _ _ _)
+
+variable (α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ : Type*)
+
+@[simp] theorem sumInterleave_inl_inl (a : α₁) :
+    sumInterleave α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ (.inl (.inl a)) =
+      .inl (.inl a) := (rfl)
+
+@[simp] theorem sumInterleave_inl_inr (a : α₂) :
+    sumInterleave α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ (.inl (.inr a)) =
+      .inr (.inl a) := (rfl)
+
+@[simp] theorem sumInterleave_inr_inl_inl (b : β₁) :
+    sumInterleave α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ (.inr (.inl (.inl b))) =
+      .inl (.inr (.inl b)) := (rfl)
+
+@[simp] theorem sumInterleave_inr_inl_inr (b : β₂) :
+    sumInterleave α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ (.inr (.inl (.inr b))) =
+      .inr (.inr (.inl b)) := (rfl)
+
+@[simp] theorem sumInterleave_inr_inr_inl_inl (c : γ₁) :
+    sumInterleave α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ (.inr (.inr (.inl (.inl c)))) =
+      .inl (.inr (.inr (.inl c))) := (rfl)
+
+@[simp] theorem sumInterleave_inr_inr_inl_inr (c : γ₂) :
+    sumInterleave α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ (.inr (.inr (.inl (.inr c)))) =
+      .inr (.inr (.inr (.inl c))) := (rfl)
+
+@[simp] theorem sumInterleave_inr_inr_inr_inl (d : δ₁) :
+    sumInterleave α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ (.inr (.inr (.inr (.inl d)))) =
+      .inl (.inr (.inr (.inr d))) := (rfl)
+
+@[simp] theorem sumInterleave_inr_inr_inr_inr (d : δ₂) :
+    sumInterleave α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ (.inr (.inr (.inr (.inr d)))) =
+      .inr (.inr (.inr (.inr d))) := (rfl)
+
+end SumInterleave
 
 end Equiv

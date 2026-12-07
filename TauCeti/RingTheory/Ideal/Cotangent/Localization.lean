@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Ideal.Cotangent
 public import Mathlib.RingTheory.RegularLocalRing.Defs
+import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import Mathlib.RingTheory.Localization.Integer
 
 /-!
 # Cotangent spaces and localization at a maximal ideal
@@ -22,8 +24,15 @@ off from the dimension of `p / p²` over `R / p`.
 This is the localization bridge used to compare the augmentation-ideal model of the tangent
 space of an affine group with the Zariski tangent space of its spectrum at the identity.
 
+The file also has a lemma at an arbitrary prime `q` of a ring `A`,
+`Ideal.exists_lift_linearIndependent_toCotangent`: a finite family in the maximal ideal of a
+localization of `A` at `q` can be cleared of denominators while preserving linear independence
+of its cotangent classes and its product up to a unit.
+
 ## Main declarations
 
+* `Ideal.exists_lift_linearIndependent_toCotangent`: clears denominators in a finite family
+  with linearly independent cotangent classes.
 * `Ideal.cotangentLocalizationEquiv`: localization at a maximal ideal preserves the cotangent
   space.
 * `Ideal.cotangentLocalizationEquiv_smul`: the equivalence is semilinear for the canonical
@@ -43,6 +52,33 @@ public section
 open IsLocalRing
 
 namespace Ideal
+
+/-- Let `L` be a localization of `A` at a prime `q`. A finite family in the maximal ideal of `L`
+with linearly independent cotangent classes admits representatives in `A` whose images still
+have linearly independent cotangent classes and whose product agrees with the original product
+in `L` up to a unit. -/
+theorem exists_lift_linearIndependent_toCotangent {A L : Type*} [CommRing A] [CommRing L]
+    [Algebra A L] (q : Ideal A) [q.IsPrime] [IsLocalization.AtPrime L q] [IsLocalRing L]
+    {ι : Type*} [Fintype ι] (f : ι → maximalIdeal L)
+    (hli : LinearIndependent (IsLocalRing.ResidueField L)
+      fun i ↦ (maximalIdeal L).toCotangent (f i)) :
+    ∃ (b : ι → A) (hb : ∀ i, algebraMap A L (b i) ∈ maximalIdeal L),
+      LinearIndependent (IsLocalRing.ResidueField L)
+        (fun i ↦ (maximalIdeal L).toCotangent ⟨algebraMap A L (b i), hb i⟩) ∧
+      ∃ u : L, IsUnit u ∧ algebraMap A L (∏ i, b i) = (∏ i, (f i : L)) * u := by
+  choose s b hb using fun i ↦ IsLocalization.exists_integer_multiple' q.primeCompl (f i : L)
+  have hu (i : ι) : IsUnit (algebraMap A L (s i)) := IsLocalization.map_units L (s i)
+  have hbm (i : ι) : algebraMap A L (b i) ∈ maximalIdeal L :=
+    hb i ▸ Ideal.mul_mem_right _ _ (f i).property
+  refine ⟨b, hbm, ?_, ∏ i, algebraMap A L (s i), IsUnit.prod_univ_iff.mpr hu, ?_⟩
+  · -- The classes of the `bᵢ` are unit multiples of those of the `fᵢ`.
+    let w (i : ι) : (IsLocalRing.ResidueField L)ˣ := (hu i).unit.map (residue L)
+    convert hli.units_smul w using 1
+    ext i
+    have : (⟨algebraMap A L (b i), hbm i⟩ : maximalIdeal L) = algebraMap A L (s i) • f i :=
+      Subtype.ext <| (hb i).trans <| by rw [Submodule.coe_smul, smul_eq_mul, mul_comm]
+    simp [this, ← toCotangentSpace_apply, w, Units.smul_def, ← ResidueField.algebraMap_eq]
+  · rw [map_prod, Finset.prod_congr rfl fun i _ ↦ hb i, Finset.prod_mul_distrib]
 
 variable {R : Type*} [CommRing R] (p : Ideal R) [p.IsMaximal]
 variable (Rₚ : Type*) [CommRing Rₚ] [Algebra R Rₚ] [IsLocalization.AtPrime Rₚ p] [IsLocalRing Rₚ]
@@ -83,7 +119,7 @@ ring localization map. -/
 theorem cotangentLocalizationEquiv_toCotangent (x : p) :
     cotangentLocalizationEquiv p Rₚ (p.toCotangent x) =
       (maximalIdeal Rₚ).toCotangent
-        ⟨algebraMap R Rₚ x, (IsLocalization.AtPrime.to_map_mem_maximal_iff Rₚ p x).2 x.2⟩ :=
+        ⟨algebraMap R Rₚ x, (IsLocalization.AtPrime.to_map_mem_maximal_iff Rₚ p x).2 x.property⟩ :=
   (rfl)
 
 /-- The cotangent localization equivalence is semilinear for the canonical equivalence between

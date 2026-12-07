@@ -12,32 +12,43 @@ public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.LinearAlgebra.Prod
 public import TauCeti.LinearAlgebra.TotallyReal.Basic
 public import TauCeti.LinearAlgebra.Complex.RealForm
+import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Totally real subspaces of complex modules
 
 This file gives elementary examples of totally real real subspaces of complex modules, among them
-the real line `ℝ ⊆ ℂ`, and develops the complex-linear algebra of maximal totally real subspaces.
-A real basis of such a subspace is a complex basis of the ambient space. Complex-linear
-automorphisms act transitively on these subspaces, and an endomorphism preserving one has real
-determinant. An injective real-linear map onto a maximal totally real subspace exhibits the ambient
-module as its complexification, and that subspace is exactly the fixed locus of a unique
+the real line `ℝ ⊆ ℂ` and coordinatewise real spans in `ι → ℂ` (two of which are complementary
+exactly when they are pointwise independent), and develops the complex-linear algebra of maximal
+totally real subspaces. A real basis of such a subspace is a complex basis of the ambient space.
+Complex-linear automorphisms act transitively on these subspaces, and an endomorphism preserving one
+has real determinant. An injective real-linear map onto a maximal totally real subspace exhibits the
+ambient module as its complexification, and that subspace is exactly the fixed locus of a unique
 conjugate-linear involution.
 
 ## Main declarations
 
+* `TauCeti.isCompl_range_pi_smulRight_iff`: two coordinatewise real spans `τ ↦ (τ i • v i)ᵢ` and
+  `τ ↦ (τ i • w i)ᵢ` in `ι → ℂ` are complementary exactly when each pair `v i`, `w i` is
+  real-linearly independent.
 * `TauCeti.isMaximalTotallyReal_span_one`: the real line `ℝ ⊆ ℂ` is maximal totally real.
 * `TauCeti.IsTotallyReal.linearIndependent_complex`: real-linearly independent vectors of a
   totally real subspace are complex-linearly independent.
+* `TauCeti.IsTotallyReal.rank_span_complex`, `TauCeti.IsTotallyReal.finrank_span_complex`: the
+  complex span of a totally real subspace has complex dimension its real dimension.
 * `TauCeti.IsMaximalTotallyReal.complexBasis`: a real basis of a maximal totally real subspace,
   as a complex basis of the ambient space.
+* `TauCeti.IsMaximalTotallyReal.mem_iff_forall_conj_complexBasis_repr`: the subspace consists of
+  the vectors whose coordinates in `complexBasis b` are real.
 * `TauCeti.IsMaximalTotallyReal.det_eq_det_restrict`: a complex-linear map preserving a maximal
   totally real subspace has the same (real) determinant as its restriction.
 * `TauCeti.IsMaximalTotallyReal.exists_linearEquiv_map_eq`: complex-linear automorphisms act
   transitively on maximal totally real subspaces.
 * `TauCeti.IsMaximalTotallyReal.isMaximalTotallyReal_prod`: a direct sum of maximal totally real
   subspaces is maximal totally real in the product of the ambient complex modules.
+* `TauCeti.IsMaximalTotallyReal.isMaximalTotallyReal_pi`: the same for the product of a family of
+  maximal totally real subspaces.
 * `LinearMap.isBaseChange_complex_of_isMaximalTotallyReal`: an injective real-linear map onto a
   maximal totally real subspace is a complexification.
 * `LinearMap.conjugationOfMaximalTotallyReal`: the conjugate-linear involution whose fixed locus
@@ -46,6 +57,8 @@ conjugate-linear involution.
   `LinearMap.conjugationOfMaximalTotallyReal_unique`,
   `LinearMap.conjugationOfMaximalTotallyReal_congr_range` and
   `LinearMap.conjugationOfMaximalTotallyReal_natural`.
+* `TauCeti.IsMaximalTotallyReal.conjugationEquiv`: the canonical conjugation of a maximal totally
+  real subspace, as a conjugate-linear equivalence.
 * `TauCeti.IsMaximalTotallyReal.projection_sum_smul`: the projection onto a maximal totally real
   subspace along its `i`-image takes real parts of complex coordinates in a real frame.
 -/
@@ -77,6 +90,51 @@ theorem isTotallyReal_range_pi_smulRight {v : ι → ℂ} :
   · have h' : (σ i : ℂ) * Complex.I = τ i := mul_right_cancel₀ hi (by rw [← h]; ring)
     have hτ : τ i = 0 := by simpa using (congrArg Complex.re h').symm
     simp [hτ]
+
+/-- **Two coordinatewise real spans are complementary exactly when they are pointwise
+independent.** The images of the real-linear maps `τ ↦ (τ i • v i)ᵢ` and `τ ↦ (τ i • w i)ᵢ` from
+`ι → ℝ` to `ι → ℂ` are complementary exactly when `v i` and `w i` are linearly independent over
+`ℝ` for every `i`: coordinatewise, two real lines span the complex line exactly when they are
+independent. -/
+theorem isCompl_range_pi_smulRight_iff {v w : ι → ℂ} :
+    IsCompl
+        (LinearMap.range (LinearMap.pi fun i => (LinearMap.proj i : (ι → ℝ) →ₗ[ℝ] ℝ).smulRight
+          (v i)))
+        (LinearMap.range (LinearMap.pi fun i => (LinearMap.proj i : (ι → ℝ) →ₗ[ℝ] ℝ).smulRight
+          (w i))) ↔
+      ∀ i, LinearIndependent ℝ ![v i, w i] := by
+  classical
+  refine ⟨fun h i => ?_, fun h => ⟨?_, ?_⟩⟩
+  · -- every complex number is the `i`-th coordinate of a sum of vectors of the two ranges
+    refine linearIndependent_of_top_le_span_of_card_eq_finrank (fun c _ => ?_)
+      (by simp [Complex.finrank_real_complex])
+    obtain ⟨_, ⟨a, rfl⟩, _, ⟨b, rfl⟩, hab⟩ :=
+      Submodule.mem_sup.1 ((codisjoint_iff.1 h.codisjoint).symm ▸ Submodule.mem_top :
+        Pi.single i c ∈ _ ⊔ _)
+    have hi := congrFun hab i
+    simp only [Pi.add_apply, LinearMap.pi_apply, LinearMap.smulRight_apply, LinearMap.proj_apply,
+      Pi.single_eq_same] at hi
+    rw [Matrix.range_cons_cons_empty, Submodule.mem_span_pair]
+    exact ⟨a i, b i, hi⟩
+  · -- a common vector has coordinates `a i • v i = b i • w i`, which vanish by independence
+    rw [Submodule.disjoint_def]
+    rintro _ ⟨a, rfl⟩ ⟨b, hb⟩
+    funext i
+    have hi := congrFun hb i
+    simp only [LinearMap.pi_apply, LinearMap.smulRight_apply, LinearMap.proj_apply] at hi ⊢
+    obtain ⟨ha, -⟩ := LinearIndependent.pair_iff.1 (h i) (a i) (-b i)
+      (by rw [neg_smul, hi, add_neg_cancel])
+    simp [ha]
+  · -- independence makes each pair span `ℂ`, so every vector splits coordinatewise
+    refine codisjoint_iff.2 (eq_top_iff.2 fun z _ => ?_)
+    have hspan (i : ι) : ∃ a b : ℝ, a • v i + b • w i = z i := by
+      have htop := (h i).span_eq_top_of_card_eq_finrank' (by simp [Complex.finrank_real_complex])
+      rw [Matrix.range_cons_cons_empty] at htop
+      exact Submodule.mem_span_pair.1 (htop ▸ Submodule.mem_top)
+    choose a b hab using hspan
+    exact Submodule.mem_sup.2 ⟨_, ⟨a, rfl⟩, _, ⟨b, rfl⟩, funext fun i => by
+      simpa only [Pi.add_apply, LinearMap.pi_apply, LinearMap.smulRight_apply,
+        LinearMap.proj_apply] using hab i⟩
 
 /-- The real line `ℝ ⊆ ℂ`, the real span of `1`, is a maximal totally real subspace of `ℂ`: every
 complex number is uniquely `a + i b` with `a, b` real. -/
@@ -134,6 +192,28 @@ theorem IsTotallyReal.linearIndependent_complex
     rw [ha0, zero_eq_neg, smul_eq_zero] at hab
     exact hab.resolve_left Complex.I_ne_zero
   exact Complex.ext (hv s _ ha0 i hi) (hv s _ hb0 i hi)
+
+/-- The complex span of a totally real subspace `L` of a complex module has complex rank the real
+rank of `L`: a real basis of `L` is a complex basis of its span. -/
+theorem IsTotallyReal.rank_span_complex
+    (hL : IsTotallyReal ((LinearMap.lsmul ℂ E Complex.I).restrictScalars ℝ) L) :
+    Module.rank ℂ (Submodule.span ℂ (L : Set E)) = Module.rank ℝ L := by
+  let b := Basis.ofVectorSpace ℝ L
+  have hind : LinearIndependent ℂ ((↑) ∘ b : _ → E) :=
+    hL.linearIndependent_complex (b.linearIndependent.map' L.subtype L.ker_subtype)
+      fun i ↦ (b i).property
+  have hspan : Submodule.span ℂ (L : Set E) = Submodule.span ℂ (Set.range ((↑) ∘ b : _ → E)) := by
+    rw [← Submodule.span_span_of_tower ℝ ℂ (Set.range _), Set.range_comp, ← L.coe_subtype,
+      Submodule.span_image, b.span_eq, Submodule.map_top, Submodule.range_subtype]
+  rw [hspan, rank_span hind, ← b.mk_eq_rank'',
+    Cardinal.mk_range_eq _ (Subtype.val_injective.comp b.injective)]
+
+/-- The complex span of a totally real subspace `L` of a complex module has complex dimension the
+real dimension of `L`. -/
+theorem IsTotallyReal.finrank_span_complex
+    (hL : IsTotallyReal ((LinearMap.lsmul ℂ E Complex.I).restrictScalars ℝ) L) :
+    finrank ℂ (Submodule.span ℂ (L : Set E)) = finrank ℝ L := by
+  simp only [finrank, hL.rank_span_complex]
 
 /-- An injective real-linear map onto a maximal totally real subspace exhibits the ambient
 complex module as its complexification. Both real scalar structures are the given compatible
@@ -251,8 +331,9 @@ theorem _root_.LinearMap.conjugationOfMaximalTotallyReal_congr_range
   rw [hrange]
   exact ⟨w, rfl⟩
 
-/-- A complex-linear map carrying one maximal real form to another intertwines their canonical
-conjugations. Neither map is required to be invertible. -/
+/-- A complex-linear map carrying one maximal real form into another intertwines their canonical
+conjugations. The map `A` need not be invertible, and no map between the real carriers `W` and
+`W'` is required. -/
 theorem _root_.LinearMap.conjugationOfMaximalTotallyReal_natural
     {W W' E' : Type*} [AddCommGroup W] [Module ℝ W] [AddCommGroup W'] [Module ℝ W']
     [AddCommGroup E'] [Module ℝ E'] [Module ℂ E'] [IsScalarTower ℝ ℂ E']
@@ -260,18 +341,59 @@ theorem _root_.LinearMap.conjugationOfMaximalTotallyReal_natural
     (hmax : IsMaximalTotallyReal ((LinearMap.lsmul ℂ E Complex.I).restrictScalars ℝ) f.range)
     (g : W' →ₗ[ℝ] E') (hg : Function.Injective g)
     (hmax' : IsMaximalTotallyReal ((LinearMap.lsmul ℂ E' Complex.I).restrictScalars ℝ) g.range)
-    (A : E →ₗ[ℂ] E') (b : W →ₗ[ℝ] W') (hreal : ∀ w, A (f w) = g (b w)) (v : E) :
+    (A : E →ₗ[ℂ] E') (hA : Set.MapsTo A (f.range : Set E) (g.range : Set E')) (v : E) :
     g.conjugationOfMaximalTotallyReal hg hmax' (A v) =
       A (f.conjugationOfMaximalTotallyReal hf hmax v) := by
-  unfold LinearMap.conjugationOfMaximalTotallyReal
-  apply LinearEquiv.conjugationOfComplexification_natural _ _ A b
-  intro w
-  simpa only [IsBaseChange.equiv_tmul, one_smul] using hreal w
+  have h := (Function.Involutive.comp_eq_comp_iff_mapsTo_realPoints
+    (f.conjugationOfMaximalTotallyReal_involutive hf hmax) A).mpr fun u hu ↦
+      mem_realPoints.mpr ((g.conjugationOfMaximalTotallyReal_eq_self_iff hg hmax' _).mpr
+        (hA ((f.conjugationOfMaximalTotallyReal_eq_self_iff hf hmax u).mp (mem_realPoints.mp hu))))
+  simpa only [LinearMap.comp_apply] using LinearMap.congr_fun h v
 
 namespace IsMaximalTotallyReal
 
 variable (hL : IsMaximalTotallyReal ((LinearMap.lsmul ℂ E Complex.I).restrictScalars ℝ) L)
 include hL
+
+/-- Conjugation fixing a maximal totally real subspace, as a conjugate-linear equivalence.
+Its underlying map is the canonical conjugation of the subspace inclusion. -/
+noncomputable def conjugationEquiv : E ≃ₗ⋆[ℂ] E :=
+  LinearEquiv.ofInvolutive
+    (L.subtype.conjugationOfMaximalTotallyReal L.subtype_injective hL.range_subtype)
+    (L.subtype.conjugationOfMaximalTotallyReal_involutive L.subtype_injective hL.range_subtype)
+
+@[simp]
+theorem toLinearMap_conjugationEquiv :
+    (hL.conjugationEquiv : E →ₗ⋆[ℂ] E) =
+      L.subtype.conjugationOfMaximalTotallyReal L.subtype_injective hL.range_subtype :=
+  (rfl)
+
+@[simp]
+theorem conjugationEquiv_apply (v : E) :
+    hL.conjugationEquiv v =
+      L.subtype.conjugationOfMaximalTotallyReal L.subtype_injective hL.range_subtype v :=
+  (rfl)
+
+@[simp]
+theorem conjugationEquiv_symm : hL.conjugationEquiv.symm = hL.conjugationEquiv :=
+  LinearEquiv.ext fun _ ↦ rfl
+
+/-- The canonical conjugation fixes the vectors of the real subspace. -/
+@[simp↓]
+theorem conjugationEquiv_apply_of_mem {v : E} (hv : v ∈ L) : hL.conjugationEquiv v = v :=
+  (L.subtype.conjugationOfMaximalTotallyReal_eq_self_iff L.subtype_injective hL.range_subtype v).2
+    (by simpa using hv)
+
+omit hL in
+/-- The subspace conjugation is the canonical map obtained from any injective real presentation
+of that subspace. -/
+theorem toLinearMap_conjugationEquiv_range {W : Type*} [AddCommGroup W] [Module ℝ W]
+    (f : W →ₗ[ℝ] E) (hf : Function.Injective f)
+    (h : IsMaximalTotallyReal ((LinearMap.lsmul ℂ E Complex.I).restrictScalars ℝ) f.range) :
+    (h.conjugationEquiv : E →ₗ⋆[ℂ] E) = f.conjugationOfMaximalTotallyReal hf h := by
+  rw [toLinearMap_conjugationEquiv]
+  exact f.range.subtype.conjugationOfMaximalTotallyReal_congr_range f.range.subtype_injective
+    h.range_subtype f hf h (Submodule.range_subtype _)
 
 /-- Vectors spanning a maximal totally real subspace over `ℝ` span the ambient complex module over
 `ℂ`. -/
@@ -291,7 +413,7 @@ of `E`: `L` is a real form of `E`. -/
 noncomputable def complexBasis {ι : Type*} (b : Basis ι ℝ L) : Basis ι ℂ E :=
   Basis.mk (v := L.subtype ∘ b)
     (hL.isTotallyReal.linearIndependent_complex
-      (b.linearIndependent.map' L.subtype L.ker_subtype) fun i => (b i).2)
+      (b.linearIndependent.map' L.subtype L.ker_subtype) fun i => (b i).property)
     (hL.span_complex_eq_top (by
       rw [Set.range_comp, Submodule.span_image, b.span_eq, Submodule.map_subtype_top])).ge
 
@@ -313,18 +435,25 @@ theorem complexBasis_repr_coe {ι : Type*} (b : Basis ι ℝ L) (x : L) (i : ι)
       simp [hj]
   simpa using DFunLike.congr_fun (LinearMap.congr_fun h x) i
 
-/-- A complex-linear automorphism maps maximal totally real subspaces to maximal totally real
+/-- A vector lies in `L` exactly when its complex coordinates in `complexBasis b` are real. -/
+theorem mem_iff_forall_conj_complexBasis_repr {ι : Type*} (b : Basis ι ℝ L) {x : E} :
+    x ∈ L ↔ ∀ i, starRingEnd ℂ ((hL.complexBasis b).repr x i) = (hL.complexBasis b).repr x i := by
+  refine ⟨fun hx i => ?_, fun h => ?_⟩
+  · lift x to L using hx
+    simp
+  · rw [← (hL.complexBasis b).linearCombination_repr x, Finsupp.linearCombination_apply]
+    refine Submodule.finsuppSum_mem _ _ _ _ fun i _ => ?_
+    simpa [← algebraMap_smul ℂ, Complex.conj_eq_iff_re.mp (h i)] using
+      L.smul_mem ((hL.complexBasis b).repr x i).re (b i).property
+
+/-- A complex-linear isomorphism maps maximal totally real subspaces to maximal totally real
 subspaces. -/
-theorem map_linearEquiv (A : E ≃ₗ[ℂ] E) :
-    IsMaximalTotallyReal ((LinearMap.lsmul ℂ E Complex.I).restrictScalars ℝ)
-      (L.map ((A : E →ₗ[ℂ] E).restrictScalars ℝ)) := by
-  have hcomm : ((LinearMap.lsmul ℂ E Complex.I).restrictScalars ℝ).comp
-      ((A : E →ₗ[ℂ] E).restrictScalars ℝ) =
-        ((A : E →ₗ[ℂ] E).restrictScalars ℝ).comp
-          ((LinearMap.lsmul ℂ E Complex.I).restrictScalars ℝ) :=
-    LinearMap.ext fun x => (A.map_smul Complex.I x).symm
-  rw [isMaximalTotallyReal_iff, ← Submodule.map_comp, hcomm, Submodule.map_comp]
-  exact Submodule.isCompl_map (A.restrictScalars ℝ) hL.isCompl
+theorem map_linearEquiv {F : Type*} [AddCommGroup F] [Module ℝ F] [Module ℂ F]
+    [IsScalarTower ℝ ℂ F] (A : E ≃ₗ[ℂ] F) :
+    IsMaximalTotallyReal ((LinearMap.lsmul ℂ F Complex.I).restrictScalars ℝ)
+      (L.map ((A : E →ₗ[ℂ] F).restrictScalars ℝ)) :=
+  ((A.restrictScalars ℝ).isMaximalTotallyReal_map_iff
+    (LinearMap.ext fun x => (A.map_smul Complex.I x).symm)).2 hL
 
 omit hL in
 /-- If a complex-linear automorphism carries `L` onto a maximal totally real subspace `L'`, then
@@ -402,6 +531,18 @@ theorem isMaximalTotallyReal_prod
     IsMaximalTotallyReal ((LinearMap.lsmul ℂ (E × E') Complex.I).restrictScalars ℝ) (L.prod M) := by
   rw [LinearMap.lsmul_restrictScalars_prodMap Complex.I]
   exact hL.prod hM
+
+/-- **A product of maximal totally real subspaces is maximal totally real.** The product
+`Submodule.pi Set.univ L` of a family of maximal totally real subspaces `L i` of complex modules
+`E i` is maximal totally real for multiplication by `i` on `∀ i, E i`. -/
+theorem isMaximalTotallyReal_pi {ι : Type*} {E : ι → Type*} [∀ i, AddCommGroup (E i)]
+    [∀ i, Module ℝ (E i)] [∀ i, Module ℂ (E i)] [∀ i, IsScalarTower ℝ ℂ (E i)]
+    {L : (i : ι) → Submodule ℝ (E i)}
+    (hL : ∀ i, IsMaximalTotallyReal ((LinearMap.lsmul ℂ (E i) Complex.I).restrictScalars ℝ) (L i)) :
+    IsMaximalTotallyReal ((LinearMap.lsmul ℂ (∀ i, E i) Complex.I).restrictScalars ℝ)
+      (Submodule.pi Set.univ L) := by
+  rw [LinearMap.lsmul_restrictScalars_piMap Complex.I]
+  exact IsMaximalTotallyReal.pi hL
 
 end IsMaximalTotallyReal
 

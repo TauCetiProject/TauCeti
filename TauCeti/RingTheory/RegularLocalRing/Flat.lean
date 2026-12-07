@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.LocalRing.MaximalIdeal.Flat
 public import TauCeti.RingTheory.RegularLocalRing.Descent
 
 import Mathlib.RingTheory.Flat.Localization
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Quotient
 import TauCeti.RingTheory.RegularLocalRing.OfQuotient
 
 /-!
@@ -107,10 +108,8 @@ theorem of_hasGoingDown_of_quotient_map_maximalIdeal [IsRegularLocalRing R] [IsL
     [IsRegularLocalRing (S ⧸ (maximalIdeal R).map (algebraMap R S))] :
     IsRegularLocalRing S := by
   set I := (maximalIdeal R).map (algebraMap R S)
-  -- The closed fibre is nonzero, so `I` is proper, hence contained in the maximal ideal.
-  have hI : I ≠ ⊤ := Ideal.Quotient.nontrivial_iff.mp inferInstance
   have : IsLocalHom (algebraMap R S) :=
-    ((local_hom_tfae (algebraMap R S)).out 1 3).mpr (le_maximalIdeal hI)
+    (algebraMap R S).isLocalHom_of_nontrivial_quotient_map_maximalIdeal
   -- `I = 𝔪_R S` needs at most as many generators as `𝔪_R`, that is `dim R` of them, and by the
   -- dimension formula `dim S ⧸ I + dim R = dim S`.
   refine I.isRegularLocalRing_of_quotient_of_spanFinrank_le
@@ -133,12 +132,9 @@ theorem IsRegularRing.of_flat_of_isRegularRing_fiber [IsRegularRing R] [IsNoethe
   obtain ⟨q, rfl⟩ : ∃ q : PrimeSpectrum (P.Fiber S),
       q.asIdeal.comap Algebra.TensorProduct.includeRight = Q :=
     ⟨_, congr($((PrimeSpectrum.primesOverOrderIsoFiber R S P).symm_apply_apply
-      ⟨Q, ‹_›, ‹_›⟩).1)⟩
+      ⟨Q, ‹_›, ‹_›⟩).val)⟩
   set Q := q.asIdeal.comap Algebra.TensorProduct.includeRight
   let := Localization.AtPrime.algebraOfLiesOver P Q
-  have : IsLocalHom (algebraMap (Localization.AtPrime P) (Localization.AtPrime Q)) := by
-    rw [RingHom.algebraMap_toAlgebra]
-    exact Localization.isLocalHom_localRingHom _ _ _ Ideal.LiesOver.over
   -- The closed fibre of `R_P → S_Q` is the local ring of the fibre `κ(P) ⊗[R] S` at `q`.
   have := h P
   let e : Localization.AtPrime q.asIdeal ≃+* Localization.AtPrime Q ⧸
@@ -147,11 +143,11 @@ theorem IsRegularRing.of_flat_of_isRegularRing_fiber [IsRegularRing R] [IsNoethe
     (Ideal.Fiber.localizationAlgEquivQuotient P q.asIdeal).toRingEquiv.trans
       (Ideal.quotEquivOfEq (by rw [← IsLocalization.AtPrime.map_eq_maximalIdeal P, Ideal.map_map,
         ← IsScalarTower.algebraMap_eq]))
-  -- `e` reaches `Localization.AtPrime q.asIdeal` through Mathlib's `OreLocalization` instances;
-  -- rebuilding it against the expected type selects the `CommRing` instances.
-  have := IsRegularLocalRing.of_ringEquiv (R := Localization.AtPrime q.asIdeal)
-    { toEquiv := e.toEquiv, map_mul' := e.map_mul, map_add' := e.map_add }
+  have : IsRegularLocalRing (Localization.AtPrime Q ⧸
+      (maximalIdeal (Localization.AtPrime P)).map
+        (algebraMap (Localization.AtPrime P) (Localization.AtPrime Q))) :=
+    _root_.IsRegularLocalRing.of_ringEquiv (R := Localization.AtPrime q.asIdeal) e
   exact IsRegularLocalRing.of_hasGoingDown_of_quotient_map_maximalIdeal
-    (R := Localization.AtPrime P)
+    (R := Localization.AtPrime P) (S := Localization.AtPrime Q)
 
 end TauCeti

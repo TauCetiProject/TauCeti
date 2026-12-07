@@ -34,6 +34,8 @@ space.
   whose source contains its image.
 * `TauCeti.SmoothEmbedding.codRestrict`: a smooth embedding whose image lies in an open subset,
   as a smooth embedding into that open submanifold.
+* `TauCeti.SmoothEmbedding.restrictOpens`: a smooth embedding restricted to an open subset of its
+  source.
 
 ## Main results
 
@@ -144,17 +146,31 @@ theorem val_comp_codRestrict [IsManifold J n N] (f : SmoothEmbedding I J n M N)
     (U : Opens N) (h : ∀ x, f x ∈ U) : Subtype.val ∘ f.codRestrict U h = f :=
   funext (f.val_codRestrict_apply U h)
 
+/-- A smooth embedding restricted to an open subset `U` of its source. -/
+def restrictOpens [IsManifold I n M] (f : SmoothEmbedding I J n M N) (U : Opens M) :
+    SmoothEmbedding I J n U N :=
+  ofIsSmoothEmbedding (f ∘ Subtype.val) (f.isSmoothEmbedding.comp_subtypeVal U)
+
+@[simp]
+theorem coe_restrictOpens [IsManifold I n M] (f : SmoothEmbedding I J n M N) (U : Opens M) :
+    ⇑(f.restrictOpens U) = f ∘ Subtype.val := by
+  rw [restrictOpens, coe_ofIsSmoothEmbedding]
+
+@[simp]
+theorem restrictOpens_apply [IsManifold I n M] (f : SmoothEmbedding I J n M N) (U : Opens M)
+    (x : U) : f.restrictOpens U x = f x := by
+  rw [coe_restrictOpens, Function.comp_apply]
+
 section InverseFunctionTheorem
 
 variable {𝕂 : Type*} [RCLike 𝕂] {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕂 F]
-  [FiniteDimensional 𝕂 F] {K : ModelWithCorners 𝕂 F H}
+  {K : ModelWithCorners 𝕂 F H}
   {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕂 F'] [FiniteDimensional 𝕂 F']
   {K' : ModelWithCorners 𝕂 F' G}
   {X : Type*} [TopologicalSpace X] [ChartedSpace H X]
   {Y : Type*} [TopologicalSpace Y] [ChartedSpace G Y]
   [IsManifold K n X] [IsManifold K' n Y] [BoundarylessManifold K X]
 
-omit [FiniteDimensional 𝕂 F] in
 /-- A smooth embedding of a boundaryless manifold into a manifold modelled on a space of the same
 finite dimension is a local diffeomorphism. -/
 theorem isLocalDiffeomorph (f : SmoothEmbedding K K' n X Y)

@@ -222,8 +222,8 @@ private theorem exists_eq_of_mem_span_of_mem_pathsInto (h2 : ∀ v, r v ∈ grad
     rw [DirectSum.decompose_of_mem_same _ (pathsInto_le_grade m j hFP),
       vertexIdempotent_mul_of_mem_pathsInto hFP]
   conv_lhs => rw [hFm, hF]
-  simp only [DirectSum.decompose_add, DirectSum.decompose_sum, DirectSum.add_apply,
-    DirectSum.sum_apply, Submodule.coe_add, Submodule.coe_sum, mul_add, Finset.mul_sum,
+  simp only [DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add,
+    DirectSum.coe_decompose_sum, mul_add, Finset.mul_sum,
     vertexIdempotent_mul_decompose_rel_mul h2 hl hr, vertexIdempotent_mul_decompose_ofArrow_mul]
   congr 1
   · rw [Finset.sum_eq_single j]
@@ -270,8 +270,8 @@ private theorem finrank_relPathsInto_add_le (h2 : ∀ v, r v ∈ grade k R 2)
     (Submodule.inclusion (relPathsInto_le_pathsInto m j)).prod
       (LinearMap.pi fun i => LinearMap.pi fun b => -LinearMap.codRestrict _
         ((LinearMap.mulLeft k (c i b)).comp (relPathsInto r m j).subtype) fun y =>
-          mem_relPathsInto.2 ⟨mul_mem_pathsInto (hc i b) (mem_relPathsInto.1 y.2).1,
-            TwoSidedIdeal.mul_mem_left _ _ _ (mem_relPathsInto.1 y.2).2⟩)
+          mem_relPathsInto.2 ⟨mul_mem_pathsInto (hc i b) (mem_relPathsInto.1 y.property).1,
+            TwoSidedIdeal.mul_mem_left _ _ _ (mem_relPathsInto.1 y.property).2⟩)
   have hι : Function.Injective ι := by
     intro y y' h
     have h1 := congrArg (fun p => (p.1 : pathAlgebra k R)) h

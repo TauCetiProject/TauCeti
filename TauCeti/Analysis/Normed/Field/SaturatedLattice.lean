@@ -47,6 +47,11 @@ Without the value-group hypothesis the statement fails: if `‖K^×‖` is dense
   `𝓂[K]`-saturated.
 * `TauCeti.exists_eq_span_singleton_of_isValuationSaturated`: if the norm of `K` takes every
   positive real value, a bounded saturated submodule of `K` is a principal lattice.
+* `TauCeti.exists_forall_smul_add_sum_smul_mem`: over a spherically complete field, let `e` be a
+  finite family in an `𝒪[K]`-submodule `M` such that every `K`-linear combination of `e` lying in
+  `M` is an `𝒪[K]`-linear combination, and let `a n` be nonzero elements of `𝒪[K]` of
+  nondecreasing norm. If each `a n • z` lies in `M + K e`, a single coefficient family `t` puts
+  `a n • (z + ∑ i, t i • e i)` in `M` for every `n`.
 * `TauCeti.IsValuationSaturated.exists_add_sum_smul_mem`: let `K` be a densely normed,
   spherically complete field, `M` a saturated lattice and `e` a finite family in `M` such that
   every `K`-linear combination of `e` lying in `M` is an `𝒪[K]`-linear combination. If `a • z`
@@ -139,7 +144,8 @@ theorem exists_eq_span_singleton_of_isValuationSaturated
     rintro rfl
     simp [← ha] at hs
   have hmem (b : maximalIdeal (Valued.integer K)) : (b : Valued.integer K) • a ∈ M := by
-    have hb1 : ‖((b : Valued.integer K) : K)‖ < 1 := Valued.integer.mem_maximalIdeal_iff.1 b.2
+    have hb1 : ‖((b : Valued.integer K) : K)‖ < 1 := Valued.integer.mem_maximalIdeal_iff.1
+        b.property
     have hlt' : ‖(b : Valued.integer K) • a‖ < s := by
       rw [Valued.integer.smul_def, norm_smul, ha]
       exact mul_lt_of_lt_one_left hs hb1
@@ -159,7 +165,7 @@ theorem exists_eq_span_singleton_of_isValuationSaturated
       exact Subtype.ext (Subtype.ext (mul_right_cancel₀ ha0 h))
     · have hy1 : ‖(y : K) / a‖ < 1 := by
         rw [norm_div, ha, div_lt_one hs]
-        exact hlt y.2
+        exact hlt y.property
       refine ⟨⟨⟨y / a, Valued.integer.mem_iff.2 hy1.le⟩,
         Valued.integer.mem_maximalIdeal_iff.2 hy1⟩, Subtype.ext ?_⟩
       rw [hfa]
@@ -169,33 +175,28 @@ theorem exists_eq_span_singleton_of_isValuationSaturated
 
 end Lattice
 
-section SphericallyComplete
+section CommonCoefficients
 
-variable {K : Type*} [DenselyNormedField K] [IsUltrametricDist K]
+variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [SphericallyCompleteSpace K]
+  {E : Type*} [AddCommGroup E] [Module K E] [Module (Valued.integer K) E]
+  [IsScalarTower (Valued.integer K) K E]
 
-variable [SphericallyCompleteSpace K] {E : Type*} [AddCommGroup E] [Module K E]
-  [Module (Valued.integer K) E] [IsScalarTower (Valued.integer K) K E]
-
-/-- **Extension across a free sublattice.** Let `K` be a densely normed, spherically complete
-nonarchimedean field and `M` an `𝓂[K]`-saturated `𝒪[K]`-submodule of a `K`-vector space `E`. Let
-`e` be a finite family in `M` such that every `K`-linear combination of `e` lying in `M` is an
-`𝒪[K]`-linear combination. If `a • z` lies in `M + K e` for every `a ∈ 𝓂[K]`, then so does `z`.
-This expresses the vanishing of `Ext¹(𝓂[K], 𝒪[K]ⁿ)` in the form used to split a saturated
-lattice along a free sublattice. -/
-theorem IsValuationSaturated.exists_add_sum_smul_mem {M : Submodule (Valued.integer K) E}
-    (hM : IsValuationSaturated (Valued.integer K) (maximalIdeal (Valued.integer K)) M)
-    {ι : Type*} [Fintype ι] {e : ι → E}
-    (he : ∀ i, e i ∈ M)
+/-- **Common coefficients by spherical completeness.** Let `K` be a spherically complete
+nonarchimedean field, `M` an `𝒪[K]`-submodule of a `K`-vector space `E`, and `e` a finite family
+in `M` such that every `K`-linear combination of `e` lying in `M` is an `𝒪[K]`-linear
+combination. Let `a` be a sequence of nonzero elements of `𝒪[K]` of nondecreasing norm such that
+for each `n` some `a n • z + ∑ i, t i • e i` lies in `M`. Then a single coefficient family `t`
+puts `a n • (z + ∑ i, t i • e i)` in `M` for every `n`. -/
+theorem exists_forall_smul_add_sum_smul_mem {M : Submodule (Valued.integer K) E}
+    {ι : Type*} [Fintype ι] {e : ι → E} (he : ∀ i, e i ∈ M)
     (hspan : ∀ t : ι → K, ∑ i, t i • e i ∈ M →
       ∃ s : ι → Valued.integer K, ∑ i, t i • e i = ∑ i, s i • e i)
-    {z : E} (hz : ∀ a ∈ maximalIdeal (Valued.integer K), ∃ t : ι → K, a • z + ∑ i, t i • e i ∈ M) :
-    ∃ t : ι → K, z + ∑ i, t i • e i ∈ M := by
-  -- Choose `a n ∈ 𝓂[K]` with `‖a n‖` increasing to `1`. The coefficient families `t` with
-  -- `a n • (z + ∑ i, t i • e i) ∈ M` form decreasing unions of polydiscs of radius `‖a n‖⁻¹`;
-  -- spherical completeness gives a common `t`, and saturation puts `z + ∑ i, t i • e i` in `M`.
-  obtain ⟨a, ha0, ham, hmono, hcof⟩ := Valued.integer.exists_seq_mem_maximalIdeal (K := K)
+    {a : ℕ → Valued.integer K} (ha0 : ∀ n, (a n : K) ≠ 0) (hmono : Monotone fun n ↦ ‖(a n : K)‖)
+    {z : E} (hz : ∀ n, ∃ t : ι → K, a n • z + ∑ i, t i • e i ∈ M) :
+    ∃ t : ι → K, ∀ n, a n • (z + ∑ i, t i • e i) ∈ M := by
   -- `A n` is the set of coefficient families `t` with `a n • (z + ∑ i, t i • e i) ∈ M`; it is a
-  -- union of closed polydiscs of radius `‖a n‖⁻¹`, and the sets `A n` decrease.
+  -- union of closed polydiscs of radius `‖a n‖⁻¹`, and the sets `A n` decrease. Spherical
+  -- completeness gives a common point.
   let A : ℕ → Set (ι → K) := fun n ↦ {t | a n • (z + ∑ i, t i • e i) ∈ M}
   have hA (n : ℕ) (t : ι → K) :
       t ∈ A n ↔ (a n : K) • z + ∑ i, ((a n : K) * t i) • e i ∈ M := by
@@ -205,7 +206,7 @@ theorem IsValuationSaturated.exists_add_sum_smul_mem {M : Submodule (Valued.inte
     have := M.smul_mem c ht
     rwa [smul_smul, mul_comm, ← hc] at this
   have hA_ne (n : ℕ) : (A n).Nonempty := by
-    obtain ⟨t, ht⟩ := hz (a n) (ham n)
+    obtain ⟨t, ht⟩ := hz n
     refine ⟨fun i ↦ (a n : K)⁻¹ * t i, (hA n _).2 ?_⟩
     simpa [Valued.integer.smul_def, mul_inv_cancel_left₀ (ha0 n)] using ht
   -- `A n` contains the closed polydisc of radius `‖a n‖⁻¹` about each of its points.
@@ -238,9 +239,38 @@ theorem IsValuationSaturated.exists_add_sum_smul_mem {M : Submodule (Valued.inte
     · simpa only [A, Set.mem_ofPred_eq, hsum] using hd
     · rw [dist_eq_norm, add_sub_cancel_left, norm_mul, norm_inv]
       exact mul_le_of_le_one_right (inv_nonneg.2 (norm_nonneg _)) (Valued.integer.norm_le_one (s i))
-  obtain ⟨t, ht⟩ := SphericallyCompleteSpace.exists_forall_mem_of_dist_le
+  exact SphericallyCompleteSpace.exists_forall_mem_of_dist_le
     (r := fun n ↦ ‖(a n : K)‖⁻¹) (fun m n hmn ↦ inv_anti₀ (norm_pos_iff.2 (ha0 m)) (hmono hmn))
     (hA_ne 0) hstep hball
+
+end CommonCoefficients
+
+section SphericallyComplete
+
+variable {K : Type*} [DenselyNormedField K] [IsUltrametricDist K]
+
+variable [SphericallyCompleteSpace K] {E : Type*} [AddCommGroup E] [Module K E]
+  [Module (Valued.integer K) E] [IsScalarTower (Valued.integer K) K E]
+
+/-- **Extension across a free sublattice.** Let `K` be a densely normed, spherically complete
+nonarchimedean field and `M` an `𝓂[K]`-saturated `𝒪[K]`-submodule of a `K`-vector space `E`. Let
+`e` be a finite family in `M` such that every `K`-linear combination of `e` lying in `M` is an
+`𝒪[K]`-linear combination. If `a • z` lies in `M + K e` for every `a ∈ 𝓂[K]`, then so does `z`.
+This expresses the vanishing of `Ext¹(𝓂[K], 𝒪[K]ⁿ)` in the form used to split a saturated
+lattice along a free sublattice. -/
+theorem IsValuationSaturated.exists_add_sum_smul_mem {M : Submodule (Valued.integer K) E}
+    (hM : IsValuationSaturated (Valued.integer K) (maximalIdeal (Valued.integer K)) M)
+    {ι : Type*} [Fintype ι] {e : ι → E}
+    (he : ∀ i, e i ∈ M)
+    (hspan : ∀ t : ι → K, ∑ i, t i • e i ∈ M →
+      ∃ s : ι → Valued.integer K, ∑ i, t i • e i = ∑ i, s i • e i)
+    {z : E} (hz : ∀ a ∈ maximalIdeal (Valued.integer K), ∃ t : ι → K, a • z + ∑ i, t i • e i ∈ M) :
+    ∃ t : ι → K, z + ∑ i, t i • e i ∈ M := by
+  -- Choose `a n ∈ 𝓂[K]` with `‖a n‖` increasing to `1`. Spherical completeness gives one `t`
+  -- with `a n • (z + ∑ i, t i • e i) ∈ M` for every `n`, and saturation puts
+  -- `z + ∑ i, t i • e i` in `M`.
+  obtain ⟨a, ha0, ham, hmono, hcof⟩ := Valued.integer.exists_seq_mem_maximalIdeal (K := K)
+  obtain ⟨t, ht⟩ := exists_forall_smul_add_sum_smul_mem he hspan ha0 hmono fun n ↦ hz (a n) (ham n)
   -- `a 0` is a nonzero scalar, hence a nonzerodivisor on the `K`-vector space `E`.
   refine ⟨t, hM.mem_of_forall_smul_mem (ham 0) (fun x y hxy ↦ smul_right_injective E (ha0 0)
     (by simpa only [Valued.integer.smul_def] using hxy)) fun b hb ↦ ?_⟩
@@ -272,8 +302,8 @@ private theorem isValuationSaturated_map_proj {ι : Type*}
   -- The basis vectors `e j` span the part of `M` on which the `i`-th coordinate vanishes.
   have hN (x : ι → K) : x ∈ M ⊓ LinearMap.ker (LinearMap.proj i) ↔ x ∈ M ∧ x i = 0 := by simp
   let e : Fin k → ι → K := fun j ↦ (b j : ι → K)
-  have he (j : Fin k) : e j ∈ M := ((hN _).1 (b j).2).1
-  have hei (j : Fin k) : e j i = 0 := ((hN _).1 (b j).2).2
+  have he (j : Fin k) : e j ∈ M := ((hN _).1 (b j).property).1
+  have hei (j : Fin k) : e j i = 0 := ((hN _).1 (b j).property).2
   have hrepr (y : ι → K) (hy : y ∈ M) (hyi : y i = 0) :
       ∃ s : Fin k → Valued.integer K, y = ∑ j, s j • e j := by
     have hyN := (hN y).2 ⟨hy, hyi⟩
@@ -283,14 +313,14 @@ private theorem isValuationSaturated_map_proj {ι : Type*}
       ∃ s : Fin k → Valued.integer K, ∑ j, t j • e j = ∑ j, s j • e j :=
     hrepr _ ht (by simp [Finset.sum_apply, hei])
   -- A point `z` over `q`: `z = a⁻¹ • m₀` for some `m₀ ∈ M` over `a * q`.
-  obtain ⟨m₀, hm₀, hm₀i⟩ := Submodule.mem_map.1 (f ⟨a, ham⟩).2
+  obtain ⟨m₀, hm₀, hm₀i⟩ := Submodule.mem_map.1 (f ⟨a, ham⟩).property
   rw [hq, LinearMap.proj_apply] at hm₀i
   -- Every `c • z` with `c ∈ 𝓂[K]` lies in `M` modulo the span of the kernel basis `e`: lift `c • q`
   -- to `mc ∈ M`; then `a • mc - c • m₀ ∈ M` has vanishing `i`-th coordinate, so it is
   -- `∑ j, s j • e j`, and `c • a⁻¹ • m₀ + ∑ j, (a⁻¹ * s j) • e j = mc ∈ M`.
   have hz (c : Valued.integer K) (hc : c ∈ maximalIdeal (Valued.integer K)) :
       ∃ t : Fin k → K, c • (a : K)⁻¹ • m₀ + ∑ j, t j • e j ∈ M := by
-    obtain ⟨mc, hmc, hmci⟩ := Submodule.mem_map.1 (f ⟨c, hc⟩).2
+    obtain ⟨mc, hmc, hmci⟩ := Submodule.mem_map.1 (f ⟨c, hc⟩).property
     rw [hq, LinearMap.proj_apply] at hmci
     obtain ⟨s, hs⟩ := hrepr (a • mc - c • m₀) (M.sub_mem (M.smul_mem a hmc) (M.smul_mem c hm₀))
       (by simp [Valued.integer.smul_def, hmci, hm₀i, mul_left_comm])
@@ -334,7 +364,7 @@ theorem exists_basis_of_isValuationSaturated (hK : ∀ r : ℝ, 0 < r → ∃ x 
   induction s using Finset.induction_on generalizing M with
   | empty =>
     have : Subsingleton M := ⟨fun x y ↦ Subtype.ext (funext fun j ↦ by
-      rw [hMs x x.2 j (Finset.notMem_empty j), hMs y y.2 j (Finset.notMem_empty j)])⟩
+      rw [hMs x x.property j (Finset.notMem_empty j), hMs y y.property j (Finset.notMem_empty j)])⟩
     exact ⟨0, le_rfl, ⟨Module.Basis.empty M⟩⟩
   | insert i s hi ih =>
     -- The part `N` of `M` on which the `i`-th coordinate vanishes is free by induction.

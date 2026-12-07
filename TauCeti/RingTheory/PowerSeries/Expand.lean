@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finset.Finsupp
+public import Mathlib.Algebra.Polynomial.Expand
+public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.RingTheory.MvPowerSeries.Equiv
 public import Mathlib.RingTheory.PowerSeries.Expand
+public import TauCeti.Data.Finset.Finsupp
 public import TauCeti.RingTheory.PowerSeries.PiTopology
+import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 
 /-!
 # Substitution and products of expanded power series
@@ -16,27 +19,36 @@ public import TauCeti.RingTheory.PowerSeries.PiTopology
 For a family of power series `f c` and positive multipliers `m c`, this file computes the
 coefficients of the product `∏ c, f c (X ^ m c)` of the expanded series
 `PowerSeries.expand (m c) _ (f c)`. The `n`-th coefficient of a finite product is a sum over the
-weighted antidiagonal `Finset.weightedFinsuppAntidiag s m n` of the assignments `l` supported in
-`s` with `∑ c ∈ s, m c * l c = n`. When every `f c` has constant term `1`, factors with
-`n < m c` do not change the `n`-th coefficient. So if only finitely many `m c` lie below each
-bound, the infinite product converges in the coefficientwise topology
-(`PowerSeries.WithPiTopology`), and each coefficient is that of a finite product. Over a finite
-field with `q` elements, the iterates of `expand q` are the `q ^ j`-th power maps.
+weighted antidiagonal `Finset.weightedFinsuppAntidiag s m n` (from `TauCeti.Data.Finset.Finsupp`)
+of the assignments `l` supported in `s` with `∑ c ∈ s, m c * l c = n`. When every `f c` has
+constant term `1`, factors with `n < m c` do not change the `n`-th coefficient. So if only
+finitely many `m c` lie below each bound, the infinite product converges in the coefficientwise
+topology (`PowerSeries.WithPiTopology`), and each coefficient is that of a finite product. Over a
+finite field with `q` elements, the iterates of `expand q` are the `q ^ j`-th power maps.
 
 ## Main declarations
 
 * `PowerSeries.expand_injective`: expansion `f ↦ f (X ^ p)` is injective.
+* `PowerSeries.expand_coe`, `PowerSeries.expand_polynomial_smul`: expansion of a polynomial is its
+  polynomial expansion, and expansion is semilinear for the action of polynomials.
+* `PowerSeries.X_notMem_range_map_comp_expand`: for `p ≠ 0, 1`, `X` is not of the form
+  `σ(f (X ^ p))` for a ring endomorphism `σ` of the coefficients.
 * `PowerSeries.rescale_expand`: rescaling `f (X ^ p)` by `a` rescales `f` by `a ^ p`.
 * `PowerSeries.subst_expand`: substituting into `f(X ^ p)` substitutes the `p`-th power.
+* `PowerSeries.subst_C_mul_X_pow`: substituting `a X ^ k` is expanding the series rescaled by `a`.
 * `PowerSeries.toMvPowerSeries_expand`: embedding in one coordinate commutes with expansion.
-* `Finset.weightedFinsuppAntidiag s m n`: the assignments `l : ι →₀ ℕ` supported in `s` with
-  `∑ c ∈ s, m c * l c = n`.
+* `PowerSeries.expand_mk_pow_mul_one_sub_C_mul_X_pow_eq_one`: the geometric series `∑ aⁿ Xᵖⁿ`
+  inverts `1 - a Xᵖ`.
 * `PowerSeries.coeff_prod_expand`: the `n`-th coefficient of `∏ c ∈ s, f c (X ^ m c)` is the sum
   over `l ∈ s.weightedFinsuppAntidiag m n` of `∏ c ∈ s, coeff (l c) (f c)`.
 * `PowerSeries.coeff_prod_expand_of_subset`: adjoining factors with `n < m c` and constant term
   `1` does not change the `n`-th coefficient.
 * `PowerSeries.X_pow_dvd_expand_sub_C_constantCoeff`: an expanded series agrees with its
   constant coefficient modulo the corresponding power of `X`.
+* `PowerSeries.linearIndependent_expand_of_exists_coeff_ne_zero`,
+  `PowerSeries.linearIndependent_expand_iff`: over a commutative ring without zero divisors, the
+  expansions `f (X ^ d)` over `d : ℕ+` are linearly independent when `f` has a nonzero coefficient
+  of positive degree, and conversely over an integral domain.
 * `PowerSeries.hasProd_expand`, `PowerSeries.multipliable_expand`,
   `PowerSeries.coeff_tprod_expand`: the infinite product of the expanded series and its
   coefficients, when `{c | m c ≤ n}` is finite for every `n`.
@@ -47,41 +59,6 @@ field with `q` elements, the iterates of `expand q` are the `q ^ j`-th power map
 public section
 
 variable {ι : Type*}
-
-namespace Finset
-
-/-- The weighted antidiagonal: the assignments `l : ι →₀ ℕ` supported in `s` with
-`∑ c ∈ s, m c * l c = n`. -/
-noncomputable def weightedFinsuppAntidiag (s : Finset ι) (m : ι → ℕ+) (n : ℕ) :
-    Finset (ι →₀ ℕ) :=
-  {l ∈ s.finsupp fun _ ↦ range (n + 1) | ∑ c ∈ s, (m c : ℕ) * l c = n}
-
-/-- A summand of `∑ c ∈ s, m c * l c = n` is at most `n`. -/
-private theorem mul_le_of_sum_mul_eq {s : Finset ι} {m : ι → ℕ+} {n : ℕ} {l : ι →₀ ℕ}
-    (h : ∑ c ∈ s, (m c : ℕ) * l c = n) {c : ι} (hc : c ∈ s) : (m c : ℕ) * l c ≤ n :=
-  h ▸ single_le_sum (f := fun c ↦ (m c : ℕ) * l c) (by simp) hc
-
-/-- An assignment lies in the weighted antidiagonal exactly when it is supported in `s` and has
-weighted sum `n`. -/
-@[simp]
-theorem mem_weightedFinsuppAntidiag {s : Finset ι} {m : ι → ℕ+} {n : ℕ} {l : ι →₀ ℕ} :
-    l ∈ s.weightedFinsuppAntidiag m n ↔ l.support ⊆ s ∧ ∑ c ∈ s, (m c : ℕ) * l c = n := by
-  simp only [weightedFinsuppAntidiag, mem_filter, mem_finsupp_iff, mem_range]
-  refine ⟨fun h ↦ ⟨h.1.1, h.2⟩, fun h ↦ ⟨⟨h.1, fun c hc ↦ ?_⟩, h.2⟩⟩
-  have hle := mul_le_of_sum_mul_eq h.2 hc
-  have := Nat.le_mul_of_pos_left (l c) (m c).pos
-  omega
-
-/-- Every summand `m c * l c` of an element `l` of the weighted antidiagonal is at most `n`. -/
-theorem mul_le_of_mem_weightedFinsuppAntidiag {s : Finset ι} {m : ι → ℕ+} {n : ℕ}
-    {l : ι →₀ ℕ} (hl : l ∈ s.weightedFinsuppAntidiag m n) (c : ι) :
-    (m c : ℕ) * l c ≤ n := by
-  obtain ⟨hsupp, hsum⟩ := mem_weightedFinsuppAntidiag.1 hl
-  by_cases hc : c ∈ s
-  · exact mul_le_of_sum_mul_eq hsum hc
-  · simp [Finsupp.notMem_support_iff.1 fun h ↦ hc (hsupp h)]
-
-end Finset
 
 namespace PowerSeries
 
@@ -105,6 +82,31 @@ theorem expand_injective (p : ℕ) (hp : p ≠ 0) :
   ext m
   rw [← coeff_expand_mul p hp f, h, coeff_expand_mul]
 
+/-- **`X` is not a Frobenius image**: for every ring endomorphism `σ` of a nontrivial ring `R`
+and every `p ≠ 0, 1`, the coefficient of `X` in `σ(f(X ^ p))` vanishes, so `X` is not in the
+image of `f ↦ σ(f(X ^ p))`. -/
+theorem X_notMem_range_map_comp_expand [Nontrivial R] (σ : R →+* R) {p : ℕ} (hp₀ : p ≠ 0)
+    (hp₁ : p ≠ 1) :
+    X ∉ Set.range ((map σ).comp (expand (R := R) p hp₀ : R⟦X⟧ →+* R⟦X⟧)) := by
+  rintro ⟨f, hf⟩
+  simpa [coeff_expand_of_not_dvd _ _ _ (Nat.dvd_one.not.mpr hp₁)] using
+    congrArg (coeff 1) hf
+
+/-- Expanding a polynomial as a power series is expanding it as a polynomial. -/
+@[simp]
+theorem expand_coe (p : ℕ) (hp : p ≠ 0) (f : Polynomial R) :
+    expand p hp (f : R⟦X⟧) = (Polynomial.expand R p f : R⟦X⟧) := by
+  ext n
+  simp [coeff_expand, Polynomial.coeff_expand (Nat.pos_of_ne_zero hp)]
+
+/-- Expansion is semilinear for the action of polynomials through
+`PowerSeries.algebraPolynomial`: `(a • f) (X ^ p) = a (X ^ p) • f (X ^ p)`. -/
+theorem expand_polynomial_smul {S : Type*} [CommRing S] [Algebra S R] (p : ℕ) (hp : p ≠ 0)
+    (a : Polynomial S) (f : R⟦X⟧) :
+    expand p hp (a • f) = Polynomial.expand S p a • expand p hp f := by
+  rw [Algebra.smul_def, Algebra.smul_def, map_mul, algebraMap_apply', algebraMap_apply',
+    ← map_expand, expand_coe]
+
 /-- Rescaling an expanded series by `a` is expanding the series rescaled by `a ^ p`:
 `f ((a X) ^ p) = (f (a ^ p X)) (X ^ p)`. -/
 theorem rescale_expand (p : ℕ) (hp : p ≠ 0) (a : R) (f : R⟦X⟧) :
@@ -124,6 +126,14 @@ theorem subst_expand {σ : Type*} (p : ℕ) (hp : p ≠ 0) {a : MvPowerSeries σ
   rw [expand_apply, subst_comp_subst_apply (HasSubst.X_pow hp) ha, subst_pow ha,
     subst_X ha]
 
+/-- Substituting the monomial `a X ^ k` is expanding the series rescaled by `a`:
+`f (a X ^ k) = (f (a X)) (X ^ k)`. -/
+theorem subst_C_mul_X_pow (a : R) {k : ℕ} (hk : k ≠ 0) (f : R⟦X⟧) :
+    subst (C a * X ^ k) f = expand k hk (rescale a f) := by
+  rw [expand_apply, rescale_eq_subst, subst_comp_subst_apply
+    (HasSubst.of_constantCoeff_zero' (by simp)) (HasSubst.X_pow hk), subst_smul (HasSubst.X_pow hk),
+    subst_X (HasSubst.X_pow hk), smul_eq_C_mul]
+
 /-- Embedding a series in one coordinate commutes with expansion. -/
 theorem toMvPowerSeries_expand {σ : Type*} (p : ℕ) (hp : p ≠ 0) (i : σ) (f : R⟦X⟧) :
     (expand p hp f).toMvPowerSeries i =
@@ -131,6 +141,13 @@ theorem toMvPowerSeries_expand {σ : Type*} (p : ℕ) (hp : p ≠ 0) (i : σ) (f
   rw [toMvPowerSeries_eq_subst, toMvPowerSeries_eq_subst,
     expand_subst p hp (HasSubst.X i), MvPowerSeries.expand_X,
     subst_expand p hp (HasSubst.X i)]
+
+/-- **The geometric series in `a Xᵖ`**: `∑ aⁿ Xᵖⁿ`, the expansion of `∑ aⁿ Xⁿ`, is a
+multiplicative inverse of `1 - a Xᵖ`, for every element `a` of the coefficient ring. -/
+theorem expand_mk_pow_mul_one_sub_C_mul_X_pow_eq_one (p : ℕ) (hp : p ≠ 0) (a : R) :
+    expand p hp (mk fun n ↦ a ^ n) * (1 - C a * X ^ p) = 1 := by
+  simpa [expand_C] using congrArg (expand p hp)
+    (TauCeti.powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one a)
 
 /-- **Expansion of a product of expanded power series**: the `n`-th coefficient of
 `∏ c ∈ s, f c (X ^ m c)` is the sum, over all `l ∈ s.weightedFinsuppAntidiag m n`, of the products
@@ -213,6 +230,59 @@ theorem X_pow_dvd_expand_sub_C_constantCoeff (p : ℕ) (hp : p ≠ 0) (f : R⟦X
   obtain ⟨g, hg⟩ := X_dvd_iff.2 (by simp : constantCoeff (f - C (constantCoeff f)) = 0)
   refine ⟨expand p hp g, ?_⟩
   rw [← expand_C p hp, ← map_sub, hg, map_mul, expand_X]
+
+/-- **Linear independence of expanded power series.** Over a commutative ring without zero divisors,
+if `f` has a nonzero coefficient of positive degree, then the expanded series `f (X ^ d)` for
+`d : ℕ+` are `R`-linearly independent. -/
+theorem linearIndependent_expand_of_exists_coeff_ne_zero [NoZeroDivisors R] {f : R⟦X⟧}
+    (hf : ∃ n ≠ 0, coeff n f ≠ 0) :
+    LinearIndependent R (fun d : ℕ+ ↦ expand d d.ne_zero f) := by
+  -- At the product `d₀ * n₀` of the least index in a nontrivial relation and the least positive
+  -- degree of `f`, only `f (X ^ d₀)` contributes.
+  classical
+  let n₀ := Nat.find hf
+  obtain ⟨hn₀, hfn₀⟩ := Nat.find_spec hf
+  rw [linearIndependent_iff]
+  intro c hc
+  by_contra hc0
+  let d₀ := c.support.min' (Finsupp.support_nonempty_iff.mpr hc0)
+  have hd₀ : d₀ ∈ c.support := Finset.min'_mem _ _
+  have hsum : ∑ d ∈ c.support, c d * coeff ((d₀ : ℕ) * n₀) (expand d d.ne_zero f) = 0 := by
+    simpa [Finsupp.linearCombination_apply, Finsupp.sum] using
+      congrArg (coeff ((d₀ : ℕ) * n₀)) hc
+  rw [Finset.sum_eq_single d₀] at hsum
+  · rw [coeff_expand_mul] at hsum
+    exact Finsupp.mem_support_iff.mp hd₀ ((mul_eq_zero.mp hsum).resolve_right hfn₀)
+  · intro d hd hne
+    have hlt : (d₀ : ℕ) < d :=
+      lt_of_le_of_ne (Finset.min'_le _ d hd) (PNat.coe_inj.not.mpr hne.symm)
+    rw [coeff_expand]
+    split_ifs with hdvd
+    · have hm0 : (d₀ : ℕ) * n₀ / d ≠ 0 := by
+        intro hm
+        exact mul_ne_zero d₀.ne_zero hn₀ (by rw [← Nat.mul_div_cancel' hdvd, hm, mul_zero])
+      have hmlt : (d₀ : ℕ) * n₀ / d < n₀ :=
+        Nat.lt_of_mul_lt_mul_left
+          ((Nat.mul_lt_mul_of_pos_right hlt (Nat.pos_of_ne_zero hm0)).trans_eq
+            (Nat.mul_div_cancel' hdvd))
+      have hmin : coeff ((d₀ : ℕ) * n₀ / d) f = 0 :=
+        not_not.mp (not_and.mp (Nat.find_min hf hmlt) hm0)
+      rw [hmin, mul_zero]
+    · rw [mul_zero]
+  · exact fun h ↦ absurd hd₀ h
+
+/-- Over an integral domain, the expanded series `f (X ^ d)` for `d : ℕ+` are `R`-linearly
+independent if and only if `f` has a nonzero coefficient of positive degree. -/
+theorem linearIndependent_expand_iff [IsDomain R] {f : R⟦X⟧} :
+    LinearIndependent R (fun d : ℕ+ ↦ expand d d.ne_zero f) ↔ ∃ n ≠ 0, coeff n f ≠ 0 := by
+  refine ⟨fun hli ↦ ?_, linearIndependent_expand_of_exists_coeff_ne_zero⟩
+  by_contra! hf
+  have hfC : f = C (constantCoeff f) := by
+    ext n
+    rcases eq_or_ne n 0 with rfl | hn <;> simp [coeff_C, *]
+  have heq : expand (1 : ℕ+) (1 : ℕ+).ne_zero f = expand (2 : ℕ+) (2 : ℕ+).ne_zero f := by
+    rw [hfC, expand_C, expand_C]
+  exact absurd (hli.injective heq) (by decide)
 
 
 open scoped PowerSeries.WithPiTopology

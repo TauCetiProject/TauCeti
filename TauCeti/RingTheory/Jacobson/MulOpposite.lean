@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.HopkinsLevitzki
+public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 public import TauCeti.RingTheory.Jacobson.Basic
+public import TauCeti.RingTheory.Jacobson.Semiperfect
 
 /-!
-# The Jacobson radical, and semiprimary rings, are left-right symmetric
+# The Jacobson radical, and semiprimary and semiperfect rings, are left-right symmetric
 
 `Ring.jacobson R` is the intersection of the maximal *left* ideals of `R`, so nothing about the
 definition is symmetric in the two sides. Mathlib knows the resulting ideal is two-sided, but it
@@ -31,14 +33,24 @@ of the radical.
 * `TauCeti.Ring.op_mem_jacobson_mulOpposite_iff`: `MulOpposite.op x` lies in `Ring.jacobson Rᵐᵒᵖ`
   exactly when `x` lies in `Ring.jacobson R` -- the left-right symmetry, in membership form.
 * `TauCeti.Ring.quotientJacobsonMulOppositeRingEquiv`: the resulting identification
-  `Rᵐᵒᵖ ⧸ Ring.jacobson Rᵐᵒᵖ ≃+* (R ⧸ Ring.jacobson R)ᵐᵒᵖ`.
+  `Rᵐᵒᵖ ⧸ Ring.jacobson Rᵐᵒᵖ ≃+* (R ⧸ Ring.jacobson R)ᵐᵒᵖ`, as an isomorphism of algebras
+  `TauCeti.Ring.quotientJacobsonMulOppositeAlgEquiv`. The two residue rings have the same length
+  (`TauCeti.Ring.length_quotient_jacobson_mulOpposite`) and the same dimension
+  (`TauCeti.Ring.finrank_quotient_jacobson_mulOpposite`).
 * `TauCeti.isSemiprimaryRing_mulOpposite_iff` and `TauCeti.IsSemiprimaryRing.mulOpposite`:
   semiprimarity passes to the opposite ring.
+* `TauCeti.isSemiperfectRing_mulOpposite_iff` and `TauCeti.IsSemiperfectRing.mulOpposite`:
+  so does semiperfectness, since idempotents of the two radical quotients correspond.
 
 Hopkins-Levitzki, `IsSemiprimaryRing.isNoetherian_iff_isArtinian`, applies to `Rᵐᵒᵖ` through the
 instance `TauCeti.IsSemiprimaryRing.mulOpposite`. For a semiprimary ring `R` (for instance a left
 Artinian ring) this settles that `Rᵐᵒᵖ` is Noetherian exactly when it is Artinian, the statement
 that `WedderburnArtin.lean` records as waiting on the same symmetry.
+
+## References
+
+* T. Y. Lam, *A First Course in Noncommutative Rings*, 2nd ed., Chapter 8, introduction, p. 345,
+  for the left-right symmetry of semiperfectness.
 -/
 
 public section
@@ -187,6 +199,38 @@ theorem quotientJacobsonMulOppositeRingEquiv_symm_op_mk (x : R) :
       Ideal.Quotient.mk (Ring.jacobson Rᵐᵒᵖ) (op x) :=
   (RingEquiv.symm_apply_eq _).mpr (quotientJacobsonMulOppositeRingEquiv_mk R x).symm
 
+/-- `TauCeti.Ring.quotientJacobsonMulOppositeRingEquiv` as an isomorphism of `k`-algebras, for an
+algebra `R` over a commutative ring `k`. -/
+noncomputable def quotientJacobsonMulOppositeAlgEquiv (k : Type*) [CommRing k] [Algebra k R] :
+    (Rᵐᵒᵖ ⧸ Ring.jacobson Rᵐᵒᵖ) ≃ₐ[k] (R ⧸ Ring.jacobson R)ᵐᵒᵖ :=
+  .ofCommutes (e := quotientJacobsonMulOppositeRingEquiv R) fun c ↦ by
+    rw [← Ideal.Quotient.mk_algebraMap, MulOpposite.algebraMap_apply,
+      quotientJacobsonMulOppositeRingEquiv_mk, Ideal.Quotient.mk_algebraMap,
+      MulOpposite.algebraMap_apply]
+
+/-- `TauCeti.Ring.quotientJacobsonMulOppositeAlgEquiv` is the ring isomorphism
+`TauCeti.Ring.quotientJacobsonMulOppositeRingEquiv`. -/
+@[simp]
+theorem quotientJacobsonMulOppositeAlgEquiv_apply (k : Type*) [CommRing k] [Algebra k R]
+    (x : Rᵐᵒᵖ ⧸ Ring.jacobson Rᵐᵒᵖ) :
+    quotientJacobsonMulOppositeAlgEquiv R k x = quotientJacobsonMulOppositeRingEquiv R x :=
+  (rfl)
+
+/-- The quotients of an algebra and its opposite by their Jacobson radicals have the same
+length over the base ring. -/
+theorem length_quotient_jacobson_mulOpposite (k : Type*) [CommRing k] [Algebra k R] :
+    Module.length k (Rᵐᵒᵖ ⧸ Ring.jacobson Rᵐᵒᵖ) = Module.length k (R ⧸ Ring.jacobson R) :=
+  ((quotientJacobsonMulOppositeAlgEquiv R k).toLinearEquiv.trans
+    (MulOpposite.opLinearEquiv k).symm).length_eq
+
+/-- **The residue ring modulo the Jacobson radical has the same dimension for the opposite
+algebra**: over a commutative ring `k`, `Rᵐᵒᵖ ⧸ Ring.jacobson Rᵐᵒᵖ` and `R ⧸ Ring.jacobson R` have
+the same `k`-dimension, through `TauCeti.Ring.quotientJacobsonMulOppositeAlgEquiv`. -/
+theorem finrank_quotient_jacobson_mulOpposite (k : Type*) [CommRing k] [Algebra k R] :
+    Module.finrank k (Rᵐᵒᵖ ⧸ Ring.jacobson Rᵐᵒᵖ) = Module.finrank k (R ⧸ Ring.jacobson R) :=
+  (quotientJacobsonMulOppositeAlgEquiv R k).toLinearEquiv.finrank_eq.trans
+    (MulOpposite.opLinearEquiv k).symm.finrank_eq
+
 /-- Semisimplicity of the quotient by the Jacobson radical is left-right symmetric. -/
 theorem isSemisimpleRing_quotient_jacobson_mulOpposite_iff :
     IsSemisimpleRing (Rᵐᵒᵖ ⧸ Ring.jacobson Rᵐᵒᵖ) ↔ IsSemisimpleRing (R ⧸ Ring.jacobson R) :=
@@ -206,5 +250,29 @@ theorem isSemiprimaryRing_mulOpposite_iff : IsSemiprimaryRing Rᵐᵒᵖ ↔ IsS
 `IsSemiprimaryRing.mulOpposite`. -/
 instance IsSemiprimaryRing.mulOpposite [IsSemiprimaryRing R] : IsSemiprimaryRing Rᵐᵒᵖ :=
   (isSemiprimaryRing_mulOpposite_iff R).mpr ‹_›
+
+/-- **Semiperfectness is left-right symmetric** (Lam, Chapter 8, introduction, p. 345): the radical
+quotients of `R` and `Rᵐᵒᵖ` are opposite rings, and an idempotent lifts in one exactly when its
+opposite lifts in the other. -/
+@[simp]
+theorem isSemiperfectRing_mulOpposite_iff : IsSemiperfectRing Rᵐᵒᵖ ↔ IsSemiperfectRing R := by
+  let e := Ring.quotientJacobsonMulOppositeRingEquiv R
+  have hss := Ring.isSemisimpleRing_quotient_jacobson_mulOpposite_iff R
+  refine ⟨fun h ↦ ⟨hss.mp h.isSemisimpleRing, fun x hx ↦ ?_⟩,
+    fun h ↦ ⟨hss.mpr h.isSemisimpleRing, fun x hx ↦ ?_⟩⟩
+  -- Multiplication in `Rᵐᵒᵖ` is defined through `op` and `unop`, so applying either to `x * x = x`
+  -- transports idempotence.
+  · have hx' : IsIdempotentElem (op x) := congrArg op hx
+    obtain ⟨f, hf, hfx⟩ := h.exists_isIdempotentElem_eq (e.symm (op x)) (hx'.map e.symm)
+    refine ⟨f.unop, congrArg unop hf, op_injective ?_⟩
+    rw [← Ring.quotientJacobsonMulOppositeRingEquiv_mk, op_unop, hfx, RingEquiv.apply_symm_apply]
+  · have hx' : IsIdempotentElem (e x).unop := congrArg unop (hx.map e)
+    obtain ⟨f, hf, hfx⟩ := h.exists_isIdempotentElem_eq (e x).unop hx'
+    refine ⟨op f, congrArg op hf, e.injective ?_⟩
+    rw [Ring.quotientJacobsonMulOppositeRingEquiv_mk, hfx, op_unop]
+
+/-- The opposite of a semiperfect ring is semiperfect. -/
+instance IsSemiperfectRing.mulOpposite [IsSemiperfectRing R] : IsSemiperfectRing Rᵐᵒᵖ :=
+  (isSemiperfectRing_mulOpposite_iff R).mpr ‹_›
 
 end TauCeti

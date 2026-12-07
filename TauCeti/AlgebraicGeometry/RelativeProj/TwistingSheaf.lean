@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
+public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.Modules.Gluing
 public import TauCeti.AlgebraicGeometry.Modules.GradedAlgebra.DegreeOne
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Restriction
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Functor
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Localization
@@ -49,6 +50,9 @@ trivialize its twisting sheaves.
 
 ## Main results
 
+* `CategoryTheory.CommMon.pullback_relativeProjCover_f_mk_relativeProjTwistingSheaf`: the
+  pullback of the class of `𝒪(n)` to the chart over an affine open `U` is the class of the
+  twisting sheaf `𝒪(n)` of `Proj (⨁ n, Γ(Aₙ, U))`.
 * `CategoryTheory.CommMon.bijective_twistingSheafMap_app_restrictGradedSections`: the map of
   twisting sheaves along a transition map of the charts of the relative `Proj` is bijective on
   sections over the locus where `f` is invertible.
@@ -57,17 +61,19 @@ trivialize its twisting sheaves.
   invertible when the degree-one standard opens cover every chart.
 * `CategoryTheory.CommMon.isInvertible_relativeProjTwistingSheaf`: `𝒪(n)` is invertible when `A`
   is generated in degree one.
+* `TauCeti.AlgebraicGeometry.isInvertible_relativeProjTwistingSheaf_gradedSymmetricAlgebra`:
+  every twisting sheaf of `Proj_X(Sym F)` is invertible.
 
 ## References
 
-* [The Stacks Project, Section 27.15, Relative Proj](https://stacks.math.columbia.edu/tag/01NS)
+* [The Stacks Project, Section 27.15, Relative Proj](https://stacks.math.columbia.edu/tag/01NM)
 * [The Stacks Project, Lemma 27.15.5](https://stacks.math.columbia.edu/tag/01NR)
 * [The Stacks Project, Lemma 27.16.11](https://stacks.math.columbia.edu/tag/01O4)
 -/
 
 public section
 
-open CategoryTheory DirectSum
+open CategoryTheory Limits DirectSum
 
 namespace CategoryTheory.CommMon
 
@@ -112,13 +118,34 @@ noncomputable def relativeProjTwistingSheafGlueData (n : ℤ) :
     ModulesGlueData A.relativeProjGluingData.functor where
   obj U := Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n
   map i := Proj.twistingSheafMap (A.restrictGradedSectionsGradedHom ((toOpensFunctor X).map i))
-    (A.irrelevant_le_map_restrictGradedSectionsGradedHom_toOpensFunctor i) n
+    (A.irrelevant_le_map_restrictGradedSections_toOpensFunctor i) n
   map_id _ := Proj.twistingSheafMap_app_apply_of_eq_id _ _
     ((congrArg A.restrictGradedSectionsGradedHom (Subsingleton.elim _ (𝟙 _))).trans
       (A.restrictGradedSectionsGradedHom_id _)) n
   map_comp i j := Proj.twistingSheafMap_app_apply_of_eq_comp _ _ _ _ _ _
     ((congrArg A.restrictGradedSectionsGradedHom ((toOpensFunctor X).map_comp i j)).trans
       (A.restrictGradedSectionsGradedHom_comp _ _)) n
+
+/-- On sections over an open `W` of the colimit, the transition map of the twisting sheaves of the
+charts of a relative `Proj` is the pullback of sections along restriction of graded sections. -/
+theorem relativeProjTwistingSheafGlueData_transition_app
+    {U V : X.AffineZariskiSite} (i : U ⟶ V)
+    (W : (colimit A.relativeProjGluingData.functor).Opens) (n : ℤ)
+    (x : Γ(Proj.twistingSheaf (A.gradedSectionsGrading V.toOpens) n,
+      colimit.ι A.relativeProjGluingData.functor V ⁻¹ᵁ W)) :
+    (((A.relativeProjTwistingSheafGlueData n).transition i).app W x :
+        Γ(Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n,
+          colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W)) =
+      Proj.twistingSheaf.comap _ (A.irrelevant_le_map_restrictGradedSections_toOpensFunctor i)
+        (A.colimit_ι_preimage_subset_comap_preimage i W) x := by
+  -- The section is presented on the chart rather than on its pushforward; `erw` identifies
+  -- these section types and the exposed chart object of the gluing datum.
+  erw [ModulesGlueData.transition_app_apply]
+  simp only [relativeProjTwistingSheafGlueData_map]
+  erw [Proj.twistingSheafMap_app]
+  exact Proj.twistingSheaf.res_comap (A.restrictGradedSectionsGradedHom
+    ((toOpensFunctor X).map i)) (A.irrelevant_le_map_restrictGradedSections_toOpensFunctor i)
+    (fun _ h ↦ h) _ x
 
 /-- The **twisting sheaf `𝒪(n)` on the relative `Proj`** of a graded algebra `A` on `X` with
 quasi-coherent homogeneous components, glued from the twisting sheaves `𝒪(n)` of the charts
@@ -143,9 +170,10 @@ theorem bijective_relativeProjTwistingSheafGlueData_map_app
     Function.Bijective (((A.relativeProjTwistingSheafGlueData n).map i).app W) := by
   obtain ⟨U, hU⟩ := U
   obtain ⟨f, rfl⟩ := leOfHom i
-  refine A.bijective_twistingSheafMap_app_restrictGradedSections V.2 f _ n fun _ hw ↦ ?_
+  refine A.bijective_twistingSheafMap_app_restrictGradedSections V.property f _ n fun _ hw ↦ ?_
   obtain ⟨y, rfl⟩ := hW hw
-  exact (A.proj_map_restrictGradedSections_preimage_basicOpen_eq_top f V.2 _).ge _root_.trivial
+  exact (A.proj_map_restrictGradedSections_preimage_basicOpen_eq_top f V.property _).ge
+      _root_.trivial
 
 /-- **The restriction of `𝒪(n)` to a chart of the relative `Proj` is `𝒪(n)`**: over an affine
 open `U` of `X`, the restriction of the twisting sheaf `𝒪(n)` of the relative `Proj` to the chart
@@ -165,6 +193,24 @@ theorem restrictRelativeProjTwistingSheafIso_hom (n : ℤ)
     (A.restrictRelativeProjTwistingSheafIso n U).hom =
       (A.relativeProjTwistingSheafGlueData n).restrictGluedHom U :=
   ModulesGlueData.restrictGluedIso_hom _ _ U
+
+open TauCeti.AlgebraicGeometry in
+/-- **The twisting sheaf `𝒪(n)` of a relative `Proj` restricts to `𝒪(n)` on each chart**: the
+pullback of the class of `𝒪(n)` along the chart `Proj (⨁ n, Γ(Aₙ, U)) ⟶ Proj_X(A)` over an affine
+open `U` of `X` is the class of the twisting sheaf `𝒪(n)` of the chart. -/
+theorem pullback_relativeProjCover_f_mk_relativeProjTwistingSheaf (U : X.AffineZariskiSite)
+    (n : ℤ) (h : SheafOfModules.isInvertible A.relativeProj (A.relativeProjTwistingSheaf n))
+    (h' : SheafOfModules.isInvertible _
+      (Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n)) :
+    LineBundleClass.pullback (A.relativeProjCover.f U)
+        (LineBundleClass.mk ⟨A.relativeProjTwistingSheaf n, h⟩) =
+      LineBundleClass.mk ⟨Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n, h'⟩ := by
+  rw [LineBundleClass.pullback_mk]
+  -- the chart index type `A.relativeProjCover.I₀` is `X.AffineZariskiSite` only up to unfolding,
+  -- so `mk_eq_mk_iff` is applied as a term rather than rewritten
+  exact LineBundleClass.mk_eq_mk_iff.mpr
+    ⟨(Scheme.Modules.restrictFunctorIsoPullback _).symm.app _ ≪≫
+      A.restrictRelativeProjTwistingSheafIso n U⟩
 
 /-- **The twisting sheaves of a relative `Proj` are quasi-coherent**: their restrictions to the
 charts are the twisting sheaves of the charts, which are quasi-coherent. -/
@@ -196,7 +242,7 @@ theorem isInvertible_relativeProjTwistingSheaf_of_iSup_eq_top
       (A.restrictRelativeProjTwistingSheafIso n U).symm
       (Proj.isInvertible_twistingSheaf_of_iSup_eq_top
         (fun f : A.gradedSectionsGrading U.toOpens 1 ↦ (f : ⨁ n, Γ(A.X n, U.toOpens)))
-        (fun f ↦ f.2) (h U.toOpens U.2) n)
+        (fun f ↦ f.property) (h U.toOpens U.property) n)
 
 /-- **The twisting sheaves of a relative `Proj` are invertible** when `A` is generated in degree
 one: over every affine open `U` of `X`, the ring `⨁ n, Γ(Aₙ, U)` is generated by its degree-one
@@ -209,3 +255,21 @@ theorem isInvertible_relativeProjTwistingSheaf
     Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top _ (CommMon.isGeneratedInDegreeOne_iff.mp h U hU)) n
 
 end CategoryTheory.CommMon
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+universe u
+
+variable {X : Scheme.{u}}
+
+/-- Every twisting sheaf `𝒪(n)` on `Proj_X(Sym F)` is invertible. -/
+instance isInvertible_relativeProjTwistingSheaf_gradedSymmetricAlgebra
+    (F : QuasicoherentSheaf X) (n : ℤ) :
+    SheafOfModules.isInvertible ((gradedSymmetricAlgebra X).obj F).obj.relativeProj
+      (((gradedSymmetricAlgebra X).obj F).obj.relativeProjTwistingSheaf n) :=
+  CommMon.isInvertible_relativeProjTwistingSheaf _
+    (isGeneratedInDegreeOne_gradedSymmetricAlgebra F) n
+
+end TauCeti.AlgebraicGeometry

@@ -14,6 +14,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Prescription.Present
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.NumberTheory.Padics.Matrix
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.CrossedHom
 
 /-!
@@ -117,7 +118,7 @@ private theorem existsUnique_character_forall_crossedHom_single_eq_zero [Finite 
   have h₀ : ∀ j, (p : ℤ_[p]) ∣ A 1 j := fun j ↦ by
     rw [hA 1 hone j]
     exact (isCrossedHom_crossedHom _ _).dvd_apply_of_mem_pLowerCentralSeries_one
-      (isProP_freeProP p X) (continuous_crossedHom _ _) n.2
+      (isProP_freeProP p X) (continuous_crossedHom _ _) n.property
   -- The linearisation of the Newton map is the lifted matrix of the degree-one form.
   have hlin : ∀ v v' : X → ℤ_[p], (∀ i, (p : ℤ_[p]) ∣ v i - (1 : X → ℤ_[p]) i) →
       (∀ i, (p : ℤ_[p]) ∣ v' i - (1 : X → ℤ_[p]) i) → ∀ k : ℕ, 1 ≤ k →
@@ -132,9 +133,6 @@ private theorem existsUnique_character_forall_crossedHom_single_eq_zero [Finite 
     simp only [hψ] at key
     exact key
   -- Newton's method: the unique zero of `A` congruent to `1` modulo `p`.
-  have : IsAdicComplete (Ideal.span {(p : ℤ_[p])}) ℤ_[p] := by
-    rw [← PadicInt.maximalIdeal_eq_span_p]
-    infer_instance
   obtain ⟨v, ⟨hv, hAv⟩, huniq⟩ :=
     IsAdicComplete.existsUnique_eq_zero_of_isUnit_det (p : ℤ_[p]) A hMdet 1 h₀ hlin
   have hv₁ : ∀ i, (p : ℤ_[p]) ∣ v i - 1 := fun i ↦ by simpa using hv i
@@ -213,7 +211,7 @@ theorem IsDemushkin.existsUnique_hasPrescriptionProperty :
     (by rw [Nat.card_ulift, Nat.card_eq_fintype_card, Fintype.card_fin])
   obtain ⟨χ, hχ, huniq⟩ := existsUnique_hasPrescriptionProperty_presentedProP_of_nondegenerate hr
     (hG.nondegenerate_degreeOneForm hr e)
-  refine ⟨χ.comp (e.symm : G →ₜ* _), hχ.comp_equiv, fun χ' hχ' ↦ ?_⟩
+  refine ⟨χ.comp e.symm.toContinuousMonoidHom, hχ.comp_equiv, fun χ' hχ' ↦ ?_⟩
   have h := huniq _ (hχ'.comp_equiv (e := e))
   refine ContinuousMonoidHom.ext fun g ↦ ?_
   have := DFunLike.congr_fun h (e.symm g)
@@ -262,7 +260,7 @@ variable {H : Type w} [Group H] [TopologicalSpace H]
 not change its image. The group `H` may live in any universe and need not be known to be
 Demushkin. -/
 theorem range_demushkinCharacter_comp_equiv (e : H ≃ₜ* G) :
-    ((demushkinCharacter hG).comp (e : H →ₜ* G)).toMonoidHom.range =
+    ((demushkinCharacter hG).comp e.toContinuousMonoidHom).toMonoidHom.range =
       (demushkinCharacter hG).toMonoidHom.range :=
   MonoidHom.range_comp_of_surjective _ _ e.surjective
 
@@ -284,7 +282,7 @@ variable [IsTopologicalGroup H] [CompactSpace H] [TotallyDisconnectedSpace H]
 the canonical character of `H` is the canonical character of `G` pulled back along `e⁻¹`. The two
 groups may live in different universes. -/
 theorem demushkinCharacter_of_equiv (e : G ≃ₜ* H) :
-    demushkinCharacter hH = (demushkinCharacter hG).comp (e.symm : H →ₜ* G) :=
+    demushkinCharacter hH = (demushkinCharacter hG).comp e.symm.toContinuousMonoidHom :=
   (((hasPrescriptionProperty_demushkinCharacter hG).comp_equiv (e := e.symm)).eq_demushkinCharacter
     hH).symm
 

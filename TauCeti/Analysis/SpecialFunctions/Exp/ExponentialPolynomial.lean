@@ -45,6 +45,8 @@ auxiliary function `∑ₐ,ᵦ ηₐᵦ exp((a + bβ) λ z)` in his proof of the
 
 * `Finset.hasDerivAt_sum_eval_mul_exp`: the derivative of `∑ₖ pₖ(x) exp(γₖ x)` is again an
   exponential polynomial, `∑ₖ (pₖ' + γₖ pₖ)(x) exp(γₖ x)`.
+* `Finset.sum_mul_exp_sub_mul`, `Finset.sum_mul_cexp_sub_mul`: shifting every exponent of a real
+  or complex sum `∑ₖ aₖ exp(γₖ x)` by `-c` multiplies it by `exp(-c x)`.
 * `TauCeti.card_lt_of_sum_eval_mul_exp_eq_zero`: for a nonempty finite index set, pairwise
   distinct exponents `γₖ` and nonzero `pₖ`, a finite set of zeros of `∑ₖ pₖ(x) exp(γₖ x)` has
   fewer than `∑ₖ (deg pₖ + 1)` points.
@@ -56,12 +58,19 @@ auxiliary function `∑ₐ,ᵦ ηₐᵦ exp((a + bβ) λ z)` in his proof of the
   at every point.
 * `TauCeti.analyticOrderAt_sum_mul_cexp_lt_card`: under the same hypotheses, the order of
   vanishing of `∑ᵢ cᵢ exp(ρᵢ z)` at every point is less than the number `N` of terms.
+* `Finset.iteratedDeriv_sum_eval_mul_cexp`: the `n`-th derivative of a complex exponential
+  polynomial `∑ₖ pₖ(z) exp(γₖ z)` applies `r ↦ r' + γₖ r` `n` times to each `pₖ`.
+* `TauCeti.eq_zero_of_sum_eval_mul_cexp_eq_zero_of_injOn`,
+  `TauCeti.eq_zero_of_sum_eval_mul_cexp_eq_zero`: complex exponential polynomials with pairwise
+  distinct frequencies are linearly independent over `ℂ[X]`.
 
 ## References
 
 * J.-H. Evertse, *Diophantine Approximation*, lecture notes (2019), ch. 4, §4.4, Lemma 4.23.
 * M. Karatarakis and F. Wiedijk, *A formalization of the Gelfond–Schneider theorem*,
   arXiv:2603.24823 (2026), §3.
+* M. Karatarakis, formalization of Baker's theorem (`mkaratarakis/mathlib4`, branch `baker`,
+  commit `1d51891b5b`, `Mathlib/NumberTheory/Transcendental/Baker/ExpIndep.lean`, Apache 2.0).
 -/
 
 public section
@@ -78,6 +87,16 @@ theorem hasDerivAt_sum_eval_mul_exp {ι : Type*} (s : Finset ι) (γ : ι → �
   refine HasDerivAt.fun_sum fun i _ ↦ ?_
   refine (((p i).hasDerivAt x).fun_mul ((hasDerivAt_id' x).const_mul (γ i)).exp).congr_deriv ?_
   simp only [eval_add, eval_mul, eval_C, mul_one]
+  ring
+
+/-- Shifting every exponent of `∑ₖ aₖ exp(γₖ x)` by `-c` multiplies it by `exp(-c x)`. -/
+theorem sum_mul_exp_sub_mul {ι : Type*} (s : Finset ι) (γ a : ι → ℝ) (c x : ℝ) :
+    ∑ i ∈ s, a i * Real.exp ((γ i - c) * x) =
+      Real.exp (-(c * x)) * ∑ i ∈ s, a i * Real.exp (γ i * x) := by
+  rw [mul_sum]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [mul_left_comm, ← Real.exp_add]
+  congr 2
   ring
 
 end Finset
@@ -101,14 +120,10 @@ theorem card_lt_of_sum_eval_mul_exp_eq_zero {ι : Type*} {s : Finset ι} (hs : s
   induction hs using Finset.Nonempty.cons_induction generalizing γ p Z with
   | singleton a =>
     -- A single term `p(x) exp(γ x)` vanishes exactly at the roots of `p`.
-    have hpa := hp a (mem_singleton_self a)
-    have hsub : Z ⊆ (p a).roots.toFinset := fun x hx ↦ by
-      have := hZ x hx
-      rw [sum_singleton, mul_eq_zero, or_iff_left (Real.exp_ne_zero _)] at this
-      exact Multiset.mem_toFinset.2 ((mem_roots hpa).2 this)
-    rw [sum_singleton]
-    exact Nat.lt_succ_of_le ((card_le_card hsub).trans
-      ((Multiset.toFinset_card_le _).trans (card_roots' _)))
+    rw [sum_singleton, Nat.lt_succ_iff]
+    refine card_le_degree_of_subset_roots fun x hx ↦
+      (mem_roots (hp a (mem_singleton_self a))).2 ?_
+    simpa [Real.exp_ne_zero] using hZ x hx
   | cons a t hat _ ih =>
     simp only [Finset.mem_cons, forall_eq_or_imp] at hp
     have hγ' : Set.InjOn γ t := hγ.mono (by simp)
@@ -122,15 +137,12 @@ theorem card_lt_of_sum_eval_mul_exp_eq_zero {ι : Type*} {s : Finset ι} (hs : s
       simpa only [F, Function.iterate_succ_apply'] using
         (cons a t hat).hasDerivAt_sum_eval_mul_exp δ (fun i ↦ (D (δ i))^[n] (p i)) x
     have hF₀ : ∀ x ∈ Z, F 0 x = 0 := fun x hx ↦ by
-      have h : F 0 x = Real.exp (-(γ a * x)) *
-          ∑ i ∈ cons a t hat, (p i).eval x * Real.exp (γ i * x) := by
-        simp only [F, δ, Function.iterate_zero_apply, mul_sum]
-        refine sum_congr rfl fun i _ ↦ ?_
-        rw [mul_left_comm, ← Real.exp_add]
-        congr 2
-        ring
-      rw [h, hZ x hx, mul_zero]
-    obtain ⟨Z', hZ', hcard⟩ := exists_card_le_card_add_of_hasDerivAt hF hF₀
+      have h := sum_mul_exp_sub_mul (cons a t hat) γ (fun i ↦ (p i).eval x) (γ a) x
+      rw [hZ x hx, mul_zero] at h
+      simpa only [F, δ, Function.iterate_zero_apply] using h
+    obtain ⟨Z', -, hZ', hcard⟩ := exists_card_le_card_add_of_hasDerivAt (t := Set.univ)
+      (fun x _ ↦ (hF 0 (Nat.succ_pos _) x).continuousAt.continuousWithinAt)
+      (fun n hn x _ ↦ hF n hn x) (fun x _ ↦ Set.mem_univ x) hF₀
     -- The term of index `a` has exponent `0`, so it disappears after `N` differentiations.
     have hδ : ∀ i ∈ t, δ i ≠ 0 := fun i hi h ↦
       hat (hγ (by simp [hi]) (by simp) (sub_eq_zero.1 h) ▸ hi)
@@ -203,5 +215,137 @@ theorem analyticOrderAt_sum_mul_cexp_lt_card {ι : Type*} {s : Finset ι} {ρ : 
   by_contra! h
   have hE : AnalyticAt ℂ (fun z ↦ ∑ i ∈ s, c i * Complex.exp (ρ i * z)) z₀ := by fun_prop
   exact hne ((natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero hE).1 h k hk)
+
+end TauCeti
+
+/-! ### Complex exponential polynomials -/
+
+namespace Finset
+
+/-- The derivative of `∑ₖ pₖ(z) exp(γₖ z)` is `∑ₖ (pₖ' + γₖ pₖ)(z) exp(γₖ z)`. -/
+theorem hasDerivAt_sum_eval_mul_cexp {ι : Type*} (s : Finset ι) (γ : ι → ℂ)
+    (p : ι → ℂ[X]) (z : ℂ) :
+    HasDerivAt (fun z ↦ ∑ i ∈ s, (p i).eval z * Complex.exp (γ i * z))
+      (∑ i ∈ s, (derivative (p i) + C (γ i) * p i).eval z * Complex.exp (γ i * z)) z := by
+  refine HasDerivAt.fun_sum fun i _ ↦ ?_
+  refine (((p i).hasDerivAt z).fun_mul ((hasDerivAt_id' z).const_mul (γ i)).cexp).congr_deriv ?_
+  simp only [eval_add, eval_mul, eval_C, mul_one]
+  ring
+
+/-- Shifting every exponent of `∑ₖ aₖ exp(γₖ z)` by `-c` multiplies it by `exp(-c z)`. -/
+theorem sum_mul_cexp_sub_mul {ι : Type*} (s : Finset ι) (γ a : ι → ℂ) (c z : ℂ) :
+    ∑ i ∈ s, a i * Complex.exp ((γ i - c) * z) =
+      Complex.exp (-(c * z)) * ∑ i ∈ s, a i * Complex.exp (γ i * z) := by
+  rw [mul_sum]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [mul_left_comm, ← Complex.exp_add]
+  congr 2
+  ring
+
+/-- Iterated differentiation of `∑ₖ pₖ(z) exp(γₖ z)` applies `r ↦ r' + γₖ r` to each coefficient
+polynomial `pₖ`. -/
+@[simp]
+theorem iteratedDeriv_sum_eval_mul_cexp {ι : Type*} (s : Finset ι) (γ : ι → ℂ)
+    (p : ι → ℂ[X]) (n : ℕ) :
+    iteratedDeriv n (fun z ↦ ∑ i ∈ s, (p i).eval z * Complex.exp (γ i * z)) =
+      fun z ↦ ∑ i ∈ s,
+        ((fun r ↦ derivative r + C (γ i) * r)^[n] (p i)).eval z * Complex.exp (γ i * z) := by
+  induction n with
+  | zero => ext z; simp
+  | succ n ih =>
+    funext z
+    rw [iteratedDeriv_succ, ih, (s.hasDerivAt_sum_eval_mul_cexp γ _ z).deriv]
+    simp only [Function.iterate_succ_apply']
+
+end Finset
+
+namespace TauCeti
+
+/-- **Linear independence of univariate complex exponential polynomials** for frequencies
+injective on `s`: if `∑ i ∈ s, (p i)(z) exp(γ i * z) = 0` for every `z : ℂ`, then every
+coefficient polynomial `p i` on `s` is zero. -/
+theorem eq_zero_of_sum_eval_mul_cexp_eq_zero_of_injOn {ι : Type*} {s : Finset ι}
+    {γ : ι → ℂ} (hγ : Set.InjOn γ s) {p : ι → ℂ[X]}
+    (h : ∀ z : ℂ, ∑ i ∈ s, (p i).eval z * Complex.exp (γ i * z) = 0) :
+    ∀ i ∈ s, p i = 0 := by
+  -- Shift the exponents by `-γ a` and differentiate `deg(p a) + 1` times to annihilate the `a`
+  -- term while keeping the `q ↦ q' + (γ i - γ a) q` operator injective on the remaining terms.
+  induction s using Finset.cons_induction generalizing γ p with
+  | empty => simp
+  | cons a t hat ih =>
+    set δ : ι → ℂ := fun i ↦ γ i - γ a
+    set D : ℂ → ℂ[X] → ℂ[X] := fun d r ↦ derivative r + C d * r
+    set N := (p a).natDegree + 1
+    have hshift :
+        (fun z ↦ ∑ i ∈ cons a t hat, (p i).eval z * Complex.exp (δ i * z)) = fun _ ↦ 0 := by
+      funext z
+      have hz := sum_mul_cexp_sub_mul (cons a t hat) γ (fun i ↦ (p i).eval z) (γ a) z
+      rw [h z, mul_zero] at hz
+      simpa only [δ] using hz
+    have hN : ∀ z : ℂ, ∑ i ∈ t, ((D (δ i))^[N] (p i)).eval z * Complex.exp (δ i * z) = 0 := by
+      intro z
+      have hderiv := congrFun ((cons a t hat).iteratedDeriv_sum_eval_mul_cexp δ p N) z
+      rw [hshift, iteratedDeriv_const, sum_cons] at hderiv
+      have hDa : (D (δ a))^[N] (p a) = 0 := by
+        simp only [D, δ, sub_self, map_zero, zero_mul, add_zero]
+        exact iterate_derivative_eq_zero (Nat.lt_succ_self _)
+      simpa only [D, hDa, eval_zero, zero_mul, zero_add, ite_self] using hderiv.symm
+    have hγ' : Set.InjOn δ t := fun i hi j hj hij ↦
+      hγ (mem_cons_of_mem hi) (mem_cons_of_mem hj) (sub_left_inj.1 hij)
+    have ht : ∀ i ∈ t, p i = 0 := fun i hi ↦ by
+      have hδ : δ i ≠ 0 := fun h0 ↦
+        hat (hγ (mem_cons_of_mem hi) (mem_cons_self a t) (sub_eq_zero.1 h0) ▸ hi)
+      exact (iterate_derivative_add_C_mul_eq_zero_iff hδ N).1 (ih hγ' hN i hi)
+    have hpa : p a = 0 := by
+      apply (p a).eq_zero_of_infinite_isRoot
+      refine Set.infinite_univ.mono fun z _ ↦ ?_
+      have hz := h z
+      rw [sum_cons, sum_eq_zero fun i hi ↦ by simp [ht i hi], add_zero,
+        mul_eq_zero, or_iff_left (Complex.exp_ne_zero _)] at hz
+      exact hz
+    exact (forall_mem_cons _ _).2 ⟨hpa, ht⟩
+
+/-- **Linear independence of univariate complex exponential polynomials**: if
+`∑ c ∈ s, (p c)(z) exp(c z) = 0` for every `z : ℂ`, then `p c = 0` for all `c ∈ s`. -/
+theorem eq_zero_of_sum_eval_mul_cexp_eq_zero {s : Finset ℂ} {p : ℂ → ℂ[X]}
+    (h : ∀ z : ℂ, ∑ c ∈ s, (p c).eval z * Complex.exp (c * z) = 0) :
+    ∀ c ∈ s, p c = 0 :=
+  eq_zero_of_sum_eval_mul_cexp_eq_zero_of_injOn (fun _ _ _ _ ↦ id) h
+
+/-- A complex exponential polynomial with pairwise distinct frequencies on `s` vanishes everywhere
+if and only if all of its coefficient polynomials on `s` vanish. -/
+theorem sum_eval_mul_cexp_eq_zero_iff_of_injOn {ι : Type*} {s : Finset ι} {γ : ι → ℂ}
+    (hγ : Set.InjOn γ s) {p : ι → ℂ[X]} :
+    (∀ z : ℂ, ∑ i ∈ s, (p i).eval z * Complex.exp (γ i * z) = 0) ↔
+      ∀ i ∈ s, p i = 0 :=
+  ⟨eq_zero_of_sum_eval_mul_cexp_eq_zero_of_injOn hγ, fun hp z ↦
+    sum_eq_zero fun i hi ↦ by simp [hp i hi]⟩
+
+/-- A complex exponential polynomial indexed by a finite set of frequencies vanishes everywhere
+if and only if all of its coefficient polynomials vanish. -/
+theorem sum_eval_mul_cexp_eq_zero_iff {s : Finset ℂ} {p : ℂ → ℂ[X]} :
+    (∀ z : ℂ, ∑ c ∈ s, (p c).eval z * Complex.exp (c * z) = 0) ↔
+      ∀ c ∈ s, p c = 0 :=
+  sum_eval_mul_cexp_eq_zero_iff_of_injOn (fun _ _ _ _ ↦ id)
+
+/-- Uniqueness of polynomial coefficients in a univariate complex exponential polynomial expansion
+with pairwise distinct frequencies on `s`. -/
+theorem sum_eval_mul_cexp_eq_iff_of_injOn {ι : Type*} {s : Finset ι} {γ : ι → ℂ}
+    (hγ : Set.InjOn γ s) {p q : ι → ℂ[X]} :
+    (∀ z : ℂ, ∑ i ∈ s, (p i).eval z * Complex.exp (γ i * z) =
+      ∑ i ∈ s, (q i).eval z * Complex.exp (γ i * z)) ↔ ∀ i ∈ s, p i = q i := by
+  constructor
+  · intro h
+    have hz : ∀ z : ℂ, ∑ i ∈ s, (p i - q i).eval z * Complex.exp (γ i * z) = 0 := fun z ↦ by
+      simp only [eval_sub, sub_mul, sum_sub_distrib, h z, sub_self]
+    exact fun i hi ↦ sub_eq_zero.1 (eq_zero_of_sum_eval_mul_cexp_eq_zero_of_injOn hγ hz i hi)
+  · exact fun h z ↦ sum_congr rfl fun i hi ↦ by rw [h i hi]
+
+/-- Uniqueness of polynomial coefficients in a univariate complex exponential polynomial
+expansion. -/
+theorem sum_eval_mul_cexp_eq_iff {s : Finset ℂ} {p q : ℂ → ℂ[X]} :
+    (∀ z : ℂ, ∑ c ∈ s, (p c).eval z * Complex.exp (c * z) =
+      ∑ c ∈ s, (q c).eval z * Complex.exp (c * z)) ↔ ∀ c ∈ s, p c = q c :=
+  sum_eval_mul_cexp_eq_iff_of_injOn (fun _ _ _ _ ↦ id)
 
 end TauCeti

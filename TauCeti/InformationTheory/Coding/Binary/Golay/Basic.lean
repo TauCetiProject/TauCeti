@@ -131,6 +131,16 @@ theorem encodingEquiv_symm_apply (x : code) (i : Fin 12) :
   obtain ⟨a, rfl⟩ := encodingEquiv.surjective x
   simp
 
+/-- Two codewords of the extended binary Golay code agreeing on the twelve information coordinates
+are equal. -/
+theorem eq_of_mem_code_of_forall_castAdd_eq {x y : Fin 24 → ZMod 2} (hx : x ∈ code) (hy : y ∈ code)
+    (h : ∀ i : Fin 12, x (i.castAdd 12) = y (i.castAdd 12)) : x = y := by
+  have hsub : (⟨x, hx⟩ : code) = ⟨y, hy⟩ :=
+    encodingEquiv.symm.injective <| funext fun i ↦ by
+      rw [encodingEquiv_symm_apply, encodingEquiv_symm_apply]
+      exact h i
+  exact congrArg Subtype.val hsub
+
 /-- The extended binary Golay code has dimension twelve. -/
 @[simp]
 theorem finrank_code : Module.finrank (ZMod 2) code = 12 := by
@@ -168,8 +178,9 @@ private def messageEquiv : Fin 16 × Fin 256 ≃ (Fin 12 → ZMod 2) :=
   (Equiv.prodCongr finFunctionFinEquiv.symm finFunctionFinEquiv.symm).trans
     ((Fin.appendEquiv 4 8).trans (Equiv.piCongrRight fun _ ↦ (ZMod.finEquiv 2).toEquiv))
 
-private def weightTable (i : Fin 16) (j : Fin 256) : ℕ :=
-  (((#[
+-- Rows `0` to `7` of `weightTable`.
+private def weightTableLow : Array (Array (Array ℕ)) :=
+  #[
     #[
       #[0, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 12, 8, 12],
       #[8, 8, 8, 8, 8, 8, 8, 8, 8, 12, 12, 8, 8, 8, 12, 12],
@@ -305,7 +316,11 @@ private def weightTable (i : Fin 16) (j : Fin 256) : ℕ :=
       #[8, 12, 12, 12, 12, 12, 12, 16, 12, 12, 12, 16, 16, 16, 12, 16],
       #[16, 12, 12, 12, 12, 12, 12, 16, 12, 16, 16, 16, 16, 12, 16, 16],
       #[12, 16, 12, 16, 12, 12, 16, 16, 12, 16, 16, 12, 12, 16, 12, 16],
-      #[12, 16, 16, 12, 16, 16, 16, 16, 12, 12, 16, 16, 16, 16, 16, 16]],
+      #[12, 16, 16, 12, 16, 16, 16, 16, 12, 12, 16, 16, 16, 16, 16, 16]]]
+
+-- Rows `8` to `15` of `weightTable`.
+private def weightTableHigh : Array (Array (Array ℕ)) :=
+  #[
     #[
       #[8, 8, 8, 8, 8, 8, 12, 12, 8, 8, 8, 8, 12, 8, 8, 12],
       #[8, 12, 8, 12, 12, 8, 8, 12, 8, 8, 12, 12, 8, 12, 8, 12],
@@ -442,7 +457,10 @@ private def weightTable (i : Fin 16) (j : Fin 256) : ℕ :=
       #[12, 16, 16, 16, 16, 16, 12, 16, 12, 16, 16, 16, 12, 16, 16, 16],
       #[12, 12, 16, 16, 16, 12, 12, 16, 16, 16, 16, 16, 16, 16, 16, 16],
       #[12, 16, 12, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 24]]]
-  )[i.val]!)[j.val / 16]!)[j.val % 16]!
+
+private def weightTable (i : Fin 16) (j : Fin 256) : ℕ :=
+  let row := if i.val < 8 then weightTableLow[i.val]! else weightTableHigh[i.val - 8]!
+  (row[j.val / 16]!)[j.val % 16]!
 
 -- Separate certificates keep each kernel computation within the default resource limits.
 private theorem weightTable_correct_0 :
@@ -673,5 +691,28 @@ theorem hammingMinDist_code : Set.hammingMinDist (code : Set (Fin 24 → ZMod 2)
 theorem eight_le_hammingNorm {x : Fin 24 → ZMod 2} (hx : x ∈ code) (hx0 : x ≠ 0) :
     8 ≤ hammingNorm x := by
   simpa using Set.hammingMinDist_le_hammingNorm code.zero_mem hx hx0
+
+/-- Distinct coordinates of `Fin 24` are separated by some codeword of `code`. -/
+theorem eq_of_forall_mem_code_apply_eq {i j : Fin 24} (h : ∀ c ∈ code, c i = c j) : i = j := by
+  by_contra hij
+  let v : Fin 24 → ZMod 2 := Pi.single i 1 - Pi.single j 1
+  have hv_mem : v ∈ code := by
+    rw [← euclideanDual_code, Submodule.mem_euclideanDual]
+    intro c hc
+    simp [v, dotProduct_sub, h c hc]
+  have hv_ne : v ≠ 0 := by
+    intro hv0
+    have hi := congrFun hv0 i
+    simp [v, hij] at hi
+  have h8 : 8 ≤ hammingNorm v := eight_le_hammingNorm hv_mem hv_ne
+  have hle2 : hammingNorm v ≤ 2 := by
+    have hsub : Finset.univ.filter (fun k ↦ v k ≠ 0) ⊆ ({i, j} : Finset (Fin 24)) := by
+      intro k hk
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk
+      by_contra hnij
+      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnij
+      exact hk (by simp [v, Pi.single_eq_of_ne hnij.1, Pi.single_eq_of_ne hnij.2])
+    exact (Finset.card_le_card hsub).trans (Finset.card_insert_le i {j})
+  omega
 
 end TauCeti.BinaryGolay

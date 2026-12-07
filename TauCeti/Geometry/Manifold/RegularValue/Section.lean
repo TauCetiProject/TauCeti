@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.RegularValue
 
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Slice
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 
 /-!
@@ -15,7 +17,10 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 Let `f : M → N` be a `C^n` map, `1 ≤ n`, from a boundaryless manifold to a manifold modelled on a
 finite-dimensional real space, and let `x` be a regular point of `f`. Then `f` has a `C^n` local
 section through `x`: a map `s`, `C^n` on an open neighbourhood `t` of `f x`, with `s (f x) = x` and
-`f (s y) = y` for `y ∈ t` (`TauCeti.IsRegularPoint.exists_contMDiffOn_section`).
+`f (s y) = y` for `y ∈ t` (`TauCeti.IsRegularPoint.exists_contMDiffOn_section`). Conversely, for
+general manifolds over any nontrivially normed field, any point in the image of a `C^n` local
+section (`n ≠ 0`) where `f` is `C^n` is a regular point
+(`TauCeti.isRegularPoint_of_contMDiffOn_section`).
 
 Such sections show that near a regular point the level sets of `f` are transverse to a smooth
 family of points meeting each level once. For instance, a group action preserving `f` whose orbits
@@ -25,6 +30,8 @@ fill out the tangent spaces of the levels sweeps out a neighbourhood from the se
 
 * `TauCeti.IsRegularPoint.exists_contMDiffOn_section`: a `C^n` map has a `C^n` local section
   through each of its regular points.
+* `TauCeti.isRegularPoint_of_contMDiffOn_section`: a `C^n` map admitting a `C^n` local section
+  (`n ≠ 0`) is regular at points of the section.
 
 ## References
 
@@ -54,8 +61,6 @@ private theorem IsRegularPoint.exists_contMDiffOn_section_normedSpace
     (hf : ContMDiffOn I 𝓘(ℝ, V) n f u) (hu : IsOpen u) (hx : x ∈ u) (hn : 1 ≤ n) :
     ∃ t : Set V, IsOpen t ∧ f x ∈ t ∧ ∃ s : V → M, s (f x) = x ∧
       ContMDiffOn 𝓘(ℝ, V) I n s t ∧ ∀ y ∈ t, f (s y) = y := by
-  have hn0 : n ≠ 0 := by rintro rfl; exact absurd hn (by simp)
-  have : IsManifold I 1 M := IsManifold.of_le hn
   set e := extChartAt I x with he
   -- A linear right inverse `A` of the surjective derivative `D = df_x`, read on the model spaces.
   set D : E →L[ℝ] V := mfderiv I 𝓘(ℝ, V) f x
@@ -73,41 +78,12 @@ private theorem IsRegularPoint.exists_contMDiffOn_section_normedSpace
   have hs₀0 : (0 : V) ∈ s₀ := by
     simp only [hs₀, mem_preimage, map_zero, add_zero, mem_inter_iff]
     exact ⟨mem_extChartAt_target x, by simpa [he] using hx⟩
-  have haff : ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, E) n fun w ↦ e x + A w :=
-    (contDiff_const.add A.contDiff).contMDiff
   have hγs : ContMDiffOn 𝓘(ℝ, V) I n γ s₀ :=
-    (contMDiffOn_extChartAt_symm x).comp haff.contMDiffOn fun w hw ↦ hw.1
-  have hgs : ContMDiffOn 𝓘(ℝ, V) 𝓘(ℝ, V) n (f ∘ γ) s₀ := hf.comp hγs fun w hw ↦ hw.2
-  -- The derivative of `f ∘ γ` at `0` is the identity: the chart inverse has derivative the
-  -- identity at `e x`, and `df_x ∘ A = id`.
-  have hdγ : HasMFDerivAt 𝓘(ℝ, V) I γ 0 ((ContinuousLinearMap.id ℝ E).comp A) := by
-    have hsymm : mfderiv 𝓘(ℝ, E) I e.symm (e x) = ContinuousLinearMap.id ℝ E := by
-      rw [← mfderivWithin_univ, ← I.range_eq_univ]
-      exact mfderivWithin_range_extChartAt_symm
-    have hsymmd : MDifferentiableAt 𝓘(ℝ, E) I e.symm (e x) := by
-      have := mdifferentiableWithinAt_extChartAt_symm (I := I) (mem_extChartAt_target x)
-      rwa [I.range_eq_univ, mdifferentiableWithinAt_univ] at this
-    have haffd : HasMFDerivAt 𝓘(ℝ, V) 𝓘(ℝ, E) (fun w ↦ e x + A w) 0 A :=
-      ((A.hasFDerivAt).const_add (e x)).hasMFDerivAt
-    have hx0 : e x = e x + A 0 := by simp
-    have h1 : HasMFDerivAt 𝓘(ℝ, E) I e.symm (e x + A 0) (ContinuousLinearMap.id ℝ E) := by
-      rw [← hx0, ← hsymm]
-      exact hsymmd.hasMFDerivAt
-    exact h1.comp 0 haffd
-  have hdg : mfderiv 𝓘(ℝ, V) 𝓘(ℝ, V) (f ∘ γ) 0 = ContinuousLinearMap.id ℝ V := by
-    have hfd : MDifferentiableAt I 𝓘(ℝ, V) f x :=
-      (hf.contMDiffAt (hu.mem_nhds hx)).mdifferentiableAt hn0
-    ext w
-    rw [mfderiv_comp_apply_of_eq 0 hfd
-      ((hγs.contMDiffAt (hs₀open.mem_nhds hs₀0)).mdifferentiableAt hn0) hγ0, hdγ.mfderiv]
-    exact hfA w
-  -- So `f ∘ γ` is a local diffeomorphism at `0`, and `γ` composed with its local inverse is the
-  -- required section.
-  -- The tangent spaces of `V` are `V` itself only up to their `TangentSpace` instances, so the
-  -- identity equivalence is matched with the identity derivative by `rfl`, not by `coe_refl`.
+    (contMDiffOn_extChartAt_symm_add x A).mono fun _ hw ↦ hw.1
+  -- Since `df_x ∘ A = id`, the slice theorem makes `f ∘ γ` a local diffeomorphism at `0`.
   have hL : IsLocalDiffeomorphAt 𝓘(ℝ, V) 𝓘(ℝ, V) n (f ∘ γ) 0 :=
-    isLocalDiffeomorphAt_of_mfderiv_eq hgs hs₀open hs₀0 (BoundarylessManifold.isInteriorPoint) hn
-      (e := ContinuousLinearEquiv.refl ℝ V) (by rw [hdg]; rfl)
+    isLocalDiffeomorphAt_comp_extChartAt_symm_add hn hu hf hx (L := A)
+      (fun a b h ↦ (hfA a).symm.trans (h.trans (hfA b)))
   set h := hL.localInverse with hh
   have hfγ0 : (f ∘ γ) 0 = f x := by simp [hγ0]
   have hh0 : h (f x) = 0 := by
@@ -159,5 +135,23 @@ theorem IsRegularPoint.exists_contMDiffOn_section [IsManifold J n N] {f : M → 
   · exact (hs₀.mono inter_subset_left).comp (hφs.mono inter_subset_left) fun _ hy ↦ hy.2
   · rw [Function.comp_apply]
     exact φ.injOn (mem_preimage.1 hy.2.2.2) hy.1 (hgs₀ (φ y) hy.2.1)
+
+/-- If `s : B → P` is a `C^n` local section (`n ≠ 0`) of `p : P → B` on an open neighbourhood `U`
+of `b` and `p` is `C^n` at `s b`, then `s b` is a regular point of `p`. -/
+theorem isRegularPoint_of_contMDiffOn_section {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {EP : Type*} [NormedAddCommGroup EP] [NormedSpace 𝕜 EP]
+    {HP : Type*} [TopologicalSpace HP] {IP : ModelWithCorners 𝕜 EP HP}
+    {P : Type*} [TopologicalSpace P] [ChartedSpace HP P]
+    {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB]
+    {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners 𝕜 EB HB}
+    {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
+    {n : ℕ∞ω} (hn : n ≠ 0) {p : P → B}
+    {U : Set B} (hU : IsOpen U) {s : B → P} (hs_smooth : ContMDiffOn IB IP n s U)
+    (hs : ∀ b' ∈ U, p (s b') = b') {b : B} (hb : b ∈ U)
+    (hp : ContMDiffAt IP IB n p (s b)) :
+    IsRegularPoint IP IB p (s b) :=
+  isRegularPoint_iff.2 ((hp.mdifferentiableAt hn).surjective_mfderiv_of_eventuallyEq_id
+    ((hs_smooth.contMDiffAt (hU.mem_nhds hb)).mdifferentiableAt hn)
+    (Filter.eventually_of_mem (hU.mem_nhds hb) hs))
 
 end TauCeti

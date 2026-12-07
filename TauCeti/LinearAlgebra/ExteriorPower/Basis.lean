@@ -18,14 +18,20 @@ indices. An endomorphism diagonal in the original basis acts diagonally in this 
 basis, with eigenvalues given by products over the indexing subsets. Their sum is the trace.
 
 A basis indexed by `Fin n` identifies the degree-`n` exterior power with the scalars by sending an
-exterior product to its determinant against that basis. The induced endomorphism acts by its
-determinant in this degree. These formulas hold over every commutative ring, including the zero
-ring. When the ring is nontrivial, `n` is the module's rank and this is its top exterior power.
+exterior product to its determinant against that basis. More generally, any finite linearly ordered
+basis induces a trivialisation `Module.Basis.exteriorPowerFinrankEquiv` of the degree-`finrank`
+exterior power sending its exterior-power basis vector to `1`. The induced endomorphism acts by its
+determinant in this degree, and a change of `n` vectors by a square matrix multiplies their
+exterior product by its determinant. These formulas hold over every commutative ring, including
+the zero ring. When the ring is nontrivial, `n` is the module's rank and this is its top exterior
+power.
 
 ## Main definitions
 
 * `Module.Basis.exteriorPowerTopEquiv` identifies the degree-`n` exterior power with the scalars
   for a basis indexed by `Fin n`.
+* `Module.Basis.exteriorPowerFinrankEquiv` identifies the degree-`Module.finrank R M` exterior
+  power with the scalars for any finite linearly ordered basis.
 
 ## Main results
 
@@ -37,16 +43,32 @@ ring. When the ring is nontrivial, `n` is the module's rank and this is its top 
   of the wedge of a basis indexed by `Fin n`.
 * `Module.Basis.map_exteriorPower_top_eq_det_smul` gives the degree-`n` action as its determinant
   for a basis indexed by `Fin n`.
+* `Module.Basis.exteriorPowerTopEquiv_map` gives the scalar coordinate formula for every
+  endomorphism in this identification.
+* `Module.Basis.isUnit_apply_ιMulti`: every trivialisation of the degree-`n` exterior power
+  sends the exterior product of a basis indexed by `Fin n` to a unit.
 * `LinearMap.map_exteriorPower_finrank_eq_det_smul` gives the action in degree `Module.finrank`
-  as its determinant.
+  as its determinant, and `LinearMap.ιMulti_comp_eq_det_smul` the same on exterior products in the
+  exterior algebra.
 * `Module.Basis.trace_map_exteriorPower_top` gives the degree-`n` trace as the determinant
   for a basis indexed by `Fin n`.
+* `exteriorPower.ιMulti_sum_smul` and `AlternatingMap.map_sum_smul`: replacing a family of `n`
+  vectors by its combinations with the rows of a square matrix `A` multiplies its exterior
+  product, and the value of every alternating map on it, by `det A`.
+* `AlternatingMap.map_col_eq_sum_det_submatrix`: expansion of an alternating `k`-form on the
+  columns of a matrix in terms of `k × k` minors, via the standard exterior-power basis.
 
 ## References
 
 The results use Mathlib's exterior-power basis from `Mathlib.LinearAlgebra.ExteriorPower.Basis`,
 by Sophie Morel and Daniel Morrison, and the determinant of a family against a basis from
 `Mathlib.LinearAlgebra.Determinant`.
+
+`AlternatingMap.map_col_eq_sum_det_submatrix` ports and generalizes
+`New.alternatingMap_eq_sum_minors` from `src/Lib/General/LinearAlgebra/MinorProducts.lean` of the
+shorter formal proof of the Riemann hypothesis for Dirichlet `L`-functions,
+<https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
+(Apache 2.0), to arbitrary `R`-module codomains.
 -/
 
 public section
@@ -154,6 +176,14 @@ theorem _root_.LinearMap.map_exteriorPower_finrank_eq_det_smul
       exact (LinearMap.cancel_left (zeroEquiv R M).injective).mp
         (by simpa only [LinearMap.comp_id] using zeroEquiv_naturality f)
 
+/-- An endomorphism `f` of a free module multiplies an exterior product of `Module.finrank R M`
+vectors in the exterior algebra by `det f`. -/
+theorem _root_.LinearMap.ιMulti_comp_eq_det_smul [Module.Free R M] (f : M →ₗ[R] M)
+    (w : Fin (Module.finrank R M) → M) :
+    ExteriorAlgebra.ιMulti R _ (f ∘ w) = LinearMap.det f • ExteriorAlgebra.ιMulti R _ w := by
+  rw [← ιMulti_apply_coe, ← map_apply_ιMulti, f.map_exteriorPower_finrank_eq_det_smul,
+    LinearMap.smul_apply, LinearMap.id_apply, Submodule.coe_smul, ιMulti_apply_coe]
+
 /-- A basis indexed by `Fin n` identifies the degree-`n` exterior power with the scalars by
 sending an exterior product of vectors to their determinant against the basis. -/
 noncomputable def _root_.Module.Basis.exteriorPowerTopEquiv (b : Module.Basis (Fin n) R M) :
@@ -182,12 +212,29 @@ lemma _root_.Module.Basis.exteriorPowerTopEquiv_symm_apply (b : Module.Basis (Fi
     b.exteriorPowerTopEquiv.symm r = r • ιMulti R n ⇑b := by
   simp [Module.Basis.exteriorPowerTopEquiv]
 
+/-- In top exterior-power coordinates, every endomorphism acts by its determinant. This includes
+singular maps, rank zero and the zero coefficient ring. -/
+theorem _root_.Module.Basis.exteriorPowerTopEquiv_map (b : Module.Basis (Fin n) R M)
+    (f : M →ₗ[R] M) (x : ⋀[R]^n M) :
+    b.exteriorPowerTopEquiv (map n f x) = LinearMap.det f * b.exteriorPowerTopEquiv x := by
+  rw [b.map_exteriorPower_top_eq_det_smul, LinearMap.smul_apply, LinearMap.id_apply, map_smul,
+    smul_eq_mul]
+
 /-- For a basis indexed by `Fin n`, every element of the degree-`n` exterior power is a multiple
 of the exterior product of the basis. -/
 lemma _root_.Module.Basis.exists_smul_ιMulti_eq (b : Module.Basis (Fin n) R M) (x : ⋀[R]^n M) :
     ∃ r : R, r • ιMulti R n ⇑b = x :=
   ⟨b.exteriorPowerTopEquiv x, by
     rw [← Module.Basis.exteriorPowerTopEquiv_symm_apply, LinearEquiv.symm_apply_apply]⟩
+
+/-- Every trivialisation of the degree-`n` exterior power sends the exterior product of a basis
+indexed by `Fin n` to a unit. This is the `ιMulti` form of Mathlib's
+`exteriorPower.isUnit_apply_topVector`, for any degree `n` carrying a basis. -/
+lemma _root_.Module.Basis.isUnit_apply_ιMulti (b : Module.Basis (Fin n) R M)
+    (d : ⋀[R]^n M ≃ₗ[R] R) : IsUnit (d (ιMulti R n ⇑b)) := by
+  obtain ⟨r, hr⟩ := b.exists_smul_ιMulti_eq (d.symm 1)
+  refine .of_mul_eq_one_right r ?_
+  rw [← smul_eq_mul, ← map_smul, hr, LinearEquiv.apply_symm_apply]
 
 /-- For a basis indexed by `Fin n`, the trace of the induced endomorphism on the degree-`n`
 exterior power is the determinant. -/
@@ -201,9 +248,125 @@ theorem _root_.Module.Basis.trace_map_exteriorPower_top
     -- The top exterior power is one-dimensional, the diagonal case `Nat.choose n n = 1`.
     simp [b.map_exteriorPower_top_eq_det_smul f, Module.finrank_eq_card_basis b]
 
+/-- Replacing a family of `n` vectors by the combinations `∑ i, A j i • v i` with the rows of a
+square matrix `A` multiplies its exterior product by `det A`. No independence of `v` is needed. -/
+theorem ιMulti_sum_smul (A : Matrix (Fin n) (Fin n) R) (v : Fin n → M) :
+    ιMulti R n (fun j ↦ ∑ i, A j i • v i) = A.det • ιMulti R n v := by
+  classical
+  -- Both families are images under the synthesis map `Fin n → R → M` of `v`: the rows of `A`
+  -- and the standard basis, whose determinant against each other is `det A`.
+  let L := Fintype.linearCombination R v
+  have hrows : (fun j ↦ ∑ i, A j i • v i) = L ∘ Matrix.of.symm A := by
+    ext j
+    simp [L, Fintype.linearCombination_apply]
+  have hbasis : v = L ∘ Pi.basisFun R (Fin n) := by
+    ext i
+    simp [L, Fintype.linearCombination_apply_single]
+  rw [hrows, ← map_apply_ιMulti, (Pi.basisFun R (Fin n)).exteriorPower_ιMulti_eq_det_smul,
+    Pi.basisFun_det_apply, Equiv.apply_symm_apply, map_smul, map_apply_ιMulti, ← hbasis]
+
+/-- For a finite linearly ordered basis `b` of `M`, the induced trivialisation of the
+degree-`Module.finrank R M` exterior power sending its exterior-power basis vector to `1`. -/
+noncomputable def _root_.Module.Basis.exteriorPowerFinrankEquiv
+    {ι : Type*} [LinearOrder ι] [Fintype ι] (b : Module.Basis ι R M) :
+    ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R :=
+  open Classical in
+  if h : Nontrivial R then
+    haveI : Subsingleton (Set.powersetCard ι (Module.finrank R M)) :=
+      Set.powersetCard.subsingleton_of_card_eq (Module.finrank_eq_card_basis b)
+    (b.exteriorPower (Module.finrank R M)).repr.trans
+      (Finsupp.uniqueLinearEquiv R R ⟨Finset.univ, by simp [Module.finrank_eq_card_basis b]⟩)
+  else
+    haveI : Subsingleton R := not_nontrivial_iff_subsingleton.mp h
+    haveI : Subsingleton (⋀[R]^(Module.finrank R M) M) := Module.subsingleton R _
+    LinearEquiv.ofSubsingleton (⋀[R]^(Module.finrank R M) M) R
+
+/-- `b.exteriorPowerFinrankEquiv` sends every exterior-power basis vector in degree
+`Module.finrank R M` to `1`. -/
+@[simp]
+theorem _root_.Module.Basis.exteriorPowerFinrankEquiv_apply_ιMulti_family
+    {ι : Type*} [LinearOrder ι] [Fintype ι] (b : Module.Basis ι R M)
+    (s : Set.powersetCard ι (Module.finrank R M)) :
+    b.exteriorPowerFinrankEquiv (ιMulti_family R (Module.finrank R M) b s) = 1 := by
+  rcases subsingleton_or_nontrivial R with _ | h
+  · exact Subsingleton.elim _ _
+  · have : Subsingleton (Set.powersetCard ι (Module.finrank R M)) :=
+      Set.powersetCard.subsingleton_of_card_eq (Module.finrank_eq_card_basis b)
+    rw [Module.Basis.exteriorPowerFinrankEquiv, dite_eq_left h, LinearEquiv.trans_apply,
+      Finsupp.uniqueLinearEquiv_apply,
+      Subsingleton.elim ⟨Finset.univ, by simp [Module.finrank_eq_card_basis b]⟩ s,
+      ← basis_apply, Module.Basis.repr_self, Finsupp.single_eq_same]
+
+/-- The inverse of `b.exteriorPowerFinrankEquiv` sends a scalar to that multiple of any
+exterior-power basis vector in degree `Module.finrank R M`. -/
+theorem _root_.Module.Basis.exteriorPowerFinrankEquiv_symm_apply_eq_smul
+    {ι : Type*} [LinearOrder ι] [Fintype ι] (b : Module.Basis ι R M)
+    (s : Set.powersetCard ι (Module.finrank R M)) (r : R) :
+    b.exteriorPowerFinrankEquiv.symm r = r • b.exteriorPower (Module.finrank R M) s := by
+  apply b.exteriorPowerFinrankEquiv.injective
+  simp
+
 end Top
 
 end exteriorPower
+
+namespace AlternatingMap
+
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- An alternating map takes the combinations `∑ i, A j i • v i` of a family with the rows of a
+square matrix `A` to `det A` times its value on the family. -/
+theorem map_sum_smul (f : M [⋀^ι]→ₗ[R] N) (A : Matrix ι ι R) (v : ι → M) :
+    f (fun j ↦ ∑ i, A j i • v i) = A.det • f v := by
+  let e : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
+  have hmap : (f.domDomCongr e) (fun j ↦ ∑ i, A.submatrix e.symm e.symm j i • (v ∘ e.symm) i) =
+      (A.submatrix e.symm e.symm).det • (f.domDomCongr e) (v ∘ e.symm) := by
+    rw [← exteriorPower.alternatingMapLinearEquiv_apply_ιMulti, exteriorPower.ιMulti_sum_smul,
+      map_smul, exteriorPower.alternatingMapLinearEquiv_apply_ιMulti]
+  have hrew : (fun j : Fin (Fintype.card ι) ↦
+        ∑ i, A.submatrix e.symm e.symm j i • (v ∘ e.symm) i) =
+      (fun j ↦ ∑ i, A j i • v i) ∘ e.symm := by
+    ext j
+    exact e.symm.sum_comp (fun i ↦ A (e.symm j) i • v i)
+  rw [hrew, domDomCongr_apply, domDomCongr_apply, Matrix.det_submatrix_equiv_self] at hmap
+  simpa [Function.comp_assoc, e.symm_comp_self] using hmap
+
+end AlternatingMap
+
+namespace AlternatingMap
+
+/-- Expanding an alternating `k`-form `f` on the columns of `X : Matrix I (Fin k) R` expresses
+`f (fun a ↦ X.col a)` as the sum over all `k`-element subsets `S` of `I` (enumerated in increasing
+order) of the `k × k` minor of `X` on `S` acting on `f` evaluated at the corresponding standard
+basis vectors. -/
+theorem map_col_eq_sum_det_submatrix {I : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
+    [Fintype I] [LinearOrder I] {k : ℕ}
+    (f : (I → R) [⋀^Fin k]→ₗ[R] M) (X : Matrix I (Fin k) R) :
+    f (fun a ↦ X.col a) = ∑ S : Set.powersetCard I k,
+      (X.submatrix (Set.powersetCard.ofFinEmbEquiv.symm S) id).det •
+        f (fun a ↦ Pi.single (Set.powersetCard.ofFinEmbEquiv.symm S a) 1) := by
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
+  let φ : ⋀[R]^k (I → R) →ₗ[R] M := exteriorPower.alternatingMapLinearEquiv f
+  let v : ⋀[R]^k (I → R) := exteriorPower.ιMulti R k fun a ↦ X.col a
+  let B : Module.Basis (Set.powersetCard I k) R (⋀[R]^k (I → R)) :=
+    (Pi.basisFun R I).exteriorPower k
+  have hcoord (S : Set.powersetCard I k) :
+      B.repr v S = (X.submatrix (Set.powersetCard.ofFinEmbEquiv.symm S) id).det := by
+    rw [exteriorPower.basis_repr_apply, exteriorPower.ιMultiDual_apply_ιMulti,
+      ← Matrix.det_transpose (X.submatrix _ _)]
+    refine congrArg Matrix.det (Matrix.ext fun i j ↦ ?_)
+    simp
+  have hval (S : Set.powersetCard I k) :
+      φ (B S) = f (fun a ↦ Pi.single (Set.powersetCard.ofFinEmbEquiv.symm S a) 1) := by
+    simp [φ, B, exteriorPower.ιMulti_family, Function.comp_def]
+  calc
+    f (fun a ↦ X.col a) = φ v := (exteriorPower.alternatingMapLinearEquiv_apply_ιMulti f _).symm
+    _ = φ (∑ S, B.repr v S • B S) := by rw [B.sum_repr]
+    _ = ∑ S, B.repr v S • φ (B S) := by simp only [map_sum, map_smul]
+    _ = _ := Finset.sum_congr rfl fun S _ ↦ by rw [hcoord S, hval S]
+
+end AlternatingMap
 
 namespace Module.Basis
 
@@ -240,6 +403,6 @@ theorem map_toMatrix_exteriorPower (φ : R →+* S) (n : ℕ) (A : Matrix J I R)
   simp only [Matrix.map_apply, Module.Basis.toMatrix_exteriorPower_map, RingHom.map_det]
   congr 1
   ext
-  simp [← Matrix.toLin_eq_toLin']
+  simp
 
 end RingHom

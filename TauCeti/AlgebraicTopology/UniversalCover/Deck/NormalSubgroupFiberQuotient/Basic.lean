@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.NormalizerQuotient.Basic
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
 public import TauCeti.AlgebraicTopology.UniversalCover.Deck.SubgroupFiberOrbit.QuotientGroup
 
 /-!
@@ -74,7 +74,7 @@ lemma normalizerQuotientEquivQuotientOfNormal_subgroupFiberOrbitQuotientEquiv
     Subgroup.normalizerQuotientEquivQuotientOfNormal H
         (subgroupFiberOrbitQuotientEquivNormalizerQuotientOfNormal H e x) =
       subgroupFiberOrbitQuotientEquivQuotientGroup H e x := by
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro e'
   obtain ⟨φ, hφ⟩ := MulAction.exists_smul_eq (deck p) e e'
   rw [← hφ]
@@ -89,7 +89,7 @@ lemma normalizerQuotientEquivQuotientOfNormal_subgroupFiberOrbitQuotientEquiv
         (subgroupFiberOrbitClass H (φ • e))
   rw [TauCeti.MulAction.orbitRelQuotientEquivNormalizerQuotientOfNormal_apply_smul,
     subgroupFiberOrbitQuotientEquivQuotientGroup_apply_smul,
-    Subgroup.normalizerQuotientEquivQuotientOfNormal_mk]
+    ← Subgroup.normalizerQuotientMk_apply, Subgroup.normalizerQuotientEquivQuotientOfNormal_mk]
   rfl
 
 /-- For a regular cover, the normal-subgroup fibre quotient equivalence, followed by the
@@ -103,7 +103,7 @@ lemma normalizerQuotientEquivQuotientOfNormal_regularSubgroupFiberOrbitQuotientE
       regularSubgroupFiberOrbitQuotientEquivQuotientGroup hp hreg H e x := by
   let := hreg.fiber_isPretransitive b
   let := fiber_isCancelSMul (b := b) hp
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro e'
   obtain ⟨φ, hφ⟩ := MulAction.exists_smul_eq (deck p) e e'
   rw [← hφ]

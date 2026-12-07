@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.RingTheory.PowerSeries.Exp
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.Data.Fin.LastNeZero
+import TauCeti.LinearAlgebra.LinearIndependent.FiniteSpan
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
 import Mathlib.Algebra.Polynomial.Taylor
@@ -61,8 +63,15 @@ than `r`; differentiating it `r` more times gives a differential equation.
   multiples of all its derivatives lie in a finitely generated `k[X]`-submodule.
 * `PowerSeries.isDFinite_iff_pRecursive`: `f` is D-finite iff its coefficient sequence is
   P-recursive, that is, satisfies a linear recurrence with coefficients in `k[X]`.
-* `PowerSeries.IsDFinite.add`, `PowerSeries.IsDFinite.mul`, `PowerSeries.IsDFinite.derivative`:
-  closure under sums, products and differentiation (with `neg`, `sub` and `iterate_derivative`).
+* `PowerSeries.IsDFinite.add`, `PowerSeries.IsDFinite.mul`, `PowerSeries.IsDFinite.derivative`,
+  `PowerSeries.IsDFinite.smul`: closure under sums, products, differentiation and scalar
+  multiplication (with `neg`, `sub` and `iterate_derivative`).
+* `PowerSeries.isDFinite_derivative_iff`, `PowerSeries.IsDFinite.rescale`,
+  `PowerSeries.IsDFinite.map`, `PowerSeries.isDFinite_mk_coeff_add_iff`,
+  `PowerSeries.isDFinite_polynomial_smul_iff`, `PowerSeries.isDFinite_algebraMap_mul_iff`,
+  `PowerSeries.isDFinite_one_sub_X_mul_iff`: closure under integration, rescaling by `k`,
+  compatible ring homomorphisms, coefficient shifts, and nonzero `k[X]`-multiples (including
+  `1 - X`).
 * `PowerSeries.IsDFinite.tower_top`: D-finiteness over `k` implies D-finiteness over every field
   `k'` between `k` and `K`.
 * `PowerSeries.isDFinite_polynomial`, `PowerSeries.isDFinite_algebraMap`,
@@ -82,6 +91,7 @@ than `r`; differentiating it `r` more times gives a differential equation.
 public section
 
 open Polynomial
+open scoped Pointwise
 
 namespace PowerSeries
 
@@ -104,53 +114,11 @@ theorem isDFinite_def {f : K⟦X⟧} :
       ∑ i, p i • (d⁄dX)^[i] f = 0 :=
   Iff.rfl
 
-/-- If a property of families `Fin (N + 1) → M` survives dropping a vanishing last entry, then a
-nonzero family with the property can be shortened to one with nonzero last entry. -/
-private theorem exists_last_ne_zero_of_ne_zero {M : Type*} [Zero M]
-    {P : ∀ N : ℕ, (Fin (N + 1) → M) → Prop}
-    (hP : ∀ N c, c (Fin.last (N + 1)) = 0 → P (N + 1) c → P N fun i ↦ c i.castSucc)
-    {N : ℕ} {c : Fin (N + 1) → M} (hc : c ≠ 0) (h : P N c) :
-    ∃ (N : ℕ) (c : Fin (N + 1) → M), c (Fin.last N) ≠ 0 ∧ P N c := by
-  induction N with
-  | zero =>
-    refine ⟨0, c, fun h0 ↦ hc (funext fun i ↦ ?_), h⟩
-    rwa [Fin.fin_one_eq_zero i]
-  | succ N ih =>
-    by_cases hlast : c (Fin.last (N + 1)) = 0
-    · refine ih (c := fun i ↦ c i.castSucc) (fun h0 ↦ hc (funext fun i ↦ ?_)) (hP N c hlast h)
-      induction i using Fin.lastCases with
-      | last => exact hlast
-      | cast j => exact congrFun h0 j
-    · exact ⟨N + 1, c, hlast, h⟩
-
-/-- Any nontrivial `k[X]`-linear relation among the first derivatives of `f` yields a
-differential equation with nonzero leading coefficient. -/
-private theorem isDFinite_of_sum_eq_zero {f : K⟦X⟧} {N : ℕ} {c : Fin (N + 1) → k[X]}
-    (hc : c ≠ 0) (h : ∑ i, c i • (d⁄dX)^[i] f = 0) : IsDFinite k f :=
-  exists_last_ne_zero_of_ne_zero (P := fun N (c : Fin (N + 1) → k[X]) ↦
-    ∑ i, c i • (d⁄dX)^[i] f = 0)
-    (fun _ _ hlast h ↦ by simpa [Fin.sum_univ_castSucc, hlast] using h) hc h
-
 /-- A power series is D-finite over `k` exactly when its derivatives are linearly dependent over
 `k[X]`. -/
 theorem isDFinite_iff_not_linearIndependent {f : K⟦X⟧} :
-    IsDFinite k f ↔ ¬LinearIndependent k[X] (fun i : ℕ ↦ (d⁄dX)^[i] f) := by
-  constructor
-  · rintro ⟨n, p, hp, h⟩ hli
-    have := (Fintype.linearIndependent_iff.mp (hli.comp _ Fin.val_injective)) p h (Fin.last n)
-    exact hp this
-  · intro hli
-    obtain ⟨s, g, hg, i, his, hi⟩ := not_linearIndependent_iff.mp hli
-    obtain ⟨N, hN⟩ : ∃ N, ∀ j ∈ s, j < N + 1 :=
-      ⟨s.sup id, fun j hj ↦ Nat.lt_succ_of_le (Finset.le_sup (f := id) hj)⟩
-    refine isDFinite_of_sum_eq_zero (N := N) (c := fun j ↦ if (j : ℕ) ∈ s then g j else 0)
-      (fun h0 ↦ hi ?_) ?_
-    · simpa [his] using congrFun h0 ⟨i, hN i his⟩
-    · rw [← hg, Fin.sum_univ_eq_sum_range (fun j ↦ (if j ∈ s then g j else 0) • (d⁄dX)^[j] f),
-        ← Finset.sum_subset (fun j hj ↦ Finset.mem_range.mpr (hN j hj))]
-      · exact Finset.sum_congr rfl fun j hj ↦ by simp [hj]
-      · intro j _ hj
-        simp [hj]
+    IsDFinite k f ↔ ¬LinearIndependent k[X] (fun i : ℕ ↦ (d⁄dX)^[i] f) :=
+  (TauCeti.not_linearIndependent_iff_exists_last_ne_zero (v := fun i ↦ (d⁄dX)^[i] f)).symm
 
 /-! ### Finite rank of the module of derivatives -/
 
@@ -202,18 +170,8 @@ theorem isDFinite_iff_exists_smul_iterate_mem_span {f : K⟦X⟧} :
       rw [Function.iterate_succ_apply']
       exact smul_derivative_mem hS hr
   · rintro ⟨s, hs⟩
-    obtain ⟨r, hr0, hr⟩ := Submodule.exists_smul_mem_of_forall_exists_smul_mem _
-      (Finset.range (s.card + 1)) fun m _ ↦ hs m
-    refine isDFinite_iff_not_linearIndependent.mpr fun hli ↦ ?_
-    -- The `s.card + 1` series `r • f⁽ⁱ⁾` are independent and lie in the span of `s`.
-    have hli' : LinearIndependent k[X] fun i : Fin (s.card + 1) ↦ r • (d⁄dX)^[i] f :=
-      (hli.comp _ Fin.val_injective).smul_of_isRightRegular
-        (w := fun _ ↦ r) fun _ ↦ (isRegular_iff_ne_zero.mpr hr0).right
-    have := linearIndependent_le_span' _ hli' (s : Set K⟦X⟧) (by
-      rintro _ ⟨i, rfl⟩
-      exact hr i (Finset.mem_range.mpr i.isLt))
-    -- This reads `s.card + 1 ≤ s.card`.
-    simp at this
+    exact isDFinite_iff_not_linearIndependent.mpr
+      (TauCeti.not_linearIndependent_of_forall_exists_smul_mem_span s hs)
 
 /-! ### Closure properties -/
 
@@ -264,17 +222,15 @@ protected theorem mul (hf : IsDFinite k f) (hg : IsDFinite k g) : IsDFinite k (f
   classical
   obtain ⟨s, hs⟩ := isDFinite_iff_exists_smul_iterate_mem_span.mp hf
   obtain ⟨t, ht⟩ := isDFinite_iff_exists_smul_iterate_mem_span.mp hg
-  refine isDFinite_iff_exists_smul_iterate_mem_span.mpr
-    ⟨Finset.image₂ (· * ·) s t, fun m ↦ ?_⟩
+  refine isDFinite_iff_exists_smul_iterate_mem_span.mpr ⟨s * t, fun m ↦ ?_⟩
   obtain ⟨r, hr0, hr⟩ := Submodule.exists_smul_mem_of_forall_exists_smul_mem _
     (Finset.range (m + 1)) fun i _ ↦ hs i
   obtain ⟨q, hq0, hq⟩ := Submodule.exists_smul_mem_of_forall_exists_smul_mem _
     (Finset.range (m + 1)) fun i _ ↦ ht i
   refine ⟨r * q, mul_ne_zero hr0 hq0, ?_⟩
   have hspan : Submodule.span k[X] (s : Set K⟦X⟧) * Submodule.span k[X] (t : Set K⟦X⟧) ≤
-      Submodule.span k[X] (Finset.image₂ (· * ·) s t : Set K⟦X⟧) := by
-    rw [Submodule.span_mul_span, Finset.coe_image₂]
-    rfl
+      Submodule.span k[X] (s * t : Finset K⟦X⟧) := by
+    rw [Finset.coe_mul, Submodule.span_mul_span]
   -- The general Leibniz rule writes `(f * g)⁽ᵐ⁾` through products `f⁽ⁱ⁾ * g⁽ʲ⁾`, `i + j = m`.
   rw [Derivation.iterate_apply_mul, Finset.smul_sum]
   refine Submodule.sum_mem _ fun ij hij ↦ ?_
@@ -294,6 +250,17 @@ theorem tower_top {k' : Type*} [Field k'] [Algebra k k'] [Algebra k' K]
   exact (Polynomial.map_ne_zero_iff (algebraMap k k').injective).mpr hp
 
 end IsDFinite
+
+/-- Formal differentiation preserves and reflects D-finiteness over `k`. -/
+@[simp]
+theorem isDFinite_derivative_iff {f : K⟦X⟧} :
+    IsDFinite k (d⁄dX f) ↔ IsDFinite k f := by
+  refine ⟨fun ⟨n, p, hp, h⟩ ↦ ⟨n + 1, Fin.cons (α := fun _ ↦ k[X]) 0 p, ?_, ?_⟩,
+    IsDFinite.derivative⟩
+  · rw [← Fin.succ_last, Fin.cons_succ]
+    exact hp
+  · rw [Fin.sum_univ_succ, Fin.cons_zero, zero_smul, zero_add]
+    simpa only [Fin.cons_succ, Fin.val_succ, Function.iterate_succ_apply] using h
 
 /-! ### Examples -/
 
@@ -324,10 +291,16 @@ theorem isDFinite_zero : IsDFinite k (0 : K⟦X⟧) := by
 theorem isDFinite_one : IsDFinite k (1 : K⟦X⟧) := by
   simpa using isDFinite_algebraMap (k := k) (K := K) 1
 
+/-- The exponential series satisfies the differential equation `f' - f = 0`, with coefficients
+`![-1, 1]` in `k[X]`. -/
+theorem sum_smul_iterate_derivative_exp [Algebra ℚ K] :
+    ∑ i, (![-1, 1] : Fin 2 → k[X]) i • (d⁄dX)^[i] (exp K) = 0 := by
+  simp [Fin.sum_univ_two, derivative_exp]
+
 /-- The exponential series is D-finite over every field `k`: it satisfies `f' - f = 0`. -/
 @[simp]
 theorem isDFinite_exp [Algebra ℚ K] : IsDFinite k (exp K) :=
-  ⟨1, ![-1, 1], by simp, by simp [Fin.sum_univ_two, derivative_exp]⟩
+  ⟨1, ![-1, 1], by simp, sum_smul_iterate_derivative_exp⟩
 
 /-! ### Polynomial recurrences for the coefficients -/
 
@@ -608,7 +581,7 @@ theorem isDFinite_iff_pRecursive :
   refine ⟨fun hf ↦ ?_, fun ⟨_, _, hq, h⟩ ↦ isDFinite_of_recurrence hq h⟩
   obtain ⟨r, q, hq, h⟩ := exists_recurrence_of_isDFinite hf
   -- A nontrivial recurrence can be shortened to one with nonzero leading coefficient.
-  exact exists_last_ne_zero_of_ne_zero (P := fun r (q : Fin (r + 1) → k[X]) ↦
+  exact TauCeti.exists_last_ne_zero_of_ne_zero (P := fun r (q : Fin (r + 1) → k[X]) ↦
     ∀ n : ℕ, ∑ i, (q i).eval (n : k) • coeff (n + i) f = 0)
     (fun _ _ hlast h n ↦ by simpa [Fin.sum_univ_castSucc, hlast] using h n) hq h
 
@@ -625,5 +598,127 @@ theorem isDFinite_mk_pow (a : k) : IsDFinite k (mk fun n ↦ algebraMap k K a ^ 
       Nat.zero_mod, add_zero, neg_mul, Matrix.cons_val_one, Matrix.cons_val_fin_one,
       Polynomial.eval_one, map_one, Nat.mod_succ, pow_succ, one_mul]
     ring⟩
+
+/-- Scalar multiplication by any element of `K` preserves D-finiteness over `k`. -/
+protected theorem IsDFinite.smul {f : K⟦X⟧} (hf : IsDFinite k f) (c : K) :
+    IsDFinite k (c • f) := by
+  have h : c • f = (Polynomial.C c : K⟦X⟧) * f := by
+    ext n
+    simp [Polynomial.coe_C]
+  rw [h]
+  exact (isDFinite_polynomial k (Polynomial.C c)).mul hf
+
+/-- Dropping the constant term and dividing by `X` preserves and reflects D-finiteness. -/
+@[simp]
+theorem isDFinite_mk_coeff_add_one_iff {f : K⟦X⟧} :
+    IsDFinite k (mk fun n ↦ coeff (n + 1) f) ↔ IsDFinite k f := by
+  refine ⟨fun hg ↦ ?_, fun hf ↦ ?_⟩
+  · rw [eq_X_mul_shift_add_const f, ← Polynomial.coe_X, ← Polynomial.coe_C]
+    exact ((isDFinite_polynomial k _).mul hg).add (isDFinite_polynomial k _)
+  · obtain ⟨r, q, hq, h⟩ := isDFinite_iff_pRecursive.mp hf
+    refine isDFinite_iff_pRecursive.mpr
+      ⟨r, fun i ↦ Polynomial.taylor 1 (q i), (Polynomial.taylor_eq_zero 1 _).not.mpr hq, fun n ↦ ?_⟩
+    have hn := h (n + 1)
+    convert hn using 1
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [Polynomial.taylor_eval, coeff_mk, Nat.cast_add, Nat.cast_one, add_comm (n : k) 1]
+    exact congrArg (fun m ↦ _ • coeff m f) (by omega)
+
+/-- Shifting the coefficient sequence by `m` preserves and reflects D-finiteness. -/
+@[simp]
+theorem isDFinite_mk_coeff_add_iff {f : K⟦X⟧} (m : ℕ) :
+    IsDFinite k (mk fun n ↦ coeff (n + m) f) ↔ IsDFinite k f := by
+  induction m with
+  | zero =>
+    have h0 : (mk fun n ↦ coeff (n + 0) f) = f := by ext n; simp
+    rw [h0]
+  | succ m ih =>
+    have hsucc : (mk fun n ↦ coeff (n + (m + 1)) f) =
+        mk fun n ↦ coeff (n + 1) (mk fun l ↦ coeff (l + m) f) := by
+      ext n
+      simp [Nat.add_assoc, Nat.add_comm 1 m]
+    rw [hsucc, isDFinite_mk_coeff_add_one_iff, ih]
+
+/-- Shifting the coefficient sequence of a D-finite series by `m` gives a D-finite series. -/
+protected theorem IsDFinite.mk_coeff_add {f : K⟦X⟧} (hf : IsDFinite k f) (m : ℕ) :
+    IsDFinite k (mk fun n ↦ coeff (n + m) f) :=
+  (isDFinite_mk_coeff_add_iff m).mpr hf
+
+/-- Rescaling the variable by an element `c ∈ k` preserves D-finiteness over `k`. -/
+protected theorem IsDFinite.rescale {f : K⟦X⟧} (hf : IsDFinite k f) (c : k) :
+    IsDFinite k (rescale (algebraMap k K c) f) := by
+  obtain ⟨r, q, hq, h⟩ := isDFinite_iff_pRecursive.mp hf
+  refine isDFinite_iff_pRecursive.mpr
+    ⟨r, fun i ↦ Polynomial.C (c ^ (r - (i : ℕ))) * q i, ?_, fun n ↦ ?_⟩
+  · simpa using hq
+  · calc ∑ i : Fin (r + 1), (Polynomial.C (c ^ (r - (i : ℕ))) * q i).eval (n : k) •
+          coeff (n + i) (rescale (algebraMap k K c) f)
+        = ∑ i : Fin (r + 1), (c ^ (n + r)) • ((q i).eval (n : k) • coeff (n + i) f) := by
+          refine Finset.sum_congr rfl fun i _ ↦ ?_
+          have hi := i.isLt
+          have hexp : r - (i : ℕ) + (n + (i : ℕ)) = n + r := by omega
+          rw [Polynomial.eval_mul, Polynomial.eval_C, coeff_rescale, ← map_pow,
+            ← Algebra.smul_def, smul_smul, smul_smul]
+          exact congrArg (· • coeff (n + i) f) (by rw [mul_right_comm, ← pow_add, hexp])
+      _ = (c ^ (n + r)) • ∑ i : Fin (r + 1), (q i).eval (n : k) • coeff (n + i) f := by
+          rw [← Finset.smul_sum]
+      _ = 0 := by rw [h n, smul_zero]
+
+/-- Applying a ring homomorphism `σ : K →+* K'` compatible with `σ₀ : k →+* k'` preserves
+D-finiteness. -/
+protected theorem IsDFinite.map {k' K' : Type*} [Field k'] [CommRing K'] [Algebra k' K']
+    {f : K⟦X⟧} (hf : IsDFinite k f) (σ₀ : k →+* k') (σ : K →+* K')
+    (hσ : ∀ x, σ (algebraMap k K x) = algebraMap k' K' (σ₀ x)) :
+    IsDFinite k' (map σ f) := by
+  obtain ⟨r, q, hq, h⟩ := isDFinite_iff_pRecursive.mp hf
+  refine isDFinite_iff_pRecursive.mpr ⟨r, fun i ↦ (q i).map σ₀,
+    (Polynomial.map_ne_zero_iff σ₀.injective).mpr hq, fun n ↦ ?_⟩
+  have hn := congrArg σ (h n)
+  rw [_root_.map_zero, map_sum] at hn
+  rw [← hn]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have heval : Polynomial.eval₂ σ₀ (σ₀ (n : k)) (q i) = σ₀ ((q i).eval (n : k)) := by simp
+  rw [Polynomial.eval_map, ← _root_.map_natCast σ₀ n, heval, coeff_map, Algebra.smul_def,
+    Algebra.smul_def, _root_.map_mul, hσ]
+
+/-- Scalar multiplication by a nonzero polynomial `p ∈ k[X]` preserves and reflects D-finiteness
+over `k`. -/
+theorem isDFinite_polynomial_smul_iff {p : k[X]} (hp : p ≠ 0) {f : K⟦X⟧} :
+    IsDFinite k (p • f) ↔ IsDFinite k f := by
+  refine ⟨fun ⟨n, q, hq, h⟩ ↦ ?_, fun hf ↦ ?_⟩
+  · have h0 : p • f - p • (d⁄dX)^[0] f ∈ derivSpan k f 0 := by simp
+    have hiter (j : ℕ) : (d⁄dX)^[j] (p • f) - p • (d⁄dX)^[j] f ∈ derivSpan k f j := by
+      simpa using iterate_derivative_sub_smul_mem h0 j
+    have hlt (j : Fin n) : (d⁄dX)^[j] (p • f) ∈ derivSpan k f n := by
+      rw [← sub_add_cancel ((d⁄dX)^[j] (p • f)) (p • (d⁄dX)^[j] f)]
+      exact Submodule.add_mem _ (derivSpan_mono j.isLt.le (hiter j))
+        (Submodule.smul_mem _ p (iterate_mem_derivSpan j.isLt))
+    refine isDFinite_of_sub_smul_mem (mul_ne_zero hq hp) (m := n) (r := 0) (y := 0) ?_ rfl
+    have hsplit : (0 : K⟦X⟧) - (q (Fin.last n) * p) • (d⁄dX)^[n] f =
+        (∑ j : Fin n, q j.castSucc • (d⁄dX)^[j] (p • f)) +
+          q (Fin.last n) • ((d⁄dX)^[n] (p • f) - p • (d⁄dX)^[n] f) := by
+      rw [← h, Fin.sum_univ_castSucc, Fin.val_last, mul_smul, add_sub_assoc, smul_sub]
+      simp only [Fin.val_castSucc]
+    rw [hsplit]
+    exact Submodule.add_mem _
+      (Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (hlt j))
+      (Submodule.smul_mem _ _ (hiter n))
+  · rw [Algebra.smul_def]
+    exact (isDFinite_algebraMap p).mul hf
+
+/-- Multiplying by the image of a nonzero polynomial `p ∈ k[X]` preserves and reflects
+D-finiteness over `k`. -/
+theorem isDFinite_algebraMap_mul_iff {p : k[X]} (hp : p ≠ 0) {f : K⟦X⟧} :
+    IsDFinite k (algebraMap k[X] K⟦X⟧ p * f) ↔ IsDFinite k f := by
+  rw [← Algebra.smul_def]
+  exact isDFinite_polynomial_smul_iff hp
+
+/-- Multiplying by `1 - X` preserves and reflects D-finiteness over `k`. -/
+@[simp]
+theorem isDFinite_one_sub_X_mul_iff {f : K⟦X⟧} :
+    IsDFinite k ((1 - X) * f) ↔ IsDFinite k f := by
+  have hp : (1 - Polynomial.X : k[X]) ≠ 0 := fun h ↦
+    (one_ne_zero : (1 : k) ≠ 0) (by simpa using congrArg (fun q : k[X] ↦ q.coeff 0) h)
+  simpa [algebraMap_apply'] using isDFinite_algebraMap_mul_iff (K := K) hp (f := f)
 
 end PowerSeries

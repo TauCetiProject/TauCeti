@@ -15,14 +15,28 @@ public import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 Continuous bilinear maps send convergent pairs of `Lp` classes at Hölder exponents to convergent
 products. On finite-measure subsets, this gives convergence in the `L¹` distance of arbitrary
-almost-everywhere representatives.
+almost-everywhere representatives. For functions, if `fᵢ → f` in `Lᵖ` and `gᵢ → g` in `L^q`, then
+`B (fᵢ x) (gᵢ x) → B (f x) (g x)` in `L^r` for `1/r = 1/p + 1/q`
+(`ContinuousLinearMap.tendsto_eLpNorm_bilin_sub`), for every exponent and with no measurability
+assumption on `fᵢ` and `gᵢ`.
 
 Hölder multiplication also preserves compactness. If `V : X → L^q` is a compact operator and
 `ι : X → L^s` is a bounded operator with the same values, then for `a ∈ L^p` with `p < ∞` and
 `1/p + 1/s = 1/q` the operator `u ↦ B(a, ι u) : X → L^q` is compact, although `ι` itself need not
 be. For a simple function `a`, which lies in `L^∞`, the operator factors through `V`. Simple
 functions are dense in `L^p`, the operator depends continuously on `a`, and compact operators form
-a closed set.
+a closed set. For a bounded coefficient `α ∈ L^∞` the composite `u ↦ (V u) α` is compact directly,
+since Hölder multiplication `L^∞ × L^q → L^q` is bounded.
+
+Pointwise application `f ↦ (x ↦ Φ x (f x))` of an `L^∞` function `Φ` of operators `E →L F` is
+Hölder multiplication `L^∞ × L^p → L^p`. Where `Ψ Φ = 1` almost everywhere it is undone by
+application of `Ψ` (`ContinuousLinearMap.holder_holder_of_comp_eq_id`), so for a two-sided
+pointwise inverse it is a continuous linear equivalence `MeasureTheory.Lp.pointwiseApplyEquiv`
+from `L^p(E)` to `L^p(F)`. The `L^∞` classes of pointwise inverse functions are again pointwise
+inverse almost everywhere (`MeasureTheory.Lp.ae_comp_eq_id_of_ae_eq`). Multiplication and scalar
+multiplication via `ContinuousLinearMap.mul` and `ContinuousLinearMap.lsmul` coincide with
+heterogeneous `Lp` scalar multiplication
+(`ContinuousLinearMap.holder_mul_eq_smul`, `ContinuousLinearMap.holder_lsmul_eq_smul`).
 -/
 
 public section
@@ -44,6 +58,51 @@ theorem holderL_ae_eq_of_measure_le {E F G H : Type*} [MeasurableSpace E]
     B.holderL μ p q r a c =ᵐ[ν] fun x => B (f x) (g x) := by
   filter_upwards [(B.coeFn_holder (r := r) a c).filter_mono (ae_mono hν), ha, hc] with x h₁ h₂ h₃
   exact h₁.trans (congrArg₂ (fun u v => B u v) h₂ h₃)
+
+/-- **Hölder products of convergent functions converge.** Let `B` be a continuous bilinear map and
+let `1/r = 1/p + 1/q`. If `fᵢ → f` in `Lᵖ` and `gᵢ → g` in `L^q`, with `f ∈ Lᵖ` and `g ∈ L^q`, then
+`B (fᵢ x) (gᵢ x) → B (f x) (g x)` in `L^r`. -/
+theorem tendsto_eLpNorm_bilin_sub {α ι 𝕜 E F G : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] {p q r : ℝ≥0∞}
+    [ENNReal.HolderTriple p q r] (B : E →L[𝕜] F →L[𝕜] G) {l : Filter ι} {f : ι → α → E}
+    {f₀ : α → E} {g : ι → α → F} {g₀ : α → F} (hf₀ : MemLp f₀ p μ) (hg₀ : MemLp g₀ q μ)
+    (hf : Tendsto (fun i ↦ eLpNorm (f i - f₀) p μ) l (𝓝 0))
+    (hg : Tendsto (fun i ↦ eLpNorm (g i - g₀) q μ) l (𝓝 0)) :
+    Tendsto (fun i ↦ eLpNorm (fun x ↦ B (f i x) (g i x) - B (f₀ x) (g₀ x)) r μ) l (𝓝 0) := by
+  -- Expand `B fᵢ gᵢ - B f g = B (fᵢ - f) (gᵢ - g) + (B (fᵢ - f) g + B f (gᵢ - g))` and bound each
+  -- term by Hölder's inequality; the errors are measurable once their norms are finite.
+  set C := ENNReal.LpAddConst r
+  have hlim : Tendsto (fun i ↦ C * (‖B‖ₑ * eLpNorm (f i - f₀) p μ * eLpNorm (g i - g₀) q μ +
+      C * (‖B‖ₑ * eLpNorm (f i - f₀) p μ * eLpNorm g₀ q μ +
+        ‖B‖ₑ * eLpNorm f₀ p μ * eLpNorm (g i - g₀) q μ))) l (𝓝 0) := by
+    have hB : ‖B‖ₑ ≠ ∞ := eNorm_ne_top
+    have hC : C ≠ ∞ := (ENNReal.LpAddConst_lt_top r).ne
+    have h₁ := ENNReal.Tendsto.mul (ENNReal.Tendsto.const_mul hf (.inr hB))
+      (.inr ENNReal.zero_ne_top) hg (.inr (by simp))
+    have h₂ := ENNReal.Tendsto.mul_const (ENNReal.Tendsto.const_mul hf (.inr hB))
+      (.inr hg₀.eLpNorm_ne_top)
+    have h₃ := ENNReal.Tendsto.const_mul hg (.inr (ENNReal.mul_ne_top hB hf₀.eLpNorm_ne_top))
+    simpa using ENNReal.Tendsto.const_mul (h₁.add (ENNReal.Tendsto.const_mul (h₂.add h₃)
+      (.inr hC))) (.inr hC)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
+    (.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hf.eventually (gt_mem_nhds ENNReal.zero_lt_top),
+    hg.eventually (gt_mem_nhds ENNReal.zero_lt_top)] with i hfi hgi
+  replace hfi := aestronglyMeasurable_of_eLpNorm_ne_top hfi.ne
+  replace hgi := aestronglyMeasurable_of_eLpNorm_ne_top hgi.ne
+  have heq : (fun x ↦ B (f i x) (g i x) - B (f₀ x) (g₀ x)) =
+      (fun x ↦ B ((f i - f₀) x) ((g i - g₀) x)) +
+        ((fun x ↦ B ((f i - f₀) x) (g₀ x)) + fun x ↦ B (f₀ x) ((g i - g₀) x)) := by
+    ext x
+    simp only [Pi.add_apply, Pi.sub_apply, map_sub, sub_apply]
+    abel
+  rw [heq]
+  refine (eLpNorm_add_le' r).trans (mul_le_mul_right (add_le_add
+    (eLpNorm_le_eNorm_mul_eLpNorm_mul_eLpNorm B hfi hgi)
+    ((eLpNorm_add_le' r).trans (mul_le_mul_right (add_le_add
+      (eLpNorm_le_eNorm_mul_eLpNorm_mul_eLpNorm B hfi hg₀.aestronglyMeasurable)
+      (eLpNorm_le_eNorm_mul_eLpNorm_mul_eLpNorm B hf₀.aestronglyMeasurable hgi)) _))) _)
 
 /-- **Hölder multiplication preserves compactness.** Let `V : X → L^q` be a compact operator and
 `ι : X → L^s` a bounded operator with the same values. For `a ∈ L^p` with `p < ∞` and
@@ -83,7 +142,98 @@ theorem isCompactOperator_holderL_comp_of_ae_eq {α 𝕜 X E F G : Type*} [Measu
   rw [hfac]
   exact hV.clm_comp (B.holderL μ ∞ q q g)
 
+/-- Pointwise application of an `L^∞` function `Ψ` of operators undoes pointwise application of
+`Φ` on `L^p` where `Ψ Φ = 1` almost everywhere. -/
+theorem holder_holder_of_comp_eq_id {α 𝕜 E F : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {p : ℝ≥0∞} {Φ : Lp (E →L[𝕜] F) ∞ μ} {Ψ : Lp (F →L[𝕜] E) ∞ μ}
+    (hΨΦ : ∀ᵐ x ∂μ, Ψ x ∘L Φ x = ContinuousLinearMap.id 𝕜 E) (f : Lp E p μ) :
+    (ContinuousLinearMap.id 𝕜 (F →L[𝕜] E)).holder p Ψ
+      ((ContinuousLinearMap.id 𝕜 (E →L[𝕜] F)).holder p Φ f) = f := by
+  apply Lp.ext
+  filter_upwards [(ContinuousLinearMap.id 𝕜 (F →L[𝕜] E)).coeFn_holder (r := p) Ψ
+      ((ContinuousLinearMap.id 𝕜 (E →L[𝕜] F)).holder p Φ f),
+    (ContinuousLinearMap.id 𝕜 (E →L[𝕜] F)).coeFn_holder (r := p) Φ f, hΨΦ] with x h₁ h₂ hx
+  rw [h₁, h₂]
+  simpa using congrArg (fun T : E →L[𝕜] E ↦ T (f x)) hx
+
+/-- Hölder multiplication via `ContinuousLinearMap.mul 𝕜 R` coincides with heterogeneous `Lp`
+scalar multiplication. -/
+theorem holder_mul_eq_smul {α 𝕜 R : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NontriviallyNormedField 𝕜] [NormedRing R] [NormedAlgebra 𝕜 R]
+    {p q r : ℝ≥0∞} [ENNReal.HolderTriple p q r] (a : Lp R p μ) (f : Lp R q μ) :
+    (ContinuousLinearMap.mul 𝕜 R).holder r a f = a • f := by
+  apply Lp.ext
+  filter_upwards [(ContinuousLinearMap.mul 𝕜 R).coeFn_holder (r := r) a f,
+    Lp.coeFn_lpSMul (r := r) a f] with x hx hy
+  rw [hx, ContinuousLinearMap.mul_apply', hy, Pi.smul_apply', smul_eq_mul]
+
+/-- Hölder multiplication via `ContinuousLinearMap.lsmul 𝕜 R` coincides with heterogeneous `Lp`
+scalar multiplication. -/
+theorem holder_lsmul_eq_smul {α 𝕜 R E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NontriviallyNormedField 𝕜] [NormedRing R] [NormedAlgebra 𝕜 R]
+    [NormedAddCommGroup E] [Module R E] [IsBoundedSMul R E]
+    [NormedSpace 𝕜 E] [IsScalarTower 𝕜 R E]
+    {p q r : ℝ≥0∞} [ENNReal.HolderTriple p q r] (a : Lp R p μ) (f : Lp E q μ) :
+    (ContinuousLinearMap.lsmul 𝕜 R : R →L[𝕜] E →L[𝕜] E).holder r a f = a • f := by
+  apply Lp.ext
+  filter_upwards [(ContinuousLinearMap.lsmul 𝕜 R : R →L[𝕜] E →L[𝕜] E).coeFn_holder (r := r) a f,
+    Lp.coeFn_lpSMul (r := r) a f] with x hx hy
+  rw [hx, ContinuousLinearMap.lsmul_apply, hy, Pi.smul_apply']
+
 end ContinuousLinearMap
+
+namespace MeasureTheory.Lp
+
+variable {α 𝕜 E F : Type*} [MeasurableSpace α] {μ : Measure α} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)] {Φ : Lp (E →L[𝕜] F) ∞ μ} {Ψ : Lp (F →L[𝕜] E) ∞ μ}
+
+/-- The `L^∞` classes `Φ` and `Ψ` of functions `f` and `g` of operators with `g f = 1` almost
+everywhere satisfy `Ψ Φ = 1` almost everywhere. -/
+theorem ae_comp_eq_id_of_ae_eq {f : α → E →L[𝕜] F} {g : α → F →L[𝕜] E} (hΦ : Φ =ᵐ[μ] f)
+    (hΨ : Ψ =ᵐ[μ] g) (hgf : ∀ᵐ x ∂μ, g x ∘L f x = ContinuousLinearMap.id 𝕜 E) :
+    ∀ᵐ x ∂μ, Ψ x ∘L Φ x = ContinuousLinearMap.id 𝕜 E := by
+  filter_upwards [hΦ, hΨ, hgf] with x hΦx hΨx hx
+  rwa [hΦx, hΨx]
+
+variable (p) in
+/-- **Pointwise application of an invertible `L^∞` function of operators** `Φ x : E →L F` as an
+equivalence `L^p(E) ≃ L^p(F)`, `f ↦ (x ↦ Φ x (f x))`, with inverse the pointwise application of
+the pointwise inverse `Ψ`. -/
+noncomputable def pointwiseApplyEquiv
+    (hΨΦ : ∀ᵐ x ∂μ, Ψ x ∘L Φ x = ContinuousLinearMap.id 𝕜 E)
+    (hΦΨ : ∀ᵐ x ∂μ, Φ x ∘L Ψ x = ContinuousLinearMap.id 𝕜 F) : Lp E p μ ≃L[𝕜] Lp F p μ :=
+  ContinuousLinearEquiv.ofContinuousLinearMap
+    ((ContinuousLinearMap.id 𝕜 (E →L[𝕜] F)).holderL μ ∞ p p Φ)
+    ((ContinuousLinearMap.id 𝕜 (F →L[𝕜] E)).holderL μ ∞ p p Ψ)
+    (ContinuousLinearMap.ext (ContinuousLinearMap.holder_holder_of_comp_eq_id hΦΨ))
+    (ContinuousLinearMap.ext (ContinuousLinearMap.holder_holder_of_comp_eq_id hΨΦ))
+
+/-- The equivalence `pointwiseApplyEquiv` is pointwise application of `Φ`. -/
+@[simp]
+theorem pointwiseApplyEquiv_apply (hΨΦ : ∀ᵐ x ∂μ, Ψ x ∘L Φ x = ContinuousLinearMap.id 𝕜 E)
+    (hΦΨ : ∀ᵐ x ∂μ, Φ x ∘L Ψ x = ContinuousLinearMap.id 𝕜 F) (f : Lp E p μ) :
+    pointwiseApplyEquiv p hΨΦ hΦΨ f = (ContinuousLinearMap.id 𝕜 (E →L[𝕜] F)).holder p Φ f :=
+  (rfl)
+
+/-- As a continuous linear map, `pointwiseApplyEquiv` is Hölder multiplication by `Φ`. -/
+theorem coe_pointwiseApplyEquiv (hΨΦ : ∀ᵐ x ∂μ, Ψ x ∘L Φ x = ContinuousLinearMap.id 𝕜 E)
+    (hΦΨ : ∀ᵐ x ∂μ, Φ x ∘L Ψ x = ContinuousLinearMap.id 𝕜 F) :
+    (pointwiseApplyEquiv p hΨΦ hΦΨ : Lp E p μ →L[𝕜] Lp F p μ) =
+      (ContinuousLinearMap.id 𝕜 (E →L[𝕜] F)).holderL μ ∞ p p Φ :=
+  (rfl)
+
+/-- The inverse of `pointwiseApplyEquiv` is pointwise application of `Ψ`. -/
+@[simp]
+theorem pointwiseApplyEquiv_symm_apply
+    (hΨΦ : ∀ᵐ x ∂μ, Ψ x ∘L Φ x = ContinuousLinearMap.id 𝕜 E)
+    (hΦΨ : ∀ᵐ x ∂μ, Φ x ∘L Ψ x = ContinuousLinearMap.id 𝕜 F) (f : Lp F p μ) :
+    (pointwiseApplyEquiv p hΨΦ hΦΨ).symm f =
+      (ContinuousLinearMap.id 𝕜 (F →L[𝕜] E)).holder p Ψ f :=
+  (rfl)
+
+end MeasureTheory.Lp
 
 namespace TauCeti
 
@@ -109,3 +259,23 @@ theorem tendsto_setLIntegral_enorm_bilin_sub {E F G H ι : Type*} [MeasurableSpa
   · exact B.holderL_ae_eq_of_measure_le Measure.restrict_le_self A₀ C₀ ha₀ hc₀
 
 end TauCeti
+
+namespace IsCompactOperator
+
+/-- **Compact multiplication by a bounded coefficient.** For a compact operator `V : X → L^q(ν)`
+and `α ∈ L^∞(ν, G)`, the operator `u ↦ (V u) α : X → L^q(ν, G)` is compact: it is Hölder
+multiplication `L^∞ × L^q → L^q` composed with `V`. -/
+theorem exists_isCompactOperator_smul_of_memLp_top {𝕜 X Y G : Type*}
+    [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup X] [NormedSpace 𝕜 X] [MeasurableSpace Y]
+    {ν : Measure Y} [NormedAddCommGroup G] [NormedSpace 𝕜 G] {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    {V : X →L[𝕜] Lp 𝕜 q ν} (hV : IsCompactOperator V) {α : Y → G} (hα : MemLp α ∞ ν) :
+    ∃ M : X →L[𝕜] Lp G q ν, (∀ u, M u =ᵐ[ν] fun x => V u x • α x) ∧ IsCompactOperator M := by
+  let B : G →L[𝕜] 𝕜 →L[𝕜] G := (ContinuousLinearMap.lsmul 𝕜 𝕜).flip
+  refine ⟨(B.holderL ν ∞ q q (hα.toLp α)).comp V, fun u => ?_, ?_⟩
+  · filter_upwards [B.coeFn_holder (r := q) (hα.toLp α) (V u), hα.coeFn_toLp] with x h₁ h₂
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.holderL_apply_apply, h₁, h₂]
+    simp [B]
+  · rw [ContinuousLinearMap.coe_comp]
+    exact hV.clm_comp _
+
+end IsCompactOperator

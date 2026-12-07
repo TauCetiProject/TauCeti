@@ -254,7 +254,7 @@ private theorem continuous_spaXMap
     funext (spaXMap_quotientMap hI hI' h)
   rw [this]
   exact (isOpenQuotientMap_quotientMap hI').continuous.comp
-    (continuous_subtype_val.subtype_mk _)
+    (continuous_subtypeVal.subtype_mk _)
 
 private theorem spaXMap_spaXMap
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
@@ -370,17 +370,13 @@ theorem spaXPreAdicSpaceCongr_hom_base (h : spaY p ϖ = spaY p ϖ')
     (spaXPreAdicSpaceCongr P hI hI' h hY).hom.base x = spaXCongr hI hI' h x := by
   induction x using spaX.inductionOn with
   | h v =>
-    -- on points, both projections to the orbit spaces are `quotientMap`
-    have hq (ϖ₀ : R) (hI₀ : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ₀}))
-        (hY₀ : (spaYPresheaf P ϖ₀).IsSheaf) (w : spaY p ϖ₀) :
-        (quotientPreAdicHom P hI₀ hY₀).base w = quotientMap hI₀ w :=
-      congrArg (fun f : (spaYPreAdicSpace P hI₀).toPresheafedSpace ⟶
-        (spaXPreAdicSpace P hI₀ hY₀).toPresheafedSpace ↦ f.base w) (quotientPreAdicHom_toHom hY₀)
     have hc := congrArg (fun f ↦ f.base v)
       (quotientPreAdicHom_comp_spaXPreAdicSpaceCongr_hom P hI hI' h hY)
     rw [spaXCongr_quotientMap]
-    exact (congrArg _ (hq ϖ hI hY v)).symm.trans (hc.trans ((hq ϖ' hI' _ _).trans
-      (congrArg (quotientMap hI') (Subtype.ext (spaYPreAdicSpaceCongr_hom_base_val P hI hI' h v)))))
+    exact (congrArg _ (quotientPreAdicHom_base_eq_quotientMap hY v)).symm.trans
+      (hc.trans ((quotientPreAdicHom_base_eq_quotientMap _ _).trans
+        (congrArg (quotientMap hI')
+          (Subtype.ext (spaYPreAdicSpaceCongr_hom_base_val P hI hI' h v)))))
 
 end SpaXPreAdic
 

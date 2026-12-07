@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.Fredholm
 public import TauCeti.Analysis.Calculus.Morse.FlowExistence
+public import TauCeti.Analysis.Calculus.Morse.MorseSmale.Basic
 import TauCeti.Analysis.Calculus.Morse.GlobalChart
 import TauCeti.Analysis.Calculus.Morse.Transversality
 import TauCeti.Analysis.Calculus.TangentCone.Chart
@@ -57,12 +58,19 @@ the index `ind p - ind q` of `D` gives the surjectivity criterion.
   `TauCeti.IsNondegenerateCriticalPoint.mem_span_tangentConeAt_unstableSet_iff_memLp`: a vector is
   tangent to the stable (unstable) set exactly when its image under the derivative of the flow is
   square integrable in forward (backward) time.
+* `squareIntegrableSolutionsOn_Ioi_hessianOperator_negativeGradientFlow` and
+  `squareIntegrableSolutionsOn_Iio_hessianOperator_negativeGradientFlow`, in the namespace
+  `TauCeti.IsNondegenerateCriticalPoint`: the initial values of the linearized solutions decaying
+  in forward (backward) time form the tangent space of the stable (unstable) set.
 * `TauCeti.squareIntegrableSolutions_hessianOperator_negativeGradientFlow`: the square-integrable
   solutions of the linearized equation are the common tangent vectors of `W^u(p)` and `W^s(q)`.
 * `TauCeti.finrank_ker_trajectoryOperator_hessianOperator_negativeGradientFlow`: the kernel of the
   linearized operator has the dimension of `T_y W^u(p) ∩ T_y W^s(q)`.
 * `TauCeti.surjective_trajectoryOperator_hessianOperator_negativeGradientFlow_iff`: the linearized
   operator is surjective exactly when `W^u(p)` and `W^s(q)` are transverse at `y`.
+* `TauCeti.isMorseSmale_iff_forall_surjective_trajectoryOperator_negativeGradientFlow`:
+  a function is Morse–Smale exactly when the linearized operator along each trajectory between
+  nondegenerate critical points is surjective.
 
 ## References
 
@@ -94,12 +102,30 @@ private theorem hasDerivAt_fderiv_negativeGradientFlow_apply (hf : LipschitzWith
   simpa [fderiv_gradient, Function.comp_def] using h
 
 /-- The coefficient `s ↦ Hess f(φ s y)` of the linearized equation is continuous. -/
-private theorem continuous_hessianOperator_negativeGradientFlow (hf : LipschitzWith K (∇ f))
+theorem continuous_hessianOperator_negativeGradientFlow (hf : LipschitzWith K (∇ f))
     (hfs : ContDiff ℝ 2 f) (y : E) :
     Continuous fun s ↦ hessianOperator f (negativeGradientFlow f hf s y) :=
   (hfs.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.comp
     ((contDiff_negativeGradientFlow f hf hfs).continuous.comp
       (continuous_id.prodMk continuous_const))
+
+/-- Along a trajectory leaving `p` in backward time, the coefficient `s ↦ Hess f(φ s y)` of the
+linearized equation tends to `Hess f(p)` as `s → -∞`. -/
+theorem tendsto_hessianOperator_negativeGradientFlow_atBot (hfs : ContDiff ℝ 2 f)
+    (hf : LipschitzWith K (∇ f)) (hy : y ∈ Flow.unstableSet (negativeGradientFlow f hf) p) :
+    Tendsto (fun s ↦ hessianOperator f (negativeGradientFlow f hf s y)) atBot
+      (𝓝 (hessianOperator f p)) :=
+  ((hfs.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.tendsto p).comp
+    (Flow.mem_unstableSet.1 hy)
+
+/-- Along a trajectory converging to `q` in forward time, the coefficient `s ↦ Hess f(φ s y)` of
+the linearized equation tends to `Hess f(q)` as `s → ∞`. -/
+theorem tendsto_hessianOperator_negativeGradientFlow_atTop (hfs : ContDiff ℝ 2 f)
+    (hf : LipschitzWith K (∇ f)) (hy : y ∈ Flow.stableSet (negativeGradientFlow f hf) q) :
+    Tendsto (fun s ↦ hessianOperator f (negativeGradientFlow f hf s y)) atTop
+      (𝓝 (hessianOperator f q)) :=
+  ((hfs.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.tendsto q).comp
+    (Flow.mem_stableSet.1 hy)
 
 /-- The initial values `v` for which `s ↦ Dφ_s(y) v` lies in `L²(μ)`. -/
 private def memLpSolutions (hf : LipschitzWith K (∇ f)) (y : E) (μ : Measure ℝ) :
@@ -114,6 +140,22 @@ private def memLpSolutions (hf : LipschitzWith K (∇ f)) (y : E) (μ : Measure 
 private theorem mem_memLpSolutions (hf : LipschitzWith K (∇ f)) {y : E} {μ : Measure ℝ} {v : E} :
     v ∈ memLpSolutions hf y μ ↔ MemLp (fun s ↦ fderiv ℝ (negativeGradientFlow f hf s) y v) 2 μ :=
   Iff.rfl
+
+/-- A solution of the linearized equation is determined by its initial value `v`, so it lies in
+`L²(μ)` exactly when `s ↦ Dφ_s(y) v` does. -/
+private theorem exists_hasDerivAt_memLp_iff (hf : LipschitzWith K (∇ f)) (hfs : ContDiff ℝ 2 f)
+    (y v : E) (μ : Measure ℝ) :
+    (∃ w : ℝ → E, w 0 = v ∧
+        (∀ s, HasDerivAt w (-hessianOperator f (negativeGradientFlow f hf s y) (w s)) s) ∧
+        MemLp w 2 μ) ↔
+      MemLp (fun s ↦ fderiv ℝ (negativeGradientFlow f hf s) y v) 2 μ := by
+  have hw0 (v : E) : fderiv ℝ (negativeGradientFlow f hf 0) y v = v := by simp [Flow.map_zero]
+  refine ⟨?_, fun h ↦ ⟨_, hw0 v, hasDerivAt_fderiv_negativeGradientFlow_apply hf hfs y v, h⟩⟩
+  rintro ⟨w, rfl, hws, hw2⟩
+  have hweq : w = fun s ↦ fderiv ℝ (negativeGradientFlow f hf s) y (w 0) :=
+    (continuous_hessianOperator_negativeGradientFlow hf hfs y).neg.eq_of_hasDerivAt_clm_apply
+      (t₀ := 0) hws (hasDerivAt_fderiv_negativeGradientFlow_apply hf hfs y (w 0)) (hw0 (w 0)).symm
+  rwa [← hweq]
 
 /-- **The square-integrable solutions miss a subspace of the wrong sign.** Suppose that at a time
 `T` no solution of the linearized equation with `⟪w T, B (w T)⟫ < 0` lies in `L²(μ)`, and that
@@ -149,6 +191,14 @@ private theorem finrank_memLpSolutions_add_finrank_le (hf : LipschitzWith K (∇
 
 namespace IsNondegenerateCriticalPoint
 
+/-- At a nondegenerate critical point `p`, the Hessian is symmetric and bounded below, so it has a
+Lyapunov form (`ContinuousLinearMap.hasLyapunovForm_of_isSymmetric`). -/
+theorem hasLyapunovForm_hessianOperator (hp : IsNondegenerateCriticalPoint f p) :
+    (hessianOperator f p).HasLyapunovForm := by
+  obtain ⟨α, hα, hBα⟩ := hp.exists_pos_mul_norm_le_hessianOperator
+  exact ContinuousLinearMap.hasLyapunovForm_of_isSymmetric
+    hp.contDiffAt.isSelfAdjoint_hessianOperator.isSymmetric hα hBα
+
 /-- **Tangent vectors of a stable set decay along the flow.** Let `q` be a nondegenerate critical
 point of a `C²` function with globally Lipschitz gradient, and `y` a point of its stable set. A
 vector `v` is tangent to the stable set of `q` at `y` exactly when `s ↦ Dφ_s(y) v`, the solution
@@ -164,8 +214,7 @@ theorem mem_span_tangentConeAt_stableSet_iff_memLp (hq : IsNondegenerateCritical
   have hBsym := hq.contDiffAt.isSelfAdjoint_hessianOperator.isSymmetric
   obtain ⟨α, hα, hBα⟩ := hq.exists_pos_mul_norm_le_hessianOperator
   have hA : Tendsto (fun s ↦ hessianOperator f (φ s y)) atTop (𝓝 B) :=
-    ((hfs.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.tendsto q).comp
-      (Flow.mem_stableSet.1 hy)
+    tendsto_hessianOperator_negativeGradientFlow_atTop hfs hf hy
   have hw (v : E) := hasDerivAt_fderiv_negativeGradientFlow_apply hf hfs y v
   have hd (t : ℝ) (z : E) : DifferentiableAt ℝ (φ t) z :=
     differentiable_negativeGradientFlow_apply f hf hfs t z
@@ -211,8 +260,7 @@ theorem mem_span_tangentConeAt_unstableSet_iff_memLp (hp : IsNondegenerateCritic
   have hBsym := hp.contDiffAt.isSelfAdjoint_hessianOperator.isSymmetric
   obtain ⟨α, hα, hBα⟩ := hp.exists_pos_mul_norm_le_hessianOperator
   have hA : Tendsto (fun s ↦ hessianOperator f (φ s y)) atBot (𝓝 B) :=
-    ((hfs.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.tendsto p).comp
-      (Flow.mem_unstableSet.1 hy)
+    tendsto_hessianOperator_negativeGradientFlow_atBot hfs hf hy
   have hw (v : E) := hasDerivAt_fderiv_negativeGradientFlow_apply hf hfs y v
   have hd (t : ℝ) (z : E) : DifferentiableAt ℝ (φ t) z :=
     differentiable_negativeGradientFlow_apply f hf hfs t z
@@ -251,6 +299,38 @@ theorem mem_span_tangentConeAt_unstableSet_iff_memLp (hp : IsNondegenerateCritic
     omega)
   rw [heq, mem_memLpSolutions]
 
+/-- **The solutions decaying in forward time are the tangent vectors of the stable set.** Let `q`
+be a nondegenerate critical point of a `C²` function with globally Lipschitz gradient, and `y` a
+point of its stable set. The initial values of the solutions of the linearized equation
+`w' = -Hess f(φ s y) w` that are square integrable on `(0, ∞)` are exactly the vectors tangent at
+`y` to the stable set of `q`. -/
+theorem squareIntegrableSolutionsOn_Ioi_hessianOperator_negativeGradientFlow
+    (hq : IsNondegenerateCriticalPoint f q) (hfs : ContDiff ℝ 2 f) (hf : LipschitzWith K (∇ f))
+    (hy : y ∈ Flow.stableSet (negativeGradientFlow f hf) q) :
+    squareIntegrableSolutionsOn (fun s ↦ hessianOperator f (negativeGradientFlow f hf s y))
+        (Ioi 0) =
+      Submodule.span ℝ (tangentConeAt ℝ (Flow.stableSet (negativeGradientFlow f hf) q) y) := by
+  ext v
+  rw [mem_squareIntegrableSolutionsOn, hq.mem_span_tangentConeAt_stableSet_iff_memLp hfs hf hy,
+    Measure.restrict_congr_set Ioi_ae_eq_Ici]
+  exact exists_hasDerivAt_memLp_iff hf hfs y v _
+
+/-- **The solutions decaying in backward time are the tangent vectors of the unstable set.** Let
+`p` be a nondegenerate critical point of a `C²` function with globally Lipschitz gradient, and `y`
+a point of its unstable set. The initial values of the solutions of the linearized equation
+`w' = -Hess f(φ s y) w` that are square integrable on `(-∞, 0)` are exactly the vectors tangent at
+`y` to the unstable set of `p`. -/
+theorem squareIntegrableSolutionsOn_Iio_hessianOperator_negativeGradientFlow
+    (hp : IsNondegenerateCriticalPoint f p) (hfs : ContDiff ℝ 2 f) (hf : LipschitzWith K (∇ f))
+    (hy : y ∈ Flow.unstableSet (negativeGradientFlow f hf) p) :
+    squareIntegrableSolutionsOn (fun s ↦ hessianOperator f (negativeGradientFlow f hf s y))
+        (Iio 0) =
+      Submodule.span ℝ (tangentConeAt ℝ (Flow.unstableSet (negativeGradientFlow f hf) p) y) := by
+  ext v
+  rw [mem_squareIntegrableSolutionsOn, hp.mem_span_tangentConeAt_unstableSet_iff_memLp hfs hf hy,
+    Measure.restrict_congr_set Iio_ae_eq_Iic]
+  exact exists_hasDerivAt_memLp_iff hf hfs y v _
+
 end IsNondegenerateCriticalPoint
 
 /-- **Square-integrable linearized solutions are common tangent vectors.** Let `y` lie on a
@@ -266,29 +346,10 @@ theorem squareIntegrableSolutions_hessianOperator_negativeGradientFlow
     squareIntegrableSolutions (fun s ↦ hessianOperator f (negativeGradientFlow f hf s y)) =
       Submodule.span ℝ (tangentConeAt ℝ (Flow.unstableSet (negativeGradientFlow f hf) p) y) ⊓
         Submodule.span ℝ (tangentConeAt ℝ (Flow.stableSet (negativeGradientFlow f hf) q) y) := by
-  set φ := negativeGradientFlow f hf
-  have hAc := continuous_hessianOperator_negativeGradientFlow hf hfs y
-  have hw (v : E) := hasDerivAt_fderiv_negativeGradientFlow_apply hf hfs y v
-  have hw0 (v : E) : fderiv ℝ (φ 0) y v = v := by simp [φ, Flow.map_zero]
-  have hwc (v : E) : Continuous fun s ↦ fderiv ℝ (φ s) y v :=
-    continuous_iff_continuousAt.2 fun s ↦ (hw v s).continuousAt
-  ext v
-  rw [mem_squareIntegrableSolutions, Submodule.mem_inf,
-    hp.mem_span_tangentConeAt_unstableSet_iff_memLp hfs hf hyu,
-    hq.mem_span_tangentConeAt_stableSet_iff_memLp hfs hf hys]
-  constructor
-  · rintro ⟨w, rfl, hws, hw2⟩
-    -- A solution is determined by its initial value, so `w` is `s ↦ Dφ_s(y) (w 0)`.
-    have hweq : w = fun s ↦ fderiv ℝ (φ s) y (w 0) :=
-      hAc.neg.eq_of_hasDerivAt_clm_apply (t₀ := 0) hws (hw (w 0)) (hw0 (w 0)).symm
-    rw [← hweq]
-    exact ⟨hw2.restrict _, hw2.restrict _⟩
-  · rintro ⟨hbot, htop⟩
-    refine ⟨_, hw0 v, hw v, (memLp_two_iff_integrable_sq_norm (hwc v).aestronglyMeasurable).2 ?_⟩
-    have hIic := (memLp_two_iff_integrable_sq_norm (hwc v).aestronglyMeasurable).1 hbot
-    have hIci := (memLp_two_iff_integrable_sq_norm (hwc v).aestronglyMeasurable).1 htop
-    rw [← integrableOn_univ, ← Iic_union_Ici (a := (0 : ℝ))]
-    exact IntegrableOn.union hIic hIci
+  rw [← squareIntegrableSolutionsOn_Iio_inf_Ioi
+      (continuous_hessianOperator_negativeGradientFlow hf hfs y),
+    hp.squareIntegrableSolutionsOn_Iio_hessianOperator_negativeGradientFlow hfs hf hyu,
+    hq.squareIntegrableSolutionsOn_Ioi_hessianOperator_negativeGradientFlow hfs hf hys]
 
 /-- **The kernel of the linearized operator.** Let `y` lie on a trajectory from a nondegenerate
 critical point `p` to a nondegenerate critical point `q` of a `C²` function with globally
@@ -311,7 +372,6 @@ theorem finrank_ker_trajectoryOperator_hessianOperator_negativeGradientFlow
       (continuous_hessianOperator_negativeGradientFlow hf hfs y) AL hAL,
     squareIntegrableSolutions_hessianOperator_negativeGradientFlow hp hq hfs hf hyu hys]
 
-open WeakDerivStep in
 /-- **The linearized operator is onto exactly at transverse trajectories.** Let `f` be a `C²`
 function with globally Lipschitz gradient on a finite-dimensional real inner product space, and
 `y` a point on a negative-gradient trajectory from a nondegenerate critical point `p` to a
@@ -334,25 +394,8 @@ theorem surjective_trajectoryOperator_hessianOperator_negativeGradientFlow_iff
     (isNegativeGradient_negativeGradientFlow f hf).isIntegralCurve y
   have hbot := Flow.mem_unstableSet.1 hyu
   have htop := Flow.mem_stableSet.1 hys
-  have hindex := hγ.index_trajectoryOperator_hessianOperator hfs hp hq hbot htop hAL
-  have hclosed := (hγ.isFredholm_trajectoryOperator_hessianOperator hfs hp hq hbot htop
-    hAL).isClosed_range
-  -- The Hessian is symmetric, so the coefficient is its own pointwise adjoint.
-  have hadj : ∀ᵐ s ∂volume.restrict ((⊤ : Opens ℝ) : Set ℝ),
-      AL s = ContinuousLinearMap.adjoint (AL s) := by
-    filter_upwards [hAL] with s hs
-    rw [hs]
-    exact hfs.contDiffAt.isSelfAdjoint_hessianOperator.isSymmetric.clm_adjoint_eq.symm
-  -- The kernel of the formal adjoint is finite dimensional: it is a space of solutions of a linear
-  -- equation on `E`.
-  have hA := (continuous_hessianOperator_negativeGradientFlow hf hfs y).neg
-  have := (kerTrajectoryOperatorEquiv hA (-AL) (by
-    filter_upwards [Lp.coeFn_neg AL, hAL] with s hs hAs
-    simp only [hs, Pi.neg_apply, hAs])).symm.finiteDimensional
-  rw [index_trajectoryOperator_of_isClosed_range hadj hclosed,
-    finrank_ker_trajectoryOperator_hessianOperator_negativeGradientFlow hp hq hfs hf hyu hys
-      hAL] at hindex
-  rw [surjective_trajectoryOperator_iff_ker_neg_eq_bot hadj hclosed, ← Submodule.finrank_eq_zero]
+  rw [hγ.surjective_trajectoryOperator_hessianOperator_iff_finrank_ker hfs hp hq hbot htop hAL,
+    finrank_ker_trajectoryOperator_hessianOperator_negativeGradientFlow hp hq hfs hf hyu hys hAL]
   -- Compare dimensions: `dim (Tᵘ ⊔ Tˢ) + dim (Tᵘ ⊓ Tˢ) = ind p + (dim E - ind q)`.
   have hsum := Submodule.finrank_sup_add_finrank_inf_eq
     (Submodule.span ℝ (tangentConeAt ℝ (Flow.unstableSet (negativeGradientFlow f hf) p) y))
@@ -368,5 +411,34 @@ theorem surjective_trajectoryOperator_hessianOperator_negativeGradientFlow_iff
   · intro htop
     rw [htop, finrank_top] at hsum
     omega
+
+
+/-- **Morse–Smale functions are those whose linearized operators are onto.** A `C²` function with
+globally Lipschitz gradient on a finite-dimensional real inner product space is Morse–Smale if and
+only if, along every trajectory of its negative-gradient flow joining two nondegenerate critical
+points, the linearized operator `ξ ↦ ξ' + Hess f(φ s y) ξ` from `W^{1,2}(ℝ, E)` to `L²(ℝ, E)` is
+surjective. -/
+theorem isMorseSmale_iff_forall_surjective_trajectoryOperator_negativeGradientFlow
+    (hfs : ContDiff ℝ 2 f) (hf : LipschitzWith K (∇ f)) :
+    IsMorseSmale f hf ↔ ∀ ⦃p q y : E⦄, IsNondegenerateCriticalPoint f p →
+      IsNondegenerateCriticalPoint f q →
+      y ∈ Flow.unstableSet (negativeGradientFlow f hf) p →
+      y ∈ Flow.stableSet (negativeGradientFlow f hf) q →
+      ∀ AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)),
+        AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
+          (fun s ↦ hessianOperator f (negativeGradientFlow f hf s y)) →
+        Function.Surjective (WeakDerivStep.trajectoryOperator (p := 2) AL) := by
+  refine ⟨fun h p q y hp hq hyu hys AL hAL ↦
+    (surjective_trajectoryOperator_hessianOperator_negativeGradientFlow_iff hp hq hfs hf hyu hys
+      hAL).2 (h.transverse_at hp hq ⟨hyu, hys⟩),
+    fun h ↦ .of_forall fun p q y hp hq hy ↦ ?_⟩
+  obtain ⟨hyu, hys⟩ := hy
+  -- The Hessian along the trajectory has an `L∞` class, to which the hypothesis applies.
+  have hmem := hfs.memLp_top_hessianOperator_comp
+    ((isNegativeGradient_negativeGradientFlow f hf).isIntegralCurve y).continuous
+    (Flow.mem_unstableSet.1 hyu) (Flow.mem_stableSet.1 hys)
+    (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))
+  exact (surjective_trajectoryOperator_hessianOperator_negativeGradientFlow_iff hp hq hfs hf hyu
+    hys hmem.coeFn_toLp).1 (h hp hq hyu hys _ hmem.coeFn_toLp)
 
 end TauCeti

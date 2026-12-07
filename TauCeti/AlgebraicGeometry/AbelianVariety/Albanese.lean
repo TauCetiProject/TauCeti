@@ -84,7 +84,7 @@ namespace AbelianVariety
 
 variable {K : Type u} [Field K]
 
-open Hom
+open Hom CartesianMonoidalCategory
 
 /-- A pointed morphism `a : X ⟶ J.toOver` from a scheme `X` over `K` with a `K`-rational point
 `x₀` to an abelian variety `J` has the **Albanese property** if every morphism `f : X ⟶ A.toOver`
@@ -100,6 +100,25 @@ structure IsAlbanese {X : Over (Spec (.of K))} (x₀ : 𝟙_ (Over (Spec (.of K)
     ∃! φ : J ⟶ A, a ≫ toOverHom φ = f
 
 variable {X : Over (Spec (.of K))} {x₀ : 𝟙_ (Over (Spec (.of K))) ⟶ X}
+
+/-- A pointed constant morphism to an abelian variety has value the identity. -/
+lemma eq_one_of_toUnit_comp_eq {A : AbelianVariety K} {f : X ⟶ A.toOver}
+    (hf : x₀ ≫ f = η[A.toOver])
+    (c : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) (hc : toUnit X ≫ c = f) : f = 1 := by
+  have h := congrArg (x₀ ≫ ·) hc
+  rw [← Category.assoc, comp_toUnit, toUnit_unit, Category.id_comp, hf] at h
+  rw [← hc, h, CategoryTheory.Hom.one_def]
+
+/-- If all pointed morphisms to abelian varieties are trivial, the constant identity map to
+the trivial abelian variety has the Albanese property. -/
+theorem isAlbanese_one_of_forall_eq_one
+    (h : ∀ (A : AbelianVariety K) (f : X ⟶ A.toOver), x₀ ≫ f = η[A.toOver] → f = 1) :
+    IsAlbanese x₀ (1 : X ⟶ (trivial K).toOver) where
+  comp_eq_one := by
+    rw [MonObj.comp_one, CategoryTheory.Hom.one_def, toUnit_unit, Category.id_comp]
+  existsUnique_fac A f hf := by
+    refine ⟨1, ?_, fun φ _ ↦ Subsingleton.elim _ _⟩
+    simp [h A f hf]
 
 /-- Composing a pointed morphism with a homomorphism of abelian varieties gives a pointed
 morphism. -/
@@ -143,7 +162,7 @@ noncomputable def homEquiv (A : AbelianVariety K) :
   Equiv.ofBijective (fun φ ↦ ⟨a ≫ toOverHom φ, comp_toOverHom_eq_one h.comp_eq_one φ⟩)
     ⟨fun _ ψ e ↦ (h.existsUnique_fac A _ (comp_toOverHom_eq_one h.comp_eq_one ψ)).unique
         (congrArg Subtype.val e) rfl,
-      fun f ↦ (h.existsUnique_fac A f.1 f.2).exists.imp fun _ hφ ↦ Subtype.ext hφ⟩
+      fun f ↦ (h.existsUnique_fac A f.val f.property).exists.imp fun _ hφ ↦ Subtype.ext hφ⟩
 
 /-- `homEquiv` sends a homomorphism `φ : J ⟶ A` to the pointed morphism `a ≫ φ`. -/
 @[simp]
@@ -160,7 +179,7 @@ noncomputable def lift {A : AbelianVariety K} (f : X ⟶ A.toOver) (hf : x₀ �
 @[simp]
 lemma homEquiv_symm_apply {A : AbelianVariety K}
     (f : {f : X ⟶ A.toOver // x₀ ≫ f = η[A.toOver]}) :
-    (h.homEquiv A).symm f = h.lift f.1 f.2 :=
+    (h.homEquiv A).symm f = h.lift f.val f.property :=
   (rfl)
 
 /-- The homomorphism `lift f` factors `f` through the Albanese morphism. -/

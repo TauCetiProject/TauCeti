@@ -6,14 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.HomologicalComplexBiprod
+public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 
 /-!
-# Homology of a biproduct of homological complexes
+# Biproducts of homological complexes and their homology
 
-Homology commutes with binary biproducts: `Hᵢ(A ⊞ B) ≅ Hᵢ(A) ⊞ Hᵢ(B)`
+Homological complexes over a category with finite biproducts have finite biproducts
+(`HomologicalComplex.instHasFiniteBiproducts`), computed degreewise since evaluation preserves
+limits. Homology commutes with binary biproducts: `Hᵢ(A ⊞ B) ≅ Hᵢ(A) ⊞ Hᵢ(B)`
 (`HomologicalComplex.homologyBiprodIso`). Hence a biproduct `A ⊞ B` of homological complexes is
 exact in a degree, or acyclic, exactly when both of its summands are, and the maps induced on
 homology by morphisms into and out of `A ⊞ B` can be read off from their components.
@@ -26,8 +29,10 @@ homology by morphisms into and out of `A ⊞ B` can be read off from their compo
   `HomologicalComplex.epi_biprod_desc_homologyMap_iff`: the map `Hᵢ(X) ⟶ Hᵢ(A) ⊞ Hᵢ(B)` induced
   by `(f₁, f₂)` is mono, and the map `Hᵢ(A) ⊞ Hᵢ(B) ⟶ Hᵢ(Z)` induced by `g₁ + g₂` is epi, exactly
   when the map induced on `Hᵢ(A ⊞ B)` is.
-* `HomologicalComplex.quasiIso_biprod_map`: a biproduct of quasi-isomorphisms is a
-  quasi-isomorphism.
+* `HomologicalComplex.quasiIso_biprod_map`, `HomologicalComplex.quasiIso_biprod_map_iff`:
+  `biprod.map g₁ g₂` is a quasi-isomorphism if and only if `g₁` and `g₂` both are.
+* `HomologicalComplex.quasiIso_of_isColimit_cofan`: a map of finite coproducts which restricts to
+  quasi-isomorphisms on the summands is a quasi-isomorphism.
 -/
 
 public section
@@ -37,6 +42,12 @@ open CategoryTheory Limits
 attribute [local instance] preservesBinaryBiproduct_of_preservesBiproduct
 
 namespace HomologicalComplex
+
+/-- Homological complexes over a category with finite biproducts have finite biproducts. -/
+instance instHasFiniteBiproducts {C ι : Type*} [Category* C] [Preadditive C]
+    [HasFiniteBiproducts C] {c : ComplexShape ι} : HasFiniteBiproducts (HomologicalComplex C c) :=
+  have : HasFiniteProducts (HomologicalComplex C c) := ⟨fun _ => inferInstance⟩
+  HasFiniteBiproducts.of_hasFiniteProducts
 
 variable {C ι : Type*} [Category* C] [Preadditive C] [HasBinaryBiproducts C]
   [CategoryWithHomology C] {c : ComplexShape ι} (A B : HomologicalComplex C c)
@@ -131,6 +142,49 @@ instance quasiIso_biprod_map {A' B' : HomologicalComplex C c} (g₁ : A ⟶ A') 
     (biprod.mapIso (asIso (homologyMap g₁ i)) (asIso (homologyMap g₂ i))).isIso_hom
   infer_instance
 
+/-- A map of biproducts `biprod.map g₁ g₂` is a quasi-isomorphism if and only if `g₁` and `g₂`
+both are: each of them is a retract of it. -/
+lemma quasiIso_biprod_map_iff {A' B' : HomologicalComplex C c} (g₁ : A ⟶ A') (g₂ : B ⟶ B') :
+    QuasiIso (biprod.map g₁ g₂) ↔ QuasiIso g₁ ∧ QuasiIso g₂ :=
+  ⟨fun _ ↦ ⟨quasiIso_of_retractArrow (f' := biprod.map g₁ g₂)
+      { i := Arrow.homMk biprod.inl biprod.inl (biprod.inl_map _ _)
+        r := Arrow.homMk biprod.fst biprod.fst (biprod.map_fst _ _).symm
+        retract := Arrow.hom_ext _ _ biprod.inl_fst biprod.inl_fst },
+    quasiIso_of_retractArrow (f' := biprod.map g₁ g₂)
+      { i := Arrow.homMk biprod.inr biprod.inr (biprod.inr_map _ _)
+        r := Arrow.homMk biprod.snd biprod.snd (biprod.map_snd _ _).symm
+        retract := Arrow.hom_ext _ _ biprod.inr_snd biprod.inr_snd }⟩,
+    fun ⟨_, _⟩ ↦ inferInstance⟩
+
 end
+
+section FiniteCoproduct
+
+variable {C ι J : Type*} [Category* C] [Preadditive C] [CategoryWithHomology C]
+  {c : ComplexShape ι} [Finite J] {K L : J → HomologicalComplex C c}
+
+/-- **A map of finite coproducts of quasi-isomorphisms is a quasi-isomorphism.** If `φ` is a map
+between colimit cofans of two finite families of homological complexes which restricts on the
+summands to quasi-isomorphisms `f j`, then `φ` is a quasi-isomorphism: homology is additive, so it
+preserves finite coproducts. -/
+lemma quasiIso_of_isColimit_cofan {cK : Cofan K} {cL : Cofan L} (hK : IsColimit cK)
+    (hL : IsColimit cL) (f : ∀ j, K j ⟶ L j) [∀ j, QuasiIso (f j)] (φ : cK.pt ⟶ cL.pt)
+    (hφ : ∀ j, cK.inj j ≫ φ = f j ≫ cL.inj j) : QuasiIso φ := by
+  rw [quasiIso_iff]
+  intro n
+  rw [quasiIsoAt_iff_isIso_homologyMap]
+  let G := homologyFunctor C c n
+  have (j : J) : IsIso (G.map (f j)) :=
+    (quasiIsoAt_iff_isIso_homologyMap (f j) n).1 inferInstance
+  let e := (isColimitOfPreserves G hK).coconePointsIsoOfNatIso (isColimitOfPreserves G hL)
+    (Discrete.natIso fun j ↦ asIso (G.map (f j.as)))
+  have : G.map φ = e.hom := (isColimitOfPreserves G hK).hom_ext fun j ↦ by
+    rw [IsColimit.comp_coconePointsIsoOfNatIso_hom]
+    simp only [Functor.mapCocone_ι_app, Discrete.natIso_hom_app]
+    rw [asIso_hom, ← G.map_comp, ← G.map_comp]
+    exact congrArg G.map (hφ j.as)
+  exact (this ▸ inferInstance : IsIso (G.map φ))
+
+end FiniteCoproduct
 
 end HomologicalComplex

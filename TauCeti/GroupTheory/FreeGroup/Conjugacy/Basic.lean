@@ -8,9 +8,9 @@ module
 public import Mathlib.GroupTheory.FreeGroup.CyclicallyReduced
 public import Mathlib.Data.List.Rotate
 public import Mathlib.Algebra.Group.Conj
-public import TauCeti.GroupTheory.FreeGroup.CyclicallyReduced
-public import TauCeti.GroupTheory.FreeGroup.Reduce
 
+import TauCeti.GroupTheory.FreeGroup.CyclicallyReduced
+import TauCeti.GroupTheory.FreeGroup.Reduce
 import Mathlib.Tactic.Group
 
 /-!
@@ -18,7 +18,8 @@ import Mathlib.Tactic.Group
 
 Rotating a word conjugates the free-group element it represents. Together with Mathlib's
 explicit cyclic-reduction conjugator, this relates rotation of cyclic reductions to
-conjugacy of the original elements.
+conjugacy of the original elements. A word representing a nontrivial element is not a cyclic
+permutation of its formal inverse.
 
 Conversely, two cyclically reduced words represent conjugate elements only if they are
 rotations of each other. This gives the classical conjugacy criterion in free groups: `x` and
@@ -31,6 +32,8 @@ rotations of each other.
   reduced.
 * `FreeGroup.isConj_mk_iff_isRotated`: cyclically reduced words represent conjugate elements
   exactly when they are rotations of each other.
+* `FreeGroup.not_isRotated_invRev_of_mk_ne_one`: a word representing a nontrivial element is not
+  a cyclic permutation of its formal inverse.
 * `FreeGroup.isConj_iff_isRotated_reduceCyclically`: the conjugacy criterion for elements of a
   free group.
 * `FreeGroup.length_reduceCyclically_toWord_le_norm_of_isConj` and
@@ -123,6 +126,24 @@ theorem isConj_mk_of_isRotated {u v : List (α × Bool)} (h : u.IsRotated v) :
   exact isConj_iff.mpr ⟨(mk (u.take (n % u.length)))⁻¹,
     by simpa only [inv_inv] using conj_mk_rotate u n⟩
 
+/-- A word representing a nontrivial element of the free group is not a cyclic permutation of its
+formal inverse. -/
+theorem not_isRotated_invRev_of_mk_ne_one {P : List (α × Bool)} (hP : mk P ≠ 1) :
+    ¬P ~r invRev P := by
+  rintro ⟨k, hk⟩
+  -- a word equal to its formal inverse represents an element of square `1`, hence `1`
+  have h1 {w : List (α × Bool)} (hw : w = invRev w) : mk w = 1 := by
+    refine (pow_eq_one_iff_left two_ne_zero).1 ?_
+    calc mk w ^ 2 = mk (invRev w) * mk w := by rw [sq, ← hw]
+      _ = 1 := by rw [← inv_mk, inv_mul_cancel]
+  -- cut `P = s t` where the rotation cuts it: `t s = t⁻¹ s⁻¹` forces `t = t⁻¹` and `s = s⁻¹`
+  have hst : P.drop (k % P.length) ++ P.take (k % P.length) =
+      invRev (P.drop (k % P.length)) ++ invRev (P.take (k % P.length)) := by
+    rw [← invRev_append, List.take_append_drop, ← List.rotate_eq_drop_append_take_mod, hk]
+  obtain ⟨ht, hs⟩ := List.append_inj hst (by simp)
+  apply hP
+  rw [← List.take_append_drop (k % P.length) P, ← mul_mk, h1 hs, h1 ht, one_mul]
+
 /-- The cyclic reduction of any word has an explicit group conjugator. -/
 theorem mk_conjugator_mul_mk_reduceCyclically (L : List (α × Bool)) [DecidableEq α] :
     mk (reduceCyclically.conjugator L) *
@@ -156,6 +177,29 @@ theorem not_isCyclicallyReduced_append_append_invRev {w : List (α × Bool)} (hw
       show invRev [f] = [(f.1, !f.2)] by simp [invRev], List.getLast?_concat]
   simpa using h.2 _ hlast f (by simp)
 
+/-- Conjugating a word by a letter `l` whose inverse starts it, or which ends it, gives a word that
+is a rotation of the original. -/
+private theorem exists_isRotated_mk_mul_mk_mul_inv_singleton {u : List (α × Bool)} {l : α × Bool}
+    (h : u.head? = some (l.1, !l.2) ∨ u.getLast? = some l) :
+    ∃ u', u ~r u' ∧ mk [l] * mk u * (mk [l])⁻¹ = mk u' := by
+  rcases h with hhead | hlast
+  · -- The first letter of `u` cancels against `l`: conjugating by `l` rotates `u` once.
+    obtain ⟨u₁, rfl⟩ := List.head?_eq_some_iff.mp hhead
+    refine ⟨u₁ ++ [(l.1, !l.2)], (List.isRotated_concat _ _).symm, ?_⟩
+    have e₁ : mk ((l.1, !l.2) :: u₁) = (mk [l])⁻¹ * mk u₁ := by
+      rw [inv_mk_singleton, mul_mk, List.singleton_append]
+    have e₂ : mk (u₁ ++ [(l.1, !l.2)]) = mk u₁ * (mk [l])⁻¹ := by
+      rw [inv_mk_singleton, mul_mk]
+    rw [e₁, e₂]
+    group
+  · -- The last letter of `u` is `l`: conjugating by `l` rotates `u` back once.
+    obtain ⟨u₀, rfl⟩ := List.getLast?_eq_some_iff.mp hlast
+    refine ⟨l :: u₀, List.isRotated_concat _ _, ?_⟩
+    have e : mk (l :: u₀) = mk [l] * mk u₀ := by
+      rw [mul_mk, List.singleton_append]
+    rw [e, ← mul_mk]
+    group
+
 /-- If conjugating the element of a cyclically reduced word `u` by the element of a reduced word
 `w` gives the element of a cyclically reduced word `v`, then `u` and `v` are rotations of each
 other. -/
@@ -177,28 +221,13 @@ private theorem isRotated_of_mk_mul_mk_mul_inv_eq {w u v : List (α × Bool)}
     rcases u.eq_nil_or_concat' with rfl | ⟨u₀, c, rfl⟩
     · rw [← one_eq_mk, mul_one, mul_inv_cancel, one_eq_mk] at h
       rw [IsReduced.nil.eq_of_mk_eq hv.isReduced h]
-    by_cases hhead : (u₀ ++ [c]).head? = some (l.1, !l.2)
-    · -- The first letter of `u` cancels against `l`: conjugating by `l` rotates `u` once.
-      obtain ⟨u₁, hu₁⟩ := List.head?_eq_some_iff.mp hhead
-      have hrot : u₀ ++ [c] ~r u₁ ++ [(l.1, !l.2)] := by
-        rw [hu₁]
-        exact (List.isRotated_concat _ _).symm
+    by_cases hcancel : (u₀ ++ [c]).head? = some (l.1, !l.2) ∨ (u₀ ++ [c]).getLast? = some l
+    · obtain ⟨u', hrot, hu'⟩ := exists_isRotated_mk_mul_mk_mul_inv_singleton hcancel
       refine hrot.trans (ih hw' (hrot.isCyclicallyReduced_iff.mp hu) ?_)
-      have e₁ : mk ((l.1, !l.2) :: u₁) = (mk [l])⁻¹ * mk u₁ := by
-        rw [inv_mk_singleton, mul_mk, List.singleton_append]
-      have e₂ : mk (u₁ ++ [(l.1, !l.2)]) = mk u₁ * (mk [l])⁻¹ := by
-        rw [inv_mk_singleton, mul_mk]
-      rw [← hconj, hu₁, e₁, e₂]
-      group
-    by_cases hlast : c = l
-    · -- The last letter of `u` cancels against `l⁻¹`: conjugating by `l` rotates `u` back once.
-      subst hlast
-      have hrot : u₀ ++ [c] ~r c :: u₀ := List.isRotated_concat _ _
-      refine hrot.trans (ih hw' (hrot.isCyclicallyReduced_iff.mp hu) ?_)
-      have e : mk (c :: u₀) = mk [c] * mk u₀ := by
-        rw [mul_mk, List.singleton_append]
-      rw [← hconj, e, ← mul_mk]
-      group
+      rw [← hu']
+      exact hconj
+    obtain ⟨hhead, hlast'⟩ := not_or.mp hcancel
+    have hlast : ¬c = l := fun hcl => hlast' (by simp [hcl])
     -- Nothing cancels, so the conjugate is the reduced word `w l u l⁻¹ w⁻¹`, which is not
     -- cyclically reduced.
     exfalso

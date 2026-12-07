@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.Algebra.Group.Subgroup.Map
 public import Mathlib.Algebra.Ring.Units
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
+public import Mathlib.Algebra.Ring.Int.Units
 
 /-!
 # Torsion classes modulo signs and deck monomials
@@ -154,6 +155,15 @@ theorem mk_eq_zero_iff {a : A} : mk m a = 0 ↔ a = 0 := by
   rw [← mk_zero m, mk_eq_mk_iff]
   simp
 
+/-- A class is a unit exactly when its representatives are units. -/
+@[simp]
+theorem isUnit_mk_iff {a : A} : IsUnit (mk m a) ↔ IsUnit a := by
+  refine ⟨fun ⟨u, hu⟩ ↦ ?_, (·.map (mk m))⟩
+  obtain ⟨b, hb⟩ := mk_surjective m ↑u⁻¹
+  obtain ⟨v, -, hv⟩ := (mk_eq_mk_iff_exists_unit m).1
+    (show mk m (a * b) = mk m 1 by rw [map_mul, ← hu, hb, Units.mul_inv, map_one])
+  exact isUnit_of_mul_isUnit_left (y := b) (by rw [hv, mul_one]; exact v.isUnit)
+
 instance [Nontrivial A] : Nontrivial (TorsionClass m) := by
   refine ⟨⟨1, 0, ?_⟩⟩
   intro h
@@ -178,6 +188,23 @@ theorem mk_mul_monomial (g : G) (a : A) : mk m (a * (m g : A)) = mk m a := by
 @[simp]
 theorem mk_monomial (g : G) : mk m (m g) = 1 := by
   simpa using mk_monomial_mul m g 1
+
+/-- The signs `±1`, the integer units, have class one. -/
+@[simp]
+theorem mk_intCast_units (s : ℤˣ) : mk m ((s : ℤ) : A) = 1 := by
+  rcases Int.units_eq_one_or s with rfl | rfl <;> simp
+
+/-- A unit has trivial class exactly when it is a signed deck monomial. -/
+@[simp]
+theorem mk_coe_eq_one_iff (u : Aˣ) : mk m u = 1 ↔ u ∈ signedMonomialSubgroup m := by
+  rw [← map_one (mk m), mk_eq_mk_iff_exists_unit]
+  refine ⟨fun ⟨v, hv, h⟩ ↦ ?_, fun hu ↦ ⟨u, hu, (mul_one _).symm⟩⟩
+  rwa [Units.ext (h.trans (mul_one _))]
+
+/-- The inverse of a unit has trivial class exactly when the unit has trivial class. Not `@[simp]`:
+`mk_coe_eq_one_iff` and `inv_mem_iff` already prove it. -/
+theorem mk_inv_eq_one_iff (u : Aˣ) : mk m ↑u⁻¹ = 1 ↔ mk m u = 1 := by
+  rw [mk_coe_eq_one_iff, mk_coe_eq_one_iff, inv_mem_iff]
 
 /-- The sign/monomial ambiguity preserves the zero pattern in every ring image, in particular
 in each field component of a total quotient ring. -/

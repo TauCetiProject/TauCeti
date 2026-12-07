@@ -11,16 +11,14 @@ public import TauCeti.RepresentationTheory.Induction.FrobeniusReciprocity
 /-!
 # Induction from a trivial-intersection subgroup
 
-Let `H` be a trivial-intersection subgroup of a finite group `G`: one meeting each of its distinct
-conjugates trivially (`TauCeti.IsTISubgroup`).  A class function on `H` that vanishes at the
-identity then induces to `G` *without changing its values on `H`*, and therefore without changing
-its norm, as long as the relevant group order is invertible in the coefficient field `k`.  This
-allows cancellation in the group-sum identity and normalization of the character pairing.
-Concretely, if `f` is a class function on `H` with `f 1 = 0` then
+Let `H` be a subgroup of finite index in a group `G` that is a trivial-intersection subgroup: one
+meeting each of its distinct conjugates trivially (`TauCeti.IsTISubgroup`).  A class function on
+`H` that vanishes at the identity then induces to `G` *without changing its values on `H`*, over
+any semiring of coefficients, and therefore, for finite `G`, without changing its norm wherever
+the character pairing is normalized, that is, when the group order is invertible in the
+coefficient field `k`.  Concretely, if `f` is a class function on `H` with `f 1 = 0` then
 
-`Res_H (Ind_H^G f) = f`  when `(|H| : k)` is a unit,  hence  `⟨Ind f, Ind f⟩_G = ⟨f, f⟩_H`  when
-`(|G| : k)` is (which gives the former, by `TauCeti.isUnit_natCard_subgroup`).  All the statements
-below carry that hypothesis.
+`Res_H (Ind_H^G f) = f`,  hence  `⟨Ind f, Ind f⟩_G = ⟨f, f⟩_H`  when `(|G| : k)` is a unit.
 
 The first statement is `Subgroup.comap_subtype_indClassFunction_eq_self` and the second is
 `TauCeti.characterPairing_ind_ind`.  This is the isometry that the exceptional-character route to
@@ -32,9 +30,14 @@ of the two degrees, and the norm is `2` by orthonormality only for distinct ordi
 
 The hypothesis is not the tautology that `f` vanishes off `H`, which holds for every class function
 on `H` and gives no such conclusion.  What is used is the trivial-intersection condition: for
-`y ∉ H`, an element of `H` conjugated by `y` back into `H` must be the identity, where `f` vanishes.
-So exactly the terms of the group sum coming from outside `H` drop out, and the remaining `|H|`
-terms all equal `f x`.
+`t ∉ H`, an element of `H` conjugated by `t` back into `H` must be the identity, where `f` vanishes.
+So in the coset formula for `(Ind f) x` with `x ≠ 1` a coset representative `t ∉ H` conjugates `x`
+to a point where `f` vanishes, and only the coset `H` itself contributes, with the value `f x`;
+at `x = 1` every summand is `f 1 = 0`.
+
+This agreement holds more generally for a trivial-intersection set `S` of any finite-index subgroup
+`H` (`TauCeti.IsTISet`): a class function on `H` vanishing off `S` induces to a function agreeing
+with it on `S`.  The trivial-intersection subgroup case is `S = H \ {1}`.
 
 ## Main statements
 
@@ -44,6 +47,9 @@ terms all equal `f x`.
 * `TauCeti.characterPairing_ind_ind_of_isTISet` and `TauCeti.isometry_ind_of_isTISet`: the same,
   for a class function supported on a trivial-intersection set of a proper trivial-intersection
   subgroup, which is the form Frobenius's theorem uses (applied there to a Frobenius complement).
+* `Subgroup.indClassFun_apply_coe_of_isTISet`: a class function supported on a
+  trivial-intersection set `S` of `H` induces to a function agreeing with it on `S`, for any
+  finite-index subgroup `H`.
 
 ## Implementation notes
 
@@ -66,73 +72,72 @@ universe u v
 
 variable {k : Type u} {G : Type v} [Field k] [Group G] {H : Subgroup G} {S : Set G}
 
+/-- **Induction from the subgroup of a trivial-intersection set extends functions supported on the
+set.**  If `f` is a class function on `H` vanishing off the trivial-intersection set `S`, then
+`Ind_H^G f` agrees with `f` on `S`: a coset representative `t` with `t⁻¹ x t ∈ S` for some `x ∈ S`
+lies in `H`, so only the coset `H` itself contributes to the coset formula, with the value
+`f x`.  This asks nothing of the finite-index subgroup `H` beyond the trivial-intersection
+condition, and nothing of the coefficients beyond a semiring structure. -/
+theorem _root_.Subgroup.indClassFun_apply_coe_of_isTISet {R : Type*} [Semiring R]
+    (H : Subgroup G) [H.FiniteIndex] (hS : IsTISet S H) {f : H → R} (hf : f ∈ ClassFunction R H)
+    (hfS : ∀ y : H, (y : G) ∉ S → f y = 0) {x : H} (hx : (x : G) ∈ S) :
+    Subgroup.indClassFun H f x = f x := by
+  classical
+  let := Fintype.ofFinite (G ⧸ H)
+  rw [H.indClassFun_eq_sum_of_smul_eq_self_mem f x Finset.univ fun _ _ => Finset.mem_univ _,
+    Fintype.sum_eq_single (QuotientGroup.mk 1 : G ⧸ H)]
+  · -- The coset `H` contributes the summand of the representative `1`, which is `f x`.
+    rw [Function.indTerm_eq_of_mk_eq f hf x _ 1 (QuotientGroup.out_eq' _), Function.indTerm_one,
+      dite_eq_left x.property]
+  · -- Any other representative conjugates `x` out of `S`, where `f` vanishes.
+    intro t ht
+    rw [Function.indTerm_apply]
+    split_ifs with h
+    · refine hfS _ fun hxS => ht ?_
+      have htH : t.out⁻¹ ∈ H :=
+        not_not.1 fun htH => hS.disjoint_conj _ htH x hx (by simpa using hxS)
+      rw [← QuotientGroup.out_eq' t, QuotientGroup.eq]
+      simpa using htH
+    · rfl
+
 /-- **A class function vanishing at the identity of a trivial-intersection subgroup induces to a
 function agreeing with it on the subgroup.**
 
-In the group-sum form `|H| · (Ind f)(x) = ∑_{y ∈ G} f (y⁻¹ x y)` (terms with `y⁻¹ x y ∉ H` read as
-`0`), a term with `y ∉ H` contributes nothing: if `y⁻¹ x y ∈ H` then the trivial-intersection
-condition forces `x = 1`, and `f` vanishes there.  The `|H|` terms with `y ∈ H` each equal `f x`,
-because `f` is a class function. -/
-theorem _root_.Subgroup.indClassFun_apply_coe (H : Subgroup G) [Finite G]
-    (hH : IsTISubgroup H) (hk : IsUnit (Nat.card H : k))
-    {f : H → k} (hf : f ∈ ClassFunction k H) (hf1 : f 1 = 0) (x : H) :
+Away from the identity this is `Subgroup.indClassFun_apply_coe_of_isTISet` for the
+trivial-intersection set `H \ {1}` (`TauCeti.IsTISubgroup.isTISet_diff_one`), off which `f`
+vanishes.  At the identity every summand of the coset formula is `f 1 = 0`. -/
+theorem _root_.Subgroup.indClassFun_apply_coe {R : Type*} [Semiring R] (H : Subgroup G)
+    [H.FiniteIndex] (hH : IsTISubgroup H) {f : H → R} (hf : f ∈ ClassFunction R H)
+    (hf1 : f 1 = 0) (x : H) :
     Subgroup.indClassFun H f (x : G) = f x := by
-  classical
-  let := Fintype.ofFinite G
-  -- A representative outside `H` contributes nothing.
-  have hout : ∀ y : G, y ∉ H → Function.indTerm f (x : G) y = 0 := by
-    intro y hy
-    rw [Function.indTerm_apply]
-    by_cases h : y⁻¹ * (x : G) * y ∈ H
-    · rw [dite_eq_left h]
-      have hx1 : (x : G) = 1 := hH.eq_one (g := y⁻¹) (by simpa using hy) x.2 (by simpa using h)
-      have hone : (⟨y⁻¹ * (x : G) * y, h⟩ : H) = 1 := by
-        ext
-        simp [hx1]
-      rw [hone, hf1]
-    · rw [dite_eq_right h]
-  -- A representative inside `H` contributes `f x`, since `f` is a class function.
-  have hin : ∀ y : H, Function.indTerm f (x : G) (y : G) = f x := by
-    intro y
-    have hmem : (y : G)⁻¹ * (x : G) * (y : G) ∈ H :=
-      H.mul_mem (H.mul_mem (H.inv_mem y.2) x.2) y.2
-    have hcoe : (⟨(y : G)⁻¹ * (x : G) * (y : G), hmem⟩ : H) = y⁻¹ * x * y⁻¹⁻¹ := by
-      ext
-      simp
-    rw [Function.indTerm_apply, dite_eq_left hmem, hcoe]
-    exact ClassFunction.mem_iff.mp hf x y⁻¹
-  refine mul_left_cancel₀ hk.ne_zero ?_
-  rw [← nsmul_eq_mul, Subgroup.natCard_nsmul_indClassFun H (ClassFunction.mem_iff.mp hf)]
-  simp only [← Function.indTerm_apply]
-  calc ∑ y : G, Function.indTerm f (x : G) y
-      = ∑ y ∈ Finset.univ.filter fun y : G => y ∈ H, Function.indTerm f (x : G) y :=
-        (Finset.sum_subset (Finset.filter_subset _ _) fun y _ hy =>
-          hout y (by simpa using hy)).symm
-    _ = ∑ y : H, Function.indTerm f (x : G) (y : G) := Finset.sum_subtype _ (by simp) _
-    _ = ∑ _y : H, f x := Finset.sum_congr rfl fun y _ => hin y
-    _ = (Nat.card H : k) * f x := by simp [Nat.card_eq_fintype_card]
+  have hfS : ∀ y : H, (y : G) ∉ (H : Set G) \ {1} → f y = 0 := fun y hy => by
+    obtain rfl : y = 1 := Subtype.ext (by simpa using hy)
+    exact hf1
+  obtain rfl | hx := eq_or_ne x 1
+  · rw [hf1]
+    exact H.indClassFun_apply_eq_zero_of_forall_conj_notMem hfS (by simp)
+  · exact H.indClassFun_apply_coe_of_isTISet hH.isTISet_diff_one hf hfS (by simpa using hx)
 
 /-- **Restriction undoes induction, for a class function on a trivial-intersection subgroup that
 vanishes at the identity.**  This is the bundled form of `Subgroup.indClassFun_apply_coe`. -/
-theorem _root_.Subgroup.comap_subtype_indClassFunction_eq_self (H : Subgroup G) [Finite G]
-    (hH : IsTISubgroup H)
-    (hk : IsUnit (Nat.card H : k)) (f : ClassFunction k H) (hf1 : f.1 1 = 0) :
+theorem _root_.Subgroup.comap_subtype_indClassFunction_eq_self {R : Type*} [Semiring R]
+    (H : Subgroup G) [H.FiniteIndex] (hH : IsTISubgroup H) (f : ClassFunction R H)
+    (hf1 : f.val 1 = 0) :
     ClassFunction.comap H.subtype (Subgroup.indClassFunction H f) = f := by
   refine Subtype.ext (funext fun x => ?_)
   simp only [ClassFunction.comap_apply, Subgroup.indClassFunction_apply, Subgroup.coe_subtype]
-  exact H.indClassFun_apply_coe hH hk f.2 hf1 x
+  exact H.indClassFun_apply_coe hH f.property hf1 x
 
 open scoped Classical in
 /-- **Induction from a trivial-intersection subgroup preserves the character pairing**, provided
 the second argument vanishes at the identity.  This is the isometry the exceptional-character
 argument for Frobenius's theorem rests on; taking `f₁ = f₂` gives the preservation of the norm. -/
 theorem characterPairing_ind_ind [Fintype G] (hG : IsUnit (Nat.card G : k))
-    (hH : IsTISubgroup H) (f₁ f₂ : ClassFunction k H) (hf₂ : f₂.1 1 = 0) :
+    (hH : IsTISubgroup H) (f₁ f₂ : ClassFunction k H) (hf₂ : f₂.val 1 = 0) :
     ClassFunction.characterPairing (Subgroup.indClassFunction H f₁) (Subgroup.indClassFunction H
       f₂) =
       ClassFunction.characterPairing f₁ f₂ := by
-  rw [characterPairing_ind hG,
-    H.comap_subtype_indClassFunction_eq_self hH (isUnit_natCard_subgroup H hG) f₂ hf₂]
+  rw [characterPairing_ind hG, H.comap_subtype_indClassFunction_eq_self hH f₂ hf₂]
 
 open scoped Classical in
 /-- **A class function supported on a trivial-intersection set of a proper trivial-intersection
@@ -143,7 +148,7 @@ the two halves of `TauCeti.IsFrobeniusComplement` that the argument uses; for a 
 complement `hH`, pass `hH.isTISubgroup` and `hH.ne_top`. -/
 theorem characterPairing_ind_ind_of_isTISet [Fintype G] (hG : IsUnit (Nat.card G : k))
     (hH : IsTISubgroup H) (hne_top : H ≠ ⊤) (hS : IsTISet S H) (f₁ f₂ : ClassFunction k H)
-    (hf₂ : ∀ y : H, (y : G) ∉ S → f₂.1 y = 0) :
+    (hf₂ : ∀ y : H, (y : G) ∉ S → f₂.val y = 0) :
     ClassFunction.characterPairing (Subgroup.indClassFunction H f₁) (Subgroup.indClassFunction H
       f₂) =
       ClassFunction.characterPairing f₁ f₂ :=
@@ -160,7 +165,7 @@ Preserving the pairing at equal arguments is preservation of the norm, which is 
 refers to. -/
 theorem isometry_ind_of_isTISet [Fintype G] (hG : IsUnit (Nat.card G : k))
     (hH : IsTISubgroup H) (hne_top : H ≠ ⊤) (hS : IsTISet S H) (f : ClassFunction k H)
-    (hf : ∀ y : H, (y : G) ∉ S → f.1 y = 0) :
+    (hf : ∀ y : H, (y : G) ∉ S → f.val y = 0) :
     ClassFunction.characterPairing (Subgroup.indClassFunction H f) (Subgroup.indClassFunction H f) =
       ClassFunction.characterPairing f f :=
   characterPairing_ind_ind_of_isTISet hG hH hne_top hS f f hf

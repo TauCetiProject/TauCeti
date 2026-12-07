@@ -5,14 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Morphisms.FiniteType
+public import TauCeti.RingTheory.KrullDimension.FiniteType
+public import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
+public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.ResidueDegree
+import Mathlib.FieldTheory.FinTrdeg
+import TauCeti.Topology.NoetherianSpace.ClosedPoints
+import TauCeti.Topology.Maps.IsInducing
+import TauCeti.RingTheory.KrullDimension.Quotient
 
 /-!
-# Local dimension of schemes locally of finite type over a field
+# Point closures and local dimension of schemes over a field
+
+For any scheme over a field `k`, the dimension of a point closure is at most the transcendence
+degree of its residue field. A morphism over `k` cannot increase point heights when its source is
+locally of finite type, even if its target is arbitrary.
 
 Let `X` be a scheme locally of finite type over a field `k`, and let `x ∈ X`. The residue field
 `κ(x)` is a `k`-algebra through the structure morphism (`Scheme.residueFieldBaseAlgebra`). This
@@ -30,7 +42,7 @@ The first two statements are local on `X`. On an affine chart `Spec A ⟶ X` thr
 finitely generated `k`-algebra and `x` corresponding to a prime `p`, they are the affine statements
 `dim (A ⧸ p) = trdeg_k κ(p)` (`Ideal.ringKrullDim_quotient_eq_toNat_trdeg_residueField`) and
 `dim_p Spec A = ht p + dim (A ⧸ p)`
-(`TauCeti.topologicalKrullDimAt_eq_height_add_ringKrullDim_quotient`). The chart is an open
+(`PrimeSpectrum.topologicalKrullDimAt_eq_height_add_ringKrullDim_quotient`). The chart is an open
 embedding, so it preserves local dimension; it identifies the stalk `O_{X,x}` with `A_p`, whose
 dimension is `ht p`; and it identifies `κ(x)` with `κ(p)` as `k`-algebras. The closure of `x`
 meets the chart in a nonempty open part of an irreducible closed set, which has the dimension of
@@ -41,8 +53,13 @@ the components through `x` (`PrimeSpectrum.topologicalKrullDimAt_le_iSup_ringKru
 
 ## Main results
 
-All in the namespace `TauCeti.AlgebraicGeometry`:
+The pointwise dimension formulas and fibre results are in `TauCeti.AlgebraicGeometry`.
+The morphism lemmas in `AlgebraicGeometry.Scheme.Hom` are listed by their full names.
 
+* `topologicalKrullDim_closure_singleton_le_toENat_trdeg_residueField`: the point-closure bound
+  for arbitrary schemes over a field.
+* `height_apply_le_of_locallyOfFiniteType_source`: the height of the image point is at most that
+  of the source point when the source is locally of finite type.
 * `topologicalKrullDim_closure_singleton_eq_toNat_trdeg_residueField`: `dim {x}⁻ = trdeg_k κ(x)`.
 * `topologicalKrullDimAt_eq_ringKrullDim_stalk_add_toNat_trdeg_residueField`:
   `dim_x X = dim O_{X,x} + trdeg_k κ(x)`.
@@ -50,13 +67,35 @@ All in the namespace `TauCeti.AlgebraicGeometry`:
   `dim_x X = dim O_{X,x} + dim {x}⁻`.
 * `topologicalKrullDimAt_eq_iSup_topologicalKrullDim_irreducibleComponents`: `dim_x X` is the
   supremum of the dimensions of the irreducible components through `x`.
+* `topologicalKrullDimAt_eq_of_isPureDimensional`: if `X` is pure of dimension `d`, then
+  `dim_x X = d` at every point.
 * `topologicalKrullDimAt_eq_iSup_toNat_trdeg_residueField`: `dim_x X` is the supremum of
   `trdeg_k κ(ξ)` over the generic points `ξ` of the irreducible components through `x`.
 * `coheight_add_height_eq_topologicalKrullDim`: for `X` irreducible, `codim x + dim {x}⁻ = dim X`.
+* `exists_coheight_height`: on an irreducible scheme of finite dimension `n`, every point has
+  finite codimension `c` and finite height `d` with `c + d = n`.
+* `AlgebraicGeometry.Scheme.Hom.height_apply_eq_of_isClosedMap_of_generalizingMap`:
+  a closed generalizing morphism to an irreducible target preserves heights if the source has
+  dimension at most that of the target.
 * `height_eq_toNat_trdeg_residueField`: the height of `x` is `trdeg_k κ(x)`.
 * `height_apply_eq_height_of_residueDegree_ne_zero`: a morphism over `k` preserves the height of
   a point with finite residue field extension.
-* `height_apply_of_isOpenImmersion`: an open immersion over `k` preserves the height of points.
+* `height_apply_of_isOpenImmersion`: an open immersion into `X` preserves the height of points.
+* `trdeg_residueField_lt_aleph0`: every residue field `κ(x)` has finite transcendence degree
+  over `k`.
+* `isAlgebraic_residueField_of_isClosed`: the residue field at a closed point is algebraic over
+  `k`.
+* `trdeg_residueField_eq_add_of_over`: for a scheme `F` over a field `K` whose structure
+  morphism to `Spec k` factors through `Spec K ⟶ Spec k`,
+  `trdeg_k κ(z) = trdeg_k K + trdeg_K κ(z)`.
+* `AlgebraicGeometry.Scheme.Hom.trdeg_residueField_eq_of_isIso_residueFieldMap`: over any
+  commutative ring `k`, a morphism over `Spec k` inducing an isomorphism `κ(f x) ≅ κ(x)` preserves
+  the transcendence degree over `k` of the residue field.
+* `finite_preimage_singleton_of_height_eq`: a fibre whose points all have the height of their
+  image is finite.
+* `exists_isFinite_morphismRestrict_of_height_add_one`: a proper dominant morphism from an
+  irreducible scheme to a scheme of the same finite dimension is finite over a neighbourhood of
+  every point of codimension one.
 
 ## References
 
@@ -64,6 +103,10 @@ All in the namespace `TauCeti.AlgebraicGeometry`:
   [Tag 06RP](https://stacks.math.columbia.edu/tag/06RP) and
   [Tag 00P1](https://stacks.math.columbia.edu/tag/00P1) (dimension of finite type algebras over a
   field)
+* [Stacks Project, Tag 02UP](https://stacks.math.columbia.edu/tag/02UP) (a proper morphism with
+  a finite fibre is finite over a neighbourhood of its image)
+* W. Fulton, *Intersection Theory*, 2nd ed., Section 1.4 (the pushforward of a principal divisor
+  along a proper generically finite morphism is computed near points of codimension one)
 -/
 public section
 
@@ -90,20 +133,17 @@ theorem topologicalKrullDim_closure_singleton_eq_toNat_trdeg_residueField (x : X
   have := y.isPrime
   -- The closure of `g y` meets the chart in the closure `V(y)` of `y`, a nonempty open part of an
   -- irreducible closed set; so it has the dimension `dim (R ⧸ y) = trdeg_k κ(y)` of `V(y)`.
-  have hpre : g ⁻¹' closure {g y} = closure {y} := by
-    rw [g.isOpenEmbedding.isOpenMap.preimage_closure_eq_closure_preimage g.continuous,
-      ← Set.image_singleton, g.isOpenEmbedding.injective.preimage_image]
   calc topologicalKrullDim (closure ({g y} : Set X))
       = topologicalKrullDim ↥(closure {g y} ∩ Set.range g) :=
         (topologicalKrullDim_inter_eq_of_locallyOfFiniteType (X ↘ Spec (.of k))
           isIrreducible_singleton.closure isClosed_closure g.isOpenEmbedding.isOpen_range
           ⟨g y, subset_closure rfl, y, rfl⟩).symm
     _ = topologicalKrullDim (closure ({y} : Set (Spec R))) := by
-        rw [← g.isOpenEmbedding.isEmbedding.topologicalKrullDim_preimage, hpre]
-    -- The underlying space of `Spec R` is `PrimeSpectrum R` by definition.
+        rw [← g.isOpenEmbedding.isEmbedding.topologicalKrullDim_preimage,
+          g.isOpenEmbedding.isInducing.preimage_closure_singleton]
     _ = ringKrullDim (R ⧸ y.asIdeal) :=
-        (congrArg (fun s : Set (PrimeSpectrum R) ↦ topologicalKrullDim s)
-          (PrimeSpectrum.closure_singleton y)).trans (Ideal.topologicalKrullDim_zeroLocus _)
+      -- The underlying space of the affine scheme `Spec R` is the prime spectrum of `R`.
+      PrimeSpectrum.topologicalKrullDim_closure_singleton y
     _ = _ := by
         rw [Ideal.ringKrullDim_quotient_eq_toNat_trdeg_residueField k,
           (g.residueFieldAlgEquivOfIsOpenImmersion φ hφ y).trdeg_eq]
@@ -123,7 +163,7 @@ theorem topologicalKrullDimAt_eq_ringKrullDim_stalk_add_toNat_trdeg_residueField
     coheight_eq_of_isOpenImmersion, ← idealHeight_eq_coheight,
     (g.residueFieldAlgEquivOfIsOpenImmersion φ hφ y).trdeg_eq]
   rw [← Ideal.ringKrullDim_quotient_eq_toNat_trdeg_residueField k]
-  exact topologicalKrullDimAt_eq_height_add_ringKrullDim_quotient k y
+  exact y.topologicalKrullDimAt_eq_height_add_ringKrullDim_quotient k
 
 include k in
 /-- **Local dimension via the stalk and the point closure.** On a scheme `X` locally of finite
@@ -163,11 +203,11 @@ theorem topologicalKrullDimAt_eq_iSup_topologicalKrullDim_irreducibleComponents 
       rfl⟩) ?_)
     rw [← Ideal.topologicalKrullDim_zeroLocus]
     exact ((g.isOpenEmbedding.isEmbedding.comp IsEmbedding.subtypeVal).codRestrict Z
-      fun v ↦ hVZ ⟨v.1, v.2, rfl⟩).isInducing.topologicalKrullDim_le
+      fun v ↦ hVZ ⟨v.val, v.property, rfl⟩).isInducing.topologicalKrullDim_le
   · -- A component `Z` through `x` meets every open neighbourhood `U` of `x` in a nonempty open
     -- part of `Z`, which has the dimension of `Z`.
     rw [← topologicalKrullDim_inter_eq_of_locallyOfFiniteType (X ↘ Spec (.of k)) hZ.1
-      (isClosed_of_mem_irreducibleComponents Z hZ) U.2.1 ⟨x, hxZ, U.2.2⟩]
+      (isClosed_of_mem_irreducibleComponents Z hZ) U.property.1 ⟨x, hxZ, U.property.2⟩]
     exact (IsEmbedding.inclusion Set.inter_subset_right).isInducing.topologicalKrullDim_le
 
 include k in
@@ -183,6 +223,46 @@ theorem coheight_add_height_eq_topologicalKrullDim [IrreducibleSpace X] (x : X) 
     (Homeomorph.Set.univ X).isHomeomorph.topologicalKrullDim_eq, ringKrullDim_stalk_eq_coheight,
     ← height_eq_topologicalKrullDim_closure_singleton] at hx
   exact hx.symm
+
+include k in
+/-- On an irreducible scheme of dimension `n` locally of finite type over a field, every point
+has finite codimension `c` and finite closure dimension `d` with `c + d = n`. -/
+theorem exists_coheight_height [IrreducibleSpace X] {n : ℕ}
+    (hn : topologicalKrullDim X = n) (x : X) :
+    ∃ c d : ℕ, Order.coheight x = c ∧ Order.height x = d ∧ c + d = n := by
+  have h' := coheight_add_height_eq_topologicalKrullDim k x
+  rw [hn] at h'
+  have h : Order.coheight x + Order.height x = n := by exact_mod_cast h'
+  have hc : Order.coheight x ≠ ⊤ := fun hc ↦ by simp [hc] at h
+  have hd : Order.height x ≠ ⊤ := fun hd ↦ by simp [hd] at h
+  lift Order.coheight x to ℕ using hc with c hc
+  lift Order.height x to ℕ using hd with d hd
+  exact ⟨c, d, rfl, rfl, by exact_mod_cast h⟩
+
+attribute [local instance] specializationOrder in
+/-- A closed generalizing morphism to an irreducible scheme locally of finite type over a field
+preserves heights if the source has Krull dimension at most that of the target. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.height_apply_eq_of_isClosedMap_of_generalizingMap
+    (k : Type u) [Field k] {X Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    [IrreducibleSpace Y] [LocallyOfFiniteType (Y ↘ Spec (.of k))]
+    (f : X ⟶ Y) (hclosed : IsClosedMap f) (hgen : GeneralizingMap f)
+    (hdim : topologicalKrullDim X ≤ topologicalKrullDim Y) (x : X) :
+    Order.height (f x) = Order.height x := by
+  refine le_antisymm (hclosed.specializingMap.height_apply_le_height x) (le_of_not_gt fun hlt ↦ ?_)
+  have : IsLocallyNoetherian Y := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
+  have hcoheight := hgen.coheight_apply_le_coheight f.continuous x
+  have hfinite := (TauCeti.AlgebraicGeometry.Scheme.coheight_lt_top (f x)).ne
+  have hsum : (Order.coheight (f x) : WithBot ℕ∞) + Order.height (f x) <
+      (Order.coheight x : WithBot ℕ∞) + Order.height x := by
+    exact_mod_cast ENat.add_lt_add_of_le_of_lt hfinite hcoheight hlt
+  have hXdim : (Order.coheight x : WithBot ℕ∞) + Order.height x ≤ topologicalKrullDim X := by
+    have : Nonempty X := ⟨x⟩
+    refine le_trans ?_ (TauCeti.krullDim_le_topologicalKrullDim X)
+    rw [Order.krullDim_eq_iSup_height_add_coheight_of_nonempty, add_comm, ← WithBot.coe_add,
+      WithBot.coe_le_coe]
+    exact le_iSup (fun z : X ↦ Order.height z + Order.coheight z) x
+  rw [coheight_add_height_eq_topologicalKrullDim k] at hsum
+  exact (hsum.trans_le (hXdim.trans hdim)).false
 
 /-- **Local dimension via generic points.** On a scheme `X` locally of finite type over a field
 `k`, the local Krull dimension at a point `x` is the supremum of the transcendence degrees over `k`
@@ -232,14 +312,225 @@ theorem height_apply_eq_height_of_residueDegree_ne_zero {Y : Scheme.{u}} [Y.Over
     ← trdeg_add_eq k (Y.residueField (f x)) (A := X.residueField x),
     trdeg_eq_zero (R := Y.residueField (f x)), add_zero]
 
+include k in
+/-- On a scheme locally of finite type over a field and pure of dimension `d`, the local
+dimension at every point is `d`. -/
+theorem topologicalKrullDimAt_eq_of_isPureDimensional {d : ℕ} (h : IsPureDimensional d X)
+    (x : X) :
+    topologicalKrullDimAt X x = d := by
+  rw [topologicalKrullDimAt_eq_iSup_topologicalKrullDim_irreducibleComponents k]
+  refine le_antisymm (iSup₂_le fun Z hZ ↦ iSup_le fun _ ↦ (isPureDimensional_iff.mp h Z hZ).le) ?_
+  exact le_iSup₂_of_le (irreducibleComponent x) (irreducibleComponent_mem_irreducibleComponents x)
+    (le_iSup_of_le mem_irreducibleComponent (isPureDimensional_iff.mp h _
+      (irreducibleComponent_mem_irreducibleComponents x)).ge)
+
+include k in
 /-- Over a field, an open immersion preserves the dimension of points: its residue degrees are
-one, so a point and its image have residue fields of the same transcendence degree over `k`. -/
-theorem height_apply_of_isOpenImmersion {U : Scheme.{u}} [U.Over (Spec (.of k))]
-    [LocallyOfFiniteType (U ↘ Spec (.of k))] (j : U ⟶ X) [IsOpenImmersion j]
-    [j.IsOver (Spec (.of k))] (u : U) : Order.height (j u) = Order.height u :=
-  height_apply_eq_height_of_residueDegree_ne_zero k j
+one, so a point and its image have residue fields of the same transcendence degree over `k`. No
+structure over `k` is needed on the source, which is given the one induced from the target. -/
+theorem height_apply_of_isOpenImmersion {U : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j]
+    (u : U) : Order.height (j u) = Order.height u := by
+  let : U.Over (Spec (.of k)) := ⟨j ≫ X ↘ Spec (.of k)⟩
+  have : LocallyOfFiniteType (U ↘ Spec (.of k)) :=
+    inferInstanceAs (LocallyOfFiniteType (j ≫ X ↘ Spec (.of k)))
+  have : j.IsOver (Spec (.of k)) := ⟨rfl⟩
+  exact height_apply_eq_height_of_residueDegree_ne_zero k j
     (by rw [Scheme.Hom.residueDegree_eq_one_of_surjectiveOnStalks]; exact one_ne_zero)
+
+/-- **Fibres of equal height are finite.** Let `f : X ⟶ Y` be a quasi-compact morphism of schemes
+over a field `k`, with `X` locally of finite type over `k`, and let `y ∈ Y` be such that every
+point of the fibre over `y` has the height of `y`. Then the fibre is finite. -/
+theorem finite_preimage_singleton_of_height_eq {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [QuasiCompact f] (y : Y)
+    (h : ∀ x, f x = y → Order.height x = Order.height y) :
+    (f ⁻¹' {y}).Finite := by
+  have := f.locallyOfFiniteType_of_isOver (Spec (.of k))
+  have : T1Space (f ⁻¹' {y}) := by
+    refine t1Space_iff_specializes_imp_eq.2 fun a b hab ↦ Subtype.ext ?_
+    have hab : (a : X) ⤳ b := Topology.IsInducing.subtypeVal.specializes_iff.2 hab
+    by_contra hne
+    -- `b` is a proper specialization of `a`, so its height is strictly smaller.
+    have hlt : (b : X) < a := ⟨hab, fun hba ↦ hne (hab.antisymm hba).eq⟩
+    have hb : Order.height (b : X) = Order.height y := h b b.property
+    have ha : Order.height (a : X) = Order.height y := h a a.property
+    have hfin : Order.height (b : X) < ⊤ := by
+      rw [height_eq_toNat_trdeg_residueField k]
+      exact ENat.natCast_lt_top _
+    exact (Order.height_strictMono hlt hfin).ne (hb.trans ha.symm)
+  have : LocallyOfFiniteType (f.fiberToSpecResidueField y) :=
+    inferInstanceAs (LocallyOfFiniteType (Limits.pullback.snd _ _))
+  have : IsLocallyNoetherian (f.fiber y) :=
+    LocallyOfFiniteType.isLocallyNoetherian (f.fiberToSpecResidueField y)
+  have : IsNoetherian (f.fiber y) := {}
+  have : T1Space (f.fiber y) := (f.fiberHomeo y).isEmbedding.t1Space
+  have : Finite (f.fiber y) := TopologicalSpace.NoetherianSpace.finite_of_t1Space
+  exact f.range_fiberι y ▸ Set.finite_range _
+
+/-- **Proper generically finite morphisms are finite in codimension one.** Let `f : X ⟶ Y` be a
+proper dominant morphism of schemes over a field `k`, with `X` irreducible and locally of
+finite type over `k` (so `Y` is irreducible too), both of dimension `n + 1`, and let `y ∈ Y` be
+a point of codimension one, that is, of height `n`. Then `f` is finite over an open neighbourhood
+of `y` (Stacks, Tag 02UP, since the fibre over `y` is finite). -/
+theorem exists_isFinite_morphismRestrict_of_height_add_one {Y : Scheme.{u}}
+    [Y.Over (Spec (.of k))] [IrreducibleSpace X] (f : X ⟶ Y) [f.IsOver (Spec (.of k))]
+    [IsProper f] [IsDominant f] {n : ℕ}
+    (hX : topologicalKrullDim X = n + 1) (hY : topologicalKrullDim Y = n + 1) {y : Y}
+    (hy : Order.height y = n) :
+    ∃ V : Y.Opens, y ∈ V ∧ IsFinite (f ∣_ V) := by
+  have : IrreducibleSpace Y := f.irreducibleSpace_of_isDominant
+  have hgen : ∀ (Z : Scheme.{u}) [IrreducibleSpace Z], topologicalKrullDim Z = n + 1 →
+      Order.height (genericPoint Z) = n + 1 := fun Z _ hZ ↦ by
+    rw [← (genericPoint_spec Z).height_eq_topologicalKrullDim] at hZ
+    exact_mod_cast hZ
+  -- Every point `x` over `y` has height `n`: at least `n` since the closed map `f` does not
+  -- increase heights, and less than `n + 1` since `x` is not the generic point of `X`, which maps
+  -- to that of `Y`.
+  refine exists_isFinite_morphismRestrict_of_finite_preimage_singleton f y
+    (finite_preimage_singleton_of_height_eq k f y fun x hx ↦ ?_)
+  subst hx
+  refine le_antisymm ?_ (f.isClosedMap.specializingMap.height_apply_le_height x)
+  have hne : x ≠ genericPoint X := by
+    rintro rfl
+    have h := hgen Y hY
+    rw [← f.genericPoint_eq_of_isDominant, hy] at h
+    exact absurd h (by norm_cast; omega)
+  have hspec := (genericPoint_spec X).specializes (Set.mem_univ x)
+  have hlt : x < genericPoint X := ⟨hspec, fun h ↦ hne (h.antisymm hspec).eq⟩
+  have := Order.height_strictMono hlt (by
+    rw [height_eq_toNat_trdeg_residueField k]; exact ENat.natCast_lt_top _)
+  rw [hgen X hX] at this
+  rw [hy]
+  exact Order.le_of_lt_add_one this
 
 end AlgebraicGeometry
 
 end TauCeti
+
+namespace TauCeti.AlgebraicGeometry
+
+open CategoryTheory
+
+universe u
+
+section ResidueFieldTrdeg
+
+variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+
+/-- On a scheme locally of finite type over a field `k`, every residue field has finite
+transcendence degree over `k`. -/
+theorem trdeg_residueField_lt_aleph0 [LocallyOfFiniteType (X ↘ Spec (.of k))] (x : X) :
+    Algebra.trdeg k (X.residueField x) < Cardinal.aleph0 := by
+  obtain ⟨R, g, _, y, φ, hφ, rfl, hR⟩ := (X ↘ Spec (.of k)).exists_isOpenImmersion_finiteType x
+  let := φ.hom.toAlgebra
+  have : Algebra.FiniteType k R := hR
+  have := y.isPrime
+  rw [(g.residueFieldAlgEquivOfIsOpenImmersion φ hφ y).trdeg_eq]
+  have : Algebra.EssFiniteType k y.asIdeal.ResidueField := .comp k R _
+  exact trdeg_lt_aleph0 k _
+
+/-- On a scheme locally of finite type over a field `k`, the residue field `κ(x)` at a closed
+point `x` is algebraic over `k`: its transcendence degree is the height of `x`, which is zero. -/
+theorem isAlgebraic_residueField_of_isClosed [LocallyOfFiniteType (X ↘ Spec (.of k))] {x : X}
+    (hx : IsClosed {x}) : Algebra.IsAlgebraic k (X.residueField x) := by
+  have hmin : IsMin x := fun y (hy : x ⤳ y) ↦ (Set.mem_singleton_iff.mp (hy.mem_closed hx rfl)).ge
+  have h0 := height_eq_toNat_trdeg_residueField k x
+  rw [Order.height_eq_zero.mpr hmin] at h0
+  refine trdeg_eq_zero_iff.mp ?_
+  rw [← Cardinal.cast_toNat_of_lt_aleph0 (trdeg_residueField_lt_aleph0 k x)]
+  exact_mod_cast h0.symm
+
+end ResidueFieldTrdeg
+
+/-- **Additivity of transcendence degrees of residue fields.** Let `F` be a scheme over fields
+`k` and `K`, with `K` a `k`-algebra, such that the structure morphism `F ⟶ Spec k` is the one to
+`Spec K` followed by `Spec K ⟶ Spec k`. Then for every point `z` of `F`,
+`trdeg_k κ(z) = trdeg_k K + trdeg_K κ(z)`. -/
+theorem trdeg_residueField_eq_add_of_over (k K : Type u) [Field k] [Field K] [Algebra k K]
+    {F : Scheme.{u}} [F.Over (Spec (.of k))] [F.Over (Spec (.of K))]
+    (h : F ↘ Spec (.of K) ≫ Spec.map (CommRingCat.ofHom (algebraMap k K)) = F ↘ Spec (.of k))
+    (z : F) :
+    Algebra.trdeg k (F.residueField z) =
+      Algebra.trdeg k K + Algebra.trdeg K (F.residueField z) := by
+  have : IsScalarTower k K (F.residueField z) := by
+    refine IsScalarTower.of_algebraMap_eq fun c ↦ ?_
+    simp only [Scheme.algebraMap_residueField_eq_residue_comp_baseRingToStalk, RingHom.comp_apply,
+      Scheme.baseRingToStalk_apply, Scheme.Modules.baseRingToGlobalSections_apply, ← h,
+      Scheme.Hom.comp_appTop, CommRingCat.comp_apply]
+    -- Both sides pull back `c` to global sections of `Spec K`, through `Spec k` or directly.
+    exact congr(F.residue z (F.presheaf.germ ⊤ z trivial ((F ↘ Spec (.of K)).appTop
+      ($(Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom (algebraMap k K))) c)))).symm
+  exact (trdeg_add_eq k K).symm
+
+/-- A morphism over `Spec k` inducing an isomorphism of residue fields at `x` preserves the
+transcendence degree of the residue field over `k`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.trdeg_residueField_eq_of_isIso_residueFieldMap
+    {k : Type u} [CommRing k] {X Y : Scheme.{u}} [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))]
+    (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X) [IsIso (f.residueFieldMap x)] :
+    Algebra.trdeg k (X.residueField x) = Algebra.trdeg k (Y.residueField (f x)) := by
+  let e : Y.residueField (f x) ≃+* X.residueField x :=
+    (asIso (f.residueFieldMap x)).commRingCatIsoToRingEquiv
+  exact (AlgEquiv.ofCommutes (e := e) fun c ↦ f.residueFieldMap_algebraMap k x c).trdeg_eq.symm
+
+open CategoryTheory.Limits Set Topology TopologicalSpace Order
+
+private theorem topologicalKrullDim_preimage_closure_singleton_le (k : Type u) [Field k]
+    {X : Scheme.{u}} [X.Over (Spec (.of k))]
+    {R : CommRingCat.{u}} (g : Spec R ⟶ X) [IsOpenImmersion g] (x : X) :
+    topologicalKrullDim (g ⁻¹' closure ({x} : Set X)) ≤
+      ((Algebra.trdeg k (X.residueField x)).toENat : WithBot ℕ∞) := by
+  by_cases hx : x ∈ Set.range g
+  · obtain ⟨y, rfl⟩ := hx
+    rw [g.isOpenEmbedding.isInducing.preimage_closure_singleton]
+    -- The underlying space of the affine scheme `Spec R` is the prime spectrum of `R`.
+    refine (PrimeSpectrum.topologicalKrullDim_closure_singleton y).le.trans ?_
+    obtain ⟨φ, hφ⟩ := Spec.map_surjective (g ≫ X ↘ Spec (.of k))
+    let := φ.hom.toAlgebra
+    have := y.isPrime
+    have e := g.residueFieldAlgEquivOfIsOpenImmersion φ hφ y
+    rw [e.trdeg_eq]
+    refine (ringKrullDim_le_toENat_trdeg k (R ⧸ y.asIdeal)).trans
+      (WithBot.coe_le_coe.mpr (Cardinal.toENat.monotone' ?_))
+    exact trdeg_le_of_injective (IsScalarTower.toAlgHom k (R ⧸ y.asIdeal) y.asIdeal.ResidueField)
+      (IsFractionRing.injective (R ⧸ y.asIdeal) y.asIdeal.ResidueField)
+  · have hem : g ⁻¹' ({x} : Set X) = ∅ := by
+      apply Set.eq_empty_iff_forall_notMem.mpr
+      exact fun t ht ↦ hx ⟨t, ht⟩
+    rw [g.isOpenEmbedding.isOpenMap.preimage_closure_eq_closure_preimage g.continuous, hem,
+      closure_empty]
+    exact (topologicalKrullDim_zero_of_discreteTopology _).trans (by simp)
+
+/-- In any scheme over a field, the dimension of the closure of a point is bounded by
+the transcendence degree of its residue field. -/
+theorem topologicalKrullDim_closure_singleton_le_toENat_trdeg_residueField
+    (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] (x : X) :
+    topologicalKrullDim (closure ({x} : Set X)) ≤
+      ((Algebra.trdeg k (X.residueField x)).toENat : WithBot ℕ∞) := by
+  let C := closure ({x} : Set X)
+  let 𝒰 := X.affineOpenCover
+  rw [TauCeti.topologicalKrullDim_eq_iSup_preimage_of_isOpenEmbedding C (fun i ↦ 𝒰.f i)
+    (fun i ↦ (𝒰.f i).isOpenEmbedding) fun p _ ↦ (𝒰.openCover.exists_eq p).imp fun _ ↦ id]
+  exact iSup_le fun i ↦ topologicalKrullDim_preimage_closure_singleton_le k (𝒰.f i) x
+
+/-- A scheme morphism over k cannot increase the dimension of a point closure if its
+source alone is locally of finite type. -/
+theorem height_apply_le_of_locallyOfFiniteType_source (k : Type u) [Field k]
+    {X Y : Scheme.{u}}
+    [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))]
+    [LocallyOfFiniteType (X ↘ Spec (.of k))] (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X) :
+    height (f x) ≤ height x := by
+  let : Algebra (Y.residueField (f x)) (X.residueField x) := (f.residueFieldMap x).hom.toAlgebra
+  have : IsScalarTower k (Y.residueField (f x)) (X.residueField x) :=
+    IsScalarTower.of_algebraMap_eq fun c ↦ (f.residueFieldMap_algebraMap k x c).symm
+  have hd := trdeg_le_of_injective
+    (IsScalarTower.toAlgHom k (Y.residueField (f x)) (X.residueField x))
+    (algebraMap (Y.residueField (f x)) (X.residueField x)).injective
+  have hh := topologicalKrullDim_closure_singleton_le_toENat_trdeg_residueField k (f x)
+  rw [← height_eq_topologicalKrullDim_closure_singleton] at hh
+  have hfin := trdeg_residueField_lt_aleph0 k x
+  rw [height_eq_toNat_trdeg_residueField k x]
+  refine (WithBot.coe_le_coe.mp hh).trans ((Cardinal.toENat.monotone' hd).trans_eq ?_)
+  generalize hcard : Algebra.trdeg k (X.residueField x) = c at hfin ⊢
+  lift c to ℕ using hfin
+  simp
+
+end TauCeti.AlgebraicGeometry

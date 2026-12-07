@@ -70,7 +70,7 @@ theorem isHomogeneous_offDegreeSpan (M : GradedModuleCat.{v} 𝒜) (p : ℤ) :
   intro q x hx
   rw [offDegreeSpan] at hx
   obtain ⟨n, c, g, rfl⟩ := Submodule.mem_span_set'.mp hx
-  rw [decompose_sum, DFinsupp.finsetSum_apply, AddSubmonoidClass.coe_finsetSum]
+  rw [DirectSum.coe_decompose_sum]
   refine Submodule.sum_mem _ fun i _ ↦ ?_
   obtain ⟨d, hd, hg⟩ := (g i).property
   have h := DirectSum.coe_decompose_smul_add_of_right_mem 𝒜 M.grading.piece hg
@@ -170,7 +170,7 @@ def degreeQuotientLift {M N : GradedModuleCat.{v} 𝒜} (p : ℤ)
     ext x
     exact M.offDegreeSpan_le_ker p hN f x.property
   exact (Limits.CokernelCofork.IsColimit.desc'
-    (cokernelIsColimit (M.offDegreeι p)) f hf).1
+    (cokernelIsColimit (M.offDegreeι p)) f hf).val
 
 /-- Composing the canonical lift with the quotient projection recovers the original map. -/
 @[reassoc (attr := simp)]
@@ -206,8 +206,8 @@ theorem piece_inf_offDegreeSpan_le_positive_smul_top (M : GradedModuleCat.{v} �
   classical
   rintro x ⟨hx, hu⟩
   obtain ⟨n, c, g, hg⟩ := Submodule.mem_span_set'.mp hu
-  rw [← decompose_of_mem_same M.grading.piece hx, ← hg, decompose_sum,
-    DFinsupp.finsetSum_apply, AddSubmonoidClass.coe_finsetSum]
+  rw [← decompose_of_mem_same M.grading.piece hx, ← hg,
+    DirectSum.coe_decompose_sum]
   refine Submodule.sum_mem _ fun t _ ↦ ?_
   obtain ⟨q, hq, ht⟩ := (g t).property
   have h := DirectSum.coe_decompose_smul_add_of_right_mem 𝒜 M.grading.piece ht

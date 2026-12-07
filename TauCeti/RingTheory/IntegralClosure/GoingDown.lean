@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.IntegralClosure.GoingDown
-public import Mathlib.Algebra.Module.Torsion.Free
-import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 
 /-!
 # Going down for torsion-free integral algebras
@@ -55,30 +53,21 @@ instance of_isIntegral_of_isTorsionFree [IsDomain R] [IsIntegrallyClosed R]
     have : P.IsPrime := hP.1.1
     -- The minimal prime `P` lies over `0`: its elements are zero divisors of `S`, while the
     -- nonzero elements of `R` act injectively on `S`.
-    have hP0 : ∀ r : R, algebraMap R S r ∈ P → r = 0 := fun r hr ↦ by
-      by_contra hr0
-      obtain ⟨s, hs, hrs⟩ := Ideal.exists_mul_mem_of_mem_minimalPrimes hP hr
-      refine hs ((isRegular_iff_ne_zero.mpr hr0).isSMulRegular (a₂ := (0 : S)) ?_)
-      simpa [Algebra.smul_def] using hrs
     have : FaithfulSMul R (S ⧸ P) := (faithfulSMul_iff_algebraMap_injective R _).mpr <|
-      (injective_iff_map_eq_zero _).mpr fun r hr ↦ hP0 r <| by
-        rwa [IsScalarTower.algebraMap_apply R S, Ideal.Quotient.algebraMap_eq,
+      (injective_iff_map_eq_zero _).mpr fun r hr ↦ by
+        rw [IsScalarTower.algebraMap_apply R S, Ideal.Quotient.algebraMap_eq,
           Ideal.Quotient.eq_zero_iff_mem] at hr
+        by_contra hr0
+        obtain ⟨s, hs, hrs⟩ := Ideal.exists_mul_mem_of_mem_minimalPrimes hP hr
+        exact hs <| (smul_eq_zero_iff_right hr0).mp (by simpa [Algebra.smul_def] using hrs)
     -- Going down holds for the integral extension domain `S ⧸ P`; pull the prime back to `S`.
-    have hQ : (Q.map (Ideal.Quotient.mk P)).IsPrime :=
-      Ideal.map_isPrime_of_surjective Ideal.Quotient.mk_surjective (by simpa using hPQ)
-    have hcomap (J : Ideal (S ⧸ P)) : (J.comap (Ideal.Quotient.mk P)).under R = J.under R := by
-      rw [Ideal.under_def, Ideal.under_def, Ideal.comap_comap,
-        IsScalarTower.algebraMap_eq R S (S ⧸ P), Ideal.Quotient.algebraMap_eq]
-    have hmap : (Q.map (Ideal.Quotient.mk P)).comap (Ideal.Quotient.mk P) = Q := by
-      rw [Ideal.comap_map_of_surjective' _ Ideal.Quotient.mk_surjective, Ideal.mk_ker,
-        sup_eq_left.mpr hPQ]
-    have hunder : (Q.map (Ideal.Quotient.mk P)).under R = Q.under R := by
-      rw [← hcomap, hmap]
-    obtain ⟨P', hP'Q, hP', hP'p⟩ :=
-      Algebra.HasGoingDown.exists_ideal_le_liesOver_of_lt (S := S ⧸ P) _ (hunder ▸ hlt)
-    refine ⟨P'.comap (Ideal.Quotient.mk P), ?_, Ideal.comap_isPrime _ _, ⟨?_⟩⟩
-    · exact (Ideal.comap_mono hP'Q).trans_eq hmap
-    · rw [hcomap, hP'p.over]
+    let Q' := Q.map (Ideal.Quotient.mk P)
+    have : Q'.IsPrime := Ideal.isPrime_map_quotientMk_of_isPrime hPQ
+    have hQ' : Q'.under S = Q := by
+      rw [Ideal.under_def, Ideal.Quotient.algebraMap_eq]
+      exact Ideal.comap_map_mk hPQ
+    have : Q'.LiesOver Q := ⟨hQ'.symm⟩
+    obtain ⟨P', hP'Q', _, _⟩ := Ideal.exists_ideal_le_liesOver_of_le (q := Q.under R) Q' hlt.le
+    exact ⟨P'.under S, (Ideal.comap_mono hP'Q').trans_eq hQ', inferInstance, inferInstance⟩
 
 end Algebra.HasGoingDown

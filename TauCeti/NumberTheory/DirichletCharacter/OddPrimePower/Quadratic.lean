@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.LegendreSymbol.Basic
 public import TauCeti.NumberTheory.DirichletCharacter.Quadratic
 import Mathlib.Data.ZMod.Coprime
 import TauCeti.Data.ZMod.PrincipalUnits
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
 # Quadratic Dirichlet characters at an odd prime-power level
@@ -152,7 +153,7 @@ theorem natCard_isQuadratic_prime_pow [Nontrivial R] (hR : ringChar R ≠ 2) (hp
   split_ifs with hk
   · subst hk
     exact Nat.card_eq_one_iff_exists.mpr
-      ⟨⟨1, MulChar.isQuadratic_one⟩, fun χ ↦ Subtype.ext (level_one' χ.1 (pow_zero p))⟩
+      ⟨⟨1, MulChar.isQuadratic_one⟩, fun χ ↦ Subtype.ext (level_one' χ.val (pow_zero p))⟩
   · have h : p ∣ p ^ k := dvd_pow_self p hk
     have hset : {χ : DirichletCharacter R (p ^ k) | χ.IsQuadratic} =
         {1, changeLevel h ((quadraticChar (ZMod p)).ringHomComp (Int.castRingHom R))} := by
@@ -162,7 +163,8 @@ theorem natCard_isQuadratic_prime_pow [Nontrivial R] (hR : ringChar R ≠ 2) (hp
     have hne : (1 : DirichletCharacter R (p ^ k)) ≠
         changeLevel h ((quadraticChar (ZMod p)).ringHomComp (Int.castRingHom R)) := by
       rw [← changeLevel_one h]
-      exact fun h' ↦ quadraticChar_ringHomComp_ne_one hR hp2 (changeLevel_injective h h').symm
+      exact fun h' ↦ TauCeti.quadraticChar_ringHomComp_ne_one (by rwa [ZMod.ringChar_zmod_n]) hR
+        (changeLevel_injective h h').symm
     rw [← Set.coe_ofPred, Nat.card_coe_set_eq, hset, Set.ncard_pair hne]
 
 end Classification

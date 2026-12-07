@@ -36,8 +36,10 @@ generator and reverses products, carries this left basis to a right one: `Hₙ�
 right `Hₙ`-module of rank `n + 1`, with basis the ascending products
 `reverse q (cosetRep q n m) = T m * ⋯ * T (n - 1)`
 (`TauCeti.InfiniteTypeAHeckeAlgebra.reverse_cosetRep`,
-`TauCeti.InfiniteTypeAHeckeAlgebra.cosetEquivRight`). This is the form in which `Hₙ₊₁` is a right
-`Hₙ`-module for induction `Hₙ₊₁ ⊗[Hₙ] M`.
+`TauCeti.InfiniteTypeAHeckeAlgebra.cosetEquivRight`). The bundled basis
+`TauCeti.InfiniteTypeAHeckeAlgebra.cosetRightBasis` uses the opposite-ring action
+`TauCeti.InfiniteTypeAHeckeAlgebra.rightStageModule`, which is installed locally. This is the
+form in which `Hₙ₊₁` is a right `Hₙ`-module for induction `Hₙ₊₁ ⊗[Hₙ] M`.
 
 ## Main definitions
 
@@ -238,7 +240,7 @@ private theorem cosetSum_mem_stage {n : ℕ} (a : Fin (n + 1) → stage R q n) :
     cosetSum R q n a ∈ stage R q (n + 1) := by
   rw [cosetSum_apply]
   exact Subalgebra.sum_mem _ fun m _ ↦
-    mul_mem (stage_mono n.le_succ (a m).2) (cosetRep_mem_stage n m)
+    mul_mem (stage_mono n.le_succ (a m).property) (cosetRep_mem_stage n m)
 
 private theorem mul_cosetRep_mem_range {n m : ℕ} (hm : m ≤ n) {a : InfiniteTypeAHeckeAlgebra R q}
     (ha : a ∈ stage R q n) : a * cosetRep q n m ∈ LinearMap.range (cosetSum R q n) :=
@@ -285,7 +287,7 @@ private theorem toSubmodule_stage_succ_le_range (n : ℕ) :
     rintro _ ⟨a, rfl⟩
     rw [cosetSum_apply, Finset.sum_mul]
     exact Submodule.sum_mem _ fun m _ ↦
-      mul_cosetRep_mul_T_mem_range (by omega) (by omega) (a m).2
+      mul_cosetRep_mul_T_mem_range (by omega) (by omega) (a m).property
   intro x hx
   simpa only [one_mul] using hS hx 1 (by
     simpa only [cosetRep_self, one_mul] using mul_cosetRep_mem_range le_rfl (one_mem (stage R q n)))
@@ -298,7 +300,7 @@ private def cosetSumStage (n : ℕ) : (Fin (n + 1) → stage R q n) →ₗ[R] st
 
 private theorem cosetSumStage_bijective (n : ℕ) : Function.Bijective (cosetSumStage R q n) := by
   refine OrzechProperty.bijective_of_surjective_of_finrank_le _ (fun x ↦ ?_) ?_
-  · obtain ⟨a, ha⟩ := toSubmodule_stage_succ_le_range n x.2
+  · obtain ⟨a, ha⟩ := toSubmodule_stage_succ_le_range n x.property
     exact ⟨a, Subtype.ext ha⟩
   · nontriviality R
     rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
@@ -421,6 +423,113 @@ theorem cosetEquivRight_symm_inclusion {n : ℕ} (b : stage R q n) :
   rw [coe_cosetEquivRight_apply, Finset.sum_eq_single (Fin.last n) (fun m _ hm ↦ by simp [hm])
     (by simp)]
   simp
+
+attribute [local instance] rightStageModule
+
+/-- Right coset coordinates, linear over the opposite of the preceding stage. -/
+noncomputable def cosetRightEquivFun (n : ℕ) :
+    stage R q (n + 1) ≃ₗ[(stage R q n)ᵐᵒᵖ] (Fin (n + 1) → (stage R q n)ᵐᵒᵖ) := by
+  let e : stage R q (n + 1) ≃+ (Fin (n + 1) → (stage R q n)ᵐᵒᵖ) :=
+    (cosetEquivRight R q n).symm.toAddEquiv.trans
+      (AddEquiv.piCongrRight fun _ => opAddEquiv)
+  exact
+    { e with
+      toFun := fun x i => op ((cosetEquivRight R q n).symm x i)
+      invFun := fun a => cosetEquivRight R q n (fun i => unop (a i))
+      map_smul' := fun b x => by
+        induction b using MulOpposite.rec'
+        ext i
+        simp only [rightStageModule_smul, unop_op, cosetEquivRight_symm_mul,
+          Pi.smul_apply, op_smul_eq_mul, RingHom.id_apply, smul_eq_mul, op_mul] }
+
+/-- The right-stage coordinate map takes opposites of the right coset coefficients. -/
+@[simp]
+theorem cosetRightEquivFun_apply (n : ℕ) (x : stage R q (n + 1)) :
+    cosetRightEquivFun (R := R) (q := q) n x =
+      fun m => op ((cosetEquivRight R q n).symm x m) := (rfl)
+
+/-- The inverse right-stage coordinate map reconstructs from the unopposed coefficients. -/
+@[simp]
+theorem cosetRightEquivFun_symm_apply (n : ℕ) (a : Fin (n + 1) → (stage R q n)ᵐᵒᵖ) :
+    (cosetRightEquivFun (R := R) (q := q) n).symm a =
+      cosetEquivRight R q n (fun m => unop (a m)) := (rfl)
+
+/-- The ascending coset products form a basis over the opposite of the preceding stage. -/
+noncomputable def cosetRightBasis (n : ℕ) :
+    Module.Basis (Fin (n + 1)) (stage R q n)ᵐᵒᵖ (stage R q (n + 1)) :=
+  Module.Basis.ofEquivFun (cosetRightEquivFun n)
+
+/-- Right-stage basis coordinates are the opposites of the existing right coset coordinates. -/
+@[simp]
+theorem cosetRightBasis_repr (n : ℕ) (x : stage R q (n + 1)) (m : Fin (n + 1)) :
+    (cosetRightBasis (R := R) (q := q) n).repr x m =
+      op ((cosetEquivRight R q n).symm x m) := by
+  simp [cosetRightBasis]
+
+/-- The right-stage basis vector is the ascending product of generators. -/
+@[simp]
+theorem coe_cosetRightBasis (n : ℕ) (m : Fin (n + 1)) :
+    (cosetRightBasis (R := R) (q := q) n m : InfiniteTypeAHeckeAlgebra R q) =
+      reverse q (cosetRep q n m) := by
+  classical
+  simp [cosetRightBasis, Module.Basis.coe_ofEquivFun, Pi.single_apply, apply_ite]
+
+/-- A right coset basis vector has coefficient one at its index and zero elsewhere. -/
+@[simp]
+theorem cosetEquivRight_symm_cosetRightBasis (n : ℕ) (m : Fin (n + 1)) :
+    (cosetEquivRight R q n).symm (cosetRightBasis n m) = Pi.single m 1 := by
+  classical
+  rw [LinearEquiv.symm_apply_eq]
+  apply Subtype.ext
+  simp [Pi.single_apply, apply_ite]
+
+variable {n : ℕ}
+
+/-- For `m > i + 1`, left multiplication by `Tᵢ` becomes right multiplication by `Tᵢ`. -/
+@[simp]
+theorem T_mul_cosetRightBasis_of_add_one_lt (i : Fin n) (m : Fin (n + 1))
+    (h : i.val + 1 < m.val) :
+    (⟨T q i, T_mem_stage (by omega)⟩ : stage R q (n + 1)) * cosetRightBasis n m =
+      cosetRightBasis n m * Subalgebra.inclusion (stage_mono n.le_succ)
+        ⟨T q i, T_mem_stage (by omega)⟩ := by
+  apply Subtype.ext
+  simpa only [Subalgebra.coe_mul, Subalgebra.coe_inclusion, coe_cosetRightBasis,
+    reverse_mul, reverse_T] using
+    congrArg (reverse q) (cosetRep_mul_T_of_add_one_lt (q := q) (n := n) h)
+
+/-- Multiplication by `Tᵢ` sends the `(i + 1)`-st right coset basis vector to the `i`-th. -/
+@[simp]
+theorem T_mul_cosetRightBasis_succ (i : Fin n) :
+    (⟨T q i, T_mem_stage (by omega)⟩ : stage R q (n + 1)) *
+      cosetRightBasis n i.succ = cosetRightBasis n i.castSucc := by
+  apply Subtype.ext
+  simpa only [Subalgebra.coe_mul, coe_cosetRightBasis, Fin.val_succ, Fin.val_castSucc,
+    reverse_mul, reverse_T] using
+    congrArg (reverse q) (cosetRep_succ_mul_T (q := q) i.isLt)
+
+/-- On the `i`-th right coset basis vector, the quadratic relation gives two adjacent terms. -/
+@[simp]
+theorem T_mul_cosetRightBasis_self (i : Fin n) :
+    (⟨T q i, T_mem_stage (by omega)⟩ : stage R q (n + 1)) *
+      cosetRightBasis n i.castSucc =
+      ((q : R) - ↑q⁻¹) • cosetRightBasis n i.castSucc + cosetRightBasis n i.succ := by
+  apply Subtype.ext
+  simpa only [Subalgebra.coe_mul, Subalgebra.coe_add, Subalgebra.coe_smul,
+    coe_cosetRightBasis, Fin.val_succ, Fin.val_castSucc, reverse_mul, reverse_T,
+    map_add, map_smul] using congrArg (reverse q) (cosetRep_mul_T_self (q := q) i.isLt)
+
+/-- For `m < i`, left multiplication by `Tᵢ` becomes right multiplication by `T_(i-1)`. -/
+@[simp]
+theorem T_mul_cosetRightBasis_of_lt (i : Fin n) (m : Fin (n + 1))
+    (h : m.val < i.val) :
+    (⟨T q i, T_mem_stage (by omega)⟩ : stage R q (n + 1)) * cosetRightBasis n m =
+      cosetRightBasis n m * Subalgebra.inclusion (stage_mono n.le_succ)
+        ⟨T q (i.val - 1), T_mem_stage (by omega)⟩ := by
+  apply Subtype.ext
+  simpa only [Subalgebra.coe_mul, Subalgebra.coe_inclusion, coe_cosetRightBasis,
+    reverse_mul, reverse_T, Nat.sub_add_cancel (by omega : 1 ≤ i.val)] using
+    congrArg (reverse q) (cosetRep_mul_T_succ (q := q) (j := i.val - 1)
+      (by omega : m.val ≤ i.val - 1) (by omega : i.val - 1 + 2 ≤ n))
 
 end CosetEquivRight
 

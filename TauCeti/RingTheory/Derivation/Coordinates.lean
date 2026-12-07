@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Antidiag.Pi
-public import Mathlib.Data.Finset.NoncommProd
+public import TauCeti.GroupTheory.NoncommPiCoprod
 public import TauCeti.RingTheory.Derivation.DifferentialOperator
 import Mathlib.Algebra.Order.Pi
 import Mathlib.Algebra.Order.Sub.Prod
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Data.Nat.Factorial.BigOperators
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Ideal.IsAugmentation
 
@@ -75,55 +76,57 @@ noncomputable section
 
 namespace TauCeti
 
-variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] {ι : Type*} [Fintype ι]
-
 /-! ### Monomials in commuting derivations -/
+
+section Semiring
+
+variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] {ι : Type*} [Fintype ι]
 
 /-- The monomial `∂^α = ∏ᵢ ∂ᵢ ^ αᵢ` in pairwise commuting derivations `∂ᵢ` of `A`, for a
 multi-index `α : ι → ℕ`, as an `R`-linear endomorphism of `A`. -/
 def multiIndexDeriv (d : ι → Derivation R A A)
     (hd : ∀ i j, Commute (d i : Module.End R A) (d j)) (α : ι → ℕ) : Module.End R A :=
-  univ.noncommProd (fun i ↦ (d i : Module.End R A) ^ α i)
-    (by intro i _ j _ _; exact (hd i j).pow_pow (α i) (α j))
+  multiIndexPow (fun i ↦ (d i : Module.End R A)) hd α
 
 variable (d : ι → Derivation R A A) (hd : ∀ i j, Commute (d i : Module.End R A) (d j))
 
+/-- The monomial `∂^α` is the monomial `TauCeti.multiIndexPow` in the derivations `∂ᵢ`. -/
+theorem multiIndexDeriv_def (α : ι → ℕ) :
+    multiIndexDeriv d hd α = multiIndexPow (fun i ↦ (d i : Module.End R A)) hd α :=
+  (rfl)
+
 @[simp]
-theorem multiIndexDeriv_zero : multiIndexDeriv d hd 0 = 1 :=
-  (noncommProd_eq_pow_card _ _ _ 1 fun _ _ ↦ pow_zero _).trans (one_pow _)
+theorem multiIndexDeriv_zero : multiIndexDeriv d hd 0 = 1 := by
+  rw [multiIndexDeriv_def, multiIndexPow_zero]
 
 /-- Monomials in commuting derivations multiply by adding their multi-indices. -/
 theorem multiIndexDeriv_add (α β : ι → ℕ) :
     multiIndexDeriv d hd (α + β) = multiIndexDeriv d hd α * multiIndexDeriv d hd β := by
-  have comm (γ : ι → ℕ) : ((univ : Finset ι) : Set ι).Pairwise
-      (Function.onFun Commute fun j ↦ (d j : Module.End R A) ^ γ j) :=
-    fun j _ k _ _ ↦ (hd j k).pow_pow _ _
-  calc multiIndexDeriv d hd (α + β)
-      = univ.noncommProd
-          ((fun j ↦ (d j : Module.End R A) ^ α j) * fun j ↦ (d j : Module.End R A) ^ β j)
-          (noncommProd_mul_distrib_aux (comm α) (comm β) fun j _ k _ _ ↦ (hd j k).pow_pow _ _) :=
-        noncommProd_congr rfl (fun j _ ↦ by simp [pow_add]) _
-    _ = multiIndexDeriv d hd α * multiIndexDeriv d hd β :=
-        noncommProd_mul_distrib _ _ (comm α) (comm β) fun j _ k _ _ ↦ (hd j k).pow_pow _ _
+  rw [multiIndexDeriv_def, multiIndexDeriv_def, multiIndexDeriv_def, multiIndexPow_add]
 
 @[simp]
 theorem multiIndexDeriv_single [DecidableEq ι] (i : ι) (k : ℕ) :
     multiIndexDeriv d hd (Pi.single i k) = d i ^ k := by
-  refine (mul_noncommProd_erase univ (mem_univ i)
-    (fun j ↦ (d j : Module.End R A) ^ Pi.single i k j)
-    fun j _ l _ _ ↦ (hd j l).pow_pow _ _).symm.trans ?_
-  refine (congrArg (_ * ·) (Finset.noncommProd_eq_pow_card _ _ _ 1
-    fun j hj ↦ by simp [ne_of_mem_erase hj])).trans ?_
-  simp
+  rw [multiIndexDeriv_def, multiIndexPow_single]
 
 theorem multiIndexDeriv_add_single [DecidableEq ι] (α : ι → ℕ) (i : ι) :
     multiIndexDeriv d hd (α + Pi.single i 1) = multiIndexDeriv d hd α * d i := by
-  rw [multiIndexDeriv_add, multiIndexDeriv_single, pow_one]
+  rw [multiIndexDeriv_def, multiIndexDeriv_def, multiIndexPow_add_single]
+
+theorem multiIndexDeriv_add_single' [DecidableEq ι] (α : ι → ℕ) (i : ι) :
+    multiIndexDeriv d hd (α + Pi.single i 1) = d i * multiIndexDeriv d hd α := by
+  rw [multiIndexDeriv_def, multiIndexDeriv_def, multiIndexPow_add_single']
+
+end Semiring
+
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] {ι : Type*} [Fintype ι]
+  (d : ι → Derivation R A A) (hd : ∀ i j, Commute (d i : Module.End R A) (d j))
 
 /-- A monomial `∂^α` in derivations is a differential operator of order at most `|α|`. -/
 theorem multiIndexDeriv_mem_differentialOperators (α : ι → ℕ) :
     multiIndexDeriv d hd α ∈ differentialOperators R A A A (∑ i, α i) := by
   classical
+  rw [multiIndexDeriv_def, multiIndexPow_def]
   suffices h : ∀ (s : Finset ι) (comm),
       s.noncommProd (fun i ↦ (d i : Module.End R A) ^ α i) comm ∈
         differentialOperators R A A A (∑ i ∈ s, α i) from h univ _
@@ -145,11 +148,10 @@ theorem apply_multiIndexDeriv_prod_pow [DecidableEq ι] (χ : A →ₐ[R] R) {t 
     (α β : ι → ℕ) :
     χ (multiIndexDeriv d hd α (∏ j, t j ^ β j)) =
       if α = β then ((∏ j, (β j)! : ℕ) : R) else 0 := by
-  -- Induction on `|α|`: for `α = α' + eᵢ`, first apply `∂ᵢ`, which turns `t ^ β` into
-  -- `βᵢ t ^ (β - eᵢ)`, then use the claim for `α'` and `β - eᵢ`.
-  induction h : ∑ j, α j generalizing α β with
+  -- Induction on `α`: for `α + eᵢ`, first apply `∂ᵢ`, which turns `t ^ β` into
+  -- `βᵢ t ^ (β - eᵢ)`, then use the claim for `α` and `β - eᵢ`.
+  induction α using multiIndex_induction_add_single generalizing β with
   | zero =>
-    obtain rfl : α = 0 := funext fun j ↦ (sum_eq_zero_iff.1 h) j (mem_univ j)
     simp only [multiIndexDeriv_zero, one_apply_eq_self, map_prod, map_pow, ht]
     split_ifs with hβ
     · subst hβ
@@ -158,23 +160,15 @@ theorem apply_multiIndexDeriv_prod_pow [DecidableEq ι] (χ : A →ₐ[R] R) {t 
         by_contra! hc
         exact hβ (funext fun j ↦ (hc j).symm)
       exact prod_eq_zero (mem_univ j) (zero_pow hj)
-  | succ n ih =>
-    obtain ⟨i, hi⟩ : ∃ i, α i ≠ 0 := by
-      by_contra! hc
-      simp [hc] at h
+  | add_single α i ih =>
     -- Removing `eᵢ` from a multi-index is truncated subtraction, inverse to adding `eᵢ` as
     -- soon as the `i`-th entry is nonzero.
     have hle {γ : ι → ℕ} (hγ : γ i ≠ 0) : Pi.single i 1 ≤ γ := fun j ↦ by
       rcases eq_or_ne j i with rfl | hj
       · simpa [Nat.one_le_iff_ne_zero] using hγ
       · simp [hj]
-    set α' := α - Pi.single i 1
-    have hα : α = α' + Pi.single i 1 := (tsub_add_cancel_of_le (hle hi)).symm
-    have hα' : ∑ j, α' j = n := by
-      simp only [hα, Pi.add_apply, sum_add_distrib, Fintype.sum_pi_single'] at h
-      omega
-    rw [hα, multiIndexDeriv_add_single, mul_apply_eq_comp, Derivation.coeFn_coe,
-      (d i).apply_prod_pow_of_apply_eq (hdt i), map_nsmul, map_nsmul, ih α' _ hα']
+    rw [multiIndexDeriv_add_single, mul_apply_eq_comp, Derivation.coeFn_coe,
+      (d i).apply_prod_pow_of_apply_eq (hdt i), map_nsmul, map_nsmul, ih]
     by_cases hβ : β i = 0
     · rw [hβ, zero_smul, eq_comm, ite_eq_right_iff]
       intro h
@@ -280,6 +274,31 @@ theorem coordinateOperator_apply_prod_pow_sub_mem {χ : A →ₐ[R] R} {t : ι �
   exact sum_mem fun k _ ↦ by
     rw [← sum_sub_distrib]
     exact sum_mem fun α _ ↦ χ.smul_sub_smul_mem_smul_top _ _
+
+omit [IsScalarTower R A N] in
+/-- With values in `A`, a coordinate expression is the sum of the operators `f ↦ c α * ∂^α f`. -/
+theorem coordinateOperator_eq_sum_mulLeft (m : ℕ) (c : (ι → ℕ) → A) :
+    coordinateOperator d hd m c =
+      ∑ k ∈ range (m + 1), ∑ α ∈ piAntidiag univ k,
+        LinearMap.mulLeft R (c α) ∘ₗ multiIndexDeriv d hd α := by
+  ext1 f
+  simp [smul_eq_mul, mul_comm]
+
+omit [IsScalarTower R A N] in
+/-- For scalars `a k` and coefficients `c α`, the operator `f ↦ ∑_{|α| ≤ m} a |α| • ∂^α (c α * f)`,
+with the coefficients multiplied before differentiating, is a differential operator of order at
+most `m`. -/
+theorem sum_smul_multiIndexDeriv_comp_mulLeft_mem_differentialOperators (m : ℕ) (a : ℕ → R)
+    (c : (ι → ℕ) → A) :
+    ∑ k ∈ range (m + 1), ∑ α ∈ piAntidiag univ k,
+        a k • (multiIndexDeriv d hd α ∘ₗ LinearMap.mulLeft R (c α)) ∈
+      differentialOperators R A A A m := by
+  refine sum_mem fun k hk ↦ sum_mem fun α hα ↦ Submodule.smul_mem _ _ ?_
+  rw [mem_piAntidiag] at hα
+  refine differentialOperators_mono (Nat.le_of_lt_succ (mem_range.mp hk)) ?_
+  simpa [hα.1] using comp_mem_differentialOperators
+    (multiIndexDeriv_mem_differentialOperators d hd α)
+    (LinearMap.mulLeft_mem_differentialOperators_zero (c α))
 
 variable [Algebra ℚ R]
 

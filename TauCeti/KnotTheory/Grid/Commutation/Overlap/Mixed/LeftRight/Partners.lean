@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Grid.Commutation.Overlap.Mixed.LeftRight.Basic
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!
 # Geometric characterization of mixed `left = right` recut partners
@@ -120,8 +121,7 @@ private theorem leftRightInverse_toRectangleDecomposition
           (by simpa using Grid.ne_right_of_mem_cIoo hcol))
         (E.underlying_first_isEmpty hp) (E.underlying_second_isEmpty hr) := by
   apply GridRectangleDecomposition.ext <;>
-    simp [leftRightInverse, GridRectanglePentagonDecomposition.pentagon,
-      (E.leftRightInverse_geometry hcommon hcol hp hr).2.1]
+    simp [leftRightInverse, GridRectanglePentagonDecomposition.pentagon]
 
 end TauCeti.GridPentagonRectangleDecomposition
 

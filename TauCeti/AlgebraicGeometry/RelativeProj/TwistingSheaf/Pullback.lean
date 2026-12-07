@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.LineBundle.LocalBasis
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Pullback
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Map
+public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Pushforward
+public import TauCeti.AlgebraicGeometry.RelativeProj.ClosedImmersion
 
 /-!
 # Pulling back the twisting sheaves of a relative `Proj`
@@ -32,12 +34,22 @@ bundle sending local sections onto local bases is an isomorphism
 * `CategoryTheory.CommMon.π_app_relativeProjTwistingSheafMap_app_pullbackSections`: on the
   pullback of a section, the glued morphism of twisting sheaves is computed by the chart
   components.
+* `CommMon.relativeProjTwistingSheafMap_app_pullbackSections_relativeProjToTwistingSheaf`: the
+  glued morphism sends the pullback of the section `b / 1` attached to `b ∈ Γ(Bⱼ, U)` to the
+  section `φ b / 1`.
 * `CategoryTheory.CommMon.π_app_relativeProjTwistingSheafMap_app_chartGenerator`: the glued
   morphism sends the pullback of the standard generator `bⁿ` to the standard generator `(φ b)ⁿ`.
 * `CategoryTheory.CommMon.isInvertible_pullback_relativeProjTwistingSheaf`: the covering
   hypothesis makes the pullback of `𝒪(n)` invertible.
 * `CategoryTheory.CommMon.isIso_relativeProjTwistingSheafMap`: the glued morphism
   `f^* 𝒪(n) ⟶ 𝒪(n)` is an isomorphism under the covering hypothesis above.
+
+* `CategoryTheory.CommMon.isIso_relativeProjTwistingSheafMap_of_epi_one`: the comparison is an
+  isomorphism for a map epimorphic in degree one onto an algebra generated in degree one.
+* `CategoryTheory.CommMon.isIso_relativeProjTwistingSheafMap_of_isGeneratedInDegreeOne`: the
+  comparison is an isomorphism for every map out of an algebra generated in degree one.
+* `TauCeti.AlgebraicGeometry.isIso_relativeProjTwistingSheafMap_gradedSymmetricAlgebra`: any
+  graded morphism out of `Sym F` inducing a relative `Proj` morphism pulls `𝒪(n)` back to `𝒪(n)`.
 
 ## Implementation notes
 
@@ -149,7 +161,7 @@ theorem _root_.CategoryTheory.CommMon.π_app_relativeProjTwistingSheafMap_app_ch
   -- the chart component sends `bⁿ` to `(φ b)ⁿ`
   refine (congrArg (fun z ↦ res
     ((Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n).presheaf.map _ z))
-    (Proj.twistingSheafMap_app_chartGenerator _ (hφ U.toOpens U.2) n hb _)).trans ?_
+    (Proj.twistingSheafMap_app_chartGenerator _ (hφ U.toOpens U.property) n hb _)).trans ?_
   -- and `(φ b)ⁿ` restricts to `(φ b)ⁿ`
   exact (Functor.map_comp_apply (Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n).presheaf
     _ (homOfLE (Scheme.Hom.preimage_mono _ (i.le.trans hVA))).op _).symm.trans
@@ -184,7 +196,7 @@ theorem _root_.CategoryTheory.CommMon.isInvertible_pullback_relativeProjTwisting
         (Proj.twistingSheaf (B.gradedSectionsGrading U.toOpens) n).restrict V.ι :=
       TauCeti.SheafOfModules.LocalTrivializations.unitIsoRestrict
         (M := Proj.twistingSheaf (B.gradedSectionsGrading U.toOpens) n)
-        (TauCeti.SheafOfModules.freePUnitIsoUnit _ ≪≫ Proj.twistingSheaf.chartIso n b hb)
+        (TauCeti.SheafOfModules.freePUnitIsoUnit _ ≪≫ Proj.twistingSheaf.chartIso n b hb V le_rfl)
     let eV : SheafOfModules.unit (g ''ᵁ V).toScheme.ringCatSheaf ≅
         (B.relativeProjTwistingSheaf n).restrict (g ''ᵁ V).ι :=
       Scheme.Modules.unitIsoRestrictImage g V
@@ -248,4 +260,103 @@ theorem _root_.CategoryTheory.CommMon.isIso_relativeProjTwistingSheafMap
     ((Proj.twistingSheaf.chartSectionsLinearEquiv n _ (Graded.map_mem _ hb) _ hW).bijective.comp
       (ConcreteCategory.bijective_of_isIso ((colimit.ι A.relativeProjGluingData.functor U).app W)))
 
+/-- A graded map that is an epimorphism in degree one onto an algebra generated in degree one
+pulls each twisting sheaf back isomorphically. -/
+@[stacks 01N1]
+theorem _root_.CategoryTheory.CommMon.isIso_relativeProjTwistingSheafMap_of_epi_one
+    [Epi (φ.hom.hom 1)] (h : A.IsGeneratedInDegreeOne) :
+    IsIso (CommMon.relativeProjTwistingSheafMap φ hφ n) :=
+  CommMon.isIso_relativeProjTwistingSheafMap φ hφ n fun U ↦
+    CommMon.exists_mem_basicOpen_gradedSectionsGradedHom_of_epi_one φ U.toOpens U.property
+      (CommMon.isGeneratedInDegreeOne_iff_adjoin_zero_union_one_eq_top.mp h U.toOpens U.property)
+
+/-- A graded map out of an algebra generated in degree one pulls each twisting sheaf back
+isomorphically, whenever it induces a morphism on relative `Proj`. -/
+theorem _root_.CategoryTheory.CommMon.isIso_relativeProjTwistingSheafMap_of_isGeneratedInDegreeOne
+    (hB : B.IsGeneratedInDegreeOne) :
+    IsIso (CommMon.relativeProjTwistingSheafMap φ hφ n) := by
+  refine CommMon.isIso_relativeProjTwistingSheafMap φ hφ n fun U y ↦ ?_
+  obtain ⟨⟨b, hb⟩, hy⟩ := TopologicalSpace.Opens.mem_iSup.mp
+    ((Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top _
+      (CommMon.isGeneratedInDegreeOne_iff.mp hB U.toOpens U.property)).ge
+        (Set.mem_univ (Proj.map (CommMon.gradedSectionsGradedHom φ U.toOpens)
+          (hφ U.toOpens U.property) y)))
+  rw [← Scheme.Hom.mem_preimage, Proj.map_preimage_basicOpen] at hy
+  exact ⟨b, hb, hy⟩
+
 end TauCeti
+
+namespace CategoryTheory.CommMon
+
+open _root_.AlgebraicGeometry ProjectiveSpectrum.TwistingSheaf
+
+universe u
+
+variable {X : Scheme.{u}} {A B : CommMon (GradedObject ℕ X.Modules)}
+  [∀ n, (A.X n).IsQuasicoherent] [∀ n, (B.X n).IsQuasicoherent] (φ : B ⟶ A)
+  (hφ : ∀ U : X.Opens, IsAffineOpen U →
+    HomogeneousIdeal.irrelevant (A.gradedSectionsGrading U) ≤
+      (HomogeneousIdeal.irrelevant (B.gradedSectionsGrading U)).map
+        (CommMon.gradedSectionsGradedHom φ U)) (n : ℤ)
+
+/-- **The comparison of twisting sheaves sends `b / 1` to `φ b / 1`.** For a morphism of graded
+algebras `φ : B ⟶ A`, an affine open `U` of `X` and `b ∈ Γ(Bⱼ, U)`, the comparison
+`f^* 𝒪_B(n) ⟶ 𝒪_A(n)` along the induced morphism `f : Proj_X(A) ⟶ Proj_X(B)` sends the pullback of
+the section of `𝒪_B(n)` attached to `b` by the graded map to the section of `𝒪_A(n)` attached to
+`φ b`. -/
+theorem relativeProjTwistingSheafMap_app_pullbackSections_relativeProjToTwistingSheaf
+    {j : ℕ} (h : (j : ℤ) = n) (U : X.AffineZariskiSite) (b : Γ(B.X j, U.toOpens)) :
+    (CommMon.relativeProjTwistingSheafMap φ hφ n).app _
+        ((CommMon.relativeProjMap φ hφ).pullbackSections (B.relativeProjTwistingSheaf n)
+          (B.relativeProjToBase ⁻¹ᵁ U.toOpens)
+          ((B.relativeProjToTwistingSheaf h).app U.toOpens b)) =
+      (A.relativeProjTwistingSheaf n).presheaf.map
+        (homOfLE
+          (CommMon.relativeProjMap_preimage_relativeProjToBase_preimage φ hφ U.toOpens).le).op
+        ((A.relativeProjToTwistingSheaf h).app U.toOpens ((φ.hom.hom j).app U.toOpens b)) := by
+  have hW : CommMon.relativeProjMap φ hφ ⁻¹ᵁ (B.relativeProjToBase ⁻¹ᵁ U.toOpens) ≤
+      (colimit.ι A.relativeProjGluingData.functor U).opensRange :=
+    (CommMon.relativeProjMap_preimage_relativeProjToBase_preimage φ hφ U.toOpens).le.trans
+      (A.relativeProjToBase_preimage U).le
+  apply ((A.relativeProjTwistingSheafGlueData n).bijective_π_app
+    (A.bijective_relativeProjTwistingSheafGlueData_map_app n) hW).injective
+  refine (CommMon.π_app_relativeProjTwistingSheafMap_app_pullbackSections φ hφ n U _ _).trans ?_
+  refine (congrArg ((CommMon.relativeProjTwistingSheafMapChart φ hφ n U).app _)
+    (CommMon.π_app_relativeProjToTwistingSheaf_app B h U b)).trans ?_
+  refine (CommMon.relativeProjTwistingSheafMapChart_app_apply φ hφ n U _ _).trans ?_
+  have hnat := Scheme.Modules.Hom.naturality_apply ((A.relativeProjTwistingSheafGlueData n).π U)
+    (homOfLE (CommMon.relativeProjMap_preimage_relativeProjToBase_preimage φ hφ U.toOpens).le)
+    ((A.relativeProjToTwistingSheaf h).app U.toOpens ((φ.hom.hom j).app U.toOpens b))
+  refine Eq.trans ?_ hnat.symm
+  refine Eq.trans ?_ (congrArg _ (CommMon.π_app_relativeProjToTwistingSheaf_app A h U _)).symm
+  rw [Proj.twistingSheafMap_app_toTwistingSheaf]
+  -- both sides are restrictions of sections `r / 1` of the chart's twisting sheaf
+  refine (Proj.res_toTwistingSheaf _ _ _).trans (Eq.trans ?_ (Proj.res_toTwistingSheaf _ _ _).symm)
+  exact congrArg _ (Subtype.ext ((CommMon.gradedSectionsGradedHom_apply φ U.toOpens _).trans
+    (CommMon.gradedSectionsMap_of φ U.toOpens j b)))
+
+end CategoryTheory.CommMon
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+universe u
+
+variable {X : Scheme.{u}}
+
+/-- Any graded morphism out of `Sym F` inducing a relative `Proj` morphism pulls each twisting
+sheaf back isomorphically. -/
+instance isIso_relativeProjTwistingSheafMap_gradedSymmetricAlgebra
+    (F : QuasicoherentSheaf X) {A : CommMon (GradedObject ℕ X.Modules)}
+    [∀ n, (A.X n).IsQuasicoherent] (φ : ((gradedSymmetricAlgebra X).obj F).obj ⟶ A)
+    (hφ : ∀ U : X.Opens, IsAffineOpen U →
+      HomogeneousIdeal.irrelevant (A.gradedSectionsGrading U) ≤
+        (HomogeneousIdeal.irrelevant
+          (((gradedSymmetricAlgebra X).obj F).obj.gradedSectionsGrading U)).map
+            (CommMon.gradedSectionsGradedHom φ U)) (n : ℤ) :
+    IsIso (CommMon.relativeProjTwistingSheafMap φ hφ n) :=
+  CommMon.isIso_relativeProjTwistingSheafMap_of_isGeneratedInDegreeOne φ hφ n
+    (isGeneratedInDegreeOne_gradedSymmetricAlgebra F)
+
+end TauCeti.AlgebraicGeometry

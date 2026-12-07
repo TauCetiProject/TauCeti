@@ -5,29 +5,126 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.PowerSeries.PiTopology
+public import Mathlib.RingTheory.MvPowerSeries.LinearTopology
+public import Mathlib.RingTheory.PowerSeries.Derivative
+public import Mathlib.RingTheory.PowerSeries.Evaluation
+public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.PowerSeries.CoeffProd
 
 /-!
-# Infinite products of power series in the coefficientwise topology
+# Infinite sums, products, and the `(X)`-adic topology on power series
 
 If all but finitely many factors agree with `1` to each prescribed degree, their product
 converges coefficientwise. Each coefficient is computed from any finite cutoff containing all
-factors that can affect it.
+factors that can affect it. Over a discrete commutative ring, the coefficientwise topology on
+`R⟦X⟧` coincides with the `(X)`-adic topology.
 
 ## Main results
 
+* `TauCeti.hasSum_X_pow_mk_of_finite_fibers`: coefficientwise convergence of monomials
+  with finite degree fibres, using Mathlib's `PowerSeries.WithPiTopology.hasSum_iff_hasSum_coeff`
+  and `hasSum_sum_of_ne_finset_zero`. For distinct degrees,
+  `TauCeti.hasSum_X_pow_mk_range` gives the range indicator as the coefficient function.
+
+* `PowerSeries.HasEval.X_add_C`: adding a topologically nilpotent constant to `X` gives an
+  admissible evaluation point in the coefficientwise topology.
+* `PowerSeries.WithPiTopology.continuous_map`: continuous coefficient maps induce continuous
+  maps of formal series.
+* `PowerSeries.WithPiTopology.continuous_derivative`: the formal derivative is continuous for the
+  coefficientwise topology.
 * `PowerSeries.WithPiTopology.hasProd_of_X_pow_dvd_sub_one`: convergence and finite-cutoff
   coefficients for products whose factors approach `1` modulo increasing powers of `X`.
+* `PowerSeries.WithPiTopology.isAdic_span_X`: over a discrete commutative ring, the
+  coefficientwise topology on `R⟦X⟧` is `(X)`-adic.
 -/
 
 public section
 
 open Finset
+open scoped PowerSeries.WithPiTopology Topology
+
+namespace TauCeti
+
+open PowerSeries
+
+variable {R ι : Type*} [Semiring R] [TopologicalSpace R] {d : ι → ℕ}
+
+/-- Monomials with finite degree fibres converge coefficientwise to the series whose
+coefficient at each degree counts its fibre. -/
+theorem hasSum_X_pow_mk_of_finite_fibers (hd : ∀ n, {i | d i = n}.Finite) :
+    HasSum (fun i ↦ (X : R⟦X⟧) ^ d i) (mk fun n ↦ ((hd n).toFinset.card : R)) := by
+  rw [WithPiTopology.hasSum_iff_hasSum_coeff]
+  intro n
+  simp only [coeff_mk, coeff_X_pow]
+  have hzero (i : ι) (hi : i ∉ (hd n).toFinset) : (if n = d i then (1 : R) else 0) = 0 :=
+    ite_eq_right fun h ↦ hi (((hd n).mem_toFinset).mpr h.symm)
+  have hone (i : ι) (hi : i ∈ (hd n).toFinset) : (if n = d i then (1 : R) else 0) = 1 :=
+    ite_eq_left (((hd n).mem_toFinset).mp hi : d i = n).symm
+  have hsum : (∑ i ∈ (hd n).toFinset, if n = d i then (1 : R) else 0) =
+      ((hd n).toFinset.card : R) := by
+    rw [Finset.sum_congr rfl hone, Finset.sum_const, nsmul_one]
+  rw [← hsum]
+  exact hasSum_sum_of_ne_finset_zero hzero
+
+/-- Monomials whose degrees have finite fibres form a summable family in the
+coefficientwise topology. -/
+theorem summable_X_pow_of_finite_fibers (hd : ∀ n, {i | d i = n}.Finite) :
+    Summable fun i ↦ (X : R⟦X⟧) ^ d i :=
+  (hasSum_X_pow_mk_of_finite_fibers hd).summable
+
+open Classical in
+/-- For distinct degrees, the monomial family converges coefficientwise to the series
+with coefficient one at those degrees and zero elsewhere. -/
+theorem hasSum_X_pow_mk_range (hd : Function.Injective d) :
+    HasSum (fun i ↦ (X : R⟦X⟧) ^ d i) (mk fun n ↦ if n ∈ Set.range d then 1 else 0) := by
+  have hf (n : ℕ) : {i | d i = n}.Finite :=
+    Set.Subsingleton.finite fun a ha b hb ↦ hd (ha.trans hb.symm)
+  convert hasSum_X_pow_mk_of_finite_fibers (R := R) hf using 2
+  funext n
+  by_cases hn : n ∈ Set.range d
+  · obtain ⟨i, rfl⟩ := hn
+    have hs : (hf (d i)).toFinset = {i} := by
+      ext j
+      simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, hd.eq_iff, Finset.mem_singleton]
+    rw [ite_eq_left (Set.mem_range_self i), hs, Finset.card_singleton, Nat.cast_one]
+  · have hs : (hf n).toFinset = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun i hi ↦
+      hn ⟨i, ((hf n).mem_toFinset).mp hi⟩
+    rw [ite_eq_right hn, hs, Finset.card_empty, Nat.cast_zero]
+
+end TauCeti
+
+namespace PowerSeries
+
+/-- A topologically nilpotent constant shift of `X` is an admissible evaluation point
+for the coefficientwise topology over a linearly topologized ring. -/
+theorem HasEval.X_add_C {R : Type*} [CommRing R] [TopologicalSpace R]
+    [IsLinearTopology R R] {c : R} (hc : HasEval c) : HasEval (X + C c : R⟦X⟧) := by
+  apply MvPowerSeries.LinearTopology.isTopologicallyNilpotent_of_constantCoeff
+  simpa only [← constantCoeff_eq, map_add, constantCoeff_X, constantCoeff_C, zero_add] using hc
+
+end PowerSeries
 
 namespace PowerSeries.WithPiTopology
 
-open scoped PowerSeries.WithPiTopology
+/-- A continuous coefficient homomorphism induces a continuous map of formal power series
+for the coefficientwise topologies. -/
+@[fun_prop]
+theorem continuous_map {R A : Type*} [Semiring R] [Semiring A]
+    [TopologicalSpace R] [TopologicalSpace A] {φ : R →+* A}
+    (hφ : Continuous φ) : Continuous (PowerSeries.map φ) := by
+  refine continuous_iff_continuousAt.mpr fun f ↦
+    (tendsto_iff_coeff_tendsto A _ _ _).mpr fun n ↦ ?_
+  simpa only [coeff_map, Function.comp_def] using (hφ.comp (continuous_coeff R n)).tendsto f
+
+/-- The formal derivative `d⁄dX` is continuous for the coefficientwise topology, since each
+coefficient of `d⁄dX f` is a multiple of a coefficient of `f`. -/
+@[fun_prop]
+theorem continuous_derivative {R : Type*} [CommSemiring R] [TopologicalSpace R]
+    [IsTopologicalSemiring R] : Continuous (derivative (R := R)) := by
+  refine continuous_iff_continuousAt.mpr fun f ↦
+    (tendsto_iff_coeff_tendsto R _ _ _).mpr fun n ↦ ?_
+  simpa only [coeff_derivative] using
+    ((continuous_coeff R (n + 1)).mul_const _).tendsto f
 
 variable {R ι : Type*} [CommRing R] [TopologicalSpace R]
 
@@ -42,5 +139,33 @@ theorem hasProd_of_X_pow_dvd_sub_one {g : ι → R⟦X⟧} (F : ℕ → Finset �
   refine fun n ↦ tendsto_atTop_of_eventually_const (i₀ := F n) fun s hs ↦ ?_
   rw [coeff_mk]
   exact coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one hs fun i hi ↦ hF n i (mem_sdiff.1 hi).2
+
+/-- **The coefficientwise topology over a discrete ring is `(X)`-adic.** -/
+theorem isAdic_span_X [DiscreteTopology R] :
+    IsAdic (Ideal.span {(X : R⟦X⟧)}) := by
+  rw [isAdic_iff]
+  refine ⟨fun n ↦ ?_, fun s hs ↦ ?_⟩
+  · have hset : ((Ideal.span {(X : R⟦X⟧)} ^ n : Ideal R⟦X⟧) : Set R⟦X⟧) =
+        ⋂ d ∈ Finset.range n, (coeff (R := R) d) ⁻¹' {0} := by
+      ext f
+      simp only [SetLike.mem_coe, Ideal.span_singleton_pow, Ideal.mem_span_singleton,
+        X_pow_dvd_iff, Set.mem_iInter, Finset.mem_range, Set.mem_preimage, Set.mem_singleton_iff]
+    rw [hset]
+    exact isOpen_biInter_finset fun d _ ↦
+      (isOpen_discrete _).preimage (continuous_coeff R d)
+  · let f : ℕ → Set R⟦X⟧ := fun n ↦ ((Ideal.span {(X : R⟦X⟧)} ^ n : Ideal R⟦X⟧) : Set R⟦X⟧)
+    have hf_anti : Antitone f := fun _ _ h ↦ Ideal.pow_le_pow_right h
+    have hle : (⨅ n, Filter.principal (f n)) ≤ 𝓝 (0 : R⟦X⟧) := by
+      rw [← Filter.tendsto_id', tendsto_iff_coeff_tendsto]
+      intro d
+      rw [map_zero, nhds_discrete, Filter.tendsto_pure]
+      refine Filter.mem_iInf_of_mem (d + 1) (Filter.mem_principal.mpr fun g hg ↦ ?_)
+      rw [SetLike.mem_coe, Ideal.span_singleton_pow, Ideal.mem_span_singleton,
+        X_pow_dvd_iff] at hg
+      exact hg d (Nat.lt_succ_self d)
+    have hdir : Directed (· ≥ ·) (fun n ↦ Filter.principal (f n)) := fun i j ↦
+      ⟨max i j, Filter.principal_mono.mpr (hf_anti (le_max_left _ _)),
+        Filter.principal_mono.mpr (hf_anti (le_max_right _ _))⟩
+    simpa only [Filter.mem_principal] using (Filter.mem_iInf_of_directed hdir s).mp (hle hs)
 
 end PowerSeries.WithPiTopology

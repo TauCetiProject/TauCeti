@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.CharacterTwist
+public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Basic
 
@@ -72,7 +72,8 @@ the sign of the permutation. -/
 theorem signReindexRepresentation_tprod (σ : Equiv.Perm ι) (v : ι → M) :
     signReindexRepresentation R M ι σ (tprod R v) =
       ((Equiv.Perm.sign σ : ℤ) : R) • tprod R fun t => v (σ.symm t) := by
-  rw [signReindexRepresentation_apply, LinearMap.smul_apply, LinearEquiv.coe_coe, reindex_tprod]
+  rw [signReindexRepresentation_apply, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap,
+      reindex_tprod]
 
 /-- A transposition of two distinct factors acts by minus the reindexing. -/
 theorem signReindexRepresentation_swap {i j : ι} (hij : i ≠ j) :
@@ -87,7 +88,7 @@ changes the sign. -/
 theorem signReindexRepresentation_swap_tprod {i j : ι} (hij : i ≠ j) (v : ι → M) :
     signReindexRepresentation R M ι (Equiv.swap i j) (tprod R v) =
       -tprod R fun t => v (Equiv.swap i j t) := by
-  rw [signReindexRepresentation_swap hij, LinearMap.neg_apply, LinearEquiv.coe_coe,
+  rw [signReindexRepresentation_swap hij, LinearMap.neg_apply, LinearEquiv.coe_toLinearMap,
     reindex_tprod, Equiv.symm_swap]
 
 /-- **The sign-twisted permutation action commutes with the diagonal action** of every linear

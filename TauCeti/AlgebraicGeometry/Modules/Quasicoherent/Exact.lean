@@ -1,0 +1,105 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Kernels
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
+import TauCeti.LinearAlgebra.Exact
+
+/-!
+# Exactness of sections of quasicoherent modules over affine opens
+
+Over an affine open of an arbitrary scheme, taking sections carries a complex
+`M₁ ⟶ M₂ ⟶ M₃` of quasicoherent module sheaves that is exact in the category of all module
+sheaves to an exact sequence of modules. Sections are left exact, the kernel of `M₂ ⟶ M₃` is
+quasicoherent, and an epimorphism between quasicoherent modules is surjective on sections over
+an affine open (`AlgebraicGeometry.Scheme.Modules.Hom.app_surjective_of_epi_of_isAffineOpen`);
+applied to the map from `M₁` onto that kernel, this gives exactness in the middle. In particular
+sections over an affine open take short exact sequences of module sheaves with quasicoherent end
+terms to short exact sequences of modules
+(`AlgebraicGeometry.Scheme.Modules.shortExact_map_sectionsFunctor`), which split when the
+quotient has projective sections
+(`AlgebraicGeometry.Scheme.Modules.nonempty_linearEquiv_prod_sections`).
+
+This turns resolutions of quasicoherent sheaves into resolutions of their modules of sections over
+affine opens, as used for pseudo-coherent sheaves.
+
+## References
+
+* R. Hartshorne, *Algebraic Geometry*, Proposition II.5.6.
+-/
+
+public section
+
+open CategoryTheory Limits
+
+universe u
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+variable {X : Scheme.{u}}
+
+/-- Sections over an affine open are exact on quasicoherent modules: a complex
+`M₁ ⟶ M₂ ⟶ M₃` of quasicoherent module sheaves that is exact in the ambient category of module
+sheaves gives an exact sequence of sections over every affine open. -/
+theorem exact_app_of_isAffineOpen {S : ShortComplex X.Modules} (hS : S.Exact)
+    [S.X₁.IsQuasicoherent] [S.X₂.IsQuasicoherent] [S.X₃.IsQuasicoherent] (U : X.Opens)
+    (hU : IsAffineOpen U) : Function.Exact (S.f.app U) (S.g.app U) := by
+  -- Sections are left exact: a section killed by `S.g` comes from the kernel of `S.g`.
+  let T : X.Modules ⥤ _ := SheafOfModules.evaluation X.ringCatSheaf (Opposite.op U)
+  have : PreservesFiniteLimits T :=
+    inferInstanceAs (PreservesFiniteLimits (SheafOfModules.evaluation X.ringCatSheaf _))
+  have : T.PreservesZeroMorphisms := Functor.preservesZeroMorphisms_of_preserves_terminal_object
+  let K : ShortComplex X.Modules := ShortComplex.mk (kernel.ι S.g) S.g (kernel.condition S.g)
+  have hK : (K.map T).Exact :=
+    (ShortComplex.exact_of_f_is_kernel K (kernelIsKernel S.g)).map_of_mono_of_preservesKernel T
+      (inferInstanceAs (Mono (kernel.ι S.g))) inferInstance
+  -- The map from `S.X₁` to the quasicoherent kernel is an epimorphism, hence surjective on `U`.
+  have : Epi (kernel.lift S.g S.f S.zero) := hS.epi_kernelLift
+  refine fun y ↦ ⟨fun hy ↦ ?_, ?_⟩
+  · obtain ⟨z, rfl⟩ := (ShortComplex.moduleCat_exact_iff _).mp hK y hy
+    obtain ⟨x, rfl⟩ := (kernel.lift S.g S.f S.zero).app_surjective_of_epi_of_isAffineOpen U hU z
+    have h := ConcreteCategory.congr_hom
+      (congrArg (Hom.app · U) (kernel.lift_ι S.g S.f S.zero)) x
+    rw [Hom.comp_app, ConcreteCategory.comp_apply] at h
+    -- `(K.map T).f` is the component of `kernel.ι S.g` at `U`, as a map of modules.
+    exact ⟨x, h.symm⟩
+  · rintro ⟨x, rfl⟩
+    rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, S.zero, Hom.zero_app]
+    simp
+
+/-- Sections over an affine open take a short exact sequence `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0` of
+module sheaves whose end terms are quasicoherent (so the middle term is quasicoherent too) to a
+short exact sequence of modules over `Γ(X, U)`. -/
+theorem shortExact_map_sectionsFunctor {S : ShortComplex X.Modules} (hS : S.ShortExact)
+    [S.X₁.IsQuasicoherent] [S.X₃.IsQuasicoherent] {U : X.Opens}
+    (hU : IsAffineOpen U) : (S.map (sectionsFunctor U)).ShortExact := by
+  have : S.X₂.IsQuasicoherent := (isQuasicoherent X).prop_X₂_of_shortExact hS ‹_› ‹_›
+  have := hS.mono_f
+  have := hS.epi_g
+  exact
+    { exact := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).2
+        (exact_app_of_isAffineOpen hS.exact U hU)
+      mono_f := inferInstanceAs (Mono ((sectionsFunctor U).map S.f))
+      epi_g := (ModuleCat.epi_iff_surjective _).2
+        (Hom.app_surjective_of_epi_of_isAffineOpen S.g U hU) }
+
+/-- Over an affine open, the sections of an extension of quasicoherent sheaves whose quotient has
+projective sections split: `Γ(M₂, U) ≅ Γ(M₁, U) × Γ(M₃, U)`. -/
+lemma nonempty_linearEquiv_prod_sections {S : ShortComplex X.Modules} (hS : S.ShortExact)
+    [S.X₁.IsQuasicoherent] [S.X₃.IsQuasicoherent] {U : X.Opens}
+    (hU : IsAffineOpen U) [Module.Projective Γ(X, U) Γ(S.X₃, U)] :
+    Nonempty (Γ(S.X₂, U) ≃ₗ[Γ(X, U)] Γ(S.X₁, U) × Γ(S.X₃, U)) := by
+  have hs := shortExact_map_sectionsFunctor hS hU
+  have : Module.Projective Γ(X, U) ((S.map (sectionsFunctor U)).X₃) :=
+    inferInstanceAs (Module.Projective Γ(X, U) Γ(S.X₃, U))
+  have hex := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 hs.exact
+  obtain ⟨e, -, -⟩ :=
+    hex.exists_linearEquiv_prod_of_projective hs.moduleCat_injective_f hs.moduleCat_surjective_g
+  exact ⟨e⟩
+
+end AlgebraicGeometry.Scheme.Modules

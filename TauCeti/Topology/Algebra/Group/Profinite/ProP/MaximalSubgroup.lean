@@ -9,10 +9,11 @@ public import Mathlib.GroupTheory.Frattini
 public import TauCeti.Topology.Algebra.Group.Profinite.Frattini
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Frattini.Basic
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.GroupTheory.Nilpotent
 import Mathlib.Topology.Algebra.ClopenNhdofOne
 import TauCeti.GroupTheory.Index.Basic
-import TauCeti.GroupTheory.PGroup
+import TauCeti.GroupTheory.PGroup.Basic
 
 /-!
 # Maximal open subgroups of pro-`p` groups
@@ -67,8 +68,8 @@ variable {p : ℕ} [hp : Fact p.Prime] {G : Type u} [Group G] [TopologicalSpace 
 Frattini subgroup: an open normal subgroup of prime index `p` is a maximal open subgroup. -/
 theorem profiniteFrattini_le_proPFrattini : profiniteFrattini G ≤ proPFrattini p G := by
   rw [proPFrattini_def]
-  exact le_iInf fun U ↦ profiniteFrattini_le U.1.isOpen
-    (Subgroup.isCoatom_of_index_prime (by rw [U.2]; exact hp.out))
+  exact le_iInf fun U ↦ profiniteFrattini_le U.val.isOpen
+    (Subgroup.isCoatom_of_index_prime (by rw [U.property]; exact hp.out))
 
 namespace IsProP
 

@@ -91,8 +91,8 @@ private lemma doubleForkEmbedding_injective {V : Type*} {G : SimpleGraph V} {u v
   · exact (hleft_not_mem j (hij.symm ▸ q.getVert_mem_support i)).elim
   · apply congrArg (Sum.inr ∘ Sum.inl)
     apply Fin.ext
-    exact hq.getVert_injOn (by simp only [Set.mem_ofPred_eq, hn]; omega)
-      (by simp only [Set.mem_ofPred_eq, hn]; omega) hij
+    exact hq.getVert_injOn (by simp only [Set.mem_Iic, hn]; omega)
+      (by simp only [Set.mem_Iic, hn]; omega) hij
   · exact (hright_not_mem j (hij.symm ▸ q.getVert_mem_support i)).elim
   · exact (hleft_right_ne j i hij.symm).elim
   · exact (hright_not_mem i (hij ▸ q.getVert_mem_support j)).elim
@@ -197,19 +197,19 @@ theorem exists_doubleFork_submatrix [Fintype B] (h : IsFiniteType A) {u v : B}
   obtain ⟨n, hn⟩ : ∃ n, q.length = n + 1 := by
     exact Nat.exists_eq_succ_of_ne_zero (SimpleGraph.Walk.length_eq_zero_iff.not.mpr hqnil)
   obtain ⟨leftVertex, hleft_inj, hleft_adj, hleft_ne_snd⟩ :=
-    (diagramGraph A).exists_injective_adj_ne_of_three_le_degree hu.ge q.snd
+    (diagramGraph A).exists_injective_adj_ne_of_lt_degree (k := 2) hu.ge q.snd
   obtain ⟨rightVertex, hright_inj, hright_adj, hright_ne_penultimate⟩ :=
-    (diagramGraph A).exists_injective_adj_ne_of_three_le_degree hv.ge q.penultimate
+    (diagramGraph A).exists_injective_adj_ne_of_lt_degree (k := 2) hv.ge q.penultimate
   have hleft_not_mem (i : Fin 2) : leftVertex i ∉ q.support := fun hi ↦
     hleft_ne_snd i (h.isAcyclic_diagramGraph.eq_snd_of_adj_start hq (hleft_adj i) hi)
   have hright_not_mem (i : Fin 2) : rightVertex i ∉ q.support := fun hi ↦
     hright_ne_penultimate i
       (h.isAcyclic_diagramGraph.eq_penultimate_of_adj_end hq (hright_adj i) hi)
   have hleft_right_ne (i j : Fin 2) : leftVertex i ≠ rightVertex j :=
-    h.isAcyclic_diagramGraph.ne_of_adj_start_of_adj_end huv_ne hq
+    h.isAcyclic_diagramGraph.ne_of_adj_start_of_adj_end huv_ne
       (hleft_adj i) (hleft_not_mem i) (hright_adj j)
   have hleft_right_not_adj (i j : Fin 2) : ¬G.Adj (leftVertex i) (rightVertex j) :=
-    h.isAcyclic_diagramGraph.not_adj_of_adj_start_of_adj_end hq
+    h.isAcyclic_diagramGraph.not_adj_of_adj_start_of_adj_end
       (hleft_adj i) (hleft_not_mem i) (hright_adj j) (hright_not_mem j)
   have he' := doubleForkEmbedding_injective hq hn leftVertex rightVertex hleft_inj hright_inj
     hleft_not_mem hright_not_mem hleft_right_ne

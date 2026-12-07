@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Long
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Short
 public import TauCeti.LinearAlgebra.Matrix.Minor
 
 /-!
@@ -301,8 +302,8 @@ private def specialIsogenyToMatrix :
     Matrix (Fin (2 + 2)) (Fin (2 + 2)) R)
   map_one' := by simp
   map_mul' M N := by
-    simpa using symplecticSpecialIsogeny_mul (GLSymplecticFin.mem_iff.mp M.2)
-      (GLSymplecticFin.mem_iff.mp N.2)
+    simpa using symplecticSpecialIsogeny_mul (GLSymplecticFin.mem_iff.mp M.property)
+      (GLSymplecticFin.mem_iff.mp N.property)
 
 @[simp]
 private theorem specialIsogenyToMatrix_apply (M : GLSymplecticFin 2 R) :
@@ -318,7 +319,7 @@ def specialIsogeny : GLSymplecticFin 2 R →* GLSymplecticFin 2 R :=
     fun M => by
       rw [GLSymplecticFin.mem_iff]
       simpa using symplecticSpecialIsogeny_mul_jFin_mul_transpose
-        (GLSymplecticFin.mem_iff.mp M.2)
+        (GLSymplecticFin.mem_iff.mp M.property)
 
 /-- The matrix underlying the special isogeny is the matrix of `2 × 2` minors. -/
 @[simp]
@@ -473,11 +474,10 @@ theorem specialIsogeny_negativeLongRootTransvectionUnit [CharP R 2] (t : R) :
 @[simp]
 theorem specialIsogeny_specialIsogeny [CharP R 2] (M : GLSymplecticFin 2 R) :
     specialIsogeny (specialIsogeny M) = GLSymplecticFin.map 2 R (frobenius R 2) M := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   apply Subtype.ext
   apply Units.ext
   rw [coe_specialIsogeny, coe_specialIsogeny,
-    symplecticSpecialIsogeny_symplecticSpecialIsogeny (GLSymplecticFin.mem_iff.mp M.2),
+    symplecticSpecialIsogeny_symplecticSpecialIsogeny (GLSymplecticFin.mem_iff.mp M.property),
     GLSymplecticFin.coe_map]
   ext i j
   simp [frobenius_def]

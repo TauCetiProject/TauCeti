@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
-# Joint regularity of derivatives in families
+# Regularity of differentials applied to sections and of derivatives in families
 
 For a jointly `C^m` family of maps from a normed space to another normed space, the derivative
 in the vector-space variable is jointly `C^n` when `n + 1 ≤ m`. The parameter may range over
@@ -23,14 +25,30 @@ maps `T(f q) : TM → TN` form a jointly `C^n` map `Q × TM → TN`
 diffeomorphisms act smoothly on tangent tensors, for instance in pulling back a family of almost
 complex structures along a family of diffeomorphisms.
 
+The differential of a vector-valued function is a section of the bundle of linear maps;
+its regularity at a point also loses one derivative.
+
 ## Main results
 
+* `ContMDiff.contMDiff_totalSpaceMk_mvfderiv`: the differential of a `C^(n+1)` function is a
+  `C^n` section of the bundle of linear maps;
+  `ContMDiffAt.contMDiffAt_totalSpaceMk_mvfderiv` is the pointwise statement.
+
+* `ContMDiffAt.mfderiv_right`: the differentials of the members of a jointly `C^m` family of
+  maps between manifolds, in tangent coordinates, are jointly `C^n` when `n + 1 ≤ m`.
 * `ContMDiffAt.fderiv_right`: the derivative in the vector-space variable of a jointly `C^m`
   family is jointly `C^n` when `n + 1 ≤ m`.
+* `ContMDiffAt.deriv_uncurry`: the partial derivative in a scalar parameter of a jointly `C^m`
+  function is jointly `C^n` when `n + 1 ≤ m`.
+* `TauCeti.continuous_deriv_slice_fst_of_contMDiffAt`: the partial derivative in a scalar
+  parameter is continuous along any slice where the family is jointly `C¹`.
 * `ContMDiffAt.iteratedFDeriv_right`: the `i`-th iterated derivative in the vector-space variable
   of a jointly `C^n` family is jointly `C^m` when `m + i ≤ n`.
 * `ContMDiff.contMDiff_tangentMap_family`: the tangent maps of a jointly `C^m` family of maps
   between manifolds form a jointly `C^n` map when `n + 1 ≤ m`.
+
+Applying the differential of a `C^(n+1)` map to a `C^n` tangent section gives a `C^n`
+tangent field along the map (`ContMDiffAt.mfderiv_apply_sectionAlong`).
 
 ## Formal sources
 
@@ -43,6 +61,88 @@ public section
 
 open scoped ContDiff Manifold
 
+section SectionAlong
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {G : Type*} [TopologicalSpace G] {J : ModelWithCorners 𝕜 F G}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
+  {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace 𝕜 EP]
+  [TopologicalSpace HP] [TopologicalSpace P] [ChartedSpace HP P]
+  {IP : ModelWithCorners 𝕜 EP HP} {b : P → M}
+  {f : M → N} {s : ∀ y : P, TangentSpace I (b y)} {x : P} {m n : ℕ∞ω} {u : Set P}
+
+/-- The differential of a map regular at a point sends a tangent section regular within a
+set to a field along the map, losing one derivative of the map. No metric or
+finite-dimensionality assumption is needed. -/
+theorem ContMDiffWithinAt.mfderiv_apply_sectionAlong
+    (hs : ContMDiffWithinAt IP (I.prod 𝓘(𝕜, E)) n
+      (fun y ↦ Bundle.TotalSpace.mk' E (b y) (s y)) u x)
+    (hf : ContMDiffAt I J m f (b x)) (hnm : n + 1 ≤ m) :
+    ContMDiffWithinAt IP (J.prod 𝓘(𝕜, F)) n
+      (fun y ↦ Bundle.TotalSpace.mk' F (f (b y)) (mfderiv I J f (b y) (s y))) u x := by
+  -- The tangent map composed with a section is the bundled differential applied to that section.
+  simpa only [Function.comp_def, tangentMap] using
+    (hf.contMDiffAt_tangentMap hnm).comp_contMDiffWithinAt x hs
+
+/-- The differential of a `C^m` map sends a `C^n` tangent section to a `C^n` field along
+it when `n + 1 ≤ m`. No metric or finite-dimensionality assumption is needed. -/
+theorem ContMDiffAt.mfderiv_apply_sectionAlong (hf : ContMDiffAt I J m f (b x))
+    (hs : ContMDiffAt IP (I.prod 𝓘(𝕜, E)) n
+      (fun y ↦ Bundle.TotalSpace.mk' E (b y) (s y)) x)
+    (hnm : n + 1 ≤ m) :
+    ContMDiffAt IP (J.prod 𝓘(𝕜, F)) n
+      (fun y ↦ Bundle.TotalSpace.mk' F (f (b y)) (mfderiv I J f (b y) (s y))) x :=
+  ContMDiffWithinAt.mfderiv_apply_sectionAlong hs hf hnm
+
+/-- The differential sends a tangent field along a base map, regular on a set, to a regular
+field along the composite when the map is regular at the image points and `n + 1 ≤ m`. -/
+theorem ContMDiffOn.mfderiv_apply_sectionAlong
+    (hs : ContMDiffOn IP (I.prod 𝓘(𝕜, E)) n
+      (fun y ↦ Bundle.TotalSpace.mk' E (b y) (s y)) u)
+    (hf : ∀ x ∈ u, ContMDiffAt I J m f (b x)) (hnm : n + 1 ≤ m) :
+    ContMDiffOn IP (J.prod 𝓘(𝕜, F)) n
+      (fun y ↦ Bundle.TotalSpace.mk' F (f (b y)) (mfderiv I J f (b y) (s y))) u :=
+  fun x hx ↦ (hs x hx).mfderiv_apply_sectionAlong (hf x hx) hnm
+
+/-- The differential of a `C^m` map sends a `C^n` tangent field along any base map to a
+`C^n` field along the composite when `n + 1 ≤ m`. -/
+theorem ContMDiff.mfderiv_apply_sectionAlong (hf : ContMDiff I J m f)
+    (hs : ContMDiff IP (I.prod 𝓘(𝕜, E)) n
+      (fun y ↦ Bundle.TotalSpace.mk' E (b y) (s y))) (hnm : n + 1 ≤ m) :
+    ContMDiff IP (J.prod 𝓘(𝕜, F)) n
+      (fun y ↦ Bundle.TotalSpace.mk' F (f (b y)) (mfderiv I J f (b y) (s y))) :=
+  fun x ↦ (hf (b x)).mfderiv_apply_sectionAlong (hs x) hnm
+
+end SectionAlong
+
+section Family
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {G : Type*} [TopologicalSpace G] {J : ModelWithCorners 𝕜 F G}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
+  {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace 𝕜 EP]
+  [TopologicalSpace HP] [TopologicalSpace P] [ChartedSpace HP P]
+  {IP : ModelWithCorners 𝕜 EP HP} [IsManifold IP 1 P] {m n : ℕ∞ω}
+
+/-- The differentials of the members of a jointly `C^n` family of maps `f p : M → N`, written in
+tangent coordinates, are jointly `C^m` in the parameter and the point when `m + 1 ≤ n`. -/
+theorem ContMDiffAt.mfderiv_right {f : P → M → N} {p₀ : P × M}
+    (hf : ContMDiffAt (IP.prod I) J n (Function.uncurry f) p₀) (hmn : m + 1 ≤ n) :
+    ContMDiffAt (IP.prod I) 𝓘(𝕜, E →L[𝕜] F) m
+      (inTangentCoordinates I J Prod.snd (fun p : P × M ↦ f p.1 p.2)
+        (fun p ↦ mfderiv I J (f p.1) p.2) p₀) p₀ :=
+  (hf.comp (p₀, p₀.2) ((contMDiffAt_fst.comp _ contMDiffAt_fst).prodMk contMDiffAt_snd)).mfderiv
+    (fun (p : P × M) (x : M) ↦ f p.1 x) Prod.snd contMDiffAt_snd hmn
+
+end Family
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -59,11 +159,7 @@ theorem ContMDiffAt.fderiv_right
     (hnm : n + 1 ≤ m) :
     ContMDiffAt (J.prod 𝓘(𝕜, E)) 𝓘(𝕜, E →L[𝕜] F) n
       (fun q : P × E ↦ fderiv 𝕜 (g q.1) q.2) z := by
-  have hfamily : ContMDiffAt ((J.prod 𝓘(𝕜, E)).prod 𝓘(𝕜, E)) 𝓘(𝕜, F) m
-      (fun q : (P × E) × E ↦ g q.1.1 q.2) (z, z.2) :=
-    hg.comp (z, z.2) ((contMDiffAt_fst.comp _ contMDiffAt_fst).prodMk contMDiffAt_snd)
-  have h := hfamily.mfderiv (fun q : P × E ↦ g q.1) Prod.snd contMDiffAt_snd hnm
-  convert h using 1
+  convert hg.mfderiv_right hnm using 1
   ext q : 1
   -- `mfderiv` uses the normed-space instances on tangent fibres, whereas the model-space
   -- lemma uses those on E and F. `erw` unfolds these fibre instances; `rw` cannot match them.
@@ -89,6 +185,33 @@ theorem ContMDiffAt.iteratedFDeriv_right {i : ℕ}
     exact (continuousMultilinearCurryLeftEquiv 𝕜 (fun _ : Fin (i + 1) ↦ E) F).symm.contDiff
       |>.contMDiff.contMDiffAt.comp z
         (hi.fderiv_right (g := fun p ↦ iteratedFDeriv 𝕜 i (g p)) le_rfl)
+
+/-- **Regularity of the partial derivative in a scalar parameter.** If `(t, a) ↦ f t a` is `C^m`
+at `p₀` and `n + 1 ≤ m`, then the partial derivative `(t, a) ↦ ∂_t f t a` is `C^n` at `p₀`. -/
+theorem ContMDiffAt.deriv_uncurry {f : 𝕜 → P → F} {p₀ : 𝕜 × P}
+    (hf : ContMDiffAt (𝓘(𝕜).prod J) 𝓘(𝕜, F) m (Function.uncurry f) p₀) (hnm : n + 1 ≤ m) :
+    ContMDiffAt (𝓘(𝕜).prod J) 𝓘(𝕜, F) n (fun p : 𝕜 × P ↦ deriv (fun s ↦ f s p.2) p.1) p₀ := by
+  -- Swap the factors to use the derivative in the vector-space variable of a family.
+  have hswap : ContMDiffAt (J.prod 𝓘(𝕜)) 𝓘(𝕜, F) m
+      (Function.uncurry fun (a : P) (s : 𝕜) ↦ f s a) (p₀.2, p₀.1) :=
+    hf.comp (p₀.2, p₀.1) (contMDiffAt_snd.prodMk contMDiffAt_fst)
+  have h := (hswap.fderiv_right hnm).comp p₀ (contMDiffAt_snd.prodMk contMDiffAt_fst)
+  simpa only [Function.comp_def, ContinuousLinearMap.apply_apply, fderiv_apply_one_eq_deriv]
+    using (ContinuousLinearMap.apply 𝕜 F (1 : 𝕜)).contMDiff.contMDiffAt.comp p₀ h
+
+namespace TauCeti
+
+/-- The derivatives of scalar slices at a fixed scalar value depend continuously on
+the manifold parameter when the family is jointly `C¹` along that slice. -/
+theorem continuous_deriv_slice_fst_of_contMDiffAt {u : 𝕜 → P → F} {t : 𝕜}
+    (hu : ∀ x, ContMDiffAt (𝓘(𝕜).prod J) 𝓘(𝕜, F) 1 (Function.uncurry u) (t, x)) :
+    Continuous (fun x ↦ deriv (fun s ↦ u s x) t) := by
+  apply continuous_iff_continuousAt.2
+  intro x
+  exact ((hu x).deriv_uncurry (n := 0) (by simp)).continuousAt.comp
+    (continuousAt_const.prodMk continuousAt_id)
+
+end TauCeti
 
 section TangentMap
 
@@ -124,9 +247,43 @@ theorem ContMDiff.contMDiff_tangentMap_family [IsManifold IQ m Q] {f : Q → M �
   change (⟨f q x, mfderiv I I' (f q) x v⟩ : TangentBundle I' N) =
     ⟨f q x, mfderiv (IQ.prod I) I' (Function.uncurry f) (q, x) (0, v)⟩
   congr 1
-  -- The product rule, whose first summand vanishes at the zero vector.
-  have hd := (mfderiv_prod_eq_add_apply ((hf.mdifferentiable (zero_lt_one.trans_le h1).ne')
-    (q, x)) (v := ((0, v) : EQ × E))).trans ((congrArg (· + _) (map_zero _)).trans (zero_add _))
-  exact hd.symm
+  exact ((hf.mdifferentiable (zero_lt_one.trans_le h1).ne' (q, x)).mfderiv_uncurry_apply_zero_mk
+    v).symm
 
 end TangentMap
+
+section VectorValued
+
+open Bundle
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- The differential of a function that is `C^(n+1)` at a point is a `C^n` section of the
+bundle of linear maps at that point. -/
+theorem ContMDiffAt.contMDiffAt_totalSpaceMk_mvfderiv [IsManifold I 1 M]
+    {n : WithTop ℕ∞} {f : M → F} {x : M} (hf : ContMDiffAt I 𝓘(ℝ, F) (n + 1) f x) :
+    ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n (fun y ↦ TotalSpace.mk' (E →L[ℝ] F)
+      (E := fun y : M ↦ TangentSpace I y →L[ℝ] F) y (mvfderiv I f y)) x := by
+  rw [contMDiffAt_hom_bundle]
+  refine ⟨contMDiffAt_id, (hf.mfderiv_const le_rfl).congr_of_eventuallyEq
+    (Filter.Eventually.of_forall fun y ↦ ?_)⟩
+  -- The target trivialization and its tangent coordinates are identities; the remaining
+  -- comparison is the evaluation lemma for the vector-valued derivative.
+  simp only [ContinuousLinearMap.inCoordinates, Trivial.fiberBundle_trivializationAt',
+    Trivial.continuousLinearMapAt_trivialization, ContinuousLinearMap.id_comp,
+    inTangentCoordinates, TangentBundle.continuousLinearMapAt_model_space]
+  ext v
+  exact mvfderiv_apply_eq_mfderiv_apply f y _
+
+/-- **The differential of a `C^(n+1)` function is a `C^n` covector field**: `x ↦ df_x` is a `C^n`
+section of the bundle of linear maps `TangentSpace I x →L[ℝ] F`, which is the cotangent bundle
+when `F = ℝ`. -/
+theorem ContMDiff.contMDiff_totalSpaceMk_mvfderiv [IsManifold I 1 M] {n : WithTop ℕ∞}
+    {f : M → F} (hf : ContMDiff I 𝓘(ℝ, F) (n + 1) f) :
+    ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n (fun x ↦ TotalSpace.mk' (E →L[ℝ] F)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] F) x (mvfderiv I f x)) :=
+  fun x ↦ (hf x).contMDiffAt_totalSpaceMk_mvfderiv
+
+end VectorValued

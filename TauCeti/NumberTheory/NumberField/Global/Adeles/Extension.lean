@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.NumberField.Completion.LiesOverInstances
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Extension
@@ -15,7 +14,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Extension
 # The adele ring along a field extension
 
 For an extension `L / K`, every infinite place `w` of `L` lies over its restriction
-`w.comap (algebraMap K L)` to `K`, and Mathlib's `NumberField.LiesOver.completionMap` is the
+`w.comap (algebraMap K L)` to `K`, and Mathlib's `AbsoluteValue.Completion.map` is the
 continuous extension `K_{w.comap (algebraMap K L)} → L_w` of `K → L`. Placewise, these maps
 assemble into a ring homomorphism `K_∞ → L_∞` of infinite adele rings. Together with the finite
 part `IsDedekindDomain.finiteAdeleExtension`, they give the extension map `𝔸_K → 𝔸_L` of adele
@@ -39,8 +38,14 @@ under base change and norm.
 * `NumberField.infiniteAdeleExtension_comp`, `NumberField.adeleExtension_comp`,
   `NumberField.infiniteAdeleExtension_self`, `NumberField.adeleExtension_self`: the tower
   composition and identity laws.
+* `NumberField.adeleExtensionInfiniteComponent`, `NumberField.adeleExtensionFiniteComponent`: the
+  components of the extension of an adele at the places of `L`, as ring homomorphisms into the
+  completions; on `K` they are the algebra maps, and the finite components are integral at all but
+  finitely many places.
 * `NumberField.infiniteAdeleExtensionAlgebra`, `NumberField.adeleExtensionAlgebra`: the induced
   algebra structures, available in the corresponding scopes.
+* `NumberField.zhatUnitsMap`: the units of the integral finite adeles `Ô_ℚ` of `ℚ` mapped to the
+  units of the finite adeles of a number field.
 
 ## Provenance
 
@@ -65,20 +70,21 @@ of `L` is the image of the component at `w.comap (algebraMap K L)` under the com
 `K_{w.comap (algebraMap K L)} → L_w`. -/
 noncomputable def infiniteAdeleExtension : InfiniteAdeleRing K →+* InfiniteAdeleRing L :=
   RingHom.pi fun w ↦
-    (LiesOver.completionMap _ w).comp (Pi.evalRingHom _ (w.comap (algebraMap K L)))
+    (AbsoluteValue.Completion.map _ w.val).comp (Pi.evalRingHom _ (w.comap (algebraMap K L)))
 
 variable {K L} in
 /-- The component of `infiniteAdeleExtension K L x` at `w` is the image of the component of `x` at
 `w.comap (algebraMap K L)`. -/
 @[simp]
 theorem infiniteAdeleExtension_apply (x : InfiniteAdeleRing K) (w : InfinitePlace L) :
-    infiniteAdeleExtension K L x w = LiesOver.completionMap _ w (x (w.comap (algebraMap K L))) :=
+    infiniteAdeleExtension K L x w =
+      AbsoluteValue.Completion.map _ w.val (x (w.comap (algebraMap K L))) :=
   (rfl)
 
 /-- The extension map of infinite adele rings is continuous. -/
 @[continuity, fun_prop]
 theorem continuous_infiniteAdeleExtension : Continuous (infiniteAdeleExtension K L) :=
-  continuous_pi fun w ↦ (LiesOver.continuous_completionMap _ w).comp (continuous_apply _)
+  continuous_pi fun w ↦ (AbsoluteValue.Completion.continuous_map _ w.val).comp (continuous_apply _)
 
 /-- The extension map of infinite adele rings extends `K → L` along the diagonal embeddings. -/
 @[simp]
@@ -87,9 +93,9 @@ theorem infiniteAdeleExtension_algebraMap (x : K) :
       algebraMap L (InfiniteAdeleRing L) (algebraMap K L x) := by
   funext w
   rw [infiniteAdeleExtension_apply, InfiniteAdeleRing.algebraMap_apply,
-    InfiniteAdeleRing.algebraMap_apply, LiesOver.completionMap_coe]
-  -- These `WithAbs` lemmas identify the underlying type synonyms on the two sides.
-  simp only [WithAbs.algebraMap_left_apply, WithAbs.algebraMap_right_apply]
+    InfiniteAdeleRing.algebraMap_apply, AbsoluteValue.Completion.map_coe]
+  -- `WithAbs.map_apply` identifies the underlying type synonyms on the two sides.
+  simp only [WithAbs.map_apply]
 
 /-- For a number field `K`, `infiniteAdeleExtension` is the only continuous ring homomorphism of
 infinite adele rings extending `K → L` along the diagonal embeddings: `K` is dense in `K_∞`, and
@@ -116,18 +122,18 @@ theorem infiniteAdeleExtension_comp (M : Type*) [Field M] [Algebra L M]
     rw [← InfinitePlace.comap_comp, ← IsScalarTower.algebraMap_eq K L M]
   let hwo : w.LiesOver v := hv.symm ▸ inferInstance
   have h :
-      (LiesOver.completionMap (w.comap (algebraMap L M)) w).comp
-        (LiesOver.completionMap v (w.comap (algebraMap L M))) =
-        @LiesOver.completionMap K M _ _ _ v w hwo := by
-    exact LiesOver.completionMap_comp
+      (AbsoluteValue.Completion.map (w.comap (algebraMap L M)).val w.val).comp
+        (AbsoluteValue.Completion.map v.val (w.comap (algebraMap L M)).val) =
+        @AbsoluteValue.Completion.map K M _ _ _ v.val w.val hwo := by
+    exact AbsoluteValue.Completion.map_comp_map v.val (w.comap (algebraMap L M)).val w.val
   calc
-    _ = (@LiesOver.completionMap K M _ _ _ v w hwo) (x v) :=
+    _ = (@AbsoluteValue.Completion.map K M _ _ _ v.val w.val hwo) (x v) :=
       RingHom.congr_fun h (x v)
     _ = _ := by
       have htransport (p q : InfinitePlace K) (hp : w.LiesOver p) (hq : w.LiesOver q)
           (heq : p = q) :
-          (@LiesOver.completionMap K M _ _ _ p w hp) (x p) =
-            (@LiesOver.completionMap K M _ _ _ q w hq) (x q) := by
+          (@AbsoluteValue.Completion.map K M _ _ _ p.val w.val hp) (x p) =
+            (@AbsoluteValue.Completion.map K M _ _ _ q.val w.val hq) (x q) := by
         cases heq
         rfl
       exact htransport v (w.comap (algebraMap K M)) hwo inferInstance hv
@@ -141,13 +147,12 @@ theorem infiniteAdeleExtension_self :
   simp only [infiniteAdeleExtension_apply, RingHom.id_apply, Algebra.algebraMap_self,
     InfinitePlace.comap_id]
   have hwo : w.LiesOver w := ⟨rfl⟩
-  have h : LiesOver.completionMap w w = RingHom.id _ := by
+  have h : AbsoluteValue.Completion.map w.val w.val = RingHom.id _ := by
     apply DFunLike.coe_injective
-    apply (InfinitePlace.Completion.denseRange_coe w).equalizer
-      (LiesOver.continuous_completionMap w w) continuous_id
+    apply (AbsoluteValue.Completion.denseRange_coe w.val).equalizer
+      (AbsoluteValue.Completion.continuous_map w.val w.val) continuous_id
     funext y
-    simp [Function.comp_apply, LiesOver.completionMap_coe,
-      WithAbs.algebraMap_left_apply, WithAbs.algebraMap_right_apply]
+    simp [Function.comp_apply, AbsoluteValue.Completion.map_coe]
   exact RingHom.congr_fun h (x w)
 
 /-- The algebra structure on infinite adeles induced by `infiniteAdeleExtension`, available in
@@ -170,6 +175,26 @@ theorem algebraMap_infiniteAdeleExtensionAlgebra :
   RingHom.algebraMap_toAlgebra _
 
 end Infinite
+
+section IntegralUnits
+
+open IsDedekindDomain.FiniteAdeleRing
+
+variable (E : Type*) [Field E] [NumberField E]
+
+/-- The units of the integral finite adeles `Ô_ℚ` of `ℚ`, mapped to the units of the finite adeles
+of a number field `E` along `ℚ ⊆ E` by `finiteAdeleExtension`. -/
+noncomputable def zhatUnitsMap : (integralAdeles ℤ ℚ)ˣ →* (FiniteAdeleRing (𝓞 E) E)ˣ :=
+  Units.map ((finiteAdeleExtension ℤ ℚ (𝓞 E) E).comp (integralAdeles ℤ ℚ).val.toRingHom)
+
+variable {E} in
+@[simp]
+theorem coe_zhatUnitsMap (ε : (integralAdeles ℤ ℚ)ˣ) :
+    (zhatUnitsMap E ε : FiniteAdeleRing (𝓞 E) E) =
+      finiteAdeleExtension ℤ ℚ (𝓞 E) E (ε : integralAdeles ℤ ℚ) :=
+  (rfl)
+
+end IntegralUnits
 
 section Adele
 
@@ -241,6 +266,52 @@ theorem adeleExtension_self : adeleExtension R K R K = RingHom.id (AdeleRing R K
       RingHom.congr_fun (infiniteAdeleExtension_self K) a.1
   · simpa only [adeleExtension_snd, RingHom.id_apply] using
       RingHom.congr_fun (finiteAdeleExtension_self R K) a.2
+
+/-- The component at an infinite place `w` of `L` of the extension to `L` of an adele of `K`. -/
+noncomputable def adeleExtensionInfiniteComponent (w : InfinitePlace L) :
+    AdeleRing R K →+* w.Completion :=
+  (Pi.evalRingHom _ w).comp ((RingHom.fst _ _).comp (adeleExtension R K B L))
+
+/-- The component at a finite place `v` of `L` of the extension to `L` of an adele of `K`. -/
+noncomputable def adeleExtensionFiniteComponent (v : HeightOneSpectrum B) :
+    AdeleRing R K →+* v.adicCompletion L :=
+  (RestrictedProduct.evalRingHom _ v).comp ((RingHom.snd _ _).comp (adeleExtension R K B L))
+
+/-- The infinite component of the extension of an adele is its `w`-coordinate. -/
+@[simp]
+theorem adeleExtensionInfiniteComponent_apply (w : InfinitePlace L) (a : AdeleRing R K) :
+    adeleExtensionInfiniteComponent R K B L w a = (adeleExtension R K B L a).1 w :=
+  (rfl)
+
+/-- The finite component of the extension of an adele is its `v`-coordinate. -/
+@[simp]
+theorem adeleExtensionFiniteComponent_apply (v : HeightOneSpectrum B) (a : AdeleRing R K) :
+    adeleExtensionFiniteComponent R K B L v a = (adeleExtension R K B L a).2 v :=
+  (rfl)
+
+/-- The infinite components of the extension of a principal adele `c ∈ K` are the images of `c` in
+the completions of `L`. -/
+theorem adeleExtensionInfiniteComponent_algebraMap (w : InfinitePlace L) (c : K) :
+    adeleExtensionInfiniteComponent R K B L w (algebraMap K (AdeleRing R K) c) =
+      algebraMap L w.Completion (algebraMap K L c) := by
+  rw [adeleExtensionInfiniteComponent_apply, adeleExtension_algebraMap,
+    AdeleRing.algebraMap_fst_apply, InfinitePlace.Completion.algebraMap_apply_eq_coe]
+
+/-- The finite components of the extension of a principal adele `c ∈ K` are the images of `c` in
+the completions of `L`. -/
+theorem adeleExtensionFiniteComponent_algebraMap (v : HeightOneSpectrum B) (c : K) :
+    adeleExtensionFiniteComponent R K B L v (algebraMap K (AdeleRing R K) c) =
+      algebraMap L (v.adicCompletion L) (algebraMap K L c) := by
+  rw [adeleExtensionFiniteComponent_apply, adeleExtension_algebraMap,
+    AdeleRing.algebraMap_snd_apply, HeightOneSpectrum.algebraMap_adicCompletion,
+    Function.comp_apply, Algebra.algebraMap_self_apply]
+
+/-- The finite components of the extension of an adele are integral at all but finitely many
+finite places of `L`. -/
+theorem eventually_adeleExtensionFiniteComponent_mem_adicCompletionIntegers (a : AdeleRing R K) :
+    ∀ᶠ v : HeightOneSpectrum B in Filter.cofinite,
+      adeleExtensionFiniteComponent R K B L v a ∈ v.adicCompletionIntegers L :=
+  (adeleExtension R K B L a).2.property
 
 /-- The algebra structure on adeles induced by `adeleExtension`, available in the
 `AdeleExtension` scope. -/

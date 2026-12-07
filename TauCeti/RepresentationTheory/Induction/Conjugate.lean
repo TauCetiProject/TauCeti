@@ -165,7 +165,7 @@ theorem conjRep_ρ_apply [Semiring k] (s : G) {H : Subgroup G} (A : Rep k H)
 /-- The action of the conjugate representation, written directly in the ambient group. -/
 theorem conjRep_ρ_mk [Semiring k] (s : G) {H : Subgroup G} (A : Rep k H)
     (x : (MulAut.conj s • H : Subgroup G)) :
-    (conjRep s A).ρ x = A.ρ ⟨s⁻¹ * (x : G) * s, (mem_conj_smul s H x).mp x.2⟩ := by
+    (conjRep s A).ρ x = A.ρ ⟨s⁻¹ * (x : G) * s, (mem_conj_smul s H x).mp x.property⟩ := by
   rw [conjRep_ρ]
   congr 1
 
@@ -176,8 +176,8 @@ def conjRepSubrepresentationOrderIso [Semiring k] (s : G) {H : Subgroup G} (A : 
   -- Unfold `conjRep` and `conjRepFunctor` to expose Mathlib's definition of the restricted action.
   change Subrepresentation (A.ρ.comp (conjSubgroupEquiv s H).toMonoidHom) ≃o
     Subrepresentation A.ρ
-  exact MonoidHom.resSubrepresentationOrderIso (conjSubgroupEquiv s H).toMonoidHom
-    (conjSubgroupEquiv s H).surjective A.ρ
+  exact MonoidHom.resSubrepresentationOrderIso (conjSubgroupEquiv s H).toMonoidHom A.ρ
+    ((conjSubgroupEquiv s H).surjective.range_comp A.ρ).ge
 
 /-- The forward invariant-subspace correspondence preserves the underlying submodule. -/
 @[simp]
@@ -186,7 +186,7 @@ theorem conjRepSubrepresentationOrderIso_apply_toSubmodule [Semiring k] (s : G)
     (conjRepSubrepresentationOrderIso s A S).toSubmodule = S.toSubmodule := by
   unfold conjRepSubrepresentationOrderIso
   exact MonoidHom.resSubrepresentationOrderIso_apply_toSubmodule
-    (conjSubgroupEquiv s H).toMonoidHom (conjSubgroupEquiv s H).surjective A.ρ S
+    (conjSubgroupEquiv s H).toMonoidHom A.ρ _ S
 
 /-- The inverse invariant-subspace correspondence preserves the underlying submodule. -/
 @[simp]
@@ -195,7 +195,7 @@ theorem conjRepSubrepresentationOrderIso_symm_apply_toSubmodule [Semiring k] (s 
     ((conjRepSubrepresentationOrderIso s A).symm S).toSubmodule = S.toSubmodule := by
   unfold conjRepSubrepresentationOrderIso
   exact MonoidHom.resSubrepresentationOrderIso_symm_apply_toSubmodule
-    (conjSubgroupEquiv s H).toMonoidHom (conjSubgroupEquiv s H).surjective A.ρ S
+    (conjSubgroupEquiv s H).toMonoidHom A.ρ _ S
 
 /-- A conjugate representation is irreducible exactly when the original representation is. -/
 @[simp]
@@ -492,7 +492,7 @@ theorem char_conjFDRep (s : G) {H : Subgroup G} (A : FDRep k H)
 /-- The conjugate-character formula `({}^s χ)(x) = χ(s⁻¹xs)`. -/
 theorem char_conjFDRep_mk (s : G) {H : Subgroup G} (A : FDRep k H)
     (x : (MulAut.conj s • H : Subgroup G)) : (conjFDRep s A).character x =
-      A.character ⟨s⁻¹ * (x : G) * s, (mem_conj_smul s H x).mp x.2⟩ := by
+      A.character ⟨s⁻¹ * (x : G) * s, (mem_conj_smul s H x).mp x.property⟩ := by
   rw [char_conjFDRep]
   congr 1
 
@@ -570,7 +570,7 @@ theorem conjNormalRep_ρ (g : G) (A : Rep k N) (x : N) :
 
 /-- The conjugate action on a normal subgroup, written in the ambient group. -/
 theorem conjNormalRep_ρ_mk (g : G) (A : Rep k N) (x : N) :
-    (conjNormalRep g A).ρ x = A.ρ ⟨g⁻¹ * (x : G) * g, hN.conj_mem' (x : G) x.2 g⟩ := by
+    (conjNormalRep g A).ρ x = A.ρ ⟨g⁻¹ * (x : G) * g, hN.conj_mem' (x : G) x.property g⟩ := by
   rw [conjNormalRep_ρ]
   congr 1
   exact Subtype.ext (by simp)
@@ -840,7 +840,7 @@ theorem conjNormalFDRep_ρ (g : G) (A : FDRep k N) (x : N) :
 
 /-- The conjugate finite-dimensional action, written in the ambient group. -/
 theorem conjNormalFDRep_ρ_mk (g : G) (A : FDRep k N) (x : N) :
-    (conjNormalFDRep g A).ρ x = A.ρ ⟨g⁻¹ * (x : G) * g, hN.conj_mem' (x : G) x.2 g⟩ := by
+    (conjNormalFDRep g A).ρ x = A.ρ ⟨g⁻¹ * (x : G) * g, hN.conj_mem' (x : G) x.property g⟩ := by
   rw [conjNormalFDRep_ρ]
   congr 1
   exact Subtype.ext (by simp)
@@ -872,7 +872,7 @@ theorem char_conjNormalFDRep (g : G) (A : FDRep k N) (x : N) :
 /-- The conjugate-character formula on a normal subgroup: `({}^g χ)(x) = χ(g⁻¹xg)`. -/
 theorem char_conjNormalFDRep_mk (g : G) (A : FDRep k N) (x : N) :
     (conjNormalFDRep g A).character x =
-      A.character ⟨g⁻¹ * (x : G) * g, hN.conj_mem' (x : G) x.2 g⟩ := by
+      A.character ⟨g⁻¹ * (x : G) * g, hN.conj_mem' (x : G) x.property g⟩ := by
   rw [char_conjNormalFDRep]
   congr 1
   exact Subtype.ext (by simp)

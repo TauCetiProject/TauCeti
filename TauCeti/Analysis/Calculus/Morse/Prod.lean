@@ -6,13 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Morse.Index
+public import TauCeti.Analysis.Calculus.Morse.Linearization
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.ODE.Basic
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Calculus.Morse.GradientFlow
+import TauCeti.Analysis.Calculus.Morse.OneDimensional
 
 /-!
 # Nondegenerate critical points of separated sums
@@ -38,14 +42,27 @@ pair of gradients. The results above transfer to it through
   a separated sum are the pairs of nondegenerate critical points of the summands.
 * `TauCeti.morseIndex_comp_fst_add_comp_snd`: the Morse index of a separated sum is the sum of
   the Morse indices of the summands.
+* `TauCeti.hessianQuadraticForm_comp_snd` and `TauCeti.morseIndex_comp_snd`: a function of the
+  second variable alone has the Hessian and the Morse index of the function, with no regularity
+  assumption.
 * `TauCeti.separatedSum`: the separated sum on the `L²` product.
 * `TauCeti.gradient_separatedSum` and `TauCeti.lipschitzWith_gradient_separatedSum`: its gradient is
   the pair of gradients, and is Lipschitz when both gradients are.
-* `IsIntegralCurve.separatedSum`: pairs of negative gradient trajectories of the summands are
-  negative gradient trajectories of the separated sum.
+* `TauCeti.hessianOperator_separatedSum_apply`: its Hessian operator acts on each factor by the
+  Hessian operator of the corresponding summand.
+* `IsIntegralCurve.separatedSum` and `TauCeti.isIntegralCurve_separatedSum_iff`: the negative
+  gradient trajectories of the separated sum are the pairs of negative gradient trajectories of
+  the summands. `IsIntegralCurve.fst_of_separatedSum` and `IsIntegralCurve.snd_of_separatedSum`
+  project a trajectory of the separated sum to one factor when only the other summand is
+  differentiable along the curve, and
+  `IsIntegralCurve.exists_eq_toLp_comp_add_of_separatedSum` finds the trajectories between two
+  points with the same second component.
 * `TauCeti.isNondegenerateCriticalPoint_separatedSum_iff` and `TauCeti.morseIndex_separatedSum`:
   its nondegenerate critical points are the pairs of nondegenerate critical points, with additive
   Morse index.
+* `TauCeti.morseIndex_separatedSum_toLp_of_neg` and `TauCeti.morseIndex_separatedSum_toLp_of_pos`:
+  adding a real variable at a local maximum of a nondegenerate one-variable function raises the
+  Morse index by one, and adding it at a local minimum leaves it unchanged.
 
 ## References
 
@@ -119,12 +136,46 @@ theorem morseIndex_comp_fst_add_comp_snd [FiniteDimensional ℝ E] [FiniteDimens
   simp only [morseIndex_def, hessianQuadraticForm_comp_fst_add_comp_snd hφ hψ,
     QuadraticForm.sigNeg_prod]
 
+/-- The Hessian quadratic form of a function `ψ` of the second variable alone is the Hessian of
+`ψ`, read on the second component. No regularity is needed: both sides use the totalized
+derivative. -/
+theorem hessianQuadraticForm_comp_snd (ψ : F → ℝ) (z : E × F) :
+    hessianQuadraticForm (ψ ∘ Prod.snd) z =
+      (hessianQuadraticForm ψ z.2).comp (LinearMap.snd ℝ E F) := by
+  -- Precomposition with the second projection, and its left inverse, restriction to `F`.
+  let P : (F →L[ℝ] ℝ) →L[ℝ] E × F →L[ℝ] ℝ := (compL ℝ (E × F) F ℝ).flip (snd ℝ E F)
+  let R : (E × F →L[ℝ] ℝ) →L[ℝ] F →L[ℝ] ℝ := (compL ℝ F (E × F) ℝ).flip (inr ℝ E F)
+  have hP : fderiv ℝ (P ∘ fderiv ℝ ψ) z.2 = P.comp (fderiv ℝ (fderiv ℝ ψ) z.2) :=
+    P.fderiv_comp_left_of_leftInverse R (fun L ↦ by ext; simp [R, P]) (fderiv ℝ ψ) z.2
+  have h1 : fderiv ℝ (ψ ∘ Prod.snd) = (P ∘ fderiv ℝ ψ) ∘ Prod.snd :=
+    funext fun w ↦ fderiv_comp_snd ψ w
+  ext v
+  rw [hessianQuadraticForm_apply, h1, fderiv_comp_snd, hP, QuadraticMap.comp_apply,
+    hessianQuadraticForm_apply]
+  simp [P]
+
+/-- **The Morse index of a function of the second variable alone** at `z` is the Morse index of
+the function at `z.2`: the first factor contributes nothing to the Hessian. -/
+@[simp]
+theorem morseIndex_comp_snd [FiniteDimensional ℝ E] (ψ : F → ℝ) (z : E × F) :
+    morseIndex (ψ ∘ Prod.snd) z = morseIndex ψ z.2 := by
+  by_cases hF : FiniteDimensional ℝ F
+  · have hH : hessianQuadraticForm (ψ ∘ Prod.snd) z =
+        (0 : QuadraticForm ℝ E).prod (hessianQuadraticForm ψ z.2) := by
+      ext v
+      simp [hessianQuadraticForm_comp_snd]
+    rw [morseIndex_def, morseIndex_def, hH, QuadraticForm.sigNeg_prod, QuadraticForm.sigNeg_zero,
+      zero_add]
+  · rw [morseIndex_eq_zero_of_not_finiteDimensional hF,
+      morseIndex_eq_zero_of_not_finiteDimensional fun _ ↦
+        hF (Module.Finite.of_surjective (LinearMap.snd ℝ E F) LinearMap.snd_surjective)]
+
 end CompFstAddCompSnd
 
 section SeparatedSum
 
 open Set
-open scoped Gradient NNReal
+open scoped Gradient NNReal Topology
 
 section Defs
 
@@ -215,6 +266,114 @@ theorem _root_.IsIntegralCurve.separatedSum {γ₁ : ℝ → E} {γ₂ : ℝ →
   rw [gradient_separatedSum (z := WithLp.toLp 2 (γ₁ s, γ₂ s)) (hf s) (hg s), WithLp.toLp_fst,
     WithLp.toLp_snd, ← Prod.neg_mk, WithLp.toLp_neg]
 
+/-- **The first component of a negative gradient trajectory of a separated sum** is a negative
+gradient trajectory of `f`, as soon as `g` is differentiable along the second component. No
+differentiability of `f` is needed: where `f` is not differentiable, neither is the separated sum,
+and both gradients vanish. -/
+theorem _root_.IsIntegralCurve.fst_of_separatedSum {z : ℝ → WithLp 2 (E × F)}
+    (hg : ∀ s, DifferentiableAt ℝ g (z s).snd)
+    (hz : IsIntegralCurve z fun _ w ↦ -∇ (separatedSum f g) w) :
+    IsIntegralCurve (fun s ↦ (z s).fst) fun _ x ↦ -∇ f x := by
+  intro s
+  by_cases hf : DifferentiableAt ℝ f (z s).fst
+  · simpa [Function.comp_def, gradient_separatedSum hf (hg s)] using
+      (WithLp.fstL 2 ℝ E F).hasFDerivAt.comp_hasDerivAt s (hz s)
+  -- `f` is the separated sum along the slice through `z s`, up to a constant.
+  have hS : ¬DifferentiableAt ℝ (separatedSum f g) (z s) := fun h ↦ hf <| by
+    have hslice : DifferentiableAt ℝ (fun a ↦ WithLp.toLp 2 (a, (z s).snd)) (z s).fst :=
+      ((WithLp.prodContinuousLinearEquiv 2 ℝ E F).symm.differentiable.comp
+        (differentiable_id.prodMk (differentiable_const _))) _
+    simpa using (DifferentiableAt.comp (z s).fst h hslice).sub_const (g (z s).snd)
+  simpa [Function.comp_def, gradient_eq_zero_of_not_differentiableAt hS,
+    gradient_eq_zero_of_not_differentiableAt hf] using
+    (WithLp.fstL 2 ℝ E F).hasFDerivAt.comp_hasDerivAt s (hz s)
+
+/-- **The second component of a negative gradient trajectory of a separated sum** is a negative
+gradient trajectory of `g`, as soon as `f` is differentiable along the first component. -/
+theorem _root_.IsIntegralCurve.snd_of_separatedSum {z : ℝ → WithLp 2 (E × F)}
+    (hf : ∀ s, DifferentiableAt ℝ f (z s).fst)
+    (hz : IsIntegralCurve z fun _ w ↦ -∇ (separatedSum f g) w) :
+    IsIntegralCurve (fun s ↦ (z s).snd) fun _ y ↦ -∇ g y := by
+  intro s
+  by_cases hg : DifferentiableAt ℝ g (z s).snd
+  · simpa [Function.comp_def, gradient_separatedSum (hf s) hg] using
+      (WithLp.sndL 2 ℝ E F).hasFDerivAt.comp_hasDerivAt s (hz s)
+  -- `g` is the separated sum along the slice through `z s`, up to a constant.
+  have hS : ¬DifferentiableAt ℝ (separatedSum f g) (z s) := fun h ↦ hg <| by
+    have hslice : DifferentiableAt ℝ (fun b ↦ WithLp.toLp 2 ((z s).fst, b)) (z s).snd :=
+      ((WithLp.prodContinuousLinearEquiv 2 ℝ E F).symm.differentiable.comp
+        ((differentiable_const _).prodMk differentiable_id)) _
+    simpa using (DifferentiableAt.comp (z s).snd h hslice).sub_const (f (z s).fst)
+  simpa [Function.comp_def, gradient_eq_zero_of_not_differentiableAt hS,
+    gradient_eq_zero_of_not_differentiableAt hg] using
+    (WithLp.sndL 2 ℝ E F).hasFDerivAt.comp_hasDerivAt s (hz s)
+
+/-- **Negative gradient trajectories of a separated sum are pairs of trajectories.** A curve in the
+`L²` product, along which both summands are differentiable, is a negative gradient trajectory of
+`separatedSum f g` exactly when its two components are negative gradient trajectories of `f` and of
+`g`. -/
+theorem isIntegralCurve_separatedSum_iff {z : ℝ → WithLp 2 (E × F)}
+    (hf : ∀ s, DifferentiableAt ℝ f (z s).fst) (hg : ∀ s, DifferentiableAt ℝ g (z s).snd) :
+    IsIntegralCurve z (fun _ w ↦ -∇ (separatedSum f g) w) ↔
+      IsIntegralCurve (fun s ↦ (z s).fst) (fun _ x ↦ -∇ f x) ∧
+        IsIntegralCurve (fun s ↦ (z s).snd) (fun _ y ↦ -∇ g y) :=
+  -- Conversely, `WithLp.toLp 2 ((z s).fst, (z s).snd)` is `z s` by structure eta for `WithLp` and
+  -- `Prod`, so the pair of trajectories is `z` itself.
+  ⟨fun hz ↦ ⟨hz.fst_of_separatedSum hg, hz.snd_of_separatedSum hf⟩,
+    fun ⟨h₁, h₂⟩ ↦ h₁.separatedSum h₂ hf hg⟩
+
+open Filter in
+/-- **Trajectories of a separated sum with the same second component at both ends.** Suppose that
+every negative gradient trajectory of `f` from `p` to `q` is a time translate of `γ`, that `f` is
+differentiable along `γ`, and that `g` is differentiable. Then every negative gradient trajectory of
+the separated sum from `(p, b)` to `(q, b)` is a time translate of `σ ↦ (γ σ, b)`: its first
+component is a trajectory of `f` from `p` to `q`, and its second component is a trajectory of `g`
+with the same limit `b` at both ends, hence constant. -/
+theorem _root_.IsIntegralCurve.exists_eq_toLp_comp_add_of_separatedSum (hg : Differentiable ℝ g)
+    {γ : ℝ → E} {p q : E} {b : F} (hγ : ∀ σ, DifferentiableAt ℝ f (γ σ))
+    (huniq : ∀ δ : ℝ → E, IsIntegralCurve δ (fun _ x ↦ -∇ f x) → Tendsto δ atBot (𝓝 p) →
+      Tendsto δ atTop (𝓝 q) → ∃ τ, δ = fun σ ↦ γ (σ + τ))
+    {z : ℝ → WithLp 2 (E × F)} (hz : IsIntegralCurve z fun _ w ↦ -∇ (separatedSum f g) w)
+    (hbot : Tendsto z atBot (𝓝 (WithLp.toLp 2 (p, b))))
+    (htop : Tendsto z atTop (𝓝 (WithLp.toLp 2 (q, b)))) :
+    ∃ τ, z = fun σ ↦ WithLp.toLp 2 (γ (σ + τ), b) := by
+  have hfst := (WithLp.fstL 2 ℝ E F).continuous.tendsto
+  have hsnd := (WithLp.sndL 2 ℝ E F).continuous.tendsto
+  obtain ⟨τ, hτ⟩ := huniq _ (hz.fst_of_separatedSum fun _ ↦ hg _)
+    (by simpa [Function.comp_def] using (hfst _).comp hbot)
+    (by simpa [Function.comp_def] using (hfst _).comp htop)
+  have hzd (σ : ℝ) : DifferentiableAt ℝ f (z σ).fst := by
+    rw [show (z σ).fst = γ (σ + τ) from congrFun hτ σ]
+    exact hγ _
+  have hb := (hz.snd_of_separatedSum hzd).eq_const_of_tendsto
+    (fun _ ↦ hg _) (hg b).continuousAt
+    (by simpa [Function.comp_def] using (hsnd _).comp hbot)
+    (by simpa [Function.comp_def] using (hsnd _).comp htop)
+  refine ⟨τ, funext fun σ ↦ WithLp.ofLp_injective 2 (Prod.ext ?_ ?_)⟩
+  · simpa using congrFun hτ σ
+  · simpa using congrFun hb σ
+
+/-- **The Hessian operator of a separated sum** acts on each factor by the Hessian operator of the
+corresponding summand. -/
+theorem hessianOperator_separatedSum_apply {z : WithLp 2 (E × F)} (hf : ContDiffAt ℝ 2 f z.fst)
+    (hg : ContDiffAt ℝ 2 g z.snd) (w : WithLp 2 (E × F)) :
+    hessianOperator (separatedSum f g) z w =
+      WithLp.toLp 2 (hessianOperator f z.fst w.fst, hessianOperator g z.snd w.snd) := by
+  -- Near `z` the gradient of the sum is the pair of gradients.
+  have hgrad : ∇ (separatedSum f g) =ᶠ[𝓝 z] fun y ↦ WithLp.toLp 2 (∇ f y.fst, ∇ g y.snd) := by
+    filter_upwards [(WithLp.fstL 2 ℝ E F).continuous.continuousAt.eventually
+        (hf.eventually (by simp)),
+      (WithLp.sndL 2 ℝ E F).continuous.continuousAt.eventually (hg.eventually (by simp))]
+      with y hy₁ hy₂
+    exact gradient_separatedSum (hy₁.differentiableAt two_ne_zero)
+      (hy₂.differentiableAt two_ne_zero)
+  have hd := (WithLp.prodContinuousLinearEquiv 2 ℝ E F).symm.hasFDerivAt.comp z
+    ((hf.hasFDerivAt_gradient.comp z (WithLp.fstL 2 ℝ E F).hasFDerivAt).prodMk
+      (hg.hasFDerivAt_gradient.comp z (WithLp.sndL 2 ℝ E F).hasFDerivAt))
+  simp only [Function.comp_def, WithLp.prodContinuousLinearEquiv_symm_apply] at hd
+  rw [← fderiv_gradient, hgrad.fderiv_eq, hd.fderiv]
+  simp
+
 end Gradient
 
 section Critical
@@ -282,6 +441,24 @@ theorem morseIndex_separatedSum [FiniteDimensional ℝ E] [FiniteDimensional ℝ
     morseIndex_def]
   exact (QuadraticMap.Equivalent.sigNeg_eq
     ⟨QuadraticMap.isometryEquivOfCompLinearEquiv _ e.toLinearEquiv⟩).symm
+
+/-- **Adding a real variable at a nondegenerate maximum raises the Morse index by one.** If
+`φ : ℝ → ℝ` is `C²` at `p` with `φ''(p) < 0`, then the Morse index of the separated sum
+`(a, b) ↦ φ a + g b` at `(p, b)` is `ind_g(b) + 1`. -/
+theorem morseIndex_separatedSum_toLp_of_neg [FiniteDimensional ℝ F] {φ : ℝ → ℝ} {p : ℝ} {b : F}
+    (hp : ContDiffAt ℝ 2 φ p) (hdp : deriv (deriv φ) p < 0) (hb : ContDiffAt ℝ 2 g b) :
+    morseIndex (separatedSum φ g) (WithLp.toLp 2 (p, b)) = morseIndex g b + 1 := by
+  rw [morseIndex_separatedSum hp hb, morseIndex_real_of_neg (by
+    rwa [iteratedDeriv_succ, iteratedDeriv_one]), add_comm, WithLp.toLp_snd]
+
+/-- **Adding a real variable at a nondegenerate minimum preserves the Morse index.** If
+`φ : ℝ → ℝ` is `C²` at `q` with `0 < φ''(q)`, then the Morse index of the separated sum
+`(a, b) ↦ φ a + g b` at `(q, b)` is `ind_g(b)`. -/
+theorem morseIndex_separatedSum_toLp_of_pos [FiniteDimensional ℝ F] {φ : ℝ → ℝ} {q : ℝ} {b : F}
+    (hq : ContDiffAt ℝ 2 φ q) (hdq : 0 < deriv (deriv φ) q) (hb : ContDiffAt ℝ 2 g b) :
+    morseIndex (separatedSum φ g) (WithLp.toLp 2 (q, b)) = morseIndex g b := by
+  rw [morseIndex_separatedSum hq hb, morseIndex_real_of_pos (by
+    rwa [iteratedDeriv_succ, iteratedDeriv_one]), zero_add, WithLp.toLp_snd]
 
 end Critical
 

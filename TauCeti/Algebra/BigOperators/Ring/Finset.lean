@@ -7,10 +7,14 @@ module
 
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
 /-!
-# Identities for finite sums in commutative rings
+# Identities for finite sums and products in commutative rings
+
+`Finset.sq_dvd_prod_sub_one_sub_sum_add_card` expands a product of elements congruent to `1`
+modulo `r`, up to terms divisible by `r ^ 2`.
 
 ## Scaling weighted sums of natural numbers
 
@@ -26,10 +30,46 @@ inequalities with coefficients in a `d`-dimensional space, into inequalities for
 `∑ x, ∑ y, ∑ z, a x y * b x z * c y z` and the sum of the constant product of the three constants
 over all triples, `(#s₀ * #s₁ * #s₂) * (p * q * r)`, as a sum of three one-factor discrepancies.
 
+## Reassociating a row, a matrix and a column
+
+`TauCeti.sum_sum_mul_mul_eq` is `Matrix.dotProduct_mulVec` written with sums over finsets:
+`∑ⱼ (∑ᵢ aᵢ bᵢⱼ) cⱼ = ∑ᵢ aᵢ ∑ⱼ bᵢⱼ cⱼ`.
+
+## Weights of total weight one
+
+`TauCeti.sum_mul_const_of_sum_eq_one`: weights of total weight `1` average a constant to itself.
+
+## Coefficients of a Cauchy product
+
+`TauCeti.sum_range_mul_pow_mul_mul_pow_sub`: the `n`-th term
+`∑_{k ≤ n} uₖ ζᵏ v_{n-k} ζ^{n-k}` of the Cauchy product of `∑ uₖ ζᵏ` and `∑ vₖ ζᵏ` is
+`ζⁿ ∑_{k ≤ n} uₖ v_{n-k}`.
+
 ## Restricting a weighted sum to the points in a set
 
 `Finset.sum_filter_mem_mul_eq`: when the weight `w` vanishes outside a set `U`, the weighted sum
 `∑ s ∈ S, w s * r s` only sees the points of `S` lying in `U`.
+
+## Pairing antisymmetric kernels
+
+`Finset.sum_sum_mul_eq_neg_sum_mul_sum_of_antisymm` transposes a weighted double sum of an
+antisymmetric kernel, expressing it as the negative pairing of its row sums with the weight.
+
+## Factors annihilated by a multiplier
+
+`Finset.mul_prod_add_eq_of_mul_eq_zero`: if `a * e = 0`, then
+`a * ∏ l ∈ s, (g l + e) = a * ∏ l ∈ s, g l`.
+
+## Products of `±1`
+
+`Finset.prod_eq_one_or_neg_one`: a finite product of elements each equal to `1` or `-1` is
+`1` or `-1`.
+
+## Extracting exponents from products of powers
+
+`Finset.eq_of_prod_pow_mul_eq`: over an additively torsion-free commutative ring, if
+`(∏ b, x b ^ u b) * r = (∏ b, x b ^ w b) * r` for every `x : ι → R` and some `r ≠ 0`, then
+`u a = w a` for every `a`.
 -/
 
 public section
@@ -75,9 +115,45 @@ theorem sum_sum_sum_mul_sub_eq {α β γ R : Type*} [CommRing R] (a : α → β 
   refine sum_congr rfl fun x _ ↦ sum_congr rfl fun y _ ↦ sum_congr rfl fun z _ ↦ ?_
   ring
 
+/-- Reassociating a product of a row, a matrix and a column: `Matrix.dotProduct_mulVec` written
+with sums over finsets, `∑ⱼ (∑ᵢ aᵢ bᵢⱼ) cⱼ = ∑ᵢ aᵢ ∑ⱼ bᵢⱼ cⱼ`. -/
+theorem sum_sum_mul_mul_eq {ι κ R : Type*} [NonUnitalSemiring R] (a : ι → R) (b : ι → κ → R)
+    (c : κ → R) (s : Finset ι) (t : Finset κ) :
+    ∑ j ∈ t, (∑ i ∈ s, a i * b i j) * c j = ∑ i ∈ s, a i * ∑ j ∈ t, b i j * c j := by
+  simp only [Finset.sum_mul, Finset.mul_sum, mul_assoc]
+  exact Finset.sum_comm
+
+/-- Weights of total weight `1` average a constant to itself. -/
+theorem sum_mul_const_of_sum_eq_one {ι α : Type*} [NonAssocSemiring α] {s : Finset ι}
+    {p : ι → α} (hp : ∑ i ∈ s, p i = 1) (c : α) : ∑ i ∈ s, p i * c = c := by
+  rw [← Finset.sum_mul, hp, one_mul]
+
+open Finset in
+/-- The coefficient of `ζⁿ` in the Cauchy product of `∑ uₖ ζᵏ` and `∑ vₖ ζᵏ`, written as `ζⁿ`
+times a sum of coefficients. -/
+theorem sum_range_mul_pow_mul_mul_pow_sub {R : Type*} [CommSemiring R] (ζ : R)
+    (u v : ℕ → R) (n : ℕ) :
+    ∑ k ∈ range (n + 1), u k * ζ ^ k * (v (n - k) * ζ ^ (n - k)) =
+      ζ ^ n * ∑ k ∈ range (n + 1), u k * v (n - k) := by
+  rw [mul_sum]
+  refine sum_congr rfl fun k hk ↦ ?_
+  rw [← pow_mul_pow_sub ζ (mem_range_succ_iff.mp hk)]
+  ring
+
 end TauCeti
 
 namespace Finset
+
+/-- Pairing an antisymmetric kernel with a weight on its second coordinate gives the negative
+of pairing its row sums with that weight. -/
+theorem sum_sum_mul_eq_neg_sum_mul_sum_of_antisymm {ι R : Type*}
+    [NonUnitalNonAssocCommRing R] (s : Finset ι) {θ : ι → ι → R}
+    (hθ : ∀ x ∈ s, ∀ y ∈ s, θ x y = -θ y x) (f : ι → R) :
+    ∑ x ∈ s, ∑ y ∈ s, θ x y * f y = -(∑ x ∈ s, f x * ∑ y ∈ s, θ x y) := by
+  rw [sum_comm]
+  simp only [← sum_neg_distrib, mul_sum]
+  exact sum_congr rfl fun y hy => sum_congr rfl fun x hx => by
+    rw [hθ x hx y hy, neg_mul, mul_comm]
 
 /-- If the weight `w` vanishes outside `U`, then the weighted sum over the points of `S` lying in
 `U` is the weighted sum over all of `S`. -/
@@ -85,5 +161,75 @@ theorem sum_filter_mem_mul_eq {α R : Type*} [NonUnitalNonAssocSemiring R] (S : 
     (U : Set α) [DecidablePred (· ∈ U)] {w r : α → R} (hw : ∀ s ∉ U, w s = 0) :
     ∑ s ∈ S.filter (· ∈ U), w s * r s = ∑ s ∈ S, w s * r s :=
   sum_filter_of_ne fun s _ hs ↦ by_contra fun hsU ↦ hs <| by rw [hw s hsU, zero_mul]
+
+/-- Multiplying the terms of a vanishing subsum by a common right factor leaves the total sum
+unchanged. -/
+theorem sum_mul_ite_eq_of_subsum_eq_zero {ι R : Type*} [Fintype ι] [DecidableEq ι] [Semiring R]
+    (I : Finset ι) {f : ι → R} (t : R) (hI : ∑ i ∈ I, f i = 0) :
+    ∑ i, f i * (if i ∈ I then t else 1) = ∑ i, f i := by
+  calc
+    ∑ i, f i * (if i ∈ I then t else 1) = ∑ i ∈ Iᶜ, f i := by
+      simp only [mul_ite, mul_one, sum_ite, filter_mem_eq_inter, univ_inter,
+        filter_notMem_eq_sdiff, ← compl_eq_univ_sdiff, ← sum_mul, hI, zero_mul, zero_add]
+    _ = ∑ i, f i := by rw [← sum_add_sum_compl I, hI, zero_add]
+
+/-- If every factor is `1` modulo `r`, its product is `1 + ∑ (u i - 1)` modulo `r²`. -/
+theorem sq_dvd_prod_sub_one_sub_sum_add_card {R ι : Type*} [CommRing R] (s : Finset ι)
+    {u : ι → R} {r : R} (hu : ∀ i ∈ s, r ∣ u i - 1) :
+    r ^ 2 ∣ ∏ i ∈ s, u i - 1 - ∑ i ∈ s, u i + s.card := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s has ih =>
+    obtain ⟨f, hf⟩ := ih fun i hi ↦ hu i (mem_insert_of_mem hi)
+    obtain ⟨c, hc⟩ := hu a (mem_insert_self a s)
+    obtain ⟨e, he⟩ : r ∣ ∑ i ∈ s, u i - s.card := by
+      simpa [sum_sub_distrib] using dvd_sum fun i hi ↦ hu i (mem_insert_of_mem hi)
+    rw [prod_insert has, sum_insert has, card_insert_of_notMem has]
+    push_cast
+    refine ⟨f + c * (r * f + e), ?_⟩
+    linear_combination (∏ i ∈ s, u i - 1) * hc + (1 + r * c) * hf + r * c * he
+
+/-- If `a * e = 0`, the factors `g l + e` multiply `a` as the factors `g l` do:
+`a * ∏ l ∈ s, (g l + e) = a * ∏ l ∈ s, g l`. -/
+theorem mul_prod_add_eq_of_mul_eq_zero {ι R : Type*} [CommSemiring R] {a e : R} (g : ι → R)
+    (h : a * e = 0) (s : Finset ι) : a * ∏ l ∈ s, (g l + e) = a * ∏ l ∈ s, g l := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => rfl
+  | insert l s hl ih =>
+    calc a * ∏ l ∈ insert l s, (g l + e) = (g l + e) * (a * ∏ l ∈ s, g l) := by
+          rw [prod_insert hl, mul_left_comm, ih]
+      _ = g l * (a * ∏ l ∈ s, g l) + a * e * ∏ l ∈ s, g l := by ring
+      _ = a * ∏ l ∈ insert l s, g l := by rw [h, zero_mul, add_zero, prod_insert hl, mul_left_comm]
+
+/-- A finite product of elements each equal to `1` or `-1` is equal to `1` or `-1`. -/
+theorem prod_eq_one_or_neg_one {ι M : Type*} [CommMonoid M] [HasDistribNeg M]
+    (s : Finset ι) {f : ι → M} (hf : ∀ i ∈ s, f i = 1 ∨ f i = -1) :
+    ∏ i ∈ s, f i = 1 ∨ ∏ i ∈ s, f i = -1 :=
+  prod_induction f (fun x ↦ x = 1 ∨ x = -1)
+    (fun _ _ ha hb ↦ by rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> simp)
+    (Or.inl rfl) hf
+
+/-- Over an additively torsion-free commutative ring, if
+`(∏ b, x b ^ u b) * r = (∏ b, x b ^ w b) * r` for every `x : ι → R` and `r ≠ 0`, then
+`u a = w a` for every `a`. -/
+theorem eq_of_prod_pow_mul_eq {ι R : Type*} [Fintype ι] [CommRing R] [IsAddTorsionFree R]
+    {u w : ι → ℕ} {r : R} (hr : r ≠ 0)
+    (h : ∀ x : ι → R, (∏ b, x b ^ u b) * r = (∏ b, x b ^ w b) * r) (a : ι) :
+    u a = w a := by
+  classical
+  let x : ι → R := fun b ↦ if b = a then 2 else 1
+  have hprod (v : ι → ℕ) : ∏ b, x b ^ v b = (2 : R) ^ v a := by
+    rw [prod_eq_single a (fun b _ hb ↦ by simp [x, hb]) (by simp)]; simp [x]
+  have heq : ((2 : ℤ) ^ u a - (2 : ℤ) ^ w a) • r = 0 := by
+    have hx := h x
+    simp only [hprod] at hx
+    rw [zsmul_eq_mul]
+    push_cast
+    rw [sub_mul, hx, sub_self]
+  have hpow : (2 : ℤ) ^ u a = (2 : ℤ) ^ w a :=
+    sub_eq_zero.mp (by_contra fun hne ↦ hr ((IsAddTorsionFree.zsmul_eq_zero_iff_right hne).mp heq))
+  exact pow_right_injective₀ (by decide : (0 : ℤ) < 2) (by decide) hpow
 
 end Finset

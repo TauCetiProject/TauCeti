@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.Newforms.Newform
 public import TauCeti.NumberTheory.ModularForms.Petersson.Normal
 public import TauCeti.NumberTheory.ModularForms.Petersson.Unitary
 import Mathlib.NumberTheory.DirichletCharacter.Bounds
+import TauCeti.NumberTheory.ModularForms.Newforms.Coefficient
 
 /-!
 # The Petersson adjoint on good Hecke eigenforms
@@ -28,6 +29,12 @@ the nebentypus decomposition is orthogonal.
 
 * `HeckeRing.GL2.EigenformAwayFromLevel.eigenvalue_eq_mul_conj`: at a good prime `p`, the
   eigenvalue of a good Hecke eigenform satisfies `λ_p = χ(p) · conj λ_p`.
+* `HeckeRing.GL2.Newform.qExpansion_coeff_eq_χ_mul_conj` and
+  `HeckeRing.GL2.Newform.qExpansion_coeff_eq_dirichletLift_mul_conj` give the corresponding
+  identity for the Fourier coefficients of a newform, using the nebentypus and its zero extension.
+* `HeckeRing.GL2.EigenformAwayFromLevel.χ_unitOfCoprime_eq_of_eigenvalue_eq`: good Hecke
+  eigenforms with the same nonzero eigenvalue at a good prime `p` have the same nebentypus value
+  at `p`.
 * `HeckeRing.GL2.EigenformAwayFromLevel.peterssonInnerCosets_eq_zero_of_eigenvalue_ne`: good
   Hecke eigenforms with distinct eigenvalues at a good prime are orthogonal.
 
@@ -107,6 +114,20 @@ theorem eigenvalue_eq_mul_conj (f : EigenformAwayFromLevel N k) {p : ℕ} (hp : 
     rw [map_inv₀, ← Complex.inv_eq_conj h, inv_inv]
   conv_lhs => rw [← conj_inv_mul_eigenvalue f hp hpN, map_mul, hu]
 
+/-- **At a good prime with a nonzero eigenvalue, the eigenvalue determines the nebentypus.** If
+good Hecke eigenforms `f` and `g` of levels `N` and `M` have the same eigenvalue `λ_p ≠ 0` at a
+prime `p ∤ N M`, their nebentypes agree at `p`: by `EigenformAwayFromLevel.eigenvalue_eq_mul_conj`
+both values are `λ_p / conj λ_p`. -/
+theorem χ_unitOfCoprime_eq_of_eigenvalue_eq {M : ℕ} [NeZero M] {k' : ℤ}
+    (f : EigenformAwayFromLevel N k) (g : EigenformAwayFromLevel M k') {p : ℕ} (hp : p.Prime)
+    (hpN : p.Coprime N) (hpM : p.Coprime M)
+    (h : f.eigenvalue ⟨p, hp.pos⟩ hpN = g.eigenvalue ⟨p, hp.pos⟩ hpM)
+    (h0 : f.eigenvalue ⟨p, hp.pos⟩ hpN ≠ 0) :
+    f.χ (ZMod.unitOfCoprime p hpN) = g.χ (ZMod.unitOfCoprime p hpM) := by
+  refine Units.ext (mul_right_cancel₀ ((map_ne_zero (starRingEnd ℂ)).mpr h0) ?_)
+  rw [← f.eigenvalue_eq_mul_conj hp hpN, h]
+  exact g.eigenvalue_eq_mul_conj hp hpM
+
 /-- **Good Hecke eigenforms with distinct eigenvalues are orthogonal.** Two good Hecke
 eigenforms whose eigenvalues differ at a prime `p` not dividing `N` are Petersson-orthogonal. -/
 theorem peterssonInnerCosets_eq_zero_of_eigenvalue_ne {f g : EigenformAwayFromLevel N k}
@@ -127,5 +148,29 @@ theorem peterssonInnerCosets_eq_zero_of_eigenvalue_ne {f g : EigenformAwayFromLe
     (sub_ne_zero.mpr hne), map_zero]
 
 end EigenformAwayFromLevel
+
+namespace Newform
+
+/-- At a good prime, the nebentypus evaluated on the residue class of the prime relates
+the coefficient to its complex conjugate. -/
+theorem qExpansion_coeff_eq_χ_mul_conj (f : Newform N k) {p : ℕ} (hp : p.Prime)
+    (hpN : p.Coprime N) :
+    (qExpansion 1 f.toCuspForm).coeff p =
+      (f.χ (ZMod.unitOfCoprime p hpN) : ℂ) * conj ((qExpansion 1 f.toCuspForm).coeff p) := by
+  have hcoeff := f.qExpansion_coeff_eq_eigenvalue ⟨p, hp.pos⟩ hpN
+  simp only [PNat.mk_coe] at hcoeff
+  rw [hcoeff]
+  exact f.toEigenformAwayFromLevel.eigenvalue_eq_mul_conj hp hpN
+
+/-- **The coefficients of a newform are real up to the nebentypus**: at a prime `p ∤ N`,
+`a_p = χ(p) · conj a_p`. In particular `a_p` is real when `χ(p) = 1`. -/
+theorem qExpansion_coeff_eq_dirichletLift_mul_conj (f : Newform N k) {p : ℕ} (hp : p.Prime)
+    (hpN : p.Coprime N) :
+    (qExpansion 1 f.toCuspForm).coeff p =
+      f.dirichletLift p * conj ((qExpansion 1 f.toCuspForm).coeff p) := by
+  rw [f.dirichletLift_apply_of_coprime hpN]
+  exact f.qExpansion_coeff_eq_χ_mul_conj hp hpN
+
+end Newform
 
 end HeckeRing.GL2

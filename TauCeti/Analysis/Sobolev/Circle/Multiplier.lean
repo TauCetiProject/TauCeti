@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Circle.Basic
 public import TauCeti.Analysis.Sobolev.Circle.Lp
-public import TauCeti.MeasureTheory.Function.Lp.Multiplication
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
@@ -169,7 +169,7 @@ representatives. -/
 @[simp]
 theorem toContinuousMap_shift (T : ℝ) [Fact (0 < T)] [CompleteSpace E] (hs : 1 / 2 < s) (m : ℤ)
     (a : CircleSobolev s E) (x : AddCircle T) :
-    toContinuousMap T hs (shift m a) x = fourier m x • toContinuousMap T hs a x := by
+    toContinuousMap T hs (shift m a) x = AddCircle.fourier m x • toContinuousMap T hs a x := by
   rw [toContinuousMap_apply, toContinuousMap_apply, ← tsum_const_smul'',
     ← (Equiv.addRight m).tsum_eq]
   refine tsum_congr fun n ↦ ?_
@@ -263,10 +263,10 @@ continuous representatives. -/
 theorem toContinuousMap_mulFourierSeries (hs : 1 / 2 < s)
     (hg : Summable fun m ↦ weight |s| m * ‖g m‖) (a : CircleSobolev s E) (x : AddCircle T) :
     toContinuousMap T hs (mulFourierSeries g a) x =
-      (∑' m, g m * fourier m x) • toContinuousMap T hs a x := by
-  have hsum : Summable fun m ↦ g m * fourier m x :=
+      (∑' m, g m * AddCircle.fourier m x) • toContinuousMap T hs a x := by
+  have hsum : Summable fun m ↦ g m * AddCircle.fourier m x :=
     Summable.of_norm_bounded hg fun m ↦ by
-      simpa [fourier_apply] using le_mul_of_one_le_left (norm_nonneg (g m))
+      simpa [AddCircle.fourier_apply] using le_mul_of_one_le_left (norm_nonneg (g m))
         (one_le_weight (abs_nonneg s) m)
   refine ((hasSum_mulFourierSeries_apply hg a).mapL
     ((ContinuousMap.evalCLM ℂ x).comp (toContinuousMap T hs))).unique ?_
@@ -276,16 +276,16 @@ theorem toContinuousMap_mulFourierSeries (hs : 1 / 2 < s)
 the weights of order `|s|`, with `s > 1/2`, the operator `mulFourierSeries (fourierCoeff f)` is
 pointwise multiplication by `f` on continuous representatives. -/
 theorem toContinuousMap_mulFourierSeries_fourierCoeff (hs : 1 / 2 < s) {f : AddCircle T → ℂ}
-    (hfc : Continuous f) (hf : Summable fun m ↦ weight |s| m * ‖fourierCoeff f m‖)
+    (hfc : Continuous f) (hf : Summable fun m ↦ weight |s| m * ‖AddCircle.fourierCoeff f m‖)
     (a : CircleSobolev s E) (x : AddCircle T) :
-    toContinuousMap T hs (mulFourierSeries (fourierCoeff f) a) x =
+    toContinuousMap T hs (mulFourierSeries (AddCircle.fourierCoeff f) a) x =
       f x • toContinuousMap T hs a x := by
-  have hsum : Summable (fourierCoeff (⟨f, hfc⟩ : C(AddCircle T, ℂ))) :=
+  have hsum : Summable (AddCircle.fourierCoeff (⟨f, hfc⟩ : C(AddCircle T, ℂ))) :=
     Summable.of_norm_bounded hf fun m ↦
       le_mul_of_one_le_left (norm_nonneg _) (one_le_weight (abs_nonneg s) m)
   rw [toContinuousMap_mulFourierSeries T hs hf]
   congr 1
-  simpa using (has_pointwise_sum_fourier_series_of_summable hsum x).tsum_eq
+  simpa using (AddCircle.hasSum_fourier_series_apply_of_summable hsum x).tsum_eq
 
 end Continuous
 
@@ -300,23 +300,24 @@ variable {T : ℝ} [Fact (0 < T)]
 bounded on `H^s` whenever `|s| < k - 1` (`opNorm_mulFourierSeries_le`). -/
 theorem summable_weight_mul_norm_fourierCoeff {f : AddCircle T → ℂ} {k : ℕ}
     (hf : ContDiff ℝ k fun x : ℝ ↦ f x) {r : ℝ} (hr : r + 1 < k) :
-    Summable fun n ↦ weight r n * ‖fourierCoeff f n‖ := by
+    Summable fun n ↦ weight r n * ‖AddCircle.fourierCoeff f n‖ := by
   obtain ⟨C₀, hC₀⟩ := exists_abs_pow_mul_norm_fourierCoeff_le (k := 0) (hf.of_le (by simp))
   obtain ⟨C, hC⟩ := exists_abs_pow_mul_norm_fourierCoeff_le hf
-  have hC₀' : ∀ n, ‖fourierCoeff f n‖ ≤ C₀ := fun n ↦ by simpa using hC₀ n
-  have hbound (n : ℤ) : (1 + |(n : ℝ)|) ^ k * ‖fourierCoeff f n‖ ≤ 2 ^ k * max C₀ C := by
+  have hC₀' : ∀ n, ‖AddCircle.fourierCoeff f n‖ ≤ C₀ := fun n ↦ by simpa using hC₀ n
+  have hbound (n : ℤ) : (1 + |(n : ℝ)|) ^ k * ‖AddCircle.fourierCoeff f n‖ ≤ 2 ^ k * max C₀ C := by
     rcases eq_or_ne n 0 with rfl | hn
     · simpa using (hC₀' 0).trans ((le_max_left C₀ C).trans (le_mul_of_one_le_left
         ((norm_nonneg _).trans ((hC₀' 0).trans (le_max_left C₀ C))) (one_le_pow₀ one_le_two)))
     · have h1 : 1 ≤ |(n : ℝ)| := by
         rw [← Int.cast_abs]
         exact_mod_cast Int.one_le_abs hn
-      calc (1 + |(n : ℝ)|) ^ k * ‖fourierCoeff f n‖
-          ≤ (2 * |(n : ℝ)|) ^ k * ‖fourierCoeff f n‖ := by gcongr; linarith
-        _ = 2 ^ k * (|(n : ℝ)| ^ k * ‖fourierCoeff f n‖) := by ring
+      calc (1 + |(n : ℝ)|) ^ k * ‖AddCircle.fourierCoeff f n‖
+          ≤ (2 * |(n : ℝ)|) ^ k * ‖AddCircle.fourierCoeff f n‖ := by gcongr; linarith
+        _ = 2 ^ k * (|(n : ℝ)| ^ k * ‖AddCircle.fourierCoeff f n‖) := by ring
         _ ≤ 2 ^ k * max C₀ C := by gcongr; exact (hC n).trans (le_max_right _ _)
   refine Summable.of_nonneg_of_le (fun n ↦ mul_nonneg (weight_nonneg _ _) (norm_nonneg _))
-    (fun n ↦ ?_) ((summable_weight (r := r - k) (by linarith)).mul_left (2 ^ k * max C₀ C))
+    (fun n ↦ ?_)
+    (((summable_weight_iff (r := r - k)).2 (by linarith)).mul_left (2 ^ k * max C₀ C))
   have hw : weight r n = weight (r - k) n * (1 + |(n : ℝ)|) ^ k := by
     rw [← Real.rpow_natCast, ← weight_def, ← weight_add, sub_add_cancel]
   rw [hw, mul_assoc, mul_comm]
@@ -327,7 +328,7 @@ theorem summable_weight_mul_norm_fourierCoeff {f : AddCircle T → ℂ} {k : ℕ
 `H^s` (`opNorm_mulFourierSeries_le`). -/
 theorem summable_weight_mul_norm_fourierCoeff_of_contDiff {f : AddCircle T → ℂ}
     (hf : ContDiff ℝ ∞ fun x : ℝ ↦ f x) (r : ℝ) :
-    Summable fun n ↦ weight r n * ‖fourierCoeff f n‖ :=
+    Summable fun n ↦ weight r n * ‖AddCircle.fourierCoeff f n‖ :=
   summable_weight_mul_norm_fourierCoeff (k := ⌈r⌉₊ + 2) (hf.of_le (by simp)) (by
     have := Nat.le_ceil r
     push_cast
@@ -338,7 +339,7 @@ theorem summable_weight_mul_norm_fourierCoeff_of_contDiff {f : AddCircle T → �
 theorem toContinuousMap_mulFourierSeries_fourierCoeff_of_contDiff (hs : 1 / 2 < s)
     {f : AddCircle T → ℂ} (hf : ContDiff ℝ ∞ fun x : ℝ ↦ f x) (a : CircleSobolev s E)
     (x : AddCircle T) :
-    toContinuousMap T hs (mulFourierSeries (fourierCoeff f) a) x =
+    toContinuousMap T hs (mulFourierSeries (AddCircle.fourierCoeff f) a) x =
       f x • toContinuousMap T hs a x :=
   toContinuousMap_mulFourierSeries_fourierCoeff T hs
     ((QuotientAddGroup.isQuotientMap_mk _).continuous_iff.2 hf.continuous)
@@ -348,17 +349,17 @@ theorem toContinuousMap_mulFourierSeries_fourierCoeff_of_contDiff (hs : 1 / 2 < 
 `f` is multiplication by `f * g`, on `H^s` for every real `s`. -/
 theorem mulFourierSeries_fourierCoeff_comp {f g : AddCircle T → ℂ}
     (hf : ContDiff ℝ ∞ fun x : ℝ ↦ f x) (hg : ContDiff ℝ ∞ fun x : ℝ ↦ g x) :
-    (mulFourierSeries (fourierCoeff f)).comp
-        (mulFourierSeries (fourierCoeff g) : CircleSobolev s E →L[ℂ] CircleSobolev s E) =
-      mulFourierSeries (fourierCoeff fun x ↦ f x * g x) := by
+    (mulFourierSeries (AddCircle.fourierCoeff f)).comp
+        (mulFourierSeries (AddCircle.fourierCoeff g) : CircleSobolev s E →L[ℂ] CircleSobolev s E) =
+      mulFourierSeries (AddCircle.fourierCoeff fun x ↦ f x * g x) := by
   -- Compare on Fourier monomials, which lie in `H^u` for `u = max s 1 > 1/2`, where the
   -- multipliers act on continuous representatives by pointwise multiplication.
   set u := max s 1
   have hu : 1 / 2 < u := by norm_num [u]
   have hsu : s ≤ u := le_max_left s 1
   have key {h : AddCircle T → ℂ} (hh : ContDiff ℝ ∞ fun x : ℝ ↦ h x) (y : CircleSobolev u E) :
-      mulFourierSeries (fourierCoeff h) (inclusion hsu y) =
-        inclusion hsu (mulFourierSeries (fourierCoeff h) y) :=
+      mulFourierSeries (AddCircle.fourierCoeff h) (inclusion hsu y) =
+        inclusion hsu (mulFourierSeries (AddCircle.fourierCoeff h) y) :=
     (inclusion_mulFourierSeries hsu (summable_weight_mul_norm_fourierCoeff_of_contDiff hh _)
       (summable_weight_mul_norm_fourierCoeff_of_contDiff hh _) y).symm
   refine continuousLinearMap_ext_single fun n x ↦ ?_
@@ -373,10 +374,10 @@ omit [CompleteSpace E] in
 /-- Multiplication by the constant function `1` is the identity. -/
 @[simp]
 theorem mulFourierSeries_fourierCoeff_one :
-    (mulFourierSeries (fourierCoeff fun _ : AddCircle T ↦ (1 : ℂ)) :
+    (mulFourierSeries (AddCircle.fourierCoeff fun _ : AddCircle T ↦ (1 : ℂ)) :
       CircleSobolev s E →L[ℂ] CircleSobolev s E) = ContinuousLinearMap.id ℂ _ := by
-  have h : fourierCoeff (fun _ : AddCircle T ↦ (1 : ℂ)) = Pi.single 0 1 := by
-    rw [← fourierCoeff_fourier (T := T) 0]
+  have h : AddCircle.fourierCoeff (fun _ : AddCircle T ↦ (1 : ℂ)) = Pi.single 0 1 := by
+    rw [← AddCircle.fourierCoeff_fourier (T := T) 0]
     congr 1
     funext x
     simp
@@ -390,26 +391,27 @@ continuous linear automorphism of `H^s`, for every real `s`; its inverse is mult
 def mulFourierSeriesEquiv (f : AddCircle T → ℂ) (hf : ContDiff ℝ ∞ fun x : ℝ ↦ f x)
     (hf₀ : ∀ x, f x ≠ 0) : CircleSobolev s E ≃L[ℂ] CircleSobolev s E :=
   have hinv : ContDiff ℝ ∞ fun x : ℝ ↦ (f x)⁻¹ := hf.inv fun x ↦ hf₀ x
-  ContinuousLinearEquiv.equivOfInverse (mulFourierSeries (fourierCoeff f))
-    (mulFourierSeries (fourierCoeff fun x ↦ (f x)⁻¹))
-    (fun a ↦ by
-      rw [← ContinuousLinearMap.comp_apply, mulFourierSeries_fourierCoeff_comp hinv hf]
-      simp [inv_mul_cancel₀ (hf₀ _)])
-    (fun a ↦ by
-      rw [← ContinuousLinearMap.comp_apply, mulFourierSeries_fourierCoeff_comp hf hinv]
+  ContinuousLinearEquiv.ofContinuousLinearMap (mulFourierSeries (AddCircle.fourierCoeff f))
+    (mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (f x)⁻¹))
+    (ContinuousLinearMap.ext fun a ↦ by
+      rw [mulFourierSeries_fourierCoeff_comp hf hinv]
       simp [mul_inv_cancel₀ (hf₀ _)])
+    (ContinuousLinearMap.ext fun a ↦ by
+      rw [mulFourierSeries_fourierCoeff_comp hinv hf]
+      simp [inv_mul_cancel₀ (hf₀ _)])
 
 @[simp]
 theorem coe_mulFourierSeriesEquiv (f : AddCircle T → ℂ) (hf : ContDiff ℝ ∞ fun x : ℝ ↦ f x)
     (hf₀ : ∀ x, f x ≠ 0) :
-    ⇑(mulFourierSeriesEquiv (s := s) (E := E) f hf hf₀) = mulFourierSeries (fourierCoeff f) :=
+    ⇑(mulFourierSeriesEquiv (s := s) (E := E) f hf hf₀) = mulFourierSeries (AddCircle.fourierCoeff
+        f) :=
   (rfl)
 
 @[simp]
 theorem coe_mulFourierSeriesEquiv_symm (f : AddCircle T → ℂ) (hf : ContDiff ℝ ∞ fun x : ℝ ↦ f x)
     (hf₀ : ∀ x, f x ≠ 0) :
     ⇑(mulFourierSeriesEquiv (s := s) (E := E) f hf hf₀).symm =
-      mulFourierSeries (fourierCoeff fun x ↦ (f x)⁻¹) :=
+      mulFourierSeries (AddCircle.fourierCoeff fun x ↦ (f x)⁻¹) :=
   (rfl)
 
 end Smooth
@@ -489,7 +491,7 @@ theorem multiplicationOperator_comp_multiplicationOperator
 multiplication operator by `f`. -/
 theorem mulFourierSeries_fourierCoeff_eq_multiplicationOperator {f : C(AddCircle T, ℂ)}
     (hf : ContDiff ℝ ∞ fun x : ℝ ↦ f x) :
-    (mulFourierSeries (fourierCoeff f) : CircleSobolev 0 ℂ →L[ℂ] CircleSobolev 0 ℂ) =
+    (mulFourierSeries (AddCircle.fourierCoeff f) : CircleSobolev 0 ℂ →L[ℂ] CircleSobolev 0 ℂ) =
       multiplicationOperator (ContinuousMap.toLp ⊤ AddCircle.haarAddCircle ℂ f) := by
   -- Compare on Fourier monomials, which lie in `H¹`, where both operators are pointwise
   -- multiplication of continuous representatives.
@@ -501,9 +503,10 @@ theorem mulFourierSeries_fourierCoeff_eq_multiplicationOperator {f : C(AddCircle
   refine (toLpₗᵢ T).injective (Lp.ext ?_)
   rw [toLpₗᵢ_inclusion_eq_toLp_toContinuousMap T h₁, toLpₗᵢ_multiplicationOperator,
     toLpₗᵢ_inclusion_eq_toLp_toContinuousMap T h₁]
-  filter_upwards [Lp.multiplicationOperator_ae (E := ℂ) _ _,
+  filter_upwards [Lp.multiplicationOperator_ae (𝕜 := ℂ) (E := ℂ) (p := 2) _ _,
     ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) AddCircle.haarAddCircle
-      (toContinuousMap T h₁ (mulFourierSeries (fourierCoeff f) (single n x : CircleSobolev 1 ℂ))),
+      (toContinuousMap T h₁ (mulFourierSeries (AddCircle.fourierCoeff f) (single n x :
+          CircleSobolev 1 ℂ))),
     ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) AddCircle.haarAddCircle
       (toContinuousMap T h₁ (single n x : CircleSobolev 1 ℂ)),
     ContinuousMap.coeFn_toLp (p := ⊤) (𝕜 := ℂ) AddCircle.haarAddCircle f] with y hy₁ hy₂ hy₃ hy₄

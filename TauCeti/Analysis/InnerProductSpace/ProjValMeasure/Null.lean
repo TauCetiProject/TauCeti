@@ -13,7 +13,11 @@ public import Mathlib.MeasureTheory.OuterMeasure.AE
 
 A projection-valued measure `P` has a diagonal scalar measure `P.diag ξ` for each vector `ξ`.
 The filter `P.ae` records sets that are conull for *every* diagonal measure. A measurable set
-is null for this filter precisely when its spectral projection vanishes.
+is null for this filter precisely when its spectral projection vanishes. Likewise, a vector is fixed
+by the spectral projection of a measurable set exactly when its diagonal measure does not charge
+the complement.
+Consequently, vectors with mutually singular diagonal measures are spectrally orthogonal, and
+their diagonal measures add.
 
 The null measurable sets are closed under taking measurable subsets and countable unions.
 This is the shared almost-everywhere interface needed for the bounded Borel spectral integral.
@@ -98,6 +102,47 @@ theorem proj_eq_zero_of_subset (P : ProjValMeasure X H)
   apply (P.proj_eq_zero_iff_forall_diag_apply_eq_zero s hs).2
   intro ξ
   exact measure_mono_null hst ((P.proj_eq_zero_iff_forall_diag_apply_eq_zero t ht).1 h ξ)
+
+/-- The diagonal measure of `ξ` vanishes on a measurable set `B` iff the spectral projection of
+`B` kills `ξ`. -/
+theorem diag_apply_eq_zero_iff (P : ProjValMeasure X H) {B : Set X} (hB : MeasurableSet B)
+    (ξ : H) : P.diag ξ B = 0 ↔ P.proj B hB ξ = 0 := by
+  rw [← P.enorm_sq_proj_apply _ hB, pow_eq_zero_iff two_ne_zero, eNorm_eq_zero]
+
+/-- A vector is fixed by the spectral projection of `B` iff its diagonal measure does not charge
+the complement of `B`. -/
+theorem proj_apply_eq_self_iff (P : ProjValMeasure X H) {B : Set X} (hB : MeasurableSet B)
+    (ξ : H) : P.proj B hB ξ = ξ ↔ P.diag ξ Bᶜ = 0 := by
+  rw [P.diag_apply_eq_zero_iff hB.compl, P.proj_compl, sub_apply, ContinuousLinearMap.id_apply,
+    sub_eq_zero, eq_comm]
+
+/-- If the diagonal measures of `ξ` and `η` are mutually singular, then `ξ` is orthogonal to
+`P(B) η` for every measurable `B`. -/
+theorem inner_proj_eq_zero_of_mutuallySingular (P : ProjValMeasure X H) {ξ η : H}
+    (h : P.diag ξ ⟂ₘ P.diag η) (B : Set X) (hB : MeasurableSet B) :
+    ⟪ξ, P.proj B hB η⟫_ℂ = 0 := by
+  have hS := h.measurableSet_nullSet
+  -- `ξ` lives on the complement of the null set of `μ_ξ`, and `η` on that null set.
+  have hξ : P.proj _ hS.compl ξ = ξ := by
+    rw [P.proj_apply_eq_self_iff, compl_compl]
+    exact h.measure_nullSet
+  have hη : P.proj _ hS η = η := (P.proj_apply_eq_self_iff hS η).2 h.measure_compl_nullSet
+  calc ⟪ξ, P.proj B hB η⟫_ℂ
+      = ⟪P.proj _ hS.compl ξ, P.proj B hB (P.proj _ hS η)⟫_ℂ := by rw [hξ, hη]
+    _ = ⟪ξ, (P.proj _ hS.compl * (P.proj B hB * P.proj _ hS)) η⟫_ℂ := by
+      rw [mul_apply_eq_comp, mul_apply_eq_comp]
+      exact (P.isSelfAdjoint_proj _ hS.compl).isSymmetric _ _
+    _ = 0 := by
+      rw [P.proj_inter _ _ hB hS, P.proj_mul_eq_zero_of_disjoint _ _
+        (disjoint_compl_left.mono_right Set.inter_subset_right :
+          Disjoint h.nullSetᶜ (B ∩ h.nullSet)),
+        zero_apply, inner_zero_right]
+
+/-- **Spectral orthogonality of mutually singular vectors.** If the diagonal measures of `ξ` and
+`η` are mutually singular, the diagonal measure of `ξ + η` is their sum. -/
+theorem diag_add_of_mutuallySingular (P : ProjValMeasure X H) {ξ η : H}
+    (h : P.diag ξ ⟂ₘ P.diag η) : P.diag (ξ + η) = P.diag ξ + P.diag η :=
+  P.diag_add_of_forall_inner_proj_eq_zero (P.inner_proj_eq_zero_of_mutuallySingular h)
 
 /-- PVM-null measurable sets are closed under countable unions. -/
 theorem proj_iUnion_eq_zero (P : ProjValMeasure X H) {ι : Type*} [Countable ι]

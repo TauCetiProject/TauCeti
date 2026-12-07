@@ -85,12 +85,30 @@ theorem plumbedPerturbation_add (Ha₁ Ha₂ Hb₁ Hb₂ : Puncture → ℝ → 
   simp only [plumbedPerturbation_def, pairOfPantsPerturbation_add, Pi.add_apply]
   split_ifs <;> simp [ContinuousLinearMap.add_comp]
 
+/-- Normalizing the Hamiltonians of the two pairs of pants by functions `ca r`, `cb r` of time adds
+the plumbed perturbation of the target-independent Hamiltonians `ca r`, `cb r`. -/
+theorem plumbedPerturbation_add_const (Ha Hb : Puncture → ℝ → M → ℝ) (ca cb : Puncture → ℝ → ℝ)
+    (q : Puncture) (L : ℝ) (w : ℂ) (x : M) :
+    plumbedPerturbation (fun r t y ↦ Ha r t y + ca r t) (fun r t y ↦ Hb r t y + cb r t) q L w x =
+      plumbedPerturbation Ha Hb q L w x +
+        plumbedPerturbation (fun r t (_ : M) ↦ ca r t) (fun r t (_ : M) ↦ cb r t) q L w x :=
+  congrFun (congrFun (plumbedPerturbation_add Ha (fun r t (_ : M) ↦ ca r t) Hb
+    (fun r t (_ : M) ↦ cb r t) q L) w) x
+
 /-- The plumbed perturbation is homogeneous in the Hamiltonians of the two pairs of pants. -/
 theorem plumbedPerturbation_smul (c : ℝ) (Ha Hb : Puncture → ℝ → M → ℝ) (q : Puncture) (L : ℝ) :
     plumbedPerturbation (c • Ha) (c • Hb) q L = c • plumbedPerturbation Ha Hb q L := by
   funext w x
   simp only [plumbedPerturbation_def, pairOfPantsPerturbation_smul, Pi.smul_apply]
   split_ifs <;> simp [ContinuousLinearMap.smul_comp]
+
+/-- The plumbed perturbation of target-independent Hamiltonians does not depend on the target:
+its values at points of `M` and of `N` agree. -/
+theorem plumbedPerturbation_const_target {N : Type*} (a b : Puncture → ℝ → ℝ) (q : Puncture)
+    (L : ℝ) (w : ℂ) (x : M) (y : N) :
+    plumbedPerturbation (fun r t (_ : M) ↦ a r t) (fun r t (_ : M) ↦ b r t) q L w x =
+      plumbedPerturbation (fun r t (_ : N) ↦ a r t) (fun r t (_ : N) ↦ b r t) q L w y := by
+  simp only [plumbedPerturbation_def, pairOfPantsPerturbation_def]
 
 /-- **The plumbed perturbation on the receiving pair of pants.** Away from the collar
 `Re z > L - 2` of the end `q`, the plumbed perturbation is the perturbation of the receiving pair
@@ -110,6 +128,17 @@ theorem plumbedPerturbation_of_re_endCoord_le (hq : q ≠ inf) (hab : Hb q = Ha 
         (by rw [endSign_eq_one hq]; linarith) x, plumbingMap_sub_endCenter_div,
       mul_inv_cancel_left₀ (q.plumbingFactor_ne_zero L)]
   · rfl
+
+/-- **The plumbed perturbation on the other ends.** For a plumbing into an end `q ≠ ∞` with neck
+length `L ≥ 0`, beyond the height `2` of an end `r ≠ q` of the receiving pair of pants, the plumbed
+perturbation is the cylindrical datum `H_r(t) dt` of that end. -/
+theorem plumbedPerturbation_eq_smul_endAngularForm_of_ne (hq : q ≠ inf) (hL : 0 ≤ L)
+    {r : Puncture} (hrq : r ≠ q) {w : ℂ} (hw : 2 ≤ r.endSign * (r.endCoord w).re) (x : M) :
+    plumbedPerturbation Ha Hb q L w x = Hb r (r.endCoord w).im x • r.endAngularForm w := by
+  have h := endSign_mul_re_endCoord_nonpos hrq (w := w) (by linarith)
+  rw [endSign_eq_one hq, one_mul] at h
+  rw [plumbedPerturbation_def, ite_eq_right (by linarith),
+    pairOfPantsPerturbation_eq_smul_endAngularForm hw]
 
 /-- **The plumbed perturbation on the inserted pair of pants.** Away from the collar `Re z < 2 - L`
 of the end at `∞`, the pullback of the plumbed perturbation along the plumbing map is the

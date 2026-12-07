@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Calculus.UniformLimitsDeriv
 public import TauCeti.Analysis.Holder.Normed
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+import TauCeti.Analysis.Holder.MeanValue
+import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
 # Bounded `C^{1,α}` maps
@@ -33,6 +35,7 @@ space in which the derivative fields converge.
 * `TauCeti.C1HolderSpace.valueL`: the continuous linear map forgetting the derivative.
 * `TauCeti.C1HolderSpace.fderivL`: the continuous linear map returning the Hölder derivative.
 * `TauCeti.C1HolderSpace.instCompleteSpace`: the Banach-space structure.
+* `TauCeti.C1HolderSpace.apply_eq_apply_of_one_lt`: constancy at exponents greater than one.
 
 ## References
 
@@ -107,23 +110,23 @@ instance instNormedSpace : NormedSpace ℝ (C1HolderSpace α E F) := by
   unfold C1HolderSpace
   infer_instance
 
-private abbrev toJet (f : C1HolderSpace α E F) : C1HolderJet α E F := f.1
+private abbrev toJet (f : C1HolderSpace α E F) : C1HolderJet α E F := f.val
 
 private theorem norm_toJet (f : C1HolderSpace α E F) : ‖toJet f‖ = ‖f‖ :=
   Submodule.norm_coe f
 
 /-- A bounded `C^{1,α}` element coerces to its underlying function from `E` to `F`. -/
 instance instCoeFun : CoeFun (C1HolderSpace α E F) fun _ ↦ E → F :=
-  ⟨fun f ↦ f.1.1⟩
+  ⟨fun f ↦ f.val.1⟩
 
 attribute [irreducible] instCoeFun
 
 /-- The underlying bounded continuous function of a bounded `C^{1,α}` map. -/
-def toBoundedContinuousFunction (f : C1HolderSpace α E F) : E →ᵇ F := f.1.1
+def toBoundedContinuousFunction (f : C1HolderSpace α E F) : E →ᵇ F := f.val.1
 
 /-- The Fréchet derivative, as a bounded globally Hölder function with values in continuous
 linear maps. -/
-def fderiv (f : C1HolderSpace α E F) : HolderSpace α E (E →L[ℝ] F) := f.1.2
+def fderiv (f : C1HolderSpace α E F) : HolderSpace α E (E →L[ℝ] F) := f.val.2
 
 private theorem toBoundedContinuousFunction_eq_fst (f : C1HolderSpace α E F) :
     toBoundedContinuousFunction f = (toJet f).1 := rfl
@@ -174,7 +177,7 @@ theorem hasFDerivAt (f : C1HolderSpace α E F) (x : E) :
     HasFDerivAt (f : E → F) (fderiv f x) x :=
   by
     rw [instCoeFun, fderiv]
-    exact f.2 x
+    exact f.property x
 
 /-- The derivative accessor agrees with Mathlib's `fderiv`. -/
 @[simp]
@@ -312,6 +315,12 @@ theorem norm_toBoundedContinuousFunction_le (f : C1HolderSpace α E F) :
   simpa only [Submodule.norm_coe] using
     norm_fst_le (toJet f)
 
+/-- Pointwise evaluation is bounded by the `C^{1,α}` norm. -/
+theorem norm_apply_le (f : C1HolderSpace α E F) (x : E) : ‖f x‖ ≤ ‖f‖ := by
+  rw [← toBoundedContinuousFunction_apply]
+  exact (f.toBoundedContinuousFunction.norm_coe_le_norm x).trans
+    f.norm_toBoundedContinuousFunction_le
+
 /-- The Hölder-space norm of the derivative is controlled by the `C^{1,α}` norm. -/
 theorem norm_fderiv_le (f : C1HolderSpace α E F) : ‖fderiv f‖ ≤ ‖f‖ := by
   rw [← norm_toJet f]
@@ -347,6 +356,39 @@ noncomputable instance instCompleteSpace [CompleteSpace F] :
 
 attribute [irreducible] instNormedAddCommGroup instNormedSpace
   _root_.TauCeti.C1HolderSpace
+
+/-- The max norm of a constant `C1HolderSpace` map is the norm of its value. -/
+@[simp]
+theorem norm_const (c : F) : ‖const (α := α) (E := E) c‖ = ‖c‖ := by
+  have hc : (const (α := α) (E := E) c).toBoundedContinuousFunction =
+      BoundedContinuousFunction.const E c := by
+    ext x
+    simp only [toBoundedContinuousFunction_apply, const_apply,
+      BoundedContinuousFunction.const_apply']
+  rw [norm_eq_max, hc]
+  simp only [fderiv_const, norm_zero, max_eq_left (norm_nonneg _),
+    BoundedContinuousFunction.norm_const_eq]
+
+/-- For `1 < α`, every bounded `C^{1,α}` map is constant. -/
+theorem apply_eq_apply_of_one_lt (f : C1HolderSpace α E F) (hα : 1 < α) (x y : E) : f x = f y := by
+  obtain ⟨C, hC⟩ := f.memHolder_fderiv
+  let D := f.fderiv 0
+  obtain ⟨c, hc⟩ := isOpen_univ.exists_eq_add_of_fderiv_eq isPreconnected_univ
+    (fun z _ ↦ (f.hasFDerivAt z).differentiableAt.differentiableWithinAt)
+    D.differentiable.differentiableOn (fun z _ ↦ by
+      rw [D.fderiv]
+      simpa only [fderiv_eq] using
+        (hC.holderOnWith Set.univ).eq_of_one_lt hα isOpen_univ isPreconnected_univ
+          (Set.mem_univ z) (Set.mem_univ (0 : E)))
+  have haff (z : E) : f z = D z + c := hc (Set.mem_univ z)
+  have hbound (z : E) : ‖D z‖ ≤ ‖f‖ + ‖c‖ := by
+    have hz : D z = f z - c := by rw [haff z, add_sub_cancel_right]
+    rw [hz]
+    exact (norm_sub_le _ _).trans (add_le_add_left (f.norm_apply_le z) _)
+  have hD : D.toLinearMap = 0 := D.toLinearMap.eq_zero_of_norm_apply_le hbound
+  have hDz (z : E) : D z = 0 := by
+    rw [← ContinuousLinearMap.coe_coe, hD, LinearMap.zero_apply]
+  rw [haff x, haff y, hDz x, hDz y]
 
 end C1HolderSpace
 

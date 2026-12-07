@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.MFDeriv.Curve
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Acceleration
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Metric
 
 /-!
 # Geodesics of a Riemannian manifold
@@ -54,7 +55,9 @@ with the rest of the acceleration API in
 * `TauCeti.Manifold.IsGeodesicCurveOnFrom`: a geodesic together with its initial data, the point
   and velocity at parameter `0`, read off by `TauCeti.Manifold.IsGeodesicCurveOnFrom.base_eq` and
   `TauCeti.Manifold.IsGeodesicCurveOnFrom.velocity_eq`, with
-  `TauCeti.Manifold.IsGeodesicCurveOnFrom.hasMFDerivAt_zero` the unrestricted derivative at `0`.
+  `TauCeti.Manifold.IsGeodesicCurveOnFrom.hasMFDerivWithinAt_zero` the derivative at `0` within
+  the parameter set and `TauCeti.Manifold.IsGeodesicCurveOnFrom.hasMFDerivAt_zero` the
+  unrestricted one.
 * `TauCeti.Manifold.isGeodesicCurveOn_iff_chart`: **the geodesic equation in a chart**, the
   second-order ODE `u'' + Γ (u', u') = 0`.
 * `TauCeti.Manifold.hasDerivWithinAt_derivWithin_extChartAt_comp_curve`: the second
@@ -155,19 +158,23 @@ theorem IsGeodesicCurveOnFrom.velocity_eq (h : IsGeodesicCurveOnFrom I γ s p v)
     cast (congrArg (TangentSpace I) h.base_eq) (curveVelocityWithin I γ s 0) = v :=
   eq_of_heq ((cast_heq _ _).trans h.velocity_heq)
 
-/-- A geodesic with initial data `(p, v)` on a neighbourhood of `0` has `v` as its unrestricted
-velocity at `0`. -/
-theorem IsGeodesicCurveOnFrom.hasMFDerivAt_zero (h : IsGeodesicCurveOnFrom I γ s p v)
-    (hs : s ∈ 𝓝 (0 : ℝ)) :
-    HasMFDerivAt 𝓘(ℝ, ℝ) I γ 0 ((1 : ℝ →L[ℝ] ℝ).smulRight v) := by
+/-- A geodesic with initial data `(p, v)` has velocity `v` at `0` within its parameter set. -/
+theorem IsGeodesicCurveOnFrom.hasMFDerivWithinAt_zero (h : IsGeodesicCurveOnFrom I γ s p v) :
+    HasMFDerivWithinAt 𝓘(ℝ, ℝ) I γ s 0 ((1 : ℝ →L[ℝ] ℝ).smulRight v) := by
   have hp := h.base_eq
   subst p
   have hvel := hasMFDerivWithinAt_curveVelocityWithin
     (h.isGeodesicCurveOn.mdifferentiableOn 0 h.zero_mem)
   have hv : curveVelocityWithin I γ s 0 = v := by
     simpa using h.velocity_eq
-  rw [hv] at hvel
-  exact hvel.hasMFDerivAt hs
+  rwa [hv] at hvel
+
+/-- A geodesic with initial data `(p, v)` on a neighbourhood of `0` has `v` as its unrestricted
+velocity at `0`. -/
+theorem IsGeodesicCurveOnFrom.hasMFDerivAt_zero (h : IsGeodesicCurveOnFrom I γ s p v)
+    (hs : s ∈ 𝓝 (0 : ℝ)) :
+    HasMFDerivAt 𝓘(ℝ, ℝ) I γ 0 ((1 : ℝ →L[ℝ] ℝ).smulRight v) :=
+  h.hasMFDerivWithinAt_zero.hasMFDerivAt hs
 
 /-- A geodesic on a parameter set containing `0` is a geodesic with the initial data it has
 there. -/
@@ -210,6 +217,14 @@ theorem IsGeodesicCurveOn.congr {γ' : ℝ → M} (h : IsGeodesicCurveOn I γ s)
   rw [hγ hr, derivWithin_congr hfirst (hfirst hr), hfirst hr]
   exact h.2 r hr
 
+/-- A geodesic with prescribed initial data depends only on the values of the curve on its
+parameter set. -/
+theorem IsGeodesicCurveOnFrom.congr {γ' : ℝ → M} (h : IsGeodesicCurveOnFrom I γ s p v)
+    (hγ : EqOn γ' γ s) : IsGeodesicCurveOnFrom I γ' s p v := by
+  refine ⟨h.isGeodesicCurveOn.congr hγ, h.zero_mem, Eq.trans ?_ h.initial_eq⟩
+  simpa only [curveVelocityLiftWithin_apply] using
+    hγ.eventuallyEq_nhdsWithin.curveVelocityLiftWithin_eq (I := I) (hγ h.zero_mem)
+
 /-! ### Open parameter sets -/
 
 /-- On an open parameter set, the geodesic equation is the unrestricted one. -/
@@ -232,6 +247,22 @@ theorem isGeodesicCurve_iff :
       ∀ t : ℝ, acceleration (leviCivitaConnection I M) γ t = 0 := by
   rw [← isGeodesicCurveOn_univ, isGeodesicCurveOn_iff_of_isOpen isOpen_univ, contMDiffOn_univ]
   simp
+
+/-- A parallel field along a geodesic agrees with its velocity on a preconnected parameter
+set if they agree at one parameter. Only differentiability of the field's coordinates is needed. -/
+theorem IsGeodesicCurveOn.eq_curveVelocityWithin_of_alongCurveWithin_eq_zero
+    (hγ : IsGeodesicCurveOn I γ s) (hs : IsPreconnected s)
+    {P : ∀ t, TangentSpace I (γ t)}
+    (hP : ∀ u ∈ s, DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ P (γ u)) s u)
+    (hP₀ : ∀ u ∈ s, alongCurveWithin (leviCivitaConnection I M) γ P s u = 0)
+    {τ t : ℝ} (hτ : τ ∈ s) (ht : t ∈ s)
+    (hPτ : P τ = curveVelocityWithin I γ s τ) : P t = curveVelocityWithin I γ s t :=
+  (isMetricCompatible_leviCivitaConnection I).eq_of_alongCurveWithin_eq_zero hs
+    hγ.mdifferentiableOn hP
+    (fun u hu ↦ differentiableWithinAt_sectionCoord_curveVelocityWithin γ hγ.uniqueDiffOn
+      hγ.contMDiffOn hu (by simp))
+    hP₀ (fun u hu ↦ by rw [← accelerationWithin_def]; exact hγ.accelerationWithin_eq_zero u hu)
+    hτ ht hPτ
 
 /-! ### Constant curves -/
 

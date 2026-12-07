@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Geometry.Contact.Distribution
 public import TauCeti.Geometry.Manifold.Distribution.Horizontal
+import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
@@ -38,8 +39,9 @@ dimension `2 n + 1` is a smooth isotropic immersion from a manifold of dimension
 largest dimension allowed. A **Legendrian embedding** (`TauCeti.IsLegendrianEmbedding`) is
 moreover a topological embedding, so that it parametrizes an embedded Legendrian submanifold;
 the image of a Legendrian immersion may have self-intersections.
-The tangent image of a Legendrian immersion at every point is its own Levi orthogonal in the
-contact hyperplane
+The tangent image of a Legendrian immersion at every point is isotropic
+(`TauCeti.IsLegendrianImmersion.distributionLeviForm_mfderiv_eq_zero`), and is its own Levi
+orthogonal in the contact hyperplane
 (`TauCeti.IsLegendrianImmersion.mem_range_mfderiv_of_distributionLeviForm_eq_zero`), the contact
 counterpart of the maximality of Lagrangian subspaces. Both notions are unchanged by
 reparametrizing the source (`TauCeti.isLegendrianImmersion_comp_diffeomorph_iff`) and are
@@ -51,11 +53,16 @@ transported by contactomorphisms (`TauCeti.isLegendrianImmersion_diffeomorph_com
   for isotropic maps into a contact manifold with injective differential at some point.
 * `TauCeti.IsLegendrianImmersion`, `TauCeti.IsLegendrianEmbedding`: Legendrian immersions and
   embeddings.
-* `TauCeti.IsLegendrianImmersion.mem_range_mfderiv_of_distributionLeviForm_eq_zero`: the tangent
-  images of a Legendrian immersion are maximal isotropic for the Levi form.
+* `TauCeti.IsLegendrianImmersion.distributionLeviForm_mfderiv_eq_zero`,
+  `TauCeti.IsLegendrianImmersion.mem_range_mfderiv_of_distributionLeviForm_eq_zero`: the tangent
+  images of a Legendrian immersion are isotropic, and maximal isotropic, for the Levi form.
 * `TauCeti.isLegendrianImmersion_comp_diffeomorph_iff`,
   `TauCeti.isLegendrianImmersion_diffeomorph_comp_iff`: invariance under reparametrization and
   transport by contactomorphisms, with their embedding counterparts.
+* `TauCeti.IsLegendrianImmersion.codRestrict`: a Legendrian immersion with image in an open subset
+  is Legendrian for the restricted contact structure.
+* `TauCeti.IsLegendrianImmersion.comp_subtypeVal`: a Legendrian immersion restricted to an open
+  subset of its source is a Legendrian immersion.
 
 ## References
 
@@ -94,9 +101,8 @@ theorem IsHorizontalMap.le_orthogonalBilin [IsManifold I (n + 1) M]
     (LinearMap.range (mfderiv J I f y).toLinearMap).comap (D (f y)).subtype ≤
       ((LinearMap.range (mfderiv J I f y).toLinearMap).comap (D (f y)).subtype).orthogonalBilin
         (distributionLeviForm D (f y)) := by
-  have hk : finrank ℝ E - 1 + 1 = finrank ℝ E := by
-    have := hD.finrank_add_one (f y)
-    omega
+  have : Nonempty M := ⟨f y⟩
+  have hk := hD.finrank_sub_one_add_one
   rintro ⟨_, hu⟩ ⟨v, rfl⟩ ⟨_, hu'⟩ ⟨w, rfl⟩
   exact hf.distributionLeviForm_eq_zero hD.isContMDiffDistribution hk hn hfy w v
 
@@ -153,6 +159,13 @@ structure IsLegendrianEmbedding (D : Π x : M, Submodule ℝ (TangentSpace I x))
   /-- A Legendrian embedding is a homeomorphism onto its image. -/
   isEmbedding : Topology.IsEmbedding f
 
+/-- A one-form whose kernel admits a Legendrian immersion is a contact form: the kernel is a
+contact structure. -/
+theorem IsLegendrianImmersion.isContactForm {α : SmoothForm I M ℝ 1}
+    (h : IsLegendrianImmersion J α.kerDistribution f) : α.IsContactForm :=
+  have : IsManifold I (1 + 1) M := .of_le (n := 2) (by norm_num)
+  SmoothForm.isContactForm_iff_isContactDistribution_kerDistribution.2 h.isContactDistribution
+
 /-- A Legendrian embedding is a smooth embedding. -/
 theorem IsLegendrianEmbedding.isSmoothEmbedding (h : IsLegendrianEmbedding J D f) :
     Manifold.IsSmoothEmbedding J I ∞ f :=
@@ -172,14 +185,23 @@ theorem isLegendrianImmersion_iff_finrank_le [IsManifold J 2 N] [Nonempty N] {n 
     (hf : Manifold.IsImmersion J I ∞ f) (hfD : IsHorizontalMap J D f) :
     IsLegendrianImmersion J D f ↔ finrank ℝ E ≤ 2 * finrank ℝ E' + 1 := by
   refine ⟨fun h ↦ h.two_mul_finrank_add_one.ge, fun h ↦
-    ⟨⟨hD.isContMDiffDistribution.of_le hn, hD.ne_top, hD.bijective_distributionLeviForm⟩, hf, hfD,
-      le_antisymm ?_ h⟩⟩
+    ⟨hD.of_le hn, hf, hfD, le_antisymm ?_ h⟩⟩
   obtain ⟨y⟩ := ‹Nonempty N›
   have : IsManifold I (1 + 1) M := .of_le (n := 2) (by norm_num)
-  exact hfD.two_mul_finrank_add_one_le
-    ⟨hD.isContMDiffDistribution.of_le hn, hD.ne_top, hD.bijective_distributionLeviForm⟩ le_rfl
+  exact hfD.two_mul_finrank_add_one_le (hD.of_le hn) le_rfl
     ((hf.contMDiff y).of_le (by simp)) (hf.mfderiv_injective (by simp) y)
 
+/-- **The tangent images of a Legendrian immersion are isotropic.** The Levi form of the contact
+structure vanishes on the tangent image `df_y(T_y N)`. -/
+theorem IsLegendrianImmersion.distributionLeviForm_mfderiv_eq_zero [IsManifold J 2 N]
+    (h : IsLegendrianImmersion J D f) (y : N) (v w : TangentSpace J y) :
+    distributionLeviForm D (f y) ⟨_, h.isHorizontalMap.mfderiv_mem y v⟩
+      ⟨_, h.isHorizontalMap.mfderiv_mem y w⟩ = 0 := by
+  have : IsManifold I (1 + 1) M := .of_le (n := 2) (by norm_num)
+  have : Nonempty M := ⟨f y⟩
+  have hD := h.isContactDistribution
+  exact h.isHorizontalMap.distributionLeviForm_eq_zero hD.isContMDiffDistribution
+    hD.finrank_sub_one_add_one le_rfl ((h.isImmersion.contMDiff y).of_le (by simp)) v w
 
 /-- **The tangent images of a Legendrian immersion are maximal isotropic.** A vector of the contact
 hyperplane at `f y` which is Levi-orthogonal to the tangent image `df_y(T_y N)` lies in it. This is
@@ -187,19 +209,14 @@ the contact counterpart of the fact that Lagrangian subspaces are maximal isotro
 theorem IsLegendrianImmersion.mem_range_mfderiv_of_distributionLeviForm_eq_zero
     [IsManifold J 2 N] (h : IsLegendrianImmersion J D f) {y : N} {a : D (f y)}
     (ha : ∀ u, distributionLeviForm D (f y) a ⟨_, h.isHorizontalMap.mfderiv_mem y u⟩ = 0) :
-    a.1 ∈ LinearMap.range (mfderiv J I f y).toLinearMap := by
+    a.val ∈ LinearMap.range (mfderiv J I f y).toLinearMap := by
   have : FiniteDimensional ℝ (TangentSpace I (f y)) := inferInstanceAs (FiniteDimensional ℝ E)
-  have : IsManifold I (1 + 1) M := .of_le (n := 2) (by norm_num)
   have hD := h.isContactDistribution
-  have hk : finrank ℝ E - 1 + 1 = finrank ℝ E := by
-    have := hD.finrank_add_one (f y)
-    omega
   -- The tangent image, as a subspace of the contact hyperplane.
   set W := (LinearMap.range (mfderiv J I f y).toLinearMap).comap (D (f y)).subtype
   have hW : ∀ u ∈ W, ∀ u' ∈ W, distributionLeviForm D (f y) u u' = 0 := by
     rintro ⟨_, hu⟩ ⟨v, rfl⟩ ⟨_, hu'⟩ ⟨w, rfl⟩
-    exact h.isHorizontalMap.distributionLeviForm_eq_zero hD.isContMDiffDistribution hk le_rfl
-      ((h.isImmersion.contMDiff y).of_le (by simp)) v w
+    exact h.distributionLeviForm_mfderiv_eq_zero y v w
   have hWf : finrank ℝ W = finrank ℝ E' := by
     rw [LinearEquiv.finrank_eq
         (Submodule.comapSubtypeEquivOfLe (h.isHorizontalMap.range_mfderiv_le y)),
@@ -281,5 +298,28 @@ theorem isLegendrianEmbedding_diffeomorph_comp_iff (ψ : M ≃ₘ⟮I, I⟯ M₂
       ((isLegendrianImmersion_diffeomorph_comp_iff ψ hD hD₂ hψ).2 h.toIsLegendrianImmersion)⟩
 
 end Transport
+
+/-- **Restriction to an open subset.** A Legendrian immersion with image in an open subset `U` is
+a Legendrian immersion into `U`, for the restriction of the contact structure to `U`. -/
+theorem IsLegendrianImmersion.codRestrict [IsManifold I ∞ M] (hf : IsLegendrianImmersion J D f)
+    (U : TopologicalSpace.Opens M) (h : ∀ y, f y ∈ U) :
+    IsLegendrianImmersion (I := I) (M := U) J (fun x ↦ D x) (fun y ↦ ⟨f y, h y⟩) := by
+  refine ⟨hf.isContactDistribution.comp_subtypeVal le_rfl U, hf.isImmersion.codRestrict U h,
+    isHorizontalMap_iff.2 fun y v ↦ ?_, hf.two_mul_finrank_add_one⟩
+  -- Following the restriction by the inclusion of `U` gives back `f`.
+  rw [← Manifold.mfderiv_subtype_val_comp_apply]
+  exact hf.isHorizontalMap.mfderiv_mem y v
+
+/-- **Restriction of the source.** A Legendrian immersion restricted to an open subset `U` of its
+source is a Legendrian immersion. -/
+theorem IsLegendrianImmersion.comp_subtypeVal [IsManifold J ∞ N]
+    (hf : IsLegendrianImmersion J D f) (U : TopologicalSpace.Opens N) :
+    IsLegendrianImmersion J D (f ∘ (Subtype.val : U → N)) where
+  isContactDistribution := hf.isContactDistribution
+  isImmersion := isImmersion_comp_subtypeVal_iff.2 fun x _ ↦ hf.isImmersion.isImmersionAt x
+  isHorizontalMap := isHorizontalMap_iff.2 fun y v ↦ by
+    rw [Manifold.mfderiv_comp_subtype_val_apply]
+    exact hf.isHorizontalMap.mfderiv_mem _ v
+  two_mul_finrank_add_one := hf.two_mul_finrank_add_one
 
 end TauCeti

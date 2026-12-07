@@ -62,13 +62,8 @@ property propagates through the additive generation of the lattice. -/
 theorem _root_.Subgroup.indClassFun_mem_virtualCharacters (S : Subgroup G)
     [S.FiniteIndex] {ψ : S → k}
     (hψ : ψ ∈ virtualCharacters k S) : Subgroup.indClassFun S ψ ∈ virtualCharacters k G := by
-  have hle : virtualCharacters k S ≤ (virtualCharacters k G).comap S.indClassFunAddHom := by
-    refine virtualCharacters_le fun V => ?_
-    rw [AddSubgroup.mem_comap, Subgroup.indClassFunAddHom_apply]
-    rw [Subgroup.indClassFun_ofFDRep_character]
-    exact character_mem_virtualCharacters _
-  have hmem := hle hψ
-  rwa [AddSubgroup.mem_comap, Subgroup.indClassFunAddHom_apply] at hmem
+  rw [virtualCharacters_eq_span_int] at hψ ⊢
+  exact S.indClassFun_mem_span_character (Z := ℤ) hψ
 
 namespace ClassFunction
 
@@ -79,7 +74,7 @@ noncomputable def indVirtualCharacterAddHom (S : Subgroup G) [S.FiniteIndex] :
   ((Subgroup.indClassFunAddHom S).comp (virtualCharacters k S).subtype).codRestrict
     (virtualCharacters k G) fun ψ ↦ by
       rw [AddMonoidHom.comp_apply, Subgroup.indClassFunAddHom_apply]
-      exact Subgroup.indClassFun_mem_virtualCharacters S ψ.2
+      exact Subgroup.indClassFun_mem_virtualCharacters S ψ.property
 
 /-- Forgetting the target subtype after induction on virtual characters gives
 `Subgroup.indClassFun`. -/

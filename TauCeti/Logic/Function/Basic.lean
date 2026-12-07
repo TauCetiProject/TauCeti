@@ -5,17 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Logic.Function.Defs
+public import Mathlib.Logic.Function.Basic
 
 /-!
 # Basic facts about functions
 
-A function that is a retract of a bijection is bijective (`Function.bijective_of_retract`).
+Two distinct dependent functions witness that their domain is nonempty (`Function.nonempty_of_ne`).
+A function that is a retract of a bijection is bijective (`Function.bijective_of_retract`). A map
+into a subtype whose values are those of an injective map is injective
+(`Function.Injective.of_val_eq`). A coordinatewise map `Pi.map f` between products of nonempty
+types is surjective, or bijective, exactly when every `f i` is (`Pi.map_surjective`,
+`Pi.map_bijective`), complementing Mathlib's `Pi.map_injective`.
 -/
 
 public section
 
 namespace Function
+
+/-- Two distinct dependent functions witness that their domain is nonempty. -/
+theorem nonempty_of_ne {α : Sort*} {β : α → Sort*} {f₁ f₂ : ∀ a, β a} (h : f₁ ≠ f₂) :
+    Nonempty α :=
+  Classical.byContradiction fun hn ↦ h (funext fun a ↦ (hn ⟨a⟩).elim)
 
 /-- A map `Φ` that is a retract of a bijection `Φ'` is bijective: if `a`, `b` embed the source
 and target of `Φ` into those of `Φ'` with retractions `c`, `d`, `Φ'` restricts to `Φ` along them
@@ -29,4 +39,34 @@ theorem bijective_of_retract {A B A' B' : Type*} {Φ : A → B} {Φ' : A' → B'
       obtain ⟨z, hz⟩ := hΦ'.2 (b g)
       exact ⟨c z, by rw [hb, hz, hd]⟩⟩
 
+/-- A map `g` into a subtype is injective when its values are those of an injective map `f`. -/
+theorem Injective.of_val_eq {α β : Sort*} {p : β → Prop} {f : α → β} {g : α → Subtype p}
+    (hf : Injective f) (h : ∀ a, (g a : β) = f a) : Injective g :=
+  fun a b hab => hf (by rw [← h, ← h, hab])
+
 end Function
+
+namespace Pi
+
+variable {ι : Sort*} {α β : ι → Sort*} {f : ∀ i, α i → β i}
+
+/-- A coordinatewise map onto a product of nonempty types is surjective exactly when every
+coordinate map is. -/
+@[simp]
+theorem map_surjective [∀ i, Nonempty (β i)] :
+    Function.Surjective (Pi.map f) ↔ ∀ i, Function.Surjective (f i) where
+  mp h i y := by
+    classical
+    obtain ⟨x, hx⟩ := h (Function.update (fun i ↦ Classical.choice inferInstance) i y)
+    exact ⟨x i, by simpa using congrFun hx i⟩
+  mpr := .piMap
+
+/-- A coordinatewise map between products of nonempty types is bijective exactly when every
+coordinate map is. -/
+@[simp]
+theorem map_bijective [∀ i, Nonempty (α i)] :
+    Function.Bijective (Pi.map f) ↔ ∀ i, Function.Bijective (f i) := by
+  have (i : ι) : Nonempty (β i) := (‹∀ i, Nonempty (α i)› i).map (f i)
+  simp only [Function.Bijective, Pi.map_injective, map_surjective, forall_and]
+
+end Pi

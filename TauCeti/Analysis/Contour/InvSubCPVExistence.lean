@@ -5,12 +5,12 @@ Authors: Chris Birkbeck
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.Contour.Cauchy.PrincipalValue.Basic
 public import TauCeti.Analysis.Contour.PwC1ImmersionOn
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Calculus.OneSidedDerivLimit
 import TauCeti.Analysis.Contour.Chord.QuotientAsymptotics
+import TauCeti.Analysis.Contour.ConditionDischarge
 import TauCeti.Analysis.Contour.Crossing.Finiteness
 import TauCeti.Analysis.Contour.Crossing.PVAggregation
 import TauCeti.Analysis.Contour.Crossing.Windows
@@ -79,20 +79,18 @@ private theorem exists_one_sided_tangents {γ : ℝ → ℂ} {a b t₀ : ℝ}
 there is a radius `R > 0` and the crossing's nonzero one-sided tangent limits `L_R`, `L_L` of
 `deriv γ` (from the right and left respectively — `hL_tend_R`, `hL_tend_L` pin them down, so a
 caller can compute with the value below rather than treat `L_R`, `L_L` as opaque), such that at
-every window `[l, u] ⊆ [t₀ - R, t₀ + R]` that lies inside `[a, b]` and contains no other crossing,
-the truncated window integral of the Cauchy kernel converges to that explicit
-log-norm-plus-argument
-value (the value `perWindow_truncated_integral_tendsto` supplies), rather than to a merely
-existentially-bound limit. A consumer that only needs existence of the limit (not its value) can
-take the displayed value itself as the existential witness, so no separate existence-only wrapper
-is kept here. -/
+every window `[l, u] ⊆ [t₀ - R, t₀ + R]` with `l < t₀ < u`, `a < l` and `u ≤ b`, the truncated
+window integral of the Cauchy kernel converges to that explicit log-norm-plus-argument value (the
+value `perWindow_truncated_integral_tendsto` supplies), rather than to a merely existentially-bound
+limit. No crossing-uniqueness hypothesis on `[l, u]` is required. A consumer that only needs
+existence of the limit (not its value) can take the displayed value itself as the existential
+witness, so no separate existence-only wrapper is kept here. -/
 theorem exists_radius_perWindow_tendsto_log_norm_add_arg
     {γ : ℝ → ℂ} {a b t₀ : ℝ} {s : ℂ}
     (h_imm : IsPwC1ImmersionOn γ a b) (ht₀ : t₀ ∈ Ioo a b) (h_at : γ t₀ = s) :
     ∃ R > 0, ∃ L_R L_L : ℂ, L_R ≠ 0 ∧ L_L ≠ 0 ∧
       Tendsto (deriv γ) (𝓝[>] t₀) (𝓝 L_R) ∧ Tendsto (deriv γ) (𝓝[<] t₀) (𝓝 L_L) ∧
       ∀ l u : ℝ, t₀ - R ≤ l → l < t₀ → t₀ < u → u ≤ t₀ + R → a < l → u ≤ b →
-      (∀ t ∈ Icc l u, γ t = s → t = t₀) →
       Tendsto (fun ε : ℝ => ∫ v in l..u,
         if ‖γ v - s‖ > ε then (γ v - s)⁻¹ * deriv γ v else 0) (𝓝[>] (0 : ℝ))
         (𝓝 (((Real.log ‖γ u - s‖ - Real.log ‖γ l - s‖ : ℝ) : ℂ) +
@@ -103,23 +101,15 @@ theorem exists_radius_perWindow_tendsto_log_norm_add_arg
     exists_one_sided_tangents h_imm ht₀
   obtain ⟨R, hR_pos, hc_R, hc_L, hc_plus, hc_minus⟩ :=
     exists_crossing_slitPlane_radius h_dR h_dL h_at hL_R hL_L
-  obtain ⟨p, hp⟩ := h_imm.isPiecewiseC1On.exists_finset_differentiableAt
   refine ⟨R, hR_pos, L_R, L_L, hL_R, hL_L, h_tend_R, h_tend_L,
-    fun l u hRl hlt htu huR h_lo h_hi h_unique => ?_⟩
+    fun l u hRl hlt htu huR h_lo h_hi => ?_⟩
   have h_endpoint_R : t₀ + (u - t₀) = u := by ring
   have h_endpoint_L : t₀ - (t₀ - l) = l := by ring
   exact perWindow_truncated_integral_tendsto hlt htu h_at
-      (h_imm.continuousOn.mono (by
-        rw [uIcc_of_le hab.le]
-        exact Icc_subset_Icc (by linarith) h_hi))
-      h_tend_R h_tend_L p.countable_toSet
-      (fun t ht => hp t ⟨by
-        rw [min_eq_left hab.le, max_eq_right hab.le]
-        exact ⟨by linarith [ht.1.1], by linarith [ht.1.2]⟩, ht.2⟩)
-      (h_imm.isPiecewiseC1On.intervalIntegrable_deriv.mono_set (by
+      (h_imm.isPiecewiseC1On.absolutelyContinuousOnInterval.mono (by
         rw [uIcc_of_le (hlt.le.trans htu.le), uIcc_of_le hab.le]
         exact Icc_subset_Icc (by linarith) h_hi))
-      h_unique
+      h_tend_R h_tend_L
       (fun a' b' h1 h2 h3 => hc_R a' b' h1 h2 (h3.trans huR))
       (fun b' h1 h2 => hc_L l b' hRl h1 h2)
       (by simpa only [h_endpoint_R] using
@@ -166,11 +156,20 @@ theorem IsPwC1ImmersionOn.cauchyPVExistsAt_inv_sub {γ : ℝ → ℂ} {a b : ℝ
     (fun t₀ ht₀ => ⟨_, h_spec t₀ ht₀ (t₀ - ρ) (t₀ + ρ)
       (by linarith [hρ_le_R t₀ ht₀]) (by linarith [hρ_pos]) (by linarith [hρ_pos])
       (by linarith [hρ_le_R t₀ ht₀]) (by linarith [(h_endpts t₀ ht₀).1])
-      (by linarith [(h_endpts t₀ ht₀).2])
-      fun t ht h_eq => eq_of_mem_window_of_eq_of_lt_of_two_mul_lt (h_endpts t₀ ht₀)
-        (h_pair t₀ ht₀) h_complete ht h_eq⟩)
+      (by linarith [(h_endpts t₀ ht₀).2])⟩)
     (exists_complement_windows_dist_lower_bound hγ_cont h_complete (fun _ => ρ)
       fun t _ => hρ_pos)
+
+/-- Along a **closed** piecewise-`C¹` immersion whose basepoint is not `s`, in either orientation
+of `[a, b]`, the single-point Cauchy principal value of `t ↦ (γ t - s)⁻¹ * deriv γ t` at `s`
+exists: every crossing of `s` is interior. -/
+theorem IsPwC1ImmersionOn.cauchyPVExistsAt_inv_sub_of_closed {γ : ℝ → ℂ} {a b : ℝ} {s : ℂ}
+    (h_imm : IsPwC1ImmersionOn γ a b) (hclosed : γ a = γ b) (hs : γ a ≠ s) :
+    CauchyPVExistsAt γ a b (fun z => (z - s)⁻¹) s := by
+  rcases le_total a b with hab | hba
+  · exact h_imm.cauchyPVExistsAt_inv_sub hab (mem_Ioo_of_closed_of_ne hclosed hs)
+  · exact (h_imm.symm.cauchyPVExistsAt_inv_sub hba
+      (mem_Ioo_of_closed_of_ne hclosed.symm (hclosed ▸ hs))).symm
 
 end TauCeti.Contour
 

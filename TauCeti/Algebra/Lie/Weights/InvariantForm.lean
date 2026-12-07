@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Weights.RootSystem
 public import Mathlib.LinearAlgebra.RootSystem.RootPositive
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # The invariant form on the weights of a Killing Lie algebra
@@ -52,14 +53,17 @@ be stated.
 * `TauCeti.invForm_self_sub_invForm_self`: `⟨a, a⟩ - ⟨b, b⟩ = ⟨a + b, a - b⟩`.
 * `TauCeti.invForm_cartanEquivDual_right` and `TauCeti.invForm_cartanEquivDual_left`: pairing a
   weight against one of the shape `cartanEquivDual H x` evaluates the other weight at `x`.
+* `TauCeti.invForm_self_eq_zero_iff`: a weight has length zero exactly when it is the zero
+  weight, so a root has non-zero length.
 * `TauCeti.cartanEquivDual_coroot`: the coroot `α^∨` is the weight `2α / ⟨α, α⟩`, read through
   `cartanEquivDual`.
 * `TauCeti.invForm_coroot` and `TauCeti.invForm_coroot_weight`: the normalisation
   `⟨λ, α^∨⟩ ⟨α, α⟩ = 2 ⟨λ, α⟩`.
 * `TauCeti.invForm_weylGroup_smul_left`: the Weyl invariance of the form, in the shape
   `⟨w λ, μ⟩ = ⟨λ, w⁻¹ μ⟩`.
-* `TauCeti.weylGroupCorootRep_cartanEquivDual_symm`: the Killing duality is Weyl-equivariant, the
-  Weyl group acting on `H` through the coroot representation.
+* `TauCeti.weylGroupCorootRep_cartanEquivDual_symm` and `TauCeti.cartanEquivDual_coweightEquiv`:
+  the Killing duality is Weyl-equivariant, the Weyl group acting on `H` through the coroot
+  representation (`coweightEquiv`).
 * `TauCeti.traceForm_coroot_self_mul_invForm_self_eq_four`: `⟨α^∨, α^∨⟩ ⟨α, α⟩ = 4`, so a long
   root has a short coroot.
 * `TauCeti.killingExtend_apply_cartan` and `TauCeti.killingExtend_apply_eq_zero`: the extension of
@@ -94,7 +98,7 @@ and it is the eliminators `TauCeti.invForm_cartanEquivDual_left` and
 the form rather than away from it, and the `RootPairing.InvariantForm` lemmas that
 `TauCeti.rootInvariantForm` buys can still fire.
 
-Only from `TauCeti.invForm_self_ne_zero` on do the results need the root-theory instances
+Only from `TauCeti.invForm_self_eq_zero_iff` on do the results need the root-theory instances
 `CharZero K` and `IsTriangularizable K H L`, so the general theory of the form is stated first
 without them. The split is by typeclass, not by root-ness: `TauCeti.invForm_coroot_weight` still
 takes an arbitrary weight.
@@ -221,17 +225,22 @@ theorem killingExtend_apply_eq_zero [LieModule.IsTriangularizable K H L] (lam : 
   refine LieAlgebra.killingForm_apply_eq_zero_of_mem_rootSpace_of_add_ne_zero K L H
     (α := (0 : H → K)) ?_ hx (by simpa using hχ)
   rw [LieAlgebra.rootSpace_zero_eq, LieSubalgebra.mem_toLieSubmodule]
-  exact ((cartanEquivDual H).symm lam).2
+  exact ((cartanEquivDual H).symm lam).property
 
 /-! ## Roots and coroots -/
 
 variable [CharZero K] [LieModule.IsTriangularizable K H L]
 
-/-- A root has non-zero length for the form. -/
-theorem invForm_self_ne_zero {α : Weight K H L} (hα : α.IsNonZero) :
-    invForm (α : Module.Dual K H) α ≠ 0 := by
-  simpa only [invForm_apply_apply, Weight.toLinear_apply] using
-    root_apply_cartanEquivDual_symm_ne_zero hα
+/-- A weight has length zero for the form exactly when it is the zero weight; in particular a
+root has non-zero length. -/
+@[simp]
+theorem invForm_self_eq_zero_iff {α : Weight K H L} :
+    invForm (α : Module.Dual K H) α = 0 ↔ α.IsZero := by
+  refine ⟨fun h ↦ ?_, fun hα ↦ ?_⟩
+  · by_contra hα
+    rw [invForm_apply_apply, Weight.toLinear_apply] at h
+    exact root_apply_cartanEquivDual_symm_ne_zero hα h
+  · rw [Weight.coe_toLinear_eq_zero_iff.mpr hα, map_zero]
 
 /-- **The normalisation of the invariant form against the coroots**: `⟨λ, α^∨⟩ ⟨α, α⟩ = 2 ⟨λ, α⟩`,
 that is, `α^∨` is the weight `2α / ⟨α, α⟩`.
@@ -243,7 +252,7 @@ theorem invForm_coroot_weight (lam : Module.Dual K H) (α : Weight K H L) :
   by_cases hα : α.IsZero
   · rw [coroot_eq_zero_iff.mpr hα, Weight.coe_toLinear_eq_zero_iff.mpr hα]
     simp
-  · have hc := invForm_self_ne_zero hα
+  · have hc := invForm_self_eq_zero_iff.not.mpr hα
     have h : invForm lam (cartanEquivDual H (coroot α)) = lam (coroot α) :=
       invForm_cartanEquivDual_right _ _
     rw [cartanEquivDual_coroot, map_smul, smul_eq_mul] at h
@@ -256,7 +265,7 @@ theorem invForm_coroot (lam : Module.Dual K H) (i : H.root) :
     lam ((rootSystem H).coroot i) *
         invForm ((rootSystem H).root i) ((rootSystem H).root i) =
       2 * invForm lam ((rootSystem H).root i) :=
-  invForm_coroot_weight lam i.1
+  invForm_coroot_weight lam i.val
 
 /-! ## The invariant form of the root system -/
 
@@ -265,17 +274,18 @@ noncomputable def rootInvariantForm : (rootSystem H).InvariantForm where
   form := invForm
   symm := LinearMap.BilinForm.isSymm_iff.mp invForm_isSymm
   ne_zero i := by
-    simpa only [rootSystem_root_apply] using invForm_self_ne_zero (H.isNonZero_coe_root i)
+    simpa only [rootSystem_root_apply] using
+      invForm_self_eq_zero_iff.not.mpr (H.isNonZero_coe_root i)
   isOrthogonal_reflection i := by
     intro a b
-    have ha := invForm_coroot_weight a i.1
-    have hb := invForm_coroot_weight b i.1
+    have ha := invForm_coroot_weight a i.val
+    have hb := invForm_coroot_weight b i.val
     rw [RootPairing.reflection_apply, RootPairing.reflection_apply]
     simp only [LinearMap.flip_apply, rootSystem_toLinearMap_apply,
       rootSystem_coroot_apply, rootSystem_root_apply, map_sub, LinearMap.sub_apply, map_smul,
       LinearMap.smul_apply, smul_eq_mul]
-    rw [(invForm_isSymm (H := H)).eq (i.1 : Module.Dual K H) b]
-    linear_combination (b (coroot i.1) / 2) * ha + (a (coroot i.1) / 2) * hb
+    rw [(invForm_isSymm (H := H)).eq (i.val : Module.Dual K H) b]
+    linear_combination (b (coroot i.val) / 2) * ha + (a (coroot i.val) / 2) * hb
 
 @[simp]
 theorem rootInvariantForm_form : (rootInvariantForm (H := H)).form = invForm := (rfl)
@@ -303,6 +313,15 @@ theorem weylGroupCorootRep_cartanEquivDual_symm (w : (rootSystem H).weylGroup)
   -- makes this their transposition law
   exact (RootPairing.Equiv.toLinearMap_weightEquiv (w : (rootSystem H).Aut) nu _).symm
 
+/-- Under `LieAlgebra.IsKilling.cartanEquivDual`, the coweight action of `w` on `H` corresponds to
+the linear action of `w⁻¹` on `H*`. -/
+theorem cartanEquivDual_coweightEquiv (w : (rootSystem H).weylGroup) (h : H) :
+    cartanEquivDual H ((w : (rootSystem H).Aut).coweightEquiv h) =
+      w⁻¹ • cartanEquivDual H h := by
+  have hrep := weylGroupCorootRep_cartanEquivDual_symm w (cartanEquivDual H h)
+  rw [LinearEquiv.symm_apply_apply, RootPairing.weylGroupCorootRep_equivOp_apply] at hrep
+  simpa only [LinearEquiv.apply_symm_apply] using congrArg (cartanEquivDual H) hrep
+
 /-- **The length of a coroot**: `⟨α^∨, α^∨⟩ ⟨α, α⟩ = 4`, so a long root has a short coroot.
 
 The length `⟨α^∨, α^∨⟩` of the coroot is spelled as the Killing form of `α^∨` with itself rather
@@ -311,7 +330,7 @@ than as `invForm (cartanEquivDual H (coroot α)) (cartanEquivDual H (coroot α))
 `simp` call. -/
 theorem traceForm_coroot_self_mul_invForm_self_eq_four {α : Weight K H L} (hα : α.IsNonZero) :
     traceForm K H L (coroot α) (coroot α) * invForm (α : Module.Dual K H) α = 4 := by
-  have hi := invForm_self_ne_zero hα
+  have hi := invForm_self_eq_zero_iff.not.mpr hα
   have h : traceForm K H L (coroot α) (coroot α) =
       invForm (cartanEquivDual H (coroot α)) (cartanEquivDual H (coroot α)) := by
     rw [invForm_cartanEquivDual_right, cartanEquivDual_apply_apply, traceForm_apply_apply,

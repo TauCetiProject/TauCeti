@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 public import Mathlib.LinearAlgebra.Matrix.DualNumber
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DualNumber
 import Mathlib.LinearAlgebra.Matrix.StdBasis
 
 /-!
@@ -78,10 +79,12 @@ namespace AlgEquiv
 
 variable {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
 
+omit [DecidableEq ι] in
 /-- An automorphism of a matrix algebra commuting with every inner derivation is the identity.
 This criterion uses associative commutators and holds in every characteristic. -/
 theorem eq_one_of_map_commutator (f : Matrix ι ι R ≃ₐ[R] Matrix ι ι R)
     (hf : ∀ X Y, f (X * Y - Y * X) = X * f Y - f Y * X) : f = 1 := by
+  classical
   apply AlgEquiv.coe_toAlgHom_injective
   apply f.toAlgHom.eq_id_of_sub_mem_range_scalar
   intro X
@@ -115,18 +118,13 @@ theorem eq_one_of_commute_innerAut_dualNumber
       (DualNumber.eps : DualNumber R) • L (f Y) := by rw [map_smul, hbase']
   apply f.eq_one_of_map_commutator
   intro X Y
-  let u : (DualNumber (Matrix ι ι R))ˣ :=
-    ⟨TrivSqZeroExt.inl 1 + TrivSqZeroExt.inr X,
-      TrivSqZeroExt.inl 1 - TrivSqZeroExt.inr X, by
-        ext <;> simp [TrivSqZeroExt.snd_mul, smul_eq_mul], by
-        ext <;> simp [TrivSqZeroExt.snd_mul, smul_eq_mul]⟩
-  let g : GL ι (DualNumber R) := Units.map e.symm.toMonoidHom u
+  let g : GL ι (DualNumber R) := TauCeti.firstOrderMatrix 1 X
   have hconj (Z : Matrix ι ι R) : Matrix.GeneralLinearGroup.innerAut g (L Z) =
       L Z + (DualNumber.eps : DualNumber R) • L (X * Z - Z * X) := by
     apply e.injective
     rw [Matrix.GeneralLinearGroup.innerAut_apply, map_mul, map_mul, heL, map_add, heL, heps]
-    simp only [g, Units.coe_map]
-    ext <;> simp [u, TrivSqZeroExt.snd_mul, smul_eq_mul, sub_eq_add_neg, add_comm]
+    simp only [g, e, TauCeti.firstOrderMatrix_one_inv, TauCeti.dualNumberEquiv_firstOrderMatrix]
+    ext <;> simp [TrivSqZeroExt.snd_mul, smul_eq_mul, sub_eq_add_neg, add_comm]
   have h := congrArg (fun a : Matrix ι ι (DualNumber R) ≃ₐ[DualNumber R]
       Matrix ι ι (DualNumber R) ↦ a (L Y)) (hc g).eq
   simp only [AlgEquiv.mul_apply, hconj, map_add, hbase', hε] at h

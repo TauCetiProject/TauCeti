@@ -1,0 +1,338 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+-- `Algebra.leftMulMatrix`, `Matrix.charpoly` and `charpoly_leftMulMatrix`.
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
+-- `Module.End.hasEigenvalue_iff_isRoot_charpoly` and `Matrix.charpoly_mulVecLin`.
+public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
+-- `spectrum` of a matrix and `Matrix.mem_spectrum_iff_not_isUnit_eval_charpoly`.
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+-- `Matrix.rank` of the displacement between two companion matrices.
+public import Mathlib.LinearAlgebra.Matrix.Rank
+-- `AdjoinRoot.powerBasis'` occurs in the statements below.
+public import Mathlib.RingTheory.AdjoinRoot
+-- `Matrix.rank_sub_le_one_of_col_eq`: the companion matrices agree outside the last column.
+import TauCeti.LinearAlgebra.Matrix.Rank
+-- `AdjoinRoot.minpoly_root_of_monic`: a monic `p` is the minimal polynomial of its root.
+import TauCeti.RingTheory.AdjoinRoot.Minpoly
+
+/-!
+# The companion matrix of a polynomial
+
+For a polynomial `p` of natural degree `d` over a ring `R`, the companion matrix
+`Polynomial.companion p` is the `d × d` matrix, indexed by `Fin p.natDegree`, with `1` on the
+subdiagonal, `-p.coeff i` in row `i` of the last column, and `0` elsewhere:
+
+```
+⎛ 0  0  ⋯  0  -c₀   ⎞
+⎜ 1  0  ⋯  0  -c₁   ⎟
+⎜ 0  1  ⋯  0  -c₂   ⎟
+⎜ ⋮  ⋮  ⋱  ⋮   ⋮    ⎟
+⎝ 0  0  ⋯  1  -cₙ₋₁ ⎠
+```
+
+with `cᵢ = p.coeff i` and `n = d`.
+
+For monic `p` it is the matrix of multiplication by `X` on `R[X] ⧸ (p)` in the basis
+`1, X, …, X ^ (d - 1)`, that is, of multiplication by the root of `AdjoinRoot p` in the power basis
+`AdjoinRoot.powerBasis'` (`Polynomial.leftMulMatrix_root_eq_companion`). This identification gives
+the characteristic polynomial, the determinant, the minimal polynomial and the spectrum of the
+companion matrix of a monic polynomial, over any commutative ring and without extending scalars,
+and its eigenvalues over a domain.
+The companion matrix of `1` is the empty matrix.
+
+The orientation is the one of `TauCeti.companionFinTwo` in size two: ones below the diagonal and
+the coefficients in the last column. The transpose, with the coefficients in the last row, is the
+state-transition matrix of the linear recurrence with characteristic polynomial `p`.
+
+Companion matrices are the normal form of cyclic endomorphisms, and in a suitable basis the local
+monodromies `h_∞` and `h_0⁻¹` of a hypergeometric differential equation are companion matrices
+(Levelt's theorem; Beukers–Heckman, Theorem 3.5).
+
+## Main definitions
+
+* `Polynomial.companion`: the companion matrix of a polynomial.
+
+## Main results
+
+* `Polynomial.leftMulMatrix_root_eq_companion`: for monic `p`, the matrix of multiplication by the
+  root of `AdjoinRoot p` in the power basis `1, root p, …` is the companion matrix.
+* `Polynomial.charpoly_companion`: for monic `p` over any commutative ring, the characteristic
+  polynomial of the companion matrix is `p`.
+* `Polynomial.det_companion`: its determinant is `(-1) ^ d * p.coeff 0`.
+* `Polynomial.minpoly_companion`: its minimal polynomial is `p`, so a companion matrix is
+  non-derogatory.
+* `Polynomial.mem_spectrum_companion_iff`, `Polynomial.hasEigenvalue_toLin'_companion_iff`: its
+  spectrum consists of the `μ` at which `p` takes a non-unit value; over a domain its eigenvalues
+  are the roots of `p` in the coefficient ring.
+* `Polynomial.rank_reindex_companion_sub_companion_eq_one`: the difference of the companion
+  matrices of distinct monic polynomials of equal degree has rank one over a domain.
+* `Polynomial.rank_reindex_companion_mul_inv_companion_sub_one_eq_one`: the ratio of the companion
+  matrices of distinct monic polynomials of equal degree, minus the identity, has rank one when
+  the denominator companion matrix is invertible over a domain.
+* `LinearMap.toMatrix_eq_companion_of_basis_shift`: an endomorphism that shifts each basis vector
+  to the next has the companion matrix of its characteristic polynomial in that basis.
+
+## References
+
+* J. Hefferon, *Linear Algebra*, fourth edition, Topic: Linear Recurrences.
+* F. Beukers and G. Heckman, *Monodromy for the hypergeometric function `ₙFₙ₋₁`*, Invent. Math. 95
+  (1989), 325–354, §3, for companion matrices in Levelt's theorem.
+-/
+
+public section
+
+open Matrix
+
+namespace Polynomial
+
+section Ring
+
+variable {R : Type*} [Ring R]
+
+/-- **The companion matrix** of a polynomial `p` of natural degree `d`: the `d × d` matrix with `1`
+on the subdiagonal, `-p.coeff i` in row `i` of the last column, and `0` elsewhere. For monic `p`
+it is the matrix of multiplication by `X` on `R[X] ⧸ (p)` in the basis `1, X, …, X ^ (d - 1)`
+(`Polynomial.leftMulMatrix_root_eq_companion`). The definition does not need `p` to be monic, but
+the results about it do. -/
+def companion (p : R[X]) : Matrix (Fin p.natDegree) (Fin p.natDegree) R :=
+  Matrix.of fun i j ↦
+    if (i : ℕ) = j + 1 then 1 else if (j : ℕ) + 1 = p.natDegree then -p.coeff i else 0
+
+/-- The entries of the companion matrix: `1` on the subdiagonal, `-p.coeff i` in the last column,
+`0` elsewhere. The comparisons are between natural numbers, so no index wraps around. -/
+@[simp]
+theorem companion_apply (p : R[X]) (i j : Fin p.natDegree) :
+    p.companion i j =
+      if (i : ℕ) = j + 1 then 1 else if (j : ℕ) + 1 = p.natDegree then -p.coeff i else 0 :=
+  (rfl)
+
+/-- Mapping the entries of the companion matrix of a monic polynomial `p` along a ring
+homomorphism gives the companion matrix of the image of `p`, reindexed along the equality of
+degrees. -/
+theorem map_companion {S : Type*} [Ring S] [Nontrivial S] {p : R[X]} (hp : p.Monic)
+    (φ : R →+* S) :
+    p.companion.map φ = Matrix.reindex (finCongr (hp.natDegree_map φ))
+      (finCongr (hp.natDegree_map φ)) (p.map φ).companion := by
+  ext i j
+  simp [hp.natDegree_map, apply_ite φ]
+
+/-- Equal polynomials have equal companion matrices after reindexing to a common size. -/
+theorem reindex_companion_eq {p q : R[X]} {d : ℕ}
+    (hp : p.natDegree = d) (hq : q.natDegree = d) (h : p = q) :
+    Matrix.reindex (finCongr hp) (finCongr hp) p.companion =
+      Matrix.reindex (finCongr hq) (finCongr hq) q.companion := by
+  subst q
+  rfl
+
+/-- At a column `j` other than the last, companion matrices reindexed to the same size
+have equal columns, regardless of the coefficients. -/
+theorem col_reindex_companion_eq_of_ne {p q : R[X]} {d : ℕ}
+    (hp : p.natDegree = d) (hq : q.natDegree = d) {j : Fin d}
+    (hj : (j : ℕ) + 1 ≠ d) :
+    (Matrix.reindex (finCongr hp) (finCongr hp) p.companion).col j =
+      (Matrix.reindex (finCongr hq) (finCongr hq) q.companion).col j := by
+  funext i
+  simp [Matrix.col_apply, companion_apply, hp, hq, hj]
+
+/-- After reindexing to a common size and mapping coefficients, the difference of two
+companion matrices has rank at most one. -/
+theorem rank_reindex_companion_map_sub_le_one {S : Type*} [CommRing S]
+    {p q : R[X]} {d : ℕ}
+    (hp : p.natDegree = d) (hq : q.natDegree = d) (f : R → S) :
+    (((Matrix.reindex (finCongr hp) (finCongr hp) p.companion).map f) -
+      ((Matrix.reindex (finCongr hq) (finCongr hq) q.companion).map f)).rank ≤ 1 := by
+  nontriviality S
+  cases d with
+  | zero => exact (Matrix.rank_le_card_width _).trans (by simp)
+  | succ n =>
+    apply Matrix.rank_sub_le_one_of_col_eq _ _ (Fin.last n)
+    intro j hj
+    have hj' : (j : ℕ) + 1 ≠ n + 1 := fun he ↦ hj (Fin.ext (by
+      simp only [Fin.val_last]
+      omega))
+    funext i
+    simpa only [Matrix.col_apply, Matrix.map_apply] using
+      congrArg f (congrFun (col_reindex_companion_eq_of_ne hp hq hj') i)
+
+end Ring
+
+section CommRing
+
+variable {R : Type*} [CommRing R] {p : R[X]}
+
+/-- For a monic polynomial `p`, the matrix of multiplication by the root of `AdjoinRoot p` in the
+power basis `1, root p, …, root p ^ (d - 1)` is the companion matrix of `p`. -/
+theorem leftMulMatrix_root_eq_companion (hp : p.Monic) :
+    Algebra.leftMulMatrix (AdjoinRoot.powerBasis' hp).basis (AdjoinRoot.root p) = p.companion := by
+  have h := (AdjoinRoot.powerBasis' hp).leftMulMatrix
+  rw [PowerBasis.minpolyGen_eq, AdjoinRoot.powerBasis'_gen, AdjoinRoot.minpoly_root_of_monic hp]
+    at h
+  rw [h]
+  -- Both sides are `Matrix.of` of a function of the two indices; the index types
+  -- `Fin (powerBasis' hp).dim` and `Fin p.natDegree` agree only after unfolding `powerBasis'`, so
+  -- the entries are compared through the natural values of the indices.
+  refine congrArg Matrix.of (funext₂ fun ⟨i, hi⟩ ⟨j, hj⟩ ↦ ?_)
+  have hd : (AdjoinRoot.powerBasis' hp).dim = p.natDegree := AdjoinRoot.powerBasis'_dim hp
+  dsimp only
+  split_ifs <;> first | rfl | omega
+
+/-- **The characteristic polynomial of the companion matrix** of a monic polynomial `p`, over any
+commutative ring, is `p`. -/
+@[simp]
+theorem charpoly_companion (hp : p.Monic) : p.companion.charpoly = p := by
+  rw [← leftMulMatrix_root_eq_companion hp]
+  exact (charpoly_leftMulMatrix (AdjoinRoot.powerBasis' hp)).trans
+    (AdjoinRoot.minpoly_root_of_monic hp)
+
+/-- The determinant of the companion matrix of a monic polynomial `p` of natural degree `d` is
+`(-1) ^ d * p.coeff 0`. -/
+@[simp]
+theorem det_companion (hp : p.Monic) : p.companion.det = (-1) ^ p.natDegree * p.coeff 0 := by
+  rw [det_eq_sign_charpoly_coeff, charpoly_companion hp, Fintype.card_fin]
+
+/-- **The minimal polynomial of the companion matrix** of a monic polynomial `p`, over any
+commutative ring, is `p`: it equals the characteristic polynomial, so a companion matrix is
+non-derogatory. -/
+@[simp]
+theorem minpoly_companion (hp : p.Monic) : minpoly R p.companion = p := by
+  rw [← leftMulMatrix_root_eq_companion hp]
+  exact (minpoly.algHom_eq _ (Algebra.leftMulMatrix_injective _) _).trans
+    (AdjoinRoot.minpoly_root_of_monic hp)
+
+/-- The spectrum of the companion matrix of a monic polynomial `p` consists of the `μ` at which
+`p` takes a non-unit value. -/
+theorem mem_spectrum_companion_iff (hp : p.Monic) {μ : R} :
+    μ ∈ spectrum R p.companion ↔ ¬IsUnit (p.eval μ) := by
+  rw [mem_spectrum_iff_not_isUnit_eval_charpoly, charpoly_companion hp]
+
+/-- Over a domain, the eigenvalues of the companion matrix of a monic polynomial `p` are the roots
+of `p` in the coefficient ring: no extension of scalars is needed. -/
+theorem hasEigenvalue_toLin'_companion_iff [IsDomain R] (hp : p.Monic) {μ : R} :
+    Module.End.HasEigenvalue (toLin' p.companion) μ ↔ p.IsRoot μ := by
+  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.toLin'_apply', Matrix.charpoly_mulVecLin,
+    charpoly_companion hp]
+
+/-- The difference of equal-degree companion matrices has rank at most one, since only
+the last column can differ. -/
+theorem rank_reindex_companion_sub_companion_le_one {q : R[X]}
+    (hdegree : q.natDegree = p.natDegree) :
+    (Matrix.reindex (finCongr hdegree) (finCongr hdegree) q.companion - p.companion).rank ≤ 1 := by
+  simpa only [Matrix.map_id, finCongr_refl, Matrix.reindex_refl_refl] using
+    rank_reindex_companion_map_sub_le_one hdegree rfl (id : R → R)
+
+/-- The companion matrices of distinct monic polynomials `p` and `q` of equal degree differ
+by a rank-one matrix over a domain: after reindexing they differ only in the last column. -/
+theorem rank_reindex_companion_sub_companion_eq_one [IsDomain R] {q : R[X]}
+    (hp : p.Monic) (hq : q.Monic) (hdegree : q.natDegree = p.natDegree) (hne : p ≠ q) :
+    (Matrix.reindex (finCongr hdegree) (finCongr hdegree) q.companion - p.companion).rank = 1 := by
+  let e := finCongr hdegree
+  let Q := Matrix.reindex e e q.companion
+  obtain ⟨i, j, hij⟩ : ∃ i j, (Q - p.companion) i j ≠ 0 := by
+    by_contra! h
+    have he : Q = p.companion := sub_eq_zero.mp (Matrix.ext fun i j ↦ h i j)
+    have hc : Q.charpoly = p := (congrArg Matrix.charpoly he).trans (charpoly_companion hp)
+    exact hne (hc.symm.trans ((charpoly_reindex e _).trans (charpoly_companion hq)))
+  refine le_antisymm (rank_reindex_companion_sub_companion_le_one hdegree) ?_
+  let B : Matrix (Fin 1) (Fin 1) R := (Q - p.companion).submatrix (fun _ ↦ i) (fun _ ↦ j)
+  have hB : B.det ≠ 0 := (det_fin_one B).trans_ne hij
+  have hrank : B.rank = 1 := by rw [rank_of_det_ne_zero hB, Fintype.card_fin]
+  exact hrank ▸ rank_submatrix_le (Q - p.companion) (fun _ : Fin 1 ↦ i) (fun _ : Fin 1 ↦ j)
+
+/-- Multiplying the reindexed companion of `q` by the inverse of the companion of `p`
+gives the identity outside the first column, provided the latter companion is invertible. -/
+theorem reindex_companion_mul_inv_companion_sub_one_apply_eq_zero_of_ne_zero
+    {q : R[X]} (hdegree : q.natDegree = p.natDegree) (hdet : IsUnit p.companion.det)
+    (i : Fin p.natDegree) {j : Fin p.natDegree} (hj : (j : ℕ) ≠ 0) :
+    (Matrix.reindex (finCongr hdegree) (finCongr hdegree) q.companion * p.companion⁻¹ - 1)
+      i j = 0 := by
+  let Q := Matrix.reindex (finCongr hdegree) (finCongr hdegree) q.companion
+  let D := Q * p.companion⁻¹ - 1
+  let k : Fin p.natDegree := ⟨(j : ℕ) - 1, by have := j.isLt; omega⟩
+  have hkj : (k : ℕ) + 1 = j := by dsimp only [k]; omega
+  have hk : (k : ℕ) + 1 ≠ p.natDegree := hkj ▸ j.isLt.ne
+  have hcol : Q.col k = p.companion.col k := by
+    simpa [Q] using col_reindex_companion_eq_of_ne hdegree rfl hk
+  have hmul : D * p.companion = Q - p.companion := by
+    dsimp only [D]
+    rw [sub_mul, one_mul, Matrix.mul_assoc, nonsing_inv_mul _ hdet, mul_one]
+  have hentry : (D * p.companion) i k = D i j := by
+    rw [Matrix.mul_apply, Fintype.sum_eq_single j]
+    · simp [companion_apply, hkj]
+    · intro l hl
+      have hl' : (l : ℕ) ≠ j := fun h ↦ hl (Fin.ext h)
+      simp [companion_apply, hkj, hl', j.isLt.ne]
+  calc
+    D i j = (D * p.companion) i k := hentry.symm
+    _ = 0 := by
+      rw [hmul, Matrix.sub_apply, sub_eq_zero]
+      simpa only [Matrix.col_apply] using congrFun hcol i
+
+/-- For distinct monic polynomials `p` and `q` of equal degree over a domain, if `p` has unit
+constant coefficient, the product of the companion of `q` with the inverse companion of `p`,
+minus the identity, has rank one. The companion of `q` is reindexed using `hdegree`.
+This is the rank-one calculation used in Levelt's theorem (Beukers–Heckman, Theorem 3.5). -/
+theorem rank_reindex_companion_mul_inv_companion_sub_one_eq_one [IsDomain R] {q : R[X]}
+    (hp : p.Monic) (hq : q.Monic)
+    (hdegree : q.natDegree = p.natDegree) (hne : p ≠ q) (hunit : IsUnit (p.coeff 0)) :
+    (Matrix.reindex (finCongr hdegree) (finCongr hdegree) q.companion * p.companion⁻¹ - 1).rank =
+      1 := by
+  have hdet : IsUnit p.companion.det := by
+    rw [det_companion hp]
+    exact ((isUnit_one.neg).pow _).mul hunit
+  have hmul (Q : Matrix (Fin p.natDegree) (Fin p.natDegree) R) :
+      Q * p.companion⁻¹ - 1 = (Q - p.companion) * p.companion⁻¹ := by
+    rw [sub_mul, mul_nonsing_inv _ hdet]
+  rw [hmul, rank_mul_eq_left_of_isUnit_det _ _ (isUnit_nonsing_inv_det _ hdet),
+    rank_reindex_companion_sub_companion_eq_one hp hq hdegree hne]
+
+end CommRing
+
+end Polynomial
+
+namespace LinearMap
+
+open Module Polynomial
+
+variable {R V : Type*} [CommRing R]
+  [AddCommGroup V] [Module R V] [Module.Free R V] [Module.Finite R V]
+
+/-- If an endomorphism sends each vector of an ordered basis to its successor, up to the
+last vector, its matrix in that basis is the companion matrix of its characteristic
+polynomial. -/
+theorem toMatrix_eq_companion_of_basis_shift (A : Module.End R V) {d : ℕ}
+    (b : Basis (Fin d) R V) (hd : A.charpoly.natDegree = d)
+    (hshift : ∀ j : Fin d, ∀ hj : (j : ℕ) + 1 < d, A (b j) = b ⟨(j : ℕ) + 1, hj⟩) :
+    toMatrix b b A =
+      Matrix.reindex (finCongr hd) (finCongr hd) A.charpoly.companion := by
+  ext i j
+  simp only [toMatrix_apply, Matrix.reindex_apply, Matrix.submatrix_apply, companion_apply]
+  simp only [finCongr_symm, finCongr_apply, Fin.val_cast]
+  by_cases hj : (j : ℕ) + 1 < d
+  · rw [hshift j hj, Basis.repr_self, Finsupp.single_apply]
+    have hj_ne : d ≠ (j : ℕ) + 1 := by omega
+    simp [Fin.ext_iff, eq_comm, hd, hj_ne]
+  -- Cayley–Hamilton determines the last column from the preceding shifts.
+  have hlast : (j : ℕ) + 1 = d := by omega
+  let v := b ⟨0, by omega⟩
+  have horbit (k : ℕ) (hk : k < d) : (A ^ k) v = b ⟨k, hk⟩ := by
+    induction k with
+    | zero => simp [v]
+    | succ k ih =>
+      rw [pow_succ', mul_apply_eq_comp, ih (by omega), hshift]
+  have hc := DFunLike.congr_fun (A.aeval_self_charpoly) v
+  rw [aeval_eq_sum_range, hd, Finset.sum_range_succ] at hc
+  have hlead : A.charpoly.coeff d = 1 := hd ▸ A.charpoly_monic.coeff_natDegree
+  simp only [LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply, hlead, one_smul,
+    LinearMap.zero_apply, ← Fin.sum_univ_eq_sum_range] at hc
+  have horbit_fin (k : Fin d) : (A ^ (k : ℕ)) v = b k := horbit k k.isLt
+  have hcol : A (b j) = -∑ k : Fin d, A.charpoly.coeff k • b k := by
+    rw [← horbit j j.isLt, ← mul_apply_eq_comp, ← pow_succ', hlast]
+    simpa only [horbit_fin] using eq_neg_of_add_eq_zero_right hc
+  simp [hcol, hlast, hd, i.isLt.ne, Finsupp.single_apply]
+
+end LinearMap

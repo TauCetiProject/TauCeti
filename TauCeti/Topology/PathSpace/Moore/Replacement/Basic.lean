@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Constructions
-public import Mathlib.Topology.Homotopy.Equiv
+public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 public import TauCeti.Topology.PathSpace.Moore.Lifting
 public import TauCeti.Topology.PathSpace.Moore.Truncate
 
@@ -24,6 +23,8 @@ at `p e`, with the endpoint map `p' (e, γ) = γ.target`.
   homotopy inverse the projection `(e, γ) ↦ e`: shrinking each path to its start is a strong
   deformation retraction of `E'` onto the image of the inclusion
   (`TauCeti.MooreReplacement.shrinkHomotopy`, `TauCeti.MooreReplacement.homotopyEquiv`).
+  Moving the point `p e` along `γ` joins `p ∘ proj` to the endpoint map
+  (`TauCeti.MooreReplacement.homotopic_comp_proj_endpoint`).
 * The fibre `F'` of `p'` over `b` carries the **strict** right action `(e, γ) · ω = (e, γ · ω)` of
   the Moore loops at `b`, continuous in both variables.  No choice of lifting function for `p` is
   involved.
@@ -40,14 +41,24 @@ act strictly on `F` by `f · ω = Φ (f, ω)(end)`, and transport is strictly eq
 * `TauCeti.MooreReplacement.endpointLiftingFunction p`: the transitive lifting function of `p'`.
 * `TauCeti.MooreReplacement.Fiber p b`: the fibre `F'` of `p'` over `b`, with its right action of
   `MooreLoopSpace B b`.
+* `TauCeti.MooreReplacement.Fiber.actLoop ω`: the action of a Moore loop `ω` on `F'`, as a
+  continuous self-map.
+* `TauCeti.MooreReplacement.Fiber.homeomorphEndpointFiber p b`: `F'` is the fibre of `p'` over
+  `b`.
 * `TauCeti.MooreReplacement.Fiber.map h hh`: the equivariant map of fibres induced by a map `h`
   over `B`.
+* `TauCeti.MooreReplacement.Fiber.squareMap h g hsq hg`: the map of fibres induced by a map `h`
+  covering a map `g` of the bases, which intertwines the actions through `Ω g`.
 * `TauCeti.MooreLiftingFunction.transport`: transport `F' → F` along a lifting function.
 
 ## Main results
 
 * `TauCeti.MooreReplacement.isHurewiczFibration_endpoint`: `p'` is a Hurewicz fibration.
 * `TauCeti.MooreReplacement.homotopyEquiv`: `E ≃ₕ E'`, by the inclusion over `B`.
+* `TauCeti.MooreReplacement.isWeakHomotopyEquivalence_proj`: the projection `E' → E` is a weak
+  homotopy equivalence.
+* `TauCeti.MooreReplacement.Fiber.isEmbedding_val`, `TauCeti.MooreReplacement.Fiber.range_val`:
+  `F'` is embedded in `E'` as the preimage of `b` under `p'`.
 * `TauCeti.MooreLiftingFunction.transportHomotopyEquiv`: transport is a homotopy equivalence.
 * `TauCeti.MooreLiftingFunction.IsTransitive.transport_act`: transport is strictly equivariant.
 
@@ -202,6 +213,11 @@ theorem path_incl {p : C(E, B)} (e : E) : (incl p e).path = .refl (p e) := by
 theorem endpoint_incl {p : C(E, B)} (e : E) : endpoint p (incl p e) = p e := by
   simp
 
+/-- The inclusion `E → E'` is a map over `B`. -/
+@[simp]
+theorem endpoint_comp_incl (p : C(E, B)) : (endpoint p).comp (incl p) = p :=
+  ContinuousMap.ext endpoint_incl
+
 /-- The projection `E' → E`, `(e, γ) ↦ e`. -/
 def proj (p : C(E, B)) : C(MooreReplacement p, E) :=
   ⟨point, continuous_point⟩
@@ -257,6 +273,19 @@ theorem coe_homotopyEquiv (p : C(E, B)) : ⇑(homotopyEquiv p) = incl p :=
 theorem coe_homotopyEquiv_symm (p : C(E, B)) : ⇑(homotopyEquiv p).symm = proj p :=
   (rfl)
 
+/-- The projection `E' → E` of the Moore-path replacement is a weak homotopy equivalence. -/
+theorem isWeakHomotopyEquivalence_proj (p : C(E, B)) : (proj p).IsWeakHomotopyEquivalence :=
+  (homotopyEquiv p).symm.isWeakHomotopyEquivalence
+
+/-- **The end point of the Moore-path replacement is homotopic to `p ∘ proj`**: moving the point
+`p e` along the path `γ`, through the end points `γ(s ℓ)` of the truncations of `γ`, joins
+`(e, γ) ↦ p e` to `(e, γ) ↦ γ(ℓ)`. -/
+theorem homotopic_comp_proj_endpoint (p : C(E, B)) :
+    (p.comp (proj p)).Homotopic (endpoint p) := by
+  have h := ContinuousMap.Homotopic.comp (ContinuousMap.Homotopic.refl (endpoint p))
+    ⟨(shrinkHomotopy p).toHomotopy⟩
+  rwa [← ContinuousMap.comp_assoc, endpoint_comp_incl, ContinuousMap.comp_id] at h
+
 /-! ### The fibre and the action of the Moore loops -/
 
 /-- The fibre `F'` of the endpoint map over `b`: the pairs `(e, γ)` with `γ` ending at `b`. -/
@@ -280,7 +309,7 @@ theorem val_eq_subtypeVal (x : Fiber p b) : x.val = Subtype.val x :=
 
 @[simp]
 theorem target_path_val (x : Fiber p b) : x.val.path.target = b :=
-  x.2
+  x.property
 
 @[ext]
 theorem ext {x y : Fiber p b} (h : x.val = y.val) : x = y :=
@@ -288,7 +317,25 @@ theorem ext {x y : Fiber p b} (h : x.val = y.val) : x = y :=
 
 @[fun_prop]
 theorem continuous_val : Continuous (val : Fiber p b → MooreReplacement p) :=
-  continuous_subtype_val
+  continuous_subtypeVal
+
+/-- The fibre `F'` over `b` is embedded in the total space of the replacement. -/
+theorem isEmbedding_val : Topology.IsEmbedding (val : Fiber p b → MooreReplacement p) :=
+  Topology.IsEmbedding.subtypeVal
+
+/-- The fibre `F'` over `b` is the preimage of `b` under the endpoint map. -/
+@[simp]
+theorem range_val : Set.range (val : Fiber p b → MooreReplacement p) = endpoint p ⁻¹' {b} :=
+  Set.ext fun x ↦ ⟨by rintro ⟨y, rfl⟩; exact y.property, fun h ↦ ⟨⟨x, h⟩, rfl⟩⟩
+
+variable (p b) in
+/-- The projection of the Moore fibre to `E`, `(e, γ) ↦ e`. -/
+def proj : C(Fiber p b, E) :=
+  ⟨fun x ↦ x.val.point, continuous_point.comp continuous_val⟩
+
+@[simp]
+theorem proj_apply (x : Fiber p b) : proj p b x = x.val.point :=
+  (rfl)
 
 /-- The point `(e, γ)` of the fibre, for a pair whose path ends at `b`. -/
 def mk' (x : MooreReplacement p) (h : x.path.target = b) : Fiber p b :=
@@ -296,6 +343,28 @@ def mk' (x : MooreReplacement p) (h : x.path.target = b) : Fiber p b :=
 
 @[simp]
 theorem val_mk' (x : MooreReplacement p) (h : x.path.target = b) : (mk' x h).val = x :=
+  (rfl)
+
+/-- A family of points of the fibre is continuous when the family of underlying pairs is. -/
+@[fun_prop]
+theorem continuous_mk' {Y : Type*} [TopologicalSpace Y] {f : Y → MooreReplacement p}
+    (hf : Continuous f) (h : ∀ y, (f y).path.target = b) : Continuous fun y ↦ mk' (f y) (h y) :=
+  hf.subtype_mk _
+
+/-- The fibre `F'` is the fibre of the endpoint map `p'` over `b`: a point of `F'` is sent to its
+underlying pair. -/
+def homeomorphEndpointFiber (p : C(E, B)) (b : B) : Fiber p b ≃ₜ {x // endpoint p x = b} :=
+  (Homeomorph.refl (MooreReplacement p)).subtype fun x ↦ by
+    rw [endpoint_apply, Homeomorph.refl_apply, id_eq]
+
+@[simp]
+theorem coe_homeomorphEndpointFiber_apply (p : C(E, B)) (b : B) (x : Fiber p b) :
+    (homeomorphEndpointFiber p b x : MooreReplacement p) = x.val :=
+  (rfl)
+
+@[simp]
+theorem val_homeomorphEndpointFiber_symm_apply (p : C(E, B)) (b : B)
+    (x : {x // endpoint p x = b}) : ((homeomorphEndpointFiber p b).symm x).val = x :=
   (rfl)
 
 /-- The right action of a Moore loop `ω` at `b` on the fibre: `(e, γ) · ω = (e, γ · ω)`. -/
@@ -331,6 +400,15 @@ theorem continuous_act :
     ((continuous_path.comp (continuous_val.comp continuous_fst)).moorePath_trans
       (MooreLoopSpace.continuous_toMoorePath.comp continuous_snd) _) _).subtype_mk _
 
+/-- The right action of a fixed Moore loop `ω` at `b` on the fibre `F'`, `x ↦ x · ω`, as a
+continuous self-map. -/
+def actLoop (ω : MooreLoopSpace B b) : C(Fiber p b, Fiber p b) :=
+  ⟨fun x ↦ x.act ω, continuous_act.comp (continuous_id.prodMk continuous_const)⟩
+
+@[simp]
+theorem actLoop_apply (ω : MooreLoopSpace B b) (x : Fiber p b) : actLoop ω x = x.act ω :=
+  (rfl)
+
 /-- The **strict right action** of the Moore loops at `b` on the fibre `F'`, as a left action of
 the opposite monoid. -/
 instance : MulAction (MooreLoopSpace B b)ᵐᵒᵖ (Fiber p b) where
@@ -359,18 +437,19 @@ open MooreReplacement
 `f · ω = Φ (f, ω)(end)`.  It is a strict action when `Φ` is transitive. -/
 def fiberAct {p : C(E, B)} (Φ : MooreLiftingFunction p) (b : B) (f : {e // p e = b})
     (ω : MooreLoopSpace B b) : {e // p e = b} :=
-  ⟨(Φ.lift f ω.toMoorePath (by rw [ω.source_eq, f.2])).target, by rw [target_lift, ω.target_eq]⟩
+  ⟨(Φ.lift f ω.toMoorePath (by rw [ω.source_eq, f.property])).target, by rw [target_lift,
+      ω.target_eq]⟩
 
 @[simp]
 theorem coe_fiberAct {p : C(E, B)} (Φ : MooreLiftingFunction p) (b : B) (f : {e // p e = b})
     (ω : MooreLoopSpace B b) :
-    (Φ.fiberAct b f ω : E) = (Φ.lift f ω.toMoorePath (by rw [ω.source_eq, f.2])).target :=
+    (Φ.fiberAct b f ω : E) = (Φ.lift f ω.toMoorePath (by rw [ω.source_eq, f.property])).target :=
   (rfl)
 
 /-- The action through a lifting function is continuous in both variables. -/
 theorem continuous_fiberAct {p : C(E, B)} (Φ : MooreLiftingFunction p) (b : B) :
     Continuous fun q : {e // p e = b} × MooreLoopSpace B b ↦ Φ.fiberAct b q.1 q.2 :=
-  (MoorePath.continuous_target.comp (Φ.continuous_lift (continuous_subtype_val.comp continuous_fst)
+  (MoorePath.continuous_target.comp (Φ.continuous_lift (continuous_subtypeVal.comp continuous_fst)
     (MooreLoopSpace.continuous_toMoorePath.comp continuous_snd) _)).subtype_mk _
 
 /-- The unit loop acts trivially, for any lifting function: the lift of a path of length zero is
@@ -380,6 +459,17 @@ theorem fiberAct_one {p : C(E, B)} (Φ : MooreLiftingFunction p) (b : B) (f : {e
     Φ.fiberAct b f 1 = f :=
   Subtype.ext <| by
     rw [coe_fiberAct, Φ.lift_eq_refl_of_length_eq_zero _ _ _ (by simp), MoorePath.target_refl]
+
+/-- **The Moore loops act trivially on the fibre of a product projection**: lifting a loop at `b`
+from `(b, f)` through the lifting function of `B × F → B` pairs it with the constant path at `f`,
+so it ends at `(b, f)`. -/
+@[simp]
+theorem fiberAct_fst {F : Type*} [TopologicalSpace F] (b : B)
+    (f : {e // (ContinuousMap.fst : C(B × F, B)) e = b}) (ω : MooreLoopSpace B b) :
+    (fst F).fiberAct b f ω = f := by
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · exact ((fst F).target_lift _ _ _).trans (ω.target_eq.trans f.property.symm)
+  · rw [coe_fiberAct, MoorePath.target_def, fst_lift_apply]
 
 /-- For a transitive lifting function, the action of the Moore loops on the fibre is a right
 action: acting by `ω * ω'` is acting by `ω`, then by `ω'`. -/
@@ -397,6 +487,14 @@ abbrev IsTransitive.mulAction {p : C(E, B)} {Φ : MooreLiftingFunction p} (hΦ :
   smul ω f := Φ.fiberAct b f ω.unop
   one_smul := Φ.fiberAct_one b
   mul_smul ω ω' f := hΦ.fiberAct_mul b f ω'.unop ω.unop
+
+/-- A Moore loop `ω` acts on the fibre, through a transitive lifting function, by `fiberAct`. -/
+@[simp]
+theorem IsTransitive.op_smul_eq_fiberAct {p : C(E, B)} {Φ : MooreLiftingFunction p}
+    (hΦ : Φ.IsTransitive) (b : B) (f : {e // p e = b}) (ω : MooreLoopSpace B b) :
+    letI := hΦ.mulAction b
+    op ω • f = Φ.fiberAct b f ω :=
+  (rfl)
 
 /-- The action through a transitive lifting function is continuous. -/
 theorem IsTransitive.continuousSMul {p : C(E, B)} {Φ : MooreLiftingFunction p}
@@ -436,16 +534,27 @@ theorem IsTransitive.transport_act {p : C(E, B)} {Φ : MooreLiftingFunction p}
 
 private theorem target_path_incl_val {p : C(E, B)} {b : B} (f : {e // p e = b}) :
     (incl p f).path.target = b := by
-  simp [f.2]
+  simp [f.property]
 
 /-- The inclusion of the fibre of `p` into the fibre `F'`, `f ↦ (f, const)`. -/
 def fiberIncl (p : C(E, B)) (b : B) : C({e // p e = b}, Fiber p b) :=
   ⟨fun f ↦ Fiber.mk' (incl p f) (target_path_incl_val f),
-    ((incl p).continuous.comp continuous_subtype_val).subtype_mk _⟩
+    ((incl p).continuous.comp continuous_subtypeVal).subtype_mk _⟩
 
 @[simp]
 theorem val_fiberIncl {p : C(E, B)} (b : B) (f : {e // p e = b}) :
     (fiberIncl p b f).val = incl p f :=
+  (rfl)
+
+/-- The inclusion `f ↦ (f, const)` of the fibre of `p`, read as the preimage `p ⁻¹' {b}`, into the
+fibre `F'`. This is `fiberIncl` on the same points, for maps such as transport whose domain is the
+preimage rather than the subtype `{e // p e = b}`. -/
+def preimageFiberIncl (p : C(E, B)) (b : B) : C(p ⁻¹' {b}, Fiber p b) :=
+  (fiberIncl p b).comp ⟨fun f ↦ ⟨f, f.property⟩, continuous_subtypeVal.subtype_mk _⟩
+
+@[simp]
+theorem val_preimageFiberIncl {p : C(E, B)} (b : B) (f : p ⁻¹' {b}) :
+    (preimageFiberIncl p b f).val = incl p f :=
   (rfl)
 
 @[simp]
@@ -573,6 +682,88 @@ theorem map_comp (h : C(E, E')) (h' : C(E', E'')) (hh : p'.comp h = p) (hh' : p'
     map (b := b) (h'.comp h) (by rw [← ContinuousMap.comp_assoc, hh', hh]) =
       (map h' hh').comp (map h hh) :=
   ContinuousMap.ext fun _ ↦ ext (MooreReplacement.ext (by simp) (by simp))
+
+/-- Transport along the lifting function of the endpoint map, after the map of fibres induced by
+the inclusion `E → E'`, is the identity of the underlying pairs: `(e, γ) ↦ (e, const · γ) = (e, γ)`.
+So the fibre `F'` of `p` is identified with the fibre over `b` of its replacement `p'`. -/
+theorem coe_transport_map_incl (x : Fiber p b) :
+    ((endpointLiftingFunction p).transport b (map (incl p) (endpoint_comp_incl p) x) :
+      MooreReplacement p) = x.val := by
+  rw [MooreLiftingFunction.coe_transport, endpointLiftingFunction_lift, MoorePath.target_def]
+  refine MooreReplacement.ext (by simp) ?_
+  simp [MoorePath.truncate_length, MoorePath.refl_trans]
+
+end MooreReplacement.Fiber
+
+/-! ### Maps of fibres covering a map of the bases -/
+
+namespace MooreReplacement.Fiber
+
+variable {E E' E'' B B' B'' : Type*} [TopologicalSpace E] [TopologicalSpace E']
+  [TopologicalSpace E''] [TopologicalSpace B] [TopologicalSpace B'] [TopologicalSpace B'']
+  {p : C(E, B)} {p' : C(E', B')} {p'' : C(E'', B'')} {b : B} {b' : B'} {b'' : B''}
+
+/-- The map of fibres of the Moore-path replacements induced by a commutative square: a map
+`h : E → E'` covering `g : B → B'`, that is with `p' ∘ h = g ∘ p`, sends `(e, γ)` in the fibre over
+`b` to `(h e, g ∘ γ)` in the fibre over `b' = g b`. -/
+def squareMap (h : C(E, E')) (g : C(B, B')) (hsq : p'.comp h = g.comp p) (hg : g b = b') :
+    C(Fiber p b, Fiber p' b') :=
+  ⟨fun x ↦ ⟨MooreReplacement.mk (h x.val.point) (x.val.path.map g)
+      (((MoorePath.source_map g _).trans (congrArg g (source_path _))).trans
+        (DFunLike.congr_fun hsq _).symm),
+      (congrArg MoorePath.target (path_mk _ _ _)).trans
+        (((MoorePath.target_map g _).trans (congrArg g (target_path_val x))).trans hg)⟩,
+    (continuous_mk (h.continuous.comp (continuous_point.comp continuous_val))
+      ((MoorePath.continuous_map g).comp (continuous_path.comp continuous_val)) _).subtype_mk _⟩
+
+@[simp]
+theorem point_squareMap (h : C(E, E')) (g : C(B, B')) (hsq : p'.comp h = g.comp p)
+    (hg : g b = b') (x : Fiber p b) :
+    (squareMap h g hsq hg x).val.point = h x.val.point := by
+  rw [val_eq_subtypeVal]
+  exact point_mk _ _ _
+
+@[simp]
+theorem path_squareMap (h : C(E, E')) (g : C(B, B')) (hsq : p'.comp h = g.comp p)
+    (hg : g b = b') (x : Fiber p b) :
+    (squareMap h g hsq hg x).val.path = x.val.path.map g := by
+  rw [val_eq_subtypeVal]
+  exact path_mk _ _ _
+
+/-- The induced map of fibres intertwines the actions of the Moore loops through the map
+`Ω g : Ω_b B → Ω_{b'} B'`. -/
+theorem squareMap_act (h : C(E, E')) (g : C(B, B')) (hsq : p'.comp h = g.comp p)
+    (hg : g b = b') (x : Fiber p b) (ω : MooreLoopSpace B b) :
+    squareMap h g hsq hg (x.act ω) = (squareMap h g hsq hg x).act (MooreLoopSpace.map g hg ω) :=
+  ext (MooreReplacement.ext (by simp) (by simp [MoorePath.map_trans]))
+
+/-- Over the identity of `B`, the induced map of fibres is the map `Fiber.map h` over `B`. -/
+theorem squareMap_id (h : C(E, E')) {q : C(E', B)} (hh : q.comp h = p) :
+    squareMap (b := b) h (.id B) (by rw [ContinuousMap.id_comp, hh]) (ContinuousMap.id_apply b) =
+      map h hh :=
+  ContinuousMap.ext fun _ ↦ ext (MooreReplacement.ext (by simp) (by simp [MoorePath.map_id]))
+
+/-- Pasting two commutative squares induces the composite of the maps of fibres. -/
+theorem squareMap_comp (h : C(E, E')) (g : C(B, B')) (h' : C(E', E'')) (g' : C(B', B''))
+    (hsq : p'.comp h = g.comp p) (hsq' : p''.comp h' = g'.comp p') (hg : g b = b')
+    (hg' : g' b' = b'') :
+    squareMap (h'.comp h) (g'.comp g)
+        (by rw [← ContinuousMap.comp_assoc, hsq', ContinuousMap.comp_assoc, hsq,
+          ContinuousMap.comp_assoc])
+        (by rw [ContinuousMap.comp_apply, hg, hg']) =
+      (squareMap h' g' hsq' hg').comp (squareMap h g hsq hg) :=
+  ContinuousMap.ext fun _ ↦ ext (MooreReplacement.ext (by simp) (by simp [MoorePath.map_map]))
+
+/-- On the paths of length zero, the induced map of fibres is the map of the fibres of `p` and
+`p'` induced by `h`: it sends `(e, const)` to `(h e, const)`. -/
+theorem squareMap_fiberIncl (h : C(E, E')) (g : C(B, B')) (hsq : p'.comp h = g.comp p)
+    (hg : g b = b') (f : {e // p e = b}) :
+    squareMap h g hsq hg (MooreLiftingFunction.fiberIncl p b f) =
+      MooreLiftingFunction.fiberIncl p' b' ⟨h f, by
+        rw [← ContinuousMap.comp_apply p' h, hsq, ContinuousMap.comp_apply, f.property, hg]⟩ :=
+  ext (MooreReplacement.ext (by simp) (by
+    simp only [path_squareMap, MooreLiftingFunction.val_fiberIncl, path_incl, MoorePath.map_refl]
+    exact congrArg MoorePath.refl (DFunLike.congr_fun hsq f.val).symm))
 
 end MooreReplacement.Fiber
 

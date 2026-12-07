@@ -21,7 +21,10 @@ analytic one, computed by contour integration.
 The representative `f` is any function whose germ on the punctured neighbourhood of `a` is `φ`;
 its value at `a` plays no role. The radius bound is uniform in `n`: a single eventual statement in
 `ρ → 0⁺` gives the equality for all integer orders at once, so one small circle computes every
-Laurent coefficient of `φ`.
+Laurent coefficient of `φ`. On each such circle, vanishing of all coefficients below an integer
+characterizes that integer as a lower bound on the meromorphic order. The coefficients of a
+product are finite convolutions of the factor coefficients on the same sufficiently small
+circles, with summation limits given by lower bounds on the orders of the factors.
 
 ## References
 
@@ -45,9 +48,9 @@ theorem eventually_coeff_laurentSeries_eq_circleLaurentCoeff {φ : meromorphicGe
   -- Write `f` as `(z - a)⁻ᴺ h z` with `h` analytic on a disc around `a`. On a circle inside that
   -- disc, the circle coefficient of order `n` of `f` is the circle coefficient of order `n + N` of
   -- `h`. For `n + N ≥ 0` it is a coefficient of the Cauchy power series of `h`, which is the power
-  -- series of `h` at `a`; for `n + N < 0` the integrand is holomorphic on the closed disc and the
-  -- integral vanishes by the Cauchy–Goursat theorem.
-  obtain ⟨N, hN⟩ := coe_mem_meromorphicGerms.1 (hφ ▸ φ.2)
+  -- series of `h` at `a`; for `n + N < 0` it vanishes because `h` is holomorphic on the closed
+  -- disc.
+  obtain ⟨N, hN⟩ := coe_mem_meromorphicGerms.1 (hφ ▸ φ.property)
   set h : ℂ → ℂ := fun z ↦ (z - a) ^ N • f z
   have hfh : ∀ z ≠ a, f z = ((z - a) ^ N)⁻¹ * h z := fun z hz ↦ by
     simp only [h, smul_eq_mul, inv_mul_cancel_left₀ (pow_ne_zero N (sub_ne_zero.2 hz))]
@@ -68,14 +71,42 @@ theorem eventually_coeff_laurentSeries_eq_circleLaurentCoeff {φ : meromorphicGe
     have hp := (hρ' ▸ hdiff).hasFPowerSeriesOnBall (Real.toNNReal_pos.2 hρ)
     rw [ofPowerSeries_apply_coeff, hp.hasFPowerSeriesAt.coeff_taylorSeries,
       circleLaurentCoeff_natCast, hρ']
-  · rw [ofPowerSeries_apply, embDomain_of_notMem_range, circleLaurentCoeff_def]
-    · -- The exponent `-(n + N) - 1` is a natural number `k`, so the integrand is holomorphic.
-      obtain ⟨k, hk⟩ : ∃ k : ℕ, -(n + N) - 1 = k := ⟨(-(n + N) - 1).toNat, by omega⟩
-      simp_rw [hk, zpow_natCast, smul_eq_mul]
-      rw [DiffContOnCl.circleIntegral_eq_zero hρ.le, mul_zero]
-      exact ((differentiableOn_id.sub_const a).pow k |>.mul hdiff).diffContOnCl_ball subset_rfl
-    · rintro ⟨m, hm⟩
-      simp only [Nat.castOrderEmbedding_apply] at hm
-      omega
+  · rw [ofPowerSeries_apply, embDomain_of_notMem_range,
+      circleLaurentCoeff_eq_zero_of_differentiable_on_off_countable_of_neg hρ.le
+        Set.countable_empty hdiff.continuousOn
+        (fun z hz ↦ (hεh ((mem_ball.1 hz.1).trans hρε)).differentiableAt) hnN]
+    rintro ⟨m, hm⟩
+    simp only [Nat.castOrderEmbedding_apply] at hm
+    omega
 
 end TauCeti.meromorphicGerms
+
+open TauCeti TauCeti.meromorphicGerms
+
+/-- On every sufficiently small circle about a meromorphic point, an integer bounds the order
+from below exactly when all Laurent coefficients below that integer vanish. The same circles
+work for every bound, even when the germ vanishes. -/
+theorem MeromorphicAt.eventually_le_meromorphicOrderAt_iff_circleLaurentCoeff_eq_zero
+    {a : ℂ} {f : ℂ → ℂ} (hf : MeromorphicAt f a) :
+    ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ∀ m : ℤ, (m : WithTop ℤ) ≤ meromorphicOrderAt f a ↔
+      ∀ n < m, circleLaurentCoeff f a ρ n = 0 := by
+  filter_upwards [eventually_coeff_laurentSeries_eq_circleLaurentCoeff (coe_mk f hf)] with ρ hρ m
+  simp only [← hρ, ← order_mk f hf, ← orderTop_laurentSeries, le_orderTop_iff_forall,
+    WithTop.coe_lt_coe]
+
+/-- On every sufficiently small circle, the Laurent coefficient of degree `n` of a product is
+the convolution over `[l, n - r]` for any lower bounds `l` and `r` on the factor orders. -/
+theorem MeromorphicAt.eventually_circleLaurentCoeff_mul_eq_sum
+    {a : ℂ} {f g : ℂ → ℂ} (hf : MeromorphicAt f a) (hg : MeromorphicAt g a) :
+    ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ∀ {l r : ℤ}, (l : WithTop ℤ) ≤ meromorphicOrderAt f a →
+      (r : WithTop ℤ) ≤ meromorphicOrderAt g a → ∀ n : ℤ,
+      circleLaurentCoeff (f * g) a ρ n =
+        ∑ i ∈ Finset.Icc l (n - r),
+          circleLaurentCoeff f a ρ i * circleLaurentCoeff g a ρ (n - i) := by
+  filter_upwards [eventually_coeff_laurentSeries_eq_circleLaurentCoeff (coe_mk f hf),
+    eventually_coeff_laurentSeries_eq_circleLaurentCoeff (coe_mk g hg),
+    eventually_coeff_laurentSeries_eq_circleLaurentCoeff (coe_mk (f * g) (hf.mul hg))] with
+    ρ hρf hρg hρfg l r hl hr n
+  simp only [← hρfg, mk_mul hf hg, ← hρf, ← hρg]
+  exact coeff_laurentSeries_mul_eq_sum
+    (by simpa only [order_mk] using hl) (by simpa only [order_mk] using hr) n

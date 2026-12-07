@@ -11,7 +11,7 @@ public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
 import Mathlib.Analysis.MeanInequalitiesPow
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Normed.Lp.WeightedSum
-import TauCeti.Analysis.PSeries
+import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
@@ -38,7 +38,10 @@ hypotheses, and then transferred to real sums.
   `‖(f ⋆ g) x‖ₑ ≤ ‖L‖ₑ (‖f‖ₑ ⋆ ‖g‖ₑ) x`.
 * `DiscreteConvolution.tsum_addRingConvolution_sq_le` and
   `DiscreteConvolution.tsum_addRingConvolution_sq_le'`: **Young's inequality**
-  `‖f ⋆ g‖₂ ≤ ‖g‖₁ ‖f‖₂` and `‖f ⋆ g‖₂ ≤ ‖f‖₁ ‖g‖₂` for `ℝ≥0∞`-valued families, in squared form.
+  `‖f ⋆ g‖₂ ≤ ‖g‖₁ ‖f‖₂` and `‖f ⋆ g‖₂ ≤ ‖f‖₁ ‖g‖₂` for `ℝ≥0∞`-valued families, in squared form,
+  and `DiscreteConvolution.tsum_addRingConvolution_sq_rpow_le'`, the second with square roots.
+* `DiscreteConvolution.mul_sum_le_addRingConvolution`: a weighted sum of almost orthogonal pieces
+  is dominated by a convolution with a kernel supported near the origin.
 * `DiscreteConvolution.tsum_sq_mul_addRingConvolution_le`: the weighted (tame) estimate
   `‖ω (f ⋆ g)‖₂² ≤ 2 c² (‖g‖₁² ‖ω f‖₂² + ‖f‖₁² ‖ω g‖₂²)` for a weight with
   `ω (x + y) ≤ c (ω x + ω y)`.
@@ -80,16 +83,16 @@ theorem addConvolutionExists_of_memℓp [CompleteSpace F] (L : E →L[𝕜] E' �
   obtain ⟨C, hC⟩ := memℓp_infty_iff.1 hf
   have hg' : Summable fun y ↦ ‖g y‖ := by simpa using (memℓp_gen_iff (by simp)).1 hg
   -- The second coordinate is injective on the fibre at `x`.
-  have hinj : Function.Injective fun ab : addFiber x ↦ ab.1.2 := fun ab ab' h ↦ by
-    have h₁ := mem_addFiber.1 ab.2
-    have h₂ := mem_addFiber.1 ab'.2
-    have h' : ab.1.2 = ab'.1.2 := h
-    refine Subtype.ext <| Prod.ext (add_right_cancel (b := ab.1.2) ?_) h
+  have hinj : Function.Injective fun ab : addFiber x ↦ ab.val.2 := fun ab ab' h ↦ by
+    have h₁ := mem_addFiber.1 ab.property
+    have h₂ := mem_addFiber.1 ab'.property
+    have h' : ab.val.2 = ab'.val.2 := h
+    refine Subtype.ext <| Prod.ext (add_right_cancel (b := ab.val.2) ?_) h
     rw [h₁, h', h₂]
   refine Summable.of_norm_bounded ((hg'.comp_injective hinj).mul_left (‖L‖ * C)) fun ab ↦ ?_
-  calc ‖L.toLinearMap₁₂ (f ab.1.1) (g ab.1.2)‖ ≤ ‖L‖ * ‖f ab.1.1‖ * ‖g ab.1.2‖ :=
+  calc ‖L.toLinearMap₁₂ (f ab.val.1) (g ab.val.2)‖ ≤ ‖L‖ * ‖f ab.val.1‖ * ‖g ab.val.2‖ :=
         L.le_opNorm₂ _ _
-    _ ≤ ‖L‖ * C * ‖g ab.1.2‖ := by
+    _ ≤ ‖L‖ * C * ‖g ab.val.2‖ := by
         gcongr
         exact hC ⟨_, rfl⟩
 
@@ -149,6 +152,39 @@ theorem tsum_addRingConvolution_sq_le' [AddGroup G] (f g : G → ℝ≥0∞) :
     _ = (∑' x, f x) ^ 2 * ∑' x, g x ^ 2 := by
         rw [← AddOpposite.opEquiv.symm.tsum_eq f, ← AddOpposite.opEquiv.symm.tsum_eq (g · ^ 2)]
         simp only [AddOpposite.opEquiv_symm_apply, Function.comp_apply]
+
+/-- **Young's inequality** `‖f ⋆ g‖₂ ≤ ‖f‖₁ ‖g‖₂` for families in `ℝ≥0∞` on an additive group,
+with the `ℓ²` norms written as square roots of sums of squares. -/
+theorem tsum_addRingConvolution_sq_rpow_le' [AddGroup G] (f g : G → ℝ≥0∞) :
+    (∑' x, (f ⋆ᵣ₊ g) x ^ 2) ^ (2⁻¹ : ℝ) ≤ (∑' x, f x) * (∑' x, g x ^ 2) ^ (2⁻¹ : ℝ) := by
+  refine (ENNReal.rpow_le_rpow (tsum_addRingConvolution_sq_le' f g) (by norm_num)).trans_eq ?_
+  rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)]
+  congr 1
+  exact_mod_cast ENNReal.pow_rpow_inv_natCast two_ne_zero _
+
+/-- **Almost orthogonal sums are dominated by a convolution.** Let `t ⊆ A` be a finite set of
+indices and let `N j` vanish unless `k - j ∈ S`, and be at most `K n j` when `k - j ∈ S`. If the
+weight `w` splits as `w k ≤ w (k - j) w j` for those `j`, then `w k ∑_{j ∈ t} N j` is at most the
+convolution at `k` of the kernel `K w` on `S` with the weighted family `w n` on `A`. This is how
+the weighted blocks of a sum of almost orthogonal pieces are bounded before Young's inequality. -/
+theorem mul_sum_le_addRingConvolution [AddGroup G] {S A : Set G} {w N n : G → ℝ≥0∞} {K : ℝ≥0∞}
+    {k : G} {t : Finset G} (htA : (t : Set G) ⊆ A)
+    (hw : ∀ j ∈ t, k - j ∈ S → w k ≤ w (k - j) * w j)
+    (hnear : ∀ j ∈ t, k - j ∈ S → N j ≤ K * n j) (hfar : ∀ j ∈ t, k - j ∉ S → N j = 0) :
+    w k * ∑ j ∈ t, N j ≤ (S.indicator (fun d ↦ K * w d) ⋆ᵣ₊ A.indicator fun j ↦ w j * n j) k := by
+  rw [addRingConvolution_eq_tsum_sub, Finset.mul_sum, sum_eq_tsum_indicator]
+  refine _root_.tsum_le_tsum fun j ↦ ?_
+  by_cases hj : j ∈ t
+  · rw [Set.indicator_of_mem (Finset.mem_coe.2 hj), Set.indicator_of_mem (htA hj)]
+    by_cases hd : k - j ∈ S
+    · rw [Set.indicator_of_mem hd]
+      calc w k * N j ≤ w (k - j) * w j * (K * n j) := by
+            gcongr
+            exacts [hw j hj hd, hnear j hj hd]
+        _ = K * w (k - j) * (w j * n j) := by ring
+    · simp [hfar j hj hd]
+  · rw [Set.indicator_of_notMem (by exact_mod_cast hj)]
+    exact zero_le
 
 /-- **The weighted (tame) convolution estimate.** If the weight `ω` satisfies
 `ω (x + y) ≤ c (ω x + ω y)`, then
@@ -303,7 +339,7 @@ private theorem addConvolutionExists_of_summable_sq_one_add_abs_rpow_mul_norm [C
   unfold AddConvolutionExistsAt
   refine Summable.of_norm <| tsum_eNorm_ne_top_iff_summable_norm.1 <| ne_top_of_le_ne_top
     (ENNReal.mul_ne_top (eNorm_ne_top (x := L)) (ENNReal.mul_ne_top ha' hb')) ?_
-  calc ∑' ab : addFiber x, ‖L.toLinearMap₁₂ (a ab.1.1) (b ab.1.2)‖ₑ
+  calc ∑' ab : addFiber x, ‖L.toLinearMap₁₂ (a ab.val.1) (b ab.val.2)‖ₑ
       ≤ ∑' p : ℤ × ℤ, ‖L.toLinearMap₁₂ (a p.1) (b p.2)‖ₑ :=
         _root_.tsum_comp_le_tsum_of_injective Subtype.val_injective
           fun p : ℤ × ℤ ↦ ‖L.toLinearMap₁₂ (a p.1) (b p.2)‖ₑ

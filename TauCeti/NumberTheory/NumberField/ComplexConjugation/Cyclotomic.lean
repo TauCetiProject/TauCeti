@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
+public import TauCeti.FieldTheory.IntermediateField.Adjoin.AddInv
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.Basic
 public import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Algebra.Field.Basic
 
 /-!
 # Complex conjugation and the cyclotomic character
@@ -15,6 +19,24 @@ The conjugation attached to a complex infinite place above a real place acts on 
 by inversion. Its cyclotomic exponent is therefore `-1`. This identifies the arithmetic
 complex-conjugation element when a character on modular units is used to cut out a subfield.
 
+More generally, let `φ : L →+* ℂ` be an embedding of a field and `σ` an automorphism of `L` with
+`φ ∘ σ = conj ∘ φ` (Mathlib's `NumberField.ComplexEmbedding.IsConj φ σ`). Every root of unity `ζ`
+of `L` has `|φ ζ| = 1`, so `σ ζ = ζ⁻¹`, and the `p`-adic cyclotomic character of `σ` is `-1`.
+Likewise, for a primitive `n`-th root of unity `ζ` with `n > 2`, the quadratic character `δ` of
+`L / k(ζ + ζ⁻¹)` (`TauCeti.IntermediateField.addInvCharacter`) is `-1` at `σ`, since `ζ⁻¹ ≠ ζ`.
+
+## Main results
+
+* `NumberField.ComplexEmbedding.IsConj.apply_eq_inv_of_pow_eq_one`: a complex conjugation
+  inverts every root of unity.
+* `IsPrimitiveRoot.autToPow_complexConjugationAt`: the cyclotomic exponent of the conjugation at
+  a ramified infinite place is `-1`.
+* `IsPrimitiveRoot.addInvCharacter_apply_eq_neg_one_of_isConj`: for `n > 2`, complex conjugation
+  has value `-1` under the quadratic character of `L / k(ζ + ζ⁻¹)`.
+* `TauCeti.cyclotomicCharacter_eq_neg_one_of_isConj`,
+  `TauCeti.localCyclotomicCharacter_eq_neg_one_of_isConj`: complex conjugation has `p`-adic
+  cyclotomic character `-1`.
+
 ## Reference
 
 * J. S. Milne, *Class Field Theory*, Chapter VII, Lemma 7.3,
@@ -22,6 +44,21 @@ complex-conjugation element when a character on modular units is used to cut out
 -/
 
 public section
+
+namespace NumberField.ComplexEmbedding.IsConj
+
+variable {k L : Type*} [Field k] [Field L] [Algebra k L] {φ : L →+* ℂ} {σ : L ≃ₐ[k] L}
+
+/-- A complex conjugation inverts every root of unity: if `φ ∘ σ = conj ∘ φ` and `t ^ m = 1` with
+`m ≠ 0`, then `σ t = t⁻¹`. -/
+theorem apply_eq_inv_of_pow_eq_one (hσ : IsConj φ σ) {m : ℕ} (hm : m ≠ 0) {t : L}
+    (ht : t ^ m = 1) : σ t = t⁻¹ := by
+  apply φ.injective
+  rw [hσ.eq, map_inv₀, Complex.star_def]
+  exact (Complex.inv_eq_conj
+    (Complex.norm_eq_one_of_pow_eq_one (by rw [← map_pow, ht, map_one]) hm)).symm
+
+end NumberField.ComplexEmbedding.IsConj
 
 open NumberField NumberField.InfinitePlace TauCeti.NumberField
 
@@ -39,13 +76,62 @@ theorem autToPow_complexConjugationAt (hζ : IsPrimitiveRoot ζ m)
     apply eq_inv_of_mul_eq_one_left
     rw [← pow_succ, Nat.sub_add_cancel (NeZero.pos m), hζ.pow_eq_one]
   have hc : complexConjugationAt K w hw ζ = ζ ^ (m - 1) := by
-    apply w.embedding.injective
-    rw [(isConj_complexConjugationAt K w hw).eq, hinv, map_inv₀, Complex.star_def]
-    have hz : (w.embedding ζ) ^ m = 1 := by
-      rw [← map_pow, hζ.pow_eq_one, map_one]
-    exact (Complex.inv_eq_conj (Complex.norm_eq_one_of_pow_eq_one hz (NeZero.ne m))).symm
+    rw [hinv, (isConj_complexConjugationAt K w hw).apply_eq_inv_of_pow_eq_one (NeZero.ne m)
+      hζ.pow_eq_one]
   apply Units.ext
   rw [hζ.coe_autToPow_eq_natCast_iff.2 hc, Nat.cast_sub (NeZero.pos m), ZMod.natCast_self]
   simp
 
 end IsPrimitiveRoot
+
+/-! ### The quadratic character of `L / k(ζ + ζ⁻¹)` at complex conjugation -/
+
+namespace IsPrimitiveRoot
+
+open NumberField.ComplexEmbedding IntermediateField TauCeti.IntermediateField
+
+variable {n : ℕ} {k L : Type*} [Field k] [Field L] [Algebra k L] {ζ : L}
+
+/-- **`δ` is `-1` at complex conjugation.** For `n > 2`, an automorphism of `L` fixing
+`k(ζ + ζ⁻¹)` that is complex conjugation for a complex embedding `φ` of `L` has character `-1`:
+it sends `ζ` to the complex conjugate `ζ⁻¹ ≠ ζ`. -/
+theorem addInvCharacter_apply_eq_neg_one_of_isConj (hn : 2 < n) (hζ : IsPrimitiveRoot ζ n)
+    {φ : L →+* ℂ} {σ : L ≃ₐ[k⟮ζ + ζ⁻¹⟯] L} (hσ : IsConj φ σ) :
+    addInvCharacter k ζ σ = -1 := by
+  rw [addInvCharacter_apply_eq_neg_one_iff,
+    hσ.apply_eq_inv_of_pow_eq_one (by omega) hζ.pow_eq_one]
+  intro h
+  exact hζ.pow_ne_one_of_pos_of_lt two_ne_zero hn
+    ((TauCeti.sub_inv_eq_zero_iff (hζ.ne_zero (by omega))).1 (sub_eq_zero.2 h.symm))
+
+end IsPrimitiveRoot
+
+namespace TauCeti
+
+open NumberField.ComplexEmbedding
+
+variable (p : ℕ) [Fact p.Prime]
+
+/-- **Complex conjugation has cyclotomic character `-1`.** If `σ` is the conjugation of an
+embedding `φ : L →+* ℂ` of a field with all roots of unity of `p`-power order, then `σ` inverts
+them, so `χ_p(σ) = -1`. -/
+theorem cyclotomicCharacter_eq_neg_one_of_isConj {k L : Type*} [Field k] [Field L] [Algebra k L]
+    [∀ i, HasEnoughRootsOfUnity L (p ^ i)] {φ : L →+* ℂ} {σ : L ≃ₐ[k] L} (hσ : IsConj φ σ) :
+    cyclotomicCharacter L p σ.toRingEquiv = -1 :=
+  cyclotomicCharacter_eq_neg_one p fun _ t ht ↦ by
+    have ht0 : t ≠ 0 := by rintro rfl; simp [(Fact.out : p.Prime).ne_zero] at ht
+    rw [AlgEquiv.coe_toRingEquiv,
+      hσ.apply_eq_inv_of_pow_eq_one (pow_ne_zero _ (Fact.out : p.Prime).ne_zero) ht,
+      inv_mul_cancel₀ ht0]
+
+/-- **Complex conjugation in `G_F` has cyclotomic character `-1`.** For an embedding
+`ι : F^alg →+* ℂ` and its conjugation `σ ∈ G_F`, `χ_p(σ) = -1`. -/
+theorem localCyclotomicCharacter_eq_neg_one_of_isConj {F : Type*} [Field F]
+    {ι : AlgebraicClosure F →+* ℂ} {σ : Field.absoluteGaloisGroup F} (hσ : IsConj ι σ) :
+    localCyclotomicCharacter p F σ = -1 := by
+  have : CharZero (AlgebraicClosure F) := ι.charZero
+  have : NeZero (p : AlgebraicClosure F) := ⟨Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero⟩
+  rw [localCyclotomicCharacter_apply]
+  exact cyclotomicCharacter_eq_neg_one_of_isConj p hσ
+
+end TauCeti

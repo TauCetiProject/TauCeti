@@ -47,6 +47,9 @@ lemmas of Heegaard Floer theory.
 
 * `TauCeti.exists_nonneg_sum_smul_eq_zero_and_coeff_add_dual_pos_at`: Tucker's key lemma.
 * `TauCeti.exists_nonneg_sum_smul_eq_zero_and_forall_coeff_add_dual_pos`: Tucker's theorem.
+* `TauCeti.exists_nonneg_sum_smul_eq_zero_and_forall_coeff_add_apply_pos`: Tucker's theorem for
+  a finite family of linear functionals, with the functional on the dual realized as evaluation
+  at a vector.
 * `TauCeti.exists_nat_sum_nsmul_eq_zero_and_forall_coeff_add_dual_pos`: Tucker's theorem for a
   finite family in a free `ℤ`-module.
 * `TauCeti.exists_forall_dual_pos_iff`: Gordan's theorem.
@@ -161,6 +164,29 @@ theorem exists_nonneg_sum_smul_eq_zero_and_forall_coeff_add_dual_pos [Fintype ι
   · rw [Finset.sum_apply, LinearMap.sum_apply, ← Finset.sum_add_distrib]
     exact Finset.sum_pos' (fun k _ ↦ add_nonneg (hx k j) (hy k j)) ⟨j, Finset.mem_univ j, hpos j⟩
 
+/-- **Tucker's theorem for linear functionals.** For a finite family of linear functionals `a j`
+on `V` there are a nonnegative linear relation `x` among the `a j` and a vector `v` at which every
+`a j` is nonnegative, such that `x j + a j v > 0` for every `j`. This is Tucker's theorem in the
+dual of `V`, whose functional on the dual is realized as evaluation at a vector; `V` need not be
+finite-dimensional. -/
+theorem exists_nonneg_sum_smul_eq_zero_and_forall_coeff_add_apply_pos [Fintype ι]
+    (a : ι → Module.Dual K V) :
+    ∃ x : ι → K, ∃ v : V, 0 ≤ x ∧ ∑ j, x j • a j = 0 ∧ (∀ j, 0 ≤ a j v) ∧
+      ∀ j, 0 < x j + a j v := by
+  -- Apply Tucker's theorem in the finite-dimensional span `W` of the `a j`, every linear
+  -- functional on which is evaluation at a vector of `V`.
+  set W := Submodule.span K (Set.range a)
+  have : FiniteDimensional K W := FiniteDimensional.span_of_finite K (Set.finite_range a)
+  let a' : ι → W := fun j ↦ ⟨a j, Submodule.subset_span (Set.mem_range_self j)⟩
+  obtain ⟨x, y, hx, hsum, hy, hpos⟩ :=
+    exists_nonneg_sum_smul_eq_zero_and_forall_coeff_add_dual_pos (K := K) a'
+  obtain ⟨q, hq⟩ := (Subspace.quotDualCoannihilatorToDual_bijective W).2 y
+  obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ q
+  have hyv (j : ι) : y (a' j) = a j v := by
+    rw [← hq, Submodule.quotDualCoannihilatorToDual_apply]
+  refine ⟨x, v, hx, ?_, fun j ↦ hyv j ▸ hy j, fun j ↦ hyv j ▸ hpos j⟩
+  simpa [a'] using congrArg Subtype.val hsum
+
 /-- **Gordan's theorem.** Some linear functional is strictly positive on every vector of a finite
 family exactly when the only nonnegative linear relation among the vectors is the trivial one. -/
 theorem exists_forall_dual_pos_iff [Fintype ι] (a : ι → V) :
@@ -225,7 +251,7 @@ theorem exists_nat_sum_nsmul_eq_zero_and_forall_coeff_add_dual_pos [Fintype ι]
     by_contra h
     exact hk (Finset.mem_biUnion.2 ⟨j, Finset.mem_univ _, Finsupp.mem_support_iff.2 h⟩)
   -- Rational coordinates (on `S`) of lattice vectors with respect to an integral basis.
-  let e : N →+ (S → ℚ) := AddMonoidHom.mk' (fun n k ↦ (b.repr n k.1 : ℚ)) fun n n' ↦ by
+  let e : N →+ (S → ℚ) := AddMonoidHom.mk' (fun n k ↦ (b.repr n k.val : ℚ)) fun n n' ↦ by
     ext k
     simp
   obtain ⟨X, Y, hX, hsum, hY, hpos⟩ :=
@@ -245,7 +271,7 @@ theorem exists_nat_sum_nsmul_eq_zero_and_forall_coeff_add_dual_pos [Fintype ι]
     have : (0 : ℚ) ≤ z j := by rw [hz]; exact mul_nonneg hD'.le (hX j)
     rw [← hz]
     exact_mod_cast Int.toNat_of_nonneg (by exact_mod_cast this)
-  let m : N →+ ℤ := (∑ k : S, w k • b.coord k.1).toAddMonoidHom
+  let m : N →+ ℤ := (∑ k : S, w k • b.coord k.val).toAddMonoidHom
   have hm : ∀ n, (m n : ℚ) = E * Y (e n) := fun n ↦ by
     conv_rhs => rw [pi_eq_sum_univ' (e n)]
     simp only [m, LinearMap.toAddMonoidHom_coe, LinearMap.sum_apply, LinearMap.smul_apply,

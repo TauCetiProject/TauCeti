@@ -6,31 +6,27 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.CauchyIntegral
-import TauCeti.Analysis.Contour.Winding.Number.Circle
 import TauCeti.Topology.MetricSpace.EBall
 
 /-!
-# Circle Laurent coefficients and the two-circle Cauchy formula
+# Circle Laurent coefficients
 
 The circle integral defining a Laurent coefficient is independent of its positive radius
 provided the function is continuous on the intervening closed annulus and complex
-differentiable outside a countable exceptional set in its open interior. Under the same
-hypotheses, the two-circle Cauchy formula represents the function between the circles by
-the difference of its outer and inner Cauchy integrals, even at exceptional points.
-Neither result assumes that the function extends across the center: isolated essential
-singularities are allowed. When `f` is complex-differentiable on a circle with circle-integrable
-derivative, integrating around the circle also expresses the Laurent coefficients of `deriv f` in
-terms of those of `f` (`circleLaurentCoeff_deriv_of_differentiableAt`, `circleLaurentCoeff_deriv`).
+differentiable outside a countable exceptional set in its open interior.
+This result does not assume that the function extends across the center: isolated essential
+singularities are allowed. When the function is instead continuous on the whole closed disc
+bounded by the circle and complex differentiable off a countable set in the open disc, its
+negative-degree coefficients vanish
+(`circleLaurentCoeff_eq_zero_of_differentiable_on_off_countable_of_neg`). When `f` is
+complex-differentiable on a circle with circle-integrable derivative, integrating around the
+circle also expresses the Laurent coefficients of `deriv f` in terms of those of `f`
+(`circleLaurentCoeff_deriv_of_differentiableAt`, `circleLaurentCoeff_deriv`).
+Iterating, the coefficient of degree `n - m` of the `m`-th derivative is the falling factorial
+`n (n - 1) ⋯ (n - m + 1)` times the coefficient of degree `n` (`circleLaurentCoeff_iteratedDeriv`).
 
 The construction uses Mathlib's Cauchy-Goursat theorem for annuli,
-`Complex.circleIntegral_eq_of_differentiable_on_annulus_off_countable`, and its removable
-divided difference `dslope`. These are the integral ingredients for splitting a Laurent
-expansion into its positive and negative parts. The divided-difference proof of the
-two-circle formula is adapted from Mathlib's
-`Complex.circleIntegral_sub_inv_smul_of_differentiable_on_off_countable_aux`,
-by Yury Kudryashov, from a disc to an annulus. To include exceptional evaluation points,
-we reuse Mathlib's local power-series theorem, whose Cauchy formula extends to those points
-by continuity and closure.
+`Complex.circleIntegral_eq_of_differentiable_on_annulus_off_countable`.
 
 For the classical Cauchy and Laurent formulas, see John B. Conway,
 *Functions of One Complex Variable I*, Chapters IV (Complex Integration) and V (Singularities).
@@ -57,6 +53,11 @@ theorem circleLaurentCoeff_def (f : ℂ → E) (c : ℂ) (R : ℝ) (n : ℤ) :
     circleLaurentCoeff f c R n =
       (2 * π * I : ℂ)⁻¹ • ∮ z in C(c, R), (z - c) ^ (-n - 1) • f z := (rfl)
 
+/-- On the degenerate circle of radius zero every coefficient vanishes. -/
+@[simp] theorem circleLaurentCoeff_radius_zero (f : ℂ → E) (c : ℂ) (n : ℤ) :
+    circleLaurentCoeff f c 0 n = 0 := by
+  simp only [circleLaurentCoeff_def, circleIntegral.integral_radius_zero, smul_zero]
+
 /-- The nonnegative Laurent coefficients are exactly the coefficients of Mathlib's
 Cauchy power series, even for the degenerate circle of radius zero. -/
 theorem circleLaurentCoeff_natCast (f : ℂ → E) (c : ℂ) (R : ℝ) (n : ℕ) :
@@ -67,6 +68,19 @@ theorem circleLaurentCoeff_natCast (f : ℂ → E) (c : ℂ) (R : ℝ) (n : ℕ)
   simp only [one_div, smul_smul,
     show -(n : ℤ) - 1 = -((n + 1 : ℕ) : ℤ) by omega,
     zpow_neg, zpow_natCast, pow_succ, mul_inv, inv_pow]
+
+/-- On a closed disc on which `g` is complex differentiable, the nonnegative circle Laurent
+coefficients of `g` are its Taylor coefficients at the centre. -/
+theorem _root_.DifferentiableOn.circleLaurentCoeff_natCast_eq_iteratedDeriv [CompleteSpace E]
+    {g : ℂ → E} {c : ℂ} {R : ℝ} (hg : DifferentiableOn ℂ g (closedBall c R)) (hR : 0 < R)
+    (n : ℕ) : circleLaurentCoeff g c R n = (n.factorial : ℂ)⁻¹ • iteratedDeriv n g c := by
+  lift R to NNReal using hR.le
+  rw [circleLaurentCoeff_natCast, iteratedDeriv_eq_iteratedFDeriv,
+    ← (hg.hasFPowerSeriesOnBall (by exact_mod_cast hR)).factorial_smul 1 n,
+    ← Nat.cast_smul_eq_nsmul ℂ, smul_smul,
+    inv_mul_cancel₀ (by exact_mod_cast n.factorial_ne_zero), one_smul]
+  -- The coefficient `p.coeff n` is `p n` evaluated at the constant vector `1`.
+  simp only [FormalMultilinearSeries.apply_eq_pow_smul_coeff, one_pow, one_smul]
 
 /-- Coefficient extraction depends only on the values on the integrating circle. -/
 theorem circleLaurentCoeff_congr {f g : ℂ → E} {c : ℂ} {R : ℝ} (hR : 0 ≤ R)
@@ -91,7 +105,7 @@ degree `n` of `(z - c) ^ m • f z` is the coefficient of degree `n - m` of `f`.
 theorem circleLaurentCoeff_sub_zpow_smul_apply (f : ℂ → E) (c : ℂ) (R : ℝ) (m n : ℤ) :
     circleLaurentCoeff (fun z => (z - c) ^ m • f z) c R n = circleLaurentCoeff f c R (n - m) := by
   rcases eq_or_ne R 0 with (rfl | hR)
-  · simp only [circleLaurentCoeff_def, circleIntegral.integral_radius_zero]
+  · simp only [circleLaurentCoeff_radius_zero]
   simp only [circleLaurentCoeff_def, circleIntegral]
   congr 1
   refine intervalIntegral.integral_congr fun θ _ => ?_
@@ -106,11 +120,19 @@ theorem circleLaurentCoeff_add {f g : ℂ → E} {c : ℂ} {R : ℝ}
     circleLaurentCoeff (fun z => f z + g z) c R n =
       circleLaurentCoeff f c R n + circleLaurentCoeff g c R n := by
   rcases eq_or_ne R 0 with (rfl | hR)
-  · simp only [circleLaurentCoeff_def, circleIntegral.integral_radius_zero, smul_zero, add_zero]
+  · simp only [circleLaurentCoeff_radius_zero, add_zero]
   have hc : c ∉ sphere c |R| := by simpa [eq_comm] using hR
   simp only [circleLaurentCoeff_def, smul_add]
   rw [circleIntegral.integral_add (hf.sub_zpow_smul (-n - 1) hc)
     (hg.sub_zpow_smul (-n - 1) hc), smul_add]
+
+/-- Extracting coefficients commutes with subtraction of functions integrable on the circle. -/
+theorem circleLaurentCoeff_sub {f g : ℂ → E} {c : ℂ} {R : ℝ}
+    (hf : CircleIntegrable f c R) (hg : CircleIntegrable g c R) (n : ℤ) :
+    circleLaurentCoeff (fun z => f z - g z) c R n =
+      circleLaurentCoeff f c R n - circleLaurentCoeff g c R n := by
+  rw [eq_sub_iff_add_eq, ← circleLaurentCoeff_add (f := fun z => f z - g z) (hf.sub hg) hg n]
+  simp only [sub_add_cancel]
 
 /-- The Cauchy estimate for any integer Laurent coefficient, including negative degrees
 and the degenerate circle of radius zero. -/
@@ -118,8 +140,7 @@ theorem norm_circleLaurentCoeff_le {f : ℂ → E} {c : ℂ} {R M : ℝ} (hR : 0
     (hf : ∀ z ∈ sphere c R, ‖f z‖ ≤ M) (n : ℤ) :
     ‖circleLaurentCoeff f c R n‖ ≤ M * R ^ (-n) := by
   rcases hR.eq_or_lt with (rfl | hR)
-  · simp only [circleLaurentCoeff_def, circleIntegral.integral_radius_zero, smul_zero,
-      norm_zero]
+  · simp only [circleLaurentCoeff_radius_zero, norm_zero]
     exact mul_nonneg ((norm_nonneg _).trans (hf c (by simp))) (zpow_nonneg le_rfl _)
   have hp : R * R ^ (-n - 1) = R ^ (-n) := by
     calc
@@ -183,6 +204,22 @@ theorem circleLaurentCoeff_eq_of_differentiable_on_open_annulus_off_countable
   · simpa only [r', R', min_eq_left hle, max_eq_right hle] using heq.symm
   · simpa only [r', R', min_eq_right hle, max_eq_left hle] using heq
 
+/-- The negative-degree Laurent coefficients vanish on a circle bounding a closed disc on which the
+function is continuous and complex differentiable away from a countable exceptional set in the open
+disc. This is Mathlib's Cauchy-Goursat theorem for discs,
+`Complex.circleIntegral_eq_zero_of_differentiable_on_off_countable`, applied to
+`(z - c) ^ (-n - 1) • f z`. -/
+theorem circleLaurentCoeff_eq_zero_of_differentiable_on_off_countable_of_neg
+    {f : ℂ → E} {c : ℂ} {R : ℝ} {s : Set ℂ} (hR : 0 ≤ R) (hs : s.Countable)
+    (hc : ContinuousOn f (closedBall c R)) (hd : ∀ z ∈ ball c R \ s, DifferentiableAt ℂ f z)
+    {n : ℤ} (hn : n < 0) : circleLaurentCoeff f c R n = 0 := by
+  have hk : 0 ≤ -n - 1 := by omega
+  have hzero : (∮ z in C(c, R), (z - c) ^ (-n - 1) • f z) = 0 :=
+    Complex.circleIntegral_eq_zero_of_differentiable_on_off_countable hR hs
+      (((continuousOn_id.sub continuousOn_const).zpow₀ _ fun _ _ => Or.inr hk).smul hc)
+      (fun z hz => ((differentiableAt_id.sub_const c).zpow (Or.inr hk)).smul (hd z hz))
+  rw [circleLaurentCoeff_def, hzero, smul_zero]
+
 variable [CompleteSpace E]
 
 /-- A Laurent monomial has precisely its prescribed coefficient, in every integer degree. -/
@@ -204,77 +241,6 @@ variable [CompleteSpace E]
     rw [circleIntegral.integral_sub_center_inv c hR.ne',
       inv_smul_smul₀ (by simp [Real.pi_ne_zero])]
   · rw [circleIntegral.integral_sub_zpow_of_ne (by omega), zero_smul, smul_zero]
-
-/-- The circle integral of the divided difference `dslope f w` around a circle avoiding `w` is
-the difference of the Cauchy integral of `f` and the circle integral of `(z - w)⁻¹` times `f w`.
-Only integrability of `f` on the circle is needed. -/
-theorem circleIntegral_dslope_eq {f : ℂ → E} {c w : ℂ} {ρ : ℝ} (hρ : 0 ≤ ρ)
-    (hf : CircleIntegrable f c ρ) (hw : w ∉ sphere c ρ) :
-    (∮ z in C(c, ρ), dslope f w z) =
-      (∮ z in C(c, ρ), (z - w)⁻¹ • f z) - (∮ z in C(c, ρ), (z - w)⁻¹) • f w := by
-  have hne : ∀ z ∈ sphere c ρ, z ≠ w := fun _ hz => ne_of_mem_of_not_mem hz hw
-  have hw' : w ∉ sphere c |ρ| := by rwa [abs_of_nonneg hρ]
-  have hi₁ : CircleIntegrable (fun z => (z - w)⁻¹ • f z) c ρ := by
-    simpa only [zpow_neg_one] using hf.sub_zpow_smul (-1) hw'
-  have hi₂ : CircleIntegrable (fun z => (z - w)⁻¹ • f w) c ρ := by
-    simpa only [zpow_neg_one] using (circleIntegrable_const (f w) c ρ).sub_zpow_smul (-1) hw'
-  rw [← circleIntegral.integral_smul_const, ← circleIntegral.integral_sub hi₁ hi₂]
-  apply circleIntegral.integral_congr hρ
-  intro z hz
-  simp only [dslope_of_ne _ (hne z hz), slope, vsub_eq_sub, smul_sub]
-
-/-- The two-circle Cauchy formula on an annulus. The function is continuous on the closed
-annulus and complex differentiable outside a countable exceptional set in the open annulus.
-The evaluation point may belong to the exceptional set. -/
-theorem
-    two_pi_I_inv_smul_circleIntegral_sub_inv_smul_sub_of_differentiable_on_annulus_off_countable
-    {f : ℂ → E} {c w : ℂ} {r R : ℝ} (hr : 0 < r)
-    {s : Set ℂ} (hs : s.Countable) (hw : w ∈ ball c R \ closedBall c r)
-    (hc : ContinuousOn f (closedBall c R \ ball c r))
-    (hd : ∀ z ∈ (ball c R \ closedBall c r) \ s, DifferentiableAt ℂ f z) :
-    (2 * π * I : ℂ)⁻¹ •
-        ((∮ z in C(c, R), (z - w)⁻¹ • f z) -
-          ∮ z in C(c, r), (z - w)⁻¹ • f z) = f w := by
-  have hrw : r < dist w c := lt_of_not_ge hw.2
-  have hrR : r ≤ R := (hrw.trans hw.1).le
-  have hR : 0 < R := hr.trans_le hrR
-  have hU : IsOpen (ball c R \ closedBall c r) := isOpen_ball.sdiff isClosed_closedBall
-  have hUA : ball c R \ closedBall c r ⊆ closedBall c R \ ball c r :=
-    fun _ hz => ⟨ball_subset_closedBall hz.1, fun h => hz.2 (ball_subset_closedBall h)⟩
-  have hA : closedBall c R \ ball c r ∈ 𝓝 w := mem_of_superset (hU.mem_nhds hw) hUA
-  -- Mathlib's local Cauchy formula removes countable exceptions by continuity and closure.
-  have hdf : DifferentiableAt ℂ f w := by
-    obtain ⟨ε, hε, hεU⟩ := nhds_basis_closedBall.mem_iff.mp (hU.mem_nhds hw)
-    have hf := Complex.hasFPowerSeriesOnBall_of_differentiable_off_countable
-      (R := ⟨ε, hε.le⟩) hs (hc.mono (hεU.trans hUA))
-      (fun z hz => hd z ⟨hεU (ball_subset_closedBall hz.1), hz.2⟩) hε
-    exact hf.analyticAt.differentiableAt
-  -- Fill the divided difference at w; Cauchy-Goursat permits the enlarged exceptional set.
-  have hcd : ContinuousOn (dslope f w) (closedBall c R \ ball c r) :=
-    (continuousOn_dslope hA).2 ⟨hc, hdf⟩
-  have hid := Complex.circleIntegral_eq_of_differentiable_on_annulus_off_countable
-    hr hrR (hs.insert w) hcd (fun z hz =>
-      (differentiableAt_dslope_of_ne
-        (ne_of_mem_of_not_mem (mem_insert w s) hz.2).symm).2
-          (hd z (sdiff_subset_sdiff_right (subset_insert w s) hz)))
-  have hRA : sphere c R ⊆ closedBall c R \ ball c r := by
-    intro z hz
-    exact ⟨sphere_subset_closedBall hz, fun hzr =>
-      (not_lt_of_ge hrR) ((mem_sphere.mp hz) ▸ hzr)⟩
-  have hrA : sphere c r ⊆ closedBall c R \ ball c r := by
-    intro z hz
-    exact ⟨closedBall_subset_closedBall hrR (sphere_subset_closedBall hz),
-      fun h => (ne_of_lt h) (mem_sphere.mp hz)⟩
-  have hwR : w ∉ sphere c R := fun h => (ne_of_lt hw.1) (mem_sphere.mp h)
-  have hwr : w ∉ sphere c r := fun h => hw.2 (sphere_subset_closedBall h)
-  rw [circleIntegral_dslope_eq hR.le ((hc.mono hRA).circleIntegrable hR.le) hwR,
-    circleIntegral_dslope_eq hr.le ((hc.mono hrA).circleIntegrable hr.le) hwr,
-    circleIntegral.integral_sub_inv_of_mem_ball hw.1,
-    Contour.circleIntegral_sub_inv_eq_zero_of_lt_dist hr.le hrw, zero_smul, sub_zero] at hid
-  have hdiff : (∮ z in C(c, R), (z - w)⁻¹ • f z) -
-      (∮ z in C(c, r), (z - w)⁻¹ • f z) = (2 * π * I : ℂ) • f w :=
-    sub_eq_iff_eq_add.mpr ((sub_eq_iff_eq_add.mp hid).trans (add_comm _ _))
-  rw [hdiff, inv_smul_smul₀ (by simp [Real.pi_ne_zero])]
 
 /-- If `f` is complex-differentiable at every point of `Metric.sphere c R` (`0 < R`) and `deriv f`
 is circle-integrable on `C(c, R)`, then the `n`-th circle Laurent coefficient of `deriv f` equals
@@ -331,5 +297,26 @@ theorem circleLaurentCoeff_deriv {f : ℂ → E} {c : ℂ} {r ρ : ℝ} {R : ℝ
   exact circleLaurentCoeff_deriv_of_differentiableAt hρ_pos
     (fun z hz => (hf z (hsphere hz)).differentiableAt (hopen.mem_nhds (hsphere hz)))
     ((hdf.continuousOn.mono hsphere).circleIntegrable hρ_pos.le) n
+
+/-- For `f` complex-differentiable on an open set `U` containing the circle `|z - c| = ρ`
+(`0 < ρ`), the coefficient of degree `n - m` of the `m`-th derivative of `f` is the falling
+factorial `n (n - 1) ⋯ (n - m + 1)` times the coefficient of degree `n` of `f`. -/
+theorem circleLaurentCoeff_iteratedDeriv {f : ℂ → E} {c : ℂ} {ρ : ℝ} {U : Set ℂ}
+    (hU : IsOpen U) (hf : DifferentiableOn ℂ f U) (hρ : 0 < ρ) (hsph : sphere c ρ ⊆ U) (m : ℕ)
+    (n : ℤ) :
+    circleLaurentCoeff (iteratedDeriv m f) c ρ (n - m) =
+      (descPochhammer ℂ m).eval (n : ℂ) • circleLaurentCoeff f c ρ n := by
+  induction m generalizing f n with
+  | zero => simp
+  | succ m ih =>
+    have hdeg : n - ((m + 1 : ℕ) : ℤ) = (n - 1) - m := by omega
+    have hdf : DifferentiableOn ℂ (deriv f) U := hf.deriv hU
+    rw [iteratedDeriv_succ', hdeg, ih hdf, circleLaurentCoeff_deriv_of_differentiableAt hρ
+        (fun z hz ↦ hf.differentiableAt (hU.mem_nhds (hsph hz)))
+        ((hdf.continuousOn.mono hsph).circleIntegrable hρ.le),
+      sub_add_cancel, smul_smul]
+    -- What remains is the recurrence `n · (n - 1)_m = n_{m + 1}` for the falling factorial.
+    congr 1
+    simp [descPochhammer_succ_left, mul_comm]
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Submodule
+public import Mathlib.CategoryTheory.Subfunctor.Sieves
 
 /-!
 # Factoring a morphism through a submodule of a presheaf of modules
@@ -22,7 +23,9 @@ in `N` factors through `N`, uniquely because `N.ι` is a monomorphism.
   factor the given morphism;
 * `PresheafOfModules.Submodule.isIso_lift`: the factorization is an isomorphism when the morphism
   is injective on sections with image exactly `N`;
-* `PresheafOfModules.Submodule.range_ι_app`: the sections of `N` are exactly the image of `N.ι`.
+* `PresheafOfModules.Submodule.range_ι_app`: the sections of `N` are exactly the image of `N.ι`;
+* `PresheafOfModules.Submodule.toSubfunctor_sieveOfSection_apply`: the sieve of a section relative
+  to `N` consists of the arrows along which the section restricts into `N`.
 
 The factorization is `AddMonoidHom.codRestrict` applied section by section, assembled by Mathlib's
 `PresheafOfModules.homMk`.
@@ -32,7 +35,7 @@ public section
 
 universe v v₁ u₁ u
 
-open CategoryTheory
+open CategoryTheory Opposite
 
 namespace PresheafOfModules.Submodule
 
@@ -68,7 +71,7 @@ lemma lift_ι (N : M.Submodule) (φ : P ⟶ M)
 /-- The inclusion `N.ι` sends every section of `N` into the defining submodule. -/
 lemma ι_app_mem (N : M.Submodule) (U : Cᵒᵖ) (s : N.toPresheafOfModules.obj U) :
     N.ι.app U s ∈ N.obj U :=
-  s.2
+  s.property
 
 /-- The image of the inclusion `N.ι` on sections is the defining submodule. -/
 @[simp]
@@ -86,9 +89,16 @@ lemma isIso_lift (N : M.Submodule) (φ : P ⟶ M)
   have (U : Cᵒᵖ) : IsIso ((N.lift φ hφ).app U) := by
     rw [ConcreteCategory.isIso_iff_bijective]
     refine ⟨fun a b hab ↦ hinj U (by simpa using congrArg Subtype.val hab), fun s ↦ ?_⟩
-    obtain ⟨t, ht⟩ := hsurj U s.1 s.2
+    obtain ⟨t, ht⟩ := hsurj U s.val s.property
     exact ⟨t, Subtype.ext (by simpa using ht)⟩
   exact (isoMk (fun U ↦ asIso ((N.lift φ hφ).app U))
     fun _ _ f ↦ (N.lift φ hφ).naturality f).isIso_hom
+
+/-- An arrow lies in the sieve of a section `s` relative to `N` exactly when `s` restricts along it
+to a section of `N`. -/
+@[simp]
+lemma toSubfunctor_sieveOfSection_apply (N : M.Submodule) {U : Cᵒᵖ} (s : M.obj U) {V : C}
+    (f : V ⟶ U.unop) : N.toSubfunctor.sieveOfSection s f ↔ M.map f.op s ∈ N.obj (op V) :=
+  Iff.rfl
 
 end PresheafOfModules.Submodule

@@ -194,6 +194,12 @@ theorem aeval_single (x : K → Aˣ) (m : K →₀ ℤ) (r : R) :
     aeval x (single m r) = r • ((m.prod fun i n ↦ x i ^ n : Aˣ) : A) := by
   simp [aeval]
 
+/-- Evaluating a monomial at a family of units gives zero exactly when the image of its
+coefficient is zero. -/
+theorem aeval_single_eq_zero_iff (x : K → Aˣ) (m : K →₀ ℤ) (r : R) :
+    aeval x (single m r) = 0 ↔ algebraMap R A r = 0 := by
+  rw [aeval_single, Algebra.smul_def, Units.mul_left_eq_zero]
+
 @[simp]
 theorem aeval_X (x : K → Aˣ) (i : K) : aeval x (X i : LaurentRing R K) = x i := by
   simp [X_def]
@@ -267,6 +273,14 @@ exponents. -/
 theorem rename_apply (f : K → K') (p : LaurentRing R K) :
     rename f p = mapDomain (Finsupp.mapDomain f) p :=
   (rfl)
+
+/-- An injective renaming preserves the coefficient at the corresponding exponent. -/
+@[simp]
+theorem coeff_rename_mapDomain {f : K → K'} (hf : Function.Injective f)
+    (p : LaurentRing R K) (m : K →₀ ℤ) :
+    (rename f p).coeff (Finsupp.mapDomain f m) = p.coeff m := by
+  rw [rename_apply, AddMonoidAlgebra.coeff_mapDomain]
+  exact Finsupp.mapDomain_apply_of_injective (Finsupp.mapDomain_injective hf) _ m
 
 @[simp]
 theorem rename_single (f : K → K') (m : K →₀ ℤ) (r : R) :

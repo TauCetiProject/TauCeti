@@ -18,7 +18,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
 public import TauCeti.Algebra.Lie.DirectSum
-import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
 import TauCeti.RingTheory.FiniteType.Tensor.PointSeparation
 
@@ -125,7 +124,7 @@ private theorem comul_coefficients
   refine tensor_eq_of_forall_lift_generalLinearToPoint_eq fun g g' ↦ ?_
   have hmul : generalLinearToPoint (R := ℂ) (A := ℂ) n g * generalLinearToPoint n g' =
       generalLinearToPoint n (g * g') := by
-    simpa using ((pointsMulEquiv (R := ℂ) (A := ℂ) n).symm.map_mul g g').symm
+    simp
   rw [← AlgHom.convMul_apply, hmul, hY, map_sum, map_mul, LinearMap.toMatrix_mul,
     Matrix.mul_apply]
   simp [hY]
@@ -295,12 +294,10 @@ theorem mem_invtSubmodule_iff_forall_mem_invtSubmodule_differential (hρ : IsRat
     rw [Representation.mem_invtSubmodule]
     constructor
     · intro h
-      refine ⟨Subcomodule.ofEndOfPointStable (K := ℂ) U fun f m hm ↦ ?_,
-        Subcomodule.ofEndOfPointStable_toSubmodule _ _⟩
-      rw [Comodule.endOfPoint_tmul, one_smul,
-        Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation (g := toConv f),
-        hρ.basePointsRepresentation_comodule_eq_pointsMulEquiv]
-      exact Submodule.tmul_mem_baseChange_of_mem 1 (h _ hm)
+      refine ⟨Subcomodule.ofBasePointsStable U fun f m hm ↦ ?_,
+        Subcomodule.ofBasePointsStable_toSubmodule _ _⟩
+      rw [hρ.basePointsRepresentation_comodule_eq_pointsMulEquiv]
+      exact h _ hm
     · rintro ⟨N, rfl⟩ g w hw
       have hN := Comodule.basePointsRepresentation_mem N (generalLinearToPoint n g) hw
       rwa [basePointsRepresentation_comodule] at hN
@@ -520,7 +517,7 @@ noncomputable def tprodLieModuleEquiv (hρ : IsRationalRep ρ) (hσ : IsRational
   { TensorProduct.congr f₁ f₂ with
     map_lie' := fun {X t} ↦ by
       simp only [LieRingModule.compLieHom_apply, Module.End.lie_apply, AddHom.toFun_eq_coe,
-        LinearMap.coe_toAddHom, LinearEquiv.coe_coe]
+        LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap]
       rw [differential_tprod hρ hσ, hf] }
 
 /-- `TauCeti.IsRationalRep.tprodLieModuleEquiv` acts on pure tensors factorwise. -/
@@ -581,7 +578,7 @@ noncomputable def directSumLieModuleEquiv (h : ∀ i, IsRationalRep (σ i))
   { f with
     map_lie' := fun {X t} ↦ by
       simp only [LieRingModule.compLieHom_apply, Module.End.lie_apply, AddHom.toFun_eq_coe,
-        LinearMap.coe_toAddHom, LinearEquiv.coe_coe]
+        LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap]
       rw [differential_directSum h, hf] }
 
 /-- `TauCeti.IsRationalRep.directSumLieModuleEquiv` acts componentwise. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
+public import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 
 /-!
@@ -24,21 +25,47 @@ induced morphism `A ×_S T ⟶ B ×_S T`, which is the pullback of `g` along the
 `T` over `S'` agree, `T ×_{S'} (S' ×_S X) ≅ T ×_S X` (`pullbackRightPullbackFstIso`), naturally in
 `T`.
 
+Factorization through a morphism `i` over `S` can be checked after base change whenever the
+projection to the source has the left lifting property against the underlying morphism of `i`,
+for instance when it is a strong epimorphism and `i` is a monomorphism (Mathlib's
+`StrongEpi.llp`). The factorization is obtained from `CommSq.lift`.
+
 ## Main declarations
 
 * `CategoryTheory.Over.isIso_left`: the underlying morphism of an isomorphism over a base is
   an isomorphism.
+* `CategoryTheory.Over.isIso_of_isIso_left`: a morphism over a base whose underlying morphism is
+  an isomorphism is an isomorphism.
+* `CategoryTheory.Over.mapMkIso`: an object `Z` over `S` is the image under `Over.map p` of
+  `Over.mk a`, for a lift `a` of its structure morphism through `p : S' ⟶ S`, with its forward
+  morphism `Over.homMk (𝟙 Z.left)` (`CategoryTheory.Over.mapMkIso_hom`), and
+  `CategoryTheory.Over.mapObjMkIdHom` its forward morphism for the identity lift.
+* `CategoryTheory.Over.mapCompOfHom`: for `p : Z' ⟶ Z` over `U`, the identification of
+  `Over.map Z'.hom` with `Over.map p.left ⋙ Over.map Z.hom`.
 * `CategoryTheory.Over.isPullback_pullback_map_left`: base change of a morphism over `S` is a
   pullback of it.
+* `CategoryTheory.Over.exists_comp_pullback_map_eq_iff`: factorization through a morphism `i`
+  can be checked after base change if the projection to the source has the left lifting property
+  against `i.left`.
+* `CategoryTheory.Over.map_left_op_map_hom_op`: for a presheaf of types `F` on `C`, restricting
+  a section of `F` over `S` to `Y` and then along a morphism `Z ⟶ Y` over `S` is restricting it
+  to `Z`.
 * `CategoryTheory.Over.pullbackRightPullbackFstIso_inv_comp_pullback_map`: the identification
   `T ×_S X ≅ T ×_{S'} (S' ×_S X)` is natural in `T` over `S'`.
+* `CategoryTheory.Over.mapSection`: a section of a presheaf on `Over S` over `T` restricts to a
+  section of its restriction along `Over.map T.hom`.
+* `CategoryTheory.isPullback_overPost_iff`: for `F : C ⥤ D` and `X : C`, a square in
+  `Over (F.obj X)` with a side `(Over.post F).map snd` is a pullback square exactly when the
+  underlying square in `D` is.
+* `CategoryTheory.Over.postHomMk`: for `F` full, a morphism `F.obj a ⟶ B.left` regarded as a
+  morphism of `Over (F.obj X)` out of the image under `Over.post F` of an object over `X`.
 -/
 
 public section
 
 open CategoryTheory.Limits
 
-universe v u
+universe w v u
 
 namespace CategoryTheory
 
@@ -48,6 +75,52 @@ namespace Over
 instance isIso_left {T : Type u} [Category.{v} T] {X : T} {f g : Over X} (φ : f ⟶ g)
     [IsIso φ] : IsIso φ.left :=
   (Over.forget X).map_isIso φ
+
+/-- A morphism in `Over X` is an isomorphism if its underlying morphism is an isomorphism. -/
+theorem isIso_of_isIso_left {T : Type u} [Category.{v} T] {X : T} {f g : Over X} (φ : f ⟶ g)
+    [IsIso φ.left] : IsIso φ :=
+  have : IsIso ((Over.forget X).map φ) := by rw [Over.forget_map]; infer_instance
+  isIso_of_reflects_iso φ (Over.forget X)
+
+/-- An object `Z` over `S` is the image under `Over.map p` of `Over.mk a`, for a lift
+`a : Z.left ⟶ S'` of its structure morphism through `p : S' ⟶ S`. -/
+def mapMkIso {T : Type u} [Category.{v} T] {S S' : T} {p : S' ⟶ S} {Z : Over S}
+    (a : Z.left ⟶ S') (ha : a ≫ p = Z.hom) : (Over.map p).obj (Over.mk a) ≅ Z :=
+  Over.isoMk (Iso.refl Z.left) (by simp [ha])
+
+/-- The forward morphism of `mapMkIso` is the morphism over `S` given by the identity of
+`Z.left`. -/
+theorem mapMkIso_hom {T : Type u} [Category.{v} T] {S S' : T} {p : S' ⟶ S} {Z : Over S}
+    (a : Z.left ⟶ S') (ha : a ≫ p = Z.hom) :
+    (mapMkIso a ha).hom =
+      Over.homMk (U := (Over.map p).obj (Over.mk a)) (𝟙 Z.left) (by simp [ha]) := by
+  ext
+  simp [mapMkIso]
+
+/-- The isomorphism `mapMkIso` is the identity on underlying objects. -/
+@[simp]
+theorem mapMkIso_hom_left {T : Type u} [Category.{v} T] {S S' : T} {p : S' ⟶ S} {Z : Over S}
+    (a : Z.left ⟶ S') (ha : a ≫ p = Z.hom) : (mapMkIso a ha).hom.left = 𝟙 Z.left := by
+  simp [mapMkIso]
+
+/-- The inverse of `mapMkIso` is the identity on underlying objects. -/
+@[simp]
+theorem mapMkIso_inv_left {T : Type u} [Category.{v} T] {S S' : T} {p : S' ⟶ S} {Z : Over S}
+    (a : Z.left ⟶ S') (ha : a ≫ p = Z.hom) : (mapMkIso a ha).inv.left = 𝟙 Z.left := by
+  simp [mapMkIso]
+
+/-- The forward morphism of `mapMkIso` for the identity lift: the morphism
+`(Over.map Z.hom).obj (Over.mk (𝟙 Z.left)) ⟶ Z` of `Over U` whose underlying morphism is the
+identity of `Z.left`. -/
+abbrev mapObjMkIdHom {T : Type u} [Category.{v} T] {U : T} (Z : Over U) :
+    (Over.map Z.hom).obj (Over.mk (𝟙 Z.left)) ⟶ Z :=
+  (mapMkIso (𝟙 Z.left) (Category.id_comp Z.hom)).hom
+
+/-- For `p : Z' ⟶ Z` in `Over U`, the identification of `Over.map Z'.hom` with the composite of
+`Over.map p.left` and `Over.map Z.hom`. -/
+abbrev mapCompOfHom {T : Type u} [Category.{v} T] {U : T} {Z Z' : Over U} (p : Z' ⟶ Z) :
+    Over.map Z'.hom ≅ Over.map p.left ⋙ Over.map Z.hom :=
+  Over.mapCongr Z'.hom (p.left ≫ Z.hom) (Over.w p).symm ≪≫ Over.mapComp p.left Z.hom
 
 /-- Base change along `f : T ⟶ S` of a morphism `g : A ⟶ B` over `S` is the pullback of `g.left`
 along the projection `B ×_S T ⟶ B`: the square formed by `A ×_S T ⟶ B ×_S T`, the two first
@@ -64,7 +137,8 @@ an object `T` over `S'`, where `T` lies over `S` through `g : S' ⟶ S`, commute
 induced by a morphism `φ : T ⟶ T'` over `S'`. -/
 @[reassoc]
 theorem pullbackRightPullbackFstIso_inv_comp_pullback_map {C : Type u} [Category.{v} C]
-    [HasPullbacks C] {S S' X : C} (f : X ⟶ S) (g : S' ⟶ S) {T T' : Over S'} (φ : T ⟶ T') :
+    {S S' X : C} (f : X ⟶ S) (g : S' ⟶ S) [HasPullbacksAlong f]
+    [HasPullbacksAlong (pullback.fst g f)] {T T' : Over S'} (φ : T ⟶ T') :
     (pullbackRightPullbackFstIso g f T.hom).inv ≫ ((Over.pullback (pullback.fst g f)).map φ).left =
       ((Over.pullback f).map ((Over.map g).map φ)).left ≫
         (pullbackRightPullbackFstIso g f T'.hom).inv := by
@@ -74,6 +148,93 @@ theorem pullbackRightPullbackFstIso_inv_comp_pullback_map {C : Type u} [Category
     · simp
     · simp
 
+/-- A morphism `f : Z ⟶ Y` over `S` factors through `i : X ⟶ Y` if and only if its base change
+along `p` does, provided the projection `Z ×_S S' ⟶ Z` has the left lifting property against
+`i.left`. This holds when that projection is a strong epimorphism and `i` is a monomorphism. -/
+theorem exists_comp_pullback_map_eq_iff {C : Type u} [Category.{v} C]
+    {S S' : C} (p : S' ⟶ S) [HasPullbacksAlong p]
+    {X Y Z : Over S} (i : X ⟶ Y) (f : Z ⟶ Y)
+    [HasLiftingProperty (pullback.fst Z.hom p) i.left] :
+    (∃ g : (Over.pullback p).obj Z ⟶ (Over.pullback p).obj X,
+      g ≫ (Over.pullback p).map i = (Over.pullback p).map f) ↔
+      ∃ g : Z ⟶ X, g ≫ i = f := by
+  constructor
+  · rintro ⟨g, hg⟩
+    have sq : CommSq (g.left ≫ pullback.fst X.hom p) (pullback.fst Z.hom p) i.left f.left := by
+      constructor
+      simpa using congr(($hg).left ≫ pullback.fst Y.hom p)
+    refine ⟨Over.homMk sq.lift ?_, ?_⟩
+    · simpa only [Category.assoc, i.w, f.w] using congr($(sq.fac_right) ≫ Y.hom)
+    · ext1
+      simpa only [comp_left, homMk_left] using sq.fac_right
+  · rintro ⟨g, rfl⟩
+    exact ⟨(Over.pullback p).map g, ((Over.pullback p).map_comp g i).symm⟩
+
+/-- For a presheaf of types `F` on `C` and a morphism `f : Z ⟶ Y` over `S`, restricting a section
+`z` of `F` over `S` to `Y` and then along `f.left` is restricting it to `Z`. -/
+lemma map_left_op_map_hom_op {C : Type u} [Category.{v} C] {S : C} (F : Cᵒᵖ ⥤ Type w)
+    {Y Z : Over S} (f : Z ⟶ Y) (z : F.obj (Opposite.op S)) :
+    F.map f.left.op (F.map Y.hom.op z) = F.map Z.hom.op z := by
+  rw [← Functor.map_comp_apply, ← op_comp, Over.w]
+
+/-- A section `ξ` of a presheaf `F` on `Over S` over an object `T` restricts to every object
+`(Over.map T.hom).obj T'` for `T'` over `T.left`, along the morphism `T'` itself; these
+restrictions form a section of the presheaf `(Over.map T.hom).op ⋙ F` on `Over T.left`. -/
+def mapSection {C : Type u} [Category.{v} C] {S : C} (F : (Over S)ᵒᵖ ⥤ Type*) {T : Over S}
+    (ξ : F.obj (Opposite.op T)) : ((Over.map T.hom).op ⋙ F).sections where
+  val T' := F.map (Over.homMk T'.unop.hom : (Over.map T.hom).obj T'.unop ⟶ T).op ξ
+  property {T₁ T₂} f := by
+    dsimp
+    rw [← Functor.map_comp_apply, ← op_comp]
+    congr 3
+    ext
+    simp
+
+/-- The section `mapSection F ξ` over `T'` is the restriction of `ξ` along `T'`. -/
+@[simp]
+lemma mapSection_coe {C : Type u} [Category.{v} C] {S : C} (F : (Over S)ᵒᵖ ⥤ Type*) {T : Over S}
+    (ξ : F.obj (Opposite.op T)) (T' : (Over T.left)ᵒᵖ) :
+    (mapSection F ξ).val T' =
+      F.map (Over.homMk T'.unop.hom : (Over.map T.hom).obj T'.unop ⟶ T).op ξ :=
+  (rfl)
+
 end Over
+
+section OverPost
+
+variable {C : Type*} [Category* C] {D : Type*} [Category* D] (F : C ⥤ D) {X : C}
+
+/-- A square in `Over (F.obj X)` with a side `(Over.post F).map snd` is a pullback square exactly
+when the underlying square in `D` is. -/
+lemma isPullback_overPost_iff {A B : Over (F.obj X)} {f : A ⟶ B} {a b : Over X}
+    {g : (Over.post F).obj a ⟶ B} {fst : (Over.post F).obj b ⟶ A} {snd : b ⟶ a} :
+    IsPullback fst ((Over.post F).map snd) f g ↔
+      IsPullback fst.left (F.map snd.left) f.left g.left := by
+  refine ⟨fun h ↦ h.map (Over.forget _), fun h ↦ IsPullback.of_map (Over.forget _) ?_ h⟩
+  ext
+  exact h.w
+
+variable {F}
+
+/-- A pullback square in `D` with sides `F.map snd` and `g.left`, for `g : (Over.post F).obj a ⟶ B`
+in `Over (F.obj X)`, lifts to a pullback square in `Over (F.obj X)`, with `b` lying over `X`
+through `snd ≫ a.hom`. -/
+lemma IsPullback.overPost_homMk {A B : Over (F.obj X)} {f : A ⟶ B} {a : Over X} {b : C}
+    {g : (Over.post F).obj a ⟶ B} {fst : F.obj b ⟶ A.left} {snd : b ⟶ a.left}
+    (h : IsPullback fst (F.map snd) f.left g.left) :
+    IsPullback (Over.homMk (U := (Over.post F).obj (Over.mk (snd ≫ a.hom))) fst
+        (by rw [← Over.w f, reassoc_of% h.w, Over.w g]; exact (F.map_comp _ _).symm) : _ ⟶ A)
+      ((Over.post F).map (Over.homMk snd : Over.mk (snd ≫ a.hom) ⟶ a)) f g :=
+  (isPullback_overPost_iff F).2 h
+
+variable [F.Full]
+
+/-- A morphism `g : F.obj a ⟶ B.left` to the underlying object of `B : Over (F.obj X)`, regarded
+as a morphism of `Over (F.obj X)` out of the image under `Over.post F` of `a` over `X`. -/
+noncomputable abbrev Over.postHomMk {B : Over (F.obj X)} {a : C} (g : F.obj a ⟶ B.left) :
+    (Over.post F).obj (Over.mk (F.preimage (g ≫ B.hom))) ⟶ B :=
+  Over.homMk g (by simp)
+
+end OverPost
 
 end CategoryTheory

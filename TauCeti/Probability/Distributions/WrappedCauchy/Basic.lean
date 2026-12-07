@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
-public import TauCeti.Probability.Distributions.Cauchy.Affine
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.Probability.Distributions.Cauchy
+public import Mathlib.Probability.HasLaw
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.AddCircle
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
+import TauCeti.Probability.Distributions.Cauchy.Affine
 
 /-!
 # The wrapped Cauchy distribution
@@ -157,33 +161,19 @@ theorem tendsto_wrappedCauchyMeasure_nhds_zero_dirac (m : AddCircle (2 * π)) :
 /-- **The Fourier moments of the wrapped Cauchy law.** For every integer `n`,
 `E[e^{i n θ}] = e^{i n m} e^{-γ |n|}`. -/
 theorem integral_fourier_wrappedCauchyMeasure (m : AddCircle (2 * π)) (γ : ℝ≥0) (n : ℤ) :
-    ∫ θ, fourier n θ ∂wrappedCauchyMeasure m γ =
-      fourier n m * (Real.exp (-((γ : ℝ) * |(n : ℝ)|)) : ℂ) := by
-  have hadd (x : ℝ) :
-      fourier n (m + (x : AddCircle (2 * π))) =
-        fourier n m * fourier n (x : AddCircle (2 * π)) := by
-    rw [fourier_apply, fourier_apply, fourier_apply, zsmul_add, AddCircle.toCircle_add,
-      Circle.coe_mul]
-  have hexp (x : ℝ) :
-      fourier n (x : AddCircle (2 * π)) = Complex.exp (((n : ℝ) : ℂ) * x * Complex.I) := by
-    have hπ : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 pi_ne_zero
-    rw [fourier_coe_apply]
-    congr 1
-    push_cast
-    field_simp
-  rw [wrappedCauchyMeasure_def, integral_map (by fun_prop) (by fun_prop)]
-  simp only [hadd, hexp, integral_const_mul]
-  have h := charFun_cauchyMeasure 0 γ n
-  rw [charFun_apply_real] at h
-  rw [h, Complex.ofReal_exp]
+    ∫ θ, AddCircle.fourier n θ ∂wrappedCauchyMeasure m γ =
+      AddCircle.fourier n m * (Real.exp (-((γ : ℝ) * |(n : ℝ)|)) : ℂ) := by
+  rw [wrappedCauchyMeasure_def, integral_fourier_map_add_coe,
+    mul_div_cancel_left₀ _ two_pi_pos.ne', charFun_cauchyMeasure]
   push_cast
   ring_nf
 
 /-- **The mean resultant length of the wrapped Cauchy law.** The first trigonometric moment
 `E[e^{i θ}] = e^{i m} e^{-γ}` has modulus `e^{-γ}`, so the circular variance is `1 - e^{-γ}`. -/
 theorem norm_integral_fourier_one_wrappedCauchyMeasure (m : AddCircle (2 * π)) (γ : ℝ≥0) :
-    ‖∫ θ, fourier 1 θ ∂wrappedCauchyMeasure m γ‖ = Real.exp (-(γ : ℝ)) := by
-  rw [integral_fourier_wrappedCauchyMeasure, norm_mul, fourier_apply, Circle.norm_coe, one_mul,
+    ‖∫ θ, AddCircle.fourier 1 θ ∂wrappedCauchyMeasure m γ‖ = Real.exp (-(γ : ℝ)) := by
+  rw [integral_fourier_wrappedCauchyMeasure, norm_mul, AddCircle.fourier_apply, Circle.norm_coe,
+      one_mul,
     Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
   simp
 

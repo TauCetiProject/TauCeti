@@ -220,14 +220,14 @@ theorem convex_steinerSymmetrization (e : E) (he : ‖e‖ = 1) {s : Set E}
     module
   have hne (z : E) (hz : ENNReal.ofReal |⟪e, z⟫| < volume {t : ℝ | z + t • e ∈ s} / 2) :
       {t : ℝ | z + t • e ∈ s}.Nonempty := by
-    refine nonempty_iff_ne_empty.2 fun h ↦ ?_
+    refine ne_empty_iff_nonempty.1 fun h ↦ ?_
     simp [h] at hz
   have hconv (z : E) : Convex ℝ {t : ℝ | z + t • e ∈ s} := by
     convert hs.affine_preimage (AffineMap.lineMap z (z + e)) using 1
     ext t
     simp [AffineMap.lineMap_apply_module', add_comm]
   have hlength := (Real.mul_volume_add_mul_volume_le (hne x hx) (hne y hy)
-    ((hconv y).nullMeasurableSet volume) ha.le hb.le).trans (measure_mono hsub)
+    ((hconv y).nullMeasurableSet volume) (c := a) (d := b)).trans (measure_mono hsub)
   calc ENNReal.ofReal |⟪e, a • x + b • y⟫|
       ≤ ENNReal.ofReal a * ENNReal.ofReal |⟪e, x⟫| +
           ENNReal.ofReal b * ENNReal.ofReal |⟪e, y⟫| := by
@@ -314,7 +314,7 @@ theorem volume_steinerSymmetrization_sdiff_le (e : E) (he : ‖e‖ = 1) {s u : 
         {t : ℝ | (y : E) + t • e ∈ v} \ {t : ℝ | (y : E) + t • e ∈ w} :=
     preimage_sdiff (fun t : ℝ ↦ (y : E) + t • e) v w
   rw [hsection, hsection, lineSection_steinerSymmetrization, lineSection_steinerSymmetrization]
-  exact volume_eball_sdiff_le _ _
+  exact volume_eball_sdiff_le _ _ _
 
 /-- The volume of the symmetric difference, or `L¹` distance between indicators, does not
 increase under Steiner symmetrization. Infinite-volume inputs are permitted. -/

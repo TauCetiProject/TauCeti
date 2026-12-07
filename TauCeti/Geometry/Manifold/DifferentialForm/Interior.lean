@@ -91,7 +91,7 @@ theorem bundleInterior_add_field [∀ x, ContinuousAdd (V x)]
     (X Y : (x : M) → TangentSpace I x) (ω : RoughBundleForm I M V (k + 1)) :
     bundleInterior (X + Y) ω = bundleInterior X ω + bundleInterior Y ω := by
   ext x v
-  simp only [bundleInterior_apply, Pi.add_apply, ContinuousAlternatingMap.add_apply]
+  simp only [bundleInterior_apply, Pi.add_apply, add_apply]
   exact (ω x).toAlternatingMap.map_vecCons_add v (X x) (Y x)
 
 /-- Interior product respects pointwise scalar multiplication of the vector field. -/
@@ -100,7 +100,7 @@ theorem bundleInterior_smul_field [∀ x, ContinuousConstSMul ℝ (V x)]
     (a : M → ℝ) (X : (x : M) → TangentSpace I x) (ω : RoughBundleForm I M V (k + 1)) :
     bundleInterior (fun x ↦ a x • X x) ω = fun x ↦ a x • bundleInterior X ω x := by
   ext x v
-  simp only [bundleInterior_apply, ContinuousAlternatingMap.smul_apply]
+  simp only [bundleInterior_apply, smul_apply]
   exact (ω x).toAlternatingMap.map_vecCons_smul v (a x) (X x)
 
 /-- Interior product is additive in the form. -/
@@ -133,7 +133,7 @@ theorem bundleInterior_swap [∀ x, IsTopologicalAddGroup (V x)]
     (X Y : (x : M) → TangentSpace I x) (ω : RoughBundleForm I M V (k + 2)) :
     bundleInterior X (bundleInterior Y ω) = -bundleInterior Y (bundleInterior X ω) := by
   ext x v
-  simpa only [bundleInterior_apply, Pi.neg_apply, ContinuousAlternatingMap.neg_apply,
+  simpa only [bundleInterior_apply, Pi.neg_apply, neg_apply,
     Matrix.cons_cons_comp_swap_zero_one, ContinuousAlternatingMap.coe_toAlternatingMap] using
     (ω x).map_swap (Matrix.vecCons (X x) (Matrix.vecCons (Y x) v)) Fin.zero_ne_one
 
@@ -208,6 +208,32 @@ theorem RoughForm.interior_apply (X : (x : M) → TangentSpace I x)
     (ω : RoughForm I M F (k + 1)) (x : M) (v : Fin k → TangentSpace I x) :
     ω.interior X x v = ω x (Matrix.vecCons (X x) v) := (rfl)
 
+/-- The interior product of a form with a vector field is supported in the topological support
+of the vector field. -/
+theorem RoughForm.tsupport_interior_subset (ω : RoughForm I M F (k + 1))
+    (X : (x : M) → TangentSpace I x) :
+    _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) (ω.interior X) ⊆
+      tsupport (α := E) X := by
+  refine closure_mono fun x hx ↦ Function.mem_support.2 fun h ↦ hx ?_
+  ext v
+  simp only [RoughForm.interior_apply, h]
+  exact (ω x).map_coord_zero 0 rfl
+
+/-- The interior product of a form is supported in the topological support of the form. -/
+theorem RoughForm.tsupport_interior_subset_form (X : (x : M) → TangentSpace I x)
+    (ω : RoughForm I M F (k + 1)) :
+    _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) (ω.interior X) ⊆
+      _root_.tsupport (α := E [⋀^Fin (k + 1)]→L[ℝ] F) ω :=
+  closure_mono fun x hx hω ↦ hx (by ext v; rw [RoughForm.interior_apply, hω]; rfl)
+
+/-- Compact support is preserved by the interior product with any vector field. -/
+theorem RoughForm.isCompact_tsupport_interior (X : (x : M) → TangentSpace I x)
+    {ω : RoughForm I M F (k + 1)}
+    (hω : IsCompact (_root_.tsupport (α := E [⋀^Fin (k + 1)]→L[ℝ] F) ω)) :
+    IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) (ω.interior X)) :=
+  hω.of_isClosed_subset (_root_.isClosed_tsupport (α := E [⋀^Fin _]→L[ℝ] F) _)
+    (ω.tsupport_interior_subset_form X)
+
 /-- Insertion of the zero field vanishes. -/
 @[simp]
 theorem RoughForm.interior_zero_field (ω : RoughForm I M F (k + 1)) :
@@ -226,6 +252,14 @@ theorem RoughForm.interior_add_field [ContinuousAdd F]
     (X Y : (x : M) → TangentSpace I x) (ω : RoughForm I M F (k + 1)) :
     ω.interior (X + Y) = ω.interior X + ω.interior Y :=
   bundleInterior_add_field X Y ω
+
+/-- Interior product is subtractive in the vector field. -/
+@[simp]
+theorem RoughForm.interior_sub_field [IsTopologicalAddGroup F]
+    (X Y : (x : M) → TangentSpace I x) (ω : RoughForm I M F (k + 1)) :
+    ω.interior (X - Y) = ω.interior X - ω.interior Y := by
+  ext x v
+  exact (ω x).map_vecCons_sub (X x) (Y x) v
 
 /-- Interior product respects pointwise scalar multiplication of the vector field. -/
 @[simp]
@@ -276,7 +310,16 @@ theorem RoughForm.apply_eq_zero_of_interior_eq {ω : RoughForm I M F 2} {α : Ro
     {X : (x : M) → TangentSpace I x} (h : ω.interior X = α) (y : M) : α y ![X y] = 0 := by
   have h0 := congrArg (fun β : RoughForm I M F 0 ↦ β y ![])
     (RoughForm.interior_eq_zero_of_interior_eq h)
-  simpa only [RoughForm.interior_apply, Pi.zero_apply, ContinuousAlternatingMap.coe_zero] using h0
+  simpa only [RoughForm.interior_apply, Pi.zero_apply, FunLike.coe_zero] using h0
+
+/-- The interior product of a vector field `X` with a two-form `ω` vanishes exactly when
+`ω_x(X_x, w) = 0` for every point `x` and every tangent vector `w`. -/
+theorem RoughForm.interior_eq_zero_iff {ω : RoughForm I M F 2} {X : (x : M) → TangentSpace I x} :
+    ω.interior X = 0 ↔ ∀ x w, ω x ![X x, w] = 0 := by
+  refine ⟨fun h x w ↦ by simpa using congrArg (fun β : RoughForm I M F 1 ↦ β x ![w]) h,
+    fun h ↦ funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_⟩
+  obtain ⟨w, rfl⟩ : ∃ w, v = ![w] := ⟨v 0, funext fun i ↦ by fin_cases i; rfl⟩
+  simpa using h x w
 
 /-- Interior products by two vector fields anticommute. -/
 theorem RoughForm.interior_swap [IsTopologicalAddGroup F]
@@ -285,7 +328,7 @@ theorem RoughForm.interior_swap [IsTopologicalAddGroup F]
   bundleInterior_swap X Y ω
 
 /-- Within-set pullback of a fixed-coefficient interior product, for fields related at a point. -/
-theorem mpullbackWithin_interior_at {E' H' M' : Type*}
+theorem mpullbackWithin_interior_at [ContinuousAdd F] [ContinuousConstSMul ℝ F] {E' H' M' : Type*}
     [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
     [TopologicalSpace M'] [ChartedSpace H' M'] {I' : ModelWithCorners ℝ E' H'}
     (f : M → M') (s : Set M) (X : (x : M) → TangentSpace I x)
@@ -299,7 +342,7 @@ theorem mpullbackWithin_interior_at {E' H' M' : Type*}
     congrArg (fun η ↦ η v) (bundleMpullbackWithin_interior_at f s X Y ω hXY)
 
 /-- Pullback of a fixed-coefficient interior product, for fields related at a point. -/
-theorem mpullback_interior_at {E' H' M' : Type*}
+theorem mpullback_interior_at [ContinuousAdd F] [ContinuousConstSMul ℝ F] {E' H' M' : Type*}
     [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
     [TopologicalSpace M'] [ChartedSpace H' M'] {I' : ModelWithCorners ℝ E' H'}
     (f : M → M') (X : (x : M) → TangentSpace I x)
@@ -312,7 +355,7 @@ theorem mpullback_interior_at {E' H' M' : Type*}
     congrArg (fun η ↦ η v) (bundleMpullback_interior_at f X Y ω hXY)
 
 /-- Within-set pullback of a fixed-coefficient interior product, for related fields. -/
-theorem mpullbackWithin_interior {E' H' M' : Type*}
+theorem mpullbackWithin_interior [ContinuousAdd F] [ContinuousConstSMul ℝ F] {E' H' M' : Type*}
     [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
     [TopologicalSpace M'] [ChartedSpace H' M'] {I' : ModelWithCorners ℝ E' H'}
     (f : M → M') (s : Set M) (X : (x : M) → TangentSpace I x)
@@ -322,7 +365,7 @@ theorem mpullbackWithin_interior {E' H' M' : Type*}
   funext fun x ↦ mpullbackWithin_interior_at f s X Y ω (hXY x)
 
 /-- Pullback of a fixed-coefficient interior product, for related fields. -/
-theorem mpullback_interior {E' H' M' : Type*}
+theorem mpullback_interior [ContinuousAdd F] [ContinuousConstSMul ℝ F] {E' H' M' : Type*}
     [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
     [TopologicalSpace M'] [ChartedSpace H' M'] {I' : ModelWithCorners ℝ E' H'}
     (f : M → M') (X : (x : M) → TangentSpace I x)

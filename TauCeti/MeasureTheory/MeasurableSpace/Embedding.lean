@@ -8,33 +8,96 @@ module
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
-# Measurable embeddings
+# Measurable embeddings and equivalences
 
-An injective measurable map out of a countable type into a type with measurable singletons is a
-measurable embedding: every subset of the domain is countable, hence so is its image, hence
-measurable.
+A map out of a countable type into a type with measurable singletons is a measurable embedding if
+and only if it is measurable and injective (`TauCeti.measurableEmbedding_iff_measurable_injective`):
+every subset of the domain is countable, hence so is its image, hence measurable. When the domain
+also has measurable singletons, measurability is automatic, so measurable embeddings are exactly the
+injective maps (`TauCeti.measurableEmbedding_iff_injective`).
 
 The two inclusions into a disjoint union are measurable embeddings, so pushing a measure forward
-along them preserves the measure of every set, measurable or not.
+along them preserves the measure of every set, measurable or not. A product of measurable
+embeddings, all but countably many of which are surjective, is likewise a measurable embedding
+(`MeasurableEmbedding.piMap`), because coordinatewise pullbacks generate the product σ-algebra
+and the product of the factor ranges then constrains only countably many coordinates.
 
-## Main results
+On measurable equivalences, function-coercion simp lemmas identify `MeasurableEquiv.refl`,
+`MeasurableEquiv.prodCongr`, and `MeasurableEquiv.prodComm` with `id`, `Prod.map`, and `Prod.swap`,
+and `MeasurableEquiv.boolArrowEquivProd` lifts `Equiv.boolArrowEquivProd` to `(Bool → α) ≃ᵐ α × α`.
+Application lemmas unfold Mathlib's `MeasurableEquiv.arrowProdEquivProdArrow` and its inverse.
 
-* `MeasurableEmbedding.of_injective_of_countable`
+## Main declarations
+
+* `TauCeti.measurableEmbedding_iff_measurable_injective` and
+  `TauCeti.measurableEmbedding_iff_injective`
 * `MeasurableEmbedding.inl` and `MeasurableEmbedding.inr`
+* `MeasurableSpace.comap_piMap` and `MeasurableEmbedding.piMap`
+* `MeasurableEquiv.coe_refl`, `MeasurableEquiv.coe_prodCongr`, and `MeasurableEquiv.coe_prodComm`
+* `MeasurableEquiv.boolArrowEquivProd`
+* `MeasurableEquiv.arrowProdEquivProdArrow_apply` and
+  `MeasurableEquiv.arrowProdEquivProdArrow_symm_apply`
 -/
 
 public section
 
 open MeasureTheory
 
-/-- An injective measurable map out of a countable type into a type with measurable singletons
-is a measurable embedding. -/
-theorem MeasurableEmbedding.of_injective_of_countable {β γ : Type*} [MeasurableSpace β]
-    [MeasurableSpace γ] [Countable β] [MeasurableSingletonClass γ] {f : β → γ}
-    (hf : Measurable f) (hinj : Function.Injective f) : MeasurableEmbedding f where
-  injective := hinj
-  measurable := hf
-  measurableSet_image' s _ := ((Set.to_countable s).image f).measurableSet
+/-- Pulling back the product σ-algebra along `Pi.map f` gives the product of the coordinatewise
+pullback σ-algebras. -/
+theorem MeasurableSpace.comap_piMap {ι : Type*} {α β : ι → Type*}
+    [mβ : ∀ i, MeasurableSpace (β i)] (f : ∀ i, α i → β i) :
+    MeasurableSpace.pi.comap (Pi.map f) =
+      @MeasurableSpace.pi ι α fun i => (mβ i).comap (f i) := by
+  simp_rw [MeasurableSpace.pi, MeasurableSpace.comap_iSup, MeasurableSpace.comap_comp]
+  rfl
+
+/-- A product of measurable embeddings is a measurable embedding as soon as all but countably
+many of the factors are surjective; in particular, any countable product of measurable embeddings
+is one. The countability condition means that the product of the factor ranges constrains only
+countably many coordinates, so it is measurable in the product σ-algebra. -/
+protected theorem MeasurableEmbedding.piMap {ι : Type*} {α β : ι → Type*}
+    [mα : ∀ i, MeasurableSpace (α i)] [mβ : ∀ i, MeasurableSpace (β i)]
+    {f : ∀ i, α i → β i} (hf : ∀ i, MeasurableEmbedding (f i))
+    (hs : {i | ¬(f i).Surjective}.Countable) :
+    MeasurableEmbedding (Pi.map f) := by
+  rw [MeasurableEmbedding.iff_comap_eq]
+  refine ⟨.piMap fun i => (hf i).injective, ?_, ?_⟩
+  · rw [MeasurableSpace.comap_piMap]
+    congr 1
+    funext i
+    exact (hf i).comap_eq
+  · -- Off the countable set of non-surjective factors, the factor ranges are all of `β i`.
+    rw [Set.range_piMap, ← Set.pi_inter_compl {i | ¬(f i).Surjective}]
+    refine (MeasurableSet.pi hs fun i _ => (hf i).measurableSet_range).inter ?_
+    rw [Set.pi_congr rfl fun i hi => (not_not.1 hi).range_eq, Set.pi_univ]
+    exact MeasurableSet.univ
+
+namespace TauCeti
+
+-- Not `@[simp]`: `simp` would stop at `Measurable f ∧ Function.Injective f`, because
+-- `measurable_of_countable` is not `@[simp]`.
+/-- A map out of a countable type into a type with measurable singletons is a measurable embedding
+if and only if it is measurable and injective. -/
+theorem measurableEmbedding_iff_measurable_injective {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [Countable α] [MeasurableSingletonClass β] {f : α → β} :
+    MeasurableEmbedding f ↔ Measurable f ∧ Function.Injective f :=
+  ⟨fun hf => ⟨hf.measurable, hf.injective⟩, fun ⟨hf, hinj⟩ =>
+    { injective := hinj
+      measurable := hf
+      measurableSet_image' := fun s _ => ((Set.to_countable s).image f).measurableSet }⟩
+
+-- Not `@[simp]`: as a discharger for conditional simp lemmas such as
+-- `MeasurableEmbedding.comap_eq`, it makes `simp` search for `MeasurableSingletonClass` instances
+-- on arbitrary codomains, which times out (e.g. on `TauCeti.condExp_comap_count`).
+/-- A map out of a countable type with measurable singletons into a type with measurable
+singletons is a measurable embedding if and only if it is injective. -/
+theorem measurableEmbedding_iff_injective {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [Countable α] [MeasurableSingletonClass α] [MeasurableSingletonClass β] {f : α → β} :
+    MeasurableEmbedding f ↔ Function.Injective f :=
+  measurableEmbedding_iff_measurable_injective.trans (and_iff_right (measurable_of_countable f))
+
+end TauCeti
 
 /-- The left inclusion into a disjoint union is a measurable embedding. -/
 theorem MeasurableEmbedding.inl {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] :
@@ -49,3 +112,61 @@ theorem MeasurableEmbedding.inr {α β : Type*} [MeasurableSpace α] [Measurable
   injective := Sum.inr_injective
   measurable := measurable_inr
   measurableSet_image' _ hs := hs.inr_image
+
+namespace MeasurableEquiv
+
+/-- The coercion of `MeasurableEquiv.refl` to a function is `id`. -/
+@[simp]
+theorem coe_refl (α : Type*) [MeasurableSpace α] : ⇑(refl α) = id :=
+  (rfl)
+
+/-- The coercion of `MeasurableEquiv.prodCongr` to a function is `Prod.map`. -/
+@[simp]
+theorem coe_prodCongr {α β γ δ : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [MeasurableSpace γ] [MeasurableSpace δ] (e₁ : α ≃ᵐ β) (e₂ : γ ≃ᵐ δ) :
+    ⇑(e₁.prodCongr e₂) = Prod.map e₁ e₂ :=
+  (rfl)
+
+/-- The coercion of `MeasurableEquiv.prodComm` to a function is `Prod.swap`. -/
+@[simp]
+theorem coe_prodComm {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] :
+    ⇑(prodComm : α × β ≃ᵐ β × α) = Prod.swap :=
+  (rfl)
+
+/-- The function type `Bool → α` is measurably equivalent to `α × α`, sending `f` to
+`(f false, f true)`. Measurable version of `Equiv.boolArrowEquivProd`. -/
+def boolArrowEquivProd (α : Type*) [MeasurableSpace α] : (Bool → α) ≃ᵐ α × α where
+  toEquiv := Equiv.boolArrowEquivProd α
+  measurable_toFun := (measurable_pi_apply false).prodMk (measurable_pi_apply true)
+  measurable_invFun := measurable_pi_iff.2 <| Bool.forall_bool.2 ⟨measurable_fst, measurable_snd⟩
+
+/-- Applying `MeasurableEquiv.boolArrowEquivProd` evaluates at `false` and `true`. -/
+@[simp]
+theorem boolArrowEquivProd_apply (α : Type*) [MeasurableSpace α] (f : Bool → α) :
+    boolArrowEquivProd α f = (f false, f true) :=
+  (rfl)
+
+/-- Applying `(MeasurableEquiv.boolArrowEquivProd α).symm` selects the second coordinate on `true`
+and the first coordinate on `false`. -/
+@[simp]
+theorem boolArrowEquivProd_symm_apply (α : Type*) [MeasurableSpace α] (p : α × α) (b : Bool) :
+    (boolArrowEquivProd α).symm p b = if b then p.2 else p.1 :=
+  (rfl)
+
+/-- Applying `MeasurableEquiv.arrowProdEquivProdArrow` splits a function into a product into its
+two component functions. -/
+@[simp]
+theorem arrowProdEquivProdArrow_apply {α β γ : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (f : γ → α × β) :
+    arrowProdEquivProdArrow α β γ f = (fun c ↦ (f c).1, fun c ↦ (f c).2) :=
+  (rfl)
+
+/-- Applying `(MeasurableEquiv.arrowProdEquivProdArrow α β γ).symm` pairs two functions
+pointwise. -/
+@[simp]
+theorem arrowProdEquivProdArrow_symm_apply {α β γ : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] (p : (γ → α) × (γ → β)) (c : γ) :
+    (arrowProdEquivProdArrow α β γ).symm p c = (p.1 c, p.2 c) :=
+  (rfl)
+
+end MeasurableEquiv

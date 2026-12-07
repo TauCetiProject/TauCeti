@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Basic
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Basic
 
 /-!
 # Singular cohomology with local coefficients
@@ -98,7 +99,6 @@ abbrev twistedCochainComplexCoefficientMap (η : L ⟶ K) :
 
 /-- The degree-`n` component of the cochain map induced by a morphism of local coefficient
 systems acts by precomposition. -/
-@[simp]
 lemma twistedCochainComplexCoefficientMap_f_apply (η : L ⟶ K) (n : ℕ)
     (g : (K.twistedCochainComplex k M).X n) :
     (twistedCochainComplexCoefficientMap k M η).f n g =
@@ -177,6 +177,19 @@ lemma twistedCohomologyCoefficientIso_inv (e : L ≅ K) (n : ℕ) :
   rw [twistedCohomologyCoefficientIso, Functor.mapIso_inv, twistedCochainComplexCoefficientIso_inv,
     HomologicalComplex.homologyFunctor_map]
 
+/-- An isomorphism of local coefficient systems induces an isomorphism on twisted cohomology. -/
+instance isIso_twistedCohomologyCoefficientMap (η : L ⟶ K) [IsIso η] (n : ℕ) :
+    IsIso (twistedCohomologyCoefficientMap k M η n) := by
+  rw [← asIso_hom η, ← twistedCohomologyCoefficientIso_hom]
+  infer_instance
+
+/-- An isomorphism of local coefficient systems induces an isomorphism of twisted cochain
+complexes. -/
+instance isIso_twistedCochainComplexCoefficientMap (η : L ⟶ K) [IsIso η] :
+    IsIso (twistedCochainComplexCoefficientMap k M η) := by
+  rw [← asIso_hom η, ← twistedCochainComplexCoefficientIso_hom]
+  infer_instance
+
 end Coefficients
 
 section Homotopy
@@ -239,7 +252,6 @@ abbrev twistedCochainComplexMap :
 
 /-- The degree-`n` component of the cochain map induced by a continuous map acts by precomposition
 with the induced morphism of twisted chains. -/
-@[simp]
 lemma twistedCochainComplexMap_f_apply (n : ℕ) (g : (L.twistedCochainComplex k M).X n) :
     (twistedCochainComplexMap k M f L).f n g = (twistedChainComplexMap f L).f n ≫ g := (rfl)
 
@@ -247,6 +259,15 @@ lemma twistedCochainComplexMap_f_apply (n : ℕ) (g : (L.twistedCochainComplex k
 abbrev twistedCohomologyMap (n : ℕ) :
     L.twistedCohomology k M n ⟶ ((pullback f.hom).obj L).twistedCohomology k M n :=
   HomologicalComplex.homologyMap (twistedCochainComplexMap k M f L) n
+
+/-- Equal continuous maps induce the same map on twisted cohomology, after the canonical
+identification of their pullback coefficient systems. -/
+lemma twistedCohomologyMap_congr {g : X ⟶ Y} (h : f = g) (n : ℕ) :
+    twistedCohomologyMap k M f L n =
+      twistedCohomologyMap k M g L n ≫ twistedCohomologyCoefficientMap k M
+        (eqToIso (congrArg (fun φ : X ⟶ Y ↦ (pullback φ.hom).obj L) h)).hom n := by
+  subst h
+  simp
 
 end Map
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Scheme.FunctionField
+public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.PicZero
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.SerreDuality
 public import TauCeti.FieldTheory.FunctionField.Consequences.PointSeparation
 
@@ -16,7 +17,8 @@ On a proper regular integral curve of positive genus with exact constant field, 
 equivalent closed points coincide whenever one has residue degree one. Thus the map
 `x ↦ [𝒪_X(x - x₀)]` is injective on rational closed points, for any fixed closed point `x₀`.
 The base point need not be rational for point separation; rationality is needed to make
-these classes have degree zero.
+these classes have degree zero. With a rational base point,
+`abelJacobiPicZero_injective_of_residueDegree_eq_one` gives separation in `Pic⁰ X` itself.
 
 This is the point-separation part of the Abel–Jacobi embedding theorem. The result concerns
 line-bundle classes, and does not construct a scheme morphism or prove an immersion.
@@ -64,7 +66,7 @@ theorem eq_of_linearlyEquivalent_ofPoint_of_genus_pos
     (UniversallyClosed.eq_valuativeCriterion ▸
       (inferInstance : UniversallyClosed (X ↘ Spec (.of k)))).1
   have hF := isFunctionField_functionField_of_forall_coheight_le_one_of_coheight_eq_one
-    k hX.out x.2
+    k hX.out x.property
   have hgF : 0 < genus k X.functionField := by
     rwa [← genus_eq_genus_functionField hex hX.out hF hk]
   apply (CodimensionOnePoint.equivPlace hex hX.out).injective
@@ -76,20 +78,34 @@ theorem eq_of_linearlyEquivalent_ofPoint_of_genus_pos
     linearlyEquivalent_equivFunctionFieldDivisor_iff hex hX.out hF]
   exact h
 
-/-- On a positive-genus proper regular curve with exact constants, the Abel–Jacobi
-line-bundle class separates rational closed points, with any fixed closed base point. -/
-theorem injective_toLineBundleClass_pointDifference
-    (hk : IsIntegrallyClosedIn k X.functionField) (hg : 0 < X.genus k)
+/-- On a positive-genus proper regular curve, the Abel–Jacobi line-bundle class separates
+rational closed points, with any fixed closed base point. Exact constants follow from the
+existence of a rational point. -/
+theorem injective_toLineBundleClass_pointDifference (hg : 0 < X.genus k)
     (x₀ : CodimensionOnePoint X) :
     Function.Injective fun x : {x : CodimensionOnePoint X //
       (X ↘ Spec (.of k)).residueDegree x = 1} ↦
-        toLineBundleClass hX.out (WeilDivisor.pointDifference x.1 x₀) := by
+        toLineBundleClass hX.out (WeilDivisor.pointDifference x.val x₀) := by
   intro x y h
+  have hk := X.isIntegrallyClosedIn_functionField_of_residueDegree_eq_one (k := k) x.property
   have hlin := (toLineBundleClass_eq_iff hX.out).mp h
   apply Subtype.ext
-  apply eq_of_linearlyEquivalent_ofPoint_of_genus_pos k hk hg x.2
-  simpa [WeilDivisor.pointDifference] using
-    hlin.add_right (WeilDivisor.OrderSystem.ofScheme X) (WeilDivisor.ofPoint x₀)
+  apply eq_of_linearlyEquivalent_ofPoint_of_genus_pos k hk hg x.property
+  rw [WeilDivisor.OrderSystem.linearlyEquivalent_iff] at hlin ⊢
+  simpa [WeilDivisor.pointDifference] using hlin
+
+/-- On a proper curve of positive genus, distinct points of residue degree one have distinct
+classes under `abelJacobiPicZero`. -/
+lemma abelJacobiPicZero_injective_of_residueDegree_eq_one {x₀ : CodimensionOnePoint X}
+    (hx₀ : (X ↘ Spec (.of k)).residueDegree x₀ = 1) (hg : 0 < X.genus k) :
+    Function.Injective fun x : {x : CodimensionOnePoint X //
+      (X ↘ Spec (.of k)).residueDegree x = 1} ↦ abelJacobiPicZero k hx₀ x.val := by
+  intro x y hxy
+  apply injective_toLineBundleClass_pointDifference k hg x₀
+  apply Additive.ofMul.injective
+  rw [← coe_abelJacobiPicZero_of_residueDegree_eq_one k hx₀ x.property,
+    ← coe_abelJacobiPicZero_of_residueDegree_eq_one k hx₀ y.property]
+  exact congrArg Subtype.val hxy
 
 variable {p : CodimensionOnePoint X} (hp : (X ↘ Spec (.of k)).residueDegree p = 1)
 
@@ -104,7 +120,7 @@ theorem finrank_cohomology_zero_sheaf_ofPoint_eq_one_of_genus_pos (hg : 0 < X.ge
   have hex := (UniversallyClosed.eq_valuativeCriterion.le _ _
     (X ↘ Spec (.of k)) inferInstance).1
   have hF := isFunctionField_functionField_of_forall_coheight_le_one_of_coheight_eq_one
-    k hX.out p.2
+    k hX.out p.property
   have hgF : 0 < genus k X.functionField := by
     rwa [← genus_eq_genus_functionField hex hX.out hF hk]
   rw [finrank_cohomology_zero_sheaf_eq_dim hex hX.out,
@@ -123,7 +139,7 @@ theorem cohomologyMap_sheafHomOfLE_zero_add_ofPoint_bijective_of_genus_pos
   have hex := (UniversallyClosed.eq_valuativeCriterion.le _ _
     (X ↘ Spec (.of k)) inferInstance).1
   have hF := isFunctionField_functionField_of_forall_coheight_le_one_of_coheight_eq_one
-    k hX.out p.2
+    k hX.out p.property
   have := finiteDimensional_cohomology_zero_sheaf (k := k) hX.out
     (D := (0 : SchemeWeilDivisor X))
   have := finiteDimensional_cohomology_zero_sheaf (k := k) hX.out

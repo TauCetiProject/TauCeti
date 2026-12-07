@@ -8,9 +8,8 @@ module
 public import TauCeti.RingTheory.FormalGroup.CoordinateChange.Basic
 public import TauCeti.RingTheory.FormalGroup.NSMul.Basic
 public import TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Basic
-import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Data.Nat.Log
-import TauCeti.RingTheory.FormalGroup.NSMul.BaseChange
+import TauCeti.RingTheory.FormalGroup.ZSMul
 import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.PowerSeries.Order
 import TauCeti.RingTheory.PowerSeries.Substitution
@@ -80,7 +79,8 @@ degree `p ^ h`: two laws of height `h` become laws whose `p`-series have the sam
   group laws have multiplication series of the same order.
 * `TauCeti.FormalGroupHom.height_eq` and `TauCeti.FormalGroupIso.height_eq`: formal group laws
   related by a nonzero homomorphism, in particular isomorphic ones, have the same height.
-* `FormalGroup.height_smul`: the height is unchanged by a change of coordinate.
+* `FormalGroup.order_nsmulSeries_smul` and `FormalGroup.height_smul`: the order of `[n]_F` and
+  the height are unchanged by a change of coordinate.
 * `TauCeti.FormalGroupHom.coeff_nsmulSeries_mul_coeff_one_pow`: a homomorphism `u T + ⋯` relates
   the leading coefficients `a` of `[p]_F` and `b` of `[p]_G` by `b u ^ (p ^ h) = u a`; over a
   ring, `TauCeti.FormalGroupHom.coeff_nsmulSeries_mul_coeff_one_pow_of_le_order` gives the same
@@ -208,11 +208,30 @@ term of `[p]_F(T)` has degree `p ^ h` (see `FormalGroup.height_eq_natCast_iff`).
 noncomputable def height (p : ℕ) : ℕ∞ :=
   if F.nsmulSeries p = 0 then ⊤ else Nat.log p (F.nsmulSeries p).order.toNat
 
+/-- Ordinary height is the base-`p` logarithm of the order of the multiplication series,
+with infinite order mapped to infinite height. -/
+theorem height_eq_log_order_nsmulSeries (p : ℕ) :
+    F.height p = ENat.map (Nat.log p) (F.nsmulSeries p).order := by
+  classical
+  rw [height]
+  -- `ENat.map` returns `WithTop ℕ` here, with top and natural casts definitionally as in `ℕ∞`.
+  split_ifs with hz
+  · rw [hz, PowerSeries.order_zero]
+    exact (ENat.map_top _).symm
+  · obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp (PowerSeries.order_eq_top.not.mpr hz)
+    rw [← hn, ENat.toNat_natCast]
+    exact (ENat.map_natCast _ _).symm
+
 /-- A formal group law has infinite height exactly when multiplication by `p` is zero. -/
 @[simp]
 theorem height_eq_top_iff : F.height p = ⊤ ↔ F.nsmulSeries p = 0 := by
   unfold height
   split_ifs with h <;> simp [h]
+
+/-- Every formal group law over a field has infinite `0`-height, since `[0]_F = 0`. -/
+@[simp]
+theorem height_zero : F.height 0 = ⊤ :=
+  F.height_eq_top_iff.mpr (F.nsmulSeries_zero)
 
 /-- A commutative formal group law over a field of characteristic `p` has height `h` exactly when
 the first nonzero term of `[p]_F(T)` has degree `p ^ h`. -/
@@ -318,10 +337,9 @@ theorem height_𝔾ₐ [CharP K p] : (𝔾ₐ : FormalGroup K).height p = ⊤ :=
 /-- The multiplicative formal group law has height one. -/
 @[simp]
 theorem height_𝔾ₘ [Fact p.Prime] [CharP K p] : (𝔾ₘ : FormalGroup K).height p = 1 := by
-  have : CharP (PowerSeries K) p :=
-    charP_of_injective_algebraMap (algebraMap K (PowerSeries K)).injective p
-  rw [← Nat.cast_one, height_eq_natCast_iff, nsmulSeries_𝔾ₘ, add_pow_char, one_pow,
-    add_sub_cancel_left, pow_one, PowerSeries.order_X_pow]
+  rw [← Nat.cast_one, height_eq_natCast_iff]
+  simpa only [pow_one, PowerSeries.order_X_pow] using
+    congrArg PowerSeries.order (nsmulSeries_𝔾ₘ_eq_X_pow_of_charP (R := K) p 1)
 
 end Height
 
@@ -341,15 +359,7 @@ domain, if `f` is a nonzero homomorphism of formal group laws from `F` to `G`, t
 substitution. -/
 theorem order_nsmulSeries_eq (f : FormalGroupHom F G) (hf : f.toPowerSeries ≠ 0) (n : ℕ) :
     (F.nsmulSeries n).order = (G.nsmulSeries n).order := by
-  have h := congrArg PowerSeries.order (f.subst_nsmulSeries n)
-  rw [PowerSeries.order_subst (F.constantCoeff_nsmulSeries n),
-    PowerSeries.order_subst f.zero_constantCoeff, mul_comm] at h
-  -- `ord f` is a positive natural number, so it can be cancelled
-  have h0 : f.toPowerSeries.order ≠ 0 :=
-    PowerSeries.order_ne_zero_iff_constCoeff_eq_zero.mpr f.zero_constantCoeff
-  have ht : f.toPowerSeries.order ≠ ⊤ := PowerSeries.order_eq_top.not.mpr hf
-  exact le_antisymm ((ENat.mul_le_mul_left_iff h0 ht).mp h.le)
-    ((ENat.mul_le_mul_left_iff h0 ht).mp h.ge)
+  simpa only [FormalGroup.zsmulSeries_natCast] using f.order_zsmulSeries_eq hf n
 
 end Order
 
@@ -422,6 +432,13 @@ theorem FormalGroupIso.height_eq {K : Type*} [Field K] {F G : FormalGroup K}
 end TauCeti
 
 namespace FormalGroup
+
+/-- The order of `[n]_F` is unchanged by a change of coordinate `φ • F`. -/
+@[simp]
+theorem order_nsmulSeries_smul {R : Type*} [CommRing R] (φ : TauCeti.FormalCoordinate R)
+    (F : FormalGroup R) (n : ℕ) :
+    ((φ • F).nsmulSeries n).order = (F.nsmulSeries n).order :=
+  ((smulIso φ F).order_nsmulSeries_eq n).symm
 
 /-- The height is unchanged by a change of coordinate `φ • F`. -/
 @[simp]

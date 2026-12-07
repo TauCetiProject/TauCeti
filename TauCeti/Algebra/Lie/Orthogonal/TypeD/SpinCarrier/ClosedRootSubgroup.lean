@@ -12,7 +12,7 @@ public import
 /-!
 # Closed root subgroups of the type-D full-spin carrier
 
-For every Bourbaki node of type `D_n`, the raising and lowering root-subgroup maps into
+For every node of type `D_n`, the raising and lowering root-subgroup maps into
 `TauCeti.TypeDSpinCarrier.groupScheme n hn` are closed copies of the additive group scheme.
 
 The proof reads a unit coefficient directly from the exterior model of the full spin
@@ -61,17 +61,21 @@ private theorem signSet_basisIndex (s : Finset (Fin n)) :
     signSet n (basisIndex n s) = s := by
   simp [basisIndex, signSet]
 
-private noncomputable def rootSourceSet : Fin n ⊕ Fin n → Finset (Fin n)
+-- The source and target sign sets and coefficients below are written for the Bourbaki-numbered
+-- node at index `i.rev`; `bourbakiNode` converts a node numbered as in `CartanMatrix.D`.
+private def bourbakiNode : Fin n ⊕ Fin n → Fin n ⊕ Fin n := Sum.map Fin.rev Fin.rev
+
+private noncomputable def bourbakiRootSourceSet : Fin n ⊕ Fin n → Finset (Fin n)
   | .inl i => if h : (i : ℕ) + 1 < n then {⟨(i : ℕ) + 1, h⟩} else ∅
   | .inr i => if (i : ℕ) + 1 < n then {i}
       else {⟨n - 2, by omega⟩, ⟨n - 1, by omega⟩}
 
-private noncomputable def rootTargetSet : Fin n ⊕ Fin n → Finset (Fin n)
+private noncomputable def bourbakiRootTargetSet : Fin n ⊕ Fin n → Finset (Fin n)
   | .inl i => if (i : ℕ) + 1 < n then {i}
       else {⟨n - 2, by omega⟩, ⟨n - 1, by omega⟩}
   | .inr i => if h : (i : ℕ) + 1 < n then {⟨(i : ℕ) + 1, h⟩} else ∅
 
-private def rootCoefficient : Fin n ⊕ Fin n → ℤ
+private def bourbakiRootCoefficient : Fin n ⊕ Fin n → ℤ
   | .inl i => if (i : ℕ) + 1 < n then 1 else
       TauCeti.ExteriorAlgebra.basisEraseSign (⟨n - 2, by omega⟩ : Fin n)
         {⟨n - 2, by omega⟩, ⟨n - 1, by omega⟩}
@@ -81,20 +85,30 @@ private def rootCoefficient : Fin n ⊕ Fin n → ℤ
         TauCeti.ExteriorAlgebra.basisEraseSign (⟨n - 1, by omega⟩ : Fin n)
           {⟨n - 1, by omega⟩}
 
+private noncomputable def rootSourceSet (k : Fin n ⊕ Fin n) : Finset (Fin n) :=
+  bourbakiRootSourceSet n hn (bourbakiNode n k)
+
+private noncomputable def rootTargetSet (k : Fin n ⊕ Fin n) : Finset (Fin n) :=
+  bourbakiRootTargetSet n hn (bourbakiNode n k)
+
+private def rootCoefficient (k : Fin n ⊕ Fin n) : ℤ :=
+  bourbakiRootCoefficient n hn (bourbakiNode n k)
+
 private theorem isUnit_rootCoefficient (k : Fin n ⊕ Fin n) :
     IsUnit (rootCoefficient n hn k) := by
-  cases k with
+  rw [rootCoefficient]
+  cases bourbakiNode n k with
   | inl i =>
       by_cases hnext : (i : ℕ) + 1 < n
-      · simp [rootCoefficient, hnext]
-      · simp only [rootCoefficient, hnext, ↓reduceIte]
+      · simp [bourbakiRootCoefficient, hnext]
+      · simp only [bourbakiRootCoefficient, hnext, ↓reduceIte]
         exact (TauCeti.ExteriorAlgebra.basisEraseSign
           (⟨n - 2, by omega⟩ : Fin n)
           {⟨n - 2, by omega⟩, ⟨n - 1, by omega⟩}).isUnit
   | inr i =>
       by_cases hnext : (i : ℕ) + 1 < n
-      · simp [rootCoefficient, hnext]
-      · simp only [rootCoefficient, hnext, ↓reduceIte]
+      · simp [bourbakiRootCoefficient, hnext]
+      · simp only [bourbakiRootCoefficient, hnext, ↓reduceIte]
         exact (TauCeti.ExteriorAlgebra.basisEraseSign
           (⟨n - 2, by omega⟩ : Fin n)
           {⟨n - 2, by omega⟩, ⟨n - 1, by omega⟩} *
@@ -111,25 +125,35 @@ private theorem rep_rootGenerator_latticeBasis (k : Fin n ⊕ Fin n) :
           ExteriorAlgebra ℚ (polarization n).W) := by
   cases k with
   | inl i =>
+      obtain ⟨i, rfl⟩ := Fin.rev_surjective i
       by_cases hnext : (i : ℕ) + 1 < n
       · simp only [TauCeti.serreRootGenerator_inl, coe_latticeBasis, signSet_basisIndex,
-          rootSourceSet, rootTargetSet, rootCoefficient, hnext, ↓reduceDIte, ↓reduceIte,
+          rootSourceSet, rootTargetSet, rootCoefficient, bourbakiNode, Sum.map_inl,
+          Fin.rev_rev, bourbakiRootSourceSet, bourbakiRootTargetSet,
+          bourbakiRootCoefficient, hnext, ↓reduceDIte, ↓reduceIte,
           one_zsmul]
         exact (polarization n).typeDSpinRep_serreE_exteriorBasis_singleton
           (polarizationBasis n) hn hnext
       · simp only [TauCeti.serreRootGenerator_inl, coe_latticeBasis, signSet_basisIndex,
-          rootSourceSet, rootTargetSet, rootCoefficient, hnext, ↓reduceDIte, ↓reduceIte]
+          rootSourceSet, rootTargetSet, rootCoefficient, bourbakiNode, Sum.map_inl,
+          Fin.rev_rev, bourbakiRootSourceSet, bourbakiRootTargetSet,
+          bourbakiRootCoefficient, hnext, ↓reduceDIte, ↓reduceIte]
         exact (polarization n).typeDSpinRep_serreE_exteriorBasis_empty
           (polarizationBasis n) hn hnext
   | inr i =>
+      obtain ⟨i, rfl⟩ := Fin.rev_surjective i
       by_cases hnext : (i : ℕ) + 1 < n
       · simp only [TauCeti.serreRootGenerator_inr, coe_latticeBasis, signSet_basisIndex,
-          rootSourceSet, rootTargetSet, rootCoefficient, hnext, ↓reduceDIte, ↓reduceIte,
+          rootSourceSet, rootTargetSet, rootCoefficient, bourbakiNode, Sum.map_inr,
+          Fin.rev_rev, bourbakiRootSourceSet, bourbakiRootTargetSet,
+          bourbakiRootCoefficient, hnext, ↓reduceDIte, ↓reduceIte,
           one_zsmul]
         exact (polarization n).typeDSpinRep_serreF_exteriorBasis_singleton
           (polarizationBasis n) hn hnext
       · simp only [TauCeti.serreRootGenerator_inr, coe_latticeBasis, signSet_basisIndex,
-          rootSourceSet, rootTargetSet, rootCoefficient, hnext, ↓reduceDIte, ↓reduceIte]
+          rootSourceSet, rootTargetSet, rootCoefficient, bourbakiNode, Sum.map_inr,
+          Fin.rev_rev, bourbakiRootSourceSet, bourbakiRootTargetSet,
+          bourbakiRootCoefficient, hnext, ↓reduceDIte, ↓reduceIte]
         exact (polarization n).typeDSpinRep_serreF_exteriorBasis_pair
           (polarizationBasis n) hn hnext
 
@@ -190,14 +214,14 @@ noncomputable def rootSubgroupClosedSubgroup (k : Fin n ⊕ Fin n) :
 /-- The bundled closed root subgroup is represented by the numbered root-subgroup morphism. -/
 @[simp]
 theorem coe_rootSubgroupClosedSubgroup (k : Fin n ⊕ Fin n) :
-    (rootSubgroupClosedSubgroup n hn k).1 =
+    (rootSubgroupClosedSubgroup n hn k).val =
       letI := mono_rootSubgroup n hn k
       Subobject.mk (rootSubgroup n hn k) := by
   exact ClosedSubgroupScheme.coe_mk _
 
 /-- The bundled numbered root subgroup is canonically isomorphic to the additive group scheme. -/
 noncomputable def rootSubgroupClosedSubgroupIso (k : Fin n ⊕ Fin n) :
-    ((rootSubgroupClosedSubgroup n hn k).1 :
+    ((rootSubgroupClosedSubgroup n hn k).val :
       Grp (Over (Spec (CommRingCat.of ℤ)))) ≅ AdditiveGroup.groupScheme ℤ :=
   ClosedSubgroupScheme.mkIso (rootSubgroup n hn k)
 
@@ -205,7 +229,7 @@ noncomputable def rootSubgroupClosedSubgroupIso (k : Fin n ⊕ Fin n) :
 @[simp]
 theorem rootSubgroupClosedSubgroupIso_inv_comp_arrow (k : Fin n ⊕ Fin n) :
     (rootSubgroupClosedSubgroupIso n hn k).inv ≫
-        (rootSubgroupClosedSubgroup n hn k).1.arrow =
+        (rootSubgroupClosedSubgroup n hn k).val.arrow =
       rootSubgroup n hn k :=
   ClosedSubgroupScheme.mkIso_inv_comp_arrow (rootSubgroup n hn k)
 

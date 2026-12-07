@@ -19,12 +19,12 @@ are bundled as graded algebra maps, so the equivalence can be used on projective
 This supplies the homogeneous-coordinate comparison needed to construct families of projective
 linear transformations. No freeness, flatness, or finite generation of the module is required.
 
-The underlying equivalence is `TauCeti.SymmetricAlgebra.scalarTensorBialgEquiv`; the grading
+The underlying equivalence is `SymmetricAlgebra.scalarTensorBialgEquiv`; the grading
 on its source is Mathlib's `GradedAlgebra.baseChange`.
 
 The image computation follows the image-of-powers argument in
 `ExteriorAlgebra.baseChangeEquiv_symm_map_exteriorPower`, and the tensor-product comparison
-follows `TauCeti.exteriorPower.equivBaseChange`, using
+restricts the graded comparison to each homogeneous component, using
 `Submodule.baseChange_map` and `Submodule.baseChange_pow` over commutative semirings.
 
 ## Main declarations
@@ -47,6 +47,7 @@ Naturality is provided by `LinearMap.scalarTensorBialgEquiv_comp_map` in
 
 public section
 
+open SymmetricAlgebra
 open scoped TensorProduct
 
 namespace TauCeti.SymmetricAlgebra
@@ -66,7 +67,7 @@ theorem map_scalarTensorBialgEquiv_baseChange_homogeneousSubmodule (n : ℕ) :
   rw [← AlgEquiv.toLinearEquiv_toLinearMap, ← AlgEquiv.toAlgHom_toLinearMap,
     Submodule.map_pow]
   congr 1
-  rw [LinearMap.baseChange_range, ← LinearMap.range_comp]
+  rw [← LinearMap.range_baseChange, ← LinearMap.range_comp]
   congr 1
   ext m
   simp

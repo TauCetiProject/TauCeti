@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
+public import TauCeti.CategoryTheory.Endomorphism
 
 /-!
 # The constructor `End.of` and the algebraic structure of `End X`
@@ -18,18 +19,27 @@ constructor `End.of : (X ⟶ X) → End X`: it sends `𝟙 X` to `1`, a composit
 corresponding operations in `End X`. As `simp` lemmas they push `End.of` inside expressions built
 from morphisms `X ⟶ X`, so that algebra maps out of `End X` can then be applied termwise. We also
 compute the structure map of an `R`-linear category, `(algebraMap R (End X) r).asHom = r • 𝟙 X`.
+When that structure map is surjective, every endomorphism is a scalar multiple of the identity
+(`CategoryTheory.End.exists_smul_id_eq_of_surjective`).
 
 The native precomposition action of `(End X)ᵐᵒᵖ` on `X ⟶ Y` respects the ground
 scalar tower.
 
 When a scalar multiple `r • 𝟙` of the identity is invertible, its inverse commutes with every
 morphism (`CategoryTheory.Linear.comp_inv_smul_id`), and an `R`-linear functor keeps it
-invertible (`CategoryTheory.Functor.isIso_smul_id_obj`). For `r` a natural number or an integer
-these apply in every preadditive category, through Mathlib's `ℕ`- and `ℤ`-linear structures.
+invertible (`CategoryTheory.Functor.isIso_smul_id_obj`), as does passing to a cokernel
+(`CategoryTheory.Limits.CokernelCofork.IsColimit.isIso_smul_id_pt`). For `r` a natural number or
+an integer these apply in every preadditive category, through Mathlib's `ℕ`- and `ℤ`-linear
+structures.
+An endomorphism with a scalar multiple equal to the identity is invertible
+(`CategoryTheory.Linear.isIso_of_smul_eq_id`); in particular so is `n • 𝟙` for a natural number
+`n` that is a unit of the ground semiring (`CategoryTheory.Linear.isIso_nsmul_id`).
 
 An additive linear functor induces an algebra homomorphism on endomorphisms,
-`Functor.mapEndAlgHom`, which is injective when the functor is faithful and bijective
-when the functor is bijective on the object's endomorphisms.
+`Functor.mapEndAlgHom`, which has the same underlying function as Mathlib's monoid homomorphism
+`Functor.mapEnd` (`CategoryTheory.Functor.coe_mapEndAlgHom`); so, like it, it is injective,
+surjective or bijective exactly when the functor is so on the object's endomorphisms (for instance,
+injective when the functor is faithful).
 -/
 
 public section
@@ -38,7 +48,9 @@ namespace CategoryTheory.End
 
 universe w v u
 
-variable {C : Type u} [Category.{v} C] {X : C}
+section CategoryStruct
+
+variable {C : Type u} [CategoryStruct.{v} C] {X : C}
 
 /-- `End.of` sends the identity to `1`. -/
 @[simp]
@@ -51,9 +63,11 @@ theorem of_id : End.of (𝟙 X) = 1 :=
 theorem of_comp (f g : X ⟶ X) : End.of (f ≫ g) = End.of g * End.of f :=
   rfl
 
+end CategoryStruct
+
 section Preadditive
 
-variable [Preadditive C]
+variable {C : Type u} [Category.{v} C] [Preadditive C] {X : C}
 
 /-- `End.of` sends the zero morphism to `0`. -/
 @[simp]
@@ -87,6 +101,13 @@ theorem algebraMap_asHom {R : Type w} [CommSemiring R] [Linear R C] (r : R) :
     (algebraMap R (End X) r).asHom = r • 𝟙 X := by
   rw [Algebra.algebraMap_eq_smul_one, smul_asHom, one_asHom]
 
+/-- If the structure map `R → End X` is surjective, every endomorphism of `X` is a scalar
+multiple `r • 𝟙 X` of the identity. -/
+theorem exists_smul_id_eq_of_surjective {R : Type w} [CommSemiring R] [Linear R C]
+    (h : Function.Surjective (algebraMap R (End X))) (f : X ⟶ X) : ∃ r : R, r • 𝟙 X = f := by
+  obtain ⟨r, hr⟩ := h (End.of f)
+  exact ⟨r, by rw [← algebraMap_asHom, hr]⟩
+
 /-- The native precomposition action on morphisms respects ground-semiring scalars. -/
 instance hom_isScalarTower_opEnd {R : Type w} [Semiring R] [Linear R C] (Y : C) :
     IsScalarTower R (End X)ᵐᵒᵖ (X ⟶ Y) where
@@ -98,8 +119,18 @@ end CategoryTheory.End
 
 namespace CategoryTheory
 
-variable {C : Type*} [Category C] [Preadditive C] {R : Type*} [Semiring R]
-  [CategoryTheory.Linear R C]
+variable {C : Type*} [Category C] [Preadditive C]
+
+/-- If all endomorphisms of `X` are scalar, every morphism from `X` to an isomorphic object is
+a scalar multiple of the chosen isomorphism. -/
+theorem Iso.exists_smul_hom_eq_of_surjective {R : Type*} [CommSemiring R] [Linear R C]
+    {X Y : C} (i : X ≅ Y) (hX : Function.Surjective (algebraMap R (End X))) (f : X ⟶ Y) :
+    ∃ r : R, r • i.hom = f := by
+  obtain ⟨r, hr⟩ := End.exists_smul_id_eq_of_surjective hX (f ≫ i.inv)
+  exact ⟨r, by simpa only [Linear.smul_comp, Category.id_comp, Category.assoc, i.inv_hom_id,
+    Category.comp_id] using congrArg (· ≫ i.hom) hr⟩
+
+variable {R : Type*} [Semiring R] [CategoryTheory.Linear R C]
 
 /-- The inverse of multiplication by a scalar `r` commutes with every morphism. -/
 lemma Linear.comp_inv_smul_id {X Y : C} (f : X ⟶ Y) (r : R) [IsIso (r • 𝟙 X)]
@@ -107,12 +138,36 @@ lemma Linear.comp_inv_smul_id {X Y : C} (f : X ⟶ Y) (r : R) [IsIso (r • 𝟙
   rw [IsIso.eq_inv_comp, ← Category.assoc, IsIso.comp_inv_eq]
   simp
 
+/-- An endomorphism with a scalar multiple equal to the identity is invertible. -/
+lemma Linear.isIso_of_smul_eq_id {X : C} {t : X ⟶ X} {c : R} (h : c • t = 𝟙 X) : IsIso t :=
+  ⟨c • 𝟙 X, by rw [Linear.comp_smul, Category.comp_id, h],
+    by rw [Linear.smul_comp, Category.id_comp, h]⟩
+
+/-- Multiplication by a natural number `n` is invertible on every object when `n` is a unit of the
+ground semiring. -/
+lemma Linear.isIso_nsmul_id {X : C} {n : ℕ} (h : IsUnit (n : R)) : IsIso (n • 𝟙 X) := by
+  obtain ⟨u, hu⟩ := h
+  refine Linear.isIso_of_smul_eq_id (c := (↑u⁻¹ : R)) ?_
+  rw [← Nat.cast_smul_eq_nsmul R, smul_smul, ← hu, Units.inv_mul, one_smul]
+
 /-- If multiplication by a scalar `r` is invertible on `X`, then it is invertible on the image of
 `X` under any `R`-linear functor. -/
 lemma Functor.isIso_smul_id_obj {D : Type*} [Category D] [Preadditive D]
     [CategoryTheory.Linear R D] (F : C ⥤ D) [F.Linear R] (r : R) (X : C) [IsIso (r • 𝟙 X)] :
     IsIso (r • 𝟙 (F.obj X)) := by
   rw [← F.map_id, ← F.map_smul]
+  infer_instance
+
+/-- If multiplication by a scalar `r` is invertible on the source and on the target of `f`, then it
+is invertible on every cokernel of `f`. -/
+lemma Limits.CokernelCofork.IsColimit.isIso_smul_id_pt {X Y : C} {f : X ⟶ Y}
+    {c : Limits.CokernelCofork f} (hc : Limits.IsColimit c) (r : R) [IsIso (r • 𝟙 X)]
+    [IsIso (r • 𝟙 Y)] : IsIso (r • 𝟙 c.pt) := by
+  -- Multiplication by `r` on the arrow `f` induces multiplication by `r` on the cokernel.
+  let e := Limits.CokernelCofork.mapIsoOfIsColimit hc hc
+    (Arrow.isoMk (asIso (r • 𝟙 X)) (asIso (r • 𝟙 Y)) (by simp))
+  have he : e.hom = r • 𝟙 c.pt := Limits.Cofork.IsColimit.hom_ext hc (by simp [e])
+  rw [← he]
   infer_instance
 
 end CategoryTheory
@@ -138,27 +193,36 @@ theorem mapEndAlgHom_asHom (X : C) (f : End X) :
     (F.mapEndAlgHom R X f).asHom = F.map f.asHom :=
   (rfl)
 
-/-- A faithful additive linear functor embeds each endomorphism algebra. -/
-theorem mapEndAlgHom_injective [F.Faithful] (X : C) :
-    Function.Injective (F.mapEndAlgHom R X) := by
-  intro f g h
-  apply End.ext
-  apply F.map_injective
-  simpa only [mapEndAlgHom_asHom] using congrArg End.asHom h
+/-- The induced algebra homomorphism has the same underlying function as the monoid homomorphism
+`Functor.mapEnd`. -/
+theorem coe_mapEndAlgHom (X : C) : ⇑(F.mapEndAlgHom R X) = F.mapEnd X :=
+  (rfl)
 
-/-- An additive linear functor bijective on an object's endomorphisms induces a
-bijective algebra homomorphism on its endomorphism algebra. -/
-theorem mapEndAlgHom_bijective (X : C)
-    (h : Function.Bijective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X))) :
-    Function.Bijective (F.mapEndAlgHom R X) := by
-  constructor
-  · intro f g hfg
-    apply End.ext
-    apply h.injective
-    simpa only [mapEndAlgHom_asHom] using congrArg End.asHom hfg
-  · intro g
-    obtain ⟨f, hf⟩ := h.surjective g.asHom
-    refine ⟨End.of f, End.ext ?_⟩
-    simpa only [mapEndAlgHom_asHom] using hf
+/-- The induced algebra homomorphism on `End X` is injective exactly when the functor is injective
+on the endomorphisms of `X`, as it is for a faithful functor. -/
+@[simp]
+theorem mapEndAlgHom_injective_iff (X : C) :
+    Function.Injective (F.mapEndAlgHom R X) ↔
+      Function.Injective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) := by
+  rw [coe_mapEndAlgHom]
+  exact F.mapEnd_injective_iff X
+
+/-- The induced algebra homomorphism on `End X` is surjective exactly when the functor is
+surjective on the endomorphisms of `X`, as it is for a full functor. -/
+@[simp]
+theorem mapEndAlgHom_surjective_iff (X : C) :
+    Function.Surjective (F.mapEndAlgHom R X) ↔
+      Function.Surjective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) := by
+  rw [coe_mapEndAlgHom]
+  exact F.mapEnd_surjective_iff X
+
+/-- The induced algebra homomorphism on `End X` is bijective exactly when the functor is bijective
+on the endomorphisms of `X`. -/
+@[simp]
+theorem mapEndAlgHom_bijective_iff (X : C) :
+    Function.Bijective (F.mapEndAlgHom R X) ↔
+      Function.Bijective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) := by
+  rw [coe_mapEndAlgHom]
+  exact F.mapEnd_bijective_iff X
 
 end CategoryTheory.Functor

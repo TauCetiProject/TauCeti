@@ -12,6 +12,7 @@ public import Mathlib.GroupTheory.SpecificGroups.Cyclic.Basic
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 public import TauCeti.Algebra.Group.Action.End
 public import TauCeti.Algebra.Group.Subgroup.Pointwise
+public import TauCeti.GroupTheory.DoubleCoset.Basic
 public import TauCeti.GroupTheory.DoubleCoset.Finite
 public import TauCeti.GroupTheory.DoubleCoset.Orbits
 public import TauCeti.GroupTheory.QuotientGroup.Basic
@@ -76,6 +77,13 @@ along which the restriction and induction in each summand of the Mackey decompos
 * `TauCeti.mackeySubgroup_conj`: changing the double-coset representative conjugates the Mackey
   subgroup.
 * `TauCeti.relIndex_mackeySubgroup_conj`: that index depends only on the double coset.
+* `TauCeti.invMulMulMemEquivMackeySubgroup`, `TauCeti.nonempty_equiv_mackeySubgroup_of_mk_eq`,
+  `TauCeti.natCard_inv_mul_mul_mem`, `TauCeti.natCard_inv_mul_mul_mem_eq_ite`,
+  `TauCeti.finite_inv_mul_mul_mem`: the `k ∈ K` with `s⁻¹ k s ∈ H` are the Mackey subgroup, and
+  for `y` in the double coset `KsH` the `k ∈ K` with `s⁻¹ k y ∈ H` are in bijection with it (and
+  empty off `KsH`).
+* `TauCeti.nonempty_mulEquiv_mackeySubgroup_of_mk_eq`: two representatives of one double coset
+  have isomorphic Mackey subgroups.
 * `TauCeti.stabilizer_smul_eq_mackeySubgroup_subgroupOf`: the same stabilizer description for an
   arbitrary `G`-set, at a translate `s • p`.
 * `TauCeti.mackeySubgroup_eq_bot_or_conj_smul_le_of_prime_card`: for `H` of prime order the Mackey
@@ -84,10 +92,23 @@ along which the restriction and induction in each summand of the Mackey decompos
   dichotomy reads: `H` meets each of its conjugates in `⊥` or in itself.
 * `TauCeti.exists_notMem_mackeySubgroup_eq_bot_of_prime_card_of_not_normal`: a non-normal subgroup
   of prime order therefore has a conjugate meeting it trivially.
+* `TauCeti.mackeySubgroup_comap`, `TauCeti.finite_mackeySubgroup_comap`: pulling back subgroups
+  along a group homomorphism commutes with forming the Mackey subgroup, and preserves finiteness
+  when the homomorphism is injective.
+* `MonoidHom.natCard_comap_map_stabilizer_dvd`: the preimage under an injective `ψ : Δ →* Q` of the
+  `π`-image of the `K`-stabilizer of a coset `g Γ` has order dividing `|Γ ∩ g⁻¹ K g|`.
 
 ## References
 
 * [J.-P. Serre, *Linear Representations of Finite Groups*][serre1977], Section 7.3.
+
+## Provenance
+
+`MonoidHom.natCard_comap_map_stabilizer_dvd` is adapted and generalized from
+`New.Patching.BaseLevel.card_comap_map_stabilizer_dvd` in `grh/src/Lib/GaloisRep/TaylorWiles.lean`
+of `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -119,6 +140,12 @@ theorem mackeySubgroup_def (s : G) (H K : Subgroup G) :
 theorem mem_mackeySubgroup_iff {x : G} :
     x ∈ mackeySubgroup s H K ↔ x ∈ K ∧ s⁻¹ * x * s ∈ H := by
   simp [mackeySubgroup_def]
+
+/-- Enlarging the first subgroup argument enlarges the Mackey subgroup. -/
+theorem mackeySubgroup_mono_left {J : Subgroup G} (h : H ≤ J) :
+    mackeySubgroup s H K ≤ mackeySubgroup s J K := by
+  intro x hx
+  exact mem_mackeySubgroup_iff.mpr ((mem_mackeySubgroup_iff.mp hx).imp_right (fun hy ↦ h hy))
 
 /-- The Mackey subgroup is contained in `K`, the second subgroup argument. -/
 theorem mackeySubgroup_le_right : mackeySubgroup s H K ≤ K :=
@@ -289,6 +316,78 @@ theorem coe_mackeySubgroupOfCongr_symm_apply {k h : G} (hk : k ∈ K) (hh : h �
   rw [← hy]
   simp [mul_assoc]
 
+/-- The `k ∈ K` with `s⁻¹ k s ∈ H` are the elements of the Mackey subgroup `K ⊓ sHs⁻¹`. -/
+def invMulMulMemEquivMackeySubgroup (s : G) (H K : Subgroup G) :
+    {k : K // s⁻¹ * k * s ∈ H} ≃ mackeySubgroup s H K :=
+  (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ K) fun g ↦ s⁻¹ * g * s ∈ H).trans
+    (Equiv.subtypeEquivRight fun _ ↦ mem_mackeySubgroup_iff.symm)
+
+/-- `TauCeti.invMulMulMemEquivMackeySubgroup` does not change the underlying element of `G`. -/
+@[simp]
+theorem coe_invMulMulMemEquivMackeySubgroup_apply (s : G) (H K : Subgroup G)
+    (k : {k : K // s⁻¹ * k * s ∈ H}) : (invMulMulMemEquivMackeySubgroup s H K k : G) = k := by
+  simp [invMulMulMemEquivMackeySubgroup]
+
+/-- Read in `K` along `TauCeti.mackeyToK`, `TauCeti.invMulMulMemEquivMackeySubgroup` does not
+change the element of `K`. -/
+@[simp]
+theorem mackeyToK_invMulMulMemEquivMackeySubgroup_apply (s : G) (H K : Subgroup G)
+    (k : {k : K // s⁻¹ * k * s ∈ H}) :
+    mackeyToK s H K (invMulMulMemEquivMackeySubgroup s H K k) = k.val :=
+  Subtype.ext (by simp)
+
+/-- The inverse of `TauCeti.invMulMulMemEquivMackeySubgroup` is `TauCeti.mackeyToK` on the
+underlying element of `K`. -/
+@[simp]
+theorem coe_invMulMulMemEquivMackeySubgroup_symm_apply (s : G) (H K : Subgroup G)
+    (m : mackeySubgroup s H K) :
+    ((invMulMulMemEquivMackeySubgroup s H K).symm m : K) = mackeyToK s H K m :=
+  Subtype.ext (by simp [invMulMulMemEquivMackeySubgroup])
+
+/-- On the double coset `KsH`, the `k ∈ K` with `s⁻¹ k y ∈ H` are in bijection with the Mackey
+subgroup `K ⊓ sHs⁻¹`, by `k ↦ k k₀` for `y = k₀ s h₀`. -/
+theorem nonempty_equiv_mackeySubgroup_of_mk_eq {y : G}
+    (h : DoubleCoset.mk K H s = DoubleCoset.mk K H y) :
+    Nonempty ({k : K // s⁻¹ * k * y ∈ H} ≃ mackeySubgroup s H K) := by
+  obtain ⟨k₀, hk₀, h₀, hh₀, rfl⟩ := DoubleCoset.eq.1 h
+  exact ⟨(DoubleCoset.invMulMulMemEquivOfEq s ⟨k₀, hk₀⟩ ⟨h₀, hh₀⟩ rfl).trans
+    (invMulMulMemEquivMackeySubgroup s H K)⟩
+
+/-- The Mackey subgroups of two representatives `s`, `t` of one double coset `KsH = KtH` are
+isomorphic (by `TauCeti.mackeySubgroupCongr`). -/
+theorem nonempty_mulEquiv_mackeySubgroup_of_mk_eq {t : G}
+    (h : DoubleCoset.mk K H s = DoubleCoset.mk K H t) :
+    Nonempty (mackeySubgroup s H K ≃* mackeySubgroup t H K) := by
+  obtain ⟨k₀, hk₀, h₀, hh₀, rfl⟩ := DoubleCoset.eq.1 h
+  exact ⟨mackeySubgroupCongr hk₀ hh₀ s⟩
+
+/-- On the double coset `KsH`, the `k ∈ K` with `s⁻¹ k y ∈ H` have the same `Nat.card` as the
+Mackey subgroup `K ⊓ sHs⁻¹`; both are `0` when they are infinite. -/
+theorem natCard_inv_mul_mul_mem {y : G} (h : DoubleCoset.mk K H s = DoubleCoset.mk K H y) :
+    Nat.card {k : K // s⁻¹ * k * y ∈ H} = Nat.card (mackeySubgroup s H K) :=
+  Nat.card_congr (nonempty_equiv_mackeySubgroup_of_mk_eq h).some
+
+/-- The number of `k ∈ K` with `s⁻¹ k y ∈ H` is `Nat.card (mackeySubgroup s H K)` when `s` and `y`
+lie in the same double coset `KsH = KyH`, and `0` otherwise. -/
+theorem natCard_inv_mul_mul_mem_eq_ite [DecidableEq (DoubleCoset.Quotient (K : Set G) H)] (y : G) :
+    Nat.card {k : K // s⁻¹ * k * y ∈ H} =
+      if DoubleCoset.mk K H s = DoubleCoset.mk K H y then
+        Nat.card (mackeySubgroup s H K)
+      else 0 := by
+  split_ifs with h
+  · exact natCard_inv_mul_mul_mem h
+  · have := DoubleCoset.isEmpty_inv_mul_mul_mem_of_mk_ne (Ne.symm h)
+    exact Nat.card_of_isEmpty
+
+/-- If the Mackey subgroup `K ⊓ sHs⁻¹` is finite, there are finitely many `k ∈ K` with
+`s⁻¹ k y ∈ H`, for every `y`. -/
+theorem finite_inv_mul_mul_mem [Finite (mackeySubgroup s H K)] (y : G) :
+    Finite {k : K // s⁻¹ * k * y ∈ H} := by
+  by_cases h : DoubleCoset.mk K H s = DoubleCoset.mk K H y
+  · exact Finite.of_equiv _ (nonempty_equiv_mackeySubgroup_of_mk_eq h).some.symm
+  · have := DoubleCoset.isEmpty_inv_mul_mul_mem_of_mk_ne (Ne.symm h)
+    infer_instance
+
 end Representative
 
 section Orbit
@@ -304,7 +403,27 @@ theorem stabilizer_eq_mackeySubgroup_subgroupOf (s : G) (H K : Subgroup G) :
   rw [Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff, mem_stabilizer_iff,
     Subgroup.smul_def, ← mem_stabilizer_iff,
     stabilizer_quotientGroup_mk, mem_conj_smul]
-  exact ⟨fun hg => ⟨g.2, hg⟩, fun hg => hg.2⟩
+  exact ⟨fun hg => ⟨g.property, hg⟩, fun hg => hg.2⟩
+
+/-- Conjugation by `g` identifies the stabiliser `J ∩ g⁻¹ Γ g` of the coset `g⁻¹ Γ` with
+`Γ ∩ g J g⁻¹`, the stabiliser of the coset `g J` in `Γ`. -/
+def mackeySubgroupInvEquiv (Γ J : Subgroup G) (g : G) :
+    mackeySubgroup g⁻¹ Γ J ≃* mackeySubgroup g J Γ where
+  toEquiv := (MulAut.conj g).toEquiv.subtypeEquiv fun x ↦ by
+    simp [mul_assoc, and_comm]
+  map_mul' x y := Subtype.ext (map_mul (MulAut.conj g) (x : G) (y : G))
+
+/-- The inverse-representative equivalence acts by conjugation by `g` on ambient elements. -/
+@[simp]
+theorem coe_mackeySubgroupInvEquiv_apply (Γ J : Subgroup G) (g : G)
+    (x : mackeySubgroup g⁻¹ Γ J) : (mackeySubgroupInvEquiv Γ J g x : G) = g * (x : G) * g⁻¹ :=
+  (rfl)
+
+/-- The level-side stabiliser, read inside `J`, has the same `Nat.card` as its conjugate in `Γ`. -/
+theorem natCard_mackeySubgroup_inv_subgroupOf (Γ J : Subgroup G) (g : G) :
+    Nat.card ((mackeySubgroup g⁻¹ Γ J).subgroupOf J) = Nat.card (mackeySubgroup g J Γ) :=
+  Nat.card_congr ((Subgroup.subgroupOfEquivOfLe mackeySubgroup_le_right).trans
+    (mackeySubgroupInvEquiv Γ J g)).toEquiv
 
 /-- If `H` has finite index in `G` then the Mackey subgroup has finite index in `K`, so the Mackey
 summand attached to `s` is induced along a finite-index inclusion. -/
@@ -343,7 +462,7 @@ theorem stabilizer_smul_eq_mackeySubgroup_subgroupOf (s : G) (Γ : Subgroup G) (
   ext g
   rw [Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff, mem_stabilizer_iff, Subgroup.smul_def,
     mem_stabilizer_iff, mul_smul, mul_smul]
-  exact ⟨fun hg => ⟨g.2, inv_smul_eq_iff.mpr hg⟩, fun hg => inv_smul_eq_iff.mp hg.2⟩
+  exact ⟨fun hg => ⟨g.property, inv_smul_eq_iff.mpr hg⟩, fun hg => inv_smul_eq_iff.mp hg.2⟩
 
 end Translate
 
@@ -391,4 +510,48 @@ theorem exists_notMem_mackeySubgroup_eq_bot_of_prime_card_of_not_normal
 
 end PrimeCard
 
+section Comap
+
+/-- Pulling back two subgroups along a group homomorphism `f : G' →* G` commutes with forming
+the Mackey subgroup. -/
+theorem mackeySubgroup_comap {G' : Type*} [Group G'] (f : G' →* G) (h : G') (H K : Subgroup G) :
+    mackeySubgroup h (H.comap f) (K.comap f) = (mackeySubgroup (f h) H K).comap f := by
+  ext x
+  simp [mem_mackeySubgroup_iff, map_mul, map_inv]
+
+/-- If `f : G' →* G` is injective and `mackeySubgroup (f h) H K` is finite, then
+`mackeySubgroup h (H.comap f) (K.comap f)` is finite. -/
+theorem finite_mackeySubgroup_comap {G' : Type*} [Group G'] {f : G' →* G}
+    (hf : Function.Injective f) {h : G'} {H K : Subgroup G}
+    [Finite (mackeySubgroup (f h) H K)] :
+    Finite (mackeySubgroup h (H.comap f) (K.comap f)) := by
+  rw [mackeySubgroup_comap]
+  exact Finite.of_injective
+    (fun x : (mackeySubgroup (f h) H K).comap f ↦
+      (⟨f x.val, x.property⟩ : mackeySubgroup (f h) H K))
+    fun x y hxy ↦ Subtype.ext (hf (congrArg Subtype.val hxy))
+
+end Comap
+
 end TauCeti
+
+namespace MonoidHom
+
+/-- For a coset `g Γ` in `G ⧸ Γ`, the preimage under an injective homomorphism `ψ : Δ →* Q` of the
+`π`-image of the `K`-stabilizer of `g Γ` has cardinality dividing
+`Nat.card (TauCeti.mackeySubgroup g⁻¹ K Γ)`. -/
+theorem natCard_comap_map_stabilizer_dvd {G Q Δ : Type*} [Group G] [Group Q] [Group Δ]
+    {Γ K : Subgroup G} (π : K →* Q) {ψ : Δ →* Q} (hψ : Function.Injective ψ) (g : G) :
+    Nat.card (((stabilizer K (g : G ⧸ Γ)).map π).comap ψ) ∣
+      Nat.card (TauCeti.mackeySubgroup g⁻¹ K Γ) := by
+  have h_card := TauCeti.natCard_mackeySubgroup_inv_subgroupOf Γ K g⁻¹
+  rw [inv_inv] at h_card
+  calc
+    Nat.card (((stabilizer K (g : G ⧸ Γ)).map π).comap ψ)
+      ∣ Nat.card ((stabilizer K (g : G ⧸ Γ)).map π) :=
+        ((stabilizer K (g : G ⧸ Γ)).map π).card_comap_dvd_of_injective _ hψ
+    _ ∣ Nat.card (stabilizer K (g : G ⧸ Γ)) := (stabilizer K (g : G ⧸ Γ)).card_map_dvd π
+    _ = Nat.card (TauCeti.mackeySubgroup g⁻¹ K Γ) := by
+        rw [TauCeti.stabilizer_eq_mackeySubgroup_subgroupOf, h_card]
+
+end MonoidHom

@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 public import TauCeti.Analysis.LocallyConvex.WithSeminorms
 public import TauCeti.Analysis.Normed.Lp.Basic
 public import TauCeti.Topology.Semicontinuity.Basic
+import TauCeti.Analysis.Normed.Group.Seminorm
 
 /-!
 # Separable Banach spaces of smooth directions from weighted series
@@ -191,6 +192,7 @@ private theorem summable_synthesis (c : lp (fun _ : ℕ ↦ ℝ) 1) :
     (summable_norm_mul_div_synthesisWeight a c m).of_nonneg_of_le (fun _ ↦ apply_nonneg _ _)
       (seminorm_smul_le hpa c m)
 
+omit [IsUniformAddGroup E] [CompleteSpace E] in
 include hp hpa in
 private theorem seminorm_tsum_smul_le (c : lp (fun _ : ℕ ↦ ℝ) 1) (m : ℕ) :
     p m (∑' ν, (c ν / synthesisWeight a ν) • e ν) ≤ synthesisBound a m * ‖c‖ := by
@@ -198,7 +200,7 @@ private theorem seminorm_tsum_smul_le (c : lp (fun _ : ℕ ↦ ℝ) 1) (m : ℕ)
   have hc := lp.hasSum_norm_one c
   calc p m (∑' ν, (c ν / synthesisWeight a ν) • e ν)
       ≤ ∑' ν, p m ((c ν / synthesisWeight a ν) • e ν) :=
-        Seminorm.map_tsum_le (hp.continuous_seminorm m) (summable_synthesis hp hpa c)
+        map_tsum_le ((hp.continuous_seminorm m).lowerSemicontinuous _)
           (hb.of_nonneg_of_le (fun _ ↦ apply_nonneg _ _) (seminorm_smul_le hpa c m))
     _ ≤ ∑' ν, ‖c ν‖ * synthesisBound a m := by
         refine Summable.tsum_le_tsum (fun ν ↦ (seminorm_smul_le hpa c m ν).trans ?_)

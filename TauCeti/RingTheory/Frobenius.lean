@@ -7,6 +7,10 @@ module
 
 public import Mathlib.RingTheory.Frobenius
 
+import TauCeti.GroupTheory.GroupAction.Period
+import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Invariant.Basic
+
 /-!
 # Frobenius elements for a group acting on a ring extension
 
@@ -19,6 +23,9 @@ its exponent, so it makes that residue ring finite and therefore forces `Q ≠ �
 base. Iterating it `n` times replaces the exponent by its `n`-th power, which is what a Frobenius
 over an intermediate ring of residue degree `n` is required to satisfy. Multiplying a Frobenius
 by an element of the inertia subgroup, which acts trivially on `S ⧸ Q`, gives another Frobenius.
+At a prime `Q` whose residue ring is infinite, the inverse of a Frobenius element is never itself
+a Frobenius element at `Q`: otherwise every element of the domain `S ⧸ Q` would be a root of the
+nonzero polynomial `X ^ (q²) - X`.
 
 For an ideal `p` of `R`, an element `σ` of the acting group cuts out the set of primes of `S` above
 `p` that admit `σ` as an arithmetic Frobenius. These sets need not be disjoint: at a ramified prime
@@ -39,6 +46,19 @@ each of them, which again carries hypotheses of its own, such as those of
   by the `q ^ n`-th power map.
 * `IsArithFrobAt.mul_of_mem_inertia` — a Frobenius element times an element of the inertia
   subgroup is again a Frobenius element.
+* `IsArithFrobAt.iff_mul_inv_mem_inertia` — given one Frobenius element at `Q`, the Frobenius
+  elements at `Q` are exactly one coset of the inertia subgroup.
+* `IsArithFrobAt.not_inv` — at a prime with infinite residue ring, the inverse of a Frobenius
+  element is not a Frobenius element.
+* `IsArithFrobAt.mem_stabilizer_of_isIntegral` — when `S` is an integral extension of `R` that is a
+  domain, a Frobenius element at any ideal `Q` stabilizes `Q`.
+* `IsArithFrobAt.mul_zpow_smul_eq_ite` — for an arithmetic Frobenius `σ` at `Q` and a
+  conjugation `c` whose square fixes `Q`, commuting with `σ` at `Q` suffices for even powers
+  of `c * σ` to return `Q` and odd powers to return `c • Q`, which may equal `Q`. This
+  specializes `MulAction.mul_zpow_smul_eq_ite_of_smul_eq` using Mathlib's
+  `IsArithFrobAt.mem_stabilizer`.
+* `Ideal.mem_stabilizer_of_forall_smul_sub_pow_mem` — an element raising every element to the
+  `q`-th power modulo a prime ideal stabilizes it, with no integrality hypothesis.
 * `IsArithFrobAt.of_le` — a Frobenius element at `Q` is one at any larger ideal with the same
   contraction to the base.
 * `Ideal.exists_isArithFrobAt_smul` — translating a member of the fiber of `σ` by `c` gives a
@@ -75,6 +95,10 @@ available at every prime.
   (source line 54). The transport argument of `nonempty_frobenius_fiber_equiv_of_isConj` below,
   and the statement of the `frobenius_fiber_card_eq_of_isConj` derived from it, are adapted from
   that declaration; the source states only the `Nat.card` form.
+* The signed Frobenius convention is that of `New.Data.IsMarked.exists_frobeniusCycle` in
+  `grh/src/New/UpperBound/Divisibility/MarkOperator.lean` of
+  [lsernau/grh-lean](https://github.com/lsernau/grh-lean)
+  (revision `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -84,6 +108,18 @@ open nonZeroDivisors
 open scoped Pointwise
 
 namespace IsArithFrobAt
+
+/-- Let `σ` be an arithmetic Frobenius at `Q` and let `c ^ 2` fix `Q`. If `c` and `σ` commute
+at `Q`, the even powers of `c * σ` fix `Q`, and the odd powers send it to `c • Q`, which may
+equal `Q`. -/
+theorem mul_zpow_smul_eq_ite {R S G : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [Group G] [MulSemiringAction G S] [SMulCommClass G R S] {Q : Ideal S} [Q.IsPrime]
+    {σ c : G} (hσ : IsArithFrobAt R σ Q) (hcσ : (σ * c) • Q = (c * σ) • Q)
+    (hc : c ^ 2 • Q = Q) (n : ℤ) :
+    (c * σ) ^ n • Q = if Even n then Q else c • Q := by
+  have hfix : σ • Q = Q := MulAction.mem_stabilizer_iff.mp hσ.mem_stabilizer
+  have hconj : σ • (c • Q) = c • Q := by simpa only [mul_smul, hfix] using hcσ
+  exact MulAction.mul_zpow_smul_eq_ite_of_smul_eq hfix hconj hc n
 
 variable {R S G : Type*} [CommRing R] [CommRing S] [Algebra R S] [Monoid G]
   [MulSemiringAction G S] [SMulCommClass G R S] {Q : Ideal S} {σ : G}
@@ -140,9 +176,84 @@ theorem of_le {P : Ideal S} (H : IsArithFrobAt R σ Q) (hQP : Q ≤ P)
   rw [h]
   exact hQP (H x)
 
+/-- **The Frobenius elements at `Q` form one coset of the inertia subgroup.** Given one arithmetic
+Frobenius `σ` at `Q`, an element `τ` is an arithmetic Frobenius at `Q` exactly when
+`τ σ⁻¹ ∈ I_Q`. -/
+theorem iff_mul_inv_mem_inertia {G : Type*} [Group G] [MulSemiringAction G S]
+    [SMulCommClass G R S] {σ τ : G} (hσ : IsArithFrobAt R σ Q) :
+    IsArithFrobAt R τ Q ↔ τ * σ⁻¹ ∈ Q.inertia G := by
+  refine ⟨fun hτ ↦ hτ.mul_inv_mem_inertia hσ, fun h x ↦ ?_⟩
+  have := Q.add_mem (Ideal.mem_inertia.mp h (σ • x)) (hσ x)
+  simpa [mul_smul] using this
+
+/-- **The inverse of an arithmetic Frobenius is not an arithmetic Frobenius** at a prime `Q`
+whose residue ring `S ⧸ Q` is infinite. -/
+theorem not_inv {G : Type*} [Group G] [MulSemiringAction G S] [SMulCommClass G R S] {σ : G}
+    [Q.IsPrime] [Infinite (S ⧸ Q)] (hσ : IsArithFrobAt R σ Q) : ¬IsArithFrobAt R σ⁻¹ Q := by
+  intro hσ'
+  set q := Nat.card (R ⧸ Q.under R)
+  -- In `S ⧸ Q`, both `σ` and `σ⁻¹` act as `x ↦ x ^ q`, so `x = (σ⁻¹ x) ^ q = x ^ (q * q)`.
+  have hpow (z : S ⧸ Q) : z ^ (q * q) = z := by
+    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
+    rw [pow_mul]
+    have h₁ := hσ'.mk_apply x
+    have h₂ := hσ.mk_apply (σ⁻¹ • x)
+    simp only [MulSemiringAction.toAlgHom_apply, smul_inv_smul] at h₁ h₂
+    rw [← h₁, ← h₂]
+  -- `q ≠ 1`, since `Q ∩ R` is a proper ideal, and `q ≠ 0`, so `2 ≤ q * q`.
+  have hq1 : q ≠ 1 := by
+    intro h
+    have : Subsingleton (R ⧸ Q.under R) := (Nat.card_eq_one_iff_unique.mp h).1
+    exact (Ideal.IsPrime.ne_top inferInstance) (Ideal.Quotient.subsingleton_iff.mp this)
+  have hge : 2 ≤ q * q := by
+    have := hσ.card_pos
+    have hq : 2 ≤ q := by omega
+    nlinarith
+  -- The roots of the nonzero polynomial `X ^ (q * q) - X` form a finite set.
+  have hfin := Polynomial.finite_setOfPred_isRoot
+    (Polynomial.X_pow_sub_X_ne_zero (R := S ⧸ Q) (n := q * q) hge)
+  refine Set.infinite_univ (hfin.subset fun z _ ↦ ?_)
+  simp [Polynomial.IsRoot, hpow z]
+
+/-- **An arithmetic Frobenius stabilizes its ideal**, for an integral extension `S` of `R` that is a
+domain, without assuming the ideal prime. -/
+theorem mem_stabilizer_of_isIntegral {G : Type*} [Group G] [MulSemiringAction G S]
+    [SMulCommClass G R S] [IsDomain S] [Algebra.IsIntegral R S] {σ : G}
+    (h : IsArithFrobAt R σ Q) : σ ∈ MulAction.stabilizer G Q := by
+  have hle (n : ℕ) : ∀ y ∈ Q, (σ ^ n) • y ∈ Q := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      intro y hy
+      rw [pow_succ, mul_smul]
+      exact ih _ (h.le_comap hy)
+  -- The Frobenius congruence gives `σ • Q ≤ Q`; the reverse inclusion holds because every element
+  -- has a finite `σ`-orbit.
+  rw [MulAction.mem_stabilizer_iff]
+  refine le_antisymm ?_ fun x hx ↦ ?_
+  · rw [Ideal.pointwise_smul_def, Ideal.map_le_iff_le_comap]
+    exact h.le_comap
+  · obtain ⟨n, hn⟩ := TauCeti.MulSemiringAction.exists_pow_succ_smul_eq_of_isIntegral R σ x
+    rw [← hn, pow_succ', mul_smul]
+    exact Ideal.smul_mem_pointwise_smul σ _ Q (hle n x hx)
+
 end IsArithFrobAt
 
 namespace Ideal
+
+/-- An element raising every element of `S` to the `q`-th power modulo a prime `P` stabilizes
+`P`. -/
+theorem mem_stabilizer_of_forall_smul_sub_pow_mem {S G : Type*} [CommRing S] [Group G]
+    [MulSemiringAction G S] {P : Ideal S} [P.IsPrime] {g : G} {q : ℕ}
+    (hg : ∀ b : S, g • b - b ^ q ∈ P) : g ∈ MulAction.stabilizer G P := by
+  rcases q.eq_zero_or_pos with rfl | hq
+  · exact absurd (by simpa using hg 0) (P.ne_top_iff_one.mp ‹P.IsPrime›.ne_top)
+  have hcomap := comap_eq_self_of_forall_sub_pow_mem ‹P.IsPrime›.isRadical hq.ne'
+    (φ := MulSemiringAction.toRingHom G S g) hg
+  have hiff (b : S) : g • b ∈ P ↔ b ∈ P := by
+    simpa using SetLike.ext_iff.mp hcomap b
+  refine MulAction.mem_stabilizer_iff.mpr (SetLike.ext fun b ↦ ?_)
+  rw [Ideal.mem_pointwise_smul_iff_inv_smul_mem, ← hiff, smul_inv_smul]
 
 variable {R S G : Type*} [CommRing R] [CommRing S] [Algebra R S] [Group G]
   [MulSemiringAction G S] [SMulCommClass G R S]

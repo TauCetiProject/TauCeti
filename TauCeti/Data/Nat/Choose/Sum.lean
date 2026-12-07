@@ -6,10 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.NatAntidiagonal
+public import Mathlib.Algebra.CharZero.Defs
+public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Nat.Choose.Basic
+public import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Data.Nat.Choose.Vandermonde
 import Mathlib.RingTheory.PowerSeries.WellKnown
+import Mathlib.Tactic.FieldSimp
 import TauCeti.Data.Nat.Choose.Basic
 
 /-!
@@ -38,6 +44,8 @@ element. Its recurrence follows from Pascal's identity, and the initial value is
 
 Weighting a binomial antidiagonal sum by its first index lowers its order by one. This identity
 applies to sums in any additive commutative monoid, including coefficient sums for formal fields.
+The top term of a binomially weighted sum `∑_{i ≤ n} (n choose i) fᵢ`, such as a Leibniz sum, has
+coefficient one, so it splits off as `fₙ`.
 
 ## Main results
 
@@ -48,6 +56,16 @@ applies to sums in any additive commutative monoid, including coefficient sums f
   `∑_{k ≤ N - K} (k + r)⁽ᵐ⁾ * C(k + r - 1, k) * C(N - r - k, K - r) = r⁽ᵐ⁾ * C(N + m, K + m)`.
 * `Nat.sum_range_choose_mul_choose_add_sum_range_choose_mul_choose`: the complementary partial
   sums, distinguished by whether the `r`th element lies among the first `k + r` positions.
+* `Finset.sum_range_succ_choose_nsmul`: splitting the top term off a binomially weighted sum,
+  `∑_{i ≤ n} (n choose i) fᵢ = ∑_{i < n} (n choose i) fᵢ + fₙ`.
+* `Finset.sum_range_choose_mul_choose_nsmul_pow`: the binomial expansion around `1`,
+  `∑_{i ≤ k} (k choose i) (i choose n) tⁱ⁻ⁿ = (k choose n) (1 + t)ᵏ⁻ⁿ` in any semiring.
+* `Nat.one_add_mul_sum_range_add_choose_le`: the hockey-stick majorant bound
+  `1 + m * ∑ k ∈ range (n + 1), (k + m).choose m ≤ (n + 1) * (n + 1 + m).choose m`.
+* `Nat.sum_range_add_one_eq_choose_two`: Gauss's sum in binomial form,
+  `∑ j ∈ range n, (j + 1) = (n + 1).choose 2`.
+* `Nat.sum_Icc_factorial_div_mul_pow_mul_pow`: the derivative of the binomial theorem,
+  `∑_{i = 1}^N N! / ((i - 1)! (N - i)!) xⁱ⁻¹ yᴺ⁻ⁱ = N (x + y)ᴺ⁻¹`.
 
 ## References
 
@@ -71,9 +89,41 @@ theorem sum_antidiagonal_choose_succ_nsmul_nsmul {M : Type*} [AddCommMonoid M]
   simp_rw [← mul_smul, ← Nat.add_one_mul_choose_eq, mul_smul]
   rw [smul_sum]
 
+/-- The top term of a binomially weighted sum has coefficient `n choose n = 1`:
+`∑_{i ≤ n} (n choose i) fᵢ = ∑_{i < n} (n choose i) fᵢ + fₙ`. -/
+theorem sum_range_succ_choose_nsmul {M : Type*} [AddCommMonoid M] (n : ℕ) (f : ℕ → M) :
+    ∑ i ∈ range (n + 1), n.choose i • f i = ∑ i ∈ range n, n.choose i • f i + f n := by
+  rw [sum_range_succ, Nat.choose_self, one_smul]
+
+/-- **Binomial expansion around `1`:** `∑_{i ≤ k} (k choose i) (i choose n) tⁱ⁻ⁿ` is
+`(k choose n) (1 + t)ᵏ⁻ⁿ`, the `n`-th Taylor coefficient of `(1 + t)ᵏ` with respect to `t`. -/
+theorem sum_range_choose_mul_choose_nsmul_pow {R : Type*} [Semiring R] (t : R) (k n : ℕ) :
+    ∑ i ∈ range (k + 1), (k.choose i * i.choose n) • t ^ (i - n) =
+      k.choose n • (1 + t) ^ (k - n) := by
+  rcases lt_or_ge k n with hkn | hnk
+  · rw [Nat.choose_eq_zero_of_lt hkn, zero_smul]
+    exact sum_eq_zero fun i hi ↦ by
+      simp [Nat.choose_eq_zero_of_lt ((mem_range_succ_iff.mp hi).trans_lt hkn)]
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hnk
+  -- Only the indices `n + j` contribute, and `(n + d choose n + j) (n + j choose n)` is
+  -- `(n + d choose n) (d choose j)`, so the sum is `(n + d choose n)` times the binomial expansion
+  -- of `(1 + t) ^ d`.
+  rw [show n + d + 1 = n + (d + 1) by omega, sum_range_add, sum_eq_zero fun i hi ↦ by
+    simp [Nat.choose_eq_zero_of_lt (mem_range.mp hi)], zero_add, Nat.add_sub_cancel_left,
+    add_comm 1 t, (Commute.one_right t).add_pow, smul_sum]
+  refine sum_congr rfl fun j _ ↦ ?_
+  rw [Nat.choose_mul (by omega)]
+  simp [mul_smul, nsmul_eq_mul, Nat.cast_comm]
+
 end Finset
 
 namespace Nat
+
+/-- **Gauss's sum in binomial form:** `∑_{j < n} (j + 1) = (n + 1).choose 2`. -/
+theorem sum_range_add_one_eq_choose_two (n : ℕ) :
+    ∑ j ∈ range n, (j + 1) = (n + 1).choose 2 := by
+  rw [choose_two_right, ← sum_range_id, sum_range_succ']
+  simp
 
 /-- **Upper-index Vandermonde convolution:**
 `∑_{i + j = n} C(a + i, a) * C(b + j, b) = C(a + b + 1 + n, a + b + 1)`.
@@ -222,5 +272,42 @@ theorem sum_antidiagonal_snd_add_choose (N k m : ℕ) :
       omega
     _ = (N + (m + 1)).choose (k + (m + 1)) := by
       simpa only [add_assoc] using sum_Icc_choose (N + m) (k + m)
+
+/-- Majorant bound from the hockey-stick identity `Nat.sum_range_add_choose` and absorption
+`Nat.choose_succ_right_eq`:
+`1 + m * ∑ k ∈ range (n + 1), (k + m).choose m ≤ (n + 1) * (n + 1 + m).choose m`. -/
+theorem one_add_mul_sum_range_add_choose_le (n m : ℕ) :
+    1 + m * ∑ k ∈ range (n + 1), (k + m).choose m ≤
+      (n + 1) * (n + 1 + m).choose m := by
+  rw [sum_range_add_choose n m]
+  have h1 : 1 ≤ (n + m + 1).choose (m + 1) := choose_pos (by omega)
+  have h2 : (n + m + 1).choose (m + 1) * (m + 1) = (n + 1) * (n + 1 + m).choose m := by
+    rw [choose_succ_right_eq (n + m + 1) m, Nat.add_right_comm n m 1,
+      Nat.add_sub_cancel, Nat.mul_comm]
+  calc
+    1 + m * (n + m + 1).choose (m + 1)
+        ≤ (n + m + 1).choose (m + 1) + m * (n + m + 1).choose (m + 1) :=
+          Nat.add_le_add_right h1 _
+    _ = (n + m + 1).choose (m + 1) * (m + 1) := by ring
+    _ = (n + 1) * (n + 1 + m).choose m := h2
+
+/-- **The derivative of the binomial theorem** in factorial form: in a semifield of characteristic
+zero, `∑_{i = 1}^N N! / ((i - 1)! (N - i)!) xⁱ⁻¹ yᴺ⁻ⁱ = N (x + y)ᴺ⁻¹`. For `y = 1 - x` the
+summands are the densities at `x` of the beta laws `Beta(i, N - i + 1)` of the order statistics
+of `N` uniform observations, which therefore sum to `N`. -/
+theorem sum_Icc_factorial_div_mul_pow_mul_pow {K : Type*} [Semifield K] [CharZero K] (N : ℕ)
+    (x y : K) :
+    ∑ i ∈ Icc 1 N, (N ! : K) / ((i - 1)! * (N - i)!) * x ^ (i - 1) * y ^ (N - i) =
+      N * (x + y) ^ (N - 1) := by
+  rcases N with _ | n
+  · simp
+  rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range, add_tsub_cancel_right,
+    add_tsub_cancel_right, add_pow, mul_sum]
+  refine sum_congr rfl fun k hk ↦ ?_
+  have hk' : k ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hk)
+  rw [show 1 + k - 1 = k by omega, show n + 1 - (1 + k) = n - k by omega,
+    Nat.cast_choose K hk', Nat.factorial_succ]
+  push_cast
+  field_simp
 
 end Nat

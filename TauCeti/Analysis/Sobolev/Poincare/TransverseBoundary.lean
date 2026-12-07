@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
 import Mathlib.MeasureTheory.Measure.Support
+import TauCeti.Analysis.Sobolev.Trace.Interval
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
@@ -25,8 +26,15 @@ The analytic step is the usual fundamental-theorem-of-calculus proof of the Poin
 inequality (see L. C. Evans, *Partial Differential Equations*, Chapter 5), followed by
 Cauchy–Schwarz. It uses Mathlib's
 `eNorm_sub_le_lintegral_deriv_of_contDiffOn_Icc` and
-`TauCeti.rpow_lintegral_le_measure_univ_rpow_mul`. The additional endpoint estimate comes from
-the bounded-below property of the injective subtraction map on the product of the subspaces.
+`TauCeti.rpow_lintegral_le_measure_univ_rpow_mul`, in the extended-valued form
+`TauCeti.eNorm_sub_sq_le_lintegral_eNorm_deriv_sq`, the case `r = 2` of the bound
+`TauCeti.eNorm_sub_rpow_le_lintegral_eNorm_deriv_rpow` for every exponent `r ≥ 1`. The pointwise
+value-at-any-time bound by value and speed energies, with no boundary condition and in any real
+normed space (`TauCeti.ofReal_mul_eNorm_sq_le_lintegral_eNorm_sq_add_lintegral_eNorm_deriv_sq`), is
+derived as a corollary of the one-dimensional interval inequality
+`TauCeti.eNorm_sq_le_setLIntegral_Icc_norm_sq_add_mul_sq`. The additional
+endpoint estimate comes from the bounded-below property of the injective subtraction map on the
+product of the subspaces.
 -/
 
 public section
@@ -37,6 +45,69 @@ open MeasureTheory Set
 open scoped ENNReal
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- On a closed interval, the `r`-th power of the extended displacement between two times of a
+continuously differentiable path, `1 ≤ r`, is bounded by `(b - a)^{r - 1}` times the integral of
+the `r`-th power of its speed. -/
+theorem eNorm_sub_rpow_le_lintegral_eNorm_deriv_rpow {v : ℝ → V} {a b s t r : ℝ} (hr : 1 ≤ r)
+    (hv : ContDiffOn ℝ 1 v (Icc a b)) (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) :
+    ‖v t - v s‖ₑ ^ r ≤ ENNReal.ofReal (b - a) ^ (r - 1) * ∫⁻ u in Icc a b, ‖deriv v u‖ₑ ^ r := by
+  wlog hst : s ≤ t generalizing s t
+  · rw [eNorm_sub_rev]
+    exact this ht hs (le_of_not_ge hst)
+  -- Hölder's inequality on the interval, in the form of Jensen's inequality for the power.
+  have hHolder := rpow_lintegral_le_measure_univ_rpow_mul
+    (μ := volume.restrict (Icc a b)) (u := fun u ↦ ‖deriv v u‖ₑ) hr
+  rw [Measure.restrict_apply_univ, Real.volume_Icc] at hHolder
+  refine le_trans ?_ hHolder
+  gcongr
+  exact (eNorm_sub_le_lintegral_deriv_of_contDiffOn_Icc (hv.mono (Icc_subset_Icc hs.1 ht.2))
+    hst).trans (lintegral_mono_set (Icc_subset_Icc hs.1 ht.2))
+
+/-- On a closed interval, the squared extended displacement between two times of a continuously
+differentiable path is bounded by the interval length times its squared-speed integral. -/
+theorem eNorm_sub_sq_le_lintegral_eNorm_deriv_sq {v : ℝ → V} {a b s t : ℝ}
+    (hv : ContDiffOn ℝ 1 v (Icc a b)) (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) :
+    ‖v t - v s‖ₑ ^ 2 ≤ ENNReal.ofReal (b - a) * ∫⁻ r in Icc a b, ‖deriv v r‖ₑ ^ 2 := by
+  simpa only [show (2 : ℝ) - 1 = 1 by norm_num, ENNReal.rpow_one, ENNReal.rpow_two] using
+    eNorm_sub_rpow_le_lintegral_eNorm_deriv_rpow (r := 2) one_le_two hv hs ht
+
+/-- On a closed interval `[a, b]`, the squared norm of a continuously differentiable path at any
+time is controlled by its value and speed energies:
+`(b - a) ‖v t‖² ≤ 2 ∫ ‖v‖² + 2 (b - a)² ∫ ‖v'‖²`. No boundary condition is needed. -/
+theorem ofReal_mul_eNorm_sq_le_lintegral_eNorm_sq_add_lintegral_eNorm_deriv_sq {v : ℝ → V}
+    {a b t : ℝ} (hv : ContDiffOn ℝ 1 v (Icc a b)) (ht : t ∈ Icc a b) :
+    ENNReal.ofReal (b - a) * ‖v t‖ₑ ^ 2 ≤ 2 * (∫⁻ u in Icc a b, ‖v u‖ₑ ^ 2) +
+      2 * ENNReal.ofReal (b - a) ^ 2 * ∫⁻ u in Icc a b, ‖deriv v u‖ₑ ^ 2 := by
+  rcases eq_or_lt_of_le (ht.1.trans ht.2) with rfl | hab
+  · simp
+  have hba : 0 < b - a := sub_pos.mpr hab
+  have hderiv : ∀ s ∈ Ioo a b, ∃ c : V, HasDerivAt v c s ∧ ‖c‖ ≤ ‖deriv v s‖ := fun s hs ↦
+    ⟨deriv v s, ((hv.differentiableOn one_ne_zero s (Ioo_subset_Icc_self hs)).differentiableAt
+      (Icc_mem_nhds hs.1 hs.2)).hasDerivAt, le_rfl⟩
+  have htrace := eNorm_sq_le_setLIntegral_Icc_norm_sq_add_mul_sq hab hv.continuousOn hderiv ht
+  have hpt (u : ℝ) : ENNReal.ofReal (b - a) *
+      ENNReal.ofReal (2 / (b - a) * (‖v u‖ ^ 2 + (b - a) ^ 2 * ‖deriv v u‖ ^ 2)) =
+      2 * ‖v u‖ₑ ^ 2 + 2 * ENNReal.ofReal (b - a) ^ 2 * ‖deriv v u‖ₑ ^ 2 := by
+    have hreal : (b - a) * (2 / (b - a) * (‖v u‖ ^ 2 + (b - a) ^ 2 * ‖deriv v u‖ ^ 2)) =
+        2 * (‖v u‖ ^ 2 + (b - a) ^ 2 * ‖deriv v u‖ ^ 2) := by field_simp [hba.ne']
+    rw [← ENNReal.ofReal_mul hba.le, hreal]
+    simp only [ENNReal.ofReal_mul, ENNReal.ofReal_add, ENNReal.ofReal_pow, ofReal_norm,
+      hba.le, sq_nonneg, mul_nonneg, norm_nonneg, zero_le_two, ENNReal.ofReal_ofNat]
+    ring
+  have hv_meas : AEMeasurable (fun u ↦ 2 * ‖v u‖ₑ ^ 2) (volume.restrict (Icc a b)) :=
+    (((continuous_eNorm.comp_continuousOn hv.continuousOn).aemeasurable
+      measurableSet_Icc).pow_const 2).const_mul 2
+  calc ENNReal.ofReal (b - a) * ‖v t‖ₑ ^ 2
+      ≤ ∫⁻ u in Icc a b, ENNReal.ofReal (b - a) *
+          ENNReal.ofReal (2 / (b - a) * (‖v u‖ ^ 2 + (b - a) ^ 2 * ‖deriv v u‖ ^ 2)) := by
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+        exact mul_le_mul_right htrace _
+    _ = ∫⁻ u in Icc a b, (2 * ‖v u‖ₑ ^ 2 + 2 * ENNReal.ofReal (b - a) ^ 2 * ‖deriv v u‖ₑ ^ 2) :=
+        setLIntegral_congr_fun measurableSet_Icc fun u _ ↦ hpt u
+    _ = _ := by
+        rw [lintegral_add_left' hv_meas, lintegral_const_mul' _ _ (by simp),
+          lintegral_const_mul' _ _ (by finiteness)]
 
 /-- On a closed interval, the squared displacement of a continuously differentiable path is
 bounded by the interval length times its squared-speed integral. -/
@@ -51,22 +122,11 @@ theorem norm_sub_sq_le_integral_norm_deriv_sq {v : ℝ → V} {a b t : ℝ}
     rw [← restrict_Ioo_eq_restrict_Icc]
     filter_upwards [self_mem_ae_restrict measurableSet_Ioo] with r hr
     exact derivWithin_of_mem_nhds (Icc_mem_nhds hr.1 hr.2)
-  have hFTC : ‖v t - v a‖ₑ ≤ ∫⁻ r in Icc a b, ‖deriv v r‖ₑ :=
-    (eNorm_sub_le_lintegral_deriv_of_contDiffOn_Icc
-      (hv.mono (Icc_subset_Icc_right ht.2)) ht.1).trans
-      (lintegral_mono_set (Icc_subset_Icc_right ht.2))
-  have hHolder : (∫⁻ r in Icc a b, ‖deriv v r‖ₑ) ^ 2 ≤
-      ENNReal.ofReal (b - a) * ∫⁻ r in Icc a b, ‖deriv v r‖ₑ ^ 2 := by
-    have h := rpow_lintegral_le_measure_univ_rpow_mul
-      (μ := volume.restrict (Icc a b)) (u := fun r ↦ ‖deriv v r‖ₑ)
-      (r := 2) (by norm_num)
-    norm_num at h
-    exact h
   have hi : IntegrableOn (fun r ↦ ‖deriv v r‖ ^ 2) (Icc a b) :=
     (hd.norm.pow 2).integrableOn_Icc.congr (by
       filter_upwards [heq] with r hr
       exact congrArg (fun x : V ↦ ‖x‖ ^ 2) hr)
-  have hbound := (pow_le_pow_left' hFTC 2).trans hHolder
+  have hbound := eNorm_sub_sq_le_lintegral_eNorm_deriv_sq hv ⟨le_rfl, hab⟩ ht
   have hconv : (∫⁻ r in Icc a b, ‖deriv v r‖ₑ ^ 2) =
       ENNReal.ofReal (∫ r in Icc a b, ‖deriv v r‖ ^ 2) := by
     rw [ofReal_integral_eq_lintegral_ofReal hi (Filter.Eventually.of_forall fun r ↦ sq_nonneg _)]

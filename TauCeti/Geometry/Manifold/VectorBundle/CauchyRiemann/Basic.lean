@@ -8,15 +8,19 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.Geometry.Manifold.VectorBundle.Tensoriality
+public import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
 public import TauCeti.LinearAlgebra.Complex.LinearPart
+public import TauCeti.Topology.VectorBundle.Complex.Structure
 import Mathlib.Geometry.Manifold.Notation
 import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.LinearAlgebra.Complex.Module
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
+import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # Real Cauchy–Riemann operators
@@ -40,12 +44,19 @@ differentiable.
   its complex antilinear part (`TauCeti.SmoothAlmostComplexStructure.toLinearMap_zeroOnePart`), a
   projection onto the `(0,1)`-forms
   (`TauCeti.SmoothAlmostComplexStructure.zeroOnePart_eq_self_iff`).
+* `TauCeti.SmoothAlmostComplexStructure.inCoordinates_zeroOnePart`,
+  `TauCeti.SmoothAlmostComplexStructure.isZeroOneForm_iff_inCoordinates`: where `j` reads as
+  multiplication by `i` in tangent coordinates, the `(0,1)`-part of a one-form is read as the
+  complex antilinear part `ContinuousLinearMap.complexAntilinearPartL` of its reading, and a
+  `(0,1)`-form is a one-form whose reading is complex antilinear.
 * `TauCeti.SmoothAlmostComplexStructure.zeroOnePart_smulRight_eq_zero_iff`: for `w ≠ 0`, the
   `(0,1)`-part of `η ⊗ w` vanishes exactly when the complex valued one-form `η` is complex linear.
 * `TauCeti.SmoothAlmostComplexStructure.IsZeroOneForm.apply_mfderivWithin_extChartAt_symm`: on a
   complex curve, a `(0,1)`-form read in a chart is `w ↦ conj w • η (∂/∂x)`.
 * `TauCeti.IsRealCauchyRiemannOperator.apply_eq_of_eventuallyEq`: locality, a real Cauchy–Riemann
-  operator at `x` only sees the germ at `x` of a section differentiable at `x`.
+  operator at `x` only sees the germ at `x` of a section differentiable at `x`, and
+  `TauCeti.IsRealCauchyRiemannOperator.apply_eq_zero_of_notMem_closure`: it vanishes off the
+  closure of the nonzero locus of the section.
 * `TauCeti.IsRealCauchyRiemannOperator.leibniz_complex`: the Leibniz rule
   `D (f • ξ) = f • D ξ + (∂bar f) ⊗ ξ` of a complex linear real Cauchy–Riemann operator for
   complex valued `f`.
@@ -181,6 +192,20 @@ theorem dbarSMulRight_const (c : ℝ) (σ : Π x : M, V x) (x : M) :
   ext v
   simp [dbarSMulRight_apply, mvfderiv_const]
 
+/-- For the complex vector bundle given by a continuous complex structure `K` on a real vector
+bundle `W`, the term `(∂bar g) ⊗ ξ` read in `W` is `½ (dg v • ξ + dg (j v) • K ξ)`. -/
+theorem _root_.TauCeti.Bundle.ContinuousComplexStructure.fiberEquiv_dbarSMulRight_apply
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] {W : M → Type*}
+    [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
+    [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+    [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
+    (K : Bundle.ContinuousComplexStructure F' W) (g : M → ℝ) (ξ : Π x : M, K.Fiber x) (x : M)
+    (v : TangentSpace I x) :
+    K.fiberEquiv x (j.dbarSMulRight g ξ x v) =
+      (2⁻¹ : ℝ) • (d% g x v • K.fiberEquiv x (ξ x) +
+        d% g x (j x v) • K x (K.fiberEquiv x (ξ x))) := by
+  rw [dbarSMulRight_apply, map_smul, map_add, map_smul, map_smul, K.fiberEquiv_I_smul]
+
 variable [∀ x, IsScalarTower ℝ ℂ (V x)]
 
 omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
@@ -206,7 +231,7 @@ theorem isZeroOneForm_dbarSMulRight (g : M → ℝ) (σ : Π x : M, V x) (x : M)
     simp [dbarSMulRight_apply, complexAntilinearPart_apply,
       -mvfderiv_apply_eq_mfderiv_apply]
   rw [isZeroOneForm_iff_isComplexAntilinear, h]
-  exact complexAntilinearPart_isComplexAntilinear (toEndomorphism_comp_toEndomorphism x)
+  exact isComplexAntilinear_complexAntilinearPart (toEndomorphism_comp_toEndomorphism x)
     Complex.toLinearMap_I_comp_toLinearMap_I _
 
 variable [∀ x, ContinuousSMul ℂ (V x)]
@@ -243,7 +268,7 @@ theorem toLinearMap_zeroOnePart {x : M} (η : TangentSpace I x →L[ℝ] V x) :
 theorem isZeroOneForm_zeroOnePart {x : M} (η : TangentSpace I x →L[ℝ] V x) :
     j.IsZeroOneForm (j.zeroOnePart η) := by
   rw [isZeroOneForm_iff_isComplexAntilinear, toLinearMap_zeroOnePart]
-  exact complexAntilinearPart_isComplexAntilinear (toEndomorphism_comp_toEndomorphism x)
+  exact isComplexAntilinear_complexAntilinearPart (toEndomorphism_comp_toEndomorphism x)
     Complex.toLinearMap_I_comp_toLinearMap_I _
 
 /-- A one-form is a `(0,1)`-form exactly when it is fixed by the `(0,1)`-projection. -/
@@ -333,6 +358,101 @@ theorem zeroOnePart_smulRight_eq_zero_iff {x : M} (η : TangentSpace I x →L[�
     rw [key, h, zero_apply]
     simp only [← mul_assoc, Complex.I_mul_I]
     simp
+
+/-! ### `(0,1)`-forms in coordinates -/
+
+section Coordinates
+
+variable [NormedSpace ℂ E] [IsScalarTower ℝ ℂ E] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
+  [VectorBundle ℝ F V] [VectorBundle ℂ F V]
+
+/-- Outside the chart at `x₀` a reading in the tangent coordinates at `x₀` vanishes, so it can
+only be multiplication by `i` if the model space is trivial. -/
+private theorem subsingleton_of_inTangentCoordinates_eq {x₀ x : M}
+    (hj : inTangentCoordinates I I id id (fun x ↦ j.toEndomorphism x) x₀ x =
+      Complex.I • ContinuousLinearMap.id ℝ E)
+    (hx : x ∉ (chartAt H x₀).source) : Subsingleton E := by
+  have hx' : x ∉ (trivializationAt E (TangentSpace I) x₀).baseSet := by
+    rwa [TangentBundle.trivializationAt_baseSet]
+  have h (v : E) : v = 0 := by
+    have h := DFunLike.congr_fun hj v
+    simp only [inTangentCoordinates, ContinuousLinearMap.inCoordinates, id_eq,
+      ContinuousLinearMap.comp_apply, Trivialization.symmL_apply_of_notMem _ hx', map_zero,
+      smul_apply, ContinuousLinearMap.id_apply] at h
+    exact (smul_eq_zero.1 h.symm).resolve_left Complex.I_ne_zero
+  exact ⟨fun v w ↦ (h v).trans (h w).symm⟩
+
+/-- Where `j` reads as multiplication by `i` in the tangent coordinates at `x₀`, it maps the
+inverse tangent coordinates of `v` to those of `i • v`. -/
+private theorem toEndomorphism_symmL_of_inTangentCoordinates_eq {x₀ x : M}
+    (hj : inTangentCoordinates I I id id (fun x ↦ j.toEndomorphism x) x₀ x =
+      Complex.I • ContinuousLinearMap.id ℝ E)
+    (hx : x ∈ (chartAt H x₀).source) (v : E) :
+    j.toEndomorphism x ((trivializationAt E (TangentSpace I) x₀).symmL ℝ x v) =
+      (trivializationAt E (TangentSpace I) x₀).symmL ℝ x (Complex.I • v) := by
+  have h := DFunLike.congr_fun hj v
+  simp only [inTangentCoordinates, ContinuousLinearMap.inCoordinates, id_eq,
+    ContinuousLinearMap.comp_apply, smul_apply, ContinuousLinearMap.id_apply] at h
+  rw [← h, Trivialization.symmL_continuousLinearMapAt]
+  rwa [TangentBundle.trivializationAt_baseSet]
+
+/-- At a point `x` where `j` reads as multiplication by `i` in the tangent coordinates at `x₀`, the
+`(0,1)`-part of a one-form read in these coordinates and the trivialization of `V` at `y₀` is the
+complex antilinear part of its reading. -/
+theorem inCoordinates_zeroOnePart {x₀ x : M} (y₀ : M)
+    (hj : inTangentCoordinates I I id id (fun x ↦ j.toEndomorphism x) x₀ x =
+      Complex.I • ContinuousLinearMap.id ℝ E)
+    (η : TangentSpace I x →L[ℝ] V x) :
+    ContinuousLinearMap.inCoordinates E (TangentSpace I) F V x₀ x y₀ x (j.zeroOnePart η) =
+      ContinuousLinearMap.complexAntilinearPartL
+        (ContinuousLinearMap.inCoordinates E (TangentSpace I) F V x₀ x y₀ x η) := by
+  by_cases hx : x ∈ (chartAt H x₀).source
+  · ext v
+    simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.complexAntilinearPartL_apply_apply, zeroOnePart_apply]
+    rw [toEndomorphism_symmL_of_inTangentCoordinates_eq hj hx, map_smul, map_add,
+      Trivialization.coe_continuousLinearMapAt_eq_coe_continuousLinearMapAt ℝ ℂ, map_smul]
+  · have := subsingleton_of_inTangentCoordinates_eq hj hx
+    exact Subsingleton.elim _ _
+
+omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)] [IsScalarTower ℝ ℂ F] in
+/-- At a point `x` of the base set of the trivialization of `V` at `y₀`, where `j` reads as
+multiplication by `i` in the tangent coordinates at `x₀`, a one-form is a `(0,1)`-form exactly when
+its reading in these coordinates is complex antilinear. -/
+theorem isZeroOneForm_iff_inCoordinates {x₀ x y₀ : M}
+    (hj : inTangentCoordinates I I id id (fun x ↦ j.toEndomorphism x) x₀ x =
+      Complex.I • ContinuousLinearMap.id ℝ E)
+    (hy : x ∈ (trivializationAt F V y₀).baseSet) {η : TangentSpace I x →L[ℝ] V x} :
+    j.IsZeroOneForm η ↔ ∀ v,
+      ContinuousLinearMap.inCoordinates E (TangentSpace I) F V x₀ x y₀ x η (Complex.I • v) =
+        -(Complex.I • ContinuousLinearMap.inCoordinates E (TangentSpace I) F V x₀ x y₀ x η v) := by
+  by_cases hx : x ∈ (chartAt H x₀).source
+  · have hx' : x ∈ (trivializationAt E (TangentSpace I) x₀).baseSet := by
+      rwa [TangentBundle.trivializationAt_baseSet]
+    -- The tangent coordinates at `x` are onto and the trivialization of `V` is injective at `x`.
+    have hS : Function.Surjective ((trivializationAt E (TangentSpace I) x₀).symmL ℝ x) :=
+      fun w ↦ ⟨_, Trivialization.symmL_continuousLinearMapAt _ hx' w⟩
+    have hT : Function.Injective ((trivializationAt F V y₀).continuousLinearMapAt ℝ x) :=
+      Function.LeftInverse.injective (g := (trivializationAt F V y₀).symmL ℝ x)
+        (Trivialization.symmL_continuousLinearMapAt _ hy)
+    simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply]
+    rw [isZeroOneForm_iff, hS.forall]
+    refine forall_congr' fun v ↦ ?_
+    have hTI (u : V x) : -(Complex.I • (trivializationAt F V y₀).continuousLinearMapAt ℝ x u) =
+        (trivializationAt F V y₀).continuousLinearMapAt ℝ x (-(Complex.I • u)) := by
+      rw [Trivialization.coe_continuousLinearMapAt_eq_coe_continuousLinearMapAt ℝ ℂ, map_neg,
+        map_smul]
+    rw [← toEndomorphism_symmL_of_inTangentCoordinates_eq hj hx, hTI, hT.eq_iff]
+  · have := subsingleton_of_inTangentCoordinates_eq hj hx
+    have : Subsingleton (TangentSpace I x) :=
+      (VectorBundle.continuousLinearEquivAt ℝ E (TangentSpace I) x).injective.subsingleton
+    have h0 (w : TangentSpace I x) : w = 0 := Subsingleton.elim w 0
+    refine iff_of_true (fun v ↦ ?_) fun v ↦ ?_
+    · rw [h0 (j x v), h0 v, map_zero, smul_zero, neg_zero]
+    · rw [Subsingleton.elim v 0, smul_zero, map_zero, smul_zero, neg_zero]
+
+end Coordinates
 
 end SmoothAlmostComplexStructure
 
@@ -446,6 +566,18 @@ theorem apply_eq_of_eventuallyEq [VectorBundle ℝ F V] (hD : IsRealCauchyRieman
     ext y
     simp [τ]
   rw [hστ, hD.add hσ' hτ, hDτ, add_zero]
+
+/-- **Locality.** A real Cauchy–Riemann operator vanishes off the closure of the nonzero locus of
+the section. -/
+theorem apply_eq_zero_of_notMem_closure [VectorBundle ℝ F V]
+    (hD : IsRealCauchyRiemannOperator F j D) {σ : Π x : M, V x} {x : M}
+    (hx : x ∉ closure {y | σ y ≠ 0}) : D σ x = 0 := by
+  have hev : ∀ᶠ y in 𝓝 x, σ y = (0 : Π y : M, V y) y := by
+    filter_upwards [isClosed_closure.isOpen_compl.mem_nhds hx] with y hy
+    exact Bundle.apply_eq_zero_of_notMem_closure hy
+  have h0 : MDiffAt (T% (0 : Π y : M, V y)) x := mdifferentiableAt_zeroSection ..
+  rw [hD.apply_eq_of_eventuallyEq h0 hev]
+  simpa using hD.smul_const 0 h0
 
 section Difference
 
@@ -664,11 +796,7 @@ theorem SmoothAlmostComplexStructure.IsZeroOneForm.apply_mfderivWithin_extChartA
   set L := mfderivWithin 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (extChartAt 𝓘(ℝ, ℂ) x₀).symm (range 𝓘(ℝ, ℂ)) z
   -- `dφ⁻¹` is complex linear, so `dφ⁻¹ i = j (dφ⁻¹ 1)`, on which `η` is `-i • η (dφ⁻¹ 1)`.
   have hLI : L Complex.I = ofComplexManifold ℂ M _ (L (1 : ℂ)) := by
-    have h : L (Complex.I • (1 : ℂ)) = (Complex.I • ContinuousLinearMap.id ℝ ℂ) (L (1 : ℂ)) :=
-      mfderivWithin_extChartAt_symm_smul ℝ (𝕜' := ℂ) hz Complex.I (1 : ℂ)
-    rw [smul_eq_mul, mul_one] at h
-    rw [h]
-    exact (ofComplexManifold_apply (E := ℂ) _ _).symm
+    exact (ofComplexManifold_apply_mfderivWithin_extChartAt_symm_one hz).symm
   have hηI : η (L Complex.I) = -(Complex.I • η (L (1 : ℂ))) := by
     rw [hLI]
     exact isZeroOneForm_iff.1 hη _
@@ -679,6 +807,63 @@ theorem SmoothAlmostComplexStructure.IsZeroOneForm.apply_mfderivWithin_extChartA
   simp only [map_add, map_mul, Complex.conj_ofReal, Complex.conj_I,
     RCLike.real_smul_eq_coe_smul (K := ℂ) (E := V _)]
   module
+
+omit [∀ x, IsScalarTower ℝ ℂ (V x)] in
+/-- On a complex curve, the almost complex structure is multiplication by `i` on every tangent
+space `ℂ`, so a one-form is a `(0,1)`-form exactly when `η (i • v) = -(i • η v)` for all `v`. -/
+theorem SmoothAlmostComplexStructure.isZeroOneForm_ofComplexManifold_iff {x : M}
+    {η : TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x} :
+    (ofComplexManifold ℂ M).IsZeroOneForm η ↔ ∀ v : ℂ, η (Complex.I • v) = -(Complex.I • η v) :=
+  isZeroOneForm_iff.trans (forall_congr' fun v ↦ by
+    -- The tangent space at `x` is `ℂ`; restate `v` as a complex number.
+    obtain ⟨w, rfl⟩ : ∃ w : ℂ, w = v := ⟨v, rfl⟩
+    simp only [toEndomorphism_ofComplexManifold_apply])
+
+omit [∀ x, IsScalarTower ℝ ℂ (V x)] in
+/-- On a complex curve, the almost complex structure is multiplication by `i` on every tangent
+space `ℂ`, so the `(0,1)`-part of an `F`-valued one-form is its complex antilinear part
+`ContinuousLinearMap.complexAntilinearPartL`, at every point. -/
+theorem SmoothAlmostComplexStructure.zeroOnePart_ofComplexManifold {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℂ F] {x : M}
+    (η : TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] Bundle.Trivial M F x) :
+    (ofComplexManifold ℂ M).zeroOnePart η =
+      ContinuousLinearMap.complexAntilinearPartL (E := ℂ) (F := F) η := by
+  ext v
+  rw [zeroOnePart_apply, ofComplexManifold_apply_tangentSpace]
+  exact (ContinuousLinearMap.complexAntilinearPartL_apply_apply (E := ℂ) (F := F) η v).symm
+
+namespace SmoothAlmostComplexStructure.IsZeroOneForm
+
+omit [∀ x, IsScalarTower ℝ ℂ (V x)] in
+/-- On a complex curve, a `(0,1)`-form vanishes exactly when it vanishes on the nonzero
+coordinate vector `dφ⁻¹ 1`. -/
+theorem eq_zero_iff_apply_mfderivWithin_extChartAt_symm_one
+    {x₀ : M} {z : ℂ} (hz : z ∈ (extChartAt 𝓘(ℝ, ℂ) x₀).target)
+    {η : TangentSpace 𝓘(ℝ, ℂ) ((extChartAt 𝓘(ℝ, ℂ) x₀).symm z) →L[ℝ]
+      V ((extChartAt 𝓘(ℝ, ℂ) x₀).symm z)}
+    (hη : (ofComplexManifold ℂ M).IsZeroOneForm η) :
+    η = 0 ↔ η (mfderivWithin 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (extChartAt 𝓘(ℝ, ℂ) x₀).symm
+      (range 𝓘(ℝ, ℂ)) z (1 : ℂ)) = 0 := by
+  constructor
+  · rintro rfl
+    exact zero_apply _
+  · intro h
+    set L := mfderivWithin 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (extChartAt 𝓘(ℝ, ℂ) x₀).symm
+      (range 𝓘(ℝ, ℂ)) z
+    have hLI : L Complex.I = ofComplexManifold ℂ M _ (L (1 : ℂ)) := by
+      exact (ofComplexManifold_apply_mfderivWithin_extChartAt_symm_one hz).symm
+    have hI : η (L Complex.I) = 0 := by rw [hLI, hη, h, smul_zero, neg_zero]
+    have hLinv : L.IsInvertible := isInvertible_mfderivWithin_extChartAt_symm hz
+    obtain ⟨Linv, hL⟩ := hLinv
+    ext v
+    obtain ⟨w, rfl⟩ : ∃ w, L w = v := ⟨Linv.symm v, by
+      rw [← hL, ContinuousLinearEquiv.coe_coe]
+      exact Linv.apply_symm_apply v⟩
+    have hval : η (L w) = w.re • η (L (1 : ℂ)) + w.im • η (L Complex.I) := by
+      exact LinearMap.apply_eq_re_smul_one_add_im_smul_I (η.comp L).toLinearMap w
+    simpa only [h, hI, smul_zero, add_zero, zero_apply] using hval
+
+end SmoothAlmostComplexStructure.IsZeroOneForm
 
 end Curve
 

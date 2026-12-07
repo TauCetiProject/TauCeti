@@ -1,0 +1,149 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Basic
+public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
+public import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
+
+/-!
+# Restricting morphisms of pullbacks of modules
+
+The restriction maps of Mathlib's presheaves of morphisms `Pseudofunctor.presheafHom` of the
+pullback pseudofunctor of modules `TauCeti.AlgebraicGeometry.Descent.modulesPseudofunctor` are
+`Pseudofunctor.LocallyDiscreteOpToCat.pullHom`: a morphism `φ : f^* M ⟶ f'^* N` restricts along
+`g` to `g^* φ`, read through the composition isomorphisms of pullback. This file records how
+`pullHom` interacts with multiplication by global functions (`Scheme.Modules.globalSectionsSmul`)
+and with pullbacks of morphisms of the modules themselves.
+
+## Main declarations
+
+* `AlgebraicGeometry.Scheme.Modules.pullHom_globalSectionsSmul`: restricting multiplication by
+  `r` along `g` gives multiplication by `g^♯ r`.
+* `AlgebraicGeometry.Scheme.Modules.pullHom_globalSectionsSmul_comp`: the same, composed with a
+  morphism `φ`.
+* `AlgebraicGeometry.Scheme.Modules.pullHom_comp_pullback_map`: restricting `φ ≫ f'^* ψ` gives the
+  restriction of `φ` followed by the pullback of `ψ`.
+* `TauCeti.AlgebraicGeometry.qcohSmul`: multiplication by a global function on a quasi-coherent
+  module, as a morphism in the categories of
+  `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor`, with the same interaction with `pullHom`
+  (`TauCeti.AlgebraicGeometry.pullHom_qcohSmul`, `TauCeti.AlgebraicGeometry.pullHom_qcohSmul_comp`)
+  and with the gluing morphisms of descent data
+  (`TauCeti.AlgebraicGeometry.qcohSmul_eq_hom_comp`).
+-/
+
+public section
+
+open CategoryTheory
+
+universe u
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+open Pseudofunctor.LocallyDiscreteOpToCat TauCeti.AlgebraicGeometry.Descent
+
+/-- Multiplication by a global function commutes with the restriction maps `pullHom` of the
+presheaves of morphisms of the pullback pseudofunctor of modules: restricting multiplication by
+`r` on `f^* M` along `g` gives multiplication by `g^♯ r` on `(g ≫ f)^* M`. -/
+lemma pullHom_globalSectionsSmul {X Y Y' : Scheme.{u}} {M : X.Modules} (f : Y ⟶ X)
+    (r : Γ(Y, ⊤)) (g : Y' ⟶ Y) (gf : Y' ⟶ X) (hgf : g ≫ f = gf) :
+    pullHom (F := modulesPseudofunctor) (M₁ := M) (M₂ := M) (f₁ := f) (f₂ := f)
+        (globalSectionsSmul ((pullback f).obj M) r) g gf gf hgf hgf =
+      globalSectionsSmul ((pullback gf).obj M) (g.appTop r) := by
+  rw [modulesPseudofunctor_pullHom, pullback_map_globalSectionsSmul]
+  have key {A B C : Y'.Modules} (e₁ : A ≅ B) (e₂ : B ≅ C) (r' : Γ(Y', ⊤)) :
+      e₂.inv ≫ e₁.inv ≫ globalSectionsSmul A r' ≫ e₁.hom ≫ e₂.hom = globalSectionsSmul C r' := by
+    rw [globalSectionsSmul_naturality_assoc, globalSectionsSmul_naturality, Iso.inv_hom_id_assoc,
+      Iso.inv_hom_id_assoc]
+  exact key ((pullbackComp g f).app M) ((pullbackCongr hgf).app M) _
+
+/-- Restricting a morphism `φ` composed with multiplication by a global function `r` gives the
+restriction of `φ` composed with multiplication by the pullback of `r`. -/
+lemma pullHom_globalSectionsSmul_comp {X X' Y Y' : Scheme.{u}} {M : X.Modules} {N : X'.Modules}
+    {f : Y ⟶ X} {f' : Y ⟶ X'} (r : Γ(Y, ⊤)) (φ : (pullback f).obj M ⟶ (pullback f').obj N)
+    (g : Y' ⟶ Y) (gf : Y' ⟶ X) (gf' : Y' ⟶ X') (hgf : g ≫ f = gf) (hgf' : g ≫ f' = gf') :
+    pullHom (F := modulesPseudofunctor) (M₁ := M) (M₂ := N) (f₁ := f) (f₂ := f')
+        (globalSectionsSmul ((pullback f).obj M) r ≫ φ) g gf gf' hgf hgf' =
+      globalSectionsSmul ((pullback gf).obj M) (g.appTop r) ≫
+        pullHom (F := modulesPseudofunctor) (M₁ := M) (M₂ := N) (f₁ := f) (f₂ := f') φ g gf gf'
+          hgf hgf' :=
+  (Pseudofunctor.pullHom_comp _ _ g gf gf gf' hgf hgf hgf').trans
+    (congrArg (· ≫ _) (pullHom_globalSectionsSmul f r g gf hgf))
+
+/-- Restricting a morphism `φ` followed by the pullback of a morphism `ψ` gives the restriction of
+`φ` followed by the pullback of `ψ`. -/
+lemma pullHom_comp_pullback_map {X X' Y Y' : Scheme.{u}} {M : X.Modules} {N N' : X'.Modules}
+    {f : Y ⟶ X} {f' : Y ⟶ X'} (φ : (pullback f).obj M ⟶ (pullback f').obj N) (ψ : N ⟶ N')
+    (g : Y' ⟶ Y) (gf : Y' ⟶ X) (gf' : Y' ⟶ X') (hgf : g ≫ f = gf) (hgf' : g ≫ f' = gf') :
+    pullHom (F := modulesPseudofunctor) (M₁ := M) (M₂ := N') (f₁ := f) (f₂ := f')
+        (φ ≫ (pullback f').map ψ) g gf gf' hgf hgf' =
+      pullHom (F := modulesPseudofunctor) (M₁ := M) (M₂ := N) (f₁ := f) (f₂ := f') φ g gf gf'
+          hgf hgf' ≫ (pullback gf').map ψ :=
+  (Pseudofunctor.pullHom_comp (F := modulesPseudofunctor) (M₁ := M) (M₂ := N) (M₃ := N')
+    (f₁ := f) (f₂ := f') (f₃ := f') φ ((pullback f').map ψ) g gf gf' gf' hgf hgf' hgf').trans
+      (congrArg (_ ≫ ·) (Pseudofunctor.pullHom_map (F := modulesPseudofunctor) ψ f' g gf' hgf'))
+
+end AlgebraicGeometry.Scheme.Modules
+
+open Opposite AlgebraicGeometry Pseudofunctor Pseudofunctor.LocallyDiscreteOpToCat
+  TauCeti.AlgebraicGeometry.Descent Scheme.Modules
+
+namespace TauCeti.AlgebraicGeometry
+
+/-! ### Multiplication by functions on quasi-coherent modules -/
+
+/-- Multiplication by a global function on a quasi-coherent module, as a morphism in the
+categories of the pseudofunctor `qcohPseudofunctor`. -/
+noncomputable abbrev qcohSmul {Y : Scheme.{u}} (M : qcohPseudofunctor.obj (.mk (op Y)))
+    (r : Γ(Y, ⊤)) : M ⟶ M :=
+  ObjectProperty.homMk (globalSectionsSmul (M : QuasicoherentSheaf Y).obj r)
+
+@[reassoc]
+lemma qcohSmul_naturality {Y : Scheme.{u}} {M N : qcohPseudofunctor.obj (.mk (op Y))}
+    (φ : M ⟶ N) (r : Γ(Y, ⊤)) : qcohSmul M r ≫ φ = φ ≫ qcohSmul N r :=
+  ObjectProperty.hom_ext _ (globalSectionsSmul_naturality φ.hom r)
+
+@[simp]
+lemma qcohSmul_one {Y : Scheme.{u}} (M : qcohPseudofunctor.obj (.mk (op Y))) :
+    qcohSmul M 1 = 𝟙 M :=
+  ObjectProperty.hom_ext _ (globalSectionsSmul_one _)
+
+lemma qcohSmul_mul {Y : Scheme.{u}} (M : qcohPseudofunctor.obj (.mk (op Y))) (r s : Γ(Y, ⊤)) :
+    qcohSmul M (r * s) = qcohSmul M r ≫ qcohSmul M s :=
+  ObjectProperty.hom_ext _ ((congrArg _ (mul_comm r s)).trans (globalSectionsSmul_mul _ s r))
+
+/-- Restricting multiplication by `r` on a pullback along `g` is multiplication by `g^♯ r`. -/
+lemma pullHom_qcohSmul {X₁ Y Y' : Scheme.{u}} {M : qcohPseudofunctor.obj (.mk (op X₁))}
+    {f₁ : Y ⟶ X₁} (r : Γ(Y, ⊤)) (g : Y' ⟶ Y) (gf₁ : Y' ⟶ X₁) (hgf₁ : g ≫ f₁ = gf₁) :
+    pullHom (qcohSmul ((qcohPseudofunctor.map f₁.op.toLoc).toFunctor.obj M) r) g gf₁ gf₁ hgf₁
+      hgf₁ = qcohSmul _ (g.appTop r) := by
+  apply ObjectProperty.hom_ext
+  rw [qcohPseudofunctor_pullHom_hom]
+  exact pullHom_globalSectionsSmul f₁ r g gf₁ hgf₁
+
+/-- Restricting `φ` composed with multiplication by `r` gives the restriction of `φ` composed with
+multiplication by the pullback of `r`. -/
+lemma pullHom_qcohSmul_comp {X₁ X₂ Y Y' : Scheme.{u}}
+    {M₁ : qcohPseudofunctor.obj (.mk (op X₁))} {M₂ : qcohPseudofunctor.obj (.mk (op X₂))}
+    {f₁ : Y ⟶ X₁} {f₂ : Y ⟶ X₂} (r : Γ(Y, ⊤))
+    (φ : (qcohPseudofunctor.map f₁.op.toLoc).toFunctor.obj M₁ ⟶
+      (qcohPseudofunctor.map f₂.op.toLoc).toFunctor.obj M₂)
+    (g : Y' ⟶ Y) (gf₁ : Y' ⟶ X₁) (gf₂ : Y' ⟶ X₂) (hgf₁ : g ≫ f₁ = gf₁) (hgf₂ : g ≫ f₂ = gf₂) :
+    pullHom (qcohSmul _ r ≫ φ) g gf₁ gf₂ hgf₁ hgf₂ =
+      qcohSmul _ (g.appTop r) ≫ pullHom φ g gf₁ gf₂ hgf₁ hgf₂ := by
+  apply ObjectProperty.hom_ext
+  rw [qcohPseudofunctor_pullHom_hom]
+  exact pullHom_globalSectionsSmul_comp r φ.hom g gf₁ gf₂ hgf₁ hgf₂
+
+/-- Multiplication by a function commutes with the gluing isomorphisms of a descent datum. -/
+lemma qcohSmul_eq_hom_comp {ι : Type*} {S : Scheme.{u}} {X : ι → Scheme.{u}} {f : ∀ i, X i ⟶ S}
+    (D : qcohPseudofunctor.DescentData f) {Y : Scheme.{u}} (q : Y ⟶ S)
+    {i₁ i₂ : ι} (f₁ : Y ⟶ X i₁) (f₂ : Y ⟶ X i₂) (hf₁ : f₁ ≫ f i₁ = q) (hf₂ : f₂ ≫ f i₂ = q)
+    (r : Γ(Y, ⊤)) :
+    qcohSmul _ r = D.hom q f₁ f₂ hf₁ hf₂ ≫ qcohSmul _ r ≫ D.hom q f₂ f₁ hf₂ hf₁ := by
+  rw [← qcohSmul_naturality_assoc, D.hom_comp, D.hom_self q f₁ hf₁, Category.comp_id]
+
+end TauCeti.AlgebraicGeometry

@@ -108,12 +108,6 @@ theorem entireResultant_one_left (F : R⟦X⟧) : entireResultant 1 F = 1 := by
 theorem entireResultant_zero_right (hP : P.Monic) : entireResultant P 0 = 0 ^ P.natDegree := by
   simp [entireResultant_eq_resultant hP]
 
-end TopologicalRing
-
-section Normed
-
-variable {R : Type*} [NormedCommRing R] [CompleteSpace R] {P : R[X]} {F : R⟦X⟧}
-
 /-- **Agreement with the polynomial resultant.** For monic `P` and a polynomial `g`, the entire
 resultant is the resultant of `P` and `g`, read at any degree bound `n` for `g`. -/
 theorem entireResultant_coe (hP : P.Monic) (g : R[X]) {n : ℕ} (hn : g.natDegree ≤ n) :
@@ -131,6 +125,12 @@ theorem entireResultant_one_right (hP : P.Monic) : entireResultant P 1 = 1 := by
 @[simp]
 theorem entireResultant_self (hP : P.Monic) : entireResultant P P = 0 ^ P.natDegree := by
   rw [entireResultant_coe hP P le_rfl, resultant_self]
+
+end TopologicalRing
+
+section Normed
+
+variable {R : Type*} [NormedCommRing R] [CompleteSpace R] {P : R[X]} {F : R⟦X⟧}
 
 /-- **The entire resultant at a split polynomial.** If `P = ∏ i, (X - aᵢ)`, then `Res(P, F)` is the
 product `∏ i, F(aᵢ)` of the values of the entire series `F` at the roots of `P`. The roots may
@@ -227,26 +227,23 @@ theorem entireResultant_mul (hP : P.Monic) (hF : F.IsEntire) (hG : G.IsEntire) :
 unit exactly when `P` and `F` are coprime in the ring of entire series. -/
 theorem isUnit_entireResultant_iff (hP : P.Monic) (hF : F.IsEntire) :
     IsUnit (entireResultant P F) ↔
-      IsCoprime (⟨P, IsEntire.mem_subring.mpr (PowerSeries.isEntire_coe P)⟩ : IsEntire.subring R)
-        ⟨F, IsEntire.mem_subring.mpr hF⟩ := by
-  refine ⟨fun h ↦ ?_, fun ⟨a, b, hab⟩ ↦ ?_⟩
+      IsCoprime (IsEntire.polynomialHom P) ⟨F, IsEntire.mem_subring.mpr hF⟩ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · -- A polynomial Bézout relation `u * P + v * r = 1` for the remainder `r` gives an entire one.
     rw [entireResultant_eq_resultant hP, isUnit_resultant_iff_isCoprime hP] at h
     obtain ⟨u, v, huv⟩ := h
     have hdiv := hF.modByMonic_add_divByMonic hP
     refine ⟨⟨u - v * F.divByMonic P, IsEntire.mem_subring.mpr ((PowerSeries.isEntire_coe u).sub
       ((PowerSeries.isEntire_coe v).mul (hF.divByMonic P)))⟩,
-      ⟨v, IsEntire.mem_subring.mpr (PowerSeries.isEntire_coe v)⟩, Subtype.ext ?_⟩
+      IsEntire.polynomialHom v, Subtype.ext ?_⟩
     have huv' := congrArg (fun p : R[X] ↦ (p : R⟦X⟧)) huv
     simp only [Polynomial.coe_add, Polynomial.coe_mul, Polynomial.coe_one] at huv'
-    simp only [Subring.coe_add, Subring.coe_mul, Subring.coe_one]
+    simp only [Subring.coe_add, Subring.coe_mul, Subring.coe_one, IsEntire.coe_polynomialHom]
     linear_combination huv' - (v : R⟦X⟧) * hdiv
-  · -- Reducing `a * P + b * F = 1` modulo `P` makes the reduction of `F` a unit.
-    have hred := congrArg (IsEntire.mkAdjoinRoot hP) hab
-    rw [map_add, map_mul, map_mul, map_one, IsEntire.mkAdjoinRoot_coe, AdjoinRoot.mk_self,
-      mul_zero, zero_add] at hred
+  · -- Coprimality makes the reduction of `F` modulo `P` a unit, hence also its norm.
     rw [entireResultant_eq_norm_mkAdjoinRoot hP ⟨F, IsEntire.mem_subring.mpr hF⟩]
-    exact (IsUnit.of_mul_eq_one_right _ hred).map (Algebra.norm R)
+    exact ((IsEntire.isCoprime_polynomialHom_iff_isUnit_mkAdjoinRoot hP).mp h).map
+      (Algebra.norm R)
 
 end Ultrametric
 

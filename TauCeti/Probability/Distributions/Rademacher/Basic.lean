@@ -8,15 +8,23 @@ module
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Probability.Moments.IntegrableExpMul
 public import TauCeti.Probability.Distributions.Bernoulli.Basic
+public import TauCeti.Probability.Moments.Basic
 public import TauCeti.Probability.Quantile
+import TauCeti.Probability.Distributions.Bernoulli.Cdf
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # The Rademacher distribution
 
 The Rademacher law is the probability measure on `ℝ` assigning equal mass to `-1` and `1`.
 This file gives its masses and support, cumulative distribution and quantile, natural moments,
-and moment- and characteristic-function formulas, and the fact that a variable with this law is
-almost surely `±1`.
+and moment- and characteristic-function formulas, and shows that a variable with this law is
+almost surely `±1`, so it agrees with an independent almost surely `±1` variable with
+probability `1/2`. The corresponding results in `ProbabilityTheory.HasLaw` transfer the
+integrability and expectation of arbitrary observables, raw moments, mean, variance, MGF, CGF,
+and characteristic function to random variables with this law.
+`HasKWiseIndepSigns` packages Rademacher marginals with bounded-subfamily independence,
+and `HasKWiseIndepSigns.indepFun_of_two_le` gives independence of distinct signs.
 -/
 
 public section
@@ -28,7 +36,8 @@ open scoped ENNReal NNReal ProbabilityTheory unitInterval
 
 namespace TauCeti.Probability
 
-/-- The Rademacher law, assigning probability `1 / 2` to each of `-1` and `1`. -/
+/-- The Rademacher law, assigning probability `1 / 2` to each of `-1` and `1`.
+This is the zero-field Ising single-site law. -/
 noncomputable def rademacherMeasure : Measure ℝ :=
   Ber((-1 : ℝ), 1, ⟨(1 / 2 : ℝ), by constructor <;> norm_num⟩)
 
@@ -40,6 +49,14 @@ theorem rademacherMeasure_eq :
   congr 2
   · ext
     norm_num
+
+/-- The mass of a set is the sum of the half-masses of the spins it contains. -/
+@[simp low] theorem rademacherMeasure_apply {s : Set ℝ} :
+    rademacherMeasure s = s.indicator (fun _ ↦ (2 : ℝ≥0∞)⁻¹) (-1) +
+      s.indicator (fun _ ↦ (2 : ℝ≥0∞)⁻¹) 1 := by
+  rw [rademacherMeasure_eq]
+  simp only [_root_.add_apply, _root_.smul_apply, Measure.dirac_apply, ENNReal.smul_def]
+  by_cases hn : (-1 : ℝ) ∈ s <;> by_cases hp : (1 : ℝ) ∈ s <;> simp [hn, hp, one_div]
 
 /-- The Rademacher law is a probability measure. -/
 instance : IsProbabilityMeasure rademacherMeasure := by
@@ -120,18 +137,8 @@ theorem support_rademacherMeasure :
 theorem cdf_rademacherMeasure (x : ℝ) :
     cdf rademacherMeasure x =
       if x < -1 then 0 else if x < 1 then 1 / 2 else 1 := by
-  rw [cdf_eq_real, rademacherMeasure,
-    bernoulliMeasure_real_apply _ (measurableSet_Iic : MeasurableSet (Iic x))]
-  by_cases hxneg : x < -1
-  · have hneg : ¬ -1 ≤ x := by linarith
-    have hpos : ¬ 1 ≤ x := by linarith
-    simp [hxneg, hneg, hpos]
-  · have hneg : -1 ≤ x := le_of_not_gt hxneg
-    by_cases hxpos : x < 1
-    · have hpos : ¬ 1 ≤ x := by linarith
-      simp [hxneg, hxpos, hneg, hpos]
-    · have hpos : 1 ≤ x := le_of_not_gt hxpos
-      simp [hxneg, hxpos, hneg, hpos]
+  rw [rademacherMeasure, cdf_bernoulliMeasure]
+  split_ifs <;> norm_num <;> linarith
 
 /-- The interior lower quantile of the Rademacher law is `-1` on the lower half of the unit
 interval and `1` on the upper half. -/
@@ -272,4 +279,133 @@ theorem ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure {Ω : Type*} [Measur
   rw [← h] at hae
   exact (ae_map_iff hε hset).1 hae
 
+/-- A real variable with law `rademacherMeasure` has norm one almost surely. -/
+theorem _root_.ProbabilityTheory.HasLaw.ae_norm_eq_one_of_rademacherMeasure
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {ε : Ω → ℝ}
+    (h : HasLaw ε rademacherMeasure μ) :
+    ∀ᵐ ω ∂μ, ‖ε ω‖ = 1 :=
+  (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure h.map_eq).mono fun ω hω ↦ by
+    rcases hω with hω | hω <;> simp [hω]
+
+/-- The coordinates of `ε` have Rademacher law, and every subfamily of at most `m`
+coordinates is mutually independent under `μ`. -/
+structure HasKWiseIndepSigns {Ω ι : Type*} [MeasurableSpace Ω]
+    (μ : Measure Ω) (ε : Ω → ι → ℝ) (m : ℕ) : Prop where
+  /-- Each sign has law `rademacherMeasure`, regardless of the independence order `m`. -/
+  hasLaw (j : ι) : HasLaw (fun ω ↦ ε ω j) rademacherMeasure μ
+  /-- The coordinates indexed by a finite set of size at most `m` are jointly independent. -/
+  iIndepFun (s : Finset ι) (hs : s.card ≤ m) : iIndepFun (fun j : s ↦ fun ω ↦ ε ω j) μ
+
+/-- Under `HasKWiseIndepSigns` with `2 ≤ m`, distinct signs are independent. -/
+theorem HasKWiseIndepSigns.indepFun_of_two_le {Ω ι : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {ε : Ω → ι → ℝ} {m : ℕ} (hε : HasKWiseIndepSigns μ ε m) (hm : 2 ≤ m)
+    {j l : ι} (hjl : j ≠ l) :
+    (fun ω ↦ ε ω j) ⟂ᵢ[μ] (fun ω ↦ ε ω l) := by
+  classical
+  let s : Finset ι := {j, l}
+  let j': s := ⟨j, by simp [s]⟩
+  let l': s := ⟨l, by simp [s]⟩
+  have hs : s.card = 2 := Finset.card_pair_eq_two_iff.mpr hjl
+  have hindep : ProbabilityTheory.iIndepFun (fun i : s ↦ fun ω ↦ ε ω i) μ :=
+    hε.iIndepFun s (hs.le.trans hm)
+  exact hindep.indepFun (fun he ↦ hjl (congrArg Subtype.val he) : j' ≠ l')
+
+/-- An almost surely `±1`-valued variable `g` equals an independent Rademacher variable `d` with
+probability `1/2`. -/
+theorem measureReal_eq_of_indepFun_of_hasLaw_rademacherMeasure {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {g d : Ω → ℝ} (hind : IndepFun g d P)
+    (hg : AEMeasurable g P) (hgpm : ∀ᵐ ω ∂P, g ω = 1 ∨ g ω = -1)
+    (hd : HasLaw d rademacherMeasure P) :
+    P.real {ω | g ω = d ω} = 1 / 2 := by
+  have := hd.isProbabilityMeasure
+  -- Split `{g = d}` along the common sign.
+  have hsplit : {ω | g ω = d ω} =ᵐ[P]
+      ((g ⁻¹' {1} ∩ d ⁻¹' {1}) ∪ (g ⁻¹' {-1} ∩ d ⁻¹' {-1}) : Set Ω) := by
+    filter_upwards [hgpm, ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure hd.map_eq]
+      with ω hg' hd'
+    rcases hg' with h₁ | h₁ <;> rcases hd' with h₂ | h₂ <;> simp [h₁, h₂] <;> norm_num
+  have hmul (x : ℝ) :
+      P.real (g ⁻¹' {x} ∩ d ⁻¹' {x}) = P.real (g ⁻¹' {x}) * P.real (d ⁻¹' {x}) := by
+    simp only [measureReal_def]
+    rw [hind.measure_inter_preimage_eq_mul _ _ (measurableSet_singleton x)
+      (measurableSet_singleton x), ENNReal.toReal_mul]
+  have hhalf (x : ℝ) (hx : x = -1 ∨ x = 1) : P.real (d ⁻¹' {x}) = 1 / 2 := by
+    rw [measureReal_def, ← Measure.map_apply₀ hd.aemeasurable
+      (measurableSet_singleton x).nullMeasurableSet, hd.map_eq]
+    simp [hx]
+  have hdisj : Disjoint (g ⁻¹' {1}) (g ⁻¹' {-1}) :=
+    (disjoint_singleton.2 (by norm_num)).preimage g
+  -- The two sign events of `g` exhaust the probability space.
+  have hsigns : P.real (g ⁻¹' {1}) + P.real (g ⁻¹' {-1}) = 1 := by
+    have hunion : g ⁻¹' {1} ∪ g ⁻¹' {-1} =ᵐ[P] (univ : Set Ω) := by
+      filter_upwards [hgpm] with ω hω
+      simpa using hω
+    rw [← measureReal_union₀ (hg.nullMeasurable (measurableSet_singleton _))
+      hdisj.aedisjoint, measureReal_congr hunion, probReal_univ]
+  rw [measureReal_congr hsplit, measureReal_union₀
+      ((hg.nullMeasurable (measurableSet_singleton _)).inter
+        (hd.aemeasurable.nullMeasurable (measurableSet_singleton _)))
+      (hdisj.mono inter_subset_left inter_subset_left).aedisjoint,
+    hmul, hmul, hhalf 1 (Or.inr rfl), hhalf (-1) (Or.inl rfl), ← add_mul, hsigns, one_mul]
+
 end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open TauCeti.Probability
+
+variable {Omega : Type*} [MeasurableSpace Omega] {P : Measure Omega} {X : Omega → ℝ}
+
+/-- Every function of a Rademacher random variable is integrable. -/
+theorem integrable_comp_rademacherMeasure {E : Type*} [NormedAddCommGroup E]
+    (hX : HasLaw X rademacherMeasure P) (f : ℝ → E) :
+    Integrable (fun omega ↦ f (X omega)) P :=
+  hX.integrable_fun_comp (TauCeti.Probability.integrable_rademacherMeasure f)
+
+/-- The expectation of a function of a Rademacher random variable is the average of its values
+at `-1` and `1`. -/
+theorem integral_comp_rademacherMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (hX : HasLaw X rademacherMeasure P) (f : ℝ → E) :
+    ∫ omega, f (X omega) ∂P = (1 / 2 : ℝ) • f (-1) + (1 / 2 : ℝ) • f 1 := by
+  rw [← Function.comp_def (f := f),
+    hX.integral_comp (TauCeti.Probability.integrable_rademacherMeasure f).1,
+    TauCeti.Probability.integral_rademacherMeasure]
+
+/-- The natural raw moments of a Rademacher random variable alternate between zero and one. -/
+theorem integral_pow_rademacherMeasure (hX : HasLaw X rademacherMeasure P) (n : ℕ) :
+    ∫ omega, X omega ^ n ∂P = if Even n then 1 else 0 := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ n), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_pow_rademacherMeasure]
+
+/-- The expectation of a Rademacher random variable is zero. -/
+theorem integral_rademacherMeasure (hX : HasLaw X rademacherMeasure P) :
+    ∫ omega, X omega ∂P = 0 := by
+  rw [hX.integral_eq, TauCeti.Probability.integral_id_rademacherMeasure]
+
+/-- The variance of a Rademacher random variable is one. -/
+theorem variance_rademacherMeasure (hX : HasLaw X rademacherMeasure P) :
+    variance X P = 1 := by
+  rw [hX.variance_eq, TauCeti.Probability.variance_id_rademacherMeasure]
+
+/-- The exact exponential-integrability domain of a Rademacher random variable is all of `ℝ`. -/
+theorem integrableExpSet_rademacherMeasure (hX : HasLaw X rademacherMeasure P) :
+    integrableExpSet X P = Set.univ :=
+  hX.integrableExpSet_eq.trans integrableExpSet_id_rademacherMeasure
+
+/-- The moment-generating function of a Rademacher random variable is the hyperbolic cosine. -/
+theorem mgf_rademacherMeasure (hX : HasLaw X rademacherMeasure P) (t : ℝ) :
+    mgf X P t = Real.cosh t :=
+  (hX.mgf_eq t).trans (TauCeti.Probability.mgf_id_rademacherMeasure t)
+
+/-- The cumulant-generating function of a Rademacher random variable is the logarithm of the
+hyperbolic cosine. -/
+theorem cgf_rademacherMeasure (hX : HasLaw X rademacherMeasure P) (t : ℝ) :
+    cgf X P t = Real.log (Real.cosh t) :=
+  (hX.cgf_eq t).trans (TauCeti.Probability.cgf_id_rademacherMeasure t)
+
+/-- The characteristic function of the law of a Rademacher random variable is the cosine. -/
+theorem charFun_map_rademacherMeasure (hX : HasLaw X rademacherMeasure P) (t : ℝ) :
+    charFun (P.map X) t = Real.cos t := by
+  rw [hX.map_eq, TauCeti.Probability.charFun_rademacherMeasure]
+
+end ProbabilityTheory.HasLaw

@@ -42,7 +42,12 @@ weight under `Γ₀(N)`.
   terms of Mathlib's coprime-pair `eisensteinSeries`, through the `gammaSet` decomposition by gcd
   and residue class.
 * `TauCeti.EisensteinSeries.weightedEisensteinSeries_smul`,
-  `TauCeti.EisensteinSeries.weightedEisensteinSeries_add`: linearity in the weight.
+  `TauCeti.EisensteinSeries.weightedEisensteinSeries_add`,
+  `TauCeti.EisensteinSeries.weightedEisensteinSeries_sum`: linearity in the weight, and
+  `TauCeti.EisensteinSeries.weightedEisensteinSeries_eq_sum_smul_single`: the expansion in the
+  single-residue series.
+* `TauCeti.EisensteinSeries.weightedEisensteinSeries_comp_castHom`: a weight of level `M` gives
+  the same series at every level `N` divisible by `M`.
 
 ## References
 
@@ -115,6 +120,18 @@ lemma weightedEisensteinSeries_smul (c : ℂ) :
   ext z
   simp [weightedEisensteinSeries, mul_assoc, tsum_mul_left]
 
+/-- **Change of level.** A weight of level `M` read through the reduction
+`ZMod N → ZMod M`, for `M ∣ N`, gives the same series at level `N`. -/
+lemma weightedEisensteinSeries_comp_castHom {M : ℕ} (h : M ∣ N) (W : (Fin 2 → ZMod M) → ℂ) :
+    weightedEisensteinSeries (fun a ↦ W (ZMod.castHom h (ZMod M) ∘ a)) k =
+      weightedEisensteinSeries W k := by
+  ext z
+  refine tsum_congr fun v ↦ ?_
+  have hv : ZMod.castHom h (ZMod M) ∘ ((↑) ∘ v : Fin 2 → ZMod N) = (↑) ∘ v := by
+    ext i
+    simp
+  simp only [hv]
+
 /-- Reduction modulo `N` commutes with right multiplication by `γ ∈ SL(2, ℤ)`. -/
 lemma intCast_comp_vecMul (v : Fin 2 → ℤ) (γ : SL(2, ℤ)) :
     ((↑) : ℤ → ZMod N) ∘ (v ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) =
@@ -184,6 +201,26 @@ lemma weightedEisensteinSeries_add (hk : 3 ≤ k) (W' : (Fin 2 → ZMod N) → �
   exact (summable_norm_weightedEisensteinSummand W hk z).of_norm.tsum_add
     (summable_norm_weightedEisensteinSummand W' hk z).of_norm
 
+/-- The series is linear in the weight: finite sums. -/
+lemma weightedEisensteinSeries_sum (hk : 3 ≤ k) {ι : Type*} (s : Finset ι)
+    (W : ι → (Fin 2 → ZMod N) → ℂ) :
+    weightedEisensteinSeries (∑ i ∈ s, W i) k = ∑ i ∈ s, weightedEisensteinSeries (W i) k := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => ext z; simp [weightedEisensteinSeries]
+  | insert i s hi ih => rw [Finset.sum_insert hi, Finset.sum_insert hi,
+      weightedEisensteinSeries_add _ hk, ih]
+
+/-- Every weighted series is the combination of the single-residue series with the values of the
+weight as coefficients. -/
+lemma weightedEisensteinSeries_eq_sum_smul_single (hk : 3 ≤ k) :
+    weightedEisensteinSeries W k = ∑ a, W a • weightedEisensteinSeries (Pi.single a 1) k := by
+  simp_rw [← weightedEisensteinSeries_smul]
+  rw [← weightedEisensteinSeries_sum hk]
+  congr 1
+  ext x
+  simp [Finset.sum_apply, Pi.single_apply]
+
 /-- The partial sums of the weighted series converge locally uniformly on `ℍ`. -/
 theorem weightedEisensteinSeries_tendstoLocallyUniformly (hk : 3 ≤ k) :
     TendstoLocallyUniformly
@@ -239,8 +276,8 @@ theorem isBoundedAtImInfty_weightedEisensteinSeriesSIF (hk : 3 ≤ k) (γ : SL(2
 /-- The coprime integer pairs are the disjoint union of the coprime pairs in each residue class. -/
 private def gammaSetOneSigmaEquiv (N : ℕ) :
     gammaSet 1 1 0 ≃ Σ a : Fin 2 → ZMod N, gammaSet N 1 a where
-  toFun y := ⟨(↑) ∘ y.1, y.1, rfl, y.2.2⟩
-  invFun p := ⟨p.2.1, Subsingleton.elim _ _, p.2.2.2⟩
+  toFun y := ⟨(↑) ∘ y.val, y.val, rfl, y.property.2⟩
+  invFun p := ⟨p.2.val, Subsingleton.elim _ _, p.2.property.2⟩
   left_inv _ := rfl
   right_inv := by
     rintro ⟨a, x, rfl, hx⟩
@@ -261,14 +298,14 @@ theorem weightedEisensteinSeries_eq_tsum_eisensteinSeries (hk : 3 ≤ k) (z : �
   simp only [gammaSetDivGcdSigmaEquiv_symm_eq]
   rcases eq_or_ne r 0 with rfl | hr
   · have hk0 : k ≠ 0 := by omega
-    have h0 (x : gammaSet 1 0 0) : x.1 = 0 := by
-      simpa using gammaSet_eq_gcd_mul_divIntMap x.2
+    have h0 (x : gammaSet 1 0 0) : x.val = 0 := by
+      simpa using gammaSet_eq_gcd_mul_divIntMap x.property
     simp [h0, eisSummand, _root_.zero_zpow _ hk0, _root_.zero_zpow _ (neg_ne_zero.mpr hk0)]
   have : NeZero r := ⟨hr⟩
   -- write each pair of gcd `r` as `r` times a coprime pair
   rw [← (gammaSetDivGcdEquiv r).symm.tsum_eq]
-  have hmul (y : gammaSet 1 1 0) : ((gammaSetDivGcdEquiv r).symm y).1 = r • y.1 := by
-    conv_lhs => rw [gammaSet_eq_gcd_mul_divIntMap ((gammaSetDivGcdEquiv r).symm y).2]
+  have hmul (y : gammaSet 1 1 0) : ((gammaSetDivGcdEquiv r).symm y).val = r • y.val := by
+    conv_lhs => rw [gammaSet_eq_gcd_mul_divIntMap ((gammaSetDivGcdEquiv r).symm y).property]
     rw [← gammaSetDivGcdEquiv_eq, Equiv.apply_symm_apply]
   simp_rw [hmul]
   -- the factor `r` comes out of the summand as `r^(-k)`
@@ -293,7 +330,7 @@ theorem weightedEisensteinSeries_eq_tsum_eisensteinSeries (hk : 3 ≤ k) (z : �
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   rw [eisensteinSeries, ← tsum_mul_left]
   refine tsum_congr fun x ↦ ?_
-  simp [gammaSetOneSigmaEquiv, x.2.1]
+  simp [gammaSetOneSigmaEquiv, x.property.1]
 
 /-- **The weighted Eisenstein series is a modular form** of weight `k ≥ 3` and level `Γ(N)`. -/
 def weightedEisensteinSeriesMF (hk : 3 ≤ k) : ModularForm Γ(N) k where

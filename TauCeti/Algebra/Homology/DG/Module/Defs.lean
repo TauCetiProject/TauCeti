@@ -17,7 +17,7 @@ import TauCeti.Algebra.Module.GradedModule.Internal
 Let `d` be a differential on an internally `ℤ`-graded `R`-algebra `𝒜` on a carrier `A`, in the
 sense of `TauCeti.IsDGAlgebra`.  A **differential graded left module** over it is an `A`-module `M`
 with an internal `ℤ`-grading `ℳ` for which the action adds degrees, together with an `R`-linear
-differential `dM` of degree `+1`, in the sense of `TauCeti.LinearMap.IsHomogeneous`, which squares
+differential `dM` of degree `+1`, in the sense of `LinearMap.IsHomogeneous`, which squares
 to zero and satisfies the graded Leibniz rule
 
 `dM (a • x) = d a • x + (-1) ^ |a| • (a • dM x)`.
@@ -130,7 +130,8 @@ theorem map_decompose (hM : IsDGLeftModule h ℳ dM) (p : ℤ) (x : M) :
 
 /-- If every relative cycle `(c, w)` of a degree-zero map `f`, with `dM c = 0` and `f c = dN w`, is
 a relative boundary `(dM u, f u + dN v)`, then a homogeneous relative cycle is the relative
-boundary of homogeneous elements of the matching degrees: take homogeneous components. -/
+boundary of homogeneous elements of the matching degrees: take homogeneous components, as in
+`TauCeti.exists_mem_relative_boundary_of_forall_exists`. -/
 theorem exists_mem_of_forall_exists {N : Type*} [AddCommGroup N] [Module R N] [Module A N]
     [IsScalarTower R A N] {𝒩 : ℤ → Submodule R N} [SetLike.GradedSMul 𝒜 𝒩]
     [DirectSum.Decomposition 𝒩] {dN : N →ₗ[R] N} (hM : IsDGLeftModule h ℳ dM)
@@ -139,13 +140,11 @@ theorem exists_mem_of_forall_exists {N : Type*} [AddCommGroup N] [Module R N] [M
     {n : ℤ} {c : M} {w : N} (hc : c ∈ ℳ n) (hw : w ∈ 𝒩 (n - 1)) (hdc : dM c = 0)
     (hcw : f c = dN w) :
     ∃ u v, u ∈ ℳ (n - 1) ∧ v ∈ 𝒩 (n - 1 - 1) ∧ dM u = c ∧ f u + dN v = w := by
-  obtain ⟨u, v, hu, huv⟩ := hrel c w hdc hcw
-  refine ⟨decompose ℳ u (n - 1), decompose 𝒩 v (n - 1 - 1), SetLike.coe_mem _,
-    SetLike.coe_mem _, ?_, ?_⟩
-  · rw [hM.map_decompose, sub_add_cancel, hu, decompose_of_mem_same _ hc]
-  · rw [hf.map_decompose, hN.map_decompose, add_zero, sub_add_cancel,
-      ← Submodule.coe_add, ← DirectSum.add_apply, ← decompose_add, huv,
-      decompose_of_mem_same _ hw]
+  obtain ⟨u, hu, v, hv, huv⟩ := exists_mem_relative_boundary_of_forall_exists
+    hM.isHomogeneous hN.isHomogeneous (Φ := f.restrictScalars R)
+    (LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ hf.map_mem hx) hrel
+    (by rwa [sub_add_cancel]) hw hdc hcw
+  exact ⟨u, v, hu, hv, huv⟩
 
 /-- Every homogeneous projection of a boundary is again a boundary. -/
 theorem decompose_mem_range (hM : IsDGLeftModule h ℳ dM) {x : M} (hx : x ∈ LinearMap.range dM)
@@ -163,9 +162,8 @@ theorem map_decompose_eq_zero (hM : IsDGLeftModule h ℳ dM) {x : M} (hx : dM x 
     ZeroMemClass.coe_zero]
 
 /-- The converse of `exists_mem_of_forall_exists`: if every **homogeneous** relative cycle of a
-degree-zero map `f` is a relative boundary, then so is every relative cycle. The homogeneous
-components of a relative cycle are relative cycles, and the relative boundaries bounding them add
-up. -/
+degree-zero map `f` is a relative boundary, then so is every relative cycle. This is
+`TauCeti.exists_differential_eq_and_add_eq_of_forall_homogeneous` for `f`. -/
 theorem exists_of_forall_mem_exists {N : Type*} [AddCommGroup N] [Module R N] [Module A N]
     [IsScalarTower R A N] {𝒩 : ℤ → Submodule R N} [SetLike.GradedSMul 𝒜 𝒩]
     [DirectSum.Decomposition 𝒩] {dN : N →ₗ[R] N} (hM : IsDGLeftModule h ℳ dM)
@@ -173,26 +171,10 @@ theorem exists_of_forall_mem_exists {N : Type*} [AddCommGroup N] [Module R N] [M
     (hrel : ∀ n c w, c ∈ ℳ n → w ∈ 𝒩 (n - 1) → dM c = 0 → f c = dN w →
       ∃ u v, dM u = c ∧ f u + dN v = w)
     (c : M) (w : N) (hc : dM c = 0) (hcw : f c = dN w) :
-    ∃ u v, dM u = c ∧ f u + dN v = w := by
-  classical
-  have key (n : ℤ) :
-      ∃ u v, dM u = decompose ℳ c n ∧ f u + dN v = decompose 𝒩 w (n - 1) := by
-    refine hrel n _ _ (SetLike.coe_mem _) (SetLike.coe_mem _) (hM.map_decompose_eq_zero hc n) ?_
-    rw [hf.map_decompose, add_zero, hcw, hN.map_decompose, sub_add_cancel]
-  choose u v huv using key
-  -- Every degree in which `c` or `w` has a nonzero component, the latter shifted by one.
-  let s := (decompose ℳ c).support ∪ (decompose 𝒩 w).support.image (· + 1)
-  refine ⟨∑ n ∈ s, u n, ∑ n ∈ s, v n, ?_, ?_⟩
-  · simp_rw [map_sum, (huv _).1]
-    conv_rhs => rw [← DirectSum.sum_support_decompose ℳ c]
-    exact (Finset.sum_subset Finset.subset_union_left fun n _ hn ↦ by simpa using hn).symm
-  · simp_rw [map_sum, ← Finset.sum_add_distrib, (huv _).2]
-    conv_rhs => rw [← DirectSum.sum_support_decompose 𝒩 w]
-    rw [← Finset.sum_image (g := (· - 1)) (f := fun m ↦ (decompose 𝒩 w m : N))
-      fun _ _ _ _ h ↦ by simpa using h]
-    refine (Finset.sum_subset (fun m hm ↦ Finset.mem_image.mpr ⟨m + 1,
-      Finset.mem_union_right _ (Finset.mem_image_of_mem _ hm), add_sub_cancel_right m 1⟩)
-      fun m _ hm ↦ by simpa using hm).symm
+    ∃ u v, dM u = c ∧ f u + dN v = w :=
+  exists_differential_eq_and_add_eq_of_forall_homogeneous hM.isHomogeneous hN.isHomogeneous
+    (Φ := f.restrictScalars R) (LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ hf.map_mem hx)
+    (fun n c hc w hw ↦ hrel n c w hc hw) hc hcw
 
 /-- The Leibniz rule against a cycle: the sign disappears with the term it multiplies, so the
 scalar need not be homogeneous. -/

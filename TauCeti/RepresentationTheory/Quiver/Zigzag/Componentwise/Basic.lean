@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Algebra.Category.AlgCat.Basic
 public import Mathlib.Algebra.DualNumber
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Connected
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Isomorphism
 
@@ -151,7 +152,7 @@ noncomputable def zigzagAlgebraPiAlgEquiv :
   right_inv _ := funext fun _ => zigzagComponentProjection_zigzagAlgebraMk k G _ _
   map_mul' x y := funext fun C => map_mul (zigzagComponentProjection k G C) x y
   map_add' x y := funext fun C => map_add (zigzagComponentProjection k G C) x y
-  commutes' r := funext fun C => (zigzagComponentProjection k G C).commutes r
+  map_smul' r x := funext fun C => map_smul (zigzagComponentProjection k G C) r x
 
 @[simp]
 theorem zigzagAlgebraPiAlgEquiv_apply (x : zigzagAlgebra k G) (C : G.ConnectedComponent) :
@@ -166,7 +167,7 @@ theorem zigzagAlgebraPiAlgEquiv_symm_apply
 unique factor. -/
 private noncomputable def algEquivPiUnique {ι : Type*} [Unique ι] (A : ι → AlgCat k) :
     (∀ i, A i) ≃ₐ[k] A default :=
-  AlgEquiv.ofRingEquiv (f := RingEquiv.piUnique fun i ↦ A i) (by intro; rfl)
+  AlgEquiv.ofCommutes (e := RingEquiv.piUnique fun i ↦ A i) (by intro; rfl)
 
 /-- The product evaluation equivalence evaluates at the unique index. -/
 private theorem algEquivPiUnique_apply {ι : Type*} [Unique ι] (A : ι → AlgCat k)

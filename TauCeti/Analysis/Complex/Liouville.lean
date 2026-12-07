@@ -6,12 +6,20 @@ Authors: The Tau Ceti contributors, OpenAI Codex
 module
 
 public import Mathlib.Analysis.Complex.Liouville
+public import Mathlib.Analysis.Complex.TaylorSeries
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Analysis.Polynomial.Basic
+public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Complex.LeviForm.MeanValue
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Liouville's theorem and affine rigidity
 
-An entire function `f` with `f(s) = -g(1 / s) / s²` for `s ≠ 0`, where `g` is continuous at `0`,
-vanishes identically (`Differentiable.eq_zero_of_eq_neg_inv_sq_smul`): it tends to `0` at
+An entire function `f` with `f(s) = -g(1 / s) / s²` near infinity, where `g` is continuous at
+`0`, vanishes identically (`Differentiable.eq_zero_of_eq_neg_inv_sq_smul`): it tends to `0` at
 infinity, so it is zero by Liouville's theorem. This is the transformation law of the coefficient
 of a one-form `f(t) dt = g(s) ds` under the change of coordinate `s = 1 / t`, and it shows that a
 holomorphic one-form on the Riemann sphere vanishes.
@@ -22,10 +30,30 @@ that is little-o of `z²` is affine, with its value and derivative at zero as co
 (`Differentiable.eq_affine_of_isLittleO_sq`). This strict-growth form of Liouville's theorem
 identifies the exponent in an order-one Hadamard factorization.
 
+An entire function whose iterated derivatives at `0` vanish beyond order `n` is the polynomial of
+degree at most `n` given by its Taylor coefficients
+(`Differentiable.exists_eq_polynomial_eval_of_iteratedDeriv_eq_zero`). Cauchy's estimates then
+show that an entire function bounded by `C R ^ s` on the circles `‖z‖ = R` for arbitrarily large
+`R` is a polynomial of degree at most `⌊s⌋₊`
+(`Differentiable.exists_eq_polynomial_eval_of_frequently_norm_le_rpow`); no bound between those
+circles is needed.
+
+An entire map `f : E → V` between complex inner product spaces, with `E` finite-dimensional and
+nonzero, vanishes when `‖f w‖² (1 + ‖w‖)^(-a)` is integrable for some `a < dim_ℝ E`
+(`Differentiable.eq_zero_of_integrable_norm_sq_mul_rpow`). This is Liouville's theorem in weighted
+`L²`: by the sub-mean inequality on balls, `‖f x‖²` is bounded by a multiple of `R^(a - dim_ℝ E)`
+for every large radius `R`.
+
 ## References
 
 * Daniel Huybrechts, *Complex Geometry: An Introduction*, Universitext, Springer, 2005,
   Section 2.6.
+* `Growth.lean` and `Order.lean` in
+  [PrimeNumberTheoremAnd, revision df0ccba](https://github.com/AlexKontorovich/PrimeNumberTheoremAnd/tree/df0ccba486bb86e273ecab565b6ab222c37f8320/PrimeNumberTheoremAnd/Mathlib/Analysis/Complex/HadamardFactorization),
+  whose order-rigidity step for the Hadamard quotient is the source of
+  `Differentiable.exists_eq_polynomial_eval_of_iteratedDeriv_eq_zero` and
+  `Differentiable.exists_eq_polynomial_eval_of_frequently_norm_le_rpow`; here only an unbounded
+  set of circles is assumed.
 -/
 
 public section
@@ -35,19 +63,19 @@ open Set Filter Topology
 namespace Differentiable
 
 /-- **Liouville's theorem for the transformation law of a one-form under `t ↦ 1 / t`.** If an entire
-function `f` satisfies `f(s) = -g(1 / s) / s²` for `s ≠ 0`, with `g` continuous at `0`, then `f`
-tends to `0` at infinity, so it vanishes. -/
+function `f` satisfies `f(s) = -g(1 / s) / s²` near infinity, with `g` continuous at `0`, then
+`f` tends to `0` at infinity, so it vanishes. -/
 theorem eq_zero_of_eq_neg_inv_sq_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
     {f g : ℂ → F} (hf : Differentiable ℂ f) (hg : ContinuousAt g 0)
-    (h : ∀ s ≠ 0, f s = -(s ^ 2)⁻¹ • g s⁻¹) (t : ℂ) : f t = 0 := by
+    (h : ∀ᶠ s in cocompact ℂ, f s = -(s ^ 2)⁻¹ • g s⁻¹) (t : ℂ) : f t = 0 := by
   have hinv : Tendsto (fun s : ℂ ↦ s⁻¹) (cocompact ℂ) (𝓝 0) := by
     rw [← Metric.cobounded_eq_cocompact]
     exact tendsto_inv₀_cobounded
   have hlim : Tendsto (fun s : ℂ ↦ -(s⁻¹ ^ 2) • g s⁻¹) (cocompact ℂ) (𝓝 0) := by
     simpa using (hinv.pow 2).neg.smul (hg.tendsto.comp hinv)
   refine hf.apply_eq_of_tendsto_cocompact t (hlim.congr' ?_)
-  filter_upwards [(isCompact_singleton (x := (0 : ℂ))).compl_mem_cocompact] with s hs
-  rw [h s (mem_compl_singleton_iff.1 hs), inv_pow]
+  filter_upwards [h] with s hs
+  rw [hs, inv_pow]
 
 end Differentiable
 
@@ -71,6 +99,43 @@ theorem Differentiable.exists_eq_polynomial_eval_of_isLittleO_pow {n : ℕ} {f :
   refine isLittleO_irrefl ?_ (hlead.trans_isLittleO h)
   exact (eventually_ne_cobounded (0 : ℂ)).frequently.mono fun z hz ↦ pow_ne_zero _ hz
 
+/-- An entire function whose iterated derivatives at `0` vanish beyond order `n` is a polynomial
+of degree at most `n`. -/
+theorem Differentiable.exists_eq_polynomial_eval_of_iteratedDeriv_eq_zero {n : ℕ} {f : ℂ → ℂ}
+    (hf : Differentiable ℂ f) (h : ∀ k, n < k → iteratedDeriv k f 0 = 0) :
+    ∃ p : Polynomial ℂ, p.natDegree ≤ n ∧ f = p.eval := by
+  open Polynomial in
+  refine ⟨∑ k ∈ Finset.range (n + 1), C ((k.factorial : ℂ)⁻¹ * iteratedDeriv k f 0) * X ^ k,
+    natDegree_sum_le_of_forall_le _ _ fun k hk ↦ (natDegree_C_mul_X_pow_le _ _).trans
+      (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)), funext fun z ↦ ?_⟩
+  rw [← Complex.taylorSeries_eq_of_entire' 0 z hf, tsum_eq_sum (s := Finset.range (n + 1))]
+  · simp [Polynomial.eval_finsetSum]
+  · intro k hk
+    simp [h k (by simpa using hk)]
+
+/-- **Liouville's theorem along a sequence of circles.** An entire function bounded by `C R ^ s`
+on the circles `‖z‖ = R` for arbitrarily large `R` is a polynomial of degree at most `⌊s⌋₊`. -/
+theorem Differentiable.exists_eq_polynomial_eval_of_frequently_norm_le_rpow {f : ℂ → ℂ}
+    (hf : Differentiable ℂ f) {C s : ℝ}
+    (h : ∃ᶠ R in atTop, ∀ z ∈ Metric.sphere (0 : ℂ) R, ‖f z‖ ≤ C * R ^ s) :
+    ∃ p : Polynomial ℂ, p.natDegree ≤ ⌊s⌋₊ ∧ f = p.eval := by
+  refine hf.exists_eq_polynomial_eval_of_iteratedDeriv_eq_zero fun k hk ↦ ?_
+  have hks : s < k := (Nat.lt_floor_add_one s).trans_le (by exact_mod_cast hk)
+  -- Cauchy's estimate on each such circle bounds the `k`-th derivative by `k! C R ^ (s - k)`.
+  have hbound : ∃ᶠ R in atTop, ‖iteratedDeriv k f 0‖ ≤ k.factorial * C * R ^ (s - k) := by
+    refine (h.and_eventually (eventually_gt_atTop 0)).mono fun R ⟨hR, hR0⟩ ↦ ?_
+    refine (Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le k hR0
+      hf.diffContOnCl hR).trans_eq ?_
+    rw [Real.rpow_sub hR0, Real.rpow_natCast]
+    ring
+  -- Since `s < k`, this bound tends to zero.
+  have htend : Tendsto (fun R : ℝ ↦ k.factorial * C * R ^ (s - k)) atTop (𝓝 0) := by
+    simpa [neg_sub] using (tendsto_rpow_neg_atTop (y := k - s) (by linarith)).const_mul
+      ((k.factorial : ℝ) * C)
+  refine norm_le_zero_iff.mp (le_of_forall_gt_imp_ge_of_dense fun ε hε ↦ ?_)
+  obtain ⟨R, hR, hRε⟩ := (hbound.and_eventually (htend.eventually (gt_mem_nhds hε))).exists
+  exact hR.trans hRε.le
+
 /-- An entire function that is little-o of the square is affine, with its value and derivative
 at zero as coefficients. -/
 theorem Differentiable.eq_affine_of_isLittleO_sq {f : ℂ → ℂ} (hf : Differentiable ℂ f)
@@ -84,3 +149,89 @@ theorem Differentiable.eq_affine_of_isLittleO_sq {f : ℂ → ℂ} (hf : Differe
   rw [hlin]
   intro z
   simp
+
+open MeasureTheory Metric Module
+
+/-- The sub-mean inequality on the ball `B(x, R)`, where the weight `(1 + ‖w‖)^(-b)` is at least
+`(1 + ‖x‖ + R)^(-b)`: `R^d μ(B(0, 1)) ‖f x‖² ≤ (1 + ‖x‖ + R)^b ∫ ‖f‖² (1 + ‖w‖)^(-b)`. -/
+private theorem pow_mul_measureReal_ball_mul_norm_sq_le {E V : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDimensional ℂ E]
+    [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+    [NormedAddCommGroup V] [InnerProductSpace ℂ V] {f : E → V} (hf : Differentiable ℂ f) {b : ℝ}
+    (hb0 : 0 ≤ b) (hbi : Integrable (fun w ↦ ‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b)) μ) (x : E) {R : ℝ}
+    (hR : 0 < R) :
+    R ^ (finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1) * ‖f x‖ ^ 2 ≤
+      (1 + ‖x‖ + R) ^ b * ∫ w, ‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b) ∂μ := by
+  have : ProperSpace E := FiniteDimensional.proper ℂ E
+  have hpt (w : E) (hw : w ∈ ball x R) :
+      ‖f w‖ ^ 2 ≤ (1 + ‖x‖ + R) ^ b * (‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b)) := by
+    have hw' : ‖w‖ ≤ ‖x‖ + R := (norm_lt_of_mem_ball hw).le
+    have h1 : 0 < 1 + ‖w‖ := by positivity
+    calc ‖f w‖ ^ 2 = (1 + ‖w‖) ^ b * (‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b)) := by
+          rw [mul_left_comm, ← Real.rpow_add h1, add_neg_cancel, Real.rpow_zero, mul_one]
+      _ ≤ (1 + ‖x‖ + R) ^ b * (‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b)) :=
+          mul_le_mul_of_nonneg_right (Real.rpow_le_rpow h1.le (by linarith) hb0)
+            (by positivity)
+  calc R ^ (finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1) * ‖f x‖ ^ 2
+      = μ.real (ball x R) * ‖f x‖ ^ 2 := by
+        rw [μ.addHaar_real_ball_of_pos x hR, Real.rpow_natCast]
+    _ ≤ ∫ w in ball x R, ‖f w‖ ^ 2 ∂μ :=
+      TauCeti.mul_norm_sq_le_setIntegral_ball hf.differentiableOn hf.continuous.continuousOn
+    _ ≤ ∫ w in ball x R, (1 + ‖x‖ + R) ^ b * (‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b)) ∂μ :=
+      setIntegral_mono_on (((hf.continuous.norm.pow 2).continuousOn.integrableOn_compact
+        (isCompact_closedBall x R)).mono_set ball_subset_closedBall)
+        ((hbi.const_mul _).integrableOn) measurableSet_ball hpt
+    _ = (1 + ‖x‖ + R) ^ b * ∫ w in ball x R, ‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b) ∂μ :=
+      integral_const_mul _ _
+    _ ≤ (1 + ‖x‖ + R) ^ b * ∫ w, ‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b) ∂μ :=
+      mul_le_mul_of_nonneg_left (setIntegral_le_integral hbi (ae_of_all _ fun w ↦ by positivity))
+        (by positivity)
+
+/-- **Liouville's theorem in weighted `L²`.** Let `E` be a nonzero finite-dimensional complex
+inner product space with an additive Haar measure `μ`, and `f : E → V` an entire map to a complex
+inner product space. If `‖f w‖² (1 + ‖w‖)^(-a)` is integrable for some `a < dim_ℝ E`, then `f`
+vanishes. For `a > dim_ℝ E` the statement fails: on `ℂ` the constant `1` is square integrable for
+the weight `(1 + ‖w‖)^(-3)`. -/
+theorem Differentiable.eq_zero_of_integrable_norm_sq_mul_rpow {E V : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDimensional ℂ E] [Nontrivial E]
+    [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+    [NormedAddCommGroup V] [InnerProductSpace ℂ V] {f : E → V} (hf : Differentiable ℂ f) {a : ℝ}
+    (ha : a < finrank ℝ E) (hi : Integrable (fun w ↦ ‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-a)) μ) :
+    f = 0 := by
+  funext x
+  set d : ℝ := (finrank ℝ E : ℝ)
+  have : ProperSpace E := FiniteDimensional.proper ℂ E
+  have hd : 0 < d := Nat.cast_pos.2 (finrank_pos (R := ℝ) (M := E))
+  have hwc : Continuous fun w : E ↦ (1 + ‖w‖) ^ (-max a 0) :=
+    (continuous_const.add continuous_norm).rpow_const fun w ↦
+      Or.inl (add_pos_of_pos_of_nonneg one_pos (norm_nonneg w)).ne'
+  -- Raising the exponent to `b = max a 0 ≥ 0` keeps the integrability and the bound `b < d`.
+  set b := max a 0
+  have hb : b < d := max_lt ha hd
+  have hb0 : 0 ≤ b := le_max_right a 0
+  have hbi : Integrable (fun w ↦ ‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b)) μ := by
+    refine hi.mono' ((hf.continuous.norm.pow 2).mul hwc).aestronglyMeasurable
+      (ae_of_all _ fun w ↦ ?_)
+    rw [Real.norm_of_nonneg (by positivity)]
+    exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le
+      (le_add_of_nonneg_right (norm_nonneg w)) (neg_le_neg (le_max_left a 0))) (by positivity)
+  set I := ∫ w, ‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b) ∂μ
+  have hI : 0 ≤ I := integral_nonneg fun w ↦ by positivity
+  set c₀ := μ.real (ball (0 : E) 1)
+  have hc₀ : 0 < c₀ := Metric.measureReal_ball_pos μ 0 one_pos
+  have key (R : ℝ) (hR : 0 < R) : R ^ d * c₀ * ‖f x‖ ^ 2 ≤ (1 + ‖x‖ + R) ^ b * I :=
+    pow_mul_measureReal_ball_mul_norm_sq_le hf hb0 hbi x hR
+  -- For `R ≥ 1 + ‖x‖` this gives `‖f x‖² ≤ 2^b I / c₀ · R^(b - d)`, which tends to `0`.
+  have hbound : ∀ᶠ R in atTop, ‖f x‖ ^ 2 ≤ 2 ^ b * I / c₀ * R ^ (b - d) := by
+    filter_upwards [eventually_ge_atTop (1 + ‖x‖), eventually_gt_atTop 0] with R hRx hR
+    have h2 : (1 + ‖x‖ + R) ^ b ≤ 2 ^ b * R ^ b := by
+      rw [← Real.mul_rpow zero_le_two hR.le]
+      gcongr
+      linarith
+    rw [Real.rpow_sub hR, div_mul_div_comm, le_div_iff₀ (by positivity)]
+    nlinarith [key R hR, mul_le_mul_of_nonneg_right h2 hI]
+  have htend : Tendsto (fun R : ℝ ↦ 2 ^ b * I / c₀ * R ^ (b - d)) atTop (𝓝 0) := by
+    simpa [neg_sub] using (tendsto_rpow_neg_atTop (y := d - b) (by linarith)).const_mul
+      (2 ^ b * I / c₀)
+  have h0 : ‖f x‖ ^ 2 ≤ 0 := ge_of_tendsto htend hbound
+  simpa using h0

@@ -8,6 +8,12 @@ module
 public import TauCeti.Algebra.Module.CharacterModule.MulOpposite
 public import TauCeti.RingTheory.Morita.GlobalDimension
 
+import Mathlib.Algebra.Category.ModuleCat.ProjectiveDimension
+import Mathlib.RingTheory.Finiteness.Small
+import TauCeti.Algebra.Category.ModuleCat.FinitePresentation.Presentable
+import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Basic
+import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Noetherian
+
 /-!
 # Left and right global dimension of a Noetherian ring
 
@@ -25,6 +31,9 @@ have projective dimension at most two.
   module, has injective dimension at most `n`.
 * `TauCeti.globalDimension_le_globalDimension_mulOpposite`: over a left Noetherian ring, the left
   global dimension is at most the right global dimension.
+* `TauCeti.globalDimension_le_of_forall_finitePresentation_mulOpposite`: over a left Noetherian
+  ring, if every finitely presented right module has projective dimension at most `n`, then the
+  left global dimension is at most `n`.
 * `TauCeti.globalDimension_mulOpposite`: over a left and right Noetherian ring, the left and right
   global dimensions agree.
 * `TauCeti.globalDimension_mulOpposite_of_moduleFinite`: the same for an algebra that is a finite
@@ -33,9 +42,17 @@ have projective dimension at most two.
 ## Implementation notes
 
 Auslander compares both dimensions with the weak dimension, defined through `Tor`. Mathlib's tensor
-product of modules needs a commutative base ring, so we use instead Lambek's character modules
-(`CharacterModule.injective_iff_projective`), which send a projective resolution of a finite left
-module to an injective coresolution of a right module, and detect the projectivity of its syzygies.
+product of modules needs a commutative base ring, so for the comparison of left and right global
+dimensions we use instead Lambek's character modules (`CharacterModule.injective_iff_projective`),
+which send a projective resolution of a finite left module to an injective coresolution of a right
+module, and detect the projectivity of its syzygies.
+
+The bound by finitely presented right modules is deduced from Auslander's theorem for modules over
+a preadditive category, `TauCeti.ModCat.globalDimension_le_of_forall_isFinitelyPresentedFunctor`,
+applied to the one-object category `SingleObj Aᵐᵒᵖ`, whose representable module is Noetherian
+when `A` is left Noetherian. Covariant modules over `SingleObj Aᵐᵒᵖ` are right `A`-modules
+(`TauCeti.moduleCatMulOppositeEquivModCatOp`), and finite presentation transfers along this
+equivalence.
 
 ## References
 
@@ -108,7 +125,7 @@ theorem globalDimension_le_globalDimension_mulOpposite (A : Type u) [Ring A] [Is
       refine ((globalDimension_le_tfae.{u} A n).out 2 1).mp fun M hM ↦ ?_
       have := hM
       exact (hasInjectiveDimensionLE_characterModule_iff M n).mp
-        ((globalDimension_le_iff_hasInjectiveDimensionLE.{u} Aᵐᵒᵖ n).mp h.le _)
+        ((Abelian.globalDimension_le_iff_hasInjectiveDimensionLE (ModuleCat.{u} Aᵐᵒᵖ) n).mp h.le _)
 
 /-- **Auslander**: over a ring that is left and right Noetherian, the left and right global
 dimensions agree. Auslander, *On the dimension of modules and algebras III*, Cor. 5. -/
@@ -119,6 +136,33 @@ theorem globalDimension_mulOpposite (A : Type u) [Ring A] [IsNoetherianRing A]
     ((globalDimension_le_globalDimension_mulOpposite Aᵐᵒᵖ).trans_eq
       (RingEquiv.opOp A).globalDimension_eq.symm)
     (globalDimension_le_globalDimension_mulOpposite A)
+
+/-- **Auslander's bound by right modules.** Over a left Noetherian ring, if every finitely
+presented right module has projective dimension at most `n`, then the left global dimension is at
+most `n`. -/
+theorem globalDimension_le_of_forall_finitePresentation_mulOpposite {A : Type u} [Ring A]
+    [Small.{v} A] [IsNoetherianRing A] (n : ℕ)
+    (h : ∀ N : ModuleCat.{v} Aᵐᵒᵖ, Module.FinitePresentation Aᵐᵒᵖ N →
+      HasProjectiveDimensionLE N n) :
+    globalDimension.{v} A ≤ n := by
+  refine (globalDimension_eq_globalDimension.{v, u} A).trans_le
+    ((globalDimension_moduleCat_eq_singleObj A).trans_le
+      (ModCat.globalDimension_le_of_forall_isFinitelyPresentedFunctor _ n fun G hG ↦ ?_))
+  -- Transport `G` to the right `A`-module `N` and then to the universe `v`.
+  let E := moduleCatMulOppositeEquivModCatOp.{u} A
+  let N := E.inverse.obj G
+  let e : E.functor.obj N ≅ G := E.counitIso.app G
+  have : Module.FinitePresentation Aᵐᵒᵖ N :=
+    (ModuleCat.isFinitelyPresentedFunctor_moduleCatMulOppositeEquivModCatOp_iff N).1
+      ((isFinitelyPresentedFunctor _).prop_of_iso
+        ((additiveFunctor _ AddCommGrpCat.{u}).ι.mapIso e.symm) hG)
+  have : Small.{v} N := Module.Finite.small Aᵐᵒᵖ N
+  let N' := ModuleCat.of.{v} Aᵐᵒᵖ (Shrink.{v} N)
+  have := h N' (Module.FinitePresentation.of_equiv (Shrink.linearEquiv Aᵐᵒᵖ N).symm)
+  have := ModuleCat.hasProjectiveDimensionLE_of_linearEquiv.{v, u} (M := N')
+    (Shrink.linearEquiv Aᵐᵒᵖ N) n
+  have := (E.functor.hasProjectiveDimensionLT_obj_iff N (n + 1)).2 this
+  exact hasProjectiveDimensionLT_of_iso e (n + 1)
 
 /-- An algebra that is a finite module over a commutative Noetherian ring, for instance an Artin
 algebra, has equal left and right global dimension. -/

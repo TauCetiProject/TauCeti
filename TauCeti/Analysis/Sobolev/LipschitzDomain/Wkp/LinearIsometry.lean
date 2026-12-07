@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Morrey
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.RellichKondrachov
 public import TauCeti.Analysis.Sobolev.Wkp.LinearIsometry
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
+import TauCeti.Analysis.Sobolev.Wkp.Compactness
 
 /-!
 # Rellich–Kondrachov and Morrey on isometric copies of Lipschitz domains
@@ -24,7 +25,8 @@ local graph charts of `Ω` itself. For `F = ℂ` the isometries are `Complex.equ
 This file proves, for a bounded such `Ω` of dimension `n`:
 
 * the higher-order Rellich–Kondrachov theorem: forgetting the highest weak derivative is a
-  compact operator `W^{k+1,p}(Ω) → W^{k,p}(Ω)` for every `k` and every `1 ≤ p ≤ ∞`;
+  compact operator `W^{k+1,p}(Ω) → W^{k,p}(Ω)` for every `k` and every `1 ≤ p ≤ ∞`, and hence so
+  are every truncation `W^{k,p}(Ω) → W^{j,p}(Ω)` with `j < k` and the `Lᵖ` value map;
 * the higher-order Morrey and Hölder embeddings: for `n < q < ∞` with `1/p - k/n ≤ 1/q ≤ 1/p`,
   and for `n < k p`, members of `W^{k+1,p}(Ω)`, respectively `W^{k,p}(Ω)`, have Hölder
   representatives on `closure Ω`, depending linearly and boundedly on them, and the embeddings
@@ -37,11 +39,18 @@ isometry `closure Ω → closure (e '' Ω)` induced by `e` (`TauCeti.HolderSpace
 
 * `TauCeti.Wkp.isCompactOperator_lowerOrderL_of_isLipschitzDomainWith_image`: Rellich–Kondrachov
   on bounded open sets whose isometric image in the model space is a Lipschitz domain.
+* `TauCeti.Wkp.isCompactOperator_toOrderL_of_isLipschitzDomainWith_image` and
+  `TauCeti.Wkp.isCompactOperator_valueL_of_isLipschitzDomainWith_image`: truncation
+  `W^{k,p}(Ω) → W^{j,p}(Ω)` for `j < k`, in particular the `Lᵖ` value map on `W^{k+1,p}(Ω)`, is
+  compact.
 * `TauCeti.Wkp.exists_subseq_tendsto_lowerOrder_of_isLipschitzDomainWith_image`: the
   sequential form.
 * `TauCeti.Wkp.exists_morreyEmbeddingL_of_isLipschitzDomainWith_image`,
   `TauCeti.Wkp.exists_isCompactOperator_morrey_of_isLipschitzDomainWith_image`: Morrey's embedding
   `W^{k+1,p}(Ω) → C^{0,1-n/q}(closure Ω)` and its compactness below the exponent.
+* `TauCeti.Wkp.exists_continuousOn_closure_ae_eq_and_eqOn_frontier_of_isLipschitzDomainWith_image`:
+  for `n < 2 p < ∞`, a member of `W^{2,p}(Ω)` with first-order part in `W^{1,p}_0(Ω)` has a
+  representative continuous on `closure Ω` and vanishing on `frontier Ω`.
 * `TauCeti.Wkp.exists_holderEmbeddingL_of_isLipschitzDomainWith_image`,
   `TauCeti.Wkp.exists_isCompactOperator_holder_of_isLipschitzDomainWith_image`: the Hölder
   embedding `W^{k,p}(Ω) → C^{0,1-n/(k p)}(closure Ω)` for `n < k p` and its compactness.
@@ -88,6 +97,28 @@ theorem isCompactOperator_lowerOrderL_of_isLipschitzDomainWith_image
     lowerOrderL_apply, lowerOrderL_apply]
   exact lowerOrder_compLinearIsometryEquiv _ hUW k v
 
+/-- **Compactness of truncation on Lipschitz domains.** Let `Ω` be a bounded open set whose
+isometric image in the model space is a Lipschitz domain, and `1 ≤ p ≤ ∞`. For `j < k`, forgetting
+the weak derivatives above order `j` is a compact operator `W^{k,p}(Ω) → W^{j,p}(Ω)`. -/
+theorem isCompactOperator_toOrderL_of_isLipschitzDomainWith_image
+    (e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × E)) {Ω : Opens F}
+    (hΩ : (e '' (Ω : Set F)).IsLipschitzDomainWith L) (hb : IsBounded (Ω : Set F))
+    {j k : ℕ} (h : j < k) :
+    IsCompactOperator (toOrderL (mu := volume) (Omega := Ω) (p := p) h.le) := by
+  obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
+  exact isCompactOperator_toOrderL_of_isCompactOperator_lowerOrderL (Nat.le_of_lt_succ h)
+    (isCompactOperator_lowerOrderL_of_isLipschitzDomainWith_image e hΩ hb m)
+
+/-- **Rellich–Kondrachov into `Lᵖ` at every order.** On a bounded open set whose isometric image in
+the model space is a Lipschitz domain, the `Lᵖ` value map `W^{k+1,p}(Ω) → Lᵖ(Ω)` is compact, for
+`1 ≤ p ≤ ∞`. -/
+theorem isCompactOperator_valueL_of_isLipschitzDomainWith_image
+    (e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × E)) {Ω : Opens F}
+    (hΩ : (e '' (Ω : Set F)).IsLipschitzDomainWith L) (hb : IsBounded (Ω : Set F)) (k : ℕ) :
+    IsCompactOperator (valueL (mu := volume) (Omega := Ω) (p := p) (k + 1)) :=
+  isCompactOperator_valueL_of_isCompactOperator_lowerOrderL
+    (isCompactOperator_lowerOrderL_of_isLipschitzDomainWith_image e hΩ hb k)
+
 /-- On a bounded open set whose isometric image in the model space is a Lipschitz domain, a
 bounded sequence in `W^{k+1,p}(Ω)` has a subsequence whose lower-order parts converge in
 `W^{k,p}(Ω)`, for `1 ≤ p ≤ ∞`. -/
@@ -120,7 +151,7 @@ private theorem exists_holderSpaceL_of_image (e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ
   have hmaps : ∀ x ∈ closure (Ω : Set F), e x ∈ closure (W : Set (WithLp 2 (ℝ × E))) :=
     fun x hx ↦ hW ▸ image_closure_subset_closure_image e.continuous (mem_image_of_mem e hx)
   let g : closure (Ω : Set F) → closure (W : Set (WithLp 2 (ℝ × E))) :=
-    fun x ↦ ⟨e x, hmaps x x.2⟩
+    fun x ↦ ⟨e x, hmaps x x.property⟩
   have hg : LipschitzWith 1 g := LipschitzWith.of_dist_le_mul fun x y ↦ by
     simp [g, Subtype.dist_eq, e.dist_map]
   let R : Wkp volume Ω p m →L[ℝ] Wkp volume W p m :=
@@ -214,6 +245,48 @@ theorem exists_isCompactOperator_holder_of_isLipschitzDomainWith_image {p : ℝ�
     hΩ (e.lipschitzWith.isBounded_image hb) hβ
   obtain ⟨T, hTc, hT⟩ := exists_holderSpaceL_of_image e (W := W) rfl M hM
   exact ⟨T, hTc hMc, hT⟩
+
+/-- **Continuous representatives with zero boundary values on isometric copies of Lipschitz
+domains.** Let `e : F ≃ₗᵢ[ℝ] ℝ × E` be a linear isometry and `Ω ⊆ F` a bounded open set of
+dimension `n` whose image `e '' Ω` is a Lipschitz domain, and let `n < 2 p < ∞`. Every
+`u ∈ W^{2,p}(Ω)` whose first-order part lies in `W^{1,p}_0(Ω)` agrees almost everywhere on `Ω` with
+a function continuous on `closure Ω` vanishing on `frontier Ω`: transport `u` to `e '' Ω`, where
+`TauCeti.Wkp.exists_continuousOn_closure_ae_eq_and_eqOn_frontier` applies. -/
+theorem exists_continuousOn_closure_ae_eq_and_eqOn_frontier_of_isLipschitzDomainWith_image
+    (hp_top : p ≠ ⊤) (hpn : (finrank ℝ F : ℝ≥0∞) < 2 * p) (e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × E))
+    {Ω : Opens F} {L : ℝ≥0} (hΩ : (e '' (Ω : Set F)).IsLipschitzDomainWith L)
+    (hb : Bornology.IsBounded (Ω : Set F)) {u : Wkp volume Ω p 2}
+    (hu0 : firstOrder 1 u ∈ w1p0Submodule volume Ω p) :
+    ∃ ū : F → ℝ, ContinuousOn ū (closure (Ω : Set F)) ∧
+      ⇑(value 2 u) =ᵐ[volume.restrict (Ω : Set F)] ū ∧
+      EqOn ū 0 (frontier (Ω : Set F)) := by
+  -- The copy `W = e '' Ω` and the transport `u'` of `u` to it.
+  set W : Opens (WithLp 2 (ℝ × E)) :=
+    ⟨e '' (Ω : Set F), ((isLipschitzDomainWith_iff _ _).1 hΩ).1⟩
+  have hUW : (Ω : Set F) = e ⁻¹' W := (e.toEquiv.preimage_image _).symm
+  have hWU : (W : Set (WithLp 2 (ℝ × E))) = e.symm ⁻¹' Ω := e.image_eq_preimage_symm _
+  have heU : MeasurePreserving e (volume.restrict (Ω : Set F))
+      (volume.restrict (W : Set (WithLp 2 (ℝ × E)))) :=
+    hUW ▸ e.measurePreserving.restrict_preimage W.isOpen.measurableSet
+  set T := compLinearIsometryEquiv (p := p) e.measurePreserving hUW 2
+  have hT : T.symm = compLinearIsometryEquiv e.symm.measurePreserving hWU 2 :=
+    compLinearIsometryEquiv_symm _ _ _ _ 2
+  set u' := T.symm u
+  obtain ⟨ū, hcont, huū, hfr⟩ := exists_continuousOn_closure_ae_eq_and_eqOn_frontier (Ω := W)
+    (u := u') hp_top (by rwa [← e.toLinearEquiv.finrank_eq]) hΩ
+    (e.lipschitzWith.isBounded_image hb) (by
+      rw [show u' = _ from congrArg (· u) hT]
+      exact firstOrder_compLinearIsometryEquiv_mem_w1p0Submodule e.symm.measurePreserving hWU
+        hu0)
+  refine ⟨ū ∘ e, hcont.comp e.continuous.continuousOn fun x hx => ?_, ?_, fun x hx => ?_⟩
+  · exact image_closure_subset_closure_image e.continuous (mem_image_of_mem e hx)
+  · rw [← T.apply_symm_apply u]
+    filter_upwards [value_compLinearIsometryEquiv_ae e.measurePreserving hUW 2 u',
+      heU.quasiMeasurePreserving.ae huū] with x h₁ h₂
+    rw [h₁, h₂, Function.comp_apply]
+  · have hfrW := e.toHomeomorph.image_frontier (Ω : Set F)
+    rw [LinearIsometryEquiv.coe_toHomeomorph] at hfrW
+    exact hfr (hfrW ▸ mem_image_of_mem e hx)
 
 end Wkp
 

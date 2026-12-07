@@ -13,6 +13,8 @@ public import TauCeti.Algebra.Module.Projective.Local
 public import TauCeti.RingTheory.Idempotents.Conjugate
 public import TauCeti.Algebra.Group.Idempotent
 
+import TauCeti.RingTheory.Idempotents.Product
+
 /-!
 # Semiperfect rings and local idempotents
 
@@ -44,6 +46,11 @@ of `A ⧸ J(A)` is conjugate by a unit to a partial sum of the `ēᵢ`
 (`TauCeti.Ring.isLocalHom_mk_jacobson`), which conjugates the corresponding partial sum of the `eᵢ`
 to an idempotent lifting `x`.
 
+**Examples.** In a local ring, `1` alone is such a decomposition. In a finite product of
+semiperfect rings, the decompositions of the factors, extended by zero, together decompose `1`
+(`CompleteOrthogonalIdempotents.sigma_single`), and the corners stay local
+(`IsIdempotentElem.isLocalRing_corner_pi_single`); so the product is semiperfect.
+
 ## Main results
 
 * `TauCeti.IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_corner`: **in a
@@ -53,8 +60,12 @@ to an idempotent lifting `x`.
 * `CompleteOrthogonalIdempotents.isSemisimpleRing_quotient_jacobson`: if `1` is a sum of
   orthogonal idempotents with local corners, the radical quotient is semisimple.
 * `TauCeti.IsSemiperfectRing.of_isLocalRing_corner`: **such a ring is semiperfect.**
+* `TauCeti.IsSemiperfectRing.of_linearEquiv_pi`: so is a ring that is a finite product of modules
+  with local endomorphism rings, as a left module over itself.
 * `TauCeti.isSemiperfectRing_iff_exists_completeOrthogonalIdempotents_isLocalRing_corner`: Lam's
   characterization.
+* `TauCeti.IsSemiperfectRing.of_isLocalRing`: a local ring is semiperfect.
+* `TauCeti.IsSemiperfectRing.pi`: a finite product of semiperfect rings is semiperfect.
 
 ## References
 
@@ -104,7 +115,7 @@ theorem IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_corne
       conv_rhs => rw [← DirectSum.sum_univ_of x]
       simp [F, map_sum]
     have hfix (i : Fin n) : π (x i : A) = π (x i : A) * ē i := by
-      obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp (x i).2
+      obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp (x i).property
       rw [← ha, map_mul]
       simp only [π, hπe, mul_assoc, (hē.idem i).eq]
     have h := congrArg (fun y ↦ π y * ē j) hx'
@@ -131,7 +142,7 @@ theorem IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_corne
     · have hxJ : x ∈ Ring.jacobson A • (⊤ : Submodule A (⨁ i, L i)) := by
         rw [← DirectSum.sum_univ_of x]
         refine Submodule.sum_mem _ fun i _ ↦ ?_
-        obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp (x i).2
+        obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp (x i).property
         have hxi : DirectSum.of (fun i ↦ L i) i (x i) =
             ((x i : L i) : A) • DirectSum.lof A (Fin n) (fun i ↦ L i) i
               ⟨e i, Ideal.mem_span_singleton_self _⟩ := by
@@ -206,14 +217,14 @@ theorem _root_.IsIdempotentElem.isSimpleModule_span_singleton_mk_jacobson {e : A
   have : RingHomSurjective (Ideal.Quotient.mk J) := ⟨Ideal.Quotient.mk_surjective⟩
   let l : Submodule.map J.mkQ L →ₛₗ[Ideal.Quotient.mk J]
       (Ideal.span {Ideal.Quotient.mk J e} : Ideal (A ⧸ J)) :=
-    { toFun z := ⟨z, (hmem z).1 z.2⟩
+    { toFun z := ⟨z, (hmem z).1 z.property⟩
       map_add' _ _ := rfl
       map_smul' a z := Subtype.ext (hsmul a z) }
   have hl : Function.Bijective l :=
     ⟨fun z z' h ↦ by
       have := congrArg Subtype.val h
       exact Subtype.ext this,
-      fun z ↦ ⟨⟨z, (hmem z).2 z.2⟩, rfl⟩⟩
+      fun z ↦ ⟨⟨z, (hmem z).2 z.property⟩, rfl⟩⟩
   exact (LinearMap.isSimpleModule_iff_of_bijective l hl).1 hM
 
 variable {ι : Type*} [Fintype ι] {e : ι → A}
@@ -268,6 +279,45 @@ theorem IsSemiperfectRing.of_isLocalRing_corner (he : CompleteOrthogonalIdempote
 
 end Converse
 
+/-- **A decomposition of the ring into modules with local endomorphism rings makes it
+semiperfect.** If `A` is, as a left module over itself, isomorphic to a finite product of modules
+with local endomorphism rings, then `A` is semiperfect. -/
+theorem IsSemiperfectRing.of_linearEquiv_pi {n : ℕ} {P : Fin n → Type*}
+    [∀ i, AddCommGroup (P i)] [∀ i, Module A (P i)] [∀ i, IsLocalRing (Module.End A (P i))]
+    (φ : A ≃ₗ[A] ∀ i, P i) : IsSemiperfectRing A := by
+  classical
+  let e : Fin n → A := fun i ↦ φ.symm (Pi.single i (φ 1 i))
+  -- Right multiplication by `eᵢ` is the projection onto the `i`-th factor.
+  have hφ (x : A) (i : Fin n) : φ x i = x • φ 1 i := by
+    simpa using congrFun (φ.map_smul x 1) i
+  have hmul (x : A) (i : Fin n) : x * e i = φ.symm (Pi.single i (φ x i)) := by
+    rw [hφ x i, ← smul_eq_mul, ← map_smul, Pi.single_smul]
+  have hφe (i : Fin n) : φ (e i) = Pi.single i (φ 1 i) := φ.apply_symm_apply _
+  have he : CompleteOrthogonalIdempotents e := by
+    refine ⟨⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩, ?_⟩
+    · rw [IsIdempotentElem, hmul, hφe, Pi.single_eq_same]
+    · beta_reduce
+      rw [hmul, hφe, Pi.single_eq_of_ne' hij, Pi.single_zero, map_zero]
+    · rw [← map_sum, Finset.univ_sum_single, φ.symm_apply_apply]
+  refine IsSemiperfectRing.of_isLocalRing_corner he fun i ↦ ?_
+  -- The left ideal `Aeᵢ` is the `i`-th factor.
+  let ψ : P i →ₗ[A] A := φ.symm.toLinearMap ∘ₗ LinearMap.single A P i
+  have hψ : Function.Injective ψ := fun a b hab ↦ Pi.single_injective i (φ.symm.injective hab)
+  have hrange : LinearMap.range ψ = (Ideal.span {e i} : Ideal A) := by
+    ext x
+    rw [LinearMap.mem_range, Ideal.mem_span_singleton']
+    constructor
+    · rintro ⟨y, rfl⟩
+      refine ⟨ψ y, ?_⟩
+      simp only [hmul, ψ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, φ.apply_symm_apply,
+        LinearMap.coe_single, Pi.single_eq_same]
+    · rintro ⟨a, rfl⟩
+      exact ⟨φ a i, by rw [hmul]; rfl⟩
+  let iso : P i ≃ₗ[A] (Ideal.span {e i} : Ideal A) :=
+    (LinearEquiv.ofInjective ψ hψ).trans (LinearEquiv.ofEq _ _ hrange)
+  have : IsLocalRing (Module.End A (Ideal.span {e i} : Ideal A)) := iso.conjRingEquiv.isLocalRing
+  exact (he.idem i).isLocalRing_corner_of_isLocalRing_end
+
 /-- **Lam (23.6)**: a ring is semiperfect exactly when `1` is a sum of orthogonal idempotents with
 local corners, that is, when the ring is a finite direct sum of left ideals with local
 endomorphism rings. -/
@@ -277,4 +327,36 @@ theorem isSemiperfectRing_iff_exists_completeOrthogonalIdempotents_isLocalRing_c
   ⟨fun _ ↦ IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_corner,
     fun ⟨_, _, hf, hloc⟩ ↦ IsSemiperfectRing.of_isLocalRing_corner hf hloc⟩
 
+/-- **A local ring is semiperfect.** -/
+instance IsSemiperfectRing.of_isLocalRing [IsLocalRing A] : IsSemiperfectRing A :=
+  have he : CompleteOrthogonalIdempotents fun _ : Unit ↦ (1 : A) :=
+    CompleteOrthogonalIdempotents.unique_iff.2 rfl
+  .of_isLocalRing_corner he fun _ ↦
+    -- The corner of `1` is a nontrivial quotient of `A`, through the compression `x ↦ 1 * x * 1`.
+    have := IsIdempotentElem.Corner.nontrivial (he.idem ()) one_ne_zero
+    have hc : IsMulCentral (1 : A) := Set.mem_center_iff.1 (Set.one_mem_center)
+    .of_surjective' ((he.idem ()).compressAlgHom ℤ hc).toRingHom
+      ((he.idem ()).compressAlgHom_surjective ℤ hc)
+
+/-- **A finite product of semiperfect rings is semiperfect.** -/
+instance IsSemiperfectRing.pi {ι : Type*} [Finite ι] (L : ι → Type*) [∀ i, Ring (L i)]
+    [∀ i, IsSemiperfectRing (L i)] : IsSemiperfectRing (∀ i, L i) := by
+  classical
+  have := Fintype.ofFinite ι
+  choose n f hf hloc using fun i ↦
+    IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_corner (A := L i)
+  have hg := CompleteOrthogonalIdempotents.sigma_single hf
+  exact .of_isLocalRing_corner hg fun k ↦
+    have := hloc k.1 k.2
+    ((hf k.1).idem k.2).isLocalRing_corner_pi_single (hg.idem k)
+
 end TauCeti
+
+/-- Semiperfectness is preserved by ring equivalences. -/
+theorem RingEquiv.isSemiperfectRing {A B : Type*} [Ring A] [Ring B]
+    (e : A ≃+* B) [TauCeti.IsSemiperfectRing A] : TauCeti.IsSemiperfectRing B := by
+  obtain ⟨n, f, hf, hloc⟩ :=
+    TauCeti.IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_corner (A := A)
+  refine TauCeti.IsSemiperfectRing.of_isLocalRing_corner (hf.map e) fun i ↦ ?_
+  have := hloc i
+  exact ((hf.idem i).cornerEquiv e).isLocalRing

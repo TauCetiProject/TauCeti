@@ -34,6 +34,9 @@ spanned by an affine basis of `E`.
   extended charts and their inverses carry immersed simplices to immersed simplices.
 * `TauCeti.isSimplexImmersion_extChartAt_comp_iff`: a map of a simplex into the source of an
   extended chart is an immersion exactly when its chart expression is.
+* `TauCeti.IsSimplexImmersion.exists_hasFDerivWithinAt_extChartAt`: at a point of the simplex
+  mapped into the source of an extended chart, the chart expression of an immersion of a simplex
+  has a derivative within the simplex which is injective on its directions.
 * `ModelWithCorners.IsInteriorPoint.exists_isSimplexImmersion_isClosedEmbedding_range_mem_nhds`:
   every interior point of a Hausdorff manifold modelled on a finite-dimensional space is in the
   interior of the image of a `Cⁿ` closed embedding of a top-dimensional simplex which is an
@@ -85,6 +88,33 @@ theorem extChartAt_symm_comp {g : StandardSimplex σ → E} (h : IsSimplexImmers
       (extChartAt_target_subset_range x),
       (isInvertible_mfderivWithin_extChartAt_symm (hg hy)).injective⟩
 
+omit [IsManifold I n M] in
+/-- An immersion of a simplex, read in an extended chart whose source contains its value at a point
+`w` of the simplex, is in barycentric coordinates the restriction of a map with a derivative within
+the simplex at `w` that is injective on the directions of the simplex, the vectors with coordinate
+sum zero. Unlike `TauCeti.IsSimplexImmersion.extChartAt_comp`, only `g w` need lie in the chart
+source. -/
+theorem exists_hasFDerivWithinAt_extChartAt {g : StandardSimplex σ → M}
+    (h : IsSimplexImmersion I n g) {w : StandardSimplex σ} (hw : g w ∈ (extChartAt I x).source) :
+    ∃ F : (σ → ℝ) → E, ∃ D : (σ → ℝ) →L[ℝ] E,
+      (∀ z : StandardSimplex σ, F (fun a => z.val a) = extChartAt I x (g z)) ∧
+      HasFDerivWithinAt F D (range fun t : Convexity.StdSimplex ℝ σ => ⇑t.weights)
+        (fun a => w.val a) ∧
+      ∀ v : σ → ℝ, ∑ a, v a = 0 → D v = 0 → v = 0 := by
+  obtain ⟨G, hGg, -, hG'⟩ := isSimplexImmersion_iff.mp h
+  obtain ⟨t₀, ht₀⟩ := Finset.standardSimplex_coordinates_mem_range_weights w
+  replace ht₀ : ⇑t₀.weights = fun a : σ => w.val a := ht₀
+  obtain ⟨G', hG't, hinj⟩ := hG' t₀
+  have hsrc : G t₀.weights ∈ (extChartAt I x).source := by rwa [ht₀, hGg]
+  have hφ := (mdifferentiableAt_extChartAt (I := I) (x := x)
+    (by rwa [← extChartAt_source (I := I) x])).hasMFDerivAt
+  refine ⟨extChartAt I x ∘ G, (mfderiv I 𝓘(ℝ, E) (extChartAt I x) (G t₀.weights)).comp G',
+    fun z => by rw [comp_apply, hGg], ?_, fun v hv hv0 => hinj v hv
+      ((isInvertible_mfderiv_extChartAt hsrc).injective (hv0.trans (map_zero _).symm))⟩
+  rw [← ht₀]
+  exact hasMFDerivWithinAt_iff_hasFDerivWithinAt.mp
+    (HasMFDerivAt.comp_hasMFDerivWithinAt _ hφ hG't)
+
 end IsSimplexImmersion
 
 /-- A map of a simplex into the source of an extended chart is an immersion of the simplex exactly
@@ -130,14 +160,14 @@ theorem exists_isSimplexImmersion_isClosedEmbedding_range_mem_nhds [FiniteDimens
   rw [← hb] at hbx hbt
   -- The simplex in `E` spanned by `b`, read in barycentric coordinates.
   let L : (σ → ℝ) →ₗ[ℝ] E := Fintype.linearCombination ℝ b
-  let p : StandardSimplex σ → E := fun y => L fun a => y.1 a
+  let p : StandardSimplex σ → E := fun y => L fun a => y.val a
   have hL (v : σ → ℝ) (hv : ∑ a, v a = 0) (hv0 : L v = 0) : v = 0 :=
     funext fun a => b.ind.eq_zero_of_sum_eq_zero (s := Finset.univ) hv
       (by simpa [L, Fintype.linearCombination_apply] using hv0) a (Finset.mem_univ a)
   have hp : range p = convexHull ℝ (range b) := Finset.range_linearCombination_standardSimplex b
   have hpt : range p ⊆ (extChartAt I x).target := fun z hz => (hbt (hp ▸ hz)).1
-  have hpc : Continuous p := L.continuous_of_finiteDimensional.comp <|
-    continuous_pi fun a => (continuous_apply (a : ι)).comp continuous_induced_dom
+  have hpc : Continuous p :=
+    L.continuous_of_finiteDimensional.comp (Finset.continuous_standardSimplex_coordinates σ)
   have hpi : Injective p := Finset.injective_linearCombination_standardSimplex b.ind
   refine ⟨(extChartAt I x).symm ∘ p,
     (LinearMap.isSimplexImmersion L hL).extChartAt_symm_comp hpt, ?_, ?_, ?_⟩
@@ -169,16 +199,17 @@ theorem exists_finite_isSimplexImmersion_cover [FiniteDimensional ℝ E] [T2Spac
     (U : M → Set M) (hU : ∀ x ∈ K, U x ∈ 𝓝 x) :
     ∃ t : Finset K, ∃ g : t → StandardSimplex σ → M,
       (∀ x, TauCeti.IsSimplexImmersion I n (g x) ∧ IsClosedEmbedding (g x) ∧
-        range (g x) ∈ 𝓝 (x.1 : K).1 ∧ range (g x) ⊆ U (x.1 : K).1) ∧
+        range (g x) ∈ 𝓝 (x.val : K).val ∧ range (g x) ⊆ U (x.val : K).val) ∧
       K ⊆ ⋃ x, interior (range (g x)) := by
   classical
-  have hlocal (x : K) := (hI x x.2).exists_isSimplexImmersion_isClosedEmbedding_range_mem_nhds
-    (n := n) hσ (hU x x.2)
+  have hlocal (x : K) :=
+      (hI x x.property).exists_isSimplexImmersion_isClosedEmbedding_range_mem_nhds
+    (n := n) hσ (hU x x.property)
   choose f hf hc hn hs using hlocal
   obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x : K => interior (range (f x)))
     (fun _ => isOpen_interior) (fun x hx =>
       mem_iUnion.mpr ⟨⟨x, hx⟩, mem_interior_iff_mem_nhds.mpr (hn ⟨x, hx⟩)⟩)
-  refine ⟨t, fun x => f x.1, fun x => ⟨hf _, hc _, hn _, hs _⟩, ?_⟩
+  refine ⟨t, fun x => f x.val, fun x => ⟨hf _, hc _, hn _, hs _⟩, ?_⟩
   intro x hx
   obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.mp (ht hx)
   exact mem_iUnion.mpr ⟨⟨y, hy⟩, hxy⟩

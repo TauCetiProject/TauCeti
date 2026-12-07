@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Trace.Exact
+import TauCeti.LinearAlgebra.Submodule.InfSup
 
 /-!
 # Traces on spanning and complementary invariant submodules
@@ -33,34 +34,13 @@ theorem trace_restrict_add_trace_restrict_eq_trace_add_trace_restrict_inf
     trace K A (f.restrict hA) + trace K B (f.restrict hB) =
       trace K V f + trace K (A ⊓ B : Submodule K V)
         (f.restrict fun x hx ↦ ⟨hA x hx.1, hB x hx.2⟩) := by
-  let i : (A ⊓ B : Submodule K V) →ₗ[K] A × B :=
-    (Submodule.inclusion inf_le_left).prod (-Submodule.inclusion inf_le_right)
-  let π : A × B →ₗ[K] V := A.subtype.coprod B.subtype
-  have hi : Function.Injective i := fun x y h ↦
-    Subtype.ext (congrArg (fun z : A × B ↦ (z.1 : V)) h)
-  have hπ : Function.Surjective π := by
-    intro x
-    have hx : x ∈ A ⊔ B := by rw [codisjoint_iff.mp hAB]; trivial
-    obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.mp hx
-    exact ⟨(⟨a, ha⟩, ⟨b, hb⟩), hab⟩
-  have hex : Function.Exact i π := by
-    intro x
-    constructor
-    · intro hx
-      refine ⟨⟨x.1, x.1.2, ?_⟩, ?_⟩
-      · have h : (x.1 : V) = -(x.2 : V) := eq_neg_of_add_eq_zero_left hx
-        rw [h]
-        exact B.neg_mem x.2.2
-      · apply Prod.ext
-        · rfl
-        · exact Subtype.ext (neg_eq_of_add_eq_zero_right hx)
-    · rintro ⟨x, rfl⟩
-      simp [π, i]
-  have h := trace_eq_add_of_exact hi hπ hex
+  have h := trace_eq_add_of_exact (Submodule.infToProd_injective A B)
+    (Submodule.prodSub_surjective_of_sup_eq_top A B (codisjoint_iff.mp hAB))
+    (Submodule.exact_infToProd_prodSub A B)
     (f := prodMap (f.restrict hA) (f.restrict hB))
     (fN := f.restrict fun x hx ↦ ⟨hA x hx.1, hB x hx.2⟩) (fQ := f)
-    (by ext x <;> simp [i, LinearMap.restrict])
-    (by ext x <;> simp [π, LinearMap.restrict])
+    (by ext x <;> simp [LinearMap.restrict])
+    (by ext x <;> simp [LinearMap.restrict])
   rw [trace_prodMap'] at h
   exact h.trans (add_comm _ _)
 
@@ -101,7 +81,7 @@ theorem trace_restrict_span_singleton
     refine ext fun x ↦ Subtype.ext ?_
     obtain ⟨a, rfl⟩ := e.surjective x
     rw [coe_restrict_apply, LinearEquiv.conj_apply, comp_apply, comp_apply,
-      LinearEquiv.coe_coe, LinearEquiv.coe_coe, e.symm_apply_apply]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, e.symm_apply_apply]
     simp [e, hf, smul_smul, mul_comm]
   rw [hconj, trace_conj', map_smul, trace_id, Module.finrank_self, Nat.cast_one,
     smul_eq_mul, mul_one]

@@ -78,7 +78,7 @@ theorem comul_mem_homogeneous_tensorSquare {d : ℕ} {p : CoordinateRing R ι}
     nth_rw 1 [← homogeneousSubmodule_one_pow (σ := ι × ι) (R := R) (d + 1)]
     rw [pow_succ, Submodule.map_mul, homogeneousSubmodule_one_pow]
     exact (mul_le_mul' ih (comul_homogeneous_one R ι)).trans
-      ((Submodule.map₂_tmul_mul_le _ _ _ _).trans
+      ((Submodule.map₂_mk_mul_map₂_mk _ _ _ _).le.trans
         (Submodule.map₂_le_map₂ (homogeneousSubmodule_mul d 1)
           (homogeneousSubmodule_mul d 1)))
 
@@ -176,7 +176,7 @@ noncomputable def homogeneousSubcoalgebraBasis (d : ℕ) :
 theorem coe_homogeneousSubcoalgebraBasis (d : ℕ)
     (s : {s : (ι × ι) →₀ ℕ // s.degree = d}) :
     (homogeneousSubcoalgebraBasis R ι d s : coordinateBialgebra R ι) =
-      coordinateBialgebraAlgEquiv R ι (monomial s.1 1) := by
+      coordinateBialgebraAlgEquiv R ι (monomial s.val 1) := by
   simp [homogeneousSubcoalgebraBasis]
 
 /-- A matrix-entry coordinate, as an element of the degree-one coalgebra. -/

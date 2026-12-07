@@ -20,6 +20,9 @@ The comparison preserves the existing quotient topologies, including in dimensio
 
 These representative formulas allow the covering and CW constructions on the sphere
 quotient to be used with the homogeneous-coordinate atlas on projectivization.
+Composing with a linear isomorphism `ℝⁿ⁺¹ ≃ V` identifies `RPⁿ` with the projective space of
+lines of any real vector space `V` of dimension `n + 1`
+(`RealProjectiveSpace.homeomorphProjectivizationOfFinrankEq`).
 The construction uses `RealProjectiveSpace.lift`, Mathlib's `Projectivization.mk`,
 and the compact-to-Hausdorff homeomorphism theorem.
 
@@ -65,7 +68,7 @@ private theorem continuous_toProjectivization : Continuous (toProjectivization n
   apply (isQuotientMap_mk n).continuous_iff.2
   simpa only [Function.comp_def, toProjectivization_mk] using
     (Projectivization.continuous_mk
-      ((PiLp.continuous_ofLp 2 (fun _ : Fin (n + 1) ↦ ℝ)).comp continuous_subtype_val)
+      ((PiLp.continuous_ofLp 2 (fun _ : Fin (n + 1) ↦ ℝ)).comp continuous_subtypeVal)
       (ofLp_val_ne_zero n))
 
 /-- Equality of real projective lines identifies precisely the antipodal classes. -/
@@ -135,5 +138,15 @@ theorem homeomorphProjectivization_symm_mk_eq_normalize
     Projectivization.mk_eq_mk_iff']
   refine ⟨‖WithLp.toLp 2 v‖, ?_⟩
   simp [smul_smul, norm_ne_zero_iff.mpr ((WithLp.toLp_eq_zero 2).not.mpr hv)]
+
+variable {n} in
+/-- For a finite-dimensional real normed space `V` of dimension `n + 1`, the antipodal quotient
+`RPⁿ` is homeomorphic to the projective space `ℙ ℝ V` of lines of `V`, through a linear isomorphism
+`ℝⁿ⁺¹ ≃ V`. -/
+def homeomorphProjectivizationOfFinrankEq {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [FiniteDimensional ℝ V] (h : Module.finrank ℝ V = n + 1) : RealProjectiveSpace n ≃ₜ ℙ ℝ V :=
+  (homeomorphProjectivization n).trans
+    (ContinuousLinearEquiv.ofFinrankEq (𝕜 := ℝ) (E := Fin (n + 1) → ℝ) (F := V)
+      (by rw [Module.finrank_fin_fun, h])).mapProjectivization
 
 end TauCeti.RealProjectiveSpace

@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import Mathlib.Topology.Algebra.Category.ProfiniteGrp.Limits
 public import TauCeti.GroupTheory.QuotientGroup.Map
+public import TauCeti.RepresentationTheory.Invariants
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
@@ -36,7 +37,6 @@ describe; the references below state the colimit theorem this system is the sour
 * `TauCeti.ContCohomology.continuousFiniteQuotientMap G hVU`: the quotient homomorphism
   `TauCeti.QuotientGroup.mapOfLE`, bundled as a continuous homomorphism when `U` and `V` are open
   normal subgroups.
-* `TauCeti.invariantsInclusion A hVU`: the inclusion `A^U ↪ A^V` for `V ≤ U`.
 * `TauCeti.transitionPair A hVU`: the compatible pair assembled from the two.
 * `TauCeti.finiteLevelTransition A hVU n`: the induced map `Hⁿ(G ⧸ U, A^U) ⟶ Hⁿ(G ⧸ V, A^V)`.
 * `TauCeti.finiteLevelFunctor k U n`: the `U`-level `A ↦ Hⁿ(G ⧸ U, A^U)` as a functor of the
@@ -75,18 +75,19 @@ canonical transition map of the system of quotient groups of `G`, and of the sys
 those quotients, not of this one only, and this file consumes it together with its `_mk`, `_refl`
 and `_comp` lemmas.
 
-`invariantsInclusion`, `transitionPair` and `finiteLevelTransition` keep their bodies sealed:
-each is characterized by its `_apply_coe`, `_hom_toLinearMap` and functor-law lemmas, and those
-lemmas are proved as `(rfl)`, so no consumer unfolds a body. The three functors are `@[expose]`
-instead, because the *statement* of a functor's `map` lemma does not elaborate with the body
-sealed: the left-hand side lives in `F.obj A ⟶ F.obj B` and the right-hand side in the type the
-`obj` field reduces to, so without the body the characteristic lemma cannot even be written
-down.
+`transitionPair` and `finiteLevelTransition` keep their bodies sealed:
+they are characterized by their `_hom_toLinearMap`, `_eq_map` and functor-law
+lemmas, so no consumer needs to unfold a body. The three functors
+are `@[expose]` instead, because the *statement* of a functor's `map` lemma does not elaborate
+with the body sealed: the left-hand side lives in `F.obj A ⟶ F.obj B` and the right-hand side in
+the type the `obj` field reduces to, so without the body the characteristic lemma cannot even be
+written down.
 
 The colimit theorems are separate (`FiniteQuotient/Colimit.lean` for the explicit low-degree
 complex, `FiniteQuotient/AllDegreeColimit.lean` for the canonical object in every degree); the
 system built here uses neither the explicit complex nor its comparison with the canonical object,
-and every ingredient below is Mathlib's.
+and uses the shared `Rep.invariantsInclusion` from `RepresentationTheory/Invariants.lean` for the
+coefficient maps.
 
 ## References
 
@@ -104,45 +105,7 @@ universe u
 
 variable {k G : Type u} [CommRing k] [Group G] (A : Rep k G)
 
-/-! ### The two halves of a transition pair -/
-
-section Pair
-
-variable {U V W : Subgroup G}
-
-/-- Invariants grow as the subgroup shrinks: a vector fixed by `U` is fixed by every `V ≤ U`. -/
-theorem invariants_le (hVU : V ≤ U) :
-    invariants (A.ρ.comp U.subtype) ≤ invariants (A.ρ.comp V.subtype) :=
-  fun _ hm v => hm ⟨v.1, hVU v.2⟩
-
-/-- The coefficient half of a transition pair of the finite-quotient system: the inclusion
-`A^U ↪ A^V` for `V ≤ U`. -/
-noncomputable def invariantsInclusion (hVU : V ≤ U) :
-    invariants (A.ρ.comp U.subtype) →ₗ[k] invariants (A.ρ.comp V.subtype) :=
-  Submodule.inclusion (invariants_le A hVU)
-
-/-- The inclusion `A^U ↪ A^V` moves no element of `A`. -/
-@[simp]
-theorem invariantsInclusion_apply_coe (hVU : V ≤ U) (m : invariants (A.ρ.comp U.subtype)) :
-    (invariantsInclusion A hVU m : A) = (m : A) :=
-  (rfl)
-
-/-- The inclusion of `A^U` into itself is the identity. -/
-@[simp]
-theorem invariantsInclusion_refl : invariantsInclusion A (le_refl U) = LinearMap.id :=
-  (rfl)
-
-/-- Inclusions of invariants compose: `A^U ↪ A^V ↪ A^W` is the inclusion `A^U ↪ A^W`. -/
-@[simp]
-theorem invariantsInclusion_comp (hWV : W ≤ V) (hVU : V ≤ U) :
-    (invariantsInclusion A hWV).comp (invariantsInclusion A hVU) =
-      invariantsInclusion A (hWV.trans hVU) :=
-  (rfl)
-
-end Pair
-
 namespace ContCohomology
-
 variable (G : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 variable {U V W : OpenNormalSubgroup G}
 
@@ -197,23 +160,23 @@ variable {U V W : Subgroup G} [U.Normal] [V.Normal] [W.Normal]
 subgroup of `U`, and it is what makes `TauCeti.transitionPair` well typed. -/
 theorem invariantsInclusion_equivariant (hVU : V ≤ U) (x : G ⧸ V)
     (m : invariants (A.ρ.comp U.subtype)) :
-    invariantsInclusion A hVU
+    A.invariantsInclusion hVU
         ((A.quotientToInvariants U).ρ (QuotientGroup.mapOfLE hVU x) m) =
-      (A.quotientToInvariants V).ρ x (invariantsInclusion A hVU m) := by
+      (A.quotientToInvariants V).ρ x (A.invariantsInclusion hVU m) := by
   induction x using QuotientGroup.induction_on with
   | _ g => ext; simp
 
 /-- A transition pair of the finite-quotient system, assembled from `TauCeti.QuotientGroup.mapOfLE`
-and `TauCeti.invariantsInclusion`. -/
+and `Rep.invariantsInclusion`. -/
 noncomputable def transitionPair (hVU : V ≤ U) :
     Rep.res (QuotientGroup.mapOfLE hVU) (A.quotientToInvariants U) ⟶ A.quotientToInvariants V :=
-  Rep.ofHom ⟨invariantsInclusion A hVU,
+  Rep.ofHom ⟨A.invariantsInclusion hVU,
     fun x ↦ LinearMap.ext (invariantsInclusion_equivariant A hVU x)⟩
 
 /-- The underlying linear map of the transition pair is the inclusion `A^U ↪ A^V`. -/
 @[simp]
 theorem transitionPair_hom_toLinearMap (hVU : V ≤ U) :
-    (transitionPair A hVU).hom.toLinearMap = invariantsInclusion A hVU :=
+    (transitionPair A hVU).hom.toLinearMap = A.invariantsInclusion hVU :=
   (rfl)
 
 /-- The transition map of the finite-quotient system: `Hⁿ(G ⧸ U, A^U) ⟶ Hⁿ(G ⧸ V, A^V)` for
@@ -223,12 +186,22 @@ noncomputable def finiteLevelTransition (hVU : V ≤ U) (n : ℕ) :
       groupCohomology (A.quotientToInvariants V) n :=
   groupCohomology.map (QuotientGroup.mapOfLE hVU) (transitionPair A hVU) n
 
+/-- The transition map is `groupCohomology.map` along the transition pair. -/
+theorem finiteLevelTransition_eq_map (hVU : V ≤ U) (n : ℕ) :
+    finiteLevelTransition A hVU n =
+      groupCohomology.map (QuotientGroup.mapOfLE hVU) (transitionPair A hVU) n :=
+  (rfl)
+
 /-- The first functor law: the transition map from a level to itself is the identity. -/
 @[simp]
 theorem finiteLevelTransition_refl (U : Subgroup G) [U.Normal] (n : ℕ) :
     finiteLevelTransition A (le_refl U) n = 𝟙 _ := by
   rw [finiteLevelTransition, ← groupCohomology.map_id (B := A.quotientToInvariants U) (n := n)]
-  exact groupCohomology.map_congr QuotientGroup.mapOfLE_refl rfl n
+  refine groupCohomology.map_congr QuotientGroup.mapOfLE_refl ?_ n
+  rw [transitionPair_hom_toLinearMap, Rep.invariantsInclusion_refl]
+  exact ((congrArg Representation.IntertwiningMap.toLinearMap
+    (Rep.hom_id (A.quotientToInvariants U))).trans
+    (Representation.IntertwiningMap.toLinearMap_id (A.quotientToInvariants U).ρ)).symm
 
 /-- The second functor law: for `W ≤ V ≤ U` the transition from the `U`-level to the `W`-level is
 the composite through the `V`-level. With `TauCeti.finiteLevelTransition_refl` this says the
@@ -239,7 +212,9 @@ theorem finiteLevelTransition_comp (hWV : W ≤ V) (hVU : V ≤ U) (n : ℕ) :
       finiteLevelTransition A hVU n ≫ finiteLevelTransition A hWV n := by
   rw [finiteLevelTransition, finiteLevelTransition, finiteLevelTransition,
     ← groupCohomology.map_comp]
-  exact groupCohomology.map_congr (QuotientGroup.mapOfLE_comp hWV hVU).symm rfl n
+  refine groupCohomology.map_congr (QuotientGroup.mapOfLE_comp hWV hVU).symm ?_ n
+  simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap,
+    transitionPair_hom_toLinearMap, Rep.invariantsInclusion_comp]
 
 end Transition
 
@@ -291,7 +266,7 @@ theorem transitionPair_naturality (f : A ⟶ B) (hVU : V ≤ U) :
     IntertwiningMap.comp_toLinearMap, transitionPair_hom_toLinearMap]
   refine LinearMap.ext fun x => Subtype.ext ?_
   simp only [LinearMap.codRestrict_apply, LinearMap.coe_comp, IntertwiningMap.coe_toLinearMap,
-    Submodule.coe_subtype, Function.comp_apply, invariantsInclusion_apply_coe]
+    Submodule.coe_subtype, Function.comp_apply, Rep.invariantsInclusion_apply_coe]
 
 /-- A morphism of coefficients commutes with the transition maps of the finite-quotient system.
 This is the naturality of `TauCeti.finiteQuotientSystem` in the coefficient representation. -/

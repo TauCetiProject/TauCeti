@@ -9,11 +9,13 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.PointsDivisor
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.ClosedSubgroup.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.CommGrp
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
-import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.IdealSheaf.Section
 import TauCeti.CategoryTheory.Comma.Over.StrictInitial
+import TauCeti.CategoryTheory.Monoidal.Grp.Subobject
 
 /-!
 # Points of exact order `N` on an elliptic curve
@@ -56,6 +58,8 @@ Following `EllipticCurveGeom.mulBy`, the group law on points of `E` is written m
 
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.multiplesDivisor E P N`: the divisor
   `[P] + [2P] + ⋯ + [NP]`, as an ideal sheaf on `E`.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.multiplesDivisorSection E P N`: the canonical
+  sections of `[P] + [2P] + ⋯ + [NP]` over `S` lifting `P, 2P, …, NP`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsOfExactOrder E P N`: the point `P` has exact
   order `N` in the sense of Katz and Mazur.
 
@@ -80,6 +84,9 @@ Following `EllipticCurveGeom.mulBy`, the group law on points of `E` is written m
   `[P] + ⋯ + [NP]` commutes with base change.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsOfExactOrder.pointsPullback`: points of exact
   order `N` are stable under base change.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isOfExactOrder_pointsPullback_baseChange_iff`: the
+  base change of `P` along `f` has exact order `N` exactly when the base change along `f` of the
+  divisor `[P] + ⋯ + [NP]` is a subgroup scheme of the base change of `E`.
 
 ## References
 
@@ -196,6 +203,31 @@ theorem multiplesDivisor_le_ker {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap} 
     (ha : a < N) : E.multiplesDivisor P N ≤ (P ^ (a + 1)).left.ker := by
   rw [multiplesDivisor_eq_pointsDivisor]
   exact pointsDivisor_le_ker (fun i : Fin N ↦ P ^ (i.val + 1)) ⟨a, ha⟩
+
+/-- The canonical lift of `P ^ (a + 1)` (`a : Fin N`) to a section of the closed subscheme cut out
+by `E.multiplesDivisor P N = [P] + [2P] + ⋯ + [NP]`. -/
+noncomputable def multiplesDivisorSection (E : EllipticCurveGeom S)
+    (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) (N : ℕ) (a : Fin N) :
+    S ⟶ (E.multiplesDivisor P N).subscheme :=
+  IsClosedImmersion.lift (E.multiplesDivisor P N).subschemeι (P ^ (a.val + 1)).left
+    ((Scheme.IdealSheafData.ker_subschemeι _).symm ▸ E.multiplesDivisor_le_ker a.isLt)
+
+/-- Composing `multiplesDivisorSection E P N a` with the closed immersion of
+`[P] + [2P] + ⋯ + [NP]` into `E` recovers `(P ^ (a.val + 1)).left`. -/
+@[reassoc (attr := simp)]
+theorem multiplesDivisorSection_subschemeι (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) (N : ℕ)
+    (a : Fin N) :
+    E.multiplesDivisorSection P N a ≫ (E.multiplesDivisor P N).subschemeι =
+      (P ^ (a.val + 1)).left :=
+  IsClosedImmersion.lift_fac _ _ _
+
+/-- Each `multiplesDivisorSection E P N a` is a section of `[P] + [2P] + ⋯ + [NP]` over `S`. -/
+@[reassoc]
+theorem multiplesDivisorSection_comp (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) (N : ℕ)
+    (a : Fin N) :
+    E.multiplesDivisorSection P N a ≫
+      ((E.multiplesDivisor P N).subschemeι ≫ E.structureMap) = 𝟙 S := by
+  rw [← Category.assoc, multiplesDivisorSection_subschemeι, left_comp_structureMap]
 
 /-- The support of the divisor `[P] + [2P] + ⋯ + [NP]` is the union of the images of the sections
 `P, 2P, …, NP`. -/
@@ -345,6 +377,62 @@ theorem IsOfExactOrder.pointsPullback {P : 𝟙_ (Over S) ⟶ Over.mk E.structur
   exact key _ (multiplesDivisor_pointsPullback hg h0 P N)
 
 end BaseChange
+
+section BaseChangeOver
+
+variable (E) {T : Scheme.{u}}
+
+open scoped Obj in
+/-- **Exact order after base change.** The base change along `f : T ⟶ S` of an `S`-point `P` of
+`E` has exact order `N` exactly when the base change along `f` of the divisor
+`[P] + [2P] + ⋯ + [NP]` carries a group law for which the base change of its inclusion into `E` is
+a homomorphism, that is, when it is a subgroup scheme of the base change of `E`. -/
+theorem isOfExactOrder_pointsPullback_baseChange_iff (f : T ⟶ S)
+    (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) (N : ℕ) :
+    (E.baseChange f).IsOfExactOrder (pointsPullback (E.isPullback_baseChange f) (by simp) P) N ↔
+      ∃ _ : GrpObj ((Over.pullback f).obj
+          (Over.mk ((E.multiplesDivisor P N).subschemeι ≫ E.structureMap))),
+        IsMonHom ((Over.pullback f).map (Over.homMk (E.multiplesDivisor P N).subschemeι :
+          Over.mk ((E.multiplesDivisor P N).subschemeι ≫ E.structureMap) ⟶
+            Over.mk E.structureMap)) := by
+  set D := E.multiplesDivisor P N
+  set g := (E.baseChangeIso f).hom ≫ pullback.fst E.structureMap f
+  have hg : IsPullback g (E.baseChange f).structureMap E.structureMap f :=
+    E.isPullback_baseChange f
+  have h0 : (E.baseChange f).zero ≫ g = f ≫ E.zero := by simp [g]
+  -- The closed subscheme `V(D.comap g)` of the base change is the base change of `V(D)`.
+  have hD := D.isPullback_subschemeMap_comap E.structureMap hg
+  let ε : Over.mk ((D.comap g).subschemeι ≫ (E.baseChange f).structureMap) ≅
+      (Over.pullback f).obj (Over.mk (D.subschemeι ≫ E.structureMap)) :=
+    Over.isoMk hD.isoPullback (by simp)
+  let e := E.baseChangeOverIso f
+  let i : Over.mk ((D.comap g).subschemeι ≫ (E.baseChange f).structureMap) ⟶
+      Over.mk (E.baseChange f).structureMap := Over.homMk (D.comap g).subschemeι
+  have hε : ε.hom ≫ (Over.pullback f).map
+      (Over.homMk D.subschemeι : Over.mk (D.subschemeι ≫ E.structureMap) ⟶
+        Over.mk E.structureMap) = i ≫ e.hom := by
+    ext1
+    apply pullback.hom_ext <;> simp [ε, e, i, g]
+  rw [← Iso.exists_grpObj_isMonHom_iff ε hε]
+  -- The divisor cannot be rewritten in place, since the types in `IsOfExactOrder` depend on it.
+  have key (D' : (E.baseChange f).carrier.IdealSheafData)
+      (hD' : D' = (E.baseChange f).multiplesDivisor (pointsPullback hg h0 P) N) :
+      (E.baseChange f).IsOfExactOrder (pointsPullback hg h0 P) N ↔
+        ∃ _ : GrpObj (Over.mk (D'.subschemeι ≫ (E.baseChange f).structureMap)),
+          IsMonHom (Over.homMk D'.subschemeι :
+            Over.mk (D'.subschemeι ≫ (E.baseChange f).structureMap) ⟶
+              Over.mk (E.baseChange f).structureMap) := by
+    subst hD'
+    exact isOfExactOrder_def
+  rw [key _ (multiplesDivisor_pointsPullback hg h0 P N).symm]
+  -- Composition with the isomorphism of group schemes `e` does not change the homomorphisms.
+  refine ⟨fun ⟨_, _⟩ ↦ ⟨inferInstance, inferInstance⟩, fun ⟨_, _⟩ ↦ ⟨inferInstance, ?_⟩⟩
+  -- The goal displays the `let`-bound inclusion `i` unfolded; restate it through `i` to rewrite.
+  change IsMonHom i
+  rw [show i = (i ≫ e.hom) ≫ e.inv by simp]
+  infer_instance
+
+end BaseChangeOver
 
 end EllipticCurveGeom
 

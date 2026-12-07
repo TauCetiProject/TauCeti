@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Order.BigOperators.Sum.Min
 public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
 public import TauCeti.Combinatorics.Young.Partitions
 
@@ -15,11 +16,22 @@ Mathlib defines the conjugate `Nat.Partition.conjugate` of a natural-number part
 transposing its Young diagram, and proves that conjugation is an involution
 (`Nat.Partition.conjugate_conjugate`).  This file records the parts and the Young diagram of the
 conjugate, and proves that conjugation reverses the dominance order. The parts of the conjugate
-are the column lengths of the original partition: `Nat.Partition.sum_map_conjugate_parts` turns a
-sum over them into a sum over columns, where column `k` counts the parts larger than `k`.
+are the column lengths of the original partition, so conjugation exchanges the number of parts with
+the largest part (`Nat.Partition.card_conjugate_parts`, `Nat.Partition.sup_conjugate_parts`), and
+`Nat.Partition.sum_map_conjugate_parts` turns a sum over them into a sum over columns, where
+column `k` counts the parts larger than `k`. Dually, row `i` of the Young diagram of `μ` has one
+cell for each part of the conjugate larger than `i`
+(`Nat.Partition.card_filter_lt_rowLen_conjugate`).
 Consequently dominance can be read off column by column: `μ` dominates `ν` exactly when, for every
 `k`, the first `k` columns of the Young diagram of `μ` hold at most as many boxes as those of `ν`
-(`Nat.Partition.dominates_iff_forall_sum_map_min_le`).
+(`Nat.Partition.dominates_iff_forall_sum_map_min_le`); for partitions given by finite families of
+parts the column counts are `∑ j, min k (μ j)` (`Nat.Partition.ofSums_dominates_ofSums_iff`).
+Since the `k` largest parts of the conjugate of `μ` sum to `∑ᵢ min k μᵢ`
+(`Nat.Partition.sum_take_sort_conjugate_parts`), the conjugate of `μ` dominates `ν` exactly when
+the `k` largest parts of `ν` sum to at most `∑ᵢ min k μᵢ` for every `k`
+(`Nat.Partition.conjugate_dominates_iff`), the condition of the Gale–Ryser theorem.
+Counting columns also identifies the conjugate of the shape `(n + 1, 1)` as `(2, 1ⁿ)`
+(`TauCeti.Nat.Partition.conjugate_parts_singletonSecondRow`).
 
 The reversal theorem supplies the order duality behind the row/column symmetry of Specht
 modules and permutation modules.
@@ -187,6 +199,33 @@ theorem conjugate_parts_sort {n : ℕ} (μ : n.Partition) :
   rw [← YoungDiagram.rowLens_ofPartition_eq_sort_parts μ.conjugate,
     YoungDiagram.ofPartition_conjugate]
 
+-- Not `@[simp]`, here and in `sup_conjugate_parts`: `conjugate_parts` rewrites the left-hand side
+-- first.
+/-- **The conjugate partition has as many parts as the largest part of the original**: its parts
+are the columns of the Young diagram, and there are as many columns as cells in the first row. -/
+theorem card_conjugate_parts {n : ℕ} (μ : n.Partition) :
+    Multiset.card μ.conjugate.parts = μ.parts.sup := by
+  rw [← YoungDiagram.colLen_zero_ofPartition, YoungDiagram.ofPartition_conjugate,
+    YoungDiagram.colLen_transpose, YoungDiagram.rowLen_zero_ofPartition]
+
+open Finset in
+/-- Row `i` of the Young diagram of `μ` has one cell for each row of the diagram of the conjugate
+of `μ` longer than `i`. -/
+theorem card_filter_lt_rowLen_conjugate {n : ℕ} (μ : n.Partition) (i : ℕ) :
+    #{j : Fin μ.conjugate.parts.card | i < (YoungDiagram.ofPartition μ.conjugate).rowLen j} =
+      (YoungDiagram.ofPartition μ).rowLen i := by
+  simp only [YoungDiagram.ofPartition_conjugate, YoungDiagram.rowLen_transpose,
+    ← YoungDiagram.mem_iff_lt_colLen, YoungDiagram.mem_iff_lt_rowLen, Fin.card_filter_val_lt,
+    min_eq_right_iff, card_conjugate_parts, ← YoungDiagram.rowLen_zero_ofPartition]
+  exact YoungDiagram.rowLen_anti _ _ _ (Nat.zero_le _)
+
+/-- **The largest part of the conjugate partition is the number of parts of the original**: it is
+the length of the first column of the Young diagram. -/
+theorem sup_conjugate_parts {n : ℕ} (μ : n.Partition) :
+    μ.conjugate.parts.sup = Multiset.card μ.parts := by
+  rw [← YoungDiagram.rowLen_zero_ofPartition, YoungDiagram.ofPartition_conjugate,
+    YoungDiagram.rowLen_transpose, YoungDiagram.colLen_zero_ofPartition]
+
 /-- **The parts of the conjugate partition are the column lengths.** A sum over the parts of the
 conjugate of `μ` is the sum over columns `k`, where column `k` has one cell for each part of `μ`
 larger than `k`. The range of columns may be any bound on the parts of `μ`; the empty columns
@@ -234,19 +273,75 @@ theorem conjugate_dominates_conjugate_iff {n : ℕ} {μ ν : n.Partition} :
     μ.conjugate.Dominates ν.conjugate ↔ ν.Dominates μ :=
   ⟨fun h => by simpa using h.conjugate, fun h => h.conjugate⟩
 
+/-- The `k` largest parts of the conjugate of `μ` sum to `∑ᵢ min k μᵢ`: both sides count the boxes
+in the first `k` columns of the Young diagram of `μ`. -/
+theorem sum_take_sort_conjugate_parts {n : ℕ} (μ : n.Partition) (k : ℕ) :
+    ((μ.conjugate.parts.sort (· ≥ ·)).take k).sum = (μ.parts.map (min k)).sum := by
+  rw [conjugate_parts_sort, TauCeti.sum_take_transpose_rowLens,
+    YoungDiagram.rowLens_ofPartition_eq_sort_parts, ← Multiset.sum_coe, ← Multiset.map_coe,
+    Multiset.sort_eq]
+
+/-- **The Gale–Ryser condition.** The conjugate of `μ` dominates `ν` exactly when, for every `k`,
+the `k` largest parts of `ν` sum to at most `∑ᵢ min k μᵢ`, the number of boxes in the first `k`
+columns of the Young diagram of `μ`. -/
+theorem conjugate_dominates_iff {n : ℕ} {μ ν : n.Partition} :
+    μ.conjugate.Dominates ν ↔
+      ∀ k, ((ν.parts.sort (· ≥ ·)).take k).sum ≤ (μ.parts.map (min k)).sum := by
+  simp only [dominates_iff, sum_take_sort_conjugate_parts]
+
 /-- Dominance compared column by column: `μ` dominates `ν` exactly when, for every `k`, the first
 `k` columns of the Young diagram of `μ` hold at most as many boxes as those of `ν`. These boxes
 number `∑ᵢ min k λᵢ` over the parts `λᵢ`. For the Jordan type of a nilpotent endomorphism this
 sum is the dimension of the kernel of its `k`-th power. -/
 theorem dominates_iff_forall_sum_map_min_le {n : ℕ} {μ ν : n.Partition} :
     μ.Dominates ν ↔ ∀ k, (μ.parts.map (min k)).sum ≤ (ν.parts.map (min k)).sum := by
-  have hsort (ξ : n.Partition) (k : ℕ) :
-      ((ξ.parts.sort (· ≥ ·)).map (min k)).sum = (ξ.parts.map (min k)).sum := by
-    rw [← Multiset.sum_coe, ← Multiset.map_coe, Multiset.sort_eq]
-  rw [← conjugate_dominates_conjugate_iff, dominates_iff]
-  refine forall_congr' fun k => ?_
-  rw [conjugate_parts_sort, conjugate_parts_sort, TauCeti.sum_take_transpose_rowLens,
-    TauCeti.sum_take_transpose_rowLens, YoungDiagram.rowLens_ofPartition_eq_sort_parts,
-    YoungDiagram.rowLens_ofPartition_eq_sort_parts, hsort, hsort]
+  rw [← conjugate_dominates_conjugate_iff, conjugate_dominates_iff]
+  simp only [sum_take_sort_conjugate_parts]
+
+/-- Dominance of partitions given by finite families of parts, compared column by column. For
+families `μ` and `ν` of natural numbers with the same total `n`, the partition of `n` whose parts
+are the nonzero `μ j` dominates the one whose parts are the nonzero `ν l` exactly when
+`∑ j, min k (μ j) ≤ ∑ l, min k (ν l)` for every `k`. -/
+theorem ofSums_dominates_ofSums_iff {ι κ : Type*} [Fintype ι] [Fintype κ] {n : ℕ} {μ : ι → ℕ}
+    {ν : κ → ℕ} (hμ : ∑ j, μ j = n) (hν : ∑ l, ν l = n) :
+    (ofSums n _ ((Finset.sum_eq_multiset_sum _ μ).symm.trans hμ)).Dominates
+        (ofSums n _ ((Finset.sum_eq_multiset_sum _ ν).symm.trans hν)) ↔
+      ∀ k, ∑ j, min k (μ j) ≤ ∑ l, min k (ν l) := by
+  rw [dominates_iff_forall_sum_map_min_le]
+  refine forall_congr' fun k ↦ ?_
+  rw [ofSums_parts, ofSums_parts, Finset.sum_map_min_filter_ne_zero,
+    Finset.sum_map_min_filter_ne_zero]
 
 end Nat.Partition
+
+namespace TauCeti.Nat.Partition
+
+/-- **The conjugate of the shape `(n + 1, 1)` is `(2, 1ⁿ)`**: the first column of `(n + 1, 1)` has
+two cells and each of the next `n` columns has one. -/
+theorem conjugate_parts_singletonSecondRow (n : ℕ) :
+    (singletonSecondRow n).conjugate.parts = 2 ::ₘ Multiset.replicate n 1 := by
+  ext j
+  rcases eq_or_ne j 0 with rfl | hj
+  · rw [(singletonSecondRow n).conjugate.count_parts_zero]
+    simp [Multiset.count_replicate]
+  -- Count the multiplicity of `j` as the sum of its indicator, the form of a column count.
+  have hcount (s : Multiset ℕ) : s.count j = (s.map fun x ↦ if x = j then 1 else 0).sum := by
+    rw [Multiset.sum_map_eq_nsmul_single j fun _ h _ ↦ by simp [h]]
+    simp
+  rw [hcount, hcount, (singletonSecondRow n).sum_map_conjugate_parts _ (by simp [hj.symm])
+    (m := n + 1) (by simp), Finset.sum_range_succ']
+  have hk (k : ℕ) (hk : k ∈ Finset.range n) :
+      ((singletonSecondRow n).parts.filter (k + 1 < ·)).card = 1 := by
+    simp [Finset.mem_range.mp hk]
+  rw [Finset.sum_congr rfl fun k hk' ↦ by rw [hk k hk']]
+  simp [Multiset.filter_singleton, add_comm]
+
+/-- The shape `(2, 1)` of `3` is its own conjugate. -/
+@[simp]
+theorem conjugate_singletonSecondRow_one :
+    (singletonSecondRow 1).conjugate = singletonSecondRow 1 := by
+  ext1
+  rw [conjugate_parts_singletonSecondRow, singletonSecondRow_parts]
+  rfl
+
+end TauCeti.Nat.Partition

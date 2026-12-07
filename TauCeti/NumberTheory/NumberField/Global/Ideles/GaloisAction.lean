@@ -8,7 +8,9 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.FiniteAdele
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.GaloisAction
+public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
+import TauCeti.Algebra.Algebra.Equiv
 
 /-!
 # Galois action on ideles, idele classes and `S`-ideles
@@ -181,6 +183,35 @@ scoped[AdeleGaloisAction] attribute [instance]
 theorem ideleClass_smul_mk (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L) :
     σ • (x : IdeleClassGroup (𝓞 L) L) = ((σ • x : IdeleGroup (𝓞 L) L) : IdeleClassGroup (𝓞 L) L) :=
   (rfl)
+
+/-- The Galois action of `σ ^ i` on bundled finite ideles equals the `i`-th iterate of the action
+of `σ`. -/
+theorem units_map_finiteAdeleGaloisAction_pow (σ : L ≃ₐ[K] L) (i : ℕ)
+    (z : (FiniteAdeleRing (𝓞 L) L)ˣ) :
+    Units.map (finiteAdeleGaloisAction K L (σ ^ i) :
+        FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L) z =
+      (Units.map (finiteAdeleGaloisAction K L σ :
+        FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L))^[i] z := by
+  apply Units.ext
+  have hsc : Function.Semiconj Units.val
+      (Units.map (finiteAdeleGaloisAction K L σ :
+        FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L))
+      (finiteAdeleGaloisAction K L σ) :=
+    fun u ↦ by simp only [Units.coe_map, MonoidHom.coe_ofClass]
+  rw [Units.coe_map, MonoidHom.coe_ofClass, map_pow, RingAut.coe_pow, ← hsc.iterate_right i]
+
+/-- The twisted norm product of a finite idele over `Finset.range (orderOf σ)` equals `1` in the
+finite idele group iff the corresponding product equals `1` in the finite adele ring. -/
+theorem prod_range_units_map_finiteAdeleGaloisAction_eq_one_iff (σ : L ≃ₐ[K] L)
+    (x : (FiniteAdeleRing (𝓞 L) L)ˣ) :
+    ∏ i ∈ Finset.range (orderOf σ),
+        Units.map (finiteAdeleGaloisAction K L (σ ^ i) :
+          FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L) x = 1 ↔
+      ∏ i ∈ Finset.range (orderOf σ.toRingEquiv),
+        finiteAdeleEquiv L L (σ.toRingEquiv ^ i) (x : FiniteAdeleRing (𝓞 L) L) = 1 := by
+  rw [Units.ext_iff, Units.coe_prod, Units.val_one]
+  simp only [Units.coe_map, MonoidHom.coe_ofClass, finiteAdeleGaloisAction_apply,
+    AlgEquiv.toRingEquiv_pow, AlgEquiv.orderOf_toRingEquiv]
 
 /-! ### Transport of idele classes along field isomorphisms -/
 
@@ -438,9 +469,9 @@ theorem exists_mem_sIdeles_mk_eq
 private theorem valued_ideleFiniteCoord_smul [NumberField K] (σ : L ≃ₐ[K] L)
     (x : IdeleGroup (𝓞 L) L) {v : HeightOneSpectrum (𝓞 K)}
     (w w' : {w : HeightOneSpectrum (𝓞 L) // w.asIdeal.LiesOver v.asIdeal})
-    (h : w.1.asIdeal = σ • w'.1.asIdeal) :
-    Valued.v (w.1.ideleFiniteCoord (σ • x) : w.1.adicCompletion L) =
-      Valued.v (w'.1.ideleFiniteCoord x : w'.1.adicCompletion L) := by
+    (h : w.val.asIdeal = σ • w'.val.asIdeal) :
+    Valued.v (w.val.ideleFiniteCoord (σ • x) : w.val.adicCompletion L) =
+      Valued.v (w'.val.ideleFiniteCoord x : w'.val.adicCompletion L) := by
   have hmap (z : v.adicCompletion K ⊗[K] L) :
       Algebra.TensorProduct.map (AlgHom.id (v.adicCompletion K) (v.adicCompletion K))
         (σ : L →ₐ[K] L) z = Algebra.TensorProduct.baseChangeAutHom (v.adicCompletion K) L σ z := by
@@ -469,18 +500,18 @@ theorem smul_mem_sIdeles (σ : L ≃ₐ[K] L) {x : IdeleGroup (𝓞 L) L}
   set v := w.under (𝓞 K)
   let w₀ : {w : HeightOneSpectrum (𝓞 L) // w.asIdeal.LiesOver v.asIdeal} := ⟨w, inferInstance⟩
   let w' := (liesOverEquivPrimesOver (𝓞 L) v).symm (σ⁻¹ • liesOverEquivPrimesOver (𝓞 L) v w₀)
-  have h : w₀.1.asIdeal = σ • w'.1.asIdeal := by
+  have h : w₀.val.asIdeal = σ • w'.val.asIdeal := by
     simp [w', liesOverEquivPrimesOver_symm_apply, coe_smul_primesOver_ringOfIntegers,
       liesOverEquivPrimesOver_apply, smul_inv_smul]
   rw [valued_ideleFiniteCoord_smul σ x w₀ w' h]
-  have hv : w'.1.under (𝓞 K) = v := HeightOneSpectrum.ext (w'.2.over).symm
+  have hv : w'.val.under (𝓞 K) = v := HeightOneSpectrum.ext (w'.property.over).symm
   rw [mem_primesAbove_iff] at hw
-  exact hx w'.1 (by rwa [mem_primesAbove_iff, hv])
+  exact hx w'.val (by rwa [mem_primesAbove_iff, hv])
 
 variable (L S) in
 /-- The Galois action of `Aut(L/K)` on the `S`-ideles, restricted from the action on ideles. -/
 instance sIdelesMulDistribMulAction : MulDistribMulAction (L ≃ₐ[K] L) (sIdeles L S) :=
-  letI : SMul (L ≃ₐ[K] L) (sIdeles L S) := ⟨fun σ x ↦ ⟨σ • x.1, smul_mem_sIdeles σ x.2⟩⟩
+  letI : SMul (L ≃ₐ[K] L) (sIdeles L S) := ⟨fun σ x ↦ ⟨σ • x.val, smul_mem_sIdeles σ x.property⟩⟩
   Subtype.coe_injective.mulDistribMulAction (sIdeles L S).subtype fun _ _ ↦ rfl
 
 /-- The Galois action on an `S`-idele is the Galois action on the underlying idele. -/
@@ -503,7 +534,7 @@ variable (L S) in
 instance unitPrimesAboveMulDistribMulAction :
     MulDistribMulAction (L ≃ₐ[K] L) ((primesAbove (𝓞 K) (𝓞 L) S).unit L) :=
   letI : SMul (L ≃ₐ[K] L) ((primesAbove (𝓞 K) (𝓞 L) S).unit L) :=
-    ⟨fun σ a ↦ ⟨σ • a.1, smul_mem_unit_primesAbove σ a.2⟩⟩
+    ⟨fun σ a ↦ ⟨σ • a.val, smul_mem_unit_primesAbove σ a.property⟩⟩
   Subtype.coe_injective.mulDistribMulAction (Subgroup.subtype _) fun _ _ ↦ rfl
 
 /-- The Galois action on an `S`-unit is the Galois action on the underlying unit. -/

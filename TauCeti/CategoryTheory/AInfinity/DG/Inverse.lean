@@ -154,16 +154,16 @@ noncomputable def ofAInfinityDGFunctor :
   EnrichedFunctor.ofDGMap (fun X ↦ X.as) (fun n ↦ (aInfinityDGHomEquiv _ _ n).symm.toLinearMap)
     (fun {X Y} n g ↦ by
       obtain ⟨f, rfl⟩ := (aInfinityDGHomEquiv X.as Y.as n).surjective g
-      simp only [LinearEquiv.coe_coe]
+      simp only [LinearEquiv.coe_toLinearMap]
       rw [← aInfinityDGHomEquiv_dgDifferential, LinearEquiv.symm_apply_apply,
         LinearEquiv.symm_apply_apply])
     (fun X ↦ by
-      simp only [LinearEquiv.coe_coe]
+      simp only [LinearEquiv.coe_toLinearMap]
       rw [← aInfinityDGHomEquiv_dgId, LinearEquiv.symm_apply_apply])
     (fun {X Y Z p q n} f g h ↦ by
       obtain ⟨f, rfl⟩ := (aInfinityDGHomEquiv X.as Y.as p).surjective f
       obtain ⟨g, rfl⟩ := (aInfinityDGHomEquiv Y.as Z.as q).surjective g
-      simp only [LinearEquiv.coe_coe]
+      simp only [LinearEquiv.coe_toLinearMap]
       rw [← aInfinityDGHomEquiv_dgComp, LinearEquiv.symm_apply_apply,
         LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply])
 
@@ -307,7 +307,7 @@ theorem asDGCategoryHomEquiv_symm_mem_piece {X Y : 𝒞.AsDGCategory h₃ he₀ 
   rw [DGCategory.grading_piece] at hf
   obtain ⟨f, rfl⟩ := hf
   rw [asDGCategoryHomEquiv_symm_homLof]
-  exact (dgHomEquiv h₃ he₀ hel her X Y p f).2
+  exact (dgHomEquiv h₃ he₀ hel her X Y p f).property
 
 /-- `TauCeti.AInfinityCategory.asDGCategoryHomEquiv` commutes with the differentials `m₁`. -/
 @[simp]

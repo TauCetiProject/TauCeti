@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Modulus
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # The polar decomposition of a bounded operator
@@ -34,11 +35,19 @@ on `T`.
 * `ContinuousLinearMap.polarFactor`: the canonical polar partial isometry of a bounded operator.
 * `ContinuousLinearMap.polarFactor_comp_modulus`: the polar decomposition `U |T| = T`.
 * `ContinuousLinearMap.isPartialIsometry_polarFactor`: `U` is a partial isometry.
+* `ContinuousLinearMap.polarIsometry`: for injective `T`, `U` bundled as a linear isometry.
 * `ContinuousLinearMap.ker_polarFactor`, `ContinuousLinearMap.range_polarFactor`: `ker U = ker T`
   and the range of `U` is the closure of the range of `T`.
 * `ContinuousLinearMap.adjoint_polarFactor_comp_polarFactor`,
   `ContinuousLinearMap.polarFactor_comp_adjoint_polarFactor`: the initial and final projections.
+* `ContinuousLinearMap.adjoint_polarFactor_comp_polarFactor_of_injective`,
+  `ContinuousLinearMap.polarFactor_comp_adjoint_polarFactor_of_denseRange`: `U` is an isometry
+  when `T` is injective, and a coisometry when `T` has dense range.
 * `ContinuousLinearMap.eq_polarFactor_iff`: uniqueness of the polar factor.
+* `ContinuousLinearMap.polarFactor_unitary_conj`,
+  `ContinuousLinearMap.commute_polarFactor_of_mem_unitary`: unitary conjugation and commutation for
+  the polar factor of an endomorphism.
+* `ContinuousLinearMap.polarFactor_smul`: the polar factor of `c T` is `(c / ‖c‖) U`.
 * `ContinuousLinearMap.modulus_adjoint`: `|T†| = T U†`.
 * `ContinuousLinearMap.polarFactor_adjoint`: the polar factor of `T†` is `U†`.
 * `ContinuousLinearMap.modulus_adjoint_comp_polarFactor`: the left polar decomposition
@@ -113,6 +122,22 @@ theorem norm_polarFactor_apply_of_injective (hT : Function.Injective T) (x : E) 
     rw [LinearMap.ker_eq_bot.2 (by exact hT), Submodule.bot_orthogonal_eq_top]
     exact Submodule.mem_top
 
+/-- The polar factor of an injective operator, bundled as a linear isometry. This is the
+bounded-operator counterpart of `LinearMap.polarIsometry`. -/
+def polarIsometry (hT : Function.Injective T) : E →ₗᵢ[𝕜] F where
+  toLinearMap := T.polarFactor.toLinearMap
+  norm_map' := T.norm_polarFactor_apply_of_injective hT
+
+@[simp]
+theorem polarIsometry_toLinearMap (hT : Function.Injective T) :
+    (T.polarIsometry hT).toLinearMap = T.polarFactor.toLinearMap :=
+  (rfl)
+
+@[simp]
+theorem coe_polarIsometry (hT : Function.Injective T) :
+    ⇑(T.polarIsometry hT) = T.polarFactor :=
+  (rfl)
+
 /-- The polar factor is a partial isometry. -/
 @[simp]
 theorem isPartialIsometry_polarFactor : T.polarFactor.IsPartialIsometry :=
@@ -136,13 +161,39 @@ theorem polarFactor_comp_adjoint_polarFactor :
     T.polarFactor ∘L T.polarFactor† = T.range.topologicalClosure.starProjection :=
   factorThru_comp_adjoint_factorThru (fun x ↦ (T.norm_modulus_apply x).symm)
 
+/-- The initial projection `star U * U` of the polar factor of an endomorphism is the orthogonal
+projection onto `(ker T)ᗮ`. -/
+theorem star_polarFactor_mul_polarFactor (T : E →L[𝕜] E) :
+    star T.polarFactor * T.polarFactor = T.kerᗮ.starProjection := by
+  rw [star_eq_adjoint, mul_def, adjoint_polarFactor_comp_polarFactor]
+
+/-- The final projection `U * star U` of the polar factor of an endomorphism is the orthogonal
+projection onto the closure of the range of `T`. -/
+theorem polarFactor_mul_star_polarFactor (T : E →L[𝕜] E) :
+    T.polarFactor * star T.polarFactor = T.range.topologicalClosure.starProjection := by
+  rw [star_eq_adjoint, mul_def, polarFactor_comp_adjoint_polarFactor]
+
+variable {T} in
+/-- The polar factor of an injective operator is an isometry: `U† U = 1`. -/
+theorem adjoint_polarFactor_comp_polarFactor_of_injective (hT : Function.Injective T) :
+    T.polarFactor† ∘L T.polarFactor = 1 := by
+  simp [adjoint_polarFactor_comp_polarFactor, LinearMap.ker_eq_bot.2 hT,
+    Submodule.starProjection_top']
+
+variable {T} in
+/-- The polar factor of an operator with dense range is a coisometry: `U U† = 1`. -/
+theorem polarFactor_comp_adjoint_polarFactor_of_denseRange (hT : DenseRange T) :
+    T.polarFactor ∘L T.polarFactor† = 1 := by
+  have h : (T.range : Submodule 𝕜 F).topologicalClosure = ⊤ :=
+    Submodule.dense_iff_topologicalClosure_eq_top.mp (by rw [LinearMap.coe_range]; exact hT)
+  simp [polarFactor_comp_adjoint_polarFactor, h, Submodule.starProjection_top']
+
 variable {T} in
 /-- **Uniqueness of the polar factor.** A bounded operator `V` with `V |T| = T` that vanishes on
 `ker T` is the polar factor of `T`. It is not assumed to be a partial isometry. -/
 theorem eq_polarFactor {V : E →L[𝕜] F} (hV : V ∘L T.modulus = T) (hV₀ : ∀ x ∈ T.ker, V x = 0) :
     V = T.polarFactor :=
-  eq_factorThru_of_isStarNormal (fun x ↦ (T.norm_modulus_apply x).symm)
-    T.isSelfAdjoint_modulus.isStarNormal hV hV₀
+  eq_factorThru_of_isStarNormal T.isSelfAdjoint_modulus.isStarNormal hV hV₀
 
 /-- A bounded operator is the polar factor of `T` exactly when it factors `T` through its modulus
 and vanishes on `ker T`. -/
@@ -168,10 +219,47 @@ theorem polarFactor_conj {E' F' : Type*} [NormedAddCommGroup E'] [InnerProductSp
     rw [T.polarFactor_apply_of_mem_ker (LinearMap.mem_ker.2 ((e₁ : F →L[𝕜] F').map_eq_zero_iff
       e₁.injective |>.1 hx)), map_zero]
 
+/-- Precomposing with a linear isometric equivalence precomposes the polar factor: the polar
+factor of `T e` is `U e`. -/
+@[simp]
+theorem polarFactor_comp_linearIsometryEquiv {E' : Type*} [NormedAddCommGroup E']
+    [InnerProductSpace 𝕜 E'] [CompleteSpace E'] (e : E' ≃ₗᵢ[𝕜] E) :
+    (T ∘L (e : E' →L[𝕜] E)).polarFactor = T.polarFactor ∘L (e : E' →L[𝕜] E) := by
+  simpa using polarFactor_conj (LinearIsometryEquiv.refl 𝕜 F) e.symm T
+
+/-- Conjugating an endomorphism by a unitary conjugates its polar factor by the same unitary. -/
+theorem polarFactor_unitary_conj {u : E →L[𝕜] E} (hu : u ∈ unitary (E →L[𝕜] E))
+    (T : E →L[𝕜] E) :
+    (u * T * star u).polarFactor = u * T.polarFactor * star u := by
+  let e : E ≃ₗᵢ[𝕜] E := Unitary.linearIsometryEquiv ⟨u, hu⟩
+  have he : (e : E →L[𝕜] E) = u := Unitary.coe_linearIsometryEquiv_apply ⟨u, hu⟩
+  have he_symm : (e.symm : E →L[𝕜] E) = star u := by
+    rw [← e.adjoint_eq_symm, he, star_eq_adjoint]
+  simpa only [he, he_symm, mul_def, comp_assoc] using polarFactor_conj e e T
+
+/-- A unitary endomorphism commuting with `T` also commutes with its polar factor. -/
+theorem commute_polarFactor_of_mem_unitary {u T : E →L[𝕜] E} (hu : u ∈ unitary (E →L[𝕜] E))
+    (h : Commute u T) : Commute u T.polarFactor := by
+  rw [commute_unitary_iff_star_right_conjugate hu, ← polarFactor_unitary_conj hu T,
+    (commute_unitary_iff_star_right_conjugate hu).1 h]
+
 /-- The polar factor of the zero operator is zero. -/
 @[simp]
 theorem polarFactor_zero : (0 : E →L[𝕜] F).polarFactor = 0 :=
   (eq_polarFactor (by simp) fun _ _ ↦ rfl).symm
+
+/-- Scaling an operator by `c` scales its polar factor by the phase `c / ‖c‖`, which is `0` when
+`c = 0`. -/
+@[simp]
+theorem polarFactor_smul (c : 𝕜) (T : E →L[𝕜] F) :
+    (c • T).polarFactor = (c / ‖c‖ : 𝕜) • T.polarFactor := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  refine (eq_polarFactor ?_ fun x hx ↦ ?_).symm
+  · rw [modulus_smul, smul_comp, comp_smul, polarFactor_comp_modulus, smul_smul,
+      div_mul_cancel₀ _ (by simpa using hc)]
+  · have hx' : x ∈ T.ker := by simpa [hc] using hx
+    simp [polarFactor_apply_of_mem_ker _ hx']
 
 /-! ### The adjoint of the polar factor -/
 
@@ -241,7 +329,7 @@ theorem polarFactor_eq_comp_inverse (hT : IsUnit T.modulus) :
 /-- The polar factor of an invertible operator is invertible. -/
 @[simp]
 theorem isUnit_polarFactor (T : E →L[𝕜] E) (hT : IsUnit T) : IsUnit T.polarFactor := by
-  have hP := (T.isStrictlyPositive_modulus_of_isUnit hT).isUnit
+  have hP := (isStrictlyPositive_modulus_of_isInvertible (isInvertible_iff_isUnit.mpr hT)).isUnit
   exact hP.mul_right_iff.mp (by simpa only [mul_def, polarFactor_comp_modulus] using hT)
 
 /-- The polar factor `U` of an endomorphism `T` satisfies `‖T - U‖ ≤ ‖|T| - 1‖`. -/

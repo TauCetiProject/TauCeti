@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.FilteredColimits
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Subquotients
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coefficients.DirectedUnion
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.Topology.Algebra.GroupAction.Discrete
 
@@ -36,8 +35,9 @@ coefficients (`TauCeti.ContinuousCohomology.isColimitMapCoconeOfIsColimitForget`
 
 The index category is Mathlib's lattice of subrepresentations `Subrepresentation`, cut down to the
 finitely generated ones, with the join-semilattice structure
-`Subrepresentation.instSemilatticeSupFG`; each subrepresentation is made a representation through
-Tau Ceti's `TopRep.subrepresentation`.
+`Subrepresentation.instSemilatticeSupFG`. The diagram and its cocone are those of a monotone family
+of subrepresentations (`TauCeti.SmoothDiscreteTopRep.subrepresentationDiagram`), here the inclusion
+of the finitely generated subrepresentations into all of them.
 
 ## Main definitions
 
@@ -91,55 +91,16 @@ variable (X : SmoothDiscreteTopRep.{v, u, w} R G)
 /-- The finitely generated subrepresentations of a smooth discrete representation `X`, as a
 diagram of smooth discrete representations: a subrepresentation `σ` goes to the representation on
 its underlying submodule, with the subspace topology, and an inclusion `σ ≤ τ` goes to the induced
-inclusion. The body is exposed so that the object at `σ` is, definitionally, the representation
-`TopRep.subrepresentation` on `σ.toSubmodule`, which is what statements about its cohomology are
-written against. -/
-@[expose] noncomputable def fgSubrepresentationDiagram :
+inclusion. It is the diagram `subrepresentationDiagram` of the inclusion of the finitely generated
+subrepresentations into all of them. -/
+noncomputable abbrev fgSubrepresentationDiagram :
     {σ : Subrepresentation X.obj.ρ.toRepresentation // σ.toSubmodule.FG} ⥤
-      SmoothDiscreteTopRep.{v, u, w} R G where
-  obj σ := ⟨TopRep.subrepresentation X.obj σ.1.toSubmodule
-      σ.1.contRepresentation_apply_mem_toSubmodule, X.property.subrepresentation _ _⟩
-  map {σ τ} f := ObjectProperty.homMk <|
-    TopRep.subrepresentationLift X.obj τ.1.toSubmodule
-      τ.1.contRepresentation_apply_mem_toSubmodule
-      (TopRep.subrepresentationι X.obj σ.1.toSubmodule σ.1.contRepresentation_apply_mem_toSubmodule)
-      fun y ↦ (congrArg (· ∈ τ.1.toSubmodule) (TopRep.subrepresentationι_apply _ _ _ y)).mpr
-        (leOfHom f y.2)
-  map_id σ := ObjectProperty.hom_ext _ <| by
-    rw [ObjectProperty.homMk_hom, ObjectProperty.FullSubcategory.id_hom]
-    exact (TopRep.subrepresentationLift_unique _ _ _ _ _ _ (Category.id_comp _)).symm
-  map_comp f g := ObjectProperty.hom_ext _ <| by
-    rw [ObjectProperty.homMk_hom, ObjectProperty.FullSubcategory.comp_hom,
-      ObjectProperty.homMk_hom, ObjectProperty.homMk_hom]
-    exact (TopRep.subrepresentationLift_unique _ _ _ _ _ _ (by simp)).symm
+      SmoothDiscreteTopRep.{v, u, w} R G :=
+  subrepresentationDiagram X (OrderHom.Subtype.val _)
 
-/-- The cocone of the inclusions of the finitely generated subrepresentations into `X`. The body
-is exposed so that its point is, definitionally, `X` itself. -/
-@[expose] noncomputable def fgSubrepresentationCocone : Cocone (fgSubrepresentationDiagram X) where
-  pt := X
-  ι :=
-    { app σ := ObjectProperty.homMk <|
-        TopRep.subrepresentationι X.obj σ.1.toSubmodule σ.1.contRepresentation_apply_mem_toSubmodule
-      naturality _ _ _ := ObjectProperty.hom_ext _ <|
-        (TopRep.subrepresentationLift_comp_ι _ _ _ _ _).trans (Category.comp_id _).symm }
-
--- Not `@[simp]`: the codomain of the leg is written through `Functor.const`, which
--- `Functor.const_obj_obj` rewrites first, so the left-hand side is not in simp normal form.
-/-- The leg of `fgSubrepresentationCocone` at `σ` is the inclusion of the subrepresentation. -/
-theorem fgSubrepresentationCocone_ι_app_hom_apply
-    (σ : {σ : Subrepresentation X.obj.ρ.toRepresentation // σ.toSubmodule.FG})
-    (y : ((fgSubrepresentationDiagram X).obj σ).obj.V) :
-    ((fgSubrepresentationCocone X).ι.app σ).hom.hom y = y.1 :=
-  TopRep.subrepresentationι_apply _ _ _ y
-
-/-- The transition map of `fgSubrepresentationDiagram` along `σ ≤ τ` is the inclusion. -/
-@[simp]
-theorem coe_fgSubrepresentationDiagram_map_hom_apply
-    {σ τ : {σ : Subrepresentation X.obj.ρ.toRepresentation // σ.toSubmodule.FG}} (f : σ ⟶ τ)
-    (y : ((fgSubrepresentationDiagram X).obj σ).obj.V) :
-    (((fgSubrepresentationDiagram X).map f).hom.hom y).1 = y.1 :=
-  (congrArg Subtype.val (TopRep.subrepresentationLift_apply _ _ _ _ _ y)).trans
-    (TopRep.subrepresentationι_apply _ _ _ y)
+/-- The cocone of the inclusions of the finitely generated subrepresentations into `X`. -/
+noncomputable abbrev fgSubrepresentationCocone : Cocone (fgSubrepresentationDiagram X) :=
+  subrepresentationCocone X (OrderHom.Subtype.val _)
 
 variable [IsTopologicalGroup G] [CompactSpace G]
 
@@ -189,13 +150,9 @@ underlying sets. -/
 noncomputable def isColimitForgetFGSubrepresentationCocone :
     IsColimit ((smoothDiscreteι R G ⋙ forget (TopRep R G)).mapCocone
       (fgSubrepresentationCocone X)) :=
-  Types.FilteredColimit.isColimitOf' _ _
-    (fun x ↦ by
-      obtain ⟨σ, hσ, hx⟩ := exists_fg_subrepresentation_mem X x
-      exact ⟨⟨σ, hσ⟩, ⟨x, hx⟩, (fgSubrepresentationCocone_ι_app_hom_apply X ⟨σ, hσ⟩ ⟨x, hx⟩).symm⟩)
-    fun σ x y h ↦ ⟨σ, 𝟙 σ, congrArg _ <| Subtype.ext <|
-      (fgSubrepresentationCocone_ι_app_hom_apply X σ x).symm.trans
-        (h.trans (fgSubrepresentationCocone_ι_app_hom_apply X σ y))⟩
+  isColimitForgetSubrepresentationCocone X _ fun x ↦
+    let ⟨σ, hσ, hx⟩ := exists_fg_subrepresentation_mem X x
+    ⟨⟨σ, hσ⟩, hx⟩
 
 end Diagram
 

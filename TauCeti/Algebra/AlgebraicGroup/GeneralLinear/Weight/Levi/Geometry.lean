@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.BaseChange
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 
 /-!
 # Geometry of general-linear weight Levis
@@ -51,30 +53,99 @@ universe u v
 
 noncomputable section
 
-variable (R : Type u) [CommRing R] {N : ℕ}
+section Polynomial
+
+variable (R : Type u) [CommSemiring R] {n α : Type*}
 
 /-- Pairs indexing matrix entries within one weight space. -/
-abbrev WeightLeviIndex (w : Fin N → ℤ) :=
-  {ij : Fin N × Fin N // w ij.1 = w ij.2}
+abbrev WeightLeviIndex (w : n → α) :=
+  {ij : n × n // w ij.1 = w ij.2}
+
+variable [DecidableEq α]
 
 /-- The generic matrix whose free entries are those within equal-weight blocks. -/
-def weightLeviPolynomialGenericMatrix (w : Fin N → ℤ) :
-    Matrix (Fin N) (Fin N) (MvPolynomial (WeightLeviIndex w) R) :=
+def weightLeviPolynomialGenericMatrix (w : n → α) :
+    Matrix n n (MvPolynomial (WeightLeviIndex w) R) :=
   fun i j ↦ if h : w i = w j then MvPolynomial.X ⟨(i, j), h⟩ else 0
 
 /-- An entry within one weight block is its corresponding polynomial variable. -/
 @[simp]
-theorem weightLeviPolynomialGenericMatrix_apply_of_eq (w : Fin N → ℤ)
-    {i j : Fin N} (hij : w i = w j) :
+theorem weightLeviPolynomialGenericMatrix_apply_of_eq (w : n → α)
+    {i j : n} (hij : w i = w j) :
     weightLeviPolynomialGenericMatrix R w i j = MvPolynomial.X ⟨(i, j), hij⟩ := by
   simp only [weightLeviPolynomialGenericMatrix, hij, dite_true]
 
 /-- An entry between distinct weight blocks vanishes. -/
 @[simp]
-theorem weightLeviPolynomialGenericMatrix_apply_of_ne (w : Fin N → ℤ)
-    {i j : Fin N} (hij : w i ≠ w j) :
+theorem weightLeviPolynomialGenericMatrix_apply_of_ne (w : n → α)
+    {i j : n} (hij : w i ≠ w j) :
     weightLeviPolynomialGenericMatrix R w i j = 0 := by
   simp only [weightLeviPolynomialGenericMatrix, hij, dite_false]
+
+/-- Every entry of the generic block-diagonal matrix is homogeneous of degree one. -/
+theorem isHomogeneous_weightLeviPolynomialGenericMatrix {n α R : Type*}
+    [DecidableEq α] [CommSemiring R] (w : n → α) (i j : n) :
+    (weightLeviPolynomialGenericMatrix R w i j).IsHomogeneous 1 := by
+  by_cases h : w i = w j
+  · rw [weightLeviPolynomialGenericMatrix_apply_of_eq R w h]
+    exact MvPolynomial.isHomogeneous_X _ _
+  · rw [weightLeviPolynomialGenericMatrix_apply_of_ne R w h]
+    exact MvPolynomial.isHomogeneous_zero _ _ _
+
+/-- Evaluating the generic block-diagonal matrix commutes with a change of coefficients. -/
+theorem weightLeviPolynomialGenericMatrix_map_eval_comp {S : Type*} [CommSemiring S]
+    (w : n → α) (f : R →+* S) (y : WeightLeviIndex w → R) :
+    (weightLeviPolynomialGenericMatrix S w).map (MvPolynomial.eval (f ∘ y)) =
+      ((weightLeviPolynomialGenericMatrix R w).map (MvPolynomial.eval y)).map f := by
+  ext i j
+  by_cases hij : w i = w j <;> simp [hij]
+
+end Polynomial
+
+section Points
+
+variable (R : Type u) [CommRing R] {n α : Type*} [Fintype n] [DecidableEq n] [DecidableEq α]
+
+/-- Evaluating the generic block-diagonal matrix at the block entries of a Levi matrix
+recovers that matrix. -/
+@[simp]
+theorem weightLeviPolynomialGenericMatrix_map_eval_leviSubgroup (w : n → α)
+    (g : TauCeti.leviSubgroup w R) :
+    (weightLeviPolynomialGenericMatrix R w).map
+        (MvPolynomial.eval fun ij ↦ (g.val : Matrix n n R) ij.val.1 ij.val.2) =
+      (g.val : Matrix n n R) := by
+  ext i j
+  by_cases hij : w i = w j
+  · simp [hij]
+  · simp [hij, (TauCeti.mem_leviSubgroup w).mp g.property i j hij]
+
+/-- Evaluating the generic block-diagonal matrix at the points where its determinant is a unit
+produces exactly the underlying matrices of the Levi subgroup. -/
+theorem range_weightLeviPolynomialGenericMatrix_map_eval (w : n → α) :
+    Set.range (fun y : {y : WeightLeviIndex w → R //
+        IsUnit (MvPolynomial.eval y (weightLeviPolynomialGenericMatrix R w).det)} ↦
+      (weightLeviPolynomialGenericMatrix R w).map (MvPolynomial.eval y.val)) =
+    Set.range (fun g : TauCeti.leviSubgroup w R ↦ (g.val : Matrix n n R)) := by
+  ext A
+  simp only [Set.mem_range]
+  constructor
+  · rintro ⟨y, rfl⟩
+    have hy : IsUnit ((weightLeviPolynomialGenericMatrix R w).map (MvPolynomial.eval y.val)).det :=
+      by simpa only [RingHom.map_det, RingHom.mapMatrix_apply] using y.property
+    refine ⟨⟨Matrix.GeneralLinearGroup.mk'' _ hy, (TauCeti.mem_leviSubgroup w).2 ?_⟩, ?_⟩
+    · intro i j hij
+      simp [hij]
+    · exact Matrix.GeneralLinearGroup.val_mk'' _ _
+  · rintro ⟨g, rfl⟩
+    refine ⟨⟨fun ij ↦ (g.val : Matrix n n R) ij.val.1 ij.val.2, ?_⟩,
+      weightLeviPolynomialGenericMatrix_map_eval_leviSubgroup R w g⟩
+    rw [RingHom.map_det, RingHom.mapMatrix_apply,
+      weightLeviPolynomialGenericMatrix_map_eval_leviSubgroup]
+    exact (Matrix.isUnit_iff_isUnit_det _).mp g.val.isUnit
+
+end Points
+
+variable (R : Type u) [CommRing R] {N : ℕ}
 
 /-- The localized polynomial presentation of a weight Levi. -/
 abbrev WeightLeviCoordinateRing (w : Fin N → ℤ) :=
@@ -157,7 +228,7 @@ private def weightLeviPolynomialToQuotient (w : Fin N → ℤ) :
     MvPolynomial (WeightLeviIndex w) R →ₐ[R] weightLeviCoordinateHopfAlgebra R w :=
   MvPolynomial.aeval fun ij ↦
     Ideal.Quotient.mkₐ R (weightLeviDefiningHopfIdeal R w).toIdeal
-      ((genericMatrix R N) ij.1.1 ij.1.2)
+      ((genericMatrix R N) ij.val.1 ij.val.2)
 
 private theorem weightLeviPolynomialToQuotient_determinant_isUnit (w : Fin N → ℤ) :
     IsUnit (weightLeviPolynomialToQuotient R w
@@ -221,7 +292,7 @@ private theorem weightLeviQuotientToCoordinateRing_comp_coordinateRingToQuotient
     weightLeviPolynomialToQuotient, MvPolynomial.aeval_X,
     weightLeviQuotientToCoordinateRing_mk_genericMatrix_apply,
     weightLeviLocalizedGenericMatrix, Matrix.map_apply,
-    weightLeviPolynomialGenericMatrix_apply_of_eq R w ij.2]
+    weightLeviPolynomialGenericMatrix_apply_of_eq R w ij.property]
 
 private theorem weightLeviCoordinateRingToQuotient_comp_quotientToCoordinateRing
     (w : Fin N → ℤ) :
@@ -277,11 +348,11 @@ theorem weightLeviCoordinateAlgEquiv_symm_algebraMap_X
         (algebraMap (MvPolynomial (WeightLeviIndex w) R)
           (WeightLeviCoordinateRing R w) (MvPolynomial.X ij)) =
       Ideal.Quotient.mkₐ R (weightLeviDefiningHopfIdeal R w).toIdeal
-        ((genericMatrix R N) ij.1.1 ij.1.2) := by
+        ((genericMatrix R N) ij.val.1 ij.val.2) := by
   apply (weightLeviCoordinateAlgEquiv R w).injective
   rw [AlgEquiv.apply_symm_apply, genericMatrix_apply, Ideal.Quotient.mkₐ_eq_mk,
     weightLeviCoordinateAlgEquiv_mk_genericMatrix_apply,
-    weightLeviLocalizedGenericMatrix_apply_of_eq R w ij.2]
+    weightLeviLocalizedGenericMatrix_apply_of_eq R w ij.property]
   rw [IsScalarTower.toAlgHom_apply]
 
 /-- The weight-Levi coordinate algebra is smooth over its base ring. -/
@@ -298,7 +369,7 @@ theorem weightLeviPolynomialGenericMatrix_det_ne_zero
     Matrix.det (weightLeviPolynomialGenericMatrix R w) ≠ 0 := by
   intro hzero
   let e : MvPolynomial (WeightLeviIndex w) R →ₐ[R] R :=
-    MvPolynomial.aeval fun ij ↦ if ij.1.1 = ij.1.2 then 1 else 0
+    MvPolynomial.aeval fun ij ↦ if ij.val.1 = ij.val.2 then 1 else 0
   have hmatrix : (weightLeviPolynomialGenericMatrix R w).map e = 1 := by
     ext i j
     by_cases hij : w i = w j

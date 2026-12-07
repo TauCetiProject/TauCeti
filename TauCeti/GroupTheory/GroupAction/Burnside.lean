@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.Quotient
+public import Mathlib.GroupTheory.Index
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Group.Action.Sigma
 public import Mathlib.Algebra.Group.Action.Sum
 public import Mathlib.Data.Set.Card
 import Mathlib.Logic.Equiv.Sigma
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Burnside's lemma on a product of two `G`-sets
@@ -26,6 +28,15 @@ This is the shape in which Burnside's lemma computes the pairing of two permutat
 For disjoint unions, the analogous counting rules add the fixed-point counts, including for an
 indexed family of sets on which the action leaves the index fixed.
 
+The twisted form weights each `g` by `f g`. Counting the pairs `(g, x)` with `g • x = x` by `x`
+first gives
+
+`∑ g : G, |X^g| • f g = ∑ x : X, ∑ h ∈ G_x, f h`.
+
+For a conjugation-invariant `f` the inner sum depends only on the orbit of `x`, and on a coset
+space `G ⧸ H`, where all stabilizers are conjugate to `H`, the right side is
+`[G : H] • ∑ h ∈ H, f h`.
+
 ## Main statements
 
 * `TauCeti.fixedBy_prod`: the fixed points of `g` on `X × Y` are the product of its fixed points
@@ -35,6 +46,10 @@ indexed family of sets on which the action leaves the index fixed.
   disjoint unions.
 * `TauCeti.sum_card_fixedBy_mul_card_fixedBy_eq_card_orbits_mul_card_group`: Burnside's lemma
   on `X × Y`.
+* `TauCeti.sum_card_fixedBy_nsmul`: the twisted double count, for any `f`.
+* `TauCeti.sum_stabilizer_smul`: for a conjugation-invariant `f`, the sum of `f` over a stabilizer
+  depends only on the orbit.
+* `Subgroup.sum_card_fixedBy_quotient_nsmul`: the twisted Burnside lemma on a coset space `G ⧸ H`.
 
 ## Implementation notes
 
@@ -42,6 +57,9 @@ Counts are phrased with `Nat.card`, with `Set.ncard` simp forms for disjoint uni
 Mathlib's Burnside lemma is stated with `Fintype.card` and
 carries `Fintype` instances for each fixed-point set, which are supplied here from `Finite X` and
 `Finite Y` rather than assumed.
+The twisted statements carry no division, so they hold with values in any additive commutative
+monoid, the weights acting by `•`; their normalized forms over a field are in
+`TauCeti.RepresentationTheory.Induction.DoubleCosetPairing`.
 -/
 
 public section
@@ -87,21 +105,21 @@ theorem ncard_fixedBy_sum (g : G) [Finite (fixedBy X g)] [Finite (fixedBy Y g)] 
 
 /-- For the fiberwise action on an indexed disjoint union, fixed-point counts add over the
 indices, provided each fixed-point set is finite. The monoid fixes the index of each point. -/
-theorem card_fixedBy_sigma {ι : Type*} [Finite ι] (X : ι → Type*) [∀ i, MulAction G (X i)]
+theorem card_fixedBy_sigma {ι : Type*} (X : ι → Type*) [∀ i, MulAction G (X i)]
     (g : G) [∀ i, Finite (fixedBy (X i) g)] :
     Nat.card (fixedBy (Σ i, X i) g) = ∑ᶠ i, Nat.card (fixedBy (X i) g) := by
-  have := Fintype.ofFinite ι
-  rw [finsum_eq_sum_of_fintype, ← Nat.card_sigma]
   have hset : fixedBy (Σ i, X i) g = Set.univ.sigma (fun i ↦ fixedBy (X i) g) := by
     ext ⟨i, x⟩
     simp [mem_fixedBy]
-  rw [hset]
-  exact Nat.card_congr <| (Equiv.Set.sigma _ _).trans <|
-    .sigmaCongrLeft (β := fun i ↦ fixedBy (X i) g) (Equiv.Set.univ ι)
+  have hcard : Nat.card (fixedBy (Σ i, X i) g) = Nat.card (Σ i, fixedBy (X i) g) := by
+    rw [hset]
+    exact Nat.card_congr <| (Equiv.Set.sigma _ _).trans <|
+      .sigmaCongrLeft (β := fun i ↦ fixedBy (X i) g) (Equiv.Set.univ ι)
+  rw [hcard, Nat.card_sigma_eq_finsum]
 
 /-- The fixed-point count on a fiberwise indexed disjoint union, in simp normal form. -/
 @[simp]
-theorem ncard_fixedBy_sigma {ι : Type*} [Finite ι] (X : ι → Type*) [∀ i, MulAction G (X i)]
+theorem ncard_fixedBy_sigma {ι : Type*} (X : ι → Type*) [∀ i, MulAction G (X i)]
     (g : G) [∀ i, Finite (fixedBy (X i) g)] :
     (fixedBy (Σ i, X i) g).ncard = ∑ᶠ i, (fixedBy (X i) g).ncard := by
   simpa only [Nat.card_coe_set_eq] using card_fixedBy_sigma X g
@@ -123,4 +141,63 @@ theorem sum_card_fixedBy_mul_card_fixedBy_eq_card_orbits_mul_card_group
   simpa only [← Nat.card_eq_fintype_card, card_fixedBy_prod] using
     sum_card_fixedBy_eq_card_orbits_mul_card_group G (X × Y)
 
+section Twisted
+
+variable {X} [Fintype G] {M : Type*} [AddCommMonoid M]
+
+open scoped Classical in
+/-- **Twisted double counting.** Counting the pairs `(g, x)` with `g • x = x`, each weighted by
+`f g`, first by `g` and then by `x` gives
+
+`∑ g, |X^g| • f g = ∑ x, ∑ h ∈ G_x, f h`.
+
+For `f = 1` this is the first step of Burnside's lemma. No hypothesis on `f` is needed. -/
+theorem sum_card_fixedBy_nsmul [Fintype X] (f : G → M) :
+    ∑ g : G, Nat.card (fixedBy X g) • f g = ∑ x : X, ∑ h : stabilizer G x, f h := by
+  have hfix (g : G) : Nat.card (fixedBy X g) • f g = ∑ x : X with g • x = x, f g := by
+    rw [Finset.sum_const, Nat.card_eq_card_toFinset]
+    congr 2
+    ext x
+    simp [mem_fixedBy]
+  simp_rw [hfix]
+  rw [Finset.sum_comm' (t' := Finset.univ) (s' := fun x ↦ {g | g • x = x}) (by simp)]
+  exact Finset.sum_congr rfl fun x _ ↦ Finset.sum_subtype _ (by simp [mem_stabilizer_iff]) f
+
+open scoped Classical in
+/-- For a conjugation-invariant `f`, the sum of `f` over the stabilizer of a point depends only on
+the orbit of the point: conjugation by `g` maps the stabilizer of `x` onto that of `g • x`. -/
+theorem sum_stabilizer_smul {f : G → M} (hf : ∀ g h : G, f (h * g * h⁻¹) = f g) (g : G) (x : X) :
+    ∑ h : stabilizer G (g • x), f h = ∑ h : stabilizer G x, f h :=
+  (Fintype.sum_equiv (stabilizerEquivStabilizer rfl).toEquiv _ _ fun h ↦ by
+    simp [stabilizerEquivStabilizer_apply, hf]).symm
+
+end Twisted
+
 end TauCeti
+
+namespace Subgroup
+
+open TauCeti
+
+variable {G : Type*} [Group G] [Fintype G] {M : Type*} [AddCommMonoid M]
+
+open scoped Classical in
+/-- **The twisted Burnside lemma on a coset space, without division.** For a subgroup `H` and a
+conjugation-invariant `f`, the sum of `f` weighted by the number of fixed cosets is `[G : H]`
+times the sum of `f` over `H`: every coset `gH` has stabilizer `gHg⁻¹`, over which `f` sums as
+over `H`. -/
+theorem sum_card_fixedBy_quotient_nsmul (H : Subgroup G) {f : G → M}
+    (hf : ∀ g h : G, f (h * g * h⁻¹) = f g) :
+    ∑ g : G, Nat.card (fixedBy (G ⧸ H) g) • f g = H.index • ∑ h : H, f h := by
+  rw [sum_card_fixedBy_nsmul, H.index_eq_card, Nat.card_eq_fintype_card, ← Finset.card_univ,
+    ← Finset.sum_const]
+  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  induction q using QuotientGroup.induction_on with
+  | H g =>
+    have hq : (g : G ⧸ H) = g • ((1 : G) : G ⧸ H) := by simp
+    rw [hq, sum_stabilizer_smul hf]
+    -- The decidability instances behind the two `Fintype` instances on the stabilizer differ.
+    convert Fintype.sum_equiv (MulEquiv.subgroupCongr (stabilizer_quotient H)).toEquiv
+      (fun h ↦ f h) (fun h ↦ f h) fun _ ↦ rfl
+
+end Subgroup

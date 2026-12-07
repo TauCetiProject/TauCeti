@@ -7,7 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 public import Mathlib.CategoryTheory.Monoidal.Types.Basic
-public import Mathlib.CategoryTheory.Sites.LocallySurjective
+public import Mathlib.CategoryTheory.Sites.Equivalence
+public import Mathlib.CategoryTheory.Sites.LocallyBijective
 
 /-!
 # Products of locally injective and locally surjective morphisms
@@ -27,13 +28,28 @@ along the sieve on which a given section lifts through a locally surjective morp
 (`CategoryTheory.Presheaf.ext_of_isLocallySurjective`), and that at an object whose only
 covering sieve is the maximal one, such as the terminal object of a local site, a locally
 injective (resp. locally surjective) morphism is injective (resp. surjective) on sections.
+A locally injective morphism out of a constant presheaf is injective on sections over every
+object that the empty sieve does not cover
+(`CategoryTheory.Presheaf.injective_app_of_isLocallyInjective_const`).
+Lifting the universe of presheaves of types does not change whether a morphism is locally injective
+or locally surjective (`CategoryTheory.Presheaf.isLocallyInjective_whiskerRight_uliftFunctor_iff`,
+`CategoryTheory.Presheaf.isLocallySurjective_whiskerRight_uliftFunctor_iff`).
+For coefficients in any universe at least as large as the site, sheafification inverts precisely
+the locally bijective morphisms
+(`CategoryTheory.GrothendieckTopology.wEqualsLocallyBijective_type_max`); in every universe, it
+inverts the locally bijective morphisms
+(`CategoryTheory.GrothendieckTopology.W_of_isLocallyBijective_type`). Consequently a locally
+bijective morphism from a presheaf `P` to a sheaf `F` exhibits `F` as the sheafification of `P`:
+the induced morphism of sheaves is an isomorphism (`CategoryTheory.isIso_homMk_sheafifyLift`). This
+is how a constant sheaf, defined as the sheafification of a constant presheaf, is identified with a
+concrete sheaf of locally constant functions.
 -/
 
 public section
 
 open CategoryTheory MonoidalCategory Opposite
 
-universe w v u
+universe w w' v u
 
 namespace CategoryTheory.Presheaf
 
@@ -93,4 +109,95 @@ lemma injective_app_of_isLocallyInjective {F G : Cᵒᵖ ⥤ Type w} (η : F ⟶
     Function.Injective (η.app (op X)) := fun x y hxy ↦
   (equalizerSieve_eq_top_iff (F := F) x y).mp (hX _ (equalizerSieve_mem J η x y hxy))
 
+/-- At an object `X` that is not covered by the empty sieve, a locally injective morphism out of
+a constant presheaf is injective on sections: two distinct sections of a constant presheaf agree
+after restriction along no morphism, so their equalizer sieve is empty. -/
+lemma injective_app_of_isLocallyInjective_const {A : Type*} [Category* A] {FA : A → A → Type*}
+    {CA : A → Type*} [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory A FA] {N : A}
+    {G : Cᵒᵖ ⥤ A} (η : (Functor.const Cᵒᵖ).obj N ⟶ G) [IsLocallyInjective J η] {X : C}
+    (hX : ⊥ ∉ J X) : Function.Injective (η.app (op X)) := fun x y hxy ↦ by
+  by_contra hne
+  refine hX (J.superset_covering (fun W k hk ↦ hne ?_) (equalizerSieve_mem J η x y hxy))
+  -- The constant presheaf on `N` maps `k.op` to the identity of `N`.
+  simpa using hk
+
+/-- Lifting the universe of a presheaf of types does not change whether a morphism is locally
+injective. -/
+@[simp]
+theorem isLocallyInjective_whiskerRight_uliftFunctor_iff {P Q : Cᵒᵖ ⥤ Type w} (f : P ⟶ Q) :
+    IsLocallyInjective J (Functor.whiskerRight f uliftFunctor.{w'}) ↔ IsLocallyInjective J f := by
+  refine ⟨fun _ ↦ ⟨fun {X} x y h ↦ ?_⟩, fun _ ↦ ⟨fun {X} x y h ↦ ?_⟩⟩
+  · refine J.superset_covering ?_ (equalizerSieve_mem J
+      (Functor.whiskerRight f uliftFunctor.{w'}) ⟨x⟩ ⟨y⟩ (congrArg ULift.up h))
+    exact fun _ _ hg ↦ congrArg ULift.down hg
+  · have h' : f.app X (ULift.down x) = f.app X (ULift.down y) := congrArg ULift.down h
+    refine J.superset_covering ?_ (equalizerSieve_mem J f _ _ h')
+    exact fun _ _ hg ↦ congrArg ULift.up hg
+
+/-- Lifting the universe of a presheaf of types does not change whether a morphism is locally
+surjective. -/
+@[simp]
+theorem isLocallySurjective_whiskerRight_uliftFunctor_iff {P Q : Cᵒᵖ ⥤ Type w} (f : P ⟶ Q) :
+    IsLocallySurjective J (Functor.whiskerRight f uliftFunctor.{w'}) ↔ IsLocallySurjective J f := by
+  refine ⟨fun _ ↦ ⟨fun s ↦ ?_⟩, fun _ ↦ ⟨fun s ↦ ?_⟩⟩
+  · refine J.superset_covering ?_ (imageSieve_mem J
+      (Functor.whiskerRight f uliftFunctor.{w'}) ⟨s⟩)
+    exact fun _ _ ⟨t, ht⟩ ↦ ⟨t.down, congrArg ULift.down ht⟩
+  · refine J.superset_covering ?_ (imageSieve_mem J f s.down)
+    exact fun _ _ ⟨t, ht⟩ ↦ ⟨⟨t⟩, congrArg ULift.up ht⟩
+
 end CategoryTheory.Presheaf
+
+namespace CategoryTheory.GrothendieckTopology
+
+variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
+
+/-- For presheaves with values in a universe `Type (max w v u)` at least as large as those of the
+site, the morphisms that sheafification inverts are the locally bijective ones. -/
+instance wEqualsLocallyBijective_type_max : J.WEqualsLocallyBijective (Type (max w v u)) :=
+  have : EssentiallySmall.{max w v u} C := essentiallySmallSelf.{w} C
+  .ofEssentiallySmall J
+
+/-- A locally bijective morphism of presheaves of types is inverted by sheafification. Unlike
+`GrothendieckTopology.W_of_isLocallyBijective`, this needs no comparison between the universe of the
+presheaves and that of the site: it is checked after lifting universes. -/
+lemma W_of_isLocallyBijective_type {P Q : Cᵒᵖ ⥤ Type w} (f : P ⟶ Q)
+    [Presheaf.IsLocallyInjective J f] [Presheaf.IsLocallySurjective J f] : J.W f := by
+  intro Z hZ
+  let L := (Functor.whiskeringRight Cᵒᵖ _ _).obj uliftFunctor.{max v u, w}
+  have hL : L.FullyFaithful := fullyFaithfulULiftFunctor.whiskeringRight Cᵒᵖ
+  have : Presheaf.IsLocallyInjective J (L.map f) :=
+    (Presheaf.isLocallyInjective_whiskerRight_uliftFunctor_iff J f).2 inferInstance
+  have : Presheaf.IsLocallySurjective J (L.map f) :=
+    (Presheaf.isLocallySurjective_whiskerRight_uliftFunctor_iff J f).2 inferInstance
+  have h := J.W_of_isLocallyBijective (L.map f) (L.obj Z)
+    (HasSheafCompose.isSheaf (F := uliftFunctor.{max v u, w}) Z hZ)
+  rw [← Function.Bijective.of_comp_iff' (hL.homEquiv (X := P) (Y := Z)).bijective]
+  convert h.comp (hL.homEquiv (X := Q) (Y := Z)).bijective using 1
+  ext1 g
+  exact L.map_comp f g
+
+end CategoryTheory.GrothendieckTopology
+
+namespace CategoryTheory
+
+variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C) {A : Type*} [Category* A]
+  {FA : A → A → Type*} {CA : A → Type*} [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)]
+  [ConcreteCategory A FA] [HasWeakSheafify J A] [J.WEqualsLocallyBijective A]
+
+/-- **A locally bijective morphism to a sheaf is its sheafification.** If sheafification inverts
+exactly the locally bijective morphisms, then for a locally injective and locally surjective
+morphism `φ : P ⟶ F` from a presheaf to a sheaf, the induced morphism `sheafifyLift J φ` from the
+sheafification of `P` to `F` is an isomorphism of sheaves. -/
+theorem isIso_homMk_sheafifyLift {P : Cᵒᵖ ⥤ A} {F : Sheaf J A} (φ : P ⟶ F.obj)
+    [Presheaf.IsLocallyInjective J φ] [Presheaf.IsLocallySurjective J φ] :
+    IsIso (ObjectProperty.homMk (sheafifyLift J φ F.property) :
+      (presheafToSheaf J A).obj P ⟶ F) :=
+  -- On presheaves, the morphism precomposed with `toSheafify` is the locally bijective `φ`, so it
+  -- is a weak equivalence by two-out-of-three.
+  (J.W_sheafToPresheaf_map_iff_isIso _).1 <|
+    J.W.of_precomp _ _ (J.W_toSheafify _) <| by
+      rw [ObjectProperty.ι_map, ObjectProperty.homMk_hom, toSheafify_sheafifyLift]
+      exact J.W_of_isLocallyBijective φ
+
+end CategoryTheory

@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.IsUniformGroup.Constructions
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Basic
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.GroupTheory.QuotientGroup.Map
 public import TauCeti.Topology.Algebra.Group.Profinite.Basic
 
@@ -32,7 +33,9 @@ classes, and each open normal subgroup `U` gives the projection `proj R Γ U` on
 which is surjective. Two elements with the same projections are equal, and these two facts are
 the inverse-limit description of the algebra. Its universal property is `lift`: a compatible
 family of `R`-algebra homomorphisms into the levels `R[Γ ⧸ U]` assembles into an `R`-algebra
-homomorphism into `R[[Γ]]`, unique with the prescribed projections (`algHom_ext`).
+homomorphism into `R[[Γ]]`, unique with the prescribed projections (`algHom_ext`). An element is
+a unit exactly when all of its projections are, and the coefficient sums of the projections,
+which agree at all levels, form the augmentation `R[[Γ]] → R`.
 
 When `R` is a topological ring, the completed group algebra carries the inverse-limit topology:
 the coarsest topology making every coefficient of every projection continuous. Scalar
@@ -61,6 +64,8 @@ commutative exactly when `Γ` is (`isMulCommutative_iff`).
   from a compatible family of `R`-algebra homomorphisms into the group algebras `R[Γ ⧸ U]`.
 * `TauCeti.completedGroupAlgebra.coeffFamily R Γ`: all coefficients of all projections, the map
   along which the topology is induced.
+* `TauCeti.completedGroupAlgebra.augmentation R Γ`: the augmentation `R[[Γ]] → R`, the coefficient
+  sum of the projection onto any level.
 
 ## Main results
 
@@ -69,8 +74,12 @@ commutative exactly when `Γ` is (`isMulCommutative_iff`).
 * `TauCeti.completedGroupAlgebra.proj_lift`, `TauCeti.completedGroupAlgebra.algHom_ext`: the
   universal property, an algebra homomorphism into `R[[Γ]]` is determined by its compositions
   with the projections and `lift` has the prescribed ones.
+* `TauCeti.completedGroupAlgebra.mapRingHom_comp_proj_surjective`: reducing the coefficients
+  along a surjection `R → S` and projecting to a level gives a surjection `R[[Γ]] → S[Γ ⧸ U]`.
 * `TauCeti.completedGroupAlgebra.proj_of`: a group element projects to the corresponding basis
   element of the quotient group algebra.
+* `TauCeti.completedGroupAlgebra.isUnit_iff_forall_isUnit_proj`: an element is a unit exactly
+  when all of its projections are.
 * `TauCeti.completedGroupAlgebra.isEmbedding_coeffFamily`,
   `TauCeti.completedGroupAlgebra.isClosedEmbedding_coeffFamily`: the topology is the
   inverse-limit topology, and the compatible families form a closed subset of the product.
@@ -79,6 +88,10 @@ commutative exactly when `Γ` is (`isMulCommutative_iff`).
 * `TauCeti.completedGroupAlgebra.exists_mem_span_range_of_proj_eq`,
   `TauCeti.completedGroupAlgebra.dense_span_range_of`: every element agrees at any given level
   with an `R`-linear combination of group elements, so the span of the group elements is dense.
+* `TauCeti.completedGroupAlgebra.linearMap_ext_of_continuous`,
+  `TauCeti.completedGroupAlgebra.algHom_ext_of_continuous`: continuous linear maps and continuous
+  algebra homomorphisms out of `R[[Γ]]` into a Hausdorff space agree once they agree on the group
+  elements.
 * `TauCeti.completedGroupAlgebra.isUniformInducing_coeffFamily`: over a uniform coefficient ring,
   the uniformity of the completed group algebra is the one induced along the coefficient map,
   and the algebra is a uniform additive group when `R` is.
@@ -171,7 +184,7 @@ variable {R Γ}
 theorem mapDomain_mapOfLE_proj {U V : OpenNormalSubgroup Γ} (hUV : U ≤ V)
     (x : completedGroupAlgebra R Γ) :
     MonoidAlgebra.mapDomain (QuotientGroup.mapOfLE hUV) (proj R Γ U x) = proj R Γ V x :=
-  x.2 hUV
+  x.property hUV
 
 /-- Two elements of the completed group algebra with the same projections at every
 level are equal. -/
@@ -275,6 +288,61 @@ theorem proj_surjective (U : OpenNormalSubgroup Γ) : Function.Surjective (proj 
   | smul r x hx =>
     obtain ⟨x', rfl⟩ := hx
     exact ⟨r • x', map_smul _ _ _⟩
+
+variable {R Γ} in
+/-- **The reduction to a finite level is surjective.** For a surjection `φ : R →+* S` of
+coefficient rings, reducing the coefficients of `R[[Γ]]` along `φ` and projecting to the level of
+an open normal subgroup `U` gives a surjective ring homomorphism `R[[Γ]] → S[Γ ⧸ U]`. -/
+theorem mapRingHom_comp_proj_surjective {S : Type*} [Semiring S] {φ : R →+* S}
+    (hφ : Function.Surjective φ) (U : OpenNormalSubgroup Γ) :
+    Function.Surjective
+      ((MonoidAlgebra.mapRingHom (Γ ⧸ U.toSubgroup) φ).comp (proj R Γ U).toRingHom) := by
+  simpa [MonoidAlgebra.coe_mapRingHom] using
+    (MonoidAlgebra.map_surjective φ.toAddMonoidHom hφ).comp (proj_surjective R Γ U)
+
+variable {R Γ} in
+/-- An element of the completed group algebra is a unit exactly when each of its projections
+onto the levels `R[Γ ⧸ U]` is a unit. -/
+theorem isUnit_iff_forall_isUnit_proj {x : completedGroupAlgebra R Γ} :
+    IsUnit x ↔ ∀ U, IsUnit (proj R Γ U x) := by
+  refine ⟨fun hx U ↦ hx.map _, fun hx ↦ ?_⟩
+  -- The inverses at the levels are compatible, since the transition maps are ring homomorphisms.
+  let y := mk R Γ (fun U ↦ ↑(hx U).unit⁻¹) fun U V hUV ↦ by
+    refine (Units.inv_eq_of_mul_eq_one_left ?_).symm
+    rw [IsUnit.unit_spec, ← mapDomain_mapOfLE_proj hUV, ← MonoidAlgebra.mapDomain_mul,
+      IsUnit.val_inv_mul, MonoidAlgebra.mapDomain_one]
+  refine ⟨⟨x, y, ext fun U ↦ ?_, ext fun U ↦ ?_⟩, rfl⟩
+  · rw [map_mul, proj_mk, map_one, IsUnit.mul_val_inv]
+  · rw [map_mul, proj_mk, map_one, IsUnit.val_inv_mul]
+
+/-- The **augmentation** `R[[Γ]] → R` of the completed group algebra: the sum of the coefficients
+of a projection onto any level `R[Γ ⧸ U]`, which does not depend on the level
+(`augmentation_proj`). It sends every group element to `1` (`augmentation_of`). -/
+noncomputable def augmentation : completedGroupAlgebra R Γ →+* R :=
+  (MonoidAlgebra.augmentation R (Γ ⧸ (⊤ : OpenNormalSubgroup Γ).toSubgroup)).comp
+    (proj R Γ ⊤).toRingHom
+
+variable {R Γ} in
+/-- The augmentation of the completed group algebra is the coefficient sum of the projection
+onto any level. -/
+@[simp]
+theorem augmentation_proj (U : OpenNormalSubgroup Γ) (x : completedGroupAlgebra R Γ) :
+    MonoidAlgebra.augmentation R (Γ ⧸ U.toSubgroup) (proj R Γ U x) = augmentation R Γ x := by
+  simp [augmentation, ← mapDomain_mapOfLE_proj (le_top : U ≤ ⊤) x,
+    ← MonoidAlgebra.mapDomainRingHom_apply, ← RingHom.comp_apply]
+
+variable {R} in
+/-- The augmentation sends every group element to `1`. -/
+@[simp]
+theorem augmentation_of (γ : Γ) : augmentation R Γ (of R Γ γ) = 1 := by
+  rw [← augmentation_proj ⊤, proj_of, MonoidAlgebra.augmentation_single]
+
+variable {Γ} in
+/-- The augmentation restricts to the identity on the scalars. -/
+@[simp]
+theorem augmentation_algebraMap (r : R) :
+    augmentation R Γ (algebraMap R (completedGroupAlgebra R Γ) r) = r := by
+  simp [← augmentation_proj ⊤]
 
 /-- Every element of the completed group algebra agrees at any given level `V` with a finite
 `R`-linear combination of group elements. -/
@@ -451,6 +519,27 @@ theorem dense_span_range_of :
     rw [← mapDomain_mapOfLE_proj (hV U hU) y, hyx, mapDomain_mapOfLE_proj]
   rw [coeffFamily_apply, this, ← coeffFamily_apply]
   exact mem_of_mem_nhds (hs U)
+
+variable {R Γ}
+
+/-- **Continuous linear maps out of `R[[Γ]]` are determined by the group elements.** Two
+continuous `R`-linear maps from the completed group algebra to a Hausdorff module agree once they
+agree on every group element, since the group elements span a dense submodule. -/
+theorem linearMap_ext_of_continuous {M : Type*} [AddCommMonoid M] [Module R M] [TopologicalSpace M]
+    [T2Space M] {f g : completedGroupAlgebra R Γ →ₗ[R] M} (hf : Continuous f) (hg : Continuous g)
+    (h : ∀ γ : Γ, f (of R Γ γ) = g (of R Γ γ)) : f = g :=
+  LinearMap.coe_injective <| hf.ext_on (dense_span_range_of R Γ) hg <|
+    LinearMap.eqOn_span' (Set.forall_mem_range.2 h)
+
+/-- **Continuous algebra homomorphisms out of `R[[Γ]]` are determined by the group elements.**
+Two continuous `R`-algebra homomorphisms from the completed group algebra to a Hausdorff
+`R`-algebra agree once they agree on every group element. -/
+theorem algHom_ext_of_continuous {A : Type*} [Semiring A] [Algebra R A] [TopologicalSpace A]
+    [T2Space A] {f g : completedGroupAlgebra R Γ →ₐ[R] A} (hf : Continuous f) (hg : Continuous g)
+    (h : ∀ γ : Γ, f (of R Γ γ) = g (of R Γ γ)) : f = g :=
+  AlgHom.toLinearMap_injective (linearMap_ext_of_continuous hf hg h)
+
+variable (R Γ)
 
 section FiniteQuotients
 

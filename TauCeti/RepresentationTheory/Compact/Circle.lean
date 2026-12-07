@@ -128,14 +128,14 @@ noncomputable def fourierChar (n : ℤ) : Multiplicative (AddCircle T) →* ℂ�
 
 @[simp]
 theorem coe_fourierChar (n : ℤ) (x : Multiplicative (AddCircle T)) :
-    (fourierChar T n x : ℂ) = fourier n (Multiplicative.toAdd x) := (rfl)
+    (fourierChar T n x : ℂ) = AddCircle.fourier n (Multiplicative.toAdd x) := (rfl)
 
 /-- The Fourier character is continuous as a `ℂ`-valued function: that is the continuity of
 `fourier n`. This is the hypothesis of `MonoidHom.exists_fourierChar_eq`. -/
 theorem continuous_coe_fourierChar (n : ℤ) :
     Continuous fun x : Multiplicative (AddCircle T) => (fourierChar T n x : ℂ) := by
   simp only [coe_fourierChar]
-  exact (fourier n).continuous.comp continuous_id
+  exact (AddCircle.fourier n).continuous.comp continuous_id
 
 /-- **The `n`-th Fourier character of the circle group**, as a one-dimensional continuous
 representation on `ℂ`: the group element `x` acts by multiplication by `fourier n x`. -/
@@ -148,7 +148,7 @@ noncomputable def fourierRep (n : ℤ) : ContRepresentation ℂ (Multiplicative 
 
 @[simp]
 theorem fourierRep_apply (n : ℤ) (x : Multiplicative (AddCircle T)) (z : ℂ) :
-    fourierRep T n x z = fourier n (Multiplicative.toAdd x) * z := (rfl)
+    fourierRep T n x z = AddCircle.fourier n (Multiplicative.toAdd x) * z := (rfl)
 
 /-- **The Fourier representation is the one-dimensional representation of its linear character.**
 Everything about it that only depends on the scalar action -- irreducibility, the character -- is
@@ -163,8 +163,8 @@ theorem toRepresentation_fourierRep (n : ℤ) :
 through the continuous map `fourier n`. -/
 theorem continuous_fourierRep (n : ℤ) : Continuous (fourierRep T n) :=
   Continuous.congr (f := fun x : Multiplicative (AddCircle T) =>
-      (fourier n (Multiplicative.toAdd x) : ℂ) • (1 : ℂ →L[ℂ] ℂ))
-    (((fourier n).continuous.comp continuous_id).smul continuous_const)
+      (AddCircle.fourier n (Multiplicative.toAdd x) : ℂ) • (1 : ℂ →L[ℂ] ℂ))
+    (((AddCircle.fourier n).continuous.comp continuous_id).smul continuous_const)
     fun _ => ContinuousLinearMap.ext fun _ => by simp
 
 /-- The Fourier representation is unitary: multiplication by a number of modulus one is an
@@ -172,7 +172,7 @@ isometry of `ℂ`. -/
 theorem isUnitary_fourierRep (n : ℤ) : ContRepresentation.IsUnitary (fourierRep T n) := by
   rw [ContRepresentation.isUnitary_iff_norm_map]
   intro x z
-  rw [fourierRep_apply, norm_mul, fourier_apply, Circle.norm_coe, one_mul]
+  rw [fourierRep_apply, norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
 
 /-- The Fourier representation is irreducible, being the one-dimensional representation of a
 linear character. -/
@@ -192,7 +192,8 @@ values, its `L²` norm — transfers to the character. -/
 -- pointwise one and rewrites it too. `TauCeti.SU2.character_symPowerModel` is stated likewise.
 @[simp]
 theorem character_fourierRep (n : ℤ) :
-    ContRepresentation.character (fourierRep T n) (continuous_fourierRep T n) = fourier n :=
+    ContRepresentation.character (fourierRep T n) (continuous_fourierRep T n) = AddCircle.fourier
+        n :=
   ContinuousMap.ext fun x => by
     have h : ContRepresentation.character (fourierRep T n) (continuous_fourierRep T n) x =
         (fourierRep T n).toRepresentation.character x :=
@@ -223,9 +224,9 @@ theorem contIntertwiningMap_fourierRep_eq_zero_of_ne (hT : T ≠ 0) {m n : ℤ} 
     simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, fourierRep_apply,
       mul_one] at hx
     refine (mul_right_cancel₀ hne ?_).symm
-    calc fourier n x * f.toContinuousLinearMap 1
-        = f.toContinuousLinearMap (fourier n x) := (hlin _).symm
-      _ = fourier m x * f.toContinuousLinearMap 1 := hx
+    calc AddCircle.fourier n x * f.toContinuousLinearMap 1
+        = f.toContinuousLinearMap (AddCircle.fourier n x) := (hlin _).symm
+      _ = AddCircle.fourier m x * f.toContinuousLinearMap 1 := hx
   refine ContinuousLinearMap.ext fun z => ?_
   simp [hlin z, hone]
 
@@ -270,10 +271,11 @@ theorem inner_characterLp_fourierRep (m n : ℤ) :
     ⟪ContRepresentation.characterLp (fourierRep T m) (continuous_fourierRep T m),
       ContRepresentation.characterLp (fourierRep T n) (continuous_fourierRep T n)⟫_ℂ =
       if m = n then 1 else 0 := by
-  have key : ∫ x : AddCircle T, fourier n x * conj (fourier m x) ∂haarAddCircle =
+  have key : ∫ x : AddCircle T, AddCircle.fourier n x * conj (AddCircle.fourier m x)
+      ∂haarAddCircle =
       if m = n then 1 else 0 := by
-    rw [← ContinuousMap.inner_toLp haarAddCircle (fourier m) (fourier n)]
-    exact orthonormal_iff_ite.mp orthonormal_fourier m n
+    rw [← ContinuousMap.inner_toLp haarAddCircle (AddCircle.fourier m) (AddCircle.fourier n)]
+    exact orthonormal_iff_ite.mp AddCircle.orthonormal_fourier m n
   rw [ContRepresentation.characterLp_def, ContRepresentation.characterLp_def,
     ContinuousMap.inner_toLp, haarProb_eq_haarAddCircle]
   simp only [character_fourierRep]
@@ -291,14 +293,13 @@ theorem orthonormal_characterLp_fourierRep :
 -- The general first orthogonality relation returns the diagonal half of `orthonormal_fourier`.
 example (n : ℤ) :
     ‖ContRepresentation.characterLp (fourierRep T n) (continuous_fourierRep T n)‖ = 1 :=
-  ContRepresentation.norm_characterLp_eq_one _ _ (isUnitary_fourierRep T n)
-    (isIrreducible_fourierRep T n)
+  ContRepresentation.norm_characterLp_eq_one _ _ (isIrreducible_fourierRep T n)
 
 -- The general second orthogonality relation returns the off-diagonal half.
 example {m n : ℤ} (h : m ≠ n) :
     ⟪ContRepresentation.characterLp (fourierRep T m) (continuous_fourierRep T m),
       ContRepresentation.characterLp (fourierRep T n) (continuous_fourierRep T n)⟫_ℂ = 0 :=
-  ContRepresentation.character_orthonormal_distinct _ _ _ _ (isUnitary_fourierRep T m)
+  ContRepresentation.character_orthonormal_distinct _ _ _ _
     (contIntertwiningMap_fourierRep_eq_zero_of_ne T hT.out.ne' h)
 
 end TauCeti

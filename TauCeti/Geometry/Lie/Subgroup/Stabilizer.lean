@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Lie.Subgroup.OneParameter
 public import TauCeti.Geometry.Lie.Tangent.LieEquiv
 
+import TauCeti.Geometry.Lie.Subgroup.Differential
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
@@ -35,7 +37,11 @@ conjugate, `𝔤_{g • x} = Ad_g 𝔤_x`, as the stabilizers are
 
 The action is **locally free** at `x` when `G_x` is discrete. Since `G_x` is an embedded Lie
 subgroup modelled on its Lie algebra `𝔤_x`, this happens exactly when `𝔤_x = 0`, that is, when
-`ξ ↦ ξ_M(x)` is injective. In particular a free action has trivial isotropy algebras. Through
+`ξ ↦ ξ_M(x)` is injective. In particular, at any point with trivial stabilizer the isotropy
+algebra vanishes (`TauCeti.Lie.isotropy_eq_bot_of_stabilizer_eq_bot`), and at any locally free (or
+free) point on a finite-dimensional manifold we have `dim G ≤ dim M`
+(`TauCeti.Lie.finrank_le_of_discreteTopology_stabilizer`,
+`TauCeti.Lie.finrank_le_of_stabilizer_eq_bot`). Through
 `TauCeti.SmoothTwoForm.IsMomentMap.differential_surjective_iff` this is what makes every point
 with discrete stabilizer, at which the form is nondegenerate, a regular point of a moment map.
 
@@ -47,8 +53,16 @@ with discrete stabilizer, at which the form is nondegenerate, a regular point of
   continuous action of a finite-dimensional real Lie group is an embedded Lie subgroup.
 * `TauCeti.Lie.lieSubalgebraOfSubgroup_stabilizer`: **the Lie algebra of `G_x` is the isotropy
   algebra `𝔤_x`**, transported to left-invariant derivations by evaluation at the identity.
+* `TauCeti.Lie.finrank_lieSubalgebraOfSubgroup_stabilizer`: in particular `dim G_x = dim 𝔤_x`.
+* `TauCeti.Lie.range_groupLieAlgebraMap_subtype_stabilizer`: the differential at `1` of the
+  inclusion `G_x → G` maps the Lie algebra of `G_x` onto `𝔤_x`.
 * `TauCeti.Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot`: the stabilizer is discrete
   exactly when the isotropy algebra is trivial.
+* `TauCeti.Lie.isotropy_eq_bot_of_stabilizer_eq_bot`: a point with trivial stabilizer has
+  trivial isotropy algebra.
+* `TauCeti.Lie.finrank_le_of_discreteTopology_stabilizer`,
+  `TauCeti.Lie.finrank_le_of_stabilizer_eq_bot`: where the stabilizer is discrete (or trivial),
+  `dim G ≤ dim M`.
 
 ## References
 
@@ -130,6 +144,42 @@ theorem lieSubalgebraOfSubgroup_stabilizer [CompleteSpace E'] (h₁ : I.IsInteri
     leftInvariantDerivationLieEquivGroupLieAlgebra_apply, mem_isotropy_fundamental_iff]
   simp only [lieExp_eq_mulInvariantExp, map_smul]
 
+/-- **The dimension of the stabilizer.** The Lie algebra of `G_x` has the dimension of the
+isotropy algebra `𝔤_x = {ξ | ξ_M(x) = 0}`. -/
+theorem finrank_lieSubalgebraOfSubgroup_stabilizer [CompleteSpace E']
+    (h₁ : I.IsInteriorPoint (1 : G)) (x : M) :
+    Module.finrank ℝ (lieSubalgebraOfSubgroup (I := I) (MulAction.stabilizer G x)) =
+      Module.finrank ℝ ((InfinitesimalAction.fundamental I G I' M).isotropy x) := by
+  rw [lieSubalgebraOfSubgroup_stabilizer (I' := I') h₁ x]
+  let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G) h₁
+  exact (e.toLinearEquiv.ofSubmodules _ _
+    (Submodule.map_comap_eq_of_surjective e.surjective _)).finrank_eq
+
+omit [T2Space G] in
+/-- **The Lie algebra of the stabilizer maps onto the isotropy algebra.** For any embedded Lie
+subgroup structure on the stabilizer `G_x` with a finite-dimensional model, such as the one given
+by the closed-subgroup theorem, the differential at `1` of the inclusion `G_x → G` maps the Lie
+algebra of `G_x` onto `𝔤_x`. -/
+theorem range_groupLieAlgebraMap_subtype_stabilizer [CompleteSpace E'] {x : M} {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (d : EmbeddedLieSubgroupData I (MulAction.stabilizer G x) F) :
+    let _ := d.chartedSpace
+    ((MulAction.stabilizer G x).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).range =
+      ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have := d.finiteDimensional
+  let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint
+  have hrange := d.range_groupLieAlgebraMap_subtype
+  dsimp only at hrange ⊢
+  rw [hrange, lieSubalgebraOfSubgroup_stabilizer (I' := I') BoundarylessManifold.isInteriorPoint x]
+  -- Pushing forward along the Lie equivalence `e` undoes pulling back along it.
+  ext ξ
+  rw [LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_map]
+  refine ⟨fun ⟨_, hy, h⟩ ↦ h ▸ hy, fun hξ ↦ ⟨e.symm ξ, ?_, ?_⟩⟩
+  · rwa [LieSubalgebra.mem_comap, LieEquiv.coe_toLieHom, e.apply_symm_apply]
+  · rw [LieEquiv.coe_toLieHom, e.apply_symm_apply]
+
 /-- **Locally free points.** The stabilizer of `x` is discrete exactly when the isotropy algebra
 `𝔤_x` is trivial, that is, when `ξ ↦ ξ_M(x)` is injective
 (`TauCeti.InfinitesimalAction.isotropy_eq_bot_iff`). -/
@@ -149,5 +199,44 @@ theorem discreteTopology_stabilizer_iff_isotropy_eq_bot [CompleteSpace E'] {x : 
       rwa [LieSubalgebra.mem_comap, LieEquiv.coe_toLieHom, e.apply_symm_apply])
     simpa using congrArg e this
   · exact (LinearEquiv.map_eq_zero_iff e.toLinearEquiv).1 (h _ hX)
+
+omit [T2Space G] in
+/-- **Free points are locally free.** Where the stabilizer of `x` is trivial, so is the isotropy
+algebra `𝔤_x`. -/
+theorem isotropy_eq_bot_of_stabilizer_eq_bot [CompleteSpace E'] {x : M}
+    (hx : MulAction.stabilizer G x = ⊥) :
+    (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥ := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : Subsingleton (MulAction.stabilizer G x) := by
+    rw [hx]
+    infer_instance
+  exact (discreteTopology_stabilizer_iff_isotropy_eq_bot (I := I) (I' := I')).1 inferInstance
+
+include I I' in
+variable (I G I') in
+omit [T2Space G] in
+/-- **Locally free points satisfy `dim G ≤ dim M`.** At any point `x` with discrete stabilizer of a
+smooth action of a finite-dimensional real Lie group `G` on a Hausdorff boundaryless manifold `M`,
+we have `dim G ≤ dim M`. -/
+theorem finrank_le_of_discreteTopology_stabilizer [FiniteDimensional ℝ E'] (x : M)
+    [DiscreteTopology (MulAction.stabilizer G x)] :
+    Module.finrank ℝ E ≤ Module.finrank ℝ E' := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have hle := (InfinitesimalAction.fundamental I G I' M).finrank_le_of_isotropy_eq_bot
+    ((discreteTopology_stabilizer_iff_isotropy_eq_bot (I := I) (I' := I')).1 ‹_›)
+  rwa [finrank_tangentSpace] at hle
+
+include I I' in
+variable (I I') in
+omit [T2Space G] in
+/-- At any point `x` with trivial stabilizer of a smooth action of a finite-dimensional real Lie
+group `G` on a Hausdorff boundaryless manifold `M`, we have `dim G ≤ dim M`. -/
+theorem finrank_le_of_stabilizer_eq_bot [FiniteDimensional ℝ E'] {x : M}
+    (hx : MulAction.stabilizer G x = ⊥) :
+    Module.finrank ℝ E ≤ Module.finrank ℝ E' := by
+  have : Subsingleton (MulAction.stabilizer G x) := by
+    rw [hx]
+    infer_instance
+  exact finrank_le_of_discreteTopology_stabilizer I G I' x
 
 end TauCeti.Lie

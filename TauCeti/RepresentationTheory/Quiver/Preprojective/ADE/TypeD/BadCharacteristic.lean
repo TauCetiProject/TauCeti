@@ -12,7 +12,7 @@ import all TauCeti.RepresentationTheory.Quiver.Preprojective.ADE.TypeD.Basic
 # The bad characteristic of the type-`D` cyclic quotient
 
 For every `n ≥ 4`, the degree-four cyclic quotient of the signless preprojective algebra of
-`Dₙ` is nonzero in characteristic two. Retaining the final four Bourbaki nodes gives an induced
+`Dₙ` is nonzero in characteristic two. Retaining the first four nodes gives an induced
 `D₄` subdiagram. The quotient killing the other nodes sends the closed walk through the fork,
 its adjacent long-arm node, and one fork leaf to the detecting walk in `D₄`.
 
@@ -42,7 +42,7 @@ open PathAlgebra DoubledQuiver
 attribute [local instance] SimpleGraph.neighborSetFintypeOfFinite
 
 private def d4ForkNodes {n : ℕ} (hn : 4 ≤ n) : Fin 4 ↪ Fin (DynkinType.D n).rank where
-  toFun i := Fin.cast (DynkinType.rank_D n).symm ⟨n - 4 + i.val, by have := i.isLt; omega⟩
+  toFun i := Fin.cast (DynkinType.rank_D n).symm ⟨i.val, by have := i.isLt; omega⟩
   inj' := by
     intro i j h
     apply Fin.ext
@@ -51,7 +51,7 @@ private def d4ForkNodes {n : ℕ} (hn : 4 ≤ n) : Fin 4 ↪ Fin (DynkinType.D n
     omega
 
 private theorem d4ForkNodes_val {n : ℕ} (hn : 4 ≤ n) (i : Fin 4) :
-    (d4ForkNodes hn i).val = n - 4 + i.val := by
+    (d4ForkNodes hn i).val = i.val := by
   rfl
 
 private def d4ForkEmbedding {n : ℕ} (hn : 4 ≤ n) :
@@ -65,9 +65,6 @@ private def d4ForkEmbedding {n : ℕ} (hn : 4 ≤ n) :
     refine (diagramGraph_D_adj (n := n) (by omega)
       (d4ForkNodes hn i) (d4ForkNodes hn j)).trans (Iff.trans ?_ h4.symm)
     simp only [d4ForkNodes_val]
-    have := i.isLt
-    have := j.isLt
-    omega
 
 section CommRing
 
@@ -91,15 +88,9 @@ theorem exists_mem_preprojectiveGrade_D_four_notMem_commutatorSubmodule
     [Nontrivial k] (hn : 4 ≤ n) (h2 : (2 : k) = 0) (o : Orientation G) :
     ∃ z : preprojectiveAlgebra k (OrientedQuiver G o),
       z ∈ preprojectiveGrade k (OrientedQuiver G o) 4 ∧
-        z ∉ commutatorSubmodule k (preprojectiveAlgebra k (OrientedQuiver G o)) := by
-  obtain ⟨z, hz, hz0⟩ :=
-    exists_mem_signlessPreprojectiveGrade_D_four_notMem_commutatorSubmodule k hn h2
-  let C := dColoring n
-  let E := C.signlessPreprojectiveAlgebraEquiv k o
-  refine ⟨E z, C.signlessPreprojectiveAlgebraEquiv_mem_preprojectiveGrade k o hz, ?_⟩
-  intro h
-  apply hz0
-  simpa only [AlgEquiv.symm_apply_apply] using map_mem_commutatorSubmodule E.symm h
+        z ∉ commutatorSubmodule k (preprojectiveAlgebra k (OrientedQuiver G o)) :=
+  (dColoring n).exists_mem_preprojectiveGrade_notMem_commutatorSubmodule k o
+    (exists_mem_signlessPreprojectiveGrade_D_four_notMem_commutatorSubmodule k hn h2)
 
 end CommRing
 

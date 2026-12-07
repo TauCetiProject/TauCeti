@@ -23,6 +23,9 @@ This is the derivative bridge between domain Sobolev spaces and the Fourier desc
 whole-space Sobolev spaces. The measure may be any locally finite measure of temperate growth;
 the forward implication only requires temperate growth.
 
+A weak derivative bounded almost everywhere gives `L^∞` tempered directional derivatives
+(`TauCeti.HasWeakFDerivOn.exists_ae_eq_apply_and_lineDerivOp_eq`).
+
 ## References
 
 * L. C. Evans, *Partial Differential Equations*, Section 5.2 (weak derivatives).
@@ -39,7 +42,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory TopologicalSpace
-open scoped ENNReal SchwartzMap LineDeriv ContDiff
+open scoped ENNReal NNReal SchwartzMap LineDeriv ContDiff
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E]
@@ -58,12 +61,50 @@ theorem HasWeakLineDerivOn.lineDerivOp_toTemperedDistribution_eq
   have hderiv : ∀ x, ∂_{v} (φ.postcompCLM Complex.ofRealCLM) x =
       Complex.ofReal (lineDeriv ℝ (φ : E → ℝ) x v) := by
     intro x
-    simp only [lineDerivOp_postcompCLM, SchwartzMap.postcompCLM_apply,
+    simp only [SchwartzMap.lineDerivOp_postcompCLM, SchwartzMap.postcompCLM_apply,
       Complex.ofRealCLM_apply, SchwartzMap.lineDerivOp_apply]
   simp only [TemperedDistribution.lineDerivOp_apply_apply, Lp.toTemperedDistribution_apply,
     neg_apply, hderiv, SchwartzMap.postcompCLM_apply, Complex.ofRealCLM_apply,
     neg_smul, integral_neg, Complex.coe_smul]
   exact neg_eq_iff_eq_neg.mpr hweak
+
+/-- If `u ∈ Lᵖ` has weak derivative `U ∈ L^q` on the whole space, then for every real-linear map
+`L` into a complex space the tempered derivative of `L ∘ u` in the direction `v` is the function
+`x ↦ L (U x v)`. For `L` a coordinate functional this computes the derivatives of the components
+of a real vector field. -/
+theorem HasWeakFDerivOn.lineDerivOp_toTemperedDistribution_compLp_eq {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] {u : Lp G p μ} {U : E → E →L[ℝ] G}
+    (hU : HasWeakFDerivOn μ ⊤ u U) (hUq : MemLp U q μ) (L : G →L[ℝ] F) (v : E) :
+    ∂_{v} (Lp.toTemperedDistribution (L.compLp u)) =
+      Lp.toTemperedDistribution ((L ∘L ContinuousLinearMap.apply ℝ G v).compLp (hUq.toLp U)) := by
+  refine HasWeakLineDerivOn.lineDerivOp_toTemperedDistribution_eq ?_
+  refine (((hU.hasWeakLineDerivOn v).clm_comp L).congr_ae
+    (ae_restrict_of_ae (L.coeFn_compLp' u).symm)).congr_ae_deriv (ae_restrict_of_ae ?_)
+  filter_upwards [(L ∘L ContinuousLinearMap.apply ℝ G v).coeFn_compLp (hUq.toLp U),
+    hUq.coeFn_toLp] with x hx hx'
+  rw [hx, hx', ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply]
+
+/-- If `v ∈ Lᵖ` has a weak derivative `V` bounded by `L` almost everywhere, then for every
+direction `e` the function `x ↦ V x e` is an `L^∞` function of norm at most `L ‖e‖`, and it is the
+tempered derivative of `v` along `e`. -/
+theorem HasWeakFDerivOn.exists_ae_eq_apply_and_lineDerivOp_eq {v : E → F} {V : E → E →L[ℝ] F}
+    {L : ℝ≥0} (hV : HasWeakFDerivOn μ ⊤ v V) (hv : MemLp v p μ) (hL : ∀ᵐ x ∂μ, ‖V x‖ ≤ L)
+    (e : E) :
+    ∃ g : Lp F ∞ μ, g =ᵐ[μ] (fun x ↦ V x e) ∧ ‖g‖ ≤ L * ‖e‖ ∧
+      ∂_{e} (Lp.toTemperedDistribution (hv.toLp v)) = Lp.toTemperedDistribution g := by
+  have hVm : AEStronglyMeasurable V μ := by
+    simpa using hV.locallyIntegrableOn_deriv.aestronglyMeasurable
+  have hbound : ∀ᵐ x ∂μ, ‖V x e‖ ≤ L * ‖e‖ := hL.mono fun x hx ↦
+    ((V x).le_opNorm e).trans (by gcongr)
+  have hVe : MemLp (fun x ↦ V x e) ∞ μ :=
+    memLp_top_of_bound ((ContinuousLinearMap.apply ℝ F e).continuous.comp_aestronglyMeasurable hVm)
+      _ hbound
+  refine ⟨hVe.toLp _, hVe.coeFn_toLp, Lp.norm_le_of_ae_bound_top (by positivity) ?_, ?_⟩
+  · filter_upwards [hVe.coeFn_toLp, hbound] with x h₁ h₂
+    rwa [h₁]
+  · exact HasWeakLineDerivOn.lineDerivOp_toTemperedDistribution_eq
+      (((hV.hasWeakLineDerivOn e).congr_ae (ae_restrict_of_ae hv.coeFn_toLp.symm)).congr_ae_deriv
+        (ae_restrict_of_ae hVe.coeFn_toLp.symm))
 
 variable [IsLocallyFiniteMeasure μ]
 
@@ -83,7 +124,7 @@ theorem hasWeakLineDerivOn_of_lineDerivOp_toTemperedDistribution_eq
   have hderiv : ∀ x, ∂_{v} (ψ.postcompCLM Complex.ofRealCLM) x =
       Complex.ofReal (lineDeriv ℝ φ x v) := by
     intro x
-    simp only [lineDerivOp_postcompCLM, SchwartzMap.postcompCLM_apply,
+    simp only [SchwartzMap.lineDerivOp_postcompCLM, SchwartzMap.postcompCLM_apply,
       Complex.ofRealCLM_apply, SchwartzMap.lineDerivOp_apply]
     -- `toSchwartzMap` bundles exactly `φ`, with no change to its values.
     rfl
@@ -132,5 +173,43 @@ theorem hasWeakLineDerivOn_iff_lineDerivOp_toTemperedDistribution_ofReal_eq
       simp [hx]
     · filter_upwards [hu'] with x hx
       simp [hx]
+
+/-- **Classical derivatives are distributional derivatives.** If a `C¹` function `f` agrees
+`μ`-almost everywhere with `u ∈ Lᵖ`, and its classical derivative in the direction `v` agrees
+`μ`-almost everywhere with `u' ∈ L^q`, then `∂_v u = u'` as tempered distributions, for any
+additive Haar measure `μ`. -/
+theorem lineDerivOp_toTemperedDistribution_eq_of_contDiff [μ.IsAddHaarMeasure]
+    {f : E → F} (hf : ContDiff ℝ 1 f) {u : Lp F p μ} {u' : Lp F q μ} {v : E}
+    (huf : u =ᵐ[μ] f) (hu'f : u' =ᵐ[μ] fun x ↦ fderiv ℝ f x v) :
+    ∂_{v} (Lp.toTemperedDistribution u) = Lp.toTemperedDistribution u' := by
+  have hcont : Continuous fun x ↦ fderiv ℝ f x v :=
+    (hf.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hline : HasWeakLineDerivOn μ ⊤ f (fun x ↦ fderiv ℝ f x v) v :=
+    hasWeakLineDerivOn_of_hasLineDerivAt (hf.continuous.locallyIntegrable.locallyIntegrableOn _)
+      (hcont.locallyIntegrable.locallyIntegrableOn _)
+      fun x _ ↦ (hf.differentiable one_ne_zero x).hasFDerivAt.hasLineDerivAt v
+  have hline' : HasWeakLineDerivOn μ ⊤ u u' v :=
+    (hline.congr_ae (by simpa only [Opens.coe_top, Measure.restrict_univ] using huf.symm))
+      |>.congr_ae_deriv (by simpa only [Opens.coe_top, Measure.restrict_univ] using hu'f.symm)
+  exact (hasWeakLineDerivOn_iff_lineDerivOp_toTemperedDistribution_eq u u' v).1 hline'
+
+/-- **Classical derivatives are distributional derivatives**, for real functions. If a real `C¹`
+function `f` agrees `μ`-almost everywhere with `u ∈ Lᵖ`, and its classical derivative in the
+direction `v` agrees `μ`-almost everywhere with `u' ∈ L^q`, then `∂_v u = u'` as complexified
+tempered distributions, for any additive Haar measure `μ`. -/
+theorem lineDerivOp_toTemperedDistribution_ofReal_eq_of_contDiff [μ.IsAddHaarMeasure]
+    {f : E → ℝ} (hf : ContDiff ℝ 1 f) {u : Lp ℝ p μ} {u' : Lp ℝ q μ} {v : E}
+    (huf : u =ᵐ[μ] f) (hu'f : u' =ᵐ[μ] fun x ↦ fderiv ℝ f x v) :
+    ∂_{v} (Lp.toTemperedDistribution (Complex.ofRealCLM.compLp u)) =
+      Lp.toTemperedDistribution (Complex.ofRealCLM.compLp u') := by
+  -- The complexification `x ↦ (f x : ℂ)` is `C¹`, with derivative `x ↦ (Df(x) v : ℂ)`.
+  refine lineDerivOp_toTemperedDistribution_eq_of_contDiff
+    (Complex.ofRealCLM.contDiff.comp hf) ?_ ?_
+  · filter_upwards [Complex.ofRealCLM.coeFn_compLp u, huf] with x hx hux
+    rw [hx, hux, Function.comp_apply]
+  · filter_upwards [Complex.ofRealCLM.coeFn_compLp u', hu'f] with x hx hux
+    rw [hx, hux, fderiv_comp x Complex.ofRealCLM.differentiableAt
+      (hf.differentiable one_ne_zero x), ContinuousLinearMap.fderiv,
+      ContinuousLinearMap.comp_apply]
 
 end TauCeti

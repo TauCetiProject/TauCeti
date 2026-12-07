@@ -1,0 +1,104 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
+
+/-!
+# Eigenspaces of commuting endomorphisms
+
+An endomorphism `g` commuting with `f` commutes with every polynomial `p(f)`, so it preserves the
+generalized eigenspaces of `p(f)`. Taking `g = f` shows that `f` preserves them too. This is the
+commuting analogue of `Module.End.mapsTo_genEigenspace_neg_of_anticommute`.
+
+Generalized eigenvalues of commuting endomorphisms multiply: a common generalized eigenvector of
+`f` and `g`, for the eigenvalues `μ` and `ν`, is a generalized eigenvector of `f * g` for `μ * ν`.
+This is the multiplicative counterpart of Mathlib's `Module.End.genEigenspace_inf_le_add`. As
+there, it shows that an eigenvalue function with a nonzero simultaneous generalized eigenspace
+respects multiplication, and also the unit, of the family it is attached to.
+
+## Main declarations
+
+* `Module.End.mapsTo_genEigenspace_aeval_of_comm`: an endomorphism commuting with `f`
+  preserves the generalized eigenspaces of `p(f)`.
+* `Module.End.genEigenspace_inf_le_mul`: generalized eigenvalues of commuting endomorphisms
+  multiply.
+* `Module.End.map_mul_of_iInf_genEigenspace_ne_bot_of_commute`,
+  `Module.End.map_one_of_iInf_genEigenspace_ne_bot`: an eigenvalue function with a nonzero
+  simultaneous generalized eigenspace is multiplicative and unital.
+-/
+
+public section
+
+open Polynomial
+
+namespace Module.End
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- An endomorphism `g` commuting with `f` preserves the generalized eigenspaces of `p(f)`, for
+every polynomial `p`. -/
+theorem mapsTo_genEigenspace_aeval_of_comm {f g : End R M} (h : Commute f g) (p : R[X])
+    (μ : R) (k : ℕ∞) :
+    Set.MapsTo g ((aeval f p).genEigenspace μ k) ((aeval f p).genEigenspace μ k) :=
+  mapsTo_genEigenspace_of_comm
+    (Algebra.commute_of_mem_adjoin_singleton_of_commute (aeval_mem_adjoin_singleton R f)
+      h.symm).symm μ k
+
+/-- **Generalized eigenvalues of commuting endomorphisms multiply.** A common generalized
+eigenvector of commuting `f` and `g`, for the eigenvalues `μ` and `ν` and with exponents `k` and
+`l`, is a generalized eigenvector of `f * g` for `μ * ν`, with exponent `k + l`. -/
+theorem genEigenspace_inf_le_mul (f g : End R M) (μ ν : R) (k l : ℕ∞) (h : Commute f g) :
+    f.genEigenspace μ k ⊓ g.genEigenspace ν l ≤ (f * g).genEigenspace (μ * ν) (k + l) := by
+  -- Write `f * g = (f - μ • 1) * g + μ • g`, a sum of commuting endomorphisms for which the
+  -- vector is a generalized eigenvector with eigenvalues `0` and `μ * ν` respectively.
+  have hfμ : Commute (f - μ • 1) g := h.sub_left ((Commute.one_left g).smul_left μ)
+  have hP : f.genEigenspace μ k ≤ ((f - μ • 1) * g).genEigenspace 0 k := by
+    intro m hm
+    simp only [mem_genEigenspace, zero_smul, sub_zero, LinearMap.mem_ker] at hm ⊢
+    obtain ⟨j, hjk, hj⟩ := hm
+    exact ⟨j, hjk, by rw [hfμ.mul_pow, (hfμ.pow_pow j j).eq, mul_apply_eq_comp, hj, map_zero]⟩
+  have hfg : f * g = (f - μ • 1) * g + μ • g := by
+    rw [sub_mul, smul_mul_assoc, one_mul, sub_add_cancel]
+  have hcomm : Commute ((f - μ • 1) * g) (μ • g) :=
+    (hfμ.mul_left (Commute.refl g)).smul_right μ
+  rw [hfg]
+  simpa only [zero_add] using (inf_le_inf hP (genEigenspace_le_smul g ν μ l)).trans
+    (genEigenspace_inf_le_add _ _ 0 (μ * ν) k l hcomm)
+
+variable [IsDomain R] [IsTorsionFree R M]
+
+/-- If the simultaneous generalized eigenspace of a family of commuting endomorphisms, indexed
+multiplicatively, is nonzero, then the eigenvalue function is multiplicative. This is the
+multiplicative counterpart of `Module.End.map_add_of_iInf_genEigenspace_ne_bot_of_commute`. -/
+lemma map_mul_of_iInf_genEigenspace_ne_bot_of_commute
+    {L F : Type*} [Mul L] [FunLike F L (End R M)] [MulHomClass F L (End R M)] (f : F)
+    (μ : L → R) (k : ℕ∞) (h_ne : ⨅ x, (f x).genEigenspace (μ x) k ≠ ⊥)
+    (h : ∀ x y, Commute (f x) (f y)) (x y : L) :
+    μ (x * y) = μ x * μ y := by
+  by_contra contra
+  let g : L → Submodule R M := fun x ↦ (f x).genEigenspace (μ x) k
+  have : ⨅ x, g x ≤ (g x ⊓ g y) ⊓ g (x * y) :=
+    le_inf_iff.mpr ⟨le_inf_iff.mpr ⟨iInf_le g x, iInf_le g y⟩, iInf_le g (x * y)⟩
+  refine h_ne <| eq_bot_iff.mpr (le_trans this (disjoint_iff_inf_le.mp ?_))
+  apply Disjoint.mono_left (genEigenspace_inf_le_mul (f x) (f y) (μ x) (μ y) k k (h x y))
+  simp only [g, map_mul]
+  exact disjoint_genEigenspace (f x * f y) (Ne.symm contra) _ k
+
+/-- If the simultaneous generalized eigenspace of a family of endomorphisms whose unit index
+acts as the identity is nonzero, then the eigenvalue function takes the value `1` there. -/
+lemma map_one_of_iInf_genEigenspace_ne_bot
+    {L F : Type*} [One L] [FunLike F L (End R M)] [OneHomClass F L (End R M)] (f : F)
+    (μ : L → R) (k : ℕ∞) (h_ne : ⨅ x, (f x).genEigenspace (μ x) k ≠ ⊥) :
+    μ 1 = 1 := by
+  by_contra contra
+  have htop : (1 : End R M).genEigenspace 1 1 = ⊤ := eq_top_iff.mpr fun m _ ↦ by simp
+  have hbot := disjoint_genEigenspace (1 : End R M) contra k 1
+  rw [htop, disjoint_top] at hbot
+  exact h_ne <| eq_bot_iff.mpr <| (iInf_le _ 1).trans <| by simp [hbot]
+
+end Module.End

@@ -37,8 +37,8 @@ universe vM vN vP uk uA uB uC uD
 variable {k : Type uk} {A : Type uA} {B : Type uB} {C : Type uC} {D : Type uD}
   [CommRing k] [Ring A] [Ring B] [Ring C] [Ring D]
   [Algebra k A] [Algebra k B] [Algebra k C] [Algebra k D]
-  (Γ : InternalGrading k A) (Δ : InternalGrading k B)
-  (Θ : InternalGrading k C) (Ψ : InternalGrading k D)
+  (Γ : InternalGrading k A ℤ) (Δ : InternalGrading k B ℤ)
+  (Θ : InternalGrading k C ℤ) (Ψ : InternalGrading k D ℤ)
   [GradedAlgebra Γ.piece] [GradedAlgebra Δ.piece]
   [GradedAlgebra Θ.piece] [GradedAlgebra Ψ.piece]
   (M : GradedModuleCat.{vM} (Γ.tensorProduct Δ.opposite).piece)
@@ -46,23 +46,23 @@ variable {k : Type uk} {A : Type uA} {B : Type uB} {C : Type uC} {D : Type uD}
   (P : GradedModuleCat.{vP} (Θ.tensorProduct Ψ.opposite).piece)
 
 private local instance assocLeftModule {S T : Type*} [Ring S] [Ring T]
-    [Algebra k S] [Algebra k T] (G : InternalGrading k S) (H : InternalGrading k T)
+    [Algebra k S] [Algebra k T] (G : InternalGrading k S ℤ) (H : InternalGrading k T ℤ)
     (X : GradedModuleCat (G.tensorProduct H.opposite).piece) : Module S X :=
   TauCeti.Algebra.TensorProduct.moduleLeft (k := k) (A := S) (B := Tᵐᵒᵖ) X
 private local instance assocRightModule {S T : Type*} [Ring S] [Ring T]
-    [Algebra k S] [Algebra k T] (G : InternalGrading k S) (H : InternalGrading k T)
+    [Algebra k S] [Algebra k T] (G : InternalGrading k S ℤ) (H : InternalGrading k T ℤ)
     (X : GradedModuleCat (G.tensorProduct H.opposite).piece) : Module Tᵐᵒᵖ X :=
   TauCeti.Algebra.TensorProduct.moduleRight (k := k) (A := S) (B := Tᵐᵒᵖ) X
 private local instance assocLeftTower {S T : Type*} [Ring S] [Ring T]
-    [Algebra k S] [Algebra k T] (G : InternalGrading k S) (H : InternalGrading k T)
+    [Algebra k S] [Algebra k T] (G : InternalGrading k S ℤ) (H : InternalGrading k T ℤ)
     (X : GradedModuleCat (G.tensorProduct H.opposite).piece) : IsScalarTower k S X :=
   TauCeti.Algebra.TensorProduct.moduleLeftIsScalarTower (k := k) (A := S) (B := Tᵐᵒᵖ) X
 private local instance assocRightTower {S T : Type*} [Ring S] [Ring T]
-    [Algebra k S] [Algebra k T] (G : InternalGrading k S) (H : InternalGrading k T)
+    [Algebra k S] [Algebra k T] (G : InternalGrading k S ℤ) (H : InternalGrading k T ℤ)
     (X : GradedModuleCat (G.tensorProduct H.opposite).piece) : IsScalarTower k Tᵐᵒᵖ X :=
   TauCeti.Algebra.TensorProduct.moduleRightIsScalarTower (k := k) (A := S) (B := Tᵐᵒᵖ) X
 private local instance assocComm {S T : Type*} [Ring S] [Ring T]
-    [Algebra k S] [Algebra k T] (G : InternalGrading k S) (H : InternalGrading k T)
+    [Algebra k S] [Algebra k T] (G : InternalGrading k S ℤ) (H : InternalGrading k T ℤ)
     (X : GradedModuleCat (G.tensorProduct H.opposite).piece) : SMulCommClass S Tᵐᵒᵖ X :=
   TauCeti.Algebra.TensorProduct.moduleSMulCommClass (k := k) (A := S) (B := Tᵐᵒᵖ) X
 
@@ -190,7 +190,8 @@ private def assocLinear : L →ₗ[A ⊗[k] Dᵐᵒᵖ] R :=
 
 private theorem assocLinear_apply (x : L) :
     assocLinear Γ Δ Θ Ψ M N P x = assocCarrier Γ Δ Θ Ψ M N P x := by
-  rw [assocLinear, TauCeti.Algebra.TensorProduct.linearMapOfFactors_apply, LinearEquiv.coe_coe]
+  rw [assocLinear, TauCeti.Algebra.TensorProduct.linearMapOfFactors_apply,
+      LinearEquiv.coe_toLinearMap]
 
 private def assocEnvelopeEquiv : L ≃ₗ[A ⊗[k] Dᵐᵒᵖ] R :=
   LinearEquiv.ofBijective (assocLinear Γ Δ Θ Ψ M N P)
@@ -221,26 +222,26 @@ private theorem assocCarrier_mem {r : ℤ} {x : L} (hx : x ∈ (L).grading.piece
         have ht := bimoduleTensorTmul_mem Γ Δ Ψ M NP hm
           (bimoduleTensorTmul_mem Δ Θ Ψ N P hn hp)
         simpa only [add_assoc] using ht) hy
-      simpa only [f, LinearMap.coe_mk, AddHom.coe_mk, add_zero, LinearEquiv.coe_coe]
+      simpa only [f, LinearMap.coe_mk, AddHom.coe_mk, add_zero, LinearEquiv.coe_toLinearMap]
         using hinner) hx
-  simpa only [add_zero, LinearEquiv.coe_coe] using h
+  simpa only [add_zero, LinearEquiv.coe_toLinearMap] using h
 
 private theorem assocEnvelopeEquiv_homogeneous :
     LinearMap.IsHomogeneous (assocEnvelopeEquiv Γ Δ Θ Ψ M N P).toLinearMap
       (L).grading.piece (R).grading.piece 0 :=
   LinearMap.isHomogeneous_def.2 fun r x hx ↦ by
-    rw [add_zero, LinearEquiv.coe_coe, assocEnvelopeEquiv_apply]
+    rw [add_zero, LinearEquiv.coe_toLinearMap, assocEnvelopeEquiv_apply]
     exact assocCarrier_mem Γ Δ Θ Ψ M N P hx
 
 /-- Reassociation of graded bimodule tensors, balanced over the two middle algebras. -/
 def bimoduleTensorAssociator : L ≅ R :=
   isoMk (assocEnvelopeEquiv Γ Δ Θ Ψ M N P) (fun r x ↦ ⟨
     fun hx ↦ by
-      simpa only [add_zero, LinearEquiv.coe_coe] using
+      simpa only [add_zero, LinearEquiv.coe_toLinearMap] using
         (assocEnvelopeEquiv_homogeneous Γ Δ Θ Ψ M N P).map_mem hx,
     fun hx ↦ by
       have h := (assocEnvelopeEquiv_homogeneous Γ Δ Θ Ψ M N P).linearEquiv_symm.map_mem hx
-      simpa only [add_zero, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] using h⟩)
+      simpa only [add_zero, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] using h⟩)
 
 /-- The graded associator changes only the parentheses of a nested pure tensor. -/
 @[simp]
@@ -248,7 +249,7 @@ theorem bimoduleTensorAssociator_hom_tmul (m : M) (n : N) (p : P) :
     (bimoduleTensorAssociator Γ Δ Θ Ψ M N P).hom.hom
       (bimoduleTensorTmul Γ Θ Ψ MN P (bimoduleTensorTmul Γ Δ Θ M N m n) p) =
       bimoduleTensorTmul Γ Δ Ψ M NP m (bimoduleTensorTmul Δ Θ Ψ N P n p) := by
-  simp only [bimoduleTensorAssociator, isoMk_hom_hom, LinearEquiv.coe_coe,
+  simp only [bimoduleTensorAssociator, isoMk_hom_hom, LinearEquiv.coe_toLinearMap,
     assocEnvelopeEquiv_apply, assocCarrier_tmul]
 
 /-- The inverse graded associator restores the original nested pure tensor. -/
@@ -258,7 +259,7 @@ theorem bimoduleTensorAssociator_inv_tmul (m : M) (n : N) (p : P) :
       (bimoduleTensorTmul Γ Δ Ψ M NP m (bimoduleTensorTmul Δ Θ Ψ N P n p)) =
       bimoduleTensorTmul Γ Θ Ψ MN P (bimoduleTensorTmul Γ Δ Θ M N m n) p := by
   apply (assocEnvelopeEquiv Γ Δ Θ Ψ M N P).injective
-  simp only [bimoduleTensorAssociator, isoMk_inv_hom, LinearEquiv.coe_coe,
+  simp only [bimoduleTensorAssociator, isoMk_inv_hom, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply, assocEnvelopeEquiv_apply, assocCarrier_tmul]
 
 /-- Reassociation is natural in each of the three bimodule maps. -/

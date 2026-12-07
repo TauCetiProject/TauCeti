@@ -7,6 +7,7 @@ module
 
 import Mathlib.Algebra.FiveLemma
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RingTheory.Flat.Basic
 
@@ -33,6 +34,11 @@ where `P` runs through the free abelian sheaves `ℤ_U` on opens `U` and a short
 
 ## Main statements
 
+- `TauCeti.Abelian.ExtWithAction.bijective_X₃_of_shortExact`,
+  `TauCeti.Abelian.ExtWithAction.bijective_X₂_of_shortExact`,
+  `TauCeti.Abelian.ExtWithAction.bijective_X₁_of_shortExact`: two-out-of-three on short exact
+  sequences for any family of additive maps `M ⊗[A] ExtWithAction ρ P n →+ ExtWithAction σ P n`
+  commuting with `precompLinearMap`, with `M` flat over `A`.
 - `TauCeti.Abelian.ExtWithAction.bijective_baseChange_of_iso`,
   `TauCeti.Abelian.ExtWithAction.bijective_baseChange_biprod`,
   `TauCeti.Abelian.ExtWithAction.bijective_baseChange_of_shortExact`: the closure
@@ -64,53 +70,37 @@ namespace ExtWithAction
 noncomputable instance (P : C) (n : ℕ) : AddCommGroup (ExtWithAction ρ P n) :=
   inferInstanceAs (AddCommGroup (Ext P F n))
 
-/-- The action of `A` on `Ext P F n` induced by `ρ`, as a ring homomorphism to the additive
-endomorphisms. -/
-noncomputable def smulEnd (P : C) (n : ℕ) : A →+* AddMonoid.End (Ext P F n) where
-  toFun a := (mk₀ (ρ a).asHom).postcomp P (add_zero n)
-  map_one' := by
-    ext x
-    -- AddMonoid.End.one evaluates to the identity, and postcomp evaluates to Ext.comp.
-    change x.comp (mk₀ (ρ 1).asHom) (add_zero n) = x
-    rw [map_one, End.one_asHom]
-    exact comp_mk₀_id x
-  map_mul' a b := by
-    ext x
-    -- Endomorphism multiplication is composition; postcomp exposes its two Ext factors.
-    change x.comp (mk₀ (ρ (a * b)).asHom) (add_zero n) =
-      (x.comp (mk₀ (ρ b).asHom) (add_zero n)).comp (mk₀ (ρ a).asHom) (add_zero n)
-    rw [map_mul, End.mul_asHom, comp_assoc_of_third_deg_zero, mk₀_comp_mk₀]
-  map_zero' := by
-    ext x
-    -- The zero endomorphism evaluates to zero, while postcomp evaluates to Ext.comp.
-    change x.comp (mk₀ (ρ 0).asHom) (add_zero n) = 0
-    rw [map_zero, End.zero_asHom, mk₀_zero]
-    exact comp_zero _ _ _ _ _
-  map_add' a b := by
-    ext x
-    -- Addition of endomorphisms is pointwise, and each postcomp evaluates to Ext.comp.
-    change x.comp (mk₀ (ρ (a + b)).asHom) (add_zero n) =
-      x.comp (mk₀ (ρ a).asHom) (add_zero n) + x.comp (mk₀ (ρ b).asHom) (add_zero n)
-    rw [map_add, End.add_asHom, mk₀_add]
-    exact comp_add _ _ _ _
-
+/-- The action of `A` on `Ext P F n` pulled back along `ρ` from Mathlib's action
+`CategoryTheory.Abelian.Ext.moduleEndRight` of `End F` by postcomposition. -/
 noncomputable instance (P : C) (n : ℕ) : Module A (ExtWithAction ρ P n) :=
-  Module.compHom (Ext P F n) (smulEnd ρ P n)
+  Module.compHom (Ext P F n) ρ
 
 /-- The identification of `ExtWithAction ρ P n` with `Ext P F n`. -/
 noncomputable def toExt {P : C} {n : ℕ} : ExtWithAction ρ P n ≃+ Ext P F n := AddEquiv.refl _
 
+/-- The identification with `Ext P F n` does not change the underlying class. -/
+lemma toExt_apply {P : C} {n : ℕ} (x : ExtWithAction ρ P n) : toExt ρ x = x :=
+  (rfl)
+
 @[simp]
 lemma toExt_smul {P : C} {n : ℕ} (a : A) (x : ExtWithAction ρ P n) :
     toExt ρ (a • x) = (toExt ρ x).comp (mk₀ (ρ a).asHom) (add_zero n) :=
-  (rfl)
+  smul_end_def (ρ a) (toExt ρ x)
+
+/-- Scalar multiplication on a class coming from an `Ext` group is postcomposition with
+the scalar endomorphism on the coefficients. -/
+@[simp]
+lemma smul_toExt_symm {P : C} {n : ℕ} (a : A) (y : Ext P F n) :
+    a • (toExt ρ).symm y = (toExt ρ).symm (y.comp (mk₀ (ρ a).asHom) (add_zero n)) := by
+  apply (toExt ρ).injective
+  rw [toExt_smul, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
 
 /-- Precomposition with `α : Ext P P' m` is `A`-linear. -/
 noncomputable def precompLinearMap {P P' : C} {m : ℕ} (α : Ext P P' m) {n n' : ℕ} (h : m + n = n') :
     ExtWithAction ρ P' n →ₗ[A] ExtWithAction ρ P n' where
   toFun x := (toExt ρ).symm (α.comp (toExt ρ x) h)
   map_add' x y := comp_add α (toExt ρ x) (toExt ρ y) h
-  map_smul' a x := (comp_assoc_of_third_deg_zero α (toExt ρ x) (mk₀ (ρ a).asHom) h).symm
+  map_smul' a x := comp_end_smul α (toExt ρ x) h (ρ a)
 
 @[simp]
 lemma toExt_precompLinearMap {P P' : C} {m : ℕ} (α : Ext P P' m) {n n' : ℕ} (h : m + n = n')
@@ -274,6 +264,109 @@ lemma bijective_baseChange_biprod {P₁ P₂ : C} {n : ℕ}
 
 end BaseChange
 
+section TwoOutOfThree
+
+variable {A B : Type*} [CommRing A] [Semiring B] (M : Type*) [AddCommGroup M] [Module A M]
+  [Module.Flat A M] {F G : C} (ρ : A →+* End F) (σ : B →+* End G)
+  (φ : ∀ (P : C) (n : ℕ), M ⊗[A] ExtWithAction ρ P n →+ ExtWithAction σ P n)
+  (hφ : ∀ {P P' : C} {m k k' : ℕ} (α : Ext P P' m) (h : m + k = k'),
+    (φ P k').comp ((precompLinearMap ρ α h).lTensor M).toAddMonoidHom =
+      (precompLinearMap σ α h).toAddMonoidHom.comp (φ P' k))
+
+include hφ
+
+/-- **Two out of three (right term)** for a family of maps
+`M ⊗[A] ExtWithAction ρ P n →+ ExtWithAction σ P n` commuting with `precompLinearMap`, with `M`
+flat over `A`. -/
+lemma bijective_X₃_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
+    (h₁ : ∀ n, Function.Bijective (φ S.X₁ n)) (h₂ : ∀ n, Function.Bijective (φ S.X₂ n)) (n : ℕ) :
+    Function.Bijective (φ S.X₃ n) := by
+  have := hS.epi_g
+  cases n with
+  | zero =>
+    exact AddMonoidHom.bijective_of_bijective_of_injective_of_left_exact
+      (hc₁ := (hφ (mk₀ S.g) (zero_add 0)).symm) (hc₂ := (hφ (mk₀ S.f) (zero_add 0)).symm)
+      (hf₁ := Module.Flat.lTensor_exact M (exact_precompLinearMap_mk₀_g_f ρ hS 0))
+      (hg₁ := exact_precompLinearMap_mk₀_g_f σ hS 0)
+      (hi₂ := h₂ 0) (hi₃ := (h₁ 0).injective)
+      (hf₀ := Module.Flat.lTensor_preserves_injective_linearMap _
+        (precomp_mk₀_injective_of_epi F S.g))
+      (hg₀ := precomp_mk₀_injective_of_epi G S.g)
+  | succ n =>
+    exact AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective
+      (hc₁ := (hφ (mk₀ S.f) (zero_add n)).symm) (hc₂ := (hφ hS.extClass (add_comm 1 n)).symm)
+      (hc₃ := (hφ (mk₀ S.g) (zero_add (n + 1))).symm)
+      (hc₄ := (hφ (mk₀ S.f) (zero_add (n + 1))).symm)
+      (hf₁ := Module.Flat.lTensor_exact M (exact_precompLinearMap_mk₀_f_extClass ρ hS n))
+      (hf₂ := Module.Flat.lTensor_exact M (exact_precompLinearMap_extClass_mk₀_g ρ hS n))
+      (hf₃ := Module.Flat.lTensor_exact M (exact_precompLinearMap_mk₀_g_f ρ hS (n + 1)))
+      (hg₁ := exact_precompLinearMap_mk₀_f_extClass σ hS n)
+      (hg₂ := exact_precompLinearMap_extClass_mk₀_g σ hS n)
+      (hg₃ := exact_precompLinearMap_mk₀_g_f σ hS (n + 1))
+      (hi₁ := (h₂ n).surjective) (hi₂ := h₁ n) (hi₄ := h₂ (n + 1)) (hi₅ := (h₁ (n + 1)).injective)
+
+/-- **Two out of three (middle term)** for a family of maps
+`M ⊗[A] ExtWithAction ρ P n →+ ExtWithAction σ P n` commuting with `precompLinearMap`, with `M`
+flat over `A`. -/
+lemma bijective_X₂_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
+    (h₁ : ∀ n, Function.Bijective (φ S.X₁ n)) (h₃ : ∀ n, Function.Bijective (φ S.X₃ n)) (n : ℕ) :
+    Function.Bijective (φ S.X₂ n) := by
+  have := hS.epi_g
+  cases n with
+  | zero =>
+    exact AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective
+      (f₁ := (0 : PUnit.{1} →+ M ⊗[A] ExtWithAction ρ S.X₃ 0))
+      (g₁ := (0 : PUnit.{1} →+ ExtWithAction σ S.X₃ 0))
+      (i₁ := AddMonoidHom.id PUnit.{1})
+      (hc₁ := by ext; simp) (hc₂ := (hφ (mk₀ S.g) (zero_add 0)).symm)
+      (hc₃ := (hφ (mk₀ S.f) (zero_add 0)).symm) (hc₄ := (hφ hS.extClass (add_comm 1 0)).symm)
+      (hf₁ := (LinearMap.exact_zero_iff_injective (R := A) PUnit.{1}
+        ((precompLinearMap ρ (mk₀ S.g) (zero_add 0)).lTensor M)).mpr
+        (Module.Flat.lTensor_preserves_injective_linearMap _
+          (precomp_mk₀_injective_of_epi F S.g)))
+      (hf₂ := Module.Flat.lTensor_exact M (exact_precompLinearMap_mk₀_g_f ρ hS 0))
+      (hf₃ := Module.Flat.lTensor_exact M (exact_precompLinearMap_mk₀_f_extClass ρ hS 0))
+      (hg₁ := (LinearMap.exact_zero_iff_injective (R := ℤ) PUnit.{1}
+        (precompLinearMap σ (mk₀ S.g) (zero_add 0)).toAddMonoidHom.toIntLinearMap).mpr
+        (precomp_mk₀_injective_of_epi G S.g))
+      (hg₂ := exact_precompLinearMap_mk₀_g_f σ hS 0)
+      (hg₃ := exact_precompLinearMap_mk₀_f_extClass σ hS 0)
+      (hi₁ := Function.surjective_id) (hi₂ := h₃ 0) (hi₄ := h₁ 0) (hi₅ := (h₃ 1).injective)
+  | succ n =>
+    exact AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective
+      (hc₁ := (hφ hS.extClass (add_comm 1 n)).symm)
+      (hc₂ := (hφ (mk₀ S.g) (zero_add (n + 1))).symm)
+      (hc₃ := (hφ (mk₀ S.f) (zero_add (n + 1))).symm)
+      (hc₄ := (hφ hS.extClass (add_comm 1 (n + 1))).symm)
+      (hf₁ := Module.Flat.lTensor_exact M (exact_precompLinearMap_extClass_mk₀_g ρ hS n))
+      (hf₂ := Module.Flat.lTensor_exact M (exact_precompLinearMap_mk₀_g_f ρ hS (n + 1)))
+      (hf₃ := Module.Flat.lTensor_exact M (exact_precompLinearMap_mk₀_f_extClass ρ hS (n + 1)))
+      (hg₁ := exact_precompLinearMap_extClass_mk₀_g σ hS n)
+      (hg₂ := exact_precompLinearMap_mk₀_g_f σ hS (n + 1))
+      (hg₃ := exact_precompLinearMap_mk₀_f_extClass σ hS (n + 1))
+      (hi₁ := (h₁ n).surjective) (hi₂ := h₃ (n + 1)) (hi₄ := h₁ (n + 1))
+      (hi₅ := (h₃ (n + 2)).injective)
+
+/-- **Two out of three (left term)** for a family of maps
+`M ⊗[A] ExtWithAction ρ P n →+ ExtWithAction σ P n` commuting with `precompLinearMap`, with `M`
+flat over `A`. -/
+lemma bijective_X₁_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
+    (h₂ : ∀ n, Function.Bijective (φ S.X₂ n)) (h₃ : ∀ n, Function.Bijective (φ S.X₃ n)) (n : ℕ) :
+    Function.Bijective (φ S.X₁ n) :=
+  AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective
+    (hc₁ := (hφ (mk₀ S.g) (zero_add n)).symm) (hc₂ := (hφ (mk₀ S.f) (zero_add n)).symm)
+    (hc₃ := (hφ hS.extClass (add_comm 1 n)).symm)
+    (hc₄ := (hφ (mk₀ S.g) (zero_add (n + 1))).symm)
+    (hf₁ := Module.Flat.lTensor_exact M (exact_precompLinearMap_mk₀_g_f ρ hS n))
+    (hf₂ := Module.Flat.lTensor_exact M (exact_precompLinearMap_mk₀_f_extClass ρ hS n))
+    (hf₃ := Module.Flat.lTensor_exact M (exact_precompLinearMap_extClass_mk₀_g ρ hS n))
+    (hg₁ := exact_precompLinearMap_mk₀_g_f σ hS n)
+    (hg₂ := exact_precompLinearMap_mk₀_f_extClass σ hS n)
+    (hg₃ := exact_precompLinearMap_extClass_mk₀_g σ hS n)
+    (hi₁ := (h₃ n).surjective) (hi₂ := h₂ n) (hi₄ := h₃ (n + 1)) (hi₅ := (h₂ (n + 1)).injective)
+
+end TwoOutOfThree
+
 section FlatBaseChange
 
 variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B] {F G : C}
@@ -288,49 +381,9 @@ the five lemma for the long exact sequences of `Ext`-groups, the first one tenso
 lemma bijective_baseChange_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
     (h₁ : ∀ n, Function.Bijective (baseChange ρ σ η hη S.X₁ n))
     (h₂ : ∀ n, Function.Bijective (baseChange ρ σ η hη S.X₂ n)) (n : ℕ) :
-    Function.Bijective (baseChange ρ σ η hη S.X₃ n) := by
-  have := hS.epi_g
-  have hc {P P' : C} {m : ℕ} (α : Ext P P' m) {k k' : ℕ} (h : m + k = k') :=
-    (baseChange_comp_lTensor_precompLinearMap ρ σ η hη α h).symm
-  cases n with
-  | zero =>
-    exact AddMonoidHom.bijective_of_bijective_of_injective_of_left_exact
-      (f₁ := ((precompLinearMap ρ (mk₀ S.g) (zero_add 0)).lTensor B).toAddMonoidHom)
-      (f₂ := ((precompLinearMap ρ (mk₀ S.f) (zero_add 0)).lTensor B).toAddMonoidHom)
-      (g₁ := (precompLinearMap σ (mk₀ S.g) (zero_add 0)).toAddMonoidHom)
-      (g₂ := (precompLinearMap σ (mk₀ S.f) (zero_add 0)).toAddMonoidHom)
-      (i₁ := (baseChange ρ σ η hη S.X₃ 0).toAddMonoidHom)
-      (i₂ := (baseChange ρ σ η hη S.X₂ 0).toAddMonoidHom)
-      (i₃ := (baseChange ρ σ η hη S.X₁ 0).toAddMonoidHom)
-      (hc₁ := hc _ _) (hc₂ := hc _ _)
-      (hf₁ := Module.Flat.lTensor_exact B (exact_precompLinearMap_mk₀_g_f ρ hS 0))
-      (hg₁ := exact_precompLinearMap_mk₀_g_f σ hS 0) (hi₂ := h₂ 0) (hi₃ := (h₁ 0).1)
-      (hf₀ := Module.Flat.lTensor_preserves_injective_linearMap _
-        (precomp_mk₀_injective_of_epi F S.g))
-      (hg₀ := precomp_mk₀_injective_of_epi G S.g)
-  | succ n =>
-    exact AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective
-      (f₁ := ((precompLinearMap ρ (mk₀ S.f) (zero_add n)).lTensor B).toAddMonoidHom)
-      (f₂ := ((precompLinearMap ρ hS.extClass (add_comm 1 n)).lTensor B).toAddMonoidHom)
-      (f₃ := ((precompLinearMap ρ (mk₀ S.g) (zero_add (n + 1))).lTensor B).toAddMonoidHom)
-      (f₄ := ((precompLinearMap ρ (mk₀ S.f) (zero_add (n + 1))).lTensor B).toAddMonoidHom)
-      (g₁ := (precompLinearMap σ (mk₀ S.f) (zero_add n)).toAddMonoidHom)
-      (g₂ := (precompLinearMap σ hS.extClass (add_comm 1 n)).toAddMonoidHom)
-      (g₃ := (precompLinearMap σ (mk₀ S.g) (zero_add (n + 1))).toAddMonoidHom)
-      (g₄ := (precompLinearMap σ (mk₀ S.f) (zero_add (n + 1))).toAddMonoidHom)
-      (i₁ := (baseChange ρ σ η hη S.X₂ n).toAddMonoidHom)
-      (i₂ := (baseChange ρ σ η hη S.X₁ n).toAddMonoidHom)
-      (i₃ := (baseChange ρ σ η hη S.X₃ (n + 1)).toAddMonoidHom)
-      (i₄ := (baseChange ρ σ η hη S.X₂ (n + 1)).toAddMonoidHom)
-      (i₅ := (baseChange ρ σ η hη S.X₁ (n + 1)).toAddMonoidHom)
-      (hc₁ := hc _ _) (hc₂ := hc _ _) (hc₃ := hc _ _) (hc₄ := hc _ _)
-      (hf₁ := Module.Flat.lTensor_exact B (exact_precompLinearMap_mk₀_f_extClass ρ hS n))
-      (hf₂ := Module.Flat.lTensor_exact B (exact_precompLinearMap_extClass_mk₀_g ρ hS n))
-      (hf₃ := Module.Flat.lTensor_exact B (exact_precompLinearMap_mk₀_g_f ρ hS (n + 1)))
-      (hg₁ := exact_precompLinearMap_mk₀_f_extClass σ hS n)
-      (hg₂ := exact_precompLinearMap_extClass_mk₀_g σ hS n)
-      (hg₃ := exact_precompLinearMap_mk₀_g_f σ hS (n + 1))
-      (hi₁ := (h₂ n).2) (hi₂ := h₁ n) (hi₄ := h₂ (n + 1)) (hi₅ := (h₁ (n + 1)).1)
+    Function.Bijective (baseChange ρ σ η hη S.X₃ n) :=
+  bijective_X₃_of_shortExact B ρ σ (fun P k ↦ (baseChange ρ σ η hη P k).toAddMonoidHom)
+    (fun α h ↦ baseChange_comp_lTensor_precompLinearMap ρ σ η hη α h) hS h₁ h₂ n
 
 end FlatBaseChange
 

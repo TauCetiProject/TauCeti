@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
+import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Tangent.CoordChange
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
@@ -26,13 +28,14 @@ complex tangent bundle with the tangent bundle of the underlying real manifold.
 
 We work with arbitrary compatible normed field extensions and self-modelled manifolds.
 The fibrewise linear comparison uses the native self-model over the smaller field.
-The comparison uses `TauCeti.tangentCoordChange_restrictScalars` on chart overlaps;
+The comparison uses `ModelWithCorners.tangentCoordChange_restrictScalars` on chart overlaps;
 no equality of the two tangent-bundle topologies is assumed. Both manifold instances are
 explicit so that both tangent-bundle topologies can be named. The smaller-field instance can
 always be installed locally using `IsManifold.restrictScalars`.
 
 ## Main results
 
+* `TangentSpace.complexToRealEquiv`: the fibrewise real-linear comparison for `ℝ ⊆ ℂ`.
 * `TangentBundle.restrictScalarsHomeomorph` and `TangentBundle.restrictScalarsDiffeomorph`:
   the topological and smooth total-space comparisons.
 * `TangentBundle.restrictScalarsHomeomorph_tangentMap`: compatibility with tangent maps.
@@ -49,6 +52,35 @@ noncomputable section
 open Bundle Set
 open scoped ContDiff Manifold
 
+namespace TangentSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {M : Type*} [TopologicalSpace M]
+  [ChartedSpace E M]
+
+/-- The tangent space at `x` of a complex manifold is, over `ℝ`, the tangent space at `x` of the
+underlying real manifold: a tangent vector is read in the same model coordinates on both sides.
+This is the fibre of `TangentBundle.restrictScalarsHomeomorph` for `ℝ ⊆ ℂ`. It is stated only
+for this pair of fields because Mathlib gives tangent spaces over `ℂ` their real structure through
+`Module.complexToReal`; for a general field extension there is no `𝕜`-module structure on tangent
+spaces over `𝕜'`. -/
+def complexToRealEquiv (x : M) : TangentSpace 𝓘(ℂ, E) x ≃L[ℝ] TangentSpace 𝓘(ℝ, E) x :=
+  ((tangentSpaceCastModel 𝓘(ℂ, E) x).restrictScalars ℝ).trans
+    (tangentSpaceCastModel 𝓘(ℝ, E) x).symm
+
+@[simp]
+theorem complexToRealEquiv_apply (x : M) (v : TangentSpace 𝓘(ℂ, E) x) :
+    complexToRealEquiv x v =
+      (tangentSpaceCastModel 𝓘(ℝ, E) x).symm (tangentSpaceCastModel 𝓘(ℂ, E) x v) :=
+  (rfl)
+
+@[simp]
+theorem complexToRealEquiv_symm_apply (x : M) (v : TangentSpace 𝓘(ℝ, E) x) :
+    (complexToRealEquiv x).symm v =
+      (tangentSpaceCastModel 𝓘(ℂ, E) x).symm (tangentSpaceCastModel 𝓘(ℝ, E) x v) :=
+  (rfl)
+
+end TangentSpace
+
 namespace TangentBundle
 
 variable (𝕜 : Type*) {𝕜' : Type*}
@@ -60,9 +92,9 @@ variable (𝕜 : Type*) {𝕜' : Type*}
 preferred model coordinates. Continuity is established separately using bundle charts. -/
 private def restrictScalarsEquiv : TangentBundle 𝓘(𝕜', E) M ≃ TangentBundle 𝓘(𝕜, E) M where
   toFun p := ⟨p.proj, (tangentSpaceCastModel 𝓘(𝕜, E) p.proj).symm
-    (tangentSpaceCastModel 𝓘(𝕜', E) p.proj p.2)⟩
+    (tangentSpaceCastModel 𝓘(𝕜', E) p.proj p.snd)⟩
   invFun p := ⟨p.proj, (tangentSpaceCastModel 𝓘(𝕜', E) p.proj).symm
-    (tangentSpaceCastModel 𝓘(𝕜, E) p.proj p.2)⟩
+    (tangentSpaceCastModel 𝓘(𝕜, E) p.proj p.snd)⟩
   left_inv p := by simp
   right_inv p := by simp
 
@@ -72,17 +104,16 @@ private theorem trivializationAt_restrictScalarsEquiv (x : M)
     (p : TangentBundle 𝓘(𝕜', E) M) (hp : p.proj ∈ (chartAt E x).source) :
     trivializationAt E (TangentSpace 𝓘(𝕜, E)) x (restrictScalarsEquiv 𝕜 M p) =
       trivializationAt E (TangentSpace 𝓘(𝕜', E)) x p := by
-  have h := TauCeti.tangentCoordChange_restrictScalars 𝕜 (𝕜' := 𝕜')
-    (x := p.proj) (y := x) ⟨mem_chart_source E p.proj, hp⟩
+  have h := TauCeti.tangentCoordChange_modelWithCornersSelf_restrictScalars_apply 𝕜 (𝕜' := 𝕜')
+    ⟨mem_chart_source E p.proj, hp⟩ (tangentSpaceCastModel 𝓘(𝕜', E) p.proj p.snd)
   rw [TangentBundle.trivializationAt_apply, TangentBundle.trivializationAt_apply]
   -- The carrier equivalence is defined through the model casts; the coordinate changes
   -- below act on the resulting vectors in E.
   change (p.proj, tangentCoordChange 𝓘(𝕜, E) p.proj x p.proj
-    (tangentSpaceCastModel 𝓘(𝕜', E) p.proj p.2)) =
+    (tangentSpaceCastModel 𝓘(𝕜', E) p.proj p.snd)) =
     (p.proj, tangentCoordChange 𝓘(𝕜', E) p.proj x p.proj
-      (tangentSpaceCastModel 𝓘(𝕜', E) p.proj p.2))
+      (tangentSpaceCastModel 𝓘(𝕜', E) p.proj p.snd))
   rw [h]
-  rfl
 
 private theorem continuous_restrictScalarsEquiv :
     Continuous (restrictScalarsEquiv 𝕜 (𝕜' := 𝕜') (E := E) M) := by

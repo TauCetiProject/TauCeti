@@ -1,0 +1,113 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.BigOperators.Group.List.Basic
+public import Mathlib.CategoryTheory.EssentiallySmall
+public import Mathlib.CategoryTheory.SingleObj
+public import TauCeti.CategoryTheory.Functor.OfSequence
+
+/-!
+# One-object categories of opposite monoids
+
+For a monoid `M`, the one-object category `SingleObj M` has the elements of `M` as endomorphisms
+of its object `∗`, composed by `f ≫ g = g * f`. Reversing the multiplication is the same as
+reversing the composition: `SingleObj Mᵐᵒᵖ` is isomorphic to the opposite category
+`(SingleObj M)ᵒᵖ`, a morphism `op a` going to `a.op`. The category `SingleObj M` is also
+essentially small as soon as `M` is small, since it has one object.
+
+In `SingleObj Mᵐᵒᵖ` composition is multiplication in `M` in the written order, so the composite
+`c₀ ⟶ cₙ` of a sequence of arrows `fᵢ : cᵢ ⟶ cᵢ₊₁` is the product `f₀ ⋯ fₙ₋₁` in `M`
+(`CategoryTheory.SingleObj.unop_ofSequence_map_homOfLE_zero`). This is how sequence conditions on
+the one-object category of left modules over a ring, such as T-nilpotence, become conditions on
+products in the ring.
+
+## Main definitions
+
+* `CategoryTheory.SingleObj.mulOppositeEquiv M : SingleObj Mᵐᵒᵖ ≌ (SingleObj M)ᵒᵖ`, with the
+  computation lemmas `mulOppositeEquiv_functor_obj`, `mulOppositeEquiv_functor_map`,
+  `mulOppositeEquiv_inverse_obj` and `mulOppositeEquiv_inverse_map`.
+
+## Main results
+
+* The instance `EssentiallySmall.{w} (SingleObj M)` for a `w`-small monoid `M`.
+* `CategoryTheory.SingleObj.unop_ofSequence_map_homOfLE_zero`: in `SingleObj Mᵐᵒᵖ`, the composite
+  of the first `n` arrows of a sequence is the product of the arrows in `M`, in order.
+-/
+
+public section
+
+universe w
+
+open Opposite
+
+namespace CategoryTheory.SingleObj
+
+variable (M : Type*) [Monoid M]
+
+/-- The isomorphism of categories `SingleObj Mᵐᵒᵖ ≌ (SingleObj M)ᵒᵖ`: a morphism `op a` goes to
+`a.op`. -/
+def mulOppositeEquiv : SingleObj Mᵐᵒᵖ ≌ (SingleObj M)ᵒᵖ where
+  functor :=
+    { obj _ := op (SingleObj.star M)
+      map f := Quiver.Hom.op (X := SingleObj.star M) (Y := SingleObj.star M) (MulOpposite.unop f)
+      map_id _ := rfl
+      map_comp _ _ := rfl }
+  inverse :=
+    { obj _ := SingleObj.star Mᵐᵒᵖ
+      map f := (MulOpposite.op f.unop : Mᵐᵒᵖ)
+      map_id _ := rfl
+      map_comp _ _ := rfl }
+  unitIso := Iso.refl _
+  counitIso := Iso.refl _
+
+variable {M}
+
+/-- The functor of `mulOppositeEquiv M` sends the object to `op ∗`. -/
+@[simp]
+theorem mulOppositeEquiv_functor_obj (X : SingleObj Mᵐᵒᵖ) :
+    (mulOppositeEquiv M).functor.obj X = op (SingleObj.star M) :=
+  (rfl)
+
+/-- The functor of `mulOppositeEquiv M` sends `op a` to `a.op`. -/
+@[simp]
+theorem mulOppositeEquiv_functor_map {X Y : SingleObj Mᵐᵒᵖ} (f : X ⟶ Y) :
+    (mulOppositeEquiv M).functor.map f =
+      Quiver.Hom.op (X := SingleObj.star M) (Y := SingleObj.star M) (MulOpposite.unop f) :=
+  (rfl)
+
+/-- The inverse of `mulOppositeEquiv M` sends the object to `∗`. -/
+@[simp]
+theorem mulOppositeEquiv_inverse_obj (X : (SingleObj M)ᵒᵖ) :
+    (mulOppositeEquiv M).inverse.obj X = SingleObj.star Mᵐᵒᵖ :=
+  (rfl)
+
+/-- The inverse of `mulOppositeEquiv M` sends `a.op` to `op a`. -/
+@[simp]
+theorem mulOppositeEquiv_inverse_map {X Y : (SingleObj M)ᵒᵖ} (f : X ⟶ Y) :
+    (mulOppositeEquiv M).inverse.map f = (MulOpposite.op f.unop : Mᵐᵒᵖ) :=
+  (rfl)
+
+/-- **Composites of sequences in `SingleObj Mᵐᵒᵖ`.** The composite `c₀ ⟶ cₙ` of a sequence of
+arrows `fᵢ : cᵢ ⟶ cᵢ₊₁` is the product `f₀ ⋯ fₙ₋₁` in `M`: passing through the multiplicative
+opposite puts the newest factor on the right. -/
+theorem unop_ofSequence_map_homOfLE_zero {c : ℕ → SingleObj Mᵐᵒᵖ} (f : ∀ i, c i ⟶ c (i + 1))
+    (n : ℕ) :
+    MulOpposite.unop ((Functor.ofSequence f).map (homOfLE (Nat.zero_le n))) =
+      ((List.range n).map fun i ↦ MulOpposite.unop (f i)).prod := by
+  induction n with
+  | zero => simp [SingleObj.id_as_one]
+  | succ n ih =>
+    rw [Functor.ofSequence_map_homOfLE_le_succ f (Nat.zero_le n), SingleObj.comp_as_mul,
+      MulOpposite.unop_mul, ih, List.prod_range_succ]
+
+/-- A one-object category is essentially small as soon as its endomorphism monoid is small. -/
+instance [Small.{w} M] : EssentiallySmall.{w} (SingleObj M) :=
+  have : Small.{w} (SingleObj M) := inferInstanceAs (Small.{w} Unit)
+  have : LocallySmall.{w} (SingleObj M) := ⟨fun _ _ ↦ inferInstanceAs (Small.{w} M)⟩
+  essentiallySmall_of_small_of_locallySmall _
+
+end CategoryTheory.SingleObj

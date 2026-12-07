@@ -15,10 +15,12 @@ Applying a continuous linear functional to an `F`-valued Sobolev field gives a s
 function. `TauCeti.WeakDerivStep.toW1pL` bundles this operation as a bounded linear map into
 `W1p`, using the Riesz correspondence to turn the projected derivative into a gradient.
 Its value is the projected field, and its gradient pairs with a direction as the functional
-applied to the original weak derivative.
+applied to the original weak derivative. For a field given by representatives rather than as a
+graph element, `TauCeti.W1p.exists_value_inner_gradient_ae_eq_clm_of_hasWeakFDerivOn` gives the
+scalar Sobolev function directly.
 
-For finite-dimensional `F`, applying a scalar embedding `W^{1,p}(Ω) → L^{p⋆}(Ω)` to every
-coordinate in a basis embeds the selected field into `L^{p⋆}(Ω; F)`
+For finite-dimensional `F`, applying a scalar embedding `W^{1,p}(Ω) → L^{p⋆}(U)`, `U ⊆ Ω`, to
+every coordinate in a basis embeds the selected field into `L^{p⋆}(U; F)`
 (`TauCeti.WeakDerivStep.exists_lpEmbeddingL_of_ae_eq`).
 
 The preceding space and its field-selection map remain arbitrary. This permits coordinatewise
@@ -126,11 +128,11 @@ def toW1pL (base : X →L[ℝ] Lp F p (mu.restrict Omega)) (ℓ : F →L[ℝ] �
         ((scalarGradientL ℓ).compLpL p (mu.restrict Omega) (weakFDeriv base u))
         (hasWeakFDerivOn_compLpL_base_prev base ℓ u)
       map_add' := fun u v ↦ W1p.ext_value (by
-        simp only [← W1p.valueL_apply, map_add]
-        simp only [W1p.valueL_apply, W1p.value_mk, ← prevL_apply, map_add])
+        simp only [map_add]
+        simp only [W1p.value_mk, ← prevL_apply, map_add])
       map_smul' := fun c u ↦ W1p.ext_value (by
-        simp only [← W1p.valueL_apply, map_smul]
-        simp only [W1p.valueL_apply, W1p.value_mk, ← prevL_apply, map_smul,
+        simp only [map_smul]
+        simp only [W1p.value_mk, ← prevL_apply, map_smul,
           RingHom.id_apply]) }
     (‖ℓ‖ * (‖base‖ + 1)) (norm_mk_scalarProjection_le base ℓ)
 
@@ -164,38 +166,60 @@ theorem inner_gradient_toW1pL_ae (base : X →L[ℝ] Lp F p (mu.restrict Omega))
   rw [hx]
   exact inner_scalarGradientL_apply ℓ _ h
 
+/-- **Scalar projections of Sobolev fields are Sobolev functions.** If `u ∈ Lᵖ(Ω; F)` has a weak
+derivative `D ∈ Lᵖ` on `Ω` and `ℓ` is a continuous linear functional on `F`, then `ℓ ∘ u` is
+represented by an element of `W^{1,p}(Ω)` whose weak gradient pairs with `w` to `ℓ (D w)`. -/
+theorem _root_.TauCeti.W1p.exists_value_inner_gradient_ae_eq_clm_of_hasWeakFDerivOn
+    {u : E → F} {D : E → E →L[ℝ] F} (hu : MemLp u p (mu.restrict Omega))
+    (hD : MemLp D p (mu.restrict Omega)) (h : HasWeakFDerivOn mu Omega u D) (ℓ : F →L[ℝ] ℝ) :
+    ∃ v : W1p mu Omega p, W1p.value v =ᵐ[mu.restrict Omega] (fun x ↦ ℓ (u x)) ∧
+      ∀ᵐ x ∂mu.restrict Omega, ∀ w : E, ⟪W1p.gradient v x, w⟫_ℝ = ℓ (D x w) := by
+  let base := ContinuousLinearMap.id ℝ (Lp F p (mu.restrict Omega))
+  have hmk : HasWeakFDerivOn mu Omega (base (hu.toLp u)) (hD.toLp D) :=
+    (h.congr_ae hu.coeFn_toLp.symm).congr_ae_deriv hD.coeFn_toLp.symm
+  refine ⟨toW1pL base ℓ (mk base (hu.toLp u) (hD.toLp D) hmk), ?_, ?_⟩
+  · rw [value_toW1pL, prev_mk, ContinuousLinearMap.id_apply]
+    filter_upwards [ℓ.coeFn_compLpL (hu.toLp u), hu.coeFn_toLp] with x hx hux
+    rw [hx, hux]
+  · filter_upwards [inner_gradient_toW1pL_ae base ℓ (mk base (hu.toLp u) (hD.toLp D) hmk),
+      hD.coeFn_toLp] with x hx hDx w
+    rw [hx, weakFDeriv_mk, hDx]
+
 /-- The scalar projection has an explicit operator-norm bound. -/
 theorem norm_toW1pL_le (base : X →L[ℝ] Lp F p (mu.restrict Omega)) (ℓ : F →L[ℝ] ℝ) :
     ‖toW1pL base ℓ‖ ≤ ‖ℓ‖ * (‖base‖ + 1) := by
   unfold toW1pL
   exact LinearMap.mkContinuous_norm_le _ (by positivity) _
 
-/-- **Coordinatewise lifting of a scalar embedding.** If a bounded linear map
-`S : W^{1,p}(Ω) → L^{p⋆}(Ω)` represents the values and `F` is finite-dimensional, then the field
-selected by `base` lies in `L^{p⋆}(Ω; F)`, continuously in the graph norm. In a basis of `F`, each
-coordinate of the field is a scalar Sobolev function (`TauCeti.WeakDerivStep.toW1pL`), to which
-`S` applies. -/
+/-- **Coordinatewise lifting of a scalar embedding.** Let `U ⊆ Ω`. If a bounded linear map
+`S : W^{1,p}(Ω) → L^{p⋆}(U)` represents the values on `U` and `F` is finite-dimensional, then the
+field selected by `base` lies in `L^{p⋆}(U; F)`, continuously in the graph norm. In a basis of `F`,
+each coordinate of the field is a scalar Sobolev function (`TauCeti.WeakDerivStep.toW1pL`), to
+which `S` applies. For `U = Ω` this lifts an embedding `W^{1,p}(Ω) → L^{p⋆}(Ω)`; for a smaller
+`U` it lifts an interior embedding. -/
 theorem exists_lpEmbeddingL_of_ae_eq [FiniteDimensional ℝ F] {pstar : ENNReal}
-    [Fact (1 ≤ pstar)] (S : W1p mu Omega p →L[ℝ] Lp ℝ pstar (mu.restrict Omega))
-    (hS : ∀ u, S u =ᵐ[mu.restrict Omega] W1p.value u)
+    [Fact (1 ≤ pstar)] {U : Set E} (hU : U ⊆ Omega)
+    (S : W1p mu Omega p →L[ℝ] Lp ℝ pstar (mu.restrict U))
+    (hS : ∀ u, S u =ᵐ[mu.restrict U] W1p.value u)
     (base : X →L[ℝ] Lp F p (mu.restrict Omega)) :
-    ∃ V : WeakDerivStep mu Omega p base →L[ℝ] Lp F pstar (mu.restrict Omega),
-      ∀ u, V u =ᵐ[mu.restrict Omega] base (prev base u) := by
+    ∃ V : WeakDerivStep mu Omega p base →L[ℝ] Lp F pstar (mu.restrict U),
+      ∀ u, V u =ᵐ[mu.restrict U] base (prev base u) := by
   classical
   let b := Module.finBasis ℝ F
   let ℓ := fun i ↦ (b.coord i).toContinuousLinearMap
   refine ⟨∑ i, ((ContinuousLinearMap.toSpanSingleton ℝ (b i)).compLpL pstar
-    (mu.restrict Omega)).comp (S.comp (toW1pL base (ℓ i))), fun u ↦ ?_⟩
+    (mu.restrict U)).comp (S.comp (toW1pL base (ℓ i))), fun u ↦ ?_⟩
   have hcoord : ∀ i, ((ContinuousLinearMap.toSpanSingleton ℝ (b i)).compLpL pstar
-      (mu.restrict Omega)) (S (toW1pL base (ℓ i) u)) =ᵐ[mu.restrict Omega]
+      (mu.restrict U)) (S (toW1pL base (ℓ i) u)) =ᵐ[mu.restrict U]
         fun x ↦ (b.coord i) (base (prev base u) x) • b i := fun i ↦ by
     filter_upwards [(ContinuousLinearMap.toSpanSingleton ℝ (b i)).coeFn_compLpL
       (S (toW1pL base (ℓ i) u)), hS (toW1pL base (ℓ i) u),
-      (ℓ i).coeFn_compLpL (base (prev base u))] with x h1 h2 h3
+      ae_restrict_of_ae_restrict_of_subset hU
+        ((ℓ i).coeFn_compLpL (base (prev base u)))] with x h1 h2 h3
     rw [h1, ContinuousLinearMap.toSpanSingleton_apply, h2, value_toW1pL, h3]
     rfl
   filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ (fun i ↦
-      ((ContinuousLinearMap.toSpanSingleton ℝ (b i)).compLpL pstar (mu.restrict Omega))
+      ((ContinuousLinearMap.toSpanSingleton ℝ (b i)).compLpL pstar (mu.restrict U))
         (S (toW1pL base (ℓ i) u))),
     ae_all_iff.mpr hcoord] with x hsum hcoords
   rw [sum_apply]

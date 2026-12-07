@@ -29,11 +29,15 @@ opposite DG and `A∞` objects without changing their sign convention.
 ## Main results
 
 * `InternalGrading.op_mem_opposite_piece_iff`: `op` preserves each degree.
-* `InternalGrading.oppositeGradedAlgebra`: a graded algebra induces one on its opposite.
+* `InternalGrading.oppositeGradedAlgebra` and
+  `InternalGrading.ofDecompositionOppositeGradedAlgebra`: a graded algebra induces one on its
+  opposite.
 * `instGradedSMulOppositeSelf`: right multiplication respects an internal grading whenever
   multiplication does, including for nonunital multiplication.
 * `instGradedSMulTrivialGradingOpposite`: any action of an opposite module that vanishes when
   either argument is zero respects the trivial gradings.
+* `instGradedSMulTrivialGradingOppositeOfIsCentralScalar`: right scalar multiplication by the
+  trivially graded base ring preserves every grading when `op r` acts as `r`.
 * `TauCeti.op_smul_mem_of_mem_graded`: right scalar multiplication by a homogeneous element of
   degree `e` shifts module degrees by `e`.
 * `InternalGrading.op_koszulTwist`: the Koszul twist commutes with `op`.
@@ -62,18 +66,23 @@ variable {R : Type u} {M : Type v}
   [Semiring R] [AddCommMonoid M] [Module R M]
 
 /-- The internal grading on the multiplicative opposite, with `op x` in the same degree as `x`. -/
-noncomputable def opposite (G : InternalGrading R M) : InternalGrading R Mᵐᵒᵖ :=
+noncomputable def opposite (G : InternalGrading R M ℤ) : InternalGrading R Mᵐᵒᵖ ℤ :=
   G.map (opLinearEquiv R)
 
 /-- The degree-`p` opposite piece is the image of the original piece under `op`. -/
 @[simp]
-theorem opposite_piece (G : InternalGrading R M) (p : ℤ) :
+theorem opposite_piece (G : InternalGrading R M ℤ) (p : ℤ) :
     G.opposite.piece p = (G.piece p).map (opLinearEquiv R).toLinearMap :=
   G.map_piece (opLinearEquiv R) p
 
+/-- A homogeneous piece vanishes exactly when its opposite piece vanishes. -/
+theorem opposite_piece_eq_bot_iff (G : InternalGrading R M ℤ) (p : ℤ) :
+    G.opposite.piece p = ⊥ ↔ G.piece p = ⊥ := by
+  simp
+
 /-- An opposite element belongs to degree `p` exactly when the original element does. This is the
 special case of `mem_opposite_piece_iff` that `simp` already reaches. -/
-theorem op_mem_opposite_piece_iff (G : InternalGrading R M) (p : ℤ) (x : M) :
+theorem op_mem_opposite_piece_iff (G : InternalGrading R M ℤ) (p : ℤ) (x : M) :
     op x ∈ G.opposite.piece p ↔ x ∈ G.piece p := by
   simp [opposite]
 
@@ -81,19 +90,19 @@ theorem op_mem_opposite_piece_iff (G : InternalGrading R M) (p : ℤ) (x : M) :
 
 This is not a `simp` lemma: `opposite_piece` already rewrites the left-hand side to a
 `Submodule.map`, from which the `simp` set reaches the same right-hand side. -/
-theorem mem_opposite_piece_iff (G : InternalGrading R M) (p : ℤ) (x : Mᵐᵒᵖ) :
+theorem mem_opposite_piece_iff (G : InternalGrading R M ℤ) (p : ℤ) (x : Mᵐᵒᵖ) :
     x ∈ G.opposite.piece p ↔ x.unop ∈ G.piece p := by
   simp [opposite]
 
 /-- Passage to the multiplicative opposite is homogeneous of degree zero. -/
-theorem isHomogeneous_op (G : InternalGrading R M) :
-    TauCeti.LinearMap.IsHomogeneous
+theorem isHomogeneous_op (G : InternalGrading R M ℤ) :
+    LinearMap.IsHomogeneous
       (opLinearEquiv R).toLinearMap G.piece G.opposite.piece 0 :=
   G.isHomogeneous_map (opLinearEquiv R)
 
 /-- Returning from the multiplicative opposite is homogeneous of degree zero. -/
-theorem isHomogeneous_unop (G : InternalGrading R M) :
-    TauCeti.LinearMap.IsHomogeneous
+theorem isHomogeneous_unop (G : InternalGrading R M ℤ) :
+    LinearMap.IsHomogeneous
       (opLinearEquiv R).symm.toLinearMap G.opposite.piece G.piece 0 :=
   G.isHomogeneous_map_symm (opLinearEquiv R)
 
@@ -105,7 +114,7 @@ variable {R : Type u} {M : Type v}
   [Ring R] [AddCommMonoid M] [Module R M]
 
 /-- The Koszul twist commutes with the linear equivalence to the multiplicative opposite. -/
-theorem opLinearEquiv_comp_koszulTwist (G : InternalGrading R M) (q : ℤ) :
+theorem opLinearEquiv_comp_koszulTwist (G : InternalGrading R M ℤ) (q : ℤ) :
     (opLinearEquiv R).toLinearMap ∘ₗ G.koszulTwist q =
       G.opposite.koszulTwist q ∘ₗ (opLinearEquiv R).toLinearMap := by
   ext x
@@ -113,14 +122,14 @@ theorem opLinearEquiv_comp_koszulTwist (G : InternalGrading R M) (q : ℤ) :
 
 /-- Applying the Koszul twist and then `op` agrees with twisting the opposite element. -/
 @[simp]
-theorem op_koszulTwist (G : InternalGrading R M) (q : ℤ) (x : M) :
+theorem op_koszulTwist (G : InternalGrading R M ℤ) (q : ℤ) (x : M) :
     op (G.koszulTwist q x) = G.opposite.koszulTwist q (op x) := by
   exact LinearMap.congr_fun (G.opLinearEquiv_comp_koszulTwist q) x
 
 /-- Applying the Koszul twist to an opposite element and then `unop` agrees with twisting its
 underlying element. -/
 @[simp]
-theorem unop_koszulTwist (G : InternalGrading R M) (q : ℤ) (x : Mᵐᵒᵖ) :
+theorem unop_koszulTwist (G : InternalGrading R M ℤ) (q : ℤ) (x : Mᵐᵒᵖ) :
     unop (G.opposite.koszulTwist q x) = G.koszulTwist q x.unop := by
   have h := congrArg unop (G.op_koszulTwist q x.unop)
   simpa only [op_unop, unop_op] using h.symm
@@ -133,7 +142,7 @@ variable {R : Type u} {M : Type v}
   [CommRing R] [AddCommMonoid M] [Module R M]
 
 /-- The quadratic twist commutes with the linear equivalence to the multiplicative opposite. -/
-theorem opLinearEquiv_comp_quadraticTwist (G : InternalGrading R M) :
+theorem opLinearEquiv_comp_quadraticTwist (G : InternalGrading R M ℤ) :
     (opLinearEquiv R).toLinearMap ∘ₗ G.quadraticTwist =
       G.opposite.quadraticTwist ∘ₗ (opLinearEquiv R).toLinearMap := by
   apply G.linearMap_ext
@@ -143,14 +152,14 @@ theorem opLinearEquiv_comp_quadraticTwist (G : InternalGrading R M) :
 
 /-- Applying the quadratic twist and then `op` agrees with twisting the opposite element. -/
 @[simp]
-theorem op_quadraticTwist (G : InternalGrading R M) (x : M) :
+theorem op_quadraticTwist (G : InternalGrading R M ℤ) (x : M) :
     op (G.quadraticTwist x) = G.opposite.quadraticTwist (op x) := by
   exact LinearMap.congr_fun G.opLinearEquiv_comp_quadraticTwist x
 
 /-- Applying the quadratic twist to an opposite element and then `unop` agrees with twisting its
 underlying element. -/
 @[simp]
-theorem unop_quadraticTwist (G : InternalGrading R M) (x : Mᵐᵒᵖ) :
+theorem unop_quadraticTwist (G : InternalGrading R M ℤ) (x : Mᵐᵒᵖ) :
     unop (G.opposite.quadraticTwist x) = G.quadraticTwist x.unop := by
   have h := congrArg unop (G.op_quadraticTwist x.unop)
   simpa only [op_unop, unop_op] using h.symm
@@ -162,7 +171,7 @@ section GradedMonoid
 variable {R : Type u} {A : Type v}
   [Semiring R] [AddCommMonoid A] [Module R A] [Monoid A]
 
-variable (G : InternalGrading R A) [SetLike.GradedMonoid G.piece]
+variable (G : InternalGrading R A ℤ) [SetLike.GradedMonoid G.piece]
 
 /-- The opposite pieces are multiplicative: reversing the factors reverses their degrees, which
 does not change their sum in the integer grading. -/
@@ -183,12 +192,39 @@ section GradedAlgebra
 variable {R : Type u} {A : Type v}
   [CommSemiring R] [Semiring A] [Algebra R A]
 
-variable (G : InternalGrading R A) [SetLike.GradedMonoid G.piece]
+variable (G : InternalGrading R A ℤ) [SetLike.GradedMonoid G.piece]
 
 /-- An internally graded algebra induces the internal graded algebra on its multiplicative
 opposite. -/
 noncomputable instance oppositeGradedAlgebra : GradedAlgebra G.opposite.piece :=
   G.opposite.isInternal.gradedAlgebra
+
+/-- The degree-zero ring of the ordinary opposite is the opposite of the degree-zero ring. -/
+def opGradeZeroRingEquiv : (G.piece 0)ᵐᵒᵖ ≃+* G.opposite.piece 0 where
+  toFun x := ⟨MulOpposite.op (x.unop : A), (G.op_mem_opposite_piece_iff _ _).2 x.unop.prop⟩
+  invFun x := MulOpposite.op ⟨x.val.unop, (G.mem_opposite_piece_iff _ _).1 x.prop⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_mul' _ _ := rfl
+
+/-- The forward equivalence takes the opposite of the underlying degree-zero element. -/
+@[simp] theorem opGradeZeroRingEquiv_apply (x : (G.piece 0)ᵐᵒᵖ) :
+    (G.opGradeZeroRingEquiv x : Aᵐᵒᵖ) = op (x.unop : A) := by
+  unfold opGradeZeroRingEquiv
+  rfl
+
+/-- The inverse equivalence recovers the underlying degree-zero element. -/
+@[simp] theorem opGradeZeroRingEquiv_symm_apply (x : G.opposite.piece 0) :
+    ((G.opGradeZeroRingEquiv.symm x).unop : A) = (x : Aᵐᵒᵖ).unop := by
+  unfold opGradeZeroRingEquiv
+  rfl
+
+/-- A graded algebra induces the internal graded algebra on the multiplicative opposite of
+`InternalGrading.ofDecomposition 𝒜`. -/
+noncomputable instance ofDecompositionOppositeGradedAlgebra (𝒜 : ℤ → Submodule R A)
+    [GradedAlgebra 𝒜] : GradedAlgebra (InternalGrading.ofDecomposition 𝒜).opposite.piece :=
+  (InternalGrading.ofDecomposition 𝒜).oppositeGradedAlgebra
 
 end GradedAlgebra
 
@@ -211,6 +247,21 @@ instance instGradedSMulTrivialGradingOpposite {M : Type*} [AddCommMonoid M] [Mod
     rcases ha with rfl | rfl
     · rcases hx with rfl | rfl <;> simp
     · simp
+
+/-- Right scalar multiplication by the trivially graded base ring preserves every piece of any
+family closed under scalar multiplication and containing zero, when `op r` acts as `r`. This is the
+right-handed counterpart of `instGradedSMulTrivialGrading`. -/
+instance instGradedSMulTrivialGradingOppositeOfIsCentralScalar {M σ : Type*} [Zero M]
+    [SMulWithZero R M] [SMul Rᵐᵒᵖ M] [IsCentralScalar R M] [SetLike σ M] [ZeroMemClass σ M]
+    [SMulMemClass σ R M] (ℳ : ℤ → σ) :
+    SetLike.GradedSMul (InternalGrading.ofDecomposition (trivialGrading R R)).opposite.piece ℳ where
+  smul_mem := by
+    intro p q r m hr hm
+    obtain ⟨r, rfl⟩ := op_surjective r
+    rcases (mem_trivialGrading_iff R R).mp (by simpa using hr) with rfl | rfl
+    · simpa [op_smul_eq_smul] using SMulMemClass.smul_mem r hm
+    · rw [op_smul_eq_smul, zero_smul]
+      exact zero_mem _
 
 end TrivialGrading
 

@@ -8,7 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
-public import TauCeti.RingTheory.PowerSeries.Geometric
+public import TauCeti.RingTheory.PowerSeries.Geometric.Basic
+public import TauCeti.LinearAlgebra.Matrix.Determinant.OffsetSign
 
 /-!
 # The `h`--`e` convolution and the Toeplitz inverse
@@ -256,26 +257,13 @@ theorem det_submatrix_esymmToeplitz {ι : Type*} [Fintype ι] [DecidableEq ι] (
       (∏ i, (-1 : MvPolynomial σ R) ^ ((f i : ℕ))) *
         (Matrix.of fun i j : ι => esymmInt σ R ((g j : ℤ) - f i)).det *
           ∏ j, (-1 : MvPolynomial σ R) ^ ((g j : ℕ)) := by
-  -- Every entry is a row sign times a column sign times an entry of the unsigned family, so the
-  -- two determinant scaling lemmas peel the signs off one side at a time.
-  have hentries : (esymmToeplitz σ R N).submatrix f g =
-      Matrix.of fun i j : ι => (-1 : MvPolynomial σ R) ^ ((f i : ℕ)) *
-        ((-1 : MvPolynomial σ R) ^ ((g j : ℕ)) * esymmInt σ R ((g j : ℤ) - f i)) :=
-    Matrix.ext fun i j => esymmToeplitz_apply_eq_neg_one_pow_mul σ R N (f i) (g j)
-  have hcol : (Matrix.of fun i j : ι => (-1 : MvPolynomial σ R) ^ ((f i : ℕ)) *
-        ((-1 : MvPolynomial σ R) ^ ((g j : ℕ)) * esymmInt σ R ((g j : ℤ) - f i))).det =
-      (∏ i, (-1 : MvPolynomial σ R) ^ ((f i : ℕ))) *
-        (Matrix.of fun i j : ι =>
-          (-1 : MvPolynomial σ R) ^ ((g j : ℕ)) * esymmInt σ R ((g j : ℤ) - f i)).det :=
-    Matrix.det_mul_column _ (Matrix.of fun i j : ι =>
-      (-1 : MvPolynomial σ R) ^ ((g j : ℕ)) * esymmInt σ R ((g j : ℤ) - f i))
-  have hrow : (Matrix.of fun i j : ι =>
-        (-1 : MvPolynomial σ R) ^ ((g j : ℕ)) * esymmInt σ R ((g j : ℤ) - f i)).det =
-      (∏ j, (-1 : MvPolynomial σ R) ^ ((g j : ℕ))) *
-        (Matrix.of fun i j : ι => esymmInt σ R ((g j : ℤ) - f i)).det :=
-    Matrix.det_mul_row _ (Matrix.of fun i j : ι => esymmInt σ R ((g j : ℤ) - f i))
-  rw [hentries, hcol, hrow]
-  ring
+  -- The entries are indexed by the row offset `-f i` plus the column offset `g j`, so the
+  -- shared offset-sign calculation peels off one sign per row and one per column.
+  have h := det_neg_one_pow_toNat_mul (esymmInt σ R) (fun _ hr ↦ esymmInt_of_neg hr)
+    (fun i ↦ -((f i : ℕ) : ℤ)) (fun j ↦ ((g j : ℕ) : ℤ))
+  simp only [neg_add_eq_sub, Int.natAbs_neg, Int.natAbs_natCast] at h
+  rw [mul_right_comm, ← h]
+  exact congrArg Matrix.det (Matrix.ext fun i j ↦ esymmToeplitz_apply σ R N (f i) (g j))
 
 end Toeplitz
 

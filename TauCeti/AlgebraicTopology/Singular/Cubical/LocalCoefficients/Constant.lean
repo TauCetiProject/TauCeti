@@ -100,17 +100,17 @@ theorem twistedCubicalChainConstantEquiv_comp_ofCube {n : ℕ} (c : SingularCube
       Finsupp.lsingle c := by
   apply LinearMap.ext
   intro a
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     twistedCubicalChainConstantEquiv_ofCube, Iso.inv_hom_id_apply, Finsupp.lsingle_apply]
 
 /-- The constant-coefficient equivalence commutes with cubical boundaries. -/
 theorem twistedCubicalChainConstantEquiv_boundary (n : ℕ) :
     (twistedCubicalChainConstantEquiv R X n).toLinearMap ∘ₗ
         TwistedCubicalChain.boundary ((constantFunctor X).obj (ModuleCat.of R R)) n =
-      CubicalChain.boundary X R n ∘ₗ
+      CubicalChain.boundary X R R n ∘ₗ
         (twistedCubicalChainConstantEquiv R X (n + 1)).toLinearMap := by
   refine TwistedCubicalChain.hom_ext fun c ↦ LinearMap.ext fun a ↦ ?_
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     TwistedCubicalChain.boundary_ofCube, map_sum, map_zsmul, map_sub,
     twistedCubicalChainConstantEquiv_ofCube, TwistedCubicalChain.ofSubcube_apply,
     CubicalChain.boundary_single]
@@ -129,7 +129,7 @@ theorem twistedCubicalChainConstantEquiv_degenerate (n : ℕ) :
   · rw [Submodule.map_le_iff_le_comap]
     refine TwistedCubicalChain.degenerate_le fun c hc a ↦ ?_
     rw [Submodule.mem_comap]
-    rw [LinearEquiv.coe_coe, twistedCubicalChainConstantEquiv_ofCube]
+    rw [LinearEquiv.coe_toLinearMap, twistedCubicalChainConstantEquiv_ofCube]
     exact CubicalChain.single_mem_degenerate R hc _
   · rw [CubicalChain.degenerate_def]
     refine Submodule.span_le.2 ?_
@@ -138,7 +138,7 @@ theorem twistedCubicalChainConstantEquiv_degenerate (n : ℕ) :
       (FundamentalGroupoid.mk (c 0)))
     refine ⟨TwistedCubicalChain.ofCube ((constantFunctor X).obj (ModuleCat.of R R)) c
       (e.inv 1), TwistedCubicalChain.ofCube_mem_degenerate hc (e.inv 1), ?_⟩
-    rw [LinearEquiv.coe_coe, twistedCubicalChainConstantEquiv_ofCube]
+    rw [LinearEquiv.coe_toLinearMap, twistedCubicalChainConstantEquiv_ofCube]
     exact congrArg (single c) (Iso.inv_hom_id_apply e 1)
 
 variable (R X) in
@@ -158,7 +158,7 @@ theorem normalizedTwistedCubicalChainConstantEquiv_mk {n : ℕ}
     normalizedTwistedCubicalChainConstantEquiv R X n (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk (twistedCubicalChainConstantEquiv R X n x) := by
   rw [normalizedTwistedCubicalChainConstantEquiv, Submodule.Quotient.equiv_apply,
-    Submodule.mapQ_apply, LinearEquiv.coe_coe]
+    Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap]
 
 /-- The normalized constant-coefficient equivalence sends the class of a cube with a coefficient
 to the class of the corresponding singleton chain. -/
@@ -178,7 +178,7 @@ theorem normalizedTwistedCubicalChainConstantEquiv_boundary (n : ℕ) :
       NormalizedCubicalChain.boundary X R n ∘ₗ
         (normalizedTwistedCubicalChainConstantEquiv R X (n + 1)).toLinearMap := by
   refine Submodule.linearMap_qext _ (LinearMap.ext fun x ↦ ?_)
-  simpa only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simpa only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     Submodule.mkQ_apply, NormalizedTwistedCubicalChain.boundary_mk,
     normalizedTwistedCubicalChainConstantEquiv_mk, NormalizedCubicalChain.boundary_mk] using
     congrArg Submodule.Quotient.mk (LinearMap.congr_fun (twistedCubicalChainConstantEquiv_boundary

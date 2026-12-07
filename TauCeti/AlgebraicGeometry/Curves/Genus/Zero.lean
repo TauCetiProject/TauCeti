@@ -5,24 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine
-public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Classification
+public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.RationalPoint.Degree
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.RiemannRoch.Finiteness
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.SerreDuality
 public import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
+import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.Curves.Genus.BaseChange
 import TauCeti.AlgebraicGeometry.Curves.Genus.ConstantExtension
+import TauCeti.AlgebraicGeometry.Curves.Genus.Normalization
+import TauCeti.AlgebraicGeometry.Curves.SeparablePoint
 import TauCeti.AlgebraicGeometry.Curves.Smooth
 import TauCeti.AlgebraicGeometry.Geometrically.FunctionField
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Rational
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
+import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.AlgebraicGeometry.Scheme.Place.Proper
 import TauCeti.FieldTheory.FunctionField.Consequences.SeparablePlace
-import TauCeti.FieldTheory.RatFunc.Automorphism
 
 /-!
 # Curves of genus zero and the projective line
@@ -39,14 +41,16 @@ This is the geometric form of Stichtenoth's Proposition 1.6.3. The genus of `X` 
 `k(X)` (`TauCeti.AlgebraicGeometry.SchemeWeilDivisor.genus_eq_genus_functionField`), and a divisor
 of degree one on `X` is a divisor of degree one of `k(X)`, so the function field is rational
 (`TauCeti.nonempty_algEquiv_ratFunc_of_genus_eq_zero_of_divisor_degree_eq_one`). A `k`-isomorphism
-`k(X) ≃ k(t)` then identifies `X` with `ℙ¹_k` through the two-chart models of the two function
-fields: `X` is the two-chart model of `k(X)` (`AlgebraicGeometry.Scheme.isoTwoChartModel`), an
-isomorphism of function fields induces an isomorphism of two-chart models
-(`TauCeti.AlgebraicGeometry.twoChartModel.isoOfAlgEquiv`), and `ℙ¹_k` is the two-chart model of
-`k(t)` (`TauCeti.AlgebraicGeometry.projectiveLine.isoTwoChartModel`).
+`k(t) ≃ k(X)` then induces an isomorphism `X ≅ ℙ¹_k` over `k`
+(`AlgebraicGeometry.Scheme.isoProjectiveLine`).
 
-Genus zero alone does not suffice: the function field of a conic without rational points has genus
-zero but no divisor of degree one
+Over an algebraically closed field no regularity hypothesis is needed: a curve of arithmetic genus
+zero is regular, because normalization cannot lower its genus
+(`AlgebraicGeometry.Scheme.isRegular_of_genus_eq_zero`), and it has a rational point. So a curve
+over an algebraically closed field has genus zero exactly when it is the projective line.
+
+Over an arbitrary field, genus zero alone does not suffice: the function field of a conic without
+rational points has genus zero but no divisor of degree one
 (`TauCeti.not_exists_divisor_degree_eq_one_of_sq_add_sq_add_one_eq_zero`).
 
 It does suffice after a separable extension of degree at most two, for smooth curves. Let `X` be a
@@ -59,15 +63,8 @@ place is the place of a closed point `x` of `X`, with the same residue field. Ov
 integral and of genus zero, and it has a `K`-rational point, so it is `ℙ¹_K`. Taking `K = κ(x)`,
 `X` becomes the projective line over a separable extension of degree at most two.
 
-## Main definitions
-
-* `AlgebraicGeometry.Scheme.isoProjectiveLine`: the isomorphism `X ≅ ℙ¹_k` over `k` induced by a
-  `k`-isomorphism `k(t) ≃ k(X)`.
-
 ## Main results
 
-* `AlgebraicGeometry.Scheme.functionFieldMap_isoProjectiveLine_hom`: the pullback of rational
-  functions along `X.isoProjectiveLine e` is `e`.
 * `AlgebraicGeometry.Scheme.nonempty_algEquiv_ratFunc_of_genus_eq_zero_of_divisor_degree_eq_one`:
   a regular proper curve of genus zero with a divisor of degree one has rational function field.
 * `AlgebraicGeometry.Scheme.exists_iso_projectiveLine_of_genus_eq_zero_of_divisor_degree_eq_one`:
@@ -75,6 +72,9 @@ integral and of genus zero, and it has a `K`-rational point, so it is `ℙ¹_K`.
 * `AlgebraicGeometry.Scheme.exists_iso_projectiveLine_of_genus_eq_zero_of_section`: a regular
   proper curve of genus zero with a `k`-rational point is isomorphic to `ℙ¹_k`, with no hypothesis
   on the constants.
+* `AlgebraicGeometry.Scheme.finrank_cohomology_one_trivial_eq_zero_iff_exists_iso_projectiveLine`:
+  over an algebraically closed field, a curve has genus zero if and only if it is isomorphic to
+  `ℙ¹_k` over `k`.
 * `AlgebraicGeometry.Scheme.exists_iso_projectiveLine_of_isPullback_of_genus_eq_zero`: a smooth
   proper geometrically integral curve of genus zero becomes `ℙ¹_K` over every extension `K` in which
   it has a point.
@@ -91,6 +91,11 @@ integral and of genus zero, and it has a `K`-rational point, so it is `ℙ¹_K`.
   the case of genus zero.
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Corollary I.6.12 and
   Example IV.1.3.5.
+* [The Stacks Project, Section 53.10](https://stacks.math.columbia.edu/tag/0C6L), curves of genus
+  zero.
+* The case of an algebraically closed field is adapted from
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
+  `QPainleve/AlgebraicGeometry/Curves/GenusZero.lean`.
 -/
 
 public section
@@ -105,44 +110,6 @@ universe u
 variable {k : Type u} [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))] [X.IsCurveOver k]
   [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
 
-/-! ### The isomorphism induced by a rational function field -/
-
-/-- **A curve with rational function field is the projective line**: the isomorphism `X ≅ ℙ¹_k`
-induced by a `k`-isomorphism `e : k(t) ≃ k(X)`, through the two-chart models of `k(X)`, built from
-the function `e t`, and of `k(t)`, built from `t`. Its pullback of rational functions is `e`
-(`functionFieldMap_isoProjectiveLine_hom`). -/
-noncomputable def isoProjectiveLine (e : RatFunc k ≃ₐ[k] X.functionField) :
-    X ≅ projectiveLine k :=
-  X.isoTwoChartModel (RatFunc.transcendental_apply_X e.toAlgHom e.injective).ne_zero
-      (RatFunc.transcendental_apply_X e.toAlgHom e.injective) ≪≫
-    twoChartModel.isoOfAlgEquiv (IsFunctionField.ratFunc k) _ RatFunc.X_ne_zero
-      (RatFunc.transcendental_apply_X e.toAlgHom e.injective).ne_zero e
-      (hxt := RatFunc.transcendental_X)
-      (hx't := RatFunc.transcendental_apply_X e.toAlgHom e.injective) ≪≫
-    (projectiveLine.isoTwoChartModel k).symm
-
-/-- The isomorphism `X ⟶ ℙ¹_k` of `isoProjectiveLine` is a morphism over `k`. -/
-instance (e : RatFunc k ≃ₐ[k] X.functionField) :
-    (X.isoProjectiveLine e).hom.IsOver (Spec (.of k)) := by
-  rw [isoProjectiveLine, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
-    twoChartModel.isoOfAlgEquiv_hom]
-  infer_instance
-
-/-- **The pullback of rational functions along `X ≅ ℙ¹_k` is `e`**: under the identification of the
-function field of `ℙ¹_k` with `k(t)`, the pullback along `X.isoProjectiveLine e` is `e`. -/
-@[simp]
-theorem functionFieldMap_isoProjectiveLine_hom (e : RatFunc k ≃ₐ[k] X.functionField)
-    (z : RatFunc k) :
-    (X.isoProjectiveLine e).hom.functionFieldMap ((projectiveLine.functionFieldEquiv k).symm z) =
-      e z := by
-  simp only [isoProjectiveLine, Iso.trans_hom, Iso.symm_hom, twoChartModel.isoOfAlgEquiv_hom,
-    Hom.functionFieldMap_comp, CommRingCat.comp_apply]
-  rw [(AlgEquiv.eq_symm_apply _).mpr
-      (projectiveLine.functionFieldEquiv_functionFieldMap_isoTwoChartModel_inv k z),
-    (AlgEquiv.eq_symm_apply _).mpr
-      (twoChartModel.functionFieldEquiv_functionFieldMap_homOfAlgHom ..),
-    functionFieldMap_isoTwoChartModel_hom, AlgEquiv.coe_toAlgHom]
-
 /-! ### Curves of genus zero -/
 
 /-- **A curve of genus zero with a divisor of degree one has rational function field.** Let `X` be
@@ -156,7 +123,7 @@ theorem nonempty_algEquiv_ratFunc_of_genus_eq_zero_of_divisor_degree_eq_one
     Nonempty (X.functionField ≃ₐ[k] RatFunc k) := by
   have hX := IsCurveOver.topologicalKrullDim_eq_one (X := X) k
   have hdim := IsCurveOver.coheight_le_one (k := k) (X := X)
-  let _ : IsNoetherian X := IsCurveOver.isNoetherian k X
+  have : IsNoetherian X := IsCurveOver.isNoetherian k X
   have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
   have hex := IsCurveOver.valuativeCriterion_existence k X
   have := finiteDimensional_cohomology_one_trivial_of_isProper k hX
@@ -191,6 +158,33 @@ theorem exists_iso_projectiveLine_of_genus_eq_zero_of_section
   exact X.exists_iso_projectiveLine_of_genus_eq_zero_of_divisor_degree_eq_one
     (X.isIntegrallyClosedIn_functionField_of_section hs (x := x₀) rfl) hg
     (relativeDegree_ofPoint_of_section hs (x₀ := x₀) rfl)
+
+end AlgebraicGeometry.Scheme
+
+/-! ### Curves of genus zero over an algebraically closed field -/
+
+namespace AlgebraicGeometry.Scheme
+
+universe u
+
+variable {k : Type u} [Field k] [IsAlgClosed k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+  [X.IsCurveOver k]
+
+/-- **Curves of genus zero over an algebraically closed field.** A curve `X` over an algebraically
+closed field `k` has arithmetic genus zero, `dim_k H¹(X, 𝒪_X) = 0`, if and only if it is
+isomorphic to `ℙ¹_k` over `k`. No regularity is assumed: a curve of genus zero is regular
+(`AlgebraicGeometry.Scheme.isRegular_of_genus_eq_zero`). -/
+theorem finrank_cohomology_one_trivial_eq_zero_iff_exists_iso_projectiveLine :
+    finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0 ↔
+      ∃ e : X ≅ projectiveLine k, e.hom.IsOver (Spec (.of k)) := by
+  refine ⟨fun h ↦ ?_, fun ⟨e, _⟩ ↦ ?_⟩
+  · have := X.isRegular_of_genus_eq_zero ((genus_def k X).trans h)
+    have : IsNoetherian X := IsCurveOver.isNoetherian k X
+    obtain ⟨p, hp, -⟩ := isOpen_univ.isLocallyClosed.exists_rationalPoint_mem
+      (X ↘ Spec (.of k)) Set.univ_nonempty
+    exact X.exists_iso_projectiveLine_of_genus_eq_zero_of_section h hp
+  · rw [e.hom.finrank_cohomology_trivial_of_isIso k 1]
+    exact Module.finrank_zero_of_subsingleton
 
 end AlgebraicGeometry.Scheme
 
@@ -248,9 +242,6 @@ theorem exists_finrank_residueField_le_two_and_isSeparable_of_genus_eq_zero
   have := GeometricallyIntegral.isIntegral_of_subsingleton (X ↘ Spec (.of k))
   have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of k))
   have := IsCurveOver.of_smooth k X
-  have := isDiscreteValuationRing_stalk_of_smooth (X := X) k
-  have hdim := IsCurveOver.coheight_le_one (k := k) (X := X)
-  have hex := IsCurveOver.valuativeCriterion_existence k X
   have hF := IsCurveOver.isFunctionField (k := k) (X := X)
   have hk : IsIntegrallyClosedIn k X.functionField :=
     isIntegrallyClosedIn_functionField_of_geometricallyIntegral
@@ -260,13 +251,10 @@ theorem exists_finrank_residueField_le_two_and_isSeparable_of_genus_eq_zero
   -- sheaf `Ω_{X/k}`, so `k(X)` has a separating element.
   have := isInvertible_relativeDifferentials (X := X) k
   obtain ⟨t, -, _⟩ := exists_transcendental_and_isSeparable_adjoin_of_isInvertible hF
-  obtain ⟨P, hP, hsep⟩ := exists_place_degree_le_two_and_isSeparable_of_genus_eq_zero hF hk hgF t
+  obtain ⟨P, hP, _⟩ := exists_place_degree_le_two_and_isSeparable_of_genus_eq_zero hF hk hgF t
   -- The place is the place of a closed point, whose residue field is that of the place.
-  obtain ⟨x, rfl⟩ := CodimensionOnePoint.toPlace_surjective (k := k) hex hdim P
-  let e := X.toPlaceResidueFieldAlgEquiv (k := k) (x : X)
-  have := (X.toPlace (k := k) (x : X)).finiteDimensional_residueField hF
-  refine ⟨x, e.symm.toLinearEquiv.finiteDimensional, ?_, AlgEquiv.Algebra.isSeparable e.symm⟩
-  rwa [← Scheme.toPlace_degree]
+  obtain ⟨x, h₁, h₂, h₃⟩ := X.exists_finrank_residueField_eq_degree_and_isSeparable P
+  exact ⟨x, h₁, h₂ ▸ hP, h₃⟩
 
 /-- **A smooth curve of genus zero becomes the projective line over a separable extension of
 degree at most two.** Let `X` be a smooth proper geometrically integral curve over `k` with

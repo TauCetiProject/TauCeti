@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Sl2.Weyl.Cartan
 public import TauCeti.Algebra.Lie.Sl2.WeightedDiagram.Finite
 public import TauCeti.Algebra.Lie.AdjointAction.CartanConjugacy
 import TauCeti.Algebra.Lie.CartanExists
+import TauCeti.Algebra.Lie.Sl2.Borel
 import TauCeti.Algebra.Lie.Sl2.JacobsonMorozov
 import TauCeti.Algebra.Lie.Sl2.Spectrum
 import TauCeti.LinearAlgebra.Eigenspace.Semisimple
@@ -38,12 +39,15 @@ operator `ad h` is semisimple, so `h` lies in some Cartan subalgebra
 (`TauCeti.exists_isCartanSubalgebra_mem_of_isSemisimple_ad`), and an element of `Int(L)` carries
 that Cartan subalgebra onto `H` (`LieSubalgebra.exists_map_intLieAlgebraLieEquiv_eq`). Applying
 Jacobson–Morozov, every nonzero `ad`-nilpotent element is `Int(L)`-conjugate to the nilpositive
-element of a triple whose neutral element is dominant for `b`.
+element of a triple whose neutral element is dominant for `b`. That nilpositive element is an
+eigenvector of `ad h` with the positive eigenvalue `2`, so it lies in the positive nilradical `n⁺`
+of `b`: every `ad`-nilpotent element is `Int(L)`-conjugate into one fixed `n⁺`, so the nilpotent
+cone is the union of the `Int(L)`-translates of `n⁺`.
 
 Consequently every `Int(L)`-orbit of neutral elements of `sl₂` triples meets the finite set
 `RootPairing.Base.dominantNeutralElements b`, so there are only finitely many such orbits, at most
-`3 ^ rank`. This does not say that the dominant element in an orbit is unique, so it does not
-yet give a weighted Dynkin diagram attached to an orbit.
+`3 ^ rank`. That each orbit meets it exactly once is proved in
+`TauCeti.Algebra.Lie.Sl2.WeightedDiagram.Uniqueness`.
 
 ## Main results
 
@@ -55,6 +59,8 @@ yet give a weighted Dynkin diagram attached to an orbit.
   element is dominant for `b`.
 * `TauCeti.exists_mem_intLieAlgebra_isSl2Triple_smul_of_isNilpotent_ad`: every nonzero
   `ad`-nilpotent element is conjugate under `Int(L)` to the nilpositive element of such a triple.
+* `TauCeti.exists_mem_intLieAlgebra_smul_mem_positiveNilradical`: every `ad`-nilpotent element is
+  conjugate under `Int(L)` into the positive nilradical of `b`.
 * `RootPairing.Base.image_orbit_dominantNeutralElements`: the `Int(L)`-orbits of neutral elements
   are exactly the orbits of the dominant neutral elements.
 * `TauCeti.finite_image_orbit_setOf_exists_isSl2Triple` and
@@ -124,8 +130,8 @@ theorem exists_mem_intLieAlgebra_smul_mem_dominantNeutralElements_of_isAlgClosed
   -- then an inner automorphism `g₂` normalizing `H` makes it dominant
   obtain ⟨g₂, hg₂, h', hh', -, hg₂h, t₂⟩ :=
     exists_mem_intLieAlgebra_smul_mem_dominantNeutralElements b (h := ⟨_, hg₁h⟩)
-      (t.smul_of_mem_intLieAlgebra g₁.2)
-  exact ⟨g₂ * g₁, mul_mem hg₂ g₁.2, h', hh', by rwa [mul_smul],
+      (t.smul_of_mem_intLieAlgebra g₁.property)
+  exact ⟨g₂ * g₁, mul_mem hg₂ g₁.property, h', hh', by rwa [mul_smul],
     by simpa only [mul_smul] using t₂⟩
 
 end IsSl2Triple
@@ -177,6 +183,19 @@ theorem exists_mem_intLieAlgebra_isSl2Triple_smul_of_isNilpotent_ad (b : (rootSy
   obtain ⟨g, hg, h', hh', -, t'⟩ :=
     t.exists_mem_intLieAlgebra_smul_mem_dominantNeutralElements_of_isAlgClosed b
   exact ⟨g, hg, h', hh', _, t'⟩
+
+/-- **Every nilpotent element is conjugate into a fixed positive nilradical.** Over an
+algebraically closed field, for any Cartan subalgebra `H` and any base `b` of its root system,
+every `ad`-nilpotent element `e` is carried by some inner automorphism `g ∈ Int(L)` into the
+positive nilradical `n⁺` of `b`. -/
+theorem exists_mem_intLieAlgebra_smul_mem_positiveNilradical (b : (rootSystem H).Base) {e : L}
+    (he : IsNilpotent (ad K L e)) :
+    ∃ g ∈ intLieAlgebra K L, g • e ∈ positiveNilradical H b := by
+  rcases eq_or_ne e 0 with rfl | he0
+  · exact ⟨1, one_mem _, by simp⟩
+  obtain ⟨g, hg, h, hh, f, t⟩ :=
+    exists_mem_intLieAlgebra_isSl2Triple_smul_of_isNilpotent_ad b he he0
+  exact ⟨g, hg, t.mem_positiveNilradical ((b.mem_dominantNeutralElements_iff h).mp hh).2⟩
 
 variable (K L) in
 /-- **Finitely many orbits of neutral elements.** Over an algebraically closed field, the neutral

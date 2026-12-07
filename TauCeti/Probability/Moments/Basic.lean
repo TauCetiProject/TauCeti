@@ -8,40 +8,77 @@ module
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
+import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
-# Basic facts about moment-generating functions
+# Basic facts about moments and moment-generating functions
 
-This file supplements Mathlib's basic moment-generating-function API.
+This file supplements Mathlib's basic API for moments and moment-generating functions.
 
 ## Main results
 
-* `TauCeti.isProbabilityMeasure_of_mgf_zero_eq_one`: a measure is a probability measure if the
-  moment-generating function of any real-valued statistic equals `1` at zero.
-* `TauCeti.isFiniteMeasure_of_zero_mem_integrableExpSet`: a measure with an exponential moment at
-  `0` is finite.
-* `TauCeti.mgf_lt_one_of_nonneg_of_neg`: under a probability measure, the moment-generating
-  function of a nonnegative random variable that is not almost surely zero is strictly less than
-  `1` at every negative argument.
+* `AEMeasurable.mgf_le_tilt`: comparison of three exponential tilts for a finite measure.
+
+* `TauCeti.mgf_zero_eq_one_iff`: the moment-generating function of any real-valued statistic
+  equals `1` at zero if and only if the measure is a probability measure.
+* `TauCeti.zero_mem_integrableExpSet_iff`: a measure has an exponential moment at `0` if and only
+  if it is finite.
+* `ProbabilityTheory.HasLaw.mgf_eq`: a moment-generating function can be computed on the law of a
+  random variable.
+* `ProbabilityTheory.HasLaw.cgf_eq`: a cumulant-generating function can be computed on the law of a
+  random variable.
+* `TauCeti.centralMoment_eq_integral_sub_pow`: the central moment of a variable with known mean
+  `m` is the integral of `(X - m) ^ n`.
+* `TauCeti.mgf_lt_measureReal_univ_of_nonneg_of_neg`: under a finite measure, the
+  moment-generating function of a nonnegative random variable that is not almost surely zero is
+  strictly less than its value `μ.real Set.univ` at zero at every negative argument.
 * `TauCeti.mgf_id_conv`: the moment-generating function of a convolution of two s-finite measures
   on `ℝ` is the product of their moment-generating functions.  This is the transform side of
   `MeasureTheory.Measure.conv`, the companion of `MeasureTheory.charFun_conv`.
-* `TauCeti.ae_sum_eq_zero_of_sum_integral_sq_eq_zero`: a finite sum of square-integrable random
-  variables whose second moments sum to zero vanishes almost surely.
+* `TauCeti.sum_integral_sq_eq_zero_iff`: the second moments of finitely many random variables with
+  integrable squares sum to zero if and only if the variables all vanish almost surely.
 * `ProbabilityTheory.iIndepFun.mgf_sum_of_aemeasurable`: the moment-generating function of a finite
   sum of independent variables is the product of the factors, needing a.e. measurability only on
   the summation set.
-* `ProbabilityTheory.iIndepFun.integrable_exp_mul_sum_of_aemeasurable`: the exponential of a finite
-  sum of independent a.e. measurable variables is integrable when each factor is.
+* `ProbabilityTheory.iIndepFun.integrable_exp_mul_fun_sum`: the exponential of a finite sum of
+  independent variables is integrable when each factor is, with no measurability hypothesis.
 * `ProbabilityTheory.iIndepFun.mgf_sum_le_exp_sum`: exponential MGF bound for a finite sum of
   independent variables from coordinatewise exponential bounds.
+* `ProbabilityTheory.iIndepFun.integrable_exp_mul_sum_sub_const` and
+  `ProbabilityTheory.iIndepFun.mgf_sum_sub_const_le_exp_sum`: exponential integrability and
+  MGF bound for a finite shifted sum of independent variables.
 * `TauCeti.ofReal_mgf_sub_integral_le_lintegral`: symmetrization by Jensen's inequality, the
   moment-generating function of `f - 𝔼 f` is at most `∫∫ exp (t (f x - f y)) dμ(x) dμ(y)`.
-* `TauCeti.mgf_add_le_of_mgf_two_mul_le`, `TauCeti.mgf_add_le_exp_half_add`: AM-GM and
-  geometric-mean bounds for `mgf (X + Y)` without independence.
+* `TauCeti.memLp_exp_iff_integrable_exp_mul`: for `p > 0`, `exp Z` lies in `Lᵖ` if and only if
+  `exp (p Z)` is integrable.
+* `TauCeti.integrable_exp_mul_sum_of_integrable_exp_mul`: by Hölder's inequality,
+  `exp (t ∑ i ∈ s, X i)` is integrable when each `exp (p i t X i)` is, for exponents with
+  `∑ i ∈ s, (p i)⁻¹ = 1`, without independence.
+* `TauCeti.integrable_exp_mul_add_of_integrable_exp_two_mul`: `exp (θ (X + Y))` is integrable
+  when `exp (2θX)` and `exp (2θY)` are, without independence.
+* `TauCeti.mgf_add_le_sqrt_mgf_two_mul_mul`: by the Cauchy-Schwarz inequality,
+  `mgf (X + Y) μ θ ≤ √(mgf X μ (2θ) * mgf Y μ (2θ))` without independence.
+* `TauCeti.mgf_add_le_of_mgf_two_mul_le`, `TauCeti.mgf_add_le_exp_half_add`: its AM-GM and
+  exponential consequences.
+* `ProbabilityTheory.integrable_exp_mul_sub_const_iff`: shifting a variable by a constant preserves
+  integrability of `exp (t * X)`.
+* `ProbabilityTheory.mgf_sub_const`: `mgf (fun ω ↦ X ω - c) μ t = exp (-(t * c)) * mgf X μ t`.
+* `AEMeasurable.lintegral_ofReal_exp_mul_sub_sub_one_le_add_tsum`: Lebesgue-integral exponential
+  remainder series bound for `0 ≤ t`.
+* `TauCeti.mgf_sub_integral_le_exp_integral_exp_mul_sub_sub_one`: centred MGF bound by
+  `exp (E (exp (t * Y) - t * Y - 1))`.
+* `TauCeti.exp_mul_integral_le_mgf`: Jensen's inequality `exp (t E X) ≤ E exp (t X)` under a
+  probability measure.
+* `TauCeti.tendsto_mgf_sub_one_div_nhdsGT_zero` and `TauCeti.tendsto_cgf_div_nhdsGT_zero`: the
+  right derivatives of the moment and cumulant generating functions at `0` are the mean, when
+  `exp (t₀ X)` is integrable for some `t₀ > 0`, with no exponential moment at negative arguments.
 -/
 
 public section
@@ -52,31 +89,45 @@ namespace TauCeti
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → ℝ}
 
-/-- A measure is a probability measure if the moment-generating function of any real-valued
-statistic equals `1` at zero. -/
-theorem isProbabilityMeasure_of_mgf_zero_eq_one (hmgf : mgf X μ 0 = 1) :
-    IsProbabilityMeasure μ := by
-  rw [mgf_zero'] at hmgf
-  exact ⟨(ENNReal.toReal_eq_one_iff _).1 hmgf⟩
+/-- A random variable with a given law has the same moment-generating function as that law. -/
+theorem _root_.ProbabilityTheory.HasLaw.mgf_eq {ν : Measure ℝ} (hX : HasLaw X ν μ) (t : ℝ) :
+    mgf X μ t = mgf id ν t := by
+  rw [← mgf_id_map hX.aemeasurable, hX.map_eq]
 
-/-- A measure admitting an exponential moment at rate `0` is finite: at rate `0` the integrand is
-the constant `1`, whose integrability is finiteness of the measure. -/
-theorem isFiniteMeasure_of_zero_mem_integrableExpSet (h : (0 : ℝ) ∈ integrableExpSet X μ) :
-    IsFiniteMeasure μ :=
-  (integrable_const_iff_isFiniteMeasure one_ne_zero).mp <| by
-    simpa using integrable_of_mem_integrableExpSet h
+/-- A random variable with a given law has the same cumulant-generating function as that law. -/
+theorem _root_.ProbabilityTheory.HasLaw.cgf_eq {ν : Measure ℝ} (hX : HasLaw X ν μ) (t : ℝ) :
+    cgf X μ t = cgf id ν t := by
+  rw [cgf, cgf, hX.mgf_eq]
 
-/-- Under a probability measure, the moment-generating function of an almost surely nonnegative
-random variable that is positive with positive probability is strictly less than `1` at every
-negative argument. -/
-theorem mgf_lt_one_of_nonneg_of_neg [IsProbabilityMeasure μ] (hX : AEMeasurable X μ)
-    (hX0 : 0 ≤ᵐ[μ] X) (hpos : μ {ω | 0 < X ω} ≠ 0) {t : ℝ} (ht : t < 0) : mgf X μ t < 1 := by
+/-- The moment-generating function of any real-valued statistic equals `1` at zero if and only if
+the measure is a probability measure. -/
+theorem mgf_zero_eq_one_iff : mgf X μ 0 = 1 ↔ IsProbabilityMeasure μ := by
+  rw [mgf_zero', isProbabilityMeasure_iff, measureReal_def, ENNReal.toReal_eq_one_iff]
+
+/-- A measure admits an exponential moment at rate `0` if and only if it is finite: at rate `0` the
+integrand is the constant `1`, whose integrability is finiteness of the measure. -/
+theorem zero_mem_integrableExpSet_iff : (0 : ℝ) ∈ integrableExpSet X μ ↔ IsFiniteMeasure μ := by
+  simp [integrableExpSet, integrable_const_iff_isFiniteMeasure]
+
+/-- The `n`th central moment of `X` is the integral of `(X - m) ^ n` when `X` has mean `m`. -/
+theorem centralMoment_eq_integral_sub_pow {m : ℝ} (hmean : ∫ ω, X ω ∂μ = m) (n : ℕ) :
+    centralMoment X n μ = ∫ ω, (X ω - m) ^ n ∂μ := by
+  simp only [centralMoment, Pi.sub_apply, Pi.pow_apply, hmean]
+
+/-- Under a finite measure, the moment-generating function of an almost surely nonnegative random
+variable that is positive on a set of positive measure is, at every negative argument, strictly
+less than its value `μ.real Set.univ` at zero. -/
+theorem mgf_lt_measureReal_univ_of_nonneg_of_neg [IsFiniteMeasure μ] (hX0 : 0 ≤ᵐ[μ] X)
+    (hpos : μ {ω | 0 < X ω} ≠ 0) {t : ℝ} (ht : t < 0) : mgf X μ t < μ.real Set.univ := by
+  by_cases hint : Integrable (fun ω ↦ Real.exp (t * X ω)) μ
+  swap
+  · -- A divergent `mgf` is `0`, below the positive total mass.
+    rw [mgf, integral_undef hint, measureReal_def]
+    exact ENNReal.toReal_pos (fun h ↦ hpos (measure_mono_null (Set.subset_univ _) h))
+      (measure_ne_top _ _)
   have hle : ∀ᵐ ω ∂μ, Real.exp (t * X ω) ≤ 1 := by
     filter_upwards [hX0] with ω hω
     exact Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg ht.le hω)
-  have hint : Integrable (fun ω ↦ Real.exp (t * X ω)) μ :=
-    Integrable.of_bound (by fun_prop) 1 <| hle.mono fun ω hω ↦ by
-      rwa [Real.norm_of_nonneg (Real.exp_pos _).le]
   -- `1 - exp (t * X)` is nonnegative and vanishes exactly where `X` does.
   have hdiff : 0 < ∫ ω, (1 - Real.exp (t * X ω)) ∂μ := by
     rw [integral_pos_iff_support_of_nonneg_ae (hle.mono fun ω hω ↦ sub_nonneg.2 hω)
@@ -84,7 +135,7 @@ theorem mgf_lt_one_of_nonneg_of_neg [IsProbabilityMeasure μ] (hX : AEMeasurable
     refine pos_iff_ne_zero.2 fun h0 ↦ hpos <| measure_mono_null (fun ω hω ↦ ?_) h0
     have : t * X ω < 0 := mul_neg_of_neg_of_pos ht hω
     simp [Function.mem_support, sub_eq_zero, (Real.exp_lt_one_iff.2 this).ne']
-  rw [integral_sub (integrable_const 1) hint, integral_const, probReal_univ, one_smul] at hdiff
+  rw [integral_sub (integrable_const 1) hint, integral_const, smul_eq_mul, mul_one] at hdiff
   rw [mgf]
   linarith
 
@@ -99,20 +150,16 @@ theorem mgf_id_conv {μ ν : Measure ℝ} [SFinite μ] [SFinite ν] :
   simp only [mul_add, Real.exp_add]
   exact integral_prod_mul (L := ℝ) (fun x ↦ Real.exp (t * x)) fun y ↦ Real.exp (t * y)
 
-/-- If square-integrable random variables have vanishing total second moment, their sum vanishes
-almost surely. -/
-theorem ae_sum_eq_zero_of_sum_integral_sq_eq_zero {ι : Type*} {X : ι → Ω → ℝ}
-    {s : Finset ι} (hX : ∀ i ∈ s, MemLp (X i) 2 μ) (hv : ∑ i ∈ s, ∫ ω, X i ω ^ 2 ∂μ = 0) :
-    ∀ᵐ ω ∂μ, ∑ i ∈ s, X i ω = 0 := by
-  have hsq : ∀ i ∈ s, ∫ ω, X i ω ^ 2 ∂μ = 0 :=
-    (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ integral_nonneg fun ω ↦ sq_nonneg _).1 hv
-  have hae : ∀ i ∈ s, ∀ᵐ ω ∂μ, X i ω = 0 := fun i hi ↦ by
-    have h := (integral_eq_zero_iff_of_nonneg_ae (ae_of_all _ fun ω ↦ sq_nonneg (X i ω))
-      (hX i hi).integrable_sq).1 (hsq i hi)
-    filter_upwards [h] with ω hω
-    simpa using hω
-  filter_upwards [(Filter.eventually_all_finset s).2 hae] with ω hω
-  exact Finset.sum_eq_zero hω
+/-- Random variables with integrable squares have vanishing total second moment if and only if they
+all vanish almost surely. -/
+theorem sum_integral_sq_eq_zero_iff {ι : Type*} {X : ι → Ω → ℝ} {s : Finset ι}
+    (hX : ∀ i ∈ s, Integrable (fun ω ↦ X i ω ^ 2) μ) :
+    ∑ i ∈ s, ∫ ω, X i ω ^ 2 ∂μ = 0 ↔ ∀ᵐ ω ∂μ, ∀ i ∈ s, X i ω = 0 := by
+  rw [Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ integral_nonneg fun ω ↦ sq_nonneg _,
+    Filter.eventually_all_finset]
+  refine forall₂_congr fun i hi ↦ ?_
+  rw [integral_eq_zero_iff_of_nonneg (fun ω ↦ sq_nonneg (X i ω)) (hX i hi)]
+  simp [Filter.EventuallyEq]
 
 section Symmetrization
 
@@ -162,68 +209,279 @@ section AddBounds
 
 open Real
 
-/-- **AM-GM bound for the moment-generating function of a sum** without independence. -/
+/-- For `p > 0`, `exp Z` lies in `Lᵖ` if and only if `exp (p Z)` is integrable. The measure need
+not be finite. -/
+theorem memLp_exp_iff_integrable_exp_mul {Z : Ω → ℝ} {p : ℝ} (hp : 0 < p) :
+    MemLp (fun ω ↦ exp (Z ω)) (ENNReal.ofReal p) μ ↔ Integrable (fun ω ↦ exp (p * Z ω)) μ := by
+  have hp0 : ENNReal.ofReal p ≠ 0 := by simpa using hp
+  have hnorm : (fun ω ↦ ‖exp (Z ω)‖ ^ (ENNReal.ofReal p).toReal) = fun ω ↦ exp (p * Z ω) := by
+    ext ω
+    rw [norm_of_nonneg (exp_pos _).le, ENNReal.toReal_ofReal hp.le, ← exp_mul, mul_comm]
+  refine ⟨fun h ↦ hnorm ▸ h.integrable_norm_rpow hp0 ENNReal.ofReal_ne_top, fun hZ ↦ ?_⟩
+  have hmeas : AEStronglyMeasurable (fun ω ↦ exp (Z ω)) μ :=
+    (aemeasurable_of_aemeasurable_exp_mul hp.ne' hZ.1.aemeasurable).exp.aestronglyMeasurable
+  rwa [← integrable_norm_rpow_iff hmeas hp0 ENNReal.ofReal_ne_top, hnorm]
+
+/-- **Exponential integrability of a finite sum** without independence, by Hölder's inequality:
+if `∑ i ∈ s, (p i)⁻¹ = 1` with every `p i > 0`, and `exp (p i * t * X i)` is integrable for each
+`i ∈ s`, then `exp (t * ∑ i ∈ s, X i)` is integrable. Taking every `p i` equal to the cardinality
+of `s` shows that variables with exponential moments of every order have a sum with exponential
+moments of every order. -/
+theorem integrable_exp_mul_sum_of_integrable_exp_mul {ι : Type*} {X : ι → Ω → ℝ} {s : Finset ι}
+    {p : ι → ℝ} {t : ℝ} (hp : ∀ i ∈ s, 0 < p i) (hp_sum : ∑ i ∈ s, (p i)⁻¹ = 1)
+    (hX : ∀ i ∈ s, Integrable (fun ω ↦ exp (p i * t * X i ω)) μ) :
+    Integrable (fun ω ↦ exp (t * ∑ i ∈ s, X i ω)) μ := by
+  have hexp : ∑ i ∈ s, (ENNReal.ofReal (p i))⁻¹ = 1 := by
+    rw [← Finset.sum_congr rfl fun i hi ↦ ENNReal.ofReal_inv_of_pos (hp i hi),
+      ← ENNReal.ofReal_sum_of_nonneg fun i hi ↦ (inv_pos.2 (hp i hi)).le, hp_sum,
+      ENNReal.ofReal_one]
+  simpa only [Finset.mul_sum, exp_sum] using integrable_fun_prod_of_memLp (fun i hi ↦
+    (memLp_exp_iff_integrable_exp_mul (Z := fun ω ↦ t * X i ω) (hp i hi)).2
+      (by simpa only [mul_assoc] using hX i hi)) hexp
+
+/-- **Exponential integrability of a sum** without independence: if `exp (2θX)` and `exp (2θY)`
+are integrable, then so is `exp (θ (X + Y))`, their pointwise geometric mean. -/
+theorem integrable_exp_mul_add_of_integrable_exp_two_mul {Y : Ω → ℝ} {θ : ℝ}
+    (hX_int : Integrable (fun ω ↦ exp (2 * θ * X ω)) μ)
+    (hY_int : Integrable (fun ω ↦ exp (2 * θ * Y ω)) μ) :
+    Integrable (fun ω ↦ exp (θ * (X ω + Y ω))) μ := by
+  simpa [Fin.sum_univ_two] using integrable_exp_mul_sum_of_integrable_exp_mul
+    (X := ![X, Y]) (s := Finset.univ) (p := fun _ ↦ 2) (t := θ) (fun _ _ ↦ two_pos)
+    (by norm_num) (by simp [Fin.forall_fin_two, hX_int, hY_int])
+
+/-- **Cauchy-Schwarz bound for the moment-generating function of a sum** without independence:
+if `exp (2θX)` and `exp (2θY)` are integrable, then `mgf (X + Y) μ θ` is at most the geometric
+mean `√(mgf X μ (2θ) * mgf Y μ (2θ))`. The measure need not be finite. -/
+theorem mgf_add_le_sqrt_mgf_two_mul_mul {Y : Ω → ℝ} {θ : ℝ}
+    (hX_int : Integrable (fun ω ↦ exp (2 * θ * X ω)) μ)
+    (hY_int : Integrable (fun ω ↦ exp (2 * θ * Y ω)) μ) :
+    mgf (fun ω ↦ X ω + Y ω) μ θ ≤ √(mgf X μ (2 * θ) * mgf Y μ (2 * θ)) := by
+  have hLX := (memLp_exp_iff_integrable_exp_mul (Z := fun ω ↦ θ * X ω) two_pos).2
+    (by simpa only [mul_assoc] using hX_int)
+  have hLY := (memLp_exp_iff_integrable_exp_mul (Z := fun ω ↦ θ * Y ω) two_pos).2
+    (by simpa only [mul_assoc] using hY_int)
+  have hsq (Z : Ω → ℝ) : ∫ ω, exp (θ * Z ω) ^ (2 : ℝ) ∂μ = mgf Z μ (2 * θ) := by
+    simp only [mgf, rpow_two, ← exp_natCast_mul 2, Nat.cast_ofNat, mul_assoc]
+  calc mgf (fun ω ↦ X ω + Y ω) μ θ = ∫ ω, exp (θ * X ω) * exp (θ * Y ω) ∂μ := by
+        simp only [mgf, mul_add, exp_add]
+    _ ≤ (∫ ω, exp (θ * X ω) ^ (2 : ℝ) ∂μ) ^ (1 / (2 : ℝ)) *
+          (∫ ω, exp (θ * Y ω) ^ (2 : ℝ) ∂μ) ^ (1 / (2 : ℝ)) :=
+        integral_mul_le_Lp_mul_Lq_of_nonneg HolderConjugate.two_two
+          (.of_forall fun _ ↦ (exp_pos _).le) (.of_forall fun _ ↦ (exp_pos _).le) hLX hLY
+    _ = √(mgf X μ (2 * θ) * mgf Y μ (2 * θ)) := by
+        rw [hsq, hsq, sqrt_mul mgf_nonneg, sqrt_eq_rpow, sqrt_eq_rpow]
+
+/-- **AM-GM bound for the moment-generating function of a sum** without independence: if
+`mgf X μ (2θ) ≤ M₁` and `mgf Y μ (2θ) ≤ M₂`, then `mgf (X + Y) μ θ ≤ (M₁ + M₂) / 2`. It follows
+from `mgf_add_le_sqrt_mgf_two_mul_mul` and the AM-GM inequality. -/
 theorem mgf_add_le_of_mgf_two_mul_le {Y : Ω → ℝ} {θ M₁ M₂ : ℝ}
     (hX_int : Integrable (fun ω ↦ exp (2 * θ * X ω)) μ)
     (hY_int : Integrable (fun ω ↦ exp (2 * θ * Y ω)) μ)
     (hX_le : mgf X μ (2 * θ) ≤ M₁) (hY_le : mgf Y μ (2 * θ) ≤ M₂) :
     Integrable (fun ω ↦ exp (θ * (X ω + Y ω))) μ ∧
       mgf (fun ω ↦ X ω + Y ω) μ θ ≤ (M₁ + M₂) / 2 := by
-  have hsqrt : (fun ω ↦ exp (θ * (X ω + Y ω))) =
-      fun ω ↦ Real.sqrt (exp (2 * θ * X ω) * exp (2 * θ * Y ω)) := funext fun ω ↦ by
-    have hmul_sq : exp (2 * θ * X ω) * exp (2 * θ * Y ω) = exp (θ * (X ω + Y ω)) ^ 2 := by
-      rw [sq, ← exp_add, ← exp_add]; ring_nf
-    rw [hmul_sq, Real.sqrt_sq (exp_pos _).le]
-  have hpt (ω : Ω) : exp (θ * (X ω + Y ω)) ≤ (exp (2 * θ * X ω) + exp (2 * θ * Y ω)) / 2 := by
-    have hsq (z : ℝ) : exp (2 * θ * z) = exp (θ * z) ^ 2 := by rw [sq, ← exp_add]; ring_nf
-    rw [mul_add, exp_add, hsq (X ω), hsq (Y ω)]
-    linarith [two_mul_le_add_sq (exp (θ * X ω)) (exp (θ * Y ω))]
-  have hdom : Integrable (fun ω ↦ (exp (2 * θ * X ω) + exp (2 * θ * Y ω)) / 2) μ :=
-    (hX_int.add hY_int).div_const 2
-  have hint : Integrable (fun ω ↦ exp (θ * (X ω + Y ω))) μ :=
-    hdom.mono' (hsqrt ▸ continuous_sqrt.comp_aestronglyMeasurable (hX_int.1.mul hY_int.1))
-      (.of_forall fun ω ↦ by rw [Real.norm_of_nonneg (exp_pos _).le]; exact hpt ω)
-  refine ⟨hint, ?_⟩; rw [mgf]; refine (integral_mono hint hdom hpt).trans ?_
-  rw [integral_div, integral_add hX_int hY_int, ← mgf, ← mgf]; linarith
+  refine ⟨integrable_exp_mul_add_of_integrable_exp_two_mul hX_int hY_int,
+    (mgf_add_le_sqrt_mgf_two_mul_mul hX_int hY_int).trans ?_⟩
+  have hX0 : 0 ≤ mgf X μ (2 * θ) := mgf_nonneg
+  have hY0 : 0 ≤ mgf Y μ (2 * θ) := mgf_nonneg
+  rw [sqrt_mul hX0]
+  nlinarith [two_mul_le_add_sq √(mgf X μ (2 * θ)) √(mgf Y μ (2 * θ)), sq_sqrt hX0, sq_sqrt hY0]
 
-/-- **Geometric-mean bound for the moment-generating function of a sum** without independence. -/
+/-- **Geometric-mean bound for the moment-generating function of a sum** without independence:
+if `mgf X μ (2θ) ≤ exp a` and `mgf Y μ (2θ) ≤ exp b`, then `mgf (X + Y) μ θ ≤ exp ((a + b) / 2)`.
+It follows from `mgf_add_le_sqrt_mgf_two_mul_mul`. -/
 theorem mgf_add_le_exp_half_add {Y : Ω → ℝ} {θ a b : ℝ}
     (hX_int : Integrable (fun ω ↦ exp (2 * θ * X ω)) μ)
     (hY_int : Integrable (fun ω ↦ exp (2 * θ * Y ω)) μ)
     (hX_le : mgf X μ (2 * θ) ≤ exp a) (hY_le : mgf Y μ (2 * θ) ≤ exp b) :
     Integrable (fun ω ↦ exp (θ * (X ω + Y ω))) μ ∧
       mgf (fun ω ↦ X ω + Y ω) μ θ ≤ exp ((a + b) / 2) := by
-  have hint := (mgf_add_le_of_mgf_two_mul_le hX_int hY_int hX_le hY_le).1
-  have hpt (ω : Ω) : exp (θ * (X ω + Y ω)) ≤ exp ((a + b) / 2) / 2 *
-      (exp (-a) * exp (2 * θ * X ω) + exp (-b) * exp (2 * θ * Y ω)) := by
-    have hsq (z c : ℝ) : exp (-c) * exp (2 * θ * z) = exp (θ * z - c / 2) ^ 2 := by
-      rw [sq, ← exp_add, ← exp_add]; ring_nf
-    have hsplit : exp (θ * (X ω + Y ω)) =
-        exp ((a + b) / 2) * (exp (θ * X ω - a / 2) * exp (θ * Y ω - b / 2)) := by
-      rw [← exp_add, ← exp_add]; ring_nf
-    rw [hsplit, hsq (X ω) a, hsq (Y ω) b]
-    nlinarith [two_mul_le_add_sq (exp (θ * X ω - a / 2)) (exp (θ * Y ω - b / 2)),
-      exp_pos ((a + b) / 2)]
-  have hdom : Integrable (fun ω ↦ exp ((a + b) / 2) / 2 *
-      (exp (-a) * exp (2 * θ * X ω) + exp (-b) * exp (2 * θ * Y ω))) μ :=
-    ((hX_int.const_mul (exp (-a))).add (hY_int.const_mul (exp (-b)))).const_mul _
-  have h1 {Z : Ω → ℝ} {c : ℝ} (hZ : mgf Z μ (2 * θ) ≤ exp c) : exp (-c) * mgf Z μ (2 * θ) ≤ 1 :=
-    (mul_le_mul_of_nonneg_left hZ (exp_pos _).le).trans_eq (by rw [← exp_add]; simp)
-  refine ⟨hint, ?_⟩; rw [mgf]; refine (integral_mono hint hdom hpt).trans ?_
-  rw [integral_const_mul, integral_add (hX_int.const_mul _) (hY_int.const_mul _),
-    integral_const_mul, integral_const_mul, ← mgf, ← mgf]
-  nlinarith [h1 hX_le, h1 hY_le, exp_pos ((a + b) / 2)]
+  refine ⟨integrable_exp_mul_add_of_integrable_exp_two_mul hX_int hY_int,
+    (mgf_add_le_sqrt_mgf_two_mul_mul hX_int hY_int).trans ?_⟩
+  rw [exp_half, exp_add]
+  exact sqrt_le_sqrt (mul_le_mul hX_le hY_le mgf_nonneg (exp_pos _).le)
 
 end AddBounds
 
 end TauCeti
 
+namespace ProbabilityTheory
+
+/-- Shifting a real random variable by a constant preserves integrability of `exp (t * X)`. -/
+theorem integrable_exp_mul_sub_const_iff {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    {X : Ω → ℝ} {t c : ℝ} :
+    Integrable (fun ω ↦ Real.exp (t * (X ω - c))) μ ↔
+      Integrable (fun ω ↦ Real.exp (t * X ω)) μ := by
+  have heq : (fun ω ↦ Real.exp (t * (X ω - c))) =
+      fun ω ↦ Real.exp (t * X ω) * Real.exp (-(t * c)) := by
+    ext ω; rw [← Real.exp_add]; congr 1; ring
+  rw [heq]
+  exact integrable_mul_const_iff (Real.exp_pos (-(t * c))).ne'.isUnit _
+
+/-- The moment-generating function of a shifted variable `X - c` is
+`exp (-(t * c)) * mgf X μ t`. -/
+theorem mgf_sub_const {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → ℝ} {t : ℝ}
+    (c : ℝ) : mgf (fun ω ↦ X ω - c) μ t = Real.exp (-(t * c)) * mgf X μ t := by
+  have hsub : (fun ω ↦ X ω - c) = fun ω ↦ X ω + -c := funext fun ω ↦ sub_eq_add_neg _ _
+  rw [hsub, mgf_add_const (-c), mul_comm, mul_neg]
+
+end ProbabilityTheory
+
+namespace TauCeti
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → ℝ}
+
+section ExpRemainder
+
+open scoped Nat ENNReal
+
+/-- Lebesgue-integral exponential remainder series bound for an almost everywhere measurable
+random variable at any `0 ≤ t`. -/
+theorem _root_.AEMeasurable.lintegral_ofReal_exp_mul_sub_sub_one_le_add_tsum
+    (hX : AEMeasurable X μ) {t : ℝ} (ht : 0 ≤ t) :
+    ∫⁻ ω, ENNReal.ofReal (Real.exp (t * X ω) - t * X ω - 1) ∂μ ≤
+      ENNReal.ofReal (t ^ 2 / 2) * ∫⁻ ω, ENNReal.ofReal (X ω ^ 2) ∂μ +
+        ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
+          ∫⁻ ω, ENNReal.ofReal (max (X ω) 0 ^ (k + 3)) ∂μ := by
+  have hmeas_sq : AEMeasurable (fun ω ↦ ENNReal.ofReal (X ω ^ 2)) μ :=
+    (hX.pow_const 2).ennreal_ofReal
+  have hmeas_max : AEMeasurable (fun ω ↦ max (X ω) 0) μ :=
+    ((continuous_id : Continuous fun x : ℝ ↦ x).max continuous_const).measurable.comp_aemeasurable
+      hX
+  have hmeas_pos (k : ℕ) :
+      AEMeasurable (fun ω ↦ ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
+        ENNReal.ofReal (max (X ω) 0 ^ (k + 3))) μ :=
+    ((hmeas_max.pow_const (k + 3)).ennreal_ofReal).const_mul _
+  calc ∫⁻ ω, ENNReal.ofReal (Real.exp (t * X ω) - t * X ω - 1) ∂μ
+      ≤ ∫⁻ ω, ENNReal.ofReal (t ^ 2 / 2) * ENNReal.ofReal (X ω ^ 2) +
+          ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
+            ENNReal.ofReal (max (X ω) 0 ^ (k + 3)) ∂μ :=
+          lintegral_mono fun ω ↦ TauCeti.ofReal_exp_mul_sub_sub_one_le_add_tsum ht
+    _ = ENNReal.ofReal (t ^ 2 / 2) * ∫⁻ ω, ENNReal.ofReal (X ω ^ 2) ∂μ +
+          ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
+            ∫⁻ ω, ENNReal.ofReal (max (X ω) 0 ^ (k + 3)) ∂μ := by
+        rw [lintegral_add_left' (hmeas_sq.const_mul _), lintegral_const_mul'' _ hmeas_sq,
+          lintegral_tsum hmeas_pos]
+        congr 1
+        exact tsum_congr fun k ↦
+          lintegral_const_mul'' _ (hmeas_max.pow_const (k + 3)).ennreal_ofReal
+
+/-- For an integrable real variable `Y` on a measure space with `μ Set.univ ≤ 1`, the
+moment-generating function of `Y - E Y` at `t` is bounded above by
+`exp (E (exp (t * Y) - t * Y - 1))`. No exponential integrability of `Y` is assumed because `mgf`
+defaults to `0 ≤ Real.exp (...)` when `exp (t * Y)` is not integrable. -/
+theorem mgf_sub_integral_le_exp_integral_exp_mul_sub_sub_one (hμ : μ Set.univ ≤ 1)
+    {Y : Ω → ℝ} {t : ℝ} (hY : Integrable Y μ) :
+    mgf (fun ω ↦ Y ω - ∫ ω', Y ω' ∂μ) μ t ≤
+      Real.exp (∫ ω, (Real.exp (t * Y ω) - t * Y ω - 1) ∂μ) := by
+  have : IsFiniteMeasure μ := ⟨hμ.trans_lt ENNReal.one_lt_top⟩
+  have hreal : μ.real Set.univ ≤ 1 := ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa)
+  by_cases hexp : Integrable (fun ω ↦ Real.exp (t * Y ω)) μ
+  swap
+  · rw [mgf, integral_undef (integrable_exp_mul_sub_const_iff.not.2 hexp)]
+    exact (Real.exp_pos _).le
+  set m := ∫ ω', Y ω' ∂μ
+  set a := ∫ ω, (Real.exp (t * Y ω) - t * Y ω - 1) ∂μ
+  have ha : a = mgf Y μ t - t * m - μ.real Set.univ := by
+    dsimp only [a]
+    rw [integral_sub (f := fun ω ↦ Real.exp (t * Y ω) - t * Y ω) (g := fun _ ↦ (1 : ℝ))
+        (hexp.sub (hY.const_mul t)) (integrable_const 1),
+      integral_sub (f := fun ω ↦ Real.exp (t * Y ω)) (g := fun ω ↦ t * Y ω)
+        hexp (hY.const_mul t)]
+    rw [integral_const_mul, integral_const, smul_eq_mul, mul_one]
+    rw [mgf]
+  have h1 : mgf Y μ t ≤ Real.exp (t * m + a) := by linarith [Real.add_one_le_exp (t * m + a)]
+  rw [mgf_sub_const m]
+  calc Real.exp (-(t * m)) * mgf Y μ t
+      ≤ Real.exp (-(t * m)) * Real.exp (t * m + a) :=
+        mul_le_mul_of_nonneg_left h1 (Real.exp_pos _).le
+    _ = Real.exp a := by rw [← Real.exp_add, neg_add_cancel_left]
+
+end ExpRemainder
+
+section RightDerivative
+
+open Real Filter Set
+open scoped Topology
+
+/-- **Jensen's inequality** for the moment generating function: under a probability measure,
+`exp (t E X) ≤ E exp (t X)` for an integrable `X` with `exp (t X)` integrable. -/
+theorem exp_mul_integral_le_mgf [IsProbabilityMeasure μ] (hX : Integrable X μ) {t : ℝ}
+    (hexp : Integrable (fun ω ↦ exp (t * X ω)) μ) :
+    exp (t * ∫ ω, X ω ∂μ) ≤ mgf X μ t := by
+  rw [← integral_const_mul, mgf]
+  exact ConvexOn.map_integral_le convexOn_exp continuous_exp.continuousOn isClosed_univ
+    (Eventually.of_forall fun _ ↦ mem_univ _) (hX.const_mul t) hexp
+
+/-- The right derivative of the moment generating function at `0` is the mean:
+`(E exp (t X) - 1) / t → E X` as `t → 0⁺`, under a probability measure, for an integrable `X`
+with `exp (t₀ X)` integrable for some `t₀ > 0`. Nothing is assumed for `t < 0`, so `0` need not
+lie in the interior of `integrableExpSet X μ`. -/
+theorem tendsto_mgf_sub_one_div_nhdsGT_zero [IsProbabilityMeasure μ] (hX : Integrable X μ)
+    {t₀ : ℝ} (ht₀ : 0 < t₀) (hexp : Integrable (fun ω ↦ exp (t₀ * X ω)) μ) :
+    Tendsto (fun t ↦ (mgf X μ t - 1) / t) (𝓝[>] 0) (𝓝 (∫ ω, X ω ∂μ)) := by
+  have hint (t : ℝ) (ht : t ∈ Ioc 0 t₀) : Integrable (fun ω ↦ exp (t * X ω)) μ :=
+    integrable_exp_mul_of_nonneg_of_le hexp ht.1.le ht.2
+  -- Write the difference quotient as the integral of `F t = (exp (t X) - 1) / t`.
+  set F : ℝ → Ω → ℝ := fun t ω ↦ t⁻¹ * (exp (t * X ω) - 1) with hF
+  have hquot : ∀ᶠ t in 𝓝[>] (0 : ℝ), (mgf X μ t - 1) / t = ∫ ω, F t ω ∂μ := by
+    filter_upwards [Ioc_mem_nhdsGT ht₀] with t ht
+    simp [hF, mgf, integral_sub (hint t ht) (integrable_const 1), integral_const_mul,
+      div_eq_inv_mul]
+  refine (tendsto_congr' hquot).2 <| tendsto_integral_filter_of_dominated_convergence
+    (fun ω ↦ |X ω| + t₀⁻¹ * |exp (t₀ * X ω) - 1|) ?_ ?_
+    (hX.abs.add ((hexp.sub (integrable_const 1)).abs.const_mul _)) ?_
+  · exact Eventually.of_forall fun t ↦
+      (((measurable_exp.comp_aemeasurable (hX.aemeasurable.const_mul t)).sub_const 1).const_mul
+        t⁻¹).aestronglyMeasurable
+  · -- For `t ∈ (0, t₀]`, `X ≤ F t ≤ F t₀` by convexity of `t ↦ exp (t X)`.
+    filter_upwards [Ioc_mem_nhdsGT ht₀] with t ht
+    refine Eventually.of_forall fun ω ↦ ?_
+    have hlow : X ω ≤ F t ω := by
+      simp only [hF]
+      rw [← div_eq_inv_mul, le_div_iff₀ ht.1]
+      linarith [add_one_le_exp (t * X ω)]
+    have hup : F t ω ≤ t₀⁻¹ * (exp (t₀ * X ω) - 1) := by
+      -- Secant slopes from `0` of the convex function `s ↦ exp (s X ω)` increase.
+      have h := (convexOn_exp.comp_linearMap (LinearMap.mulRight ℝ (X ω))).secant_mono
+        (a := 0) trivial trivial trivial ht.1.ne' ht₀.ne' ht.2
+      simpa [hF, div_eq_inv_mul] using h
+    have habs : t₀⁻¹ * (exp (t₀ * X ω) - 1) ≤ t₀⁻¹ * |exp (t₀ * X ω) - 1| :=
+      mul_le_mul_of_nonneg_left (le_abs_self _) (inv_nonneg.2 ht₀.le)
+    have hnn : 0 ≤ t₀⁻¹ * |exp (t₀ * X ω) - 1| :=
+      mul_nonneg (inv_nonneg.2 ht₀.le) (abs_nonneg _)
+    rw [Real.norm_eq_abs, abs_le]
+    constructor <;> linarith [neg_abs_le (X ω), abs_nonneg (X ω)]
+  · refine Eventually.of_forall fun ω ↦ ?_
+    have hd : HasDerivAt (fun t ↦ exp (t * X ω)) (X ω) 0 := by
+      simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (X ω)).exp
+    simpa [hF] using hd.tendsto_slope_zero_right
+
+/-- The right derivative of the cumulant generating function at `0` is the mean:
+`cgf X μ t / t → E X` as `t → 0⁺`, under a probability measure, for an integrable `X` with
+`exp (t₀ X)` integrable for some `t₀ > 0`. -/
+theorem tendsto_cgf_div_nhdsGT_zero [IsProbabilityMeasure μ] (hX : Integrable X μ) {t₀ : ℝ}
+    (ht₀ : 0 < t₀) (hexp : Integrable (fun ω ↦ exp (t₀ * X ω)) μ) :
+    Tendsto (fun t ↦ cgf X μ t / t) (𝓝[>] 0) (𝓝 (∫ ω, X ω ∂μ)) := by
+  have hint (t : ℝ) (ht : t ∈ Ioc 0 t₀) : Integrable (fun ω ↦ exp (t * X ω)) μ :=
+    integrable_exp_mul_of_nonneg_of_le hexp ht.1.le ht.2
+  -- `t E X ≤ cgf X μ t ≤ mgf X μ t - 1`, by Jensen and `log x ≤ x - 1`.
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (tendsto_mgf_sub_one_div_nhdsGT_zero hX ht₀ hexp) ?_ ?_ <;>
+    filter_upwards [Ioc_mem_nhdsGT ht₀] with t ht
+  · rw [le_div_iff₀ ht.1, cgf, mul_comm, ← log_exp (t * _)]
+    exact log_le_log (exp_pos _) (exp_mul_integral_le_mgf hX (hint t ht))
+  · exact div_le_div_of_nonneg_right (log_le_sub_one_of_pos (mgf_pos (hint t ht))) ht.1.le
+
+end RightDerivative
+
+end TauCeti
+
 namespace ProbabilityTheory.iIndepFun
 
-variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
-  {ι : Type*} {X : ι → Ω → ℝ} {t : ℝ}
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {ι : Type*} {X : ι → Ω → ℝ}
+  {t : ℝ}
 
-omit [IsProbabilityMeasure μ] in
 /-- The moment-generating function of a finite sum of independent variables is the product of
 their moment-generating functions, where only the members indexed by the sum need be a.e.
 measurable. This weakens the measurability hypothesis of `ProbabilityTheory.iIndepFun.mgf_sum₀`. -/
@@ -231,7 +489,7 @@ theorem mgf_sum_of_aemeasurable (h_indep : iIndepFun X μ) {s : Finset ι}
     (h_meas : ∀ i ∈ s, AEMeasurable (X i) μ) :
     mgf (fun ω => ∑ i ∈ s, X i ω) μ t = ∏ i ∈ s, mgf (X i) μ t := by
   have h := (h_indep.precomp Subtype.val_injective).mgf_sum₀ (t := t)
-    (fun i : s => h_meas i i.2) Finset.univ
+    (fun i : s => h_meas i i.property) Finset.univ
   rw [Finset.prod_coe_sort s (fun i => mgf (X i) μ t)] at h
   rw [← h]
   congr 1
@@ -239,18 +497,20 @@ theorem mgf_sum_of_aemeasurable (h_indep : iIndepFun X μ) {s : Finset ι}
   simp only [Finset.sum_apply]
   exact (Finset.sum_coe_sort s (fun i => X i ω)).symm
 
-/-- A finite sum of independent, almost-everywhere measurable variables with integrable
-exponentials has an integrable exponential. This weakens the measurability hypothesis of
-`ProbabilityTheory.iIndepFun.integrable_exp_mul_sum`. -/
-theorem integrable_exp_mul_sum_of_aemeasurable (h_indep : iIndepFun X μ)
-    {s : Finset ι} (h_meas : ∀ i ∈ s, AEMeasurable (X i) μ)
+/-- A finite sum of independent variables with integrable exponentials has an integrable
+exponential. This drops the measurability hypothesis of
+`ProbabilityTheory.iIndepFun.integrable_exp_mul_sum`: for `t ≠ 0`, integrability of
+`exp (t * X i)` already makes `X i` almost everywhere measurable. -/
+theorem integrable_exp_mul_fun_sum (h_indep : iIndepFun X μ) {s : Finset ι}
     (h_int : ∀ i ∈ s, Integrable (fun ω => Real.exp (t * X i ω)) μ) :
     Integrable (fun ω => Real.exp (t * (∑ i ∈ s, X i ω))) μ := by
-  rw [← mgf_pos_iff]
-  rw [h_indep.mgf_sum_of_aemeasurable h_meas (t := t)]
+  have := h_indep.isProbabilityMeasure
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp
+  rw [← mgf_pos_iff, h_indep.mgf_sum_of_aemeasurable fun i hi ↦
+    Real.aemeasurable_of_aemeasurable_exp_mul ht (h_int i hi).1.aemeasurable]
   exact Finset.prod_pos fun i hi => mgf_pos (h_int i hi)
 
-omit [IsProbabilityMeasure μ] in
 /-- Exponential MGF bound for a finite sum of independent random variables from coordinatewise
 exponential MGF bounds. -/
 theorem mgf_sum_le_exp_sum (h_indep : iIndepFun X μ) {s : Finset ι}
@@ -260,4 +520,75 @@ theorem mgf_sum_le_exp_sum (h_indep : iIndepFun X μ) {s : Finset ι}
   rw [h_indep.mgf_sum_of_aemeasurable h_meas, Real.exp_sum]
   exact Finset.prod_le_prod₀ (fun _ _ ↦ mgf_nonneg) hb
 
+/-- A finite shifted sum of independent variables with integrable exponentials has an integrable
+exponential. -/
+theorem integrable_exp_mul_sum_sub_const (h_indep : iIndepFun X μ) {s : Finset ι} {c : ι → ℝ}
+    (h_int : ∀ i ∈ s, Integrable (fun ω => Real.exp (t * X i ω)) μ) :
+    Integrable (fun ω => Real.exp (t * (∑ i ∈ s, (X i ω - c i)))) μ :=
+  (h_indep.comp (fun i y ↦ y - c i) fun _ ↦ measurable_id.sub_const _).integrable_exp_mul_fun_sum
+    fun i hi ↦ integrable_exp_mul_sub_const_iff.2 (h_int i hi)
+
+/-- Exponential MGF bound for a finite shifted sum of independent random variables from
+coordinatewise exponential MGF bounds on `Xᵢ - cᵢ`. -/
+theorem mgf_sum_sub_const_le_exp_sum (h_indep : iIndepFun X μ) {s : Finset ι}
+    (h_meas : ∀ i ∈ s, AEMeasurable (X i) μ) {c b : ι → ℝ}
+    (hb : ∀ i ∈ s, mgf (fun ω ↦ X i ω - c i) μ t ≤ Real.exp (b i)) :
+    mgf (fun ω ↦ ∑ i ∈ s, (X i ω - c i)) μ t ≤ Real.exp (∑ i ∈ s, b i) :=
+  (h_indep.comp (fun i y ↦ y - c i)
+    fun _ ↦ measurable_id.sub_const _).mgf_sum_le_exp_sum
+    (fun i hi ↦ (h_meas i hi).sub_const _) hb
+
 end ProbabilityTheory.iIndepFun
+
+namespace ProbabilityTheory
+
+open Real
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+
+/-- Comparison of three tilts for an almost everywhere measurable `S` under a finite measure.
+Assume the exponentials at `b` and `c` are integrable. For `0 ≤ a` and `b ≤ a ≤ c`, splitting
+`exp (a S)` according as `S ≤ x`, `x < S ≤ y` or `y < S` gives
+`E exp (a S) ≤ exp ((a - b) x) E exp (b S) + exp (a y) P(x < S) + exp (-(c - a) y) E exp (c S)`. -/
+theorem _root_.AEMeasurable.mgf_le_tilt [IsFiniteMeasure μ] {S : Ω → ℝ} (hS : AEMeasurable S μ)
+    {a b c x y : ℝ} (ha : 0 ≤ a) (hba : b ≤ a) (hac : a ≤ c)
+    (hb : Integrable (fun ω ↦ exp (b * S ω)) μ) (hc : Integrable (fun ω ↦ exp (c * S ω)) μ) :
+    mgf S μ a ≤ exp ((a - b) * x) * mgf S μ b + exp (a * y) * μ.real {ω | x < S ω} +
+      exp (-((c - a) * y)) * mgf S μ c := by
+  set E := {ω | x < S ω}
+  have hE : NullMeasurableSet E μ := nullMeasurableSet_lt aemeasurable_const hS
+  have hb' := hb.const_mul (exp ((a - b) * x))
+  have hc' := hc.const_mul (exp (-((c - a) * y)))
+  have hi : Integrable (E.indicator fun _ ↦ exp (a * y)) μ :=
+    (integrable_const _).indicator₀ hE
+  have hpt (ω : Ω) : exp (a * S ω) ≤ exp ((a - b) * x) * exp (b * S ω) +
+      E.indicator (fun _ ↦ exp (a * y)) ω + exp (-((c - a) * y)) * exp (c * S ω) := by
+    have h₁ := mul_nonneg (exp_pos ((a - b) * x)).le (exp_pos (b * S ω)).le
+    have h₂ : 0 ≤ E.indicator (fun _ ↦ exp (a * y)) ω :=
+      Set.indicator_nonneg (fun _ _ ↦ (exp_pos _).le) ω
+    have h₃ := mul_nonneg (exp_pos (-((c - a) * y))).le (exp_pos (c * S ω)).le
+    rcases le_or_gt (S ω) x with hx | hx
+    · rw [← exp_add]
+      have : a * S ω ≤ (a - b) * x + b * S ω := by nlinarith
+      linarith [exp_le_exp.2 this]
+    rcases le_or_gt (S ω) y with hy | hy
+    · have hω : ω ∈ E := by simpa only [E, Set.mem_ofPred_eq] using hx
+      rw [Set.indicator_of_mem hω]
+      linarith [exp_le_exp.2 (mul_le_mul_of_nonneg_left hy ha)]
+    · rw [← exp_add (-((c - a) * y))]
+      have : a * S ω ≤ -((c - a) * y) + c * S ω := by nlinarith
+      linarith [exp_le_exp.2 this]
+  have hindicator : ∫ ω, E.indicator (fun _ ↦ exp (a * y)) ω ∂μ =
+      exp (a * y) * μ.real E := by
+    rw [integral_indicator₀ hE, setIntegral_const, smul_eq_mul, mul_comm]
+  calc mgf S μ a ≤ ∫ ω, (exp ((a - b) * x) * exp (b * S ω) +
+        E.indicator (fun _ ↦ exp (a * y)) ω + exp (-((c - a) * y)) * exp (c * S ω)) ∂μ :=
+        integral_mono_of_nonneg (.of_forall fun ω ↦ (exp_pos _).le) ((hb'.add hi).add hc')
+          (.of_forall hpt)
+    _ = _ := by
+        rw [integral_add (f := fun ω ↦ exp ((a - b) * x) * exp (b * S ω) +
+          E.indicator (fun _ ↦ exp (a * y)) ω) (hb'.add hi) hc', integral_add hb' hi,
+          integral_const_mul, integral_const_mul, hindicator]
+        rfl
+
+end ProbabilityTheory

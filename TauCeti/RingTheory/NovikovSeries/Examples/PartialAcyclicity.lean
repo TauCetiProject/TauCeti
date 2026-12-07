@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise
+public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise.Basic
 public import TauCeti.RingTheory.NovikovSeries.Reduced
 public import TauCeti.RingTheory.NovikovSeries.TotalQuotient
 public import Mathlib.RingTheory.LocalProperties.Reduced
@@ -184,7 +184,8 @@ theorem eq_zero_of_character_eq_zero {a : NovikovSeries ℤ (ZMod 2) 0} (h₁ : 
 def fractionCharacter (s : ℤˣ) : FractionRing (NovikovSeries ℤ (ZMod 2) 0) →+* ℚ :=
   IsLocalization.lift (M := nonZeroDivisors (NovikovSeries ℤ (ZMod 2) 0))
     (g := (Int.castRingHom ℚ).comp (character s)) fun a ↦
-      isUnit_iff_ne_zero.2 (Int.cast_ne_zero.2 (character_ne_zero_of_mem_nonZeroDivisors s a.2))
+      isUnit_iff_ne_zero.2 (Int.cast_ne_zero.2 (character_ne_zero_of_mem_nonZeroDivisors s
+          a.property))
 
 @[simp]
 theorem fractionCharacter_algebraMap (s : ℤˣ) (a : NovikovSeries ℤ (ZMod 2) 0) :
@@ -197,7 +198,7 @@ theorem fractionCharacter_mk' (s : ℤˣ) (a : NovikovSeries ℤ (ZMod 2) 0)
     (d : nonZeroDivisors (NovikovSeries ℤ (ZMod 2) 0)) :
     fractionCharacter s (IsLocalization.mk' (FractionRing (NovikovSeries ℤ (ZMod 2) 0)) a d) =
       character s a / character s d := by
-  rw [eq_div_iff (Int.cast_ne_zero.2 (character_ne_zero_of_mem_nonZeroDivisors s d.2)),
+  rw [eq_div_iff (Int.cast_ne_zero.2 (character_ne_zero_of_mem_nonZeroDivisors s d.property)),
     ← fractionCharacter_algebraMap, ← fractionCharacter_algebraMap, ← _root_.map_mul,
     IsLocalization.mk'_spec]
 
@@ -209,8 +210,8 @@ private theorem fractionCharacter_injective :
   simp only [RingHom.prod_apply, Prod.mk_eq_zero, fractionCharacter_mk', div_eq_zero_iff,
     Int.cast_eq_zero] at hx
   rw [eq_zero_of_character_eq_zero
-      (hx.1.resolve_right (character_ne_zero_of_mem_nonZeroDivisors 1 d.2))
-      (hx.2.resolve_right (character_ne_zero_of_mem_nonZeroDivisors (-1) d.2))]
+      (hx.1.resolve_right (character_ne_zero_of_mem_nonZeroDivisors 1 d.property))
+      (hx.2.resolve_right (character_ne_zero_of_mem_nonZeroDivisors (-1) d.property))]
   exact IsLocalization.mk'_zero d
 
 private theorem fractionCharacter_surjective :
@@ -286,7 +287,7 @@ def twoTermComplex : ChainComplex (ModuleCat (NovikovSeries ℤ (ZMod 2) 0)) ℤ
   ChainComplex.of (fun i ↦ ModuleCat.of _ (Fin (twoTermRank i) → NovikovSeries ℤ (ZMod 2) 0))
     (fun i ↦ ModuleCat.ofHom (Matrix.toLin' (twoTermMatrix i))) fun i ↦ by
       ext1
-      simp [← Matrix.toLin'_mul, twoTermMatrix_mul_twoTermMatrix]
+      simp [← Matrix.mulVecLin_mul, twoTermMatrix_mul_twoTermMatrix]
 
 /-- The standard basis of the two-term complex in degree `i`. -/
 def twoTermBasis (i : ℤ) :

@@ -107,7 +107,7 @@ theorem isProbabilityMeasure_of_mgf_trace_mul_eq_det_rpow
     IsProbabilityMeasure μ := by
   have h := hmgf 0 (by simpa using Matrix.PosDef.one)
   simp only [mul_zero, zero_smul, sub_zero, Matrix.det_one, Real.one_rpow] at h
-  exact isProbabilityMeasure_of_mgf_zero_eq_one h
+  exact mgf_zero_eq_one_iff.1 h
 
 private lemma zero_mem_interior_integrableExpSet_of_mgf_trace_mul_eq_det_rpow
     (hmgf : ∀ t : ℝ,
@@ -325,7 +325,7 @@ theorem memLp_id_of_mgf_trace_mul_eq_det_rpow (q : ℝ≥0) :
         symmetricCoordinates p A) q μ :=
     MemLp.of_eval fun ij => by
       simpa only [symmetricCoordinates_apply] using
-        memLp_coe_apply_of_mgf_trace_mul_eq_det_rpow hmgf ij.1.1 ij.1.2 q
+        memLp_coe_apply_of_mgf_trace_mul_eq_det_rpow hmgf ij.val.1 ij.val.2 q
   have hcomp :
       ((symmetricCoordinates p).symm.toContinuousLinearMap ∘
         fun A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) => symmetricCoordinates p A) =

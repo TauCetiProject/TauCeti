@@ -6,6 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
+import Mathlib.CategoryTheory.Comma.Arrow
+import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
+import Mathlib.CategoryTheory.Whiskering
+import TauCeti.CategoryTheory.Comma.Over.Pullback
+import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
 
 /-!
 # Base changes of base changes
@@ -14,7 +19,11 @@ Let `P` be a property of morphisms stable under base change. If the base change
 `pullback.snd f k` of `f` along `k` has `P`, then so does every further base change of `f` along a
 morphism factoring through `k`: this file records the forms of this used when reducing a property
 of morphisms of schemes to an affine base. Mathlib's `MorphismProperty.pullback_snd` is the case
-where `f` itself has `P`.
+where `f` itself has `P`. If `P` is moreover stable under composition, then the product of two
+morphisms of `Over S` has `P` on underlying morphisms whenever both factors do and the source,
+target, and intermediate binary products exist. The same holds for the composite `f ≫ Δ_g` of `f`
+with the diagonal of `g` whenever `f` and the diagonal of `f ≫ g` have the property.
+The arrow comparisons also identify successive base changes and base-changed diagonals.
 
 ## Main results
 
@@ -25,8 +34,23 @@ where `f` itself has `P`.
   `Y ×_S T ⟶ Y` passes its property to the base change along `Y ×_S T' ⟶ Y` for any `T' ⟶ T`.
 * `CategoryTheory.MorphismProperty.pullback_snd_pullback_snd`: `P (pullback.snd f k)` implies
   `P (pullback.snd (pullback.snd f v) a)` whenever `a ≫ v` factors through `k`.
+* `CategoryTheory.MorphismProperty.pullback_snd_comp_of_iterated_pullback`: a property invariant
+  under isomorphism passes from an iterated pullback to the pullback along the composite.
+* `CategoryTheory.MorphismProperty.overPullbackMap_comp_iff`: an isomorphism-invariant
+  property holds for successive base changes exactly when it holds for the composite.
+* `CategoryTheory.MorphismProperty.overPullbackMap_comp`: base change of an over-category
+  morphism along `b` passes the property to base change along `a ≫ b`.
+* `CategoryTheory.MorphismProperty.overPullback_diagonal_iff`: the base change of a diagonal
+  has the property exactly when the diagonal of the base-changed morphism does.
+* `CategoryTheory.MorphismProperty.pullbackMap_iff_overPullbackMap`: the two presentations
+  of a base-changed morphism satisfy the same isomorphism-invariant properties.
 * `CategoryTheory.MorphismProperty.pullback_snd_comp_left`: if `P` is moreover stable under
   composition, `P e` and `P (pullback.snd f k)` imply `P (pullback.snd (e ≫ f) k)`.
+* `CategoryTheory.MorphismProperty.prod_map_left`: if `P` is moreover stable under composition,
+  `P f.left` and `P g.left` imply `P (prod.map f g).left` for morphisms `f` and `g` of `Over S`,
+  assuming the source, target, and intermediate binary products exist.
+* `CategoryTheory.MorphismProperty.comp_diagonal`: if `P` is moreover stable under composition,
+  `P f` and `P Δ_{f ≫ g}` imply `P (f ≫ Δ_g)`.
 -/
 
 public section
@@ -35,8 +59,76 @@ namespace CategoryTheory.MorphismProperty
 
 open Limits
 
-variable {C : Type*} [Category* C] {P : MorphismProperty C} [P.IsStableUnderBaseChange]
+variable {C : Type*} [Category* C] {P : MorphismProperty C}
   {X Y W W' : C}
+
+/-- The pullback map with the base first and the base change in the over category satisfy
+the same properties invariant under arrow isomorphisms. -/
+theorem pullbackMap_iff_overPullbackMap (P : MorphismProperty C) [P.RespectsIso]
+    {S T : C} (t : T ⟶ S) [HasPullbacksAlong t] {X Y : Over S} (f : X ⟶ Y)
+    [HasPullback t X.hom] [HasPullback t Y.hom] :
+    P (pullback.map t X.hom t Y.hom (𝟙 _) f.left (𝟙 _) (by simp) (by simp)) ↔
+      P ((Over.pullback t).map f).left :=
+  P.arrow_mk_iso_iff (Over.pullbackMapIso t f)
+
+/-- A property invariant under isomorphism passes from an iterated pullback to the pullback
+along the composite. -/
+theorem pullback_snd_comp_of_iterated_pullback [P.RespectsIso] {Y' T : C}
+    (f : X ⟶ Y) (v : Y' ⟶ Y) (a : T ⟶ Y') [HasPullback f v]
+    [HasPullback (pullback.snd f v) a] [HasPullback f (a ≫ v)]
+    (h : P (pullback.snd (pullback.snd f v) a)) : P (pullback.snd f (a ≫ v)) := by
+  rw [← pullbackLeftPullbackSndIso_inv_snd_snd f v a]
+  exact (P.cancel_left_of_respectsIso _ _).2 h
+
+/-- An isomorphism-invariant property of an over-category morphism holds after successive
+base changes along `b` and `a` exactly when it holds after base change along `d = a ≫ b`. -/
+theorem overPullbackMap_comp_eq_iff {S T U : C} (P : MorphismProperty C) [P.RespectsIso]
+    {a : U ⟶ T} {b : T ⟶ S} {d : U ⟶ S} [HasPullbacksAlong a] [HasPullbacksAlong b]
+    [HasPullbacksAlong d] {X Y : Over S} (f : X ⟶ Y) (h : a ≫ b = d) :
+    P ((Over.pullback a).map ((Over.pullback b).map f)).left ↔
+      P ((Over.pullback d).map f).left :=
+  P.arrow_mk_iso_iff (Arrow.isoOfNatIso
+    (Functor.isoWhiskerRight (Over.pullbackCompIsoOfEq h) (Over.forget U)) (Arrow.mk f))
+
+/-- An isomorphism-invariant property of an over-category morphism holds after successive
+base changes exactly when it holds after base change along their composite. -/
+theorem overPullbackMap_comp_iff {S T U : C} (P : MorphismProperty C) [P.RespectsIso]
+    (a : U ⟶ T) (b : T ⟶ S) [HasPullbacksAlong a] [HasPullbacksAlong b]
+    {X Y : Over S} (f : X ⟶ Y) :
+    P ((Over.pullback a).map ((Over.pullback b).map f)).left ↔
+      P ((Over.pullback (a ≫ b)).map f).left :=
+  P.overPullbackMap_comp_eq_iff f rfl
+
+variable [P.IsStableUnderBaseChange]
+
+/-- A stable property of a morphism pulled back along `b` persists after further pullback
+along `a`, through the canonical identification with pullback along `a ≫ b`. -/
+theorem overPullbackMap_comp {S T U : C} (P : MorphismProperty C)
+    [P.IsStableUnderBaseChange] (a : U ⟶ T) (b : T ⟶ S)
+    [HasPullbacksAlong a] [HasPullbacksAlong b] {X Y : Over S} (f : X ⟶ Y)
+    (h : P ((Over.pullback b).map f).left) :
+    P ((Over.pullback (a ≫ b)).map f).left :=
+  (P.overPullbackMap_comp_iff a b f).mp (P.overPullbackMap a ((Over.pullback b).map f) h)
+
+/-- The base change of a diagonal satisfies `P` exactly when the diagonal of the base-changed
+morphism does, by `CategoryTheory.Limits.diagonal_pullback_fst`. -/
+theorem overPullback_diagonal_iff [HasPullbacks C] (P : MorphismProperty C) [P.RespectsIso]
+    {S T X : C} (g : T ⟶ S) (p : X ⟶ S) :
+    P (((Over.pullback g).map
+      (Over.homMk (pullback.diagonal p) : Over.mk p ⟶ Over.mk (pullback.snd p p ≫ p))).left) ↔
+      P.diagonal (pullback.fst g p) := by
+  rw [MorphismProperty.diagonal, diagonal_pullback_fst,
+    cancel_left_of_respectsIso (P := P), cancel_right_of_respectsIso (P := P)]
+
+/-- The diagonal of the pullback with the base second satisfies `P` exactly when the
+base change of the diagonal in the over category does. -/
+theorem diagonal_pullback_snd_iff_overPullback [HasPullbacks C]
+    (P : MorphismProperty C) [P.RespectsIso] {S T X : C} (t : T ⟶ S) (p : X ⟶ S) :
+    P.diagonal (pullback.snd p t) ↔
+      P (((Over.pullback t).map
+        (Over.homMk (pullback.diagonal p) : Over.mk p ⟶ Over.mk (pullback.snd p p ≫ p))).left) := by
+  rw [P.overPullback_diagonal_iff t p, ← pullbackSymmetry_hom_comp_fst p t,
+    P.diagonal.cancel_left_of_respectsIso]
 
 /-- A base change of `pullback.snd f k` along `e` is the base change of `f` along `e ≫ k`, so it
 inherits every property stable under base change. -/
@@ -80,5 +172,28 @@ theorem pullback_snd_comp_left [P.IsStableUnderComposition] {X' : C} (f : X ⟶ 
     P (pullback.snd (e ≫ f) k) := by
   simpa using P.comp_mem _ _ (P.of_isPullback
     ((IsPullback.of_hasPullback (e ≫ f) k).of_bot' (.of_hasPullback f k)) he) h
+
+/-- For a property stable under base change and composition, a product `prod.map f g` of morphisms
+`f : X ⟶ X'` and `g : Y ⟶ Y'` in `Over S` has the property on underlying morphisms when both
+factors do and the source product `X ⨯ Y`, target product `X' ⨯ Y'`, and intermediate product
+`X' ⨯ Y` exist. This parallels Mathlib's `MorphismProperty.pullbackMap`, which treats
+`pullback.map`. -/
+theorem prod_map_left [P.IsStableUnderComposition] {S : C} {X Y X' Y' : Over S}
+    [HasBinaryProduct X Y] [HasBinaryProduct X' Y] [HasBinaryProduct X' Y'] (f : X ⟶ X')
+    (g : Y ⟶ Y') (hf : P f.left) (hg : P g.left) : P (prod.map f g).left := by
+  have h₁ : P (prod.map f (𝟙 Y)).left :=
+    P.of_isPullback ((IsPullback.of_prod_fst_with_id f Y).map (Over.forget S)) hf
+  have h₂ : P (prod.map (𝟙 X') g).left :=
+    P.of_isPullback ((IsPullback.of_prod_snd_with_id X' g).map (Over.forget S)) hg
+  simpa [← Over.comp_left] using P.comp_mem _ _ h₁ h₂
+
+/-- For a property stable under base change and composition, `P f` and `P Δ_{f ≫ g}` imply
+`P (f ≫ Δ_g)`: by `pullback.comp_diagonal`, `f ≫ Δ_g` is `Δ_{f ≫ g}` followed by the map
+`f ×_Z f`, which has the property by Mathlib's `MorphismProperty.pullbackMap`. -/
+theorem comp_diagonal [P.IsStableUnderComposition] [HasPullbacks C] {Z : C} (f : X ⟶ Y)
+    (g : Y ⟶ Z) (hf : P f) (h : P (pullback.diagonal (f ≫ g))) :
+    P (f ≫ pullback.diagonal g) := by
+  rw [pullback.comp_diagonal]
+  exact P.comp_mem _ _ h (P.pullbackMap hf hf rfl rfl)
 
 end CategoryTheory.MorphismProperty

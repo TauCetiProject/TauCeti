@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Conductor
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence
 
 import TauCeti.Analysis.Normed.Algebra.NoSmallSubgroups
+import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.OpenSubgroup
 import TauCeti.RingTheory.DedekindDomain.Factorization
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -34,7 +36,9 @@ whose `v`-adic exponent is `a_v(χ)`. It is defined for every Hecke character, i
 of infinite order, and the primes dividing it are exactly the finite places at which `χ` is
 ramified. For a character of finite order it is the finite part of the conductor, the least modulus
 from which the character comes: the finite part of the conductor is determined place by place by
-the finite components.
+the finite components. Norm-power characters `‖·‖ ^ s` are unramified at every finite place, so
+passing to the unitary part `χ.unitaryPart` preserves every conductor exponent and the finite
+conductor.
 
 ## Main definitions
 
@@ -61,6 +65,12 @@ the finite components.
   order, the finite conductor is the finite part of the conductor
   `TauCeti.GlobalNumberFields.HeckeCharacter.conductor`, the least modulus from which the character
   comes.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.conductorExponent_normPow` and
+  `TauCeti.GlobalNumberFields.HeckeCharacter.finiteConductor_normPow`: norm-power characters are
+  unramified at every finite place.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.conductorExponent_unitaryPart` and
+  `TauCeti.GlobalNumberFields.HeckeCharacter.finiteConductor_unitaryPart`: passing to the unitary
+  part preserves every finite conductor exponent and the finite conductor.
 
 ## References
 
@@ -113,6 +123,12 @@ theorem finiteComponent_mul (χ ψ : HeckeCharacter K) (v : HeightOneSpectrum (�
 @[simp]
 theorem finiteComponent_inv (χ : HeckeCharacter K) (v : HeightOneSpectrum (𝓞 K)) :
     χ⁻¹.finiteComponent v = (χ.finiteComponent v)⁻¹ :=
+  (rfl)
+
+/-- Evaluating the component of `χ⁻¹` at `v` gives the inverse of the component of `χ`. -/
+theorem finiteComponent_inv_apply (χ : HeckeCharacter K) (v : HeightOneSpectrum (𝓞 K))
+    (u : (v.adicCompletion K)ˣ) :
+    χ⁻¹.finiteComponent v u = (χ.finiteComponent v u)⁻¹ :=
   (rfl)
 
 /-- Components of a power of a Hecke character are the powers of the components. -/
@@ -267,6 +283,22 @@ theorem conductorExponent_mul_le (χ ψ : HeckeCharacter K) (v : HeightOneSpectr
     ψ.finiteComponent_eq_one_of_mem_unitFiltration
       (TauCeti.unitFiltration_antitone (le_max_right _ _) hu), one_mul]
 
+/-- Twisting by a character unramified at `v` preserves the conductor exponent at `v`. -/
+theorem conductorExponent_mul_of_conductorExponent_eq_zero (χ ψ : HeckeCharacter K)
+    (v : HeightOneSpectrum (𝓞 K)) (hψ : ψ.conductorExponent v = 0) :
+    (χ * ψ).conductorExponent v = χ.conductorExponent v := by
+  refine le_antisymm ?_ ?_
+  · simpa [hψ] using conductorExponent_mul_le χ ψ v
+  · simpa [hψ] using conductorExponent_mul_le (χ * ψ) ψ⁻¹ v
+
+/-- Integer powers of a character unramified at `v` are still unramified at `v`. -/
+theorem conductorExponent_zpow_eq_zero (χ : HeckeCharacter K) (n : ℤ)
+    (v : HeightOneSpectrum (𝓞 K)) (hχ : χ.conductorExponent v = 0) :
+    (χ ^ n).conductorExponent v = 0 := by
+  refine (conductorExponent_eq_zero_iff _ v).mpr fun u hu ↦ ?_
+  rw [finiteComponent_apply, ContinuousMonoidHom.zpow_apply, ← finiteComponent_apply,
+    (conductorExponent_eq_zero_iff χ v).mp hχ u hu, one_zpow]
+
 /-! ### The finite conductor -/
 
 /-- The **finite conductor** of a Hecke character `χ`: the integral ideal `∏_v v ^ a_v(χ)`, whose
@@ -391,6 +423,24 @@ theorem finitePart_eq_one_of_forall_mem_unitFiltration (χ : HeckeCharacter K)
     inv_one, mul_one] at hyχ
   exact hyχ
 
+/-- **A Hecke character vanishes on purely finite congruence ideles modulo any multiple of its
+finite conductor**: if `y ∈ ideleCongruenceSubgroup 𝔫` has trivial archimedean coordinates and
+`χ.finiteConductor ∣ 𝔫.finitePart`, then `χ y = 1`. -/
+theorem eq_one_of_finiteConductor_dvd_finitePart (χ : HeckeCharacter K) {𝔫 : Modulus K}
+    {y : IdeleGroup (𝓞 K) K} (hy : y ∈ ideleCongruenceSubgroup 𝔫)
+    (hw : ∀ w : InfinitePlace K, w.ideleInfiniteCoord y = 1)
+    (hfin : χ.finiteConductor ∣ 𝔫.finitePart) :
+    χ (y : IdeleClassGroup (𝓞 K) K) = 1 := by
+  have hexp (v : HeightOneSpectrum (𝓞 K)) : χ.conductorExponent v ≤ 𝔫.exponent v := by
+    rw [← Modulus.pow_dvd_finitePart_iff_le_exponent]
+    exact ((χ.pow_dvd_finiteConductor_iff v _).mpr le_rfl).trans hfin
+  have hfinite := χ.finitePart_eq_one_of_forall_mem_unitFiltration y fun v ↦
+    TauCeti.unitFiltration_antitone (hexp v)
+      (ideleCongruenceSubgroup.ideleFiniteCoord_mem_unitFiltration hy v)
+  have hsplit := IdeleGroup.prod_ofCompletion_mul_ofFiniteIdele y
+  simp only [hw, map_one, Finset.prod_const_one, one_mul] at hsplit
+  rwa [hsplit] at hfinite
+
 /-! ### Agreement with the conductor of a finite-order character -/
 
 /-- **A modulus from which `χ` comes bounds its conductor exponents**: if `χ` is the pullback of a
@@ -462,7 +512,92 @@ theorem finitePart_conductor {χ : HeckeCharacter K} (hχ : χ.IsFiniteOrder) :
   rw [← Ideal.finprod_heightOneSpectrum_factorization (χ.conductor hχ).finitePart_ne_zero,
     finiteConductor_def]
   refine finprod_congr fun v ↦ ?_
-  rw [HeightOneSpectrum.maxPowDividing, ← Modulus.exponent_def, exponent_conductor]
+  rw [HeightOneSpectrum.maxPowDividing, ← Modulus.exponent_eq_multiplicity, exponent_conductor]
+
+/-! ### Finite conductor of norm powers and of the unitary part -/
+
+/-- At a finite place `v`, a local unit `u` of `v`-adic valuation `1` has idele norm `1`, so every
+norm character `‖·‖ ^ s` is trivial on `u`. -/
+theorem finiteComponent_normPow_of_valued_eq_one (s : ℂ) (v : HeightOneSpectrum (𝓞 K))
+    {u : (v.adicCompletion K)ˣ} (hu : Valued.v (u : v.adicCompletion K) = 1) :
+    (normPow K s).finiteComponent v u = 1 := by
+  apply Units.ext
+  simp [IdeleClassGroup.ofAdicCompletion_apply,
+    FinitePlace.norm_adicCompletion_eq_absNorm_zpow v u.ne_zero, hu]
+
+/-- **Every norm-power Hecke character is unramified at every finite place.** -/
+@[simp]
+theorem conductorExponent_normPow (s : ℂ) (v : HeightOneSpectrum (𝓞 K)) :
+    (normPow K s).conductorExponent v = 0 :=
+  Nat.eq_zero_of_le_zero <| ((normPow K s).conductorExponent_le_iff v 0).mpr fun _ hu ↦
+    finiteComponent_normPow_of_valued_eq_one s v
+      ((HeightOneSpectrum.mem_unitFiltration_zero_adicCompletion_iff v).mp hu)
+
+/-- **Every norm-power Hecke character has trivial finite conductor.** -/
+@[simp]
+theorem finiteConductor_normPow (s : ℂ) : (normPow K s).finiteConductor = ⊤ :=
+  (finiteConductor_eq_top_iff _).mpr (conductorExponent_normPow s)
+
+/-- **Passing to the unitary part preserves every finite conductor exponent**, since `χ` and
+`χ.unitaryPart` differ by a power of the idele class norm. -/
+@[simp]
+theorem conductorExponent_unitaryPart (χ : HeckeCharacter K) (v : HeightOneSpectrum (𝓞 K)) :
+    χ.unitaryPart.conductorExponent v = χ.conductorExponent v := by
+  rw [unitaryPart_def]
+  exact conductorExponent_mul_of_conductorExponent_eq_zero _ _ v (conductorExponent_normPow _ _)
+
+/-- **Passing to the unitary part preserves the finite conductor.** -/
+@[simp]
+theorem finiteConductor_unitaryPart (χ : HeckeCharacter K) :
+    χ.unitaryPart.finiteConductor = χ.finiteConductor := by
+  simp [finiteConductor_def]
+
+/-! ### Components at units and uniformizers -/
+
+/-- **At an unramified place, the component of a Hecke character depends only on the valuation**:
+two elements of `K_vˣ` of equal valuation differ by a unit of `𝓞_v`, on which the component is
+trivial. -/
+theorem finiteComponent_eq_of_valued_eq (χ : HeckeCharacter K) {v : HeightOneSpectrum (𝓞 K)}
+    (hv : χ.conductorExponent v = 0) {u u' : (v.adicCompletion K)ˣ}
+    (h : Valued.v (u : v.adicCompletion K) = Valued.v (u' : v.adicCompletion K)) :
+    χ.finiteComponent v u = χ.finiteComponent v u' := by
+  have hunit : χ.finiteComponent v (u * u'⁻¹) = 1 := by
+    refine (χ.conductorExponent_eq_zero_iff v).mp hv _
+      ((HeightOneSpectrum.mem_unitFiltration_zero_adicCompletion_iff v).mpr ?_)
+    rw [Units.val_mul, map_mul, h, Units.val_inv_eq_inv_val, map_inv₀,
+      mul_inv_cancel₀ ((Valuation.ne_zero_iff _).mpr u'.ne_zero)]
+  rw [map_mul, map_inv, mul_inv_eq_one] at hunit
+  exact hunit
+
+/-- **The component of a Hecke character at a uniformizer.** If `ϖ` is a uniformizer of `K_v`,
+then `χ(ϖ) = χ_u(ϖ) N(v) ^ (-σ)`, where `χ_u` is the unitary part and `σ` the shift of `χ`: the
+idele concentrated at `v` with coordinate `ϖ` has norm `N(v)⁻¹`. -/
+theorem coe_finiteComponent_eq_unitaryPart_mul_cpow (χ : HeckeCharacter K)
+    (v : HeightOneSpectrum (𝓞 K)) {ϖ : (v.adicCompletion K)ˣ}
+    (hϖ : Valued.v (ϖ : v.adicCompletion K) = WithZero.exp (-1)) :
+    (χ.finiteComponent v ϖ : ℂ) =
+      χ.unitaryPart.finiteComponent v ϖ * (v.asIdeal.absNorm : ℂ) ^ (-(χ.shift : ℂ)) := by
+  conv_lhs => rw [← χ.unitaryPart_mul_normPow_shift]
+  rw [finiteComponent_mul, ContinuousMonoidHom.mul_apply, Units.val_mul]
+  congr 1
+  -- `N(v)` is a positive natural number, so `(N(v)⁻¹) ^ σ = N(v) ^ (-σ)`.
+  have harg : (v.asIdeal.absNorm : ℂ).arg ≠ Real.pi := by
+    rw [Complex.natCast_arg]
+    exact Real.pi_ne_zero.symm
+  simp [IdeleClassGroup.ofAdicCompletion_apply,
+    coe_ideleNorm_ofAdicCompletion_of_valued_eq_exp_neg_one v hϖ, Complex.inv_cpow _ _ harg,
+    Complex.cpow_neg]
+
+/-- **The size of a Hecke character at a uniformizer**: `|χ(ϖ)| = N(v) ^ (-σ)` for a uniformizer
+`ϖ` of `K_v`, where `σ` is the shift of `χ`. -/
+theorem norm_finiteComponent_of_valued_eq_exp_neg_one (χ : HeckeCharacter K)
+    (v : HeightOneSpectrum (𝓞 K)) {ϖ : (v.adicCompletion K)ˣ}
+    (hϖ : Valued.v (ϖ : v.adicCompletion K) = WithZero.exp (-1)) :
+    ‖(χ.finiteComponent v ϖ : ℂ)‖ = (v.asIdeal.absNorm : ℝ) ^ (-χ.shift) := by
+  rw [coe_finiteComponent_eq_unitaryPart_mul_cpow χ v hϖ, norm_mul, finiteComponent_apply,
+    norm_unitaryPart, one_mul, Complex.norm_natCast_cpow_of_pos
+      (NumberField.HeightOneSpectrum.one_lt_absNorm v).pos]
+  simp
 
 end HeckeCharacter
 

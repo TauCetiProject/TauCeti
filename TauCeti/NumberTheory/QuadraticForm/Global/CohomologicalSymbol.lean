@@ -28,7 +28,7 @@ place of `K`.
   `∑_v inv_v((a) ∪ (b)) = 0`.
 
 This file proves that at every place the first is the sign of the second, under the dictionary
-`TauCeti.hilbertSign` sending `0` to `+1` and `1` to `-1`. At a finite place this is
+`x ↦ (-1) ^ x` sending `0` to `+1` and `1` to `-1`. At a finite place this is
 `TauCeti.hilbertSymbol_eq_cohomological` over the completion. At a real place the invariant is
 that of a quaternion class in `Br ℝ ≃ ZMod 2`, which vanishes exactly when the norm equation is
 solvable. At a complex place the invariant is `0` and every symbol is `1`.
@@ -40,11 +40,11 @@ sum, which is the additive cohomological form of Hilbert reciprocity.
 
 ## Main results
 
-* `TauCeti.hilbertSymbol_unitAtFinitePlace_eq_hilbertSign`: at a finite place `v`,
+* `TauCeti.hilbertSymbol_unitAtFinitePlace_eq_neg_one_uzpow`: at a finite place `v`,
   `(a_v, b_v)_v` is the sign of `finiteHilbertInvariantAt K v a b`.
-* `TauCeti.hilbertSymbol_unitAtRealPlace_eq_hilbertSign`: at a real place `w`, the real symbol of
+* `TauCeti.hilbertSymbol_unitAtRealPlace_eq_neg_one_uzpow`: at a real place `w`, the real symbol of
   the images of `a` and `b` is the sign of `infiniteHilbertInvariantAt K w a b`.
-* `TauCeti.finprod_hilbertSymbol_mul_prod_hilbertSymbol_eq_hilbertSign`: the product of the
+* `TauCeti.finprod_hilbertSymbol_mul_prod_hilbertSymbol_eq_neg_one_uzpow`: the product of the
   localized symbols over all finite and real places is the sign of the sum of the cohomological
   Hilbert invariants over all places.
 
@@ -69,10 +69,10 @@ variable {K : Type} [Field K] [NumberField K]
 /-- **The Hilbert symbol at a finite place is the sign of the cohomological invariant.** For
 `a, b ∈ Kˣ` and a finite place `v`, the norm-equation Hilbert symbol of the images of `a` and `b`
 in the completion `K_v` is the sign of their cohomological Hilbert invariant at `v`. -/
-theorem hilbertSymbol_unitAtFinitePlace_eq_hilbertSign (v : HeightOneSpectrum (𝓞 K))
+theorem hilbertSymbol_unitAtFinitePlace_eq_neg_one_uzpow (v : HeightOneSpectrum (𝓞 K))
     (a b : Kˣ) :
     hilbertSymbol (v.unitAtFinitePlace a) (v.unitAtFinitePlace b) =
-      hilbertSign (ClassFieldTheory.finiteHilbertInvariantAt K v a b) := by
+      (-1 : ℤˣ) ^ ClassFieldTheory.finiteHilbertInvariantAt K v a b := by
   have : CharZero (v.adicCompletion K) :=
     charZero_of_injective_algebraMap (algebraMap K _).injective
   let : Invertible (2 : v.adicCompletion K) := invertibleOfNonzero two_ne_zero
@@ -87,19 +87,19 @@ theorem hilbertSymbol_unitAtFinitePlace_eq_hilbertSign (v : HeightOneSpectrum (�
 /-- **The Hilbert symbol at a real place is the sign of the cohomological invariant.** For
 `a, b ∈ Kˣ` and a real place `w`, the real Hilbert symbol of the images of `a` and `b` under the
 real embedding at `w` is the sign of their cohomological Hilbert invariant at `w`. -/
-theorem hilbertSymbol_unitAtRealPlace_eq_hilbertSign (w : {w : InfinitePlace K // w.IsReal})
+theorem hilbertSymbol_unitAtRealPlace_eq_neg_one_uzpow (w : {w : InfinitePlace K // w.IsReal})
     (a b : Kˣ) :
     hilbertSymbol (unitAtRealPlace w a) (unitAtRealPlace w b) =
-      hilbertSign (ClassFieldTheory.infiniteHilbertInvariantAt K w.1 a b) := by
-  let e := Completion.ringEquivRealOfIsReal w.2
-  have : CharZero w.1.Completion :=
+      (-1 : ℤˣ) ^ ClassFieldTheory.infiniteHilbertInvariantAt K w.val a b := by
+  let e := Completion.ringEquivRealOfIsReal w.property
+  have : CharZero w.val.Completion :=
     charZero_of_injective_algebraMap (algebraMap K _).injective
-  let : Invertible (2 : w.1.Completion) := invertibleOfNonzero two_ne_zero
-  rw [ClassFieldTheory.infiniteHilbertInvariantAt_of_isReal K w.2,
+  let : Invertible (2 : w.val.Completion) := invertibleOfNonzero two_ne_zero
+  rw [ClassFieldTheory.infiniteHilbertInvariantAt_of_isReal K w.property,
     ← hilbertSymbol_completion_eq_unitAtRealPlace]
   -- The invariant reads the Kummer-cup class over `K_w` through the injective map
   -- `Br K_w ≃ Br ℝ ≃ ZMod 2`.
-  exact hilbertSymbol_eq_hilbertSign_kummerBrauerClass _
+  exact hilbertSymbol_eq_neg_one_uzpow_kummerBrauerClass _
     (f := ((ClassFieldTheory.brCongr e).trans ClassFieldTheory.realInvEquiv).toAddMonoidHom)
     (AddEquiv.injective _) _ _
 
@@ -109,27 +109,27 @@ sum.** For `a, b ∈ Kˣ`, the product of the norm-equation Hilbert symbols `(a_
 finite places and of the real Hilbert symbols `(a_w, b_w)_w` over the real places is the sign of
 the sum of the cohomological Hilbert invariants of `a` and `b` over all finite and infinite
 places. -/
-theorem finprod_hilbertSymbol_mul_prod_hilbertSymbol_eq_hilbertSign (a b : Kˣ) :
+theorem finprod_hilbertSymbol_mul_prod_hilbertSymbol_eq_neg_one_uzpow (a b : Kˣ) :
     (∏ᶠ v : HeightOneSpectrum (𝓞 K),
         hilbertSymbol (v.unitAtFinitePlace a) (v.unitAtFinitePlace b)) *
       ∏ w : {w : InfinitePlace K // w.IsReal},
         hilbertSymbol (unitAtRealPlace w a) (unitAtRealPlace w b) =
-      hilbertSign ((∑ v ∈ ClassFieldTheory.finiteHilbertSupport K a b,
+      (-1 : ℤˣ) ^ ((∑ v ∈ ClassFieldTheory.finiteHilbertSupport K a b,
           ClassFieldTheory.finiteHilbertInvariantAt K v a b) +
         ∑ w : InfinitePlace K, ClassFieldTheory.infiniteHilbertInvariantAt K w a b) := by
-  rw [hilbertSign_add, hilbertSign_sum, hilbertSign_sum]
+  rw [uzpow_add, ← Finset.prod_uzpow_eq_uzpow_sum, ← Finset.prod_uzpow_eq_uzpow_sum]
   congr 1
   · -- Off the support of the finite invariants every finite symbol is `1`.
     rw [finprod_eq_prod_of_mulSupport_subset _ fun v hv ↦ ?_]
-    · exact Finset.prod_congr rfl fun v _ ↦ hilbertSymbol_unitAtFinitePlace_eq_hilbertSign v a b
-    · rw [Function.mem_mulSupport, hilbertSymbol_unitAtFinitePlace_eq_hilbertSign, Ne,
-        hilbertSign_eq_one_iff] at hv
+    · exact Finset.prod_congr rfl fun v _ ↦ hilbertSymbol_unitAtFinitePlace_eq_neg_one_uzpow v a b
+    · rw [Function.mem_mulSupport, hilbertSymbol_unitAtFinitePlace_eq_neg_one_uzpow, Ne,
+        neg_one_uzpow_eq_one_iff] at hv
       exact (ClassFieldTheory.mem_finiteHilbertSupport K).mpr hv
   · -- The complex places contribute `1`, and the real ones are the real symbols.
     rw [← Fintype.prod_subtype_mul_prod_subtype (fun w : InfinitePlace K ↦ w.IsReal),
       Fintype.prod_eq_one (fun w : {w : InfinitePlace K // ¬w.IsReal} ↦ _) fun w ↦ by
         rw [ClassFieldTheory.infiniteHilbertInvariantAt_eq_zero_of_isComplex K
-          (not_isReal_iff_isComplex.mp w.2), hilbertSign_zero], mul_one]
-    exact Fintype.prod_congr _ _ fun w ↦ hilbertSymbol_unitAtRealPlace_eq_hilbertSign w a b
+          (not_isReal_iff_isComplex.mp w.property), uzpow_zero], mul_one]
+    exact Fintype.prod_congr _ _ fun w ↦ hilbertSymbol_unitAtRealPlace_eq_neg_one_uzpow w a b
 
 end TauCeti

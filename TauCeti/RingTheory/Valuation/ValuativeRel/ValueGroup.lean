@@ -33,6 +33,8 @@ apply to unramified algebraic extensions and to completions without requiring fi
 
 ## Main results
 
+* `ValuativeRel.isDiscreteValuationRing_integer`: the valuation ring of a nontrivial discrete
+  valuative relation of rank at most one on a field is a discrete valuation ring.
 * `ValuativeExtension.mapValueGroupWithZero_comp`: functoriality of `mapValueGroupWithZero` in an
   algebra tower.
 * `ValuativeExtension.mapValueGroupWithZero_surjective_of_forall_exists_veq` and
@@ -58,6 +60,20 @@ section SingleField
 
 variable {K : Type*} [Field K] [ValuativeRel K]
 
+/-- The valuation ring of a nontrivial discrete valuative relation of rank at most one on a field
+is a discrete valuation ring. -/
+instance ValuativeRel.isDiscreteValuationRing_integer [IsDiscrete K] [IsNontrivial K]
+    [IsRankLeOne K] : IsDiscreteValuationRing 𝒪[K] := by
+  have hM : MulArchimedean (ValueGroupWithZero K) := isRankLeOne_iff_mulArchimedean.mp ‹_›
+  obtain ⟨e⟩ := ValueGroupWithZero.nonempty_orderMonoidIso_withZeroMulInt_iff.mpr
+    ⟨‹_›, ‹_›, hM⟩
+  have : IsCyclic (ValueGroupWithZero K)ˣ :=
+    (Units.mapEquiv e.toMulEquiv).isCyclic.mpr inferInstance
+  have : (valuation K).IsNontrivial := (isNontrivial_iff_isNontrivial (valuation K)).mp ‹_›
+  -- `𝒪[K]` is by definition the subring `(valuation K).integer`, which is also the carrier of
+  -- `(valuation K).valuationSubring`, so the instance on the latter applies by unfolding.
+  exact inferInstanceAs (IsDiscreteValuationRing (valuation K).valuationSubring)
+
 /-- When `𝒪[K]` is a discrete valuation ring, the canonical valuation of `K` is rank-one
 discrete. -/
 instance ValuativeRel.isRankOneDiscrete_valuation [IsDiscreteValuationRing 𝒪[K]] :
@@ -81,16 +97,17 @@ end SingleField
 
 /-- If every value in an extension is attained on the base, its value-group map is onto. -/
 theorem ValuativeExtension.mapValueGroupWithZero_surjective_of_forall_exists_veq
-    {A B : Type*} [CommRing A] [DivisionRing B] [ValuativeRel A] [ValuativeRel B]
+    {A B : Type*} [CommRing A] [Ring B] [ValuativeRel A] [ValuativeRel B]
     [Algebra A B] [ValuativeExtension A B]
     (h : ∀ x : B, ∃ r : A, algebraMap A B r =ᵥ x) :
     Function.Surjective (mapValueGroupWithZero A B) := by
   intro γ
-  obtain ⟨x, rfl⟩ := valuation_surjective γ
+  obtain ⟨x, s, rfl⟩ := exists_valuation_div_valuation_eq γ
   obtain ⟨r, hr⟩ := h x
-  exact ⟨valuation A r, by
-    rw [mapValueGroupWithZero_valuation]
-    exact (valuation B).veq_iff_eq.mp hr⟩
+  obtain ⟨t, ht⟩ := h s
+  exact ⟨valuation A r / valuation A t, by
+    rw [map_div₀, mapValueGroupWithZero_valuation, mapValueGroupWithZero_valuation,
+      (valuation B).veq_iff_eq.mp hr, (valuation B).veq_iff_eq.mp ht]⟩
 
 namespace ValuativeExtension
 
@@ -112,7 +129,7 @@ theorem mapValueGroupWithZero_comp :
   congr 1
   · exact (IsScalarTower.algebraMap_apply A B C r).symm
   · ext
-    exact (IsScalarTower.algebraMap_apply A B C s.1).symm
+    exact (IsScalarTower.algebraMap_apply A B C s.val).symm
 
 /-- Applying `mapValueGroupWithZero` in two steps along a tower agrees with the composite map. -/
 @[simp]

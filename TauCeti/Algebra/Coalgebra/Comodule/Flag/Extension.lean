@@ -29,6 +29,9 @@ to the resulting extension constructs the complete invariant flag.
 
 ## Main declarations
 
+* `TauCeti.Comodule.coefficientMatrix_apply_of_comp_eq` and
+  `TauCeti.Comodule.coefficientMatrix_eq_zero_of_comp_eq`: the block form of the coefficient
+  matrix in any basis containing a basis of a subcomodule, along an injective reindexing.
 * `TauCeti.Comodule.coefficientMatrix_castAdd_castAdd_of_castAdd_eq` and
   `TauCeti.Comodule.coefficientMatrix_natAdd_castAdd_of_castAdd_eq`: the block form of the
   coefficient matrix in any basis whose first block is a basis of a subcomodule.
@@ -70,20 +73,49 @@ variable [CommSemiring k]
 variable [AddCommMonoid C] [Module k C] [Coalgebra k C] [Module.Flat k C]
 variable [AddCommMonoid M] [Module k M] [Comodule k C M]
 
-/-- If the first block of a basis of `M` is a basis of the subcomodule `N`, the corresponding
-diagonal block of its coefficient matrix is the coefficient matrix of `N` in that basis. -/
-theorem coefficientMatrix_castAdd_castAdd_of_castAdd_eq
-    (N : Subcomodule k C M) (bN : Basis (Fin m) k N) (b : Basis (Fin (m + n)) k M)
-    (hb : ∀ j, b (Fin.castAdd n j) = bN j) (i j : Fin m) :
-    coefficientMatrix (C := C) b (Fin.castAdd n i) (Fin.castAdd n j) =
-      coefficientMatrix (C := C) bN i j := by
+/-- If the vectors of a basis of `M` indexed along an injective `f` form a basis of the
+subcomodule `N`, the corresponding block of its coefficient matrix is the coefficient matrix of
+`N` in that basis. -/
+theorem coefficientMatrix_apply_of_comp_eq {ι κ : Type*}
+    (N : Subcomodule k C M) (bN : Basis κ k N) (b : Basis ι k M) {f : κ → ι}
+    (hf : Function.Injective f) (hb : ∀ j, b (f j) = bN j) (i j : κ) :
+    coefficientMatrix (C := C) b (f i) (f j) = coefficientMatrix (C := C) bN i j := by
+  classical
   rw [coefficientMatrix_apply, hb, ← N.subtype_apply (bN j), matrixCoefficient_map,
     coefficientMatrix_apply]
   congr 1
   refine bN.ext fun l ↦ ?_
   simp only [LinearMap.comp_apply, Subcomodule.subtype_toLinearMap,
     SMulMemClass.subtype_apply, ← hb, Basis.coord_apply, Basis.repr_self,
-    Finsupp.single_apply, (Fin.castAdd_injective m n).eq_iff]
+    Finsupp.single_apply, hf.eq_iff]
+
+omit [Module.Flat k C] in
+/-- If the vectors of a basis of `M` indexed along `f` form a basis of the subcomodule `N`, the
+rows of its coefficient matrix outside the range of `f` vanish on the columns indexed by `f`.
+This is the matrix form of stability of the subcomodule. -/
+theorem coefficientMatrix_eq_zero_of_comp_eq {ι κ : Type*}
+    (N : Subcomodule k C M) (bN : Basis κ k N) (b : Basis ι k M) {f : κ → ι}
+    (hb : ∀ j, b (f j) = bN j) {i : ι} (hi : ∀ j, f j ≠ i) (j : κ) :
+    coefficientMatrix (C := C) b i (f j) = 0 := by
+  classical
+  have hcoord : (b.coord i).comp (SMulMemClass.subtype N) = 0 := by
+    refine bN.ext fun l ↦ ?_
+    rw [LinearMap.comp_apply, SMulMemClass.subtype_apply, ← hb]
+    simp only [Basis.coord_apply, Basis.repr_self, Finsupp.single_apply, LinearMap.zero_apply]
+    exact ite_eq_right fun h ↦ absurd h (hi l)
+  rw [coefficientMatrix_apply, hb]
+  exact N.carrier.matrixCoefficient_eq_zero_of_mem_dualAnnihilator (N.coact_mem (bN j).property)
+    ((Submodule.mem_dualAnnihilator _).2 fun w hw ↦
+      LinearMap.congr_fun hcoord ⟨w, Subcomodule.mem_carrier.1 hw⟩)
+
+/-- If the first block of a basis of `M` is a basis of the subcomodule `N`, the corresponding
+diagonal block of its coefficient matrix is the coefficient matrix of `N` in that basis. -/
+theorem coefficientMatrix_castAdd_castAdd_of_castAdd_eq
+    (N : Subcomodule k C M) (bN : Basis (Fin m) k N) (b : Basis (Fin (m + n)) k M)
+    (hb : ∀ j, b (Fin.castAdd n j) = bN j) (i j : Fin m) :
+    coefficientMatrix (C := C) b (Fin.castAdd n i) (Fin.castAdd n j) =
+      coefficientMatrix (C := C) bN i j :=
+  coefficientMatrix_apply_of_comp_eq N bN b (Fin.castAdd_injective m n) hb i j
 
 omit [Module.Flat k C] in
 /-- If the first block of a basis of `M` is a basis of the subcomodule `N`, the lower-left block
@@ -91,19 +123,11 @@ of its coefficient matrix vanishes. This is the matrix form of stability of the 
 theorem coefficientMatrix_natAdd_castAdd_of_castAdd_eq
     (N : Subcomodule k C M) (bN : Basis (Fin m) k N) (b : Basis (Fin (m + n)) k M)
     (hb : ∀ j, b (Fin.castAdd n j) = bN j) (i : Fin n) (j : Fin m) :
-    coefficientMatrix (C := C) b (Fin.natAdd m i) (Fin.castAdd n j) = 0 := by
-  have hcoord : (b.coord (Fin.natAdd m i)).comp (SMulMemClass.subtype N) = 0 := by
-    refine bN.ext fun l ↦ ?_
-    rw [LinearMap.comp_apply, SMulMemClass.subtype_apply, ← hb]
-    simp only [Basis.coord_apply, Basis.repr_self, Finsupp.single_apply, LinearMap.zero_apply]
-    refine ite_eq_right fun h ↦ ?_
+    coefficientMatrix (C := C) b (Fin.natAdd m i) (Fin.castAdd n j) = 0 :=
+  coefficientMatrix_eq_zero_of_comp_eq N bN b hb (fun j h ↦ by
     have hval := congrArg Fin.val h
     simp only [Fin.val_castAdd, Fin.val_natAdd] at hval
-    omega
-  rw [coefficientMatrix_apply, hb]
-  exact N.carrier.matrixCoefficient_eq_zero_of_mem_dualAnnihilator (N.coact_mem (bN j).2)
-    ((Submodule.mem_dualAnnihilator _).2 fun w hw ↦
-      LinearMap.congr_fun hcoord ⟨w, Subcomodule.mem_carrier.1 hw⟩)
+    omega) j
 
 end Semiring
 
@@ -111,25 +135,15 @@ variable [Field k]
 variable [AddCommGroup C] [Module k C] [Coalgebra k C]
 variable [AddCommGroup M] [Module k M] [Comodule k C M]
 
-/-- The tautological linear equivalence between a subcomodule and the subtype of its exposed
-underlying submodule. -/
-private def toSubmoduleEquiv (N : Subcomodule k C M) : N ≃ₗ[k] N.toSubmodule where
-  toFun x := ⟨x, x.2⟩
-  invFun x := ⟨x, x.2⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
 /-- A basis of a subcomodule, regarded as a basis of its exposed underlying submodule. -/
 private def toSubmoduleBasis (N : Subcomodule k C M) (bN : Basis (Fin m) k N) :
     Basis (Fin m) k N.toSubmodule :=
-  bN.map (toSubmoduleEquiv N)
+  bN.map N.toSubmoduleEquiv
 
 @[simp]
 private theorem toSubmoduleBasis_apply (N : Subcomodule k C M) (bN : Basis (Fin m) k N)
     (i : Fin m) : ((toSubmoduleBasis N bN i : N.toSubmodule) : M) = bN i := by
-  rfl
+  simp [toSubmoduleBasis]
 
 /-- The basis of a comodule obtained by putting a basis of a subcomodule before chosen lifts of a
 basis of the quotient. The construction is Mathlib's `Module.Basis.sumQuot`, reindexed by the
@@ -159,12 +173,9 @@ coordinates in the given subcomodule basis. -/
 theorem extensionBasis_repr_castAdd (N : Subcomodule k C M) (bN : Basis (Fin m) k N)
     (bQ : Basis (Fin n) k (M ⧸ N.toSubmodule)) (x : N) (i : Fin m) :
     (extensionBasis N bN bQ).repr x (Fin.castAdd n i) = bN.repr x i := by
-  -- `N` and the subtype of `N.toSubmodule` have different wrappers, so expose the tautological
-  -- equivalence before applying the module-level coordinate theorem.
-  change ((extensionBasis N bN bQ).repr
-    ((toSubmoduleEquiv N x : N.toSubmodule) : M)) (Fin.castAdd n i) = bN.repr x i
-  rw [extensionBasis, TauCeti.extensionBasis_repr_castAdd]
-  rfl
+  rw [← Subcomodule.coe_toSubmoduleEquiv_apply, extensionBasis,
+    TauCeti.extensionBasis_repr_castAdd, toSubmoduleBasis, Module.Basis.map_repr,
+    LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
 
 /-- The second-block coordinates in `extensionBasis` are the coordinates of the quotient class. -/
 @[simp]

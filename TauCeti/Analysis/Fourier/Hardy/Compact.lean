@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.Hardy.Hankel.Basic
+public import TauCeti.Analysis.Fourier.Hardy.Hankel.Classical
 public import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # Compact Hankel operators and Toeplitz semicommutators of continuous symbols
@@ -24,6 +25,7 @@ is built.
 * `TauCeti.hasFiniteRange_hankel_fourierLp`: the Hankel operator of a Fourier monomial has
   finite rank.
 * `TauCeti.isCompactOperator_hankel_toLp`: the Hankel operator of a continuous symbol is compact.
+* `TauCeti.isCompactOperator_classicalHankel_toLp`: so is the classical Hankel operator.
 * `TauCeti.isCompactOperator_toeplitz_comp_sub_toeplitz_toLp`: if the right symbol is continuous,
   the Toeplitz semicommutator is compact.
 
@@ -60,17 +62,19 @@ theorem isCompactOperator_span_hardyBasis_starProjection (m : ℕ) :
 /-- The Hankel operator of the monomial `e_n` kills each Hardy basis vector `e_k` with
 `n + k ≥ 0`, since the product `e_(n+k)` already lies in Hardy space. -/
 private theorem hankel_fourierLp_hardyBasis {n : ℤ} {k : ℕ} (h : 0 ≤ n + k) :
-    hankel (fourierLp (T := 1) ∞ n) (hardyBasis k) = 0 := by
+    hankel (AddCircle.fourierLp (T := 1) ∞ n) (hardyBasis k) = 0 := by
   apply Subtype.ext
   rw [coe_hankel_apply, coe_hardyBasis, Submodule.coe_zero, sub_eq_zero, eq_comm,
     Submodule.starProjection_eq_self_iff, mem_hardySubmodule_iff]
   intro m hm
-  rw [fourierCoeff_smul_fourierBasis, fourierCoeff_congr_ae (coeFn_fourierLp ∞ n),
-    fourierCoeff_fourier, Pi.single_apply, ite_eq_right (by omega)]
+  rw [fourierCoeff_smul_fourierBasis,
+      AddCircle.fourierCoeff_congr_ae (AddCircle.coeFn_fourierLp ∞ n),
+    AddCircle.fourierCoeff_fourier, Pi.single_apply, ite_eq_right (by omega)]
 
 /-- The Hankel operator of a Fourier monomial has finite rank. -/
 theorem hasFiniteRange_hankel_fourierLp (n : ℤ) :
-    (hankel (fourierLp (T := 1) ∞ n) : HardySpace →ₗ[ℂ] ↥hardySubmoduleᗮ).HasFiniteRange :=
+    (hankel (AddCircle.fourierLp (T := 1) ∞ n) : HardySpace →ₗ[ℂ] ↥hardySubmoduleᗮ).HasFiniteRange
+        :=
   hardyBasis.hasFiniteRange_of_apply_eq_zero _ (Finset.range (-n).toNat) fun k hk ↦
     hankel_fourierLp_hardyBasis (by simp only [Finset.mem_range, not_lt] at hk; omega)
 
@@ -87,14 +91,24 @@ theorem isCompactOperator_hankel_toLp (f : C(UnitAddCircle, ℂ)) :
   have hK : IsClosed (K : Set C(UnitAddCircle, ℂ)) :=
     isClosed_setOfPred_isCompactOperator.preimage Φ.continuous
   -- It contains every Fourier monomial, hence every trigonometric polynomial.
-  have hspan : Submodule.span ℂ (Set.range (fourier (T := 1))) ≤ K := by
+  have hspan : Submodule.span ℂ (Set.range (AddCircle.fourier (T := 1))) ≤ K := by
     rw [Submodule.span_le]
     rintro _ ⟨n, rfl⟩
     exact (hasFiniteRange_hankel_fourierLp n).isCompactOperator
-  have hf : f ∈ (Submodule.span ℂ (Set.range (fourier (T := 1)))).topologicalClosure := by
-    rw [span_fourier_closure_eq_top]
+  have hf : f ∈ (Submodule.span ℂ (Set.range (AddCircle.fourier (T := 1)))).topologicalClosure := by
+    rw [AddCircle.span_fourier_closure_eq_top]
     exact Submodule.mem_top
   exact Submodule.topologicalClosure_minimal _ hspan hK hf
+
+/-- The classical Hankel operator of a continuous symbol on the unit circle is compact. -/
+theorem isCompactOperator_classicalHankel_toLp (f : C(UnitAddCircle, ℂ)) :
+    IsCompactOperator
+      (classicalHankel (ContinuousMap.toLp ∞ (AddCircle.haarAddCircle (T := 1)) ℂ f)) := by
+  have h := Lp.compMeasurePreserving_toLp (p := ∞) ℂ f ⟨fun t ↦ -t, continuous_neg⟩
+    (Measure.measurePreserving_neg AddCircle.haarAddCircle)
+  simp only [ContinuousMap.coe_mk] at h
+  rw [classicalHankel_apply, h, ContinuousLinearMap.coe_comp]
+  exact (isCompactOperator_hankel_toLp _).clm_comp _
 
 /-- **Compactness of Toeplitz semicommutators.** For an essentially bounded symbol `a` and a
 continuous symbol `b` on the unit circle, the semicommutator `T_a T_b - T_(ab)` is compact. -/

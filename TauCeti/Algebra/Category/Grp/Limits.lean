@@ -1,0 +1,108 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Category.Grp.Limits
+
+/-!
+# Limits of groups and additive groups
+
+Mathlib's `GrpCat.sectionsGroup` makes the sections of a functor `F : J ⥤ GrpCat` a group, with
+the pointwise operations. This file records these operations and their additive analogues.
+A natural transformation
+also induces `GrpCat.sectionsMap`, bundling Mathlib’s `Functor.sectionsFunctor` with the
+pointwise group laws.
+
+## Main results
+
+* `GrpCat.sections_mul_val`: the value of a product of sections is the product of the values.
+* `GrpCat.sections_inv_val`: the value of the inverse of a section is the inverse of its value.
+* `GrpCat.existsUnique_sections_iff`: exactness of `1 → A → B → Q` objectwise gives exactness
+  of `1 → sections A → sections B → sections Q`.
+-/
+
+public section
+
+open CategoryTheory
+
+universe v u w
+
+variable {J : Type v} [Category.{w} J] {F : J ⥤ GrpCat.{u}}
+
+namespace GrpCat
+
+/-- The identity section takes the value `1` at each object. -/
+@[to_additive (attr := simp) /-- The zero section takes the value `0` at each object. -/]
+lemma sections_one_val (j : J) : (1 : (F ⋙ forget GrpCat).sections).val j = 1 :=
+  (rfl)
+
+/-- The value of a product of sections is the product of their values. -/
+@[to_additive (attr := simp) /-- The value of a sum of sections is the sum of their values. -/]
+lemma sections_mul_val (s t : (F ⋙ forget GrpCat).sections) (j : J) :
+    (s * t).val j = s.val j * t.val j :=
+  (rfl)
+
+/-- The value of the inverse of a section is the inverse of its value. -/
+@[to_additive (attr := simp)
+/-- The value of the negation of a section is the negation of its value. -/]
+lemma sections_inv_val (s : (F ⋙ forget GrpCat).sections) (j : J) : s⁻¹.val j = (s.val j)⁻¹ :=
+  (rfl)
+
+/-- The value of a quotient of sections is the quotient of their values. -/
+@[to_additive (attr := simp)
+/-- The value of a difference of sections is the difference of their values. -/]
+lemma sections_div_val (s t : (F ⋙ forget GrpCat).sections) (j : J) :
+    (s / t).val j = s.val j / t.val j :=
+  (rfl)
+
+/-- Projecting a section to an object gives its value there. -/
+@[to_additive (attr := simp) /-- Projecting a section to an object gives its value there. -/]
+lemma sectionsπMonoidHom_apply (j : J) (s : (F ⋙ forget GrpCat).sections) :
+    sectionsπMonoidHom F j s = s.val j :=
+  (rfl)
+
+variable {G H : J ⥤ GrpCat.{u}}
+
+/-- The homomorphism on compatible sections induced by a natural transformation. -/
+@[to_additive /-- The homomorphism on compatible sections induced by a natural transformation. -/]
+def sectionsMap (α : F ⟶ G) : (F ⋙ forget GrpCat).sections →* (G ⋙ forget GrpCat).sections where
+  toFun := (Functor.sectionsFunctor J).map (Functor.whiskerRight α (forget GrpCat))
+  map_one' := by ext U; exact map_one (α.app U).hom
+  map_mul' s t := by ext U; exact map_mul (α.app U).hom (s.val U) (t.val U)
+
+@[to_additive (attr := simp)]
+lemma sectionsMap_apply (α : F ⟶ G) (s : (F ⋙ forget GrpCat).sections) (U : J) :
+    (sectionsMap α s).val U = α.app U (s.val U) := (rfl)
+
+@[to_additive (attr := simp)]
+lemma sectionsMap_id : sectionsMap (𝟙 F) = MonoidHom.id _ := by ext s U; rfl
+
+@[to_additive (attr := simp)]
+lemma sectionsMap_comp (α : F ⟶ G) (β : G ⟶ H) :
+    sectionsMap (α ≫ β) = (sectionsMap β).comp (sectionsMap α) := by ext s U; rfl
+
+/-- Exactness of `1 → A(C) → B(C) → Q(C)` on compatible sections: a section of `B` maps to the
+unit section of `Q` if and only if it comes from a unique section of `A`, provided `1 → A → B → Q`
+is exact at every object. -/
+@[to_additive /-- Exactness of `0 → A(C) → B(C) → Q(C)` on compatible sections: a section of `B`
+maps to the zero section of `Q` if and only if it comes from a unique section of `A`, provided
+`0 → A → B → Q` is exact at every object. -/]
+theorem existsUnique_sections_iff {A B Q : J ⥤ GrpCat.{u}} {i : A ⟶ B} {π : B ⟶ Q}
+    (hi : ∀ j, Function.Injective (i.app j))
+    (hker : ∀ j, (i.app j).hom.range = (π.app j).hom.ker)
+    (b : (B ⋙ forget GrpCat).sections) :
+    (∃! a : (A ⋙ forget GrpCat).sections, sectionsMap i a = b) ↔ sectionsMap π b = 1 := by
+  refine ⟨?_, fun hb ↦ ?_⟩
+  · rintro ⟨a, rfl, -⟩
+    exact Subtype.ext (funext fun j ↦ (hker j).le ⟨a.val j, rfl⟩)
+  choose a ha using fun j ↦ (hker j).ge (congrArg (fun s ↦ s.val j) hb)
+  refine ⟨⟨a, fun {j k} f ↦ hi k ?_⟩, Subtype.ext (funext ha), fun a' ha' ↦ ?_⟩
+  · -- `i` commutes with the transition maps, and `b` is compatible.
+    exact (NatTrans.naturality_apply i f (a j)).trans
+      ((congrArg _ (ha j)).trans ((b.property f).trans (ha k).symm))
+  · exact Subtype.ext (funext fun j ↦ hi j ((congrArg (fun s ↦ s.val j) ha').trans (ha j).symm))
+
+end GrpCat

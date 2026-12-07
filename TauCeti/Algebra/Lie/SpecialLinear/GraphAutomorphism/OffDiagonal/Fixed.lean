@@ -74,7 +74,7 @@ theorem mem_typeASpecialLinearFixedOffDiagonal_iff (X : sl (Fin (r + 1)) A) :
     X ∈ typeASpecialLinearFixedOffDiagonal r A ↔
       (∀ i, X.val i i = 0) ∧ typeASpecialLinearGraphAutomorphism r A X = X := by
   rw [typeASpecialLinearFixedOffDiagonal_def, Submodule.mem_inf,
-    mem_specialLinearOffDiagonal_iff, LinearMap.mem_fixedSubmodule_iff, LinearEquiv.coe_coe,
+    mem_specialLinearOffDiagonal_iff, LinearMap.mem_fixedSubmodule_iff, LinearEquiv.coe_toLinearMap,
     LieEquiv.coe_toLinearEquiv]
 
 -- Fixed vectors of the zero-diagonal submodule are fixed vectors of the restricted graph
@@ -89,7 +89,7 @@ private def offDiagonalFixedRestrictEquiv :
     ((LinearMap.infFixedSubmoduleEquivRestrict
       (typeASpecialLinearGraphAutomorphism r A).toLinearEquiv.toLinearMap
       (fun X hX ↦ by
-        simpa only [LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv] using
+        simpa only [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv] using
           typeASpecialLinearGraphAutomorphism_mem_specialLinearOffDiagonal r A X hX)).trans
       (LinearEquiv.ofEq _ _
         (congrArg LinearMap.fixedSubmodule (typeAOffDiagonalGraphEquiv_toLinearMap r A).symm)))
@@ -115,7 +115,7 @@ private theorem offDiagonalCycle_action (c : TypeAOffDiagonalCycle r)
         specialLinearOffDiagonalBasis (Fin (r + 1)) A
           (typeAOffDiagonalCycleEquiv r
             ⟨c, finRotate (typeAOffDiagonalCyclePredLength r c + 1) i⟩) := by
-  rw [LinearEquiv.coe_coe, typeAOffDiagonalGraphEquiv_basis,
+  rw [LinearEquiv.coe_toLinearMap, typeAOffDiagonalGraphEquiv_basis,
     typeAOffDiagonalCycleEquiv_finRotate, typeAOffDiagonalCycleSign_def]
 
 /-- The native fixed submodule is classified by scalar and `2`-torsion cycle coordinates. -/
@@ -255,7 +255,6 @@ theorem typeASpecialLinearFixedOffDiagonal_entry_neg
     X.val.val c.val.val.val.1 c.val.val.val.2 = 0 := by
   have h := (specialLinearOffDiagonalBasis (Fin (r + 1)) ℤ).fixedSignedFamily_repr_neg
     (typeAOffDiagonalCycleEquiv r) (typeAOffDiagonalCycleSign r)
-    (typeAOffDiagonalCycleSign_eq_one_or_neg_one r)
     (typeAOffDiagonalGraphEquiv r ℤ).toLinearMap (offDiagonalCycle_action r ℤ)
     (offDiagonalFixedRestrictEquiv r ℤ X) c
   simpa only [specialLinearOffDiagonalBasis_repr, offDiagonalFixedRestrictEquiv_apply,

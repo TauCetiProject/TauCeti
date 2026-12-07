@@ -12,6 +12,7 @@ import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Data.Fintype.Perm
+import TauCeti.Combinatorics.SimpleGraph.Subgraph
 
 /-!
 # Counting graph homomorphisms
@@ -31,8 +32,10 @@ copy count, clique and edge formulas use `Fintype` as required by their right-ha
 * `SimpleGraph.card_injective_hom_le` bounds injective homomorphisms by vertex embeddings.
 * `SimpleGraph.card_injective_hom_eq_sum_map_le` counts injective homomorphisms by the vertex
   embeddings whose mapped graph lies below the target.
-* `SimpleGraph.card_hom_eq_card_adjPreservingMaps` counts homomorphisms by the
-  adjacency-preserving vertex maps.
+* `SimpleGraph.card_hom_eq_card_adjPreservingMaps` and
+  `SimpleGraph.card_hom_eq_card_filter_adjPreserving` count homomorphisms by the
+  adjacency-preserving vertex maps (as a subtype, and as a filtered finset when `V → W` is a
+  `Fintype`).
 * `SimpleGraph.card_injective_hom_eq_labelledCopyCount` identifies the number of injective
   homomorphisms with Mathlib's `SimpleGraph.labelledCopyCount`, so injective homomorphism counts
   and labelled copy counts are one counting convention, not two.
@@ -49,6 +52,26 @@ complete graph on `V` is injective, and its image is a `card V`-clique; each cli
 * `SimpleGraph.labelledCopyCount_top` and `SimpleGraph.card_top_hom` count the copies of, and the
   homomorphisms from, a complete graph by the cliques of the host.
 * `SimpleGraph.card_top_fin_two_hom` counts the homomorphisms from `K₂` by the edges of the host.
+
+Both copy counts depend only on the host up to isomorphism, and the copies inside an induced
+subgraph `G.induce s` are the copies in `G` whose vertices lie in `s`.
+
+* `SimpleGraph.Iso.labelledCopyCount_eq` and `SimpleGraph.Iso.copyCount_eq`: isomorphic hosts
+  contain equally many labelled and unlabelled copies of a graph.
+* `SimpleGraph.labelledCopyCount_induce`: the labelled copies of `F` in `G.induce s` are counted
+  by the copies of `F` in `G` with range in `s`.
+* `SimpleGraph.copyCount_induce`: the unlabelled copies of `F` in `G.induce s` are counted by the
+  subgraphs of `G` isomorphic to `F` with vertex set in `s`.
+
+On a single finite vertex type, an injective self-map is a permutation, so a copy of `F` in `H` is a
+permutation `σ` with `F ≤ H.comap σ`; when `H` has no more edges than `F`, it is an isomorphism.
+
+* `SimpleGraph.labelledCopyCount_eq_natCard_perm`: the labelled copies of `F` in `H` are counted by
+  the permutations `σ` with `F ≤ H.comap σ`.
+* `SimpleGraph.labelledCopyCount_eq_natCard_iso` and `SimpleGraph.labelledCopyCount_self`: if `H`
+  has at most as many edges as `G`, the labelled copies of `G` in `H` are the isomorphisms
+  `G ≃g H`; in particular those of `G` in itself are its automorphisms.
+* `SimpleGraph.natCard_iso_self_pos`: a graph on a finite vertex type has an automorphism.
 -/
 
 public section
@@ -64,9 +87,17 @@ theorem card_hom_eq_card_adjPreservingMaps (F : SimpleGraph V) (G : SimpleGraph 
     Nat.card (F →g G) = Nat.card {ψ : V → W // ∀ a b, F.Adj a b → G.Adj (ψ a) (ψ b)} :=
   Nat.card_congr
     { toFun := fun φ => ⟨⇑φ, fun _ _ h => φ.map_rel h⟩
-      invFun := fun ψ => ⟨ψ.1, fun {_ _} h => ψ.2 _ _ h⟩
+      invFun := fun ψ => ⟨ψ.val, fun {_ _} h => ψ.property _ _ h⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
+
+/-- Homomorphisms between graphs with finitely many vertex maps are counted by the filtered finset
+of adjacency-preserving vertex maps. -/
+theorem card_hom_eq_card_filter_adjPreserving [Fintype (V → W)] (F : SimpleGraph V)
+    (G : SimpleGraph W) [DecidablePred fun ψ : V → W => ∀ a b, F.Adj a b → G.Adj (ψ a) (ψ b)] :
+    Nat.card (F →g G) =
+      #(univ.filter fun ψ : V → W => ∀ a b, F.Adj a b → G.Adj (ψ a) (ψ b)) := by
+  rw [card_hom_eq_card_adjPreservingMaps, Nat.card_eq_fintype_card, Fintype.card_subtype]
 
 /-- Injective homomorphisms and injective adjacency-preserving vertex maps are counted alike. -/
 theorem card_injective_hom_eq_card_injective_adjPreservingMaps (F : SimpleGraph V)
@@ -74,8 +105,8 @@ theorem card_injective_hom_eq_card_injective_adjPreservingMaps (F : SimpleGraph 
     Nat.card {φ : F →g G // Function.Injective φ} =
       Nat.card {ψ : V → W // Function.Injective ψ ∧ ∀ a b, F.Adj a b → G.Adj (ψ a) (ψ b)} :=
   Nat.card_congr
-    { toFun := fun φ => ⟨φ.1, φ.2, fun _ _ h => φ.1.map_rel h⟩
-      invFun := fun ψ => ⟨⟨ψ.1, fun {_ _} h => ψ.2.2 _ _ h⟩, ψ.2.1⟩
+    { toFun := fun φ => ⟨φ.val, φ.property, fun _ _ h => φ.val.map_rel h⟩
+      invFun := fun ψ => ⟨⟨ψ.val, fun {_ _} h => ψ.property.2 _ _ h⟩, ψ.property.1⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
 
@@ -113,7 +144,7 @@ theorem card_injective_hom_top (F : SimpleGraph V) :
   have := Fintype.ofFinite W
   calc Nat.card {φ : F →g (⊤ : SimpleGraph W) // Function.Injective φ} = Nat.card (V ↪ W) :=
         Nat.card_congr
-          { toFun := fun φ => ⟨φ.1, φ.2⟩
+          { toFun := fun φ => ⟨φ.val, φ.property⟩
             invFun := fun f => ⟨⟨f, fun {_ _} h => f.injective.ne h.ne⟩, f.injective⟩
             left_inv := fun _ => rfl
             right_inv := fun _ => rfl }
@@ -125,8 +156,8 @@ of the vertex types. -/
 theorem card_injective_hom_le (F : SimpleGraph V) (G : SimpleGraph W) :
     Nat.card {φ : F →g G // Function.Injective φ}
       ≤ (Nat.card W).descFactorial (Nat.card V) :=
-  (Nat.card_le_card_of_injective (fun φ => ⟨(Hom.ofLE le_top).comp φ.1, φ.2⟩)
-    fun _ _ h => Subtype.ext <| RelHom.ext fun x => congrArg (fun ψ => ψ.1 x) h).trans_eq
+  (Nat.card_le_card_of_injective (fun φ => ⟨(Hom.ofLE le_top).comp φ.val, φ.property⟩)
+    fun _ _ h => Subtype.ext <| RelHom.ext fun x => congrArg (fun ψ => ψ.val x) h).trans_eq
     (card_injective_hom_top F)
 
 end Finite
@@ -148,7 +179,7 @@ theorem card_injective_hom_eq_labelledCopyCount (F : SimpleGraph V) (G : SimpleG
   classical
   rw [labelledCopyCount, ← Nat.card_eq_fintype_card]
   exact Nat.card_congr
-    { toFun := fun φ => ⟨φ.1, φ.2⟩
+    { toFun := fun φ => ⟨φ.val, φ.property⟩
       invFun := fun c => ⟨c.toHom, c.injective'⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
@@ -161,9 +192,9 @@ theorem card_injective_hom_eq_sum_map_le (F : SimpleGraph V) (G : SimpleGraph W)
       ∑ f : V ↪ W, if F.map f ≤ G then 1 else 0 := by
   let e : {φ : F →g G // Function.Injective φ} ≃ {f : V ↪ W // F.map f ≤ G} :=
     { toFun := fun φ =>
-        ⟨⟨φ.1, φ.2⟩, map_le_iff_le_comap.2 fun {_ _} hab => φ.1.map_rel hab⟩
+        ⟨⟨φ.val, φ.property⟩, map_le_iff_le_comap.2 fun {_ _} hab => φ.val.map_rel hab⟩
       invFun := fun f =>
-        ⟨⟨f.1, fun {_ _} hab => map_le_iff_le_comap.1 f.2 hab⟩, f.1.injective⟩
+        ⟨⟨f.val, fun {_ _} hab => map_le_iff_le_comap.1 f.property hab⟩, f.val.injective⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
@@ -184,29 +215,31 @@ theorem labelledCopyCount_top :
   let f (c : Copy (⊤ : SimpleGraph V) G) : G.cliqueFinset (Fintype.card V) :=
     ⟨Finset.univ.map c.toEmbedding, G.mem_cliqueFinset_iff.2 (isNClique_map_copy_top c)⟩
   -- The copies with vertex set `S` are the bijections from `V` onto `S`.
-  have hfib (S : G.cliqueFinset (Fintype.card V)) : {c // f c = S} ≃ (V ≃ S.1) :=
+  have hfib (S : G.cliqueFinset (Fintype.card V)) : {c // f c = S} ≃ (V ≃ S.val) :=
     { toFun := fun c =>
-        have hc : (f c.1).1 = S.1 := congrArg Subtype.val c.2
+        have hc : (f c.val).val = S.val := congrArg Subtype.val c.property
         Equiv.ofBijective
-          (fun v => ⟨c.1 v, by rw [← hc]; exact Finset.mem_map_of_mem _ (Finset.mem_univ v)⟩)
-          ⟨fun v w h => c.1.injective (congrArg Subtype.val h), fun x => by
-            obtain ⟨v, -, hv⟩ := Finset.mem_map.1 (by rw [hc]; exact x.2 : x.1 ∈ (f c.1).1)
+          (fun v => ⟨c.val v, by rw [← hc]; exact Finset.mem_map_of_mem _ (Finset.mem_univ v)⟩)
+          ⟨fun v w h => c.val.injective (congrArg Subtype.val h), fun x => by
+            obtain ⟨v, -, hv⟩ := Finset.mem_map.1 (by rw [hc]; exact x.property : x.val ∈
+                (f c.val).val)
             exact ⟨v, Subtype.ext hv⟩⟩
-      invFun := fun e => ⟨⟨⟨fun v => (e v).1, fun {v w} hvw =>
-          (G.isClique_iff.1 (G.mem_cliqueFinset_iff.1 S.2).isClique) (e v).2 (e w).2
+      invFun := fun e => ⟨⟨⟨fun v => (e v).val, fun {v w} hvw =>
+          (G.isClique_iff.1 (G.mem_cliqueFinset_iff.1 S.property).isClique) (e v).property
+              (e w).property
             fun h => hvw.ne (e.injective (Subtype.ext h))⟩,
           fun v w h => e.injective (Subtype.ext h)⟩, Subtype.ext <| Finset.ext fun x =>
             ⟨fun hx => by
               obtain ⟨v, -, rfl⟩ := Finset.mem_map.1 hx
-              exact (e v).2,
+              exact (e v).property,
             fun hx => Finset.mem_map.2 ⟨e.symm ⟨x, hx⟩, Finset.mem_univ _,
               congrArg Subtype.val (e.apply_symm_apply ⟨x, hx⟩)⟩⟩⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => Equiv.ext fun _ => rfl }
   have hcard (S : G.cliqueFinset (Fintype.card V)) :
       Nat.card {c // f c = S} = (Fintype.card V).factorial := by
-    have hS : Fintype.card V = Fintype.card S.1 := by
-      rw [Fintype.card_coe, (G.mem_cliqueFinset_iff.1 S.2).card_eq]
+    have hS : Fintype.card V = Fintype.card S.val := by
+      rw [Fintype.card_coe, (G.mem_cliqueFinset_iff.1 S.property).card_eq]
     rw [Nat.card_congr (hfib S), Nat.card_eq_fintype_card,
       Fintype.card_equiv (Fintype.equivOfCardEq hS)]
   have key : Nat.card (Copy (⊤ : SimpleGraph V) G) =
@@ -237,5 +270,121 @@ theorem card_top_fin_two_hom (G : SimpleGraph W) [DecidableRel G.Adj] :
     exacts [(h rfl).elim, d.adj, d.adj.symm, (h rfl).elim]
   · ext i
     fin_cases i <;> rfl
+
+/-! ### Copies in isomorphic hosts and in induced subgraphs -/
+
+section Host
+
+variable {X : Type*} {G : SimpleGraph W} {G' : SimpleGraph X}
+
+/-- Isomorphic host graphs contain equally many labelled copies of `F`. -/
+theorem Iso.labelledCopyCount_eq [Fintype X] (e : G ≃g G') (F : SimpleGraph V) :
+    G.labelledCopyCount F = G'.labelledCopyCount F := by
+  classical
+  rw [labelledCopyCount, labelledCopyCount]
+  exact Fintype.card_congr
+    { toFun := e.toCopy.comp
+      invFun := e.symm.toCopy.comp
+      left_inv := fun f => by ext; simp
+      right_inv := fun f => by ext; simp }
+
+omit [Fintype V] in
+/-- Isomorphic host graphs contain equally many unlabelled copies of `F`, that is, subgraphs
+isomorphic to `F`: an isomorphism of hosts carries the subgraphs of one onto those of the other. -/
+theorem Iso.copyCount_eq [Fintype X] (e : G ≃g G') (F : SimpleGraph V) :
+    G.copyCount F = G'.copyCount F := by
+  classical
+  rw [copyCount, copyCount]
+  exact Fintype.card_congr
+    { toFun := fun A =>
+        ⟨A.val.map e.toHom, A.property.map (·.trans (e.toCopy.isoSubgraphMap A.val))⟩
+      invFun := fun A =>
+        ⟨A.val.map e.symm.toHom, A.property.map (·.trans (e.symm.toCopy.isoSubgraphMap A.val))⟩
+      left_inv := fun A => Subtype.ext <| by simp [← Subgraph.map_comp]
+      right_inv := fun A => Subtype.ext <| by simp [← Subgraph.map_comp] }
+
+omit [Fintype W] in
+/-- The labelled copies of `F` in the induced subgraph `G.induce s` are the copies of `F` in `G`
+whose range lies in `s`, composed with the inclusion of `G.induce s`. -/
+theorem labelledCopyCount_induce (G : SimpleGraph W) (s : Set W) [Fintype s]
+    (F : SimpleGraph V) :
+    (G.induce s).labelledCopyCount F = Nat.card {f : F.Copy G // Set.range f ⊆ s} := by
+  rw [labelledCopyCount, Fintype.card_eq_nat_card]
+  exact Nat.card_congr
+    { toFun := fun f => ⟨(Copy.induce G s).comp f, by rintro _ ⟨a, rfl⟩; exact (f a).property⟩
+      invFun := fun f =>
+        ⟨⟨fun a => ⟨f.val a, f.property ⟨a, rfl⟩⟩, fun h => f.val.toHom.map_adj h⟩,
+          fun _ _ h => f.val.injective (congrArg Subtype.val h)⟩
+      left_inv := fun _ => by ext; simp [Copy.induce]
+      -- Pointwise, the copy built by `invFun` sends `a` to `⟨f a, _⟩` by construction.
+      right_inv := fun _ => Subtype.ext <| by ext; rfl }
+
+omit [Fintype V] [Fintype W] in
+/-- The unlabelled copies of `F` in the induced subgraph `G.induce s` are the subgraphs of `G`
+isomorphic to `F` whose vertex set lies in `s`, through `SimpleGraph.subgraphInduceEquiv`. -/
+theorem copyCount_induce (G : SimpleGraph W) (s : Set W) [Fintype s] (F : SimpleGraph V) :
+    (G.induce s).copyCount F = Nat.card {A : F.UnlabeledCopy G // A.val.verts ⊆ s} := by
+  rw [copyCount, Fintype.card_eq_nat_card]
+  have hiff (M : (G.induce s).Subgraph) :
+      Nonempty (F ≃g M.coe) ↔ Nonempty (F ≃g (G.subgraphInduceEquiv s M).val.coe) := by
+    rw [subgraphInduceEquiv_apply_coe]
+    -- `Embedding.toCopy` is an abbreviation, so `e.toCopy.toHom` is reducibly `e.toHom`.
+    let ι := (Embedding.induce (G := G) s).toCopy.isoSubgraphMap M
+    exact ⟨fun ⟨i⟩ => ⟨i.trans ι⟩, fun ⟨i⟩ => ⟨i.trans ι.symm⟩⟩
+  exact Nat.card_congr <| ((G.subgraphInduceEquiv s).subtypeEquiv hiff).trans <|
+    (Equiv.subtypeSubtypeEquivSubtypeInter _ _).trans <|
+      (Equiv.subtypeEquivRight fun _ => and_comm).trans
+        (Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm
+
+end Host
+
+/-! ### Copies on the same vertex type -/
+
+section SameVertices
+
+omit [Fintype W] in
+/-- The labelled copies of a graph `F` in a graph `H` on the same finite vertex type are counted
+by the permutations `σ` of the vertices with `F ≤ H.comap σ`: an injective self-map of a finite
+type is a bijection. -/
+theorem labelledCopyCount_eq_natCard_perm (F H : SimpleGraph V) :
+    H.labelledCopyCount F = Nat.card {σ : Equiv.Perm V // F ≤ H.comap σ} := by
+  rw [labelledCopyCount, Fintype.card_eq_nat_card]
+  exact Nat.card_congr
+    { toFun := fun f => ⟨.ofBijective f (Finite.injective_iff_bijective.1 f.injective),
+        fun _ _ h => f.toHom.map_adj h⟩
+      invFun := fun σ => ⟨⟨σ.val, fun h => σ.property h⟩, σ.val.injective⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => Subtype.ext <| Equiv.ext fun _ => rfl }
+
+omit [Fintype W] in
+/-- If a graph `H` on the same finite vertex type as `G` has at most as many edges as `G`, then the
+labelled copies of `G` in `H` are the isomorphisms from `G` to `H`: a copy maps the edges of `G`
+injectively into those of `H`, hence onto them. -/
+theorem labelledCopyCount_eq_natCard_iso {G H : SimpleGraph V}
+    (h : H.edgeSet.ncard ≤ G.edgeSet.ncard) : H.labelledCopyCount G = Nat.card (G ≃g H) := by
+  rw [labelledCopyCount_eq_natCard_perm]
+  -- A permutation `σ` with `G ≤ H.comap σ` has `G = H.comap σ`, as `H.comap σ ≃g H`.
+  have heq {σ : Equiv.Perm V} (hσ : G ≤ H.comap σ) : G = H.comap σ :=
+    edgeSet_inj.1 <| Set.eq_of_subset_of_ncard_le (edgeSet_subset_edgeSet.2 hσ)
+      ((Set.ncard_congr' (Iso.comap σ H).mapEdgeSet).trans_le h)
+  exact Nat.card_congr
+    { toFun := fun σ => ⟨σ.val, fun {a b} => by conv_rhs => rw [heq σ.property, comap_adj]⟩
+      invFun := fun i => ⟨i.toEquiv, fun a b hab => by simpa using i.map_adj_iff.2 hab⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl }
+
+omit [Fintype W] in
+/-- The labelled copies of a graph on a finite vertex type in itself are its automorphisms. -/
+@[simp]
+theorem labelledCopyCount_self (G : SimpleGraph V) : G.labelledCopyCount G = Nat.card (G ≃g G) :=
+  labelledCopyCount_eq_natCard_iso le_rfl
+
+omit [Fintype V] [Fintype W] in
+/-- A graph on a finite vertex type has at least one automorphism, the identity. -/
+theorem natCard_iso_self_pos [Finite V] (G : SimpleGraph V) : 0 < Nat.card (G ≃g G) :=
+  have := Fintype.ofFinite V
+  labelledCopyCount_self G ▸ labelledCopyCount_pos.2 .rfl
+
+end SameVertices
 
 end SimpleGraph

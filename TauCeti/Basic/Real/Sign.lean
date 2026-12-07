@@ -6,13 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Notation.Indicator
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Basic.Real.Sign
+public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Data.Set.Card
 
 /-!
-# Differences of signs as interval indicators
+# Signs of real numbers
 
 For `a < b`, the function `t ↦ (sign (b - t) - sign (a - t)) / 2` is the indicator of the open
-interval `(a, b)` with half weight at each endpoint (`Real.sign_sub_sub_sign_sub_div_two`).
+interval `(a, b)` with half weight at each endpoint (`Real.sign_sub_sub_sign_sub_div_two`). The
+sign itself is bounded by one in absolute value (`Real.abs_sign_le_one`), as are its powers
+(`Real.abs_sign_pow_le_one`), with absolute value one away from zero (`Real.abs_sign_of_ne_zero`),
+and `|r| sign r = r` (`Real.abs_mul_sign`). For a finite family `w` of nonzero reals, `∑ sign wᵢ`
+is the number of positive `wᵢ` minus the number of negative ones
+(`Real.sum_sign_eq_ncard_pos_sub_ncard_neg`).
+
+The subgradients of `λ |·|` (for `λ ≥ 0`) are computed by
+`Real.forall_mul_sub_le_mul_abs_sub_abs_iff`: at `a ≠ 0` the only one is `λ sign a`, and at `0`
+they form the interval `[-λ, λ]` (`Real.forall_mul_le_mul_abs_iff`).
+
+For `|x| < c`, the sign of `x` is the count `⌊x / c⌋ + ⌈x / c⌉`
+(`TauCeti.floor_add_ceil_div_eq_sign_of_abs_lt`).
 -/
 
 public section
@@ -20,6 +35,89 @@ public section
 open Set
 
 namespace Real
+
+/-- The real sign function is bounded by one in absolute value. -/
+theorem abs_sign_le_one (r : ℝ) : |sign r| ≤ 1 := by
+  rcases sign_apply_eq r with h | h | h <;> simp [h]
+
+/-- The powers of the real sign function are bounded by one in absolute value. -/
+theorem abs_sign_pow_le_one (r : ℝ) (j : ℕ) : |sign r ^ j| ≤ 1 := by
+  rw [abs_pow]
+  exact pow_le_one₀ (abs_nonneg _) (abs_sign_le_one r)
+
+/-- The real sign of a nonzero number has absolute value one. -/
+@[simp]
+theorem abs_sign_of_ne_zero {r : ℝ} (hr : r ≠ 0) : |sign r| = 1 := by
+  rcases sign_apply_eq_of_ne_zero r hr with h | h <;> simp [h]
+
+/-- A real number is its absolute value times its sign. -/
+@[simp]
+theorem abs_mul_sign (r : ℝ) : |r| * sign r = r := by
+  rcases lt_trichotomy r 0 with h | rfl | h
+  · rw [abs_of_neg h, sign_of_neg h]
+    ring
+  · simp
+  · rw [abs_of_pos h, sign_of_pos h, mul_one]
+
+/-- For a finite family `w` of nonzero reals, `∑ sign wᵢ` is the number of positive `wᵢ` minus
+the number of negative ones. -/
+theorem sum_sign_eq_ncard_pos_sub_ncard_neg {ι : Type*} [Fintype ι] {w : ι → ℝ}
+    (hw : ∀ i, w i ≠ 0) :
+    ∑ i, sign (w i) = (({i | 0 < w i}.ncard : ℤ) - {i | w i < 0}.ncard : ℤ) := by
+  classical
+  rw [ncard_eq_toFinset_card', toFinset_ofPred, Finset.card_filter, ncard_eq_toFinset_card',
+    toFinset_ofPred, Finset.card_filter]
+  push_cast
+  rw [← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rcases (hw i).lt_or_gt with h | h
+  · simp [sign_of_neg h, h, h.not_gt]
+  · simp [sign_of_pos h, h, h.not_gt]
+
+/-- The bound `d t ≤ λ |t|` holds for every real `t` iff `|d| ≤ λ`: the subgradients of `λ |·|`
+at `0` form the interval `[-λ, λ]`. -/
+theorem forall_mul_le_mul_abs_iff {d lam : ℝ} :
+    (∀ t : ℝ, d * t ≤ lam * |t|) ↔ |d| ≤ lam := by
+  refine ⟨fun H ↦ abs_le.2 ⟨?_, by simpa using H 1⟩, fun h t ↦ ?_⟩
+  · have h1 := H (-1)
+    simp only [mul_neg, mul_one, abs_neg, abs_one] at h1
+    linarith
+  · calc d * t ≤ |d| * |t| := (le_abs_self _).trans (abs_mul d t).le
+      _ ≤ lam * |t| := by gcongr
+
+/-- For `λ ≥ 0`, the subgradients of `λ |·|` at `a`: the inequality `d (t - a) ≤ λ (|t| - |a|)`
+holds for every real `t` iff `d = λ sign a` when `a ≠ 0` and `|d| ≤ λ` when `a = 0`. -/
+theorem forall_mul_sub_le_mul_abs_sub_abs_iff {a d lam : ℝ} (hlam : 0 ≤ lam) :
+    (∀ t : ℝ, d * (t - a) ≤ lam * (|t| - |a|)) ↔
+      (a ≠ 0 → d = lam * Real.sign a) ∧ (a = 0 → |d| ≤ lam) := by
+  constructor
+  · intro H
+    refine ⟨fun ha ↦ ?_, fun ha ↦ ?_⟩
+    · -- Test with `t = 0` and `t = 2a`.
+      have h0 := H 0
+      have h2 := H (2 * a)
+      rw [abs_mul, abs_two] at h2
+      rcases ha.lt_or_gt with ha' | ha'
+      · rw [abs_of_neg ha'] at h0 h2
+        have hda : (d + lam) * a = 0 := by simp only [abs_zero] at h0; linarith
+        rw [Real.sign_of_neg ha']
+        linarith [(mul_eq_zero.1 hda).resolve_right ha]
+      · rw [abs_of_pos ha'] at h0 h2
+        have hda : (d - lam) * a = 0 := by simp only [abs_zero] at h0; linarith
+        rw [Real.sign_of_pos ha']
+        linarith [(mul_eq_zero.1 hda).resolve_right ha]
+    · subst ha
+      exact forall_mul_le_mul_abs_iff.1 fun t ↦ by simpa using H t
+  · rintro ⟨h1, h2⟩ t
+    rcases eq_or_ne a 0 with rfl | ha
+    · rw [sub_zero, abs_zero, sub_zero]
+      exact forall_mul_le_mul_abs_iff.2 (h2 rfl) t
+    · rw [h1 ha]
+      rcases ha.lt_or_gt with ha' | ha'
+      · rw [Real.sign_of_neg ha', abs_of_neg ha']
+        nlinarith [neg_abs_le t]
+      · rw [Real.sign_of_pos ha', abs_of_pos ha']
+        nlinarith [le_abs_self t]
 
 /-- For `a < b`, half the difference `sign (b - t) - sign (a - t)` is the indicator of `(a, b)`
 with half weight at the endpoints `a` and `b`. -/
@@ -37,3 +135,26 @@ theorem sign_sub_sub_sign_sub_div_two {a b : ℝ} (hab : a < b) (t : ℝ) :
   · simp [sign_of_neg (sub_neg.2 h'), sign_of_neg (sub_neg.2 h), h.ne', h'.ne', h'.not_gt]
 
 end Real
+
+namespace TauCeti
+
+/-- For `|x| < c`, the count `⌊x / c⌋ + ⌈x / c⌉` is the sign of `x`. -/
+theorem floor_add_ceil_div_eq_sign_of_abs_lt {x c : ℝ} (h : |x| < c) :
+    ((⌊x / c⌋ + ⌈x / c⌉ : ℤ) : ℝ) = Real.sign x := by
+  have hc : 0 < c := (abs_nonneg x).trans_lt h
+  have hlo : -1 < x / c := by rw [lt_div_iff₀ hc]; linarith [neg_abs_le x]
+  have hhi : x / c < 1 := by rw [div_lt_iff₀ hc]; linarith [le_abs_self x]
+  rcases lt_trichotomy x 0 with hneg | rfl | hpos
+  · have hneg' : x / c < 0 := div_neg_of_neg_of_pos hneg hc
+    rw [(Int.floor_eq_iff (z := -1)).2 ⟨by push_cast; linarith, by push_cast; linarith⟩,
+      (Int.ceil_eq_iff (z := 0)).2 ⟨by push_cast; linarith, by push_cast; linarith⟩,
+      Real.sign_of_neg hneg]
+    norm_num
+  · simp
+  · have hpos' : 0 < x / c := div_pos hpos hc
+    rw [(Int.floor_eq_iff (z := 0)).2 ⟨by push_cast; linarith, by push_cast; linarith⟩,
+      (Int.ceil_eq_iff (z := 1)).2 ⟨by push_cast; linarith, by push_cast; linarith⟩,
+      Real.sign_of_pos hpos]
+    norm_num
+
+end TauCeti

@@ -195,7 +195,6 @@ private theorem fderiv_track_left_fst_ne_zero (F : Concordance K K')
     (fderiv ℝ (track F) (θ₀, t) (1, 0)).1 ≠ 0 := by
   rw [fderiv_track_left_apply]
   exact deriv_coe_fst_comp_circleExp_ne_zero
-    (F.toSmoothEmbedding.contMDiff.mdifferentiableAt (by simp))
     ((F.toSmoothEmbedding.isImmersion.isDiffImmersionAt (by simp) _).mfderiv_injective) h₀
 
 /-- The circle velocity of the straight line over `exp (θ₀ i)` is orthogonal to the point `v`. -/
@@ -203,10 +202,7 @@ private theorem inner_fderiv_track_left_fst (F : Concordance K K')
     {L : Circle → sphere (0 : E) 1} {θ₀ : ℝ}
     (h₀ : ∀ t, F (Circle.exp θ₀, t) = (L (Circle.exp θ₀), t)) (t : ℝ) :
     ⟪(fderiv ℝ (track F) (θ₀, t) (1, 0)).1, (L (Circle.exp θ₀) : E)⟫ = 0 := by
-  have hmd : MDifferentiableAt (𝓡 1) (𝓡 n) (fun z => (F (z, t)).1) (Circle.exp θ₀) :=
-    (F.toSmoothEmbedding.contMDiff.mdifferentiableAt (by simp)).fst.comp (Circle.exp θ₀)
-      (mdifferentiableAt_id.prodMk mdifferentiableAt_const)
-  have h := inner_deriv_coe_comp_circleExp_eq_zero hmd
+  have h := inner_deriv_coe_comp_circleExp_eq_zero (f := fun z => (F (z, t)).1) (t := θ₀)
   rw [h₀ t] at h
   rw [fderiv_track_left_apply, real_inner_comm]
   exact h

@@ -11,7 +11,7 @@ public import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Eigenve
 public import TauCeti.Analysis.InnerProductSpace.Modulus
 public import TauCeti.Analysis.InnerProductSpace.PointSpectrum
 public import TauCeti.Analysis.InnerProductSpace.Positive.SquareRoot
-public import TauCeti.Analysis.Normed.Operator.FiniteDimensional
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.FiniteDimensional
 
 /-!
 # The finite symmetric calculus and modulus agree with the continuous functional calculus
@@ -38,6 +38,9 @@ this order makes `E →L[𝕜] E` a star-ordered ring. At `𝕜 = ℂ` all of th
 on the complex `C⋆`-algebra `E →L[ℂ] E`, and at `𝕜 = ℝ` it is supplied by
 `ContinuousLinearMap.instContinuousFunctionalCalculusRealIsSelfAdjoint`. Completeness of `E`,
 automatic in finite dimension, is assumed because Mathlib's adjoint on `E →L[𝕜] E` requires it.
+The exception is `LinearMap.toContinuousLinearMap_operatorAbs_eq_modulus`, which omits the
+real-algebra, functional-calculus and star-ordered-ring instances and needs only completeness of
+both `E` and `F`.
 
 ## Main results
 
@@ -103,6 +106,7 @@ theorem IsSymmetric.toContinuousLinearMap_cfc {T : E →ₗ[𝕜] E} (hT : T.IsS
 
 variable [StarOrderedRing (E →L[𝕜] E)]
 
+omit [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)] in
 /-- The finite positive square root of a positive operator is the continuous-functional-calculus
 square root `CFC.sqrt`. -/
 theorem IsPositive.toContinuousLinearMap_sqrt {T : E →ₗ[𝕜] E} (hT : T.IsPositive) :
@@ -112,6 +116,7 @@ theorem IsPositive.toContinuousLinearMap_sqrt {T : E →ₗ[𝕜] E} (hT : T.IsP
     simp
   · exact ContinuousLinearMap.nonneg_iff_isPositive.mpr hT.sqrt_isPositive
 
+omit [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)] in
 /-- The finite modulus `|A|` of a rectangular linear map `A` is the continuous-functional-calculus
 square root of the source Gram operator `A† A`. -/
 theorem toContinuousLinearMap_operatorAbs (A : E →ₗ[𝕜] F) :
@@ -121,6 +126,7 @@ theorem toContinuousLinearMap_operatorAbs (A : E →ₗ[𝕜] F) :
   exact (isPositive_adjoint_comp_self A).toContinuousLinearMap_sqrt.trans
     (congrArg CFC.sqrt (by ext; simp))
 
+omit [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)] in
 /-- **The finite modulus is the absolute value.** For an endomorphism `A` of a finite-dimensional
 space, the finite modulus `|A| = √(A† A)` is the absolute value `CFC.abs A` of `A` in the
 bounded operators. -/
@@ -129,14 +135,20 @@ theorem toContinuousLinearMap_operatorAbs_eq_cfcAbs (A : E →ₗ[𝕜] E) :
   rw [toContinuousLinearMap_operatorAbs, CFC.abs, ContinuousLinearMap.star_eq_adjoint,
     ← adjoint_toContinuousLinearMap, ContinuousLinearMap.mul_def]
 
+omit [Algebra ℝ (E →L[𝕜] E)] [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)]
+  [ContinuousFunctionalCalculus ℝ (E →L[𝕜] E) IsSelfAdjoint] [StarOrderedRing (E →L[𝕜] E)] in
 /-- **Agreement of the finite and bounded moduli.** For a linear map between
 finite-dimensional real or complex inner product spaces, the finite spectral modulus is the
 bounded-operator modulus after converting the maps to continuous linear maps. -/
 theorem toContinuousLinearMap_operatorAbs_eq_modulus [CompleteSpace F]
     (A : E →ₗ[𝕜] F) :
     toContinuousLinearMap A.operatorAbs = (toContinuousLinearMap A).modulus := by
-  simp only [toContinuousLinearMap_operatorAbs, ContinuousLinearMap.modulus_eq_sqrt,
-    adjoint_toContinuousLinearMap]
+  refine ContinuousLinearMap.eq_modulus_iff.2
+    ⟨(LinearMap.isPositive_toContinuousLinearMap_iff _).mpr A.isPositive_operatorAbs, ?_⟩
+  ext x
+  have h := congr($(A.operatorAbs_sq) x)
+  rw [LinearMap.comp_apply, LinearMap.comp_apply] at h
+  simpa [← adjoint_toContinuousLinearMap] using h
 
 end LinearMap
 

@@ -10,7 +10,7 @@ public import TauCeti.Topology.Covering.Category
 public import TauCeti.Topology.Covering.Quotient
 import TauCeti.Topology.Covering.Clopen
 import TauCeti.Topology.Homotopy.Monodromy.Functoriality
-import TauCeti.Topology.IsLocalHomeomorph
+import TauCeti.Topology.IsLocalHomeomorph.Basic
 import TauCeti.Topology.SeparatedMap
 
 /-!
@@ -71,7 +71,7 @@ theorem isCoveringMap_subgroupQuotientProj [LocallyPathConnectedSpace X]
     toIsQuotientMap :=
       ({ surjective := fun x => by
             have hx : (x : X) ∈ Set.range (proj : UniversalCover x₀ → X) := by
-              simpa only [range_proj] using x.2
+              simpa only [range_proj] using x.property
             obtain ⟨e, he⟩ := hx
             exact ⟨e, Subtype.ext (by simpa only [p] using he)⟩
          continuous := (continuous_proj x₀).codRestrict _
@@ -189,10 +189,10 @@ theorem subgroupCoverFiberEquivSubgroupQuotient_apply_monodromy
   have hmonodromy := IsCoveringMap.fiberMap_monodromy
     (subgroupCover x₀ H).isCoveringMap_proj
     (isCoveringMap_subgroupQuotientProj x₀ H)
-    (subgroupCoverTotalSpaceHomeomorph x₀ H)
+    (subgroupCoverTotalSpaceHomeomorph x₀ H).toContinuousMap
     (funext (subgroupQuotientProj_subgroupCoverTotalSpaceHomeomorph x₀ H)) g.toPath e
   have hfiberMap (e' : ⇑(subgroupCover x₀ H).proj ⁻¹' {x₀}) :
-      Function.fiberMap (subgroupCoverTotalSpaceHomeomorph x₀ H : C(_, _))
+      Function.fiberMap (subgroupCoverTotalSpaceHomeomorph x₀ H).toContinuousMap
           (funext (subgroupQuotientProj_subgroupCoverTotalSpaceHomeomorph x₀ H)) x₀ e' =
         subgroupCoverFiberEquivSubgroupQuotient x₀ H e' := by
     apply Subtype.ext

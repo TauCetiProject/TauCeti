@@ -103,6 +103,17 @@ variable {I J K I' I'' : Type*} (A : SymmetrizableDatum I)
 theorem symmetrizer_ne_zero (i : I) : A.symmetrizer i ≠ 0 :=
   (A.symmetrizer_pos i).ne'
 
+/-- The symmetrizer casts to a nonzero element in any characteristic-zero additive monoid with
+one. -/
+theorem symmetrizer_cast_ne_zero {R : Type*} [AddMonoidWithOne R] [CharZero R] (i : I) :
+    (A.symmetrizer i : R) ≠ 0 :=
+  Nat.cast_ne_zero.mpr (A.symmetrizer_ne_zero i)
+
+/-- An entry `-1` of the generalized Cartan matrix lies off the diagonal. -/
+theorem ne_of_cartan_eq_neg_one {i j : I} (h : A.cartan i j = -1) : i ≠ j := by
+  rintro rfl
+  simp at h
+
 /-! ### The symmetrized matrix -/
 
 /-- The symmetrized matrix `B = (d i * a i j)` of a symmetrizable datum. -/

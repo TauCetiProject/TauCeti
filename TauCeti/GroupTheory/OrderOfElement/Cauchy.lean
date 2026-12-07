@@ -7,15 +7,19 @@ module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Type
 public import Mathlib.Data.Nat.Factorization.Induction
+public import Mathlib.GroupTheory.Exponent
 
 /-!
-# The order of a finite group is invertible when the orders of its elements are
+# Consequences of Cauchy's theorem for the order of a finite group
 
 Let `G` be a finite group and `k` a commutative semiring. The order of every element of `G`
 divides `#G`, and by Cauchy's theorem every prime dividing `#G` is the order of some element. So
 `#G` is a unit of `k` exactly when the order of every element of `G` is a unit of `k`
 (`TauCeti.isUnit_natCard_iff_forall_isUnit_orderOf`). For instance `#G` is invertible in a field
 of characteristic `p` exactly when `G` has no element of order `p`.
+
+In the same vein, a prime that does not divide an exponent `n` of a finite group (a number with
+`x ^ n = 1` for all `x`) does not divide the order of the group.
 
 The elementwise condition makes sense for infinite groups too, which is how it is used for locally
 finite groups: there it controls the orders of all finite subgroups at once.
@@ -24,6 +28,9 @@ finite groups: there it controls the orders of all finite subgroups at once.
 
 * `TauCeti.isUnit_natCard_iff_forall_isUnit_orderOf`: `#G` is a unit of `k` exactly when the
   order of every element of `G` is.
+* `TauCeti.isUnit_natCard_of_isUnit_exponent`: `#G` is a unit of `k` if the exponent of `G` is.
+* `Group.not_dvd_natCard_of_pow_eq_one` and `AddGroup.not_dvd_natCard_of_nsmul_eq_zero`: a prime
+  not dividing an exponent `n` of a finite group does not divide its order.
 -/
 
 public section
@@ -49,5 +56,22 @@ theorem isUnit_natCard_iff_forall_isUnit_orderOf {G k : Type*} [Group G] [Finite
     obtain ⟨g, hg⟩ := exists_prime_orderOf_dvd_card' p (dvd_of_mul_right_dvd hn)
     rw [Nat.cast_mul]
     exact (hg ▸ h g).mul (ih (dvd_of_mul_left_dvd hn))
+
+/-- **The order of a finite group is invertible when its exponent is.** For a finite group `G` and
+a commutative semiring `k`, if the exponent of `G` is a unit of `k`, then so is `#G`: the order of
+every element of `G` divides the exponent. -/
+theorem isUnit_natCard_of_isUnit_exponent {G k : Type*} [Group G] [Finite G] [CommSemiring k]
+    (h : IsUnit (Monoid.exponent G : k)) : IsUnit (Nat.card G : k) :=
+  isUnit_natCard_iff_forall_isUnit_orderOf.2 fun g ↦
+    isUnit_of_dvd_unit (Nat.cast_dvd_cast (Monoid.order_dvd_exponent g)) h
+
+/-- **A prime not dividing the exponent does not divide the order.** If a finite group `G` is
+killed by `n` and the prime `p` does not divide `n`, then `p` does not divide `#G` (Cauchy). -/
+@[to_additive]
+theorem _root_.Group.not_dvd_natCard_of_pow_eq_one {G : Type*} [Group G] [Finite G] {p n : ℕ}
+    (hp : p.Prime) (hpn : ¬ p ∣ n) (hG : ∀ x : G, x ^ n = 1) : ¬ p ∣ Nat.card G := fun h ↦ by
+  have := Fact.mk hp
+  obtain ⟨x, hx⟩ := exists_prime_orderOf_dvd_card' p h
+  exact hpn (hx ▸ orderOf_dvd_of_pow_eq_one (hG x))
 
 end TauCeti

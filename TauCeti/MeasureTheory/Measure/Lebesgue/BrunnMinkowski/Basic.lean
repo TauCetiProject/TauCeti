@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Integral.PrekopaLeindler
+public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
 public import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.MeasureTheory.Measure.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
@@ -83,7 +83,7 @@ private theorem volume_rpow_mul_volume_rpow_le_of_nullMeasurableSet {A B : Set E
       · simp [hx, ENNReal.zero_rpow_of_pos (sub_pos.2 hθ₁)])
   simpa only [lintegral_indicator_const hK, lintegral_indicator_const hL,
     lintegral_indicator_const hS, one_mul, measure_congr hKv, measure_congr hLv,
-    S, measure_toMeasurable, ENNReal.rpow_eq_pow] using key
+    S, measure_toMeasurable] using key
 
 /-- The multiplicative Brunn–Minkowski inequality for an arbitrary set `A` and a
 Lebesgue-measurable set `B`, with outer volume for `A` and for the weighted sum. The weight is
@@ -141,7 +141,7 @@ private theorem volume_pow_add_root_le {A B : Set E} (hB : NullMeasurableSet B v
     dsimp [θ]
     field_simp
   have key := volume_rpow_mul_volume_rpow_le (A := ((a + b) / a) • A)
-    (Measure.NullMeasurableSet.const_smul hB ((a + b) / b)) hθ₀ hθ₁
+    (MeasureTheory.NullMeasurableSet.const_smul hB ((a + b) / b)) hθ₀ hθ₁
   rw [hscale ha hAv, hscale hb hBv,
     ← ENNReal.rpow_add_of_nonneg _ _ (sub_nonneg.2 hθ₁.le) hθ₀.le,
     sub_add_cancel, ENNReal.rpow_one, smul_smul, smul_smul,
@@ -161,7 +161,7 @@ theorem mul_volume_rpow_add_mul_volume_rpow_le {A B : Set E}
   -- Apply the volume argument to the dilated sets, retaining zero coefficients.
   let C := c • A
   let D := d • B
-  have hD := Measure.NullMeasurableSet.const_smul hB d
+  have hD := MeasureTheory.NullMeasurableSet.const_smul hB d
   suffices h : volume C ^ ((Module.finrank ℝ E : ℝ)⁻¹) +
       volume D ^ ((Module.finrank ℝ E : ℝ)⁻¹) ≤
         volume (C + D) ^ ((Module.finrank ℝ E : ℝ)⁻¹) by

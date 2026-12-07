@@ -31,19 +31,29 @@ root system is irreducible exactly when its graph is connected.
 * `RootPairing.Component`: the connected components of this graph.
 * `RootPairing.componentSpace`, `RootPairing.corootComponentSpace`: the spans of the roots and of
   the coroots in a component.
+* `RootPairing.componentProj`: the projection of a root system onto a component space along the
+  others.
 * `RootPairing.Equiv.nonorthogonalGraphIso`: the graph isomorphism induced by an equivalence.
 
 ## Main results
 
 * `RootPairing.isInternal_componentSpace`: a root system is the internal direct sum of its component
   spaces.
+* `RootPairing.sum_componentProj`: every vector is the sum of its component projections, and
+  `RootPairing.coe_componentProj_reflection`: the projections commute with the reflections.
 * `RootPairing.root_mem_componentSpace_iff`: when `2 ≠ 0`, a root lies in exactly the component
   space of its own component.
+* `RootPairing.mem_closure_root_inter_supp`: a sum of roots lying in the component space of `C` is
+  a sum of the roots of `C` among them, and `RootPairing.mem_closure_coroot_inter_supp`: likewise
+  for coroots.
 * `RootPairing.componentSpace_mem_invtSubmodule`: component spaces are invariant under reflections.
 * `RootPairing.InvariantForm.apply_eq_zero_of_mem_componentSpace`: over a domain with `2 ≠ 0`,
   different component spaces are orthogonal under every invariant form.
 * `RootPairing.Equiv.map_componentSpace`, `RootPairing.Equiv.map_corootComponentSpace`: an
   equivalence carries component spaces to component spaces, and likewise for coroots.
+* `RootPairing.Equiv.componentEquiv_one`, `RootPairing.Equiv.componentEquiv_mul`: automorphisms
+  permute the components by a group action, and `RootPairing.Equiv.componentEquiv_pow`: the
+  permutation induced by a power is the corresponding power.
 * `RootPairing.isIrreducible_iff_connected_nonorthogonalGraph`: irreducibility is connectedness of
   the graph.
 
@@ -75,12 +85,23 @@ theorem nonorthogonalGraph_adj {i j : ι} :
   rw [nonorthogonalGraph, SimpleGraph.fromRel_adj, P.isOrthogonal_symm (i := j) (j := i)]
   tauto
 
+/-- The flipped pairing has the same non-orthogonality graph, since orthogonality is symmetric in
+the roots and the coroots. -/
+@[simp]
+theorem nonorthogonalGraph_flip : P.flip.nonorthogonalGraph = P.nonorthogonalGraph := by
+  ext i j
+  simp [IsOrthogonal, and_comm]
+
 /-- The **irreducible components** of a root pairing: the connected components of its
 non-orthogonality graph. -/
 abbrev Component : Type _ := P.nonorthogonalGraph.ConnectedComponent
 
 /-- The irreducible component containing a given root. -/
 abbrev componentOf (i : ι) : P.Component := P.nonorthogonalGraph.connectedComponentMk i
+
+/-- An irreducible component contains a root. -/
+instance nonempty_supp_component (C : P.Component) : Nonempty C.supp :=
+  C.nonempty_supp.to_subtype
 
 /-- The **component space** of an irreducible component: the span of its roots. -/
 def componentSpace (C : P.Component) : Submodule R M := span R (P.root '' C.supp)
@@ -208,6 +229,84 @@ theorem coroot_mem_corootComponentSpace_iff [NeZero (2 : R)] {i : ι} {C : P.Com
   rw [root'_coroot_eq_pairing, pairing_same] at this
   exact two_ne_zero this
 
+section RootRelations
+
+variable [NeZero (2 : R)]
+
+/-- A root on an affine line through a root lies in the component of that root. -/
+theorem componentOf_eq_of_root_eq_add_smul {i j k : ι} {r : R}
+    (h : P.root k = P.root j + r • P.root i) : P.componentOf k = P.componentOf j := by
+  by_cases hij : P.componentOf i = P.componentOf j
+  · apply P.root_mem_componentSpace_iff.mp
+    rw [h]
+    exact add_mem (P.root_mem_componentSpace j)
+      ((P.componentSpace (P.componentOf j)).smul_mem r
+        (P.root_mem_componentSpace_iff.mpr hij))
+  · have hpij := (P.isOrthogonal_of_componentOf_ne hij).1
+    have hkj : P.pairing k j = 2 := by
+      simpa [hpij] using congrArg (P.coroot' j) h
+    exact P.componentOf_eq_of_pairing_ne_zero (hkj ▸ two_ne_zero)
+
+/-- Every root on an integer root string belongs to the component of the root it passes through. -/
+theorem componentOf_eq_of_root_eq_add_zsmul {i j k : ι} {z : ℤ}
+    (h : P.root k = P.root j + z • P.root i) : P.componentOf k = P.componentOf j :=
+  componentOf_eq_of_root_eq_add_smul (i := i) (r := (z : R))
+    (by simpa only [Int.cast_smul_eq_zsmul] using h)
+
+/-- A root sum lies in the component of either summand. -/
+theorem componentOf_eq_left_of_root_eq_add {i j k : ι}
+    (h : P.root k = P.root i + P.root j) : P.componentOf k = P.componentOf i :=
+  componentOf_eq_of_root_eq_add_smul (r := (1 : R)) (by simpa using h)
+
+/-- Both summands of a root sum belong to the same irreducible component. -/
+theorem componentOf_eq_of_root_eq_add {i j k : ι}
+    (h : P.root k = P.root i + P.root j) : P.componentOf i = P.componentOf j :=
+  (componentOf_eq_left_of_root_eq_add h).symm.trans
+    (componentOf_eq_left_of_root_eq_add (h.trans (add_comm _ _)))
+
+/-- Roots in different irreducible components cannot sum to a root. -/
+theorem root_add_notMem_range_of_componentOf_ne {i j : ι}
+    (h : P.componentOf i ≠ P.componentOf j) : P.root i + P.root j ∉ Set.range P.root := by
+  rintro ⟨k, hk⟩
+  exact h (componentOf_eq_of_root_eq_add hk)
+
+end RootRelations
+
+/-- **A sum of roots lying in a component space is a sum of roots of that component**: a vector of
+the component space of `C` that is a sum of roots indexed by `s` is a sum of roots indexed by the
+elements of `s` in `C`. -/
+theorem mem_closure_root_inter_supp [P.IsRootSystem] {C : P.Component} {s : Set ι} {x : M}
+    (hx : x ∈ AddSubmonoid.closure (P.root '' s)) (hxC : x ∈ P.componentSpace C) :
+    x ∈ AddSubmonoid.closure (P.root '' (s ∩ C.supp)) := by
+  rw [← Set.inter_union_sdiff s C.supp, Set.image_union, AddSubmonoid.closure_union,
+    AddSubmonoid.mem_sup] at hx
+  obtain ⟨y, hy, z, hz, rfl⟩ := hx
+  have hyC : y ∈ P.componentSpace C := AddSubmonoid.closure_le.mpr
+    (Set.image_mono Set.inter_subset_right |>.trans subset_span) hy
+  have hzC : z ∈ P.componentSpace C := by simpa using sub_mem hxC hyC
+  suffices z = 0 by simpa [this] using hy
+  have hle : AddSubmonoid.closure (P.root '' (s \ C.supp)) ≤
+      (⨆ D, ⨆ (_ : D ≠ C), P.componentSpace D).toAddSubmonoid := by
+    refine AddSubmonoid.closure_le.mpr ?_
+    rintro _ ⟨k, hk, rfl⟩
+    exact Submodule.mem_iSup_of_mem (P.componentOf k)
+      (Submodule.mem_iSup_of_mem ((C.mem_supp_iff k).not.mp hk.2) (root_mem_componentSpace k))
+  exact Submodule.disjoint_def.mp (iSupIndep_componentSpace C) z hzC (hle hz)
+
+/-- A sum of coroots lying in a coroot component space is a sum of coroots of that component: a
+vector of the coroot space of `C` that is a sum of coroots indexed by `s` is a sum of coroots
+indexed by the elements of `s` in `C`. This is `RootPairing.mem_closure_root_inter_supp` for the
+flipped pairing, which has the same irreducible components. -/
+theorem mem_closure_coroot_inter_supp [P.IsRootSystem] {C : P.Component} {s : Set ι} {x : N}
+    (hx : x ∈ AddSubmonoid.closure (P.coroot '' s)) (hxC : x ∈ P.corootComponentSpace C) :
+    x ∈ AddSubmonoid.closure (P.coroot '' (s ∩ C.supp)) := by
+  obtain ⟨i, rfl⟩ : ∃ i, P.componentOf i = C := C.exists_rep
+  have hsupp : (P.flip.componentOf i).supp = (P.componentOf i).supp :=
+    congrArg (fun G : SimpleGraph ι ↦ (G.connectedComponentMk i).supp) P.nonorthogonalGraph_flip
+  rw [← hsupp]
+  refine P.flip.mem_closure_root_inter_supp hx ?_
+  rwa [componentSpace_def, hsupp, flip_root, ← corootComponentSpace_def]
+
 /-- **Component spaces are invariant under every reflection.** The reflection at a root of the
 component preserves its span; the reflection at any other root fixes it pointwise. -/
 theorem componentSpace_mem_invtSubmodule (C : P.Component) (i : ι) :
@@ -215,7 +314,7 @@ theorem componentSpace_mem_invtSubmodule (C : P.Component) (i : ι) :
   by_cases hi : P.componentOf i = C
   · exact Submodule.mem_invtSubmodule_reflection_of_mem _ _ (hi ▸ root_mem_componentSpace i)
   · refine (Module.End.mem_invtSubmodule _).mpr fun x hx ↦ ?_
-    rw [Submodule.mem_comap, LinearEquiv.coe_coe, reflection_apply,
+    rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, reflection_apply,
       coroot'_eq_zero_of_mem_componentSpace hi hx, zero_smul, sub_zero]
     exact hx
 
@@ -230,6 +329,84 @@ theorem InvariantForm.apply_eq_zero_of_mem_componentSpace [IsDomain R] [NeZero (
     refine (B.apply_root_root_zero_iff i j).mpr (isOrthogonal_of_componentOf_ne ?_).1
     exact ((C.mem_supp_iff i).mp hi).trans_ne (hCD.trans_eq ((D.mem_supp_iff j).mp hj).symm)
   exact (Submodule.mem_bot R).mp (hle (Submodule.apply_mem_map₂ _ hx hy))
+
+/-! ### Projections onto the component spaces -/
+
+section Projection
+
+variable (P) [P.IsRootSystem]
+
+/-- The projection of the weight space of a root system onto the component space of `C`, along the
+other component spaces. -/
+noncomputable def componentProj (C : P.Component) : M →ₗ[R] P.componentSpace C :=
+  haveI := Classical.decEq P.Component
+  DirectSum.component R P.Component (fun D ↦ P.componentSpace D) C ∘ₗ
+    (LinearEquiv.ofBijective (DirectSum.coeLinearMap P.componentSpace)
+      P.isInternal_componentSpace).symm.toLinearMap
+
+variable {P}
+
+/-- The projection onto a component space is the identity on that space. -/
+theorem componentProj_apply_of_mem {C : P.Component} {x : M} (hx : x ∈ P.componentSpace C) :
+    P.componentProj C x = ⟨x, hx⟩ := by
+  classical
+  exact DirectSum.IsInternal.ofBijective_coeLinearMap_of_mem P.isInternal_componentSpace hx
+
+/-- The projection onto a component space kills the other component spaces. -/
+theorem componentProj_apply_of_ne {C D : P.Component} (hCD : D ≠ C) {x : M}
+    (hx : x ∈ P.componentSpace D) : P.componentProj C x = 0 := by
+  classical
+  exact DirectSum.IsInternal.ofBijective_coeLinearMap_of_mem_ne P.isInternal_componentSpace hCD hx
+
+/-- The projection of a root onto its own component space. -/
+@[simp]
+theorem componentProj_root_self (i : ι) :
+    P.componentProj (P.componentOf i) (P.root i) = ⟨P.root i, root_mem_componentSpace i⟩ :=
+  componentProj_apply_of_mem _
+
+/-- The projection of a root onto the component space of another component vanishes. -/
+theorem componentProj_root_of_ne {C : P.Component} {i : ι} (hi : P.componentOf i ≠ C) :
+    P.componentProj C (P.root i) = 0 :=
+  componentProj_apply_of_ne hi (root_mem_componentSpace i)
+
+/-- **Every vector is the sum of its component projections.** -/
+theorem sum_componentProj [Fintype P.Component] (x : M) : ∑ C, (P.componentProj C x : M) = x := by
+  classical
+  let e := LinearEquiv.ofBijective (DirectSum.coeLinearMap P.componentSpace)
+    P.isInternal_componentSpace
+  have h := congrArg (DirectSum.coeLinearMap P.componentSpace) (DirectSum.sum_univ_of (e.symm x))
+  simp only [map_sum, DirectSum.coeLinearMap_of] at h
+  exact h.trans (e.apply_symm_apply x)
+
+/-- **The component projections commute with the reflections**, since every reflection preserves
+every component space. -/
+theorem coe_componentProj_reflection (C : P.Component) (i : ι) (x : M) :
+    (P.componentProj C (P.reflection i x) : M) = P.reflection i (P.componentProj C x) := by
+  have hspan := (IsRootSystem.span_root_eq_top (P := P))
+  have key : (P.componentSpace C).subtype ∘ₗ P.componentProj C ∘ₗ (P.reflection i).toLinearMap =
+      (P.reflection i).toLinearMap ∘ₗ (P.componentSpace C).subtype ∘ₗ P.componentProj C := by
+    refine LinearMap.ext_on_range hspan fun j ↦ ?_
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+      Submodule.coe_subtype, ← root_reflectionPerm]
+    by_cases hj : P.componentOf j = C
+    · subst hj
+      have hσ := root_mem_componentSpace (P := P) (P.reflectionPerm i j)
+      rw [componentOf_reflectionPerm] at hσ
+      rw [componentProj_apply_of_mem hσ, componentProj_root_self]
+      exact P.root_reflectionPerm i j
+    · rw [componentProj_root_of_ne hj,
+        componentProj_root_of_ne (by rwa [componentOf_reflectionPerm])]
+      simp
+  exact LinearMap.congr_fun key x
+
+/-- The component projection is unchanged by the reflection at a root of another component. -/
+theorem componentProj_reflection_of_ne {C : P.Component} {i : ι} (h : P.componentOf i ≠ C)
+    (x : M) : P.componentProj C (P.reflection i x) = P.componentProj C x := by
+  ext
+  rw [coe_componentProj_reflection, reflection_apply,
+    coroot'_eq_zero_of_mem_componentSpace h (P.componentProj C x).property, zero_smul, sub_zero]
+
+end Projection
 
 /-! ### Transport along equivalences -/
 
@@ -276,7 +453,7 @@ theorem Equiv.map_componentSpace (e : P.Equiv Q) (C : P.Component) :
   rw [componentSpace_def, componentSpace_def, Submodule.map_span]
   congr 1
   ext x
-  simp only [Set.mem_image, LinearEquiv.coe_coe, exists_exists_and_eq_and]
+  simp only [Set.mem_image, LinearEquiv.coe_toLinearMap, exists_exists_and_eq_and]
   constructor
   · rintro ⟨i, hi, rfl⟩
     exact ⟨e.indexEquiv i, e.indexEquiv_mem_supp_iff.mpr hi,
@@ -293,7 +470,8 @@ theorem Equiv.map_corootComponentSpace (e : P.Equiv Q) (C : P.Component) :
   rw [corootComponentSpace_def, corootComponentSpace_def, Submodule.map_span]
   congr 1
   ext x
-  simp only [Set.mem_image, LinearEquiv.coe_coe, exists_exists_and_eq_and, coweightEquiv_apply]
+  simp only [Set.mem_image, LinearEquiv.coe_toLinearMap, exists_exists_and_eq_and,
+      coweightEquiv_apply]
   constructor
   · rintro ⟨i, hi, rfl⟩
     refine ⟨e.indexEquiv.symm i, ?_, ?_⟩
@@ -302,6 +480,36 @@ theorem Equiv.map_corootComponentSpace (e : P.Equiv Q) (C : P.Component) :
   · rintro ⟨i, hi, rfl⟩
     exact ⟨e.indexEquiv i, e.indexEquiv_mem_supp_iff.mpr hi,
       by simpa using Hom.coroot_coweightMap_apply P Q (e.indexEquiv i) e.toHom⟩
+
+/-- An equivalence of root pairings carries the component space of `C` into that of the
+corresponding component. -/
+theorem Equiv.weightMap_mem_componentSpace (e : P.Equiv Q) {C : P.Component} {x : M}
+    (hx : x ∈ P.componentSpace C) :
+    e.toHom.weightMap x ∈ Q.componentSpace (e.componentEquiv C) := by
+  rw [← e.map_componentSpace C]
+  exact Submodule.mem_map_of_mem hx
+
+/-- The identity automorphism fixes every component. -/
+@[simp]
+theorem Equiv.componentEquiv_one : (1 : P.Aut).componentEquiv = 1 :=
+  _root_.Equiv.ext fun C ↦ C.ind fun i ↦ componentEquiv_componentOf 1 i
+
+/-- The permutation of the components induced by a product of automorphisms is the product of the
+induced permutations. Not a `simp` lemma: `RootPairing.Equiv.mul_eq_comp` rewrites its left-hand
+side. -/
+theorem Equiv.componentEquiv_mul (σ τ : P.Aut) :
+    (σ * τ).componentEquiv = σ.componentEquiv * τ.componentEquiv :=
+  _root_.Equiv.ext fun C ↦ C.ind fun i ↦ by
+    simp [componentEquiv_componentOf]
+
+/-- The permutation of the components induced by a power of an automorphism is the corresponding
+power of the induced permutation. -/
+@[simp]
+theorem Equiv.componentEquiv_pow (σ : P.Aut) (n : ℕ) :
+    (σ ^ n).componentEquiv = σ.componentEquiv ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ, componentEquiv_mul, ih, pow_succ]
 
 end Equiv
 

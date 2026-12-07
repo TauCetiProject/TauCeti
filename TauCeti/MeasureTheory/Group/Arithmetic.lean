@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Defs
+public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.MeasureTheory.Group.Arithmetic
+import Mathlib.MeasureTheory.Group.MeasurableEquiv
 
 /-!
 # Measurable arithmetic operations on subobjects and groups
@@ -16,7 +18,12 @@ On an additive group, measurability of subtraction gives measurability of transl
 
 A `SetLike` subobject closed under multiplication (`MulMemClass`) or inversion (`InvMemClass`)
 inherits `MeasurableMul`, `MeasurableMul₂`, and `MeasurableInv` (and their additive counterparts)
-from the ambient measurable space with respect to the subtype σ-algebra.
+from the ambient measurable space with respect to the subtype σ-algebra. Likewise the restriction of
+a jointly measurable action to an invariant subset (a `SubMulAction`) is jointly measurable, and
+the diagonal action on a product of spaces with measurable constant scalar multiplications has
+measurable constant scalar multiplications. An action on configurations `I → S` by reindexing,
+`m • ω = ω ∘ σ m`, such as one induced by an action on the index set,
+`(g • ω) i = ω (g⁻¹ • i)`, is by measurable maps.
 
 ## Main declarations
 
@@ -26,10 +33,24 @@ from the ambient measurable space with respect to the subtype σ-algebra.
   addition on `MulMemClass` / `AddMemClass` subobjects.
 * `InvMemClass.measurableInv`, `NegMemClass.measurableNeg`: measurable inversion and negation on
   `InvMemClass` / `NegMemClass` subobjects.
+* `SubMulAction.instMeasurableSMul₂`, `SubAddAction.instMeasurableVAdd₂`: the jointly measurable
+  action on a `SubMulAction` / `SubAddAction`.
+* `Prod.instMeasurableConstSMul`, `Prod.instMeasurableConstVAdd`: the diagonal action on a
+  product of spaces with measurable constant scalar multiplications.
+* `Units.instDiscreteMeasurableSpace`, `AddUnits.instDiscreteMeasurableSpace`: the units of a
+  monoid with the discrete σ-algebra have the discrete σ-algebra.
 * `TauCeti.measurableAdd_of_measurableSub`: on an additive group, separately measurable
   subtraction gives separately measurable addition.
 * `TauCeti.measurableAdd₂_of_measurableSub₂`: on an additive group, jointly measurable subtraction
   gives jointly measurable addition.
+* `TauCeti.measurableEmbedding_divLeft₀`: division of a nonzero constant by the variable is a
+  measurable embedding on a group with zero.
+* `TauCeti.measurableConstSMul_of_reindex`, `TauCeti.measurableConstVAdd_of_reindex`: an action
+  on `I → S` by reindexing, `m • ω = ω ∘ σ m`, has measurable constant scalar multiplications,
+  and likewise for additive actions.
+* `TauCeti.measurableConstSMul_of_smul_apply`, `TauCeti.measurableConstVAdd_of_vadd_apply`: an
+  action on `I → S` given by `(g • ω) i = ω (g⁻¹ • i)` has measurable constant scalar
+  multiplications, and likewise for additive actions.
 -/
 
 public section
@@ -37,18 +58,47 @@ public section
 @[to_additive]
 instance MulMemClass.measurableMul {M S : Type*} [Mul M] [MeasurableSpace M] [MeasurableMul M]
     [SetLike S M] [MulMemClass S M] (s : S) : MeasurableMul s where
-  measurable_const_mul c := (measurable_subtype_coe.const_mul (c : M)).subtype_mk
-  measurable_mul_const c := (measurable_subtype_coe.mul_const (c : M)).subtype_mk
+  measurable_const_mul c := (measurable_subtypeVal.const_mul (c : M)).subtype_mk
+  measurable_mul_const c := (measurable_subtypeVal.mul_const (c : M)).subtype_mk
 
 @[to_additive AddMemClass.measurableAdd₂]
 instance MulMemClass.measurableMul₂ {M S : Type*} [Mul M] [MeasurableSpace M] [MeasurableMul₂ M]
     [SetLike S M] [MulMemClass S M] (s : S) : MeasurableMul₂ s where
-  measurable_mul := (measurable_fst.subtype_val.mul measurable_snd.subtype_val).subtype_mk
+  measurable_mul := (measurable_fst.subtypeVal.mul measurable_snd.subtypeVal).subtype_mk
 
 @[to_additive]
 instance InvMemClass.measurableInv {G S : Type*} [Inv G] [MeasurableSpace G] [MeasurableInv G]
     [SetLike S G] [InvMemClass S G] (s : S) : MeasurableInv s where
-  measurable_inv := measurable_subtype_coe.inv.subtype_mk
+  measurable_inv := measurable_subtypeVal.inv.subtype_mk
+
+/-- The restriction of a jointly measurable action to an invariant subset is jointly
+measurable. -/
+@[to_additive SubAddAction.instMeasurableVAdd₂
+/-- The restriction of a jointly measurable additive action to an invariant subset is
+jointly measurable. -/]
+instance SubMulAction.instMeasurableSMul₂ {G X : Type*} [SMul G X] [MeasurableSpace G]
+    [MeasurableSpace X] [MeasurableSMul₂ G X] (p : SubMulAction G X) : MeasurableSMul₂ G p :=
+  ⟨(measurable_smul.comp (measurable_fst.prodMk (measurable_subtypeVal.comp
+    measurable_snd))).subtype_mk⟩
+
+/-- The diagonal action on a product of two spaces with measurable constant scalar
+multiplications has measurable constant scalar multiplications. -/
+@[to_additive /-- The diagonal additive action on a product of two spaces with measurable
+constant translations has measurable constant translations. -/]
+instance Prod.instMeasurableConstSMul {M X Y : Type*} [SMul M X] [SMul M Y] [MeasurableSpace X]
+    [MeasurableSpace Y] [MeasurableConstSMul M X] [MeasurableConstSMul M Y] :
+    MeasurableConstSMul M (X × Y) :=
+  ⟨fun c ↦ (measurable_fst.const_smul c).prodMk (measurable_snd.const_smul c)⟩
+
+/-- The units of a monoid with the discrete σ-algebra have the discrete σ-algebra: since
+`Units.val` is injective, every set of units is the preimage of its image. With a discrete
+topology the units are then a Borel space, as for the reflection group `ℤˣ = {±1}`. -/
+@[to_additive /-- The additive units of an additive monoid with the discrete σ-algebra have the
+discrete σ-algebra: since `AddUnits.val` is injective, every set of additive units is the preimage
+of its image. -/]
+instance Units.instDiscreteMeasurableSpace {M : Type*} [Monoid M] [MeasurableSpace M]
+    [DiscreteMeasurableSpace M] : DiscreteMeasurableSpace Mˣ where
+  forall_measurableSet s := ⟨Units.val '' s, .of_discrete, Units.val_injective.preimage_image s⟩
 
 namespace TauCeti
 
@@ -72,5 +122,32 @@ theorem measurableAdd₂_of_measurableSub₂ {G : Type*} [AddGroup G] [Measurabl
     have h : Measurable fun p : G × G ↦ p.1 - (0 - p.2) :=
       measurable_fst.sub (measurable_const.sub measurable_snd)
     simpa using h⟩
+
+/-- On a group with zero with measurable left multiplications and inversion, division of a
+nonzero constant by the variable is a measurable embedding. -/
+theorem measurableEmbedding_divLeft₀ {G₀ : Type*} [GroupWithZero G₀] [MeasurableSpace G₀]
+    [MeasurableConstSMul G₀ G₀] [MeasurableInv G₀] {c : G₀} (hc : c ≠ 0) :
+    MeasurableEmbedding (c / ·) := by
+  simpa only [Function.comp_def, smul_eq_mul, div_eq_mul_inv] using
+    (measurableEmbedding_const_smul₀ (α := G₀) hc).comp measurableEmbedding_inv
+
+/-- An action on configurations by reindexing, `m • ω = ω ∘ σ m`, is by measurable maps. -/
+@[to_additive /-- An additive action on configurations by reindexing, `m +ᵥ ω = ω ∘ σ m`, is by
+measurable maps. -/]
+theorem measurableConstSMul_of_reindex {M I S : Type*} [MeasurableSpace S] [SMul M (I → S)]
+    {σ : M → I → I} (hsmul : ∀ (m : M) (ω : I → S), m • ω = ω ∘ σ m) :
+    MeasurableConstSMul M (I → S) where
+  measurable_const_smul m := by
+    rw [show (fun ω : I → S => m • ω) = fun ω i => ω (σ m i) from funext (hsmul m)]
+    exact Measurable.of_eval fun i => measurable_pi_apply _
+
+/-- An action on configurations given by `(g • ω) i = ω (g⁻¹ • i)`, such as Mathlib's
+`arrowAction`, is by measurable maps. -/
+@[to_additive /-- An additive action on configurations given by `(g +ᵥ ω) i = ω (-g +ᵥ i)` is by
+measurable maps. -/]
+theorem measurableConstSMul_of_smul_apply {Γ I S : Type*} [Group Γ] [MulAction Γ I]
+    [MeasurableSpace S] [SMul Γ (I → S)] (hσ : ∀ (g : Γ) (ω : I → S) i, (g • ω) i = ω (g⁻¹ • i)) :
+    MeasurableConstSMul Γ (I → S) :=
+  measurableConstSMul_of_reindex (σ := fun g i => g⁻¹ • i) fun g ω => funext (hσ g ω)
 
 end TauCeti

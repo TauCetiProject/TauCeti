@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.Linarith
 
 /-!
-# Choosing step counts in Archimedean ordered semifields
+# Choosing multiples and step counts in Archimedean ordered structures
 
 This file chooses a positive number of steps `n` with `L * n⁻¹ < c`, which splits a segment into `n`
 steps of length `n⁻¹` with an error of at most `c`.
@@ -20,16 +21,72 @@ and a target `s < r`, it finds a number `M ≥ 1` of steps such that the startin
 stays below `1`. Moser's iteration uses it to pick the exponents `p₀ χ^k` along which a reverse
 Hölder inequality is iterated.
 
+Finally, it chooses a dyadic scale `2ᵏ` comparable to a given length: for `ρ, n > 0` there is
+an integer `k` with `4 · 2ᵏ n ≤ ρ < 8 · 2ᵏ n`. Covering arguments with dyadic cubes use it to fit
+a cube of side `2ᵏ` and diameter `2ᵏ √d` into a ball of radius `ρ`, with `n = √d`. A bound
+`a ^ (2 ^ j) ≤ m * R ^ (2 ^ j)` for every `j` forces `a ≤ R`, since the constant `m` is eventually
+dominated by the powers of `a / R`. Likewise, for `r > 1` a nonnegative `u` whose multiples
+`r ^ n * u` stay bounded is `0`.
+
+In an Archimedean linearly ordered commutative ring, a quotient `a / b` is determined by how the
+integer multiples of `a` and `b` compare, which identifies two quotients from such comparisons
+without dividing.
+
+Beyond ordered semifields, in an Archimedean linearly ordered additive group the integer
+multiples `k • ℓ` of a nonzero element `ℓ` are unbounded above, whatever the sign of `ℓ`. For maps
+of the strip `ℝ × Y` commuting with the translation by a period `ℓ`, it gives a multiple of the
+period exceeding any prescribed distance. This shows that such maps are onto along horizontal
+lines, and that the inverse of a positive twist lift twists negatively.
+
 ## Main results
 
+* `Nat.exists_isLeast_dvd_and_lt_le_add`: the least multiple of `q` strictly above a nonnegative
+  threshold exceeds it by at most `q`.
 * `TauCeti.exists_pos_nat_mul_inv_lt`: for `0 < c` there is `n > 0` with `L * n⁻¹ < c`.
+* `TauCeti.exists_div_pow_lt`: for `1 < r` and `0 < ε` there is `m` with `w / r ^ m < ε`.
+* `TauCeti.eq_zero_of_forall_pow_mul_le`: for `1 < r`, a nonnegative `u` with `r ^ n * u`
+  bounded above for every `n` is `0`.
 * `TauCeti.exists_div_pow_lt_and_forall_mul_pow_lt_one`: for `1 < r`, `s < r` and `0 < p`
   there is `M > 0` with `s / r ^ M < p` and `s / r ^ M * r ^ k < 1` for all `k < M`.
 * `TauCeti.exists_nat_ge_and_div_le`: for `0 < δ` and `n₀ : ℕ` there are `n ≥ n₀` and `N > 0`
   with `1 / (N + 1) ≤ δ` and `2 * n / N ≤ δ`.
+* `TauCeti.exists_four_mul_two_zpow_mul_le_and_lt`: for `ρ, n > 0` there is `k : ℤ` with
+  `4 · 2ᵏ n ≤ ρ < 8 · 2ᵏ n`.
+* `TauCeti.le_of_forall_pow_two_pow_le`: if `a ^ (2 ^ j) ≤ m * R ^ (2 ^ j)` for every `j` and
+  `0 < R`, then `a ≤ R`.
+* `TauCeti.mul_eq_mul_of_forall_intCast_mul_le_iff`: if `p * a ≤ q * b ↔ p * c ≤ q * d` for all
+  integers `p` and `q`, then `c * b = d * a`.
+* `TauCeti.exists_lt_zsmul`: in an Archimedean linearly ordered additive group, the integer
+  multiples of a nonzero element are unbounded above.
 -/
 
 public section
+
+namespace Nat
+
+/-- For `0 < q` and `0 ≤ t`, the least natural multiple of `q` strictly above `t` is at most
+`t + q`. -/
+theorem exists_isLeast_dvd_and_lt_le_add {R : Type*} [Semiring R] [LinearOrder R]
+    [IsStrictOrderedRing R] [Archimedean R] {q : ℕ} (hq : 0 < q) {t : R} (ht : 0 ≤ t) :
+    ∃ b : ℕ, IsLeast {n : ℕ | q ∣ n ∧ t < (n : R)} b ∧ (b : R) ≤ t + q := by
+  classical
+  have hex : ∃ n : ℕ, q ∣ n ∧ t < (n : R) := by
+    obtain ⟨k, hk⟩ := exists_lt_nsmul (Nat.cast_pos.mpr hq : (0 : R) < q) t
+    exact ⟨k * q, dvd_mul_left q k, by simpa only [nsmul_eq_mul, Nat.cast_mul] using hk⟩
+  have hex' : ∃ b : ℕ, IsLeast {n : ℕ | q ∣ n ∧ t < (n : R)} b :=
+    ⟨Nat.find hex, Nat.isLeast_find hex⟩
+  obtain ⟨b, hb⟩ := hex'
+  refine ⟨b, hb, ?_⟩
+  obtain ⟨⟨k, rfl⟩, hlt⟩ := hb.1
+  cases k with
+  | zero => exact (ht.not_gt (by simpa using hlt)).elim
+  | succ k =>
+    have hk : ((q * k : ℕ) : R) ≤ t := by
+      by_contra! h
+      exact (Nat.mul_lt_mul_of_pos_left k.lt_succ_self hq).not_ge (hb.2 ⟨dvd_mul_right q k, h⟩)
+    simpa only [Nat.mul_succ, Nat.cast_add] using add_le_add_left hk (q : R)
+
+end Nat
 
 namespace TauCeti
 
@@ -50,6 +107,23 @@ theorem exists_div_pow_lt_and_forall_mul_pow_lt_one [ExistsAddOfLE K] {r s p : K
       _ = r ^ (k + 1) := (pow_succ' r k).symm
       _ ≤ r ^ (m + 1) := pow_le_pow_right₀ hr.le hk
 
+/-- For `r > 1` and `ε > 0`, dividing any `w` by a large enough power of `r` brings it below
+`ε`. -/
+theorem exists_div_pow_lt [ExistsAddOfLE K] (w : K) {r ε : K} (hr : 1 < r) (hε : 0 < ε) :
+    ∃ m : ℕ, w / r ^ m < ε := by
+  obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt (w / ε) hr
+  refine ⟨m, ?_⟩
+  rw [div_lt_iff₀ (pow_pos (zero_lt_one.trans hr) m), ← div_lt_iff₀' hε]
+  exact hm
+
+/-- A nonnegative `u` whose multiples `r ^ n * u` by the powers of some `r > 1` are bounded above
+is `0`. -/
+theorem eq_zero_of_forall_pow_mul_le [ExistsAddOfLE K] {r u δ : K} (hr : 1 < r) (hu : 0 ≤ u)
+    (h : ∀ n : ℕ, r ^ n * u ≤ δ) : u = 0 := by
+  by_contra hu'
+  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (δ / u) hr
+  exact (h n).not_gt ((div_lt_iff₀ (hu.lt_of_ne (Ne.symm hu'))).1 hn)
+
 /-- For any `L` and `c > 0` there is a positive integer `n` with `L * n⁻¹ < c`. -/
 theorem exists_pos_nat_mul_inv_lt (L : K) {c : K} (hc : 0 < c) :
     ∃ n : ℕ, 0 < n ∧ L * (n : K)⁻¹ < c := by
@@ -69,5 +143,83 @@ theorem exists_nat_ge_and_div_le {δ : K} (hδ : 0 < δ) (n₀ : ℕ) :
         one_div_le_one_div_of_le (Nat.cast_pos.2 hNpos) (le_add_of_nonneg_right zero_le_one)
     _ ≤ 2 * ((n₀ + 1 : ℕ) : K) / N := by gcongr; norm_cast; omega
     _ ≤ δ := h2.le
+
+section Field
+
+variable {L : Type*} [Field L] [LinearOrder L] [IsStrictOrderedRing L] [Archimedean L]
+
+/-- A dyadic scale `2ᵏ` with `4 · 2ᵏ n ≤ ρ < 8 · 2ᵏ n`, for `ρ, n > 0`. -/
+theorem exists_four_mul_two_zpow_mul_le_and_lt {ρ n : L} (hρ : 0 < ρ) (hn : 0 < n) :
+    ∃ k : ℤ, 4 * 2 ^ k * n ≤ ρ ∧ ρ / 4 < 2 * 2 ^ k * n := by
+  obtain ⟨k, hk1, hk2⟩ := exists_mem_Ico_zpow (x := ρ / (4 * n)) (by positivity) one_lt_two
+  rw [le_div_iff₀ (by positivity)] at hk1
+  rw [div_lt_iff₀ (by positivity), zpow_add_one₀ two_ne_zero] at hk2
+  exact ⟨k, by linarith, by linarith⟩
+
+/-- If `a ^ (2 ^ j) ≤ m * R ^ (2 ^ j)` for every `j`, with `0 < R`, then `a ≤ R`. -/
+theorem le_of_forall_pow_two_pow_le {a R m : L} (hR : 0 < R)
+    (h : ∀ j : ℕ, a ^ 2 ^ j ≤ m * R ^ 2 ^ j) : a ≤ R := by
+  by_contra hlt
+  push Not at hlt
+  have hq : 1 < a / R := (one_lt_div hR).2 hlt
+  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt m hq
+  have h2n : (a / R) ^ n ≤ (a / R) ^ 2 ^ n := pow_le_pow_right₀ hq.le Nat.lt_two_pow_self.le
+  have := h n
+  rw [← div_le_iff₀ (pow_pos hR _), ← div_pow] at this
+  linarith
+
+end Field
+
+/-- In an Archimedean linearly ordered commutative ring, if the integer multiples of `a` and `b`
+compare like those of `c` and `d`, then `a / b = c / d`, written without division:
+`c * b = d * a`. -/
+theorem mul_eq_mul_of_forall_intCast_mul_le_iff {L : Type*} [CommRing L] [LinearOrder L]
+    [IsStrictOrderedRing L] [Archimedean L] {a b c d : L}
+    (h : ∀ p q : ℤ, p * a ≤ q * b ↔ p * c ≤ q * d) : c * b = d * a := by
+  -- Comparing with `p = 0` shows that `b` and `d` have the same sign.
+  have h₀ : ∀ q : ℤ, 0 ≤ q * b ↔ 0 ≤ q * d := fun q ↦ by
+    simpa only [Int.cast_zero, zero_mul] using h 0 q
+  wlog hb : 0 < b generalizing b d
+  · rcases (not_lt.1 hb).lt_or_eq with hb | rfl
+    · have := this (b := -b) (d := -d) (fun p q ↦ by simpa using h p (-q))
+        (fun q ↦ by simpa using h₀ (-q)) (neg_pos.2 hb)
+      linarith
+    · have h₁ := h₀ 1
+      have h₂ := h₀ (-1)
+      simp only [Int.cast_one, Int.cast_neg, one_mul, neg_one_mul, mul_zero,
+        le_refl, true_iff, neg_nonneg] at h₁ h₂
+      rw [le_antisymm h₂ h₁, zero_mul, mul_zero]
+  have hd : 0 < d := by
+    have h₂ := h₀ (-1)
+    simp only [Int.cast_neg, Int.cast_one, neg_one_mul, neg_nonneg] at h₂
+    exact lt_of_not_ge fun hd ↦ hb.not_ge (h₂.2 hd)
+  -- If `a / b` and `c / d` differed, some integer quotient `q / p` would separate them.
+  have key : ∀ {a b c d : L}, 0 < b → 0 < d → (∀ p q : ℤ, p * a ≤ q * b ↔ p * c ≤ q * d) →
+      ¬ c * b < d * a := by
+    intro a b c d hb hd h hlt
+    have hbd : 0 < b * d := mul_pos hb hd
+    obtain ⟨n, hn⟩ := exists_lt_nsmul (sub_pos.2 hlt) (b * d)
+    obtain ⟨k, hk₁, hk₂⟩ := (existsUnique_zsmul_near_of_pos hbd (n * c * b)).exists
+    rw [nsmul_eq_mul] at hn
+    rw [zsmul_eq_mul] at hk₁ hk₂
+    have hq₁ : ((k + 1 : ℤ) : L) * b * d < (n : ℤ) * a * d := by push_cast at hk₂ ⊢; nlinarith
+    have hq₂ : (n : ℤ) * c * b < ((k + 1 : ℤ) : L) * d * b := by push_cast at hk₂ ⊢; nlinarith
+    have h₁ : ((k + 1 : ℤ) : L) * b < (n : ℤ) * a := lt_of_mul_lt_mul_right hq₁ hd.le
+    have h₂ : ((n : ℤ) : L) * c < ((k + 1 : ℤ) : L) * d := lt_of_mul_lt_mul_right hq₂ hb.le
+    exact h₁.not_ge ((h n (k + 1)).2 h₂.le)
+  rcases lt_trichotomy (c * b) (d * a) with hlt | heq | hgt
+  · exact (key hb hd h hlt).elim
+  · exact heq
+  · exact (key hd hb (fun p q ↦ (h p q).symm) (by linarith)).elim
+
+/-- In an Archimedean linearly ordered additive group, some integer multiple of a nonzero element
+`ℓ` exceeds any given `r`, whatever the sign of `ℓ`. -/
+theorem exists_lt_zsmul {M : Type*} [AddCommGroup M] [LinearOrder M] [IsOrderedAddMonoid M]
+    [Archimedean M] {ℓ : M} (hℓ : ℓ ≠ 0) (r : M) : ∃ k : ℤ, r < k • ℓ := by
+  rcases hℓ.lt_or_gt with h | h
+  · obtain ⟨n, hn⟩ := exists_lt_nsmul (neg_pos.2 h) r
+    exact ⟨-n, by rwa [neg_zsmul, natCast_zsmul, ← neg_nsmul]⟩
+  · obtain ⟨n, hn⟩ := exists_lt_nsmul h r
+    exact ⟨n, by rwa [natCast_zsmul]⟩
 
 end TauCeti

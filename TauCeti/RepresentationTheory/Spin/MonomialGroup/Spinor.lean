@@ -9,8 +9,9 @@ public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.LinearAlgebra.CliffordAlgebra.MonomialGroup.Even
 public import TauCeti.RepresentationTheory.Spin.LineSign
 import TauCeti.Algebra.CentralSimple.End
+import TauCeti.LinearAlgebra.CliffordAlgebra.MonomialGroup.GroupAlgebra
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalBasis
-import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Spin.Irreducible
 import TauCeti.RepresentationTheory.Spin.Polarization.Exists
 import TauCeti.RingTheory.Semisimple.SimpleArtinian
 
@@ -160,7 +161,7 @@ noncomputable def monomialGroupRepEvenEquivNegLineCoordinate :
       ((P.monomialGroupRep v).comp (monomialGroupEven Q v).subtype) :=
   .mk (involuteEquiv (Q := (0 : QuadraticForm K P.W))).toLinearEquiv fun g ↦
     LinearMap.ext fun s ↦ by
-      simp [P.spinAction_negLineCoordinate_apply, mem_monomialGroupEven_iff.mp g.2]
+      simp [P.spinAction_negLineCoordinate_apply, mem_monomialGroupEven_iff.mp g.property]
 
 /-- The parity equivalence `P.monomialGroupRepEvenEquivNegLineCoordinate v` is the grade
 involution of `⋀·W`. -/
@@ -172,22 +173,28 @@ theorem monomialGroupRepEvenEquivNegLineCoordinate_apply (s : ExteriorAlgebra K 
 end CommRing
 
 /-- **The spinor representation of the group of signed monomials is irreducible** as soon as the
-family `v` spans and the squares `Q (v i)` are units: the group then spans the Clifford algebra,
-whose Fock action realizes every endomorphism of the spinor module. -/
+vectors `v i` with unit square `Q (v i)` span: the group then spans the Clifford algebra,
+whose Fock action carries any nonzero spinor to any prescribed spinor. -/
 theorem isIrreducible_monomialGroupRep {F : Type*} [Field F] {V : Type*} [AddCommGroup V]
-    [Module F V] {Q : QuadraticForm F V} (P : SpinPolarizationData Q) [FiniteDimensional F P.W]
-    {I : Type*} {v : I → V} (hv : Submodule.span F (Set.range v) = ⊤)
-    (hQ : ∀ i, IsUnit (Q (v i))) :
+    [Module F V] {Q : QuadraticForm F V} (P : SpinPolarizationData Q)
+    {I : Type*} {v : I → V} (hv : Submodule.span F (v '' {i | IsUnit (Q (v i))}) = ⊤) :
     Representation.IsIrreducible (P.monomialGroupRep v) := by
-  apply Representation.isIrreducible_of_asAlgebraHom_surjective
+  let ρ := P.monomialGroupRep v
   have h : (P.monomialGroupRep v).asAlgebraHom =
       (spinAction Q P).comp (monomialGroupAlgHom Q v) := by
     apply MonoidAlgebra.algHom_ext
     · intro g
       simp
     · ext
-  rw [h]
-  exact (spinAction_surjective P).comp (monomialGroupAlgHom_surjective v hv hQ)
+  rw [Representation.irreducible_iff_isSimpleModule_asModule,
+    isSimpleModule_iff_toSpanSingleton_surjective]
+  refine ⟨ρ.asModuleEquiv.toEquiv.nontrivial, fun s hs t ↦ ?_⟩
+  obtain ⟨x, hx⟩ := exists_spinAction_eq P (by simpa using hs : ρ.asModuleEquiv s ≠ 0)
+    (ρ.asModuleEquiv t)
+  obtain ⟨z, rfl⟩ := monomialGroupAlgHom_surjective v hv x
+  refine ⟨z, ρ.asModuleEquiv.injective ?_⟩
+  rw [LinearMap.toSpanSingleton_apply, Representation.asModuleEquiv_map_smul]
+  exact h ▸ hx
 
 /-! ### The classification -/
 
@@ -195,7 +202,7 @@ section Classification
 
 variable {F : Type*} [Field F] [Invertible (2 : F)] {V : Type*} [AddCommGroup V] [Module F V]
   [FiniteDimensional F V] {Q : QuadraticForm F V} (P : SpinPolarizationData Q)
-  {I : Type*} [LinearOrder I] {b : Basis I F V} {W : Type*} [AddCommGroup W] [Module F W]
+  {I : Type*} {b : Basis I F V} {W : Type*} [AddCommGroup W] [Module F W]
 
 omit [FiniteDimensional F V] in
 /-- For an irreducible representation in which `ε` acts by `-1`, a subspace invariant under the
@@ -260,7 +267,7 @@ private theorem nonempty_equiv_monomialGroupRep_of_ker_le
   obtain ⟨e⟩ := IsIsotypicOfType.of_isSimpleRing (Module.End F S) S W ⊤
   let e' : W ≃ₗ[Module.End F S] S := Submodule.topEquiv.symm.trans e
   refine ⟨.mk (e'.restrictScalars F) fun g ↦ LinearMap.ext fun w ↦ ?_⟩
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.restrictScalars_apply, ← monomialGroupLift_apply_coe hb hQ ⟨ρ, hρ⟩ g, ← hψ,
     monomialGroupRep_apply]
   -- The action of `f : End S` on `W` is `ψ f`, so `e'.map_smul` is the intertwining identity.
@@ -328,6 +335,7 @@ theorem isEmpty_equiv_monomialGroupRep_negLineCoordinate
     (hb : (QuadraticMap.associated Q).IsOrthoᵢ b) (hQ : ∀ i, Q (b i) = 1 ∨ Q (b i) = -1)
     (hV : Odd (finrank F V)) :
     IsEmpty ((P.monomialGroupRep b).Equiv (P.negLineCoordinate.monomialGroupRep b)) := by
+  let : LinearOrder I := WellOrderingRel.isWellOrder.linearOrder
   refine ⟨fun T ↦ ?_⟩
   have : Fintype I := FiniteDimensional.fintypeBasisIndex b
   -- The volume element of the sorted basis is a signed monomial `g`.
@@ -389,6 +397,7 @@ theorem isIrreducible_monomialGroupRep_comp_subtype_of_odd
     rw [Submodule.map_span, Submodule.span_le]
     rintro _ ⟨_, ⟨g, rfl⟩, rfl⟩
     exact ⟨MonoidAlgebra.of F _ g, by simp⟩
+  let : LinearOrder I := WellOrderingRel.isWellOrder.linearOrder
   rw [span_monomialGroupEven_eq_even hb hQ] at hle
   obtain ⟨z, hz⟩ := hle ⟨x, hx, rfl⟩
   exact ⟨z, by simpa using hz⟩
@@ -423,8 +432,16 @@ end SpinPolarizationData
 section SepClosed
 
 variable {F : Type*} [Field F] [IsSepClosed F] [Invertible (2 : F)] {V : Type*} [AddCommGroup V]
-  [Module F V] [FiniteDimensional F V] {Q : QuadraticForm F V} {I : Type*} [LinearOrder I]
+  [Module F V] [FiniteDimensional F V] {Q : QuadraticForm F V} {I : Type*}
   {b : Basis I F V} {W : Type*} [AddCommGroup W] [Module F W]
+
+/-- The polarization data of the nondegenerate form with an orthogonal basis whose generators
+square to `±1`, over a separably closed field. -/
+private noncomputable def spinPolarizationDataOfIsOrthoᵢ
+    (hb : (QuadraticMap.associated Q).IsOrthoᵢ b) (hQ : ∀ i, Q (b i) = 1 ∨ Q (b i) = -1) :
+    SpinPolarizationData Q :=
+  SpinPolarizationData.ofNondegenerate Q
+    (QuadraticMap.nondegenerate_of_isOrthoᵢ hb fun i ↦ by rcases hQ i with h | h <;> simp [h])
 
 /-- **In even dimension there is one irreducible representation with `ε ↦ -1`.** Over a separably
 closed field, for an orthogonal basis whose generators square to `±1` of a space of even dimension,
@@ -438,9 +455,7 @@ theorem monomialGroup_nonempty_equiv_of_even
     (hρ : ρ (monomialGroupEpsilon Q b) = -1)
     (hσ : σ (monomialGroupEpsilon Q b) = -1) :
     Nonempty (ρ.Equiv σ) := by
-  have : NeZero (2 : F) := ⟨Invertible.ne_zero 2⟩
-  let P := SpinPolarizationData.ofNondegenerate Q
-    (QuadraticMap.nondegenerate_of_isOrthoᵢ hb fun i ↦ by rcases hQ i with h | h <;> simp [h])
+  let P := spinPolarizationDataOfIsOrthoᵢ hb hQ
   obtain ⟨e⟩ := P.nonempty_equiv_monomialGroupRep_of_even hb hQ hV ρ hρ
   obtain ⟨e'⟩ := P.nonempty_equiv_monomialGroupRep_of_even hb hQ hV σ hσ
   exact ⟨e.trans e'.symm⟩
@@ -452,9 +467,7 @@ theorem monomialGroup_finrank_eq_two_pow_of_even
     {l : ℕ} (hV : finrank F V = 2 * l) (ρ : Representation F (monomialGroup Q b) W)
     [Representation.IsIrreducible ρ] (hρ : ρ (monomialGroupEpsilon Q b) = -1) :
     finrank F W = 2 ^ l := by
-  have : NeZero (2 : F) := ⟨Invertible.ne_zero 2⟩
-  let P := SpinPolarizationData.ofNondegenerate Q
-    (QuadraticMap.nondegenerate_of_isOrthoᵢ hb fun i ↦ by rcases hQ i with h | h <;> simp [h])
+  let P := spinPolarizationDataOfIsOrthoᵢ hb hQ
   obtain ⟨e⟩ := P.nonempty_equiv_monomialGroupRep_of_even hb hQ (hV ▸ even_two_mul l) ρ hρ
   rw [e.toLinearEquiv.finrank_eq, P.finrank_exteriorAlgebra_W_of_finrank_eq_two_mul hV]
 
@@ -466,9 +479,7 @@ theorem monomialGroup_finrank_eq_two_pow_of_odd
     {l : ℕ} (hV : finrank F V = 2 * l + 1) (ρ : Representation F (monomialGroup Q b) W)
     [Representation.IsIrreducible ρ] (hρ : ρ (monomialGroupEpsilon Q b) = -1) :
     finrank F W = 2 ^ l := by
-  have : NeZero (2 : F) := ⟨Invertible.ne_zero 2⟩
-  let P := SpinPolarizationData.ofNondegenerate Q
-    (QuadraticMap.nondegenerate_of_isOrthoᵢ hb fun i ↦ by rcases hQ i with h | h <;> simp [h])
+  let P := spinPolarizationDataOfIsOrthoᵢ hb hQ
   rw [← P.finrank_exteriorAlgebra_W_of_finrank_eq_two_mul_add_one hV]
   rcases P.nonempty_equiv_monomialGroupRep_or_of_odd hb hQ (hV ▸ odd_two_mul_add_one l) ρ hρ
     with h | h
@@ -490,9 +501,7 @@ theorem monomialGroup_nonempty_equiv_comp_subtype_of_odd
     (hσ : σ (monomialGroupEpsilon Q b) = -1) :
     Nonempty (Representation.Equiv (ρ.comp (monomialGroupEven Q b).subtype)
       (σ.comp (monomialGroupEven Q b).subtype)) := by
-  have : NeZero (2 : F) := ⟨Invertible.ne_zero 2⟩
-  let P := SpinPolarizationData.ofNondegenerate Q
-    (QuadraticMap.nondegenerate_of_isOrthoᵢ hb fun i ↦ by rcases hQ i with h | h <;> simp [h])
+  let P := spinPolarizationDataOfIsOrthoᵢ hb hQ
   obtain ⟨e⟩ := P.nonempty_equiv_monomialGroupRep_comp_subtype_of_odd hb hQ hV ρ hρ
   obtain ⟨e'⟩ := P.nonempty_equiv_monomialGroupRep_comp_subtype_of_odd hb hQ hV σ hσ
   exact ⟨e.trans e'.symm⟩

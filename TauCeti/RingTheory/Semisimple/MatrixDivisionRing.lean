@@ -50,6 +50,8 @@ fixed.
   `TauCeti.Matrix.mulOppositeAlgEquivEnd`, `TauCeti.Matrix.linearEquivPi`: the column module of
   `Matᵢ(D)` is simple with endomorphism ring `Dᵐᵒᵖ`, as a ring and over any shared base algebra,
   and the regular module is `Fintype.card ι` copies of it.
+* `TauCeti.Matrix.mopLinearEquivPi`: dually, the regular right module `Matᵢ(D)ᵐᵒᵖ` is
+  `Fintype.card ι` copies of the row module `ι → D`.
 * `TauCeti.length_eq_card_of_ringEquiv_matrix`: a ring presented as `Matᵢ(D)` has regular module of
   length `Fintype.card ι`.
 * `TauCeti.nonempty_end_ringEquiv_of_ringEquiv_matrix` and
@@ -76,10 +78,13 @@ saying that the trivial ring has regular module of length `0`, and are stated wi
 presentations are compared, nonemptiness is needed for one of them only: it makes the ring
 nontrivial, and the other index is then nonempty as well.
 
-Everything is stated for the *left* regular module, matching the convention of `IsSemisimpleRing`,
-so the simple module is the column module -- on which a matrix acts by `Matrix.mulVec` -- and the
-endomorphism ring, acting on the other side, comes out as `Dᵐᵒᵖ` rather than `D`.  This is also
-Mathlib's convention in `IsSimpleRing.exists_ringEquiv_matrix_end_mulOpposite`.
+The Artin--Wedderburn invariance results are stated for the *left* regular module, matching the
+convention of `IsSemisimpleRing`, so the simple module is the column module -- on which a matrix
+acts by `Matrix.mulVec` -- and the endomorphism ring, acting on the other side, comes out as `Dᵐᵒᵖ`
+rather than `D`.  This is also Mathlib's convention in
+`IsSimpleRing.exists_ringEquiv_matrix_end_mulOpposite`.  The *right* regular module appears only
+in `TauCeti.Matrix.mopLinearEquivPi`, which decomposes it into rows -- on which a matrix acts by
+`Matrix.vecMul` -- for the right-module Morita isomorphism `TauCeti.KZero.matrixEquiv`.
 
 Note that `DecidableEq ι` is needed to make `Matᵢ(D)` a ring, but not to state the ring-equivalence
 transport results, whose types mention only the multiplication and addition of `Matᵢ(D)`; those are
@@ -172,6 +177,31 @@ theorem Matrix.linearEquivPi_symm_apply (f : ι → ι → D) (i j : ι) :
   simp only [Matrix.linearEquivPi]
   rfl
 
+variable (ι D) in
+/-- **The regular right module of a matrix ring is the direct sum of its rows.** Right
+multiplication acts on each row separately, so `Matᵢ(D)ᵐᵒᵖ`, the right regular module, is
+`Fintype.card ι` copies of the row module `ι → D`, on which matrices act by `Matrix.vecMul`. -/
+def Matrix.mopLinearEquivPi : (Matrix ι ι D)ᵐᵒᵖ ≃ₗ[(Matrix ι ι D)ᵐᵒᵖ] (ι → (ι → D)) where
+  toFun A i j := A.unop i j
+  invFun f := MulOpposite.op (Matrix.of f)
+  map_add' _ _ := rfl
+  map_smul' B A := funext fun i ↦ funext fun j ↦ by
+    simp [Matrix.mul_apply, Matrix.vecMul, dotProduct]
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem Matrix.mopLinearEquivPi_apply (A : (Matrix ι ι D)ᵐᵒᵖ) (i j : ι) :
+    Matrix.mopLinearEquivPi ι D A i j = A.unop i j := by
+  simp only [Matrix.mopLinearEquivPi]
+  rfl
+
+@[simp]
+theorem Matrix.mopLinearEquivPi_symm_apply (f : ι → ι → D) :
+    (Matrix.mopLinearEquivPi ι D).symm f = MulOpposite.op (Matrix.of f) := by
+  simp only [Matrix.mopLinearEquivPi]
+  rfl
+
 end Semiring
 
 section DivisionRing
@@ -241,7 +271,7 @@ This is the algebra-linear refinement of `TauCeti.Matrix.mulOppositeRingEquivEnd
 because the image of `K` is central in every `K`-algebra. -/
 noncomputable def Matrix.mulOppositeAlgEquivEnd [Nonempty ι] :
     Dᵐᵒᵖ ≃ₐ[K] Module.End (Matrix ι ι D) (ι → D) :=
-  AlgEquiv.ofRingEquiv (f := Matrix.mulOppositeRingEquivEnd ι D) fun k => by
+  AlgEquiv.ofCommutes (R := K) (e := Matrix.mulOppositeRingEquivEnd ι D) fun k => by
     ext v i
     simpa [Matrix.rightMul_apply, Algebra.smul_def] using (Algebra.commutes k (v i)).symm
 
@@ -282,7 +312,7 @@ theorem length_eq_card_of_ringEquiv_matrix (f : R ≃+* Matrix ι ι D) :
 
 section Algebra
 
-variable {K : Type*} [CommSemiring K] [Algebra K R] [DecidableEq ι] [Algebra K D]
+variable {K : Type*} [CommSemiring K] [Algebra K R] [Algebra K D]
 
 private noncomputable def conjAlgEquivOfAlgEquiv
     {S M N : Type*} [Semiring S] [Algebra K S]
@@ -293,7 +323,7 @@ private noncomputable def conjAlgEquivOfAlgEquiv
     [RingHomInvPair (f.toRingEquiv.symm : S →+* R) f.toRingEquiv]
     (e : M ≃ₛₗ[(f.toRingEquiv : R →+* S)] N) :
     Module.End R M ≃ₐ[K] Module.End S N :=
-  AlgEquiv.ofRingEquiv (R := K) (f := e.conjRingEquiv) fun k => by
+  AlgEquiv.ofCommutes (R := K) (e := e.conjRingEquiv) fun k => by
     apply LinearMap.ext
     intro x
     simp only [LinearEquiv.conjRingEquiv_apply_apply, Module.algebraMap_end_apply]
@@ -312,6 +342,7 @@ between the two simple modules is already linear over the matrix algebra. -/
 theorem nonempty_end_algEquiv_of_algEquiv_matrix
     (f : R ≃ₐ[K] Matrix ι ι D) (I : Submodule R R) [IsSimpleModule R I] :
     Nonempty (Module.End R I ≃ₐ[K] Dᵐᵒᵖ) := by
+  classical
   have : Nonempty ι := by
     by_contra h
     have : IsEmpty ι := not_nonempty_iff.mp h
@@ -366,7 +397,7 @@ theorem card_eq_of_ringEquiv_matrix (f : R ≃+* Matrix ι ι D) (g : R ≃+* Ma
 section Algebra
 
 variable {K : Type*} [CommSemiring K] [Algebra K R]
-variable [DecidableEq ι] [Algebra K D] [DecidableEq κ] [Algebra K E]
+variable [Algebra K D] [Algebra K E]
 
 /-- **The division algebra in a matrix presentation of a `K`-algebra is unique up to
 `K`-algebra isomorphism.**
@@ -376,6 +407,7 @@ ideal of `R`. The common ideal makes the resulting isomorphism preserve the spec
 `K`, which need not follow from ring-level Wedderburn uniqueness alone. -/
 theorem nonempty_algEquiv_of_algEquiv_matrix [Nonempty ι]
     (f : R ≃ₐ[K] Matrix ι ι D) (g : R ≃ₐ[K] Matrix κ κ E) : Nonempty (D ≃ₐ[K] E) := by
+  classical
   have : IsSimpleRing R := IsSimpleRing.of_ringEquiv f.symm.toRingEquiv inferInstance
   have : IsSemisimpleRing R := f.symm.toRingEquiv.isSemisimpleRing
   obtain ⟨I, hI⟩ := IsAtomic.exists_atom (Submodule R R)
@@ -390,6 +422,7 @@ coefficient division algebras are isomorphic as `K`-algebras. -/
 theorem nonempty_algEquiv_matrix_iff [Nonempty ι] :
     Nonempty (Matrix ι ι D ≃ₐ[K] Matrix κ κ E) ↔
       Fintype.card ι = Fintype.card κ ∧ Nonempty (D ≃ₐ[K] E) := by
+  classical
   constructor
   · rintro ⟨f⟩
     let r : Matrix ι ι D ≃ₐ[K] Matrix ι ι D := AlgEquiv.refl

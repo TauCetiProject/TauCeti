@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.HookLength.BetaNumbers
-public import TauCeti.Combinatorics.Young.StandardTableau.Corner
+public import TauCeti.Combinatorics.Young.StandardTableau.Corner.Basic
 -- Non-public: these appear only inside proofs, never in the type of an exported declaration.
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Combinatorics.Young.StandardTableau.Reading
+import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
@@ -61,9 +63,25 @@ nothing to the left-hand sum, since either `βᵢ = 0` or `βᵢ₊₁ = βᵢ -
 puts a zero factor in its product. Second, `∑_{i < r} βᵢ - ∑_{i < r} i = n`, because the row
 lengths sum to `n` and the shifts `r - 1 - i` are a reflection of `0, 1, …, r - 1`.
 
+## The contents of the erased corners
+
+Weighting each erased corner by its content `j - i` gives a second identity of the same kind,
+
+`n · ∑_{c a corner} content(c) · f^{μ ∖ c} = 2 · (∑_{c ∈ μ} content(c)) · f^μ`
+
+(`TauCeti.card_mul_sum_cellContent_mul_standardCount_erase`).  A corner in the row `i` has content
+`βᵢ - r`, so with the factorials cleared by the Frobenius determinant formula the left side becomes
+`∑ᵢ (βᵢ - r) βᵢ` times the product with `βᵢ` lowered, which the first and second lowering
+identities (`TauCeti.sum_mul_prod_sub_update_sub_one`, `TauCeti.sum_sq_mul_prod_sub_update_sub_one`)
+evaluate; the content sum of `μ`, computed row by row, is the matching polynomial in the
+beta-numbers.  This is the combinatorial input of Frobenius's formula for the character values of
+the symmetric group at a transposition.
+
 ## Main results
 
 * `TauCeti.standardCount_mul_prod_factorial_betaNumber`: **the Frobenius determinant formula.**
+* `TauCeti.card_mul_sum_cellContent_mul_standardCount_erase`: **the contents of the erased
+  corners.**
 * `TauCeti.standardCount_mul_prod_hookLength`: **the multiplicative hook-length formula.**
 * `YoungDiagram.prod_hookLength_dvd_factorial`: the product of the hook lengths divides `n !`.
 * `TauCeti.standardCount_eq_factorial_div_prod_hookLength` and
@@ -274,6 +292,111 @@ theorem standardCount_mul_prod_factorial_betaNumber (μ : YoungDiagram) {r : ℕ
   have h := standardCount_mul_prod_factorial_betaNumber_aux μ.card μ r rfl hr
   rw [← cast_prod_betaNumber_sub] at h
   exact_mod_cast h
+
+/-! ### The contents of the erased corners -/
+
+/-- Twice the content sum of a Young diagram, read off its beta-numbers `βᵢ` relative to a bound
+`r` on its number of rows: the row `i` contributes `(βᵢ - r) (βᵢ - r + 1) - i (i + 1)`, and these
+add up to `∑ βᵢ² - (2r - 1) ∑ βᵢ + r² (r - 1) - ∑ i² - ∑ i`. -/
+private theorem two_mul_sum_cellContent_eq_sum_betaNumber (μ : YoungDiagram) {r : ℕ}
+    (hr : μ.colLen 0 ≤ r) :
+    2 * ∑ c ∈ μ.cells, cellContent c
+      = (∑ i ∈ range r, (μ.betaNumber r i : ℤ) ^ 2)
+        - (2 * r - 1) * ∑ i ∈ range r, (μ.betaNumber r i : ℤ) + r * (r * (r - 1))
+        - ∑ i ∈ range r, (i : ℤ) ^ 2 - ∑ i ∈ range r, (i : ℤ) := by
+  have hrow : ∀ i ∈ range r, 2 * ∑ j ∈ range (μ.rowLen i), ((j : ℤ) - i)
+      = (μ.betaNumber r i : ℤ) ^ 2 - (2 * r - 1) * (μ.betaNumber r i : ℤ) + r * (r - 1)
+        - (i : ℤ) ^ 2 - i := by
+    intro i hi
+    have hβ : (μ.betaNumber r i : ℤ) = μ.rowLen i + r - 1 - i := by
+      have := Finset.mem_range.mp hi
+      rw [betaNumber_def]
+      omega
+    rw [hβ, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+    linear_combination sum_range_natCast_mul_two (R := ℤ) (μ.rowLen i)
+  rw [sum_cells_eq_sum_range μ hr cellContent]
+  simp only [cellContent_mk]
+  rw [Finset.mul_sum, Finset.sum_congr rfl hrow]
+  simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const,
+    Finset.card_range, nsmul_eq_mul]
+  ring
+
+/-- The corner sum of `TauCeti.card_mul_sum_cellContent_mul_standardCount_erase`, with the
+factorials of the beta-numbers `βᵢ` cleared, as a combination of the two lowering sums of the
+Frobenius determinant formula: a corner in the row `i` has content `βᵢ - r`. -/
+private theorem sum_cellContent_mul_standardCount_erase_mul_prod_factorial_betaNumber
+    {μ : YoungDiagram} {r n : ℕ} (hr : μ.colLen 0 ≤ r) (hn : μ.card = n + 1) :
+    (∑ c ∈ corners μ, cellContent c * (standardCount (μ.erase c) : ℤ))
+        * ∏ i ∈ range r, ((μ.betaNumber r i)! : ℤ)
+      = (n ! : ℤ) * (∑ i ∈ range r, (μ.betaNumber r i : ℤ) ^ 2 *
+            ∏ k ∈ range r, ∏ l ∈ Ico (k + 1) r,
+              (Function.update (fun j => (μ.betaNumber r j : ℤ)) i ((μ.betaNumber r i : ℤ) - 1) k
+                - Function.update (fun j => (μ.betaNumber r j : ℤ)) i
+                    ((μ.betaNumber r i : ℤ) - 1) l)
+          - r * ∑ i ∈ range r, (μ.betaNumber r i : ℤ) *
+            ∏ k ∈ range r, ∏ l ∈ Ico (k + 1) r,
+              (Function.update (fun j => (μ.betaNumber r j : ℤ)) i ((μ.betaNumber r i : ℤ) - 1) k
+                - Function.update (fun j => (μ.betaNumber r j : ℤ)) i
+                    ((μ.betaNumber r i : ℤ) - 1) l)) := by
+  set β : ℕ → ℤ := fun j => (μ.betaNumber r j : ℤ) with hβdef
+  -- the product of differences with the beta-number of row `i` lowered by one
+  set Δ : ℕ → ℤ := fun i => ∏ k ∈ range r, ∏ l ∈ Ico (k + 1) r,
+    (Function.update β i (β i - 1) k - Function.update β i (β i - 1) l)
+  -- the Frobenius determinant formula at `μ` with a corner erased
+  have hcorner : ∀ c ∈ corners μ,
+      cellContent c * (standardCount (μ.erase c) : ℤ) * ∏ i ∈ range r, ((μ.betaNumber r i)! : ℤ)
+        = (n ! : ℤ) * ((β c.1 - r) * (β c.1 * Δ c.1)) := by
+    intro c hc
+    have hcc : IsCorner μ c := mem_corners.mp hc
+    have hlt : c.1 < r := hcc.fst_lt_colLen_zero.trans_le hr
+    -- a corner is the last cell of its row, so its content is `β - r`
+    have hcontent : cellContent c = β c.1 - r := by
+      have := hcc.rowLen_eq_snd_add_one
+      simp only [hβdef, betaNumber_def, cellContent_def]
+      omega
+    rw [mul_assoc, standardCount_erase_mul_prod_factorial_betaNumber
+      (standardCount_mul_prod_factorial_betaNumber_aux n) hn hr hc, hcontent]
+    ring
+  -- rows carrying no corner contribute nothing
+  have hzero : ∀ i ∈ range r, (∀ c ∈ corners μ, c.1 ≠ i) →
+      (n ! : ℤ) * ((β i - r) * (β i * Δ i)) = 0 :=
+    fun i hi hno => by rw [betaNumber_term_eq_zero hr hi hno, mul_zero, mul_zero]
+  rw [Finset.sum_mul, Finset.sum_congr rfl hcorner, sum_corners_eq_sum_range hr _ hzero, mul_sub,
+    Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun i _ => by ring
+
+/-- **The contents of the erased corners.**  Let `μ` have `n` cells and `f^μ` standard Young
+tableaux.  Weighting the number of standard tableaux of `μ` with a corner `c` erased by the content
+of `c`, and summing over the corners, gives `2 / n` times the content sum of `μ` times `f^μ`:
+
+`n · ∑_{c a corner} content(c) · f^{μ ∖ c} = 2 · (∑_{c ∈ μ} content(c)) · f^μ`.
+
+Equivalently, the label `n` of a uniformly random standard tableau of shape `μ` sits in a cell of
+average content `2 / n` times the content sum of `μ`.  This is the identity behind Frobenius's
+formula for the value of a character of the symmetric group at a transposition. -/
+theorem card_mul_sum_cellContent_mul_standardCount_erase (μ : YoungDiagram) :
+    (μ.card : ℤ) * ∑ c ∈ corners μ, cellContent c * standardCount (μ.erase c)
+      = 2 * (∑ c ∈ μ.cells, cellContent c) * standardCount μ := by
+  obtain ⟨r, hr⟩ : ∃ r, μ.colLen 0 ≤ r := ⟨μ.colLen 0, le_rfl⟩
+  -- the empty diagram has no cells and no corners
+  rcases Nat.eq_zero_or_pos μ.card with h0 | hpos
+  · rw [h0, Finset.card_eq_zero.mp h0]
+    simp
+  obtain ⟨n, hn⟩ : ∃ n, μ.card = n + 1 := ⟨μ.card - 1, by omega⟩
+  -- clear the factorials of the beta-numbers, whose product is nonzero
+  have hP : (∏ i ∈ range r, ((μ.betaNumber r i)! : ℤ)) ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun i _ => Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+  refine mul_right_cancel₀ hP ?_
+  -- both sides through the Frobenius determinant formula and the two lowering identities
+  rw [mul_assoc, sum_cellContent_mul_standardCount_erase_mul_prod_factorial_betaNumber hr hn,
+    TauCeti.sum_sq_mul_prod_sub_update_sub_one, TauCeti.sum_mul_prod_sub_update_sub_one, mul_assoc,
+    mul_assoc, standardCount_mul_prod_factorial_betaNumber_aux (n + 1) μ r hn hr, hn,
+    Nat.factorial_succ]
+  push_cast
+  linear_combination ((n : ℤ) + 1) * (n ! : ℤ) *
+    (∏ k ∈ range r, ∏ l ∈ Ico (k + 1) r, ((μ.betaNumber r k : ℤ) - μ.betaNumber r l)) *
+    ((r : ℤ) * sum_range_natCast_mul_two (R := ℤ) r -
+      two_mul_sum_cellContent_eq_sum_betaNumber μ hr)
 
 /-! ### The hook-length formula -/
 

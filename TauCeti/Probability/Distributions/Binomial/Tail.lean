@@ -9,16 +9,15 @@ public import TauCeti.Analysis.SpecialFunctions.IncompleteBeta.Basic
 public import Mathlib.Probability.Distributions.Binomial
 
 /-!
-# The binomial tail in closed form
+# The binomial tail: closed form, monotonicity, continuity and boundary values
 
 For `m ≤ n` the mass a binomial law `Bin(n, p)` puts on `{k | m ≤ k}` is a single value of the
 regularized incomplete beta function,
 
 `Bin(n, p).real {k | m ≤ k} = I_p(m, n - m + 1)`.
 
-This is the binomial entry of the "Closed-form cdfs and tails" target of
-`TauCetiRoadmap/StandardDistributions/README.md`, Layer 2, and it is what supplies the cumulative
-mass function that Layer 1 defers to Layer 2 for the binomial and Bernoulli laws.
+Its complement gives the cumulative mass function of the binomial law in closed form,
+`Bin(n, p).real {k | k ≤ m} = I_{1-p}(n - m, m + 1)`.
 
 The identity is proved by induction on `m` with `n` fixed. Removing the least point of the tail
 subtracts the binomial weight `(n.choose m) * p ^ m * (1 - p) ^ (n - m)`, so the right-hand side
@@ -31,8 +30,13 @@ generalized binomial coefficient is `n.choose m`, by
 
 The induction starts at `m = 0`, where the tail is everything and the left-hand side is `1`. This
 is the one place the boundary convention `I_x(0, b) = 1` of `TauCeti.regularizedIncompleteBeta`
-is used, and it is the completion check the roadmap states for this target: at `m = 0` the
-identity reads `1 = 1` for every admissible `p`, including `p = 0` and `p = 1`.
+is used: at `m = 0` the identity reads `1 = 1` for every admissible `p`, including `p = 0` and
+`p = 1`.
+
+Through this identity the tail inherits the regularity of the incomplete beta function in its
+argument: as a function of the success probability `p` it is monotone and continuous, and, when
+`1 ≤ m ≤ n`, strictly increasing from `0` at `p = 0` to `1` at `p = 1`. Its value at
+threshold `1` and above `n` is explicit, and it is antitone in the threshold `m`.
 
 ## Main results
 
@@ -40,14 +44,21 @@ identity reads `1 = 1` for every admissible `p`, including `p = 0` and `p = 1`.
 * `TauCeti.Probability.sum_Icc_choose_mul_pow_eq_regularizedIncompleteBeta` — the same identity
   written as a
   partial sum of binomial weights, which is the classical form;
+* `TauCeti.Probability.binomial_tail_eq_sum` — the tail as that finite sum of binomial weights;
 * `TauCeti.Probability.binomial_cumulative_eq_regularizedIncompleteBeta` — the complementary
   cumulative mass
   `I_{1-p}(n - m, m + 1)`.
+* `TauCeti.Probability.monotone_binomial_tail`, `TauCeti.Probability.continuous_binomial_tail`
+  and `TauCeti.Probability.strictMono_binomial_tail` — as a function of the success probability
+  the tail is monotone and continuous, and strictly monotone when `1 ≤ m ≤ n`;
+* `TauCeti.Probability.binomial_tail_prob_zero` and `TauCeti.Probability.binomial_tail_prob_one`
+  — the tail is `0` at `p = 0` (for `1 ≤ m`) and `1` at `p = 1` (for `m ≤ n`);
+* `TauCeti.Probability.binomial_tail_eq_zero_of_lt` and `TauCeti.Probability.binomial_tail_one`
+  — the tail vanishes above `n`, and at threshold `1` it is `1 - (1 - p) ^ n`;
+* `TauCeti.Probability.antitone_binomial_tail` — the tail is antitone in the threshold.
 
 ## References
 
-* Roadmap: `TauCetiRoadmap/StandardDistributions/README.md`, Layer 2, the "Closed-form cdfs and
-  tails" target.
 * *NIST Digital Library of Mathematical Functions*, [§8.17(v)](https://dlmf.nist.gov/8.17.v).
 * N. L. Johnson, A. W. Kemp, S. Kotz, *Univariate Discrete Distributions*, 3rd ed., Wiley, 2005,
   §3.4.
@@ -159,11 +170,75 @@ theorem sum_Icc_choose_mul_pow_eq_regularizedIncompleteBeta (p : unitInterval) :
     rw [Set.indicator_of_notMem (by simpa using this)]
     simp
 
-/-- The cumulative mass of a binomial law, the complement of the tail identity: for `m ≤ n`,
-`Bin(n, p).real {k | k ≤ m} = I_{1-p}(n - m, m + 1)`.
+/-- The tail as a finite sum of binomial weights. -/
+theorem binomial_tail_eq_sum (p : unitInterval) :
+    Bin(n, p).real {k | m ≤ k} =
+      ∑ k ∈ Finset.Icc m n, (n.choose k : ℝ) * (p : ℝ) ^ k * (1 - p) ^ (n - k) := by
+  rw [binomial_tail_eq_regularizedIncompleteBeta,
+    sum_Icc_choose_mul_pow_eq_regularizedIncompleteBeta]
 
-This is the cumulative mass function that `TauCetiRoadmap/StandardDistributions/README.md`,
-Layer 1 defers to this layer. -/
+/-! ### The tail as a function of the success probability and the threshold -/
+
+/-- More than `n` successes in `n` trials is impossible. -/
+theorem binomial_tail_eq_zero_of_lt (h : n < m) (p : unitInterval) :
+    Bin(n, p).real {k | m ≤ k} = 0 := by
+  rw [binomial_tail_eq_regularizedIncompleteBeta]
+  refine regularizedIncompleteBeta_eq_zero_of_nonpos_right ?_ _ _
+  have : (n : ℝ) + 1 ≤ m := by exact_mod_cast h
+  linarith
+
+/-- At least one success has probability `1 - (1 - p) ^ n`. -/
+theorem binomial_tail_one (n : ℕ) (p : unitInterval) :
+    Bin(n, p).real {k | 1 ≤ k} = 1 - (1 - (p : ℝ)) ^ n := by
+  have h : {k : ℕ | 1 ≤ k} = {0}ᶜ := by
+    ext k
+    simp [Nat.one_le_iff_ne_zero]
+  rw [h, probReal_compl_eq_one_sub (measurableSet_singleton 0), binomial_real_zero]
+
+/-- The tail is antitone in the threshold. -/
+theorem antitone_binomial_tail (n : ℕ) (p : unitInterval) :
+    Antitone fun m : ℕ => Bin(n, p).real {k | m ≤ k} :=
+  fun _ _ h => measureReal_mono fun _ hk => le_trans h hk
+
+/-- The tail is monotone in the success probability. -/
+theorem monotone_binomial_tail (n m : ℕ) :
+    Monotone fun p : unitInterval => Bin(n, p).real {k | m ≤ k} := fun p q h => by
+  simp only [binomial_tail_eq_regularizedIncompleteBeta]
+  exact regularizedIncompleteBeta_monotone _ _ h
+
+/-- The tail is continuous in the success probability. -/
+theorem continuous_binomial_tail (n m : ℕ) :
+    Continuous fun p : unitInterval => Bin(n, p).real {k | m ≤ k} := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · exact (continuous_const (y := (1 : ℝ))).congr fun p => by simp
+  · exact ((continuous_regularizedIncompleteBeta (Nat.cast_ne_zero.2 hm.ne') _).comp
+      continuous_subtypeVal).congr fun p => (binomial_tail_eq_regularizedIncompleteBeta p).symm
+
+/-- For `1 ≤ m ≤ n` the tail is strictly increasing in the success probability. -/
+theorem strictMono_binomial_tail (hm : 1 ≤ m) (hmn : m ≤ n) :
+    StrictMono fun p : unitInterval => Bin(n, p).real {k | m ≤ k} := fun p q h => by
+  have ha : (0 : ℝ) < m := by exact_mod_cast hm
+  have hb : (0 : ℝ) < (n : ℝ) - m + 1 := by
+    have : (m : ℝ) ≤ n := by exact_mod_cast hmn
+    linarith
+  simp only [binomial_tail_eq_regularizedIncompleteBeta]
+  exact strictMonoOn_regularizedIncompleteBeta ha hb p.property q.property h
+
+/-- With success probability zero, at least `m ≥ 1` successes are impossible. -/
+theorem binomial_tail_prob_zero (n : ℕ) (hm : 1 ≤ m) : Bin(n, 0).real {k | m ≤ k} = 0 := by
+  rw [binomial_tail_eq_regularizedIncompleteBeta]
+  exact regularizedIncompleteBeta_eq_zero_of_nonpos
+    (Nat.cast_ne_zero.2 (Nat.one_le_iff_ne_zero.1 hm)) _ le_rfl
+
+/-- With success probability one, at least `m ≤ n` successes are sure. -/
+theorem binomial_tail_prob_one (hmn : m ≤ n) : Bin(n, 1).real {k | m ≤ k} = 1 := by
+  rw [binomial_tail_eq_regularizedIncompleteBeta]
+  refine regularizedIncompleteBeta_eq_one_of_one_le (Nat.cast_nonneg m) ?_ le_rfl
+  have : (m : ℝ) ≤ n := by exact_mod_cast hmn
+  linarith
+
+/-- The cumulative mass of a binomial law, the complement of the tail identity: for `m ≤ n`,
+`Bin(n, p).real {k | k ≤ m} = I_{1-p}(n - m, m + 1)`. -/
 @[simp]
 theorem binomial_cumulative_eq_regularizedIncompleteBeta (hmn : m ≤ n) (p : unitInterval) :
     Bin(n, p).real {k | k ≤ m} =

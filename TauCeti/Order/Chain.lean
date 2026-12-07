@@ -11,20 +11,28 @@ public import Mathlib.Data.Finset.Basic
 public import Mathlib.Order.Preorder.Finite
 
 /-!
-# Greatest and least elements of finite chains
+# Finite chains: extrema and injectivity
 
 A chain need not have a greatest element, and a finite set need not have one either, but a finite
 chain always does: comparability upgrades a maximal element to a greatest one. Dually, a minimal
 element of a finite chain is least.
 
-The order is an arbitrary reflexive transitive `≤` rather than a `Preorder`, matching the level of
-`Set.Finite.exists_maximal` and `Set.Finite.exists_minimal`, so these results also apply to a
-relation carrying no `Preorder` instance. Every preorder supplies both instances.
+For these extremum results (`IsChain.exists_isGreatest`, `IsChain.exists_isLeast` and
+`Finset.exists_max_image_of_forall_comparable`) the order is an arbitrary reflexive transitive `≤`
+rather than a `Preorder`, matching the level of `Set.Finite.exists_maximal` and
+`Set.Finite.exists_minimal`, so they also apply to a relation carrying no `Preorder` instance.
+Every preorder supplies both instances.
+
+The file also records that a function strictly monotone on a chain is injective on it and reflects
+the order on it; these lemmas assume a partial order on the domain.
 
 ## Main results
 
 * `IsChain.exists_isGreatest`: a nonempty finite chain has a greatest element.
 * `IsChain.exists_isLeast`: a nonempty finite chain has a least element.
+* `IsChain.decidableFinset`: being a chain for a decidable relation is decidable on finite sets.
+* `IsChain.injOn_of_strictMonoOn`: a strictly monotone function is injective on a chain.
+* `IsChain.le_iff_le_of_strictMonoOn`: a strictly monotone function reflects the order on a chain.
 * `Finset.exists_max_image_of_forall_comparable`: a nonempty finite set on which a function to a
   reflexive transitive order takes pairwise comparable values has a point where the value is
   greatest.
@@ -33,6 +41,11 @@ relation carrying no `Preorder` instance. Every preorder supplies both instances
 public section
 
 namespace IsChain
+
+/-- Whether a finite set is a chain for a decidable relation is decidable. -/
+instance decidableFinset {α : Type*} [DecidableEq α] {r : α → α → Prop} [DecidableRel r]
+    {s : Finset α} : Decidable (IsChain r (s : Set α)) :=
+  decidable_of_iff' (∀ x ∈ s, ∀ y ∈ s, x ≠ y → r x y ∨ r y x) Iff.rfl
 
 variable {α : Type*} [LE α] [IsTrans α (· ≤ ·)] [Std.Refl (· ≤ · : α → α → Prop)] {s : Set α}
 
@@ -49,6 +62,26 @@ theorem exists_isLeast (hchain : IsChain (· ≤ ·) s) (hfin : s.Finite) (hne :
   exact ⟨a, hmin.prop, fun b hb => (hchain.total hmin.prop hb).elim id (hmin.le_of_le hb)⟩
 
 end IsChain
+
+/-- A function that is strictly monotone on a chain is injective on it. -/
+theorem IsChain.injOn_of_strictMonoOn {α β : Type*} [PartialOrder α] [Preorder β] {s : Set α}
+    {f : α → β} (hs : IsChain (· ≤ ·) s) (hf : StrictMonoOn f s) : s.InjOn f := by
+  intro x hx y hy hxy
+  rcases hs.total hx hy with h | h
+  · exact h.eq_of_not_lt fun h' ↦ (hf hx hy h').ne hxy
+  · exact (h.eq_of_not_lt fun h' ↦ (hf hy hx h').ne hxy.symm).symm
+
+/-- On a chain, a strictly monotone function reflects the order: two elements of the chain compare
+as their values do. -/
+theorem IsChain.le_iff_le_of_strictMonoOn {α β : Type*} [PartialOrder α] [Preorder β]
+    {s : Set α} {f : α → β} (hs : IsChain (· ≤ ·) s) (hf : StrictMonoOn f s) {x y : α}
+    (hx : x ∈ s) (hy : y ∈ s) : x ≤ y ↔ f x ≤ f y := by
+  refine ⟨hf.monotoneOn hx hy, fun h ↦ ?_⟩
+  rcases hs.total hx hy with hxy | hyx
+  · exact hxy
+  · rcases hyx.lt_or_eq with hyx | rfl
+    · exact absurd h (hf hy hx hyx).not_ge
+    · exact le_rfl
 
 namespace Finset
 

@@ -63,6 +63,14 @@ open Bundle MulOpposite Set Topology
 
 namespace TauCeti
 
+/-- Transitions that are identity on overlaps satisfy the cocycle identity. -/
+lemma cocycle_comp_of_eqOn_one {ι B M : Type*} [MulOneClass M]
+    {U : ι → Set B} {c : ι → ι → B → M}
+    (hOne : ∀ i j, EqOn (c i j) (fun _ ↦ 1) (U i ∩ U j))
+    (i j k : ι) (b : B) (hb : b ∈ U i ∩ U j ∩ U k) :
+    c j k b * c i j b = c i k b := by
+  rw [hOne j k ⟨hb.1.2, hb.2⟩, hOne i j hb.1, hOne i k ⟨hb.1.1, hb.2⟩, mul_one]
+
 variable {ι : Type u} {B : Type v} {G : Type w} [Group G]
     (U : ι → Set B) (c : ι → ι → B → G)
     (hc : ∀ i j k b, b ∈ U i ∩ U j ∩ U k → c j k b * c i j b = c i k b)
@@ -123,6 +131,11 @@ lemma trivializationAt_fiberBundleCoreOfGroupCocycle (b : B) :
 lemma fiberBundleCoreOfGroupCocycle_coordChange (i j : ι) (b : B) (v : F) :
     (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).coordChange i j b v =
       c i j b • v := (rfl)
+
+/-- A chart reads the stored fibre coordinate after applying the overlap cocycle. -/
+lemma fiberBundleCoreOfGroupCocycle_localTriv_apply (i : ι) (b : B) (v : F) :
+    (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).localTriv i
+      ⟨b, v⟩ = (b, c (indexAt b) i b • v) := (rfl)
 
 /-- The joint forward coordinate change fixes the base and acts by the overlap cocycle. -/
 lemma fiberBundleCoreOfGroupCocycle_trivChange_apply (i j : ι) (p : B × F) :
@@ -189,7 +202,7 @@ private lemma continuous_of_localTriv_snd
       (FiberBundle.continuous_proj F _).continuousAt.preimage_mem_nhds
         ((hU i).mem_nhds (hindex _))
     rw [hproj]
-    refine ContinuousAt.congr ?_ (Filter.eventually_of_mem hU₀ fun p hp ↦ (hf i _ p.2 hp).symm)
+    refine ContinuousAt.congr ?_ (Filter.eventually_of_mem hU₀ fun p hp ↦ (hf i _ p.snd hp).symm)
     refine ContinuousAt.smul (((hk i).continuousAt ((hU i).mem_nhds (hindex _))).comp
       (FiberBundle.continuous_proj F _).continuousAt) ?_
     exact continuous_snd.continuousAt.comp
@@ -208,8 +221,8 @@ def homeomorphOfCohomologous :
       TotalSpace F (fiberBundleCoreOfGroupCocycle U c' hc' F hU indexAt hindex hcontinuous').Fiber
     where
   -- The fibres are type synonyms of `F`, so the action of `G` on `F` is supplied explicitly.
-  toFun p := ⟨p.proj, @HSMul.hSMul G F F _ (h (indexAt p.proj) p.proj)⁻¹ p.2⟩
-  invFun p := ⟨p.proj, @HSMul.hSMul G F F _ (h (indexAt p.proj) p.proj) p.2⟩
+  toFun p := ⟨p.proj, @HSMul.hSMul G F F _ (h (indexAt p.proj) p.proj)⁻¹ p.snd⟩
+  invFun p := ⟨p.proj, @HSMul.hSMul G F F _ (h (indexAt p.proj) p.proj) p.snd⟩
   left_inv := fun ⟨b, v⟩ ↦ congrArg (TotalSpace.mk b) (smul_inv_smul (α := F) _ v)
   right_inv := fun ⟨b, v⟩ ↦ congrArg (TotalSpace.mk b) (inv_smul_smul (α := F) _ v)
   continuous_toFun := by
@@ -318,12 +331,12 @@ lemma homeomorphOfCohomologous_mk_smul [IsTopologicalGroup G] (c' : ι → ι �
     (p : TotalSpace G (fiberBundleCoreOfGroupCocycle U c hc G hU indexAt hindex hcontinuous).Fiber)
     (g : G) :
     homeomorphOfCohomologous U c hc hU indexAt hindex hcontinuous c' hc' hcontinuous' h hh hcc'
-        ⟨p.proj, op g • p.2⟩ =
+        ⟨p.proj, op g • p.snd⟩ =
       ⟨(homeomorphOfCohomologous U c hc hU indexAt hindex hcontinuous c' hc' hcontinuous' h hh
           hcc' p).proj,
         op g • (homeomorphOfCohomologous U c hc hU indexAt hindex hcontinuous c' hc' hcontinuous' h
-          hh hcc' p).2⟩ :=
+          hh hcc' p).snd⟩ :=
   -- Left multiplication by `(h i b)⁻¹` commutes with right multiplication by `g`.
-  congrArg (TotalSpace.mk p.proj) (mul_assoc (h (indexAt p.proj) p.proj)⁻¹ (p.2 : G) g).symm
+  congrArg (TotalSpace.mk p.proj) (mul_assoc (h (indexAt p.proj) p.proj)⁻¹ (p.snd : G) g).symm
 
 end TauCeti

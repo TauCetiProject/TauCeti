@@ -39,7 +39,7 @@ namespace TauCeti.PositiveDegrees
 
 open _root_.DirectSum
 
-variable {N : Type} {R L : Type*} [AddCommMonoid N] [CommRing R]
+variable {N R L : Type*} [AddCommMonoid N] [CommRing R]
   [LieRing L] [LieAlgebra R L]
   (d : PositiveDegrees N) (ℒ : N → Submodule R L)
 section Bracket
@@ -92,7 +92,7 @@ private theorem decompose_lie_cutoff (x y : ∀ n, ℒ n) (n : N) :
     split_ifs with h
     · exact decompose_of_mem_same ℒ (h ▸ hhom a b)
     · exact decompose_of_mem_ne ℒ (hhom a b) h
-  simp only [sum_lie_sum, decompose_sum, DirectSum.sum_apply, Submodule.coe_sum]
+  simp only [sum_lie_sum, DirectSum.coe_decompose_sum]
   simp_rw [hproj]
   rw [← Finset.sum_product (f := fun p : N × N =>
     if p.1 + p.2 = n then ⁅(x p.1 : L), (y p.2 : L)⁆ else 0),

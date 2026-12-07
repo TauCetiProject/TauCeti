@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Functor
 public import Mathlib.RingTheory.GradedAlgebra.Radical
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Maps
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Points of `Proj` through standard charts, and compatibilities of `Proj.map`
@@ -21,7 +22,10 @@ degree with `φ f` a unit, the composite
 of `Spec` of `HomogeneousLocalization.Away.lift φ` with the standard chart `Proj.awayι` is the
 `R`-point of `Proj A` with "homogeneous coordinates" `φ`. This file proves that it does not
 depend on the chart: any other homogeneous `g` of positive degree with `φ g` a unit gives the same
-morphism. It also proves that `Proj.map` of a graded ring homomorphism lies over the induced map on
+morphism. Pullback of a section on `D₊(f)` along `Proj.awayι` is computed by the inverse
+global-sections isomorphism for `Spec`. Pullback along `g ≫ Proj.awayι` then evaluates the
+fraction via `g.appTop`. The file also proves that `Proj.map` of a graded ring homomorphism lies
+over the induced map on
 `Spec` of the degree-zero parts, and packages `Proj.map` of a graded ring isomorphism as an
 isomorphism of schemes. It computes the locus where a function `g / fⁿ` on a standard
 chart `D₊(f)` is invertible: it is `D₊(fg)`, so the restriction of sections from `D₊(f)` to
@@ -50,8 +54,20 @@ of the structure sheaf of `Spec` over basic opens
 * `AlgebraicGeometry.Proj.map_congr`: `Proj.map f` depends only on `f`.
 * `AlgebraicGeometry.Proj.SpecMap_awayLift_awayι_eq`: the point of `Proj A` defined by `φ` on the
   chart `D₊(f)` agrees with the one defined on the chart `D₊(g)`.
+* `AlgebraicGeometry.Proj.SpecMap_awayLift_awayι_comp_map`: `Proj.map f` sends the point defined
+  by `φ` on the chart `D₊(f s)` to the point defined by `φ ∘ f` on the chart `D₊(s)`.
+* `AlgebraicGeometry.Proj.pullback_fst_awayι_comp_eq_snd_comp`: morphisms out of two standard
+  charts agree on their overlap if they agree on the chart of the product.
+* `AlgebraicGeometry.Proj.top_le_awayι_preimage_basicOpen`: the chart morphism maps into
+  its defining standard open.
+* `AlgebraicGeometry.Proj.awayToSection_comp_awayι_appLE` identifies pullback on a standard chart
+  with `(Scheme.ΓSpecIso _).inv`, and `AlgebraicGeometry.Proj.comp_awayι_appLE_awayToSection`
+  computes pullback along `g ≫ Proj.awayι` using `g.appTop`.
+* `AlgebraicGeometry.Proj.toSpecΓ_SpecMap_awayToSection_appLE_awayι`: on an open mapped into
+  a standard chart, the morphism factors through its affine spectrum by pulling back the chart ring.
 * `AlgebraicGeometry.Proj.map_toSpecZero`: `Proj.map f` lies over `Spec` of the degree-zero part
   of `f`.
+* `AlgebraicGeometry.Proj.le_basicOpen_pow`: `D₊(f) ≤ D₊(fⁿ)` for every `n : ℕ`.
 * `AlgebraicGeometry.Proj.basicOpen_awayToSection_mk`: on the chart `D₊(f)`, the function `g / fⁿ`
   is invertible exactly on `D₊(fg)`; its values in the localizations are given by
   `AlgebraicGeometry.Proj.val_awayToSection_mk_apply`.
@@ -60,6 +76,11 @@ of the structure sheaf of `Spec` over basic opens
 * `AlgebraicGeometry.Proj.toSpecZero_appLE_basicOpen`: on `D₊(f)`, the functions pulled back
   along `Proj A ⟶ Spec A₀` are the fractions `a / 1`; globally, their values in the localizations
   are given by `AlgebraicGeometry.Proj.val_toSpecZero_appTop_apply`.
+* `AlgebraicGeometry.Proj.toSpecCoeff`: the structural morphism `Proj A ⟶ Spec R` to the
+  coefficient ring, with `AlgebraicGeometry.Proj.val_toSpecCoeff_appTop_apply`,
+  `AlgebraicGeometry.Proj.val_appLE_apply`, `AlgebraicGeometry.Proj.awayι_toSpecCoeff`,
+  `AlgebraicGeometry.Proj.toSpecCoeff_appLE_basicOpen` (on `D₊(f)` the coefficient `r` is the
+  fraction `r / 1`), and `AlgebraicGeometry.Proj.map_toSpecCoeff`.
 * `AlgebraicGeometry.Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top`: if `A` is generated in degree
   one over `A₀`, the standard opens of degree-one elements cover `Proj A`.
 * `ProjectiveSpectrum.exists_le_mem_notMem`: a projective point misses homogeneous elements of
@@ -90,6 +111,76 @@ universe u
 variable {A B σ τ : Type u} [CommRing A] [CommRing B] [SetLike σ A] [AddSubgroupClass σ A]
   [SetLike τ B] [AddSubgroupClass τ B] {𝒜 : ℕ → σ} {ℬ : ℕ → τ} [GradedRing 𝒜] [GradedRing ℬ]
 
+/-- The whole affine chart maps into its standard open in projective spectrum. -/
+theorem top_le_awayι_preimage_basicOpen {t : A} {d : ℕ}
+    (ht : t ∈ 𝒜 d) (hd : 0 < d) : ⊤ ≤ awayι 𝒜 t ht hd ⁻¹ᵁ basicOpen 𝒜 t := by
+  rw [← opensRange_awayι 𝒜 t ht hd]
+  exact (Scheme.Hom.preimage_opensRange _).ge
+
+/-- Pulling the sections of a standard projective chart back to its affine spectrum is the
+canonical map from the chart ring to the global functions of its spectrum. -/
+@[reassoc]
+theorem awayToSection_comp_awayι_appLE {t : A} {d : ℕ} (ht : t ∈ 𝒜 d) (hd : 0 < d) :
+    awayToSection 𝒜 t ≫ (awayι 𝒜 t ht hd).appLE (basicOpen 𝒜 t) ⊤
+        (top_le_awayι_preimage_basicOpen ht hd) =
+      (Scheme.ΓSpecIso _).inv := by
+  have hchart : (basicOpenIsoSpec 𝒜 t ht hd).hom.appTop =
+      (Scheme.ΓSpecIso _).hom ≫ awayToSection 𝒜 t ≫ (basicOpen 𝒜 t).topIso.inv := by
+    rw [basicOpenIsoSpec_hom]
+    exact basicOpenToSpec_app_top 𝒜 t
+  have hι : (basicOpenIsoSpec 𝒜 t ht hd).hom ≫ awayι 𝒜 t ht hd = (basicOpen 𝒜 t).ι := by
+    rw [← basicOpenIsoSpec_inv_ι, Iso.hom_inv_id_assoc]
+  have hiso : IsIso ((basicOpenIsoSpec 𝒜 t ht hd).hom.appTop) :=
+    (Scheme.Γ.mapIso (basicOpenIsoSpec 𝒜 t ht hd).op).isIso_hom
+  have hpre := top_le_awayι_preimage_basicOpen ht hd
+  have hmaps : (awayι 𝒜 t ht hd).appLE (basicOpen 𝒜 t) ⊤ hpre ≫
+        (basicOpenIsoSpec 𝒜 t ht hd).hom.appTop = (basicOpen 𝒜 t).topIso.inv := by
+    calc
+      _ = ((basicOpenIsoSpec 𝒜 t ht hd).hom ≫ awayι 𝒜 t ht hd).appLE
+          (basicOpen 𝒜 t) ⊤
+          (le_top.trans ((TopologicalSpace.Opens.map (basicOpenIsoSpec 𝒜 t ht hd).hom.base).map
+            (homOfLE hpre)).le) :=
+        Scheme.Hom.appLE_comp_appLE _ _ _ ⊤ ⊤ hpre le_top
+      _ = (basicOpen 𝒜 t).topIso.inv := by
+        have htop : ⊤ ≤ (basicOpen 𝒜 t).ι ⁻¹ᵁ basicOpen 𝒜 t :=
+          (Scheme.Opens.ι_preimage_self _).ge
+        refine (Scheme.Hom.congr_appLE _ hι _ _ _ htop).trans ?_
+        rw [Scheme.Opens.ι_appLE, Scheme.Opens.topIso_inv]
+        exact congrArg (Proj 𝒜).presheaf.map (Subsingleton.elim _ _)
+  apply (cancel_mono ((basicOpenIsoSpec 𝒜 t ht hd).hom.appTop)).mp
+  rw [Category.assoc, hmaps]
+  rw [hchart, Iso.inv_hom_id_assoc]
+
+/-- On an open mapped into a standard affine chart, a morphism to `Proj` factors through that
+chart by the pullback of the chart ring. -/
+@[reassoc]
+theorem toSpecΓ_SpecMap_awayToSection_appLE_awayι {X : Scheme.{u}} (g : X ⟶ Proj 𝒜) {t : A} {d : ℕ}
+    (ht : t ∈ 𝒜 d) (hd : 0 < d) {V : X.Opens} (hV : V ≤ g ⁻¹ᵁ basicOpen 𝒜 t) :
+    V.toSpecΓ ≫ Spec.map (awayToSection 𝒜 t ≫ g.appLE (basicOpen 𝒜 t) V hV) ≫
+      awayι 𝒜 t ht hd = V.ι ≫ g := by
+  rw [Spec.map_comp, ← Category.assoc V.toSpecΓ, Scheme.Opens.toSpecΓ_SpecMap_appLE_assoc,
+    ← basicOpenToSpec, ← basicOpenIsoSpec_hom 𝒜 _ ht hd, awayι, Category.assoc,
+    Iso.hom_inv_id_assoc, Scheme.Hom.resLE_comp_ι]
+
+/-- Pullback through a projective affine chart evaluates its localized coordinate sections
+by the morphism to the spectrum of the chart ring. -/
+theorem comp_awayι_appLE_awayToSection {Y : Scheme.{u}} {t : A} {d : ℕ}
+    (ht : t ∈ 𝒜 d) (hd : 0 < d) (g : Y ⟶ Spec (.of (Away 𝒜 t)))
+    (h : ⊤ ≤ (g ≫ awayι 𝒜 t ht hd) ⁻¹ᵁ basicOpen 𝒜 t) (a : Away 𝒜 t) :
+    (g ≫ awayι 𝒜 t ht hd).appLE (basicOpen 𝒜 t) ⊤ h (awayToSection 𝒜 t a) =
+      ((Scheme.ΓSpecIso _).inv ≫ g.appTop) a := by
+  have hg : g.appLE ⊤ ⊤ le_top = g.appTop := by
+    exact g.appLE_eq_app
+  have hpre := top_le_awayι_preimage_basicOpen ht hd
+  have hcomp := Scheme.Hom.appLE_comp_appLE g (awayι 𝒜 t ht hd)
+    (basicOpen 𝒜 t) ⊤ ⊤ hpre le_top
+  have hmaps : (g ≫ awayι 𝒜 t ht hd).appLE (basicOpen 𝒜 t) ⊤ h =
+      (awayι 𝒜 t ht hd).appLE (basicOpen 𝒜 t) ⊤ hpre ≫ g.appTop := by
+    rw [← hg]
+    exact hcomp.symm
+  rw [hmaps, ← ConcreteCategory.comp_apply, ← Category.assoc,
+    awayToSection_comp_awayι_appLE]
+
 /-- The `R`-point of `Proj A` with homogeneous coordinates `φ : A →+* R`, read on the standard
 chart `D₊(f)`, does not depend on the homogeneous element `f` of positive degree with `φ f` a
 unit: both charts give the point read on `D₊(fg)`. -/
@@ -107,6 +198,19 @@ theorem SpecMap_awayLift_awayι_eq {R : Type u} [CommRing R] (φ : A →+* R) {f
   congr 2
   exact add_comm m m'
 
+/-- The `R`-point of `Proj ℬ` with homogeneous coordinates `φ : B →+* R`, read on the standard
+chart `D₊(t)` for `t = f s`, followed by `Proj.map f`, is the point of `Proj 𝒜` with homogeneous
+coordinates `φ ∘ f`, read on the standard chart `D₊(s)`. -/
+theorem SpecMap_awayLift_awayι_comp_map {R : Type u} [CommRing R] (f : 𝒜 →+*ᵍ ℬ)
+    (hf : HomogeneousIdeal.irrelevant ℬ ≤ (HomogeneousIdeal.irrelevant 𝒜).map f) {s : A} {d : ℕ}
+    (hs : s ∈ 𝒜 d) (hd : 0 < d) {t : B} (ht : t ∈ ℬ d) (hst : f s = t) (φ : B →+* R)
+    (hφt : IsUnit (φ t)) (hφs : IsUnit ((φ.comp f.toRingHom) s)) :
+    Spec.map (CommRingCat.ofHom (Away.lift ℬ φ hφt)) ≫ awayι ℬ t ht hd ≫ map f hf =
+      Spec.map (CommRingCat.ofHom (Away.lift 𝒜 (φ.comp f.toRingHom) hφs)) ≫ awayι 𝒜 s hs hd := by
+  subst hst
+  rw [awayι_comp_map _ _ hd _ hs, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
+    Away.lift_comp_map]
+
 /-- `Proj.map f` lies over `Spec` of the ring homomorphism `𝒜 0 →+* ℬ 0` induced by `f` on the
 degree-zero parts. -/
 @[reassoc (attr := simp)]
@@ -116,9 +220,9 @@ theorem map_toSpecZero (f : 𝒜 →+*ᵍ ℬ) (hf : HomogeneousIdeal.irrelevant
       toSpecZero ℬ ≫ Spec.map (CommRingCat.ofHom f.gradedZeroRingHom) := by
   refine (mapAffineOpenCover f hf).openCover.hom_ext _ _ fun ⟨i, x, hx⟩ ↦ ?_
   -- the chart of `mapAffineOpenCover` at `⟨i, x⟩` is `awayι ℬ (f x)`, by definition
-  have hpos : 0 < (i : ℕ) := i.2
-  have key : awayι ℬ (f x) (f.2 hx) hpos ≫ map f hf ≫ toSpecZero 𝒜 =
-      awayι ℬ (f x) (f.2 hx) hpos ≫ toSpecZero ℬ ≫
+  have hpos : 0 < (i : ℕ) := i.property
+  have key : awayι ℬ (f x) (f.map_mem hx) hpos ≫ map f hf ≫ toSpecZero 𝒜 =
+      awayι ℬ (f x) (f.map_mem hx) hpos ≫ toSpecZero ℬ ≫
         Spec.map (CommRingCat.ofHom f.gradedZeroRingHom) := by
     rw [awayι_comp_map_assoc f hf hpos x hx, awayι_toSpecZero, awayι_toSpecZero_assoc,
       ← Spec.map_comp, ← Spec.map_comp]
@@ -194,7 +298,7 @@ theorem toSpecZero_preimage_basicOpen (r : 𝒜 0) :
     -- the sides differ only in typing `D(r / 1)` as an open of `Spec` or of the prime spectrum
     rfl
   -- On `D₊(f)`, the standard open `D₊(r) = D₊(r f)` is cut out by `(r f)ⁱ / fⁱ = (r / 1)ⁱ`.
-  have hrf : (r : A) * f ∈ 𝒜 i := by simpa using SetLike.mul_mem_graded r.2 f_deg
+  have hrf : (r : A) * f ∈ 𝒜 i := by simpa using SetLike.mul_mem_graded r.property f_deg
   have helem : Away.isLocalizationElem f_deg hrf = fromZeroRingHom 𝒜 _ r ^ i := by
     apply val_injective
     -- `fromZeroRingHom` sends `r` to the fraction `r / 1`
@@ -245,16 +349,17 @@ theorem toSpecZero_appLE_basicOpen {f : A} {m : ℕ} (f_deg : f ∈ 𝒜 m) (hm 
 degree-zero element `a` of `A₀` along `Proj A ⟶ Spec A₀` takes the value `a / 1` in the
 localization at every point. -/
 theorem val_toSpecZero_appTop_apply (a : 𝒜 0) (x : (⊤ : (Proj 𝒜).Opens)) :
-    (((toSpecZero 𝒜).appTop ((Scheme.ΓSpecIso _).inv a)).1 x).val = Localization.mk (a : A) 1 := by
+    (((toSpecZero 𝒜).appTop ((Scheme.ΓSpecIso _).inv a)).val x).val = Localization.mk (a : A) 1
+        := by
   -- `x` lies in a standard chart `D₊(f)`, on which the function is `a / 1`
-  obtain ⟨m, hm, f, f_deg, hfx⟩ : ∃ m > 0, ∃ f ∈ 𝒜 m, f ∉ x.1.asHomogeneousIdeal := by
+  obtain ⟨m, hm, f, f_deg, hfx⟩ : ∃ m > 0, ∃ f ∈ 𝒜 m, f ∉ x.val.asHomogeneousIdeal := by
     by_contra! h
-    exact x.1.not_irrelevant_le ((HomogeneousIdeal.irrelevant_le 𝒜).mpr h)
+    exact x.val.not_irrelevant_le ((HomogeneousIdeal.irrelevant_le 𝒜).mpr h)
   have h := ConcreteCategory.congr_hom (toSpecZero_appLE_basicOpen 𝒜 f_deg hm)
     ((Scheme.ΓSpecIso _).inv a)
   -- restriction to `D₊(f)` keeps the value at `x`
-  have e : (((toSpecZero 𝒜).appTop ((Scheme.ΓSpecIso _).inv a)).1 x).val = _ :=
-    congrArg (fun s : Γ(Proj 𝒜, basicOpen 𝒜 f) ↦ (s.1 ⟨x.1, hfx⟩).val) h
+  have e : (((toSpecZero 𝒜).appTop ((Scheme.ΓSpecIso _).inv a)).val x).val = _ :=
+    congrArg (fun s : Γ(Proj 𝒜, basicOpen 𝒜 f) ↦ (s.val ⟨x.val, hfx⟩).val) h
   refine e.trans ?_
   rw [CommRingCat.comp_apply, CommRingCat.comp_apply, Iso.inv_hom_id_apply]
   -- `awayToSection` sends `a / 1` to the function whose value at each point is the fraction
@@ -266,19 +371,40 @@ variable (𝒜) in
 opens `D₊(f)` of the elements `f ∈ A₁` cover `Proj A`. -/
 theorem iSup_basicOpen_eq_top_of_adjoin_eq_top (h : Algebra.adjoin (𝒜 0) (𝒜 1 : Set A) = ⊤) :
     ⨆ f : 𝒜 1, basicOpen 𝒜 (f : A) = ⊤ :=
-  iSup_basicOpen_eq_top' 𝒜 _ (fun f ↦ ⟨1, f.2⟩) (by rwa [Subtype.range_coe_subtype])
+  iSup_basicOpen_eq_top' 𝒜 _ (fun f ↦ ⟨1, f.property⟩) (by rwa [Subtype.range_coe_subtype])
 
 section
 
 variable {A : Type u} {σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
   {𝒜 : ℕ → σ} [GradedRing 𝒜]
 
+variable (𝒜) in
+/-- The standard open `D₊(f)` is contained in `D₊(fⁿ)` for every `n : ℕ` (including `n = 0`,
+where `D₊(1) = ⊤`). -/
+theorem le_basicOpen_pow (f : A) (n : ℕ) :
+    basicOpen 𝒜 f ≤ basicOpen 𝒜 (f ^ n) :=
+  fun x hx hpow ↦ hx (x.isPrime.mem_of_pow_mem n hpow)
+
+/-- Two morphisms out of the standard charts `D₊(f)` and `D₊(g)` of `Proj A` agree on the overlap
+`D₊(f) ×_{Proj A} D₊(g)` as soon as they agree on the chart `D₊(fg)`, embedded in both through the
+localization maps `A_{(f)} → A_{(fg)}` and `A_{(g)} → A_{(fg)}`. This is the compatibility
+condition for gluing morphisms along standard charts. -/
+theorem pullback_fst_awayι_comp_eq_snd_comp {Y : Scheme.{u}} {f g : A} {m m' : ℕ}
+    (f_deg : f ∈ 𝒜 m) (hm : 0 < m) (g_deg : g ∈ 𝒜 m') (hm' : 0 < m')
+    {u : Spec (.of (Away 𝒜 f)) ⟶ Y} {v : Spec (.of (Away 𝒜 g)) ⟶ Y}
+    (h : Spec.map (CommRingCat.ofHom (awayMap 𝒜 g_deg rfl)) ≫ u =
+      Spec.map (CommRingCat.ofHom (awayMap 𝒜 f_deg (mul_comm f g))) ≫ v) :
+    Limits.pullback.fst (awayι 𝒜 f f_deg hm) (awayι 𝒜 g g_deg hm') ≫ u =
+      Limits.pullback.snd _ _ ≫ v := by
+  rwa [← cancel_epi (pullbackAwayιIso 𝒜 f_deg hm g_deg hm' rfl).inv,
+    pullbackAwayιIso_inv_fst_assoc, pullbackAwayιIso_inv_snd_assoc]
+
 /-- On the standard chart `D₊(f)`, the function `g / fⁿ` takes the value `g / fⁿ` in the
 localization at each point. -/
 theorem val_awayToSection_mk_apply {f : A} {d : ℕ} (hf : f ∈ 𝒜 d) (n : ℕ) (g : A)
     (hg : g ∈ 𝒜 (n • d)) (x : basicOpen 𝒜 f) :
-    ((awayToSection 𝒜 f (Away.mk 𝒜 hf n g hg)).1 x).val =
-      Localization.mk g ⟨f ^ n, fun h ↦ x.2 (x.1.isPrime.mem_of_pow_mem n h)⟩ :=
+    ((awayToSection 𝒜 f (Away.mk 𝒜 hf n g hg)).val x).val =
+      Localization.mk g ⟨f ^ n, fun h ↦ x.property (x.val.isPrime.mem_of_pow_mem n h)⟩ :=
   (rfl)
 
 /-- On the standard chart `D₊(f)`, the function `g / fⁿ` is invertible exactly on `D₊(fg)`. -/
@@ -305,6 +431,93 @@ theorem basicOpen_awayToSection_mk {f : A} {d : ℕ} (hf : f ∈ 𝒜 d) (n : �
     exact fun h ↦ hp ((Proj 𝒜).basicOpen_le _ h)
 
 end
+
+section Coeff
+
+variable {R A : Type u} [CommRing R] [CommRing A] [Algebra R A]
+  (𝒜 : ℕ → Submodule R A) [GradedAlgebra 𝒜]
+
+/-- The structural morphism to the spectrum of the coefficient ring of a graded algebra. -/
+noncomputable def toSpecCoeff : Proj 𝒜 ⟶ Spec (.of R) :=
+  toSpecZero 𝒜 ≫ Spec.map (CommRingCat.ofHom (algebraMap R (𝒜 0)))
+
+/-- The coefficient structure map factors through the degree-zero spectrum. -/
+theorem toSpecCoeff_def :
+    toSpecCoeff 𝒜 = toSpecZero 𝒜 ≫
+      Spec.map (CommRingCat.ofHom (algebraMap R (𝒜 0))) := (rfl)
+
+/-- A morphism defined by global homogeneous coordinates preserves its coefficient map. -/
+@[reassoc]
+theorem fromOfGlobalSections_toSpecCoeff {X : Scheme.{u}} (f : A →+* Γ(X, ⊤))
+    (hf : (HomogeneousIdeal.irrelevant 𝒜).toIdeal.map f = ⊤) :
+    fromOfGlobalSections 𝒜 f hf ≫ toSpecCoeff 𝒜 =
+      X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom (f.comp (algebraMap R A))) := by
+  rw [toSpecCoeff_def, ← Category.assoc, fromOfGlobalSections_toSpecZero,
+    Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+  congr 3
+
+/-- **Coefficients are the fractions `r / 1`.** The global function on `Proj A` pulled back from
+`r ∈ R` along `Proj A ⟶ Spec R` takes the value `r / 1` in the localization at every point. -/
+theorem val_toSpecCoeff_appTop_apply (r : R) (x : (⊤ : (Proj 𝒜).Opens)) :
+    (((toSpecCoeff 𝒜).appTop ((Scheme.ΓSpecIso (.of R)).inv r)).val x).val =
+      Localization.mk (algebraMap R A r) 1 := by
+  rw [toSpecCoeff_def, Scheme.Hom.comp_appTop, ← ConcreteCategory.comp_apply, ← Category.assoc,
+    ← Scheme.ΓSpecIso_inv_naturality]
+  exact (val_toSpecZero_appTop_apply (algebraMap R (𝒜 0) r) x).trans
+    (congrArg (Localization.mk · 1) (SetLike.GradeZero.coe_algebraMap 𝒜 r))
+
+/-- A function `r` on an affine open `U` of a scheme `X`, pulled back along a morphism
+`g = Proj ℬ ⟶ Spec Γ(X, U) ⟶ X` to an open `V ≤ g⁻¹ U`, takes the value `r / 1` at every
+point. -/
+theorem val_appLE_apply {X : Scheme.{u}} {U : X.Opens} (hU : IsAffineOpen U) {B : Type u}
+    [CommRing B] [Algebra Γ(X, U) B] (ℬ : ℕ → Submodule Γ(X, U) B) [GradedAlgebra ℬ]
+    (g : Proj ℬ ⟶ X) (hg : g = toSpecCoeff ℬ ≫ hU.fromSpec) {V : (Proj ℬ).Opens}
+    (e : V ≤ g ⁻¹ᵁ U) (r : Γ(X, U)) (x : V) :
+    ((g.appLE U V e r).val x).val = Localization.mk (algebraMap Γ(X, U) B r) 1 := by
+  subst hg
+  rw [Scheme.Hom.comp_appLE, hU.fromSpec_app_self, Category.assoc]
+  -- `toSpecCoeff ℬ` lands in `Spec (.of Γ(X, U))`, which is `Spec Γ(X, U)` only up to
+  -- unfolding `CommRingCat.of`, so the rewrite must see through it
+  erw [Scheme.Hom.map_appLE]
+  rw [Scheme.Hom.appLE, ← Category.assoc, ConcreteCategory.comp_apply]
+  -- restriction of functions on `Proj ℬ` keeps their values
+  exact val_toSpecCoeff_appTop_apply ℬ r ⟨x.val, trivial⟩
+
+/-- The coefficient morphism on a standard affine chart is the chart's coefficient map. -/
+@[reassoc (attr := simp)]
+theorem awayι_toSpecCoeff {f : A} {n : ℕ} (hf : f ∈ 𝒜 n) (hn : 0 < n) :
+    awayι 𝒜 f hf hn ≫ toSpecCoeff 𝒜 =
+      Spec.map (CommRingCat.ofHom (algebraMap R (Away 𝒜 f))) := by
+  rw [toSpecCoeff, awayι_toSpecZero_assoc, ← Spec.map_comp,
+    ← CommRingCat.ofHom_comp, ← algebraMap_eq_comp]
+
+/-- **Coefficients on a standard chart.** On the chart `D₊(f)`, for `f` homogeneous of positive
+degree, the function pulled back from `r ∈ R` along `Proj A ⟶ Spec R` is the fraction `r / 1`. -/
+theorem toSpecCoeff_appLE_basicOpen {f : A} {m : ℕ} (f_deg : f ∈ 𝒜 m) (hm : 0 < m) (r : R) :
+    (toSpecCoeff 𝒜).appLE ⊤ (basicOpen 𝒜 f) le_top ((Scheme.ΓSpecIso (.of R)).inv r) =
+      awayToSection 𝒜 f (algebraMap R (Away 𝒜 f) r) := by
+  -- `toSpecCoeff` factors through `Spec A₀`, on whose global functions `r` is `r / 1`
+  have hcomp : (toSpecCoeff 𝒜).appLE ⊤ (basicOpen 𝒜 f) le_top =
+      (Spec.map (CommRingCat.ofHom (algebraMap R (𝒜 0)))).appTop ≫
+        (toSpecZero 𝒜).appLE ⊤ (basicOpen 𝒜 f) le_top :=
+    Scheme.Hom.comp_appLE (toSpecZero 𝒜) _ ⊤ (basicOpen 𝒜 f) le_top
+  rw [hcomp, ← ConcreteCategory.comp_apply, ← Category.assoc, ← Scheme.ΓSpecIso_inv_naturality,
+    Category.assoc, toSpecZero_appLE_basicOpen 𝒜 f_deg hm, Iso.inv_hom_id_assoc]
+  -- the scalars of `Away 𝒜 f` are by definition those of `A₀` followed by the fractions `a / 1`
+  rfl
+
+/-- `Proj.map f` lies over the coefficient ring when `f` preserves the scalars in degree zero. -/
+@[reassoc]
+theorem map_toSpecCoeff {B : Type u} [CommRing B] [Algebra R B] {ℬ : ℕ → Submodule R B}
+    [GradedAlgebra ℬ] (f : 𝒜 →+*ᵍ ℬ)
+    (hf : HomogeneousIdeal.irrelevant ℬ ≤ (HomogeneousIdeal.irrelevant 𝒜).map f)
+    (hR : ∀ r : R, f.gradedZeroRingHom (algebraMap R (𝒜 0) r) = algebraMap R (ℬ 0) r) :
+    map f hf ≫ toSpecCoeff 𝒜 = toSpecCoeff ℬ := by
+  rw [toSpecCoeff, map_toSpecZero_assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp, toSpecCoeff]
+  congr 3
+  exact RingHom.ext hR
+
+end Coeff
 
 end AlgebraicGeometry.Proj
 

@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Laurent
+public import Mathlib.Topology.Algebra.Algebra
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Derivative
 public import TauCeti.RingTheory.LaurentSeries.Convergence
+import TauCeti.Algebra.Polynomial.Laurent.Polynomial
+import TauCeti.RingTheory.HahnSeries.Addition
+import TauCeti.RingTheory.LaurentSeries.Basic
 
 /-!
 # Laurent polynomials as Laurent series
@@ -20,8 +24,8 @@ preserves coefficients, so in particular it is injective. When `R` is commutativ
 `R⸨X⸩` its canonical `R[T;T⁻¹]`-algebra structure. The resulting algebra towers make the two
 routes from polynomials to Laurent series agree: through power series and through Laurent
 polynomials. The image of the Laurent-polynomial map is exactly the Laurent series of finite
-support, and the order of a nonzero image is the least exponent in the Laurent polynomial's
-support.
+support, its intersection with the power series is the polynomials, and the order of a nonzero
+image is the least exponent in the Laurent polynomial's support.
 
 For a Laurent series `f`, `LaurentSeries.trunc N f` retains the terms of exponent strictly less
 than `N`. These Laurent polynomials converge to `f` as `N` tends to infinity. Consequently,
@@ -35,6 +39,8 @@ polynomials.
 
 * `LaurentPolynomial.toLaurentSeries`: the inclusion of Laurent polynomials into Laurent series.
 * `LaurentSeries.algebraLaurentPolynomial`: the induced Laurent-polynomial algebra structure.
+* `LaurentPolynomial.toLaurentSeriesAlgHom`: the inclusion as a map of algebras over a base of
+  the coefficients, for the coefficientwise algebra structure of Laurent series.
 
 ## Main results
 
@@ -45,6 +51,8 @@ polynomials.
   inclusions into Laurent polynomials and power series.
 * `LaurentPolynomial.mem_range_toLaurentSeries_iff`: the image consists exactly of the
   finite-support Laurent series.
+* `LaurentPolynomial.toLaurentSeries_mem_range_ofPowerSeries_iff`: Laurent polynomials and power
+  series intersect in the polynomials.
 * `LaurentPolynomial.toLaurentSeries_derivative`: the inclusion commutes with differentiation.
 * `LaurentSeries.finite_support_truncLT`: strict truncation of a Laurent series has finite support.
 * `LaurentSeries.trunc`: truncation of a Laurent series above a given integer exponent.
@@ -54,6 +62,9 @@ polynomials.
 * `LaurentSeries.valuation_sub_toLaurentSeries_trunc_le`: the valuation bound on truncation errors.
 * `TauCeti.LaurentSeries.continuousLinearMap_ext_single`: continuous linear maps into a Hausdorff
   module are determined by their values on monomials.
+* `TauCeti.LaurentSeries.algHom_eq_of_continuous_of_single_one_eq`,
+  `TauCeti.LaurentSeries.continuousAlgHom_ext_single_one`: continuous `K`-algebra homomorphisms
+  into a Hausdorff `K`-algebra are determined by their value on `X = single 1 1`.
 -/
 
 public section
@@ -149,6 +160,15 @@ theorem mem_range_toLaurentSeries_iff (f : R⸨X⸩) :
     rw [coeff_toLaurentSeries]
     exact congrFun Finsupp.ofSupportFinite_coe n
 
+/-- A Laurent polynomial is a power series exactly when it is a polynomial: inside `R⸨X⸩`, the
+Laurent polynomials and the power series intersect in the polynomials. -/
+theorem toLaurentSeries_mem_range_ofPowerSeries_iff {p : R[T;T⁻¹]} :
+    toLaurentSeries p ∈ Set.range (HahnSeries.ofPowerSeries ℤ R) ↔
+      p ∈ Set.range Polynomial.toLaurent := by
+  rw [TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff, Set.mem_range,
+    TauCeti.exists_toLaurent_eq_iff]
+  simp only [coeff_toLaurentSeries]
+
 /-- The order of a nonzero Laurent polynomial viewed as a Laurent series is the least exponent in
 its support. -/
 theorem order_toLaurentSeries (p : R[T;T⁻¹]) (hp : p ≠ 0) :
@@ -165,6 +185,26 @@ theorem order_toLaurentSeries (p : R[T;T⁻¹]) (hp : p ≠ 0) :
     apply hp
     apply toLaurentSeries_injective
     simpa using h
+
+section Algebra
+
+attribute [local instance 1100] HahnSeries.instAlgebra
+
+variable (k : Type*) [CommSemiring k] [Algebra k R]
+
+/-- The inclusion `R[T;T⁻¹] → R⸨X⸩` as a `k`-algebra map, for a `k`-algebra `R` and the
+coefficientwise `k`-algebra structure `HahnSeries.instAlgebra` of `R⸨X⸩`. -/
+noncomputable def toLaurentSeriesAlgHom : R[T;T⁻¹] →ₐ[k] R⸨X⸩ where
+  __ := toLaurentSeries
+  commutes' a := by
+    simp [LaurentPolynomial.algebraMap_apply, HahnSeries.algebraMap_apply]
+
+/-- The `k`-algebra map `toLaurentSeriesAlgHom k` is `toLaurentSeries`. -/
+@[simp]
+theorem coe_toLaurentSeriesAlgHom : ⇑(toLaurentSeriesAlgHom (R := R) k) = toLaurentSeries :=
+  (rfl)
+
+end Algebra
 
 end Semiring
 
@@ -338,11 +378,47 @@ theorem continuousLinearMap_ext_single {K M : Type*} [Field K] [AddCommMonoid M]
   | add p q hp hq => simp only [Function.comp_apply, map_add] at *; rw [hp, hq]
   | C_mul_T n r =>
     have hs : (single n r : K⸨X⸩) = r • single n 1 := by
-      -- The linear-map apply lemma retains the additive-hom wrapper; unfold just that wrapper
-      -- to express its scalar-linearity law in terms of single.
-      simpa [HahnSeries.single.addMonoidHom] using
-        map_smul (HahnSeries.single.linearMap n) r (1 : K)
+      simpa only [smul_eq_mul, mul_one] using TauCeti.hahnSeries_single_smul n r (1 : K)
     simp only [Function.comp_apply, ← LaurentPolynomial.single_eq_C_mul_T,
       LaurentPolynomial.toLaurentSeries_single, hs, map_smul, h]
+
+/-- Two continuous `K`-algebra homomorphisms from `K⸨X⸩` to a Hausdorff topological `K`-algebra
+that agree on `X = single 1 1` are equal. -/
+theorem algHom_eq_of_continuous_of_single_one_eq {K A : Type*} [Field K] [Semiring A]
+    [Algebra K A] [TopologicalSpace A] [T2Space A] {φ₁ φ₂ : K⸨X⸩ →ₐ[K] A}
+    (h₁ : Continuous φ₁) (h₂ : Continuous φ₂)
+    (hX : φ₁ (single 1 1) = φ₂ (single 1 1)) : φ₁ = φ₂ := by
+  let u : K⸨X⸩ˣ := ⟨single 1 1, single (-1) 1, by simp, by simp⟩
+  have hu_zpow (k : ℤ) : ((u ^ k : K⸨X⸩ˣ) : K⸨X⸩) = single k 1 := by
+    cases k with
+    | ofNat n =>
+      rw [Int.ofNat_eq_natCast, zpow_natCast, Units.val_pow_eq_pow_val]
+      simp [u, single_pow]
+    | negSucc n =>
+      rw [zpow_negSucc, ← inv_pow, Units.val_pow_eq_pow_val]
+      simp [u, single_pow, Int.negSucc_eq]
+  have hu_eq : Units.map φ₁.toMonoidHom u = Units.map φ₂.toMonoidHom u := Units.ext hX
+  apply DFunLike.ext'
+  refine LaurentPolynomial.denseRange_toLaurentSeries.equalizer h₁ h₂ (funext fun p ↦ ?_)
+  induction p using LaurentPolynomial.induction_on' with
+  | add p q hp hq =>
+    simp only [Function.comp_apply, map_add] at hp hq ⊢
+    rw [hp, hq]
+  | C_mul_T k c =>
+    have hk : φ₁ (single k 1) = φ₂ (single k 1) := by
+      have hzk := congrArg (fun v : Aˣ ↦ (v : A)) (congrArg (· ^ k) hu_eq)
+      simpa [← map_zpow, hu_zpow] using hzk
+    simp only [Function.comp_apply, map_mul, LaurentPolynomial.toLaurentSeries_C,
+      LaurentPolynomial.toLaurentSeries_T, ← _root_.LaurentSeries.algebraMap_apply,
+      AlgHom.commutes, hk]
+
+/-- Continuous `K`-algebra homomorphisms from `K⸨X⸩` to a Hausdorff topological `K`-algebra are
+determined by their value on `X = single 1 1`. -/
+@[ext]
+theorem continuousAlgHom_ext_single_one {K A : Type*} [Field K] [Semiring A]
+    [Algebra K A] [TopologicalSpace A] [T2Space A] {φ₁ φ₂ : K⸨X⸩ →A[K] A}
+    (hX : φ₁ (single 1 1) = φ₂ (single 1 1)) : φ₁ = φ₂ :=
+  DFunLike.ext _ _ fun x ↦
+    AlgHom.congr_fun (algHom_eq_of_continuous_of_single_one_eq φ₁.continuous φ₂.continuous hX) x
 
 end TauCeti.LaurentSeries

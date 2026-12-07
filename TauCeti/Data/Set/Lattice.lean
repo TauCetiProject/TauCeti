@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.VecNotation
+public import Mathlib.Data.Set.Lattice.Disjoint
 public import Mathlib.Data.Set.Lattice.Indexed
 
 import Mathlib.Data.Fintype.Pi
@@ -19,6 +20,9 @@ over the tuples satisfying `Φ`, of the fibres of the family over those tuples.
 
 The union of the binary family `![U, V]` is `U ∪ V`.
 
+For pairwise disjoint sets `C`, the union `⋃ j, C j` splits into the earlier sets, the `k`-th set
+and the later sets, and these pieces are disjoint.
+
 ## Main results
 
 * `Set.iUnion_vecCons_pair`: the union of a family of two sets.
@@ -28,11 +32,15 @@ The union of the binary family `![U, V]` is `U ∪ V`.
   sequence of sets lies outside `K (k + 1)` for some `k`.
 * `TauCeti.exists_map_eq_of_notMem`: a map taking the eventual value of maps which stabilize outside
   a decreasing sequence of sets, with a prescribed value on the intersection.
+* `TauCeti.iUnion_eq_union_of_pairwise_disjoint`: the decomposition of `⋃ j, C j` for pairwise
+  disjoint `C` and the disjointness of its three pieces.
+* `TauCeti.sUnion_sep_subset_eq_inter`: for a family of sets each contained in or disjoint from `s`,
+  the union of those contained in `s` is `s ∩ ⋃₀ 𝒞`.
 -/
 
 public section
 
-open Set
+open Function Set
 
 /-- The union of the binary family `![U, V]` is `U ∪ V`. -/
 @[simp]
@@ -44,7 +52,8 @@ namespace TauCeti
 /-- The set of points where a family of functions `g i` satisfies a condition `Φ` on its tuple of
 values is the union, over the tuples `ε` satisfying `Φ`, of the sets where `g i = ε i` for all
 `i`. -/
-theorem setOf_apply_eq_biUnion_iInter {α β ι : Type*} (g : ι → α → β) (Φ : (ι → β) → Prop) :
+theorem setOf_apply_eq_biUnion_iInter {α ι : Type*} {β : ι → Type*} (g : (i : ι) → α → β i)
+    (Φ : ((i : ι) → β i) → Prop) :
     {x | Φ fun i => g i x} = ⋃ ε ∈ {ε | Φ ε}, ⋂ i, {x | g i x = ε i} := by
   ext x
   simp only [mem_ofPred_eq, mem_iUnion, mem_iInter, exists_prop]
@@ -74,5 +83,29 @@ theorem exists_map_eq_of_notMem {α β : Type*} {K : ℕ → Set α} (hKsucc : �
   rcases le_total (hex x hxX).choose k with hjk | hkj
   · exact (hGstab _ k hjk x hj).symm
   · exact hGstab k _ hkj x hx
+
+/-- For pairwise disjoint sets `C` indexed by a linear order, the union `⋃ j, C j` splits into the
+earlier sets, the `k`-th set and the later sets, and these three pieces are disjoint. -/
+theorem iUnion_eq_union_of_pairwise_disjoint {α ι : Type*} [LinearOrder ι] {C : ι → Set α}
+    (hC : Pairwise (Disjoint on C)) (k : ι) :
+    ⋃ j, C j = (⋃ i < k, C i) ∪ (C k ∪ ⋃ i, ⋃ (_ : k < i), C i) ∧
+    Disjoint (⋃ i < k, C i) (C k ∪ ⋃ i, ⋃ (_ : k < i), C i) ∧
+    Disjoint (C k) (⋃ i, ⋃ (_ : k < i), C i) := by
+  refine ⟨?_, ?_, ?_⟩
+  · simpa only [not_lt, Set.biUnion_ge, Set.iSup_eq_iUnion] using iSup_split C (· < k)
+  · simp only [disjoint_union_right, disjoint_iUnion_left, disjoint_iUnion_right]
+    exact ⟨fun i hi ↦ hC hi.ne, fun i hi i' hi' ↦ hC (hi'.trans hi).ne⟩
+  · simp only [disjoint_iUnion_right]
+    exact fun i hi ↦ hC hi.ne
+
+/-- If every member of a family `𝒞` of sets is either contained in `s` or disjoint from `s`, then
+the union of the members contained in `s` equals `s ∩ ⋃₀ 𝒞`. -/
+theorem sUnion_sep_subset_eq_inter {α : Type*} {s : Set α} {𝒞 : Set (Set α)}
+    (h : ∀ t ∈ 𝒞, t ⊆ s ∨ Disjoint t s) :
+    ⋃₀ {t ∈ 𝒞 | t ⊆ s} = s ∩ ⋃₀ 𝒞 := by
+  ext x
+  simp only [mem_sUnion, mem_sep_iff, mem_inter_iff]
+  refine ⟨fun ⟨t, ⟨ht𝒞, hts⟩, hxt⟩ ↦ ⟨hts hxt, ⟨t, ht𝒞, hxt⟩⟩, fun ⟨hxs, t, ht𝒞, hxt⟩ ↦ ?_⟩
+  exact ⟨t, ⟨ht𝒞, (h t ht𝒞).resolve_right fun hd ↦ disjoint_left.1 hd hxt hxs⟩, hxt⟩
 
 end TauCeti

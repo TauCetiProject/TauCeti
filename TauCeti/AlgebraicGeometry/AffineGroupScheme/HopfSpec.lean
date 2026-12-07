@@ -10,10 +10,11 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
-public import Mathlib.RingTheory.Flat.EquationalCriterion
-public import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.Algebra.Coalgebra.Convolution
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
+public import TauCeti.RingTheory.Flat.Projective
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
 # Infrastructure for Hopf spectra
@@ -38,6 +39,9 @@ same-universe restriction is inherited from Mathlib's current `hopfSpec` constru
   ordinary spectrum.
 * `TauCeti.hopfSpec_obj_tensor_X_left`: the source of its multiplication.
 * `TauCeti.algSpec_map_left_ofAlgHom`: the underlying spectrum map of an algebra morphism.
+* `TauCeti.hopfSpec_map_hom_hom_left`: the underlying spectrum map of a Hopf-algebra morphism.
+* `CommHopfAlgCat.isSchemeTheoreticallyDominant_hopfSpec_map_iff`: schematic dominance
+  of this map corresponds to injectivity of the Hopf-algebra morphism.
 * `TauCeti.hopfSpec_obj_one_left`, `TauCeti.hopfSpec_obj_mul_left`, and
   `TauCeti.hopfSpec_obj_inv_left`: its three group operations.
 * `CommHopfAlgCat.preimage_unop_comp_eq_of_hopfSpec_map_comp_eq` and
@@ -53,10 +57,9 @@ same-universe restriction is inherited from Mathlib's current `hopfSpec` constru
   morphism.
 * `TauCeti.algebraFinitePresentation_iff_locallyOfFinitePresentation_hopfSpec`: finite
   presentation of an algebra corresponds to local finite presentation of its structural morphism.
-* `TauCeti.moduleProjective_iff_flat_and_finitePresentation`: a finite algebra is projective as a
-  module exactly when it is flat and finitely presented as an algebra.
-* `TauCeti.moduleProjective_iff_flat_and_locallyOfFinitePresentation_hopfSpec`: the corresponding
-  characterization in terms of the structural morphism of a Hopf spectrum.
+* `TauCeti.moduleProjective_iff_flat_and_locallyOfFinitePresentation_hopfSpec`: a finite Hopf
+  algebra is projective as a module exactly when its Hopf spectrum is flat and locally of finite
+  presentation.
 * `TauCeti.finrank_hopfSpec`: the rank function of a finite flat Hopf spectrum is the local rank
   of its coordinate algebra.
 -/
@@ -185,6 +188,27 @@ lemma algSpec_map_left_ofAlgHom {A B : Type u} [CommRing A] [CommRing B]
   rw [AlgebraicGeometry.algSpec_map_left, ← AlgHom.toRingHom_eq_coe]
   rfl
 
+/-- The scheme morphism underlying the `hopfSpec` image of a Hopf-algebra morphism `f` is
+`Spec.map` of its underlying ring homomorphism, over any commutative base ring. -/
+-- Mathlib has no computation lemma for the underlying scheme morphism of `hopfSpec.map`, so the
+-- reduction is definitional and is localized here.
+lemma hopfSpec_map_hom_hom_left {S : CommRingCat.{u}} {A B : _root_.CommHopfAlgCat.{u} S}
+    (f : A ⟶ B) :
+    ((AlgebraicGeometry.hopfSpec S).map f.op).hom.hom.left =
+      Spec.map (CommRingCat.ofHom f.hom.toAlgHom.toRingHom) :=
+  rfl
+
+/-- The scheme map of `hopfSpec.map f.op` is schematically dominant exactly when the
+Hopf-algebra morphism `f` is injective. -/
+@[simp↓]
+theorem _root_.CommHopfAlgCat.isSchemeTheoreticallyDominant_hopfSpec_map_iff {S : CommRingCat.{u}}
+    {A B : _root_.CommHopfAlgCat.{u} S} {f : A ⟶ B} :
+    IsSchemeTheoreticallyDominant ((hopfSpec S).map f.op).hom.hom.left ↔
+      Function.Injective f.hom := by
+  rw [hopfSpec_map_hom_hom_left]
+  exact (isSchemeTheoreticallyDominant_SpecMap_iff
+    (CommRingCat.ofHom f.hom.toAlgHom.toRingHom)).trans (by simp)
+
 /-- Mathlib's `hopfSpec` object is the group object on the ordinary spectrum.
 
 This bundled identification carries the group structure across the two instance paths.
@@ -280,7 +304,7 @@ theorem isCocomm_iff_isCommMonObj_hopfSpec
     have hswap :
         toConv ((Algebra.TensorProduct.comm R H H).toAlgHom.comp
           (Bialgebra.comulAlgHom R H)) = rightPoint * leftPoint := by
-      rw [Bialgebra.toConv_comp_comulAlgHom]
+      rw [AlgHom.toConv_comp_comulAlgHom]
       simp only [leftPoint, rightPoint,
         Algebra.TensorProduct.comm_comp_includeLeft,
         Algebra.TensorProduct.comm_comp_includeRight]
@@ -335,20 +359,6 @@ theorem algebraFinitePresentation_iff_locallyOfFinitePresentation_hopfSpec
     (P := @LocallyOfFinitePresentation) R H]
   rw [LocallyOfFinitePresentation.SpecMap_iff]
   exact RingHom.finitePresentation_algebraMap.symm
-
-/-- A finite commutative algebra is projective as a module exactly when it is flat as a module
-and finitely presented as an algebra. -/
-theorem moduleProjective_iff_flat_and_finitePresentation
-    (R A : Type u) [CommRing R] [CommRing A] [Algebra R A] [Module.Finite R A] :
-    Module.Projective R A ↔ Module.Flat R A ∧ Algebra.FinitePresentation R A := by
-  rw [← Module.FinitePresentation.iff_finitePresentation_of_finite]
-  exact ⟨fun h ↦ by
-    let _ : Module.Projective R A := h
-    exact ⟨inferInstance, Module.finitePresentation_of_projective R A⟩,
-    fun h ↦ by
-      let _ : Module.Flat R A := h.1
-      let _ : Module.FinitePresentation R A := h.2
-      exact Module.Flat.projective_of_finitePresentation⟩
 
 /-- For a finite Hopf algebra over a commutative ring, projectivity of the coordinate algebra is
 equivalent to flatness and local finite presentation of its Hopf spectrum over the base. -/

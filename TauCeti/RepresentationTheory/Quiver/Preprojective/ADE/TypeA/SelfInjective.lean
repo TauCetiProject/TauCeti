@@ -110,7 +110,7 @@ private noncomputable def socleCoeff (a : Fin (DynkinType.A n).rank) : Π →ₗ
 private theorem socleCoeff_apply (a : Fin (DynkinType.A n).rank) (y : Π) :
     socleCoeff k a y = (signlessPreprojectiveACornerBasis k a a.rev).repr
       ⟨e a.rev * y * e a, mul_mul_mem_cornerSubmodule k _ _ y⟩ ⟨0, zero_mem_Icc_rev a⟩ := by
-  simp only [socleCoeff, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simp only [socleCoeff, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     Finsupp.lapply_apply]
   congr 2
 
@@ -283,7 +283,7 @@ private noncomputable def aSignlessEquivPreprojective :
   (orientationSignlessPreprojectiveAlgebraEquiv o k).trans
     (symmetrifySignlessPreprojectiveAlgebraEquiv k
       (c := fun i => diagramGraphAColoring n ((OrientedQuiver.vertexEquiv _ o).symm i))
-      fun _ _ a => (diagramGraphAColoring n).valid a.1)
+      fun _ _ a => (diagramGraphAColoring n).valid a.val)
 
 /-- **The preprojective algebra of every orientation of `Aₙ` is left self-injective** over every
 field. -/

@@ -21,7 +21,12 @@ A finite group acting by `C^n` maps on a boundaryless Banach manifold admits an 
 on their entire domains. In finite-dimensional real inner product spaces the target can be
 chosen to be an invariant ball for an averaged inner product, inside any prescribed
 neighbourhood of the fixed point. `ContRepresentation.mulActionOpens` restricts the linear
-action to any invariant open subset, with its inclusion formula and smoothness theorem.
+action to any invariant open subset, with its inclusion formula and smoothness theorem. On an open
+subset, the germ kernel of a linear action at any point is the kernel of the representation
+(`ContRepresentation.map_eq_one_iff_mem_germKernel`). `ContRepresentation.subMulActionRange`
+views a subset on which the group acts through the representation as a sub-action of the image of
+the representation in the general linear group, with the same orbits
+(`ContRepresentation.orbitRel_subMulActionRange_iff`).
 
 This upgrades topological linearization to smooth local models. No faithfulness is required:
 the linear representation has exactly the original ineffective germ kernel.
@@ -50,7 +55,7 @@ variable {𝕜 G E : Type*} [NontriviallyNormedField 𝕜] [Monoid G]
 @[instance_reducible]
 def mulActionOpens (σ : ContRepresentation 𝕜 G E) (B : TopologicalSpace.Opens E)
     (hB : ∀ g : G, ∀ v ∈ B, σ g v ∈ B) : MulAction G B where
-  smul g v := ⟨σ g v, hB g v v.2⟩
+  smul g v := ⟨σ g v, hB g v v.property⟩
   one_smul v := Subtype.ext
     (congrArg (fun L : E →L[𝕜] E ↦ L v) (map_one σ))
   mul_smul g h v := Subtype.ext
@@ -75,7 +80,81 @@ theorem contMDiffConstSMul_mulActionOpens (σ : ContRepresentation 𝕜 G E)
   intro g
   apply (TauCeti.ContMDiff.subtypeVal_comp_iff B _).mp
   simpa only [Function.comp_def, val_mulActionOpens_smul] using
-    (σ g).contDiff.contMDiff.comp (contMDiff_subtype_val (I := 𝓘(𝕜, E)) (n := n))
+    (σ g).contDiff.contMDiff.comp (contMDiff_subtypeVal (I := 𝓘(𝕜, E)) (n := n))
+
+end ContRepresentation
+
+namespace ContRepresentation
+
+variable {𝕜 G E : Type*} [NontriviallyNormedField 𝕜] [Group G]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- Let a group act on an open subset `B` of `E` through a continuous representation `σ`. Then `σ`
+sends an element to the identity exactly when the element fixes every point of `B` near a point
+`z`, that is, lies in the germ kernel at `z`. So the germ kernel of a linear action is the kernel
+of the representation, at every point. -/
+theorem map_eq_one_iff_mem_germKernel (σ : ContRepresentation 𝕜 G E)
+    {B : TopologicalSpace.Opens E} [MulAction G B] (hσ : ∀ (g : G) (v : B), (g • v : B).val = σ g v)
+    {g : G} {z : B} : σ g = 1 ↔ g ∈ TauCeti.MulAction.germKernel G z := by
+  rw [TauCeti.MulAction.mem_germKernel]
+  refine ⟨fun h ↦ .of_forall fun v ↦ Subtype.ext ?_, fun h ↦ ?_⟩
+  · rw [hσ, h, one_apply_eq_self]
+  · -- `σ g` agrees with the identity near `z`, so its derivative there is the identity.
+    have hev : ⇑(σ g) =ᶠ[𝓝 (z : E)] id := by
+      rw [← B.isOpenEmbedding'.map_nhds_eq, EventuallyEq, eventually_map]
+      filter_upwards [h] with v hv
+      rw [← hσ]
+      exact congrArg Subtype.val hv
+    rw [← (σ g).fderiv (x := (z : E)), hev.fderiv_eq, fderiv_id, ContinuousLinearMap.one_def]
+
+/-- The element `σ g` of the image of `σ` in the general linear group acts on `E` as `σ g`. This
+holds by definition: the subgroup acts through the unit `σ g`, whose underlying map is `σ g`. -/
+private theorem toHomUnits_range_mk_smul (σ : ContRepresentation 𝕜 G E) (g : G) (v : E) :
+    (⟨σ.toMonoidHom.toHomUnits g, g, rfl⟩ : σ.toMonoidHom.toHomUnits.range) • v = σ g v := rfl
+
+/-- Let a group act on a subset `B` of `E` through a continuous representation `σ`. Then `B` is
+also a sub-action of the image of `σ` in the general linear group of `E`. -/
+def subMulActionRange (σ : ContRepresentation 𝕜 G E) {B : Set E} [MulAction G B]
+    (hσ : ∀ (g : G) (v : B), (g • v : B).val = σ g v) :
+    SubMulAction σ.toMonoidHom.toHomUnits.range E where
+  carrier := B
+  smul_mem' := by
+    rintro ⟨_, g, rfl⟩ v hv
+    rw [toHomUnits_range_mk_smul, ← hσ g ⟨v, hv⟩]
+    exact (g • (⟨v, hv⟩ : B)).property
+
+/-- A point lies in the sub-action `ContRepresentation.subMulActionRange` exactly when it lies in
+the original subset. -/
+@[simp]
+theorem mem_subMulActionRange (σ : ContRepresentation 𝕜 G E) {B : Set E} [MulAction G B]
+    (hσ : ∀ (g : G) (v : B), (g • v : B).val = σ g v) {v : E} :
+    v ∈ σ.subMulActionRange hσ ↔ v ∈ B := Iff.rfl
+
+/-- The sub-action `ContRepresentation.subMulActionRange` has the original subset as carrier. -/
+@[simp]
+theorem coe_subMulActionRange (σ : ContRepresentation 𝕜 G E) {B : Set E} [MulAction G B]
+    (hσ : ∀ (g : G) (v : B), (g • v : B).val = σ g v) :
+    (σ.subMulActionRange hσ : Set E) = B := Set.ext fun _ ↦ σ.mem_subMulActionRange hσ
+
+/-- Let a group `G` act on a subset `B` of `E` through a continuous representation `σ`. Then two
+points of `B` lie in the same orbit of the image of `σ` in the general linear group exactly when
+they lie in the same `G`-orbit. -/
+theorem orbitRel_subMulActionRange_iff (σ : ContRepresentation 𝕜 G E) {B : Set E}
+    [MulAction G B] (hσ : ∀ (g : G) (v : B), (g • v : B).val = σ g v)
+    (v w : σ.subMulActionRange hσ) :
+    MulAction.orbitRel σ.toMonoidHom.toHomUnits.range (σ.subMulActionRange hσ) v w ↔
+      MulAction.orbitRel G B ⟨v, (σ.mem_subMulActionRange hσ).mp v.property⟩
+        ⟨w, (σ.mem_subMulActionRange hσ).mp w.property⟩ := by
+  rw [MulAction.orbitRel_apply, MulAction.orbitRel_apply, MulAction.mem_orbit_iff,
+    MulAction.mem_orbit_iff]
+  constructor
+  · rintro ⟨⟨_, g, rfl⟩, hg⟩
+    refine ⟨g, Subtype.ext ?_⟩
+    rw [hσ, ← hg, SubMulAction.val_smul, toHomUnits_range_mk_smul]
+  · rintro ⟨g, hg⟩
+    refine ⟨⟨σ.toMonoidHom.toHomUnits g, g, rfl⟩, Subtype.ext ?_⟩
+    rw [SubMulAction.val_smul, toHomUnits_range_mk_smul]
+    exact (hσ g _).symm.trans (congrArg Subtype.val hg)
 
 end ContRepresentation
 
@@ -100,9 +179,9 @@ theorem exists_equivariant_symm_restrict
   let B : TopologicalSpace.Opens E := ⟨e.target, e.open_target⟩
   let : MulAction G B := σ.mulActionOpens B hpres
   have hfequiv (g : G) (v : B) : e.symm (g • v : B) = g • e.symm v := by
-    apply e.injOn (e.map_target (g • v).2) (hequiv g _ (e.map_target v.2)).1
-    exact (e.right_inv (g • v).2).trans (by
-      rw [(hequiv g _ (e.map_target v.2)).2, e.right_inv v.2]
+    apply e.injOn (e.map_target (g • v).property) (hequiv g _ (e.map_target v.property)).1
+    exact (e.right_inv (g • v).property).trans (by
+      rw [(hequiv g _ (e.map_target v.property)).2, e.right_inv v.property]
       exact σ.val_mulActionOpens_smul B hpres g v)
   let p : PartialDiffeomorph I 𝓘(𝕜, E) M E n :=
     { toPartialEquiv := e.toPartialEquiv
@@ -112,7 +191,7 @@ theorem exists_equivariant_symm_restrict
       contMDiffOn_invFun := hei }
   refine ⟨⟨fun v ↦ e.symm v, hfequiv⟩, fun _ ↦ rfl, e.symm.isOpenEmbedding_restrict, ?_⟩
   exact fun v ↦ (TauCeti.isLocalDiffeomorph_subtype_val v).comp
-    (hg := p.symm.isLocalDiffeomorphAt _ _ _ v.2)
+    (hg := p.symm.isLocalDiffeomorphAt _ _ _ v.property)
 
 end OpenPartialHomeomorph
 

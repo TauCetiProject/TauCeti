@@ -7,6 +7,11 @@ module
 
 public import TauCeti.GroupTheory.Perm.Blocks
 public import TauCeti.GroupTheory.Perm.WreathProduct.Basic
+public import Mathlib.GroupTheory.Solvable
+import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
+import TauCeti.GroupTheory.GroupAction.Primitive.Socle
+import TauCeti.GroupTheory.SemidirectProduct
+import TauCeti.GroupTheory.Solvable
 
 /-!
 # Imprimitivity gives a wreath product embedding
@@ -24,6 +29,15 @@ homomorphism `G →* WreathProduct (Equiv.Perm B) (orbit G B)` whose top compone
 when that action is faithful. The elements it sends into the base group
 `orbit G B → Equiv.Perm B` are exactly those acting trivially on the block system. So when the
 action on `α` is faithful, the kernel of the action on the block system embeds in the base group.
+
+A faithful transitive group with a nonempty block `B` is therefore solvable as soon as the
+symmetric groups on `B` and on its translates are. On at most nine points, a nontrivial block and
+its set of translates have sizes at least two with product the degree, so both have at most four
+elements and the symmetric groups on them are solvable: every imprimitive group of degree at most
+nine is solvable. Degree ten is the first where this fails, `S₅ ≀ S₂` acting on two blocks of five.
+In degree six, where the degree is not a prime power, a primitive group is not solvable by
+Galois's theorem `MulAction.IsQuasiPreprimitive.isPrimePow_natCard`, so a transitive group of
+degree six is solvable exactly when it is imprimitive.
 
 The identification of `α` with the grid depends on the chosen elements of `G`. The lemmas below
 describe it only through properties that hold for every such choice.
@@ -46,6 +60,12 @@ describe it only through properties that hold for every such choice.
   the action on `α` is faithful.
 * `MulAction.IsBlock.comap_toWreathProduct_range_inl`: the preimage of the base group is the
   kernel of the action on the block system.
+* `MulAction.IsBlock.isSolvable`: a faithful transitive group with a nonempty block is solvable if
+  the symmetric groups on the block and on its translates are.
+* `MulAction.isSolvable_of_not_isPreprimitive_of_natCard_le_nine`: a faithful transitive
+  imprimitive group of degree at most nine is solvable.
+* `MulAction.isSolvable_iff_not_isPreprimitive_of_natCard_eq_six`: a faithful transitive group of
+  degree six is solvable exactly when it is imprimitive.
 
 ## References
 
@@ -65,10 +85,10 @@ variable {G α : Type*} [SMul G α] {B : Set α}
 
 /-- An element of `G` carrying `B` onto the translate `C`. -/
 private noncomputable def blockTransversal (C : orbit G B) : G :=
-  (mem_orbit_iff.1 C.2).choose
+  (mem_orbit_iff.1 C.property).choose
 
 private theorem blockTransversal_smul (C : orbit G B) : blockTransversal C • B = C :=
-  (mem_orbit_iff.1 C.2).choose_spec
+  (mem_orbit_iff.1 C.property).choose_spec
 
 end Transversal
 
@@ -96,7 +116,7 @@ noncomputable def _root_.MulAction.IsBlock.imprimitivityEquiv (hB : IsBlock G B)
   right_inv y := by
     have hmem : blockTransversal y.1 • (y.2 : α) ∈ (y.1 : Set α) := by
       rw [← blockTransversal_smul y.1]
-      exact Set.smul_mem_smul_set y.2.2
+      exact Set.smul_mem_smul_set y.2.property
     have hblock : blockOf hB hBne (blockTransversal y.1 • (y.2 : α)) = y.1 :=
       (hB.existsUnique_mem_orbit hBne _).unique (mem_blockOf hB hBne _) hmem
     refine Prod.ext hblock (Subtype.ext ?_)
@@ -224,5 +244,54 @@ theorem _root_.MulAction.IsBlock.comap_toWreathProduct_range_inl :
   simp [SemidirectProduct.range_inl_eq_ker_rightHom]
 
 end Grid
+
+section Solvable
+
+variable [FaithfulSMul G α]
+
+/-- A group acting faithfully and transitively with a nonempty block `B` is solvable when the
+symmetric groups on `B` and on its set of translates are: it embeds in the wreath product
+`Sym(B) ≀ Sym(orbit G B)`, whose base group is a power of `Sym(B)` and whose top group is
+`Sym(orbit G B)`. -/
+theorem _root_.MulAction.IsBlock.isSolvable [Finite α] (hB : IsBlock G B) (hBne : B.Nonempty)
+    (hB₁ : Group.IsSolvable (Equiv.Perm B)) (hB₂ : Group.IsSolvable (Equiv.Perm (orbit G B))) :
+    Group.IsSolvable G :=
+  Group.isSolvable_of_isSolvable_injective ((hB.toWreathProduct_injective_iff hBne).mpr ‹_›)
+
+/-- **Imprimitive groups of degree at most nine are solvable.** A group acting faithfully,
+transitively and imprimitively on at most nine points is solvable: the sizes of a nontrivial
+block and of its set of translates are at least two with product the degree, so both are at most
+four. The bound is sharp: `S₅ ≀ S₂` acts imprimitively on ten points. -/
+theorem _root_.MulAction.isSolvable_of_not_isPreprimitive_of_natCard_le_nine [Finite α]
+    (hα : Nat.card α ≤ 9) (h : ¬ IsPreprimitive G α) : Group.IsSolvable G := by
+  obtain ⟨B, hB, hBt⟩ : ∃ B : Set α, IsBlock G B ∧ ¬ IsTrivialBlock B := by
+    by_contra! hcon
+    exact h ⟨fun hB ↦ hcon _ hB⟩
+  rw [IsTrivialBlock, not_or, Set.not_subsingleton_iff] at hBt
+  obtain ⟨hBnt, hBuniv⟩ := hBt
+  have hmul := hB.ncard_block_mul_ncard_orbit_eq hBnt.nonempty
+  have h₁ : 1 < B.ncard := Set.one_lt_ncard_iff_nontrivial.mpr hBnt
+  have h₂ : B.ncard < Nat.card α := by
+    rw [← Set.ncard_univ]
+    exact Set.ncard_lt_ncard (Set.ssubset_univ_iff.mpr hBuniv)
+  have h₃ : 1 < (orbit G B).ncard := by
+    by_contra! h₃
+    nlinarith
+  exact hB.isSolvable hBnt.nonempty
+    (Equiv.Perm.isSolvable (by rw [Nat.card_coe_set_eq]; nlinarith))
+    (Equiv.Perm.isSolvable (by rw [Nat.card_coe_set_eq]; nlinarith))
+
+/-- **Transitive groups of degree six.** A group acting faithfully and transitively on six points is
+solvable exactly when it acts imprimitively: an imprimitive group of degree at most nine is
+solvable, and a solvable primitive group has prime-power degree, which six is not. -/
+theorem _root_.MulAction.isSolvable_iff_not_isPreprimitive_of_natCard_eq_six [Finite α]
+    (hα : Nat.card α = 6) : Group.IsSolvable G ↔ ¬ IsPreprimitive G α := by
+  refine ⟨fun _ _ ↦ ?_, isSolvable_of_not_isPreprimitive_of_natCard_le_nine (by omega)⟩
+  have : Nontrivial α := Finite.one_lt_card_iff_nontrivial.mp (by omega)
+  have h := IsQuasiPreprimitive.isPrimePow_natCard (G := G) (Ω := α)
+  rw [hα] at h
+  exact absurd h (by decide)
+
+end Solvable
 
 end TauCeti

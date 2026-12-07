@@ -25,7 +25,11 @@ up to the length of a primitive-recursively computed list stays primitive recurs
 Repeating an element and enumerating the sections of a list of lists (`List.sections`, all
 ways of choosing one entry from each list) are primitive recursive. Together they enumerate
 the tuples of a given length over a finite list of choices, which is the search space of
-bounded exhaustive searches.
+bounded exhaustive searches. The product of two lists (`l₁ ×ˢ l₂`) and, when addition is
+primitive recursive, the sum of a list are primitive recursive as well.
+
+Extracting `Fin n`-indexed tuples from lists with a default entry (`List.getD`), and `Fin.cons` /
+`Fin.tail` on tuples are also primitive recursive.
 -/
 
 public section
@@ -63,6 +67,45 @@ theorem list_sections : Primrec (List.sections : List (List α) → List (List �
       (list_cons.comp snd (snd.comp fst)).to₂).to₂).to₂
   exact (list_foldr .id (const [[]]) step).of_eq fun L => by
     induction L <;> simp_all [List.sections]
+
+/-- The product `l₁ ×ˢ l₂` of two lists, all pairs of an entry of `l₁` and an entry of `l₂`, is
+primitive recursive. -/
+theorem list_product {β : Type*} [Primcodable β] :
+    Primrec₂ ((· ×ˢ ·) : List α → List β → List (α × β)) :=
+  (list_flatMap fst (list_map (snd.comp fst) (pair (snd.comp fst) snd).to₂).to₂).to₂.of_eq
+    fun _ _ => rfl
+
+/-- The sum of a list is primitive recursive when addition is. Mathlib's `Primrec.list_sum` is
+the special case of lists of natural numbers. -/
+theorem list_sum_of_add [Add α] [Zero α] (hadd : Primrec₂ ((· + ·) : α → α → α)) :
+    Primrec (List.sum : List α → α) :=
+  (list_foldr .id (const 0) (hadd.comp (fst.comp snd) (snd.comp snd)).to₂).of_eq fun l => by
+    induction l <;> simp_all
+
+/-- Extracting the first `n` entries of a list with default `d` as a finite tuple `Fin n → α` is
+primitive recursive in the list and the default value. -/
+theorem list_getD_fin {n : ℕ} :
+    Primrec₂ fun (l : List α) (d : α) => (fun i : Fin n => l.getD i d) :=
+  fin_curry.2
+    ((option_getD.comp (list_getElem?.comp (fst.comp fst) (fin_val.comp snd))
+      (snd.comp fst)).of_eq fun p => by simp [List.getD_eq_getElem?_getD])
+
+/-- Prepending an element to a finite tuple `Fin n → α` via `Fin.cons` is primitive recursive. -/
+theorem fin_cons {n : ℕ} : Primrec₂ (@Fin.cons n (fun _ => α)) :=
+  (vector_get'.comp (vector_cons.comp fst (vector_ofFn'.comp snd))).to₂.of_eq fun _ _ =>
+    funext fun i => Fin.cases (by simp) (by simp) i
+
+/-- Dropping the first element of a finite tuple `Fin (n + 1) → α` via `Fin.tail` is primitive
+recursive. -/
+theorem fin_tail {n : ℕ} : Primrec (Fin.tail : (Fin (n + 1) → α) → Fin n → α) :=
+  (vector_get'.comp (vector_tail.comp vector_ofFn')).of_eq fun _ =>
+    funext fun _ => by simp [Fin.tail]
+
+/-- Looking up an entry of a `List (Option α)` and flattening the nested option is primitive
+recursive. -/
+theorem list_getElem?_bind_id :
+    Primrec₂ fun (l : List (Option α)) (z : ℕ) => l[z]?.bind id :=
+  (option_bind₁ Primrec.id).comp list_getElem?
 
 end Primrec
 

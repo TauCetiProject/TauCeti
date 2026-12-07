@@ -67,11 +67,11 @@ theorem circleBasis_repr_circleBaseChange_tmul (a : S) (x : CircleTensor R ι)
 The scalar outside the indexed tensor is retained even when the circle set is empty. -/
 theorem circleBaseChange_tmul_tprod (a : S) (x : ι → R[ε]) :
     circleBaseChange R S ι (a ⊗ₜ tprod R x) =
-      a • tprod S (fun i ↦ dualNumberAlgebraTensorAlgEquiv R S (1 ⊗ₜ x i)) := by
+      a • tprod S (fun i ↦ dualNumberAlgebraTensorAlgEquiv R S S (1 ⊗ₜ x i)) := by
   let _ := Fintype.ofFinite ι
   refine (circleBasis S ι).ext_elem fun l ↦ ?_
   have h (i : ι) :
-      (labelBasis S).repr (dualNumberAlgebraTensorAlgEquiv R S (1 ⊗ₜ x i)) (l i) =
+      (labelBasis S).repr (dualNumberAlgebraTensorAlgEquiv R S S (1 ⊗ₜ x i)) (l i) =
         algebraMap R S ((labelBasis R).repr (x i) (l i)) := by
     cases l i <;> simp
   simp [circleBasis_repr_circleBaseChange_tmul, circleBasis_repr_tprod, h, mul_comm]
@@ -90,7 +90,7 @@ theorem circleBaseChange_reindex {κ : Type*} [Finite κ] (e : ι ≃ κ)
         (circleBaseChange R S ι).toLinearMap := by
     refine ((circleBasis R ι).baseChange S).ext fun l ↦ ?_
     simp only [Module.Basis.baseChange_apply, LinearMap.comp_apply,
-      LinearMap.baseChange_tmul, LinearEquiv.coe_coe, reindex_circleBasis,
+      LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap, reindex_circleBasis,
       circleBaseChange_one_tmul_circleBasis]
   exact LinearMap.congr_fun h x
 
@@ -110,7 +110,7 @@ theorem circleBaseChange_fiberwiseMul [Finite τ] (f : σ → τ)
         (circleBaseChange R S σ).toLinearMap := by
     refine ((circleBasis R σ).baseChange S).ext fun l ↦ ?_
     simp only [Module.Basis.baseChange_apply, LinearMap.comp_apply,
-      LinearMap.baseChange_tmul, AlgHom.toLinearMap_apply, LinearEquiv.coe_coe,
+      LinearMap.baseChange_tmul, AlgHom.toLinearMap_apply, LinearEquiv.coe_toLinearMap,
       circleBaseChange_one_tmul_circleBasis, fiberwiseMul_circleBasis]
     split_ifs <;> simp only [circleBaseChange_one_tmul_circleBasis, tmul_zero, map_zero]
   exact LinearMap.congr_fun h x
@@ -129,7 +129,7 @@ theorem circleBaseChange_fiberwiseSplit [Fintype τ] (f : σ → τ)
     apply (circleBasis S σ).ext_elem
     intro k
     simp only [Module.Basis.baseChange_apply, LinearMap.comp_apply,
-      LinearMap.baseChange_tmul, LinearEquiv.coe_coe, circleBaseChange_one_tmul_circleBasis,
+      LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap, circleBaseChange_one_tmul_circleBasis,
       circleBasis_repr_circleBaseChange_tmul, circleBasis_repr_fiberwiseSplit]
     split_ifs <;> simp [Module.Basis.repr_self, Finsupp.single_apply]
   exact LinearMap.congr_fun h x
@@ -177,7 +177,7 @@ theorem subtype_circlePieceBaseChange (p : ℤ)
         ((circleQuantumGrading R ι).piece p).subtype.baseChange S := by
     refine ((circlePieceBasis R ι p).baseChange S).ext fun l ↦ ?_
     simp only [Module.Basis.baseChange_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, circlePieceBaseChange_one_tmul_circlePieceBasis,
+      LinearEquiv.coe_toLinearMap, circlePieceBaseChange_one_tmul_circlePieceBasis,
       Submodule.subtype_apply, coe_circlePieceBasis, LinearMap.baseChange_tmul,
       circleBaseChange_one_tmul_circleBasis]
   exact LinearMap.congr_fun h x

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.CosetCover
 public import Mathlib.Order.Preorder.Finite
 public import TauCeti.Geometry.Convex.Cone.Face.Basic
 public import TauCeti.Geometry.Toric.Algebraic.Cone.Basic
@@ -29,7 +30,8 @@ every affine chart of a fan contains the dense torus.
 * `TauCeti.Toric.Fan.inf_mem` and `TauCeti.Toric.Fan.bot_mem`: the intersection of two cones of a
   fan is again one, and the zero cone belongs to every nonempty fan.
 * `TauCeti.Toric.Fan.support` and `TauCeti.Toric.Fan.IsComplete`: the union of the cones of a fan,
-  and the condition that it fills the ambient real vector space.
+  and the condition that it fills the ambient real vector space. A complete fan has a cone spanning
+  the ambient space, `TauCeti.Toric.Fan.IsComplete.exists_mem_cones_span_eq_top`.
 * `TauCeti.Toric.Fan.ofCone`: the faces of a single toric cone form a fan, whose support is that
   cone. This is the fan of an affine toric variety.
 * `TauCeti.Toric.Fan.ofCones`: the faces of finitely many toric cones, any two of which meet in a
@@ -137,7 +139,7 @@ instance : SemilatticeInf Φ.cones :=
 
 /-- Coercing the intersection of two fan cones gives their intersection as pointed cones. -/
 @[simp, norm_cast] theorem coe_inf (σ τ : Φ.cones) :
-    ((σ ⊓ τ : Φ.cones) : PointedCone ℝ V) = σ.1 ⊓ τ.1 := rfl
+    ((σ ⊓ τ : Φ.cones) : PointedCone ℝ V) = σ.val ⊓ τ.val := rfl
 
 /-- A fan has finitely many cones. -/
 instance : Finite Φ.cones := Φ.finite_cones.to_subtype
@@ -183,6 +185,18 @@ not complete. -/
 theorem IsComplete.nonempty_cones (h : Φ.IsComplete) : Nonempty Φ.cones :=
   let ⟨σ, hσ, _⟩ := Φ.isComplete_iff.1 h 0
   ⟨⟨σ, hσ⟩⟩
+
+variable {Φ} in
+/-- A complete fan has a cone whose real span is the whole ambient space: a real vector space is
+not a finite union of proper subspaces. -/
+theorem IsComplete.exists_mem_cones_span_eq_top (h : Φ.IsComplete) :
+    ∃ σ ∈ Φ.cones, Submodule.span ℝ (σ : Set V) = ⊤ := by
+  have hcover : ⋃ σ : Φ.cones, (Submodule.span ℝ (σ.val : Set V) : Set V) = Set.univ := by
+    refine Set.eq_univ_of_forall fun x ↦ ?_
+    obtain ⟨σ, hσ, hx⟩ := Φ.isComplete_iff.1 h x
+    exact Set.mem_iUnion.2 ⟨⟨σ, hσ⟩, Submodule.subset_span hx⟩
+  obtain ⟨σ, hσ⟩ := Subspace.exists_eq_top_of_iUnion_eq_univ hcover
+  exact ⟨σ.val, σ.property, hσ⟩
 
 /-! ### The fan of a single cone -/
 
@@ -560,12 +574,12 @@ theorem subfanInclusion_realMap :
 /-- The least ambient cone containing a cone of a subfan is that cone itself. -/
 @[simp]
 theorem subfanInclusion_leastCone (σ : (Φ.subfan S hS hface).cones) :
-    (Φ.subfanInclusion S hS hface).leastCone σ.2 = σ.1 := by
+    (Φ.subfanInclusion S hS hface).leastCone σ.property = σ.val := by
   apply le_antisymm
-  · apply FanHom.leastCone_le _ σ.2 (hS (by simpa only [subfan_cones] using σ.2))
+  · apply FanHom.leastCone_le _ σ.property (hS (by simpa only [subfan_cones] using σ.property))
     simp [subfanInclusion_realMap]
   · simpa only [subfanInclusion_realMap, PointedCone.map_id] using
-      (Φ.subfanInclusion S hS hface).map_le_leastCone σ.2
+      (Φ.subfanInclusion S hS hface).map_le_leastCone σ.property
 
 /-- The inclusion of a fan in itself, as the subfan on all of its cones, is the identity. -/
 @[simp]

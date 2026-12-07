@@ -5,16 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.RamificationInertia.Ramification
+public import Mathlib.NumberTheory.RamificationInertia.Unramified
+public import TauCeti.RingTheory.LocalRing.Localization
+import Mathlib.RingTheory.DedekindDomain.Factorization
 
 /-!
-# Unramifiedness and separability at one prime
+# Unramifiedness, residue separability, and radical extensions of ideals
 
 An essentially finite type algebra is unramified at a prime exactly when its ramification index
 is one and its residue field extension is separable. The separability condition concerns only
 the selected prime, rather than every prime above its contraction. This distinction matters
 over imperfect residue fields, where ramification index one alone does not imply unramifiedness.
 At a maximal prime over a maximal ideal the residue fields may be replaced by the quotient fields.
+In an integral extension with Dedekind target, `Algebra.IsUnramifiedIn.isRadical_map` shows
+that an ideal extended from an unramified maximal ideal is radical.
 -/
 
 public section
@@ -53,4 +57,74 @@ theorem isUnramifiedAt_iff_ramificationIdx_eq_one_and_isSeparable_quotient
   rw [isUnramifiedAt_iff_ramificationIdx_eq_one_and_isSeparable_residueField,
     Algebra.isSeparable_residueField_iff]
 
+/-- At a maximal ideal `q` of `S` lying over the maximal ideal of a local ring `R`, separability
+of `(S ⧸ q) / (R ⧸ maximalIdeal R)` is equivalent to separability of
+`ResidueField (Localization.AtPrime q) / ResidueField R`. -/
+theorem isSeparable_quotient_iff_residueField [IsLocalRing R] (q : Ideal S) [q.IsMaximal]
+    [q.LiesOver (IsLocalRing.maximalIdeal R)] :
+    letI := Ideal.Quotient.field (IsLocalRing.maximalIdeal R)
+    letI := Ideal.Quotient.field q
+    letI := Localization.AtPrime.isLocalHom_algebraMap_of_liesOver (R := R) q
+    Algebra.IsSeparable (R ⧸ IsLocalRing.maximalIdeal R) (S ⧸ q) ↔
+      Algebra.IsSeparable (IsLocalRing.ResidueField R)
+        (IsLocalRing.ResidueField (Localization.AtPrime q)) := by
+  have := Localization.AtPrime.isLocalHom_algebraMap_of_liesOver (R := R) q
+  let := Ideal.Quotient.field (IsLocalRing.maximalIdeal R)
+  let := Ideal.Quotient.field q
+  let eR : (R ⧸ IsLocalRing.maximalIdeal R) ≃+* IsLocalRing.ResidueField R :=
+    (Ideal.quotEquivOfEq (IsLocalRing.ker_residue (R := R)).symm).trans
+      (RingHom.quotientKerEquivOfSurjective IsLocalRing.residue_surjective)
+  let eS : (S ⧸ q) ≃+* IsLocalRing.ResidueField (Localization.AtPrime q) :=
+    RingEquiv.ofBijective (algebraMap (S ⧸ q) q.ResidueField)
+      q.bijective_algebraMap_quotient_residueField
+  refine Algebra.IsSeparable.iff_of_equiv_equiv eR eS ?_
+  refine Ideal.Quotient.ringHom_ext (RingHom.ext fun r ↦ ?_)
+  have heR : eR (Ideal.Quotient.mk (IsLocalRing.maximalIdeal R) r) = IsLocalRing.residue R r := by
+    simp [eR]
+  have hquot : algebraMap (R ⧸ IsLocalRing.maximalIdeal R) (S ⧸ q)
+      (Ideal.Quotient.mk (IsLocalRing.maximalIdeal R) r) =
+      algebraMap S (S ⧸ q) (algebraMap R S r) := by
+    rw [← Ideal.Quotient.algebraMap_eq, ← IsScalarTower.algebraMap_apply R _ (S ⧸ q),
+      IsScalarTower.algebraMap_apply R S (S ⧸ q)]
+  simp only [RingHom.comp_apply, RingHom.coe_coe]
+  rw [heR, IsLocalRing.ResidueField.algebraMap_residue, hquot, RingEquiv.ofBijective_apply,
+    ← IsScalarTower.algebraMap_apply S (S ⧸ q) q.ResidueField,
+    IsScalarTower.algebraMap_apply S (Localization.AtPrime q) q.ResidueField,
+    IsLocalRing.ResidueField.algebraMap_eq,
+    ← IsScalarTower.algebraMap_apply R S (Localization.AtPrime q)]
+
 end Ideal
+
+/-- An unramified maximal ideal extends to a radical ideal in an integral extension
+with Dedekind target. -/
+theorem Algebra.IsUnramifiedIn.isRadical_map {R S : Type*} [CommRing R] [IsDomain R]
+    [CommRing S] [IsDedekindDomain S] [Algebra R S] [Module.IsTorsionFree R S]
+    [Algebra.IsIntegral R S] [EssFiniteType R S] {P : Ideal R} [P.IsMaximal]
+    (h : Algebra.IsUnramifiedIn S P) :
+    (P.map (algebraMap R S)).IsRadical := by
+  classical
+  rcases eq_or_ne P ⊥ with rfl | hP
+  · rw [Ideal.map_bot, ← Ideal.radical_eq_iff, Ideal.radical_bot_of_isReduced]
+  rw [Ideal.map_algebraMap_eq_finsetProd_pow hP]
+  -- Each prime occurs once; distinct primes in this product are comaximal.
+  have heq : (∏ Q ∈ P.primesOver S, Q ^ Q.ramificationIdx R) =
+      ⨅ Q ∈ (P.primesOver S).toFinset, Q := calc
+    _ = ∏ Q ∈ (P.primesOver S).toFinset, Q := by
+      apply Finset.prod_congr rfl
+      intro Q hQ
+      obtain ⟨hQp, hQo⟩ := Set.mem_toFinset.mp hQ
+      have : Q.IsPrime := hQp
+      rw [h.ramificationIdx_eq_one hQo, pow_one]
+    _ = ⨅ Q ∈ (P.primesOver S).toFinset, Q := by
+      apply Ideal.prod_eq_iInf_of_pairwise_isCoprime
+      intro Q hQ Q' hQ' hne
+      have := (Set.mem_toFinset.mp hQ).1
+      have := (Set.mem_toFinset.mp hQ).2
+      have := (Set.mem_toFinset.mp hQ').1
+      have := (Set.mem_toFinset.mp hQ').2
+      have := Ideal.IsMaximal.of_liesOver_isMaximal Q P
+      have := Ideal.IsMaximal.of_liesOver_isMaximal Q' P
+      exact Ideal.isCoprime_of_isMaximal hne
+  rw [heq]
+  refine Ideal.isRadical_iInf _ fun Q ↦ Ideal.isRadical_iInf _ fun hQ ↦ ?_
+  exact (Set.mem_toFinset.mp hQ).1.isRadical

@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Functor.Category
+public import TauCeti.CategoryTheory.Category.QuiverTotal
 public import TauCeti.Combinatorics.Quiver.Prefunctor
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 
 /-!
 # Invariant forms on smooth presentations
@@ -88,7 +89,7 @@ theorem invariantForms.mextDerivₗ_comp_mextDerivₗ :
     (invariantForms.mextDerivₗ I J hs ht V (k + 1)).comp
       (invariantForms.mextDerivₗ I J hs ht V k) = 0 := by
   ext φ : 1
-  exact Subtype.ext (LinearMap.congr_fun (TauCeti.mextDerivₗ_comp_mextDerivₗ I k) φ.1)
+  exact Subtype.ext (LinearMap.congr_fun (TauCeti.mextDerivₗ_comp_mextDerivₗ I k) φ.val)
 
 /-- Wedge products, with any continuous bilinear coefficient pairing, preserve invariance. -/
 theorem wedgeWith_mem_invariantForms {V₁ V₂ V₃ : Type*} [NormedAddCommGroup V₁]
@@ -173,7 +174,7 @@ theorem mextDerivₗ_invariantFormsPullback (Φ : C ⥤q D) (hΦ : ContMDiff I I
         (Φ.invariantFormsPullback hΦ hΦ₁ φ) =
       Φ.invariantFormsPullback hΦ hΦ₁
         (TauCeti.Quiver.invariantForms.mextDerivₗ I' J' hs' ht' V k φ) :=
-  Subtype.ext (SmoothForm.mextDerivₗ_mpullback _ _ k φ.1)
+  Subtype.ext (SmoothForm.mextDerivₗ_mpullback _ _ k φ.val)
 
 /-- The identity prefunctor acts identically on invariant forms. -/
 @[simp]
@@ -181,7 +182,7 @@ theorem invariantFormsPullback_id :
     (𝟭q C).invariantFormsPullback (hs := hs) (ht := ht) (hs' := hs) (ht' := ht)
       (V := V) (k := k) contMDiff_id contMDiff_id = LinearMap.id := by
   ext φ : 1
-  exact Subtype.ext (LinearMap.congr_fun SmoothForm.mpullback_id φ.1)
+  exact Subtype.ext (LinearMap.congr_fun SmoothForm.mpullback_id φ.val)
 
 /-- Pullback on invariant forms reverses composition of smooth prefunctors. -/
 theorem invariantFormsPullback_comp {E'' H'' A'' K'' B : Type*}
@@ -202,7 +203,7 @@ theorem invariantFormsPullback_comp {E'' H'' A'' K'' B : Type*}
       (Φ.invariantFormsPullback (hs' := hs') (ht' := ht') hΦ hΦ₁).comp
         (Ψ.invariantFormsPullback hΨ hΨ₁) := by
   ext φ : 1
-  exact Subtype.ext (SmoothForm.mpullback_mpullback _ _ hΦ hΨ φ.1).symm
+  exact Subtype.ext (SmoothForm.mpullback_mpullback _ _ hΦ hΨ φ.val).symm
 
 end Prefunctor
 
@@ -257,7 +258,7 @@ open TauCeti
 transformation is required, and smoothness of the functors on arrows is unnecessary. -/
 theorem mpullback_eq_of_mem_invariantForms (η : Φ ⟶ Ψ)
     (hΦ : ContMDiff I I' ∞ Φ.obj) (hΨ : ContMDiff I I' ∞ Ψ.obj)
-    (hη : ContMDiff I J' ∞ fun x ↦ (⟨Φ.obj x, Ψ.obj x, η.app x⟩ : Quiver.Total D))
+    (hη : ContMDiff I J' ∞ η.totalApp)
     {φ : SmoothForm I' D V k}
     (hφ : φ ∈ TauCeti.Quiver.invariantForms I' J' hs' ht' V k) :
     SmoothForm.mpullback Φ.obj hΦ φ = SmoothForm.mpullback Ψ.obj hΨ φ :=
@@ -272,10 +273,10 @@ theorem invariantFormsPullback_eq {B L : Type*} [NormedAddCommGroup B] [NormedSp
     (η : Φ ⟶ Ψ) (hΦ : ContMDiff I I' ∞ Φ.obj) (hΨ : ContMDiff I I' ∞ Ψ.obj)
     (hΦ₁ : ContMDiff J J' ∞ Φ.toPrefunctor.mapTotal)
     (hΨ₁ : ContMDiff J J' ∞ Ψ.toPrefunctor.mapTotal)
-    (hη : ContMDiff I J' ∞ fun x ↦ (⟨Φ.obj x, Ψ.obj x, η.app x⟩ : Quiver.Total D)) :
+    (hη : ContMDiff I J' ∞ η.totalApp) :
     Φ.toPrefunctor.invariantFormsPullback (hs := hs) (ht := ht) (hs' := hs') (ht' := ht')
         (V := V) (k := k) hΦ hΦ₁ = Ψ.toPrefunctor.invariantFormsPullback hΨ hΨ₁ := by
   ext φ : 1
-  exact Subtype.ext (η.mpullback_eq_of_mem_invariantForms hΦ hΨ hη φ.2)
+  exact Subtype.ext (η.mpullback_eq_of_mem_invariantForms hΦ hΨ hη φ.property)
 
 end CategoryTheory.NatTrans

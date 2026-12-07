@@ -214,7 +214,7 @@ lemma linear_actionLeft_restrictScalarsMonoidalLeftAction (R : Type*) [CommSemir
     [Algebra R A] (ha : ∀ h r, a h (algebraMap R A r) = algebraMap R A r) (c : Discrete H) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     (actionLeft (ModuleCat.{v} A) c).Linear R :=
-  let e : A ≃ₐ[R] A := AlgEquiv.ofRingEquiv (f := (a c.as).symm) fun r => by
+  let e : A ≃ₐ[R] A := AlgEquiv.ofCommutes (e := (a c.as).symm) fun r => by
     rw [RingEquiv.symm_apply_eq, ha]
   inferInstanceAs ((ModuleCat.restrictScalars e.toAlgHom.toRingHom).Linear R)
 
@@ -335,7 +335,7 @@ lemma isStableUnderLeftAction_restrictScalarsMonoidalLeftAction_iff {a : H →* 
       ∀ (h : H) (M : ModuleCat.{v} A), P M →
         P ((ModuleCat.restrictScalars ((a h).symm : A →+* A)).obj M) :=
   letI := a.restrictScalarsMonoidalLeftAction.{v}
-  ⟨fun hP h M hM => hP.1 (Discrete.mk h) M hM, fun hP => ⟨fun c M hM => hP c.as M hM⟩⟩
+  ⟨fun hP h M hM => hP.prop_actionObj (Discrete.mk h) M hM, fun hP => ⟨fun c M hM => hP c.as M hM⟩⟩
 
 /-- When `H` acts on a topological ring `A` by homeomorphisms, the twisting action preserves the
 discrete modules, so it restricts to the full subcategory of discrete `A`-modules. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Semisimple.Wedderburn.Presentation
+import Mathlib.Data.Matrix.Basis
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.RingTheory.SimpleRing.Matrix
 import TauCeti.RingTheory.SimpleRing.Pi
@@ -27,7 +28,8 @@ assumption is needed for this criterion.
 Conversely, a split presentation makes the endomorphism algebra of every simple
 left ideal isomorphic to the base field. Thus scalar endomorphisms characterize
 split semisimple algebras over arbitrary fields, including nonclosed fields and
-positive characteristic.
+positive characteristic. A central element of a split algebra is a scalar matrix in every
+factor (`TauCeti.SplitWedderburnAlgebraPresentation.exists_equiv_apply_eq_scalar`).
 
 ## References
 
@@ -75,10 +77,10 @@ theorem nonempty_end_algEquiv_self (P : SplitWedderburnAlgebraPresentation k A)
   have : IsSemisimpleRing A := P.equiv.symm.toRingEquiv.isSemisimpleRing
   have hm : ∀ i, IsSimpleRing (Matrix (Fin (P.degree i)) (Fin (P.degree i)) k) :=
     fun i ↦ inferInstance
-  have hs : ∀ c : isotypicComponents A A, IsSimpleRing (Module.End A c.1) :=
-    fun c ↦ (IsIsotypic.isotypicComponents c.2).isSimpleRing_moduleEnd
+  have hs : ∀ c : isotypicComponents A A, IsSimpleRing (Module.End A c.val) :=
+    fun c ↦ (IsIsotypic.isotypicComponents c.property).isSimpleRing_moduleEnd
   -- Compare the factors of End_A(A), retaining the base field through the opposite algebra.
-  let E : (∀ c : isotypicComponents A A, Module.End A c.1) ≃ₐ[k]
+  let E : (∀ c : isotypicComponents A A, Module.End A c.val) ≃ₐ[k]
       ∀ i, Matrix (Fin (P.degree i)) (Fin (P.degree i)) k :=
     (IsSemisimpleModule.endAlgEquiv k A A).symm.trans <|
       (AlgEquiv.moduleEndSelf k).symm.trans <|
@@ -99,6 +101,21 @@ theorem nonempty_end_algEquiv_self (P : SplitWedderburnAlgebraPresentation k A)
   obtain ⟨f, -⟩ := hσ c
   exact nonempty_algEquiv_of_algEquiv_matrix
     ((e.conjAlgEquiv k).trans (endVecAlgEquivMatrixEnd (Fin n) k A S)) f
+
+/-- **Central elements act by scalars.** In an algebra with a split Wedderburn presentation
+`A ≃ ∏ᵢ Mₙᵢ(k)`, an element commuting with every element of `A` is a scalar matrix in every
+factor. -/
+theorem exists_equiv_apply_eq_scalar (P : SplitWedderburnAlgebraPresentation k A) {x : A}
+    (hx : ∀ y : A, Commute x y) :
+    ∃ c : Fin P.blockCount → k, ∀ i, P.equiv x i = Matrix.scalar (Fin (P.degree i)) (c i) := by
+  classical
+  have h (i : Fin P.blockCount) : P.equiv x i ∈ Set.range (Matrix.scalar (Fin (P.degree i))) := by
+    refine Matrix.mem_range_scalar_of_commute_single fun a b _ ↦ ?_
+    have hc := congrFun ((hx (P.equiv.symm (Pi.single i (Matrix.single a b 1)))).map P.equiv).eq i
+    simp only [Pi.mul_apply, AlgEquiv.apply_symm_apply, Pi.single_eq_same] at hc
+    exact hc.symm
+  choose c hc using h
+  exact ⟨c, fun i ↦ (hc i).symm⟩
 
 end TauCeti.SplitWedderburnAlgebraPresentation
 

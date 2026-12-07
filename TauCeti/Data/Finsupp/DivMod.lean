@@ -8,6 +8,9 @@ module
 public import Mathlib.Algebra.Group.Finsupp
 public import Mathlib.Algebra.Order.Group.Nat
 public import Mathlib.Data.Fin.Basic
+public import Mathlib.Order.Preorder.Finsupp
+import Mathlib.Data.Finsupp.SMulWithZero
+import TauCeti.Data.Nat.ModEq
 
 /-!
 # Entrywise division with remainder of exponents
@@ -23,6 +26,8 @@ remainders. For `0 < p` the pair of remainders, valued in `Fin p`, and quotients
 
 ## Main results
 
+* `Finsupp.equivFunOnFinite_symm_sub_one_lt`, `Finsupp.mapRange_finVal_le_sub_one`: the constant
+  exponent vector at `p - 1` is below `p` and bounds all residue exponent vectors.
 * `Finsupp.nsmul_mapRange_div_add_mapRange_mod`: `p • (α / p) + α % p = α` entrywise.
 * `Finsupp.modDivEquiv_nsmul_add`: adding `p • γ` keeps the remainders and adds `γ` to the
   quotients.
@@ -37,6 +42,16 @@ namespace Finsupp
 
 variable {σ : Type*} (p : ℕ)
 
+/-- Each coordinate of the constant exponent vector at `n - 1` is below the positive modulus. -/
+theorem equivFunOnFinite_symm_sub_one_lt {n : ℕ} [Finite σ] (hn : n ≠ 0) (i : σ) :
+    (equivFunOnFinite.symm fun _ : σ ↦ n - 1) i < n := by
+  simpa using Nat.sub_one_lt hn
+
+/-- A residue exponent vector is coordinatewise at most the constant vector at `n - 1`. -/
+theorem mapRange_finVal_le_sub_one {n : ℕ} [NeZero n] [Finite σ] (β : σ →₀ Fin n) :
+    β.mapRange Fin.val (Fin.val_zero n) ≤ (equivFunOnFinite.symm fun _ : σ ↦ n - 1) :=
+  fun i ↦ by simpa using Nat.le_sub_one_of_lt (β i).isLt
+
 /-- Every exponent is `p • μ + ν` for its entrywise quotients `μ` and remainders `ν` by `p`. -/
 theorem nsmul_mapRange_div_add_mapRange_mod (α : σ →₀ ℕ) :
     p • α.mapRange (· / p) (Nat.zero_div p) + α.mapRange (· % p) (Nat.zero_mod p) = α := by
@@ -48,15 +63,9 @@ quotient `μ` and remainder `ν` by `p`. -/
 theorem nsmul_add_eq_nsmul_add_iff {μ μ' ν ν' : σ →₀ ℕ} (hν : ∀ i, ν i < p) (hν' : ∀ i, ν' i < p) :
     p • μ + ν = p • μ' + ν' ↔ μ = μ' ∧ ν = ν' := by
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h.1, h.2]⟩
-  have hi (i : σ) : p * μ i + ν i = p * μ' i + ν' i := by simpa using DFunLike.congr_fun h i
-  have hνν' : ν = ν' := by
-    ext i
-    simpa [Nat.mul_add_mod, Nat.mod_eq_of_lt (hν i), Nat.mod_eq_of_lt (hν' i)] using
-      congrArg (· % p) (hi i)
-  subst hνν'
-  refine ⟨Finsupp.ext fun i ↦ ?_, rfl⟩
-  have hp : 0 < p := Nat.zero_lt_of_lt (hν i)
-  exact Nat.eq_of_mul_eq_mul_left hp (by simpa using hi i)
+  have hi (i : σ) := (Nat.mul_add_eq_mul_add_iff_of_lt (hν i) (hν' i)).1
+    (by simpa using DFunLike.congr_fun h i)
+  exact ⟨Finsupp.ext fun i ↦ (hi i).1, Finsupp.ext fun i ↦ (hi i).2⟩
 
 section ModDivEquiv
 

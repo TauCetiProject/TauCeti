@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Multiquadratic.CandidateGenusField.GaloisGrou
 public import TauCeti.NumberTheory.Multiquadratic.CandidateGenusField.Real.Basic
 import Mathlib.Analysis.Complex.Order
 import Mathlib.FieldTheory.Galois.Basic
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.IntermediateField
 
 /-!
 # The real candidate genus field as a fixed field
@@ -89,14 +90,13 @@ roots of prime-discriminant radicands is stable under complex conjugation, becau
 of each root is either that root or its negative. -/
 noncomputable def candidateGenusFieldConj (hd : Squarefree d) :
     candidateGenusField hd ≃ₐ[ℚ] candidateGenusField hd :=
-  ((candidateGenusField hd).equivMap (Complex.conjAe.restrictScalars ℚ).toAlgHom).trans
-    (IntermediateField.equivOfEq (map_candidateGenusField_conj hd))
+  (candidateGenusField hd).restrictConj (map_candidateGenusField_conj hd)
 
 /-- The restriction of complex conjugation has the expected value in the ambient field `ℂ`. -/
 @[simp] theorem coe_candidateGenusFieldConj_apply (hd : Squarefree d)
     (x : candidateGenusField hd) :
-    ((candidateGenusFieldConj hd x : candidateGenusField hd) : ℂ) = star (x : ℂ) := by
-  rfl
+    ((candidateGenusFieldConj hd x : candidateGenusField hd) : ℂ) = star (x : ℂ) :=
+  (candidateGenusField hd).coe_restrictConj_apply _ x
 
 /-- **Complex conjugation negates exactly the negative prime-discriminant generators.** -/
 @[simp] theorem candidateGenusFieldConj_apply_gen (hd : Squarefree d)
@@ -191,7 +191,7 @@ theorem mem_map_candidateGenusFieldReal_iff (hd : Squarefree d) (x : ℂ) :
   rw [IntermediateField.mem_map]
   constructor
   · rintro ⟨y, hy, rfl⟩
-    exact ⟨y.2, (coe_candidateGenusFieldConj_apply hd y).symm.trans
+    exact ⟨y.property, (coe_candidateGenusFieldConj_apply hd y).symm.trans
       (congrArg Subtype.val ((candidateGenusFieldConj_apply_eq_self_iff hd y).2 hy))⟩
   · rintro ⟨hx, hstar⟩
     exact ⟨⟨x, hx⟩, (candidateGenusFieldConj_apply_eq_self_iff hd _).1

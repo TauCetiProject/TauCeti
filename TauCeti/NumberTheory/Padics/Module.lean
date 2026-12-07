@@ -14,8 +14,12 @@ public import Mathlib.Topology.Algebra.Module.ClosedSubmodule
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.LinearAlgebra.Dual.Defs
+public import Mathlib.LinearAlgebra.Basis.Submodule
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import TauCeti.Algebra.Module.LocalizedModule.Basic
 public import TauCeti.Algebra.Module.Torsion.PrimaryComponent
+public import TauCeti.NumberTheory.Padics.Basic
 import Mathlib.Algebra.Group.Equiv.TypeTags
 import Mathlib.LinearAlgebra.Dimension.Constructions
 
@@ -57,8 +61,21 @@ additive isomorphism between two such modules preserves `Module.finrank`, and `�
   submodule.
 * `TauCeti.isTorsionFree_quotient_pPowerTorsion`: modulo its `p`-power torsion, a `ℤ_p`-module
   is torsion-free.
+* `TauCeti.isLocalizedModule_powers_of_nonZeroDivisors_padicInt`: a localization of
+  `ℤ_p`-modules at the nonzero divisors is one at the powers of `p`.
 * `LinearMap.padicIntCodRestrict`: a `ℚ_[p]`-valued `ℤ_[p]`-linear map with values in
   `ℤ_[p]`, as a `ℤ_[p]`-valued functional.
+* `TauCeti.instContinuousConstSMulPadicInt`, `TauCeti.instContinuousSMulPadicInt`: `ℤ_[p]` acts
+  continuously on a topological `ℚ_[p]`-module through `ℚ_[p]`.
+* `TauCeti.mem_padicInt_pow_smul_top_iff`, `TauCeti.isOpen_padicInt_pow_smul_top`: for a
+  `ℤ_p`-submodule `T` of a `ℚ_p`-module, a vector `t` of `T` lies in `pⁿT` exactly when
+  `p⁻ⁿ t ∈ T`, so `pⁿT` is open in `T` when `T` is open, and `T/pⁿT` is then discrete.
+* `Module.Basis.mem_span_padicInt_iff_norm_repr_le_one`: the `ℤ_p`-span of a `ℚ_p`-basis is the
+  set of vectors whose coordinates have norm at most `1`.
+* `Module.Basis.isOpen_span_padicInt_of_continuous_coord`: the `ℤ_p`-span of a finite
+  `ℚ_p`-basis with continuous coordinate functionals is open.
+* `Module.Basis.isOpen_span_padicInt`: the `ℤ_p`-span of a `ℚ_p`-basis of a finite-dimensional
+  Hausdorff topological vector space is open.
 -/
 
 public section
@@ -267,6 +284,18 @@ noncomputable instance isTorsionFree_quotient_pPowerTorsion {A : Type*} [Ring A]
     Submodule.quotEquivOfEq _ _ restrictScalars_pPowerTorsion
   e.injective.moduleIsTorsionFree _ (map_smul e)
 
+/-- **Localizing at the nonzero divisors of `ℤ_p` is localizing at the powers of `p`.** Every
+nonzero `s ∈ ℤ_p` is a unit times a power of `p`, so a localization of a `ℤ_p`-module at the nonzero
+divisors is one at the powers of `p`: the colimit of `M →p M →p ⋯`. -/
+theorem isLocalizedModule_powers_of_nonZeroDivisors_padicInt {M' : Type*} [AddCommGroup M']
+    [Module ℤ_[p] M'] (f : M →ₗ[ℤ_[p]] M') [IsLocalizedModule (nonZeroDivisors ℤ_[p]) f] :
+    IsLocalizedModule (Submonoid.powers (p : ℤ_[p])) f :=
+  IsLocalizedModule.of_isLocalizedModule_of_le_of_exists_mul_mem _ (nonZeroDivisors ℤ_[p])
+    (powers_le_nonZeroDivisors_of_noZeroDivisors
+      (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero))
+    (fun s ↦ ⟨↑(PadicInt.unitCoeff (nonZeroDivisors.coe_ne_zero s))⁻¹, (s : ℤ_[p]).valuation,
+      by rw [eq_comm, Units.inv_mul_eq_iff_eq_mul]; exact PadicInt.unitCoeff_spec _⟩) f
+
 end TauCeti
 
 end Torsion
@@ -284,7 +313,7 @@ def _root_.LinearMap.padicIntCodRestrict (Φ : X →ₗ[ℤ_[p]] ℚ_[p])
   toFun x := ⟨Φ x, by
     obtain ⟨y, hy⟩ := Submodule.mem_one.mp (h x)
     rw [← hy]
-    exact y.2⟩
+    exact y.property⟩
   map_add' x y := Subtype.ext (map_add Φ x y)
   map_smul' c x := Subtype.ext (map_smul Φ c x)
 
@@ -297,3 +326,105 @@ theorem _root_.LinearMap.coe_padicIntCodRestrict_apply (Φ : X →ₗ[ℤ_[p]] �
 end TauCeti
 
 end IntegralFunctional
+
+section RationalLattices
+
+namespace TauCeti
+
+variable {p : ℕ} [Fact p.Prime] {V : Type*} [AddCommGroup V] [Module ℚ_[p] V] [Module ℤ_[p] V]
+  [IsScalarTower ℤ_[p] ℚ_[p] V] [TopologicalSpace V]
+
+/-- `ℤ_[p]` acts continuously on a topological `ℚ_[p]`-module through `ℚ_[p]`. -/
+instance instContinuousConstSMulPadicInt [ContinuousConstSMul ℚ_[p] V] :
+    ContinuousConstSMul ℤ_[p] V :=
+  IsScalarTower.continuousConstSMul ℤ_[p] ℚ_[p] V
+
+/-- `ℤ_[p]` acts jointly continuously on a topological `ℚ_[p]`-module through `ℚ_[p]`. -/
+instance instContinuousSMulPadicInt [ContinuousSMul ℚ_[p] V] : ContinuousSMul ℤ_[p] V :=
+  IsScalarTower.continuousSMul ℚ_[p]
+
+open scoped Pointwise
+
+omit [TopologicalSpace V] in
+/-- The `p`-adic integer `pⁿ` acts on a `ℚ_[p]`-module as the `p`-adic number `pⁿ`. -/
+theorem padicInt_pow_smul_eq_padic_pow_smul (n : ℕ) (v : V) :
+    (p : ℤ_[p]) ^ n • v = (p : ℚ_[p]) ^ n • v := by
+  rw [← algebraMap_smul ℚ_[p]]
+  simp
+
+omit [TopologicalSpace V] in
+/-- Multiplication by the `p`-adic integer `pⁿ` is bijective on a `ℚ_[p]`-module. -/
+theorem bijective_padicInt_pow_smul (n : ℕ) :
+    Function.Bijective fun v : V ↦ (p : ℤ_[p]) ^ n • v := by
+  simp only [padicInt_pow_smul_eq_padic_pow_smul]
+  exact MulAction.bijective (β := V) (Units.mk0 ((p : ℚ_[p]) ^ n) (pow_ne_zero _ (NeZero.ne _)))
+
+omit [TopologicalSpace V] in
+/-- For a `ℤ_[p]`-submodule `T` of a `ℚ_[p]`-module `V`, a vector `t` of `T` lies in `pⁿT` exactly
+when `p⁻ⁿ • t` lies in `T`. -/
+theorem mem_padicInt_pow_smul_top_iff {T : Submodule ℤ_[p] V} {n : ℕ} {t : T} :
+    t ∈ (p : ℤ_[p]) ^ n • (⊤ : Submodule ℤ_[p] T) ↔ ((p : ℚ_[p]) ^ n)⁻¹ • (t : V) ∈ T := by
+  have hp : (p : ℚ_[p]) ^ n ≠ 0 := pow_ne_zero _ (NeZero.ne _)
+  rw [Submodule.mem_smul_pointwise_iff_exists]
+  constructor
+  · rintro ⟨b, -, rfl⟩
+    rw [Submodule.coe_smul, padicInt_pow_smul_eq_padic_pow_smul, inv_smul_smul₀ hp]
+    exact b.property
+  · intro h
+    refine ⟨⟨_, h⟩, Submodule.mem_top, Subtype.ext ?_⟩
+    rw [Submodule.coe_smul, padicInt_pow_smul_eq_padic_pow_smul, smul_inv_smul₀ hp]
+
+/-- For an open `ℤ_[p]`-submodule `T` of a topological `ℚ_[p]`-module, `pⁿT` is open in `T`, so
+`T/pⁿT` is discrete. -/
+theorem isOpen_padicInt_pow_smul_top [ContinuousConstSMul ℚ_[p] V] {T : Submodule ℤ_[p] V}
+    (hT : IsOpen (T : Set V)) (n : ℕ) :
+    IsOpen (((p : ℤ_[p]) ^ n • (⊤ : Submodule ℤ_[p] T) : Submodule ℤ_[p] T) : Set T) := by
+  have h : (((p : ℤ_[p]) ^ n • (⊤ : Submodule ℤ_[p] T) : Submodule ℤ_[p] T) : Set T) =
+      (fun t : T ↦ ((p : ℚ_[p]) ^ n)⁻¹ • (t : V)) ⁻¹' T := by
+    ext t
+    exact mem_padicInt_pow_smul_top_iff
+  rw [h]
+  exact hT.preimage ((continuous_const_smul _).comp continuous_subtypeVal)
+
+end TauCeti
+
+namespace Module.Basis
+
+variable {p : ℕ} [Fact p.Prime] {V : Type*} [AddCommGroup V] [Module ℚ_[p] V] [Module ℤ_[p] V]
+  [IsScalarTower ℤ_[p] ℚ_[p] V] {ι : Type*}
+
+/-- A vector lies in the `ℤ_[p]`-span of a `ℚ_[p]`-basis exactly when all its coordinates have
+norm at most `1`. -/
+theorem mem_span_padicInt_iff_norm_repr_le_one (b : Module.Basis ι ℚ_[p] V) (v : V) :
+    v ∈ Submodule.span ℤ_[p] (Set.range b) ↔ ∀ i, ‖b.repr v i‖ ≤ 1 := by
+  rw [b.mem_span_iff_repr_mem ℤ_[p]]
+  refine forall_congr' fun i ↦ ⟨?_, fun h ↦ ⟨⟨_, h⟩, PadicInt.algebraMap_apply _⟩⟩
+  rintro ⟨x, hx⟩
+  rw [← hx, PadicInt.algebraMap_apply, ← PadicInt.norm_def]
+  exact x.norm_le_one
+
+/-- The `ℤ_[p]`-span of a finite `ℚ_[p]`-basis whose coordinate functionals are continuous is
+open: it is the finite intersection of the preimages of the open unit ball under the
+coordinates. -/
+theorem isOpen_span_padicInt_of_continuous_coord [TopologicalSpace V] [Finite ι]
+    (b : Module.Basis ι ℚ_[p] V) (hb : ∀ i, Continuous (b.coord i)) :
+    IsOpen (Submodule.span ℤ_[p] (Set.range b) : Set V) := by
+  have h : (Submodule.span ℤ_[p] (Set.range b) : Set V) =
+      ⋂ i, (b.coord i) ⁻¹' Metric.closedBall 0 1 := by
+    ext v
+    simp [mem_span_padicInt_iff_norm_repr_le_one]
+  rw [h]
+  exact isOpen_iInter_of_finite fun i ↦
+    (IsUltrametricDist.isOpen_closedBall (0 : ℚ_[p]) one_ne_zero).preimage (hb i)
+
+/-- The `ℤ_[p]`-span of a `ℚ_[p]`-basis of a finite-dimensional Hausdorff topological vector
+space is open. -/
+theorem isOpen_span_padicInt [TopologicalSpace V] [IsTopologicalAddGroup V]
+    [ContinuousSMul ℚ_[p] V] [T2Space V] [Finite ι] (b : Module.Basis ι ℚ_[p] V) :
+    IsOpen (Submodule.span ℤ_[p] (Set.range b) : Set V) :=
+  have := Module.Finite.of_basis b
+  b.isOpen_span_padicInt_of_continuous_coord fun _ ↦ LinearMap.continuous_of_finiteDimensional _
+
+end Module.Basis
+
+end RationalLattices

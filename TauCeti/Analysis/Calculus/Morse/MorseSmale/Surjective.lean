@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import TauCeti.Analysis.Calculus.BumpFunction.InnerProduct
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Distribution.BumpComp
+import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Dynamics.Flow.Variational
@@ -54,14 +55,18 @@ these sets for a generic perturbation needs.
   stable set of a nondegenerate critical point is) and the span is its tangent space, this is
   transversality of the parametrized flow to it.
 * `TauCeti.isOpen_setOf_range_fderiv_perturbedFlow_sup_span_eq_top`: for a fixed family, spanning
-  is an open condition on the time, the start point and the parameter.
+  is an open condition on the time, the start point and the parameter; so is spanning in the
+  directions of a continuous linear map into the parameter space
+  (`TauCeti.isOpen_setOf_range_fderiv_perturbedFlow_comp_sup_span_eq_top`).
 * `TauCeti.isOpen_setOf_range_fderiv_perturbedFlow_zero_sup_span_eq_top`: at the parameter `0`
   and a fixed time, spanning with the flow direction is an open condition on the start point.
 * `TauCeti.exists_admissible_forall_mem_range_fderiv_perturbedFlow_sup_span_eq_top`: one finite
   family, supported in a prescribed open set, that spans at every point of a compact set of start
   points whose orbits meet that open set.
 * `TauCeti.exists_pos_forall_range_fderiv_perturbedFlow_sup_span_eq_top`: spanning at the
-  parameter `0` on a compact set of start points persists for all small parameters.
+  parameter `0` on a compact set of start points persists for all small parameters, also in the
+  directions of a continuous linear map
+  (`TauCeti.exists_pos_forall_range_fderiv_perturbedFlow_comp_sup_span_eq_top`).
 
 ## References
 
@@ -111,7 +116,7 @@ private theorem span_insert_gradient_range_contribution_eq_top {r : ℕ∞} (hr 
     Submodule.span ℝ (insert (∇ f x)
       (range fun g : {g : E → ℝ // IsAdmissiblePerturbation f g ∧ ContDiff ℝ r g ∧
           tsupport g ⊆ W} ↦
-        contribution f hf x T g.1)) = ⊤ := by
+        contribution f hf x T g.val)) = ⊤ := by
   have hfs : ContDiff ℝ 2 f := hfr.of_le (WithTop.coe_le_coe.2 hr)
   set φ := negativeGradientFlow f hf
   set N : ℝ → E →L[ℝ] E := fun σ ↦ fderiv ℝ (φ (-σ)) (φ σ x)
@@ -126,13 +131,12 @@ private theorem span_insert_gradient_range_contribution_eq_top {r : ℕ∞} (hr 
   have hyx : ⟪∇ f x, y⟫ = 0 :=
     Submodule.inner_right_of_mem_orthogonal (Submodule.subset_span (mem_insert _ _)) hyV
   have hyk : ∀ g : {g : E → ℝ // IsAdmissiblePerturbation f g ∧ ContDiff ℝ r g ∧
-      tsupport g ⊆ W}, ⟪contribution f hf x T g.1, y⟫ = 0 := fun g ↦
+      tsupport g ⊆ W}, ⟪contribution f hf x T g.val, y⟫ = 0 := fun g ↦
     Submodule.inner_right_of_mem_orthogonal
       (Submodule.subset_span (mem_insert_of_mem _ (mem_range_self g))) hyV
   -- The covectors `⟪y, N σ ·⟫`, as vectors.
   set m : ℝ → E := fun σ ↦ ContinuousLinearMap.adjoint (N σ) y
-  have hm : Continuous m :=
-    ((ContinuousLinearMap.adjoint (𝕜 := ℝ)).continuous.comp hN).clm_apply continuous_const
+  have hm : Continuous m := hN.clm_adjoint.clm_apply continuous_const
   -- They annihilate the flow direction.
   have hmgrad : ∀ σ, fderiv ℝ f (φ σ x) (m σ) = 0 := fun σ ↦ by
     have hNg : N σ (∇ f (φ σ x)) = ∇ f x := by
@@ -229,16 +233,17 @@ theorem exists_admissible_range_fderiv_perturbedFlow_sup_span_eq_top {r : ℕ∞
   have hfs : ContDiff ℝ 2 f := hfr.of_le (WithTop.coe_le_coe.2 hr)
   set φ := negativeGradientFlow f hf
   set S := range fun g : {g : E → ℝ // IsAdmissiblePerturbation f g ∧ ContDiff ℝ r g ∧
-    tsupport g ⊆ W} ↦ contribution f hf x T g.1
+    tsupport g ⊆ W} ↦ contribution f hf x T g.val
   obtain ⟨v, hvS, hvspan, -⟩ := Submodule.exists_fun_fin_finrank_span_eq ℝ S
   choose g hg using hvS
-  refine ⟨_, fun i ↦ (g i).1, fun i ↦ (g i).2.1, fun i ↦ (g i).2.2.1, fun i ↦ (g i).2.2.2, ?_⟩
-  have hgc : ∀ i, ContDiff ℝ 2 (g i).1 := fun i ↦ (g i).2.1.contDiff
-  have hgs : ∀ i, HasCompactSupport (g i).1 := fun i ↦ (g i).2.1.hasCompactSupport
+  refine ⟨_, fun i ↦ (g i).val, fun i ↦ (g i).property.1, fun i ↦ (g i).property.2.1, fun i ↦
+      (g i).property.2.2, ?_⟩
+  have hgc : ∀ i, ContDiff ℝ 2 (g i).val := fun i ↦ (g i).property.1.contDiff
+  have hgs : ∀ i, HasCompactSupport (g i).val := fun i ↦ (g i).property.1.hasCompactSupport
   set MT := fderiv ℝ (φ T) x
   set L : EuclideanSpace ℝ (Fin (Module.finrank ℝ (Submodule.span ℝ S))) →ₗ[ℝ] E :=
     ContinuousLinearMap.toLinearMap (((ContinuousLinearMap.fst ℝ E _).comp
-      ((fderiv ℝ (perturbedFlow f (fun i ↦ (g i).1) hf hgc hgs T) (x, 0)).comp
+      ((fderiv ℝ (perturbedFlow f (fun i ↦ (g i).val) hf hgc hgs T) (x, 0)).comp
         (ContinuousLinearMap.inr ℝ E _))) :
       EuclideanSpace ℝ (Fin (Module.finrank ℝ (Submodule.span ℝ S))) →L[ℝ] E)
   have hφd : ∀ t, Differentiable ℝ (φ t) := differentiable_negativeGradientFlow_apply f hf hfs
@@ -247,10 +252,10 @@ theorem exists_admissible_range_fderiv_perturbedFlow_sup_span_eq_top {r : ℕ∞
     refine ⟨-EuclideanSpace.single i 1, ?_⟩
     have hD := fst_fderiv_perturbedFlow_apply_eq_neg_integral hfs hf hgc hgs x
       (-EuclideanSpace.single i 1) T
-    have hsum : ∀ p, ∑ j, (-EuclideanSpace.single i (1 : ℝ)) j • ∇ (g j).1 p = -∇ (g i).1 p :=
+    have hsum : ∀ p, ∑ j, (-EuclideanSpace.single i (1 : ℝ)) j • ∇ (g j).val p = -∇ (g i).val p :=
       fun p ↦ by simp
     calc L (-EuclideanSpace.single i 1)
-        = (fderiv ℝ (perturbedFlow f (fun i ↦ (g i).1) hf hgc hgs T) (x, 0)
+        = (fderiv ℝ (perturbedFlow f (fun i ↦ (g i).val) hf hgc hgs T) (x, 0)
             (0, -EuclideanSpace.single i 1)).1 := by simp [L]
       _ = MT (v i) := by
         rw [hD, ← hg i]
@@ -304,19 +309,20 @@ theorem exists_admissible_range_fderiv_perturbedFlow_sup_span_tangentConeAt_eq_t
   refine Submodule.span_le.2 (Set.singleton_subset_iff.2 ?_)
   simpa using Submodule.neg_mem _ (Submodule.subset_span hmem)
 
-/-- **Spanning is an open condition.** For a family `h` of `C²` compactly supported functions, the
-triples `(t, x, s)` of a time, a start point and a parameter at which the range of the parameter
-derivative of the time-`t` map of the perturbed flow and the gradient of `perturb f h s` at the end
-point together span `E` form an open set. For `‖s‖ ≤ 1` that gradient is the flow direction of the
-perturbation at the end of the orbit. -/
-theorem isOpen_setOf_range_fderiv_perturbedFlow_sup_span_eq_top {ι : Type*} [Fintype ι]
-    {h : ι → E → ℝ} (hfs : ContDiff ℝ 2 f) (hf : LipschitzWith K (∇ f))
-    (hh : ∀ i, ContDiff ℝ 2 (h i)) (hc : ∀ i, HasCompactSupport (h i)) :
+/-- **Spanning in a space of directions is an open condition.** For a family `h` of `C²` compactly
+supported functions and a continuous linear map `L` into its parameter space, the triples
+`(t, x, s)` of a time, a start point and a parameter at which the range of the parameter derivative
+of the time-`t` map of the perturbed flow, restricted to the directions `L v`, and the gradient of
+`perturb f h s` at the end point together span `E` form an open set. -/
+theorem isOpen_setOf_range_fderiv_perturbedFlow_comp_sup_span_eq_top {ι : Type*} [Fintype ι]
+    {h : ι → E → ℝ} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (hfs : ContDiff ℝ 2 f) (hf : LipschitzWith K (∇ f))
+    (hh : ∀ i, ContDiff ℝ 2 (h i)) (hc : ∀ i, HasCompactSupport (h i))
+    (L : V →L[ℝ] EuclideanSpace ℝ ι) :
     IsOpen {q : ℝ × E × EuclideanSpace ℝ ι |
-      LinearMap.range (((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ ι)).comp
+      LinearMap.range ((((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ ι)).comp
           ((fderiv ℝ (perturbedFlow f h hf hh hc q.1) q.2).comp
-            (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι)))) :
-            EuclideanSpace ℝ ι →ₗ[ℝ] E) ⊔
+            (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι)))).comp L) : V →ₗ[ℝ] E) ⊔
         (ℝ ∙ ∇ (perturb f h q.2.2) (perturbedFlow f h hf hh hc q.1 q.2).1) = ⊤} := by
   set Ψ := Function.uncurry (perturbedFlow f h hf hh hc)
   have hΨ : ContDiff ℝ 1 Ψ := contDiff_perturbedFlow hfs hf hh hc
@@ -338,33 +344,51 @@ theorem isOpen_setOf_range_fderiv_perturbedFlow_sup_span_eq_top {ι : Type*} [Fi
         ((EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).continuous.comp
           continuous_snd.snd).smul
           (((hh i).gradient_right (m := 1) (by norm_num)).continuous.comp hΨ1))
-  set A : ℝ × E × EuclideanSpace ℝ ι → (EuclideanSpace ℝ ι × ℝ) →L[ℝ] E := fun q ↦
-    ((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ ι)).comp
+  set A : ℝ × E × EuclideanSpace ℝ ι → (V × ℝ) →L[ℝ] E := fun q ↦
+    (((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ ι)).comp
       ((fderiv ℝ (perturbedFlow f h hf hh hc q.1) q.2).comp
-        (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι)))).coprod
+        (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι)))).comp L).coprod
       (ContinuousLinearMap.toSpanSingleton ℝ (v q))
   have hA : Continuous A := by
     have h1 : Continuous fun q : ℝ × E × EuclideanSpace ℝ ι ↦
-        (ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ ι)).comp
+        ((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ ι)).comp
           ((fderiv ℝ (perturbedFlow f h hf hh hc q.1) q.2).comp
-            (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι))) := by
+            (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι)))).comp L := by
       simp_rw [hD]
-      exact continuous_const.clm_comp
-        (((hΨ.continuous_fderiv one_ne_zero).clm_comp continuous_const).clm_comp continuous_const)
+      exact (continuous_const.clm_comp
+        (((hΨ.continuous_fderiv one_ne_zero).clm_comp continuous_const).clm_comp
+          continuous_const)).clm_comp continuous_const
     have h2 : Continuous fun q ↦ ContinuousLinearMap.toSpanSingleton ℝ (v q) :=
       (ContinuousLinearMap.toSpanSingletonCLE (𝕜 := ℝ) (E := E)).continuous.comp hv
-    exact (ContinuousLinearMap.coprodEquivL (S := ℝ) (𝕜 := ℝ) (E := EuclideanSpace ℝ ι) (F := ℝ)
+    exact (ContinuousLinearMap.coprodEquivL (S := ℝ) (𝕜 := ℝ) (E := V) (F := ℝ)
       (G := E)).continuous.comp (h1.prodMk h2)
   have hset : {q : ℝ × E × EuclideanSpace ℝ ι |
-      LinearMap.range (((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ ι)).comp
+      LinearMap.range ((((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ ι)).comp
           ((fderiv ℝ (perturbedFlow f h hf hh hc q.1) q.2).comp
-            (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι)))) :
-            EuclideanSpace ℝ ι →ₗ[ℝ] E) ⊔ (ℝ ∙ v q) = ⊤} =
+            (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι)))).comp L) : V →ₗ[ℝ] E) ⊔
+        (ℝ ∙ v q) = ⊤} =
       A ⁻¹' {B | Function.Surjective B} := by
     ext q
     simp [A, ContinuousLinearMap.surjective_coprod_toSpanSingleton_iff]
   rw [hset]
   exact isOpen_setOf_surjective.preimage hA
+
+/-- **Spanning is an open condition.** For a family `h` of `C²` compactly supported functions, the
+triples `(t, x, s)` of a time, a start point and a parameter at which the range of the parameter
+derivative of the time-`t` map of the perturbed flow and the gradient of `perturb f h s` at the end
+point together span `E` form an open set. For `‖s‖ ≤ 1` that gradient is the flow direction of the
+perturbation at the end of the orbit. -/
+theorem isOpen_setOf_range_fderiv_perturbedFlow_sup_span_eq_top {ι : Type*} [Fintype ι]
+    {h : ι → E → ℝ} (hfs : ContDiff ℝ 2 f) (hf : LipschitzWith K (∇ f))
+    (hh : ∀ i, ContDiff ℝ 2 (h i)) (hc : ∀ i, HasCompactSupport (h i)) :
+    IsOpen {q : ℝ × E × EuclideanSpace ℝ ι |
+      LinearMap.range (((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ ι)).comp
+          ((fderiv ℝ (perturbedFlow f h hf hh hc q.1) q.2).comp
+            (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι)))) :
+            EuclideanSpace ℝ ι →ₗ[ℝ] E) ⊔
+        (ℝ ∙ ∇ (perturb f h q.2.2) (perturbedFlow f h hf hh hc q.1 q.2).1) = ⊤} := by
+  simpa using isOpen_setOf_range_fderiv_perturbedFlow_comp_sup_span_eq_top hfs hf hh hc
+    (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ ι))
 
 /-- **Spanning at the parameter `0` is an open condition on the start point.** For a family `h` of
 `C²` compactly supported functions and a time `T`, the start points `y` at which the range of the
@@ -413,8 +437,9 @@ theorem exists_admissible_forall_mem_range_fderiv_perturbedFlow_sup_span_eq_top 
             (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ (Fin n))))) :
             EuclideanSpace ℝ (Fin n) →ₗ[ℝ] E) ⊔
         (ℝ ∙ ∇ f (negativeGradientFlow f hf T x)) = ⊤ := fun x ↦ by
-    obtain ⟨σ, hσ, hσW⟩ := hCW x x.2
-    exact exists_admissible_range_fderiv_perturbedFlow_sup_span_eq_top hr hfr hf (hcrit x x.2) hσ
+    obtain ⟨σ, hσ, hσW⟩ := hCW x x.property
+    exact exists_admissible_range_fderiv_perturbedFlow_sup_span_eq_top hr hfr hf
+        (hcrit x x.property) hσ
       (hW.mem_nhds hσW)
   choose n h hh hhr hhW hspan using key
   -- Each family spans on an open set of start points.
@@ -439,6 +464,43 @@ theorem exists_admissible_forall_mem_range_fderiv_perturbedFlow_sup_span_eq_top 
   exact range_fst_fderiv_perturbedFlow_inr_le hfs hf _ _ _ _ (fun k ↦ eqv ⟨⟨x, hxt⟩, k⟩)
     (fun k ↦ by rw [Equiv.symm_apply_apply]) y T
 
+/-- **Spanning in a space of directions persists for small parameters.** If, for a family `h`, a
+time `T` and a continuous linear map `L` into the parameter space, the parameter derivative at `0`
+of `s ↦ φ^{f + ∑ sᵢ hᵢ}_T x` in the directions `L v` spans `E` together with the flow direction
+`∇f(φ_T x)` at every point `x` of a compact set `C`, then for all sufficiently small parameters `s`
+the parameter derivative at `s` in these directions spans `E` together with the gradient of
+`perturb f h s` at the end point, at every point of `C`. -/
+theorem exists_pos_forall_range_fderiv_perturbedFlow_comp_sup_span_eq_top {ι : Type*} [Fintype ι]
+    {h : ι → E → ℝ} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (hfs : ContDiff ℝ 2 f) (hf : LipschitzWith K (∇ f))
+    (hh : ∀ i, ContDiff ℝ 2 (h i)) (hc : ∀ i, HasCompactSupport (h i))
+    (L : V →L[ℝ] EuclideanSpace ℝ ι) {C : Set E} (hC : IsCompact C) {T : ℝ}
+    (hspan : ∀ x ∈ C,
+      LinearMap.range ((((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ ι)).comp
+          ((fderiv ℝ (perturbedFlow f h hf hh hc T) (x, 0)).comp
+            (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι)))).comp L) : V →ₗ[ℝ] E) ⊔
+        (ℝ ∙ ∇ f (negativeGradientFlow f hf T x)) = ⊤) :
+    ∃ δ > 0, ∀ s : EuclideanSpace ℝ ι, ‖s‖ < δ → ∀ x ∈ C,
+      LinearMap.range ((((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ ι)).comp
+          ((fderiv ℝ (perturbedFlow f h hf hh hc T) (x, s)).comp
+            (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι)))).comp L) : V →ₗ[ℝ] E) ⊔
+        (ℝ ∙ ∇ (perturb f h s) (perturbedFlow f h hf hh hc T (x, s)).1) = ⊤ := by
+  have hS := isOpen_setOf_range_fderiv_perturbedFlow_comp_sup_span_eq_top hfs hf hh hc L
+  -- The spanning condition near `(0, x)` for each `x ∈ C`, then uniformly on `C`.
+  have hev : ∀ᶠ s in 𝓝 (0 : EuclideanSpace ℝ ι), ∀ x ∈ C, (T, x, s) ∈
+      {q : ℝ × E × EuclideanSpace ℝ ι |
+        LinearMap.range ((((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ ι)).comp
+            ((fderiv ℝ (perturbedFlow f h hf hh hc q.1) q.2).comp
+              (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι)))).comp L) : V →ₗ[ℝ] E) ⊔
+          (ℝ ∙ ∇ (perturb f h q.2.2) (perturbedFlow f h hf hh hc q.1 q.2).1) = ⊤} := by
+    refine hC.eventually_forall_of_forall_eventually fun x hx ↦ ?_
+    have hcont : Continuous fun z : EuclideanSpace ℝ ι × E ↦ (T, z.2, z.1) :=
+      continuous_const.prodMk (continuous_snd.prodMk continuous_fst)
+    refine hcont.continuousAt.preimage_mem_nhds (hS.mem_nhds ?_)
+    simpa [perturbedFlow_apply_zero, perturb_zero] using hspan x hx
+  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 hev
+  exact ⟨δ, hδ, fun s hs ↦ hball (by rwa [dist_zero_right])⟩
+
 /-- **Spanning persists for small parameters.** If, for a family `h` and a time `T`, the
 parameter derivative at `0` of `s ↦ φ^{f + ∑ sᵢ hᵢ}_T x` spans `E` together with the flow
 direction `∇f(φ_T x)` at every point `x` of a compact set `C`, then for all sufficiently small
@@ -460,21 +522,7 @@ theorem exists_pos_forall_range_fderiv_perturbedFlow_sup_span_eq_top {ι : Type*
             (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι)))) :
             EuclideanSpace ℝ ι →ₗ[ℝ] E) ⊔
         (ℝ ∙ ∇ (perturb f h s) (perturbedFlow f h hf hh hc T (x, s)).1) = ⊤ := by
-  have hS := isOpen_setOf_range_fderiv_perturbedFlow_sup_span_eq_top hfs hf hh hc
-  -- The spanning condition near `(0, x)` for each `x ∈ C`, then uniformly on `C`.
-  have hev : ∀ᶠ s in 𝓝 (0 : EuclideanSpace ℝ ι), ∀ x ∈ C, (T, x, s) ∈
-      {q : ℝ × E × EuclideanSpace ℝ ι |
-        LinearMap.range (((ContinuousLinearMap.fst ℝ E (EuclideanSpace ℝ ι)).comp
-            ((fderiv ℝ (perturbedFlow f h hf hh hc q.1) q.2).comp
-              (ContinuousLinearMap.inr ℝ E (EuclideanSpace ℝ ι)))) :
-              EuclideanSpace ℝ ι →ₗ[ℝ] E) ⊔
-          (ℝ ∙ ∇ (perturb f h q.2.2) (perturbedFlow f h hf hh hc q.1 q.2).1) = ⊤} := by
-    refine hC.eventually_forall_of_forall_eventually fun x hx ↦ ?_
-    have hcont : Continuous fun z : EuclideanSpace ℝ ι × E ↦ (T, z.2, z.1) :=
-      continuous_const.prodMk (continuous_snd.prodMk continuous_fst)
-    refine hcont.continuousAt.preimage_mem_nhds (hS.mem_nhds ?_)
-    simpa [perturbedFlow_apply_zero, perturb_zero] using hspan x hx
-  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 hev
-  exact ⟨δ, hδ, fun s hs ↦ hball (by rwa [dist_zero_right])⟩
+  simpa using exists_pos_forall_range_fderiv_perturbedFlow_comp_sup_span_eq_top hfs hf hh hc
+    (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ ι)) hC (by simpa using hspan)
 
 end TauCeti

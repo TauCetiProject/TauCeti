@@ -47,9 +47,12 @@ in its parameters with no case split.
 * `logisticMeasure_eq_withDensity`, `hasPDF_of_hasLaw_logisticMeasure`,
   `pdf_eq_logisticPDF_of_hasLaw_logisticMeasure` and `rnDeriv_logisticMeasure` — the density;
 * `quantile_logisticMeasure` — the quantile is `m + s * log (u / (1 - u))`;
-* `map_affine_logisticMeasure` — the affine image `a + b X` of a logistic variable `X` with
-  `b ≠ 0` is logistic with location `a + b * m` and scale `|b| * s`;
+* `map_affine_logisticMeasure` and `hasLaw_affine_logisticMeasure` — the affine image `a + b X`
+  of a logistic variable `X` with `b ≠ 0` is logistic with location `a + b * m` and scale
+  `|b| * s`;
 * `measurable_logisticMeasure` — the family is measurable in its two parameters.
+* the results in `ProbabilityTheory.HasLaw` transfer the cdf formula to every random variable
+  with a logistic law.
 
 ## Implementation
 
@@ -406,6 +409,13 @@ theorem map_affine_logisticMeasure (m s : ℝ) {a b : ℝ} (hb : b ≠ 0) :
     rw [hy, abs_of_pos hb']
     field_simp
 
+/-- Affine transport of a logistic random variable. For a nonzero slope, the location transforms
+to `a + b * m` and the scale to `|b| * s`. -/
+theorem hasLaw_affine_logisticMeasure {a b : ℝ} (hb : b ≠ 0)
+    (hX : HasLaw X (logisticMeasure m s) P) :
+    HasLaw (fun ω ↦ a + b * X ω) (logisticMeasure (a + b * m) (|b| * s)) P :=
+  (HasLaw.mk (by fun_prop) (map_affine_logisticMeasure m s hb)).fun_comp hX
+
 /-- **The logistic family is measurable in its parameters**, so it can be packaged as a
 kernel. -/
 @[fun_prop]
@@ -416,3 +426,21 @@ theorem measurable_logisticMeasure : Measurable fun p : ℝ × ℝ => logisticMe
 end Probability
 
 end TauCeti
+
+namespace ProbabilityTheory.HasLaw
+
+open MeasureTheory Set TauCeti.Probability
+
+variable {m s : ℝ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+
+/-- The threshold probability of a positive-scale logistic random variable is the sigmoid of its
+standardized threshold. -/
+theorem measureReal_le_logisticMeasure
+    (hX : HasLaw X (logisticMeasure m s) P) (hs : 0 < s) (x : ℝ) :
+    P.real {ω | X ω ≤ x} = Real.sigmoid ((x - m) / s) := by
+  have : IsProbabilityMeasure (logisticMeasure m s) :=
+    TauCeti.Probability.isProbabilityMeasure_logisticMeasure hs m
+  rw [hX.measureReal_eq (p := fun y : ℝ ↦ y ≤ x) measurableSet_Iic, Iic_def,
+    ← cdf_eq_real, TauCeti.Probability.cdf_logisticMeasure_eq hs]
+
+end ProbabilityTheory.HasLaw

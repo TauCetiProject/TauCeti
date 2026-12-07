@@ -116,7 +116,7 @@ theorem classifyingSpaceFirstHomologyAddEquiv_map_torusLoop (n : ι → ℤ) :
     classifyingSpaceFirstHomologyAddEquiv (ι → Multiplicative ℤ)
       ((HomologicalComplex.homologyMap ((singularChains ℤ).map
         (TopCat.ofHom (torusHomotopyEquivClassifyingSpace p hp).toFun)) 1).hom
-          (H₁AddEquivHomology _ (loopClass (torusLoop p n)))) =
+          (H₁AddEquivHomology ℤ _ (loopClass ℤ (torusLoop p n)))) =
       Additive.ofMul (Group.Abelianization.of (fun i ↦ Multiplicative.ofAdd (n i))) := by
   rw [← hurewiczHomologyAddEquiv_ofMul_of_mk,
     classifyingSpaceFirstHomologyAddEquiv_homologyMap_hurewiczHomologyAddEquiv _
@@ -145,7 +145,7 @@ theorem classifyingSpaceFirstHomologyAddEquivGroupHomology_map_torusLoop (n : ι
     classifyingSpaceFirstHomologyAddEquivGroupHomology (ι → Multiplicative ℤ)
       ((HomologicalComplex.homologyMap ((singularChains ℤ).map
         (TopCat.ofHom (torusHomotopyEquivClassifyingSpace p hp).toFun)) 1).hom
-          (H₁AddEquivHomology _ (loopClass (torusLoop p n)))) =
+          (H₁AddEquivHomology ℤ _ (loopClass ℤ (torusLoop p n)))) =
       groupHomology.H1π (Rep.trivial ℤ (ι → Multiplicative ℤ) ℤ)
         ((groupHomology.cycles₁IsoOfIsTrivial (Rep.trivial ℤ (ι → Multiplicative ℤ) ℤ)).inv
           (Finsupp.single (fun i ↦ Multiplicative.ofAdd (n i)) 1)) := by
@@ -212,7 +212,7 @@ theorem piCircleSingularHomologyIsoGroupHomology_hom (n : ℕ) :
       ((singularHomologyFunctor (ModuleCat.{u} k) n).obj (𝟙_ _)).map
           (TopCat.ofHom (Homeomorph.piCongrRight fun _ : ι ↦
             (AddCircle.homeomorphCircle (one_ne_zero (α := ℝ))).trans
-              Homeomorph.ulift.{u}.symm).symm) ≫
+              Homeomorph.ulift.{u}.symm).symm.toContinuousMap) ≫
         (torusSingularHomologyIsoGroupHomology k (fun _ : ι ↦ (1 : ℝ))
           (fun _ ↦ one_ne_zero) n).hom := by
   -- Unfold the unexposed definition; the composite then holds by `rfl`.
@@ -229,7 +229,7 @@ theorem piCircleSingularHomologyIsoGroupHomology_inv (n : ℕ) :
         ((singularHomologyFunctor (ModuleCat.{u} k) n).obj (𝟙_ _)).map
           (TopCat.ofHom (Homeomorph.piCongrRight fun _ : ι ↦
             (AddCircle.homeomorphCircle (one_ne_zero (α := ℝ))).trans
-              Homeomorph.ulift.{u}.symm)) := by
+              Homeomorph.ulift.{u}.symm).toContinuousMap) := by
   -- Unfold the unexposed definition; the composite then holds by `rfl`.
   rw [piCircleSingularHomologyIsoGroupHomology]
   rfl

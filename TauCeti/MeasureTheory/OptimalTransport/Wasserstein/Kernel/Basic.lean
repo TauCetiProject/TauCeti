@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.Duality.Compact
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Duality
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.FiniteSupport
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Pushforward
+import TauCeti.Probability.Kernel.Composition.Power
 
 /-!
 # The Wasserstein distance under Markov kernels
@@ -37,7 +38,9 @@ have finite `p`-moment.
 * `TauCeti.wassersteinEDist_comp_le_eLpNorm` — the Wasserstein distance of two mixtures is at most
   the `L^p (π)` seminorm of any almost-everywhere bound on the pointwise distances of the kernels;
 * `TauCeti.wassersteinEDist_comp_le_mul` — a Markov kernel with `W_p (κ x, κ y) ≤ L d(x, y)`
-  satisfies `W_p (κ ∘ₘ μ, κ ∘ₘ ν) ≤ L W_p (μ, ν)`.
+  satisfies `W_p (κ ∘ₘ μ, κ ∘ₘ ν) ≤ L W_p (μ, ν)`;
+* `ProbabilityTheory.Kernel.wassersteinEDist_pow_comp_le` — on a bounded space, iterating gives
+  `W_p ((κ ^ t) ∘ₘ μ, (κ ^ t) ∘ₘ ν) ≤ L ^ t W_p (μ, ν)` for a Markov kernel `κ` on it.
 
 ## References
 
@@ -143,7 +146,7 @@ private theorem wassersteinEDist_map_comp_map_comp_le_eLpNorm (hp1 : 1 ≤ p) (h
     (lintegral_mono_ae (hκη.mono fun z hz ↦ ?_))
   -- pointwise, weak duality for the pair of kernel laws
   refine (ofReal_integral_add_integral_le_wassersteinEDist_add_rpow hp1 hp
-    (measurable_subtype_coe.comp hq₁) (measurable_subtype_coe.comp hq₂)
+    (measurable_subtypeVal.comp hq₁) (measurable_subtypeVal.comp hq₂)
     (fun y y' ↦ hfeas (q₁ y) (q₂ y')) (hf₁ _) (hf₂ _)).trans (ENNReal.rpow_le_rpow hz hr.le)
 
 /-- **The quantized estimate.** For quantizers `Q₁`, `Q₂` with values in a common finite set, the
@@ -176,13 +179,13 @@ private theorem wassersteinEDist_map_comp_map_comp_le (hp1 : 1 ≤ p) (hp : p �
   have he₁ : Measurable e₁ := measurable_eLpNorm_kernel κ hd₁.stronglyMeasurable
   have he₂ : Measurable e₂ := measurable_eLpNorm_kernel η hd₂.stronglyMeasurable
   -- the inclusion of `t` is an isometry, so it does not increase the distance
-  have hα : α.map (↑) = (κ ∘ₘ μ).map Q₁ := Measure.map_map measurable_subtype_coe hq₁
-  have hβ : β.map (↑) = (η ∘ₘ ν).map Q₂ := Measure.map_map measurable_subtype_coe hq₂
+  have hα : α.map (↑) = (κ ∘ₘ μ).map Q₁ := Measure.map_map measurable_subtypeVal hq₁
+  have hβ : β.map (↑) = (η ∘ₘ ν).map Q₂ := Measure.map_map measurable_subtypeVal hq₂
   have hincl : wassersteinEDist p ((κ ∘ₘ μ).map Q₁) ((η ∘ₘ ν).map Q₂) ≤
       wassersteinEDist p α β := by
     rw [← hα, ← hβ]
-    simpa using wassersteinEDist_map_le_mul measurable_edist measurable_subtype_coe
-      isometry_subtype_coe.lipschitzWith α β (p := p)
+    simpa using wassersteinEDist_map_le_mul measurable_edist measurable_subtypeVal
+      isometry_subtypeVal.lipschitzWith α β (p := p)
   -- on the finite subspace, strong duality compares the distance with the source coupling
   set G : X × X' → ℝ≥0∞ := fun z ↦ g z + (e₁ z.1 + e₂ z.2)
   have hGm : AEMeasurable G π :=
@@ -288,3 +291,30 @@ theorem wassersteinEDist_comp_le_mul [PseudoEMetricSpace X] (hp1 : 1 ≤ p) (hp 
   exact (hcoupling π hπ).not_gt hobj
 
 end TauCeti
+
+namespace ProbabilityTheory.Kernel
+
+open TauCeti
+
+variable {S : Type*} [MeasurableSpace S] [PseudoMetricSpace S] [OpensMeasurableSpace S]
+  [TopologicalSpace.SeparableSpace S] [StandardBorelSpace S] [BoundedSpace S] {p : ℝ≥0∞}
+  {c : ℝ≥0}
+
+/-- **Contraction of the `t`-step laws.** On a bounded separable pseudometric space with a standard
+Borel measurable structure containing the open sets, if the rows of a Markov kernel `κ` satisfy
+`W_p (κ x, κ y) ≤ c * edist x y` for all pairs, with `1 ≤ p < ∞`, then
+`W_p ((κ ^ t) ∘ₘ μ, (κ ^ t) ∘ₘ ν) ≤ c ^ t * W_p (μ, ν)` for all probability measures `μ` and `ν`. -/
+theorem wassersteinEDist_pow_comp_le (κ : Kernel S S) [IsMarkovKernel κ] (hp1 : 1 ≤ p)
+    (hp : p ≠ ∞) (hκ : ∀ x y, wassersteinEDist p (κ x) (κ y) ≤ c * edist x y) (t : ℕ)
+    (μ ν : Measure S) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
+    wassersteinEDist p ((κ ^ t : Kernel S S) ∘ₘ μ) ((κ ^ t : Kernel S S) ∘ₘ ν) ≤
+      c ^ t * wassersteinEDist p μ ν := by
+  have : Nonempty S := nonempty_of_isProbabilityMeasure μ
+  induction t with
+  | zero => simp [one_def]
+  | succ t ih =>
+    rw [pow_succ', mul_def, ← Measure.comp_assoc, ← Measure.comp_assoc, pow_succ', mul_assoc]
+    exact (wassersteinEDist_comp_le_mul hp1 hp (hasFiniteMoment_of_boundedSpace _)
+      (hasFiniteMoment_of_boundedSpace _) hκ).trans (by gcongr)
+
+end ProbabilityTheory.Kernel

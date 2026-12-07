@@ -49,12 +49,15 @@ fields `F_N`.
 * `Subgroup.CompactifiedQuotient.laurentQExpansion_aeval`: the expansion of a polynomial in `F`.
 * `Subgroup.CompactifiedQuotient.orderTop_laurentQExpansion`: the order at the cusp.
 * `Subgroup.CompactifiedQuotient.laurentQExpansion_coeff_zero_eq_finitePart`: the value at the cusp.
-* `Subgroup.CompactifiedQuotient.hasSum_laurentQExpansion`: convergence near the cusp.
+* `Subgroup.CompactifiedQuotient.hasSum_laurentQExpansion`: convergence near the cusp, for the
+  pullback, which has the width as a period (`Subgroup.CompactifiedQuotient.periodic_finitePart`).
 * `Subgroup.CompactifiedQuotient.laurentQExpansion_ofMeromorphic`: the expansion of the
   meromorphic function defined by a function meromorphic at every point.
 * `Subgroup.CompactifiedQuotient.coeffSubfield`, `Subgroup.CompactifiedQuotient.mem_coeffSubfield`
   and `Subgroup.CompactifiedQuotient.mem_coeffSubfield_iff_exists_mapRingHom_eq`: the subfield of
   functions with coefficients in a subfield of `ℂ`.
+* `Subgroup.CompactifiedQuotient.mapRingHom_laurentQExpansion_eq_of_mem_coeffSubfield`: a
+  coefficient map fixing that subfield pointwise fixes their expansions.
 * `Subgroup.CompactifiedQuotient.laurentQExpansion_compactifiedQuotientComap` and
   `Subgroup.CompactifiedQuotient.compactifiedQuotientComap_mem_coeffSubfield_iff`: the expansion
   and the coefficients of a pullback along the map induced by an inclusion of subgroups.
@@ -107,7 +110,7 @@ theorem meromorphicAt_cuspFunction_finitePart (F : MeromorphicFunction Γ.Compac
 
 /-- The pullback of a meromorphic function on the compactified quotient, read in the scaling of
 `D`, is periodic with the width of `D` as a period. -/
-private theorem periodic_finitePart (F : MeromorphicFunction Γ.CompactifiedQuotient) :
+theorem periodic_finitePart (F : MeromorphicFunction Γ.CompactifiedQuotient) :
     Periodic ((fun z ↦ F.finitePart (ofQuotient (Quotient.mk _ (D.scaling⁻¹ • z)))) ∘ ofComplex)
       D.width :=
   TauCeti.Subgroup.CuspDatum.periodic_comp_ofComplex_inv_smul D
@@ -126,19 +129,19 @@ def laurentQExpansion : MeromorphicFunction Γ.CompactifiedQuotient →ₐ[ℂ] 
     simp only [MeromorphicFunction.finitePart_one, Pi.one_apply]
     exact TauCeti.UpperHalfPlane.laurentQExpansion_const _ 1 |>.trans (map_one _)
   map_mul' F G := by
-    rw [TauCeti.UpperHalfPlane.laurentQExpansion_congr D.width_pos
+    rw [TauCeti.UpperHalfPlane.laurentQExpansion_congr
       (cuspFunction_eventuallyEq_of_eventuallyEq D
         (MeromorphicFunction.finitePart_mul_eventuallyEq F G _))]
-    exact TauCeti.UpperHalfPlane.laurentQExpansion_mul D.width_pos
+    exact TauCeti.UpperHalfPlane.laurentQExpansion_mul
       (meromorphicAt_cuspFunction_finitePart D F) (meromorphicAt_cuspFunction_finitePart D G)
   map_zero' := by
     simp only [MeromorphicFunction.finitePart_zero, Pi.zero_apply]
     exact TauCeti.UpperHalfPlane.laurentQExpansion_const _ 0 |>.trans (map_zero _)
   map_add' F G := by
-    rw [TauCeti.UpperHalfPlane.laurentQExpansion_congr D.width_pos
+    rw [TauCeti.UpperHalfPlane.laurentQExpansion_congr
       (cuspFunction_eventuallyEq_of_eventuallyEq D
         (MeromorphicFunction.finitePart_add_eventuallyEq F G _))]
-    exact TauCeti.UpperHalfPlane.laurentQExpansion_add D.width_pos
+    exact TauCeti.UpperHalfPlane.laurentQExpansion_add
       (meromorphicAt_cuspFunction_finitePart D F) (meromorphicAt_cuspFunction_finitePart D G)
   commutes' c := by
     simp only [MeromorphicFunction.finitePart_algebraMap]
@@ -171,7 +174,7 @@ theorem laurentQExpansion_aeval (F : MeromorphicFunction Γ.CompactifiedQuotient
 `F` at the cusp of `D`. -/
 theorem orderTop_laurentQExpansion (F : MeromorphicFunction Γ.CompactifiedQuotient) :
     (laurentQExpansion D F).orderTop = MeromorphicFunction.order (ofCusp D.cuspOrbit) F := by
-  rw [laurentQExpansion_apply, TauCeti.UpperHalfPlane.orderTop_laurentQExpansion D.width_pos
+  rw [laurentQExpansion_apply, TauCeti.UpperHalfPlane.orderTop_laurentQExpansion
     (meromorphicAt_cuspFunction_finitePart D F), MeromorphicFunction.order_apply,
     meromorphicOrderAt_ofCusp (F := F.finitePart) D fun _ ↦ rfl,
     TauCeti.Subgroup.CuspDatum.cuspExtension_def]
@@ -191,7 +194,7 @@ theorem laurentQExpansion_coeff_zero_eq_finitePart (hF : F (ofCusp D.cuspOrbit) 
       (fun z ↦ F.finitePart (ofQuotient (Quotient.mk _ (D.scaling⁻¹ • z))))) 0 :=
     (meromorphicAt_cuspFunction_finitePart D F).analyticAt (hcont.congr heq.symm)
   rw [laurentQExpansion_apply,
-    TauCeti.UpperHalfPlane.laurentQExpansion_coeff_zero_of_analyticAt D.width_pos han,
+    TauCeti.UpperHalfPlane.laurentQExpansion_coeff_zero_of_analyticAt han,
     heq.eq_of_nhds, comp_apply, cuspChart_symm_zero]
 
 /-- **Convergence of the Laurent `q`-expansion.** Sufficiently high in the upper half-plane, the
@@ -212,7 +215,7 @@ theorem laurentQExpansion_ofMeromorphic {H : Γ.CompactifiedQuotient → ℂ}
     laurentQExpansion D (MeromorphicFunction.ofMeromorphic hH) =
       TauCeti.UpperHalfPlane.laurentQExpansion D.width
         fun z ↦ H (ofQuotient (Quotient.mk _ (D.scaling⁻¹ • z))) :=
-  TauCeti.UpperHalfPlane.laurentQExpansion_congr D.width_pos
+  TauCeti.UpperHalfPlane.laurentQExpansion_congr
     (cuspFunction_eventuallyEq_of_eventuallyEq D
       (MeromorphicFunction.finitePart_ofMeromorphic_eventuallyEq hH _))
 
@@ -240,7 +243,7 @@ theorem mem_coeffSubfield_iff_exists_mapRingHom_eq {K : Subfield ℂ} :
     F ∈ coeffSubfield D K ↔
       ∃ φ : LaurentSeries K, HahnSeries.mapRingHom K.subtype φ = laurentQExpansion D F := by
   rw [← RingHom.mem_rangeS, HahnSeries.mem_map_rangeS, mem_coeffSubfield]
-  exact forall_congr' fun n ↦ ⟨fun h ↦ ⟨⟨_, h⟩, rfl⟩, fun ⟨c, hc⟩ ↦ hc ▸ c.2⟩
+  exact forall_congr' fun n ↦ ⟨fun h ↦ ⟨⟨_, h⟩, rfl⟩, fun ⟨c, hc⟩ ↦ hc ▸ c.property⟩
 
 /-- A constant function lies in `coeffSubfield D K` exactly when its value lies in `K`. -/
 @[simp]
@@ -262,6 +265,15 @@ theorem coeffSubfield_mono {K L : Subfield ℂ} (h : K ≤ L) : coeffSubfield D 
 theorem coeffSubfield_top : coeffSubfield D (⊤ : Subfield ℂ) = ⊤ :=
   eq_top_iff.mpr fun _ _ ↦ (mem_coeffSubfield D).mpr fun _ ↦ Subfield.mem_top _
 
+/-- A coefficient map fixing every element of `K` fixes the Laurent `q`-expansion of a meromorphic
+function with coefficients in `K`. -/
+theorem mapRingHom_laurentQExpansion_eq_of_mem_coeffSubfield {K : Subfield ℂ} {σ : ℂ →+* ℂ}
+    (hσ : ∀ x ∈ K, σ x = x) (hF : F ∈ coeffSubfield D K) :
+    HahnSeries.mapRingHom σ (laurentQExpansion D F) = laurentQExpansion D F := by
+  ext n
+  rw [HahnSeries.coeff_mapRingHom]
+  exact hσ _ ((mem_coeffSubfield D).mp hF n)
+
 /-! ### Pullback along maps of compactified quotients -/
 
 section Comap
@@ -279,7 +291,7 @@ theorem laurentQExpansion_compactifiedQuotientComap (hσ : D.scaling = E.scaling
     laurentQExpansion D (compactifiedQuotientComap h F) =
       LaurentSeries.expand ℂ d (laurentQExpansion E F) := by
   rw [laurentQExpansion_apply, laurentQExpansion_apply, finitePart_compactifiedQuotientComap, hσ,
-    hw, ← TauCeti.UpperHalfPlane.laurentQExpansion_pnat_mul E.width_pos (periodic_finitePart E F)
+    hw, ← TauCeti.UpperHalfPlane.laurentQExpansion_pnat_mul (periodic_finitePart E F)
       (meromorphicAt_cuspFunction_finitePart E F)]
   simp only [comp_apply, compactifiedQuotientMap_ofQuotient, TauCeti.Setoid.map_of_le_mk]
 

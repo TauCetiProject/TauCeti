@@ -286,8 +286,8 @@ variable [Finite V]
 signed path-length grading of `Z` with its transport to `Zᵐᵒᵖ`, so that `x ⊗ op y` has degree
 `deg x + deg y`. -/
 -- The tensor bifunctor and its instances need this category index to reduce to the factor gradings.
-noncomputable abbrev zigzagEnvelopingGrading : InternalGrading k (𝒵ᵉ) :=
-  let Γ : InternalGrading k 𝒵 :=
+noncomputable abbrev zigzagEnvelopingGrading : InternalGrading k (𝒵ᵉ) ℤ :=
+  let Γ : InternalGrading k 𝒵 ℤ :=
     ⟨zigzagAlgebraIntegerGrade k G, isInternal_zigzagAlgebraIntegerGrade k G⟩
   Γ.tensorProduct Γ.opposite
 
@@ -328,7 +328,7 @@ theorem mul_mem_zigzagEnvelopingGrading {m n : ℤ} {u v : 𝒵ᵉ}
     (hu : u ∈ (zigzagEnvelopingGrading k G).piece m)
     (hv : v ∈ (zigzagEnvelopingGrading k G).piece n) :
     u * v ∈ (zigzagEnvelopingGrading k G).piece (m + n) := by
-  let Γ : InternalGrading k 𝒵 :=
+  let Γ : InternalGrading k 𝒵 ℤ :=
     ⟨zigzagAlgebraIntegerGrade k G, isInternal_zigzagAlgebraIntegerGrade k G⟩
   have hle : (zigzagEnvelopingGrading k G).piece m ≤
       (LinearMap.homogeneousSubmodule (S := k) (zigzagEnvelopingGrading k G).piece
@@ -372,7 +372,8 @@ theorem smul_mem_zigzagBimoduleGrade {m n : ℤ} {u : 𝒵ᵉ} {z : Bimodule (Al
     refine iSup_le fun p => Submodule.map₂_le.mpr fun x hx y' hy' => ?_
     obtain ⟨y, hy, rfl⟩ := Submodule.mem_map.mp hy'
     simp only [Submodule.mem_comap, TensorProduct.mk_apply, LinearMap.coe_comp,
-      Function.comp_apply, LinearEquiv.coe_coe, coe_opLinearEquiv, μ, AlgHom.toLinearMap_apply,
+      Function.comp_apply, LinearEquiv.coe_toLinearMap, coe_opLinearEquiv, μ,
+          AlgHom.toLinearMap_apply,
       LinearMap.applyₗ_apply_apply, Bimodule.toEnd_tmul_apply, AlgHom.id_apply, unop_op]
     have hdeg : m + n = p + n + (m - p) := by abel
     rw [hdeg]
@@ -418,7 +419,7 @@ theorem isHomogeneous_zigzagBraidBimodule (i : V) :
   have hmul : LinearMap.mulRight k (e ⊗ₜ[k] op e : 𝒵ᵉ) =
       TensorProduct.map (LinearMap.mulRight k e) (LinearMap.mulRight k (op e)) :=
     TensorProduct.ext' fun _ _ ↦ by simp
-  let Γ : InternalGrading k 𝒵 :=
+  let Γ : InternalGrading k 𝒵 ℤ :=
     ⟨zigzagAlgebraIntegerGrade k G, isInternal_zigzagAlgebraIntegerGrade k G⟩
   have hleft : LinearMap.IsHomogeneous (LinearMap.mulRight k e) Γ.piece Γ.piece 0 :=
     LinearMap.isHomogeneous_def.2 fun _ _ hx ↦ mul_mem_zigzagAlgebraIntegerGrade k G hx he
@@ -436,7 +437,7 @@ theorem isInternal_zigzagBraidBimoduleGrade (i : V) :
     DirectSum.IsInternal (zigzagBraidBimoduleGrade k G i) :=
   DirectSum.isInternal_comap (zigzagEnvelopingGrading k G).piece _
     ((zigzagBraidBimodule k G i).subtype.restrictScalars k) Subtype.val_injective
-    (fun _ _ ↦ Iff.rfl) fun p u ↦ ⟨⟨_, isHomogeneous_zigzagBraidBimodule i p u.2⟩, rfl⟩
+    (fun _ _ ↦ Iff.rfl) fun p u ↦ ⟨⟨_, isHomogeneous_zigzagBraidBimodule i p u.property⟩, rfl⟩
 
 /-- **The evaluation has internal degree `0`**: it is a degree-`0` map `P_i ⊗_k e_i Z → Z` of
 graded bimodules. -/

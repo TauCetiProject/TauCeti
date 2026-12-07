@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Trace
-public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace
+public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.SignedCheckedR
 public import TauCeti.LinearAlgebra.Finsupp.ProductDensity
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # Atomic tensor models of Markov traces on the type-A Hecke algebra
@@ -42,7 +43,10 @@ on all the finite Hecke algebras are the restrictions of the Ocneanu trace with 
 (`TauCeti.TypeAHeckeAlgebra.atomicTrace_eq_ocneanuTrace`). For instance, `r + 1` positive letters
 with weights proportional to `1, Q, …, Q ^ r`, `Q = q ^ 2`, realize the parameter
 `z = q ^ (2 * r + 1) / [r + 1]_Q` (`TauCeti.TypeAHeckeAlgebra.atomicTrace_geometric_eq`); for a
-single letter this is the index character `z = q`.
+single letter this is the index character `z = q`. Dually, `r + 1` negative letters with weights
+proportional to `Q ^ r, …, Q, 1`, decreasing along the order of the alphabet, realize the parameter
+`z = -q⁻¹ / [r + 1]_Q` (`TauCeti.TypeAHeckeAlgebra.atomicTrace_negGeometric_eq`); for a single
+letter this is the sign character `z = -q⁻¹`.
 
 Positivity is not considered: everything here is algebraic, over any commutative ring.
 
@@ -65,6 +69,9 @@ Positivity is not considered: everything here is algebraic, over any commutative
 * `TauCeti.TypeAHeckeAlgebra.atomicTrace_strandIncl_mul_T_last`: the Markov rule.
 * `TauCeti.TypeAHeckeAlgebra.atomicTrace_eq_ocneanuTrace`: **the atomic trace is the Ocneanu
   trace.**
+* `TauCeti.TypeAHeckeAlgebra.atomicTrace_geometric_eq` and
+  `TauCeti.TypeAHeckeAlgebra.atomicTrace_negGeometric_eq`: the geometric models on positive and on
+  negative letters.
 
 ## References
 
@@ -123,8 +130,8 @@ theorem commute_productDensity_signedChecked (p : ι → R) (x : TypeAHeckeAlgeb
     Commute (productDensity p) (signedChecked pos q x) := by
   have hx : signedChecked pos q x ∈
       Algebra.adjoin R (Set.range (signedChecked pos q ∘ T (n := n) q)) := by
-    rw [Set.range_comp, ← AlgHom.map_adjoin, adjoin_range_T]
-    exact ⟨x, trivial, rfl⟩
+    rw [Set.range_comp, Algebra.adjoin_image_eq_range _ adjoin_range_T]
+    exact AlgHom.mem_range_self _ x
   refine Algebra.commute_of_mem_adjoin_of_forall_mem_commute hx ?_
   rintro _ ⟨i, rfl⟩
   simpa using (commute_productDensity_signedCheckedR pos p (q : R) _ _).smul_right _
@@ -366,6 +373,41 @@ theorem atomicTrace_geometric_eq {r : ℕ} {c : R}
     have hg := geom_sum_Ico_mul ((q : R) ^ 2) (show (b : ℕ) + 1 ≤ r + 1 by omega)
     simp only [↓reduceIte, hI]
     linear_combination c * hg
+
+/-- **A negative geometric atomic model.** On `r + 1` negative letters with weights
+`c * Q ^ (r - a)`, `Q = q ^ 2`, normalized by `c * [r + 1]_Q = 1`, the atomic trace is the
+Ocneanu trace with parameter `z = -(c * q⁻¹)`. For a single letter this is the sign character
+`z = -q⁻¹`. -/
+theorem atomicTrace_negGeometric_eq {r : ℕ} {c : R}
+    (hc : c * ∑ a ∈ Finset.range (r + 1), ((q : R) ^ 2) ^ a = 1)
+    (x : TypeAHeckeAlgebra R q n) :
+    atomicTrace (fun _ : Fin (r + 1) ↦ False) q (fun a ↦ c * ((q : R) ^ 2) ^ (a.rev : ℕ)) n x =
+      InfiniteTypeAHeckeAlgebra.ocneanuTrace R q (-(c * ↑q⁻¹)) (toInfinite R q n x) := by
+  refine atomicTrace_eq_ocneanuTrace _ q _ ?_ (fun b ↦ ?_) x
+  · -- Reindexing by `Fin.rev` turns the weights into the increasing geometric weights `Q ^ a`.
+    rw [← Finset.mul_sum, ← hc, ← Fin.sum_univ_eq_sum_range (fun a ↦ ((q : R) ^ 2) ^ a)]
+    exact congrArg (c * ·) (Fintype.sum_equiv Fin.revPerm _ _ fun _ ↦ rfl)
+  · -- The letters after `b` carry the geometric weights `Q ^ j`, `j < r - b`.
+    have hI : ∑ a : Fin (r + 1) with b < a, c * ((q : R) ^ 2) ^ (a.rev : ℕ) =
+        c * ∑ j ∈ Finset.range (b.rev : ℕ), ((q : R) ^ 2) ^ j := by
+      rw [← Finset.mul_sum]
+      congr 1
+      have h : ∑ a : Fin (r + 1) with b < a, ((q : R) ^ 2) ^ (a.rev : ℕ) =
+          ∑ a : Fin (r + 1) with a < b.rev, ((q : R) ^ 2) ^ (a : ℕ) :=
+        Finset.sum_nbij' Fin.rev Fin.rev (by simp [Fin.lt_rev_iff]) (by simp [Fin.lt_rev_iff])
+          (by simp) (by simp) (by simp)
+      rw [h, Finset.sum_filter]
+      refine (Fin.sum_univ_eq_sum_range
+        (fun a ↦ if a < (b.rev : ℕ) then ((q : R) ^ 2) ^ a else 0) (r + 1)).trans ?_
+      rw [← Finset.sum_filter]
+      congr 1
+      ext a
+      simp only [Finset.mem_filter, Finset.mem_range]
+      omega
+    have hg := geom_sum_mul ((q : R) ^ 2) (b.rev : ℕ)
+    have hq : (q : R) * ((q⁻¹ : Rˣ) : R) = 1 := Units.mul_inv q
+    simp only [↓reduceIte, hI]
+    linear_combination c * hg + c * hq
 
 end TypeAHeckeAlgebra
 

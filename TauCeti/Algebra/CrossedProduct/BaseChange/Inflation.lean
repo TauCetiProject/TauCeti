@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.CrossedProduct.Inflation
-public import TauCeti.FieldTheory.GaloisCohomology.UnitsRestriction
+public import TauCeti.FieldTheory.GaloisCohomology.Units.Restriction
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Subextension
 
 /-!
@@ -84,7 +84,7 @@ theorem inflateClass_galoisResUnits :
   let := hloc L
   let φ : AbsoluteGaloisGroup L →ₜ* AbsoluteGaloisGroup K :=
     (ContinuousMonoidHom.subgroupSubtype σ.fieldRange.fixingSubgroup).comp
-      (absoluteGaloisGroupEquivFixingSubgroup K L σ)
+      (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom
   have hf : ∀ g m, unitsCoeffMap K L σ (φ g • m) = g • unitsCoeffMap K L σ m :=
     unitsCoeffMap_smul K L σ
   rw [galoisResUnits_def, inflateClass_def, inflateClass_def, inflateH2_def, inflateH2_def]

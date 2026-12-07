@@ -53,6 +53,8 @@ indexed by the separable closure.
 * `TauCeti.AbsoluteGaloisGroup K`: the automorphisms of a separable closure of `K`.
 * `TauCeti.separableClosureRestrictEquiv`: restriction to the separable closure is an isomorphism
   of topological groups, for any normal extension.
+* `IntermediateField.fixingSubgroupSeparableClosureRestrictEquiv`: restriction identifies the
+  fixing subgroups of a separable intermediate field in the extension and its separable closure.
 * `TauCeti.absoluteGaloisGroupRestrictEquiv`: its specialisation comparing
   `Field.absoluteGaloisGroup K` with `TauCeti.AbsoluteGaloisGroup K`.
 * `IntermediateField.fixedField_fixingSubgroup_inf_separableClosure`: an intermediate field
@@ -164,6 +166,43 @@ theorem separableClosureRestrictEquiv_apply (σ : Gal(E/F)) :
     separableClosureRestrictEquiv F E σ = AlgEquiv.restrictNormalHom (separableClosure F E) σ :=
   (rfl)
 
+/-- In a normal extension `E/F`, if `M` is contained in `separableClosure F E`, restriction to
+`separableClosure F E` identifies the subgroup fixing `M` with the subgroup fixing the intermediate
+field `restrict hM` inside that closure. -/
+def _root_.IntermediateField.fixingSubgroupSeparableClosureRestrictEquiv
+    (M : IntermediateField F E) (hM : M ≤ separableClosure F E) :
+    ↥M.fixingSubgroup ≃ₜ* ↥(IntermediateField.restrict hM).fixingSubgroup :=
+  let e := separableClosureRestrictEquiv F E
+  let S := (IntermediateField.restrict hM).fixingSubgroup
+  have he : e.toMulEquiv.toMonoidHom = AlgEquiv.restrictNormalHom (separableClosure F E) :=
+    MonoidHom.ext separableClosureRestrictEquiv_apply
+  have hcomap : M.fixingSubgroup = S.comap e.toMulEquiv.toMonoidHom := calc
+    M.fixingSubgroup = (IntermediateField.lift (IntermediateField.restrict hM)).fixingSubgroup :=
+      congrArg IntermediateField.fixingSubgroup (IntermediateField.lift_restrict hM).symm
+    _ = S.comap (AlgEquiv.restrictNormalHom (separableClosure F E)) :=
+      IntermediateField.map_fixingSubgroup (E' := E) (IntermediateField.restrict hM)
+    _ = _ := congrArg (fun f ↦ S.comap f) he.symm
+  have hmap : M.fixingSubgroup.map e.toMulEquiv.toMonoidHom = S :=
+    (congrArg (Subgroup.map e.toMulEquiv.toMonoidHom) hcomap).trans
+      (Subgroup.map_comap_eq_self_of_surjective (f := e.toMulEquiv.toMonoidHom) e.surjective S)
+  e.ofSubgroups M.fixingSubgroup S hmap
+
+/-- The fixing-subgroup comparison acts by restriction to the separable closure. -/
+@[simp]
+theorem _root_.IntermediateField.fixingSubgroupSeparableClosureRestrictEquiv_apply_coe
+    (M : IntermediateField F E) (hM : M ≤ separableClosure F E) (g : ↥M.fixingSubgroup) :
+    (M.fixingSubgroupSeparableClosureRestrictEquiv hM g :
+      Gal(separableClosure F E/F)) = separableClosureRestrictEquiv F E g := by
+  exact ContinuousMulEquiv.coe_ofSubgroups_apply _ _ _
+
+/-- The inverse fixing-subgroup comparison extends the automorphism to the normal extension. -/
+@[simp]
+theorem _root_.IntermediateField.fixingSubgroupSeparableClosureRestrictEquiv_symm_apply_coe
+    (M : IntermediateField F E) (hM : M ≤ separableClosure F E)
+    (g : ↥(IntermediateField.restrict hM).fixingSubgroup) :
+    ((M.fixingSubgroupSeparableClosureRestrictEquiv hM).symm g : Gal(E/F)) =
+      (separableClosureRestrictEquiv F E).symm g := by
+  exact ContinuousMulEquiv.coe_ofSubgroups_symm_apply _ _ _
 /-- Restricting `σ : Gal(E/F)` to the separable closure does not move elements: the image of
 `x ∈ separableClosure F E` under `separableClosureRestrictEquiv F E σ` is `σ x`, computed in `E`. -/
 @[simp]
@@ -222,6 +261,23 @@ theorem _root_.IntermediateField.fixedField_fixingSubgroup_inf_separableClosure
     IntermediateField.fixedField_fixingSubgroup_lift_inf_separableClosure
       (IntermediateField.restrict hM)
 
+/-- For a separable intermediate field `N` of a normal extension, containment in an arbitrary
+intermediate field `M` is equivalent to reverse containment of their fixing subgroups. -/
+theorem _root_.IntermediateField.fixingSubgroup_le_iff_of_le_separableClosure
+    {M N : IntermediateField F E} (hN : N ≤ separableClosure F E) :
+    M.fixingSubgroup ≤ N.fixingSubgroup ↔ N ≤ M := by
+  refine ⟨fun h ↦ ?_, fun h ↦ IntermediateField.fixingSubgroup_antitone h⟩
+  have hM := IntermediateField.fixedField_fixingSubgroup_inf_separableClosure
+    (inf_le_right : M ⊓ separableClosure F E ≤ separableClosure F E)
+  rw [IntermediateField.fixingSubgroup_inf_separableClosure] at hM
+  calc
+    N = IntermediateField.fixedField N.fixingSubgroup ⊓ separableClosure F E :=
+      (IntermediateField.fixedField_fixingSubgroup_inf_separableClosure hN).symm
+    _ ≤ IntermediateField.fixedField M.fixingSubgroup ⊓ separableClosure F E :=
+      inf_le_inf_right _ (IntermediateField.fixedField_le h)
+    _ = M ⊓ separableClosure F E := hM
+    _ ≤ M := inf_le_left
+
 /-- **A closed subgroup of `Gal(E/F)` is the fixing subgroup of its fixed field**, for `E/F`
 normal. -/
 theorem fixingSubgroup_fixedField {H : Subgroup Gal(E/F)}
@@ -249,7 +305,7 @@ def intermediateFieldEquivClosedSubgroup :
   toFun M := ⟨(IntermediateField.lift M).fixingSubgroup,
     IntermediateField.fixingSubgroup_isClosed_of_isAlgebraic _⟩
   invFun H := IntermediateField.restrict
-    (inf_le_right : IntermediateField.fixedField H.1 ⊓ _ ≤ separableClosure F E)
+    (inf_le_right : IntermediateField.fixedField H.toSubgroup ⊓ _ ≤ separableClosure F E)
   left_inv M := IntermediateField.lift_injective _ <| by
     rw [IntermediateField.lift_restrict,
       IntermediateField.fixedField_fixingSubgroup_lift_inf_separableClosure]
@@ -281,7 +337,7 @@ the separable closure. -/
 theorem intermediateFieldEquivClosedSubgroup_symm_apply (H : ClosedSubgroup Gal(E/F)) :
     (intermediateFieldEquivClosedSubgroup (F := F) (E := E)).symm H =
       IntermediateField.restrict
-        (inf_le_right : IntermediateField.fixedField H.1 ⊓ _ ≤ separableClosure F E) :=
+        (inf_le_right : IntermediateField.fixedField H.toSubgroup ⊓ _ ≤ separableClosure F E) :=
   (rfl)
 
 /-! ### The fixed field of a normal extension -/
@@ -389,7 +445,7 @@ instance [IsSepClosed K] : Subsingleton (AbsoluteGaloisGroup K) := by
     (IsSepClosed.separableClosure_eq_bot_iff K (AlgebraicClosure K)).mpr ‹_›
   refine ⟨fun σ τ ↦ AlgEquiv.ext fun x ↦ ?_⟩
   have hxb : (x : AlgebraicClosure K) ∈ (⊥ : IntermediateField K (AlgebraicClosure K)) := by
-    rw [← hbot]; exact x.2
+    rw [← hbot]; exact x.property
   obtain ⟨y, hy⟩ := IntermediateField.mem_bot.mp hxb
   have hx : x = algebraMap K _ y := Subtype.ext hy.symm
   rw [hx, AlgEquiv.commutes, AlgEquiv.commutes]

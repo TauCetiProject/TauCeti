@@ -8,14 +8,30 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Topology.VectorBundle.Pullback
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import Mathlib.Geometry.Manifold.VectorBundle.Hom
 
 /-!
-# Restricting tangent Hom fields to open products
+# Restricting tangent fields to open submanifolds
 
-The canonical tangent-space identifications of open submanifolds preserve the native Hom-section
-regularity, at every order. The coordinate comparison uses the inherited tangent charts and
-applies to arbitrary normed models, without completeness or finite-dimensionality assumptions.
+The canonical tangent-space identifications of open submanifolds preserve regularity, at every
+order. Near every point, the tangent-bundle trivialization of an open submanifold reads tangent
+vectors as the ambient one does
+(`TauCeti.Manifold.eventually_trivializationAt_tangentSpace_opens_eq`). So a map into the tangent
+bundle of an open submanifold is `C^n` exactly when it is as a map into the ambient tangent
+bundle (`TauCeti.Manifold.contMDiffAt_tangentBundle_opens_iff`), and the same holds for native Hom
+sections restricted to open products and for restricted vector fields
+(`TauCeti.Manifold.contMDiffAt_restrictOpen_vectorField`). Likewise a field of linear maps between
+tangent spaces along two maps, regular on the tangent bundle pulled back along the first, stays
+regular when both maps are read as maps into open submanifolds
+(`TauCeti.Manifold.contMDiff_pullback_codRestrict`). The coordinate comparison uses the
+inherited tangent charts and applies to arbitrary normed models, without completeness or
+finite-dimensionality assumptions.
+
+The differential of the restriction of a map to open subsets, as a point of the ambient tangent
+bundle, is the differential of the map
+(`TauCeti.Manifold.totalSpaceMk_mfderiv_of_subtype_val_comp_eq`).
 -/
 
 public noncomputable section
@@ -31,6 +47,115 @@ variable {𝕜 E H M F H' N : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace H']
   {I' : ModelWithCorners 𝕜 F H'} [TopologicalSpace N] [ChartedSpace H' N]
   [IsManifold I' 1 N]
+
+section RestrictOpenSection
+
+/-! ### Sections of the tangent bundle over open submanifolds -/
+
+/-- Near a point `x` of an open submanifold `U`, the tangent-bundle trivialization of `U` at `x`
+reads every tangent vector as the ambient trivialization of `M` at `x` does. -/
+theorem eventually_trivializationAt_tangentSpace_opens_eq {U : Opens M} (x : U) :
+    ∀ᶠ y in 𝓝 x, ∀ v : E,
+      (trivializationAt E (TangentSpace I : U → Type _) x ⟨y, v⟩).2 =
+        (trivializationAt E (TangentSpace I : M → Type _) (x : M) ⟨(y : M), v⟩).2 := by
+  filter_upwards [eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq (I := I) x,
+    (trivializationAt E (TangentSpace I : U → Type _) x).open_baseSet.mem_nhds
+      (mem_baseSet_trivializationAt E (TangentSpace I : U → Type _) x),
+    continuousAt_subtypeVal.eventually
+      ((trivializationAt E (TangentSpace I : M → Type _) (x : M)).open_baseSet.mem_nhds
+        (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) (x : M)))]
+    with y hs hyU hyM v
+  -- The ambient inverse trivialization sends the coordinates of `v` in `U` back to `v`, so the
+  -- ambient trivialization sends `v` to them.
+  have h₁ := Trivialization.symm_apply_apply_mk
+    (trivializationAt E (TangentSpace I : U → Type _) x) hyU (v : TangentSpace I y)
+  have h := hs (trivializationAt E (TangentSpace I : U → Type _) x ⟨y, v⟩).2
+  rw [Trivialization.symmL_apply _ hyU, Trivialization.symmL_apply _ hyM, h₁] at h
+  -- `tangentSpaceOpenEquiv y` is the identity of the model space `E`.
+  have h' : v = (trivializationAt E (TangentSpace I : M → Type _) (x : M)).symm (y : M)
+      (trivializationAt E (TangentSpace I : U → Type _) x ⟨y, v⟩).2 :=
+    (tangentSpaceOpenEquiv_apply y v).symm.trans h
+  calc (trivializationAt E (TangentSpace I : U → Type _) x ⟨y, v⟩).2
+      = (trivializationAt E (TangentSpace I : M → Type _) (x : M) ⟨(y : M),
+          (trivializationAt E (TangentSpace I : M → Type _) (x : M)).symm (y : M)
+            (trivializationAt E (TangentSpace I : U → Type _) x ⟨y, v⟩).2⟩).2 := by
+        rw [Trivialization.apply_mk_symm _ hyM]
+    _ = (trivializationAt E (TangentSpace I : M → Type _) (x : M) ⟨(y : M), v⟩).2 := by
+        rw [← h']
+
+/-- **Regularity of restrictions to open submanifolds.** A map `q ↦ (g q, V q)` into the tangent
+bundle of an open submanifold `U` is `C^n` at a point exactly when the same map into the tangent
+bundle of the ambient manifold is: the tangent spaces of `U` and `M` are the same, and so are
+their trivializations near every point. -/
+theorem contMDiffAt_tangentBundle_opens_iff {G N' : Type*} [TopologicalSpace G]
+    {J : ModelWithCorners 𝕜 F G} [TopologicalSpace N'] [ChartedSpace G N'] {n : ℕ∞ω}
+    {U : Opens M} {g : N' → U} {V : N' → E} {q : N'} :
+    ContMDiffAt J I.tangent n (fun q ↦ (⟨g q, V q⟩ : TangentBundle I U)) q ↔
+      ContMDiffAt J I.tangent n (fun q ↦ (⟨(g q : M), V q⟩ : TangentBundle I M)) q := by
+  rw [contMDiffAt_totalSpace_iff, contMDiffAt_totalSpace_iff]
+  simp only
+  rw [← ContMDiffAt.subtypeVal_comp_iff U g q]
+  refine and_congr_right fun hg ↦ Filter.EventuallyEq.contMDiffAt_iff ?_
+  -- Near `q`, the point `g` stays where the two trivializations agree.
+  filter_upwards [((ContMDiffAt.subtypeVal_comp_iff U g q).1 hg).continuousAt.eventually
+    (eventually_trivializationAt_tangentSpace_opens_eq (I := I) (g q))] with y hy
+  exact hy (V y)
+
+/-- A field of linear maps `C q : T_(i q) M → T_(j q) N`, `C^n` on the tangent bundle pulled back
+along `i`, stays `C^n` when `i` and `j` are read as maps `i'` and `j'` into open submanifolds `W`
+and `W'`. -/
+theorem contMDiff_pullback_codRestrict {EQ HQ Q K K' : Type*} [NormedAddCommGroup EQ]
+    [NormedSpace 𝕜 EQ] [TopologicalSpace HQ] {J : ModelWithCorners 𝕜 EQ HQ} [TopologicalSpace Q]
+    [ChartedSpace HQ Q] {n : ℕ∞ω} {W : Opens M} {W' : Opens N}
+    [FunLike K Q M] [ContinuousMapClass K Q M] [FunLike K' Q W] [ContinuousMapClass K' Q W]
+    {i : K} (hi : ContMDiff J I n i) {i' : K'} (hi' : ContMDiff J I n i')
+    (hii' : Subtype.val ∘ i' = i) {j : Q → N} {j' : Q → W'} (hjj' : Subtype.val ∘ j' = j)
+    {C : ∀ q, TangentSpace I (i q) →L[𝕜] TangentSpace I' (j q)}
+    (hC : ContMDiff (J.prod 𝓘(𝕜, E)) (I'.prod 𝓘(𝕜, F)) n
+      (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
+        (⟨j p.proj, C p.proj p.snd⟩ : TangentBundle I' N))) :
+    ContMDiff (J.prod 𝓘(𝕜, E)) (I'.prod 𝓘(𝕜, F)) n
+      (fun p : TotalSpace E ((i' : Q → W) *ᵖ (TangentSpace I)) ↦
+        (⟨j' p.proj, C p.proj p.snd⟩ : TangentBundle I' W')) := by
+  -- The identity of the common fibres, from the bundle pulled back along `i'` to that along `i`.
+  have hid : ContMDiff (J.prod 𝓘(𝕜, E)) (J.prod 𝓘(𝕜, E)) n
+      (fun p : TotalSpace E ((i' : Q → W) *ᵖ (TangentSpace I)) ↦
+        (⟨p.proj, p.snd⟩ : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)))) := by
+    refine (Bundle.Pullback.contMDiff_iff i hi).2 ⟨contMDiff_proj _, fun p ↦ ?_⟩
+    have h := contMDiffAt_tangentBundle_opens_iff.1
+      (Bundle.Pullback.contMDiff_lift (F := E) (E := TangentSpace I) i' hi' p)
+    have he : (fun p : TotalSpace E ((i' : Q → W) *ᵖ (TangentSpace I)) ↦
+        (⟨(i' p.proj : M), p.snd⟩ : TangentBundle I M)) =
+        fun p ↦ (⟨i p.proj, p.snd⟩ : TangentBundle I M) := funext fun p ↦ by
+      rw [← congrFun hii' p.proj, Function.comp_apply]
+    rw [he] at h
+    exact h
+  have he : (fun p : TotalSpace E ((i' : Q → W) *ᵖ (TangentSpace I)) ↦
+      (⟨(j' p.proj : N), C p.proj p.snd⟩ : TangentBundle I' N)) =
+      (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
+        (⟨j p.proj, C p.proj p.snd⟩ : TangentBundle I' N)) ∘
+        fun p ↦ (⟨p.proj, p.snd⟩ : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I))) :=
+    funext fun p ↦ by rw [Function.comp_apply, ← congrFun hjj' p.proj, Function.comp_apply]
+  intro p
+  refine contMDiffAt_tangentBundle_opens_iff.2 ?_
+  rw [he]
+  exact (hC.comp hid) p
+
+end RestrictOpenSection
+
+omit [IsManifold I 1 M] [IsManifold I' 1 N] in
+/-- If a map `Ψ` between open subsets `U` and `U'` is the restriction of a map `Φ : M → N`,
+then its differential `dΨ_x v`, as a point of the tangent bundle of `N`, is `dΦ_x v`: the base
+points `Ψ x` and `Φ x` agree, and so do the differentials on the common model space. -/
+theorem totalSpaceMk_mfderiv_of_subtype_val_comp_eq {U : Opens M} {U' : Opens N} {Φ : M → N}
+    {Ψ : U → U'} (hΨ : Subtype.val ∘ Ψ = Φ ∘ Subtype.val) (x : U) (v : TangentSpace I x) :
+    (⟨(Ψ x : N), mfderiv I I' Ψ x v⟩ : TotalSpace F (TangentSpace I' : N → Type _)) =
+      ⟨Φ x, mfderiv I I' Φ x v⟩ := by
+  rw [mfderiv_apply_of_subtype_val_comp_eq hΨ v]
+  -- The base points `Ψ x` and `Φ x` agree by `hΨ`.
+  generalize hy : ((Ψ x : U') : N) = y
+  obtain rfl : y = Φ x := hy.symm.trans (congrFun hΨ x)
+  rfl
 
 /-- Read a tangent Hom field restricted to open submanifolds in the inherited coordinates. -/
 theorem inCoordinates_openTangentSpaceHom_eq {U : Opens M} {V : Opens N} {x y : U} {x' y' : V}
@@ -87,7 +212,7 @@ theorem eventually_inCoordinates_openTangentSpaceHom_eq {U : Opens M} {V : Opens
     continuousAt_snd.eventually
       ((trivializationAt F (TangentSpace I' : V → Type _) x').open_baseSet.mem_nhds
         (mem_baseSet_trivializationAt F (TangentSpace I' : V → Type _) x')),
-    (continuousAt_subtype_val.comp continuousAt_snd).eventually
+    (continuousAt_subtypeVal.comp continuousAt_snd).eventually
       ((trivializationAt F (TangentSpace I' : N → Type _) (x' : N)).open_baseSet.mem_nhds
         (mem_baseSet_trivializationAt F (TangentSpace I' : N → Type _) (x' : N)))]
       with q hs ht hqV hqN
@@ -129,17 +254,17 @@ theorem contMDiff_restrictOpenTangentSpaceHom {n : ℕ∞ω}
             (TangentSpace I')) q) q (restrictOpenTangentSpaceHom A U V q)) := by
   have hinc : ContMDiff (I.prod I') (I.prod I') n
       (fun q : U × V ↦ ((q.1 : M), (q.2 : N))) :=
-    ((contMDiff_subtype_val (I := I) (U := U)).comp contMDiff_fst).prodMk
-      ((contMDiff_subtype_val (I := I') (U := V)).comp contMDiff_snd)
+    ((contMDiff_subtypeVal (I := I) (U := U)).comp contMDiff_fst).prodMk
+      ((contMDiff_subtypeVal (I := I') (U := V)).comp contMDiff_snd)
   intro q
   have ha := (contMDiffAt_hom_bundle _).mp ((hA.comp hinc) q)
   rw [contMDiffAt_hom_bundle]
   refine ⟨contMDiffAt_id, ha.2.congr_of_eventuallyEq ?_⟩
   filter_upwards [eventually_inCoordinates_openTangentSpaceHom_eq (I := I) (I' := I') q.1 q.2,
-    (continuousAt_subtype_val.comp continuousAt_fst).eventually
+    (continuousAt_subtypeVal.comp continuousAt_fst).eventually
       ((trivializationAt E (TangentSpace I : M → Type _) (q.1 : M)).open_baseSet.mem_nhds
         (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) (q.1 : M))),
-    (continuousAt_subtype_val.comp continuousAt_snd).eventually
+    (continuousAt_subtypeVal.comp continuousAt_snd).eventually
       ((trivializationAt F (TangentSpace I' : N → Type _) (q.2 : N)).open_baseSet.mem_nhds
         (mem_baseSet_trivializationAt F (TangentSpace I' : N → Type _) (q.2 : N))),
     continuousAt_fst.eventually
@@ -192,7 +317,7 @@ theorem contMDiff_restrictOpenTangentSpaceEnd {n : ℕ∞ω}
         (restrictOpenTangentSpaceEnd A U q)) := by
   have hinc : ContMDiff (IS.prod I) (IS.prod I) n
       (fun q : S × U ↦ (q.1, (q.2 : M))) :=
-    contMDiff_fst.prodMk ((contMDiff_subtype_val (I := I) (U := U)).comp contMDiff_snd)
+    contMDiff_fst.prodMk ((contMDiff_subtypeVal (I := I) (U := U)).comp contMDiff_snd)
   intro q
   have ha := (contMDiffAt_hom_bundle _).mp ((hA.comp hinc) q)
   rw [contMDiffAt_hom_bundle]
@@ -202,12 +327,63 @@ theorem contMDiff_restrictOpenTangentSpaceEnd {n : ℕ∞ω}
     continuousAt_snd.eventually
       ((trivializationAt E (TangentSpace I : U → Type _) q.2).open_baseSet.mem_nhds
         (mem_baseSet_trivializationAt E (TangentSpace I : U → Type _) q.2)),
-    (continuousAt_subtype_val.comp continuousAt_snd).eventually
+    (continuousAt_subtypeVal.comp continuousAt_snd).eventually
       ((trivializationAt E (TangentSpace I : M → Type _) (q.2 : M)).open_baseSet.mem_nhds
         (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) (q.2 : M)))]
       with y hs hyU hyM
   exact inCoordinates_openTangentSpaceHom_eq (A (y.1, y.2)) hyU hyM hs hs
 
 end Endomorphism
+
+section VectorField
+
+/-- Restricting a vector field to an open submanifold, through the canonical tangent-space
+identification, preserves `C^n` regularity at a point. -/
+theorem contMDiffAt_restrictOpen_vectorField {n : ℕ∞ω} {X : Π x : M, TangentSpace I x}
+    {U : Opens M} {x : U} (hX : ContMDiffAt I I.tangent n (T% X) (x : M)) :
+    ContMDiffAt I I.tangent n
+      (T% fun y : U ↦ (tangentSpaceOpenEquiv (I := I) y).symm (X y)) x := by
+  rw [contMDiffAt_section_iff]
+  refine (contMDiffAt_subtype_iff.2 ((contMDiffAt_section_iff (x : M)).1 hX)).congr_of_eventuallyEq
+    ?_
+  filter_upwards [
+    (trivializationAt E (TangentSpace I : U → Type _) x).open_baseSet.mem_nhds
+      (mem_baseSet_trivializationAt E (TangentSpace I : U → Type _) x),
+    continuousAt_subtypeVal.eventually
+      ((trivializationAt E (TangentSpace I : M → Type _) (x : M)).open_baseSet.mem_nhds
+        (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) (x : M))),
+    eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq (I := I) x] with y hyU hyM hsymm
+  -- Both sides read the same vector in trivializations which agree under the identification.
+  have hw : (tangentSpaceOpenEquiv (I := I) y).symm (X y) =
+      (trivializationAt E (TangentSpace I : U → Type _) x).symmL 𝕜 y
+        ((trivializationAt E (TangentSpace I : M → Type _) (x : M)).continuousLinearMapAt 𝕜
+          (y : M) (X y)) := by
+    apply (tangentSpaceOpenEquiv (I := I) y).injective
+    rw [ContinuousLinearEquiv.apply_symm_apply, hsymm,
+      Trivialization.symmL_continuousLinearMapAt _ hyM]
+  rw [hw, ← congrFun (Trivialization.coe_linearMapAt_of_mem (R := 𝕜) _ hyU),
+    ← congrFun (Trivialization.coe_linearMapAt_of_mem (R := 𝕜) _ hyM)]
+  exact Trivialization.continuousLinearMapAt_symmL _ hyU _
+
+/-- Restrict a vector field to the tangent bundle of an open submanifold, using the
+differential of the inclusion to identify its tangent spaces with the ambient ones. -/
+def _root_.TopologicalSpace.Opens.restrictVectorField (U : Opens M) {n : ℕ∞ω} :
+    Cₛ^n⟮I; E, (TangentSpace I : M → Type _)⟯ →ₗ[𝕜]
+      Cₛ^n⟮I; E, (TangentSpace I : U → Type _)⟯ where
+  toFun X := ⟨fun x ↦ (tangentSpaceOpenEquiv (I := I) x).symm (X x),
+    fun x ↦ contMDiffAt_restrictOpen_vectorField (X.contMDiff (x : M))⟩
+  map_add' X Y := ContMDiffSection.ext fun x ↦
+    (tangentSpaceOpenEquiv (I := I) x).symm.map_add (X x) (Y x)
+  map_smul' a X := ContMDiffSection.ext fun x ↦
+    (tangentSpaceOpenEquiv (I := I) x).symm.map_smul a (X x)
+
+/-- The inclusion takes the value of the restricted field to the ambient vector. -/
+@[simp]
+theorem _root_.TopologicalSpace.Opens.restrictVectorField_apply (U : Opens M) {n : ℕ∞ω}
+    (X : Cₛ^n⟮I; E, (TangentSpace I : M → Type _)⟯) (x : U) :
+    U.restrictVectorField X x = (tangentSpaceOpenEquiv (I := I) x).symm (X x) :=
+  (rfl)
+
+end VectorField
 
 end TauCeti.Manifold

@@ -80,6 +80,15 @@ variable (X : Scheme.{u})
 abbrev _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree : ObjectProperty X.Modules :=
   _root_.SheafOfModules.isFiniteLocallyFree X.ringCatSheaf
 
+variable {X} in
+/-- A finite locally free `𝒪_X`-module is quasi-coherent. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isQuasicoherent_of_isFiniteLocallyFree
+    (E : X.Modules) (hE : Scheme.Modules.isFiniteLocallyFree X E) : E.IsQuasicoherent :=
+  -- Instance search uses the underlying category of sheaves of modules here.
+  let F : _root_.SheafOfModules X.ringCatSheaf := E
+  have : F.IsLocallyFree := hE.1
+  inferInstanceAs F.IsQuasicoherent
+
 /-- Finite local freeness of `𝒪_X`-modules is invariant under isomorphism. -/
 instance _root_.AlgebraicGeometry.Scheme.Modules.isClosedUnderIsomorphisms_isFiniteLocallyFree :
     (Scheme.Modules.isFiniteLocallyFree X).IsClosedUnderIsomorphisms :=
@@ -127,12 +136,7 @@ instance (E : FiniteLocallyFreeSheaf X) : E.obj.IsFiniteType :=
 
 /-- A finite locally free sheaf is quasi-coherent. -/
 instance (E : FiniteLocallyFreeSheaf X) : E.obj.IsQuasicoherent :=
-  -- Mathlib's instance deriving quasi-coherence from local freeness is stated for sheaves of
-  -- modules, and instance search does not unfold `X.Modules`, so the underlying object is
-  -- rebound with the type of sheaves of modules.
-  let F : _root_.SheafOfModules X.ringCatSheaf := E.obj
-  have : F.IsLocallyFree := E.property.1
-  inferInstanceAs F.IsQuasicoherent
+  E.obj.isQuasicoherent_of_isFiniteLocallyFree E.property
 
 /-- The category of finite locally free sheaves has finite biproducts, computed in
 `X.Modules`; together with its preadditive structure this makes it an additive category. -/
@@ -187,6 +191,16 @@ noncomputable def pullbackFreeIso {Y : Scheme.{u}} (f : X ⟶ Y) (J : Type u) [F
       eqToIso (free_obj X J).symm)
 
 variable {X} in
+/-- Pullback of finite locally free sheaves is the lift of module pullback to the full subcategories
+of finite locally free sheaves. -/
+lemma pullback_def {Y : Scheme.{u}} (f : X ⟶ Y) :
+    pullback f = (Scheme.Modules.isFiniteLocallyFree X).lift
+      ((Scheme.Modules.isFiniteLocallyFree Y).ι ⋙ Scheme.Modules.pullback f)
+      (fun E ↦ ⟨Scheme.Modules.isLocallyFree_pullback f E.obj,
+        Scheme.Modules.isFinitePresentation_pullback f E.obj⟩) :=
+  (rfl)
+
+variable {X} in
 /-- Pullback acts on a morphism of finite locally free sheaves by the underlying pullback of
 modules. -/
 @[simp]
@@ -199,6 +213,25 @@ lemma pullback_map_hom {Y : Scheme.{u}} (f : X ⟶ Y) {E F : FiniteLocallyFreeSh
   cases pullback_obj_obj f F
   unfold pullback
   simp
+
+variable {X} in
+/-- Pullback of finite locally free sheaves commutes with the inclusion into all modules. -/
+def pullbackCompιIso {Y : Scheme.{u}} (f : X ⟶ Y) :
+    pullback f ⋙ (Scheme.Modules.isFiniteLocallyFree X).ι ≅
+      (Scheme.Modules.isFiniteLocallyFree Y).ι ⋙ Scheme.Modules.pullback f :=
+  ObjectProperty.liftCompιIso _ _ _
+
+variable {X} in
+@[simp]
+lemma pullbackCompιIso_hom_app {Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) :
+    (pullbackCompιIso f).hom.app E = eqToHom (pullback_obj_obj f E) :=
+  (rfl)
+
+variable {X} in
+@[simp]
+lemma pullbackCompιIso_inv_app {Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) :
+    (pullbackCompιIso f).inv.app E = eqToHom (pullback_obj_obj f E).symm :=
+  (rfl)
 
 /-- The fully faithful inclusion of finite locally free sheaves into finitely presented
 sheaves. -/

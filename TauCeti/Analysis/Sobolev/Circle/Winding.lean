@@ -106,7 +106,7 @@ theorem windingLoops_def (d : ℤ) : windingLoops s d = range (windingExp d) :=
 theorem toContinuousMap_windingExp (T : ℝ) [Fact (0 < T)] (d : ℤ) (F : CircleSobolev s ℂ)
     (x : AddCircle T) :
     toContinuousMap T hs.out (windingExp d F) x =
-      fourier d x * exp (toContinuousMap T hs.out F x) := by
+      AddCircle.fourier d x * exp (toContinuousMap T hs.out F x) := by
   simp [windingExp]
 
 @[simp]
@@ -145,7 +145,7 @@ monomial `fourier d` has a continuous logarithm, that is, when `ξ` is a nowhere
 winding number `d`. -/
 theorem mem_windingLoops_iff (T : ℝ) [Fact (0 < T)] {d : ℤ} {ξ : CircleSobolev s ℂ} :
     ξ ∈ windingLoops s d ↔
-      HasContinuousLogOn (fun x ↦ toContinuousMap T hs.out ξ x / fourier d x) univ := by
+      HasContinuousLogOn (fun x ↦ toContinuousMap T hs.out ξ x / AddCircle.fourier d x) univ := by
   constructor
   · rintro ⟨F, rfl⟩
     refine hasContinuousLogOn_iff.2 ⟨toContinuousMap T hs.out F,
@@ -228,14 +228,14 @@ theorem hasFDerivAt_windingExp (d : ℤ) (F : CircleSobolev s ℂ) :
 /-- Multiplication by the unit `x^d e^F`, as a continuous linear automorphism of `H^s`. -/
 private def mulWindingExpEquiv (d : ℤ) (F : CircleSobolev s ℂ) :
     CircleSobolev s ℂ ≃L[ℂ] CircleSobolev s ℂ :=
-  .equivOfInverse (convolution hs.out (.mul ℂ ℂ) (windingExp d F))
+  .ofContinuousLinearMap (convolution hs.out (.mul ℂ ℂ) (windingExp d F))
     (convolution hs.out (.mul ℂ ℂ) (windingExp (-d) (-F)))
-    (fun G ↦ by
-      simp only [← mul_def]
-      rw [← mul_assoc, mul_comm (windingExp (-d) (-F)), windingExp_mul_windingExp_neg, one_mul])
-    (fun G ↦ by
-      simp only [← mul_def]
+    (ContinuousLinearMap.ext fun G ↦ by
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, ← mul_def]
       rw [← mul_assoc, windingExp_mul_windingExp_neg, one_mul])
+    (ContinuousLinearMap.ext fun G ↦ by
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, ← mul_def]
+      rw [← mul_assoc, mul_comm (windingExp (-d) (-F)), windingExp_mul_windingExp_neg, one_mul])
 
 /-- **The exponential coordinates are a local homeomorphism.** By the inverse function theorem,
 `F ↦ x^d e^F` restricts to a homeomorphism from a neighbourhood of each `F ∈ H^s` onto a

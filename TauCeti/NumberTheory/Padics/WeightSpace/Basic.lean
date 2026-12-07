@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Padics.AddChar
 public import TauCeti.NumberTheory.Padics.Basic
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Logarithm
 import Mathlib.Analysis.Normed.Algebra.Ultra
+import TauCeti.Topology.Algebra.Group.Units
 
 /-!
 # Continuous weights of `ℤ_pˣ` and their parameters
@@ -40,6 +41,8 @@ Together these give the parametrisation `TauCeti.weightSpaceEquiv p R` of the we
 nilpotence is the condition `‖T_κ‖ < 1` (`TauCeti.WeightSpace.norm_coord_lt_one`). Over a normed
 division ring over `ℚ_p`, such as the field `ℂ_p`, this holds with no further hypotheses
 (`TauCeti.WeightSpace.norm_coord_lt_one_of_normedAlgebra`).
+In an arbitrary seminormed ring the values of a weight form a bounded set, as the image of the
+compact group `ℤ_pˣ` (`TauCeti.WeightSpace.isBounded_range`).
 
 The same parametrisation holds over a complete separated linearly topologised commutative
 `ℤ_p`-algebra `S`, with Mathlib's evaluation of power series in place of Mahler series. The
@@ -76,6 +79,8 @@ topologised, as `ℤ_p` is, the two constructions agree (`TauCeti.WeightSpace.of
 * `TauCeti.WeightSpace.tendsto_coord_pow`: the coordinate of a weight is topologically nilpotent.
 * `TauCeti.WeightSpace.norm_coord_lt_one_of_normedAlgebra`: over a normed division ring over
   `ℚ_p`, such as `ℂ_p`, the coordinate of a weight has norm less than one.
+* `TauCeti.WeightSpace.isBounded_range`: the values of a weight in a seminormed ring form a bounded
+  set.
 * `TauCeti.WeightSpace.principalChar_eq_addChar_of_value_at_one`: over a complete `R`, the principal
   part of a weight is the binomial character `s ↦ (1 + T_κ) ^ s`.
 * `TauCeti.WeightSpace.ofCoord_finiteChar_coord`, `TauCeti.WeightSpace.finiteChar_ofCoord`,
@@ -169,7 +174,7 @@ theorem principalChar_one (κ : WeightSpace p R) :
     ContinuousMulEquiv.symm_apply_apply]
 
 theorem continuous_principalChar (κ : WeightSpace p R) : Continuous κ.principalChar :=
-  Units.continuous_val.comp <| κ.continuous.comp <| continuous_subtype_val.comp <|
+  Units.continuous_val.comp <| κ.continuous.comp <| continuous_subtypeVal.comp <|
     (unitsPrincipalLogEquiv p).symm.continuous.comp continuous_ofAdd
 
 /-- A weight is determined by its finite part and its principal part. -/
@@ -199,10 +204,8 @@ end Monoid
 
 section CommMonoid
 
-section
-variable {R : Type*} [CommMonoid R] [TopologicalSpace R] [T2Space R]
+variable {R : Type*} [CommMonoid R] [TopologicalSpace R]
 
-omit [T2Space R] in
 /-- If a weight `κ` has exact conductor `p ^ (k + j + 1)`, where `q = p ^ k`, that is, `κ` is
 trivial on `1 + p ^ (k + j + 1) ℤ_p` but not on `1 + p ^ (k + j) ℤ_p`, then `κ(γ)` is a primitive
 `p ^ (j + 1)`-th root of unity. -/
@@ -230,8 +233,7 @@ theorem isPrimitiveRoot_apply_padicUnitsGenerator (κ : WeightSpace p R) {j : �
     simpa using h hm
   exact orderOf_eq_prime_pow (p := p) hnot hfin ▸ IsPrimitiveRoot.orderOf _
 
-end
-variable {R : Type*} [CommMonoid R] [TopologicalSpace R] [ContinuousMul R]
+variable [ContinuousMul R]
 
 /-- The weight with finite part `η` and principal part `ψ`, for a continuous additive character
 `ψ` of `ℤ_p`: `x ↦ η(x mod q) · ψ(s)` where `x = ω(x mod q) exp(q s)`. -/
@@ -242,15 +244,11 @@ noncomputable def ofAddChar (η : (ZMod (p ^ padicUnitsDepth p))ˣ →* Rˣ) (ψ
   continuous_toFun := by
     set e := padicIntUnitsEquivZModUnitsProd p
     set f := (η.coprod ψ.toMonoidHom.toHomUnits).comp e.toMonoidHom
-    -- A homomorphism from a group to `Rˣ` is continuous once its values in `R` are, since
-    -- inversion in `Rˣ` is read off by precomposing with inversion in the source.
-    have h : Continuous fun x ↦ (f x : R) :=
+    -- A homomorphism from a group to `Rˣ` is continuous once its values in `R` are.
+    exact (MonoidHom.continuous_iff_continuous_val f).2 <|
       (Units.continuous_val.comp <| (continuous_of_discreteTopology (f := η)).comp <|
         continuous_fst.comp e.continuous).mul <|
         hψ.comp <| continuous_toAdd.comp <| continuous_snd.comp e.continuous
-    have hf : Continuous f := Units.continuous_iff.mpr
-      ⟨h, by simpa only [Function.comp_def, ← map_inv] using h.comp continuous_inv⟩
-    exact hf
 
 @[simp]
 theorem coe_ofAddChar_apply (η : (ZMod (p ^ padicUnitsDepth p))ˣ →* Rˣ) (ψ : AddChar ℤ_[p] R)
@@ -342,14 +340,13 @@ theorem coord_ofAddChar (η : (ZMod (p ^ padicUnitsDepth p))ˣ →* Rˣ) (ψ : A
     (hψ : Continuous ψ) : (ofAddChar η ψ hψ).coord = ψ 1 - 1 := by
   rw [coord_eq_principalChar_one_sub, principalChar_ofAddChar]
 
-end CommRing
-
-
 /-- The coordinates of weights multiply after adding one: `1 + T_{κκ'} = (1 + T_κ)(1 + T_κ')`. -/
-theorem coord_mul {R : Type*} [CommRing R] [TopologicalSpace R] [ContinuousMul R]
-    (κ κ' : WeightSpace p R) : (κ * κ').coord = κ.coord * κ'.coord + κ.coord + κ'.coord := by
+theorem coord_mul (κ κ' : WeightSpace p R) :
+    (κ * κ').coord = κ.coord * κ'.coord + κ.coord + κ'.coord := by
   simp only [coord_def, ContinuousMonoidHom.mul_apply, Units.val_mul]
   ring
+
+end CommRing
 
 section Normed
 
@@ -375,6 +372,13 @@ theorem principalChar_eq_addChar_of_value_at_one [CompleteSpace R] (κ : WeightS
 
 end Normed
 
+/-- The values of a weight with values in a seminormed ring form a bounded set, as the image of
+the compact group `ℤ_pˣ`. Over a field they have norm one
+(`ContinuousMonoidHom.norm_apply_eq_one_of_compactSpace`); in general the bound need not be one. -/
+theorem isBounded_range {R : Type*} [SeminormedRing R] (κ : WeightSpace p R) :
+    Bornology.IsBounded (Set.range fun x ↦ (κ x : R)) :=
+  (isCompact_range (Units.continuous_val.comp (map_continuous κ))).isBounded
+
 /-- Over a normed division ring `K` that is a normed `ℚ_p`-algebra, such as `ℂ_p`, the coordinate
 of a weight has norm less than one. The `ℤ_p`-algebra structure and the ultrametric property of
 `K` needed by `TauCeti.WeightSpace.norm_coord_lt_one` come from the `ℚ_p`-algebra structure. -/
@@ -393,7 +397,8 @@ variable (K : Type*) [SeminormedRing K] [NormedAlgebra ℚ_[p] K]
 algebraic weights `x ↦ x ^ k`. -/
 noncomputable def inclusion : WeightSpace p K where
   toMonoidHom := Units.map (padicIntAlgebraMap p K).toMonoidHom
-  continuous_toFun := Continuous.units_map _ continuous_padicIntAlgebraMap
+  continuous_toFun :=
+    Continuous.units_map _ (continuous_padicIntAlgebraMap (continuous_algebraMap ℚ_[p] K))
 
 variable {K}
 
@@ -568,7 +573,7 @@ noncomputable def weightSpaceEquiv :
     WeightSpace p R ≃
       ((ZMod (p ^ padicUnitsDepth p))ˣ →* Rˣ) × {t : R // Tendsto (t ^ ·) atTop (𝓝 0)} where
   toFun κ := (κ.finiteChar, ⟨κ.coord, κ.tendsto_coord_pow⟩)
-  invFun ηt := WeightSpace.ofCoord ηt.1 ηt.2 ηt.2.2
+  invFun ηt := WeightSpace.ofCoord ηt.1 ηt.2 ηt.2.property
   left_inv := WeightSpace.ofCoord_finiteChar_coord
   right_inv ηt := by ext <;> simp
 
@@ -580,7 +585,7 @@ theorem weightSpaceEquiv_apply (κ : WeightSpace p R) :
 @[simp]
 theorem weightSpaceEquiv_symm_apply
     (ηt : ((ZMod (p ^ padicUnitsDepth p))ˣ →* Rˣ) × {t : R // Tendsto (t ^ ·) atTop (𝓝 0)}) :
-    (weightSpaceEquiv p R).symm ηt = WeightSpace.ofCoord ηt.1 ηt.2 ηt.2.2 :=
+    (weightSpaceEquiv p R).symm ηt = WeightSpace.ofCoord ηt.1 ηt.2 ηt.2.property :=
   (rfl)
 
 end Equiv
@@ -599,7 +604,7 @@ noncomputable def adicWeightSpaceEquiv :
     WeightSpace p S ≃
       ((ZMod (p ^ padicUnitsDepth p))ˣ →* Sˣ) × {z : S // PowerSeries.HasEval z} where
   toFun κ := (κ.finiteChar, ⟨κ.coord, κ.hasEval_coord⟩)
-  invFun ηz := WeightSpace.ofHasEval ηz.1 ηz.2.2
+  invFun ηz := WeightSpace.ofHasEval ηz.1 ηz.2.property
   left_inv := WeightSpace.ofHasEval_finiteChar_coord
   right_inv ηz := by ext <;> simp
 
@@ -611,7 +616,7 @@ theorem adicWeightSpaceEquiv_apply (κ : WeightSpace p S) :
 @[simp]
 theorem adicWeightSpaceEquiv_symm_apply
     (ηz : ((ZMod (p ^ padicUnitsDepth p))ˣ →* Sˣ) × {z : S // PowerSeries.HasEval z}) :
-    (adicWeightSpaceEquiv p S).symm ηz = WeightSpace.ofHasEval ηz.1 ηz.2.2 :=
+    (adicWeightSpaceEquiv p S).symm ηz = WeightSpace.ofHasEval ηz.1 ηz.2.property :=
   (rfl)
 
 end AdicEquiv

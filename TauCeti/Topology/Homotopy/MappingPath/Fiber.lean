@@ -9,6 +9,7 @@ public import TauCeti.Topology.Homotopy.MappingPath.Basic
 public import Mathlib.Topology.Homotopy.Contractible
 public import Mathlib.Topology.Homotopy.HomotopyGroup
 public import TauCeti.Topology.PathSpace.Prepend
+import TauCeti.Topology.Path.Trans
 
 /-!
 # Fibres of mapping-path replacements
@@ -19,6 +20,11 @@ literal fibre of the replacement's endpoint map. For a constant map from a point
 this is exactly the native compact-open path space, and hence at equal endpoints
 the native loop space. In particular, this identification does not presume that
 an endpoint fibre is nonempty.
+
+A point of the fibre is determined by its source point and its path
+(`TauCeti.MappingPathFiber.ext`), and by its source point alone when `k` is the only point of its
+path component, since every path ending at `k` is then constant
+(`TauCeti.MappingPathFiber.proj_injective`).
 
 The fibre of the source projection over `b` is the space of paths from `f b` to `k`. It is
 empty exactly when `f b` and `k` lie in different path components
@@ -64,6 +70,32 @@ def proj : C(MappingPathFiber f k, B) :=
 @[simp]
 theorem proj_apply (p : MappingPathFiber f k) : proj f k p = p.val.1 := (rfl)
 
+/-- The path of a point of the mapping-path fibre, as a path from `f x` to `k`. -/
+def toPath (q : MappingPathFiber f k) : Path (f q.val.1) k :=
+  ⟨q.val.2, q.property.1, q.property.2⟩
+
+@[simp]
+theorem coe_toPath (q : MappingPathFiber f k) : ⇑(toPath f k q) = q.val.2 :=
+  (rfl)
+
+@[simp]
+theorem toContinuousMap_toPath (q : MappingPathFiber f k) :
+    (toPath f k q).toContinuousMap = q.val.2 :=
+  (rfl)
+
+/-- Two points of the mapping-path fibre are equal when they have the same source point and their
+paths agree at every time. -/
+theorem ext {q q' : MappingPathFiber f k} (h₁ : proj f k q = proj f k q')
+    (h₂ : ∀ t, toPath f k q t = toPath f k q' t) : q = q' :=
+  Subtype.ext (Prod.ext h₁ (ContinuousMap.ext h₂))
+
+/-- **When `k` is alone in its path component, a point of the mapping-path fibre is determined by
+its source point**: every path ending at `k` is constant. -/
+theorem proj_injective (hk : pathComponent k = {k}) : Function.Injective (proj f k) :=
+  fun q q' h ↦ ext f k h fun t ↦ by
+    rw [Path.apply_eq_of_pathComponent_eq_singleton hk,
+      Path.apply_eq_of_pathComponent_eq_singleton hk]
+
 /-- Flattening identifies the two-constraint path fibre with the literal endpoint fibre. -/
 def endpointHomeomorph :
     MappingPathFiber f k ≃ₜ {p : MappingPathSpace f // MappingPathSpace.endpoint f p = k} where
@@ -73,8 +105,8 @@ def endpointHomeomorph :
     (MappingPathSpace.endpoint_apply f p.val).symm.trans p.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  continuous_toFun := (continuous_subtype_val.subtype_mk _).subtype_mk _
-  continuous_invFun := (continuous_subtype_val.subtype_val).subtype_mk _
+  continuous_toFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _
+  continuous_invFun := (continuous_subtypeVal.subtypeVal).subtype_mk _
 
 @[simp]
 theorem endpointHomeomorph_val (p : MappingPathFiber f k) :
@@ -84,6 +116,30 @@ theorem endpointHomeomorph_val (p : MappingPathFiber f k) :
 theorem endpointHomeomorph_symm_val
     (p : {p : MappingPathSpace f // MappingPathSpace.endpoint f p = k}) :
     ((endpointHomeomorph f k).symm p).val = p.val.val := (rfl)
+
+/-- Include the ordinary fibre over `k` into the mapping-path fibre by constant paths. -/
+def ofFiber : C(f ⁻¹' {k}, MappingPathFiber f k) :=
+  ⟨fun b ↦ ⟨(b.val, ContinuousMap.const I k), b.property.symm, rfl⟩,
+    (continuous_subtypeVal.prodMk continuous_const).subtype_mk _⟩
+
+@[simp]
+theorem ofFiber_val (b : f ⁻¹' {k}) :
+    (ofFiber f k b).val = (b.val, ContinuousMap.const I k) := (rfl)
+
+@[simp]
+theorem proj_comp_ofFiber :
+    (proj f k).comp (ofFiber f k) = ⟨Subtype.val, continuous_subtypeVal⟩ := by
+  ext
+  rfl
+
+@[simp]
+theorem endpointHomeomorph_ofFiber_val (b : f ⁻¹' {k}) :
+    (endpointHomeomorph f k (ofFiber f k b)).val = MappingPathSpace.incl f b.val := by
+  apply Subtype.ext
+  rw [endpointHomeomorph_val, ofFiber_val, MappingPathSpace.incl_val]
+  refine Prod.ext rfl ?_
+  ext _
+  exact b.property.symm
 
 /-- `MappingPathFiber f k` is the base change along `f` of the fixed-end path fibration
 `proj (ContinuousMap.id K) k`. -/
@@ -96,12 +152,12 @@ def pullbackHomeomorph :
   left_inv _ := rfl
   right_inv x := Subtype.ext (Prod.ext rfl (Subtype.ext (Prod.ext x.property rfl)))
   continuous_toFun := by
-    refine (continuous_subtype_val.fst.prodMk ?_).subtype_mk _
-    exact ((f.continuous.comp continuous_subtype_val.fst).prodMk
-      continuous_subtype_val.snd).subtype_mk _
+    refine (continuous_subtypeVal.fst.prodMk ?_).subtype_mk _
+    exact ((f.continuous.comp continuous_subtypeVal.fst).prodMk
+      continuous_subtypeVal.snd).subtype_mk _
   continuous_invFun :=
-    (continuous_subtype_val.fst.prodMk
-      (continuous_subtype_val.comp continuous_subtype_val.snd).snd).subtype_mk _
+    (continuous_subtypeVal.fst.prodMk
+      (continuous_subtypeVal.comp continuous_subtypeVal.snd).snd).subtype_mk _
 
 @[simp]
 theorem pullbackHomeomorph_val_fst (p : MappingPathFiber f k) :
@@ -130,7 +186,7 @@ def projFiberHomeomorphPath (b : B) :
   left_inv p := Subtype.ext (Subtype.ext (Prod.ext p.property.symm rfl))
   right_inv _ := rfl
   continuous_toFun :=
-    continuous_induced_rng.2 (continuous_subtype_val.comp continuous_subtype_val).snd
+    continuous_induced_rng.2 (continuous_subtypeVal.comp continuous_subtypeVal).snd
   continuous_invFun := ((continuous_const.prodMk continuous_induced_dom).subtype_mk _).subtype_mk _
 
 @[simp]
@@ -186,7 +242,7 @@ def mappingPathFiberConstHomeomorphPath (b k : K) :
     · exact Subsingleton.elim _ _
     · rfl
   right_inv _ := rfl
-  continuous_toFun := continuous_induced_rng.2 continuous_subtype_val.snd
+  continuous_toFun := continuous_induced_rng.2 continuous_subtypeVal.snd
   continuous_invFun := (continuous_const.prodMk continuous_induced_dom).subtype_mk _
 
 @[simp]
@@ -230,10 +286,10 @@ def mappingPathFiberIdHomeomorph (k : K) :
   right_inv q := Subtype.ext (Prod.ext rfl (ContinuousMap.ext fun t => by simp))
   continuous_toFun :=
     (continuous_const.prodMk ((ContinuousMap.continuous_precomp _).comp
-      continuous_subtype_val.snd)).subtype_mk _
+      continuous_subtypeVal.snd)).subtype_mk _
   continuous_invFun :=
-    ((continuous_subtype_val.snd.eval continuous_const).prodMk
-      ((ContinuousMap.continuous_precomp _).comp continuous_subtype_val.snd)).subtype_mk _
+    ((continuous_subtypeVal.snd.eval continuous_const).prodMk
+      ((ContinuousMap.continuous_precomp _).comp continuous_subtypeVal.snd)).subtype_mk _
 
 @[simp]
 theorem mappingPathFiberIdHomeomorph_apply_val (k : K) (p : MappingPathFiber (ContinuousMap.id K) k)

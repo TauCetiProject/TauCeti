@@ -8,6 +8,9 @@ module
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Collar
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Map
 
+import TauCeti.Topology.Homotopy.HomotopyGroup.PathComponent
+import TauCeti.Topology.PathComponent
+
 /-!
 # Base-point change for higher homotopy groups
 
@@ -47,15 +50,19 @@ product as the class of a concatenation `GenLoop.transAt i` in any cube directio
   `TauCeti.homotopyGroupEquivOfPath_symm_apply` and the same four functoriality laws
   `TauCeti.homotopyGroupEquivOfPath_refl`, `TauCeti.homotopyGroupEquivOfPath_trans`,
   `TauCeti.homotopyGroupEquivOfPath_congr` and `TauCeti.homotopyGroupEquivOfPath_symm`, and
-  its naturality `TauCeti.map_homotopyGroupEquivOfPath` in the space. In particular whether a map
-  induces bijections on homotopy groups does not depend on the base point within a path component
-  (`ContinuousMap.bijective_map_iff_of_path`), and neither does whether it induces surjections
-  or injections (`ContinuousMap.surjective_map_iff_of_path`,
+  its naturality `TauCeti.map_homotopyGroupEquivOfPath` in the space, also along a path homotopic
+  to the image path (`TauCeti.map_homotopyGroupTransport_of_homotopic`). In particular whether a
+  map induces bijections on homotopy groups does not depend on the base point within a path
+  component (`ContinuousMap.bijective_map_iff_of_path`), and neither does whether it induces
+  surjections or injections (`ContinuousMap.surjective_map_iff_of_path`,
   `ContinuousMap.injective_map_iff_of_path`).
 * `TauCeti.homotopyGroupMulEquivOfPath`: **a path from `x` to `y` induces a group isomorphism
   `HomotopyGroup N X x ≃* HomotopyGroup N X y`.**
 * `TauCeti.nonempty_homotopyGroupMulEquiv`: on a path-connected space, all the homotopy groups
-  in a fixed dimension are isomorphic.
+  in a fixed dimension are isomorphic; in particular one of them is trivial exactly when all are
+  (`TauCeti.subsingleton_homotopyGroup_of_pathConnectedSpace`), and in positive dimension triviality
+  at `x` implies triviality on `pathComponent x` at every point
+  (`TauCeti.subsingleton_homotopyGroup_pathComponent`).
 
 ## References
 
@@ -127,7 +134,7 @@ theorem homotopic_transport_of_homotopic (γ : Path x y) {f f' : Ω^ N X x}
   obtain ⟨K⟩ := h
   have hFG : ∀ s : I, ∀ z ∈ Cube.boundary N,
       K.toContinuousMap (s, z) = (γ.toContinuousMap.comp ContinuousMap.snd) (s, 0) :=
-    fun s z hz => (K.eq_fst s hz).trans ((f.2 z hz).trans γ.source.symm)
+    fun s z hz => (K.eq_fst s hz).trans ((f.property z hz).trans γ.source.symm)
   refine ⟨⟨⟨transportFamily K.toContinuousMap
     (γ.toContinuousMap.comp ContinuousMap.snd) hFG, ?_, ?_⟩, ?_⟩⟩
   · intro z
@@ -136,7 +143,7 @@ theorem homotopic_transport_of_homotopic (γ : Path x y) {f f' : Ω^ N X x}
     exact transportFamily_apply_eq_transport _ _ hFG (fun w => K.apply_one w) (fun _ => rfl) z
   · intro t z hz
     exact (transportFamily_apply_of_mem_boundary _ _ hFG t hz).trans
-      (γ.target.trans ((transport γ f).2 z hz).symm)
+      (γ.target.trans ((transport γ f).property z hz).symm)
 
 /-- Transport along homotopic paths gives homotopic generalized loops. -/
 theorem homotopic_transport_of_path_homotopic {γ δ : Path x y} (h : γ.Homotopic δ)
@@ -146,7 +153,7 @@ theorem homotopic_transport_of_path_homotopic {γ δ : Path x y} (h : γ.Homotop
   have h1 : (1 : I) ∈ ({0, 1} : Set I) := by simp
   have hFG : ∀ s : I, ∀ z ∈ Cube.boundary N,
       ((f : C(I^N, X)).comp ContinuousMap.snd) (s, z) = G.toContinuousMap (s, 0) :=
-    fun s z hz => (f.2 z hz).trans (γ.source.symm.trans (G.eq_fst s h0).symm)
+    fun s z hz => (f.property z hz).trans (γ.source.symm.trans (G.eq_fst s h0).symm)
   refine ⟨⟨⟨transportFamily ((f : C(I^N, X)).comp ContinuousMap.snd) G.toContinuousMap hFG,
     ?_, ?_⟩, ?_⟩⟩
   · intro w
@@ -155,7 +162,7 @@ theorem homotopic_transport_of_path_homotopic {γ δ : Path x y} (h : γ.Homotop
     exact transportFamily_apply_eq_transport _ _ hFG (fun _ => rfl) (fun u => G.apply_one u) w
   · intro t w hw
     exact (transportFamily_apply_of_mem_boundary _ _ hFG t hw).trans
-      ((G.eq_fst t h1).trans (γ.target.trans ((transport γ f).2 w hw).symm))
+      ((G.eq_fst t h1).trans (γ.target.trans ((transport γ f).property w hw).symm))
 
 /-! ### Functoriality of transport -/
 
@@ -433,6 +440,18 @@ theorem map_homotopyGroupEquivOfPath {Y : Type*} [TopologicalSpace Y] (F : C(X, 
   rw [homotopyGroupEquivOfPath_mk, HomotopyGroup.map_mk, HomotopyGroup.map_mk,
     homotopyGroupEquivOfPath_mk, GenLoop.map_transport]
 
+/-- **Naturality of transport, up to homotopy of the image path.** If the image under `F` of a path
+`γ` from `x` to `y` is homotopic to a path `P` from `F x` to `z`, its end point read as `z` through
+`hz : F y = z`, then the map induced by `F` sends transport along `γ` to transport along `P`. -/
+theorem map_homotopyGroupTransport_of_homotopic {Y : Type*} [TopologicalSpace Y] (F : C(X, Y))
+    (γ : Path x y) {z : Y} (hz : F y = z) {P : Path (F x) z}
+    (h : (γ.map F.continuous).Homotopic (P.cast rfl hz)) (a : HomotopyGroup N X x) :
+    HomotopyGroup.map F hz (homotopyGroupTransport γ a) =
+      homotopyGroupTransport P (HomotopyGroup.map F rfl a) := by
+  subst hz
+  rw [← homotopyGroupEquivOfPath_apply, map_homotopyGroupEquivOfPath,
+    homotopyGroupEquivOfPath_apply, homotopyGroupTransport_congr h, Path.cast_rfl_rfl]
+
 omit [Fintype N] in
 /-- Whether a continuous map induces a bijection on homotopy groups does not depend on the base
 point within a path component. -/
@@ -551,5 +570,23 @@ theorem nonempty_homotopyGroupMulEquiv [Finite N] [Nonempty N] [DecidableEq N]
     Nonempty (HomotopyGroup N X x ≃* HomotopyGroup N X y) := by
   have : Fintype N := Fintype.ofFinite N
   exact ⟨homotopyGroupMulEquivOfPath (PathConnectedSpace.somePath x y)⟩
+
+omit [Fintype N] in
+/-- On a path-connected space, a homotopy group that is trivial at one base point is trivial at
+every base point. -/
+theorem subsingleton_homotopyGroup_of_pathConnectedSpace [Finite N] [PathConnectedSpace X]
+    (_ : Subsingleton (HomotopyGroup N X x)) : Subsingleton (HomotopyGroup N X y) :=
+  have : Fintype N := Fintype.ofFinite N
+  (homotopyGroupEquivOfPath (PathConnectedSpace.somePath y x)).subsingleton
+
+omit [Fintype N] in
+/-- In positive dimension, if `π_N(X, x)` is trivial, then `π_N(pathComponent x, z)` is trivial at
+every point `z` of the path component of `x`. -/
+theorem subsingleton_homotopyGroup_pathComponent [Finite N] [Nonempty N]
+    (h : Subsingleton (HomotopyGroup N X x)) (z : pathComponent x) :
+    Subsingleton (HomotopyGroup N (pathComponent x) z) :=
+  subsingleton_homotopyGroup_of_pathConnectedSpace
+    ((HomotopyGroup.subsingleton_iff_of_pathComponent_subset
+      (x := pathComponentSelf x) subset_rfl rfl).2 h)
 
 end TauCeti

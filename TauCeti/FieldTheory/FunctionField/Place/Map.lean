@@ -116,7 +116,7 @@ theorem mapEquiv_symm_apply (Q : Place k F') : (mapEquiv e).symm Q = Q.map e.sym
 onto the valuation ring of `P.map e`. -/
 def integersEquivMap : P.integers ≃+* (P.map e).integers where
   toFun x := ⟨e x, (mem_integers_map_iff e P).mpr (by simp)⟩
-  invFun y := ⟨e.symm y, (mem_integers_map_iff e P).mp y.2⟩
+  invFun y := ⟨e.symm y, (mem_integers_map_iff e P).mp y.property⟩
   left_inv _ := Subtype.ext (by simp)
   right_inv _ := Subtype.ext (by simp)
   map_mul' _ _ := Subtype.ext (by simp)
@@ -139,7 +139,7 @@ theorem integersEquivMap_algebraMap (c : k) :
 /-- **Transport of the residue field**: the `k`-algebra isomorphism `F_P ≃ F_{P.map e}` of
 residue fields induced by `e`. -/
 noncomputable def residueFieldEquivMap : P.ResidueField ≃ₐ[k] (P.map e).ResidueField :=
-  AlgEquiv.ofRingEquiv (f := IsLocalRing.ResidueField.mapEquiv (integersEquivMap e P)) fun c ↦ by
+  AlgEquiv.ofCommutes (e := IsLocalRing.ResidueField.mapEquiv (integersEquivMap e P)) fun c ↦ by
     simp only [IsScalarTower.algebraMap_apply k P.integers P.ResidueField,
       IsScalarTower.algebraMap_apply k (P.map e).integers (P.map e).ResidueField,
       IsLocalRing.ResidueField.algebraMap_eq, IsLocalRing.ResidueField.mapEquiv_apply,
@@ -151,7 +151,7 @@ of `e x` at `P.map e`. -/
 theorem residueFieldEquivMap_residue (x : P.integers) :
     residueFieldEquivMap e P (IsLocalRing.residue P.integers x) =
       IsLocalRing.residue (P.map e).integers (integersEquivMap e P x) := by
-  simp only [residueFieldEquivMap, AlgEquiv.ofRingEquiv_apply,
+  simp only [residueFieldEquivMap, AlgEquiv.ofCommutes_apply,
     IsLocalRing.ResidueField.mapEquiv_apply, IsLocalRing.ResidueField.map_residue, RingHom.coe_coe]
 
 /-- **Transport preserves the degree of a place**: `e` identifies the residue fields of `P` and

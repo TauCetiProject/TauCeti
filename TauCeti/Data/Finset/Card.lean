@@ -5,23 +5,78 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finset.Card
+public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Algebra.Order.Ring.Defs
+public import Mathlib.Data.Fintype.Card
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Basic
+import Mathlib.Data.Finset.Density
+import Mathlib.Data.Rat.Cast.Order
 
 /-!
-# Cardinalities of set differences of finsets
+# Cardinality bounds for finsets
 
+* `Finset.card_div_fintype_card_mem_Icc`: the normalized cardinality of a finset is in
+  the unit interval, by the density bounds in `Mathlib.Data.Finset.Density`.
+
+* `Finset.two_le_card_filter_eq_of_no_singleton_fiber_on` and
+  `TauCeti.two_le_card_filter_eq_of_no_singleton_fiber`: if every element of a finset (or finite
+  type) shares its value under a map with another element, every fiber over the image has at least
+  two elements.
+* `TauCeti.two_mul_card_image_le_of_no_singleton_fiber`: a map with no singleton fiber has
+  at most half as many image elements as domain elements.
+* `TauCeti.card_filter_eq_true_eq_card_filter_eq_false` and
+  `TauCeti.two_mul_card_filter_eq_true`: a permutation exchanging the two values of a `Bool`-valued
+  function, such as a colour-exchanging graph automorphism, matches its two fibres, so the number of
+  elements is even.
 * `Finset.card_sdiff_insert_add_one`: adding an element `a ∈ T \ S` to `S` lowers the number of
   elements of `T` outside `S` by one.
+* `Finset.card_insert_erase`: exchanging an element of `s` for one outside `s` keeps `#s`.
 * `Finset.subset_induction`: downward induction on `S ⊆ T`, from `T` itself and steps from
   `S ∪ {a}` to `S`. Mathlib's `Finset.induction_on'` is the upward analogue.
 * `Finset.card_sdiff_lt_of_card_eq_min`: if `F ⊆ U` has `min k #U` elements of a nonempty `U`
   and `T ⊆ U` has fewer than `k`, then fewer elements of `T` lie outside `F` than in `F`.
+* `Finset.card_lt_card_of_subset_sdiff`: a subset of `s \ u` has strictly smaller cardinality
+  than `s` when `u` meets `s`.
+* `Finset.disjoint_and_injOn_of_add_le_card_image_union`: if `#S + #B ≤ #(S.image f ∪ B)`, then
+  `S.image f` and `B` are disjoint and `f` is injective on `S`.
+* `Finset.card_filter_lt_lt_of_lt`: lowering the threshold of `{i ∈ s | x < f i}` below `f k`
+  (`k ∈ s`) strictly increases its cardinality.
+* `Finset.card_filter_le_card_filter_of_subset_union`: trading elements of `s` for elements of a
+  set `u` lying below all of `s` leaves at least as many elements in every lower set.
 -/
 
 public section
 
 namespace Finset
+
+/-- The cardinality of a finset divided by the size of its ambient finite type lies in
+`Set.Icc 0 1`, including when the type is empty. -/
+theorem card_div_fintype_card_mem_Icc {α K : Type*} [Fintype α]
+    [Semifield K] [LinearOrder K] [IsStrictOrderedRing K] (s : Finset α) :
+    (s.card : K) / Fintype.card α ∈ Set.Icc 0 1 := by
+  rw [← nnratCast_dens]
+  exact ⟨NNRat.cast_nonneg _, NNRat.cast_le_one.mpr s.dens_le_one⟩
+
+/-- If every element of `s` shares its value under `f` with another element of `s`, then
+every fiber of `f` on `s` over `s.image f` has at least two elements. -/
+theorem two_le_card_filter_eq_of_no_singleton_fiber_on {ι β : Type*} [DecidableEq β]
+    {f : ι → β} (s : Finset ι) (h : ∀ a ∈ s, ∃ b ≠ a, b ∈ s ∧ f b = f a) :
+    ∀ y ∈ s.image f, 2 ≤ #{a ∈ s | f a = y} := by
+  intro y hy
+  obtain ⟨a, ha, rfl⟩ := mem_image.1 hy
+  obtain ⟨b, hba, hb, hfb⟩ := h a ha
+  exact one_lt_card.2 ⟨a, mem_filter.2 ⟨ha, rfl⟩, b, mem_filter.2 ⟨hb, hfb⟩, hba.symm⟩
+
+/-- Lowering the threshold of `{i ∈ s | x < f i}` below `f k` (for `k ∈ s`) strictly increases
+its cardinality. -/
+theorem card_filter_lt_lt_of_lt {α β : Type*} [Preorder β] {s : Finset α} {f : α → β} {x : β}
+    {k : α} [DecidablePred fun i ↦ f k < f i] [DecidablePred fun i ↦ x < f i]
+    (hk : k ∈ s) (h : x < f k) :
+    #{i ∈ s | f k < f i} < #{i ∈ s | x < f i} :=
+  card_lt_card <| ssubset_iff_of_subset
+    (fun _ hi ↦ mem_filter.mpr ⟨(mem_filter.mp hi).1, h.trans (mem_filter.mp hi).2⟩)
+    |>.mpr ⟨k, mem_filter.mpr ⟨hk, h⟩, by simp⟩
 
 variable {ι : Type*} [DecidableEq ι]
 
@@ -30,6 +85,11 @@ one. -/
 theorem card_sdiff_insert_add_one {S T : Finset ι} {a : ι} (ha : a ∈ T \ S) :
     #(T \ insert a S) + 1 = #(T \ S) := by
   rw [sdiff_insert, card_erase_add_one ha]
+
+/-- Exchanging an element `a ∈ s` for an element `b ∉ s` keeps the number of elements. -/
+theorem card_insert_erase {s : Finset ι} {a b : ι} (ha : a ∈ s) (hb : b ∉ s) :
+    #(insert b (s.erase a)) = #s := by
+  rw [card_insert_of_notMem fun h ↦ hb (mem_of_mem_erase h), card_erase_add_one ha]
 
 /-- Downward induction on `S ⊆ T`: a property holding at `T`, and passing from `S ∪ {a}` to `S`,
 holds for every `S ⊆ T`. -/
@@ -58,4 +118,102 @@ theorem card_sdiff_lt_of_card_eq_min {F T U : Finset ι} {k : ℕ}
   · rw [eq_of_subset_of_card_le hFU (by omega), sdiff_eq_empty_iff_subset.2 hTU, card_empty]
     exact hU.card_pos
 
+/-- A subset of `s \ u` has strictly smaller cardinality than `s` whenever `u` meets `s`. -/
+theorem card_lt_card_of_subset_sdiff {t s u : Finset ι}
+    (hsub : t ⊆ s \ u) {v : ι} (hvs : v ∈ s) (hvu : v ∈ u) : #t < #s :=
+  card_lt_card (ssubset_iff_exists_subset_erase.2
+    ⟨v, hvs, subset_erase.2 ⟨hsub.trans sdiff_subset, fun hv => (mem_sdiff.1 (hsub hv)).2 hvu⟩⟩)
+
+/-- If `#S + #B ≤ #(S.image f ∪ B)`, then `S.image f` and `B` are disjoint and `f` is injective
+on `S`. -/
+theorem disjoint_and_injOn_of_add_le_card_image_union {α β : Type*} [DecidableEq β]
+    {S : Finset α} {B : Finset β} {f : α → β} (h : #S + #B ≤ #(S.image f ∪ B)) :
+    Disjoint (S.image f) B ∧ Set.InjOn f S := by
+  have hunion := card_union_add_card_inter (S.image f) B
+  have hle : #(S.image f) ≤ #S := card_image_le
+  refine ⟨disjoint_iff_inter_eq_empty.2 (card_eq_zero.1 (by omega)),
+    card_image_iff.1 (by omega)⟩
+
+/-- Trading elements for smaller ones keeps them in a lower set: if `t ⊆ s ∪ u` has at least as
+many elements as `s`, and every element of `u` lies below every element of `s`, then for every
+predicate `p` closed under passing to smaller elements, such as `· < m`, at least as many elements
+of `t` as of `s` satisfy `p`. -/
+theorem card_filter_le_card_filter_of_subset_union {α : Type*} [Preorder α] [DecidableEq α]
+    {s t u : Finset α} (hts : t ⊆ s ∪ u) (hcard : #s ≤ #t) (hle : ∀ a ∈ s, ∀ b ∈ u, b ≤ a)
+    (p : α → Prop) [DecidablePred p] (hp : ∀ ⦃x y⦄, x ≤ y → p y → p x) :
+    #{x ∈ s | p x} ≤ #{x ∈ t | p x} := by
+  by_cases h : ∀ a ∈ s \ t, ¬ p a
+  · -- Every element of `s` satisfying `p` already lies in `t`.
+    refine card_le_card fun x hx => ?_
+    obtain ⟨hxs, hxp⟩ := mem_filter.mp hx
+    exact mem_filter.mpr ⟨by_contra fun hxt => h x (mem_sdiff.mpr ⟨hxs, hxt⟩) hxp, hxp⟩
+  · -- Some element of `s \ t` satisfies `p`, hence so does all of `u ⊇ t \ s`.
+    push Not at h
+    obtain ⟨a, ha, hap⟩ := h
+    have htu : t \ s ⊆ u := fun x hx => by
+      obtain ⟨hxt, hxs⟩ := mem_sdiff.mp hx
+      simpa [hxs] using hts hxt
+    have hs : #{x ∈ s | p x} ≤ #{x ∈ s ∩ t | p x} + #(s \ t) :=
+      (card_le_card fun x hx => by
+        obtain ⟨hxs, hxp⟩ := mem_filter.mp hx
+        by_cases hxt : x ∈ t <;> simp [hxs, hxt, hxp]).trans (card_union_le _ _)
+    have hge : #{x ∈ s ∩ t | p x} + #(t \ s) ≤ #{x ∈ t | p x} := by
+      rw [← card_union_of_disjoint (disjoint_left.mpr fun x hx hx' =>
+        (mem_sdiff.mp hx').2 (mem_inter.mp (mem_filter.mp hx).1).1)]
+      refine card_le_card fun x hx => ?_
+      rcases mem_union.mp hx with hx | hx
+      · exact mem_filter.mpr ⟨(mem_inter.mp (mem_filter.mp hx).1).2, (mem_filter.mp hx).2⟩
+      · exact mem_filter.mpr ⟨(mem_sdiff.mp hx).1,
+          hp (hle a (mem_sdiff.mp ha).1 x (htu hx)) hap⟩
+    have := card_sdiff_le_card_sdiff_iff.mpr hcard
+    omega
+
 end Finset
+
+namespace TauCeti
+
+open Finset
+
+section BoolFibres
+
+variable {V : Type*} [Fintype V]
+
+/-- **A permutation exchanging the two values of a `Bool`-valued function matches its two fibres**:
+if `c (f v) = !c v` for every `v`, then `c` takes the values `true` and `false` equally often. For
+a two-colouring of a graph, this says that a colour-exchanging permutation matches the two colour
+classes. -/
+theorem card_filter_eq_true_eq_card_filter_eq_false (c : V → Bool) (f : V ≃ V)
+    (h : ∀ v, c (f v) = !c v) : #{v | c v = true} = #{v | c v = false} :=
+  Finset.card_equiv f fun v ↦ by simp [h]
+
+/-- **A finite type with a permutation exchanging the two values of a `Bool`-valued function has
+even cardinality**: each fibre holds half of the elements. In particular, a finite graph with a
+colour-exchanging automorphism has an even number of vertices. -/
+theorem two_mul_card_filter_eq_true (c : V → Bool) (f : V ≃ V) (h : ∀ v, c (f v) = !c v) :
+    2 * #{v | c v = true} = Fintype.card V := by
+  have htot := Finset.card_filter_add_card_filter_not (s := Finset.univ) fun v ↦ c v = true
+  rw [Finset.card_univ] at htot
+  rw [Nat.two_mul, ← htot]
+  congr 1
+  convert card_filter_eq_true_eq_card_filter_eq_false c f h using 3
+  simp
+
+end BoolFibres
+
+variable {ι β : Type*} [Fintype ι] [DecidableEq β] {f : ι → β}
+
+/-- If every element of a finite type shares its value under `f` with another element, then
+every fiber of `f` over its image has at least two elements. -/
+theorem two_le_card_filter_eq_of_no_singleton_fiber (h : ∀ a, ∃ b ≠ a, f b = f a) :
+    ∀ y ∈ univ.image f, 2 ≤ #{a | f a = y} :=
+  univ.two_le_card_filter_eq_of_no_singleton_fiber_on fun a _ ↦
+    let ⟨b, hba, hb⟩ := h a; ⟨b, hba, mem_univ b, hb⟩
+
+/-- A map whose fibers contain at least two elements has at most half as many image elements
+as domain elements. -/
+theorem two_mul_card_image_le_of_no_singleton_fiber (h : ∀ a, ∃ b ≠ a, f b = f a) :
+    2 * #(univ.image f) ≤ Fintype.card ι := by
+  simpa only [card_univ] using
+    mul_card_image_le_card univ 2 (two_le_card_filter_eq_of_no_singleton_fiber h)
+
+end TauCeti

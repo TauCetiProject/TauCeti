@@ -8,13 +8,19 @@ module
 public import Mathlib.LinearAlgebra.QuadraticForm.TensorProduct.Isometries
 public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
+public import Mathlib.RingTheory.IsTensorProduct
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
-# Tensor products of equivalent quadratic forms
+# Tensor products and quadratic forms
 
 This file shows that tensor products preserve isometric equivalences and equivalence of quadratic
 forms, including Mathlib's heterobasic tensor products whose left factor is a form over an
 `R`-algebra `A`. It complements Mathlib's tensor product of quadratic-form isometries.
+It also characterizes the pullback of a quadratic map to a scalar extension by its values
+on pure tensors with first factor one.
 
 ## Main definitions
 
@@ -23,6 +29,10 @@ forms, including Mathlib's heterobasic tensor products whose left factor is a fo
 * `QuadraticForm.smul_tmul`: scaling the left form scales the tensor product.
 * `QuadraticMap.rankOneTensorIsometry`: tensoring with `a • sq` scales the other form by `a`.
 * `QuadraticForm.IsometryEquiv.tmulProd`: tensor product distributes over orthogonal product.
+* `QuadraticForm.basisRepr_tmul_tensorProduct`: in the tensor product of orthogonal bases, the
+  tensor product of two quadratic forms is the diagonal form of the products of their values.
+* `QuadraticForm.tmul_weightedSumSquares_equivalent`: the tensor product of two weighted sums of
+  squares is the weighted sum of squares with the product weights.
 -/
 
 public section
@@ -31,6 +41,19 @@ namespace TauCeti
 
 open scoped TensorProduct
 open QuadraticMap
+
+/-- Pullback along the base-change equivalence is determined by the values on `1 ⊗ₜ x`. -/
+theorem _root_.IsBaseChange.eq_comp_quadraticMap_iff
+    {R A M U D : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid U] [Module R U] [Module A U]
+    [IsScalarTower R A U] [AddCancelCommMonoid D] [Module A D]
+    {f : M →ₗ[R] U} (hf : IsBaseChange A f) (q : QuadraticMap A U D)
+    (q' : QuadraticMap A (A ⊗[R] M) D) :
+    q' = q.comp hf.equiv.toLinearMap ↔ ∀ x : M, q' (1 ⊗ₜ[R] x) = q (f x) := by
+  have apply_tmul (x : M) : (q.comp hf.equiv.toLinearMap) (1 ⊗ₜ[R] x) = q (f x) := by simp
+  simp only [← apply_tmul]
+  exact ⟨fun h x ↦ DFunLike.congr_fun h _,
+    QuadraticMap.ext_of_span_range_eq_top _ (TensorProduct.isBaseChange R M A).span_range_eq_top⟩
 
 variable {R : Type*} [CommRing R] [Invertible (2 : R)]
 
@@ -163,5 +186,55 @@ theorem _root_.QuadraticForm.IsometryEquiv.tmulProd_symm_tmul
     (QuadraticForm.IsometryEquiv.tmulProd Q S T).symm (m ⊗ₜ[R] n, m ⊗ₜ[R] p) =
       m ⊗ₜ[R] (n, p) :=
   TensorProduct.prodRight_symm_tmul R A M N P m n p
+
+section Basis
+
+variable {M₁ M₂ ι κ : Type*} [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
+
+/-- The tensor product of two quadratic forms on a vector of a tensor product basis. -/
+theorem _root_.QuadraticForm.tmul_tensorProduct_apply (Q₁ : QuadraticForm R M₁)
+    (Q₂ : QuadraticForm R M₂) (v : Module.Basis ι R M₁) (w : Module.Basis κ R M₂) (p : ι × κ) :
+    Q₁.tmul Q₂ (v.tensorProduct w p) = Q₁ (v p.1) * Q₂ (w p.2) := by
+  rw [Module.Basis.tensorProduct_apply', QuadraticForm.tensorDistrib_tmul, smul_eq_mul, mul_comm]
+
+/-- The tensor product of orthogonal bases is orthogonal for the tensor product of the quadratic
+forms. -/
+theorem _root_.QuadraticForm.isOrthoᵢ_associated_tmul_tensorProduct {Q₁ : QuadraticForm R M₁}
+    {Q₂ : QuadraticForm R M₂} {v : Module.Basis ι R M₁} {w : Module.Basis κ R M₂}
+    (hv : (associated Q₁).IsOrthoᵢ v) (hw : (associated Q₂).IsOrthoᵢ w) :
+    (associated (Q₁.tmul Q₂)).IsOrthoᵢ (v.tensorProduct w) := by
+  rintro ⟨i, k⟩ ⟨j, l⟩ hne
+  rw [Function.onFun, QuadraticForm.associated_tmul, Module.Basis.tensorProduct_apply',
+    Module.Basis.tensorProduct_apply', LinearMap.BilinForm.tensorDistrib_tmul]
+  by_cases hij : i = j
+  · rw [hw fun hkl ↦ hne (Prod.ext hij hkl), zero_smul]
+  · rw [hv hij, smul_zero]
+
+/-- In the tensor product of orthogonal bases, the tensor product of two quadratic forms is the
+diagonal form whose coefficients are the products of the values of the factors on the bases. -/
+theorem _root_.QuadraticForm.basisRepr_tmul_tensorProduct [Fintype ι] [Fintype κ]
+    {Q₁ : QuadraticForm R M₁} {Q₂ : QuadraticForm R M₂} {v : Module.Basis ι R M₁}
+    {w : Module.Basis κ R M₂} (hv : (associated Q₁).IsOrthoᵢ v)
+    (hw : (associated Q₂).IsOrthoᵢ w) :
+    (Q₁.tmul Q₂).basisRepr (v.tensorProduct w) =
+      weightedSumSquares R fun p : ι × κ ↦ Q₁ (v p.1) * Q₂ (w p.2) := by
+  rw [basisRepr_eq_of_iIsOrtho _ _ (QuadraticForm.isOrthoᵢ_associated_tmul_tensorProduct hv hw)]
+  simp only [QuadraticForm.tmul_tensorProduct_apply]
+
+/-- The tensor product of two weighted sums of squares is the weighted sum of squares on the
+product index type, whose weights are the products of the weights of the factors. -/
+theorem _root_.QuadraticForm.tmul_weightedSumSquares_equivalent [Fintype ι] [Fintype κ]
+    (u : ι → R) (w : κ → R) :
+    (QuadraticForm.tmul (weightedSumSquares R u) (weightedSumSquares R w)).Equivalent
+      (weightedSumSquares R fun p : ι × κ ↦ u p.1 * w p.2) := by
+  classical
+  have h := QuadraticForm.basisRepr_tmul_tensorProduct
+    (v := Pi.basisFun R ι) (w := Pi.basisFun R κ)
+    (isOrthoᵢ_associated_weightedSumSquares u) (isOrthoᵢ_associated_weightedSumSquares w)
+  simp only [Pi.basisFun_apply, weightedSumSquares_apply_single, smul_eq_mul, mul_one] at h
+  exact ⟨h ▸ (QuadraticForm.tmul (weightedSumSquares R u)
+    (weightedSumSquares R w)).isometryEquivBasisRepr _⟩
+
+end Basis
 
 end TauCeti

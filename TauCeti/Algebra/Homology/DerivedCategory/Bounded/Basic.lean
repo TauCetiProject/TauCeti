@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLTGE
 public import Mathlib.CategoryTheory.Shift.SingleFunctorsLift
+public import TauCeti.Algebra.Homology.DerivedCategory.SingleTriangle.Lift
 
 /-!
 # Single objects and short exact triangles in the bounded derived category
@@ -51,6 +51,11 @@ variable {A}
     (singleFunctors A).functor n = singleFunctor A n :=
   rfl
 
+/-- The bounded single functor is the derived single functor on underlying morphisms. -/
+@[simp] lemma singleFunctor_map_hom (n : ℤ) {X Y : A} (f : X ⟶ Y) :
+    ((singleFunctor A n).map f).hom = (DerivedCategory.singleFunctor A n).map f :=
+  rfl
+
 /-- The bounded single functors are additive, as the derived single functors are. -/
 instance (n : ℤ) : (singleFunctor A n).Additive where
   map_add {_ _ f g} :=
@@ -61,29 +66,28 @@ end DerivedCategory.Bounded
 variable {A : Type u} [Category.{v} A] [Abelian A] [HasDerivedCategory.{w} A]
   {S : ShortComplex A}
 
-/-- The triangle of bounded single objects associated with a short exact sequence. -/
-@[implicit_reducible, simps! obj₁ obj₂ obj₃ mor₁ mor₂ mor₃]
-noncomputable def _root_.CategoryTheory.ShortComplex.ShortExact.boundedSingleTriangle
+/-- The triangle of bounded single objects associated with a short exact sequence: the lift
+`CategoryTheory.ShortComplex.ShortExact.liftSingleTriangle` of the derived single triangle to the
+bounded derived category. -/
+@[simps! obj₁ obj₂ obj₃ mor₁ mor₂ mor₃]
+noncomputable abbrev _root_.CategoryTheory.ShortComplex.ShortExact.boundedSingleTriangle
     (hS : S.ShortExact) : Triangle (DerivedCategory.Bounded A) :=
-  Triangle.mk ((DerivedCategory.Bounded.singleFunctor A 0).map S.f)
-    ((DerivedCategory.Bounded.singleFunctor A 0).map S.g)
-    ((DerivedCategory.TStructure.t (C := A)).bounded.fullyFaithfulι.preimage
-      (hS.singleδ ≫ (DerivedCategory.Bounded.ι.commShiftIso (1 : ℤ)).inv.app
-        ((DerivedCategory.Bounded.singleFunctor A 0).obj S.X₁)))
-
-/-- Inclusion identifies the bounded single triangle with the derived single triangle. -/
-@[simps!]
-noncomputable def _root_.CategoryTheory.ShortComplex.ShortExact.boundedSingleTriangleιIso
-    (hS : S.ShortExact) :
-    DerivedCategory.Bounded.ι.mapTriangle.obj hS.boundedSingleTriangle ≅ hS.singleTriangle := by
-  refine Triangle.isoMk _ _ (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_ ?_ <;>
-    simp [DerivedCategory.Bounded.singleFunctor, ObjectProperty.lift]
+  hS.liftSingleTriangle _ (fun _ ↦ ⟨⟨0, inferInstance⟩, ⟨0, inferInstance⟩⟩)
 
 /-- The bounded single triangle of a short exact sequence is distinguished. -/
 lemma _root_.CategoryTheory.ShortComplex.ShortExact.boundedSingleTriangle_distinguished
     (hS : S.ShortExact) :
     hS.boundedSingleTriangle ∈ distTriang (DerivedCategory.Bounded A) :=
-  (DerivedCategory.Bounded.ι.map_distinguished_iff _).1 <|
-    isomorphic_distinguished _ hS.singleTriangle_distinguished _ hS.boundedSingleTriangleιIso
+  hS.liftSingleTriangle_distinguished _ _
+
+/-- **The connecting morphism of the bounded single triangle is natural** in morphisms of short
+exact sequences. -/
+@[reassoc]
+lemma _root_.CategoryTheory.ShortComplex.ShortExact.boundedSingleTriangle_mor₃_naturality
+    {S₁ S₂ : ShortComplex A} (φ : S₁ ⟶ S₂) (h₁ : S₁.ShortExact) (h₂ : S₂.ShortExact) :
+    (DerivedCategory.Bounded.singleFunctor A 0).map φ.τ₃ ≫ h₂.boundedSingleTriangle.mor₃ =
+      h₁.boundedSingleTriangle.mor₃ ≫
+        ((DerivedCategory.Bounded.singleFunctor A 0).map φ.τ₁)⟦(1 : ℤ)⟧' :=
+  ShortComplex.ShortExact.liftSingleTriangle_mor₃_naturality _ _ φ h₁ h₂
 
 end TauCeti

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
+import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
 # Planar image area of an oriented manifold embedding
@@ -64,7 +65,7 @@ private lemma mpullback_areaForm_coeff {E : Type*} [NormedAddCommGroup E] [Norme
     mpullback 𝓘(ℝ, E) 𝓘(ℝ, ℂ) e (fun z ↦ g z • manifoldAreaForm z) y
       (fun i ↦ (NormedSpace.fromTangentSpace y).symm
         ((Complex.basisOneI.map e.symm.toLinearEquiv) i)) = g (e y) := by
-  rw [mpullback_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+  rw [mpullback_apply, smul_apply, smul_eq_mul,
     manifoldAreaForm_apply, mfderiv_eq_fderiv, e.fderiv]
   have hv : (fun i ↦ NormedSpace.fromTangentSpace (e y)
       (((NormedSpace.fromTangentSpace (e y)).symm.toContinuousLinearMap.comp
@@ -146,7 +147,7 @@ theorem integralTopForm_mpullback_area_eq_integral_image
   have hb : b.map e.toLinearEquiv = Complex.basisOneI := by ext i; exact e.apply_symm_apply _
   have hcoe : ⇑e.toHomeomorph.toMeasurableEquiv = e := rfl
   have hmp : MeasurePreserving e.toHomeomorph.toMeasurableEquiv b.addHaar volume :=
-    ⟨e.continuous.measurable, by rw [hcoe, b.map_addHaar e, hb, basisOneI_addHaar]⟩
+    ⟨e.continuous.measurable, by rw [hcoe, b.map_addHaar e, hb, Complex.addHaar_basisOneI]⟩
   -- The range of `e.symm ∘ f` is the preimage under `e` of the range of `f`.
   rw [Set.range_comp, ContinuousLinearEquiv.image_symm_eq_preimage] at hgi hge
   exact ⟨(hmp.integrableOn_comp_preimage (MeasurableEquiv.measurableEmbedding _)).mp hgi,

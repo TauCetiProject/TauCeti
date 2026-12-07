@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Preadditive.Radical.Quotient
+public import TauCeti.CategoryTheory.Preadditive.Radical.Quotient.Basic
 public import TauCeti.RingTheory.LocalRing.Residue
 -- Non-public: the dimension theory of a module over a division ring, and the left-right symmetry
 -- of the Jacobson radical, are used only inside proofs; the statements below mention only
@@ -27,8 +27,8 @@ file builds them.
 Between objects with local endomorphism rings both residue rings are **division** rings
 (`TauCeti.IsLocalRing.instDivisionRingQuotientJacobson`), so the space of irreducible morphisms has
 a rank over each of them. These are two genuinely different invariants of it, and neither is the
-`k`-dimension computed in `TauCeti/CategoryTheory/Preadditive/Radical/Quotient.lean`: all three
-agree when the two residue division rings are `k` itself, as happens for instance over an
+`k`-dimension computed in `TauCeti/CategoryTheory/Preadditive/Radical/Quotient/Basic.lean`: all
+three agree when the two residue division rings are `k` itself, as happens for instance over an
 algebraically closed `k` when the two endomorphism algebras are finite-dimensional over it, and
 also, vacuously, whenever `Irr(X, Y)` vanishes. The textbook convention recalled in the references
 below puts a single arrow `X → Y` in a *valued* Auslander-Reiten quiver exactly when `Irr(X, Y)` is
@@ -65,6 +65,10 @@ again a division ring because the opposite of a local ring is local
 * `TauCeti.irreducibleMorphismSpace_residue_smul_eq` and
   `TauCeti.irreducibleMorphismSpace_residueOp_smul_eq`: the two residue actions are postcomposition
   and precomposition by a representative, on every element of the space.
+* `TauCeti.residue_smul_irreducibleMorphismMk_eq_irreducibleMorphismMk_iff` and
+  `TauCeti.residueOp_smul_irreducibleMorphismMk_eq_irreducibleMorphismMk_iff`: a residue class
+  sends the class of `f` to the class of `u` exactly when the corresponding composite with `f`
+  differs from `u` by an element of the square of the radical.
 * `TauCeti.instIsScalarTowerResiduePostcomp` and `TauCeti.instIsScalarTowerResiduePrecomp`: over
   a commutative base ring `k`, both residue actions are compatible with the scalars of `k`, so
   `k → End Y / rad(End Y) → Irr(X, Y)` and its mirror image are scalar towers. This is what
@@ -175,7 +179,7 @@ postcomposition descend to the residue ring of `End Y`. -/
 theorem irreducibleMorphismPostcomp_eq_zero_of_mem_jacobson {g : End Y}
     (hg : g ∈ Ring.jacobson (End Y)) : irreducibleMorphismPostcomp k X Y g = 0 := by
   ext f
-  simpa using comp_mem_jacobsonRadicalSq (mem_jacobsonRadicalSubmodule.mp f.2)
+  simpa using comp_mem_jacobsonRadicalSq (mem_jacobsonRadicalSubmodule.mp f.property)
     (mem_jacobsonRadical_self_iff_mem_jacobson.mpr hg)
 
 /-! ### Composing with an endomorphism of the source -/
@@ -249,7 +253,7 @@ theorem irreducibleMorphismPrecomp_eq_zero_of_mem_jacobson {a : End X}
     (ha : a ∈ Ring.jacobson (End X)) : irreducibleMorphismPrecomp k X Y a = 0 := by
   ext f
   simpa using comp_mem_jacobsonRadicalSq
-    (mem_jacobsonRadical_self_iff_mem_jacobson.mpr ha) (mem_jacobsonRadicalSubmodule.mp f.2)
+    (mem_jacobsonRadical_self_iff_mem_jacobson.mpr ha) (mem_jacobsonRadicalSubmodule.mp f.property)
 
 /-- The two actions commute: `a ≫ (f ≫ g)` and `(a ≫ f) ≫ g` are the same morphism. -/
 theorem irreducibleMorphismPrecomp_comp_postcomp (a : End X) (g : End Y) :
@@ -324,6 +328,26 @@ theorem irreducibleMorphismSpace_residueOp_smul_eq (a : (End X)ᵐᵒᵖ)
     (Ideal.Quotient.mk (Ring.jacobson (End X)ᵐᵒᵖ) a) • m =
       irreducibleMorphismPrecomp k X Y a.unop m :=
   (rfl)
+
+/-- **The residue action of the target on a class**: the class of `g` sends the class of `f` to
+the class of `u` exactly when `f ≫ g - u` lies in the square of the radical. -/
+theorem residue_smul_irreducibleMorphismMk_eq_irreducibleMorphismMk_iff (g : End Y)
+    (f u : jacobsonRadicalSubmodule k X Y) :
+    (Ideal.Quotient.mk (Ring.jacobson (End Y)) g) • irreducibleMorphismMk k X Y f =
+        irreducibleMorphismMk k X Y u ↔
+      (f : X ⟶ Y) ≫ g.asHom - u ∈ jacobsonRadicalSq X Y := by
+  rw [irreducibleMorphismSpace_residue_smul_eq, irreducibleMorphismPostcomp_irreducibleMorphismMk,
+    irreducibleMorphismMk_eq_iff, coe_jacobsonRadicalPostcomp]
+
+/-- **The residue action of the source on a class**: the class of `a` sends the class of `f` to
+the class of `u` exactly when `a ≫ f - u` lies in the square of the radical. -/
+theorem residueOp_smul_irreducibleMorphismMk_eq_irreducibleMorphismMk_iff (a : (End X)ᵐᵒᵖ)
+    (f u : jacobsonRadicalSubmodule k X Y) :
+    (Ideal.Quotient.mk (Ring.jacobson (End X)ᵐᵒᵖ) a) • irreducibleMorphismMk k X Y f =
+        irreducibleMorphismMk k X Y u ↔
+      a.unop.asHom ≫ (f : X ⟶ Y) - u ∈ jacobsonRadicalSq X Y := by
+  rw [irreducibleMorphismSpace_residueOp_smul_eq, irreducibleMorphismPrecomp_irreducibleMorphismMk,
+    irreducibleMorphismMk_eq_iff, coe_jacobsonRadicalPrecomp]
 
 variable (k X Y)
 

@@ -32,7 +32,6 @@ the grading is the augmentation followed by the structure map `R → Γ_R(M)`.
 * `DividedPowerAlgebra.decompose_dp`: `dp R d m` is homogeneous of degree `d`.
 * `DividedPowerAlgebra.decompose_prod_dp`: a product `∏ⱼ dp R aⱼ vⱼ` with `∑ⱼ aⱼ = d` is its own
   degree-`d` component.
-* `DividedPowerAlgebra.homogeneousProj`: the linear projection onto the degree-`d` piece.
 * `DividedPowerAlgebra.coe_decompose_map`: the functorial map preserves the grading.
 * `DividedPowerAlgebra.coe_decompose_apply_zero`: the degree-zero component is
   `algebraMap R _ ∘ augmentation R M`.
@@ -103,7 +102,7 @@ private theorem coeff_weightMap_coeLinearMap
   induction y using DirectSum.induction_on with
   | zero => simp
   | of d z =>
-      rw [DirectSum.coeLinearMap_of, weightMap_of_mem z.2, coeff_monomial]
+      rw [DirectSum.coeLinearMap_of, weightMap_of_mem z.property, coeff_monomial]
       by_cases h : d = e
       · subst h
         simp
@@ -161,27 +160,6 @@ theorem decompose_prod_dp {ι : Type*} [Fintype ι] {d : ℕ} (v : ι → M) (a 
       ⟨∏ j, dp R (a j) (v j), prod_dp_mem_homogeneousSubmodule_of_sum_eq v a ha⟩ :=
   Subtype.ext <|
     DirectSum.decompose_of_mem_same _ (prod_dp_mem_homogeneousSubmodule_of_sum_eq v a ha)
-
-variable (R M) in
-/-- The linear projection of `Γ_R(M)` onto its degree-`d` piece, sending `x` to its degree-`d`
-component. -/
-def homogeneousProj (d : ℕ) :
-    DividedPowerAlgebra R M →ₗ[R] homogeneousSubmodule (R := R) (M := M) d :=
-  DirectSum.component R ℕ _ d ∘ₗ
-    (DirectSum.decomposeLinearEquiv (homogeneousSubmodule (R := R) (M := M))).toLinearMap
-
-@[simp]
-theorem homogeneousProj_apply (d : ℕ) (x : DividedPowerAlgebra R M) :
-    homogeneousProj R M d x = DirectSum.decompose (homogeneousSubmodule (R := R) (M := M)) x d :=
-  (rfl)
-
-/-- The projection onto the degree-`d` piece is the identity on that piece. -/
-@[simp]
-theorem homogeneousProj_comp_subtype (d : ℕ) :
-    homogeneousProj R M d ∘ₗ (homogeneousSubmodule (R := R) (M := M) d).subtype =
-      LinearMap.id := by
-  ext x
-  simp [DirectSum.decompose_coe]
 
 /-- The functorial map on divided power algebras, possibly changing the base ring to an
 `R`-algebra `S`, commutes with taking degree-`d` components. -/

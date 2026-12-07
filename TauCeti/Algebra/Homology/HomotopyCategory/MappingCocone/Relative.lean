@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCocone.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.HomotopyCofiber
+public import TauCeti.LinearAlgebra.Prod.MappingFiber
 
 /-!
 # Relative coordinates on the shifted mapping cone
@@ -67,10 +68,35 @@ lemma relativeCoordinates_apply (p q : ℤ) (hpq : p + -1 = q) (x : (mappingCoco
 
 lemma relativeCoordinates_symm_apply (p q : ℤ) (hpq : p + -1 = q) (x : K.X p × L.X q) :
     (relativeCoordinates f p q hpq).symm x = (inl f).v p p (add_zero p) x.1 -
-      (inr f).1.v q p (by omega) x.2 := by
+      (inr f).val.v q p (by omega) x.2 := by
   apply (relativeCoordinates f p q hpq).injective
   rw [LinearEquiv.apply_symm_apply, relativeCoordinates_apply]
   ext <;> simp [← ModuleCat.comp_apply]
+
+/-- In relative coordinates the inclusion `inl f` of `K` is `a ↦ (a, 0)`. -/
+@[simp]
+lemma relativeCoordinates_inl_v (p q : ℤ) (hpq : p + -1 = q) (a : K.X p) :
+    relativeCoordinates f p q hpq ((inl f).v p p (add_zero p) a) = (a, 0) := by
+  rw [relativeCoordinates_apply]
+  ext <;> simp [← ModuleCat.comp_apply]
+
+/-- In relative coordinates the inclusion `inr f` of `L` is `b ↦ (0, -b)`. So the class of the
+cocycle `inr b` is `-[(0, b)]`, the connecting map of the relative complex; see
+`CochainComplex.mappingCocone.δ_comp_homologyMap_lift` for its comparison with the connecting
+map of a short exact sequence. -/
+@[simp]
+lemma relativeCoordinates_inr_v (p q : ℤ) (hpq : p + -1 = q) (b : L.X q) :
+    relativeCoordinates f p q hpq ((inr f).val.v q p (by omega) b) = (0, -b) := by
+  rw [relativeCoordinates_apply]
+  ext <;> simp [← ModuleCat.comp_apply]
+
+/-- Changing the target degree of `relativeCoordinates` reindexes only the second coordinate. -/
+lemma relativeCoordinates_congr_q (p : ℤ) {q q' : ℤ} (hpq : p + -1 = q) (h : q = q')
+    (x : (mappingCocone f).X p) :
+    Prod.map id (L.XIsoOfEq h).hom (relativeCoordinates f p q hpq x) =
+      relativeCoordinates f p q' (hpq.trans h) x := by
+  subst q'
+  simp only [XIsoOfEq_rfl, Iso.refl_hom, ConcreteCategory.coe_id, Prod.map_id, id_eq]
 
 /-- In relative coordinates the shifted cone differential is `(a, b) ↦ (d a, f a - d b)`. -/
 lemma relativeCoordinates_d (p q : ℤ) (hpq : p + -1 = q)
@@ -104,10 +130,9 @@ lemma d_relativeCoordinates_symm_eq_zero_iff (p q : ℤ) (hpq : p + -1 = q)
     (x : K.X p × L.X q) :
     (mappingCocone f).d p (p + 1) ((relativeCoordinates f p q hpq).symm x) = 0 ↔
       K.d p (p + 1) x.1 = 0 ∧ f.f p x.1 = L.d q p x.2 := by
-  rw [d_relativeCoordinates_symm]
-  rw [← (relativeCoordinates f (p + 1) p (by omega)).symm.map_zero,
-    (relativeCoordinates f (p + 1) p (by omega)).symm.injective.eq_iff]
-  exact Prod.mk_eq_zero.trans (and_congr_right fun _ ↦ sub_eq_zero)
+  rw [d_relativeCoordinates_symm, LinearEquiv.map_eq_zero_iff,
+    ← LinearMap.mappingCoconeD_apply (K.d p (p + 1)).hom (L.d q p).hom (f.f p).hom x,
+    LinearMap.mappingCoconeD_eq_zero_iff]
 
 /-- Relative coboundaries are precisely the pairs `(d c, f c - d e)`. -/
 lemma relativeCoordinates_symm_mem_range_d_iff (p q r : ℤ)

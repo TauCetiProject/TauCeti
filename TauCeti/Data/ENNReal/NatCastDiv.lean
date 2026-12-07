@@ -5,14 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Basic.ENNReal.Real
-import Mathlib.Basic.ENNReal.Inv
+public import Mathlib.Data.Set.Finite.Basic
+import Mathlib.Basic.ENNReal.BigOperators
 
 /-!
-# Quotients of natural numbers in `ℝ≥0∞`
+# Multiples and quotients of natural numbers in `ℝ≥0∞`
 
 * `ENNReal.natCast_div_natCast_lt_ofReal_iff`: for a positive natural number `n`, the quotient
   `m / n` in `ℝ≥0∞` is below `ENNReal.ofReal ε` exactly when `m < ε * n` in `ℝ`.
+* `ENNReal.sum_natCast_div_natCast_le_ofReal_iff`: for positive natural denominators `d h`, a
+  finite sum of quotients `a h / d h` in `ℝ≥0∞` is at most `ofReal θ`, for `θ ≥ 0`, exactly when
+  the same sum in `ℝ` is at most `θ`. This reads a weighted order computed in `ℝ≥0∞` back in `ℝ`.
+* `ENNReal.natCast_mul_ofReal_le_ofReal_iff`: for `b ≥ 0`, the multiple `n * ofReal a` in `ℝ≥0∞`
+  is at most `ofReal b` exactly when `n * a ≤ b` in `ℝ`. This reads a bound `#Z * δ ≤ E` on a
+  number of points carrying a quantum `δ` of energy back in `ℝ`.
+* `Set.finite_of_forall_finset_card_mul_le`: a set all of whose finite subsets `T` satisfy
+  `#T * δ ≤ E` in `ℝ≥0∞`, for `δ ≠ 0` and `E ≠ ∞`, is finite. This is how a set of points each
+  carrying a fixed quantum `δ` of a total energy `E` is shown to be finite.
 -/
 
 public section
@@ -30,4 +41,31 @@ theorem natCast_div_natCast_lt_ofReal_iff {m n : ℕ} (hn : 0 < n) {ε : ℝ} :
     ← ENNReal.ofReal_mul' (Nat.cast_nonneg n)]
   exact ENNReal.natCast_lt_ofReal
 
+/-- For positive natural denominators `d h` and `θ ≥ 0`, a finite sum of quotients `a h / d h` of
+natural numbers is at most `ofReal θ` in `ℝ≥0∞` exactly when it is at most `θ` in `ℝ`. -/
+theorem sum_natCast_div_natCast_le_ofReal_iff {κ : Type*} {s : Finset κ} {a d : κ → ℕ}
+    (hd : ∀ h ∈ s, 0 < d h) {θ : ℝ} (hθ : 0 ≤ θ) :
+    ∑ h ∈ s, (a h : ℝ≥0∞) / d h ≤ ENNReal.ofReal θ ↔ ∑ h ∈ s, (a h : ℝ) / d h ≤ θ := by
+  have hq (h : κ) (hh : h ∈ s) : ENNReal.ofReal ((a h : ℝ) / d h) = (a h : ℝ≥0∞) / d h := by
+    rw [ENNReal.ofReal_div_of_pos (Nat.cast_pos.mpr (hd h hh)), ENNReal.ofReal_natCast,
+      ENNReal.ofReal_natCast]
+  rw [← ENNReal.ofReal_le_ofReal_iff hθ, ENNReal.ofReal_sum_of_nonneg fun h _ ↦ by positivity,
+    Finset.sum_congr rfl hq]
+
+/-- For `b ≥ 0`, the multiple `n * ofReal a` in `ℝ≥0∞` is at most `ofReal b` exactly when
+`n * a ≤ b` in `ℝ`. -/
+theorem natCast_mul_ofReal_le_ofReal_iff {n : ℕ} {a b : ℝ} (hb : 0 ≤ b) :
+    (n : ℝ≥0∞) * ENNReal.ofReal a ≤ ENNReal.ofReal b ↔ n * a ≤ b := by
+  rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _),
+    ENNReal.ofReal_le_ofReal_iff hb]
+
 end ENNReal
+
+/-- A set all of whose finite subsets `T` satisfy `#T * δ ≤ E`, for `δ ≠ 0` and `E ≠ ∞`, is
+finite. -/
+theorem Set.finite_of_forall_finset_card_mul_le {α : Type*} {Z : Set α} {δ E : ℝ≥0∞}
+    (hδ : δ ≠ 0) (hE : E ≠ ∞) (h : ∀ T : Finset α, ↑T ⊆ Z → T.card * δ ≤ E) : Z.Finite := by
+  by_contra hinf
+  obtain ⟨k, hk⟩ := ENNReal.exists_nat_mul_gt hδ hE
+  obtain ⟨T, hTZ, hTk⟩ := Set.Infinite.exists_subset_card_eq hinf k
+  exact (h T hTZ).not_gt (hTk ▸ hk)

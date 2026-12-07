@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Logic.Equiv.PartialEquiv
 public import Mathlib.LinearAlgebra.Projectivization.Basic
-public import TauCeti.Algebra.Field.Fin.Tuple
+public import TauCeti.Algebra.GroupWithZero.Fin.Tuple
 public import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
@@ -37,13 +37,19 @@ of complex projective space are built.
 * `Projectivization.affineChart i`: the affine chart `U_i ≃ Fin n → K` by homogeneous ratios.
 * `Projectivization.affineChart_mk` and `Projectivization.affineChart_symm_apply`: the chart and
   its inverse in homogeneous coordinates.
+* `Projectivization.mk_insertNth_affineChart` and
+  `Projectivization.insertNth_affineChart_affineChart_symm_removeNth`: normalized homogeneous
+  coordinates `Fin.insertNth i 1 (affineChart i x)` on the chart of `i`.
 * `Projectivization.rep_div_rep_eq_insertNth_affineChart`: homogeneous ratios on the chart of `j`
   as coordinates of `[Fin.insertNth j 1 z]`.
 * `Projectivization.affineChart_symm_zero`: the centre of the chart of `i` is the coordinate point
   `[eᵢ]`, which lies in no other standard affine open
-  (`Projectivization.mk_single_mem_affineOpen_iff`).
+  (`Projectivization.mk_single_mem_affineOpen_iff`); a point is `[eᵢ]` exactly when its other
+  homogeneous coordinates vanish (`Projectivization.mk_eq_mk_single_iff`).
 * `Projectivization.affineChart_symm_trans_source` and
   `Projectivization.affineChart_symm_trans_apply`: the domain and formula of the transition maps.
+* `Projectivization.affineChart_symm_trans_eq_inv_of_ne`: on the projective line, the change
+  between the two affine charts is `z ↦ 1 / z`.
 * `Projectivization.affineChart_apply_affineChart_symm`: a map of projective spaces given in
   homogeneous coordinates, read in standard affine charts.
 
@@ -107,6 +113,21 @@ theorem mk_single_mem_affineOpen_iff (k i : ι) :
   rw [mk_mem_affineOpen_iff]
   by_cases h : i = k <;> simp [h]
 
+/-- A point of projective space is the coordinate point `[eₖ]` exactly when all of its homogeneous
+coordinates other than the `k`-th vanish. -/
+theorem mk_eq_mk_single_iff (k : ι) (v : ι → K) (hv : v ≠ 0) :
+    mk K v hv = mk K (Pi.single k 1) (by simp) ↔ ∀ i ≠ k, v i = 0 := by
+  rw [mk_eq_mk_iff']
+  constructor
+  · rintro ⟨a, rfl⟩ i hi
+    simp [Pi.single_eq_of_ne hi]
+  · intro h
+    refine ⟨v k, funext fun i ↦ ?_⟩
+    by_cases hi : i = k
+    · subst hi
+      simp
+    · simp [Pi.single_eq_of_ne hi, h i hi]
+
 /-- Distinct standard basis vectors span distinct coordinate points of projective space. -/
 theorem mk_single_injective :
     Function.Injective fun k : ι ↦ mk K (Pi.single k 1 : ι → K) (by simp) := by
@@ -130,10 +151,10 @@ the `i`-th homogeneous coordinate is nonzero, it is given by the ratios of the o
 that one, enumerated by `Fin.succAbove i`. Its inverse sends `z` to `[Fin.insertNth i 1 z]`. -/
 noncomputable def affineChart (i : Fin (n + 1)) : PartialEquiv (ℙ K (Fin (n + 1) → K)) (Fin n → K)
     where
-  toFun := Projectivization.lift (fun v j ↦ v.1 (i.succAbove j) / v.1 i) fun a b t h ↦ by
+  toFun := Projectivization.lift (fun v j ↦ v.val (i.succAbove j) / v.val i) fun a b t h ↦ by
     have ht : t ≠ 0 := by
       rintro rfl
-      exact a.2 (by simpa using h)
+      exact a.property (by simpa using h)
     ext j
     simp [h, mul_div_mul_left _ _ ht]
   invFun z := mk K (Fin.insertNth (α := fun _ ↦ K) i 1 z)
@@ -182,6 +203,22 @@ theorem affineChart_symm_apply (i : Fin (n + 1)) (z : Fin n → K) :
       (Fin.insertNth_one_ne_zero i z) :=
   (rfl)
 
+/-- A point of the standard affine open of `i` is spanned by its homogeneous coordinates normalized
+to have `i`-th entry `1`, namely `Fin.insertNth i 1 (affineChart i x)`. -/
+theorem mk_insertNth_affineChart {i : Fin (n + 1)} {x : ℙ K (Fin (n + 1) → K)}
+    (hx : x ∈ affineOpen i) :
+    mk K (Fin.insertNth (α := fun _ ↦ K) i 1 (affineChart i x)) (Fin.insertNth_one_ne_zero i _) =
+      x :=
+  (affineChart_symm_apply i _).symm.trans ((affineChart i).left_inv (by rwa [affineChart_source]))
+
+/-- Normalized homogeneous coordinates are recovered from the chart: reading a vector with `i`-th
+entry `1` in the chart of `i` and inserting the entry `1` again returns it. -/
+theorem insertNth_affineChart_affineChart_symm_removeNth {i : Fin (n + 1)} {a : Fin (n + 1) → K}
+    (ha : a i = 1) :
+    Fin.insertNth (α := fun _ ↦ K) i 1 (affineChart i ((affineChart i).symm (Fin.removeNth i a))) =
+      a := by
+  rw [(affineChart i).right_inv (by simp), ← ha, Fin.insertNth_self_removeNth]
+
 /-- The centre of the standard affine chart of `i` is the coordinate point `[eᵢ]`, the line spanned
 by the `i`-th standard basis vector. -/
 theorem affineChart_symm_zero (i : Fin (n + 1)) :
@@ -213,6 +250,15 @@ theorem affineChart_symm_trans_apply (i j : Fin (n + 1)) (z : Fin n → K) :
       fun k ↦ Fin.insertNth (α := fun _ ↦ K) i 1 z (j.succAbove k) /
         Fin.insertNth (α := fun _ ↦ K) i 1 z j :=
   (rfl)
+
+/-- The change between the two affine charts of the projective line is `z ↦ 1 / z`. -/
+theorem affineChart_symm_trans_eq_inv_of_ne {i j : Fin 2} (h : i ≠ j) :
+    ⇑((affineChart (K := K) i).symm.trans (affineChart j)) = fun z _ ↦ (z 0)⁻¹ := by
+  funext z k
+  obtain ⟨l, hl⟩ := Fin.exists_succAbove_eq h
+  rw [affineChart_symm_trans_apply, Subsingleton.elim k l]
+  dsimp only
+  rw [hl, Fin.insertNth_apply_same, Fin.insertNth_apply_of_ne_fin_two h, one_div]
 
 
 /-- A map `f` of projective spaces sending `[w]` to `[F w]` for `w = Fin.insertNth i 1 z`, read in

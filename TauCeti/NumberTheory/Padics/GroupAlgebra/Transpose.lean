@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Algebra.Module.AuslanderReiten.GroupAlgebra
 public import TauCeti.NumberTheory.Padics.TorsionDual
-import TauCeti.Algebra.Module.AuslanderReiten.StableTranspose
-import TauCeti.Algebra.Module.Projective.Trans
+import Mathlib.Algebra.Module.Projective
 import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.Algebra.Module.AuslanderReiten.StableTranspose
 
 /-!
 # The transpose of a `ℤ_p[G]`-module of projective dimension one
@@ -174,8 +174,8 @@ theorem nonempty_linearEquiv_prod_of_pPowerTorsion_linearEquiv
   have : IsScalarTower ℤ_[p] (MonoidAlgebra ℤ_[p] G) Q₀ := .of_compHom _ _ _
   let _ : Module ℤ_[p] N := .compHom N (algebraMap ℤ_[p] (MonoidAlgebra ℤ_[p] G))
   have : IsScalarTower ℤ_[p] (MonoidAlgebra ℤ_[p] G) N := .of_compHom _ _ _
-  have : Module.Projective ℤ_[p] P₀ := .trans (MonoidAlgebra ℤ_[p] G) P₀
-  have : Module.Projective ℤ_[p] Q₀ := .trans (MonoidAlgebra ℤ_[p] G) Q₀
+  have : Module.Projective ℤ_[p] P₀ := .trans ℤ_[p] (MonoidAlgebra ℤ_[p] G) P₀
+  have : Module.Projective ℤ_[p] Q₀ := .trans ℤ_[p] (MonoidAlgebra ℤ_[p] G) Q₀
   have : Module.Finite (MonoidAlgebra ℤ_[p] G) M := .of_surjective π hπ
   have : Module.Finite ℤ_[p] M := .trans (MonoidAlgebra ℤ_[p] G) M
   have : Module.Finite (MonoidAlgebra ℤ_[p] G) N := .of_surjective ρ hρ
@@ -188,7 +188,8 @@ theorem nonempty_linearEquiv_prod_of_pPowerTorsion_linearEquiv
       map_smul' a χ := LinearMap.ext fun t ↦ by
         simp only [AddEquiv.toFun_eq_coe, RingHom.id_apply,
           LinearEquiv.arrowCongrAddEquiv_apply, LinearMap.comp_apply,
-          LinearEquiv.coe_coe, LinearEquiv.refl_apply, LinearEquiv.restrictScalars_symm_apply]
+          LinearEquiv.coe_toLinearMap, LinearEquiv.refl_apply,
+              LinearEquiv.restrictScalars_symm_apply]
         erw [DomMulAct.mk_smul_linearMap_apply (MulOpposite.unop a),
           DomMulAct.mk_smul_linearMap_apply (MulOpposite.unop a)]
         exact congrArg χ (e.symm.map_smul (MulOpposite.unop a) t).symm }

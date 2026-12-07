@@ -10,7 +10,8 @@ public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 import TauCeti.Analysis.Sobolev.CompactSupport
 import TauCeti.Analysis.Sobolev.W1p.Extension
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.W1p.Localization
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 import Mathlib.Analysis.Normed.Operator.Extend
 
 /-!
@@ -37,7 +38,10 @@ closed set `K` with `V ∩ K ⊆ Ω`, then its extension by zero lies in `W^{k,p
 extension by zero of that of `u` (`TauCeti.Wkp.iteratedGradient_ae_eq_indicator_of_isClosed`).
 Here `Ω` need not lie in `V`, and `K`
 may meet `∂Ω` outside `V`. This is how a function on a domain, cut off near a boundary point,
-becomes a function on the model half-space of a boundary chart.
+becomes a function on the model half-space of a boundary chart. When `Ω ∩ U = V ∩ U` for an open
+`U ⊇ K` and the first-order part of `u ∈ W^{2,p}(Ω)` has zero boundary values, the first-order part
+of the extension has zero boundary values on `V` too
+(`TauCeti.Wkp.exists_value_ae_eq_indicator_of_inter_eq_of_isCompact`).
 
 ## References
 
@@ -60,14 +64,14 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpa
 
 private theorem extend_testFunction_iteratedGradient (hsub : Omega ≤ Omega') (k : ℕ)
     (phi : 𝓓(Omega, ℝ)) :
-    extendByZeroLpₗᵢ ℝ mu Omega.isOpen.measurableSet (SetLike.coe_subset_coe.mpr hsub)
+    extendByZeroLpₗᵢ ℝ mu Omega.isOpen.nullMeasurableSet (SetLike.coe_subset_coe.mpr hsub)
         (iteratedGradientTestFunctionLp (mu := mu) p k phi) =
       iteratedGradientTestFunctionLp (mu := mu) (Omega := Omega') p k
         (TestFunction.monoCLM ℝ phi) := by
   have hs : tsupport (iteratedGradientTestFunction phi k) ⊆ tsupport (phi : E → ℝ) := by
     rw [iteratedGradientTestFunction_def]
     exact tsupport_iteratedGradientChain_subset (phi : E → ℝ) k
-  refine extendByZeroLpₗᵢ_eq_of_ae_eq ℝ Omega.isOpen.measurableSet
+  refine extendByZeroLpₗᵢ_eq_of_ae_eq ℝ Omega.isOpen.nullMeasurableSet
     (SetLike.coe_subset_coe.mpr hsub)
     ((subset_tsupport _).trans (hs.trans phi.tsupport_subset))
     (iteratedGradientTestFunctionLp_apply_ae p k phi) ?_
@@ -103,7 +107,7 @@ theorem Wkp.norm_ofTestFunctionₗ_monoCLM (hsub : Omega ≤ Omega') (k : ℕ)
       rw [Wkp.ofTestFunctionₗ_one, Wkp.ofTestFunctionₗ_one]
       convert h using 1 <;> rfl
   | more k _ ih =>
-      have hd := (extendByZeroLpₗᵢ ℝ mu Omega.isOpen.measurableSet
+      have hd := (extendByZeroLpₗᵢ ℝ mu Omega.isOpen.nullMeasurableSet
         (SetLike.coe_subset_coe.mpr hsub)).norm_map
           (iteratedGradientTestFunctionLp (mu := mu) p (k + 1) phi)
       rw [extend_testFunction_iteratedGradient hsub] at hd
@@ -148,18 +152,18 @@ theorem Wkp0.extendByZeroₗᵢ_ofTestFunctionₗ (hsub : Omega ≤ Omega') (k :
 theorem Wkp0.value_extendByZeroₗᵢ (hsub : Omega ≤ Omega') (k : ℕ)
     (u : Wkp0 mu Omega p k) :
     Wkp.value k (Wkp0.extendByZeroₗᵢ hsub k u : Wkp mu Omega' p k) =
-      extendByZeroLpₗᵢ ℝ mu Omega.isOpen.measurableSet (SetLike.coe_subset_coe.mpr hsub)
+      extendByZeroLpₗᵢ ℝ mu Omega.isOpen.nullMeasurableSet (SetLike.coe_subset_coe.mpr hsub)
         (Wkp.value k (u : Wkp mu Omega p k)) := by
   refine (Wkp0.denseRange_ofTestFunctionₗ (mu := mu) (Omega := Omega) (p := p) k).induction_on
     u (isClosed_eq ?_ ?_) ?_
   · simpa only [Function.comp_def, Wkp.valueL_apply] using
       (Wkp.valueL (mu := mu) (Omega := Omega') (p := p) k).continuous.comp
-      (continuous_subtype_val.comp (Wkp0.extendByZeroₗᵢ hsub k).continuous)
+      (continuous_subtypeVal.comp (Wkp0.extendByZeroₗᵢ hsub k).continuous)
   · simpa only [Function.comp_def, Wkp.valueL_apply] using
-      (extendByZeroLpₗᵢ ℝ mu Omega.isOpen.measurableSet
+      (extendByZeroLpₗᵢ ℝ mu Omega.isOpen.nullMeasurableSet
         (SetLike.coe_subset_coe.mpr hsub)).continuous.comp
           ((Wkp.valueL (mu := mu) (Omega := Omega) (p := p) k).continuous.comp
-            continuous_subtype_val)
+            continuous_subtypeVal)
   · intro phi
     have h := congrArg Sobolev1JetLp.value
       (Sobolev1JetLp.extendByZeroₗᵢ_ofTestFunctionₗ (mu := mu) (p := p) hsub phi)
@@ -173,23 +177,33 @@ theorem Wkp0.iteratedGradient_extendByZeroₗᵢ (hsub : Omega ≤ Omega') (k : 
     (u : Wkp0 mu Omega p (k + 1)) :
     Wkp.iteratedGradient k
         (Wkp0.extendByZeroₗᵢ hsub (k + 1) u : Wkp mu Omega' p (k + 1)) =
-      extendByZeroLpₗᵢ ℝ mu Omega.isOpen.measurableSet (SetLike.coe_subset_coe.mpr hsub)
+      extendByZeroLpₗᵢ ℝ mu Omega.isOpen.nullMeasurableSet (SetLike.coe_subset_coe.mpr hsub)
         (Wkp.iteratedGradient k (u : Wkp mu Omega p (k + 1))) := by
   refine (Wkp0.denseRange_ofTestFunctionₗ (mu := mu) (Omega := Omega) (p := p)
     (k + 1)).induction_on u (isClosed_eq ?_ ?_) ?_
   · simp_rw [← Wkp.iteratedGradientL_apply]
     exact (Wkp.iteratedGradientL (mu := mu) (Omega := Omega') (p := p) k).continuous.comp
-      (continuous_subtype_val.comp (Wkp0.extendByZeroₗᵢ hsub (k + 1)).continuous)
+      (continuous_subtypeVal.comp (Wkp0.extendByZeroₗᵢ hsub (k + 1)).continuous)
   · simp_rw [← Wkp.iteratedGradientL_apply]
-    exact (extendByZeroLpₗᵢ ℝ mu Omega.isOpen.measurableSet
+    exact (extendByZeroLpₗᵢ ℝ mu Omega.isOpen.nullMeasurableSet
         (SetLike.coe_subset_coe.mpr hsub)).continuous.comp
           ((Wkp.iteratedGradientL (mu := mu) (Omega := Omega) (p := p) k).continuous.comp
-            continuous_subtype_val)
+            continuous_subtypeVal)
   · intro phi
     rw [Wkp0.extendByZeroₗᵢ_ofTestFunctionₗ]
     rw [Wkp0.coe_ofTestFunctionₗ, Wkp0.coe_ofTestFunctionₗ,
       Wkp.iteratedGradient_ofTestFunctionₗ k, Wkp.iteratedGradient_ofTestFunctionₗ k phi]
     exact (extend_testFunction_iteratedGradient hsub k phi).symm
+
+/-- Almost everywhere on `Ω'`, the highest weak derivative of the extension by zero is the highest
+weak derivative of the original function, extended by zero off `Ω`. -/
+theorem Wkp0.iteratedGradient_extendByZeroₗᵢ_ae_eq_indicator (hsub : Omega ≤ Omega') (k : ℕ)
+    (u : Wkp0 mu Omega p (k + 1)) :
+    (Wkp.iteratedGradient k (Wkp0.extendByZeroₗᵢ hsub (k + 1) u : Wkp mu Omega' p (k + 1)) :
+        E → IteratedGradient E k) =ᵐ[mu.restrict Omega']
+      (Omega : Set E).indicator (Wkp.iteratedGradient k (u : Wkp mu Omega p (k + 1))) := by
+  rw [Wkp0.iteratedGradient_extendByZeroₗᵢ]
+  exact coeFn_extendByZeroLpₗᵢ ℝ _ _ _
 
 /-- Zero extension commutes with forgetting the highest weak derivative. -/
 -- The dependent successor index prevents this rule from matching in `simp`.
@@ -314,5 +328,28 @@ theorem Wkp.iteratedGradient_ae_eq_indicator_of_isClosed {V : Opens E} {K : Set 
   by_cases hxΩ : x ∈ (Omega : Set E)
   · rw [Set.indicator_of_mem hxΩ, h₁ (Opens.mem_inf.2 ⟨hxV, hxΩ⟩)]
   · rw [Set.indicator_of_notMem hxΩ, h₂ fun hxK => hxΩ (hKV ⟨hxV, hxK⟩)]
+
+
+/-- **Extension by zero near a common boundary portion.** Let `Ω ∩ U = V ∩ U` for open sets `Ω`,
+`V` and `U`, and let `w ∈ W^{2,p}(Ω)`, with first-order part in `W^{1,p}_0(Ω)`, vanish almost
+everywhere off a compact set `K ⊆ U`. Then some `W ∈ W^{2,p}(V)`, with first-order part in
+`W^{1,p}_0(V)`, has value `1_Ω w` and weak Hessian `1_Ω D²w` almost everywhere on `V`. In a
+boundary chart, `V` is the model half-space and `U` a neighbourhood of a flat boundary portion. -/
+theorem Wkp.exists_value_ae_eq_indicator_of_inter_eq_of_isCompact {V U : Opens E}
+    (hΩU : (Omega : Set E) ∩ U = (V : Set E) ∩ U) {K : Set E} (hK : IsCompact K) (hKU : K ⊆ U)
+    {w : Wkp mu Omega p 2} (hw0 : Wkp.firstOrder 1 w ∈ w1p0Submodule mu Omega p)
+    (hwK : ∀ᵐ x ∂mu.restrict Omega, x ∉ K → Wkp.value 2 w x = 0) :
+    ∃ W : Wkp mu V p 2, Wkp.firstOrder 1 W ∈ w1p0Submodule mu V p ∧
+      Wkp.value 2 W =ᵐ[mu.restrict V] (Omega : Set E).indicator (Wkp.value 2 w) ∧
+      Wkp.iteratedGradient 1 W =ᵐ[mu.restrict V]
+        (Omega : Set E).indicator (Wkp.iteratedGradient 1 w) := by
+  -- Inside `U`, which contains `K`, the domain `Ω` agrees with `V`.
+  have hVK : (V : Set E) ∩ K ⊆ Omega :=
+    fun x hx => ((hΩU.symm ▸ ⟨hx.1, hKU hx.2⟩ : x ∈ (Omega : Set E) ∩ U)).1
+  obtain ⟨W, hW⟩ := Wkp.exists_value_ae_eq_indicator_of_isClosed hK.isClosed hVK 2 w hwK
+  exact ⟨W, W1p.mem_w1p0Submodule_of_inter_eq_of_isCompact hΩU hK hKU hw0
+    (by simpa only [Wkp.value_firstOrder] using hwK)
+    (by simpa only [Wkp.value_firstOrder] using hW), hW,
+    Wkp.iteratedGradient_ae_eq_indicator_of_isClosed hK.isClosed hVK 1 hwK hW⟩
 
 end TauCeti

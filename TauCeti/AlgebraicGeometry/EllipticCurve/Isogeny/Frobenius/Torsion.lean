@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Reduction
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Determinant
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Degree
@@ -58,7 +58,7 @@ theorem pointMap_ofIsogeny_baseChangeFrobenius (P : (W⁄K).toAffine.Point) :
     (ofIsogeny (baseChangeFrobenius K W)).pointMap P =
       Point.map (FiniteField.frobeniusAlgHom F K) P := by
   rw [pointMap_eq_iff, tautologicalPoint_ofIsogeny,
-    ← reductionOfDegreeEqOne_eq_iff _ (pointEquivDegreeOnePlace _ P).2,
+    ← reductionOfDegreeEqOne_eq_iff _ (pointEquivDegreeOnePlace _ P).property,
     reductionOfDegreeEqOne_tautologicalPoint_baseChangeFrobenius]
 
 variable [Algebra.IsAlgebraic F K]

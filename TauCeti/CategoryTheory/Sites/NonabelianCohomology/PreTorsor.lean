@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Sites.CartesianMonoidal
 public import TauCeti.CategoryTheory.Sites.LocallyBijective
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Basic
 
 /-!
 # Sheafifying a presheaf torsor
@@ -65,7 +65,7 @@ structure PreTorsor (G : Sheaf J GrpCat.{w}) where
     presheaf.map f (g • x) = G.obj.map f g • presheaf.map f x
   /-- The presheaf is locally nonempty: the objects over which it has a section cover the
   site. -/
-  coversTop : J.CoversTop fun U : {U : C // Nonempty (presheaf.obj (op U))} ↦ U.1
+  coversTop : J.CoversTop fun U : {U : C // Nonempty (presheaf.obj (op U))} ↦ U.val
   /-- The action is simply transitive: `(g, x) ↦ (g • x, x)` is a bijection on sections. -/
   bijective (U : Cᵒᵖ) :
     Function.Bijective fun x : G.obj.obj U × presheaf.obj U ↦ (x.1 • x.2, x.2)
@@ -162,7 +162,7 @@ private lemma bijective_sheafify (U : Cᵒᵖ) :
   have hsurj : Presheaf.IsLocallySurjective J β :=
     Presheaf.isLocallySurjective_of_isLocallySurjective_fac J fac
   let Q := (presheafToSheaf J (Type w)).obj F.presheaf
-  let s : (sheafCompose J (forget GrpCat)).obj G ⊗ Q ⟶ Q ⊗ Q :=
+  let s : (sheafCompose J (forget GrpCat.{w})).obj G ⊗ Q ⟶ Q ⊗ Q :=
     ObjectProperty.homMk β
   have : IsIso s := (Sheaf.isLocallyBijective_iff_isIso (A := Type w) s).1
     ⟨hinj, hsurj⟩

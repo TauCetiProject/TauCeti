@@ -6,54 +6,162 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Ring.Abs
-import Mathlib.Tactic.GCongr
+import Mathlib.Algebra.Order.Ring.Cast
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
+import Mathlib.Tactic.NoncommRing
+import Mathlib.Tactic.Positivity
 
 /-!
-# Products of nearby reals
+# Absolute values of products in linearly ordered rings
 
-If `x` and `y` are each within `e` of a nonnegative `q`, their product is within
-`e (2q + e)` of `q²`: the quantitative form of continuity of multiplication used when a measure is
-compared with its own square. When `|b| ≤ 1` and `|c| ≤ 1`, the products `a c` and `b d` differ by
-at most `|a - b| + |c - d|`. When `|d| ≤ 1`, replacing `b` by `c` inside `|a - d b|` costs at
-most `|b - c|`. All are stated for any linearly ordered commutative ring.
+If `x` and `y` are each within `e` of a nonnegative `q` with `q e ≤ e q` (for instance when `q`
+and `e` commute), their product is within `e (2q + e)` of `q²`: the quantitative form of
+continuity of multiplication used when a measure is compared with its own square. When
+`|b| ≤ 1` and `|c| ≤ 1`, the products `a c` and `b d` differ by at most `|a - b| + |c - d|`. When
+`|d| ≤ 1`, replacing `b` by `c` inside `|a - d b|` costs at most `|b - c|`, and a factor `t` with
+`|t| ≤ 1` keeps any bound on `|c|` for `t c`. The bound `|a| ≤ a b`
+with `0 ≤ b` forces `0 ≤ a`, and a factor `u` with `|u| = 1` and `0 ≤ u y` gives `|y| = u y`, as
+for the signs `u = (-1) ^ k`. If `|d| ≤ |c| * x`, the sign of `c` determines whether `|c * x - d|`
+equals `c * x - d` or its negation. With strict inequality, `c * x - d` is nonzero.
+
+Two integers whose casts into a strictly ordered ring are closer than
+`1` are equal (`TauCeti.eq_of_abs_intCast_sub_lt_one`), so two shifts closer than `1` from a common
+base point cannot land on distinct integers (`TauCeti.eq_of_add_eq_intCast_of_abs_sub_lt_one`).
+
+Bounds `|a| ≤ Ma`, `|c| ≤ Mc` and `|d| ≤ Md` give `|a + c d| ≤ Ma + Mc Md`
+(`TauCeti.abs_add_mul_le`). In a commutative ring, a symmetric `2 × 2` matrix with diagonal
+entries bounded by `m` and off-diagonal entry bounded by `M` satisfies
+`(a u + b v)² + (b u + d v)² ≤ (m + M)² (u² + v²)` (`TauCeti.mul_add_mul_sq_add_mul_add_mul_sq_le`),
+since it is its diagonal part plus `b` times the swap of the two coordinates. Everything else is
+stated for any linearly ordered ring, commutative or not.
 -/
 
 public section
 
 namespace TauCeti
 
-variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+variable {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
 
-/-- `|x y - q²| ≤ e (2q + e)` when `x` and `y` are each within `e` of `q ≥ 0`; neither `x` nor
-`y` need be nonnegative. -/
+/-- An element `a` with `|a| ≤ a * b` for some `b ≥ 0` is nonnegative. -/
+theorem nonneg_of_abs_le_mul {a b : R} (h : |a| ≤ a * b) (hb : 0 ≤ b) : 0 ≤ a := by
+  by_contra! ha
+  exact (abs_pos.2 ha.ne).not_ge (h.trans (mul_nonpos_of_nonpos_of_nonneg ha.le hb))
+
+/-- A factor `u` of absolute value `1` with `0 ≤ u * y` gives `|y| = u * y`; for instance
+`u = (-1) ^ k` is the sign of `y`. -/
+theorem abs_eq_mul_of_abs_eq_one {u y : R} (hu : |u| = 1) (h : 0 ≤ u * y) : |y| = u * y := by
+  rw [← abs_of_nonneg h, abs_mul, hu, one_mul]
+
+/-- If `|d| ≤ |c| * x`, the absolute value of `c * x - d` is determined by the sign of `c`. -/
+theorem abs_mul_sub_eq_of_abs_le {c d x : R} (h : |d| ≤ |c| * x) :
+    |c * x - d| = |c| * x - (if 0 < c then d else -d) := by
+  split_ifs with hc
+  · rw [abs_of_pos hc] at h ⊢
+    exact abs_of_nonneg (sub_nonneg.mpr ((le_abs_self d).trans h))
+  · rw [abs_of_nonpos (le_of_not_gt hc), neg_mul] at h ⊢
+    have hneg : c * x ≤ -|d| := by simpa only [neg_neg] using neg_le_neg h
+    rw [abs_of_nonpos (sub_nonpos.mpr (hneg.trans (neg_abs_le d))), neg_sub, sub_neg_eq_add,
+      add_comm, sub_eq_add_neg]
+
+/-- If `|d| < |c| * x`, the affine expression `c * x - d` is nonzero. -/
+theorem mul_sub_ne_zero_of_abs_lt {c d x : R} (h : |d| < |c| * x) : c * x - d ≠ 0 := by
+  have hcx : |c| * x ≤ |c * x| := by
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left (le_abs_self x) (abs_nonneg c)
+  exact sub_ne_zero.mpr (ne_of_apply_ne abs (h.trans_le hcx).ne')
+
+/-- `|x y - q²| ≤ e (2q + e)` when `x` and `y` are each within `e` of `q ≥ 0` and `q e ≤ e q`
+(for instance when `q` and `e` commute); neither `x` nor `y` need be nonnegative. -/
 theorem abs_mul_sub_mul_self_le {x y q e : R} (hx : |x - q| ≤ e) (hy : |y - q| ≤ e)
-    (hq0 : 0 ≤ q) :
+    (hq0 : 0 ≤ q) (hqe : q * e ≤ e * q) :
     |x * y - q * q| ≤ e * (2 * q + e) := by
   have he : 0 ≤ e := (abs_nonneg _).trans hx
-  have hx' := abs_le.1 hx
-  have hy' := abs_le.1 hy
-  rw [abs_le]
-  constructor <;> nlinarith [mul_nonneg he he, mul_nonneg he hq0, hx'.1, hx'.2, hy'.1, hy'.2]
+  calc |x * y - q * q| = |(x - q) * (y - q) + ((x - q) * q + q * (y - q))| := by noncomm_ring
+    _ ≤ |(x - q) * (y - q)| + (|(x - q) * q| + |q * (y - q)|) :=
+      (abs_add_le _ _).trans (add_le_add_right (abs_add_le _ _) _)
+    _ = |x - q| * |y - q| + (|x - q| * q + q * |y - q|) := by
+      rw [abs_mul, abs_mul, abs_mul, abs_of_nonneg hq0]
+    _ ≤ e * e + (e * q + e * q) :=
+      add_le_add (mul_le_mul hx hy (abs_nonneg _) he)
+        (add_le_add (mul_le_mul_of_nonneg_right hx hq0)
+          ((mul_le_mul_of_nonneg_left hy hq0).trans hqe))
+    _ = e * (2 * q + e) := by rw [mul_add, two_mul, mul_add, add_comm]
 
 /-- `|a c - b d| ≤ |a - b| + |c - d|` when `|b| ≤ 1` and `|c| ≤ 1`. -/
 theorem abs_mul_sub_mul_le {a b c d : R} (hb : |b| ≤ 1) (hc : |c| ≤ 1) :
     |a * c - b * d| ≤ |a - b| + |c - d| :=
-  calc |a * c - b * d| = |(a - b) * c + b * (c - d)| := by ring_nf
+  calc |a * c - b * d| = |(a - b) * c + b * (c - d)| := by noncomm_ring
     _ ≤ |a - b| * |c| + |b| * |c - d| := by
         rw [← abs_mul, ← abs_mul]
         exact abs_add_le _ _
-    _ ≤ |a - b| * 1 + 1 * |c - d| := by gcongr
-    _ = |a - b| + |c - d| := by ring
+    _ ≤ |a - b| + |c - d| :=
+      add_le_add (mul_le_of_le_one_right (abs_nonneg _) hc)
+        (mul_le_of_le_one_left (abs_nonneg _) hb)
 
 /-- Replacing `b` by `c` inside `|a - d * b|` costs at most `|b - c|` when `|d| ≤ 1`. -/
 theorem abs_sub_mul_le_of_abs_le_one {a b c d : R} (hd : |d| ≤ 1) :
     |a - d * c| ≤ |a - d * b| + |b - c| :=
-  calc |a - d * c| = |(a - d * b) + d * (b - c)| := by congr 1; ring
+  calc |a - d * c| = |(a - d * b) + d * (b - c)| := by congr 1; noncomm_ring
     _ ≤ |a - d * b| + |d * (b - c)| := abs_add_le _ _
     _ ≤ |a - d * b| + |b - c| := by
       rw [abs_mul]
       exact add_le_add_right (mul_le_of_le_one_left (abs_nonneg _) hd) _
+
+/-- A factor `t` with `|t| ≤ 1` keeps a bound on `|c|`: `|t c| ≤ γ` whenever `|c| ≤ γ`. -/
+theorem abs_mul_le_of_abs_le_one {t c γ : R} (ht : |t| ≤ 1) (hc : |c| ≤ γ) : |t * c| ≤ γ :=
+  (abs_mul t c).trans_le ((mul_le_of_le_one_left (abs_nonneg c) ht).trans hc)
+
+/-- Two integers whose casts into a strictly ordered ring are closer than `1` are equal. -/
+theorem eq_of_abs_intCast_sub_lt_one {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    {m₁ m₂ : ℤ} (h : |(m₁ : R) - m₂| < 1) : m₁ = m₂ := by
+  by_contra hne
+  have h1le : (1 : R) ≤ |((m₁ - m₂ : ℤ) : R)| := by
+    rw [← Int.cast_abs]
+    exact_mod_cast Int.one_le_abs (sub_ne_zero.2 hne)
+  rw [Int.cast_sub] at h1le
+  exact h.not_ge h1le
+
+/-- Two shifts closer than `1` from a common base point `a` cannot land on distinct integers:
+if `|x₁ - x₂| < 1`, `a + x₁ = m₁`, and `a + x₂ = m₂` with `m₁, m₂ : ℤ`, then `x₁ = x₂`. -/
+theorem eq_of_add_eq_intCast_of_abs_sub_lt_one {R : Type*} [Ring R] [LinearOrder R]
+    [IsStrictOrderedRing R] {a x₁ x₂ : R} {m₁ m₂ : ℤ}
+    (hdist : |x₁ - x₂| < 1) (h1 : a + x₁ = m₁) (h2 : a + x₂ = m₂) : x₁ = x₂ := by
+  have hmeq : m₁ = m₂ := eq_of_abs_intCast_sub_lt_one (R := R) <| by
+    rwa [← h1, ← h2, add_sub_add_left_eq_sub]
+  subst hmeq
+  exact add_left_cancel (h1.trans h2.symm)
+
+/-- The bound of `a + c * d` from bounds of `a`, `c` and `d`. -/
+theorem abs_add_mul_le {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    {a c d Ma Mc Md : R} (ha : |a| ≤ Ma) (hc : |c| ≤ Mc) (hd : |d| ≤ Md) :
+    |a + c * d| ≤ Ma + Mc * Md :=
+  (abs_add_le _ _).trans (add_le_add ha (by
+    rw [abs_mul]
+    exact mul_le_mul hc hd (abs_nonneg _) ((abs_nonneg _).trans hc)))
+
+/-- **The norm of a symmetric `2 × 2` matrix.** If the diagonal entries `a`, `d` are bounded by `m`
+and the off-diagonal entry `b` by `M` in absolute value, the matrix has norm at most `m + M`: it is
+its diagonal part plus `b` times the swap of the two coordinates. -/
+theorem mul_add_mul_sq_add_mul_add_mul_sq_le {α : Type*} [CommRing α] [LinearOrder α]
+    [IsStrictOrderedRing α] {a b d m M : α} (ha : |a| ≤ m) (hb : |b| ≤ M) (hd : |d| ≤ m)
+    (u v : α) : (a * u + b * v) ^ 2 + (b * u + d * v) ^ 2 ≤ (m + M) ^ 2 * (u ^ 2 + v ^ 2) := by
+  have hm : 0 ≤ m := (abs_nonneg a).trans ha
+  have hM : 0 ≤ M := (abs_nonneg b).trans hb
+  have ha2 : a ^ 2 ≤ m ^ 2 := sq_le_sq' (by linarith [neg_abs_le a]) ((le_abs_self a).trans ha)
+  have hd2 : d ^ 2 ≤ m ^ 2 := sq_le_sq' (by linarith [neg_abs_le d]) ((le_abs_self d).trans hd)
+  have hb2 : b ^ 2 ≤ M ^ 2 := sq_le_sq' (by linarith [neg_abs_le b]) ((le_abs_self b).trans hb)
+  have hcross : |b * (a + d)| ≤ M * (2 * m) := by
+    rw [abs_mul]
+    exact mul_le_mul hb ((abs_add_le a d).trans (by linarith)) (abs_nonneg _) hM
+  have huv : |2 * (u * v)| ≤ u ^ 2 + v ^ 2 := by
+    rw [abs_le]
+    constructor <;> nlinarith [sq_nonneg (u + v), sq_nonneg (u - v)]
+  have hmixed : b * (a + d) * (2 * (u * v)) ≤ M * (2 * m) * (u ^ 2 + v ^ 2) :=
+    (le_abs_self _).trans <| by
+      rw [abs_mul]
+      exact mul_le_mul hcross huv (abs_nonneg _) (by positivity)
+  nlinarith [mul_le_mul_of_nonneg_right ha2 (sq_nonneg u),
+    mul_le_mul_of_nonneg_right hd2 (sq_nonneg v),
+    mul_le_mul_of_nonneg_right hb2 (add_nonneg (sq_nonneg u) (sq_nonneg v))]
 
 end TauCeti

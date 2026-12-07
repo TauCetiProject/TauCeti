@@ -94,7 +94,7 @@ def angleForm : SmoothForm (𝓘(ℝ).prod 𝓘(ℝ)) CircleFamily ℝ 1 :=
 tangent lines of the unit-period circle. -/
 @[simp]
 theorem angleForm_apply (z : CircleFamily) (v : Fin 1 → TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) z) :
-    angleForm.1 z v =
+    angleForm.val z v =
       mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ) (fun z ↦ (normalization ∞ z).2) z (v 0) := by
   rw [angleForm, SmoothForm.coe_mpullback, mpullback_apply, AddCircle.timeForm_apply]
   -- The private `angle` is `fun z ↦ (normalization ∞ z).2` by definition.
@@ -123,13 +123,13 @@ theorem mpullback_mk_angleForm (p : PositivePeriod) :
 /-- The time form `η = p • β` of the family of positive-period circles: the angle form rescaled
 by the period. It restricts to the time form `dt_p` on each circle of period `p`. -/
 def timeForm : SmoothForm (𝓘(ℝ).prod 𝓘(ℝ)) CircleFamily ℝ 1 :=
-  ⟨fun z ↦ (z.period : ℝ) • angleForm.1 z,
+  ⟨fun z ↦ (z.period : ℝ) • angleForm.val z,
     (angleForm.isSmoothForm.fun_smul contMDiff_periodReal).mem_smoothBundleForms⟩
 
 /-- The time form is the angle form rescaled by the period. -/
 @[simp]
 theorem timeForm_apply (z : CircleFamily) (v : Fin 1 → TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) z) :
-    timeForm.1 z v = z.period * angleForm.1 z v :=
+    timeForm.val z v = z.period * angleForm.val z v :=
   (rfl)
 
 /-- On the circle of period `p`, the time form restricts to its time form `dt_p`. -/
@@ -141,16 +141,16 @@ theorem mpullback_mk_timeForm (p : PositivePeriod) :
   have hx := DFunLike.congr_fun (congrFun (congrArg Subtype.val h) x) v
   simp only [SmoothForm.coe_mpullback, mpullback_apply] at hx ⊢
   rw [timeForm_apply, hx]
-  simp only [SetLike.val_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+  simp only [SetLike.val_smul, Pi.smul_apply, _root_.smul_apply, smul_eq_mul]
   field_simp [(p.property.ne' : (p : ℝ) ≠ 0)]
 
 /-- The exterior derivative of the time form is `dp ∧ β`. -/
 theorem mextDeriv_timeForm :
-    mextDeriv timeForm.1 =
+    mextDeriv timeForm.val =
       RoughForm.wedge
         (mextDeriv (RoughForm.ofFunction (𝓘(ℝ).prod 𝓘(ℝ))
           fun z : CircleFamily ↦ (z.period : ℝ)))
-        angleForm.1 := by
+        angleForm.val := by
   funext z
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
   have h := mextDeriv_fun_smul
@@ -158,7 +158,7 @@ theorem mextDeriv_timeForm :
     (angleForm.mdifferentiableAt z) v
   rw [(SmoothForm.isClosed_iff_forall_mextDeriv_apply_eq_zero angleForm).mp
     isClosed_angleForm z] at h
-  simp only [Nat.reduceAdd, Fin.cast_refl, CompTriple.comp_eq, ContinuousAlternatingMap.coe_zero,
+  simp only [Nat.reduceAdd, Fin.cast_refl, CompTriple.comp_eq, FunLike.coe_zero,
     Pi.zero_apply, mul_zero, add_zero] at h
   -- `timeForm.1` is `fun z ↦ z.period • angleForm.1 z` by definition.
   exact h
@@ -178,7 +178,7 @@ theorem not_isClosed_timeForm : ¬ timeForm.IsClosed := by
     simp [g]
   have hangle : angle ∘ g = Prod.snd :=
     funext fun w ↦ congrArg Prod.snd ((normalization ∞).apply_symm_apply w)
-  rw [mpullback_zero, mpullback_wedge, mpullback_mextDeriv_ofFunction hg
+  rw [map_zero, mpullback_wedge, mpullback_mextDeriv_ofFunction hg
       (contMDiff_periodReal (n := 1).mdifferentiable one_ne_zero), hp, angleForm,
     SmoothForm.coe_mpullback, ← mpullback_comp hg (contMDiff_angle.mdifferentiable (by simp)),
     hangle] at h0
@@ -204,12 +204,12 @@ theorem not_isClosed_timeForm : ¬ timeForm.IsClosed := by
 
 private theorem contMDiff_normalizedTime {n : ℕ∞ω} :
     ContMDiff (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ, ℝ) n fun z : PositivePeriod × ℝ ↦ z.2 / (z.1 : ℝ) :=
-  contMDiff_snd.div₀ (contMDiff_subtype_val.comp contMDiff_fst) fun z ↦ z.1.property.ne'
+  contMDiff_snd.div₀ (contMDiff_subtypeVal.comp contMDiff_fst) fun z ↦ z.1.property.ne'
 
 /-- On the real cover `Q(p, t) = (p, [t]_p)`, the angle form is the differential of the
 normalized time `t / p`. -/
 theorem mpullback_representative_angleForm :
-    mpullback (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) representative angleForm.1 =
+    mpullback (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) representative angleForm.val =
       mextDeriv (RoughForm.ofFunction (𝓘(ℝ).prod 𝓘(ℝ))
         fun z : PositivePeriod × ℝ ↦ z.2 / (z.1 : ℝ)) := by
   have hcomp : angle ∘ representative =
@@ -239,12 +239,12 @@ private theorem mextDeriv_ofFunction_snd_eq_mul (z : PositivePeriod × ℝ) :
     simp [mul_div_cancel₀ _ z.1.property.ne']
   rw [← ht]
   exact mextDeriv_ofFunction_mul
-    ((contMDiff_subtype_val.comp contMDiff_fst (n := ∞)).mdifferentiable (by simp) z)
+    ((contMDiff_subtypeVal.comp contMDiff_fst (n := ∞)).mdifferentiable (by simp) z)
     (contMDiff_normalizedTime (n := ∞).mdifferentiable (by simp) z)
 
 /-- On the real cover `Q(p, t) = (p, [t]_p)`, the time form is `dt - (t / p) • dp`. -/
 theorem mpullback_representative_timeForm :
-    mpullback (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) representative timeForm.1 =
+    mpullback (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) representative timeForm.val =
       mextDeriv (RoughForm.ofFunction (𝓘(ℝ).prod 𝓘(ℝ)) fun z : PositivePeriod × ℝ ↦ z.2) -
         fun z ↦ (z.2 / (z.1 : ℝ)) •
           mextDeriv (RoughForm.ofFunction (𝓘(ℝ).prod 𝓘(ℝ))
@@ -274,7 +274,7 @@ theorem mpullback_deck_mpullback_representative {F : Type*} [NormedAddCommGroup 
   have hdeck : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) ∞
       fun z : PositivePeriod × ℝ ↦ (z.1, z.2 + k * (z.1 : ℝ)) :=
     contMDiff_fst.prodMk
-      (contMDiff_snd.add (contMDiff_const.mul (contMDiff_subtype_val.comp contMDiff_fst)))
+      (contMDiff_snd.add (contMDiff_const.mul (contMDiff_subtypeVal.comp contMDiff_fst)))
   have hcomp : representative ∘ (fun z : PositivePeriod × ℝ ↦ (z.1, z.2 + k * (z.1 : ℝ))) =
       representative :=
     funext fun z ↦ representative_add_intCast_mul z.1 z.2 k
@@ -284,7 +284,7 @@ theorem mpullback_deck_mpullback_representative {F : Type*} [NormedAddCommGroup 
 /-- On the real cover `Q(p, t) = (p, [t]_p)`, the exterior derivative of the time form is
 `Q^*(dη) = p⁻¹ • (dp ∧ dt)`. -/
 theorem mpullback_representative_mextDeriv_timeForm :
-    mpullback (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) representative (mextDeriv timeForm.1) =
+    mpullback (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) representative (mextDeriv timeForm.val) =
       fun z ↦ (z.1 : ℝ)⁻¹ •
         RoughForm.wedge
           (mextDeriv (RoughForm.ofFunction (𝓘(ℝ).prod 𝓘(ℝ))
@@ -298,10 +298,10 @@ theorem mpullback_representative_mextDeriv_timeForm :
   funext z
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
   have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
-  rw [hv, ContinuousAlternatingMap.smul_apply, RoughForm.wedge_apply_one_one,
+  rw [hv, _root_.smul_apply, RoughForm.wedge_apply_one_one,
     RoughForm.wedge_apply_one_one, mextDeriv_ofFunction_snd_eq_mul]
   have hp : (z.1 : ℝ) ≠ 0 := z.1.property.ne'
-  simp only [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+  simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul]
   field_simp
   ring
 
@@ -318,31 +318,31 @@ def totalForm : SmoothForm (𝓘(ℝ).prod 𝓘(ℝ)) CircleFamily ℝ 2 :=
 
 /-- The total form is the wedge `dp ∧ η` of the differential of the period with the time form. -/
 theorem coe_totalForm :
-    totalForm.1 =
+    totalForm.val =
       RoughForm.wedge
         (mextDeriv (RoughForm.ofFunction (𝓘(ℝ).prod 𝓘(ℝ))
           fun z : CircleFamily ↦ (z.period : ℝ)))
-        timeForm.1 := by
+        timeForm.val := by
   rw [totalForm, SmoothForm.coe_wedge, SmoothForm.coe_mpullback,
     SmoothForm.mpullback_realLineCoordForm]
 
 /-- On the real cover `Q(p, t) = (p, [t]_p)`, the total form is `Q^*(dp ∧ η) = dp ∧ dt`. -/
 theorem mpullback_representative_totalForm :
-    mpullback (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) representative totalForm.1 =
+    mpullback (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) representative totalForm.val =
       RoughForm.wedge
         (mextDeriv (RoughForm.ofFunction (𝓘(ℝ).prod 𝓘(ℝ))
           fun z : PositivePeriod × ℝ ↦ (z.1 : ℝ)))
         (mextDeriv (RoughForm.ofFunction (𝓘(ℝ).prod 𝓘(ℝ))
           fun z : PositivePeriod × ℝ ↦ z.2)) := by
   have hQ := (contMDiff_representative (n := ∞)).mdifferentiable (by simp)
-  rw [coe_totalForm, mpullback_wedge, mpullback_mextDeriv_ofFunction hQ
+  rw [coe_totalForm, mpullback_wedge (k := 1) (l := 1), mpullback_mextDeriv_ofFunction hQ
     (contMDiff_periodReal (n := 1).mdifferentiable one_ne_zero), mpullback_representative_timeForm,
     period_comp_representative]
   funext z
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
   have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
   rw [hv, RoughForm.wedge_apply_one_one, RoughForm.wedge_apply_one_one]
-  simp only [Pi.sub_apply, ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.smul_apply,
+  simp only [Pi.sub_apply, _root_.sub_apply, _root_.smul_apply,
     smul_eq_mul]
   ring
 
@@ -360,10 +360,10 @@ theorem eval₂_totalForm_mfderiv_representative (y : PositivePeriod × ℝ)
     mextDeriv_ofFunction_coe_fst_apply, mextDeriv_ofFunction_snd_apply,
     mextDeriv_ofFunction_snd_apply] at h
   rw [SmoothBundleForm.eval₂_apply]
-  exact (congrArg (totalForm.1 (representative y)) (FinVec.etaExpand_eq _)).trans h
+  exact (congrArg (totalForm.val (representative y)) (FinVec.etaExpand_eq _)).trans h
 
 /-- The total form `dp ∧ η` vanishes nowhere. -/
-theorem totalForm_apply_ne_zero (z : CircleFamily) : totalForm.1 z ≠ 0 := by
+theorem totalForm_apply_ne_zero (z : CircleFamily) : totalForm.val z ≠ 0 := by
   obtain ⟨y, rfl⟩ := representative_surjective z
   intro h
   -- On the images of the coordinate frame `(∂_p, ∂_t)` of the real cover, the form is `1`.
@@ -380,7 +380,7 @@ theorem eval₂_totalForm_mfderiv_mk (p : PositivePeriod) (x : AddCircle (p : �
         (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) (mk p) x w) =
       mextDeriv (RoughForm.ofFunction (𝓘(ℝ).prod 𝓘(ℝ))
           fun z : CircleFamily ↦ (z.period : ℝ)) (mk p x) ![u] *
-        (AddCircle.timeForm (p : ℝ)).1 x ![w] := by
+        (AddCircle.timeForm (p : ℝ)).val x ![w] := by
   have hmk := (contMDiff_mk p ∞).mdifferentiable (by simp)
   -- The time form restricts to `dt_p` on the fiber.
   have hη := DFunLike.congr_fun (congrFun (congrArg Subtype.val (mpullback_mk_timeForm p)) x) ![w]

@@ -13,6 +13,7 @@ public import TauCeti.Topology.JordanCurve.Subcontinuum
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.Analysis.Complex.ContinuousLog.Path
+import TauCeti.Topology.Bornology.Basic
 import TauCeti.Topology.ConnectedComponents
 
 /-!
@@ -74,7 +75,7 @@ path in `ℂ` is connected. -/
 theorem _root_.Path.isConnected_compl_range_of_injective {p q : ℂ} (γ : Path p q)
     (hγ : Function.Injective γ) : IsConnected (range γ)ᶜ := by
   have hK : IsCompact (range γ) := isCompact_range γ.continuous
-  refine ⟨nonempty_compl.mpr fun h => NormedSpace.unbounded_univ ℝ ℂ (h ▸ hK.isBounded),
+  refine ⟨hK.isBounded.nonempty_compl,
     isPreconnected_of_forall_pair fun a ha b hb => ?_⟩
   exact ⟨connectedComponentIn (range γ)ᶜ a, connectedComponentIn_subset _ _,
     mem_connectedComponentIn ha,
@@ -123,7 +124,7 @@ private theorem IsJordanCurve.exists_notMem_connectedComponentIn {C : Set ℂ} (
 union of the bounded components of the complement of `C` — is nonempty. -/
 theorem IsJordanCurve.nonempty_filledHull_sdiff {C : Set ℂ} (h : IsJordanCurve C) :
     (filledHull C \ C).Nonempty := by
-  obtain ⟨x, hx⟩ : Cᶜ.Nonempty := nonempty_iff_ne_empty.mpr fun hC =>
+  obtain ⟨x, hx⟩ : Cᶜ.Nonempty := Set.ne_empty_iff_nonempty.mp fun hC =>
     h.not_isPreconnected_compl (hC ▸ isPreconnected_empty)
   obtain ⟨y, hy, hxy⟩ := h.exists_notMem_connectedComponentIn x
   have hrank : (1 : Cardinal) < Module.rank ℝ ℂ := by

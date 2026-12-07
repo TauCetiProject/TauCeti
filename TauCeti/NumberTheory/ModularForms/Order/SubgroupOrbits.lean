@@ -87,7 +87,7 @@ noncomputable def slOrbitOfSubgroupOrbit
     (o : orbitRel.Quotient (Γ : Subgroup (GL (Fin 2) ℝ)) ℍ) :
     orbitRel.Quotient SL(2, ℤ) ℍ :=
   Quotient.liftOn' o (fun p ↦ Quotient.mk'' p) fun a b ⟨g, hg⟩ ↦ by
-    obtain ⟨γ, -, hγ⟩ := g.2
+    obtain ⟨γ, -, hγ⟩ := g.property
     refine Quotient.sound' ⟨γ, ?_⟩
     have hb : (g : GL (Fin 2) ℝ) • b = a := hg
     simpa only [MulAction.compHom_smul_def, hγ] using hb
@@ -106,7 +106,7 @@ lemma slOrbitOfSubgroupOrbit_orbitOfCosetTranslate (p : ℍ)
       Quotient.mk'' p := by
   induction q using QuotientGroup.induction_on with
   | H h =>
-    obtain ⟨γ, hγ⟩ := h.2
+    obtain ⟨γ, hγ⟩ := h.property
     have hq : orbitOfCosetTranslate (𝒢 := (Γ : Subgroup (GL (Fin 2) ℝ))) p
         (h : 𝒮ℒ ⧸ (Γ : Subgroup (GL (Fin 2) ℝ)).subgroupOf 𝒮ℒ) =
         Quotient.mk'' ((h : GL (Fin 2) ℝ)⁻¹ • p) := by
@@ -125,7 +125,7 @@ lemma exists_orbitOfCosetTranslate_eq
   have hmap : Setoid.map_of_le
       (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := ℍ) hle) o =
         Quotient.mk'' p := by
-    induction o using Quotient.inductionOn' with
+    induction o using Quotient.inductionOn with
     | h z =>
       rw [slOrbitOfSubgroupOrbit_mk, Quotient.eq''] at ho
       obtain ⟨γ, hγ⟩ := ho
@@ -161,7 +161,7 @@ lemma card_fiber_orbitOfCosetTranslate_eq_zero (p : ℍ)
       orbitOfCosetTranslate p q = o} = 0 := by
   have : IsEmpty {q : 𝒮ℒ ⧸ (Γ : Subgroup (GL (Fin 2) ℝ)).subgroupOf 𝒮ℒ //
       orbitOfCosetTranslate p q = o} :=
-    ⟨fun q ↦ ho (by rw [← q.2, slOrbitOfSubgroupOrbit_orbitOfCosetTranslate])⟩
+    ⟨fun q ↦ ho (by rw [← q.property, slOrbitOfSubgroupOrbit_orbitOfCosetTranslate])⟩
   simp
 
 /-- **The multiplicity of a `Γ`-orbit among the coset translates of `p`.** For a `Γ`-orbit inside
@@ -183,7 +183,7 @@ subgroup of `SL(2, ℤ)` — it sits inside the finite `SL(2, ℤ)`-stabiliser, 
 orbit-stabiliser identity divides — so its cardinality never vanishes. -/
 lemma cardStabilizerOnOrbit_ne_zero (o : orbitRel.Quotient (Γ : Subgroup (GL (Fin 2) ℝ)) ℍ) :
     cardStabilizerOnOrbit o ≠ 0 := by
-  induction o using Quotient.inductionOn' with
+  induction o using Quotient.inductionOn with
   | h z =>
     intro h0
     have hprod := card_fiber_orbitOfCosetTranslate_mul_cardStabilizerOnOrbit_eq (Γ := Γ) z
@@ -197,7 +197,7 @@ of any of its points, and the coset space is finite. -/
 lemma finite_preimage_slOrbitOfSubgroupOrbit
     [(Γ : Subgroup (GL (Fin 2) ℝ)).IsFiniteRelIndex 𝒮ℒ] (P : orbitRel.Quotient SL(2, ℤ) ℍ) :
     (slOrbitOfSubgroupOrbit (Γ := Γ) ⁻¹' {P}).Finite := by
-  induction P using Quotient.inductionOn' with
+  induction P using Quotient.inductionOn with
   | h p =>
     refine (Set.finite_range
       (orbitOfCosetTranslate (𝒢 := (Γ : Subgroup (GL (Fin 2) ℝ))) (ℋ := 𝒮ℒ) p)).subset fun o ho ↦ ?_
@@ -213,7 +213,8 @@ public def orderOfVanishingOnSubgroupOrbit
   Quotient.liftOn' q (orderOfVanishingAt f) fun _ b ⟨g, hg⟩ ↦ by
     have hg' : g • b = _ := hg
     rw [← hg', Subgroup.smul_def,
-      orderOfVanishingAt_smul f g.2 (det_pos_of_mem_slGL (Subgroup.map_le_range _ _ g.2)) b]
+      orderOfVanishingAt_smul f g.property (det_pos_of_mem_slGL
+          (Subgroup.map_le_range _ _ g.property)) b]
 
 /-- Evaluating the descended order on the orbit of `p` recovers the vanishing order at `p`. -/
 @[simp]
@@ -229,7 +230,7 @@ public lemma orderOfVanishingOnSubgroupOrbit_nonneg
     [ModularFormClass F (Γ : Subgroup (GL (Fin 2) ℝ)) k] (f : F)
     (q : MulAction.orbitRel.Quotient (Γ : Subgroup (GL (Fin 2) ℝ)) ℍ) :
     0 ≤ orderOfVanishingOnSubgroupOrbit f q := by
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | _ p => simpa using orderOfVanishingAt_nonneg (ModularFormClass.holo f) p
 
 /-- **The coset factors of the norm see exactly the orbits of the translates of the point.**
@@ -248,7 +249,7 @@ public lemma orderOfVanishingAt_quotientFunc_eq_orderOfVanishingOnSubgroupOrbit
     rw [_root_.SlashInvariantForm.quotientFunc_mk, orbitOfCosetTranslate_mk,
       orderOfVanishingOnSubgroupOrbit_mk, orderOfVanishingAt_slash (k := k)]
     -- the slash acts by `h⁻¹`, which lies in `𝒮ℒ` and so has positive determinant
-    exact det_pos_of_mem_slGL (inv_mem h.2)
+    exact det_pos_of_mem_slGL (inv_mem h.property)
 
 /-- A modular form for a finite-index subgroup `Γ ≤ SL(2, ℤ)` has nonzero vanishing order on
 only finitely many `Γ`-orbits in the upper half-plane.
@@ -263,7 +264,7 @@ public theorem hasFiniteSupport_orderOfVanishingOnSubgroupOrbit
   -- inside the image that the general-level finiteness lemma bounds
   refine (finite_image_orbit_mk_setOf_orderOfVanishingAt_ne_zero_subgroup f).subset ?_
   intro q hq
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | _ p => exact ⟨p, by simpa using hq, rfl⟩
 
 /-- **The order of the norm at a point, regrouped over the orbit space.** The vanishing order
@@ -294,7 +295,7 @@ public theorem orderOfVanishingAt_norm_eq_finsum_orbit
   · intro o ho
     by_contra hmem
     have : IsEmpty {q // orbitOfCosetTranslate p q = o} :=
-      ⟨fun q ↦ hmem (Finset.mem_coe.2 (Finset.mem_image.2 ⟨q.1, Finset.mem_univ _, q.2⟩))⟩
+      ⟨fun q ↦ hmem (Finset.mem_coe.2 (Finset.mem_image.2 ⟨q.val, Finset.mem_univ _, q.property⟩))⟩
     exact ho (by simp)
 
 end ModularForm

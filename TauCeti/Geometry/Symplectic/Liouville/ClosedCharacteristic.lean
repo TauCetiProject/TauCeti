@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.AlmostExistence
 public import TauCeti.Geometry.Symplectic.Liouville.CylindricalEnd
-public import TauCeti.Geometry.Symplectic.Liouville.VectorField
+public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
+import TauCeti.Geometry.Symplectic.Manifold.Rescale
 import TauCeti.Geometry.Symplectic.Liouville.Scaling
 
 /-!
@@ -33,6 +35,26 @@ characteristic of `F⁻¹(c)` itself, contractible in `ψ_{c - c'}(W)`
 `W` is the whole manifold, the closed characteristic is contractible in it
 (`TauCeti.IsLiouvilleVectorField.hasContractibleClosedCharacteristic_univ`).
 
+None of this needs `Z` to be complete. The maximal flow `φ` of a Liouville field that is not
+complete is still conformally symplectic wherever it is defined
+(`TauCeti.IsLiouvilleVectorField.mpullback_flowOf_apply_eq_exp_smul`). So where the time-`t` map
+translates `F` by `t`, its differential carries the Hamiltonian vector field of `F` to `eᵗ` times
+itself
+(`TauCeti.SmoothTwoForm.IsNondegenerate.mfderiv_flowOf_hamiltonianVectorField_of_mlieDerivForm_eq`),
+and carries closed characteristics of `F⁻¹(c')` to closed characteristics of `F⁻¹(c' + t)`. If `φ`
+translates `F` across a band around `c`, and the motions of the band preserve `W`, almost existence
+for the level `c` in `W` gives a closed characteristic of `F⁻¹(c)` contractible in `W`
+(`TauCeti.IsLiouvilleVectorField.hasContractibleClosedCharacteristic`):
+the times between `0` and `c - c'` move the nearby closed characteristic to the new one inside `W`.
+For `W` the whole manifold this is the contact-type step from almost existence to existence; for a
+complete field it gives `TauCeti.IsLiouvilleVectorField.hasContractibleClosedCharacteristic_univ`.
+
+Nor does the argument need `Z` to be a Liouville field away from the band, as for the Liouville
+field of a hypersurface of contact type, which is defined only near it: the flow only runs inside
+the band, so `L_Z σ = σ` there suffices
+(`TauCeti.SmoothTwoForm.IsNondegenerate.mfderiv_flowOf_hamiltonianVectorField_of_mlieDerivForm_eq`,
+`TauCeti.SmoothTwoForm.IsNondegenerate.hasContractibleClosedCharacteristic_of_mlieDerivForm_eq`).
+
 On the completion `M` of a Liouville domain `W`, the function translated by the Liouville flow is
 the time coordinate `log r` of the cylindrical end, where `r` is the radial coordinate
 (`TauCeti.IsLiouvilleCompletion.log_liouvilleRadialCoordinate_flowOf`); it is smooth outside `W`.
@@ -43,6 +65,15 @@ characteristic contractible in `M` as soon as it has the contractible almost exi
 
 ## Main results
 
+* `TauCeti.SmoothTwoForm.IsNondegenerate.isMIntegralCurve_flowOf_comp_of_mlieDerivForm_eq`: the
+  flow of a field that is a Liouville field on a band of levels carries characteristics of one
+  level to characteristics of another.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.hasContractibleClosedCharacteristic_of_mlieDerivForm_eq`:
+  almost existence gives existence for a level whose neighbours are swept out by the flow of a
+  field that is a Liouville field on the band of neighbouring levels.
+* `TauCeti.IsLiouvilleVectorField.hasContractibleClosedCharacteristic`:
+  almost existence gives existence for a level whose neighbours are swept out by the local
+  Liouville flow, with no completeness assumption.
 * `TauCeti.IsLiouvilleVectorField.hasContractibleClosedCharacteristic_image_flowOf_iff`: the
   Liouville flow conjugates closed characteristics of levels.
 * `TauCeti.IsLiouvilleVectorField.exists_hasContractibleClosedCharacteristic_image_flowOf`:
@@ -74,9 +105,192 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [ChartedSpace H M] [IsManifold I (⊤ : ℕ∞) M] [T2Space M]
   {σ : SmoothTwoForm I M} {Z : (x : M) → TangentSpace I x} {W : Set M} {F : M → ℝ} {c : ℝ}
 
+namespace SmoothTwoForm.IsNondegenerate
+
+/-! ### A field that is a Liouville field near a level -/
+
+section Band
+
+variable (hσ : σ.IsNondegenerate) (hZ : ContMDiff I I.tangent 1 (T% Z))
+include hσ hZ
+
+/-- **A field that is Liouville along a trajectory rescales Hamiltonian vector fields.** Let `Z` be
+a `C¹` vector field of a manifold with a nondegenerate two-form `σ`, with maximal flow `φ`, and let
+`φₜ` be defined at `x` and translate `F` near `x`: `F(φₜ y) = F(y) + t` for `y` near `x`. If
+`L_Z σ = σ` along the trajectory from `x` to `φₜ x` and `F` is differentiable at `φₜ x`, then
+`dφₜ(X_F(x)) = eᵗ X_F(φₜ x)`, since `φₜ^* σ = eᵗ σ` at `x`. Neither completeness of `Z` nor the
+Liouville condition away from this trajectory is needed. -/
+theorem mfderiv_flowOf_hamiltonianVectorField_of_mlieDerivForm_eq {t : ℝ} {x : M}
+    (hx : (t, x) ∈ flowDomain Z)
+    (hZσ : ∀ s ∈ uIcc 0 t, mlieDerivForm Z σ.val (flowOf Z s x) = σ.val (flowOf Z s x))
+    (hFtx : MDifferentiableAt I 𝓘(ℝ) F (flowOf Z t x))
+    (hFt : ∀ᶠ y in 𝓝 x, F (flowOf Z t y) = F y + t) :
+    mfderiv I I (flowOf Z t) x (σ.hamiltonianVectorField F x) =
+      Real.exp t • σ.hamiltonianVectorField F (flowOf Z t x) := by
+  have hexp : Real.exp t ≠ 0 := (Real.exp_pos t).ne'
+  have hφ : MDifferentiableAt I I (flowOf Z t) x :=
+    (contMDiffAt_flowOf_comp le_rfl hZ contMDiffAt_const contMDiffAt_id hx).mdifferentiableAt
+      one_ne_zero
+  -- `dφₜ` is onto: the differential of `φ_{-t}` at `φₜ x` is a right inverse.
+  have hrange : σ.hamiltonianVectorField F (flowOf Z t x) ∈
+      (mfderiv I I (flowOf Z t) x).range :=
+    ⟨_, mfderiv_flowOf_mfderiv_flowOf_neg_apply hZ hx _⟩
+  -- `dφₜ` pulls `σ` back to `eᵗ σ` at `x`.
+  have hD (u v : TangentSpace I x) : SmoothBundleForm.eval₂ σ (flowOf Z t x)
+      (mfderiv I I (flowOf Z t) x u) (mfderiv I I (flowOf Z t) x v) =
+        SmoothBundleForm.eval₂ (Real.exp t • σ) x u v := by
+    rw [SmoothBundleForm.eval₂_apply, ← mpullback_apply_pair,
+      mpullback_flowOf_apply_eq_exp_smul_of_forall_mem_uIcc hZ hx
+        (fun _ _ ↦ σ.mdifferentiable _) hZσ, SmoothForm.eval₂_smul,
+      SmoothBundleForm.eval₂_apply, _root_.smul_apply]
+  -- `dF ∘ dφₜ = dF` at `x`, since `F ∘ φₜ = F + t` near `x`.
+  have hF : mvfderiv I (F ∘ flowOf Z t) x = mvfderiv I (fun y ↦ F y + t) x :=
+    Filter.EventuallyEq.mvfderiv_eq hFt
+  have hmap := (hσ.smul _ hexp).map_hamiltonianVectorField_of_eval₂ (f := F) (g := F) hσ hrange hD
+    fun u ↦ by
+      rw [← mvfderiv_comp_apply x hFtx hφ, hF, mvfderiv_add_const]
+  rw [hσ.hamiltonianVectorField_smul hexp, Pi.smul_apply, map_smul] at hmap
+  rw [← hmap, smul_inv_smul₀ hexp]
+
+/-- **A field that is Liouville near the levels carries characteristics to characteristics.** Let
+the maximal flow `φ` of `Z` translate `F` across the band `c - ε < F < c + ε`, on which `Z` is a
+Liouville field of `σ`, `L_Z σ = σ`, and `F` is differentiable: whenever `F x` and `F x + t` lie in
+the band, `φₜ x` is defined and `F(φₜ x) = F(x) + t`. If `δ` is an integral curve of `X_F` on the
+level `F⁻¹(c')` of the band and `c' + t` lies in the band, then `φₜ ∘ δ` is an integral curve of
+`eᵗ X_F`, on the level `F⁻¹(c' + t)`. -/
+theorem isMIntegralCurve_flowOf_comp_of_mlieDerivForm_eq {ε c' t : ℝ}
+    (hZσ : ∀ x, F x ∈ Ioo (c - ε) (c + ε) → mlieDerivForm Z σ.val x = σ.val x)
+    (hF : ∀ x, F x ∈ Ioo (c - ε) (c + ε) → MDifferentiableAt I 𝓘(ℝ) F x)
+    (hFZ : ∀ x t, F x ∈ Ioo (c - ε) (c + ε) → F x + t ∈ Ioo (c - ε) (c + ε) →
+      (t, x) ∈ flowDomain Z ∧ F (flowOf Z t x) = F x + t)
+    {δ : ℝ → M} (hδ : IsMIntegralCurve δ (σ.hamiltonianVectorField F)) (hδF : ∀ s, F (δ s) = c')
+    (hc' : c' ∈ Ioo (c - ε) (c + ε)) (hct : c' + t ∈ Ioo (c - ε) (c + ε)) :
+    IsMIntegralCurve (flowOf Z t ∘ δ) (Real.exp t • σ.hamiltonianVectorField F) := by
+  have hδJ (s : ℝ) : F (δ s) ∈ Ioo (c - ε) (c + ε) := by rw [hδF]; exact hc'
+  have hδtJ (s : ℝ) : F (δ s) + t ∈ Ioo (c - ε) (c + ε) := by rw [hδF]; exact hct
+  -- Near each point of `δ`, the time-`t` map translates `F` by `t`.
+  have hloc (s : ℝ) : ∀ᶠ y in 𝓝 (δ s), F (flowOf Z t y) = F y + t := by
+    have hband : IsOpen {y : ℝ | y ∈ Ioo (c - ε) (c + ε) ∧ y + t ∈ Ioo (c - ε) (c + ε)} :=
+      isOpen_Ioo.inter (isOpen_Ioo.preimage (by fun_prop))
+    filter_upwards [(hF _ (hδJ s)).continuousAt.preimage_mem_nhds
+      (hband.mem_nhds ⟨hδJ s, hδtJ s⟩)] with y hy
+    exact (hFZ y t hy.1 hy.2).2
+  -- The trajectories from the points of `δ` for the times between `0` and `t` stay in the band,
+  -- where `Z` is a Liouville field.
+  have hLiou (s u : ℝ) (hu : u ∈ uIcc 0 t) :
+      mlieDerivForm Z σ.val (flowOf Z u (δ s)) = σ.val (flowOf Z u (δ s)) := by
+    have hu' : c' + u ∈ Ioo (c - ε) (c + ε) := by
+      obtain ⟨h₁, h₂⟩ := hc'
+      obtain ⟨h₃, h₄⟩ := hct
+      rcases Set.mem_uIcc.1 hu with ⟨hu₁, hu₂⟩ | ⟨hu₁, hu₂⟩ <;> constructor <;> linarith
+    have he := (hFZ (δ s) u (hδJ s) (by rwa [hδF])).2
+    exact hZσ _ (by rwa [he, hδF])
+  have hdom (s : ℝ) := hFZ (δ s) t (hδJ s) (hδtJ s)
+  rw [isMIntegralCurve_iff_isMIntegralCurveOn] at hδ ⊢
+  refine hδ.map_of_mfderiv_eq (fun s _ ↦ (contMDiffAt_flowOf_comp le_rfl hZ contMDiffAt_const
+    contMDiffAt_id (hdom s).1).mdifferentiableAt one_ne_zero) fun s _ ↦ ?_
+  rw [Pi.smul_apply]
+  exact hσ.mfderiv_flowOf_hamiltonianVectorField_of_mlieDerivForm_eq hZ (hdom s).1 (hLiou s)
+    (hF _ (by rw [(hdom s).2, hδF]; exact hct)) (hloc s)
+
+/-- **Almost existence gives existence along a field that is Liouville near the level.** Let `Z`
+be a `C¹` vector field, not necessarily complete, with maximal flow `φ`, on a manifold with a
+nondegenerate two-form `σ`. Let `F` be differentiable on the band `c - ε < F < c + ε`, let `Z` be
+a Liouville field of `σ` there, `L_Z σ = σ`, and let the flow translate `F` across the band:
+whenever `F x` and `F x + t` lie in the band, `φₜ x` is defined and `F(φₜ x) = F(x) + t`. Let these
+motions preserve `W`, as they do when `W` is the whole manifold. If the level `F⁻¹(c)` has the
+contractible almost existence property in `W`, then it carries a closed characteristic
+contractible in `W`.
+
+Some nearby level `F⁻¹(c')` carries a closed characteristic contractible in `W`, and `φ_{c - c'}`
+carries it to one of `F⁻¹(c)`; the times between `0` and `c - c'` move the first loop to the
+second inside `W`. -/
+theorem hasContractibleClosedCharacteristic_of_mlieDerivForm_eq {ε : ℝ} (hε : 0 < ε)
+    (hZσ : ∀ x, F x ∈ Ioo (c - ε) (c + ε) → mlieDerivForm Z σ.val x = σ.val x)
+    (hF : ∀ x, F x ∈ Ioo (c - ε) (c + ε) → MDifferentiableAt I 𝓘(ℝ) F x)
+    (hFZ : ∀ x t, F x ∈ Ioo (c - ε) (c + ε) → F x + t ∈ Ioo (c - ε) (c + ε) →
+      (t, x) ∈ flowDomain Z ∧ F (flowOf Z t x) = F x + t)
+    (hW : ∀ x t, x ∈ W → F x ∈ Ioo (c - ε) (c + ε) → F x + t ∈ Ioo (c - ε) (c + ε) →
+      flowOf Z t x ∈ W)
+    (h : σ.HasContractibleAlmostExistence W F c) :
+    σ.HasContractibleClosedCharacteristic W F c := by
+  -- Some nearby level `F⁻¹(c')` carries a closed characteristic `γ` contractible in `W`.
+  obtain ⟨c', hc', hcc⟩ := h.exists_hasContractibleClosedCharacteristic hε fun _ ↦
+    isRegularValue_of_apply_flowOf_eq_add hZ hF fun x t hx hxt ↦ (hFZ x t hx hxt).2
+  obtain ⟨T, γ, hT, hγ, -, ⟨s₀, hs₀⟩, hlev, g, hg, hgγ⟩ :=
+    SmoothTwoForm.hasContractibleClosedCharacteristic_iff.1 hcc
+  -- It is flowed to the level `c` for the time `t = c - c'`; the times `u t`, `u ∈ [0, 1]`, keep
+  -- `F` in the band.
+  set t := c - c'
+  have hcJ : c ∈ Ioo (c - ε) (c + ε) := ⟨by linarith, by linarith⟩
+  have hJ (u : ℝ) (hu : u ∈ Icc (0 : ℝ) 1) : c' + u * t ∈ Ioo (c - ε) (c + ε) :=
+    (convex_Ioo _ _).add_smul_sub_mem hc' hcJ hu
+  have hγJ (s : ℝ) : F (γ s) ∈ Ioo (c - ε) (c + ε) := by rw [hlev]; exact hc'
+  have hγtJ (s : ℝ) : F (γ s) + t ∈ Ioo (c - ε) (c + ε) := by
+    rw [hlev, add_sub_cancel]; exact hcJ
+  have hdom (s : ℝ) : (t, γ s) ∈ flowDomain Z ∧ F (flowOf Z t (γ s)) = c := by
+    obtain ⟨hd, he⟩ := hFZ (γ s) t (hγJ s) (hγtJ s)
+    rw [hlev, add_sub_cancel] at he
+    exact ⟨hd, he⟩
+  -- So `φₜ ∘ γ` is an integral curve of `eᵗ X_F`.
+  have hγt : IsMIntegralCurve (flowOf Z t ∘ γ)
+      ((Real.exp (-t))⁻¹ • σ.hamiltonianVectorField F) := by
+    rw [Real.exp_neg, inv_inv]
+    exact hσ.isMIntegralCurve_flowOf_comp_of_mlieDerivForm_eq hZ hZσ hF hFZ hγ hlev hc'
+      (by rw [add_sub_cancel]; exact hcJ)
+  -- Its loop is contractible in `W`.
+  have hgF (z : AddCircle T) : F (g z) = c' := by
+    obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective z
+    exact (congrArg F (hgγ s)).trans (hlev s)
+  obtain ⟨g', hg', hgg'⟩ := exists_nullhomotopic_flowOf_comp hZ hg
+    (fun z ↦ (hFZ _ t (by rw [hgF]; exact hc') (by simpa [hgF] using hJ 1 ⟨zero_le_one, le_rfl⟩)).1)
+    (fun z u hu ↦ hW _ _ (g z).property (by rw [hgF]; exact hc') (by rw [hgF]; exact hJ u hu))
+  refine (SmoothTwoForm.hasContractibleClosedCharacteristicOfPeriodLE_of_isMIntegralCurve_smul hT
+    (Real.exp_pos (-t)).ne' hγt ⟨s₀, fun h ↦ hs₀ ?_⟩ (fun s ↦ (hdom s).2)
+    ⟨g', hg', fun s ↦ by rw [hgg', hgγ, Function.comp_apply]⟩).hasContractibleClosedCharacteristic
+  -- `φₜ` is injective along `γ`, since `φ_{-t}` undoes it.
+  rw [← flowOf_neg_flowOf hZ (hdom s₀).1, ← flowOf_neg_flowOf hZ (hdom 0).1]
+  exact congrArg (flowOf Z (-t)) h
+
+end Band
+
+end SmoothTwoForm.IsNondegenerate
+
 namespace IsLiouvilleVectorField
 
-variable (hZσ : IsLiouvilleVectorField σ.1 Z) (hσ : σ.IsNondegenerate)
+/-! ### The local Liouville flow -/
+
+section Local
+
+variable (hZσ : IsLiouvilleVectorField σ.val Z) (hσ : σ.IsNondegenerate)
+  (hZ : ContMDiff I I.tangent 1 (T% Z))
+include hZσ hσ hZ
+
+/-- **Almost existence gives existence along a local Liouville flow.** Let `Z` be a `C¹`
+Liouville vector field of a nondegenerate two-form `σ`, not necessarily complete, with maximal flow
+`φ`. Let `F` be differentiable on the band `c - ε < F < c + ε`, and let the flow translate `F`
+across the band: whenever `F x` and `F x + t` lie in the band, `φₜ x` is defined and
+`F(φₜ x) = F(x) + t`. Let these motions preserve `W`, as they do when `W` is the whole manifold. If
+the level `F⁻¹(c)` has the contractible almost existence property in `W`, then it carries a closed
+characteristic contractible in `W`. -/
+theorem hasContractibleClosedCharacteristic {ε : ℝ}
+    (hε : 0 < ε) (hF : ∀ x, F x ∈ Ioo (c - ε) (c + ε) → MDifferentiableAt I 𝓘(ℝ) F x)
+    (hFZ : ∀ x t, F x ∈ Ioo (c - ε) (c + ε) → F x + t ∈ Ioo (c - ε) (c + ε) →
+      (t, x) ∈ flowDomain Z ∧ F (flowOf Z t x) = F x + t)
+    (hW : ∀ x t, x ∈ W → F x ∈ Ioo (c - ε) (c + ε) → F x + t ∈ Ioo (c - ε) (c + ε) →
+      flowOf Z t x ∈ W)
+    (h : σ.HasContractibleAlmostExistence W F c) :
+    σ.HasContractibleClosedCharacteristic W F c :=
+  hσ.hasContractibleClosedCharacteristic_of_mlieDerivForm_eq hZ hε
+    (fun _ _ ↦ congrFun (isLiouvilleVectorField_iff.1 hZσ) _) hF hFZ hW h
+
+end Local
+
+/-! ### The complete Liouville flow -/
+
+section Complete
+
+variable (hZσ : IsLiouvilleVectorField σ.val Z) (hσ : σ.IsNondegenerate)
   (hc : IsCompleteVectorField Z) (hZ : ContMDiff I I.tangent (⊤ : ℕ∞) (T% Z))
 include hZσ hσ hc hZ
 
@@ -119,9 +333,7 @@ theorem exists_hasContractibleClosedCharacteristic_image_flowOf {ε : ℝ} (hε 
   have hψ := flowOf_eq_globalFlow hZ1 hc
   -- Every value in the band is regular: `F` grows at unit speed along the flow, so `dF(Z) = 1`.
   have hreg : ∀ c' ∈ Ioo (c - ε) (c + ε), IsRegularValue I 𝓘(ℝ) F c' :=
-    fun _ ↦ isRegularValue_of_apply_globalFlow_eq_add hZ1 hc hF fun x t hx hxt ↦ by
-      rw [← hψ]
-      exact hFZ x t hx hxt
+    fun _ ↦ isRegularValue_of_apply_flowOf_eq_add hZ1 hF hFZ
   -- Some nearby level `F⁻¹(c')` carries a closed characteristic contractible in `W`.
   obtain ⟨c', hc'ε, hcc'⟩ := h.exists_hasContractibleClosedCharacteristic hε hreg
   -- Flow it back to the level `c`, for time `t = c - c'`.
@@ -155,20 +367,22 @@ theorem exists_hasContractibleClosedCharacteristic_image_flowOf {ε : ℝ} (hε 
       SmoothTwoForm.hamiltonianVectorField_comp (by fun_prop) hG]
     simp
 
+omit hZ in
 /-- **Almost existence gives existence along a Liouville flow**, for contractibility in the whole
 manifold. Under the hypotheses of
-`TauCeti.IsLiouvilleVectorField.exists_hasContractibleClosedCharacteristic_image_flowOf`, if the
-level `F⁻¹(c)` has the contractible almost existence property in `M`, then it carries a closed
-characteristic contractible in `M`. -/
-theorem hasContractibleClosedCharacteristic_univ {ε : ℝ}
+`TauCeti.IsLiouvilleVectorField.exists_hasContractibleClosedCharacteristic_image_flowOf`, with `Z`
+only `C¹`, if the level `F⁻¹(c)` has the contractible almost existence property in `M`, then it
+carries a closed characteristic contractible in `M`. -/
+theorem hasContractibleClosedCharacteristic_univ (hZ : ContMDiff I I.tangent 1 (T% Z)) {ε : ℝ}
     (hε : 0 < ε) (hF : ∀ x, F x ∈ Ioo (c - ε) (c + ε) → MDifferentiableAt I 𝓘(ℝ) F x)
     (hFZ : ∀ x t, F x ∈ Ioo (c - ε) (c + ε) → F x + t ∈ Ioo (c - ε) (c + ε) →
       F (flowOf Z t x) = F x + t)
     (h : σ.HasContractibleAlmostExistence univ F c) :
-    σ.HasContractibleClosedCharacteristic univ F c := by
-  obtain ⟨t, -, ht⟩ := hZσ.exists_hasContractibleClosedCharacteristic_image_flowOf hσ hc hZ hε hF
-    hFZ h
-  rwa [image_univ_of_surjective (flowOf_surjective (hZ.of_le (by simp)) hc t)] at ht
+    σ.HasContractibleClosedCharacteristic univ F c :=
+  hZσ.hasContractibleClosedCharacteristic hσ hZ hε hF
+    (fun x t hx hxt ↦ ⟨hc.mem_flowDomain t x, hFZ x t hx hxt⟩) (fun _ _ _ _ _ ↦ mem_univ _) h
+
+end Complete
 
 end IsLiouvilleVectorField
 
@@ -182,13 +396,13 @@ coordinate `r`, and let `T > 0`. If the level `T` of the time coordinate `log r`
 `ψ_T(∂W)`, has the contractible almost existence property in `U`, then it carries a closed
 characteristic contractible in `ψ_t(U)` for some `|t| < T`. -/
 theorem exists_hasContractibleClosedCharacteristic_image_flowOf (h : IsLiouvilleCompletion ω α W)
-    (hZ : RoughForm.interior Z ω.1 = α.1) (hT : 0 < T)
+    (hZ : RoughForm.interior Z ω.val = α.val) (hT : 0 < T)
     (hae : ω.HasContractibleAlmostExistence U
       (fun x ↦ Real.log (liouvilleRadialCoordinate Z W x)) T) :
     ∃ t ∈ Ioo (-T) T, ω.HasContractibleClosedCharacteristic (flowOf Z t '' U)
       (fun x ↦ Real.log (liouvilleRadialCoordinate Z W x)) T := by
   have hZs := h.contMDiff_of_interior_eq hZ
-  have hZσ : IsLiouvilleVectorField ω.1 Z := by
+  have hZσ : IsLiouvilleVectorField ω.val Z := by
     have := isLiouvilleVectorField_mextDeriv_of_interior_eq (α.isSmoothForm.of_le (by simp))
       (hZs.mdifferentiable (by simp)) (by rw [h.mextDeriv_eq, hZ])
     rwa [h.mextDeriv_eq] at this
@@ -212,7 +426,7 @@ radial coordinate `r`, and let `T > 0`. If the level `T` of `log r`, the hypersu
 has the contractible almost existence property in `M`, then it carries a closed characteristic
 contractible in `M`. -/
 theorem hasContractibleClosedCharacteristic_univ
-    (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.1 = α.1) (hT : 0 < T)
+    (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val) (hT : 0 < T)
     (hae : ω.HasContractibleAlmostExistence univ
       (fun x ↦ Real.log (liouvilleRadialCoordinate Z W x)) T) :
     ω.HasContractibleClosedCharacteristic univ

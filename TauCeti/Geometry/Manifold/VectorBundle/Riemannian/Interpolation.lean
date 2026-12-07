@@ -255,7 +255,7 @@ theorem continuous_convexCombination {P : Type*} [TopologicalSpace P]
     exact iteratedFDeriv_chartMetric_convexCombination _ _ _ _ _ q.2.property
   rw [hformula]
   have hc : Continuous (fun q : P × (extChartAt I x).target ↦ (t q.1 : ℝ)) :=
-    ht.subtype_val.comp continuous_fst
+    ht.subtypeVal.comp continuous_fst
   have hleft := ((continuous_const (y := (1 : ℝ))).sub hc).smul (hg x m hm)
   have hright := hc.smul (hh x m hm)
   exact hleft.add hright
@@ -264,7 +264,7 @@ omit [FiniteDimensional ℝ E] in
 /-- For a coefficient `c` that is smooth on a chart target, the coordinate derivatives of order
 `m ≤ k` of `c (g - g₀)` tend to zero uniformly on compact subsets of the target as `g` tends to `g₀`
 in the chart Cᵏ topology. This is the Leibniz bound
-`ContDiffOn.tendstoUniformlyOn_iteratedFDerivWithin_clm_apply_comp`. -/
+`ContDiffOn.tendstoUniformlyOn_iteratedFDerivWithin_smul`. -/
 private theorem tendstoUniformlyOn_iteratedFDerivWithin_smul_chartMetric_sub (k : ℕ∞)
     {ι : Type*} {l : Filter ι}
     {g : ι → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)}
@@ -277,29 +277,15 @@ private theorem tendstoUniformlyOn_iteratedFDerivWithin_smul_chartMetric_sub (k 
           g₀.toNondegenerateMetric.chartMetric x y)) (extChartAt I x).target z)
       (fun _ ↦ 0) l K := by
   have hU : IsOpen (extChartAt I x).target := isOpen_extChartAt_target x
-  -- The map `y ↦ c y • (g i - g₀) y` is `y ↦ L y ((g i - g₀) (id y))` for `L y = c y • id`.
-  have hL := contDiffOn_infty.mp (hc.smul (contDiffOn_const
-    (c := ContinuousLinearMap.id ℝ (E →L[ℝ] E →L[ℝ] ℝ)))) m
-  have hform (i : ι) : (fun y ↦ (c y • ContinuousLinearMap.id ℝ (E →L[ℝ] E →L[ℝ] ℝ))
-      (((g i).toNondegenerateMetric.chartMetric x - g₀.toNondegenerateMetric.chartMetric x)
-        (id y))) = fun y ↦ c y • ((g i).toNondegenerateMetric.chartMetric x y -
-          g₀.toNondegenerateMetric.chartMetric x y) := by
-    funext y
-    simp only [smul_apply, ContinuousLinearMap.id_apply, id, Pi.sub_apply]
-  simp_rw [← hform]
-  refine hL.tendstoUniformlyOn_iteratedFDerivWithin_clm_apply_comp contDiffOn_id hU.uniqueDiffOn
-    hU.uniqueDiffOn (mapsTo_id _) hK hKU (Eventually.of_forall fun i ↦ contDiffOn_infty.mp
+  refine (contDiffOn_infty.mp hc m).tendstoUniformlyOn_iteratedFDerivWithin_smul hU.uniqueDiffOn
+    hK hKU (.of_forall fun i ↦ contDiffOn_infty.mp
       (((g i).toNondegenerateMetric.contDiffOn_chartMetric x).sub
         (g₀.toNondegenerateMetric.contDiffOn_chartMetric x)) m) fun j hj ↦ ?_
-  refine Metric.tendstoUniformlyOn_iff.mpr fun δ hδ ↦ ?_
-  filter_upwards [Metric.tendstoUniformlyOn_iff.mp ((tendsto_chartCk_iff k).mp hg x j
-    ((Nat.cast_le.2 hj).trans hm) K hKU hK) δ hδ] with i hi z hzK
-  have hz := hU.mem_nhds (hKU hzK)
-  rw [id, iteratedFDerivWithin_of_isOpen j hU (hKU hzK), iteratedFDeriv_sub_apply
-      (contDiffAt_infty.mp (((g i).toNondegenerateMetric.contDiffOn_chartMetric x).contDiffAt hz) j)
-      (contDiffAt_infty.mp ((g₀.toNondegenerateMetric.contDiffOn_chartMetric x).contDiffAt hz) j),
-    dist_zero_left, ← dist_eq_norm, dist_comm]
-  exact hi z hzK
+  exact TauCeti.tendstoUniformlyOn_iteratedFDerivWithin_sub_zero_of_isOpen hU hKU
+    (.of_forall fun i ↦
+      contDiffOn_infty.mp ((g i).toNondegenerateMetric.contDiffOn_chartMetric x) j)
+    (contDiffOn_infty.mp (g₀.toNondegenerateMetric.contDiffOn_chartMetric x) j)
+    ((tendsto_chartCk_iff k).mp hg x j ((Nat.cast_le.2 hj).trans hm) K hKU hK)
 
 /-- On a chart target, the coordinate derivatives of two interpolations with the same weight `f`
 differ by those of `(1 - f) (g - g₀) + f (h - h₀)`, with the weight read through the inverse

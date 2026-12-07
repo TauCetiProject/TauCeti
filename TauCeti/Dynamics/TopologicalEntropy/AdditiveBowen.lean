@@ -1,0 +1,137 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Normed.Group.Basic
+public import Mathlib.Dynamics.TopologicalEntropy.NetEntropy
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.MeasureTheory.Group.Measure
+import Mathlib.Algebra.Order.Floor.Extended
+import Mathlib.Analysis.Normed.Group.Uniform
+
+/-!
+# Bowen covering estimates for additive endomorphisms
+
+The Bowen ball at zero of a map fixing zero consists of the points whose iterates stay small in
+norm. Every Bowen ball of a continuous additive endomorphism is a translate of the ball at zero.
+A dynamical net packs disjoint translates of this ball. Its cardinality is therefore bounded by
+the reciprocal of the ball's Haar probability. The comparison between dynamical nets and covers
+also bounds the cardinality of a spanning set at twice the radius.
+-/
+
+public section
+
+open Dynamics ExpGrowth Filter MeasureTheory MeasureTheory.Measure Set
+open scoped ENNReal Function SetRel
+
+namespace Dynamics
+
+variable {G : Type*} [SeminormedAddCommGroup G]
+
+/-- The Bowen ball at zero of a map fixing zero is the set of points whose first `n` iterates
+have norm below `r`. -/
+theorem dynEntourage_dist_lt_ball_zero {T : G → G} (hT : T 0 = 0) (r : ℝ) (n : ℕ) :
+    (dynEntourage T {p | dist p.1 p.2 < r} n).ball 0 = {x | ∀ k < n, ‖T^[k] x‖ < r} := by
+  ext x
+  simp only [SetRel.mem_ball, mem_dynEntourage, mem_ofPred_eq]
+  refine forall₂_congr fun k _ ↦ ?_
+  rw [Function.iterate_fixed hT k, dist_zero_right]
+
+end Dynamics
+
+namespace AddMonoidHom
+
+variable {G : Type*} [SeminormedAddCommGroup G]
+
+/-- A Bowen ball for an additive endomorphism is the translate of the ball at zero. -/
+theorem dynEntourage_dist_lt_ball_eq_preimage_add (T : G →+ G) (r : ℝ) (n : ℕ) (x : G) :
+    (dynEntourage T {p | dist p.1 p.2 < r} n).ball x =
+      (fun y ↦ -x + y) ⁻¹' (dynEntourage T {p | dist p.1 p.2 < r} n).ball 0 := by
+  ext y
+  simp only [mem_preimage, mem_ball_dynEntourage, iterate_map_zero, iterate_map_add,
+    iterate_map_neg]
+  refine forall₂_congr fun k _ ↦ ?_
+  simp only [SetRel.mem_ball, mem_ofPred_eq]
+  rw [dist_zero_right, neg_add_eq_sub, ← dist_eq_norm]
+
+end AddMonoidHom
+
+namespace MeasureTheory.Measure
+
+variable {G : Type*} [SeminormedAddCommGroup G]
+variable [MeasurableSpace G] [BorelSpace G] (μ : Measure G) [IsAddLeftInvariant μ]
+
+/-- All Bowen balls of the same radius and horizon have the same measure. -/
+theorem measure_dynEntourage_dist_lt_ball (T : G →+ G) (r : ℝ) (n : ℕ) (x : G) :
+    μ ((dynEntourage T {p | dist p.1 p.2 < r} n).ball x) =
+      μ ((dynEntourage T {p | dist p.1 p.2 < r} n).ball 0) := by
+  rw [T.dynEntourage_dist_lt_ball_eq_preimage_add, measure_preimage_add]
+
+/-- A finite dynamical net packs disjoint equal-measure Bowen balls. -/
+theorem card_mul_measure_dynEntourage_dist_lt_ball_le (T : G →+ G) (hT : Continuous T)
+    {r : ℝ} {n : ℕ} {s : Finset G}
+    (hs : IsDynNetIn T univ {p | dist p.1 p.2 < r} n s) :
+    (s.card : ℝ≥0∞) * μ ((dynEntourage T {p | dist p.1 p.2 < r} n).ball 0) ≤ μ univ := by
+  let U : SetRel G G := {p | dist p.1 p.2 < r}
+  have hsymm : U.IsSymm := ⟨fun x y h ↦ by
+    simpa only [U, mem_ofPred_eq, dist_comm] using h⟩
+  have hi : (dynEntourage T U n).inv = dynEntourage T U n :=
+    SetRel.inv_eq_self _
+  have hsU : IsDynNetIn T univ U n s := hs
+  have hd : (s : Set G).PairwiseDisjoint fun x ↦ (dynEntourage T U n).ball x := by
+    simpa only [hi] using hsU.2
+  have hm (x : G) : MeasurableSet ((dynEntourage T U n).ball x) := by
+    have hU : IsOpen U := isOpen_lt continuous_dist continuous_const
+    exact ((isOpen.dynEntourage hT hU n).preimage
+      (continuous_id.prodMk continuous_const)).measurableSet
+  calc (s.card : ℝ≥0∞) * μ ((dynEntourage T U n).ball 0)
+      = ∑ x ∈ s, μ ((dynEntourage T U n).ball x) := by
+        simp only [U, measure_dynEntourage_dist_lt_ball μ T r n, Finset.sum_const, nsmul_eq_mul]
+    _ = μ (⋃ x ∈ s, (dynEntourage T U n).ball x) :=
+      (measure_biUnion_finset hd (fun x _ ↦ hm x)).symm
+    _ ≤ μ univ := measure_mono (subset_univ _)
+
+/-- The maximal Bowen-net cardinality is bounded by reciprocal Bowen-ball probability. -/
+theorem netMaxcard_dist_lt_toENNReal_le_inv_measure_dynEntourage_ball [IsProbabilityMeasure μ]
+    (T : G →+ G) (hT : Continuous T) (r : ℝ) (n : ℕ) :
+    (netMaxcard T univ {p | dist p.1 p.2 < r} n).toENNReal ≤
+      (μ ((dynEntourage T {p | dist p.1 p.2 < r} n).ball 0))⁻¹ := by
+  rw [netMaxcard]
+  simp only [ENat.toENNReal_iSup, ENat.toENNReal_coe]
+  exact iSup₂_le fun _ hs ↦ ENNReal.le_inv_iff_mul_le.2 <|
+    (card_mul_measure_dynEntourage_dist_lt_ball_le μ T hT hs).trans_eq measure_univ
+
+/-- A spanning set at twice the radius has minimal cardinality at most the reciprocal of the
+smaller Bowen-ball probability. -/
+theorem coverMincard_dist_lt_two_mul_toENNReal_le_inv_measure_dynEntourage_ball
+    [IsProbabilityMeasure μ] (T : G →+ G) (hT : Continuous T) {r : ℝ} (hr : 0 < r) (n : ℕ) :
+    (coverMincard T univ {p | dist p.1 p.2 < 2 * r} n).toENNReal ≤
+      (μ ((dynEntourage T {p | dist p.1 p.2 < r} n).ball 0))⁻¹ := by
+  let U : SetRel G G := {p | dist p.1 p.2 < r}
+  have hsymm : U.IsSymm := ⟨fun x y h ↦ by
+    simpa only [U, mem_ofPred_eq, dist_comm] using h⟩
+  have hrefl : U.IsRefl := ⟨fun x ↦ by
+    simpa only [U, mem_ofPred_eq, dist_self] using hr⟩
+  have hcomp : U ○ U ⊆ {p | dist p.1 p.2 < 2 * r} := by
+    rintro ⟨x, z⟩ h
+    obtain ⟨y, hxy, hyz⟩ := SetRel.mem_comp.1 h
+    simp only [U, mem_ofPred_eq] at hxy hyz ⊢
+    exact (dist_triangle x y z).trans_lt (by linarith)
+  exact (ENat.toENNReal_mono ((coverMincard_antitone T univ n hcomp).trans
+    (coverMincard_le_netMaxcard T univ n))).trans
+      (netMaxcard_dist_lt_toENNReal_le_inv_measure_dynEntourage_ball μ T hT r n)
+
+/-- The upper topological entropy is bounded by the upper growth rates of reciprocal
+Bowen-ball probabilities as the entourage shrinks. -/
+theorem coverEntropy_le_iSup_expGrowthSup_inv_measure_dynEntourage_ball
+    [IsProbabilityMeasure μ] (T : G →+ G) (hT : Continuous T) :
+    coverEntropy T univ ≤ ⨆ (r : ℝ) (_ : 0 < r),
+      expGrowthSup fun n ↦ (μ ((dynEntourage T {p | dist p.1 p.2 < r} n).ball 0))⁻¹ := by
+  rw [coverEntropy_eq_iSup_basis_netEntropyEntourage Metric.uniformity_basis_dist]
+  exact iSup₂_mono fun r _ ↦ expGrowthSup_monotone fun n ↦
+    netMaxcard_dist_lt_toENNReal_le_inv_measure_dynEntourage_ball μ T hT r n
+
+end MeasureTheory.Measure

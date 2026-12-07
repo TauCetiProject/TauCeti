@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.QuadraticAlgebra
 public import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
+public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.Cup.PadicTwo
 public import TauCeti.FieldTheory.GaloisCohomology.MuTwo.Transfer
 public import TauCeti.FieldTheory.QuadraticForm.StiefelWhitney.Evens.Kummer.Value
@@ -50,8 +51,6 @@ noncomputable section
 open scoped QuadraticAlgebra
 
 namespace TauCeti
-
-local instance instFactPrimeTwoDyadicSqrtNegOne : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
 
 /-- The quadratic dyadic field `ℚ₂(i)`, with `i² = -1`. -/
 abbrev DyadicSqrtNegOne := QuadraticAlgebra ℚ_[2] (-1) 0

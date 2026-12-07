@@ -13,9 +13,15 @@ public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
+import TauCeti.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 public import Mathlib.Topology.DiscreteSubset
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
+public import TauCeti.Analysis.Complex.RealChart
+import TauCeti.Geometry.Manifold.Complex.Analytic
+import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
 /-!
 # Chart transitions of a complex curve are analytic
@@ -40,14 +46,33 @@ holomorphic, and that a homeomorphism from an open subset of a complex curve ont
 
 * `TauCeti.analyticAt_symm_trans`: on a complex curve, the transition between two charts of the
   maximal atlas is analytic at the coordinates of every point of both chart sources.
+* `TauCeti.exists_pos_eventually_norm_sub_le_of_mem_maximalAtlas`: near a point in two chart
+  sources, the displacement in one chart is bounded by a constant times that in the other.
+* `TauCeti.hasDerivAt_symm_trans`: such a transition has a complex derivative on its domain.
 * `TauCeti.deriv_symm_trans_ne_zero`: the derivative of such a transition vanishes nowhere.
+* `TauCeti.deriv_comp_symm_mul_deriv_comp_symm_eq_one`: the transitions in the two directions have
+  inverse derivatives.
+* `TauCeti.mfderiv_symm_apply_eq_mfderiv_symm_apply_deriv_mul`: under a change of chart, the real
+  differential of the inverse of a chart is that of the inverse of the other chart after
+  multiplication by the derivative of the transition.
+* `TauCeti.mfderiv_symm_apply_eq_deriv_chartAt_comp_symm_mul`: in the tangent coordinates of the
+  preferred chart at a point, the real differential of the inverse of a chart is multiplication by
+  the derivative of the transition to the preferred chart.
+* `TauCeti.mdifferentiableAt_comp_symm_comp_equivRealProdCLM_symm`: the coordinate expression in
+  real coordinates of a map differentiable at `x`, read in a chart at `x`, is differentiable there.
+* `TauCeti.comp_symm_comp_equivRealProdCLM_symm_eventuallyEq_comp_realChart`: near the source of a
+  transition `τ`, the coordinate expression in real coordinates of a map read in one chart is the
+  one read in the other chart after `τ` in real coordinates.
 * `TauCeti.analyticAt_chart_comp_comp_symm`: a map holomorphic near `x` has an analytic
   representative in any charts of the maximal atlases at `x` and `f x`;
   `TauCeti.analyticAt_chartAt_comp_comp_chartAt_symm` is the case of the preferred charts.
-* `TauCeti.analyticAt_comp_chartAt_symm`: a function to a complete complex normed space that is
-  holomorphic near `x` has an analytic representative in the preferred chart at `x`.
-* `IsHomeomorph.mdifferentiable_symm`: the inverse of a holomorphic homeomorphism between complex
-  curves is holomorphic.
+* `TauCeti.mfderiv_eq_zero_iff_deriv_chartAt_comp_comp_chartAt_symm_eq_zero`: the derivative of
+  a map vanishes exactly when the derivative of its representative in the preferred charts does.
+* `TauCeti.analyticAt_comp_symm`: a function to a complete complex normed space that is
+  holomorphic near `x` has an analytic representative in any chart of the maximal atlas at `x`;
+  `TauCeti.analyticAt_comp_chartAt_symm` is the case of the preferred chart.
+* `IsHomeomorph.mdifferentiable_symm` and `Homeomorph.mdifferentiable_symm`: the inverse of a
+  holomorphic homeomorphism between complex curves is holomorphic.
 * `TauCeti.mdifferentiableAt_of_continuousAt_of_eventually_nhdsNE`: Riemann's removable singularity
   theorem on complex curves.
 * `TauCeti.mdifferentiableAt_of_comp_of_injOn`: a continuous lift through a locally injective
@@ -83,6 +108,14 @@ theorem differentiableOn_symm_trans (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X)
     ((contMDiffOn_symm_of_mem_maximalAtlas he).mono inter_subset_left)
     inter_subset_right).contDiffOn).differentiableOn one_ne_zero
 
+/-- The transition map between two charts of the maximal atlas of a complex curve has a complex
+derivative at every point of its domain. -/
+theorem hasDerivAt_symm_trans (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X)
+    (he' : e' ∈ maximalAtlas 𝓘(ℂ) 1 X) {ζ : ℂ} (hζ : ζ ∈ (e.symm ≫ₕ e').source) :
+    HasDerivAt (e' ∘ e.symm) (deriv (e' ∘ e.symm) ζ) ζ :=
+  ((differentiableOn_symm_trans he he').differentiableAt
+    ((e.symm ≫ₕ e').open_source.mem_nhds hζ)).hasDerivAt
+
 /-- **The transition between two charts of a complex curve is analytic.** The transition map
 between two charts of the maximal atlas is analytic at the image of a point common to both chart
 domains. -/
@@ -91,6 +124,19 @@ theorem analyticAt_symm_trans (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X)
     AnalyticAt ℂ (e' ∘ e.symm) (e x) :=
   (differentiableOn_symm_trans he he').analyticAt <|
     (e.symm ≫ₕ e').open_source.mem_nhds (e.toPartialEquiv.mem_symm_trans_source hx hx')
+
+/-- Near a point `x` in two holomorphic charts, the norm of the displacement from `x` in one
+chart is bounded by a positive constant times the norm of the displacement in the other. -/
+theorem exists_pos_eventually_norm_sub_le_of_mem_maximalAtlas
+    (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X) (he' : e' ∈ maximalAtlas 𝓘(ℂ) 1 X)
+    (hx : x ∈ e.source) (hx' : x ∈ e'.source) :
+    ∃ C > 0, ∀ᶠ y in 𝓝 x, ‖e y - e x‖ ≤ C * ‖e' y - e' x‖ := by
+  have hd := (analyticAt_symm_trans he' he hx' hx).differentiableAt.isBigO_sub
+  obtain ⟨C, hC, hbound⟩ := Asymptotics.isBigO_iff'.1 hd
+  refine ⟨C, hC, ?_⟩
+  filter_upwards [(e'.continuousAt hx').tendsto.eventually hbound,
+    e'.open_source.mem_nhds hx'] with y hy hy'
+  simpa only [Function.comp_apply, e'.left_inv hy', e'.left_inv hx'] using hy
 
 /-- The derivative of a transition map between two charts of the maximal atlas vanishes nowhere:
 a transition map is a holomorphic injection of an open set. -/
@@ -101,7 +147,114 @@ theorem deriv_symm_trans_ne_zero (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X)
     (by simpa only [OpenPartialHomeomorph.coe_trans] using (e.symm ≫ₕ e').injOn)
     (e.toPartialEquiv.mem_symm_trans_source hx hx')
 
+/-- The transitions between two charts of the maximal atlas of a complex curve, in the two
+directions, have inverse derivatives at the coordinates of a point of both chart domains. -/
+theorem deriv_comp_symm_mul_deriv_comp_symm_eq_one (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X)
+    (he' : e' ∈ maximalAtlas 𝓘(ℂ) 1 X) (hx : x ∈ e.source) (hx' : x ∈ e'.source) :
+    deriv (e ∘ e'.symm) (e' x) * deriv (e' ∘ e.symm) (e x) = 1 := by
+  have hmem := e.toPartialEquiv.mem_symm_trans_source hx hx'
+  have hmem' := e'.toPartialEquiv.mem_symm_trans_source hx' hx
+  have hd := hasDerivAt_symm_trans he' he hmem'
+  have hd' := hasDerivAt_symm_trans he he' hmem
+  have hd₀ : HasDerivAt (e ∘ e'.symm) (deriv (e ∘ e'.symm) (e' x)) ((e' ∘ e.symm) (e x)) := by
+    rw [Function.comp_apply, e.left_inv hx]
+    exact hd
+  -- Near `e x`, the transition back to `e` undoes the transition to `e'`.
+  have hid : (e ∘ e'.symm) ∘ (e' ∘ e.symm) =ᶠ[𝓝 (e x)] id := by
+    filter_upwards [(e.symm ≫ₕ e').open_source.mem_nhds hmem] with ξ hξ
+    have hξ' : ξ ∈ e.target ∧ e.symm ξ ∈ e'.source := by simpa using hξ
+    simp [e'.left_inv hξ'.2, e.right_inv hξ'.1]
+  exact ((hd₀.comp (e x) hd').congr_of_eventuallyEq hid.symm).unique (hasDerivAt_id (e x))
+
+/-- **The differential of the inverse of a chart under a change of chart.** If `ζ` lies in the
+source of the transition `τ = e' ∘ e⁻¹` between two charts of the maximal atlas of a complex curve,
+the differential of `e⁻¹` at `ζ`, as a map of the underlying real manifolds, is the differential of
+`e'⁻¹` at `τ ζ` after multiplication by `τ'(ζ)`. -/
+theorem mfderiv_symm_apply_eq_mfderiv_symm_apply_deriv_mul (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X)
+    (he' : e' ∈ maximalAtlas 𝓘(ℂ) 1 X) {ζ : ℂ} (hζ : ζ ∈ (e.symm ≫ₕ e').source) (v : ℂ) :
+    mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e.symm ζ v =
+      mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e'.symm (e' (e.symm ζ)) (deriv (e' ∘ e.symm) ζ * v) := by
+  have hτ := hasDerivAt_symm_trans he he' hζ
+  have hτζ : (e.symm ≫ₕ e') ζ ∈ e'.target := ((e.symm ≫ₕ e').map_source hζ).1
+  have hτ' : DifferentiableAt ℝ (e.symm ≫ₕ e') ζ := by
+    rw [OpenPartialHomeomorph.coe_trans]
+    exact hτ.differentiableAt.restrictScalars ℝ
+  have hd : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e.symm ζ v =
+      mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e'.symm ((e.symm ≫ₕ e') ζ) (fderiv ℝ (e.symm ≫ₕ e') ζ v) :=
+    DFunLike.congr_fun (e.mfderiv_symm_eq_mfderiv_symm_comp_fderiv_symm_trans hζ
+      (mdifferentiableAt_symm_of_mem_maximalAtlas
+        (maximalAtlas_subset_restrictScalars_of_ne_zero 1 one_ne_zero he') hτζ) hτ') v
+  -- The real derivative of the transition, applied to `v`, is `v • τ' = τ' * v`.
+  have hτv : fderiv ℝ (e.symm ≫ₕ e') ζ v = deriv (e' ∘ e.symm) ζ * v := by
+    rw [OpenPartialHomeomorph.coe_trans, (hτ.hasFDerivAt.restrictScalars ℝ).fderiv]
+    exact mul_comm v _
+  rw [hd, hτv, OpenPartialHomeomorph.coe_trans, Function.comp_apply]
+
+/-- **The differential of the inverse of a chart.** In the tangent coordinates of the preferred
+chart at `x`, the differential of the inverse of a chart `e` of the maximal atlas at `e x`, as a
+map of the underlying real manifolds, is multiplication by the derivative of the transition from
+`e` to the preferred chart. -/
+theorem mfderiv_symm_apply_eq_deriv_chartAt_comp_symm_mul [IsManifold 𝓘(ℂ) 1 X]
+    (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X) (hx : x ∈ e.source) (a : ℂ) :
+    mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e.symm (e x) a = deriv (chartAt ℂ x ∘ e.symm) (e x) * a := by
+  have hζ : e x ∈ (e.symm ≫ₕ chartAt ℂ x).source :=
+    e.toPartialEquiv.mem_symm_trans_source hx (mem_chart_source ℂ x)
+  have hτζ : chartAt ℂ x (e.symm (e x)) = chartAt ℂ x x := by rw [e.left_inv hx]
+  have hd : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e.symm (e x) a =
+      mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (chartAt ℂ x).symm (chartAt ℂ x (e.symm (e x)))
+        (deriv (chartAt ℂ x ∘ e.symm) (e x) * a) :=
+    mfderiv_symm_apply_eq_mfderiv_symm_apply_deriv_mul he (chart_mem_maximalAtlas x) hζ a
+  -- The differential of the inverse of the preferred chart at its own point is the identity.
+  rw [hd, hτζ, mfderiv_chartAt_symm_self (𝕜 := ℝ)]
+  exact ContinuousLinearMap.id_apply (R₁ := ℝ) (M₁ := ℂ) _
+
 end Transition
+
+/-! ### Charts in real coordinates -/
+
+section RealCoordinates
+
+variable {e e' : OpenPartialHomeomorph X ℂ}
+
+/-- The coordinate expression, in the real coordinates `ℝ × ℝ` of `ℂ`, of a map `u`
+differentiable at `x`, read in a chart `e` of the maximal atlas at `x`, is differentiable at the
+real coordinates of `e x`. -/
+theorem mdifferentiableAt_comp_symm_comp_equivRealProdCLM_symm {E H M : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    [TopologicalSpace M] [ChartedSpace H M] {u : X → M} (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X)
+    (hx : x ∈ e.source) (hu : MDifferentiableAt 𝓘(ℝ, ℂ) I u x) :
+    MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I (u ∘ e.symm ∘ Complex.equivRealProdCLM.symm)
+      (Complex.equivRealProdCLM (e x)) := by
+  have hex : Complex.equivRealProdCLM.symm (Complex.equivRealProdCLM (e x)) = e x :=
+    Complex.equivRealProdCLM.symm_apply_apply (e x)
+  have hs : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) e.symm
+      (Complex.equivRealProdCLM.symm (Complex.equivRealProdCLM (e x))) := by
+    rw [hex]
+    exact mdifferentiableAt_symm_of_mem_maximalAtlas
+      (maximalAtlas_subset_restrictScalars_of_ne_zero 1 one_ne_zero he) (e.map_source hx)
+  have hu' : MDifferentiableAt 𝓘(ℝ, ℂ) I u
+      (e.symm (Complex.equivRealProdCLM.symm (Complex.equivRealProdCLM (e x)))) := by
+    rwa [hex, e.left_inv hx]
+  exact hu'.comp (f := e.symm ∘ Complex.equivRealProdCLM.symm) _ (hs.comp _
+    Complex.equivRealProdCLM.symm.differentiableAt.mdifferentiableAt)
+
+omit [ChartedSpace ℂ X] in
+/-- Near every point of the source of the transition `τ = e' ∘ e⁻¹`, the coordinate expression in
+the real coordinates `ℝ × ℝ` of `ℂ` of a map read in `e` is its coordinate expression read in `e'`
+after the transition `τ` in real coordinates. -/
+theorem comp_symm_comp_equivRealProdCLM_symm_eventuallyEq_comp_realChart {Z : Type*} (u : X → Z)
+    {w : ℝ × ℝ} (hw : Complex.equivRealProdCLM.symm w ∈ (e.symm ≫ₕ e').source) :
+    (u ∘ e.symm ∘ Complex.equivRealProdCLM.symm) =ᶠ[𝓝 w]
+      (u ∘ e'.symm ∘ Complex.equivRealProdCLM.symm) ∘ Complex.realChart (e' ∘ e.symm) := by
+  have hopen : (Complex.equivRealProdCLM.symm ⁻¹' (e.symm ≫ₕ e').source) ∈ 𝓝 w :=
+    ((e.symm ≫ₕ e').open_source.preimage Complex.equivRealProdCLM.symm.continuous).mem_nhds hw
+  filter_upwards [hopen] with v hv
+  have hv' : Complex.equivRealProdCLM.symm v ∈ e.target ∧
+      e.symm (Complex.equivRealProdCLM.symm v) ∈ e'.source := by simpa using hv
+  simp only [Function.comp_apply, Complex.realChart_apply, ContinuousLinearEquiv.symm_apply_apply]
+  rw [e'.left_inv hv'.2]
+
+end RealCoordinates
 
 /-! ### Chart representatives of a holomorphic map -/
 
@@ -121,6 +274,28 @@ theorem analyticAt_chart_comp_comp_symm {e : OpenPartialHomeomorph X ℂ}
     (mdifferentiableWithinAt_univ.2 hfz)).2
   simpa [mfld_simps, differentiableWithinAt_univ, Function.comp_def, e.right_inv hz] using this
 
+/-- On complex curves, the derivative of a map `f` differentiable at `x` vanishes exactly when the
+derivative of its representative in the preferred charts at `x` and `f x` vanishes at the
+coordinate of `x`. -/
+theorem mfderiv_eq_zero_iff_deriv_chartAt_comp_comp_chartAt_symm_eq_zero
+    (hf : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) f x) :
+    mfderiv 𝓘(ℂ) 𝓘(ℂ) f x = 0 ↔
+      deriv (fun z ↦ chartAt ℂ (f x) (f ((chartAt ℂ x).symm z))) (chartAt ℂ x x) = 0 := by
+  -- In the model `𝓘(ℂ)`, the extended charts are the charts themselves.
+  have hw : writtenInExtChartAt 𝓘(ℂ) 𝓘(ℂ) x f =
+      fun z ↦ chartAt ℂ (f x) (f ((chartAt ℂ x).symm z)) := by
+    simp only [writtenInExtChartAt, extChartAt_coe, extChartAt_coe_symm, modelWithCornersSelf_coe,
+      modelWithCornersSelf_coe_symm, Function.comp_def, id_eq]
+  rw [hf.mfderiv, hw]
+  simp only [mfld_simps, fderivWithin_univ]
+  -- The identifications `tangentSpaceCastModel` of the tangent spaces with `ℂ` are linear
+  -- equivalences, so they do not affect vanishing.
+  refine ((tangentSpaceCastModel 𝓘(ℂ) x).arrowCongr
+    (tangentSpaceCastModel 𝓘(ℂ) (f x)).symm).map_eq_zero_iff.trans ?_
+  -- Read the zero map on the tangent space at `x` as the zero map on `ℂ`.
+  change fderiv ℂ _ _ = (0 : ℂ →L[ℂ] ℂ) ↔ _
+  exact fderiv_eq_zero_iff_deriv_eq_zero
+
 section PreferredCharts
 
 variable [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y]
@@ -133,17 +308,26 @@ theorem analyticAt_chartAt_comp_comp_chartAt_symm
   analyticAt_chart_comp_comp_symm (chart_mem_maximalAtlas x) (chart_mem_maximalAtlas (f x))
     (mem_chart_source ℂ x) (mem_chart_source ℂ (f x)) hf
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
+/-- A function to a complete complex normed space that is holomorphic near `x` has an analytic
+representative in any holomorphic chart about `x`. -/
+theorem analyticAt_comp_symm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] {e : OpenPartialHomeomorph X ℂ}
+    (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X) (hx : x ∈ e.source)
+    {g : X → E} (hg : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, E) g y) :
+    AnalyticAt ℂ (g ∘ e.symm) (e x) := by
+  rw [Complex.analyticAt_iff_eventually_differentiableAt]
+  filter_upwards [e.open_target.mem_nhds (e.map_source hx), (e.tendsto_symm hx).eventually hg]
+    with z hz hgz
+  exact mdifferentiableAt_iff_differentiableAt.1
+    (hgz.comp z (mdifferentiableAt_symm_of_mem_maximalAtlas he hz))
+
 /-- A function to a complete complex normed space that is holomorphic near `x` has an analytic
 representative in the preferred chart at `x`. -/
 theorem analyticAt_comp_chartAt_symm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [CompleteSpace E] {g : X → E} (hg : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, E) g y) :
-    AnalyticAt ℂ (g ∘ (chartAt ℂ x).symm) (chartAt ℂ x x) := by
-  have hcx := mem_chart_source ℂ x
-  rw [Complex.analyticAt_iff_eventually_differentiableAt]
-  filter_upwards [(chartAt ℂ x).open_target.mem_nhds ((chartAt ℂ x).map_source hcx),
-    ((chartAt ℂ x).tendsto_symm hcx).eventually hg] with z hz hgz
-  exact mdifferentiableAt_iff_differentiableAt.1
-    (hgz.comp z (mdifferentiableAt_atlas_symm (chart_mem_atlas ℂ x) hz))
+    AnalyticAt ℂ (g ∘ (chartAt ℂ x).symm) (chartAt ℂ x x) :=
+  analyticAt_comp_symm (chart_mem_maximalAtlas x) (mem_chart_source ℂ x) hg
 
 end PreferredCharts
 
@@ -204,6 +388,12 @@ theorem _root_.IsHomeomorph.mdifferentiable_symm [IsManifold 𝓘(ℂ) 1 X]
       (c.open_source.mem_nhds hcx)] with y' hy' hgy'
   simp only [Function.comp_apply, G, c'.left_inv hy']
   exact (c.left_inv hgy').symm
+
+/-- The inverse of a holomorphic homeomorphism between complex curves is holomorphic. -/
+theorem _root_.Homeomorph.mdifferentiable_symm [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y]
+    (e : X ≃ₜ Y) (he : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) e) : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) e.symm := by
+  have h := e.isHomeomorph.mdifferentiable_symm he
+  rwa [show e.isHomeomorph.homeomorph e = e from Homeomorph.ext fun _ ↦ rfl] at h
 
 /-! ### Local criteria for holomorphy -/
 
@@ -281,7 +471,7 @@ theorem _root_.Set.Finite.mdifferentiable_of_continuous_of_compl {s : Set X}
 `g` is holomorphic near `f x` and injective on a neighbourhood of `f x`, `g ∘ f` is holomorphic near
 `x`, and `f` is continuous at `x`, then `f` is holomorphic at `x`.
 
-Compared with `ContMDiffWithinAt.of_comp_isLocalDiffeomorph`, the hypothesis on `g` is
+Compared with `IsLocalDiffeomorphAt.comp_contMDiffWithinAt_iff`, the hypothesis on `g` is
 local injectivity rather than a local diffeomorphism: on complex curves the analytic inverse
 function theorem, Mathlib's `AnalyticAt.analyticAt_localInverse`, supplies the local inverse. -/
 theorem mdifferentiableAt_of_comp_of_injOn {Z : Type*} [TopologicalSpace Z] [ChartedSpace ℂ Z]

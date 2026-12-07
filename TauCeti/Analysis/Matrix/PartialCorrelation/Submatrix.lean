@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.PartialCorrelation.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.Order.Fin.Basic
 import Mathlib.Algebra.BigOperators.Fin
 
 /-!
@@ -44,7 +45,7 @@ def castLE {q p : ℕ} (h : q ≤ p) : strictLowerTriangle q ↪ strictLowerTria
 /-- The position embedding casts each of its two indices. -/
 @[simp]
 theorem castLE_apply {q p : ℕ} (h : q ≤ p) (ij : strictLowerTriangle q) :
-    castLE h ij = ⟨(ij.1.1.castLE h, ij.1.2.castLE h), ij.2⟩ := (rfl)
+    castLE h ij = ⟨(ij.val.1.castLE h, ij.val.2.castLE h), ij.property⟩ := (rfl)
 
 end strictLowerTriangle
 
@@ -70,8 +71,10 @@ theorem partialCorrelationGram_submatrix_castLE (h : q ≤ p)
     (partialCorrelationGram z).submatrix (Fin.castLE h) (Fin.castLE h) =
       partialCorrelationGram (z ∘ strictLowerTriangle.castLE h) := by
   rw [partialCorrelationGram_def,
-    (isLowerTriangular_partialCorrelationCholesky z).submatrix_castLE_mul_transpose h,
-    partialCorrelationCholesky_submatrix_castLE, partialCorrelationGram_def]
+    (isLowerTriangular_partialCorrelationCholesky z).submatrix_mul _ (Fin.castLE_injective h)
+      (Fin.isLowerSet_range_castLE _),
+    ← Matrix.transpose_submatrix, partialCorrelationCholesky_submatrix_castLE,
+    partialCorrelationGram_def]
 
 /-- Reading partial correlations from a leading principal block selects the corresponding
 partial correlations of the original matrix. No triangularity or positivity is needed. -/

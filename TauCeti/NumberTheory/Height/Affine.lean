@@ -45,9 +45,9 @@ scalar heights of the coordinates.
   `max (⨆ i, v (x i)) 1`; `Height.prod_mulHeightAff_eq` splits a finite product of affine heights
   into the products of these local factors place by place.
 * `Height.iSup_option_elim_eq_max`, `Height.iSup_option_elim_smul_le`: the local factor
-  `max (⨆ i, v (x i)) 1` for any nonnegative multiplicative `v`, and its bound for a scalar
-  multiple; `Height.mul_log_iSup_option_elim_smul_le` turns a logarithmic bound for `v c` and
-  the local sup norm of `x` into one for the local factor of `c • x`.
+  `max (⨆ i, v (x i)) 1` for any multiplicative `v`, and, for nonnegative `v`, its bound for a
+  scalar multiple; `Height.mul_log_iSup_option_elim_smul_le` turns a logarithmic bound for `v c`
+  and the local sup norm of `x` into one for the local factor of `c • x`.
 * `Height.hasFiniteMulSupport_max_iSup_nonarchAbsVal`: the nonarchimedean local factors are `1`
   at all but finitely many places.
 * `Height.mulHeight_le_mulHeightAff`, `Height.mulHeight₁_le_mulHeightAff`: for finite `ι`, the
@@ -55,6 +55,8 @@ scalar heights of the coordinates.
   The second fails for `Height.mulHeight`.
 * `Height.mulHeightAff_le_prod_mulHeight₁`: for finite `ι`, the affine height is at most
   `∏ i, mulHeight₁ (x i)`; `Height.logHeightAff_le_sum_logHeight₁` is its logarithmic form.
+* `Height.mulHeight_le_prod_mulHeight₁` and `Height.logHeight_le_sum_logHeight₁` give the
+  corresponding projective bounds by comparing projective and affine heights.
 * `Height.mulHeightAff_comp_le`, `Height.mulHeightAff_comp_equiv`: monotonicity under
   re-indexing between finite index types, and equality for a bijection between arbitrary ones.
 * `Height.mulHeight_cons_one`: for `x : Fin n → K`, prepending the coordinate `1` with
@@ -120,18 +122,14 @@ lemma logHeightAff_eq_log_mulHeightAff (x : ι → K) : logHeightAff x = log (mu
 lemma mulHeightAff_comp_equiv (e : ι ≃ ι') (x : ι' → K) :
     mulHeightAff (x ∘ e) = mulHeightAff x := by
   have h : (fun o : Option ι ↦ o.elim 1 (x ∘ e)) =
-      (fun o : Option ι' ↦ o.elim 1 x) ∘ Equiv.optionCongr e := by
-    funext o
-    cases o <;> rfl
+      (fun o : Option ι' ↦ o.elim 1 x) ∘ Equiv.optionCongr e := by ext (_ | _) <;> rfl
   rw [mulHeightAff_def, mulHeightAff_def, h, mulHeight_comp_equiv]
 
 /-- The tuple of ones has affine height `1`: appending a coordinate `1` gives the tuple of ones
 on `Option ι`. -/
 @[simp]
 lemma mulHeightAff_one : mulHeightAff (1 : ι → K) = 1 := by
-  have h : (fun o : Option ι ↦ o.elim 1 (1 : ι → K)) = 1 := by
-    funext o
-    cases o <;> rfl
+  have h : (fun o : Option ι ↦ o.elim 1 (1 : ι → K)) = 1 := by ext (_ | _) <;> rfl
   rw [mulHeightAff_def, h, mulHeight_one]
 
 /-- The tuple of ones has affine logarithmic height `0`. -/
@@ -142,8 +140,7 @@ lemma logHeightAff_one : logHeightAff (1 : ι → K) = 0 := by
 /-- The logarithmic form of `Height.mulHeightAff_comp_equiv`. -/
 lemma logHeightAff_comp_equiv (e : ι ≃ ι') (x : ι' → K) :
     logHeightAff (x ∘ e) = logHeightAff x := by
-  rw [logHeightAff_eq_log_mulHeightAff, logHeightAff_eq_log_mulHeightAff,
-    mulHeightAff_comp_equiv]
+  simp only [logHeightAff_eq_log_mulHeightAff, mulHeightAff_comp_equiv]
 
 /-- The affine height may equally be computed by prepending the coordinate `1` to a tuple
 indexed by `Fin n`: the projective height of `Fin.cons 1 x` is `Height.mulHeightAff x`. -/
@@ -165,12 +162,9 @@ lemma logHeight_cons_one {n : ℕ} (x : Fin n → K) :
 /-- The zero tuple has affine height `1`, with no finiteness assumption on its index type. -/
 @[simp]
 lemma mulHeightAff_zero : mulHeightAff (0 : ι → K) = 1 := by
-  have key (v : AbsoluteValue K ℝ) :
-      (⨆ o : Option ι, v (o.elim 1 (0 : ι → K))) = 1 := by
-    apply ciSup_eq_of_forall_le_of_forall_lt_exists_gt
-    · intro o
-      cases o <;> simp
-    · exact fun b hb ↦ ⟨none, by simpa using hb⟩
+  have key (v : AbsoluteValue K ℝ) : ⨆ o : Option ι, v (o.elim 1 (0 : ι → K)) = 1 := by
+    refine ciSup_eq_of_forall_le_of_forall_lt_exists_gt (fun o ↦ ?_) fun b hb ↦ ⟨none, by simpa⟩
+    cases o <;> simp
   have hx : (fun o : Option ι ↦ o.elim 1 (0 : ι → K)) ≠ 0 :=
     fun h ↦ one_ne_zero (congrFun h none)
   simp [mulHeightAff_def, mulHeight_eq hx, key]
@@ -186,25 +180,38 @@ variable [Finite ι] [Finite ι']
 
 section LocalFactor
 
-omit [AdmissibleAbsValues K]
+variable {F : Type*}
 
-variable {F : Type*} [FunLike F K ℝ] [MonoidWithZeroHomClass F K ℝ] [NonnegHomClass F K ℝ]
+section GroupWithZero
 
-/-- The local sup norm `⨆ i, v (x i)` of a nonzero finite tuple is positive. -/
-lemma iSup_apply_pos (v : F) {x : ι → K} (hx : x ≠ 0) : 0 < ⨆ i, v (x i) := by
+variable {G₀ : Type*} [GroupWithZero G₀] [FunLike F G₀ ℝ] [MonoidWithZeroHomClass F G₀ ℝ]
+  [NonnegHomClass F G₀ ℝ]
+
+/-- The local sup norm `⨆ i, v (x i)` of a finite tuple is positive exactly when the tuple is
+nonzero. -/
+@[simp]
+lemma iSup_apply_pos_iff {v : F} {x : ι → G₀} : 0 < ⨆ i, v (x i) ↔ x ≠ 0 := by
+  refine ⟨?_, fun hx ↦ ?_⟩
+  · rintro h rfl
+    simp at h
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hx
   exact ((apply_nonneg v _).lt_of_ne' ((map_ne_zero v).mpr hi)).trans_le
     (Finite.le_ciSup_of_le i le_rfl)
 
-omit [NonnegHomClass F K ℝ] in
+end GroupWithZero
+
+variable {M₀ : Type*} [MulZeroOneClass M₀] [FunLike F M₀ ℝ] [MonoidWithZeroHomClass F M₀ ℝ]
+  [NonnegHomClass F M₀ ℝ]
+
+omit [NonnegHomClass F M₀ ℝ] in
 /-- The local sup norm of a tuple with a coordinate `1` appended is at least `1`. -/
-lemma one_le_iSup_option_elim (v : F) (x : ι → K) : 1 ≤ ⨆ o : Option ι, v (o.elim 1 x) :=
+lemma one_le_iSup_option_elim (v : F) (x : ι → M₀) : 1 ≤ ⨆ o : Option ι, v (o.elim 1 x) :=
   Finite.le_ciSup_of_le none (by simp)
 
-omit [NonnegHomClass F K ℝ] in
+omit [NonnegHomClass F M₀ ℝ] in
 /-- The local factor of the affine height: the local sup norm of a tuple with a coordinate `1`
 appended is `max (⨆ i, v (x i)) 1`. -/
-lemma iSup_option_elim_eq_max (v : F) (x : ι → K) :
+lemma iSup_option_elim_eq_max (v : F) (x : ι → M₀) :
     ⨆ o : Option ι, v (o.elim 1 x) = max (⨆ i, v (x i)) 1 := by
   refine le_antisymm (ciSup_le fun o ↦ ?_) (max_le ?_ (one_le_iSup_option_elim v x))
   · cases o with
@@ -217,7 +224,7 @@ lemma iSup_option_elim_eq_max (v : F) (x : ι → K) :
 omit [Finite ι] in
 /-- The local factor of the affine height of a scalar multiple `c • x` is at most
 `max (v c * ⨆ i, v (x i)) 1`. -/
-lemma iSup_option_elim_smul_le (v : F) (c : K) (x : ι → K) :
+lemma iSup_option_elim_smul_le (v : F) (c : M₀) (x : ι → M₀) :
     ⨆ o : Option ι, v (o.elim 1 (c • x)) ≤ max (v c * ⨆ i, v (x i)) 1 := by
   rw [Real.mul_iSup_of_nonneg (apply_nonneg v c)]
   by_cases hb : BddAbove (Set.range fun o : Option ι ↦ v (o.elim 1 (c • x)))
@@ -231,21 +238,25 @@ lemma iSup_option_elim_smul_le (v : F) (c : K) (x : ι → K) :
   · rw [Real.iSup_of_not_bddAbove hb]
     exact zero_le_one.trans (le_max_right _ _)
 
-/-- A logarithmic bound `m * log (v c) + m * log (⨆ i, v (x i)) ≤ B` with `0 ≤ m` and `0 ≤ B`
-bounds `m` times the logarithm of the local factor of the affine height of `c • x`. -/
-lemma mul_log_iSup_option_elim_smul_le (v : F) {x : ι → K} (hx : x ≠ 0) {c : K} (hc : c ≠ 0)
-    {m B : ℝ} (hm : 0 ≤ m) (hB : 0 ≤ B) (h : m * log (v c) + m * log (⨆ i, v (x i)) ≤ B) :
+/-- A logarithmic bound `m * log (v c) + m * log (⨆ i, v (x i)) ≤ B` with `0 ≤ B` bounds `m`
+times the logarithm of the local factor of the affine height of `c • x`. -/
+lemma mul_log_iSup_option_elim_smul_le (v : F) {x : ι → M₀} {c : M₀} {m B : ℝ} (hB : 0 ≤ B)
+    (h : m * log (v c) + m * log (⨆ i, v (x i)) ≤ B) :
     m * log (⨆ o : Option ι, v (o.elim 1 (c • x))) ≤ B := by
-  have hs := iSup_apply_pos v hx
-  have hvc : 0 < v c := (apply_nonneg v c).lt_of_ne' ((map_ne_zero v).mpr hc)
+  have hA := one_le_iSup_option_elim v (c • x)
+  -- for `m ≤ 0` the left side is nonpositive, since the local factor is at least `1`
+  rcases le_or_gt m 0 with hm | hm
+  · exact (mul_nonpos_of_nonpos_of_nonneg hm (log_nonneg hA)).trans hB
   calc m * log (⨆ o : Option ι, v (o.elim 1 (c • x)))
       ≤ m * log (max (v c * ⨆ i, v (x i)) 1) :=
-        mul_le_mul_of_nonneg_left (log_le_log (zero_lt_one.trans_le
-          (one_le_iSup_option_elim v _)) (iSup_option_elim_smul_le v c x)) hm
+        mul_le_mul_of_nonneg_left (log_le_log (zero_lt_one.trans_le hA)
+          (iSup_option_elim_smul_le v c x)) hm.le
     _ ≤ B := by
       rcases le_total (v c * ⨆ i, v (x i)) 1 with h1 | h1
       · simpa [max_eq_right h1] using hB
-      · rwa [max_eq_left h1, log_mul hvc.ne' hs.ne', mul_add]
+      · -- `1 ≤ v c * ⨆ i, v (x i)` forces both factors to be nonzero
+        obtain ⟨hvc, hs⟩ := mul_ne_zero_iff.mp (one_pos.trans_le h1).ne'
+        rwa [max_eq_left h1, log_mul hvc hs, mul_add]
 
 end LocalFactor
 
@@ -265,6 +276,33 @@ lemma hasFiniteMulSupport_max_iSup_nonarchAbsVal (x : ι → K) :
   rcases eq_or_ne x 0 with rfl | hx
   · simp [Function.HasFiniteMulSupport]
   fun_prop (disch := exact hx)
+
+/-- If a nonzero value is bounded place by place by the `d`-th power of the affine local
+factors of `x`, with an extra factor `C` at the archimedean places, then
+`1 ≤ C ^ totalWeight K * mulHeightAff x ^ d`. The factor `C` can be smaller than one. -/
+lemma one_le_pow_mul_mulHeightAff_pow {z : K} (hz : z ≠ 0) (x : ι → K) {C : ℝ}
+    (d : ℕ)
+    (harch : ∀ v ∈ archAbsVal, v z ≤ C * max (⨆ i, v (x i)) 1 ^ d)
+    (hnonarch : ∀ v ∈ nonarchAbsVal, v z ≤ max (⨆ i, v (x i)) 1 ^ d) :
+    1 ≤ C ^ totalWeight K * mulHeightAff x ^ d := by
+  have harch_prod : (archAbsVal.map fun v ↦ C * max (⨆ i, v (x i)) 1 ^ d).prod =
+      C ^ totalWeight K * (archAbsVal.map fun v ↦ max (⨆ i, v (x i)) 1).prod ^ d := by
+    simp only [Multiset.prod_map_mul, Multiset.prod_map_pow, Multiset.map_const',
+      Multiset.prod_replicate, totalWeight]
+  calc
+    1 = _ := (product_formula hz).symm
+    _ ≤ (archAbsVal.map fun v ↦ C * max (⨆ i, v (x i)) 1 ^ d).prod *
+        ∏ᶠ v : nonarchAbsVal, max (⨆ i, v.val (x i)) 1 ^ d :=
+      mul_le_mul
+        (Multiset.prod_map_le_prod_map₀ _ _ (fun v _ ↦ v.nonneg _) harch)
+        (finprod_le_finprod₀ (hasFiniteMulSupport hz) (fun v ↦ v.val.nonneg _)
+          ((hasFiniteMulSupport_max_iSup_nonarchAbsVal x).pow d) fun v ↦ hnonarch v v.prop)
+        (finprod_nonneg fun v ↦ v.val.nonneg _)
+        (Multiset.prod_map_nonneg fun v hv ↦ (v.nonneg _).trans (harch v hv))
+    _ = _ := by
+      rw [harch_prod]
+      simp only [mulHeightAff_eq, mul_pow, mul_assoc,
+        finprod_pow (hasFiniteMulSupport_max_iSup_nonarchAbsVal x)]
 
 /-- A finite product of affine heights, split place by place: the local factor at `v` is the
 product `∏ k, max (⨆ i, v (y k i)) 1` of the local factors of the tuples `y k`. -/
@@ -303,9 +341,7 @@ lemma logHeight_le_logHeightAff (x : ι → K) : logHeight x ≤ logHeightAff x 
 lemma mulHeightAff_comp_le (f : ι → ι') (x : ι' → K) :
     mulHeightAff (x ∘ f) ≤ mulHeightAff x := by
   have h : (fun o : Option ι ↦ o.elim 1 (x ∘ f)) =
-      (fun o : Option ι' ↦ o.elim 1 x) ∘ Option.map f := by
-    funext o
-    cases o <;> rfl
+      (fun o : Option ι' ↦ o.elim 1 x) ∘ Option.map f := by ext (_ | _) <;> rfl
   rw [mulHeightAff_def, mulHeightAff_def, h]
   exact mulHeight_comp_le _ _
 
@@ -372,6 +408,16 @@ lemma logHeightAff_le_sum_logHeight₁ [Fintype ι] (x : ι → K) :
   simpa [logHeightAff_eq_log_mulHeightAff, logHeight₁_eq_log_mulHeight₁,
     Real.log_prod (fun i _ ↦ mulHeight₁_ne_zero (x i))] using
     Real.log_le_log (mulHeightAff_pos x) (mulHeightAff_le_prod_mulHeight₁ x)
+
+/-- The projective height `mulHeight x` is at most the product of the scalar heights of the
+coordinates of `x`. -/
+lemma mulHeight_le_prod_mulHeight₁ [Fintype ι] (x : ι → K) : mulHeight x ≤ ∏ i, mulHeight₁ (x i) :=
+  (mulHeight_le_mulHeightAff x).trans (mulHeightAff_le_prod_mulHeight₁ x)
+
+/-- The projective logarithmic height `logHeight x` is at most the sum of the scalar
+logarithmic heights of the coordinates of `x`. -/
+lemma logHeight_le_sum_logHeight₁ [Fintype ι] (x : ι → K) : logHeight x ≤ ∑ i, logHeight₁ (x i) :=
+  (logHeight_le_logHeightAff x).trans (logHeightAff_le_sum_logHeight₁ x)
 
 /-- **The affine height is not invariant under scaling.** Over `ℚ`, doubling the tuple `![1]`
 changes its affine height from `1` to `2`, while the projective height of every tuple is

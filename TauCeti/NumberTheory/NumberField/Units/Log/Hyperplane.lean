@@ -16,6 +16,8 @@ The weighted logarithms of the units of a number field form a full lattice in th
 of functions on its infinite places whose coordinate sum is zero. Unlike a logarithmic embedding
 which omits a distinguished place, this presentation is compatible with field automorphisms:
 an automorphism permutes the logarithmic coordinates by its action on infinite places.
+`Subgroup.unitLogLattice` gives the logarithmic image of a subgroup of units as a discrete
+sublattice of `fullUnitLattice`.
 
 This is the archimedean part of the equivariant S-unit logarithmic lattice used to compute
 Herbrand quotients. We transfer the lattice property from Mathlib's `NumberField.Units.unitLattice`
@@ -78,6 +80,20 @@ def fullUnitLattice : Submodule ℤ (singleParityCheckCode ℝ (InfinitePlace K)
 @[simp] theorem mem_fullUnitLattice (x : singleParityCheckCode ℝ (InfinitePlace K)) :
     x ∈ fullUnitLattice K ↔ ∃ u, unitLogEmbedding K u = x :=
   (Iff.rfl)
+
+/-- The **unit logarithmic subgroup** `log |(𝓞 K)ˣ| ⊆ ℝ^{InfinitePlace K}`: the weighted logarithms
+`(mult(v) log |u|_v)_v` of the units `u` of `𝓞 K`, that is the image of `TauCeti.unitLogEmbedding`
+in the ambient space of functions on the infinite places. -/
+def unitLogSubgroup : AddSubgroup (InfinitePlace K → ℝ) :=
+  ((singleParityCheckCode ℝ (InfinitePlace K)).subtype.toAddMonoidHom.comp
+    (unitLogEmbedding K)).range
+
+variable {K} in
+/-- The unit logarithmic subgroup consists exactly of the weighted logarithms of units. -/
+@[simp] theorem mem_unitLogSubgroup {l : InfinitePlace K → ℝ} :
+    l ∈ unitLogSubgroup K ↔
+      ∃ u : (𝓞 K)ˣ, (unitLogEmbedding K (Additive.ofMul u) : InfinitePlace K → ℝ) = l :=
+  ⟨fun ⟨u, hu⟩ ↦ ⟨u.toMul, hu⟩, fun ⟨u, hu⟩ ↦ ⟨Additive.ofMul u, hu⟩⟩
 
 /-! Comparison with Mathlib's coordinates transfers Dirichlet's lattice property and supplies
 the coordinate map used for the Euclidean covolume comparison in `Log.Covolume`.
@@ -142,6 +158,64 @@ instance isZLattice_fullUnitLattice : IsZLattice ℝ (fullUnitLattice K) := by
   classical
   simp only [fullUnitLattice_eq_comap]
   infer_instance
+
+section SubgroupLattice
+
+variable {K}
+
+/-- The **logarithmic lattice of a subgroup of units** `Γ ≤ (𝓞 K)ˣ` is the weighted logarithmic
+image of its units, as a `ℤ`-submodule of the sum-zero hyperplane. -/
+def _root_.Subgroup.unitLogLattice (Γ : Subgroup (𝓞 K)ˣ) :
+    Submodule ℤ (singleParityCheckCode ℝ (InfinitePlace K)) :=
+  (Γ.toAddSubgroup.map (unitLogEmbedding K)).toIntSubmodule
+
+/-- The logarithmic lattice of `Γ` is the integer submodule associated to its logarithmic image. -/
+theorem _root_.Subgroup.unitLogLattice_def (Γ : Subgroup (𝓞 K)ˣ) :
+    Γ.unitLogLattice = (Γ.toAddSubgroup.map (unitLogEmbedding K)).toIntSubmodule :=
+  (rfl)
+
+/-- The additive subgroup underlying the logarithmic lattice of `Γ` is its logarithmic image. -/
+@[simp]
+theorem _root_.Subgroup.toAddSubgroup_unitLogLattice (Γ : Subgroup (𝓞 K)ˣ) :
+    Γ.unitLogLattice.toAddSubgroup = Γ.toAddSubgroup.map (unitLogEmbedding K) := by
+  rw [Γ.unitLogLattice_def, AddSubgroup.toIntSubmodule_toAddSubgroup]
+
+/-- The logarithmic lattice of `Γ` consists of the logarithmic images of the units in `Γ`. -/
+@[simp]
+theorem _root_.Subgroup.mem_unitLogLattice (Γ : Subgroup (𝓞 K)ˣ)
+    {x : singleParityCheckCode ℝ (InfinitePlace K)} :
+    x ∈ Γ.unitLogLattice ↔ ∃ u ∈ Γ, unitLogEmbedding K (Additive.ofMul u) = x := by
+  rw [← Submodule.mem_toAddSubgroup, Γ.toAddSubgroup_unitLogLattice, AddSubgroup.mem_map]
+  exact ⟨fun ⟨u, hu, hx⟩ ↦ ⟨u.toMul, hu, hx⟩, fun ⟨u, hu, hx⟩ ↦ ⟨Additive.ofMul u, hu, hx⟩⟩
+
+/-- The logarithmic lattice is monotone in the subgroup of units. -/
+theorem _root_.Subgroup.unitLogLattice_mono : Monotone (Subgroup.unitLogLattice (K := K)) := by
+  intro Γ Δ h
+  rw [Γ.unitLogLattice_def, Δ.unitLogLattice_def]
+  exact AddSubgroup.toIntSubmodule.monotone
+    (AddSubgroup.map_mono (Subgroup.toAddSubgroup.monotone h))
+
+variable (K) in
+/-- The logarithmic lattice of all units is the full unit lattice. -/
+@[simp]
+theorem _root_.Subgroup.unitLogLattice_top :
+    (⊤ : Subgroup (𝓞 K)ˣ).unitLogLattice = fullUnitLattice K := by
+  ext x
+  simp
+
+/-- The logarithmic lattice of a subgroup of units lies in the full unit lattice. -/
+theorem _root_.Subgroup.unitLogLattice_le_fullUnitLattice (Γ : Subgroup (𝓞 K)ˣ) :
+    Γ.unitLogLattice ≤ fullUnitLattice K :=
+  Subgroup.unitLogLattice_top K ▸ Subgroup.unitLogLattice_mono le_top
+
+/-- The logarithmic lattice of a subgroup of units is discrete because the full unit lattice
+is discrete. -/
+instance _root_.Subgroup.discreteTopology_unitLogLattice (Γ : Subgroup (𝓞 K)ˣ) :
+    DiscreteTopology Γ.unitLogLattice :=
+  DiscreteTopology.of_subset (inferInstance : DiscreteTopology (fullUnitLattice K))
+    Γ.unitLogLattice_le_fullUnitLattice
+
+end SubgroupLattice
 
 /-- **Equivariance of the logarithmic embedding.** Transporting a unit along a field
 isomorphism transports its coordinate at `w` to the coordinate at the pulled-back place. -/

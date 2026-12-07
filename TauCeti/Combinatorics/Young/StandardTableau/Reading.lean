@@ -132,10 +132,11 @@ so on.  Its Young symmetrizer is the one used by `Nat.Partition.youngSymmetrizer
 noncomputable def rowSuperstandard (μ : YoungDiagram) : StandardYoungTableau μ where
   toTableau :=
     Equiv.ofBijective
-      (fun c => ⟨YoungDiagram.readingIndex μ c.1, YoungDiagram.readingIndex_lt_card c.2⟩)
+      (fun c => ⟨YoungDiagram.readingIndex μ c.val, YoungDiagram.readingIndex_lt_card c.property⟩)
       ((Fintype.bijective_iff_injective_and_card _).mpr
         ⟨fun c d hcd =>
-          Subtype.ext (YoungDiagram.eq_of_readingIndex_eq c.2 d.2 (congrArg Fin.val hcd)),
+          Subtype.ext (YoungDiagram.eq_of_readingIndex_eq c.property d.property
+              (congrArg Fin.val hcd)),
           by simp⟩)
   row_strict' := fun {i j₁ j₂} h _ =>
     Fin.lt_def.mpr (YoungDiagram.readingIndex_lt_readingIndex_of_snd_lt
@@ -147,11 +148,24 @@ noncomputable def rowSuperstandard (μ : YoungDiagram) : StandardYoungTableau μ
 /-- The row-superstandard tableau labels a cell by its reading index. -/
 @[simp]
 theorem rowSuperstandard_apply_val (μ : YoungDiagram) (c : ↥μ.cells) :
-    (rowSuperstandard μ c).val = YoungDiagram.readingIndex μ c.1 := by
+    (rowSuperstandard μ c).val = YoungDiagram.readingIndex μ c.val := by
   -- `rowSuperstandard` is not `@[expose]`d, so its body is reached through its equation lemma
   -- rather than by definitional unfolding.
   rw [rowSuperstandard]
   rfl
+
+/-- Row indices in the row-reading tableau are monotone in the labels. -/
+theorem monotone_rowIndex_rowSuperstandard :
+    Monotone (YoungTableau.rowIndex (rowSuperstandard μ).toTableau) := by
+  intro a b hab
+  obtain ⟨c, rfl⟩ := (rowSuperstandard μ).surjective a
+  obtain ⟨e, rfl⟩ := (rowSuperstandard μ).surjective b
+  simp only [← toTableau_apply, YoungTableau.rowIndex_apply]
+  by_contra h
+  have hlt := YoungDiagram.readingIndex_lt_readingIndex_of_fst_lt e.property (not_le.mp h)
+  have hval := Fin.le_def.mp hab
+  simp only [rowSuperstandard_apply_val] at hval
+  omega
 
 /-- The **column-superstandard tableau** of `μ`: the standard Young tableau numbering the cells of
 `μ` top to bottom down the first column, then top to bottom down the second, and so on.  It is the
@@ -163,7 +177,7 @@ noncomputable def colSuperstandard (μ : YoungDiagram) : StandardYoungTableau μ
 the transposed diagram. -/
 @[simp]
 theorem colSuperstandard_apply_val (μ : YoungDiagram) (c : ↥μ.cells) :
-    (colSuperstandard μ c).val = YoungDiagram.readingIndex μ.transpose c.1.swap := by
+    (colSuperstandard μ c).val = YoungDiagram.readingIndex μ.transpose c.val.swap := by
   rw [colSuperstandard, transposeEquiv_symm_apply_val, rowSuperstandard_apply_val]
 
 /-- Transposing the column-superstandard tableau of `μ` gives the row-superstandard tableau of the
@@ -172,6 +186,17 @@ transposed diagram: this is the defining property of `colSuperstandard`. -/
 theorem transpose_colSuperstandard (μ : YoungDiagram) :
     (colSuperstandard μ).transpose = rowSuperstandard μ.transpose := by
   rw [colSuperstandard, ← transposeEquiv_apply, Equiv.apply_symm_apply]
+
+/-- Column indices in the column-reading tableau are monotone in the labels. -/
+theorem monotone_colIndex_colSuperstandard :
+    Monotone (YoungTableau.colIndex (colSuperstandard μ).toTableau) := by
+  intro a b hab
+  have h := monotone_rowIndex_rowSuperstandard (μ := μ.transpose)
+    ((Fin.cast_le_cast _).mpr hab :
+      Fin.cast (YoungDiagram.card_transpose μ).symm a ≤
+        Fin.cast (YoungDiagram.card_transpose μ).symm b)
+  simpa only [← transpose_colSuperstandard μ, transpose_toTableau,
+    YoungTableau.rowIndex_transpose, Fin.cast_cast, Fin.cast_eq_self] using h
 
 /-- Every Young diagram carries a standard Young tableau. -/
 instance instNonempty (μ : YoungDiagram) : Nonempty (StandardYoungTableau μ) :=

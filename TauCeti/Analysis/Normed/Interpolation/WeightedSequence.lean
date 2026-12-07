@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Lp.lpSpace
-public import TauCeti.Analysis.Normed.Interpolation.RealMethod
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Basic
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
@@ -44,6 +44,13 @@ interpolation spaces of Bessel potential spaces with Besov spaces.
   membership of the weighted sequence in `ℓ^q`.
 * `CompatibleCouple.weightedLpKMethodEquiv`: the resulting isomorphism of the real interpolation
   space with `ℓ^q(A)`, sending `a` to `(2 ^ (s_θ j) a j)_j`.
+* `CompatibleCouple.min_mul_norm_sumSpaceEmbed_le_kFunctional`: each coordinate bounds the
+  `K`-functional, `min (2 ^ (s₀ j)) (t 2 ^ (s₁ j)) ‖a j‖ ≤ K(t, a)`.
+* `CompatibleCouple.kFunctional_weightedLp_of_sumSpaceEmbed_eq_single`,
+  `CompatibleCouple.kMethodENorm_weightedLp_of_sumSpaceEmbed_eq_single`: for a sequence with a
+  single nonzero coordinate `v` at `j`, the bound is an equality,
+  `K(t, a) = min (2 ^ (s₀ j)) (t 2 ^ (s₁ j)) ‖v‖`, and `‖a‖_{θ,q} = c_{θ,q} 2 ^ (s_θ j) ‖v‖`
+  exactly, for every `θ` and `q`.
 
 ## Implementation notes
 
@@ -111,6 +118,97 @@ theorem weightedLp_embed₁_apply (b : lp (fun _ : ℕ ↦ A) q₁) (j : ℕ) :
     (weightedLp 𝕜 A q₀ q₁ s₀ s₁).embed₁ b j = (((2 : ℝ) ^ (s₁ * j) : ℝ) : 𝕜)⁻¹ • b j :=
   (rfl)
 
+/-! ### Coordinates and the `K`-functional -/
+
+/-- The sequence with the single nonzero coordinate `v` at `j` is the image of
+`lp.single q₀ j (2 ^ (s₀ j) v)` in the first endpoint. -/
+theorem weightedLp_embed₀_single (j : ℕ) (v : A) :
+    (weightedLp 𝕜 A q₀ q₁ s₀ s₁).embed₀ (lp.single q₀ j ((((2 : ℝ) ^ (s₀ * j) : ℝ) : 𝕜) • v)) =
+      Pi.single j v := by
+  ext i
+  rcases eq_or_ne i j with rfl | hij
+  · simpa using inv_smul_smul₀ (weight_ne_zero (𝕜 := 𝕜) (s₀ * i)) v
+  · simp [Pi.single_eq_of_ne hij]
+
+/-- The sequence with the single nonzero coordinate `v` at `j` is the image of
+`lp.single q₁ j (2 ^ (s₁ j) v)` in the second endpoint. -/
+theorem weightedLp_embed₁_single (j : ℕ) (v : A) :
+    (weightedLp 𝕜 A q₀ q₁ s₀ s₁).embed₁ (lp.single q₁ j ((((2 : ℝ) ^ (s₁ * j) : ℝ) : 𝕜) • v)) =
+      Pi.single j v := by
+  ext i
+  rcases eq_or_ne i j with rfl | hij
+  · simpa using inv_smul_smul₀ (weight_ne_zero (𝕜 := 𝕜) (s₁ * i)) v
+  · simp [Pi.single_eq_of_ne hij]
+
+/-- **The `K`-functional bounds each coordinate.** A coordinate `a j` of an element `a` of the sum
+space costs at least as much as putting it into the cheaper endpoint:
+`min (2 ^ (s₀ j)) (t 2 ^ (s₁ j)) ‖a j‖ ≤ K(t, a)`. -/
+theorem min_mul_norm_sumSpaceEmbed_le_kFunctional {t : ℝ} (ht : 0 ≤ t)
+    (u : (weightedLp 𝕜 A q₀ q₁ s₀ s₁).SumSpace) (j : ℕ) :
+    min ((2 : ℝ) ^ (s₀ * j)) (t * 2 ^ (s₁ * j)) *
+        ‖(weightedLp 𝕜 A q₀ q₁ s₀ s₁).sumSpaceEmbed u j‖ ≤
+      (weightedLp 𝕜 A q₀ q₁ s₀ s₁).kFunctional t u := by
+  rcases ht.eq_or_lt with rfl | ht
+  · rw [zero_mul, min_eq_right (by positivity), zero_mul]
+    exact kFunctional_nonneg le_rfl
+  obtain ⟨m, hm_def⟩ : ∃ m, m = min ((2 : ℝ) ^ (s₀ * j)) (t * 2 ^ (s₁ * j)) := ⟨_, rfl⟩
+  rw [← hm_def]
+  refine (CompatibleCouple.le_kFunctional_iff ht.le).2 fun x₀ x₁ hx ↦ ?_
+  have ha : (weightedLp 𝕜 A q₀ q₁ s₀ s₁).sumSpaceEmbed u j =
+      (((2 : ℝ) ^ (s₀ * j) : ℝ) : 𝕜)⁻¹ • x₀ j + (((2 : ℝ) ^ (s₁ * j) : ℝ) : 𝕜)⁻¹ • x₁ j := by
+    rw [← hx, map_add, sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum]
+    simp
+  have hw₀ : (0 : ℝ) < 2 ^ (s₀ * j) := by positivity
+  have hw₁ : (0 : ℝ) < 2 ^ (s₁ * j) := by positivity
+  have hm0 : 0 ≤ m := hm_def ▸ le_min hw₀.le (by positivity)
+  have hq₀ : q₀ ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  have hq₁ : q₁ ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  calc m * ‖(weightedLp 𝕜 A q₀ q₁ s₀ s₁).sumSpaceEmbed u j‖
+      ≤ m * ((2 ^ (s₀ * j))⁻¹ * ‖x₀ j‖ + (2 ^ (s₁ * j))⁻¹ * ‖x₁ j‖) := by
+        refine mul_le_mul_of_nonneg_left ?_ hm0
+        rw [ha, ← RCLike.ofReal_inv, ← RCLike.ofReal_inv]
+        refine (norm_add_le _ _).trans_eq ?_
+        rw [norm_smul, RCLike.norm_ofReal, norm_smul, RCLike.norm_ofReal,
+          abs_of_pos (inv_pos.2 hw₀), abs_of_pos (inv_pos.2 hw₁)]
+    _ = m / 2 ^ (s₀ * j) * ‖x₀ j‖ + m / (t * 2 ^ (s₁ * j)) * t * ‖x₁ j‖ := by
+        field_simp
+    _ ≤ 1 * ‖x₀‖ + 1 * t * ‖x₁‖ := by
+        gcongr
+        · exact (div_le_one hw₀).2 (hm_def ▸ min_le_left _ _)
+        · exact lp.norm_apply_le_norm hq₀ x₀ j
+        · exact (div_le_one (by positivity)).2 (hm_def ▸ min_le_right _ _)
+        · exact lp.norm_apply_le_norm hq₁ x₁ j
+    _ = ‖x₀‖ + t * ‖x₁‖ := by ring
+
+/-- **The `K`-functional of a single coordinate.** If `a` is the sequence with the single nonzero
+coordinate `v` at `j`, then `K(t, a) = min (2 ^ (s₀ j)) (t 2 ^ (s₁ j)) ‖v‖`: the cheapest
+decomposition of `a` puts `v` entirely into one of the two endpoints. -/
+theorem kFunctional_weightedLp_of_sumSpaceEmbed_eq_single {t : ℝ} (ht : 0 ≤ t)
+    {u : (weightedLp 𝕜 A q₀ q₁ s₀ s₁).SumSpace} {j : ℕ} {v : A}
+    (hu : (weightedLp 𝕜 A q₀ q₁ s₀ s₁).sumSpaceEmbed u = Pi.single j v) :
+    (weightedLp 𝕜 A q₀ q₁ s₀ s₁).kFunctional t u =
+      min ((2 : ℝ) ^ (s₀ * j)) (t * 2 ^ (s₁ * j)) * ‖v‖ := by
+  refine le_antisymm ?_ ?_
+  · have hw₀ : (0 : ℝ) < 2 ^ (s₀ * j) := by positivity
+    have hw₁ : (0 : ℝ) < 2 ^ (s₁ * j) := by positivity
+    rcases le_total ((2 : ℝ) ^ (s₀ * j)) (t * 2 ^ (s₁ * j)) with h | h
+    · -- put `v` into the first endpoint
+      refine (kFunctional_le ht (x₀ := lp.single q₀ j ((((2 : ℝ) ^ (s₀ * j) : ℝ) : 𝕜) • v))
+        (x₁ := 0) ((weightedLp 𝕜 A q₀ q₁ s₀ s₁).sumSpace_ext ?_)).trans_eq ?_
+      · rw [map_add, sumSpaceEmbed_fstToSum, map_zero, map_zero, add_zero,
+          weightedLp_embed₀_single, hu]
+      · simp [lp.norm_single (zero_lt_one.trans_le Fact.out), norm_smul, abs_of_pos hw₀,
+          min_eq_left h]
+    · -- put `v` into the second endpoint
+      refine (kFunctional_le ht (x₀ := 0)
+        (x₁ := lp.single q₁ j ((((2 : ℝ) ^ (s₁ * j) : ℝ) : 𝕜) • v))
+        ((weightedLp 𝕜 A q₀ q₁ s₀ s₁).sumSpace_ext ?_)).trans_eq ?_
+      · rw [map_add, sumSpaceEmbed_sndToSum, map_zero, map_zero, zero_add,
+          weightedLp_embed₁_single, hu]
+      · simp [lp.norm_single (zero_lt_one.trans_le Fact.out), norm_smul, abs_of_pos hw₁,
+          min_eq_right h, mul_assoc]
+  · simpa only [hu, Pi.single_eq_same] using min_mul_norm_sumSpaceEmbed_le_kFunctional ht u j
+
 /-! ### Pointwise bounds for the `K`-functional -/
 
 /-- The function `φ(r) = r ^ (-θ) min 1 r`, whose `L^q(dt / t)` norm is `kMethodConst θ q`. -/
@@ -121,6 +219,10 @@ private theorem phi_nonneg {r : ℝ} (hr : 0 ≤ r) : 0 ≤ phi θ r :=
 
 private theorem measurable_phi : Measurable (phi θ) :=
   (measurable_id.pow_const _).mul (measurable_const.min measurable_id)
+
+/-- The `L^q(dt / t)` norm of `φ` is `kMethodConst θ q`, by unfolding `φ`. -/
+private theorem eLpNorm_phi : eLpNorm (phi θ) q multHaar = kMethodConst θ q := by
+  rw [kMethodConst_def, phi.eq_unfold]
 
 /-- `φ` changes by at most the factor `R ^ θ` on an interval `[x, x R]`. -/
 private theorem rpow_neg_mul_phi_le (hθ : 0 ≤ θ) {x r R : ℝ} (hx : 0 < x) (hxr : x ≤ r)
@@ -161,36 +263,11 @@ private theorem mul_phi_le_kFunctional (hs : s = (1 - θ) * s₀ + θ * s₁) {t
       t ^ (-θ) * (weightedLp 𝕜 A q₀ q₁ s₀ s₁).kFunctional t u := by
   obtain ⟨m, hm_def⟩ : ∃ m, m = min ((2 : ℝ) ^ (s₀ * j)) (t * 2 ^ (s₁ * j)) := ⟨_, rfl⟩
   have hm : t ^ (-θ) * m = (2 : ℝ) ^ (s * j) * phi θ (t * 2 ^ ((s₁ - s₀) * j)) := by
-    rw [hm_def, min_rpow_eq hs ht, ← mul_assoc, ← Real.rpow_add ht, neg_add_cancel, Real.rpow_zero,
-      one_mul]
+    rw [hm_def, min_rpow_eq hs ht, Real.rpow_neg ht.le,
+      inv_mul_cancel_left₀ (Real.rpow_pos_of_pos ht _).ne']
   rw [mul_right_comm, ← hm, mul_assoc]
   refine mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg ht.le _)
-  refine (CompatibleCouple.le_kFunctional_iff ht.le).2 fun x₀ x₁ hx ↦ ?_
-  have ha : (weightedLp 𝕜 A q₀ q₁ s₀ s₁).sumSpaceEmbed u j =
-      (((2 : ℝ) ^ (s₀ * j) : ℝ) : 𝕜)⁻¹ • x₀ j + (((2 : ℝ) ^ (s₁ * j) : ℝ) : 𝕜)⁻¹ • x₁ j := by
-    rw [← hx, map_add, sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum]
-    simp
-  have hw₀ : (0 : ℝ) < 2 ^ (s₀ * j) := by positivity
-  have hw₁ : (0 : ℝ) < 2 ^ (s₁ * j) := by positivity
-  have hm0 : 0 ≤ m := hm_def ▸ le_min hw₀.le (by positivity)
-  have hq₀ : q₀ ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-  have hq₁ : q₁ ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-  calc m * ‖(weightedLp 𝕜 A q₀ q₁ s₀ s₁).sumSpaceEmbed u j‖
-      ≤ m * ((2 ^ (s₀ * j))⁻¹ * ‖x₀ j‖ + (2 ^ (s₁ * j))⁻¹ * ‖x₁ j‖) := by
-        refine mul_le_mul_of_nonneg_left ?_ hm0
-        rw [ha, ← RCLike.ofReal_inv, ← RCLike.ofReal_inv]
-        refine (norm_add_le _ _).trans_eq ?_
-        rw [norm_smul, RCLike.norm_ofReal, norm_smul, RCLike.norm_ofReal,
-          abs_of_pos (inv_pos.2 hw₀), abs_of_pos (inv_pos.2 hw₁)]
-    _ = m / 2 ^ (s₀ * j) * ‖x₀ j‖ + m / (t * 2 ^ (s₁ * j)) * t * ‖x₁ j‖ := by
-        field_simp
-    _ ≤ 1 * ‖x₀‖ + 1 * t * ‖x₁‖ := by
-        gcongr
-        · exact (div_le_one hw₀).2 (hm_def ▸ min_le_left _ _)
-        · exact lp.norm_apply_le_norm hq₀ x₀ j
-        · exact (div_le_one (by positivity)).2 (hm_def ▸ min_le_right _ _)
-        · exact lp.norm_apply_le_norm hq₁ x₁ j
-    _ = ‖x₀‖ + t * ‖x₁‖ := by ring
+  exact hm_def ▸ min_mul_norm_sumSpaceEmbed_le_kFunctional ht.le u j
 
 /-- **Splitting into the cheaper endpoint.** Putting each coordinate of `a` into the endpoint
 with the smaller weight `min (2 ^ (s₀ j)) (t 2 ^ (s₁ j))` gives a decomposition of `a` whose cost
@@ -260,22 +337,10 @@ private theorem exists_decomposition (hs : s = (1 - θ) * s₀ + θ * s₁) {t :
 
 /-! ### The row and column integrals of the kernel `φ(t 2 ^ ((s₁ - s₀) j))` -/
 
+/-- The integral of `φ` against `dt / t` is `kMethodConst θ 1`. -/
 private theorem lintegral_ofReal_phi :
     ∫⁻ r, ENNReal.ofReal (phi θ r) ∂multHaar = kMethodConst θ 1 := by
-  -- `kMethodConst θ 1` is the `L¹(dt / t)` norm of `φ`, written as a lambda
-  have hφ : (fun t : ℝ ↦ t ^ (-θ) * min 1 t) = phi θ := rfl
-  rw [kMethodConst_def, hφ, eLpNorm_one_eq_lintegral_eNorm measurable_phi.aestronglyMeasurable]
-  refine lintegral_congr_ae ?_
-  filter_upwards [ae_pos_multHaar] with r hr
-  exact (Real.eNorm_of_nonneg (phi_nonneg hr.le)).symm
-
-/-- Each column integral of the kernel is `kMethodConst θ 1`, by dilation invariance. -/
-private theorem lintegral_ofReal_phi_mul (ρ : ℝ) (hρ : 0 < ρ) :
-    ∫⁻ t, ENNReal.ofReal (phi θ (t * ρ)) ∂multHaar = kMethodConst θ 1 := by
-  have hmp : MeasurePreserving (ρ * ·) multHaar multHaar :=
-    ⟨measurable_const_mul ρ, map_multHaar_mul_left hρ⟩
-  simp_rw [mul_comm (_ : ℝ) ρ]
-  rw [hmp.lintegral_comp measurable_phi.ennreal_ofReal, lintegral_ofReal_phi]
+  simpa only [phi, mul_one] using lintegral_mul_rpow_neg_mul_min_one_mul θ one_pos
 
 /-- The row sums of the kernel are bounded:
 `|μ| log 2 ∑ j, φ(t 2 ^ (μ j)) ≤ 2 ^ (θ |μ|) c_{θ,1}`. -/
@@ -403,7 +468,7 @@ private theorem rpow_neg_mul_kFunctional_le_tsum (hs : s = (1 - θ) * s₀ + θ 
           ‖(weightedLp 𝕜 A q₀ q₁ s₀ s₁).sumSpaceEmbed u j‖ * phi θ (t * 2 ^ ((s₁ - s₀) * j))) := by
         gcongr
         exact (kFunctional_le ht.le hu).trans hcost
-    _ = _ := by rw [← mul_assoc, ← Real.rpow_add ht, neg_add_cancel, Real.rpow_zero, one_mul]
+    _ = _ := by rw [Real.rpow_neg ht.le, inv_mul_cancel_left₀ (Real.rpow_pos_of_pos ht _).ne']
 
 /-! ### The interpolation formula -/
 
@@ -477,7 +542,8 @@ theorem kMethodENorm_weightedLp_le (hs : s₀ ≠ s₁) (hθ : θ ∈ Ioo 0 1) (
     rw [lintegral_count]
     exact tsum_ofReal_phi_le hθ.1.le hμ ht
   have hcol : ∀ᵐ j ∂Measure.count, ∫⁻ t, k t j ∂multHaar ≤ K :=
-    Filter.Eventually.of_forall fun j ↦ (lintegral_ofReal_phi_mul _ (by positivity)).le
+    Filter.Eventually.of_forall fun j ↦
+      (lintegral_mul_rpow_neg_mul_min_one_mul θ (by positivity)).le
   have hpt : ∀ᵐ t ∂multHaar, ‖t ^ (-θ) * (weightedLp 𝕜 A q₀ q₁ s₀ s₁).kFunctional t u‖ₑ ≤
       ‖∫⁻ j, k t j * ‖v j‖ₑ ∂Measure.count‖ₑ := by
     filter_upwards [ae_pos_multHaar] with t ht
@@ -537,6 +603,29 @@ theorem mem_kMethod_weightedLp_iff (hs : s₀ ≠ s₁) (hθ : θ ∈ Ioo 0 1) (
       (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg
         (by simpa only [one_div] using ENNReal.one_sub_one_div_toReal_nonneg hq)
         ENNReal.ofReal_ne_top) (kMethodConst_lt_top hθ 1)) h)
+
+/-- **The interpolation norm of a single coordinate.** If `a` is the sequence with the single
+nonzero coordinate `v` at `j`, then `‖a‖_{θ,q} = c_{θ,q} 2 ^ (s_θ j) ‖v‖` exactly, where
+`s_θ = (1 - θ) s₀ + θ s₁` and `c_{θ,q} = kMethodConst θ q`: a single dyadic block carries the weight
+of the interpolated order `s_θ`. -/
+theorem kMethodENorm_weightedLp_of_sumSpaceEmbed_eq_single
+    {u : (weightedLp 𝕜 A q₀ q₁ s₀ s₁).SumSpace} {j : ℕ} {v : A}
+    (hu : (weightedLp 𝕜 A q₀ q₁ s₀ s₁).sumSpaceEmbed u = Pi.single j v) :
+    (weightedLp 𝕜 A q₀ q₁ s₀ s₁).kMethodENorm θ q u =
+      ENNReal.ofReal ((2 : ℝ) ^ (((1 - θ) * s₀ + θ * s₁) * j) * ‖v‖) * kMethodConst θ q := by
+  have hρ : (0 : ℝ) < 2 ^ ((s₁ - s₀) * j) := by positivity
+  have h : (fun t ↦ t ^ (-θ) * (weightedLp 𝕜 A q₀ q₁ s₀ s₁).kFunctional t u) =ᵐ[multHaar]
+      ((2 : ℝ) ^ (((1 - θ) * s₀ + θ * s₁) * j) * ‖v‖) •
+        fun t ↦ phi θ (2 ^ ((s₁ - s₀) * j) * t) := by
+    filter_upwards [ae_pos_multHaar] with t ht
+    rw [kFunctional_weightedLp_of_sumSpaceEmbed_eq_single ht.le hu, min_rpow_eq (θ := θ) rfl ht,
+      mul_comm t (2 ^ ((s₁ - s₀) * j))]
+    -- the factors `t ^ (-θ)` and `t ^ θ` cancel
+    simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, Real.rpow_neg ht.le,
+      inv_mul_cancel_left₀ (Real.rpow_pos_of_pos ht _).ne']
+    ring
+  rw [kMethodENorm_def, eLpNorm_congr_ae h, eLpNorm_const_smul,
+    eLpNorm_comp_mul_left_multHaar (phi θ) hρ, Real.eNorm_of_nonneg (by positivity), eLpNorm_phi]
 
 /-! ### The isomorphism with `ℓ^q` -/
 

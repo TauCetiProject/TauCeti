@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Modular
+public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.Analysis.Complex.UpperHalfPlane.Rho
@@ -43,6 +44,10 @@ right of `i` — exactly once.
 * `TauCeti.ModularGroup.orbit_mk_injOn_fd_left`: the orbit map is injective on `𝒟` minus the
   right vertical edge and the part of the unit arc right of `i`.
 * `TauCeti.ModularGroup.exists_smul_mem_fd_left`: every orbit meets that part of `𝒟`.
+* `ModularGroup.im_smul_eq_or_le_inv`: the imaginary part of an `SL(2, ℤ)`-translate of `z` is
+  either `Im z` or at most `(Im z)⁻¹`.
+* `TauCeti.ModularGroup.im_smul_vadd_I_le_one`: every `PSL(2, ℤ)`-translate of a point `x + i`
+  has height at most `1`.
 
 ## References
 
@@ -68,7 +73,7 @@ namespace ModularGroup
 domain. -/
 lemma exists_rep_mem_fd (q : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ) :
     ∃ p : ℍ, Quotient.mk'' p = q ∧ p ∈ 𝒟 := by
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | h z =>
     obtain ⟨g, hg⟩ := _root_.ModularGroup.exists_smul_mem_fd z
     exact ⟨g • z, Quotient.sound' ⟨g, rfl⟩, hg⟩
@@ -111,7 +116,7 @@ The values of the corner points and of the finitely many group elements that can
 private lemma re_vadd_ρ : ((1 : ℝ) +ᵥ ρ : ℍ).re = 1 / 2 := by
   norm_num
 
-private lemma S_smul_I : _root_.ModularGroup.S • (I : ℍ) = I :=
+private lemma S_smul_I : _root_.ModularGroup.S • (UpperHalfPlane.I : ℍ) = UpperHalfPlane.I :=
   _root_.ModularGroup.stabilizer_I.mpr (by simp)
 
 private lemma ST_smul_ρ : (_root_.ModularGroup.S * _root_.ModularGroup.T) • (ρ : ℍ) = ρ :=
@@ -171,9 +176,10 @@ lemma S_smul_mem_fd_of_norm_eq_one {p : ℍ} (hre : |p.re| ≤ 1 / 2) (hnorm : �
 itself: the boundary identifications of `𝒟` fix `i`. -/
 @[simp]
 lemma orbit_mk_eq_I_iff {p : ℍ} (hp : p ∈ 𝒟) :
-    (Quotient.mk'' p : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ) = Quotient.mk'' I ↔ p = I := by
+    (Quotient.mk'' p : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ) = Quotient.mk'' UpperHalfPlane.I ↔
+      p = UpperHalfPlane.I := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
-  obtain ⟨g, rfl⟩ : ∃ g : SL(2, ℤ), g • (I : ℍ) = p := Quotient.exact' h
+  obtain ⟨g, rfl⟩ : ∃ g : SL(2, ℤ), g • (UpperHalfPlane.I : ℍ) = p := Quotient.exact' h
   rcases _root_.ModularGroup.cases_of_mem_fd_smul_mem_fd _root_.ModularGroup.I_mem_fd hp with
     hg | ⟨-, hre⟩ | ⟨-, hre⟩ | ⟨hg, -⟩ | ⟨-, hI⟩ | ⟨-, hI⟩ | ⟨-, hI⟩ | ⟨-, hI⟩ | ⟨-, hI⟩ | ⟨-, hI⟩
   · exact (smul_eq_smul_of_eq_or_eq_neg hg).trans (one_smul _ _)
@@ -210,7 +216,7 @@ lemma orbit_mk_eq_ρ_iff {p : ℍ} (hp : p ∈ 𝒟) :
 
 /-- **The two elliptic orbits are distinct.** -/
 theorem orbit_mk_I_ne_orbit_mk_ρ :
-    (Quotient.mk'' I : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ) ≠ Quotient.mk'' ρ :=
+    (Quotient.mk'' UpperHalfPlane.I : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ) ≠ Quotient.mk'' ρ :=
   fun h ↦ I_ne_ρ ((orbit_mk_eq_I_iff _root_.ModularGroup.ρ_mem_fd).mp h.symm).symm
 
 /-- The orbit map is injective on the part of `𝒟` left of the boundary identifications: the
@@ -259,5 +265,49 @@ lemma exists_smul_mem_fd_left (z : ℍ) :
 end ModularGroup
 
 end TauCeti
+
+namespace ModularGroup
+
+/-- The imaginary part of a translate of `z` by `SL(2, ℤ)` is either that of `z` or at most its
+inverse: `Im (g • z) = Im z / |c z + d|²`, where `c = 0` forces `d² = 1` and `c ≠ 0` gives
+`|c z + d|² ≥ c² (Im z)² ≥ (Im z)²`. -/
+theorem im_smul_eq_or_le_inv (g : SL(2, ℤ)) (z : ℍ) :
+    (g • z).im = z.im ∨ (g • z).im ≤ z.im⁻¹ := by
+  have hz := z.im_pos
+  have hden : 0 < Complex.normSq (denom g z) := Complex.normSq_pos.mpr (denom_ne_zero _ z)
+  rw [im_smul_eq_div_normSq]
+  by_cases hc : g 1 0 = 0
+  · -- `c = 0` forces `a d = 1`, so `denom g z = d = ± 1`
+    left
+    have hdet := g.det_coe
+    rw [Matrix.det_fin_two, hc, mul_zero, sub_zero] at hdet
+    rcases Int.eq_one_or_neg_one_of_mul_eq_one' hdet with ⟨-, h⟩ | ⟨-, h⟩ <;>
+      simp [denom_apply, hc, h]
+  · -- `c ≠ 0` gives `(Im z)² ≤ c² (Im z)² ≤ |denom g z|²`
+    right
+    have hc1 : (1 : ℝ) ≤ (g 1 0 : ℝ) ^ 2 := by
+      have : (1 : ℤ) ≤ g 1 0 ^ 2 := by
+        have := sq_pos_of_ne_zero hc
+        omega
+      exact_mod_cast this
+    have hcz : ((g 1 0 : ℝ) * z.im) ^ 2 ≤ Complex.normSq (denom g z) := by
+      simpa using z.c_mul_im_sq_le_normSq_denom g
+    rw [div_le_iff₀ hden, inv_mul_eq_div, le_div_iff₀ hz]
+    nlinarith
+
+end ModularGroup
+
+namespace TauCeti.ModularGroup
+
+/-- Every translate of a point `x + i` by `PSL(2, ℤ)` has height at most `1`. -/
+theorem im_smul_vadd_I_le_one (g : PSL(2, ℤ)) (x : ℝ) : (g • (x +ᵥ UpperHalfPlane.I)).im ≤ 1 := by
+  obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective g
+  rw [pslMk_smul]
+  rcases _root_.ModularGroup.im_smul_eq_or_le_inv γ (x +ᵥ UpperHalfPlane.I) with h | h
+  · rw [h]
+    simp
+  · simpa using h
+
+end TauCeti.ModularGroup
 
 end

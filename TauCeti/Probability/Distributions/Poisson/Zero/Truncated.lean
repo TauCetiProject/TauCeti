@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.Distributions.Poisson.Quantile
 public import TauCeti.Probability.Distributions.Zero.Truncation
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # The zero-truncated Poisson distribution
@@ -24,7 +25,10 @@ positive count. This file specializes the generic zero-truncation formulas of
   `(1 - u) (1 - exp (-r))`.
 
 At rate zero the Poisson law is the point mass at zero and truncation removes all mass. The mass,
-mean and variance formulas cover this boundary too, with the convention `1 / 0 = 0`.
+mean and variance formulas cover this boundary too, with the convention `1 / 0 = 0`, and so does
+the quantile-rescaling formula `quantile_map_cast_poissonMeasure_cond_compl_zero`, since the zero
+measure has quantile `0` at every level. The cdf formulas and the least-index quantile
+characterization require `r ≠ 0`.
 
 ## References
 
@@ -46,10 +50,6 @@ variable {r : ℝ≥0}
 private theorem poissonMeasure_singleton_zero_ne_one (hr : r ≠ 0) : Po(r) {0} ≠ 1 :=
   poissonMeasure_singleton_zero_eq_one_iff.not.2 hr
 
-private theorem one_sub_exp_neg_pos (hr : r ≠ 0) : 0 < 1 - exp (-(r : ℝ)) := by
-  rw [sub_pos, exp_lt_one_iff, neg_lt_zero, NNReal.coe_pos]
-  exact pos_iff_ne_zero.2 hr
-
 /-- Zero truncation removes all mass from a Poisson law exactly at rate zero. -/
 theorem poissonMeasure_cond_compl_zero_eq_zero_iff : Po(r)[|{0}ᶜ] = 0 ↔ r = 0 := by
   refine ⟨fun h => by_contra fun hr => poissonMeasure_singleton_zero_ne_one hr
@@ -68,7 +68,7 @@ theorem poissonMeasure_cond_compl_zero_real_singleton {k : ℕ} (hk : k ≠ 0) :
     poissonMeasure_real_singleton_zero]
   rcases eq_or_ne r 0 with rfl | hr
   · simp [hk]
-  have hexp := (one_sub_exp_neg_pos hr).ne'
+  have hexp := (Real.one_sub_exp_neg_pos (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hr))).ne'
   rw [exp_neg] at hexp ⊢
   field_simp
 
@@ -113,14 +113,13 @@ theorem cdf_map_cast_poissonMeasure_cond_compl_zero_of_lt_one (hr : r ≠ 0) {x 
     (hx : x < 1) : cdf ((Po(r)[|{0}ᶜ]).map (Nat.cast : ℕ → ℝ)) x = 0 :=
   Measure.cdf_map_natCast_cond_compl_zero_of_lt_one _ (poissonMeasure_singleton_zero_ne_one hr) hx
 
-/-- At an interior level `u`, the quantile of the zero-truncated Poisson law of positive rate is
+/-- At an interior level `u`, the quantile of the zero-truncated Poisson law is
 the Poisson quantile at the rescaled level `exp (-r) + u (1 - exp (-r))`. -/
-theorem quantile_map_cast_poissonMeasure_cond_compl_zero (hr : r ≠ 0) {u : ℝ}
+theorem quantile_map_cast_poissonMeasure_cond_compl_zero {u : ℝ}
     (hu : u ∈ Ioo 0 1) :
     ((Po(r)[|{0}ᶜ]).map (Nat.cast : ℕ → ℝ)).quantile u =
       Po(ℝ, r).quantile (exp (-(r : ℝ)) + u * (1 - exp (-(r : ℝ)))) := by
-  rw [Measure.quantile_map_natCast_cond_compl_zero _ (poissonMeasure_singleton_zero_ne_one hr) hu,
-    poissonMeasure_real_singleton_zero]
+  rw [Measure.quantile_map_natCast_cond_compl_zero _ hu, poissonMeasure_real_singleton_zero]
 
 /-- A natural number is the quantile of the zero-truncated Poisson law of positive rate at an
 interior level `u` exactly when it is the least index whose Poisson upper tail
@@ -129,10 +128,10 @@ theorem quantile_map_cast_poissonMeasure_cond_compl_zero_eq_iff (hr : r ≠ 0) {
     (hu : u ∈ Ioo 0 1) (k : ℕ) :
     ((Po(r)[|{0}ᶜ]).map (Nat.cast : ℕ → ℝ)).quantile u = k ↔
       IsLeast {n : ℕ | regularizedGamma (n + 1) (r : ℝ) ≤ (1 - u) * (1 - exp (-(r : ℝ)))} k := by
-  have hexp := one_sub_exp_neg_pos hr
+  have hexp := Real.one_sub_exp_neg_pos (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hr))
   have hv : exp (-(r : ℝ)) + u * (1 - exp (-(r : ℝ))) ∈ Ioo 0 1 :=
     ⟨by nlinarith [exp_pos (-(r : ℝ)), hu.1], by nlinarith [hu.2]⟩
-  rw [quantile_map_cast_poissonMeasure_cond_compl_zero hr hu,
+  rw [quantile_map_cast_poissonMeasure_cond_compl_zero hu,
     quantile_map_cast_poissonMeasure_eq_iff_regularizedGamma r hv,
     show 1 - (exp (-(r : ℝ)) + u * (1 - exp (-(r : ℝ)))) = (1 - u) * (1 - exp (-(r : ℝ))) by ring]
 

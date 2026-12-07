@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Quaternion.SplittingCriterion
-public import TauCeti.FieldTheory.SquareClassGroup.Basic
+public import TauCeti.FieldTheory.SquareClassGroup.Multiplicative
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Hom
 
 /-!
 # The norm-equation Hilbert symbol
@@ -202,16 +203,7 @@ theorem hilbertSymbol_inv_right (a b : Kˣ) :
 theorem hilbertSymbol_units_map_ringEquiv {L : Type*} [Field L] (e : K ≃+* L) (a b : Kˣ) :
     hilbertSymbol (Units.map (e : K →* L) a) (Units.map (e : K →* L) b) = hilbertSymbol a b := by
   classical
-  have he : (∃ x y : L, ((Units.map (e : K →* L) b : Lˣ) : L) =
-      x ^ 2 - (Units.map (e : K →* L) a : Lˣ) * y ^ 2) ↔
-      ∃ x y : K, (b : K) = x ^ 2 - a * y ^ 2 := by
-    simp only [Units.coe_map, MonoidHom.coe_ofClass]
-    constructor
-    · rintro ⟨x, y, h⟩
-      exact ⟨e.symm x, e.symm y, e.injective (by simpa using h)⟩
-    · rintro ⟨x, y, h⟩
-      exact ⟨e x, e y, by simp [h]⟩
-  simp only [hilbertSymbol_def, he]
+  simp [hilbertSymbol_def, e.exists_eq_sq_sub_mul_sq_map_iff]
 
 -- The quotient-representative construction follows
 -- `TauCeti.BrauerGroup.quaternionClassOnSquareClasses`.
@@ -296,3 +288,22 @@ theorem hilbertSymbol_eq_one_of_isSquare_left {a : Kˣ} (ha : IsSquare a) (b : K
   hilbertSymbol_eq_one_of_isSquare_left (by simp) b
 
 end TauCeti
+
+namespace RingEquiv
+
+open TauCeti
+
+/-- Pushing square classes forward along a ring isomorphism of fields leaves the square-class
+Hilbert symbol unchanged. -/
+@[simp↓]
+theorem hilbertSymbolOnSquareClasses_squareClassMap {K L : Type*} [Field K] [Field L]
+    (e : K ≃+* L) (x y : SquareClassGroup K) :
+    hilbertSymbolOnSquareClasses ((e : K →+* L).squareClassMap x) ((e : K →+* L).squareClassMap y) =
+      hilbertSymbolOnSquareClasses x y := by
+  have hmap : (e : K →+* L).toMonoidHom = (e : K →* L) := MonoidHom.ext fun _ ↦ by simp
+  rw [← squareClass_toMul_out x, ← squareClass_toMul_out y, RingHom.squareClassMap_apply,
+    RingHom.squareClassMap_apply, hilbertSymbolOnSquareClasses_squareClass,
+    hilbertSymbolOnSquareClasses_squareClass, hmap]
+  exact hilbertSymbol_units_map_ringEquiv e _ _
+
+end RingEquiv

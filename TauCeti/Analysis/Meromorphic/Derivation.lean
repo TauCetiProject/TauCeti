@@ -37,7 +37,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] {a b
 
 private def differentiate (φ : meromorphicGerms 𝕜 a) : meromorphicGerms 𝕜 a :=
   ⟨Germ.map' deriv (fun {_ _} h ↦ h.nhdsNE_deriv) φ.val, by
-    obtain ⟨f, hf, hφ⟩ := mem_meromorphicGerms_iff.mp φ.2
+    obtain ⟨f, hf, hφ⟩ := mem_meromorphicGerms_iff.mp φ.property
     rw [← hφ]
     exact (Germ.map'_coe deriv (fun {_ _} h ↦ h.nhdsNE_deriv) f).symm ▸
       coe_mem_meromorphicGerms.mpr hf.deriv⟩
@@ -100,9 +100,7 @@ is nonzero. -/
 @[simp]
 theorem derivation_coordinate :
     derivation (coordinate a) = 1 := by
-  have hcoord : coordinate a = mk (fun z ↦ z - a) ((MeromorphicAt.id a).sub (.const a a)) :=
-    Subtype.ext (coe_coordinate.trans (coe_mk _ _).symm)
-  rw [hcoord, derivation_mk, ← mk_one, mk_eq_mk_iff]
+  rw [coordinate_eq_mk a, derivation_mk, ← mk_one, mk_eq_mk_iff]
   exact .of_forall fun z ↦ by simp
 
 /-- The chain rule on meromorphic germ fields. Pullback by an analytic coordinate map

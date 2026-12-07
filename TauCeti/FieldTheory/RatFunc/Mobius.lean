@@ -7,11 +7,14 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import TauCeti.FieldTheory.RatFunc.Automorphism
+public import TauCeti.FieldTheory.RatFunc.Basic
+-- Non-public: the nonzero determinant of a generator of `k(X)`, in the proofs only.
+import TauCeti.Algebra.Polynomial.RingDivision
 -- Non-public: `Matrix.GeneralLinearGroup.mem_center_iff_entries` identifies the kernel of the
 -- action below with the centre of `GL₂(k)`, in the proofs only.
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CenterFinTwo
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.FinTwo
 -- Non-public: finiteness and order of `PGL₂` over a finite field, read through
--- `RatFunc.pglEquivAlgEquiv` in the proofs only.
+-- `TauCeti.RatFunc.pglEquivAlgEquiv` in the proofs only.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Card
 
 /-!
@@ -27,33 +30,40 @@ invertible `2 × 2` matrix over `k` has nonzero determinant, so the construction
 
 ## Main definitions
 
-* `RatFunc.mobiusOf`: the linear fractional transformation of four coefficients, with its defining
-  equation `mobiusOf_def`.
-* `RatFunc.mobiusAutOf`: the automorphism of `k(X)` sending `X` to it.
+* `TauCeti.RatFunc.mobiusOf`: the linear fractional transformation of four coefficients, with its
+  defining equation `mobiusOf_def`.
+* `TauCeti.RatFunc.mobiusAutOf`: the automorphism of `k(X)` sending `X` to it.
 * `Matrix.GeneralLinearGroup.mobius` (with `Matrix.GeneralLinearGroup.mobius_def`) and
   `Matrix.GeneralLinearGroup.mobiusAut`: the same for an invertible matrix.
-* `RatFunc.mobiusAutHom`: the group homomorphism `GL₂(k) →* Aut(k(X)/k)`.
-* `RatFunc.pglEquivAlgEquiv`: the isomorphism `PGL₂(k) ≃* Aut(k(X)/k)`, evaluated on a class of
-  matrices by `Matrix.GeneralLinearGroup.pglEquivAlgEquiv_mk`.
-* `RatFunc.translationAut`: the translation `X ↦ X + c`.
-* `RatFunc.branchPointAut`: the homomorphism `Perm (Fin 3) →* Aut(k(X)/k)` of the six
+* `TauCeti.RatFunc.mobiusAutHom`: the group homomorphism `GL₂(k) →* Aut(k(X)/k)`.
+* `TauCeti.RatFunc.pglEquivAlgEquiv`: the isomorphism `PGL₂(k) ≃* Aut(k(X)/k)`, evaluated on a
+  class of matrices by `Matrix.GeneralLinearGroup.pglEquivAlgEquiv_mk`.
+* `TauCeti.RatFunc.rescale`: the action of units by substitution of `q X` for `X`.
+* `TauCeti.RatFunc.translationAut`: the translation `X ↦ X + b`.
+* `TauCeti.RatFunc.branchPointAut`: the homomorphism `Perm (Fin 3) →* Aut(k(X)/k)` of the six
   substitutions `X`, `1 - X`, `X / (X - 1)`, `1 / X`, `(X - 1) / X` and `1 / (1 - X)` permuting
   `0, 1, ∞`, with its values at `X` on the five nonidentity permutations
-  (`RatFunc.branchPointAut_swap_zero_one_X` and its siblings).
+  (`TauCeti.RatFunc.branchPointAut_swap_zero_one_X` and its siblings).
 
 ## Main results
 
-* `RatFunc.transcendental_mobiusOf` and `RatFunc.adjoin_mobiusOf_eq_top`: a linear fractional
-  transformation is a transcendental generator of `k(X)`.
-* `RatFunc.X_eq_div_mobiusOf`: the inverse coefficient matrix recovers `X`.
-* `Matrix.GeneralLinearGroup.mobiusAut_mobius` and `RatFunc.mobiusAutHom`: substitution composes
-  the coefficient matrices in the opposite order, so inversion gives a group homomorphism
-  `GL₂(k) →* Aut(k(X)/k)`.
-* `RatFunc.infinite_algEquiv`: over an infinite field the translations already make
+* `TauCeti.RatFunc.transcendental_mobiusOf` and `TauCeti.RatFunc.adjoin_mobiusOf_eq_top`: a linear
+  fractional transformation is a transcendental generator of `k(X)`.
+* `TauCeti.RatFunc.X_eq_div_mobiusOf`: the inverse coefficient matrix recovers `X`.
+* `TauCeti.RatFunc.exists_mobiusOf_eq_of_adjoin_eq_top`: every generator of `k(X)` over `k` is a
+  linear fractional transformation.
+* `Matrix.GeneralLinearGroup.mobiusAut_mobius` and `TauCeti.RatFunc.mobiusAutHom`: substitution
+  composes the coefficient matrices in the opposite order, so inversion gives a group
+  homomorphism `GL₂(k) →* Aut(k(X)/k)`.
+* `TauCeti.RatFunc.mobiusAutHom_surjective` and `TauCeti.RatFunc.ker_mobiusAutHom`: every
+  automorphism of `k(X)` over `k` is a linear fractional transformation, and the kernel of
+  `mobiusAutHom` is the centre of `GL₂(k)`.
+* `TauCeti.RatFunc.infinite_algEquiv`: over an infinite field the translations already make
   `Aut(k(X)/k)` infinite.
-* `RatFunc.finite_algEquiv` and `RatFunc.infinite_algEquiv_iff`: over a finite field
-  `Aut(k(X)/k) ≅ PGL₂(k)` is finite, so it is infinite exactly when `k` is.
-* `RatFunc.card_algEquiv`: over a field with `q` elements, `Aut(k(X)/k)` has order `q³ - q`.
+* `TauCeti.RatFunc.finite_algEquiv` and `TauCeti.RatFunc.infinite_algEquiv_iff`: over a finite
+  field `Aut(k(X)/k) ≅ PGL₂(k)` is finite, so it is infinite exactly when `k` is.
+* `TauCeti.RatFunc.card_algEquiv`: over a field with `q` elements, `Aut(k(X)/k)` has order
+  `q³ - q` (over an infinite field both sides are `0`).
 
 ## References
 
@@ -69,26 +79,15 @@ public section
 
 open scoped MatrixGroups
 
-namespace RatFunc
+namespace TauCeti.RatFunc
+
+open _root_.RatFunc
 
 variable {K : Type*}
 
 section Domain
 
 variable [CommRing K] [IsDomain K]
-
-/-- A nonzero linear polynomial in `X`, read in `k(X)`, is nonzero. -/
-theorem mul_X_add_C_ne_zero {c d : K} (hcd : c ≠ 0 ∨ d ≠ 0) : C c * X + C d ≠ 0 := by
-  have hmap : C c * X + C d =
-      algebraMap (Polynomial K) (RatFunc K) (Polynomial.C c * Polynomial.X + Polynomial.C d) := by
-    rw [map_add, map_mul, algebraMap_C, algebraMap_C, algebraMap_X]
-  rw [hmap, Ne, map_eq_zero_iff _ (algebraMap_injective K)]
-  intro h0
-  have h1 : c = 0 := by simpa using congrArg (fun p : Polynomial K ↦ p.coeff 1) h0
-  have h0' : d = 0 := by simpa using congrArg (fun p : Polynomial K ↦ p.coeff 0) h0
-  rcases hcd with h | h
-  · exact h h1
-  · exact h h0'
 
 section MobiusOf
 
@@ -105,42 +104,53 @@ include hdet
 
 /-- The denominator of a linear fractional transformation with invertible coefficients is
 nonzero. -/
-theorem mobiusOf_den_ne_zero : C c * X + C d ≠ 0 := by
-  refine mul_X_add_C_ne_zero ?_
-  by_contra h
-  simp only [not_or, not_not] at h
-  exact hdet (by rw [h.1, h.2]; ring)
+theorem mobiusOf_den_ne_zero : C c * X + C d ≠ 0 := fun h ↦ by
+  obtain ⟨rfl, rfl⟩ := C_mul_X_add_C_eq_zero_iff.mp h
+  exact hdet (by ring)
 
-/-- Clearing the denominator of a linear fractional transformation. -/
-theorem mobiusOf_mul_den : mobiusOf a b c d * (C c * X + C d) = C a * X + C b :=
-  div_mul_cancel₀ _ (mobiusOf_den_ne_zero hdet)
+omit hdet in
+/-- Clearing the denominator of a linear fractional transformation, whenever the denominator is
+nonzero. -/
+theorem mobiusOf_mul_den (hD : (C c * X + C d : RatFunc K) ≠ 0) :
+    mobiusOf a b c d * (C c * X + C d) = C a * X + C b :=
+  div_mul_cancel₀ _ hD
 
-/-- The coefficient `a - c · m` scaled by the denominator is the determinant. -/
+omit hdet in
+/-- The coefficient `a - c · m` scaled by the denominator is the determinant. When the denominator
+vanishes, `c = d = 0` and both sides are `0`. -/
 theorem sub_mul_mobiusOf_mul_den :
     (C a - C c * mobiusOf a b c d) * (C c * X + C d) = C (a * d - b * c) := by
-  have h := mobiusOf_mul_den hdet
-  rw [map_sub, map_mul, map_mul]
-  linear_combination (-(C c)) * h
+  by_cases hD : (C c * X + C d : RatFunc K) = 0
+  · obtain ⟨rfl, rfl⟩ := C_mul_X_add_C_eq_zero_iff.mp hD
+    simp
+  · have h : mobiusOf a b c d * (C c * X + C d) = C a * X + C b := by
+      rw [mobiusOf_def]
+      exact div_mul_cancel₀ _ hD
+    rw [map_sub, map_mul, map_mul]
+    linear_combination (-(C c)) * h
 
 /-- **The coefficient `a - c · m` is nonzero**, being the determinant over the denominator. -/
 theorem sub_mul_mobiusOf_ne_zero : C a - C c * mobiusOf a b c d ≠ 0 := by
   intro h0
   refine ((map_eq_zero_iff C C_injective).not.mpr hdet) ?_
-  rw [← sub_mul_mobiusOf_mul_den hdet, h0, zero_mul]
+  rw [← sub_mul_mobiusOf_mul_den, h0, zero_mul]
 
-/-- **The inverse coefficient matrix recovers `X`**: `X · (a - c · m) = d · m - b`, both sides
-being the determinant times `X` over the denominator. -/
-theorem X_mul_sub_mul_mobiusOf :
+omit hdet in
+/-- **The adjugate coefficient identity** `X · (a - c · m) = d · m - b`, whenever the denominator
+is nonzero: both sides are the determinant times `X` over the denominator. No hypothesis on the
+determinant is needed; `X_eq_div_mobiusOf` uses it to divide and so recover `X` from `m`. -/
+theorem X_mul_sub_mul_mobiusOf (hD : (C c * X + C d : RatFunc K) ≠ 0) :
     (X : RatFunc K) * (C a - C c * mobiusOf a b c d) = C d * mobiusOf a b c d - C b := by
-  refine mul_right_cancel₀ (mobiusOf_den_ne_zero hdet) ?_
-  have h := mobiusOf_mul_den hdet
+  refine mul_right_cancel₀ hD ?_
+  have h := mobiusOf_mul_den (a := a) (b := b) hD
   linear_combination (-(C c * X + C d)) * h
 
 /-- **`X` is a linear fractional transformation of `m`**, by the inverse coefficient matrix. -/
 theorem X_eq_div_mobiusOf :
     (X : RatFunc K) =
       (C d * mobiusOf a b c d - C b) / (C a - C c * mobiusOf a b c d) :=
-  (eq_div_iff (sub_mul_mobiusOf_ne_zero hdet)).mpr (X_mul_sub_mul_mobiusOf hdet)
+  (eq_div_iff (sub_mul_mobiusOf_ne_zero hdet)).mpr
+    (X_mul_sub_mul_mobiusOf (mobiusOf_den_ne_zero hdet))
 
 /-- **A linear fractional transformation is transcendental**: its inverse formula expresses
 `X` in terms of it and the constants. -/
@@ -156,7 +166,7 @@ theorem transcendental_mobiusOf : Transcendental K (mobiusOf a b c d) := by
 theorem mul_mobiusOf_add_ne_zero (c' d' : K) (hcd' : c' ≠ 0 ∨ d' ≠ 0) :
     C c' * mobiusOf a b c d + C d' ≠ 0 := by
   intro h0
-  apply mul_X_add_C_ne_zero hcd'
+  apply C_mul_X_add_C_ne_zero hcd'
   have hpoly : (Polynomial.C c' * Polynomial.X + Polynomial.C d' : Polynomial K) = 0 :=
     (transcendental_iff.mp (transcendental_mobiusOf hdet)) _
       (by simpa [← algebraMap_eq_C] using h0)
@@ -184,12 +194,13 @@ theorem mobiusOf_eq_X_iff : mobiusOf a b c d = X ↔ b = 0 ∧ c = 0 ∧ a = d :
       simp at hdet
     simp [mobiusOf_def, (map_eq_zero_iff C C_injective).not.mpr ha]
 
+omit hdet in
 /-- Multiplying a linear expression in a Möbius transformation by its denominator multiplies
-its coefficient row by the coefficient matrix. -/
-theorem mul_mobiusOf_add_mul_den (c' d' : K) :
+its coefficient row by the coefficient matrix, whenever the denominator is nonzero. -/
+theorem mul_mobiusOf_add_mul_den (hD : (C c * X + C d : RatFunc K) ≠ 0) (c' d' : K) :
     (C c' * mobiusOf a b c d + C d') * (C c * X + C d) =
       C (c' * a + d' * c) * X + C (c' * b + d' * d) := by
-  have hm := mobiusOf_mul_den hdet
+  have hm := mobiusOf_mul_den (a := a) (b := b) hD
   simp only [map_add, map_mul]
   linear_combination (C c') * hm
 
@@ -197,16 +208,16 @@ end MobiusOf
 
 /-- A translation `X + c` is a linear fractional transformation. -/
 @[simp]
-theorem mobiusOf_one_right (c : K) : mobiusOf 1 c 0 1 = X + C c := by
+theorem mobiusOf_one_zero_one (c : K) : mobiusOf 1 c 0 1 = X + C c := by
   simp [mobiusOf_def]
 
 end Domain
 
-end RatFunc
+end TauCeti.RatFunc
 
 namespace Matrix.GeneralLinearGroup
 
-open RatFunc
+open RatFunc TauCeti.RatFunc
 
 variable {K : Type*} [CommRing K] [IsDomain K]
 
@@ -230,7 +241,9 @@ theorem mobius_one : mobius (1 : GL (Fin 2) K) = X := by
 
 end Matrix.GeneralLinearGroup
 
-namespace RatFunc
+namespace TauCeti.RatFunc
+
+open _root_.RatFunc
 
 variable {K : Type*}
 
@@ -288,7 +301,8 @@ theorem mobiusAutOf_mobiusOf :
   simp only [map_add, map_mul, ← algebraMap_eq_C, AlgEquiv.commutes, mobiusAutOf_X]
   simp only [algebraMap_eq_C]
   rw [← mul_div_mul_right _ _ (mobiusOf_den_ne_zero hdet),
-    mul_mobiusOf_add_mul_den hdet, mul_mobiusOf_add_mul_den hdet, mobiusOf_def]
+    mul_mobiusOf_add_mul_den (mobiusOf_den_ne_zero hdet),
+    mul_mobiusOf_add_mul_den (mobiusOf_den_ne_zero hdet), mobiusOf_def]
 
 end Comp
 
@@ -296,11 +310,11 @@ end MobiusOf
 
 end Field
 
-end RatFunc
+end TauCeti.RatFunc
 
 namespace Matrix.GeneralLinearGroup
 
-open RatFunc
+open RatFunc TauCeti.RatFunc
 
 variable {K : Type*} [Field K] (A : GL (Fin 2) K)
 
@@ -324,7 +338,9 @@ theorem mobiusAut_eq_one_iff : mobiusAut A = 1 ↔ A ∈ Subgroup.center (GL (Fi
 
 end Matrix.GeneralLinearGroup
 
-namespace RatFunc
+namespace TauCeti.RatFunc
+
+open _root_.RatFunc
 
 open Matrix.GeneralLinearGroup
 
@@ -340,11 +356,11 @@ noncomputable def mobiusAutHom : GL (Fin 2) K →* (RatFunc K ≃ₐ[K] RatFunc 
   map_mul' A B := algEquiv_ext (by
     rw [AlgEquiv.mul_apply, mobiusAut_X, mobiusAut_X, mobiusAut_mobius, mul_inv_rev])
 
-end RatFunc
+end TauCeti.RatFunc
 
 namespace Matrix.GeneralLinearGroup
 
-open RatFunc
+open RatFunc TauCeti.RatFunc
 
 variable {K : Type*} [Field K] (A : GL (Fin 2) K)
 
@@ -354,7 +370,9 @@ theorem mobiusAutHom_apply_X : mobiusAutHom A X = mobius A⁻¹ :=
 
 end Matrix.GeneralLinearGroup
 
-namespace RatFunc
+namespace TauCeti.RatFunc
+
+open _root_.RatFunc
 
 open Matrix.GeneralLinearGroup
 
@@ -380,34 +398,13 @@ theorem exists_mobiusOf_eq_of_adjoin_eq_top {f : RatFunc K}
   have hdenle : f.denom.natDegree ≤ 1 := le_of_max_le_right hmax.le
   have hnum := Polynomial.eq_X_add_C_of_natDegree_le_one hnumle
   have hden := Polynomial.eq_X_add_C_of_natDegree_le_one hdenle
-  set a := f.num.coeff 1 with ha
+  set a := f.num.coeff 1
   set b := f.num.coeff 0
-  set c := f.denom.coeff 1 with hc
+  set c := f.denom.coeff 1
   set d := f.denom.coeff 0
-  have hdet : a * d - b * c ≠ 0 := by
-    -- `a * d = b * c` gives `C c * num = C a * denom`, and coprimality then forces whichever of
-    -- `num`, `denom` has degree one to divide a nonzero constant
-    intro hzero
-    have hCz := congrArg Polynomial.C hzero
-    simp only [map_sub, map_mul, map_zero] at hCz
-    have hkey : Polynomial.C c * f.num = Polynomial.C a * f.denom := by
-      rw [hnum, hden]
-      linear_combination -hCz
-    rcases max_eq_iff.mp hmax with ⟨h1, -⟩ | ⟨h1, -⟩
-    · have hane : a ≠ 0 := by
-        rw [ha, ← h1]
-        exact Polynomial.leadingCoeff_ne_zero.mpr fun h0 ↦ by simp [h0] at h1
-      have := Polynomial.natDegree_eq_zero_of_isUnit
-        ((isCoprime_num_denom f).isUnit_of_dvd' dvd_rfl
-          ((Polynomial.dvd_C_mul hane).mp ⟨Polynomial.C c, by rw [← hkey, mul_comm]⟩))
-      omega
-    · have hcne : c ≠ 0 := by
-        rw [hc, ← h1]
-        exact Polynomial.leadingCoeff_ne_zero.mpr f.denom_ne_zero
-      have := Polynomial.natDegree_eq_zero_of_isUnit
-        ((isCoprime_num_denom f).symm.isUnit_of_dvd' dvd_rfl
-          ((Polynomial.dvd_C_mul hcne).mp ⟨Polynomial.C a, by rw [hkey, mul_comm]⟩))
-      omega
+  have hdet : a * d - b * c ≠ 0 :=
+    Polynomial.coeff_one_mul_coeff_zero_sub_ne_zero_of_isCoprime_of_max_natDegree_eq_one
+      (isCoprime_num_denom f) hmax
   refine ⟨a, b, c, d, hdet, ?_⟩
   rw [mobiusOf_def, ← num_div_denom f]
   conv_rhs => rw [hnum, hden]
@@ -434,11 +431,11 @@ noncomputable def pglEquivAlgEquiv : PGL(2, K) ≃* (RatFunc K ≃ₐ[K] RatFunc
   (QuotientGroup.quotientMulEquivOfEq ker_mobiusAutHom.symm).trans
     (QuotientGroup.quotientKerEquivOfSurjective _ mobiusAutHom_surjective)
 
-end RatFunc
+end TauCeti.RatFunc
 
 namespace Matrix.GeneralLinearGroup
 
-open RatFunc
+open RatFunc TauCeti.RatFunc
 
 variable {K : Type*} [Field K]
 
@@ -450,21 +447,40 @@ theorem pglEquivAlgEquiv_mk (A : GL (Fin 2) K) :
 
 end Matrix.GeneralLinearGroup
 
-namespace RatFunc
+namespace TauCeti.RatFunc
+
+open _root_.RatFunc
 
 variable {K : Type*} [Field K]
+
+/-- The multiplicative family of automorphisms `f(X) ↦ f(q X)`. -/
+noncomputable def rescale : Kˣ →* (RatFunc K ≃ₐ[K] RatFunc K) where
+  toFun q := mobiusAutOf (a := (q : K)) (b := 0) (c := 0) (d := 1) (by simp)
+  map_one' := algEquiv_ext (by simp [mobiusOf_def])
+  map_mul' q r := algEquiv_ext (by
+    simp [mobiusOf_def, AlgEquiv.mul_apply, ← algebraMap_eq_C, mul_left_comm, mul_assoc])
+
+/-- Rescaling sends the rational coordinate to `q X`. -/
+@[simp]
+theorem rescale_X (q : Kˣ) : rescale q X = C (q : K) * X := by
+  simp [rescale, mobiusOf_def]
+
+/-- Rescaling fixes constant rational functions. -/
+@[simp]
+theorem rescale_C (q : Kˣ) (c : K) : rescale q (C c) = C c :=
+  (rescale q).commutes c
 
 section Translation
 
 variable (b : K)
 
-/-- The **translation automorphism** `X ↦ X + c` of `k(X)`. -/
+/-- The **translation automorphism** `X ↦ X + b` of `k(X)`. -/
 noncomputable def translationAut : RatFunc K ≃ₐ[K] RatFunc K :=
   mobiusAutOf (a := 1) (b := b) (c := 0) (d := 1) (by simp)
 
 @[simp]
 theorem translationAut_X : translationAut b X = X + C b := by
-  rw [translationAut, mobiusAutOf_X, mobiusOf_one_right]
+  rw [translationAut, mobiusAutOf_X, mobiusOf_one_zero_one]
 
 /-- Distinct scalars give distinct translations. -/
 theorem translationAut_injective : Function.Injective (translationAut : K → _) := by
@@ -474,8 +490,8 @@ theorem translationAut_injective : Function.Injective (translationAut : K → _)
   exact C_injective hX
 
 /-- **The automorphism group of `k(X)` over an infinite field is infinite**, witnessed by the
-translations. This is why the finiteness of the automorphism group of a function field needs genus
-at least two. -/
+translations. This is why the finiteness of the automorphism group of a function field fails in
+genus zero; `TauCeti.IsEllipticFunctionField.infinite_algEquiv` is the genus-one counterpart. -/
 theorem infinite_algEquiv [Infinite K] : Infinite (RatFunc K ≃ₐ[K] RatFunc K) :=
   Infinite.of_injective _ (translationAut_injective (K := K))
 
@@ -496,10 +512,16 @@ theorem infinite_algEquiv_iff : Infinite (RatFunc K ≃ₐ[K] RatFunc K) ↔ Inf
   rw [not_infinite_iff_finite] at hK
   exact not_finite (RatFunc K ≃ₐ[K] RatFunc K)
 
-/-- **The order of the automorphism group of `𝔽_q(X)` is `q³ - q`**, the order of `PGL₂(𝔽_q)`. -/
-theorem card_algEquiv [Fintype K] :
-    Nat.card (RatFunc K ≃ₐ[K] RatFunc K) = Fintype.card K ^ 3 - Fintype.card K := by
-  rw [← Nat.card_congr pglEquivAlgEquiv.toEquiv, TauCeti.natCard_PGL_fin_two]
+/-- **The order of the automorphism group of `𝔽_q(X)` is `q³ - q`**, the order of `PGL₂(𝔽_q)`.
+Over an infinite field both sides are `0`, as `Nat.card` of an infinite type is `0`. -/
+theorem card_algEquiv :
+    Nat.card (RatFunc K ≃ₐ[K] RatFunc K) = Nat.card K ^ 3 - Nat.card K := by
+  rcases finite_or_infinite K with hK | hK
+  · have := Fintype.ofFinite K
+    rw [← Nat.card_congr pglEquivAlgEquiv.toEquiv, TauCeti.natCard_PGL_fin_two,
+      Nat.card_eq_fintype_card]
+  · have := infinite_algEquiv (K := K)
+    simp [Nat.card_eq_zero_of_infinite]
 
 end Finite
 
@@ -572,7 +594,7 @@ variable (K) in
 `ρ : Perm (Fin 3)`, the substitution `t ↦ m(t)` by the linear fractional transformation `m` that
 sends the point numbered `ρ i` to the point numbered `i`, where `0, 1, 2` number `0, 1, ∞`. The
 five nonidentity substitutions are `1 - t`, `t / (t - 1)`, `1 / t`, `(t - 1) / t` and
-`1 / (1 - t)` (`RatFunc.branchPointAut_swap_zero_one_X` and its siblings, the last one for
+`1 / (1 - t)` (`TauCeti.RatFunc.branchPointAut_swap_zero_one_X` and its siblings, the last one for
 the inverse of `finRotate 3`), and they act on the
 marked places through `ρ` (`TauCeti.Place.map_branchPointAut_markedPlace`). -/
 noncomputable def branchPointAut : Perm (Fin 3) →* (RatFunc K ≃ₐ[K] RatFunc K) where
@@ -585,7 +607,7 @@ noncomputable def branchPointAut : Perm (Fin 3) →* (RatFunc K ≃ₐ[K] RatFun
       mobiusAutOf_mobiusOf, branchPointMatrix_mul]
     simp [Matrix.mul_apply, Fin.sum_univ_two])
 
-/-- The value of `RatFunc.branchPointAut ρ` at `X`, read off the coefficient matrix. -/
+/-- The value of `TauCeti.RatFunc.branchPointAut ρ` at `X`, read off the coefficient matrix. -/
 private theorem branchPointAut_X (ρ : Perm (Fin 3)) :
     branchPointAut K ρ X = mobiusOf ((branchPointMatrix ρ 0 0 : ℤ) : K)
       (branchPointMatrix ρ 0 1 : ℤ) (branchPointMatrix ρ 1 0 : ℤ) (branchPointMatrix ρ 1 1 : ℤ) :=
@@ -612,6 +634,18 @@ theorem branchPointAut_swap_zero_two_X : branchPointAut K (swap 0 2) X = X⁻¹ 
   rw [branchPointAut_X, branchPointMatrix_swap_zero_two]
   simp [mobiusOf_def]
 
+/-- The substitution `t ↦ 1 / t` is its own inverse. -/
+@[simp]
+theorem branchPointAut_swap_zero_two_symm :
+    (branchPointAut K (swap 0 2)).symm = branchPointAut K (swap 0 2) := by
+  rw [← AlgEquiv.aut_inv, ← map_inv, swap_inv]
+
+/-- Applying the substitution `t ↦ 1 / t` twice gives back the original function. -/
+@[simp]
+theorem branchPointAut_swap_zero_two_apply_apply {f : RatFunc K} :
+    branchPointAut K (swap 0 2) (branchPointAut K (swap 0 2) f) = f := by
+  rw [← AlgEquiv.mul_apply, ← map_mul, swap_mul_self, map_one, AlgEquiv.one_apply]
+
 /-- The substitution reordering the branch points along `0 → 1 → ∞ → 0` is
 `t ↦ (t - 1) / t`. -/
 @[simp]
@@ -623,7 +657,7 @@ theorem branchPointAut_finRotate_X : branchPointAut K (finRotate 3) X = (X - 1) 
   ring
 
 /-- The substitution reordering the branch points along `0 → ∞ → 1 → 0`, the inverse of
-`RatFunc.branchPointAut (finRotate 3)`, is `t ↦ 1 / (1 - t)`. It is stated for the inverse
+`TauCeti.RatFunc.branchPointAut (finRotate 3)`, is `t ↦ 1 / (1 - t)`. It is stated for the inverse
 automorphism, the simp-normal form of `branchPointAut K (finRotate 3)⁻¹`. -/
 @[simp]
 theorem branchPointAut_finRotate_symm_X : (branchPointAut K (finRotate 3)).symm X = (1 - X)⁻¹ := by
@@ -636,4 +670,4 @@ theorem branchPointAut_finRotate_symm_X : (branchPointAut K (finRotate 3)).symm 
 
 end BranchPoints
 
-end RatFunc
+end TauCeti.RatFunc

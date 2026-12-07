@@ -34,6 +34,8 @@ inherited from `SemimoduleCat` along the faithful forgetful functor.
 * `TauCeti.FGComoduleCat.leftUnitor_hom_apply`,
   `TauCeti.FGComoduleCat.rightUnitor_hom_apply`, and
   `TauCeti.FGComoduleCat.associator_hom_apply`: concrete formulas for the coherence maps.
+* `TauCeti.FGComoduleCat.smul_id_tensorUnit_bijective`: the endomorphisms of the tensor unit
+  are exactly the scalar multiples of the identity.
 * `TauCeti.FGComoduleCat.leftUnitor_hom_toLinearMap`,
   `TauCeti.FGComoduleCat.rightUnitor_hom_toLinearMap`, and
   `TauCeti.FGComoduleCat.associator_hom_toLinearMap`: the same formulas at the level of
@@ -89,7 +91,7 @@ noncomputable def tensorAssociator (M N P : FGComoduleCat.{u, v, u} R C) :
           (TensorProduct.assoc R M N P).toLinearMap := by
       apply TensorProduct.ext_threefold
       intro m n p
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         TensorProduct.assoc_tmul, Comodule.tensor_coact, Comodule.tensorCoact_tmul]
       exact Comodule.tensorCombine_assoc (R := R) (C := C)
         (Comodule.coact (R := R) (C := C) (M := M) m)
@@ -111,7 +113,7 @@ noncomputable def tensorLeftUnitor (M : FGComoduleCat.{u, v, u} R C) :
         Comodule.coact (R := R) (C := C) (M := M) ∘ₗ (TensorProduct.lid R M).toLinearMap := by
       apply TensorProduct.ext'
       intro r m
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         TensorProduct.lid_tmul, Comodule.tensor_coact, Comodule.tensorCoact_tmul,
         Comodule.trivial_coact_apply]
       rw [map_smul]
@@ -133,7 +135,7 @@ noncomputable def tensorRightUnitor (M : FGComoduleCat.{u, v, u} R C) :
         Comodule.coact (R := R) (C := C) (M := M) ∘ₗ (TensorProduct.rid R M).toLinearMap := by
       apply TensorProduct.ext'
       intro m r
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         TensorProduct.rid_tmul, Comodule.tensor_coact, Comodule.tensorCoact_tmul,
         Comodule.trivial_coact_apply]
       rw [map_smul]
@@ -173,6 +175,33 @@ noncomputable instance instMonoidalCategory :
         ext1
         exact TensorProduct.ext rfl
     }
+
+-- These equalities are for explicit rewriting: the comparison's source and target
+-- objects agree only definitionally, and replacing it by an identity during simp can
+-- prevent the monoidal cancellation lemmas from matching.
+/-- The forgetful functor to semimodules has the identity tensor comparison. -/
+theorem forget₂_semimoduleCat_μ (M N : FGComoduleCat.{u, v, u} R C) :
+    Functor.LaxMonoidal.μ
+      (forget₂ (FGComoduleCat.{u, v, u} R C) (SemimoduleCat.{u} R)) M N = 𝟙 _ :=
+  (rfl)
+
+/-- The forgetful functor to semimodules has the identity inverse tensor comparison. -/
+theorem forget₂_semimoduleCat_δ (M N : FGComoduleCat.{u, v, u} R C) :
+    Functor.OplaxMonoidal.δ
+      (forget₂ (FGComoduleCat.{u, v, u} R C) (SemimoduleCat.{u} R)) M N = 𝟙 _ :=
+  (rfl)
+
+/-- The forgetful functor to semimodules has the identity unit comparison. -/
+theorem forget₂_semimoduleCat_ε :
+    Functor.LaxMonoidal.ε
+      (forget₂ (FGComoduleCat.{u, v, u} R C) (SemimoduleCat.{u} R)) = 𝟙 _ :=
+  (rfl)
+
+/-- The forgetful functor to semimodules has the identity inverse unit comparison. -/
+theorem forget₂_semimoduleCat_η :
+    Functor.OplaxMonoidal.η
+      (forget₂ (FGComoduleCat.{u, v, u} R C) (SemimoduleCat.{u} R)) = 𝟙 _ :=
+  (rfl)
 
 variable {R C}
 variable {M M' N N' P : FGComoduleCat.{u, v, u} R C}
@@ -289,6 +318,17 @@ theorem rightUnitor_inv_toLinearMap :
   apply LinearMap.ext
   intro m
   exact rightUnitor_inv_apply m
+
+/-- The endomorphisms of the tensor unit of finitely generated comodules over a bialgebra are the
+scalars: `r ↦ r • 𝟙 (𝟙_ _)` is a bijection from `R` onto the endomorphisms of `𝟙_ _`. -/
+theorem smul_id_tensorUnit_bijective :
+    Function.Bijective (fun r : R => r • 𝟙 (𝟙_ (FGComoduleCat.{u, v, u} R C))) := by
+  -- An endomorphism `f` of the trivial comodule `R` is determined by the scalar `f 1`.
+  refine ⟨fun r s h => ?_, fun f => ⟨f (1 : R), ?_⟩⟩
+  · simpa using congrArg (fun f : 𝟙_ (FGComoduleCat.{u, v, u} R C) ⟶ _ => f (1 : R)) h
+  · refine ConcreteCategory.hom_ext _ _ fun x => ?_
+    rw [smul_apply, CategoryTheory.id_apply, smul_eq_mul, mul_comm, ← smul_eq_mul, ← map_smul,
+      smul_eq_mul, mul_one]
 
 end FGComoduleCat
 

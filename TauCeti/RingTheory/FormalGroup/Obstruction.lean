@@ -91,26 +91,24 @@ private theorem isAddCocycle₂_homogeneousComponentPolynomial (F : FormalGroup 
   have h := homogeneousComponent_of_lt_order_eq_zero
     (lt_of_lt_of_le (by exact_mod_cast Nat.lt_succ_self n) hcocycle)
   rw [map_sub, map_sub, map_add,
-    homogeneousComponent_subst_eq_coe_aeval hΦ (hasSubst_finTwo (hX 0) (hX 1))
+    homogeneousComponent_subst_eq_coe_aeval hΦ
       (l := ![MvPolynomial.X 0, MvPolynomial.X 1]) (fun i ↦ by fin_cases i <;> simp)
       (fun i ↦ by fin_cases i <;> simp [homogeneousComponent_one_X]),
     homogeneousComponent_subst_eq_coe_aeval hΦ
-      (hasSubst_finTwo (F.hasSubst_subst_pair (hX 0) (hX 1)) (hX 2))
       (l := ![MvPolynomial.X 0 + MvPolynomial.X 1, MvPolynomial.X 2])
       (fun i ↦ by fin_cases i <;> simp [hF₀])
       (fun i ↦ by
         fin_cases i <;>
-          simp [homogeneousComponent_one_subst_pair F.zero_constantCoeff F.lin_coeff_X
-            F.lin_coeff_Y (hX₀ 0) (hX₀ 1), homogeneousComponent_one_X]),
+          simp [homogeneousComponent_one_subst_pair F.lin_coeff_X F.lin_coeff_Y (hX₀ 0) (hX₀ 1),
+            homogeneousComponent_one_X]),
     homogeneousComponent_subst_eq_coe_aeval hΦ
-      (hasSubst_finTwo (hX 0) (F.hasSubst_subst_pair (hX 1) (hX 2)))
       (l := ![MvPolynomial.X 0, MvPolynomial.X 1 + MvPolynomial.X 2])
       (fun i ↦ by fin_cases i <;> simp [hF₀])
       (fun i ↦ by
         fin_cases i <;>
-          simp [homogeneousComponent_one_subst_pair F.zero_constantCoeff F.lin_coeff_X
-            F.lin_coeff_Y (hX₀ 1) (hX₀ 2), homogeneousComponent_one_X]),
-    homogeneousComponent_subst_eq_coe_aeval hΦ (hasSubst_finTwo (hX 1) (hX 2))
+          simp [homogeneousComponent_one_subst_pair F.lin_coeff_X F.lin_coeff_Y (hX₀ 1) (hX₀ 2),
+            homogeneousComponent_one_X]),
+    homogeneousComponent_subst_eq_coe_aeval hΦ
       (l := ![MvPolynomial.X 1, MvPolynomial.X 2]) (fun i ↦ by fin_cases i <;> simp)
       (fun i ↦ by fin_cases i <;> simp [homogeneousComponent_one_X])] at h
   rw [MvPolynomial.isAddCocycle₂_iff]
@@ -358,7 +356,7 @@ private theorem exists_homogeneousComponent_defectPoint (hf : PowerSeries.consta
         (hz : constantCoeff z.val = 0) : constantCoeff (defectPoint G hf y z).val = 0 :=
       order_ne_zero_iff_constCoeff_eq_zero.mp fun h ↦ by
         have := (le_order_defectPoint hf hΨ hy hz).trans_eq h
-        exact hn (by exact_mod_cast le_zero_iff.mp this)
+        exact hn (by exact_mod_cast nonpos_iff_eq_zero.mp this)
     have hA := G.le_order_subst_sub_sub hn (le_order_defectPoint hf hΨ (hx 0) (hx 1))
       (h0 hx01 (hx 2))
     have hC := G.le_order_subst_sub_sub hn (le_order_defectPoint hf hΨ (hx 1) (hx 2))
@@ -445,7 +443,8 @@ theorem homogeneousComponent_homDefect_eq_smul_lazardCocycle
   have hco := congrArg (coeff (Finsupp.single () (p ^ k))) hsum
   simp only [coeff_homogeneousComponent, Finsupp.degree_single, ↓reduceIte,
     MvPolynomial.coeToMvPowerSeries.ringHom_apply, MvPolynomial.coeff_coe,
-    MvPolynomial.coeff_smul, MvPolynomial.coeff_neg, MvPolynomial.coeff_X_pow] at hco
+    AddMonoidAlgebra.coeff_smul_apply, AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply,
+    MvPolynomial.coeff_X_pow] at hco
   rw [← PowerSeries.coeff_def Finsupp.single_eq_same] at hco
   rw [← neg_sub, map_neg, hco]
   simp

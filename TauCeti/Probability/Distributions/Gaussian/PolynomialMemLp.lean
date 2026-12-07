@@ -5,21 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import TauCeti.MeasureTheory.Function.PolynomialMemLp
 
+import TauCeti.Probability.Distributions.Gaussian.MeanVariance
+
 /-!
-# Integrability and `L²` membership of polynomials against a Gaussian measure
+# Integrability and `Lᵖ` membership of polynomials against a Gaussian measure
 
 This file collects the family-agnostic facts that a real polynomial, evaluated pointwise, is
-integrable and square-integrable against a real Gaussian measure `gaussianReal μ v`, together with
-the companion statement that a polynomial times a Gaussian *envelope* `exp (-(x - μ)²/(2v))` is
+integrable and in every finite `Lᵖ` against a real Gaussian measure `gaussianReal μ v`, together
+with the companion statement that a polynomial times a Gaussian *envelope* `exp (-(x - μ)²/(2v))` is
 Lebesgue-integrable and that a Gaussian weight has finite exponential moments. These hold for
 **any** `q : ℝ[X]` and feed the Hermite-specific `L²` membership in
 `TauCeti.Probability.Distributions.Gaussian.Hermite.MemLp` and the Hermite-function integrability
 in `TauCeti.Analysis.SpecialFunctions.Hermite.Function.MemLp`.
 
-The `L²` argument factors through the family-agnostic `memLp_two_eval_of_forall_integrable_pow`
+The `Lᵖ` argument factors through the family-agnostic `memLp_eval_of_forall_integrable_pow`
 (`TauCeti.MeasureTheory.Function.PolynomialMemLp`), which holds for any reference measure on `ℝ`
 all of whose polynomial moments are finite.  The Gaussian instance supplies that moment hypothesis
 `∀ k, Integrable (x ↦ xᵏ)` from Mathlib's `memLp_id_gaussianReal'` (all moments of a real Gaussian
@@ -29,6 +31,10 @@ measure across `gaussianReal μ v = volume.withDensity (gaussianPDF μ v)`.
 Mathlib's `memLp_id_gaussianReal'` (Fernique) and Gaussian density API
 (`gaussianReal_of_var_ne_zero`, `measurable_gaussianPDF`, `gaussianPDFReal_def`) are consumed, not
 re-derived.
+
+The companion `ProbabilityTheory.HasGaussianLaw.integrable_abs_sub_pow_gaussianReal` and
+`ProbabilityTheory.HasGaussianLaw.integrable_sub_pow_gaussianReal` give shifted-power
+integrability for real Gaussian random variables.
 -/
 
 public section
@@ -86,10 +92,12 @@ theorem integrable_pow_gaussianReal (μ : ℝ) (v : ℝ≥0) (n : ℕ) :
   rw [← integrable_norm_iff (continuous_pow n).aestronglyMeasurable]
   simpa only [norm_pow] using h
 
-/-- A real polynomial is square-integrable against every real Gaussian measure. -/
-theorem memLp_two_eval_gaussianReal (μ : ℝ) (v : ℝ≥0) (q : ℝ[X]) :
-    MemLp (fun x : ℝ => q.eval x) 2 (gaussianReal μ v) :=
-  memLp_two_eval_of_forall_integrable_pow (fun k => integrable_pow_gaussianReal μ v k) q
+/-- A real polynomial has finite moments of every finite order against every real Gaussian
+measure: it lies in `Lᵖ(gaussianReal μ v)` for every `p ≠ ∞`. -/
+theorem memLp_eval_gaussianReal (μ : ℝ) (v : ℝ≥0) (q : ℝ[X]) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp (fun x : ℝ => q.eval x) p (gaussianReal μ v) :=
+  memLp_eval_of_forall_integrable_pow (fun x _ _ => norm_pow x _) hp
+    (integrable_pow_gaussianReal μ v) q
 
 /-! ## Polynomial times a Gaussian envelope -/
 
@@ -120,3 +128,25 @@ theorem integrable_eval_mul_exp_neg_sq (q : ℝ[X]) :
   simpa only [sub_zero, he, div_one] using h
 
 end TauCeti
+
+namespace ProbabilityTheory.HasGaussianLaw
+
+open MeasureTheory
+open scoped ENNReal NNReal
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+
+/-- Every natural power of the deviation of a real Gaussian random variable from any fixed center
+is integrable. -/
+theorem integrable_sub_pow_gaussianReal (hX : HasGaussianLaw X P) (a : ℝ) (n : ℕ) :
+    Integrable (fun ω ↦ (X ω - a) ^ n) P := by
+  exact (gaussianReal_sub_const hX.hasLaw_gaussianReal a).integrable_fun_comp
+    (TauCeti.integrable_pow_gaussianReal _ _ n)
+
+/-- Every natural power of the absolute deviation of a real Gaussian random variable from any
+fixed center is integrable. -/
+theorem integrable_abs_sub_pow_gaussianReal (hX : HasGaussianLaw X P) (a : ℝ) (n : ℕ) :
+    Integrable (fun ω ↦ |X ω - a| ^ n) P := by
+  simpa only [abs_pow] using (hX.integrable_sub_pow_gaussianReal a n).abs
+
+end ProbabilityTheory.HasGaussianLaw

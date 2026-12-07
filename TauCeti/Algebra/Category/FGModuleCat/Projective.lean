@@ -22,7 +22,8 @@ enough projectives. An equivalence between categories of finitely generated modu
 regular module to a projective module. Over a left noetherian ring, the projective dimension of a
 finitely generated module in `FGModuleCat R` is at most its projective dimension among all modules.
 Over a division ring, every finite-dimensional module is free and hence projective; consequently,
-every short exact sequence of finite-dimensional modules splits.
+every short exact sequence of finite-dimensional modules splits, and the canonical exact structure
+is the split one.
 
 ## Main results
 
@@ -34,8 +35,12 @@ every short exact sequence of finite-dimensional modules splits.
 * `FGModuleCat.projective_of_free`: every finite free module is projective.
 * `FGModuleCat.enoughProjectives`: every finitely generated module is a quotient of a finite free
   module.
+* `FGModuleCat.projective_obj_iff`: a finitely generated module is projective in `ModuleCat R`
+  exactly when it is projective in `FGModuleCat R`.
 * `FGModuleCat.moduleProjective_of_projective`: a projective object of `FGModuleCat R` is a
   projective `R`-module, provided `R` is small relative to the universe of the modules.
+* `FGModuleCat.moduleProjective_isProjective_obj`: the same, as an instance on the full
+  subcategory of projective objects.
 * `CategoryTheory.Equivalence.moduleProjective_functor_obj_regular`: an equivalence between the
   categories of finitely generated modules carries the regular module to a projective module.
 * `FGModuleCat.hasProjectiveDimensionLE_of_forget₂`: over a left noetherian ring, a finitely
@@ -43,6 +48,8 @@ every short exact sequence of finite-dimensional modules splits.
   at most `n` in `FGModuleCat R`.
 * `FGModuleCat.nonempty_splitting_of_shortExact`: every short exact sequence of finite-dimensional
   modules over a division ring splits.
+* `FGModuleCat.abelian_eq_split`: consequently, the canonical exact structure on
+  finite-dimensional modules over a division ring is the split one.
 -/
 
 public section
@@ -99,6 +106,22 @@ theorem moduleProjective_of_projective [Small.{v} R]
   apply LinearMap.ext
   intro x
   exact congrArg (fun g : X ⟶ X ↦ g.hom.hom x) (Projective.factorThru_comp (𝟙 X) p)
+
+variable {R} in
+/-- An object of the full subcategory of projective objects of `FGModuleCat R` is a projective
+`R`-module. -/
+instance moduleProjective_isProjective_obj [Small.{v} R]
+    (P : (isProjective (FGModuleCat.{v} R)).FullSubcategory) : Module.Projective R P.obj :=
+  have : Projective P.obj := P.property
+  moduleProjective_of_projective P.obj
+
+variable {R} in
+/-- A finitely generated module is projective among all modules exactly when it is a projective
+object of `FGModuleCat R`. -/
+theorem projective_obj_iff [Small.{v} R] (X : FGModuleCat.{v} R) :
+    Projective X.obj ↔ Projective X :=
+  (IsProjective.iff_projective X).symm.trans
+    ⟨fun _ ↦ projective_of_moduleProjective R X, fun _ ↦ moduleProjective_of_projective X⟩
 
 /-- An equivalence between the categories of finitely generated modules carries the regular module
 to a projective module. -/
@@ -170,5 +193,12 @@ theorem nonempty_splitting_of_shortExact
     (ExactStructure.abelian_isProjective_iff S.X₃).mpr (FGModuleCat.projective k S.X₃)
   exact ⟨(ExactStructure.abelian (FGModuleCat.{v} k)).splittingOfProjective
     ((ExactStructure.abelian_conflation S).mpr hS) h₃⟩
+
+/-- **On finite-dimensional vector spaces over a division ring, the canonical exact structure is
+the split one**: both have the same conflations, since every short exact sequence splits. -/
+theorem abelian_eq_split :
+    ExactStructure.abelian (FGModuleCat.{v} k) = ExactStructure.split (FGModuleCat.{v} k) :=
+  (ExactStructure.eq_split_iff _).mpr fun hS ↦
+    nonempty_splitting_of_shortExact k ((ExactStructure.abelian_conflation _).mp hS)
 
 end FGModuleCat

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Basic
-public import TauCeti.Analysis.Normed.Lp.PiLp
+public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
 
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -38,7 +38,9 @@ constant along linear isometries, hence to subspaces, and along a bounded linear
 * `TauCeti.HasType.rademacherSecondMoment_le`, `TauCeti.HasCotype.norm_toLp_le`: the defining
   inequalities for families indexed by any finite type.
 * `TauCeti.HasType.of_map`, `TauCeti.HasCotype.of_map`: transport along bounded additive maps
-  with a lower bound; `of_linearIsometry` and `of_continuousLinearEquiv` specialise them.
+  with a lower bound; `of_linearIsometry` and `of_continuousLinearEquiv` specialise them, and
+  `TauCeti.HasType.separationQuotient`, `TauCeti.HasCotype.separationQuotient` transport type and
+  cotype to `SeparationQuotient`.
 * `TauCeti.hasType_one`, `TauCeti.hasCotype_top`: the trivial type and cotype.
 * `TauCeti.hasType_two_of_innerProductSpace`, `TauCeti.hasCotype_two_of_innerProductSpace`:
   inner product spaces have type and cotype `2` with constant `1`.
@@ -131,7 +133,7 @@ variable {𝓕 : Type*} [FunLike 𝓕 E F] [AddMonoidHomClass 𝓕 E F] {K M : �
 theorem HasType.of_map [Fact (1 ≤ p)] (h : HasType F p C) (f : 𝓕) (hK : ∀ x, ‖x‖ ≤ K * ‖f x‖)
     (hM : ∀ x, ‖f x‖ ≤ M * ‖x‖) : HasType E p (K * C * M) := fun n y ↦ calc
   rademacherSecondMoment y ≤ K * rademacherSecondMoment (fun i ↦ f (y i)) :=
-    rademacherSecondMoment_le_mul_map f K.2 hK y
+    rademacherSecondMoment_le_mul_map f hK y
   _ ≤ K * (C * (M * ‖WithLp.toLp p y‖)) := by
     gcongr
     exact (h n _).trans (by gcongr; exact PiLp.norm_toLp_comp_le hM y)
@@ -142,22 +144,18 @@ theorem HasType.of_map [Fact (1 ≤ p)] (h : HasType F p C) (f : 𝓕) (hK : ∀
 theorem HasCotype.of_map [Fact (1 ≤ q)] (h : HasCotype F q C) (f : 𝓕)
     (hK : ∀ x, ‖x‖ ≤ K * ‖f x‖) (hM : ∀ x, ‖f x‖ ≤ M * ‖x‖) : HasCotype E q (K * C * M) :=
   fun n y ↦ calc
-  ‖WithLp.toLp q y‖ ≤ K * ‖WithLp.toLp q (fun i ↦ f (y i))‖ := by
-    calc ‖WithLp.toLp q y‖ ≤ ‖(K : ℝ) • WithLp.toLp q (fun i ↦ ‖f (y i)‖)‖ :=
-          PiLp.norm_mono fun i ↦ by simpa [abs_of_nonneg K.2] using hK (y i)
-      _ = K * ‖WithLp.toLp q (fun i ↦ f (y i))‖ := by
-          rw [norm_smul, Real.norm_eq_abs, NNReal.abs_eq,
-            PiLp.norm_norm (WithLp.toLp q fun i ↦ f (y i))]
+  ‖WithLp.toLp q y‖ ≤ K * ‖WithLp.toLp q (fun i ↦ f (y i))‖ :=
+    PiLp.norm_le_mul_of_forall_norm_le_mul fun i ↦ hK (y i)
   _ ≤ K * (C * (M * rademacherSecondMoment y)) := by
     gcongr
-    exact (h n _).trans (by gcongr; exact rademacherSecondMoment_map_le f M.2 hM y)
+    exact (h n _).trans (by gcongr; exact rademacherSecondMoment_map_le f hM y)
   _ = (K * C * M : ℝ≥0) * rademacherSecondMoment y := by push_cast; ring
 
 /-- Type passes along linear isometries with the same constant; in particular it passes to
 subspaces, through `Submodule.subtypeₗᵢ`. -/
 theorem HasType.of_linearIsometry {R : Type*} [Semiring R] [Module R E] [Module R F]
     (h : HasType F p C) (f : E →ₗᵢ[R] F) : HasType E p C := fun n y ↦ by
-  have hR := rademacherSecondMoment_le_mul_map f zero_le_one (fun x ↦ by simp) y
+  have hR := rademacherSecondMoment_le_mul_map f (K := 1) (fun x ↦ by simp) y
   have hy : ‖WithLp.toLp p fun i ↦ f (y i)‖ = ‖WithLp.toLp p y‖ :=
     le_antisymm (PiLp.norm_mono fun i ↦ by simp) (PiLp.norm_mono fun i ↦ by simp)
   rw [one_mul] at hR
@@ -168,7 +166,7 @@ theorem HasType.of_linearIsometry {R : Type*} [Semiring R] [Module R E] [Module 
 subspaces, through `Submodule.subtypeₗᵢ`. -/
 theorem HasCotype.of_linearIsometry {R : Type*} [Semiring R] [Module R E] [Module R F]
     (h : HasCotype F q C) (f : E →ₗᵢ[R] F) : HasCotype E q C := fun n y ↦ by
-  have hR := rademacherSecondMoment_map_le f zero_le_one (fun x ↦ by simp) y
+  have hR := rademacherSecondMoment_map_le f (M := 1) (fun x ↦ by simp) y
   have hy : ‖WithLp.toLp q fun i ↦ f (y i)‖ = ‖WithLp.toLp q y‖ :=
     le_antisymm (PiLp.norm_mono fun i ↦ by simp) (PiLp.norm_mono fun i ↦ by simp)
   rw [one_mul] at hR
@@ -196,6 +194,28 @@ theorem HasCotype.of_continuousLinearEquiv [Fact (1 ≤ q)] (h : HasCotype F q C
 end ContinuousLinearEquiv
 
 end Transport
+
+/-- Rademacher type passes from a seminormed group to its separation quotient with the same
+constant. -/
+theorem HasType.separationQuotient (h : HasType E p C) :
+    HasType (SeparationQuotient E) p C := by
+  rw [hasType_iff]
+  intro n z
+  choose y hy using fun i ↦ SeparationQuotient.surjective_mk (z i)
+  have hz : z = fun i ↦ SeparationQuotient.mk (y i) := funext fun i ↦ (hy i).symm
+  rw [hz, PiLp.norm_toLp_comp_separationQuotient, rademacherSecondMoment_comp_separationQuotient]
+  exact h.rademacherSecondMoment_le y
+
+/-- Rademacher cotype passes from a seminormed group to its separation quotient with the same
+constant. -/
+theorem HasCotype.separationQuotient (h : HasCotype E q C) :
+    HasCotype (SeparationQuotient E) q C := by
+  rw [hasCotype_iff]
+  intro n z
+  choose y hy using fun i ↦ SeparationQuotient.surjective_mk (z i)
+  have hz : z = fun i ↦ SeparationQuotient.mk (y i) := funext fun i ↦ (hy i).symm
+  rw [hz, PiLp.norm_toLp_comp_separationQuotient, rademacherSecondMoment_comp_separationQuotient]
+  exact h.norm_toLp_le y
 
 /-! ### Examples -/
 

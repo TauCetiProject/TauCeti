@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.CauchyIntegral
+public import Mathlib.MeasureTheory.Integral.CircleAverage
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
-import TauCeti.Analysis.Contour.Winding.Number.Circle
+import TauCeti.Analysis.Contour.Winding.Number.Circle.Basic
+import TauCeti.MeasureTheory.Integral.Circle.Average
 
 /-!
 # Circular averages of the reciprocal kernel
@@ -15,6 +17,12 @@ import TauCeti.Analysis.Contour.Winding.Number.Circle
 The angular average of `(w - z)⁻¹` on a centered circle is `w⁻¹` when the pole is outside and
 zero when it is inside. The radius equal to the distance to the pole is deliberately excluded:
 its angular slice is generally not integrable.
+
+For a circle about an arbitrary centre `c`, the circle average of `z ↦ (z - w)⁻¹` is therefore
+`(c - w)⁻¹` when `w` lies outside the closed disc
+(`Complex.circleAverage_sub_inv_of_notMem_closedBall`) and `0` when `w` lies inside the open disc
+(`Complex.circleAverage_sub_inv_of_mem_ball`). These averages compute the field of a uniformly
+charged ring, for instance the velocity induced by a ring of vorticity in the plane.
 -/
 
 public section
@@ -112,3 +120,43 @@ theorem integral_neg_pi_pi_circleMap_sub_inv {w : ℂ} {r : ℝ} (hr : 0 < r)
   exact hp.trans (integral_circleMap_sub_inv hr hne)
 
 end TauCeti
+
+namespace Complex
+
+/-- Translating the pole to `w - c`: the circle average of the Cauchy kernel `z ↦ (z - w)⁻¹` over
+a circle about `c` is minus the angular mean of `θ ↦ ((w - c) - circleMap 0 |R| θ)⁻¹` on the
+centred circle of radius `|R|`. -/
+private theorem circleAverage_sub_inv_eq_neg_integral (c w : ℂ) (R : ℝ) :
+    Real.circleAverage (fun z ↦ (z - w)⁻¹) c R =
+      -((2 * π)⁻¹ • ∫ θ in -π..π, ((w - c) - circleMap 0 |R| θ)⁻¹) := by
+  have hsub (θ : ℝ) : (circleMap c |R| θ - w)⁻¹ = -((w - c) - circleMap 0 |R| θ)⁻¹ := by
+    rw [← circleMap_sub_center, ← inv_neg, neg_sub]
+    ring_nf
+  rw [← Real.circleAverage_abs_radius, TauCeti.circleAverage_eq_integral_neg_pi_pi]
+  simp_rw [hsub, intervalIntegral.integral_neg, smul_neg]
+
+/-- The circle average of the Cauchy kernel `z ↦ (z - w)⁻¹` over a circle about `c` that does not
+enclose `w` is its value `(c - w)⁻¹` at the centre. -/
+theorem circleAverage_sub_inv_of_notMem_closedBall {c w : ℂ} {R : ℝ}
+    (hw : w ∉ closedBall c |R|) :
+    Real.circleAverage (fun z ↦ (z - w)⁻¹) c R = (c - w)⁻¹ := by
+  rcases (abs_nonneg R).eq_or_lt with hR | hR
+  · rw [← Real.circleAverage_abs_radius, ← hR, Real.circleAverage_zero]
+  have hwc : |R| < ‖w - c‖ := by simpa [dist_eq_norm] using hw
+  rw [circleAverage_sub_inv_eq_neg_integral,
+    TauCeti.integral_neg_pi_pi_circleMap_sub_inv hR hwc.ne', ite_eq_left hwc, real_smul]
+  push_cast
+  rw [← neg_sub w c, inv_neg]
+  field_simp
+
+/-- The circle average of the Cauchy kernel `z ↦ (z - w)⁻¹` over a circle about `c` that encloses
+`w` vanishes. -/
+theorem circleAverage_sub_inv_of_mem_ball {c w : ℂ} {R : ℝ} (hw : w ∈ ball c |R|) :
+    Real.circleAverage (fun z ↦ (z - w)⁻¹) c R = 0 := by
+  have hwc : ‖w - c‖ < |R| := by simpa [dist_eq_norm] using hw
+  have hR : 0 < |R| := (norm_nonneg _).trans_lt hwc
+  rw [circleAverage_sub_inv_eq_neg_integral,
+    TauCeti.integral_neg_pi_pi_circleMap_sub_inv hR hwc.ne, ite_eq_right hwc.not_gt, smul_zero,
+    neg_zero]
+
+end Complex

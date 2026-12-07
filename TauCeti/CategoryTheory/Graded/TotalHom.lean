@@ -91,7 +91,7 @@ abbrev TotalHom : Type (max u v) :=
 
 /-- The grading of the total module of morphisms: an element has degree `n` when each of its
 components has degree `n`. -/
-noncomputable def totalGrading : InternalGrading R (TotalHom R C) :=
+noncomputable def totalGrading : InternalGrading R (TotalHom R C) ℤ :=
   InternalGrading.directSum fun p : C × C ↦ grading (R := R) p.1 p.2
 
 variable {R C}
@@ -305,6 +305,13 @@ structure IsPathCompatible {C' : Type u'} [GradedLinearQuiver.{u', v', w} R C'] 
   eq_zero_of_ne (s t : Fin n → C) (x : ∀ i, homModule (R := R) (s i) (t i)) (i j : Fin n)
       (hij : (j : ℕ) = i + 1) (hne : t j ≠ s i) :
     f (fun k ↦ homInclusion (s k) (t k) (x k)) = 0
+
+/-- The zero operation is path-compatible along any map of objects. -/
+theorem IsPathCompatible.zero {C' : Type u'} [GradedLinearQuiver.{u', v', w} R C'] {φ : C → C'}
+    {n : ℕ} :
+    IsPathCompatible φ (0 : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ TotalHom R C)
+      (TotalHom R C')) :=
+  ⟨fun _ _ ↦ zero_mem _, fun _ _ _ _ _ _ _ ↦ rfl⟩
 
 /-- Restrict a multilinear map to a composable string and project its value to the Hom module
 between the images of the endpoints. No path-compatibility hypothesis is needed for projection. -/

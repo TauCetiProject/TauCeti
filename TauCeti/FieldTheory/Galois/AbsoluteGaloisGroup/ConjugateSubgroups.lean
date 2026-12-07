@@ -66,7 +66,7 @@ theorem exists_galoisSubgroupEquiv_eq_conj [FiniteDimensional K L]
   let eσ := separableClosureRingEquiv K L σ
   let eτ := separableClosureRingEquiv K L τ
   -- `γ = eτ ∘ eσ⁻¹` fixes `K`, so it is an element of `G_K`.
-  let γ : AbsoluteGaloisGroup K := AlgEquiv.ofRingEquiv (f := eσ.symm.trans eτ) fun c => by
+  let γ : AbsoluteGaloisGroup K := AlgEquiv.ofCommutes (e := eσ.symm.trans eτ) fun c => by
     rw [RingEquiv.trans_apply, eσ.symm_apply_eq.2 (separableClosureRingEquiv_algebraMap_base
       K L σ c).symm, separableClosureRingEquiv_algebraMap_base]
   have hγ (w : SeparableClosure L) : γ (eσ w) = eτ w := by simp [γ]
@@ -128,7 +128,7 @@ theorem exists_absoluteGaloisGroupExtend_eq_conj [FiniteDimensional K L]
   have : IsScalarTower K L (AlgebraicClosure K) :=
     IsScalarTower.of_algebraMap_eq fun c ↦ by
       simp [RingHom.algebraMap_toAlgebra]
-  let eL : AlgebraicClosure L ≃ₐ[L] AlgebraicClosure K := AlgEquiv.ofRingEquiv (f := e) he
+  let eL : AlgebraicClosure L ≃ₐ[L] AlgebraicClosure K := AlgEquiv.ofCommutes (e := e) he
   have hmem (y : AlgebraicClosure L) : e y ∈ separableClosure K (AlgebraicClosure K) ↔
       y ∈ separableClosure L (AlgebraicClosure L) := by
     rw [← map_mem_separableClosure_iff (eL : AlgebraicClosure L →ₐ[L] AlgebraicClosure K),
@@ -136,7 +136,7 @@ theorem exists_absoluteGaloisGroupExtend_eq_conj [FiniteDimensional K L]
     -- `eL` is `e` as a function.
     exact Iff.rfl
   let eS : SeparableClosure L ≃+* SeparableClosure K :=
-    { toFun := fun y ↦ ⟨e y, (hmem y).2 y.2⟩
+    { toFun := fun y ↦ ⟨e y, (hmem y).2 y.property⟩
       invFun := fun z ↦ ⟨e.symm z, (hmem _).1 (by simp)⟩
       left_inv := fun y ↦ Subtype.ext (e.symm_apply_apply y)
       right_inv := fun z ↦ Subtype.ext (e.apply_symm_apply z)
@@ -145,7 +145,7 @@ theorem exists_absoluteGaloisGroupExtend_eq_conj [FiniteDimensional K L]
   have heS (y : SeparableClosure L) : (eS y : AlgebraicClosure K) = e y := rfl
   let s := separableClosureRingEquiv K L σ
   -- `g = s ∘ eS⁻¹` fixes `K`, so it is an element of `G_K`.
-  let g : AbsoluteGaloisGroup K := AlgEquiv.ofRingEquiv (f := eS.symm.trans s) fun c ↦ by
+  let g : AbsoluteGaloisGroup K := AlgEquiv.ofCommutes (e := eS.symm.trans s) fun c ↦ by
     have hc : eS (algebraMap K (SeparableClosure L) c) = algebraMap K (SeparableClosure K) c :=
       Subtype.ext <| by
         rw [heS, IsScalarTower.algebraMap_apply K L (SeparableClosure L),

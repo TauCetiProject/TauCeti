@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.ShortComplex.Basic
 public import Mathlib.RepresentationTheory.Continuous.TopRep
 public import TauCeti.RepresentationTheory.Continuous.Subrepresentation
 
@@ -13,7 +14,8 @@ public import TauCeti.RepresentationTheory.Continuous.Subrepresentation
 
 An invariant submodule of a continuous representation inherits its topology and action, and the
 quotient by an invariant submodule carries the quotient topology and descended action. The
-inclusion and projection have the expected universal factorization properties.
+inclusion and projection have the expected universal factorization properties, and together
+they form the short complex `0 → W → X → X/W → 0` (`TopRep.quotientShortComplex`).
 -/
 
 public section
@@ -35,7 +37,7 @@ abbrev subrepresentation (X : TopRep R G) (W : Submodule R X.V)
 theorem subrepresentation_ρ_apply (X : TopRep R G) (W : Submodule R X.V)
     (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) (g : G)
     (x : subrepresentation X W hW) :
-    (subrepresentation X W hW).ρ g x = ⟨X.ρ g x.1, hW g x.1 x.2⟩ := by
+    (subrepresentation X W hW).ρ g x = ⟨X.ρ g x.val, hW g x.val x.property⟩ := by
   apply Subtype.ext
   exact ContRepresentation.coe_subrepresentation_apply g x
 
@@ -48,7 +50,7 @@ noncomputable def subrepresentationι (X : TopRep R G) (W : Submodule R X.V)
 @[simp]
 theorem subrepresentationι_apply (X : TopRep R G) (W : Submodule R X.V)
     (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) (x : subrepresentation X W hW) :
-    (subrepresentationι X W hW).hom x = x.1 := by
+    (subrepresentationι X W hW).hom x = x.val := by
   simpa [subrepresentationι] using
     ContRepresentation.subrepresentationInclusion_apply X.ρ
       ⟨W, fun g x hx ↦ hW g x hx⟩ x
@@ -58,9 +60,9 @@ theorem subrepresentationι_injective (X : TopRep R G) (W : Submodule R X.V)
     (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) :
     Function.Injective (subrepresentationι X W hW).hom :=
   fun x y h ↦ Subtype.ext <| calc
-    x.1 = (subrepresentationι X W hW).hom x := (subrepresentationι_apply X W hW x).symm
+    x.val = (subrepresentationι X W hW).hom x := (subrepresentationι_apply X W hW x).symm
     _ = (subrepresentationι X W hW).hom y := h
-    _ = y.1 := subrepresentationι_apply X W hW y
+    _ = y.val := subrepresentationι_apply X W hW y
 
 /-- Factor a morphism into an invariant subrepresentation when its image is contained there. -/
 def subrepresentationLift (X : TopRep R G) (W : Submodule R X.V)
@@ -109,6 +111,11 @@ theorem subrepresentationLift_unique (X : TopRep R G) (W : Submodule R X.V)
   rw [subrepresentationLift_apply]
   exact hy
 
+/-- The zero submodule of a representation is invariant. -/
+theorem bot_stable (X : TopRep R G) :
+    ∀ g (x : X.V), x ∈ (⊥ : Submodule R X.V) → X.ρ g x ∈ (⊥ : Submodule R X.V) :=
+  fun _ _ h ↦ by rw [(Submodule.mem_bot R).mp h, _root_.map_zero]; exact zero_mem _
+
 /-- Descend a continuous representation to the quotient by an invariant submodule. -/
 abbrev quotient (X : TopRep R G) (W : Submodule R X.V)
     (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) : TopRep R G :=
@@ -144,6 +151,57 @@ theorem quotientπ_surjective (X : TopRep R G) (W : Submodule R X.V)
     (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) :
     Function.Surjective (quotientπ X W hW).hom :=
   Submodule.mkQ_surjective W
+
+/-- The quotient by an open invariant submodule is discrete. -/
+theorem discreteTopology_quotient (X : TopRep R G) (W : Submodule R X.V)
+    (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) (hWo : IsOpen (W : Set X)) :
+    DiscreteTopology (quotient X W hW) :=
+  QuotientAddGroup.discreteTopology (N := W.toAddSubgroup) hWo
+
+/-- The short complex `0 → W → X → X/W → 0` of an invariant submodule `W` of a topological
+representation `X`, with the subspace and quotient topologies. -/
+@[expose] noncomputable def quotientShortComplex (X : TopRep R G) (W : Submodule R X.V)
+    (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) : ShortComplex (TopRep R G) :=
+  ShortComplex.mk (subrepresentationι X W hW) (quotientπ X W hW) (by
+    ext x
+    -- `ext` lands on the underlying continuous linear maps; evaluate the composite pointwise.
+    change (quotientπ X W hW).hom ((subrepresentationι X W hW).hom x) = 0
+    rw [quotientπ_apply, subrepresentationι_apply, Submodule.Quotient.mk_eq_zero]
+    exact x.property)
+
+/-- The first term of `0 → W → X → X/W → 0` is the subrepresentation `W`. -/
+@[simp]
+theorem quotientShortComplex_X₁ (X : TopRep R G) (W : Submodule R X.V)
+    (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) :
+    (quotientShortComplex X W hW).X₁ = subrepresentation X W hW :=
+  (rfl)
+
+/-- The middle term of `0 → W → X → X/W → 0` is `X`. -/
+@[simp]
+theorem quotientShortComplex_X₂ (X : TopRep R G) (W : Submodule R X.V)
+    (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) : (quotientShortComplex X W hW).X₂ = X :=
+  (rfl)
+
+/-- The last term of `0 → W → X → X/W → 0` is the quotient `X/W`. -/
+@[simp]
+theorem quotientShortComplex_X₃ (X : TopRep R G) (W : Submodule R X.V)
+    (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) :
+    (quotientShortComplex X W hW).X₃ = quotient X W hW :=
+  (rfl)
+
+/-- The first map of `0 → W → X → X/W → 0` is the inclusion. -/
+@[simp]
+theorem quotientShortComplex_f (X : TopRep R G) (W : Submodule R X.V)
+    (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) :
+    (quotientShortComplex X W hW).f = subrepresentationι X W hW :=
+  (rfl)
+
+/-- The second map of `0 → W → X → X/W → 0` is the projection. -/
+@[simp]
+theorem quotientShortComplex_g (X : TopRep R G) (W : Submodule R X.V)
+    (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) :
+    (quotientShortComplex X W hW).g = quotientπ X W hW :=
+  (rfl)
 
 /-- Factor a morphism through a quotient when it vanishes on the invariant submodule. -/
 def quotientDesc (X : TopRep R G) (W : Submodule R X.V)

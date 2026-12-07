@@ -36,7 +36,8 @@ When `A` is unital, the elements `a : A` with `Continuous (φ.leftMul a)` form a
 subalgebra `φ.boundedSubalgebra : StarSubalgebra ℂ A` with a canonical `⋆`-representation in the
 C⋆-algebra `φ.HilbertGNS →L[ℂ] φ.HilbertGNS`. Whenever a star-generating set of `A` acts boundedly,
 `φ.boundedSubalgebra = ⊤` and `φ` is realized as the vector functional
-`φ.hilbertPositiveLinearMap` at `φ.hilbertCyclicVector` (a unit vector when `φ 1 = 1`). Conversely,
+`φ.hilbertPositiveLinearMap` at `φ.hilbertCyclicVector` (a unit vector when `φ 1 = 1`). The space
+`φ.HilbertGNS` is zero exactly when `φ 1 = 0` (`subsingleton_hilbertGNS_iff`). Conversely,
 any realization of `φ` through a `⋆`-homomorphism into a C⋆-algebra satisfies the quadratic-form
 bound with `R = ‖f a‖`.
 
@@ -127,18 +128,24 @@ theorem hilbertClassMap_eq_zero_iff (a : A) :
   rw [← norm_eq_zero (a := φ.hilbertClassMap a), φ.norm_hilbertClassMap, norm_eq_zero,
     φ.classMap_eq_zero_iff]
 
+omit [StarModule ℂ A] [IsScalarTower ℂ A A] in
+/-- Both sides of `φ (star b * star a * a * b) ≤ (r : ℂ) * φ (star b * b)` are real, so the
+inequality is the one between their real parts. -/
+theorem apply_star_mul_star_mul_mul_le_iff_re (a b : A) (r : ℝ) :
+    φ (star b * star a * a * b) ≤ (r : ℂ) * φ (star b * b) ↔
+      (φ (star b * star a * a * b)).re ≤ r * (φ (star b * b)).re := by
+  have him : (φ (star b * star a * a * b)).im = 0 := by
+    simpa [mul_assoc] using φ.im_apply_star_mul_self (a * b)
+  simp [Complex.le_def, him, φ.im_apply_star_mul_self]
+
 /-- The quadratic-form inequality `φ (star b * star a * a * b) ≤ (R : ℂ) ^ 2 * φ (star b * b)` is
 the squared GNS norm bound for `φ.leftMul a` at `φ.classMap b`. -/
 theorem apply_star_mul_self_le_iff_norm_leftMul_sq_le (a b : A) (R : ℝ) :
     φ (star b * star a * a * b) ≤ (R : ℂ) ^ 2 * φ (star b * b) ↔
       ‖φ.leftMul a (φ.classMap b)‖ ^ 2 ≤ R ^ 2 * ‖φ.classMap b‖ ^ 2 := by
-  have him₁ : (φ (star b * star a * a * b)).im = 0 := by
-    simpa [mul_assoc] using (φ.square_nonneg (a * b)).2.symm
-  have him₂ : (φ (star b * b)).im = 0 := (φ.square_nonneg b).2.symm
   have hre₁ : ‖φ.leftMul a (φ.classMap b)‖ ^ 2 = (φ (star b * star a * a * b)).re := by
     simpa [mul_assoc] using φ.norm_classMap_sq (a * b)
-  rw [← Complex.ofReal_pow, Complex.le_def, Complex.re_ofReal_mul, Complex.im_ofReal_mul,
-    him₁, him₂, mul_zero, eq_self, and_true, hre₁, φ.norm_classMap_sq b]
+  rw [← Complex.ofReal_pow, φ.apply_star_mul_star_mul_mul_le_iff_re, hre₁, φ.norm_classMap_sq b]
 
 /-- For `R ≥ 0`, left multiplication by `a` on `φ.GNS` is bounded by `R` if and only if
 `φ (star b * star a * a * b) ≤ (R : ℂ) ^ 2 * φ (star b * b)` for all `b : A`. -/
@@ -344,10 +351,40 @@ theorem apply_star_mul_self_le_of_cstar {A C : Type*} [NonUnitalRing A] [Module 
   simp_rw [← StarHomClass.map_star f, ← map_mul f, hφ, ← mul_assoc] at hω
   exact hω
 
+/-- An element coming from a unital C⋆-algebra acts on any positive-functional GNS space
+with quadratic-form bound given by its original C⋆-norm. No norm on the target algebra or
+continuity of its positive functional is required. -/
+theorem apply_star_mul_self_le_of_cstar_source {A B : Type*} [CStarAlgebra A] [Ring B]
+    [Algebra ℂ B] [StarRing B]
+    (φ : StarPositiveFunctional B) (f : A →⋆ₐ[ℂ] B) (a : A) (b : B) :
+    φ (star b * star (f a) * f a * b) ≤ (‖a‖ : ℂ) ^ 2 * φ (star b * b) := by
+  let := CStarAlgebra.spectralOrder A
+  let := CStarAlgebra.spectralOrderedRing (A := A)
+  obtain ⟨c, hc⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp
+    (sub_nonneg.mpr (CStarAlgebra.star_mul_le_algebraMap_norm_sq a))
+  have h := φ.square_nonneg (f c * b)
+  have hf : f (algebraMap ℝ A (‖a‖ ^ 2)) = (‖a‖ : ℂ) ^ 2 • (1 : B) := by
+    simp [IsScalarTower.algebraMap_apply ℝ ℂ A, Algebra.algebraMap_eq_smul_one,
+      Complex.ofReal_pow]
+  have hc' : star (f c) * f c = (‖a‖ : ℂ) ^ 2 • (1 : B) - star (f a) * f a := by
+    simpa only [map_sub, map_mul, StarHomClass.map_star, hf] using (congrArg f hc).symm
+  have heq : star (f c * b) * (f c * b) =
+      (‖a‖ : ℂ) ^ 2 • (star b * b) - star b * star (f a) * f a * b := by
+    simp only [star_mul, ← mul_assoc, mul_assoc (star b) (star (f c)), hc', mul_sub,
+      sub_mul, mul_smul_comm, smul_mul_assoc, mul_one]
+  rw [heq, map_sub, map_smul] at h
+  exact sub_nonneg.mp h
+
 section Unital
 
 variable {A : Type*} [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A]
   (φ : StarPositiveFunctional A)
+
+/-- Elements in the image of a C⋆-algebra act continuously on the algebraic GNS space. -/
+theorem continuous_leftMul_of_cstar_source {C : Type*} [CStarAlgebra C]
+    (f : C →⋆ₐ[ℂ] A) (a : C) : Continuous (φ.leftMul (f a)) :=
+  (φ.continuous_leftMul_iff _).mpr
+    ⟨‖a‖, norm_nonneg _, φ.apply_star_mul_self_le_of_cstar_source f a⟩
 
 theorem continuous_leftMul_one : Continuous (φ.leftMul (1 : A)) := by
   have h : φ.leftMul (1 : A) = LinearMap.id := by
@@ -409,6 +446,22 @@ space. -/
 theorem norm_hilbertCyclicVector (hφ : φ 1 = 1) : ‖φ.hilbertCyclicVector‖ = 1 := by
   rw [φ.norm_hilbertCyclicVector_eq, φ.norm_cyclicVector hφ]
 
+/-- The completed GNS space of a positive functional on a unital star algebra is zero exactly when
+the functional vanishes at `1`, that is, when it is the zero functional. -/
+theorem subsingleton_hilbertGNS_iff : Subsingleton φ.HilbertGNS ↔ φ 1 = 0 := by
+  constructor
+  · intro h
+    have hre : (φ 1).re = 0 := by
+      rw [← φ.norm_hilbertCyclicVector_sq, Subsingleton.elim φ.hilbertCyclicVector 0, norm_zero,
+        sq, mul_zero]
+    have him : (φ 1).im = 0 := by simpa using φ.im_apply_star_mul_self 1
+    exact Complex.ext hre him
+  · intro hφ
+    refine subsingleton_of_forall_eq 0 fun v => ?_
+    refine φ.denseRange_hilbertClassMap.induction_on v (isClosed_eq (by fun_prop) (by fun_prop))
+      fun a => ?_
+    rw [φ.hilbertClassMap_eq_zero_iff, φ.apply_eq_zero_of_apply_one_eq_zero hφ]
+
 /-- The vector functional `T ↦ ⟪φ.hilbertCyclicVector, T φ.hilbertCyclicVector⟫_ℂ` on bounded
 operators of the completed GNS Hilbert space, as a `PositiveLinearMap`. When `φ 1 = 1`, it is a
 state on the C⋆-algebra `φ.HilbertGNS →L[ℂ] φ.HilbertGNS`. -/
@@ -451,19 +504,20 @@ theorem mem_boundedSubalgebra {a : A} :
 GNS Hilbert space `φ.HilbertGNS`. -/
 def boundedSubalgebraRepresentation :
     φ.boundedSubalgebra →⋆ₐ[ℂ] (φ.HilbertGNS →L[ℂ] φ.HilbertGNS) where
-  toFun x := φ.hilbertLeftMul (φ.mem_boundedSubalgebra.mp x.2)
+  toFun x := φ.hilbertLeftMul (φ.mem_boundedSubalgebra.mp x.property)
   map_one' := φ.hilbertLeftMul_one
-  map_mul' x y := φ.hilbertLeftMul_mul (φ.mem_boundedSubalgebra.mp x.2)
-    (φ.mem_boundedSubalgebra.mp y.2)
+  map_mul' x y := φ.hilbertLeftMul_mul (φ.mem_boundedSubalgebra.mp x.property)
+    (φ.mem_boundedSubalgebra.mp y.property)
   map_zero' := φ.hilbertLeftMul_zero
-  map_add' x y := φ.hilbertLeftMul_add (φ.mem_boundedSubalgebra.mp x.2)
-    (φ.mem_boundedSubalgebra.mp y.2)
+  map_add' x y := φ.hilbertLeftMul_add (φ.mem_boundedSubalgebra.mp x.property)
+    (φ.mem_boundedSubalgebra.mp y.property)
   commutes' r := φ.hilbertLeftMul_algebraMap r
-  map_star' x := (φ.star_hilbertLeftMul (φ.mem_boundedSubalgebra.mp x.2)).symm
+  map_star' x := (φ.star_hilbertLeftMul (φ.mem_boundedSubalgebra.mp x.property)).symm
 
 @[simp]
 theorem boundedSubalgebraRepresentation_apply (x : φ.boundedSubalgebra) :
-    φ.boundedSubalgebraRepresentation x = φ.hilbertLeftMul (φ.mem_boundedSubalgebra.mp x.2) :=
+    φ.boundedSubalgebraRepresentation x = φ.hilbertLeftMul (φ.mem_boundedSubalgebra.mp x.property)
+        :=
   (rfl)
 
 /-- If every element of a star-generating set acts boundedly on `φ.GNS`, then every element of `A`

@@ -7,12 +7,15 @@ module
 
 public import TauCeti.Analysis.Normed.Ring.MulUnit
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Basic
+import Mathlib.Analysis.Normed.Module.Completion
+import Mathlib.RingTheory.MvPowerSeries.Inverse
+import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
 # Units of restricted power series
 
-Let `R` be a complete ultrametric normed ring with `‖1‖ = 1`, and let `c` be positive polyradii.
-A restricted series `f ∈ R{X/c}` close to a constant `a` that is a multiplicative unit of `R`
+Let `R` be an ultrametric normed ring, and let `c` be positive polyradii. If `R` is complete,
+a restricted series `f ∈ R{X/c}` close to a constant `a` that is a multiplicative unit of `R`
 (`TauCeti.IsNormMulUnit`), in the sense that `‖f - a‖ < ‖a‖` for the Gauss norm, factors as
 
 ```text
@@ -33,6 +36,12 @@ inequalities into a uniform one, which is what the Neumann series needs. Over a 
 division ring, the constant coefficient need only be nonzero. These criteria hold at arbitrary
 positive polyradii.
 
+Unlike the Neumann series criterion, which must invert the perturbation `f(0)` of `a` in `R`,
+the dominant-coefficient criterion needs no completeness of `R`. The formal inverse of `f` has its
+coefficients in `R`, and over the completion of `R`, where the Neumann series converges, it is the
+inverse of `f` in the restricted series. Since `R` sits isometrically in its completion, the
+formal inverse is restricted, of norm `‖f‖⁻¹`.
+
 ## Main results
 
 * `MvPowerSeries.isNormMulUnit_C`: constants preserve multiplicative units.
@@ -42,12 +51,14 @@ positive polyradii.
   `MvPowerSeries.norm_inverse_of_norm_sub_C_lt` computes its norm as `‖a‖⁻¹`.
 * `MvPowerSeries.isNormMulUnit_of_norm_coeff_mul_prod_lt`: a series whose constant coefficient is
   a multiplicative unit strictly dominating every other weighted coefficient is a multiplicative
-  unit.
+  unit, with no completeness assumption.
 * `MvPowerSeries.norm_coeff_mul_prod_lt_of_isUnit`: for a multiplicative coefficient norm, the
   constant coefficient of a unit strictly dominates every other weighted coefficient.
 * `MvPowerSeries.isUnit_iff_isUnit_constantCoeff_and_norm_coeff_mul_prod_lt` and, over a division
   ring, `MvPowerSeries.isUnit_iff_constantCoeff_ne_zero_and_norm_coeff_mul_prod_lt`: the units of
   `R{X/c}`.
+* `MvPowerSeries.isUnit_of_norm_sub_C_lt`: over a division ring, a series within less than `‖a‖`
+  of a constant `a` is a unit, without completeness.
 * `MvPowerSeries.forall_norm_coeff_sub_C_lt_iff`: the constant coefficient strictly dominates
   every coefficient of `f - C (constantCoeff f)` iff it is nonzero and strictly dominates every
   other coefficient of `f`.
@@ -77,11 +88,8 @@ private theorem codRestrict_C_eq (a : R) :
 
 variable [∀ i, Fact (0 < c i)]
 
-section NormOne
+section Complete
 
-variable [NormOneClass R]
-
-omit [NormOneClass R] in
 /-- Constant series preserve multiplicative units, since taking constant series is a
 norm-preserving ring homomorphism. -/
 theorem isNormMulUnit_C {u : R} (hu : IsNormMulUnit u) :
@@ -91,7 +99,6 @@ theorem isNormMulUnit_C {u : R} (hu : IsNormMulUnit u) :
 
 variable [CompleteSpace R]
 
-omit [NormOneClass R] in
 /-- **Neumann series criterion.** Over a complete ultrametric ring, a restricted series
 whose distance from a constant multiplicative unit `a` is less than `‖a‖` is a multiplicative
 unit. -/
@@ -100,7 +107,6 @@ theorem isNormMulUnit_of_norm_sub_C_lt {a : R} (ha : IsNormMulUnit a)
     IsNormMulUnit f :=
   (isNormMulUnit_C ha).of_norm_sub_lt (by rwa [norm_C])
 
-omit [NormOneClass R] in
 /-- **The Neumann series of the inverse.** If `‖f - a‖ < ‖a‖` for a constant multiplicative unit
 `a`, then `x = a⁻¹ * (a - f)` has norm less than one and `f⁻¹ = ∑ₙ xⁿ * a⁻¹`. -/
 theorem hasSum_inverse_of_norm_sub_C_lt {a : Rˣ} (ha : IsNormMulUnit (a : R))
@@ -121,7 +127,6 @@ theorem hasSum_inverse_of_norm_sub_C_lt {a : Rˣ} (ha : IsNormMulUnit (a : R))
     (by rwa [hA, norm_C])
   rwa [hA, hA'] at h
 
-omit [NormOneClass R] in
 /-- If `‖f - a‖ < ‖a‖` for a constant multiplicative unit `a`, then the inverse of `f` has norm
 `‖a‖⁻¹`. -/
 theorem norm_inverse_of_norm_sub_C_lt {a : R} (ha : IsNormMulUnit a)
@@ -129,23 +134,28 @@ theorem norm_inverse_of_norm_sub_C_lt {a : R} (ha : IsNormMulUnit a)
     ‖Ring.inverse f‖ = ‖a‖⁻¹ := by
   rw [(isNormMulUnit_C ha).norm_inverse_of_norm_sub_lt (by rwa [norm_C]), norm_C]
 
-/-- **Dominant constant coefficient.** Over a complete ultrametric norm-one ring, a restricted
-series whose constant coefficient is a multiplicative unit strictly dominating the weighted norm
-of every other coefficient is a multiplicative unit. -/
-theorem isNormMulUnit_of_norm_coeff_mul_prod_lt {f : IsRestricted.subring (R := R) c}
+/-- The dominant constant coefficient criterion over a complete ring: `f` is within less than
+`‖f(0)‖` of its constant coefficient, so the Neumann series criterion applies. -/
+private theorem isNormMulUnit_of_norm_coeff_mul_prod_lt_of_completeSpace
+    {f : IsRestricted.subring (R := R) c}
     (h0 : IsNormMulUnit (constantCoeff (f : MvPowerSeries σ R)))
     (h : ∀ t ≠ 0, ‖coeff t (f : MvPowerSeries σ R)‖ * t.prod (c · ^ ·) <
       ‖constantCoeff (f : MvPowerSeries σ R)‖) :
     IsNormMulUnit f := by
   classical
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · have : Subsingleton (IsRestricted.subring (R := R) c) :=
+      ⟨fun x y ↦ Subtype.ext (MvPowerSeries.ext fun _ ↦ Subsingleton.elim _ _)⟩
+    rw [isNormMulUnit_iff]
+    exact ⟨isUnit_of_subsingleton f, fun x ↦ by
+      rw [Subsingleton.elim x 0, mul_zero, norm_zero, mul_zero]⟩
   set a := constantCoeff (f : MvPowerSeries σ R)
-  have : Nontrivial R := NormOneClass.nontrivial
   have hf0 : f ≠ 0 := by
     rintro rfl
     exact h0.isUnit.ne_zero (by simp [a])
   -- The Gauss norm of `f` is attained at the constant coefficient.
   have hfa : ‖f‖ = ‖a‖ := by
-    obtain ⟨t, ht⟩ := f.2.exists_achievesGaussNorm
+    obtain ⟨t, ht⟩ := f.property.exists_achievesGaussNorm
     rw [AchievesGaussNorm, ← norm_eq_gaussNorm] at ht
     rcases eq_or_ne t 0 with rfl | ht0
     · simpa [a, coeff_zero_eq_constantCoeff_apply] using ht.symm
@@ -162,7 +172,58 @@ theorem isNormMulUnit_of_norm_coeff_mul_prod_lt {f : IsRestricted.subring (R := 
   · rw [sub_zero]
     exact hε t (hfa ▸ h t ht)
 
-end NormOne
+end Complete
+
+open UniformSpace in
+/-- **Dominant constant coefficient.** Over an ultrametric ring, a restricted series whose
+constant coefficient is a multiplicative unit strictly dominating the weighted norm of every other
+coefficient is a multiplicative unit. Completeness of `R` is not needed. -/
+theorem isNormMulUnit_of_norm_coeff_mul_prod_lt {f : IsRestricted.subring (R := R) c}
+    (h0 : IsNormMulUnit (constantCoeff (f : MvPowerSeries σ R)))
+    (h : ∀ t ≠ 0, ‖coeff t (f : MvPowerSeries σ R)‖ * t.prod (c · ^ ·) <
+      ‖constantCoeff (f : MvPowerSeries σ R)‖) :
+    IsNormMulUnit f := by
+  -- The formal inverse of `f` has its coefficients in `R`. Over the completion of `R` it is the
+  -- Neumann series inverse, which is restricted of norm `‖f‖⁻¹`, and `R` embeds isometrically.
+  let ι : R →+* Completion R := Completion.coeRingHom
+  have hι (r : R) : ‖ι r‖ = ‖r‖ := Completion.norm_coe r
+  -- Over the completion, the image `F` of `f` is a multiplicative unit with inverse `U⁻¹`.
+  let F : IsRestricted.subring (R := Completion R) c :=
+    ⟨map ι f, f.property.of_norm_coeff_le (C := 1) fun t ↦ by rw [coeff_map, hι, one_mul]⟩
+  have hFf (t : σ →₀ ℕ) : ‖coeff t (F : MvPowerSeries σ (Completion R))‖ =
+      ‖coeff t (f : MvPowerSeries σ R)‖ := hι _
+  have hF : IsNormMulUnit F := isNormMulUnit_of_norm_coeff_mul_prod_lt_of_completeSpace
+    (by simpa [F, constantCoeff_map] using h0.map ι.toMonoidHom hι)
+    fun t ht ↦ by simpa only [hFf, ← coeff_zero_eq_constantCoeff_apply] using h t ht
+  obtain ⟨U, hU⟩ := hF.isUnit
+  -- The formal inverse `g` of `f` has coefficients in `R`, and its image is `U⁻¹`.
+  obtain ⟨u, hu⟩ := h0.isUnit
+  let g := invOfUnit (f : MvPowerSeries σ R) u
+  have hfg : (f : MvPowerSeries σ R) * g = 1 := mul_invOfUnit _ _ hu.symm
+  have hgf : g * (f : MvPowerSeries σ R) = 1 := invOfUnit_mul _ _ hu.symm
+  have hUF : ((U⁻¹ : (IsRestricted.subring (R := Completion R) c)ˣ) :
+      MvPowerSeries σ (Completion R)) * map ι f = 1 := by
+    simpa [hU, F] using congrArg Subtype.val U.inv_mul
+  have hgU : map ι g = ((U⁻¹ : (IsRestricted.subring (R := Completion R) c)ˣ) :
+      MvPowerSeries σ (Completion R)) :=
+    (left_inv_eq_right_inv hUF (by rw [← map_mul, hfg, map_one])).symm
+  have hgU' (t : σ →₀ ℕ) : ‖coeff t g‖ = ‖coeff t ((U⁻¹ : (IsRestricted.subring
+      (R := Completion R) c)ˣ) : MvPowerSeries σ (Completion R))‖ := by
+    rw [← hgU, coeff_map, hι]
+  let G : IsRestricted.subring (R := R) c :=
+    ⟨g, (U⁻¹ : (IsRestricted.subring (R := Completion R) c)ˣ).val.property.of_norm_coeff_le
+      (C := 1) fun t ↦ by rw [hgU', one_mul]⟩
+  -- `f` is a unit with inverse `G`, of norm `‖U⁻¹‖ = ‖F‖⁻¹ = ‖f‖⁻¹`.
+  let V : (IsRestricted.subring (R := R) c)ˣ :=
+    ⟨f, G, Subtype.ext (by simpa [G] using hfg), Subtype.ext (by simpa [G] using hgf)⟩
+  have hV : (V : IsRestricted.subring (R := R) c) = f := Units.val_mk ..
+  have hV' : ((V⁻¹ : (IsRestricted.subring (R := R) c)ˣ) : IsRestricted.subring (R := R) c) =
+      G := by
+    simp only [V, Units.inv_mk, Units.val_mk]
+  rw [← hV, Units.isNormMulUnit_iff_norm_inv, hV, hV']
+  rw [← hU, Units.isNormMulUnit_iff_norm_inv] at hF
+  rw [TauCeti.MvPowerSeries.norm_eq_of_norm_coeff_eq hgU', hF, hU,
+    TauCeti.MvPowerSeries.norm_eq_of_norm_coeff_eq hFf]
 
 section NormMulClass
 
@@ -180,7 +241,8 @@ theorem norm_coeff_mul_prod_lt_of_isUnit {f : IsRestricted.subring (R := R) c} (
   have hfg' : (f : MvPowerSeries σ R) * g = 1 := congrArg Subtype.val hfg
   have hf0 : (f : MvPowerSeries σ R) ≠ 0 := fun h ↦ zero_ne_one (by rw [← hfg', h, zero_mul])
   have hg0 : (g : MvPowerSeries σ R) ≠ 0 := fun h ↦ zero_ne_one (by rw [← hfg', h, mul_zero])
-  obtain ⟨i, j, hi, hj, himax, -, hdom'⟩ := f.2.exists_norm_coeff_mul_norm_coeff_lt g.2 hf0 hg0
+  obtain ⟨i, j, hi, hj, himax, -, hdom'⟩ := f.property.exists_norm_coeff_mul_norm_coeff_lt
+      g.property hf0 hg0
   -- The dominant summand of the coefficient of `f * g = 1` at `i + j` is nonzero, so `i = 0`.
   have hdom := antidiagonal_dominant norm (f : MvPowerSeries σ R) g i j
     IsUltrametricDist.isNonarchimedean_norm norm_mul (fun a ↦ (norm_neg a).symm)
@@ -188,21 +250,20 @@ theorem norm_coeff_mul_prod_lt_of_isUnit {f : IsRestricted.subring (R := R) c} (
   have hij : i + j = 0 := by
     by_contra hne
     rw [hfg', coeff_one, ite_eq_right hne, norm_zero, norm_mul] at hdom
-    exact mul_ne_zero (norm_ne_zero_iff.mpr (f.2.coeff_ne_zero_of_achievesGaussNorm hf0 hi))
-      (norm_ne_zero_iff.mpr (g.2.coeff_ne_zero_of_achievesGaussNorm hg0 hj)) hdom.symm
+    exact mul_ne_zero (norm_ne_zero_iff.mpr (f.property.coeff_ne_zero_of_achievesGaussNorm hf0 hi))
+      (norm_ne_zero_iff.mpr (g.property.coeff_ne_zero_of_achievesGaussNorm hg0 hj)) hdom.symm
   obtain rfl : i = 0 := (add_eq_zero.mp hij).1
   have hlt := himax t ht
   rwa [zero_add, ← hi, Finsupp.prod_zero_index, mul_one, coeff_zero_eq_constantCoeff_apply] at hlt
 
-/-- **The units of the ring of restricted series.** Over a complete ultrametric normed ring with
+/-- **The units of the ring of restricted series.** Over an ultrametric normed ring with
 multiplicative norm, a restricted series is a unit exactly when its constant coefficient is a unit
 and strictly dominates the weighted norm of every other coefficient. -/
-theorem isUnit_iff_isUnit_constantCoeff_and_norm_coeff_mul_prod_lt [CompleteSpace R]
+theorem isUnit_iff_isUnit_constantCoeff_and_norm_coeff_mul_prod_lt
     (f : IsRestricted.subring (R := R) c) :
     IsUnit f ↔ IsUnit (constantCoeff (f : MvPowerSeries σ R)) ∧
       ∀ t ≠ 0, ‖coeff t (f : MvPowerSeries σ R)‖ * t.prod (c · ^ ·) <
         ‖constantCoeff (f : MvPowerSeries σ R)‖ := by
-  have := NormMulClass.toNormOneClass (α := R)
   refine ⟨fun hf ↦ ⟨(hf.map (IsRestricted.subring (R := R) c).subtype).map _,
     fun t ht ↦ norm_coeff_mul_prod_lt_of_isUnit hf ht⟩, fun ⟨h0, h⟩ ↦ ?_⟩
   exact (isNormMulUnit_of_norm_coeff_mul_prod_lt ((isNormMulUnit_iff_isUnit _).mpr h0) h).isUnit
@@ -213,11 +274,11 @@ end NormedRing
 
 section NormedDivisionRing
 
-variable {σ K : Type*} [NormedDivisionRing K] [IsUltrametricDist K] [CompleteSpace K] {c : σ → ℝ}
+variable {σ K : Type*} [NormedDivisionRing K] [IsUltrametricDist K] {c : σ → ℝ}
   [∀ i, Fact (0 < c i)]
 
-/-- **The units of a Tate algebra over a division ring.** Over a complete ultrametric normed
-division ring, for instance a field, a restricted series is a unit exactly when its constant
+/-- **The units of a Tate algebra over a division ring.** Over an ultrametric normed division
+ring, for instance a field, a restricted series is a unit exactly when its constant
 coefficient is nonzero and strictly dominates the weighted norm of every other coefficient, that
 is, when the constant coefficient is the only one attaining the Gauss norm. -/
 theorem isUnit_iff_constantCoeff_ne_zero_and_norm_coeff_mul_prod_lt
@@ -226,6 +287,25 @@ theorem isUnit_iff_constantCoeff_ne_zero_and_norm_coeff_mul_prod_lt
       ∀ t ≠ 0, ‖coeff t (f : MvPowerSeries σ K)‖ * t.prod (c · ^ ·) <
         ‖constantCoeff (f : MvPowerSeries σ K)‖ := by
   rw [isUnit_iff_isUnit_constantCoeff_and_norm_coeff_mul_prod_lt, isUnit_iff_ne_zero]
+
+/-- **Small perturbations of constants are units.** Over an ultrametric normed division ring, a
+restricted series within less than `‖a‖` of a constant `a` is a unit. Unlike the Neumann series
+criterion `MvPowerSeries.isNormMulUnit_of_norm_sub_C_lt`, this needs no completeness. -/
+theorem isUnit_of_norm_sub_C_lt {a : K} {f : IsRestricted.subring (R := K) c}
+    (hf : ‖f - ⟨C a, isRestricted_C c a⟩‖ < ‖a‖) : IsUnit f := by
+  classical
+  -- The constant coefficient of `f` has norm `‖a‖`, so it is nonzero and dominates.
+  have hcoeff (t : σ →₀ ℕ) : ‖coeff t (f : MvPowerSeries σ K) - if t = 0 then a else 0‖ *
+      t.prod (c · ^ ·) < ‖a‖ := by
+    simpa [coeff_C] using (norm_coeff_mul_prod_le _ t).trans_lt hf
+  have h0 : ‖constantCoeff (f : MvPowerSeries σ K)‖ = ‖a‖ := by
+    have h : ‖constantCoeff (f : MvPowerSeries σ K) - a‖ < ‖a‖ := by simpa using hcoeff 0
+    rw [← sub_add_cancel (constantCoeff (f : MvPowerSeries σ K)) a,
+      IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm h.ne, max_eq_right h.le]
+  refine (isUnit_iff_constantCoeff_ne_zero_and_norm_coeff_mul_prod_lt f).2 ⟨?_, fun t ht ↦ ?_⟩
+  · rw [← norm_ne_zero_iff, h0]
+    exact ((norm_nonneg _).trans_lt hf).ne'
+  · simpa [ht, h0] using hcoeff t
 
 end NormedDivisionRing
 

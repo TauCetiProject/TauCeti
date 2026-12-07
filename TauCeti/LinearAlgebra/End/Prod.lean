@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.LinearAlgebra.Semisimple
 import TauCeti.LinearAlgebra.End.Aeval
@@ -14,20 +15,29 @@ import TauCeti.RingTheory.SimpleModule.Basic
 # Products of endomorphisms
 
 This file proves that nilpotence and semisimplicity are preserved by componentwise products of
-endomorphisms, and describes the endomorphisms commuting with a componentwise product `f × g`
-when `f` and `g` have coprime minimal polynomials: they are themselves componentwise products.
-Since the minimal polynomial of `f × g` divides the product of those of `f` and `g`, this
-coprimality passes to iterated products.
+endomorphisms, identifies the eigenspaces of a product `f.prodMap g`, and describes the
+endomorphisms commuting with `f × g` when `f` and `g` have coprime minimal polynomials: they are
+themselves componentwise products. Since the minimal polynomial of `f × g` divides the product of
+those of `f` and `g`, this coprimality passes to iterated products. For `f` nilpotent and `g`
+bijective, it also identifies the two summands of the Fitting decomposition of a conjugate of
+`f × g` with the images of the two factors.
 
 ## Main declarations
 
+* `Module.End.prodMap_pow`: a power of `f.prodMap g` is the product of the powers.
 * `IsNilpotent.prodMap`: a product of nilpotent endomorphisms is nilpotent.
 * `Module.End.IsSemisimple.prodMap`: a product of semisimple endomorphisms is semisimple.
+* `Module.End.eigenspace_prodMap`: the `μ`-eigenspace of `f.prodMap g` is the product of the
+  `μ`-eigenspaces of `f` and `g`.
 * `Module.End.commute_prodMap_iff_of_isCoprime`: if `f` and `g` have coprime minimal polynomials,
   the endomorphisms commuting with `f × g` are the products `a × b` with `a` commuting with `f`
   and `b` commuting with `g`.
 * `Module.End.isCoprime_minpoly_prodMap`: a polynomial coprime to the minimal polynomials of `f`
   and `g` is coprime to the minimal polynomial of `f × g`.
+* `LinearEquiv.apply_mem_iSup_ker_pow_conj_prodMap_iff`,
+  `LinearEquiv.apply_mem_iInf_range_pow_conj_prodMap_iff`: for `f` nilpotent and `g` bijective,
+  the generalized kernel and the stable range of `e.conj (f.prodMap g)` are the images under `e`
+  of the first and the second factor.
 -/
 
 public section
@@ -48,7 +58,7 @@ variable [Semiring K] [AddCommMonoid V] [Module K V] [AddCommMonoid W] [Module K
 /-- A power of a componentwise product of endomorphisms is the componentwise product of the
 powers. -/
 @[simp]
-private theorem _root_.Module.End.prodMap_pow (f : Module.End K V) (g : Module.End K W) (n : ℕ) :
+theorem _root_.Module.End.prodMap_pow (f : Module.End K V) (g : Module.End K W) (n : ℕ) :
     (f.prodMap g) ^ n = (f ^ n).prodMap (g ^ n) := by
   induction n with
   | zero => exact LinearMap.prodMap_one.symm
@@ -70,6 +80,55 @@ section CommSemiring
 variable {K : Type u} {V : Type v} {W : Type w}
 variable [CommSemiring K] [AddCommMonoid V] [Module K V] [AddCommMonoid W] [Module K W]
 
+/-- Iterating a conjugated product acts componentwise in the product coordinates. -/
+theorem _root_.LinearEquiv.pow_apply_conj_prodMap {M : Type*} [AddCommMonoid M] [Module K M]
+    (e : (V × W) ≃ₗ[K] M) (f : Module.End K V) (g : Module.End K W) (n : ℕ) (x : V × W) :
+    (e.conj (f.prodMap g) ^ n) (e x) = e ((f ^ n) x.1, (g ^ n) x.2) := by
+  have hp := (e.conjRingEquiv.map_pow (f.prodMap g) n).symm
+  have hc : e.conjRingEquiv (f.prodMap g) = e.conj (f.prodMap g) := by
+    ext x
+    simp only [LinearEquiv.conjRingEquiv_apply_apply, LinearEquiv.conj_apply_apply]
+  rw [hc, Module.End.prodMap_pow] at hp
+  simpa only [LinearEquiv.conjRingEquiv_apply_apply, LinearEquiv.conj_apply_apply,
+    e.symm_apply_apply, LinearMap.prodMap_apply] using
+    congrArg (fun a : Module.End K M ↦ a (e x)) hp
+
+/-- **The generalized kernel of a conjugated product.** If `f` is nilpotent and `g` is injective,
+the generalized kernel `⨆ n, ker (h ^ n)` of `h = e.conj (f.prodMap g)` is the image under `e` of
+the first factor: it is the nilpotent summand of the Fitting decomposition of `h`. -/
+theorem _root_.LinearEquiv.apply_mem_iSup_ker_pow_conj_prodMap_iff {M : Type*}
+    [AddCommMonoid M] [Module K M] (e : (V × W) ≃ₗ[K] M) {f : Module.End K V}
+    {g : Module.End K W} (hf : IsNilpotent f) (hg : Function.Injective g) (x : V × W) :
+    e x ∈ ⨆ n, ker (e.conj (f.prodMap g) ^ n) ↔ x.2 = 0 := by
+  rw [Submodule.mem_iSup_of_directed (fun n ↦ ker (e.conj (f.prodMap g) ^ n))
+    (e.conj (f.prodMap g)).iterateKer.monotone.directed_le]
+  simp only [mem_ker, e.pow_apply_conj_prodMap, LinearEquiv.map_eq_zero_iff, Prod.mk_eq_zero]
+  refine ⟨fun ⟨n, _, hn⟩ ↦ ?_, fun hx ↦ ?_⟩
+  · rw [FunLike.coe_pow_eq_iterate] at hn
+    exact hg.iterate n (hn.trans (Function.iterate_fixed (map_zero g) n).symm)
+  · obtain ⟨n, hn⟩ := hf
+    exact ⟨n, by rw [hn, LinearMap.zero_apply], by rw [hx, map_zero]⟩
+
+/-- **The stable range of a conjugated product.** If `f` is nilpotent and `g` is surjective, the
+stable range `⨅ n, range (h ^ n)` of `h = e.conj (f.prodMap g)` is the image under `e` of the
+second factor: it is the invertible summand of the Fitting decomposition of `h`. -/
+theorem _root_.LinearEquiv.apply_mem_iInf_range_pow_conj_prodMap_iff {M : Type*}
+    [AddCommMonoid M] [Module K M] (e : (V × W) ≃ₗ[K] M) {f : Module.End K V}
+    {g : Module.End K W} (hf : IsNilpotent f) (hg : Function.Surjective g) (x : V × W) :
+    e x ∈ ⨅ n, range (e.conj (f.prodMap g) ^ n) ↔ x.1 = 0 := by
+  simp only [Submodule.mem_iInf, mem_range]
+  refine ⟨fun hx ↦ ?_, fun hx n ↦ ?_⟩
+  · obtain ⟨n, hn⟩ := hf
+    obtain ⟨y, hy⟩ := hx n
+    obtain ⟨z, rfl⟩ := e.surjective y
+    rw [e.pow_apply_conj_prodMap, e.injective.eq_iff] at hy
+    rw [← hy, hn, LinearMap.zero_apply]
+  · obtain ⟨w, hw⟩ : ∃ w, (g ^ n) w = x.2 := by
+      rw [FunLike.coe_pow_eq_iterate]
+      exact hg.iterate n x.2
+    refine ⟨e (0, w), ?_⟩
+    rw [e.pow_apply_conj_prodMap, map_zero, hw, ← hx]
+
 /-- Evaluating a polynomial at a componentwise product of endomorphisms is the componentwise
 product of the evaluations. -/
 private theorem _root_.Module.End.aeval_prodMap (f : Module.End K V) (g : Module.End K W)
@@ -86,6 +145,15 @@ section CommRing
 
 variable {K : Type u} {V : Type v} {W : Type w}
 variable [CommRing K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+
+/-- The `μ`-eigenspace of a componentwise product of endomorphisms is the product of the
+`μ`-eigenspaces of the factors. -/
+theorem _root_.Module.End.eigenspace_prodMap (f : Module.End K V) (g : Module.End K W) (μ : K) :
+    Module.End.eigenspace (f.prodMap g) μ =
+      (Module.End.eigenspace f μ).prod (Module.End.eigenspace g μ) := by
+  rw [Module.End.eigenspace_def, Module.End.eigenspace_def, Module.End.eigenspace_def,
+    ← LinearMap.ker_prodMap]
+  congr 1
 
 /-- The componentwise product of two semisimple endomorphisms is semisimple. -/
 theorem _root_.Module.End.IsSemisimple.prodMap {f : Module.End K V} {g : Module.End K W}

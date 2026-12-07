@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorField.Pullback
 public import Mathlib.LinearAlgebra.Determinant
 import Mathlib.Geometry.Manifold.MFDeriv.Tangent
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.CoordChange
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -110,8 +111,8 @@ theorem mpullback_extChartAt_symm_apply_eq_tangentCoordChange (V : (x : M) → T
         (mpullback 𝓘(𝕜, E) I (extChartAt I x₁).symm V (extChartAt I x₁ p)) := by
   have h₁' : p ∈ (chartAt H x₁).source := by rwa [← extChartAt_source I]
   have h₂' : p ∈ (chartAt H x₂).source := by rwa [← extChartAt_source I]
-  rw [mpullback_extChartAt_symm_apply_eq_mfderiv V h₁,
-    mpullback_extChartAt_symm_apply_eq_mfderiv V h₂,
+  rw [mpullback_extChartAt_symm_apply_eq_mfderiv V h₁ (by simp [I.range_eq_univ]),
+    mpullback_extChartAt_symm_apply_eq_mfderiv V h₂ (by simp [I.range_eq_univ]),
     (hasMFDerivAt_extChartAt h₁').mfderiv, (hasMFDerivAt_extChartAt h₂').mfderiv,
     mfderiv_chartAt_eq_tangentCoordChange h₁', mfderiv_chartAt_eq_tangentCoordChange h₂']
   exact (tangentCoordChange_comp ⟨⟨mem_extChartAt_source p, h₁⟩, h₂⟩).symm
@@ -135,12 +136,11 @@ theorem hasFDerivAt_mpullback_extChartAt_symm_of_eq_zero
   -- vanishes.
   have hU : DifferentiableAt 𝕜 (mpullback 𝓘(𝕜, E) I (extChartAt I x).symm V)
       (extChartAt I x x) := by
-    have h := MDifferentiableWithinAt.differentiableWithinAt_mpullbackWithin_extChartAt_symm
-      (s := univ) hV.mdifferentiableWithinAt
-    rw [I.range_eq_univ, mpullbackWithin_univ, preimage_univ, inter_univ] at h
-    exact h.differentiableAt univ_mem
+    have h := hV.differentiableAt_mpullbackWithin_extChartAt_symm
+    rwa [I.range_eq_univ, mpullbackWithin_univ] at h
   have hU₀ : mpullback 𝓘(𝕜, E) I (extChartAt I x).symm V (extChartAt I x x) = 0 := by
-    rw [mpullback_extChartAt_symm_apply_eq_mfderiv V (mem_extChartAt_source x), hV₀]
+    rw [mpullback_extChartAt_symm_apply_eq_mfderiv V (mem_extChartAt_source x)
+      (by simp [I.range_eq_univ]), hV₀]
     exact map_zero _
   -- The transition map to the chart at `x'` is `C¹` near the chart image of `x`, so its derivative
   -- is continuous there.
@@ -151,9 +151,6 @@ theorem hasFDerivAt_mpullback_extChartAt_symm_of_eq_zero
     have h := contDiffWithinAt_ext_coord_change (n := 1) x' x hmem
     rw [I.range_eq_univ, contDiffWithinAt_univ] at h
     exact (h.fderiv_right (m := 0) (by norm_num)).continuousAt
-  have hBx : fderiv 𝕜 (extChartAt I x' ∘ (extChartAt I x).symm) (extChartAt I x x) =
-      tangentCoordChange I x x' x := by
-    rw [tangentCoordChange_def, I.range_eq_univ, fderivWithin_univ]
   -- The transition map back to the chart at `x` has derivative `tangentCoordChange I x' x x`.
   have hg : HasFDerivAt (extChartAt I x ∘ (extChartAt I x').symm) (tangentCoordChange I x' x x)
       (extChartAt I x' x) := by
@@ -165,7 +162,7 @@ theorem hasFDerivAt_mpullback_extChartAt_symm_of_eq_zero
   -- Differentiating `y ↦ B y (U y)` at a zero of `U` kills the second-derivative term.
   have h₁ := (HasFDerivWithinAt.clm_apply_of_eq_zero hB.continuousWithinAt
     hU.hasFDerivAt.hasFDerivWithinAt hU₀).hasFDerivAt univ_mem
-  rw [hBx, ← hgx] at h₁
+  rw [fderiv_extChartAt_comp_extChartAt_symm x x' x, ← hgx] at h₁
   have h₂ := h₁.comp (extChartAt I x' x) hg
   rw [hgx] at h₂
   -- Near the chart image of `x`, the coordinate field in the chart at `x'` is the coordinate field
@@ -177,12 +174,9 @@ theorem hasFDerivAt_mpullback_extChartAt_symm_of_eq_zero
     ⟨_, (extChartAt I x').map_target hz', (extChartAt I x').right_inv hz'⟩
   have hp : p ∈ (extChartAt I x).source := by
     simpa only [mem_preimage, (extChartAt I x').left_inv hp'] using hz
-  have hBp : fderiv 𝕜 (extChartAt I x' ∘ (extChartAt I x).symm) (extChartAt I x p) =
-      tangentCoordChange I x x' p := by
-    rw [tangentCoordChange_def, I.range_eq_univ, fderivWithin_univ]
   rw [Function.comp_apply, Function.comp_apply, (extChartAt I x').left_inv hp',
     mpullback_extChartAt_symm_apply_eq_tangentCoordChange V hp hp']
-  simp only [hBp]
+  simp only [fderiv_extChartAt_comp_extChartAt_symm x x' p]
 
 /-- **Chart change at a zero of a vector field.** At a zero `x` of a vector field `V`
 differentiable at `x`, the derivative of the coordinate field of `V` in the extended chart at `x'`

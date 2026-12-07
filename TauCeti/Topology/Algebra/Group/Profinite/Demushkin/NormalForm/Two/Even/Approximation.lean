@@ -213,7 +213,7 @@ theorem exists_continuousMulEquiv_apply_demushkinWordTwoEven_zero_eq_of_forall_c
     obtain ⟨v, hv, hvz⟩ := Submodule.mem_map.mp hzδ
     choose ω hωX hωv using fun i ↦
       mem_gradedPieceOf_iff.mp (Submodule.mem_pi.mp hv i (Set.mem_univ i))
-    refine ⟨ω, fun i ↦ mem_inf.mpr ⟨hωX i, pLowerCentralSeries_antitone hm (ω i).2⟩, ?_⟩
+    refine ⟨ω, fun i ↦ mem_inf.mpr ⟨hωX i, pLowerCentralSeries_antitone hm (ω i).property⟩, ?_⟩
     rw [funext hωv, hvz]
 
 /-- **The even-rank dyadic relators, up to tails.** Let `n ≥ 2` be even and let `r ∈ λ_1(F)` be a
@@ -233,7 +233,6 @@ theorem exists_continuousMulEquiv_apply_eq_padicPow_mul_demushkinWordNeTwo_mul_p
           demushkinWordNeTwo 2 n (freeProPGen 2 n) *
           (((List.finRange n).drop 2).map fun i ↦
             (isProP_freeProP 2 (Fin n)).padicPow (of i) (a i)).prod := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have hn2 : 2 ≤ n := by
     obtain ⟨k, hk⟩ := hn
     omega
@@ -302,7 +301,6 @@ theorem exists_continuousMulEquiv_apply_eq_padicPow_mul_labuteComm_mul
           (demushkinWordNeTwo 0 (n - 2) (fun i ↦ freeProPGen 2 n (i + 2)) *
             (((List.finRange n).drop 2).map fun i ↦
               (isProP_freeProP 2 (Fin n)).padicPow (of i) (a i)).prod) := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have hn2 : 2 ≤ n := by
     obtain ⟨k, hk⟩ := hn
     omega

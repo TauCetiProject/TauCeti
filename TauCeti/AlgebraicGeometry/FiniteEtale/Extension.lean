@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.PuncturedSpectrum.Sections
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.NonZeroDivisors
 import TauCeti.RingTheory.Etale.PuncturedFiniteness
 
-import TauCeti.AlgebraicGeometry.AffineScheme
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.RamificationLocus
 
 /-!
@@ -48,8 +48,12 @@ sections are finite étale over `A`. Applied to the restriction of `Spec B` for 
   sections is automatic, so the cover extends exactly when its sections are étale over `A`.
 * `TauCeti.IsLocalRing.isTorsionFree_sections`: the sections of a finite étale cover of the
   punctured spectrum are torsion free.
-* `TauCeti.IsLocalRing.finiteEtale_tensorProduct_sections`: their base change to `A_𝔭` is finite
+* `TauCeti.IsLocalRing.finiteEtale_tensorProduct_sections_of_comap_ne`: their base change to an
+  `A`-algebra with no prime over the maximal ideal is finite étale; in particular
+  (`TauCeti.IsLocalRing.finiteEtale_tensorProduct_sections`) their base change to `A_𝔭` is finite
   étale for every prime `𝔭` other than the maximal ideal.
+* `TauCeti.IsLocalRing.formallyEtale_localization_away_sections`: their localization away from an
+  element of the maximal ideal is formally étale over `A`.
 * `TauCeti.IsLocalRing.finite_sections`: over a Noetherian local domain of depth at least two,
   they are a finite `A`-module.
 
@@ -182,6 +186,51 @@ theorem isTorsionFree_sections (V : FiniteEtaleScheme (puncturedSpectrum A).toSc
   (V.obj.hom ≫ (puncturedSpectrum A).ι).isTorsionFree_appTop
 
 /-- Let `A` be a Noetherian local ring of depth at least two and `V` a finite étale cover of its
+punctured spectrum. For every `A`-algebra `B` none of whose primes lies over the maximal ideal,
+the base change `B ⊗[A] Γ(V, ⊤)` of the sections of `V` is finite étale over `B`. -/
+theorem finiteEtale_tensorProduct_sections_of_comap_ne (hdepth : 2 ≤ depth (ModuleCat.of A A))
+    (V : FiniteEtaleScheme (puncturedSpectrum A).toScheme) (B : Type u) [CommRing B]
+    [Algebra A B] (hB : ∀ q : Ideal B, q.IsPrime → q.comap (algebraMap A B) ≠ maximalIdeal A) :
+    letI := (((Scheme.ΓSpecIso (.of A)).inv ≫
+      (V.obj.hom ≫ (puncturedSpectrum A).ι).appTop).hom).toAlgebra
+    Module.Finite B (B ⊗[A] Γ(V.obj.left, ⊤)) ∧ Algebra.Etale B (B ⊗[A] Γ(V.obj.left, ⊤)) := by
+  let U := puncturedSpectrum A
+  let φ := (Scheme.ΓSpecIso (.of A)).inv ≫ (V.obj.hom ≫ U.ι).appTop
+  let C := Γ(V.obj.left, ⊤)
+  let := φ.hom.toAlgebra
+  let j := Spec.map (CommRingCat.ofHom (algebraMap A B))
+  -- `Spec B ⟶ Spec A` factors through the punctured spectrum, as no prime of `B` lies over the
+  -- maximal ideal.
+  have hj : Set.range j ⊆ Set.range U.ι := by
+    rintro _ ⟨x, rfl⟩
+    rw [Scheme.Opens.range_ι]
+    exact (mem_puncturedSpectrum_iff A _).2 fun hx ↦
+      hB x.asIdeal x.isPrime (congrArg PrimeSpectrum.asIdeal hx)
+  let j' := IsOpenImmersion.lift U.ι j hj
+  have hj' : j' ≫ U.ι = j := IsOpenImmersion.lift_fac _ _ _
+  -- Pasting with the reconstruction square, the base change of `V` along `j'` is the base change
+  -- of `Spec C ⟶ Spec A` along `j`, that is, `Spec (B ⊗[A] C)`.
+  have sq : IsPullback (pullback.snd V.obj.hom j')
+      (pullback.fst V.obj.hom j' ≫ V.obj.left.toSpecΓ) j (Spec.map φ) := by
+    have := (IsPullback.of_hasPullback V.obj.hom j').paste_horiz
+      (isPullback_puncturedSpectrum_toSpecΓ A hdepth V.obj.hom).flip
+    rw [← hj']
+    exact this.flip
+  let e := sq.isoPullback ≪≫ pullbackSpecIso A B C
+  have he : Spec.map (CommRingCat.ofHom (algebraMap B (B ⊗[A] C))) =
+      e.inv ≫ pullback.snd V.obj.hom j' := by
+    simp only [e, Iso.trans_inv, Category.assoc, IsPullback.isoPullback_inv_fst]
+    exact (pullbackSpecIso_inv_fst' A B C).symm
+  have hfin : IsFinite (Spec.map (CommRingCat.ofHom (algebraMap B (B ⊗[A] C)))) := by
+    rw [he]
+    infer_instance
+  have het : Etale (Spec.map (CommRingCat.ofHom (algebraMap B (B ⊗[A] C)))) := by
+    rw [he]
+    infer_instance
+  exact ⟨RingHom.finite_algebraMap.1 ((IsFinite.SpecMap_iff _).1 hfin),
+    RingHom.etale_algebraMap.1 ((HasRingHomProperty.Spec_iff (P := @Etale)).1 het)⟩
+
+/-- Let `A` be a Noetherian local ring of depth at least two and `V` a finite étale cover of its
 punctured spectrum. For every prime `𝔭` other than the maximal ideal, the base change
 `A_𝔭 ⊗[A] Γ(V, ⊤)` of the sections of `V` is finite étale over `A_𝔭`. -/
 theorem finiteEtale_tensorProduct_sections (hdepth : 2 ≤ depth (ModuleCat.of A A))
@@ -190,49 +239,38 @@ theorem finiteEtale_tensorProduct_sections (hdepth : 2 ≤ depth (ModuleCat.of A
     letI := (((Scheme.ΓSpecIso (.of A)).inv ≫
       (V.obj.hom ≫ (puncturedSpectrum A).ι).appTop).hom).toAlgebra
     Module.Finite (Localization.AtPrime p) (Localization.AtPrime p ⊗[A] Γ(V.obj.left, ⊤)) ∧
-      Algebra.Etale (Localization.AtPrime p) (Localization.AtPrime p ⊗[A] Γ(V.obj.left, ⊤)) := by
-  let U := puncturedSpectrum A
-  let φ := (Scheme.ΓSpecIso (.of A)).inv ≫ (V.obj.hom ≫ U.ι).appTop
+      Algebra.Etale (Localization.AtPrime p) (Localization.AtPrime p ⊗[A] Γ(V.obj.left, ⊤)) :=
+  -- A prime of `A_𝔭` lies over a prime contained in `𝔭`, so not over the maximal ideal.
+  finiteEtale_tensorProduct_sections_of_comap_ne A hdepth V _ fun q hq hqm ↦ hp <|
+    ((maximalIdeal.isMaximal A).eq_of_le ‹p.IsPrime›.ne_top (hqm ▸ (Ideal.comap_mono
+      (IsLocalRing.le_maximalIdeal hq.ne_top)).trans
+        Localization.AtPrime.under_maximalIdeal.le)).symm
+
+/-- Let `A` be a Noetherian local ring of depth at least two and `V` a finite étale cover of its
+punctured spectrum. For `a` in the maximal ideal, the localization of the sections of `V` away
+from `a` is formally étale over `A`: it is the ring of sections of `V` over the basic open `D(a)`,
+which lies in the punctured spectrum. -/
+theorem formallyEtale_localization_away_sections (hdepth : 2 ≤ depth (ModuleCat.of A A))
+    (V : FiniteEtaleScheme (puncturedSpectrum A).toScheme) {a : A} (ha : a ∈ maximalIdeal A) :
+    letI := (((Scheme.ΓSpecIso (.of A)).inv ≫
+      (V.obj.hom ≫ (puncturedSpectrum A).ι).appTop).hom).toAlgebra
+    Algebra.FormallyEtale A (Localization.Away (algebraMap A Γ(V.obj.left, ⊤) a)) := by
   let C := Γ(V.obj.left, ⊤)
-  let := φ.hom.toAlgebra
-  let Ap := Localization.AtPrime p
-  let j := Spec.map (CommRingCat.ofHom (algebraMap A Ap))
-  -- `Spec A_𝔭 ⟶ Spec A` factors through the punctured spectrum, as primes of `A_𝔭` pull back
-  -- into `𝔭`.
-  have hj : Set.range j ⊆ Set.range U.ι := by
-    rintro _ ⟨x, rfl⟩
-    rw [Scheme.Opens.range_ι]
-    refine (mem_puncturedSpectrum_iff A _).2 fun hx ↦ hp ?_
-    have hle : x.asIdeal.comap (algebraMap A Ap) ≤ p :=
-      calc x.asIdeal.comap (algebraMap A Ap) ≤ (maximalIdeal Ap).comap (algebraMap A Ap) :=
-            Ideal.comap_mono (IsLocalRing.le_maximalIdeal x.2.ne_top)
-        _ = p := Localization.AtPrime.under_maximalIdeal
-    have hx' : x.asIdeal.comap (algebraMap A Ap) = maximalIdeal A :=
-      congrArg PrimeSpectrum.asIdeal hx
-    exact ((maximalIdeal.isMaximal A).eq_of_le ‹p.IsPrime›.ne_top (hx' ▸ hle)).symm
-  let j' := IsOpenImmersion.lift U.ι j hj
-  have hj' : j' ≫ U.ι = j := IsOpenImmersion.lift_fac _ _ _
-  -- Pasting with the reconstruction square, the base change of `V` along `j'` is the base change
-  -- of `Spec C ⟶ Spec A` along `j`, that is, `Spec (A_𝔭 ⊗[A] C)`.
-  have sq : IsPullback (pullback.snd V.obj.hom j')
-      (pullback.fst V.obj.hom j' ≫ V.obj.left.toSpecΓ) j (Spec.map φ) := by
-    have := (IsPullback.of_hasPullback V.obj.hom j').paste_horiz
-      (isPullback_puncturedSpectrum_toSpecΓ A hdepth V.obj.hom).flip
-    rw [← hj']
-    exact this.flip
-  let e := sq.isoPullback ≪≫ pullbackSpecIso A Ap C
-  have he : Spec.map (CommRingCat.ofHom (algebraMap Ap (Ap ⊗[A] C))) =
-      e.inv ≫ pullback.snd V.obj.hom j' := by
-    simp only [e, Iso.trans_inv, Category.assoc, IsPullback.isoPullback_inv_fst]
-    exact (pullbackSpecIso_inv_fst' A Ap C).symm
-  have hfin : IsFinite (Spec.map (CommRingCat.ofHom (algebraMap Ap (Ap ⊗[A] C)))) := by
-    rw [he]
-    infer_instance
-  have het : Etale (Spec.map (CommRingCat.ofHom (algebraMap Ap (Ap ⊗[A] C)))) := by
-    rw [he]
-    infer_instance
-  exact ⟨RingHom.finite_algebraMap.1 ((IsFinite.SpecMap_iff _).1 hfin),
-    RingHom.etale_algebraMap.1 ((HasRingHomProperty.Spec_iff (P := @Etale)).1 het)⟩
+  let := (((Scheme.ΓSpecIso (.of A)).inv ≫
+    (V.obj.hom ≫ (puncturedSpectrum A).ι).appTop).hom).toAlgebra
+  let Aa := Localization.Away a
+  -- No prime of `A_a` lies over the maximal ideal, which contains `a`.
+  obtain ⟨-, het⟩ := finiteEtale_tensorProduct_sections_of_comap_ne A hdepth V Aa fun q hq hqm ↦
+    hq.ne_top <| Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_comap.mp (hqm ▸ ha))
+      (IsLocalization.Away.algebraMap_isUnit a)
+  have : Algebra.FormallyEtale A (Aa ⊗[A] C) := Algebra.FormallyEtale.comp A Aa _
+  have : Algebra.FormallyEtale A (C ⊗[A] Aa) := .of_equiv (Algebra.TensorProduct.comm A Aa C)
+  -- `C ⊗[A] A_a` is the localization of `C` away from the image of `a`.
+  have : IsLocalization (Submonoid.powers (algebraMap A C a)) (C ⊗[A] Aa) := by
+    rw [← Submonoid.map_powers]
+    exact IsLocalization.tensor Aa (Submonoid.powers a)
+  exact .of_equiv ((IsLocalization.algEquiv (Submonoid.powers (algebraMap A C a))
+    (C ⊗[A] Aa) (Localization.Away (algebraMap A C a))).restrictScalars A)
 
 /-- Let `A` be a Noetherian local domain of depth at least two. The sections of a finite étale
 cover of the punctured spectrum of `A` form a finite `A`-module. The algebra structure is induced

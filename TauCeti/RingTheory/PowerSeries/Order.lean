@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.PowerSeries.Order
+-- Proof-only: truncation split and multivariate order-Cauchy limit.
+import Mathlib.RingTheory.PowerSeries.Trunc
+import TauCeti.RingTheory.MvPowerSeries.Order
 
 /-!
 # Self-multiplication cancellation and orders of power series
 
 A formal power series fixed by multiplication with a series of zero constant coefficient is zero:
-if `f = g * f` in `R⟦X⟧` and `constantCoeff g = 0`, then `f = 0`.
+if `constantCoeff g = 0`, then `f = g * f` in `R⟦X⟧` holds exactly when `f = 0`.
 
 This is the uniqueness engine for recursively defined power series: two solutions of the same
 recurrence have a difference `f` satisfying exactly such a fixed-point equation, with the `g`
@@ -21,31 +25,50 @@ Multiplication on either side works, and neither form needs commutativity.
 
 An injective map of coefficient semirings preserves the order of a power series: it sends
 nonzero coefficients to nonzero coefficients. Mathlib records only the inequality
-`PowerSeries.le_order_map`.
+`PowerSeries.le_order_map`. Along any semiring homomorphism `φ : R →+* S`, a ring endomorphism of
+`R⟦X⟧` that sends constant series in `ker φ` into `ker (map φ)` and sends `X` to a series whose
+constant coefficient vanishes under `φ` cannot lower the order of images under `map φ`. Applied to
+an automorphism and its inverse, it shows that such automorphisms preserve the order of the
+reduction, the Weierstrass degree over a complete local ring.
 
 Power series constructed degree by degree are limits of approximations whose consecutive terms
 agree in more and more low degrees; `PowerSeries.exists_forall_le_order_sub` supplies the limit.
 
-A series `X ^ k * f` with `constantCoeff f ≠ 0` has order exactly `k`, over any semiring.
+Multiplying by `X ^ k` raises the order by exactly `k`, over any semiring. If `f` has order at
+least `n`, the coefficient of `X ^ (n * k)` in `f ^ k` is the `k`-th power of that of `X ^ n` in
+`f`.
 
 ## Main results
 
-* `PowerSeries.eq_zero_of_self_eq_mul_self`: `constantCoeff g = 0` and `f = g * f` give `f = 0`.
-* `PowerSeries.eq_zero_of_self_eq_self_mul`: the same for `f = f * g`.
+* `PowerSeries.right_eq_mul_iff_eq_zero`: if `constantCoeff g = 0`, then `f = g * f ↔ f = 0`.
+* `PowerSeries.left_eq_mul_iff_eq_zero`: the same for `f = f * g`.
 * `PowerSeries.order_map_of_injective`: injective coefficient maps preserve orders.
+* `PowerSeries.span_coeff_le_ker_iff`: a ring homomorphism vanishes on the coefficients below
+  degree `N` iff the mapped series has order at least `N`.
 * `PowerSeries.exists_forall_le_order_sub`: a sequence whose consecutive terms agree below degree
   `n` has a limit agreeing with its `n`-th term below degree `n`.
-
-* `PowerSeries.order_X_pow_mul_of_constantCoeff_ne_zero`: `X ^ k * f` has order `k` when `f` has
-  nonzero constant coefficient.
+* `PowerSeries.order_X_pow_mul`: `X ^ k * f` has order `k + order f`.
+* `PowerSeries.order_map_le_order_map_apply`: an endomorphism of `R⟦X⟧` that sends constant series
+  in `ker φ` into `ker (map φ)` and sends `X` to a series whose constant coefficient vanishes
+  under `φ` does not lower the order of images under `map φ`.
+* `PowerSeries.coeff_pow_mul_of_le_order`: the coefficient of `X ^ (n * k)` in `f ^ k` is
+  `(coeff n f) ^ k` when `f` has order at least `n`.
+* `PowerSeries.order_eq_zero_iff_constantCoeff_ne_zero`: `f` has order `0` exactly when its
+  constant coefficient is nonzero.
+* `PowerSeries.order_eq_one_iff`: `f` has order `1` exactly when `coeff 1 f ≠ 0` and
+  `constantCoeff f = 0`.
+* `PowerSeries.coeff_pow_eq_zero_of_lt`: if `constantCoeff g = 0` and `n < k`, then
+  `coeff n (g ^ k) = 0`.
+* `PowerSeries.coeff_eval_eq_sum_range`: evaluating a polynomial over `R⟦X⟧` at a series without
+  constant term only uses terms of degree at most `k` for the `k`-th coefficient.
 
 ## Provenance
 
 Ported from the AINTLIB `HasseWeil` project (Apache-2.0), revision `513e83879e2f`, file
 `HasseWeil/PowerSeriesHelpers.lean`, declarations `eq_zero_of_self_eq_mul_self` and
-`eq_zero_of_self_eq_self_mul`. The source states the second over a `CommSemiring`, deriving it
-from the first by `mul_comm`; that hypothesis is unnecessary, and both are stated here over a
-`Semiring`.
+`eq_zero_of_self_eq_self_mul`, here strengthened to the equivalences `right_eq_mul_iff_eq_zero` and
+`left_eq_mul_iff_eq_zero`. The source states the second over a `CommSemiring`, deriving it from the
+first by `mul_comm`; that hypothesis is unnecessary, and both are stated here over a `Semiring`.
 -/
 
 public section
@@ -60,26 +83,24 @@ private theorem eq_zero_of_order_add_one_le {f : R⟦X⟧} (h : f.order + 1 ≤ 
   by_contra hf
   exact absurd ((ENat.add_one_le_iff <| order_eq_top.not.mpr hf).mp h) (lt_irrefl _)
 
-/-- **Self-multiplication cancellation.** If `f = g * f` in `R⟦X⟧` and `g` has zero constant
-coefficient, then `f = 0`. -/
-theorem eq_zero_of_self_eq_mul_self {f g : R⟦X⟧} (hg : constantCoeff g = 0) (h : f = g * f) :
-    f = 0 := by
+/-- **Self-multiplication cancellation.** If `g` has zero constant coefficient, then `f = g * f`
+holds in `R⟦X⟧` only for `f = 0`. -/
+theorem right_eq_mul_iff_eq_zero {f g : R⟦X⟧} (hg : constantCoeff g = 0) : f = g * f ↔ f = 0 := by
+  refine ⟨fun h ↦ eq_zero_of_order_add_one_le ?_, fun h ↦ by simp [h]⟩
   -- `order g ≥ 1`, so the order of `g * f` strictly exceeds that of `f` unless `f = 0`.
-  refine eq_zero_of_order_add_one_le ?_
   have hgorder : (1 : ℕ∞) ≤ g.order := one_le_order_iff_constCoeff_eq_zero.mpr hg
   calc f.order + 1 = 1 + f.order := by rw [add_comm]
     _ ≤ g.order + f.order := by gcongr
     _ ≤ (g * f).order := le_order_mul g f
     _ = f.order := (congrArg _ h).symm
 
-/-- **Self-multiplication cancellation, other side.** If `f = f * g` in `R⟦X⟧` and `g` has zero
-constant coefficient, then `f = 0`.
+/-- **Self-multiplication cancellation, other side.** If `g` has zero constant coefficient, then
+`f = f * g` holds in `R⟦X⟧` only for `f = 0`.
 
 No commutativity is needed: `order f + order g ≤ order (f * g)` holds with the factors in either
-order, so this runs the same argument as `eq_zero_of_self_eq_mul_self`. -/
-theorem eq_zero_of_self_eq_self_mul {f g : R⟦X⟧} (hg : constantCoeff g = 0) (h : f = f * g) :
-    f = 0 := by
-  refine eq_zero_of_order_add_one_le ?_
+order, so this runs the same argument as `right_eq_mul_iff_eq_zero`. -/
+theorem left_eq_mul_iff_eq_zero {f g : R⟦X⟧} (hg : constantCoeff g = 0) : f = f * g ↔ f = 0 := by
+  refine ⟨fun h ↦ eq_zero_of_order_add_one_le ?_, fun h ↦ by simp [h]⟩
   have hgorder : (1 : ℕ∞) ≤ g.order := one_le_order_iff_constCoeff_eq_zero.mpr hg
   calc f.order + 1 ≤ f.order + g.order := by gcongr
     _ ≤ (f * g).order := le_order_mul f g
@@ -96,6 +117,50 @@ theorem order_map_of_injective {S : Type*} [Semiring S] {φ : R →+* S}
         order_le _ (by simpa [coeff_map] using (map_ne_zero_iff φ hφ).mpr (coeff_order hf))
     _ = f.order := ENat.natCast_toNat (order_eq_top.not.mpr hf)
 
+/-- A ring homomorphism `φ : R →+* S` vanishes on the ideal generated by the coefficients of a
+power series `f` in degrees below `N` if and only if `map φ f` has order at least `N`. -/
+theorem span_coeff_le_ker_iff {S : Type*} [Semiring S] (φ : R →+* S) (f : R⟦X⟧) (N : ℕ) :
+    Ideal.span ((fun k ↦ coeff k f) '' Set.Iio N) ≤ RingHom.ker φ ↔
+      (N : ℕ∞) ≤ (map φ f).order := by
+  rw [Ideal.span_le, Set.image_subset_iff, nat_le_order_iff]
+  simp [Set.subset_def]
+
+/-- Multiplying a power series by `X ^ k` raises its order by exactly `k`. -/
+@[simp]
+theorem order_X_pow_mul (k : ℕ) (f : R⟦X⟧) : (X ^ k * f).order = k + f.order := by
+  have hX : (k : ℕ∞) ≤ (X ^ k : R⟦X⟧).order :=
+    nat_le_order _ _ fun i hi ↦ by simp [coeff_X_pow, hi.ne]
+  refine le_antisymm ?_ ((add_le_add_left hX _).trans (le_order_mul _ _))
+  rcases eq_or_ne f 0 with rfl | hf
+  · simp
+  calc (X ^ k * f).order ≤ ((f.order.toNat + k : ℕ) : ℕ∞) :=
+        order_le _ (by rw [coeff_X_pow_mul]; exact coeff_order hf)
+    _ = k + f.order := by rw [Nat.cast_add, coe_toNat_order hf, add_comm]
+
+/-- **Endomorphisms preserving `ker φ` on constants do not lower the mapped order.** Let
+`φ : R →+* S` be a semiring homomorphism, and let `σ` be a ring endomorphism of `R⟦X⟧` that sends
+`C r` into `ker (map φ)` whenever `φ r = 0` and sends `X` to a series whose constant coefficient
+vanishes under `φ`. Then `(map φ f).order ≤ (map φ (σ f)).order`. -/
+theorem order_map_le_order_map_apply {S : Type*} [Semiring S] {φ : R →+* S}
+    {σ : R⟦X⟧ →+* R⟦X⟧} (hC : ∀ r, φ r = 0 → map φ (σ (C r)) = 0)
+    (hX : φ (constantCoeff (σ X)) = 0) (f : R⟦X⟧) :
+    (map φ f).order ≤ (map φ (σ f)).order := by
+  refine ENat.forall_natCast_le_iff_le.mp fun m hm ↦ ?_
+  have hP : map φ (σ (f.trunc m : R⟦X⟧)) = 0 := by
+    rw [← Polynomial.eval₂_C_X_eq_coe, eval₂_trunc_eq_sum_range]
+    simp only [map_sum, map_mul, map_pow]
+    refine Finset.sum_eq_zero fun i hi ↦ ?_
+    have hi' : φ (coeff i f) = 0 := by
+      simpa [coeff_map] using coeff_of_lt_order i
+        ((Nat.cast_lt.mpr (Finset.mem_range.mp hi)).trans_le hm)
+    simp [hC _ hi']
+  have hX' : constantCoeff (map φ (σ X)) = 0 := by
+    rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply, hX]
+  rw [f.eq_X_pow_mul_shift_add_trunc m, map_add, map_add, hP, add_zero, map_mul, map_mul,
+    map_pow, map_pow]
+  exact (le_order_pow_of_constantCoeff_eq_zero m hX').trans
+    (le_self_add.trans (le_order_mul _ _))
+
 section Ring
 
 variable {R : Type*} [Ring R]
@@ -106,29 +171,51 @@ for every `n`. -/
 theorem exists_forall_le_order_sub {f : ℕ → R⟦X⟧}
     (hf : ∀ n : ℕ, (n : ℕ∞) ≤ (f (n + 1) - f n).order) :
     ∃ g : R⟦X⟧, ∀ n : ℕ, (n : ℕ∞) ≤ (g - f n).order := by
-  -- later terms agree with the `n`-th one below degree `n`
-  have hstab (n k : ℕ) : (n : ℕ∞) ≤ (f (n + k) - f n).order := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [show f (n + (k + 1)) - f n = (f (n + k + 1) - f (n + k)) + (f (n + k) - f n) by
-        rw [← add_assoc]; abel]
-      exact (le_min ((hf (n + k)).trans' (by exact_mod_cast Nat.le_add_right n k)) ih).trans
-        (min_order_le_order_add _ _)
-  refine ⟨mk fun m ↦ coeff m (f (m + 1)), fun n ↦ nat_le_order _ _ fun i hi ↦ ?_⟩
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hi
-  have h := coeff_of_lt_order i ((hstab (i + 1) k).trans_lt' (by exact_mod_cast i.lt_succ_self))
-  rw [map_sub, sub_eq_zero] at h
-  rw [map_sub, coeff_mk, show i + k + 1 = i + 1 + k by omega, h, sub_self]
+  simpa only [order_eq_order] using MvPowerSeries.exists_forall_le_order_sub (σ := Unit) (f := f)
+    (by simpa only [order_eq_order] using hf)
 
 end Ring
 
-/-- Multiplying a power series with nonzero constant coefficient by `X ^ k` gives a series of
-order exactly `k`. -/
-theorem order_X_pow_mul_of_constantCoeff_ne_zero {f : R⟦X⟧} (hf : constantCoeff f ≠ 0) (k : ℕ) :
-    (X ^ k * f).order = (k : ℕ∞) := by
-  refine order_eq_nat.2 ⟨?_, fun i hi ↦ ?_⟩
-  · rwa [coeff_X_pow_mul', ite_eq_left le_rfl, Nat.sub_self, coeff_zero_eq_constantCoeff_apply]
-  · rw [coeff_X_pow_mul', ite_eq_right (not_le.2 hi)]
+/-- If `f` has order at least `n`, the coefficient of `X ^ (n * k)` in `f ^ k` is the `k`-th
+power of the coefficient of `X ^ n` in `f`. -/
+theorem coeff_pow_mul_of_le_order {f : R⟦X⟧} {n : ℕ} (hn : n ≤ f.order) (k : ℕ) :
+    coeff (n * k) (f ^ k) = coeff n f ^ k := by
+  obtain ⟨u, rfl⟩ := X_pow_dvd_iff.mpr fun m hm ↦
+    coeff_of_lt_order m ((Nat.cast_lt.mpr hm).trans_le hn)
+  rw [(commute_X_pow u n).symm.mul_pow k, ← pow_mul]
+  simp [coeff_X_pow_mul', coeff_zero_eq_constantCoeff_apply]
+
+/-- A power series has order `0` if and only if its constant coefficient is nonzero. -/
+theorem order_eq_zero_iff_constantCoeff_ne_zero {f : R⟦X⟧} :
+    f.order = 0 ↔ constantCoeff f ≠ 0 := by
+  simpa only [ne_eq, not_not] using order_ne_zero_iff_constCoeff_eq_zero.not
+
+/-- A power series has order one if and only if its linear coefficient is nonzero and its constant
+coefficient vanishes. -/
+theorem order_eq_one_iff {f : R⟦X⟧} : f.order = 1 ↔ coeff 1 f ≠ 0 ∧ constantCoeff f = 0 := by
+  rw [← Nat.cast_one, order_eq_nat]
+  simp
+
+/-- If `g` has zero constant coefficient, the `n`-th coefficient of `g ^ k` vanishes whenever
+`n < k`. -/
+@[grind =]
+theorem coeff_pow_eq_zero_of_lt {g : R⟦X⟧} (hg : constantCoeff g = 0) {n k : ℕ} (h : n < k) :
+    coeff n (g ^ k) = 0 :=
+  coeff_of_lt_order _ ((Nat.cast_lt.mpr h).trans_le (le_order_pow_of_constantCoeff_eq_zero k hg))
+
+/-- Evaluating a polynomial over `R⟦X⟧` at a series `g` without constant term only uses terms of
+degree at most `k` for the `k`-th coefficient. -/
+theorem coeff_eval_eq_sum_range (p : Polynomial R⟦X⟧) {g : R⟦X⟧}
+    (hg : constantCoeff g = 0) (k : ℕ) :
+    coeff k (p.eval g) = ∑ n ∈ Finset.range (k + 1), coeff k (p.coeff n * g ^ n) := by
+  rw [Polynomial.eval_eq_sum_range' (lt_of_lt_of_le (Nat.lt_succ_self _) (le_max_left _ (k + 1))),
+    map_sum]
+  symm
+  refine Finset.sum_subset (Finset.range_mono (le_max_right _ _)) fun n _ hn ↦ ?_
+  have hlt : k < n := by simp only [Finset.mem_range, not_lt] at hn; omega
+  exact coeff_of_lt_order k
+    ((Nat.cast_lt.mpr hlt).trans_le
+      ((le_order_pow_of_constantCoeff_eq_zero n hg).trans
+        (le_add_self.trans (le_order_mul (p.coeff n) (g ^ n)))))
 
 end PowerSeries

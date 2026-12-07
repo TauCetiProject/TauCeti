@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Inner.Basic
 public import Mathlib.AlgebraicTopology.SimplicialSet.StrictSegal
+public import TauCeti.AlgebraicTopology.SimplexCategory.JoinVertex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 
@@ -17,7 +18,8 @@ The join `Δ[n] ⋆ Δ[m]` is the standard simplex `Δ[n + m + 1]`, with `Δ[n]`
 faces spanned by the first `n + 1` and the last `m + 1` vertices. Under this isomorphism the joins
 of horns and boundaries are horns: for `n ≠ 0`, the subcomplex
 `(Λ[n, i] ⋆ Δ[m]) ∪ (Δ[n] ⋆ ∂Δ[m])` of `Δ[n] ⋆ Δ[m]` is the horn `Λ[n + m + 1, i]`, and for
-`m ≠ 0`, `(∂Δ[n] ⋆ Δ[m]) ∪ (Δ[n] ⋆ Λ[m, j])` is the horn `Λ[n + m + 1, n + 1 + j]`. Hence the
+`m ≠ 0`, `(∂Δ[n] ⋆ Δ[m]) ∪ (Δ[n] ⋆ Λ[m, j])` is the horn `Λ[n + m + 1, n + 1 + j]`, while
+`(∂Δ[n] ⋆ Δ[m]) ∪ (Δ[n] ⋆ ∂Δ[m])` is the boundary `∂Δ[n + m + 1]`. Hence the
 pushout-join of a horn inclusion `Λ[n, i] ⟶ Δ[n]` with `0 < i` and a boundary inclusion
 `∂Δ[m] ⟶ Δ[m]` is an inner anodyne extension, and so is the pushout-join of `∂Δ[n] ⟶ Δ[n]` and
 `Λ[m, j] ⟶ Δ[m]` with `j < m`. These are the generating cases of the lifting
@@ -27,6 +29,14 @@ projections are right and left fibrations.
 ## Main definitions
 
 * `SSet.join.stdSimplexIso n m`: the isomorphism `Δ[n] ⋆ Δ[m] ≅ Δ[n + m + 1]`.
+* `SSet.join.coneIso n`: the cone `Δ[0] ⋆ Δ[n]` as `Δ[n + 1]`, with the cone point as the
+  vertex `0`; `SSet.join.coneIso_hom_eq` identifies it with `stdSimplexIso 0 n`, and
+  `SSet.join.coneIso_zero` identifies `coneIso 0` with `stdSimplexIso 0 0`, which is
+  the projection to `Δ[1]` by `SSet.join.stdSimplexIso_zero_zero_hom`.
+* `SSet.join.joinVertexIso k`: the join `stdSimplex.obj k ⋆ Δ[0]` with a final vertex as
+  `stdSimplex.obj (SimplexCategory.joinVertex.obj k)`, that is `Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]` for
+  `k = ⦋n⦌`, with `Δ[n]` as the face opposite to the last vertex;
+  `SSet.join.joinVertexIso_zero` identifies `joinVertexIso ⦋0⦌` with `coneIso 0`.
 * `SSet.join.coneEdgeEquiv x y`: maps `Δ[0] ⋆ Δ[0] ⟶ X` sending the cone point to `y` and the base
   to `x` are the edges from `y` to `x`.
 
@@ -41,6 +51,14 @@ projections are right and left fibrations.
   `SSet.join.mkOfSucc_succ_comp_stdSimplexIso_inv`: under `Δ[0] ⋆ Δ[n] ≅ Δ[n + 1]`, the cone point
   is the vertex `0`, the first edge of the spine is the cone on the vertex `0` of `Δ[n]`, and the
   other edges of the spine are those of `Δ[n]`.
+* `SSet.join.map_comp_coneIso_hom`, `SSet.join.vertexJoin_map_comp_coneIso_inv`:
+  `Δ[0] ⋆ Δ[n] ≅ Δ[n + 1]` is natural in `Δ[n]`, where maps act on `Δ[n + 1]` by fixing the cone
+  point (`SimplexCategory.vertexJoin`).
+* `SSet.join.δ_succ_comp_coneIso_inv`: under `Δ[0] ⋆ Δ[n] ≅ Δ[n + 1]`, the face opposite to the
+  vertex `i + 1` is the cone on the face opposite to `i`.
+* `SSet.join.map_comp_joinVertexIso_hom`, `SSet.join.joinVertex_map_comp_joinVertexIso_inv`:
+  `Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]` is natural in `Δ[n]`, where maps of `Δ[n + 1]` fix the last vertex
+  (`SimplexCategory.joinVertex`).
 * `SSet.join.hom_ext_of_isStrictSegal`: maps from the cone `Δ[0] ⋆ Δ[n]` to a strict Segal
   simplicial set are determined by their restrictions to the base `Δ[n]` and to the edge from the
   cone point to the vertex `0`.
@@ -48,6 +66,13 @@ projections are right and left fibrations.
   `Λ[n + m + 1, i]`, for `n ≠ 0`.
 * `SSet.join.preimage_unionJoin_boundary_horn`: `(∂Δ[n] ⋆ Δ[m]) ∪ (Δ[n] ⋆ Λ[m, j])` corresponds to
   `Λ[n + m + 1, n + 1 + j]`, for `m ≠ 0`.
+* `SSet.join.unionJoinBoundaryHornOneOneIso`: the pushout-join `(∂Δ[n] ⋆ Δ[1]) ∪ (Δ[n] ⋆ Λ[1, 1])`
+  is the horn `Λ[n + 2, n + 2]`, with the edge `Δ[1]` as the final edge of the horn.
+* `SSet.join.preimage_unionJoin_boundary_boundary`: `(∂Δ[n] ⋆ Δ[m]) ∪ (Δ[n] ⋆ ∂Δ[m])`
+  corresponds to `∂Δ[n + m + 1]`.
+* `SSet.join.preimage_range_map_boundary_ι_id`: `∂Δ[n] ⋆ Δ[0]` corresponds to the horn
+  `Λ[n + 1, n + 1]`; `SSet.join.preimage_range_map_id_boundary_ι`: `Δ[0] ⋆ ∂Δ[n]` corresponds to
+  the horn `Λ[n + 1, 0]`.
 * `SSet.join.innerAnodyneExtensions_unionJoin_horn_boundary`,
   `SSet.join.innerAnodyneExtensions_unionJoin_boundary_horn`: the corresponding pushout-joins are
   inner anodyne extensions.
@@ -168,7 +193,8 @@ private lemma monotone_vertex : Monotone (vertex e) := by
 
 private lemma vertex_precomp {d' : ℕ} (g : Δ[d'] ⟶ Δ[d]) (j : Fin (d' + 1)) :
     vertex (e.precomp g) j = vertex e (yonedaEquiv g j) := by
-  have hp := e.yonedaEquiv_precomp_p_apply g j
+  have hp : yonedaEquiv (e.precomp g).p j = yonedaEquiv e.p (yonedaEquiv g j) := by
+    rw [JoinData.precomp_p, stdSimplex.yonedaEquiv_comp_apply]
   have hv := stdSimplex.hom_app_obj₀Equiv_symm g j
   apply Fin.ext
   by_cases hj : yonedaEquiv e.p (yonedaEquiv g j) = 0
@@ -216,11 +242,11 @@ private lemma yonedaEquiv_splitData_p (k : Fin (n + m + 2)) :
     stdSimplex.yonedaEquiv_id_apply]
 
 private lemma splitData_left_app_apply {a : ℕ} (y : (joinFiber (splitData n m).p 0).obj (op ⦋a⦌))
-    (t : Fin (a + 1)) : ((splitData n m).left.app _ y t : ℕ) = min (y.1 t : ℕ) n :=
+    (t : Fin (a + 1)) : ((splitData n m).left.app _ y t : ℕ) = min (y.val t : ℕ) n :=
   (rfl)
 
 private lemma splitData_right_app_apply {a : ℕ} (y : (joinFiber (splitData n m).p 1).obj (op ⦋a⦌))
-    (t : Fin (a + 1)) : ((splitData n m).right.app _ y t : ℕ) = y.1 t - (n + 1) :=
+    (t : Fin (a + 1)) : ((splitData n m).right.app _ y t : ℕ) = y.val t - (n + 1) :=
   (rfl)
 
 private lemma vertex_splitData (k : Fin (n + m + 2)) : vertex (splitData n m) k = k := by
@@ -308,8 +334,8 @@ when `j ≤ n`. -/
 lemma yonedaEquiv_stdSimplexIso_inv_comp_π (j : Fin (n + m + 2)) :
     yonedaEquiv ((stdSimplexIso n m).inv ≫ π Δ[n] Δ[m]) j = if (j : ℕ) ≤ n then 0 else 1 := by
   rw [yonedaEquiv_comp, π_app, stdSimplex.yonedaEquiv_eq_app_id (stdSimplexIso n m).inv,
-    objEquiv_stdSimplexIso_inv_app, JoinData.yonedaEquiv_precomp_p_apply, Equiv.apply_symm_apply,
-    yonedaEquiv_splitData_p, stdSimplex.yonedaEquiv_id_apply]
+    objEquiv_stdSimplexIso_inv_app, JoinData.precomp_p, stdSimplex.yonedaEquiv_comp_apply,
+    Equiv.apply_symm_apply, yonedaEquiv_splitData_p, stdSimplex.yonedaEquiv_id_apply]
 
 /-- Under `Δ[n] ⋆ Δ[m] ≅ Δ[n + m + 1]`, `Δ[n]` is the face on the first `n + 1` vertices. -/
 @[simp]
@@ -367,6 +393,105 @@ lemma inl_comp_stdSimplexIso_hom (n : ℕ) :
   fin_cases i
   rfl
 
+variable (n) in
+/-- The cone `Δ[0] ⋆ Δ[n]` is the standard simplex `Δ[n + 1]`: the isomorphism
+`stdSimplexIso 0 n`, with its target `Δ[0 + n + 1]` written as `Δ[n + 1]`. -/
+noncomputable def coneIso : join Δ[0] Δ[n] ≅ (Δ[n + 1] : SSet.{u}) :=
+  (stdSimplexIso 0 n).trans (stdSimplex.mapIso (eqToIso (by simp : ⦋0 + n + 1⦌ = ⦋n + 1⦌)))
+
+/-- Under `Δ[0] ⋆ Δ[n] ≅ Δ[n + 1]`, the cone point is the vertex `0`. -/
+@[reassoc (attr := simp)]
+lemma inl_comp_coneIso_hom :
+    inl Δ[0] Δ[n] ≫ (coneIso.{u} n).hom = stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ 0) := by
+  rw [coneIso, Iso.trans_hom, Functor.mapIso_hom, inl_comp_stdSimplexIso_hom_assoc,
+    ← Functor.map_comp]
+  congr 1
+  ext i : 3
+  simp [SimplexCategory.eqToHom_toOrderHom]
+
+/-- Under `Δ[0] ⋆ Δ[n] ≅ Δ[n + 1]`, the base `Δ[n]` is the face opposite to the vertex `0`. -/
+@[reassoc (attr := simp)]
+lemma inr_comp_coneIso_hom :
+    inr Δ[0] Δ[n] ≫ (coneIso.{u} n).hom = stdSimplex.δ 0 := by
+  apply yonedaEquiv.injective
+  refine stdSimplex.ext _ _ fun i ↦ ?_
+  rw [coneIso, Iso.trans_hom, Functor.mapIso_hom, ← Category.assoc,
+    stdSimplex.yonedaEquiv_comp_apply, yonedaEquiv_inr_comp_stdSimplexIso_hom]
+  ext
+  simp [CosimplicialObject.δ, SimplexCategory.δ, SimplexCategory.eqToHom_toOrderHom]
+
+/-- The vertex `0` of `Δ[n + 1]` is the cone point of `Δ[0] ⋆ Δ[n]`. -/
+@[reassoc (attr := simp)]
+lemma const_zero_comp_coneIso_inv :
+    stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ 0) ≫ (coneIso.{u} n).inv = inl _ _ := by
+  rw [Iso.comp_inv_eq, inl_comp_coneIso_hom]
+
+/-- The face of `Δ[n + 1]` opposite to the vertex `0` is the base of `Δ[0] ⋆ Δ[n]`. -/
+@[reassoc (attr := simp)]
+lemma δ_zero_comp_coneIso_inv : stdSimplex.δ 0 ≫ (coneIso.{u} n).inv = inr _ _ := by
+  rw [Iso.comp_inv_eq, inr_comp_coneIso_hom]
+
+/-- The isomorphism `Δ[0] ⋆ Δ[n] ≅ Δ[n + 1]` is natural in `Δ[n]`, where maps of `Δ[n + 1]` fix
+the cone point `0` (`SimplexCategory.vertexJoin`). -/
+@[reassoc]
+lemma map_comp_coneIso_hom {m : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) :
+    map (𝟙 Δ[0]) (stdSimplex.map f) ≫ (coneIso.{u} n).hom =
+      (coneIso m).hom ≫ stdSimplex.map (SimplexCategory.vertexJoin.map f) := by
+  -- `rw` does not see `Δ[m + 1]` as the source of `stdSimplex.map (vertexJoin.map f)`, so the
+  -- composites with it are computed by `Eq.trans`.
+  refine hom_ext_stdSimplex ?_ ?_
+  · rw [inl_map_assoc, Category.id_comp, inl_comp_coneIso_hom]
+    exact ((inl_comp_coneIso_hom_assoc _).trans ((Functor.map_comp _ _ _).symm.trans
+      (congrArg _ (SimplexCategory.const_zero_comp_vertexJoin_map f)))).symm
+  · rw [inr_map_assoc, inr_comp_coneIso_hom]
+    exact ((Functor.map_comp _ _ _).symm.trans
+      ((congrArg _ (SimplexCategory.δ_zero_comp_vertexJoin_map f).symm).trans
+        (Functor.map_comp _ _ _))).trans (inr_comp_coneIso_hom_assoc _).symm
+
+/-- The inverse of `Δ[0] ⋆ Δ[n] ≅ Δ[n + 1]` is natural in `Δ[n]`, where maps of `Δ[n + 1]` fix
+the cone point `0` (`SimplexCategory.vertexJoin`). -/
+@[reassoc]
+lemma vertexJoin_map_comp_coneIso_inv {m : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) :
+    stdSimplex.map (SimplexCategory.vertexJoin.map f) ≫ (coneIso.{u} n).inv =
+      (coneIso m).inv ≫ map (𝟙 Δ[0]) (stdSimplex.map f) := by
+  -- As for `map_comp_coneIso_hom`, the composites are computed by `Eq.trans`.
+  exact (Iso.inv_hom_id_assoc (coneIso m) _).symm.trans (congrArg ((coneIso m).inv ≫ ·)
+    ((map_comp_coneIso_hom_assoc f _).symm.trans
+      ((congrArg _ (Iso.hom_inv_id _)).trans (Category.comp_id _))))
+
+variable (n) in
+/-- The cone isomorphism is `stdSimplexIso 0 n`, followed by the identification of its target
+`Δ[0 + n + 1]` with `Δ[n + 1]`. For a numeral `n` this identification is the identity, so that,
+for instance, `(coneIso 2).hom` is `(stdSimplexIso 0 2).hom`. -/
+lemma coneIso_hom_eq : (coneIso.{u} n).hom = (stdSimplexIso 0 n).hom ≫ eqToHom (by simp) := by
+  simp [coneIso, eqToHom_map]
+
+/-- Under `Δ[0] ⋆ Δ[n] ≅ Δ[n + 1]`, the face of `Δ[n + 2]` opposite to the vertex `i + 1` is the
+cone on the face of `Δ[n + 1]` opposite to the vertex `i`. -/
+@[reassoc]
+lemma δ_succ_comp_coneIso_inv (i : Fin (n + 2)) :
+    stdSimplex.δ i.succ ≫ (coneIso.{u} (n + 1)).inv =
+      (coneIso n).inv ≫ map (𝟙 Δ[0]) (stdSimplex.δ i) := by
+  have h := vertexJoin_map_comp_coneIso_inv.{u} (SimplexCategory.δ i)
+  rw [SimplexCategory.vertexJoin_map_δ] at h
+  -- `h` is the claim, with `Δ[n + 1]` written as `stdSimplex.obj (vertexJoin.obj ⦋n⦌)`.
+  exact h
+
+/-- For `n = 0`, the cone isomorphism is `stdSimplexIso 0 0 : Δ[0] ⋆ Δ[0] ≅ Δ[1]`. -/
+lemma coneIso_zero : coneIso.{u} 0 = stdSimplexIso 0 0 :=
+  Iso.ext (by simp [coneIso])
+
+/-- The projection `Δ[0] ⋆ Δ[0] ⟶ Δ[1]` is the isomorphism `SSet.join.stdSimplexIso 0 0`. -/
+lemma stdSimplexIso_zero_zero_hom :
+    (stdSimplexIso.{u} 0 0).hom = π (Δ[0] : SSet.{u}) Δ[0] := by
+  refine hom_ext_stdSimplex ?_ ?_
+  · rw [inl_π]
+    refine stdSimplex.eq_const_of_forall_yonedaEquiv_apply fun j ↦ ?_
+    exact (yonedaEquiv_inl_comp_stdSimplexIso_hom j).trans (by fin_cases j; rfl)
+  · rw [inr_π]
+    refine stdSimplex.eq_const_of_forall_yonedaEquiv_apply fun j ↦ ?_
+    exact (yonedaEquiv_inr_comp_stdSimplexIso_hom j).trans (by fin_cases j; rfl)
+
 /-- Under `Δ[0] ⋆ Δ[0] ≅ Δ[1]`, the cone point is the source of the edge. -/
 lemma δ_one_comp_stdSimplexIso_inv :
     stdSimplex.δ 1 ≫ (stdSimplexIso 0 0).inv = inl (Δ[0] : SSet.{u}) Δ[0] := by
@@ -392,10 +517,11 @@ lemma δ_zero_comp_stdSimplexIso_inv :
 to `x`, through `Δ[0] ⋆ Δ[0] ≅ Δ[1]`. -/
 noncomputable def coneEdgeEquiv {X : SSet.{u}} (x y : X _⦋0⦌) :
     {τ : join Δ[0] Δ[0] ⟶ X // inl _ _ ≫ τ = const y ∧ inr _ _ ≫ τ = const x} ≃ Edge y x where
-  toFun τ := Edge.mk (yonedaEquiv ((stdSimplexIso 0 0).inv ≫ τ.1))
-    (by rw [← stdSimplex.yonedaEquiv_δ_comp, reassoc_of% δ_one_comp_stdSimplexIso_inv, τ.2.1,
+  toFun τ := Edge.mk (yonedaEquiv ((stdSimplexIso 0 0).inv ≫ τ.val))
+    (by rw [← stdSimplex.yonedaEquiv_δ_comp, reassoc_of% δ_one_comp_stdSimplexIso_inv, τ.property.1,
       yonedaEquiv_const])
-    (by rw [← stdSimplex.yonedaEquiv_δ_comp, reassoc_of% δ_zero_comp_stdSimplexIso_inv, τ.2.2,
+    (by rw [← stdSimplex.yonedaEquiv_δ_comp, reassoc_of% δ_zero_comp_stdSimplexIso_inv,
+        τ.property.2,
       yonedaEquiv_const])
   invFun e := ⟨(stdSimplexIso 0 0).hom ≫ yonedaEquiv.symm e.edge,
     by rw [← δ_one_comp_stdSimplexIso_inv, Category.assoc, Iso.inv_hom_id_assoc,
@@ -409,14 +535,14 @@ noncomputable def coneEdgeEquiv {X : SSet.{u}} (x y : X _⦋0⦌) :
 @[simp]
 lemma coneEdgeEquiv_apply_edge {X : SSet.{u}} (x y : X _⦋0⦌)
     (τ : {τ : join Δ[0] Δ[0] ⟶ X // inl _ _ ≫ τ = const y ∧ inr _ _ ≫ τ = const x}) :
-    (coneEdgeEquiv x y τ).edge = yonedaEquiv ((stdSimplexIso 0 0).inv ≫ τ.1) :=
+    (coneEdgeEquiv x y τ).edge = yonedaEquiv ((stdSimplexIso 0 0).inv ≫ τ.val) :=
   (rfl)
 
 /-- The map `Δ[0] ⋆ Δ[0] ⟶ X` attached to an edge `e` is the composite of `Δ[0] ⋆ Δ[0] ≅ Δ[1]`
 with `e`. -/
 @[simp]
 lemma coneEdgeEquiv_symm_apply_coe {X : SSet.{u}} (x y : X _⦋0⦌) (e : Edge y x) :
-    ((coneEdgeEquiv x y).symm e).1 = (stdSimplexIso 0 0).hom ≫ yonedaEquiv.symm e.edge :=
+    ((coneEdgeEquiv x y).symm e).val = (stdSimplexIso 0 0).hom ≫ yonedaEquiv.symm e.edge :=
   (rfl)
 
 /-- Under `Δ[0] ⋆ Δ[n] ≅ Δ[n + 1]`, the first edge of the spine of `Δ[n + 1]` is the cone on the
@@ -477,6 +603,104 @@ theorem hom_ext_of_isStrictSegal {X : SSet.{u}} [X.IsStrictSegal] {n : ℕ}
 
 end cone
 
+section joinVertex
+
+/-! ### Joins `Δ[n] ⋆ Δ[0]` with a final vertex -/
+
+variable (k : SimplexCategory)
+
+/-- The join `Δ[n] ⋆ Δ[0]` with a final vertex is the standard simplex `Δ[n + 1]`, with `Δ[n]` as
+the face opposite to the last vertex: for `k = ⦋n⦌`, the isomorphism `stdSimplexIso n 0`, with its
+target written as `stdSimplex.obj (SimplexCategory.joinVertex.obj k)` so that it is natural in `k`
+(`SSet.join.map_comp_joinVertexIso_hom`). -/
+noncomputable def joinVertexIso :
+    join (stdSimplex.obj k) Δ[0] ≅ stdSimplex.obj (SimplexCategory.joinVertex.obj k) :=
+  stdSimplexIso.{u} k.len 0
+
+/-- Under `Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]`, `Δ[n]` is the face opposite to the last vertex. -/
+@[reassoc (attr := simp)]
+lemma inl_comp_joinVertexIso_hom :
+    inl (stdSimplex.obj k) Δ[0] ≫ (joinVertexIso.{u} k).hom =
+      stdSimplex.map (SimplexCategory.joinVertexInl k) := by
+  induction k using SimplexCategory.rec with | _ n
+  apply yonedaEquiv.injective
+  refine stdSimplex.ext _ _ fun i ↦ ?_
+  refine (yonedaEquiv_inl_comp_stdSimplexIso_hom (m := 0) i).trans ?_
+  rw [yonedaEquiv_map]
+  -- `rw` does not see `Δ[n + 1]` as the type of the vertex, so the vertex of the face is read off
+  -- by `Eq.trans`.
+  refine Eq.trans ?_ (stdSimplex.objEquiv_symm_apply (n := n + 1) _ i).symm
+  rw [SimplexCategory.joinVertexInl_mk]
+  ext
+  simp [SimplexCategory.δ]
+
+/-- Under `Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]`, the vertex of `Δ[0]` is the last vertex. -/
+@[reassoc (attr := simp)]
+lemma inr_comp_joinVertexIso_hom :
+    inr (stdSimplex.obj k) Δ[0] ≫ (joinVertexIso.{u} k).hom =
+      stdSimplex.map (SimplexCategory.joinVertexInr k) := by
+  induction k using SimplexCategory.rec with | _ n
+  apply yonedaEquiv.injective
+  refine stdSimplex.ext _ _ fun i ↦ ?_
+  refine (yonedaEquiv_inr_comp_stdSimplexIso_hom (n := n) (m := 0) i).trans ?_
+  rw [yonedaEquiv_map]
+  -- As for `inl_comp_joinVertexIso_hom`, the vertex is read off by `Eq.trans`.
+  refine Eq.trans ?_ (stdSimplex.objEquiv_symm_apply (n := n + 1) _ i).symm
+  rw [SimplexCategory.joinVertexInr_mk]
+  fin_cases i
+  ext
+  simp
+
+/-- The face of `Δ[n + 1]` opposite to the last vertex is `Δ[n]` in `Δ[n] ⋆ Δ[0]`. -/
+@[reassoc (attr := simp)]
+lemma joinVertexInl_comp_joinVertexIso_inv :
+    stdSimplex.map (SimplexCategory.joinVertexInl k) ≫ (joinVertexIso.{u} k).inv =
+      inl (stdSimplex.obj k) Δ[0] := by
+  rw [Iso.comp_inv_eq, inl_comp_joinVertexIso_hom]
+
+/-- The last vertex of `Δ[n + 1]` is the vertex of `Δ[0]` in `Δ[n] ⋆ Δ[0]`. -/
+@[reassoc (attr := simp)]
+lemma joinVertexInr_comp_joinVertexIso_inv :
+    stdSimplex.map (SimplexCategory.joinVertexInr k) ≫ (joinVertexIso.{u} k).inv =
+      inr (stdSimplex.obj k) Δ[0] := by
+  rw [Iso.comp_inv_eq, inr_comp_joinVertexIso_hom]
+
+/-- For `n = 0`, the isomorphism `Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]` is the cone isomorphism
+`Δ[0] ⋆ Δ[0] ≅ Δ[1]`. -/
+lemma joinVertexIso_zero : joinVertexIso.{u} ⦋0⦌ = coneIso 0 :=
+  coneIso_zero.symm
+
+variable {k} {k' : SimplexCategory}
+
+/-- The isomorphism `Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]` is natural in `Δ[n]`, where maps of `Δ[n + 1]` fix
+the last vertex (`SimplexCategory.joinVertex`). -/
+@[reassoc]
+lemma map_comp_joinVertexIso_hom (f : k ⟶ k') :
+    map (stdSimplex.map f) (𝟙 Δ[0]) ≫ (joinVertexIso.{u} k').hom =
+      (joinVertexIso k).hom ≫ stdSimplex.map (SimplexCategory.joinVertex.map f) := by
+  -- `hom_ext_stdSimplex` sees the target as `Δ[k'.len + 1]`, on which the lemmas about
+  -- `joinVertexIso` do not rewrite, so both restrictions are computed first.
+  have h₁ : inl _ _ ≫ map (stdSimplex.map f) (𝟙 Δ[0]) ≫ (joinVertexIso.{u} k').hom =
+      inl _ _ ≫ (joinVertexIso k).hom ≫ stdSimplex.map (SimplexCategory.joinVertex.map f) := by
+    rw [inl_map_assoc, inl_comp_joinVertexIso_hom, inl_comp_joinVertexIso_hom_assoc,
+      ← Functor.map_comp, ← Functor.map_comp, SimplexCategory.joinVertexInl_comp_joinVertex_map]
+  have h₂ : inr _ _ ≫ map (stdSimplex.map f) (𝟙 Δ[0]) ≫ (joinVertexIso.{u} k').hom =
+      inr _ _ ≫ (joinVertexIso k).hom ≫ stdSimplex.map (SimplexCategory.joinVertex.map f) := by
+    rw [inr_map_assoc, Category.id_comp, inr_comp_joinVertexIso_hom,
+      inr_comp_joinVertexIso_hom_assoc, ← Functor.map_comp,
+      SimplexCategory.joinVertexInr_comp_joinVertex_map]
+  exact hom_ext_stdSimplex h₁ h₂
+
+/-- The inverse of `Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]` is natural in `Δ[n]`, where maps of `Δ[n + 1]` fix
+the last vertex (`SimplexCategory.joinVertex`). -/
+@[reassoc]
+lemma joinVertex_map_comp_joinVertexIso_inv (f : k ⟶ k') :
+    stdSimplex.map (SimplexCategory.joinVertex.map f) ≫ (joinVertexIso.{u} k').inv =
+      (joinVertexIso k).inv ≫ map (stdSimplex.map f) (𝟙 Δ[0]) := by
+  rw [Iso.comp_inv_eq, Category.assoc, map_comp_joinVertexIso_hom, Iso.inv_hom_id_assoc]
+
+end joinVertex
+
 section horn
 
 /-! ### Pushout-joins of horns and boundaries -/
@@ -486,7 +710,8 @@ variable (x : Δ[n + m + 1] _⦋d⦌)
 private lemma yonedaEquiv_splitData_precomp_p (t : Fin (d + 1)) :
     yonedaEquiv ((splitData n m).precomp (yonedaEquiv.symm x)).p t =
       if (x t : ℕ) ≤ n then 0 else 1 := by
-  rw [JoinData.yonedaEquiv_precomp_p_apply, Equiv.apply_symm_apply, yonedaEquiv_splitData_p]
+  rw [JoinData.precomp_p, stdSimplex.yonedaEquiv_comp_apply, Equiv.apply_symm_apply,
+    yonedaEquiv_splitData_p]
 
 private lemma le_of_mem_joinFiber_zero {a : ℕ} {y : Δ[d] _⦋a⦌}
     (hy : y ∈ (joinFiber ((splitData n m).precomp (yonedaEquiv.symm x)).p 0).obj _)
@@ -646,6 +871,52 @@ private lemma lt_apply_last {j : Fin (n + m + 2)} (hjn : n < (j : ℕ)) (hjx : j
   exact hjn.trans_le (Fin.le_def.1 h)
 
 variable (x) in
+/-- The lower-block boundary test used in `mem_horn_natAdd_iff`: the left part of the split
+simplex lies in the boundary exactly when the original simplex misses a lower-block vertex. -/
+private lemma left_boundary_iff :
+    (∀ (k : SimplexCategoryᵒᵖ) (y : Δ[d].obj k)
+      (hy : y ∈ (joinFiber ((splitData n m).precomp (yonedaEquiv.symm x)).p 0).obj k),
+      ((splitData n m).precomp (yonedaEquiv.symm x)).left.app k ⟨y, hy⟩ ∈ ∂Δ[n].obj k) ↔
+      ∃ j : Fin (n + m + 2), (j : ℕ) ≤ n ∧ j ∉ Set.range x := by
+  constructor
+  · intro h
+    by_contra hx
+    have hx' (j : Fin (n + m + 2)) (hj : (j : ℕ) ≤ n) : j ∈ Set.range x := by
+      by_contra hjx
+      exact hx ⟨j, hj, hjx⟩
+    have h₀ := apply_zero_le (j := 0) (by simp) (hx' 0 (by simp))
+    obtain ⟨l, hl⟩ := (mem_boundary_iff_notMem_range _).1 (h _ _ (lowerSection_mem x h₀))
+    obtain ⟨t, ht⟩ := hx' (Fin.castLE (by omega) l) (by rw [Fin.val_castLE]; omega)
+    exact hl (mem_range_left h₀ (by rw [ht, Fin.val_castLE]))
+  · rintro ⟨j, hjn, hjx⟩ k y hy
+    induction k using Opposite.rec with | op k
+    induction k using SimplexCategory.rec with | _ a
+    exact (mem_boundary_iff_notMem_range _).2 ⟨_, notMem_range_left hjn hjx y hy⟩
+
+variable (x) in
+/-- The upper-block boundary test: the right part of the split simplex lies in the boundary exactly
+when the original simplex misses an upper-block vertex. -/
+private lemma right_boundary_iff :
+    (∀ (k : SimplexCategoryᵒᵖ) (y : Δ[d].obj k)
+      (hy : y ∈ (joinFiber ((splitData n m).precomp (yonedaEquiv.symm x)).p 1).obj k),
+      ((splitData n m).precomp (yonedaEquiv.symm x)).right.app k ⟨y, hy⟩ ∈ ∂Δ[m].obj k) ↔
+      ∃ j : Fin (n + m + 2), n < (j : ℕ) ∧ j ∉ Set.range x := by
+  constructor
+  · intro h
+    by_contra hx
+    have hx' (j : Fin (n + m + 2)) (hj : n < (j : ℕ)) : j ∈ Set.range x := by
+      by_contra hjx
+      exact hx ⟨j, hj, hjx⟩
+    have hlast := lt_apply_last (j := Fin.last _) (by simp) (hx' _ (by simp))
+    obtain ⟨l, hl⟩ := (mem_boundary_iff_notMem_range _).1 (h _ _ (upperSection_mem x hlast))
+    obtain ⟨t, ht⟩ := hx' ⟨n + 1 + l, by omega⟩ (by simp only; omega)
+    exact hl (mem_range_right hlast (by rw [ht]))
+  · rintro ⟨j, hjn, hjx⟩ k y hy
+    induction k using Opposite.rec with | op k
+    induction k using SimplexCategory.rec with | _ a
+    exact (mem_boundary_iff_notMem_range _).2 ⟨_, notMem_range_right hjn hjx y hy⟩
+
+variable (x) in
 /-- A simplex `x` of `Δ[n + m + 1]` lies in the horn `Λ[n + m + 1, i]`, for `i ≤ n` and `n ≠ 0`,
 exactly when its image in `Δ[n] ⋆ Δ[m]` has its part in `Δ[n]` in `Λ[n, i]` or its part in `Δ[m]`
 in `∂Δ[m]`. -/
@@ -661,10 +932,7 @@ private lemma mem_horn_castLE_iff (hn : n ≠ 0) (i : Fin (n + 1)) :
       induction k using SimplexCategory.rec with | _ a
       exact (mem_horn_iff_notMem_range _ _).2 ⟨_, fun h ↦ hji (Fin.ext (by
         rw [Fin.val_castLE, ← h])), notMem_range_left hjn hjx y hy⟩
-    · refine Or.inr fun k y hy ↦ ?_
-      induction k using Opposite.rec with | op k
-      induction k using SimplexCategory.rec with | _ a
-      exact (mem_boundary_iff_notMem_range _).2 ⟨_, notMem_range_right (by omega) hjx y hy⟩
+    · exact Or.inr ((right_boundary_iff x).2 ⟨j, by omega, hjx⟩)
   · intro h
     by_contra hx
     have hx' (j : Fin (n + m + 2)) (hj : (j : ℕ) ≠ i) : j ∈ Set.range x := by
@@ -678,10 +946,8 @@ private lemma mem_horn_castLE_iff (hn : n ≠ 0) (i : Fin (n + 1)) :
       obtain ⟨j, hji, hj⟩ := (mem_horn_iff_notMem_range _ _).1 (h _ _ (lowerSection_mem x h₀))
       obtain ⟨t, ht⟩ := hx' (Fin.castLE (by omega) j) (by simpa [Fin.ext_iff] using hji)
       exact hj (mem_range_left h₀ (by rw [ht, Fin.val_castLE]))
-    · have hlast := lt_apply_last (j := Fin.last _) (by simp) (hx' _ (by simp; omega))
-      obtain ⟨j, hj⟩ := (mem_boundary_iff_notMem_range _).1 (h _ _ (upperSection_mem x hlast))
-      obtain ⟨t, ht⟩ := hx' ⟨n + 1 + j, by omega⟩ (by simp only; omega)
-      exact hj (mem_range_right hlast (by rw [ht]))
+    · obtain ⟨j, hjn, hjx⟩ := (right_boundary_iff x).1 h
+      exact hjx (hx' j (by omega))
 
 variable (x) in
 /-- A simplex `x` of `Δ[n + m + 1]` lies in the horn `Λ[n + m + 1, n + 1 + j]`, for `j ≤ m` and
@@ -694,10 +960,7 @@ private lemma mem_horn_natAdd_iff (hm : m ≠ 0) (j : Fin (m + 1)) :
   constructor
   · rintro ⟨l, hlj, hlx⟩
     by_cases hln : (l : ℕ) ≤ n
-    · refine Or.inl fun k y hy ↦ ?_
-      induction k using Opposite.rec with | op k
-      induction k using SimplexCategory.rec with | _ a
-      exact (mem_boundary_iff_notMem_range _).2 ⟨_, notMem_range_left hln hlx y hy⟩
+    · exact Or.inl ((left_boundary_iff x).2 ⟨l, hln, hlx⟩)
     · refine Or.inr fun k y hy ↦ ?_
       induction k using Opposite.rec with | op k
       induction k using SimplexCategory.rec with | _ a
@@ -710,10 +973,8 @@ private lemma mem_horn_natAdd_iff (hm : m ≠ 0) (j : Fin (m + 1)) :
       by_contra hlx
       exact hx ⟨l, fun h ↦ hl (by rw [h, Fin.val_cast, Fin.val_natAdd]), hlx⟩
     rcases h with h | h
-    · have h₀ := apply_zero_le (j := 0) (by simp) (hx' 0 (by simp; omega))
-      obtain ⟨l, hl⟩ := (mem_boundary_iff_notMem_range _).1 (h _ _ (lowerSection_mem x h₀))
-      obtain ⟨t, ht⟩ := hx' (Fin.castLE (by omega) l) (by simp only [Fin.val_castLE]; omega)
-      exact hl (mem_range_left h₀ (by rw [ht, Fin.val_castLE]))
+    · obtain ⟨l, hln, hlx⟩ := (left_boundary_iff x).1 h
+      exact hlx (hx' l (by omega))
     · -- The last vertex of `x` is above `n`, since `x` hits a vertex `n + 1` or `n + 2` other than
       -- `n + 1 + j`.
       obtain ⟨a, ham, haj⟩ : ∃ a : ℕ, a ≤ m ∧ a ≠ j :=
@@ -724,7 +985,62 @@ private lemma mem_horn_natAdd_iff (hm : m ≠ 0) (j : Fin (m + 1)) :
       obtain ⟨t, ht⟩ := hx' ⟨n + 1 + l, by omega⟩ (by simpa [Fin.ext_iff] using hlj)
       exact hl (mem_range_right hlast (by rw [ht]))
 
+variable (x) in
+/-- A simplex `x` of `Δ[n + m + 1]` lies in the boundary `∂Δ[n + m + 1]` exactly when its image in
+`Δ[n] ⋆ Δ[m]` has its part in `Δ[n]` in `∂Δ[n]` or its part in `Δ[m]` in `∂Δ[m]`. -/
+private lemma mem_boundary_iff :
+    x ∈ ∂Δ[n + m + 1].obj _ ↔
+      (stdSimplexIso n m).inv.app _ x ∈ (Subcomplex.unionJoin ∂Δ[n] ∂Δ[m]).obj _ := by
+  rw [Subcomplex.mem_unionJoin_iff, objEquiv_stdSimplexIso_inv_app, mem_boundary_iff_notMem_range]
+  constructor
+  · rintro ⟨j, hjx⟩
+    by_cases hjn : (j : ℕ) ≤ n
+    · exact Or.inl ((left_boundary_iff x).2 ⟨j, hjn, hjx⟩)
+    · exact Or.inr ((right_boundary_iff x).2 ⟨j, by omega, hjx⟩)
+  · intro h
+    by_contra hx
+    have hx' (j : Fin (n + m + 2)) : j ∈ Set.range x := by
+      by_contra hjx
+      exact hx ⟨j, hjx⟩
+    rcases h with h | h
+    · obtain ⟨l, _, hlx⟩ := (left_boundary_iff x).1 h
+      exact hlx (hx' l)
+    · obtain ⟨l, _, hlx⟩ := (right_boundary_iff x).1 h
+      exact hlx (hx' l)
+
+variable (x) in
+/-- A simplex `x` of `Δ[n + 0 + 1]` lies in the horn `Λ[n + 0 + 1, n + 1]` opposite to the last
+vertex exactly when the part in `Δ[n]` of its image in `Δ[n] ⋆ Δ[0]` lies in `∂Δ[n]`.
+This uses the lower-block argument of `mem_horn_natAdd_iff`, shared in `left_boundary_iff`. -/
+private lemma mem_horn_last_iff (x : Δ[n + 0 + 1] _⦋d⦌) :
+    x ∈ Λ[n + 0 + 1, Fin.last _].obj _ ↔
+      (stdSimplexIso n 0).inv.app _ x ∈ (Subcomplex.range (map ∂Δ[n].ι (𝟙 Δ[0]))).obj _ := by
+  rw [mem_range_map_ι_id_iff, objEquiv_stdSimplexIso_inv_app, left_boundary_iff,
+    mem_horn_iff_notMem_range]
+  simp only [exists_prop, Ne, Fin.ext_iff, Fin.val_last]
+  exact exists_congr fun j ↦ and_congr_left fun _ ↦ by omega
+
+/-- A simplex `x` of `Δ[0 + n + 1]` lies in the horn `Λ[0 + n + 1, 0]` opposite to the first vertex
+exactly when the part in `Δ[n]` of its image in `Δ[0] ⋆ Δ[n]` lies in `∂Δ[n]`. -/
+private lemma mem_horn_zero_iff (x : Δ[0 + n + 1] _⦋d⦌) :
+    x ∈ Λ[0 + n + 1, 0].obj _ ↔
+      (stdSimplexIso 0 n).inv.app _ x ∈ (Subcomplex.range (map (𝟙 Δ[0]) ∂Δ[n].ι)).obj _ := by
+  rw [mem_range_map_id_ι_iff, objEquiv_stdSimplexIso_inv_app, right_boundary_iff,
+    mem_horn_iff_notMem_range]
+  simp only [exists_prop, Ne, Fin.ext_iff, Fin.val_zero]
+  exact exists_congr fun j ↦ and_congr_left fun _ ↦ by omega
+
 end horn
+
+variable (n m) in
+/-- **The pushout-join of two boundaries is a boundary.** Under `Δ[n] ⋆ Δ[m] ≅ Δ[n + m + 1]`, the
+subcomplex `(∂Δ[n] ⋆ Δ[m]) ∪ (Δ[n] ⋆ ∂Δ[m])` of `Δ[n] ⋆ Δ[m]` corresponds to the boundary
+`∂Δ[n + m + 1]`. -/
+theorem preimage_unionJoin_boundary_boundary :
+    (Subcomplex.unionJoin ∂Δ[n] ∂Δ[m]).preimage (stdSimplexIso n m).inv = ∂Δ[n + m + 1] := by
+  ext ⟨k⟩ x
+  induction k using SimplexCategory.rec with | _ d
+  rw [Subcomplex.preimage_obj, Set.mem_preimage, mem_boundary_iff x]
 
 variable (m) in
 /-- **The pushout-join of a horn and a boundary is a horn.** Under `Δ[n] ⋆ Δ[m] ≅ Δ[n + m + 1]`, the
@@ -747,6 +1063,28 @@ theorem preimage_unionJoin_boundary_horn (hm : m ≠ 0) (j : Fin (m + 1)) :
   ext ⟨k⟩ x
   induction k using SimplexCategory.rec with | _ d
   rw [Subcomplex.preimage_obj, Set.mem_preimage, mem_horn_natAdd_iff x hm j]
+
+variable (n) in
+/-- **The join of a boundary and a vertex is a horn.** Under `Δ[n] ⋆ Δ[0] ≅ Δ[n + 0 + 1]`, the image
+of `∂Δ[n] ⋆ Δ[0]` in `Δ[n] ⋆ Δ[0]` corresponds to the horn `Λ[n + 0 + 1, n + 1]` opposite to the
+last vertex. -/
+theorem preimage_range_map_boundary_ι_id :
+    (Subcomplex.range (map ∂Δ[n].ι (𝟙 Δ[0]))).preimage (stdSimplexIso n 0).inv =
+      Λ[n + 0 + 1, Fin.last _] := by
+  ext ⟨k⟩ x
+  induction k using SimplexCategory.rec with | _ d
+  rw [Subcomplex.preimage_obj, Set.mem_preimage, mem_horn_last_iff x]
+
+variable (n) in
+/-- **The join of a vertex and a boundary is a horn.** Under `Δ[0] ⋆ Δ[n] ≅ Δ[0 + n + 1]`, the image
+of `Δ[0] ⋆ ∂Δ[n]` in `Δ[0] ⋆ Δ[n]` corresponds to the horn `Λ[0 + n + 1, 0]` opposite to the first
+vertex. -/
+theorem preimage_range_map_id_boundary_ι :
+    (Subcomplex.range (map (𝟙 Δ[0]) ∂Δ[n].ι)).preimage (stdSimplexIso 0 n).inv =
+      Λ[0 + n + 1, 0] := by
+  ext ⟨k⟩ x
+  induction k using SimplexCategory.rec with | _ d
+  rw [Subcomplex.preimage_obj, Set.mem_preimage, mem_horn_zero_iff x]
 
 variable (m) in
 /-- **The pushout-join of a horn `Λ[n, i]` with `0 < i` and a boundary is inner anodyne**: the
@@ -772,6 +1110,71 @@ theorem innerAnodyneExtensions_unionJoin_boundary_horn {j : Fin (m + 1)} (hj : j
   exact innerAnodyneExtensions.horn_ι
     (Fin.lt_def.2 (by rw [Fin.val_cast, Fin.val_natAdd, Fin.val_zero]; omega))
     (Fin.lt_def.2 (by rw [Fin.val_cast, Fin.val_natAdd, Fin.val_last]; omega))
+
+/-- Under `Δ[n] ⋆ Δ[m] ≅ Δ[n + m + 1]`, the last vertex of the union boundary
+comes from the last vertex of the right join factor. -/
+lemma const_last_comp_boundary_ι_comp_isoOfPreimageEq_inv (n m : ℕ) :
+    stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋n + m⦌ (Fin.last _)) ≫ boundary.ι 0 ≫
+      (Subcomplex.isoOfPreimageEq (stdSimplexIso.{u} n m)
+        (preimage_unionJoin_boundary_boundary n m)).inv =
+        (stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋m⦌ (Fin.last m)) ≫ join.inr _ _) ≫
+          Subcomplex.unionJoin.ι₁ ∂Δ[n] ∂Δ[m] := by
+  rw [← cancel_mono (Subcomplex.unionJoin ∂Δ[n] ∂Δ[m]).ι,
+    ← cancel_mono (stdSimplexIso.{u} n m).hom]
+  simp only [Category.assoc, Subcomplex.isoOfPreimageEq_inv_ι, boundary.ι_ι_assoc,
+    Iso.inv_hom_id, Category.comp_id, Subcomplex.unionJoin.ι₁_ι_assoc, join.inr_map_assoc,
+    Category.id_comp]
+  apply yonedaEquiv.injective
+  refine stdSimplex.ext _ _ fun i ↦ ?_
+  rw [stdSimplex.yonedaEquiv_comp_apply, stdSimplex.yonedaEquiv_comp_apply,
+    yonedaEquiv_inr_comp_stdSimplexIso_hom]
+  ext
+  simp [CosimplicialObject.δ, SimplexCategory.δ]
+  omega
+
+variable (n) in
+/-- The isomorphism of the pushout-join `(∂Δ[n] ⋆ Δ[1]) ∪ (Δ[n] ⋆ Λ[1, 1])` with the horn
+`Λ[n + 2, n + 2]` induced by `Δ[n] ⋆ Δ[1] ≅ Δ[n + 2]`: the case `m = 1`, `j = 1` of
+`SSet.join.preimage_unionJoin_boundary_horn`. -/
+noncomputable def unionJoinBoundaryHornOneOneIso :
+    (Subcomplex.unionJoin ∂Δ[n] Λ[1, 1] : SSet.{u}) ≅ Λ[n + 2, Fin.last (n + 2)] :=
+  -- The horn vertex `Fin.cast _ (Fin.natAdd (n + 1) 1)` of `Δ[n + 1 + 1]` is `Fin.last (n + 2)`
+  -- by definition, `n + 1 + 1` and `n + 2` being definitionally equal.
+  Subcomplex.isoOfPreimageEq (stdSimplexIso n 1) (preimage_unionJoin_boundary_horn n one_ne_zero 1)
+
+variable (n) in
+/-- Read in `Δ[n] ⋆ Δ[1]` and `Δ[n + 2]`, `SSet.join.unionJoinBoundaryHornOneOneIso` is
+`SSet.join.stdSimplexIso`. -/
+@[reassoc (attr := simp)]
+lemma unionJoinBoundaryHornOneOneIso_hom_ι :
+    (unionJoinBoundaryHornOneOneIso.{u} n).hom ≫ Λ[n + 2, Fin.last (n + 2)].ι =
+      (Subcomplex.unionJoin ∂Δ[n] Λ[1, 1]).ι ≫ (stdSimplexIso n 1).hom :=
+  Subcomplex.isoOfPreimageEq_hom_ι _ _
+
+variable (n) in
+/-- Read in `Δ[n + 2]` and `Δ[n] ⋆ Δ[1]`, the inverse of
+`SSet.join.unionJoinBoundaryHornOneOneIso` is the inverse of `SSet.join.stdSimplexIso`. -/
+@[reassoc (attr := simp)]
+lemma unionJoinBoundaryHornOneOneIso_inv_ι :
+    (unionJoinBoundaryHornOneOneIso.{u} n).inv ≫ (Subcomplex.unionJoin ∂Δ[n] Λ[1, 1]).ι =
+      Λ[n + 2, Fin.last (n + 2)].ι ≫ (stdSimplexIso n 1).inv :=
+  Subcomplex.isoOfPreimageEq_inv_ι _ _
+
+variable (n) in
+/-- Under `SSet.join.unionJoinBoundaryHornOneOneIso`, the edge `Δ[1]` of the pushout-join is the
+final edge of `Λ[n + 2, n + 2]`, from `n + 1` to `n + 2`. -/
+@[simp]
+lemma yonedaEquiv_inr_comp_unionJoinBoundaryHornOneOneIso_hom :
+    dsimp% yonedaEquiv (join.inr (∂Δ[n] : SSet.{u}) Δ[1] ≫
+        Subcomplex.unionJoin.ι₁ ∂Δ[n] Λ[1, 1] ≫ (unionJoinBoundaryHornOneOneIso n).hom) =
+      horn.edge (n + 2) (Fin.last (n + 2)) (Fin.last (n + 1)).castSucc (Fin.last (n + 2))
+        (Fin.le_last _) (by simp) := by
+  refine injective_of_mono (Subcomplex.ι.{u} Λ[n + 2, Fin.last (n + 2)] |>.app _) ?_
+  rw [← yonedaEquiv_comp, Category.assoc, Category.assoc, unionJoinBoundaryHornOneOneIso_hom_ι,
+    Subcomplex.unionJoin.ι₁_ι_assoc, join.inr_map_assoc, Category.id_comp]
+  refine stdSimplex.ext _ _ fun j ↦ ?_
+  rw [yonedaEquiv_inr_comp_stdSimplexIso_hom]
+  fin_cases j <;> rfl
 
 end join
 

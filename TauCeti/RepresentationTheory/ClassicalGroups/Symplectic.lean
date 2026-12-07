@@ -6,15 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.Standard
+public import Mathlib.Algebra.Lie.Classical
+public import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.SymplecticGroup
+public import TauCeti.RepresentationTheory.InvariantForm
+import TauCeti.LinearAlgebra.BilinearForm.Isometry.InvariantForm
+import TauCeti.LinearAlgebra.BilinearForm.Isotropic
+import TauCeti.LinearAlgebra.SymplecticGroup
 
 /-!
 # The standard representation of the symplectic group
 
 This file restricts the standard representation of the general linear group to the symplectic
 group. It defines the standard alternating form from `Matrix.J`, proves that the standard action
-preserves it, and packages the resulting equivariant self-duality.
+preserves it, and packages the resulting equivariant self-duality. It also shows that the
+symplectic group acts transitively on the isotropic subspaces of each dimension, and that over a
+field the standard form spans its invariant bilinear forms.
 
 ## Main definitions
 
@@ -24,6 +32,25 @@ preserves it, and packages the resulting equivariant self-duality.
   a pair of standard basis vectors is `TauCeti.stdSymplecticBilinForm_single_single`, and its value
   against the all-ones vector is `TauCeti.stdSymplecticBilinForm_one_right`.
 * `TauCeti.stdSymplecticRepEquivDual` is the induced equivariant self-duality.
+
+## Main results
+
+* `TauCeti.exists_map_stdSymplecticRep_eq`: `Sp₂ₙ(k)` acts transitively on the isotropic subspaces
+  of each dimension. It follows from the transitivity of isometries on isotropic subspaces,
+  `LinearMap.BilinForm.IsAlt.exists_isometryEquiv_map_eq`.
+* `TauCeti.orthogonal_stdSymplecticBilinForm_span_singleton`: every line of `k²` is Lagrangian
+  for the standard symplectic form.
+* `TauCeti.isInvariantForm_stdSymplecticBilinForm`: the standard form is invariant.
+* `TauCeti.toMatrix'_mem_symplecticGroup_iff`: a linear endomorphism of `k^(2n)` has a symplectic
+  matrix exactly when it preserves the standard alternating form.
+* `TauCeti.toLin'_mem_skewAdjointLieSubalgebra_stdSymplecticBilinForm_iff`: a matrix is
+  skew-adjoint for the standard alternating form exactly when it lies in the symplectic Lie algebra
+  `LieAlgebra.Symplectic.sp`.
+* `TauCeti.exists_eq_smul_stdSymplecticBilinForm` and
+  `TauCeti.invariantForms_stdSymplecticRep_eq_span_stdSymplecticBilinForm`:
+  over a field, every `Sp₂ₙ(k)`-invariant bilinear form is a multiple of the standard one. Its
+  invariance under the symplectic transvections already forces this
+  (`LinearMap.BilinForm.exists_eq_smul_of_forall_isIsometry_transvection`).
 
 ## References
 
@@ -49,7 +76,7 @@ variable [CommRing k]
 def symplecticGroupToGL :
     Matrix.symplecticGroup (Fin n) k →* GL (Fin n ⊕ Fin n) k where
   toFun g := Matrix.SpecialLinearGroup.toGL
-    ⟨g, SymplecticGroup.det_eq_one g.2⟩
+    ⟨g, SymplecticGroup.det_eq_one g.property⟩
   map_one' := by
     ext i j
     rfl
@@ -137,17 +164,13 @@ theorem stdSymplecticBilinForm_one_right (w : (Fin n ⊕ Fin n) → k) :
     Matrix.toBilin'_apply]
   simp
 
-/-- The standard symplectic form is alternating. -/
-theorem isAlt_stdSymplecticBilinForm : (stdSymplecticBilinForm k n).IsAlt := by
-  intro v
-  simp [stdSymplecticBilinForm_apply, Matrix.J, Matrix.fromBlocks_mulVec, dotProduct, mul_comm,
-    Matrix.neg_mulVec]
+/-- The standard form of the symplectic representation is alternating. -/
+theorem isAlt_stdSymplecticBilinForm : (stdSymplecticBilinForm k n).IsAlt :=
+  Matrix.isAlt_toBilin'_J (Fin n) k
 
 /-- The standard symplectic form is nondegenerate. -/
-theorem stdSymplecticBilinForm_nondegenerate : (stdSymplecticBilinForm k n).Nondegenerate := by
-  rw [stdSymplecticBilinForm, Matrix.nondegenerate_toBilin'_iff]
-  exact Matrix.Nondegenerate.of_det_mem_nonZeroDivisors
-    (Matrix.isUnit_det_J (Fin n) k).mem_nonZeroDivisors
+theorem stdSymplecticBilinForm_nondegenerate : (stdSymplecticBilinForm k n).Nondegenerate :=
+  Matrix.nondegenerate_toBilin'_J (Fin n) k
 
 /-- The standard symplectic action preserves the standard alternating form. -/
 @[simp]
@@ -155,8 +178,8 @@ theorem stdSymplecticBilinForm_comp_stdSymplecticRep (g : Matrix.symplecticGroup
     (stdSymplecticBilinForm k n).comp (g : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) k).mulVecLin
         (g : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) k).mulVecLin =
       stdSymplecticBilinForm k n := by
-  rw [stdSymplecticBilinForm, ← Matrix.toLin'_apply', Matrix.toBilin'_comp]
-  rw [(SymplecticGroup.mem_iff' (l := Fin n) (R := k)).mp g.2]
+  rw [stdSymplecticBilinForm, Matrix.toBilin'_comp]
+  rw [(SymplecticGroup.mem_iff' (l := Fin n) (R := k)).mp g.property]
 
 /-- The standard symplectic pairing is invariant under the standard action. -/
 @[simp]
@@ -169,6 +192,38 @@ theorem stdSymplecticBilinForm_stdSymplecticRep
     Matrix.mulVecLin_apply, Matrix.mulVec_mulVec] using
     LinearMap.congr_fun
       (LinearMap.congr_fun (stdSymplecticBilinForm_comp_stdSymplecticRep k n g) v) w
+
+/-- The standard symplectic form is an invariant form of the standard representation. -/
+theorem isInvariantForm_stdSymplecticBilinForm :
+    Representation.IsInvariantForm (stdSymplecticRep k n) (stdSymplecticBilinForm k n) :=
+  Representation.isInvariantForm_iff_isIsometry.mpr fun g =>
+    BilinForm.isIsometry_iff_comp.mpr <| by
+      rw [stdSymplecticRep_apply]
+      exact stdSymplecticBilinForm_comp_stdSymplecticRep k n g
+
+/-- A linear endomorphism of `k^(2n)` has a symplectic matrix exactly when it preserves the
+standard symplectic form. -/
+theorem toMatrix'_mem_symplecticGroup_iff
+    {f : ((Fin n ⊕ Fin n) → k) →ₗ[k] ((Fin n ⊕ Fin n) → k)} :
+    LinearMap.toMatrix' f ∈ Matrix.symplecticGroup (Fin n) k ↔
+      BilinForm.IsIsometry (stdSymplecticBilinForm k n) f := by
+  rw [SymplecticGroup.mem_iff', ← Matrix.toBilin'.injective.eq_iff, ← Matrix.toBilin'_comp,
+    LinearMap.mulVecLin_toMatrix', ← stdSymplecticBilinForm, BilinForm.isIsometry_iff_comp]
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- A matrix acts by an endomorphism in the symplectic Lie algebra of the standard alternating
+form, the endomorphisms `X` with `B (X v) w = -B v (X w)`, exactly when it lies in Mathlib's
+symplectic Lie algebra `LieAlgebra.Symplectic.sp`. -/
+theorem toLin'_mem_skewAdjointLieSubalgebra_stdSymplecticBilinForm_iff
+    (A : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) k) :
+    Matrix.toLin' A ∈ skewAdjointLieSubalgebra (stdSymplecticBilinForm k n) ↔
+      A ∈ LieAlgebra.Symplectic.sp (Fin n) k := by
+  rw [LieAlgebra.Symplectic.sp, mem_skewAdjointMatricesLieSubalgebra,
+    mem_skewAdjointMatricesSubmodule, Matrix.IsSkewAdjoint, ← isAdjointPair_toLinearMap₂',
+    ← Matrix.toLin'_apply', ← Matrix.toLin'_apply', map_neg]
+  -- `skewAdjointLieSubalgebra B` has underlying submodule `B.skewAdjointSubmodule`, and
+  -- `stdSymplecticBilinForm k n` is `Matrix.toLinearMap₂' k (Matrix.J (Fin n) k)`.
+  exact (stdSymplecticBilinForm k n).mem_skewAdjointSubmodule (Matrix.toLin' A)
 
 /-- The standard symplectic form identifies the standard module with its dual. -/
 noncomputable def stdSymplecticRepToDual :
@@ -266,7 +321,7 @@ theorem char_stdSymplecticRep (g : Matrix.symplecticGroup (Fin n) k) :
     (stdSymplecticRep k n).character g =
       Matrix.trace (g : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) k) := by
   rw [Representation.character, stdSymplecticRep_apply, ← Matrix.toLin'_apply']
-  exact Matrix.trace_toLin'_eq (g : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) k)
+  exact Matrix.trace_mulVecLin_eq (g : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) k)
 
 /-- The bundled standard symplectic character is the matrix trace. -/
 @[simp]
@@ -292,6 +347,55 @@ theorem char_stdSymplecticDualFDRep (g : Matrix.symplecticGroup (Fin n) k) :
         Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) k) := by
   simpa only [FDRep.character, FDRep.of_ρ', Representation.character] using
     char_stdSymplecticDualRep k n g
+
+/-- **`Sp₂ₙ(k)` acts transitively on the isotropic subspaces of each dimension.** Two subspaces of
+`k^(2n)` that are isotropic for the standard alternating form and have the same dimension are
+related by the standard action of a symplectic matrix. This holds in every characteristic. -/
+theorem exists_map_stdSymplecticRep_eq {U₁ U₂ : Submodule k ((Fin n ⊕ Fin n) → k)}
+    (h₁ : U₁ ≤ LinearMap.BilinForm.orthogonal (stdSymplecticBilinForm k n) U₁)
+    (h₂ : U₂ ≤ LinearMap.BilinForm.orthogonal (stdSymplecticBilinForm k n) U₂)
+    (h : Module.finrank k U₁ = Module.finrank k U₂) :
+    ∃ g : Matrix.symplecticGroup (Fin n) k, U₁.map (stdSymplecticRep k n g) = U₂ := by
+  obtain ⟨g, hg⟩ := (isAlt_stdSymplecticBilinForm k n).exists_isometryEquiv_map_eq
+    (stdSymplecticBilinForm_nondegenerate k n) h₁ h₂ h
+  have hA : LinearMap.toMatrix' (g : ((Fin n ⊕ Fin n) → k) →ₗ[k] (Fin n ⊕ Fin n) → k) ∈
+      Matrix.symplecticGroup (Fin n) k :=
+    (toMatrix'_mem_symplecticGroup_iff k n).mpr
+      (BilinForm.isIsometry_iff.mpr fun x y ↦ g.map_app y x)
+  refine ⟨⟨_, hA⟩, ?_⟩
+  simpa only [stdSymplecticRep_apply, LinearMap.mulVecLin_toMatrix'] using hg
+
+/-- Every line of `k²` is Lagrangian for the standard symplectic form. -/
+theorem orthogonal_stdSymplecticBilinForm_span_singleton {v : Fin 1 ⊕ Fin 1 → k} (hv : v ≠ 0) :
+    (stdSymplecticBilinForm k 1).orthogonal (k ∙ v) = k ∙ v :=
+  (isAlt_stdSymplecticBilinForm k 1).orthogonal_span_singleton_eq
+    (stdSymplecticBilinForm_nondegenerate k 1) (by simp) hv
+
+/-- **The invariant bilinear forms of the symplectic group.** Over a field, a bilinear form on
+`k^(2n)` invariant under the standard action of `Sp₂ₙ(k)` is a scalar multiple of the standard
+symplectic form. Invariance under the symplectic transvections `x ↦ x + ω(v, x) v` already
+suffices (`LinearMap.BilinForm.exists_eq_smul_of_forall_isIsometry_transvection`). -/
+theorem exists_eq_smul_stdSymplecticBilinForm {B : LinearMap.BilinForm k ((Fin n ⊕ Fin n) → k)}
+    (hB : Representation.IsInvariantForm (stdSymplecticRep k n) B) :
+    ∃ c : k, B = c • stdSymplecticBilinForm k n := by
+  refine LinearMap.BilinForm.exists_eq_smul_of_forall_isIsometry_transvection
+    (stdSymplecticBilinForm_nondegenerate k n).1 fun v => ?_
+  let τ := LinearMap.transvection (stdSymplecticBilinForm k n v) v
+  have hτ : LinearMap.toMatrix' τ ∈ Matrix.symplecticGroup (Fin n) k :=
+    (toMatrix'_mem_symplecticGroup_iff k n).mpr
+      (by simpa only [one_smul] using
+        (isAlt_stdSymplecticBilinForm k n).isIsometry_transvection v 1)
+  have h := hB.isIsometry ⟨_, hτ⟩
+  simpa only [stdSymplecticRep_apply, LinearMap.mulVecLin_toMatrix'] using h
+
+/-- **The invariant bilinear forms of the symplectic group**: over a field, the bilinear forms on
+`k^(2n)` invariant under `Sp₂ₙ(k)` are the multiples of the standard symplectic form, so they form
+the span of that form, which is a line when `n > 0`. -/
+theorem invariantForms_stdSymplecticRep_eq_span_stdSymplecticBilinForm :
+    Representation.invariantForms (stdSymplecticRep k n) =
+      Submodule.span k {stdSymplecticBilinForm k n} :=
+  (isInvariantForm_stdSymplecticBilinForm k n).invariantForms_eq_span_of_forall_exists_eq_smul
+    fun _ => exists_eq_smul_stdSymplecticBilinForm k n
 
 end Field
 

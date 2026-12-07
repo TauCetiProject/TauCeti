@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Sobolev
+public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
+public import Mathlib.Analysis.Fourier.FourierTransform
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
-import Mathlib.Analysis.Convolution
-import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import TauCeti.Analysis.Pseudodifferential.Composition.Leibniz
+import TauCeti.Analysis.Pseudodifferential.Sobolev
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
-import TauCeti.Analysis.Pseudodifferential.OutputSupport
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -24,20 +25,24 @@ symbol** is
 `(a # b)(x, ξ) = ∫ exp(2πi ⟪η, x⟫) a(x, ξ + 2πη) ∘ b̂(η, ξ) dη`,
 
 where `b̂(η, ξ)` is the Fourier transform (with Mathlib's phase `exp(-2πi ⟪y, η⟫)`) of the
-position slice `y ↦ b(y, ξ)`. This file shows that `a # b` is a symbol of order `m' + m`, and that
-its quantization `Op(a # b) u` equals the Fourier integral defining `Op(a)`, evaluated on the
-function `Op(b) u`. The composition symbol is the starting point of the symbol calculus of
-composition: Taylor expanding `a(x, ξ + 2πη)` in `η` gives its asymptotic expansion
-`∑_α (1 / α!) ∂_ξ^α a D_x^α b`, whose leading term is the pointwise composition `Symbol.comp`
-(`TauCeti.Analysis.Pseudodifferential.Composition.Expansion`).
+position slice `y ↦ b(y, ξ)`. This file constructs `a # b` as a symbol of order `m' + m` and proves
+its basic symbol-level properties (Leibniz rules, bilinearity, smoothing ideal, support, uniform
+estimates, and left identity `1 # b = b`). The operator identity `Op(a # b) = Op(a) ∘ Op(b)` and
+its consequences (uniqueness, coordinate commutator, associativity, and Bessel-potential
+composition) are in `TauCeti.Analysis.Pseudodifferential.Composition.Quantization`; the Leibniz-rule
+induction principles for symbol and seminorm estimates are in
+`TauCeti.Analysis.Pseudodifferential.Composition.Leibniz`. Taylor expanding `a(x, ξ + 2πη)` in `η`
+gives the asymptotic expansion `∑_α (1 / α!) ∂_ξ^α a D_x^α b`, whose leading term is the pointwise
+composition `Symbol.comp` (`TauCeti.Analysis.Pseudodifferential.Composition.Expansion`).
 
 ## Main results
 
 * `TauCeti.Symbol.sharp`: the composition symbol `a # b`, a symbol of order `m' + m`, with its
   defining formula `TauCeti.Symbol.coefficient_sharp`.
-* `TauCeti.Symbol.quantizeSchwartzValue_sharp`: **composition of quantizations**. For a Schwartz
-  function `u`, `Op(a # b) u (x) = ∫ exp(2πi ⟪ζ, x⟫) a(x, 2πζ) (𝓕 (Op(b) u) ζ) dζ`, the Fourier
-  integral defining `Op(a)` applied to the function `Op(b) u`.
+* `TauCeti.Symbol.coefficient_sharp_of_coefficient_eq_smul`: at a position `x`, `a # b` only
+  involves `a(x, ·)`. In particular, for a Schwartz function `ψ`, the composition `ψ # b` vanishes
+  at positions outside `tsupport ψ`
+  (`TauCeti.Symbol.coefficient_ofSpatial_smul_id_sharp_eq_zero_of_notMem_tsupport`).
 * `TauCeti.Symbol.spatialDeriv_sharp`, `TauCeti.Symbol.coefficient_frequencyDeriv_sharp`: the
   Leibniz rules `∂(a # b) = (∂a) # b + a # (∂b)` for position and frequency derivatives.
 * `TauCeti.Symbol.sharp_add`, `TauCeti.Symbol.add_sharp`, `TauCeti.Symbol.sharp_smul`,
@@ -48,22 +53,21 @@ composition: Taylor expanding `a(x, ξ + 2πη)` in `η` gives its asymptotic ex
   smoothing symbols form an ideal for `#`.
 * `TauCeti.Symbol.HasCompactSpatialSupport.exists_norm_comp_fourier_slice_le`: the decay
   `‖a(x, ξ + y) ∘ b̂(η, ξ)‖ ≤ C ⟨ξ⟩ ^ (m' + m) ⟨η⟩ ^ (-r)` of the integrand for frequency shifts
-  `‖y‖ ≤ R ‖η‖`.
+  `‖y‖ ≤ R ‖η‖`, with the explicit constant in terms of bounds for `a` and `b̂` given by
+  `TauCeti.Symbol.norm_comp_fourier_slice_le`.
 * `TauCeti.Symbol.sharpIntegrand`: the integrand `exp(2πi ⟪η, x⟫) a(x, ξ + sη) ∘ b̂(η, ξ)` with a
   scaled frequency shift, with its decay, continuity and integrability
-  (`TauCeti.Symbol.HasCompactSpatialSupport.exists_norm_sharpIntegrand_le` and its companions).
-* `TauCeti.Symbol.exists_norm_mixedDeriv_le_of_leibniz`: the symbol estimates of a family of
-  functions of two symbols which satisfies the Leibniz rules follow from its growth bound.
+  (`TauCeti.Symbol.HasCompactSpatialSupport.exists_norm_sharpIntegrand_le` and its companions) and
+  the quantitative seminorm bound `TauCeti.Symbol.exists_norm_integral_sharpIntegrand_le_seminorm`,
+  which together with `TauCeti.Symbol.exists_seminorm_le_of_leibniz` gives the continuity of
+  `a # b` and of the remainders of its expansion
+  (`TauCeti.Analysis.Pseudodifferential.Composition.Continuity`).
 * `TauCeti.Symbol.HasCompactSpatialSupport.sharp`: if `a` also has compact spatial support, then
   so does `a # b`.
+* `TauCeti.Symbol.IsUniform.sharp`: if the estimates of `a` hold uniformly in the position, then
+  so do those of `a # b`.
 * `TauCeti.Symbol.coefficient_const_id_sharp`: the constant symbol `1` is a left identity,
   `1 # b = b`.
-* `TauCeti.Symbol.quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue`: `Op(a # b) u = Op(a) w`
-  for the test function `w = Op(b) u`, and
-  `TauCeti.Symbol.coefficient_eq_sharp_of_forall_quantizeSchwartzValue_eq`: `a # b` is the only
-  symbol, of any order, whose quantization is `Op(a) ∘ Op(b)`.
-* `TauCeti.Symbol.sharp_assoc`: **associativity**, `(a # b) # c = a # (b # c)` for `b` and `c` with
-  compact spatial support, since both are the symbol of `Op(a) ∘ Op(b) ∘ Op(c)`.
 
 The facts used about `b̂` (rapid decay, joint continuity, differentiation in `ξ` and the formula
 `(∂_{x_j} b)^(η, ξ) = 2πi ηⱼ b̂(η, ξ)`) are in `TauCeti.Analysis.Pseudodifferential.Sobolev`.
@@ -71,16 +75,14 @@ The facts used about `b̂` (rapid decay, joint continuity, differentiation in `�
 ## Proof outline
 
 By the rapid decay of `b̂` and Peetre's inequality `⟨ξ + 2πη⟩ ^ m' ≤ C ⟨ξ⟩ ^ m' ⟨η⟩ ^ |m'|`, the
-integrand is bounded by `C ⟨ξ⟩ ^ (m' + m) ⟨η⟩ ^ (-(n + 1))`, locally uniformly in the position,
-which gives the order-`m' + m` bound on `a # b` itself. A derivative of the integrand in a position
-or frequency direction is the sum of the integrands for the pairs `(∂a, b)` and `(a, ∂b)`: in the
-position, the derivative of the phase becomes `(∂_x b)^` by the formula above. Differentiating
-under the integral sign therefore gives the Leibniz rules, smoothness follows by induction on the
-order of differentiability, and the symbol estimates by induction on the number of derivatives,
-each frequency derivative lowering the order of one of the two symbols by one. The composition of
-quantizations follows from the formula `𝓕 (Op(b) u) ζ' = ∫ b̂(ζ' - ζ, 2πζ) (𝓕 u ζ) dζ`
-(`HasCompactSpatialSupport.fourier_quantizeSchwartzValue`), Fubini's theorem for an integrand
-dominated by a convolution of integrable functions, and the change of frequency `ζ' = ζ + η`.
+integrand is bounded by `C ⟨ξ⟩ ^ (m' + m) ⟨η⟩ ^ (-(n + 1))`, locally uniformly in the position
+and uniformly if the bound on `a` is, which gives the order-`m' + m` bound on `a # b` itself. A
+derivative of the integrand in a position or frequency direction is the sum of the integrands for
+the pairs `(∂a, b)` and `(a, ∂b)`: in the position, the derivative of the phase becomes `(∂_x b)^`
+by the formula above. Differentiating under the integral sign therefore gives the Leibniz rules,
+smoothness follows by induction on the order of differentiability, and the symbol estimates by
+induction on the number of derivatives (`TauCeti.Symbol.exists_norm_mixedDeriv_le_of_leibniz`),
+each frequency derivative lowering the order of one of the two symbols by one.
 
 ## References
 
@@ -94,6 +96,7 @@ public section
 noncomputable section
 
 open MeasureTheory Real FourierTransform
+open TopologicalSpace (Compacts)
 open scoped ContDiff RealInnerProductSpace SchwartzMap
 
 namespace TauCeti
@@ -102,83 +105,6 @@ namespace Symbol
 
 variable {n : ℕ} {m m' : ℝ} {V W U : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
   [NormedAddCommGroup W] [NormedSpace ℂ W] [NormedAddCommGroup U] [NormedSpace ℂ U]
-
-/-! ### Symbol estimates from the Leibniz rules -/
-
-section Leibniz
-
-/-- **Symbol estimates from the Leibniz rules.** Let `F a b hb` be a family of smooth functions of
-the position and the frequency, indexed by a symbol `a` of order `m'` and a symbol `b` of order
-`m` with compact spatial support, which satisfies the Leibniz rules
-`∂ (F a b) = F (∂a) b + F a (∂b)` for the position and the frequency derivatives. If every member
-is bounded by `C ⟨ξ⟩ ^ (m' + m - s)` for positions in a compact set, then so is every mixed
-derivative `∂_x^α ∂_ξ^β (F a b)`, with the weight `⟨ξ⟩ ^ (m' + m - s - |β|)`: each frequency
-derivative falls on one of the two symbols and lowers its order by one. -/
-theorem exists_norm_mixedDeriv_le_of_leibniz (s : ℝ)
-    (F : ∀ {m m' : ℝ}, Symbol n W U m' → (b : Symbol n V W m) → b.HasCompactSpatialSupport →
-      CoordinateSpace n × CoordinateSpace n → V →L[ℂ] U)
-    (hF : ∀ {m m' : ℝ} (a : Symbol n W U m') {b : Symbol n V W m}
-      (hb : b.HasCompactSpatialSupport), ContDiff ℝ ∞ (F a b hb))
-    (hspatial : ∀ {m m' : ℝ} (a : Symbol n W U m') {b : Symbol n V W m}
-      (hb : b.HasCompactSpatialSupport) (j : Fin n) (x ξ : CoordinateSpace n),
-        coordinateDeriv [j] (fun y ↦ F a b hb (y, ξ)) x =
-          F (spatialDeriv j a) b hb (x, ξ) + F a (spatialDeriv j b) (hb.spatialDeriv j) (x, ξ))
-    (hfrequency : ∀ {m m' : ℝ} (a : Symbol n W U m') {b : Symbol n V W m}
-      (hb : b.HasCompactSpatialSupport) (j : Fin n) (x ξ : CoordinateSpace n),
-        coordinateDeriv [j] (fun η ↦ F a b hb (x, η)) ξ =
-          F (frequencyDeriv j a) b hb (x, ξ) +
-            F a (frequencyDeriv j b) (hb.frequencyDeriv j) (x, ξ))
-    (hbound : ∀ {m m' : ℝ} (a : Symbol n W U m') {b : Symbol n V W m}
-      (hb : b.HasCompactSpatialSupport) {K : Set (CoordinateSpace n)}, IsCompact K →
-        ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ, ‖F a b hb (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m - s) / 2))
-    (a : Symbol n W U m') {b : Symbol n V W m} (hb : b.HasCompactSpatialSupport)
-    (α β : List (Fin n)) {K : Set (CoordinateSpace n)} (hK : IsCompact K) :
-    ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ,
-      ‖mixedDeriv α β (F a b hb) x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m - s - β.length) / 2) := by
-  obtain ⟨D, hD⟩ : ∃ D, α.length + β.length = D := ⟨_, rfl⟩
-  induction D generalizing m m' α β with
-  | zero =>
-    obtain ⟨rfl, rfl⟩ : α = [] ∧ β = [] := by
-      simpa [List.length_eq_zero_iff] using hD
-    obtain ⟨C, hC0, hC⟩ := hbound a hb hK
-    exact ⟨C, hC0, fun x hx ξ ↦ by simpa using hC x hx ξ⟩
-  | succ D ih =>
-    rcases List.eq_nil_or_concat' β with rfl | ⟨β', j, rfl⟩
-    · rcases List.eq_nil_or_concat' α with rfl | ⟨α', j, rfl⟩
-      · simp at hD
-      · obtain ⟨C₁, hC₁0, hC₁⟩ := ih (spatialDeriv j a) hb α' [] (by simpa using hD)
-        obtain ⟨C₂, hC₂0, hC₂⟩ := ih a (hb.spatialDeriv j) α' [] (by simpa using hD)
-        refine ⟨C₁ + C₂, add_nonneg hC₁0 hC₂0, fun x hx ξ ↦ ?_⟩
-        have hfun : (fun q : CoordinateSpace n × CoordinateSpace n ↦
-            coordinateDeriv [j] (fun y ↦ F a b hb (y, q.2)) q.1) =
-              F (spatialDeriv j a) b hb + F a (spatialDeriv j b) (hb.spatialDeriv j) :=
-          funext fun q ↦ hspatial a hb j q.1 q.2
-        rw [← mixedDeriv_coordinateDeriv_fst (hF a hb), hfun]
-        exact norm_mixedDeriv_add_le (hF _ hb) (hF a _) (hC₁ x hx ξ) (hC₂ x hx ξ)
-    · have hlen : α.length + β'.length = D := by
-        simp only [List.length_append, List.length_singleton] at hD
-        omega
-      obtain ⟨C₁, hC₁0, hC₁⟩ := ih (frequencyDeriv j a) hb α β' hlen
-      obtain ⟨C₂, hC₂0, hC₂⟩ := ih a (hb.frequencyDeriv j) α β' hlen
-      refine ⟨C₁ + C₂, add_nonneg hC₁0 hC₂0, fun x hx ξ ↦ ?_⟩
-      have hfun : (fun q : CoordinateSpace n × CoordinateSpace n ↦
-          coordinateDeriv [j] (fun η ↦ F a b hb (q.1, η)) q.2) =
-            F (frequencyDeriv j a) b hb + F a (frequencyDeriv j b) (hb.frequencyDeriv j) :=
-        funext fun q ↦ hfrequency a hb j q.1 q.2
-      have e₁ : (m' - 1 + m - s - β'.length) / 2 = (m' + m - s - (β' ++ [j]).length) / 2 := by
-        simp only [List.length_append, List.length_singleton, Nat.cast_add, Nat.cast_one]
-        ring
-      have e₂ : (m' + (m - 1) - s - β'.length) / 2 = (m' + m - s - (β' ++ [j]).length) / 2 := by
-        simp only [List.length_append, List.length_singleton, Nat.cast_add, Nat.cast_one]
-        ring
-      have h₁ := hC₁ x hx ξ
-      have h₂ := hC₂ x hx ξ
-      rw [e₁] at h₁
-      rw [e₂] at h₂
-      rw [← mixedDeriv_coordinateDeriv_snd, hfun]
-      exact norm_mixedDeriv_add_le (hF _ hb) (hF a _) h₁ h₂
-
-end Leibniz
 
 /-! ### The integrand of the composition symbol -/
 
@@ -218,57 +144,73 @@ private theorem compIntegrand_eq_bilinear (p : CoordinateSpace n × CoordinateSp
   simp only [compIntegrand, sharpIntegrand_apply,
     ContinuousLinearMap.bilinearRestrictScalars_apply_apply, ContinuousLinearMap.compL_apply]
 
-variable (a) in
-/-- **Decay of the composition integrand.** For a symbol `b` with compact spatial support and a
-frequency shift `y` with `‖y‖ ≤ R ‖η‖`, `R ≥ 1`, the composition `a(x, ξ + y) ∘ b̂(η, ξ)` decays in
-`η` faster than every power, with the weight `⟨ξ⟩ ^ (m' + m)` in the frequency, uniformly for
-positions in a compact set. -/
-theorem HasCompactSpatialSupport.exists_norm_comp_fourier_slice_le
-    (hb : b.HasCompactSpatialSupport) {K : Set (CoordinateSpace n)} (hK : IsCompact K) (r : ℝ)
-    {R : ℝ} (hR : 1 ≤ R) :
-    ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ η y : CoordinateSpace n, ‖y‖ ≤ R * ‖η‖ →
-      ‖(a.coefficient (x, ξ + y)).comp (𝓕 (fun y ↦ b.coefficient (y, ξ)) η)‖ ≤
-        C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) * (1 + ‖η‖ ^ 2) ^ (-r / 2) := by
-  obtain ⟨Ca, hCa0, hCa⟩ := a.exists_bound_coefficient K hK
-  obtain ⟨Cb, hCb0, hCb⟩ := hb.exists_norm_fourier_slice_le (r + |m'|)
-  refine ⟨Ca * 2 ^ (|m'| / 2) * R ^ |m'| * Cb, by positivity, fun x hx ξ η y hy ↦ ?_⟩
+/-- **Decay of the composition integrand, with explicit constants.** If `‖a(x, ζ)‖ ≤ A ⟨ζ⟩ ^ m'`
+at `ζ = ξ + y` and `‖b̂(η, ξ)‖ ≤ B ⟨ξ⟩ ^ m ⟨η⟩ ^ (-(r + |m'|))`, then for a frequency shift `y` with
+`‖y‖ ≤ R ‖η‖`, `R ≥ 1`, the composition `a(x, ξ + y) ∘ b̂(η, ξ)` is at most
+`A 2 ^ (|m'| / 2) R ^ |m'| B ⟨ξ⟩ ^ (m' + m) ⟨η⟩ ^ (-r)`, by Peetre's inequality. -/
+theorem norm_comp_fourier_slice_le {A B r R : ℝ} (hA : 0 ≤ A) (hR : 1 ≤ R)
+    {x ξ η y : CoordinateSpace n} (hy : ‖y‖ ≤ R * ‖η‖)
+    (ha : ‖a.coefficient (x, ξ + y)‖ ≤ A * (1 + ‖ξ + y‖ ^ 2) ^ (m' / 2))
+    (hb : ‖𝓕 (fun y ↦ b.coefficient (y, ξ)) η‖ ≤
+      B * (1 + ‖ξ‖ ^ 2) ^ (m / 2) * (1 + ‖η‖ ^ 2) ^ (-(r + |m'|) / 2)) :
+    ‖(a.coefficient (x, ξ + y)).comp (𝓕 (fun y ↦ b.coefficient (y, ξ)) η)‖ ≤
+      A * 2 ^ (|m'| / 2) * R ^ |m'| * B * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) *
+        (1 + ‖η‖ ^ 2) ^ (-r / 2) := by
   have hshift : (1 + ‖y‖ ^ 2) ^ (|m'| / 2) ≤ R ^ |m'| * (1 + ‖η‖ ^ 2) ^ (|m'| / 2) := by
     have hy' : ‖y‖ ≤ ‖R • η‖ := by rwa [norm_smul, Real.norm_of_nonneg (zero_le_one.trans hR)]
     refine (Real.rpow_le_rpow (by positivity)
       (show 1 + ‖y‖ ^ 2 ≤ 1 + ‖R • η‖ ^ 2 by gcongr) (by positivity)).trans ?_
     simpa only [abs_abs] using one_add_norm_smul_sq_rpow_le hR |m'| η
   have hξ : (1 + ‖ξ‖ ^ 2) ^ (m' / 2) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) =
-      (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) := by
-    rw [← Real.rpow_add (by positivity)]
-    ring_nf
+      (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) :=
+    (one_add_norm_sq_rpow_add ξ m' m).symm
   have hη : (1 + ‖η‖ ^ 2) ^ (|m'| / 2) * (1 + ‖η‖ ^ 2) ^ (-(r + |m'|) / 2) =
       (1 + ‖η‖ ^ 2) ^ (-r / 2) := by
-    rw [← Real.rpow_add (by positivity)]
+    rw [← one_add_norm_sq_rpow_add]
     ring_nf
   calc ‖(a.coefficient (x, ξ + y)).comp (𝓕 (fun y ↦ b.coefficient (y, ξ)) η)‖
       ≤ ‖a.coefficient (x, ξ + y)‖ * ‖𝓕 (fun y ↦ b.coefficient (y, ξ)) η‖ :=
         ContinuousLinearMap.opNorm_comp_le _ _
-    _ ≤ (Ca * (2 ^ (|m'| / 2) * (1 + ‖ξ‖ ^ 2) ^ (m' / 2) *
+    _ ≤ (A * (2 ^ (|m'| / 2) * (1 + ‖ξ‖ ^ 2) ^ (m' / 2) *
           (R ^ |m'| * (1 + ‖η‖ ^ 2) ^ (|m'| / 2)))) *
-        (Cb * (1 + ‖ξ‖ ^ 2) ^ (m / 2) * (1 + ‖η‖ ^ 2) ^ (-(r + |m'|) / 2)) := by
+        (B * (1 + ‖ξ‖ ^ 2) ^ (m / 2) * (1 + ‖η‖ ^ 2) ^ (-(r + |m'|) / 2)) := by
         gcongr
-        · exact (hCa x hx _).trans
-            (by gcongr; exact (one_add_norm_add_sq_rpow_le_mul m' ξ y).trans (by gcongr))
-        · exact hCb η ξ
-    _ = Ca * 2 ^ (|m'| / 2) * R ^ |m'| * Cb *
+        exact ha.trans
+          (by gcongr; exact (one_add_norm_add_sq_rpow_le_mul m' ξ y).trans (by gcongr))
+    _ = A * 2 ^ (|m'| / 2) * R ^ |m'| * B *
           ((1 + ‖ξ‖ ^ 2) ^ (m' / 2) * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) *
           ((1 + ‖η‖ ^ 2) ^ (|m'| / 2) * (1 + ‖η‖ ^ 2) ^ (-(r + |m'|) / 2)) := by ring
     _ = _ := by rw [hξ, hη]
 
-variable (a) in
+/-- **Decay of the composition integrand.** For a symbol `b` with compact spatial support and a
+frequency shift `y` with `‖y‖ ≤ R ‖η‖`, `R ≥ 1`, the composition `a(x, ξ + y) ∘ b̂(η, ξ)` decays in
+`η` faster than every power, with the weight `⟨ξ⟩ ^ (m' + m)` in the frequency, uniformly for
+positions in any set `K` on which `‖a(x, ξ)‖ ≤ C ⟨ξ⟩ ^ m'`: a compact set
+(`Symbol.exists_bound_coefficient`), or all positions if `a` is uniform
+(`Symbol.IsUniform.exists_bound_coefficient`). -/
+theorem HasCompactSpatialSupport.exists_norm_comp_fourier_slice_le
+    (hb : b.HasCompactSpatialSupport) {K : Set (CoordinateSpace n)}
+    (ha : ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ, ‖a.coefficient (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m' / 2))
+    (r : ℝ) {R : ℝ} (hR : 1 ≤ R) :
+    ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ η y : CoordinateSpace n, ‖y‖ ≤ R * ‖η‖ →
+      ‖(a.coefficient (x, ξ + y)).comp (𝓕 (fun y ↦ b.coefficient (y, ξ)) η)‖ ≤
+        C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) * (1 + ‖η‖ ^ 2) ^ (-r / 2) := by
+  obtain ⟨Ca, hCa0, hCa⟩ := ha
+  obtain ⟨Cb, hCb0, hCb⟩ := hb.exists_norm_fourier_slice_le (r + |m'|)
+  exact ⟨Ca * 2 ^ (|m'| / 2) * R ^ |m'| * Cb, by positivity, fun x hx ξ η y hy ↦
+    norm_comp_fourier_slice_le hCa0 hR hy (hCa x hx _) (hCb η ξ)⟩
+
 /-- **Decay of the shifted composition integrand.** For frequency shifts `sη` with `|s| ≤ R`, the
 integrand `sharpIntegrand a b s (x, ξ) η` decays in `η` faster than every power, with the weight
-`⟨ξ⟩ ^ (m' + m)` in the frequency, uniformly in `s` and for positions in a compact set. -/
+`⟨ξ⟩ ^ (m' + m)` in the frequency, uniformly in `s` and for positions in any set on which
+`‖a(x, ξ)‖ ≤ C ⟨ξ⟩ ^ m'`. -/
 theorem HasCompactSpatialSupport.exists_norm_sharpIntegrand_le (hb : b.HasCompactSpatialSupport)
-    {K : Set (CoordinateSpace n)} (hK : IsCompact K) (r : ℝ) {R : ℝ} (hR : 1 ≤ R) :
+    {K : Set (CoordinateSpace n)}
+    (ha : ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ, ‖a.coefficient (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m' / 2))
+    (r : ℝ) {R : ℝ} (hR : 1 ≤ R) :
     ∃ C, 0 ≤ C ∧ ∀ s : ℝ, |s| ≤ R → ∀ x ∈ K, ∀ ξ η, ‖sharpIntegrand a b s (x, ξ) η‖ ≤
       C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) * (1 + ‖η‖ ^ 2) ^ (-r / 2) := by
-  obtain ⟨C, hC0, hC⟩ := hb.exists_norm_comp_fourier_slice_le a hK r hR
+  obtain ⟨C, hC0, hC⟩ := hb.exists_norm_comp_fourier_slice_le ha r hR
   refine ⟨C, hC0, fun s hs x hx ξ η ↦ ?_⟩
   rw [sharpIntegrand_apply, norm_smul, Circle.norm_coe, one_mul]
   refine hC x hx ξ η _ ?_
@@ -298,27 +240,64 @@ theorem HasCompactSpatialSupport.continuous_sharpIntegrand (hb : b.HasCompactSpa
 /-- The shifted composition integrand is integrable. -/
 theorem HasCompactSpatialSupport.integrable_sharpIntegrand (hb : b.HasCompactSpatialSupport)
     (s : ℝ) (p : CoordinateSpace n × CoordinateSpace n) : Integrable (sharpIntegrand a b s p) := by
-  obtain ⟨C, -, hC⟩ := hb.exists_norm_sharpIntegrand_le a (isCompact_singleton (x := p.1))
-    ((n : ℝ) + 1) (le_max_left 1 |s|)
+  obtain ⟨C, -, hC⟩ := hb.exists_norm_sharpIntegrand_le
+    (a.exists_bound_coefficient {p.1} isCompact_singleton) ((n : ℝ) + 1) (le_max_left 1 |s|)
   exact (integrable_one_add_norm_sq_rpow_neg_succ_div_two.const_mul _).mono'
     ((hb.continuous_sharpIntegrand s).comp
       (continuous_const.prodMk continuous_id)).aestronglyMeasurable
     (.of_forall fun η ↦ hC s (le_max_right 1 |s|) p.1 rfl p.2 η)
 
-variable (a) in
 /-- `‖∫ sharpIntegrand a b s (x, ξ) η dη‖ ≤ C ⟨ξ⟩ ^ (m' + m)`, uniformly for `|s| ≤ R` and
-positions in a compact set. -/
+positions in any set on which `‖a(x, ξ)‖ ≤ C ⟨ξ⟩ ^ m'`. -/
 theorem HasCompactSpatialSupport.exists_norm_integral_sharpIntegrand_le
-    (hb : b.HasCompactSpatialSupport) {K : Set (CoordinateSpace n)} (hK : IsCompact K) {R : ℝ}
-    (hR : 1 ≤ R) :
+    (hb : b.HasCompactSpatialSupport) {K : Set (CoordinateSpace n)}
+    (ha : ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ, ‖a.coefficient (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m' / 2))
+    {R : ℝ} (hR : 1 ≤ R) :
     ∃ C, 0 ≤ C ∧ ∀ s : ℝ, |s| ≤ R → ∀ x ∈ K, ∀ ξ,
       ‖∫ η, sharpIntegrand a b s (x, ξ) η‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := hb.exists_norm_sharpIntegrand_le a hK ((n : ℝ) + 1) hR
+  obtain ⟨C, hC0, hC⟩ := hb.exists_norm_sharpIntegrand_le ha ((n : ℝ) + 1) hR
   set I := ∫ η : CoordinateSpace n, (1 + ‖η‖ ^ 2) ^ (-((n : ℝ) + 1) / 2)
   have hI : 0 ≤ I := integral_nonneg fun η ↦ by positivity
   refine ⟨C * I, mul_nonneg hC0 hI, fun s hs x hx ξ ↦ ?_⟩
   refine (norm_integral_le_of_norm_le (integrable_one_add_norm_sq_rpow_neg_succ_div_two.const_mul
     (C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2))) (.of_forall fun η ↦ hC s hs x hx ξ η)).trans_eq ?_
+  rw [integral_const_mul]
+  ring
+
+/-- **The shifted composition integrals, bounded by seminorms.** For compact sets `K` and `L` of
+positions and `R ≥ 1` there are finitely many words `γ` and a constant `C` such that
+
+`‖∫ sharpIntegrand a b s (x, ξ) η dη‖ ≤ C p_{L,[],[]}(a) (∑_γ p_{K,γ,[]}(b)) ⟨ξ⟩ ^ (m' + m)`
+
+for `|s| ≤ R` and `x ∈ L`, for every symbol `a` of order `m'` and every symbol `b` of order `m`
+vanishing at positions outside `K`. This is the quantitative form of
+`TauCeti.Symbol.HasCompactSpatialSupport.exists_norm_integral_sharpIntegrand_le`, with a constant
+bilinear in seminorms of `a` and `b`. -/
+theorem exists_norm_integral_sharpIntegrand_le_seminorm (K L : Compacts (CoordinateSpace n))
+    {R : ℝ} (hR : 1 ≤ R) :
+    ∃ (t : Finset (List (Fin n))) (C : ℝ), 0 ≤ C ∧
+      ∀ (a : Symbol n W U m') (b : Symbol n V W m), (∀ x ∉ K, ∀ ξ, b.coefficient (x, ξ) = 0) →
+        ∀ s : ℝ, |s| ≤ R → ∀ x ∈ L, ∀ ξ, ‖∫ η, sharpIntegrand a b s (x, ξ) η‖ ≤
+          C * Symbol.seminorm L [] [] a * (∑ γ ∈ t, Symbol.seminorm K γ [] b) *
+            (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) := by
+  obtain ⟨t, CF, hCF0, hCF⟩ := exists_norm_fourier_slice_le_sum_seminorm (V := V) (W := W)
+    (m := m) K ((n : ℝ) + 1 + |m'|)
+  set I := ∫ η : CoordinateSpace n, (1 + ‖η‖ ^ 2) ^ (-((n : ℝ) + 1) / 2)
+  refine ⟨t, 2 ^ (|m'| / 2) * R ^ |m'| * CF * I, by positivity, fun a b hbK s hs x hx ξ ↦ ?_⟩
+  set A := Symbol.seminorm L [] [] a
+  set Q := ∑ γ ∈ t, Symbol.seminorm K γ [] b
+  have hA : 0 ≤ A := apply_nonneg _ _
+  -- the pointwise bound on the integrand, with the integrable weight `⟨η⟩ ^ (-(n + 1))`
+  have hpt : ∀ η, ‖sharpIntegrand a b s (x, ξ) η‖ ≤
+      A * 2 ^ (|m'| / 2) * R ^ |m'| * (CF * Q) * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) *
+        (1 + ‖η‖ ^ 2) ^ (-((n : ℝ) + 1) / 2) := fun η ↦ by
+    rw [sharpIntegrand_apply, norm_smul, Circle.norm_coe, one_mul]
+    refine norm_comp_fourier_slice_le hA hR ?_ (norm_coefficient_le_seminorm L a hx _) ?_
+    · rw [norm_smul, Real.norm_eq_abs]
+      gcongr
+    · simpa only [add_assoc] using hCF b hbK η ξ
+  refine (norm_integral_le_of_norm_le
+    (integrable_one_add_norm_sq_rpow_neg_succ_div_two.const_mul _) (.of_forall hpt)).trans_eq ?_
   rw [integral_const_mul]
   ring
 
@@ -329,7 +308,8 @@ private theorem exists_norm_compIntegrand_le (hb : b.HasCompactSpatialSupport)
     ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ η, ‖compIntegrand a b (x, ξ) η‖ ≤
       C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) * (1 + ‖η‖ ^ 2) ^ (-r / 2) := by
   obtain ⟨C, hC0, hC⟩ :=
-    hb.exists_norm_sharpIntegrand_le a hK r (R := 2 * π) (by linarith [Real.two_le_pi])
+    hb.exists_norm_sharpIntegrand_le (a.exists_bound_coefficient K hK) r (R := 2 * π)
+      (by linarith [Real.two_le_pi])
   exact ⟨C, hC0, hC (2 * π) (abs_of_pos Real.two_pi_pos).le⟩
 
 private theorem continuous_compIntegrand (hb : b.HasCompactSpatialSupport) :
@@ -381,12 +361,13 @@ private theorem continuous_compCoeff (hb : b.HasCompactSpatialSupport) :
   exact .of_forall (hC p hp₁ hp₂)
 
 /-- **Growth of the composition coefficient.** `‖c(x, ξ)‖ ≤ C ⟨ξ⟩ ^ (m' + m)` uniformly for
-positions in a compact set. -/
+positions in any set on which `‖a(x, ξ)‖ ≤ C ⟨ξ⟩ ^ m'`. -/
 private theorem exists_norm_compCoeff_le (hb : b.HasCompactSpatialSupport)
-    {K : Set (CoordinateSpace n)} (hK : IsCompact K) :
+    {K : Set (CoordinateSpace n)}
+    (ha : ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ, ‖a.coefficient (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m' / 2)) :
     ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ, ‖compCoeff a b (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m) / 2) := by
   obtain ⟨C, hC0, hC⟩ :=
-    hb.exists_norm_integral_sharpIntegrand_le a hK (R := 2 * π) (by linarith [Real.two_le_pi])
+    hb.exists_norm_integral_sharpIntegrand_le ha (R := 2 * π) (by linarith [Real.two_le_pi])
   exact ⟨C, hC0, hC (2 * π) (abs_of_pos Real.two_pi_pos).le⟩
 
 /-- The derivative of the integrand in the `j`-th position direction. The derivative of the phase
@@ -647,16 +628,26 @@ private theorem contDiff_compCoeff (hb : b.HasCompactSpatialSupport) :
         (ih (a := a) (hb.frequencyDeriv j))).const_smul _)
 
 /-- The symbol estimates of order `m' + m` for the composition coefficient, from its Leibniz
-rules. -/
-private theorem exists_bound_compCoeff (hb : b.HasCompactSpatialSupport) (α β : List (Fin n))
-    {K : Set (CoordinateSpace n)} (hK : IsCompact K) :
+rules, for positions in a set `K` on which every symbol `a` satisfying a predicate `P`, stable under
+derivatives, is bounded by `C ⟨ξ⟩ ^ m'`. -/
+private theorem exists_bound_compCoeff (P : ∀ {m' : ℝ}, Symbol n W U m' → Prop)
+    (hPspatial : ∀ {m' : ℝ} {a : Symbol n W U m'}, P a → ∀ j, P (spatialDeriv j a))
+    (hPfrequency : ∀ {m' : ℝ} {a : Symbol n W U m'}, P a → ∀ j, P (frequencyDeriv j a))
+    {K : Set (CoordinateSpace n)}
+    (hP : ∀ {m' : ℝ} {a : Symbol n W U m'}, P a →
+      ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ, ‖a.coefficient (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m' / 2))
+    (ha : P a) (hb : b.HasCompactSpatialSupport) (α β : List (Fin n)) :
     ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ,
       ‖mixedDeriv α β (compCoeff a b) x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m - β.length) / 2) := by
-  simpa only [sub_zero] using exists_norm_mixedDeriv_le_of_leibniz 0 (fun a b _ ↦ compCoeff a b)
-    (fun _ _ hb ↦ contDiff_compCoeff hb) (fun _ _ hb ↦ coordinateDeriv_fst_compCoeff hb)
-    (fun _ _ hb ↦ coordinateDeriv_snd_compCoeff hb)
-    (fun a _ hb _ hK ↦ by simpa only [sub_zero] using exists_norm_compCoeff_le (a := a) hb hK)
-    a hb α β hK
+  obtain ⟨C, hC0, hC⟩ := exists_norm_mixedDeriv_le_of_leibniz (ι := Unit) 0 P hPspatial
+    hPfrequency (fun b ↦ (b ()).HasCompactSpatialSupport) (fun hb j ↦ hb.spatialDeriv j)
+    (fun hb j ↦ hb.frequencyDeriv j) (fun a b _ _ ↦ compCoeff a (b ()))
+    (fun _ _ hb _ ↦ contDiff_compCoeff hb) (fun _ _ hb j _ ↦ coordinateDeriv_fst_compCoeff hb j)
+    (fun _ _ hb j _ ↦ coordinateDeriv_snd_compCoeff hb j)
+    (fun _ ha _ hb ↦ by
+      simpa only [sub_zero, forall_const] using exists_norm_compCoeff_le hb (hP ha))
+    a ha (b := fun _ ↦ b) hb α β
+  exact ⟨C, hC0, by simpa only [sub_zero] using hC ()⟩
 
 end Integrand
 
@@ -679,13 +670,38 @@ is only its leading term. -/
 def sharp (hb : b.HasCompactSpatialSupport) : Symbol n V U (m' + m) where
   coefficient := compCoeff a b
   contDiff_coefficient := contDiff_compCoeff hb
-  exists_bound _ hK α β := exists_bound_compCoeff hb α β hK
+  exists_bound K hK α β := exists_bound_compCoeff (fun _ ↦ True) (fun _ _ ↦ trivial)
+    (fun _ _ ↦ trivial) (fun {_} a _ ↦ a.exists_bound_coefficient K hK) trivial hb α β
 
 @[simp]
 theorem coefficient_sharp (hb : b.HasCompactSpatialSupport) (x ξ : CoordinateSpace n) :
     (a.sharp b hb).coefficient (x, ξ) = ∫ η, (𝐞 ⟪η, x⟫ : ℂ) •
       (a.coefficient (x, ξ + (2 * π) • η)).comp (𝓕 (fun y ↦ b.coefficient (y, ξ)) η) :=
   (rfl)
+
+/-- At a position `x`, the composition symbol `a # b` only involves the left factor `a` at `x`: if
+`a'(x, ·) = t a(x, ·)` for a scalar `t`, then `(a' # b)(x, ·) = t (a # b)(x, ·)`. Taking `t = φ(x)`
+for a function `φ` of the position, multiplying the left factor by `φ` multiplies `a # b` by `φ`. -/
+theorem coefficient_sharp_of_coefficient_eq_smul {a' : Symbol n W U m'}
+    (hb : b.HasCompactSpatialSupport) {x : CoordinateSpace n} {t : ℂ}
+    (h : ∀ ξ, a'.coefficient (x, ξ) = t • a.coefficient (x, ξ)) (ξ : CoordinateSpace n) :
+    (a'.sharp b hb).coefficient (x, ξ) = t • (a.sharp b hb).coefficient (x, ξ) := by
+  rw [coefficient_sharp, coefficient_sharp, ← integral_smul]
+  refine integral_congr_ae (.of_forall fun η ↦ ?_)
+  simp only [h, ContinuousLinearMap.smul_comp]
+  exact smul_comm _ _ _
+
+/-- The composition `ψ # a` of multiplication by a Schwartz function `ψ` with a symbol `a`
+vanishes at positions outside `tsupport ψ`. -/
+theorem coefficient_ofSpatial_smul_id_sharp_eq_zero_of_notMem_tsupport {a : Symbol n V W m}
+    (ha : a.HasCompactSpatialSupport) {ψ : 𝓢(CoordinateSpace n, ℂ)} {x : CoordinateSpace n}
+    (hx : x ∉ tsupport ψ) (ξ : CoordinateSpace n) :
+    ((ofSpatial (fun y ↦ ψ y • ContinuousLinearMap.id ℂ W)
+      ((ψ.smooth ⊤).smul contDiff_const)).sharp a ha).coefficient (x, ξ) = 0 := by
+  set F := ofSpatial (fun y ↦ ψ y • ContinuousLinearMap.id ℂ W) ((ψ.smooth ⊤).smul contDiff_const)
+  -- At a position where `ψ` vanishes, so does the left factor `F`, and with it `F # a`.
+  rw [coefficient_sharp_of_coefficient_eq_smul (a := F) (a' := F) ha (t := 0)
+    (fun η ↦ by simp [F, image_eq_zero_of_notMem_tsupport hx]), zero_smul]
 
 /-- **Leibniz rule in the position** for the composition symbol. -/
 theorem spatialDeriv_sharp (hb : b.HasCompactSpatialSupport) (j : Fin n) :
@@ -742,6 +758,13 @@ theorem sharp_add (a : Symbol n W U m') {b₁ b₂ : Symbol n V W m}
   refine integral_congr_ae (.of_forall fun η ↦ ?_)
   simp only [compIntegrand, sharpIntegrand_apply, hb₁.fourier_slice_add hb₂,
     ContinuousLinearMap.comp_add, smul_add]
+
+/-- The composition `a # b` only depends on `b`, not on the proof of its compact spatial
+support. -/
+theorem sharp_congr {b' : Symbol n V W m} (hb : b.HasCompactSpatialSupport)
+    (hb' : b'.HasCompactSpatialSupport) (h : b = b') : a.sharp b hb = a.sharp b' hb' := by
+  subst h
+  rfl
 
 @[simp]
 theorem smul_sharp (c : ℂ) (a : Symbol n W U m') (hb : b.HasCompactSpatialSupport) :
@@ -834,6 +857,19 @@ theorem HasCompactSpatialSupport.sharp (ha : a.HasCompactSpatialSupport)
   obtain ⟨K, hK, hKa⟩ := hasCompactSpatialSupport_iff.mp ha
   exact hasCompactSpatialSupport_iff.2 ⟨K, hK, fun x hx ξ ↦ by simp [hKa x hx]⟩
 
+/-- **Uniform estimates for the composition symbol.** If the estimates of `a` hold uniformly in
+the position, then so do those of `a # b`, for every symbol `b` with compact spatial support. For
+instance, composing the quantization of `b` on the left with a Fourier multiplier of order `m'`
+(`Symbol.ofFrequency`), such as the Bessel potential (`Symbol.besselPotential`), gives the
+quantization of a uniform symbol of order `m' + m`, which need not have compact spatial support. -/
+theorem IsUniform.sharp (ha : a.IsUniform) (hb : b.HasCompactSpatialSupport) :
+    (a.sharp b hb).IsUniform := isUniform_iff.2 fun α β ↦ by
+  obtain ⟨C, hC0, hC⟩ := exists_bound_compCoeff IsUniform (fun ha j ↦ ha.spatialDeriv j)
+    (fun ha j ↦ ha.frequencyDeriv j) (K := Set.univ)
+    (fun ha ↦ ha.exists_bound_coefficient.imp fun _ hC ↦ ⟨hC.1, fun x _ ξ ↦ hC.2 x ξ⟩) ha hb α β
+  exact ⟨C, hC0, fun x ξ ↦ by
+    simpa only [coefficient_sharp_eq_compCoeff] using hC x (Set.mem_univ x) ξ⟩
+
 /-- The constant symbol `1` is a left identity for the composition: `1 # b = b`. On the level of
 coefficients this is the Fourier inversion formula `∫ exp(2πi ⟪η, x⟫) b̂(η, ξ) dη = b(x, ξ)`. -/
 @[simp]
@@ -850,166 +886,17 @@ theorem coefficient_const_id_sharp [CompleteSpace W] (hb : b.HasCompactSpatialSu
         simp [coefficient_const, Circle.smul_def]
     _ = b.coefficient (x, ξ) := by rw [hinv, ← hf]
 
+/-- Composing multiplication by a Schwartz function `ψ` with a symbol `a` multiplies `a` pointwise
+by `ψ`: `(ψ # a)(x, ξ) = ψ(x) a(x, ξ)`. -/
+theorem coefficient_ofSpatial_smul_id_sharp [CompleteSpace W] {a : Symbol n V W m}
+    (ha : a.HasCompactSpatialSupport) (ψ : 𝓢(CoordinateSpace n, ℂ)) (x ξ : CoordinateSpace n) :
+    ((ofSpatial (fun y ↦ ψ y • ContinuousLinearMap.id ℂ W)
+      ((ψ.smooth ⊤).smul contDiff_const)).sharp a ha).coefficient (x, ξ) =
+      ψ x • a.coefficient (x, ξ) := by
+  rw [coefficient_sharp_of_coefficient_eq_smul (a := const (ContinuousLinearMap.id ℂ W)) ha
+    (t := ψ x) (fun _ ↦ by simp [coefficient_const]), coefficient_const_id_sharp]
+
 end Sharp
-
-/-! ### The composition of the quantizations -/
-
-section Operator
-
-variable {a : Symbol n W U m'} {b : Symbol n V W m}
-
-/-- The double integrand of `Op(a) (Op(b) u)`, after inserting the Fourier transform of `Op(b) u`
-from `HasCompactSpatialSupport.fourier_quantizeSchwartzValue`, is integrable in both frequencies:
-up to a phase it is `compIntegrand a b (x, 2πζ) (ζ' - ζ)` applied to `𝓕 u ζ`, so it is dominated
-by a convolution-type product `h(ζ) k(ζ' - ζ)` of integrable functions. -/
-private theorem integrable_composeIntegrand (hb : b.HasCompactSpatialSupport)
-    (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
-    Integrable (fun q : CoordinateSpace n × CoordinateSpace n ↦ 𝐞 ⟪q.1, x⟫ •
-      a.coefficient (x, (2 * π) • q.1)
-        (𝓕 (fun y ↦ b.coefficient (y, (2 * π) • q.2)) (q.1 - q.2) (𝓕 u q.2)))
-      (volume.prod volume) := by
-  obtain ⟨C, -, hC⟩ := exists_norm_compIntegrand_le (a := a) hb (isCompact_singleton (x := x))
-    ((n : ℝ) + 1)
-  have hh : Integrable fun ζ : CoordinateSpace n ↦
-      (1 + ‖(2 * π) • ζ‖ ^ 2) ^ ((m' + m) / 2) * ‖𝓕 u ζ‖ :=
-    (𝓕 u).integrable_one_add_norm_smul_sq_rpow_mul_norm (2 * π) (m' + m)
-  have hB : Continuous fun q : CoordinateSpace n × CoordinateSpace n ↦
-      𝓕 (fun y ↦ b.coefficient (y, (2 * π) • q.2)) (q.1 - q.2) := by
-    have h := hb.continuous_fourier_slice.comp (by fun_prop :
-      Continuous fun q : CoordinateSpace n × CoordinateSpace n ↦ (q.1 - q.2, (2 * π) • q.2))
-    simpa only [Function.comp_def] using h
-  have hcont : Continuous fun q : CoordinateSpace n × CoordinateSpace n ↦ 𝐞 ⟪q.1, x⟫ •
-      a.coefficient (x, (2 * π) • q.1)
-        (𝓕 (fun y ↦ b.coefficient (y, (2 * π) • q.2)) (q.1 - q.2) (𝓕 u q.2)) :=
-    (Real.continuous_fourierChar.comp (by fun_prop)).smul
-      (((a.contDiff_coefficient.continuous.comp (by fun_prop)).clm_apply
-        (hB.clm_apply ((𝓕 u).continuous.comp continuous_snd))))
-  refine ((hh.convolution_integrand (ContinuousLinearMap.mul ℝ ℝ)
-    integrable_one_add_norm_sq_rpow_neg_succ_div_two).const_mul C).mono'
-    hcont.aestronglyMeasurable (.of_forall fun q ↦ ?_)
-  have hξ : (2 * π) • q.2 + (2 * π) • (q.1 - q.2) = (2 * π) • q.1 := by
-    rw [← smul_add, add_sub_cancel]
-  have h := hC x rfl ((2 * π) • q.2) (q.1 - q.2)
-  rw [compIntegrand, sharpIntegrand_apply, norm_smul, Circle.norm_coe, one_mul, hξ] at h
-  rw [Circle.norm_smul, ContinuousLinearMap.mul_apply']
-  calc ‖a.coefficient (x, (2 * π) • q.1)
-        (𝓕 (fun y ↦ b.coefficient (y, (2 * π) • q.2)) (q.1 - q.2) (𝓕 u q.2))‖
-      ≤ ‖(a.coefficient (x, (2 * π) • q.1)).comp
-          (𝓕 (fun y ↦ b.coefficient (y, (2 * π) • q.2)) (q.1 - q.2))‖ * ‖𝓕 u q.2‖ :=
-        ((a.coefficient (x, (2 * π) • q.1)).comp
-          (𝓕 (fun y ↦ b.coefficient (y, (2 * π) • q.2)) (q.1 - q.2))).le_opNorm (𝓕 u q.2)
-    _ ≤ C * (1 + ‖(2 * π) • q.2‖ ^ 2) ^ ((m' + m) / 2) *
-          (1 + ‖q.1 - q.2‖ ^ 2) ^ (-((n : ℝ) + 1) / 2) * ‖𝓕 u q.2‖ := by gcongr
-    _ = _ := by ring
-
-/-- For fixed `ζ'`, the inner integrand `ζ ↦ b̂(ζ' - ζ, 2πζ) (𝓕 u ζ)` of `𝓕 (Op(b) u) ζ'` is
-integrable. -/
-private theorem integrable_fourier_slice_apply (hb : b.HasCompactSpatialSupport)
-    (u : 𝓢(CoordinateSpace n, V)) (ζ' : CoordinateSpace n) :
-    Integrable fun ζ ↦ 𝓕 (fun y ↦ b.coefficient (y, (2 * π) • ζ)) (ζ' - ζ) (𝓕 u ζ) := by
-  obtain ⟨Cb, _, hCb⟩ := hb.exists_norm_fourier_slice_le 0
-  have hB : Continuous fun ζ : CoordinateSpace n ↦
-      𝓕 (fun y ↦ b.coefficient (y, (2 * π) • ζ)) (ζ' - ζ) := by
-    have h := hb.continuous_fourier_slice.comp (by fun_prop :
-      Continuous fun ζ : CoordinateSpace n ↦ (ζ' - ζ, (2 * π) • ζ))
-    simpa only [Function.comp_def] using h
-  refine (((𝓕 u).integrable_one_add_norm_smul_sq_rpow_mul_norm (2 * π) m).const_mul Cb).mono'
-    (hB.clm_apply (𝓕 u).continuous).aestronglyMeasurable (.of_forall fun ζ ↦ ?_)
-  refine ((ContinuousLinearMap.le_opNorm _ _).trans ?_)
-  have h := hCb (ζ' - ζ) ((2 * π) • ζ)
-  simp only [neg_zero, zero_div, Real.rpow_zero, mul_one] at h
-  calc _ ≤ Cb * (1 + ‖(2 * π) • ζ‖ ^ 2) ^ (m / 2) * ‖𝓕 u ζ‖ := by gcongr
-    _ = _ := by ring
-
-/-- **Composition of quantizations.** For a symbol `b` with compact spatial support, the
-quantization of the composition symbol `a # b` is
-`Op(a # b) u (x) = ∫ exp(2πi ⟪ζ, x⟫) a(x, 2πζ) (𝓕 (Op(b) u) ζ) dζ`: the defining Fourier
-integral of `quantizeSchwartzValue a.coefficient`, evaluated on the function `Op(b) u` in place of
-a Schwartz function. -/
-theorem quantizeSchwartzValue_sharp [CompleteSpace W] [CompleteSpace U]
-    (hb : b.HasCompactSpatialSupport)
-    (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
-    quantizeSchwartzValue (a.sharp b hb).coefficient u x =
-      ∫ ζ, 𝐞 ⟪ζ, x⟫ •
-        a.coefficient (x, (2 * π) • ζ) (𝓕 (quantizeSchwartzValue b.coefficient u) ζ) := by
-  set F : CoordinateSpace n → CoordinateSpace n → U := fun ζ' ζ ↦ 𝐞 ⟪ζ', x⟫ •
-    a.coefficient (x, (2 * π) • ζ')
-      (𝓕 (fun y ↦ b.coefficient (y, (2 * π) • ζ)) (ζ' - ζ) (𝓕 u ζ)) with hFdef
-  have hF : Integrable (fun q : CoordinateSpace n × CoordinateSpace n ↦ F q.1 q.2)
-      (volume.prod volume) := integrable_composeIntegrand hb u x
-  have hR : (∫ ζ', 𝐞 ⟪ζ', x⟫ • a.coefficient (x, (2 * π) • ζ')
-      (𝓕 (quantizeSchwartzValue b.coefficient u) ζ')) = ∫ ζ', ∫ ζ, F ζ' ζ := by
-    refine integral_congr_ae (.of_forall fun ζ' ↦ ?_)
-    beta_reduce
-    rw [hb.fourier_quantizeSchwartzValue u ζ',
-      ← (a.coefficient (x, (2 * π) • ζ')).integral_comp_comm
-        (integrable_fourier_slice_apply hb u ζ')]
-    simp only [hFdef, Circle.smul_def, integral_smul]
-  rw [hR, integral_integral_swap hF, quantizeSchwartzValue_def]
-  refine integral_congr_ae (.of_forall fun ζ ↦ ?_)
-  beta_reduce
-  rw [← integral_add_right_eq_self (fun ζ' ↦ F ζ' ζ) ζ]
-  rw [coefficient_sharp_eq_compCoeff, compCoeff,
-    ContinuousLinearMap.integral_apply (integrable_compIntegrand hb _), Circle.smul_def,
-    ← integral_smul]
-  refine integral_congr_ae (.of_forall fun η ↦ ?_)
-  simp only [hFdef, compIntegrand, sharpIntegrand_apply, add_sub_cancel_right, smul_add, smul_apply,
-    ContinuousLinearMap.comp_apply, Circle.smul_def, smul_smul, inner_add_left,
-    AddChar.map_add_eq_mul, Circle.coe_mul]
-  rw [add_comm ((2 * π) • η), mul_comm]
-
-/-- **Composition of quantizations**, as operators: for a symbol `b` with compact spatial support,
-`Op(b) u` is a test function `w` for every Schwartz function `u`, and `Op(a # b) u = Op(a) w`. -/
-theorem quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue [CompleteSpace W] [CompleteSpace U]
-    (hb : b.HasCompactSpatialSupport) (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
-    quantizeSchwartzValue (a.sharp b hb).coefficient u x =
-      quantizeSchwartzValue a.coefficient
-        ((hb.hasCompactSupport_quantizeSchwartzValue u).toSchwartzMap
-          (b.contDiff_quantizeSchwartzValue u)) x := by
-  have hw : ⇑((hb.hasCompactSupport_quantizeSchwartzValue u).toSchwartzMap
-      (b.contDiff_quantizeSchwartzValue u)) = quantizeSchwartzValue b.coefficient u :=
-    funext (HasCompactSupport.toSchwartzMap_toFun _ _)
-  rw [quantizeSchwartzValue_sharp hb, quantizeSchwartzValue_def, SchwartzMap.fourier_coe, hw]
-
-/-- **Uniqueness of the composition symbol.** A symbol `c`, of any order, whose quantization is
-`Op(a) ∘ Op(b)` on compactly supported Schwartz functions has the coefficient of `a # b`. -/
-theorem coefficient_eq_sharp_of_forall_quantizeSchwartzValue_eq [CompleteSpace V] [CompleteSpace W]
-    [CompleteSpace U] (hb : b.HasCompactSpatialSupport) {m'' : ℝ} {c : Symbol n V U m''}
-    (h : ∀ u : 𝓢(CoordinateSpace n, V), HasCompactSupport u → ∀ x,
-      quantizeSchwartzValue c.coefficient u x = quantizeSchwartzValue a.coefficient
-        ((hb.hasCompactSupport_quantizeSchwartzValue u).toSchwartzMap
-          (b.contDiff_quantizeSchwartzValue u)) x) :
-    c.coefficient = (a.sharp b hb).coefficient :=
-  coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u hu ↦ funext fun x ↦
-    (h u hu x).trans (quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue hb u x).symm
-
-end Operator
-
-/-! ### Associativity -/
-
-section Assoc
-
-variable {U' : Type*} [NormedAddCommGroup U'] [NormedSpace ℂ U'] [CompleteSpace V]
-  [CompleteSpace W] [CompleteSpace U] [CompleteSpace U'] {m'' : ℝ}
-
-/-- **Associativity of the composition symbol.** For symbols `b` and `c` with compact spatial
-support, `(a # b) # c = a # (b # c)`, up to the identification of the orders
-`(m'' + m') + m = m'' + (m' + m)`: both are the symbol of `Op(a) ∘ Op(b) ∘ Op(c)`. -/
-theorem sharp_assoc (a : Symbol n U U' m'') {b : Symbol n W U m'} {c : Symbol n V W m}
-    (hb : b.HasCompactSpatialSupport) (hc : c.HasCompactSpatialSupport) :
-    (a.sharp b hb).sharp c hc =
-      inclusion (add_assoc m'' m' m).ge (a.sharp (b.sharp c hc) (hb.sharp hc)) := by
-  ext1
-  rw [coefficient_inclusion]
-  refine coefficient_eq_sharp_of_forall_quantizeSchwartzValue_eq (hb.sharp hc) fun u _ x ↦ ?_
-  rw [quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue hc,
-    quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue hb]
-  congr 1
-  ext y
-  simp only [HasCompactSupport.toSchwartzMap_toFun,
-    quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue hc]
-
-end Assoc
 
 end Symbol
 

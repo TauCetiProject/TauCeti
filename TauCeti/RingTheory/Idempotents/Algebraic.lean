@@ -7,11 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Algebraic.Defs
-public import Mathlib.RingTheory.Jacobson.Ideal
+public import Mathlib.RingTheory.Jacobson.Radical
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.Tactic.LinearCombination
-import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.Idempotents.Jacobson
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
@@ -117,7 +117,8 @@ theorem exists_isIdempotentElem_ne_zero_mem (J : Submodule K B) [FiniteDimension
     (hJ : ∀ (b : B) {y : B}, y ∈ J → b * y ∈ J)
     (hrad : ¬ J ≤ (Ring.jacobson B).restrictScalars K) :
     ∃ e ∈ J, IsIdempotentElem e ∧ e ≠ 0 :=
-  J.exists_isIdempotentElem_ne_zero_mem_of_isAlgebraic hJ (fun _ ↦ J.isAlgebraic_of_mem hJ) hrad
+  J.exists_isIdempotentElem_ne_zero_mem_of_isAlgebraic hJ
+    (fun _ hy ↦ (J.isIntegral_of_mem hy fun _ ↦ hJ _).isAlgebraic) hrad
 
 /-- A left ideal of algebraic elements of an algebra over a field, given as a scalar submodule
 closed under left multiplication, lies in the Jacobson radical exactly when its only idempotent is
@@ -125,9 +126,8 @@ closed under left multiplication, lies in the Jacobson radical exactly when its 
 theorem le_jacobson_iff_forall_isIdempotentElem_eq_zero_of_isAlgebraic (J : Submodule K B)
     (hJ : ∀ (b : B) {y : B}, y ∈ J → b * y ∈ J) (halg : ∀ y ∈ J, IsAlgebraic K y) :
     J ≤ (Ring.jacobson B).restrictScalars K ↔ ∀ e ∈ J, IsIdempotentElem e → e = 0 := by
-  refine ⟨fun h e he hidem ↦ hidem.eq_zero_of_mem_jacobson_bot ?_, fun h ↦ ?_⟩
-  · rw [Ideal.jacobson_bot]
-    exact (restrictScalars_mem K _ e).1 (h he)
+  refine ⟨fun h e he hidem ↦ hidem.eq_zero_of_mem_jacobson ((restrictScalars_mem K _ e).1 (h he)),
+    fun h ↦ ?_⟩
   · by_contra hrad
     obtain ⟨e, he, hidem, he0⟩ := J.exists_isIdempotentElem_ne_zero_mem_of_isAlgebraic hJ halg hrad
     exact he0 (h e he hidem)
@@ -138,7 +138,7 @@ theorem le_jacobson_iff_forall_isIdempotentElem_eq_zero (J : Submodule K B)
     [FiniteDimensional K J] (hJ : ∀ (b : B) {y : B}, y ∈ J → b * y ∈ J) :
     J ≤ (Ring.jacobson B).restrictScalars K ↔ ∀ e ∈ J, IsIdempotentElem e → e = 0 :=
   J.le_jacobson_iff_forall_isIdempotentElem_eq_zero_of_isAlgebraic hJ
-    fun _ ↦ J.isAlgebraic_of_mem hJ
+    fun _ hy ↦ (J.isIntegral_of_mem hy fun _ ↦ hJ _).isAlgebraic
 
 /-- In an algebra over a field with zero Jacobson radical, every nonzero finite-dimensional left
 ideal, given as a scalar submodule closed under left multiplication, contains a nonzero

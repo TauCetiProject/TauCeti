@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Algebra.Group.Profinite.Free.PadicInt
+public import TauCeti.Topology.Algebra.Group.Profinite.Free.ProP
 public import TauCeti.Topology.Algebra.Group.Profinite.Free.Peripheral.Topology
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Procyclic
 
@@ -65,11 +65,11 @@ theorem topologicalClosure_closure_basis_zero [IsTopologicalGroup F]
   rwa [Set.range_unique] at h
 
 /-- In a free pro-`p` group of rank one, conjugacy is equality: the group is commutative. -/
-theorem isConj_iff_eq_rank_one [Fact p.Prime] (e : F ≃ₜ* freeProP p (Fin 1)) {y z : F} :
+theorem isConj_iff_eq_rank_one (e : F ≃ₜ* freeProP p (Fin 1)) {y z : F} :
     IsConj y z ↔ y = z := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ IsConj.refl y⟩
   obtain ⟨c, rfl⟩ := isConj_iff.mp h
-  have hc : c * y = y * c := e.injective (by simpa using (freeProP.commute_of_unique _ _).eq)
+  have hc : c * y = y * c := e.injective (by simpa using mul_comm' (e c) (e y))
   rw [hc, mul_inv_cancel_right]
 
 variable [Fact p.Prime] [IsTopologicalGroup F] [CompactSpace F] [TotallyDisconnectedSpace F]
@@ -121,8 +121,8 @@ theorem exponent_bijective_rank_one : Function.Bijective (exponent hF e one_pos)
   refine ⟨fun φ ψ h ↦ Subtype.ext <| ContinuousMulEquiv.ext fun y ↦ ?_,
     exponent_surjective hF e one_pos⟩
   -- two continuous endomorphisms agreeing on the basis agree everywhere
-  refine DFunLike.congr_fun (hom_ext_basis (f := ((φ : ContinuousAut F) : F →ₜ* F))
-    (g := ((ψ : ContinuousAut F) : F →ₜ* F)) e fun i ↦ ?_) y
+  refine DFunLike.congr_fun (hom_ext_basis (f := (φ : ContinuousAut F).toContinuousMonoidHom)
+    (g := (ψ : ContinuousAut F).toContinuousMonoidHom) e fun i ↦ ?_) y
   rw [Subsingleton.elim i 0]
   exact (apply_basis_exponent_rank_one hF e φ).trans
     (h ▸ (apply_basis_exponent_rank_one hF e ψ).symm)

@@ -1,11 +1,12 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Giada Franz, The Tau Ceti contributors
 -/
 module
 
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -13,24 +14,28 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Topology.EMetricSpace.Lipschitz
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # The smooth transition function and cutoffs near zero
 
 Mathlib's `Analysis/SpecialFunctions/SmoothTransition.lean` proves that
 `Real.smoothTransition` is smooth and equals one on `[1, ∞)`, but states no derivative values.
-This file records that its derivative vanishes on the open rays `(-∞, 0)` and `(1, ∞)`, where the
-function is locally constant, so that the derivative is compactly supported. Being continuous, it
-is then bounded, which bounds the gradients of cutoffs built from `Real.smoothTransition`. It is
+This file records that its derivative vanishes on the closed rays `(-∞, 0]` and `[1, ∞)`,
+including the transition endpoints, so that the derivative is compactly supported. Being continuous,
+it is then bounded, which bounds the gradients of cutoffs built from `Real.smoothTransition`. It is
 also integrable with integral one, so its rescalings `t ↦ c ψ'(c (a - t))` are approximate
 identities; together with the chain rule and local Lipschitz continuity of `ψ (c (u - t))`, this
 is what is needed to smooth the indicator of a superlevel set `{u > t}`. The one-sided rescalings
 `y ↦ c ψ'(c (y - a))`, supported in `[a, a + c⁻¹]`, converge at every Lebesgue point: if the mean
 oscillation of `u` about `v` on `closedBall a r` tends to zero, then
 `∫ c ψ'(c (y - a)) u y dy → v` as `c → ∞`. Pairing a function with the derivative of a smooth
-step `ψ (c (y - a))` therefore recovers its Lebesgue value at `a`.
+step `ψ (c (y - a))` therefore recovers its Lebesgue value at `a`. The radial cutoffs
+`x ↦ ψ(a + b ‖x - c‖²)` on a real inner product space are treated in
+`TauCeti.Analysis.SpecialFunctions.SmoothTransition.Radial`.
 
 It also uses the smooth transition to cut a function off near zero. For `m > 0` and a function
 `g : ℝ → ℝ`, `TauCeti.positiveCutoff m g` is the product of `g` with a smooth transition from `0`
@@ -43,25 +48,54 @@ nonincreasing step from any value `v ≥ 0` down to `0` across an interval `[a, 
 plateau, built from two smooth transitions, is equal to `1` on `[a + δ, b - δ]` and vanishes outside
 `(a, b)`; integrating it gives such a step with slope at most `τ` whenever
 `v < τ (b - a)`, which is the best possible bound, since the mean slope of the step is
-`v / (b - a)`.
+`v / (b - a)`. Translating and reflecting the smooth transition also gives three cutoffs summing to
+one, supported near `+∞`, near `-∞` and on a bounded interval, with bounded derivatives.
+
+The derivative supremum bounds are adapted from Giada Franz’s formalization in
+[ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory),
+`ForTauCeti/Geometry/Manifold/Riemannian/Surface/LogCutoff/Profile.lean`.
 
 ## Main declarations
 
 * `expNegInvGlue.lt_one`: `expNegInvGlue x < 1`.
 * `expNegInvGlue.hasDerivAt`: the derivative of `expNegInvGlue` at `x` is
   `x⁻² expNegInvGlue x`.
+* `expNegInvGlue.le_factorial_mul_pow`: `expNegInvGlue x ≤ n! xⁿ` for `0 ≤ x`.
 * `expNegInvGlue.hasFDerivAt_norm_sq`: on a real inner product space, the derivative of
   `x ↦ expNegInvGlue (‖x‖²)` at `x` is `‖x‖⁻⁴ expNegInvGlue (‖x‖²) · 2 ⟪x, ·⟫`.
+* `Real.smoothTransition.one_sub`: reflection exchanges the two plateaus.
+* `Real.smoothTransition.half` and `Real.smoothTransition.hasDerivAt_half`: at the midpoint `1 / 2`
+  the smooth transition is `1 / 2` and has slope `2`.
+* `Real.smoothTransition.iteratedDeriv_eq_zero_of_notMem_Ioo`: every derivative of positive order
+  vanishes outside `(0, 1)`, so the transition is flat at both ends.
+* `Real.smoothTransition.exists_le_mul_abs_pow`: `Real.smoothTransition x ≤ C |x| ^ n`, so the
+  transition vanishes at `0` faster than every power.
+* `Real.smoothTransition.deriv_nonneg`: the derivative is nonnegative.
+* `Real.smoothTransition.bddAbove_range_deriv`, `Real.smoothTransition.deriv_le_iSup` and
+  `Real.smoothTransition.iSup_deriv_nonneg`: the derivative has a nonnegative finite supremum.
+* `Real.smoothTransition.mul_deriv_nonneg` and `Real.smoothTransition.mul_deriv_le_deriv`:
+  multiplying the derivative by its argument gives a value between zero and the derivative.
 * `Real.smoothTransition.abs_le_one`: `|Real.smoothTransition x| ≤ 1`.
-* `Real.smoothTransition.deriv_of_neg`: `deriv Real.smoothTransition x = 0` for `x < 0`.
-* `Real.smoothTransition.deriv_of_one_lt`: `deriv Real.smoothTransition x = 0` for `1 < x`.
+* `Real.smoothTransition.ofReal_abs_mul_le`: `ofReal (|Real.smoothTransition x| b) ≤ ofReal b`
+  for `0 ≤ b`.
+* `Real.smoothTransition.abs_one_sub_le_one`: `|1 - Real.smoothTransition x| ≤ 1`.
+* `Real.smoothTransition.deriv_of_nonpos`: `deriv Real.smoothTransition x = 0` for `x ≤ 0`.
+* `Real.smoothTransition.deriv_of_one_le`: `deriv Real.smoothTransition x = 0` for `1 ≤ x`.
+* `Real.smoothTransition.deriv_comp_sub_const_of_notMem_Ioo`: the shift
+  `s ↦ Real.smoothTransition (s - c)` has derivative zero off `(c, c + 1)`.
+* `Real.smoothTransition.abs_deriv_comp_sub_const_le`: a bound on the derivative also bounds the
+  derivative of every shift.
 * `Real.smoothTransition.hasCompactSupport_deriv`: the derivative is compactly supported.
 * `Real.smoothTransition.deriv_deriv_of_neg`: the second derivative vanishes on the negative
   half-line.
 * `Real.smoothTransition.exists_forall_norm_deriv_le` and
   `Real.smoothTransition.exists_forall_norm_deriv_deriv_le`: the first two derivatives are bounded.
+* `Real.smoothTransition.differentiable_deriv`: the derivative is differentiable.
 * `Real.smoothTransition.abs_deriv_mul_mul_le`: `|ψ'(a t) (a y)| ≤ M C` when `M` bounds `ψ'`,
-  `a ≥ 0` and `|y| ≤ C |t|`.
+  `0 ≤ C` and `|y| ≤ C |t|`.
+* `Real.smoothTransition.mul_mul_norm_neg_inv_mul_deriv_smul_sq_le`: for the derivative `β'` in
+  `s` of the cutoff `ψ((s - a) / (b - a))` of a neck and the supremum `M` of `ψ'`, if `0 < D` and
+  `ρ ≤ D` then `D (ρ ‖-(β' / D) θ‖²) ≤ (M / (b - a))² ‖θ‖²`.
 * `Real.smoothTransition.integral_deriv`: the derivative has integral one.
 * `Real.smoothTransition.setIntegral_Icc_deriv`, `Real.smoothTransition.setIntegral_deriv_le_one`:
   its integral over an interval containing `[0, 1]` is one, and over any set at most one.
@@ -77,9 +111,14 @@ plateau, built from two smooth transitions, is equal to `1` on `[a + δ, b - δ]
   `|c|⁻¹ a₀` as `T → ∞` when `a (c⁻¹ σ) → a₀` as `σ → ∞`.
 * `Real.smoothTransition.integrable_mul_deriv_mul_sub_smul`: its product with a function
   integrable on `closedBall a c⁻¹` is integrable.
+* `Real.smoothTransition.tendsto_indicator`: the smoothed superlevel functions
+  `ψ ((n + 1) (f - t))` converge pointwise to the indicator of `{f > t}`.
+* `Real.smoothTransition.enorm_sub_indicator_le_one`: `ψ y` differs from the indicator of any set
+  by at most `1`.
 * `Real.smoothTransition.tendsto_integral_mul_deriv_mul_sub_smul`: at a Lebesgue point `a` of `u`
   with value `v`, `∫ c ψ'(c (y - a)) u y dy → v` as `c → ∞`.
 * `HasFDerivAt.smoothTransition` and `HasDerivAt.smoothTransition`: the chain rule for `ψ ∘ f`.
+* `HasDerivAt.deriv_smoothTransition`: the chain rule for `ψ' ∘ f`.
 * `DifferentiableAt.enorm_fderiv_smoothTransition_mul_sub`: for `c ≥ 0`,
   `‖d(ψ(c (t - u)))‖ = c ψ'(c (t - u)) ‖du‖`.
 * `LocallyLipschitzOn.smoothTransition_mul_sub`: `ψ (c (u - t))` is locally Lipschitz on `s`
@@ -88,12 +127,33 @@ plateau, built from two smooth transitions, is equal to `1` on `[a + δ, b - δ]
 * `TauCeti.contDiff_positiveCutoff`: the cutoff of a function that is `C¹` on `(0, ∞)` is `C¹`.
 * `TauCeti.exists_nnnorm_deriv_positiveCutoff_le`: its derivative is bounded when `g'` is bounded
   on `[m, ∞)`.
+* `TauCeti.neckCutoff`: the cutoff `s ↦ ψ (1 + a s)`, equal to `1` where `0 ≤ a s` and to `0` where
+  `1 + a s ≤ 0`, with derivative at most `|a|` times a bound for `ψ'`. These cutoffs splice
+  right inverses along a neck of length `2 R`, with slope `O(1 / R)`.
+* `TauCeti.abs_neckCutoff_le_add` and `TauCeti.abs_deriv_neckCutoff_le_add`: the neck cutoff and
+  its derivative are at most `1 + |a| L`, for the supremum `L` of `ψ'`.
+* `TauCeti.abs_one_sub_neckCutoff_le_one` and `TauCeti.abs_deriv_one_sub_neckCutoff`: the
+  complementary cutoff `1 - neckCutoff a` is bounded by `1`, and its derivative is that of the neck
+  cutoff up to sign.
+* `TauCeti.neckCutoff_neg_two_div_eq_one`, `TauCeti.neckCutoff_neg_two_div_eq_zero` and their
+  `two_div` counterparts: where the neck cutoffs for `a = ∓ 2 / R` equal `1` and vanish.
+* `TauCeti.slowCutoff`: the slowly varying cutoff `s ↦ ψ (2 s / R - 1)`, the right neck cutoff
+  shifted by `R`, equal to `0` below `R / 2` and to `1` beyond `R`, with slope `O(1 / R)`. It cuts
+  off the cylinder section transferred to an end when a cylinder is glued into it.
 * `TauCeti.exists_contDiff_antitone_cutoff`: a smooth nonincreasing step from a value `v ≥ 0` on
   `(-∞, a]` down to `0` on `[b, ∞)`, positive on `(-∞, b)` when `v > 0`.
 * `TauCeti.exists_contDiff_plateau`: a smooth function with values in `[0, 1]`, vanishing outside
   `(a, b)` and equal to `1` on `[a + δ, b - δ]`.
 * `TauCeti.exists_contDiff_antitone_cutoff_abs_deriv_le`: such a step whose slope is at most `τ`,
   for every `v < τ (b - a)`.
+* `TauCeti.exists_contDiff_odd_truncation`: a smooth odd function equal to the identity on
+  `[-r, r]`, to `±1` on `±[R, ∞)`, with the sign of its argument.
+* `TauCeti.exists_cutoffs_add_add_eq_one`: three smooth cutoffs summing to one, vanishing for
+  `s ≤ R`, for `s ≥ -R` and outside `(-(R + 1), R + 1)`, with derivatives bounded by a common
+  constant and supported in `[-(R + 1), R + 1]`.
+* `TauCeti.cutMap`: a map `u` of `ℝ × ℝ` cut off to loops `x₋` for `s ≤ -(T + 1)` and `x₊` for
+  `s ≥ T + 1`, equal to `u` for `|s| ≤ T` and at least as close to `x±` as `u` on each half
+  (`TauCeti.dist_cutMap_le_neg`, `TauCeti.dist_cutMap_le_pos`).
 -/
 
 public section
@@ -101,7 +161,7 @@ public section
 noncomputable section
 
 open Filter Set MeasureTheory
-open scoped ContDiff ENNReal NNReal Topology
+open scoped ContDiff ENNReal NNReal Topology Nat
 
 namespace expNegInvGlue
 
@@ -117,6 +177,28 @@ both sides vanish. -/
 theorem hasDerivAt (x : ℝ) : HasDerivAt expNegInvGlue (x⁻¹ ^ 2 * expNegInvGlue x) x := by
   simpa using hasDerivAt_polynomial_eval_inv_mul 1 x
 
+/-- `expNegInvGlue x ≤ n! xⁿ` for `0 ≤ x`: the function vanishes at `0` faster than every
+power. -/
+theorem le_factorial_mul_pow {x : ℝ} (hx : 0 ≤ x) (n : ℕ) : expNegInvGlue x ≤ n ! * x ^ n := by
+  rcases hx.eq_or_lt with rfl | hx
+  · rw [expNegInvGlue.zero]
+    positivity
+  simpa [expNegInvGlue, hx.not_ge, inv_pow, div_inv_eq_mul] using
+    TauCeti.exp_neg_le_factorial_div_pow (inv_pos.2 hx) n
+
+/-- The second derivative of the glued exponential profile, including the joining point. -/
+theorem deriv_deriv (s : ℝ) :
+    deriv (deriv expNegInvGlue) s =
+      (s⁻¹ ^ 4 - 2 * s⁻¹ ^ 3) * expNegInvGlue s := by
+  -- Function extensionality packages the existing pointwise first-derivative formula.
+  rw [show deriv expNegInvGlue = (fun x ↦ x⁻¹ ^ 2 * expNegInvGlue x) by
+    funext x; exact (hasDerivAt x).deriv]
+  have h := (expNegInvGlue.hasDerivAt_polynomial_eval_inv_mul
+    (Polynomial.X ^ 2 : Polynomial ℝ) s).deriv
+  simp only [Polynomial.eval_X_pow, Polynomial.eval_mul, Polynomial.eval_sub,
+    Polynomial.derivative_X_pow, Polynomial.eval_C] at h
+  convert h using 1; ring
+
 /-- On a real inner product space, the derivative of `x ↦ expNegInvGlue (‖x‖ ^ 2)` at `x` is
 `‖x‖⁻⁴ expNegInvGlue (‖x‖²) · 2 ⟪x, ·⟫`, also at `x = 0`, where it vanishes. -/
 theorem hasFDerivAt_norm_sq {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (x : E) :
@@ -126,37 +208,194 @@ theorem hasFDerivAt_norm_sq {E : Type*} [NormedAddCommGroup E] [InnerProductSpac
 
 end expNegInvGlue
 
+namespace TauCeti
+
+/-- The time derivative of an exponentially damped translating glued exponential profile. -/
+public theorem hasDerivAt_exp_mul_expNegInvGlue (c A b epsilon t : ℝ) :
+    HasDerivAt
+      (fun s : ℝ ↦ epsilon * Real.exp (-A * s) * expNegInvGlue (c + b * s))
+      (epsilon * Real.exp (-A * t) *
+        (-A * expNegInvGlue (c + b * t) + b * deriv expNegInvGlue (c + b * t))) t := by
+  have harg : HasDerivAt (fun s : ℝ ↦ c + b * s) b t := by
+    have hlin : HasDerivAt (fun s : ℝ ↦ b * s) b t := by
+      simpa only [id_eq, mul_one] using (hasDerivAt_id t).const_mul b
+    simpa only [Pi.add_apply, zero_add] using! (hasDerivAt_const t (c)).add hlin
+  have hψ : HasDerivAt (fun s : ℝ ↦ expNegInvGlue (c + b * s))
+      (deriv expNegInvGlue (c + b * t) * b) t := by
+    have hbase : HasDerivAt expNegInvGlue
+        (deriv expNegInvGlue (c + b * t)) (c + b * t) := by
+      exact ((contDiff_infty_iff_deriv.mp expNegInvGlue.contDiff).1
+        (c + b * t)).hasDerivAt
+    exact hbase.comp t harg
+  have he : HasDerivAt (fun s : ℝ ↦ Real.exp (-A * s))
+      (-A * Real.exp (-A * t)) t := by
+    simpa only [id_eq, mul_one, mul_comm] using ((hasDerivAt_id t).const_mul (-A)).exp
+  have hc : HasDerivAt (fun s : ℝ ↦ epsilon * Real.exp (-A * s))
+      (epsilon * (-A * Real.exp (-A * t))) t := by
+    have hfun : (fun s : ℝ ↦ epsilon * Real.exp (-A * s)) =
+        (fun _ : ℝ ↦ epsilon) * (fun s : ℝ ↦ Real.exp (-A * s)) := by
+      funext s
+      rfl
+    rw [hfun]
+    simpa only [zero_mul, zero_add] using (hasDerivAt_const t epsilon).mul he
+  have hfun : (fun s : ℝ ↦ epsilon * Real.exp (-A * s) *
+      expNegInvGlue (c + b * s)) =
+      (fun s : ℝ ↦ epsilon * Real.exp (-A * s)) *
+        (fun s : ℝ ↦ expNegInvGlue (c + b * s)) := by
+    funext s
+    rfl
+  rw [hfun]
+  convert! hc.mul hψ using 1
+  ring
+
+
+end TauCeti
+
 namespace Real.smoothTransition
+
+/-- Reflection about `1 / 2` exchanges the two plateaus of the smooth transition. -/
+theorem one_sub (x : ℝ) : smoothTransition (1 - x) = 1 - smoothTransition x := by
+  simp only [smoothTransition, sub_sub_cancel]
+  rw [add_comm (expNegInvGlue (1 - x))]
+  field_simp [(pos_denom x).ne']
+  ring
+
+/-- The smooth transition is `1 / 2` at the midpoint `1 / 2`. -/
+theorem half : smoothTransition (1 / 2) = 1 / 2 := by
+  have h := one_sub (1 / 2)
+  rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num] at h
+  linarith
+
+/-- The smooth transition has slope `2` at the midpoint `1 / 2`. -/
+theorem hasDerivAt_half : HasDerivAt smoothTransition 2 (1 / 2) := by
+  have ha : 0 < expNegInvGlue (1 / 2) := expNegInvGlue.pos_of_pos (by norm_num)
+  have hf := expNegInvGlue.hasDerivAt (1 / 2)
+  have hg := (expNegInvGlue.hasDerivAt (1 - 1 / 2)).comp (1 / 2)
+    ((hasDerivAt_id' (1 / 2 : ℝ)).const_sub 1)
+  -- `smoothTransition` unfolds to the quotient `f x / (f x + f (1 - x))`, `f = expNegInvGlue`.
+  have hθ : HasDerivAt smoothTransition _ (1 / 2) :=
+    hf.fun_div (hf.add hg) (pos_denom _).ne'
+  convert hθ using 1
+  norm_num
+  field_simp
+  ring
+
+/-- The smooth transition has derivative `2` at the midpoint `1 / 2`. -/
+theorem deriv_half : deriv smoothTransition (1 / 2) = 2 :=
+  hasDerivAt_half.deriv
+
+/-- Every derivative of positive order of the smooth transition vanishes outside `(0, 1)`, in
+particular at both ends `0` and `1` of the transition. -/
+theorem iteratedDeriv_eq_zero_of_notMem_Ioo {n : ℕ} (hn : n ≠ 0) {x : ℝ} (hx : x ∉ Ioo 0 1) :
+    iteratedDeriv n smoothTransition x = 0 := by
+  -- The iterated derivative is continuous and vanishes on every open set where the smooth
+  -- transition is constant, hence on its closure.
+  have key (s : Set ℝ) (c : ℝ) (hs : IsOpen s) (hc : EqOn smoothTransition (fun _ ↦ c) s) :
+      ∀ y ∈ closure s, iteratedDeriv n smoothTransition y = 0 := by
+    have h0 : EqOn (iteratedDeriv n smoothTransition) (fun _ ↦ 0) s := fun y hy ↦ by
+      rw [hc.iteratedDeriv_of_isOpen hs n hy, iteratedDeriv_const]
+      simp [hn]
+    exact h0.of_subset_closure
+      (((smoothTransition.contDiff (n := ⊤)).continuous_iteratedDeriv n
+        (by exact_mod_cast le_top)).continuousOn)
+      continuousOn_const subset_closure subset_rfl
+  rw [mem_Ioo, not_and_or, not_lt, not_lt] at hx
+  rcases hx with hx | hx
+  · exact key (Iio 0) 0 isOpen_Iio (fun y hy ↦ zero_of_nonpos (le_of_lt hy)) x
+      (by rwa [closure_Iio])
+  · exact key (Ioi 1) 1 isOpen_Ioi (fun y hy ↦ one_of_one_le (le_of_lt hy)) x
+      (by rwa [closure_Ioi])
+
+/-- The smooth transition vanishes at `0` faster than every power: `θ x ≤ C |x| ^ n`. -/
+theorem exists_le_mul_abs_pow (n : ℕ) : ∃ C, ∀ x, smoothTransition x ≤ C * |x| ^ n := by
+  refine ⟨n ! * Real.exp 2 + 2 ^ n, fun x ↦ ?_⟩
+  rcases le_or_gt x 0 with hx | hx
+  · rw [zero_of_nonpos hx]
+    positivity
+  rw [abs_of_pos hx]
+  rcases le_or_gt x (1 / 2) with hx2 | hx2
+  · -- Near zero, `θ x ≤ e^(-1/x) / e^(-2)` and `e^(-1/x) ≤ n! xⁿ`.
+    have h2 : Real.exp (-2) ≤ expNegInvGlue (1 - x) := by
+      have : expNegInvGlue (1 / 2) = Real.exp (-2) := by
+        norm_num [expNegInvGlue]
+      exact this ▸ expNegInvGlue.monotone (by linarith)
+    -- `smoothTransition` unfolds to the quotient `f x / (f x + f (1 - x))`, `f = expNegInvGlue`.
+    calc smoothTransition x = expNegInvGlue x / (expNegInvGlue x + expNegInvGlue (1 - x)) :=
+          (rfl)
+      _ ≤ expNegInvGlue x / Real.exp (-2) := div_le_div_of_nonneg_left (expNegInvGlue.nonneg _)
+          (Real.exp_pos _) (h2.trans (le_add_of_nonneg_left (expNegInvGlue.nonneg _)))
+      _ ≤ n ! * x ^ n / Real.exp (-2) := by gcongr; exact expNegInvGlue.le_factorial_mul_pow hx.le n
+      _ = n ! * Real.exp 2 * x ^ n := by rw [Real.exp_neg, div_inv_eq_mul]; ring
+      _ ≤ (n ! * Real.exp 2 + 2 ^ n) * x ^ n := by
+          gcongr; exact le_add_of_nonneg_right (by positivity)
+  · calc smoothTransition x ≤ 1 := le_one x
+      _ ≤ (2 * x) ^ n := one_le_pow₀ (by linarith)
+      _ = 2 ^ n * x ^ n := mul_pow _ _ _
+      _ ≤ (n ! * Real.exp 2 + 2 ^ n) * x ^ n := by
+          gcongr; exact le_add_of_nonneg_left (by positivity)
 
 /-- The smooth transition function takes values of absolute value at most one. -/
 theorem abs_le_one (x : ℝ) : |smoothTransition x| ≤ 1 :=
   (abs_of_nonneg (nonneg x)).trans_le (le_one x)
 
-/-- The smooth transition function has derivative zero to the left of `0`, where it is
-identically zero. -/
-theorem deriv_of_neg {x : ℝ} (hx : x < 0) : deriv smoothTransition x = 0 := by
-  have h : smoothTransition =ᶠ[𝓝 x] fun _ => 0 :=
-    eventually_of_mem (Iio_mem_nhds hx) fun _ ht => zero_of_nonpos (le_of_lt ht)
-  rw [h.deriv_eq, deriv_const]
+/-- Scaling a nonnegative bound by the smooth transition does not increase it, as an extended
+nonnegative real. -/
+theorem ofReal_abs_mul_le (x : ℝ) {b : ℝ} (hb : 0 ≤ b) :
+    ENNReal.ofReal (|smoothTransition x| * b) ≤ ENNReal.ofReal b :=
+  ENNReal.ofReal_le_ofReal (mul_le_of_le_one_left hb (abs_le_one x))
 
-/-- The smooth transition function has derivative zero to the right of `1`, where it is
-identically one. -/
-theorem deriv_of_one_lt {x : ℝ} (hx : 1 < x) : deriv smoothTransition x = 0 := by
-  have h : smoothTransition =ᶠ[𝓝 x] fun _ => 1 :=
-    eventually_of_mem (Ioi_mem_nhds hx) fun _ ht => one_of_one_le (le_of_lt ht)
-  rw [h.deriv_eq, deriv_const]
+/-- The complementary transition `1 - smoothTransition` also takes values of absolute value at
+most one. -/
+theorem abs_one_sub_le_one (x : ℝ) : |1 - smoothTransition x| ≤ 1 := by
+  rw [← one_sub]
+  exact abs_le_one _
+
+/-- The smooth transition function has derivative zero on `(-∞, 0]`. -/
+theorem deriv_of_nonpos {x : ℝ} (hx : x ≤ 0) : deriv smoothTransition x = 0 := by
+  apply IsLocalMin.deriv_eq_zero
+  filter_upwards with y
+  rw [zero_of_nonpos hx]
+  exact nonneg y
+
+/-- The smooth transition function has derivative zero on `[1, ∞)`. -/
+theorem deriv_of_one_le {x : ℝ} (hx : 1 ≤ x) : deriv smoothTransition x = 0 := by
+  apply IsLocalMax.deriv_eq_zero
+  filter_upwards with y
+  rw [one_of_one_le hx]
+  exact le_one y
+
+/-- The shifted smooth transition `s ↦ smoothTransition (s - c)` has derivative zero off
+`(c, c + 1)`. -/
+theorem deriv_comp_sub_const_of_notMem_Ioo {c s : ℝ} (hs : s ∉ Ioo c (c + 1)) :
+    deriv (fun s ↦ smoothTransition (s - c)) s = 0 := by
+  rw [deriv_comp_sub_const]
+  rw [mem_Ioo, not_and_or, not_lt, not_lt] at hs
+  rcases hs with hs | hs
+  · exact deriv_of_nonpos (by linarith)
+  · exact deriv_of_one_le (by linarith)
+
+/-- A bound `L` on the derivative of the smooth transition function also bounds the derivative of
+every shift `s ↦ smoothTransition (s - c)`. -/
+theorem abs_deriv_comp_sub_const_le {L : ℝ} (hL : ∀ x, ‖deriv smoothTransition x‖ ≤ L)
+    (c s : ℝ) : |deriv (fun s ↦ smoothTransition (s - c)) s| ≤ L := by
+  rw [deriv_comp_sub_const, ← Real.norm_eq_abs]
+  exact hL _
+
+/-- The derivative of the smooth transition function is nonnegative. -/
+theorem deriv_nonneg (t : ℝ) : 0 ≤ deriv smoothTransition t :=
+  smoothTransition.monotone.deriv_nonneg
 
 /-- The derivative of the smooth transition function is supported in `[0, 1]`. -/
 theorem hasCompactSupport_deriv : HasCompactSupport (deriv smoothTransition) :=
   HasCompactSupport.intro isCompact_Icc fun _ hx => by
     rcases not_and_or.1 hx with h | h
-    · exact deriv_of_neg (not_le.1 h)
-    · exact deriv_of_one_lt (not_le.1 h)
+    · exact deriv_of_nonpos (not_le.1 h).le
+    · exact deriv_of_one_le (not_le.1 h).le
 
 /-- The second derivative of the smooth transition function is zero to the left of `0`. -/
 theorem deriv_deriv_of_neg {x : ℝ} (hx : x < 0) : deriv (deriv smoothTransition) x = 0 := by
   have h : deriv smoothTransition =ᶠ[𝓝 x] fun _ => 0 :=
-    eventually_of_mem (Iio_mem_nhds hx) fun _ ht => deriv_of_neg ht
+    eventually_of_mem (Iio_mem_nhds hx) fun _ ht => deriv_of_nonpos ht.le
   rw [h.deriv_eq, deriv_const]
 
 /-- The derivative of the smooth transition function is bounded. -/
@@ -164,30 +403,86 @@ theorem exists_forall_norm_deriv_le : ∃ L : ℝ, ∀ τ, ‖deriv smoothTransi
   (Real.smoothTransition.contDiff.iterate_deriv 1).continuous.bounded_above_of_compact_support
     hasCompactSupport_deriv
 
+/-- The range of the derivative of the smooth transition function is bounded above. -/
+theorem bddAbove_range_deriv : BddAbove (range (deriv smoothTransition)) := by
+  obtain ⟨B, hB⟩ := exists_forall_norm_deriv_le
+  exact ⟨B, forall_mem_range.2 fun t ↦ (le_norm_self _).trans (hB t)⟩
+
+/-- The derivative of the smooth transition function is at most its supremum. -/
+theorem deriv_le_iSup (t : ℝ) : deriv smoothTransition t ≤ ⨆ s, deriv smoothTransition s :=
+  le_ciSup bddAbove_range_deriv t
+
+/-- The supremum of the derivative of the smooth transition function is nonnegative. -/
+theorem iSup_deriv_nonneg : 0 ≤ ⨆ s, deriv smoothTransition s :=
+  (deriv_nonneg 0).trans (deriv_le_iSup 0)
+
+/-- Multiplying the derivative of the smooth transition function by its argument is nonnegative. -/
+theorem mul_deriv_nonneg (t : ℝ) : 0 ≤ t * deriv smoothTransition t := by
+  rcases le_or_gt t 0 with ht | ht
+  · rw [deriv_of_nonpos ht, mul_zero]
+  · exact mul_nonneg ht.le (deriv_nonneg t)
+
+/-- Multiplying the derivative by its argument is at most the derivative itself. -/
+theorem mul_deriv_le_deriv (t : ℝ) :
+    t * deriv smoothTransition t ≤ deriv smoothTransition t := by
+  rcases le_or_gt 1 t with ht | ht
+  · rw [deriv_of_one_le ht, mul_zero]
+  · exact mul_le_of_le_one_left (deriv_nonneg t) ht.le
+
 /-- The second derivative of the smooth transition function is bounded. -/
 theorem exists_forall_norm_deriv_deriv_le :
     ∃ L : ℝ, ∀ τ, ‖deriv (deriv smoothTransition) τ‖ ≤ L :=
   (Real.smoothTransition.contDiff.iterate_deriv 2).continuous.bounded_above_of_compact_support
     hasCompactSupport_deriv.deriv
 
-/-- A bound for the error term of a smooth transition rescaled by `a ≥ 0`: if `M` bounds the
-derivative of the smooth transition function `ψ` and `|y| ≤ C |t|`, then
+/-- The derivative of the smooth transition function is differentiable. -/
+theorem differentiable_deriv : Differentiable ℝ (deriv smoothTransition) :=
+  (contDiff_infty_iff_deriv.1 smoothTransition.contDiff).2.differentiable (by simp)
+
+/-- A bound for the error term of a smooth transition rescaled by `a`: if `M` bounds the
+derivative of the smooth transition function `ψ`, `0 ≤ C` and `|y| ≤ C |t|`, then
 `|ψ'(a t) (a y)| ≤ M C`. The factor `a y` only matters where `0 ≤ a t ≤ 1`, the support of
 `ψ'`, and there `|a y| ≤ C |a t| ≤ C`. -/
 theorem abs_deriv_mul_mul_le {M C a t y : ℝ} (hM : ∀ t, ‖deriv smoothTransition t‖ ≤ M)
-    (hC : 0 ≤ C) (ha : 0 ≤ a) (hy : |y| ≤ C * |t|) :
+    (hC : 0 ≤ C) (hy : |y| ≤ C * |t|) :
     |deriv smoothTransition (a * t) * (a * y)| ≤ M * C := by
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
   rcases lt_or_ge (a * t) 0 with ht | ht
-  · simpa [deriv_of_neg ht] using mul_nonneg hM0 hC
+  · simpa [deriv_of_nonpos ht.le] using mul_nonneg hM0 hC
   rcases lt_or_ge 1 (a * t) with ht' | ht'
-  · simpa [deriv_of_one_lt ht'] using mul_nonneg hM0 hC
-  rw [abs_mul, abs_mul, abs_of_nonneg ha]
+  · simpa [deriv_of_one_le ht'.le] using mul_nonneg hM0 hC
+  rw [abs_mul, abs_mul]
   refine mul_le_mul (hM _) ?_ (by positivity) hM0
-  calc a * |y| ≤ a * (C * |t|) := by gcongr
-    _ = C * |a * t| := by rw [abs_mul, abs_of_nonneg ha]; ring
+  calc |a| * |y| ≤ |a| * (C * |t|) := by gcongr
+    _ = C * |a * t| := by rw [abs_mul]; ring
     _ ≤ C * 1 := by rw [abs_of_nonneg ht]; gcongr
     _ = C := mul_one _
+
+/-- **The derivative of a neck cutoff, against a Jacobian.** Let
+`β' = ψ'((s - a) / (b - a)) / (b - a)` be the derivative in `s` of the cutoff
+`ψ((s - a) / (b - a))` of a neck `a ≤ s ≤ b`, for the smooth transition function `ψ`, and let `M`
+be the supremum of `ψ'`. If `0 < D` and `ρ ≤ D`, then `D (ρ ‖-(β' / D) θ‖²) ≤ (M / (b - a))² ‖θ‖²`.
+When `D` is the Jacobian of a chart and `ρ` a weight bounded by it, the weight absorbs one factor
+of the Jacobian. -/
+theorem mul_mul_norm_neg_inv_mul_deriv_smul_sq_le {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {a b s D ρ : ℝ} (hab : a < b) (hD : 0 < D) (hρ : ρ ≤ D) (θ : E) :
+    D * (ρ * ‖-(D⁻¹ * (deriv smoothTransition ((s - a) / (b - a)) * (b - a)⁻¹)) • θ‖ ^ 2) ≤
+      ((⨆ s, deriv smoothTransition s) / (b - a)) ^ 2 * ‖θ‖ ^ 2 := by
+  set β' := deriv smoothTransition ((s - a) / (b - a)) * (b - a)⁻¹
+  set M := ⨆ s, deriv smoothTransition s
+  -- The derivative of the cutoff: `0 ≤ β' ≤ M / (b - a)`.
+  have hba : 0 < b - a := sub_pos.2 hab
+  have hβ0 : 0 ≤ β' := mul_nonneg (deriv_nonneg _) (inv_nonneg.2 hba.le)
+  have hβ : β' ≤ M / (b - a) := by
+    rw [div_eq_mul_inv]
+    exact mul_le_mul_of_nonneg_right (deriv_le_iSup _) (inv_nonneg.2 hba.le)
+  rw [norm_smul, norm_neg, Real.norm_eq_abs, mul_pow, sq_abs]
+  calc D * (ρ * ((D⁻¹ * β') ^ 2 * ‖θ‖ ^ 2)) = (ρ / D) * (β' ^ 2 * ‖θ‖ ^ 2) := by
+        field_simp
+    _ ≤ 1 * ((M / (b - a)) ^ 2 * ‖θ‖ ^ 2) := by
+        gcongr
+        exact (div_le_one hD).2 hρ
+    _ = (M / (b - a)) ^ 2 * ‖θ‖ ^ 2 := one_mul _
 
 /-- The derivative of the smooth transition function is integrable. -/
 theorem integrable_deriv : Integrable (deriv smoothTransition) :=
@@ -216,8 +511,8 @@ theorem setIntegral_Icc_deriv {a b : ℝ} (ha : a ≤ 0) (hb : 1 ≤ b) :
   rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ ?_, integral_deriv]
   rw [mem_Icc, not_and_or, not_le, not_le] at hx
   rcases hx with hx | hx
-  · exact deriv_of_neg (hx.trans_le ha)
-  · exact deriv_of_one_lt (hb.trans_lt hx)
+  · exact deriv_of_nonpos (hx.trans_le ha).le
+  · exact deriv_of_one_le (hb.trans_lt hx).le
 
 /-- Over any set, the derivative of the smooth transition function has integral at most one. -/
 theorem setIntegral_deriv_le_one (s : Set ℝ) : ∫ x in s, deriv smoothTransition x ≤ 1 :=
@@ -296,13 +591,19 @@ theorem lintegral_lintegral_ofReal_mul_deriv_mul_sub_mul {X : Type*} [Measurable
   rw [lintegral_mul_const _ (by fun_prop), hk, one_mul]
 
 /-- Averaging a function `a` against the derivative `ψ'(c y - T)` of the smooth transition
-function `ψ`, for `c ≠ 0`, recovers `|c|⁻¹` times its limit `a₀` along the direction of `c` as
-`T → ∞`: the weight has integral `|c|⁻¹` and is supported where `c y ≥ T`. -/
-theorem tendsto_integral_deriv_mul_sub_mul {c : ℝ} (hc : c ≠ 0) {a : ℝ → ℝ} {a₀ : ℝ}
+function `ψ` recovers `|c|⁻¹` times its limit `a₀` along the direction of `c` as `T → ∞`: for
+`c ≠ 0` the weight has integral `|c|⁻¹` and is supported where `c y ≥ T`, and for `c = 0` it
+vanishes once `T > 0`. -/
+theorem tendsto_integral_deriv_mul_sub_mul {c : ℝ} {a : ℝ → ℝ} {a₀ : ℝ}
     (ha : Tendsto (fun σ => a (c⁻¹ * σ)) atTop (𝓝 a₀))
     (hint : ∀ᶠ T in atTop, Integrable fun y => deriv smoothTransition (c * y - T) * a y) :
     Tendsto (fun T => ∫ y, deriv smoothTransition (c * y - T) * a y) atTop
       (𝓝 (|c|⁻¹ * a₀)) := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp only [abs_zero, inv_zero, zero_mul, zero_mul, zero_sub]
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with T hT
+    simp [deriv_of_nonpos (neg_neg_of_pos hT).le]
   have hc' : 0 < |c| := abs_pos.2 hc
   have hβ (T : ℝ) : Integrable fun y => deriv smoothTransition (c * y - T) :=
     (integrable_deriv.comp_sub_right T).comp_mul_left' hc
@@ -320,7 +621,7 @@ theorem tendsto_integral_deriv_mul_sub_mul {c : ℝ} (hc : c ≠ 0) {a : ℝ →
       deriv smoothTransition (c * y - T) * (|c| * ε / 2) := by
     rw [norm_mul, Real.norm_of_nonneg (hβ0 _)]
     by_cases hy : c * y - T < 0
-    · simp [deriv_of_neg hy]
+    · simp [deriv_of_nonpos hy.le]
     · refine mul_le_mul_of_nonneg_left ?_ (hβ0 _)
       have h := hR (c * y) (by linarith)
       rw [← mul_assoc, inv_mul_cancel₀ hc, one_mul, Real.dist_eq, ← Real.norm_eq_abs] at h
@@ -341,10 +642,10 @@ theorem deriv_mul_sub_eq_zero {a c y : ℝ} (hc : 0 < c) (hy : y ∉ Metric.clos
     deriv smoothTransition (c * (y - a)) = 0 := by
   rw [Real.closedBall_eq_Icc, mem_Icc, not_and_or, not_le, not_le] at hy
   rcases hy with hy | hy
-  · exact deriv_of_neg (mul_neg_of_pos_of_neg hc (by linarith [inv_pos.2 hc]))
-  · refine deriv_of_one_lt ?_
+  · exact deriv_of_nonpos (mul_neg_of_pos_of_neg hc (by linarith [inv_pos.2 hc])).le
+  · refine deriv_of_one_le ?_
     calc (1 : ℝ) = c * c⁻¹ := (mul_inv_cancel₀ hc.ne').symm
-      _ < c * (y - a) := mul_lt_mul_of_pos_left (by linarith) hc
+      _ ≤ c * (y - a) := mul_le_mul_of_nonneg_left (by linarith) hc.le
 
 /-- The product of the rescaled derivative `y ↦ c ψ'(c (y - a))` of the smooth transition
 function `ψ` with a function integrable on `closedBall a c⁻¹` is integrable. -/
@@ -397,20 +698,33 @@ theorem tendsto_add_mul_add_deriv_mul {t d e k : ℝ} :
     Tendsto (fun n : ℕ => d + smoothTransition ((n + 1) * t) * e +
       deriv smoothTransition ((n + 1) * t) * ((n + 1) * k)) atTop
       (𝓝 (if t ≤ 0 then d else d + e)) := by
-  rcases lt_trichotomy t 0 with ht | ht | ht
-  · have ht' (n : ℕ) : ((n : ℝ) + 1) * t < 0 := mul_neg_of_pos_of_neg (by positivity) ht
-    simp [zero_of_nonpos (ht' _).le, deriv_of_neg (ht' _), ht.le]
-  · -- `smoothTransition` is nonnegative and vanishes at `0`, so `0` is a local minimum.
-    have hmin : IsLocalMin smoothTransition 0 :=
-      Eventually.of_forall fun x => by simpa using nonneg x
-    have hd : deriv smoothTransition 0 = 0 := hmin.deriv_eq_zero
-    simp [ht, hd]
+  rcases le_or_gt t 0 with ht | ht
+  · have ht' (n : ℕ) : ((n : ℝ) + 1) * t ≤ 0 :=
+      mul_nonpos_of_nonneg_of_nonpos (by positivity) ht
+    simp [zero_of_nonpos (ht' _), deriv_of_nonpos (ht' _), ht]
   · have hev : ∀ᶠ n : ℕ in atTop, 1 < ((n : ℝ) + 1) * t :=
       (Tendsto.atTop_mul_const ht (tendsto_natCast_atTop_atTop.atTop_add
         tendsto_const_nhds)).eventually_gt_atTop 1
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [hev] with n hn
-    simp [one_of_one_le hn.le, deriv_of_one_lt hn, not_le.2 ht]
+    simp [one_of_one_le hn.le, deriv_of_one_le hn.le, not_le.2 ht]
+
+/-- **Smoothing a superlevel indicator.** The functions `ψ ((n + 1) (f - t))` converge pointwise
+to the indicator of the superlevel set `{f > t}`. -/
+theorem tendsto_indicator {X : Type*} (f : X → ℝ) (t : ℝ) (x : X) :
+    Tendsto (fun n : ℕ => smoothTransition ((n + 1) * (f x - t))) atTop
+      (𝓝 ({x | t < f x}.indicator 1 x)) := by
+  convert tendsto_add_mul_add_deriv_mul (t := f x - t) (d := 0) (e := 1) (k := 0) using 2
+  · simp
+  · by_cases hxt : t < f x <;> simp [hxt]
+
+/-- `ψ y` differs from the value at `x` of the indicator of any set `s` by at most `1`, since both
+lie in `[0, 1]`. -/
+theorem enorm_sub_indicator_le_one {X : Type*} (y : ℝ) (s : Set X) (x : X) :
+    ‖smoothTransition y - s.indicator 1 x‖ₑ ≤ 1 := by
+  rw [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_le_one]
+  refine abs_sub_le_of_nonneg_of_le (nonneg _) (le_one _) ?_ ?_ <;>
+    by_cases hxs : x ∈ s <;> simp [hxs]
 
 /-- `x + (1 - smoothTransition x)` is at least `x`. -/
 theorem le_add_one_sub (x : ℝ) : x ≤ x + (1 - smoothTransition x) := by
@@ -421,6 +735,11 @@ theorem add_one_sub_ne_zero {x : ℝ} (hx : 0 ≤ x) : x + (1 - smoothTransition
   rcases hx.eq_or_lt with h | h
   · simp [← h]
   · exact (h.trans_le (le_add_one_sub x)).ne'
+
+/-- Every value in `[0, 1]` is attained by `smoothTransition` on `[0, 1]`. -/
+theorem surjOn_Icc : SurjOn smoothTransition (Icc 0 1) (Icc 0 1) := by
+  have h := intermediate_value_Icc zero_le_one smoothTransition.continuous.continuousOn
+  rwa [smoothTransition.zero, smoothTransition.one] at h
 
 end Real.smoothTransition
 
@@ -441,6 +760,13 @@ theorem HasDerivAt.smoothTransition {f : ℝ → ℝ} {f' x : ℝ} (hf : HasDeri
   (((Real.smoothTransition.contDiff (n := 1)).differentiable (by simp)
     (f x)).hasDerivAt).comp x hf
 
+/-- The chain rule for the derivative `ψ'` of the smooth transition function: if `f` has
+derivative `f'` at `x`, then `ψ' ∘ f` has derivative `ψ''(f x) * f'` there. -/
+theorem HasDerivAt.deriv_smoothTransition {f : ℝ → ℝ} {f' x : ℝ} (hf : HasDerivAt f f' x) :
+    HasDerivAt (fun y => _root_.deriv Real.smoothTransition (f y))
+      (_root_.deriv (_root_.deriv Real.smoothTransition) (f x) * f') x :=
+  (Real.smoothTransition.differentiable_deriv (f x)).hasDerivAt.comp x hf
+
 /-- If `u` is differentiable at `x` and `c ≥ 0`, the derivative of `y ↦ ψ(c (t - u y))` at `x`,
 for the smooth transition function `ψ`, has norm `c ψ'(c (t - u x)) ‖du x‖`. -/
 theorem DifferentiableAt.enorm_fderiv_smoothTransition_mul_sub {E : Type*}
@@ -459,7 +785,7 @@ theorem LocallyLipschitzOn.smoothTransition_mul_sub {α : Type*} [PseudoEMetricS
     LocallyLipschitzOn s fun x => Real.smoothTransition (c * (u x - t)) :=
   ((Real.smoothTransition.contDiff (n := 1)).comp
     (contDiff_const.mul (contDiff_id.sub contDiff_const))).locallyLipschitz
-    |>.comp_locallyLipschitzOn hu
+    |>.locallyLipschitzOn.comp hu (mapsTo_univ _ _)
 
 namespace TauCeti
 
@@ -540,6 +866,163 @@ theorem exists_nnnorm_deriv_positiveCutoff_le {m : ℝ} (hm : 0 < m) {g : ℝ �
   · exact (hC t ⟨ht, htm⟩).trans (le_max_left _ _)
   · rw [deriv_positiveCutoff hm g (by linarith), Real.norm_eq_abs]
     exact (hK t htm.le).trans (le_max_right _ _)
+
+/-- **The neck cutoff** `s ↦ ψ (1 + a s)`, for the smooth transition `ψ = Real.smoothTransition`.
+It equals `1` where `0 ≤ a s` (`TauCeti.neckCutoff_eq_one`) and `0` where `1 + a s ≤ 0`
+(`TauCeti.neckCutoff_eq_zero`), and its derivative is at most `|a|` times a bound for `ψ'`
+(`TauCeti.abs_deriv_neckCutoff_le`). For `a = -(2 / R)` it is `1` on `(-∞, 0]` and `0` on
+`[R / 2, ∞)`; for `a = 2 / R` it is `1` on `[0, ∞)` and `0` on `(-∞, -R / 2]`. These are the
+cutoffs that splice right inverses along a neck of length `2 R`, with slope `O(1 / R)`. -/
+def neckCutoff (a s : ℝ) : ℝ :=
+  Real.smoothTransition (1 + a * s)
+
+/-- The defining formula of the neck cutoff. -/
+theorem neckCutoff_def (a s : ℝ) : neckCutoff a s = Real.smoothTransition (1 + a * s) :=
+  (rfl)
+
+/-- The neck cutoff is smooth. -/
+theorem contDiff_neckCutoff (a : ℝ) {n : ℕ∞} : ContDiff ℝ n (neckCutoff a) := by
+  unfold neckCutoff
+  exact Real.smoothTransition.contDiff.comp (by fun_prop)
+
+/-- The neck cutoff is nonnegative. -/
+theorem neckCutoff_nonneg (a s : ℝ) : 0 ≤ neckCutoff a s :=
+  Real.smoothTransition.nonneg _
+
+/-- The neck cutoff is at most `1`. -/
+theorem neckCutoff_le_one (a s : ℝ) : neckCutoff a s ≤ 1 :=
+  Real.smoothTransition.le_one _
+
+/-- The neck cutoff takes values in `[-1, 1]`. -/
+theorem abs_neckCutoff_le_one (a s : ℝ) : |neckCutoff a s| ≤ 1 :=
+  Real.smoothTransition.abs_le_one _
+
+/-- The derivative of the neck cutoff, by the chain rule. -/
+theorem hasDerivAt_neckCutoff (a s : ℝ) :
+    HasDerivAt (neckCutoff a) (deriv Real.smoothTransition (1 + a * s) * a) s := by
+  unfold neckCutoff
+  simpa using (((hasDerivAt_id s).const_mul a).const_add 1).smoothTransition
+
+/-- The derivative of the neck cutoff is at most `|a| L`, for a bound `L` on the derivative of the
+smooth transition. -/
+theorem abs_deriv_neckCutoff_le {L : ℝ}
+    (hL : ∀ t, ‖deriv Real.smoothTransition t‖ ≤ L) (a s : ℝ) :
+    |deriv (neckCutoff a) s| ≤ |a| * L := by
+  rw [(hasDerivAt_neckCutoff a s).deriv, abs_mul, mul_comm]
+  exact mul_le_mul_of_nonneg_left (hL _) (abs_nonneg a)
+
+/-- The neck cutoff is at most `1 + |a| L`, for the supremum `L` of the derivative of the smooth
+transition. -/
+theorem abs_neckCutoff_le_add (a s : ℝ) :
+    |neckCutoff a s| ≤ 1 + |a| * ⨆ t, deriv Real.smoothTransition t :=
+  (abs_neckCutoff_le_one a s).trans
+    (le_add_of_nonneg_right (mul_nonneg (abs_nonneg a) Real.smoothTransition.iSup_deriv_nonneg))
+
+/-- The derivative of the neck cutoff is at most `1 + |a| L`. -/
+theorem abs_deriv_neckCutoff_le_add (a s : ℝ) :
+    |deriv (neckCutoff a) s| ≤ 1 + |a| * ⨆ t, deriv Real.smoothTransition t :=
+  (abs_deriv_neckCutoff_le (fun t ↦ by
+      rw [Real.norm_eq_abs, abs_of_nonneg (Real.smoothTransition.deriv_nonneg t)]
+      exact Real.smoothTransition.deriv_le_iSup t) a s).trans
+    (le_add_of_nonneg_left zero_le_one)
+
+/-- The complementary neck cutoff `1 - neckCutoff a` takes values in `[-1, 1]`. -/
+theorem abs_one_sub_neckCutoff_le_one (a s : ℝ) : |1 - neckCutoff a s| ≤ 1 :=
+  Real.smoothTransition.abs_one_sub_le_one _
+
+/-- The derivative of the complementary neck cutoff `1 - neckCutoff a` is that of `neckCutoff a` up
+to sign. -/
+theorem abs_deriv_one_sub_neckCutoff (a s : ℝ) :
+    |deriv (fun s ↦ 1 - neckCutoff a s) s| = |deriv (neckCutoff a) s| := by
+  rw [deriv_const_sub, abs_neg]
+
+/-- The neck cutoff is `1` where `0 ≤ a s`. -/
+theorem neckCutoff_eq_one {a s : ℝ} (h : 0 ≤ a * s) : neckCutoff a s = 1 :=
+  Real.smoothTransition.one_of_one_le (by linarith)
+
+/-- The neck cutoff is `0` where `1 + a s ≤ 0`. -/
+theorem neckCutoff_eq_zero {a s : ℝ} (h : 1 + a * s ≤ 0) : neckCutoff a s = 0 :=
+  Real.smoothTransition.zero_of_nonpos h
+
+/-- The left neck cutoff `neckCutoff (-(2 / R))` is `1` on `(-∞, 0]`. -/
+theorem neckCutoff_neg_two_div_eq_one {R s : ℝ} (hR : 0 ≤ R) (hs : s ≤ 0) :
+    neckCutoff (-(2 / R)) s = 1 :=
+  neckCutoff_eq_one (mul_nonneg_of_nonpos_of_nonpos (neg_nonpos.2 (by positivity)) hs)
+
+/-- The right neck cutoff `neckCutoff (2 / R)` is `1` on `[0, ∞)`. -/
+theorem neckCutoff_two_div_eq_one {R s : ℝ} (hR : 0 ≤ R) (hs : 0 ≤ s) :
+    neckCutoff (2 / R) s = 1 :=
+  neckCutoff_eq_one (mul_nonneg (by positivity) hs)
+
+/-- The left neck cutoff `neckCutoff (-(2 / R))` vanishes on `[R / 2, ∞)`. -/
+theorem neckCutoff_neg_two_div_eq_zero {R s : ℝ} (hR : 0 < R) (hs : R / 2 ≤ s) :
+    neckCutoff (-(2 / R)) s = 0 :=
+  neckCutoff_eq_zero (by field_simp; linarith)
+
+/-- The right neck cutoff `neckCutoff (2 / R)` vanishes on `(-∞, -(R / 2)]`. -/
+theorem neckCutoff_two_div_eq_zero {R s : ℝ} (hR : 0 < R) (hs : s ≤ -(R / 2)) :
+    neckCutoff (2 / R) s = 0 :=
+  neckCutoff_eq_zero (by field_simp; linarith)
+
+/-- **The slowly varying cutoff** `β_R(s) = ψ(2 s / R - 1)` of the gluing at an end, the right
+neck cutoff `TauCeti.neckCutoff (2 / R)` shifted by `R`: it is `0` below `R / 2`
+(`TauCeti.slowCutoff_eventuallyEq_zero`) and `1` beyond `R` (`TauCeti.slowCutoff_eventuallyEq_one`),
+with slope `O(1 / R)` (`TauCeti.abs_deriv_slowCutoff_le`). It cuts off the translated cylinder
+section that is transferred to the end. -/
+def slowCutoff (R : ℝ) : ℝ → ℝ :=
+  fun s ↦ neckCutoff (2 / R) (s - R)
+
+/-- The slowly varying cutoff is the right neck cutoff shifted by `R`. -/
+theorem slowCutoff_apply (R s : ℝ) : slowCutoff R s = neckCutoff (2 / R) (s - R) :=
+  (rfl)
+
+/-- The slowly varying cutoff `β_R(s) = ψ(2 s / R - 1)` is `C²`. -/
+theorem contDiff_slowCutoff (R : ℝ) : ContDiff ℝ 2 (slowCutoff R) :=
+  (contDiff_neckCutoff _).comp (contDiff_id.sub contDiff_const)
+
+/-- The slowly varying cutoff takes values in `[-1, 1]`. -/
+theorem abs_slowCutoff_le_one (R s : ℝ) : |slowCutoff R s| ≤ 1 :=
+  abs_neckCutoff_le_one _ _
+
+/-- The derivative of the slowly varying cutoff is that of the right neck cutoff, shifted by `R`. -/
+theorem deriv_slowCutoff (R s : ℝ) :
+    deriv (slowCutoff R) s = deriv (neckCutoff (2 / R)) (s - R) :=
+  deriv_comp_sub_const ..
+
+/-- The derivative of the slowly varying cutoff `β_R(s) = ψ(2 s / R - 1)` is at most `2 L / R`,
+for a bound `L` of the derivative of the smooth transition `ψ`. -/
+theorem abs_deriv_slowCutoff_le {R L : ℝ} (hR : 0 < R)
+    (hL : ∀ t, ‖deriv Real.smoothTransition t‖ ≤ L) (s : ℝ) :
+    |deriv (slowCutoff R) s| ≤ 2 / R * L := by
+  rw [deriv_slowCutoff]
+  exact (abs_deriv_neckCutoff_le hL _ _).trans_eq (by rw [abs_of_pos (by positivity)])
+
+/-- Once `R ≥ 2 L`, for a bound `L` of the derivative of the smooth transition, the derivative of
+the slowly varying cutoff is at most `1`. -/
+theorem abs_deriv_slowCutoff_le_one {R L : ℝ} (hR : 0 < R)
+    (hL : ∀ t, ‖deriv Real.smoothTransition t‖ ≤ L) (hRL : 2 * L ≤ R) (s : ℝ) :
+    |deriv (slowCutoff R) s| ≤ 1 :=
+  (abs_deriv_slowCutoff_le hR hL s).trans (by rw [div_mul_eq_mul_div, div_le_one hR]; linarith)
+
+/-- The slowly varying cutoff is `1` from the height `R` on. -/
+theorem slowCutoff_eq_one {R s : ℝ} (hR : 0 ≤ R) (hs : R ≤ s) : slowCutoff R s = 1 :=
+  neckCutoff_two_div_eq_one hR (sub_nonneg.2 hs)
+
+/-- The slowly varying cutoff vanishes up to the height `R / 2`. -/
+theorem slowCutoff_eq_zero {R s : ℝ} (hR : 0 < R) (hs : s ≤ R / 2) : slowCutoff R s = 0 :=
+  neckCutoff_two_div_eq_zero hR (by linarith)
+
+/-- The slowly varying cutoff vanishes near every `s < R / 2`. -/
+theorem slowCutoff_eventuallyEq_zero {R s : ℝ} (hR : 0 < R) (hs : s < R / 2) :
+    slowCutoff R =ᶠ[𝓝 s] fun _ ↦ 0 := by
+  filter_upwards [Iio_mem_nhds hs] with s' hs'
+  exact slowCutoff_eq_zero hR (mem_Iio.1 hs').le
+
+/-- The slowly varying cutoff is `1` near every `s > R`. -/
+theorem slowCutoff_eventuallyEq_one {R s : ℝ} (hR : 0 ≤ R) (hs : R < s) :
+    slowCutoff R =ᶠ[𝓝 s] fun _ ↦ 1 := by
+  filter_upwards [Ioi_mem_nhds hs] with s' hs'
+  exact slowCutoff_eq_one hR (mem_Ioi.1 hs').le
 
 /-- A smooth nonincreasing step down from a value `v ≥ 0` to `0`: for `a < b` there is a smooth
 antitone function `μ ≥ 0` equal to `v` on `(-∞, a]` and to `0` on `[b, ∞)`. When `v > 0` it is
@@ -662,5 +1145,253 @@ theorem exists_contDiff_antitone_cutoff_abs_deriv_le {a b v τ : ℝ} (hab : a <
   · rw [hderiv, abs_neg, abs_of_nonneg (mul_nonneg hc0 (hψnn r))]
     exact (mul_le_of_le_one_right hc0 (hψle r)).trans hcτ
   · simp only [hderiv, hψ0 r hr, mul_zero, neg_zero]
+
+/-- A smooth **step** from `0` to `1`: for `a < b` there is a smooth function with values in
+`[-1, 1]`, equal to `0` on `(-∞, a]` and to `1` on `[b, ∞)`, whose derivative is at most
+`2 / (b - a)` in absolute value and vanishes outside `(a, b)`. -/
+theorem exists_contDiff_step {a b : ℝ} (hab : a < b) :
+    ∃ μ : ℝ → ℝ, ContDiff ℝ ∞ μ ∧ (∀ r, |μ r| ≤ 1) ∧ (∀ r ≤ a, μ r = 0) ∧
+      (∀ r, b ≤ r → μ r = 1) ∧ (∀ r, |deriv μ r| ≤ 2 / (b - a)) ∧
+      ∀ r ∉ Ioo a b, deriv μ r = 0 := by
+  obtain ⟨ν, hν, hνa, hν₀, hνb, hν1, hντ, hν'⟩ := exists_contDiff_antitone_cutoff_abs_deriv_le hab
+    zero_le_one (τ := 2 / (b - a)) (by rw [div_mul_cancel₀ _ (sub_pos.2 hab).ne']; norm_num)
+  -- `ν ≤ 1`, as `ν` is nonincreasing and equal to `1` at `a`.
+  have hνle (r : ℝ) : ν r ≤ 1 := (hνa (min_le_left r a)).trans_eq (hν1 _ (min_le_right r a))
+  exact ⟨fun r ↦ 1 - ν r, contDiff_const.sub hν,
+    fun r ↦ abs_le.2 ⟨by linarith [hνle r], by linarith [hν₀ r]⟩, fun r hr ↦ by simp [hν1 r hr],
+    fun r hr ↦ by simp [hνb r hr], fun r ↦ by rw [deriv_const_sub, abs_neg]; exact hντ r,
+    fun r hr ↦ by rw [deriv_const_sub, hν' r hr, neg_zero]⟩
+
+/-- **Interpolating two periodic maps.** Two `C^n` maps `x₋`, `x₊ : ℝ → E` of period `p` are the
+ends of a `C^n` map `u` of `ℝ × ℝ`, of period `p` in the second variable, equal to `x₋` for
+`s ≤ -a` and to `x₊` for `s ≥ a`: `u (s, t) = x₋ t + ψ((s + a) / 2a) (x₊ t - x₋ t)` for the smooth
+transition `ψ`. -/
+theorem exists_contDiff_eq_comp_snd {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {n : ℕ∞} {xm xp : ℝ → E} (hxm : ContDiff ℝ n xm) (hxp : ContDiff ℝ n xp) {p : ℝ}
+    (hxmp : Function.Periodic xm p) (hxpp : Function.Periodic xp p) {a : ℝ} (ha : 0 < a) :
+    ∃ u : ℝ × ℝ → E, ContDiff ℝ n u ∧ (∀ s t, u (s, t + p) = u (s, t)) ∧
+      (∀ s ≤ -a, ∀ t, u (s, t) = xm t) ∧ ∀ s, a ≤ s → ∀ t, u (s, t) = xp t := by
+  refine ⟨fun z ↦ xm z.2 + Real.smoothTransition ((z.1 + a) / (2 * a)) • (xp z.2 - xm z.2),
+    (hxm.comp contDiff_snd).add ((Real.smoothTransition.contDiff.comp
+      ((contDiff_fst.add contDiff_const).div_const _)).smul ((hxp.sub hxm).comp contDiff_snd)),
+    fun s t ↦ by simp only [hxmp t, hxpp t], fun s hs t ↦ ?_, fun s hs t ↦ ?_⟩ <;> dsimp only
+  · rw [Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg (by linarith)
+      (by linarith)), zero_smul, add_zero]
+  · rw [Real.smoothTransition.one_of_one_le ((one_le_div (by linarith)).2 (by linarith)),
+      one_smul, add_sub_cancel]
+
+/-- **Three cutoffs in `s` summing to one.** For `R ≥ 0` there are smooth cutoffs `βp`, `βm`, `β₀`
+summing to one, with `βp` vanishing for `s ≤ R`, `βm` vanishing for `s ≥ -R` and `β₀` vanishing
+outside `(-(R + 1), R + 1)`. Each satisfies `|β| ≤ 1`, and their derivatives are bounded by a common
+constant `M` and vanish outside `[-(R + 1), R + 1]`. They are `ψ(s - R)`, `ψ(-s - R)` and
+`1 - ψ(s - R) - ψ(-s - R)` for the smooth transition `ψ`. -/
+theorem exists_cutoffs_add_add_eq_one {R : ℝ} (hR : 0 ≤ R) :
+    ∃ M, ∃ βp βm β₀ : ℝ → ℝ, (∀ s, βp s + βm s + β₀ s = 1) ∧ (∀ s, s ≤ R → βp s = 0) ∧
+      (∀ s, -R ≤ s → βm s = 0) ∧ (∀ s, s ∉ Ioo (-(R + 1)) (R + 1) → β₀ s = 0) ∧
+      ∀ β ∈ ({βp, βm, β₀} : Set (ℝ → ℝ)), ContDiff ℝ ∞ β ∧ (∀ s, |β s| ≤ 1) ∧
+        (∀ s, |deriv β s| ≤ M) ∧ ∀ s, s < -(R + 1) ∨ R + 1 < s → deriv β s = 0 := by
+  obtain ⟨M, hM⟩ := Real.smoothTransition.exists_forall_norm_deriv_le
+  set ψ := Real.smoothTransition
+  have hψc : ContDiff ℝ ∞ ψ := Real.smoothTransition.contDiff
+  have hψd (x : ℝ) : HasDerivAt ψ (deriv ψ x) x :=
+    (hψc.differentiable (by simp) x).hasDerivAt
+  have hψ0 (x : ℝ) (hx : x ≤ 0) : ψ x = 0 := Real.smoothTransition.zero_of_nonpos hx
+  have hψ1 (x : ℝ) (hx : 1 ≤ x) : ψ x = 1 := Real.smoothTransition.one_of_one_le hx
+  have hψ'M (x : ℝ) : |deriv ψ x| ≤ M := by simpa using hM x
+  have hψ'0 (x : ℝ) (hx : x < 0 ∨ 1 < x) : deriv ψ x = 0 :=
+    hx.elim (fun h ↦ Real.smoothTransition.deriv_of_nonpos h.le)
+      (fun h ↦ Real.smoothTransition.deriv_of_one_le h.le)
+  have hp (s : ℝ) : HasDerivAt (fun s ↦ ψ (s - R)) (deriv ψ (s - R)) s :=
+    (hψd (s - R)).comp_sub_const s R
+  have hm (s : ℝ) : HasDerivAt (fun s ↦ ψ (-s - R)) (-deriv ψ (-s - R)) s := by
+    simpa [Function.comp_def] using (hψd (-s - R)).comp s ((hasDerivAt_neg s).sub_const R)
+  have h₀ (s : ℝ) : HasDerivAt (fun s ↦ 1 - ψ (s - R) - ψ (-s - R))
+      (0 - deriv ψ (s - R) - -deriv ψ (-s - R)) s :=
+    ((hasDerivAt_const s (1 : ℝ)).sub (hp s)).sub (hm s)
+  refine ⟨2 * M, fun s ↦ ψ (s - R), fun s ↦ ψ (-s - R), fun s ↦ 1 - ψ (s - R) - ψ (-s - R),
+    fun s ↦ by ring, fun s hs ↦ hψ0 _ (by linarith), fun s hs ↦ hψ0 _ (by linarith),
+    fun s hs ↦ ?_, ?_⟩
+  · rw [mem_Ioo, not_and_or, not_lt, not_lt] at hs
+    beta_reduce
+    rcases hs with hs | hs
+    · rw [hψ0 (s - R) (by linarith), hψ1 (-s - R) (by linarith)]
+      ring
+    · rw [hψ0 (-s - R) (by linarith), hψ1 (s - R) (by linarith)]
+      ring
+  simp only [mem_insert_iff, mem_singleton_iff]
+  rintro β (rfl | rfl | rfl)
+  · refine ⟨hψc.comp (contDiff_id.sub contDiff_const), fun s ↦ Real.smoothTransition.abs_le_one _,
+      fun s ↦ ?_, fun s hs ↦ ?_⟩
+    · rw [(hp s).deriv]
+      exact (hψ'M _).trans (by linarith [(abs_nonneg _).trans (hψ'M 0)])
+    · rw [(hp s).deriv]
+      exact hψ'0 _ (by rcases hs with hs | hs <;> [left; right] <;> linarith)
+  · refine ⟨hψc.comp (contDiff_neg.sub contDiff_const), fun s ↦ Real.smoothTransition.abs_le_one _,
+      fun s ↦ ?_, fun s hs ↦ ?_⟩
+    · rw [(hm s).deriv, abs_neg]
+      exact (hψ'M _).trans (by linarith [(abs_nonneg _).trans (hψ'M 0)])
+    · rw [(hm s).deriv, neg_eq_zero]
+      exact hψ'0 _ (by rcases hs with hs | hs <;> [right; left] <;> linarith)
+  · refine ⟨(contDiff_const.sub (hψc.comp (contDiff_id.sub contDiff_const))).sub
+      (hψc.comp (contDiff_neg.sub contDiff_const)), fun s ↦ ?_, fun s ↦ ?_, fun s hs ↦ ?_⟩
+    · have h₁ := Real.smoothTransition.nonneg (s - R)
+      have h₂ := Real.smoothTransition.le_one (s - R)
+      have h₃ := Real.smoothTransition.nonneg (-s - R)
+      have h₄ := Real.smoothTransition.le_one (-s - R)
+      beta_reduce
+      rcases le_total 0 s with hs | hs
+      · rw [hψ0 (-s - R) (by linarith), abs_le]
+        constructor <;> linarith
+      · rw [hψ0 (s - R) (by linarith), abs_le]
+        constructor <;> linarith
+    · have h₁ := abs_le.1 (hψ'M (s - R))
+      have h₂ := abs_le.1 (hψ'M (-s - R))
+      rw [(h₀ s).deriv, abs_le]
+      constructor <;> linarith [h₁.1, h₁.2, h₂.1, h₂.2]
+    · rw [(h₀ s).deriv, hψ'0 (s - R) (by rcases hs with hs | hs <;> [left; right] <;> linarith),
+        hψ'0 (-s - R) (by rcases hs with hs | hs <;> [right; left] <;> linarith)]
+      ring
+
+
+/-- **A smooth odd truncation of the identity.** For `r < R` with `0 < R`, there is a smooth odd
+function equal to the identity on `[-r, r]`, to `1` on `[R, ∞)` and to `-1` on `(-∞, -R]`, with
+the sign of its argument. -/
+theorem exists_contDiff_odd_truncation {r R : ℝ} (hrR : r < R) (hR : 0 < R) :
+    ∃ h : ℝ → ℝ, ContDiff ℝ ∞ h ∧ Function.Odd h ∧ (∀ t, |t| ≤ r → h t = t) ∧
+      (∀ t, R ≤ t → h t = 1) ∧ (∀ t, t ≤ -R → h t = -1) ∧ (∀ t, 0 < t → 0 < h t) ∧
+      (∀ t, t < 0 → h t < 0) := by
+  set r' := max r 0
+  have hr'R : r' < R := max_lt hrR hR
+  obtain ⟨ν, hν, -, hν0, hνR, hνr, -⟩ := exists_contDiff_antitone_cutoff hr'R zero_le_one
+  obtain ⟨μ, hμ, -, -, hμr, hμR, hμpos⟩ :=
+    exists_contDiff_antitone_cutoff (neg_lt_neg hr'R) zero_le_one
+  set h : ℝ → ℝ := fun t ↦ ν t * ν (-t) * t + μ (-t) - μ t
+  have hodd : Function.Odd h := fun t ↦ by simp only [h, neg_neg]; ring
+  have hid (t : ℝ) (ht : |t| ≤ r') : h t = t := by
+    obtain ⟨h₁, h₂⟩ := abs_le.1 ht
+    simp only [h, hνr t h₂, hνr (-t) (by linarith), hμr t h₁, hμr (-t) (by linarith)]
+    ring
+  have hone (t : ℝ) (ht : R ≤ t) : h t = 1 := by
+    simp only [h, hνR t ht, hμR (-t) (by linarith), hμr t (by linarith [le_max_right r 0])]
+    ring
+  have hpos (t : ℝ) (ht : 0 < t) : 0 < h t := by
+    rcases le_or_gt t r' with htr | htr
+    · rw [hid t (abs_le.2 ⟨by linarith [le_max_right r 0], htr⟩)]
+      exact ht
+    · have := hμpos one_pos (-t) (by linarith)
+      have : 0 ≤ ν t * ν (-t) * t := mul_nonneg (mul_nonneg (hν0 t) (hν0 (-t))) ht.le
+      simp only [h, hμr t (by linarith [le_max_right r 0])]
+      linarith
+  refine ⟨h, (hν.mul (hν.comp contDiff_neg)).mul contDiff_id |>.add (hμ.comp contDiff_neg)
+    |>.sub hμ, hodd, fun t ht ↦ hid t (ht.trans (le_max_left r 0)), hone, fun t ht ↦ ?_, hpos,
+    fun t ht ↦ ?_⟩
+  · rw [← neg_neg t, hodd, hone (-t) (by linarith)]
+  · rw [← neg_neg t, hodd, neg_lt_zero]
+    exact hpos (-t) (by linarith)
+
+end TauCeti
+
+namespace TauCeti
+
+section CutMap
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- **A map of `ℝ × ℝ` cut off to two loops.** The map `u` cut off along the smooth transition `ψ`
+to the loop `x₋` for `s ≤ -(T + 1)` and to the loop `x₊` for `s ≥ T + 1`:
+`u + ψ(-s - T) (x₋ - u) + ψ(s - T) (x₊ - u)`. For `T ≥ 0` it equals `u` for `|s| ≤ T`
+(`TauCeti.cutMap_of_abs_le`) and is a convex combination of `u` and `x±` in between. -/
+def cutMap (T : ℝ) (u : ℝ × ℝ → V) (xm xp : ℝ → V) (z : ℝ × ℝ) : V :=
+  u z + Real.smoothTransition (-z.1 - T) • (xm z.2 - u z) +
+    Real.smoothTransition (z.1 - T) • (xp z.2 - u z)
+
+/-- Unfolding lemma for `TauCeti.cutMap`. -/
+theorem cutMap_def (T : ℝ) (u : ℝ × ℝ → V) (xm xp : ℝ → V) (z : ℝ × ℝ) :
+    cutMap T u xm xp z = u z + Real.smoothTransition (-z.1 - T) • (xm z.2 - u z) +
+      Real.smoothTransition (z.1 - T) • (xp z.2 - u z) :=
+  (rfl)
+
+/-- The cut-off map of `C^n` maps is `C^n`. -/
+theorem contDiff_cutMap {n : ℕ∞} {u : ℝ × ℝ → V} {xm xp : ℝ → V} (hu : ContDiff ℝ n u)
+    (hxm : ContDiff ℝ n xm) (hxp : ContDiff ℝ n xp) (T : ℝ) :
+    ContDiff ℝ n (cutMap T u xm xp) :=
+  (hu.add ((Real.smoothTransition.contDiff.comp (contDiff_fst.neg.sub contDiff_const)).smul
+    ((hxm.comp contDiff_snd).sub hu))).add
+      ((Real.smoothTransition.contDiff.comp (contDiff_fst.sub contDiff_const)).smul
+        ((hxp.comp contDiff_snd).sub hu))
+
+/-- The cut-off map of maps of period `p` in the second variable has period `p` in it. -/
+theorem cutMap_periodic {u : ℝ × ℝ → V} {xm xp : ℝ → V} {p : ℝ}
+    (hup : ∀ s t, u (s, t + p) = u (s, t)) (hxm : Function.Periodic xm p)
+    (hxp : Function.Periodic xp p) (T s t : ℝ) :
+    cutMap T u xm xp (s, t + p) = cutMap T u xm xp (s, t) := by
+  simp only [cutMap, hup, hxm t, hxp t]
+
+/-- The cut-off map equals `u` for `|s| ≤ T`. -/
+theorem cutMap_of_abs_le {u : ℝ × ℝ → V} {xm xp : ℝ → V} {T : ℝ} {z : ℝ × ℝ}
+    (hz : |z.1| ≤ T) : cutMap T u xm xp z = u z := by
+  obtain ⟨h₁, h₂⟩ := abs_le.1 hz
+  simp only [cutMap, Real.smoothTransition.zero_of_nonpos (show -z.1 - T ≤ 0 by linarith),
+    Real.smoothTransition.zero_of_nonpos (show z.1 - T ≤ 0 by linarith), zero_smul, add_zero]
+
+/-- The cut-off map equals the loop `x₋` for `s ≤ -(T + 1)`. -/
+theorem cutMap_of_le_neg {u : ℝ × ℝ → V} {xm xp : ℝ → V} {T : ℝ} (hT : 0 ≤ T) {s : ℝ}
+    (hs : s ≤ -(T + 1)) (t : ℝ) : cutMap T u xm xp (s, t) = xm t := by
+  simp only [cutMap, Real.smoothTransition.one_of_one_le (show 1 ≤ -s - T by linarith),
+    Real.smoothTransition.zero_of_nonpos (show s - T ≤ 0 by linarith), one_smul, zero_smul,
+    add_zero, add_sub_cancel]
+
+/-- The cut-off map equals the loop `x₊` for `s ≥ T + 1`. -/
+theorem cutMap_of_le {u : ℝ × ℝ → V} {xm xp : ℝ → V} {T : ℝ} (hT : 0 ≤ T) {s : ℝ}
+    (hs : T + 1 ≤ s) (t : ℝ) : cutMap T u xm xp (s, t) = xp t := by
+  simp only [cutMap, Real.smoothTransition.zero_of_nonpos (show -s - T ≤ 0 by linarith),
+    Real.smoothTransition.one_of_one_le (show 1 ≤ s - T by linarith), one_smul, zero_smul,
+    add_zero, add_sub_cancel]
+
+/-- For `s ≤ T` the cut-off map is a convex combination of `u` and `x₋`, so it is at least as
+close to `x₋` as `u` is. -/
+theorem dist_cutMap_le_neg {u : ℝ × ℝ → V} {xm xp : ℝ → V} {T : ℝ}
+    {z : ℝ × ℝ} (hz : z.1 ≤ T) : dist (cutMap T u xm xp z) (xm z.2) ≤ dist (u z) (xm z.2) := by
+  have h₀ := Real.smoothTransition.zero_of_nonpos (show z.1 - T ≤ 0 by linarith)
+  have heq : cutMap T u xm xp z - xm z.2 =
+      (1 - Real.smoothTransition (-z.1 - T)) • (u z - xm z.2) := by
+    simp only [cutMap, h₀, zero_smul, sub_smul, one_smul, smul_sub]
+    abel
+  rw [dist_eq_norm, dist_eq_norm, heq, norm_smul, Real.norm_eq_abs,
+    abs_of_nonneg (sub_nonneg.2 (Real.smoothTransition.le_one _))]
+  exact mul_le_of_le_one_left (norm_nonneg _)
+    (sub_le_self _ (Real.smoothTransition.nonneg _))
+
+/-- For `s ≥ -T` the cut-off map is at least as close to `x₊` as `u` is. -/
+theorem dist_cutMap_le_pos {u : ℝ × ℝ → V} {xm xp : ℝ → V} {T : ℝ}
+    {z : ℝ × ℝ} (hz : -T ≤ z.1) : dist (cutMap T u xm xp z) (xp z.2) ≤ dist (u z) (xp z.2) := by
+  have h₀ := Real.smoothTransition.zero_of_nonpos (show -z.1 - T ≤ 0 by linarith)
+  have heq : cutMap T u xm xp z - xp z.2 =
+      (1 - Real.smoothTransition (z.1 - T)) • (u z - xp z.2) := by
+    simp only [cutMap, h₀, zero_smul, sub_smul, one_smul, smul_sub]
+    abel
+  rw [dist_eq_norm, dist_eq_norm, heq, norm_smul, Real.norm_eq_abs,
+    abs_of_nonneg (sub_nonneg.2 (Real.smoothTransition.le_one _))]
+  exact mul_le_of_le_one_left (norm_nonneg _)
+    (sub_le_self _ (Real.smoothTransition.nonneg _))
+
+/-- The cut-off map is bounded where `u` and the two loops are. -/
+theorem norm_cutMap_le {u : ℝ × ℝ → V} {xm xp : ℝ → V} {T : ℝ} (hT : 0 ≤ T)
+    {s t Cu Bm Bp : ℝ} (hu : ‖u (s, t)‖ ≤ Cu) (hm : ‖xm t‖ ≤ Bm) (hp : ‖xp t‖ ≤ Bp) :
+    ‖cutMap T u xm xp (s, t)‖ ≤ Cu + 2 * (|Bm| + |Bp|) := by
+  have hm' := hm.trans (le_abs_self Bm)
+  have hp' := hp.trans (le_abs_self Bp)
+  rcases le_total s 0 with hs | hs
+  · have h := dist_cutMap_le_neg (u := u) (xm := xm) (xp := xp) (z := (s, t)) (hs.trans hT)
+    rw [dist_eq_norm, dist_eq_norm] at h
+    linarith [norm_le_insert' (cutMap T u xm xp (s, t)) (xm t), norm_sub_le (u (s, t)) (xm t),
+      abs_nonneg Bp]
+  · have h := dist_cutMap_le_pos (u := u) (xm := xm) (xp := xp) (z := (s, t))
+      ((neg_nonpos.2 hT).trans hs)
+    rw [dist_eq_norm, dist_eq_norm] at h
+    linarith [norm_le_insert' (cutMap T u xm xp (s, t)) (xp t), norm_sub_le (u (s, t)) (xp t),
+      abs_nonneg Bm]
+
+end CutMap
 
 end TauCeti

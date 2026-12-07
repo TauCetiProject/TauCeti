@@ -30,20 +30,25 @@ Over a field, with `a ≠ 0`:
 
 * `Polynomial.separable_quadratic_iff_discrim_ne_zero`: separable exactly when `discrim a b c ≠ 0`;
 * `Polynomial.splits_quadratic_iff_exists_root`: splits exactly when it has a root — the
-  characteristic-free core the other two are read off from;
-* `Polynomial.splits_quadratic_iff_isSquare`: away from characteristic two, splits exactly when
-  `discrim a b c` is a square;
-* `Polynomial.splits_quadratic_of_discrim_eq_zero`: over a perfect field, splits as soon as
-  `discrim a b c = 0`;
+  characteristic-free core the other splitting criteria are read off from;
 * `Polynomial.exists_quadratic_eq_zero_and_two_mul_add_eq_zero_of_discrim_eq_zero`: over a perfect
   field, if `discrim a b c = 0` then some `x` is a root of the quadratic and of its derivative;
 * `Polynomial.card_rootSet_quadratic_of_discrim_eq_zero`: if it splits and `discrim a b c = 0`, it
-  has exactly one root;
+  has exactly one root.
+
+The three splitting criteria below need no hypothesis `a ≠ 0`, since for `a = 0` the quadratic is
+linear and splits (`Polynomial.Splits.of_degree_le_one`):
+
+* `Polynomial.splits_quadratic_iff_isSquare`: over a field away from characteristic two, splits
+  exactly when `discrim a b c` is a square;
+* `Polynomial.splits_quadratic_of_discrim_eq_zero`: over a perfect field, splits as soon as
+  `discrim a b c = 0`;
 * `Polynomial.splits_quadratic_iff_exists_artinSchreier_of_two_eq_zero`: in characteristic two,
   where the discriminant degenerates to `b²` (`discrim_eq_sq_of_two_eq_zero`) and the square-class
   criterion says nothing, splits exactly when the
   Artin-Schreier invariant `a c / b²` lies in the image of `z ↦ z² + z`, written division-free.
-  Here `b ≠ 0` is also required, which by `separable_quadratic_iff_discrim_ne_zero` is separability.
+  Here `b ≠ 0` is required when `a ≠ 0`, where by `separable_quadratic_iff_discrim_ne_zero` it is
+  separability.
 
 Three statements need neither a field nor `a ≠ 0`, and are stated over a commutative (semi)ring:
 `Polynomial.derivative_quadratic`, computing the derivative as `2 a X + b`; the Bézout-type
@@ -51,6 +56,11 @@ Three statements need neither a field nor `a ≠ 0`, and are stated over a commu
 its consequence `Polynomial.separable_quadratic_of_isUnit_discrim`, that the quadratic is separable
 whenever its discriminant is a unit. Over a field that last statement is one direction of
 `Polynomial.separable_quadratic_iff_discrim_ne_zero`, in every characteristic.
+
+A monic quadratic whose roots have a prescribed nonzero ratio `q` is recognised by its
+coefficients, with no discriminant: `Polynomial.exists_X_sub_C_mul_X_sub_C_mul_eq_iff` says that
+`X ^ 2 - t X + q s` is `(X - a) (X - q a)` for some `a` exactly when `t ^ 2 = (q + 1) ^ 2 s` and `s`
+is a square. This criterion is not part of the FLT material described below.
 
 The two splitting criteria are consumed by the node-polynomial criteria of
 `TauCeti/AlgebraicGeometry/EllipticCurve/NodePolynomial.lean`: whether the node polynomial of a
@@ -134,7 +144,8 @@ theorem separable_quadratic_iff_discrim_ne_zero {k : Type*} [Field k] {a b c : k
   · exact fun hdisc ↦ separable_quadratic_of_isUnit_discrim (isUnit_iff_ne_zero.mpr hdisc)
 
 /-- A quadratic `a X² + b X + c` (`a ≠ 0`) over a field splits exactly when it has a root. This is
-the characteristic-free core of the two split criteria below, which only restate "has a root":
+the characteristic-free core of the two split criteria below, which for `a ≠ 0` only restate
+"has a root":
 `splits_quadratic_iff_isSquare` in terms of the discriminant, and
 `splits_quadratic_iff_exists_artinSchreier_of_two_eq_zero` in terms of the Artin-Schreier
 invariant `a c / b²`. -/
@@ -153,13 +164,15 @@ theorem splits_quadratic_iff_exists_root {k : Type*} [Field k] {a b c : k} (ha :
     simp only [hp, eval_add, eval_mul, eval_pow, eval_C, eval_X]
     linear_combination hx
 
-/-- Over a field of characteristic `≠ 2`, a quadratic `a X² + b X + c` (with `a ≠ 0`) *splits*
+/-- Over a field of characteristic `≠ 2`, a quadratic `a X² + b X + c` *splits*
 exactly when `discrim a b c` is a square. Compare `separable_quadratic_iff_discrim_ne_zero`,
 which asks for the discriminant to be nonzero rather than square, and holds in every
 characteristic. -/
-theorem splits_quadratic_iff_isSquare {k : Type*} [Field k] [NeZero (2 : k)] {a b c : k}
-    (ha : a ≠ 0) :
+theorem splits_quadratic_iff_isSquare {k : Type*} [Field k] [NeZero (2 : k)] {a b c : k} :
     (C a * X ^ 2 + C b * X + C c).Splits ↔ IsSquare (discrim a b c) := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · exact iff_of_true (by simpa using Splits.of_degree_le_one (degree_linear_le (a := b) (b := c)))
+      ⟨b, by simp [discrim, sq]⟩
   rw [splits_quadratic_iff_exists_root ha]
   constructor
   · rintro ⟨x, hx⟩
@@ -169,15 +182,20 @@ theorem splits_quadratic_iff_isSquare {k : Type*} [Field k] [NeZero (2 : k)] {a 
     obtain ⟨x, hx⟩ := exists_quadratic_eq_zero ha ⟨s, by rw [hs]⟩
     exact ⟨x, by linear_combination hx⟩
 
-/-- Over a field of characteristic `2`, a quadratic `a X² + b X + c` with `a, b ≠ 0` splits
-exactly when its Artin-Schreier invariant `a c / b²` lies in the image of `z ↦ z² + z`, written
-division-free as `∃ z, b² (z² + z) = a c`. Here the square-class criterion
+/-- Over a field of characteristic `2`, a quadratic `a X² + b X + c` with `b ≠ 0` whenever
+`a ≠ 0` splits exactly when its Artin-Schreier invariant `a c / b²` lies in the image of
+`z ↦ z² + z`, written division-free as `∃ z, b² (z² + z) = a c`. Here the square-class criterion
 `splits_quadratic_iff_isSquare` says nothing, since `discrim a b c = b²` is automatically a
-square; the hypothesis `b ≠ 0` is
-exactly separability, by `separable_quadratic_iff_discrim_ne_zero`. -/
+square. For `a = 0` the quadratic is linear and both sides hold; for `a ≠ 0` the hypothesis
+`b ≠ 0` is exactly separability, by `separable_quadratic_iff_discrim_ne_zero`, and cannot be
+dropped: over `ZMod 2`, `X² + 1 = (X + 1)²` splits, while its right-hand side reads `∃ z, 0 = 1`. -/
 theorem splits_quadratic_iff_exists_artinSchreier_of_two_eq_zero {k : Type*} [Field k]
-    (h2 : (2 : k) = 0) {a b c : k} (ha : a ≠ 0) (hb : b ≠ 0) :
+    (h2 : (2 : k) = 0) {a b c : k} (hb : a ≠ 0 → b ≠ 0) :
     (C a * X ^ 2 + C b * X + C c).Splits ↔ ∃ z, b ^ 2 * (z ^ 2 + z) = a * c := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · exact iff_of_true (by simpa using Splits.of_degree_le_one (degree_linear_le (a := b) (b := c)))
+      ⟨0, by simp⟩
+  have hb := hb ha
   rw [splits_quadratic_iff_exists_root ha]
   constructor
   · rintro ⟨x, hx⟩
@@ -189,11 +207,13 @@ theorem splits_quadratic_iff_exists_artinSchreier_of_two_eq_zero {k : Type*} [Fi
     field_simp
     linear_combination hz + a * c * h2
 
-/-- Over a perfect field, a quadratic `a X² + b X + c` (with `a ≠ 0`) whose discriminant vanishes
-splits. Perfectness is needed in characteristic two, where `X² - c` can have vanishing
-discriminant without a root. -/
+/-- Over a perfect field, a quadratic `a X² + b X + c` whose discriminant vanishes splits.
+Perfectness is needed in characteristic two, where `X² - c` can have vanishing discriminant
+without a root. -/
 theorem splits_quadratic_of_discrim_eq_zero {k : Type*} [Field k] [PerfectField k] {a b c : k}
-    (ha : a ≠ 0) (hd : discrim a b c = 0) : (C a * X ^ 2 + C b * X + C c).Splits := by
+    (hd : discrim a b c = 0) : (C a * X ^ 2 + C b * X + C c).Splits := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simpa using Splits.of_degree_le_one (degree_linear_le (a := b) (b := c))
   set p := C a * X ^ 2 + C b * X + C c
   have hdeg : p.natDegree = 2 := natDegree_quadratic ha
   have hsep : ¬ p.Separable := by
@@ -212,7 +232,7 @@ theorem exists_quadratic_eq_zero_and_two_mul_add_eq_zero_of_discrim_eq_zero {k :
     [PerfectField k] {a b c : k} (ha : a ≠ 0) (hd : discrim a b c = 0) :
     ∃ x, a * x ^ 2 + b * x + c = 0 ∧ 2 * a * x + b = 0 := by
   obtain ⟨x, hx⟩ := (splits_quadratic_iff_exists_root ha).1
-    (splits_quadratic_of_discrim_eq_zero ha hd)
+    (splits_quadratic_of_discrim_eq_zero hd)
   refine ⟨x, hx, pow_eq_zero_iff two_ne_zero |>.1 ?_⟩
   rw [← discrim_eq_sq_of_quadratic_eq_zero (a := a) (b := b) (c := c) (by linear_combination hx),
     hd]
@@ -237,6 +257,35 @@ theorem card_rootSet_quadratic_of_discrim_eq_zero {k : Type*} [Field k] {a b c :
   have hpos : 0 < Fintype.card (p.rootSet k) :=
     Fintype.card_pos_iff.2 ⟨⟨x, mem_rootSet.2 ⟨hp0, by simpa using hx⟩⟩⟩
   omega
+
+/-- Over a field and for `q ≠ 0`, the quadratic `X ^ 2 - t X + q s` factors as `(X - a) (X - q a)`
+for some `a`, that is, has roots of ratio `q`, exactly when `t ^ 2 = (q + 1) ^ 2 s` and `s` is a
+square. When `q + 1 ≠ 0` the first condition implies the second. -/
+theorem exists_X_sub_C_mul_X_sub_C_mul_eq_iff {k : Type*} [Field k] {t q s : k} (hq : q ≠ 0) :
+    (∃ a, (X - C a) * (X - C (q * a)) = X ^ 2 - C t * X + C (q * s)) ↔
+      t ^ 2 = (q + 1) ^ 2 * s ∧ IsSquare s := by
+  have hfac (a : k) :
+      (X - C a) * (X - C (q * a)) = X ^ 2 - C ((q + 1) * a) * X + C (q * (a * a)) := by
+    simp only [map_mul, map_add, map_one]
+    ring
+  constructor
+  · rintro ⟨a, ha⟩
+    rw [hfac] at ha
+    have h1 : (q + 1) * a = t := by simpa using congrArg (fun p : k[X] => p.coeff 1) ha
+    have h0 : q * (a * a) = q * s := by simpa using congrArg (eval 0) ha
+    have hs : s = a * a := (mul_left_cancel₀ hq h0).symm
+    exact ⟨by rw [← h1, hs]; ring, ⟨a, hs⟩⟩
+  · rintro ⟨ht, b, rfl⟩
+    by_cases hq1 : q + 1 = 0
+    · have ht0 : t = 0 := by simpa [hq1] using ht
+      refine ⟨b, ?_⟩
+      rw [hfac, hq1, ht0]
+      simp
+    · refine ⟨t / (q + 1), ?_⟩
+      have ha : t / (q + 1) * (t / (q + 1)) = b * b := by
+        rw [div_mul_div_comm, div_eq_iff (mul_ne_zero hq1 hq1)]
+        linear_combination ht
+      rw [hfac, mul_div_cancel₀ t hq1, ha]
 
 end Polynomial
 

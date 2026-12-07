@@ -72,8 +72,8 @@ theorem IsDissipative.exists_mem_dualitySet_apply_nonpos {A : X →ₗ.[ℝ] X}
       {w | ‖(x : X)‖ - ‖A x‖ * (1 / ((n : ℝ) + 1)) ≤ w x}
   have hclosed : ∀ n, IsClosed (K n) := fun n =>
     ((WeakDual.isClosed_closedBall 0 1).inter
-      (isClosed_le (WeakDual.eval_continuous _) continuous_const)).inter
-      (isClosed_le continuous_const (WeakDual.eval_continuous _))
+      (isClosed_le (WeakDual.continuous_eval continuous_id _) continuous_const)).inter
+      (isClosed_le continuous_const (WeakDual.continuous_eval continuous_id _))
   have hmono : ∀ n, K (n + 1) ⊆ K n := by
     rintro n w ⟨hw, hwx⟩
     refine ⟨hw, ?_⟩
@@ -138,7 +138,7 @@ theorem apply_generator_nonpos_of_mem_dualitySet (S : ContractionSemigroup X)
   obtain ⟨hfx, hnorm⟩ := mem_dualitySet_iff.mp hf
   simp only [RCLike.ofReal_real_eq_id, id_eq] at hfx
   refine le_of_tendsto ((f.continuous.tendsto _).comp
-    (S.toStronglyContinuousSemigroup.generator_tendsto ⟨x, by simpa using x.2⟩)) ?_
+    (S.toStronglyContinuousSemigroup.generator_tendsto ⟨x, by simpa using x.property⟩)) ?_
   filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
   -- `x' (S(t) x) ≤ ‖x'‖ ‖S(t) x‖ ≤ ‖x‖ ‖x‖ = x' x`.
   have hSx : ‖S.realOperator t (x : X)‖ ≤ ‖(x : X)‖ :=

@@ -153,7 +153,7 @@ theorem mem_regularSubmodule {μ : VectorMeasure X 𝕜} :
 namespace regularSubmodule
 
 instance (μ : regularSubmodule X 𝕜) : (μ : VectorMeasure X 𝕜).variation.Regular :=
-  μ.2
+  μ.property
 
 /-- The total-variation norm `‖μ‖ = |μ|(X)`. -/
 instance : Norm (regularSubmodule X 𝕜) where
@@ -223,6 +223,11 @@ def toDual : regularSubmodule X 𝕜 →L[𝕜] StrongDual 𝕜 C(X, 𝕜) :=
 @[simp]
 theorem toDual_apply (μ : regularSubmodule X 𝕜) (f : C(X, 𝕜)) :
     toDual X 𝕜 μ f = ∫ᵛ x, f x ∂[mul ℝ 𝕜; (μ : VectorMeasure X 𝕜)] :=
+  (rfl)
+
+/-- The functional of a scalar measure of regular variation is its integration functional. -/
+theorem toDual_eq_integralContinuousMap (μ : regularSubmodule X 𝕜) :
+    toDual X 𝕜 μ = (μ : VectorMeasure X 𝕜).integralContinuousMap :=
   (rfl)
 
 /-- The functional of a scalar measure of regular variation has norm at most its total

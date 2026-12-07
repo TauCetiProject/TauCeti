@@ -33,6 +33,8 @@ a curve in characteristic-≠-2 normal form.
   `x' · ΨSq₂(x) = Φ₂(x)` does.
 * `WeierstrassCurve.evalEval_ψ₂_of_isCharNeTwoNF`: `ψ₂(x, y) = 2y` whenever `a₁ = a₃ = 0`. The
   two-division polynomial is `2y + a₁x + a₃`, so Mathlib's `IsCharNeTwoNF` collapses it.
+* `WeierstrassCurve.Ψ₂Sq_of_isCharNeTwoNF` and `WeierstrassCurve.eval_Ψ₂Sq_of_isCharNeTwoNF`:
+  `Ψ₂Sq = 4 (X³ + a₂X² + a₄X + a₆)` whenever `a₁ = a₃ = 0`.
 * `WeierstrassCurve.eval_Ψ₃`: `Ψ₃(x) = 3x⁴ + b₂x³ + 3b₄x² + 3b₆x + b₈`, the value of `Ψ₃` at a
   point through the `b`-invariants.
 * `WeierstrassCurve.variableChange_b₈_eq_eval_Ψ₃`: after a change of variables `C`, the invariant
@@ -50,6 +52,8 @@ a curve in characteristic-≠-2 normal form.
   `Ψ₂Sq` becomes `u⁻⁶ Ψ₂Sq(u²x + r)`.
 * `WeierstrassCurve.eval_variableChange_Ψ₃`: after a change of variables `C`, the polynomial
   `Ψ₃` becomes `u⁻⁸ Ψ₃(u²x + r)`.
+* `WeierstrassCurve.eval_baseChange_Ψ₂Sq`: the value of `Ψ₂Sq` at the image of `x` under base
+  change is the image of `Ψ₂Sq(x)`.
 
 Everything here holds over an arbitrary commutative ring, with no ellipticity and no division. Of
 the first three, the first has no hypothesis at all; the second is an equivalence of equations
@@ -72,7 +76,9 @@ The change-of-variables formula for `Ψ₂Sq` is what the real period of a Weier
 an integral of `Ψ₂Sq(x)^(-1/2)`, needs in order to scale by `|u|` under a change of variables
 (`TauCeti/AlgebraicGeometry/EllipticCurve/RealPeriod/Basic.lean`). The one for `Ψ₃` transports the
 condition that a point has order `3` along a change of variables
-(`TauCeti/AlgebraicGeometry/EllipticCurve/LevelThreeNormalForm.lean`).
+(`TauCeti/AlgebraicGeometry/EllipticCurve/LevelThreeNormalForm.lean`). The base-change evaluation
+of `Ψ₂Sq` computes, over the base, its value at a coordinate defined there
+(`DivisionPolynomial/Torsion/Discriminant.lean`, `QuadraticTwist/MarkedPoint.lean`).
 
 Declarations here are stated in the root `WeierstrassCurve` namespace, not under `TauCeti`,
 because they extend Mathlib's own division-polynomial API and mention nothing of this
@@ -155,6 +161,20 @@ are covered through Mathlib's `isCharNeTwoNF_of_isShortNF`. -/
     W.ψ₂.evalEval x y = 2 * y := by
   simp [WeierstrassCurve.ψ₂, Affine.polynomialY, evalEval]
 
+/-- **In characteristic-≠-2 normal form, `Ψ₂Sq` is four times the cubic**:
+`Ψ₂Sq = 4 (X³ + a₂X² + a₄X + a₆)` whenever `a₁ = a₃ = 0`, since then `b₂ = 4a₂`, `b₄ = 2a₄` and
+`b₆ = 4a₆`. -/
+theorem Ψ₂Sq_of_isCharNeTwoNF [W.IsCharNeTwoNF] :
+    W.Ψ₂Sq = C 4 * (X ^ 3 + C W.a₂ * X ^ 2 + C W.a₄ * X + C W.a₆) := by
+  rw [Ψ₂Sq, b₂_of_isCharNeTwoNF, b₄_of_isCharNeTwoNF, b₆_of_isCharNeTwoNF]
+  simp only [map_mul, map_ofNat]
+  ring
+
+/-- `Ψ₂Sq(x) = 4 (x³ + a₂x² + a₄x + a₆)` for a model in characteristic-≠-2 normal form. -/
+@[simp] theorem eval_Ψ₂Sq_of_isCharNeTwoNF [W.IsCharNeTwoNF] (x : R) :
+    W.Ψ₂Sq.eval x = 4 * (x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆) := by
+  simp [W.Ψ₂Sq_of_isCharNeTwoNF]
+
 /-- The `3`-division polynomial `Ψ₃ = 3X⁴ + b₂X³ + 3b₄X² + 3b₆X + b₈` at a point. -/
 theorem eval_Ψ₃ (x : R) :
     W.Ψ₃.eval x = 3 * x ^ 4 + W.b₂ * x ^ 3 + 3 * W.b₄ * x ^ 2 + 3 * W.b₆ * x + W.b₈ := by
@@ -229,5 +249,11 @@ theorem eval_variableChange_Ψ₃ (C : VariableChange R) (x : R) :
   simp only [eval_Ψ₃, variableChange_b₂, variableChange_b₄, variableChange_b₆, variableChange_b₈,
     ← inv_pow, Units.val_pow_eq_pow_val]
   ring
+
+/-- The value of `Ψ₂Sq` at the image of `x` commutes with base change. -/
+@[simp]
+theorem eval_baseChange_Ψ₂Sq (A : Type*) [CommRing A] [Algebra R A] (x : R) :
+    (W.baseChange A).Ψ₂Sq.eval (algebraMap R A x) = algebraMap R A (W.Ψ₂Sq.eval x) := by
+  rw [baseChange, map_Ψ₂Sq, eval_map, eval₂_at_apply]
 
 end WeierstrassCurve

@@ -23,7 +23,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 # The character of the principal series of `GL₂(𝔽_q)` on the four families of conjugacy classes
 
 The conjugacy classes of `GL₂(𝔽_q)` fall into four families
-(`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/ConjugacyClasses.lean`), with representatives
+(`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Conjugacy/Classes.lean`), with representatives
 the **central** scalar `diag(a, a)`, the **split semisimple** `diag(a, b)` with `a ≠ b`, the
 **non-semisimple** Jordan block `!![a, b; 0, a]` with `b ≠ 0`, and the **elliptic** image of an
 element of `E ∖ F` under the non-split torus of a quadratic extension `E/F`. This file evaluates
@@ -113,7 +113,7 @@ private theorem indTerm_character_GL2BorelRep_eq (a b : Fˣ) {g x : GL (Fin 2) F
     (h0 : ((c : GL (Fin 2) F) : Matrix (Fin 2) (Fin 2) F) 0 0 = (a : F))
     (h1 : ((c : GL (Fin 2) F) : Matrix (Fin 2) (Fin 2) F) 1 1 = (b : F)) :
     Function.indTerm (GL2BorelRep F α β).character g x = (α a : ℂ) * (β b : ℂ) := by
-  have hmem : x⁻¹ * g * x ∈ GL2Borel F := hc ▸ c.2
+  have hmem : x⁻¹ * g * x ∈ GL2Borel F := hc ▸ c.property
   -- After the case split, the summand is the Borel character at the *subgroup* element
   -- `⟨x⁻¹ * g * x, hmem⟩`, whereas `hc` equates underlying matrices.  Rewriting by `hc` there
   -- would have to move the membership proof `hmem` along with it, so it is the equality of

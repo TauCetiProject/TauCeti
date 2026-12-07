@@ -5,107 +5,52 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Basic
-import TauCeti.Analysis.Complex.ThricePuncturedSphere.Exchange
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping.Perturbation
+import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Geometry.Manifold.ContMDiff.Pi
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature
+import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 
 /-!
-# Capping the ends of the pair of pants with PSS planes
+# Curvature bounds and energy identities for capping with PSS planes
 
-The Piunikhin–Salamon–Schwarz map from Morse to Floer theory counts *negative planes*: maps from
-the plane `ℂ` with a Morse incidence at the pole `0` and a negative (output) cylindrical end at
-`∞`, solving the perturbed Cauchy–Riemann equation for a perturbation one-form that vanishes on a
-disc about the pole and equals `H(t) dt` far out on the end. Its value on the fundamental cycle is
-the unit of the pair-of-pants product, and the unit property is proved with *capping families*: a
-negative plane is glued into an input `q ∈ {0, 1}` of the pair of pants along a neck of length
-`L`, and the result is a cylinder with the remaining input and the output as its two ends.
-
-This file constructs the perturbation data of these domains. The negative plane uses the
-cylindrical end at `∞` of the thrice-punctured sphere `ℂ ∖ {0, 1}`, with end lift
-`z ↦ 2 exp (-2πz)` on the half-plane `Re z < 0`, so that the plumbing maps
-`TauCeti.ThricePuncturedSphere.Puncture.plumbingMap` glue it into the input ends of the pair of
-pants. Its perturbation is `TauCeti.Floer.negativePlanePerturbation H`, which is
-`β(-s - 1) H(t) dt` in the end coordinates `(s, t)` and vanishes off the part `-s > 1` of the end.
-It is the pair-of-pants perturbation whose two input Hamiltonians are zero
-(`TauCeti.Floer.pairOfPantsPerturbation_single_inf`), and this identification transfers the
-curvature estimates and the energy identity of the pair of pants to the plane.
-
-The capping family at the input `q` is the plumbed perturbation
-`TauCeti.Floer.plumbedPerturbation (Pi.single inf (Hb q)) Hb q L`, which inserts the negative plane
-with Hamiltonian `Hb q` into the end `q` of the pair of pants with Hamiltonians `Hb`. Since the
-plane datum vanishes on its pole disc, the capped datum vanishes on the image of that disc, the
-disc of radius `exp (-2π(L - 1)) / 2` about the capped puncture `c_q`. It is therefore smooth
-across `c_q` and across the image of the point `1` of the plane, on the cylinder `ℂ ∖ {c_q'}`,
-where `q'` is the other input.
-
-Dually, the Floer-to-Morse direction of the PSS comparison counts *positive planes*, with a
-positive (input) cylindrical end and a Morse incidence at the pole. The positive plane here uses
-the input end at `0` of the thrice-punctured sphere, with end lift `z ↦ exp (-2πz) / 2` on
-`Re z > 0`, and its pole is `∞`. Its perturbation `TauCeti.Floer.positivePlanePerturbation H` is
-`β(s - 1) H(t) dt` in the end coordinates and vanishes off the disc `‖w‖ < exp (-2π) / 2`, so it
-extends by zero across the pole. It is the pair-of-pants perturbation whose only nonzero
-Hamiltonian is the input Hamiltonian at `0` (`TauCeti.Floer.pairOfPantsPerturbation_single_zero`).
-Gluing a positive plane to the output of the pair of pants is the plumbed perturbation
-`TauCeti.Floer.plumbedPerturbation Ha (Pi.single zero (Ha inf)) zero L`, which inserts the pair
-of pants with Hamiltonians `Ha` into the input end of the positive plane with Hamiltonian `Ha ∞`.
-The result is a datum on the sphere with the two input punctures `0` and `ψ(1)` of the pair of
-pants, which vanishes on a neighbourhood of the pole `∞`. This is the output piece of the comparison
-between the pair-of-pants product and the quantum product, in which both inputs are capped by
-negative planes and the output by a positive plane.
-
-## Main definitions
-
-* `TauCeti.Floer.negativePlanePerturbation H`: the perturbation of the negative plane with
-  output Hamiltonian `H`.
-* `TauCeti.Floer.positivePlanePerturbation H`: the perturbation of the positive plane with
-  input Hamiltonian `H`.
+The perturbation data for the positive plane, negative plane and their plumbing families are
+constructed in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping.Perturbation`. Here the
+curvature and energy estimates of the pair of pants are transferred to the capped surfaces.
 
 ## Main results
 
-* `TauCeti.Floer.pairOfPantsPerturbation_eq_update_inf_add_negativePlanePerturbation`: the
-  pair-of-pants datum is its input part plus the plane datum of its output Hamiltonian.
-* `TauCeti.Floer.negativePlanePerturbation_neg`: the half turn `w ↦ -w` pulls the plane datum of
-  the half-period rotation of `H` back to the plane datum of `H`.
-* `TauCeti.Floer.negativePlanePerturbation_eq_zero_of_norm_le`: the plane datum vanishes on the
-  pole disc `‖w‖ ≤ 2 exp (2π)`.
-* `TauCeti.Floer.negativePlanePerturbation_cylindricalEndLift`: far out on the end it is
-  `H(t) dt`.
-* `TauCeti.Floer.contMDiff_negativePlanePerturbation`: for a period-one Hamiltonian of class
-  `C^n`, the plane datum is of class `C^n` on all of `ℂ × M`, including the pole.
-* `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_negativePlanePerturbation_le`: its
-  integrated curvature along any map into a manifold is at most a bound for `|H|`.
+* `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_negativePlanePerturbation_le`:
+  the integrated curvature of `negativePlanePerturbation H` along any map into a manifold
+  is at most a bound for `|H|`.
 * `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_negativePlanePerturbation_closedBall`:
   the energy identity over the disc bounded by the circle `s = -R` of the end, for a manifold
   target.
 * `IsNondegenerate.abs_integral_floerEnergyDensity_negativePlanePerturbation_closedBall_sub_le`:
   the resulting energy bound, uniform in `R`.
-* `TauCeti.Floer.plumbedPerturbation_single_inf_eq_zero`: the capped datum vanishes on the disc of
-  radius `exp (-2π(L - 1)) / 2` about the capped puncture.
-* `TauCeti.Floer.contMDiffAt_plumbedPerturbation_single_inf`: for `L > 4` the capped datum is of
-  class `C^n` on the cylinder obtained by capping.
-* `TauCeti.Floer.contDiffAt_uncurry_plumbedPerturbation_single_inf`: the same for a vector space
-  target, in real coordinates on the domain.
+* `SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_realChart_plumbingMap_single_inf`:
+  on the inserted plane outside the circle `s_∞ = -L/2` of its end, composing with the plumbing
+  chart takes a solution of the capped Floer equation to a solution of the negative-plane equation
+  for a vector space target.
+* `SymplecticForm.integral_floerEnergyDensity_image_plumbingMap_single_inf`: the energy over the
+  image of a region of the inserted plane is the plane energy over the region.
+* `SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_realChart_plumbingMap_single_inf` and
+  `SmoothTwoForm.integral_floerEnergyDensity_image_plumbingMap_single_inf`: the same two
+  statements for a manifold target.
 * `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_single_inf_le`:
   the integrated curvature of the capping family is bounded uniformly in the neck length.
-* `TauCeti.Floer.positivePlanePerturbation_eq_zero_of_le_norm`: the positive plane datum vanishes
-  off the disc `‖w‖ < exp (-2π) / 2`, in particular near its pole `∞`.
-* `TauCeti.Floer.positivePlanePerturbation_cylindricalEndLift`: far out on the end it is
-  `H(t) dt`.
-* `TauCeti.Floer.contMDiffAt_positivePlanePerturbation`: for a period-one Hamiltonian of class
-  `C^n`, the positive plane datum is of class `C^n` on `(ℂ ∖ {0}) × M`.
-* `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_positivePlanePerturbation_le`: its
-  integrated curvature along any map into a manifold is at most a bound for `|H|`.
+* `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_positivePlanePerturbation_le`:
+  the integrated curvature of `positivePlanePerturbation H` along any map into a manifold
+  is at most a bound for `|H|`.
 * `IsNondegenerate.integral_floerEnergyDensity_positivePlanePerturbation_closedBall_sdiff_ball`:
   the energy identity over the annulus whose inner boundary is the circle `s = R` of the end, for a
   manifold target.
 * `abs_integral_floerEnergyDensity_positivePlanePerturbation_closedBall_sdiff_ball_sub_le`, in
   `SmoothTwoForm.IsNondegenerate`: the resulting energy bound, uniform in `R` and in the outer
   radius of the annulus.
-* `TauCeti.Floer.plumbedPerturbation_single_zero_eq_zero`: the output-capped datum vanishes off the
-  disc `‖w‖ < exp (-2π) / 2`.
-* `TauCeti.Floer.contMDiffAt_plumbedPerturbation_single_zero`: for `L > 4` the output-capped datum
-  is of class `C^n` off the two input punctures.
 * `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_single_zero_le`:
   the integrated curvature of the output-capping family is bounded uniformly in the neck length.
 
@@ -132,73 +77,11 @@ public noncomputable section
 
 open Set Real Manifold Topology Function
 open TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
+open TauCeti.Complex (realChart)
 
 namespace TauCeti.Floer
 
 variable {M : Type*} {H : ℝ → M → ℝ}
-
-/-- The Hamiltonian perturbation one-form on the negative PSS plane with output Hamiltonian `H`.
-At `w ∈ ℂ` and `x ∈ M` it is the covector `β(-s(w) - 1) H(t(w), x) dt`, where `(s, t)` are the
-coordinates of the end at `∞` of the thrice-punctured sphere, with end lift `z ↦ 2 exp (-2πz)`
-on `Re z < 0`, and `β = smoothTransition` is the smooth transition from `0` on `(-∞, 0]` to `1` on
-`[1, ∞)`. -/
-def negativePlanePerturbation (H : ℝ → M → ℝ) (w : ℂ) (x : M) : ℂ →L[ℝ] ℝ :=
-  (smoothTransition (-(inf.endCoord w).re - 1) * H (inf.endCoord w).im x) • inf.endAngularForm w
-
-theorem negativePlanePerturbation_def (H : ℝ → M → ℝ) (w : ℂ) (x : M) :
-    negativePlanePerturbation H w x =
-      (smoothTransition (-(inf.endCoord w).re - 1) * H (inf.endCoord w).im x) •
-        inf.endAngularForm w :=
-  (rfl)
-
-/-- The negative plane datum of the zero Hamiltonian vanishes. -/
-@[simp]
-theorem negativePlanePerturbation_zero (w : ℂ) (x : M) :
-    negativePlanePerturbation (0 : ℝ → M → ℝ) w x = 0 := by
-  ext v
-  simp [negativePlanePerturbation_def]
-
-/-- **The plane is a pair of pants with zero inputs.** The pair-of-pants perturbation whose input
-Hamiltonians vanish and whose output Hamiltonian is `H` is the negative plane perturbation of
-`H`. -/
-@[simp]
-theorem pairOfPantsPerturbation_single_inf (H : ℝ → M → ℝ) :
-    pairOfPantsPerturbation (Pi.single inf H) = negativePlanePerturbation H := by
-  funext w x
-  rw [pairOfPantsPerturbation_def, Fintype.sum_eq_single inf fun q hq => by
-    simp [Pi.single_eq_of_ne hq]]
-  simp [negativePlanePerturbation_def]
-
-/-- **The pair-of-pants datum splits into its input part and a plane datum.** The pair-of-pants
-datum of `H` is the datum of its input Hamiltonians, with the output Hamiltonian replaced by zero,
-plus the negative plane datum of the output Hamiltonian `H_∞`. -/
-theorem pairOfPantsPerturbation_eq_update_inf_add_negativePlanePerturbation
-    (H : Puncture → ℝ → M → ℝ) (w : ℂ) (x : M) :
-    pairOfPantsPerturbation H w x =
-      pairOfPantsPerturbation (update H inf 0) w x + negativePlanePerturbation (H inf) w x := by
-  simp [pairOfPantsPerturbation_def, negativePlanePerturbation_def, Puncture.sum_univ]
-
-/-- **The half turn of the negative plane.** The half turn `ρ(w) = -w` rotates the end at `∞` by
-half a period, so it pulls the negative plane datum of the rotated Hamiltonian
-`t ↦ H(t + 1/2)` back to the negative plane datum of `H`: since `dρ = -1`, this is the identity
-`K_{H(· + 1/2)}(-w) = -K_H(w)`. -/
-theorem negativePlanePerturbation_neg (hH : Periodic H 1) (w : ℂ) (x : M) :
-    negativePlanePerturbation (fun t => H (t + 1 / 2)) (-w) x =
-      -negativePlanePerturbation H w x := by
-  rcases eq_or_ne w 0 with rfl | hw
-  · -- At the pole both sides vanish.
-    have h : (inf.endCoord 0).re = 0 := by simpa using re_endCoord_endCenter inf
-    simp [negativePlanePerturbation_def, h, smoothTransition.zero_of_nonpos]
-  · simp only [negativePlanePerturbation_def, re_endCoord_inf_neg, endAngularForm_inf_neg,
-      apply_im_endCoord_inf_neg_add_half hH hw, smul_neg]
-
-/-- Families indexed by the ends that are `H` at the end `p` and zero at the other two ends
-inherit any property shared by `H` and `0`. -/
-private theorem forall_single (p : Puncture) {P : (ℝ → M → ℝ) → Prop} (h₀ : P 0) (hH : P H)
-    (q : Puncture) : P ((Pi.single p H : Puncture → ℝ → M → ℝ) q) := by
-  rcases eq_or_ne q p with rfl | hq
-  · simpa using hH
-  · simpa [Pi.single_eq_of_ne hq] using h₀
 
 /-- A bound `|H| ≤ B` gives the bounds `Pi.single p B` for the family that is `H` at the end `p`
 and zero at the other two ends. -/
@@ -208,324 +91,6 @@ private theorem abs_single_le (p : Puncture) {B : ℝ} (hB : ∀ t x, |H t x| �
   rcases eq_or_ne r p with rfl | hr
   · simpa using hB t x
   · simp [Pi.single_eq_of_ne hr]
-
-/-- **The pole disc.** The negative plane perturbation vanishes on the disc `‖w‖ ≤ 2 exp (2π)`
-about the pole, where the signed longitudinal coordinate `-s` of the end is at most `1`. -/
-theorem negativePlanePerturbation_eq_zero_of_norm_le {w : ℂ} (hw : ‖w‖ ≤ 2 * Real.exp (2 * π))
-    (x : M) : negativePlanePerturbation H w x = 0 := by
-  have h := neg_re_endCoord_inf_le zero_le_one (w := w) (by simpa using hw)
-  rw [negativePlanePerturbation_def, smoothTransition.zero_of_nonpos (by linarith), zero_mul,
-    zero_smul]
-
-/-- Near a point of the open pole disc `‖w‖ < 2 exp (2π)`, the negative plane perturbation
-vanishes. -/
-private theorem eventually_negativePlanePerturbation_eq_zero {w : ℂ}
-    (hw : ‖w‖ < 2 * Real.exp (2 * π)) :
-    ∀ᶠ w' in 𝓝 w, negativePlanePerturbation H w' = fun _ ↦ 0 := by
-  filter_upwards [continuous_norm.continuousAt.eventually (gt_mem_nhds hw)] with w' hw'
-  exact funext (negativePlanePerturbation_eq_zero_of_norm_le hw'.le)
-
-/-- **The perturbation on the end.** The pullback of the negative plane perturbation along the end
-lift `φ` is the continuation datum `β(-s - 1) H(t) dt`: it sends a tangent vector `v` of the
-cylinder to `Im v · β(-Re z - 1) H(Im z)`. On the half-plane `Re z ≥ 0` both sides vanish. -/
-theorem negativePlanePerturbation_cylindricalEndLift_apply (hH : Periodic H 1) (z : ℂ) (x : M)
-    (v : ℂ) :
-    negativePlanePerturbation H (inf.cylindricalEndLift z) x (deriv inf.cylindricalEndLift z * v) =
-      v.im * (smoothTransition (-z.re - 1) * H z.im x) := by
-  rcases lt_or_ge z.re 0 with hz | hz
-  · have h := pairOfPantsPerturbation_cylindricalEndLift_of_pos (H := Pi.single inf H) (q := inf)
-      (by simpa using hH) (z := z) (by simpa using hz) x v
-    simpa [pairOfPantsPerturbation_single_inf] using h
-  · -- The end lift lands in the pole disc, where the perturbation vanishes.
-    have hw : ‖inf.cylindricalEndLift z‖ ≤ 2 * Real.exp (2 * π) := by
-      have h := norm_cylindricalEndLift_sub_endCenter inf z
-      rw [endCenter_inf, sub_zero, endScale_inf, Complex.norm_ofNat] at h
-      rw [h]
-      gcongr
-      nlinarith [Real.pi_pos]
-    rw [negativePlanePerturbation_eq_zero_of_norm_le hw, smoothTransition.zero_of_nonpos
-      (by linarith), zero_mul, mul_zero, zero_apply]
-
-/-- **The perturbation is `H(t) dt` far out on the end.** On the half-plane `Re z ≤ -2`, the
-pullback of the negative plane perturbation along the end lift sends a tangent vector `v` of the
-cylinder to `Im v · H(Im z)`. -/
-theorem negativePlanePerturbation_cylindricalEndLift (hH : Periodic H 1) {z : ℂ}
-    (hz : z.re ≤ -2) (x : M) (v : ℂ) :
-    negativePlanePerturbation H (inf.cylindricalEndLift z) x (deriv inf.cylindricalEndLift z * v) =
-      v.im * H z.im x := by
-  rw [negativePlanePerturbation_cylindricalEndLift_apply hH,
-    smoothTransition.one_of_one_le (by linarith), one_mul]
-
-/-! ### The positive plane -/
-
-/-- The Hamiltonian perturbation one-form on the positive PSS plane with input Hamiltonian `H`.
-At `w ∈ ℂ` and `x ∈ M` it is the covector `β(s(w) - 1) H(t(w), x) dt`, where `(s, t)` are the
-coordinates of the input end at `0` of the thrice-punctured sphere, with end lift
-`z ↦ exp (-2πz) / 2` on `Re z > 0`, and `β = smoothTransition` is the smooth transition from `0`
-on `(-∞, 0]` to `1` on `[1, ∞)`. It vanishes off the disc `‖w‖ < exp (-2π) / 2`, so it extends by
-zero across `∞`, the pole of the plane. -/
-def positivePlanePerturbation (H : ℝ → M → ℝ) (w : ℂ) (x : M) : ℂ →L[ℝ] ℝ :=
-  (smoothTransition ((zero.endCoord w).re - 1) * H (zero.endCoord w).im x) • zero.endAngularForm w
-
-theorem positivePlanePerturbation_def (H : ℝ → M → ℝ) (w : ℂ) (x : M) :
-    positivePlanePerturbation H w x =
-      (smoothTransition ((zero.endCoord w).re - 1) * H (zero.endCoord w).im x) •
-        zero.endAngularForm w :=
-  (rfl)
-
-/-- **The positive plane is a pair of pants with one input.** The pair-of-pants perturbation
-whose input Hamiltonian at `0` is `H` and whose other two Hamiltonians vanish is the positive plane
-perturbation of `H`. -/
-@[simp]
-theorem pairOfPantsPerturbation_single_zero (H : ℝ → M → ℝ) :
-    pairOfPantsPerturbation (Pi.single zero H) = positivePlanePerturbation H := by
-  funext w x
-  rw [pairOfPantsPerturbation_def, Fintype.sum_eq_single zero fun q hq => by
-    simp [Pi.single_eq_of_ne hq]]
-  simp [positivePlanePerturbation_def]
-
-/-- The radius `exp (-2π) / 2` of the support disc of the positive plane datum is less than `1`. -/
-private theorem exp_neg_two_mul_pi_div_two_lt_one : Real.exp (-(2 * π)) / 2 < 1 := by
-  rw [div_lt_one two_pos]
-  exact (Real.exp_lt_one_iff.2 (by linarith [Real.pi_pos])).trans one_lt_two
-
-/-- **The pole disc.** The positive plane perturbation vanishes off the disc `‖w‖ < exp (-2π) / 2`,
-where the longitudinal coordinate `s` of the end at `0` is at most `1`. In particular it vanishes
-on a neighbourhood of `∞`, the pole of the plane. -/
-theorem positivePlanePerturbation_eq_zero_of_le_norm {w : ℂ}
-    (hw : Real.exp (-(2 * π)) / 2 ≤ ‖w‖) (x : M) : positivePlanePerturbation H w x = 0 := by
-  rw [positivePlanePerturbation_def,
-    smoothTransition.zero_of_nonpos (by linarith [re_endCoord_zero_le_one hw]), zero_mul,
-    zero_smul]
-
-/-- Near a point outside the closed disc `‖w‖ ≤ exp (-2π) / 2`, the positive plane perturbation
-vanishes. -/
-private theorem eventually_positivePlanePerturbation_eq_zero {w : ℂ}
-    (hw : Real.exp (-(2 * π)) / 2 < ‖w‖) :
-    ∀ᶠ w' in 𝓝 w, positivePlanePerturbation H w' = fun _ ↦ 0 := by
-  filter_upwards [continuous_norm.continuousAt.eventually (lt_mem_nhds hw)] with w' hw'
-  exact funext (positivePlanePerturbation_eq_zero_of_le_norm hw'.le)
-
-/-- The positive plane perturbation vanishes near the point `1`. -/
-private theorem eventually_positivePlanePerturbation_eq_zero_one :
-    ∀ᶠ w in 𝓝 (1 : ℂ), positivePlanePerturbation H w = fun _ ↦ 0 :=
-  eventually_positivePlanePerturbation_eq_zero (by simpa using exp_neg_two_mul_pi_div_two_lt_one)
-
-/-- **The perturbation on the end.** The pullback of the positive plane perturbation along the end
-lift `φ` of the end at `0` is the continuation datum `β(s - 1) H(t) dt`: it sends a tangent vector
-`v` of the cylinder to `Im v · β(Re z - 1) H(Im z)`. On the half-plane `Re z ≤ 0` both sides
-vanish. -/
-theorem positivePlanePerturbation_cylindricalEndLift_apply (hH : Periodic H 1) (z : ℂ) (x : M)
-    (v : ℂ) :
-    positivePlanePerturbation H (zero.cylindricalEndLift z) x
-        (deriv zero.cylindricalEndLift z * v) =
-      v.im * (smoothTransition (z.re - 1) * H z.im x) := by
-  rcases lt_or_ge 0 z.re with hz | hz
-  · have h := pairOfPantsPerturbation_cylindricalEndLift_of_pos (H := Pi.single zero H) (q := zero)
-      (by simpa using hH) (z := z) (by simpa using hz) x v
-    simpa [pairOfPantsPerturbation_single_zero] using h
-  · -- The end lift lies off the disc of radius `exp (-2π) / 2`, where the perturbation vanishes.
-    have hw : Real.exp (-(2 * π)) / 2 ≤ ‖zero.cylindricalEndLift z‖ := by
-      have h := norm_cylindricalEndLift_sub_endCenter zero z
-      rw [endCenter_zero, sub_zero, endScale_zero, norm_div, norm_one, Complex.norm_ofNat] at h
-      have h' : -(2 * π) ≤ -(2 * π * z.re) := by nlinarith [Real.pi_pos]
-      have := Real.exp_le_exp.2 h'
-      rw [h]
-      linarith
-    rw [positivePlanePerturbation_eq_zero_of_le_norm hw, smoothTransition.zero_of_nonpos
-      (by linarith), zero_mul, mul_zero, zero_apply]
-
-/-- **The perturbation is `H(t) dt` far out on the end.** On the half-plane `Re z ≥ 2`, the
-pullback of the positive plane perturbation along the end lift of the end at `0` sends a tangent
-vector `v` of the cylinder to `Im v · H(Im z)`. -/
-theorem positivePlanePerturbation_cylindricalEndLift (hH : Periodic H 1) {z : ℂ}
-    (hz : 2 ≤ z.re) (x : M) (v : ℂ) :
-    positivePlanePerturbation H (zero.cylindricalEndLift z) x
-        (deriv zero.cylindricalEndLift z * v) =
-      v.im * H z.im x := by
-  rw [positivePlanePerturbation_cylindricalEndLift_apply hH,
-    smoothTransition.one_of_one_le (by linarith), one_mul]
-
-variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-
-/-- **The plane perturbation is smooth.** For a Hamiltonian of period one which is `C^n` on
-`ℝ × M`, the negative plane perturbation is `C^n` on `ℂ × M`. Off the open pole disc it is the
-pair-of-pants perturbation with zero inputs, and on that disc it vanishes. -/
-theorem contMDiff_negativePlanePerturbation {n : ℕ∞} (hH : Periodic H 1)
-    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry H)) :
-    ContMDiff (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) n
-      (fun p : ℂ × M => negativePlanePerturbation H p.1 p.2) := by
-  rintro ⟨w, x⟩
-  rcases lt_or_ge ‖w‖ (2 * Real.exp (2 * π)) with hlt | hge
-  · -- On the open pole disc, the perturbation vanishes.
-    refine (contMDiffAt_const (c := (0 : ℂ →L[ℝ] ℝ))).congr_of_eventuallyEq ?_
-    filter_upwards [continuous_fst.norm.continuousAt.eventually (gt_mem_nhds hlt)] with p hp
-    exact negativePlanePerturbation_eq_zero_of_norm_le hp.le p.2
-  · -- Off it, the point lies in the pair of pants with zero inputs.
-    have h1 : 1 ≤ Real.exp (2 * π) := Real.one_le_exp (by positivity)
-    have hw₀ : w ≠ 0 := by
-      rintro rfl
-      rw [norm_zero] at hge
-      linarith
-    have hw₁ : w ≠ 1 := by
-      rintro rfl
-      rw [norm_one] at hge
-      linarith
-    rw [← pairOfPantsPerturbation_single_inf]
-    exact contMDiffAt_pairOfPantsPerturbation
-      (forall_single inf (P := fun f => Periodic f 1) (fun _ => rfl) hH)
-      (forall_single inf (P := fun f => ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry f))
-        contMDiff_const hHs) ⟨w, hw₀, hw₁⟩ x
-
-/-- **The positive plane perturbation is smooth.** For a Hamiltonian of period one which is `C^n`
-on `ℝ × M`, the positive plane perturbation is `C^n` at every point of `(ℂ ∖ {0}) × M`. Off the
-point `1` it is the pair-of-pants perturbation with one nonzero input, and near `1` it vanishes.
-Since it also vanishes on a neighbourhood of `∞`, it is a smooth datum on the plane
-`ℂP¹ ∖ {0}`. -/
-theorem contMDiffAt_positivePlanePerturbation {n : ℕ∞} (hH : Periodic H 1)
-    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry H)) {w : ℂ} (hw : w ≠ 0) (x : M) :
-    ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) n
-      (fun p : ℂ × M => positivePlanePerturbation H p.1 p.2) (w, x) := by
-  rcases eq_or_ne w 1 with rfl | hw₁
-  · -- Near `1`, the perturbation vanishes.
-    refine (contMDiffAt_const (c := (0 : ℂ →L[ℝ] ℝ))).congr_of_eventuallyEq ?_
-    filter_upwards [continuousAt_fst.eventually eventually_positivePlanePerturbation_eq_zero_one]
-      with p hp
-    exact congrFun hp p.2
-  · -- Off it, the point lies in the pair of pants with one nonzero input.
-    rw [← pairOfPantsPerturbation_single_zero]
-    exact contMDiffAt_pairOfPantsPerturbation
-      (forall_single zero (P := fun f => Periodic f 1) (fun _ => rfl) hH)
-      (forall_single zero (P := fun f => ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry f))
-        contMDiff_const hHs) ⟨w, hw, hw₁⟩ x
-
-/-! ### Capping an input of the pair of pants -/
-
-variable {Hb : Puncture → ℝ → M → ℝ} {q : Puncture} {L : ℝ}
-
-omit [TopologicalSpace M] [ChartedSpace G M] in
-/-- **The capped disc.** Plumb a negative plane into the input end `q` of a pair of pants with
-Hamiltonians `Hb`, along a neck of length `L > 2`. The capped datum vanishes on the disc of radius
-`exp (-2π(L - 1)) / 2` about the capped puncture `c_q`, the image under the plumbing map of the
-pole disc of the plane. -/
-theorem plumbedPerturbation_single_inf_eq_zero (hq : q ≠ inf) (hL : 2 < L) {w : ℂ}
-    (hw : ‖w - q.endCenter‖ ≤ Real.exp (-(2 * π * (L - 1))) / 2) (x : M) :
-    plumbedPerturbation (Pi.single inf H) Hb q L w x = 0 := by
-  rcases eq_or_ne w q.endCenter with rfl | hc
-  · -- At the capped puncture itself the datum is that of the receiving pair of pants.
-    rw [plumbedPerturbation_def, re_endCoord_endCenter, ite_eq_right (by linarith),
-      pairOfPantsPerturbation_endCenter]
-  · -- Elsewhere the point corresponds to a point of the pole disc of the plane.
-    have hw' : ‖(w - q.endCenter) / q.plumbingFactor L‖ ≤ 2 * Real.exp (2 * π * 1) :=
-      (norm_sub_endCenter_div_plumbingFactor_le_iff hq L 1).2 hw
-    have hre := le_re_endCoord_of_norm_sub_endCenter_le hq hc hw
-    rw [plumbedPerturbation_def, ite_eq_left (by linarith), pairOfPantsPerturbation_single_inf,
-      negativePlanePerturbation_eq_zero_of_norm_le (by simpa using hw'),
-      ContinuousLinearMap.zero_comp]
-
-/-- **The capped datum is smooth.** For period-one Hamiltonians `Hb` of class `C^n` on `ℝ × M` and
-neck length `L > 4`, the perturbation obtained by plumbing the negative plane with Hamiltonian
-`Hb q` into the input end `q` of the pair of pants with Hamiltonians `Hb` is `C^n` at every point
-of `ℂ × M` whose domain point is the capped puncture `c_q` or a point of `ℂ ∖ {0, 1}`: it is
-smooth on the capped cylinder `ℂ ∖ {c_q'}`, where `q'` is the other input. -/
-theorem contMDiffAt_plumbedPerturbation_single_inf {n : ℕ∞} (hq : q ≠ inf)
-    (hHb : ∀ r, Periodic (Hb r) 1)
-    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry (Hb r))) (hL : 4 < L) {w : ℂ}
-    (hw : w = q.endCenter ∨ w ≠ 0 ∧ w ≠ 1) (x : M) :
-    ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) n
-      (fun p : ℂ × M => plumbedPerturbation (Pi.single inf (Hb q)) Hb q L p.1 p.2) (w, x) := by
-  set ρ := Real.exp (-(2 * π * (L - 1))) / 2
-  rcases lt_or_ge ‖w - q.endCenter‖ ρ with hlt | hge
-  · -- On the open capped disc the datum vanishes.
-    refine (contMDiffAt_const (c := (0 : ℂ →L[ℝ] ℝ))).congr_of_eventuallyEq ?_
-    have h : ∀ᶠ p : ℂ × M in 𝓝 (w, x), ‖p.1 - q.endCenter‖ < ρ :=
-      (continuous_fst.sub continuous_const).norm.continuousAt.eventually (gt_mem_nhds hlt)
-    filter_upwards [h] with p hp
-    exact plumbedPerturbation_single_inf_eq_zero hq (by linarith) hp.le p.2
-  · -- Off it, the point lies in the plumbed four-punctured sphere.
-    exact contMDiffAt_plumbedPerturbation hq
-      (forall_single inf (P := fun f => Periodic f 1) (fun _ => rfl) (hHb q)) hHb
-      (forall_single inf (P := fun f => ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry f))
-        contMDiff_const (hHbs q)) hHbs (by simp) hL
-      (mem_plumbedSphere_of_le_norm_sub_endCenter hq hw hge) x
-
-section VectorSpace
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {Hb : Puncture → ℝ → V → ℝ}
-
-/-- **The capped datum is smooth**, for a vector space target, in real coordinates. For period-one
-Hamiltonians `Hb` of class `C^n` on `ℝ × V` and neck length `L > 4`, every component of the
-perturbation obtained by plumbing the negative plane with Hamiltonian `Hb q` into the input end
-`q` of the pair of pants with Hamiltonians `Hb` is `C^n` at every point whose domain point is the
-capped puncture `c_q` or a point of `ℂ ∖ {0, 1}`. -/
-theorem contDiffAt_uncurry_plumbedPerturbation_single_inf {n : ℕ∞} (hq : q ≠ inf)
-    (hHb : ∀ r, Periodic (Hb r) 1) (hHbs : ∀ r, ContDiff ℝ n (uncurry (Hb r))) (hL : 4 < L)
-    {y : ℝ × ℝ} (hw : Complex.equivRealProdCLM.symm y = q.endCenter ∨
-      Complex.equivRealProdCLM.symm y ≠ 0 ∧ Complex.equivRealProdCLM.symm y ≠ 1)
-    (x : V) (v : ℂ) :
-    ContDiffAt ℝ n (uncurry fun y x => plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
-      (Complex.equivRealProdCLM.symm y) x v) (y, x) := by
-  have hK : ContMDiffAt 𝓘(ℝ, ℂ × V) 𝓘(ℝ, ℂ →L[ℝ] ℝ) n
-      (fun p : ℂ × V => plumbedPerturbation (Pi.single inf (Hb q)) Hb q L p.1 p.2)
-      (Complex.equivRealProdCLM.symm y, x) := by
-    rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod]
-    exact contMDiffAt_plumbedPerturbation_single_inf hq hHb
-      (fun r => contMDiff_prod_modelWithCornersSelf_iff.2 (hHbs r).contMDiff) hL hw x
-  exact (hK.contDiffAt.comp (f := fun p : (ℝ × ℝ) × V => (Complex.equivRealProdCLM.symm p.1, p.2))
-    (y, x) ((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_fst).prodMk
-      contDiff_snd).contDiffAt).clm_apply contDiffAt_const
-
-end VectorSpace
-
-/-! ### Capping the output of the pair of pants -/
-
-variable {Ha : Puncture → ℝ → M → ℝ}
-
-omit [TopologicalSpace M] [ChartedSpace G M] in
-/-- **The capped exterior.** Plumb the output end of a pair of pants with Hamiltonians `Ha` into
-the input end `0` of the positive plane with Hamiltonian `Ha ∞`, along a neck of length `L ≥ 2`.
-The capped datum vanishes off the disc `‖w‖ < exp (-2π) / 2`, where it is the positive plane
-datum; in particular it vanishes on a neighbourhood of the pole `∞` of the plane. -/
-theorem plumbedPerturbation_single_zero_eq_zero (hL : 2 ≤ L) {w : ℂ}
-    (hw : Real.exp (-(2 * π)) / 2 ≤ ‖w‖) (x : M) :
-    plumbedPerturbation Ha (Pi.single zero (Ha inf)) zero L w x = 0 := by
-  rw [plumbedPerturbation_def, ite_eq_right (by linarith [re_endCoord_zero_le_one hw]),
-    pairOfPantsPerturbation_single_zero, positivePlanePerturbation_eq_zero_of_le_norm hw]
-
-omit [TopologicalSpace M] [ChartedSpace G M] in
-/-- For neck length `L ≥ 2`, the output-capped datum vanishes near the point `1`, which lies
-outside the disc `‖w‖ < exp (-2π) / 2`. -/
-private theorem eventually_plumbedPerturbation_single_zero_eq_zero_one (hL : 2 ≤ L) :
-    ∀ᶠ w in 𝓝 (1 : ℂ), plumbedPerturbation Ha (Pi.single zero (Ha inf)) zero L w = fun _ ↦ 0 := by
-  have h : Real.exp (-(2 * π)) / 2 < ‖(1 : ℂ)‖ := by
-    simpa using exp_neg_two_mul_pi_div_two_lt_one
-  filter_upwards [continuous_norm.continuousAt.eventually (lt_mem_nhds h)] with w hw
-  exact funext (plumbedPerturbation_single_zero_eq_zero hL hw.le)
-
-/-- **The output-capped datum is smooth.** For period-one Hamiltonians `Ha` of class `C^n` on
-`ℝ × M` and neck length `L > 4`, the perturbation obtained by plumbing the output end of the pair
-of pants with Hamiltonians `Ha` into the positive plane with Hamiltonian `Ha ∞` is `C^n` at every
-point of `ℂ × M` whose domain point is neither `0` nor `ψ(1)`, the two remaining input punctures,
-where `ψ` is the plumbing map of the end at `0`. Since it vanishes near `∞`, it is a smooth datum
-on the sphere with two input punctures. -/
-theorem contMDiffAt_plumbedPerturbation_single_zero {n : ℕ∞} (hHa : ∀ r, Periodic (Ha r) 1)
-    (hHas : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry (Ha r))) (hL : 4 < L) {w : ℂ}
-    (hw : w ≠ 0 ∧ w ≠ zero.plumbingMap L 1) (x : M) :
-    ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) n
-      (fun p : ℂ × M => plumbedPerturbation Ha (Pi.single zero (Ha inf)) zero L p.1 p.2)
-      (w, x) := by
-  rcases eq_or_ne w 1 with rfl | hw₁
-  · -- Near `1`, which lies in the exterior of the plane, the datum vanishes.
-    refine (contMDiffAt_const (c := (0 : ℂ →L[ℝ] ℝ))).congr_of_eventuallyEq ?_
-    filter_upwards [continuousAt_fst.eventually
-      (eventually_plumbedPerturbation_single_zero_eq_zero_one (Ha := Ha) (by linarith))] with p hp
-    exact congrFun hp p.2
-  · -- Off it, the point lies in the plumbed four-punctured sphere.
-    exact contMDiffAt_plumbedPerturbation (by decide) hHa
-      (forall_single zero (P := fun f => Periodic f 1) (fun _ => rfl) (hHa inf))
-      hHas (forall_single zero (P := fun f => ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry f))
-        contMDiff_const (hHas inf)) (by simp) hL ⟨⟨hw.1, hw₁⟩, hw.2⟩ x
 
 end TauCeti.Floer
 
@@ -550,9 +115,8 @@ theorem lintegral_enorm_hamiltonianCurvature_negativePlanePerturbation_le (ω : 
         (fun z x ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
         z (u z)‖ₑ ≤ ENNReal.ofReal B := by
   have h := ω.lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_le
-    (forall_single inf (P := fun f => Periodic f 1) (fun _ => rfl) hH)
-    (forall_single inf (P := fun f => ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry f))
-      contMDiff_const hHs)
+    (hH.piSingle_apply inf)
+    (hHs.uncurry_piSingle_apply inf)
     (abs_single_le inf hB) u
   rwa [pairOfPantsPerturbation_single_inf, Fintype.sum_eq_single inf fun r hr => by
     simp [Pi.single_eq_of_ne hr], Pi.single_eq_same] at h
@@ -573,9 +137,8 @@ theorem lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_single_inf_le
           (Complex.equivRealProdCLM.symm z) x Complex.I)
         z (u z)‖ₑ ≤ ENNReal.ofReal (Bb q) + ∑ r, ENNReal.ofReal (Bb r) := by
   have h := ω.lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_le hq
-    (forall_single inf (P := fun f => Periodic f 1) (fun _ => rfl) (hHb q)) hHb
-    (forall_single inf (P := fun f => ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry f))
-      contMDiff_const (hHbs q)) hHbs
+    ((hHb q).piSingle_apply inf) hHb
+    ((hHbs q).uncurry_piSingle_apply inf) hHbs
     (by simp) hL (abs_single_le inf (hBb q)) hBb u
   rwa [Fintype.sum_eq_single inf fun r hr => by simp [Pi.single_eq_of_ne hr],
     Pi.single_eq_same] at h
@@ -593,9 +156,8 @@ theorem lintegral_enorm_hamiltonianCurvature_positivePlanePerturbation_le (ω : 
         (fun z x ↦ positivePlanePerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
         z (u z)‖ₑ ≤ ENNReal.ofReal B := by
   have h := ω.lintegral_enorm_hamiltonianCurvature_pairOfPantsPerturbation_le
-    (forall_single zero (P := fun f => Periodic f 1) (fun _ => rfl) hH)
-    (forall_single zero (P := fun f => ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry f))
-      contMDiff_const hHs)
+    (hH.piSingle_apply zero)
+    (hHs.uncurry_piSingle_apply zero)
     (abs_single_le zero hB) u
   rwa [pairOfPantsPerturbation_single_zero, Fintype.sum_eq_single zero fun r hr => by
     simp [Pi.single_eq_of_ne hr], Pi.single_eq_same] at h
@@ -616,9 +178,8 @@ theorem lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_single_zero_le
           (Complex.equivRealProdCLM.symm z) x Complex.I)
         z (u z)‖ₑ ≤ ∑ r, ENNReal.ofReal (Ba r) + ENNReal.ofReal (Ba inf) := by
   have h := ω.lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_le (q := zero) (by decide)
-    hHa (forall_single zero (P := fun f => Periodic f 1) (fun _ => rfl) (hHa inf)) hHas
-    (forall_single zero (P := fun f => ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry f))
-      contMDiff_const (hHas inf))
+    hHa ((hHa inf).piSingle_apply zero) hHas
+    ((hHas inf).uncurry_piSingle_apply zero)
     (by simp) hL hBa (abs_single_le zero (hBa inf)) u
   have hs : ∑ r, ENNReal.ofReal ((Pi.single zero (Ba inf) : Puncture → ℝ) r) =
       ENNReal.ofReal (Ba inf) := by
@@ -693,9 +254,8 @@ theorem integral_floerEnergyDensity_negativePlanePerturbation_closedBall
             (fun z x ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
             z (u z) := by
-  have hHi := forall_single inf (P := fun f => Periodic f 1) (fun _ => rfl) hH
-  have hHsi := forall_single inf
-    (P := fun f => ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry f)) contMDiff_const hHs
+  have hHi := hH.piSingle_apply inf
+  have hHsi := hHs.uncurry_piSingle_apply inf
   -- On the truncation, this is the energy identity of the pair of pants with zero inputs.
   have hT := hω.integral_floerEnergyDensity_pairOfPantsPerturbation_truncation hHi hHsi
     isOpen_univ (subset_univ _) hu.contMDiffOn hR
@@ -721,9 +281,7 @@ theorem integral_floerEnergyDensity_negativePlanePerturbation_closedBall
   have hK (v : ℂ) : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
       (uncurry fun z x ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) x v)
       (univ ×ˢ univ) :=
-    (((contMDiff_negativePlanePerturbation hH hHs).comp
-      ((Complex.equivRealProdCLM.symm.contDiff.contMDiff.comp contMDiff_fst).prodMk
-        contMDiff_snd)).clm_apply contMDiff_const).contMDiffOn
+    (contMDiff_negativePlanePerturbation_apply hH hHs v).contMDiffOn
   -- The curvature is integrable over the truncation and vanishes on the rest of the disc.
   have hRi : IntegrableOn (fun z ↦ ω.hamiltonianCurvature
       (fun z x ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) x 1)
@@ -812,9 +370,8 @@ theorem integral_floerEnergyDensity_positivePlanePerturbation_closedBall_sdiff_b
             (fun z x ↦ positivePlanePerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
             z (u z) := by
   set P := {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0}
-  have hHi := forall_single zero (P := fun f => Periodic f 1) (fun _ => rfl) hH
-  have hHsi := forall_single zero
-    (P := fun f => ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry f)) contMDiff_const hHs
+  have hHi := hH.piSingle_apply zero
+  have hHsi := hHs.uncurry_piSingle_apply zero
   have huS : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal :=
     hu.mono fun z hz => (mem_thricePuncturedSphereReal_iff.1 hz).1
   -- On the truncation, this is the energy identity of the pair of pants with one input.
@@ -916,6 +473,99 @@ theorem abs_integral_floerEnergyDensity_positivePlanePerturbation_closedBall_sdi
 
 end IsNondegenerate
 
+/-! ### The capped datum read through the plumbing chart, for a manifold target -/
+
+section PlumbingChart
+
+open _root_.Complex (equivRealProdCLM)
+open TauCeti.Complex (equivRealProdCLM_symm_realChart realChart_injective)
+
+/-- **The inserted plane solves its Floer equation**, for a manifold target. Let `u` solve the
+Floer equation `(du - X_K)^{0,1} = 0` of the capping datum `K` of the finite end `q` with neck
+length `L > 4` at the image `ψ_L(w)` of a point `w` of the inserted plane outside the circle
+`s_∞ = -L/2` of its end, where `ψ_L` is the plumbing chart of the end `q`. Then `u ∘ ψ_L` solves
+the Floer equation of the negative plane datum of `Hb q` at `w`, for the same almost complex
+structure, because the plumbing map is holomorphic. This includes the pole `0` of the plane and
+the point `1`, which the capping fills in. The vector-space case is
+`SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_realChart_plumbingMap_single_inf`. -/
+theorem isComplexLinearMap_perturbedMFDeriv_comp_realChart_plumbingMap_single_inf
+    (ω : SmoothTwoForm I M) (hq : q ≠ inf) (hHb : ∀ r, Periodic (Hb r) 1)
+    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r))) (hL : 4 < L)
+    {w : ℝ × ℝ} (hwL : inf.endSign * (inf.endCoord (equivRealProdCLM.symm w)).re ≤ L / 2)
+    {u : ℝ × ℝ → M} (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (realChart (q.plumbingMap L) w))
+    {J : AlmostComplexStructure (TangentSpace I (u (realChart (q.plumbingMap L) w)))}
+    (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J (ω.perturbedMFDeriv
+      (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
+        (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
+        (equivRealProdCLM.symm z) x Complex.I)
+      u (realChart (q.plumbingMap L) w)).toLinearMap) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J (ω.perturbedMFDeriv
+      (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x Complex.I)
+      (u ∘ realChart (q.plumbingMap L)) w).toLinearMap := by
+  have htgt (v : ℂ) := mdifferentiableAt_plumbedPerturbation_single_inf hq hHb hHbs hL
+    (w := equivRealProdCLM.symm (realChart (q.plumbingMap L) w))
+    (equivRealProdCLM_symm_realChart_plumbingMap_eq_endCenter_or hq (by linarith) hwL)
+    v (u (realChart (q.plumbingMap L) w))
+  have h' := ω.isComplexLinearMap_perturbedMFDeriv_perturbationPullback
+    ((contDiff_realChart_plumbingMap q L (n := 1)).differentiable one_ne_zero w) hu (htgt 1)
+    (htgt Complex.I) (isComplexLinearMap_fderiv_realChart (q.hasDerivAt_plumbingMap L _)) h
+  -- The pulled-back datum is the negative plane datum.
+  rwa [ω.perturbedMFDeriv_congr_perturbation
+    (Ks' := fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x 1)
+    (Kt' := fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x Complex.I) _
+    (funext fun x ↦ by
+      rw [perturbationPullback_realChart_plumbedPerturbation_single_inf hq hL hwL,
+        equivRealProdCLM_symm_stdComplexLineReal])
+    (funext fun x ↦ by
+      rw [perturbationPullback_realChart_plumbedPerturbation_single_inf hq hL hwL,
+        equivRealProdCLM_symm_stdComplexLineImag])] at h'
+
+/-- **The energy along the plumbing chart of the capping family**, for a manifold target. On a
+measurable set `B` of the inserted plane outside the circle `s_∞ = -L/2` of its end, which may
+contain the pole `0` and the point `1`, the energy of a map `u` over `ψ_L(B)` for the capping
+datum of the finite end `q` with neck length `L > 4` is the energy of `u ∘ ψ_L` over `B` for the
+negative plane datum of `Hb q`, where `ψ_L` is the plumbing chart of the end `q`, as soon as `u` is
+differentiable on `ψ_L(B)`. The vector-space case is
+`SymplecticForm.integral_floerEnergyDensity_image_plumbingMap_single_inf`. -/
+theorem integral_floerEnergyDensity_image_plumbingMap_single_inf (ω : SmoothTwoForm I M)
+    (hq : q ≠ inf) (hHb : ∀ r, Periodic (Hb r) 1)
+    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r))) (hL : 4 < L)
+    {B : Set (ℝ × ℝ)} (hBm : MeasurableSet B)
+    (hB : ∀ w ∈ B, inf.endSign * (inf.endCoord (equivRealProdCLM.symm w)).re ≤ L / 2)
+    {u : ℝ × ℝ → M}
+    (hu : ∀ w ∈ B, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (realChart (q.plumbingMap L) w)) :
+    ∫ z in realChart (q.plumbingMap L) '' B, ω.floerEnergyDensity
+        (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
+          (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
+          (equivRealProdCLM.symm z) x Complex.I) u z =
+      ∫ w in B, ω.floerEnergyDensity
+        (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x Complex.I)
+        (u ∘ realChart (q.plumbingMap L)) w := by
+  have htgt {w : ℝ × ℝ} (hw : w ∈ B) (v : ℂ) (x : M) :=
+    mdifferentiableAt_plumbedPerturbation_single_inf hq hHb hHbs hL
+      (w := equivRealProdCLM.symm (realChart (q.plumbingMap L) w))
+      (equivRealProdCLM_symm_realChart_plumbingMap_eq_endCenter_or hq (by linarith) (hB w hw))
+      v x
+  rw [ω.integral_floerEnergyDensity_image hBm
+    (realChart_injective (q.plumbingMap_injective _)).injOn
+    (fun w _ ↦ (contDiff_realChart_plumbingMap q L (n := 1)).differentiable one_ne_zero w)
+    (fun w _ ↦ det_fderiv_realChart_plumbingMap_nonneg q _ w) hu (fun w hw ↦ htgt hw 1 _)
+    fun w hw ↦ htgt hw Complex.I _]
+  -- The pulled-back datum is the negative plane datum.
+  exact setIntegral_congr_fun hBm fun w hw ↦ ω.floerEnergyDensity_congr_perturbation _
+    (funext fun x ↦ by
+      rw [perturbationPullback_realChart_plumbedPerturbation_single_inf hq hL (hB w hw),
+        equivRealProdCLM_symm_stdComplexLineReal])
+    (funext fun x ↦ by
+      rw [perturbationPullback_realChart_plumbedPerturbation_single_inf hq hL (hB w hw),
+        equivRealProdCLM_symm_stdComplexLineImag])
+
+end PlumbingChart
+
 end TauCeti.SmoothTwoForm
 
 namespace TauCeti.SymplecticForm
@@ -938,24 +588,6 @@ theorem lintegral_enorm_hamiltonianCurvature_negativePlanePerturbation_le (ω : 
         z (u z)‖ₑ ≤ ENNReal.ofReal B := by
   simpa using ω.constSmooth.lintegral_enorm_hamiltonianCurvature_negativePlanePerturbation_le hH
     (contMDiff_prod_modelWithCornersSelf_iff.2 hHs.contMDiff) hB u
-
-omit [FiniteDimensional ℝ V] in
-/-- The components of the negative plane perturbation in real coordinates are `C¹` jointly in the
-domain point and the target point, on the whole plane. -/
-theorem contDiff_negativePlanePerturbation_apply (hH : Periodic H 1)
-    (hHs : ContDiff ℝ 1 (uncurry H)) (v : ℂ) :
-    ContDiff ℝ 1
-      (uncurry fun z x ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) x v) := by
-  have hHs' : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, V)) 𝓘(ℝ, ℝ) 1 (uncurry H) := by
-    have h := hHs.contMDiff
-    rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod] at h
-    exact h
-  have h : ContMDiff 𝓘(ℝ, ℂ × V) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
-      (fun p : ℂ × V => negativePlanePerturbation H p.1 p.2) := by
-    rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod]
-    exact contMDiff_negativePlanePerturbation hH hHs'
-  exact (h.contDiff.comp ((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_fst).prodMk
-    contDiff_snd)).clm_apply contDiff_const
 
 /-- **The energy identity on discs of the negative plane.** Let `K` be the negative plane
 perturbation of a period-one `C¹` Hamiltonian `H`, with components `K_s(z) = K(z)(1)` and
@@ -1136,5 +768,115 @@ theorem lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_single_zero_le
   simpa using
     ω.constSmooth.lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_single_zero_le hHa
       (fun r ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHas r).contMDiff) hL hBa u
+
+/-! ### The capped datum read through the plumbing chart -/
+
+section PlumbingChart
+
+open _root_.Complex (equivRealProdCLM I)
+open TauCeti.Complex (equivRealProdCLM_symm_realChart realChart_injective)
+
+omit [FiniteDimensional ℝ V] in
+/-- At the image under `ψ_L` of a point of the inserted plane outside the circle `s_∞ = -L/2`, the
+capped datum is differentiable in the target point. -/
+private theorem differentiableAt_plumbedPerturbation_single_inf_realChart (hq : q ≠ inf)
+    (hHb : ∀ r, Periodic (Hb r) 1) (hHbs : ∀ r, ContDiff ℝ 1 (uncurry (Hb r))) (hL : 4 < L)
+    {w : ℝ × ℝ}
+    (hwL : inf.endSign * (inf.endCoord (equivRealProdCLM.symm w)).re ≤ L / 2) (x : V) (v : ℂ) :
+    DifferentiableAt ℝ (fun y ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
+      (equivRealProdCLM.symm (realChart (q.plumbingMap L) w)) y v) x := by
+  have h := (contDiffAt_uncurry_plumbedPerturbation_single_inf (n := 1) hq hHb hHbs hL
+    (y := realChart (q.plumbingMap L) w)
+    (equivRealProdCLM_symm_realChart_plumbingMap_eq_endCenter_or hq (by linarith) hwL)
+    x v).differentiableAt one_ne_zero
+  exact h.comp x ((differentiableAt_const _).prodMk differentiableAt_id)
+
+/-- **The inserted plane solves its Floer equation.** Let `u` solve the Floer equation
+`(du - X_K)^{0,1} = 0` of the capping datum `K` of the finite end `q` with neck length `L > 4` at
+the image `ψ_L(w)` of a point `w` of the inserted plane outside the circle `s_∞ = -L/2` of its end,
+where `ψ_L` is the plumbing chart of the end `q`. Then `u ∘ ψ_L` solves the Floer equation of the
+negative plane datum of `Hb q` at `w`, for the same almost complex structure, because the plumbing
+map is holomorphic. This includes the pole `0` of the plane and the point `1`, which the capping
+fills in. -/
+theorem isComplexLinearMap_perturbedFDeriv_comp_realChart_plumbingMap_single_inf
+    (ω : SymplecticForm V) (hq : q ≠ inf) (hHb : ∀ r, Periodic (Hb r) 1)
+    (hHbs : ∀ r, ContDiff ℝ 1 (uncurry (Hb r))) (hL : 4 < L) {w : ℝ × ℝ}
+    (hwL : inf.endSign * (inf.endCoord (equivRealProdCLM.symm w)).re ≤ L / 2) {u : ℝ × ℝ → V}
+    (hu : DifferentiableAt ℝ u (realChart (q.plumbingMap L) w)) {J : AlmostComplexStructure V}
+    (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J (ω.perturbedFDeriv
+      (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
+        (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
+        (equivRealProdCLM.symm z) x I)
+      u (realChart (q.plumbingMap L) w) : ℝ × ℝ →ₗ[ℝ] V)) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J (ω.perturbedFDeriv
+      (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x I)
+      (u ∘ realChart (q.plumbingMap L)) w : ℝ × ℝ →ₗ[ℝ] V) := by
+  have htgt (v : ℂ) := differentiableAt_plumbedPerturbation_single_inf_realChart hq hHb hHbs hL
+    hwL (u (realChart (q.plumbingMap L) w)) v
+  have h' := ω.isComplexLinearMap_perturbedFDeriv_perturbationPullback
+    ((contDiff_realChart_plumbingMap q L (n := 1)).differentiable one_ne_zero w) hu (htgt 1)
+    (htgt I) (isComplexLinearMap_fderiv_realChart (q.hasDerivAt_plumbingMap L _)) h
+  -- The pulled-back datum is the negative plane datum.
+  rwa [ω.perturbedFDeriv_congr
+    (Ks' := fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x 1)
+    (Kt' := fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x I) _
+    (funext fun x ↦ by
+      rw [perturbationPullback_realChart_plumbedPerturbation_single_inf hq hL hwL,
+        equivRealProdCLM_symm_stdComplexLineReal])
+    (funext fun x ↦ by
+      rw [perturbationPullback_realChart_plumbedPerturbation_single_inf hq hL hwL,
+        equivRealProdCLM_symm_stdComplexLineImag])] at h'
+
+/-- **The energy along the plumbing chart of the capping family.** On a measurable set `B` of the
+inserted plane outside the circle `s_∞ = -L/2` of its end, which may contain the pole `0` and the
+point `1`, the energy of a map `u` over `ψ_L(B)` for the capping datum of the finite end `q` with
+neck length `L > 4` is the energy of `u ∘ ψ_L` over `B` for the negative plane datum of `Hb q`,
+where `ψ_L` is the plumbing chart of the end `q`. Here `u` is differentiable on the capped plane:
+at the capped puncture `c_q` and on `ℂ ∖ {0, 1}`. -/
+theorem integral_floerEnergyDensity_image_plumbingMap_single_inf (ω : SymplecticForm V)
+    (hq : q ≠ inf) (hHb : ∀ r, Periodic (Hb r) 1) (hHbs : ∀ r, ContDiff ℝ 1 (uncurry (Hb r)))
+    (hL : 4 < L) {B : Set (ℝ × ℝ)} (hBm : MeasurableSet B)
+    (hB : ∀ w ∈ B, inf.endSign * (inf.endCoord (equivRealProdCLM.symm w)).re ≤ L / 2)
+    {u : ℝ × ℝ → V} (hu : DifferentiableOn ℝ u {z | equivRealProdCLM.symm z = q.endCenter ∨
+      equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1}) :
+    ∫ z in realChart (q.plumbingMap L) '' B, ω.floerEnergyDensity
+        (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
+          (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
+          (equivRealProdCLM.symm z) x I) u z =
+      ∫ w in B, ω.floerEnergyDensity
+        (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x I)
+        (u ∘ realChart (q.plumbingMap L)) w := by
+  set P : Set (ℝ × ℝ) := {z | equivRealProdCLM.symm z = q.endCenter ∨
+    equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1}
+  have hpb (v : ℂ) {w : ℝ × ℝ} (hw : w ∈ B) (a : ℝ × ℝ) (ha : equivRealProdCLM.symm a = v) :
+      perturbationPullback (realChart (q.plumbingMap L))
+          (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
+            (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
+            (equivRealProdCLM.symm z) x I) a w =
+        fun x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm w) x v :=
+    funext fun x ↦ by
+      rw [perturbationPullback_realChart_plumbedPerturbation_single_inf hq hL (hB w hw), ha]
+  have hψ {w : ℝ × ℝ} (hw : w ∈ B) : realChart (q.plumbingMap L) w ∈ P :=
+    equivRealProdCLM_symm_realChart_plumbingMap_eq_endCenter_or hq (by linarith) (hB w hw)
+  have hP : IsOpen P := isOpen_setOf_eq_endCenter_or_ne_zero_and_ne_one q
+  rw [ω.integral_floerEnergyDensity_image hBm
+    (realChart_injective (q.plumbingMap_injective _)).injOn
+    (fun w _ ↦ (contDiff_realChart_plumbingMap q L (n := 1)).differentiable one_ne_zero w)
+    (fun w _ ↦ det_fderiv_realChart_plumbingMap_nonneg q _ w)
+    (fun w hw ↦ (hu _ (hψ hw)).differentiableAt (hP.mem_nhds (hψ hw)))
+    (fun w hw ↦
+      differentiableAt_plumbedPerturbation_single_inf_realChart hq hHb hHbs hL (hB w hw) _ 1)
+    fun w hw ↦
+      differentiableAt_plumbedPerturbation_single_inf_realChart hq hHb hHbs hL (hB w hw) _ I]
+  exact setIntegral_congr_fun hBm fun w hw ↦ ω.floerEnergyDensity_congr_perturbation _
+    (hpb 1 hw _ equivRealProdCLM_symm_stdComplexLineReal)
+    (hpb I hw _ equivRealProdCLM_symm_stdComplexLineImag)
+
+end PlumbingChart
 
 end TauCeti.SymplecticForm

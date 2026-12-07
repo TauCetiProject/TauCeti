@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 public import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
-public import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Basic
 public import TauCeti.MeasureTheory.Integral.Marcinkiewicz.OffDiagonal
 public import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Superlevel
-public import TauCeti.MeasureTheory.Integral.Prod
+public import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # Marcinkiewicz interpolation between two finite exponents
@@ -19,7 +18,8 @@ A **sublinear** operator `T` that is simultaneously of **weak type `(p₀, p₀)
 `(p₁, p₁)`**, for `0 < p₀ < p₁ < ∞`, is bounded on `L^p` for every `p₀ < p < p₁`. This is the
 Marcinkiewicz interpolation theorem in the case of two finite endpoints; the case `p₀ = 1`,
 `p₁ = ∞`, where the second endpoint is an `L^∞` bound rather than a weak-type bound, is
-`TauCeti.MeasureTheory.Integral.Marcinkiewicz.Basic`.
+`TauCeti.lintegral_rpow_le_of_mul_meas_lt_le_of_le_eLpNormEssSup` in
+`TauCeti.MeasureTheory.Integral.Marcinkiewicz.InfiniteEndpoint`.
 
 Source and target exponents agree at both endpoints here: the hypotheses are weak type
 `(p₀, p₀)` and `(p₁, p₁)`, and the conclusion is strong type `(p, p)`. The off-diagonal theorem,
@@ -77,6 +77,8 @@ form in which the weak type `(1, 1)` bound for a singular integral operator on `
 
 ## Main declarations
 
+* `TauCeti.lintegral_mul_setLIntegral_lt`, `TauCeti.lintegral_mul_setLIntegral_le_le`: the
+  weighted masses of the parts of `f` above and below the height `c * t`.
 * `TauCeti.lintegral_rpow_le_of_meas_ofReal_lt_le`: the interpolation estimate.
 * `TauCeti.meas_ofReal_lt_le_add_setLIntegral`: the reusable truncation argument from
   subadditivity and the two weak-type endpoint bounds.
@@ -87,7 +89,7 @@ form in which the weak type `(1, 1)` bound for a singular integral operator on `
 
 ## References
 
-* L. Grafakos, *Classical Fourier Analysis*, Theorem 1.3.2.
+* L. Grafakos, *Classical Fourier Analysis*, Theorems 1.3.1 and 1.3.2.
 * E. Stein, *Singular Integrals and Differentiability Properties of Functions*, Chapter I, §4.
 -/
 
@@ -101,12 +103,9 @@ open scoped ENNReal
 variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
   {f : α → ℝ≥0∞} {u : β → ℝ≥0∞} {p p₀ p₁ q s c : ℝ} {A₀ A₁ : ℝ≥0∞}
 
-/-- **The weighted mass of the part of `f` above the height `c * t`.** For `-1 < s` the weight
-`t ^ s` is integrable at the origin, and the double integral of the upper truncations of `f ^ q`
-against it is exactly a multiple of `∫⁻ f ^ (q + (s + 1))`. -/
+/-- `TauCeti.lintegral_mul_setLIntegral_lt` for a measurable `f`. -/
 private theorem lintegral_mul_setLIntegral_lt_of_measurable [SFinite μ] (hf : Measurable f)
-    (hq : 0 ≤ q)
-    (hs : -1 < s) (hc : 0 < c) :
+    (hq : 0 ≤ q) (hs : -1 < s) (hc : 0 < c) :
     ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (t ^ s) *
         ∫⁻ x in {x | ENNReal.ofReal (c * t) < f x}, f x ^ q ∂μ =
       ENNReal.ofReal (c ^ (-(s + 1)) / (s + 1)) * ∫⁻ x, f x ^ (q + (s + 1)) ∂μ := by

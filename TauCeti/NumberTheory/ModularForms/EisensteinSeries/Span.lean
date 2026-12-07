@@ -114,9 +114,7 @@ private lemma raisedCharWeight_intCast (htuv : t * (u * v) ∣ N) (x : Fin 2 →
   simp only [raisedCharWeight, Function.comp_apply]
   have h1 : (((x 1 : ZMod N).val : ℕ) : ZMod v) = (x 1 : ZMod v) := by
     rw [ZMod.natCast_val, ZMod.cast_intCast hv]
-  have hdvd : t * v ∣ (x 0 : ZMod N).val ↔ ((t * v : ℕ) : ℤ) ∣ x 0 := by
-    rw [← ZMod.natCast_eq_zero_iff, ZMod.natCast_val,
-      ZMod.cast_intCast (dvd_of_mul_left_dvd hud), ZMod.intCast_zmod_eq_zero_iff_dvd]
+  have hdvd := ZMod.dvd_val_intCast_iff (dvd_of_mul_left_dvd hud) (x 0)
   rw [h1]
   simp only [hdvd]
   split_ifs with h
@@ -254,7 +252,7 @@ theorem constantTermsOnEisensteinSubspace_injective (hk : 3 ≤ (k : ℤ)) :
     exact hfg
   rw [← range_cuspToModFormCharSpace_eq_ker_constantTerms] at hker
   have hfE : (f : modFormCharSpace (k : ℤ) χ) - g ∈ eisensteinSubspace χ hk :=
-    Submodule.sub_mem _ f.2 g.2
+    Submodule.sub_mem _ f.property g.property
   exact sub_eq_zero.mp ((Submodule.disjoint_def.mp
     (disjoint_eisensteinSubspace_range_cuspToModFormCharSpace χ hk)) _ hfE hker)
 

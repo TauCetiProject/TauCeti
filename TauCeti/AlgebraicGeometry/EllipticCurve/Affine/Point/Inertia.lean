@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TorsionReduction
-public import TauCeti.RingTheory.Valuation.RamificationGroup
+public import TauCeti.RingTheory.Valuation.Ramification.Group
 
 /-!
 # Inertia acts trivially on division points prime to the residue characteristic at good reduction
@@ -172,7 +172,7 @@ theorem torsionGaloisAction_eq_one_of_mem_inertiaSubgroup {N : ℤ} (hN : (N : A
     · exact hN
     · rwa [Int.cast_neg, neg_mem_iff]
   refine Affine.Point.map_eq_self_of_mem_inertiaSubgroup u hn hσ ?_
-  rw [natAbs_nsmul_eq_zero.mpr ((Submodule.mem_torsionBy_iff (R := ℤ) _ _).mp P.2),
+  rw [natAbs_nsmul_eq_zero.mpr ((Submodule.mem_torsionBy_iff (R := ℤ) _ _).mp P.property),
     _root_.map_zero]
 
 variable {W} in

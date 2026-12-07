@@ -124,16 +124,17 @@ end TypeDStructure
 
 /-! ### Gradings of box tensor products -/
 
-section BoxTensor
+section BoxTensorAlong
 
-variable {M : Type*} [AddCommMonoid M] [Module R M] [Module Aᵐᵒᵖ M] [SMulCommClass R Aᵐᵒᵖ M]
-  {S : Type*} [MulAction G S] (Mg : S → Submodule R M)
+variable {M : Type*} [AddCommMonoid M] [Module R M] {S U V : Type*} (Mg : S → Submodule R M)
 
 /-- The row vectors `φ : X → M`, standing for `∑ x, φ x ⊗ x` in a box tensor product, **of degree
-`u`** in the balanced product `S ×_G T` of the grading sets: each `φ x` is a sum of elements of
-the `Mg s` with `⟦s, gr x⟧ = u`. -/
-def boxGradedPart (gr : X → T) (u : BalancedProduct G S T) : Submodule R (X → M) where
-  carrier := {φ | ∀ x, φ x ∈ ⨆ s : {s : S // BalancedProduct.mk G s (gr x) = u}, Mg s}
+`v` along a map `π : S → U → V`** of grading sets: each `φ x` is a sum of elements of the `Mg s`
+with `π s (gr x) = v`. Along the quotient map to the balanced product `S ×_G U` these are the
+parts `TauCeti.boxGradedPart` (`TauCeti.boxGradedPartAlong_mk`); other maps grade box tensor
+products whose second factor carries a further action, such as type `DA` bimodules. -/
+def boxGradedPartAlong (π : S → U → V) (gr : X → U) (v : V) : Submodule R (X → M) where
+  carrier := {φ | ∀ x, φ x ∈ ⨆ s : {s : S // π s (gr x) = v}, Mg s}
   add_mem' hφ hψ x := add_mem (hφ x) (hψ x)
   zero_mem' _ := zero_mem _
   smul_mem' r _ hφ x := Submodule.smul_mem _ r (hφ x)
@@ -141,10 +142,37 @@ def boxGradedPart (gr : X → T) (u : BalancedProduct G S T) : Submodule R (X �
 variable {Mg}
 
 @[simp]
+theorem mem_boxGradedPartAlong_iff {π : S → U → V} {gr : X → U} {v : V} {φ : X → M} :
+    φ ∈ boxGradedPartAlong Mg π gr v ↔ ∀ x, φ x ∈ ⨆ s : {s : S // π s (gr x) = v}, Mg s :=
+  Iff.rfl
+
+end BoxTensorAlong
+
+section BoxTensor
+
+variable {M : Type*} [AddCommMonoid M] [Module R M] [Module Aᵐᵒᵖ M] [SMulCommClass R Aᵐᵒᵖ M]
+  {S : Type*} [MulAction G S] (Mg : S → Submodule R M)
+
+/-- The row vectors `φ : X → M`, standing for `∑ x, φ x ⊗ x` in a box tensor product, **of degree
+`u`** in the balanced product `S ×_G T` of the grading sets: each `φ x` is a sum of elements of
+the `Mg s` with `⟦s, gr x⟧ = u`. These are the graded parts `TauCeti.boxGradedPartAlong` along
+the quotient map to the balanced product. -/
+def boxGradedPart (gr : X → T) (u : BalancedProduct G S T) : Submodule R (X → M) :=
+  boxGradedPartAlong Mg (BalancedProduct.mk G) gr u
+
+variable {Mg}
+
+/-- Along the quotient map to the balanced product, the graded parts of row vectors are those of
+`TauCeti.boxGradedPart`. -/
+theorem boxGradedPartAlong_mk (gr : X → T) :
+    boxGradedPartAlong Mg (BalancedProduct.mk G) gr = boxGradedPart Mg gr :=
+  (rfl)
+
+@[simp]
 theorem mem_boxGradedPart_iff {gr : X → T} {u : BalancedProduct G S T} {φ : X → M} :
     φ ∈ boxGradedPart Mg gr u ↔
       ∀ x, φ x ∈ ⨆ s : {s : S // BalancedProduct.mk G s (gr x) = u}, Mg s :=
-  Iff.rfl
+  mem_boxGradedPartAlong_iff
 
 /-- A row vector supported on `X` has the degree of its `X`-part, whatever the grading of the
 generators `Y` of the other summand. -/
@@ -192,6 +220,7 @@ theorem continuationMap_mem_boxGradedPart [Fintype X]
 
 end BoxTensor
 
+
 section BoxDifferential
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {Ag : G → Submodule R A}
@@ -230,7 +259,7 @@ theorem TypeDStructure.boxDifferential_self_mem_boxGradedPart {N : TypeDStructur
   refine boxDifferential_mem_boxGradedPart (fun {s g m a} hm ha ↦ ?_) (fun {s m} hm ↦ ?_) hN hφ
   · rw [op_smul_eq_mul, smul_eq_mul, mul_inv_rev, inv_inv]
     exact hA hm ha
-  · rw [smul_eq_mul, mul_inv_rev, inv_inv, Subgroup.mem_center_iff.mp l.2 s⁻¹]
+  · rw [smul_eq_mul, mul_inv_rev, inv_inv, Subgroup.mem_center_iff.mp l.property s⁻¹]
     exact hd hm
 
 end BoxDifferential

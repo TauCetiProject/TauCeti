@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 -- `Mathlib.Analysis.SpecialFunctions.ImproperIntegrals` is imported privately: it supplies
 -- `not_integrableOn_Ioi_rpow`, used only inside the proof of
@@ -14,10 +16,10 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 -- interval integral of `t ^ s`, used only inside the proof of
 -- `TauCeti.lintegral_ofReal_rpow_Ioo`.
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
--- `TauCeti.MeasureTheory.Integral.Average` is imported privately: it supplies
+-- `TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables` is imported privately: it supplies
 -- `setLIntegral_comp_preimage_of_map_eq_smul`, used only inside the proof of
 -- `TauCeti.setLIntegral_comp_mul_left_mul_rpow`.
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 
 /-!
 # Lower integrals of a real power, and the layer cake formula in `ℝ≥0∞`
@@ -64,6 +66,11 @@ there, and the right because every superlevel set then has measure at least that
 and `∫⁻ t in (0, ∞), t ^ (p - 1)` diverges. That is where `TauCeti.lintegral_ofReal_rpow_Ioi` is
 used, and it is why the statement needs no finiteness hypothesis on `u`.
 
+Finally, for `γ > 1` and a height `K > 0`, the primitive of `γ (min (t⁺, K)) ^ (γ - 1)` is a `C¹`
+function with bounded derivative that agrees with `t ^ γ` on `[0, K]`. Composing a Sobolev
+function with it is the standard way to raise a truncated positive part to the power `γ` without
+leaving the Sobolev space.
+
 ## Main declarations
 
 * `TauCeti.lintegral_ofReal_rpow_Ioo`: `∫⁻ t in (0, a), t ^ s = a ^ (s + 1) / (s + 1)` for
@@ -73,6 +80,8 @@ used, and it is why the statement needs no finiteness hypothesis on `u`.
 * `TauCeti.lintegral_ofReal_rpow_Ioi`: `∫⁻ t in (0, ∞), t ^ s = ∞`, for every `s`.
 * `TauCeti.lintegral_ofReal_rpow_Ioi_of_lt`: `∫⁻ t in (c, ∞), t ^ s = -c ^ (s + 1) / (s + 1)` for
   `s < -1` and `0 < c`.
+* `TauCeti.eLpNorm_indicator_rpow`: the `L^r` norm of `t ^ a` on `(0, ∞)` restricted to a measurable
+  set `S` is `(∫_{S ∩ (0, ∞)} t ^ (a r)) ^ (1 / r)`.
 * `TauCeti.lintegral_indicator_ofReal_rpow_Ioi`: the same integral truncated at the height where
   `c * t` reaches `a : ℝ≥0∞`, evaluated to `c ^ (-(s + 1)) / (s + 1) * a ^ (s + 1)`.
 * `TauCeti.lintegral_indicator_le_ofReal_rpow_Ioi`: the integral over the complementary region,
@@ -91,8 +100,21 @@ used, and it is why the statement needs no finiteness hypothesis on `u`.
 * `TauCeti.setLIntegral_Ioc_rpow_mul_ite_le`: the same bound with constant and linear weights.
 * `TauCeti.setLIntegral_comp_mul_left_mul_rpow`: the substitution `t = c s` in a lower integral
   against the weight `t ^ q`.
+* `TauCeti.sigmaFinite_restrict_pos_of_measure_lt_ne_top`: if every superlevel set
+  `{f > 1 / (n + 1)}` has finite measure, then `μ` restricted to `{f > 0}` is σ-finite.
+* `TauCeti.lintegral_lintegral_comp_eq_mul_lintegral_rpow`: integrating a monotone kernel
+  `K t (f x)` with `∫₀^∞ K t y dt = C y ^ p` in the height `t` gives `C ∫ f ^ p dμ`, on an arbitrary
+  measure space.
 * `TauCeti.lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul`: the layer cake formula for an
   `ℝ≥0∞`-valued function.
+* `MeasureTheory.Measure.lintegral_rpow_le_lintegral_meas_ofReal_lt_mul`:
+  the upper layer-cake inequality for an `ℝ≥0∞`-valued function without a measurability assumption.
+* `TauCeti.lintegral_ofReal_rpow_le_lintegral_meas_lt_mul`: the upper layer-cake inequality
+  specialized to an almost everywhere nonnegative real function without a measurability assumption.
+* `TauCeti.lintegral_rpow_le_of_measure_lt_le_rpow_mul`: a power tail bound
+  `ν {u > t} ≤ t ^ (-ε) W` above a level `m` bounds `∫⁻ u ^ p` for `p < ε`.
+* `TauCeti.exists_contDiff_deriv_eq_rpow`: a `C¹` primitive of `γ (min (t⁺, K)) ^ (γ - 1)` with
+  bounded derivative, vanishing on `(-∞, 0]` and dominating `(min (t⁺, K)) ^ γ`.
 * `TauCeti.sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top`: a function with finite positive
   power integral is carried by a σ-finite part of the measure.
 
@@ -160,6 +182,27 @@ theorem lintegral_ofReal_rpow_Ioi_of_lt (hs : s < -1) {c : ℝ} (hc : 0 < c) :
     exact Real.rpow_nonneg (hc.trans ht).le s
   rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_Ioi_rpow_of_lt hs hc) hnn,
     integral_Ioi_rpow_of_lt hs hc]
+
+/-- The `L^r` norm, for `0 < r`, of the power `t ^ a` on `(0, ∞)` restricted to a measurable set
+`S` is `(∫_{S ∩ (0, ∞)} t ^ (a r) dt) ^ (1 / r)`. -/
+theorem eLpNorm_indicator_rpow {r : ℝ} (hr : 0 < r) {S : Set ℝ} (hS : MeasurableSet S) (a : ℝ) :
+    eLpNorm (S.indicator ((Ioi 0).indicator fun t ↦ ENNReal.ofReal (t ^ a))) (ENNReal.ofReal r) =
+      (∫⁻ t in S ∩ Ioi 0, ENNReal.ofReal (t ^ (a * r))) ^ r⁻¹ := by
+  have hmeas : Measurable (S.indicator ((Ioi 0).indicator fun t ↦ ENNReal.ofReal (t ^ a))) :=
+    ((by fun_prop : Measurable fun t : ℝ ↦ ENNReal.ofReal (t ^ a)).indicator
+      measurableSet_Ioi).indicator hS
+  have hpt : ∀ t, (S.indicator ((Ioi 0).indicator fun t ↦ ENNReal.ofReal (t ^ a)) t) ^ r =
+      (S ∩ Ioi 0).indicator (fun t ↦ ENNReal.ofReal (t ^ (a * r))) t := fun t ↦ by
+    rw [indicator_indicator]
+    by_cases ht : t ∈ S ∩ Ioi 0
+    · have ht0 : 0 ≤ t := (mem_Ioi.1 ht.2).le
+      rw [indicator_of_mem ht, indicator_of_mem ht,
+        ENNReal.ofReal_rpow_of_nonneg (Real.rpow_nonneg ht0 a) hr.le, ← Real.rpow_mul ht0]
+    · rw [indicator_of_notMem ht, indicator_of_notMem ht, ENNReal.zero_rpow_of_pos hr]
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by simpa using hr) ENNReal.ofReal_ne_top
+      hmeas.aestronglyMeasurable, ENNReal.toReal_ofReal hr.le, one_div]
+  simp only [eNorm_eq_self, hpt]
+  rw [lintegral_indicator (hS.inter measurableSet_Ioi)]
 
 /-- **A finite threshold on `c * t` cuts `(0, ∞)` down to a bounded interval.** For `0 < c` and
 `a ≠ ∞`, the indicator of `{t | ENNReal.ofReal (c * t) < a}` agrees at every positive `t` with the
@@ -522,25 +565,16 @@ theorem setLIntegral_Ioo_mul_rpow_le_inv_two_mul_add
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ≥0∞} {p : ℝ}
 
-/-- A function with a finite `L^p` norm is carried by a σ-finite part of the measure: the level
-sets `{f ≥ 1 / (n + 1)}` have finite measure by Chebyshev's inequality applied to `f ^ p`, and they
-exhaust `{f > 0}`. -/
-theorem sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top (hf : AEMeasurable f μ)
-    (hp : 0 < p) (htop : ∫⁻ x, f x ^ p ∂μ ≠ ∞) : SigmaFinite (μ.restrict {x | 0 < f x}) := by
-  have hlevel : ∀ n : ℕ, μ {x | ((n : ℝ≥0∞) + 1)⁻¹ ≤ f x} < ∞ := by
-    intro n
-    have hne : ((n : ℝ≥0∞) + 1)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (by simp)
-    have hε : ((n : ℝ≥0∞) + 1)⁻¹ ^ p ≠ 0 := (ENNReal.rpow_pos (by simp) hne).ne'
-    have hset : {x | ((n : ℝ≥0∞) + 1)⁻¹ ≤ f x} = {x | ((n : ℝ≥0∞) + 1)⁻¹ ^ p ≤ f x ^ p} :=
-      Set.ext fun x => (ENNReal.rpow_le_rpow_iff hp).symm
-    rw [hset]
-    exact (meas_ge_le_lintegral_div (hf.pow_const p) hε
-      (ENNReal.rpow_ne_top_of_nonneg hp.le hne)).trans_lt (ENNReal.div_lt_top htop hε)
+/-- If no superlevel set `{f > 1 / (n + 1)}` has infinite measure, then `μ` restricted to
+`{f > 0}` is σ-finite: these superlevel sets exhaust `{f > 0}`. -/
+theorem sigmaFinite_restrict_pos_of_measure_lt_ne_top (hf : AEMeasurable f μ)
+    (h : ∀ n : ℕ, μ {x | ((n : ℝ≥0∞) + 1)⁻¹ < f x} ≠ ∞) :
+    SigmaFinite (μ.restrict {x | 0 < f x}) := by
   have hs : NullMeasurableSet {x | 0 < f x} μ := nullMeasurableSet_lt aemeasurable_const hf
-  refine ⟨⟨⟨fun n => {x | ((n : ℝ≥0∞) + 1)⁻¹ ≤ f x} ∪ {x | 0 < f x}ᶜ,
+  refine ⟨⟨⟨fun n => {x | ((n : ℝ≥0∞) + 1)⁻¹ < f x} ∪ {x | 0 < f x}ᶜ,
     fun _ => trivial, fun n => ?_, ?_⟩⟩⟩
   · rw [Measure.restrict_apply₀' hs]
-    refine (measure_mono ?_).trans_lt (hlevel n)
+    refine (measure_mono ?_).trans_lt (lt_top_iff_ne_top.2 (h n))
     rintro x ⟨hx | hx, hx'⟩
     exacts [hx, absurd hx' hx]
   · refine Set.eq_univ_of_forall fun x => ?_
@@ -548,7 +582,92 @@ theorem sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top (hf : AEMeasurable f �
     · exact Set.mem_iUnion.2 ⟨0, Set.mem_union_right _ (by simp [hx])⟩
     · obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt hx
       exact Set.mem_iUnion.2
-        ⟨n, Set.mem_union_left _ ((ENNReal.inv_le_inv' le_self_add).trans hn.le)⟩
+        ⟨n, Set.mem_union_left _ ((ENNReal.inv_le_inv' le_self_add).trans_lt hn)⟩
+
+/-- A function with a finite `L^p` norm is carried by a σ-finite part of the measure: the
+superlevel sets `{f > 1 / (n + 1)}` have finite measure by Chebyshev's inequality applied to
+`f ^ p`, and they exhaust `{f > 0}`. -/
+theorem sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top (hf : AEMeasurable f μ)
+    (hp : 0 < p) (htop : ∫⁻ x, f x ^ p ∂μ ≠ ∞) : SigmaFinite (μ.restrict {x | 0 < f x}) := by
+  refine sigmaFinite_restrict_pos_of_measure_lt_ne_top hf fun n => ?_
+  have hne : ((n : ℝ≥0∞) + 1)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (by simp)
+  have hε : ((n : ℝ≥0∞) + 1)⁻¹ ^ p ≠ 0 := (ENNReal.rpow_pos (by simp) hne).ne'
+  have hset : {x | ((n : ℝ≥0∞) + 1)⁻¹ < f x} ⊆ {x | ((n : ℝ≥0∞) + 1)⁻¹ ^ p ≤ f x ^ p} :=
+    fun x hx => ENNReal.rpow_le_rpow (le_of_lt hx) hp.le
+  exact ((measure_mono hset).trans (meas_ge_le_lintegral_div (hf.pow_const p) hε
+    (ENNReal.rpow_ne_top_of_nonneg hp.le hne))).trans_lt (ENNReal.div_lt_top htop hε) |>.ne
+
+/-- A positive power of `f` vanishes off `{f > 0}`, so restricting `μ` to `{f > 0}` changes none
+of its set integrals. With `TauCeti.sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top` this
+reduces estimates for `f` in `Lᵖ` to a σ-finite measure. -/
+theorem setLIntegral_rpow_restrict_pos (hf : Measurable f) {r : ℝ} (hr : 0 < r) (S : Set α) :
+    ∫⁻ x in S, f x ^ r ∂(μ.restrict {x | 0 < f x}) = ∫⁻ x in S, f x ^ r ∂μ := by
+  have hpos : MeasurableSet {x | 0 < f x} := measurableSet_lt measurable_const hf
+  have hsupp : Function.support (fun x => f x ^ r) ⊆ {x | 0 < f x} := by
+    refine Function.support_subset_iff'.2 fun x hx => ?_
+    have hx0 : f x = 0 := by simpa [Set.mem_ofPred, nonpos_iff_eq_zero] using hx
+    simp [hx0, ENNReal.zero_rpow_of_pos hr]
+  rw [Measure.restrict_restrict' hpos, Set.inter_comm, ← Measure.restrict_restrict hpos]
+  exact setLIntegral_eq_of_support_subset hsupp
+
+/-- The whole-space case of `TauCeti.setLIntegral_rpow_restrict_pos`: restricting `μ` to
+`{f > 0}` does not change the integral of a positive power of `f`. -/
+theorem lintegral_rpow_restrict_pos (hf : Measurable f) {r : ℝ} (hr : 0 < r) :
+    ∫⁻ x, f x ^ r ∂(μ.restrict {x | 0 < f x}) = ∫⁻ x, f x ^ r ∂μ := by
+  simpa using setLIntegral_rpow_restrict_pos hf hr univ
+
+/-- Integrating a monotone kernel `K t` of `f` in the height `t`: if
+`∫₀^∞ K t y dt = C y ^ p` for every `y` and `K t 0 = 0`, then
+`∫₀^∞ ∫ K t (f x) dμ dt = C ∫ f ^ p dμ` for every measure `μ`. Only the part of `μ` carried by
+`{f > 0}` enters; when it is σ-finite this is Tonelli's theorem, and otherwise some superlevel set
+`{f > c}` with `c > 0` has infinite measure, which makes both sides infinite. -/
+theorem lintegral_lintegral_comp_eq_mul_lintegral_rpow {K : ℝ → ℝ≥0∞ → ℝ≥0∞}
+    (hK : Measurable (Function.uncurry K)) (hmono : ∀ t, Monotone (K t)) (hK0 : ∀ t, K t 0 = 0)
+    {C : ℝ≥0∞} (hC : C ≠ 0) (hp : 0 < p) (hKy : ∀ y, ∫⁻ t in Ioi (0 : ℝ), K t y = C * y ^ p)
+    (hf : AEMeasurable f μ) :
+    ∫⁻ t in Ioi (0 : ℝ), ∫⁻ x, K t (f x) ∂μ = C * ∫⁻ x, f x ^ p ∂μ := by
+  have hae := hf.ae_eq_mk
+  have h₁ : ∀ t, ∫⁻ x, K t (f x) ∂μ = ∫⁻ x, K t (hf.mk f x) ∂μ := fun t =>
+    lintegral_congr_ae (hae.mono fun x hx => by simp only [hx])
+  have h₂ : ∫⁻ x, f x ^ p ∂μ = ∫⁻ x, hf.mk f x ^ p ∂μ :=
+    lintegral_congr_ae (hae.mono fun x hx => by simp only [hx])
+  simp_rw [h₁, h₂]
+  have hg : Measurable (hf.mk f) := hf.measurable_mk
+  generalize hf.mk f = g at hg ⊢
+  by_cases hlev : ∀ n : ℕ, μ {x | ((n : ℝ≥0∞) + 1)⁻¹ < g x} ≠ ∞
+  · -- Tonelli's theorem on the σ-finite part of `μ` carried by `{g > 0}`.
+    have := sigmaFinite_restrict_pos_of_measure_lt_ne_top hg.aemeasurable hlev
+    have hrestrict : ∀ t, ∫⁻ x, K t (g x) ∂μ = ∫⁻ x, K t (g x) ∂(μ.restrict {x | 0 < g x}) :=
+      fun t => (setLIntegral_eq_of_support_subset <| Function.support_subset_iff'.2 fun x hx => by
+        have hx0 : g x = 0 := nonpos_iff_eq_zero.1 (not_lt.1 (mt Set.mem_ofPred.2 hx))
+        rw [hx0, hK0]).symm
+    simp_rw [hrestrict]
+    rw [← lintegral_rpow_restrict_pos (μ := μ) hg hp]
+    have hKg : Measurable (Function.uncurry fun (t : ℝ) (x : α) => K t (g x)) :=
+      hK.comp (measurable_fst.prodMk (hg.comp measurable_snd))
+    rw [lintegral_lintegral_swap hKg.aemeasurable]
+    simp_rw [hKy]
+    exact lintegral_const_mul _ (hg.pow_const p)
+  · -- A superlevel set of infinite measure makes both sides infinite.
+    obtain ⟨n, hn⟩ := not_forall.1 hlev
+    rw [not_not] at hn
+    set c : ℝ≥0∞ := ((n : ℝ≥0∞) + 1)⁻¹
+    have hcp : c ^ p ≠ 0 := (ENNReal.rpow_pos (by simp [c]) (by simp [c])).ne'
+    have hlower : ∀ F : ℝ≥0∞ → ℝ≥0∞, Monotone F → F c * ∞ ≤ ∫⁻ x, F (g x) ∂μ := fun F hF =>
+      calc F c * ∞ = ∫⁻ _ in {x | c < g x}, F c ∂μ := by rw [setLIntegral_const, hn]
+        _ ≤ ∫⁻ x in {x | c < g x}, F (g x) ∂μ :=
+          setLIntegral_mono' (measurableSet_lt measurable_const hg) fun x hx => hF hx.le
+        _ ≤ ∫⁻ x, F (g x) ∂μ := setLIntegral_le_lintegral _ _
+    have hR : ∫⁻ x, g x ^ p ∂μ = ∞ :=
+      top_le_iff.1 <| (ENNReal.mul_top hcp).symm.le.trans
+        (hlower (· ^ p) fun _ _ hab => ENNReal.rpow_le_rpow hab hp.le)
+    have hL : ∫⁻ t in Ioi (0 : ℝ), ∫⁻ x, K t (g x) ∂μ = ∞ := by
+      refine top_le_iff.1 ?_
+      calc ∞ = C * c ^ p * ∞ := (ENNReal.mul_top (mul_ne_zero hC hcp)).symm
+        _ = ∫⁻ t in Ioi (0 : ℝ), K t c * ∞ := by
+          rw [lintegral_mul_const _ hK.of_uncurry_right, hKy]
+        _ ≤ _ := lintegral_mono fun t => hlower (K t) (hmono t)
+    rw [hL, hR, ENNReal.mul_top hC]
 
 variable {β : Type*} [MeasurableSpace β]
 
@@ -599,5 +718,133 @@ theorem lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul (ν : Measure β) {u : β
             (lintegral_const_mul _ (by fun_prop)).symm
         _ ≤ _ := lintegral_mono fun t => mul_le_mul_left (measure_mono hsub) _
     rw [hL, hR, ENNReal.mul_top (ENNReal.ofReal_pos.2 hp).ne']
+
+/-- For any `u : β → ℝ≥0∞` and `0 < p`, the lower integral of `u ^ p` is at most
+`p` times the integral over `t > 0` of the measure of `{x | ENNReal.ofReal t < u x}`
+weighted by `t ^ (p - 1)`. The function may take the value `∞` and need not be measurable. -/
+theorem _root_.MeasureTheory.Measure.lintegral_rpow_le_lintegral_meas_ofReal_lt_mul
+    (ν : Measure β) {u : β → ℝ≥0∞} {p : ℝ} (hp : 0 < p) :
+    ∫⁻ x, u x ^ p ∂ν ≤ ENNReal.ofReal p *
+      ∫⁻ t in Ioi (0 : ℝ), ν {x | ENNReal.ofReal t < u x} * ENNReal.ofReal (t ^ (p - 1)) := by
+  obtain ⟨g, hg, hgu, hint⟩ := exists_measurable_le_lintegral_eq ν (fun x ↦ u x ^ p)
+  let v := fun x ↦ g x ^ p⁻¹
+  have hv : Measurable v := hg.pow_const _
+  have hpow (x) : v x ^ p = g x := by simp [v, ← ENNReal.rpow_mul, hp.ne']
+  have hle (x) : v x ≤ u x :=
+    (ENNReal.rpow_le_rpow_iff hp).1 ((hpow x).trans_le (hgu x))
+  calc
+    ∫⁻ x, u x ^ p ∂ν = ∫⁻ x, v x ^ p ∂ν := by simpa only [hpow] using hint
+    _ = _ := lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul ν hv.aemeasurable hp
+    _ ≤ _ := by
+      gcongr ENNReal.ofReal p * ?_
+      refine setLIntegral_mono' measurableSet_Ioi fun t _ ↦ ?_
+      have hsub : {x | ENNReal.ofReal t < v x} ⊆ {x | ENNReal.ofReal t < u x} :=
+        fun x hx ↦ hx.trans_le (hle x)
+      exact mul_le_mul_left (measure_mono hsub) _
+
+/-- For `f : β → ℝ` almost everywhere nonnegative and `0 < p`, the lower integral of
+`ENNReal.ofReal (f x ^ p)` is at most `p` times the integral over `t > 0` of the measure of
+`{x | t < f x}` weighted by `t ^ (p - 1)`. The function `f` need not be measurable. -/
+theorem lintegral_ofReal_rpow_le_lintegral_meas_lt_mul {ν : Measure β} {f : β → ℝ}
+    (hf : 0 ≤ᵐ[ν] f)
+    {p : ℝ} (hp : 0 < p) :
+    ∫⁻ x, ENNReal.ofReal (f x ^ p) ∂ν ≤ ENNReal.ofReal p *
+      ∫⁻ t in Ioi (0 : ℝ), ν {x | t < f x} * ENNReal.ofReal (t ^ (p - 1)) := by
+  calc
+    ∫⁻ x, ENNReal.ofReal (f x ^ p) ∂ν = ∫⁻ x, (ENNReal.ofReal (f x)) ^ p ∂ν := by
+      refine lintegral_congr_ae (hf.mono fun x hx ↦ ?_)
+      exact (ENNReal.ofReal_rpow_of_nonneg hx hp.le).symm
+    _ ≤ _ := ν.lintegral_rpow_le_lintegral_meas_ofReal_lt_mul (u := ENNReal.ofReal ∘ f) hp
+    _ = _ := by
+      refine congrArg _ (setLIntegral_congr_fun measurableSet_Ioi fun t ht ↦ congrArg₂ _ ?_ rfl)
+      apply congrArg ν
+      exact Set.ext fun _ ↦ ENNReal.ofReal_lt_ofReal_iff_of_nonneg (Set.mem_Ioi.mp ht).le
+
+/-- **A power tail bound gives integrability below its exponent.** Let `0 ≤ p < ε` and `m > 0`,
+and suppose that the superlevel sets of `u` above `m` decay like a power,
+`ν {u > t} ≤ t ^ (-ε) W` for every `t > m`. Then
+
+`∫⁻ u ^ p ∂ν ≤ m ^ p ν univ + p / (ε - p) m ^ (p - ε) W`.
+
+On a finite measure space this is the quantitative inclusion of weak `L^ε` into `Lᵖ`: below the
+level `m` the superlevel sets are bounded by the whole space, above it by the tail bound. -/
+theorem lintegral_rpow_le_of_measure_lt_le_rpow_mul (ν : Measure β) {u : β → ℝ≥0∞}
+    (hu : AEMeasurable u ν) {p ε m : ℝ} (hp : 0 ≤ p) (hpε : p < ε) (hm : 0 < m) {W : ℝ≥0∞}
+    (h : ∀ t, m < t → ν {y | ENNReal.ofReal t < u y} ≤ ENNReal.ofReal (t ^ (-ε)) * W) :
+    ∫⁻ y, u y ^ p ∂ν ≤
+      ENNReal.ofReal (m ^ p) * ν univ + ENNReal.ofReal (p / (ε - p) * m ^ (p - ε)) * W := by
+  rcases hp.eq_or_lt with rfl | hp
+  · simp
+  rw [lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul ν hu hp, ← Ioc_union_Ioi_eq_Ioi hm.le,
+    lintegral_union measurableSet_Ioi Ioc_disjoint_Ioi_same]
+  -- Below `m`, the superlevel sets are bounded by the whole space.
+  have h₁ : ∫⁻ t in Ioc 0 m, ν {y | ENNReal.ofReal t < u y} * ENNReal.ofReal (t ^ (p - 1)) ≤
+      ν univ * ENNReal.ofReal (m ^ p / p) := by
+    calc _ ≤ ∫⁻ t in Ioc 0 m, ν univ * ENNReal.ofReal (t ^ (p - 1)) :=
+          lintegral_mono fun t ↦ by gcongr; exact subset_univ _
+      _ = ν univ * ENNReal.ofReal (m ^ p / p) := by
+          rw [lintegral_const_mul _ (by fun_prop), setLIntegral_congr Ioo_ae_eq_Ioc.symm,
+            lintegral_ofReal_rpow_Ioo (by linarith) hm.le, sub_add_cancel]
+  -- Above `m`, they are bounded by the tail bound.
+  have h₂ : ∫⁻ t in Ioi m, ν {y | ENNReal.ofReal t < u y} * ENNReal.ofReal (t ^ (p - 1)) ≤
+      W * ENNReal.ofReal (m ^ (p - ε) / (ε - p)) := by
+    calc _ ≤ ∫⁻ t in Ioi m, W * ENNReal.ofReal (t ^ (p - 1 - ε)) := by
+          refine setLIntegral_mono (by fun_prop) fun t ht ↦ ?_
+          have ht0 : 0 < t := hm.trans ht
+          calc _ ≤ ENNReal.ofReal (t ^ (-ε)) * W * ENNReal.ofReal (t ^ (p - 1)) := by
+                gcongr; exact h t ht
+            _ = W * ENNReal.ofReal (t ^ (p - 1 - ε)) := by
+                rw [mul_comm _ W, mul_assoc, ← ENNReal.ofReal_mul (by positivity),
+                  ← Real.rpow_add ht0, neg_add_eq_sub]
+      _ = W * ENNReal.ofReal (m ^ (p - ε) / (ε - p)) := by
+          rw [lintegral_const_mul _ (by fun_prop),
+            lintegral_ofReal_rpow_Ioi_of_lt (by linarith) hm,
+            show p - 1 - ε + 1 = p - ε by ring, neg_div, ← div_neg, neg_sub]
+  calc _ ≤ ENNReal.ofReal p * (ν univ * ENNReal.ofReal (m ^ p / p) +
+        W * ENNReal.ofReal (m ^ (p - ε) / (ε - p))) := by gcongr
+    _ = ENNReal.ofReal (p * (m ^ p / p)) * ν univ +
+        ENNReal.ofReal (p * (m ^ (p - ε) / (ε - p))) * W := by
+      rw [ENNReal.ofReal_mul hp.le, ENNReal.ofReal_mul hp.le]
+      ring
+    _ = _ := by rw [mul_div_cancel₀ _ hp.ne', mul_div_assoc', div_mul_eq_mul_div]
+
+/-! ### A `C¹` primitive of a truncated power -/
+
+/-- For `γ > 1` and `K > 0`, the primitive `F` of `γ (min (t⁺, K))^{γ - 1}` vanishing at `0` is a
+`C¹` function with bounded derivative, vanishes on `(-∞, 0]` and dominates `(min (t⁺, K))^γ`. It
+agrees with `t^γ` on `[0, K]` and continues linearly beyond `K`. -/
+theorem exists_contDiff_deriv_eq_rpow (γ : ℝ) (hγ : 1 < γ) {K : ℝ} (hK : 0 < K) :
+    ∃ F : ℝ → ℝ, ContDiff ℝ 1 F ∧ (∀ t, HasDerivAt F (γ * min (max t 0) K ^ (γ - 1)) t) ∧
+      (∀ t ≤ 0, F t = 0) ∧ ∀ t, min (max t 0) K ^ γ ≤ F t := by
+  set φ : ℝ → ℝ := fun t => γ * min (max t 0) K ^ (γ - 1)
+  have hφc : Continuous φ := continuous_const.mul
+    (((continuous_id.max continuous_const).min continuous_const).rpow_const fun _ =>
+      Or.inr (by linarith))
+  have hφ0 : ∀ t, 0 ≤ φ t := fun t =>
+    mul_nonneg (by linarith) (Real.rpow_nonneg (le_min (le_max_right _ _) hK.le) _)
+  set F : ℝ → ℝ := fun t => ∫ τ in (0 : ℝ)..t, φ τ
+  have hFd : ∀ t, HasDerivAt F (φ t) t := fun t => (hφc.integral_hasStrictDerivAt 0 t).hasDerivAt
+  have hFderiv : deriv F = φ := funext fun t => (hFd t).deriv
+  have hFdiff : Differentiable ℝ F := fun t => (hFd t).differentiableAt
+  have hF0 : ∀ t ≤ 0, F t = 0 := fun t ht => by
+    -- `φ` vanishes on `[t, 0]`, hence so does its integral from `0` to `t`.
+    have hφt : EqOn φ (fun _ => 0) (uIcc 0 t) := fun τ hτ => by
+      rw [uIcc_of_ge ht] at hτ
+      simp only [φ, max_eq_right hτ.2, min_eq_left hK.le, Real.zero_rpow (by linarith : γ - 1 ≠ 0),
+        mul_zero]
+    exact (intervalIntegral.integral_congr hφt).trans intervalIntegral.integral_zero
+  have hFpow : ∀ t, 0 ≤ t → t ≤ K → F t = t ^ γ := fun t ht0 htK => by
+    have hd : ∀ τ ∈ uIcc 0 t, HasDerivAt (fun τ => τ ^ γ) (φ τ) τ := fun τ hτ => by
+      rw [uIcc_of_le ht0] at hτ
+      convert Real.hasDerivAt_rpow_const (x := τ) (Or.inr hγ.le) using 1
+      simp only [φ, max_eq_left hτ.1, min_eq_left (hτ.2.trans htK)]
+    have hFt : F t = t ^ γ - 0 ^ γ :=
+      intervalIntegral.integral_eq_sub_of_hasDerivAt hd (hφc.intervalIntegrable _ _)
+    rw [hFt, Real.zero_rpow (by linarith), sub_zero]
+  refine ⟨F, contDiff_one_iff_deriv.2 ⟨hFdiff, hFderiv ▸ hφc⟩, hFd, hF0, fun t => ?_⟩
+  rcases le_total t 0 with ht | ht
+  · rw [max_eq_right ht, min_eq_left hK.le, Real.zero_rpow (by linarith), hF0 t ht]
+  · rw [max_eq_left ht, ← hFpow _ (le_min ht hK.le) (min_le_right _ _)]
+    exact monotone_of_deriv_nonneg hFdiff (fun t => hFderiv ▸ hφ0 t) (min_le_left _ _)
 
 end TauCeti

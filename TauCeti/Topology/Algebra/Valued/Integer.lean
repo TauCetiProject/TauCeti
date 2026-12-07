@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Valued.LocallyCompact
 public import Mathlib.Topology.Algebra.LinearTopology
 
 import Mathlib.Analysis.Normed.Operator.NNNorm
+import TauCeti.Topology.Algebra.Valued.NormedValued
 
 /-!
 # Integer rings of valued rings and nonarchimedean normed fields
@@ -34,6 +35,8 @@ are the coefficient maps along which reductions modulo the maximal ideal are fun
 
 * `Valued.instIsLinearTopologyInteger`: the integer ring of a valued ring has a linear topology.
 * `Valued.instCompleteSpaceInteger`: the integer ring of a complete valued ring is complete.
+* `Valued.integer.mem_iff_norm_le_one`: the valuation ring `𝒪[K]` of a nonarchimedean normed
+  field is the closed unit ball.
 * `Valued.integer.mem_maximalIdeal_iff`: the maximal ideal of `𝒪[K]` is the open unit ball.
 * `Valued.integer.residue_eq_residue_iff_norm_sub_lt_one`: elements of `𝒪[K]` have the same
   residue exactly when their difference has norm less than `1`.
@@ -50,10 +53,12 @@ are the coefficient maps along which reductions modulo the maximal ideal are fun
   (`RingHom.isLocalHom_integerRestrict`), hence induces a map of residue fields.
 * `Valued.integer.exists_seq_mem_maximalIdeal`: for a densely normed field, `𝓂[K]` contains a
   sequence of nonzero elements of increasing norm which is cofinal for the norm.
-* `LinearMap.continuous_of_integer`: an `𝒪[K]`-linear map from `ι → K`, `ι` finite, to a normed
-  `K`-space is continuous.
+* `LinearMap.continuous_of_integer`: for a valued field `K`, an `𝒪[K]`-linear map from `ι → K`,
+  `ι` finite, to a topological `K`-module is continuous.
 * `LinearEquiv.isBounded_image_iff_of_integer`: `𝒪[K]`-linear equivalences between finite
   products of `K` preserve and reflect bounded sets.
+* `TauCeti.isOpen_maximalIdeal_integer`: for any valued field `K`, the maximal ideal `𝓂[K]` of
+  `𝒪[K]` is open.
 * `TauCeti.not_fg_maximalIdeal_integer`: for a densely normed field the maximal ideal of `𝒪[K]`
   is not finitely generated.
 -/
@@ -61,7 +66,7 @@ are the coefficient maps along which reductions modulo the maximal ideal are fun
 public section
 
 open IsLocalRing Bornology
-open scoped NormedField
+open scoped NormedField Valued
 
 namespace Valued
 
@@ -89,16 +94,45 @@ instance instCompleteSpaceInteger [CompleteSpace K] :
 
 end Valued
 
-section Integer
+section Field
 
-variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K]
+variable {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀]
+
+/-- On a `K`-module `E` with a compatible `𝒪[K]`-module structure, `𝒪[K]` acts through the
+inclusion `𝒪[K] → K`. -/
+theorem Valued.integer.smul_def {E : Type*} [AddCommMonoid E] [Module K E]
+    [Module (Valued.integer K) E] [IsScalarTower (Valued.integer K) K E] (c : Valued.integer K)
+    (v : E) : c • v = (c : K) • v :=
+  (algebraMap_smul K c v).symm
+
+/-- An `𝒪[K]`-linear map from a finite product of copies of `K` to a topological `K`-module
+is continuous: it is `K`-linear, since `K` is the fraction field of `𝒪[K]`. -/
+theorem LinearMap.continuous_of_integer {ι F : Type*} [Finite ι] [AddCommMonoid F] [Module K F]
+    [Module (Valued.integer K) F] [IsScalarTower (Valued.integer K) K F] [TopologicalSpace F]
+    [ContinuousAdd F] [ContinuousSMul K F] (f : (ι → K) →ₗ[Valued.integer K] F) :
+    Continuous f :=
+  (f.extendScalarsOfIsLocalization (nonZeroDivisors (Valued.integer K)) K).continuous_on_pi
+
+end Field
+
+section NormedField
+
+variable {K : Type*} [NormedField K] [IsUltrametricDist K]
+
+/-- An element of a nonarchimedean normed field lies in its valuation ring `𝒪[K]` exactly when
+its norm is at most `1`. -/
+theorem Valued.integer.mem_iff_norm_le_one {x : K} :
+    x ∈ Valued.integer K ↔ ‖x‖ ≤ 1 := by
+  rw [Valuation.mem_integer_iff, TauCeti.NormedField.v_eq_valuation, NormedField.valuation_apply,
+    ← NNReal.coe_le_one, coe_nnNorm]
 
 /-- An element of the valuation ring of a nonarchimedean field lies in its maximal ideal exactly
 when its norm is less than `1`. -/
 theorem Valued.integer.mem_maximalIdeal_iff {x : Valued.integer K} :
     x ∈ IsLocalRing.maximalIdeal (Valued.integer K) ↔ ‖x‖ < 1 := by
-  rw [mem_maximalIdeal, mem_nonunits_iff, Valued.integer.isUnit_iff_norm_eq_one,
-    (Valued.integer.norm_le_one x).lt_iff_ne]
+  rw [mem_maximalIdeal, mem_nonunits_iff, Valuation.Integer.not_isUnit_iff_valuation_lt_one,
+    TauCeti.NormedField.v_eq_valuation, NormedField.valuation_apply,
+    ← NNReal.coe_lt_coe, coe_nnNorm, NNReal.coe_one, AddSubgroupClass.coe_norm]
 
 /-- An element of the valuation ring of a nonarchimedean field has residue zero exactly when its
 norm is less than `1`. -/
@@ -114,31 +148,31 @@ theorem Valued.integer.residue_eq_residue_iff_norm_sub_lt_one {x y : Valued.inte
   rw [← sub_eq_zero, ← map_sub, Valued.integer.residue_eq_zero_iff_norm_lt_one,
     AddSubgroupClass.coe_sub]
 
+/-- In the valuation ring of a nonarchimedean field, `b` divides `a` exactly when
+`‖a‖ ≤ ‖b‖`. -/
+theorem Valued.integer.dvd_iff_norm_le {a b : Valued.integer K} :
+    b ∣ a ↔ ‖(a : K)‖ ≤ ‖(b : K)‖ := by
+  rw [(Valuation.integer.integers _).dvd_iff_le]
+  simp [TauCeti.NormedField.v_eq_valuation, Algebra.algebraMap_ofSubsemiring_apply,
+    ← NNReal.coe_le_coe]
+
+/-- An `𝒪[K]`-submodule of `K` containing `y` contains every `x` with `‖x‖ ≤ ‖y‖`. -/
+theorem Valued.integer.submodule_mem_of_norm_le {M : Submodule (Valued.integer K) K} {x y : K}
+    (hy : y ∈ M) (h : ‖x‖ ≤ ‖y‖) : x ∈ M :=
+  Valuation.leSubmodule_v_le_of_mem NormedField.valuation hy (NNReal.coe_le_coe.1 h)
+
+end NormedField
+
+section Integer
+
+variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K]
+
 /-- The maximal ideal of the valuation ring of a nontrivially normed nonarchimedean field
 contains a nonzero element. -/
 theorem Valued.integer.exists_mem_maximalIdeal_coe_ne_zero :
     ∃ a ∈ IsLocalRing.maximalIdeal (Valued.integer K), (a : K) ≠ 0 := by
   obtain ⟨a, ha0, ha1⟩ := Valued.integer.exists_norm_coe_lt_one (K := K)
   exact ⟨a, Valued.integer.mem_maximalIdeal_iff.2 ha1, norm_pos_iff.1 ha0⟩
-
-/-- On a `K`-module `E` with a compatible `𝒪[K]`-module structure, `𝒪[K]` acts through the
-inclusion `𝒪[K] → K`. -/
-theorem Valued.integer.smul_def {E : Type*} [AddCommMonoid E] [Module K E]
-    [Module (Valued.integer K) E] [IsScalarTower (Valued.integer K) K E] (c : Valued.integer K)
-    (v : E) : c • v = (c : K) • v :=
-  (algebraMap_smul K c v).symm
-
-/-- In the valuation ring of a nonarchimedean field, `b` divides `a` exactly when
-`‖a‖ ≤ ‖b‖`. -/
-theorem Valued.integer.dvd_iff_norm_le {a b : Valued.integer K} :
-    b ∣ a ↔ ‖(a : K)‖ ≤ ‖(b : K)‖ := by
-  rw [(Valuation.integer.integers _).dvd_iff_le]
-  simp [NormedField.v_eq_valuation, Algebra.algebraMap_ofSubsemiring_apply, ← NNReal.coe_le_coe]
-
-/-- An `𝒪[K]`-submodule of `K` containing `y` contains every `x` with `‖x‖ ≤ ‖y‖`. -/
-theorem Valued.integer.submodule_mem_of_norm_le {M : Submodule (Valued.integer K) K} {x y : K}
-    (hy : y ∈ M) (h : ‖x‖ ≤ ‖y‖) : x ∈ M :=
-  Valuation.leSubmodule_v_le_of_mem NormedField.valuation hy (NNReal.coe_le_coe.1 h)
 
 /-- Every `𝒪[K]`-linear map from the maximal ideal `𝓂[K]` to `K` is multiplication by an element
 of `K`. -/
@@ -156,17 +190,11 @@ theorem Valued.integer.exists_eq_mul_of_linearMap_maximalIdeal
   field_simp [ha]
   linear_combination h
 
-variable {ι F : Type*} [NormedAddCommGroup F] [NormedSpace K F] [Module (Valued.integer K) F]
+variable {ι F : Type*} [SeminormedAddCommGroup F] [NormedSpace K F] [Module (Valued.integer K) F]
   [IsScalarTower (Valued.integer K) K F]
 
-/-- An `𝒪[K]`-linear map from a finite product of copies of `K` to a normed `K`-space is
-continuous: it is `K`-linear, since `K` is the fraction field of `𝒪[K]`. -/
-theorem LinearMap.continuous_of_integer [Finite ι] (f : (ι → K) →ₗ[Valued.integer K] F) :
-    Continuous f :=
-  (f.extendScalarsOfIsLocalization (nonZeroDivisors (Valued.integer K)) K).continuous_on_pi
-
-/-- An `𝒪[K]`-linear map from a finite product of copies of `K` to a normed `K`-space carries
-bounded sets to bounded sets. -/
+/-- An `𝒪[K]`-linear map from a finite product of copies of `K` to a seminormed `K`-space
+carries bounded sets to bounded sets. -/
 theorem LinearMap.isBounded_image_of_integer [Finite ι] (f : (ι → K) →ₗ[Valued.integer K] F)
     {s : Set (ι → K)} (hs : IsBounded s) : IsBounded (f '' s) := by
   cases nonempty_fintype ι
@@ -199,18 +227,28 @@ end Integer
 
 section IntegerRestrict
 
-variable {K L : Type*} [NontriviallyNormedField K] [IsUltrametricDist K]
-  [NontriviallyNormedField L] [IsUltrametricDist L] (φ : K →+* L) (hφ : ∀ x, ‖φ x‖ ≤ ‖x‖)
+variable {K L : Type*} [NormedField K] [IsUltrametricDist K]
+  [NormedField L] [IsUltrametricDist L] (φ : K →+* L) (hφ : ∀ x, ‖φ x‖ ≤ ‖x‖)
 
 /-- A ring homomorphism of nonarchimedean fields that does not increase norms maps the valuation
 ring `𝒪[K]` into `𝒪[L]`; this is its restriction `𝒪[K] →+* 𝒪[L]`. -/
 noncomputable def RingHom.integerRestrict : Valued.integer K →+* Valued.integer L :=
-  φ.restrict _ _ fun x hx ↦ Valued.integer.mem_iff.2 ((hφ x).trans (Valued.integer.mem_iff.1 hx))
+  φ.restrict _ _ fun x hx ↦
+    Valued.integer.mem_iff_norm_le_one.mpr <|
+      (hφ x).trans (Valued.integer.mem_iff_norm_le_one.mp hx)
 
 /-- `RingHom.integerRestrict` acts as `φ` on the underlying elements. -/
 @[simp]
 theorem RingHom.coe_integerRestrict_apply (x : Valued.integer K) :
     (φ.integerRestrict hφ x : L) = φ x := (rfl)
+
+/-- Restricting the identity homomorphism of a nonarchimedean field to its valuation ring gives
+the identity homomorphism. -/
+@[simp]
+theorem RingHom.integerRestrict_id :
+    (RingHom.id K).integerRestrict (fun _ ↦ le_rfl) = RingHom.id (Valued.integer K) := by
+  ext x
+  simp
 
 /-- The restriction of a norm-nonincreasing homomorphism of nonarchimedean fields to their
 valuation rings is a local homomorphism: an element of `𝒪[K]` whose image has norm one has norm
@@ -218,8 +256,14 @@ one. It therefore induces the homomorphism of residue fields
 `IsLocalRing.ResidueField.map (φ.integerRestrict hφ) : 𝓀[K] →+* 𝓀[L]`. -/
 instance RingHom.isLocalHom_integerRestrict : IsLocalHom (φ.integerRestrict hφ) where
   map_nonunit x hx := by
-    rw [Valued.integer.isUnit_iff_norm_eq_one] at hx ⊢
-    exact le_antisymm (Valued.integer.norm_le_one x) (hx.symm.le.trans (hφ x))
+    by_contra hnu
+    have hlt : ‖(x : K)‖ < 1 := by
+      simpa [AddSubgroupClass.coe_norm] using
+        Valued.integer.mem_maximalIdeal_iff.mp ((mem_maximalIdeal _).mpr (mem_nonunits_iff.mpr hnu))
+    have hmem : φ.integerRestrict hφ x ∈ maximalIdeal (Valued.integer L) :=
+      Valued.integer.mem_maximalIdeal_iff.mpr <| by
+        simpa [AddSubgroupClass.coe_norm] using (hφ x).trans_lt hlt
+    exact (mem_nonunits_iff.mp ((mem_maximalIdeal _).mp hmem)) hx
 
 end IntegerRestrict
 
@@ -258,6 +302,15 @@ theorem Valued.integer.exists_seq_mem_maximalIdeal :
 end DenselyNormed
 
 namespace TauCeti
+
+/-- The maximal ideal `𝓂[K]` of the valuation ring `𝒪[K]` of a valued field is open, being the
+open unit ball around `0`. -/
+theorem isOpen_maximalIdeal_integer {K : Type*} [Field K] {Γ₀ : Type*}
+    [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀] : IsOpen (𝓂[K] : Set 𝒪[K]) := by
+  convert (Valued.isOpen_ball K 1).preimage (continuous_subtypeVal : Continuous ((↑) : 𝒪[K] → K))
+  ext x
+  simp [Valued.maximalIdeal, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
+    Valuation.Integer.not_isUnit_iff_valuation_lt_one]
 
 variable {K : Type*} [DenselyNormedField K] [IsUltrametricDist K]
 

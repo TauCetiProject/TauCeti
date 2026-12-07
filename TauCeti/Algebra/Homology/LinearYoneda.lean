@@ -6,12 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
+public import Mathlib.Algebra.Homology.HomologySequence
 public import Mathlib.CategoryTheory.Abelian.Ext
+public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import Mathlib.CategoryTheory.Limits.Preserves.Opposites
 import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
-import Mathlib.CategoryTheory.Preadditive.Yoneda.Limits
+import TauCeti.Algebra.Homology.Linear
+import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.CategoryTheory.Linear.Yoneda
 
 /-!
 # Morphisms from a chain complex into an object
@@ -31,10 +35,10 @@ which is exact when every term of `X` is projective: it takes short exact sequen
 coefficients to short exact sequences of cochain complexes. For singular chains this gives the long
 exact cohomology sequence of a short exact sequence of coefficients.
 
-It also sends coproducts of chain complexes to products of cochain complexes, with smallness
-measured in the universe of morphisms of the coefficient category. This uses Mathlib's
-`whiskering_linearYoneda` comparison with the Yoneda embedding (Kim Morrison) and the transfer
-of limit preservation across opposite categories (Markus Himmel).
+It also sends colimits of chain complexes, in particular coproducts, to limits of cochain
+complexes. This uses the preservation of limits by `Hom(-, Y)`
+(`CategoryTheory.preservesLimits_linearYoneda_obj`) and Mathlib's transfer of limit preservation
+across opposite categories (Markus Himmel).
 
 The functor and its action on homotopies require only a preadditive `k`-linear category.
 Preservation of degreewise split short exact sequences additionally uses kernels,
@@ -56,25 +60,34 @@ singular cohomology is obtained from the one of chain complexes.
   `TauCeti.ChainComplex.mono_biprod_lift_linearYonedaFunctor_map_op_of_epi_f` does the same for a
   degreewise epimorphism `X₂ ⊞ X₃ ⟶ X₄` and the map `Hom(X₄, Y) ⟶ Hom(X₂, Y) ⊞ Hom(X₃, Y)`.
 * `Homotopy.linearYonedaFunctorMap`: `Hom(-, Y)` takes a chain homotopy to a cochain homotopy.
-* `HomotopyEquiv.linearYonedaFunctorMap`: `Hom(-, Y)` takes a chain homotopy
-  equivalence to a cochain homotopy equivalence in the opposite direction.
+* `HomotopyEquiv.linearYonedaFunctorMap`,
+  `TauCeti.ChainComplex.homotopyEquivalences_linearYonedaFunctor_map`: `Hom(-, Y)` takes a chain
+  homotopy equivalence to a cochain homotopy equivalence in the opposite direction.
 * `ChainComplex.linearYonedaObjFunctor`: the functor `Y ↦ Hom(X, Y)` of the coefficients, with
   `ChainComplex.linearYonedaObjFunctorMap` the natural transformation induced by a chain map.
 * `ChainComplex.shortExact_map_linearYonedaObjFunctor`: for `X` with projective terms, `Hom(X, -)`
   preserves short exact sequences.
+* `TauCeti.ChainComplex.exists_d_comp_eq_of_δ_eq`: cochain representatives of the connecting
+  morphism of a coefficient sequence, for `X` with projective terms.
 * `TauCeti.ChainComplex.linearYonedaObjSingle₀Iso`: `Hom(-, Y)` sends the chain complex `X[0]`
   concentrated in degree zero to the cochain complex `Hom(X, Y)[0]`. It follows the unmerged Tau
   Ceti pull request https://github.com/TauCetiProject/TauCeti/pull/20882.
 * `ChainComplex.exactAt_linearYonedaObj_zero_iff` and
   `ChainComplex.exactAt_linearYonedaObj_succ_iff`: exactness of `Hom(K, Y)` for a chain complex
-  `K` indexed by `ℕ`, in terms of morphisms out of the terms of `K`.
+  `K` indexed by `ℕ`, in terms of morphisms out of the terms of `K`, and
+  `ChainComplex.exactAt_linearYonedaObj_iff` in a degree with neighbours on both sides, for any
+  indexing.
+* `ChainComplex.bijective_smul_homology_linearYonedaObj`: multiplication by a scalar `r` on the
+  cohomology of `Hom(X, Y)` is bijective when `r • 𝟙 Y` is an isomorphism, and
+  `ChainComplex.eq_zero_of_isOfFinAddOrder_homology_linearYonedaObj`: so this cohomology has no
+  torsion when every positive integer acts invertibly on `Y`.
 -/
 
 public section
 
 open CategoryTheory Limits Opposite
 
-universe w v u
+universe v u
 
 namespace TauCeti.ChainComplex
 
@@ -100,32 +113,27 @@ instance : (linearYonedaFunctor (α := α) k Y).Additive :=
   inferInstanceAs ((((linearYoneda k C).obj Y).rightOp.mapHomologicalComplex _).op ⋙
     HomologicalComplex.unopFunctor _ _).Additive
 
-/-- The contravariant chain-to-cochain functor `Hom(-, Y)` preserves products in the opposite
-category of chain complexes, equivalently it sends coproducts of chains to products of cochains.
-The index type is small in the universe of the morphisms of `C`. -/
-instance linearYonedaFunctor_preservesLimitsOfShape_discrete {ι : Type w} [Small.{v} ι]
-    [HasColimitsOfShape (Discrete ι) C] :
-    PreservesLimitsOfShape (Discrete ι) (linearYonedaFunctor (α := α) k Y) := by
-  let _ : PreservesLimitsOfShape (Discrete ι)ᵒᵖ ((linearYoneda k C).obj Y) := by
-    have hforget : (linearYoneda k C).obj Y ⋙ forget (ModuleCat.{v} k) = yoneda.obj Y :=
-      Functor.congr_obj (whiskering_linearYoneda k C) Y
-    let _ : PreservesLimitsOfShape (Discrete (Shrink.{v} ι))ᵒᵖ
-        ((linearYoneda k C).obj Y ⋙ forget (ModuleCat.{v} k)) :=
-      hforget ▸ inferInstance
-    -- The forgetful functor reflects limits of small shape. Shrinking the index type makes
-    -- that reflection available without identifying the index and morphism universes.
-    let _ : PreservesLimitsOfShape (Discrete (Shrink.{v} ι))ᵒᵖ ((linearYoneda k C).obj Y) :=
-      preservesLimitsOfShape_of_reflects_of_preserves _ (forget (ModuleCat.{v} k))
-    exact preservesLimitsOfShape_of_equiv
-      (Discrete.equivalence (equivShrink.{v} ι)).symm.op _
-  let _ : PreservesColimitsOfShape (Discrete ι) ((linearYoneda k C).obj Y).rightOp :=
-    preservesColimitsOfShape_rightOp _ _
-  let _ : PreservesLimitsOfShape (Discrete ι)
+/-- The contravariant chain-to-cochain functor `Hom(-, Y)` preserves limits of shape `J` in the
+opposite category of chain complexes, equivalently it sends colimits of shape `Jᵒᵖ` of chains to
+limits of cochains. -/
+instance linearYonedaFunctor_preservesLimitsOfShape {J : Type*} [Category* J]
+    [HasColimitsOfShape Jᵒᵖ C] :
+    PreservesLimitsOfShape J (linearYonedaFunctor (α := α) k Y) := by
+  let _ : PreservesLimitsOfShape J
       (((linearYoneda k C).obj Y).rightOp.mapHomologicalComplex (ComplexShape.down α)).op :=
     preservesLimitsOfShape_op _ _
-  exact inferInstanceAs (PreservesLimitsOfShape (Discrete ι)
+  exact inferInstanceAs (PreservesLimitsOfShape J
     ((((linearYoneda k C).obj Y).rightOp.mapHomologicalComplex _).op ⋙
       HomologicalComplex.unopFunctor _ _))
+
+/-- The contravariant chain-to-cochain functor `Hom(-, Y)` preserves products in the opposite
+category of chain complexes, equivalently it sends coproducts of chains to products of cochains. -/
+instance linearYonedaFunctor_preservesLimitsOfShape_discrete {ι : Type*}
+    [HasColimitsOfShape (Discrete ι) C] :
+    PreservesLimitsOfShape (Discrete ι) (linearYonedaFunctor (α := α) k Y) :=
+  have : HasColimitsOfShape (Discrete ι)ᵒᵖ C :=
+    hasColimitsOfShape_of_equivalence (Discrete.opposite ι).symm
+  inferInstance
 
 /-- `Hom(-, Y)` takes a chain homotopy between two chain maps `φ, ψ : X ⟶ X'` to a cochain
 homotopy between the two maps `Hom(X', Y) ⟶ Hom(X, Y)` obtained by precomposition. -/
@@ -164,6 +172,14 @@ lemma _root_.HomotopyEquiv.linearYonedaFunctorMap_inv
     {X X' : ChainComplex C α} (h : _root_.HomotopyEquiv X X') :
     (h.linearYonedaFunctorMap k Y).inv =
       (linearYonedaFunctor k Y).map h.inv.op := (rfl)
+
+/-- `Hom(-, Y)` takes a chain homotopy equivalence `φ : X ⟶ X'` to a cochain homotopy equivalence
+`Hom(X', Y) ⟶ Hom(X, Y)`. -/
+lemma homotopyEquivalences_linearYonedaFunctor_map {X X' : ChainComplex C α} {φ : X ⟶ X'}
+    (hφ : HomologicalComplex.homotopyEquivalences _ _ φ) :
+    HomologicalComplex.homotopyEquivalences _ _ ((linearYonedaFunctor k Y).map φ.op) := by
+  obtain ⟨e, rfl⟩ := hφ
+  exact ⟨e.linearYonedaFunctorMap k Y, e.linearYonedaFunctorMap_hom k Y⟩
 
 /-- `Hom(-, Y)` takes a chain map that is an epimorphism in every degree to a monomorphism. -/
 lemma mono_linearYonedaFunctor_map_op_of_epi_f {X X' : ChainComplex C α} (φ : X ⟶ X')
@@ -224,6 +240,8 @@ lemma linearYonedaFunctor_obj (X : (ChainComplex C α)ᵒᵖ) :
 @[simp]
 lemma linearYonedaFunctor_map_f_hom_apply {X X' : (ChainComplex C α)ᵒᵖ} (φ : X ⟶ X') (i : α)
     (g : (X.unop.linearYonedaObj k Y).X i) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, linearYoneda_obj_obj_carrier,
+      linearYonedaFunctor_obj]
     ConcreteCategory.hom (X := (X.unop.linearYonedaObj k Y).X i)
       (Y := (X'.unop.linearYonedaObj k Y).X i) (((linearYonedaFunctor k Y).map φ).f i) g =
         φ.unop.f i ≫ g := rfl
@@ -242,6 +260,8 @@ lemma _root_.ChainComplex.linearYonedaFunctor_map_smul_id {S : Type*} [CommRing 
 @[simp]
 lemma _root_.Homotopy.linearYonedaFunctorMap_hom_apply {X X' : ChainComplex C α} {φ ψ : X ⟶ X'}
     (h : Homotopy φ ψ) (i j : α) (g : (X'.linearYonedaObj k Y).X i) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, linearYoneda_obj_obj_carrier,
+      linearYonedaFunctor_obj]
     ConcreteCategory.hom (X := (X'.linearYonedaObj k Y).X i) (Y := (X.linearYonedaObj k Y).X j)
       ((h.linearYonedaFunctorMap k Y).hom i j) g = h.hom j i ≫ g := (rfl)
 
@@ -274,6 +294,25 @@ lemma _root_.ChainComplex.linearYonedaObjMap_comp (X : ChainComplex C α)
   -- The coefficient maps are postcomposition by definition (`linearYonedaObjMap_f_hom_apply`).
   ext i (a : X.X i ⟶ Y)
   exact (Category.assoc a g h).symm
+
+/-- Coefficient maps on cochain complexes are linear in the coefficient morphism: the coefficient
+map of `r • g` is `r` times the coefficient map of `g`. -/
+@[simp]
+lemma _root_.ChainComplex.linearYonedaObjMap_smul {S : Type*} [CommRing S] [Linear S C]
+    (X : ChainComplex C α) {Y Z : C} (r : S) (g : Y ⟶ Z) :
+    X.linearYonedaObjMap S (r • g) = r • X.linearYonedaObjMap S g := by
+  -- The coefficient maps are postcomposition by definition (`linearYonedaObjMap_f_hom_apply`).
+  ext i (a : X.X i ⟶ Y)
+  exact Linear.comp_smul _ _ _ a r g
+
+/-- Coefficient maps on cochain complexes are additive in the coefficient morphism: the coefficient
+map of `g + h` is the sum of the coefficient maps of `g` and `h`. -/
+@[simp]
+lemma _root_.ChainComplex.linearYonedaObjMap_add (X : ChainComplex C α) {Y Z : C} (g h : Y ⟶ Z) :
+    X.linearYonedaObjMap k (g + h) = X.linearYonedaObjMap k g + X.linearYonedaObjMap k h := by
+  -- The coefficient maps are postcomposition by definition (`linearYonedaObjMap_f_hom_apply`).
+  ext i (a : X.X i ⟶ Y)
+  exact Preadditive.comp_add _ _ _ a g h
 
 /-- Coefficient maps commute with the maps induced by chain maps: postcomposing with `g : Y ⟶ Z`
 and precomposing with `β : X ⟶ X'` can be done in either order. -/
@@ -310,6 +349,16 @@ lemma _root_.ChainComplex.iCycles_cyclesMap_linearYonedaObjMap_apply
       (X.linearYonedaObj k Y).iCycles i a ≫ g :=
   (ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i _ i) a).trans
     (X.linearYonedaObjMap_f_hom_apply k g i _)
+
+/-- The identity of a chain complex `X` induces the identity on the cohomology of `Hom(X, Y)`.
+The map is typed between `linearYonedaObj` complexes, as in the statements downstream that
+`rw` with it; the identity morphism's type is matched only up to unfolding
+`linearYonedaFunctor`. -/
+lemma _root_.ChainComplex.homologyMap_linearYonedaFunctor_map_id (X : ChainComplex C α) (i : α) :
+    HomologicalComplex.homologyMap (K := X.linearYonedaObj k Y) (L := X.linearYonedaObj k Y)
+      ((linearYonedaFunctor k Y).map (𝟙 X).op) i = 𝟙 _ := by
+  rw [op_id, CategoryTheory.Functor.map_id]
+  exact HomologicalComplex.homologyMap_id _ _
 
 section Elementwise
 
@@ -393,13 +442,7 @@ noncomputable def _root_.ChainComplex.linearYonedaObjFunctor (X : ChainComplex C
 
 instance _root_.ChainComplex.linearYonedaObjFunctor_additive (X : ChainComplex C α) :
     (X.linearYonedaObjFunctor k).Additive where
-  map_add {Y Z g h} := by
-    ext i (a : X.X i ⟶ Y)
-    -- The components of both sides send `a` to `a ≫ (g + h)` and `a ≫ g + a ≫ h`: the maps are
-    -- postcomposition by definition (`linearYonedaObjMap_f_hom_apply`), and sums of cochain maps
-    -- are computed degreewise and pointwise. `simp` cannot use the former, whose statement is
-    -- typed in `X.linearYonedaObj k Y` rather than in the image of the functor.
-    exact Preadditive.comp_add _ _ _ a g h
+  map_add {_ _ g h} := X.linearYonedaObjMap_add k g h
 
 /-- A chain map `β : X ⟶ X'` induces, by precomposition, a natural transformation from
 `Hom(X', -)` to `Hom(X, -)`. -/
@@ -435,6 +478,35 @@ lemma _root_.ChainComplex.shortExact_map_linearYonedaObjFunctor (X : ChainComple
     exact ⟨Projective.factorThru a S.g, Projective.factorThru_comp a S.g⟩
 
 end CoefficientSequence
+
+section Lift
+
+variable {X : _root_.ChainComplex C α} [∀ i, Projective (X.X i)] {S : ShortComplex C}
+  (hS : S.ShortExact)
+
+/-- **Cochain representatives of the connecting morphism of a coefficient sequence.** Let
+`0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0` be a short exact sequence of coefficients and `X` a chain complex with
+projective terms. If the cocycle `z` of `Hom(X, M₁)` in degree `p'` represents the image of
+`x ∈ Hᵖ(Hom(X, M₃))` under the connecting morphism, where `p + 1 = p'`, then `x` is represented by
+a cocycle `a` which lifts to a cochain `φ : X_p ⟶ M₂` whose coboundary is `z` followed by
+`M₁ ⟶ M₂`, on the nose. -/
+lemma exists_d_comp_eq_of_δ_eq (p p' : α) (hp : p + 1 = p')
+    (x : (X.linearYonedaObj k S.X₃).homology p) (z : (X.linearYonedaObj k S.X₁).cycles p')
+    (hz : (X.linearYonedaObj k S.X₁).homologyπ p' z =
+      (X.shortExact_map_linearYonedaObjFunctor k hS).δ p p' hp x) :
+    ∃ (φ : X.X p ⟶ S.X₂) (a : (X.linearYonedaObj k S.X₃).cycles p),
+      X.d p' p ≫ φ = (X.linearYonedaObj k S.X₁).iCycles p' z ≫ S.f ∧
+        φ ≫ S.g = (X.linearYonedaObj k S.X₃).iCycles p a ∧
+          (X.linearYonedaObj k S.X₃).homologyπ p a = x := by
+  obtain ⟨φ, a, hφ, ha, hx⟩ :=
+    (X.shortExact_map_linearYonedaObjFunctor k hS).moduleCat_exists_d_eq_of_δ_eq p p' hp x z
+      hz.symm
+  -- The maps of the coefficient sequence of cochain complexes are postcomposition.
+  refine ⟨φ, a, ?_, ?_, hx⟩
+  · exact hφ.trans (X.linearYonedaObjMap_f_hom_apply k S.f p' _)
+  · exact (X.linearYonedaObjMap_f_hom_apply k S.g p φ).symm.trans ha
+
+end Lift
 
 end Abelian
 
@@ -473,7 +545,22 @@ end Single
 
 section Exactness
 
-variable [Abelian C] [Linear k C] (K : _root_.ChainComplex C ℕ) (Y : C)
+variable [Abelian C] [Linear k C]
+
+/-- The complex `Hom(K, Y)` is exact in degree `i` exactly when every morphism `Kᵢ ⟶ Y` killed by
+the differential `Kₕ ⟶ Kᵢ` factors through the differential `Kᵢ ⟶ Kⱼ`, where `j + 1 = i` and
+`i + 1 = h`. -/
+theorem _root_.ChainComplex.exactAt_linearYonedaObj_iff (K : _root_.ChainComplex C α) (Y : C)
+    {j i h : α} (hji : j + 1 = i) (hih : i + 1 = h) :
+    (K.linearYonedaObj k Y).ExactAt i ↔
+      ∀ f : K.X i ⟶ Y, K.d h i ≫ f = 0 → ∃ g : K.X j ⟶ Y, K.d i j ≫ g = f := by
+  rw [HomologicalComplex.exactAt_iff' _ j i h ((ComplexShape.up α).prev_eq' hji)
+    ((ComplexShape.up α).next_eq' hih), ShortComplex.moduleCat_exact_iff]
+  -- The differentials of `Hom(K, Y)` are precomposition with those of `K`
+  -- (`ChainComplex.linearYonedaObj_d`), so both sides are the same statement.
+  rfl
+
+variable (K : _root_.ChainComplex C ℕ) (Y : C)
 
 /-- The complex `Hom(K, Y)` is exact in degree `0` exactly when every morphism `K₀ ⟶ Y` killed by
 the differential `K₁ ⟶ K₀` is zero. -/
@@ -496,13 +583,42 @@ killed by the differential `Kₙ₊₂ ⟶ Kₙ₊₁` factors through the diffe
 theorem _root_.ChainComplex.exactAt_linearYonedaObj_succ_iff (n : ℕ) :
     (K.linearYonedaObj k Y).ExactAt (n + 1) ↔
       ∀ f : K.X (n + 1) ⟶ Y, K.d (n + 2) (n + 1) ≫ f = 0 →
-        ∃ g : K.X n ⟶ Y, K.d (n + 1) n ≫ g = f := by
-  rw [HomologicalComplex.exactAt_iff' _ n (n + 1) (n + 2) (CochainComplex.prev_nat_succ n)
-    (by simp), ShortComplex.moduleCat_exact_iff]
-  -- The differentials of `Hom(K, Y)` are precomposition with those of `K`
-  -- (`ChainComplex.linearYonedaObj_d`), so both sides are the same statement.
-  rfl
+        ∃ g : K.X n ⟶ Y, K.d (n + 1) n ≫ g = f :=
+  K.exactAt_linearYonedaObj_iff k Y rfl rfl
 
 end Exactness
+
+section Scalar
+
+variable {k} [Abelian C] {S : Type*} [CommRing S] [Linear S C] {Y : C}
+
+/-- **A scalar acting invertibly on the coefficients acts invertibly on cohomology.** If `r • 𝟙 Y`
+is an isomorphism, then multiplication by `r` on the cohomology of `Hom(X, Y)` is bijective: it is
+the map induced by the coefficient map `r • 𝟙 Y`. -/
+theorem _root_.ChainComplex.bijective_smul_homology_linearYonedaObj (X : _root_.ChainComplex C α)
+    (i : α) {r : S} (hr : IsIso (r • 𝟙 Y)) :
+    Function.Bijective (fun x : (X.linearYonedaObj S Y).homology i ↦ r • x) := by
+  have h : HomologicalComplex.homologyMap (X.linearYonedaObjMap S (r • 𝟙 Y)) i = r • 𝟙 _ := by
+    rw [_root_.ChainComplex.linearYonedaObjMap_smul, _root_.ChainComplex.linearYonedaObjMap_id,
+      HomologicalComplex.homologyMap_smul, HomologicalComplex.homologyMap_id]
+  have hiso : IsIso (HomologicalComplex.homologyMap (X.linearYonedaObjMap S (r • 𝟙 Y)) i) :=
+    Functor.map_isIso (X.linearYonedaObjFunctor S ⋙ HomologicalComplex.homologyFunctor _ _ i)
+      (r • 𝟙 Y)
+  rw [h] at hiso
+  simpa only [ModuleCat.hom_smul, ModuleCat.hom_id, LinearMap.coe_smul, LinearMap.id_coe,
+    Pi.smul_def, id_eq] using
+    ConcreteCategory.bijective_of_isIso (r • 𝟙 ((X.linearYonedaObj S Y).homology i))
+
+/-- **Cohomology with uniquely divisible coefficients has no torsion.** If multiplication by every
+positive integer is an automorphism of `Y`, then every class of finite additive order in the
+cohomology of `Hom(X, Y)` vanishes. -/
+theorem _root_.ChainComplex.eq_zero_of_isOfFinAddOrder_homology_linearYonedaObj
+    (hY : ∀ m : ℕ, m ≠ 0 → IsIso ((m : S) • 𝟙 Y)) (X : _root_.ChainComplex C α) {i : α}
+    {x : (X.linearYonedaObj S Y).homology i} (hx : IsOfFinAddOrder x) : x = 0 := by
+  obtain ⟨m, hm, hmx⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.1 hx
+  refine (X.bijective_smul_homology_linearYonedaObj i (hY m hm.ne')).1 ?_
+  simp only [smul_zero, Nat.cast_smul_eq_nsmul, hmx]
+
+end Scalar
 
 end TauCeti.ChainComplex

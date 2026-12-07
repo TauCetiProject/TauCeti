@@ -21,11 +21,8 @@ commutator quotient, followed by left multiplication by `exp x`.
 * `TauCeti.Lie.expFDeriv_eq_exp_mul_banachDexpFactor`: the bundled operator formula.
 * `TauCeti.Lie.fderiv_exp_eq_exp_mul_banachDexpFactor`: the corresponding `fderiv` formula.
 * `TauCeti.Lie.fderiv_exp_apply_eq_exp_mul_integral`: the pointwise integral formula.
-
-## References
-
-* [Lie groups and the Lie algebra correspondence roadmap](https://github.com/TauCetiProject/TauCetiRoadmap/blob/main/TauCetiRoadmap/RepresentationTheory/LieGroups/README.md),
-  Deliverable A, Layer 1, "The conjugation formulas".
+* `TauCeti.Lie.fderiv_exp_apply_mul_sub_mul`: in the direction of a commutator `x y - y x` with the
+  base point, the derivative is the commutator `exp x * y - y * exp x`.
 -/
 
 public section
@@ -74,6 +71,16 @@ theorem fderiv_exp_eq_exp_mul_banachDexpFactor (x : R) :
     fderiv ℝ exp x =
       (ContinuousLinearMap.mul ℝ R (exp x)).comp (banachDexpFactor x) := by
   rw [TauCeti.fderiv_exp, expFDeriv_eq_exp_mul_banachDexpFactor]
+
+/-- The derivative of the exponential in the direction of a commutator with the base point is the
+commutator with the exponential: `D exp(x) (x y - y x) = exp x * y - y * exp x`. -/
+theorem fderiv_exp_apply_mul_sub_mul (x y : R) :
+    fderiv ℝ exp x (x * y - y * x) = exp x * y - y * exp x := by
+  have hx : exp x * exp (-x) = 1 := by
+    rw [← exp_add_of_commute (Commute.refl x).neg_right, add_neg_cancel, exp_zero]
+  rw [fderiv_exp_eq_exp_mul_banachDexpFactor, ContinuousLinearMap.comp_apply,
+    ← continuousCommutator_apply (𝕜 := ℝ), banachDexpFactor_continuousCommutator_apply,
+    ContinuousLinearMap.mul_apply', mul_sub, ← mul_assoc, ← mul_assoc, hx, one_mul]
 
 /-- The Fréchet derivative of the Banach-algebra exponential, applied to `y`, is left
 multiplication by `exp x` applied to the integral of conjugations along the exponential line. -/

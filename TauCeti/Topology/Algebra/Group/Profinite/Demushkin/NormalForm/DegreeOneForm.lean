@@ -233,10 +233,10 @@ private theorem gradedMap_eq_altClass_of_basis (ρ : gradedPiece p (freeProP p (
     (hℓ : ∀ k : Fin n, powerPartFunctional ρ (b (interleave hn k)) =
       if (k : ℕ) = 0 then c₀ else 0)
     (e : freeProP p (Fin n) ≃ₜ* freeProP p (Fin n))
-    (hed : ∀ k : Fin n, (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).continuousZModDualMap
+    (hed : ∀ k : Fin n, e.toContinuousMonoidHom.continuousZModDualMap
       (dualBasis p (Fin n) k) = b (interleave hn k)) :
-    gradedMap p (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
-      (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).continuous 1 ρ = altClass p n c₀ := by
+    gradedMap p e.toContinuousMonoidHom.toMonoidHom
+      e.toContinuousMonoidHom.continuous 1 ρ = altClass p n c₀ := by
   rw [(degreeOneBasis p (Fin n)).ext_elem_iff]
   rintro (k | ⟨⟨i, j⟩, hij⟩)
   · rw [degreeOneBasis_repr_gradedMap_inl, altClass_repr_inl, ← hℓ k, powerPartFunctional_apply,
@@ -270,8 +270,8 @@ private theorem exists_gradedMap_eq_altClass_of_basis (ρ : gradedPiece p (freeP
     (hℓ : ∀ k : Fin n, powerPartFunctional ρ (b (interleave hn k)) =
       if (k : ℕ) = 0 then c₀ else 0) :
     ∃ e : freeProP p (Fin n) ≃ₜ* freeProP p (Fin n),
-      gradedMap p (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
-        (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).continuous 1 ρ = altClass p n c₀ := by
+      gradedMap p e.toContinuousMonoidHom.toMonoidHom
+        e.toContinuousMonoidHom.continuous 1 ρ = altClass p n c₀ := by
   obtain ⟨e, he⟩ := exists_continuousMulEquiv_continuousZModDualMap_eq (interleaveEquiv hn b)
   exact ⟨e, gradedMap_eq_altClass_of_basis ρ hn b hb c₀ hℓ e fun k ↦ by
     rw [he, interleaveEquiv_dualBasis]⟩
@@ -289,8 +289,8 @@ private theorem exists_apply_eq_gradedMap_eq_altClass_of_basis
     (hb0 : ∀ x, ((b x).toMul (freeProPGen p n 0)).toAdd = if x = Sum.inr 0 then 1 else 0) :
     ∃ e : freeProP p (Fin n) ≃ₜ* freeProP p (Fin n),
       e (freeProPGen p n 0) = freeProPGen p n 0 ∧
-      gradedMap p (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
-        (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).continuous 1 ρ = altClass p n c₀ := by
+      gradedMap p e.toContinuousMonoidHom.toMonoidHom
+        e.toContinuousMonoidHom.continuous 1 ρ = altClass p n c₀ := by
   have hn0 : 0 < n := by omega
   have hx₀ : freeProPGen p n 0 = of ⟨0, hn0⟩ := freeProPGen_of_lt p hn0
   -- The interleaving of `b` leaves the values at `x₁` unchanged.
@@ -300,12 +300,12 @@ private theorem exists_apply_eq_gradedMap_eq_altClass_of_basis
     have hcoord : (dualBasis p (Fin n)).coord ⟨0, hn0⟩ ∘ₗ (interleaveEquiv hn b).toLinearMap =
         (dualBasis p (Fin n)).coord ⟨0, hn0⟩ := by
       refine (dualBasis p (Fin n)).ext fun k ↦ ?_
-      rw [LinearMap.comp_apply, LinearEquiv.coe_coe, interleaveEquiv_dualBasis,
+      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, interleaveEquiv_dualBasis,
         Module.Basis.coord_apply, dualBasis_repr, ← hx₀, hb0, Module.Basis.coord_apply,
         Module.Basis.repr_self, Finsupp.single_apply]
       simp only [interleave_eq_inr_zero_iff, Fin.ext_iff]
     have h := LinearMap.congr_fun hcoord χ
-    rw [LinearMap.comp_apply, LinearEquiv.coe_coe, Module.Basis.coord_apply, dualBasis_repr,
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Module.Basis.coord_apply, dualBasis_repr,
       Module.Basis.coord_apply, dualBasis_repr] at h
     exact Multiplicative.toAdd.injective h
   obtain ⟨e, he, hfix⟩ :=
@@ -375,8 +375,8 @@ private theorem exists_gradedMap_eq_altClass_zero (ρ : gradedPiece p (freeProP 
     (hnd : (degreeOneForm ρ).Nondegenerate) (halt : (degreeOneForm ρ).IsAlt)
     (hℓ : powerPartFunctional ρ = 0) :
     Even n ∧ ∃ e : freeProP p (Fin n) ≃ₜ* freeProP p (Fin n),
-      gradedMap p (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
-        (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).continuous 1 ρ = altClass p n 0 := by
+      gradedMap p e.toContinuousMonoidHom.toMonoidHom
+        e.toContinuousMonoidHom.continuous 1 ρ = altClass p n 0 := by
   obtain ⟨m, b, hb⟩ := halt.exists_basis_toMatrix_eq_J hnd
   have hn := even_of_basis b
   refine ⟨⟨m, by omega⟩, exists_gradedMap_eq_altClass_of_basis ρ hn b
@@ -390,8 +390,8 @@ private theorem exists_gradedMap_eq_altClass_one (ρ : gradedPiece p (freeProP p
     (hnd : (degreeOneForm ρ).Nondegenerate) (halt : (degreeOneForm ρ).IsAlt)
     (hℓ : powerPartFunctional ρ ≠ 0) :
     Even n ∧ ∃ e : freeProP p (Fin n) ≃ₜ* freeProP p (Fin n),
-      gradedMap p (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
-        (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).continuous 1 ρ = altClass p n 1 := by
+      gradedMap p e.toContinuousMonoidHom.toMonoidHom
+        e.toContinuousMonoidHom.continuous 1 ρ = altClass p n 1 := by
   -- `θ` represents `ℓ`: `B χ θ = ℓ χ` for every `χ`.
   obtain ⟨θ, hθ⟩ : ∃ θ, ∀ χ, degreeOneForm ρ χ θ = powerPartFunctional ρ χ :=
     ⟨((degreeOneForm ρ).toDual hnd).symm (-powerPartFunctional ρ), fun χ ↦ by
@@ -416,12 +416,12 @@ theorem exists_continuousMulEquiv_gradedMap_eq_gradedMk_demushkinWordNeTwo
     (ρ : gradedPiece p (freeProP p (Fin n)) 1) (hnd : (degreeOneForm ρ).Nondegenerate)
     (halt : (degreeOneForm ρ).IsAlt) :
     Even n ∧ ∃ e : freeProP p (Fin n) ≃ₜ* freeProP p (Fin n),
-      gradedMap p (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
-          (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).continuous 1 ρ =
+      gradedMap p e.toContinuousMonoidHom.toMonoidHom
+          e.toContinuousMonoidHom.continuous 1 ρ =
         gradedMk p (freeProP p (Fin n)) 1 ⟨demushkinWordNeTwo 0 n (freeProPGen p n),
           demushkinWordNeTwo_mem_pLowerCentralSeries_one (dvd_zero p) n _⟩ ∨
-      gradedMap p (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
-          (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).continuous 1 ρ =
+      gradedMap p e.toContinuousMonoidHom.toMonoidHom
+          e.toContinuousMonoidHom.continuous 1 ρ =
         gradedMk p (freeProP p (Fin n)) 1 ⟨demushkinWordNeTwo p n (freeProPGen p n),
           demushkinWordNeTwo_mem_pLowerCentralSeries_one dvd_rfl n _⟩ := by
   by_cases hℓ : powerPartFunctional ρ = 0
@@ -438,8 +438,8 @@ theorem exists_continuousMulEquiv_gradedMap_eq_gradedMk_demushkinWordNeTwo_zero_
     (hp : p = 2) (ρ : gradedPiece p (freeProP p (Fin n)) 1)
     (hnd : (degreeOneForm ρ).Nondegenerate) (halt : (degreeOneForm ρ).IsAlt) :
     Even n ∧ ∃ e : freeProP p (Fin n) ≃ₜ* freeProP p (Fin n),
-      gradedMap p (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
-          (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).continuous 1 ρ =
+      gradedMap p e.toContinuousMonoidHom.toMonoidHom
+          e.toContinuousMonoidHom.continuous 1 ρ =
         gradedMk p (freeProP p (Fin n)) 1 ⟨demushkinWordNeTwo 0 n (freeProPGen p n),
           demushkinWordNeTwo_mem_pLowerCentralSeries_one (dvd_zero p) n _⟩ := by
   have hℓ : powerPartFunctional ρ = 0 := by
@@ -463,8 +463,8 @@ private theorem exists_freeProPGen_zero_eq_gradedMap_eq_altClass
       if (k : ℕ) = 0 then c₀ else 0) :
     Even n ∧ ∃ e : freeProP p (Fin n) ≃ₜ* freeProP p (Fin n),
       e (freeProPGen p n 0) = freeProPGen p n 0 ∧
-      gradedMap p (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
-        (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).continuous 1 ρ = altClass p n c₀ := by
+      gradedMap p e.toContinuousMonoidHom.toMonoidHom
+        e.toContinuousMonoidHom.continuous 1 ρ = altClass p n c₀ := by
   rcases Nat.eq_zero_or_pos n with rfl | hn0
   · -- At rank zero there is nothing to fix and every class is the target class.
     have hx : freeProPGen p 0 0 = 1 := freeProPGen_eq_one_of_le p le_rfl
@@ -512,8 +512,8 @@ theorem exists_continuousMulEquiv_freeProPGen_zero_eq_gradedMap_eq_gradedMk_demu
       if (k : ℕ) = 0 then ((q / p : ℕ) : ZMod p) else 0) :
     Even n ∧ ∃ e : freeProP p (Fin n) ≃ₜ* freeProP p (Fin n),
       e (freeProPGen p n 0) = freeProPGen p n 0 ∧
-      gradedMap p (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
-          (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).continuous 1 ρ =
+      gradedMap p e.toContinuousMonoidHom.toMonoidHom
+          e.toContinuousMonoidHom.continuous 1 ρ =
         gradedMk p (freeProP p (Fin n)) 1 ⟨demushkinWordNeTwo q n (freeProPGen p n),
           demushkinWordNeTwo_mem_pLowerCentralSeries_one hq n _⟩ := by
   rw [gradedMk_demushkinWordNeTwo_eq_altClass hq]
@@ -550,9 +550,9 @@ theorem exists_continuousMulEquiv_freeProPGen_zero_eq_inv_mul_demushkinWordNeTwo
       halt hq hc
   refine ⟨hn, e, he0, ?_⟩
   set f : freeProP p (Fin n) →ₜ* freeProP p (Fin n) :=
-    (e : freeProP p (Fin n) →ₜ* freeProP p (Fin n))
+    e.toContinuousMonoidHom
   have hmem : f r ∈ pLowerCentralSeries p (freeProP p (Fin n)) 1 :=
-    f.toMonoidHom.map_pLowerCentralSeries_le f.continuous 1 ⟨r, r.2, rfl⟩
+    f.toMonoidHom.map_pLowerCentralSeries_le f.continuous 1 ⟨r, r.property, rfl⟩
   have hr' : gradedMk p (freeProP p (Fin n)) 1 ⟨f r, hmem⟩ =
       gradedMap p f.toMonoidHom f.continuous 1 (gradedMk p (freeProP p (Fin n)) 1 r) := by
     rw [gradedMap_gradedMk]
@@ -649,8 +649,8 @@ theorem exists_continuousMulEquiv_gradedMap_eq_of_not_isAlt
     (hnd : (degreeOneForm ρ).Nondegenerate) (hnalt : ¬ (degreeOneForm ρ).IsAlt)
     (hTnd : (degreeOneForm T).Nondegenerate) (hTnalt : ¬ (degreeOneForm T).IsAlt) :
     ∃ e : freeProP 2 (Fin n) ≃ₜ* freeProP 2 (Fin n),
-      gradedMap 2 (e : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).toMonoidHom
-        (e : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).continuous 1 ρ = T := by
+      gradedMap 2 e.toContinuousMonoidHom.toMonoidHom
+        e.toContinuousMonoidHom.continuous 1 ρ = T := by
   obtain ⟨φ⟩ := (isSymm_degreeOneForm_of_two rfl ρ).equivalent_of_finrank_eq
     (fun a ↦ isSquare_of_charTwo' a) hnd (fun h ↦ (hnalt h).elim)
     (isSymm_degreeOneForm_of_two rfl T) hTnd (fun h ↦ (hTnalt h).elim) rfl
@@ -939,8 +939,8 @@ the class of `x₁² (x₂, x₃) ⋯ (x_{n-1}, x_n)`. -/
 theorem exists_continuousMulEquiv_gradedMap_eq_gradedMk_demushkinWordTwoOdd
     (hnd : (degreeOneForm ρ).Nondegenerate) (hn : Odd n) {f : ℕ} (hf : 2 ≤ f) :
     ∃ e : freeProP 2 (Fin n) ≃ₜ* freeProP 2 (Fin n),
-      gradedMap 2 (e : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).toMonoidHom
-          (e : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).continuous 1 ρ =
+      gradedMap 2 e.toContinuousMonoidHom.toMonoidHom
+          e.toContinuousMonoidHom.continuous 1 ρ =
         gradedMk 2 (freeProP 2 (Fin n)) 1 ⟨demushkinWordTwoOdd f n (freeProPGen 2 n),
           demushkinWordTwoOdd_mem_pLowerCentralSeries_one (zero_lt_two.trans_le hf) n _⟩ :=
   exists_continuousMulEquiv_gradedMap_eq_of_not_isAlt ρ _ hnd
@@ -972,8 +972,8 @@ continuous automorphism of `F` carries `ρ` to the class of `x₁² (x₂, x₃)
 theorem exists_continuousMulEquiv_gradedMap_eq_gradedMk_demushkinWordTwoOddTop
     (hnd : (degreeOneForm ρ).Nondegenerate) (hn : Odd n) :
     ∃ e : freeProP 2 (Fin n) ≃ₜ* freeProP 2 (Fin n),
-      gradedMap 2 (e : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).toMonoidHom
-          (e : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).continuous 1 ρ =
+      gradedMap 2 e.toContinuousMonoidHom.toMonoidHom
+          e.toContinuousMonoidHom.continuous 1 ρ =
         gradedMk 2 (freeProP 2 (Fin n)) 1 ⟨demushkinWordTwoOddTop n (freeProPGen 2 n),
           demushkinWordTwoOddTop_mem_pLowerCentralSeries_one n _⟩ :=
   exists_continuousMulEquiv_gradedMap_eq_of_not_isAlt ρ _ hnd
@@ -991,8 +991,8 @@ theorem exists_continuousMulEquiv_gradedMap_eq_gradedMk_demushkinWordTwoEven
     (hnd : (degreeOneForm ρ).Nondegenerate) (hnalt : ¬ (degreeOneForm ρ).IsAlt) (hn : Even n)
     {a f : ℕ} (ha : 4 ∣ a) (hf : 2 ≤ f) :
     ∃ e : freeProP 2 (Fin n) ≃ₜ* freeProP 2 (Fin n),
-      gradedMap 2 (e : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).toMonoidHom
-          (e : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).continuous 1 ρ =
+      gradedMap 2 e.toContinuousMonoidHom.toMonoidHom
+          e.toContinuousMonoidHom.continuous 1 ρ =
         gradedMk 2 (freeProP 2 (Fin n)) 1 ⟨demushkinWordTwoEven a f n (freeProPGen 2 n),
           demushkinWordTwoEven_mem_pLowerCentralSeries_one (dvd_trans (Dvd.intro 2 rfl) ha)
             (zero_lt_two.trans_le hf) n _⟩ :=

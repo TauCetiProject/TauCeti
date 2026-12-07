@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.GaloisCohomology.Corestriction.Basic
 public import TauCeti.FieldTheory.GaloisCohomology.MuTwo.BrauerTorsion
-public import TauCeti.FieldTheory.GaloisCohomology.UnitsRestriction
+public import TauCeti.FieldTheory.GaloisCohomology.Units.Restriction
 
 /-!
 # Restriction and corestriction of mod-two Kummer classes
@@ -71,10 +71,6 @@ variable (K : Type u) [Field K] (L : Type u) [Field L] [Algebra K L]
   (σ : L →ₐ[K] SeparableClosure K)
 
 attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
-
-local instance (G : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G] :
-    ContinuousSMul G (trivialF2 G).V :=
-  (isSmoothDiscrete_trivialF2 G).continuousSMul
 
 variable [Invertible (2 : K)] [Invertible (2 : L)]
 
@@ -142,10 +138,9 @@ omit [Invertible (2 : K)] [Invertible (2 : L)] in
 composite `G_L ≃ Gal(Kˢ/σ(L)) ≤ G_K` used by `TauCeti.galoisResUnits`. -/
 private theorem galoisSubgroup_comp_eq_fixingSubgroup_comp :
     (ContinuousMonoidHom.subgroupSubtype (galoisSubgroup K L σ).toSubgroup).comp
-        (ContinuousMonoidHom.toContinuousMonoidHom (galoisSubgroupEquiv K L σ)) =
+        (ContinuousMonoidHom.ofClass (galoisSubgroupEquiv K L σ)) =
       (ContinuousMonoidHom.subgroupSubtype σ.fieldRange.fixingSubgroup).comp
-        (absoluteGaloisGroupEquivFixingSubgroup K L σ :
-          AbsoluteGaloisGroup L →ₜ* ↥σ.fieldRange.fixingSubgroup) :=
+        (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom :=
   ContinuousMonoidHom.ext fun g => AlgEquiv.ext fun y =>
     (galoisSubgroupEquiv_apply K L σ g y).trans
       (absoluteGaloisGroupEquivFixingSubgroup_apply K L σ g y).symm
@@ -172,8 +167,7 @@ theorem galoisRes_kummerClass (a : Kˣ) :
   have hres : explicitMap1 (AbsoluteGaloisGroup K) (KummerCoeff K 2) (AbsoluteGaloisGroup L)
       (KummerCoeff L 2)
       ((ContinuousMonoidHom.subgroupSubtype σ.fieldRange.fixingSubgroup).comp
-        (absoluteGaloisGroupEquivFixingSubgroup K L σ :
-          AbsoluteGaloisGroup L →ₜ* ↥σ.fieldRange.fixingSubgroup))
+        (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom)
       (kummerCoeffMap K 2 L σ) continuous_of_discreteTopology
       (fun g x => kummerCoeffMap_smul K 2 L σ g x) (kummerCocycleClass hα) =
         kummerCocycleClass hβ := by
@@ -204,8 +198,7 @@ private theorem kummerCocycleClass_norm {b : Lˣ} {β : (SeparableClosure L)ˣ}
         (isOpen_fixingSubgroup_fieldRange K L σ)
         (explicitMap1 (AbsoluteGaloisGroup L) (KummerCoeff L 2) ↥σ.fieldRange.fixingSubgroup
           (KummerCoeff K 2)
-          ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm :
-            ↥σ.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup L)
+          ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm).toContinuousMonoidHom
           (kummerCoeffMapSymm K 2 L σ) continuous_of_discreteTopology
           (kummerCoeffMapSymm_smul K 2 L σ) (kummerCocycleClass hβ)) := by
   have h := congrArg Multiplicative.toAdd
@@ -224,8 +217,7 @@ private theorem explicitCor1_kummerCocycleModTwoClass {b : Lˣ} {β : (Separable
         σ.fieldRange.fixingSubgroup (isOpen_fixingSubgroup_fieldRange K L σ)
         (explicitMap1 (AbsoluteGaloisGroup L) (trivialF2 (AbsoluteGaloisGroup L)).V
           ↥σ.fieldRange.fixingSubgroup (trivialF2 (AbsoluteGaloisGroup K)).V
-          ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm :
-            ↥σ.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup L)
+          ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm).toContinuousMonoidHom
           ((trivialF2Equiv _).trans (trivialF2Equiv _).symm).toAddMonoidHom
           continuous_of_discreteTopology
           (fun h x => by simp [Subgroup.smul_def, TopRep.distribMulAction_smul])
@@ -253,7 +245,7 @@ private theorem trivialF2CorMap_trivialF2Map_kummerClass
         separableClosureRingEquiv K L σ (g ((separableClosureRingEquiv K L σ).symm y)))
     (b : Lˣ) :
     trivialF2CorMap (AbsoluteGaloisGroup K) U hU 1
-        (trivialF2Map (ContinuousMonoidHom.toContinuousMonoidHom e.symm) 1 (kummerClass b)) =
+        (trivialF2Map (ContinuousMonoidHom.ofClass e.symm) 1 (kummerClass b)) =
       kummerClass (Algebra.normUnits K b) := by
   subst hUσ
   obtain rfl : e = absoluteGaloisGroupEquivFixingSubgroup K L σ :=
@@ -263,7 +255,7 @@ private theorem trivialF2CorMap_trivialF2Map_kummerClass
   obtain ⟨γ, hγ⟩ :=
     exists_pow_eq_units_map (isUnit_of_invertible (2 : K)) (Algebra.normUnits K b)
   have hmap := ConcreteCategory.congr_hom (eqToHom_comp_trivialF2Map
-    (ContinuousMonoidHom.toContinuousMonoidHom (absoluteGaloisGroupEquivFixingSubgroup K L σ).symm)
+    (ContinuousMonoidHom.ofClass (absoluteGaloisGroupEquivFixingSubgroup K L σ).symm)
     (ofDiscreteModule_trivialF2 _) (ofDiscreteModule_subgroup_trivialF2 _ _)
     ((trivialF2Equiv _).trans (trivialF2Equiv _).symm).toAddMonoidHom
     (fun h x => by simp [Subgroup.smul_def, TopRep.distribMulAction_smul])
@@ -297,8 +289,7 @@ including it into `(Kˢ)ˣ` and carrying it to `(Lˢ)ˣ` by `TauCeti.unitsCoeffM
 `μ₂(Lˢ)` and including it into `(Lˢ)ˣ`. Both composites send `0` to `1` and `1` to `-1`. -/
 private theorem resFunctor_map_comp_ofDiscreteModulePair :
     (TopRep.resFunctor ((ContinuousMonoidHom.subgroupSubtype σ.fieldRange.fixingSubgroup).comp
-        (absoluteGaloisGroupEquivFixingSubgroup K L σ :
-          AbsoluteGaloisGroup L →ₜ* ↥σ.fieldRange.fixingSubgroup) :
+        (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom :
           AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K)).map
         ((kummerCoeffIsoTrivialF2 K).inv ≫ kummerCoeffToUnits K 2) ≫
       ofDiscreteModulePair _ (unitsCoeffMap K L σ).toIntLinearMap (unitsCoeffMap_smul K L σ) =

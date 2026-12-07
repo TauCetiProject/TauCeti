@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Quotient
 public import Mathlib.Analysis.Normed.Lp.ProdLp
+public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
+import TauCeti.Analysis.Normed.Module.Quotient
 
 /-!
 # Compatible couples of normed spaces
@@ -41,8 +43,14 @@ We realise both spaces without choosing a norm on `V`:
 * `TauCeti.CompatibleCouple.norm_sumSpace_lt_iff`, `TauCeti.CompatibleCouple.le_norm_sumSpace_iff`:
   the infimum description of the sum norm.
 * `TauCeti.CompatibleCouple.refl`: the couple `(X, X)`, for which both norms are the norm of `X`.
-* `TauCeti.CompatibleCouple.swap`, `TauCeti.CompatibleCouple.sumSwap`: reversal of the endpoints
-  and the canonical isometric identification of their sum spaces.
+* `TauCeti.CompatibleCouple.swap`, `TauCeti.CompatibleCouple.interSwap`,
+  `TauCeti.CompatibleCouple.sumSwap`: reversal of the endpoints and the canonical isometric
+  identifications of their intersection and sum spaces.
+* `TauCeti.CompatibleCouple.smulSnd`: the couple with the norm of the second endpoint multiplied
+  by `‖c‖`, for a unit `c` of the scalars.
+* `TauCeti.CompatibleCouple.rescale`, `TauCeti.CompatibleCouple.rescaleSumEquiv`: the couple
+  `(a X₀, b X₁)` with endpoint norms multiplied by `‖a‖` and `‖b‖`, and the identification of its
+  sum space with that of `(X₀, X₁)`, sending `x₀ + x₁` to `a x₀ + b x₁`.
 
 ## References
 
@@ -122,7 +130,7 @@ theorem interSnd_apply (x : C.inter) : C.interSnd x = (x : X₀ × X₁).2 :=
   (rfl)
 
 theorem embed₀_interFst (x : C.inter) : C.embed₀ (C.interFst x) = C.embed₁ (C.interSnd x) :=
-  C.mem_inter_iff.1 x.2
+  C.mem_inter_iff.1 x.property
 
 theorem interFst_injective : Function.Injective C.interFst := by
   rintro ⟨⟨a₀, a₁⟩, ha⟩ ⟨⟨b₀, b₁⟩, hb⟩ h
@@ -397,6 +405,23 @@ theorem sumLift_unique {f : C.SumSpace →L[𝕜] W} (h₀ : f.comp C.fstToSum =
 
 end Lift
 
+/-- `sumLift T₀ T₁ h` has operator norm at most `max ‖T₀‖ ‖T₁‖`. -/
+theorem norm_sumLift_le {𝕜 X₀ X₁ V W : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup X₀] [NormedSpace 𝕜 X₀] [NormedAddCommGroup X₁] [NormedSpace 𝕜 X₁]
+    [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] [ContinuousAdd V]
+    [SeminormedAddCommGroup W] [NormedSpace 𝕜 W] (C : CompatibleCouple 𝕜 X₀ X₁ V)
+    (T₀ : X₀ →L[𝕜] W) (T₁ : X₁ →L[𝕜] W)
+    (h : ∀ x : C.inter, T₀ (C.interFst x) = T₁ (C.interSnd x)) :
+    ‖C.sumLift T₀ T₁ h‖ ≤ max ‖T₀‖ ‖T₁‖ :=
+  (C.sumKer.norm_liftQL_le _ _).trans <| ContinuousLinearMap.opNorm_le_bound _
+    (le_max_of_le_left (norm_nonneg T₀)) fun x =>
+      ((norm_add_le (T₀ x.fst) (T₁ x.snd)).trans (add_le_add
+        ((T₀.le_opNorm x.fst).trans
+          (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)))
+        ((T₁.le_opNorm x.snd).trans
+          (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _))))).trans_eq
+        (by rw [← mul_add, ← prod_norm_eq_of_L1])
+
 section Morphism
 
 variable {C} {Y₀ Y₁ W : Type*} [NormedAddCommGroup Y₀] [NormedSpace 𝕜 Y₀] [NormedAddCommGroup Y₁]
@@ -467,6 +492,28 @@ theorem swap_embed₁ : C.swap.embed₁ = C.embed₀ := (rfl)
 @[simp]
 theorem swap_swap : C.swap.swap = C := (rfl)
 
+/-- Exchanging the endpoints preserves the intersection norm and swaps the two coordinates. -/
+def interSwap : C.inter ≃ₗᵢ[𝕜] C.swap.inter where
+  toFun x := ⟨(x.val.2, x.val.1), C.swap.mem_inter_iff.2 (C.mem_inter_iff.1 x.property).symm⟩
+  invFun x := ⟨(x.val.2, x.val.1), C.mem_inter_iff.2 (C.swap.mem_inter_iff.1 x.property).symm⟩
+  left_inv _ := Subtype.ext <| Prod.ext rfl rfl
+  right_inv _ := Subtype.ext <| Prod.ext rfl rfl
+  map_add' _ _ := Subtype.ext <| Prod.ext rfl rfl
+  map_smul' _ _ := Subtype.ext <| Prod.ext rfl rfl
+  norm_map' x := (C.swap.norm_inter _).trans ((max_comm _ _).trans (C.norm_inter x).symm)
+
+@[simp] theorem coe_interSwap_fst (x : C.inter) : (C.interSwap x).val.1 = x.val.2 := (rfl)
+@[simp] theorem coe_interSwap_snd (x : C.inter) : (C.interSwap x).val.2 = x.val.1 := (rfl)
+theorem interFst_interSwap (x : C.inter) : C.swap.interFst (C.interSwap x) = C.interSnd x := by simp
+theorem interSnd_interSwap (x : C.inter) : C.swap.interSnd (C.interSwap x) = C.interFst x := by simp
+theorem interSwap_symm : C.interSwap.symm = C.swap.interSwap := by ext x <;> rfl
+@[simp] theorem swap_interSwap_interSwap (x : C.inter) :
+    C.swap.interSwap (C.interSwap x) = x := by
+  rw [← interSwap_symm, LinearIsometryEquiv.symm_apply_apply]
+@[simp] theorem interSwap_trans_swap_interSwap :
+    C.interSwap.trans C.swap.interSwap = .refl 𝕜 C.inter :=
+  LinearIsometryEquiv.ext C.swap_interSwap_interSwap
+
 section SwapSum
 
 variable [ContinuousAdd V] [T1Space V]
@@ -513,6 +560,12 @@ theorem sumSwap_sndToSum (x : X₁) : C.sumSwap (C.sndToSum x) = C.swap.fstToSum
 @[simp]
 theorem sumSwap_symm : C.sumSwap.symm = C.swap.sumSwap := (rfl)
 
+theorem swap_sumSwap_sumSwap (u : C.SumSpace) : C.swap.sumSwap (C.sumSwap u) = u := by
+  rw [← sumSwap_symm, LinearIsometryEquiv.symm_apply_apply]
+@[simp] theorem sumSwap_trans_swap_sumSwap :
+    C.sumSwap.trans C.swap.sumSwap = .refl 𝕜 C.SumSpace :=
+  LinearIsometryEquiv.ext C.swap_sumSwap_sumSwap
+
 @[simp]
 theorem sumSpaceEmbed_sumSwap (u : C.SumSpace) :
     C.swap.sumSpaceEmbed (C.sumSwap u) = C.sumSpaceEmbed u := by
@@ -520,6 +573,120 @@ theorem sumSpaceEmbed_sumSwap (u : C.SumSpace) :
   simp
 
 end SwapSum
+
+/-! ### Rescaling the endpoints -/
+
+section Rescale
+
+variable {a b : 𝕜} (ha : a ≠ 0) (hb : b ≠ 0)
+
+/-- The couple `(a X₀, b X₁)` for nonzero scalars `a`, `b`: the endpoints are `X₀` and `X₁`,
+embedded by `x ↦ C.embed₀ (a⁻¹ • x)` and `x ↦ C.embed₁ (b⁻¹ • x)`. An element `C.embed₀ x` of the
+ambient space is thus `(C.rescale ha hb).embed₀ (a • x)`, of norm `‖a‖ ‖x‖`: the first endpoint
+norm is multiplied by `‖a‖`, and the second by `‖b‖`. -/
+def rescale : CompatibleCouple 𝕜 X₀ X₁ V where
+  embed₀ := C.embed₀.comp (a⁻¹ • ContinuousLinearMap.id 𝕜 X₀)
+  embed₁ := C.embed₁.comp (b⁻¹ • ContinuousLinearMap.id 𝕜 X₁)
+  embed₀_injective := C.embed₀_injective.comp (smul_right_injective X₀ (inv_ne_zero ha))
+  embed₁_injective := C.embed₁_injective.comp (smul_right_injective X₁ (inv_ne_zero hb))
+
+@[simp]
+theorem rescale_embed₀_apply (x : X₀) : (C.rescale ha hb).embed₀ x = C.embed₀ (a⁻¹ • x) :=
+  (rfl)
+
+@[simp]
+theorem rescale_embed₁_apply (x : X₁) : (C.rescale ha hb).embed₁ x = C.embed₁ (b⁻¹ • x) :=
+  (rfl)
+
+/-- Rescaling by `1` and `1` does not change the couple. -/
+@[simp]
+theorem rescale_one : C.rescale one_ne_zero one_ne_zero = C := by
+  ext <;> simp
+
+section RescaleSum
+
+variable [ContinuousAdd V]
+
+/-- An element `(x₀, x₁)` of the intersection of `(X₀, X₁)` gives the element `(a x₀, b x₁)` of
+the intersection of `(a X₀, b X₁)`. -/
+theorem rescale_fstToSum_smul_interFst (x : C.inter) :
+    (C.rescale ha hb).fstToSum (a • C.interFst x) =
+      (C.rescale ha hb).sndToSum (b • C.interSnd x) :=
+  (C.rescale ha hb).sumSpace_ext (by simpa [ha, hb] using C.embed₀_interFst x)
+
+/-- An element `(y₀, y₁)` of the intersection of `(a X₀, b X₁)` gives the element
+`(a⁻¹ y₀, b⁻¹ y₁)` of the intersection of `(X₀, X₁)`. -/
+theorem fstToSum_inv_smul_interFst_rescale (y : (C.rescale ha hb).inter) :
+    C.fstToSum (a⁻¹ • (C.rescale ha hb).interFst y) =
+      C.sndToSum (b⁻¹ • (C.rescale ha hb).interSnd y) :=
+  C.sumSpace_ext (by simpa using (C.rescale ha hb).embed₀_interFst y)
+
+/-- The map `x₀ + x₁ ↦ a x₀ + b x₁` from the sum space of `(X₀, X₁)` to that of `(a X₀, b X₁)`. -/
+private def rescaleSumMap : C.SumSpace →L[𝕜] (C.rescale ha hb).SumSpace :=
+  C.sumLift ((C.rescale ha hb).fstToSum.comp (a • ContinuousLinearMap.id 𝕜 X₀))
+    ((C.rescale ha hb).sndToSum.comp (b • ContinuousLinearMap.id 𝕜 X₁))
+    (C.rescale_fstToSum_smul_interFst ha hb)
+
+/-- The map `y₀ + y₁ ↦ a⁻¹ y₀ + b⁻¹ y₁` from the sum space of `(a X₀, b X₁)` to that of
+`(X₀, X₁)`. -/
+private def rescaleSumMapInv : (C.rescale ha hb).SumSpace →L[𝕜] C.SumSpace :=
+  (C.rescale ha hb).sumLift (C.fstToSum.comp (a⁻¹ • ContinuousLinearMap.id 𝕜 X₀))
+    (C.sndToSum.comp (b⁻¹ • ContinuousLinearMap.id 𝕜 X₁))
+    (C.fstToSum_inv_smul_interFst_rescale ha hb)
+
+private theorem sumSpaceEmbed_rescaleSumMap (u : C.SumSpace) :
+    (C.rescale ha hb).sumSpaceEmbed (C.rescaleSumMap ha hb u) = C.sumSpaceEmbed u := by
+  obtain ⟨x₀, x₁, rfl⟩ := C.exists_fstToSum_add_sndToSum_eq u
+  simp [rescaleSumMap, ha, hb]
+
+private theorem sumSpaceEmbed_rescaleSumMapInv (v : (C.rescale ha hb).SumSpace) :
+    C.sumSpaceEmbed (C.rescaleSumMapInv ha hb v) = (C.rescale ha hb).sumSpaceEmbed v := by
+  obtain ⟨y₀, y₁, rfl⟩ := (C.rescale ha hb).exists_fstToSum_add_sndToSum_eq v
+  simp [rescaleSumMapInv]
+
+/-- The sum spaces of `(X₀, X₁)` and `(a X₀, b X₁)` are the same subspace of the ambient space
+(`sumSpaceEmbed_rescaleSumEquiv`); in terms of the endpoints, this identification sends
+`x₀ + x₁` to `a x₀ + b x₁` (`rescaleSumEquiv_fstToSum`, `rescaleSumEquiv_sndToSum`). -/
+def rescaleSumEquiv : C.SumSpace ≃L[𝕜] (C.rescale ha hb).SumSpace :=
+  ContinuousLinearEquiv.ofContinuousLinearMap (C.rescaleSumMap ha hb) (C.rescaleSumMapInv ha hb)
+    (ContinuousLinearMap.ext fun v => (C.rescale ha hb).sumSpace_ext <| by
+      simp [sumSpaceEmbed_rescaleSumMap, sumSpaceEmbed_rescaleSumMapInv])
+    (ContinuousLinearMap.ext fun u => C.sumSpace_ext <| by
+      simp [sumSpaceEmbed_rescaleSumMap, sumSpaceEmbed_rescaleSumMapInv])
+
+@[simp]
+theorem sumSpaceEmbed_rescaleSumEquiv (u : C.SumSpace) :
+    (C.rescale ha hb).sumSpaceEmbed (C.rescaleSumEquiv ha hb u) = C.sumSpaceEmbed u :=
+  C.sumSpaceEmbed_rescaleSumMap ha hb u
+
+@[simp]
+theorem sumSpaceEmbed_rescaleSumEquiv_symm (v : (C.rescale ha hb).SumSpace) :
+    C.sumSpaceEmbed ((C.rescaleSumEquiv ha hb).symm v) = (C.rescale ha hb).sumSpaceEmbed v :=
+  C.sumSpaceEmbed_rescaleSumMapInv ha hb v
+
+@[simp]
+theorem rescaleSumEquiv_fstToSum (x : X₀) :
+    C.rescaleSumEquiv ha hb (C.fstToSum x) = (C.rescale ha hb).fstToSum (a • x) :=
+  (C.rescale ha hb).sumSpace_ext (by simp [ha])
+
+@[simp]
+theorem rescaleSumEquiv_sndToSum (x : X₁) :
+    C.rescaleSumEquiv ha hb (C.sndToSum x) = (C.rescale ha hb).sndToSum (b • x) :=
+  (C.rescale ha hb).sumSpace_ext (by simp [hb])
+
+@[simp]
+theorem rescaleSumEquiv_symm_fstToSum (x : X₀) :
+    (C.rescaleSumEquiv ha hb).symm ((C.rescale ha hb).fstToSum x) = C.fstToSum (a⁻¹ • x) :=
+  C.sumSpace_ext (by simp)
+
+@[simp]
+theorem rescaleSumEquiv_symm_sndToSum (x : X₁) :
+    (C.rescaleSumEquiv ha hb).symm ((C.rescale ha hb).sndToSum x) = C.sndToSum (b⁻¹ • x) :=
+  C.sumSpace_ext (by simp)
+
+end RescaleSum
+
+end Rescale
 
 /-! ### The diagonal couple -/
 
@@ -560,7 +727,7 @@ theorem refl_sndToSum_sumSpaceEmbed (u : (refl 𝕜 X).SumSpace) :
 
 /-- For the couple `(X, X)` the intersection norm is the norm of `X`. -/
 theorem norm_refl_inter (x : (refl 𝕜 X).inter) : ‖x‖ = ‖(refl 𝕜 X).interFst x‖ := by
-  have h := (refl 𝕜 X).mem_inter_iff.1 x.2
+  have h := (refl 𝕜 X).mem_inter_iff.1 x.property
   simp only [refl_embed₀, refl_embed₁, ContinuousLinearMap.id_apply] at h
   rw [norm_inter, interFst_apply, h, max_self]
 
@@ -575,6 +742,42 @@ theorem norm_refl_sumSpaceEmbed (u : (refl 𝕜 X).SumSpace) :
   · simpa using (refl 𝕜 X).norm_fstToSum_le ((refl 𝕜 X).sumSpaceEmbed u)
 
 end Refl
+
+/-! ### Rescaling the second endpoint -/
+
+section SMulSnd
+
+/-- The couple `(X₀, X₁)` with the norm of the second endpoint multiplied by `‖c‖`, for a unit `c`
+of `𝕜`. Its second embedding is `x ↦ C.embed₁ (c⁻¹ • x)`, so the element `C.embed₁ x` of the
+ambient space is represented in the second endpoint by `c • x`, of norm `‖c‖ * ‖x‖`. For instance,
+with `c = 2`, `(refl ℂ ℂ).smulSnd c` is the couple `(ℂ, ℂ)` whose second endpoint norm is
+`2 |z|`. -/
+def smulSnd (c : 𝕜ˣ) : CompatibleCouple 𝕜 X₀ X₁ V where
+  embed₀ := C.embed₀
+  embed₁ := C.embed₁.comp ((ContinuousLinearEquiv.smulLeft c⁻¹ : X₁ ≃L[𝕜] X₁) : X₁ →L[𝕜] X₁)
+  embed₀_injective := C.embed₀_injective
+  embed₁_injective _ _ h := by simpa using C.embed₁_injective h
+
+@[simp]
+theorem smulSnd_embed₀ (c : 𝕜ˣ) : (C.smulSnd c).embed₀ = C.embed₀ :=
+  (rfl)
+
+@[simp]
+theorem smulSnd_embed₁_apply (c : 𝕜ˣ) (x : X₁) :
+    (C.smulSnd c).embed₁ x = C.embed₁ (c⁻¹ • x) :=
+  (rfl)
+
+@[simp]
+theorem smulSnd_one : C.smulSnd 1 = C := by
+  ext x <;> simp
+
+@[simp]
+theorem smulSnd_smulSnd (c d : 𝕜ˣ) : (C.smulSnd c).smulSnd d = C.smulSnd (d * c) := by
+  ext x
+  · simp
+  · simpa [mul_smul] using smul_comm d⁻¹ c⁻¹ (C.embed₁ x)
+
+end SMulSnd
 
 end CompatibleCouple
 

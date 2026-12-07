@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Hodge.HodgeForm
 public import TauCeti.Geometry.Hodge.TensorProduct.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
-import TauCeti.Analysis.InnerProductSpace.TensorProduct
+import TauCeti.Analysis.InnerProductSpace.TensorProduct.Basic
 import TauCeti.LinearAlgebra.SesquilinearForm.TorsionFree
 
 /-!
@@ -149,7 +149,7 @@ private theorem tmul_weilOperator_conj_self_pos (h : IsPolarization hℂ hs Q)
     (fun a b c d ↦ ?_) P.isSymm_hodgeForm P'.isSymm_hodgeForm (fun _ ↦ P.hodgeForm_self_pos)
     (fun _ ↦ P'.hodgeForm_self_pos) hx
   rw [Polarization.hodgeForm_apply, Polarization.hodgeForm_apply, Polarization.Q_def,
-    Polarization.Q_def, LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    Polarization.Q_def, LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Conjugation.tensorProduct_toEquiv_tmul, HodgeStructureOn.weilOperator_tensorProduct,
     TensorProduct.map_tmul, LinearMap.BilinForm.tensorDistrib_tmul, smul_eq_mul,
     latticeConjugation_toEquiv_apply, latticeConjugation_toEquiv_apply, mul_comm]

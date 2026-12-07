@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
+public import Mathlib.RingTheory.Adjoin.Basic
 
 /-!
 # Ore extensions by a skew derivation
@@ -116,6 +117,21 @@ theorem leibniz (δ : SigmaDerivation σ) (a b : R) :
 @[simp]
 theorem map_one (δ : SigmaDerivation σ) : δ 1 = 0 :=
   δ.map_one'
+
+/-- If `σ` and a skew derivation `δ` map a set `s` into the subalgebra it generates, then `δ`
+preserves that subalgebra. -/
+theorem apply_mem_adjoin (δ : SigmaDerivation σ) {s : Set R}
+    (hσ : ∀ x ∈ s, σ x ∈ Algebra.adjoin k s) (hδ : ∀ x ∈ s, δ x ∈ Algebra.adjoin k s) {x : R}
+    (hx : x ∈ Algebra.adjoin k s) : δ x ∈ Algebra.adjoin k s := by
+  have hσ' : Algebra.adjoin k s ≤ (Algebra.adjoin k s).comap σ :=
+    Algebra.adjoin_le fun y hy => hσ y hy
+  induction hx using Algebra.adjoin_induction with
+  | mem y hy => exact hδ y hy
+  | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
+  | add y z _ _ hy hz => rw [map_add]; exact add_mem hy hz
+  | mul y z hy' _ hy hz =>
+    rw [leibniz]
+    exact add_mem (mul_mem (hσ' hy') hz) (mul_mem hy ‹_›)
 
 end SigmaDerivation
 
@@ -286,7 +302,8 @@ private theorem xOperator_monomial (a : R) (n : ℕ) :
     xOperator (σ := σ) (δ := δ) (monomial n a) =
       monomial (n + 1) (σ a) + monomial n (δ a) := by
   simp only [xOperator, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    LinearEquiv.coe_coe, leftCoeffLinearEquiv_apply, toFinsupp_monomial, Finsupp.lsum_single,
+    LinearEquiv.coe_toLinearMap, leftCoeffLinearEquiv_apply, toFinsupp_monomial,
+    Finsupp.lsum_single,
     LinearMap.add_apply, AlgHom.toLinearMap_apply, SigmaDerivation.coe_toLinearMap]
 
 private def regularRepresentation : OreExtension σ δ →ₗ[k] Module.End k (OreExtension σ δ) :=
@@ -300,7 +317,8 @@ private theorem regularRepresentation_monomial (a : R) (n : ℕ) :
     regularRepresentation (σ := σ) (δ := δ) (monomial n a) =
       Algebra.lsmul k k (OreExtension σ δ) a * xOperator ^ n := by
   simp only [regularRepresentation, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    LinearEquiv.coe_coe, leftCoeffLinearEquiv_apply, toFinsupp_monomial, Finsupp.lsum_single,
+    LinearEquiv.coe_toLinearMap, leftCoeffLinearEquiv_apply, toFinsupp_monomial,
+    Finsupp.lsum_single,
     LinearMap.flip_apply, LinearMap.mul_apply', AlgHom.toLinearMap_apply]
 
 @[no_expose] instance : Mul (OreExtension σ δ) := ⟨fun p q => regularRepresentation p q⟩
@@ -446,6 +464,10 @@ theorem C_mul (a b : R) : C (σ := σ) (δ := δ) (a * b) = C a * C b := by
 theorem smul_eq_C_mul (a : R) (p : OreExtension σ δ) : a • p = C a * p := by
   rw [← monomial_zero_left, monomial_mul_apply, pow_zero, one_apply_eq_self]
 
+/-- Left scalar multiplication by `R` associates with multiplication in `R[X; σ, δ]`. -/
+instance instIsScalarTowerSelf : IsScalarTower R (OreExtension σ δ) (OreExtension σ δ) where
+  smul_assoc a p q := by rw [smul_eq_C_mul, smul_eq_C_mul, smul_eq_mul, smul_eq_mul, mul_assoc]
+
 @[simp]
 theorem coeff_C_mul (a : R) (p : OreExtension σ δ) (n : ℕ) :
     coeff (C a * p) n = a * coeff p n := by
@@ -544,6 +566,34 @@ theorem coeff_X_mul_succ (p : OreExtension σ δ) (n : ℕ) :
       · subst m
         simp [add_comm, add_left_comm]
       · simp [h, h']
+
+/-- Right multiplication of `a Xⁿ` by `X` raises its degree by one. -/
+theorem monomial_mul_X (n : ℕ) (a : R) :
+    monomial (σ := σ) (δ := δ) n a * X = monomial (n + 1) a := by
+  rw [← C_mul_X_pow_eq_monomial, mul_assoc, ← pow_succ, C_mul_X_pow_eq_monomial]
+
+/-- Right multiplication by `X` clears the constant left coefficient. -/
+@[simp]
+theorem coeff_mul_X_zero (p : OreExtension σ δ) : coeff (p * X) 0 = 0 := by
+  induction p using induction_on with
+  | zero => simp
+  | add n a p _ _ ih => rw [add_mul, coeff_add, monomial_mul_X, coeff_monomial, ih]; simp
+
+/-- Right multiplication by `X` shifts left coefficients upward by one. -/
+@[simp]
+theorem coeff_mul_X_succ (p : OreExtension σ δ) (n : ℕ) :
+    coeff (p * X) (n + 1) = coeff p n := by
+  induction p using induction_on with
+  | zero => simp
+  | add m a p _ _ ih => rw [add_mul, coeff_add, monomial_mul_X, coeff_monomial, ih]; simp
+
+/-- Right multiplication by `Xᵐ` shifts left coefficients upward by `m`. -/
+@[simp]
+theorem coeff_mul_X_pow_add (p : OreExtension σ δ) (n m : ℕ) :
+    coeff (p * X ^ m) (n + m) = coeff p n := by
+  induction m with
+  | zero => simp
+  | succ m ih => rw [pow_succ, ← mul_assoc, ← Nat.add_assoc, coeff_mul_X_succ, ih]
 
 section UniversalProperty
 

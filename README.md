@@ -49,7 +49,7 @@ Humans can raise issues against the code, and leave implementation (and review) 
 The hourly dependency updater selects the newest successfully built Mathlib master commit
 whose full cache it can verify. It opens one bot bump PR and keeps that target fixed while
 workers repair TauCeti, saving partial source repairs between sessions. Full CI, axiom audits,
-review, and Bors integration must pass before it lands. The next hourly run selects another
+review, and merge queue staging must pass before it lands. The next hourly run selects another
 recent target. Downstream-reports remains external reporting and does not control these updates.
 
 ## Relationship to Lean Pool
@@ -67,7 +67,7 @@ When a PR is opened, CI normally checks changed modules: the full Mathlib enviro
 
 PR contributors can push further commits, or respond to review comments, in order to solicit updated reviews.
 
-We've built the infrastructure to fire these reviews automatically on each PR (and on a `/review` comment), but it is currently switched off. For now, reviews are run from the command line.
+We've built the infrastructure to fire these reviews automatically on each PR (and on a `/review` comment), but it is currently switched off. For now, reviewers' TauCeti workers run reviews from the command line; they pick up new PRs and new commits themselves, with no fixed delay.
 
 You can also run the same review yourself from the command line, on your own Claude and/or Codex subscription instead of the project's metered API budget, using the `tauceti-review` tool in [TauCetiReview](https://github.com/TauCetiProject/TauCetiReview). With [uv](https://docs.astral.sh/uv/):
 
@@ -85,30 +85,52 @@ The rubrics are **adversarial**, including instructions to find mis-formalizatio
 We also have prototype systems for "meta review", using human and AI judges to do A/B testing of reviews, so that we can quantitatively evaluate review quality, and how models and rubrics feed into this quality.
 
 Content CI builds and audits the mathematics without running regression suites for
-the CI machinery. **Infrastructure tests** runs those suites separately, only when
-`scripts/` or `.github/` changes. Its results do not gate content builds, merge
-statuses, lint, or cache publication.
+the CI machinery. Those suites live with the shared tooling and run in
+[TauCetiTools](https://github.com/TauCetiProject/TauCetiTools) CI. Their results do not
+gate content builds, merge statuses, lint, or cache publication.
 
-Human-owned infrastructure changes still require human review. After reviewing a PR,
-repository admins can issue `bors r+` or `bors merge`: bors records approval
-for the accepted head and merge base, requests trusted CI, and owns testing and
-landing the change.
-This approval waives only the restricted-path rule; builds, audits, Lake configuration
-attestation and pin/size guards still apply. A push, changed merge base or `bors r-`
-requires fresh approval. Both bors and CI check the approving account's current GitHub
-repository admin role; removing that role invalidates its scope authority.
-Other users follow the existing review policy. See the
-[bors rollout and behavior documentation](https://github.com/TauCetiProject/bors-ng/blob/master/deploy/manual-approval.md).
+Namespace runners are off, and PR routing no longer lists them. Turning them back on
+needs a `tauceti.toml` change as well as the Actions variables; see
+[Namespace runner controls](scripts/namespace-controls.md).
+
+## Merging
+
+Tau Ceti lands pull requests through its own AI merge queue, gerat. (It replaced Bors, and some
+names still say `bors`.) A pull request whose AI review is all-green on its current head, and whose
+CI passes, is admitted automatically: nobody needs to post a command. The queue groups admitted pull
+requests into staging batches, builds and audits each batch, and lands it on `main`.
+
+Human-owned infrastructure changes still require human review. After reviewing such a pull request,
+a repository admin comments `gerat r+`. The queue records the approval for that head and merge base,
+stages it, and owns testing and landing it. This approval waives only the restricted-path rule;
+builds, audits, Lake configuration attestation and pin/size guards still apply. Both the queue and
+CI check the approving account's current GitHub repository admin role; removing that role
+invalidates its scope authority. Other users follow the existing review policy.
+
+The commands are comments with the command on its own line: `gerat r+` (approve this head),
+`gerat r-` (withdraw an approval), `gerat p=<n>` (priority) and `gerat ping`. The old `bors`
+spelling still works, but please use `gerat`. `try` and `retry` are not supported.
+
+- A push to a pull request whose approval is still waiting withdraws the approval; approve the new
+  head.
+- Once a pull request is in a staging batch (it carries the `bors-staging` label), the approved
+  revision is what lands. Commits pushed after that do not land with it, so don't push to it; open a
+  follow-up pull request once it lands.
+- Each pull request's live progress through the queue is at
+  `https://ci-data.taucetiproject.org/queue/pr/<number>` (readable without JavaScript), and the whole
+  queue is at https://taucetiproject.org/ci/#queue. A landed pull request is closed with the title
+  prefix `[Merged by Bors] - `.
 
 Stacked PRs are prohibited, including drafts: land prerequisites first, then rebase and
-submit a standalone diff. The trusted [no-stacking policy](scripts/stack-policy.md)
+submit a standalone diff. The trusted [no-stacking policy](https://github.com/TauCetiProject/TauCetiTools/blob/main/tauceti_tools/assets/scripts/stack-policy.md)
 checks current source evidence, comments and closes confirmed stacks, and blocks their
-bors admission. Keep/hold/human labels do not exempt stacks. Reviewers should follow
+merge queue admission. Keep/hold/human labels do not exempt stacks. Reviewers should follow
 the same policy; shared files, imports and roadmap areas alone do not establish stacking.
 
 ## Changing labels by comment
 
-Anyone who can comment can add or remove the labels below, without triage access.
+Anyone who can comment can add or remove the general labels below, without triage access.
+The author-only `self-tested` command is described separately below.
 Post a new issue or pull request conversation comment with the exact label on its own
 line to add it, or prefix it with `-` to remove it. For example:
 
@@ -132,7 +154,27 @@ Review bodies and inline review comments are not processed.
 
 A hold does not withdraw a contribution already admitted to staging or exempt a PR from
 the no-stacking policy. Generated CI, review, queue, and roadmap-attribution labels are
-managed by their owning automation and cannot be changed by comment commands.
+managed by their owning automation and cannot be changed by comment commands, except
+`self-tested` as described below.
+
+The author of a pull request may also post `self-tested` to add the `self-tested` label,
+or `-self-tested` to remove it. Comments from anyone else, and comments on issues, are
+ignored for this label. The label is a persistent declaration that the author runs local verification: leave it in
+place through fix and rebase pushes, and remove it if verification fails or is incomplete.
+The label counts from any author. Admission checks source scope directly; no separate Actions
+receipt is required. Since the label skips PR CI, admission also runs PR CI's diff guards (the
+ones `lake lint` runs) on the exact head, and explains on the PR any head that fails them.
+If a PR build runs on the current head and fails, the label is removed and the PR follows the
+ordinary failed-build path. Reviews on the current head and staging tests still run.
+
+## Depending on Tau Ceti
+
+Pin a tagged commit: a toolchain tag such as `v4.36.0`, or a nightly snapshot tag
+`main-YYYY-MM-DD`, never an untagged commit of `main`, which is not security-audited. A
+`main-YYYY-MM-DD` tag is nightly-verified and security-audited and always has a clean-build map in
+the trusted Lake cache. Toolchain tags are security-audited except the older ones listed in
+[docs/toolchain-tags.md](docs/toolchain-tags.md#what-a-tag-promises). A toolchain tag without a trusted map builds from source. Tagged commits are the only TauCeti pins
+[Palomar](https://palomar-registry.org) accepts. See [docs/toolchain-tags.md](docs/toolchain-tags.md#which-commits-to-pin).
 
 ## Mathlib dependency
 
@@ -260,10 +302,15 @@ settings to `GITHUB_ENV` that disable caching and restoration. The loop exports 
 `lake build`, allowing missing outputs to be compiled from source.
 
 `lake test` runs the inexpensive local axiom checks on changed modules and the module-system
-check. `lake lint` runs source guards, source style, shim checks and changed-module environment
-and documentation lint. They calculate scope offline from local Git history, including edits
-and new files. Full transitive axiom and declaration-ownership audits remain in staging CI.
-Use `--iofail` explicitly: it rejects informational output as PR/staging builds do.
+check. `lake lint` runs source guards, source style, shim checks, changed-module environment
+and documentation lint, and PR CI's diff guards: review size (3000 added lines, 2000 removed
+lines, 2000 files; a Lake-pin bump is exempt from the line caps), new `.lean` files of at most
+1250 lines, and changes only under `TauCeti/`, `TauCeti.lean`, the Lake pins and
+`docbuild/docs/references.bib`. They calculate scope offline from local Git history, against the
+merge base with the canonical `main`, including edits and new library files; untracked files
+outside `TauCeti/` are ignored. `lake lint -- --base <rev>` measures from another base. Full
+transitive axiom and declaration-ownership audits remain in staging CI. Use `--iofail`
+explicitly: it rejects informational output as PR/staging builds do.
 
 The cache stores each revision's outputs under the toolchain that built them, and the script looks
 back through ancestors of your checkout to find the nearest published one. So expect a full rebuild

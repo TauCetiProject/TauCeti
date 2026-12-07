@@ -7,16 +7,18 @@ module
 
 public import Mathlib.Topology.Coherent
 public import Mathlib.Topology.CompactOpen
+public import Mathlib.Topology.Compactness.CompactlyGeneratedSpace
+import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
-# Coherent covers: gluing maps, products and compact subsets
+# Coherent covers: gluing maps, products, compact subsets and compact generation
 
 A space `X` carries the topology coherent with a family of subsets `S i`
 (`Topology.IsCoherentWith (Set.range S)`) when a set is open as soon as its trace on each `S i` is
 open in `S i`. The union of the skeleta of a CW complex carries such a topology, and so does any
 space covered by a family of subsets each point has a neighbourhood in.
 
-When the `S i` cover `X`, this file records three consequences.
+When the `S i` cover `X`, this file records four consequences.
 
 * Continuous maps on the `S i` which agree on overlaps glue to a continuous map on `X`
   (`ContinuousMap.liftCoherent`). This is the coherent analogue of Mathlib's
@@ -25,6 +27,16 @@ When the `S i` cover `X`, this file records three consequences.
 * If `Z` is locally compact, then `Z × X` carries the topology coherent with the products
   `Z × S i` (`Topology.IsCoherentWith.univ_prod`). In particular, with `Z` the unit interval,
   homotopies defined on the `S i` and agreeing on overlaps glue to a homotopy on `X`.
+* If `X` and `Z` are the unions of increasing sequences `A n` and `B n` of locally compact
+  subspaces and carry the topologies coherent with them, then `X × Z` carries the topology
+  coherent with the products `A n ×ˢ B n` (`Topology.IsCoherentWith.prod`), although neither
+  factor need be locally compact. Around a point of a set whose traces on the `A n ×ˢ B n` are
+  open, the tube lemma and the local compactness of the `A n` and `B n` grow compact
+  neighbourhoods `P k ×ˢ Q k` inside it stage by stage
+  (`TauCeti.exists_mem_nhdsSetWithin_isCompact_prod_subset`). The unions of the `P k` and of the
+  `Q k` are open, as each `P k` is a neighbourhood of the previous one within an `A n`
+  (`Topology.IsCoherentWith.isOpen_iUnion_of_mem_nhdsSetWithin`). This is Hatcher's argument for
+  products of CW complexes with countably many cells.
 * If `X` is `T1` and the cover is an increasing sequence `A 0 ⊆ A 1 ⊆ ⋯`, every compact subset
   of `X` lies in some `A n` (`Topology.IsCoherentWith.exists_subset_of_isCompact`), so maps from
   compact spaces factor through a finite stage.
@@ -32,12 +44,25 @@ When the `S i` cover `X`, this file records three consequences.
 The covering hypothesis cannot be dropped in the second statement: points outside every `S i`
 form an open discrete subspace of `X`, while their products with `Z` need not be discrete.
 
+A space carrying the topology coherent with compactly generated subspaces is compactly generated
+(`Topology.IsCoherentWith.uCompactlyGeneratedSpace`). With the third statement, the product of two
+`k_ω`-spaces, unions of increasing sequences of compact Hausdorff subspaces carrying the topologies
+coherent with them, is compactly generated.
+
 Finally, a set is closed as soon as it meets every member of the family in a closed subset of `X`
 (`Topology.IsCoherentWith.isClosed_of_forall_isClosed_inter`), a restatement of
 `Topology.IsCoherentWith.isClosed_iff` with intersections in place of preimages in the subtypes.
+
+## References
+
+* A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Appendix, Theorem A.6.
+* S. P. Franklin and B. V. Smith Thomas, *A survey of `k_ω`-spaces*, Topology Proc. 2 (1977),
+  111–124.
 -/
 
 public section
+
+universe u
 
 open Set
 
@@ -63,10 +88,81 @@ theorem univ_prod [LocallyCompactSpace Z] (hS : IsCoherentWith (range S)) (hSX :
     refine hS.continuous_iff.2 <| forall_mem_range.2 fun i ↦ ?_
     rw [continuousOn_iff_continuous_domRestrict]
     have hc : Continuous fun p : S i × Z ↦ g (p.2, p.1) :=
-      (hg' i).comp_continuous (continuous_snd.prodMk (continuous_subtype_val.comp continuous_fst))
-        fun p ↦ ⟨mem_univ _, p.1.2⟩
+      (hg' i).comp_continuous (continuous_snd.prodMk (continuous_subtypeVal.comp continuous_fst))
+        fun p ↦ ⟨mem_univ _, p.1.property⟩
     exact (ContinuousMap.curry ⟨_, hc⟩).continuous
   exact continuous_eval.comp ((hG.comp continuous_snd).prodMk continuous_fst)
+
+/-- **Open unions of growing sets.** In a space carrying the topology coherent with an increasing
+sequence `A n`, an increasing sequence of sets `P k`, each a neighbourhood of the previous one
+within `A (k + 1)`, has an open union. -/
+theorem isOpen_iUnion_of_mem_nhdsSetWithin {A P : ℕ → Set X} (hA : Monotone A)
+    (hAc : IsCoherentWith (range A)) (hPm : Monotone P)
+    (hP : ∀ k, P (k + 1) ∈ 𝓝ˢ[A (k + 1)] (P k)) : IsOpen (⋃ k, P k) := by
+  refine hAc.isOpen_iff.2 <| forall_mem_range.2 fun n ↦ isOpen_iff_forall_mem_open.2 fun z hz ↦ ?_
+  obtain ⟨k, hk⟩ := mem_iUnion.1 hz
+  -- An open set around `P (max k n) ∋ z` has its trace on `A n` in `P (max k n + 1)`.
+  obtain ⟨O, hO, hPO, hOP⟩ := mem_nhdsSetWithin.1 (hP (max k n))
+  exact ⟨(Subtype.val ⁻¹' O : Set (A n)),
+    fun (w : A n) (hw : (w : X) ∈ O) ↦ mem_iUnion.2 ⟨_, hOP ⟨hw, hA (by omega) w.property⟩⟩,
+    hO.preimage continuous_subtypeVal, hPO (hPm (le_max_left k n) hk)⟩
+
+/-- **Products of `k_ω`-spaces.** Let `X` and `Z` be the unions of increasing sequences `A n` and
+`B n` of subsets, locally compact in their subspace topologies, and carry the topologies coherent
+with them. Then `X × Z` carries the topology coherent with the products `A n ×ˢ B n`. For
+`k_ω`-spaces the `A n` and `B n` are compact Hausdorff. -/
+theorem prod {A : ℕ → Set X} {B : ℕ → Set Z} (hA : Monotone A) (hAc : IsCoherentWith (range A))
+    (hAX : ⋃ n, A n = univ) (hAL : ∀ n, LocallyCompactSpace (A n)) (hB : Monotone B)
+    (hBc : IsCoherentWith (range B)) (hBZ : ⋃ n, B n = univ)
+    (hBL : ∀ n, LocallyCompactSpace (B n)) :
+    IsCoherentWith (range fun n ↦ A n ×ˢ B n) := by
+  refine ⟨fun U hU ↦ isOpen_iff_forall_mem_open.2 fun ⟨x, z⟩ hxz ↦ ?_⟩
+  -- The stages of the construction: compact `P ⊆ A j` and `Q ⊆ B j` with `P ×ˢ Q ⊆ U`.
+  let Stage (j : ℕ) (PQ : Set X × Set Z) : Prop :=
+    IsCompact PQ.1 ∧ IsCompact PQ.2 ∧ PQ.1 ⊆ A j ∧ PQ.2 ⊆ B j ∧ PQ.1 ×ˢ PQ.2 ⊆ U
+  -- A stage at `j` has a stage at `j + 1` as neighbourhoods within `A (j + 1)` and `B (j + 1)`,
+  -- as the trace of `U` on `A (j + 1) ×ˢ B (j + 1)` is open.
+  have step (j : ℕ) (PQ : Set X × Set Z) (h : Stage j PQ) : ∃ PQ', Stage (j + 1) PQ' ∧
+      PQ'.1 ∈ 𝓝ˢ[A (j + 1)] PQ.1 ∧ PQ'.2 ∈ 𝓝ˢ[B (j + 1)] PQ.2 := by
+    have := hAL (j + 1)
+    have := hBL (j + 1)
+    have hPA := h.2.2.1.trans (hA j.le_succ)
+    have hQB := h.2.2.2.1.trans (hB j.le_succ)
+    have hUj : U ∈ 𝓝ˢ[A (j + 1) ×ˢ B (j + 1)] (PQ.1 ×ˢ PQ.2) := by
+      have := mem_nhdsSet_subtype_iff_nhdsSetWithin.1
+        ((hU _ (mem_range_self (j + 1))).mem_nhdsSet.2 (preimage_mono h.2.2.2.2))
+      rw [Subtype.image_preimage_coe, inter_eq_right.2 (prod_mono hPA hQB)] at this
+      exact Filter.mem_of_superset this (image_preimage_subset _ _)
+    obtain ⟨P', hP', Q', hQ', hPQ'⟩ :=
+      TauCeti.exists_mem_nhdsSetWithin_isCompact_prod_subset h.1 h.2.1 hPA hQB hUj
+    exact ⟨(P', Q'), hPQ', hP', hQ'⟩
+  choose! next hnext hnextA hnextB using step
+  obtain ⟨N, hxN, hzN⟩ : ∃ N, x ∈ A N ∧ z ∈ B N := by
+    obtain ⟨n, hn⟩ := mem_iUnion.1 (hAX ▸ mem_univ x)
+    obtain ⟨m, hm⟩ := mem_iUnion.1 (hBZ ▸ mem_univ z)
+    exact ⟨max n m, hA (le_max_left n m) hn, hB (le_max_right n m) hm⟩
+  -- The stages grown from `({x}, {z})`; their unions are open and their product lies in `U`.
+  let seq (k : ℕ) : Set X × Set Z := Nat.rec ({x}, {z}) (fun k PQ ↦ next (N + k) PQ) k
+  have hseq (k : ℕ) : Stage (N + k) (seq k) := by
+    induction k with
+    | zero => exact ⟨isCompact_singleton, isCompact_singleton, singleton_subset_iff.2 hxN,
+        singleton_subset_iff.2 hzN, by simpa [seq] using hxz⟩
+    | succ k ih => exact hnext _ _ ih
+  have hP (k : ℕ) := hnextA (N + k) (seq k) (hseq k)
+  have hQ (k : ℕ) := hnextB (N + k) (seq k) (hseq k)
+  -- Each stage lies in the next, a neighbourhood of it within a larger `A n` or `B n`.
+  have hPm : Monotone fun k ↦ (seq k).1 := monotone_nat_of_le_succ fun k y hy ↦
+    principal_inter_le_nhdsSetWithin (hP k) ⟨hy, hA (Nat.le_succ _) ((hseq k).2.2.1 hy)⟩
+  have hQm : Monotone fun k ↦ (seq k).2 := monotone_nat_of_le_succ fun k y hy ↦
+    principal_inter_le_nhdsSetWithin (hQ k) ⟨hy, hB (Nat.le_succ _) ((hseq k).2.2.2.1 hy)⟩
+  refine ⟨(⋃ k, (seq k).1) ×ˢ ⋃ k, (seq k).2, ?_,
+    (isOpen_iUnion_of_mem_nhdsSetWithin hA hAc hPm fun k ↦
+      nhdsSetWithin_mono_right (hA (by omega)) (hP k)).prod
+    (isOpen_iUnion_of_mem_nhdsSetWithin hB hBc hQm fun k ↦
+      nhdsSetWithin_mono_right (hB (by omega)) (hQ k)),
+    ⟨mem_iUnion.2 ⟨0, rfl⟩, mem_iUnion.2 ⟨0, rfl⟩⟩⟩
+  rw [← iUnion_prod_of_monotone hPm hQm]
+  exact iUnion_subset fun k ↦ (hseq k).2.2.2.2
 
 /-- **Compact subsets of an increasing union lie in a finite stage.** If a `T1` space `X` is the
 union of an increasing sequence `A n` and carries the topology coherent with it, then every compact
@@ -83,13 +179,22 @@ theorem exists_subset_of_isCompact [T1Space X] {A : ℕ → Set X} (hA : Monoton
     refine hAc.isClosed_iff.2 <| forall_mem_range.2 fun m ↦ Finite.isClosed ?_
     refine ((finite_Iio m).image x).preimage Subtype.val_injective.injOn |>.subset fun y hy ↦ ?_
     obtain ⟨k, hk⟩ := hE hy
-    exact ⟨k, lt_of_not_ge fun hmk ↦ hxA k (hk ▸ hA hmk y.2), hk⟩
+    exact ⟨k, lt_of_not_ge fun hmk ↦ hxA k (hk ▸ hA hmk y.property), hk⟩
   have hfin : (range x).Finite :=
     (hK.of_isClosed_subset (hcl _ Subset.rfl) (range_subset_iff.2 hxK)).finite <|
       isDiscrete_iff_forall_mem_exists_isClosed.2 fun E hE ↦ ⟨E, hcl E hE, inter_eq_left.2 hE⟩
   choose n hn using fun y ↦ mem_iUnion.1 (hAX ▸ mem_univ y)
   obtain ⟨m, hm⟩ := (hfin.image n).bddAbove
   exact hxA m (hA (hm (mem_image_of_mem n (mem_range_self m))) (hn (x m)))
+
+/-- A space carrying the topology coherent with a family of compactly generated subspaces is
+compactly generated. -/
+theorem uCompactlyGeneratedSpace (hS : IsCoherentWith (range S))
+    (hSc : ∀ i, UCompactlyGeneratedSpace.{u} (S i)) : UCompactlyGeneratedSpace.{u} X :=
+  uCompactlyGeneratedSpace_of_isOpen fun _ hs ↦ hS.isOpen_iff.2 <| forall_mem_range.2 fun i ↦
+    have := hSc i
+    UCompactlyGeneratedSpace.isOpen fun K f ↦
+      hs K ((⟨Subtype.val, continuous_subtypeVal⟩ : C(S i, X)).comp f)
 
 end Topology.IsCoherentWith
 
@@ -125,5 +230,5 @@ theorem Topology.IsCoherentWith.isClosed_of_forall_isClosed_inter {X : Type*} [T
     {S : Set (Set X)} (hS : IsCoherentWith S) {t : Set X} (ht : ∀ s ∈ S, IsClosed (t ∩ s)) :
     IsClosed t := by
   refine hS.isClosed_iff.2 fun s hs ↦ ?_
-  have := (ht s hs).preimage (continuous_subtype_val (p := (· ∈ s)))
+  have := (ht s hs).preimage (continuous_subtypeVal (p := (· ∈ s)))
   rwa [preimage_inter, Subtype.coe_preimage_self, inter_univ] at this

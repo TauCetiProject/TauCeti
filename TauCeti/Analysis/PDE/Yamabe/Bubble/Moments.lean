@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Yamabe.Bubble.Basic
 public import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 public import Mathlib.NumberTheory.Harmonic.Defs
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
@@ -62,6 +63,12 @@ and the second moment of `U²`, which grow like `t⁴ log (1 / t)` as `t → 0`.
   the truncated moments of the powers of the bubble profile,
   `TauCeti.setIntegral_ball_norm_sub_rpow_mul_div_add_norm_sub_sq_pow` and
   `TauCeti.abs_setIntegral_ball_norm_sub_rpow_mul_div_add_norm_sub_sq_pow_sub_mul_log_le`.
+* `TauCeti.Yamabe.integrableOn_bubbleRadialWeight`,
+  `TauCeti.Yamabe.integrableOn_sq_mul_bubbleRadialWeight`,
+  `TauCeti.Yamabe.integral_bubbleRadialWeight_pos`,
+  `TauCeti.Yamabe.sub_two_mul_integral_sq_mul_bubbleRadialWeight`,
+  `TauCeti.Yamabe.pow_mul_integral_Ioi_bubbleRadialWeight_le`: integrability, positivity, second
+  moment identity, and tail decay of `bubbleRadialWeight`.
 
 ## References
 
@@ -102,6 +109,8 @@ private lemma energyMoment_eq (hn : finrank ℝ E ≠ 2) {p : ℝ} (hp : 0 ≤ p
   rw [norm_fderiv_bubble_sq ht, bubble_rpow_criticalExponent hn ht,
     Real.rpow_add' (norm_nonneg _) (by linarith : 0 < p + 2).ne', Real.rpow_two]
   ring
+
+section CriticalMoments
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
@@ -175,7 +184,12 @@ theorem tendsto_integral_norm_sub_rpow_mul_bubble_rpow_criticalExponent
   filter_upwards [self_mem_nhdsWithin] with t ht
   rw [integral_norm_sub_rpow_mul_bubble_rpow_criticalExponent μ hn hp.le hpn ht b]
 
-omit [FiniteDimensional ℝ E] in
+end CriticalMoments
+
+section EnergyIntegrable
+
+variable [MeasurableSpace E] [BorelSpace E]
+
 /-- In dimension `n > 2`, the moment of order `0 ≤ p < n - 2` about the centre of the
 Dirichlet-energy density of a bubble is integrable for every additive Haar measure. -/
 theorem integrable_norm_sub_rpow_mul_norm_fderiv_bubble_sq
@@ -188,6 +202,12 @@ theorem integrable_norm_sub_rpow_mul_norm_fderiv_bubble_sq
   have h := (integrable_norm_sub_rpow_mul_bubble_rpow_criticalExponent μ hn.ne' (p := p + 2)
     (by linarith) (by linarith) ht b).const_mul ((((finrank ℝ E : ℝ) - 2) / (2 * t)) ^ 2)
   exact h.congr (.of_forall fun x ↦ (energyMoment_eq hn.ne' hp ht b x).symm)
+
+end EnergyIntegrable
+
+section EnergyIntegral
+
+variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 /-- The moment of order `0 ≤ p < n - 2` about the centre of the Dirichlet-energy density of a
 bubble, for an additive Haar measure `μ`.  It scales as `t ^ p`; the excluded endpoint
@@ -214,7 +234,12 @@ theorem integral_norm_sub_rpow_mul_norm_fderiv_bubble_sq
     beta (((finrank ℝ E : ℝ) + p + 2) / 2) (((finrank ℝ E : ℝ) - p - 2) / 2)) *
       (2 ^ (finrank ℝ E - 3) * hC + (((finrank ℝ E : ℝ) - 2) / (2 * t)) ^ 2 * t ^ 2 * htwo_pow)
 
-omit [FiniteDimensional ℝ E] in
+end EnergyIntegral
+
+section EnergyTendsto
+
+variable [MeasurableSpace E] [BorelSpace E]
+
 /-- Every positive Dirichlet-energy moment of order less than `n - 2` tends to zero as the
 bubble scale tends to zero from above, for any additive Haar measure. -/
 theorem tendsto_integral_norm_sub_rpow_mul_norm_fderiv_bubble_sq
@@ -236,7 +261,13 @@ theorem tendsto_integral_norm_sub_rpow_mul_norm_fderiv_bubble_sq
   filter_upwards [self_mem_nhdsWithin] with t ht
   rw [integral_norm_sub_rpow_mul_norm_fderiv_bubble_sq μ hp.le hpn ht b]
 
+end EnergyTendsto
+
 /-! ### Finite moments of the square -/
+
+section SquareRescale
+
+variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 /-- The square moment against an arbitrary real weight rescales by `t ^ (p + 2)`, with the
 weight pulled back along `z ↦ b + t • z`. No integrability or restriction on the moment order or
@@ -270,7 +301,8 @@ theorem integral_mul_norm_sub_rpow_mul_bubble_sq_eq_mul (μ : Measure E) [μ.IsA
   rw [htrans, hscale, integral_congr_ae (.of_forall hpoint), integral_const_mul,
     ← mul_assoc, hpower]
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+end SquareRescale
+
 private lemma squareMoment_profile {p : ℝ} {t : ℝ} (ht : 0 < t)
     (hn : 2 ≤ finrank ℝ E) (b x : E) :
     ‖x - b‖ ^ p * bubble t b x ^ 2 =
@@ -304,7 +336,10 @@ private lemma squareMoment_profile {p : ℝ} {t : ℝ} (ht : 0 < t)
   simp only [hnorm, hbubble, hprofile, div_eq_mul_inv]
   ring
 
-omit [FiniteDimensional ℝ E] in
+section SquareMoments
+
+variable [MeasurableSpace E] [BorelSpace E]
+
 /-- The moment of order `0 ≤ p < n - 4` of the square of a bubble is integrable for every
 additive Haar measure. -/
 theorem integrable_norm_sub_rpow_mul_bubble_sq
@@ -322,7 +357,6 @@ theorem integrable_norm_sub_rpow_mul_bubble_sq
   exact (hscaled.comp_sub_right b).congr
     (.of_forall fun x ↦ (squareMoment_profile ht hn b x).symm)
 
-omit [FiniteDimensional ℝ E] in
 /-- The moment of order `0 ≤ p < n - 4` of `U²` equals
 `n μ(B(0,1)) 2^(n-3) Β((n+p)/2, (n-p-4)/2) t^(p+2)`.
 The excluded endpoint `p = n - 4` is the logarithmic case. -/
@@ -358,6 +392,8 @@ theorem integral_norm_sub_rpow_mul_bubble_sq
   rw [htwo]
   ring
 
+end SquareMoments
+
 /-! ### Truncated moments at the logarithmic endpoint
 
 The moments of order `n` of `U ^ pₙ` (in dimension `n ≠ 2` with `n > 0`), of order `n - 2` of
@@ -366,7 +402,14 @@ moments truncated to a ball are computed instead.  Each density is a power of th
 `2 t / (t² + ‖x - b‖²)`, so these are specializations of
 `TauCeti.setIntegral_ball_norm_sub_rpow_mul_div_add_norm_sub_sq_pow`. -/
 
-omit [FiniteDimensional ℝ E] in
+section TruncatedCritical
+
+variable [MeasurableSpace E]
+
+section Borel
+
+variable [BorelSpace E]
+
 /-- The truncated moment of order `n` of the critical bubble density, in dimension `n ≠ 2`, over
 the ball `B(b, R)`. It grows like `n |B(0, 1)| 2 ^ (n - 1) t ^ n log (1 + (R / t)²)`, and the
 correction is the partial logarithmic series in `w = R² / (t² + R²)`. -/
@@ -382,7 +425,6 @@ theorem setIntegral_ball_norm_sub_rpow_mul_bubble_rpow_criticalExponent
   simp_rw [bubble_rpow_criticalExponent hn ht b]
   exact setIntegral_ball_norm_sub_rpow_mul_div_add_norm_sub_sq_pow μ hn₀.ne' (by ring) hR b
 
-omit [FiniteDimensional ℝ E] in
 /-- The truncated moment of order `n` of the critical bubble density, in dimension `n ≠ 2`,
 differs from `n |B(0, 1)| 2 ^ (n - 1) t ^ n log (1 + (R / t)²)` by at most
 `n |B(0, 1)| 2 ^ (n - 1) t ^ n H_{n - 1}`. -/
@@ -400,7 +442,8 @@ theorem abs_setIntegral_ball_norm_sub_rpow_mul_bubble_rpow_criticalExponent_sub_
   exact abs_setIntegral_ball_norm_sub_rpow_mul_div_add_norm_sub_sq_pow_sub_mul_log_le μ hn₀.ne'
     (by ring) ht hR b
 
-omit [FiniteDimensional ℝ E] [BorelSpace E] in
+end Borel
+
 /-- In dimension `n > 2`, the truncated energy moment of order `n - 2` is `((n - 2) / (2 t))²`
 times the truncated critical moment of order `n`. -/
 private lemma setIntegral_ball_energyMoment_eq (μ : Measure E) (hn : 2 < finrank ℝ E) {t : ℝ}
@@ -414,7 +457,8 @@ private lemma setIntegral_ball_energyMoment_eq (μ : Measure E) (hn : 2 < finran
   simp_rw [energyMoment_eq hn.ne' hp ht b, sub_add_cancel]
   exact integral_const_mul _ _
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+end TruncatedCritical
+
 /-- The constant of the truncated energy moment: in dimension `n > 2`,
 `((n - 2) / (2 t))² 2 ^ (n - 1) t ^ n = (n - 2)² 2 ^ (n - 3) t ^ (n - 2)`. -/
 private lemma energyMoment_const (hn : 2 < finrank ℝ E) {t : ℝ} (ht : 0 < t) (a y : ℝ) :
@@ -430,7 +474,10 @@ private lemma energyMoment_const (hn : 2 < finrank ℝ E) {t : ℝ} (ht : 0 < t)
   field_simp
   ring
 
-omit [FiniteDimensional ℝ E] in
+section TruncatedEnergyAndSquare
+
+variable [MeasurableSpace E] [BorelSpace E]
+
 /-- The truncated moment of order `n - 2` of the Dirichlet-energy density of a bubble, in
 dimension `n > 2`, over the ball `B(b, R)`. It grows like
 `(n - 2)² n |B(0, 1)| 2 ^ (n - 3) t ^ (n - 2) log (1 + (R / t)²)`; in dimension `6` this is the
@@ -447,7 +494,6 @@ theorem setIntegral_ball_norm_sub_rpow_mul_norm_fderiv_bubble_sq
     setIntegral_ball_norm_sub_rpow_mul_bubble_rpow_criticalExponent μ (by omega) hn.ne' ht hR b,
     energyMoment_const hn ht]
 
-omit [FiniteDimensional ℝ E] in
 /-- The truncated moment of order `n - 2` of the Dirichlet-energy density of a bubble, in
 dimension `n > 2`, differs from `(n - 2)² n |B(0, 1)| 2 ^ (n - 3) t ^ (n - 2) log (1 + (R / t)²)`
 by at most `(n - 2)² n |B(0, 1)| 2 ^ (n - 3) t ^ (n - 2) H_{n - 1}`. -/
@@ -466,7 +512,6 @@ theorem abs_setIntegral_ball_norm_sub_rpow_mul_norm_fderiv_bubble_sq_sub_mul_log
     ← energyMoment_const hn ht, ← mul_sub, abs_mul, abs_of_nonneg (by positivity)]
   exact mul_le_mul_of_nonneg_left h (by positivity)
 
-omit [FiniteDimensional ℝ E] in
 /-- The truncated moment of order `n - 4` of the square of a bubble, in dimension `n > 2`, over
 the ball `B(b, R)`. It grows like `n |B(0, 1)| 2 ^ (n - 3) t ^ (n - 2) log (1 + (R / t)²)`; in
 dimension `6` this is the second moment of `U²`. -/
@@ -483,7 +528,6 @@ theorem setIntegral_ball_norm_sub_rpow_mul_bubble_sq
   rw [setIntegral_ball_norm_sub_rpow_mul_div_add_norm_sub_sq_pow μ (by omega)
     (by push_cast [Nat.cast_sub hn.le]; ring) hR b, Nat.sub_sub]
 
-omit [FiniteDimensional ℝ E] in
 /-- The truncated moment of order `n - 4` of the square of a bubble, in dimension `n > 2`,
 differs from `n |B(0, 1)| 2 ^ (n - 3) t ^ (n - 2) log (1 + (R / t)²)` by at most
 `n |B(0, 1)| 2 ^ (n - 3) t ^ (n - 2) H_{n - 3}`. -/
@@ -502,7 +546,6 @@ theorem abs_setIntegral_ball_norm_sub_rpow_mul_bubble_sq_sub_mul_log_le
     (by push_cast [Nat.cast_sub hn.le]; ring) ht hR b
   simpa only [Nat.sub_sub, Nat.reduceAdd] using h
 
-omit [FiniteDimensional ℝ E] in
 /-- In dimension six, the truncated scalar second moment of a bubble square is an explicit
 logarithmic term minus a partial logarithmic series. -/
 theorem setIntegral_ball_norm_sub_sq_mul_bubble_sq_of_finrank_eq_six
@@ -517,7 +560,6 @@ theorem setIntegral_ball_norm_sub_sq_mul_bubble_sq_of_finrank_eq_six
   norm_num only [hn, Nat.cast_ofNat, Nat.reduceSub, Real.rpow_two, Nat.reducePow] at h
   linear_combination h
 
-omit [FiniteDimensional ℝ E] in
 /-- In dimension six, the scalar second moment differs from its logarithmic leading term
 by at most `48 |B(0,1)| t⁴ H₃`. -/
 theorem abs_setIntegral_ball_norm_sub_sq_mul_bubble_sq_sub_mul_log_le_of_finrank_eq_six
@@ -534,5 +576,84 @@ theorem abs_setIntegral_ball_norm_sub_sq_mul_bubble_sq_sub_mul_log_le_of_finrank
       6 * μ.real (ball (0 : E) 1) * (8 * t ^ 4 * y) =
         48 * μ.real (ball (0 : E) 1) * t ^ 4 * y := by ring
   simpa only [hcoeff] using h
+
+end TruncatedEnergyAndSquare
+
+section RadialWeight
+
+/-- For every positive dimension `n`, `bubbleRadialWeight n` is integrable on `(0, ∞)`. -/
+theorem integrableOn_bubbleRadialWeight {n : ℕ} (hn : 0 < n) :
+    IntegrableOn (bubbleRadialWeight n) (Ioi 0) :=
+  (integrableOn_pow_mul_div_one_add_sq_pow (n := n) (k := n - 1) (by omega)).congr_fun
+    (fun s _ ↦ (bubbleRadialWeight_def n s).symm) measurableSet_Ioi
+
+/-- For `n > 2`, the second moment `s ↦ s ^ 2 * bubbleRadialWeight n s` is integrable on `(0, ∞)`.
+-/
+theorem integrableOn_sq_mul_bubbleRadialWeight {n : ℕ} (hn : 2 < n) :
+    IntegrableOn (fun s ↦ s ^ 2 * bubbleRadialWeight n s) (Ioi 0) :=
+  (integrableOn_pow_mul_div_one_add_sq_pow (n := n) (k := (n - 1) + 2) (by omega)).congr_fun
+    (fun s _ ↦ by dsimp only; rw [bubbleRadialWeight_def, pow_add]; ring) measurableSet_Ioi
+
+/-- For every positive dimension `n`, the integral of `bubbleRadialWeight n` on `(0, ∞)` is
+positive. -/
+theorem integral_bubbleRadialWeight_pos {n : ℕ} (hn : 0 < n) :
+    0 < ∫ s in Ioi (0 : ℝ), bubbleRadialWeight n s := by
+  rw [setIntegral_pos_iff_support_of_nonneg_ae
+    (ae_restrict_of_forall_mem measurableSet_Ioi fun _ hs ↦ (bubbleRadialWeight_pos hs).le)
+    (integrableOn_bubbleRadialWeight hn)]
+  exact (isOpen_Ioi.measure_pos volume ⟨1, one_pos⟩).trans_le
+    (measure_mono fun _ hs ↦ ⟨(bubbleRadialWeight_pos hs).ne', hs⟩)
+
+/-- For `n > 2`, the second moment of `bubbleRadialWeight n` on `(0, ∞)` satisfies
+`(n - 2) ∫_{s > 0} s ^ 2 * bubbleRadialWeight n s = n ∫_{s > 0} bubbleRadialWeight n s`. -/
+theorem sub_two_mul_integral_sq_mul_bubbleRadialWeight {n : ℕ} (hn : 2 < n) :
+    ((n : ℝ) - 2) * ∫ s in Ioi (0 : ℝ), s ^ 2 * bubbleRadialWeight n s =
+      (n : ℝ) * ∫ s in Ioi (0 : ℝ), bubbleRadialWeight n s := by
+  simpa only [bubbleRadialWeight_def, mul_one, one_pow, mul_left_comm _ (_ ^ 2)] using
+    sub_two_mul_integral_pow_mul_div_sq_add_sq_pow hn 1
+
+/-- Tail bound for the radial bubble weight: for `n > 0` and `s > 0`,
+`s ^ n * ∫_{σ > s} bubbleRadialWeight n σ ≤ 2 ^ n`. -/
+theorem pow_mul_integral_Ioi_bubbleRadialWeight_le {n : ℕ} (hn : 0 < n) {s : ℝ} (hs : 0 < s) :
+    s ^ n * ∫ σ in Ioi s, bubbleRadialWeight n σ ≤ 2 ^ n := by
+  have ha : -(n : ℝ) - 1 < -1 := by linarith [show (0 : ℝ) < n by exact_mod_cast hn]
+  have hdom : IntegrableOn (fun σ : ℝ ↦ (2 : ℝ) ^ n * σ ^ (-(n : ℝ) - 1)) (Ioi s) :=
+    (integrableOn_Ioi_rpow_of_lt ha hs).const_mul _
+  have hint : ∫ σ in Ioi s, (2 : ℝ) ^ n * σ ^ (-(n : ℝ) - 1) =
+      (2 : ℝ) ^ n / n * s ^ (-(n : ℝ)) := by
+    rw [integral_const_mul, integral_Ioi_rpow_of_lt ha hs]
+    have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+    have hexp : -(n : ℝ) - 1 + 1 = -(n : ℝ) := by ring
+    rw [hexp]
+    field_simp
+  have hle : ∫ σ in Ioi s, bubbleRadialWeight n σ ≤ (2 : ℝ) ^ n / n * s ^ (-(n : ℝ)) := by
+    rw [← hint]
+    refine setIntegral_mono_on
+      ((integrableOn_bubbleRadialWeight hn).mono_set (Ioi_subset_Ioi hs.le))
+      hdom measurableSet_Ioi fun σ hσ ↦ ?_
+    have hσ0 : 0 < σ := hs.trans hσ
+    have h1 : bubbleRadialWeight n σ ≤ σ ^ (n - 1) * (2 / σ ^ 2) ^ n := by
+      rw [bubbleRadialWeight_def]
+      exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity)
+        (div_le_div_of_nonneg_left zero_le_two (sq_pos_of_pos hσ0) (by linarith)) n)
+        (pow_nonneg hσ0.le _)
+    refine h1.trans_eq ?_
+    have hpow_sub : (σ : ℝ) ^ (-(n : ℝ) - 1) = σ ^ (n - 1) / (σ ^ 2) ^ n := by
+      have hexp : -(n : ℝ) - 1 = ((n - 1 : ℕ) : ℝ) - 2 * (n : ℝ) := by
+        rw [Nat.cast_sub hn, Nat.cast_one]
+        ring
+      rw [hexp, Real.rpow_sub hσ0, Real.rpow_natCast, Real.rpow_mul hσ0.le, Real.rpow_two,
+        Real.rpow_natCast]
+    rw [hpow_sub, div_pow]
+    ring
+  calc s ^ n * ∫ σ in Ioi s, bubbleRadialWeight n σ
+      ≤ s ^ n * ((2 : ℝ) ^ n / n * s ^ (-(n : ℝ))) :=
+        mul_le_mul_of_nonneg_left hle (by positivity)
+    _ = 2 ^ n / (n : ℝ) := by
+        rw [Real.rpow_neg hs.le, Real.rpow_natCast]
+        field_simp [hs.ne']
+    _ ≤ 2 ^ n := div_le_self (by positivity) (by exact_mod_cast hn)
+
+end RadialWeight
 
 end TauCeti.Yamabe

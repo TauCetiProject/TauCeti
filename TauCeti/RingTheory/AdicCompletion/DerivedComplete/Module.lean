@@ -6,14 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Exact.Basic
+public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Basic
+public import TauCeti.LinearAlgebra.Pi.Telescope
 public import TauCeti.RingTheory.AdicCompletion.Principal
 import Mathlib.Algebra.FiveLemma
+import Mathlib.LinearAlgebra.Finsupp.Span
 import Mathlib.RingTheory.Finiteness.Ideal
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Exact.Pi
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.AdicCompletion.Nilpotent
+import TauCeti.RingTheory.Ideal.TensorProduct
 
 /-!
 # Derived completeness of modules
@@ -37,6 +41,10 @@ Hausdorff. Derived completeness is not closed under direct sums: if `f` is a non
 not a unit, the free module `⊕_ℕ R` is not derived `f`-complete, although `R` is when it is
 `f`-adically complete.
 
+The telescope map of `f` is the telescope map of the constant sequence `f`
+(`TauCeti.seqTelescope_const`), and its basic properties are special cases of those of
+`TauCeti.seqTelescope`.
+
 ## Main definitions
 
 * `TauCeti.telescope M f`: the map `(xₙ) ↦ (xₙ - f • xₙ₊₁)` on `ℕ → M`.
@@ -51,8 +59,24 @@ not a unit, the free module `⊕_ℕ R` is not derived `f`-complete, although `R
   `TauCeti.IsDerivedComplete.of_exact`: kernels, cokernels and extensions of derived complete
   modules are derived complete.
 * `TauCeti.IsDerivedComplete.pi`: products of derived complete modules are derived complete.
+* `TauCeti.telescope_injective_of_isHausdorff`: injectivity of `telescope M f` on an
+  `(f)`-adically Hausdorff module.
+* `TauCeti.mem_range_of_telescope_approx`, `TauCeti.IsDerivedComplete.mem_range_of_approx`:
+  cross-ring successive approximation via the telescope map.
 * `TauCeti.IsDerivedComplete.of_isAdicComplete`: an `I`-adically complete module is derived
   `I`-complete.
+* `TauCeti.IsDerivedComplete.subset_range_of_subset_range_add_smul`: successive approximation.
+  For `u : M → N` between derived `I`-complete modules and `f ∈ I`, a set `S` with
+  `S ⊆ range u + f • S` lies in the range of `u`.
+* `TauCeti.IsDerivedComplete.eq_bot_of_le_pointwise_smul`: Nakayama's lemma, a submodule `K` of
+  a derived `I`-complete module with `K ≤ f • K` for some `f ∈ I` is zero.
+* `TauCeti.IsDerivedComplete.subsingleton_of_smul_top_eq_top`: a derived `I`-complete module
+  with `I • M = M` is zero when `I` is finitely generated.
+* `TauCeti.IsDerivedComplete.isLeftRegular_of_quotient`: if `I` is flat and finitely generated
+  and `R` is derived `I`-complete, regularity modulo `I` lifts to `R`.
+* `TauCeti.IsDerivedComplete.of_comp_eq_smul`: derived completeness passes along maps
+  `a : M → N`, `b : N → M` with `a ∘ b = c` whenever every element of `I` has a power divisible
+  by `c`; in particular to retracts.
 * `TauCeti.IsDerivedComplete.isPrecomplete`: for a finitely generated ideal, a derived complete
   module is `I`-adically precomplete.
 * `TauCeti.isAdicComplete_iff_isDerivedComplete_and_isHausdorff`: for a finitely generated ideal,
@@ -63,6 +87,14 @@ not a unit, the free module `⊕_ℕ R` is not derived `f`-complete, although `R
 
 ## References
 
+* ShortProof, `grh/src/Lib/PadicComparison/Completion.lean` in
+  <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207>,
+  Apache 2.0, Copyright 2026 Anthropic, PBC. The statements and proof plans of successive
+  approximation, Nakayama and scalar retracts follow `New.Variety.IsDerivedComplete`'s
+  `exists_apply_eq_of_approx`, `eq_zero_of_mem_of_isSMulDivisible` and `of_retract`.
+  The cross-ring telescope successive approximation (`mem_range_of_telescope_approx`,
+  `IsDerivedComplete.mem_range_of_approx`) is adapted and generalized from
+  `src/Lib/General/Algebra/AdicCompletion.lean` (`New.mem_range_of_approx`) at the same commit.
 * B. Bhatt and P. Scholze, *The pro-étale topology for schemes*, Astérisque 369 (2015),
   Section 3.4, Definition 3.4.1, Proposition 3.4.2, Remark 3.4.3 and Lemma 3.4.14.
 * [Stacks Project, Section 15.93, Tag 091N](https://stacks.math.columbia.edu/tag/091N), in
@@ -72,6 +104,7 @@ not a unit, the free module `⊕_ℕ R` is not derived `f`-complete, although `R
 public section
 
 open Finset Function
+open scoped Pointwise
 
 namespace TauCeti
 
@@ -93,6 +126,11 @@ theorem telescope_apply (f : R) (x : ℕ → M) (n : ℕ) :
     telescope M f x n = x n - f • x (n + 1) :=
   (rfl)
 
+/-- The telescope map of `f` is the telescope map of the constant sequence `f`. -/
+theorem seqTelescope_const (f : R) : seqTelescope M (fun _ ↦ f) = telescope M f := by
+  ext x k
+  simp
+
 /-- The telescope map of `0` is the identity. -/
 @[simp]
 theorem telescope_zero : telescope M (0 : R) = LinearMap.id := by
@@ -102,8 +140,36 @@ theorem telescope_zero : telescope M (0 : R) = LinearMap.id := by
 /-- The telescope map commutes with a linear map applied termwise. -/
 theorem compLeft_comp_telescope (f : R) (g : M →ₗ[R] N) :
     g.compLeft ℕ ∘ₗ telescope M f = telescope N f ∘ₗ g.compLeft ℕ := by
-  ext x n
-  simp
+  simpa only [seqTelescope_const] using compLeft_comp_seqTelescope (fun _ ↦ f) g
+
+/-- Applying a linear map termwise commutes with each term of the telescope map. -/
+theorem telescope_apply_compLeft (f : R) (g : M →ₗ[R] N) (x : ℕ → M) (n : ℕ) :
+    telescope N f (fun k ↦ g (x k)) n = g (telescope M f x n) := by
+  simpa only [LinearMap.comp_apply, telescope_apply, LinearMap.compLeft_apply,
+    Function.comp_apply] using
+    (congrFun (DFunLike.congr_fun (compLeft_comp_telescope f g) x) n).symm
+
+/-- The inverse of the telescope map commutes with postcomposition by a linear map. -/
+theorem telescope_symm_compLeft {f : R} (hM : Function.Bijective (telescope M f))
+    (hN : Function.Bijective (telescope N f)) (u : M →ₗ[R] N) (s : ℕ → M) :
+    (LinearEquiv.ofBijective (telescope N f) hN).symm (fun j ↦ u (s j)) =
+      fun j ↦ u ((LinearEquiv.ofBijective (telescope M f) hM).symm s j) := by
+  apply (LinearEquiv.ofBijective (telescope N f) hN).injective
+  rw [LinearEquiv.apply_symm_apply]
+  funext j
+  -- `change` unfolds the application of `LinearEquiv.ofBijective (telescope N f)` to the
+  -- telescope map itself; no rewrite lemma states this definitional equality.
+  change u (s j) = telescope N f
+    (fun j ↦ u ((LinearEquiv.ofBijective (telescope M f) hM).symm s j)) j
+  rw [telescope_apply_compLeft]
+  congr 1
+  exact (congrFun ((LinearEquiv.ofBijective (telescope M f) hM).apply_symm_apply s) j).symm
+
+/-- The telescope map of `f` is bijective on `M` if and only if it is bijective on a module
+linearly equivalent to `M`. -/
+theorem bijective_telescope_iff_of_linearEquiv (e : M ≃ₗ[R] N) (f : R) :
+    Bijective (telescope M f) ↔ Bijective (telescope N f) := by
+  simpa only [seqTelescope_const] using bijective_seqTelescope_iff_of_linearEquiv e fun _ ↦ f
 
 /-- A sequence `z` with `zₖ - f • zₖ₊₁ = cₖ` is determined by its later terms through the partial
 sums `zₖ = ∑_{j < n} fʲ • cₖ₊ⱼ + fⁿ • zₖ₊ₙ`. -/
@@ -117,6 +183,23 @@ theorem eq_sum_range_add_pow_smul_of_telescope_eq {f : R} {z c : ℕ → M}
       rw [← h, telescope_apply, sub_add_cancel]
     rw [ih, hn, smul_add, smul_smul, ← pow_succ, sum_range_succ, add_assoc, add_assoc]
 
+/-- The telescope map sends the partial sums `∑_{j < n} fʲ • yₖ₊ⱼ` to `yₖ - fⁿ • yₖ₊ₙ`. -/
+theorem telescope_sum_range_pow_smul (f : R) (y : ℕ → M) (n : ℕ) :
+    telescope M f (fun k ↦ ∑ j ∈ range n, f ^ j • y (k + j)) = fun k ↦ y k - f ^ n • y (k + n) := by
+  induction n with
+  | zero => ext k; simp
+  | succ n ih =>
+    ext k
+    have hk := congrFun ih k
+    simp only [telescope_apply] at hk ⊢
+    rw [sum_range_succ, sum_range_succ, smul_add, smul_smul f (f ^ n), ← pow_succ',
+      show k + 1 + n = k + (n + 1) by omega]
+    calc
+      _ = (∑ j ∈ range n, f ^ j • y (k + j) -
+          f • ∑ j ∈ range n, f ^ j • y (k + 1 + j)) +
+          f ^ n • y (k + n) - f ^ (n + 1) • y (k + (n + 1)) := by abel
+      _ = _ := by rw [hk]; abel
+
 /-- The telescope map of `f` is the shift map of the tower `M ←f M ←f ⋯`. -/
 theorem ModuleTower.shift_smulTower (f : R) :
     (ModuleTower.smulTower M f).shift = telescope M f := by
@@ -125,6 +208,33 @@ theorem ModuleTower.shift_smulTower (f : R) :
   -- `x` is a sequence in the carrier of `ModuleCat.of R M`, which is `M` by definition; the
   -- `LinearMap.smul_apply` and `telescope_apply` rewrites do not fire across this identification
   rfl
+
+/-- On an `(f)`-adically Hausdorff module, `telescope M f` is injective. -/
+theorem telescope_injective_of_isHausdorff {f : R} [IsHausdorff (Ideal.span {f}) M] :
+    Function.Injective (telescope M f) := by
+  refine (injective_iff_map_eq_zero _).2 fun z hz ↦ funext fun k ↦ ?_
+  refine IsHausdorff.haus ‹_› (z k) fun n ↦ ?_
+  rw [eq_sum_range_add_pow_smul_of_telescope_eq hz k n]
+  simpa [SModEq.sub_mem] using
+    Submodule.smul_mem_smul (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self f) n)
+      (trivial : z (k + n) ∈ (⊤ : Submodule R M))
+
+/-- **Successive approximation via the telescope map.** If `φ : M →+ M'` intertwines `f : R` with
+`f' : S`, `telescope M f` is surjective, `telescope M' f'` is injective, and every `g x` has the
+form `φ m + f' • g y`, then `g x ∈ Set.range φ`. -/
+theorem mem_range_of_telescope_approx {S M' X : Type*} [CommRing S] [AddCommGroup M']
+    [Module S M'] {f : R} {f' : S}
+    (hM : Function.Surjective (telescope M f)) (hM' : Function.Injective (telescope M' f'))
+    (φ : M →+ M') (hφ : ∀ m : M, φ (f • m) = f' • φ m) (g : X → M')
+    (h : ∀ x : X, ∃ (m : M) (y : X), g x = φ m + f' • g y) (x : X) :
+    g x ∈ Set.range φ := by
+  choose m next hstep using h
+  obtain ⟨u, hu⟩ := hM fun j ↦ m (next^[j] x)
+  have htel : telescope M' f' (φ ∘ u) = telescope M' f' fun j ↦ g (next^[j] x) := by
+    ext j
+    have huj : u j - f • u (j + 1) = m (next^[j] x) := by simpa using congrFun hu j
+    simpa [hφ, Function.iterate_succ_apply', hstep (next^[j] x)] using congrArg φ huj
+  exact ⟨u 0, by simpa using congrFun (hM' htel) 0⟩
 
 end Telescope
 
@@ -163,14 +273,23 @@ theorem of_le (h : IsDerivedComplete I M) (hJ : J ≤ I) : IsDerivedComplete J M
   fun f hf ↦ h f (hJ hf)
 
 /-- Derived completeness is invariant under linear isomorphisms. -/
-theorem of_linearEquiv (h : IsDerivedComplete I M) (e : M ≃ₗ[R] N) : IsDerivedComplete I N := by
+theorem of_linearEquiv (h : IsDerivedComplete I M) (e : M ≃ₗ[R] N) : IsDerivedComplete I N :=
+  fun f hf ↦ (bijective_telescope_iff_of_linearEquiv e f).1 (h.bijective hf)
+
+/-- Derived completeness of an `S`-module `M` for `I.map (algebraMap W S)` implies derived
+completeness for `I` as a `W`-module. -/
+theorem of_map {W S M' : Type*} [CommRing W] [CommRing S] [Algebra W S]
+    [AddCommGroup M'] [Module W M'] [Module S M'] [IsScalarTower W S M'] {I : Ideal W}
+    (h : IsDerivedComplete (I.map (algebraMap W S)) M') :
+    IsDerivedComplete I M' := by
+  rw [isDerivedComplete_iff]
   intro f hf
-  have hc := compLeft_comp_telescope f e.symm.toLinearMap
-  have he : Bijective (e.symm.toLinearMap.compLeft ℕ) :=
-    ⟨e.symm.injective.comp_left, e.symm.surjective.comp_left⟩
-  refine (Bijective.of_comp_iff' he _).1 ?_
-  rw [← LinearMap.coe_comp, hc, LinearMap.coe_comp]
-  exact (h.bijective hf).comp he
+  have hmem : algebraMap W S f ∈ I.map (algebraMap W S) := Ideal.mem_map_of_mem _ hf
+  have htel : (telescope M' f : (ℕ → M') → (ℕ → M')) =
+      (telescope M' (algebraMap W S f) : (ℕ → M') → (ℕ → M')) := by
+    ext x n
+    simp only [telescope_apply, algebraMap_smul]
+  exact htel.symm ▸ h.bijective hmem
 
 /-- Kernels of maps between derived complete modules are derived complete. -/
 theorem ker (hM : IsDerivedComplete I M) (hN : IsDerivedComplete I N) (g : M →ₗ[R] N) :
@@ -248,33 +367,163 @@ theorem exists_smodEq_sum_range (h : IsDerivedComplete I M) {f : R} (hf : f ∈ 
 theorem of_isAdicComplete [IsAdicComplete I M] : IsDerivedComplete I M := by
   intro f hf
   have : IsHausdorff (Ideal.span {f}) M := IsHausdorff.of_le (I.span_singleton_le_iff_mem.2 hf)
-  have hmem (n : ℕ) (x : M) : f ^ n • x ∈ (Ideal.span {f} ^ n • ⊤ : Submodule R M) :=
-    Submodule.smul_mem_smul (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self f) n) trivial
-  refine ⟨(injective_iff_map_eq_zero _).2 fun z hz ↦ funext fun k ↦ ?_, fun c ↦ ?_⟩
-  · -- A sequence killed by the telescope map has `zₖ = fⁿ • zₖ₊ₙ` for every `n`.
-    refine IsHausdorff.haus this _ fun n ↦ ?_
-    rw [eq_sum_range_add_pow_smul_of_telescope_eq hz k n]
-    simpa [SModEq.sub_mem] using hmem n (z (k + n))
-  · -- Sum the tails `∑ⱼ fʲ • cₖ₊ⱼ` and compare `Lₖ` with `cₖ + f • Lₖ₊₁` modulo every `(f)ⁿ`.
-    choose L hL using fun k ↦ IsAdicComplete.exists_smodEq_sum_range hf fun j ↦ c (k + j)
-    refine ⟨L, funext fun k ↦ (IsHausdorff.eq_iff_smodEq (I := Ideal.span {f})).2 fun n ↦ ?_⟩
-    have h₁ := (hL k (n + 1)).mono
-      (Submodule.smul_mono_left (Ideal.pow_le_pow_right n.le_succ))
-    have h₂ := (hL (k + 1) n).smul f
-    rw [sum_range_succ'] at h₁
-    have hsum : ∑ j ∈ range n, f ^ (j + 1) • c (k + (j + 1)) =
-        f • ∑ j ∈ range n, f ^ j • c (k + 1 + j) := by
-      simp only [smul_sum, smul_smul, pow_succ', add_assoc, add_comm 1]
-    rw [hsum, pow_zero, one_smul, add_zero] at h₁
-    rw [telescope_apply]
-    have h := h₁.symm.sub h₂.symm
-    rwa [add_sub_cancel_left] at h
+  refine ⟨telescope_injective_of_isHausdorff, fun c ↦ ?_⟩
+  -- Sum the tails `∑ⱼ fʲ • cₖ₊ⱼ` and compare `Lₖ` with `cₖ + f • Lₖ₊₁` modulo every `(f)ⁿ`.
+  choose L hL using fun k ↦ IsAdicComplete.exists_smodEq_sum_range hf fun j ↦ c (k + j)
+  refine ⟨L, funext fun k ↦ (IsHausdorff.eq_iff_smodEq (I := Ideal.span {f})).2 fun n ↦ ?_⟩
+  have h₁ := (hL k (n + 1)).mono
+    (Submodule.smul_mono_left (Ideal.pow_le_pow_right n.le_succ))
+  have h₂ := (hL (k + 1) n).smul f
+  rw [sum_range_succ'] at h₁
+  have hsum : ∑ j ∈ range n, f ^ (j + 1) • c (k + (j + 1)) =
+      f • ∑ j ∈ range n, f ^ j • c (k + 1 + j) := by
+    simp only [smul_sum, smul_smul, pow_succ', add_assoc, add_comm 1]
+  rw [hsum, pow_zero, one_smul, add_zero] at h₁
+  rw [telescope_apply]
+  have h := h₁.symm.sub h₂.symm
+  rwa [add_sub_cancel_left] at h
 
 /-- A module annihilated by a power of `I` is derived `I`-complete. -/
 theorem of_pow_smul_eq_bot {k : ℕ} (hk : I ^ k • (⊤ : Submodule R M) = ⊥) :
     IsDerivedComplete I M :=
   have := isAdicComplete_of_pow_smul_eq_bot hk
   of_isAdicComplete
+
+/-- Successive approximation from a derived `I`-complete source (`f ∈ I`) to an `(f')`-adically
+Hausdorff target over a possibly different ring `S`. -/
+theorem mem_range_of_approx {S M' X : Type*} [CommRing S] [AddCommGroup M'] [Module S M']
+    {f : R} {f' : S} (hM : IsDerivedComplete I M) (hf : f ∈ I)
+    [IsHausdorff (Ideal.span {f'}) M'] (φ : M →+ M') (hφ : ∀ m : M, φ (f • m) = f' • φ m)
+    (g : X → M') (h : ∀ x : X, ∃ (m : M) (y : X), g x = φ m + f' • g y) (x : X) :
+    g x ∈ Set.range φ :=
+  mem_range_of_telescope_approx (hM.bijective hf).surjective telescope_injective_of_isHausdorff
+    φ hφ g h x
+
+/-- **Successive approximation.** Let `u : M → N` be a linear map between derived `I`-complete
+modules and `f ∈ I`. If every point of a set `S ⊆ N` is the sum of a point of the range of `u` and
+of `f` times a point of `S`, then `S` lies in the range of `u`. -/
+theorem subset_range_of_subset_range_add_smul (hM : IsDerivedComplete I M)
+    (hN : IsDerivedComplete I N) {f : R} (hf : f ∈ I) (u : M →ₗ[R] N) {S : Set N}
+    (hS : S ⊆ (LinearMap.range u : Set N) + f • S) : S ⊆ LinearMap.range u := by
+  intro x hx
+  have key (y : S) : ∃ e : M, ∃ y' : S, (y : N) = u e + f • (y' : N) := by
+    obtain ⟨_, ⟨e, rfl⟩, _, ⟨y', hy', rfl⟩, h⟩ := hS y.property
+    exact ⟨e, ⟨y', hy'⟩, h.symm⟩
+  exact mem_range_of_telescope_approx (hM.bijective hf).2 (hN.bijective hf).1
+    u.toAddMonoidHom (map_smul u f) Subtype.val key ⟨x, hx⟩
+
+/-- **Nakayama's lemma for derived complete modules.** A submodule `K` of a derived `I`-complete
+module with `K ≤ f • K` for some `f ∈ I` is zero. No finiteness of `K` is needed. -/
+theorem eq_bot_of_le_pointwise_smul (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ I)
+    {K : Submodule R M} (hK : K ≤ f • K) : K = ⊥ := by
+  have h := hM.subset_range_of_subset_range_add_smul hM hf (0 : M →ₗ[R] M) (S := K) fun x hx ↦ by
+    obtain ⟨y, hy, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists x f K).1 (hK hx)
+    exact ⟨0, (LinearMap.range _).zero_mem, f • y, Set.smul_mem_smul_set hy, zero_add _⟩
+  rw [LinearMap.range_zero] at h
+  exact (Submodule.eq_bot_iff K).2 fun x hx ↦ h hx
+
+/-- An `R`-linear map into a derived `I`-complete module annihilates every `f`-divisible submodule
+(`f ∈ I`). -/
+theorem map_eq_bot_of_le_pointwise_smul (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ I)
+    {E : Type*} [AddCommGroup E] [Module R E] (ω : E →ₗ[R] M)
+    {K : Submodule R E} (hK : K ≤ f • K) : K.map ω = ⊥ := by
+  refine hM.eq_bot_of_le_pointwise_smul hf ?_
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨y, hy, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists x f K).mp (hK hx)
+  exact (Submodule.mem_smul_pointwise_iff_exists _ f _).mpr
+    ⟨ω y, ⟨y, hy, rfl⟩, (map_smul ω f y).symm⟩
+
+/-- Elementwise form of `TauCeti.IsDerivedComplete.map_eq_bot_of_le_pointwise_smul`: an `R`-linear
+map into a derived `I`-complete module vanishes on every element of an `f`-divisible submodule. -/
+theorem apply_eq_zero_of_le_pointwise_smul (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ I)
+    {E : Type*} [AddCommGroup E] [Module R E] (ω : E →ₗ[R] M)
+    {K : Submodule R E} (hK : K ≤ f • K) {x : E} (hx : x ∈ K) : ω x = 0 :=
+  (Submodule.eq_bot_iff _).mp (hM.map_eq_bot_of_le_pointwise_smul hf ω hK) _
+    (Submodule.mem_map_of_mem hx)
+
+/-- **Derived Nakayama for a finitely generated ideal.** If `M` is derived `I`-complete
+and `I • M = M`, then `M` is zero (cf. Stacks, Tag 0G1U). -/
+theorem subsingleton_of_smul_top_eq_top (hM : IsDerivedComplete I M) (hI : I.FG)
+    (h : I • (⊤ : Submodule R M) = ⊤) : Subsingleton M := by
+  classical
+  obtain ⟨s, rfl⟩ := hI
+  have ht := h.ge
+  clear h
+  induction s using Finset.induction_on with
+  | empty =>
+    rw [Finset.coe_empty, Ideal.span_empty, Submodule.bot_smul] at ht
+    have hz (x : M) : x = 0 := (Submodule.mem_bot (R := R)).mp (ht Submodule.mem_top)
+    exact ⟨fun x y ↦ (hz x).trans (hz y).symm⟩
+  | insert f t _ ih =>
+    have hf : f ∈ Ideal.span (↑(insert f t) : Set R) := Ideal.subset_span (by simp)
+    -- The range of the sum map is the span of the remaining generators acting on the module.
+    let g : (↥(t : Set R) → M) →ₗ[R] M :=
+      (Finsupp.lsum (S := R) fun i : (t : Set R) ↦ i.val • (LinearMap.id : M →ₗ[R] M)).comp
+        (Finsupp.linearEquivFunOnFinite R M (t : Set R)).symm.toLinearMap
+    have hg : LinearMap.range g = Ideal.span (t : Set R) • (⊤ : Submodule R M) := by
+      rw [LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _), Submodule.span_smul_eq]
+      exact (Submodule.smul_top_eq_range_lsum (t : Set R)).symm
+    have ht : (⊤ : Submodule R M) ≤ LinearMap.range g ⊔ f • (⊤ : Submodule R M) := by
+      simpa only [Finset.coe_insert, Ideal.span_insert, Submodule.sup_smul,
+        Submodule.ideal_span_singleton_smul, ← hg, sup_comm] using ht
+    apply ih (hM.of_le (Ideal.span_mono (by simp)))
+    rw [← hg]
+    refine fun x _ ↦ (IsDerivedComplete.pi fun _ ↦ hM).subset_range_of_subset_range_add_smul
+      hM hf g (S := Set.univ) ?_ (Set.mem_univ x)
+    simpa only [Submodule.top_coe, Submodule.coe_sup, Submodule.coe_pointwise_smul]
+      using SetLike.coe_subset_coe.mpr ht
+
+/-- If `I` is a finitely generated flat ideal and `R` is derived `I`-complete, an element
+that is regular in `R ⧸ I` is regular in `R`. -/
+theorem isLeftRegular_of_quotient [Module.Flat R I] (hc : IsDerivedComplete I R)
+    (hfg : I.FG) {a : R} (h : IsLeftRegular (Ideal.Quotient.mk I a)) : IsLeftRegular a := by
+  let K := LinearMap.ker (LinearMap.mulLeft R a)
+  have hKI : K ≤ I := by
+    intro x hx
+    apply Ideal.Quotient.eq_zero_iff_mem.mp
+    apply h.mul_left_eq_zero_iff.mp
+    have hx₀ : a * x = 0 := LinearMap.mem_ker.mp hx
+    rw [← map_mul, hx₀, map_zero]
+  have hIK : I * K = K :=
+    (I.inf_ker_mulLeft_eq_mul_of_flat a).symm.trans (inf_eq_right.mpr hKI)
+  have htop : I • (⊤ : Submodule R K) = ⊤ := by
+    rw [Ideal.smul_top_eq_comap_mul K I, mul_comm K I, hIK]
+    exact Submodule.comap_subtype_self K
+  have hcK : IsDerivedComplete I K := hc.ker hc _
+  have hzero : Subsingleton K := hcK.subsingleton_of_smul_top_eq_top hfg htop
+  exact (injective_iff_map_eq_zero (LinearMap.mulLeft R a)).mpr fun x hx ↦
+    congrArg Subtype.val (hzero.elim (⟨x, hx⟩ : K) 0)
+
+/-- **Retracts up to a scalar.** Let `a : M → N` and `b : N → M` be linear maps with
+`a (b x) = c • x` for all `x`, where every element of `I` has a power divisible by `c`. If `M` is
+derived `I`-complete, so is `N`. For `c = 1` this says that a retract of a derived complete module
+is derived complete; for `I = (π)` and `c = πᵐ` it says that derived `π`-completeness passes along
+maps which are inverse to each other up to `πᵐ`. -/
+theorem of_comp_eq_smul (hM : IsDerivedComplete I M) (a : M →ₗ[R] N) (b : N →ₗ[R] M) {c : R}
+    (hab : ∀ x, a (b x) = c • x) (hI : I ≤ (Ideal.span {c}).radical) : IsDerivedComplete I N := by
+  intro f hf
+  obtain ⟨n, hn⟩ := hI hf
+  obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.1 hn
+  refine ⟨(injective_iff_map_eq_zero _).2 fun z hz ↦ ?_, fun y ↦ ?_⟩
+  · -- `b ∘ z` is killed by the telescope map on `M`, so `c • z = 0`, and `z = fⁿ • z(· + n)`.
+    have hb : (fun k ↦ b (z k)) = 0 := (map_eq_zero_iff _ (hM.bijective hf).1).1 <| by
+      ext k
+      rw [telescope_apply_compLeft, hz]
+      simp
+    funext k
+    rw [eq_sum_range_add_pow_smul_of_telescope_eq hz k n, ← hr, mul_smul, ← hab,
+      congrFun hb (k + n)]
+    simp
+  · -- The cokernel is killed by `c`, and every sequence is congruent to `fⁿ` times a sequence.
+    have hc (w : ℕ → N) : c • w ∈ LinearMap.range (telescope N f) := by
+      obtain ⟨e, he⟩ := (hM.bijective hf).2 fun k ↦ b (w k)
+      refine ⟨fun k ↦ a (e k), funext fun k ↦ ?_⟩
+      rw [telescope_apply_compLeft, he, Pi.smul_apply, hab]
+    obtain ⟨w, hw⟩ := hc fun k ↦ r • y (k + n)
+    refine ⟨(fun k ↦ ∑ j ∈ range n, f ^ j • y (k + j)) + w, ?_⟩
+    rw [map_add, telescope_sum_range_pow_smul, hw]
+    ext k
+    simp [← hr, mul_comm r c, mul_smul]
 
 end IsDerivedComplete
 
@@ -302,7 +551,7 @@ theorem IsDerivedComplete.isPrecomplete (h : IsDerivedComplete I M) (hI : I.FG) 
   classical
   obtain ⟨s, hs⟩ := hI
   set v : s → R := Subtype.val
-  have hv (i : s) : v i ∈ I := hs ▸ Ideal.subset_span i.2
+  have hv (i : s) : v i ∈ I := hs ▸ Ideal.subset_span i.property
   -- Some power `I ^ b k` lies in the ideal generated by the `k`-th powers of the generators.
   have hpow (k : ℕ) : ∃ b, I ^ b ≤ Ideal.span (Set.range fun i ↦ v i ^ k) := by
     refine Ideal.exists_pow_le_of_le_radical_of_fg ?_ ⟨s, hs⟩

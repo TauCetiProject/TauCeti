@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Exponential.Smoothness
 public import TauCeti.Geometry.Lie.Interior
 public import TauCeti.Geometry.Lie.RightInvariantVectorField
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Chart
 
 /-!
 # Derivative of the Lie-group exponential
@@ -24,6 +25,8 @@ calculation supplies reusable chain rules for functions along translated exponen
 
 * `hasFDerivAt_extChartAt_mulInvariantExp_zero`: in model-space identity coordinates, the
   tangent-space exponential has derivative the identity at zero.
+* `TauCeti.hasFDerivAt_extChartAt_mulInvariantExp_zero_complex`: on complex charts, the derivative
+  is the complex identity.
 * `hasFDerivAt_extChartAt_lieExp_zero`: the identity-chart derivative of the derivation-based
   exponential is the canonical linear isometry to the model space.
 * `hasFDerivAt_extChartAt_mulInvariantExp_smul_mul_mulInvariantExp_smul_zero`: two exponential
@@ -33,6 +36,10 @@ calculation supplies reusable chain rules for functions along translated exponen
   around a fixed group element give a smooth two-parameter map.
 * `hasMFDerivAt_mulInvariantExp_smul_zero`: an exponential line has its generator as initial
   velocity.
+* `hasMFDerivAt_mulInvariantExp_zero`: the tangent-space exponential has derivative the identity
+  at `0`.
+* `forall_mulInvariantExp_smul_eq_one_iff`: an exponential line is constant exactly when its
+  generator vanishes.
 * `hasMFDerivAt_mulInvariantExp_smul`: at every time, an exponential line's velocity is its
   generating left-invariant vector field at the current point.
 * `HasMFDerivAt.hasDerivAt_comp_mulInvariantExp_smul_zero`: the chain rule along an exponential
@@ -134,6 +141,21 @@ theorem hasMFDerivAt_mulInvariantExp_smul_zero (X : GroupLieAlgebra I G) :
   have h := hasMFDerivAt_mulInvariantExp_smul (I := I) (G := G) X 0
   rw [zero_smul, mulInvariantExp_zero, mulInvariantVectorField_one] at h
   exact h
+
+/-- An exponential line is constant exactly when its generator vanishes: `exp (t X) = 1` for
+every `t` exactly when `X = 0`, since the line has initial velocity `X`. -/
+theorem forall_mulInvariantExp_smul_eq_one_iff {X : GroupLieAlgebra I G} :
+    (∀ t : ℝ, mulInvariantExp (I := I) (G := G) (t • X) = 1) ↔ X = 0 := by
+  refine ⟨fun h ↦ ?_, fun h t ↦ by rw [h, smul_zero, mulInvariantExp_zero]⟩
+  have hderiv := hasMFDerivAt_mulInvariantExp_smul_zero (I := I) (G := G) X
+  rw [show (fun t : ℝ => mulInvariantExp (I := I) (G := G) (t • X)) = fun _ ↦ 1 from
+    funext h] at hderiv
+  have h0 := DFunLike.congr_fun hderiv.mfderiv (1 : ℝ)
+  rw [mfderiv_const] at h0
+  -- Both sides are evaluated at `1`: `smulRight 1 X` sends `1` to `1 • X` by definition, and the
+  -- zero map sends it to `0`. The rewriting lemmas do not fire through the tangent-space types.
+  have h1 : (1 : ℝ) • X = 0 := h0.symm
+  rwa [one_smul] at h1
 
 /-- Differentiating a function that is manifold-differentiable at the identity along an exponential
 line gives its directional derivative there. -/
@@ -254,6 +276,26 @@ theorem hasFDerivAt_extChartAt_mulInvariantExp_zero
     exact hasDerivAt_extChartAt_mulInvariantIntegralCurve_zero (I := I) (G := G) v
   exact hline.unique hlineCurve
 
+namespace TauCeti
+
+/-- **The derivative of the exponential at `0` is complex linear on complex charts**: for a real
+Lie group charted by a complex space `E`, read in the complex chart at the identity, the
+tangent-space exponential has complex derivative the identity at `0`. -/
+theorem hasFDerivAt_extChartAt_mulInvariantExp_zero_complex [NormedSpace ℂ E]
+    [IsScalarTower ℝ ℂ E] [FiniteDimensional ℝ E] [ChartedSpace E G] [LieGroup 𝓘(ℝ, E) ∞ G]
+    [T2Space G] :
+    HasFDerivAt (fun v : E ↦ extChartAt 𝓘(ℂ, E) (1 : G)
+      (mulInvariantExp (I := 𝓘(ℝ, E)) (v : GroupLieAlgebra 𝓘(ℝ, E) G)))
+      (ContinuousLinearMap.id ℂ E) 0 := by
+  have hchart : extChartAt 𝓘(ℂ, E) (1 : G) = extChartAt 𝓘(ℝ, E) (1 : G) := by
+    rw [← ModelWithCorners.extChartAt_restrictScalars ℝ, modelWithCornersSelf_restrictScalars]
+  rw [hchart]
+  exact hasFDerivAt_of_restrictScalars ℝ
+    (hasFDerivAt_extChartAt_mulInvariantExp_zero (I := 𝓘(ℝ, E)))
+    (ContinuousLinearMap.ext fun _ ↦ rfl)
+
+end TauCeti
+
 /-- In identity-chart coordinates, the derivative of the derivation-based Lie exponential at zero
 is the canonical linear isometry from left-invariant derivations to the model space. -/
 theorem hasFDerivAt_extChartAt_lieExp_zero
@@ -354,6 +396,28 @@ section LieExp
 
 variable [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G]
   [BoundarylessManifold I G]
+
+/-- The tangent-space exponential has derivative the identity at `0`. -/
+theorem hasMFDerivAt_mulInvariantExp_zero :
+    HasMFDerivAt 𝓘(ℝ, E) I (fun v : E ↦ mulInvariantExp (I := I) (G := G)
+      (v : GroupLieAlgebra I G)) 0 (ContinuousLinearMap.id ℝ E) := by
+  set e : E → G := fun v ↦ mulInvariantExp (I := I) (G := G) (v : GroupLieAlgebra I G)
+  have he : MDifferentiableAt 𝓘(ℝ, E) I e 0 :=
+    (contMDiff_mulInvariantExp 0).mdifferentiableAt (by simp)
+  suffices h : mfderiv 𝓘(ℝ, E) I e 0 = ContinuousLinearMap.id ℝ E from h ▸ he.hasMFDerivAt
+  refine ContinuousLinearMap.ext fun (w : E) ↦ ?_
+  -- Compare the exponential line `t ↦ exp(t w)` with the composite of `e` and `t ↦ t w`, and
+  -- evaluate both derivatives at `1`.
+  have he₀ : HasMFDerivAt 𝓘(ℝ, E) I e ((0 : ℝ) • w) (mfderiv 𝓘(ℝ, E) I e 0) := by
+    rw [zero_smul]
+    exact he.hasMFDerivAt
+  have hl : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, E) (fun t : ℝ ↦ t • w) 0
+      ((1 : ℝ →L[ℝ] ℝ).smulRight w) :=
+    hasMFDerivAt_iff_hasFDerivAt.2 ((hasFDerivAt_id (0 : ℝ)).smul_const w)
+  have h₂ := DFunLike.congr_fun ((hasMFDerivAt_mulInvariantExp_smul_zero (I := I) (G := G)
+    w).mfderiv.symm.trans (he₀.comp (0 : ℝ) hl).mfderiv) (1 : ℝ)
+  have h₃ : ((1 : ℝ →L[ℝ] ℝ).smulRight w) (1 : ℝ) = w := by simp
+  exact (congrArg (mfderiv 𝓘(ℝ, E) I e 0) h₃.symm).trans (h₂.symm.trans h₃)
 
 namespace LeftInvariantDerivation
 

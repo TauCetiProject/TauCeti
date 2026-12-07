@@ -77,12 +77,12 @@ irreducible factors of the minimal polynomial modulo `p`, when Kummer–Dedekind
 theorem map_inertiaDeg_primesOver_eq_map_natDegree_monicFactorsMod (θ : 𝓞 K)
     {p : ℕ} [Fact p.Prime] (hp : ¬ p ∣ NumberField.RingOfIntegers.exponent θ) :
     (Finset.univ : Finset ((span {(p : ℤ)}).primesOver (𝓞 K))).val.map
-        (fun Q => Q.1.inertiaDeg ℤ) =
+        (fun Q => Q.val.inertiaDeg ℤ) =
       (NumberField.RingOfIntegers.monicFactorsMod θ p).val.map natDegree := by
   classical
   let e := NumberField.Ideal.primesOverSpanEquivMonicFactorsMod hp
   refine Multiset.map_eq_map_of_bij_of_nodup _ _ Finset.univ.nodup (Finset.nodup _)
-    (fun Q _ => (e Q).1) (fun Q _ => (e Q).2) ?_ ?_ ?_
+    (fun Q _ => (e Q).val) (fun Q _ => (e Q).property) ?_ ?_ ?_
   · intro Q _ R _ h
     exact e.injective (Subtype.ext h)
   · intro q hq
@@ -97,7 +97,7 @@ theorem map_inertiaDeg_primesOver_eq_factorDegrees (θ : 𝓞 K) {p : ℕ} [Fact
     (hp : ¬ p ∣ NumberField.RingOfIntegers.exponent θ)
     (hsq : Squarefree ((minpoly ℤ θ).map (Int.castRingHom (ZMod p)))) :
     (Finset.univ : Finset ((span {(p : ℤ)}).primesOver (𝓞 K))).val.map
-        (fun Q => Q.1.inertiaDeg ℤ) = (minpoly ℤ θ).factorDegrees p := by
+        (fun Q => Q.val.inertiaDeg ℤ) = (minpoly ℤ θ).factorDegrees p := by
   classical
   rw [map_inertiaDeg_primesOver_eq_map_natDegree_monicFactorsMod θ hp,
     factorDegrees_def, Multiset.toFinset_val]
@@ -149,7 +149,6 @@ theorem card_monicFactorsMod_two_of_minpoly_eq_X_sq_sub_X_add {ω : 𝓞 K} {c :
     rw [ite_eq_right hc, hc1, C_1, ← cyclotomic_three,
       normalizedFactors_cyclotomic_card (p := 2) (f := 1) (by simp) (by norm_num),
       Nat.totient_prime Nat.prime_three]
-    have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
     have h2 : ∀ h : Nat.Coprime (2 ^ 1) 3, orderOf (ZMod.unitOfCoprime (2 ^ 1) h) = 2 := fun h =>
       orderOf_eq_prime (p := 2)
         (by
@@ -189,7 +188,6 @@ theorem not_two_dvd_exponent_of_minpoly_eq_X_sq_sub_X_add {ω : 𝓞 K} {c : ℤ
 theorem ncard_primesOver_two_of_minpoly_eq_X_sq_sub_X_add {ω : 𝓞 K} {c : ℤ}
     (hmin : minpoly ℤ ω = X ^ 2 - X + C c) (hexp : ¬ 2 ∣ NumberField.RingOfIntegers.exponent ω) :
     (primesOver (span {(2 : ℤ)}) (𝓞 K)).ncard = if 2 ∣ c then 2 else 1 := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have h := ncard_primesOver_eq_card_monicFactorsMod ω hexp
   rw [Nat.cast_ofNat] at h
   rw [h, card_monicFactorsMod_two_of_minpoly_eq_X_sq_sub_X_add hmin]

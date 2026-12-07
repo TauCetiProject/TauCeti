@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.MassFormula.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
 
 /-!
 # The weights of Serre's mass formula
@@ -54,36 +55,18 @@ namespace TauCeti
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] {n : ℕ}
 
-/-- The common factor `q ^ (-n) · (1 - q⁻¹)` of the weights is nonzero. For `0 < n`, it is the
-volume of the Eisenstein region. -/
-private theorem one_div_natCard_residueField_pow_mul_one_sub_ne_zero :
-    1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ n * (1 - 1 / (Nat.card 𝓀[K] : ℝ≥0∞)) ≠ 0 := by
-  have hq : (1 : ℝ≥0∞) < Nat.card 𝓀[K] := by exact_mod_cast Finite.one_lt_card
-  refine mul_ne_zero (ENNReal.div_pos one_ne_zero
-    (ENNReal.pow_ne_top (ENNReal.natCast_ne_top _))).ne' (tsub_pos_of_lt ?_).ne'
-  rwa [one_div, ENNReal.inv_lt_one]
-
-/-- The common factor `q ^ (-n) · (1 - q⁻¹)` of the weights is finite. -/
-private theorem one_div_natCard_residueField_pow_mul_one_sub_ne_top :
-    1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ n * (1 - 1 / (Nat.card 𝓀[K] : ℝ≥0∞)) ≠ ∞ := by
-  have hq : (1 : ℝ≥0∞) ≤ Nat.card 𝓀[K] := by exact_mod_cast Nat.card_pos
-  refine ENNReal.mul_ne_top (ne_top_of_le_ne_top ENNReal.one_ne_top ?_)
-    (ne_top_of_le_ne_top ENNReal.one_ne_top tsub_le_self)
-  rw [one_div]
-  exact ENNReal.inv_le_one.2 (one_le_pow₀ hq)
-
 /-- **The discriminant weights factor through the wild exponents**: the weights
 `q ^ (-(d(L) + 1)) · (1 - q⁻¹)` of the members of `σ_K(n)` sum to `q ^ (-n) · (1 - q⁻¹)` times the
 weighted count `∑_{L ∈ σ_K(n)} q ^ (-c(L))` of the mass formula. -/
 theorem tsum_one_div_natCard_residueField_pow_discriminantExponent_add_one_mul :
     ∑' L : totallyRamifiedOfDegree K n,
-      1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ (L.1.discriminantExponent + 1) *
+      1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ (L.val.discriminantExponent + 1) *
         (1 - 1 / (Nat.card 𝓀[K] : ℝ≥0∞)) =
       1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ n * (1 - 1 / (Nat.card 𝓀[K] : ℝ≥0∞)) *
-        ∑' L : totallyRamifiedOfDegree K n, 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.1.wildExponent := by
+        ∑' L : totallyRamifiedOfDegree K n, 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.val.wildExponent := by
   rw [← ENNReal.tsum_mul_left]
   refine tsum_congr fun L ↦ ?_
-  rw [← IntermediateField.wildExponent_add_eq_discriminantExponent_add_one L.2, pow_add,
+  rw [← IntermediateField.wildExponent_add_eq_discriminantExponent_add_one L.property, pow_add,
     one_div, ENNReal.mul_inv (.inr (ENNReal.pow_ne_top (ENNReal.natCast_ne_top _)))
       (.inl (ENNReal.pow_ne_top (ENNReal.natCast_ne_top _)))]
   simp only [one_div]
@@ -96,9 +79,9 @@ on the integer box. By `TauCeti.tsum_lintegral_rootCount_eq_of_normalized`, the 
 once each root-count integral over the Eisenstein region is evaluated as
 `q ^ (-(d(L) + 1)) · (1 - q⁻¹)`. -/
 theorem tsum_one_div_natCard_residueField_pow_wildExponent_eq_iff :
-    ∑' L : totallyRamifiedOfDegree K n, 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.1.wildExponent = n ↔
+    ∑' L : totallyRamifiedOfDegree K n, 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.val.wildExponent = n ↔
       ∑' L : totallyRamifiedOfDegree K n,
-        1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ (L.1.discriminantExponent + 1) *
+        1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ (L.val.discriminantExponent + 1) *
           (1 - 1 / (Nat.card 𝓀[K] : ℝ≥0∞)) =
         n * (1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ n * (1 - 1 / (Nat.card 𝓀[K] : ℝ≥0∞))) := by
   rw [tsum_one_div_natCard_residueField_pow_discriminantExponent_add_one_mul, mul_comm (n : ℝ≥0∞),
@@ -108,7 +91,7 @@ theorem tsum_one_div_natCard_residueField_pow_wildExponent_eq_iff :
 /-- The weight `q ^ (-k)` in `ℝ≥0∞` is the cast of the weight in `ℝ≥0`. -/
 private theorem coe_one_div_natCard_residueField_pow (k : ℕ) :
     ((1 / (Nat.card 𝓀[K] : ℝ≥0) ^ k : ℝ≥0) : ℝ≥0∞) = 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ k := by
-  rw [ENNReal.coe_div (pow_ne_zero _ (Nat.cast_ne_zero.2 Nat.card_pos.ne'))]
+  rw [ENNReal.coe_div (pow_ne_zero _ (natCard_residueField_ne_zero K))]
   push_cast
   rfl
 
@@ -117,8 +100,8 @@ private theorem coe_one_div_natCard_residueField_pow (k : ℕ) :
 relates the mass formula to its real-valued restatement. -/
 theorem hasSum_one_div_natCard_residueField_pow_wildExponent_iff {s : ℝ≥0} :
     HasSum (fun L : totallyRamifiedOfDegree K n ↦
-      1 / (Nat.card 𝓀[K] : ℝ) ^ L.1.wildExponent) s ↔
-      ∑' L : totallyRamifiedOfDegree K n, 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.1.wildExponent = s := by
+      1 / (Nat.card 𝓀[K] : ℝ) ^ L.val.wildExponent) s ↔
+      ∑' L : totallyRamifiedOfDegree K n, 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.val.wildExponent = s := by
   simp only [← coe_one_div_natCard_residueField_pow, ← CompleteLattice.summable.hasSum_iff,
     ENNReal.hasSum_coe, ← NNReal.hasSum_coe, NNReal.coe_div, NNReal.coe_one, NNReal.coe_pow,
     NNReal.coe_natCast]
@@ -128,8 +111,8 @@ mass formula, this makes the real series `∑_{L ∈ σ_K(n)} q ^ (-c(L))` conve
 is infinite. -/
 theorem summable_one_div_natCard_residueField_pow_wildExponent_iff :
     Summable (fun L : totallyRamifiedOfDegree K n ↦
-      1 / (Nat.card 𝓀[K] : ℝ) ^ L.1.wildExponent) ↔
-      ∑' L : totallyRamifiedOfDegree K n, 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.1.wildExponent ≠ ∞ := by
+      1 / (Nat.card 𝓀[K] : ℝ) ^ L.val.wildExponent) ↔
+      ∑' L : totallyRamifiedOfDegree K n, 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.val.wildExponent ≠ ∞ := by
   simp only [← coe_one_div_natCard_residueField_pow, ENNReal.tsum_coe_ne_top_iff_summable_coe,
     NNReal.coe_div, NNReal.coe_one, NNReal.coe_pow, NNReal.coe_natCast]
 

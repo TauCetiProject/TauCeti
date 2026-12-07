@@ -70,7 +70,7 @@ open TensorProduct TensorAlgebra InternalGrading
 universe uR uC
 
 variable {R : Type uR} {C : Type uC} [CommRing R] [AddCommGroup C] [Module R C]
-  (G : InternalGrading R C) (Δ : C →ₗ[R] C ⊗[R] C) (d : C →ₗ[R] C)
+  (G : InternalGrading R C ℤ) (Δ : C →ₗ[R] C ⊗[R] C) (d : C →ₗ[R] C)
 
 /-- The quadratic part `c' ⊗ c'' ↦ s⁻¹ c' * s⁻¹ c''` of the cobar differential, with the Koszul
 sign `(-1) ^ |c'|` of `s⁻¹ ⊗ s⁻¹`. -/
@@ -137,6 +137,14 @@ theorem cobarDifferential_mul {p : ℤ} {x : TensorAlgebra R C}
       cobarDifferential G Δ d x * y + p.negOnePow • (x * cobarDifferential G Δ d y) :=
   tensorAlgebraDerivation_mul_of_mem _ _ hx y
 
+/-- The graded Leibniz rule for `cobarDifferential`, expressed globally via the Koszul twist. -/
+theorem cobarDifferential_mul_koszulTwist (x y : TensorAlgebra R C) :
+    cobarDifferential G Δ d (x * y) =
+      cobarDifferential G Δ d x * y +
+        koszulTwistAlgEquiv (tensorAlgebraPiece (G.shift (-1))) 1 x *
+          cobarDifferential G Δ d y :=
+  tensorAlgebraDerivation_mul (G.shift (-1)) (cobarGenerator G Δ d) x y
+
 namespace IsNonCounitalDGCoalgebra
 
 variable {G Δ d}
@@ -182,7 +190,8 @@ private theorem cobarDifferential_comp_cobarQuadratic :
   have hσ : (G.shift (-1)).koszulTwist 1 = -G.koszulTwist 1 := by
     rw [koszulTwist_shift]
     simp
-  simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.add_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.add_apply,
+      LinearEquiv.coe_toLinearMap,
     LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, TensorProduct.map_tmul, map_add, map_neg,
     cobarQuadratic_tmul, cobarCubic_tmul, cobarDifferential, tensorAlgebraDerivation_mul,
     tensorAlgebraDerivation_ι, cobarGenerator_apply, koszulTwistAlgEquiv_apply,
@@ -195,7 +204,8 @@ private theorem cobarDifferential_comp_cobarQuadratic :
 theorem cobarDifferential_cobarDifferential_ι (c : C) :
     cobarDifferential G Δ d (cobarDifferential G Δ d (ι R c)) = 0 := by
   have hq := LinearMap.congr_fun (cobarDifferential_comp_cobarQuadratic h) (Δ c)
-  simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, h.coassoc_apply,
+  simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      h.coassoc_apply,
     sub_self, sub_eq_zero] at hq
   rw [cobarDifferential_ι_eq, map_sub, hq, cobarDifferential_ι_eq, h.sq_zero, map_zero, sub_zero,
     h.comul_differential_apply, LinearMap.add_apply, sub_self]

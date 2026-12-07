@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.RepresentationTheory.Continuous.Basic
+import Mathlib.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.Calculus.DifferentialForm.Invariant
 import TauCeti.Analysis.Normed.Module.Alternating.Curry
 import TauCeti.Analysis.Calculus.Moser
@@ -153,7 +154,7 @@ theorem exists_equivariant_diffeomorph_compContinuousLinearMap_fderiv_eq_of_extD
       funext i
       rw [Subsingleton.elim i 0]
       rfl
-    rw [hm, ContinuousAlternatingMap.curryLeft_apply_apply, ContinuousAlternatingMap.neg_apply,
+    rw [hm, ContinuousAlternatingMap.curryLeft_apply_apply, neg_apply,
       ← he (α p.2) ![m 0]]
     simpa [B₀, B₁] using hp' (m 0)
   -- The Moser field is equivariant at the points `y` with `y, ρ g y ∈ U`.

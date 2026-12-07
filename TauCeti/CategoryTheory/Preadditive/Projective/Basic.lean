@@ -6,32 +6,71 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.ClosedUnderIsomorphisms
+public import Mathlib.CategoryTheory.ObjectProperty.Retract
+public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
+public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 
 /-!
-# Projective objects: isomorphism closure and coproducts
+# Projective objects: closure properties and coproducts
 
 The object property `CategoryTheory.isProjective C` of being projective is closed under
 isomorphisms, so it can serve as the resolving property of finite resolutions, which are
-transported along isomorphisms.
+transported along isomorphisms. It is also stable under retracts, contains a zero object, and,
+in a category with binary biproducts, is closed under binary products. These are the closure
+properties under which the ideal of morphisms factoring through a projective object has an
+elementwise description (`CategoryTheory.ObjectProperty.mem_factorIdeal_iff`).
 
 The point of any colimit cofan of a family of projective objects is projective. Mathlib's
 instance for the chosen coproduct `∐ X` requires the index type to live in the universe of the
 morphisms of the category; the version here accepts any colimit cofan with any index type, for
 instance a coproduct of a sequence of modules indexed by `ℕ` in `ModuleCat.{v} R`.
+
+In a category with enough projectives, a class containing every projective gives an epimorphism
+onto each object.
+
+Objects that are both projective and injective are closed under binary biproducts
+(`CategoryTheory.projective_and_injective_biprod`).
 -/
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits ZeroObject
 
 namespace CategoryTheory
 
 variable {C : Type*} [Category* C]
 
+namespace ObjectProperty
+
+/-- In a category with enough projectives, a property containing every projective object provides
+an epimorphism onto every object. -/
+theorem exists_epi_of_contains_projectives (P : ObjectProperty C) [EnoughProjectives C]
+    (h : ∀ (X : C) [Projective X], P X) (X : C) :
+    ∃ (Y : C) (f : Y ⟶ X), P Y ∧ Epi f := by
+  obtain ⟨p⟩ := EnoughProjectives.presentation X
+  exact ⟨p.p, p.f, h p.p, p.epi⟩
+
+end ObjectProperty
+
 /-- Being projective is invariant under isomorphism. -/
 instance isClosedUnderIsomorphisms_isProjective : (isProjective C).IsClosedUnderIsomorphisms :=
   ⟨fun e h => @Projective.of_iso _ _ _ _ e h⟩
+
+/-- A retract of a projective object is projective. -/
+instance isStableUnderRetracts_isProjective : (isProjective C).IsStableUnderRetracts :=
+  ⟨fun r h => @Retract.projective _ _ _ _ r h⟩
+
+/-- A zero object is projective. -/
+instance containsZero_isProjective [HasZeroObject C] : (isProjective C).ContainsZero :=
+  ⟨⟨0, isZero_zero C, Projective.zero_projective⟩⟩
+
+/-- In a category with binary biproducts, a binary product of projective objects is projective,
+since it is a biproduct. -/
+instance isClosedUnderBinaryProducts_isProjective [HasZeroMorphisms C] [HasBinaryBiproducts C] :
+    (isProjective C).IsClosedUnderBinaryProducts :=
+  ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod _
+    fun _ _ (_ : Projective _) (_ : Projective _) => inferInstance
 
 namespace Projective
 
@@ -42,5 +81,13 @@ theorem of_isColimit_cofan {ι : Type*} {X : ι → C} [∀ i, Projective (X i)]
     Cofan.IsColimit.hom_ext hc _ _ fun i ↦ by simp⟩
 
 end Projective
+
+/-- Objects that are both projective and injective are closed under binary biproducts. -/
+theorem projective_and_injective_biprod {C : Type*} [Category* C] [HasZeroMorphisms C] (A B : C)
+    [HasBinaryBiproduct A B] (hA : Projective A ∧ Injective A) (hB : Projective B ∧ Injective B) :
+    Projective (A ⊞ B) ∧ Injective (A ⊞ B) := by
+  obtain ⟨_, _⟩ := hA
+  obtain ⟨_, _⟩ := hB
+  exact ⟨inferInstance, inferInstance⟩
 
 end CategoryTheory

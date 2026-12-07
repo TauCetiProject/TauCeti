@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.AInfinity.Algebra.Transfer.Basic
-public import TauCeti.Algebra.Homology.Contraction.Linear.Homology
+public import TauCeti.Algebra.Homology.Contraction.Linear.Homology.Basic
 
 /-!
 # The minimal A-infinity model on cohomology
@@ -99,7 +99,7 @@ private theorem isHomogeneous_cohomologyEquivHomology :
       (𝒜.grading.homology 𝒜.isHomogeneous_differential 𝒜.differential_comp_self_eq_zero).piece 0 :=
   LinearMap.isHomogeneous_def.2 fun _ _ hc ↦ by
     obtain ⟨x, hx, hp, rfl⟩ := 𝒜.mem_cohomologyGrading_piece_iff.1 hc
-    rw [add_zero, LinearEquiv.coe_coe, cohomologyEquivHomology_cohomologyClass]
+    rw [add_zero, LinearEquiv.coe_toLinearMap, cohomologyEquivHomology_cohomologyClass]
     exact 𝒜.grading.homologyπ_mem_homology_piece _ _ hp
 
 /-- The inverse comparison of homology with cohomology has degree zero. -/
@@ -109,7 +109,7 @@ private theorem isHomogeneous_cohomologyEquivHomology_symm :
       𝒜.cohomologyGrading.piece 0 :=
   LinearMap.isHomogeneous_def.2 fun _ _ hy ↦ by
     obtain ⟨z, hz, rfl⟩ := (𝒜.grading.mem_homology_piece_iff _ _).1 hy
-    rw [add_zero, LinearEquiv.coe_coe, cohomologyEquivHomology_symm_homologyπ]
+    rw [add_zero, LinearEquiv.coe_toLinearMap, cohomologyEquivHomology_symm_homologyπ]
     exact 𝒜.cohomologyClass_mem_cohomologyGrading_piece _ hz
 
 /-- Over a field, the unary complex of an `A∞` algebra admits a homogeneous special
@@ -179,7 +179,7 @@ theorem cohomologyContraction_proj_of_mem_cycles {x : A} (hx : x ∈ 𝒜.cycles
     𝒜.cohomologyContraction.proj x = 𝒜.cohomologyClass hx := by
   rw [cohomologyContraction_proj, LinearMap.comp_apply, homologyContraction,
     InternalGrading.homologyContraction_proj_of_mem_ker _ _ _ (by rwa [← cycles_def]),
-    LinearEquiv.coe_coe, cohomologyEquivHomology_symm_homologyπ]
+    LinearEquiv.coe_toLinearMap, cohomologyEquivHomology_symm_homologyπ]
 
 /-- The inclusion of the cohomology contraction has degree zero. -/
 theorem isHomogeneous_cohomologyContraction_incl :

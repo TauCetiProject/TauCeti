@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 public import TauCeti.Analysis.Pseudodifferential.Quantization
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.Fourier.Decay
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -26,7 +28,8 @@ lets `ε → 0`.
 
 The limit exists, and is independent of the cutoff, as soon as the position derivatives of the
 amplitude have polynomial growth in the frequency: if `b` is a.e. strongly measurable on
-`E × E`, `y ↦ b(y, ξ)` is `C^N` with integrable derivatives, and both `∫ ‖b(y, ξ)‖ dy` and
+`E × E`, its position derivatives below order `N` are differentiable and those through order
+`N` are integrable, and both `∫ ‖b(y, ξ)‖ dy` and
 `∫ ‖D_y^N b(y, ξ)‖ dy` are at most `C ⟨ξ⟩ ^ m`, where `⟨ξ⟩ ^ s = (1 + ‖ξ‖²) ^ (s / 2)` and
 `N > m + dim E`. Integrating by parts `N` times in the position,
 `‖ξ‖ ^ N ‖∫ exp(-i ⟪y, ξ⟫) b(y, ξ) dy‖ ≤ ∫ ‖D_y^N b(y, ξ)‖ dy`, so the position integral is
@@ -47,7 +50,9 @@ regularizations.
 * `TauCeti.norm_oscillatoryIntegral_le`: the bound
   `‖∫∫ exp(-i ⟪y, ξ⟫) b(y, ξ) dy dξ‖ ≤ 2 ^ (N + 1) C ∫ ⟨ξ⟩ ^ (m - N) dξ`.
 * `TauCeti.integrable_cutoff_smul`: for `ε ≠ 0` the regularized integrand
-  `χ(εξ) exp(-i ⟪y, ξ⟫) b(y, ξ)` is integrable on `E × E`.
+  `χ(εξ) exp(-i ⟪y, ξ⟫) b(y, ξ)` is integrable on `E × E`, and
+  `TauCeti.integral_cutoff_smul_eq_integral_smul`: its integral is the frequency integral of
+  `χ(εξ)` times the position integral.
 * `TauCeti.tendsto_integral_cutoff_smul_oscillatoryIntegral`: the regularized double integrals
   `∫∫ χ(εξ) exp(-i ⟪y, ξ⟫) b(y, ξ) dy dξ` tend to the oscillatory integral as `ε → 0`, for every
   cutoff `χ`.
@@ -76,8 +81,9 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- The oscillatory integral `∫∫ exp(-i ⟪y, ξ⟫) b(y, ξ) dy dξ` of an amplitude `b(y, ξ)`, as the
 iterated Bochner integral with the position integral inside. It is the oscillatory integral only
 for amplitudes whose position slices `y ↦ b(y, ξ)` are integrable; otherwise the inner Bochner
-integral is `0`. If `b` is a.e. strongly measurable on `E × E`, the slices are `C^N` with
-integrable derivatives up to order `N`, and both `∫ ‖b(y, ξ)‖ dy` and `∫ ‖D_y^N b(y, ξ)‖ dy`
+integral is `0`. If `b` is a.e. strongly measurable on `E × E`, its position derivatives below
+order `N` are differentiable, those through order `N` are integrable, and both
+`∫ ‖b(y, ξ)‖ dy` and `∫ ‖D_y^N b(y, ξ)‖ dy`
 are at most `C ⟨ξ⟩ ^ m` with `N > m + dim E`, the position integral is integrable in the
 frequency (`integrable_integral_exp_smul`) and this is the limit of the regularized double
 integrals (`tendsto_integral_cutoff_smul_oscillatoryIntegral`). -/
@@ -94,11 +100,6 @@ theorem oscillatoryIntegral_def (b : E × E → W) :
 theorem oscillatoryIntegral_smul (c : ℂ) (b : E × E → W) :
     oscillatoryIntegral (c • b) = c • oscillatoryIntegral b := by
   simp only [oscillatoryIntegral_def, Pi.smul_apply, smul_comm _ c, integral_smul]
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private lemma norm_exp_neg_inner_mul_I (y ξ : E) : ‖Complex.exp (-(⟪y, ξ⟫ * Complex.I))‖ = 1 := by
-  rw [Complex.norm_exp]
-  simp
 
 /-- The oscillatory integral is additive on amplitudes whose position slices are integrable and
 whose position integrals are integrable in the frequency. -/
@@ -117,10 +118,12 @@ section Amplitude
 
 variable {b : E × E → W} {m C : ℝ} {N : ℕ}
 
-/-- **Integration by parts in the position.** The position integral of an amplitude whose `C^N`
-position slices satisfy `∫ ‖b(y, ξ)‖ dy ≤ C ⟨ξ⟩ ^ m` and `∫ ‖D_y^N b(y, ξ)‖ dy ≤ C ⟨ξ⟩ ^ m` is
+/-- **Integration by parts in the position.** If the position derivatives below `N` are
+differentiable and the position slices satisfy `∫ ‖b(y, ξ)‖ dy ≤ C ⟨ξ⟩ ^ m` and
+`∫ ‖D_y^N b(y, ξ)‖ dy ≤ C ⟨ξ⟩ ^ m`, the position integral is
 bounded by `2 ^ (N + 1) C ⟨ξ⟩ ^ (m - N)`. -/
-theorem norm_integral_exp_smul_le (hdiff : ∀ ξ, ContDiff ℝ N fun y ↦ b (y, ξ))
+theorem norm_integral_exp_smul_le
+    (hdiff : ∀ ξ, ∀ k < N, Differentiable ℝ (iteratedFDeriv ℝ k fun y ↦ b (y, ξ)))
     (hint : ∀ ξ, ∀ k ≤ N, Integrable (iteratedFDeriv ℝ k fun y ↦ b (y, ξ)))
     (h₀ : ∀ ξ, ∫ y, ‖b (y, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2))
     (hN : ∀ ξ, ∫ y, ‖iteratedFDeriv ℝ N (fun y ↦ b (y, ξ)) y‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2))
@@ -133,7 +136,8 @@ theorem norm_integral_exp_smul_le (hdiff : ∀ ξ, ContDiff ℝ N fun y ↦ b (y
   set F := 𝓕 (fun y ↦ b (y, ξ)) ((2 * π)⁻¹ • ξ)
   have hA : ‖F‖ ≤ C * w ^ (m / 2) := (Real.norm_fourier_le_integral_norm _ _).trans (h₀ ξ)
   have hB : ‖ξ‖ ^ N * ‖F‖ ≤ C * w ^ (m / 2) := by
-    have h := pow_mul_norm_fourier_le_integral_norm_iteratedFDeriv (hdiff ξ) (hint ξ)
+    have h := pow_mul_norm_fourier_le_integral_norm_iteratedFDeriv
+      (hdiff ξ) (hint ξ)
       ((2 * π)⁻¹ • ξ)
     rw [norm_smul, Real.norm_of_nonneg (by positivity), ← mul_assoc,
       mul_inv_cancel₀ (by positivity), one_mul] at h
@@ -151,45 +155,47 @@ theorem norm_integral_exp_smul_le (hdiff : ∀ ξ, ContDiff ℝ N fun y ↦ b (y
     _ ≤ 2 ^ N * (C * w ^ (m / 2) + C * w ^ (m / 2)) := by gcongr
     _ = 2 ^ (N + 1) * C * w ^ (m / 2) := by ring
 
-/-- The frequency weight `⟨ξ⟩ ^ (m - N)` is integrable when `N > m + dim E`. -/
-private lemma integrable_one_add_norm_sq_rpow_sub (hNm : m + finrank ℝ E < N) :
-    Integrable fun ξ : E ↦ (1 + ‖ξ‖ ^ 2) ^ ((m - N) / 2) := by
-  have hr : (finrank ℝ E : ℝ) < N - m := by linarith
-  simpa only [show -((N : ℝ) - m) / 2 = (m - N) / 2 by ring] using
-    integrable_rpow_neg_one_add_norm_sq (E := E) (μ := volume) hr
-
 /-- The integrand of the position integral is a.e. strongly measurable on the product. -/
-private lemma aestronglyMeasurable_exp_smul (hb : AEStronglyMeasurable b) :
+theorem aestronglyMeasurable_exp_smul (hb : AEStronglyMeasurable b) :
     AEStronglyMeasurable (fun p : E × E ↦ Complex.exp (-(⟪p.1, p.2⟫ * Complex.I)) • b p) :=
   (by fun_prop : Continuous fun p : E × E ↦ Complex.exp (-(⟪p.1, p.2⟫ * Complex.I))
     ).aestronglyMeasurable.smul hb
 
+/-- The position integral of an a.e. strongly measurable amplitude is a.e. strongly measurable in
+the frequency. -/
+theorem aestronglyMeasurable_integral_exp_smul (hb : AEStronglyMeasurable b) :
+    AEStronglyMeasurable fun ξ ↦ ∫ y, Complex.exp (-(⟪y, ξ⟫ * Complex.I)) • b (y, ξ) :=
+  (aestronglyMeasurable_exp_smul hb).prod_swap.integral_prod_right'
+
 /-- **The position integral is integrable.** If `b` is a.e. strongly measurable, its position
-slices `y ↦ b(y, ξ)` are `C^N` with integrable derivatives, and `∫ ‖b(y, ξ)‖ dy` and
+slices have differentiable derivatives below order `N` and integrable derivatives through order
+`N`, and `∫ ‖b(y, ξ)‖ dy` and
 `∫ ‖D_y^N b(y, ξ)‖ dy` are at most `C ⟨ξ⟩ ^ m` with `N > m + dim E`, then
 `ξ ↦ ∫ exp(-i ⟪y, ξ⟫) b(y, ξ) dy` is integrable. -/
 theorem integrable_integral_exp_smul (hb : AEStronglyMeasurable b)
-    (hdiff : ∀ ξ, ContDiff ℝ N fun y ↦ b (y, ξ))
+    (hdiff : ∀ ξ, ∀ k < N, Differentiable ℝ (iteratedFDeriv ℝ k fun y ↦ b (y, ξ)))
     (hint : ∀ ξ, ∀ k ≤ N, Integrable (iteratedFDeriv ℝ k fun y ↦ b (y, ξ)))
     (h₀ : ∀ ξ, ∫ y, ‖b (y, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2))
     (hN : ∀ ξ, ∫ y, ‖iteratedFDeriv ℝ N (fun y ↦ b (y, ξ)) y‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2))
     (hNm : m + finrank ℝ E < N) :
     Integrable fun ξ ↦ ∫ y, Complex.exp (-(⟪y, ξ⟫ * Complex.I)) • b (y, ξ) := by
-  exact ((integrable_one_add_norm_sq_rpow_sub hNm).const_mul (2 ^ (N + 1) * C)).mono'
-    (aestronglyMeasurable_exp_smul hb).prod_swap.integral_prod_right'
+  exact ((integrable_one_add_norm_sq_rpow_sub volume m N hNm).const_mul (2 ^ (N + 1) * C)).mono'
+    (aestronglyMeasurable_integral_exp_smul hb)
     (ae_of_all _ (norm_integral_exp_smul_le hdiff hint h₀ hN))
 
 /-- **Bound on the oscillatory integral.** Under the hypotheses of
 `integrable_integral_exp_smul`,
 `‖∫∫ exp(-i ⟪y, ξ⟫) b(y, ξ) dy dξ‖ ≤ 2 ^ (N + 1) C ∫ ⟨ξ⟩ ^ (m - N) dξ`. -/
-theorem norm_oscillatoryIntegral_le (hdiff : ∀ ξ, ContDiff ℝ N fun y ↦ b (y, ξ))
+theorem norm_oscillatoryIntegral_le
+    (hdiff : ∀ ξ, ∀ k < N, Differentiable ℝ (iteratedFDeriv ℝ k fun y ↦ b (y, ξ)))
     (hint : ∀ ξ, ∀ k ≤ N, Integrable (iteratedFDeriv ℝ k fun y ↦ b (y, ξ)))
     (h₀ : ∀ ξ, ∫ y, ‖b (y, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2))
     (hN : ∀ ξ, ∫ y, ‖iteratedFDeriv ℝ N (fun y ↦ b (y, ξ)) y‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2))
     (hNm : m + finrank ℝ E < N) :
     ‖oscillatoryIntegral b‖ ≤ 2 ^ (N + 1) * C * ∫ ξ : E, (1 + ‖ξ‖ ^ 2) ^ ((m - N) / 2) := by
   rw [oscillatoryIntegral_def, ← integral_const_mul]
-  exact norm_integral_le_of_norm_le ((integrable_one_add_norm_sq_rpow_sub hNm).const_mul _)
+  exact norm_integral_le_of_norm_le
+    ((integrable_one_add_norm_sq_rpow_sub volume m N hNm).const_mul _)
     (ae_of_all _ (norm_integral_exp_smul_le hdiff hint h₀ hN))
 
 variable {χ : E → ℂ}
@@ -226,13 +232,26 @@ theorem integrable_cutoff_smul (hb : AEStronglyMeasurable b)
       (integral_nonneg fun _ ↦ norm_nonneg _))]
     exact mul_le_mul_of_nonneg_left (h₀ ξ) (norm_nonneg _)
 
+/-- **Fubini for the regularized integral.** Under the hypotheses of `integrable_cutoff_smul`, for
+`ε ≠ 0` the regularized double integral is the frequency integral of the cutoff times the position
+integral: `∫∫ χ(εξ) exp(-i ⟪y, ξ⟫) b(y, ξ) dy dξ = ∫ χ(εξ) ∫ exp(-i ⟪y, ξ⟫) b(y, ξ) dy dξ`. -/
+theorem integral_cutoff_smul_eq_integral_smul (hb : AEStronglyMeasurable b)
+    (hint₀ : ∀ ξ, Integrable fun y ↦ b (y, ξ))
+    (h₀ : ∀ ξ, ∫ y, ‖b (y, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2))
+    (hχ : Continuous χ) (hχs : HasCompactSupport χ) {ε : ℝ} (hε : ε ≠ 0) :
+    ∫ p : E × E, χ (ε • p.2) • Complex.exp (-(⟪p.1, p.2⟫ * Complex.I)) • b p =
+      ∫ ξ, χ (ε • ξ) • ∫ y, Complex.exp (-(⟪y, ξ⟫ * Complex.I)) • b (y, ξ) := by
+  rw [Measure.volume_eq_prod, integral_prod_symm _
+    (Measure.volume_eq_prod E E ▸ integrable_cutoff_smul hb hint₀ h₀ hχ hχs hε)]
+  simp only [integral_smul]
+
 /-- **Oscillatory integrals as regularized limits.** Let `b` be an amplitude as in
 `integrable_integral_exp_smul`, and let `χ` be a continuous compactly supported cutoff with
 `χ 0 = 1`. Then the absolutely convergent double integrals
 `∫∫ χ(εξ) exp(-i ⟪y, ξ⟫) b(y, ξ) dy dξ` tend to the oscillatory integral of `b` as `ε → 0`;
 in particular the limit does not depend on the cutoff. -/
 theorem tendsto_integral_cutoff_smul_oscillatoryIntegral (hb : AEStronglyMeasurable b)
-    (hdiff : ∀ ξ, ContDiff ℝ N fun y ↦ b (y, ξ))
+    (hdiff : ∀ ξ, ∀ k < N, Differentiable ℝ (iteratedFDeriv ℝ k fun y ↦ b (y, ξ)))
     (hint : ∀ ξ, ∀ k ≤ N, Integrable (iteratedFDeriv ℝ k fun y ↦ b (y, ξ)))
     (h₀ : ∀ ξ, ∫ y, ‖b (y, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2))
     (hN : ∀ ξ, ∫ y, ‖iteratedFDeriv ℝ N (fun y ↦ b (y, ξ)) y‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2))
@@ -243,17 +262,9 @@ theorem tendsto_integral_cutoff_smul_oscillatoryIntegral (hb : AEStronglyMeasura
       (𝓝[≠] 0) (𝓝 (oscillatoryIntegral b)) := by
   set F := fun ξ ↦ ∫ y, Complex.exp (-(⟪y, ξ⟫ * Complex.I)) • b (y, ξ)
   have hF : Integrable F := integrable_integral_exp_smul hb hdiff hint h₀ hN hNm
-  have hint₀ : ∀ ξ, Integrable fun y ↦ b (y, ξ) := fun ξ ↦
-    (integrable_norm_iff (hdiff ξ).continuous.aestronglyMeasurable).mp
-      (by simpa only [norm_iteratedFDeriv_zero] using (hint ξ 0 (Nat.zero_le _)).norm)
+  have hint₀ (ξ : E) : Integrable fun y ↦ b (y, ξ) :=
+    integrable_iteratedFDeriv_zero_iff.1 (hint ξ 0 (Nat.zero_le _))
   obtain ⟨M, hM⟩ := hχ.bounded_above_of_compact_support hχs
-  -- Fubini: for `ε ≠ 0` the regularized double integral is `∫ χ(εξ) F(ξ) dξ`.
-  have hfub : ∀ ε : ℝ, ε ≠ 0 → ∫ p : E × E,
-      χ (ε • p.2) • Complex.exp (-(⟪p.1, p.2⟫ * Complex.I)) • b p = ∫ ξ, χ (ε • ξ) • F ξ := by
-    intro ε hε
-    rw [Measure.volume_eq_prod, integral_prod_symm _
-      (Measure.volume_eq_prod E E ▸ integrable_cutoff_smul hb hint₀ h₀ hχ hχs hε)]
-    simp only [F, integral_smul]
   -- Dominated convergence: `ε ↦ ∫ χ(εξ) F(ξ) dξ` is continuous at `0`.
   have hcont : Tendsto (fun ε : ℝ ↦ ∫ ξ, χ (ε • ξ) • F ξ) (𝓝 0) (𝓝 (∫ ξ, χ ((0 : ℝ) • ξ) • F ξ)) :=
     tendsto_integral_filter_of_dominated_convergence (fun ξ ↦ M * ‖F ξ‖)
@@ -265,7 +276,8 @@ theorem tendsto_integral_cutoff_smul_oscillatoryIntegral (hb : AEStronglyMeasura
       (ae_of_all _ fun ξ ↦ ((hχ.comp (continuous_id.smul continuous_const)).tendsto 0).smul_const _)
   simp only [zero_smul, hχ0, one_smul] at hcont
   exact (hcont.mono_left nhdsWithin_le_nhds).congr'
-    (eventually_nhdsWithin_of_forall fun ε hε ↦ (hfub ε hε).symm)
+    (eventually_nhdsWithin_of_forall fun ε hε ↦
+      (integral_cutoff_smul_eq_integral_smul hb hint₀ h₀ hχ hχs hε).symm)
 
 end Amplitude
 
@@ -335,7 +347,8 @@ theorem tendsto_integral_cutoff_smul_quantizeSchwartzValue [CompleteSpace V]
     simp only [L, ContinuousLinearMap.coe_restrictScalars', smul_apply]
   have key := tendsto_integral_cutoff_smul_oscillatoryIntegral (b := fun p ↦ L p.2 (u p.1))
     (N := N) hmeas'
-    (fun ξ ↦ ((L ξ).contDiff.comp (u.smooth ⊤)).of_le (mod_cast le_top))
+    (fun ξ k hk ↦ ((L ξ).contDiff.comp (u.smooth N)).differentiable_iteratedFDeriv
+      (by exact_mod_cast hk))
     (fun ξ k _ ↦ u.integrable_iteratedFDeriv_comp_left (L ξ) k)
     (fun ξ ↦ by simpa only [norm_iteratedFDeriv_zero] using hbound ξ 0 (by simpa using hK₀))
     (fun ξ ↦ hbound ξ N hKN)

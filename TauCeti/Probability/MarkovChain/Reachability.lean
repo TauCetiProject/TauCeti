@@ -16,13 +16,17 @@ positive-mass transitions. Consequently every later state is reachable from ever
 state, simultaneously for all pairs of times. This connects the kernel's reachability
 relation to pathwise arguments about closed sets and communicating classes.
 
+In particular a path that has reached an absorbing state stays there, so the probabilities of
+being at that state at time `n` increase to the probability of ever reaching it.
+
 The initial measure can be arbitrary. The assertion also transfers to any realization
 with the same path law.
 -/
 
 public section
 
-open MeasureTheory ProbabilityTheory Set TauCeti.Probability
+open Filter MeasureTheory ProbabilityTheory Set TauCeti.Probability
+open scoped Topology
 
 namespace ProbabilityTheory.Kernel
 
@@ -58,6 +62,32 @@ theorem ae_forall_reaches (κ : Kernel S S) [IsMarkovKernel κ]
   rw [Measure.markovChainLaw_eq_comp]
   exact Measure.ae_comp_of_ae_ae (κ.measurableSet_forall_reaches) (ae_of_all _ fun x => by
     simpa only [markovChainKernel_apply] using hdirac x)
+
+/-- Absorption is permanent: if one step of `κ` keeps the state `a` fixed, almost every chain path
+that is at `a` at some time stays at `a` at every later time. -/
+theorem ae_markovChainLaw_eq_of_le {κ : Kernel S S} [IsMarkovKernel κ] {a : S}
+    (ha : κ a = Measure.dirac a) (ν : Measure S) :
+    ∀ᵐ w ∂markovChainLaw ν κ, ∀ m n, m ≤ n → w m = a → w n = a := by
+  filter_upwards [κ.ae_forall_reaches ν] with w hw m n hmn hm
+  obtain ⟨k, hk⟩ := (reaches_def _ _).1 (hw m n hmn)
+  by_contra hne
+  rw [hm, pow_apply_eq_dirac_of_apply_eq_dirac ha,
+    Measure.dirac_apply' _ (measurableSet_singleton _), indicator_of_notMem (Ne.symm hne)] at hk
+  exact hk.false
+
+/-- If one step of `κ` keeps the state `a` fixed, the probabilities of being at `a` at time `n`
+increase to the probability of ever reaching `a`. -/
+theorem tendsto_markovChainLaw_setOf_eq_of_absorbing {κ : Kernel S S} [IsMarkovKernel κ] {a : S}
+    (ha : κ a = Measure.dirac a) (ν : Measure S) :
+    Tendsto (fun n => markovChainLaw ν κ {w | w n = a}) atTop
+      (𝓝 (markovChainLaw ν κ {w | ∃ n, w n = a})) := by
+  have hU : {w : ℕ → S | ∃ n, w n = a} = ⋃ n, {w | w n = a} := by ext; simp
+  rw [hU]
+  refine (tendsto_measure_iUnion_accumulate (μ := markovChainLaw ν κ)).congr fun n => ?_
+  refine measure_congr ?_
+  filter_upwards [ae_markovChainLaw_eq_of_le ha ν] with w hw
+  simp only [mem_accumulate, mem_ofPred_eq]
+  exact ⟨fun ⟨k, hk, hw0⟩ => hw k n hk hw0, fun h => ⟨n, le_rfl, h⟩⟩
 
 end ProbabilityTheory.Kernel
 

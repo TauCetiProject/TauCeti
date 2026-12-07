@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.ClassFieldTheory.Local.CyclicClass
 import TauCeti.NumberTheory.ClassFieldTheory.Local.TameSymbol
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.SelmerGroup
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 
 /-!
 # The cohomological Hilbert invariants at all places
@@ -244,8 +245,7 @@ theorem infiniteHilbertInvariantAt_eq_ite (w : InfinitePlace K) (a b : Kˣ)
     simp
   · rw [ite_eq_right hx]
     rw [infiniteInvMap_apply_eq_ite w]
-    simpa [realInv_apply, map_eq_zero_iff _ hinj, hx] using
-      (ZMod.toRatAddCircle_natCast 2 1).symm
+    simp [map_eq_zero_iff _ hinj, hx]
 
 /-- The Hilbert invariant at an infinite place vanishes exactly when the cup product of the
 localized Kummer classes does. -/
@@ -275,7 +275,7 @@ theorem infiniteHilbertInvariantAt_eq_ite_of_isReal {w : InfinitePlace K} (hw : 
   have he (x : Kˣ) : Completion.ringEquivRealOfIsReal hw
       (Units.map (algebraMap K w.Completion : K →* w.Completion) x : w.Completion) =
       embedding_of_isReal hw (x : K) := by
-    simp
+    simp [NumberField.InfinitePlace.Completion.algebraMap_apply_eq_coe]
   rw [he, he] at key
   have ha := (map_ne_zero (embedding_of_isReal hw)).2 a.ne_zero
   have hb := (map_ne_zero (embedding_of_isReal hw)).2 b.ne_zero

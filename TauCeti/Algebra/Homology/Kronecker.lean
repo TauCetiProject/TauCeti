@@ -106,7 +106,7 @@ the morphism which on the class of a cycle is `φ` evaluated on that cycle
 (`TauCeti.ChainComplex.kronecker_homologyπ`). -/
 def kronecker (i : α) : (X.linearYonedaObj k Y).homology i →ₗ[k] (X.homology i ⟶ Y) :=
   (CokernelCofork.IsColimit.desc' ((X.linearYonedaObj k Y).homologyIsCokernel _ i rfl)
-    (kroneckerCyclesHom k X Y i) (toCycles_comp_kroneckerCyclesHom i)).1.hom
+    (kroneckerCyclesHom k X Y i) (toCycles_comp_kroneckerCyclesHom i)).val.hom
 
 /-- **The Kronecker map on classes**: evaluating the class of a cocycle `φ` on the class of a
 cycle is evaluating `φ` on the cycle. -/
@@ -116,7 +116,7 @@ lemma kronecker_homologyπ (i : α) (φ : (X.linearYonedaObj k Y).cycles i) :
       X.iCycles i ≫ (X.linearYonedaObj k Y).iCycles i φ := by
   have hfac := ConcreteCategory.congr_hom (CokernelCofork.IsColimit.desc'
     ((X.linearYonedaObj k Y).homologyIsCokernel _ i rfl) (kroneckerCyclesHom k X Y i)
-    (toCycles_comp_kroneckerCyclesHom i)).2 φ
+    (toCycles_comp_kroneckerCyclesHom i)).property φ
   rw [kronecker]
   exact (congrArg (X.homologyπ i ≫ ·) hfac).trans (homologyπ_kroneckerOfCycles i φ)
 
@@ -143,7 +143,6 @@ lemma kronecker_coefficient_naturality {Z : C} (g : Y ⟶ Z) (i : α)
   rw [X.homologyMap_linearYonedaObjMap_homologyπ_apply k, ← cancel_epi (X.homologyπ i),
     kronecker_homologyπ, kronecker_homologyπ_assoc,
     X.iCycles_cyclesMap_linearYonedaObjMap_apply k]
-  exact (Category.assoc ..).symm
 
 variable (k Y) in
 /-- For a morphism `f : Xᵢ ⟶ A` vanishing on the boundaries coming from `Xᵢ₊₁`, the `k`-linear map
@@ -158,8 +157,9 @@ def cocycleOfComp {i : α} {A : C} (f : X.X i ⟶ A)
     -- the zero morphism is the zero of the cochain module `Hom(Xᵢ₊₁, Y)`
     rfl)).hom
 
+-- Not `@[simp]`: `ChainComplex.linearYonedaObj_X` rewrites a type appearing in the coercion on
+-- the left-hand side, so tagging this theorem is a `simpNF` violation.
 /-- The cocycle `cocycleOfComp k Y f hf g` has underlying cochain `f ≫ g`. -/
-@[simp]
 lemma iCycles_cocycleOfComp {i : α} {A : C} (f : X.X i ⟶ A)
     (hf : X.d ((ComplexShape.up α).next i) i ≫ f = 0) (g : A ⟶ Y) :
     (X.linearYonedaObj k Y).iCycles i (cocycleOfComp k Y f hf g) = f ≫ g := by

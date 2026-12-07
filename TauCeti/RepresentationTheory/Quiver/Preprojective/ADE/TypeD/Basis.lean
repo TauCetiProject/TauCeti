@@ -6,24 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.Preprojective.ADE.TypeD.ForkCorner
-import all TauCeti.RepresentationTheory.Quiver.Preprojective.ADE.TypeD.Basic
 import TauCeti.RepresentationTheory.Quiver.Representation.AsModule
 
 /-!
 # Independence of the type-`D` fork words
 
-For the signless preprojective algebra `Π` of the Bourbaki-labelled `Dₙ` diagram, `n ≥ 3`, let
-`c = n - 3` be the fork vertex and let `x, y` be its two leaf backtracks. The reduced fork words
-`TauCeti.signlessPreprojectiveDForkWords` span the fork corner `e_c Π e_c`. They are the unit,
+For the signless preprojective algebra `Π` of the `Dₙ` diagram numbered as in `CartanMatrix.D`,
+`n ≥ 3`, let `2` be the fork vertex, put `c = n - 3`, and let `x, y` be the two leaf backtracks at
+the fork. The reduced fork words `TauCeti.signlessPreprojectiveDForkWords` span the fork corner
+`e_2 Π e_2`. They are the unit,
 the words `x (x + y)^(t - 1)` and `y (x + y)^(t - 1)` for `1 ≤ t ≤ c`, and `x (x + y)^c`. This file
 proves that they are linearly independent over every field, characteristic two included. Hence
-they form a basis of the fork corner, and `dim e_c Π e_c = 2 n - 4`. These are the fork-corner
+they form a basis of the fork corner, and `dim e_2 Π e_2 = 2 n - 4`. These are the fork-corner
 coordinates for the Frobenius pairing of the type-`D` preprojective algebra.
 
 Independence is detected by an explicit representation of `Π`. Every vertex carries the ambient
 coordinate space `(Bool × ℕ) →₀ k`. For `t > 0`, the coordinate `(true, t)` stands for the
 alternating word of `t` leaf backtracks whose leftmost factor is `x`, and `(false, t)` for the one
-whose leftmost factor is `y`. The coordinate `(true, 0)` is the empty word. At the arm vertex
+whose leftmost factor is `y`. The coordinate `(true, 0)` is the empty word. The construction
+numbers the vertices in reverse, `i ↦ n - 1 - i`, so that the fork is `c`, the leaves are `c + 1`
+and `c + 2`, and the long arm is `0, …, c`. In this numbering, at the arm vertex
 `j ≤ c`, the fork-corner words of `D_{j+3}` are encoded in the finite subspace spanned by
 `(true, t)` for `t ≤ j + 1` and `(false, t)` for `1 ≤ t ≤ j`. The maps are defined on the whole
 ambient space, and the relations are checked there; only these finite subspaces carry the word
@@ -324,7 +326,7 @@ private noncomputable def forkRep (n : ℕ) : QuiverRep k Q :=
   Paths.lift {
     obj := fun _ => ModuleCat.of k (ForkCoord k)
     map := fun {i j} _ => ModuleCat.ofHom (dStep k (n - 3)
-      ((vertexEquiv DG).symm i).val ((vertexEquiv DG).symm j).val) }
+      ((vertexEquiv DG).symm i).rev ((vertexEquiv DG).symm j).rev) }
 
 /-- `Paths.lift` assigns `ModuleCat.of k (ForkCoord k)` to every vertex. Thus its underlying
 `QuiverRep.vertexSpace` reduces to `ForkCoord k`; this equivalence records that identification. -/
@@ -334,33 +336,38 @@ private noncomputable def forkVertexEquiv (i : Q) :
 
 private theorem forkRep_map_arrow {i j : Q} (f : i ⟶ j) :
     (forkRep k n).map f.toPath = ModuleCat.ofHom (dStep k (n - 3)
-      ((vertexEquiv DG).symm i).val ((vertexEquiv DG).symm j).val) :=
+      ((vertexEquiv DG).symm i).rev ((vertexEquiv DG).symm j).rev) :=
   Paths.lift_toPath _ _
 
 private theorem forkRep_arrow {i j : Q} (f : i ⟶ j) (x : ForkCoord k) :
     QuiverRep.mapₗ k Q (forkRep k n) f.toPath (forkVertexEquiv k i x) =
       forkVertexEquiv k j
-        (dStep k (n - 3) ((vertexEquiv DG).symm i).val ((vertexEquiv DG).symm j).val x) := by
+        (dStep k (n - 3) ((vertexEquiv DG).symm i).rev ((vertexEquiv DG).symm j).rev x) := by
   rw [QuiverRep.mapₗ_apply, forkRep_map_arrow]
   -- `forkVertexEquiv` is the underlying identity of each constant `ModuleCat.of` object.
   rfl
 
 private theorem sum_neighborSet_dStep (hn : 3 ≤ n) (i : Fin (DynkinType.D n).rank) :
-    ∑ w : (DG).neighborSet i, dStep k (n - 3) w.val.val i.val ∘ₗ dStep k (n - 3) i.val w.val.val =
+    ∑ w : (DG).neighborSet i, dStep k (n - 3) w.val.rev i.rev ∘ₗ dStep k (n - 3) i.rev w.val.rev =
       0 := by
   classical
   have hzero (j : Fin (DynkinType.D n).rank) (hj : ¬(DG).Adj i j) :
-      dStep k (n - 3) j.val i.val ∘ₗ dStep k (n - 3) i.val j.val = 0 := by
-    rw [dStep_eq_zero k (j := j.val) fun h => hj ((diagramGraph_D_adj hn i j).2 (by
-      unfold DAdj at h; omega)), LinearMap.comp_zero]
+      dStep k (n - 3) j.rev i.rev ∘ₗ dStep k (n - 3) i.rev j.rev = 0 := by
+    have := i.isLt
+    have := j.isLt
+    have hr : (DynkinType.D n).rank = n := rfl
+    rw [dStep_eq_zero k (j := j.rev) fun h => hj ((diagramGraph_D_adj hn i j).2 (by
+      unfold DAdj at h; simp only [Fin.val_rev] at h; omega)), LinearMap.comp_zero]
   rw [← Finset.sum_subtype (Finset.univ.filter ((DG).Adj i))
       (fun j => by simp only [Finset.mem_filter, Finset.mem_univ, true_and,
         SimpleGraph.mem_neighborSet])
-      (fun j => dStep k (n - 3) j.val i.val ∘ₗ dStep k (n - 3) i.val j.val),
+      (fun j => dStep k (n - 3) j.rev i.rev ∘ₗ dStep k (n - 3) i.rev j.rev),
     Finset.sum_filter_of_ne fun j _ h => by_contra fun hj => h (hzero j hj),
-    Fin.sum_univ_eq_sum_range (fun j => dStep k (n - 3) j i.val ∘ₗ dStep k (n - 3) i.val j)]
+    ← Equiv.sum_comp Fin.revPerm]
+  simp only [Fin.revPerm_apply, Fin.rev_rev]
+  rw [Fin.sum_univ_eq_sum_range (fun j => dStep k (n - 3) j i.rev ∘ₗ dStep k (n - 3) i.rev j)]
   have hn' : n - 3 + 3 = (DynkinType.D n).rank := by rw [DynkinType.rank_D]; omega
-  have h := sum_range_dStep_comp k (n - 3) i.val (by rw [hn']; exact i.isLt)
+  have h := sum_range_dStep_comp k (n - 3) i.rev (by rw [hn']; exact i.rev.isLt)
   rwa [hn'] at h
 
 private theorem forkRep_relator (hn : 3 ≤ n) (v : Q) :
@@ -372,7 +379,7 @@ private theorem forkRep_relator (hn : 3 ≤ n) (v : Q) :
   simp only [backtrackElem_eq_ofPath, QuiverRep.toEnd_ofPath]
   have hzero : (∑ w : (DG).neighborSet i,
       QuiverRep.mapₗ k Q (forkRep k n)
-        (backtrackPath DG (((DG).mem_neighborSet i w).1 w.2))) = 0 := by
+        (backtrackPath DG (((DG).mem_neighborSet i w).1 w.property))) = 0 := by
     apply LinearMap.ext
     intro z
     obtain ⟨x, rfl⟩ := (forkVertexEquiv k (vertex DG i)).surjective z
@@ -408,12 +415,12 @@ private theorem forkAction_vertex (hn : 3 ≤ n) (a : Fin (DynkinType.D n).rank)
 private theorem forkAction_arrow (hn : 3 ≤ n) (a b : Fin (DynkinType.D n).rank) (x : ForkCoord k)
     (h : (DG).Adj a b) :
     forkAction k hn (signlessArrow k DG a b) (forkVector k a x) =
-      forkVector k b (dStep k (n - 3) a b x) := by
+      forkVector k b (dStep k (n - 3) a.rev b.rev x) := by
   rw [signlessArrow_of_adj k h, forkAction,
     signlessPreprojectiveLift_signlessPreprojectiveMk, ofArrow_eq_ofPath,
     QuiverRep.toEnd_ofPath, QuiverRep.pathEnd_apply]
   simp only [forkVector, LinearMap.comp_apply, DirectSum.component.lof_self, forkRep_arrow,
-    vertexEquiv_symm_vertex, LinearEquiv.coe_coe]
+    vertexEquiv_symm_vertex, LinearEquiv.coe_toLinearMap]
 
 /-! ### The fork words act on the empty word -/
 
@@ -428,43 +435,57 @@ private theorem xStep_yStep_sStep_pow (j t : ℕ) (ht : t ≤ j) :
     simp [bWord, xStep_single, yStep_single, show t + 1 ≤ j by omega]
 
 private theorem forkAction_turn_aux (hn : 3 ≤ n) (a : Fin (DynkinType.D n).rank)
-    (ha : n - 3 < a.val) (x : ForkCoord k) :
-    forkAction k hn (signlessArrow k DG a (n - 3) * signlessArrow k DG (n - 3) a)
+    (ha : a.val < 2) (x : ForkCoord k) :
+    forkAction k hn (signlessArrow k DG a 2 * signlessArrow k DG 2 a)
         (forkVector k (preprojectiveDForkVertex n hn) x) =
       forkVector k (preprojectiveDForkVertex n hn)
-        (dStep k (n - 3) a (n - 3) (dStep k (n - 3) (n - 3) a x)) := by
+        (dStep k (n - 3) a.rev (n - 3) (dStep k (n - 3) (n - 3) a.rev x)) := by
   have hoa : (DG).Adj (preprojectiveDForkVertex n hn) a :=
     (diagramGraph_D_adj hn _ a).2 (.inr (.inr (.inl ⟨preprojectiveDForkVertex_val hn, ha⟩)))
   have h₁ := forkAction_arrow k hn _ a x hoa
-  have h₂ := forkAction_arrow k hn a _ (dStep k (n - 3) (n - 3) a x) hoa.symm
-  simp only [preprojectiveDForkVertex_val] at h₁ h₂
+  have h₂ := forkAction_arrow k hn a _ (dStep k (n - 3) (n - 3) a.rev x) hoa.symm
+  have hrev : ((preprojectiveDForkVertex n hn).rev : ℕ) = n - 3 := by
+    have hr : (DynkinType.D n).rank = n := rfl
+    simp only [Fin.val_rev, preprojectiveDForkVertex_val]
+    omega
+  simp only [preprojectiveDForkVertex_val, hrev] at h₁ h₂
   rw [map_mul, mul_apply_eq_comp, h₁, h₂]
 
 private theorem forkAction_turn_left (hn : 3 ≤ n) (x : ForkCoord k) :
     forkAction k hn
-        (signlessArrow k DG (n - 3 + 1) (n - 3) * signlessArrow k DG (n - 3) (n - 3 + 1))
+        (signlessArrow k DG 1 2 * signlessArrow k DG 2 1)
         (forkVector k (preprojectiveDForkVertex n hn) x) =
       forkVector k (preprojectiveDForkVertex n hn) (xStep k (n - 3) x) := by
-  have h := forkAction_turn_aux k hn ⟨n - 3 + 1, by rw [DynkinType.rank_D]; omega⟩
+  have h := forkAction_turn_aux k hn ⟨1, by rw [DynkinType.rank_D]; omega⟩
     (by dsimp only; omega) x
-  rwa [dStep_fork_left, dStep_left_fork, show xProj k (n - 3) (xStep k (n - 3) x) =
+  have hrev : ((⟨1, by rw [DynkinType.rank_D]; omega⟩ : Fin (DynkinType.D n).rank).rev : ℕ) =
+      n - 3 + 1 := by
+    have hr : (DynkinType.D n).rank = n := rfl
+    simp only [Fin.val_rev]
+    omega
+  rwa [hrev, dStep_fork_left, dStep_left_fork, show xProj k (n - 3) (xStep k (n - 3) x) =
     xStep k (n - 3) x from LinearMap.congr_fun (xProj_comp_xStep k _) x] at h
 
 private theorem forkAction_turn_right (hn : 3 ≤ n) (x : ForkCoord k) :
     forkAction k hn
-        (signlessArrow k DG (n - 3 + 2) (n - 3) * signlessArrow k DG (n - 3) (n - 3 + 2))
+        (signlessArrow k DG 0 2 * signlessArrow k DG 2 0)
         (forkVector k (preprojectiveDForkVertex n hn) x) =
       forkVector k (preprojectiveDForkVertex n hn) (yStep k (n - 3) x) := by
-  have h := forkAction_turn_aux k hn ⟨n - 3 + 2, by rw [DynkinType.rank_D]; omega⟩
+  have h := forkAction_turn_aux k hn ⟨0, by rw [DynkinType.rank_D]; omega⟩
     (by dsimp only; omega) x
-  rwa [dStep_fork_right, dStep_right_fork, show yProj k (n - 3) (yStep k (n - 3) x) =
+  have hrev : ((⟨0, by rw [DynkinType.rank_D]; omega⟩ : Fin (DynkinType.D n).rank).rev : ℕ) =
+      n - 3 + 2 := by
+    have hr : (DynkinType.D n).rank = n := rfl
+    simp only [Fin.val_rev]
+    omega
+  rwa [hrev, dStep_fork_right, dStep_right_fork, show yProj k (n - 3) (yStep k (n - 3) x) =
     yStep k (n - 3) x from LinearMap.congr_fun (yProj_comp_yStep k _) x] at h
 
 /-- The sum of the two leaf backtracks at the fork acts as `x + y`. -/
 private theorem forkAction_turn_add (hn : 3 ≤ n) (x : ForkCoord k) :
     forkAction k hn
-        (signlessArrow k DG (n - 3 + 1) (n - 3) * signlessArrow k DG (n - 3) (n - 3 + 1) +
-          signlessArrow k DG (n - 3 + 2) (n - 3) * signlessArrow k DG (n - 3) (n - 3 + 2))
+        (signlessArrow k DG 1 2 * signlessArrow k DG 2 1 +
+          signlessArrow k DG 0 2 * signlessArrow k DG 2 0)
         (forkVector k (preprojectiveDForkVertex n hn) x) =
       forkVector k (preprojectiveDForkVertex n hn) (sStep k (n - 3) x) := by
   rw [map_add, LinearMap.add_apply, forkAction_turn_left, forkAction_turn_right, ← map_add,
@@ -472,8 +493,8 @@ private theorem forkAction_turn_add (hn : 3 ≤ n) (x : ForkCoord k) :
 
 private theorem forkAction_turn_add_pow (hn : 3 ≤ n) (t : ℕ) (x : ForkCoord k) :
     forkAction k hn
-        ((signlessArrow k DG (n - 3 + 1) (n - 3) * signlessArrow k DG (n - 3) (n - 3 + 1) +
-          signlessArrow k DG (n - 3 + 2) (n - 3) * signlessArrow k DG (n - 3) (n - 3 + 2)) ^ t)
+        ((signlessArrow k DG 1 2 * signlessArrow k DG 2 1 +
+          signlessArrow k DG 0 2 * signlessArrow k DG 2 0) ^ t)
         (forkVector k (preprojectiveDForkVertex n hn) x) =
       forkVector k (preprojectiveDForkVertex n hn) ((sStep k (n - 3) ^ t) x) := by
   induction t generalizing x with
@@ -509,8 +530,8 @@ private theorem forkDetect_of_eq (hn : 3 ≤ n) {z : Π} {x : ForkCoord k}
     forkDetect k hn z = x := by
   simp only [forkDetect, LinearMap.coe_mk, AddHom.coe_mk]
   rw [h]
-  simp only [forkVector, LinearMap.comp_apply, DirectSum.component.lof_self, LinearEquiv.coe_coe,
-    LinearEquiv.symm_apply_apply]
+  simp only [forkVector, LinearMap.comp_apply, DirectSum.component.lof_self,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
 
 /-- The coordinate detecting each reduced fork word. -/
 private def forkWordIndex (n : ℕ) : Option (Bool × Fin (n - 3)) ⊕ Unit → Bool × ℕ
@@ -558,8 +579,8 @@ theorem linearIndependent_signlessPreprojectiveDForkWords (hn : 3 ≤ n) :
   simpa only [Function.comp_def, forkDetect_forkWords] using
     (Finsupp.linearIndependent_single_one k (Bool × ℕ)).comp _ (forkWordIndex_injective n)
 
-/-- The basis of the fork corner `e_c Π e_c` of the signless preprojective algebra of `Dₙ`,
-where `c = n - 3` is the fork vertex, consisting of the reduced fork words. -/
+/-- The basis of the fork corner `e_2 Π e_2` of the signless preprojective algebra of `Dₙ`,
+where `2` is the fork vertex, consisting of the reduced fork words. -/
 noncomputable def signlessPreprojectiveDForkBasis (hn : 3 ≤ n) :
     Module.Basis (Option (Bool × Fin (n - 3)) ⊕ Unit) k
       (cornerSubmodule k (e (preprojectiveDForkVertex n hn)) (e (preprojectiveDForkVertex n hn))) :=

@@ -6,31 +6,54 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.ProductMeasure
--- Non-public: independence of disjoint coordinate blocks is used only inside the proof.
+public import Mathlib.Probability.UniformOn
+-- Non-public: independence of disjoint coordinate blocks is used only inside the proofs.
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Probability.Independence.DisjointBlocks
+import TauCeti.Probability.Independence.InfinitePi
 
 /-!
-# Splitting off one coordinate of an infinite product measure
+# Infinite product measures: coordinate splitting and cylinders
 
-For a family of probability measures indexed by `Option ι`, the product measure
-`Measure.infinitePi μ` is the law of an assignment `x` whose coordinates are independent with laws
-`μ i`. Reading `x` as its value at `none` together with its restriction to the indices `some i`
-separates it into two independent pieces, so
+For a family of probability measures `μ i` on measurable spaces `X i`, the infinite product measure
+`Measure.infinitePi μ` on `∀ i, X i` satisfies:
 
-```text
-(Measure.infinitePi μ).map (fun x => (x none, fun i => x (some i)))
-  = μ none ⊗ Measure.infinitePi (fun i => μ (some i)).
-```
+* **Splitting off a distinguished coordinate**
+  (`TauCeti.MeasureTheory.Measure.infinitePi_map_none_some`):
+  for an index type `Option ι`, reading `x` as `(x none, fun i => x (some i))` pushes
+  `Measure.infinitePi μ` to `(μ none).prod (Measure.infinitePi fun i => μ (some i))`, the
+  infinite-product analogue of Mathlib's `MeasureTheory.Measure.pi_map_piOptionEquivProd`.
+* **Splitting along a predicate** (`TauCeti.measurePreserving_piEquivPiSubtypeProd_infinitePi`):
+  `MeasurableEquiv.piEquivPiSubtypeProd X p` carries `Measure.infinitePi μ` to the binary product
+  of the two complementary sub-products, extending
+  `MeasureTheory.measurePreserving_piEquivPiSubtypeProd` from finite to arbitrary index types.
+* **Unconditional finite-cylinder evaluation** (`TauCeti.infinitePi_pi'`):
+  `Measure.infinitePi μ ((s : Set ι).pi t) = ∏ i ∈ s, μ i (t i)` holds for every `s : Finset ι`
+  and arbitrary (not necessarily measurable) coordinate sets `t i`, matching
+  `MeasureTheory.Measure.pi_pi` and `MeasureTheory.Measure.prod_prod`.
 
-This is the infinite-product analogue of Mathlib's `MeasureTheory.Measure.pi_map_piOptionEquivProd`,
-which is stated for `Measure.pi` over a finite index type. It isolates one distinguished
-coordinate — a global or initial variable — from the independent remaining coordinates, each
-with its respective law.
+The finite-cylinder formula gives positivity on nonempty open sets and the Haar property of
+`Measure.infinitePi` without measurability hypotheses on open sets
+(`MeasureTheory.Measure.infinitePi.isOpenPosMeasure`,
+`MeasureTheory.Measure.infinitePi.isHaarMeasure`).
 
 ## Main results
 
-* `TauCeti.MeasureTheory.Measure.infinitePi_map_none_some` — the displayed identity.
+* `TauCeti.MeasureTheory.Measure.infinitePi_map_none_some`: splitting off `none` in `Option ι`.
+* `TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure`: the product is `0`
+  unless every factor is a probability measure.
+* `TauCeti.measurePreserving_piEquivPiSubtypeProd_infinitePi`: splitting along a predicate `p`.
+* `TauCeti.infinitePi_pi'`: unconditional finite-cylinder formula for `Measure.infinitePi`.
+* `TauCeti.measurePreserving_infinitePi_comp_of_injective`: reindexing along an injective map
+  sends `Measure.infinitePi P` to the product of the reindexed family.
+* `TauCeti.infinitePi_iInter_preimage_reindex_eq_prod_cylinder`: the product formula for the
+  measure of an intersection of cylinders reindexed along injective maps onto pairwise disjoint
+  blocks of coordinates.
+* `TauCeti.infinitePi_real_setOf_mem_and_mem`: two distinct coordinates are independent.
+* `TauCeti.infinitePi_uniformOn_univ_pi_singleton`: independent uniform coordinates on a finite
+  type `α` take prescribed values on a finite set `s` with probability `(card α)⁻¹ ^ #s`.
+* `TauCeti.infinitePi_uniformOn_univ_setOf_forall_eq_le`: independent uniform coordinates are
+  constant on a finite set `s` with probability at most `card α · (card α)⁻¹ ^ #s`.
 -/
 
 public section
@@ -38,12 +61,19 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
+open scoped ENNReal
 
 namespace TauCeti
 
 namespace MeasureTheory
 
 namespace Measure
+
+/-- The product `Measure.infinitePi μ` is `0` unless every `μ i` is a probability measure. -/
+theorem infinitePi_of_not_isProbabilityMeasure {ι : Type*} {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)}
+    (h : ¬ ∀ i, IsProbabilityMeasure (μ i)) : Measure.infinitePi μ = 0 := by
+  rw [Measure.infinitePi, dite_eq_right h]
 
 /-- **Splitting off the coordinate `none` of an infinite product measure.** Under the product of
 probability measures indexed by `Option ι`, the coordinate at `none` and the family of coordinates
@@ -74,5 +104,146 @@ theorem infinitePi_map_none_some {ι : Type*} {X : Option ι → Type*}
 end Measure
 
 end MeasureTheory
+
+section SplitAndCylinder
+
+open _root_.MeasureTheory.Measure Set
+open scoped Topology
+
+universe u v
+
+variable {ι : Type u} {X : ι → Type v} [∀ i, MeasurableSpace (X i)]
+
+/-- Splitting coordinates along a predicate `p` via `MeasurableEquiv.piEquivPiSubtypeProd` carries
+an infinite product of probability measures to the product of the two complementary infinite
+product measures. -/
+theorem measurePreserving_piEquivPiSubtypeProd_infinitePi
+    (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)]
+    (p : ι → Prop) [DecidablePred p] :
+    MeasurePreserving (MeasurableEquiv.piEquivPiSubtypeProd X p) (infinitePi μ)
+      ((infinitePi fun i : {i // p i} ↦ μ i.val).prod
+        (infinitePi fun i : {i // ¬ p i} ↦ μ i.val)) :=
+  ⟨(MeasurableEquiv.piEquivPiSubtypeProd X p).measurable, by
+    have hfun : (MeasurableEquiv.piEquivPiSubtypeProd X p :
+        (∀ i, X i) → (∀ i : {i // p i}, X i.val) × (∀ i : {i // ¬ p i}, X i.val)) =
+        fun x ↦ ({i | p i}.domRestrict x, {i | ¬ p i}.domRestrict x) := by
+      funext x
+      exact Prod.ext
+        (funext fun i ↦ by simp [MeasurableEquiv.piEquivPiSubtypeProd_apply])
+        (funext fun i ↦ by simp [MeasurableEquiv.piEquivPiSubtypeProd_apply])
+    rw [hfun]
+    exact TauCeti.Probability.infinitePi_map_pair_domRestrict μ (S := {i | p i})
+      (T := {i | ¬ p i}) disjoint_compl_right⟩
+
+/-- The infinite product measure of a finite cylinder `(s : Set ι).pi t` is `∏ i ∈ s, μ i (t i)`
+without any measurability assumption on the coordinate sets `t i`, matching `Measure.pi_pi` and
+`Measure.prod_prod`. -/
+@[simp]
+theorem infinitePi_pi' (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)]
+    (s : Finset ι) (t : ∀ i, Set (X i)) :
+    infinitePi μ ((s : Set ι).pi t) = ∏ i ∈ s, μ i (t i) := by
+  classical
+  let e₀ := MeasurableEquiv.piEquivPiSubtypeProd X (· ∈ s)
+  have hmp := (measurePreserving_piEquivPiSubtypeProd_infinitePi μ (· ∈ s)).symm e₀
+  have hpre : e₀.symm ⁻¹' (s : Set ι).pi t = (Set.univ.pi fun i : s ↦ t i.val) ×ˢ Set.univ := by
+    rw [← MeasurableEquiv.coe_toEquiv_symm, ← Set.univ_pi_ite]
+    dsimp only [e₀, MeasurableEquiv.piEquivPiSubtypeProd]
+    rw [Equiv.preimage_piEquivPiSubtypeProd_symm_pi]
+    congr 1
+    · congr 1
+      funext i
+      exact ite_eq_left i.property
+    · trans Set.univ.pi fun _ : {i // i ∉ s} ↦ (Set.univ : Set (X _))
+      · congr 1
+        funext j
+        exact ite_eq_right j.property
+      · exact Set.pi_univ _
+  rw [← hmp.map_eq, MeasurableEquiv.map_apply, hpre, prod_prod, measure_univ, mul_one,
+    infinitePi_eq_pi, pi_pi, Finset.univ_eq_attach,
+    Finset.prod_attach s fun i ↦ μ i (t i)]
+
+end SplitAndCylinder
+
+/-- **Reindexing along an injective map preserves product measures.** For probability measures
+`P i` and an injective `f : α → ι`, the map `ω ↦ (a ↦ ω (f a))` sends `∏ i, P i` to
+`∏ a, P (f a)`. -/
+theorem measurePreserving_infinitePi_comp_of_injective {α ι : Type*} {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (P : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (P i)]
+    {f : α → ι} (hf : Function.Injective f) :
+    MeasurePreserving (fun (ω : ∀ i, X i) a => ω (f a)) (Measure.infinitePi P)
+      (Measure.infinitePi fun a => P (f a)) :=
+  ⟨by fun_prop, Measure.map_infinitePi_infinitePi_of_inj hf⟩
+
+/-- **Product formula for reindexed cylinders over disjoint blocks.** Let `e i : ι → ι` be
+injective and let the blocks `e i '' I i` of finite sets of indices `I i` be pairwise disjoint.
+Then under the product `ν^{⊗ι}` of a probability measure `ν`, the measure of the intersection over
+`i` of the events that `j ↦ x (e i j)` on `I i` lies in a measurable `s i` is the product of the
+measures of the cylinders over `s i`. -/
+theorem infinitePi_iInter_preimage_reindex_eq_prod_cylinder {ι κ S : Type*} [Fintype κ]
+    [MeasurableSpace S] (ν : Measure S) [IsProbabilityMeasure ν] {e : κ → ι → ι}
+    (he : ∀ i, Function.Injective (e i)) {I : κ → Finset ι}
+    (hdisj : Pairwise (Function.onFun Disjoint fun i ↦ e i '' (I i : Set ι)))
+    {s : ∀ i, Set (I i → S)} (hs : ∀ i, MeasurableSet (s i)) :
+    Measure.infinitePi (fun _ ↦ ν) (⋂ i, (fun (x : ι → S) (j : I i) ↦ x (e i j)) ⁻¹' s i) =
+      ∏ i, Measure.infinitePi (fun _ ↦ ν) (cylinder (I i) (s i)) := by
+  have hind := (Probability.iIndepFun_eval_infinitePi (fun _ : ι ↦ ν)).iIndep_blockSigma
+    (B := fun i ↦ e i '' (I i : Set ι)) (fun _ _ _ ↦ measurable_pi_apply _) hdisj
+  -- The event for `i` reads only the coordinates in the block `e i '' I i`.
+  have hmeas (i : κ) :
+      MeasurableSet[Probability.blockSigma (fun j (x : ι → S) ↦ x j) (e i '' (I i : Set ι))]
+        ((fun (x : ι → S) (j : I i) ↦ x (e i j)) ⁻¹' s i) :=
+    @Measurable.of_eval _ _ _ (Probability.blockSigma (fun j (x : ι → S) ↦ x j)
+      (e i '' (I i : Set ι))) _ _ (fun j : I i ↦
+        Probability.measurable_blockSigma_of_mem (Z := fun j (x : ι → S) ↦ x j)
+          (Set.mem_image_of_mem _ (Finset.mem_coe.2 j.property))) _ (hs i)
+  rw [hind.meas_iInter hmeas]
+  exact Finset.prod_congr rfl fun i _ ↦
+    (measurePreserving_infinitePi_comp_of_injective (fun _ ↦ ν) (he i)).measure_preimage
+      (MeasurableSet.cylinder _ (hs i)).nullMeasurableSet
+
+/-- **Two distinct coordinates of an infinite product measure are independent**: the event
+`{ε | ε i ∈ a ∧ ε j ∈ b}` has mass `μ i a * μ j b`. -/
+theorem infinitePi_real_setOf_mem_and_mem {ι : Type*} {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)]
+    {i j : ι} (hij : i ≠ j) {a : Set (X i)} {b : Set (X j)} (ha : MeasurableSet a)
+    (hb : MeasurableSet b) :
+    (Measure.infinitePi μ).real {ε | ε i ∈ a ∧ ε j ∈ b} = (μ i).real a * (μ j).real b := by
+  have hmp : MeasurePreserving (fun ε : ∀ i, X i => (ε i, ε j)) (Measure.infinitePi μ)
+      ((μ i).prod (μ j)) :=
+    ⟨by fun_prop, Measure.infinitePi_map_eval_prod hij⟩
+  have hset : {ε : ∀ i, X i | ε i ∈ a ∧ ε j ∈ b} = (fun ε => (ε i, ε j)) ⁻¹' (a ×ˢ b) := by
+    ext
+    simp
+  rw [hset, hmp.measureReal_preimage (ha.prod hb).nullMeasurableSet, measureReal_prod_prod]
+
+section UniformCoordinates
+
+variable {ι α : Type*} [Fintype α] [Nonempty α] [MeasurableSpace α] [MeasurableSingletonClass α]
+
+/-- **Uniform coordinates on a finite cylinder.** Under independent uniform coordinates on a finite
+type `α`, the coordinates in a finite set `s` take prescribed values `b i` with probability
+`(card α)⁻¹ ^ #s`. -/
+theorem infinitePi_uniformOn_univ_pi_singleton (s : Finset ι) (b : ι → α) :
+    Measure.infinitePi (fun _ : ι => uniformOn (Set.univ : Set α))
+        ((s : Set ι).pi fun i => {b i}) = (Fintype.card α : ℝ≥0∞)⁻¹ ^ s.card := by
+  rw [infinitePi_pi', ← Finset.prod_const]
+  refine Finset.prod_congr rfl fun i _ => ?_
+  rw [uniformOn_univ, Measure.count_singleton, one_div]
+
+/-- **Uniform coordinates are rarely constant.** Under independent uniform coordinates on a finite
+type `α`, the event that the coordinates are constant on a finite set `s` has probability at most
+`card α · (card α)⁻¹ ^ #s`. -/
+theorem infinitePi_uniformOn_univ_setOf_forall_eq_le (s : Finset ι) :
+    Measure.infinitePi (fun _ : ι => uniformOn (Set.univ : Set α))
+        {ω | ∃ a, ∀ i ∈ s, ω i = a} ≤ Fintype.card α * (Fintype.card α : ℝ≥0∞)⁻¹ ^ s.card := by
+  have hset : {ω : ι → α | ∃ a, ∀ i ∈ s, ω i = a} = ⋃ a : α, (s : Set ι).pi fun _ => {a} := by
+    ext ω
+    simp [Set.mem_pi]
+  rw [hset]
+  refine (measure_iUnion_fintype_le _ _).trans_eq ?_
+  simp_rw [infinitePi_uniformOn_univ_pi_singleton s fun _ => _]
+  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+
+end UniformCoordinates
 
 end TauCeti

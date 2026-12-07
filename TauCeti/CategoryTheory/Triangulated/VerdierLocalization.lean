@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
 public import TauCeti.CategoryTheory.Localization.Triangulated
+public import TauCeti.CategoryTheory.ObjectProperty.FactorsThrough
 public import TauCeti.CategoryTheory.ObjectProperty.Retract
 
 /-!
@@ -32,7 +33,8 @@ consequences for Verdier quotients:
 * Together with the localization universal property, the first statement says that the Verdier
   quotient by `P` is the universal triangulated category in which the objects of `P` vanish.
 * An object becomes zero in the Verdier quotient by a thick triangulated subcategory `P` exactly
-  when it belongs to `P`.
+  when it belongs to `P`. A morphism becomes zero in the Verdier quotient by `P` exactly when it
+  factors through an object of `P`.
 * If moreover `Q` is triangulated, then for `P ≤ Q` the localizer morphism induces a comparison
   triangle functor between the Verdier quotients by `P` and by `Q`
   (`CategoryTheory.LocalizerMorphism.isTriangulated_localizedFunctor`), compatible with the two
@@ -47,6 +49,8 @@ consequences for Verdier quotients:
 
 * `CategoryTheory.ObjectProperty.trWLocalizerMorphismOfLE`: the identity functor, as a localizer
   morphism from `P.trW` to `Q.trW` when `P ≤ Q`.
+* `CategoryTheory.ObjectProperty.trWLocalizerMorphismOfLEFac`: localizing at `P.trW` and then
+  applying the induced comparison functor agrees naturally with localizing at `Q.trW`.
 
 ## Main results
 
@@ -54,9 +58,22 @@ consequences for Verdier quotients:
   only if it kills `P`.
 * `CategoryTheory.ObjectProperty.TrWLocalization.isZero_obj_iff`: the kernel of the Verdier
   localization at a thick triangulated subcategory `P` is `P`.
+* `CategoryTheory.ObjectProperty.isZero_localizedFunctor_trWLocalizerMorphismOfLE_obj_iff`: for
+  `P ≤ Q` with `Q` thick triangulated, the kernel of the comparison functor is `Q`.
+* `CategoryTheory.ObjectProperty.TrWLocalization.map_eq_zero_iff_factorsThrough`: a morphism
+  vanishes in the Verdier localization at a triangulated subcategory `P` if and only if it factors
+  through an object of `P`.
 * `CategoryTheory.ObjectProperty.TrWLocalization.exists_map_comp_eq_map` and
   `CategoryTheory.ObjectProperty.TrWLocalization.exists_comp_eq_zero_of_map_eq_zero`: morphisms
   out of an object approximated by morphisms `δᵢ` as above, and their kernel.
+* `CategoryTheory.ObjectProperty.isLocalizedEquivalence_trWLocalizerMorphismOfLE` and
+  `TauCeti.isLocalizedEquivalence_trWLocalizerMorphismOfLE_iff`: when
+  `P ≤ Q` and `Q ≤ P`, `trWLocalizerMorphismOfLE` is a localized equivalence; when the ambient
+  category is triangulated, `P` is thick triangulated, and `Q` satisfies `P ≤ Q`, it is a
+  localized equivalence if and only if `P = Q`.
+* `TauCeti.isEquivalence_localizedFunctor_trWLocalizerMorphismOfLE_iff`: when the ambient
+  category is triangulated, `P` is thick triangulated, and `Q` satisfies `P ≤ Q`, the comparison
+  functor between Verdier localizations is an equivalence if and only if `P = Q`.
 
 ## References
 
@@ -129,6 +146,21 @@ theorem isZero_obj_iff [IsTriangulated C] [P.IsTriangulated] [P.IsStableUnderRet
       retract := by simp } hW
   exact (P.prop_shift_iff_of_isStableUnderShift X (1 : ℤ)).1 hX₁
 
+/-- **Morphisms killed by the Verdier localization.** If `P` is a triangulated subcategory of a
+triangulated category, a morphism vanishes in the Verdier localization at `P` if and only if it
+factors through an object of `P`. -/
+theorem map_eq_zero_iff_factorsThrough [IsTriangulated C] [P.IsTriangulated] {X Y : C}
+    (f : X ⟶ Y) : L.map f = 0 ↔ P.FactorsThrough f := by
+  refine ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩
+  · -- Some `s` in `P.trW` kills `f`, so `f` factors through the cone of `s`, an object of `P`.
+    obtain ⟨Z, s, ⟨K, a, b, hT, hK⟩, hs⟩ :=
+      (MorphismProperty.map_eq_iff_precomp L P.trW f 0).1 (by rw [hf, L.map_zero])
+    rw [comp_zero] at hs
+    obtain ⟨g, rfl⟩ := Triangle.yoneda_exact₂ _ hT f hs
+    exact P.factorsThrough_comp hK _ _
+  · obtain ⟨K, hK, a, b, rfl⟩ := (P.factorsThrough_iff f).1 hf
+    rw [L.map_comp, (isZero_obj P L hK).eq_of_src (L.map b) 0, comp_zero]
+
 section Approximation
 
 variable [IsTriangulated C] [P.IsTriangulated] {ι : Type*} {X : ι → C} {X₀ : C}
@@ -156,13 +188,10 @@ morphism from `X₀` to an object of `P` is killed by some `δᵢ`. A morphism `
 vanishes in the Verdier localization is killed by some `δᵢ`. -/
 theorem exists_comp_eq_zero_of_map_eq_zero {Y : C} (f : X₀ ⟶ Y) (hf : L.map f = 0) :
     ∃ i, δ i ≫ f = 0 := by
-  -- Some `s` in `P.trW` kills `f`, so `f` factors through the cone of `s`, an object of `P`.
-  obtain ⟨Z, s, ⟨K, a, b, hT, hK⟩, hs⟩ :=
-    (MorphismProperty.map_eq_iff_precomp L P.trW f 0).1 (by rw [hf, L.map_zero])
-  rw [comp_zero] at hs
-  obtain ⟨g, rfl⟩ := Triangle.yoneda_exact₂ _ hT f hs
+  obtain ⟨K, hK, a, b, rfl⟩ := (P.factorsThrough_iff f).1
+    ((map_eq_zero_iff_factorsThrough P L f).1 hf)
   obtain ⟨i, hi⟩ := H K hK a
-  exact ⟨i, by rw [Triangle.mk_mor₂, reassoc_of% hi, zero_comp]⟩
+  exact ⟨i, by rw [reassoc_of% hi, zero_comp]⟩
 
 end Approximation
 
@@ -192,6 +221,84 @@ instance (h : P ≤ Q) : (trWLocalizerMorphismOfLE h).functor.CommShift ℤ :=
 instance (h : P ≤ Q) : (trWLocalizerMorphismOfLE h).functor.IsTriangulated :=
   inferInstanceAs (𝟭 C).IsTriangulated
 
+/-- If `P ≤ Q` and `Q ≤ P`, the localizer morphism `trWLocalizerMorphismOfLE` is a localized
+equivalence, so the induced comparison functor between any localizations at `P.trW` and `Q.trW`
+is an equivalence of categories. -/
+theorem isLocalizedEquivalence_trWLocalizerMorphismOfLE {h : P ≤ Q} (h' : Q ≤ P) :
+    (trWLocalizerMorphismOfLE h).IsLocalizedEquivalence := by
+  obtain rfl := le_antisymm h h'
+  exact inferInstanceAs (LocalizerMorphism.id P.trW).IsLocalizedEquivalence
+
+/-- For `P ≤ Q`, localizing at `P.trW` and then applying the comparison functor induced by
+`trWLocalizerMorphismOfLE h` agrees naturally with localizing directly at `Q.trW`. -/
+noncomputable def trWLocalizerMorphismOfLEFac (h : P ≤ Q) {D₁ D₂ : Type*} [Category* D₁]
+    [Category* D₂] (L₁ : C ⥤ D₁) [L₁.IsLocalization P.trW] (L₂ : C ⥤ D₂)
+    [L₂.IsLocalization Q.trW] :
+    L₁ ⋙ (trWLocalizerMorphismOfLE h).localizedFunctor L₁ L₂ ≅ L₂ :=
+  Localization.fac _ ((trWLocalizerMorphismOfLE h).inverts L₂) L₁ ≪≫
+    Functor.isoWhiskerRight (eqToIso (trWLocalizerMorphismOfLE_functor h)) L₂ ≪≫
+    Functor.leftUnitor L₂
+
+/-- **The kernel of the comparison functor.** For `P ≤ Q` with `Q` a thick triangulated
+subcategory of a triangulated category, the comparison functor between the localizations at
+`P.trW` and `Q.trW` sends the image of `X` to zero exactly when `X` belongs to `Q`. -/
+theorem isZero_localizedFunctor_trWLocalizerMorphismOfLE_obj_iff [IsTriangulated C]
+    [Q.IsTriangulated] [Q.IsStableUnderRetracts] (h : P ≤ Q) {D₁ D₂ : Type*} [Category* D₁]
+    [Category* D₂] (L₁ : C ⥤ D₁) [L₁.IsLocalization P.trW] (L₂ : C ⥤ D₂)
+    [L₂.IsLocalization Q.trW] [HasZeroMorphisms D₂] [L₂.PreservesZeroMorphisms] (X : C) :
+    IsZero (((trWLocalizerMorphismOfLE h).localizedFunctor L₁ L₂).obj (L₁.obj X)) ↔ Q X :=
+  ((trWLocalizerMorphismOfLEFac h L₁ L₂).app X).isZero_iff.trans
+    (TrWLocalization.isZero_obj_iff Q L₂ X)
+
 end ObjectProperty
 
 end CategoryTheory
+
+namespace TauCeti
+
+open CategoryTheory Pretriangulated
+
+section
+
+variable {C : Type*} [Category* C] [Limits.HasZeroObject C] [Preadditive C] [HasShift C ℤ]
+  [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
+  {P Q : CategoryTheory.ObjectProperty C}
+
+/-- When `P` is a thick triangulated subcategory of a triangulated category and `P ≤ Q`,
+`trWLocalizerMorphismOfLE h` is a localized equivalence if and only if `P = Q`. -/
+theorem isLocalizedEquivalence_trWLocalizerMorphismOfLE_iff
+    [IsTriangulated C] [P.IsTriangulated] [P.IsStableUnderRetracts] (h : P ≤ Q) :
+    (ObjectProperty.trWLocalizerMorphismOfLE h).IsLocalizedEquivalence ↔ P = Q := by
+  refine ⟨fun hEqv ↦ le_antisymm h fun X hX ↦ ?_, fun hEq ↦ ?_⟩
+  · have : ((ObjectProperty.trWLocalizerMorphismOfLE h).functor ⋙ Q.trW.Q).IsLocalization P.trW :=
+      LocalizerMorphism.IsLocalizedEquivalence.isLocalization
+        (ObjectProperty.trWLocalizerMorphismOfLE h) Q.trW.Q
+    have : Q.trW.Q.IsLocalization P.trW :=
+      Functor.IsLocalization.of_iso (W := P.trW)
+        (Functor.isoWhiskerRight (eqToIso (ObjectProperty.trWLocalizerMorphismOfLE_functor h))
+          Q.trW.Q ≪≫ Functor.leftUnitor Q.trW.Q)
+    let : Preadditive Q.trW.Localization := Localization.preadditive Q.trW.Q P.trW
+    have : Q.trW.Q.Additive := Localization.functor_additive Q.trW.Q P.trW
+    exact (ObjectProperty.TrWLocalization.isZero_obj_iff P Q.trW.Q X).1
+      (ObjectProperty.TrWLocalization.isZero_obj Q Q.trW.Q hX)
+  · exact ObjectProperty.isLocalizedEquivalence_trWLocalizerMorphismOfLE (h := h) hEq.ge
+
+/-- When `P` is a thick triangulated subcategory of a triangulated category and `P ≤ Q`, the
+comparison functor induced by `trWLocalizerMorphismOfLE h` between Verdier localizations at `P` and
+`Q` is an equivalence if and only if `P = Q`. -/
+theorem isEquivalence_localizedFunctor_trWLocalizerMorphismOfLE_iff
+    [IsTriangulated C] [P.IsTriangulated] [P.IsStableUnderRetracts] (h : P ≤ Q)
+    {D₁ D₂ : Type*} [Category* D₁] [Category* D₂]
+    (L₁ : C ⥤ D₁) [L₁.IsLocalization P.trW]
+    (L₂ : C ⥤ D₂) [L₂.IsLocalization Q.trW] :
+    ((ObjectProperty.trWLocalizerMorphismOfLE h).localizedFunctor L₁ L₂).IsEquivalence ↔ P = Q :=
+  ⟨fun _ ↦ (isLocalizedEquivalence_trWLocalizerMorphismOfLE_iff h).1
+    (LocalizerMorphism.IsLocalizedEquivalence.mk' (ObjectProperty.trWLocalizerMorphismOfLE h) L₁ L₂
+      ((ObjectProperty.trWLocalizerMorphismOfLE h).localizedFunctor L₁ L₂)),
+   fun hEq ↦ by
+     have := ObjectProperty.isLocalizedEquivalence_trWLocalizerMorphismOfLE (h := h) hEq.ge
+     infer_instance⟩
+
+end
+
+end TauCeti

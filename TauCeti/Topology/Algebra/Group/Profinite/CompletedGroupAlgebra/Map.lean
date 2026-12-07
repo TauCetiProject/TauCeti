@@ -47,6 +47,8 @@ algebras.
   `f γ`.
 * `TauCeti.completedGroupAlgebra.map_id`, `TauCeti.completedGroupAlgebra.map_comp`: the functor
   laws.
+* `TauCeti.completedGroupAlgebra.range_map_le_center`: the completed group algebra of a central
+  subgroup is central.
 * `TauCeti.completedGroupAlgebra.continuous_map`: `map` is continuous when the open normal
   quotients of `Γ` are finite.
 * `TauCeti.completedGroupAlgebra.map_surjective`: `map` is surjective when `f` is, for a compact
@@ -136,7 +138,8 @@ theorem proj_map_eq_zero_iff (V : OpenNormalSubgroup Δ) (x : completedGroupAlge
     proj R Δ V (map R f hf x) = 0 ↔ proj R Γ (V.comap f hf) x = 0 := by
   rw [proj_map]
   exact (MonoidAlgebra.mapDomain_injective
-    ((QuotientGroup.map_injective_iff f V.toSubgroup _).mpr (V.toSubgroup_comap f hf))).eq_iff'
+    ((_root_.QuotientGroup.map_injective_iff _ V.toSubgroup f _).mpr
+      (V.toSubgroup_comap f hf).ge)).eq_iff'
       (MonoidAlgebra.mapDomain_zero (R := R) _)
 
 /-- The induced map sends the group element `γ` to the group element `f γ`. -/
@@ -165,6 +168,22 @@ theorem map_comp {E : Type*} [Group E] [TopologicalSpace E] (g : Δ →* E) (hg 
       proj_map, proj_map, MonoidAlgebra.mapDomain_mapDomain, ← MonoidHom.coe_comp]
     congr 2
     exact (QuotientGroup.map_comp_map _ _ _ f g _ _ h).symm
+
+/-- **The completed group algebra of a central subgroup is central.** If `f` takes values in the
+centre of `Δ`, the image of `R[[Γ]]` lies in the centre of `R[[Δ]]`: at every level `V` the map
+`R[Γ ⧸ f⁻¹(V)] → R[Δ ⧸ V]` lands in the group algebra of a central subgroup of `Δ ⧸ V`. -/
+theorem range_map_le_center (hc : f.range ≤ Subgroup.center Δ) :
+    (map R f hf).range ≤ Subalgebra.center R (completedGroupAlgebra R Δ) := by
+  intro z hz
+  obtain ⟨x, rfl⟩ := (AlgHom.mem_range _).mp hz
+  refine Subalgebra.mem_center_iff.mpr fun y ↦ ext fun V ↦ ?_
+  rw [map_mul, map_mul, proj_map]
+  refine (MonoidAlgebra.mapDomain_commute (fun q n ↦ ?_) _ _).eq.symm
+  obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective q
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective n
+  rw [QuotientGroup.map_mk]
+  have h : Commute (f γ) g := (Subgroup.mem_center_iff.mp (hc ⟨γ, rfl⟩) g).symm
+  exact h.map (QuotientGroup.mk' V.toSubgroup)
 
 /-- The `R`-algebra isomorphism `R[[Γ]] ≃ₐ[R] R[[Δ]]` induced by a topological isomorphism
 `e : Γ ≃ₜ* Δ`; its underlying map is `map R e (map_continuous e)`, and its inverse is

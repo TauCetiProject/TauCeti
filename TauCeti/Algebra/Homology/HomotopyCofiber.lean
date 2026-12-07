@@ -41,7 +41,8 @@ analogue for `homotopyCofiber` of Mathlib's `CochainComplex.mappingCone.homotopy
 
 Finally, a morphism of arrows `α` from `φ : F ⟶ G` to `φ' : F' ⟶ G'` induces a map of mapping
 cones `homotopyCofiber.mapArrowHom φ φ' _ α`. If both components of `α` are
-quasi-isomorphisms, so is the induced map of cones. For grid stabilization, this transfers a
+quasi-isomorphisms, so is the induced map of cones; comparing with the acyclic cone of `𝟙 F`,
+the mapping cone of a quasi-isomorphism is acyclic. For grid stabilization, this transfers a
 quasi-isomorphism on the off-center states to the comparison map for the whole stabilized
 complex. Both cones sit in the degreewise split short exact sequences
 `G ⟶ homotopyCofiber φ ⟶ homotopyCofiber (F ⟶ 0)` (`homotopyCofiber.coneShortComplex`), whose
@@ -95,6 +96,8 @@ is the contractible mapping cone of `𝟙 X₁`.
   quasi-isomorphisms is a quasi-isomorphism.
 * `HomologicalComplex.homotopyCofiber.quasiIso_mapArrowHom_id`: any morphism induces a
   quasi-isomorphism between the mapping cones of identities.
+* `HomologicalComplex.homotopyCofiber.acyclic_of_quasiIso`: the mapping cone of a
+  quasi-isomorphism is acyclic.
 
 ## References
 
@@ -247,6 +250,11 @@ its identity. -/
 lemma fstX_inlX_add_sndX_inrX (i j : ι) (hij : c.Rel i j) :
     fstX φ i j hij ≫ inlX φ j i hij + sndX φ i ≫ inrX φ i = 𝟙 _ :=
   ext_from_X φ j i hij (by simp) (by simp)
+
+/-- The inclusion `inr φ` of `G` into the mapping cone of `φ : F ⟶ G` is a monomorphism, since
+it is split in each degree by the projection `sndX`. -/
+instance mono_inr : Mono (inr φ) :=
+  mono_of_mono_f _ fun i ↦ mono_of_mono_fac (inrX_sndX φ i)
 
 /-- The map out of the mapping cone of `φ` induced by `ψ` with `φ ≫ ψ = 0`, using the homotopy
 given by this equality, vanishes on the summand `F` and is `ψ` on the summand `G`. -/
@@ -465,6 +473,22 @@ lemma quasiIso_mapArrowHom (α : Arrow.mk φ ⟶ Arrow.mk φ') [QuasiIso α.left
         congr 1
         ext <;> simp }
     (coneShortComplex_shortExact φ hc) (coneShortComplex_shortExact φ' hc) inferInstance h₃
+
+include hc in
+/-- **The mapping cone of a quasi-isomorphism is acyclic.** The map to `homotopyCofiber φ` from
+the acyclic mapping cone of `𝟙 F`, induced by `𝟙 F` and `φ`, is a quasi-isomorphism. -/
+lemma acyclic_of_quasiIso [QuasiIso φ] : (homotopyCofiber φ).Acyclic := by
+  let α : Arrow.mk (𝟙 F) ⟶ Arrow.mk φ := Arrow.homMk (𝟙 F) φ (by simp)
+  have : QuasiIso α.left := by
+    -- The arrow abbreviation hides from typeclass search that its left component is `𝟙 F`.
+    change QuasiIso (𝟙 F)
+    infer_instance
+  have : QuasiIso α.right := by
+    -- The arrow abbreviation similarly hides its right component `φ`.
+    change QuasiIso φ
+    infer_instance
+  have := quasiIso_mapArrowHom (𝟙 F) φ hc α
+  exact fun i ↦ (exactAt_iff_of_quasiIsoAt (mapArrowHom (𝟙 F) φ hc α) i).1 (acyclic_id F hc i)
 
 end QuasiIso
 

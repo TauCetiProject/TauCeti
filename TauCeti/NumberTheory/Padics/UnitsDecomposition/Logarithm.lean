@@ -7,12 +7,17 @@ module
 
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
+public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.NumberTheory.Padics.PrincipalUnits
 import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 import TauCeti.NumberTheory.LocalField.DeepUnits.Basic
+import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.DyadicUnits
-import TauCeti.NumberTheory.Padics.ExpLog
+import TauCeti.NumberTheory.Padics.Exp.Disc
+import TauCeti.NumberTheory.Padics.UnitFiltration
 import TauCeti.NumberTheory.Padics.UnitsDecomposition.Basic
+import TauCeti.Topology.Algebra.Group.Generation.Basic
+import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
 
 /-!
 # The logarithmic decomposition `ℤ_pˣ ≃ (ℤ/qℤ)ˣ × ℤ_p`
@@ -47,12 +52,21 @@ At `p = 2` the modulus `q = 4` cannot be lowered to `2`: `-1` has order two, so
 * `TauCeti.padicUnitsDepth p`: the exponent `k` with `q = p ^ k`.
 * `TauCeti.unitsPrincipalLogEquiv p`: the logarithm `1 + qℤ_p ≃ₜ* ℤ_p`, `u ↦ log u / q`.
 * `TauCeti.padicUnitsGenerator p`: the unit `γ = exp q`, with
-  `TauCeti.topologicalClosure_zpowers_padicUnitsGenerator` and
+  `TauCeti.topologicalClosure_zpowers_padicUnitsGenerator`,
+  `TauCeti.topologicallyGenerates_padicUnitsGenerator` (inside the subgroup `1 + qℤ_p`),
   `TauCeti.coe_padicUnitsGenerator_zpow`, `γ ^ k = exp (q k)`,
   `TauCeti.coe_padicUnitsGenerator_pow_prime_pow`, `γ ^ (p ^ j) = exp (p ^ (k + j))`, and
   `TauCeti.not_isOfFinOrder_padicUnitsGenerator`.
 * `TauCeti.padicUnitsSection p`: the section `ω`, with `TauCeti.eq_padicUnitsSection` and
   `TauCeti.padicUnitsSection_pow_totient`.
+* `TauCeti.hasEnoughRootsOfUnity_exponent_zmodUnits_of_injective`: through `ω`, a domain receiving
+  an injective ring homomorphism from `ℤ_p` has enough roots of unity for the characters of
+  `(ℤ/qℤ)ˣ`. The instances `TauCeti.hasEnoughRootsOfUnity_exponent_zmodUnits` and
+  `TauCeti.hasEnoughRootsOfUnity_exponent_zmodUnits_of_faithfulSMul` apply it to domains over
+  `ℚ_p` and to faithful `ℤ_p`-algebras, such as `ℤ_p` itself.
+* `TauCeti.natCard_zmodUnits_two`, `TauCeti.natCard_zmodUnits_of_ne_two`: `(ℤ/qℤ)ˣ` has order `2`
+  for `p = 2`, and order `p - 1`, a unit of `ℤ_p`, for odd `p`
+  (`TauCeti.isUnit_natCard_zmodUnits_of_ne_two`).
 * `TauCeti.padicIntUnitsEquivZModUnitsProd p`: the decomposition `ℤ_pˣ ≃ₜ* (ℤ/qℤ)ˣ × ℤ_p`, with
   `TauCeti.padicIntUnitsEquivZModUnitsProd_padicUnitsGenerator`,
   `TauCeti.padicIntUnitsEquivZModUnitsProd_padicUnitsSection` and the uniqueness theorem
@@ -121,19 +135,29 @@ private theorem norm_coe_sub_one (u : ℤ_[p]ˣ) :
 private theorem norm_coe_sub_one_le (u : unitsPrincipal p (padicUnitsDepth p)) :
     ‖(((u : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) - 1‖ ≤ (p : ℝ) ^ (-(padicUnitsDepth p : ℤ)) := by
   rw [norm_coe_sub_one]
-  exact mem_unitsPrincipal_iff_norm.mp u.2
+  exact mem_unitsPrincipal_iff_norm.mp u.property
 
 private theorem norm_q : ‖(p : ℚ_[p]) ^ padicUnitsDepth p‖ = (p : ℝ) ^ (-(padicUnitsDepth p : ℤ)) :=
   Padic.norm_p_pow _
 
-private theorem q_ne_zero : (p : ℚ_[p]) ^ padicUnitsDepth p ≠ 0 :=
+/-- The modulus `q = p ^ k` is nonzero in `ℚ_[p]`. -/
+theorem pow_padicUnitsDepth_ne_zero : (p : ℚ_[p]) ^ padicUnitsDepth p ≠ 0 :=
   pow_ne_zero _ (Nat.cast_ne_zero.mpr hp.out.ne_zero)
 
-private theorem norm_q_mul_le (s : ℤ_[p]) :
+/-- Multiples `q s` of the modulus `q = p ^ k` by `s ∈ ℤ_p` lie in the disc `‖y‖ ≤ p ^ (-k)`. -/
+theorem norm_pow_padicUnitsDepth_mul_le (s : ℤ_[p]) :
     ‖(p : ℚ_[p]) ^ padicUnitsDepth p * s‖ ≤ (p : ℝ) ^ (-(padicUnitsDepth p : ℤ)) := by
   rw [norm_mul, norm_q]
   exact mul_le_of_le_one_right (zpow_pos (by exact_mod_cast hp.out.pos) _).le
     (PadicInt.norm_le_one s)
+
+/-- Conversely, an element of the disc `‖y‖ ≤ p ^ (-k)` is `q` times an element of `ℤ_p`. -/
+theorem div_pow_padicUnitsDepth_mem_subring {y : ℚ_[p]}
+    (hy : ‖y‖ ≤ (p : ℝ) ^ (-(padicUnitsDepth p : ℤ))) :
+    y / (p : ℚ_[p]) ^ padicUnitsDepth p ∈ PadicInt.subring p := by
+  rw [PadicInt.mem_subring_iff, norm_div, norm_q,
+    div_le_one (zpow_pos (by exact_mod_cast hp.out.pos) _)]
+  exact hy
 
 /-! ### The logarithm on `1 + qℤ_p` -/
 
@@ -151,7 +175,7 @@ private noncomputable def unitsPrincipalEquivUnitFiltration :
     unitsPrincipal p (padicUnitsDepth p) ≃ₜ* unitFiltration ℚ_[p] (padicUnitsDepth p) :=
   have hmem (x : unitFiltration ℚ_[p] (padicUnitsDepth p)) :
       ‖((x : ℚ_[p]ˣ) : ℚ_[p]) - 1‖ ≤ (p : ℝ) ^ (-(padicUnitsDepth p : ℤ)) :=
-    (Padic.mem_unitFiltration_iff_norm_sub_one_le (padicUnitsDepth_pos p).ne').mp x.2
+    (Padic.mem_unitFiltration_iff_norm_sub_one_le (padicUnitsDepth_pos p).ne').mp x.property
   let e : unitsPrincipal p (padicUnitsDepth p) ≃* unitFiltration ℚ_[p] (padicUnitsDepth p) :=
     { toFun u := ⟨Units.map PadicInt.Coe.ringHom.toMonoidHom u,
         (Padic.mem_unitFiltration_iff_norm_sub_one_le (padicUnitsDepth_pos p).ne').mpr
@@ -163,16 +187,15 @@ private noncomputable def unitsPrincipalEquivUnitFiltration :
       right_inv _ := Subtype.ext (Units.ext rfl)
       map_mul' _ _ := rfl }
   have he : Continuous e :=
-    ((Continuous.units_map _ continuous_subtype_val).comp continuous_subtype_val).subtype_mk _
+    ((Continuous.units_map _ continuous_subtypeVal).comp continuous_subtypeVal).subtype_mk _
   -- A continuous bijection from a compact space to a Hausdorff space is a homeomorphism.
   ContinuousMulEquiv.mk e he (he.continuous_symm_of_equiv_compact_to_t2 (f := e.toEquiv))
 
 /-- `x / q` for `x ∈ 𝓂 ^ k`, as an element of `ℤ_[p]`. -/
 private noncomputable def divQ (x : (𝓂[ℚ_[p]] ^ padicUnitsDepth p : Ideal 𝒪[ℚ_[p]])) : ℤ_[p] :=
-  ⟨((x : 𝒪[ℚ_[p]]) : ℚ_[p]) / (p : ℚ_[p]) ^ padicUnitsDepth p, by
-    rw [PadicInt.mem_subring_iff, norm_div, norm_q,
-      div_le_one (zpow_pos (by exact_mod_cast hp.out.pos) _)]
-    exact TauCeti.Padic.mem_maximalIdeal_pow_iff_norm_le.mp x.2⟩
+  ⟨((x : 𝒪[ℚ_[p]]) : ℚ_[p]) / (p : ℚ_[p]) ^ padicUnitsDepth p,
+    div_pow_padicUnitsDepth_mem_subring
+      (TauCeti.Padic.mem_maximalIdeal_pow_iff_norm_le.mp x.property)⟩
 
 private theorem coe_divQ (x : (𝓂[ℚ_[p]] ^ padicUnitsDepth p : Ideal 𝒪[ℚ_[p]])) :
     (divQ x : ℚ_[p]) = ((x : 𝒪[ℚ_[p]]) : ℚ_[p]) / (p : ℚ_[p]) ^ padicUnitsDepth p :=
@@ -182,9 +205,9 @@ private theorem coe_divQ (x : (𝓂[ℚ_[p]] ^ padicUnitsDepth p : Ideal 𝒪[�
 private noncomputable def mulQ (s : ℤ_[p]) : (𝓂[ℚ_[p]] ^ padicUnitsDepth p : Ideal 𝒪[ℚ_[p]]) :=
   ⟨⟨(p : ℚ_[p]) ^ padicUnitsDepth p * s, by
     rw [Padic.integerRing_eq_subring, PadicInt.mem_subring_iff]
-    exact (norm_q_mul_le s).trans
+    exact (norm_pow_padicUnitsDepth_mul_le s).trans
       (zpow_le_one_of_nonpos₀ (by exact_mod_cast hp.out.one_lt.le) (by simp))⟩,
-    TauCeti.Padic.mem_maximalIdeal_pow_iff_norm_le.mpr (norm_q_mul_le s)⟩
+    TauCeti.Padic.mem_maximalIdeal_pow_iff_norm_le.mpr (norm_pow_padicUnitsDepth_mul_le s)⟩
 
 private theorem coe_mulQ (s : ℤ_[p]) :
     ((mulQ s : 𝒪[ℚ_[p]]) : ℚ_[p]) = (p : ℚ_[p]) ^ padicUnitsDepth p * s :=
@@ -199,20 +222,22 @@ private noncomputable def maximalIdealPowEquiv :
   invFun s := .ofAdd (mulQ s.toAdd)
   left_inv x := by
     refine Multiplicative.toAdd.injective (Subtype.ext (Subtype.ext ?_))
-    rw [toAdd_ofAdd, coe_mulQ, toAdd_ofAdd, coe_divQ, mul_div_cancel₀ _ q_ne_zero]
+    rw [toAdd_ofAdd, coe_mulQ, toAdd_ofAdd, coe_divQ,
+      mul_div_cancel₀ _ pow_padicUnitsDepth_ne_zero]
   right_inv s := by
     refine Multiplicative.toAdd.injective (PadicInt.ext ?_)
-    rw [toAdd_ofAdd, coe_divQ, toAdd_ofAdd, coe_mulQ, mul_div_cancel_left₀ _ q_ne_zero]
+    rw [toAdd_ofAdd, coe_divQ, toAdd_ofAdd, coe_mulQ,
+      mul_div_cancel_left₀ _ pow_padicUnitsDepth_ne_zero]
   map_mul' x y := by
     refine Multiplicative.toAdd.injective (PadicInt.ext ?_)
     simp only [toAdd_mul, toAdd_ofAdd, PadicInt.coe_add, coe_divQ, Submodule.coe_add,
       Subring.coe_add, add_div]
   continuous_toFun := continuous_ofAdd.comp <| Continuous.subtype_mk
-    ((continuous_subtype_val.comp (continuous_subtype_val.comp continuous_toAdd)).div_const _) _
+    ((continuous_subtypeVal.comp (continuous_subtypeVal.comp continuous_toAdd)).div_const _) _
   continuous_invFun := by
     refine continuous_ofAdd.comp (Continuous.subtype_mk (Continuous.subtype_mk ?_ _) _)
     exact continuous_const.mul
-      ((continuous_subtype_val : Continuous ((↑) : ℤ_[p] → ℚ_[p])).comp continuous_toAdd)
+      ((continuous_subtypeVal : Continuous ((↑) : ℤ_[p] → ℚ_[p])).comp continuous_toAdd)
 
 variable (p) in
 /-- **The `p`-adic logarithm on `1 + qℤ_p`.** The logarithm identifies the principal units
@@ -255,13 +280,20 @@ theorem coe_padicUnitsGenerator :
 
 theorem padicUnitsGenerator_mem_unitsPrincipal :
     padicUnitsGenerator p ∈ unitsPrincipal p (padicUnitsDepth p) :=
-  ((unitsPrincipalLogEquiv p).symm (.ofAdd 1)).2
+  ((unitsPrincipalLogEquiv p).symm (.ofAdd 1)).property
 
 @[simp]
 theorem unitsPrincipalLogEquiv_padicUnitsGenerator :
     unitsPrincipalLogEquiv p ⟨padicUnitsGenerator p, padicUnitsGenerator_mem_unitsPrincipal⟩ =
       .ofAdd 1 :=
   (unitsPrincipalLogEquiv p).apply_symm_apply _
+
+-- Not a `simp` lemma: it would loop with unfolding `padicUnitsGenerator`.
+/-- The inverse logarithm sends `1 ∈ ℤ_p` to `γ = exp q`, as an element of `1 + qℤ_p`. -/
+theorem unitsPrincipalLogEquiv_symm_ofAdd_one :
+    (unitsPrincipalLogEquiv p).symm (.ofAdd 1) =
+      ⟨padicUnitsGenerator p, padicUnitsGenerator_mem_unitsPrincipal⟩ :=
+  (unitsPrincipalLogEquiv p).symm_apply_eq.mpr unitsPrincipalLogEquiv_padicUnitsGenerator.symm
 
 /-- The powers of `γ = exp q` are `γ ^ k = exp (q k)`, for `k ∈ ℤ`. -/
 theorem coe_padicUnitsGenerator_zpow (k : ℤ) :
@@ -285,9 +317,10 @@ theorem unitsPrincipalLogEquiv_symm_notMem_unitsPrincipal_succ (u : ℤ_[p]ˣ) :
   have hu := mem_unitsPrincipal_iff_norm.mp hu
   rw [← norm_coe_sub_one, coe_unitsPrincipalLogEquiv_symm_apply] at hu
   simp only [toAdd_ofAdd] at hu
-  have hlog := Padic.norm_log (one_lt_sub_one_mul_padicUnitsDepth_add 1) hu
-  rw [Padic.log_exp one_lt_sub_one_mul_padicUnitsDepth
-      (norm_q_mul_le (p := p) (u : ℤ_[p])), norm_mul,
+  have hlog := norm_log_of_norm_sub_one_lt
+    (hu.trans_lt (zpow_neg_lt_amiceRadius_zero (one_lt_sub_one_mul_padicUnitsDepth_add 1)))
+  rw [log_exp_of_norm_lt ((norm_pow_padicUnitsDepth_mul_le (p := p) (u : ℤ_[p])).trans_lt
+      (zpow_neg_lt_amiceRadius_zero one_lt_sub_one_mul_padicUnitsDepth)), norm_mul,
     norm_q, ← PadicInt.norm_def, PadicInt.norm_units, mul_one] at hlog
   have := hlog.trans_le hu
   rw [zpow_le_zpow_iff_right₀ (by exact_mod_cast hp.out.one_lt)] at this
@@ -305,7 +338,7 @@ theorem topologicalClosure_zpowers_unitsPrincipalLogEquiv_symm (u : ℤ_[p]ˣ) :
     (Subgroup.zpowers (((unitsPrincipalLogEquiv p).symm (.ofAdd (u : ℤ_[p]))) :
       ℤ_[p]ˣ)).topologicalClosure = unitsPrincipal p (padicUnitsDepth p) :=
   topologicalClosure_zpowers_eq_unitsPrincipal (padicUnitsDepth_pos p)
-    two_le_padicUnitsDepth ((unitsPrincipalLogEquiv p).symm (.ofAdd (u : ℤ_[p]))).2
+    two_le_padicUnitsDepth ((unitsPrincipalLogEquiv p).symm (.ofAdd (u : ℤ_[p]))).property
     (unitsPrincipalLogEquiv_symm_notMem_unitsPrincipal_succ u)
 
 /-- `γ = exp q` has infinite order. -/
@@ -320,6 +353,18 @@ theorem topologicalClosure_zpowers_padicUnitsGenerator :
       unitsPrincipal p (padicUnitsDepth p) := by
   simpa [padicUnitsGenerator] using
     topologicalClosure_zpowers_unitsPrincipalLogEquiv_symm (1 : ℤ_[p]ˣ)
+
+/-- **The generator `γ = exp q` topologically generates the principal units `1 + qℤ_p`**, as an
+element of the subgroup `unitsPrincipal p (padicUnitsDepth p)` of `ℤ_pˣ`: it is the image of the
+topological generator `1` of `ℤ_p` under the logarithmic isomorphism `unitsPrincipalLogEquiv`. -/
+theorem topologicallyGenerates_padicUnitsGenerator :
+    (Subgroup.closure ({⟨padicUnitsGenerator p, padicUnitsGenerator_mem_unitsPrincipal⟩} :
+      Set (unitsPrincipal p (padicUnitsDepth p)))).topologicalClosure = ⊤ := by
+  let e := (unitsPrincipalLogEquiv p).symm
+  have h := topologicalClosure_closure_image_eq_top (topologicallyGenerates_ofAdd_one_padicInt p)
+    (f := (e : Multiplicative ℤ_[p] →* unitsPrincipal p (padicUnitsDepth p))) e.continuous
+    e.surjective.denseRange
+  rwa [Set.image_singleton, MonoidHom.coe_ofClass, unitsPrincipalLogEquiv_symm_ofAdd_one] at h
 
 /-! ### The section `ω` of reduction modulo `q` -/
 
@@ -344,7 +389,7 @@ private theorem exists_section :
   let f := (PadicInt.unitsToZModPow (p := p) (padicUnitsDepth p)).toMonoidHom.comp A.subtype
   have hf : Function.Bijective f := by
     refine ⟨(injective_iff_map_eq_one f).mpr fun a ha ↦ Subtype.ext ?_, fun δ ↦ ?_⟩
-    · exact Subgroup.disjoint_def.mp hdisj a.2 (unitsToZModPow_eq_one_iff.mp ha)
+    · exact Subgroup.disjoint_def.mp hdisj a.property (unitsToZModPow_eq_one_iff.mp ha)
     · obtain ⟨g, rfl⟩ := PadicInt.unitsToZModPow_surjective (p := p) (padicUnitsDepth p) δ
       obtain ⟨a, ha, n, hn, rfl⟩ := Subgroup.mem_sup.mp (hsup ▸ Subgroup.mem_top g)
       exact ⟨⟨a, ha⟩, by simp [f, unitsToZModPow_eq_one_iff.mpr hn]⟩
@@ -384,6 +429,74 @@ theorem eq_padicUnitsSection {ω : (ZMod (p ^ padicUnitsDepth p))ˣ →* ℤ_[p]
     two_le_padicUnitsDepth hmem (by rwa [ne_eq, inv_mul_eq_one, eq_comm])
     (((padicUnitsSection p).isOfFinOrder hδ).inv.mul (ω.isOfFinOrder hδ))
 
+/-- A domain receiving an injective ring homomorphism `f : ℤ_p → K` has enough roots of unity for
+the characters of `(ℤ/qℤ)ˣ`: the section `ω` followed by `f` embeds `(ℤ/qℤ)ˣ` into the roots of
+unity of `K` of order the exponent of `(ℤ/qℤ)ˣ`, which is at most its cardinality. No separable
+closedness is needed: the `φ(q)`-th roots of unity already lie in `ℤ_p`. -/
+theorem hasEnoughRootsOfUnity_exponent_zmodUnits_of_injective {K : Type*} [CommRing K]
+    [IsDomain K] {f : ℤ_[p] →+* K} (hf : Function.Injective f) :
+    HasEnoughRootsOfUnity K (Monoid.exponent (ZMod (p ^ padicUnitsDepth p))ˣ) := by
+  have : NeZero (Monoid.exponent (ZMod (p ^ padicUnitsDepth p))ˣ) :=
+    ⟨Monoid.exponent_ne_zero_of_finite⟩
+  let ι : (ZMod (p ^ padicUnitsDepth p))ˣ →*
+      rootsOfUnity (Monoid.exponent (ZMod (p ^ padicUnitsDepth p))ˣ) K :=
+    ((Units.map f.toMonoidHom).comp (padicUnitsSection p)).codRestrict
+      _ fun δ ↦ by rw [mem_rootsOfUnity, ← map_pow, Monoid.pow_exponent_eq_one, map_one]
+  have hι : Function.Injective ι := (MonoidHom.injective_codRestrict _ _ _).2 <|
+    (Units.map_injective hf).comp
+      (Function.LeftInverse.injective unitsToZModPow_padicUnitsSection)
+  refine .of_card_le ((Nat.le_of_dvd Nat.card_pos Group.exponent_dvd_nat_card).trans ?_)
+  exact Nat.card_le_card_of_injective ι hι
+
+variable (p) in
+/-- An integral domain over `ℚ_p` has enough roots of unity for the characters of `(ℤ/qℤ)ˣ`,
+through the structure map `ℤ_p → K`
+(`TauCeti.hasEnoughRootsOfUnity_exponent_zmodUnits_of_injective`). -/
+instance hasEnoughRootsOfUnity_exponent_zmodUnits (K : Type*) [CommRing K] [IsDomain K]
+    [Algebra ℚ_[p] K] :
+    HasEnoughRootsOfUnity K (Monoid.exponent (ZMod (p ^ padicUnitsDepth p))ˣ) :=
+  hasEnoughRootsOfUnity_exponent_zmodUnits_of_injective (padicIntAlgebraMap_injective (K := K))
+
+variable (p) in
+/-- A domain that is a faithful `ℤ_p`-algebra, such as `ℤ_p` itself, has enough roots of unity
+for the characters of `(ℤ/qℤ)ˣ` (`TauCeti.hasEnoughRootsOfUnity_exponent_zmodUnits_of_injective`).
+-/
+instance hasEnoughRootsOfUnity_exponent_zmodUnits_of_faithfulSMul (K : Type*) [CommRing K]
+    [IsDomain K] [Algebra ℤ_[p] K] [FaithfulSMul ℤ_[p] K] :
+    HasEnoughRootsOfUnity K (Monoid.exponent (ZMod (p ^ padicUnitsDepth p))ˣ) :=
+  hasEnoughRootsOfUnity_exponent_zmodUnits_of_injective (FaithfulSMul.algebraMap_injective _ K)
+
+-- The second instance applies to `ℤ_p` itself.
+example : HasEnoughRootsOfUnity ℤ_[p] (Monoid.exponent (ZMod (p ^ padicUnitsDepth p))ˣ) :=
+  inferInstance
+
+/-! ### The order of `(ℤ/qℤ)ˣ` -/
+
+/-- At `p = 2`, the finite factor `Δ = (ℤ/4ℤ)ˣ` has order `2`. -/
+theorem natCard_zmodUnits_two : Nat.card (ZMod (2 ^ padicUnitsDepth 2))ˣ = 2 := by
+  rw [padicUnitsDepth_two, Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]
+  decide
+
+/-- At `p = 2`, every element of the finite factor `Δ = (ℤ/4ℤ)ˣ` is `1` or `-1`. -/
+theorem _root_.Units.eq_one_or_eq_neg_one_of_zmodUnits_two
+    (δ : (ZMod (2 ^ padicUnitsDepth 2))ˣ) : δ = 1 ∨ δ = -1 := by
+  revert δ
+  rw [padicUnitsDepth_two]
+  decide
+
+/-- At odd `p`, the finite factor `Δ = (ℤ/pℤ)ˣ` has order `p - 1`. -/
+theorem natCard_zmodUnits_of_ne_two (hp : p ≠ 2) :
+    Nat.card (ZMod (p ^ padicUnitsDepth p))ˣ = p - 1 := by
+  rw [padicUnitsDepth_of_ne_two hp, pow_one, Nat.card_eq_fintype_card, ZMod.card_units_eq_totient,
+    Nat.totient_prime Fact.out]
+
+/-- At odd `p`, the order `p - 1` of the finite factor `Δ` is a unit of `ℤ_p`. -/
+theorem isUnit_natCard_zmodUnits_of_ne_two (hp : p ≠ 2) :
+    IsUnit (Nat.card (ZMod (p ^ padicUnitsDepth p))ˣ : ℤ_[p]) := by
+  rw [natCard_zmodUnits_of_ne_two hp, PadicInt.isUnit_iff, PadicInt.norm_natCast_eq_one_iff,
+    Nat.coprime_self_sub_right (Fact.out : p.Prime).one_lt.le]
+  exact Nat.coprime_one_right p
+
 /-! ### The decomposition `ℤ_pˣ ≃ (ℤ/qℤ)ˣ × ℤ_p` -/
 
 /-- Dividing a unit by the section of its residue modulo `q` lands in `1 + qℤ_p`. -/
@@ -407,7 +520,7 @@ private noncomputable def padicIntUnitsMulEquivZModUnitsProd :
     have hr : PadicInt.unitsToZModPow (padicUnitsDepth p)
         (padicUnitsSection p δ * ((unitsPrincipalLogEquiv p).symm s : ℤ_[p]ˣ)) = δ := by
       rw [map_mul, unitsToZModPow_padicUnitsSection,
-        unitsToZModPow_eq_one_iff.mpr ((unitsPrincipalLogEquiv p).symm s).2, mul_one]
+        unitsToZModPow_eq_one_iff.mpr ((unitsPrincipalLogEquiv p).symm s).property, mul_one]
     refine Prod.ext hr ?_
     convert (unitsPrincipalLogEquiv p).apply_symm_apply s using 2
     exact Subtype.ext (by simp only [hr, inv_mul_cancel_left])

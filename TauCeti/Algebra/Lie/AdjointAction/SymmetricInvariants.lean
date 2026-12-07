@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.Lie.AdjointAction.GradingAut
 public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.LieModule
+public import TauCeti.LinearAlgebra.LinearMap.EqOn
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
 import TauCeti.Algebra.Lie.Dual
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Eigenspace
 import Mathlib.GroupTheory.GroupAction.FixingSubgroup
@@ -155,11 +156,8 @@ theorem lift_eval_smul_of_mem_intLieAlgebra {g : LinearMap.GeneralLinearGroup K 
     (hp : p ∈ lieInvariants K L (Dual K L)) (x : L) :
     lift (Dual.eval K L (g • x)) p = lift (Dual.eval K L x) p := by
   -- Evaluation at `g x` is evaluation at `x` after the transpose of `g`.
-  have h : lift (Dual.eval K L (g • x)) =
-      (lift (Dual.eval K L x)).comp (map K (g : Module.End K L).dualMap) := by
-    refine algHom_ext (LinearMap.ext fun φ ↦ ?_)
-    simp [Units.smul_def]
-  rw [h, AlgHom.comp_apply, map_dualMap_apply_of_mem_intLieAlgebra hg hp]
+  rw [Units.smul_def, Module.End.smul_def, ← lift_eval_map_dualMap,
+    map_dualMap_apply_of_mem_intLieAlgebra hg hp]
 
 section Grading
 
@@ -197,7 +195,7 @@ theorem map_dualMap_gradingAut_apply {p : _root_.SymmetricAlgebra K (Dual K L)}
       simpa using LinearMap.congr_fun (Module.End.mem_eigenspace_iff.1 hφ) y
     rw [Module.End.mem_eigenspace_iff, ad_apply] at hy
     rw [hy, map_smul, smul_eq_mul, ← neg_mul, ← sub_eq_zero, ← sub_mul] at hφy
-    rw [LinearMap.dualMap_apply, LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv,
+    rw [LinearMap.dualMap_apply, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
       gradingAut_apply_of_mem hh s (Module.End.mem_eigenspace_iff.2 (by rwa [ad_apply])),
       map_smul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul]
     rcases mul_eq_zero.1 hφy with hjk | hy0
@@ -224,11 +222,8 @@ theorem lift_eval_gradingAut_apply {p : _root_.SymmetricAlgebra K (Dual K L)}
     (hp : lieModuleDerivation K L (Dual K L) h p = 0) (s : Kˣ) (x : L) :
     lift (Dual.eval K L (gradingAut hh s x)) p = lift (Dual.eval K L x) p := by
   -- Evaluation at `gradingAut hh s x` is evaluation at `x` after the transpose.
-  have h : lift (Dual.eval K L (gradingAut hh s x)) =
-      (lift (Dual.eval K L x)).comp (map K (gradingAut hh s : L →ₗ[K] L).dualMap) := by
-    refine algHom_ext (LinearMap.ext fun φ ↦ ?_)
-    simp
-  rw [h, AlgHom.comp_apply, map_dualMap_gradingAut_apply hh hp]
+  exact (lift_eval_map_dualMap K (gradingAut hh s : L →ₗ[K] L) x p).symm.trans
+    (congrArg _ (map_dualMap_gradingAut_apply hh hp s))
 
 end Grading
 

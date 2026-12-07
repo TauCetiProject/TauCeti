@@ -36,10 +36,14 @@ cast.
   concatenation exactly when it lies in the `j`-th part.
 * `Sym.filter_mem_sumSubtype` and `Sym.sumSubtype_injective`: for a pairwise disjoint family the
   concatenation determines all of its parts.
+* `Sym.nodup_sumSubtype_iff`: for a pairwise disjoint family the concatenation has a repeated
+  point exactly when one of its parts does.
 * `Sym.mem_range_sumSubtype`: its range consists of the tuples supported in the union of the
   family with exactly `m i` of their points in `U i`.
 * `Sym.sumSubtype_ofFn`: the concatenation read on ordered tuples, along a bijection
   `(Σ i, Fin (m i)) ≃ Fin n`, which exists by `TauCeti.nonempty_sigmaFinEquiv`.
+* `Sym.filter_mem_ofFn`: the points of an ordered tuple lying in `U i`, when each point lies in a
+  prescribed member of the family.
 -/
 
 public section
@@ -73,7 +77,7 @@ def sumSubtype (U : ι → Set α) (m : ι → ℕ) (hn : ∑ i, m i = n) (p : �
   ⟨∑ i, (p i : Multiset (U i)).map Subtype.val, by
     simp only [Multiset.card_sum, Multiset.card_map]
     rw [← hn]
-    exact Finset.sum_congr rfl fun i _ => (p i).2⟩
+    exact Finset.sum_congr rfl fun i _ => (p i).property⟩
 
 @[simp]
 theorem coe_sumSubtype (hn : ∑ i, m i = n) (p : ∀ i, Sym (U i) (m i)) :
@@ -86,7 +90,7 @@ theorem exists_mem_of_mem_sumSubtype {a : α} {hn : ∑ i, m i = n} {p : ∀ i, 
   rw [← Sym.mem_coe, coe_sumSubtype, Multiset.mem_sum] at ha
   obtain ⟨i, -, hi⟩ := ha
   obtain ⟨x, -, rfl⟩ := Multiset.mem_map.1 hi
-  exact ⟨i, x.2⟩
+  exact ⟨i, x.property⟩
 
 /-- If the fixed point belongs to no other member of the family, it lies in a concatenated tuple
 exactly when it lies in the `j`-th part. -/
@@ -99,7 +103,7 @@ theorem mem_sumSubtype_iff {j : ι} {a : α} (h : ∀ i, i ≠ j → a ∉ U i)
   obtain ⟨x, hx, rfl⟩ := Multiset.mem_map.1 hi
   obtain rfl : i = j := by
     by_contra hij
-    exact h i hij x.2
+    exact h i hij x.property
   exact hx
 
 /-- Filtering a concatenation on membership in `U i` recovers its `i`-th part: the other parts
@@ -113,11 +117,11 @@ theorem filter_mem_sumSubtype [∀ i, DecidablePred (· ∈ U i)]
       = (p i : Multiset (U i)).map Subtype.val :=
     Multiset.filter_eq_self.2 fun a ha => by
       obtain ⟨x, -, rfl⟩ := Multiset.mem_map.1 ha
-      exact x.2
+      exact x.property
   rw [coe_sumSubtype, Multiset.filter_sum, Finset.sum_eq_single i, hself]
   · refine fun j _ hj => Multiset.filter_eq_nil.2 fun a ha => ?_
     obtain ⟨x, -, rfl⟩ := Multiset.mem_map.1 ha
-    exact Set.disjoint_left.1 (h hj) x.2
+    exact Set.disjoint_left.1 (h hj) x.property
   · exact fun hi => absurd (Finset.mem_univ i) hi
 
 /-- A concatenation has exactly `m i` points in `U i`. -/
@@ -126,7 +130,7 @@ theorem card_filter_mem_sumSubtype [∀ i, DecidablePred (· ∈ U i)]
     (i : ι) :
     Multiset.card (Multiset.filter (· ∈ U i) (sumSubtype U m hn p : Multiset α)) = m i := by
   rw [filter_mem_sumSubtype h, Multiset.card_map]
-  exact (p i).2
+  exact (p i).property
 
 /-- Concatenation along a pairwise disjoint family is injective: each part of the tuple is
 recovered by filtering on membership in the corresponding set. -/
@@ -138,6 +142,24 @@ theorem sumSubtype_injective (h : Pairwise (Function.onFun Disjoint U)) (hn : �
   have hfilter := congrArg (fun w : Sym α n => Multiset.filter (· ∈ U i) (w : Multiset α)) hpq
   rw [filter_mem_sumSubtype h, filter_mem_sumSubtype h] at hfilter
   exact Sym.coe_injective (Multiset.map_injective Subtype.val_injective hfilter)
+
+/-- A concatenation along a pairwise disjoint family has no repeated point exactly when none of its
+parts has one. -/
+theorem nodup_sumSubtype_iff (h : Pairwise (Function.onFun Disjoint U)) (hn : ∑ i, m i = n)
+    (p : ∀ i, Sym (U i) (m i)) :
+    (sumSubtype U m hn p : Multiset α).Nodup ↔ ∀ i, (p i : Multiset (U i)).Nodup := by
+  classical
+  refine ⟨fun hs i => ?_, fun hp => Multiset.nodup_iff_count_le_one.2 fun a => ?_⟩
+  · have hfilter := hs.filter (· ∈ U i)
+    rw [filter_mem_sumSubtype h] at hfilter
+    exact hfilter.of_map _
+  · by_cases ha : a ∈ (sumSubtype U m hn p : Multiset α)
+    · -- the point lies in one member `U i`, and only the `i`-th part contributes to its count
+      obtain ⟨i, hi⟩ := exists_mem_of_mem_sumSubtype (Sym.mem_coe.1 ha)
+      rw [← Multiset.count_filter_of_pos (p := (· ∈ U i)) hi, filter_mem_sumSubtype h]
+      exact Multiset.nodup_iff_count_le_one.1 ((hp i).map Subtype.val_injective) a
+    · rw [Multiset.count_eq_zero.2 ha]
+      exact zero_le_one
 
 /-- A tuple supported in the union of a family, with exactly `m i` of its points
 in `U i`, is a concatenation. -/
@@ -165,7 +187,7 @@ theorem exists_sumSubtype_eq [∀ i, DecidablePred (· ∈ U i)]
       · simp [Multiset.count_eq_zero.2 haw]
     · simp only [Multiset.card_sum]
       rw [Finset.sum_congr rfl fun i _ => hcardA i, hn]
-      exact Nat.le_of_eq w.2.symm
+      exact Nat.le_of_eq w.property.symm
   have hrange : ∀ i, (⟨A i, hcardA i⟩ : Sym α (m i)) ∈
       Set.range (Sym.map (Subtype.val : U i → α)) := fun i =>
     (mem_range_map _).2 fun a ha =>
@@ -205,5 +227,18 @@ theorem mem_range_sumSubtype [∀ i, DecidablePred (· ∈ U i)]
   refine ⟨?_, fun hw => exists_sumSubtype_eq hn hw.1 hw.2⟩
   rintro ⟨p, rfl⟩
   exact ⟨fun a ha => exists_mem_of_mem_sumSubtype ha, card_filter_mem_sumSubtype h hn p⟩
+
+omit [Fintype ι] in
+/-- Filtering the points of an ordered tuple `w` on membership in `U i`, for a pairwise disjoint
+family `U` and points `w j ∈ U (b j)`, keeps exactly the points `w j` with `b j = i`. -/
+theorem filter_mem_ofFn [DecidableEq ι] [∀ i, DecidablePred (· ∈ U i)]
+    (h : Pairwise (Function.onFun Disjoint U)) {b : Fin n → ι} {w : Fin n → α}
+    (hw : ∀ j, w j ∈ U (b j)) (i : ι) :
+    Multiset.filter (· ∈ U i) (ofFn w : Multiset α) = (Finset.univ.filter (b · = i)).val.map w := by
+  rw [coe_ofFn, ← Fin.univ_val_map, Multiset.filter_map, Finset.filter_val]
+  congr 1
+  refine Multiset.filter_congr fun j _ => ⟨fun hj => ?_, fun hj => hj ▸ hw j⟩
+  by_contra hne
+  exact Set.disjoint_left.1 (h hne) (hw j) hj
 
 end Sym

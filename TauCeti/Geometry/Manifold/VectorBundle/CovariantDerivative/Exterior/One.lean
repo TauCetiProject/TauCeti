@@ -11,7 +11,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.ContinuousAlternatingMap
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -153,7 +153,7 @@ private theorem exteriorOneValue_add
     (x : M) : exteriorOneValue cov (A + B) x =
       exteriorOneValue cov A x + exteriorOneValue cov B x := by
   ext v
-  simp only [ContinuousAlternatingMap.add_apply, exteriorOneValue_apply_eq_extend]
+  simp only [_root_.add_apply, exteriorOneValue_apply_eq_extend]
   have hA := A.contMDiff.mdifferentiableAt (x := x) (by simp)
   have hB := B.contMDiff.mdifferentiableAt (x := x) (by simp)
   have hs (u : TangentSpace I x) :
@@ -173,7 +173,7 @@ private theorem exteriorOneValue_smul (c : ℝ)
     (A : ContMDiffSection I (E →L[ℝ] F) ∞ (fun x ↦ TangentSpace I x →L[ℝ] V x))
     (x : M) : exteriorOneValue cov (c • A) x = c • exteriorOneValue cov A x := by
   ext v
-  simp only [ContinuousAlternatingMap.smul_apply, exteriorOneValue_apply_eq_extend]
+  simp only [_root_.smul_apply, exteriorOneValue_apply_eq_extend]
   have hA := A.contMDiff.mdifferentiableAt (x := x) (by simp)
   have hs (u : TangentSpace I x) :
       (fun y ↦ (c • A) y (extend E u y)) = c • fun y ↦ A y (extend E u y) := by
@@ -191,14 +191,13 @@ variable [ContMDiffCovariantDerivative cov ∞]
 /-- The covariant derivative of a smooth section, viewed as a smooth bundle-valued one-form.
 This is exterior covariant differentiation in degree zero. -/
 def covariantOneForm : ContMDiffSection I F ∞ V →ₗ[ℝ] SmoothBundleForm I F V 1 where
-  toFun σ := SmoothBundleForm.degreeOneEquiv.symm ⟨cov σ, by
-    exact contMDiffOn_univ.mp
-      (ContMDiffCovariantDerivative.contMDiff.contMDiff (by simpa using σ.contMDiff.contMDiffOn))⟩
+  toFun σ := SmoothBundleForm.degreeOneEquiv.symm
+    ⟨cov σ, cov.contMDiff_covariantDerivative (by simpa using σ.contMDiff)⟩
   map_add' σ τ := by
     apply SmoothBundleForm.ext
     intro x v
     simp only [SmoothBundleForm.degreeOneEquiv_symm_apply_apply, ContMDiffSection.coeFn_mk,
-      ContMDiffSection.coe_add, Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply]
+      ContMDiffSection.coe_add, Submodule.coe_add, Pi.add_apply, _root_.add_apply]
     rw [cov.isCovariantDerivativeOnUniv.add
       (σ.contMDiff.mdifferentiableAt (by simp)) (τ.contMDiff.mdifferentiableAt (by simp))]
     rfl
@@ -207,7 +206,7 @@ def covariantOneForm : ContMDiffSection I F ∞ V →ₗ[ℝ] SmoothBundleForm I
     intro x v
     simp only [SmoothBundleForm.degreeOneEquiv_symm_apply_apply, ContMDiffSection.coeFn_mk,
       ContMDiffSection.coe_smul, Submodule.coe_smul, Pi.smul_apply,
-      ContinuousAlternatingMap.smul_apply, RingHom.id_apply]
+      _root_.smul_apply, RingHom.id_apply]
     rw [cov.isCovariantDerivativeOnUniv.smul_const c (σ.contMDiff.mdifferentiableAt (by simp))]
     rfl
 

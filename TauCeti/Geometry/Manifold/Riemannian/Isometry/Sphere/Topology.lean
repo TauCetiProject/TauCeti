@@ -43,8 +43,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [NormedAddCommGroup F] [InnerProductSpace ℝ F] {n k : ℕ}
   [Fact (finrank ℝ E = n + 1)] [Fact (finrank ℝ F = k + 1)]
 
-local instance : ProperSpace E := FiniteDimensional.proper ℝ E
-
 namespace LinearIsometryEquiv
 
 /-- Restriction of ambient linear isometries to round spheres is continuous for the operator
@@ -84,7 +82,7 @@ theorem continuous_toLinearIsometryEquiv :
         _ = ‖v‖ • Φ.toLinearIsometryEquiv (x : E) := map_smul _ _ _
         _ = ‖v‖ • (Φ x : F) := by rw [toLinearIsometryEquiv_apply]
     simp_rw [hvalue]
-    exact (continuous_subtype_val.comp (continuous_eval_const x)).const_smul ‖v‖
+    exact (continuous_subtypeVal.comp (continuous_eval_const x)).const_smul ‖v‖
 
 end TauCeti.RiemannianIsometry
 

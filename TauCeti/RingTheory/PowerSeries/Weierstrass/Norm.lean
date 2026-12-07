@@ -17,6 +17,7 @@ import Mathlib.RingTheory.Norm.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Norm.Cokernel
+import TauCeti.RingTheory.Polynomial.Distinguished
 import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
 
 /-!
@@ -36,8 +37,10 @@ the class of `φ`. This file reads the kernel `N[φ]` and the cokernel `N ⧸ φ
 * over an infinite domain, when the norm vanishes, `N ⧸ φ N` is infinite;
 * for a polynomial `φ = P`, the norm is the resultant `Res(f, P)`.
 
-The first three are the Weierstrass cases of the corresponding statements for any finite free
-algebra (`TauCeti.Algebra.torsionBy_eq_bot_iff_norm_ne_zero` and its companions).
+The first two are the Weierstrass cases of the corresponding statements for any finite free
+algebra (`TauCeti.Algebra.torsionBy_eq_bot_iff_norm_ne_zero` and its companion); the
+infinite-cokernel statement is given directly by
+`TauCeti.Algebra.infinite_quotSMulTop_of_norm_eq_zero`.
 
 Over an infinite principal ideal domain with finite quotients, such as a discrete valuation ring
 `O` with finite residue field, `N ⧸ φ N` is therefore finite exactly when the norm of `φ` is
@@ -56,8 +59,6 @@ module.
   `φ` is nonzero.
 * `PowerSeries.IsWeierstrassFactorizationAt.natCard_quotSMulTop`: if the norm of `φ` is nonzero,
   `#(N ⧸ φ N) = #(A ⧸ (norm φ))`.
-* `PowerSeries.IsWeierstrassFactorizationAt.infinite_quotSMulTop`: if the norm of `φ` vanishes
-  and `A` is infinite, `N ⧸ φ N` is infinite.
 * `PowerSeries.IsWeierstrassFactorizationAt.finite_quotSMulTop_iff`: over an infinite principal
   ideal domain with finite quotients, such as a discrete valuation ring with finite residue field,
   `N ⧸ φ N` is finite iff the norm of `φ` is nonzero.
@@ -116,15 +117,6 @@ theorem natCard_quotSMulTop [IsDomain A] [IsPrincipalIdealRing A] {φ : A⟦X⟧
   have := H.finite_quotient
   exact TauCeti.Algebra.natCard_quotSMulTop_of_norm_ne_zero hφ
 
-/-- **Infinite cokernel on a Weierstrass quotient.** Over an infinite domain, if the norm over `A`
-of the class of a series `φ` vanishes, then `A⟦X⟧ ⧸ (g)` modulo `φ` is infinite. -/
-theorem infinite_quotSMulTop [IsDomain A] [Infinite A] {φ : A⟦X⟧}
-    (hφ : Algebra.norm A (Ideal.Quotient.mk (Ideal.span {g}) φ) = 0) :
-    Infinite (QuotSMulTop φ (A⟦X⟧ ⧸ Ideal.span {g})) := by
-  have := H.free_quotient
-  have := H.finite_quotient
-  exact TauCeti.Algebra.infinite_quotSMulTop_of_norm_eq_zero hφ
-
 /-- **Finite cokernels on a Weierstrass quotient.** If `A` is an infinite principal ideal domain
 whose quotients by nonzero ideals are finite, for instance a discrete valuation ring with finite
 residue field, then `A⟦X⟧ ⧸ (g)` modulo a series `φ` is finite exactly when the norm over `A` of the
@@ -156,11 +148,8 @@ example (p : ℕ) [Fact p.Prime] (hp : Odd p) (n : ℕ) :
       ℤ_[p]⟦X⟧)}) (((X + 1) ^ p ^ n - 1 : ℤ_[p][X]) : ℤ_[p]⟦X⟧) = ⊥ ∧
     Nat.card (QuotSMulTop (((X + 1) ^ p ^ n - 1 : ℤ_[p][X]) : ℤ_[p]⟦X⟧)
       (ℤ_[p]⟦X⟧ ⧸ Ideal.span {((X - C (p : ℤ_[p]) : ℤ_[p][X]) : ℤ_[p]⟦X⟧)})) = p ^ (n + 1) := by
-  have hG : (X - C (p : ℤ_[p])).IsDistinguishedAt (maximalIdeal ℤ_[p]) := by
-    refine ⟨⟨fun {k} hk ↦ ?_⟩, monic_X_sub_C _⟩
-    rw [natDegree_X_sub_C, Nat.lt_one_iff] at hk
-    subst hk
-    simp [PadicInt.maximalIdeal_eq_span_p]
+  have hG : (X - C (p : ℤ_[p])).IsDistinguishedAt (maximalIdeal ℤ_[p]) :=
+    TauCeti.Polynomial.isDistinguishedAt_X_sub_C (by simp [PadicInt.maximalIdeal_eq_span_p])
   have H := hG.isWeierstrassFactorizationAt
   have hp0 : p ≠ 0 := (Fact.out : p.Prime).ne_zero
   have hpos : 0 < (p + 1) ^ p ^ n - 1 :=
@@ -189,14 +178,12 @@ example (p : ℕ) [Fact p.Prime] (n : ℕ) :
     Infinite (QuotSMulTop (((X + 1) ^ p ^ n - 1 : ℤ_[p][X]) : ℤ_[p]⟦X⟧)
       (ℤ_[p]⟦X⟧ ⧸ Ideal.span {((X : ℤ_[p][X]) : ℤ_[p]⟦X⟧)})) := by
   have hG : (X : ℤ_[p][X]).IsDistinguishedAt (maximalIdeal ℤ_[p]) := by
-    refine ⟨⟨fun {k} hk ↦ ?_⟩, monic_X⟩
-    rw [natDegree_X, Nat.lt_one_iff] at hk
-    simp [hk]
+    simpa using TauCeti.Polynomial.isDistinguishedAt_X_sub_C (Ideal.zero_mem (maximalIdeal ℤ_[p]))
   have H := hG.isWeierstrassFactorizationAt
-  refine H.infinite_quotSMulTop ?_
+  refine TauCeti.Algebra.infinite_quotSMulTop_of_norm_eq_zero (A := ℤ_[p]) ?_
   have hres := resultant_X_pow_left (((X + 1) ^ p ^ n - 1 : ℤ_[p][X])) 1 _ le_rfl
   rw [pow_one] at hres
-  rw [H.norm_mk_coe_eq_resultant, natDegree_X, hres]
+  rw [Ideal.Quotient.algebraMap_eq, H.norm_mk_coe_eq_resultant, natDegree_X, hres]
   simp [coeff_zero_eq_eval_zero]
 
 end Examples

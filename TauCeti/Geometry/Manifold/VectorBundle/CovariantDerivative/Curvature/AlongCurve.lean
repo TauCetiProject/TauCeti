@@ -17,11 +17,11 @@ The covariant product rule for curvature applies to arbitrary differentiable tan
 along a differentiable curve, including within parameter sets with unique derivatives.
 In particular, when the curvature is parallel, applying curvature to three parallel fields
 again gives a parallel field. For a metric connection its pairing with a fourth parallel
-field is constant.
+field is constant, and `HasParallelCurvature.curvatureTensor_eq_of_alongCurve_eq_zero`
+compares the curvature field directly with a parallel field by uniqueness.
 
-The connection need not be torsion free. The Riemannian bundle supplies fibre norms for the
-smooth hom-bundle representation of curvature; compatibility is needed only for the final
-scalar conservation law.
+The connection need not be torsion free. A Riemannian bundle and metric compatibility
+are used for the conservation and comparison results.
 
 ## References
 
@@ -44,7 +44,6 @@ namespace CovariantDerivative
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
   [ContMDiffCovariantDerivative cov ∞]
   {γ : ℝ → M} {s : Set ℝ} {t : ℝ}
@@ -69,23 +68,16 @@ private theorem exists_curvatureTensor_coordinates (x₀ : M) :
   let _ : NormedSpace ℝ (E →L[ℝ] E) := inferInstance
   let _ : NormedAddCommGroup (E →L[ℝ] E →L[ℝ] E) := inferInstance
   let _ : NormedSpace ℝ (E →L[ℝ] E →L[ℝ] E) := inferInstance
-  let _ : ∀ x : M, NormedAddCommGroup (TangentSpace I x →L[ℝ] TangentSpace I x) :=
-    fun x ↦ inferInstance
-  let _ : ∀ x : M, NormedSpace ℝ (TangentSpace I x →L[ℝ] TangentSpace I x) :=
-    fun x ↦ inferInstance
-  let _ : ∀ x : M, NormedAddCommGroup
+  -- Cache the algebraic Hom-fibre instance to keep coordinate elaboration within budget.
+  let _ : ∀ x : M, AddCommMonoid
       (TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] TangentSpace I x) :=
-    fun x ↦ inferInstance
-  let _ : ∀ x : M, NormedSpace ℝ
-      (TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] TangentSpace I x) :=
-    fun x ↦ inferInstance
+    fun x ↦ (inferInstance : AddCommGroup
+      (TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] TangentSpace I x)).toAddCommMonoid
   let A : M → E →L[ℝ] E →L[ℝ] E →L[ℝ] E := fun x ↦
     inCoordinates E (TangentSpace I) (E →L[ℝ] E →L[ℝ] E)
       (fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] TangentSpace I x)
-      x₀ x x₀ x (cov.curvatureTensorCLM (V := TangentSpace I)
-        (fiberNorm := fun x ↦ inferInstanceAs (NormedAddCommGroup (TangentSpace I x))) x)
-  have hR := contMDiff_curvatureTensorCLM (F := E) (V := fun x : M ↦ TangentSpace I x)
-    (fiberNorm := fun x ↦ inferInstanceAs (NormedAddCommGroup (TangentSpace I x))) cov
+      x₀ x x₀ x (cov.curvatureTensorCLM (V := TangentSpace I) x)
+  have hR := contMDiff_curvatureTensorCLM (F := E) (V := fun x : M ↦ TangentSpace I x) cov
   refine ⟨A, ((mdifferentiableAt_hom_bundle _).1 (hR.mdifferentiableAt (by simp))).2,
     fun x hx a b c ↦ ?_⟩
   dsimp only [A]
@@ -114,17 +106,17 @@ private theorem exists_coordinates_alongCurveWithin_curvatureTensor
         C (cov.curvatureTensor (γ t) a b c) =
           A (γ t) (C a) (C b) (C c)) ∧
       ∀ (Q₁ Q₂ Q₃ : ∀ r, TangentSpace I (γ r))
-        (_h₁ : DifferentiableWithinAt ℝ (sectionCoord (F := E) γ Q₁ (γ t)) s t)
-        (_h₂ : DifferentiableWithinAt ℝ (sectionCoord (F := E) γ Q₂ (γ t)) s t)
-        (_h₃ : DifferentiableWithinAt ℝ (sectionCoord (F := E) γ Q₃ (γ t)) s t),
+        (_h₁ : DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ Q₁ (γ t)) s t)
+        (_h₂ : DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ Q₂ (γ t)) s t)
+        (_h₃ : DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ Q₃ (γ t)) s t),
       C (alongCurveWithin cov γ
           (fun r ↦ cov.curvatureTensor (γ r) (Q₁ r) (Q₂ r) (Q₃ r)) s t) =
         derivWithin (fun r ↦ A (γ r)) s t (C (Q₁ t)) (C (Q₂ t)) (C (Q₃ t)) +
           A (γ t) (C (Q₁ t)) (C (Q₂ t))
-            (derivWithin (sectionCoord (F := E) γ Q₃ (γ t)) s t) +
+            (derivWithin (sectionCoord ℝ (F := E) γ Q₃ (γ t)) s t) +
           A (γ t) (C (Q₁ t))
-            (derivWithin (sectionCoord (F := E) γ Q₂ (γ t)) s t) (C (Q₃ t)) +
-          A (γ t) (derivWithin (sectionCoord (F := E) γ Q₁ (γ t)) s t)
+            (derivWithin (sectionCoord ℝ (F := E) γ Q₂ (γ t)) s t) (C (Q₃ t)) +
+          A (γ t) (derivWithin (sectionCoord ℝ (F := E) γ Q₁ (γ t)) s t)
             (C (Q₂ t)) (C (Q₃ t)) +
           christoffelMap (Module.finBasis ℝ E)
             (cov.isCovariantDerivativeOn
@@ -145,16 +137,16 @@ private theorem exists_coordinates_alongCurveWithin_curvatureTensor
       γ r ∈ (trivializationAt E (TangentSpace I) (γ t)).baseSet :=
     hγ.continuousWithinAt.preimage_mem_nhdsWithin
       ((trivializationAt E (TangentSpace I) (γ t)).open_baseSet.mem_nhds he)
-  have hEq : (fun r ↦ A (γ r) (sectionCoord (F := E) γ Q₁ (γ t) r)
-      (sectionCoord (F := E) γ Q₂ (γ t) r) (sectionCoord (F := E) γ Q₃ (γ t) r)) =ᶠ[𝓝[s] t]
-      sectionCoord (F := E) γ
+  have hEq : (fun r ↦ A (γ r) (sectionCoord ℝ (F := E) γ Q₁ (γ t) r)
+      (sectionCoord ℝ (F := E) γ Q₂ (γ t) r) (sectionCoord ℝ (F := E) γ Q₃ (γ t) r)) =ᶠ[𝓝[s] t]
+      sectionCoord ℝ (F := E) γ
         (fun r ↦ cov.curvatureTensor (γ r) (Q₁ r) (Q₂ r) (Q₃ r)) (γ t) := by
     filter_upwards [hnear] with r hr
     simpa only [sectionCoord_apply] using (hread (γ r) hr (Q₁ r) (Q₂ r) (Q₃ r)).symm
-  have hpoint : sectionCoord (F := E) γ
+  have hpoint : sectionCoord ℝ (F := E) γ
       (fun r ↦ cov.curvatureTensor (γ r) (Q₁ r) (Q₂ r) (Q₃ r)) (γ t) t =
-      A (γ t) (sectionCoord (F := E) γ Q₁ (γ t) t)
-        (sectionCoord (F := E) γ Q₂ (γ t) t) (sectionCoord (F := E) γ Q₃ (γ t) t) := by
+      A (γ t) (sectionCoord ℝ (F := E) γ Q₁ (γ t) t)
+        (sectionCoord ℝ (F := E) γ Q₂ (γ t) t) (sectionCoord ℝ (F := E) γ Q₃ (γ t) t) := by
     simpa only [sectionCoord_apply] using hread (γ t) he (Q₁ t) (Q₂ t) (Q₃ t)
   have hd := (h.congr_of_eventuallyEq hEq.symm hpoint).derivWithin hu
   rw [continuousLinearMapAt_alongCurveWithin cov rfl, hd, hread (γ t) he]
@@ -166,10 +158,10 @@ private theorem exists_coordinates_alongCurveWithin_curvatureTensor
 a differentiable coordinate reading. No unique-derivative hypothesis is needed here. -/
 theorem differentiableWithinAt_sectionCoord_curvatureTensor
     (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ s t)
-    (hU : DifferentiableWithinAt ℝ (sectionCoord (F := E) γ U (γ t)) s t)
-    (hV : DifferentiableWithinAt ℝ (sectionCoord (F := E) γ V (γ t)) s t)
-    (hW : DifferentiableWithinAt ℝ (sectionCoord (F := E) γ W (γ t)) s t) :
-    DifferentiableWithinAt ℝ (sectionCoord (F := E) γ
+    (hU : DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ U (γ t)) s t)
+    (hV : DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ V (γ t)) s t)
+    (hW : DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ W (γ t)) s t) :
+    DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ
       (fun r ↦ cov.curvatureTensor (γ r) (U r) (V r) (W r)) (γ t)) s t := by
   let _ : NormedAddCommGroup (E →L[ℝ] E) := inferInstance
   let _ : NormedSpace ℝ (E →L[ℝ] E) := inferInstance
@@ -193,9 +185,9 @@ theorem differentiableWithinAt_sectionCoord_curvatureTensor
 Only differentiability within the parameter set at the tested parameter is required. -/
 theorem alongCurveWithin_curvatureTensor
     (hu : UniqueDiffWithinAt ℝ s t) (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ s t)
-    (hU : DifferentiableWithinAt ℝ (sectionCoord (F := E) γ U (γ t)) s t)
-    (hV : DifferentiableWithinAt ℝ (sectionCoord (F := E) γ V (γ t)) s t)
-    (hW : DifferentiableWithinAt ℝ (sectionCoord (F := E) γ W (γ t)) s t) :
+    (hU : DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ U (γ t)) s t)
+    (hV : DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ V (γ t)) s t)
+    (hW : DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ W (γ t)) s t) :
     alongCurveWithin cov γ (fun r ↦ cov.curvatureTensor (γ r) (U r) (V r) (W r)) s t =
       cov.derivCurvatureTensor cov (γ t) (curveVelocityWithin I γ s t) (U t) (V t) (W t) +
         cov.curvatureTensor (γ t) (alongCurveWithin cov γ U s t) (V t) (W t) +
@@ -212,7 +204,7 @@ theorem alongCurveWithin_curvatureTensor
   obtain ⟨Y, hY, hYt⟩ := exists_contMDiff_section_eq I E ∞ (V t)
   obtain ⟨Z, hZ, hZt⟩ := exists_contMDiff_section_eq I E ∞ (W t)
   have hcoord (Q : Π x : M, TangentSpace I x) (hQ : CMDiff ∞ (T% Q)) :
-      DifferentiableWithinAt ℝ (sectionCoord (F := E) γ (fun r ↦ Q (γ r)) (γ t)) s t :=
+      DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ (fun r ↦ Q (γ r)) (γ t)) s t :=
     differentiableWithinAt_sectionCoord γ _
       ((hQ.mdifferentiableAt (by simp)).comp_mdifferentiableWithinAt t hγ) he
   have hpull (Q : Π x : M, TangentSpace I x) (hQ : CMDiff ∞ (T% Q)) :
@@ -244,9 +236,9 @@ No metric compatibility or torsion assumption is needed. -/
 theorem HasParallelCurvature.alongCurveWithin_curvatureTensor_eq_zero
     (h : cov.HasParallelCurvature)
     (hu : UniqueDiffWithinAt ℝ s t) (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ s t)
-    (hU : DifferentiableWithinAt ℝ (sectionCoord (F := E) γ U (γ t)) s t)
-    (hV : DifferentiableWithinAt ℝ (sectionCoord (F := E) γ V (γ t)) s t)
-    (hW : DifferentiableWithinAt ℝ (sectionCoord (F := E) γ W (γ t)) s t)
+    (hU : DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ U (γ t)) s t)
+    (hV : DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ V (γ t)) s t)
+    (hW : DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ W (γ t)) s t)
     (hU₀ : alongCurveWithin cov γ U s t = 0)
     (hV₀ : alongCurveWithin cov γ V s t = 0)
     (hW₀ : alongCurveWithin cov γ W s t = 0) :
@@ -257,15 +249,16 @@ theorem HasParallelCurvature.alongCurveWithin_curvatureTensor_eq_zero
 /-- For a metric connection with parallel curvature, the curvature pairing of four
 parallel fields is constant on every preconnected parameter set with unique derivatives. -/
 theorem HasParallelCurvature.inner_curvatureTensor_eq_of_alongCurveWithin_eq_zero
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
     (h : cov.HasParallelCurvature)
     (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : M ↦ TangentSpace I x) cov)
     (hs : UniqueDiffOn ℝ s) (hconn : IsPreconnected s)
     (hγ : MDifferentiableOn 𝓘(ℝ, ℝ) I γ s) {Z : ∀ r, TangentSpace I (γ r)}
-    (hU : ∀ t ∈ s, DifferentiableWithinAt ℝ (sectionCoord (F := E) γ U (γ t)) s t)
-    (hV : ∀ t ∈ s, DifferentiableWithinAt ℝ (sectionCoord (F := E) γ V (γ t)) s t)
-    (hW : ∀ t ∈ s, DifferentiableWithinAt ℝ (sectionCoord (F := E) γ W (γ t)) s t)
-    (hZ : ∀ t ∈ s, DifferentiableWithinAt ℝ (sectionCoord (F := E) γ Z (γ t)) s t)
+    (hU : ∀ t ∈ s, DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ U (γ t)) s t)
+    (hV : ∀ t ∈ s, DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ V (γ t)) s t)
+    (hW : ∀ t ∈ s, DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ W (γ t)) s t)
+    (hZ : ∀ t ∈ s, DifferentiableWithinAt ℝ (sectionCoord ℝ (F := E) γ Z (γ t)) s t)
     (hU₀ : ∀ t ∈ s, alongCurveWithin cov γ U s t = 0)
     (hV₀ : ∀ t ∈ s, alongCurveWithin cov γ V s t = 0)
     (hW₀ : ∀ t ∈ s, alongCurveWithin cov γ W s t = 0)
@@ -278,5 +271,73 @@ theorem HasParallelCurvature.inner_curvatureTensor_eq_of_alongCurveWithin_eq_zer
       (hU t ht) (hV t ht) (hW t ht)) hZ
     (fun t ht ↦ h.alongCurveWithin_curvatureTensor_eq_zero cov (hs t ht) (hγ t ht)
       (hU t ht) (hV t ht) (hW t ht) (hU₀ t ht) (hV₀ t ht) (hW₀ t ht)) hZ₀ ha hb
+
+/-- On three differentiable fields that are parallel at `t`, covariant differentiation of
+the curvature field differentiates only the curvature tensor, in the direction of the curve. -/
+theorem alongCurve_curvatureTensor_eq_of_alongCurve_eq_zero
+    (hU : MDifferentiableAt 𝓘(ℝ) I.tangent (fun r ↦ TotalSpace.mk' E (γ r) (U r)) t)
+    (hV : MDifferentiableAt 𝓘(ℝ) I.tangent (fun r ↦ TotalSpace.mk' E (γ r) (V r)) t)
+    (hW : MDifferentiableAt 𝓘(ℝ) I.tangent (fun r ↦ TotalSpace.mk' E (γ r) (W r)) t)
+    (hU₀ : alongCurve cov γ U t = 0) (hV₀ : alongCurve cov γ V t = 0)
+    (hW₀ : alongCurve cov γ W t = 0) :
+    alongCurve cov γ (fun r ↦ cov.curvatureTensor (γ r) (U r) (V r) (W r)) t =
+      cov.derivCurvatureTensor cov (γ t) (curveVelocity I γ t) (U t) (V t) (W t) := by
+  have hγ : MDifferentiableAt 𝓘(ℝ) I γ t :=
+    (mdifferentiableAt_proj (TangentSpace I)).comp t hU
+  have hx := FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t)
+  have hUc := differentiableAt_sectionCoord γ U hU hx
+  have hVc := differentiableAt_sectionCoord γ V hV hx
+  have hWc := differentiableAt_sectionCoord γ W hW hx
+  have hprod := cov.alongCurveWithin_curvatureTensor uniqueDiffWithinAt_univ
+    hγ.mdifferentiableWithinAt hUc.differentiableWithinAt hVc.differentiableWithinAt
+    hWc.differentiableWithinAt
+  simpa only [alongCurveWithin_univ, curveVelocityWithin_univ, hU₀, hV₀, hW₀,
+    map_zero, LinearMap.zero_apply, add_zero] using hprod
+
+/-- For a metric connection with parallel curvature, if the curvature of three parallel
+fields agrees with a fourth parallel field at one parameter, it agrees throughout the
+preconnected parameter set. Differentiability is measured in the tangent total space. -/
+theorem HasParallelCurvature.curvatureTensor_eq_of_alongCurve_eq_zero
+    {cov : CovariantDerivative I E (TangentSpace I : M → Type _)}
+    [ContMDiffCovariantDerivative cov ∞]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+    (h : cov.HasParallelCurvature)
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : M ↦ TangentSpace I x) cov)
+    (hs : IsPreconnected s)
+    {Z : ∀ r, TangentSpace I (γ r)}
+    (hU : ∀ t ∈ s, MDifferentiableAt 𝓘(ℝ) I.tangent
+      (fun r ↦ TotalSpace.mk' E (γ r) (U r)) t ∧ alongCurve cov γ U t = 0)
+    (hV : ∀ t ∈ s, MDifferentiableAt 𝓘(ℝ) I.tangent
+      (fun r ↦ TotalSpace.mk' E (γ r) (V r)) t ∧ alongCurve cov γ V t = 0)
+    (hW : ∀ t ∈ s, MDifferentiableAt 𝓘(ℝ) I.tangent
+      (fun r ↦ TotalSpace.mk' E (γ r) (W r)) t ∧ alongCurve cov γ W t = 0)
+    (hZ : ∀ t ∈ s, MDifferentiableAt 𝓘(ℝ) I.tangent
+      (fun r ↦ TotalSpace.mk' E (γ r) (Z r)) t ∧ alongCurve cov γ Z t = 0)
+    {a b : ℝ} (ha : a ∈ s) (hb : b ∈ s)
+    (hinit : cov.curvatureTensor (γ a) (U a) (V a) (W a) = Z a) :
+    cov.curvatureTensor (γ b) (U b) (V b) (W b) = Z b := by
+  have hbase (t : ℝ) (ht : t ∈ s) : MDifferentiableAt 𝓘(ℝ) I γ t :=
+    (mdifferentiableAt_proj (TangentSpace I)).comp t (hU t ht).1
+  have hcoord {P : ∀ t, TangentSpace I (γ t)} {t : ℝ}
+      (hlift : MDifferentiableAt 𝓘(ℝ) I.tangent (fun r ↦ TotalSpace.mk' E (γ r) (P r)) t) :
+      DifferentiableAt ℝ (sectionCoord ℝ (F := E) γ P (γ t)) t :=
+    differentiableAt_sectionCoord γ P hlift
+      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))
+  -- Apply uniqueness to the curvature field and the comparison field.
+  refine hcov.eq_of_alongCurve_eq_zero hs hbase
+    (V := fun t ↦ cov.curvatureTensor (γ t) (U t) (V t) (W t)) ?_
+    (fun t ht ↦ hcoord (hZ t ht).1)
+    ?_ (fun t ht ↦ (hZ t ht).2) ha hb hinit
+  · intro t ht
+    exact differentiableWithinAt_univ.mp
+      (cov.differentiableWithinAt_sectionCoord_curvatureTensor (hbase t ht).mdifferentiableWithinAt
+        (hcoord (hU t ht).1).differentiableWithinAt
+        (hcoord (hV t ht).1).differentiableWithinAt (hcoord (hW t ht).1).differentiableWithinAt)
+  · intro t ht
+    rw [cov.alongCurve_curvatureTensor_eq_of_alongCurve_eq_zero
+      (hU t ht).1 (hV t ht).1 (hW t ht).1 (hU t ht).2 (hV t ht).2 (hW t ht).2,
+      (cov.hasParallelCurvature_iff.mp h) (γ t)]
+    simp only [LinearMap.zero_apply]
 
 end CovariantDerivative

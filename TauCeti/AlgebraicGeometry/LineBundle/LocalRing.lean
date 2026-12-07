@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
-public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration
+public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.LocalBasis
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 
 /-!
 # Line bundles on local and discrete schemes are trivial
@@ -109,12 +108,7 @@ theorem eq_one_of_discreteTopology [DiscreteTopology X] (a : LineBundleClass X) 
     rw [Scheme.Modules.nonvanishingLocus_map, Scheme.Modules.nonvanishingLocus_map,
       Scheme.Modules.nonvanishingLocus_trivializationGenerator] at hx
     exact (hx ▸ ⟨rfl, hxV x⟩ : x ∈ U x ⊓ L.obj.nonvanishingLocus s).2
-  have := TauCeti.SheafOfModules.isIso_unitHomEquiv_symm (L.obj.sectionsEquivTop.symm s)
-    fun W ↦ by
-      rw [PresheafOfModules.sections.eval, Scheme.Modules.sectionsEquivTop_symm_val]
-      exact (Scheme.Modules.le_nonvanishingLocus_iff s (𝟙 ⊤)).mp h W.unop W.unop.leTop
-  exact mk_eq_one_iff.mpr
-    ⟨(asIso (L.obj.unitHomEquiv.symm (L.obj.sectionsEquivTop.symm s))).symm⟩
+  exact mk_eq_one_of_top_le_nonvanishingLocus s h
 
 /-- **The Picard group of a discrete scheme is trivial.** -/
 instance subsingleton_of_discreteTopology [DiscreteTopology X] :

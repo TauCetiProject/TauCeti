@@ -159,14 +159,41 @@ private theorem jacobiTheta_eq_mul_jacobiTheta_I_mul_sub {N : ℕ} {Y : ℝ} {u 
   simp [this]
 
 /-- The functional equation `jacobiTheta_I_mul` at `4Y`: `θ(4iY) = θ(i/(4Y)) / (2√Y)`. -/
-private theorem jacobiTheta_I_mul_four_mul {Y : ℝ} (hY : 0 < Y) :
+private theorem jacobiTheta_I_mul_four_mul {Y : ℝ} :
     jacobiTheta (I * (4 * Y)) = jacobiTheta (I / (4 * Y)) / (2 * √Y) := by
   have h4 : √(4 * Y) = 2 * √Y := by
     rw [Real.sqrt_mul (by norm_num), show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
-  have h := jacobiTheta_I_mul (y := 4 * Y) (by positivity)
+  have h := jacobiTheta_I_mul (y := 4 * Y)
   rw [h4] at h
   push_cast at h
   exact h
+
+/-- The point `τ = i / u`, `u = Y + i N / 2` with `Y > 0`, at which the two expansions are compared:
+`τ - 2 / N` lies in the upper half-plane, `N² (τ - 2 / N) = -2NY / u`, and the argument
+`-1 / (N² (τ - 2 / N))` of the residue-class series is `1 / (2N) + i / (4Y)`. -/
+private theorem im_sub_pos_and_sq_mul_sub_eq (N : ℕ) [NeZero N] {Y : ℝ} (hY : 0 < Y) {u τ : ℂ}
+    (hu : u = Y + I * (N / 2)) (hτ : τ = I / u) :
+    0 < (τ - 2 / N).im ∧ (N : ℂ) ^ 2 * (τ - 2 / N) = -(2 * N * Y) / u ∧
+      -1 / ((N : ℂ) ^ 2 * (τ - 2 / N)) = 1 / (2 * N) + I / (4 * Y) := by
+  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
+  have hY0 : (Y : ℂ) ≠ 0 := ofReal_ne_zero.2 hY.ne'
+  have hure : u.re = Y := by simp [hu]
+  have hu0 : u ≠ 0 := fun h ↦ hY.ne' (by rw [← hure, h, zero_re])
+  have hτim : 0 < τ.im := by
+    rw [hτ, div_im]
+    simp only [I_im, I_re, one_mul, zero_mul, zero_div, sub_zero, hure]
+    exact div_pos hY (normSq_pos.2 hu0)
+  have hT : (N : ℂ) ^ 2 * (τ - 2 / N) = -(2 * N * Y) / u := by
+    rw [hτ, eq_div_iff hu0]
+    field_simp
+    rw [hu]
+    ring
+  refine ⟨?_, hT, ?_⟩
+  · rw [sub_im, ← ofReal_natCast, ← ofReal_ofNat, ← ofReal_div, ofReal_im, sub_zero]
+    exact hτim
+  · rw [hT, hu]
+    field_simp
+    ring
 
 /-- The two expansions of `θ(τ)` at `τ = -1 / (iY - N/2)`, equated. The square roots arising
 from the two functional equations combine to the constant `(1 + i)√N`. -/
@@ -175,9 +202,7 @@ private theorem sum_mul_jacobiTheta₂_eq (N : ℕ) [NeZero N] {Y : ℝ} (hY : 0
         jacobiTheta₂ ((r : ℕ) / N) (1 / (2 * N) + I / (4 * Y)) =
       √N * (1 + I) * (cexp (-π * I * N / 2) * jacobiTheta (I / Y) +
         (1 - cexp (-π * I * N / 2)) / 2 * jacobiTheta (I / (4 * Y))) := by
-  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero (NeZero.ne N))
-  have hY0 : (Y : ℂ) ≠ 0 := ofReal_ne_zero.2 hY.ne'
   -- Proof structure: with `u = Y + iN/2` and `s = √u`, take `τ = i/u`. The first expansion
   -- (`jacobiTheta_two_div_add`) writes `θ(τ)` through the Gauss sum with the factor
   -- `1 / √(-iN²(τ - 2/N)) = s / ((1 + i)√(NY))`; the second (the functional equation at `τ`,
@@ -186,7 +211,6 @@ private theorem sum_mul_jacobiTheta₂_eq (N : ℕ) [NeZero N] {Y : ℝ} (hY : 0
   set u : ℂ := Y + I * (N / 2) with hu
   have hure : u.re = Y := by simp [hu]
   have huim : u.im = N / 2 := by simp [hu]
-  have hu0 : u ≠ 0 := fun h ↦ hY.ne' (by rw [← hure, h, zero_re])
   have huslit : u ∈ slitPlane := Or.inl (by rw [hure]; exact hY)
   set s : ℂ := Complex.sqrt u
   have hs2 : s ^ 2 = u := Complex.sq_sqrt u
@@ -195,22 +219,7 @@ private theorem sum_mul_jacobiTheta₂_eq (N : ℕ) [NeZero N] {Y : ℝ} (hY : 0
   have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hsre
   -- The point `τ = i / u` has `-1 / τ = iY - N/2`, and `τ - 2/N` scaled by `N²` is `-2NY / u`.
   set τ : ℂ := I / u with hτ
-  have hτim : 0 < τ.im := by
-    rw [hτ, div_im]
-    simp only [I_im, I_re, one_mul, zero_mul, zero_div, sub_zero, hure]
-    exact div_pos hY (normSq_pos.2 hu0)
-  have hδim : 0 < (τ - 2 / N).im := by
-    rw [sub_im, ← ofReal_natCast, ← ofReal_ofNat, ← ofReal_div, ofReal_im, sub_zero]
-    exact hτim
-  have hT : (N : ℂ) ^ 2 * (τ - 2 / N) = -(2 * N * Y) / u := by
-    rw [hτ, eq_div_iff hu0]
-    field_simp
-    rw [hu]
-    ring
-  have hTinv : -1 / ((N : ℂ) ^ 2 * (τ - 2 / N)) = 1 / (2 * N) + I / (4 * Y) := by
-    rw [hT, hu]
-    field_simp
-    ring
+  obtain ⟨hδim, hT, hTinv⟩ := im_sub_pos_and_sq_mul_sub_eq N hY hu hτ
   -- The first expansion.
   have hA := jacobiTheta_two_div_add N hδim
   rw [add_sub_cancel, hTinv,
@@ -218,9 +227,9 @@ private theorem sum_mul_jacobiTheta₂_eq (N : ℕ) [NeZero N] {Y : ℝ} (hY : 0
   -- The second expansion.
   have hF := jacobiTheta_eq_mul_jacobiTheta_I_mul_sub hu hτ
     (cpow_one_div_two_neg_I_mul_eq_inv hs2 hsre hτ)
-  have hB := jacobiTheta_sub_natCast_div_two N (τ := I * Y) (by simpa using hY)
-  rw [show (4 : ℂ) * (I * Y) = I * (4 * Y) by ring, jacobiTheta_I_mul_four_mul hY,
-    jacobiTheta_I_mul hY] at hB
+  have hB := jacobiTheta_sub_natCast_div_two N (τ := I * Y)
+  rw [show (4 : ℂ) * (I * Y) = I * (4 * Y) by ring, jacobiTheta_I_mul_four_mul,
+    jacobiTheta_I_mul] at hB
   have hI : (1 + I) ≠ 0 := fun h ↦ by simpa using congrArg re h
   have hsN : ((√N : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 hNpos).ne'
   have hsY : ((√Y : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 hY).ne'
@@ -253,7 +262,7 @@ theorem sum_range_cexp_two_pi_I_sq_div (N : ℕ) :
   have : NeZero N := ⟨hN⟩
   set ω : ℂ := cexp (-π * I * N / 2) with hω
   have hω' : ω = (-I) ^ N := by
-    rw [hω, ← exp_neg_pi_div_two_mul_I, ← Complex.exp_nat_mul]
+    rw [hω, ← exp_neg_pi_div_two_mul_I, ← Complex.exp_natCast_mul]
     ring_nf
   -- Let `Y → 0⁺` in the exact identity `sum_mul_jacobiTheta₂_eq`.
   have hθ (c : ℝ) (hc : 0 < c) :
@@ -274,11 +283,11 @@ theorem sum_range_cexp_two_pi_I_sq_div (N : ℕ) :
     rw [tendsto_iff_norm_sub_tendsto_zero]
     have hlim := (tendsto_iff_norm_sub_tendsto_zero.1 (hθ 4 (by norm_num)))
     refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_ hlim
-    filter_upwards [self_mem_nhdsWithin] with Y (hY : 0 < Y)
+    filter_upwards [self_mem_nhdsWithin] with Y _
     have him : (1 / (2 * (N : ℂ)) + I / (4 * Y)).im = 1 / (4 * Y) := by
       rw [add_im, ← ofReal_natCast, ← ofReal_ofNat, ← ofReal_mul, ← ofReal_one, ← ofReal_div,
         ofReal_im, zero_add, ← ofReal_ofNat, ← ofReal_mul, div_ofReal_im, I_im]
-    refine (norm_jacobiTheta₂_sub_one_le (by simp) (by rw [him]; positivity)).trans_eq ?_
+    refine (norm_jacobiTheta₂_sub_one_le (by simp)).trans_eq ?_
     rw [him]
     congr 3
     push_cast

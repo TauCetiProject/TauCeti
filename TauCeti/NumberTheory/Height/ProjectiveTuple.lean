@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Height.Affine
 public import TauCeti.NumberTheory.Height.NumberField
+import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.NumberTheory.NumberField.AdjoinPair
 
 /-!
@@ -42,6 +43,8 @@ theorem.
 
 * `TauCeti.absoluteProjectiveTupleHeight_eq`: for a tuple `x` in a number field `K`, the absolute
   height is `H_K(x) ^ (1 / [K : ℚ])`.
+* `TauCeti.logHeight_eq_finrank_mul_log_absoluteProjectiveTupleHeight`: its logarithmic form,
+  `h_K(x) = [K : ℚ] log H(x)`.
 * `TauCeti.absoluteProjectiveTupleHeight_le_of_forall_le`: a nonzero tuple of algebraic integers
   whose coordinates are at most `c` at every infinite place has absolute height at most `c`.
 * `TauCeti.absoluteProjectiveTupleHeight_comp`: invariance under homomorphisms of fields of
@@ -115,6 +118,15 @@ theorem absoluteProjectiveTupleHeight_eq {K : Type*} [Field K] [NumberField K] (
   push_cast
   field_simp
 
+/-- For a tuple `x` in a number field `K`, the logarithmic height of `x` relative to `K` is
+`[K : ℚ]` times the logarithm of its absolute height. -/
+theorem logHeight_eq_finrank_mul_log_absoluteProjectiveTupleHeight {K : Type*} [Field K]
+    [NumberField K] (x : ι → K) :
+    logHeight x = finrank ℚ K * Real.log (absoluteProjectiveTupleHeight x) := by
+  have hD : (finrank ℚ K : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr finrank_pos.ne'
+  rw [logHeight_eq_log_mulHeight, absoluteProjectiveTupleHeight_eq,
+    Real.log_rpow (mulHeight_pos _), ← mul_assoc, mul_inv_cancel₀ hD, one_mul]
+
 /-- A nonzero tuple of algebraic integers whose coordinates have absolute value at most `c` at
 every infinite place has absolute height at most `c`. -/
 theorem absoluteProjectiveTupleHeight_le_of_forall_le {K : Type*} [Field K] [NumberField K]
@@ -143,13 +155,15 @@ theorem absoluteProjectiveTupleHeight_comp (f : F →+* F') (x : ι → F) :
     have : NumberField E := {}
     have : FiniteDimensional ℚ E' := finiteDimensional_adjoin (by rintro _ ⟨i, rfl⟩; exact hfx i)
     have : NumberField E' := {}
-    -- `f` restricts to an isomorphism `ℚ(x) ≃ ℚ(f ∘ x)` sending `x` to `f ∘ x`.
-    let e : E ≃ₐ[ℚ] E' := adjoinRangeMapEquiv x f
+    -- `f` restricts to an isomorphism `ℚ(x) ≃ ℚ(f ∘ x)` sending `x` to `f ∘ x`; the ascription
+    -- uses that `f.toRatAlgHom` is `f` on elements by the `rfl` lemma `RingHom.toRatAlgHom_apply`.
+    let e : E ≃ₐ[ℚ] E' := adjoinRangeMapEquiv x f.toRatAlgHom
     rw [absoluteProjectiveTupleHeight, dite_eq_left hfx, absoluteProjectiveTupleHeight,
       dite_eq_left hx, ← e.toLinearEquiv.finrank_eq, ← mulHeight_ringEquiv e.toRingEquiv]
     -- `e` sends `⟨x i, _⟩` to `⟨f (x i), _⟩`.
     refine congrArg (· ^ _) (congrArg mulHeight (funext fun i ↦ Subtype.ext ?_))
-    exact (coe_adjoinRangeMapEquiv_apply x f ⟨x i, subset_adjoin ℚ _ (Set.mem_range_self i)⟩).symm
+    exact (coe_adjoinRangeMapEquiv_apply x f.toRatAlgHom
+      ⟨x i, subset_adjoin ℚ _ (Set.mem_range_self i)⟩).symm
   · obtain ⟨i, hi⟩ := not_forall.mp hx
     rw [absoluteProjectiveTupleHeight_of_not_isIntegral hi,
       absoluteProjectiveTupleHeight_of_not_isIntegral (i := i) ((hint i).not.mpr hi)]
@@ -323,6 +337,16 @@ theorem absoluteLogHeightAff_comp (f : F →+* F') (x : Fin n → F) :
     funext i
     cases i using Fin.cases <;> simp
   rw [absoluteLogHeightAff_def, absoluteLogHeightAff_def, h, absoluteProjectiveTupleHeight_comp]
+
+/-- The absolute affine logarithmic height of a coordinatewise power is the exponent times
+the absolute affine logarithmic height of the original tuple. -/
+@[simp]
+theorem absoluteLogHeightAff_pow (x : Fin n → F) (m : ℕ) :
+    absoluteLogHeightAff (x ^ m) = m * absoluteLogHeightAff x := by
+  have h : (Fin.cons 1 (x ^ m) : Fin (n + 1) → F) = (Fin.cons 1 x) ^ m := by
+    ext i
+    cases i using Fin.cases <;> simp
+  simp only [absoluteLogHeightAff_def, h, absoluteProjectiveTupleHeight_pow, Real.log_pow]
 
 /-- **Computation in a number field.** For a tuple `x` in a number field `K`, the absolute affine
 logarithmic height is the logarithmic height of `(1, x)` relative to `K` divided by `[K : ℚ]`.

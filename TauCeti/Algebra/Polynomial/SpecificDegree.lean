@@ -23,8 +23,8 @@ coefficients.
   Normalization by the leading coefficient reduces the statement to the monic case.
 * A cubic with two distinct roots in its coefficient field splits there, and conversely a
   separable split polynomial of degree at least two has two distinct roots.
-* An irreducible polynomial is separable as soon as its degree is nonzero in the coefficient
-  field, which for a quartic is exactly what characteristic `≠ 2` gives.
+* An irreducible quartic is separable away from characteristic `2`, by Mathlib's
+  `Irreducible.separable_of_natCast_natDegree_ne_zero`: its degree `4` is then nonzero.
 * A monic quadratic `X² + aX + b` divides a depressed quartic `X⁴ + pX² + qX + r` exactly when
   the two coefficients of the remainder of the division vanish. Over `ℤ` this reduces the search
   for a quadratic factor of an explicit quartic to two Diophantine equations, which a reduction
@@ -38,8 +38,7 @@ field" into the classical resolvent conditions — irreducible, splits completel
 
 ## Main results
 
-* `Polynomial.Irreducible.separable_of_natDegree_cast_ne_zero` and
-  `Polynomial.separable_of_irreducible_of_natDegree_eq_four`
+* `Polynomial.separable_of_irreducible_of_natDegree_eq_four`
 * `Polynomial.exists_natDegree_eq_two_of_natDegree_eq_three_of_isRoot`
 * `Polynomial.splits_iff_isSquare_discr_of_natDegree_eq_two` and
   `Polynomial.splits_iff_isSquare_discr_of_natDegree_eq_three_of_isRoot`
@@ -85,24 +84,10 @@ section Field
 
 variable {F : Type*} [Field F]
 
-/-- An irreducible polynomial whose degree is nonzero in the coefficient field is separable: the
-derivative then has the nonzero leading coefficient `natDegree • leadingCoeff`. -/
-theorem Irreducible.separable_of_natDegree_cast_ne_zero {f : F[X]} (hirr : Irreducible f)
-    (hdeg : (f.natDegree : F) ≠ 0) : f.Separable := by
-  have hpos : 0 < f.natDegree := Nat.pos_of_ne_zero fun h0 => hdeg (by rw [h0]; simp)
-  have hsucc : f.natDegree - 1 + 1 = f.natDegree := Nat.succ_pred_eq_of_pos hpos
-  have hcast : ((f.natDegree - 1 : ℕ) : F) + 1 = (f.natDegree : F) := by
-    exact_mod_cast congrArg (Nat.cast : ℕ → F) hsucc
-  rw [separable_iff_derivative_ne_zero hirr]
-  intro hder
-  have hcoeff := congrArg (fun p : F[X] => p.coeff (f.natDegree - 1)) hder
-  rw [coeff_derivative, coeff_zero, hcast, hsucc, coeff_natDegree] at hcoeff
-  exact mul_ne_zero (leadingCoeff_ne_zero.mpr hirr.ne_zero) hdeg hcoeff
-
 /-- An irreducible quartic is separable away from characteristic two. -/
 theorem separable_of_irreducible_of_natDegree_eq_four {f : F[X]} (hchar : ringChar F ≠ 2)
     (hirr : Irreducible f) (hdeg : f.natDegree = 4) : f.Separable := by
-  refine hirr.separable_of_natDegree_cast_ne_zero ?_
+  refine hirr.separable_of_natCast_natDegree_ne_zero ?_
   have htwo : (2 : F) ≠ 0 := Ring.two_ne_zero hchar
   have hfour : ((4 : ℕ) : F) = 2 * 2 := by norm_num
   rw [hdeg, hfour]
@@ -114,16 +99,12 @@ rather than on a coefficient triple. -/
 theorem splits_iff_isSquare_discr_of_natDegree_eq_two {q : F[X]} (hchar : ringChar F ≠ 2)
     (hdeg : q.natDegree = 2) : q.Splits ↔ IsSquare q.discr := by
   have : NeZero (2 : F) := ⟨Ring.two_ne_zero hchar⟩
-  have hq0 : q ≠ 0 := fun h0 => by simp [h0] at hdeg
   have hdeg2 : q.degree = 2 := by
     rw [← Nat.cast_two, degree_eq_iff_natDegree_eq_of_pos two_pos]
     exact hdeg
-  have hlc : q.coeff 2 ≠ 0 := by
-    rw [← hdeg, coeff_natDegree]
-    exact leadingCoeff_ne_zero.mpr hq0
   rw [discr_eq_discrim_of_degree_eq_two hdeg2]
   conv_lhs => rw [eq_quadratic_of_degree_le_two hdeg2.le]
-  exact splits_quadratic_iff_isSquare hlc
+  exact splits_quadratic_iff_isSquare
 
 /-- **The quadratic formula.** Away from characteristic `2`, a quadratic polynomial over a field
 has a root in that field exactly when its discriminant is a square there. -/
@@ -222,7 +203,7 @@ theorem Splits.exists_isRoot_ne {g : F[X]} (hsplit : g.Splits) (hsep : g.Separab
   have hmap : (g.map (algebraMap F F)).Splits := by simpa using hsplit
   have hcard : Fintype.card (g.rootSet F) = g.natDegree := card_rootSet_eq_natDegree hsep hmap
   have hroot : ∀ z : g.rootSet F, g.IsRoot (z : F) := fun z => by
-    simpa [IsRoot] using (mem_rootSet_of_ne (S := F) hg0).mp z.2
+    simpa [IsRoot] using (mem_rootSet_of_ne (S := F) hg0).mp z.property
   have hone : 1 < Fintype.card (g.rootSet F) := by omega
   obtain ⟨x, y, hxy⟩ := Fintype.one_lt_card_iff.mp hone
   by_cases hxa : (x : F) = a

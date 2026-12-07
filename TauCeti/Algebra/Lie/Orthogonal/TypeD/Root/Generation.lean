@@ -57,7 +57,7 @@ private theorem reverseDifferenceRootGenerator_mem_lieSpan
   · have hi : (i : ℕ) + 1 < n := hadj.trans_lt j.isLt
     have hnext : chainNext n i hi = j := Fin.ext (by simp [hadj])
     rw [← hnext, differenceRootGenerator_reverse_chain_eq_rootGenerator n hn i hi]
-    exact LieSubalgebra.subset_lieSpan (Or.inr (Set.mem_range_self i))
+    exact LieSubalgebra.subset_lieSpan (Or.inr (Set.mem_range_self i.rev))
   · have hi : (i : ℕ) + 1 < n := by omega
     let k := chainNext n i hi
     have hkj : k < j := by
@@ -67,7 +67,7 @@ private theorem reverseDifferenceRootGenerator_mem_lieSpan
     have hjk := reverseDifferenceRootGenerator_mem_lieSpan n hn k j hkj
     have hki : differenceRootGenerator (K := K) k i ∈ S := by
       rw [differenceRootGenerator_reverse_chain_eq_rootGenerator n hn i hi]
-      exact LieSubalgebra.subset_lieSpan (Or.inr (Set.mem_range_self i))
+      exact LieSubalgebra.subset_lieSpan (Or.inr (Set.mem_range_self i.rev))
     rw [← lie_differenceRootGenerator_differenceRootGenerator j k i (ne_of_gt hij)]
     exact LieSubalgebra.lie_mem S hjk hki
 termination_by (j : ℕ) - (i : ℕ)
@@ -82,15 +82,15 @@ private theorem negSumRootGenerator_last_mem_lieSpan
   let S := LieSubalgebra.lieSpan K (LieAlgebra.Orthogonal.typeD (Fin n) K)
     (Set.range (fun k : Fin n => rootGenerator (K := K) n hn (.inl k)) ∪
       Set.range (fun k : Fin n => rootGenerator (K := K) n hn (.inr k)))
-  have hforkSimple : rootGenerator (K := K) n hn (.inr (forkRight n hn)) ∈ S :=
-    LieSubalgebra.subset_lieSpan (Or.inr (Set.mem_range_self (forkRight n hn)))
+  have hforkSimple : rootGenerator (K := K) n hn (.inr ⟨0, by omega⟩) ∈ S :=
+    LieSubalgebra.subset_lieSpan (Or.inr (Set.mem_range_self (⟨0, by omega⟩ : Fin n)))
   have hforkEq : negSumRootGenerator (K := K) (forkLeft n hn) (forkRight n hn) =
-      -rootGenerator (K := K) n hn (.inr (forkRight n hn)) := by
+      -rootGenerator (K := K) n hn (.inr ⟨0, by omega⟩) := by
     calc
       negSumRootGenerator (K := K) (forkLeft n hn) (forkRight n hn) =
           -negSumRootGenerator (K := K) (forkRight n hn) (forkLeft n hn) := by
         rw [negSumRootGenerator_swap]
-      _ = -rootGenerator (K := K) n hn (.inr (forkRight n hn)) := by
+      _ = -rootGenerator (K := K) n hn (.inr ⟨0, by omega⟩) := by
         rw [negSumRootGenerator_reverse_fork_eq_rootGenerator]
   have hfork : negSumRootGenerator (K := K) (forkLeft n hn) (forkRight n hn) ∈ S := by
     rw [hforkEq]
@@ -178,12 +178,8 @@ theorem lieSpan_rootGenerator_eq_top [NeZero (2 : K)] (n : ℕ) (hn : 4 ≤ n) :
         simp [Matrix.fromBlocks, Matrix.single_apply] at hab ⊢
       all_goals aesop
     · exact reverseDifferenceRootGenerator_mem_lieSpan n hn j i hij
-  have hsum (i j : Fin n) : sumRootGenerator (K := K) i j ∈ S := by
-    rcases lt_trichotomy i j with hij | rfl | hij
-    · exact hpos (sumRootGenerator_mem_positiveSimpleRootMatrixLieSpan n hn i j hij)
-    · simp
-    · rw [sumRootGenerator_swap]
-      exact S.neg_mem (hpos (sumRootGenerator_mem_positiveSimpleRootMatrixLieSpan n hn j i hij))
+  have hsum (i j : Fin n) : sumRootGenerator (K := K) i j ∈ S :=
+    hpos (sumRootGenerator_mem_positiveSimpleRootMatrixLieSpan n hn i j)
   have hneg (i j : Fin n) : negSumRootGenerator (K := K) i j ∈ S := by
     rcases lt_trichotomy i j with hij | rfl | hij
     · exact negSumRootGenerator_mem_lieSpan n hn i j hij

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.Flow
 public import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
 import TauCeti.Geometry.Manifold.IntegralCurve.SmoothDependence
 import Mathlib.Topology.Connected.Clopen
@@ -35,6 +36,9 @@ be false. The results below always carry the precise membership hypotheses.
   continuity at each point of that domain.
 * `mapClusterPt_atTop_maximalIntegralCurve`: the ω-limit set of a maximal integral curve defined
   for all positive time is invariant under the maximal flow.
+* `Flow.apply_eq_maximalIntegralCurve`, `Flow.apply_eq_self_of_eq_zero`: the orbits of a flow `φ`
+  whose orbits are integral curves of a `C¹` field `v` are the maximal integral curves of `v`, and
+  the zeros of `v` are rest points of `φ`.
 
 ## References
 
@@ -349,10 +353,10 @@ private theorem isMaximalIntegralCurveFlowPoint_of_mem [CompleteSpace E]
     exact ⟨min_le_right _ _, le_max_right _ _⟩
   let T : Set K := {r | (r : ℝ) ∈ S}
   have hTopen : IsOpen T :=
-    hSopen.preimage continuous_subtype_val
+    hSopen.preimage continuous_subtypeVal
   have hTclosed : IsClosed T := by
     have h : IsClosed ((fun r : K ↦ (r : ℝ)) ⁻¹' (S ∩ K)) :=
-      hSKclosed.preimage continuous_subtype_val
+      hSKclosed.preimage continuous_subtypeVal
     have heq : (fun r : K ↦ (r : ℝ)) ⁻¹' (S ∩ K) = T := by
       ext r
       constructor
@@ -433,5 +437,27 @@ theorem mapClusterPt_atTop_maximalIntegralCurve [CompleteSpace E]
       (hx (by simp only [mem_Ici]; linarith [le_max_right 0 (-s)]))).symm
   exact (heq.mapClusterPt_iff.mp (hz.continuousAt_comp hcont)).of_comp
     (tendsto_atTop_add_const_right _ s tendsto_id)
+
+/-! ### Flows whose orbits are integral curves -/
+
+/-- **The orbits of a flow of `v` are the maximal integral curves of `v`.** If the orbits
+`t ↦ φ t x` of a flow `φ` are integral curves of a `C¹` vector field `v`, then they are the maximal
+integral curves of `v`. -/
+theorem _root_.Flow.apply_eq_maximalIntegralCurve {φ : Flow ℝ M}
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
+    (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) v) (t : ℝ) (x : M) :
+    φ t x = maximalIntegralCurve v x t := by
+  have h := (hφ x).maximalIntegralCurve_eq hv t
+  rw [Flow.map_zero_apply] at h
+  exact h.symm
+
+/-- **Zeros of `v` are rest points of a flow of `v`.** If the orbits of a flow `φ` are integral
+curves of a `C¹` vector field `v`, then `φ` fixes every point at which `v` vanishes. -/
+theorem _root_.Flow.apply_eq_self_of_eq_zero {φ : Flow ℝ M}
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
+    (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) v) {p : M} (hp : v p = 0) (t : ℝ) :
+    φ t p = p := by
+  rw [Flow.apply_eq_maximalIntegralCurve hv hφ]
+  exact (isMIntegralCurve_const hp).maximalIntegralCurve_eq hv t
 
 end TauCeti

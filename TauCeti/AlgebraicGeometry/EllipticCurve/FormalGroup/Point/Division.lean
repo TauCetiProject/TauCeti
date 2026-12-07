@@ -82,20 +82,13 @@ variable {A : Type*} [CommRing A] [IsDedekindDomain A]
   (C : WeierstrassCurve (u.adicCompletionIntegers F))
   [(C.baseChange (u.adicCompletion F)).IsElliptic]
 
-local instance : IsLinearTopology (u.adicCompletionIntegers F) (u.adicCompletionIntegers F) :=
-  u.isAdic_maximalIdeal_adicCompletionIntegers (K := F) ▸
-    Ideal.isLinearTopology (IsLocalRing.maximalIdeal (u.adicCompletionIntegers F))
-
-local instance : Fact (IsAdic (IsLocalRing.maximalIdeal (u.adicCompletionIntegers F))) :=
-  ⟨u.isAdic_maximalIdeal_adicCompletionIntegers (K := F)⟩
-
 open scoped Classical in
 /-- The kernel of reduction is uniquely divisible by integers prime to the residue
 characteristic. -/
 theorem nsmul_kerReduction_bijective {n : ℕ} (hn : (n : A) ∉ u.asIdeal) :
     Function.Bijective (fun P : C.kerReduction u ↦ n • P) := by
-  have hunit : IsUnit (n : u.adicCompletionIntegers F) := by
-    simpa using (u.isUnit_algebraMap_adicCompletionIntegers_iff (K := F) (n : A)).mpr hn
+  have hunit : IsUnit (n : u.adicCompletionIntegers F) :=
+    (u.isUnit_natCast_adicCompletionIntegers_iff (K := F) n).mpr hn
   let e := C.formalPointAddEquivKerReduction u
   constructor
   · intro P Q h
@@ -119,6 +112,6 @@ theorem exists_nsmul_eq_of_pole (V : WeierstrassCurve (u.adicCompletion F))
     exact hP
   obtain ⟨Q, hQ⟩ := (C.nsmul_kerReduction_bijective u hn).2 ⟨P, hP'⟩
   refine ⟨Q, ?_, congrArg Subtype.val hQ⟩
-  exact (Affine.Point.reduction_eq_zero_iff _ _).mp ((C.mem_kerReduction_iff u).mp Q.2)
+  exact (Affine.Point.reduction_eq_zero_iff _ _).mp ((C.mem_kerReduction_iff u).mp Q.property)
 
 end WeierstrassCurve

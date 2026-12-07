@@ -39,6 +39,8 @@ is exactly the character through which the diagonal torus rescales that subgroup
   indexed by the type `C` root indices.
 * `TauCeti.Symplectic.diagonalRootDatum`: the type `Cₘ` root datum on the lattices of the diagonal
   torus.
+* `TauCeti.soOddRootDatum`: its dual, the root datum of `SO_{2m+1}` relative to its diagonal
+  torus (`TauCeti.Symplectic.flip_diagonalRootDatum`).
 
 ## Main results
 
@@ -57,6 +59,11 @@ is exactly the character through which the diagonal torus rescales that subgroup
   reflection is a signed permutation of the coordinates.
 * `TauCeti.Symplectic.diagonalRootDatum_coreflection_positiveLong_apply` and its companions: each
   coreflection is the same signed permutation of the coordinates.
+* `TauCeti.Symplectic.coe_diagonalRootDatum_reflection`: in coordinates, the reflections are the
+  coreflections.
+* `TauCeti.Symplectic.dotProduct_self_diagonalRootDatum_reflection` and
+  `TauCeti.Symplectic.dotProduct_self_diagonalRootDatum_coreflection`: the reflections and the
+  coreflections preserve the dot product.
 * `TauCeti.Symplectic.charOfPoint_ofAdd_diagonalRootDatum_root`: the roots are the characters of
   the diagonal torus on the root subgroups.
 * `TauCeti.Symplectic.diagonalTorusPoints_mul_rootSubgroupPoints_mul_inv_eq_root`: the pinning
@@ -629,6 +636,67 @@ theorem diagonalRootDatum_coreflection_negativeSum_apply {i j : Fin m} (hij : i 
     Finsupp.sum_neg_index (fun _ => zero_mul _)]
   simp only [Pi.neg_apply, neg_mul, Finsupp.sum_neg, mul_neg, neg_neg]
 
+/-! ### The dot product -/
+
+section DotProduct
+
+open _root_.Matrix
+
+/-- **The coreflections of `Sp₂ₘ` preserve the dot product**: each is a signed permutation of the
+coordinates. -/
+@[simp]
+theorem dotProduct_self_diagonalRootDatum_coreflection (p : GLSymplecticFin.RootSubgroupIndex m)
+    (y : ULift.{u} (Fin m) → ℤ) :
+    (diagonalRootDatum.{u} m).coreflection p y ⬝ᵥ (diagonalRootDatum.{u} m).coreflection p y =
+      y ⬝ᵥ y := by
+  simp only [dotProduct]
+  cases p with
+  | positiveLong i | negativeLong i =>
+    refine Fintype.sum_congr _ _ fun a ↦ ?_
+    simp only [diagonalRootDatum_coreflection_positiveLong_apply,
+      diagonalRootDatum_coreflection_negativeLong_apply]
+    split_ifs <;> ring
+  | difference i j hij =>
+    simp only [diagonalRootDatum_coreflection_difference_apply]
+    exact Fintype.sum_equiv (Equiv.swap _ _) _ _ fun _ ↦ rfl
+  | positiveSum i j hij | negativeSum i j hij =>
+    simp only [diagonalRootDatum_coreflection_positiveSum_apply,
+      diagonalRootDatum_coreflection_negativeSum_apply]
+    refine Fintype.sum_equiv (Equiv.swap (ULift.up i) (ULift.up j)) _ _ fun a ↦ ?_
+    split_ifs with h
+    · ring
+    · rw [not_or] at h
+      rw [Equiv.swap_apply_of_ne_of_ne h.1 h.2]
+
+/-- In coordinates, the reflections of `Sp₂ₘ` are its coreflections: both are the same signed
+permutations of the coordinates. -/
+theorem coe_diagonalRootDatum_reflection (p : GLSymplecticFin.RootSubgroupIndex m)
+    (y : ULift.{u} (Fin m) →₀ ℤ) :
+    ⇑((diagonalRootDatum.{u} m).reflection p y) = (diagonalRootDatum.{u} m).coreflection p ⇑y := by
+  ext a
+  cases p with
+  | positiveLong i => rw [diagonalRootDatum_reflection_positiveLong_apply,
+      diagonalRootDatum_coreflection_positiveLong_apply]
+  | negativeLong i => rw [diagonalRootDatum_reflection_negativeLong_apply,
+      diagonalRootDatum_coreflection_negativeLong_apply]
+  | difference i j hij => rw [diagonalRootDatum_reflection_difference_apply,
+      diagonalRootDatum_coreflection_difference_apply]
+  | positiveSum i j hij => rw [diagonalRootDatum_reflection_positiveSum_apply,
+      diagonalRootDatum_coreflection_positiveSum_apply]
+  | negativeSum i j hij => rw [diagonalRootDatum_reflection_negativeSum_apply,
+      diagonalRootDatum_coreflection_negativeSum_apply]
+
+/-- **The reflections of `Sp₂ₘ` preserve the dot product**: in coordinates they are its
+coreflections. -/
+@[simp]
+theorem dotProduct_self_diagonalRootDatum_reflection (p : GLSymplecticFin.RootSubgroupIndex m)
+    (y : ULift.{u} (Fin m) →₀ ℤ) :
+    ⇑((diagonalRootDatum.{u} m).reflection p y) ⬝ᵥ ⇑((diagonalRootDatum.{u} m).reflection p y) =
+      ⇑y ⬝ᵥ ⇑y := by
+  rw [coe_diagonalRootDatum_reflection, dotProduct_self_diagonalRootDatum_coreflection]
+
+end DotProduct
+
 /-! ### The roots as characters of the diagonal torus -/
 
 section Points
@@ -672,5 +740,51 @@ theorem diagonalTorusPoints_mul_rootSubgroupPoints_mul_inv_eq_root (r : RootSubg
 end Points
 
 end Symplectic
+
+section SOOdd
+
+universe u
+
+variable (n : ℕ)
+
+/-- **The root datum of `SO_{2n+1}`** relative to its diagonal torus: the dual of the root datum
+of `Sp₂ₙ`, with roots `±εᵢ`, `±εᵢ ± εⱼ` and coroots `±2εᵢ∨`, `±εᵢ∨ ± εⱼ∨`. -/
+noncomputable def soOddRootDatum :
+    RootDatum (GLSymplecticFin.RootSubgroupIndex n) (ULift.{u} (Fin n) → ℤ)
+      (ULift.{u} (Fin n) →₀ ℤ) :=
+  (Symplectic.diagonalRootDatum.{u} n).flip
+
+/-- The roots of `SO_{2n+1}` are the coroots of `Sp₂ₙ`. -/
+@[simp]
+theorem soOddRootDatum_root (i : GLSymplecticFin.RootSubgroupIndex n) :
+    (soOddRootDatum.{u} n).root i = (Symplectic.diagonalRootDatum.{u} n).coroot i :=
+  (rfl)
+
+/-- The coroots of `SO_{2n+1}` are the roots of `Sp₂ₙ`. -/
+@[simp]
+theorem soOddRootDatum_coroot (i : GLSymplecticFin.RootSubgroupIndex n) :
+    (soOddRootDatum.{u} n).coroot i = (Symplectic.diagonalRootDatum.{u} n).root i :=
+  (rfl)
+
+/-- The pairing of `SO_{2n+1}` is the split-torus dot pairing. -/
+@[simp]
+theorem soOddRootDatum_toLinearMap_apply (x : ULift.{u} (Fin n) → ℤ)
+    (y : ULift.{u} (Fin n) →₀ ℤ) :
+    (soOddRootDatum.{u} n).toLinearMap x y = SplitTorus.dotPairing y x := by
+  rw [soOddRootDatum, RootPairing.flip_toLinearMap, LinearMap.flip_apply,
+    Symplectic.diagonalRootDatum_toLinearMap]
+
+/-- **`Sp₂ₙ^∨ = SO_{2n+1}`**: the dual of the root datum of `Sp₂ₙ` is the root datum of
+`SO_{2n+1}`. -/
+theorem Symplectic.flip_diagonalRootDatum :
+    (Symplectic.diagonalRootDatum.{u} n).flip = soOddRootDatum.{u} n :=
+  (rfl)
+
+/-- **`SO_{2n+1}^∨ = Sp₂ₙ`**: the dual of the root datum of `SO_{2n+1}` is the root datum of
+`Sp₂ₙ`. -/
+theorem flip_soOddRootDatum : (soOddRootDatum.{u} n).flip = Symplectic.diagonalRootDatum.{u} n :=
+  (rfl)
+
+end SOOdd
 
 end TauCeti

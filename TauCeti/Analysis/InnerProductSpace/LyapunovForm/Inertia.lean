@@ -65,8 +65,6 @@ On a finite-dimensional space:
   number of negative eigenvalues of `S`.
 * `finrank_unstableSubspace_eq_finrank_pointSpectralSubspace_Ioi`: the unstable dimension is the
   number of positive eigenvalues of `S`.
-* `HasLyapunovForm.isCompl_stableSubspace_unstableSubspace`: an operator with a Lyapunov form
-  splits `E` into its stable and unstable subspaces.
 
 ## References
 
@@ -259,7 +257,7 @@ private theorem finrank_pointSpectralSubspace_Iio_le_finrank_stableSubspace
     refine (monotone_inner_exp_smul_apply hS hc hcS _ ht).trans ?_
     have hx' : exp ((n : ℝ) • A) ((expEquiv ((n : ℝ) • A)).symm x) = x := by
       rw [← expEquiv_apply, ContinuousLinearEquiv.apply_symm_apply]
-    simp only [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv, hx']
+    simp only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv, hx']
     -- `S` is negative semidefinite on its negative spectral subspace `N`.
     simpa using hS.re_inner_apply_self_le_of_pointSpectrumIn (a := 0)
       (fun y hy ↦ Module.End.map_pointSpectralSubspace_le (Submodule.mem_map_of_mem hy))
@@ -267,7 +265,8 @@ private theorem finrank_pointSpectralSubspace_Iio_le_finrank_stableSubspace
   -- Orthonormal frames of the `W n` subconverge to an orthonormal frame `f`.
   have hframe (n : ℕ) : ∃ g : Fin m → E, Orthonormal ℝ g ∧ ∀ i, g i ∈ W n := by
     set b := (stdOrthonormalBasis ℝ (W n)).reindex (finCongr (hW n))
-    exact ⟨fun i ↦ (b i : E), b.orthonormal.comp_linearIsometry (W n).subtypeₗᵢ, fun i ↦ (b i).2⟩
+    exact ⟨fun i ↦ (b i : E), b.orthonormal.comp_linearIsometry (W n).subtypeₗᵢ, fun i ↦
+        (b i).property⟩
   choose F hF hFW using hframe
   obtain ⟨f, -, φ, hφ, hlim⟩ := (isCompact_closedBall (0 : Fin m → E) 1).tendsto_subseq
     (x := F) fun n ↦ by
@@ -331,34 +330,5 @@ theorem finrank_unstableSubspace_eq_finrank_pointSpectralSubspace_Ioi
   rw [← stableSubspace_neg, finrank_stableSubspace_eq_finrank_pointSpectralSubspace_Iio hS' hc
     hcS', toLinearMap_neg,
     Module.End.pointSpectralSubspace_neg, neg_Iio, neg_zero]
-
-/-- **An operator with a Lyapunov form splits the space into its stable and unstable
-subspaces.** In finite dimensions, if `A` has a Lyapunov form, then every vector is uniquely the
-sum of a vector `v` with `exp (t • A) v → 0` as `t → ∞` and one with `exp (t • A) v → 0` as
-`t → -∞`. -/
-theorem HasLyapunovForm.isCompl_stableSubspace_unstableSubspace (h : A.HasLyapunovForm) :
-    IsCompl A.stableSubspace A.unstableSubspace := by
-  obtain ⟨S, hS, c, hc, hcS⟩ := hasLyapunovForm_iff.1 h
-  -- `S` is injective, so its negative and positive spectral subspaces are complementary.
-  have hker : LinearMap.ker (S : E →ₗ[ℝ] E) = ⊥ := by
-    refine LinearMap.ker_eq_bot'.2 fun v hv ↦ ?_
-    rw [coe_coe] at hv
-    have h := hcS v
-    rw [hS.apply_clm, hv, inner_zero_right] at h
-    have : ‖v‖ ^ 2 = 0 := le_antisymm (by nlinarith [sq_nonneg ‖v‖]) (sq_nonneg _)
-    simpa using this
-  set N := Module.End.pointSpectralSubspace (S : E →ₗ[ℝ] E) (Iio 0)
-  have hNc : Nᗮ = Module.End.pointSpectralSubspace (S : E →ₗ[ℝ] E) (Ioi 0) := by
-    rw [hS.orthogonal_pointSpectralSubspace, compl_Iio, ← Set.insert_Ioi,
-      Module.End.pointSpectralSubspace_insert_zero hker]
-  have hdim : finrank ℝ E ≤ finrank ℝ A.stableSubspace + finrank ℝ A.unstableSubspace := by
-    rw [finrank_stableSubspace_eq_finrank_pointSpectralSubspace_Iio hS hc hcS,
-      finrank_unstableSubspace_eq_finrank_pointSpectralSubspace_Ioi hS hc hcS, ← hNc,
-      N.finrank_add_finrank_orthogonal]
-  refine (Submodule.isCompl_iff_disjoint _ _ hdim).2 (Submodule.disjoint_def.2 fun v hs hu ↦ ?_)
-  by_contra hv0
-  have h₁ := inner_apply_self_neg_of_mem_stableSubspace hS hc hcS hs hv0
-  have h₂ := inner_apply_self_pos_of_mem_unstableSubspace hS hc hcS hu hv0
-  linarith
 
 end ContinuousLinearMap

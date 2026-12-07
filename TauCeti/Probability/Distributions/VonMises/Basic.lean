@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Tilted
-public import Mathlib.Probability.HasLaw
+public import TauCeti.Probability.Density
 public import TauCeti.Analysis.Fourier.ExpCos
 public import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
@@ -47,6 +47,9 @@ representatives.
 
 * `TauCeti.Probability.vonMisesMeasure_of_nonneg`: for `0 ≤ κ` the law has density
   `vonMisesPDF m κ` with respect to `haarAddCircle`.
+* `ProbabilityTheory.HasLaw.hasPDF_vonMisesMeasure`: a random angle with this law has a Haar
+  density for every concentration; `ProbabilityTheory.HasLaw.pdf_eq_vonMisesPDF` identifies
+  its canonical density with `vonMisesPDF m κ` for `0 ≤ κ`, including zero.
 * `TauCeti.Probability.isProbabilityMeasure_vonMisesMeasure`: for `0 ≤ κ` it is a probability
   measure; `TauCeti.Probability.support_vonMisesMeasure`: its topological support is the whole
   circle.
@@ -264,8 +267,8 @@ theorem map_add_right_vonMisesMeasure (m : AddCircle (2 * π)) (κ : ℝ) (a : A
 /-- **The Fourier moments of the von Mises law.** For a nonnegative concentration and every
 integer `n`, `E[e^{i n θ}] = e^{i n m} I_{|n|}(κ) / I₀(κ)`. -/
 theorem integral_fourier_vonMisesMeasure (m : AddCircle (2 * π)) (hκ : 0 ≤ κ) (n : ℤ) :
-    ∫ θ, fourier n θ ∂vonMisesMeasure m κ =
-      fourier n m * (besselI n.natAbs κ / besselI 0 κ : ℝ) := by
+    ∫ θ, AddCircle.fourier n θ ∂vonMisesMeasure m κ =
+      AddCircle.fourier n m * (besselI n.natAbs κ / besselI 0 κ : ℝ) := by
   rw [vonMisesMeasure_eq_tilted hκ, integral_tilted, integral_exp_mul_cos_sub]
   simp only [Complex.real_smul, Complex.ofReal_div, div_mul_eq_mul_div]
   rw [integral_div, integral_exp_mul_cos_sub_mul_fourier]
@@ -275,12 +278,13 @@ theorem integral_fourier_vonMisesMeasure (m : AddCircle (2 * π)) (hκ : 0 ≤ �
 trigonometric moment `E[e^{i θ}] = e^{i m} I₁(κ) / I₀(κ)` has modulus `I₁(κ) / I₀(κ)`, so the
 circular variance is `1 - I₁(κ) / I₀(κ)`. -/
 theorem norm_integral_fourier_one_vonMisesMeasure (m : AddCircle (2 * π)) (hκ : 0 ≤ κ) :
-    ‖∫ θ, fourier 1 θ ∂vonMisesMeasure m κ‖ = besselI 1 κ / besselI 0 κ := by
+    ‖∫ θ, AddCircle.fourier 1 θ ∂vonMisesMeasure m κ‖ = besselI 1 κ / besselI 0 κ := by
   have hI : 0 ≤ besselI 1 κ := by
     rcases hκ.eq_or_lt with rfl | hκ
     · simp
     · exact (besselI_pos (by norm_num) hκ).le
-  rw [integral_fourier_vonMisesMeasure m hκ, norm_mul, fourier_apply, Circle.norm_coe, one_mul,
+  rw [integral_fourier_vonMisesMeasure m hκ, norm_mul, AddCircle.fourier_apply, Circle.norm_coe,
+      one_mul,
     Complex.norm_real, Real.norm_of_nonneg
       (div_nonneg (by simpa using hI) (besselI_zero_left_pos κ).le)]
   simp
@@ -291,8 +295,27 @@ namespace ProbabilityTheory
 
 open TauCeti.Probability
 
+attribute [local instance] factTwoPiPos
+
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → AddCircle (2 * π)}
   {m : AddCircle (2 * π)} {κ : ℝ}
+
+/-- A von Mises random angle has a density relative to Haar probability measure, including
+at zero concentration and for the zero law at negative concentration. -/
+theorem HasLaw.hasPDF_vonMisesMeasure (hX : HasLaw X (vonMisesMeasure m κ) P) :
+    HasPDF X P haarAddCircle := by
+  by_cases hκ : 0 ≤ κ
+  · exact hasPDF_of_hasLaw_withDensity (measurable_vonMisesPDF m κ).aemeasurable
+      (by rwa [vonMisesMeasure_of_nonneg hκ] at hX)
+  · apply hasPDF_of_hasLaw_withDensity (f := fun _ ↦ 0) aemeasurable_const
+    simpa [vonMisesMeasure_of_neg (not_le.mp hκ)] using hX
+
+/-- At nonnegative concentration, the canonical Haar density of a von Mises random angle is
+`vonMisesPDF`, also at the Haar-uniform boundary `κ = 0`. -/
+theorem HasLaw.pdf_eq_vonMisesPDF (hX : HasLaw X (vonMisesMeasure m κ) P) (hκ : 0 ≤ κ) :
+    pdf X P haarAddCircle =ᵐ[haarAddCircle] vonMisesPDF m κ :=
+  pdf_eq_of_hasLaw_withDensity (measurable_vonMisesPDF m κ).aemeasurable
+    (by rwa [vonMisesMeasure_of_nonneg hκ] at hX)
 
 /-- Rotating a von Mises random angle by `a` gives a von Mises angle with location `m + a`. -/
 theorem HasLaw.add_const_vonMisesMeasure (hX : HasLaw X (vonMisesMeasure m κ) P)

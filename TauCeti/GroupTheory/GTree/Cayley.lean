@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Combinatorics.Graph.Serre.Cayley
 public import TauCeti.GroupTheory.FreeGroup.Conjugacy.Basic
-public import TauCeti.GroupTheory.GTree.Basic
+public import TauCeti.GroupTheory.FreeGroup.Nielsen.Basic
+public import TauCeti.GroupTheory.GTree.JSJ
+public import TauCeti.GroupTheory.GTree.Restrict
 
 /-!
 # The Cayley tree of a free group
@@ -19,22 +21,45 @@ Cayley tree of the free group, `GTree.cayley`.
 The action is free: the stabilizers of vertices and of darts are trivial, so every nontrivial
 element is hyperbolic. The translation length of an element is the length of its cyclic
 reduction, the least length of a conjugate (`GTree.cayley_translationLength`); for basis elements
-`a` and `b`, the element `a b` has translation length `2` and `a b a⁻¹` has translation length
-`1`. The Cayley tree is minimal, since the action is transitive on vertices.
+`a` and `b`, the element `a bⁿ` has translation length `n + 1`, and `a b a⁻¹` has translation
+length `1`. The Cayley tree is minimal, since the action is transitive on vertices.
+
+Since the action is free and minimal, the Cayley tree is a JSJ tree of the free group over every
+family of subgroups containing the trivial subgroup, relative to a family of trivial subgroups
+(`GTree.cayley_isJSJ`). Over such families the JSJ trees of a free group, among the trees whose
+vertices and darts lie in the universe of the basis, are exactly its minimal free actions
+(`GTree.isJSJ_iff_forall_stabilizer_eq_bot_freeGroup`).
+
+JSJ trees are not unique up to equivariant isomorphism: precomposing the action on a JSJ tree with
+an automorphism of the free group gives a JSJ tree (`GTree.IsJSJ.comap_freeGroup`), and
+equivariantly isomorphic trees have the same translation lengths. Precomposing the action on the
+Cayley tree of `F(a, b)` with the Nielsen automorphism `a ↦ a bⁿ` gives `a` the translation length
+`n + 1`, so these trees are pairwise non-isomorphic JSJ trees
+(`GTree.exists_isJSJ_pairwise_not_iso_freeGroup`); all of them lie in one deformation space, the
+JSJ deformation space (`GTree.IsJSJ.sameDeformationSpace`).
 
 ## Main declarations
 
-* `TauCeti.GTree.cayley`: the Cayley tree of `FreeGroup α`, a tree for `FreeGroup α`.
+* `TauCeti.GTree.cayley`: the Cayley tree of `FreeGroup α`, a tree for `FreeGroup α`, with
+  identity vertex `TauCeti.GTree.cayleyBaseVertex`.
 * `TauCeti.GTree.cayley_stabilizer_vertex`, `TauCeti.GTree.cayley_stabilizer_dart`: the action is
   free.
 * `TauCeti.GTree.cayley_isHyperbolic_iff`: the hyperbolic elements are the nontrivial ones.
 * `TauCeti.GTree.cayley_translationLength`: the translation length is the length of the cyclic
   reduction.
+* `TauCeti.GTree.cayley_isJSJ`: the Cayley tree is a JSJ tree of the free group, over a family
+  containing the trivial subgroup and relative to trivial subgroups.
+* `TauCeti.GTree.isJSJ_iff_forall_stabilizer_eq_bot_freeGroup`: over the same families, the JSJ
+  trees of a free group are its minimal free actions.
+* `TauCeti.GTree.IsJSJ.comap_freeGroup`: automorphisms of a free group act on its JSJ trees.
+* `TauCeti.GTree.exists_isJSJ_pairwise_not_iso_freeGroup`: the free group of rank two has
+  infinitely many pairwise non-isomorphic JSJ trees.
 
 ## References
 
 * J.-P. Serre, *Trees*, Chapter I, §3.2 and §6.4.
-* V. Guirardel and G. Levitt, *JSJ decompositions of groups*, Astérisque 395 (2017), §1.1.
+* V. Guirardel and G. Levitt, *JSJ decompositions of groups*, Astérisque 395 (2017), §1.1,
+  §3.1, and the paragraph on uniqueness in the Introduction.
 -/
 
 public section
@@ -70,6 +95,14 @@ by left multiplication. -/
     cayleyDartEquiv (g • e) = (g * (cayleyDartEquiv e).1, (cayleyDartEquiv e).2) :=
   cayleyDartEquiv_cayleyMulLeft_smul g e
 
+/-- The identity vertex `1` of the Cayley `G`-tree of `FreeGroup α`. -/
+def cayleyBaseVertex (α : Type u) : (cayley α).V :=
+  cayleyVertexEquiv.symm 1
+
+@[simp] theorem cayleyVertexEquiv_cayleyBaseVertex (α : Type u) :
+    cayleyVertexEquiv (cayleyBaseVertex α) = 1 :=
+  Equiv.apply_symm_apply _ 1
+
 /-! ### The action is free -/
 
 /-- A free group acts freely on the vertices of its Cayley tree. -/
@@ -95,10 +128,11 @@ theorem cayley_stabilizer_dart (e : (cayley α).E) : stabilizer (FreeGroup α) e
 @[simp] theorem cayley_isHyperbolic_iff {g : FreeGroup α} : (cayley α).IsHyperbolic g ↔ g ≠ 1 :=
   (not_iff_comm.mp (not_isHyperbolic_iff.trans cayley_isElliptic_iff)).symm
 
-/-- The Cayley tree is relative to the trivial edge family and the trivial elliptic family. -/
-theorem cayley_isRelative : (cayley α).IsRelative {⊥} {⊥} :=
-  isRelative_iff.mpr ⟨fun e => cayley_stabilizer_dart e,
-    fun _ hH => hH ▸ isEllipticSubgroup_bot _⟩
+/-- The Cayley tree is relative to any family of subgroups containing the trivial subgroup and any
+family of trivial subgroups. -/
+theorem cayley_isRelative {𝒜 ℋ : Set (Subgroup (FreeGroup α))} (h𝒜 : ⊥ ∈ 𝒜) (hℋ : ℋ ⊆ {⊥}) :
+    (cayley α).IsRelative 𝒜 ℋ :=
+  isRelative_of_forall_stabilizer_eq_bot h𝒜 hℋ cayley_stabilizer_vertex
 
 /-- The Cayley tree of a free group is a minimal tree. -/
 theorem cayley_isMinimal : (cayley α).IsMinimal := by
@@ -135,20 +169,83 @@ theorem cayley_translationLength_of (a : α) :
   rw [cayley_translationLength, FreeGroup.toWord_of, FreeGroup.reduceCyclically.singleton,
     List.length_singleton]
 
+/-- The element `a bⁿ` of a free group, for basis elements `a` and `b`, translates the Cayley tree
+by `n + 1` steps. -/
+theorem cayley_translationLength_of_mul_of_pow (a b : α) (n : ℕ) :
+    (cayley α).translationLength (FreeGroup.of a * FreeGroup.of b ^ n) = n + 1 := by
+  classical
+  -- The word `a bⁿ` is reduced, and cyclically reduced since its first and last letters are
+  -- positive.
+  have hw : (FreeGroup.of a * FreeGroup.of b ^ n).toWord =
+      (a, true) :: List.replicate n (b, true) :=
+    (FreeGroup.toWord_mk_mul_eq a true _).trans (by cases n <;> simp [List.replicate_succ])
+  rw [cayley_translationLength, hw]
+  rcases n with _ | n <;> simp [List.replicate_succ', FreeGroup.reduceCyclically.cons_append]
+
 /-- The product of two basis elements translates the Cayley tree by two steps. -/
 theorem cayley_translationLength_of_mul_of (a b : α) :
     (cayley α).translationLength (FreeGroup.of a * FreeGroup.of b) = 2 := by
-  classical
-  have h : (FreeGroup.of a * FreeGroup.of b).toWord = (a, true) :: ([] ++ [(b, true)]) :=
-    (FreeGroup.toWord_mk (L₁ := [(a, true), (b, true)])).trans
-      (FreeGroup.IsReduced.reduce_eq (by simp [FreeGroup.IsReduced]))
-  rw [cayley_translationLength, h, FreeGroup.reduceCyclically.cons_append]
-  simp
+  simpa using cayley_translationLength_of_mul_of_pow a b 1
 
 /-- The conjugate `a b a⁻¹` of a basis element translates the Cayley tree by one step. -/
 theorem cayley_translationLength_of_mul_of_mul_inv_of (a b : α) :
     (cayley α).translationLength (FreeGroup.of a * FreeGroup.of b * (FreeGroup.of a)⁻¹) = 1 := by
   rw [translationLength_conj, cayley_translationLength_of]
+
+/-! ### The Cayley tree is a JSJ tree -/
+
+/-- The Cayley tree of a free group is a JSJ tree, over any family of subgroups containing the
+trivial subgroup and relative to at most the trivial subgroup. -/
+theorem cayley_isJSJ {𝒜 ℋ : Set (Subgroup (FreeGroup α))} (h𝒜 : ⊥ ∈ 𝒜) (hℋ : ℋ ⊆ {⊥}) :
+    (cayley α).IsJSJ 𝒜 ℋ :=
+  .of_forall_stabilizer_eq_bot cayley_isMinimal (cayley_isRelative h𝒜 hℋ) cayley_stabilizer_vertex
+
+/-- Over a family of subgroups containing the trivial subgroup, relative to at most the trivial
+subgroup, a tree of a free group (with vertices and darts in the universe of the basis) is a JSJ
+tree exactly when it is minimal and its vertex stabilizers are trivial: the JSJ deformation space
+of a free group is the space of its minimal free actions. -/
+theorem isJSJ_iff_forall_stabilizer_eq_bot_freeGroup {T : GTree.{u, u} (FreeGroup α)}
+    {𝒜 ℋ : Set (Subgroup (FreeGroup α))} (h𝒜 : ⊥ ∈ 𝒜) (hℋ : ℋ ⊆ {⊥}) :
+    T.IsJSJ 𝒜 ℋ ↔ T.IsMinimal ∧ ∀ x : T.V, stabilizer (FreeGroup α) x = ⊥ :=
+  (cayley_isJSJ h𝒜 hℋ).isJSJ_iff_forall_stabilizer_eq_bot cayley_stabilizer_vertex
+
+/-! ### JSJ trees of a free group are not unique -/
+
+/-- Precomposing the action of a free group on a JSJ tree with an automorphism gives a JSJ tree,
+over a family of subgroups containing the trivial subgroup and relative to at most the trivial
+subgroup. -/
+theorem IsJSJ.comap_freeGroup {T : GTree.{u, u} (FreeGroup α)} {𝒜 ℋ : Set (Subgroup (FreeGroup α))}
+    (hT : T.IsJSJ 𝒜 ℋ) (e : FreeGroup α ≃* FreeGroup α) (h𝒜 : ⊥ ∈ 𝒜) (hℋ : ℋ ⊆ {⊥}) :
+    (T.comap (e : FreeGroup α →* FreeGroup α)).IsJSJ 𝒜 ℋ := by
+  rw [isJSJ_iff_forall_stabilizer_eq_bot_freeGroup h𝒜 hℋ] at hT ⊢
+  refine ⟨hT.1.comap e.surjective, fun x => ?_⟩
+  rw [stabilizer_comap_vertex, hT.2, MonoidHom.comap_bot, MonoidHom.ker_eq_bot_iff]
+  exact e.injective
+
+/-- On the Cayley tree with the action precomposed with the Nielsen automorphism `a ↦ a bⁿ`, the
+basis element `a` has translation length `n + 1`. -/
+theorem cayley_comap_nielsenMul_translationLength_of {a b : α} (hab : a ≠ b) (n : ℕ) :
+    ((cayley α).comap
+      (FreeGroup.nielsenMul a b hab n : FreeGroup α →* FreeGroup α)).translationLength
+      (FreeGroup.of a) = n + 1 := by
+  simp [cayley_translationLength_of_mul_of_pow]
+
+/-- JSJ trees are not unique up to isomorphism: the free group of rank two has infinitely many JSJ
+trees, over any family of subgroups containing the trivial subgroup and relative to at most the
+trivial subgroup, no two of which are equivariantly isomorphic. -/
+theorem exists_isJSJ_pairwise_not_iso_freeGroup {𝒜 ℋ : Set (Subgroup (FreeGroup (Fin 2)))}
+    (h𝒜 : ⊥ ∈ 𝒜) (hℋ : ℋ ⊆ {⊥}) :
+    ∃ T : ℕ → GTree.{0, 0} (FreeGroup (Fin 2)), (∀ n, (T n).IsJSJ 𝒜 ℋ) ∧
+      Pairwise fun m n => ¬∃ φ : (T m).toSerreGraph.Iso (T n).toSerreGraph,
+        ∀ (g : FreeGroup (Fin 2)) (x : (T m).V), φ.equivV (g • x) = g • φ.equivV x := by
+  -- The Cayley tree with the action precomposed with the Nielsen automorphisms `a ↦ a bⁿ`; the
+  -- basis element `a` has translation length `n + 1` on the `n`-th tree.
+  refine ⟨fun n : ℕ => (cayley (Fin 2)).comap (FreeGroup.nielsenMul (0 : Fin 2) 1 zero_ne_one n :
+    FreeGroup (Fin 2) →* FreeGroup (Fin 2)), fun n => (cayley_isJSJ h𝒜 hℋ).comap_freeGroup _ h𝒜 hℋ,
+    fun m n hmn ⟨φ, hφ⟩ => hmn ?_⟩
+  have h := translationLength_eq_of_iso φ hφ (FreeGroup.of 0)
+  simp only [cayley_comap_nielsenMul_translationLength_of] at h
+  lia
 
 end GTree
 

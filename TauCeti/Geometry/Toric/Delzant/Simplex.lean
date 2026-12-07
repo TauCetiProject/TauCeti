@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Toric.Delzant.Basic
+public import TauCeti.Geometry.Toric.Delzant.TangentCone
+public import TauCeti.Geometry.Toric.Delzant.WeightedSimplex.Basic
 
-import Mathlib.LinearAlgebra.Dimension.OrzechProperty
-import Mathlib.LinearAlgebra.StdBasis
 import TauCeti.Algebra.Group.Pi.Lemmas
-import Mathlib.LinearAlgebra.Pi
 
 /-!
 # The standard simplex as a Delzant polytope
@@ -27,31 +25,48 @@ cut out the simplex
 
 `{x ∈ (ℝ^κ)* | 0 ≤ x (e k) for every k, and ∑ k, x (e k) ≤ a}`
 
-(`TauCeti.Toric.mem_facetPolyhedron_simplex_iff`). It is bounded, since its points have norm at
+(`TauCeti.Toric.mem_facetPolyhedron_simplex_iff`). It is the weighted simplex of
+`TauCeti.Geometry.Toric.Delzant.WeightedSimplex.Basic` with all weights one
+(`TauCeti.Toric.weightedSimplexNormal_one`), and its facets, boundedness, vertices and Delzant
+property are the case `w = 1` of the results there. It is bounded, since its points have norm at
 most `|a|` (`TauCeti.Toric.isBounded_facetPolyhedron_simplex`). For `a > 0` and `κ` nonempty
 this is a Delzant polytope (`TauCeti.Toric.isDelzant_simplex`), and its vertices are `0` and the
 points `a e k*` (`TauCeti.Toric.mem_extremePoints_facetPolyhedron_simplex_iff`). Each of its
-`#κ + 1` facets is cut out by one of the normals. At a vertex all constraints but one are active:
-if two constraints `o₁ ≠ o₂` were inactive, a nonzero functional on `ℝ^κ` (a coordinate, or a
-difference of two coordinates) would vanish on all the active normals. Any `#κ` of the `#κ + 1`
-normals generate `ℤ^κ`: when the missing normal is `-1`, the remaining normals are the coordinate
-vectors `e k`, which generate `ℤ^κ`; when it is `e k`, it is recovered as
-`e k = -(-1) - ∑_{m ≠ k} e m`. Having `#κ = rank ℤ^κ` elements, they then form a basis of `ℤ^κ`.
+`#κ + 1` facets is cut out by one of the normals. At the vertex `0` the edge vectors are the
+coordinate functionals `e k*`; at the vertex `a e p*` they are `-e p*`, the edge leaving the
+slanted facet towards `0`, and, for `k ≠ p`, `e k* - e p*`, the edge in the slanted facet towards
+`a e k*`. The edge vector indexed by a facet is the edge leaving it.
 
 ## Main definitions
 
 * `TauCeti.Toric.simplexNormal κ`: the normals `e k` and `-1` of the standard simplex.
-* `TauCeti.Toric.simplexSupport a`: the support constants `0` and `-a`.
 
 ## Main results
 
+* `TauCeti.Toric.weightedSimplexNormal_one`: the standard simplex is the weighted simplex with all
+  weights one.
 * `TauCeti.Toric.mem_facetPolyhedron_simplex_iff`: the polyhedron is the simplex of size `a`.
 * `TauCeti.Toric.none_mem_activeSet_simplex_iff`, `TauCeti.Toric.some_mem_activeSet_simplex_iff`:
   the facets of the simplex.
+* `TauCeti.Toric.activeSet_simplex_ne_univ`: for `a ≠ 0` no point lies on all the facets.
+* `TauCeti.Toric.mem_facetPolyhedron_simplex_of_sum_le`: the simplex of size `ε ≤ a` at the
+  corner `0` lies in it.
 * `TauCeti.Toric.isBounded_facetPolyhedron_simplex`: the simplex is bounded.
 * `TauCeti.Toric.mem_extremePoints_facetPolyhedron_simplex_iff`: for `a > 0` its vertices are `0`
   and the points `a e k*`.
+* `TauCeti.Toric.ncard_extremePoints_facetPolyhedron_simplex`: for `a > 0` it has `#κ + 1`
+  vertices.
+* `TauCeti.Toric.exists_activeSet_simplex_eq_none`,
+  `TauCeti.Toric.exists_activeSet_simplex_eq_some`: points lying on only one facet.
 * `TauCeti.Toric.isDelzant_simplex`: for `a > 0` and `κ` nonempty it is a Delzant polytope.
+* `TauCeti.Toric.none_notMem_activeSet_simplex_zero`,
+  `TauCeti.Toric.coe_map_some_eq_activeSet_simplex_zero`,
+  `TauCeti.Toric.mem_activeSet_simplex_smul_proj_iff`: the facets active at the vertices.
+* `TauCeti.Toric.edgeBasis_simplex_zero`, `TauCeti.Toric.edgeBasis_simplex_smul_proj_none`,
+  `TauCeti.Toric.edgeBasis_simplex_smul_proj_some`: the edge vectors at the vertices: `e k*` at
+  `0`, and `-e p*` and `e k* - e p*` at `a e p*`.
+* `TauCeti.Toric.linearCombination_simplexNormal`: the combinations of the real normals.
+* `TauCeti.Toric.surjective_linearCombination_simplexNormal`: the real normals span `ℝ^κ`.
 
 ## References
 
@@ -69,23 +84,7 @@ open Set
 
 namespace TauCeti.Toric
 
-variable {κ : Type*}
-
-/-- The support constants of the standard simplex of size `a`: `-a` for the facet with normal
-`-1`, indexed by `none`, and `0` for the coordinate facets. -/
-def simplexSupport (a : ℝ) : Option κ → ℝ
-  | none => -a
-  | some _ => 0
-
-@[simp]
-theorem simplexSupport_none (a : ℝ) : simplexSupport (κ := κ) a none = -a :=
-  (rfl)
-
-@[simp]
-theorem simplexSupport_some (a : ℝ) (k : κ) : simplexSupport a (some k) = 0 :=
-  (rfl)
-
-variable [DecidableEq κ]
+variable {κ : Type*} [DecidableEq κ]
 
 variable (κ) in
 /-- The inward facet normals of the standard simplex in `ℝ^κ`: the coordinate vectors `e k` of
@@ -102,72 +101,15 @@ theorem simplexNormal_none : simplexNormal κ none = -1 :=
 theorem simplexNormal_some (k : κ) : simplexNormal κ (some k) = Pi.single k 1 :=
   (rfl)
 
-/-- Any two of the normals can be omitted by a nonzero functional on `ℝ^κ` vanishing on all the
-others: a coordinate, or a difference of two coordinates. -/
-private theorem exists_ne_zero_forall_apply_simplexNormal_eq_zero {o₁ o₂ : Option κ}
-    (h : o₁ ≠ o₂) : ∃ w : StrongDual ℝ (κ → ℝ), w ≠ 0 ∧ ∀ o, o ≠ o₁ → o ≠ o₂ →
-      w ((Int.castAddHom ℝ).compLeft κ (simplexNormal κ o)) = 0 := by
-  let p (k : κ) : StrongDual ℝ (κ → ℝ) := ContinuousLinearMap.proj k
-  have hp (k : κ) : p k ≠ 0 := fun h ↦ by simpa [p] using congrArg (· (Pi.single k 1)) h
-  match o₁, o₂ with
-  | none, none => exact absurd rfl h
-  | none, some l =>
-    refine ⟨p l, hp l, fun o h₁ h₂ ↦ ?_⟩
-    obtain ⟨m, rfl⟩ := Option.ne_none_iff_exists'.1 h₁
-    have hml : m ≠ l := fun hml ↦ h₂ (congrArg some hml)
-    simp [p, hml]
-  | some k, none =>
-    refine ⟨p k, hp k, fun o h₁ h₂ ↦ ?_⟩
-    obtain ⟨m, rfl⟩ := Option.ne_none_iff_exists'.1 h₂
-    have hmk : m ≠ k := fun hmk ↦ h₁ (congrArg some hmk)
-    simp [p, hmk]
-  | some k, some l =>
-    have hkl : k ≠ l := fun hkl ↦ h (hkl ▸ rfl)
-    refine ⟨p k - p l, fun h ↦ ?_, fun o h₁ h₂ ↦ ?_⟩
-    · simpa [p, hkl] using congrArg (· (Pi.single k 1)) h
-    cases o with
-    | none => simp [p]
-    | some m =>
-      have hmk : m ≠ k := fun hmk ↦ h₁ (congrArg some hmk)
-      have hml : m ≠ l := fun hml ↦ h₂ (congrArg some hml)
-      simp [p, hmk, hml]
-
-/-- The normals other than `simplexNormal κ o` generate `ℤ^κ`. -/
-private theorem span_simplexNormal_compl [Finite κ] (o : Option κ) :
-    Submodule.span ℤ (simplexNormal κ '' {o}ᶜ) = ⊤ := by
-  have := Fintype.ofFinite κ
-  set S := Submodule.span ℤ (simplexNormal κ '' {o}ᶜ)
-  have hmem {o'} (h : o' ≠ o) : simplexNormal κ o' ∈ S := Submodule.subset_span ⟨o', h, rfl⟩
-  have hsingle (k : κ) (hk : some k ≠ o) : Pi.single k (1 : ℤ) ∈ S := hmem hk
-  rw [eq_top_iff, ← (Pi.basisFun ℤ κ).span_eq, Submodule.span_le]
-  rintro _ ⟨k, rfl⟩
-  rw [Pi.basisFun_apply]
-  by_cases hk : some k = o
-  · -- The omitted normal is `e k`, which is `-(-1) - ∑_{m ≠ k} e m`.
-    subst hk
-    have hsum : Pi.single k (1 : ℤ) + ∑ m ∈ Finset.univ.erase k, (Pi.single m 1 : κ → ℤ) = 1 := by
-      rw [Finset.add_sum_erase _ (fun m ↦ (Pi.single m 1 : κ → ℤ)) (Finset.mem_univ k)]
-      simpa using Finset.univ_sum_single (1 : κ → ℤ)
-    rw [SetLike.mem_coe, eq_sub_iff_add_eq.2 hsum]
-    refine S.sub_mem (by simpa using S.neg_mem (hmem (o' := none) (by simp))) ?_
-    exact S.sum_mem fun m hm ↦ hsingle m (by simpa using Finset.ne_of_mem_erase hm)
-  · exact hsingle k hk
-
-/-- A functional on `ℝ^κ` is determined by its values on the coordinate vectors `e k`. -/
-private theorem strongDual_ext [Finite κ] {x y : StrongDual ℝ (κ → ℝ)}
-    (h : ∀ k, x (Pi.single k 1) = y (Pi.single k 1)) : x = y :=
-  ContinuousLinearMap.coe_injective <| (Pi.basisFun ℝ κ).ext fun k ↦ by simpa using h k
+/-- With all weights one, the normals of the weighted simplex are those of the standard simplex. -/
+@[simp]
+theorem weightedSimplexNormal_one : weightedSimplexNormal (1 : κ → ℕ) = simplexNormal κ := by
+  funext o
+  cases o with
+  | none => ext; simp
+  | some k => simp
 
 variable [Fintype κ]
-
-/-- A functional on `ℝ^κ` sends the image `1` of `1 ∈ ℤ^κ` to the sum of its values on the
-coordinate vectors. -/
-private theorem apply_compLeft_one (x : StrongDual ℝ (κ → ℝ)) :
-    x ((Int.castAddHom ℝ).compLeft κ 1) = ∑ k, x (Pi.single k 1) := by
-  have h₁ : (Int.castAddHom ℝ).compLeft κ 1 = 1 := by ext; simp
-  rw [h₁]
-  simpa [← Pi.single_apply, Pi.single_comm _ (1 : ℝ)] using
-    (x : (κ → ℝ) →ₗ[ℝ] ℝ).pi_apply_eq_sum_univ 1
 
 -- The two characterisations below have `high` priority so that `simp` reaches the coordinate
 -- forms before the general `mem_facetPolyhedron` and `mem_activeSet` unfold their left-hand sides.
@@ -178,93 +120,56 @@ constants `0` and `-a` is the simplex `{x | 0 ≤ x (e k) for every k, and ∑ k
 theorem mem_facetPolyhedron_simplex_iff {a : ℝ} {x : StrongDual ℝ (κ → ℝ)} :
     x ∈ facetPolyhedron ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ) (simplexSupport a) ↔
       (∀ k, 0 ≤ x (Pi.single k 1)) ∧ ∑ k, x (Pi.single k 1) ≤ a := by
-  simp [Option.forall, apply_compLeft_one, and_comm]
+  rw [← weightedSimplexNormal_one, mem_facetPolyhedron_weightedSimplex_iff]
+  simp
 
 /-- The slanted facet `∑ k, x (e k) = a` of the simplex. -/
 @[simp high]
 theorem none_mem_activeSet_simplex_iff {a : ℝ} {x : StrongDual ℝ (κ → ℝ)} :
     none ∈ activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
       (simplexSupport a) x ↔ ∑ k, x (Pi.single k 1) = a := by
-  simp [apply_compLeft_one]
+  rw [← weightedSimplexNormal_one, none_mem_activeSet_weightedSimplex_iff]
+  simp
 
 /-- The coordinate facet `x (e k) = 0` of the simplex. -/
 theorem some_mem_activeSet_simplex_iff {a : ℝ} {x : StrongDual ℝ (κ → ℝ)} {k : κ} :
     some k ∈ activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
       (simplexSupport a) x ↔ x (Pi.single k 1) = 0 := by
-  simp
+  rw [← weightedSimplexNormal_one, some_mem_activeSet_weightedSimplex_iff]
+
+/-- No point lies on all the facets of the standard simplex of nonzero size. -/
+theorem activeSet_simplex_ne_univ {a : ℝ} (ha : a ≠ 0) (x : StrongDual ℝ (κ → ℝ)) :
+    activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
+      (simplexSupport a) x ≠ univ := by
+  intro h
+  have hsum := none_mem_activeSet_simplex_iff.1 (h ▸ mem_univ none)
+  have hk (k : κ) : x (Pi.single k 1) = 0 := some_mem_activeSet_simplex_iff.1 (h ▸ mem_univ _)
+  simp only [hk, Finset.sum_const_zero] at hsum
+  exact ha hsum.symm
+
+/-- Up to the depth `a`, the simplex `{0 ≤ x(eₖ), ∑ k, x(eₖ) ≤ ε}` at the corner `0` of the
+simplex of size `a` lies in it. -/
+theorem mem_facetPolyhedron_simplex_of_sum_le {a ε : ℝ} (hεa : ε ≤ a) {x : StrongDual ℝ (κ → ℝ)}
+    (hxs : ∀ j ∈ (Finset.univ.map .some : Finset (Option κ)),
+      simplexSupport a j ≤ x ((Int.castAddHom ℝ).compLeft κ (simplexNormal κ j)))
+    (hxε : ∑ j ∈ (Finset.univ.map .some : Finset (Option κ)),
+      (x ((Int.castAddHom ℝ).compLeft κ (simplexNormal κ j)) - simplexSupport a j) ≤ ε) :
+    x ∈ facetPolyhedron ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ) (simplexSupport a) := by
+  have hu (k : κ) :
+      (Int.castAddHom ℝ).compLeft κ (simplexNormal κ (some k)) = Pi.single k 1 := by
+    simp
+  simp only [Finset.mem_map, Finset.mem_univ, true_and, Function.Embedding.some_apply,
+    forall_exists_index, forall_apply_eq_imp_iff, hu, simplexSupport_some] at hxs
+  simp only [Finset.sum_map, Function.Embedding.some_apply, hu, simplexSupport_some,
+    sub_zero] at hxε
+  exact mem_facetPolyhedron_simplex_iff.2 ⟨hxs, hxε.trans hεa⟩
 
 /-- **The simplex is bounded.** Its points have norm at most `|a|`. -/
 theorem isBounded_facetPolyhedron_simplex (a : ℝ) :
     Bornology.IsBounded
       (facetPolyhedron ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ) (simplexSupport a)) := by
-  refine (Metric.isBounded_iff_subset_closedBall 0).2 ⟨|a|, fun x hx ↦ ?_⟩
-  obtain ⟨hx₀, hxa⟩ := mem_facetPolyhedron_simplex_iff.1 hx
-  rw [Metric.mem_closedBall, dist_zero_right]
-  refine ContinuousLinearMap.opNorm_le_bound x (abs_nonneg a) fun v ↦ ?_
-  have hxv : x v = ∑ k, v k * x (Pi.single k 1) := by
-    simpa [← Pi.single_apply, Pi.single_comm _ (1 : ℝ)] using
-      (x : (κ → ℝ) →ₗ[ℝ] ℝ).pi_apply_eq_sum_univ v
-  rw [hxv, mul_comm |a|]
-  calc ‖∑ k, v k * x (Pi.single k 1)‖ ≤ ∑ k, ‖v‖ * x (Pi.single k 1) := by
-        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ ?_)
-        rw [norm_mul, Real.norm_of_nonneg (hx₀ k)]
-        exact mul_le_mul_of_nonneg_right (norm_le_pi_norm v k) (hx₀ k)
-    _ ≤ ‖v‖ * |a| := by
-        rw [← Finset.mul_sum]
-        exact mul_le_mul_of_nonneg_left (hxa.trans (le_abs_self a)) (norm_nonneg v)
-
-/-- At a vertex of the simplex, all constraints but one are active. -/
-private theorem exists_activeSet_eq_compl_of_mem_extremePoints {a : ℝ} (ha : a ≠ 0)
-    {x : StrongDual ℝ (κ → ℝ)} (hx : x ∈ (facetPolyhedron ((Int.castAddHom ℝ).compLeft κ)
-      (simplexNormal κ) (simplexSupport a)).extremePoints ℝ) :
-    ∃ o, activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
-      (simplexSupport a) x = {o}ᶜ := by
-  obtain ⟨-, hker⟩ := mem_extremePoints_facetPolyhedron_iff.1 hx
-  set A := activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
-    (simplexSupport a) x
-  -- Not every constraint is active: otherwise `∑ k, x (e k)` would be both `0` and `a`.
-  obtain ⟨o, ho⟩ : ∃ o, o ∉ A := by
-    by_contra! hall
-    have h₀ : ∀ k, x (Pi.single k 1) = 0 := fun k ↦ some_mem_activeSet_simplex_iff.1 (hall _)
-    exact ha (by simpa [h₀] using (none_mem_activeSet_simplex_iff.1 (hall none)).symm)
-  -- Two inactive constraints would leave a nonzero functional vanishing on the active normals.
-  refine ⟨o, Set.ext fun o' ↦ ⟨fun h₁ h₂ ↦ ho (h₂ ▸ h₁), fun h₁ ↦ ?_⟩⟩
-  by_contra h₂
-  obtain ⟨w, hw, hw₀⟩ := exists_ne_zero_forall_apply_simplexNormal_eq_zero h₁
-  exact hw (hker w fun j hj ↦ hw₀ j (fun h ↦ h₂ (h ▸ hj)) fun h ↦ ho (h ▸ hj))
-
-/-- A point at which all constraints but one are active is a smooth vertex: the remaining `#κ`
-normals form a basis of `ℤ^κ`. -/
-private theorem isSmoothVertex_simplex_of_activeSet_eq_compl {a : ℝ}
-    {x : StrongDual ℝ (κ → ℝ)} {o : Option κ}
-    (hx : activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
-      (simplexSupport a) x = {o}ᶜ) :
-    IsSmoothVertex ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ) (simplexSupport a) x := by
-  rw [isSmoothVertex_iff_linearIndepOn, hx]
-  refine ⟨linearIndependent_of_top_le_span_of_card_eq_finrank ?_ ?_, span_simplexNormal_compl o⟩
-  · rw [← image_eq_range, span_simplexNormal_compl]
-  · rw [Module.finrank_fintype_fun_eq_card, Fintype.card_compl_set, Fintype.card_option,
-      Set.card_singleton, Nat.add_sub_cancel]
-
-/-- At a vertex of the simplex the inactive constraint determines the vertex: it is `0` when the
-slanted facet is inactive and `a e p*` when the facet `x (e p) = 0` is. -/
-private theorem eq_zero_or_eq_smul_proj_of_mem_extremePoints {a : ℝ} (ha : 0 < a)
-    {x : StrongDual ℝ (κ → ℝ)} (hx : x ∈ (facetPolyhedron ((Int.castAddHom ℝ).compLeft κ)
-      (simplexNormal κ) (simplexSupport a)).extremePoints ℝ) :
-    x = 0 ∨ ∃ k, x = a • ContinuousLinearMap.proj k := by
-  obtain ⟨o, ho⟩ := exists_activeSet_eq_compl_of_mem_extremePoints ha.ne' hx
-  have hzero {k : κ} (hk : some k ≠ o) : x (Pi.single k 1) = 0 :=
-    some_mem_activeSet_simplex_iff.1 (by rw [ho]; exact hk)
-  rcases o with _ | p
-  · exact Or.inl (strongDual_ext fun k ↦ by simpa using hzero (Option.some_ne_none k))
-  · -- All values but the `p`-th vanish, and the values sum to `a`.
-    have hsum := none_mem_activeSet_simplex_iff.1 (by rw [ho]; simp)
-    rw [Fintype.sum_eq_single p fun k hk ↦ hzero fun h ↦ hk (Option.some_injective _ h)] at hsum
-    refine Or.inr ⟨p, strongDual_ext fun k ↦ ?_⟩
-    by_cases hk : k = p
-    · subst hk
-      simpa using hsum
-    · simpa [Pi.single_apply, hk] using hzero fun h ↦ hk (Option.some_injective _ h)
+  rw [← weightedSimplexNormal_one]
+  exact isBounded_facetPolyhedron_weightedSimplex (fun _ ↦ one_ne_zero) a
 
 /-- **The vertices of the standard simplex.** For `a > 0`, the vertices are `0` and the points
 `a e k*`, where `e k*` is the `k`-th coordinate functional. -/
@@ -273,76 +178,160 @@ theorem mem_extremePoints_facetPolyhedron_simplex_iff {a : ℝ} (ha : 0 < a)
     x ∈ (facetPolyhedron ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ)
         (simplexSupport a)).extremePoints ℝ ↔
       x = 0 ∨ ∃ k, x = a • ContinuousLinearMap.proj k := by
-  refine ⟨eq_zero_or_eq_smul_proj_of_mem_extremePoints ha, fun hx ↦ ?_⟩
-  have hmem : x ∈ facetPolyhedron ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ)
-      (simplexSupport a) := by
-    rw [mem_facetPolyhedron_simplex_iff]
-    rcases hx with rfl | ⟨p, rfl⟩
-    · simp [ha.le]
-    · refine ⟨fun k ↦ ?_, by simp [Pi.single_apply]⟩
-      simp only [Pi.single_apply, smul_apply, ContinuousLinearMap.proj_apply, smul_eq_mul]
-      split_ifs <;> simp [ha.le]
-  -- The active normals span: a functional vanishing on them vanishes on every `e k`.
-  refine mem_extremePoints_facetPolyhedron_iff.2 ⟨hmem, fun w hw ↦ ?_⟩
-  have hsome (k : κ) (hk : some k ∈ activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ)
-      (simplexNormal κ)) (simplexSupport a) x) : w (Pi.single k 1) = 0 := by
-    simpa using hw (some k) hk
-  rcases hx with rfl | ⟨p, rfl⟩
-  · exact strongDual_ext fun k ↦ by
-      simpa using hsome k (some_mem_activeSet_simplex_iff.2 (by simp))
-  · -- The active normals are the `e k` with `k ≠ p` and `-1`.
-    have hk (k : κ) (hk : k ≠ p) : w (Pi.single k 1) = 0 :=
-      hsome k (some_mem_activeSet_simplex_iff.2 (by simp [hk]))
-    have hp : w (Pi.single p 1) = 0 := by
-      have hsum := hw none (none_mem_activeSet_simplex_iff.2 (by simp [Pi.single_apply]))
-      rwa [simplexNormal_none, map_neg, map_neg, apply_compLeft_one, neg_eq_zero,
-        Fintype.sum_eq_single p hk] at hsum
-    refine strongDual_ext fun k ↦ ?_
-    by_cases hkp : k = p
-    · simpa [hkp] using hp
-    · simpa using hk k hkp
+  rw [← weightedSimplexNormal_one,
+    mem_extremePoints_facetPolyhedron_weightedSimplex_iff (w := 1) (fun _ ↦ one_ne_zero) ha]
+  simp
+
+/-- **The standard simplex has `#κ + 1` vertices**: for `a > 0`, the vertex `0` and the `#κ`
+distinct points `a e k*`. -/
+theorem ncard_extremePoints_facetPolyhedron_simplex {a : ℝ} (ha : 0 < a) :
+    ((facetPolyhedron ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ)
+        (simplexSupport a)).extremePoints ℝ).ncard = Fintype.card κ + 1 := by
+  let f : κ → StrongDual ℝ (κ → ℝ) := fun k ↦ a • ContinuousLinearMap.proj k
+  have hf (k m : κ) : f k (Pi.single m 1) = if k = m then a else 0 := by
+    simp [f, Pi.single_apply]
+  have hinj : Function.Injective f := fun k m h ↦
+    (by simpa [hf, ha.ne'] using congrArg (· (Pi.single k 1)) h : m = k).symm
+  have hS : (facetPolyhedron ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ)
+      (simplexSupport a)).extremePoints ℝ = insert 0 (range f) := by
+    ext x
+    rw [mem_extremePoints_facetPolyhedron_simplex_iff ha, mem_insert_iff, mem_range]
+    simp only [f, eq_comm (b := x)]
+  rw [hS, ncard_insert_of_notMem, ncard_range_of_injective hinj, Nat.card_eq_fintype_card]
+  rintro ⟨k, hk⟩
+  simpa [hf, ha.ne'] using congrArg (· (Pi.single k 1)) hk
+
+/-- **A point only on the slanted facet.** For `a > 0` and `κ` nonempty, the barycentre of the
+facet `∑ k, x (e k) = a` of the simplex lies on no other facet. -/
+theorem exists_activeSet_simplex_eq_none [Nonempty κ] {a : ℝ} (ha : 0 < a) :
+    ∃ x ∈ facetPolyhedron ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ) (simplexSupport a),
+      activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
+        (simplexSupport a) x = {none} := by
+  rw [← weightedSimplexNormal_one]
+  exact exists_activeSet_weightedSimplex_eq_none ha fun _ ↦ one_ne_zero
+
+/-- **A point only on a coordinate facet.** For `b > 0` with `(#κ - 1) b < a`, the point of the
+simplex of size `a` with the coordinate `x (e k) = 0` and all other coordinates equal to `b` lies on
+the facet `x (e k) = 0` and on no other facet. Its coordinates sum to `(#κ - 1) b`. -/
+theorem exists_activeSet_simplex_eq_some {a b : ℝ} (hb : 0 < b) (k : κ)
+    (hba : (Fintype.card κ - 1) * b < a) :
+    ∃ x ∈ facetPolyhedron ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ) (simplexSupport a),
+      activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
+          (simplexSupport a) x = {some k} ∧
+        ∑ m, x (Pi.single m 1) = (Fintype.card κ - 1) * b := by
+  rw [← weightedSimplexNormal_one]
+  obtain ⟨x, hxP, hx, hsum⟩ :=
+    exists_activeSet_weightedSimplex_eq_some (w := 1) hb k (by simpa using hba)
+  exact ⟨x, hxP, hx, by simpa using hsum⟩
 
 /-- **The standard simplex is a Delzant polytope.** For `a > 0` and `κ` nonempty, the simplex
 `{x | 0 ≤ x (e k), ∑ k, x (e k) ≤ a}` cut out by the normals `e k` and `-1` of `ℤ^κ` is a Delzant
 polytope: the moment polytope of `ℂPⁿ` for `n = #κ`. -/
 theorem isDelzant_simplex [Nonempty κ] {a : ℝ} (ha : 0 < a) :
     IsDelzant ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ) (simplexSupport a) := by
-  -- The point with coordinates `y`.
-  let pt (y : κ → ℝ) : StrongDual ℝ (κ → ℝ) := ∑ k, y k • ContinuousLinearMap.proj k
-  have hpt (y : κ → ℝ) (m : κ) : pt y (Pi.single m 1) = y m := by
-    simp [pt, Pi.single_apply]
-  have hn : (0 : ℝ) < Fintype.card κ := Nat.cast_pos.2 Fintype.card_pos
-  refine ⟨isBounded_facetPolyhedron_simplex a, fun x hx ↦ ?_, fun o ↦ ?_⟩
-  · obtain ⟨o, ho⟩ := exists_activeSet_eq_compl_of_mem_extremePoints ha.ne' hx
-    exact isSmoothVertex_simplex_of_activeSet_eq_compl ho
-  · cases o with
-    | none =>
-      -- The barycentre of the facet `∑ k, x (e k) = a`.
-      refine ⟨pt fun _ ↦ a / Fintype.card κ, mem_facetPolyhedron_simplex_iff.2 ⟨fun k ↦ ?_, ?_⟩,
-        Set.ext fun o ↦ ?_⟩
-      · rw [hpt]; positivity
-      · simp [hpt, mul_div_cancel₀ _ hn.ne']
-      · cases o with
-        | none => simp [hpt, mul_div_cancel₀ _ hn.ne']
-        | some k => simp [hpt, ha.ne', hn.ne']
-    | some k =>
-      -- A point with `x (e k) = 0` and all other coordinates equal to `a / (#κ + 1)`.
-      set b := a / (Fintype.card κ + 1)
-      have hb : 0 < b := by positivity
-      have hsum : ∑ m, pt (fun m ↦ if m = k then 0 else b) (Pi.single m 1) < a := by
-        calc ∑ m, pt (fun m ↦ if m = k then 0 else b) (Pi.single m 1) ≤ ∑ _m : κ, b := by
-              refine Finset.sum_le_sum fun m _ ↦ ?_
-              rw [hpt]
-              split_ifs <;> simp [hb.le]
-          _ < a := by
-              rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_div_assoc', div_lt_iff₀
-                (by positivity)]
-              nlinarith
-      refine ⟨pt fun m ↦ if m = k then 0 else b,
-        mem_facetPolyhedron_simplex_iff.2 ⟨fun m ↦ ?_, hsum.le⟩, Set.ext fun o ↦ ?_⟩
-      · rw [hpt]; split_ifs <;> simp [hb.le]
-      · cases o with
-        | none => simpa [apply_compLeft_one] using hsum.ne
-        | some m => simp [hpt, hb.ne']
+  rw [← weightedSimplexNormal_one]
+  exact (isDelzant_weightedSimplex_iff ha fun _ ↦ one_ne_zero).2 fun _ ↦ rfl
+
+/-! ### The edge vectors -/
+
+/-- At the vertex `0` of the simplex, the slanted facet `∑ k, x (e k) = a` is not active. -/
+theorem none_notMem_activeSet_simplex_zero {a : ℝ} (ha : a ≠ 0) :
+    none ∉ activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
+      (simplexSupport a) 0 := by
+  rw [← weightedSimplexNormal_one, activeSet_weightedSimplex_zero ha]
+  simp
+
+/-- The corner `0` of the simplex is where its coordinate facets meet. -/
+theorem coe_map_some_eq_activeSet_simplex_zero {a : ℝ} (ha : a ≠ 0) :
+    ((Finset.univ.map .some : Finset (Option κ)) : Set (Option κ)) =
+      activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
+        (simplexSupport a) 0 := by
+  ext o
+  cases o with
+  | none => exact iff_of_false (by simp) (none_notMem_activeSet_simplex_zero ha)
+  | some k => exact iff_of_true (by simp) (some_mem_activeSet_simplex_iff.2 (by simp))
+
+/-- The facets of the simplex active at the vertex `a e p*`: all of them except the coordinate
+facet `x (e p) = 0`. -/
+theorem mem_activeSet_simplex_smul_proj_iff {a : ℝ} (ha : a ≠ 0) {p : κ} {o : Option κ} :
+    o ∈ activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
+      (simplexSupport a) (a • ContinuousLinearMap.proj p) ↔ o ≠ some p := by
+  simpa using
+    congrArg (o ∈ ·) (activeSet_weightedSimplex_smul_proj (w := 1) ha (p := p) one_ne_zero)
+
+/-- At the vertex `0` of the standard simplex, the edge vector indexed by (leaving) the facet
+`x (e k) ≥ 0` is the coordinate functional `e k*`, the edge towards `a e k*`. -/
+theorem edgeBasis_simplex_zero {a : ℝ} (ha : a ≠ 0)
+    (hi : IsIntegralLattice ((Int.castAddHom ℝ).compLeft κ))
+    (hv : IsSmoothVertex ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ) (simplexSupport a) 0)
+    (e : activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
+      (simplexSupport a) 0) {k : κ} (he : e.val = some k) :
+    hv.edgeBasis hi e = ContinuousLinearMap.proj k := by
+  classical
+  refine ((hv.eq_edgeBasis_iff _ e _).2 fun ⟨j, hj⟩ ↦ ?_).symm
+  cases j with
+  | none => exact absurd hj (none_notMem_activeSet_simplex_zero ha)
+  | some l => simp [Subtype.ext_iff, he, simplexNormal_some, Pi.single_apply]
+
+/-- At the vertex `a e p*` of the standard simplex, the edge vector indexed by (leaving) the
+slanted facet is `-e p*`, the edge towards `0`. -/
+theorem edgeBasis_simplex_smul_proj_none {a : ℝ} (ha : a ≠ 0) {p : κ}
+    (hi : IsIntegralLattice ((Int.castAddHom ℝ).compLeft κ))
+    (hv : IsSmoothVertex ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ) (simplexSupport a)
+      (a • ContinuousLinearMap.proj p))
+    (e : activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
+      (simplexSupport a) (a • ContinuousLinearMap.proj p)) (he : e.val = none) :
+    hv.edgeBasis hi e = -ContinuousLinearMap.proj p := by
+  classical
+  refine ((hv.eq_edgeBasis_iff _ e _).2 fun ⟨j, hj⟩ ↦ ?_).symm
+  cases j with
+  | none => simp [Subtype.ext_iff, he, simplexNormal_none]
+  | some l =>
+    have hlp : l ≠ p := fun h ↦ (mem_activeSet_simplex_smul_proj_iff ha).1 hj (h ▸ rfl)
+    simp [Subtype.ext_iff, he, simplexNormal_some, hlp.symm]
+
+/-- At the vertex `a e p*` of the standard simplex, the edge vector indexed by (leaving) the facet
+`x (e k) ≥ 0`, `k ≠ p`, is `e k* - e p*`, the edge in the slanted facet towards `a e k*`. -/
+theorem edgeBasis_simplex_smul_proj_some {a : ℝ} (ha : a ≠ 0) {p : κ}
+    (hi : IsIntegralLattice ((Int.castAddHom ℝ).compLeft κ))
+    (hv : IsSmoothVertex ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ) (simplexSupport a)
+      (a • ContinuousLinearMap.proj p))
+    (e : activeSet (facetPairing ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ))
+      (simplexSupport a) (a • ContinuousLinearMap.proj p)) {k : κ} (he : e.val = some k) :
+    hv.edgeBasis hi e =
+      ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ ↦ ℝ) k -
+        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ ↦ ℝ) p := by
+  classical
+  refine ((hv.eq_edgeBasis_iff _ e _).2 fun ⟨j, hj⟩ ↦ ?_).symm
+  cases j with
+  | none => simp [Subtype.ext_iff, he, simplexNormal_none]
+  | some l =>
+    have hlp : l ≠ p := fun h ↦ (mem_activeSet_simplex_smul_proj_iff ha).1 hj (h ▸ rfl)
+    simp [Subtype.ext_iff, he, simplexNormal_some, hlp.symm, Pi.single_apply]
+
+/-! ### The real normals -/
+
+/-- The combination `∑ o, t_o u_o` of the real normals of the standard simplex is the vector
+`(t_(some k) - t_none)_k`. -/
+theorem linearCombination_simplexNormal (t : Option κ → ℝ) :
+    Fintype.linearCombination ℝ (fun o ↦ (Int.castAddHom ℝ).compLeft κ (simplexNormal κ o)) t =
+      fun k ↦ t (some k) - t none := by
+  rw [← weightedSimplexNormal_one, linearCombination_weightedSimplexNormal]
+  simp only [Pi.one_apply, Nat.cast_one, one_mul]
+
+/-- The combination `∑ o, t_o u_o` of the real normals of the standard simplex has coordinates
+`t_(some k) - t_none`. -/
+theorem linearCombination_simplexNormal_apply (t : Option κ → ℝ) (k : κ) :
+    Fintype.linearCombination ℝ (fun o ↦ (Int.castAddHom ℝ).compLeft κ (simplexNormal κ o)) t k =
+      t (some k) - t none := by
+  rw [linearCombination_simplexNormal]
+
+/-- **The real normals of the standard simplex span `ℝ^κ`**, since the coordinate vectors are among
+them. This is the hypothesis under which the Delzant quotient carries its reduced moment map. -/
+theorem surjective_linearCombination_simplexNormal :
+    Function.Surjective (Fintype.linearCombination ℝ
+      fun o ↦ (Int.castAddHom ℝ).compLeft κ (simplexNormal κ o)) := by
+  rw [← weightedSimplexNormal_one]
+  exact surjective_linearCombination_weightedSimplexNormal
 
 end TauCeti.Toric

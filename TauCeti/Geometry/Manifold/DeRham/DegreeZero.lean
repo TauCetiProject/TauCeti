@@ -8,6 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Basic
 public import TauCeti.Geometry.Manifold.DeRham.CompactSupport
 public import Mathlib.Topology.LocallyConstant.Algebra
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
+import TauCeti.Geometry.Manifold.Topology
+import TauCeti.Topology.Connected.TotallyDisconnected
+import TauCeti.Topology.LocallyConstant.ConnectedComponents
 
 /-!
 # De Rham cohomology in degree zero
@@ -16,7 +20,7 @@ A `0`-form is a function, and its exterior derivative is the differential of tha
 A differentiable function has zero differential exactly when it is locally constant, so the
 closed smooth `0`-forms are the locally constant real functions. Since there are no exact forms
 in degree zero, this identifies `H⁰_dR(M)` with `LocallyConstant M ℝ`; on a connected manifold
-it is one-dimensional.
+it is one-dimensional, and in general its dimension is the number of connected components.
 
 On a preconnected noncompact manifold a locally constant function is constant, and a nonzero
 constant does not have compact support, so compactly supported cohomology `H⁰_c(M)` vanishes.
@@ -28,6 +32,7 @@ separation or completeness hypotheses on the model.
 
 * `TauCeti.mem_closedForms_zero_iff`: a smooth `0`-form is closed exactly when its
   function is locally constant.
+* `TauCeti.mextDerivₗ_ofFunction_const`: the differential of a constant function vanishes.
 * `TauCeti.closedFormsZeroEquiv`: closed smooth `0`-forms are locally constant functions.
 * `TauCeti.deRhamCohomologyZeroEquiv`: `H⁰_dR(M) ≃ₗ[ℝ] LocallyConstant M ℝ`.
 * `TauCeti.deRhamCohomology.const`: the degree-zero class of a constant real function.
@@ -35,10 +40,15 @@ separation or completeness hypotheses on the model.
   class is constant.
 * `TauCeti.deRhamCohomology.const_injective`: on a nonempty manifold, distinct constants have
   distinct degree-zero classes.
+* `TauCeti.finrank_deRhamCohomology_zero_eq_natCard_connectedComponents`: `H⁰_dR(M)` has
+  dimension the number of connected components of `M` (both sides are `0` when there are
+  infinitely many).
 * `TauCeti.finrank_deRhamCohomology_zero`: `H⁰_dR(M)` has dimension one when `M` is connected.
 * `TauCeti.finrank_deRhamCohomology_zero_of_discreteTopology`: on a discrete manifold,
   `finrank ℝ H⁰_dR(M) = Nat.card M`, so `H⁰_dR(M)` has dimension the number of points when `M` is
   finite (both sides are `0` when `M` is infinite).
+* `TauCeti.mextDerivₗ_mem_exactCompactlySupportedForms_of_eq_const`: a function constant outside
+  a compact closed set has compactly supported exact differential.
 * `TauCeti.subsingleton_compactlySupportedDeRhamCohomology_zero`: `H⁰_c(M) = 0` when `M` is
   preconnected and noncompact.
 
@@ -63,18 +73,26 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 
 /-- A smooth real `0`-form is closed exactly when its function is locally constant. -/
 theorem mem_closedForms_zero_iff (φ : SmoothForm I M ℝ 0) :
-    φ ∈ closedForms I M 0 ↔ IsLocallyConstant fun x ↦ φ.1 x 0 := by
-  have hφ : IsSmoothForm I ∞ (RoughForm.ofFunction I fun x ↦ φ.1 x 0) := by
+    φ ∈ closedForms I M 0 ↔ IsLocallyConstant fun x ↦ φ.val x 0 := by
+  have hφ : IsSmoothForm I ∞ (RoughForm.ofFunction I fun x ↦ φ.val x 0) := by
     rw [← RoughForm.eq_ofFunction, isSmoothForm_def]
     exact φ.contMDiff
   have h := mextDeriv_ofFunction_eq_zero_iff
     ((isSmoothForm_ofFunction_iff.mp hφ).mdifferentiable (by simp))
   rwa [← RoughForm.eq_ofFunction, ← mem_closedForms] at h
 
+/-- The exterior derivative of a constant function vanishes. -/
+@[simp]
+theorem mextDerivₗ_ofFunction_const (c : ℝ) :
+    mextDerivₗ I 0 (SmoothForm.ofFunction (ContMDiffMap.const c : C^∞⟮I, M; ℝ⟯)) = 0 := by
+  rw [← mem_closedForms_iff_mextDerivₗ_eq_zero, mem_closedForms_zero_iff]
+  simp only [SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply, ContMDiffMap.const_apply]
+  exact IsLocallyConstant.const c
+
 variable (M) in
 /-- Closed smooth real `0`-forms are exactly the locally constant real functions. -/
 def closedFormsZeroEquiv : closedForms I M 0 ≃ₗ[ℝ] LocallyConstant M ℝ where
-  toFun φ := ⟨fun x ↦ φ.1.1 x 0, (mem_closedForms_zero_iff I φ.1).mp φ.2⟩
+  toFun φ := ⟨fun x ↦ φ.val.val x 0, (mem_closedForms_zero_iff I φ.val).mp φ.property⟩
   invFun f := ⟨⟨RoughForm.ofFunction I f,
       (isSmoothForm_ofFunction_iff.mpr f.isLocallyConstant.contMDiff).mem_smoothBundleForms⟩,
     (mem_closedForms_zero_iff I _).mpr <| by
@@ -82,20 +100,20 @@ def closedFormsZeroEquiv : closedForms I M 0 ≃ₗ[ℝ] LocallyConstant M ℝ w
       exact f.isLocallyConstant⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  left_inv φ := Subtype.ext <| Subtype.ext (RoughForm.eq_ofFunction φ.1.1).symm
+  left_inv φ := Subtype.ext <| Subtype.ext (RoughForm.eq_ofFunction φ.val.val).symm
   right_inv f := LocallyConstant.ext fun x ↦ RoughForm.ofFunction_apply (I := I) (f := ⇑f) x 0
 
 /-- The locally constant function of a closed `0`-form is its value on the empty tuple. -/
 @[simp]
 theorem closedFormsZeroEquiv_apply (φ : closedForms I M 0) (x : M) :
-    closedFormsZeroEquiv I M φ x = φ.1.1 x 0 := by
+    closedFormsZeroEquiv I M φ x = φ.val.val x 0 := by
   rw [closedFormsZeroEquiv]
   rfl
 
 /-- The closed `0`-form of a locally constant function is its `0`-form. -/
 @[simp]
 theorem coe_closedFormsZeroEquiv_symm_apply (f : LocallyConstant M ℝ) :
-    ((closedFormsZeroEquiv I M).symm f).1.1 = RoughForm.ofFunction I f := by
+    ((closedFormsZeroEquiv I M).symm f).val.val = RoughForm.ofFunction I f := by
   rw [closedFormsZeroEquiv]
   rfl
 
@@ -117,7 +135,7 @@ def deRhamCohomologyZeroEquiv : deRhamCohomology I M 0 ≃ₗ[ℝ] LocallyConsta
 /-- The class of a closed `0`-form corresponds to its locally constant function. -/
 @[simp]
 theorem deRhamCohomologyZeroEquiv_mk (φ : closedForms I M 0) (x : M) :
-    deRhamCohomologyZeroEquiv I M (deRhamCohomology.mk I 0 φ) x = φ.1.1 x 0 := by
+    deRhamCohomologyZeroEquiv I M (deRhamCohomology.mk I 0 φ) x = φ.val.val x 0 := by
   rw [deRhamCohomologyZeroEquiv, LinearEquiv.trans_apply, ← closedFormsZeroEquiv_apply]
   congr 2
   rw [LinearEquiv.symm_apply_eq]
@@ -146,14 +164,14 @@ theorem const_eq_mk (r : ℝ) :
   have hconst : LocallyConstant.constₗ ℝ r = LocallyConstant.const M r := by
     ext x
     exact LocallyConstant.constₗ_apply_apply ℝ r x
-  rw [const, LinearMap.comp_apply, LinearEquiv.coe_coe, hconst,
+  rw [const, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hconst,
     deRhamCohomologyZeroEquiv_symm_apply]
 
 /-- The degree-zero identification takes a constant class to its constant function. -/
 @[simp]
 theorem deRhamCohomologyZeroEquiv_const (r : ℝ) :
     deRhamCohomologyZeroEquiv I M (const I M r) = LocallyConstant.const M r := by
-  rw [const, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+  rw [const, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   ext x
   exact LocallyConstant.constₗ_apply_apply ℝ r x
 
@@ -173,28 +191,50 @@ theorem exists_eq_const [PreconnectedSpace M] (c : deRhamCohomology I M 0) :
 end deRhamCohomology
 
 variable (M) in
+/-- **Degree-zero de Rham cohomology counts connected components.** The dimension of `H⁰_dR(M)` is
+the number of connected components of `M`: the components of a manifold are open, and a locally
+constant function is an arbitrary function of the component. When `M` has infinitely many
+components both sides are `0` by convention. -/
+theorem finrank_deRhamCohomology_zero_eq_natCard_connectedComponents :
+    Module.finrank ℝ (deRhamCohomology I M 0) = Nat.card (ConnectedComponents M) := by
+  have : LocallyPathConnectedSpace M := I.locallyPathConnectedSpace_of_chartedSpace M
+  rw [(deRhamCohomologyZeroEquiv I M).finrank_eq,
+    LocallyConstant.finrank_eq_natCard_connectedComponents]
+
+variable (M) in
 /-- On a connected manifold, degree-zero de Rham cohomology is one-dimensional. -/
 theorem finrank_deRhamCohomology_zero [ConnectedSpace M] :
     Module.finrank ℝ (deRhamCohomology I M 0) = 1 := by
-  have hconst : Function.Bijective (deRhamCohomology.const I M) :=
-    ⟨deRhamCohomology.const_injective, fun c ↦ (deRhamCohomology.exists_eq_const c).imp
-      fun _ h ↦ h.symm⟩
-  rw [← (LinearEquiv.ofBijective _ hconst).finrank_eq, Module.finrank_self]
+  rw [finrank_deRhamCohomology_zero_eq_natCard_connectedComponents, Nat.card_eq_one_iff_unique]
+  exact ⟨inferInstance, inferInstance⟩
 
 variable (M) in
 /-- On a discrete manifold, degree-zero de Rham cohomology has dimension the number of points,
-since every real function is locally constant. For an infinite manifold both sides are `0` by
+since every point is a connected component. For an infinite manifold both sides are `0` by
 convention. -/
 theorem finrank_deRhamCohomology_zero_of_discreteTopology [DiscreteTopology M] :
     Module.finrank ℝ (deRhamCohomology I M 0) = Nat.card M := by
-  have hcoe : Function.Bijective (LocallyConstant.coeFnₗ ℝ : LocallyConstant M ℝ →ₗ[ℝ] M → ℝ) :=
-    ⟨DFunLike.coe_injective, fun f ↦ ⟨⟨f, .of_discrete f⟩, rfl⟩⟩
-  rw [(deRhamCohomologyZeroEquiv I M ≪≫ₗ LinearEquiv.ofBijective _ hcoe).finrank_eq]
-  rcases finite_or_infinite M with hM | hM
-  · have : Fintype M := Fintype.ofFinite M
-    rw [Module.finrank_fintype_fun_eq_card, Nat.card_eq_fintype_card]
-  · rw [Nat.card_eq_zero_of_infinite, Module.finrank, rank_fun_infinite]
-    exact Cardinal.toNat_apply_of_aleph0_le (Cardinal.infinite_iff.mp inferInstance)
+  rw [finrank_deRhamCohomology_zero_eq_natCard_connectedComponents]
+  exact (Nat.card_eq_of_bijective _ ⟨ConnectedComponents.mk_injective,
+    ConnectedComponents.surjective_coe⟩).symm
+
+/-- **Cutting off a function constant near infinity.** If a smooth `0`-form `g` equals a constant
+`c` outside a compact closed set `K`, then `g - c` is compactly supported with the same
+differential, so `dg` is the differential of a compactly supported function. -/
+theorem mextDerivₗ_mem_exactCompactlySupportedForms_of_eq_const {g : SmoothForm I M ℝ 0}
+    {K : Set M} (hK : IsCompact K) (hK' : IsClosed K) {c : ℝ} (hg : ∀ x ∉ K, g.val x 0 = c) :
+    mextDerivₗ I 0 g ∈ exactCompactlySupportedForms I M 1 := by
+  let κ := (closedFormsZeroEquiv I M).symm (LocallyConstant.const M c)
+  rw [exactCompactlySupportedForms_succ]
+  refine Submodule.mem_map.mpr ⟨g - κ.val, ?_, ?_⟩
+  · rw [mem_compactlySupportedForms]
+    refine hK.of_isClosed_subset (isClosed_tsupport _) (closure_minimal (fun x hx ↦ ?_) hK')
+    by_contra hxK
+    refine RoughForm.mem_support_iff.mp hx (ContinuousAlternatingMap.ext fun v ↦ ?_)
+    have hκ : (g - κ.val).val x 0 = g.val x 0 - c := by simp [κ]
+    rw [Subsingleton.elim v 0, hκ, hg x hxK, sub_self, FunLike.coe_zero,
+      Pi.zero_apply]
+  · rw [map_sub, (mem_closedForms_iff_mextDerivₗ_eq_zero I κ.val).mp κ.property, sub_zero]
 
 /-- On a preconnected noncompact manifold, the only compactly supported closed `0`-form is zero:
 its function is locally constant, hence constant, and a nonzero constant function on a noncompact
@@ -204,7 +244,7 @@ theorem eq_zero_of_mem_compactlySupportedClosedForms_zero [PreconnectedSpace M]
     (hφ : φ ∈ compactlySupportedClosedForms I M 0) : φ = 0 := by
   rw [mem_compactlySupportedClosedForms, mem_compactlySupportedForms] at hφ
   obtain ⟨c, hc⟩ := ((mem_closedForms_zero_iff I φ).mp hφ.2).exists_eq_const
-  have hφc (x : M) : φ.1 x 0 = c := congrFun hc x
+  have hφc (x : M) : φ.val x 0 = c := congrFun hc x
   obtain rfl | h0 := eq_or_ne c 0
   · refine Subtype.ext (funext fun x ↦ ?_)
     ext v
@@ -212,7 +252,7 @@ theorem eq_zero_of_mem_compactlySupportedClosedForms_zero [PreconnectedSpace M]
     simp
   · refine absurd (hφ.1.of_isClosed_subset isClosed_univ fun x _ ↦ ?_) (noncompact_univ M)
     refine subset_tsupport _ (RoughForm.mem_support_iff.mpr fun h ↦ h0 ?_)
-    rw [← hφc x, h, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+    rw [← hφc x, h, FunLike.coe_zero, Pi.zero_apply]
 
 variable (M) in
 /-- **Compactly supported cohomology in degree zero.** On a preconnected noncompact manifold,
@@ -222,7 +262,7 @@ theorem subsingleton_compactlySupportedDeRhamCohomology_zero [PreconnectedSpace 
   refine subsingleton_of_forall_eq 0 fun c ↦ ?_
   obtain ⟨φ, rfl⟩ := compactlySupportedDeRhamCohomology.mk_surjective I 0 c
   -- The closed-form representative vanishes because its underlying form does.
-  have hφ : φ = 0 := Subtype.ext (eq_zero_of_mem_compactlySupportedClosedForms_zero I φ.2)
+  have hφ : φ = 0 := Subtype.ext (eq_zero_of_mem_compactlySupportedClosedForms_zero I φ.property)
   rw [hφ, map_zero]
 
 end TauCeti

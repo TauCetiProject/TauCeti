@@ -129,6 +129,15 @@ variable {K L : Type*} [Field K] [ValuativeRel K] [Field L] [ValuativeRel L]
 local notation "𝒪ᵥ[" K "]" => Valuation.integer (valuation K)
 local notation "𝓀ᵥ[" K "]" => IsLocalRing.ResidueField ↥𝒪ᵥ[K]
 
+/-- The canonical algebra structures on the valuation subrings of a compatible algebra tower
+form a scalar tower. -/
+theorem isScalarTower_integerRing (K L M : Type*) [CommRing K] [ValuativeRel K]
+    [CommRing L] [ValuativeRel L] [Ring M] [ValuativeRel M]
+    [Algebra K L] [Algebra L M] [Algebra K M] [IsScalarTower K L M]
+    [ValuativeExtension K L] [ValuativeExtension L M] [ValuativeExtension K M] :
+    IsScalarTower 𝒪ᵥ[K] 𝒪ᵥ[L] 𝒪ᵥ[M] :=
+  IsScalarTower.of_algebraMap_eq fun x ↦ Subtype.ext (IsScalarTower.algebraMap_apply K L M (x : K))
+
 /-- The local map on rings of integers induces the residue-field extension.
 
 This is Mathlib's `IsLocalRing.ResidueField.instAlgebra`, which would also be found directly.
@@ -191,7 +200,7 @@ theorem IsAlgebraic.exists_ne_zero_vle {y : L} (halg : IsAlgebraic K y) (hy : y 
   have hai : IsIntegral (valuation L).integer (a • y⁻¹) := ha.tower_top
   have hav : valuation L (a • y⁻¹) ≤ 1 :=
     (Valuation.integer.integers (valuation L)).isIntegral_iff_v_le_one.mp hai
-  have hyv : 0 < valuation L y := zero_lt_iff.mpr (by simpa using hy)
+  have hyv : 0 < valuation L y := pos_iff_ne_zero.mpr (by simpa using hy)
   refine ⟨a, ?_, ?_⟩
   · exact_mod_cast (nonZeroDivisors.ne_zero a.property)
   · rw [(valuation L).vle_iff_le]
@@ -243,15 +252,14 @@ to an `𝒪[K]`-algebra automorphism of `𝒪[L]`. -/
 noncomputable def integerAlgEquivOfMemInteger (σ : L ≃ₐ[K] L)
     (hσ : ∀ z : L, σ z ∈ 𝒪ᵥ[L] ↔ z ∈ 𝒪ᵥ[L]) :
     𝒪ᵥ[L] ≃ₐ[𝒪ᵥ[K]] 𝒪ᵥ[L] where
-  toFun x := ⟨σ x.1, (hσ x.1).2 x.2⟩
-  invFun x := ⟨σ.symm x.1, (hσ (σ.symm x.1)).1 (by rw [σ.apply_symm_apply]; exact x.2)⟩
-  left_inv x := Subtype.ext (σ.symm_apply_apply x.1)
-  right_inv x := Subtype.ext (σ.apply_symm_apply x.1)
-  map_mul' x y := Subtype.ext (map_mul σ x.1 y.1)
-  map_add' x y := Subtype.ext (map_add σ x.1 y.1)
-  commutes' r := Subtype.ext (by
-    simp only [Valuation.HasExtension.val_algebraMap]
-    exact σ.commutes (r : K))
+  toFun x := ⟨σ x.val, (hσ x.val).2 x.property⟩
+  invFun x := ⟨σ.symm x.val, (hσ (σ.symm x.val)).1 (by rw [σ.apply_symm_apply]; exact x.property)⟩
+  left_inv x := Subtype.ext (σ.symm_apply_apply x.val)
+  right_inv x := Subtype.ext (σ.apply_symm_apply x.val)
+  map_mul' x y := Subtype.ext (map_mul σ x.val y.val)
+  map_add' x y := Subtype.ext (map_add σ x.val y.val)
+  map_smul' r x := Subtype.ext (by
+    simp [Algebra.smul_def, Valuation.HasExtension.val_algebraMap])
 
 @[simp]
 theorem coe_integerAlgEquivOfMemInteger_apply (σ : L ≃ₐ[K] L)

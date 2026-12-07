@@ -32,23 +32,29 @@ The embedding `τ` is a choice: two embeddings differ by an automorphism `h` of 
 (`absoluteGaloisGroupMap_comp`), which is invisible in cohomology.
 
 The last section concerns Mathlib's map `Field.absoluteGaloisGroup.mapOfAlgebra K L` itself,
-along a `K`-embedding of algebraic closures. When `algebraMap K L` is bijective, that embedding is
-onto, because `Lᵃˡᵍ` is algebraic over `K` and `Kᵃˡᵍ` is algebraically closed, and the map of
-absolute Galois groups is bijective. So an isomorphism of fields `e : K ≃+* L` induces an
-isomorphism of topological groups `G_L ≃ₜ* G_K`, through which statements about absolute Galois
-groups transport between isomorphic fields.
+along a `K`-embedding of algebraic closures. When `L/K` is purely inseparable, that embedding is
+onto, because `Lᵃˡᵍ` is algebraic over `K` and `Kᵃˡᵍ` is algebraically closed, and every
+automorphism of `Lᵃˡᵍ` over `K` fixes `L`, because `L` has a single `K`-embedding into `Lᵃˡᵍ`.
+So the map of absolute Galois groups is bijective, and it is an isomorphism of topological groups
+`G_L ≃ₜ* G_K`: a purely inseparable extension does not change the absolute Galois group. In
+particular an isomorphism of fields `e : K ≃+* L` induces an isomorphism `G_L ≃ₜ* G_K`, through
+which statements about absolute Galois groups transport between isomorphic fields.
 
 ## Main definitions
 
 * `TauCeti.absoluteGaloisGroupMap τ`: the continuous homomorphism `G_L →ₜ* G_K` along `τ`.
 * `TauCeti.compSeparableClosure τ τ'`: the composite `Kˢ → Lˢ → Mˢ` of embeddings of separable
   closures in a tower `K → L → M`.
+* `TauCeti.absoluteGaloisGroupMapOfAlgebraEquiv K L`: for a purely inseparable extension `L/K`,
+  Mathlib's map `Field.absoluteGaloisGroup.mapOfAlgebra K L` as an isomorphism `G_L ≃ₜ* G_K`.
 * `TauCeti.absoluteGaloisGroupMapEquiv e`: for an isomorphism of fields `e : K ≃+* L`, Mathlib's
   map `Field.absoluteGaloisGroup.map e` as an isomorphism `G_L ≃ₜ* G_K`.
 
 ## Main results
 
 * `TauCeti.absoluteGaloisGroupMap_commutes`: `τ (absoluteGaloisGroupMap τ g x) = g (τ x)`.
+* `IntermediateField.fixingSubgroup_le_comap_absoluteGaloisGroupMap`: if `τ` maps `E` into `F`,
+  automorphisms fixing `F` pull back to automorphisms fixing `E`.
 * `TauCeti.absoluteGaloisGroupMap_comp`: changing `τ` by an automorphism `h` of `Kˢ` conjugates
   the map by `h`, so a character of `G_K` takes the same values along every `τ`
   (`AddMonoidHom.map_ofMul_absoluteGaloisGroupMap_eq`).
@@ -58,8 +64,10 @@ groups transport between isomorphic fields.
 * `TauCeti.absoluteGaloisGroup_mapOfAlgebra_commutes`: Mathlib's map
   `Field.absoluteGaloisGroup.mapOfAlgebra K L g` is intertwined with `g` by the embedding of
   algebraic closures.
-* `TauCeti.bijective_absoluteGaloisGroup_mapOfAlgebra`,
-  `TauCeti.bijective_absoluteGaloisGroup_map`: the map is bijective along an isomorphism of
+* `TauCeti.algebraMap_algebraicClosure_bijective`: that embedding is bijective when `L` is
+  algebraic over `K`.
+* `TauCeti.bijective_absoluteGaloisGroup_mapOfAlgebra`: the map is bijective along a purely
+  inseparable extension, and `TauCeti.bijective_absoluteGaloisGroup_map` along an isomorphism of
   fields.
 -/
 
@@ -100,7 +108,7 @@ def absoluteGaloisGroupMap (τ : SeparableClosure K →ₐ[K] SeparableClosure L
       refine ⟨s.image τ, ?_⟩
       rw [adjoin_map, adjoin_adjoin_right, Finset.coe_image]
     · exact τ.injective <| (τ.restrictNormalHom_commutes _ x).trans <|
-        hg ⟨τ x, subset_adjoin _ _ ⟨_, x.2, rfl⟩⟩
+        hg ⟨τ x, subset_adjoin _ _ ⟨_, x.property, rfl⟩⟩
 
 variable (τ : SeparableClosure K →ₐ[K] SeparableClosure L)
 
@@ -109,6 +117,20 @@ variable (τ : SeparableClosure K →ₐ[K] SeparableClosure L)
 theorem absoluteGaloisGroupMap_commutes (g : AbsoluteGaloisGroup L) (x : SeparableClosure K) :
     τ (absoluteGaloisGroupMap τ g x) = g (τ x) :=
   τ.restrictNormalHom_commutes _ x
+
+/-- If an embedding of separable closures maps `E` into `F`, then fixing `F` implies fixing
+`E` after pullback along the induced map of absolute Galois groups. -/
+theorem _root_.IntermediateField.fixingSubgroup_le_comap_absoluteGaloisGroupMap
+    (E : IntermediateField K (SeparableClosure K))
+    (F : IntermediateField L (SeparableClosure L))
+    (τ : SeparableClosure K →ₐ[K] SeparableClosure L) (hτ : Set.MapsTo τ E F) :
+    F.fixingSubgroup ≤ E.fixingSubgroup.comap
+      (absoluteGaloisGroupMap τ : AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K) := by
+  intro g hg
+  rw [Subgroup.mem_comap, IntermediateField.mem_fixingSubgroup_iff]
+  intro x hx
+  exact τ.injective <| (absoluteGaloisGroupMap_commutes τ g x).trans
+    ((IntermediateField.mem_fixingSubgroup_iff _ _).1 hg _ (hτ hx))
 
 /-- `absoluteGaloisGroupMap τ g` is the unique automorphism of `Kˢ` intertwined with `g` by `τ`. -/
 theorem absoluteGaloisGroupMap_eq_iff {g : AbsoluteGaloisGroup L} {h : AbsoluteGaloisGroup K} :
@@ -193,66 +215,97 @@ theorem absoluteGaloisGroup_mapOfAlgebra_commutes (g : Field.absoluteGaloisGroup
         (algebraMap (AlgebraicClosure K) (AlgebraicClosure L) x) :=
   AlgEquiv.restrictNormal_commutes _ _ x
 
-variable {K L} in
-/-- **Along an isomorphism of fields the map of absolute Galois groups is bijective.** If
-`algebraMap K L` is bijective, the embedding `Kᵃˡᵍ → Lᵃˡᵍ` is onto, since `Lᵃˡᵍ` is algebraic over
-`K` and `Kᵃˡᵍ` is algebraically closed, and conjugation by it inverts
-`Field.absoluteGaloisGroup.mapOfAlgebra K L`. -/
-theorem bijective_absoluteGaloisGroup_mapOfAlgebra (h : Function.Bijective (algebraMap K L)) :
-    Function.Bijective (Field.absoluteGaloisGroup.mapOfAlgebra K L) := by
-  let φ := algebraMap (AlgebraicClosure K) (AlgebraicClosure L)
-  have : Algebra.IsIntegral K L := Algebra.isIntegral_of_surjective h.2
+/-- **The embedding `Kᵃˡᵍ → Lᵃˡᵍ` is bijective when `L` is algebraic over `K`**: then `Lᵃˡᵍ` is
+algebraic over `K`, hence over the algebraically closed field `Kᵃˡᵍ`. -/
+theorem algebraMap_algebraicClosure_bijective [Algebra.IsAlgebraic K L] :
+    Function.Bijective (algebraMap (AlgebraicClosure K) (AlgebraicClosure L)) := by
   have : Algebra.IsIntegral K (AlgebraicClosure L) := Algebra.IsIntegral.trans L
   have : Algebra.IsIntegral (AlgebraicClosure K) (AlgebraicClosure L) :=
     Algebra.IsIntegral.tower_top K
-  have hφ : Function.Bijective φ := IsAlgClosed.algebraMap_bijective_of_isIntegral
+  exact IsAlgClosed.algebraMap_bijective_of_isIntegral
+
+/-- **Along a purely inseparable extension the map of absolute Galois groups is bijective**: for
+`L/K` purely inseparable, `Field.absoluteGaloisGroup.mapOfAlgebra K L : G_L → G_K` is a bijection,
+so a purely inseparable extension does not change the absolute Galois group. -/
+theorem bijective_absoluteGaloisGroup_mapOfAlgebra [IsPurelyInseparable K L] :
+    Function.Bijective (Field.absoluteGaloisGroup.mapOfAlgebra K L) := by
+  let φ := algebraMap (AlgebraicClosure K) (AlgebraicClosure L)
+  have hφ : Function.Bijective φ := algebraMap_algebraicClosure_bijective K L
   refine ⟨fun g₁ g₂ hg ↦ AlgEquiv.ext fun y ↦ ?_, fun τ ↦ ?_⟩
   · obtain ⟨x, rfl⟩ := hφ.2 y
     rw [← absoluteGaloisGroup_mapOfAlgebra_commutes, ← absoluteGaloisGroup_mapOfAlgebra_commutes,
       hg]
-  · -- `φ` is an isomorphism over `K`, and conjugating `τ` by it gives the preimage of `τ`; it is
-    -- `L`-linear because `L` is the image of `K`.
+  · -- `φ` is an isomorphism over `K`, and conjugating `τ` by it gives the preimage of `τ`.
     let E : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure L :=
       AlgEquiv.ofBijective (IsScalarTower.toAlgHom K _ _) hφ
+    let e : AlgebraicClosure L ≃ₐ[K] AlgebraicClosure L :=
+      E.symm.trans ((τ : Gal(AlgebraicClosure K/K)).trans E)
+    -- `e` is `L`-linear: composed with `L → Lᵃˡᵍ` it is a `K`-algebra map from the purely
+    -- inseparable `L` to `Lᵃˡᵍ`, and there is only one.
+    have he : (e : AlgebraicClosure L →ₐ[K] AlgebraicClosure L).comp
+        (IsScalarTower.toAlgHom K L (AlgebraicClosure L)) =
+        IsScalarTower.toAlgHom K L (AlgebraicClosure L) :=
+      Subsingleton.elim _ _
     let g : Field.absoluteGaloisGroup L :=
-      AlgEquiv.ofRingEquiv (f := E.symm.trans ((τ : Gal(AlgebraicClosure K/K)).trans E))
-        fun l ↦ by
-          obtain ⟨k, rfl⟩ := h.2 l
-          rw [← IsScalarTower.algebraMap_apply]
-          exact AlgEquiv.commutes _ k
+      AlgEquiv.ofCommutes (e := e) fun l ↦ DFunLike.congr_fun he l
     refine ⟨g, AlgEquiv.ext fun x ↦ hφ.1 ?_⟩
     rw [absoluteGaloisGroup_mapOfAlgebra_commutes]
     -- By construction `g (φ x)` is `E (τ (E.symm (E x)))`, and `E` is `φ`.
     exact congrArg E ((τ : Gal(AlgebraicClosure K/K)).congr_arg (E.symm_apply_apply x))
 
+/-- **A purely inseparable extension does not change the absolute Galois group**: for `L/K` purely
+inseparable, Mathlib's continuous map `Field.absoluteGaloisGroup.mapOfAlgebra K L : G_L → G_K` is
+bijective (`bijective_absoluteGaloisGroup_mapOfAlgebra`), hence a homeomorphism, as `G_L` is compact
+and `G_K` is Hausdorff. -/
+def absoluteGaloisGroupMapOfAlgebraEquiv [IsPurelyInseparable K L] :
+    Field.absoluteGaloisGroup L ≃ₜ* Field.absoluteGaloisGroup K where
+  toMulEquiv := MulEquiv.ofBijective (Field.absoluteGaloisGroup.mapOfAlgebra K L)
+    (bijective_absoluteGaloisGroup_mapOfAlgebra K L)
+  continuous_toFun := (Field.absoluteGaloisGroup.mapOfAlgebra K L).continuous
+  continuous_invFun := Continuous.continuous_symm_of_equiv_compact_to_t2
+    (f := (MulEquiv.ofBijective (Field.absoluteGaloisGroup.mapOfAlgebra K L)
+      (bijective_absoluteGaloisGroup_mapOfAlgebra K L)).toEquiv)
+    (Field.absoluteGaloisGroup.mapOfAlgebra K L).continuous
+
+/-- `absoluteGaloisGroupMapOfAlgebraEquiv K L` is Mathlib's map
+`Field.absoluteGaloisGroup.mapOfAlgebra K L`. -/
+@[simp]
+theorem absoluteGaloisGroupMapOfAlgebraEquiv_apply [IsPurelyInseparable K L]
+    (g : Field.absoluteGaloisGroup L) :
+    absoluteGaloisGroupMapOfAlgebraEquiv K L g = Field.absoluteGaloisGroup.mapOfAlgebra K L g :=
+  (rfl)
+
 end MapOfAlgebra
 
 omit [Algebra K L] in
 /-- **Along a bijective ring homomorphism the map of absolute Galois groups is bijective**, for
-any choice of embedding of algebraic closures made by `Field.absoluteGaloisGroup.map`. -/
+any choice of embedding of algebraic closures made by `Field.absoluteGaloisGroup.map`: a bijective
+`f` makes `L` a purely inseparable extension of `K`. -/
 theorem bijective_absoluteGaloisGroup_map {f : K →+* L} (hf : Function.Bijective f) :
     Function.Bijective (Field.absoluteGaloisGroup.map f) :=
   letI := f.toAlgebra
   letI : Algebra (AlgebraicClosure K) (AlgebraicClosure L) :=
     (IsAlgClosed.lift : AlgebraicClosure K →ₐ[K] AlgebraicClosure L).toAlgebra
-  bijective_absoluteGaloisGroup_mapOfAlgebra hf
+  haveI : IsPurelyInseparable K L :=
+    (AlgEquiv.ofBijective (Algebra.ofId K L) hf).isPurelyInseparable
+  bijective_absoluteGaloisGroup_mapOfAlgebra K L
 
 omit [Algebra K L] in
 /-- **The isomorphism of absolute Galois groups induced by an isomorphism of fields**
 `e : K ≃+* L`: Mathlib's continuous map `Field.absoluteGaloisGroup.map e : G_L → G_K`, which is
 bijective (`bijective_absoluteGaloisGroup_map`) and hence a homeomorphism, as `G_L` is compact
-and `G_K` is Hausdorff. Like `Field.absoluteGaloisGroup.map`, it goes from `G_L` to `G_K`, and it
-depends on the embedding of algebraic closures over `e` chosen by `Field.absoluteGaloisGroup.map`.
--/
+and `G_K` is Hausdorff. It is `absoluteGaloisGroupMapOfAlgebraEquiv` for the purely inseparable
+extension `L/K` defined by `e`. Like `Field.absoluteGaloisGroup.map`, it goes from `G_L` to `G_K`,
+and it depends on the embedding of algebraic closures over `e` chosen by
+`Field.absoluteGaloisGroup.map`. -/
 def absoluteGaloisGroupMapEquiv (e : K ≃+* L) :
-    Field.absoluteGaloisGroup L ≃ₜ* Field.absoluteGaloisGroup K where
-  toMulEquiv := MulEquiv.ofBijective (Field.absoluteGaloisGroup.map e.toRingHom)
-    (bijective_absoluteGaloisGroup_map e.bijective)
-  continuous_toFun := (Field.absoluteGaloisGroup.map e.toRingHom).continuous
-  continuous_invFun := Continuous.continuous_symm_of_equiv_compact_to_t2
-    (f := (MulEquiv.ofBijective (Field.absoluteGaloisGroup.map e.toRingHom)
-      (bijective_absoluteGaloisGroup_map e.bijective)).toEquiv)
-    (Field.absoluteGaloisGroup.map e.toRingHom).continuous
+    Field.absoluteGaloisGroup L ≃ₜ* Field.absoluteGaloisGroup K :=
+  letI := e.toRingHom.toAlgebra
+  letI : Algebra (AlgebraicClosure K) (AlgebraicClosure L) :=
+    (IsAlgClosed.lift : AlgebraicClosure K →ₐ[K] AlgebraicClosure L).toAlgebra
+  haveI : IsPurelyInseparable K L :=
+    (AlgEquiv.ofBijective (Algebra.ofId K L) e.bijective).isPurelyInseparable
+  absoluteGaloisGroupMapOfAlgebraEquiv K L
 
 omit [Algebra K L] in
 /-- `absoluteGaloisGroupMapEquiv e` is Mathlib's map `Field.absoluteGaloisGroup.map e`. -/

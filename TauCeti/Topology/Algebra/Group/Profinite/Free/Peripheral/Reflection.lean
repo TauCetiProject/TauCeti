@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.ZMod
-public import TauCeti.Topology.Algebra.Group.Heisenberg
+public import TauCeti.Topology.Algebra.Group.Heisenberg.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.Free.Automorphism
 public import TauCeti.Topology.Algebra.Group.Profinite.Free.Peripheral.Basic
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Peripheral automorphisms of exponent `-1`
@@ -102,7 +103,8 @@ theorem eq_reflect_iff (hF : IsProP p F) (e : F ≃ₜ* freeProP p (Fin r)) (φ 
       partialProd (basis e) i.castSucc * (basis e i)⁻¹ * (partialProd (basis e) i.castSucc)⁻¹ :=
   ⟨fun h i ↦ h ▸ reflect_basis hF e i,
     fun h ↦ ContinuousMulEquiv.ext fun y ↦ congrArg (fun f : F →ₜ* F ↦ f y)
-      (hom_ext_basis (f := (φ : F →ₜ* F)) (g := (reflect hF e : F →ₜ* F)) e fun i ↦
+      (hom_ext_basis (f := φ.toContinuousMonoidHom) (g := (reflect hF e).toContinuousMonoidHom) e
+        fun i ↦
         (h i).trans (reflect_basis hF e i).symm)⟩
 
 /-- The reflection inverts every initial product `P_j = x_0 ⋯ x_{j-1}` of the basis. -/
@@ -111,16 +113,13 @@ theorem reflect_partialProd (hF : IsProP p F) (e : F ≃ₜ* freeProP p (Fin r))
     reflect hF e (partialProd (basis e) j) = (partialProd (basis e) j)⁻¹ := by
   -- The reflection carries `P_j` to the initial product of the reflected basis, whose entries
   -- `P_i * x_i⁻¹ * P_i⁻¹ = P_i * P_{i+1}⁻¹` telescope to `P_j⁻¹`.
-  have hmap : reflect hF e (partialProd (basis e) j) =
-      partialProd (fun i ↦ reflect hF e (basis e i)) j := by
-    simp only [Fin.partialProd, map_list_prod, List.map_take, List.map_ofFn, Function.comp_def]
-  have hval : (fun i ↦ reflect hF e (basis e i)) = fun i : Fin r ↦
+  have hval : reflect hF e ∘ basis e = fun i : Fin r ↦
       ((partialProd (basis e) i.castSucc)⁻¹)⁻¹ * (partialProd (basis e) i.succ)⁻¹ := by
     funext i
-    rw [reflect_basis, Fin.partialProd_succ, inv_inv, mul_inv_rev, mul_assoc]
+    rw [Function.comp_apply, reflect_basis, Fin.partialProd_succ, inv_inv, mul_inv_rev, mul_assoc]
   have h := congr_fun (Fin.partialProd_left_inv fun j ↦ (partialProd (basis e) j)⁻¹) j
   rw [Fin.partialProd_zero, inv_one, one_smul] at h
-  rw [hmap, hval, h]
+  rw [Fin.map_partialProd, hval, h]
 
 /-- The reflection sends the cusp to its inverse. -/
 theorem reflect_cusp (hF : IsProP p F) (e : F ≃ₜ* freeProP p (Fin r)) :
@@ -141,8 +140,9 @@ theorem cusp_reflect_comp_basis (hF : IsProP p F) (e : F ≃ₜ* freeProP p (Fin
 theorem reflect_mul_reflect (hF : IsProP p F) (e : F ≃ₜ* freeProP p (Fin r)) :
     reflect hF e * reflect hF e = 1 :=
   ContinuousMulEquiv.ext fun y ↦ congrArg (fun f : F →ₜ* F ↦ f y)
-    (hom_ext_basis (f := ((reflect hF e * reflect hF e : ContinuousAut F) : F →ₜ* F))
-      (g := ((1 : ContinuousAut F) : F →ₜ* F)) e fun i ↦ by simp [mul_assoc])
+    (hom_ext_basis (f := (reflect hF e * reflect hF e : ContinuousAut F).toContinuousMonoidHom)
+      (g := (1 : ContinuousAut F).toContinuousMonoidHom) e fun i ↦ by
+        simp [ContinuousMulEquiv.coe_toContinuousMonoidHom, mul_assoc])
 
 /-- The reflection is its own inverse. -/
 @[simp]
@@ -208,7 +208,7 @@ theorem not_isPeripheralAut_of_apply_basis_eq_inv {n : ℕ} (hF : IsProP p F)
   let v : Fin (n + 3) → HeisenbergGroup (ZMod p) :=
     Fin.cons a (Fin.cons b (Fin.cons (a * b)⁻¹ 1))
   let f : F →ₜ* HeisenbergGroup (ZMod p) :=
-    (freeProP.lift hH v).comp (e : F →ₜ* freeProP p (Fin (n + 3)))
+    (freeProP.lift hH v).comp e.toContinuousMonoidHom
   have hf : ∀ i, f (basis e i) = v i := fun i ↦ by
     simp [f, ContinuousMonoidHom.comp_toFun]
   have hfx : ⇑f ∘ basis e = v := funext hf

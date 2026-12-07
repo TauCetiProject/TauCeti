@@ -63,7 +63,7 @@ of any sufficiently long finite expansion. -/
 theorem coeff_powerSeriesExpansion (n : ℕ) (x : P.integers) (i : Fin n) :
     PowerSeries.coeff i (P.powerSeriesExpansion hP ht x) =
       P.truncatedExpansion hP ht n x i := by
-  simp only [powerSeriesExpansion, AlgHom.coe_mks, PowerSeries.coeff_mk]
+  simp only [powerSeriesExpansion, AlgHom.mk_coe, PowerSeries.coeff_mk]
   exact (P.truncatedExpansion_castLE hP ht
     (n := (i : ℕ) + 1) (m := n) (by omega) x ⟨i, by omega⟩).symm
 
@@ -171,7 +171,7 @@ power-series expansion. -/
 theorem order_powerSeriesExpansion (x : P.integers) (hx : x ≠ 0) :
     (P.powerSeriesExpansion hP ht x).order = ((P.ord (x : F)).toNat : ℕ∞) := by
   have hxF : (x : F) ≠ 0 := by simpa using hx
-  have ho : 0 ≤ P.ord (x : F) := P.mem_integers_iff_ord_nonneg.mp x.2
+  have ho : 0 ≤ P.ord (x : F) := P.mem_integers_iff_ord_nonneg.mp x.property
   have hlow := (P.mem_filtration_iff_coeff_powerSeriesExpansion_eq_zero hP ht
     (P.ord (x : F)).toNat x).mp
     ((P.mem_filtration_iff_le_ord hxF).mpr (by omega))

@@ -6,14 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Card
+import Mathlib.Logic.Equiv.Fin.Basic
+import Mathlib.Order.Preorder.Finite
 
 /-!
 # The strict rank of an element of a finite preorder
 
-In a finite preorder `I`, the number `#{k | k < i}` of elements strictly below `i` is a rank
-function: it strictly increases along `<` (`TauCeti.card_filter_lt_lt_card_filter_lt`) and is
-smaller than the cardinality of `I` (`TauCeti.card_filter_lt_lt_card`). Hence every strictly
-increasing chain of `I` has fewer than `Fintype.card I` steps.
+The strict rank `strictRank x i = #{j | x j < x i}` of the entry `x i` of a finite tuple
+`x : ι → α` in a preorder counts the entries strictly below `x i` (`TauCeti.strictRank`). It
+strictly increases along `<` (`TauCeti.strictRank_lt_strictRank_of_lt`) and is smaller than the
+number of entries (`TauCeti.strictRank_lt_card`). Applied to `x = id` on a finite preorder `I`,
+every strictly increasing chain of `I` has fewer than `Fintype.card I` steps, and any map from a
+finite type into a preorder admits an injective ranking into `ℕ` strictly increasing along `<`
+(`TauCeti.exists_injective_nat_lt_of_apply_lt`).
+
+A nonzero function on a finite preorder has a maximal point of its support: an index `a` with
+`v a ≠ 0` past which `v` vanishes (`TauCeti.exists_ne_zero_forall_gt_eq_zero`).
 -/
 
 public section
@@ -22,20 +30,65 @@ open Finset
 
 namespace TauCeti
 
-variable {I : Type*} [Preorder I] [Fintype I] [DecidableRel ((· < ·) : I → I → Prop)]
+section strictRank
 
-/-- The rank `#{k | k < i}` strictly increases along `<`. -/
-theorem card_filter_lt_lt_card_filter_lt {i j : I} (h : i < j) :
-    #{k | k < i} < #{k | k < j} := by
-  refine Finset.card_lt_card ((Finset.ssubset_iff_of_subset fun k hk ↦ ?_).2 ⟨i, ?_, ?_⟩)
-  · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢
-    exact hk.trans h
-  · simpa using h
-  · simp
+variable {ι α : Type*} [Fintype ι] [Preorder α] [DecidableLT α]
 
-/-- The rank `#{k | k < i}` is smaller than the cardinality of `I`. -/
-theorem card_filter_lt_lt_card (i : I) : #{k | k < i} < Fintype.card I := by
-  rw [← Finset.card_univ]
-  exact Finset.card_lt_card (Finset.filter_ssubset.2 ⟨i, Finset.mem_univ _, lt_irrefl i⟩)
+/-- The **strict rank** of the entry `x i` of a finite tuple: the number `#{j | x j < x i}` of
+entries strictly below `x i`. For entries in a linear order, tied entries all get the least of
+their zero-based positions in the sorted tuple. -/
+def strictRank (x : ι → α) (i : ι) : ℕ :=
+  #{j | x j < x i}
+
+theorem strictRank_def (x : ι → α) (i : ι) : strictRank x i = #{j | x j < x i} := (rfl)
+
+/-- Every strict rank is less than the number of entries, since `x i` is not below itself. -/
+@[simp]
+theorem strictRank_lt_card (x : ι → α) (i : ι) : strictRank x i < Fintype.card ι :=
+  card_lt_univ_of_notMem (x := i) (by simp)
+
+/-- If one entry is at most another, its strict rank is at most the strict rank of the other. -/
+theorem strictRank_le_strictRank_of_le {x : ι → α} {i j : ι} (h : x i ≤ x j) :
+    strictRank x i ≤ strictRank x j :=
+  card_le_card (monotone_filter_right _ fun _ _ hk ↦ hk.trans_le h)
+
+/-- A strictly larger entry has a strictly larger strict rank. -/
+theorem strictRank_lt_strictRank_of_lt {x : ι → α} {i j : ι} (h : x i < x j) :
+    strictRank x i < strictRank x j :=
+  card_lt_card <| (ssubset_iff_of_subset (monotone_filter_right _ fun _ _ hk ↦ hk.trans h)).2
+    ⟨i, by simpa using h, by simp⟩
+
+end strictRank
+
+/-- A finite type with a map `f` into a preorder admits an injective ranking into `ℕ` that
+strictly increases along `f i < f j`: order by the strict rank `strictRank f i`, breaking ties
+via `Fintype.equivFin`. -/
+theorem exists_injective_nat_lt_of_apply_lt {ι α : Type*} [Finite ι] [Preorder α] (f : ι → α) :
+    ∃ g : ι → ℕ, Function.Injective g ∧ ∀ i j, f i < f j → g i < g j := by
+  classical
+  have := Fintype.ofFinite ι
+  let e := Fintype.equivFin ι
+  let r (i : ι) : Fin (Fintype.card ι) := ⟨strictRank f i, strictRank_lt_card f i⟩
+  let g (i : ι) : ℕ := finProdFinEquiv (r i, e i)
+  refine ⟨g, fun i j hij ↦ e.injective <| congrArg Prod.snd <|
+    finProdFinEquiv.injective <| Fin.val_injective hij, fun i j hij ↦ ?_⟩
+  have hmul : Fintype.card ι * (strictRank f i + 1) ≤ Fintype.card ι * strictRank f j :=
+    Nat.mul_le_mul_left _ (strictRank_lt_strictRank_of_lt hij)
+  rw [Nat.mul_succ] at hmul
+  have hi := (e i).isLt
+  simp only [g, r, finProdFinEquiv_apply_val]
+  omega
+
+/-- A nonzero function on a finite preorder has a maximal point of its support: some `a` with
+`v a ≠ 0` and `v b = 0` for every `b > a`. -/
+theorem exists_ne_zero_forall_gt_eq_zero {ι S : Type*} [Preorder ι] [Finite ι] [Zero S]
+    (v : ι → S) (hv : v ≠ 0) : ∃ a, v a ≠ 0 ∧ ∀ b, a < b → v b = 0 := by
+  have hs : {a | v a ≠ 0}.Nonempty := by
+    simpa only [Set.nonempty_def, Set.mem_ofPred_eq, ne_eq, funext_iff, Pi.zero_apply,
+      not_forall] using hv
+  obtain ⟨a, ha, hmax⟩ := (Set.toFinite {a | v a ≠ 0}).exists_maximal hs
+  exact ⟨a, ha, fun b hab ↦ by
+    by_contra hb
+    exact hab.not_ge (hmax hb hab.le)⟩
 
 end TauCeti

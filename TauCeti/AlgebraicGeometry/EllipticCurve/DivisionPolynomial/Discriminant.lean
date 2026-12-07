@@ -39,6 +39,10 @@ consumer instantiate it. For a short model (`a₁ = a₃ = 0`, so
 * `WeierstrassCurve.eval_derivative_Ψ₂Sq_of_evalEval_ψ₂_eq_zero`: at a zero of `ψ₂`,
   `Ψ₂Sq'(x) = -4 W_X(x, y)`, and `WeierstrassCurve.neg_evalEval_polynomialX_eq_of_Ψ₂Sq_eq`
   computes `-W_X(e₁, t) = (e₁ - e₂)(e₁ - e₃)` from the roots `eᵢ` of `Ψ₂Sq`.
+* `WeierstrassCurve.Δ_eq_of_eq_prod_three_roots`: if `Ψ₂Sq = 4 (X - e₁)(X - e₂)(X - e₃)`, then
+  `Δ = 16 ((e₁ - e₂)(e₁ - e₃)(e₂ - e₃))²`.
+* `WeierstrassCurve.eval_Ψ₂Sq_eq_c₄_c₆`: over a field in which `12 ≠ 0`,
+  `Ψ₂Sq(x) = 4X³ - (c₄ / 12) X - c₆ / 216` at `X = x + b₂ / 12`.
 * `WeierstrassCurve.eval_derivative_Ψ₂Sq_ne_zero`: on an elliptic curve over a ring without zero
   divisors in which `2 ≠ 0`, the roots of `Ψ₂Sq` are simple. A double root would make both
   `Ψ₂Sq(x)` and `6x² + b₂x + b₄` vanish, and the Bézout certificate would give `4Δ = 0`.
@@ -47,20 +51,20 @@ consumer instantiate it. For a short model (`a₁ = a₃ = 0`, so
   and `a₃` vanish and then so does `Δ`.
 
 Stated over an arbitrary commutative ring: no domain or integrality hypothesis outside
-`evalEval_ψ₂_sq_eq_iff`, `neg_evalEval_polynomialX_eq_of_Ψ₂Sq_eq` and
-`eval_derivative_Ψ₂Sq_ne_zero`, and no ellipticity hypothesis outside
-`isUnit_two_of_evalEval_ψ₂_eq_zero` and `eval_derivative_Ψ₂Sq_ne_zero`.
+`evalEval_ψ₂_sq_eq_iff`, `neg_evalEval_polynomialX_eq_of_Ψ₂Sq_eq`,
+`eval_derivative_Ψ₂Sq_ne_zero` and `eval_Ψ₂Sq_eq_c₄_c₆` (over a field), and no ellipticity
+hypothesis outside `isUnit_two_of_evalEval_ψ₂_eq_zero` and `eval_derivative_Ψ₂Sq_ne_zero`.
 
 ⚠ **No torsion hypothesis appears here, and no part of `lutz_nagell` is proved.** The headline is a
 statement about polynomials, usable by any caller with a common divisor in hand, and
 `evalEval_ψ₂_sq` is an unconditional on-curve evaluation. The torsion input that turns them into
 the Nagell–Lutz disjunct lives in `Torsion/Discriminant.lean`.
 
-This is an ingredient for the Nagell–Lutz theorem, whose short-model form `lutz_nagell` concludes
-`x, y ∈ ℤ` together with `y = 0 ∨ y² ∣ Δ`. It is the algebraic step feeding the **second
-disjunct** of that disjunction, for long Weierstrass models as well. Establishing the full
-disjunction additionally requires the torsion input above and a separate treatment of the `y = 0`
-branch.
+This is an ingredient for the Nagell–Lutz theorem: the algebraic step feeding the **second
+disjunct** of the long-model companion `κ = 0 ∨ κ² ∣ 4Δ`. Establishing that disjunction
+additionally requires the torsion input above and a separate treatment of the `κ = 0` branch. For a
+model with `a₁ = a₃ = 0` the short-model theorems use the sharper step of
+`CubicDiscriminant.lean` instead, which gives `y²` dividing `Δ / 16`.
 
 ## Provenance
 
@@ -137,6 +141,29 @@ theorem neg_evalEval_polynomialX_eq_of_Ψ₂Sq_eq [NoZeroDivisors R]
     eval_sub, eval_C, eval_X, eval_one, eval_zero] at hd
   refine mul_left_cancel₀ (mul_ne_zero h2 h2) ?_
   linear_combination -hd
+
+/-- **The discriminant with three roots**: over any commutative ring, if
+`Ψ₂Sq = 4 (X - e₁)(X - e₂)(X - e₃)`, then `Δ = 16 ((e₁ - e₂)(e₁ - e₃)(e₂ - e₃))²`. -/
+theorem Δ_eq_of_eq_prod_three_roots {e₁ e₂ e₃ : R}
+    (h : W.Ψ₂Sq = C 4 * (X - C e₁) * (X - C e₂) * (X - C e₃)) :
+    W.Δ = 16 * ((e₁ - e₂) * (e₁ - e₃) * (e₂ - e₃)) ^ 2 := by
+  -- Comparing coefficients gives `b₂`, `2 b₄` and `b₆` in terms of the roots.
+  have hc : W.twoTorsionPolynomial =
+      ⟨4, -4 * (e₁ + e₂ + e₃), 4 * (e₁ * e₂ + e₁ * e₃ + e₂ * e₃), -4 * (e₁ * e₂ * e₃)⟩ := by
+    rw [← Cubic.toPoly_injective, ← W.Ψ₂Sq_eq, h]
+    simp only [Cubic.toPoly, map_neg, map_mul, map_add, map_ofNat]
+    ring
+  obtain ⟨-, hb₂, hb₄, hb₆⟩ := Cubic.ext_iff.mp hc
+  simp only [twoTorsionPolynomial] at hb₂ hb₄ hb₆
+  have hb₈ := W.b_relation
+  rw [hb₂, hb₆] at hb₈
+  rw [Δ, hb₂, hb₆]
+  -- `b₄` is determined only up to `2`-torsion, which does not affect `Δ`.
+  linear_combination (-4 * (e₁ + e₂ + e₃) ^ 2) * hb₈ +
+    (2 * (e₁ + e₂ + e₃) ^ 2 * (W.b₄ + 2 * (e₁ * e₂ + e₁ * e₃ + e₂ * e₃)) -
+      4 * (W.b₄ ^ 2 + 2 * (e₁ * e₂ + e₁ * e₃ + e₂ * e₃) * W.b₄ +
+        4 * (e₁ * e₂ + e₁ * e₃ + e₂ * e₃) ^ 2) +
+      72 * (e₁ + e₂ + e₃) * (e₁ * e₂ * e₃)) * hb₄
 
 /-- The Bézout combination exhibiting `4Δ` from `Ψ₂Sq(x)` and `Ψ₃(x)`.
 
@@ -234,6 +261,26 @@ theorem isUnit_two_of_evalEval_ψ₂_eq_zero [W.IsElliptic]
       _root_.WeierstrassCurve.b₆, ha₁, ha₃]
     ring
   exact isUnit_of_mul_isUnit_left (hΔ ▸ W.isUnit_Δ)
+
+end
+
+/-! ### `Ψ₂Sq` in terms of `c₄` and `c₆` -/
+
+section
+
+variable {K : Type*} [Field K] (W : _root_.WeierstrassCurve K)
+
+/-- **`Ψ₂Sq` in terms of `c₄` and `c₆`**: over a field in which `12 ≠ 0`,
+`Ψ₂Sq(x) = 4X³ - (c₄ / 12) X - c₆ / 216` at `X = x + b₂ / 12`. -/
+theorem eval_Ψ₂Sq_eq_c₄_c₆ (h : (12 : K) ≠ 0) (x : K) :
+    W.Ψ₂Sq.eval x =
+      4 * (x + W.b₂ / 12) ^ 3 - W.c₄ / 12 * (x + W.b₂ / 12) - W.c₆ / 216 := by
+  have h2 : (2 : K) ≠ 0 := fun h2 ↦ h (by linear_combination 6 * h2)
+  have h3 : (3 : K) ≠ 0 := fun h3 ↦ h (by linear_combination 4 * h3)
+  simp only [Ψ₂Sq, c₄, c₆, eval_add, eval_mul, eval_pow, eval_C, eval_X,
+    show (216 : K) = 2 ^ 3 * 3 ^ 3 by norm_num, show (12 : K) = 2 ^ 2 * 3 by norm_num]
+  field_simp
+  ring
 
 end
 

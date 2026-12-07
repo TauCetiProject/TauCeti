@@ -5,11 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import Mathlib.MeasureTheory.Function.LpSpace.Complete
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
-# Pointwise behaviour of infinite sums in `Lᵖ`
+# Infinite sums in `Lᵖ`: pointwise behaviour and absolutely convergent series in `L^r`
 
 If a family `u` in `Lᵖ` has sum `v` in the `Lᵖ` norm, then `‖v x‖ₑ ≤ ∑' i, ‖u i x‖ₑ` at almost
 every point. Unlike `MeasureTheory.Lp.hasSum_coeFn_tsum`, this needs neither a countable index
@@ -17,11 +22,39 @@ type nor summability of the norms `‖u i‖`: it only uses that some sequence o
 converges to `v` almost everywhere. A typical use is a sum of functions with disjoint supports in
 `L²`, whose norms are square-summable but need not be summable.
 
+Countably many integrable functions with summable `L¹` norms have an absolutely convergent
+pointwise series at almost every point.
+
+Conversely, a series `∑ᵢ xᵢ` of `Lᵖ` functions whose `L^r` seminorms are summable has a sum `v` in
+the Banach space `L^r`, even though the `xᵢ` are a priori elements of a different space `Lᵖ`, and
+the tails of the series obey `‖v - ∑_{i ∈ s} xᵢ‖_{L^r} ≤ ∑_{i ∉ s} ‖xᵢ‖_{L^r}`.
+
+For `1 ≤ p < ∞`, cutting an `Lᵖ` function off to countably many pairwise disjoint measurable pieces
+covering almost every point where it does not vanish decomposes it as a sum in `Lᵖ`, by dominated
+convergence.
+
 ## Main declarations
 
 * `MeasureTheory.Lp.ae_enorm_le_tsum_enorm_of_hasSum`: the pointwise bound.
 * `MeasureTheory.Lp.ae_eq_of_hasSum_of_ae_hasSum`: for a countable family, the sum in `Lᵖ`
   agrees almost everywhere with the pointwise sum, wherever the latter exists.
+* `MeasureTheory.Lp.ae_hasSum_of_hasSum`: for a countable family in `Lᵖ` with sum `v` and
+  summable `Lᵖ` norms, the pointwise series converges absolutely to `v` almost everywhere.
+* `MeasureTheory.ae_summable_norm_of_summable_integral_norm`: countably many integrable functions
+  with summable `L¹` norms have an almost everywhere absolutely convergent pointwise series.
+* `MeasureTheory.ae_summable_of_summable_integral`: the same for almost everywhere nonnegative real
+  functions with summable integrals.
+* `MeasureTheory.exists_eLpNorm_sub_sum_le_tsum_compl`: a series of `Lᵖ` functions whose `L^r`
+  seminorms are summable has a sum in `L^r`, with the tail bound
+  `‖v - ∑_{i ∈ s} xᵢ‖_{L^r} ≤ ∑_{i ∉ s} ‖xᵢ‖_{L^r}`.
+* `MeasureTheory.ae_eq_of_tendsto_eLpNorm_sub_sum_of_tendsto_sum`: a sum in `L^r` agrees almost
+  everywhere with a limit in `Lᵖ` of partial sums along an exhausting sequence of finite sets.
+* `MeasureTheory.MemLp.hasSum_toLp_indicator`: for `1 ≤ p < ∞`, a function in `Lᵖ` is the sum in
+  `Lᵖ` of its cut-offs to countably many disjoint pieces covering almost every point of its
+  support.
+* `CompactlySupportedContinuousMap.ae_hasSum_of_hasSum_toLp`: for a countable family of compactly
+  supported continuous functions whose `Lᵖ` classes sum to `v` with summable `Lᵖ` norms, the
+  pointwise series converges absolutely to `v` almost everywhere.
 -/
 
 public section
@@ -64,6 +97,157 @@ theorem ae_eq_of_hasSum_of_ae_hasSum [Countable κ] {u : κ → Lp E p μ} {v : 
   simp only [hxsum] at hx
   exact tendsto_nhds_unique hx (hgx.comp hS)
 
+/-- If a countable family `u` in `Lᵖ` has sum `v` with summable `Lᵖ` norms, then at almost every
+point `x` the pointwise series `u i x` converges absolutely to `v x`. -/
+theorem ae_hasSum_of_hasSum [Countable κ] {u : κ → Lp E p μ} {v : Lp E p μ}
+    (hsum : HasSum u v) (hnorm : Summable fun i => ‖u i‖) :
+    ∀ᵐ x ∂μ, HasSum (fun i => u i x) (v x) ∧ Summable fun i => ‖u i x‖ := by
+  have heNorm : ∑' i, ‖u i‖ₑ ≠ ∞ := tsum_eNorm_ne_top_iff_summable_norm.2 hnorm
+  obtain ⟨S, hS, hSv⟩ := (tendstoInMeasure_of_tendsto_Lp hsum).exists_seq_tendsto_ae'
+  have hfin : ∀ᵐ x ∂μ, ∀ n, (⇑(∑ i ∈ S n, u i) : α → E) x = ∑ i ∈ S n, u i x :=
+    ae_all_iff.2 fun n => coeFn_fun_finsetSum (S n) _
+  filter_upwards [hSv, hfin,
+    summable_norm_of_tsum_eLpNorm_ne_top Fact.out (by simpa [Lp.eNorm_def] using heNorm)]
+    with x hx hfx hnx
+  simp only [hfx] at hx
+  exact ⟨hasSum_of_subseq_of_summable hnx hS hx, hnx⟩
+
 end Lp
 
+variable {α ι F : Type*} {mα : MeasurableSpace α} {μ : Measure α} [NormedAddCommGroup F]
+  {p r : ℝ≥0∞} [Fact (1 ≤ r)]
+
+/-- If countably many integrable functions have summable `L¹` norms `∫ ‖f i‖`, then the pointwise
+series `∑ᵢ ‖f i x‖` converges at almost every point. -/
+theorem ae_summable_norm_of_summable_integral_norm [Countable ι] {f : ι → α → F}
+    (hf : ∀ i, Integrable (f i) μ) (hs : Summable fun i ↦ ∫ x, ‖f i x‖ ∂μ) :
+    ∀ᵐ x ∂μ, Summable fun i ↦ ‖f i x‖ := by
+  refine summable_norm_of_tsum_eLpNorm_ne_top le_rfl ?_
+  simp_rw [fun i ↦ (hf i).eLpNorm_one_eq_ofReal_integral_norm,
+    ← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _) hs]
+  exact ENNReal.ofReal_ne_top
+
+/-- If countably many almost everywhere nonnegative integrable real functions have summable
+integrals, then the pointwise series `∑ᵢ f i x` converges at almost every point. -/
+theorem ae_summable_of_summable_integral [Countable ι] {f : ι → α → ℝ} (hf0 : ∀ i, 0 ≤ᵐ[μ] f i)
+    (hf : ∀ i, Integrable (f i) μ) (hs : Summable fun i ↦ ∫ x, f i x ∂μ) :
+    ∀ᵐ x ∂μ, Summable fun i ↦ f i x := by
+  have hs' : Summable fun i ↦ ∫ x, ‖f i x‖ ∂μ := hs.congr fun i ↦ integral_congr_ae <| by
+    filter_upwards [hf0 i] with x hx using (Real.norm_of_nonneg hx).symm
+  filter_upwards [ae_summable_norm_of_summable_integral_norm hf hs'] with x hx using hx.of_norm
+
+/-- **Absolutely convergent series in `L^r`.** If `xᵢ ∈ Lᵖ(μ)` have summable `L^r` seminorms, then
+`∑ᵢ xᵢ` has a sum `v` in `L^r(μ)`: for every finite set `s` of indices,
+`‖v - ∑_{i ∈ s} xᵢ‖_{L^r} ≤ ∑_{i ∉ s} ‖xᵢ‖_{L^r}`, and
+`‖∑_{i ∈ t} xᵢ - ∑_{i ∈ s} xᵢ‖_{L^r} → ‖v - ∑_{i ∈ s} xᵢ‖_{L^r}` as the finite set `t` grows. -/
+theorem exists_eLpNorm_sub_sum_le_tsum_compl [CompleteSpace F] {x : ι → Lp F p μ}
+    (hx : ∑' i, eLpNorm (x i) r μ ≠ ∞) :
+    ∃ v : Lp F r μ,
+      (∀ s : Finset ι,
+        eLpNorm (⇑v - ⇑(∑ i ∈ s, x i)) r μ ≤ ∑' i : ↥(s : Set ι)ᶜ, eLpNorm (x i) r μ) ∧
+      ∀ s : Finset ι, Tendsto (fun t : Finset ι ↦ eLpNorm (⇑(∑ i ∈ t, x i) - ⇑(∑ i ∈ s, x i)) r μ)
+        atTop (𝓝 (eLpNorm (⇑v - ⇑(∑ i ∈ s, x i)) r μ)) := by
+  have hmem (i : ι) : MemLp (x i) r μ :=
+    memLp_iff.2 ((le_tsum _ i).trans_lt hx.lt_top)
+  set y : ι → Lp F r μ := fun i ↦ (hmem i).toLp _
+  have hy (i : ι) : ‖y i‖ₑ = eLpNorm (x i) r μ := Lp.eNorm_toLp _
+  have hsum : Summable y :=
+    .of_norm (tsum_eNorm_ne_top_iff_summable_norm.1 (by simpa only [hy] using hx))
+  -- A partial sum of the `xᵢ` and the same partial sum of the `yᵢ` are the same function.
+  have hcoe (t : Finset ι) : ⇑(∑ i ∈ t, x i) =ᵐ[μ] ⇑(∑ i ∈ t, y i) := by
+    filter_upwards [Lp.coeFn_finsetSum t x, Lp.coeFn_finsetSum t y,
+      t.eventually_all.2 fun i _ ↦ (hmem i).coeFn_toLp] with a h₁ h₂ h₃
+    simp only [h₁, h₂, Finset.sum_apply, y]
+    exact Finset.sum_congr rfl fun i hi ↦ (h₃ i hi).symm
+  have hnorm (v : Lp F r μ) (s : Finset ι) :
+      eLpNorm (⇑v - ⇑(∑ i ∈ s, x i)) r μ = ‖v - ∑ i ∈ s, y i‖ₑ := by
+    rw [Lp.eNorm_def]
+    exact eLpNorm_congr_ae
+      (((EventuallyEq.refl _ (⇑v)).sub (hcoe s)).trans (Lp.coeFn_sub _ _).symm)
+  refine ⟨∑' i, y i, fun s ↦ ?_, fun s ↦ ?_⟩
+  · rw [hnorm _ s, ← hsum.sum_add_tsum_compl, add_sub_cancel_left]
+    refine eNorm_tsum_le_tsum_eNorm.trans_eq ?_
+    simp only [hy]
+  · have hlim := ((hsum.hasSum.sub_const (∑ i ∈ s, y i)).eNorm)
+    rw [← hnorm _ s] at hlim
+    refine hlim.congr fun t ↦ ?_
+    rw [eLpNorm_congr_ae ((hcoe t).sub (hcoe s) |>.trans (Lp.coeFn_sub _ _).symm), ← Lp.eNorm_def]
+
+/-- **A sum in `L^r` agrees with a limit in `Lᵖ` of its partial sums.** If the partial sums
+`∑_{i ∈ s} gᵢ` of `gᵢ ∈ Lᵖ(μ)` converge to `U` in `L^r(μ)` along the finite sets `s` of indices,
+and along an exhausting sequence `sₙ` of finite sets they converge to `v` in `Lᵖ(μ)`, then `U = v`
+almost everywhere: both limits are limits in measure. -/
+theorem ae_eq_of_tendsto_eLpNorm_sub_sum_of_tendsto_sum [Fact (1 ≤ p)] {g : ι → Lp F p μ}
+    {U : Lp F r μ}
+    (hU : Tendsto (fun s : Finset ι ↦ eLpNorm (⇑U - ⇑(∑ i ∈ s, g i)) r μ) atTop (𝓝 0))
+    {s : ℕ → Finset ι} (hs : Tendsto s atTop atTop) {v : Lp F p μ}
+    (hv : Tendsto (fun n ↦ ∑ i ∈ s n, g i) atTop (𝓝 v)) :
+    ⇑U =ᵐ[μ] ⇑v := by
+  refine tendstoInMeasure_ae_unique ?_ (tendstoInMeasure_of_tendsto_Lp hv)
+  refine tendstoInMeasure_of_tendsto_eLpNorm (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne' ?_
+  refine (hU.comp hs).congr fun n ↦ ?_
+  rw [Function.comp_apply, eLpNorm_sub_comm]
+
+namespace MemLp
+
+open Function
+
+variable {α E ι : Type*} {m : MeasurableSpace α} {μ : Measure α} [NormedAddCommGroup E]
+  {p : ℝ≥0∞} {f : α → E} {s : ι → Set α}
+
+/-- Cutting `f` off to the union of finitely many pairwise disjoint null-measurable sets gives the
+sum of its cut-offs to these sets, in `Lᵖ`. -/
+theorem sum_toLp_indicator (hf : MemLp f p μ)
+    (hs : ∀ i, NullMeasurableSet (s i) μ) (hd : Pairwise (Disjoint on s)) (F : Finset ι) :
+    ∑ i ∈ F, (hf.indicator (hs i)).toLp ((s i).indicator f) =
+      (hf.indicator (F.nullMeasurableSet_biUnion fun i _ ↦ hs i)).toLp
+        ((⋃ i ∈ F, s i).indicator f) := by
+  refine Lp.ext ((Lp.coeFn_finsetSum _ _).trans ?_)
+  filter_upwards [MemLp.coeFn_toLp (hf.indicator (F.nullMeasurableSet_biUnion fun i _ ↦ hs i)),
+    ae_all_iff.2 fun i : F ↦ MemLp.coeFn_toLp (hf.indicator (hs i))] with x hx hxi
+  rw [hx, Finset.indicator_biUnion_apply F s (hd.set_pairwise _), Finset.sum_apply]
+  exact Finset.sum_congr rfl fun i hi ↦ hxi ⟨i, hi⟩
+
+/-- **Decomposition of an `Lᵖ` function along a countable partition**, for `1 ≤ p < ∞`. If pairwise
+disjoint null-measurable sets `sᵢ` cover almost every point where `f` does not vanish, the classes
+of the cut-offs of `f` to the `sᵢ` sum to the class of `f` in `Lᵖ`. -/
+theorem hasSum_toLp_indicator [Countable ι] [Fact (1 ≤ p)] (hf : MemLp f p μ) (hp : p ≠ ∞)
+    (hs : ∀ i, NullMeasurableSet (s i) μ) (hd : Pairwise (Disjoint on s))
+    (hcov : ∀ᵐ x ∂μ, f x ≠ 0 → x ∈ ⋃ i, s i) :
+    HasSum (fun i ↦ (hf.indicator (hs i)).toLp ((s i).indicator f)) (hf.toLp f) := by
+  unfold HasSum
+  simp only [SummationFilter.unconditional_filter, hf.sum_toLp_indicator hs hd]
+  refine TauCeti.tendsto_toLp_of_ae_tendsto_of_norm_le hp _ (MemLp.coeFn_toLp hf)
+    (fun _ ↦ .of_forall fun _ ↦ norm_indicator_le_norm_self _ _) ?_
+  filter_upwards [hcov] with x hx
+  by_cases hfx : f x = 0
+  · rw [hfx]
+    exact tendsto_const_nhds.congr fun F ↦ (Set.indicator_apply_eq_zero.2 fun _ ↦ hfx).symm
+  obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (hx hfx)
+  refine tendsto_const_nhds.congr' ((eventually_ge_atTop {i}).mono fun F hF ↦ ?_)
+  exact (Set.indicator_of_mem (Set.mem_biUnion (Finset.singleton_subset_iff.1 hF) hi) f).symm
+
+end MemLp
+
 end MeasureTheory
+
+namespace CompactlySupportedContinuousMap
+
+open MeasureTheory
+open scoped CompactlySupported
+
+/-- If a countable family of compactly supported continuous functions has sum `v` in `Lᵖ` with
+summable `Lᵖ` norms, then at almost every point `t` the pointwise series `ψ i t` converges
+absolutely to `v t`. -/
+theorem ae_hasSum_of_hasSum_toLp {X E ι : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [NormedAddCommGroup E] {μ : Measure X} [IsFiniteMeasureOnCompacts μ]
+    [Countable ι] {p : ℝ≥0∞} [Fact (1 ≤ p)] (𝕜 : Type*) [NormedRing 𝕜] [Module 𝕜 E]
+    [IsBoundedSMul 𝕜 E] {ψ : ι → C_c(X, E)} {v : Lp E p μ}
+    (hsum : HasSum (fun i => toLp p μ 𝕜 (ψ i)) v)
+    (hnorm : Summable fun i => ‖toLp p μ 𝕜 (ψ i)‖) :
+    ∀ᵐ t ∂μ, HasSum (fun i => ψ i t) (v t) ∧ Summable fun i => ‖ψ i t‖ := by
+  filter_upwards [Lp.ae_hasSum_of_hasSum hsum hnorm,
+    ae_all_iff.2 fun i => coeFn_toLp (p := p) (μ := μ) 𝕜 (ψ i)] with t ⟨ht, hnt⟩ hcoe
+  simpa only [hcoe] using And.intro ht hnt
+
+end CompactlySupportedContinuousMap

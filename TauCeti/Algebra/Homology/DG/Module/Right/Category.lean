@@ -112,6 +112,11 @@ theorem id_apply (M : DGRightModuleCat.{uR, uA, uM} h) (x : M) : (𝟙 M) x = x 
 theorem comp_apply (f : M ⟶ N) (g : N ⟶ P) (x : M) : (f ≫ g) x = g (f x) :=
   DGRightModuleHom.comp_apply g f x
 
+/-- The categorical identity is the identity of unbundled DG-module morphisms. -/
+theorem id_eq_id (M : DGRightModuleCat.{uR, uA, uM} h) :
+    𝟙 M = DGRightModuleHom.id M.isDGRightModule :=
+  (rfl)
+
 /-- Categorical composition agrees with composition of unbundled DG-module morphisms. -/
 theorem comp_eq_comp (f : M ⟶ N) (g : N ⟶ P) : f ≫ g = g.comp f := by
   ext x
@@ -191,9 +196,10 @@ def isoMk (e : M ≃ₗ[Aᵐᵒᵖ] N) (he : ∀ q x, x ∈ M.grading q ↔ e x 
       map_d' := hd }
   inv :=
     { toLinearMap := e.symm.toLinearMap
-      map_mem' := fun {q x} hx ↦ (he q _).2 (by rwa [LinearEquiv.coe_coe, e.apply_symm_apply])
+      map_mem' := fun {q x} hx ↦ (he q _).2 (by rwa [LinearEquiv.coe_toLinearMap,
+          e.apply_symm_apply])
       map_d' := fun x ↦ e.injective (by
-        rw [LinearEquiv.coe_coe, ← hd, e.apply_symm_apply, e.apply_symm_apply]) }
+        rw [LinearEquiv.coe_toLinearMap, ← hd, e.apply_symm_apply, e.apply_symm_apply]) }
   hom_inv_id := hom_ext fun x ↦ by
     rw [comp_apply, id_apply]
     exact e.symm_apply_apply x
@@ -293,7 +299,7 @@ noncomputable def toCochainMap (φ : M ⟶ N) : M.toCochainComplex ⟶ N.toCocha
     ((φ.toLinearMap.restrictScalars R ∘ₗ (M.grading p).subtype).codRestrict (N.grading p)
       fun x ↦ by
         simpa only [LinearMap.comp_apply, Submodule.coe_subtype,
-          LinearMap.restrictScalars_apply] using φ.map_mem' x.2) ∘ₗ
+          LinearMap.restrictScalars_apply] using φ.map_mem' x.property) ∘ₗ
       (gradedCochainComplexXEquiv p).toLinearMap
   comm' p q hpq := by
     obtain rfl : p + 1 = q := hpq
@@ -301,7 +307,7 @@ noncomputable def toCochainMap (φ : M ⟶ N) : M.toCochainComplex ⟶ N.toCocha
     apply (gradedCochainComplexXEquiv (p + 1)).injective
     apply Subtype.ext
     simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, gradedCochainComplexXEquiv_d,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, gradedCochainComplexXEquiv_d,
       LinearMap.codRestrict_apply, LinearMap.restrictScalars_apply, Submodule.coe_subtype]
     exact φ.map_d' _
 
@@ -358,6 +364,15 @@ theorem mem_grading_zero (hM : M.IsConcentratedInDegreeZero) (x : M) : x ∈ M.g
     · rw [hM hq, Submodule.mem_bot] at hy
       exact hy ▸ zero_mem _
   | add y z hy hz => exact add_mem hy hz
+
+/-- A DG right module is concentrated in degree zero when every element has degree zero. -/
+theorem of_forall_mem_grading_zero (h : ∀ x : M, x ∈ M.grading 0) :
+    M.IsConcentratedInDegreeZero := by
+  intro p hp
+  rw [Submodule.eq_bot_iff]
+  intro x hx
+  exact (DirectSum.decompose_of_mem_same M.grading hx).symm.trans
+    (DirectSum.decompose_of_mem_ne M.grading (h x) hp.symm)
 
 /-- In a DG module concentrated in degree zero, an element has degree `q` exactly when `q = 0` or
 the element is zero. -/

@@ -97,13 +97,6 @@ variable {A : Type*} [CommRing A] [IsDedekindDomain A]
 
 local notation "O_u" => u.adicCompletionIntegers F
 local notation "F_u" => u.adicCompletion F
-local notation "m_u" => IsLocalRing.maximalIdeal O_u
-
-local instance : IsLinearTopology O_u O_u :=
-  u.isAdic_maximalIdeal_adicCompletionIntegers (K := F) ▸ Ideal.isLinearTopology m_u
-
-local instance : Fact (IsAdic m_u) :=
-  ⟨u.isAdic_maximalIdeal_adicCompletionIntegers (K := F)⟩
 
 variable (C : WeierstrassCurve (u.adicCompletionIntegers F))
   [(C.baseChange (u.adicCompletion F)).IsElliptic]
@@ -115,8 +108,8 @@ theorem eq_zero_of_mem_kerReduction_of_nsmul_eq_zero {n : ℕ} (hn : (n : A) ∉
     {P : (C.baseChange F_u).toAffine.Point} (hP : P ∈ C.kerReduction u) (h : n • P = 0) :
     P = 0 := by
   -- `n` is a unit of the completed valuation ring
-  have hunit : IsUnit (n : O_u) := by
-    simpa using (u.isUnit_algebraMap_adicCompletionIntegers_iff (K := F) (n : A)).mpr hn
+  have hunit : IsUnit (n : O_u) :=
+    (u.isUnit_natCast_adicCompletionIntegers_iff (K := F) n).mpr hn
   set e := C.formalPointAddEquivKerReduction u
   have hQ : n • e.symm ⟨P, hP⟩ = 0 := by
     rw [← map_nsmul, AddEquiv.map_eq_zero_iff]

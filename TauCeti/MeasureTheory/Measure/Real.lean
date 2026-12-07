@@ -11,18 +11,35 @@ public import Mathlib.MeasureTheory.Measure.Real
 /-!
 # Elementary real-measure identities and maps
 
-This file records elementary identities about measures on the real line. The absolute-value map
-folds the negative half-line onto the positive half-line. Squaring loses the sign of a real number
+This file records elementary identities for real-valued measures and for measures on the real
+line. Bounds by finite sums divided by a nonzero constant pass from extended to real values
+when every measure in the sum is finite, and the real measure is countably additive on families
+of sets of finite measure.
+The absolute-value map folds the negative half-line onto the positive half-line. Squaring loses
+the sign of a real number
 and nothing else, so it determines a measure on the line as soon as the measure cannot tell the two
 signs apart. For a reflection-invariant measure, the pushforward under squaring is a complete
 invariant: such a measure is determined by its mass on subsets of `(0, ∞)` and on `{0}`, and the
 squared pushforward records both. For a measure carried by the nonnegative
-half-line, squaring is undone by `Real.sqrt`, so the pushforward determines the measure outright.
+half-line, squaring and `Real.sqrt` induce mutually inverse pushforwards, so either pushforward
+determines the measure outright.
 
 ## Main results
 
+* `MeasureTheory.Measure.measureReal_le_sum_div_of_le` — a bound by a finite sum divided by a
+  nonzero constant passes to real-valued measures when each summand is finite;
+* `MeasureTheory.Measure.measureReal_iUnion_fintype_le_card_mul` — a uniform bound on the real
+  measures of a finite family gives a bound on the real measure of its union;
+* `MeasureTheory.Measure.measureReal_eq_sum_indicator_one_mul` — on a finite space, the real
+  mass of a set is the sum of the masses of its points;
+* `MeasureTheory.sum_measureReal_preimage_singleton_inter` — the measurable fibres of a map into
+  a finite type split the mass of every set of finite measure;
+* `MeasureTheory.measureReal_iUnion` — the real measure is countably additive on disjoint
+  measurable families of sets of finite measure;
 * `TauCeti.volume_Ioc_inter_Ioo_of_le_of_le` — the portion of an interval inside a larger open
   interval keeps its full length;
+* `TauCeti.ae_measureReal_preimage_ne_zero` — for a finite measure, almost every point lies in a
+  fibre of positive mass of a countable label;
 * `MeasureTheory.Measure.map_abs_eq_restrict_add_restrict` — decomposition of the image under
   absolute value into the two half-lines;
 * `MeasureTheory.Measure.map_abs_apply_zero` — the image under absolute value preserves the atom
@@ -34,13 +51,43 @@ half-line, squaring is undone by `Real.sqrt`, so the pushforward determines the 
   measures with the same pushforward after squaring are equal.
 * `MeasureTheory.Measure.map_sqrt_map_sq` — on the nonnegative half-line, taking square roots
   undoes squaring.
+* `MeasureTheory.Measure.map_sq_map_sqrt` — on the nonnegative half-line, squaring undoes
+  taking square roots.
 -/
 
 public section
 
 open MeasureTheory Set
+open scoped Pointwise ENNReal
 
 namespace MeasureTheory.Measure
+
+/-- The real measure of a finite union is at most the number of sets times a uniform bound
+on their real measures. -/
+theorem measureReal_iUnion_fintype_le_card_mul {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
+    (μ : Measure Ω) {E : ι → Set Ω} {c : ℝ} (h : ∀ i, μ.real (E i) ≤ c) :
+    μ.real (⋃ i, E i) ≤ Fintype.card ι * c := by
+  refine (measureReal_iUnion_fintype_le E).trans ?_
+  simpa using (Finset.sum_le_sum (fun i (_ : i ∈ Finset.univ) ↦ h i))
+
+/-- A bound by a finite sum of measures divided by a nonzero constant passes to real-valued
+measures when each summand is finite. -/
+theorem measureReal_le_sum_div_of_le {Ω ι : Type*} [MeasurableSpace Ω]
+    (P : Measure Ω) {I : Finset ι} {s : Set Ω} {t : ι → Set Ω} {c : ℝ≥0∞}
+    (hc : c ≠ 0) (h : P s ≤ (∑ i ∈ I, P (t i)) / c)
+    (ht : ∀ i ∈ I, P (t i) ≠ ∞ := by finiteness) :
+    P.real s ≤ (∑ i ∈ I, P.real (t i)) / c.toReal := by
+  simpa only [ENNReal.toReal_div, ENNReal.toReal_sum ht, measureReal_def] using
+    ENNReal.toReal_mono (ENNReal.div_ne_top (ENNReal.sum_ne_top.mpr ht) hc) h
+
+/-- On a finite space with measurable singletons, the real mass of a set under a finite measure is
+the sum of the masses of its points: `μ s = ∑ x, 𝟙_s x μ {x}`. -/
+theorem measureReal_eq_sum_indicator_one_mul {Ω : Type*} [Fintype Ω] [MeasurableSpace Ω]
+    [MeasurableSingletonClass Ω] (μ : Measure Ω) [IsFiniteMeasure μ] (s : Set Ω) :
+    μ.real s = ∑ x, s.indicator 1 x * μ.real {x} := by
+  classical
+  simp only [indicator_apply, Pi.one_apply, ite_mul, one_mul, zero_mul, ← Finset.sum_filter,
+    sum_measureReal_singleton, Finset.coe_filter, Finset.mem_univ, true_and, ofPred_mem_eq]
 
 /-- **The folded law.** Folding keeps the nonnegative half of `μ` in place and reflects its
 negative half onto the positive half-line. -/
@@ -152,6 +199,7 @@ theorem eq_of_map_sq_eq_of_map_neg_eq_self (μ ν : Measure ℝ)
 
 /-- **Square roots undo squaring** for a measure carried by the nonnegative half-line: the
 pushforward of `μ` under `x ↦ x ^ 2` returns to `μ` under `Real.sqrt`. -/
+@[simp]
 theorem map_sqrt_map_sq (μ : Measure ℝ) (hμ : ∀ᵐ t ∂μ, 0 ≤ t) :
     (μ.map fun t : ℝ ↦ t ^ 2).map Real.sqrt = μ := by
   rw [Measure.map_map (by fun_prop) (by fun_prop)]
@@ -159,7 +207,48 @@ theorem map_sqrt_map_sq (μ : Measure ℝ) (hμ : ∀ᵐ t ∂μ, 0 ≤ t) :
   filter_upwards [hμ] with t ht
   simpa using Real.sqrt_sq ht
 
+/-- **Squaring undoes square roots** for a measure carried by the nonnegative half-line. -/
+@[simp]
+theorem map_sq_map_sqrt (μ : Measure ℝ) (hμ : ∀ᵐ t ∂μ, 0 ≤ t) :
+    (μ.map Real.sqrt).map (fun t : ℝ ↦ t ^ 2) = μ := by
+  rw [Measure.map_map (by fun_prop) (by fun_prop)]
+  refine (Measure.map_congr ?_).trans Measure.map_id
+  filter_upwards [hμ] with t ht
+  exact Real.sq_sqrt ht
+
 end MeasureTheory.Measure
+
+namespace MeasureTheory
+
+variable {Ω A : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [Fintype A]
+
+/-- The measurable fibres of a map `X` into a finite type partition every set additively: for an
+arbitrary set `S` of finite measure, the masses of `X ⁻¹' {a} ∩ S` sum to the mass of `S`. -/
+theorem sum_measureReal_preimage_singleton_inter {X : Ω → A}
+    (hX : ∀ a, MeasurableSet (X ⁻¹' {a})) (S : Set Ω) (hS : μ S ≠ ∞ := by finiteness) :
+    ∑ a, μ.real (X ⁻¹' {a} ∩ S) = μ.real S := by
+  have := isFiniteMeasure_restrict.mpr hS
+  simp only [← measureReal_restrict_apply (hX _)]
+  rw [sum_measureReal_preimage_singleton _ fun a _ ↦ hX a]
+  simp [measureReal_def]
+
+/-- Under a probability measure the measurable fibres of a map into a finite type have total
+mass one. -/
+theorem sum_measureReal_preimage_singleton_eq_one [IsProbabilityMeasure μ] {X : Ω → A}
+    (hX : ∀ a, MeasurableSet (X ⁻¹' {a})) : ∑ a, μ.real (X ⁻¹' {a}) = 1 := by
+  simpa using sum_measureReal_preimage_singleton_inter (μ := μ) hX univ
+
+omit [Fintype A] in
+/-- **Countable additivity of the real measure.** The real measure of a countable disjoint union
+of measurable sets of finite measure is the sum of the real measures. -/
+theorem measureReal_iUnion {ι : Type*} [Countable ι] {f : ι → Set Ω}
+    (hn : Pairwise (Function.onFun Disjoint f)) (hm : ∀ i, MeasurableSet (f i))
+    (h : ∀ i, μ (f i) ≠ ∞ := by finiteness) :
+    μ.real (⋃ i, f i) = ∑' i, μ.real (f i) := by
+  simp only [measureReal_def]
+  rw [measure_iUnion hn hm, ENNReal.tsum_toReal_eq h]
+
+end MeasureTheory
 
 namespace TauCeti
 
@@ -180,5 +269,18 @@ theorem volume_Ioc_inter_Ioo_of_le_of_le {a b c d : ℝ} (hca : c ≤ a) (hbd : 
   refine le_antisymm ((measure_mono inter_subset_left).trans_eq Real.volume_Ioc) ?_
   rw [← Real.volume_Ioo]
   exact measure_mono fun t ht ↦ ⟨Ioo_subset_Ioc_self ht, hca.trans_lt ht.1, ht.2.trans_le hbd⟩
+
+/-- Almost every point lies in a fibre `b ⁻¹' {b x}` of positive mass, for a finite measure and
+a label `b` into a countable type. -/
+theorem ae_measureReal_preimage_ne_zero {X κ : Type*} {mX : MeasurableSpace X} {μ : Measure X}
+    [IsFiniteMeasure μ] [Countable κ] {b : X → κ} :
+    ∀ᵐ x ∂μ, μ.real (b ⁻¹' {b x}) ≠ 0 := by
+  have h : ∀ j, ∀ᵐ x ∂μ, b x = j → μ.real (b ⁻¹' {j}) ≠ 0 := fun j ↦ by
+    by_cases hj : μ.real (b ⁻¹' {j}) = 0
+    · filter_upwards [measure_eq_zero_iff_ae_notMem.mp
+        ((measureReal_eq_zero_iff (measure_ne_top μ _)).mp hj)] with x hx hbx
+      exact absurd hbx hx
+    · exact Filter.Eventually.of_forall fun _ _ ↦ hj
+  filter_upwards [ae_all_iff.mpr h] with x hx using hx (b x) rfl
 
 end TauCeti

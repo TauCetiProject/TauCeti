@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
+public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.PointFaithful
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.Monoidal
+import TauCeti.CategoryTheory.EqToHom
 
 /-!
 # Tensor automorphisms from algebraic-group points
@@ -26,7 +27,7 @@ when `H` is free as an `R`-module, this map from points to tensor automorphisms 
 
 Assembling an automorphism of scalar extension from a natural family of linear automorphisms is
 `TauCeti.FGComoduleCat.autOfComponents`, which needs only the coalgebra structure; adding the
-tensor-unit and tensor comparisons upgrades it to a tensor automorphism here.
+tensor comparison upgrades it to a tensor automorphism here; the tensor-unit comparison follows.
 
 This is the faithful direction of the tensor-automorphism formulation of Tannakian
 reconstruction. The converse, recovering a point from every tensor automorphism, remains a
@@ -34,8 +35,8 @@ separate theorem.
 
 ## Main declarations
 
-* `TauCeti.Tannaka.monoidalAutOfComponents`: the same, with the unit and tensor conditions, as a
-  tensor automorphism.
+* `TauCeti.Tannaka.monoidalAutOfComponents`: the same, with the tensor condition, as a tensor
+  automorphism.
 * `TauCeti.Tannaka.scalarExtensionComponent`: a tensor-automorphism component transported to an
   explicit scalar-extension tensor product.
 * `TauCeti.Tannaka.scalarExtensionComponent_tensor`: the elementwise tensor law for transported
@@ -129,13 +130,7 @@ theorem scalarExtensionComponent_ext
   have hcomponent := congrArg SemimoduleCat.ofHom (h M)
   rw [ofHom_scalarExtensionComponent R H A η M hM,
     ofHom_scalarExtensionComponent R H A θ M hM] at hcomponent
-  have hpre :
-      eqToHom hM.symm ≫ η.asIso.hom.hom.app M =
-        eqToHom hM.symm ≫ θ.asIso.hom.hom.app M := by
-    apply (cancel_mono (eqToHom hM)).mp
-    rw [Category.assoc, Category.assoc]
-    exact hcomponent
-  exact (cancel_epi (eqToHom hM.symm)).mp hpre
+  exact (eqToHom_conjugate_inj hM.symm hM).mp hcomponent
 
 /-- Naturality of the explicitly transported components of a tensor automorphism. -/
 theorem scalarExtensionComponent_natural
@@ -250,21 +245,6 @@ theorem scalarExtensionComponent_tensor
   -- `ofHom_apply`, both of which hold by `rfl`.
   exact t
 
--- Conjugating by an object transport turns the identity into the identity. Stated for a
--- variable object so that the transport can be substituted away.
-private theorem eqToHom_conj_id {C : Type*} [Category C] {X Y : C} (h : X = Y) :
-    eqToHom h.symm ≫ 𝟙 X ≫ eqToHom h = 𝟙 Y := by
-  subst h
-  simp
-
--- Conjugating by an object transport turns composition into composition: the inner transports
--- cancel. Stated for a variable object so that the transport can be substituted away.
-private theorem eqToHom_conj_comp {C : Type*} [Category C] {X Y : C} (h : X = Y) (a b : X ⟶ X) :
-    (eqToHom h.symm ≫ a ≫ eqToHom h) ≫ (eqToHom h.symm ≫ b ≫ eqToHom h) =
-      eqToHom h.symm ≫ (a ≫ b) ≫ eqToHom h := by
-  subst h
-  simp
-
 /-- The identity tensor automorphism has identity transported components. -/
 @[simp]
 theorem scalarExtensionComponent_one (M : FGComoduleCat.{u, v, u} R H) :
@@ -277,7 +257,8 @@ theorem scalarExtensionComponent_one (M : FGComoduleCat.{u, v, u} R H) :
       SemimoduleCat.ofHom (LinearMap.id : A ⊗[R] M →ₗ[A] A ⊗[R] M) := by
     rw [ofHom_scalarExtensionComponent R H A _ M
       (FGComoduleCat.scalarExtensionFunctor_obj R H A M)]
-    exact eqToHom_conj_id (FGComoduleCat.scalarExtensionFunctor_obj R H A M)
+    exact (eqToHom_conjugate_eq_id_iff
+      (FGComoduleCat.scalarExtensionFunctor_obj R H A M).symm _).mpr rfl
   simpa only [SemimoduleCat.hom_ofHom] using congrArg SemimoduleCat.Hom.hom h
 
 /-- Multiplying tensor automorphisms composes their transported components: multiplication in
@@ -295,7 +276,7 @@ theorem scalarExtensionComponent_mul
     rw [ofHom_scalarExtensionComponent R H A (η * θ) M hM,
       ofHom_scalarExtensionComponent R H A η M hM,
       ofHom_scalarExtensionComponent R H A θ M hM]
-    exact (eqToHom_conj_comp hM (θ.asIso.hom.hom.app M) (η.asIso.hom.hom.app M)).symm
+    exact (eqToHom_conjugate_eq_comp_iff hM.symm hM.symm hM.symm _ _ _).mpr rfl
   simpa only [SemimoduleCat.hom_comp, SemimoduleCat.hom_ofHom] using
     congrArg SemimoduleCat.Hom.hom h
 
@@ -358,8 +339,8 @@ theorem scalarExtensionComponent_tensorUnit
         A ⊗[R] (𝟙_ (FGComoduleCat R H)) →ₗ[A] A ⊗[R] (𝟙_ (FGComoduleCat R H))) := by
     rw [ofHom_scalarExtensionComponent R H A η _
       (FGComoduleCat.scalarExtensionFunctor_obj R H A (𝟙_ (FGComoduleCat R H))), happ]
-    exact eqToHom_conj_id
-      (FGComoduleCat.scalarExtensionFunctor_obj R H A (𝟙_ (FGComoduleCat R H)))
+    exact (eqToHom_conjugate_eq_id_iff
+      (FGComoduleCat.scalarExtensionFunctor_obj R H A (𝟙_ (FGComoduleCat R H))).symm _).mpr rfl
   simpa only [SemimoduleCat.hom_ofHom] using congrArg SemimoduleCat.Hom.hom h
 
 /-- Composite form of the tensor law for transported components: the scalar-extension
@@ -375,7 +356,7 @@ theorem distribBaseChange_comp_scalarExtensionComponent
   apply TensorProduct.AlgebraTensorModule.ext
   intro x y
   simpa only [LinearMap.coe_comp, Function.comp_apply, TensorProduct.map_tmul,
-    LinearEquiv.coe_coe] using (scalarExtensionComponent_tensor R H A η M N x y).symm
+    LinearEquiv.coe_toLinearMap] using (scalarExtensionComponent_tensor R H A η M N x y).symm
 
 /-- Evaluate a transported scalar-extension component from the corresponding natural
 transformation component. -/
@@ -400,72 +381,14 @@ theorem scalarExtensionComponent_eq_of_hom_app
         eqToHom hM) x = _
   simp
 
-/-- A natural automorphism of scalar extension is monoidal when its transported linear
-components preserve the tensor unit and tensor products. -/
-theorem isMonoidal_of_linear_components
-    (F : ∀ M : FGComoduleCat.{u, v, u} R H,
-      LinearMap.GeneralLinearGroup A (A ⊗[R] M))
-    (η : Aut (FGComoduleCat.scalarExtensionFunctor R H A))
-    (happ : ∀ M : FGComoduleCat.{u, v, u} R H,
-      η.asIso.hom.app M =
-        eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M) ≫
-          (F M).toLinearEquiv.toModuleIsoₛ.hom ≫
-            eqToHom (FGComoduleCat.scalarExtensionFunctor_obj R H A M).symm)
-    (hunit : F (𝟙_ (FGComoduleCat R H)) = 1)
-    (htensor : ∀ M N : FGComoduleCat.{u, v, u} R H,
-      (TensorProduct.AlgebraTensorModule.distribBaseChange R A M N).symm.toLinearMap.comp
-          (TensorProduct.map (F M : Module.End A (A ⊗[R] M))
-            (F N : Module.End A (A ⊗[R] N))) =
-        (F (M ⊗ N : FGComoduleCat R H) :
-          Module.End A (A ⊗[R] ((M ⊗ N : FGComoduleCat R H) : Type u))).comp
-            (TensorProduct.AlgebraTensorModule.distribBaseChange R A M N).symm.toLinearMap) :
-    NatTrans.IsMonoidal η.asIso.hom := by
-  constructor
-  · rw [FGComoduleCat.scalarExtensionFunctor_ε, happ]
-    apply SemimoduleCat.hom_ext
-    apply LinearMap.ext
-    intro a
-    simp only [Category.assoc, SemimoduleCat.comp_apply,
-      LinearEquiv.toModuleIsoₛ_hom]
-    rw [hunit]
-    simp
-  · intro M N
-    -- The ascribed categorical type is load-bearing: `congrArg` on its own yields the
-    -- definitionally equal `LinearMap.comp`/`TensorProduct.map` spelling, which `erw` matches
-    -- syntactically and so would not find.
-    have htensor_cat :
-        SemimoduleCat.ofHom
-              (TensorProduct.AlgebraTensorModule.distribBaseChange R A M N).symm.toLinearMap ≫
-            SemimoduleCat.ofHom
-              (F (M ⊗ N : FGComoduleCat R H) :
-                Module.End A (A ⊗[R] ((M ⊗ N : FGComoduleCat R H) : Type u))) =
-          (SemimoduleCat.ofHom
-                (F M : Module.End A (A ⊗[R] M)) ⊗ₘ
-              SemimoduleCat.ofHom
-                (F N : Module.End A (A ⊗[R] N))) ≫
-            SemimoduleCat.ofHom
-              (TensorProduct.AlgebraTensorModule.distribBaseChange R A M N).symm.toLinearMap :=
-      congrArg SemimoduleCat.ofHom (htensor M N).symm
-    erw [FGComoduleCat.scalarExtensionFunctor_μ,
-      happ, happ, happ]
-    rw [← MonoidalCategory.tensorHom_comp_tensorHom,
-      ← MonoidalCategory.tensorHom_comp_tensorHom]
-    simp only [Category.assoc]
-    rw [cancel_epi]
-    erw [Category.assoc, eqToHom_trans_assoc]
-    simp only [MonoidalCategory.tensorHom_comp_tensorHom_assoc, eqToHom_trans,
-      eqToHom_refl, Category.id_comp, Category.comp_id, LinearEquiv.toModuleIsoₛ_hom]
-    erw [← Category.assoc, htensor_cat, Category.assoc]
-
 /-- A family of `A`-linear automorphisms of the scalar extensions of the finite comodules that is
-natural in the comodule, preserves the tensor unit, and is compatible with the tensor comparison,
-as a tensor automorphism of scalar extension. -/
+natural in the comodule and compatible with the tensor comparison, as a tensor automorphism of
+scalar extension. It automatically preserves the tensor unit. -/
 noncomputable def monoidalAutOfComponents
     (F : ∀ M : FGComoduleCat.{u, v, u} R H, LinearMap.GeneralLinearGroup A (A ⊗[R] M))
     (hnat : ∀ {M N : FGComoduleCat.{u, v, u} R H} (g : M ⟶ N),
       g.hom.toLinearMap.baseChange A ∘ₗ (F M : Module.End A (A ⊗[R] M)) =
         (F N : Module.End A (A ⊗[R] N)) ∘ₗ g.hom.toLinearMap.baseChange A)
-    (hunit : F (𝟙_ (FGComoduleCat R H)) = 1)
     (htensor : ∀ M N : FGComoduleCat.{u, v, u} R H,
       (TensorProduct.AlgebraTensorModule.distribBaseChange R A M N).symm.toLinearMap.comp
           (TensorProduct.map (F M : Module.End A (A ⊗[R] M))
@@ -476,8 +399,13 @@ noncomputable def monoidalAutOfComponents
     Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A) :=
   Aut.of <| @LaxMonoidalFunctor.isoMk _ _ _ _ _ _ _ _
     (FGComoduleCat.autOfComponents R H A F hnat).asIso
-    (isMonoidal_of_linear_components R H A F (FGComoduleCat.autOfComponents R H A F hnat)
-      (FGComoduleCat.autOfComponents_hom_app R H A F hnat) hunit htensor)
+    (FGComoduleCat.isMonoidal_of_endomorphism_components R H A
+      (fun M ↦ (F M : Module.End A (A ⊗[R] M)))
+      (FGComoduleCat.autOfComponents R H A F hnat).asIso.hom
+      (fun M ↦ by
+        rw [FGComoduleCat.autOfComponents_hom_app R H A F hnat M, LinearEquiv.toModuleIsoₛ_hom]
+        rfl)
+      htensor)
 
 /-- The transported component of the tensor automorphism assembled from a natural monoidal family
 of linear automorphisms is that family. -/
@@ -487,7 +415,6 @@ theorem scalarExtensionComponent_monoidalAutOfComponents
     (hnat : ∀ {M N : FGComoduleCat.{u, v, u} R H} (g : M ⟶ N),
       g.hom.toLinearMap.baseChange A ∘ₗ (F M : Module.End A (A ⊗[R] M)) =
         (F N : Module.End A (A ⊗[R] N)) ∘ₗ g.hom.toLinearMap.baseChange A)
-    (hunit : F (𝟙_ (FGComoduleCat R H)) = 1)
     (htensor : ∀ M N : FGComoduleCat.{u, v, u} R H,
       (TensorProduct.AlgebraTensorModule.distribBaseChange R A M N).symm.toLinearMap.comp
           (TensorProduct.map (F M : Module.End A (A ⊗[R] M))
@@ -496,7 +423,7 @@ theorem scalarExtensionComponent_monoidalAutOfComponents
           Module.End A (A ⊗[R] ((M ⊗ N : FGComoduleCat R H) : Type u))).comp
             (TensorProduct.AlgebraTensorModule.distribBaseChange R A M N).symm.toLinearMap)
     (M : FGComoduleCat.{u, v, u} R H) :
-    scalarExtensionComponent R H A (monoidalAutOfComponents R H A F hnat hunit htensor) M =
+    scalarExtensionComponent R H A (monoidalAutOfComponents R H A F hnat htensor) M =
       (F M : Module.End A (A ⊗[R] M)) :=
   scalarExtensionComponent_eq_of_hom_app R H A M (F M) _
     (FGComoduleCat.autOfComponents_hom_app R H A F hnat M)
@@ -548,10 +475,12 @@ theorem distribBaseChange_comp_pointsAction
 /-- The natural automorphism induced by an algebra-valued point is monoidal. -/
 theorem isMonoidal_fgPointNatIsoHom_hom (g : WithConv (H →ₐ[R] A)) :
     NatTrans.IsMonoidal (fgPointNatIsoHom R H A g).asIso.hom := by
-  apply isMonoidal_of_linear_components R H A
-    (fun M ↦ LinearMap.GeneralLinearGroup.ofLinearEquiv (Comodule.pointsAction M g))
-  · exact fgPointNatIsoHom_hom_app R H A g
-  · exact ofLinearEquiv_pointsAction_tensorUnit_eq_one R H A g
+  apply FGComoduleCat.isMonoidal_of_endomorphism_components R H A
+    (fun M ↦ (LinearMap.GeneralLinearGroup.ofLinearEquiv (Comodule.pointsAction M g) :
+      Module.End A (A ⊗[R] M)))
+  · intro M
+    rw [fgPointNatIsoHom_hom_app R H A g M, LinearEquiv.toModuleIsoₛ_hom]
+    rfl
   · exact distribBaseChange_comp_pointsAction R H A g
 
 /-- An algebra-valued point as a tensor automorphism of finite-comodule scalar extension. -/

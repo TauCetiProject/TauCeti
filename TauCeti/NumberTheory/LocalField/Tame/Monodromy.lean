@@ -71,7 +71,7 @@ private theorem tameMonodromyCharacter_ne_one (hc : c ≠ 0) :
 choice `e` of a coordinate on the Tate twist. -/
 def tameMonodromyRepresentation :
     Representation ℚ_[ℓ] (inertiaSubgroup K) (ℚ_[ℓ] × ℚ_[ℓ]) :=
-  transvectionRepresentation (tameMonodromyCharacter K hℓ e c)
+  transvectionRepresentation ℚ_[ℓ] (tameMonodromyCharacter K hℓ e c)
 
 /-- The coordinate formula for tame monodromy. -/
 @[simp]
@@ -90,11 +90,11 @@ theorem continuous_tameMonodromyRepresentation :
 
 /-- Wild inertia acts trivially in the tame monodromy representation. -/
 theorem tameMonodromyRepresentation_eq_one_of_mem_wildInertiaSubgroup
-    (σ : inertiaSubgroup K) (hσ : σ.1 ∈ wildInertiaSubgroup K) :
+    (σ : inertiaSubgroup K) (hσ : σ.val ∈ wildInertiaSubgroup K) :
     tameMonodromyRepresentation K hℓ e c σ = 1 := by
   apply LinearMap.ext
   rintro ⟨x, y⟩
-  simp [inertiaPadicTameCharacter_eq_one_of_mem_wildInertiaSubgroup σ.2 hσ]
+  simp [inertiaPadicTameCharacter_eq_one_of_mem_wildInertiaSubgroup σ.property hσ]
 
 /-- For nonzero monodromy parameter the fixed vectors are exactly those with second coordinate
 zero. -/
@@ -113,7 +113,8 @@ theorem invariants_tameMonodromyRepresentation (hc : c ≠ 0) :
 /-- A nonzero tame-monodromy representation has a one-dimensional invariant space. -/
 theorem finrank_invariants_tameMonodromyRepresentation (hc : c ≠ 0) :
     Module.finrank ℚ_[ℓ] (tameMonodromyRepresentation K hℓ e c).invariants = 1 := by
-  exact finrank_invariants_transvectionRepresentation _ (tameMonodromyCharacter_ne_one K hℓ e c hc)
+  rw [tameMonodromyRepresentation, finrank_invariants_transvectionRepresentation _
+    (tameMonodromyCharacter_ne_one K hℓ e c hc), Module.finrank_self]
 
 /-- The tame contribution, the codimension of inertia invariants, is one for nonzero parameter.
 This does not define or assume an Artin conductor. -/

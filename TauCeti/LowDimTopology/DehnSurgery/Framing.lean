@@ -91,19 +91,19 @@ variable (e : Circle × Circle ≃ₜ Y)
 framed by `e`: the image under `e` of the class `TauCeti.torusClass p q` of the `(p, q)` curve of
 `S¹ × S¹`. -/
 def torusCurveClass (p q : ℤ) : (ofHomeomorph e).H :=
-  singularHomologyMap ℤ 1 (e : C(Circle × Circle, Y)) (torusClass p q)
+  singularHomologyMap ℤ 1 e.toContinuousMap (torusClass p q)
 
 /-- The class of the `(p, q)` curve on the torus framed by `e` is the image under `e` of the class
 of the `(p, q)` curve of `S¹ × S¹`. -/
 theorem torusCurveClass_eq_singularHomologyMap (p q : ℤ) :
-    torusCurveClass e p q = singularHomologyMap ℤ 1 (e : C(Circle × Circle, Y)) (torusClass p q) :=
+    torusCurveClass e p q = singularHomologyMap ℤ 1 e.toContinuousMap (torusClass p q) :=
   (rfl)
 
 /-- The class of the `(p, q)` curve is its Hurewicz class in `H₁(Y; ℤ)`. -/
 theorem torusCurveClass_def (p q : ℤ) :
     torusCurveClass e p q =
-      H₁AddEquivHomology (TopCat.of Y) (loopClass ((torusCurve p q).map e.continuous)) :=
-  singularHomologyMap_torusClass (e : C(Circle × Circle, Y)) p q
+      H₁AddEquivHomology ℤ (TopCat.of Y) (loopClass ℤ ((torusCurve p q).map e.continuous)) :=
+  singularHomologyMap_torusClass e.toContinuousMap p q
 
 /-- **The coordinates of the `(p, q)` curve.** For the torus framed by a parametrization `e`, the
 homology class of the curve `t ↦ e (exp (2πipt), exp (2πiqt))` has `(μ, λ)`-coordinates
@@ -114,8 +114,7 @@ theorem coord_torusCurveClass (p q : ℤ) :
   have hE : (ofHomeomorph e).basis.equivFun (torusCurveClass e p q) = ![p, q] :=
     (congrArg (· (torusCurveClass e p q))
       (Module.Basis.equivFun_ofEquivFun (circleProdFirstHomologyEquiv e))).trans
-      ((congrArg (circleProdFirstHomologyEquiv e) (torusCurveClass_def e p q)).trans
-        (circleProdFirstHomologyEquiv_torusCurve e p q))
+      (circleProdFirstHomologyEquiv_singularHomologyMap_torusClass e p q)
   rw [← LinearEquiv.eq_symm_apply, coord_symm_apply]
   apply (ofHomeomorph e).basis.equivFun.injective
   rw [hE]

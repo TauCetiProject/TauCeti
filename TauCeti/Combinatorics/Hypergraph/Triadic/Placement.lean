@@ -9,8 +9,9 @@ public import TauCeti.Combinatorics.Hypergraph.Triadic.Basic
 public import TauCeti.Combinatorics.Hypergraph.Colored.Counting
 public import TauCeti.Combinatorics.Hypergraph.PairColor.Density
 public import TauCeti.Combinatorics.Hypergraph.Polyad.Density
-public import TauCeti.Data.Fintype.CardEmbedding
+public import TauCeti.Data.Fintype.Card.Embedding
 import TauCeti.Order.Partition.Pi
+import TauCeti.Order.Hom.PowersetCard
 import Mathlib.Data.Rat.BigOperators
 import Mathlib.Data.Rat.Cast.Order
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
@@ -48,6 +49,8 @@ count which an induced counting lemma compares with `H.inducedCopyCount F`.
 ## Main definitions
 
 * `TauCeti.PatternPlacement3`: an assignment of the pattern vertices to vertex cells.
+* `TauCeti.PatternPlacement3.equivFun`: placements are the maps from the pattern vertices to the
+  vertex cells.
 * `TauCeti.PairColorPlacement3`: a route, assigning pair colors to canonical pattern pairs.
 * `TauCeti.placementInjectionCount`: the number of cell-respecting injections of a placement.
 * `TauCeti.Colored3Graph.placedInducedCopyCount`: the induced copies realizing a placement and a
@@ -63,8 +66,12 @@ count which an induced counting lemma compares with `H.inducedCopyCount F`.
   product of the cell sizes.
 * `TauCeti.PatternPlacement3.sum_prod_card_vertexCell`: the cell-size products of all placements
   add up to `|V| ^ F.k`.
+* `TauCeti.sum_placementInjectionCount`: the injection counts of all placements add up to
+  `(|V|)_k`.
 * `TauCeti.PairColorPlacement3.card_le_pairColorCount_pow`: a placement has at most
   `m ^ (F.k.choose 2)` routes, where `m` is the number of pair colors.
+* `TauCeti.PairColorPlacement3.sigma_ext`: a placement with a route is determined by its cells
+  and its pair colors.
 * `TauCeti.Colored3Graph.pairwiseDisjoint_placedInducedCopies`: distinct placements and routes
   are realized by disjoint sets of induced copies.
 * `TauCeti.Colored3Graph.inducedCopyCount_eq_sum_placedInducedCopyCount`: over a polyad
@@ -74,6 +81,9 @@ count which an induced counting lemma compares with `H.inducedCopyCount F`.
   lies between zero and the injection count.
 * `TauCeti.Colored3Graph.sum_expectedInducedCountAt_le_placementInjectionCount`: the predictions
   over the routes of a placement add up to at most its injection count.
+* `TauCeti.Colored3Graph.expectedInducedCount_le_pow_mul_descFactorial`: if the pattern colors
+  have relative density at most `ρ` over every selected polyad, the prediction is at most
+  `ρ ^ k.choose 3 * (|V|)_k`.
 
 ## References
 
@@ -110,7 +120,7 @@ variable {C : TriadicComplex3 V} {F : FiniteColored3Pattern κ}
 assignments. -/
 instance : Fintype (PatternPlacement3 C F) :=
   Fintype.ofEquiv {c : Fin F.k → Finset V // ∀ i, c i ∈ C.skeleton.vertexPart.parts}
-    { toFun c := ⟨c.1, c.2⟩
+    { toFun c := ⟨c.val, c.property⟩
       invFun φ := ⟨φ.vertexCell, φ.vertexCell_mem⟩ }
 
 /-- A placement is transversal when it assigns pairwise distinct cells. -/
@@ -128,18 +138,38 @@ theorem eq_of_forall_mem {φ φ' : PatternPlacement3 C F} {g : Fin F.k → V}
   PatternPlacement3.ext <| funext fun i ↦
     C.skeleton.vertexPart.eq_of_mem_parts (φ.vertexCell_mem i) (φ'.vertexCell_mem i) (h i) (h' i)
 
+/-- A placement is the same as a map from the pattern vertices to the vertex cells. -/
+def equivFun : PatternPlacement3 C F ≃ (Fin F.k → C.skeleton.vertexPart.parts) where
+  toFun φ i := ⟨φ.vertexCell i, φ.vertexCell_mem i⟩
+  invFun c := ⟨fun i ↦ c i, fun i ↦ (c i).property⟩
+
+/-- The cell of a pattern vertex under `PatternPlacement3.equivFun` is its assigned cell. -/
+@[simp]
+theorem coe_equivFun_apply (φ : PatternPlacement3 C F) (i : Fin F.k) :
+    (equivFun φ i : Finset V) = φ.vertexCell i :=
+  (rfl)
+
+/-- The placement of a map to the vertex cells assigns to each pattern vertex its image. -/
+@[simp]
+theorem equivFun_symm_apply_vertexCell (c : Fin F.k → C.skeleton.vertexPart.parts)
+    (i : Fin F.k) : (equivFun.symm c).vertexCell i = c i :=
+  (rfl)
+
+/-- A placement is transversal exactly when its map to the vertex cells is injective. -/
+@[simp]
+theorem injective_equivFun_iff (φ : PatternPlacement3 C F) :
+    Injective (equivFun φ) ↔ φ.Transversal := by
+  rw [transversal_iff]
+  exact ⟨fun h _ _ hij ↦ h (Subtype.ext hij), fun h _ _ hij ↦ h (congrArg Subtype.val hij)⟩
+
 /-- The boxes of cells of the placements partition the maps `Fin F.k → V`, so their sizes add up
 to `|V| ^ F.k`. -/
 theorem sum_prod_card_vertexCell :
     ∑ φ : PatternPlacement3 C F, ∏ i, #(φ.vertexCell i) = Fintype.card V ^ F.k := by
   classical
-  -- A placement is a map from the pattern vertices to the vertex cells.
-  let e : PatternPlacement3 C F ≃ (Fin F.k → C.skeleton.vertexPart.parts) :=
-    { toFun φ i := ⟨φ.vertexCell i, φ.vertexCell_mem i⟩
-      invFun c := ⟨fun i ↦ c i, fun i ↦ (c i).2⟩ }
   have h := C.skeleton.vertexPart.sum_card_filter_piFinset_parts (ι := Fin F.k) fun _ ↦ True
   simp only [filter_true, Fintype.card_piFinset, card_univ, prod_const, Fintype.card_fin] at h
-  exact (Fintype.sum_equiv e _ _ fun _ ↦ rfl).trans h
+  exact (Fintype.sum_equiv equivFun _ _ fun _ ↦ rfl).trans h
 
 end PatternPlacement3
 
@@ -178,6 +208,29 @@ theorem placementInjectionCount_le_prod (φ : PatternPlacement3 C F) :
     placementInjectionCount φ ≤ ∏ i, #(φ.vertexCell i) := by
   rw [placementInjectionCount_def]
   exact Nat.card_embedding_mem_le_prod _
+
+/-- The placement whose cells are the vertex cells containing the images of an embedding. -/
+private noncomputable def placementOf (f : Fin F.k ↪ V) : PatternPlacement3 C F where
+  vertexCell i := C.skeleton.vertexPart.part (f i)
+  vertexCell_mem _ := C.skeleton.vertexPart.part_mem.2 (mem_univ _)
+
+variable (C F) in
+/-- The injection counts of all placements add up to the number `(|V|)_k` of injections of the
+pattern vertices into `V`, since every injection sends each pattern vertex into exactly one
+vertex cell. -/
+theorem sum_placementInjectionCount :
+    ∑ φ : PatternPlacement3 C F, placementInjectionCount φ =
+      (Fintype.card V).descFactorial F.k := by
+  classical
+  -- Every injection lies in the fiber of the placement assigning each pattern vertex the cell of
+  -- its image.
+  rw [← Fintype.card_fin F.k, ← Fintype.card_embedding_eq, ← card_univ,
+    card_eq_sum_card_fiberwise (f := placementOf (C := C)) (t := univ) fun _ _ ↦ mem_univ _]
+  refine sum_congr rfl fun φ _ ↦ ?_
+  rw [placementInjectionCount_def, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  refine congrArg card (filter_congr fun f _ ↦ ?_)
+  rw [PatternPlacement3.ext_iff, funext_iff]
+  exact forall_congr' fun i ↦ (C.skeleton.vertexPart.part_eq_iff_mem (φ.vertexCell_mem i)).symm
 
 /-! ### Routes -/
 
@@ -219,11 +272,20 @@ theorem card_le_pairColorCount_pow :
 route. -/
 theorem eq_of_forall_colorOfPair_eq_some {ψ ψ' : PairColorPlacement3 φ} {g : Fin F.k → V}
     (h : ∀ p : {p : Fin F.k × Fin F.k // p.1 < p.2},
-      C.skeleton.pairColors.colorOfPair (g p.1.1) (g p.1.2) = some (ψ.pairColor p))
+      C.skeleton.pairColors.colorOfPair (g p.val.1) (g p.val.2) = some (ψ.pairColor p))
     (h' : ∀ p : {p : Fin F.k × Fin F.k // p.1 < p.2},
-      C.skeleton.pairColors.colorOfPair (g p.1.1) (g p.1.2) = some (ψ'.pairColor p)) :
+      C.skeleton.pairColors.colorOfPair (g p.val.1) (g p.val.2) = some (ψ'.pairColor p)) :
     ψ = ψ' :=
   PairColorPlacement3.ext <| funext fun p ↦ Option.some_injective _ ((h p).symm.trans (h' p))
+
+/-- A placement together with a route over it is determined by its cells and its pair
+colors. -/
+theorem sigma_ext {σ τ : Σ φ : PatternPlacement3 C F, PairColorPlacement3 φ}
+    (h₁ : σ.1.vertexCell = τ.1.vertexCell) (h₂ : σ.2.pairColor = τ.2.pairColor) : σ = τ := by
+  obtain ⟨⟨A, hA⟩, ⟨k, hk⟩⟩ := σ
+  obtain ⟨⟨A', hA'⟩, ⟨k', hk'⟩⟩ := τ
+  subst h₁ h₂
+  rfl
 
 /-- The polyad that a route induces on the canonically ordered pattern triple `i < j < l`. -/
 def polyad (ψ : PairColorPlacement3 φ) (i j l : Fin F.k) (hij : i < j) (hjl : j < l) :
@@ -265,6 +327,13 @@ theorem polyad_color₀₂ :
 theorem polyad_color₁₂ : (ψ.polyad i j l hij hjl).color₁₂ = ψ.pairColor ⟨(j, l), hjl⟩ :=
   Polyad3.ofData_color₁₂ ..
 
+/-- The support of the polyad of a triple of vertices has at most as many elements as the product
+of the sizes of the vertex cells at the three vertices. -/
+theorem card_support_polyad_le :
+    #(ψ.polyad i j l hij hjl).support ≤
+      #(φ.vertexCell i) * #(φ.vertexCell j) * #(φ.vertexCell l) := by
+  simpa only [polyad_c₀, polyad_c₁, polyad_c₂] using (ψ.polyad i j l hij hjl).card_support_le
+
 end PairColorPlacement3
 
 /-! ### Placed induced copies -/
@@ -281,7 +350,7 @@ noncomputable def placedInducedCopies (φ : PatternPlacement3 C F) (ψ : PairCol
   classical
   exact (H.inducedCopies F).filter fun f ↦ (∀ i, f i ∈ φ.vertexCell i) ∧
     ∀ p : {p : Fin F.k × Fin F.k // p.1 < p.2},
-      C.skeleton.pairColors.colorOfPair (f p.1.1) (f p.1.2) = some (ψ.pairColor p)
+      C.skeleton.pairColors.colorOfPair (f p.val.1) (f p.val.2) = some (ψ.pairColor p)
 
 variable {H} in
 /-- Membership in the placed induced copies. -/
@@ -290,7 +359,7 @@ theorem mem_placedInducedCopies {φ : PatternPlacement3 C F} {ψ : PairColorPlac
     {f : Fin F.k ↪ V} :
     f ∈ H.placedInducedCopies φ ψ ↔ H.IsInducedCopy F f ∧ (∀ i, f i ∈ φ.vertexCell i) ∧
       ∀ p : {p : Fin F.k × Fin F.k // p.1 < p.2},
-        C.skeleton.pairColors.colorOfPair (f p.1.1) (f p.1.2) = some (ψ.pairColor p) := by
+        C.skeleton.pairColors.colorOfPair (f p.val.1) (f p.val.2) = some (ψ.pairColor p) := by
   classical
   simp [placedInducedCopies]
 
@@ -326,16 +395,11 @@ theorem pairwiseDisjoint_placedInducedCopies :
   obtain rfl := PairColorPlacement3.eq_of_forall_colorOfPair_eq_some hψ hψ'
   rfl
 
-/-- The placement whose cells are the vertex cells containing the images of an embedding. -/
-private noncomputable def placementOf (f : Fin F.k ↪ V) : PatternPlacement3 C F where
-  vertexCell i := C.skeleton.vertexPart.part (f i)
-  vertexCell_mem _ := C.skeleton.vertexPart.part_mem.2 (mem_univ _)
-
 /-- Over a polyad decomposition, the route recording the pair colors of an embedding. Its polyads
 are the polyads of the images of the pattern triples. -/
 private noncomputable def routeOf (hC : C.IsPolyadDecomposition) (f : Fin F.k ↪ V) :
     PairColorPlacement3 (placementOf (C := C) f) where
-  pairColor p := C.skeleton.pairColors.color ⟨(f p.1.1, f p.1.2), f.injective.ne p.2.ne⟩
+  pairColor p := C.skeleton.pairColors.color ⟨(f p.val.1, f p.val.2), f.injective.ne p.property.ne⟩
   ofData_mem i j l hij hjl := by
     have hinj : Injective ![i, j, l] := by
       intro a b hab
@@ -384,19 +448,19 @@ noncomputable def expectedInducedCountAt (φ : PatternPlacement3 C F)
   (placementInjectionCount φ : ℝ) *
     (∏ p : {p : Fin F.k × Fin F.k // p.1 < p.2},
       (pairColorDensity C.skeleton.pairColors (ψ.pairColor p)
-        (φ.vertexCell p.1.1) (φ.vertexCell p.1.2) : ℝ)) *
+        (φ.vertexCell p.val.1) (φ.vertexCell p.val.2) : ℝ)) *
     ∏ t : {t : Fin F.k × Fin F.k × Fin F.k // t.1 < t.2.1 ∧ t.2.1 < t.2.2},
-      (H.relativeDensity (F.tripleColor t.1.1 t.1.2.1 t.1.2.2 t.2.1 t.2.2)
-        (ψ.polyad t.1.1 t.1.2.1 t.1.2.2 t.2.1 t.2.2) : ℝ)
+      (H.relativeDensity (F.tripleColor t.val.1 t.val.2.1 t.val.2.2 t.property.1 t.property.2)
+        (ψ.polyad t.val.1 t.val.2.1 t.val.2.2 t.property.1 t.property.2) : ℝ)
 
 theorem expectedInducedCountAt_def (φ : PatternPlacement3 C F) (ψ : PairColorPlacement3 φ) :
     H.expectedInducedCountAt φ ψ = (placementInjectionCount φ : ℝ) *
       (∏ p : {p : Fin F.k × Fin F.k // p.1 < p.2},
         (pairColorDensity C.skeleton.pairColors (ψ.pairColor p)
-          (φ.vertexCell p.1.1) (φ.vertexCell p.1.2) : ℝ)) *
+          (φ.vertexCell p.val.1) (φ.vertexCell p.val.2) : ℝ)) *
       ∏ t : {t : Fin F.k × Fin F.k × Fin F.k // t.1 < t.2.1 ∧ t.2.1 < t.2.2},
-        (H.relativeDensity (F.tripleColor t.1.1 t.1.2.1 t.1.2.2 t.2.1 t.2.2)
-          (ψ.polyad t.1.1 t.1.2.1 t.1.2.2 t.2.1 t.2.2) : ℝ) :=
+        (H.relativeDensity (F.tripleColor t.val.1 t.val.2.1 t.val.2.2 t.property.1 t.property.2)
+          (ψ.polyad t.val.1 t.val.2.1 t.val.2.2 t.property.1 t.property.2) : ℝ) :=
   (rfl)
 
 /-- Local predictions are nonnegative. -/
@@ -422,40 +486,56 @@ theorem expectedInducedCountAt_le_placementInjectionCount (φ : PatternPlacement
   · exact_mod_cast H.relativeDensity_nonneg _ _
   · exact_mod_cast H.relativeDensity_le_one _ _
 
+/-- **Capped relative densities.** If the relative density in `H` of the pattern color of every
+pattern triple is at most `ρ` over every selected polyad of `C`, the local predictions over all
+routes of a placement add up to at most `ρ ^ F.k.choose 3` times its injection count: the
+pair-color densities of the routes multiply out to a product of palette sums, each at most one. -/
+theorem sum_expectedInducedCountAt_le_pow_mul_placementInjectionCount
+    (φ : PatternPlacement3 C F) {ρ : ℝ} (hρ : 0 ≤ ρ)
+    (h : ∀ Q ∈ C.polyads, ∀ (i j l : Fin F.k) (hij : i < j) (hjl : j < l),
+      (H.relativeDensity (F.tripleColor i j l hij hjl) Q : ℝ) ≤ ρ) :
+    ∑ ψ : PairColorPlacement3 φ, H.expectedInducedCountAt φ ψ ≤
+      ρ ^ F.k.choose 3 * placementInjectionCount φ := by
+  classical
+  set d : {p : Fin F.k × Fin F.k // p.1 < p.2} → Fin C.pairColorCount → ℝ := fun p c ↦
+    (pairColorDensity C.skeleton.pairColors c (φ.vertexCell p.val.1) (φ.vertexCell p.val.2) : ℝ)
+  have hd (p c) : 0 ≤ d p c := Rat.cast_nonneg.2 (pairColorDensity_nonneg _ _ _ _)
+  have hinj : 0 ≤ (placementInjectionCount φ : ℝ) := Nat.cast_nonneg _
+  have hρk : 0 ≤ ρ ^ F.k.choose 3 := pow_nonneg hρ _
+  calc ∑ ψ : PairColorPlacement3 φ, H.expectedInducedCountAt φ ψ
+      ≤ ∑ ψ : PairColorPlacement3 φ,
+          ρ ^ F.k.choose 3 * ((placementInjectionCount φ : ℝ) * ∏ p, d p (ψ.pairColor p)) := by
+        refine sum_le_sum fun ψ _ ↦ ?_
+        -- Each of the `F.k.choose 3` relative densities of the pattern triples is at most `ρ`.
+        rw [expectedInducedCountAt_def, mul_comm (ρ ^ _)]
+        refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg hinj (prod_nonneg fun p _ ↦ hd _ _))
+        calc _ ≤ ∏ _t : {t : Fin F.k × Fin F.k × Fin F.k // t.1 < t.2.1 ∧ t.2.1 < t.2.2}, ρ :=
+              prod_le_prod₀ (fun t _ ↦ by exact_mod_cast H.relativeDensity_nonneg _ _)
+                fun t _ ↦ h _ (ψ.polyad_mem _ _ _ _ _) _ _ _ _ _
+          _ = ρ ^ F.k.choose 3 := by
+              rw [prod_const, card_univ, Set.powersetCard.card_lt_triple, Fintype.card_fin]
+    _ ≤ ∑ c : {p : Fin F.k × Fin F.k // p.1 < p.2} → Fin C.pairColorCount,
+          ρ ^ F.k.choose 3 * ((placementInjectionCount φ : ℝ) * ∏ p, d p (c p)) :=
+        -- A route is determined by its pair colors.
+        sum_le_sum_of_injOn PairColorPlacement3.pairColor
+          (fun _ _ _ _ h ↦ PairColorPlacement3.ext h) (subset_univ _) (fun _ _ ↦ le_rfl)
+          fun _ _ _ ↦ mul_nonneg hρk (mul_nonneg hinj (prod_nonneg fun p _ ↦ hd _ _))
+    _ = ρ ^ F.k.choose 3 * ((placementInjectionCount φ : ℝ) * ∏ p, ∑ c, d p c) := by
+        rw [← mul_sum, ← mul_sum, Fintype.prod_sum]
+    _ ≤ ρ ^ F.k.choose 3 * placementInjectionCount φ := by
+        refine mul_le_mul_of_nonneg_left (mul_le_of_le_one_right hinj
+          (prod_le_one₀ (fun p _ ↦ sum_nonneg fun c _ ↦ hd p c) fun p _ ↦ ?_)) hρk
+        calc ∑ c, d p c = ((∑ c, pairColorDensity C.skeleton.pairColors c
+              (φ.vertexCell p.val.1) (φ.vertexCell p.val.2) : ℚ) : ℝ) := (Rat.cast_sum _ _).symm
+          _ ≤ 1 := by exact_mod_cast sum_pairColorDensity_le_one C.skeleton.pairColors _ _
+
 /-- The local predictions over all routes of a placement add up to at most the injection count of
 the placement: the pair-color densities of the routes multiply out to a product of palette sums,
 each at most one. -/
 theorem sum_expectedInducedCountAt_le_placementInjectionCount (φ : PatternPlacement3 C F) :
     ∑ ψ : PairColorPlacement3 φ, H.expectedInducedCountAt φ ψ ≤ placementInjectionCount φ := by
-  classical
-  set d : {p : Fin F.k × Fin F.k // p.1 < p.2} → Fin C.pairColorCount → ℝ := fun p c ↦
-    (pairColorDensity C.skeleton.pairColors c (φ.vertexCell p.1.1) (φ.vertexCell p.1.2) : ℝ)
-  have hd (p c) : 0 ≤ d p c := Rat.cast_nonneg.2 (pairColorDensity_nonneg _ _ _ _)
-  have hinj : 0 ≤ (placementInjectionCount φ : ℝ) := Nat.cast_nonneg _
-  calc ∑ ψ : PairColorPlacement3 φ, H.expectedInducedCountAt φ ψ
-      ≤ ∑ ψ : PairColorPlacement3 φ,
-          (placementInjectionCount φ : ℝ) * ∏ p, d p (ψ.pairColor p) := by
-        refine sum_le_sum fun ψ _ ↦ ?_
-        -- The relative densities of the pattern triples are at most one.
-        rw [expectedInducedCountAt_def]
-        refine mul_le_of_le_one_right (mul_nonneg hinj (prod_nonneg fun p _ ↦ hd _ _))
-          (prod_le_one₀ (fun t _ ↦ ?_) fun t _ ↦ ?_)
-        · exact_mod_cast H.relativeDensity_nonneg _ _
-        · exact_mod_cast H.relativeDensity_le_one _ _
-    _ ≤ ∑ c : {p : Fin F.k × Fin F.k // p.1 < p.2} → Fin C.pairColorCount,
-          (placementInjectionCount φ : ℝ) * ∏ p, d p (c p) :=
-        -- A route is determined by its pair colors.
-        sum_le_sum_of_injOn PairColorPlacement3.pairColor
-          (fun _ _ _ _ h ↦ PairColorPlacement3.ext h) (subset_univ _) (fun _ _ ↦ le_rfl)
-          fun _ _ _ ↦ mul_nonneg hinj (prod_nonneg fun p _ ↦ hd _ _)
-    _ = (placementInjectionCount φ : ℝ) * ∏ p, ∑ c, d p c := by
-        rw [← mul_sum, Fintype.prod_sum]
-    _ ≤ placementInjectionCount φ := by
-        refine mul_le_of_le_one_right hinj
-          (prod_le_one₀ (fun p _ ↦ sum_nonneg fun c _ ↦ hd p c) fun p _ ↦ ?_)
-        calc ∑ c, d p c = ((∑ c, pairColorDensity C.skeleton.pairColors c
-              (φ.vertexCell p.1.1) (φ.vertexCell p.1.2) : ℚ) : ℝ) := (Rat.cast_sum _ _).symm
-          _ ≤ 1 := by exact_mod_cast sum_pairColorDensity_le_one C.skeleton.pairColors _ _
+  simpa using H.sum_expectedInducedCountAt_le_pow_mul_placementInjectionCount φ zero_le_one
+    fun _ _ _ _ _ _ _ ↦ by exact_mod_cast H.relativeDensity_le_one _ _
 
 variable (C F) in
 /-- The predicted number of induced copies of `F` in `H` over the triadic complex `C`: the sum of
@@ -473,6 +553,17 @@ variable (C F) in
 /-- The predicted induced count is nonnegative. -/
 theorem expectedInducedCount_nonneg : 0 ≤ H.expectedInducedCount C F :=
   sum_nonneg fun φ _ ↦ sum_nonneg fun ψ _ ↦ H.expectedInducedCountAt_nonneg φ ψ
+
+/-- **Capped relative densities.** If the relative density in `H` of the pattern color of every
+pattern triple is at most `ρ` over every selected polyad of `C`, the predicted induced count of a
+pattern on `k` vertices is at most `ρ ^ k.choose 3 * (|V|)_k`. -/
+theorem expectedInducedCount_le_pow_mul_descFactorial {ρ : ℝ} (hρ : 0 ≤ ρ)
+    (h : ∀ Q ∈ C.polyads, ∀ (i j l : Fin F.k) (hij : i < j) (hjl : j < l),
+      (H.relativeDensity (F.tripleColor i j l hij hjl) Q : ℝ) ≤ ρ) :
+    H.expectedInducedCount C F ≤ ρ ^ F.k.choose 3 * (Fintype.card V).descFactorial F.k := by
+  rw [expectedInducedCount_def, ← sum_placementInjectionCount (C := C) (F := F), Nat.cast_sum,
+    mul_sum]
+  exact sum_le_sum fun φ _ ↦ H.sum_expectedInducedCountAt_le_pow_mul_placementInjectionCount φ hρ h
 
 end Colored3Graph
 

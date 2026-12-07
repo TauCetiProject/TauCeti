@@ -22,7 +22,10 @@ equivalence of `Nonempty`s for isomorphism classification.
 
 The point of the dictionary is that classification statements are naturally proved on one side and
 used on the other. The isomorphism classes of simple `k[G]`-modules are what the semisimple-algebra
-theory counts, while the objects being classified are representations.
+theory counts, while the objects being classified are representations. In the same way, a section
+of a free cover of a projective `k[G]`-module transports to the representation side, so that a
+representation with projective group-algebra module is a retract of Mathlib's free representation
+`Representation.free k G V`.
 
 ## Main results
 
@@ -30,14 +33,32 @@ theory counts, while the objects being classified are representations.
   `Representation.IntertwiningMap.equivLinearMapAsModule_symm_apply`: evaluation of the two
   identifications Mathlib leaves definitional, of `ρ.asModule` with `V` and of the intertwining
   map attached to a `k[G]`-linear map.
+* An instance `Module.Free k ρ.asModule` for a representation on a free `k`-module, next to
+  Mathlib's `Module.Finite` one.
+* `Representation.isNoetherian_asModule`, `Representation.isArtinian_asModule`: the
+  `k[G]`-module of a representation on a Noetherian (Artinian) `k`-module is Noetherian (Artinian),
+  so the `k[G]`-module of a finite-dimensional representation over a field has finite length.
+* `Representation.finite_asModule`: the `k[G]`-module of a representation on a finite `k`-module
+  is finitely generated.
+* `Representation.IntertwiningMap.equivLinearMapAsModule_surjective_iff`: an intertwining map
+  is surjective exactly when its attached `k[G]`-linear map is.
 * `Representation.finrank_moduleCat_asModule`: bundling the attached module and restricting
   scalars preserves the dimension of the representation.
+* `Representation.asModuleFG`: a representation whose attached group-algebra module is
+  finitely generated over the group algebra, bundled directly as a finitely generated
+  group-algebra module; `Representation.asModuleFG_def` and `Representation.asModuleFG_obj`
+  characterise the bundling.
 * `FDRep.finrank_end_eq_finrank_moduleEnd`: the categorical endomorphism space has
   the same dimension as the endomorphism algebra of the attached group-algebra module.
+* `FDRep.finrank_end_eq_one_of_finrank_eq_one`: a one-dimensional representation has a
+  one-dimensional endomorphism space.
 * `TauCeti.Representation.equivOfAsModuleLinearEquiv`: a `k[G]`-linear isomorphism
   `ρ.asModule ≃ₗ σ.asModule` is an equivalence of representations.
 * `TauCeti.Representation.asModuleLinearEquivOfEquiv`: the converse.
 * `TauCeti.Representation.nonempty_equiv_iff`: the two notions of isomorphism agree.
+* `TauCeti.Representation.isEmpty_equiv_iff`: so do the two notions of non-isomorphism.
+* `Representation.exists_retract_free_of_projective`: a representation whose
+  `k[G]`-module is projective is a retract of the free representation `Representation.free k G V`.
 * `Representation.prodAsModuleEquiv`: the module of a product of representations is the
   product of their modules.
 * `Representation.linearEquivAsModuleComp`: an isomorphism onto `ρ.asModule` restricts
@@ -50,6 +71,13 @@ theory counts, while the objects being classified are representations.
 * `TauCeti.toSkeleton_fdRepOf_toRepresentation_eq_iff`: two subrepresentations determine the same
   module-finite representation class exactly when their associated submodules are linearly
   equivalent.
+
+## Attribution
+
+`Representation.asModuleFG` and its characterisation lemmas are ported from PaperLib:
+`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Lattice.lean` in
+google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`),
+licensed under the Apache License 2.0.
 -/
 
 public section
@@ -71,6 +99,23 @@ theorem finrank_end_eq_finrank_moduleEnd {k G : Type*} [CommRing k] [Monoid G]
   -- The carrier instances of the forgotten object reduce to those of `V`; the named
   -- action comparison then identifies the two intertwining spaces.
   simpa only [forget₂_ρ] using! h
+
+/-- A one-dimensional finite-dimensional representation over a field has a one-dimensional
+endomorphism space. -/
+theorem finrank_end_eq_one_of_finrank_eq_one {k G : Type*} [Field k] [Monoid G] (V : FDRep k G)
+    (h : Module.finrank k V = 1) : Module.finrank k (V ⟶ V) = 1 := by
+  let M := Representation.asModule V.ρ
+  have hM1 : Module.finrank k M = 1 := (Representation.asModuleEquiv V.ρ).finrank_eq.trans h
+  have : Nontrivial M := Module.nontrivial_of_finrank_eq_succ hM1
+  have : FiniteDimensional k M := Module.finite_of_finrank_eq_succ hM1
+  let f : Module.End k[G] M →ₗ[k] Module.End k M := LinearMap.restrictScalarsₗ k k[G] M M k
+  have hf : Function.Injective f := LinearMap.restrictScalars_injective k
+  have : FiniteDimensional k (Module.End k[G] M) := .of_injective f hf
+  rw [finrank_end_eq_finrank_moduleEnd]
+  refine le_antisymm ?_ Module.finrank_pos
+  calc Module.finrank k (Module.End k[G] M) ≤ Module.finrank k (Module.End k M) :=
+        LinearMap.finrank_le_finrank_of_injective hf
+    _ = 1 := by rw [Module.finrank_linearMap, hM1]
 
 end FDRep
 
@@ -102,6 +147,38 @@ theorem _root_.Representation.finrank_moduleCat_asModule
         rfl }
   exact e.finrank_eq
 
+/-- A representation of `M` on an `F`-module, whose attached group-algebra module
+`ρ.asModule` is finitely generated over `F[M]` (the instance hypothesis
+`Module.Finite F[M] ρ.asModule`), bundled directly in `FGModuleCat F[M]` via
+`Representation.asModule`.
+
+Ported from PaperLib:
+`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Lattice.lean` in
+google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`),
+licensed under the Apache License 2.0. -/
+noncomputable abbrev _root_.Representation.asModuleFG {F M W : Type*} [CommRing F] [Monoid M]
+    [AddCommGroup W] [Module F W] (ρ : Representation F M W)
+    [Module.Finite F[M] ρ.asModule] :
+    FGModuleCat F[M] :=
+  FGModuleCat.of F[M] ρ.asModule
+
+/-- The bundled module `Representation.asModuleFG ρ` is the finitely generated module
+bundling of `ρ.asModule`. -/
+theorem _root_.Representation.asModuleFG_def {F M W : Type*} [CommRing F] [Monoid M]
+    [AddCommGroup W] [Module F W] (ρ : Representation F M W)
+    [Module.Finite F[M] ρ.asModule] :
+    Representation.asModuleFG ρ = FGModuleCat.of F[M] ρ.asModule :=
+  rfl
+
+/-- The bundled module underlying `Representation.asModuleFG ρ` is the `ModuleCat` bundling
+of `ρ.asModule`. -/
+@[simp]
+theorem _root_.Representation.asModuleFG_obj {F M W : Type*} [CommRing F] [Monoid M]
+    [AddCommGroup W] [Module F W] (ρ : Representation F M W)
+    [Module.Finite F[M] ρ.asModule] :
+    (Representation.asModuleFG ρ).obj = ModuleCat.of F[M] ρ.asModule :=
+  rfl
+
 namespace Representation
 
 section Semiring
@@ -123,11 +200,41 @@ theorem _root_.Representation.asModuleEquiv_symm_apply (x : V) :
     ρ.asModuleEquiv.symm x = x :=
   (rfl)
 
+/-- The `k[G]`-module of a representation on a free `k`-module is free over `k`, being `V` itself
+(`Representation.asModuleEquiv`). This complements Mathlib's instance for `Module.Finite`. -/
+instance [Module.Free k V] : Module.Free k ρ.asModule :=
+  .of_equiv ρ.asModuleEquiv.symm
+
 end Semiring
 
 variable {k G V W : Type*} [CommSemiring k] [Monoid G]
 variable [AddCommMonoid V] [Module k V] [AddCommMonoid W] [Module k W]
 variable {ρ : _root_.Representation k G V} {σ : _root_.Representation k G W}
+
+/-- The `k[G]`-module of a representation on a Noetherian `k`-module is Noetherian. -/
+instance _root_.Representation.isNoetherian_asModule [IsNoetherian k V] :
+    IsNoetherian k[G] ρ.asModule :=
+  isNoetherian_of_tower k (isNoetherian_of_linearEquiv ρ.asModuleEquiv.symm)
+
+/-- The `k[G]`-module of a representation on an Artinian `k`-module is Artinian. -/
+instance _root_.Representation.isArtinian_asModule [IsArtinian k V] :
+    IsArtinian k[G] ρ.asModule :=
+  isArtinian_of_tower k (isArtinian_of_linearEquiv ρ.asModuleEquiv.symm)
+
+/-- The `k[G]`-module of a representation on a finite `k`-module is finite. -/
+instance _root_.Representation.finite_asModule [Module.Finite k V] :
+    Module.Finite k[G] ρ.asModule :=
+  .of_restrictScalars_finite k k[G] ρ.asModule
+
+/-- **The action of `k[G]` on `V` is its action on `ρ.asModule`**, transported along
+`Representation.asModuleEquiv`. -/
+theorem _root_.Representation.asAlgebraHom_eq_conj_lsmul (ρ : _root_.Representation k G V)
+    (x : k[G]) :
+    ρ.asAlgebraHom x = ρ.asModuleEquiv.conj (Algebra.lsmul k k ρ.asModule x) := by
+  ext v
+  obtain ⟨y, rfl⟩ := ρ.asModuleEquiv.surjective v
+  rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply, Algebra.lsmul_coe,
+    _root_.Representation.asModuleEquiv_map_smul]
 
 /-- **Evaluation of the intertwining map attached to a `k[G]`-linear map.** This is the inverse
 direction of `Representation.IntertwiningMap.equivLinearMapAsModule_apply`, with the changes of
@@ -138,6 +245,21 @@ theorem _root_.Representation.IntertwiningMap.equivLinearMapAsModule_symm_apply
     ((_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ σ).symm f) v =
       σ.asModuleEquiv (f (ρ.asModuleEquiv.symm v)) :=
   (rfl)
+
+/-- **Surjectivity transfers across the module dictionary.** The `k[G]`-linear map that
+`Representation.IntertwiningMap.equivLinearMapAsModule` attaches to an intertwining map is
+surjective exactly when the intertwining map is. -/
+theorem _root_.Representation.IntertwiningMap.equivLinearMapAsModule_surjective_iff
+    (f : _root_.Representation.IntertwiningMap ρ σ) :
+    Function.Surjective (_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ σ f) ↔
+      Function.Surjective f := by
+  have h : ⇑(_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ σ f) =
+      σ.asModuleEquiv.symm ∘ f ∘ ρ.asModuleEquiv := by
+    ext x
+    rw [Function.comp_apply, Function.comp_apply, _root_.Representation.asModuleEquiv_apply,
+      _root_.Representation.asModuleEquiv_symm_apply,
+      _root_.Representation.IntertwiningMap.equivLinearMapAsModule_apply]
+  rw [h, EquivLike.comp_surjective, EquivLike.surjective_comp]
 
 /-- **A `k[G]`-linear isomorphism of the attached modules is an equivalence of representations.**
 The underlying intertwining map is the one attached by
@@ -203,6 +325,34 @@ theorem asModuleLinearEquivOfEquiv_equivOfAsModuleLinearEquiv
 theorem nonempty_equiv_iff :
     Nonempty (ρ.Equiv σ) ↔ Nonempty (ρ.asModule ≃ₗ[k[G]] σ.asModule) :=
   ⟨fun ⟨φ⟩ ↦ ⟨asModuleLinearEquivOfEquiv φ⟩, fun ⟨f⟩ ↦ ⟨equivOfAsModuleLinearEquiv f⟩⟩
+
+/-- Two representations are inequivalent exactly when the `k[G]`-modules they carry are not
+isomorphic. -/
+theorem isEmpty_equiv_iff :
+    IsEmpty (ρ.Equiv σ) ↔ IsEmpty (ρ.asModule ≃ₗ[k[G]] σ.asModule) := by
+  simp only [← not_nonempty_iff, nonempty_equiv_iff]
+
+variable (ρ) in
+/-- **A projective representation is a retract of a free representation.** If the `k[G]`-module
+underlying `ρ` is projective, then there is an intertwining map onto `ρ` out of the free
+representation `Representation.free k G V` on its carrier, together with an intertwining section. -/
+theorem _root_.Representation.exists_retract_free_of_projective
+    [Module.Projective k[G] ρ.asModule] :
+    ∃ (F : (_root_.Representation.free k G V).IntertwiningMap ρ)
+      (S : ρ.IntertwiningMap (_root_.Representation.free k G V)), ∀ v, F (S v) = v := by
+  -- Lift the identity of `ρ.asModule` along the surjection `Finsupp.linearCombination`, indexed by
+  -- the carrier `V`, to get a section; it is transported to the free representation below.
+  obtain ⟨s, hs⟩ := Module.projective_lifting_property
+    (Finsupp.linearCombination k[G] ρ.asModuleEquiv.symm) LinearMap.id
+    (Finsupp.linearCombination_surjective k[G] ρ.asModuleEquiv.symm.surjective)
+  refine ⟨(_root_.Representation.IntertwiningMap.equivLinearMapAsModule _ ρ).symm
+      (Finsupp.linearCombination k[G] ρ.asModuleEquiv.symm ∘ₗ
+        (_root_.Representation.finsuppLEquivFreeAsModule k G V).symm.toLinearMap),
+    (_root_.Representation.IntertwiningMap.equivLinearMapAsModule ρ _).symm
+      ((_root_.Representation.finsuppLEquivFreeAsModule k G V).toLinearMap ∘ₗ s), fun v => ?_⟩
+  simp only [_root_.Representation.IntertwiningMap.equivLinearMapAsModule_symm_apply,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+  rw [← LinearMap.comp_apply, hs, LinearMap.id_apply, LinearEquiv.apply_symm_apply]
 
 variable (ρ σ) in
 /-- **The module of a product representation is equivalent to the product of the modules.** -/

@@ -9,13 +9,17 @@ public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Algebra.Group.Submonoid.MulAction
 public import Mathlib.GroupTheory.GroupAction.ConjAct
+public import Mathlib.GroupTheory.GroupAction.IterateAct
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Constructions
+public import Mathlib.Topology.Sets.Opens
 public import Mathlib.Topology.LocallyFinite
+public import Mathlib.Topology.OpenPartialHomeomorph.Basic
 
+import Mathlib.Topology.Connected.Clopen
 import TauCeti.Topology.Compactness.Compact
 
 /-!
@@ -24,35 +28,58 @@ import TauCeti.Topology.Compactness.Compact
 This file records generic instances for actions on a topological space that typeclass search
 cannot otherwise reach, and continuity of maps equal to fixed-element scalar actions.
 A trivial action, fixing every point, is jointly continuous for any topologies.
-A continuous monoid action on a Hausdorff space has closed fixed sets, and a group action with
-continuous orbit maps on a `T₁` space has closed point stabilisers. If every orbit of a group
-action is open, then every orbit is also closed.
+A continuous monoid action on a Hausdorff space has closed fixed sets, both of single elements and
+of the whole monoid, and a group action with continuous orbit maps on a `T₁` space has closed
+point stabilisers. A continuous action of a compact monoid has compact orbits. If every orbit of
+a group action is open, then every orbit is also closed, and if a set meets only finitely many
+orbits, all closed, then every orbit is open and closed in that set.
+Scaling by a nonzero element of a group with zero commutes with taking the frontier.
 A submonoid, and hence a subgroup, inherits `ContinuousConstSMul` from
-an ambient scalar action; and a properly discontinuous action has `Finite` point stabilisers.
+an ambient scalar action, and the `ℕ`-action `IterateMulAct f` of a continuous map is by
+continuous maps; and a properly discontinuous action has `Finite` point stabilisers.
 It also records that a properly discontinuous scalar family on a nonempty σ-compact space is
 countable, and that the translates of a compact set under it form a locally finite family.
 Conversely, for a scalar action of a `T₁` topological space `G` with continuous orbit maps, local
 finiteness of the translates of any nonempty set forces the topology on `G` to be discrete.
 Likewise, a nonempty open set disjoint from all of its nontrivial translates forces the acting
 group, with any topology for which the orbit maps are continuous, to be discrete, and on such a
-set the orbit projection is an open embedding.
+set the orbit projection is an open embedding. More generally, on any open set where it is
+injective, the orbit projection is an open partial homeomorphism onto its image.
 
 ## Main results
 
 * `TauCeti.continuousSMul_of_forall_smul_eq_self`: a trivial action is jointly continuous.
+* `TauCeti.continuousConstSMul_of_smul_apply`: an action on functions `I → S` given by
+  `(g • ω) i = ω (g⁻¹ • i)` is by continuous maps for the product topology.
 * `Submonoid.continuousConstSMul` and `TauCeti.Subgroup.continuousConstSMul`: continuity
   in the point is inherited by a submonoid, hence by a subgroup.
+* `IterateMulAct.continuousConstSMul`: the iterates of a continuous map act by continuous maps.
 * `Continuous.properlyDiscontinuousSMul`: proper discontinuity pulls back along a continuous
   equivariant map; in particular (`SubMulAction.properlyDiscontinuousSMul`) it is inherited by
   every invariant subspace.
+* `Function.Injective.properlyDiscontinuousSMul`: proper discontinuity pulls back along an
+  injective map of acting types that is compatible with the actions.
+* `MulActionHom.properlyDiscontinuousSMul`: both at once, proper discontinuity pulls back along a
+  continuous map equivariant along an injective map of acting types.
+* `Function.Surjective.properlyDiscontinuousSMul`: proper discontinuity pushes forward along a
+  surjective map of acting types that is compatible with the actions.
 * `TauCeti.properlyDiscontinuousSMul_of_conjAct_smul_eq`: a conjugate `g H g⁻¹` of a
   properly discontinuous subgroup `H` acts properly discontinuously.
 * `TauCeti.isOpen_setOf_forall_smul_mem`: under a continuous action of a compact space, the
   points whose whole orbit lies in an open set form an open set.
+* `TopologicalSpace.Opens.invariantCore`: the largest invariant open subset of an open set, under
+  a continuous action of a compact monoid, together with the restricted action on it.
+* `TauCeti.isCompact_orbit`: every orbit of a continuous action of a compact monoid is compact.
 * `TauCeti.isClosed_stabilizer`: the stabilizer of a point with continuous orbit map in a `T₁`
   space is closed.
 * `TauCeti.isClosed_orbit_of_forall_isOpen_orbit`: if every orbit of a group action is open,
   then every orbit is closed.
+* `TauCeti.isClopen_preimage_val_orbit_of_finite`: if a set meets finitely many orbits, all
+  closed, then every orbit is open and closed in the set.
+* `TauCeti.frontier_smul₀`: `frontier (c • s) = c • frontier s` for `c ≠ 0`.
+* `TauCeti.specializes_iff_orbit_subset_closure_orbit`: in the orbit space of a group acting by
+  homeomorphisms, `q ⤳ q'` exactly when the orbit `q'` lies in the closure of the orbit `q`, with
+  the additive form `TauCeti.specializes_iff_addOrbit_subset_closure_addOrbit`.
 * `TauCeti.finite_stabilizer_of_properlyDiscontinuousSMul`: a properly discontinuous action has
   finite point stabilisers, as an instance rather than as `Set.Finite` of the carrier.
 * `TauCeti.countable_of_properlyDiscontinuousSMul`: a properly discontinuous scalar family on a
@@ -65,6 +92,8 @@ set the orbit projection is an open embedding.
   under such an action of a group is closed.
 * `TauCeti.isOpenEmbedding_quotientMk_domRestrict_of_disjoint_smul`: the orbit projection is an
   open embedding on an open set disjoint from its nontrivial translates.
+* `TauCeti.quotientMkOn`: the orbit projection restricted to an open set on which it is
+  injective, as an open partial homeomorphism onto its image.
 * `TauCeti.discreteTopology_of_disjoint_smul`: the existence of a nonempty such open set makes the
   acting group discrete.
 -/
@@ -88,10 +117,27 @@ theorem continuousSMul_of_forall_smul_eq_self {G M : Type*} [TopologicalSpace G]
     [TopologicalSpace M] [SMul G M] (h : ∀ (g : G) (m : M), g • m = m) : ContinuousSMul G M :=
   ⟨continuous_snd.congr fun p ↦ (h p.1 p.2).symm⟩
 
+/-- An action on functions `I → S` given by `(g • ω) i = ω (g⁻¹ • i)`, such as Mathlib's
+`arrowAction`, is by continuous maps for the product topology. -/
+theorem continuousConstSMul_of_smul_apply {Γ I S : Type*} [Group Γ] [MulAction Γ I]
+    [TopologicalSpace S] [SMul Γ (I → S)]
+    (hσ : ∀ (g : Γ) (ω : I → S) i, (g • ω) i = ω (g⁻¹ • i)) : ContinuousConstSMul Γ (I → S) where
+  continuous_const_smul g := by
+    rw [show (fun ω : I → S => g • ω) = fun ω i => ω (g⁻¹ • i) from
+      funext fun ω => funext (hσ g ω)]
+    exact continuous_pi fun i => continuous_apply _
+
 /-- The fixed set of an element acting continuously on a Hausdorff space is closed. -/
 theorem isClosed_fixedBy {M X : Type*} [Monoid M] [MulAction M X] [TopologicalSpace X]
     [T2Space X] [ContinuousConstSMul M X] (g : M) : IsClosed (MulAction.fixedBy X g) :=
   isClosed_eq (continuous_const_smul g) continuous_id
+
+/-- The common fixed set of a monoid acting continuously on a Hausdorff space is closed. -/
+theorem isClosed_fixedPoints_of_continuousConstSMul {M X : Type*} [Monoid M]
+    [MulAction M X] [TopologicalSpace X] [T2Space X] [ContinuousConstSMul M X] :
+    IsClosed (MulAction.fixedPoints M X) := by
+  rw [MulAction.fixed_eq_iInter_fixedBy]
+  exact isClosed_iInter isClosed_fixedBy
 
 /-- The stabilizer of a point is closed when its orbit map `g ↦ g • x` is continuous and points
 are closed: it is the preimage of `{x}` under the orbit map. -/
@@ -109,8 +155,16 @@ theorem isOpen_setOf_forall_smul_mem {G X : Type*} [SMul G X] [TopologicalSpace 
   isOpen_forall_prodMk_mem (ι := id) continuous_id
     (hs.preimage (continuous_snd.smul continuous_fst))
 
+/-- Every orbit of a jointly continuous action of a compact monoid is compact: it is the image of
+the compact monoid under the orbit map. -/
+theorem isCompact_orbit {G X : Type*} [Monoid G] [MulAction G X] [TopologicalSpace G]
+    [CompactSpace G] [TopologicalSpace X] [ContinuousSMul G X] (x : X) :
+    IsCompact (MulAction.orbit G x) :=
+  isCompact_range (continuous_id.smul continuous_const)
+
 /-- If every orbit of a group action is open, then every orbit is also closed: its complement is
 the union of the other orbits. -/
+@[to_additive isClosed_addOrbit_of_forall_isOpen_addOrbit]
 theorem isClosed_orbit_of_forall_isOpen_orbit {G X : Type*} [Group G] [MulAction G X]
     [TopologicalSpace X] (h : ∀ x : X, IsOpen (MulAction.orbit G x)) (x : X) :
     IsClosed (MulAction.orbit G x) := by
@@ -118,6 +172,69 @@ theorem isClosed_orbit_of_forall_isOpen_orbit {G X : Type*} [Group G] [MulAction
   refine Filter.mem_of_superset ((h z).mem_nhds (MulAction.mem_orbit_self z)) fun w hw hwx ↦ hz ?_
   rw [← (MulAction.orbit_eq_iff.2 hw).symm.trans (MulAction.orbit_eq_iff.2 hwx)]
   exact MulAction.mem_orbit_self z
+
+/-- If every orbit of a group action on a preconnected space is open, there is only one orbit. -/
+@[to_additive addOrbit_eq_univ_of_forall_isOpen_addOrbit]
+theorem orbit_eq_univ_of_forall_isOpen_orbit {G X : Type*} [Group G] [MulAction G X]
+    [TopologicalSpace X] [PreconnectedSpace X] (h : ∀ x : X, IsOpen (MulAction.orbit G x))
+    (x : X) : MulAction.orbit G x = Set.univ :=
+  IsClopen.eq_univ ⟨isClosed_orbit_of_forall_isOpen_orbit h x, h x⟩
+    (MulAction.nonempty_orbit x)
+
+/-- If a set `s` meets only finitely many orbits of a group action, and the orbits of its points
+are closed, then every orbit is open and closed in `s`: inside `s`, its complement is the union
+of the finitely many other orbits meeting `s`, and it is empty or the orbit of a point of `s`. -/
+theorem isClopen_preimage_val_orbit_of_finite {G X : Type*} [Group G] [MulAction G X]
+    [TopologicalSpace X] {s : Set X} (hfin : (MulAction.orbit G '' s).Finite)
+    (hclosed : ∀ y ∈ s, IsClosed (MulAction.orbit G y)) (x : X) :
+    IsClopen ((↑) ⁻¹' MulAction.orbit G x : Set s) := by
+  refine ⟨?_, ?_⟩
+  · -- The orbit of `x` misses `s`, or it is the orbit of a point of `s`.
+    by_cases h : ∃ y : s, (y : X) ∈ MulAction.orbit G x
+    · obtain ⟨y, hy⟩ := h
+      rw [← MulAction.orbit_eq_iff.2 hy]
+      exact (hclosed y y.property).preimage continuous_subtypeVal
+    · convert isClosed_empty
+      exact Set.eq_empty_of_forall_notMem fun y hy ↦ h ⟨y, hy⟩
+  have hD : IsClosed (⋃ O ∈ MulAction.orbit G '' s \ {MulAction.orbit G x}, O) :=
+    hfin.sdiff.isClosed_biUnion fun _ hO ↦ by
+      obtain ⟨q, hq, rfl⟩ := hO.1
+      exact hclosed q hq
+  convert hD.isOpen_compl.preimage continuous_subtypeVal using 1
+  ext ⟨y, hy⟩
+  refine ⟨fun hyx hyD ↦ ?_, fun hyD ↦ by_contra fun hyx ↦ hyD ?_⟩
+  · -- A point of the orbit of `x` lies in no other orbit.
+    obtain ⟨_, ⟨⟨q, -, rfl⟩, hne⟩, hyq⟩ := Set.mem_iUnion₂.mp hyD
+    exact hne (by rw [Set.mem_singleton_iff, ← MulAction.orbit_eq_iff.mpr hyq,
+      MulAction.orbit_eq_iff.mpr hyx])
+  · -- Otherwise the orbit of `y` would be another orbit containing `y`.
+    exact Set.mem_biUnion ⟨Set.mem_image_of_mem _ hy, fun h' ↦
+      hyx (Set.mem_singleton_iff.mp h' ▸ MulAction.mem_orbit_self y)⟩ (MulAction.mem_orbit_self y)
+
+/-- Scaling by a nonzero element of a group with zero commutes with taking the frontier, as
+Mathlib's `interior_smul₀` and `closure_smul₀'` do for interior and closure. -/
+theorem frontier_smul₀ {G₀ X : Type*} [GroupWithZero G₀] [MulAction G₀ X] [TopologicalSpace X]
+    [ContinuousConstSMul G₀ X] {c : G₀} (hc : c ≠ 0) (s : Set X) :
+    frontier (c • s) = c • frontier s :=
+  ((Homeomorph.smulOfNeZero c hc).image_frontier s).symm
+
+/-- **Specialization of orbits.** For a group acting by homeomorphisms, one point of the orbit space
+specializes to another exactly when the second orbit lies in the closure of the first. The orbit
+projection is an open quotient map, so it commutes with taking closures of saturated sets. -/
+@[to_additive specializes_iff_addOrbit_subset_closure_addOrbit
+  /-- **Specialization of orbits.** For an additive group acting by homeomorphisms, one point of
+  the orbit space specializes to another exactly when the second orbit lies in the closure of the
+  first. -/]
+theorem specializes_iff_orbit_subset_closure_orbit {G X : Type*} [Group G] [MulAction G X]
+    [TopologicalSpace X] [ContinuousConstSMul G X] {q q' : MulAction.orbitRel.Quotient G X} :
+    q ⤳ q' ↔ q'.orbit ⊆ closure q.orbit := by
+  have hπ := MulAction.isOpenQuotientMap_quotientMk (Γ := G) (T := X)
+  have horbit (p : MulAction.orbitRel.Quotient G X) :
+      p.orbit = Quotient.mk (MulAction.orbitRel G X) ⁻¹' {p} :=
+    Set.ext fun _ ↦ MulAction.orbitRel.Quotient.mem_orbit
+  rw [horbit, horbit, ← hπ.isOpenMap.preimage_closure_eq_closure_preimage hπ.continuous,
+    Set.preimage_subset_preimage_iff (hπ.surjective.range_eq ▸ Set.subset_univ _),
+    Set.singleton_subset_iff, specializes_iff_mem_closure]
 
 section DisjointTranslates
 
@@ -147,12 +264,51 @@ theorem isOpenEmbedding_quotientMk_domRestrict_of_disjoint_smul (hU_open : IsOpe
     IsOpenEmbedding
       (U.domRestrict (Quotient.mk'' : X → MulAction.orbitRel.Quotient G X)) := by
   refine .of_continuous_injective_isOpenMap
-    (continuous_quot_mk.comp continuous_subtype_val) ?_
+    (continuous_quot_mk.comp continuous_subtypeVal) ?_
     (MulAction.isOpenQuotientMap_quotientMk.isOpenMap.domRestrict hU_open)
   intro x y hxy
-  exact Subtype.ext (injOn_quotientMk_of_disjoint_smul hU x.2 y.2 hxy)
+  exact Subtype.ext (injOn_quotientMk_of_disjoint_smul hU x.property y.property hxy)
 
 end DisjointTranslates
+
+section QuotientMkOn
+
+open Set
+
+variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X] [ContinuousConstSMul G X]
+  [Nonempty X] {s : Set X} (hs : IsOpen s)
+  (hinj : InjOn (Quotient.mk (MulAction.orbitRel G X)) s)
+
+/-- The orbit projection restricted to an open set on which it is injective, as an open partial
+homeomorphism onto the image. -/
+noncomputable def quotientMkOn :
+    OpenPartialHomeomorph X (MulAction.orbitRel.Quotient G X) :=
+  OpenPartialHomeomorph.ofContinuousOpen (hinj.toPartialEquiv _ s) continuous_quot_mk.continuousOn
+    isOpenMap_quotient_mk'_mul hs
+
+/-- The source of `TauCeti.quotientMkOn` is the given open set. -/
+@[simp]
+theorem quotientMkOn_source : (quotientMkOn hs hinj).source = s :=
+  (rfl)
+
+/-- The target of `TauCeti.quotientMkOn` is the image of the open set in the orbit space. -/
+@[simp]
+theorem quotientMkOn_target :
+    (quotientMkOn hs hinj).target = Quotient.mk (MulAction.orbitRel G X) '' s :=
+  (rfl)
+
+/-- `TauCeti.quotientMkOn` is the orbit projection. -/
+@[simp]
+theorem coe_quotientMkOn : ⇑(quotientMkOn hs hinj) = Quotient.mk (MulAction.orbitRel G X) :=
+  (rfl)
+
+/-- The inverse of `TauCeti.quotientMkOn` picks the representative in the open set. -/
+@[simp]
+theorem coe_quotientMkOn_symm :
+    ⇑(quotientMkOn hs hinj).symm = Function.invFunOn (Quotient.mk (MulAction.orbitRel G X)) s :=
+  (rfl)
+
+end QuotientMkOn
 
 section DisjointTranslatesAdd
 
@@ -182,10 +338,10 @@ theorem isOpenEmbedding_quotientMk_domRestrict_of_disjoint_vadd (hU_open : IsOpe
     IsOpenEmbedding
       (U.domRestrict (Quotient.mk'' : X → AddAction.orbitRel.Quotient A X)) := by
   refine .of_continuous_injective_isOpenMap
-    (continuous_quot_mk.comp continuous_subtype_val) ?_
+    (continuous_quot_mk.comp continuous_subtypeVal) ?_
     (AddAction.isOpenQuotientMap_quotientMk.isOpenMap.domRestrict hU_open)
   intro x y hxy
-  exact Subtype.ext (injOn_quotientMk_of_disjoint_vadd hU x.2 y.2 hxy)
+  exact Subtype.ext (injOn_quotientMk_of_disjoint_vadd hU x.property y.property hxy)
 
 end DisjointTranslatesAdd
 
@@ -270,6 +426,22 @@ instance continuousConstSMul {G X : Type*} [Group G] [TopologicalSpace X] [SMul 
 
 end Subgroup
 
+/-- The `ℕ`-action of the iterates of a continuous map is by continuous maps. -/
+@[to_additive /-- The additive `ℕ`-action of the iterates of a continuous map is by continuous
+maps. -/]
+theorem _root_.IterateMulAct.continuousConstSMul {X : Type*} [TopologicalSpace X] {f : X → X}
+    (hf : Continuous f) : ContinuousConstSMul (IterateMulAct f) X :=
+  ⟨fun ⟨n⟩ ↦ by simpa only [IterateMulAct.mk_smul] using hf.iterate n⟩
+
+/-- The `ℕ`-action of the iterates of a bundled continuous map, such as a homeomorphism, is by
+continuous maps. -/
+@[to_additive /-- The additive `ℕ`-action of the iterates of a bundled continuous map, such as a
+homeomorphism, is by continuous maps. -/]
+instance _root_.IterateMulAct.instContinuousConstSMul {F X : Type*} [TopologicalSpace X]
+    [FunLike F X X] [ContinuousMapClass F X X] (f : F) :
+    ContinuousConstSMul (IterateMulAct ⇑f) X :=
+  IterateMulAct.continuousConstSMul (map_continuous f)
+
 open scoped Pointwise in
 /-- **Conjugation preserves proper discontinuity**: if `H'` is the conjugate `g H g⁻¹` of a
 subgroup `H` acting properly discontinuously, then `H'` acts properly discontinuously, since
@@ -283,13 +455,13 @@ theorem properlyDiscontinuousSMul_of_conjAct_smul_eq {G X : Type*} [Group G] [To
     let φ : H → (ConjAct.toConjAct g • H : _root_.Subgroup G) := fun k ↦
       ⟨g * k * g⁻¹, by
         simpa [ConjAct.toConjAct_smul] using
-          _root_.Subgroup.smul_mem_pointwise_smul _ (ConjAct.toConjAct g) H k.2⟩
+          _root_.Subgroup.smul_mem_pointwise_smul _ (ConjAct.toConjAct g) H k.property⟩
     refine ((ProperlyDiscontinuousSMul.finite_disjoint_inter_image (Γ := H)
       (hK.image (continuous_const_smul g⁻¹)) (hL.image (continuous_const_smul g⁻¹))).image
         φ).subset ?_
     intro k hk
     have hk' : g⁻¹ * k * g ∈ H := by
-      have := _root_.Subgroup.mem_pointwise_smul_iff_inv_smul_mem.mp k.2
+      have := _root_.Subgroup.mem_pointwise_smul_iff_inv_smul_mem.mp k.property
       rwa [← ConjAct.toConjAct_inv, ConjAct.toConjAct_smul, inv_inv] at this
     refine ⟨⟨g⁻¹ * k * g, hk'⟩, ?_, Subtype.ext (by simp [φ, mul_assoc])⟩
     -- a point `x ∈ K` with `k • x ∈ L` gives `g⁻¹ • x ∈ g⁻¹ • K` moved into `g⁻¹ • L`
@@ -298,6 +470,26 @@ theorem properlyDiscontinuousSMul_of_conjAct_smul_eq {G X : Type*} [Group G] [To
     simp [_root_.Subgroup.smul_def, mul_smul]
 
 end TauCeti
+
+/-- **Proper discontinuity pulls back along continuous equivariant maps over injective maps of
+acting types.** If `φ : M → N` is injective, `f : X → Y` is continuous with
+`f (m • x) = φ m • f x`, and `N` acts properly discontinuously on `Y`, then `M` acts properly
+discontinuously on `X`. Its special cases are `Continuous.properlyDiscontinuousSMul` (where
+`φ = id`) and `Function.Injective.properlyDiscontinuousSMul` (where `f = id`). -/
+@[to_additive
+/-- **Proper discontinuity pulls back along continuous equivariant maps over injective maps of
+acting types.** If `φ : M → N` is injective, `f : X → Y` is continuous with
+`f (m +ᵥ x) = φ m +ᵥ f x`, and `N` acts properly discontinuously on `Y`, then `M` acts properly
+discontinuously on `X`. -/]
+theorem MulActionHom.properlyDiscontinuousSMul {M N X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [SMul M X] [SMul N Y] [ProperlyDiscontinuousSMul N Y] {φ : M → N}
+    (hφ : Function.Injective φ) (f : X →ₑ[φ] Y) (hf : Continuous f) :
+    ProperlyDiscontinuousSMul M X where
+  finite_disjoint_inter_image {K L} hK hL := by
+    refine ((ProperlyDiscontinuousSMul.finite_disjoint_inter_image (Γ := N) (hK.image hf)
+      (hL.image hf)).preimage hφ.injOn).subset ?_
+    rintro m ⟨_, ⟨x, hx, rfl⟩, hxL⟩
+    exact ⟨f (m • x), ⟨f x, ⟨x, hx, rfl⟩, (map_smulₛₗ f m x).symm⟩, ⟨m • x, hxL, rfl⟩⟩
 
 /-- **Proper discontinuity pulls back along continuous equivariant maps.** If `f : X → Y` is
 continuous and commutes with the actions of `G`, and `G` acts properly discontinuously on `Y`,
@@ -310,19 +502,46 @@ on `Y`, then `G` acts properly discontinuously on `X`. -/]
 theorem Continuous.properlyDiscontinuousSMul {G X Y : Type*} [TopologicalSpace X]
     [TopologicalSpace Y] [SMul G X] [SMul G Y] [ProperlyDiscontinuousSMul G Y] {f : X → Y}
     (hf : Continuous f) (hsmul : ∀ (g : G) (x : X), f (g • x) = g • f x) :
-    ProperlyDiscontinuousSMul G X where
+    ProperlyDiscontinuousSMul G X :=
+  (⟨f, hsmul⟩ : X →ₑ[@id G] Y).properlyDiscontinuousSMul Function.injective_id hf
+
+/-- **Proper discontinuity pulls back along injective maps of acting types.** If `f : M → N` is
+injective, each `m` acts as `f m` does, and `N` acts properly discontinuously on `X`, then so does
+`M`: the elements of `M` moving a compact `K` to meet a compact `L` form the preimage under `f` of
+the finitely many such elements of `N`. -/
+@[to_additive
+/-- **Proper discontinuity pulls back along injective maps of acting types.** If `f : M → N` is
+injective, each `m` acts as `f m` does, and `N` acts properly discontinuously on `X`, then so does
+`M`. -/]
+theorem Function.Injective.properlyDiscontinuousSMul {M N X : Type*} [TopologicalSpace X]
+    [SMul M X] [SMul N X] [ProperlyDiscontinuousSMul N X] {f : M → N} (hf : Injective f)
+    (hsmul : ∀ (m : M) (x : X), f m • x = m • x) : ProperlyDiscontinuousSMul M X :=
+  (⟨id, fun m x ↦ (hsmul m x).symm⟩ : X →ₑ[f] X).properlyDiscontinuousSMul hf continuous_id
+
+/-- **Proper discontinuity pushes forward along surjective maps of acting types.** If
+`f : M → N` is surjective, each `f m` acts as `m` does, and `M` acts properly discontinuously on
+`X`, then so does `N`: the elements of `N` moving a compact `K` to meet a compact `L` are images
+of the finitely many such elements of `M`. -/
+@[to_additive
+/-- **Proper discontinuity pushes forward along surjective maps of acting types.** If
+`f : M → N` is surjective, each `f m` acts as `m` does, and `M` acts properly discontinuously on
+`X`, then so does `N`. -/]
+theorem Function.Surjective.properlyDiscontinuousSMul {M N X : Type*} [TopologicalSpace X]
+    [SMul M X] [SMul N X] [ProperlyDiscontinuousSMul M X] {f : M → N} (hf : Surjective f)
+    (hsmul : ∀ (m : M) (x : X), f m • x = m • x) : ProperlyDiscontinuousSMul N X where
   finite_disjoint_inter_image {K L} hK hL := by
-    refine (ProperlyDiscontinuousSMul.finite_disjoint_inter_image (Γ := G) (hK.image hf)
-      (hL.image hf)).subset ?_
-    rintro g ⟨_, ⟨x, hx, rfl⟩, hxL⟩
-    exact ⟨f (g • x), ⟨f x, ⟨x, hx, rfl⟩, (hsmul g x).symm⟩, ⟨g • x, hxL, rfl⟩⟩
+    refine ((ProperlyDiscontinuousSMul.finite_disjoint_inter_image (Γ := M) hK hL).image
+      f).subset ?_
+    intro n hn
+    obtain ⟨m, rfl⟩ := hf n
+    exact ⟨m, by simpa only [Set.mem_ofPred_eq, hsmul] using hn, rfl⟩
 
 namespace SubMulAction
 
 /-- A properly discontinuous action remains properly discontinuous on every invariant subspace. -/
 theorem properlyDiscontinuousSMul {G X : Type*} [TopologicalSpace X] [SMul G X]
     [ProperlyDiscontinuousSMul G X] (S : SubMulAction G X) : ProperlyDiscontinuousSMul G S :=
-  continuous_subtype_val.properlyDiscontinuousSMul fun _ _ ↦ rfl
+  continuous_subtypeVal.properlyDiscontinuousSMul fun _ _ ↦ rfl
 
 end SubMulAction
 
@@ -336,13 +555,13 @@ carrier. That form does not drive typeclass search, so a count through `Nat.card
 junk value `0` on an infinite type — has to bridge to `Finite` by hand at each use. This does it
 once, for every properly discontinuous action.
 
-For an action of a subgroup of `GL(2, ℝ)` no further instance is needed: Mathlib's
-`Subgroup.IsArithmetic.properlyDiscontinuous` supplies proper discontinuity for an arithmetic
-`𝒢 ≤ GL(2, ℝ)`, and the image of a finite-index `Γ ≤ SL(2, ℤ)` is arithmetic, so both shapes
-reach `Finite` through this instance alone. The stabiliser of a point under `SL(2, ℤ)` itself is
-*not* one of those shapes — `SL(2, ℤ)` is a type, not a `Subgroup (GL (Fin 2) ℝ)`, so there is no
-`ProperlyDiscontinuousSMul SL(2, ℤ) ℍ` to apply — and stays with the hand-proved
-`TauCeti.ModularGroup.finite_stabilizer`. -/
+The modular stabilisers need no further instance: Mathlib's
+`Subgroup.IsArithmetic.properlyDiscontinuous` makes an arithmetic `𝒢 ≤ GL(2, ℝ)` act properly
+discontinuously on `ℍ`, and `TauCeti.ModularGroup.properlyDiscontinuousSMul` does the same for
+`SL(2, ℤ)` itself. Its module, `TauCeti.NumberTheory.ModularForms.ProperlyDiscontinuous`, also
+re-exports `Mathlib.Topology.Algebra.Group.DiscontinuousSubgroup`, whose instance passes proper
+discontinuity to every subgroup, so with that import the point stabilisers of `SL(2, ℤ)` and of
+each of its subgroups reach `Finite` through this instance. -/
 @[to_additive
 /-- **A properly discontinuous additive action has finite point stabilisers**, as a `Finite`
 instance. Mathlib's `ProperlyDiscontinuousVAdd.finite_stabilizer` states it as `Set.Finite` of
@@ -411,3 +630,67 @@ theorem isClosed_iUnion_smul_of_isCompact (hS : IsCompact S) (hS' : IsClosed S) 
 end IsClosedIUnion
 
 end TauCeti
+
+namespace TopologicalSpace.Opens
+
+section SMul
+
+variable (G : Type*) {X : Type*} [TopologicalSpace G] [CompactSpace G] [TopologicalSpace X]
+  [SMul G X] [ContinuousSMul G X]
+
+/-- The **invariant core** of an open set `U` under a jointly continuous action of a compact space
+`G`: the open set of points whose whole orbit lies in `U`. For a monoid action it is the largest
+invariant open subset of `U` (`TopologicalSpace.Opens.invariantCore_le`,
+`TopologicalSpace.Opens.smul_mem_invariantCore`, `TopologicalSpace.Opens.le_invariantCore_iff`),
+and the monoid acts on it. -/
+def invariantCore (U : Opens X) : Opens X :=
+  ⟨{x | ∀ g : G, g • x ∈ U}, TauCeti.isOpen_setOf_forall_smul_mem U.isOpen⟩
+
+variable {G}
+
+@[simp]
+theorem mem_invariantCore {U : Opens X} {x : X} : x ∈ U.invariantCore G ↔ ∀ g : G, g • x ∈ U :=
+  Iff.rfl
+
+/-- An open set lies in the invariant core of `U` exactly when every translate of it lies in `U`. -/
+theorem le_invariantCore_iff {U V : Opens X} :
+    V ≤ U.invariantCore G ↔ ∀ g : G, ∀ x ∈ V, g • x ∈ U :=
+  ⟨fun h g _ hx ↦ mem_invariantCore.1 (h hx) g, fun h _ hx ↦ mem_invariantCore.2 fun g ↦ h g _ hx⟩
+
+/-- Taking invariant cores preserves inclusions of open sets. -/
+theorem invariantCore_mono : Monotone (invariantCore G : Opens X → Opens X) :=
+  fun _ _ h ↦ le_invariantCore_iff.2 fun g _ hx ↦ h (mem_invariantCore.1 hx g)
+
+end SMul
+
+variable {G X : Type*} [Monoid G] [TopologicalSpace G] [CompactSpace G] [TopologicalSpace X]
+  [MulAction G X] [ContinuousSMul G X]
+
+variable (G) in
+/-- The invariant core of an open set is contained in it. -/
+theorem invariantCore_le (U : Opens X) : U.invariantCore G ≤ U := fun x hx ↦ by
+  simpa using mem_invariantCore.1 hx 1
+
+/-- The invariant core of an open set is invariant. -/
+theorem smul_mem_invariantCore {U : Opens X} {x : X} (hx : x ∈ U.invariantCore G) (g : G) :
+    g • x ∈ U.invariantCore G :=
+  mem_invariantCore.2 fun h ↦ by simpa [smul_smul] using mem_invariantCore.1 hx (h * g)
+
+/-- An open set equals its invariant core exactly when it is invariant. -/
+theorem invariantCore_eq_self_iff {U : Opens X} :
+    U.invariantCore G = U ↔ ∀ g : G, ∀ x ∈ U, g • x ∈ U :=
+  (invariantCore_le G U).ge_iff_eq.symm.trans le_invariantCore_iff
+
+/-- A monoid acting continuously on `X` acts on the invariant core of every open subset. -/
+instance (U : Opens X) : MulAction G (U.invariantCore G) where
+  smul g x := ⟨g • (x : X), smul_mem_invariantCore x.property g⟩
+  one_smul x := Subtype.ext (one_smul G (x : X))
+  mul_smul g h x := Subtype.ext (mul_smul g h (x : X))
+
+/-- The action on the invariant core is the restriction of the action on `X`. -/
+@[simp, norm_cast]
+theorem coe_smul_invariantCore (U : Opens X) (g : G) (x : U.invariantCore G) :
+    ((g • x : U.invariantCore G) : X) = g • (x : X) :=
+  rfl
+
+end TopologicalSpace.Opens

@@ -223,7 +223,7 @@ the residue field map of `g⁻¹` at `y`, which makes this a left action. It is 
 `SpecMap_residueAction_fromSpecResidueField`, and its kernel is the inertia group
 (`ker_residueAction`). -/
 noncomputable def residueAction (y : Y) : decomposition σ y →* Aut (Y.residueField y) where
-  toFun g := .of (residueIso σ g.2)
+  toFun g := .of (residueIso σ g.property)
   map_one' := by
     ext1
     refine Iso.ext (Scheme.eq_of_SpecMap_comp_fromSpecResidueField ?_)
@@ -239,7 +239,7 @@ is compatible with the canonical morphism `Spec κ(y) ⟶ Y` and the action of `
 theorem SpecMap_residueAction_fromSpecResidueField (y : Y) (g : decomposition σ y) :
     Spec.map (residueAction σ y g).asIso.hom ≫ Y.fromSpecResidueField y =
       Y.fromSpecResidueField y ≫ (σ (g : G)⁻¹).asIso.hom :=
-  SpecMap_residueIso_fromSpecResidueField σ g.2
+  SpecMap_residueIso_fromSpecResidueField σ g.property
 
 /-- The inertia group is the kernel of the action of the decomposition group on the residue
 field. -/
@@ -314,7 +314,7 @@ noncomputable def residueAlgAction (hπ : ∀ g : G, (σ g).asIso.hom ≫ π = �
     letI := (π.residueFieldMap y).hom.toAlgebra
     decomposition σ y →* (Y.residueField y ≃ₐ[X.residueField (π y)] Y.residueField y) :=
   letI := (π.residueFieldMap y).hom.toAlgebra
-  { toFun g := AlgEquiv.ofRingEquiv (f := (residueAction σ y g).asIso.commRingCatIsoToRingEquiv)
+  { toFun g := AlgEquiv.ofCommutes (e := (residueAction σ y g).asIso.commRingCatIsoToRingEquiv)
       fun a ↦ congr(($(residueFieldMap_comp_residueAction σ π y g (hπ g))).hom a)
     map_one' := by ext; simp [Iso.commRingCatIsoToRingEquiv]
     map_mul' g h := by ext; simp [Iso.commRingCatIsoToRingEquiv] }

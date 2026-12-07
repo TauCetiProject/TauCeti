@@ -52,6 +52,8 @@ The shift closure is the home of the matrix entries of one-sided twisted complex
 * `TauCeti.DGShiftClosure.homComplexData`: its explicit Hom-complex data.
 * `TauCeti.DGShiftClosure.dgHomEquiv`: degree-`n` morphisms `X[r] ⟶ Y[s]` are degree-`n + s - r`
   morphisms `X ⟶ Y`.
+* `TauCeti.DGShiftClosure.dgHomComplexIso`: the isomorphism
+  `Hom(X[r], Y[s]) ≅ Hom(X, Y)[s - r]` of Hom complexes.
 * `TauCeti.DGShiftClosure.ι`: the DG functor `X ↦ X[0]`.
 * `TauCeti.DGShiftClosure.shiftFunctor`: the DG functor `X[r] ↦ X[r + n]`.
 * `TauCeti.DGShiftClosure.toShift` and `TauCeti.DGShiftClosure.fromShift`: the closed comparison
@@ -199,6 +201,18 @@ theorem dgHomEquiv_dgDifferential {X Y : DGShiftClosure C} (n : ℤ) (f : DGHom 
     (CochainComplex.shiftFunctor_obj_d' (dgHomComplex R X.obj Y.obj) (Y.shift - X.shift) n
       (n + 1))) f
 
+/-- The Hom complex `Hom(X[r], Y[s])` of the shift closure is the shifted Hom complex
+`Hom(X, Y)[s - r]`, as an isomorphism which is degreewise `TauCeti.DGShiftClosure.dgHomEquiv`. -/
+noncomputable def dgHomComplexIso (X Y : DGShiftClosure C) :
+    dgHomComplex R X Y ≅ (dgHomComplex R X.obj Y.obj)⟦Y.shift - X.shift⟧ :=
+  eqToIso (dgHomComplex_eq R X Y)
+
+/-- The isomorphism `TauCeti.DGShiftClosure.dgHomComplexIso` is
+`TauCeti.DGShiftClosure.dgHomEquiv` in each degree. -/
+theorem dgHomComplexIso_hom_f_apply (X Y : DGShiftClosure C) (n : ℤ) (f : DGHom R n X Y) :
+    ((dgHomComplexIso R X Y).hom.f n).hom f = dgHomEquiv R X Y n f :=
+  (rfl)
+
 /-- Composition in the shift closure: a degree-`p` morphism `f : X[r] ⟶ Y[s]` followed by
 `g : Y[s] ⟶ Z[t]` is the composite of the underlying morphisms of `C`, with the sign
 `(-1)^((t - s) * (p + s - r))`. -/
@@ -256,15 +270,16 @@ theorem dgHomEquiv_ιHomEquiv {X Y : C} {n : ℤ} (f : DGHom R n X Y) :
 noncomputable def ι : EnrichedFunctor (CochainComplex (ModuleCat.{v} R) ℤ) C (DGShiftClosure C) :=
   EnrichedFunctor.ofDGMap (fun X ↦ ⟨X, 0⟩) (fun {X Y} n ↦ (ιHomEquiv R X Y n).toLinearMap)
     (fun {X Y} n f ↦ (dgHomEquiv R _ _ (n + 1)).injective <| by
-      rw [LinearEquiv.coe_coe, LinearEquiv.coe_coe, dgHomEquiv_dgDifferential,
+      rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, dgHomEquiv_dgDifferential,
         dgHomEquiv_ιHomEquiv, dgHomEquiv_ιHomEquiv]
       simp only [sub_self, Int.negOnePow_zero, one_smul]
       simp only [← castDeg_def]
       exact (d_castDeg R _ _ f).symm)
     (fun X ↦ (dgHomEquiv R _ _ 0).injective <| by
-      rw [LinearEquiv.coe_coe, dgHomEquiv_ιHomEquiv, dgHomEquiv_dgId])
+      rw [LinearEquiv.coe_toLinearMap, dgHomEquiv_ιHomEquiv, dgHomEquiv_dgId])
     (fun {X Y Z p q n} f g h ↦ (dgHomEquiv R _ _ n).injective <| by
-      rw [LinearEquiv.coe_coe, LinearEquiv.coe_coe, LinearEquiv.coe_coe, dgHomEquiv_dgComp,
+      rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
+          dgHomEquiv_dgComp,
         dgHomEquiv_ιHomEquiv, dgHomEquiv_ιHomEquiv, dgHomEquiv_ιHomEquiv]
       simp only [sub_self, zero_mul, Int.negOnePow_zero, one_smul]
       simp only [← castDeg_def]

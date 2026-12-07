@@ -74,10 +74,10 @@ theorem index_add_one_eq {i j : LineQuiver n} (e : i ⟶ j) :
     simpa only [← OrientedQuiver.vertexEquiv_apply, Equiv.apply_symm_apply] using e
   have h := OrientedQuiver.homEquiv (SimpleGraph.pathGraph n)
     (Orientation.ofLinearOrder _) _ _ e'
-  have hadj := SimpleGraph.pathGraph_adj.mp h.1
+  have hadj := SimpleGraph.pathGraph_adj.mp h.val
   have hlt : ((OrientedQuiver.vertexEquiv _ _).symm i : Fin n).val <
       ((OrientedQuiver.vertexEquiv _ _).symm j : Fin n).val :=
-    (Orientation.mem_ofLinearOrder_iff _ _).mp h.2
+    (Orientation.mem_ofLinearOrder_iff _ _).mp h.property
   omega
 
 /-- An arrow exists exactly when the target index is the successor of the source index. -/
@@ -95,6 +95,18 @@ theorem nonempty_hom_iff (i j : LineQuiver n) :
   have e := OrientedQuiver.arrow _ (Orientation.ofLinearOrder _) hadj
     ((Orientation.mem_ofLinearOrder_iff _ _).mpr hlt)
   exact ⟨by simpa only [← OrientedQuiver.vertexEquiv_apply, Equiv.apply_symm_apply] using e⟩
+
+/-- There is one arrow from `i` to `j` when `j` is the successor of `i`, and none otherwise. -/
+@[simp]
+theorem card_hom (i j : LineQuiver n) :
+    Fintype.card (i ⟶ j) = if ((OrientedQuiver.vertexEquiv _ _).symm i : Fin n).val + 1 =
+      ((OrientedQuiver.vertexEquiv _ _).symm j : Fin n).val then 1 else 0 := by
+  rw [Fintype.card_eq_nat_card]
+  split_ifs with h
+  · obtain ⟨e⟩ := (nonempty_hom_iff i j).mpr h
+    exact Nat.card_eq_one_iff_unique.mpr ⟨inferInstance, ⟨e⟩⟩
+  · have : IsEmpty (i ⟶ j) := ⟨fun e ↦ h ((nonempty_hom_iff i j).mp ⟨e⟩)⟩
+    exact Nat.card_of_isEmpty
 
 private theorem nonempty_path_vertex (i j : Fin n) (hij : i ≤ j) :
     Nonempty (Quiver.Path

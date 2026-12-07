@@ -11,9 +11,6 @@ public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Units
 public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 public import Mathlib.Analysis.Normed.Ring.Units
 
-import Mathlib.Data.List.Indexes
-import Mathlib.Data.Nat.Digits.Lemmas
-
 
 /-!
 # Making a restricted series distinguished in one variable
@@ -25,8 +22,8 @@ restricted power series in `Y` over the Tate algebra in the variables `σ`
 this picture: its dominant coefficients may all involve the other variables. This file shows that
 an isometric `R`-algebra automorphism of the Tate algebra repairs this. Every nonzero series is
 carried to one which is distinguished in `Y`, and whose dominant `Y`-coefficient differs from a
-constant of the same norm by less than that norm. Over a complete nonarchimedean field this
-dominant coefficient is therefore a unit.
+constant of the same norm by less than that norm. Over a nonarchimedean field this dominant
+coefficient is therefore a unit.
 
 This is the input that Weierstrass division in `Y`, with coefficients in the Tate algebra in the
 remaining variables, needs in order to prove that Tate algebras are noetherian.
@@ -58,8 +55,8 @@ automorphism distinguishing all of them at once.
 * `TauCeti.MvPowerSeries.exists_restrictedTriangularEquiv_forall_isDistinguished_isUnit` and
   `TauCeti.MvPowerSeries.exists_algEquiv_forall_isDistinguished_isUnit`, with their single-series
   cases `TauCeti.MvPowerSeries.exists_restrictedTriangularEquiv_isDistinguished_isUnit` and
-  `TauCeti.MvPowerSeries.exists_algEquiv_isDistinguished_isUnit`: over a complete nonarchimedean
-  field, the dominant coefficients are moreover units.
+  `TauCeti.MvPowerSeries.exists_algEquiv_isDistinguished_isUnit`: over a nonarchimedean field,
+  the dominant coefficients are moreover units.
 * `TauCeti.MvPowerSeries.isDistinguished_isUnit_of_norm_coeff_lt`: at any radii, a series over
   restricted series is distinguished with a unit coefficient when the constant term of that
   coefficient strictly dominates all other weighted coefficients.
@@ -78,7 +75,7 @@ namespace TauCeti.MvPowerSeries
 open _root_.MvPowerSeries Filter
 open scoped Topology
 
-variable {σ R : Type*} [NormedCommRing R] [IsUltrametricDist R] [NormOneClass R]
+variable {σ R : Type*} [NormedCommRing R]
 
 local notation "Tate" => IsRestricted.subring (R := R) (fun _ : σ ↦ 1)
 local notation "ExtraTate" => IsRestricted.subring (R := R) (fun _ : Option σ ↦ 1)
@@ -89,14 +86,12 @@ noncomputable def triangularFamily (α : σ → ℕ) (u : R) :
   fun x ↦ x.elim (MvPolynomial.X none) fun i ↦
     MvPolynomial.X (some i) + MvPolynomial.C u * MvPolynomial.X none ^ α i
 
-omit [IsUltrametricDist R] [NormOneClass R] in
 /-- The triangular family fixes the variable `Y = none`. -/
 @[simp]
 theorem triangularFamily_none (α : σ → ℕ) (u : R) :
     triangularFamily α u none = MvPolynomial.X none := by
   rw [triangularFamily, Option.elim_none]
 
-omit [IsUltrametricDist R] [NormOneClass R] in
 /-- The triangular family sends `Xᵢ` to `Xᵢ + u * Y ^ α i`. -/
 @[simp]
 theorem triangularFamily_some (α : σ → ℕ) (u : R) (i : σ) :
@@ -104,33 +99,11 @@ theorem triangularFamily_some (α : σ → ℕ) (u : R) (i : σ) :
       MvPolynomial.X (some i) + MvPolynomial.C u * MvPolynomial.X none ^ α i := by
   rw [triangularFamily, Option.elim_some]
 
-omit [IsUltrametricDist R] [NormOneClass R] in
 /-- For positive exponents the triangular polynomials have no constant term. -/
 theorem constantCoeff_triangularFamily {α : σ → ℕ} (hα : ∀ i, α i ≠ 0) (u : R)
     (x : Option σ) : (triangularFamily α u x).constantCoeff = 0 := by
   cases x <;> simp [triangularFamily, hα]
 
-omit [IsUltrametricDist R] in
-/-- For `‖u‖ ≤ 1` the triangular polynomials have all coefficients of norm at most `1`. -/
-theorem norm_coeff_triangularFamily_le {u : R} (hu : ‖u‖ ≤ 1) (α : σ → ℕ)
-    (x : Option σ) (t : Option σ →₀ ℕ) : ‖(triangularFamily α u x).coeff t‖ ≤ 1 := by
-  classical
-  cases x with
-  | none =>
-    simp only [triangularFamily, Option.elim_none, MvPolynomial.coeff_X]
-    split_ifs <;> simp
-  | some i =>
-    have h : (triangularFamily α u (some i)).coeff t =
-        (MvPolynomial.X (some i) : MvPolynomial (Option σ) R).coeff t +
-          u * (MvPolynomial.X none ^ α i : MvPolynomial (Option σ) R).coeff t := by
-      simp [triangularFamily, MvPolynomial.coeff_C_mul]
-    rw [h, MvPolynomial.coeff_X, MvPolynomial.coeff_X_pow]
-    -- The monomials `X (some i)` and `X none ^ α i` have disjoint supports.
-    split_ifs with h1 h2 h2 <;> simp [hu]
-    have := congrArg (fun f : Option σ →₀ ℕ ↦ f (some i)) (h1.trans h2.symm)
-    simp at this
-
-omit [IsUltrametricDist R] [NormOneClass R] in
 /-- The triangular families for `u` and `v = -u` are inverse to each other under substitution. -/
 theorem aeval_triangularFamily (α : σ → ℕ) {u v : R} (huv : u + v = 0) (x : Option σ) :
     MvPolynomial.aeval (triangularFamily α u) (triangularFamily α v x) = MvPolynomial.X x := by
@@ -142,36 +115,11 @@ theorem aeval_triangularFamily (α : σ → ℕ) {u v : R} (huv : u + v = 0) (x 
       eq_neg_of_add_eq_zero_right huv, map_neg]
     ring
 
-/-- The triangular automorphism `Y ↦ Y`, `Xᵢ ↦ Xᵢ + Y ^ α i` of the Tate algebra in the
-variables `Option σ`, for positive exponents `α`. -/
-noncomputable def restrictedTriangularEquiv [Finite σ] (α : σ → ℕ) (hα : ∀ i, α i ≠ 0) :
-    ExtraTate ≃ₐ[R] ExtraTate :=
-  restrictedSubstEquiv (triangularFamily α 1) (constantCoeff_triangularFamily hα 1)
-    (norm_coeff_triangularFamily_le norm_one.le α) (triangularFamily α (-1))
-    (constantCoeff_triangularFamily hα (-1))
-    (norm_coeff_triangularFamily_le (by simp : ‖(-1 : R)‖ ≤ 1) α)
-    (aeval_triangularFamily α (neg_add_cancel 1)) (aeval_triangularFamily α (add_neg_cancel 1))
-
-/-- The triangular automorphism is the formal substitution of the triangular family. -/
-@[simp]
-theorem coe_restrictedTriangularEquiv [Finite σ] (α : σ → ℕ) (hα : ∀ i, α i ≠ 0) (f : ExtraTate) :
-    (restrictedTriangularEquiv α hα f : MvPowerSeries (Option σ) R) =
-      (f : MvPowerSeries (Option σ) R).subst
-        fun x ↦ (triangularFamily (R := R) α 1 x : MvPowerSeries (Option σ) R) :=
-  coe_restrictedSubstEquiv ..
-
-/-- The triangular automorphism preserves the Gauss norm. -/
-@[simp]
-theorem norm_restrictedTriangularEquiv [Finite σ] (α : σ → ℕ) (hα : ∀ i, α i ≠ 0)
-    (f : ExtraTate) : ‖restrictedTriangularEquiv α hα f‖ = ‖f‖ :=
-  norm_restrictedSubstEquiv ..
-
 /-- The `Y`-degree `ν none + ∑ᵢ α i * ν (some i)` of the image of `X ^ ν` under the triangular
 substitution. -/
 private def triangularDegree (α : σ → ℕ) (ν : Option σ →₀ ℕ) : ℕ :=
   ν.sum fun x n ↦ x.elim 1 α * n
 
-omit [IsUltrametricDist R] [NormOneClass R] in
 /-- As a polynomial in `Y`, the image of `X ^ ν` under the triangular substitution is monic of
 degree `triangularDegree α ν`. -/
 private theorem isMonicOfDegree_optionEquivLeft_prod [Nontrivial R] {α : σ → ℕ}
@@ -201,7 +149,6 @@ private theorem isMonicOfDegree_optionEquivLeft_prod [Nontrivial R] {α : σ →
     rw [Finset.prod_insert hxs, Finset.sum_insert hxs]
     exact ((hx x).pow _).mul ih
 
-omit [IsUltrametricDist R] [NormOneClass R] in
 open scoped Classical in
 /-- The coefficients of the image of `X ^ ν` under the triangular substitution in `Y`-degrees at
 least `triangularDegree α ν`: the only nonzero one is the leading coefficient `1` of `Y ^ N`. -/
@@ -219,6 +166,114 @@ private theorem coeff_optionElim_prod_triangularFamily [Nontrivial R] {α : σ �
     simp [eq_comm]
   · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (hP.natDegree_eq ▸ h)]
     simp [h.ne']
+
+/-- With the exponents `α i = b ^ (k i + 1)`, the triangular degree is a base-`b` expansion, so it
+separates exponents whose entries are all below `b`. -/
+private theorem triangularDegree_injective {n : ℕ} (k : σ ≃ Fin n) {b : ℕ}
+    {ν ν' : Option σ →₀ ℕ} (hν : ∀ x, ν x < b) (hν' : ∀ x, ν' x < b)
+    (h : triangularDegree (fun i ↦ b ^ ((k i : ℕ) + 1)) ν =
+      triangularDegree (fun i ↦ b ^ ((k i : ℕ) + 1)) ν') :
+    ν = ν' := by
+  have : Fintype σ := Fintype.ofEquiv _ k.symm
+  let E : Option σ ≃ Fin (n + 1) := (Equiv.optionCongr k).trans (finSuccEquiv n).symm
+  have hE (μ : Option σ →₀ ℕ) : triangularDegree (fun i ↦ b ^ ((k i : ℕ) + 1)) μ =
+      ∑ j : Fin (n + 1), b ^ (j : ℕ) * μ (E.symm j) := by
+    rw [triangularDegree, Finsupp.sum_fintype _ _ (by simp)]
+    refine Fintype.sum_equiv E _ (fun j ↦ b ^ (j : ℕ) * μ (E.symm j)) fun x ↦ ?_
+    rw [E.symm_apply_apply]
+    cases x <;> simp [E]
+  -- Base-`b` expansions with digits below `b` are unique.
+  have hv : (Finsupp.equivFunOnFinite.symm fun j ↦ ν (E.symm j)) =
+      Finsupp.equivFunOnFinite.symm fun j ↦ ν' (E.symm j) :=
+    Finsupp.injOn_weight_pow (n + 1) b (fun _ ↦ hν _) (fun _ ↦ hν' _) <| by
+      simpa [Finsupp.weight_eq_sum, mul_comm] using (hE ν).symm.trans (h.trans (hE ν'))
+  ext x
+  simpa using DFunLike.congr_fun hv (E x)
+
+section
+
+variable [NormOneClass R]
+
+/-- For `‖u‖ ≤ 1` the triangular polynomials have all coefficients of norm at most `1`. -/
+theorem norm_coeff_triangularFamily_le {u : R} (hu : ‖u‖ ≤ 1) (α : σ → ℕ)
+    (x : Option σ) (t : Option σ →₀ ℕ) : ‖(triangularFamily α u x).coeff t‖ ≤ 1 := by
+  classical
+  cases x with
+  | none =>
+    simp only [triangularFamily, Option.elim_none, MvPolynomial.coeff_X]
+    split_ifs <;> simp
+  | some i =>
+    have h : (triangularFamily α u (some i)).coeff t =
+        (MvPolynomial.X (some i) : MvPolynomial (Option σ) R).coeff t +
+          u * (MvPolynomial.X none ^ α i : MvPolynomial (Option σ) R).coeff t := by
+      simp [triangularFamily, MvPolynomial.coeff_C_mul]
+    rw [h, MvPolynomial.coeff_X, MvPolynomial.coeff_X_pow]
+    -- The monomials `X (some i)` and `X none ^ α i` have disjoint supports.
+    split_ifs with h1 h2 h2 <;> simp [hu]
+    have := congrArg (fun f : Option σ →₀ ℕ ↦ f (some i)) (h1.trans h2.symm)
+    simp at this
+
+end
+
+section
+
+variable [IsUltrametricDist R]
+
+/-- **Choice of the triangular exponents.** Let `f` be a nonzero restricted series, `S` the finite
+set of its exponents of maximal coefficient norm, and `b` a base exceeding every entry of each
+exponent in `S`. For the exponents `α i = b ^ (k i + 1)` there are an exponent `ν` with
+`‖coeff ν f‖ = ‖f‖` and some `ε < ‖f‖` such that every other exponent of triangular degree at
+least that of `ν` carries a coefficient of norm at most `ε`. -/
+private theorem exists_triangularDegree_dominant (f : ExtraTate) (hf : f ≠ 0)
+    (S : Finset (Option σ →₀ ℕ))
+    (hS : ∀ d, d ∈ S ↔ ‖f‖ ≤ ‖coeff d (f : MvPowerSeries (Option σ) R)‖)
+    {n : ℕ} (k : σ ≃ Fin n) {b : ℕ} (hbS : ∀ d ∈ S, ∀ x, d x < b) :
+    ∃ (ν : Option σ →₀ ℕ) (ε : ℝ), 0 ≤ ε ∧ ε < ‖f‖ ∧
+      ‖coeff ν (f : MvPowerSeries (Option σ) R)‖ = ‖f‖ ∧
+      ∀ d ≠ ν, triangularDegree (fun i ↦ b ^ ((k i : ℕ) + 1)) ν ≤
+          triangularDegree (fun i ↦ b ^ ((k i : ℕ) + 1)) d →
+        ‖coeff d (f : MvPowerSeries (Option σ) R)‖ ≤ ε := by
+  classical
+  obtain ⟨d₀, hd₀⟩ := f.property.exists_achievesGaussNorm
+  obtain ⟨ε, hε0, hεM, hε⟩ := exists_norm_coeff_mul_prod_gap f hf
+  simp only [AchievesGaussNorm, ← norm_eq_gaussNorm, one_pow, Finsupp.prod_fun_one,
+    mul_one] at hd₀ hε
+  have hle (d) : ‖coeff d (f : MvPowerSeries (Option σ) R)‖ ≤ ‖f‖ := by
+    simpa using norm_coeff_mul_prod_le f d
+  -- The dominant exponent of largest triangular degree.
+  obtain ⟨ν, hνS, hνmax⟩ := S.exists_max_image
+    (triangularDegree fun i ↦ b ^ ((k i : ℕ) + 1)) ⟨d₀, (hS d₀).mpr hd₀.ge⟩
+  refine ⟨ν, ε, hε0, hεM, le_antisymm (hle ν) ((hS ν).mp hνS), fun d hd hdeg ↦ ?_⟩
+  by_cases hdS : d ∈ S
+  · exact absurd (triangularDegree_injective k (hbS d hdS) (hbS ν hνS)
+      (le_antisymm (hνmax d hdS) hdeg)) hd
+  · exact hε d (lt_of_not_ge fun h ↦ hdS ((hS d).mpr h))
+
+variable [NormOneClass R]
+
+/-- The triangular automorphism `Y ↦ Y`, `Xᵢ ↦ Xᵢ + Y ^ α i` of the Tate algebra in the
+variables `Option σ`, for positive exponents `α`. -/
+noncomputable def restrictedTriangularEquiv [Finite σ] (α : σ → ℕ) (hα : ∀ i, α i ≠ 0) :
+    ExtraTate ≃ₐ[R] ExtraTate :=
+  restrictedSubstEquiv (triangularFamily α 1) (constantCoeff_triangularFamily hα 1)
+    (norm_coeff_triangularFamily_le norm_one.le α) (triangularFamily α (-1))
+    (constantCoeff_triangularFamily hα (-1))
+    (norm_coeff_triangularFamily_le (by simp : ‖(-1 : R)‖ ≤ 1) α)
+    (aeval_triangularFamily α (neg_add_cancel 1)) (aeval_triangularFamily α (add_neg_cancel 1))
+
+/-- The triangular automorphism is the formal substitution of the triangular family. -/
+@[simp]
+theorem coe_restrictedTriangularEquiv [Finite σ] (α : σ → ℕ) (hα : ∀ i, α i ≠ 0) (f : ExtraTate) :
+    (restrictedTriangularEquiv α hα f : MvPowerSeries (Option σ) R) =
+      (f : MvPowerSeries (Option σ) R).subst
+        fun x ↦ (triangularFamily (R := R) α 1 x : MvPowerSeries (Option σ) R) :=
+  coe_restrictedSubstEquiv ..
+
+/-- The triangular automorphism preserves the Gauss norm. -/
+@[simp]
+theorem norm_restrictedTriangularEquiv [Finite σ] (α : σ → ℕ) (hα : ∀ i, α i ≠ 0)
+    (f : ExtraTate) : ‖restrictedTriangularEquiv α hα f‖ = ‖f‖ :=
+  norm_restrictedSubstEquiv ..
 
 open scoped Classical in
 /-- **The coefficient estimate behind the distinguishing automorphism.** Suppose that every
@@ -244,63 +299,6 @@ private theorem norm_coeff_restrictedTriangularEquiv_sub_le [Finite σ] [Nontriv
       simp [(hlt.trans_le hm).ne']
   rw [coeff_optionElim_prod_triangularFamily hα ν t hm, mul_ite, mul_one, mul_zero] at h
   simpa using h
-
-omit [IsUltrametricDist R] [NormOneClass R] in
-/-- With the exponents `α i = b ^ (k i + 1)`, the triangular degree is a base-`b` expansion, so it
-separates exponents whose entries are all below `b`. -/
-private theorem triangularDegree_injective {n : ℕ} (k : σ ≃ Fin n) {b : ℕ}
-    (hb : 1 < b) {ν ν' : Option σ →₀ ℕ} (hν : ∀ x, ν x < b) (hν' : ∀ x, ν' x < b)
-    (h : triangularDegree (fun i ↦ b ^ ((k i : ℕ) + 1)) ν =
-      triangularDegree (fun i ↦ b ^ ((k i : ℕ) + 1)) ν') :
-    ν = ν' := by
-  have : Fintype σ := Fintype.ofEquiv _ k.symm
-  let E : Option σ ≃ Fin (n + 1) := (Equiv.optionCongr k).trans (finSuccEquiv n).symm
-  have hE (μ : Option σ →₀ ℕ) : triangularDegree (fun i ↦ b ^ ((k i : ℕ) + 1)) μ =
-      ∑ j : Fin (n + 1), b ^ (j : ℕ) * μ (E.symm j) := by
-    rw [triangularDegree, Finsupp.sum_fintype _ _ (by simp)]
-    refine Fintype.sum_equiv E _ (fun j ↦ b ^ (j : ℕ) * μ (E.symm j)) fun x ↦ ?_
-    rw [E.symm_apply_apply]
-    cases x <;> simp [E]
-  -- Base-`b` expansions with digits below `b` are unique.
-  have hdigits {m : ℕ} {v w : Fin m → ℕ} (hv : ∀ j, v j < b) (hw : ∀ j, w j < b)
-      (h : ∑ j : Fin m, b ^ (j : ℕ) * v j = ∑ j : Fin m, b ^ (j : ℕ) * w j) : v = w := by
-    refine List.ofFn_injective (Nat.ofDigits_inj_of_len_eq hb (by simp) (by simpa using hv)
-      (by simpa using hw) ?_)
-    simpa [Nat.ofDigits_eq_sum_mapIdx, List.mapIdx_eq_ofFn, List.sum_ofFn, mul_comm] using h
-  have hv := hdigits (fun j ↦ hν _) (fun j ↦ hν' _) ((hE ν).symm.trans (h.trans (hE ν')))
-  ext x
-  simpa using congrFun hv (E x)
-
-omit [NormOneClass R] in
-/-- **Choice of the triangular exponents.** Let `f` be a nonzero restricted series, `S` the finite
-set of its exponents of maximal coefficient norm, and `b > 1` a base exceeding every entry of each
-exponent in `S`. For the exponents `α i = b ^ (k i + 1)` there are an exponent `ν` with
-`‖coeff ν f‖ = ‖f‖` and some `ε < ‖f‖` such that every other exponent of triangular degree at
-least that of `ν` carries a coefficient of norm at most `ε`. -/
-private theorem exists_triangularDegree_dominant (f : ExtraTate) (hf : f ≠ 0)
-    (S : Finset (Option σ →₀ ℕ))
-    (hS : ∀ d, d ∈ S ↔ ‖f‖ ≤ ‖coeff d (f : MvPowerSeries (Option σ) R)‖)
-    {n : ℕ} (k : σ ≃ Fin n) {b : ℕ} (hb : 1 < b) (hbS : ∀ d ∈ S, ∀ x, d x < b) :
-    ∃ (ν : Option σ →₀ ℕ) (ε : ℝ), 0 ≤ ε ∧ ε < ‖f‖ ∧
-      ‖coeff ν (f : MvPowerSeries (Option σ) R)‖ = ‖f‖ ∧
-      ∀ d ≠ ν, triangularDegree (fun i ↦ b ^ ((k i : ℕ) + 1)) ν ≤
-          triangularDegree (fun i ↦ b ^ ((k i : ℕ) + 1)) d →
-        ‖coeff d (f : MvPowerSeries (Option σ) R)‖ ≤ ε := by
-  classical
-  obtain ⟨d₀, hd₀⟩ := f.2.exists_achievesGaussNorm
-  obtain ⟨ε, hε0, hεM, hε⟩ := exists_norm_coeff_mul_prod_gap f hf
-  simp only [AchievesGaussNorm, ← norm_eq_gaussNorm, one_pow, Finsupp.prod_fun_one,
-    mul_one] at hd₀ hε
-  have hle (d) : ‖coeff d (f : MvPowerSeries (Option σ) R)‖ ≤ ‖f‖ := by
-    simpa using norm_coeff_mul_prod_le f d
-  -- The dominant exponent of largest triangular degree.
-  obtain ⟨ν, hνS, hνmax⟩ := S.exists_max_image
-    (triangularDegree fun i ↦ b ^ ((k i : ℕ) + 1)) ⟨d₀, (hS d₀).mpr hd₀.ge⟩
-  refine ⟨ν, ε, hε0, hεM, le_antisymm (hle ν) ((hS ν).mp hνS), fun d hd hdeg ↦ ?_⟩
-  by_cases hdS : d ∈ S
-  · exact absurd (triangularDegree_injective k hb (hbS d hdS) (hbS ν hνS)
-      (le_antisymm (hνmax d hdS) hdeg)) hd
-  · exact hε d (lt_of_not_ge fun h ↦ hdS ((hS d).mpr h))
 
 /-- If a coefficient `a = coeff ν f` of norm `‖f‖` dominates, up to `ε < ‖f‖`, every coefficient
 of triangular degree at least that of `ν`, then the triangular automorphism makes `f`
@@ -376,7 +374,7 @@ theorem exists_restrictedTriangularEquiv_forall_isDistinguished [Finite σ] {ι 
   -- The exponents of maximal coefficient norm of each member form a finite set `S j`.
   have hSfin (j : ι) : {d | ‖f j‖ ≤ ‖coeff d (f j : MvPowerSeries (Option σ) R)‖}.Finite := by
     have hM : 0 < ‖f j‖ := norm_pos_iff.mpr (hf j)
-    have := (isRestricted_one_iff.mp (f j).2).eventually (gt_mem_nhds (half_pos hM))
+    have := (isRestricted_one_iff.mp (f j).property).eventually (gt_mem_nhds (half_pos hM))
     exact (by simpa [eventually_cofinite, not_lt] using this :
       {d | ‖f j‖ / 2 ≤ ‖coeff d (f j : MvPowerSeries (Option σ) R)‖}.Finite).subset
         fun d hd ↦ (half_le_self hM.le).trans hd
@@ -393,7 +391,7 @@ theorem exists_restrictedTriangularEquiv_forall_isDistinguished [Finite σ] {ι 
   have hα (i : σ) : b ^ ((k i : ℕ) + 1) ≠ 0 := pow_ne_zero _ (by omega)
   refine ⟨fun i ↦ b ^ ((k i : ℕ) + 1), hα, fun j ↦ ?_⟩
   obtain ⟨ν, ε, hε0, hεM, hνM, hν⟩ := exists_triangularDegree_dominant (f j) (hf j) (S j)
-    (fun d ↦ (hSfin j).mem_toFinset) k hb (hbS j)
+    (fun d ↦ (hSfin j).mem_toFinset) k (hbS j)
   exact exists_isDistinguished_of_triangularDegree_dominant hα (f j) ν hε0 hεM hνM hν
 
 /-- **Distinguishing automorphisms of Tate algebras.** Over an ultrametric normed commutative
@@ -413,14 +411,16 @@ theorem exists_restrictedTriangularEquiv_isDistinguished [Finite σ] (f : ExtraT
     exists_restrictedTriangularEquiv_forall_isDistinguished (fun _ : Unit ↦ f) fun _ ↦ hf
   exact ⟨α, hα, h ()⟩
 
+end
+
 /-- **Distinguishing automorphisms of Tate algebras over a field, for finitely many series at
-once.** Over a complete nonarchimedean field `K`, for finite `σ` and a finite family `f` of
+once.** Over a nonarchimedean field `K`, for finite `σ` and a finite family `f` of
 nonzero elements of the Tate algebra in the variables `Option σ`, a single triangular
 automorphism `Y ↦ Y`, `Xᵢ ↦ Xᵢ + Y ^ α i` carries every `f j` to a series which, as a restricted
 series in the variable `Y = none` over the Tate algebra in the variables `σ`, is distinguished of
 some degree `s` with a unit coefficient in degree `s`. -/
 theorem exists_restrictedTriangularEquiv_forall_isDistinguished_isUnit {K : Type*}
-    [NormedField K] [IsUltrametricDist K] [CompleteSpace K] [Finite σ] {ι : Type*} [Finite ι]
+    [NormedField K] [IsUltrametricDist K] [Finite σ] {ι : Type*} [Finite ι]
     (f : ι → IsRestricted.subring (R := K) (fun _ : Option σ ↦ 1)) (hf : ∀ j, f j ≠ 0) :
     ∃ (α : σ → ℕ) (hα : ∀ i, α i ≠ 0), ∀ j, ∃ s : ℕ,
       PowerSeries.IsDistinguished 1 s (restrictedOptionEquiv
@@ -432,25 +432,18 @@ theorem exists_restrictedTriangularEquiv_forall_isDistinguished_isUnit {K : Type
   obtain ⟨α, hα, h⟩ := exists_restrictedTriangularEquiv_forall_isDistinguished f hf
   refine ⟨α, hα, fun j ↦ ?_⟩
   obtain ⟨s, a, ha, hd, hclose⟩ := h j
-  have ha0 : a ≠ 0 := by
-    rintro rfl
-    exact hf j (norm_eq_zero.mp (by simpa using ha.symm))
-  let u : (IsRestricted.subring (R := K) (fun _ : σ ↦ 1))ˣ :=
-    Units.map (algebraMap K _).toMonoidHom (Units.mk0 a ha0)
-  have hu : ‖((u⁻¹ : (IsRestricted.subring (R := K) (fun _ : σ ↦ 1))ˣ) :
-      IsRestricted.subring (R := K) (fun _ : σ ↦ 1))‖⁻¹ = ‖f j‖ := by
-    simp [u, norm_algebraMap', ha]
-  exact ⟨s, hd, (Units.ofNearby u _ (hu ▸ hclose)).isUnit⟩
+  rw [algebraMap_isRestrictedSubring_eq_mk_C, ← ha] at hclose
+  exact ⟨s, hd, isUnit_of_norm_sub_C_lt hclose⟩
 
-/-- **Distinguishing automorphisms of Tate algebras over a field.** Over a complete
-nonarchimedean field `K`, every nonzero element `f` of the Tate algebra in the variables
+/-- **Distinguishing automorphisms of Tate algebras over a field.** Over a nonarchimedean
+field `K`, every nonzero element `f` of the Tate algebra in the variables
 `Option σ`, for finite `σ`, is carried by a triangular automorphism `Y ↦ Y`, `Xᵢ ↦ Xᵢ + Y ^ α i`
 to a series which, as a restricted series in the variable `Y = none` over the Tate algebra in the
 variables `σ`, is distinguished of some degree `s` with a unit coefficient in degree `s`. These are
 the hypotheses of Weierstrass division and preparation over the Tate algebra in the variables
 `σ`. -/
 theorem exists_restrictedTriangularEquiv_isDistinguished_isUnit {K : Type*} [NormedField K]
-    [IsUltrametricDist K] [CompleteSpace K] [Finite σ]
+    [IsUltrametricDist K] [Finite σ]
     (f : IsRestricted.subring (R := K) (fun _ : Option σ ↦ 1)) (hf : f ≠ 0) :
     ∃ (α : σ → ℕ) (hα : ∀ i, α i ≠ 0) (s : ℕ),
       PowerSeries.IsDistinguished 1 s (restrictedOptionEquiv
@@ -468,7 +461,7 @@ once**, in the form consumed by Weierstrass division: some `K`-algebra automorph
 member of a finite family of nonzero elements distinguished in the variable `none`, each with a
 unit coefficient in its distinguished degree. -/
 theorem exists_algEquiv_forall_isDistinguished_isUnit {K : Type*} [NormedField K]
-    [IsUltrametricDist K] [CompleteSpace K] [Finite σ] {ι : Type*} [Finite ι]
+    [IsUltrametricDist K] [Finite σ] {ι : Type*} [Finite ι]
     (f : ι → IsRestricted.subring (R := K) (fun _ : Option σ ↦ 1)) (hf : ∀ j, f j ≠ 0) :
     ∃ e : IsRestricted.subring (R := K) (fun _ : Option σ ↦ 1) ≃ₐ[K]
         IsRestricted.subring (R := K) (fun _ : Option σ ↦ 1), ∀ j, ∃ s : ℕ,
@@ -483,8 +476,7 @@ theorem exists_algEquiv_forall_isDistinguished_isUnit {K : Type*} [NormedField K
 Weierstrass division: some `K`-algebra automorphism makes a nonzero element distinguished in the
 variable `none`, with a unit coefficient in the distinguished degree. -/
 theorem exists_algEquiv_isDistinguished_isUnit {K : Type*} [NormedField K] [IsUltrametricDist K]
-    [CompleteSpace K] [Finite σ] (f : IsRestricted.subring (R := K) (fun _ : Option σ ↦ 1))
-    (hf : f ≠ 0) :
+    [Finite σ] (f : IsRestricted.subring (R := K) (fun _ : Option σ ↦ 1)) (hf : f ≠ 0) :
     ∃ (e : IsRestricted.subring (R := K) (fun _ : Option σ ↦ 1) ≃ₐ[K]
         IsRestricted.subring (R := K) (fun _ : Option σ ↦ 1)) (s : ℕ),
       PowerSeries.IsDistinguished 1 s (restrictedOptionEquiv (e f) :
@@ -494,18 +486,17 @@ theorem exists_algEquiv_isDistinguished_isUnit {K : Type*} [NormedField K] [IsUl
   obtain ⟨e, h⟩ := exists_algEquiv_forall_isDistinguished_isUnit (fun _ : Unit ↦ f) fun _ ↦ hf
   exact ⟨e, h ()⟩
 
-section Field
+section DivisionRing
 
-variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
+variable {K : Type*} [NormedDivisionRing K] [IsUltrametricDist K]
 
-/-- A series over a ring of restricted series is distinguished of degree `s` at radius `r > 0`,
+/-- A series over a ring of restricted series is distinguished of degree `s` at radius `r`,
 with a unit coefficient in degree `s`, when the constant term `a` of that coefficient strictly
 dominates: the other weighted coefficient norms of the coefficient in degree `s` are below `‖a‖`,
 and those of the coefficient in every other degree `m`, multiplied by `r ^ m`, are below
 `‖a‖ r ^ s`. -/
 theorem isDistinguished_isUnit_of_norm_coeff_lt {c : σ → ℝ} [∀ i, Fact (0 < c i)]
-    {r : ℝ} (hr : 0 < r) {s : ℕ} {G : PowerSeries (IsRestricted.subring (R := K) c)}
-    (h0 : constantCoeff (↑(PowerSeries.coeff s G) : MvPowerSeries σ K) ≠ 0)
+    {r : ℝ} {s : ℕ} {G : PowerSeries (IsRestricted.subring (R := K) c)}
     (hs : ∀ t ≠ 0, ‖coeff t (↑(PowerSeries.coeff s G) : MvPowerSeries σ K)‖ * t.prod (c · ^ ·) <
       ‖constantCoeff (↑(PowerSeries.coeff s G) : MvPowerSeries σ K)‖)
     (hm : ∀ m ≠ s, ∀ t, ‖coeff t (↑(PowerSeries.coeff m G) : MvPowerSeries σ K)‖ *
@@ -513,12 +504,20 @@ theorem isDistinguished_isUnit_of_norm_coeff_lt {c : σ → ℝ} [∀ i, Fact (0
         r ^ s) :
     PowerSeries.IsDistinguished r s G ∧ IsUnit (PowerSeries.coeff s G) := by
   set N := ‖constantCoeff (↑(PowerSeries.coeff s G) : MvPowerSeries σ K)‖
+  -- The bound in the even degree `2 (s + 1) ≠ s` makes `N r ^ s` positive, whatever the sign of
+  -- `r`, so the constant term in degree `s` is nonzero.
+  have hNs : 0 < N * r ^ s :=
+    (mul_nonneg (mul_nonneg (norm_nonneg _) (prod_pow_pos (c := c) 0).le)
+      (pow_mul r 2 (s + 1) ▸ pow_nonneg (sq_nonneg r) _)).trans_lt (hm (2 * (s + 1)) (by omega) 0)
+  have h0 : constantCoeff (↑(PowerSeries.coeff s G) : MvPowerSeries σ K) ≠ 0 :=
+    norm_ne_zero_iff.1 (left_ne_zero_of_mul hNs.ne')
   have hGs : ‖PowerSeries.coeff s G‖ = N :=
     norm_eq_norm_constantCoeff_of_norm_coeff_mul_prod_le fun t ht ↦ (hs t ht).le
   have hGm (m : ℕ) (hm' : m ≠ s) : ‖PowerSeries.coeff m G‖ * r ^ m < N * r ^ s := by
-    have hrm : 0 < r ^ m := pow_pos hr _
-    rw [← lt_div_iff₀ hrm, MvPowerSeries.norm_lt_iff]
-    exact fun t ↦ (lt_div_iff₀ hrm).2 (hm m hm' t)
+    rcases lt_or_ge 0 (r ^ m) with hrm | hrm
+    · rw [← lt_div_iff₀ hrm, MvPowerSeries.norm_lt_iff]
+      exact fun t ↦ (lt_div_iff₀ hrm).2 (hm m hm' t)
+    · exact (mul_nonpos_of_nonneg_of_nonpos (norm_nonneg _) hrm).trans_lt hNs
   have hgauss : G.gaussNorm norm r = N * r ^ s := by
     rw [TauCeti.PowerSeries.gaussNorm_eq_of_forall_le fun m ↦ ?_, hGs]
     rcases eq_or_ne m s with rfl | hm'
@@ -527,6 +526,6 @@ theorem isDistinguished_isUnit_of_norm_coeff_lt {c : σ → ℝ} [∀ i, Fact (0
   exact ⟨⟨by rw [hGs, hgauss], fun m hm' ↦ hgauss ▸ hGm m hm'.ne'⟩,
     (isUnit_iff_constantCoeff_ne_zero_and_norm_coeff_mul_prod_lt _).2 ⟨h0, hs⟩⟩
 
-end Field
+end DivisionRing
 
 end TauCeti.MvPowerSeries

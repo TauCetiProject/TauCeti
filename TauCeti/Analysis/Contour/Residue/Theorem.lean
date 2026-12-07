@@ -5,10 +5,14 @@ Authors: Chris Birkbeck
 -/
 module
 
-public import Mathlib.Analysis.Complex.CauchyIntegral
 public import TauCeti.Analysis.Contour.Residue.Basic
 import TauCeti.Analysis.Contour.Cauchy.Goursat
+import TauCeti.Analysis.Contour.Residue.Cycle
+import TauCeti.Analysis.Contour.Winding.Number.Circle.Basic
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Circle
+import TauCeti.MeasureTheory.Integral.Circle.Integral
 import Mathlib.Analysis.Meromorphic.NormalForm
+import TauCeti.Analysis.Meromorphic.Basic
 
 /-!
 # The classical residue theorem on a circle
@@ -30,6 +34,11 @@ stated up to that normal form.
   form: only the poles (points of negative meromorphic order) need lie in `S`.
 * `TauCeti.Contour.classicalResidueTheorem_circle` — the form asking every point of nonzero
   meromorphic order to lie in `S`; a direct corollary since residues at non-poles vanish.
+* `TauCeti.Contour.circleIntegral_eq_residue_of_meromorphicOrderAt_nonneg` — a single pole `z₀`
+  inside the circle: `∮_{C(c,R)} f = 2πi · residue f z₀`;
+  `TauCeti.Contour.circleIntegral_eq_residue` is the form asking only that `f`, with values in any
+  complex normed space, be holomorphic at the other points of the closed disc, `z₀` being an
+  isolated singularity of any kind.
 
 This is the special case of the Hungerbühler–Wasem generalized residue theorem (HW Thm 3.3) for a
 round circle.
@@ -201,7 +210,8 @@ private lemma circleIntegral_eq_residueSum_of_sub {c : ℂ} {R : ℝ} (S : Finse
       funext z
       simp
     conv_lhs => rw [← hfun]
-    exact residue_add (hG_mero s (hmem_cb s hs)) (hP_mero s (hmem_cb s hs))
+    exact residue_add (hG_mero s (hmem_cb s hs)).eventually_differentiableAt
+      (hP_mero s (hmem_cb s hs)).eventually_differentiableAt
   rw [hint, hG, hP, hres_add]
   ring
 
@@ -300,7 +310,8 @@ private lemma residueTheorem_aux {c : ℂ} {R : ℝ} (hR : 0 < R) (S : Finset �
         · exact (hF_off z hz hzS).meromorphicOrderAt_nonneg
       rw [circleIntegral_eq_zero_of_meromorphicOrderAt_nonneg hR.le hF_mero hnonneg,
         Finset.sum_eq_zero fun s hs ↦
-          residue_eq_zero_of_meromorphicOrderAt_nonneg (hnonneg s (hmem_cb s hs))]
+          residue_eq_zero_of_meromorphicOrderAt_nonneg (hF_mero s (hmem_cb s hs))
+            (hnonneg s (hmem_cb s hs))]
       ring
 
 /-- **The classical residue theorem on a circle** (sharp support form). If `f` is meromorphic on the
@@ -353,5 +364,48 @@ theorem classicalResidueTheorem_circle {f : ℂ → ℂ} {c : ℂ} {R : ℝ} (hR
     circleIntegral f c R = 2 * (Real.pi : ℂ) * Complex.I * (∑ s ∈ S, residue f s) :=
   classicalResidueTheorem_circle_of_meromorphicOrderAt_neg hR S hf hS
     fun z hz h ↦ hsupp z hz h.ne
+
+/-- **The residue theorem for a single pole on a circle.** If `f` is meromorphic on the closed
+disc of radius `R` about `c` and has nonnegative meromorphic order at every point of the closed
+disc other than a point `z₀` of the open disc, then `∮_{|z - c| = R} f dz = 2πi · Res_{z₀} f`. -/
+theorem circleIntegral_eq_residue_of_meromorphicOrderAt_nonneg {f : ℂ → ℂ} {c z₀ : ℂ} {R : ℝ}
+    (hz₀ : z₀ ∈ ball c R) (hf : MeromorphicOn f (closedBall c R))
+    (hord : ∀ z ∈ closedBall c R, z ≠ z₀ → 0 ≤ meromorphicOrderAt f z) :
+    circleIntegral f c R = 2 * π * I * residue f z₀ := by
+  rw [classicalResidueTheorem_circle_of_meromorphicOrderAt_neg (pos_of_mem_ball hz₀) {z₀} hf
+    (by simpa using hz₀) ?_, Finset.sum_singleton]
+  intro z hz hneg
+  by_contra hzz₀
+  exact (hord z hz (by simpa using hzz₀)).not_gt hneg
+
+/-- **The residue theorem for a single singularity on a circle**, holomorphic form. If `f : ℂ → E`
+is holomorphic at every point of the closed disc of radius `R` about `c` other than a point `z₀` of
+the open disc, then `∮_{|z - c| = R} f dz = 2πi • Res_{z₀} f`. The singularity at `z₀` may be of any
+kind: removable, a pole or essential. -/
+theorem circleIntegral_eq_residue {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℂ → E}
+    {c z₀ : ℂ} {R : ℝ} (hz₀ : z₀ ∈ ball c R)
+    (hfa : ∀ z ∈ closedBall c R, z ≠ z₀ → AnalyticAt ℂ f z) :
+    circleIntegral f c R = (2 * π * I : ℂ) • residue f z₀ := by
+  -- For an incomplete `E` both sides are `0`.
+  by_cases hE : CompleteSpace E
+  swap
+  · rw [circleIntegral.integral_of_not_completeSpace hE, residue_of_not_completeSpace hE, smul_zero]
+  have hR : 0 < R := pos_of_mem_ball hz₀
+  -- Off `z₀`, `f` is holomorphic on the open set of points of the open disc or of analyticity.
+  have hU : IsOpen (ball c R ∪ {z | AnalyticAt ℂ f z}) := isOpen_ball.union (isOpen_analyticAt ℂ f)
+  have hsph : ∀ θ, circleMap c R θ ∈ closedBall c R ∧ circleMap c R θ ≠ z₀ := fun θ ↦
+    ⟨sphere_subset_closedBall (circleMap_mem_sphere c hR.le θ), circleMap_ne_mem_ball hz₀ θ⟩
+  have hres := classicalResidueTheorem_nullHomologous (S := {z₀}) hU
+    (fun z hz ↦ hz.1.elim (fun hzb ↦ (hfa z (ball_subset_closedBall hzb)
+      (by simpa using hz.2)).differentiableAt.differentiableWithinAt)
+        fun hza ↦ hza.differentiableAt.differentiableWithinAt)
+    (absolutelyContinuousOnInterval_circleMap c R 0 (2 * π))
+    (fun θ _ ↦ Or.inr (hfa _ (hsph θ).1 (hsph θ).2)) (periodic_circleMap c R).eq.symm
+    (fun θ _ h ↦ (hsph θ).2 (by simpa using h))
+    (isNullHomologous_iff.mpr fun w hw ↦ windingNumber_circleMap_eq_zero_of_lt_dist hR.le <|
+      lt_of_le_of_ne (not_lt.1 fun h ↦ hw (Or.inl h)) fun h ↦ hw (Or.inr (hfa w
+        (mem_closedBall.2 h.ge) fun hw₀ ↦ (mem_ball.1 hz₀).ne (hw₀ ▸ h.symm))))
+  rw [Finset.sum_singleton, windingNumber_circleMap_eq_one_of_dist_lt hz₀, one_smul] at hres
+  exact hres
 
 end TauCeti.Contour

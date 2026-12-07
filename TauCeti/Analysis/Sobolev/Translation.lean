@@ -142,21 +142,21 @@ theorem W1p.eLpNorm_value_comp_add_sub_value_le_mul_enorm_gradient (h : E)
       (inferInstance : mu.IsAddHaarMeasure)
   have hrw : ∀ v : W1p mu (⊤ : Opens E) p,
       eLpNorm (fun x => W1p.value v (x + h) - W1p.value v x) p mu
-        = ‖(mu.restrict ((⊤ : Opens E) : Set E)).translateLp p h (W1p.valueL v) -
-          W1p.valueL v‖ₑ := fun v => by
-    rw [Measure.enorm_translateLp_sub, W1p.valueL_apply]
+        = ‖(mu.restrict ((⊤ : Opens E) : Set E)).translateLp p h (W1p.value v) -
+          W1p.value v‖ₑ := fun v => by
+    rw [Measure.enorm_translateLp_sub]
     exact (congrArg (fun nu : Measure E =>
       eLpNorm (fun x => W1p.value v (x + h) - W1p.value v x) p nu) htop).symm
   have hclosed : IsClosed {v : W1p mu ⊤ p |
       eLpNorm (fun x => W1p.value v (x + h) - W1p.value v x) p mu
         ≤ ‖h‖ₑ * ‖W1p.gradient v‖ₑ} := by
-    simp only [hrw, ← W1p.gradientL_apply]
+    simp only [hrw]
     exact isClosed_le
       (((((mu.restrict ((⊤ : Opens E) : Set E)).translateLp p h).toLinearIsometry
-        |>.toContinuousLinearMap.comp W1p.valueL) -
-        W1p.valueL).continuous.eNorm)
+        |>.toContinuousLinearMap.comp W1p.value) -
+        W1p.value).continuous.eNorm)
       ((ENNReal.continuous_const_mul (by finiteness)).comp
-        W1p.gradientL.continuous.eNorm)
+        W1p.gradient.continuous.eNorm)
   refine w1p0Submodule_subset_of_isClosed hclosed (fun phi => ?_) hu
   simpa only [Set.mem_ofPred_eq, W1p.value_ofTestFunctionₗ, W1p.gradient_ofTestFunctionₗ] using
     eLpNorm_testFunctionLp_comp_add_sub_testFunctionLp_le h phi
@@ -180,10 +180,10 @@ theorem W1p0.eLpNorm_value_extendByZeroL_comp_add_sub_le_mul_enorm_gradient {Ome
         W1p.value (W1p0.extendByZeroL le_top u : W1p mu ⊤ p) x) p mu
       ≤ ‖h‖ₑ * ‖W1p.gradient (u : W1p mu Omega p)‖ₑ := by
   refine (W1p.eLpNorm_value_comp_add_sub_value_le_mul_enorm_gradient h
-    (W1p0.extendByZeroL le_top u).2).trans_eq ?_
+    (W1p0.extendByZeroL le_top u).property).trans_eq ?_
   congr 1
   rw [W1p0.gradient_extendByZeroL]
-  exact eNorm_eq_iff_norm_eq.2 ((extendByZeroLpₗᵢ ℝ mu Omega.isOpen.measurableSet
+  exact eNorm_eq_iff_norm_eq.2 ((extendByZeroLpₗᵢ ℝ mu Omega.isOpen.nullMeasurableSet
     (SetLike.coe_subset_coe.mpr (le_top : Omega ≤ ⊤))).norm_map _)
 
 /-- **Uniform smallness of translation increments for a gradient-bounded Sobolev family.** If
@@ -255,8 +255,7 @@ component. -/
 theorem Sobolev1JetLp.value_translateLp (h : E) (J : Sobolev1JetLp mu ⊤ p) :
     Sobolev1JetLp.value ((mu.restrict ((⊤ : Opens E) : Set E)).translateLp p h J) =
       (mu.restrict ((⊤ : Opens E) : Set E)).translateLp p h (Sobolev1JetLp.value J) := by
-  rw [← Sobolev1JetLp.valueL_apply, ← Sobolev1JetLp.valueL_apply,
-    Sobolev1JetLp.valueL_eq_compLpL]
+  rw [Sobolev1JetLp.value_eq_compLpL]
   exact (WithLp.fstL 2 ℝ ℝ E).compLpL_translateLp h J
 
 omit [FiniteDimensional ℝ E] in
@@ -265,8 +264,7 @@ component. -/
 theorem Sobolev1JetLp.gradient_translateLp (h : E) (J : Sobolev1JetLp mu ⊤ p) :
     Sobolev1JetLp.gradient ((mu.restrict ((⊤ : Opens E) : Set E)).translateLp p h J) =
       (mu.restrict ((⊤ : Opens E) : Set E)).translateLp p h (Sobolev1JetLp.gradient J) := by
-  rw [← Sobolev1JetLp.gradientL_apply, ← Sobolev1JetLp.gradientL_apply,
-    Sobolev1JetLp.gradientL_eq_compLpL]
+  rw [Sobolev1JetLp.gradient_eq_compLpL]
   exact (WithLp.sndL 2 ℝ ℝ E).compLpL_translateLp h J
 
 omit [FiniteDimensional ℝ E] in

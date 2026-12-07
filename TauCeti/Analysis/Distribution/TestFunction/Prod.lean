@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.Analysis.Normed.Lp.ProdLp
-import Mathlib.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
+import TauCeti.Analysis.Distribution.TestFunction.Convergence
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Topology.Algebra.Support
 
@@ -34,21 +35,30 @@ the tensor product of distributions.
 
 For complex smooth functions `φ` supported in a compact set `K₁ ⊆ E` and `ψ` supported in a
 compact set `K₂ ⊆ D`, the tensor product `(x, y) ↦ φ x * ψ y` is a smooth function supported in
-`K₁ ×ˢ K₂` (`ContDiffMapSupportedIn.tensor`), bilinear in `φ` and `ψ`. These are the tensor
-products of test functions against which Schwartz kernels are tested. On an open subset `W` of
-the `L^p` product `WithLp p (E × D)`, test functions `φ` on `Ω` and `ψ` on `O` supported close
-enough to a point of `W` have the product test function `(x, y) ↦ φ x * ψ y` on `W`
-(`TestFunction.exists_nhds_prod_cutoff`).
+`K₁ ×ˢ K₂` (`ContDiffMapSupportedIn.tensor`), bilinear in `φ` and `ψ`. Likewise, for complex test
+functions `φ` on `Ω` and `ψ` on `O` it is a test function on any open set containing `Ω ×ˢ O`
+(`TestFunction.tensor`). These are the tensor products of test functions against which Schwartz
+kernels are tested. On an open subset `W` of the `L^p` product `WithLp p (E × D)`, test functions
+`φ` on `Ω` and `ψ` on `O` supported close enough to a point of `W` have the product test function
+`(x, y) ↦ φ x * ψ y` on `W` (`TestFunction.exists_nhds_prod_cutoff`).
 
 ## Main declarations
 
 * `TestFunction.prodSMulCLM`: the continuous linear map `φ ↦ ((x, t) ↦ ψ t • φ x)`.
 * `TestFunction.prodSMulCLM_apply`: its values.
 * `TestFunction.tsupport_prodSMulCLM_subset`: its support lies in `tsupport φ ×ˢ tsupport ψ`.
+* `TestFunction.prodSMulCLM_add`, `TestFunction.prodSMulCLM_smul`: its linearity in `ψ`.
+* `TestFunction.lineDerivOp_prodSMulCLM`: the product rule for its directional derivatives.
 * `TestFunction.sliceRight`: the slice `y ↦ φ (x, y)` of a test function on a product, with its
   support `TestFunction.tsupport_sliceRight_subset`, derivative bound
-  `TestFunction.norm_iteratedFDeriv_sliceRight_le` and derivatives
-  `TestFunction.sliceRight_lineDerivOp_zero_prod`.
+  `TestFunction.norm_iteratedFDeriv_sliceRight_le`, derivatives
+  `TestFunction.sliceRight_lineDerivOp_zero_prod`, Laplacian
+  `TestFunction.laplacianCLM_sliceRight` and continuity in `x`
+  (`TestFunction.continuous_sliceRight`).
+* `TestFunction.tensor`: the tensor product `(x, y) ↦ φ x * ψ y` of complex test functions on
+  `Ω` and `O`, with `TestFunction.tensor_apply`, its support `TestFunction.tsupport_tensor_subset`
+  and its bilinearity. `TestFunction.postcompCLM_ofRealCLM_prodSMulCLM`: on real test functions it
+  is the complexification of `TestFunction.prodSMulCLM`.
 * `TestFunction.exists_nhds_prod_cutoff`: products of test functions supported near a point
   of an open subset of `WithLp p (E × D)` are test functions on it.
 * `ContDiffMapSupportedIn.tensor`: the tensor product `(x, y) ↦ φ x * ψ y` of complex smooth
@@ -94,25 +104,13 @@ private def prodSMulSupportedInCLM (ψ : 𝓓(O, ℝ)) (K : Compacts E) :
       refine ⟨Finset.range (i + 1), ∑ j ∈ Finset.range (i + 1), (i.choose j : ℝ) * |M j|,
         fun φ ↦ ((P φ).seminorm_le_iff ℝ (mul_nonneg (Finset.sum_nonneg fun _ _ ↦ by positivity)
           (apply_nonneg _ _)) i).2 fun _ p _ ↦ ?_⟩
-      refine (norm_iteratedFDeriv_smul_le (ψ.contDiff.comp contDiff_snd)
-        (φ.contDiff.comp contDiff_fst) p (mod_cast le_top)).trans ?_
-      rw [Finset.sum_mul]
-      refine Finset.sum_le_sum fun j hj ↦ ?_
-      have hj : j ≤ i := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
-      have hψj : ‖iteratedFDeriv ℝ j (ψ ∘ Prod.snd) p‖ ≤ |M j| :=
-        (norm_iteratedFDeriv_comp_snd_le p).trans
-          ((hM j ⟨p.2, rfl⟩).trans (le_abs_self _))
-      have hφj : ‖iteratedFDeriv ℝ (i - j) (φ ∘ Prod.fst) p‖ ≤
-          (Finset.range (i + 1)).sup (ContDiffMapSupportedIn.seminorm ℝ E F ⊤ K) φ :=
-        (norm_iteratedFDeriv_comp_fst_le p).trans
-          ((ContDiffMapSupportedIn.norm_iteratedFDeriv_apply_le_seminorm_top ℝ).trans
-            (Seminorm.le_finset_sup_apply (Finset.mem_range.2 (by omega))))
-      calc (i.choose j : ℝ) * ‖iteratedFDeriv ℝ j (fun p : E × D ↦ ψ p.2) p‖ *
-            ‖iteratedFDeriv ℝ (i - j) (fun p : E × D ↦ φ p.1) p‖
-          ≤ (i.choose j : ℝ) * |M j| *
-              (Finset.range (i + 1)).sup (ContDiffMapSupportedIn.seminorm ℝ E F ⊤ K) φ := by
-            gcongr
-            exacts [hψj, hφj] }
+      refine norm_iteratedFDeriv_smul_le_of_forall_le (ψ.contDiff.comp contDiff_snd)
+        (φ.contDiff.comp contDiff_fst) p (mod_cast le_top) (fun j _ ↦
+          p.norm_iteratedFDeriv_comp_snd.le.trans ((hM j ⟨p.2, rfl⟩).trans (le_abs_self _)))
+        fun j hj ↦ ?_
+      exact p.norm_iteratedFDeriv_comp_fst.le.trans
+        ((ContDiffMapSupportedIn.norm_iteratedFDeriv_apply_le_seminorm_top ℝ).trans
+          (Seminorm.le_finset_sup_apply (Finset.mem_range.2 (by omega)))) }
 
 /-- The **tensor product with a fixed test function** `ψ` on `O ⊆ D`: the continuous linear map
 sending a test function `φ` on `Ω` to the test function `(x, t) ↦ ψ t • φ x` on any open
@@ -142,6 +140,34 @@ theorem prodSMulCLM_apply (φ : 𝓓(Ω, F)) (p : E × D) :
 theorem tsupport_prodSMulCLM_subset (φ : 𝓓(Ω, F)) :
     tsupport (prodSMulCLM ψ hV φ) ⊆ tsupport φ ×ˢ tsupport ψ :=
   tsupport_snd_smul_fst_subset _ _
+
+/-- The tensor product is additive in the fixed factor `ψ`. -/
+theorem prodSMulCLM_add (ψ ψ' : 𝓓(O, ℝ)) :
+    prodSMulCLM (F := F) (ψ + ψ') hV = prodSMulCLM ψ hV + prodSMulCLM ψ' hV := by
+  ext φ p
+  simp [add_smul]
+
+/-- The tensor product is homogeneous in the fixed factor `ψ`. -/
+theorem prodSMulCLM_smul (c : ℝ) (ψ : 𝓓(O, ℝ)) :
+    prodSMulCLM (F := F) (c • ψ) hV = c • prodSMulCLM ψ hV := by
+  ext φ p
+  simp [mul_smul]
+
+/-- **Product rule for `TestFunction.prodSMulCLM`.** Differentiating the tensor product
+`p ↦ ψ p.2 • φ p.1` in direction `v : E × D` differentiates both factors:
+`∂_{v} (prodSMulCLM ψ hV φ) = prodSMulCLM ψ hV (∂_{v.1} φ) + prodSMulCLM (∂_{v.2} ψ) hV φ`. -/
+theorem lineDerivOp_prodSMulCLM (φ : 𝓓(Ω, F)) (v : E × D) :
+    ∂_{v} (prodSMulCLM ψ hV φ) =
+      prodSMulCLM ψ hV (∂_{v.1} φ) + prodSMulCLM (∂_{v.2} ψ) hV φ := by
+  ext p
+  have hψ := (ψ.contDiff.differentiable (by simp) p.2).hasFDerivAt.comp p
+    (ContinuousLinearMap.snd ℝ E D).hasFDerivAt
+  have hφ := (φ.contDiff.differentiable (by simp) p.1).hasFDerivAt.comp p
+    (ContinuousLinearMap.fst ℝ E D).hasFDerivAt
+  have hsmul : HasFDerivAt (prodSMulCLM ψ hV φ : E × D → F) _ p := hψ.smul hφ
+  rw [lineDerivOp_apply_eq_fderiv, add_apply, prodSMulCLM_apply, prodSMulCLM_apply,
+    lineDerivOp_apply_eq_fderiv, lineDerivOp_apply_eq_fderiv, hsmul.fderiv]
+  simp [add_comm]
 
 /-! ### Slices -/
 
@@ -201,6 +227,13 @@ theorem norm_iteratedFDeriv_sliceRight_le (φ : 𝓓(V, F)) (i : ℕ) (x : E) (y
     ‖iteratedFDeriv ℝ i (sliceRight hO φ x) y‖ ≤ ‖iteratedFDeriv ℝ i φ (x, y)‖ :=
   φ.contDiff.contDiffAt.norm_iteratedFDeriv_prod_right_le i (mod_cast le_top)
 
+/-- The slices of a test function on a product depend continuously on the slicing point, for the
+LF topology of the test functions on `O`. -/
+theorem continuous_sliceRight (φ : 𝓓(V, F)) : Continuous (sliceRight hO φ) :=
+  continuous_of_contDiff_uncurry (φ.hasCompactSupport.isCompact.image continuous_snd)
+    (fun _ ⟨_, hp, hpy⟩ ↦ hpy ▸ hO (φ.tsupport_subset hp))
+    (tsupport_sliceRight_subset_image_snd φ) (by simpa only [sliceRight_apply] using φ.contDiff)
+
 /-- Differentiating in the second variable commutes with taking slices:
 `∂_{(0, w)} φ (x, ·) = ∂_{w} (φ (x, ·))`. -/
 theorem sliceRight_lineDerivOp_zero_prod (φ : 𝓓(V, F)) (w : D) (x : E) :
@@ -248,6 +281,82 @@ theorem exists_nhds_prod_cutoff {p : ℝ≥0∞} [Fact (1 ≤ p)] {W : Opens (Wi
   exact ⟨⟨fun q ↦ φ q.fst * ψ q.snd,
     (φ.contDiff.comp (fstL p ℝ E D).contDiff).mul (ψ.contDiff.comp (sndL p ℝ E D).contDiff),
     hK.of_isClosed_subset (isClosed_tsupport _) hsupp, hsupp.trans hKW⟩, fun _ ↦ (rfl), hsupp⟩
+
+section Tensor
+
+variable {n : ℕ∞}
+
+/-- The tensor product `(x, y) ↦ φ x * ψ y` of complex test functions `φ` on `Ω` and `ψ` on `O`,
+a test function on every open set `V` containing `Ω ×ˢ O`. -/
+def tensor (φ : 𝓓^{n}(Ω, ℂ)) (ψ : 𝓓^{n}(O, ℂ)) (hV : (Ω : Set E) ×ˢ (O : Set D) ⊆ V) :
+    𝓓^{n}(V, ℂ) :=
+  have h : tsupport (fun p : E × D ↦ φ p.1 * ψ p.2) ⊆ tsupport φ ×ˢ tsupport ψ := by
+    simpa only [smul_eq_mul, mul_comm] using tsupport_snd_smul_fst_subset (ψ : D → ℂ) (φ : E → ℂ)
+  ⟨fun p ↦ φ p.1 * ψ p.2, (φ.contDiff.comp contDiff_fst).mul (ψ.contDiff.comp contDiff_snd),
+    (φ.hasCompactSupport.prod ψ.hasCompactSupport).of_isClosed_subset (isClosed_tsupport _) h,
+    h.trans ((prod_mono φ.tsupport_subset ψ.tsupport_subset).trans hV)⟩
+
+variable (hV : (Ω : Set E) ×ˢ (O : Set D) ⊆ V)
+
+@[simp]
+theorem tensor_apply (φ : 𝓓^{n}(Ω, ℂ)) (ψ : 𝓓^{n}(O, ℂ)) (p : E × D) :
+    φ.tensor ψ hV p = φ p.1 * ψ p.2 :=
+  (rfl)
+
+/-- The tensor product `φ ⊗ ψ` is supported in `tsupport φ ×ˢ tsupport ψ`. -/
+theorem tsupport_tensor_subset (φ : 𝓓^{n}(Ω, ℂ)) (ψ : 𝓓^{n}(O, ℂ)) :
+    tsupport (φ.tensor ψ hV) ⊆ tsupport φ ×ˢ tsupport ψ := by
+  simpa only [smul_eq_mul, mul_comm (ψ _), ← tensor_apply hV] using
+    tsupport_snd_smul_fst_subset (ψ : D → ℂ) (φ : E → ℂ)
+
+theorem tensor_add_left (φ φ' : 𝓓^{n}(Ω, ℂ)) (ψ : 𝓓^{n}(O, ℂ)) :
+    (φ + φ').tensor ψ hV = φ.tensor ψ hV + φ'.tensor ψ hV := by
+  ext p
+  simp [add_mul]
+
+theorem tensor_add_right (φ : 𝓓^{n}(Ω, ℂ)) (ψ ψ' : 𝓓^{n}(O, ℂ)) :
+    φ.tensor (ψ + ψ') hV = φ.tensor ψ hV + φ.tensor ψ' hV := by
+  ext p
+  simp [mul_add]
+
+theorem tensor_smul_left (c : ℂ) (φ : 𝓓^{n}(Ω, ℂ)) (ψ : 𝓓^{n}(O, ℂ)) :
+    (c • φ).tensor ψ hV = c • φ.tensor ψ hV := by
+  ext p
+  simp [mul_assoc]
+
+theorem tensor_smul_right (c : ℂ) (φ : 𝓓^{n}(Ω, ℂ)) (ψ : 𝓓^{n}(O, ℂ)) :
+    φ.tensor (c • ψ) hV = c • φ.tensor ψ hV := by
+  ext p
+  simp [mul_left_comm]
+
+/-- The complexification of the tensor product `(x, y) ↦ ψ y • φ x` of real test functions is the
+tensor product of their complexifications. -/
+theorem postcompCLM_ofRealCLM_prodSMulCLM (ψ : 𝓓(O, ℝ)) (φ : 𝓓(Ω, ℝ)) :
+    postcompCLM (𝕜 := ℝ) Complex.ofRealCLM (prodSMulCLM ψ hV φ) =
+      (postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ).tensor
+        (postcompCLM (𝕜 := ℝ) Complex.ofRealCLM ψ) hV := by
+  ext p
+  simp [mul_comm]
+
+end Tensor
+
+end TestFunction
+
+namespace TestFunction
+
+variable {E D F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup D]
+  [InnerProductSpace ℝ D] [FiniteDimensional ℝ D] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {O : Opens D} {V : Opens (E × D)} {hO : MapsTo Prod.snd (V : Set (E × D)) O}
+
+/-- The Laplacian of a slice is the slice of the Laplacian in the second variable: for an
+orthonormal basis `b` of `D`, `Δ (φ (x, ·)) = (∑ᵢ ∂_{(0, b i)} ∂_{(0, b i)} φ) (x, ·)`. -/
+theorem laplacianCLM_sliceRight {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ D)
+    (φ : 𝓓(V, F)) (x : E) :
+    laplacianCLM ℝ D 𝓓(O, F) (sliceRight hO φ x) =
+      sliceRight hO (∑ i, ∂_{((0 : E), b i)} (∂_{((0 : E), b i)} φ)) x := by
+  ext y
+  simp only [laplacianCLM_eq_sum b, ← sliceRight_lineDerivOp_zero_prod, sliceRight_apply,
+    sum_apply]
 
 end TestFunction
 

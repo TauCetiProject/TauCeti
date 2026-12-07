@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Symmetric.Partitions
 public import TauCeti.RepresentationTheory.Symmetric.PermutationModule.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Basic
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Monomial
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basis
 
 /-!
@@ -54,6 +55,9 @@ monomial of a second partition `ξ`, this computes `∑_π ψ^ν(π) ψ^ξ(π)` 
   the fixed-tabloid counts as coefficients.
 * `TauCeti.psumPart_eq_sum_character_smul_msymm`: the same expansion over `ℚ`, with the
   characters of the Young permutation modules as coefficients.
+* `TauCeti.mergeCount_eq_card_fixedPoints`: the fixed-tabloid counts are the merge counts
+  `Nat.Partition.mergeCount ρ ν`, the coefficients of the expansion
+  `TauCeti.psumPart_eq_sum_mergeCount_smul_msymm` of `p_ρ` in the `m_ν`.
 * `TauCeti.sum_card_fixedPoints_smul_psumPart_partition`: **`∑_π ψ^ν(π) • p_{ρ(π)} = n! • h_ν`**,
   the power-sum form of the statement that the Frobenius characteristic of `ψ^ν` is `h_ν`.
 
@@ -190,19 +194,9 @@ contribute nothing, their monomial symmetric polynomial vanishing there. -/
 theorem psumPart_eq_sum_card_fixedPoints_smul_msymm {ρ : n.Partition} {π : Perm (Fin n)}
     (hπ : ConjClasses.mk π = partitionEquivConjClasses n ρ) :
     psumPart σ R ρ = ∑ ν : n.Partition,
-      (Nat.card {q : Perm (Fin n) ⧸ youngSubgroup ν // π • q = q} : R) • msymm σ R ν := by
-  ext d
-  rw [coeff_sum]
-  simp only [coeff_smul, smul_eq_mul]
-  by_cases hd : d.degree = n
-  · rw [coeff_psumPart_eq_card_fixedPoints R hπ hd, Finset.sum_eq_single (weightPartition d hd)]
-    · rw [coeff_msymm R _ hd, ite_eq_left rfl, mul_one]
-    · exact fun ν _ hne => by
-        rw [coeff_msymm R ν hd, ite_eq_right fun hw => hne hw.symm, mul_zero]
-    · exact fun hmem => absurd (Finset.mem_univ _) hmem
-  · rw [(isHomogeneous_psumPart R ρ).coeff_eq_zero hd]
-    exact (Finset.sum_eq_zero fun ν _ => by
-      rw [coeff_msymm_eq_zero_of_degree_ne R ν hd, mul_zero]).symm
+      (Nat.card {q : Perm (Fin n) ⧸ youngSubgroup ν // π • q = q} : R) • msymm σ R ν :=
+  eq_sum_smul_msymm_of_coeff (isHomogeneous_psumPart R ρ) _ fun _ hd =>
+    coeff_psumPart_eq_card_fixedPoints R hπ hd
 
 /-- **The monomial expansion of a power-sum product in terms of permutation characters**:
 `p_ρ = ∑_{ν ⊢ n} ψ^ν(π) m_ν` over `ℚ`, where `ψ^ν` is the character of the Young permutation
@@ -214,5 +208,18 @@ theorem psumPart_eq_sum_character_smul_msymm {ρ : n.Partition} {π : Perm (Fin 
   refine (psumPart_eq_sum_card_fixedPoints_smul_msymm (σ := σ) ℚ hπ).trans
     (Finset.sum_congr rfl fun ν _ => ?_)
   rw [char_permutationModule]
+
+/-- **The fixed-tabloid counts are merge counts**: the number of `ν`-tabloids fixed by a
+permutation `π` of cycle type `ρ` is the number of ways of merging the parts of `ρ` into those of
+`ν`. Both count the monomial coordinate of `p_ρ` at `m_ν`: a fixed tabloid is a colouring of
+`Fin n` constant on the cycles of `π`, that is, a choice of a row of `ν` for each cycle. -/
+theorem mergeCount_eq_card_fixedPoints {ρ : n.Partition} {π : Perm (Fin n)}
+    (hπ : ConjClasses.mk π = partitionEquivConjClasses n ρ) (ν : n.Partition) :
+    Nat.Partition.mergeCount ρ ν =
+      Nat.card {q : Perm (Fin n) ⧸ youngSubgroup ν // π • q = q} := by
+  have hν : ν.parts.card ≤ Fintype.card (Fin n) := by simpa using ν.card_parts_le
+  have h := coeff_partWeight_psumPart_partition ℕ π ν hν
+  rwa [← psumPart_eq_psumPart_partition ℕ hπ, coeff_partWeight_psumPart ℕ ρ ν hν,
+    Nat.cast_id] at h
 
 end TauCeti

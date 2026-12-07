@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.CompactSupp
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Pullback
 public import Mathlib.Geometry.Manifold.Instances.Icc
+import TauCeti.Geometry.Manifold.ExtChartAt.Integral
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
@@ -23,7 +24,8 @@ The resulting chart formula characterizes the oriented integral of such forms; o
 finite-dimensional normed space with a constant orientation it is the Haar integral of the
 coefficient in a positively oriented basis. On `ℝ` with its standard orientation
 `TauCeti.Manifold.Orientation.real` it is the Lebesgue integral of the value on `1`
-(`TauCeti.integralTopForm_real_eq_integral`).
+(`TauCeti.integralTopForm_real_eq_integral`). On a compact manifold the integral is additive, and
+integration of smooth top forms is a linear functional (`TauCeti.SmoothForm.integralTopFormₗ`).
 -/
 
 public section
@@ -50,13 +52,11 @@ theorem IsSmoothForm.integrableTopForm (hφ : IsSmoothForm I n φ)
   let : MeasurableSpace E := borel E
   let : BorelSpace E := ⟨rfl⟩
   let : LocallyCompactSpace H := I.locallyCompactSpace
-  obtain ⟨m, β, u, B, hu, hcover⟩ := exists_finite_precompact_chart_cover (I := I) hc
-  apply φ.integrableTopForm_of_open_cover hc b β u (fun i ↦ (hu i).1)
-    (fun i ↦ by simpa only [extChartAt_source] using (hu i).2.1) hcover
-  intro i
-  exact (((φ.continuousOn_signedInChartAt b (β i) (fun _ ↦ 1) continuous_const
-    (hφ.continuousOn_inChartAt (β i))).mono (hu i).2.2.2.1).integrableOn_compact
-      (hu i).2.2.1 (μ := b.addHaar)).mono_set (hu i).2.2.2.2
+  obtain ⟨c, hc'⟩ := exists_chartCover_integrableOn (I := I) hc (ν := b.addHaar)
+    fun α ↦ φ.continuousOn_signedInChartAt b α (fun _ ↦ 1) continuous_const
+      (hφ.continuousOn_inChartAt α)
+  exact φ.integrableTopForm_of_open_cover hc b c.center c.domain c.isOpen_domain
+    (fun i ↦ by simpa only [extChartAt_source] using c.domain_subset i) c.covers hc'
 
 omit [FiniteDimensional ℝ E] in
 /-- Every positive signed preferred-chart coefficient of a compactly supported C0 form is
@@ -86,6 +86,27 @@ theorem integralTopForm_of_tsupport_subset_chart
   simp
 
 /-- On a finite-dimensional normed space with a constant orientation, the oriented integral of
+an integrable top form is the integral of its coefficient in any positively oriented basis
+against that basis's Haar measure. -/
+theorem integralTopForm_model_eq_integral_of_integrableTopForm
+    (o : _root_.Orientation ℝ E (Fin k)) (hk : Fintype.card (Fin k) = Module.finrank ℝ E)
+    {φ : RoughForm 𝓘(ℝ, E) E ℝ k} (hi : IntegrableTopForm φ)
+    (b : Module.Basis (Fin k) ℝ E) (hb : b.orientation = o) :
+    integralTopForm (Manifold.Orientation.model (I := 𝓘(ℝ, E)) o hk) φ =
+      ∫ x, φ x b ∂b.addHaar := by
+  rw [Manifold.Orientation.model_eq_mk, integralTopForm_eq_chartIntegral _ φ hi 0 (by simp),
+    Manifold.OrientationLift.chartIntegral_eq_integral_mpullback _ φ b 0,
+    ← hb.trans (Manifold.OrientationLift.ofHasGroupoid_modelOrientation o hk).symm,
+    _root_.Orientation.signBasis_orientation]
+  simp only [extChartAt_model_space_eq_id, PartialEquiv.refl_target, PartialEquiv.refl_symm,
+    PartialEquiv.refl_coe, Measure.restrict_univ, Units.val_one, Int.cast_one, one_mul]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  simp only [id_eq, mpullback_id]
+  rw [Manifold.OrientationLift.signAt_of_mem _ (by simp),
+    Manifold.OrientationLift.ofHasGroupoid_sign]
+  simp
+
+/-- On a finite-dimensional normed space with a constant orientation, the oriented integral of
 a compactly supported C0 top form is the integral of its coefficient in any positively oriented
 basis against that basis's Haar measure. -/
 theorem integralTopForm_model_eq_integral (o : _root_.Orientation ℝ E (Fin k))
@@ -94,17 +115,8 @@ theorem integralTopForm_model_eq_integral (o : _root_.Orientation ℝ E (Fin k))
     (hc : IsCompact (_root_.tsupport (α := E [⋀^Fin _]→L[ℝ] ℝ) φ))
     (b : Module.Basis (Fin k) ℝ E) (hb : b.orientation = o) :
     integralTopForm (Manifold.Orientation.model (I := 𝓘(ℝ, E)) o hk) φ =
-      ∫ x, φ x b ∂b.addHaar := by
-  rw [Manifold.Orientation.model_eq_mk,
-    integralTopForm_of_tsupport_subset_chart _ hφ hc 0 (by simp) b
-      (hb.trans (Manifold.OrientationLift.ofHasGroupoid_modelOrientation o hk).symm)]
-  simp only [extChartAt_model_space_eq_id, PartialEquiv.refl_target, PartialEquiv.refl_symm,
-    PartialEquiv.refl_coe, Measure.restrict_univ]
-  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  simp only [id_eq, mpullback_id]
-  rw [Manifold.OrientationLift.signAt_of_mem _ (by simp),
-    Manifold.OrientationLift.ofHasGroupoid_sign]
-  simp
+      ∫ x, φ x b ∂b.addHaar :=
+  integralTopForm_model_eq_integral_of_integrableTopForm o hk (hφ.integrableTopForm hc b) b hb
 
 /-- Against the standard orientation of `ℝ`, the oriented integral of a compactly supported
 continuous `1`-form is the Lebesgue integral of its value on the unit vector. -/
@@ -136,5 +148,36 @@ theorem integralTopForm_add_of_compactSpace [CompactSpace M] (o : Manifold.Orien
     {ψ : RoughForm I M ℝ k} (hφ : IsSmoothForm I 0 φ) (hψ : IsSmoothForm I 0 ψ) :
     integralTopForm o (φ + ψ) = integralTopForm o φ + integralTopForm o ψ :=
   integralTopForm_add o hφ hψ (isClosed_tsupport _).isCompact (isClosed_tsupport _).isCompact
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- On a compact manifold, integration of smooth top forms over an orientation, as a linear
+functional. -/
+def SmoothForm.integralTopFormₗ [CompactSpace M] (o : Manifold.Orientation I M (Fin k)) :
+    SmoothForm I M ℝ k →ₗ[ℝ] ℝ where
+  toFun φ := integralTopForm o φ.val
+  map_add' φ ψ := integralTopForm_add_of_compactSpace o (φ.isSmoothForm.of_le (by simp))
+    (ψ.isSmoothForm.of_le (by simp))
+  map_smul' c φ := by
+    rw [Submodule.coe_smul, integralTopForm_smul, smul_eq_mul, RingHom.id_apply]
+
+omit [MeasurableSpace E] [BorelSpace E] in
+@[simp]
+theorem SmoothForm.integralTopFormₗ_apply [CompactSpace M] (o : Manifold.Orientation I M (Fin k))
+    (φ : SmoothForm I M ℝ k) : SmoothForm.integralTopFormₗ o φ = integralTopForm o φ.val :=
+  (rfl)
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- On a compact manifold, the oriented integral against a fixed `C^n` top form `φ` is additive in
+continuous functions: `∫_M (f + g)·φ = ∫_M f·φ + ∫_M g·φ`. -/
+theorem integralTopForm_add_smul_of_compactSpace [CompactSpace M]
+    (o : Manifold.Orientation I M (Fin k)) (hφ : IsSmoothForm I n φ) {f g : M → ℝ}
+    (hf : Continuous f) (hg : Continuous g) :
+    integralTopForm o (fun x ↦ (f x + g x) • φ x) =
+      integralTopForm o (fun x ↦ f x • φ x) + integralTopForm o (fun x ↦ g x • φ x) := by
+  rw [← integralTopForm_add_of_compactSpace o (hφ.fun_smul_of_continuous hf)
+    (hφ.fun_smul_of_continuous hg)]
+  congr 1
+  funext x
+  rw [Pi.add_apply, add_smul]
 
 end TauCeti

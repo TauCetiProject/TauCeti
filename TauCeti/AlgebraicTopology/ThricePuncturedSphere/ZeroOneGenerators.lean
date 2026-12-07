@@ -82,6 +82,12 @@ private def ballHomeomorph (hS : ∀ z : ThricePuncturedSphere, z ∈ S ↔ (z :
   (Homeomorph.setCongr (Set.ext hS)).trans
     (Topology.IsEmbedding.subtypeVal.homeomorphOfSubsetRange hsub)
 
+private theorem coe_ballHomeomorph
+    (hS : ∀ z : ThricePuncturedSphere, z ∈ S ↔ (z : ℂ) ∈ ball c R \ {c})
+    (hsub : ball c R \ {c} ⊆ range ((↑) : ThricePuncturedSphere → ℂ)) (z : S) :
+    (ballHomeomorph hS hsub z : ℂ) = (z : ThricePuncturedSphere) :=
+  Topology.IsEmbedding.homeomorphOfSubsetRange_apply_coe Topology.IsEmbedding.subtypeVal hsub _
+
 /-- The direction `(z - c) / ‖z - c‖` from the puncture `c`. -/
 private def direction (hS : ∀ z : ThricePuncturedSphere, z ∈ S ↔ (z : ℂ) ∈ ball c R \ {c})
     (hsub : ball c R \ {c} ⊆ range ((↑) : ThricePuncturedSphere → ℂ)) : C(S, Circle) :=
@@ -92,9 +98,7 @@ private theorem coe_direction
     (hsub : ball c R \ {c} ⊆ range ((↑) : ThricePuncturedSphere → ℂ)) (z : S) :
     (direction hS hsub z : ℂ) =
       (((z : ThricePuncturedSphere) : ℂ) - c) / ‖((z : ThricePuncturedSphere) : ℂ) - c‖ := by
-  have h : (ballHomeomorph hS hsub z : ℂ) = (z : ThricePuncturedSphere) :=
-    Topology.IsEmbedding.homeomorphOfSubsetRange_apply_coe Topology.IsEmbedding.subtypeVal hsub _
-  simp [direction, h]
+  simp [direction, coe_ballHomeomorph]
 
 /-- The direction from the puncture induces a bijection on fundamental groups. -/
 private theorem map_direction_bijective (hR : 0 < R)
@@ -114,7 +118,8 @@ private theorem map_direction_bijective (hR : 0 < R)
       ⇑(FundamentalGroup.map (⟨ballHomeomorph hS hsub, (ballHomeomorph hS hsub).continuous⟩ :
           C(S, ↥(ball c R \ {c}))) z) := by
     funext γ
-    simp
+    rw [FundamentalGroup.homeomorphMulEquiv_apply, FundamentalGroup.mapOfEq_rfl]
+    rfl
   exact h.comp (hhome ▸ (FundamentalGroup.homeomorphMulEquiv (ballHomeomorph hS hsub) z).bijective)
 
 /-- A loop running once counterclockwise around a circle about the puncture has direction of
@@ -122,16 +127,13 @@ degree one. -/
 private theorem degree_map_direction
     (hS : ∀ z : ThricePuncturedSphere, z ∈ S ↔ (z : ℂ) ∈ ball c R \ {c})
     (hsub : ball c R \ {c} ⊆ range ((↑) : ThricePuncturedSphere → ℂ)) {x : S} (γ : Path x x)
-    {r φ : ℝ} (hr : 0 < r)
+    {r φ : ℝ}
     (hγ : ∀ t : unitInterval,
       ((γ t : ThricePuncturedSphere) : ℂ) = c + r * exp ((φ + 2 * π * t : ℝ) * I)) :
-    Circle.degree (γ.map (direction hS hsub).continuous) = 1 := by
-  refine Circle.degree_eq_of_sub_eq _ (θ := fun t => φ + 2 * π * t) (by fun_prop) (fun t => ?_)
-    (by simp)
-  apply Subtype.ext
-  rw [Circle.coe_exp, Path.map_coe, Function.comp_apply, coe_direction, hγ t, add_sub_cancel_left,
-    norm_mul, norm_exp_ofReal_mul_I, mul_one, norm_real, Real.norm_of_nonneg hr.le,
-    mul_div_cancel_left₀ _ (ofReal_ne_zero.mpr hr.ne')]
+    Circle.degree (γ.map (direction hS hsub).continuous) = 1 :=
+  Complex.degree_map_directionFrom_of_eq_circleMap (r := r) (φ := φ)
+    (γ.map (ballHomeomorph hS hsub).continuous) fun t ↦ by
+      rw [Path.map_coe, Function.comp_apply, coe_ballHomeomorph, hγ t, circleMap]
 
 end Direction
 
@@ -167,9 +169,9 @@ theorem coe_δZero (t : unitInterval) :
 def αZero : Path basePt (zeroBasePt : ThricePuncturedSphere) where
   toFun t := ⟨((1 / 2 - t / 4 : ℝ) : ℂ), by
       rw [Ne, ofReal_eq_zero]
-      linarith [t.2.2], by
+      linarith [t.property.2], by
       rw [Ne, ← ofReal_one, ofReal_inj]
-      linarith [t.2.1]⟩
+      linarith [t.property.1]⟩
   continuous_toFun := by fun_prop
   source' := Subtype.ext (by simp [coe_basePt])
   target' := Subtype.ext (by norm_num [zeroBasePt])
@@ -198,7 +200,7 @@ theorem zpowers_δZero : Subgroup.zpowers (FundamentalGroup.fromPath (.mk δZero
   Circle.zpowers_fromPath_eq_top_of_degree_map_eq_one
     (map_direction_bijective (by norm_num) mem_puncturedNeighborhoodZero_iff_mem_ball
       (ball_diff_subset_range (.inl rfl) (by norm_num)) zeroBasePt).injective
-    (degree_map_direction _ _ δZero (r := 1 / 4) (φ := 0) (by norm_num) fun t => by
+    (degree_map_direction _ _ δZero (r := 1 / 4) (φ := 0) fun t => by
       simp [circleMap])
 
 /-- Include the local generator at `0` and transport it along `αZero.symm`: the result is
@@ -206,7 +208,7 @@ theorem zpowers_δZero : Subgroup.zpowers (FundamentalGroup.fromPath (.mk δZero
 theorem transport_δZero_eq_periph0 :
     (FundamentalGroup.fundamentalGroupMulEquivOfPath αZero).symm
       (FundamentalGroup.map
-        (⟨Subtype.val, continuous_subtype_val⟩ : C(puncturedNeighborhoodZero, _)) zeroBasePt
+        (⟨Subtype.val, continuous_subtypeVal⟩ : C(puncturedNeighborhoodZero, _)) zeroBasePt
         (FundamentalGroup.fromPath (.mk δZero))) = periph0 := by
   -- Compare `γ0` with the conjugated local loop inside the punctured unit disc about `0`.
   let S : Set ThricePuncturedSphere := {z | (z : ℂ) ∈ ball (0 : ℂ) 1 \ {0}}
@@ -215,23 +217,23 @@ theorem transport_δZero_eq_periph0 :
   have hb : basePt ∈ S := hmem (by norm_num [coe_basePt])
   have hy : (zeroBasePt : ThricePuncturedSphere) ∈ S := hmem (by norm_num)
   have hγ (t : unitInterval) : γ0 t ∈ S := hmem (by rw [norm_coe_γ0]; norm_num)
-  have hδ (t : unitInterval) : δZero.map continuous_subtype_val t ∈ S :=
+  have hδ (t : unitInterval) : δZero.map continuous_subtypeVal t ∈ S :=
     hmem (by simp [norm_circleMap_zero]; norm_num)
   have hα (t : unitInterval) : αZero t ∈ S := hmem (by
-    rw [coe_αZero, norm_real, Real.norm_of_nonneg (by linarith [t.2.2])]
-    linarith [t.2.1])
+    rw [coe_αZero, norm_real, Real.norm_of_nonneg (by linarith [t.property.2])]
+    linarith [t.property.1])
   have hsub := ball_diff_subset_range (c := 0) (R := 1) (.inl rfl) le_rfl
   have h := (Circle.homotopic_trans_of_degree_map_eq
     (map_direction_bijective (S := S) one_pos (fun _ => Iff.rfl) hsub ⟨basePt, hb⟩).injective
     (γ := γ0.codRestrict (x := ⟨basePt, hb⟩) (y := ⟨basePt, hb⟩) hγ)
-    (δ := (δZero.map continuous_subtype_val).codRestrict (x := ⟨_, hy⟩) (y := ⟨_, hy⟩) hδ)
+    (δ := (δZero.map continuous_subtypeVal).codRestrict (x := ⟨_, hy⟩) (y := ⟨_, hy⟩) hδ)
     (by
-      rw [degree_map_direction _ _ _ (r := 1 / 2) (φ := 0) (by norm_num) fun t => by
+      rw [degree_map_direction _ _ _ (r := 1 / 2) (φ := 0) fun t => by
           simp [coe_γ0, circleMap],
-        degree_map_direction _ _ _ (r := 1 / 4) (φ := 0) (by norm_num) fun t => by
+        degree_map_direction _ _ _ (r := 1 / 4) (φ := 0) fun t => by
           simp [circleMap]])
     (αZero.codRestrict (x := ⟨basePt, hb⟩) (y := ⟨_, hy⟩) hα)).map
-    ⟨Subtype.val, continuous_subtype_val⟩
+    ⟨Subtype.val, continuous_subtypeVal⟩
   simp only [Path.map_trans, ← Path.map_symm, Path.map_codRestrict] at h
   rw [FundamentalGroup.map_fromPath _ _ δZero,
     FundamentalGroup.fundamentalGroupMulEquivOfPath_symm_apply, periph0_def,
@@ -271,9 +273,9 @@ theorem coe_δOne (t : unitInterval) :
 def αOne : Path basePt (oneBasePt : ThricePuncturedSphere) where
   toFun t := ⟨((1 / 2 + t / 4 : ℝ) : ℂ), by
       rw [Ne, ofReal_eq_zero]
-      linarith [t.2.1], by
+      linarith [t.property.1], by
       rw [Ne, ← ofReal_one, ofReal_inj]
-      linarith [t.2.2]⟩
+      linarith [t.property.2]⟩
   continuous_toFun := by fun_prop
   source' := Subtype.ext (by simp [coe_basePt])
   target' := Subtype.ext (by norm_num [oneBasePt])
@@ -302,7 +304,7 @@ theorem zpowers_δOne : Subgroup.zpowers (FundamentalGroup.fromPath (.mk δOne))
   Circle.zpowers_fromPath_eq_top_of_degree_map_eq_one
     (map_direction_bijective (by norm_num) mem_puncturedNeighborhoodOne_iff_mem_ball
       (ball_diff_subset_range (.inr rfl) (by norm_num)) oneBasePt).injective
-    (degree_map_direction _ _ δOne (r := 1 / 4) (φ := π) (by norm_num) fun t => by
+    (degree_map_direction _ _ δOne (r := 1 / 4) (φ := π) fun t => by
       rw [coe_δOne, circleMap_neg_radius, circleMap, add_comm (2 * π * (t : ℝ)) π])
 
 /-- Include the local generator at `1` and transport it along `αOne.symm`: the result is
@@ -310,7 +312,7 @@ theorem zpowers_δOne : Subgroup.zpowers (FundamentalGroup.fromPath (.mk δOne))
 theorem transport_δOne_eq_periph1 :
     (FundamentalGroup.fundamentalGroupMulEquivOfPath αOne).symm
       (FundamentalGroup.map
-        (⟨Subtype.val, continuous_subtype_val⟩ : C(puncturedNeighborhoodOne, _)) oneBasePt
+        (⟨Subtype.val, continuous_subtypeVal⟩ : C(puncturedNeighborhoodOne, _)) oneBasePt
         (FundamentalGroup.fromPath (.mk δOne))) = periph1 := by
   -- Compare `γ1` with the conjugated local loop inside the punctured unit disc about `1`.
   let S : Set ThricePuncturedSphere := {z | (z : ℂ) ∈ ball (1 : ℂ) 1 \ {1}}
@@ -319,25 +321,26 @@ theorem transport_δOne_eq_periph1 :
   have hb : basePt ∈ S := hmem (by norm_num [coe_basePt])
   have hy : (oneBasePt : ThricePuncturedSphere) ∈ S := hmem (by norm_num)
   have hγ (t : unitInterval) : γ1 t ∈ S := hmem (by rw [norm_coe_γ1_sub_one]; norm_num)
-  have hδ (t : unitInterval) : δOne.map continuous_subtype_val t ∈ S :=
+  have hδ (t : unitInterval) : δOne.map continuous_subtypeVal t ∈ S :=
     hmem (by simp [circleMap_sub_center, norm_circleMap_zero]; norm_num)
   have hα (t : unitInterval) : αOne t ∈ S := hmem (by
-    rw [coe_αOne, ← ofReal_one, ← ofReal_sub, norm_real, Real.norm_of_nonpos (by linarith [t.2.2])]
-    linarith [t.2.1])
+    rw [coe_αOne, ← ofReal_one, ← ofReal_sub, norm_real, Real.norm_of_nonpos (by linarith
+        [t.property.2])]
+    linarith [t.property.1])
   have hsub := ball_diff_subset_range (c := 1) (R := 1) (.inr rfl) le_rfl
   have h := (Circle.homotopic_trans_of_degree_map_eq
     (map_direction_bijective (S := S) one_pos (fun _ => Iff.rfl) hsub ⟨basePt, hb⟩).injective
     (γ := γ1.codRestrict (x := ⟨basePt, hb⟩) (y := ⟨basePt, hb⟩) hγ)
-    (δ := (δOne.map continuous_subtype_val).codRestrict (x := ⟨_, hy⟩) (y := ⟨_, hy⟩) hδ)
+    (δ := (δOne.map continuous_subtypeVal).codRestrict (x := ⟨_, hy⟩) (y := ⟨_, hy⟩) hδ)
     (by
-      rw [degree_map_direction _ _ _ (r := 1 / 2) (φ := π) (by norm_num) fun t => by
+      rw [degree_map_direction _ _ _ (r := 1 / 2) (φ := π) fun t => by
           rw [Path.codRestrict_coe, coe_γ1, circleMap_neg_radius, circleMap,
             add_comm (2 * π * (t : ℝ)) π],
-        degree_map_direction _ _ _ (r := 1 / 4) (φ := π) (by norm_num) fun t => by
+        degree_map_direction _ _ _ (r := 1 / 4) (φ := π) fun t => by
           rw [Path.codRestrict_coe, Path.map_coe, Function.comp_apply, coe_δOne,
             circleMap_neg_radius, circleMap, add_comm (2 * π * (t : ℝ)) π]])
     (αOne.codRestrict (x := ⟨basePt, hb⟩) (y := ⟨_, hy⟩) hα)).map
-    ⟨Subtype.val, continuous_subtype_val⟩
+    ⟨Subtype.val, continuous_subtypeVal⟩
   simp only [Path.map_trans, ← Path.map_symm, Path.map_codRestrict] at h
   rw [FundamentalGroup.map_fromPath _ _ δOne,
     FundamentalGroup.fundamentalGroupMulEquivOfPath_symm_apply, periph1_def,

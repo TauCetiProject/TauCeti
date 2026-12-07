@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import TauCeti.Analysis.InnerProductSpace.Reflection
 public import TauCeti.Analysis.Normed.Module.Ball.Action
+import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 
 /-!
 # Linear isometries of the unit sphere
@@ -40,16 +41,22 @@ This file develops that restriction independently of the manifold structure on s
 * `LinearIsometry.isometry_unitSphereMap`, `LinearIsometry.isEmbedding_unitSphereMap`: the
   restriction of a linear isometry is an isometry, hence (for a normed source) a topological
   embedding.
+* `LinearIsometry.exists_unitSphereMap_eq_of_inner_eq_zero`: a linear isometry from an
+  `n`-dimensional space into a hyperplane `u^⊥` of an `(n + 1)`-dimensional space maps the unit
+  sphere onto the unit vectors orthogonal to `u`.
 * `LinearIsometryEquiv.isometry_unitSphereEquiv`: the restriction is an isometry.
 * `TauCeti.LinearMap.eq_of_eqOn_unitSphere`: a real linear map is determined by its
   values on the unit sphere.
+* `TauCeti.Sphere.exists_homeomorph_apply_eq`: a homeomorphism of the unit sphere of a real
+  inner product space moves any point to any other.
 
 ## Implementation notes
 
 The declarations extending `LinearIsometry` and `LinearIsometryEquiv` live in the root-level
 `LinearIsometry` and `LinearIsometryEquiv` namespaces, so receiver notation elaborates. The
 separate linear-map lemma remains in `TauCeti.LinearMap`; it has no explicit `LinearMap` receiver
-for dot notation.
+for dot notation. Likewise the homogeneity of the sphere, whose explicit arguments are points of
+the sphere, lives in `TauCeti.Sphere`.
 -/
 
 public section
@@ -66,7 +73,7 @@ variable [Module R E] [Module R F]
 
 /-- A linear isometry restricts to a map of the corresponding unit spheres. -/
 def unitSphereMap (f : E →ₗᵢ[R] F) (x : sphere (0 : E) 1) : sphere (0 : F) 1 :=
-  ⟨f x, f.map_zero ▸ f.isometry.mapsTo_sphere 0 1 x.2⟩
+  ⟨f x, f.map_zero ▸ f.isometry.mapsTo_sphere 0 1 x.property⟩
 
 @[simp]
 theorem coe_unitSphereMap_apply (f : E →ₗᵢ[R] F) (x : sphere (0 : E) 1) :
@@ -100,6 +107,36 @@ theorem isEmbedding_unitSphereMap (f : E →ₗᵢ[R] F) : Topology.IsEmbedding 
   f.isometry_unitSphereMap.isEmbedding
 
 end Normed
+
+section InnerProduct
+
+open scoped RealInnerProductSpace
+
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [NormedAddCommGroup F]
+  [InnerProductSpace ℝ F] {n : ℕ} [Fact (finrank ℝ E = n + 1)]
+
+/-- **A linear isometry onto a hyperplane covers its unit sphere.** Let `E` have dimension `n + 1`,
+let `F` have dimension `n`, and let the linear isometry `j : F → E` take values in the hyperplane
+`u^⊥`. Then every unit vector `p` orthogonal to `u` is `j z` for a unit vector `z` of `F`. -/
+theorem exists_unitSphereMap_eq_of_inner_eq_zero (j : F →ₗᵢ[ℝ] E) (hF : finrank ℝ F = n)
+    {u : E} (hu : u ≠ 0) (hju : ∀ z, ⟪j z, u⟫ = 0) {p : sphere (0 : E) 1}
+    (hp : ⟪(p : E), u⟫ = 0) : ∃ z, j.unitSphereMap z = p := by
+  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
+  -- The range of `j` is a subspace of `u^⊥` of the same dimension `n`.
+  have hle : LinearMap.range j.toLinearMap ≤ (ℝ ∙ u)ᗮ := by
+    rintro _ ⟨z, rfl⟩
+    exact Submodule.mem_orthogonal_singleton_iff_inner_left.2 (hju z)
+  have heq : LinearMap.range j.toLinearMap = (ℝ ∙ u)ᗮ :=
+    Submodule.eq_of_le_of_finrank_eq hle (by
+      rw [LinearMap.finrank_range_of_inj j.injective, hF,
+        Submodule.finrank_orthogonal_span_singleton (n := n) hu])
+  obtain ⟨z, hz⟩ := heq ▸ Submodule.mem_orthogonal_singleton_iff_inner_left.2 hp
+  have hz1 : z ∈ sphere (0 : F) 1 := by
+    rw [mem_sphere_zero_iff_norm, ← j.norm_map z]
+    exact (congrArg norm hz).trans (norm_eq_of_mem_sphere p)
+  exact ⟨⟨z, hz1⟩, Subtype.ext ((j.coe_unitSphereMap_apply _).trans hz)⟩
+
+end InnerProduct
 
 end LinearIsometry
 
@@ -216,34 +253,16 @@ end NormedField
 
 section InnerProduct
 
-open ComplexConjugate
-
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
 /-- The linear isometry group of an inner product space over `ℝ` or `ℂ` acts transitively on its
-unit sphere: after multiplying `x` by a unit scalar making its inner product with `y` real, the
-reflection in the hyperplane orthogonal to the difference sends it to `y`. -/
+unit sphere. -/
 instance isPretransitive_unitSphere :
     MulAction.IsPretransitive (E ≃ₗᵢ[𝕜] E) (sphere (0 : E) 1) where
   exists_smul_eq x y := by
-    -- A unit scalar `α` such that the inner product of `α • x` with `y` is real.
-    obtain ⟨α, hα⟩ : ∃ α : unitary 𝕜,
-        conj (α : 𝕜) * inner 𝕜 (x : E) y = α * conj (inner 𝕜 (x : E) y) := by
-      by_cases ha : inner 𝕜 (x : E) y = 0
-      · exact ⟨1, by simp [ha]⟩
-      have hn : (‖inner 𝕜 (x : E) y‖ : 𝕜) ≠ 0 := by simpa using ha
-      have hu : star (inner 𝕜 (x : E) y / ‖inner 𝕜 (x : E) y‖) *
-          (inner 𝕜 (x : E) y / ‖inner 𝕜 (x : E) y‖) = 1 := by
-        rw [RCLike.star_def, map_div₀, RCLike.conj_ofReal, div_mul_div_comm, RCLike.conj_mul]
-        field_simp
-      refine ⟨⟨_, Unitary.mem_iff_star_mul_self.2 hu⟩, ?_⟩
-      simp only [map_div₀, RCLike.conj_ofReal]
-      ring
-    refine ⟨α • (𝕜 ∙ ((α : 𝕜) • (x : E) - y))ᗮ.reflection, Subtype.ext ?_⟩
-    rw [coe_smul_unitSphere, smul_apply, ← map_smul]
-    refine Submodule.reflection_sub_of_inner_comm
-      (by simp [norm_smul, CStarRing.norm_coe_unitary]) ?_
-    rw [inner_smul_left, inner_smul_right, hα, ← inner_conj_symm (y : E)]
+    obtain ⟨e, he⟩ := TauCeti.exists_linearIsometryEquiv_apply_eq_of_norm_eq 𝕜
+      ((norm_eq_of_mem_sphere x).trans (norm_eq_of_mem_sphere y).symm)
+    exact ⟨e, Subtype.ext he⟩
 
 end InnerProduct
 
@@ -274,5 +293,19 @@ theorem eq_of_eqOn_unitSphere {f g : E →ₗ[ℝ] F} (h : Set.EqOn f g (sphere 
 end Normed
 
 end LinearMap
+
+namespace Sphere
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- **The unit sphere is homogeneous.** Any point `x` of the unit sphere of a real inner product
+space is moved to any other point `y` by a homeomorphism of the sphere, namely the
+restriction of a linear isometry equivalence (`LinearIsometryEquiv.isPretransitive_unitSphere`). -/
+theorem exists_homeomorph_apply_eq (x y : sphere (0 : E) 1) :
+    ∃ e : sphere (0 : E) 1 ≃ₜ sphere (0 : E) 1, e x = y := by
+  obtain ⟨e, he⟩ := MulAction.exists_smul_eq (E ≃ₗᵢ[ℝ] E) x y
+  exact ⟨e.unitSphereIsometryEquiv.toHomeomorph, by simpa using he⟩
+
+end Sphere
 
 end TauCeti

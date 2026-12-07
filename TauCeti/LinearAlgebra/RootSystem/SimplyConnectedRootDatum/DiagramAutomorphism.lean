@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations
-public import TauCeti.LinearAlgebra.RootSystem.Isomorphism
+public import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Basic
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Rational
 
 /-!
@@ -41,7 +41,7 @@ image of the corresponding relation on `σ` under the homomorphism
 
 The group of node permutations that the construction consumes is
 `TauCeti.DynkinType.diagramSymmetry`, pinned in
-`TauCeti/LinearAlgebra/RootSystem/DiagramPermutations.lean`.
+`TauCeti/LinearAlgebra/RootSystem/DiagramPermutations/Basic.lean`.
 
 ## Main definitions
 
@@ -140,7 +140,7 @@ fundamental weights, the standard basis of the character lattice, by `σ`. -/
   rw [RootPairing.Base.toWeightBasis_apply, RootPairing.Hom.root_weightMap_apply,
     rationalDiagramAut_indexEquiv, coe_simpleSupportEquiv, diagramRootPerm_simpleIndex]
   ext k
-  simp only [LinearEquiv.coe_coe, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply,
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply,
     root_rationalRootSystem, root_simpleIndex]
   exact congrArg _ (by simpa using mem_diagramSymmetry_iff.mp hσ i (σ.symm k))
 
@@ -154,7 +154,7 @@ of the Cartan matrix. -/
   rw [rationalDiagramAut_weightMap] at h
   ext j
   have := congrFun h j
-  simp only [LinearEquiv.coe_coe, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply,
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply,
     root_rationalRootSystem] at this
   exact_mod_cast this.symm
 
@@ -172,7 +172,7 @@ permuted index. -/
   rw [RootPairing.Base.toCoweightBasis_apply]
   -- Mathlib's `equivOfCartanMatrixEq_coweightEquiv_symm_apply_coroot` is stated for the equivalence
   -- produced by the rigidity theorem, so unfold `rationalDiagramAut` back to that form.
-  simp only [LinearEquiv.coe_coe, rationalDiagramAut]
+  simp only [LinearEquiv.coe_toLinearMap, rationalDiagramAut]
   rw [equivOfCartanMatrixEq_coweightEquiv_symm_apply_coroot (t.rationalBase ht) (t.rationalBase ht)
     ((t.simpleSupportEquiv ht).permCongr σ) (cartanMatrix_rationalBase_permCongr ht hσ)
     (t.simpleSupportEquiv ht i)]
@@ -232,9 +232,9 @@ private theorem funCongrLeft_dualMap_comp_toPerfPair :
         (LinearEquiv.funCongrLeft ℤ ℤ σ).toLinearMap := by
   refine LinearMap.ext fun y => LinearMap.ext fun x => ?_
   simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.dualMap_apply,
-    LinearMap.toPerfPair_apply, LinearEquiv.coe_coe, LinearEquiv.funCongrLeft_apply,
+    LinearMap.toPerfPair_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply,
     LinearMap.funLeft_apply, RootPairing.flip_toLinearMap, LinearMap.flip_apply,
-    toLinearMap_simplyConnectedRootDatum, dotProduct]
+    toLinearMap_simplyConnectedRootDatum_apply_apply, dotProduct]
   exact (Equiv.sum_comp σ fun i => x (σ.symm i) * y i).symm.trans
     (Finset.sum_congr rfl fun i _ => by rw [Equiv.symm_apply_apply])
 
@@ -244,7 +244,7 @@ private theorem funCongrLeft_comp_root (hσ : σ ∈ t.diagramSymmetry) :
     ⇑(LinearEquiv.funCongrLeft ℤ ℤ σ.symm).toLinearMap ∘ (t.simplyConnectedRootDatum ht).root =
       (t.simplyConnectedRootDatum ht).root ∘ diagramRootPerm ht hσ := by
   ext k j
-  simpa only [Function.comp_apply, LinearEquiv.coe_coe, LinearEquiv.funCongrLeft_apply,
+  simpa only [Function.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply,
     LinearMap.funLeft_apply] using congrFun (root_diagramRootPerm ht hσ k) j |>.symm
 
 /-- The permutation of the simple-coroot coordinates carries the coroot enumeration along the
@@ -255,7 +255,7 @@ private theorem funCongrLeft_comp_coroot (hσ : σ ∈ t.diagramSymmetry) :
   ext k j
   have h := congrFun (coroot_diagramRootPerm ht hσ ((diagramRootPerm ht hσ).symm k)) (σ j)
   rw [Equiv.apply_symm_apply, Equiv.symm_apply_apply] at h
-  simpa only [Function.comp_apply, LinearEquiv.coe_coe, LinearEquiv.funCongrLeft_apply,
+  simpa only [Function.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply,
     LinearMap.funLeft_apply] using h
 
 /-- **The diagram automorphism of the pinned simply connected root datum** attached to a symmetry of
@@ -297,7 +297,7 @@ theorem diagramAut_coweightEquiv (hσ : σ ∈ t.diagramSymmetry) :
       LinearEquiv.funCongrLeft ℤ ℤ σ := by
   ext v i
   simp only [RootPairing.Equiv.coweightEquiv_apply, diagramAut_coweightMap,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
 
 /-- The native transpose action precomposes cocharacter coordinates by the node permutation. -/
 @[simp]
@@ -342,7 +342,7 @@ theorem eq_diagramAut {g : (t.simplyConnectedRootDatum ht).Aut} (hσ : σ ∈ t.
   apply RootPairing.Equiv.weightHom_injective (t.simplyConnectedRootDatum ht)
   apply LinearEquiv.toLinearMap_injective
   refine LinearMap.ext fun x => ?_
-  simp only [RootPairing.Equiv.weightHom_apply, LinearEquiv.coe_coe,
+  simp only [RootPairing.Equiv.weightHom_apply, LinearEquiv.coe_toLinearMap,
     RootPairing.Equiv.weightEquiv_apply, diagramAut_weightMap]
   exact LinearMap.congr_fun hg x
 
@@ -369,7 +369,7 @@ particular, the construction is faithful on diagram symmetries. -/
       RootPairing.Equiv.toHom_one, RootPairing.Hom.indexEquiv_one, Equiv.refl_apply] at hindex
     have hval := congrArg Fin.val hindex
     apply Fin.ext
-    simpa only [simpleIndex_val, Equiv.Perm.one_def, Equiv.refl_apply] using hval
+    simpa only [val_simpleIndex, Equiv.Perm.one_def, Equiv.refl_apply] using hval
   · rintro rfl
     exact diagramAut_one ht
 
@@ -402,12 +402,12 @@ automorphism, so it inherits multiplicativity from `TauCeti.DynkinType.diagramAu
 of the Bourbaki-numbered Cartan matrix. This is what converts a relation satisfied by a node
 permutation into the same relation for the automorphism it induces. -/
 def diagramAutHom : t.diagramSymmetry →* (t.simplyConnectedRootDatum ht).Aut where
-  toFun g := diagramAut ht g.2
+  toFun g := diagramAut ht g.property
   map_one' := diagramAut_one ht
-  map_mul' g₁ g₂ := diagramAut_mul ht g₁.2 g₂.2
+  map_mul' g₁ g₂ := diagramAut_mul ht g₁.property g₂.property
 
 @[simp] theorem diagramAutHom_apply (g : t.diagramSymmetry) :
-    diagramAutHom ht g = diagramAut ht g.2 :=
+    diagramAutHom ht g = diagramAut ht g.property :=
   (rfl)
 
 /-- The diagram automorphism attached to the inverse node permutation is the inverse

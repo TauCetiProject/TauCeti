@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.Analysis.Normed.Group.Defs
+import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.RingTheory.PowerSeries.Order
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # Rescaling power series
@@ -20,15 +24,51 @@ coefficient `a`, is divisible by `a c`, with a quotient whose linear coefficient
 
 Over a complete local ring, `g` then has a compositional inverse, so the values of `f` on `c I`
 are exactly `a c I` for an adic ideal `I`. This is how multiplication by an integer `n` on a
-formal group is analysed deep inside the maximal ideal of a discrete valuation ring.
+formal group is analysed deep inside the maximal ideal of a discrete valuation ring. When left
+multiplication by `u` scales every norm by `‖u‖` and `‖u‖ s = r`, rescaling by `u` transports
+weighted coefficient norms at radius `r` to weighted coefficient norms at radius `s`.
+
+A series `q` with constant term `1` that satisfies the functional equation `q(ω X) = q(X) ^ N` is
+`1` as soon as no positive power of `ω` equals `N` and nonzero elements of `R` cancel: if
+`q ≠ 1`, write `q = 1 + X ^ n W` with `n ≥ 1` and `W(0) ≠ 0`; the coefficient of `X ^ n` is
+`ω ^ n W(0)` on the left and `N W(0)` on the right.
 
 ## Main results
 
 * `PowerSeries.rescale_C`: rescaling the variable fixes constant power series.
+* `PowerSeries.rescale_neg_one_rescale_neg_one`: rescaling the variable by `-1` is an involution.
+* `PowerSeries.constantCoeff_rescale`: rescaling the variable keeps the constant coefficient.
+* `PowerSeries.constantCoeff_evalNegHom`: negating the variable keeps the constant coefficient.
+* `PowerSeries.rescale_smul`, `PowerSeries.evalNegHom_smul`: rescaling and negating the variable
+  commute with scalar multiplication.
 * `PowerSeries.exists_rescale_eq_C_mul`: `f(c X) = a c · g(X)` with `g(X) = X + ⋯` when `f` has no
   constant term and its linear coefficient `a` divides `c`.
 * `PowerSeries.coeff_multiset_prod_rescale_C_mul_rescale`: replacing `Q(t)` by `a Q(b t)`
   multiplies the coefficient of `tᵏ` in `∏_{x ∈ s} Q(x t)` by `a ^ |s| bᵏ`.
+* `PowerSeries.map_coeff_multiset_prod_rescale`: the coefficients of `∏_{x ∈ s} G(x t)` commute
+  with ring homomorphisms.
+* `PowerSeries.norm_coeff_rescale_mul_pow`: rescaling by an element `u` scaling all norms by
+  `‖u‖`, with `‖u‖ s = r`, identifies `‖coeff n (rescale u f)‖ sⁿ` with `‖coeff n f‖ rⁿ`.
+* `PowerSeries.eq_one_of_rescale_eq_pow`: over a commutative semiring in which nonzero elements
+  cancel, a series `q` with `q(0) = 1` and `q(ω X) = q(X) ^ N` is `1` when `ω ^ n ≠ N` for every
+  `n ≠ 0`.
+
+## Provenance
+
+Apart from `PowerSeries.eq_one_of_rescale_eq_pow`, no external source.
+
+`PowerSeries.eq_one_of_rescale_eq_pow` is the series argument of
+`New.CMLattice.thetaQuotient_eq_one` in `src/Lib/CM/ConjugateCurve.lean` of the Lean proof of the
+Riemann hypothesis by Levent Alpöge with Claude, as published under Apache 2.0 at
+<https://github.com/leanprover-community/riemann-hypothesis/tree/3ad0b4b58709>. There it is applied
+over `ℂ` to the quotient of the theta series of two conjugate CM lattices, with `ω` a generator of
+the ring of integers of `ℚ(√-d)` and `N` the norm of `ω`, the product of `ω` and its complex
+conjugate; the contradiction with `ω ^ n = N` is drawn from `|ω| > 1` and `ω ∉ ℝ`. Here the
+argument is separated from that setting: it holds over every commutative semiring in which nonzero
+elements cancel (`IsCancelMulZero`), for any `ω` and `N` with `ω ^ n ≠ N` for `n ≠ 0`. It
+splits off `X ^ n` with Mathlib's `PowerSeries.order` and `PowerSeries.divXPowOrder` instead of a
+maximal power of `X` dividing `q - 1`, and it expands `q ^ N` by `geom_sum_mul_add` instead of
+`mul_geom_sum`, which needs subtraction.
 -/
 
 public section
@@ -42,6 +82,40 @@ theorem rescale_C {R : Type*} [CommSemiring R] (a b : R) :
   ext n
   rw [coeff_rescale, coeff_C]
   split_ifs with h <;> simp [h]
+
+/-- Rescaling the power-series variable by `-1` is an involution: `F(-(-X)) = F(X)`. -/
+@[simp]
+theorem rescale_neg_one_rescale_neg_one {R : Type*} [CommRing R] (F : R⟦X⟧) :
+    rescale (-1) (rescale (-1) F) = F := by
+  simp [rescale_rescale]
+
+/-- Rescaling the variable does not change the constant coefficient. -/
+@[simp]
+theorem constantCoeff_rescale {R : Type*} [CommSemiring R] (a : R) (f : R⟦X⟧) :
+    constantCoeff (rescale a f) = constantCoeff f := by
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_rescale]
+  simp
+
+/-- Negating the power-series variable does not change the constant coefficient. -/
+@[simp]
+theorem constantCoeff_evalNegHom {R : Type*} [CommRing R] (f : R⟦X⟧) :
+    constantCoeff (evalNegHom f) = constantCoeff f := by
+  rw [evalNegHom, constantCoeff_rescale]
+
+/-- Rescaling commutes with scalar multiplication. -/
+@[simp]
+theorem rescale_smul {R S : Type*} [Semiring R] [CommSemiring S] [Module R S]
+    [SMulCommClass R S S] (a : S) (r : R) (f : S⟦X⟧) :
+    rescale a (r • f) = r • rescale a f := by
+  ext n
+  simp [coeff_rescale, mul_smul_comm]
+
+/-- Negating the power-series variable commutes with scalar multiplication. -/
+@[simp]
+theorem evalNegHom_smul {R S : Type*} [Semiring R] [CommRing S] [Module R S]
+    [SMulCommClass R S S] (r : R) (f : S⟦X⟧) :
+    evalNegHom (r • f) = r • evalNegHom f :=
+  rescale_smul (-1) r f
 
 /-- A series without constant term, rescaled by a multiple `c` of its linear coefficient `a`, is
 `a c` times a series of the form `X + ⋯`: `f(c X) = a c · g(X)`. -/
@@ -57,8 +131,7 @@ theorem exists_rescale_eq_C_mul {R : Type*} [CommSemiring R] {f : R⟦X⟧}
   rcases i with _ | _ | i
   · simp [hf]
   · simp [mul_comm]
-  · simp only [show i + 1 + 1 ≠ 0 by omega, show i + 1 + 1 ≠ 1 by omega, ↓reduceIte,
-      show i + 1 + 1 - 2 = i by omega, hd]
+  · simp [hd]
     ring
 
 /-- **Homogeneity of `∏ Q(x t)`**: replacing `Q(t)` by `a Q(b t)` multiplies the coefficient of
@@ -71,5 +144,54 @@ theorem coeff_multiset_prod_rescale_C_mul_rescale {R : Type*} [CommSemiring R] (
       C (a ^ s.card) * rescale b (s.map fun x => rescale x Q).prod := by
     simp [Multiset.prod_map_mul, map_multiset_prod, Multiset.map_map, rescale_rescale, mul_comm]
   rw [h, coeff_C_mul, coeff_rescale, mul_assoc]
+
+/-- The coefficients of `∏_{x ∈ s} G(x t)` commute with ring homomorphisms. -/
+theorem map_coeff_multiset_prod_rescale {R S F : Type*} [CommSemiring R] [CommSemiring S]
+    [FunLike F R S] [RingHomClass F R S] (f : F) (G : R⟦X⟧) (s : Multiset R) (k : ℕ) :
+    f (coeff k (s.map fun x => rescale x G).prod) =
+      coeff k ((s.map f).map fun x => rescale x (G.map (f : R →+* S))).prod := by
+  rw [← RingHom.coe_coe f, ← coeff_map, map_multiset_prod, Multiset.map_map, Multiset.map_map]
+  simp only [Function.comp_def, ← rescale_map, RingHom.coe_coe]
+
+/-- Rescaling by an element `u` by which left multiplication scales every norm by `‖u‖` (for
+instance a multiplicative unit, `TauCeti.IsNormMulUnit`) preserves weighted coefficient norms
+when the weight is changed by `‖u‖`: if `‖u‖ * s = r`, then
+`‖coeff n (rescale u f)‖ * s ^ n = ‖coeff n f‖ * r ^ n`. -/
+theorem norm_coeff_rescale_mul_pow {R : Type*} [CommSemiring R] [Norm R] (f : R⟦X⟧) {u : R}
+    (hu : ∀ x : R, ‖u * x‖ = ‖u‖ * ‖x‖) {r s : ℝ} (hrs : ‖u‖ * s = r) (n : ℕ) :
+    ‖coeff n (rescale u f)‖ * s ^ n = ‖coeff n f‖ * r ^ n := by
+  rw [coeff_rescale]
+  simpa only [smul_eq_mul] using
+    TauCeti.norm_pow_smul_mul_pow (TauCeti.norm_smul_mul_of_norm_mul hu hrs) n (coeff n f)
+
+/-- Over a commutative semiring in which nonzero elements cancel, a power series `q` with constant
+term `1` and `q(ω X) = q(X) ^ N` is `1`, provided no positive power of `ω` equals `N`. -/
+theorem eq_one_of_rescale_eq_pow {R : Type*} [CommSemiring R] [IsCancelMulZero R] {ω : R}
+    {N : ℕ} (hω : ∀ n ≠ 0, ω ^ n ≠ N) {q : R⟦X⟧} (hq : constantCoeff q = 1)
+    (h : rescale ω q = q ^ N) : q = 1 := by
+  -- Write `q = f + 1` with `f(0) = 0`, so that `q ^ N = (∑_{i < N} q ^ i) f + 1`.
+  set f : R⟦X⟧ := X * mk fun p ↦ coeff (p + 1) q
+  have hqf : q = f + 1 := by
+    conv_lhs => rw [eq_X_mul_shift_add_const q]
+    rw [hq, map_one]
+  have hf0 : constantCoeff f = 0 := by simp [f]
+  have hgeom : q ^ N = (∑ i ∈ Finset.range N, q ^ i) * f + 1 := by
+    rw [hqf]
+    exact (geom_sum_mul_add f N).symm
+  by_contra hne
+  have hf : f ≠ 0 := fun hf ↦ hne (by rw [hqf, hf, zero_add])
+  -- Split `f = X ^ n * W` with `n ≠ 0` and `W(0) ≠ 0`.
+  obtain ⟨n, W, hn, hW, hfW⟩ :
+      ∃ (n : ℕ) (W : R⟦X⟧), n ≠ 0 ∧ constantCoeff W ≠ 0 ∧ f = X ^ n * W := by
+    refine ⟨f.order.toNat, divXPowOrder f, ?_, ?_, X_pow_order_mul_divXPowOrder.symm⟩
+    · rw [Ne, ENat.toNat_eq_zero, not_or]
+      exact ⟨order_ne_zero_iff_constCoeff_eq_zero.2 hf0, order_eq_top.not.2 hf⟩
+    · rw [constantCoeff_divXPowOrder]
+      exact coeff_order hf
+  -- In degree `n`, `q(ω X) = q ^ N` reads `ω ^ n W(0) = N W(0)`.
+  have h_coeff := congrArg (coeff n) (h.trans hgeom)
+  rw [coeff_rescale, hqf, hfW] at h_coeff
+  simp [coeff_X_pow_mul', coeff_one, hn, mul_left_comm] at h_coeff
+  exact hω n hn (h_coeff.resolve_right hW)
 
 end PowerSeries

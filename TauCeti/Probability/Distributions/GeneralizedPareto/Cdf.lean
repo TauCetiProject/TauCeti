@@ -18,7 +18,8 @@ when `ξ < 0`. At zero shape it is the exponential cdf.
 
 The proofs use the increasing exponential-variable transformation. Its cdf identity at a
 transformed point also gives a direct way to compute probabilities without choosing a shape
-branch.
+branch. The corresponding `ProbabilityTheory.HasLaw` theorem gives the threshold probability of
+every random variable with a positive-scale generalized Pareto law.
 
 ## References
 
@@ -43,7 +44,7 @@ theorem cdf_generalizedParetoMeasure_generalizedParetoMap (hs : 0 < s) (ξ e : �
   let _ := isProbabilityMeasure_expMeasure one_pos
   let _ := isProbabilityMeasure_generalizedParetoMeasure hs ξ
   rw [generalizedParetoMeasure_of_pos hs,
-    Measure.cdf_map _ _ (measurable_generalizedParetoMap_right s ξ).aemeasurable, cdf_eq_real]
+    Measure.cdf_map _ _ (measurable_generalizedParetoMap s ξ).aemeasurable, cdf_eq_real]
   congr 1
   ext y
   exact (strictMono_generalizedParetoMap hs ξ).le_iff_le
@@ -81,7 +82,7 @@ theorem cdf_generalizedParetoMeasure_eq_one_of_neg_div_le (hs : 0 < s) (hξ : ξ
     rw [generalizedParetoMap_of_shape_ne_zero hξ.ne, div_le_div_right_of_neg hξ]
     nlinarith [mul_pos hs (Real.exp_pos (ξ * e))]
   rw [generalizedParetoMeasure_of_pos hs,
-    Measure.cdf_map _ _ (measurable_generalizedParetoMap_right s ξ).aemeasurable, hpre]
+    Measure.cdf_map _ _ (measurable_generalizedParetoMap s ξ).aemeasurable, hpre]
   simp
 
 /-- The full generalized Pareto cdf, with its lower, zero-shape, and finite-upper-endpoint
@@ -135,3 +136,22 @@ theorem continuous_cdf_generalizedParetoMeasure (hs : 0 < s) (ξ : ℝ) :
   exact Measure.continuous_cdf_of_noAtoms _
 
 end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open MeasureTheory TauCeti.Probability
+
+variable {s ξ : ℝ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+
+/-- The threshold probability of a positive-scale generalized Pareto random variable, with its
+lower, zero-shape, and finite-upper-endpoint branches explicit. -/
+theorem measureReal_le_generalizedParetoMeasure
+    (hX : HasLaw X (generalizedParetoMeasure s ξ) P) (hs : 0 < s) (x : ℝ) :
+    P.real {ω | X ω ≤ x} =
+      if x ≤ 0 then 0 else if ξ = 0 then 1 - Real.exp (-x / s)
+      else if 0 < 1 + ξ * x / s then 1 - (1 + ξ * x / s) ^ (-1 / ξ) else 1 := by
+  let _ := isProbabilityMeasure_generalizedParetoMeasure hs ξ
+  rw [hX.measureReal_eq (p := fun y : ℝ ↦ y ≤ x) measurableSet_Iic, Set.Iic_def,
+    ← cdf_eq_real, TauCeti.Probability.cdf_generalizedParetoMeasure_eq hs]
+
+end ProbabilityTheory.HasLaw

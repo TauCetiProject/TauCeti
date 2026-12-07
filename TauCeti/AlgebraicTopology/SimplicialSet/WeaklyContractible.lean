@@ -15,6 +15,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.SingleObj
 public import TauCeti.AlgebraicTopology.SimplicialSet.PiZero
 public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 public import TauCeti.CategoryTheory.Monoidal.Closed.Cartesian
+public import TauCeti.CategoryTheory.Monoidal.Closed.Swap
 
 /-!
 # Weakly contractible simplicial sets
@@ -49,8 +50,8 @@ Kan–Quillen model structure and is not proved here.
 
 * `SSet.constMaps K Z`: the constant maps `Z ⟶ Fun(K, Z)`, and `SSet.evalAt x Z`, evaluation at a
   vertex `x`, which is a retraction of it (`SSet.constMaps_evalAt`); `SSet.curry_evalAt`
-  evaluates curried maps, and `SSet.ihomObj₀Equiv_constMaps_app` identifies the vertices of the
-  constant maps.
+  evaluates curried maps, `SSet.ihomEdgeEquiv_symm_map_evalAt_edge` evaluates the edge defined by
+  a homotopy, and `SSet.ihomObj₀Equiv_constMaps_app` identifies the vertices of the constant maps.
 * `SSet.IsWeaklyContractible`: weakly contractible simplicial sets.
 * `SSet.IsWeaklyContractible.of_homotopy`: contractible simplicial sets are weakly contractible;
   in particular every standard simplex `Δ[n]` is.
@@ -103,6 +104,46 @@ variable {K} in
 lemma curry_evalAt {Y Z : SSet.{u}} (x : K _⦋0⦌) (f : K ⊗ Y ⟶ Z) :
     curry f ≫ evalAt x Z = lift (const x) (𝟙 Y) ≫ f := by
   simpa [evalAt, comp_lift_assoc] using lift_curry_ihom_ev_app (const x) (𝟙 Y) f
+
+/-- Evaluating the edge of `Fun(K, Z)` defined by a homotopy at a vertex `x` of `K` gives the
+restriction of the homotopy to `{x} × Δ[1]`. -/
+lemma ihomEdgeEquiv_symm_map_evalAt_edge {Z : SSet.{u}} {f g : K ⟶ Z} (H : Homotopy f g)
+    (x : K _⦋0⦌) :
+    (((ihomEdgeEquiv f g).symm H).map (evalAt x Z)).edge =
+      yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H.h) := by
+  rw [Edge.map_edge, ihomEdgeEquiv_symm_apply_edge, ← yonedaEquiv_comp, curry_evalAt]
+
+variable {K} in
+/-- Restricting the uncurried form `K ⊗ Y ⟶ Z` of `f : Y ⟶ Fun(K, Z)` to a vertex `v` of `K` is
+evaluation of `f` at `v`. -/
+@[reassoc]
+lemma yonedaEquiv_symm_whiskerRight_uncurry {Y Z : SSet.{u}} (v : K _⦋0⦌)
+    (f : Y ⟶ (ihom K).obj Z) :
+    (yonedaEquiv.symm v : Δ[0] ⟶ K) ▷ Y ≫ uncurry f = snd _ _ ≫ f ≫ evalAt v Z := by
+  have h := curry_evalAt v (uncurry f)
+  rw [curry_uncurry] at h
+  rw [h, comp_lift_assoc]
+  congr 1
+  ext : 1
+  · simp [yonedaEquiv_symm_zero]
+  · simp
+
+variable {K} in
+/-- Exchanging the exponent and the source of a map `g : Y ⟶ Fun(K, Z)` gives the map
+`K ⟶ Fun(Y, Z)` sending a vertex `x` of `K` to `g` followed by evaluation at `x`. -/
+@[simp]
+lemma ihomObj₀Equiv_ihomSwapEquiv_app {Y Z : SSet.{u}} (g : Y ⟶ (ihom K).obj Z) (x : K _⦋0⦌) :
+    ihomObj₀Equiv Y Z ((ihomSwapEquiv K Y Z g).app _ x) = g ≫ evalAt x Z := by
+  rw [ihomObj₀Equiv_app, ihomSwapEquiv_apply, uncurry_curry, lift_braiding_hom_assoc,
+    ← curry_evalAt, curry_uncurry]
+
+variable {K} in
+/-- Evaluating the exchanged map `K ⟶ Fun(Y, Z)` at a vertex `y` of `Y` gives the map
+`K ⟶ Z` represented by the vertex `g y` of `Fun(K, Z)`. -/
+@[reassoc (attr := simp)]
+lemma ihomSwapEquiv_evalAt {Y Z : SSet.{u}} (g : Y ⟶ (ihom K).obj Z) (y : Y _⦋0⦌) :
+    ihomSwapEquiv K Y Z g ≫ evalAt y Z = ihomObj₀Equiv K Z (g.app _ y) := by
+  rw [← ihomObj₀Equiv_ihomSwapEquiv_app, ← ihomSwapEquiv_symm, Equiv.symm_apply_apply]
 
 /-- Evaluating a constant map at a vertex returns its value. -/
 @[reassoc (attr := simp)]
@@ -208,10 +249,10 @@ lemma nonempty : K.Nonempty := by
   have : KanComplex E := by
     rw [KanComplex.iff]
     intro n i f _
-    exact ((f _ (i.succAbove_ne 0)).app _ (stdSimplex.obj₀Equiv.symm 0)).2.elim
+    exact ((f _ (i.succAbove_ne 0)).app _ (stdSimplex.obj₀Equiv.symm 0)).property.elim
   obtain ⟨g, -⟩ := exists_homotopyInverse (K := K) E
   exact ((curry (fst K Δ[0] ≫ (isInitialOfNotNonempty hK).to E) ≫ g).app _
-    (stdSimplex.obj₀Equiv.symm 0)).2.elim
+    (stdSimplex.obj₀Equiv.symm 0)).property.elim
 
 /-- Every map from a weakly contractible simplicial set to a Kan complex is homotopic to a
 constant map. -/
@@ -273,17 +314,17 @@ it never contains all three edges at once. -/
 private noncomputable def boundaryLoop (g : G) : (∂Δ[2] : SSet.{u}) ⟶ nerve (SingleObj G) where
   app n := ↾fun s ↦
     { obj _ := SingleObj.star G
-      map {a b} _ := loopCocycle g (stdSimplex.asOrderHom s.1 a) (stdSimplex.asOrderHom s.1 b)
+      map {a b} _ := loopCocycle g (stdSimplex.asOrderHom s.val a) (stdSimplex.asOrderHom s.val b)
       map_id a := by
         rw [SingleObj.id_as_one, loopCocycle, ite_eq_right_iff]
         rintro ⟨h₀, h₂⟩
         exact absurd (h₀.symm.trans h₂) (by decide)
       map_comp {a b c} hab hbc := by
         rw [SingleObj.comp_as_mul]
-        refine loopCocycle_comp g ((stdSimplex.asOrderHom s.1).monotone (leOfHom hab))
-          ((stdSimplex.asOrderHom s.1).monotone (leOfHom hbc)) ?_
+        refine loopCocycle_comp g ((stdSimplex.asOrderHom s.val).monotone (leOfHom hab))
+          ((stdSimplex.asOrderHom s.val).monotone (leOfHom hbc)) ?_
         rintro ⟨ha, hb, hc⟩
-        apply s.2
+        apply s.property
         intro k
         fin_cases k
         exacts [⟨a, ha⟩, ⟨b, hb⟩, ⟨c, hc⟩] }

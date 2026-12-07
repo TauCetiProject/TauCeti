@@ -14,11 +14,15 @@ public import TauCeti.CategoryTheory.Adjunction.Mates
 The canonical exterior-power comparison respects the identity and composition isomorphisms
 of module pullback. These equations concern the actual mate of the pushforward comparison,
 not a separately chosen isomorphism. They require no quasicoherence or finiteness hypotheses.
+Consequently the comparison also respects the identification of pullbacks along equal morphisms
+(`TauCeti.AlgebraicGeometry.pullbackExteriorPowerComparison_congr`), and around a commutative
+square `g_X ≫ f = f' ≫ g_Y` the comparisons along its two sides agree
+(`TauCeti.AlgebraicGeometry.pullbackExteriorPowerComparison_comp_comm`).
 
 The pushforward equations are checked on sheafified wedges of local sections; the pullback
 equations follow from Mathlib's conjugacy of the canonical pullback and pushforward comparisons
-by `CategoryTheory.Adjunction.app_comp_map_hom_app_of_mateEquiv` and
-`CategoryTheory.Adjunction.app_comp_map_inv_app_of_mateEquiv`.
+by `CategoryTheory.Adjunction.app_comp_map_app_eq_app_of_mateEquiv` and
+`CategoryTheory.Adjunction.app_comp_map_app_eq_app_comp_map_app_comp_app_of_mateEquiv`.
 
 ## References
 
@@ -120,7 +124,7 @@ theorem pullbackExteriorPowerComparison_id (n : ℕ) (M : X.Modules) :
   have hcq : mateEquiv adj adj c = q :=
     Scheme.Modules.mateEquiv_pullbackExteriorPowerComparison (𝟙 X) n
   -- The typed endofunctor `W` avoids repeatedly reconstructing the scheme's sheaf category.
-  exact adj.app_comp_map_hom_app_of_mateEquiv (Scheme.Modules.pullbackId X)
+  exact adj.app_comp_map_app_eq_app_of_mateEquiv (Scheme.Modules.pullbackId X).hom
     (Scheme.Modules.pushforwardId X) (Scheme.Modules.conjugateEquiv_pullbackId_hom X) c q hcq
     (pushforwardExteriorPowerComparison_id n) M
 
@@ -163,9 +167,87 @@ theorem pullbackExteriorPowerComparison_comp (f : X ⟶ Y) (g : Y ⟶ Z)
     Scheme.Modules.mateEquiv_pullbackExteriorPowerComparison f n
   have h₃ : mateEquiv C C c₃ = q₃ :=
     Scheme.Modules.mateEquiv_pullbackExteriorPowerComparison (f ≫ g) n
-  exact A.app_comp_map_inv_app_of_mateEquiv B C (Scheme.Modules.pullbackComp f g)
-    (Scheme.Modules.pushforwardComp f g) (Scheme.Modules.conjugateEquiv_pullbackComp_inv f g)
+  exact A.app_comp_map_app_eq_app_comp_map_app_comp_app_of_mateEquiv B C
+    (Scheme.Modules.pullbackComp f g).inv (Scheme.Modules.pushforwardComp f g).hom
+    (Scheme.Modules.conjugateEquiv_pullbackComp_inv f g)
     c₁ c₂ c₃ q₁ q₂ q₃ h₁ h₂ h₃ (pushforwardExteriorPowerComparison_comp f g n) M
+
+section CommSq
+
+variable {X' Y' : Scheme.{u}} {f : X ⟶ Y} {f' : X' ⟶ Y'} {g_X : X' ⟶ X} {g_Y : Y' ⟶ Y}
+
+/-- The exterior-power comparison commutes with the identification of pullbacks along equal
+morphisms. -/
+theorem pullbackExteriorPowerComparison_congr {a b : X' ⟶ X} (e : a = b) (p : ℕ)
+    (M : X.Modules) :
+    (Scheme.Modules.pullbackExteriorPowerComparison a p).app M ≫
+        (SheafOfModules.exteriorPower X'.sheaf p).map
+          ((Scheme.Modules.pullbackCongr e).hom.app M) =
+      (Scheme.Modules.pullbackCongr e).hom.app ((SheafOfModules.exteriorPower X.sheaf p).obj M) ≫
+        (Scheme.Modules.pullbackExteriorPowerComparison b p).app M := by
+  subst e
+  -- `pullbackCongr rfl` is the identity. Restate the goal with the exterior power as an
+  -- endofunctor of `X'.Modules`, so that `Functor.map_id` applies to it.
+  let W : X'.Modules ⥤ X'.Modules := SheafOfModules.exteriorPower X'.sheaf p
+  change _ ≫ W.map (𝟙 _) = 𝟙 _ ≫ _
+  rw [W.map_id, Category.comp_id, Category.id_comp]
+
+open Scheme.Modules in
+/-- Around a commutative square `g_X ≫ f = f' ≫ g_Y`, the exterior-power comparisons along the two
+sides agree, up to the identifications of iterated pullbacks. -/
+theorem pullbackExteriorPowerComparison_comp_comm (w : g_X ≫ f = f' ≫ g_Y) (p : ℕ)
+    (M : Y.Modules) :
+    (pullback g_X).map ((pullbackExteriorPowerComparison f p).app M) ≫
+        (pullbackExteriorPowerComparison g_X p).app ((pullback f).obj M) ≫
+        (SheafOfModules.exteriorPower X'.sheaf p).map ((pullbackComp g_X f).hom.app M) ≫
+        (SheafOfModules.exteriorPower X'.sheaf p).map ((pullbackCongr w).hom.app M) ≫
+        (SheafOfModules.exteriorPower X'.sheaf p).map ((pullbackComp f' g_Y).inv.app M) =
+      (pullbackComp g_X f).hom.app ((SheafOfModules.exteriorPower Y.sheaf p).obj M) ≫
+        (pullbackCongr w).hom.app ((SheafOfModules.exteriorPower Y.sheaf p).obj M) ≫
+        (pullbackComp f' g_Y).inv.app ((SheafOfModules.exteriorPower Y.sheaf p).obj M) ≫
+        (pullback f').map ((pullbackExteriorPowerComparison g_Y p).app M) ≫
+        (pullbackExteriorPowerComparison f' p).app ((pullback g_Y).obj M) := by
+  -- Name the functors and comparison maps with their types in the categories of modules on
+  -- schemes, so that all composites below are taken there and can be rewritten.
+  let WX : X.Modules ⥤ X.Modules := SheafOfModules.exteriorPower X.sheaf p
+  let WY : Y.Modules ⥤ Y.Modules := SheafOfModules.exteriorPower Y.sheaf p
+  let WY' : Y'.Modules ⥤ Y'.Modules := SheafOfModules.exteriorPower Y'.sheaf p
+  let W : X'.Modules ⥤ X'.Modules := SheafOfModules.exteriorPower X'.sheaf p
+  let cf : (pullback f).obj (WY.obj M) ⟶ WX.obj ((pullback f).obj M) :=
+    (pullbackExteriorPowerComparison f p).app M
+  let cgX : (pullback g_X).obj (WX.obj ((pullback f).obj M)) ⟶
+      W.obj ((pullback g_X).obj ((pullback f).obj M)) :=
+    (pullbackExteriorPowerComparison g_X p).app ((pullback f).obj M)
+  let cgY : (pullback g_Y).obj (WY.obj M) ⟶ WY'.obj ((pullback g_Y).obj M) :=
+    (pullbackExteriorPowerComparison g_Y p).app M
+  let cf' : (pullback f').obj (WY'.obj ((pullback g_Y).obj M)) ⟶
+      W.obj ((pullback f').obj ((pullback g_Y).obj M)) :=
+    (pullbackExteriorPowerComparison f' p).app ((pullback g_Y).obj M)
+  let c₁ : (pullback (g_X ≫ f)).obj (WY.obj M) ⟶ W.obj ((pullback (g_X ≫ f)).obj M) :=
+    (pullbackExteriorPowerComparison (g_X ≫ f) p).app M
+  let c₂ : (pullback (f' ≫ g_Y)).obj (WY.obj M) ⟶ W.obj ((pullback (f' ≫ g_Y)).obj M) :=
+    (pullbackExteriorPowerComparison (f' ≫ g_Y) p).app M
+  have A1 : c₁ ≫ W.map ((pullbackComp g_X f).inv.app M) =
+      (pullbackComp g_X f).inv.app (WY.obj M) ≫ (pullback g_X).map cf ≫ cgX :=
+    pullbackExteriorPowerComparison_comp g_X f p M
+  have A2 : c₁ ≫ W.map ((pullbackCongr w).hom.app M) =
+      (pullbackCongr w).hom.app (WY.obj M) ≫ c₂ :=
+    pullbackExteriorPowerComparison_congr w p M
+  have A3 : c₂ ≫ W.map ((pullbackComp f' g_Y).inv.app M) =
+      (pullbackComp f' g_Y).inv.app (WY.obj M) ≫ (pullback f').map cgY ≫ cf' :=
+    pullbackExteriorPowerComparison_comp f' g_Y p M
+  have A1' : (pullback g_X).map cf ≫ cgX =
+      (pullbackComp g_X f).hom.app (WY.obj M) ≫ c₁ ≫ W.map ((pullbackComp g_X f).inv.app M) := by
+    rw [A1, Iso.hom_inv_id_app_assoc]
+  -- Restate the goal with the named maps, whose composites are taken in `X'.Modules`.
+  change (pullback g_X).map cf ≫ cgX ≫ W.map ((pullbackComp g_X f).hom.app M) ≫
+      W.map ((pullbackCongr w).hom.app M) ≫ W.map ((pullbackComp f' g_Y).inv.app M) =
+    (pullbackComp g_X f).hom.app (WY.obj M) ≫ (pullbackCongr w).hom.app (WY.obj M) ≫
+      (pullbackComp f' g_Y).inv.app (WY.obj M) ≫ (pullback f').map cgY ≫ cf'
+  rw [reassoc_of% A1', ← W.map_comp_assoc, Iso.inv_hom_id_app, W.map_id, Category.id_comp,
+    reassoc_of% A2, A3]
+
+end CommSq
 
 end
 

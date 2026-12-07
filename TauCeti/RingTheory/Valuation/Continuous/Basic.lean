@@ -1,12 +1,14 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Chris Birkbeck
+Authors: Chris Birkbeck, The Tau Ceti contributors
 -/
 module
 
 public import Mathlib.RingTheory.Valuation.Basic
 public import Mathlib.Topology.Algebra.WithZeroTopology
+import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.RingTheory.Valuation.LtAddSubgroup
 
 /-!
 # Continuous valuations
@@ -74,11 +76,18 @@ sets are *literally equal* for equivalent valuations, which is
 * `Valuation.isContinuous_iff_continuous` : **Remark 7.8(1)**, that once the attained
   ratios are coinitial in `Γ₀` — in particular on a codomain no larger than `Γ_v ∪ {0}` —
   continuity is ordinary continuity into `WithZeroTopology`.
+* `Valuation.isContinuous_iff_of_hasBasis_nhds_zero` : continuity tested against a basis of
+  neighbourhoods of `0`, under `[SeparatelyContinuousAdd A]`.
 * `Valuation.IsContinuous.isOpen_le_div` : **Remark 7.8(3)**, the non-strict sets are
   open too, again over the whole value group; `IsContinuous.isOpen_le` is its attained-value
   case.
 * `Valuation.isContinuous_of_discreteTopology` : **Remark 7.8(2)**, every valuation on
   a discrete ring is continuous.
+* `Valuation.IsContinuous.isClosed_ge` : attained superlevel sets `{a | v b ≤ v a}` are closed,
+  needing only a topology on `A`.
+* `Valuation.IsContinuous.isOpen_gt` and `Valuation.IsContinuous.isClosed_le` : strict superlevel
+  sets `{a | γ < v a}` are open and closed balls `{a | v a ≤ γ}` are closed for arbitrary `γ : Γ₀`
+  under `[SeparatelyContinuousAdd A]`.
 * `Valuation.IsContinuous.comap` : **Remark 7.9**, continuity is inherited along a
   continuous ring homomorphism.
 * `Valuation.IsContinuous.of_lt_imp_lt` : a valuation that preserves the strict comparisons and
@@ -161,6 +170,16 @@ theorem IsEquiv.isContinuous_iff {v : Valuation A Γ₀} {w : Valuation A Γ₀'
 theorem isContinuous_of_discreteTopology [DiscreteTopology A] (v : Valuation A Γ₀) :
     v.IsContinuous := fun _ ↦ isOpen_discrete _
 
+/-- **Attained superlevel sets of a continuous valuation are closed.** For every `b : A`, the set
+`{a | v b ≤ v a}` is the complement of the defining open `{a | v a < v b}`, so no compatibility
+between the topology and the ring operations is required. -/
+theorem IsContinuous.isClosed_ge {v : Valuation A Γ₀} (hv : v.IsContinuous) (b : A) :
+    IsClosed {a : A | v b ≤ v a} := by
+  have hcompl : ({a : A | v a < v b} : Set A)ᶜ = {a : A | v b ≤ v a} := by
+    ext a
+    simp
+  exact hcompl ▸ (hv b).isClosed_compl
+
 /-- For a continuous valuation `v` on a ring with separately continuous addition, the valuation ball
 `{y | v (y - a) < v b}` is a neighborhood of `a` whenever `v b ≠ 0`. -/
 theorem IsContinuous.sub_lt_mem_nhds [SeparatelyContinuousAdd A] {v : Valuation A Γ₀}
@@ -168,7 +187,7 @@ theorem IsContinuous.sub_lt_mem_nhds [SeparatelyContinuousAdd A] {v : Valuation 
   have hcont : Continuous fun y : A ↦ y - a := by
     simpa only [sub_eq_add_neg] using continuous_add_const (-a)
   refine ((hv b).preimage hcont).mem_nhds ?_
-  simpa using zero_lt_iff.mpr hb
+  simpa using pos_iff_ne_zero.mpr hb
 
 /-- **Continuity under refinement.** If `w` is continuous, vanishes only where `v` does, and
 `w a < w b` forces `v a < v b`, then `v` is continuous: around each `x` with `v x < v b`, the
@@ -191,6 +210,20 @@ theorem IsContinuous.eventually_eq [SeparatelyContinuousAdd A] {v : Valuation A 
     (hv : v.IsContinuous) {x : A} (hx : v x ≠ 0) : ∀ᶠ y in 𝓝 x, v y = v x :=
   Filter.mem_of_superset (hv.sub_lt_mem_nhds x hx) fun _ ↦ v.map_eq_of_sub_lt
 
+/-- **Continuity, tested against a basis of neighbourhoods of `0`.** If the sets `s i` with
+`p i` form a basis of neighbourhoods of `0`, a valuation `v` is continuous exactly when every set
+`{a | v a < v b}` with `v b ≠ 0` contains some basic set `s i`: such a set is an additive subgroup
+(`Valuation.ltAddSubgroupOfNeZero`), so it is open as soon as it is a neighbourhood of `0`. -/
+theorem isContinuous_iff_of_hasBasis_nhds_zero [SeparatelyContinuousAdd A]
+    {v : Valuation A Γ₀} {ι : Sort*} {p : ι → Prop} {s : ι → Set A}
+    (h : (𝓝 (0 : A)).HasBasis p s) :
+    v.IsContinuous ↔ ∀ b : A, v b ≠ 0 → ∃ i, p i ∧ s i ⊆ {a : A | v a < v b} := by
+  rw [isContinuous_iff_forall_ne_zero]
+  refine forall₂_congr fun b hb ↦ ?_
+  rw [← h.mem_iff, ← coe_ltAddSubgroupOfNeZero hb]
+  exact ⟨fun ho ↦ ho.mem_nhds (by simpa using pos_iff_ne_zero.mpr hb),
+    AddSubgroup.isOpen_of_mem_nhds _⟩
+
 /-- **Wedhorn Remark 7.8(3), at an attained value.** The non-strict set `{a | v a ≤ v b}` is
 open: it is a union of translates of the open `{a | v a < v b}`, since adding an element of
 value `< v b` to one of value `≤ v b` keeps the value `≤ v b`. For an arbitrary element of the
@@ -200,6 +233,25 @@ theorem IsContinuous.isOpen_le [SeparatelyContinuousAdd A] {v : Valuation A Γ�
   refine isOpen_iff_mem_nhds.mpr fun a ha ↦ ?_
   filter_upwards [hv.sub_lt_mem_nhds a hb] with y hy
   simpa using v.map_add_le hy.le ha
+
+/-- **Strict superlevel sets `{a | γ < v a}` are open for every `γ : Γ₀`**, whether or not `γ` lies
+in the value group: `γ < v x` forces `v x ≠ 0`, and off its support `v` is locally constant
+(`IsContinuous.eventually_eq`). -/
+theorem IsContinuous.isOpen_gt [SeparatelyContinuousAdd A] {v : Valuation A Γ₀}
+    (hv : v.IsContinuous) (γ : Γ₀) : IsOpen {a : A | γ < v a} := by
+  refine isOpen_iff_mem_nhds.mpr fun x hx ↦ ?_
+  have hx0 : v x ≠ 0 := ne_of_gt (zero_le.trans_lt hx)
+  filter_upwards [hv.eventually_eq hx0] with y hy
+  exact hy.symm ▸ hx
+
+/-- **Closed balls `{a | v a ≤ γ}` are closed for every `γ : Γ₀`.** For `γ = 0` this recovers
+closedness of the support (`IsContinuous.isClosed_supp`, without needing commutativity of `A`). -/
+theorem IsContinuous.isClosed_le [SeparatelyContinuousAdd A] {v : Valuation A Γ₀}
+    (hv : v.IsContinuous) (γ : Γ₀) : IsClosed {a : A | v a ≤ γ} := by
+  have hcompl : ({a : A | γ < v a} : Set A)ᶜ = {a : A | v a ≤ γ} := by
+    ext a
+    simp
+  exact hcompl ▸ (hv.isOpen_gt γ).isClosed_compl
 
 /-- **Continuous valuations are determined on a dense subset.** Two continuous valuations with
 the same zeros that compare the elements of a dense subset `s` in the same way are equivalent. -/
@@ -267,7 +319,7 @@ theorem IsContinuous.isOpen_lt_div [ContinuousConstSMul Aᵐᵒᵖ A] {v : Valua
     (hv : v.IsContinuous)
     (b : A) {c : A} (hc : v c ≠ 0) : IsOpen {a : A | v a < v b / v c} := by
   -- the set is the preimage of `{x | v x < v b}` under multiplication by `c` on the right
-  simpa [lt_div_iff₀ (zero_lt_iff.mpr hc)] using
+  simpa [lt_div_iff₀ (pos_iff_ne_zero.mpr hc)] using
     (hv b).preimage (continuous_const_smul (MulOpposite.op c))
 
 /-- **Wedhorn's quantifier in full, as an equivalence.** Continuity is exactly openness of
@@ -287,7 +339,7 @@ attained-value one under multiplication by `c`. -/
 theorem IsContinuous.isOpen_le_div [SeparatelyContinuousAdd A] [ContinuousConstSMul Aᵐᵒᵖ A]
     {v : Valuation A Γ₀} (hv : v.IsContinuous) {b c : A} (hb : v b ≠ 0) (hc : v c ≠ 0) :
     IsOpen {a : A | v a ≤ v b / v c} := by
-  simpa [le_div_iff₀ (zero_lt_iff.mpr hc)] using
+  simpa [le_div_iff₀ (pos_iff_ne_zero.mpr hc)] using
     (hv.isOpen_le hb).preimage (continuous_const_smul (MulOpposite.op c))
 
 open scoped WithZeroTopology in
@@ -321,7 +373,7 @@ theorem isContinuous_iff_continuous [SeparatelyContinuousAdd A] [ContinuousConst
     rw [ContinuousAt, ha, WithZeroTopology.tendsto_zero]
     intro γ hγ
     obtain ⟨b, c, hb, hc, hle⟩ := hΓ γ hγ
-    have hpos : (0 : Γ₀) < v b / v c := zero_lt_iff.mpr (div_ne_zero hb hc)
+    have hpos : (0 : Γ₀) < v b / v c := pos_iff_ne_zero.mpr (div_ne_zero hb hc)
     filter_upwards [(hv.isOpen_lt_div b hc).mem_nhds (by simpa [ha] using hpos)] with x hx
     exact hx.trans_le hle
   · -- off the support `v` is locally constant, by the strict triangle equality

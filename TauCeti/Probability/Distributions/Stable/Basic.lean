@@ -95,6 +95,15 @@ theorem isProbabilityMeasure_stableMeasure {α β : ℝ} (hα : α ∈ Ioc 0 2) 
   rw [stableMeasure, dite_eq_left ⟨hα, hβ⟩]
   split_ifs <;> infer_instance
 
+/-- A stable law is a probability measure exactly for valid shape and skewness parameters, at
+every scale and location; otherwise it is the zero measure. -/
+@[simp]
+theorem isProbabilityMeasure_stableMeasure_iff {α β : ℝ} {s : ℝ≥0} {m : ℝ} :
+    IsProbabilityMeasure (stableMeasure α β s m) ↔ α ∈ Ioc 0 2 ∧ |β| ≤ 1 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ isProbabilityMeasure_stableMeasure h.1 h.2 s m⟩
+  by_contra hv
+  exact IsProbabilityMeasure.ne_zero _ (stableMeasure_of_not_valid hv s m)
+
 instance (α β : ℝ) (s : ℝ≥0) (m : ℝ) : IsFiniteMeasure (stableMeasure α β s m) := by
   by_cases h : α ∈ Ioc 0 2 ∧ |β| ≤ 1
   · let _ := isProbabilityMeasure_stableMeasure h.1 h.2 s m
@@ -118,16 +127,20 @@ theorem charFun_stableMeasure {α β : ℝ} (hα : α ∈ Ioc 0 2) (hβ : |β| �
   · rw [charFun_map_affine, charFun_standardStableLaw, ← Complex.exp_add,
       Complex.ofReal_mul]
 
+/-- The characteristic function of a centered symmetric stable law is the real function
+`t ↦ exp (-|s t| ^ α)`. -/
+theorem charFun_stableMeasure_zero_skew_zero_location {α : ℝ} (hα : α ∈ Ioc 0 2)
+    (s : ℝ≥0) (t : ℝ) :
+    charFun (stableMeasure α 0 s 0) t = Real.exp (-|s * t| ^ α) := by
+  rw [charFun_stableMeasure hα (by simp), stableCharacteristicExponent_zero_skew hα.1.ne']
+  simp
+
 /-- The real part of the characteristic function of a centered symmetric stable law. -/
 @[simp]
 theorem charFun_stableMeasure_zero_skew_zero_location_re {α : ℝ} (hα : α ∈ Ioc 0 2)
     (s : ℝ≥0) (t : ℝ) :
     (charFun (stableMeasure α 0 s 0) t).re = Real.exp (-|s * t| ^ α) := by
-  have hψ : stableCharacteristicExponent α 0 (s * t) = ((-|s * t| ^ α : ℝ) : ℂ) :=
-    Complex.ext (by simp [hα.1.ne']) (by rw [stableCharacteristicExponent_im_eq_mul]; simp)
-  rw [charFun_stableMeasure hα (by simp), hψ]
-  simp only [zero_mul, Complex.ofReal_zero, zero_add]
-  exact Complex.exp_ofReal_re _
+  rw [charFun_stableMeasure_zero_skew_zero_location hα, Complex.ofReal_re]
 
 /-- At valid shapes, scale zero is the Dirac law at the location. -/
 @[simp]

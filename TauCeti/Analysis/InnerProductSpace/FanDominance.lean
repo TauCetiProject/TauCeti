@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.DiagonalSum
 public import TauCeti.Analysis.InnerProductSpace.KyFan
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.KyFan
 public import TauCeti.Analysis.Normed.Module.FiniteDimension
 
 /-!
@@ -35,9 +36,9 @@ multiple of `∑ᵢ σᵢ(A) wᵢ ⊗ vᵢ`.
 
 Consequences follow. If `‖B x‖ ≤ c ‖A x‖` for every `x`, then `σᵢ(B) ≤ c σᵢ(A)`, so Fan
 dominance gives the **pointwise comparison** `N B ≤ c N A`. Taking `B = C A` gives the **ideal
-inequalities** `N (C A) ≤ ‖C‖ N A` and, through adjoints, `N (A C) ≤ ‖C‖ N A`; in particular
-orthogonal projections do not increase `N`. Applied to the inverse of a map `C` bounded below by
-`c > 0`, they give the reverse inequalities `c N A ≤ N (C A)` and `c N A ≤ N (A C)`. For a
+inequalities** `N (C A) ≤ ‖C‖ N A` and, through adjoints, `N (A C) ≤ ‖C‖ N A`. Applied to the
+inverse of a map `C` bounded below by `c > 0`, they give the reverse inequalities
+`c N A ≤ N (C A)` and `c N A ≤ N (A C)`. For a
 symmetric right factor `C` and a map `A` vanishing on `Tᗮ`, the right ideal inequalities only
 need the bounds on `C` along `T`, since `(A C)† = C A†` and `A†` takes values in `T`.
 
@@ -85,17 +86,10 @@ Ky Fan sum of `C`. -/
 theorem mem_twoSidedUnitaryOrbitHull_iff_kyFanSum_le {A C : E →ₗ[𝕜] F} :
     A ∈ C.twoSidedUnitaryOrbitHull ↔ ∀ k, A.kyFanSum k ≤ C.kyFanSum k := by
   constructor
-  · -- Each Ky Fan sum is subadditive, homogeneous, and constant on the orbit of `C`.
+  · -- Each Ky Fan sum is a unitarily invariant seminorm.
     intro hA k
-    obtain ⟨n, t, Y, ht, htsum, hY, rfl⟩ := mem_twoSidedUnitaryOrbitHull.mp hA
-    calc (∑ i, (t i : 𝕜) • Y i).kyFanSum k ≤ ∑ i, ((t i : 𝕜) • Y i).kyFanSum k :=
-          Finset.le_sum_of_subadditive (kyFanSum · k) (by simp) (fun X Y ↦ kyFanSum_add_le X Y k)
-            _ _
-      _ = ∑ i, t i * C.kyFanSum k := by
-          refine Finset.sum_congr rfl fun i _ ↦ ?_
-          rw [kyFanSum_smul, RCLike.norm_ofReal, abs_of_nonneg (ht i), kyFanSum_def,
-            kyFanSum_def, singularValues_eq_of_mem_twoSidedUnitaryOrbit (hY i)]
-      _ = C.kyFanSum k := by rw [← Finset.sum_mul, htsum, one_mul]
+    simpa only [TauCeti.UnitarilyInvariantSeminorm.kyFan_apply] using
+      (TauCeti.UnitarilyInvariantSeminorm.kyFan 𝕜 E F k).map_le_of_mem_twoSidedUnitaryOrbitHull hA
   · intro h
     classical
     obtain ⟨vA, wA, hvA, hwA, hA⟩ := A.exists_orthonormal_eq_sum_singularValues_smul_rankOne
@@ -222,20 +216,6 @@ theorem mul_map_le_map_comp_right (N : UnitarilyInvariantSeminorm 𝕜 E F) (A :
   have h := N.map_comp_le_right (A ∘ₗ C) G hG
   rw [LinearMap.comp_assoc, hCG, LinearMap.comp_id] at h
   rwa [le_inv_mul_iff₀ hc] at h
-
-/-- Composing with an orthogonal projection on the left does not increase a unitarily invariant
-seminorm. -/
-theorem map_starProjection_comp_le (N : UnitarilyInvariantSeminorm 𝕜 E F) (U : Submodule 𝕜 F)
-    (A : E →L[𝕜] F) : N (U.starProjection ∘L A) ≤ N A := by
-  simpa using N.map_comp_le_left U.starProjection (A : E →ₗ[𝕜] F) (c := 1)
-    fun y ↦ by simpa using U.norm_starProjection_apply_le y
-
-/-- Composing with an orthogonal projection on the right does not increase a unitarily invariant
-seminorm. -/
-theorem map_comp_starProjection_le (N : UnitarilyInvariantSeminorm 𝕜 E F) (U : Submodule 𝕜 E)
-    (A : E →L[𝕜] F) : N (A ∘L U.starProjection) ≤ N A := by
-  simpa using N.map_comp_le_right (A : E →ₗ[𝕜] F) U.starProjection (c := 1)
-    fun x ↦ by simpa using U.norm_starProjection_apply_le x
 
 /-! ### Ideal inequalities for a symmetric right factor bounded on a subspace -/
 

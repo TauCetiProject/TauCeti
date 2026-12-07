@@ -9,6 +9,9 @@ public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic
 public import TauCeti.LinearAlgebra.Matrix.SkewAdjoint
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Long
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Short
+
 /-!
 # The center of the symplectic group
 
@@ -24,7 +27,8 @@ providing the pointwise description used for the center of the symplectic group 
 * J. S. Milne, *Algebraic Groups* (2017), Chapter 21, the classical semisimple groups.
 
 The elementary matrices are those of
-`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic`.
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Long` and
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Short`.
 -/
 
 public section
@@ -43,7 +47,8 @@ theorem mem_range_scalar_of_commute_symplectic
   classical
   by_cases hm : m = 0
   · subst m
-    exact ⟨0, by ext i; exact Fin.elim0 i⟩
+    have : IsEmpty (Fin (0 + 0)) := inferInstanceAs (IsEmpty (Fin 0))
+    exact ⟨0, Subsingleton.elim _ _⟩
   let z : Fin m := ⟨0, Nat.pos_of_ne_zero hm⟩
   -- Commutation with a long-root transvection isolates one column and compares its
   -- diagonal entry with the entry at the paired coordinate.
@@ -75,7 +80,7 @@ theorem mem_range_scalar_of_commute_symplectic
       (hM (TauCeti.GLSymplecticFin.differenceShortRootUnit hiz (1 : R))).eq
     rw [TauCeti.GLSymplecticFin.coe_differenceShortRootUnit_eq_one_add_single_sub_single] at he
     have hcross (a b : Fin m) : Fin.castAdd m a ≠ b.addNat m := by
-      simpa using TauCeti.GLSymplecticFin.finSumFinEquiv_inl_ne_inr a b
+      simpa using Fin.finSumFinEquiv_inl_ne_inr a b
     simpa [mul_sub, sub_mul, mul_add, add_mul, hoff, hiz,
       mul_single_apply_of_ne _ _ _ _ _ (hcross z i),
       single_mul_apply_of_ne _ _ _ _ _ (hcross i z)] using he
@@ -114,10 +119,9 @@ theorem mem_center_iff (g : GLSymplecticFin m R) :
     g ∈ Subgroup.center (GLSymplecticFin m R) ↔
       ∃ c : R, (g.val : Matrix _ _ R) = Matrix.scalar (Fin (m + m)) c ∧ c ^ 2 = 1 := by
   rcases eq_or_ne m 0 with rfl | hm
-  · have h (A B : Matrix (Fin (0 + 0)) (Fin (0 + 0)) R) : A = B := by
-      ext i
-      exact Fin.elim0 i
-    exact iff_of_true (mem_center_of_val_eq_scalar (c := 1) (h _ _)) ⟨1, h _ _, one_pow 2⟩
+  · have : IsEmpty (Fin (0 + 0)) := inferInstanceAs (IsEmpty (Fin 0))
+    exact iff_of_true (mem_center_of_val_eq_scalar (c := 1) (Subsingleton.elim _ _))
+      ⟨1, Subsingleton.elim _ _, one_pow 2⟩
   constructor
   · intro hg
     obtain ⟨c, hc⟩ := Matrix.mem_range_scalar_of_commute_symplectic
@@ -127,7 +131,7 @@ theorem mem_center_iff (g : GLSymplecticFin m R) :
           (x.val : Matrix (Fin (m + m)) (Fin (m + m)) R)) he.symm)
     refine ⟨c, hc.symm, ?_⟩
     have : Nonempty (Fin (m + m)) := ⟨⟨0, by omega⟩⟩
-    apply Matrix.sq_eq_one_of_smul_one_mul_mul_transpose_eq (isUnit_JFin m R)
+    apply (Matrix.smul_one_mul_mul_transpose_eq_self_iff (isUnit_JFin m R).isRegular.left).1
     simpa only [← hc, Matrix.scalar_apply, Matrix.smul_one_eq_diagonal] using
       GLSymplecticFin.mem_iff.mp g.property
   · rintro ⟨c, hc, -⟩
@@ -145,7 +149,7 @@ instance instNontrivialQuotientCenter [Nontrivial R] [NeZero m] :
   obtain ⟨c, hc, -⟩ := (mem_center_iff _).mp hg
   have hij : Fin.castAdd m i ≠ i.addNat m := by
     simpa only [finSumFinEquiv_apply_left, finSumFinEquiv_apply_right,
-      Fin.natAdd_eq_addNat] using finSumFinEquiv_inl_ne_inr i i
+      Fin.natAdd_eq_addNat] using Fin.finSumFinEquiv_inl_ne_inr i i
   have he := congrArg (fun M : Matrix (Fin (m + m)) (Fin (m + m)) R ↦
     M (Fin.castAdd m i) (i.addNat m)) hc
   simp only [coe_positiveLongRootTransvectionUnit,

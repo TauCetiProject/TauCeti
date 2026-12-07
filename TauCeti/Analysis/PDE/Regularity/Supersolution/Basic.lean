@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.LocalBoundedness.Basic
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import TauCeti.Analysis.Sobolev.W1p.Truncation
 
 /-!
@@ -40,7 +41,7 @@ Under a Sobolev inequality `‖v‖_q ≤ S ‖∇v‖₂`, with `α = 1 - 2/q >
 
 `u⁻¹ ≤ D S^{1/α} R^{-1/α} ‖u⁻¹‖_{L²(B(x₀, R))}` on `B(x₀, R/2)`.
 
-The scale-invariant estimates from small negative powers are in
+The scale-invariant estimates from negative powers are in
 `TauCeti.Analysis.PDE.Regularity.Supersolution.Lp`.
 
 ## Main declarations
@@ -134,23 +135,20 @@ private theorem exists_nonneg_mem_w1p0Submodule_gradient_posPart_neg_smul_deriv
   have hdF : ContDiff ℝ 1 (deriv F) := (contDiff_succ_iff_deriv.1 hF).2.2
   set T₀ := -W1p.testFunctionSMulComp hp φ hdF hM' u
   have hvalT₀ : ∀ᵐ x ∂mu.restrict Omega, W1p.value T₀ x = -(φ x * deriv F (W1p.value u x)) := by
-    filter_upwards [Lp.coeFn_neg (W1p.value (W1p.testFunctionSMulComp hp φ hdF hM' u)),
+    filter_upwards [W1p.value_neg_ae (W1p.testFunctionSMulComp hp φ hdF hM' u),
       W1p.value_testFunctionSMulComp_ae hp φ hdF hM' u] with x h₁ h₂
-    rw [← W1p.valueL_apply, map_neg, W1p.valueL_apply, h₁, Pi.neg_apply, h₂]
+    rw [h₁, Pi.neg_apply, h₂]
   have hgradT₀ : ∀ᵐ x ∂mu.restrict Omega, W1p.gradient T₀ x =
       -(φ x * deriv (deriv F) (W1p.value u x)) • W1p.gradient u x -
         deriv F (W1p.value u x) • ∇ (φ : EuclideanSpace ℝ ι → ℝ) x := by
-    filter_upwards [Lp.coeFn_neg (W1p.gradient (W1p.testFunctionSMulComp hp φ hdF hM' u)),
+    filter_upwards [W1p.gradient_neg_ae (W1p.testFunctionSMulComp hp φ hdF hM' u),
       W1p.gradient_testFunctionSMulComp_ae hp φ hdF hM' u] with x h₁ h₂
-    rw [← W1p.gradientL_apply, map_neg, W1p.gradientL_apply, h₁, Pi.neg_apply, h₂,
-      neg_smul]
+    rw [h₁, Pi.neg_apply, h₂, neg_smul]
     abel
   refine ⟨W1p.posPart hp T₀, W1p.posPart_mem_w1p0Submodule hp
       ((w1p0Submodule mu Omega 2).toSubmodule.neg_mem
         (W1p.testFunctionSMulComp_mem_w1p0Submodule hp φ hdF hM' u)), ?_, ?_⟩
-  · filter_upwards [(W1p.value_posPart hp T₀) ▸ Lp.coeFn_posPart (W1p.value T₀)] with x hx
-    rw [hx]
-    exact le_max_right _ _
+  · exact W1p.value_posPart_nonneg_ae hp T₀
   · filter_upwards [W1p.gradient_posPart_ae hp T₀, hvalT₀, hgradT₀] with x hgT hT₀ hgT₀
     rw [hgT, indicator_apply]
     simp only [mem_ofPred_eq, hT₀, hgT₀]
@@ -241,7 +239,7 @@ theorem UniformlyEllipticOn.energyFormH1_contDiffComp_nonpos
       continuous_const
   have hsub := w1p0Submodule_subset_of_isClosed hclosed fun φ =>
     energyFormH1_contDiffComp_posPart_ofTestFunction_nonpos h ha hu hF hM hM' hF0 hum hF' hF'' φ
-  have := hsub v.2
+  have := hsub v.property
   rwa [mem_ofPred_eq, W1p.posPart_eq_self_of_ae_nonneg hp hv] at this
 
 /-! ### The lower bound for positive supersolutions -/
@@ -457,14 +455,14 @@ theorem exists_ae_inv_value_le_mul_rpow_mul_rpow_mul_sqrt_setIntegral_of_forall_
     {q : ℝ≥0∞} (hq : 2 < q) :
     ∃ D : ℝ, 0 < D ∧ ∀ {S : ℝ≥0} {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {u : W1p mu Omega 2} {m : ℝ}
-      {x₀ : EuclideanSpace ℝ ι} {R : ℝ}, 0 < S →
+      {x₀ : EuclideanSpace ℝ ι} {R : ℝ},
       UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
       AEStronglyMeasurable a (mu.restrict Omega) →
       (∀ v : W1p0 mu Omega 2,
         (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value (v : W1p mu Omega 2) x) →
           0 ≤ energyFormH1 a 0 0 u (v : W1p mu Omega 2)) →
       0 < m → (∀ᵐ x ∂mu.restrict Omega, m ≤ W1p.value u x) →
-      0 < R → ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
       (∀ v ∈ w1p0Submodule mu ⟨ball x₀ R, isOpen_ball⟩ 2,
         eLpNorm (W1p.value v) q (mu.restrict (ball x₀ R)) ≤ S * ‖W1p.gradient v‖ₑ) →
       ∀ᵐ x ∂mu.restrict (ball x₀ (R / 2)),
@@ -473,12 +471,14 @@ theorem exists_ae_inv_value_le_mul_rpow_mul_rpow_mul_sqrt_setIntegral_of_forall_
   obtain ⟨D, hD, hbound⟩ :=
     exists_ae_value_le_add_mul_rpow_mul_rpow_mul_sqrt_setIntegral_of_forall_eLpNorm_le (mu := mu)
       (lam := lam) (Lam := Lam) hq
-  refine ⟨D, hD, fun hS0 h ha hu hm hum hR hball hS => ?_⟩
+  refine ⟨D, hD, fun {S Omega a u m x₀ R} h ha hu hm hum hball hS => ?_⟩
+  rcases le_or_gt R 0 with hR | hR
+  · simp [ball_eq_empty.2 (by linarith : R / 2 ≤ 0)]
   simpa only [Real.rpow_two, Real.sqrt_eq_rpow, inv_eq_one_div] using
     h.ae_inv_value_le_mul_setIntegral_rpow ha hu hm hum hR hball (by positivity)
       (by norm_num : (0 : ℝ) < 2) fun w hw => by
         simpa only [sub_zero, zero_add, Real.rpow_two, Real.sqrt_eq_rpow, inv_eq_one_div] using
-          hbound (u := w) (k := 0) hS0 h ha hw hR hball hS
+          hbound (u := w) (k := 0) h ha hw hball hS
 
 end PDE
 

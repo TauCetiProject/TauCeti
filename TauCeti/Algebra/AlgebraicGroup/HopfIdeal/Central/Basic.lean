@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
+public import TauCeti.Algebra.Coalgebra.Subcoalgebra.GroupLike
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Augmentation
+import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
+import TauCeti.Algebra.Coalgebra.Cocommutative
 import TauCeti.RingTheory.Flat.TensorProduct
 
 /-!
@@ -51,7 +54,13 @@ producing a Hopf ideal from the cocommutativity defect of `H`.
   algebra are flat. The proof
   uses the conjugation-defect version of the tensor-kernel argument in
   `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Image`.
+* `TauCeti.HopfIdeal.IsCentral.map_of_surjective`: the intersection of a central closed subgroup
+  with a closed subgroup `S` is central in `S`.
 * `TauCeti.HopfIdeal.IsCentral.isNormal`: a central Hopf ideal is normal.
+* `TauCeti.HopfIdeal.isNormal_of_isCocomm`: every Hopf ideal of a cocommutative Hopf algebra is
+  normal.
+* `TauCeti.HopfIdeal.isNormal_of_groupLikeSetSpan_eq_top`: every Hopf ideal of a commutative Hopf
+  algebra spanned by its group-like elements is normal.
 * `TauCeti.HopfIdeal.IsCentral.isCocomm_quotient`: the coordinate Hopf algebra of a central
   closed subgroup is cocommutative.
 * `TauCeti.HopfIdeal.isCentral_bot_iff_isCocomm`: the whole group is central exactly when the
@@ -266,8 +275,9 @@ variable {R : Type u} [CommRing R]
 /-- Pulling a central Hopf ideal back along a bijective bialgebra morphism preserves centrality.
 Contravariantly, an isomorphism of affine group schemes carries central closed subgroup schemes
 to central closed subgroup schemes. -/
-theorem IsCentral.comapOfSurjective_of_bijective {H K : Type v} [CommRing H] [CommRing K]
-    [HopfAlgebra R H] [HopfAlgebra R K] {I : HopfIdeal R K} (hI : I.IsCentral)
+theorem IsCentral.comapOfSurjective_of_bijective {H : Type v} {K : Type w}
+    [CommRing H] [CommRing K] [HopfAlgebra R H] [HopfAlgebra R K]
+    {I : HopfIdeal R K} (hI : I.IsCentral)
     (f : H →ₐc[R] K) (hinj : Function.Injective f) (hsurj : Function.Surjective f) :
     (I.comapOfSurjective f hsurj).IsCentral := by
   apply (CommHopfAlgCat.isCentral_iff_forall_isCentralPoint
@@ -275,7 +285,7 @@ theorem IsCentral.comapOfSurjective_of_bijective {H K : Type v} [CommRing H] [Co
   intro A g hg
   let e := BialgEquiv.ofBijective f ⟨hinj, hsurj⟩
   let E := BialgEquiv.mapDomainMulEquiv (A := A) e
-  have he : (e : H →ₐc[R] K) = f := by
+  have he : e.toBialgHom = f := by
     ext x
     exact congrFun (BialgEquiv.coe_ofBijective f ⟨hinj, hsurj⟩) x
   have hmem (x) : E x ∈ CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H)
@@ -291,7 +301,6 @@ theorem IsCentral.comapOfSurjective_of_bijective {H K : Type v} [CommRing H] [Co
   have hcentral := CommHopfAlgCat.isCentralPoint_of_mem_quotientPointsSubgroup
     (_root_.CommHopfAlgCat.of R K) I hI A hg'
   have htransport := hcentral.mapDomain_bialgEquiv e
-  simp only [BialgEquiv.toBialgHom_eq_coe] at htransport
   rw [← BialgEquiv.mapDomainMulEquiv_apply e, E.apply_symm_apply] at htransport
   exact htransport
 
@@ -308,6 +317,24 @@ theorem IsCentral.isNormal {H : _root_.CommHopfAlgCat.{v} R} {I : HopfIdeal R H}
   have : g * n * g⁻¹ = n := by
     rw [← hcom.eq, mul_assoc, mul_inv_cancel, mul_one]
   rwa [this]
+
+/-- **Every Hopf ideal of a cocommutative commutative Hopf algebra is normal.** Contravariantly,
+every closed subgroup of a commutative affine group is normal: the whole group is central, hence
+so is each of its closed subgroups. -/
+theorem isNormal_of_isCocomm {H : _root_.CommHopfAlgCat.{v} R} [_root_.Coalgebra.IsCocomm R H]
+    (I : HopfIdeal R H) : I.IsNormal :=
+  ((isCentral_bot_iff_isCocomm.mpr ‹_›).mono bot_le).isNormal
+
+/-- Every Hopf ideal of a commutative Hopf algebra spanned by its group-like elements is normal.
+Contravariantly, every closed subgroup of a diagonalizable group is normal. -/
+theorem isNormal_of_groupLikeSetSpan_eq_top {H : _root_.CommHopfAlgCat.{v} R}
+    (hH : Subcoalgebra.groupLikeSetSpan (R := R) (C := H) Set.univ = ⊤) (I : HopfIdeal R H) :
+    I.IsNormal :=
+  -- `H` is a quotient of the group algebra on its group-like elements, which is cocommutative.
+  have : _root_.Coalgebra.IsCocomm R H :=
+    Coalgebra.IsCocomm.of_surjective (MonoidAlgebra.liftGroupLikeBialgHom (R := R) (A := H))
+      ((GroupLike.liftGroupLikeBialgHom_surjective_iff_groupLikeSetSpan_eq_top R H).mpr hH)
+  isNormal_of_isCocomm I
 
 /-- The coordinate Hopf algebra of a central closed subgroup is cocommutative. Equivalently,
 every central closed subgroup scheme is a commutative group scheme. -/
@@ -374,6 +401,38 @@ theorem IsCentral.comap_of_injective {I : HopfIdeal k K} (hI : I.IsCentral)
   rw [← hmaps, AlgHom.comp_apply, map_sub, hnatural]
   simpa only [Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.map_tmul,
     map_one, BialgHom.coe_toAlgHom] using hzero
+
+end HopfIdeal
+
+namespace HopfIdeal
+
+variable {R : Type u} [CommRing R] {H : Type v} {K : Type w}
+variable [CommRing H] [CommRing K] [HopfAlgebra R H] [HopfAlgebra R K]
+
+/-- The intersection of a central closed subgroup with a closed subgroup `S` is central in `S`.
+In coordinates, a closed immersion `S → G` is a surjective morphism of coordinate Hopf algebras,
+`N ∩ S` is cut out by the image of the Hopf ideal of `N`, and the image of a central Hopf ideal
+along a surjective morphism of commutative Hopf algebras is central. -/
+theorem IsCentral.map_of_surjective {I : HopfIdeal R H} (hI : I.IsCentral)
+    (g : H →ₐc[R] K) (hg : Function.Surjective g) : (I.map g).IsCentral := by
+  rw [isCentral_iff_conjugation_sub_mem] at hI ⊢
+  intro y
+  obtain ⟨x, rfl⟩ := hg y
+  let φ := Algebra.TensorProduct.map g.toAlgHom g.toAlgHom
+  -- Naturality of conjugation transports the defining congruence along `g ⊗ g`.
+  have hφ : φ (HopfAlgebra.conjugationAlgHom (R := R) (H := H) x -
+        Algebra.TensorProduct.includeRight x) =
+      HopfAlgebra.conjugationAlgHom (R := R) (H := K) (g x) -
+        Algebra.TensorProduct.includeRight (g x) := by
+    rw [map_sub, ← AlgHom.comp_apply, HopfAlgebra.tensorProduct_map_comp_conjugationAlgHom]
+    simp [φ]
+  have hle : Ideal.map (φ : H ⊗[R] H →+* K ⊗[R] K)
+        (Ideal.leftTensorIdeal (R := R) (B := H) I.toIdeal) ≤
+      Ideal.leftTensorIdeal (R := R) (B := K) (I.map g).toIdeal := by
+    rw [map_toIdeal]
+    exact (AlgHom.map_tensor_leftTensorIdeal g.toAlgHom g.toAlgHom I.toIdeal).le
+  have hmem := hle (Ideal.mem_map_of_mem (φ : H ⊗[R] H →+* K ⊗[R] K) (hI x))
+  rwa [RingHom.coe_coe, hφ] at hmem
 
 end HopfIdeal
 

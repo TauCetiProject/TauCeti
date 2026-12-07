@@ -9,7 +9,11 @@ public import TauCeti.Algebra.Order.Ring.Units
 public import TauCeti.GroupTheory.Index.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
+public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
+public import Mathlib.RingTheory.DedekindDomain.Different
+import TauCeti.NumberTheory.NumberField.Embeddings
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 
 /-!
 # Totally positive elements of a number field
@@ -40,6 +44,13 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
   including that nonzero squares are totally positive.
 * `NumberField.isTotallyPositive_ratCast`: a positive rational number is totally positive, with
   `NumberField.isTotallyPositive_intCast` its integer special case.
+* `NumberField.not_isTotallyPositive_iff_exists_lt_zero`: a nonzero element is not totally
+  positive exactly when it is negative at some real place.
+* `NumberField.IsTotallyPositive.sum_mul_pos`: in a totally real field, a totally positive
+  element pairs positively with every nonzero vector of nonnegative weights on the infinite places,
+  and `NumberField.IsTotallyPositive.one_le_trace_mul_of_mem_traceDual`: it pairs to at least `1`
+  under the trace with every nonzero, totally nonnegative element of the trace dual of a lattice
+  containing it.
 * `NumberField.totallyPositiveUnits`: the subgroup of totally positive units of `Kˣ` (the
   kernel of the unit signature map), with `sq_mem_totallyPositiveUnits`. For a totally complex field
   it is everything (`totallyPositiveUnits_eq_top`), since total positivity is then vacuous
@@ -51,9 +62,17 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
   `𝓞 K` contains a nonzero totally positive integer.
 * `NumberField.norm_nonneg_of_isTotallyPositive`: the field norm of a totally positive element is
   nonnegative, and `NumberField.norm_pos_of_isTotallyPositive`: for a nonzero such element it is
-  strictly positive.
+  strictly positive. Over a totally complex field,
+  `NumberField.RingOfIntegers.norm_nonneg_of_isTotallyComplex` is the unconditional form for the
+  norm from `𝓞 K` to `ℤ`, and
+  `NumberField.RingOfIntegers.natCast_absNorm_span_singleton_of_isTotallyComplex` identifies it with
+  the absolute norm of the principal ideal.
+* `Units.norm_eq_one_of_isTotallyPositive`: a totally positive unit of `𝓞 K` has norm `1`; over a
+  totally complex field this holds for every unit.
 * `NumberField.finiteIndex_totallyPositiveUnits`: `totallyPositiveUnits` has finite index
-  (via `Units.instFiniteIndexPosSubgroup` and the general `Subgroup.instFiniteIndexComap`).
+  (via `Units.instFiniteIndexPosSubgroup` and the general `Subgroup.instFiniteIndexComap`), and
+  so does its preimage `totallyPositiveIntegerUnits` in `(𝓞 K)ˣ`
+  (`NumberField.finiteIndex_totallyPositiveIntegerUnits`).
 -/
 
 public section
@@ -121,6 +140,48 @@ theorem isTotallyPositive_intCast {n : ℤ} (hn : 0 < n) :
     IsTotallyPositive ((n : ℤ) : K) := by
   rw [← Rat.cast_intCast (α := K) n]
   exact isTotallyPositive_ratCast (by exact_mod_cast hn)
+
+/-- A nonzero element fails to be totally positive exactly when it is negative at some real
+place. The hypothesis `x ≠ 0` is needed: `0` is not totally positive, yet no real embedding
+sends it to a negative number. -/
+theorem not_isTotallyPositive_iff_exists_lt_zero {x : K} (hx : x ≠ 0) :
+    ¬IsTotallyPositive x ↔
+      ∃ (w : InfinitePlace K) (hw : w.IsReal), embedding_of_isReal hw x < 0 := by
+  simp only [isTotallyPositive_iff, not_forall, not_lt]
+  exact exists_congr fun w ↦ exists_congr fun hw ↦ ((map_ne_zero _).mpr hx).le_iff_lt
+
+/-- In a totally real field, a totally positive element pairs positively with every nonzero vector
+`v` of nonnegative weights on the infinite places: `0 < ∑_w τ_w(x) v_w`, where `τ_w` is the real
+embedding at `w`. The hypothesis `v ≠ 0` is needed, since `v = 0` gives the pairing `0`. -/
+theorem IsTotallyPositive.sum_mul_pos [NumberField K] [IsTotallyReal K] {x : K}
+    (hx : IsTotallyPositive x) {v : InfinitePlace K → ℝ} (hv : 0 ≤ v) (hv₀ : v ≠ 0) :
+    0 < ∑ w, embedding_of_isReal (IsTotallyReal.isReal w) x * v w := by
+  obtain ⟨w, hw⟩ := Function.ne_iff.mp hv₀
+  exact Finset.sum_pos' (fun w _ ↦ mul_nonneg (hx w _).le (hv w))
+    ⟨w, Finset.mem_univ w, mul_pos (hx w _) ((hv w).lt_of_ne' hw)⟩
+
+/-- **Totally positive elements are positive on integral rays of the trace dual.** Let `A ⊆ K` be
+an additive subgroup, such as the character lattice of a cusp, and let `v ≠ 0` lie in its trace dual
+`{x | Tr_{K/ℚ}(x a) ∈ ℤ for all a ∈ A}`, such as the cocharacter lattice, with `v` nonnegative at
+every real place, as is the generator of a ray of a cusp fan. For every totally positive `ξ ∈ A`
+the trace pairing `Tr_{K/ℚ}(ξ v)` is a positive integer, so it is at least `1`. -/
+theorem IsTotallyPositive.one_le_trace_mul_of_mem_traceDual [NumberField K] [IsTotallyReal K]
+    {A : Submodule ℤ K} {ξ v : K} (hξ : IsTotallyPositive ξ) (hξA : ξ ∈ A)
+    (hvA : v ∈ Submodule.traceDual ℤ ℚ A) (hv₀ : v ≠ 0)
+    (hv : ∀ w : InfinitePlace K, 0 ≤ embedding_of_isReal (IsTotallyReal.isReal w) v) :
+    1 ≤ Algebra.trace ℚ K (ξ * v) := by
+  obtain ⟨k, hk⟩ := Submodule.mem_traceDual.mp hvA ξ hξA
+  rw [algebraMap_int_eq, eq_intCast, Algebra.traceForm_apply, mul_comm] at hk
+  -- Over the real places the trace is the pairing of `ξ` with the weights `τ_w(v)`.
+  have hv' : (fun w : InfinitePlace K ↦ embedding_of_isReal (IsTotallyReal.isReal w) v) ≠ 0 := by
+    obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace K))
+    exact Function.ne_iff.mpr ⟨w, (map_ne_zero _).mpr hv₀⟩
+  have hpos := hξ.sum_mul_pos hv hv'
+  simp_rw [← map_mul, TauCeti.NumberField.InfinitePlace.sum_embedding_of_isReal_eq_trace,
+    ← hk] at hpos
+  have hk₀ : 0 < k := by exact_mod_cast hpos
+  rw [← hk]
+  exact_mod_cast (show 1 ≤ k by omega)
 
 /-- The subgroup of **totally positive units** of `Kˣ`: the intersection, over the real infinite
 places `w`, of the preimages of the positive units of `ℝ` under the real embedding `w`. It is the
@@ -205,7 +266,8 @@ theorem exists_isTotallyPositive_sub_mem {H : Ideal (𝓞 K)} (hH : H ≠ ⊥) (
     simpa only [map_pow] using
       isTotallyPositive_sq (K := K) (RingOfIntegers.coe_ne_zero_iff.mpr hq0)
   set B : ℝ := ∑ w : {w : InfinitePlace K // w.IsReal},
-    |embedding_of_isReal w.2 (a : K)| / embedding_of_isReal w.2 ((q ^ 2 : 𝓞 K) : K) with hB
+    |embedding_of_isReal w.property (a : K)| / embedding_of_isReal w.property
+        ((q ^ 2 : 𝓞 K) : K) with hB
   -- Any natural number exceeding `B` clears the negative values of `a` at every real place.
   have key : ∀ m : ℕ, B < m → IsTotallyPositive ((a + (m : 𝓞 K) * q ^ 2 : 𝓞 K) : K) := by
     intro m hm w hw
@@ -214,8 +276,9 @@ theorem exists_isTotallyPositive_sub_mem {H : Ideal (𝓞 K)} (hH : H ≠ ⊥) (
         embedding_of_isReal hw ((q ^ 2 : 𝓞 K) : K) ≤ B := by
       rw [hB]
       exact Finset.single_le_sum (f := fun v : {w : InfinitePlace K // w.IsReal} =>
-          |embedding_of_isReal v.2 (a : K)| / embedding_of_isReal v.2 ((q ^ 2 : 𝓞 K) : K))
-        (fun v _ => div_nonneg (abs_nonneg _) (hppos v.1 v.2).le)
+          |embedding_of_isReal v.property (a : K)| / embedding_of_isReal v.property
+              ((q ^ 2 : 𝓞 K) : K))
+        (fun v _ => div_nonneg (abs_nonneg _) (hppos v.val v.property).le)
         (a := (⟨w, hw⟩ : {w : InfinitePlace K // w.IsReal})) (Finset.mem_univ _)
     have hlt : |embedding_of_isReal hw (a : K)| <
         m * embedding_of_isReal hw ((q ^ 2 : 𝓞 K) : K) :=
@@ -257,9 +320,8 @@ private theorem norm_eq_prod_of_isTotallyPositive {x : K} (hpos : IsTotallyPosit
   -- Compare in `ℂ`, where the norm is the product over all the embeddings, then descend to `ℝ`.
   have key : ((Algebra.norm ℚ x : ℚ) : ℂ) =
       ((∏ w : InfinitePlace K, w x ^ mult w : ℝ) : ℂ) := by
-    rw [← eq_ratCast (algebraMap ℚ ℂ) (Algebra.norm ℚ x), Algebra.norm_eq_prod_embeddings ℚ ℂ x,
-      ← Fintype.prod_equiv (RingHom.equivRatAlgHom K ℂ) (fun φ : K →+* ℂ => φ x)
-        (fun σ : K →ₐ[ℚ] ℂ => σ x) (fun φ => by simp [RingHom.equivRatAlgHom]),
+    rw [← eq_ratCast (algebraMap ℚ ℂ) (Algebra.norm ℚ x),
+      TauCeti.NumberField.algebraMap_norm_eq_prod_embeddings,
       ← Finset.prod_fiberwise Finset.univ InfinitePlace.mk (fun φ : K →+* ℂ => φ x),
       Complex.ofReal_prod]
     refine Finset.prod_congr rfl fun w _ => ?_
@@ -316,11 +378,46 @@ theorem norm_pos_of_isTotallyPositive {x : K} (hx : x ≠ 0) (hpos : IsTotallyPo
   lt_of_le_of_ne (norm_nonneg_of_isTotallyPositive hpos)
     (Ne.symm ((Algebra.norm_ne_zero_iff_of_basis (Module.finBasis ℚ K)).mpr hx))
 
+/-- **The integral norm over a totally complex field is nonnegative.** Every element of a totally
+complex field is totally positive, so `norm_nonneg_of_isTotallyPositive` applies to the norm from
+`𝓞 K` to `ℤ`. -/
+theorem RingOfIntegers.norm_nonneg_of_isTotallyComplex [IsTotallyComplex K] (x : 𝓞 K) :
+    0 ≤ Algebra.norm ℤ x := by
+  have h := norm_nonneg_of_isTotallyPositive (x := (x : K)) (by simp [isTotallyPositive_iff])
+  exact_mod_cast Algebra.coe_norm_int x ▸ h
+
+/-- **Over a totally complex field, a principal ideal has the integral norm of its generator as its
+absolute norm.** The integral norm is nonnegative by `norm_nonneg_of_isTotallyComplex`, so the
+absolute value in `Ideal.absNorm_span_singleton` can be dropped. -/
+theorem RingOfIntegers.natCast_absNorm_span_singleton_of_isTotallyComplex [IsTotallyComplex K]
+    (x : 𝓞 K) : (Ideal.absNorm (Ideal.span {x}) : ℤ) = Algebra.norm ℤ x := by
+  rw [Ideal.absNorm_span_singleton, Int.natAbs_of_nonneg (norm_nonneg_of_isTotallyComplex x)]
+
+/-- **A totally positive unit of `𝓞 K` has norm `1`.** The norm of a unit is `±1`, and it is
+positive by `norm_pos_of_isTotallyPositive`.
+
+Over a totally complex field the hypothesis is vacuous (`not_isReal_of_isTotallyComplex`), so
+there every unit of `𝓞 K` has norm `1`. -/
+theorem _root_.Units.norm_eq_one_of_isTotallyPositive (u : (𝓞 K)ˣ)
+    (hu : IsTotallyPositive ((u : 𝓞 K) : K)) : Algebra.norm ℤ (u : 𝓞 K) = 1 := by
+  rcases Int.isUnit_iff.mp (u.isUnit.map (Algebra.norm ℤ)) with h | h
+  · exact h
+  · have hpos := norm_pos_of_isTotallyPositive (by simp) hu
+    rw [← Algebra.coe_norm_int, h] at hpos
+    norm_num at hpos
+
 /-- `totallyPositiveUnits` has **finite index** in `Kˣ`: it is a finite intersection, over the real
 infinite places, of the finite-index preimages of the positive units of `ℝ` (via the general
 `Units.instFiniteIndexPosSubgroup` and `Subgroup.instFiniteIndexComap`). -/
 instance finiteIndex_totallyPositiveUnits : (totallyPositiveUnits (K := K)).FiniteIndex := by
   rw [totallyPositiveUnits, iInf_subtype']
   exact Subgroup.finiteIndex_iInf fun _ => inferInstance
+
+/-- `totallyPositiveIntegerUnits` has **finite index** in `(𝓞 K)ˣ`: it is the preimage of the
+finite-index subgroup `totallyPositiveUnits` of `Kˣ`. -/
+instance finiteIndex_totallyPositiveIntegerUnits :
+    (totallyPositiveIntegerUnits (K := K)).FiniteIndex := by
+  rw [totallyPositiveIntegerUnits]
+  infer_instance
 
 end NumberField

@@ -45,11 +45,15 @@ variable {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Finite ι]
 /-- A bounded-degree analytic polynomial family has a finite analytic projection family.
 On every preconnected subset of the domain where the projection functions have a constant zero
 pattern, the original family has a delineation. No fixed-degree, squarefree or nonvanishing
-assumptions are imposed on the original family. -/
+assumptions are imposed on the original family. Each projection function is a real polynomial
+expression in the coefficients `(F i x).coeff j`, `j ≤ d i`, so it inherits any regularity of the
+coefficients that is preserved by polynomial operations, such as being a Nash germ. -/
 theorem exists_analyticOnNhd_projection_delineation
     (hF : ∀ i j, j ≤ d i → AnalyticOnNhd ℝ (fun x ↦ (F i x).coeff j) U)
     (hdeg : ∀ i x, x ∈ U → (F i x).natDegree ≤ d i) :
     ∃ g : Finset (E → ℝ), (∀ a ∈ g, AnalyticOnNhd ℝ a U) ∧
+      (∀ a ∈ g, ∃ q : MvPolynomial (Σ i, Fin (d i + 1)) ℝ,
+        a = fun x ↦ MvPolynomial.eval (fun p ↦ (F p.1 x).coeff p.2) q) ∧
       ∀ S ⊆ U, IsPreconnected S →
         (∀ a ∈ g, ∀ x ∈ S, ∀ y ∈ S, a x = 0 ↔ a y = 0) →
         Nonempty (Delineation fun i (x : S) ↦ F i x) := by
@@ -72,13 +76,15 @@ theorem exists_analyticOnNhd_projection_delineation
     obtain ⟨q, _, rfl⟩ := Finset.mem_image.1 ha
     simpa only [φ, MvPolynomial.aeval_eq_eval] using
       AnalyticOnNhd.aeval_mvPolynomial (fun a : σ ↦ hF a.1 a.2 (by omega)) q
-  refine ⟨g, hg, fun S hSU hS hzero ↦ ?_⟩
+  refine ⟨g, hg, fun a ha ↦ ?_, fun S hSU hS hzero ↦ ?_⟩
+  · obtain ⟨q, _, rfl⟩ := Finset.mem_image.1 ha
+    exact ⟨q, rfl⟩
   let := isPreconnected_iff_preconnectedSpace.1 hS
   -- Apply the ring-theoretic projection theorem and then recover the original labels.
   obtain ⟨D⟩ := nonempty_delineation_of_collinsProjection (fun x : S ↦ φ x)
     (fun q hq ↦ continuousOn_iff_continuous_domRestrict.1
       ((hg _ (Finset.mem_image_of_mem _ hq)).continuousOn.mono hSU))
-    (fun q hq x y ↦ hzero _ (Finset.mem_image_of_mem _ hq) x x.2 y y.2)
+    (fun q hq x y ↦ hzero _ (Finset.mem_image_of_mem _ hq) x x.property y y.property)
   let f : ι → ↥(Finset.univ.image P) := fun i ↦
     ⟨P i, Finset.mem_image_of_mem _ (Finset.mem_univ i)⟩
   have hf : Function.Surjective f := by
@@ -86,9 +92,9 @@ theorem exists_analyticOnNhd_projection_delineation
     obtain ⟨i, _, rfl⟩ := Finset.mem_image.1 hp
     exact ⟨i, rfl⟩
   have hfamily : (fun i (x : S) ↦ (P i).map (φ x)) = fun i (x : S) ↦ F i x :=
-    funext fun i ↦ funext fun x ↦ hP i (hSU x.2)
+    funext fun i ↦ funext fun x ↦ hP i (hSU x.property)
   rw [← hfamily]
-  exact ⟨D.reindex f hf⟩
+  exact ⟨D.reindex f fun i ↦ hf.exists.1 (D.exists_multiplicity_pos i)⟩
 
 /-- Analytic polynomial germs of locally bounded degree admit one finite analytic projection
 family on a common open neighborhood inside any prescribed neighborhood. Its constant zero
@@ -107,10 +113,8 @@ theorem exists_analytic_projection_delineation_nhds {x₀ : E} {V : Set E}
       (hF i j (by omega)).eventually_analyticAt
   have hd : ∀ᶠ x in 𝓝 x₀, ∀ i, (F i x).natDegree ≤ d i := eventually_all.2 hdeg
   obtain ⟨U, hU, hUo, hx₀⟩ := eventually_nhds_iff.1 (inter_mem hV (ha.and hd))
-  refine ⟨U, fun x hx ↦ (hU x hx).1, hUo, hx₀,
-    exists_analyticOnNhd_projection_delineation (d := d) ?_ ?_⟩
-  · intro i j hj x hx
-    exact (hU x hx).2.1 i ⟨j, by omega⟩
-  · exact fun i x hx ↦ (hU x hx).2.2 i
+  obtain ⟨g, hg, -, hdelin⟩ := exists_analyticOnNhd_projection_delineation (d := d) (U := U)
+    (fun i j hj x hx ↦ (hU x hx).2.1 i ⟨j, by omega⟩) fun i x hx ↦ (hU x hx).2.2 i
+  exact ⟨U, fun x hx ↦ (hU x hx).1, hUo, hx₀, g, hg, hdelin⟩
 
 end TauCeti

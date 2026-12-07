@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Calculus.Morse.GradientFlow
 public import TauCeti.Analysis.Calculus.TangentCone.Basic
 public import TauCeti.Dynamics.Flow.OfLipschitz
+public import TauCeti.Dynamics.Flow.Stable
+import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Dynamics.Flow.Variational
 
@@ -44,6 +46,8 @@ Lyapunov descent along every orbit.
 * `TauCeti.fderiv_negativeGradientFlow_apply_gradient`: `Dφₜ(x)(∇f x) = ∇f(φₜ x)`.
 * `TauCeti.continuous_fderiv_negativeGradientFlow_neg`: `σ ↦ Dφ_{-σ}(φ_σ x)` is continuous.
 * `TauCeti.isNegativeGradient_negativeGradientFlow`: it is a negative gradient flow of `f`.
+* `TauCeti.hasDerivAt_negativeGradientFlow_apply`: on a product `PiLp 2 β`, each coordinate of an
+  orbit has derivative the corresponding coordinate of `-∇f`.
 * `TauCeti.eq_negativeGradientFlow`: every global negative gradient trajectory is one of its
   orbits.
 * `TauCeti.isIntegralCurve_centeredNegativeGradientFlow`: an orbit written in displacement
@@ -54,7 +58,12 @@ Lyapunov descent along every orbit.
   coordinates on a time set containing the interval from zero to the chosen time.
 * `TauCeti.negativeGradientFlow_congr`: it does not depend on the chosen Lipschitz bound.
 * `TauCeti.negativeGradientFlow_apply_eq_of_gradient_eq`: negative-gradient flows agree at time `t`
-  on `y` when the gradients agree along the orbit segment from `0` to `t`.
+  on `y` when the gradients agree along the orbit segment from `0` to `t`;
+  `TauCeti.negativeGradientFlow_apply_eq_of_forall_nonneg_gradient_eq` and
+  `TauCeti.negativeGradientFlow_apply_eq_of_forall_nonpos_gradient_eq` for forward and backward
+  half-orbits, and `TauCeti.mem_stableSet_negativeGradientFlow_iff_of_gradient_eq`,
+  `TauCeti.mem_unstableSet_negativeGradientFlow_iff_of_gradient_eq`: then `y` lies in the stable
+  (resp. unstable) set of any given point for one flow exactly when it does for the other.
 * `TauCeti.forall_negativeGradientFlow_eq_self_iff`: its rest points are the zeros of `∇ f`.
 * `TauCeti.gradient_negativeGradientFlow_eq_zero_iff`: an orbit meets a zero of `∇ f` only if it
   starts at one.
@@ -139,6 +148,16 @@ theorem hasDerivAt_negativeGradientFlow_zero (f : E → ℝ) (hf : LipschitzWith
   beta_reduce at this
   rwa [Flow.map_zero_apply] at this
 
+/-- On a product `PiLp 2 β`, each coordinate of an orbit of the negative-gradient flow has
+derivative the corresponding coordinate of `-∇f`. -/
+theorem hasDerivAt_negativeGradientFlow_apply {ι : Type*} [Fintype ι] {β : ι → Type*}
+    [∀ i, NormedAddCommGroup (β i)] [∀ i, InnerProductSpace ℝ (β i)] [∀ i, CompleteSpace (β i)]
+    (f : PiLp 2 β → ℝ) (hf : LipschitzWith K (∇ f)) (y : PiLp 2 β) (i : ι) (t : ℝ) :
+    HasDerivAt (fun t ↦ negativeGradientFlow f hf t y i)
+      (-∇ f (negativeGradientFlow f hf t y) i) t := by
+  have h := (isNegativeGradient_negativeGradientFlow f hf).isIntegralCurve y t
+  exact (PiLp.hasFDerivAt_apply (𝕜 := ℝ) 2 _ i).comp_hasDerivAt t h
+
 /-- **The flow direction is tangent to an invariant set**: for a set `S` invariant under the
 negative-gradient flow and a point `y ∈ S`, the velocity `-∇ f y` lies in the tangent cone of `S`
 at `y`. -/
@@ -185,6 +204,56 @@ theorem negativeGradientFlow_apply_eq_of_gradient_eq {g : E → ℝ} {K' : ℝ�
   rw [negativeGradientFlow, negativeGradientFlow]
   exact flowOfLipschitz_apply_eq_of_eqOn hg.neg hf.neg fun τ hτ ↦ congrArg Neg.neg (hfg τ hτ)
 
+/-- If the gradients of `g` and `f` coincide along the forward orbit of `y` under the
+negative-gradient flow of `f`, then the two flows agree on `y` at every time `t ≥ 0`. -/
+theorem negativeGradientFlow_apply_eq_of_forall_nonneg_gradient_eq {g : E → ℝ} {K' : ℝ≥0}
+    (hg : LipschitzWith K' (∇ g)) (hf : LipschitzWith K (∇ f)) {y : E}
+    (hfg : ∀ τ, 0 ≤ τ →
+      ∇ g (negativeGradientFlow f hf τ y) = ∇ f (negativeGradientFlow f hf τ y))
+    {t : ℝ} (ht : 0 ≤ t) :
+    negativeGradientFlow g hg t y = negativeGradientFlow f hf t y :=
+  negativeGradientFlow_apply_eq_of_gradient_eq hg hf fun τ hτ ↦
+    hfg τ (by rw [uIcc_of_le ht] at hτ; exact hτ.1)
+
+/-- If the gradients of `g` and `f` coincide along the backward orbit of `y` under the
+negative-gradient flow of `f`, then the two flows agree on `y` at every time `t ≤ 0`. -/
+theorem negativeGradientFlow_apply_eq_of_forall_nonpos_gradient_eq {g : E → ℝ} {K' : ℝ≥0}
+    (hg : LipschitzWith K' (∇ g)) (hf : LipschitzWith K (∇ f)) {y : E}
+    (hfg : ∀ τ, τ ≤ 0 →
+      ∇ g (negativeGradientFlow f hf τ y) = ∇ f (negativeGradientFlow f hf τ y))
+    {t : ℝ} (ht : t ≤ 0) :
+    negativeGradientFlow g hg t y = negativeGradientFlow f hf t y :=
+  negativeGradientFlow_apply_eq_of_gradient_eq hg hf fun τ hτ ↦
+    hfg τ (by rw [uIcc_of_ge ht] at hτ; exact hτ.2)
+
+/-- If the gradients of `g` and `f` coincide along the forward orbit of `y` under the
+negative-gradient flow of `f`, then `y` lies in the stable set of `q` for the flow of `g` if and
+only if it does for the flow of `f`. -/
+theorem mem_stableSet_negativeGradientFlow_iff_of_gradient_eq {g : E → ℝ} {K' : ℝ≥0}
+    (hg : LipschitzWith K' (∇ g)) (hf : LipschitzWith K (∇ f)) {y q : E}
+    (hfg : ∀ τ, 0 ≤ τ →
+      ∇ g (negativeGradientFlow f hf τ y) = ∇ f (negativeGradientFlow f hf τ y)) :
+    y ∈ Flow.stableSet (negativeGradientFlow g hg) q ↔
+      y ∈ Flow.stableSet (negativeGradientFlow f hf) q := by
+  rw [Flow.mem_stableSet]
+  exact Flow.tendsto_atTop_iff_mem_stableSet_of_eqOn (b := 0) fun t ht ↦ by
+    simpa only [sub_zero] using
+      negativeGradientFlow_apply_eq_of_forall_nonneg_gradient_eq hg hf hfg ht
+
+/-- If the gradients of `g` and `f` coincide along the backward orbit of `y` under the
+negative-gradient flow of `f`, then `y` lies in the unstable set of `p` for the flow of `g` if and
+only if it does for the flow of `f`. -/
+theorem mem_unstableSet_negativeGradientFlow_iff_of_gradient_eq {g : E → ℝ} {K' : ℝ≥0}
+    (hg : LipschitzWith K' (∇ g)) (hf : LipschitzWith K (∇ f)) {y p : E}
+    (hfg : ∀ τ, τ ≤ 0 →
+      ∇ g (negativeGradientFlow f hf τ y) = ∇ f (negativeGradientFlow f hf τ y)) :
+    y ∈ Flow.unstableSet (negativeGradientFlow g hg) p ↔
+      y ∈ Flow.unstableSet (negativeGradientFlow f hf) p := by
+  rw [Flow.mem_unstableSet]
+  exact Flow.tendsto_atBot_iff_mem_unstableSet_of_eqOn (a := 0) fun t ht ↦ by
+    simpa only [sub_zero] using
+      negativeGradientFlow_apply_eq_of_forall_nonpos_gradient_eq hg hf hfg ht
+
 /-- Translating the negative-gradient field to displacement coordinates preserves its Lipschitz
 constant. -/
 theorem lipschitzWith_centeredNegativeGradient (hf : LipschitzWith K (∇ f)) (x : E) :
@@ -198,11 +267,8 @@ theorem isIntegralCurve_centeredNegativeGradientFlow (hf : LipschitzWith K (∇ 
     IsIntegralCurve
       (fun t ↦ negativeGradientFlow f hf t (x + z) - x)
       (fun _ w ↦ (-∇ f) (x + w)) := by
-  intro t
-  have ht := (isNegativeGradient_negativeGradientFlow f hf).isIntegralCurve (x + z) t
-  have harg : x + (negativeGradientFlow f hf t (x + z) - x) =
-      negativeGradientFlow f hf t (x + z) := by abel
-  simpa only [harg, Pi.neg_apply] using ht.sub_const x
+  rw [negativeGradientFlow]
+  exact isIntegralCurve_flowOfLipschitz_sub hf.neg x (x + z)
 
 /-- The flow of the centred negative-gradient field is the negative-gradient flow translated to
 displacement coordinates. -/

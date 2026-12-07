@@ -78,7 +78,7 @@ theorem hammingMinDist_le_hammingMinDist_shorten (hS : shorten C s ≠ ⊥) :
   obtain ⟨y, hy, hy0, hyd⟩ := exists_hammingNorm_eq_hammingMinDist hS
   obtain ⟨x, hx, hxoff, hxy⟩ := mem_shorten.mp hy
   have hxs : s.domRestrict x = y := funext hxy
-  have hxsc : sᶜ.domRestrict x = 0 := funext fun i ↦ hxoff i i.2
+  have hxsc : sᶜ.domRestrict x = 0 := funext fun i ↦ hxoff i i.property
   have hx0 : x ≠ 0 := fun h ↦ hy0 (by rw [← hxs, h]; rfl)
   calc
     hammingMinDist (C : Set (ι → A)) ≤ hammingNorm x :=
@@ -183,9 +183,7 @@ theorem finrank_punctureAt_eq (i : ι)
   classical
   refine finrank_punctureAt_of_single_notMem C fun h ↦ ?_
   have hle := hammingMinDist_le_hammingNorm C.zero_mem h (by simp)
-  have hone : hammingNorm (Pi.single i 1 : ι → F) = 1 := by
-    rw [hammingNorm, Finset.card_eq_one]
-    exact ⟨i, by ext; simp [Pi.single_apply]⟩
+  have hone := TauCeti.hammingNorm_single_le_one i (1 : F)
   omega
 
 /-- Shortening at one coordinate cannot decrease minimum distance if the result is nonzero. -/

@@ -8,8 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Bianchi
 public import Mathlib.Analysis.InnerProductSpace.Trace
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import Mathlib.LinearAlgebra.Basis.Prod
 import Mathlib.Geometry.Manifold.BumpFunction
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
@@ -37,6 +39,14 @@ to `κ g`.
 The Ricci coefficients of a smooth connection in a chart-local frame are smooth on the chart, so
 the Ricci tensor pairs vector fields differentiable (respectively smooth) at a point to a function
 differentiable (respectively smooth) there.
+The tensor is itself a smooth bilinear-form bundle section; evaluating it twice on the
+tautological tangent vector is continuous
+(`CovariantDerivative.continuous_ricciTensor_apply_self_tangentBundle`).
+This supplies the continuity hypothesis for compact-bundle coercivity, which turns pointwise
+positive Ricci curvature into a uniform lower bound.
+
+The bundle-smoothness proof originated in
+[`ColdingMinicozziTheory`](https://github.com/riccardobrasca/ColdingMinicozziTheory/blob/dc053c9/ForTauCeti/Geometry/Manifold/Riemannian/Curvature/Ricci/Continuity.lean).
 
 The convention follows J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed.,
 Springer GTM 176 (2018), Chapter 7. The curvature tensor being contracted is
@@ -278,6 +288,37 @@ theorem contMDiffAt_ricciTensor_apply {σ τ : Π x : M, TangentSpace I x} {x : 
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   ring
 
+/-- The Ricci tensor of a smooth tangent connection is a smooth bilinear-form bundle section. -/
+theorem contMDiff_ricciTensor :
+    ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
+      (fun x : M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) x
+        (cov.ricciTensor x).toContinuousBilinearMap) := by
+  apply (TauCeti.Manifold.contMDiff_hom_iff _).2
+  intro σ hσ
+  apply (TauCeti.Manifold.contMDiff_hom_iff _).2
+  intro τ hτ
+  apply Bundle.Trivial.contMDiff_mk_iff.2
+  refine ⟨contMDiff_id, fun x ↦ ?_⟩
+  simpa only [LinearMap.toContinuousBilinearMap_apply] using
+    (cov.contMDiffAt_ricciTensor_apply (hσ x) (hτ x))
+
+/-- Evaluating the Ricci tensor on the tautological tangent vector twice gives a continuous
+function on the tangent bundle. -/
+theorem continuous_ricciTensor_apply_self_tangentBundle :
+    Continuous (fun v : TangentBundle I M ↦ cov.ricciTensor v.proj v.snd v.snd) := by
+  have hπ := FiberBundle.continuous_proj E (TangentSpace I : M → Type _)
+  -- Reconstructing a total-space point from its base and fibre is the identity.
+  have hv : Continuous (fun v : TangentBundle I M ↦ TotalSpace.mk' E v.proj v.snd) :=
+    continuous_id
+  -- The second coordinate in the trivial-bundle product is the evaluated scalar.
+  have h : Continuous (fun v : TangentBundle I M ↦
+      (cov.ricciTensor v.proj).toContinuousBilinearMap v.snd v.snd) :=
+    continuous_snd.comp ((Trivial.homeomorphProd M ℝ).continuous.comp
+      ((cov.contMDiff_ricciTensor.continuous.comp hπ).clm_bundle_apply₂
+        (F₁ := E) (F₂ := E) (E₃ := Trivial M ℝ) hv hv))
+  simpa only [LinearMap.toContinuousBilinearMap_apply] using h
+
 section Prod
 
 open TauCeti.Manifold
@@ -323,3 +364,36 @@ theorem ricciTensor_eq_sum_factor_basis
 end Prod
 
 end CovariantDerivative
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I ∞ M]
+  (g : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
+
+/-- The Ricci tensor of a smooth Riemannian metric is that of its Levi-Civita connection. -/
+def ricciTensor (x : M) : TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] ℝ :=
+  letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  (CovariantDerivative.leviCivitaConnection I M).ricciTensor x
+
+/-- The Ricci tensor of `g` is that of its Levi-Civita connection with `g` installed on the
+tangent fibres. -/
+theorem ricciTensor_def (x : M) :
+    g.ricciTensor x =
+      letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor x :=
+  (rfl)
+
+/-- With the metric installed on the tangent fibres, its Ricci tensor is computed using the
+canonical Levi-Civita connection. -/
+theorem ricciTensor_eq_ricciTensor_leviCivitaConnection
+    [inst : RiemannianBundle (TangentSpace I : M → Type _)]
+    [IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _)]
+    (hg : RiemannianBundle.g = g.toRiemannianMetric) (x : M) :
+    g.ricciTensor x = (CovariantDerivative.leviCivitaConnection I M).ricciTensor x := by
+  obtain ⟨_⟩ := inst
+  subst hg
+  rfl
+
+end Bundle.ContMDiffRiemannianMetric

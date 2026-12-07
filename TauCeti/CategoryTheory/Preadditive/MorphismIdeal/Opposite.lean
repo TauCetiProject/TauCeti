@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Basic
+public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Mul
 public import Mathlib.CategoryTheory.Preadditive.Opposite
 
 /-!
 # Opposites of morphism ideals
 
-Taking opposites reverses every morphism in a two-sided ideal. This operation is involutive, and
-the quotient by the opposite ideal is canonically equivalent to the opposite of the quotient.
-The equivalence identifies the class of an opposite morphism with the opposite of its class.
+Taking opposites reverses every morphism in a two-sided ideal. This operation is involutive and
+reverses the order of products of ideals, so it commutes with powers. The quotient by the
+opposite ideal is canonically equivalent to the opposite of the quotient. The equivalence
+identifies the class of an opposite morphism with the opposite of its class.
 
 This lets constructions expressed as additive ideal quotients pass between a category and its
 opposite. In particular, stable quotients defined using projective objects can be compared with
@@ -26,6 +27,11 @@ the corresponding quotients defined using injective objects on the opposite cate
 * `TauCeti.MorphismIdeal.opQuotientFunctor`: the canonical functor from the quotient by the
   opposite ideal to the opposite quotient.
 * `TauCeti.MorphismIdeal.opQuotientEquivalence`: the resulting equivalence of categories.
+
+## Main results
+
+* `TauCeti.MorphismIdeal.op_mul`: `(I * J).op = J.op * I.op`, and `TauCeti.MorphismIdeal.unop_mul`.
+* `TauCeti.MorphismIdeal.op_pow`: `(I ^ n).op = I.op ^ n`, and `TauCeti.MorphismIdeal.unop_pow`.
 
 ## References
 
@@ -122,6 +128,57 @@ theorem op_le_op_iff {I J : MorphismIdeal C} : I.op ≤ J.op ↔ I ≤ J :=
 theorem unop_le_unop_iff {I J : MorphismIdeal Cᵒᵖ} : I.unop ≤ J.unop ↔ I ≤ J :=
   ⟨fun h ↦ op_monotone h, fun h ↦ unop_monotone h⟩
 
+/-- The opposite of the zero ideal is the zero ideal. -/
+@[simp]
+theorem op_bot : (⊥ : MorphismIdeal C).op = ⊥ := by
+  ext X Y f
+  rw [mem_op_hom, mem_bot, mem_bot, ← Limits.unop_zero, Quiver.Hom.unop_inj.eq_iff]
+
+/-- The opposite of the ideal of all morphisms is the ideal of all morphisms. -/
+@[simp]
+theorem op_top : (⊤ : MorphismIdeal C).op = ⊤ := by
+  ext X Y f
+  simp
+
+/-- **Opposites reverse products**: a composite `g ≫ f` with `g` in `J` and `f` in `I` becomes
+`f.op ≫ g.op` with `f.op` in `I.op` and `g.op` in `J.op`. -/
+@[simp]
+theorem op_mul (I J : MorphismIdeal C) : (I * J).op = J.op * I.op := by
+  refine le_antisymm ?_ (mul_le_iff.mpr fun _ _ _ g f hg hf ↦ ?_)
+  · rw [← op_unop (J.op * I.op), op_le_op_iff]
+    refine mul_le_iff.mpr fun _ _ _ g f hg hf ↦ ?_
+    rw [mem_unop_hom, op_comp]
+    exact comp_mem_mul (I := J.op) (J := I.op) (g := f.op) (f := g.op) hf hg
+  · rw [mem_op_hom, unop_comp]
+    exact comp_mem_mul hf hg
+
+/-- **Opposites commute with powers** of a morphism ideal. -/
+@[simp]
+theorem op_pow (I : MorphismIdeal C) (n : ℕ) : (I ^ n).op = I.op ^ n := by
+  induction n with
+  | zero => simp [one_eq_top]
+  | succ n ih => rw [pow_succ, op_mul, ih, pow_succ']
+
+/-- The unopposite of the zero ideal is the zero ideal. -/
+@[simp]
+theorem unop_bot : (⊥ : MorphismIdeal Cᵒᵖ).unop = ⊥ :=
+  op_injective <| by rw [op_unop, op_bot]
+
+/-- The unopposite of the ideal of all morphisms is the ideal of all morphisms. -/
+@[simp]
+theorem unop_top : (⊤ : MorphismIdeal Cᵒᵖ).unop = ⊤ :=
+  op_injective <| by rw [op_unop, op_top]
+
+/-- **Unopposites reverse products** of ideals of `Cᵒᵖ`. -/
+@[simp]
+theorem unop_mul (I J : MorphismIdeal Cᵒᵖ) : (I * J).unop = J.unop * I.unop :=
+  op_injective <| by rw [op_unop, op_mul, op_unop, op_unop]
+
+/-- **Unopposites commute with powers** of a morphism ideal of `Cᵒᵖ`. -/
+@[simp]
+theorem unop_pow (I : MorphismIdeal Cᵒᵖ) (n : ℕ) : (I ^ n).unop = I.unop ^ n :=
+  op_injective <| by rw [op_unop, op_pow, op_unop]
+
 /-- Congruence modulo the opposite ideal is congruence modulo the original ideal after taking
 unopposites. -/
 @[simp]
@@ -151,6 +208,14 @@ theorem opQuotientFunctor_eq_lift (I : MorphismIdeal C)
     (h : I.op ≤ I.quotientFunctor.op.kerIdeal) :
     I.opQuotientFunctor = I.op.lift I.quotientFunctor.op h :=
   (rfl)
+
+/-- The opposite-quotient comparison restricts to the opposite of the quotient functor along the
+quotient functor of the opposite ideal. -/
+@[simp]
+theorem quotientFunctor_comp_opQuotientFunctor (I : MorphismIdeal C) :
+    I.op.quotientFunctor ⋙ I.opQuotientFunctor = I.quotientFunctor.op := by
+  rw [opQuotientFunctor]
+  exact CategoryTheory.Quotient.lift_spec _ _ _
 
 /-- The canonical opposite-quotient functor sends the class of an object to the opposite of the
 class of its unopposite. -/

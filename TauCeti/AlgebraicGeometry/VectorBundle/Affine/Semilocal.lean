@@ -9,6 +9,9 @@ public import Mathlib.RingTheory.Artinian.Module
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
+public import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Tensor
+import TauCeti.AlgebraicGeometry.Modules.Biprod
 
 /-!
 # Vector bundles on semilocal affine schemes are free
@@ -35,7 +38,10 @@ triviality of line bundles on discrete schemes
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.nonempty_iso_free_of_isAffine`: the
   same on an affine scheme with semilocal ring of global functions;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.nonempty_iso_free_of_isFinite`: on a
-  scheme finite over a field, every vector bundle of constant rank `r` is `𝒪^r`.
+  scheme finite over a field, every vector bundle of constant rank `r` is `𝒪^r`;
+* `AlgebraicGeometry.Scheme.Hom.tensorPushforwardIsoBiproduct`: for a morphism `f : Z ⟶ X` from
+  such an affine scheme `Z` and a vector bundle `E` of constant rank `r` on `X`,
+  `E ⊗ f_* G ≅ (f_* G)^{⊕r}` for every sheaf of modules `G` on `Z`, by the projection formula.
 
 ## References
 
@@ -67,17 +73,18 @@ theorem nonempty_iso_free_of_finite_maximalSpectrum {R : CommRingCat.{u}}
   obtain ⟨_, _⟩ := finite_projective_moduleSpecΓ E
   obtain ⟨b⟩ := Module.nonempty_basis_of_flat_of_finrank_eq R (moduleSpecΓFunctor.obj E.obj) n
     fun P ↦ by
-      let _ := Ideal.Quotient.field P.1
+      let _ := Ideal.Quotient.field P.asIdeal
       -- The rank of `R ⧸ P ⊗ Γ E` over the field `R ⧸ P` is its rank at the zero ideal, which
       -- is the rank of `Γ E` at the preimage `P` of the zero ideal.
-      have h := Module.rankAtStalk_baseChange (R := R) (S := R ⧸ P.1)
+      have h := Module.rankAtStalk_baseChange (R := R) (S := R ⧸ P.asIdeal)
         (M := moduleSpecΓFunctor.obj E.obj) ⟨⊥, Ideal.isPrime_bot⟩
-      have hP : PrimeSpectrum.comap (algebraMap R (R ⧸ P.1)) ⟨⊥, Ideal.isPrime_bot⟩ =
-          ⟨P.1, P.2.isPrime⟩ :=
+      have hP : PrimeSpectrum.comap (algebraMap R (R ⧸ P.asIdeal)) ⟨⊥, Ideal.isPrime_bot⟩ =
+          ⟨P.asIdeal, P.isMaximal.isPrime⟩ :=
         PrimeSpectrum.ext (by
           simp [Ideal.Quotient.algebraMap_eq, ← RingHom.ker_eq_comap_bot, Ideal.mk_ker])
       rw [Module.rankAtStalk_eq_finrank_of_free, hP] at h
-      exact h.trans ((rank_apply_eq_rankAtStalk E ⟨P.1, P.2.isPrime⟩).symm.trans (hn _))
+      exact h.trans ((rank_apply_eq_rankAtStalk E ⟨P.asIdeal, P.isMaximal.isPrime⟩).symm.trans
+          (hn _))
   exact ⟨isoFreeOfBasis E (b.reindex Equiv.ulift.symm)⟩
 
 namespace FixedRank
@@ -122,3 +129,48 @@ end
 end AlgebraicGeometry
 
 end TauCeti
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open CategoryTheory Limits MonoidalCategory
+open AlgebraicGeometry.Scheme.Modules TauCeti.AlgebraicGeometry
+
+universe u
+
+variable {X Z : Scheme.{u}} (f : Z ⟶ X) [IsAffine Z] [Finite (MaximalSpectrum Γ(Z, ⊤))]
+
+/-- **Twisting a direct image from a semilocal affine scheme by a vector bundle.** Let `Z` be an
+affine scheme with finitely many closed points, `f : Z ⟶ X` a morphism and `E` a vector bundle of
+constant rank `r` on `X`. For every sheaf of modules `G` on `Z`, `E ⊗ f_* G ≅ (f_* G)^{⊕r}`,
+through the projection formula `E ⊗ f_* G ≅ f_* (f^* E ⊗ G)` and a chosen trivialization
+`f^* E ≅ 𝒪_Z^r` of the pullback of `E` to the semilocal scheme `Z`; the isomorphism depends on that
+choice. -/
+noncomputable def tensorPushforwardIsoBiproduct {r : ℕ} (E : FiniteLocallyFreeSheaf.FixedRank X r)
+    (G : Z.Modules) :
+    E.obj.obj ⊗ (pushforward f).obj G ≅ ⨁ fun _ : Fin r ↦ (pushforward f).obj G :=
+  have : HasBiproduct (C := Z.Modules) fun _ : ULift.{u} (Fin r) ↦ G :=
+    HasBiproduct.of_hasCoproduct _
+  -- `f^* E ≅ 𝒪_Z^r`, so `f^* E ⊗ G ≅ G ⊗ 𝒪_Z^r ≅ G^{⊕r}`.
+  let e := (FiniteLocallyFreeSheaf.FixedRank.nonempty_iso_free_of_isAffine
+    ((FiniteLocallyFreeSheaf.FixedRank.pullback f).obj E)).some
+  let e₁ : ((FiniteLocallyFreeSheaf.pullback f).obj E.obj).obj ≅
+      SheafOfModules.free (R := Z.ringCatSheaf) (ULift.{u} (Fin r)) :=
+    eqToIso (congrArg (·.obj) (FiniteLocallyFreeSheaf.FixedRank.pullback_obj_obj f E).symm) ≪≫
+      (isFiniteLocallyFree Z).ι.mapIso
+        ((FiniteLocallyFreeSheaf.isConstantRank Z r).ι.mapIso e) ≪≫
+      eqToIso (by
+        rw [ObjectProperty.ι_obj, ObjectProperty.ι_obj, FiniteLocallyFreeSheaf.FixedRank.free_obj,
+          FiniteLocallyFreeSheaf.free_obj])
+  let e₂ : ((FiniteLocallyFreeSheaf.pullback f).obj E.obj).obj ⊗ G ≅
+      ⨁ fun _ : Fin r ↦ G :=
+    whiskerRightIso e₁ G ≪≫ β_ _ G ≪≫
+      -- `Z.ringCatSheaf` and `TauCeti.SheafOfModules.ringCatSheaf Z.sheaf` are definitionally
+      -- equal.
+      (G.biproductConstIsoTensorFree (R := Z.sheaf) (ULift.{u} (Fin r))).symm ≪≫
+      biproduct.whiskerEquiv (f := fun _ : ULift.{u} (Fin r) ↦ G)
+        (g := fun _ : Fin r ↦ G) Equiv.ulift fun _ ↦ Iso.refl _
+  -- The projection formula, then `f_*` preserving the finite biproduct.
+  (FiniteLocallyFreeSheaf.pushforwardTensorLeftIso f E.obj).app G ≪≫
+    (pushforward f).mapIso e₂ ≪≫ (pushforward f).mapBiproduct _
+
+end AlgebraicGeometry.Scheme.Hom

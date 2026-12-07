@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Combinatorics.Hypergraph.Basic
 public import TauCeti.Combinatorics.DenseGraphLimits.HomDensity.Finite
-public import TauCeti.Data.Fintype.CardEmbedding
+public import TauCeti.Data.Fintype.Card.Embedding
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Data.Rat.Cast.CharZero
 import Mathlib.Data.Rat.Cast.Lemmas
 import Mathlib.Tactic.Positivity
 
@@ -32,6 +33,10 @@ Both densities lie in `[0, 1]` and are rational, like the edge density of
 `TauCeti.UniformHypergraph`.
 When the host is empty and the pattern is not, the denominator vanishes and the densities are `0`.
 
+Both counts, and so both densities, are monotone in the host: a host containing every edge of
+another admits at least as many homomorphisms. Neither changes when the vertices of the pattern
+or of the host are relabelled along an equivalence (`TauCeti.UniformHypergraph.map`).
+
 The empty pattern has density `1` in every nonempty host, and every pattern has injective density
 `1` in a complete host with at least as many vertices. A single edge, the complete `r`-uniform
 hypergraph on `r` vertices, has homomorphism count `r! · #H.edges`, so its injective density is
@@ -53,6 +58,12 @@ injective count is Mathlib's labelled copy count `SimpleGraph.labelledCopyCount`
 
 * `TauCeti.UniformHypergraph.homDensity_le_one` and
   `TauCeti.UniformHypergraph.injHomDensity_le_one`: both densities are at most `1`.
+* `TauCeti.UniformHypergraph.homDensity_mono_right` and
+  `TauCeti.UniformHypergraph.injHomDensity_mono_right`: both densities are monotone in the host.
+* `TauCeti.UniformHypergraph.homDensity_map_left`, `TauCeti.UniformHypergraph.homDensity_map_right`,
+  `TauCeti.UniformHypergraph.injHomDensity_map_left` and
+  `TauCeti.UniformHypergraph.injHomDensity_map_right`: both densities are invariant under
+  relabelling the pattern or the host.
 * `TauCeti.UniformHypergraph.homDensity_empty_left` and
   `TauCeti.UniformHypergraph.injHomDensity_complete_right`: the two normalizations are exact.
 * `TauCeti.UniformHypergraph.injHomDensity_complete_left_of_card_eq`: the injective density of a
@@ -114,13 +125,77 @@ theorem injHomCount_le_homCount : F.injHomCount H ≤ F.homCount H :=
   card_le_card_of_injOn (⇑) (fun f hf ↦ by simpa using hf)
     (fun _ _ _ _ h ↦ DFunLike.coe_injective h)
 
+/-- The injective homomorphisms are counted among all vertex maps as the homomorphisms that are
+injective. -/
+theorem injHomCount_eq_card_filter :
+    F.injHomCount H = #{f : U → V | F.IsHom H f ∧ Function.Injective f} :=
+  card_nbij (⇑) (fun f hf ↦ by simpa [f.injective] using hf)
+    (fun _ _ _ _ h ↦ DFunLike.coe_injective h) fun f hf ↦ by
+      have hf := (mem_filter.1 hf).2
+      exact ⟨⟨f, hf.2⟩, by simpa using hf.1, rfl⟩
+
 /-- When every homomorphism is injective, the two counts agree. -/
 theorem injHomCount_eq_homCount (h : ∀ f : U → V, F.IsHom H f → Function.Injective f) :
-    F.injHomCount H = F.homCount H :=
-  card_nbij (⇑) (fun f hf ↦ by simpa using hf) (fun _ _ _ _ h ↦ DFunLike.coe_injective h)
-    fun f hf ↦ by
-      have hf : F.IsHom H f := (mem_filter.1 hf).2
-      exact ⟨⟨f, h f hf⟩, by simpa using hf, rfl⟩
+    F.injHomCount H = F.homCount H := by
+  rw [injHomCount_eq_card_filter, homCount_def]
+  exact congrArg _ (filter_congr fun f _ ↦ and_iff_left_of_imp (h f))
+
+/-- The homomorphism count is monotone in the host: if every edge of `H` is an edge of `H'`, then
+`H'` admits at least as many homomorphisms. -/
+theorem homCount_mono_right {H' : UniformHypergraph r V} (hH : H.edges ⊆ H'.edges) :
+    F.homCount H ≤ F.homCount H' :=
+  card_le_card <| monotone_filter_right _ fun _ _ hf ↦ hf.mono_right hH
+
+omit [DecidableEq U] in
+/-- The injective homomorphism count is monotone in the host: if every edge of `H` is an edge of
+`H'`, then `H'` admits at least as many injective homomorphisms. -/
+theorem injHomCount_mono_right {H' : UniformHypergraph r V} (hH : H.edges ⊆ H'.edges) :
+    F.injHomCount H ≤ F.injHomCount H' :=
+  card_le_card <| monotone_filter_right _ fun _ _ hf ↦ hf.mono_right hH
+
+/-- Relabelling the vertices of the pattern along an equivalence does not change the homomorphism
+count. -/
+@[simp]
+theorem homCount_map_left {U' : Type*} [Fintype U'] [DecidableEq U'] (e : U ≃ U') :
+    (F.map e.toEmbedding).homCount H = F.homCount H :=
+  card_nbij' (· ∘ e) (· ∘ e.symm) (by simp [Set.MapsTo])
+    (by simp [Set.MapsTo, Function.comp_def])
+    (by simp [Set.LeftInvOn, Function.comp_def])
+    (by simp [Set.LeftInvOn, Function.comp_def])
+
+/-- Relabelling the vertices of the host along an equivalence does not change the homomorphism
+count. -/
+@[simp]
+theorem homCount_map_right {V' : Type*} [Fintype V'] [DecidableEq V'] (e : V ≃ V') :
+    F.homCount (H.map e.toEmbedding) = F.homCount H :=
+  card_nbij' (e.symm ∘ ·) (e ∘ ·) (by simp [Set.MapsTo, isHom_map_toEmbedding_right_iff])
+    (by simp [Set.MapsTo, isHom_map_toEmbedding_right_iff, Function.comp_def])
+    (by simp [Set.LeftInvOn, Function.comp_def])
+    (by simp [Set.LeftInvOn, Function.comp_def])
+
+omit [DecidableEq U] in
+/-- Relabelling the vertices of the pattern along an equivalence does not change the injective
+homomorphism count. -/
+@[simp]
+theorem injHomCount_map_left {U' : Type*} [Fintype U'] (e : U ≃ U') :
+    (F.map e.toEmbedding).injHomCount H = F.injHomCount H :=
+  card_nbij' (e.toEmbedding.trans ·) (e.symm.toEmbedding.trans ·)
+    (by simp [Set.MapsTo, Function.comp_def])
+    (by simp [Set.MapsTo, Function.comp_def])
+    (by simp [Set.LeftInvOn, Function.Embedding.ext_iff])
+    (by simp [Set.LeftInvOn, Function.Embedding.ext_iff])
+
+omit [DecidableEq U] in
+/-- Relabelling the vertices of the host along an equivalence does not change the injective
+homomorphism count. -/
+@[simp]
+theorem injHomCount_map_right {V' : Type*} [Fintype V'] [DecidableEq V'] (e : V ≃ V') :
+    F.injHomCount (H.map e.toEmbedding) = F.injHomCount H :=
+  card_nbij' (·.trans e.symm.toEmbedding) (·.trans e.toEmbedding)
+    (by simp [Set.MapsTo, isHom_map_toEmbedding_right_iff, Function.comp_def])
+    (by simp [Set.MapsTo, isHom_map_toEmbedding_right_iff, Function.comp_def])
+    (by simp [Set.LeftInvOn, Function.Embedding.ext_iff])
+    (by simp [Set.LeftInvOn, Function.Embedding.ext_iff])
 
 /-- Every vertex map is a homomorphism out of the empty hypergraph. -/
 @[simp]
@@ -168,23 +243,16 @@ theorem injHomCount_complete_left_of_card_eq (hU : Fintype.card U = r) :
   refine (card_eq_sum_card_fiberwise (f := fun f : U ↪ V ↦ univ.map f) (t := H.edges)
     fun f hf ↦ (mem_filter.1 hf).2).trans ?_
   rw [sum_congr rfl fun e he ↦ ?_, sum_const, smul_eq_mul, mul_comm]
-  have hcard : #e = Fintype.card U := by rw [H.edge_card e he, hU]
-  -- An embedding maps the `|U|` vertices onto the edge `e` exactly when it maps them into `e`.
-  trans #{f : U ↪ V | ∀ u, f u ∈ e}
-  · congr 1
-    ext f
-    simp only [mem_filter, mem_univ, mem_coe, true_and]
-    refine ⟨fun ⟨_, hf⟩ u ↦ hf ▸ mem_map_of_mem f (mem_univ u), fun hf ↦ ?_⟩
-    have hfe : univ.map f = e := eq_of_subset_of_card_le
-      (fun x hx ↦ by obtain ⟨u, -, rfl⟩ := mem_map.1 hx; exact hf u)
-      (by rw [card_map, card_univ, hcard])
-    exact ⟨hfe ▸ he, hfe⟩
-  -- These are the orderings of `e` by `U`.
-  have hocc : Function.occCount (fun _ : U ↦ e) e = Fintype.card U := by
-    rw [Function.occCount_eq_card_filter, filter_true_of_mem fun _ _ ↦ rfl, card_univ]
-  rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
-    Nat.card_embedding_mem_eq_prod_descFactorial (fun _ ↦ e) (fun _ ↦ mem_singleton_self e)
-      (by simp), prod_singleton, hocc, hcard, Nat.descFactorial_self, hU]
+  -- An embedding mapping the vertices of the pattern onto the edge `e` is an ordering of `e`.
+  have hcard := natCard_embedding_map_univ_eq_factorial (α := U) (t := e)
+    (by rw [H.edge_card e he, hU])
+  rw [hU, Nat.card_eq_fintype_card, Fintype.card_subtype] at hcard
+  rw [filter_filter, ← hcard]
+  congr 1
+  ext f
+  simp only [mem_filter, mem_univ, true_and, and_iff_right_iff_imp]
+  rintro rfl
+  exact he
 
 /-- The homomorphisms out of a single edge, the complete `r`-uniform hypergraph on `r` vertices,
 are the orderings of the edges of the host: there are `r!` for each edge. -/
@@ -277,6 +345,51 @@ theorem injHomDensity_complete_right (h : Fintype.card U ≤ Fintype.card V) :
   rw [injHomDensity_def, injHomCount_complete_right]
   exact div_self (Nat.cast_ne_zero.2 (Nat.descFactorial_eq_zero_iff_lt.not.2 h.not_gt))
 
+/-- The homomorphism density is monotone in the host. -/
+theorem homDensity_mono_right {H' : UniformHypergraph r V} (hH : H.edges ⊆ H'.edges) :
+    F.homDensity H ≤ F.homDensity H' := by
+  rw [homDensity_def, homDensity_def]
+  gcongr
+  exact homCount_mono_right hH
+
+omit [DecidableEq U] in
+/-- The injective homomorphism density is monotone in the host. -/
+theorem injHomDensity_mono_right {H' : UniformHypergraph r V} (hH : H.edges ⊆ H'.edges) :
+    F.injHomDensity H ≤ F.injHomDensity H' := by
+  rw [injHomDensity_def, injHomDensity_def]
+  gcongr
+  exact injHomCount_mono_right hH
+
+/-- Relabelling the vertices of the pattern along an equivalence does not change the homomorphism
+density. -/
+@[simp]
+theorem homDensity_map_left {U' : Type*} [Fintype U'] [DecidableEq U'] (e : U ≃ U') :
+    (F.map e.toEmbedding).homDensity H = F.homDensity H := by
+  rw [homDensity_def, homDensity_def, homCount_map_left, Fintype.card_congr e]
+
+/-- Relabelling the vertices of the host along an equivalence does not change the homomorphism
+density. -/
+@[simp]
+theorem homDensity_map_right {V' : Type*} [Fintype V'] [DecidableEq V'] (e : V ≃ V') :
+    F.homDensity (H.map e.toEmbedding) = F.homDensity H := by
+  rw [homDensity_def, homDensity_def, homCount_map_right, Fintype.card_congr e]
+
+omit [DecidableEq U] in
+/-- Relabelling the vertices of the pattern along an equivalence does not change the injective
+homomorphism density. -/
+@[simp]
+theorem injHomDensity_map_left {U' : Type*} [Fintype U'] (e : U ≃ U') :
+    (F.map e.toEmbedding).injHomDensity H = F.injHomDensity H := by
+  rw [injHomDensity_def, injHomDensity_def, injHomCount_map_left, Fintype.card_congr e]
+
+omit [DecidableEq U] in
+/-- Relabelling the vertices of the host along an equivalence does not change the injective
+homomorphism density. -/
+@[simp]
+theorem injHomDensity_map_right {V' : Type*} [Fintype V'] [DecidableEq V'] (e : V ≃ V') :
+    F.injHomDensity (H.map e.toEmbedding) = F.injHomDensity H := by
+  rw [injHomDensity_def, injHomDensity_def, injHomCount_map_right, Fintype.card_congr e]
+
 /-- The homomorphism density of a single edge, the complete `r`-uniform hypergraph on `r`
 vertices: `r!` orderings of each edge of the host, out of `|V| ^ r` vertex maps. -/
 theorem homDensity_complete_left_of_card_eq (hU : Fintype.card U = r) :
@@ -310,8 +423,7 @@ variable {U V : Type*} [Fintype U] [DecidableEq U] [Fintype V] [DecidableEq V]
 graph homomorphisms. -/
 theorem _root_.SimpleGraph.homCount_toUniformHypergraph :
     F.toUniformHypergraph.homCount G.toUniformHypergraph = Nat.card (F →g G) := by
-  rw [SimpleGraph.card_hom_eq_card_adjPreservingMaps, Nat.card_eq_fintype_card,
-    Fintype.card_subtype, homCount_def]
+  rw [SimpleGraph.card_hom_eq_card_filter_adjPreserving, homCount_def]
   simp_rw [SimpleGraph.isHom_toUniformHypergraph_iff]
 
 /-- The injective homomorphisms between the `2`-uniform hypergraphs of two simple graphs are
@@ -321,10 +433,11 @@ theorem _root_.SimpleGraph.injHomCount_toUniformHypergraph :
   rw [← SimpleGraph.card_injective_hom_eq_labelledCopyCount, injHomCount_def,
     ← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
   exact Nat.card_congr
-    { toFun := fun f ↦ ⟨⟨f.1, fun {a b} hab ↦ SimpleGraph.isHom_toUniformHypergraph_iff.1 f.2 a b
-        hab⟩, f.1.injective⟩
-      invFun := fun φ ↦ ⟨⟨φ.1, φ.2⟩, SimpleGraph.isHom_toUniformHypergraph_iff.2
-        fun _ _ hab ↦ φ.1.map_rel hab⟩
+    { toFun := fun f ↦ ⟨⟨f.val, fun {a b} hab ↦ SimpleGraph.isHom_toUniformHypergraph_iff.1
+        f.property a b
+        hab⟩, f.val.injective⟩
+      invFun := fun φ ↦ ⟨⟨φ.val, φ.property⟩, SimpleGraph.isHom_toUniformHypergraph_iff.2
+        fun _ _ hab ↦ φ.val.map_rel hab⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 

@@ -252,8 +252,8 @@ private theorem exists_smoothIsotopy_line_of_map_sub_eq_zero {n : ℕ∞ω} (hn�
   /- The constants: `‖g s - p‖ ≤ C` for `|s| ≤ R`, and `R < L` with `C ≤ L * ‖e‖`. -/
   obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn
     ((hgc.continuous.sub continuous_const).continuousOn (s := Icc (-R) R))
-  obtain ⟨L, hL0, hRL, hCL⟩ := exists_radius_lt_and_le_mul (norm_pos_iff.2 he) R C
-  obtain ⟨k, hk, hksmall, hkbig, hkd⟩ := exists_contDiff_cutoff_id hL0 (lt_add_one L)
+  obtain ⟨L, -, hRL, hCL⟩ := exists_radius_lt_and_le_mul (norm_pos_iff.2 he) R C
+  obtain ⟨k, hk, hksmall, hkbig, hkd⟩ := exists_contDiff_cutoff_id (lt_add_one L)
   replace hk : ContDiff ℝ n k := hk.of_le hn
   /- The hyperplane component `H` of the motion. -/
   let H : ℝ → ℝ → V := fun u s => (1 - u) • (g s - p) + (u * s) • e
@@ -355,8 +355,9 @@ theorem exists_smoothIsotopy_line_of_four_le_finrank {n : ℕ∞ω} (hn₂ : 2 �
   · exact (hF₁ t s ((le_max_left _ _).trans hs)).trans (hline s ((le_max_left _ _).trans hs))
   · exact hF₂ t s ((le_max_right _ _).trans hs)
 
+omit [FiniteDimensional ℝ V] in
 /-- **Ambient unknotting of smooth arcs in dimension at least four.** Let `V` be a
-finite-dimensional real normed space of dimension at least four, and `γ : ℝ → V` an injective `C^n`
+real normed space of finite dimension at least four, and `γ : ℝ → V` an injective `C^n`
 immersion which agrees with the affine line `ℓ : s ↦ p + s • e` for `|s| ≥ R`. Then some `C^m`
 diffeomorphism `Φ` of `V`, equal to the identity outside a compact set, carries `γ` onto `ℓ`:
 `Φ (γ s) = p + s • e` for every `s`. Here `1 ≤ m` and `m + 1 ≤ n`.
@@ -370,6 +371,7 @@ theorem exists_diffeomorph_apply_eq_line_of_four_le_finrank {n m : ℕ∞} (hm :
     (hline : ∀ s, R ≤ |s| → γ s = p + s • e) :
     ∃ (Φ : V ≃ₘ^m⟮𝓘(ℝ, V), 𝓘(ℝ, V)⟯ V) (K : Set V), IsCompact K ∧ (∀ y ∉ K, Φ y = y) ∧
       ∀ s, Φ (γ s) = p + s • e := by
+  have : FiniteDimensional ℝ V := Module.finite_of_finrank_pos (by omega)
   have hn₂ : (2 : ℕ∞ω) ≤ n := by
     have h2 : (2 : ℕ∞) ≤ m + 1 := by
       calc (2 : ℕ∞) = 1 + 1 := by norm_num
@@ -416,9 +418,7 @@ theorem exists_diffeomorph_apply_eq_line_of_four_le_finrank {n m : ℕ∞} (hm :
   refine ⟨Φ.final, K, hK, fun y hy => by rw [Diffeotopy.final_apply, hΦK 1 y hy], fun s => ?_⟩
   rw [Diffeotopy.final_apply]
   by_cases hs : |s| ≤ c + 1
-  · have h₁ : (⟨Real.smoothTransition ((1 : unitInterval) : ℝ), Real.smoothTransition.nonneg _,
-        Real.smoothTransition.le_one _⟩ : unitInterval) = 1 := Subtype.ext (by simp)
-    rw [hΦ 1 s (abs_le.1 hs), h₁, H.apply_one, hℓ]
+  · rw [hΦ 1 s (abs_le.1 hs), Set.Icc.coe_one, unitInterval.smoothTransition_one, H.apply_one, hℓ]
   · have hcs : c ≤ |s| := by linarith
     rw [hγc s hcs]
     exact hΦC 1 _ ⟨s, (by linarith : c + 1 / 2 ≤ |s|), rfl⟩

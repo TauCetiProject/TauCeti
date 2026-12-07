@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Submodule.Compl
+public import TauCeti.LinearAlgebra.Pi.Map
 public import Mathlib.LinearAlgebra.Projection
 
 /-!
@@ -97,6 +98,10 @@ namespace IsMaximalTotallyReal
 
 variable {J : E →ₗ[R] E} {K : F →ₗ[R] F} {L L' : Submodule R E} {M : Submodule R F}
 
+/-- The inclusion of a maximal totally real submodule has maximal totally real range. -/
+theorem range_subtype (hL : IsMaximalTotallyReal J L) : IsMaximalTotallyReal J L.subtype.range := by
+  simpa only [Submodule.range_subtype] using hL
+
 /-- A maximal totally real submodule is complementary to its `J`-image. -/
 theorem isCompl (hL : IsMaximalTotallyReal J L) : IsCompl L (L.map J) :=
   hL
@@ -127,6 +132,15 @@ theorem prod (hL : IsMaximalTotallyReal J L) (hM : IsMaximalTotallyReal K M) :
   rw [isMaximalTotallyReal_iff]
   rw [LinearMap.prodMap_map_prod]
   exact IsCompl.prod hL.isCompl hM.isCompl
+
+/-- Products of families of maximal totally real submodules are maximal totally real for
+`LinearMap.piMap`. -/
+theorem pi {ι : Type*} {φ : ι → Type*} [∀ i, AddCommMonoid (φ i)] [∀ i, Module R (φ i)]
+    {J : (i : ι) → φ i →ₗ[R] φ i} {L : (i : ι) → Submodule R (φ i)}
+    (hL : ∀ i, IsMaximalTotallyReal (J i) (L i)) :
+    IsMaximalTotallyReal (LinearMap.piMap J) (Submodule.pi Set.univ L) := by
+  rw [isMaximalTotallyReal_iff, LinearMap.piMap_map_pi]
+  exact IsCompl.pi fun i => (hL i).isCompl
 
 end IsMaximalTotallyReal
 

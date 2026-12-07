@@ -18,8 +18,9 @@ the heat Cauchy problem with uniformly continuous initial data, rather than the 
 
 `heatSemigroupBUC` bundles the heat regularizations `heatCauchyPotentialBUC` in the semigroup
 interface. The semigroup law follows from convolution associativity and the heat-kernel identity;
-strong continuity follows from uniform attainment of the initial trace. The general semigroup
-API then gives continuity of the orbit at every time, generators and Laplace resolvents.
+strong continuity follows from uniform attainment of the initial trace. Since the heat kernel has
+mass one, the semigroup fixes the constants (`heatSemigroupBUC_apply_of_eq_const`). The general
+semigroup API then gives continuity of the orbit at every time, generators and Laplace resolvents.
 
 ## References
 
@@ -84,5 +85,16 @@ theorem coe_heatSemigroupBUC_of_pos {t : ℝ≥0} (ht : 0 < t)
     ((heatSemigroupBUC t g).val : E → F) = heatKernel t ⋆ (g.val : E → F) := by
   rw [heatSemigroupBUC_apply, coe_heatCauchyPotentialBUC,
     coe_heatCauchyPotentialBCF_of_pos (by exact_mod_cast ht)]
+
+/-- **The heat semigroup fixes the constants** on bounded uniformly continuous functions: since the
+heat kernel has mass one, `e^{tΔ} c = c` for every constant `c` and every time `t`. -/
+theorem heatSemigroupBUC_apply_of_eq_const {f : uniformContinuousSubmodule ℝ E F} {c : F}
+    (hf : (f.val : E → F) = fun _ => c) (t : ℝ≥0) : heatSemigroupBUC t f = f := by
+  rcases eq_zero_or_pos t with rfl | ht
+  · exact congrArg (fun T => T f) heatSemigroupBUC.map_zero
+  refine Subtype.ext (BoundedContinuousFunction.ext fun x => ?_)
+  rw [coe_heatSemigroupBUC_of_pos ht, hf, convolution_def]
+  simp only [ContinuousLinearMap.lsmul_apply, integral_smul_const]
+  rw [integral_heatKernel (by exact_mod_cast ht), one_smul]
 
 end TauCeti

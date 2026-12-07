@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Group.LowerCentralSeries.Graded.Subgroup
-public import TauCeti.Topology.Algebra.Group.Profinite.Free.BasisModification
+public import TauCeti.Topology.Algebra.Group.Profinite.Free.BasisModification.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Character.Kernel
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicUnits
 
@@ -47,8 +47,8 @@ The graded pieces `gr_m(X_i) ≤ gr_m(F)` of `X_i` along the lower `p`-series
   tail `T_{m+1}` is spanned by the `π^{m+1} ξ_a` with `a ≠ i₁`
   (`gradedPieceOf_exponentSumKer_eq_map_basisModificationDelta_sup_span_gradedPowIter` in
   `TauCeti.freeProP`). This refines the unconstrained span statements of
-  `Free/BasisModification.lean`: the basis corrections `ω ∈ gr_m(F)^X` realizing a discrepancy in
-  `gr_{m+1}(X_{i₁})` may be chosen in `gr_m(X_{i₁})^X`, that is, inside the kernel of the
+  `Free/BasisModification/Range.lean`: the basis corrections `ω ∈ gr_m(F)^X` realizing a discrepancy
+  in `gr_{m+1}(X_{i₁})` may be chosen in `gr_m(X_{i₁})^X`, that is, inside the kernel of the
   orientation, which is what keeps the orientation fixed along a successive approximation. The
   statement holds for every prime `p`; the relators `x₁^q (x₁, x₂)(x₃, x₄) ⋯ (x_{n-1}, x_n)` with
   `p ∣ q` satisfy its hypotheses with `i₀ = x₁` and `i₁ = x₂`.
@@ -345,7 +345,7 @@ theorem gradedPieceOf_exponentSumKer_sup_span_gradedPowIter_eq_top (m : ℕ) :
   rw [eq_top_iff]
   rintro z -
   obtain ⟨y, rfl⟩ := gradedMk_surjective m z
-  obtain ⟨a, ha⟩ := dvd_exponentSum_of_mem_pLowerCentralSeries y.2 i
+  obtain ⟨a, ha⟩ := dvd_exponentSum_of_mem_pLowerCentralSeries y.property i
   set c : ZMod p := PadicInt.toZMod a with hc
   have hwmem : of i ^ p ^ m ∈ pLowerCentralSeries p (freeProP p X) m := by
     simpa using pow_pow_mem_pLowerCentralSeries (mem_pLowerCentralSeries_zero p (of i)) m
@@ -427,7 +427,7 @@ theorem span_range_gradedPowIter_le_gradedPieceOf_exponentSumKer (j : ℕ) :
       gradedPieceOf p (exponentSumKer p X i) j := by
   rw [span_le]
   rintro _ ⟨a, rfl⟩
-  exact gradedPowIter_gradedMkZero_mem_gradedPieceOf (of_mem_exponentSumKer a.2) j
+  exact gradedPowIter_gradedMkZero_mem_gradedPieceOf (of_mem_exponentSumKer a.property) j
 
 end GradedPieces
 
@@ -528,16 +528,16 @@ theorem map_basisModificationDelta_pi_gradedPieceOf_exponentSumKer_le (hm : 1 �
     (sum_mem fun k _ ↦ gradedBracket_mem_gradedPieceOf_left (k := 0) (Submodule.mem_pi.1 hv k
       (Set.mem_univ k)) _)
 
-/-- For `τ ∈ gr_m(X)` and any `y ∈ gr_0(F)`, the bracket `[τ, y]` is `δ_ρ` of a family of classes
-of `gr_m(X)` up to a multiple of `π τ`, when the derivatives of `ρ` span `gr_0(F)`. -/
+/-- For `τ ∈ gr_m(X)` and `y` in the span of the derivatives of `ρ`, the bracket `[τ, y]` is
+the image under `δ_ρ` of a family of classes of `gr_m(X)` up to a multiple of `π τ`. -/
 private theorem gradedBracket_mem_map_basisModificationDelta_pi_sup_span_gradedPow (hm : 1 ≤ m)
-    (hρ : span (ZMod p) (Set.range fun j ↦ degreeOneDeriv p X j ρ) = ⊤)
     {τ : gradedPiece p (freeProP p X) m} (hτ : τ ∈ gradedPieceOf p (exponentSumKer p X i₁) m)
-    (y : gradedPiece p (freeProP p X) 0) :
+    {y : gradedPiece p (freeProP p X) 0}
+    (hy : y ∈ span (ZMod p) (Set.range fun j ↦ degreeOneDeriv p X j ρ)) :
     gradedBracket p (freeProP p X) m 0 τ y ∈
       (Submodule.pi Set.univ fun _ : X ↦ gradedPieceOf p (exponentSumKer p X i₁) m).map
         (basisModificationDelta p X hm ρ) ⊔ span (ZMod p) {gradedPow p (freeProP p X) m τ} := by
-  obtain ⟨b, c, hbc⟩ := exists_basisModificationDelta_smul_eq hm hρ τ y
+  obtain ⟨b, c, hbc⟩ := exists_basisModificationDelta_smul_eq hm τ hy
   rw [← add_sub_cancel_left (c • gradedPow p (freeProP p X) m τ)
     (gradedBracket p (freeProP p X) m 0 τ y), ← hbc]
   exact sub_mem (mem_sup_left ⟨_, Submodule.mem_pi.2 fun k _ ↦ smul_mem _ _ hτ, rfl⟩)
@@ -608,8 +608,8 @@ private theorem gradedPow_gradedBracket_mem_of_ne
       (gradedBracket_mem_gradedPieceOf_of_commutator_le (commutator_le_exponentSumKer i₁)
         (j := 0) (k := 0) _ _) ha ha₂)) _)
   exact sup_le hM (span_le.2 (Set.singleton_subset_iff.2 (hξ₂ a ha)))
-    (gradedBracket_mem_map_basisModificationDelta_pi_sup_span_gradedPow le_rfl hρ
-      (gradedPow_gradedMkZero_mem_gradedPieceOf_exponentSumKer ha) _)
+    (gradedBracket_mem_map_basisModificationDelta_pi_sup_span_gradedPow le_rfl
+      (gradedPow_gradedMkZero_mem_gradedPieceOf_exponentSumKer ha) (hρ ▸ Submodule.mem_top))
 
 omit [Fintype X] in
 /-- If `π [ξ_a, ξ_b] ∈ H` for `a ≠ i₁, i₂` and `π [ξ_{i₂}, ξ_{i₁}] ∈ H`, then
@@ -736,11 +736,6 @@ theorem gradedPieceOf_exponentSumKer_eq_map_basisModificationDelta_sup_gradedPow
       span (ZMod p) (Set.range fun a : {a : X // a ≠ i₁} ↦
         gradedPowIter p (freeProP p X) (m + 1) (gradedMkZero p (freeProP p X) (of a))) ⊔
       span (ZMod p) {gradedPowIterBracket p (freeProP p X) m (of i₂) (of i₁)} := by
-  -- `π` is linear in degree `m ≥ 1`.
-  have hπsmul (m : ℕ) (hm : 1 ≤ m) (c : ZMod p) (v : gradedPiece p (freeProP p X) m) :
-      gradedPow p (freeProP p X) m (c • v) = c • gradedPow p (freeProP p X) m v := by
-    have h := map_smul ((gradedPowAddMonoidHom p (freeProP p X) hm).toZModLinearMap p) c v
-    simpa only [AddMonoidHom.coe_toZModLinearMap, gradedPowAddMonoidHom_apply] using h
   -- `π τ` lies in the sum for every `τ ∈ gr_m(X)`, by induction on `m`.
   have hpow : ∀ (m : ℕ) (hm : 1 ≤ m), ∀ τ ∈ gradedPieceOf p (exponentSumKer p X i₁) m,
       gradedPow p (freeProP p X) m τ ∈
@@ -765,13 +760,14 @@ theorem gradedPieceOf_exponentSumKer_eq_map_basisModificationDelta_sup_gradedPow
         gradedPieceOf_exponentSumKer_succ_le i₁ hm ih fun τ hτ j ↦
           sup_le (le_sup_left.trans le_sup_left)
             (span_le.2 (Set.singleton_subset_iff.2 (ih τ hτ)))
-            (gradedBracket_mem_map_basisModificationDelta_pi_sup_span_gradedPow hm hρ hτ _)
+            (gradedBracket_mem_map_basisModificationDelta_pi_sup_span_gradedPow hm hτ
+              (hρ ▸ Submodule.mem_top))
       intro τ hτ
       obtain ⟨_, hx, _, hy, rfl⟩ := mem_sup.1 (hle hτ)
       obtain ⟨_, ⟨v, hv, rfl⟩, t, ht, rfl⟩ := mem_sup.1 hx
       obtain ⟨c, rfl⟩ := mem_span_singleton.1 hy
       rw [gradedPow_add_of_one_le (by omega), gradedPow_add_of_one_le (by omega),
-        gradedPow_basisModificationDelta, hπsmul _ (by omega), gradedPow_gradedPowIterBracket]
+        gradedPow_basisModificationDelta, gradedPow_smul, gradedPow_gradedPowIterBracket]
       refine add_mem (mem_sup_left (add_mem (mem_sup_left ⟨_, Submodule.mem_pi.2 fun k _ ↦
           gradedPow_mem_gradedPieceOf (Submodule.mem_pi.1 hv k (Set.mem_univ k)), rfl⟩)
         (mem_sup_right (gradedPow_mem_span_range_gradedPowIter_succ _ (by omega) ht))))
@@ -784,7 +780,8 @@ theorem gradedPieceOf_exponentSumKer_eq_map_basisModificationDelta_sup_gradedPow
   exact gradedPieceOf_exponentSumKer_succ_le i₁ hm (hpow m hm) fun τ hτ j ↦
     sup_le (le_sup_left.trans le_sup_left)
       (span_le.2 (Set.singleton_subset_iff.2 (hpow m hm τ hτ)))
-      (gradedBracket_mem_map_basisModificationDelta_pi_sup_span_gradedPow hm hρ hτ _)
+      (gradedBracket_mem_map_basisModificationDelta_pi_sup_span_gradedPow hm hτ
+        (hρ ▸ Submodule.mem_top))
 
 /-- **The constrained span statement** (Labute, §4, Lemma 3). Let `F` be the free pro-`p` group on
 a finite linearly ordered type `X`, let `ρ ∈ gr_1(F)` have partial derivatives spanning `gr_0(F)`,
@@ -881,9 +878,9 @@ theorem gradedPieceOf_exponentSumKer_eq_map_basisModificationDelta_sup_gradedPow
       rw [ha]
       exact mem_sup_left (mem_sup_left
         (gradedPowIter_gradedMkZero_mem_map_basisModificationDelta_pi hm hc hb hi))
-    · exact mem_sup_left (mem_sup_right (subset_span ⟨⟨a, a.2, ha⟩, rfl⟩))
+    · exact mem_sup_left (mem_sup_right (subset_span ⟨⟨a, a.property, ha⟩, rfl⟩))
   · rintro _ ⟨a, rfl⟩
-    exact gradedPowIter_gradedMkZero_mem_gradedPieceOf (of_mem_exponentSumKer a.2.1) _
+    exact gradedPowIter_gradedMkZero_mem_gradedPieceOf (of_mem_exponentSumKer a.property.1) _
 
 end ConstrainedSpan
 

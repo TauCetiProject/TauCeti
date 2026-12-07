@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.Probability.Process.Indistinguishable
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
 # Continuous processes and time-product almost-everywhere identities
@@ -18,6 +20,15 @@ endpoint is needed.
 For continuous fields evaluated along a process with a deterministic starting point, this
 recovers equality of the fields at that point. This is useful when an identity first obtained
 almost everywhere along trajectories must be evaluated at the initial state.
+
+Over a separable time domain, processes with almost surely continuous paths which agree
+almost surely at each fixed time are indistinguishable. This identifies continuous versions,
+for instance of stochastic integrals determined separately at each time.
+
+An almost surely continuous real process is bounded on each compact horizon outside events of
+small probability: the events on which its path is continuous and bounded by `R` up to a horizon
+have complements of measure tending to zero. This localizes limit theorems for functions of the
+process that have no moment bounds.
 
 The main inputs are Mathlib's product-measure section theorem `ae_ae_of_ae_prod` and
 `Measure.eqOn_Ico_of_ae_eq`, which extends equality from a full-measure dense subset.
@@ -65,5 +76,68 @@ theorem eq_of_ae_eq_along_process [TopologicalSpace E] [NeZero P]
     exact hG.comp (hS.prodMk continuousOn_id) hD
   obtain ⟨ω, heq, hstart⟩ := ((ae_eqOn_Ico_of_ae_eq_prod hf hg hfg).and hstart).exists
   simpa only [hstart] using heq (left_mem_Ico.mpr hab)
+
+omit [SFinite P] in
+/-- Processes with almost surely continuous paths over a separable time domain are
+indistinguishable once they agree almost surely at each fixed time. Only a countable dense
+set of times is used, so no measurability of the paths is required. -/
+theorem indist_of_forall_ae_eq {ι : Type*} [TopologicalSpace ι] [TopologicalSpace.SeparableSpace ι]
+    {X X' : ι → Ω → Y} (hX : ∀ᵐ ω ∂P, Continuous fun t ↦ X t ω)
+    (hX' : ∀ᵐ ω ∂P, Continuous fun t ↦ X' t ω) (h : ∀ t, X t =ᵐ[P] X' t) :
+    ProbabilityTheory.Indistinguishable P X X' := by
+  obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense ι
+  filter_upwards [hX, hX', (ae_ball_iff hDc).2 fun t _ ↦ h t] with ω hω hω' hD
+  exact congr_fun (Continuous.ext_on hDd hω hω' fun t ht ↦ hD t ht)
+
+section Bounded
+
+open Filter
+open scoped NNReal Topology
+
+omit [SFinite P] in
+/-- **Continuous paths are eventually bounded.** For a real process with measurable values and
+almost surely continuous paths, the events on which the path is continuous and bounded by `R` on
+`[0, T]` exhaust the sample space up to measure zero: their complements have measure tending to
+zero as `R → ∞`. These events need not be measurable. -/
+theorem tendsto_measure_compl_setOf_continuous_and_abs_le [IsFiniteMeasure P]
+    {X : ℝ≥0 → Ω → ℝ} (hX : ∀ t, Measurable (X t)) (hcont : ∀ᵐ ω ∂P, Continuous (X · ω))
+    (T : ℝ≥0) :
+    Tendsto (fun R : ℕ ↦ P {ω | Continuous (X · ω) ∧ ∀ s ∈ Iic T, |X s ω| ≤ R}ᶜ) atTop (𝓝 0) := by
+  -- Bounds on a countable dense set of times give measurable approximations of these events.
+  obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense ℝ≥0
+  let A (R : ℕ) : Set Ω := {ω | ∀ q ∈ D ∩ Iio (T + 1), |X q ω| ≤ R}
+  have hAm (R : ℕ) : MeasurableSet (A R) := by
+    have : A R = ⋂ q ∈ D ∩ Iio (T + 1), {ω | |X q ω| ≤ R} := by ext ω; simp [A]
+    rw [this]
+    exact MeasurableSet.biInter (hDc.mono inter_subset_left) fun q _ ↦
+      measurableSet_le (continuous_abs.measurable.comp (hX q)) measurable_const
+  have hA : Tendsto (fun R ↦ P (A R)ᶜ) atTop (𝓝 0) := by
+    refine tendsto_measure_compl_of_ae_eventually_mem hAm (hcont.mono fun ω hω ↦ ?_)
+    obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ≥0)) (b := T + 1)).exists_bound_of_continuousOn
+      hω.continuousOn
+    filter_upwards [eventually_ge_atTop ⌈M⌉₊] with R hR q hq
+    calc
+      |X q ω| ≤ M := by simpa only [Real.norm_eq_abs] using hM q ⟨zero_le, hq.2.le⟩
+      _ ≤ ⌈M⌉₊ := Nat.le_ceil M
+      _ ≤ R := by exact_mod_cast hR
+  have hN : P {ω | ¬Continuous (X · ω)} = 0 := ae_iff.1 hcont
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hA (fun _ ↦ zero_le)
+    fun R ↦ ?_
+  calc
+    _ ≤ P ((A R)ᶜ ∪ {ω | ¬Continuous (X · ω)}) := measure_mono fun ω hω ↦ by
+        by_contra hcon
+        simp only [mem_union, mem_compl_iff, mem_ofPred_eq, not_or, not_not] at hcon
+        refine hω ⟨hcon.2, fun s hs ↦ ?_⟩
+        -- A closed bound on a dense set of times extends to all times by continuity.
+        have hsub : Iio (T + 1) ⊆ closure (Iio (T + 1) ∩ D) :=
+          hDd.open_subset_closure_inter isOpen_Iio
+        have hclosed : IsClosed {s | |X s ω| ≤ R} :=
+          isClosed_le (continuous_abs.comp hcon.2) continuous_const
+        exact closure_minimal (fun q (hq : q ∈ Iio (T + 1) ∩ D) ↦ hcon.1 q ⟨hq.2, hq.1⟩) hclosed
+          (hsub (lt_of_le_of_lt hs (lt_add_one T)))
+    _ ≤ P (A R)ᶜ + P {ω | ¬Continuous (X · ω)} := measure_union_le _ _
+    _ = P (A R)ᶜ := by rw [hN, add_zero]
+
+end Bounded
 
 end TauCeti

@@ -28,7 +28,9 @@ stated for polynormable spaces (including all seminormed spaces) over fields sat
 `IsRCLikeNormedField`. The isometry is stated for seminormed spaces over such fields and uses the
 norm-preserving Hahn–Banach theorem `exists_extension_norm_eq`; no completeness or closedness
 assumption is needed. Over such fields, a vector outside a closed submodule of a seminormed space
-is also sent to `1` by a continuous linear functional vanishing on the submodule.
+is also sent to `1` by a continuous linear functional vanishing on the submodule. For a proper
+closed submodule, `Submodule.exists_norm_eq_one_dual_forall_mem_eq_zero_eq_one` chooses such a
+vector of norm `1`.
 
 This is the standard subspace-duality theorem; see Megginson, *An Introduction to Banach Space
 Theory*, §2.6. It is the continuous analogue of Mathlib's algebraic
@@ -84,6 +86,23 @@ theorem exists_dual_forall_mem_eq_zero_eq_one {S : Submodule 𝕜 E} (hS : IsClo
   refine ⟨f.comp S.mkQL, fun y hy ↦ by simp [(Submodule.Quotient.mk_eq_zero S).2 hy], ?_⟩
   rwa [ContinuousLinearMap.comp_apply, mkQL_apply, mkQ_apply]
 
+/-- A proper closed submodule admits a continuous linear functional that vanishes on the
+submodule and takes the value `1` at some unit vector. -/
+theorem exists_norm_eq_one_dual_forall_mem_eq_zero_eq_one (S : Submodule 𝕜 E)
+    (hS : IsClosed (S : Set E)) (hproper : S ≠ ⊤) :
+    ∃ (x : E) (f : StrongDual 𝕜 E), ‖x‖ = 1 ∧ f x = 1 ∧ ∀ y ∈ S, f y = 0 := by
+  let := IsRCLikeNormedField.rclike 𝕜
+  obtain ⟨x, hx⟩ := SetLike.exists_notMem_of_ne_top S hproper
+  obtain ⟨f, hf, hfx⟩ := exists_dual_forall_mem_eq_zero_eq_one hS hx
+  have hnorm : ‖x‖ ≠ 0 := by
+    intro h
+    exact not_le_of_gt zero_lt_one (by simpa [hfx, h] using f.le_opNorm x)
+  let a : 𝕜 := ‖x‖
+  have ha : a ≠ 0 := RCLike.ofReal_ne_zero.mpr hnorm
+  refine ⟨a⁻¹ • x, a • f, ?_, ?_, fun y hy ↦ by simp [hf y hy]⟩
+  · rw [norm_smul, norm_inv, RCLike.norm_of_nonneg (norm_nonneg x), inv_mul_cancel₀ hnorm]
+  · simp [hfx, ha, smul_eq_mul]
+
 /-- The continuous dual of a submodule is isometrically the quotient of the continuous dual of
 the whole space by the annihilator of the submodule. The map sends the class of a functional to
 its restriction. -/
@@ -104,7 +123,7 @@ noncomputable def quotientAnnihilatorEquivDual (S : Submodule 𝕜 E) :
       have hres : g.comp S.subtypeL = f.comp S.subtypeL := by
         have hfg := (Submodule.Quotient.eq _).mp hg
         ext x
-        simpa [sub_eq_zero] using (mem_orthogonalBilin.mp hfg) x x.2
+        simpa [sub_eq_zero] using (mem_orthogonalBilin.mp hfg) x x.property
       calc
         ‖f.comp S.subtypeL‖ = ‖g.comp S.subtypeL‖ := by rw [hres]
         _ ≤ ‖g‖ * ‖S.subtypeL‖ := g.opNorm_comp_le _

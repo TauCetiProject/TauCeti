@@ -184,8 +184,9 @@ private theorem exteriorTwoValue_apply (α : SmoothBundleForm I F V 2)
       α.eval₂ x (VectorField.mlieBracket I X Y x) (Z x) -
       α.eval₂ x (VectorField.mlieBracket I Y Z x) (X x) -
       α.eval₂ x (VectorField.mlieBracket I Z X x) (Y x) := by
-  rw [exteriorTwoValue,
-    hom_twoFormTensor_apply cov covT α hY hZ,
+  rw [exteriorTwoValue]
+  dsimp only
+  rw [hom_twoFormTensor_apply cov covT α hY hZ,
     hom_twoFormTensor_apply cov covT α hZ hX,
     hom_twoFormTensor_apply cov covT α hX hY,
     covT.torsion_apply hX hY, covT.torsion_apply hY hZ, covT.torsion_apply hZ hX]
@@ -215,7 +216,7 @@ private theorem contMDiffOn_exteriorTwoValue [ContMDiffCovariantDerivative cov �
   have hEval (i j : Fin 3) : CMDiff[u] ∞
       (T% (fun y ↦ α.eval₂ y (X i y) (X j y))) := by
     simpa only [twoFormTensor_apply] using (hA.clm_bundle_apply (hX i)).clm_bundle_apply (hX j)
-  have hCov := cov.contMDiffCovariantDerivativeOn_of_isOpen (n := ⊤) hu
+  have hCov := cov.contMDiffCovariantDerivativeOn_of_isOpen (n := ∞) hu
   have hD (i j k : Fin 3) : CMDiff[u] ∞
       (T% (fun y ↦ cov (fun z ↦ α.eval₂ z (X i z) (X j z)) y (X k y))) :=
     (hCov.contMDiff (by simpa using hEval i j)).clm_bundle_apply (hX k)
@@ -301,13 +302,13 @@ def exteriorCovariantDerivativeTwo :
     apply SmoothBundleForm.ext
     intro x v
     simpa only [Submodule.coe_add, exteriorTwoAlternating_apply, Pi.add_apply,
-      ContinuousAlternatingMap.add_apply] using
+      _root_.add_apply] using
       exteriorTwoValue_add cov covT α β x (v 0) (v 1) (v 2)
   map_smul' c α := by
     apply SmoothBundleForm.ext
     intro x v
     simpa only [Submodule.coe_smul, exteriorTwoAlternating_apply, Pi.smul_apply,
-      ContinuousAlternatingMap.smul_apply, RingHom.id_apply] using
+      _root_.smul_apply, RingHom.id_apply] using
       exteriorTwoValue_smul cov covT c α x (v 0) (v 1) (v 2)
 
 /-- The intrinsic formula for exterior covariant differentiation on three vector fields
@@ -365,7 +366,7 @@ theorem exteriorCovariantDerivativeTwo_curvatureForm [FiniteDimensional ℝ F] :
     exteriorTwoAlternating_apply, exteriorTwoValue, hΩ,
     ← cov.derivCurvatureTensorCLM_eq_hom covT x, derivCurvatureTensorCLM_apply,
     curvatureTensorCLM_apply, Pi.zero_apply,
-    Submodule.coe_zero, ContinuousAlternatingMap.coe_zero, zero_apply, add_apply]
+    Submodule.coe_zero, zero_apply, add_apply]
   have h := congrArg (fun A ↦ A s)
     (cov.derivCurvatureTensor_cyclic_eq_neg_torsion covT x (v 0) (v 1) (v 2))
   simp only [LinearMap.add_apply, LinearMap.neg_apply] at h

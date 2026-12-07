@@ -191,7 +191,7 @@ theorem apply_equiv (c : f.JordanChainBasis ι) (d : g.JordanChainBasis κ) (σ 
     (hσ : ∀ i, d.len (σ i) = c.len i) (x : V) : g (c.equiv d σ hσ x) = c.equiv d σ hσ (f x) := by
   have h : g ∘ₗ (c.equiv d σ hσ).toLinearMap = (c.equiv d σ hσ).toLinearMap ∘ₗ f := by
     refine c.basis.ext fun ⟨i, j⟩ => ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, basis_apply, equiv_pow_apply_head]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, basis_apply, equiv_pow_apply_head]
     rw [← _root_.mul_apply_eq_comp, ← pow_succ', ← _root_.mul_apply_eq_comp, ← pow_succ',
       equiv_pow_apply_head]
   exact LinearMap.congr_fun h x
@@ -441,7 +441,7 @@ private theorem exists_jordanChains [FiniteDimensional K V] (hf : IsNilpotent f)
     simpa [h0] using hfm x hx
   -- A vector `v` with a chain of maximal length `m`, and a form `φ` detecting its last vector.
   obtain ⟨v, hvZ, hv⟩ : ∃ v ∈ Z, (f ^ (m - 1)) v ≠ 0 := by
-    simpa [IsConcreteLE.not_le_iff_exists] using Nat.find_min hex (show m - 1 < m by omega)
+    simpa [not_le_iff_exists_mem_notMem] using Nat.find_min hex (show m - 1 < m by omega)
   obtain ⟨φ, hφ⟩ : ∃ φ : Dual K V, φ ((f ^ (m - 1)) v) ≠ 0 := by
     simpa using (Module.forall_dual_apply_eq_zero_iff K _).not.2 hv
   obtain ⟨hu, Z', hZ', hdisj, hsup, hdim⟩ := invariant_complement hZ hfm hvZ φ hφ
@@ -502,6 +502,24 @@ theorem basis_coord_comp_pow_eq_zero (c : f.JordanChainBasis ι) {p : Σ i, Fin 
     simp only at this
     omega
   · simp
+
+/-- A power `f ^ k` moves the coordinates in a Jordan-chain basis `k` steps down each chain: the
+coordinate of `f ^ k x` at depth `j + k` of chain `i` is the coordinate of `x` at depth `j`. -/
+theorem basis_repr_pow_apply (c : f.JordanChainBasis ι) (k : ℕ) (x : V) (i : ι) (j : ℕ)
+    (h : j + k < c.len i) :
+    c.basis.repr ((f ^ k) x) ⟨i, ⟨j + k, h⟩⟩ = c.basis.repr x ⟨i, ⟨j, by omega⟩⟩ := by
+  classical
+  have key : c.basis.coord ⟨i, ⟨j + k, h⟩⟩ ∘ₗ f ^ k = c.basis.coord ⟨i, ⟨j, by omega⟩⟩ := by
+    refine c.basis.ext fun ⟨i', j'⟩ => ?_
+    rw [LinearMap.comp_apply, c.pow_apply_basis k i' j']
+    -- Basis vectors of a different chain have zero coordinates on both sides.
+    obtain rfl | hi := eq_or_ne i' i
+    · split_ifs with hj
+      · simp [-basis_apply, Finsupp.single_apply, Fin.ext_iff]
+      · have hj' : (j' : ℕ) ≠ j := by omega
+        simp [-basis_apply, Fin.ext_iff, hj']
+    · split_ifs <;> simp [-basis_apply, hi]
+  exact LinearMap.congr_fun key x
 
 /-- The last vector `f ^ (len j - 1) (head j)` of chain `j` lies in the range of `f ^ k` exactly
 when `k < len j`. -/

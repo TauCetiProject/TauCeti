@@ -112,6 +112,12 @@ theorem genus_dualGraph (i : ι) : (dualGraph g m).genus i = g i :=
 theorem marking_dualGraph (l : L) : (dualGraph g m).marking l = (m.point l).1 :=
   rfl
 
+/-- **The dual graph of a relabelled marking** is the dual graph with its markings relabelled. -/
+@[simp]
+theorem dualGraph_reindex {L' : Type*} (e : L' ↪ L) :
+    dualGraph g (m.reindex e) = (dualGraph g m).reindex e := by
+  simp only [dualGraph, DualGraph.reindex, Marking.point_reindex]
+
 /-- The endpoint `k` of an edge is the component of the flag point selected by `k`. -/
 private theorem fst_flagPoint_finTwoEquiv (f : Flag) (k : Fin 2) :
     (flagPoint d (f, finTwoEquiv k)).1 = (dualGraph g m).endpoint f k := by
@@ -122,7 +128,7 @@ theorem valence_dualGraph (i : ι) :
     (dualGraph g m).valence i = (Sigma.mk i ⁻¹' flagPointSet d).ncard := by
   let e := Equiv.prodCongr (Equiv.refl Flag) finTwoEquiv
   rw [flagPointSet_eq_range, ← e.surjective.range_comp,
-    ncard_preimage_sigmaMk_range ((flagPoint_injective d).comp e.injective),
+    ncard_preimage_sigmaMk_range ((flagPoint_injective d).comp e.injective).injOn,
     DualGraph.valence_def, ← ncard_coe_finset]
   simp only [Finset.coe_filter, Finset.mem_univ, true_and]
   congr 1
@@ -132,7 +138,7 @@ theorem valence_dualGraph (i : ι) :
 /-- **The number of markings of a vertex counts the marks on its component.** -/
 theorem numMarkings_dualGraph [Fintype L] (i : ι) :
     (dualGraph g m).numMarkings i = (Sigma.mk i ⁻¹' range m.point).ncard := by
-  rw [ncard_preimage_sigmaMk_range m.point_injective, DualGraph.numMarkings_def,
+  rw [ncard_preimage_sigmaMk_range m.point_injective.injOn, DualGraph.numMarkings_def,
     ← ncard_coe_finset]
   simp only [Finset.coe_filter, Finset.mem_univ, true_and]
 

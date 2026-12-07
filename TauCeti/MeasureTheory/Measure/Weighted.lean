@@ -15,8 +15,14 @@ This file defines the probability law obtained by weighting a measure by a nonne
 and dividing by the total weight. The construction is totalized to the zero measure when the
 normalizing integral is zero or infinite.
 
-The main results compute its density, integrals, and iterated weightings. They also show that a
-jointly measurable family of weights applied to a kernel gives a measurable family of measures.
+The main results compute its density, integrals, and iterated weightings. For an almost
+everywhere measurable weight `w` with positive finite total weight `Z`, the base measure is, in
+turn, the weighted measure with density `Z / w` plus its restriction to the zero set of `w`
+(`MeasureTheory.Measure.eq_restrict_add_withDensity_weighted`), and that restriction is the
+singular part (`MeasureTheory.Measure.singularPart_weighted_right`). With no condition on `Z`, the
+Radon–Nikodym derivative of the base measure with respect to the weighted measure is `Z / w`
+(`MeasureTheory.Measure.rnDeriv_weighted_right`). They also show that a jointly measurable
+family of weights applied to a kernel gives a measurable family of measures.
 -/
 
 public section
@@ -43,88 +49,176 @@ theorem weighted_def (μ : Measure α) (w : α → ℝ≥0) :
 /-- Weighting is unchanged by replacing a weight almost everywhere. -/
 theorem weighted_congr {μ : Measure α} {w v : α → ℝ≥0} (h : w =ᵐ[μ] v) :
     μ.weighted w = μ.weighted v := by
-  have hcoe : (fun x => (w x : ℝ≥0∞)) =ᵐ[μ] fun x => (v x : ℝ≥0∞) :=
-    h.mono fun x hx => congrArg ((↑) : ℝ≥0 → ℝ≥0∞) hx
+  have hcoe : (fun x => (w x : ℝ≥0∞)) =ᵐ[μ] fun x => (v x : ℝ≥0∞) := h.fun_comp _
   rw [weighted_def, weighted_def, lintegral_congr_ae hcoe, withDensity_congr_ae hcoe]
-
-/-- A weighted measure can equivalently put the normalizing constant inside its density. -/
-theorem weighted_eq_withDensity (μ : Measure α) {w : α → ℝ≥0} (hw : AEMeasurable w μ) :
-    μ.weighted w = μ.withDensity fun x =>
-      (∫⁻ y, (w y : ℝ≥0∞) ∂μ)⁻¹ * w x := by
-  let w' := hw.mk w
-  have hww' : w =ᵐ[μ] w' := hw.ae_eq_mk
-  have hcoe : (fun x => (w x : ℝ≥0∞)) =ᵐ[μ] fun x => (w' x : ℝ≥0∞) :=
-    hww'.mono fun x hx => congrArg ((↑) : ℝ≥0 → ℝ≥0∞) hx
-  calc
-    μ.weighted w = μ.weighted w' := weighted_congr hww'
-    _ = μ.withDensity (fun x => (∫⁻ y, (w' y : ℝ≥0∞) ∂μ)⁻¹ * w' x) := by
-      rw [weighted_def, ← withDensity_smul _ hw.measurable_mk.coe_nnreal_ennreal]
-      rfl
-    _ = μ.withDensity (fun x => (∫⁻ y, (w y : ℝ≥0∞) ∂μ)⁻¹ * w x) := by
-      apply withDensity_congr_ae
-      have hlintegral : (∫⁻ y, (w y : ℝ≥0∞) ∂μ) = ∫⁻ y, (w' y : ℝ≥0∞) ∂μ :=
-        lintegral_congr_ae hcoe
-      filter_upwards [hww'] with x hx
-      rw [hlintegral, hx]
 
 /-- The mass assigned by a weighted measure to a measurable set. -/
 theorem weighted_apply (μ : Measure α) (w : α → ℝ≥0) {s : Set α} (hs : MeasurableSet s) :
     μ.weighted w s = (∫⁻ x, (w x : ℝ≥0∞) ∂μ)⁻¹ * ∫⁻ x in s, (w x : ℝ≥0∞) ∂μ := by
   rw [weighted_def, _root_.smul_apply, smul_eq_mul, withDensity_apply _ hs]
 
+/-- A weighted measure can equivalently put the normalizing constant inside its density. -/
+theorem weighted_eq_withDensity (μ : Measure α) {w : α → ℝ≥0} (hw : AEMeasurable w μ) :
+    μ.weighted w = μ.withDensity fun x =>
+      (∫⁻ y, (w y : ℝ≥0∞) ∂μ)⁻¹ * w x := by
+  ext s hs
+  rw [weighted_apply μ w hs, withDensity_apply _ hs,
+    lintegral_const_mul'' _ hw.coe_nnreal_ennreal.restrict]
+
 /-- A zero total weight gives the zero measure. -/
 @[simp]
 theorem weighted_eq_zero_of_lintegral_eq_zero {μ : Measure α} {w : α → ℝ≥0}
     (h : ∫⁻ x, (w x : ℝ≥0∞) ∂μ = 0) : μ.weighted w = 0 := by
-  have hdensity : μ.withDensity (fun x => (w x : ℝ≥0∞)) = 0 := by
-    rw [← measure_univ_eq_zero, withDensity_apply _ MeasurableSet.univ,
-      Measure.restrict_univ, h]
-  rw [weighted_def, h, hdensity]
-  exact smul_zero _
+  ext s hs
+  rw [weighted_apply μ w hs, nonpos_iff_eq_zero.1 ((setLIntegral_le_lintegral s _).trans h.le),
+    mul_zero, zero_apply]
 
 /-- An infinite total weight gives the zero measure. -/
 @[simp]
 theorem weighted_eq_zero_of_lintegral_eq_top {μ : Measure α} {w : α → ℝ≥0}
     (h : ∫⁻ x, (w x : ℝ≥0∞) ∂μ = ∞) : μ.weighted w = 0 := by
-  rw [weighted_def, h]
-  simp
+  simp [weighted_def, h]
 
 /-- Weighting by the zero function gives the zero measure. -/
-theorem weighted_zero (μ : Measure α) : μ.weighted 0 = 0 := by
-  apply weighted_eq_zero_of_lintegral_eq_zero
-  simp
+theorem weighted_zero (μ : Measure α) : μ.weighted 0 = 0 :=
+  weighted_eq_zero_of_lintegral_eq_zero (by simp)
 
 /-- Weighting a probability measure by the constant-one function leaves it unchanged. -/
 @[simp]
 theorem weighted_one (μ : Measure α) [IsProbabilityMeasure μ] : μ.weighted 1 = μ := by
-  rw [weighted_def]
-  simp
+  simp [weighted_def]
 
-/-- A positive finite total weight makes the weighted measure a probability measure. -/
-theorem isProbabilityMeasure_weighted {μ : Measure α} {w : α → ℝ≥0}
-    (hpos : 0 < ∫⁻ x, (w x : ℝ≥0∞) ∂μ)
-    (hfin : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ ∞) : IsProbabilityMeasure (μ.weighted w) := by
-  constructor
-  rw [weighted_apply μ w MeasurableSet.univ, Measure.restrict_univ,
-    ENNReal.inv_mul_cancel hpos.ne' hfin]
+/-- A weighted measure is a probability measure exactly when the total weight is positive and
+finite. -/
+theorem isProbabilityMeasure_weighted_iff {μ : Measure α} {w : α → ℝ≥0} :
+    IsProbabilityMeasure (μ.weighted w) ↔
+      0 < ∫⁻ x, (w x : ℝ≥0∞) ∂μ ∧ ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ ∞ := by
+  refine ⟨fun h => ⟨pos_iff_ne_zero.2 fun h0 => ?_, fun htop => ?_⟩, fun h => ⟨?_⟩⟩
+  · exact IsProbabilityMeasure.ne_zero _ (weighted_eq_zero_of_lintegral_eq_zero h0)
+  · exact IsProbabilityMeasure.ne_zero _ (weighted_eq_zero_of_lintegral_eq_top htop)
+  · rw [weighted_apply μ w MeasurableSet.univ, Measure.restrict_univ,
+      ENNReal.inv_mul_cancel h.1.ne' h.2]
 
 /-- A weighting is always either zero or a probability measure. -/
-theorem isZeroOrProbabilityMeasure_weighted {μ : Measure α} {w : α → ℝ≥0} :
+instance isZeroOrProbabilityMeasure_weighted {μ : Measure α} {w : α → ℝ≥0} :
     IsZeroOrProbabilityMeasure (μ.weighted w) := by
-  rcases eq_or_ne (∫⁻ x, (w x : ℝ≥0∞) ∂μ) 0 with hzero | hzero
-  · rw [weighted_eq_zero_of_lintegral_eq_zero hzero]
-    infer_instance
-  rcases eq_or_ne (∫⁻ x, (w x : ℝ≥0∞) ∂μ) ∞ with htop | htop
-  · rw [weighted_eq_zero_of_lintegral_eq_top htop]
-    infer_instance
-  have hpos : 0 < ∫⁻ x, (w x : ℝ≥0∞) ∂μ := (pos_iff_ne_zero.mpr hzero)
-  have := isProbabilityMeasure_weighted hpos htop
-  infer_instance
+  rw [isZeroOrProbabilityMeasure_iff, weighted_apply μ w MeasurableSet.univ, restrict_univ]
+  generalize ∫⁻ x, (w x : ℝ≥0∞) ∂μ = Z
+  rcases eq_or_ne Z 0 with rfl | h0
+  · simp
+  rcases eq_or_ne Z ∞ with rfl | htop
+  · simp
+  exact Or.inr (ENNReal.inv_mul_cancel h0 htop)
 
 /-- A weighted measure is absolutely continuous with respect to its base measure. -/
 theorem weighted_absolutelyContinuous {μ : Measure α} {w : α → ℝ≥0} : μ.weighted w ≪ μ := by
   rw [weighted_def]
   exact (withDensity_absolutelyContinuous _ _).smul_left _
+
+/-- A weighted measure is absolutely continuous with respect to the unnormalized reweighting. -/
+theorem weighted_absolutelyContinuous_withDensity {μ : Measure α} {w : α → ℝ≥0} :
+    μ.weighted w ≪ μ.withDensity fun x => w x := by
+  rw [weighted_def]
+  exact smul_absolutelyContinuous
+
+/-- When the total weight is finite, the unnormalized reweighting is absolutely continuous with
+respect to the weighted measure: a set the weighted measure does not charge carries no weight. -/
+theorem withDensity_absolutelyContinuous_weighted {μ : Measure α} {w : α → ℝ≥0}
+    (hfin : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ ∞) :
+    μ.withDensity (fun x => w x) ≪ μ.weighted w := by
+  rw [weighted_def]
+  exact absolutelyContinuous_smul (ENNReal.inv_ne_zero.2 hfin)
+
+/-- Almost every point for a weighted measure has positive weight. -/
+theorem ae_weighted_ne_zero {μ : Measure α} {w : α → ℝ≥0} (hw : AEMeasurable w μ) :
+    ∀ᵐ x ∂μ.weighted w, w x ≠ 0 :=
+  weighted_absolutelyContinuous_withDensity.ae_le <|
+    (ae_withDensity_iff' hw.coe_nnreal_ennreal).2 (ae_of_all _ fun _ hx => by simpa using hx)
+
+/-- For an almost everywhere measurable weight, the restriction of the base measure to the zero set
+of the weight is mutually singular with the weighted measure. -/
+theorem restrict_mutuallySingular_weighted {μ : Measure α} {w : α → ℝ≥0}
+    (hw : AEMeasurable w μ) : μ.restrict {x | w x = 0} ⟂ₘ μ.weighted w := by
+  -- The restriction lives on the zero set of `w`, which the weighted measure does not charge.
+  refine .mk (s := {x | w x ≠ 0}) (t := {x | w x = 0}) ?_ ?_ fun x _ => em' (w x = 0)
+  · rw [restrict_apply₀' (nullMeasurableSet_eq_fun hw aemeasurable_const)]
+    exact measure_mono_null (fun x hx => hx.1 hx.2) measure_empty
+  · simpa using ae_iff.1 (ae_weighted_ne_zero hw)
+
+/-- For an almost everywhere measurable weight with positive finite total weight `Z`, the base
+measure is its restriction to the zero set of the weight plus the weighted measure with density
+`Z / w`. -/
+theorem eq_restrict_add_withDensity_weighted {μ : Measure α} {w : α → ℝ≥0}
+    (hw : AEMeasurable w μ) (h0 : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ 0)
+    (hfin : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ ∞) :
+    μ = μ.restrict {x | w x = 0} +
+      (μ.weighted w).withDensity fun x => (∫⁻ y, (w y : ℝ≥0∞) ∂μ) / w x := by
+  -- Pass to a measurable representative `v` of `w`, which changes neither side.
+  obtain ⟨v, hv, hwv⟩ := hw
+  have hZ : ∫⁻ x, (w x : ℝ≥0∞) ∂μ = ∫⁻ x, (v x : ℝ≥0∞) ∂μ := lintegral_congr_ae (hwv.fun_comp _)
+  rw [hZ] at h0 hfin ⊢
+  set Z := ∫⁻ y, (v y : ℝ≥0∞) ∂μ
+  have hdens : (fun x => Z / (w x : ℝ≥0∞)) =ᵐ[μ.weighted v] fun x => Z / v x := by
+    filter_upwards [weighted_absolutelyContinuous.ae_le hwv] with x hx
+    rw [hx]
+  have hzero : {x | w x = 0} =ᵐ[μ] {x | v x = 0} := hwv.preimage {0}
+  rw [restrict_congr_set hzero, weighted_congr hwv, withDensity_congr_ae hdens]
+  have hS : MeasurableSet {x | v x = 0} := measurableSet_eq_fun hv measurable_const
+  have hdiv : Measurable fun x => Z / v x := measurable_const.div hv.coe_nnreal_ennreal
+  -- Off the zero set of `v`, the density `Z / v` cancels the weight `v`.
+  have hprod : ((fun x => (v x : ℝ≥0∞)) * fun x => Z / v x) =
+      {x | v x = 0}ᶜ.indicator fun _ => Z := by
+    ext x
+    by_cases hx : v x = 0
+    · simp [hx]
+    · simp [hx, ENNReal.mul_div_cancel (ENNReal.coe_ne_zero.2 hx) ENNReal.coe_ne_top]
+  have hwd : (μ.weighted v).withDensity (fun x => Z / v x) = μ.restrict {x | v x = 0}ᶜ := by
+    calc (μ.weighted v).withDensity (fun x => Z / v x)
+        = Z⁻¹ • μ.withDensity ({x | v x = 0}ᶜ.indicator fun _ => Z) := by
+          rw [weighted_def, withDensity_smul_measure,
+            ← withDensity_mul _ hv.coe_nnreal_ennreal hdiv, hprod]
+      _ = μ.restrict {x | v x = 0}ᶜ := by
+          rw [withDensity_indicator hS.compl, withDensity_const, smul_smul,
+            ENNReal.inv_mul_cancel h0 hfin, one_smul]
+  rw [hwd, restrict_add_restrict_compl hS]
+
+/-- The Radon--Nikodym derivative of the base measure with respect to a weighted measure is the
+total weight divided by the weight, almost everywhere for the weighted measure. -/
+theorem rnDeriv_weighted_right (μ : Measure α) {w : α → ℝ≥0} (hw : AEMeasurable w μ) :
+    μ.rnDeriv (μ.weighted w) =ᵐ[μ.weighted w] fun x => (∫⁻ y, (w y : ℝ≥0∞) ∂μ) / w x := by
+  -- For a zero or infinite total weight, the weighted measure is `0`.
+  rcases eq_or_ne (∫⁻ x, (w x : ℝ≥0∞) ∂μ) 0 with h0 | h0
+  · rw [weighted_eq_zero_of_lintegral_eq_zero h0, ae_zero]
+    exact Filter.eventually_bot
+  rcases eq_or_ne (∫⁻ x, (w x : ℝ≥0∞) ∂μ) ∞ with hfin | hfin
+  · rw [weighted_eq_zero_of_lintegral_eq_top hfin, ae_zero]
+    exact Filter.eventually_bot
+  -- Otherwise, identify the density by uniqueness of the Lebesgue decomposition.
+  exact (eq_rnDeriv₀ (aemeasurable_const.div (hw.coe_nnreal_ennreal.mono_ac
+    weighted_absolutelyContinuous)) (restrict_mutuallySingular_weighted hw)
+    (eq_restrict_add_withDensity_weighted hw h0 hfin)).symm
+
+/-- For an almost everywhere measurable weight with positive finite total weight, the singular
+part of the base measure with respect to the weighted measure is its restriction to the zero set
+of the weight. -/
+theorem singularPart_weighted_right {μ : Measure α} {w : α → ℝ≥0} (hw : AEMeasurable w μ)
+    (h0 : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ 0) (hfin : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ ∞) :
+    μ.singularPart (μ.weighted w) = μ.restrict {x | w x = 0} := by
+  -- Replace the density `Z / w` by a measurable representative.
+  have hg : AEMeasurable (fun x => (∫⁻ y, (w y : ℝ≥0∞) ∂μ) / w x) (μ.weighted w) :=
+    aemeasurable_const.div (hw.coe_nnreal_ennreal.mono_ac weighted_absolutelyContinuous)
+  refine (eq_singularPart hg.measurable_mk (restrict_mutuallySingular_weighted hw) ?_).symm
+  rw [← withDensity_congr_ae hg.ae_eq_mk]
+  exact eq_restrict_add_withDensity_weighted hw h0 hfin
+
+/-- A weighted measure is zero exactly when the total weight is zero or infinite. -/
+theorem weighted_eq_zero_iff {μ : Measure α} {w : α → ℝ≥0} :
+    μ.weighted w = 0 ↔ ∫⁻ x, (w x : ℝ≥0∞) ∂μ = 0 ∨ ∫⁻ x, (w x : ℝ≥0∞) ∂μ = ∞ := by
+  refine ⟨fun h => ?_, fun h => h.elim weighted_eq_zero_of_lintegral_eq_zero
+    weighted_eq_zero_of_lintegral_eq_top⟩
+  by_contra! hne
+  have := isProbabilityMeasure_weighted_iff.2 ⟨pos_iff_ne_zero.2 hne.1, hne.2⟩
+  exact IsProbabilityMeasure.ne_zero _ h
 
 /-- The Radon--Nikodym derivative of a weighted measure is its normalized weight. -/
 theorem rnDeriv_weighted (μ : Measure α) [SigmaFinite μ] {w : α → ℝ≥0}
@@ -132,17 +226,19 @@ theorem rnDeriv_weighted (μ : Measure α) [SigmaFinite μ] {w : α → ℝ≥0}
     (μ.weighted w).rnDeriv μ =ᵐ[μ] fun x =>
       (∫⁻ y, (w y : ℝ≥0∞) ∂μ)⁻¹ * w x := by
   rw [weighted_eq_withDensity μ hw]
-  exact rnDeriv_withDensity₀ μ
-    (measurable_const.aemeasurable.mul hw.coe_nnreal_ennreal)
+  exact rnDeriv_withDensity₀ μ (aemeasurable_const.mul hw.coe_nnreal_ennreal)
 
-/-- Integrability under a valid weighted law is weighted integrability under its base measure. -/
+/-- For an almost-everywhere measurable weight `w` with finite total weight, integrability under
+the weighted law is weighted integrability under its base measure. A zero total weight is allowed:
+then the weighted law is zero and `w = 0` almost everywhere, so both sides hold. -/
 theorem integrable_weighted_iff {μ : Measure α} {w : α → ℝ≥0} (hw : AEMeasurable w μ)
-    (hpos : 0 < ∫⁻ x, (w x : ℝ≥0∞) ∂μ)
     (hfin : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ ∞)
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {g : α → E} :
     Integrable g (μ.weighted w) ↔ Integrable (fun x => w x • g x) μ := by
-  rw [weighted_def, integrable_inv_smul_measure hpos.ne' hfin,
-    integrable_withDensity_iff_integrable_smul₀ hw]
+  have := isFiniteMeasure_withDensity hfin
+  rw [← integrable_withDensity_iff_integrable_smul₀ hw,
+    ← integrable_average (μ := μ.withDensity fun x => (w x : ℝ≥0∞)), weighted_def,
+    withDensity_apply _ MeasurableSet.univ, restrict_univ]
 
 /-- Integration against a weighted law is weighted integration divided by the total weight.
 
@@ -163,7 +259,7 @@ theorem lintegral_weighted {μ : Measure α} {w : α → ℝ≥0} (hw : AEMeasur
       (∫⁻ x, (w x : ℝ≥0∞) ∂μ)⁻¹ * ∫⁻ x, (w x : ℝ≥0∞) * g x ∂μ := by
   rw [weighted_def, lintegral_smul_measure, smul_eq_mul,
     lintegral_withDensity_eq_lintegral_mul_non_measurable₀ _ hw.coe_nnreal_ennreal (by simp)]
-  rfl
+  simp only [Pi.mul_apply]
 
 /-- If reweighting `μ` by `w` gives a positive finite multiple of a probability measure `ν`, then
 `ν` is the weighted law of `μ`. -/
@@ -171,69 +267,36 @@ theorem weighted_eq_of_withDensity_eq_smul {μ ν : Measure α} [IsProbabilityMe
     {w : α → ℝ≥0} {c : ℝ≥0∞} (hc0 : c ≠ 0) (hc : c ≠ ∞)
     (h : (μ.withDensity fun x => (w x : ℝ≥0∞)) = c • ν) : μ.weighted w = ν := by
   have hZ : ∫⁻ x, (w x : ℝ≥0∞) ∂μ = c := by
-    rw [← setLIntegral_univ, ← withDensity_apply _ MeasurableSet.univ, h, smul_apply,
-      measure_univ, smul_eq_mul, mul_one]
+    simpa [h] using (withDensity_apply (μ := μ) (fun x => (w x : ℝ≥0∞)) .univ).symm
   rw [weighted_def, hZ, h, smul_smul, ENNReal.inv_mul_cancel hc0 hc, one_smul]
 
 /-- Multiplying a weight by a positive constant does not change the weighted law. -/
 theorem weighted_const_smul {μ : Measure α} {w : α → ℝ≥0} {c : ℝ≥0} (hc : c ≠ 0) :
     μ.weighted (c • w) = μ.weighted w := by
-  have hfun : (fun x => ((c * w x : ℝ≥0) : ℝ≥0∞)) =
-      fun x => (c : ℝ≥0∞) * (w x : ℝ≥0∞) := by
-    funext x
-    simp
-  have hsmul : (fun x => (c : ℝ≥0∞) * (w x : ℝ≥0∞)) =
-      (c : ℝ≥0∞) • fun x => (w x : ℝ≥0∞) := by
-    rfl
-  rw [weighted_def, weighted_def]
-  simp only [Pi.smul_apply, smul_eq_mul]
-  rw [hfun, lintegral_const_mul' _ _ (by simp), hsmul,
-    withDensity_smul' (c : ℝ≥0∞) _ (by simp)]
-  rw [smul_smul]
-  congr 1
-  rw [ENNReal.mul_inv (Or.inl (by exact_mod_cast hc)) (Or.inl (by simp))]
-  calc
-    (c : ℝ≥0∞)⁻¹ * (∫⁻ x, (w x : ℝ≥0∞) ∂μ)⁻¹ * c =
-        (c : ℝ≥0∞)⁻¹ * c * (∫⁻ x, (w x : ℝ≥0∞) ∂μ)⁻¹ := by ac_rfl
-    _ = (∫⁻ x, (w x : ℝ≥0∞) ∂μ)⁻¹ := by
-      rw [ENNReal.inv_mul_cancel (by exact_mod_cast hc) (by simp), one_mul]
+  ext s hs
+  simp only [weighted_apply μ _ hs, Pi.smul_apply, smul_eq_mul, ENNReal.coe_mul,
+    lintegral_const_mul' _ _ ENNReal.coe_ne_top, ← ENNReal.div_eq_inv_mul]
+  exact ENNReal.mul_div_mul_left _ _ (by simpa using hc) ENNReal.coe_ne_top
 
-/-- Successive weightings multiply their weights when the first weighting is a probability law. -/
+/-- Successive weightings multiply their weights when the first total weight is finite. -/
 theorem weighted_weighted {μ : Measure α} {w v : α → ℝ≥0} (hw : AEMeasurable w μ)
-    (hwpos : 0 < ∫⁻ x, (w x : ℝ≥0∞) ∂μ)
     (hwfin : ∫⁻ x, (w x : ℝ≥0∞) ∂μ ≠ ∞) :
     (μ.weighted w).weighted v = μ.weighted fun x => w x * v x := by
-  rw [weighted_def, weighted_def, weighted_def,
-    lintegral_smul_measure, lintegral_withDensity_eq_lintegral_mul_non_measurable₀ _
-      hw.coe_nnreal_ennreal (by simp)]
-  rw [withDensity_smul_measure]
-  have hdensity :
-      (μ.withDensity fun x => (w x : ℝ≥0∞)).withDensity (fun x => (v x : ℝ≥0∞)) =
-        μ.withDensity fun x => ((w x * v x : ℝ≥0) : ℝ≥0∞) := by
-    ext s hs
-    rw [withDensity_apply _ hs, withDensity_apply _ hs,
-      setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀ _
-        hw.coe_nnreal_ennreal.restrict _ hs (by simp)]
-    rfl
-  rw [hdensity]
-  have hfun : ((fun x => (w x : ℝ≥0∞)) * fun x => (v x : ℝ≥0∞)) =
-      fun x => ((w x * v x : ℝ≥0) : ℝ≥0∞) := by
-    funext x
-    simp [Pi.mul_apply]
-  rw [hfun]
-  rw [smul_smul]
-  let Z := ∫⁻ x, (w x : ℝ≥0∞) ∂μ
-  let W := ∫⁻ x, ((w x * v x : ℝ≥0) : ℝ≥0∞) ∂μ
-  -- The nested scalar actions use different scalar-tower paths, so expose their product
-  -- before cancelling the first normalizing constant.
-  change ((Z⁻¹ * W)⁻¹ * Z⁻¹) • μ.withDensity (fun x => ((w x * v x : ℝ≥0) : ℝ≥0∞)) =
-    W⁻¹ • μ.withDensity fun x => ((w x * v x : ℝ≥0) : ℝ≥0∞)
-  congr 1
-  rw [ENNReal.mul_inv (Or.inl (by simpa using hwfin))
-    (Or.inl (by simpa using hwpos.ne')), inv_inv]
-  calc
-    Z * W⁻¹ * Z⁻¹ = Z * Z⁻¹ * W⁻¹ := by ac_rfl
-    _ = W⁻¹ := by rw [ENNReal.mul_inv_cancel hwpos.ne' hwfin, one_mul]
+  rcases eq_or_ne (∫⁻ x, (w x : ℝ≥0∞) ∂μ) 0 with h0 | h0
+  · -- A zero total weight forces `w = 0` almost everywhere, so both sides are zero.
+    have hwv : (fun x => w x * v x) =ᵐ[μ] 0 := by
+      filter_upwards [(lintegral_eq_zero_iff' hw.coe_nnreal_ennreal).1 h0] with x hx
+      simp_all
+    rw [weighted_congr hwv, weighted_zero, weighted_eq_zero_of_lintegral_eq_zero h0]
+    exact weighted_eq_zero_of_lintegral_eq_zero (lintegral_zero_measure _)
+  ext s hs
+  -- Integrals against `μ.weighted w` are `Z⁻¹` times the `w`-weighted integrals against `μ`.
+  rw [weighted_apply _ _ hs, weighted_apply _ _ hs, ← lintegral_indicator hs,
+    lintegral_weighted hw, lintegral_weighted hw, ← lintegral_indicator hs]
+  simp only [ENNReal.coe_mul, Set.indicator_mul_right]
+  -- Cancel the common factor `Z⁻¹ = (∫⁻ x, w x ∂μ)⁻¹`.
+  rw [ENNReal.mul_inv (.inl (ENNReal.inv_ne_zero.2 hwfin)) (.inl (ENNReal.inv_ne_top.2 h0)),
+    inv_inv, mul_mul_mul_comm, ENNReal.mul_inv_cancel h0 hwfin, one_mul]
 
 end MeasureTheory.Measure
 

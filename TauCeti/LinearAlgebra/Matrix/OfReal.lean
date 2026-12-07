@@ -9,26 +9,60 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.DetDescent
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Real matrices as complex matrices
 
 A real matrix `N` is viewed as a complex matrix through the entrywise coercion
-`N.map ((↑) : ℝ → ℂ)`. This file records that a real orthogonal matrix is unitary and a real
-symmetric matrix Hermitian as a complex matrix, and how the real Gram matrix `Re (Mᴴ M)` of the
+`N.map ((↑) : ℝ → ℂ)`. This file records that a real orthogonal matrix is unitary, a real
+symmetric matrix Hermitian and a real positive definite matrix positive definite as a complex
+matrix, that the determinant does not change, and how the real Gram matrix `Re (Mᴴ M)` of the
 columns of a complex matrix `M` behaves: it transforms by congruence under a real change of basis,
-and it is positive definite when `Mᴴ M` is, in particular when `M` has independent columns.
+and it is positive definite when `Mᴴ M` is, in particular when `M` has independent columns. The
+imaginary part `Im (Mᴴ M)`, the matrix of the symplectic form `Im ⟪·, ·⟫` on the columns,
+transforms by the same congruence. For a symmetric complex matrix `Ω`, the imaginary part is
+`Im Ω = (Ω - Ωᴴ) / 2i`, and the purely imaginary scalar matrix `i·1` has `(i·1)ᴴ = -(i·1)`. The
+real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y` satisfy `Xᵀ Y = Yᵀ X`, and if
+`X + i Y` is invertible then so is `X + s Y` for some real `s`.
 
 ## Main results
 
+* `Matrix.map_ofReal_mul_transpose_map_ofReal_eq_one`: an orthogonal real matrix `O` satisfies
+  `O Oᵀ = 1` as a complex matrix.
 * `Matrix.map_ofReal_mem_unitaryGroup`: an orthogonal real matrix is unitary.
+* `Matrix.conjTranspose_map_ofReal`: a real matrix has `Xᴴ = Xᵀ` as a complex matrix.
+* `Matrix.transpose_mul_eq_transpose_mul_of_mem_unitaryGroup`: the real and imaginary parts of a
+  unitary frame `X + i Y` satisfy `Xᵀ Y = Yᵀ X`, so the frame spans a Lagrangian.
 * `Matrix.IsHermitian.map_ofReal`: a real symmetric matrix is Hermitian.
+* `Matrix.IsHermitian.map_re_map_ofReal`: a Hermitian symmetric complex matrix is real.
+* `Matrix.map_im_map_ofReal_of_transpose_eq`: for a symmetric complex matrix `Ω`, the complex
+  matrix of `Im Ω` is `(Ω - Ωᴴ) / 2i`.
+* `Matrix.conjTranspose_I_smul_one`: the conjugate transpose of `i·1` is `-(i·1)`.
+* `Matrix.map_ofReal_mul`, `Matrix.map_ofReal_mulVec`, `Matrix.map_ofReal_one`,
+  `Matrix.trace_map_ofReal`: the entrywise coercion is multiplicative, commutes with `mulVec`,
+  preserves the identity and commutes with the trace.
+* `Matrix.mulVec_re`, `Matrix.mulVec_im`: a real matrix acts on the real and imaginary parts of a
+  complex vector separately.
+* `Matrix.isUnit_map_ofReal_iff`: a real matrix is invertible exactly when it is invertible as a
+  complex matrix.
+* `Matrix.det_map_ofReal`: the determinant of a real matrix is unchanged as a complex matrix.
+* `Matrix.exists_det_add_smul_ne_zero`: if `X + i Y` is invertible, with `X` and `Y` real, then
+  so is `X + s Y` for some real `s`.
+* `Matrix.det_ne_zero_of_forall_eq_mul_ofReal`: a nonzero complex multiple of a real matrix with
+  nonzero determinant has nonzero determinant.
 * `Matrix.map_re_conjTranspose_mul_self_mul_map_ofReal`: the real Gram matrix of `M N` for a real
   matrix `N` is `Nᵀ Re (Mᴴ M) N`.
+* `Matrix.map_im_conjTranspose_mul_self_mul_map_ofReal`: likewise, the imaginary part of the Gram
+  matrix of `M N` is `Nᵀ Im (Mᴴ M) N`.
 * `Matrix.PosDef.map_re`: the real part of a positive definite complex matrix is positive
   definite.
+* `Matrix.PosDef.map_ofReal`: a real positive definite matrix is positive definite as a complex
+  matrix.
 * `Matrix.PosDef.map_re_conjTranspose_mul_self`: the real Gram matrix of a complex matrix with
   independent columns is positive definite.
+* `Matrix.PosSemidef.map_re`: the real part of a positive semidefinite complex matrix, over any
+  index type, is positive semidefinite.
 -/
 
 public section
@@ -39,19 +73,148 @@ namespace Matrix
 
 variable {l m n : Type*}
 
+/-- The complex image `O` of an orthogonal real matrix `O` satisfies `O Oᵀ = 1`. -/
+theorem map_ofReal_mul_transpose_map_ofReal_eq_one [Fintype n] [DecidableEq n] {O : Matrix n n ℝ}
+    (hO : O ∈ orthogonalGroup n ℝ) : O.map ((↑) : ℝ → ℂ) * (O.map ((↑) : ℝ → ℂ))ᵀ = 1 := by
+  rw [← transpose_map]
+  -- `N.map (↑)` is `Complex.ofRealHom.mapMatrix N`, which is multiplicative.
+  exact (map_mul Complex.ofRealHom.mapMatrix _ _).symm.trans
+    ((congrArg _ ((mem_orthogonalGroup_iff _ _).1 hO)).trans (map_one _))
+
 /-- An orthogonal real matrix is unitary as a complex matrix. -/
 theorem map_ofReal_mem_unitaryGroup [Fintype n] [DecidableEq n] {O : Matrix n n ℝ}
     (hO : O ∈ orthogonalGroup n ℝ) : O.map ((↑) : ℝ → ℂ) ∈ unitaryGroup n ℂ := by
-  rw [mem_orthogonalGroup_iff'] at hO
-  rw [mem_unitaryGroup_iff', star_eq_conjTranspose,
+  rw [mem_unitaryGroup_iff, star_eq_conjTranspose,
     ← conjTranspose_map _ fun _ ↦ (Complex.conj_ofReal _).symm,
-    conjTranspose_eq_transpose_of_trivial]
-  exact (map_mul Complex.ofRealHom.mapMatrix _ _).symm.trans ((congrArg _ hO).trans (map_one _))
+    conjTranspose_eq_transpose_of_trivial, transpose_map]
+  exact map_ofReal_mul_transpose_map_ofReal_eq_one hO
+
+/-- A real matrix, viewed as a complex matrix, has `Xᴴ = Xᵀ`. -/
+@[simp]
+theorem conjTranspose_map_ofReal (X : Matrix m n ℝ) :
+    (X.map ((↑) : ℝ → ℂ))ᴴ = (X.map ((↑) : ℝ → ℂ))ᵀ := by
+  ext i j
+  simp
+
+/-- **A unitary frame spans a Lagrangian.** If `X + i Y` is unitary, with `X` and `Y` real, then
+`Xᵀ Y = Yᵀ X`. -/
+theorem transpose_mul_eq_transpose_mul_of_mem_unitaryGroup [Fintype n] [DecidableEq n]
+    {X Y : Matrix n n ℝ}
+    (h : X.map ((↑) : ℝ → ℂ) + Complex.I • Y.map ((↑) : ℝ → ℂ) ∈ unitaryGroup n ℂ) :
+    Xᵀ * Y = Yᵀ * X := by
+  have h₁ := mem_unitaryGroup_iff'.1 h
+  ext i j
+  have h₂ := congrArg Complex.im (congrFun (congrFun h₁ i) j)
+  rw [Matrix.one_apply] at h₂
+  simp only [Matrix.mul_apply, star_eq_conjTranspose, conjTranspose_apply, Matrix.add_apply,
+    Matrix.smul_apply, Matrix.map_apply, Complex.im_sum] at h₂
+  simp only [Matrix.mul_apply, transpose_apply]
+  rw [← sub_eq_zero, ← Finset.sum_sub_distrib]
+  simpa [Complex.mul_im, apply_ite, sub_eq_add_neg] using h₂
 
 /-- A real symmetric matrix is Hermitian as a complex matrix. -/
 theorem IsHermitian.map_ofReal {A : Matrix n n ℝ} (hA : A.IsHermitian) :
     (A.map ((↑) : ℝ → ℂ)).IsHermitian :=
   hA.map _ fun _ ↦ by simp
+
+/-- A Hermitian complex matrix that is also symmetric has real entries: it is the complex matrix
+of its real part. -/
+theorem IsHermitian.map_re_map_ofReal {A : Matrix n n ℂ} (hA : A.IsHermitian) (hT : Aᵀ = A) :
+    (A.map Complex.re).map ((↑) : ℝ → ℂ) = A := by
+  ext i j
+  exact Complex.conj_eq_iff_re.1 ((hA.apply j i).trans (congrFun (congrFun hT i) j))
+
+/-- For a symmetric complex matrix `Ω`, the complex matrix of `Im Ω` is `(Ω - Ωᴴ) / 2i`. -/
+theorem map_im_map_ofReal_of_transpose_eq {Ω : Matrix n n ℂ} (h : Ωᵀ = Ω) :
+    (Ω.map Complex.im).map ((↑) : ℝ → ℂ) = (2 * Complex.I)⁻¹ • (Ω - Ωᴴ) := by
+  ext i j
+  have hij : Ω j i = Ω i j := by simpa using congrFun (congrFun h i) j
+  simp [hij, Complex.ext_iff, Complex.sub_conj]
+
+/-- The conjugate transpose of `i·1` is `-(i·1)`. -/
+theorem conjTranspose_I_smul_one [DecidableEq n] :
+    (Complex.I • (1 : Matrix n n ℂ))ᴴ = -(Complex.I • 1) := by
+  rw [conjTranspose_smul, conjTranspose_one, Complex.star_def, Complex.conj_I, neg_smul]
+
+/-- The entrywise coercion of real matrices to complex matrices is multiplicative. -/
+@[simp]
+theorem map_ofReal_mul [Fintype m] (X : Matrix l m ℝ) (Y : Matrix m n ℝ) :
+    (X * Y).map ((↑) : ℝ → ℂ) = X.map (↑) * Y.map (↑) :=
+  Matrix.map_mul (f := Complex.ofRealHom)
+
+/-- The entrywise coercion of real matrices to complex matrices commutes with `mulVec`. -/
+@[simp]
+theorem map_ofReal_mulVec [Fintype n] (X : Matrix m n ℝ) (z : n → ℝ) :
+    X.map ((↑) : ℝ → ℂ) *ᵥ (fun i ↦ (z i : ℂ)) = fun i ↦ ((X *ᵥ z) i : ℂ) :=
+  funext fun i ↦ (RingHom.map_mulVec Complex.ofRealHom X z i).symm
+
+/-- A real matrix sends the real parts of a complex vector `z` to the real parts of its image
+`X z`, with `X` viewed as a complex matrix. -/
+theorem mulVec_re [Fintype n] (X : Matrix m n ℝ) (z : n → ℂ) :
+    X *ᵥ (fun j ↦ (z j).re) = fun i ↦ ((X.map ((↑) : ℝ → ℂ) *ᵥ z) i).re := by
+  ext i
+  simp [mulVec, dotProduct, Complex.re_sum]
+
+/-- A real matrix sends the imaginary parts of a complex vector `z` to the imaginary parts of its
+image `X z`, with `X` viewed as a complex matrix. -/
+theorem mulVec_im [Fintype n] (X : Matrix m n ℝ) (z : n → ℂ) :
+    X *ᵥ (fun j ↦ (z j).im) = fun i ↦ ((X.map ((↑) : ℝ → ℂ) *ᵥ z) i).im := by
+  ext i
+  simp [mulVec, dotProduct, Complex.im_sum]
+
+/-- The entrywise coercion of the real identity matrix is the complex identity matrix. -/
+theorem map_ofReal_one [DecidableEq n] : (1 : Matrix n n ℝ).map ((↑) : ℝ → ℂ) = 1 :=
+  Matrix.map_one _ Complex.ofReal_zero Complex.ofReal_one
+
+/-- The trace of a real matrix, viewed as a complex matrix, is the coercion of its trace. -/
+@[simp]
+theorem trace_map_ofReal [Fintype n] (X : Matrix n n ℝ) :
+    trace (X.map ((↑) : ℝ → ℂ)) = ((trace X : ℝ) : ℂ) :=
+  (AddMonoidHom.map_trace Complex.ofRealHom X).symm
+
+/-- A real square matrix is invertible exactly when it is invertible as a complex matrix: the
+case `ℝ → ℂ` of `Matrix.isUnit_map_iff`. -/
+@[simp]
+theorem isUnit_map_ofReal_iff [Fintype n] [DecidableEq n] {M : Matrix n n ℝ} :
+    IsUnit (M.map ((↑) : ℝ → ℂ)) ↔ IsUnit M :=
+  isUnit_map_iff Complex.ofRealHom M
+
+/-- The determinant of the complex image of a real matrix is the image of its determinant. -/
+@[simp]
+theorem det_map_ofReal [Fintype n] [DecidableEq n] (M : Matrix n n ℝ) :
+    (M.map ((↑) : ℝ → ℂ)).det = M.det :=
+  (Complex.ofRealHom.map_det M).symm
+
+/-- For real matrices `X` and `Y` with `X + i Y` invertible, `X + s Y` is invertible for some real
+`s`: `det (X + s Y)` is a polynomial in `s` that does not vanish at `s = i`. -/
+theorem exists_det_add_smul_ne_zero [Fintype n] [DecidableEq n] {X Y : Matrix n n ℝ}
+    (h : (X.map ((↑) : ℝ → ℂ) + Complex.I • Y.map ((↑) : ℝ → ℂ)).det ≠ 0) :
+    ∃ s : ℝ, (X + s • Y).det ≠ 0 := by
+  let p : Polynomial ℝ :=
+    (X.map (Polynomial.C (R := ℝ)) + (Polynomial.X : Polynomial ℝ) • Y.map Polynomial.C).det
+  have heval (s : ℝ) : p.eval s = (X + s • Y).det := by
+    rw [← Polynomial.coe_evalRingHom, RingHom.map_det]
+    congr 1
+    ext i j
+    simp [mul_comm (Y i j)]
+  have haeval : Polynomial.aeval Complex.I p =
+      (X.map ((↑) : ℝ → ℂ) + Complex.I • Y.map ((↑) : ℝ → ℂ)).det := by
+    rw [← AlgHom.coe_toRingHom, RingHom.map_det]
+    congr 1
+    ext i j
+    simp [mul_comm _ Complex.I]
+  by_contra hcon
+  simp only [ne_eq, not_exists, not_not] at hcon
+  have hp : p = 0 := Polynomial.funext fun s ↦ by rw [heval, hcon, Polynomial.eval_zero]
+  exact h (by rw [← haeval, hp, map_zero])
+
+/-- A complex matrix whose entries are `c ≠ 0` times those of a real matrix with nonzero
+determinant has nonzero determinant. -/
+theorem det_ne_zero_of_forall_eq_mul_ofReal [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
+    {B : Matrix n n ℝ} {c : ℂ} (hc : c ≠ 0) (h : ∀ i j, A i j = c * B i j) (hB : B.det ≠ 0) :
+    A.det ≠ 0 := by
+  rw [show A = c • B.map ((↑) : ℝ → ℂ) from ext fun i j ↦ by simp [h], det_smul, det_map_ofReal]
+  exact mul_ne_zero (pow_ne_zero _ hc) (Complex.ofReal_ne_zero.2 hB)
 
 /-- The real Gram matrix `Re ((M N)ᴴ (M N))` of the columns of `M N`, for a real matrix `N`, is
 `Nᵀ Re (Mᴴ M) N`. -/
@@ -63,6 +226,18 @@ theorem map_re_conjTranspose_mul_self_mul_map_ofReal [Fintype m] [Fintype n] (M 
     conjTranspose_eq_transpose_of_trivial, Matrix.mul_assoc, ← Matrix.mul_assoc Mᴴ]
   exact ((map_algebraMap_mul Complex.reLm Nᵀ _).trans
     (congrArg (Nᵀ * ·) (map_mul_algebraMap Complex.reLm N (Mᴴ * M)))).trans
+      (Matrix.mul_assoc _ _ _).symm
+
+/-- The imaginary part `Im ((M N)ᴴ (M N))` of the Gram matrix of the columns of `M N`, for a real
+matrix `N`, is `Nᵀ Im (Mᴴ M) N`. -/
+theorem map_im_conjTranspose_mul_self_mul_map_ofReal [Fintype m] [Fintype n] (M : Matrix m n ℂ)
+    (N : Matrix n l ℝ) :
+    ((M * N.map ((↑) : ℝ → ℂ))ᴴ * (M * N.map ((↑) : ℝ → ℂ))).map Complex.im =
+      Nᵀ * (Mᴴ * M).map Complex.im * N := by
+  rw [conjTranspose_mul, ← conjTranspose_map _ fun _ ↦ (Complex.conj_ofReal _).symm,
+    conjTranspose_eq_transpose_of_trivial, Matrix.mul_assoc, ← Matrix.mul_assoc Mᴴ]
+  exact ((map_algebraMap_mul Complex.imLm Nᵀ _).trans
+    (congrArg (Nᵀ * ·) (map_mul_algebraMap Complex.imLm N (Mᴴ * M)))).trans
       (Matrix.mul_assoc _ _ _).symm
 
 /-- The real part of a positive definite complex matrix is positive definite. -/
@@ -81,10 +256,69 @@ theorem PosDef.map_re [Finite n] {K : Matrix n n ℂ} (hK : K.PosDef) :
     rw [← hre]
     exact (Complex.pos_iff.1 (hK.dotProduct_mulVec_pos hxc)).1
 
+/-- A real positive definite matrix is positive definite as a complex matrix: for `x = a + i b`,
+`x* Y x = aᵀ Y a + bᵀ Y b`. -/
+theorem PosDef.map_ofReal [Finite n] {Y : Matrix n n ℝ} (hY : Y.PosDef) :
+    (Y.map ((↑) : ℝ → ℂ)).PosDef := by
+  classical
+  have := Fintype.ofFinite n
+  refine PosDef.of_dotProduct_mulVec_pos hY.isHermitian.map_ofReal fun x hx ↦ ?_
+  set a : n → ℝ := fun i ↦ (x i).re
+  set b : n → ℝ := fun i ↦ (x i).im
+  have hab : a ≠ 0 ∨ b ≠ 0 := by
+    by_contra! h
+    exact hx (funext fun i ↦ Complex.ext (by simpa [a] using congrFun h.1 i)
+      (by simpa [b] using congrFun h.2 i))
+  have hsymm : ∀ i j, Y i j = Y j i := fun i j ↦ by
+    simpa using congrFun (congrFun hY.isHermitian.eq j) i
+  -- the cross terms cancel by symmetry of `Y`
+  have hcross : ∑ i, ∑ j, (a i * Y i j * b j - b i * Y i j * a j) = 0 := by
+    simp only [Finset.sum_sub_distrib]
+    rw [sub_eq_zero, Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
+      rw [hsymm i j]; ring
+  have key : star x ⬝ᵥ (Y.map ((↑) : ℝ → ℂ) *ᵥ x) =
+      ((a ⬝ᵥ (Y *ᵥ a) + b ⬝ᵥ (Y *ᵥ b) : ℝ) : ℂ) := by
+    apply Complex.ext
+    · simp only [dotProduct, mulVec, Finset.mul_sum, Pi.star_apply, map_apply, Complex.re_sum,
+        Complex.ofReal_re, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+      simp [a, b, Complex.mul_re, Complex.mul_im]
+    · have : (star x ⬝ᵥ (Y.map ((↑) : ℝ → ℂ) *ᵥ x)).im =
+          ∑ i, ∑ j, (a i * Y i j * b j - b i * Y i j * a j) := by
+        simp only [dotProduct, mulVec, Finset.mul_sum, Pi.star_apply, map_apply, Complex.im_sum]
+        refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+        simp only [RCLike.star_def, Complex.mul_im, Complex.mul_re, Complex.conj_re,
+          Complex.conj_im, Complex.ofReal_re, Complex.ofReal_im, a, b]
+        ring
+      rw [this, hcross, Complex.ofReal_im]
+  rw [key, Complex.zero_lt_real]
+  rcases hab with ha | hb
+  · exact add_pos_of_pos_of_nonneg (by simpa using hY.dotProduct_mulVec_pos ha)
+      (by simpa using hY.posSemidef.dotProduct_mulVec_nonneg b)
+  · exact add_pos_of_nonneg_of_pos (by simpa using hY.posSemidef.dotProduct_mulVec_nonneg a)
+      (by simpa using hY.dotProduct_mulVec_pos hb)
+
 /-- The real Gram matrix `Re (Mᴴ M)` of a complex matrix `M` with linearly independent columns is
 positive definite. -/
 theorem PosDef.map_re_conjTranspose_mul_self [Fintype m] [Fintype n] (M : Matrix m n ℂ)
     (hM : Function.Injective M.mulVec) : ((Mᴴ * M).map Complex.re).PosDef :=
   (PosDef.conjTranspose_mul_self M hM).map_re
+
+/-- The real part of a positive semidefinite complex matrix is positive semidefinite. The index type
+is arbitrary, so this applies to positive-definite kernels on any set. -/
+theorem PosSemidef.map_re {K : Matrix n n ℂ} (hK : K.PosSemidef) :
+    (K.map Complex.re).PosSemidef := by
+  -- Positive semidefiniteness is checked on finite principal submatrices.
+  refine posSemidef_iff_submatrix_finset.2 fun s ↦ ?_
+  have hs := posSemidef_iff_submatrix_finset.1 hK s
+  rw [submatrix_map]
+  refine .of_dotProduct_mulVec_nonneg (hs.isHermitian.map _ fun _ ↦ Complex.conj_re _)
+    fun x ↦ ?_
+  -- The real quadratic form at `x` is the real part of the complex one at `x` viewed in `ℂ`.
+  have hre : (star (fun i ↦ (x i : ℂ)) ⬝ᵥ (K.submatrix (↑) (↑) *ᵥ fun i ↦ (x i : ℂ))).re =
+      star x ⬝ᵥ ((K.submatrix (↑) (↑)).map Complex.re *ᵥ x) := by
+    simp [dotProduct, mulVec, Complex.re_sum, Finset.mul_sum]
+  exact hre ▸ (Complex.nonneg_iff.1 (hs.dotProduct_mulVec_nonneg _)).1
 
 end Matrix

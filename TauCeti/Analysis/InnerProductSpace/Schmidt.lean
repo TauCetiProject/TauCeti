@@ -50,6 +50,8 @@ are its right and left singular vectors.
   on vectors whose coordinates vanish outside or inside a set of indices.
 * `HilbertBasis.inner_eq_zero_of_apply_eq_zero`: the basis vectors with nonzero image are
   orthogonal to the kernel of `T`.
+* `HilbertBasis.adjoint_apply_apply`: between Hilbert spaces, each `bᵢ` is an eigenvector of
+  `T† T` with eigenvalue `‖T bᵢ‖²`.
 * `HilbertBasis.norm_sub_sum_rankOne_le`: the error of a finite truncation of the Schmidt series.
 * `Orthonormal.finite_setOf_le_norm_apply` and `Orthonormal.tendsto_norm_apply_cofinite`: for
   compact `T` and an orthonormal family `(vᵢ)`, only finitely many `‖T vᵢ‖` exceed any positive
@@ -149,7 +151,7 @@ theorem norm_apply_le_of_forall_inner_eq_zero
     ‖T x‖ ≤ c * ‖x‖ := by
   rcases lt_or_ge c 0 with hc0 | hc0
   · -- A negative bound forces every index into `s`, so that `x = 0`.
-    have hx0 : ‖x‖ ^ 2 = 0 := (b.hasSum_norm_sq_inner x).unique (by
+    have hx0 : ‖x‖ ^ 2 = 0 := (b.hasSum_norm_inner_sq x).unique (by
       convert hasSum_zero with i
       by_cases hi : i ∈ s
       · simp [hx i hi]
@@ -158,7 +160,7 @@ theorem norm_apply_le_of_forall_inner_eq_zero
   have hsq : ‖T x‖ ^ 2 ≤ (c * ‖x‖) ^ 2 := by
     rw [mul_pow]
     refine hasSum_le (fun i ↦ ?_) (b.hasSum_norm_sq_inner_mul_norm_sq_apply hT x)
-      ((b.hasSum_norm_sq_inner x).mul_left (c ^ 2))
+      ((b.hasSum_norm_inner_sq x).mul_left (c ^ 2))
     by_cases hi : i ∈ s
     · simp [hx i hi]
     · rw [mul_comm]
@@ -177,7 +179,7 @@ theorem mul_norm_le_norm_apply_of_forall_inner_eq_zero
   · exact (mul_nonpos_of_nonpos_of_nonneg hc0 (norm_nonneg _)).trans (norm_nonneg _)
   have hsq : (c * ‖x‖) ^ 2 ≤ ‖T x‖ ^ 2 := by
     rw [mul_pow]
-    refine hasSum_le (fun i ↦ ?_) ((b.hasSum_norm_sq_inner x).mul_left (c ^ 2))
+    refine hasSum_le (fun i ↦ ?_) ((b.hasSum_norm_inner_sq x).mul_left (c ^ 2))
       (b.hasSum_norm_sq_inner_mul_norm_sq_apply hT x)
     by_cases hi : i ∈ s
     · rw [mul_comm]
@@ -220,7 +222,7 @@ theorem norm_sub_sum_rankOne_le (hT : Pairwise fun i j ↦ ⟪T (b i), T (b j)�
   -- Dropping coordinates does not increase the norm.
   have hyx : ‖y‖ ≤ ‖x‖ := by
     refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp
-      (hasSum_le (fun i ↦ ?_) (b.hasSum_norm_sq_inner y) (b.hasSum_norm_sq_inner x))
+      (hasSum_le (fun i ↦ ?_) (b.hasSum_norm_inner_sq y) (b.hasSum_norm_inner_sq x))
     rw [hcoord i]
     split_ifs <;> simp
   rw [hy]
@@ -244,6 +246,21 @@ theorem hasSum_rankOne (hTc : IsCompactOperator T)
   refine le_of_lt (not_le.mp fun h ↦ hi (hs ?_))
   rw [← Finset.mem_coe, hN]
   exact h
+
+/-- **The basis vectors are eigenvectors of `T† T`.** If `T` sends the Hilbert basis `(bᵢ)` to
+pairwise orthogonal vectors, then `T† T bᵢ = ‖T bᵢ‖² bᵢ`. So whenever `T bᵢ ≠ 0`, `‖T bᵢ‖` is a
+singular value of `T` with right singular vector `bᵢ`. -/
+theorem adjoint_apply_apply [CompleteSpace E] [CompleteSpace F]
+    (hT : Pairwise fun i j ↦ ⟪T (b i), T (b j)⟫_𝕜 = 0) (i : ι) :
+    ContinuousLinearMap.adjoint T (T (b i)) = ((‖T (b i)‖ ^ 2 : ℝ) : 𝕜) • b i := by
+  apply b.repr.injective
+  ext j
+  rw [b.repr_apply_apply, b.repr_apply_apply, ContinuousLinearMap.adjoint_inner_right,
+    inner_smul_right]
+  rcases eq_or_ne j i with rfl | hji
+  · rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K, b.orthonormal.1 j]
+    simp
+  · rw [hT hji, b.orthonormal.inner_eq_zero hji, mul_zero]
 
 end HilbertBasis
 

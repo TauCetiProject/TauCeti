@@ -9,8 +9,10 @@ public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf
 public import Mathlib.Algebra.Category.Ring.Limits
 public import Mathlib.Topology.LocallyConstant.Algebra
+public import Mathlib.Topology.Sheaves.LocalPredicate
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 public import Mathlib.Topology.Sheaves.Stalks
+public import TauCeti.Topology.LocallyConstant.Fiber
 
 /-!
 # Sheaves of `R`-modules as modules over the sheaf of locally constant functions
@@ -31,6 +33,8 @@ through the constant functions. These constructions are inverse to each other.
 * `TopCat.locallyConstantRingCatSheaf X R`: the sheaf of rings of locally constant `R`-valued
   functions on `X`, and, for commutative `R`, `TopCat.locallyConstantSheaf X R`, the same sheaf as
   a sheaf of commutative rings.
+* `TopCat.locallyConstantAddCommGrpSheaf X R`: the same sheaf as a sheaf of abelian groups; for
+  `R = ℤ` it is the sheaf `ℤ_X` of locally constant integer-valued functions.
 * `TopCat.Sheaf.instModuleLocallyConstant`: the module structure over `LocallyConstant U R` on the
   sections over `U` of a sheaf of `R`-modules.
 * `TopCat.Sheaf.toLocallyConstantModule F`: a sheaf of `R`-modules as a sheaf of `R_X`-modules.
@@ -38,6 +42,9 @@ through the constant functions. These constructions are inverse to each other.
   `SheafOfModules.forgetToSheafModuleCat` and restriction of scalars along the constant functions.
 * `TopCat.sheafModuleCatEquivLocallyConstant X R`: the equivalence between sheaves of `R`-modules
   on `X` and sheaves of `R_X`-modules.
+* `TopCat.isLocallyConstantLocalPredicate v`: the local predicate on dependent functions `f`,
+  with `f x : T x`, asking that `x ↦ v x (f x)` be locally constant. Its subsheaves of types are
+  the sheaves of locally constant sections of a family of types.
 
 ## Main results
 
@@ -92,16 +99,16 @@ theorem isSheaf_locallyConstantRingCatPresheaf : (locallyConstantRingCatPresheaf
   -- The sections of `locallyConstantRingCatPresheaf X R` over `U i` are `LocallyConstant (U i) R`,
   -- but only up to unfolding `RingCat.of`; restate `sf` so that its members coerce to functions.
   change ∀ i, LocallyConstant (U i) R at sf
-  have hmem (x : ↥(iSup U)) : ∃ i, x.1 ∈ U i := Opens.mem_iSup.mp x.2
+  have hmem (x : ↥(iSup U)) : ∃ i, x.val ∈ U i := Opens.mem_iSup.mp x.property
   let g : ↥(iSup U) → R := fun x ↦ sf (hmem x).choose ⟨x, (hmem x).choose_spec⟩
-  have hg (i : ι) (x : ↥(iSup U)) (hx : x.1 ∈ U i) : g x = sf i ⟨x, hx⟩ := by
+  have hg (i : ι) (x : ↥(iSup U)) (hx : x.val ∈ U i) : g x = sf i ⟨x, hx⟩ := by
     have h := hsf (hmem x).choose i
     simp only [locallyConstantRingCatPresheaf_map_apply] at h
     exact DFunLike.congr_fun (F := LocallyConstant ↥(U (hmem x).choose ⊓ U i) R) h
       ⟨x, (hmem x).choose_spec, hx⟩
   have hj (i : ι) : Topology.IsOpenEmbedding
       (Set.inclusion (Opens.leSupr U i).le : U i → ↥(iSup U)) :=
-    .inclusion _ ((U i).isOpen.preimage continuous_subtype_val)
+    .inclusion _ ((U i).isOpen.preimage continuous_subtypeVal)
   have hgc : IsLocallyConstant g := by
     refine (IsLocallyConstant.iff_eventually_eq g).mpr fun x ↦ ?_
     obtain ⟨i, hx⟩ := hmem x
@@ -111,11 +118,11 @@ theorem isSheaf_locallyConstantRingCatPresheaf : (locallyConstantRingCatPresheaf
       Filter.eventually_map]
     filter_upwards [(IsLocallyConstant.iff_eventually_eq _).mp (sf i).isLocallyConstant
       ⟨x, hx⟩] with z hz
-    rw [hg i _ z.2, hg i _ hx]
+    rw [hg i _ z.property, hg i _ hx]
     exact hz
   refine ⟨(⟨g, hgc⟩ : LocallyConstant ↥(iSup U) R), fun i ↦ ?_, fun t ht ↦ ?_⟩
   · refine LocallyConstant.ext fun x ↦ ?_
-    exact hg i ⟨x.1, (Opens.leSupr U i).le x.2⟩ x.2
+    exact hg i ⟨x.val, (Opens.leSupr U i).le x.property⟩ x.property
   · refine LocallyConstant.ext fun x ↦ ?_
     obtain ⟨i, hx⟩ := hmem x
     have h := DFunLike.congr_fun (F := LocallyConstant (U i) R) (ht i) ⟨x, hx⟩
@@ -160,6 +167,27 @@ lemma locallyConstantRingCatSheafMap_comp (φ : R →+* S) (ψ : S →+* T) :
       locallyConstantRingCatSheafMap X φ ≫ locallyConstantRingCatSheafMap X ψ := by
   ext
   rfl
+
+variable (R) in
+/-- The sheaf of abelian groups of locally constant `R`-valued functions on `X`: the sheaf `R_X` of
+rings of `TopCat.locallyConstantRingCatSheaf` with its additive structure. For `R = ℤ` this is the
+sheaf `ℤ_X` of locally constant integer-valued functions, the kernel of the exponential map of
+smooth functions with values in a circle. -/
+@[expose] def locallyConstantAddCommGrpSheaf : X.Sheaf AddCommGrpCat.{u} :=
+  (sheafCompose _ (forget₂ RingCat AddCommGrpCat.{u})).obj (locallyConstantRingCatSheaf X R)
+
+variable (R) in
+@[simp]
+theorem locallyConstantAddCommGrpSheaf_obj_obj (U : (Opens X)ᵒᵖ) :
+    (locallyConstantAddCommGrpSheaf X R).obj.obj U = AddCommGrpCat.of (LocallyConstant U.unop R) :=
+  (rfl)
+
+variable {X} in
+@[simp]
+theorem locallyConstantAddCommGrpSheaf_obj_map_apply {U V : (Opens X)ᵒᵖ} (i : U ⟶ V)
+    (f : LocallyConstant U.unop R) :
+    (locallyConstantAddCommGrpSheaf X R).obj.map i f =
+      f.comap ⟨Set.inclusion i.unop.le, continuous_inclusion i.unop.le⟩ := (rfl)
 
 end Ring
 
@@ -223,27 +251,7 @@ namespace Sheaf
 
 variable {X R} [Ring R]
 
-/-- The fiber of a locally constant function on an open `U` over `r`, as an open subset of `X`. -/
-private def fiberOpen {U : Opens X} (f : LocallyConstant U R) (r : R) : Opens X :=
-  ⟨Subtype.val '' {x | f x = r},
-    U.isOpen.isOpenMap_subtype_val _ (f.isLocallyConstant.isOpen_fiber r)⟩
-
-omit [Ring R] in
-private lemma fiberOpen_le {U : Opens X} (f : LocallyConstant U R) (r : R) :
-    fiberOpen f r ≤ U := by
-  rintro _ ⟨x, -, rfl⟩
-  exact x.2
-
-omit [Ring R] in
-private lemma mem_fiberOpen {U : Opens X} (f : LocallyConstant U R) {x : X} (hx : x ∈ U) :
-    x ∈ fiberOpen f (f ⟨x, hx⟩) :=
-  ⟨⟨x, hx⟩, rfl, rfl⟩
-
-omit [Ring R] in
-private lemma apply_eq_of_mem_fiberOpen {U : Opens X} (f : LocallyConstant U R) {r : R} {x : X}
-    (h : x ∈ fiberOpen f r) (hx : x ∈ U) : f ⟨x, hx⟩ = r := by
-  obtain ⟨y, hy, rfl⟩ := h
-  exact hy
+open LocallyConstant (fiberOpen fiberOpen_le mem_fiberOpen apply_eq_of_mem_fiberOpen)
 
 variable (F : X.Sheaf (ModuleCat.{u} R))
 
@@ -322,7 +330,7 @@ theorem map_smul_locallyConstant {U V : Opens X} (i : V ⟶ U) (f : LocallyConst
 /-- `f • s` is characterised by its restrictions: it is the section whose restriction to any open
 `V ⊆ U` on which `f` is constant with value `r` is the restriction of `r • s`. -/
 theorem eq_smul_iff {U : Opens X} (f : LocallyConstant U R) (s t : F.presheaf.obj (op U)) :
-    t = f • s ↔ ∀ (V : Opens X) (i : V ⟶ U) (r : R), (∀ x : V, f ⟨x.1, i.le x.2⟩ = r) →
+    t = f • s ↔ ∀ (V : Opens X) (i : V ⟶ U) (r : R), (∀ x : V, f ⟨x.val, i.le x.property⟩ = r) →
       F.presheaf.map i.op t = r • F.presheaf.map i.op s := by
   refine ⟨?_, fun h ↦ Presheaf.section_ext F _ _ _ fun x hx ↦ ?_⟩
   · rintro rfl V i r hr
@@ -330,7 +338,7 @@ theorem eq_smul_iff {U : Opens X} (f : LocallyConstant U R) (s t : F.presheaf.ob
     congr 1
     exact LocallyConstant.ext hr
   · have hV := h _ (homOfLE (fiberOpen_le f (f ⟨x, hx⟩))) _
-      fun y ↦ apply_eq_of_mem_fiberOpen f y.2 _
+      fun y ↦ apply_eq_of_mem_fiberOpen f y.property _
     rw [germ_smul, germ_eq_germ_res_fiberOpen F f t, hV, map_smul, ← germ_eq_germ_res_fiberOpen]
 
 variable {F} in
@@ -549,5 +557,33 @@ theorem sheafModuleCatEquivLocallyConstant_counitIso_app
     (sheafModuleCatEquivLocallyConstant X R).counitIso.app M =
       M.restrictToConstantsToLocallyConstantModuleIso :=
   (rfl)
+
+end TopCat
+
+namespace TopCat
+
+variable {X : TopCat.{u}}
+
+/-- Dependent functions `f`, with `f x : T x`, whose values become locally constant after applying
+`v x : T x → α`. -/
+def isLocallyConstantLocalPredicate {T : X → Type*} {α : Type*} (v : ∀ x, T x → α) :
+    LocalPredicate T where
+  pred {U} f := IsLocallyConstant fun x : U ↦ v x (f x)
+  res {U V} i f hf := hf.comp_continuous (Opens.isOpenEmbedding_of_le i.le).continuous
+  locality {U} f hf := by
+    refine (IsLocallyConstant.iff_eventually_eq _).2 fun x ↦ ?_
+    obtain ⟨V, hxV, i, hV⟩ := hf x
+    -- transport the neighbourhood filter of `x` along the open inclusion of `V` into `U`
+    have hx : Set.inclusion i.le ⟨x, hxV⟩ = x := rfl
+    rw [← hx, ← (Opens.isOpenEmbedding_of_le i.le).map_nhds_eq, Filter.eventually_map]
+    exact (IsLocallyConstant.iff_eventually_eq _).1 hV ⟨x, hxV⟩
+
+/-- A dependent function satisfies `TopCat.isLocallyConstantLocalPredicate v` exactly when its
+values become locally constant after applying `v`. -/
+@[simp]
+theorem isLocallyConstantLocalPredicate_pred {T : X → Type*} {α : Type*} (v : ∀ x, T x → α)
+    {U : Opens X} (f : ∀ x : U, T x) :
+    (isLocallyConstantLocalPredicate v).pred f ↔ IsLocallyConstant fun x : U ↦ v x (f x) :=
+  Iff.rfl
 
 end TopCat

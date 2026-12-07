@@ -37,7 +37,8 @@ When the groups are abelian this orbit set is the cokernel of the shift map
 
 * `TauCeti.GroupTower`: a tower of groups, given by its transition homomorphisms.
 * `TauCeti.GroupTower.Twisted`: the product `∏ₙ Gₙ` with the twisted action of `∏ₙ Gₙ`.
-* `TauCeti.GroupTower.lim`: the subgroup of compatible families.
+* `TauCeti.GroupTower.lim`: the subgroup of compatible families, with its coordinate projections
+  `TauCeti.GroupTower.proj` and the universal property `TauCeti.GroupTower.lift`.
 * `TauCeti.GroupTower.limOne`: the orbit set of the twisted action, pointed by the orbit of `1`.
 * `TauCeti.GroupTower.Hom`: morphisms of towers, with the induced maps `Hom.limMap` and
   `Hom.limOneMap`.
@@ -112,6 +113,50 @@ def lim : Subgroup (∀ n, G n) where
 @[simp]
 lemma mem_lim {g : ∀ n, G n} : g ∈ r.lim ↔ ∀ n, r n (g (n + 1)) = g n :=
   Iff.rfl
+
+/-- The projection `lim G →* Gₙ` to the `n`-th coordinate. -/
+def proj (n : ℕ) : r.lim →* G n :=
+  (Pi.evalMonoidHom G n).comp r.lim.subtype
+
+@[simp]
+lemma proj_apply (n : ℕ) (g : r.lim) : r.proj n g = (g : ∀ n, G n) n :=
+  (rfl)
+
+/-- The transition map carries the `(n + 1)`-st coordinate of a compatible family to its
+`n`-th coordinate. -/
+@[simp]
+lemma map_coe_succ (n : ℕ) (g : r.lim) : r n ((g : ∀ n, G n) (n + 1)) = (g : ∀ n, G n) n :=
+  g.property n
+
+/-- Two compatible families are equal when all their coordinates agree. -/
+@[ext]
+lemma lim_ext {g g' : r.lim} (h : ∀ n, r.proj n g = r.proj n g') : g = g' :=
+  Subtype.ext (funext h)
+
+section Lift
+
+variable {M : Type*} [MulOneClass M]
+
+/-- The homomorphism into `lim G` determined by homomorphisms `fₙ : M →* Gₙ` with
+`rₙ ∘ fₙ₊₁ = fₙ`: the universal property of the limit. -/
+def lift (f : ∀ n, M →* G n) (hf : ∀ n x, r n (f (n + 1) x) = f n x) : M →* r.lim :=
+  (MonoidHom.pi f).codRestrict r.lim fun x n ↦ hf n x
+
+@[simp]
+lemma coe_lift_apply (f : ∀ n, M →* G n) (hf : ∀ n x, r n (f (n + 1) x) = f n x) (x : M)
+    (n : ℕ) : (r.lift f hf x : ∀ n, G n) n = f n x :=
+  (rfl)
+
+/-- Homomorphisms into `lim G` agree when all their coordinates agree. -/
+lemma hom_ext {φ ψ : M →* r.lim} (h : ∀ n, (r.proj n).comp φ = (r.proj n).comp ψ) : φ = ψ :=
+  MonoidHom.ext fun x ↦ r.lim_ext fun n ↦ DFunLike.congr_fun (h n) x
+
+/-- `lift` is the only homomorphism into `lim G` with coordinates `fₙ`. -/
+lemma eq_lift (f : ∀ n, M →* G n) (hf : ∀ n x, r n (f (n + 1) x) = f n x) {φ : M →* r.lim}
+    (h : ∀ n, (r.proj n).comp φ = f n) : φ = r.lift f hf :=
+  r.hom_ext fun n ↦ (h n).trans (MonoidHom.ext fun x ↦ by simp)
+
+end Lift
 
 /-- The nonabelian `lim¹` of a tower of groups: the orbit set of the twisted action of `∏ₙ Gₙ`
 on `∏ₙ Gₙ`. It is a pointed set, pointed by the orbit of the identity family. -/
@@ -270,7 +315,7 @@ lemma Hom.comp_app (f : Hom r s) (f' : Hom s t) (n : ℕ) :
 /-- The homomorphism `lim G →* lim H` induced by a morphism of towers. -/
 def Hom.limMap (f : Hom r s) : r.lim →* s.lim :=
   ((MonoidHom.piMap f.app).comp r.lim.subtype).codRestrict s.lim fun g n ↦ by
-    simp [r.mem_lim.1 g.2 n]
+    simp [r.mem_lim.1 g.property n]
 
 @[simp]
 lemma Hom.coe_limMap_apply (f : Hom r s) (g : r.lim) (n : ℕ) :
@@ -321,13 +366,13 @@ lemma Hom.limOneMap_one (f : Hom r s) : f.limOneMap 1 = 1 := by
 @[simp]
 lemma Hom.limOneMap_id : (Hom.id r).limOneMap = _root_.id := by
   ext x
-  induction x using Quotient.inductionOn'
+  induction x using Quotient.inductionOn
   rfl
 
 lemma Hom.limOneMap_comp (f : Hom r s) (f' : Hom s t) :
     (f.comp f').limOneMap = f'.limOneMap ∘ f.limOneMap := by
   ext x
-  induction x using Quotient.inductionOn'
+  induction x using Quotient.inductionOn
   rfl
 
 end GroupTower

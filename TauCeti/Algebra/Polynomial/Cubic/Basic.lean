@@ -27,6 +27,10 @@ using Mathlib's expansion `Cubic.prod_X_sub_C_eq`.
 * `TauCeti.Polynomial.add_add_eq_and_mul_add_mul_add_mul_eq`: if
   `(X - a)(X - b)(X - c) = (X - a')(X - b')(X - c')`, then `a + b + c = a' + b' + c'` and
   `ab + ac + bc = a'b' + a'c' + b'c'`.
+* `Cubic.map_a`, `Cubic.map_b`, `Cubic.map_c`, `Cubic.map_d` and `Cubic.discr_map`: mapping the
+  coefficients of a cubic along a ring homomorphism maps its coefficients and its discriminant.
+* `Cubic.map_map`: successive coefficient maps agree with mapping along the composite ring
+  homomorphism.
 -/
 
 public section
@@ -51,6 +55,54 @@ theorem Monic.eq_X_pow_three_add {g : R[X]} (hmonic : g.Monic) (hdeg : g.natDegr
   rwa [show g.coeff 3 = 1 from hdeg ▸ hmonic.coeff_natDegree, C_1, one_mul] at h
 
 end Polynomial
+
+namespace Cubic
+
+section Map
+
+variable {R S : Type*}
+
+section Semiring
+
+variable [Semiring R] [Semiring S] (φ : R →+* S) (P : Cubic R)
+
+/-- The `X ^ 3` coefficient of `P.map φ` is `φ` applied to that of `P`. -/
+@[simp]
+theorem map_a : (P.map φ).a = φ P.a :=
+  rfl
+
+/-- The `X ^ 2` coefficient of `P.map φ` is `φ` applied to that of `P`. -/
+@[simp]
+theorem map_b : (P.map φ).b = φ P.b :=
+  rfl
+
+/-- The `X` coefficient of `P.map φ` is `φ` applied to that of `P`. -/
+@[simp]
+theorem map_c : (P.map φ).c = φ P.c :=
+  rfl
+
+/-- The constant coefficient of `P.map φ` is `φ` applied to that of `P`. -/
+@[simp]
+theorem map_d : (P.map φ).d = φ P.d :=
+  rfl
+
+/-- Mapping a cubic's coefficients along two ring homomorphisms agrees with mapping along their
+composition. -/
+@[simp]
+theorem map_map {T : Type*} [Semiring T] (ψ : S →+* T) : (P.map φ).map ψ = P.map (ψ.comp φ) := by
+  ext <;> simp only [map_a, map_b, map_c, map_d, RingHom.comp_apply]
+
+end Semiring
+
+/-- The discriminant commutes with mapping the coefficients along a ring homomorphism. -/
+@[simp]
+theorem discr_map [Ring R] [Ring S] (φ : R →+* S) (P : Cubic R) :
+    (P.map φ).discr = φ P.discr := by
+  simp [discr, map_ofNat]
+
+end Map
+
+end Cubic
 
 namespace TauCeti.Polynomial
 

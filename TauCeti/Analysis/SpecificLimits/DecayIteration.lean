@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -37,7 +37,16 @@ theorem and Campanato's characterization of Hölder continuity turn into Hölder
 
 * `TauCeti.exists_le_mul_div_rpow_mul_add_mul_rpow_of_le_mul_add`: the iteration lemma.
 * `TauCeti.exists_le_mul_rpow_of_essOsc_step`: the iteration lemma for an oscillation function with
-  an additive inhomogeneity, turned into a bound `φ s ≤ C (s / R)^β (Q + R^γ F)`.
+  an additive inhomogeneity, turned into a bound `φ s ≤ C (s / R)^β (Q + R^γ F)` for every
+  `β < α₀` with `β ≤ γ`.
+* `TauCeti.one_sub_mul_pow_mul_add_le_pow_succ_mul`,
+  `TauCeti.div_pow_rpow_le_rpow_mul_pow` and `TauCeti.pow_le_div_rpow_logb`: the bookkeeping of
+  a geometric iteration along the radii `R / bʲ`, in which the bound shrinks by `1 - δ` and an
+  additive datum term `(R / bʲ)^γ` by `b^(-γ)` at each step, so that the bound decays like `qʲ` for
+  every `q > max (1 - δ) b^(-γ)`, and the passage from the radii `R / bʲ` to a power `(ρ / R)^α` of
+  an arbitrary radius.
+* `TauCeti.max_one_sub_inv_rpow_lt_inv_rpow`: every exponent `α` below `log_b (1 / (1 - δ))` and
+  `γ` gives a ratio `q = b^(-α) > max (1 - δ) b^(-γ)`.
 
 ## References
 
@@ -219,34 +228,94 @@ private theorem oscillation_decay_bound_aux {C₁ K D β γ s R R₁ F Q M₀ B 
     _ = _ := by ring
 
 /-- The iteration step of the interior oscillation estimate, as a statement about the essential
-oscillation `φ` alone. If `φ s ≤ C₀ (s/ρ)^α₀ φ ρ + K ρ^γ F` for `s ≤ ρ ≤ R / 2`, with `φ`
-nonnegative and monotone on `(0, R/2]` and `φ (R / 2) ≤ 2 D (Q + R^γ F)`, then
-`φ s ≤ C (s / R)^β (Q + R^γ F)` for `s ≤ R / 2`, where `β < α₀` and `C > 0` depend only on
-`α₀`, `C₀`, `K`, `D` and `γ`. -/
-theorem exists_le_mul_rpow_of_essOsc_step {α₀ C₀ K D γ : ℝ} (hα₀ : 0 < α₀) (hC₀ : 0 ≤ C₀)
-    (hK : 0 ≤ K) (hD : 0 ≤ D) (hγ : 0 < γ) :
-    ∃ β C : ℝ, 0 < β ∧ β < α₀ ∧ 0 < C ∧ ∀ {φ : ℝ → ℝ} {R s Q F : ℝ}, 0 < s → s ≤ R / 2 →
+oscillation `φ` alone. Let `0 < β < α₀` with `β ≤ γ`. If `φ s ≤ C₀ (s/ρ)^α₀ φ ρ + K ρ^γ F` for
+`s ≤ ρ ≤ R / 2`, with `φ` nonnegative and monotone on `(0, R/2]` and
+`φ (R / 2) ≤ 2 D (Q + R^γ F)`, then `φ s ≤ C (s / R)^β (Q + R^γ F)` for `s ≤ R / 2`, where `C > 0`
+depends only on `α₀`, `C₀`, `K`, `D`, `γ` and `β`. So the decay rate `α₀` of the comparison step
+is lost only by an arbitrarily small amount, and not at all below the datum exponent `γ`. -/
+theorem exists_le_mul_rpow_of_essOsc_step {α₀ C₀ K D γ β : ℝ} (hC₀ : 0 ≤ C₀) (hK : 0 ≤ K)
+    (hD : 0 ≤ D) (hβ : 0 < β) (hβα : β < α₀) (hβγ : β ≤ γ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {φ : ℝ → ℝ} {R s Q F : ℝ}, 0 < s → s ≤ R / 2 →
       0 ≤ Q → 0 ≤ F → MonotoneOn φ (Ioc 0 (R / 2)) → (∀ ρ ∈ Ioc 0 (R / 2), 0 ≤ φ ρ) →
       φ (R / 2) ≤ 2 * (D * (Q + R ^ γ * F)) →
       (∀ s ρ, 0 < s → s ≤ ρ → ρ ≤ R / 2 → φ s ≤ C₀ * (s / ρ) ^ α₀ * φ ρ + K * ρ ^ γ * F) →
       φ s ≤ C * (s / R) ^ β * (Q + R ^ γ * F) := by
-  obtain ⟨β, hβdef⟩ : ∃ β : ℝ, β = min γ (α₀ / 2) := ⟨_, rfl⟩
-  have hβ : 0 < β := hβdef ▸ lt_min hγ (half_pos hα₀)
-  have hβγ : β ≤ γ := hβdef ▸ min_le_left _ _
-  have hβα : β < α₀ := hβdef ▸ (min_le_right _ _).trans_lt (half_lt_self hα₀)
+  have hγ : 0 < γ := hβ.trans_le hβγ
   obtain ⟨ε₀, C₁, hε₀, hC₁, hiter⟩ :=
     exists_le_mul_div_rpow_mul_add_mul_rpow_of_le_mul_add hC₀ hβα hβα
-  refine ⟨β, max 1 (C₁ * 2 ^ β * (2 * D + K)), hβ, hβα, by positivity, ?_⟩
+  refine ⟨max 1 (C₁ * 2 ^ β * (2 * D + K)), by positivity, ?_⟩
   intro φ R s Q F hs hsR hQ hF hmono hφ0 hφR₁ hstep
   have hR : 0 < R := by linarith only [hs, hsR]
   have hB : 0 ≤ K * F * (R / 2) ^ (γ - β) := by positivity
   have hfin := hiter hB hε₀.le hmono hφ0 (fun s ρ hs hsρ hρ => (hstep s ρ hs hsρ hρ).trans <| by
-      have := Real.rpow_le_rpow_sub_mul_rpow (hs.trans_le hsρ) hρ hβγ
       have := hs.trans_le hsρ
+      have := Real.rpow_le_rpow_sub_mul_rpow this (Real.rpow_le_rpow this.le hρ (sub_nonneg.2 hβγ))
       calc _ ≤ C₀ * (s / ρ) ^ α₀ * φ ρ + K * ((R / 2) ^ (γ - β) * ρ ^ β) * F := by gcongr
         _ = _ := by ring) s (R / 2) hs hsR le_rfl
   refine (oscillation_decay_bound_aux hs hR rfl hγ hK hD hF hQ hC₁.le hfin hφR₁ rfl rfl).trans ?_
   gcongr
   exact le_max_right _ _
+
+/-- One step of a geometric iteration with an additive datum term multiplies the bound by any
+`q > q₁`: if `1 - δ ≤ q₁` with `0 ≤ q₁ < q` and the datum term `A` is at most `q₁ʲ E`, then with
+`X = M + E / (q - q₁)`, `(1 - δ) qʲ X + A ≤ qʲ⁺¹ X`. -/
+theorem one_sub_mul_pow_mul_add_le_pow_succ_mul {δ q₁ q M E A : ℝ} (j : ℕ)
+    (hq₁δ : 1 - δ ≤ q₁) (hq₁0 : 0 ≤ q₁) (hq₁q : q₁ < q) (hM : 0 ≤ M) (hE : 0 ≤ E)
+    (hA : A ≤ q₁ ^ j * E) :
+    (1 - δ) * (q ^ j * (M + E / (q - q₁))) + A ≤ q ^ (j + 1) * (M + E / (q - q₁)) := by
+  have hqq : 0 < q - q₁ := sub_pos.2 hq₁q
+  have hq : 0 ≤ q ^ j := pow_nonneg (hq₁0.trans hq₁q.le) j
+  set X : ℝ := M + E / (q - q₁)
+  have hX : 0 ≤ X := by positivity
+  -- `q₁ X + E ≤ q X`, since `(q - q₁) X ≥ E`.
+  have hkey : q₁ * X + E ≤ q * X := by
+    have : E ≤ (q - q₁) * X := by
+      rw [mul_add, mul_div_cancel₀ _ hqq.ne']
+      nlinarith
+    linarith
+  have hq₁q : q₁ ^ j ≤ q ^ j := pow_le_pow_left₀ hq₁0 hq₁q.le j
+  calc (1 - δ) * (q ^ j * X) + A ≤ q₁ * (q ^ j * X) + q ^ j * E :=
+        add_le_add (mul_le_mul_of_nonneg_right hq₁δ (mul_nonneg hq hX))
+          (hA.trans (mul_le_mul_of_nonneg_right hq₁q hE))
+    _ = q ^ j * (q₁ * X + E) := by ring
+    _ ≤ q ^ j * (q * X) := mul_le_mul_of_nonneg_left hkey hq
+    _ = q ^ (j + 1) * X := by ring
+
+/-- A datum term along the radii `R / bʲ` decays geometrically: if `b^(-γ) ≤ q`, then
+`(R / bʲ)^γ ≤ R^γ qʲ`. -/
+theorem div_pow_rpow_le_rpow_mul_pow {R b γ q : ℝ} (hR : 0 ≤ R) (hb : 0 < b) (hq : (b ^ γ)⁻¹ ≤ q)
+    (j : ℕ) :
+    (R / b ^ j) ^ γ ≤ R ^ γ * q ^ j := by
+  calc (R / b ^ j) ^ γ = R ^ γ * ((b ^ γ)⁻¹) ^ j := by
+        rw [Real.div_rpow hR (by positivity), ← Real.rpow_pow_comm hb.le, inv_pow,
+          div_eq_mul_inv]
+    _ ≤ R ^ γ * q ^ j := by gcongr
+
+/-- Passing from the radii `R / bᵏ` to arbitrary radii: if `R / ρ ≤ bᵏ` with `b > 1` and
+`0 < q ≤ 1`, then `qᵏ ≤ (ρ / R)^α` for `α = log_b (1 / q) ≥ 0`. -/
+theorem pow_le_div_rpow_logb {b q ρ R : ℝ} {k : ℕ} (hb : 1 < b) (hq0 : 0 < q) (hq1 : q ≤ 1)
+    (hρ : 0 < ρ) (hR : 0 < R) (hk : R / ρ ≤ b ^ k) :
+    q ^ k ≤ (ρ / R) ^ Real.logb b q⁻¹ := by
+  have hb0 : 0 < b := one_pos.trans hb
+  set α : ℝ := Real.logb b q⁻¹
+  have hbα : (b ^ k) ^ α = q⁻¹ ^ k := by
+    rw [← Real.rpow_pow_comm hb0.le, Real.rpow_logb hb0 hb.ne' (inv_pos.2 hq0)]
+  have hle : (b ^ k)⁻¹ ≤ ρ / R := by
+    rw [inv_le_comm₀ (by positivity) (by positivity), inv_div]
+    exact hk
+  have hα : 0 ≤ α := Real.logb_nonneg hb ((one_le_inv₀ hq0).2 hq1)
+  calc q ^ k = ((b ^ k) ^ α)⁻¹ := by rw [hbα, inv_pow, inv_inv]
+    _ = ((b ^ k)⁻¹) ^ α := (Real.inv_rpow (by positivity) _).symm
+    _ ≤ (ρ / R) ^ α := Real.rpow_le_rpow (by positivity) hle hα
+
+/-- The ratio of a geometric decay with exponent `α`: if `b > 1`, `1 - δ > 0`, `α` lies below
+`log_b (1 / (1 - δ))` and `α < γ`, then `b^(-α)` lies strictly above both the factor `1 - δ` and
+`b^(-γ)`. -/
+theorem max_one_sub_inv_rpow_lt_inv_rpow {b δ α γ : ℝ} (hb : 1 < b) (hδ : 0 < 1 - δ)
+    (hαδ : α < Real.logb b (1 - δ)⁻¹) (hαγ : α < γ) :
+    max (1 - δ) (b ^ γ)⁻¹ < (b ^ α)⁻¹ :=
+  max_lt ((lt_inv_comm₀ hδ (by positivity)).2
+      ((Real.lt_logb_iff_rpow_lt hb (inv_pos.2 hδ)).1 hαδ))
+    ((inv_lt_inv₀ (by positivity) (by positivity)).2 (Real.rpow_lt_rpow_of_exponent_lt hb hαγ))
 
 end TauCeti

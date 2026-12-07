@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Free
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExtensionByZero
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
+import TauCeti.AlgebraicGeometry.Modules.Sections
 
 /-!
 # Restriction of module sheaves preserves limits, injectives, and free modules
@@ -25,28 +26,72 @@ injectivity of their terms. Being a left adjoint that preserves the structure sh
 also sends free module sheaves to free module sheaves on the same generators.
 
 A module sheaf is zero exactly when its restrictions to the members of an open cover are zero
-(`AlgebraicGeometry.Scheme.Modules.isZero_iff_of_iSup_eq_top`), by the sheaf condition.
+(`AlgebraicGeometry.Scheme.Modules.isZero_iff_of_iSup_eq_top`), and two morphisms of module sheaves
+agree when their restrictions to the members of an open cover agree
+(`AlgebraicGeometry.Scheme.Modules.hom_ext_of_iSup_eq_top`), both by the sheaf condition.
+Global sections of the restriction to an open `U` are sections over `U`
+(`AlgebraicGeometry.Scheme.Modules.restrictAppTopIso`), naturally in the module.
+Restriction along an open immersion factors through restriction to its open image
+(`AlgebraicGeometry.Scheme.Modules.restrictFunctorOpensRangeIso`).
 Restriction to an open `U` only sees sections over opens contained in `U`: a morphism that is an
 isomorphism on those sections restricts to an isomorphism
 (`AlgebraicGeometry.Scheme.Modules.isIso_restrictFunctor_map_of_isIso_app`), and over them the
 unit of the restriction--pushforward adjunction is an isomorphism on sections
-(`AlgebraicGeometry.Scheme.Modules.isIso_restrictAdjunction_unit_app_app`). Restriction along an
-isomorphism of schemes reflects isomorphisms, a morphism that is an isomorphism over an open is
-one over every smaller open and, along an open immersion, exactly when it is one over the image,
-a submodule containing one that is everything over an open is everything over it, and restriction
-to the slice site over an open preserves epimorphisms.
+(`AlgebraicGeometry.Scheme.Modules.isIso_restrictAdjunction_unit_app_app`), so the unit is an
+isomorphism along an open immersion with full image
+(`AlgebraicGeometry.Scheme.Modules.isIso_restrictAdjunction_unit_app_of_opensRange_eq_top`);
+along an open immersion from an empty scheme the unit is zero
+(`AlgebraicGeometry.Scheme.Modules.restrictAdjunction_unit_app_eq_zero_of_isEmpty`). Restriction
+along an isomorphism of schemes reflects isomorphisms, a morphism that is an isomorphism over an
+open is one over every smaller open and, along an open immersion, exactly when it is one over the
+image, a submodule containing one that is everything over an open is everything over it, and
+restriction to the slice site over an open preserves epimorphisms.
 
 The adjunction is Mathlib's `SheafOfModules.PullbackConstruction.adjunction`; the underlying
 presheaf right adjoint is `PresheafOfModules.instIsRightAdjointPushforward`.
+Restriction is the pushforward along the isomorphism of structure sheaves
+`AlgebraicGeometry.Scheme.Modules.restrictRingCatSheafHom`, given on sections by the inverses of
+`Scheme.Hom.appIso`.
 -/
 
 public section
 
 open CategoryTheory
 
-namespace TauCeti
-
 universe u
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+section RingCatSheafHom
+
+variable {U Y : Scheme.{u}} (j : U ⟶ Y) [IsOpenImmersion j]
+
+/-- The morphism of sheaves of rings along `j.opensFunctor`, given on sections by the inverses of
+the isomorphisms `Scheme.Hom.appIso`, along which `Scheme.Modules.restrictFunctor j` is the
+pushforward of sheaves of modules. -/
+-- Exposed because exported statements, such as the instance `restrictFunctorLaxMonoidal` and the
+-- section lemmas of `Scheme.PresheafOfModules.restrictFunctor`, are checked by unfolding
+-- restriction to the pushforward along this morphism.
+@[expose]
+noncomputable def restrictRingCatSheafHom :
+    U.ringCatSheaf ⟶ (j.opensFunctor.sheafPushforwardContinuous _ _ _).obj Y.ringCatSheaf :=
+  letI α : U.presheaf ⟶ j.opensFunctor.op ⋙ Y.presheaf := { app W := (j.appIso W.unop).inv }
+  ⟨Functor.whiskerRight α (forget₂ CommRingCat RingCat)⟩
+
+/-- The coefficient map for restriction along an open immersion is an isomorphism: on
+each open it is the inverse of the structure-sheaf isomorphism. -/
+instance isIso_restrictRingCatSheafHom : IsIso (restrictRingCatSheafHom j) := by
+  have : IsIso ((TopCat.Sheaf.forget RingCat U).map (restrictRingCatSheafHom j)) := by
+    rw [NatTrans.isIso_iff_isIso_app]
+    intro W
+    exact inferInstanceAs (IsIso ((forget₂ CommRingCat RingCat).map (j.appIso W.unop).inv))
+  exact isIso_of_reflects_iso (restrictRingCatSheafHom j) (TopCat.Sheaf.forget RingCat U)
+
+end RingCatSheafHom
+
+end AlgebraicGeometry.Scheme.Modules
+
+namespace TauCeti
 
 /-- Restriction of module sheaves along an open immersion is a right adjoint, so it preserves
 limits. Its left adjoint is the sheafified presheaf pullback along the open-image functor. -/
@@ -54,15 +99,13 @@ noncomputable instance _root_.AlgebraicGeometry.Scheme.Modules.restrictFunctorIs
     {X Y : AlgebraicGeometry.Scheme.{u}} (f : X ⟶ Y)
     [AlgebraicGeometry.IsOpenImmersion f] :
     (AlgebraicGeometry.Scheme.Modules.restrictFunctor f).IsRightAdjoint := by
-  let α : X.presheaf ⟶ f.opensFunctor.op ⋙ Y.presheaf :=
-    { app U := (f.appIso U.unop).inv }
-  let φ : X.ringCatSheaf ⟶
-      (f.opensFunctor.sheafPushforwardContinuous RingCat _ _).obj Y.ringCatSheaf :=
-    ⟨Functor.whiskerRight α (forget₂ CommRingCat RingCat)⟩
   -- The sheaf-pushforward projection hides its site functor from instance search.
   -- Instantiate the existing presheaf right adjoint with that functor explicitly.
-  have := PresheafOfModules.instIsRightAdjointPushforward (F := f.opensFunctor) φ.hom
-  exact inferInstanceAs (SheafOfModules.pushforward φ).IsRightAdjoint
+  have := PresheafOfModules.instIsRightAdjointPushforward (F := f.opensFunctor)
+    (AlgebraicGeometry.Scheme.Modules.restrictRingCatSheafHom f).hom
+  exact inferInstanceAs
+    (SheafOfModules.pushforward
+      (AlgebraicGeometry.Scheme.Modules.restrictRingCatSheafHom f)).IsRightAdjoint
 
 /-- Restriction along an open immersion is additive. In particular it preserves the zero
 morphisms used in kernel diagrams. -/
@@ -77,6 +120,57 @@ end TauCeti
 namespace AlgebraicGeometry.Scheme.Modules
 
 open CategoryTheory Limits
+
+/-- On sections, restriction of the structure sheaf is identified with the structure sheaf
+by the ring isomorphism of an open immersion. -/
+lemma restrictUnitIso_hom_app {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f]
+    (U : X.Opens)
+    (s : Γ((show Y.Modules from SheafOfModules.unit Y.ringCatSheaf).restrict f, U)) :
+    (restrictUnitIso f).hom.app U s =
+      (f.appIso U).hom
+        (((show Y.Modules from SheafOfModules.unit Y.ringCatSheaf).restrictAppIso f U).hom s) :=
+  rfl
+
+/-- Restriction acts on the sections over `U` of a morphism `φ` as `φ` on the sections over the
+image `f ''ᵁ U`, under the identifications `Scheme.Modules.restrictAppIso`. -/
+@[reassoc (attr := simp)]
+lemma restrictFunctor_map_app_restrictAppIso_hom {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsOpenImmersion f] {M N : Y.Modules} (φ : M ⟶ N) (U : X.Opens) :
+    ((restrictFunctor f).map φ).app U ≫ (N.restrictAppIso f U).hom =
+      (M.restrictAppIso f U).hom ≫ φ.app (f ''ᵁ U) :=
+  rfl
+
+/-- The global sections of the restriction of `M` to an open `U` are the sections of `M` over `U`:
+the identification `Scheme.Modules.restrictAppIso` over `⊤`, followed by the equality
+`Scheme.Opens.ι_image_top` of `U.ι ''ᵁ ⊤` and `U`. -/
+noncomputable def restrictAppTopIso {X : Scheme.{u}} (M : X.Modules) (U : X.Opens) :
+    Γ(M.restrict U.ι, ⊤) ≅ Γ(M, U) :=
+  M.restrictAppIso U.ι ⊤ ≪≫ M.presheaf.mapIso (eqToIso U.ι_image_top.symm).op
+
+/-- `restrictAppTopIso` is `restrictAppIso` over `⊤` followed by the restriction map of `M` along
+the equality `U = U.ι ''ᵁ ⊤`. -/
+lemma restrictAppTopIso_hom {X : Scheme.{u}} (M : X.Modules) (U : X.Opens) :
+    (M.restrictAppTopIso U).hom =
+      (M.restrictAppIso U.ι ⊤).hom ≫ M.presheaf.map (eqToHom U.ι_image_top.symm).op :=
+  (rfl)
+
+/-- The inverse of `restrictAppTopIso` is the restriction map of `M` along the equality
+`U.ι ''ᵁ ⊤ = U` followed by the inverse of `restrictAppIso` over `⊤`. -/
+lemma restrictAppTopIso_inv {X : Scheme.{u}} (M : X.Modules) (U : X.Opens) :
+    (M.restrictAppTopIso U).inv =
+      M.presheaf.map (eqToHom U.ι_image_top).op ≫ (M.restrictAppIso U.ι ⊤).inv :=
+  (rfl)
+
+/-- The restriction of a morphism `φ` to an open `U` acts on global sections as `φ` acts on
+sections over `U`, under the identifications `Scheme.Modules.restrictAppTopIso`. -/
+@[reassoc (attr := simp)]
+lemma restrictFunctor_map_app_restrictAppTopIso_hom {X : Scheme.{u}} {M N : X.Modules} (φ : M ⟶ N)
+    (U : X.Opens) :
+    ((restrictFunctor U.ι).map φ).app ⊤ ≫ (N.restrictAppTopIso U).hom =
+      (M.restrictAppTopIso U).hom ≫ φ.app U := by
+  rw [restrictAppTopIso_hom, restrictAppTopIso_hom,
+    restrictFunctor_map_app_restrictAppIso_hom_assoc, Category.assoc]
+  exact congrArg _ (φ.mapPresheaf.naturality _).symm
 
 /-- Restricting along `e.inv` and then along `e.hom` is naturally isomorphic to the identity
 of `X.Modules`. -/
@@ -110,6 +204,53 @@ lemma restrictFunctorInvCompHomIso_inv_app_app {X Y : Scheme.{u}} (e : X ≅ Y)
   erw [← Functor.map_comp, ← Functor.map_comp]
   rfl
 
+/-- Restriction along an isomorphism of schemes `e : X ≅ Y` is an equivalence
+`Y.Modules ≌ X.Modules`, with inverse the restriction along `e.inv` and with unit and counit
+given by `Scheme.Modules.restrictFunctorInvCompHomIso`. -/
+noncomputable def restrictEquivalence {X Y : Scheme.{u}} (e : X ≅ Y) : Y.Modules ≌ X.Modules :=
+  CategoryTheory.Equivalence.mk (restrictFunctor e.hom) (restrictFunctor e.inv)
+    (restrictFunctorInvCompHomIso e.symm).symm (restrictFunctorInvCompHomIso e)
+
+/-- The functor of `restrictEquivalence e` is the restriction along `e.hom`. -/
+@[simp]
+lemma restrictEquivalence_functor {X Y : Scheme.{u}} (e : X ≅ Y) :
+    (restrictEquivalence e).functor = restrictFunctor e.hom :=
+  (rfl)
+
+/-- The inverse of `restrictEquivalence e` is the restriction along `e.inv`. -/
+@[simp]
+lemma restrictEquivalence_inverse {X Y : Scheme.{u}} (e : X ≅ Y) :
+    (restrictEquivalence e).inverse = restrictFunctor e.inv :=
+  (rfl)
+
+/-- Restriction along an open immersion `f` is restriction to its open image followed by
+restriction along the isomorphism of the source with the image. -/
+noncomputable def restrictFunctorOpensRangeIso {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsOpenImmersion f] :
+    restrictFunctor f.opensRange.ι ⋙ restrictFunctor f.isoOpensRange.hom ≅ restrictFunctor f :=
+  (restrictFunctorComp f.isoOpensRange.hom f.opensRange.ι).symm ≪≫
+    restrictFunctorCongr f.isoOpensRange_hom_ι
+
+@[simp]
+lemma restrictFunctorOpensRangeIso_hom_app_app {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsOpenImmersion f] (M : Y.Modules) (U : X.Opens) :
+    ((restrictFunctorOpensRangeIso f).hom.app M).app U =
+      M.presheaf.map (eqToHom (show f ''ᵁ U = f.opensRange.ι ''ᵁ (f.isoOpensRange.hom ''ᵁ U) by
+        simp [← Scheme.Hom.comp_image])).op := by
+  simp only [restrictFunctorOpensRangeIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    Hom.comp_app, restrictFunctorComp_inv_app_app, restrictFunctorCongr_hom_app_app]
+  exact (M.presheaf.map_comp _ _).symm
+
+@[simp]
+lemma restrictFunctorOpensRangeIso_inv_app_app {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsOpenImmersion f] (M : Y.Modules) (U : X.Opens) :
+    ((restrictFunctorOpensRangeIso f).inv.app M).app U =
+      M.presheaf.map (eqToHom (show f.opensRange.ι ''ᵁ (f.isoOpensRange.hom ''ᵁ U) = f ''ᵁ U by
+        simp [← Scheme.Hom.comp_image])).op := by
+  simp only [restrictFunctorOpensRangeIso, Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
+    Hom.comp_app, restrictFunctorComp_hom_app_app, restrictFunctorCongr_inv_app_app]
+  exact (M.presheaf.map_comp _ _).symm
+
 /-- Restriction to an open subscheme preserves injective module sheaves. In particular,
 restricting the terms of an injective resolution gives injective terms. -/
 private instance restrictFunctorPreservesInjectiveObjectsInclusion {X : Scheme.{u}} (U : X.Opens) :
@@ -127,16 +268,9 @@ instance (priority := low) restrictFunctorPreservesInjectiveObjects {X Y : Schem
     -- Factor through the open image. Restriction along the intervening isomorphism
     -- is an equivalence, with comparison isomorphisms supplied by functoriality.
     let e := f.isoOpensRange
-    let E : f.opensRange.toScheme.Modules ≌ X.Modules :=
-      CategoryTheory.Equivalence.mk (restrictFunctor e.hom) (restrictFunctor e.inv)
-        (restrictFunctorInvCompHomIso e.symm).symm
-        (restrictFunctorInvCompHomIso e)
     have : (restrictFunctor e.hom).PreservesInjectiveObjects :=
-      inferInstanceAs E.functor.PreservesInjectiveObjects
-    let i : restrictFunctor f ≅ restrictFunctor f.opensRange.ι ⋙ restrictFunctor e.hom :=
-      restrictFunctorCongr f.isoOpensRange_hom_ι.symm ≪≫
-        restrictFunctorComp e.hom f.opensRange.ι
-    exact Injective.of_iso (i.app M).symm
+      inferInstanceAs (restrictEquivalence e).functor.PreservesInjectiveObjects
+    exact Injective.of_iso ((restrictFunctorOpensRangeIso f).app M)
       ((restrictFunctor e.hom).injective_obj_of_injective
         ((restrictFunctor f.opensRange.ι).injective_obj_of_injective hM))
 
@@ -146,6 +280,12 @@ noncomputable instance
     {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f] :
     PreservesLimits (pullback f) :=
   preservesLimits_of_natIso (restrictFunctorIsoPullback f)
+
+/-- Module pullback along an open immersion preserves injective modules, since restriction does. -/
+instance injective_pullback_obj_of_isOpenImmersion {X Y : Scheme.{u}} (f : Y ⟶ X)
+    [IsOpenImmersion f] (I : X.Modules) [Injective I] :
+    Injective ((pullback f).obj I) :=
+  Injective.of_iso ((restrictFunctorIsoPullback f).app I) inferInstance
 
 /-- Restriction along an open immersion sends the free module on `ι` to the free module on `ι`. -/
 noncomputable def restrictFreeIso {X Y : Scheme.{u}} (f : Y ⟶ X) [IsOpenImmersion f]
@@ -159,14 +299,22 @@ noncomputable def restrictFreeIso {X Y : Scheme.{u}} (f : Y ⟶ X) [IsOpenImmers
     (restrictAdjunction f).leftAdjoint_preservesColimits.preservesColimitsOfShape
   (SheafOfModules.mapFreeIso G ι (restrictUnitIso f).symm).symm
 
-/-- A section of `M` over the image of an open of `U` is zero when the restriction `M|_U` is zero.
--/
-private lemma eq_zero_of_isZero_restrict {X : Scheme.{u}} {M : X.Modules} {U : X.Opens}
-    (h : IsZero (M.restrict U.ι)) (W : U.toScheme.Opens) (s : Γ(M, U.ι ''ᵁ W)) : s = 0 := by
-  have h₀ : (M.restrictAppIso U.ι W).inv s = 0 := by
-    simpa using ConcreteCategory.congr_hom
-      congr(Hom.app $(h.eq_of_src (𝟙 _) 0) W) ((M.restrictAppIso U.ι W).inv s)
-  rw [← Iso.inv_hom_id_apply (M.restrictAppIso U.ι W) s, h₀, map_zero]
+/-- The restriction to an open is zero if and only if every smaller open has trivial
+sections. -/
+theorem isZero_restrict_iff {X : Scheme.{u}} (M : X.Modules) (U : X.Opens) :
+    IsZero (M.restrict U.ι) ↔ ∀ V : X.Opens, V ≤ U → Subsingleton Γ(M, V) := by
+  rw [isZero_iff_subsingleton_sections]
+  constructor
+  · intro h V hV
+    let W := U.ι ⁻¹ᵁ V
+    have e : U.ι ''ᵁ W = V := by
+      rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι, inf_eq_right.2 hV]
+    rw [← e]
+    have := h W
+    exact (M.restrictAppIso U.ι W).symm.addCommGroupIsoToAddEquiv.injective.subsingleton
+  · intro h W
+    have := h (U.ι ''ᵁ W) ((U.ι.image_le_opensRange W).trans (by simp))
+    exact (M.restrictAppIso U.ι W).addCommGroupIsoToAddEquiv.injective.subsingleton
 
 /-- A sheaf of modules on a scheme is zero exactly when its restrictions to the members of an open
 cover are zero. -/
@@ -186,7 +334,28 @@ theorem isZero_iff_of_iSup_eq_top {X : Scheme.{u}} {ι : Type*} (U : ι → X.Op
   · simp_rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι,
       ← iSup_inf_eq, hU, top_inf_eq, le_rfl]
   · rw [map_zero]
-    exact eq_zero_of_isZero_restrict (h i) _ _
+    exact ((isZero_restrict_iff M (U i)).mp (h i) _ ((U i).ι_image_le _)).elim _ _
+
+/-- Two morphisms of sheaves of modules on a scheme agree when their restrictions to the members
+of an open cover agree. -/
+theorem hom_ext_of_iSup_eq_top {X : Scheme.{u}} {ι : Type*} (U : ι → X.Opens)
+    (hU : iSup U = ⊤) {M N : X.Modules} {φ ψ : M ⟶ N}
+    (h : ∀ i, (restrictFunctor (U i).ι).map φ = (restrictFunctor (U i).ι).map ψ) : φ = ψ := by
+  refine hom_ext _ _ fun V ↦ ?_
+  ext s
+  -- `φ s` and `ψ s` agree on each `V ⊓ U i`, the image of the preimage of `V` in `U i`
+  refine TopCat.Sheaf.eq_of_locally_eq' (⟨N.presheaf, N.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X)
+    (fun i ↦ (U i).ι ''ᵁ ((U i).ι ⁻¹ᵁ V)) V (fun i ↦ homOfLE ((U i).ι.image_preimage_le V))
+    ?_ _ _ fun i ↦ ?_
+  · simp_rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι,
+      ← iSup_inf_eq, hU, top_inf_eq, le_rfl]
+  · have hφ := φ.mapPresheaf.naturality_apply (homOfLE ((U i).ι.image_preimage_le V)).op s
+    have hψ := ψ.mapPresheaf.naturality_apply (homOfLE ((U i).ι.image_preimage_le V)).op s
+    simp only [mapPresheaf_app] at hφ hψ
+    refine hφ.symm.trans (Eq.trans ?_ hψ)
+    -- Restriction along `(U i).ι` is a pushforward: its components over an open `W` of `U i` are
+    -- the components over the image of `W`, so `h i` compares `φ` and `ψ` over that image.
+    exact congr(($(h i)).app ((U i).ι ⁻¹ᵁ V) _)
 
 /-- A morphism of `𝒪_X`-modules restricts to an isomorphism over an open `U` if it is an
 isomorphism on sections over every open contained in `U`. -/
@@ -194,17 +363,114 @@ theorem isIso_restrictFunctor_map_of_isIso_app {X : Scheme.{u}} {M N : X.Modules
     (U : X.Opens) (h : ∀ V ≤ U, IsIso (φ.app V)) : IsIso ((restrictFunctor U.ι).map φ) :=
   Hom.isIso_iff_isIso_app.2 fun W ↦ h _ (U.ι_image_le W)
 
-/-- Over an open `V` contained in `U`, the unit `M ⟶ U.ι_* (M|_U)` of the restriction-pushforward
-adjunction is an isomorphism on sections. -/
-theorem isIso_restrictAdjunction_unit_app_app {X : Scheme.{u}} (U : X.Opens) (M : X.Modules)
-    {V : X.Opens} (hV : V ≤ U) : IsIso (((restrictAdjunction U.ι).unit.app M).app V) := by
-  have h : U.ι ''ᵁ (U.ι ⁻¹ᵁ V) = V := by
-    rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι]
+/-- Over an open contained in the image of an open immersion, the unit of the
+restriction--pushforward adjunction is an isomorphism on sections. -/
+theorem isIso_restrictAdjunction_unit_app_app {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsOpenImmersion f] (M : Y.Modules) {V : Y.Opens} (hV : V ≤ f.opensRange) :
+    IsIso (((restrictAdjunction f).unit.app M).app V) := by
+  have h : f ''ᵁ (f ⁻¹ᵁ V) = V := by
+    rw [Scheme.Hom.image_preimage_eq_opensRange_inf]
     exact inf_eq_right.2 hV
-  -- The component is the restriction of sections along `ι(ι⁻¹ V) ≤ V`, an equality here.
-  have : homOfLE (U.ι.image_preimage_le V) = eqToHom h := Subsingleton.elim _ _
+  -- The component restricts sections along `f(f⁻¹ V) ≤ V`, an equality here.
+  have : homOfLE (f.image_preimage_le V) = eqToHom h := Subsingleton.elim _ _
   rw [restrictAdjunction_unit_app_app, this]
   exact Functor.map_isIso M.presheaf (eqToHom h).op
+
+/-- Along an open immersion with image `Y`, the unit `N ⟶ j_* (N|_V)` is an isomorphism. -/
+theorem isIso_restrictAdjunction_unit_app_of_opensRange_eq_top {V Y : Scheme.{u}} (j : V ⟶ Y)
+    [IsOpenImmersion j] (N : Y.Modules) (h : j.opensRange = ⊤) :
+    IsIso ((restrictAdjunction j).unit.app N) :=
+  Hom.isIso_iff_isIso_app.mpr fun _ ↦
+    isIso_restrictAdjunction_unit_app_app j N (h ▸ le_top)
+
+/-- Along an open immersion from an empty scheme, the unit `N ⟶ j_* (N|_V)` is zero: its target
+has no nonzero sections. -/
+@[simp]
+theorem restrictAdjunction_unit_app_eq_zero_of_isEmpty {V Y : Scheme.{u}} (j : V ⟶ Y)
+    [IsOpenImmersion j] [IsEmpty V] (N : Y.Modules) :
+    (restrictAdjunction j).unit.app N = 0 := by
+  refine hom_ext _ _ fun W ↦ ?_
+  ext s
+  -- The sections of `j_* (N|_V)` over `W` are sections of `N|_V` over the empty open `j⁻¹ W`.
+  exact section_ext_of_isEmpty (M := N.restrict j) (U := j ⁻¹ᵁ W)
+    (hU := ⟨fun x ↦ isEmptyElim (x.val : V)⟩) _ _
+
+/-- Every module vanishes on the empty open. -/
+theorem isZero_restrict_bot {X : Scheme.{u}} (M : X.Modules) :
+    IsZero (M.restrict (⊥ : X.Opens).ι) :=
+  (isZero_restrict_iff M ⊥).mpr fun _ hV ↦ (le_bot_iff.mp hV).symm ▸ Module.subsingleton Γ(X, ⊥) _
+
+/-- The transpose of an isomorphism along an open immersion is an isomorphism on sections
+over opens contained in its image. -/
+lemma isIso_pullbackPushforwardAdjunction_homEquiv_app {A B : Scheme.{u}} (a : A ⟶ B)
+    [IsOpenImmersion a]
+    (M : B.Modules) (N : A.Modules) (φ : (Scheme.Modules.pullback a).obj M ⟶ N)
+    [IsIso φ] (V : B.Opens) (hV : V ≤ a.opensRange) :
+    IsIso (((Scheme.Modules.pullbackPushforwardAdjunction a).homEquiv _ _ φ).app V) := by
+  have : IsIso (((Scheme.Modules.restrictAdjunction a).unit.app M).app V) :=
+    isIso_restrictAdjunction_unit_app_app a M hV
+  have hu := Adjunction.unit_leftAdjointUniq_hom_app (Scheme.Modules.restrictAdjunction a)
+    (Scheme.Modules.pullbackPushforwardAdjunction a) M
+  rw [Adjunction.homEquiv_unit, ← hu]
+  simp only [Scheme.Modules.Hom.comp_app]
+  infer_instance
+
+/-- The pullback adjunction unit along an open immersion is an isomorphism on sections
+over any open in its image. -/
+theorem isIso_unit_app_app_of_le_opensRange {X Y : Scheme.{u}} (a : X ⟶ Y)
+    [IsOpenImmersion a] (M : Y.Modules) {V : Y.Opens} (hV : V ≤ a.opensRange) :
+    IsIso (((pullbackPushforwardAdjunction a).unit.app M).app V) := by
+  have h := isIso_pullbackPushforwardAdjunction_homEquiv_app a M _ (𝟙 _) V hV
+  rw [Adjunction.homEquiv_unit, CategoryTheory.Functor.map_id, Hom.comp_app] at h
+  -- Evaluate the identity of module sheaves as the identity of the section group.
+  change IsIso (((pullbackPushforwardAdjunction a).unit.app M).app V ≫ 𝟙 _) at h
+  simpa only [Category.comp_id] using h
+
+/-- A morphism into the pushforward along an open immersion transposes to an isomorphism
+when it is bijective on sections over every open contained in the image. -/
+lemma isIso_pullbackPushforwardAdjunction_homEquiv_symm_of_bijective {A B : Scheme.{u}}
+    (a : A ⟶ B) [IsOpenImmersion a]
+    (M : B.Modules) (N : A.Modules) (π : M ⟶ (Scheme.Modules.pushforward a).obj N)
+    (hπ : ∀ V : B.Opens, V ≤ a.opensRange → Function.Bijective (π.app V)) :
+    IsIso (((Scheme.Modules.pullbackPushforwardAdjunction a).homEquiv _ _).symm π) := by
+  let ψ : M.restrict a ⟶ N :=
+    ((Scheme.Modules.restrictAdjunction a).homEquiv _ _).symm π
+  have hψ : IsIso ψ := by
+    apply Scheme.Modules.Hom.isIso_iff_isIso_app.mpr
+    intro W
+    -- Restriction sections over W are sections of M over the image a(W).
+    -- The adjunction is read through this native module presentation.
+    change IsIso ((((Scheme.Modules.restrictAdjunction a).homEquiv _ _).symm π).app W)
+    rw [Adjunction.homEquiv_counit, Scheme.Modules.Hom.comp_app,
+      Scheme.Modules.restrictAdjunction_counit_app_app]
+    -- The counit restricts along a⁻¹(a(W)) = W after applying π on a(W).
+    change IsIso (π.app (a ''ᵁ W) ≫
+      N.presheaf.map (eqToHom (a.preimage_image_eq W).symm).op)
+    rw [ConcreteCategory.isIso_iff_bijective]
+    exact (ConcreteCategory.bijective_of_isIso
+      (N.presheaf.map (eqToHom (a.preimage_image_eq W).symm).op)).comp
+        (hπ _ (a.image_le_opensRange W))
+  have hu : (Scheme.Modules.restrictAdjunction a).unit.app M ≫
+      (Scheme.Modules.pushforward a).map
+        ((Scheme.Modules.restrictFunctorIsoPullback a).hom.app M) =
+      (Scheme.Modules.pullbackPushforwardAdjunction a).unit.app M :=
+    Adjunction.unit_leftAdjointUniq_hom_app (Scheme.Modules.restrictAdjunction a)
+      (Scheme.Modules.pullbackPushforwardAdjunction a) M
+  have hu' : (Scheme.Modules.pullbackPushforwardAdjunction a).unit.app M ≫
+      (Scheme.Modules.pushforward a).map
+        ((Scheme.Modules.restrictFunctorIsoPullback a).inv.app M) =
+      (Scheme.Modules.restrictAdjunction a).unit.app M := by
+    rw [← hu, Category.assoc, ← Functor.map_comp, Iso.hom_inv_id_app,
+      CategoryTheory.Functor.map_id]
+    exact Category.comp_id _
+  have h : ((Scheme.Modules.pullbackPushforwardAdjunction a).homEquiv _ _).symm π =
+      (Scheme.Modules.restrictFunctorIsoPullback a).inv.app M ≫ ψ := by
+    apply ((Scheme.Modules.pullbackPushforwardAdjunction a).homEquiv _ _).injective
+    rw [Equiv.apply_symm_apply, Adjunction.homEquiv_unit, Functor.map_comp,
+      ← Category.assoc, hu']
+    exact ((Scheme.Modules.restrictAdjunction a).homEquiv _ _).apply_symm_apply π |>.symm
+  rw [h]
+  infer_instance
 
 /-- Restriction along an isomorphism of schemes reflects isomorphisms of modules. -/
 theorem isIso_of_isIso_restrictFunctor_map {X Y : Scheme.{u}} (j : Y ⟶ X) [IsIso j]
@@ -231,9 +497,7 @@ theorem isIso_restrictFunctor_map_iff_opensRange {X U : Scheme.{u}} (j : U ⟶ X
     [IsOpenImmersion j] {M N : X.Modules} (φ : M ⟶ N) :
     IsIso ((restrictFunctor j).map φ) ↔ IsIso ((restrictFunctor j.opensRange.ι).map φ) := by
   -- `j` is the isomorphism onto its image followed by the inclusion of the image.
-  have e := (NatIso.isIso_map_iff (restrictFunctorCongr j.isoOpensRange_hom_ι) φ).symm.trans
-    (NatIso.isIso_map_iff (restrictFunctorComp j.isoOpensRange.hom j.opensRange.ι) φ)
-  rw [e, CategoryTheory.Functor.comp_map]
+  rw [← NatIso.isIso_map_iff (restrictFunctorOpensRangeIso j) φ, CategoryTheory.Functor.comp_map]
   refine ⟨fun h ↦ isIso_of_isIso_restrictFunctor_map j.isoOpensRange.hom _, fun h ↦ ?_⟩
   infer_instance
 

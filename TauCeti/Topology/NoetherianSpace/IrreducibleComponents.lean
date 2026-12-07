@@ -11,6 +11,8 @@ public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.KrullDimension
 public import TauCeti.Topology.ConnectedComponents
 
+import TauCeti.Topology.NoetherianSpace.Decomposition
+
 /-!
 # Irreducible components of spaces homogeneous on closed points
 
@@ -54,11 +56,9 @@ theorem eq_of_mem_irreducibleComponents_of_nonempty_inter_open {C D U : Set X}
 /-- Pairwise disjoint irreducible components of a Noetherian space are clopen. -/
 theorem isClopen_of_mem_irreducibleComponents_of_pairwiseDisjoint [NoetherianSpace X]
     (hdisj : (irreducibleComponents X).PairwiseDisjoint id) {C : Set X}
-    (hC : C ∈ irreducibleComponents X) : IsClopen C := by
-  have : Finite (irreducibleComponents X) :=
-    NoetherianSpace.finite_irreducibleComponents.to_subtype
-  exact isClopen_of_finite_pairwiseDisjoint_closed_cover
-    (fun D : irreducibleComponents X ↦ isClosed_of_mem_irreducibleComponents D.1 D.2)
+    (hC : C ∈ irreducibleComponents X) : IsClopen C :=
+  isClopen_of_finite_pairwiseDisjoint_closed_cover
+    (fun D : irreducibleComponents X ↦ isClosed_of_mem_irreducibleComponents D.val D.property)
     hdisj.subtype (sUnion_eq_iUnion ▸ sUnion_irreducibleComponents (X := X)) ⟨C, hC⟩
 
 variable [NoetherianSpace X] [JacobsonSpace X] {ι : Type*}
@@ -106,7 +106,7 @@ theorem pairwiseDisjoint_irreducibleComponents_of_closedPoints_transitive
   intro C hC D hD hne
   rw [Function.onFun, disjoint_iff_inter_eq_empty]
   by_contra hbad
-  obtain ⟨y, hyCD, hyc⟩ := nonempty_inter_closedPoints (nonempty_iff_ne_empty.mpr hbad)
+  obtain ⟨y, hyCD, hyc⟩ := nonempty_inter_closedPoints (ne_empty_iff_nonempty.mp hbad)
     ((isClosed_of_mem_irreducibleComponents C hC).inter
       (isClosed_of_mem_irreducibleComponents D hD)).isLocallyClosed
   exact hne (heq hC hD hyc hyCD.1 hyCD.2)

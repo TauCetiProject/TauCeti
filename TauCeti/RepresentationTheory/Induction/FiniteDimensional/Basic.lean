@@ -7,10 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.RepresentationTheory.FiniteIndex
+public import TauCeti.Algebra.GroupAction.CosetRepresentation
 public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Induction.Basic
-import TauCeti.RepresentationTheory.FiniteIndex
+public import TauCeti.RepresentationTheory.FiniteIndex
 
 /-!
 # Finite-dimensional induced representations
@@ -31,10 +32,18 @@ isomorphism of representations to an isomorphism of the induced ones
 (`nonempty_iso_indFDRep`). The induced map on native endomorphism algebras is
 `FDRep.indEndAlgHom`; it is injective for every finite-index subgroup.
 
-Over any commutative ring, the coset model also shows that induction from a finite-index subgroup
-preserves finiteness of the underlying module (`Rep.finite_ind`) and gives the cardinality formula
+The coset model `Representation.indVEquivPi` accepts a representation on a module in any
+universe; on Mathlib's `Rep.ind S.subtype A` it is `Representation.indVEquivPi A.ρ`, since the
+carrier of that abbreviation is `Representation.IndV S.subtype A.ρ`. Over any commutative
+ring it shows that induction from a finite-index subgroup preserves finite generation of the
+underlying module (`Representation.finite_indV`) and finiteness of the underlying module
+(`Rep.finite_ind`), and gives the cardinality formula
 `#Ind_S^G A = #A ^ [G : S]` (`Rep.natCard_ind`); with coefficients `ZMod n` this replaces the
-dimension formula when `n` is not prime.
+dimension formula when `n` is not prime. An induced intertwining map acts coordinatewise in the
+coset model (`Representation.IntertwiningMap.indVEquivPi_ind`), so induction from a finite-index
+subgroup preserves injectivity and exactness of intertwining maps
+(`Representation.IntertwiningMap.ind_injective`, `Representation.IntertwiningMap.ind_exact`);
+surjectivity is preserved along any homomorphism (`Representation.IntertwiningMap.ind_surjective`).
 
 The objectwise construction, dimension theorem, and functor on `FDRep` allow the scalar field and
 group to live in separate universes. It uses a small model of Mathlib's induced carrier, compared by
@@ -97,6 +106,17 @@ theorem rightCosetFactor_mul_out (g : G) : (rightCosetFactor (S := S) g : G) *
           Quotient (QuotientGroup.rightRel S)) = g := by
   simp [rightCosetFactor]
 
+/-- At a fixed right coset the subgroup factor is the conjugated group element. -/
+theorem rightCosetFactor_eq_of_fixed (S : Subgroup G) (g : G)
+    (q : Quotient (QuotientGroup.rightRel S))
+    (hfix : Quotient.mk'' (q.out * g) = q) :
+    rightCosetFactor (S := S) (q.out * g) =
+      ⟨q.out * g * q.out⁻¹, (S.out_mul_mul_out_inv_mem_iff g q).mpr hfix⟩ := by
+  apply Subtype.ext
+  have h := rightCosetFactor_mul_out (S := S) (q.out * g)
+  rw [hfix] at h
+  exact eq_mul_inv_of_mul_eq h
+
 /-- The right-coset factor of a chosen representative is trivial. -/
 @[simp]
 theorem rightCosetFactor_out (q : Quotient (QuotientGroup.rightRel S)) :
@@ -110,7 +130,7 @@ the chosen representative of each right coset. -/
 noncomputable def coindSubtypeEquivPi (A : Rep.{w} k S) :
     Rep.coind S.subtype A ≃ₗ[k]
       (Quotient (QuotientGroup.rightRel S) → A) where
-  toFun f q := f.1 q.out
+  toFun f q := f.val q.out
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun x :=
@@ -123,15 +143,15 @@ noncomputable def coindSubtypeEquivPi (A : Rep.{w} k S) :
         rw [rightCoset_mk_mul, rightCosetFactor_mul, ← mul_apply_eq_comp, ← map_mul]⟩
   left_inv f := by
     ext g
-    have h := f.2 (rightCosetFactor (S := S) g)
+    have h := f.property (rightCosetFactor (S := S) g)
       (Quotient.out (Quotient.mk'' g :
         Quotient (QuotientGroup.rightRel S)))
     -- Expose `S.subtype` so the representative reconstruction lemma rewrites its argument.
-    change f.1 ((rightCosetFactor (S := S) g : G) *
+    change f.val ((rightCosetFactor (S := S) g : G) *
       Quotient.out (Quotient.mk'' g :
         Quotient (QuotientGroup.rightRel S))) =
         A.ρ (rightCosetFactor (S := S) g)
-          (f.1 (Quotient.out (Quotient.mk'' g :
+          (f.val (Quotient.out (Quotient.mk'' g :
             Quotient (QuotientGroup.rightRel S)))) at h
     simpa only [rightCosetFactor_mul_out] using h.symm
   right_inv x := by
@@ -141,15 +161,14 @@ noncomputable def coindSubtypeEquivPi (A : Rep.{w} k S) :
     rw [rightCosetFactor_out]
     simp
 
--- `simp` reduces the carriers of the `abbrev`s `Rep.coind` and `Rep.ind` in type arguments (of a
--- coercion, or of `Module.finrank`) before it looks a term up, so the lemmas evaluating the coset
--- model of coinduction, and `Rep.finrank_ind`, state their left-hand sides through `dsimp% only`,
--- as in #8315.
+-- `simp` reduces the carrier of the `abbrev` `Rep.coind` in the type argument of a coercion before
+-- it looks a term up, so the lemmas evaluating the coset model of coinduction state their
+-- left-hand sides through `dsimp% only`, as in #8315.
 /-- The coset model evaluates a coinduced function at the chosen representative. -/
 @[simp]
 theorem coindSubtypeEquivPi_apply (A : Rep.{w} k S)
     (f : Rep.coind S.subtype A) (q : Quotient (QuotientGroup.rightRel S)) :
-    (dsimp% only (coindSubtypeEquivPi A f q)) = f.1 q.out := by
+    (dsimp% only (coindSubtypeEquivPi A f q)) = f.val q.out := by
   rw [coindSubtypeEquivPi]
   rfl
 
@@ -157,7 +176,7 @@ theorem coindSubtypeEquivPi_apply (A : Rep.{w} k S)
 @[simp]
 theorem coindSubtypeEquivPi_symm_apply (A : Rep.{w} k S)
     (x : Quotient (QuotientGroup.rightRel S) → A) (g : G) :
-    (dsimp% only (((coindSubtypeEquivPi A).symm x).1 g)) =
+    (dsimp% only (((coindSubtypeEquivPi A).symm x).val g)) =
       A.ρ (rightCosetFactor (S := S) g) (x (Quotient.mk'' g)) := by
   rw [coindSubtypeEquivPi]
   rfl
@@ -173,44 +192,43 @@ theorem coindSubtypeEquivPi_ρ_apply (A : Rep.{w} k S) (g : G)
     coindSubtypeEquivPi A ((Rep.coind S.subtype A).ρ g f) q =
       A.ρ (rightCosetFactor (S := S) (q.out * g))
         (coindSubtypeEquivPi A f (Quotient.mk'' (q.out * g))) := by
-  have h := f.2 (rightCosetFactor (S := S) (q.out * g))
+  have h := f.property (rightCosetFactor (S := S) (q.out * g))
     (Quotient.out (Quotient.mk'' (q.out * g) :
       Quotient (QuotientGroup.rightRel S)))
   -- Expose `S.subtype` so the representative reconstruction lemma rewrites its argument.
-  change f.1 ((rightCosetFactor (S := S) (q.out * g) : G) *
+  change f.val ((rightCosetFactor (S := S) (q.out * g) : G) *
     Quotient.out (Quotient.mk'' (q.out * g) :
       Quotient (QuotientGroup.rightRel S))) =
       A.ρ (rightCosetFactor (S := S) (q.out * g))
-        (f.1 (Quotient.out (Quotient.mk'' (q.out * g) :
+        (f.val (Quotient.out (Quotient.mk'' (q.out * g) :
           Quotient (QuotientGroup.rightRel S)))) at h
   rw [coindSubtypeEquivPi_apply, coindSubtypeEquivPi_apply]
   -- The coinduced action evaluates `f` at `q.out * g`.
-  change f.1 (q.out * g) = _
+  change f.val (q.out * g) = _
   simpa only [rightCosetFactor_mul_out] using h
 
-/-- The underlying vector space of induction from a finite-index subgroup is a product of copies
-of the original representation indexed by the right cosets. -/
-noncomputable def indSubtypeEquivPi [S.FiniteIndex] (A : Rep.{max w u} k S) :
-    Rep.ind S.subtype A ≃ₗ[k]
-      (Quotient (QuotientGroup.rightRel S) → A) := by
+/-- **The coset model of induction**, for a representation `σ` of a finite-index subgroup `S` on a
+module in any universe: the carrier of `Ind_S^G σ` is a product of copies of the carrier of `σ`
+indexed by the right cosets of `S`. It is the identification of induction with coinduction,
+`Representation.indCoindEquiv`, followed by `coindSubtypeEquivPi`. -/
+noncomputable def _root_.Representation.indVEquivPi [S.FiniteIndex] {W : Type*} [AddCommGroup W]
+    [Module k W] (σ : Representation k S W) :
+    Representation.IndV S.subtype σ ≃ₗ[k] (Quotient (QuotientGroup.rightRel S) → W) := by
   letI : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
-  exact
-    ((forget₂ (Rep k G) (ModuleCat k)).mapIso
-      (Rep.indCoindIso.{w, u, v} A)).toLinearEquiv.trans (coindSubtypeEquivPi A)
+  exact (Representation.indCoindEquiv σ).toLinearEquiv.trans (coindSubtypeEquivPi (Rep.of σ))
 
-/-- The coset model of induction transports along `Rep.indCoindIso` and then evaluates at the
-chosen representative of each right coset.
+/-- The coset model of induction evaluates the coinduced function at the chosen representative of
+each right coset.
 
-Not a `simp` lemma: its right-hand side names `Rep.indCoindIso`, so rewriting with it replaces
-the coset model by the comparison isomorphism it is built from. The intended interface is
-`indSubtypeEquivPi_ρ_apply`, which stays inside the coset model. -/
-theorem indSubtypeEquivPi_apply [S.FiniteIndex] (A : Rep.{max w u} k S)
-    (x : Rep.ind S.subtype A) (q : Quotient (QuotientGroup.rightRel S)) :
-    indSubtypeEquivPi A x q =
-      ((letI : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
-        Rep.indCoindIso.{w, u, v} A).hom.hom x).1 q.out := by
-  let : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
-  rw [indSubtypeEquivPi]
+Not a `simp` lemma: its right-hand side names `Representation.indCoindEquiv`, so rewriting with it
+replaces the coset model by the comparison it is built from. -/
+theorem _root_.Representation.indVEquivPi_apply [S.FiniteIndex]
+    [DecidableRel (QuotientGroup.rightRel S)] {W : Type*} [AddCommGroup W] [Module k W]
+    (σ : Representation k S W) (x : Representation.IndV S.subtype σ)
+    (q : Quotient (QuotientGroup.rightRel S)) :
+    Representation.indVEquivPi σ x q = (Representation.indCoindEquiv σ x).val q.out := by
+  obtain rfl : ‹DecidableRel (QuotientGroup.rightRel S)› = Classical.decRel _ :=
+    Subsingleton.elim _ _
   rfl
 
 /-- The coset model of induction sends the generator `⟦g ⊗ a⟧` to Mathlib's auxiliary function
@@ -218,70 +236,143 @@ supported on the right coset of `g`, evaluated at the chosen representatives.
 
 Not a `simp` lemma: like `TauCeti.indToCoind_mk`, it exposes a decidability instance and Mathlib's
 auxiliary function, so it is kept for explicit rewriting. -/
-theorem indSubtypeEquivPi_mk [S.FiniteIndex] [DecidableRel (QuotientGroup.rightRel S)]
-    (A : Rep.{max w u} k S) (g : G) (a : A) (q : Quotient (QuotientGroup.rightRel S)) :
-    indSubtypeEquivPi A (Representation.IndV.mk S.subtype A.ρ g a) q =
-      _root_.Rep.indToCoindAux A g a q.out := by
-  obtain rfl : ‹DecidableRel (QuotientGroup.rightRel S)› = Classical.decRel _ :=
-    Subsingleton.elim _ _
-  let : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
-  rw [indSubtypeEquivPi_apply]
-  -- Pass to the underlying linear map to use Mathlib's comparison-map equation.
-  change (((Rep.indCoindIso.{w, u, v} A).hom.hom.toLinearMap
-    (Representation.IndV.mk S.subtype A.ρ g a))).1 q.out = _
-  rw [_root_.Rep.indCoindIso_hom_hom_toLinearMap]
-  exact congrFun (TauCeti.indToCoind_mk g a) q.out
+theorem _root_.Representation.indVEquivPi_mk [S.FiniteIndex]
+    [DecidableRel (QuotientGroup.rightRel S)] {W : Type*} [AddCommGroup W] [Module k W]
+    (σ : Representation k S W) (g : G) (a : W) (q : Quotient (QuotientGroup.rightRel S)) :
+    Representation.indVEquivPi σ (Representation.IndV.mk S.subtype σ g a) q =
+      _root_.Rep.indToCoindAux (Rep.of σ) g a q.out := by
+  rw [Representation.indVEquivPi_apply, Representation.indCoindEquiv_apply]
+  exact congrFun (TauCeti.indToCoind_mk (A := _root_.Rep.of σ) g a) q.out
 
 /-- The inverse coset model of induction extends by `S`-equivariance and then transports back
-along `Rep.indCoindIso`.
+along `Representation.indCoindEquiv`.
 
-Not a `simp` lemma, for the same reason as `indSubtypeEquivPi_apply`: it rewrites the coset
-model into the comparison isomorphism. -/
-theorem indSubtypeEquivPi_symm_apply [S.FiniteIndex] (A : Rep.{max w u} k S)
-    (x : Quotient (QuotientGroup.rightRel S) → A) : (indSubtypeEquivPi A).symm x =
-      (letI : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
-       Rep.indCoindIso.{w, u, v} A).inv.hom
-        ((coindSubtypeEquivPi A).symm x) := by
-  let : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
-  rw [indSubtypeEquivPi]
+Not a `simp` lemma, for the same reason as `Representation.indVEquivPi_apply`. -/
+theorem _root_.Representation.indVEquivPi_symm_apply [S.FiniteIndex]
+    [DecidableRel (QuotientGroup.rightRel S)] {W : Type*} [AddCommGroup W] [Module k W]
+    (σ : Representation k S W) (x : Quotient (QuotientGroup.rightRel S) → W) :
+    (Representation.indVEquivPi σ).symm x =
+      (Representation.indCoindEquiv σ).symm ((coindSubtypeEquivPi (Rep.of σ)).symm x) := by
+  obtain rfl : ‹DecidableRel (QuotientGroup.rightRel S)› = Classical.decRel _ :=
+    Subsingleton.elim _ _
   rfl
+
+/-- **Induction from a finite-index subgroup preserves finiteness** of the underlying module, for
+a representation on a module in any universe. -/
+instance _root_.Representation.finite_indV [S.FiniteIndex] {W : Type*} [AddCommGroup W]
+    [Module k W] [Module.Finite k W] (σ : Representation k S W) :
+    Module.Finite k (Representation.IndV S.subtype σ) :=
+  have : Finite (Quotient (QuotientGroup.rightRel S)) :=
+    .of_equiv _ (QuotientGroup.quotientRightRelEquivQuotientLeftRel S).symm
+  .equiv (Representation.indVEquivPi σ).symm
 
 /-- In the coset model of induction the `G`-action is the coordinate permutation
 `q ↦ ⟦q.out * g⟧` followed by the action of the coset factor of `q.out * g`. This is the form a
 trace computation over the coset model consumes.
 
 Not a `simp` lemma, for the same reason as `coindSubtypeEquivPi_ρ_apply`: `@[simps]` on
-`Representation.ind` takes `(Rep.ind φ A).ρ g` out of `simp` normal form. -/
-theorem indSubtypeEquivPi_ρ_apply [S.FiniteIndex] (A : Rep.{max w u} k S) (g : G)
-    (x : Rep.ind S.subtype A) (q : Quotient (QuotientGroup.rightRel S)) :
-    indSubtypeEquivPi A ((Rep.ind S.subtype A).ρ g x) q =
-      A.ρ (rightCosetFactor (S := S) (q.out * g))
-        (indSubtypeEquivPi A x (Quotient.mk'' (q.out * g))) := by
-  rw [indSubtypeEquivPi_apply, indSubtypeEquivPi_apply, Rep.hom_comm_apply]
-  exact coindSubtypeEquivPi_ρ_apply A g _ q
+`Representation.ind` takes `Representation.ind φ σ g` out of `simp` normal form. -/
+theorem _root_.Representation.indVEquivPi_ind_apply [S.FiniteIndex] {W : Type*}
+    [AddCommGroup W] [Module k W] (σ : Representation k S W) (g : G)
+    (x : Representation.IndV S.subtype σ) (q : Quotient (QuotientGroup.rightRel S)) :
+    Representation.indVEquivPi σ (Representation.ind S.subtype σ g x) q =
+      σ (rightCosetFactor (S := S) (q.out * g))
+        (Representation.indVEquivPi σ x (Quotient.mk'' (q.out * g))) := by
+  let : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
+  -- Unfold the coset model to coinduction followed by its coset model.
+  change coindSubtypeEquivPi (Rep.of σ) (Representation.indCoindEquiv σ (Representation.ind
+      S.subtype σ g x)) q = σ _ (coindSubtypeEquivPi (Rep.of σ) (Representation.indCoindEquiv σ x)
+      (Quotient.mk'' (q.out * g)))
+  rw [← Representation.Equiv.coe_toIntertwiningMap,
+    Representation.IntertwiningMap.isIntertwining, Representation.Equiv.coe_toIntertwiningMap]
+  exact coindSubtypeEquivPi_ρ_apply (Rep.of σ) g _ q
+
+/-- Conjugating induction into its right-coset coordinates gives a weighted permutation of the
+coordinates: the permutation `S.rightCosetPerm g` followed by the action of the coset factor of
+`q.out * g` on the coordinate at `q`. -/
+theorem _root_.Representation.indVEquivPi_conj_ind_apply [S.FiniteIndex] {W : Type*}
+    [AddCommGroup W] [Module k W] (σ : Representation k S W) (g : G)
+    (x : Quotient (QuotientGroup.rightRel S) → W) (q : Quotient (QuotientGroup.rightRel S)) :
+    (Representation.indVEquivPi σ).conj (Representation.ind S.subtype σ g) x q =
+      σ (rightCosetFactor (S := S) (q.out * g)) (x (S.rightCosetPerm g q)) := by
+  rw [LinearEquiv.conj_apply_apply, Representation.indVEquivPi_ind_apply,
+    LinearEquiv.apply_symm_apply, S.rightCosetPerm_out]
+
+/-- An induced intertwining map acts coordinatewise in the right-coset model of induction. -/
+theorem _root_.Representation.IntertwiningMap.indVEquivPi_ind [S.FiniteIndex] {V W : Type*}
+    [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W] {σ : Representation k S V}
+    {τ : Representation k S W} (f : Representation.IntertwiningMap σ τ)
+    (x : Representation.IndV S.subtype σ) (q : Quotient (QuotientGroup.rightRel S)) :
+    Representation.indVEquivPi τ (f.ind S.subtype x) q = f (Representation.indVEquivPi σ x q) := by
+  classical
+  -- Both sides are linear in `x`, so it suffices to compare them on the generators `⟦g ⊗ a⟧`.
+  have hmk (g : G) (a : V) :
+      Representation.indVEquivPi τ (f.ind S.subtype (Representation.IndV.mk S.subtype σ g a)) q =
+        f (Representation.indVEquivPi σ (Representation.IndV.mk S.subtype σ g a) q) := by
+    rw [Representation.IntertwiningMap.ind_mk, Representation.indVEquivPi_mk,
+      Representation.indVEquivPi_mk]
+    by_cases h : (QuotientGroup.rightRel S).r q.out g
+    · -- `q.out = s * g` for some `s : S`, where both sides are `s` acting on the coordinate `a`.
+      obtain ⟨s, hs⟩ := h
+      rw [← show (s : G) * g = q.out from hs, _root_.Rep.indToCoindAux_mul_snd,
+        _root_.Rep.indToCoindAux_mul_snd, _root_.Rep.indToCoindAux_self,
+        _root_.Rep.indToCoindAux_self]
+      exact (LinearMap.congr_fun (f.isIntertwining' s) a).symm
+    · simp [_root_.Rep.indToCoindAux_of_not_rel _ _ _ h]
+  exact LinearMap.congr_fun (Representation.IndV.hom_ext
+    (f := LinearMap.proj q ∘ₗ (Representation.indVEquivPi τ).toLinearMap ∘ₗ
+      (f.ind S.subtype).toLinearMap)
+    (g := f.toLinearMap ∘ₗ LinearMap.proj q ∘ₗ (Representation.indVEquivPi σ).toLinearMap) _ _
+    fun g ↦ LinearMap.ext (hmk g)) x
 
 /-- An induced morphism acts coordinatewise in the right-coset model of induction. -/
-theorem _root_.Rep.indSubtypeEquivPi_indMap [S.FiniteIndex]
+theorem _root_.Rep.indVEquivPi_indMap [S.FiniteIndex]
     {V W : Rep.{max w u} k S} (f : V ⟶ W)
     (x : Rep.ind S.subtype V) (q : Quotient (QuotientGroup.rightRel S)) :
-    indSubtypeEquivPi W ((Rep.indMap S.subtype f).hom x) q =
-      f.hom (indSubtypeEquivPi V x q) := by
-  let : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
-  have h := (Rep.indCoindNatIso.{w, u, v} k S).hom.naturality f
-  have hx := congrArg (fun m ↦ (m.hom x).1 q.out) h
-  rw [indSubtypeEquivPi_apply, indSubtypeEquivPi_apply]
-  have hn : ((Rep.indCoindIso W).hom.hom ((Rep.indMap S.subtype f).hom x)).1 q.out =
-      ((Rep.coindMap S.subtype f).hom ((Rep.indCoindIso V).hom.hom x)).1 q.out := by
-    simpa only [Rep.indCoindNatIso_hom_app, Rep.indFunctor_map, Rep.coindFunctor_map,
-      Rep.hom_comp, Representation.IntertwiningMap.comp_apply] using hx
-  exact hn.trans (Representation.coindMap_coe_apply_apply S.subtype V.ρ W.ρ f.hom _ q.out)
+    Representation.indVEquivPi W.ρ ((Rep.indMap S.subtype f).hom x) q =
+      f.hom (Representation.indVEquivPi V.ρ x q) := by
+  rw [Rep.indMap_hom]
+  exact f.hom.indVEquivPi_ind x q
+
+section Exact
+
+variable [S.FiniteIndex] {V W X : Type*} [AddCommGroup V] [Module k V] [AddCommGroup W]
+  [Module k W] [AddCommGroup X] [Module k X] {σ : Representation k S V}
+  {τ : Representation k S W} {υ : Representation k S X}
+
+/-- **Induction from a finite-index subgroup preserves injectivity** of intertwining maps. -/
+theorem _root_.Representation.IntertwiningMap.ind_injective
+    (f : Representation.IntertwiningMap σ τ) (hf : Function.Injective f) :
+    Function.Injective (f.ind S.subtype) := fun x y hxy ↦
+  (Representation.indVEquivPi σ).injective <| funext fun q ↦ hf <| by
+    rw [← f.indVEquivPi_ind, ← f.indVEquivPi_ind, hxy]
+
+/-- **Induction from a finite-index subgroup is exact**: it sends an exact pair of intertwining
+maps `σ → τ → υ` to an exact pair. -/
+theorem _root_.Representation.IntertwiningMap.ind_exact (f : Representation.IntertwiningMap σ τ)
+    (g : Representation.IntertwiningMap τ υ) (hfg : Function.Exact f g) :
+    Function.Exact (f.ind S.subtype) (g.ind S.subtype) := by
+  refine fun y ↦ ⟨fun hy ↦ ?_, ?_⟩
+  · -- Lift each coordinate of `y` in the coset model along `f`.
+    have (q : Quotient (QuotientGroup.rightRel S)) : ∃ a, f a = Representation.indVEquivPi τ y q :=
+      (hfg _).mp <| by rw [← g.indVEquivPi_ind, hy, map_zero, Pi.zero_apply]
+    choose a ha using this
+    refine ⟨(Representation.indVEquivPi σ).symm a,
+      (Representation.indVEquivPi τ).injective (funext fun q ↦ ?_)⟩
+    rw [f.indVEquivPi_ind, LinearEquiv.apply_symm_apply, ha]
+  · rintro ⟨x, rfl⟩
+    refine (Representation.indVEquivPi υ).injective (funext fun q ↦ ?_)
+    rw [g.indVEquivPi_ind, f.indVEquivPi_ind, hfg.apply_apply_eq_zero]
+    simp
+
+end Exact
 
 /-- **Induction from a finite-index subgroup preserves finiteness** of the underlying module. -/
 instance finite_ind [S.FiniteIndex] (A : Rep.{max w u} k S) [Finite A] :
     Finite (Rep.ind S.subtype A) :=
   have : Finite (Quotient (QuotientGroup.rightRel S)) :=
     .of_equiv _ (QuotientGroup.quotientRightRelEquivQuotientLeftRel S).symm
-  .of_equiv _ (indSubtypeEquivPi A).symm.toEquiv
+  .of_equiv _ (Representation.indVEquivPi A.ρ).symm.toEquiv
 
 /-- **The cardinality of an induced representation**: induction from a subgroup of finite index
 raises the cardinality of the underlying module to the power of the index. -/
@@ -289,7 +380,7 @@ theorem natCard_ind [S.FiniteIndex] (A : Rep.{max w u} k S) :
     Nat.card (Rep.ind S.subtype A) = Nat.card A ^ S.index := by
   have : Finite (Quotient (QuotientGroup.rightRel S)) :=
     .of_equiv _ (QuotientGroup.quotientRightRelEquivQuotientLeftRel S).symm
-  rw [Nat.card_congr (indSubtypeEquivPi A).toEquiv, Nat.card_fun,
+  rw [Nat.card_congr (Representation.indVEquivPi A.ρ).toEquiv, Nat.card_fun,
     Nat.card_congr (QuotientGroup.quotientRightRelEquivQuotientLeftRel S), Subgroup.index]
 
 end CosetModel
@@ -300,38 +391,28 @@ variable [Field k]
 
 /-- Induction from a finite-index subgroup preserves finite-dimensionality. -/
 noncomputable instance finiteDimensional_ind [S.FiniteIndex] (A : Rep.{max w u} k S)
-    [FiniteDimensional k A] : FiniteDimensional k (Rep.ind S.subtype A) := by
-  let : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
-  let := S.fintypeQuotientOfFiniteIndex
-  let : Fintype (Quotient (QuotientGroup.rightRel S)) :=
-    QuotientGroup.fintypeQuotientRightRel
-  let : FiniteDimensional k
-      (Quotient (QuotientGroup.rightRel S) → A) := inferInstance
-  exact (indSubtypeEquivPi A).symm.finiteDimensional
+    [FiniteDimensional k A] : FiniteDimensional k (Rep.ind S.subtype A) :=
+  Representation.finite_indV A.ρ
 
-/-- The dimension of induction from a finite-index subgroup is the index times the original
-dimension. Both sides are `0` when `A` is infinite-dimensional.
-
-Not a `simp` lemma: `A` lives in the universe `max w u`, and when `simp` unifies the left-hand side
-with a goal it cannot recover `w` from that universe, so in a universe-polymorphic context the lemma
-fires only with its universes given, as `simp [finrank_ind.{u, v, w}]`. The left-hand side is still
-stated through `dsimp% only`, so that `simp [finrank_ind]` fires when the universes are concrete. -/
-theorem finrank_ind [S.FiniteIndex] (A : Rep.{max w u} k S) :
-    (dsimp% only (Module.finrank k (Rep.ind S.subtype A))) = S.index * Module.finrank k A := by
-  let : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
+/-- **The dimension of an induced representation**, for a representation `σ` of a finite-index
+subgroup `S` on a module in any universe: it is the index of `S` times the dimension of `σ`. Both
+sides are `0` when `σ` is infinite-dimensional. -/
+@[simp]
+theorem _root_.Representation.finrank_indV [S.FiniteIndex] {W : Type*} [AddCommGroup W]
+    [Module k W] (σ : Representation k S W) :
+    Module.finrank k (Representation.IndV S.subtype σ) = S.index * Module.finrank k W := by
   let := S.fintypeQuotientOfFiniteIndex
-  let : Fintype (Quotient (QuotientGroup.rightRel S)) :=
-    QuotientGroup.fintypeQuotientRightRel
+  let : Fintype (Quotient (QuotientGroup.rightRel S)) := QuotientGroup.fintypeQuotientRightRel
   -- Transfer the computation to the explicit finite product supplied by the coset model.
-  rw [LinearEquiv.finrank_eq (indSubtypeEquivPi A)]
-  by_cases hA : FiniteDimensional k A
+  rw [LinearEquiv.finrank_eq (Representation.indVEquivPi σ)]
+  by_cases hW : FiniteDimensional k W
   · rw [Module.finrank_pi_fintype]
     simp [QuotientGroup.card_quotient_rightRel, Subgroup.index_eq_card]
   · -- An infinite-dimensional factor makes the product infinite-dimensional, so both sides are `0`.
     let q : Quotient (QuotientGroup.rightRel S) := Quotient.mk _ 1
-    have hpi : ¬FiniteDimensional k (Quotient (QuotientGroup.rightRel S) → A) := fun _ ↦
-      hA (.of_surjective (LinearMap.proj (R := k) (φ := fun _ ↦ A) q) (LinearMap.proj_surjective q))
-    rw [Module.finrank_of_not_finite hpi, Module.finrank_of_not_finite hA, mul_zero]
+    have hpi : ¬FiniteDimensional k (Quotient (QuotientGroup.rightRel S) → W) := fun _ ↦
+      hW (.of_surjective (LinearMap.proj (R := k) (φ := fun _ ↦ W) q) (LinearMap.proj_surjective q))
+    rw [Module.finrank_of_not_finite hpi, Module.finrank_of_not_finite hW, mul_zero]
 
 end Dimension
 
@@ -552,7 +633,7 @@ theorem indFDRepMap_injective {k : Type u} {G : Type v} [Field k] [Group G] {S :
     Function.Injective (indFDRepMap : (A ⟶ B) → _) := by
   intro f g h
   apply (forget₂ (FDRep k S) (Rep k S)).map_injective
-  apply _root_.Rep.indMap_injective (S := S)
+  apply _root_.Rep.indMap_injective S.subtype_injective
   apply Rep.hom_ext
   refine Representation.IntertwiningMap.ext (LinearMap.ext fun x ↦ ?_)
   have hx := congrArg (fun m : indFDRep A ⟶ indFDRep B ↦ indFDRepForgetEquiv B
@@ -592,7 +673,7 @@ theorem indEndAlgHom_asHom [H.FiniteIndex] (A : FDRep k H) (f : CategoryTheory.E
 /-- Induction from a finite-index subgroup embeds the endomorphism algebra. -/
 theorem indEndAlgHom_injective [H.FiniteIndex] (A : FDRep k H) :
     Function.Injective A.indEndAlgHom :=
-  indFDRepFunctor.mapEndAlgHom_injective k A
+  (indFDRepFunctor.mapEndAlgHom_injective_iff k A).2 indFDRepFunctor.map_injective
 
 end FDRep
 
@@ -626,6 +707,6 @@ theorem finrank_indFDRep {k : Type u} {G : Type v} [Field k] [Group G] {S : Subg
     Module.finrank k (indFDRep A) = S.index * Module.finrank k A := by
   rw [← FDRep.finrank_forget₂_obj (indFDRep A),
     LinearEquiv.finrank_eq (indFDRepForgetEquiv A).toLinearEquiv,
-    Rep.finrank_ind, FDRep.finrank_forget₂_obj]
+    Representation.finrank_indV, FDRep.finrank_forget₂_obj]
 
 end TauCeti

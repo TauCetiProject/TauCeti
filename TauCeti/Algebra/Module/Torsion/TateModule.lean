@@ -11,6 +11,7 @@ public import Mathlib.FieldTheory.Finiteness
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.LocallyConstant.Basic
+import TauCeti.Algebra.Module.Torsion.Map
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.RootsOfUnity.Congruence
 
@@ -39,12 +40,17 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
 * `TauCeti.TateModule.lift`: the map into the Tate module induced by compatible finite-level
   maps.
 * `TauCeti.TateModule.mapLinearMap`: the `ℤ_p`-linear map induced by an additive homomorphism.
+* `TauCeti.TateModule.quotientEquivLevel`: `T_p A / p^n ≅ A[p^n]` when the transition maps are
+  surjective.
 
 ## Main results
 
 * `TauCeti.TateModule.proj_succ`: consecutive components satisfy `p • x_(n+1) = x_n`.
 * `TauCeti.TateModule.proj_smul`: projection is semilinear for reduction
   `ℤ_p → ZMod (p ^ n)`.
+* `TauCeti.TateModule.exact_map`: Tate modules are left exact. An exact sequence
+  `0 → A → B → C` induces an exact sequence `0 → T_p A → T_p B → T_p C`
+  (`TauCeti.TateModule.mapLinearMap_injective`, `TauCeti.TateModule.range_mapLinearMap_eq_ker`).
 * `TauCeti.TateModule.continuous_iff`: a map into the Tate module is continuous exactly when
   all its finite-level components are locally constant.
 * `TauCeti.TateModule.continuous_map_apply`: a family of homomorphisms moving each torsion point
@@ -59,10 +65,16 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
 * `TauCeti.TateModule.proj_eq_zero_iff`: the kernel of the projection to `A[p^n]` is
   `p^n T_p A`. So `T_p A` has no `p`-torsion (`TauCeti.TateModule.eq_zero_of_pow_nsmul_eq_zero`)
   and only `0` is divisible by every power of `p`
-  (`TauCeti.TateModule.eq_zero_of_forall_exists_eq_pow_nsmul`).
+  (`TauCeti.TateModule.eq_zero_of_forall_exists_eq_pow_nsmul`). As a subgroup statement this is
+  `TauCeti.TateModule.ker_proj`; when the transition maps are surjective, the projection induces
+  `T_p A / p^n ≅ A[p^n]` (`TauCeti.TateModule.quotientEquivLevel`).
 * `TauCeti.TateModule.eq_one_of_isOfFinOrder_of_forall_proj_eq`: **Serre's lemma**. An
   endomorphism of finite order of `T_p A` inducing the identity on `A[p^k]`, with `p^k ≥ 3`, is the
   identity.
+* `TauCeti.TateModule.instIsTorsionFreePadicInt`: `T_p A` is torsion-free over `ℤ_p`.
+* `TauCeti.TateModule.subsingleton_of_pow_nsmul_eq_zero`: if `p ^ N` kills the `p`-power torsion
+  of `A`, then `T_p A = 0`. In particular the Tate module of a torsion-free group, such as `ℤ`,
+  is zero.
 
 ## References
 
@@ -142,7 +154,7 @@ def proj (n : ℕ) : TateModule p A →+ TateModuleLevel p A n :=
 theorem proj_succ (x : TateModule p A) (n : ℕ) :
     tateModuleTransition p A n (proj (n + 1) x) = proj n x :=
   -- Unfold `TateModule` to expose the compatible-family subtype carrying `x`.
-  mem_tateModuleSubgroup_iff.1 (show tateModuleSubgroup p A from x).2 n
+  mem_tateModuleSubgroup_iff.1 (show tateModuleSubgroup p A from x).property n
 
 /-- A Tate-module point is determined by all of its finite-level components. -/
 @[ext]
@@ -243,6 +255,67 @@ theorem map_comp {C : Type*} [AddCommGroup C] (g : B →+ C) (f : A →+ B) :
   ext x n
   rfl
 
+/-- A map injective on every torsion level induces an injective map on Tate modules. -/
+theorem map_injective (f : A →+ B)
+    (hf : ∀ n, Function.Injective (levelMap (p := p) f n)) :
+    Function.Injective (map (p := p) f) := by
+  intro x y h
+  exact ext fun n ↦ hf n (by simpa only [proj_map] using congrArg (proj n) h)
+
+/-- An injective homomorphism induces an injective map on Tate modules. -/
+theorem map_injective_of_injective {f : A →+ B} (hf : Function.Injective f) :
+    Function.Injective (map (p := p) f) := by
+  intro x y h
+  refine ext fun n ↦ Subtype.ext (hf ?_)
+  simpa only [proj_map, levelMap_apply] using congrArg (fun z ↦ (proj n z : B)) h
+
+/-- If a homomorphism is injective on each torsion level, a Tate-module point lies in its
+image exactly when each component lies in the corresponding finite-level image. Uniqueness
+of the finite-level preimages ensures their compatibility. -/
+theorem mem_range_map_iff (f : A →+ B)
+    (hf : ∀ n, Function.Injective (levelMap (p := p) f n)) (x : TateModule p B) :
+    x ∈ (map f).range ↔ ∀ n, proj n x ∈ (levelMap f n).range := by
+  constructor
+  · rintro ⟨y, rfl⟩ n
+    exact ⟨proj n y, (proj_map f y n).symm⟩
+  · intro hx
+    choose y hy using hx
+    have hcompat (n : ℕ) : tateModuleTransition p A n (y (n + 1)) = y n := by
+      apply hf n
+      apply Subtype.ext
+      simp only [levelMap_apply, tateModuleTransition_apply, map_nsmul]
+      have hnext := congrArg Subtype.val (hy (n + 1))
+      have hnow := congrArg Subtype.val (hy n)
+      simp only [levelMap_apply] at hnext hnow
+      rw [hnext, hnow]
+      exact congrArg Subtype.val (proj_succ x n)
+    exact ⟨mk y hcompat, ext fun n ↦ by simpa only [proj_map, proj_mk] using hy n⟩
+
+variable {C : Type*} [AddCommGroup C] {f : A →+ B} {g : B →+ C}
+
+/-- For an exact sequence `0 → A → B → C`, the sequence `T_p A → T_p B → T_p C` is exact.
+Injectivity of the first map is `map_injective_of_injective`. -/
+theorem exact_map (hfg : Function.Exact f g) (hf : Function.Injective f) :
+    Function.Exact (map (p := p) f) (map (p := p) g) := by
+  intro x
+  rw [← AddMonoidHom.coe_range, SetLike.mem_coe,
+    mem_range_map_iff f fun n x y h ↦ injective_torsionByMap (r := ((p ^ n : ℕ) : ℤ))
+      (f := f.toIntLinearMap) hf (a₁ := x) (a₂ := y) (Subtype.ext <| by
+        simpa only [Subtype.ext_iff, levelMap_apply, coe_torsionByMap_apply,
+          AddMonoidHom.coe_toIntLinearMap] using h),
+    TateModule.ext_iff]
+  refine forall_congr' fun n ↦ ?_
+  rw [proj_map, map_zero, AddMonoidHom.mem_range]
+  have h := exact_torsionByMap (r := ((p ^ n : ℕ) : ℤ)) (f := f.toIntLinearMap)
+    (g := g.toIntLinearMap) hfg hf (proj n x)
+  simp only [Set.mem_range, Subtype.ext_iff, coe_torsionByMap_apply,
+    AddMonoidHom.coe_toIntLinearMap, ZeroMemClass.coe_zero] at h
+  simp only [Subtype.ext_iff, levelMap_apply, ZeroMemClass.coe_zero]
+  -- Mathlib defines `AddSubgroup.torsionBy A r` as `(Submodule.torsionBy ℤ A r).toAddSubgroup`.
+  -- Both existential binders therefore have the same carrier. After the application lemmas
+  -- above, their predicates differ only by the coercions of that carrier to `A`.
+  exact h.trans (exists_congr fun _ ↦ Iff.rfl)
+
 end Map
 
 section PadicModule
@@ -303,6 +376,41 @@ def mapLinearMap (f : A →+ B) : TateModule p A →ₗ[ℤ_[p]] TateModule p B 
 @[simp]
 theorem mapLinearMap_apply (f : A →+ B) (x : TateModule p A) : mapLinearMap f x = map f x :=
   (rfl)
+
+/-- The linear map induced on Tate modules by an injective homomorphism is injective. -/
+theorem mapLinearMap_injective {f : A →+ B} (hf : Function.Injective f) :
+    Function.Injective (mapLinearMap (p := p) f) := by
+  simpa only [Function.Injective, mapLinearMap_apply] using
+    map_injective_of_injective (p := p) hf
+
+variable {C : Type*} [AddCommGroup C] {f : A →+ B} {g : B →+ C}
+
+/-- For an exact sequence `0 → A → B → C`, the image of `T_p A` in `T_p B` is the kernel of the
+map `T_p B → T_p C`. -/
+theorem range_mapLinearMap_eq_ker (hfg : Function.Exact f g) (hf : Function.Injective f) :
+    LinearMap.range (mapLinearMap (p := p) f) = LinearMap.ker (mapLinearMap (p := p) g) :=
+  ((LinearMap.exact_iff (f := mapLinearMap (p := p) f) (g := mapLinearMap (p := p) g)).mp
+    (exact_map hfg hf)).symm
+
+/-- An additive equivalence induces a `ℤ_p`-linear equivalence of Tate modules. -/
+def mapLinearEquiv (e : A ≃+ B) : TateModule p A ≃ₗ[ℤ_[p]] TateModule p B :=
+  LinearEquiv.ofLinearMap (mapLinearMap e.toAddMonoidHom)
+    (mapLinearMap e.symm.toAddMonoidHom)
+    (by ext x n; simp)
+    (by ext x n; simp)
+
+/-- The equivalence induced on Tate modules is the map induced by the additive equivalence. -/
+@[simp]
+theorem mapLinearEquiv_apply (e : A ≃+ B) (x : TateModule p A) :
+    mapLinearEquiv e x = map e.toAddMonoidHom x :=
+  (rfl)
+
+/-- The inverse equivalence on Tate modules is induced by the inverse additive equivalence. -/
+@[simp]
+theorem mapLinearEquiv_symm (e : A ≃+ B) :
+    (mapLinearEquiv (p := p) e).symm = mapLinearEquiv e.symm := by
+  ext x n
+  rfl
 
 end Map
 
@@ -464,7 +572,7 @@ theorem proj_surjective (h : ∀ n, Function.Surjective (tateModuleTransition p 
     | succ k ih => rw [pow_succ, mul_nsmul', ht, ih]
   refine ⟨mk (fun m ↦ ⟨p ^ n • (t m : A), ?_⟩) fun m ↦ ?_, ?_⟩
   · rw [AddSubgroup.torsionBy.nsmul_iff, smul_smul, ← pow_add, add_comm]
-    exact AddSubgroup.torsionBy.nsmul_iff.mp (t m).2
+    exact AddSubgroup.torsionBy.nsmul_iff.mp (t m).property
   · ext
     simp [smul_comm p (p ^ n), ht]
   · ext
@@ -482,7 +590,7 @@ theorem tateModuleTransition_surjective_of_natCard {r : ℕ} (hp : p ≠ 0)
     have hinj : Function.Injective (fun x : f.ker ↦
         (⟨((x : TateModuleLevel p A (n + 1)) : A), by
           rw [AddSubgroup.torsionBy.nsmul_iff, pow_one]
-          simpa [f] using congrArg Subtype.val x.2⟩ : TateModuleLevel p A 1)) :=
+          simpa [f] using congrArg Subtype.val x.property⟩ : TateModuleLevel p A 1)) :=
       fun x y hxy ↦ Subtype.ext (Subtype.ext (congrArg Subtype.val hxy :))
     exact (Nat.card_le_card_of_injective _ hinj).trans_eq (by rw [hcard 1, pow_one])
   have hrange : Nat.card f.range = Nat.card (TateModuleLevel p A n) := by
@@ -672,6 +780,33 @@ theorem proj_eq_zero_iff {x : TateModule p A} {n : ℕ} :
     rw [map_nsmul]
     exact AddSubgroup.torsionBy.nsmul _
 
+/-- **The kernel of the projection to `A[p ^ n]` is the subgroup `p ^ n T_p A`.** -/
+theorem ker_proj (n : ℕ) :
+    (proj (p := p) (A := A) n).ker =
+      (nsmulAddMonoidHom (p ^ n) : TateModule p A →+ TateModule p A).range := by
+  ext x
+  rw [AddMonoidHom.mem_ker, proj_eq_zero_iff, AddMonoidHom.mem_range]
+  simp [eq_comm]
+
+/-- **`T_p A / p ^ n ≅ A[p ^ n]`**: if every transition map is surjective, the projection to
+`A[p ^ n]` induces an isomorphism from the quotient by `p ^ n T_p A`, which is its kernel
+(`ker_proj`). -/
+def quotientEquivLevel (h : ∀ n, Function.Surjective (tateModuleTransition p A n)) (n : ℕ) :
+    TateModule p A ⧸ (nsmulAddMonoidHom (p ^ n) : TateModule p A →+ TateModule p A).range ≃+
+      TateModuleLevel p A n :=
+  (QuotientAddGroup.quotientAddEquivOfEq (ker_proj n).symm).trans
+    (QuotientAddGroup.quotientKerEquivOfSurjective _ (proj_surjective h n))
+
+/-- The isomorphism `T_p A / p ^ n ≅ A[p ^ n]` sends a class to the projection of a
+representative. -/
+@[simp]
+theorem quotientEquivLevel_mk (h : ∀ n, Function.Surjective (tateModuleTransition p A n))
+    (n : ℕ) (x : TateModule p A) :
+    quotientEquivLevel h n (x : TateModule p A ⧸
+        (nsmulAddMonoidHom (p ^ n) : TateModule p A →+ TateModule p A).range) =
+      proj n x :=
+  (rfl)
+
 /-- **The Tate module has no `p`-torsion.** -/
 theorem eq_zero_of_pow_nsmul_eq_zero {x : TateModule p A} {k : ℕ} (h : p ^ k • x = 0) :
     x = 0 :=
@@ -683,6 +818,33 @@ theorem eq_zero_of_pow_nsmul_eq_zero {x : TateModule p A} {k : ℕ} (h : p ^ k �
 theorem eq_zero_of_forall_exists_eq_pow_nsmul {x : TateModule p A}
     (h : ∀ n, ∃ y : TateModule p A, x = p ^ n • y) : x = 0 :=
   ext fun n ↦ by rw [proj_eq_zero_iff.mpr (h n), map_zero]
+
+/-- **The Tate module is torsion-free over `ℤ_p`**: a nonzero `p`-adic integer kills no nonzero
+point of `T_p A`. -/
+instance instIsTorsionFreePadicInt [Fact p.Prime] :
+    Module.IsTorsionFree ℤ_[p] (TateModule p A) :=
+  .of_smul_eq_zero fun a x h ↦ or_iff_not_imp_left.2 fun ha ↦ by
+    -- Write `a = u * p ^ k` with `u` a unit, so that `p ^ k • (u • x) = 0`.
+    rw [PadicInt.unitCoeff_spec ha, mul_comm, mul_smul, ← Nat.cast_pow,
+      Nat.cast_smul_eq_nsmul] at h
+    simpa using eq_zero_of_pow_nsmul_eq_zero h
+
+/-- **The Tate module vanishes under bounded exponent.** If `p ^ N` kills the whole `p`-power
+torsion subgroup of `A`, then `T_p A = 0`. This applies in particular when `A` itself is killed by
+`p ^ N`, and needs no finiteness hypothesis on `A`. -/
+theorem subsingleton_of_pow_nsmul_eq_zero {N : ℕ}
+    (h : ∀ (n : ℕ) (a : A), p ^ n • a = 0 → p ^ N • a = 0) : Subsingleton (TateModule p A) :=
+  subsingleton_of_forall_eq 0 fun x ↦ ext fun n ↦ Subtype.ext <| by
+    -- The level-`n` component is `p ^ N` times the level-`(n + N)` component, which is
+    -- `p`-power torsion.
+    rw [coe_proj_eq_pow_nsmul x n N, map_zero, ZeroMemClass.coe_zero]
+    exact h _ _ (AddSubgroup.torsionBy.nsmul_iff.mp (proj (n + N) x).property)
+
+/-- The Tate module of a torsion-free abelian group is zero; for example `T_p ℤ = 0`. -/
+instance [IsAddTorsionFree A] : Subsingleton (TateModule p A) :=
+  subsingleton_of_pow_nsmul_eq_zero (N := 1) fun n a ha ↦ by
+    simp only [nsmul_eq_zero_iff, Nat.pow_eq_zero, ne_eq, pow_one] at ha ⊢
+    tauto
 
 /-- **Serre's lemma on the Tate module.** An endomorphism of finite order of `T_p A` that induces
 the identity on `A[p ^ k]`, with `p ^ k ≥ 3`, is the identity. -/
@@ -716,7 +878,7 @@ theorem eq_one_of_isOfFinOrder_of_forall_proj_eq [hp : Fact p.Prime]
       exact ⟨y, by rw [hy, _root_.natCast_apply_eq_smul]⟩
     refine ⟨(LinearEquiv.ofInjective g hg).symm.toLinearMap ∘ₗ (φ - 1).codRestrict _ hrange,
       LinearMap.ext fun t ↦ ?_⟩
-    rw [← Nat.cast_pow, _root_.mul_apply_eq_comp, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    rw [← Nat.cast_pow, _root_.mul_apply_eq_comp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       ← LinearEquiv.ofInjective_apply (f := g) (h := hg), LinearEquiv.apply_symm_apply,
       LinearMap.codRestrict_apply]
 

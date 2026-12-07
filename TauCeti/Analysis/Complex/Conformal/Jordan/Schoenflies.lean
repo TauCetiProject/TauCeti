@@ -13,6 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.Sphere.Stereographic
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
 import TauCeti.Logic.Equiv.Set
 import TauCeti.Topology.Homeomorph.Piecewise
+import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # The Schoenflies theorem
@@ -55,6 +56,10 @@ of `ℂ` restricted to its unit circle, and a homeomorphism `τ` of the circle
   `0` to a given point of the inside of `C` and the unit circle, open disc and closed disc onto
   `C`, its inside and its closure.
 * `TauCeti.IsJordanCurve.exists_homeomorph_image_sphere`: **the Schoenflies theorem**.
+* `TauCeti.exists_homeomorph_sphere_eq_of_mem` and
+  `Homeomorph.exists_homeomorph_sphere_eq`: the Schoenflies theorem with a prescribed
+  homeomorphism `sphere (0 : ℂ) 1 ≃ₜ C` on the boundary circle (and optionally a prescribed image
+  of `0`).
 * `TauCeti.IsJordanCurve.exists_homeomorph_image_inner_eq_zero`: the Schoenflies theorem on the
   2-sphere.
 * `TauCeti.exists_homeomorph_comp_eq_of_continuous_injective`: an embedded circle in the 2-sphere
@@ -126,6 +131,46 @@ theorem IsJordanCurve.exists_homeomorph_image_sphere (hC : IsJordanCurve C) :
   obtain ⟨e, -, he⟩ := hC.exists_homeomorph_image_sphere_of_mem hp
   exact ⟨e, he⟩
 
+/-- **The Schoenflies theorem with prescribed boundary parametrization, centred at a point of the
+inside.** Given a set `C ⊆ ℂ`, a point `p ∈ filledHull C \ C`, and any homeomorphism
+`φ : sphere (0 : ℂ) 1 ≃ₜ C`, there is a homeomorphism `e : ℂ ≃ₜ ℂ` extending `φ` on the unit circle,
+sending `0` to `p`, and carrying the unit circle, open unit disc, and closed unit disc onto `C`, its
+inside, and `filledHull C`. -/
+theorem exists_homeomorph_sphere_eq_of_mem
+    (hp : p ∈ filledHull C \ C) (φ : sphere (0 : ℂ) 1 ≃ₜ C) :
+    ∃ e : ℂ ≃ₜ ℂ, e 0 = p ∧ (∀ u : sphere (0 : ℂ) 1, e u = φ u) ∧
+      e '' sphere 0 1 = C ∧ e '' ball 0 1 = filledHull C \ C ∧
+      e '' closedBall 0 1 = filledHull C := by
+  have hC : IsJordanCurve C := (isJordanCurve_sphere 0 one_pos).of_homeomorph φ
+  obtain ⟨e₀, he₀0, he₀S, he₀B, he₀CB⟩ := hC.exists_homeomorph_image_sphere_of_mem hp
+  let ψ : sphere (0 : ℂ) 1 ≃ₜ C :=
+    (e₀.image (sphere 0 1)).trans (Homeomorph.setCongr he₀S)
+  let τ : sphere (0 : ℂ) 1 ≃ₜ sphere (0 : ℂ) 1 := φ.trans ψ.symm
+  have hcomp : ⇑(τ.sphereCone.trans e₀) = e₀ ∘ τ.sphereCone :=
+    funext fun z => Homeomorph.trans_apply _ _ z
+  refine ⟨τ.sphereCone.trans e₀, ?_, ?_, ?_, ?_, ?_⟩
+  · simp [he₀0]
+  · intro u
+    have hψ : (ψ (τ u) : ℂ) = φ u := congrArg Subtype.val (ψ.apply_symm_apply (φ u))
+    have hcoe : (ψ (τ u) : ℂ) = e₀ (τ u) := by
+      simp [ψ, Homeomorph.trans_apply, Homeomorph.setCongr_apply]
+    rw [Homeomorph.trans_apply, Homeomorph.sphereCone_apply_coe, ← hcoe, hψ]
+  · rw [hcomp, image_comp, Homeomorph.image_sphereCone_sphere, he₀S]
+  · rw [hcomp, image_comp, Homeomorph.image_sphereCone_ball, he₀B]
+  · rw [hcomp, image_comp, Homeomorph.image_sphereCone_closedBall, he₀CB]
+
+/-- **The Schoenflies theorem with prescribed boundary parametrization.** Every homeomorphism
+`φ : sphere (0 : ℂ) 1 ≃ₜ C` into `ℂ` extends to a homeomorphism of `ℂ` carrying the unit circle,
+open unit disc, and closed unit disc onto `C`, its inside, and `filledHull C`. -/
+theorem _root_.Homeomorph.exists_homeomorph_sphere_eq (φ : sphere (0 : ℂ) 1 ≃ₜ C) :
+    ∃ e : ℂ ≃ₜ ℂ, (∀ u : sphere (0 : ℂ) 1, e u = φ u) ∧
+      e '' sphere 0 1 = C ∧ e '' ball 0 1 = filledHull C \ C ∧
+      e '' closedBall 0 1 = filledHull C := by
+  have hC : IsJordanCurve C := (isJordanCurve_sphere 0 one_pos).of_homeomorph φ
+  obtain ⟨p, hp⟩ := hC.nonempty_filledHull_sdiff
+  obtain ⟨e, -, he⟩ := exists_homeomorph_sphere_eq_of_mem hp φ
+  exact ⟨e, he⟩
+
 /-! ### The Schoenflies theorem on the 2-sphere -/
 
 section Sphere
@@ -186,15 +231,12 @@ theorem exists_homeomorph_comp_eq_of_continuous_injective
   have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ 2
   /- A homeomorphism `H` of the sphere carrying the great circle `vᗮ` onto the curve, for a point
   `v` off the curve. -/
-  have hrank : 2 < Module.rank ℝ E := by
-    rw [← Module.finrank_eq_rank, Fact.out (p := finrank ℝ E = 3)]
-    norm_num
-  obtain ⟨v, hv⟩ : ∃ v, v ∉ range γ := by
-    simpa [Surjective] using not_surjective_of_continuous_injective_circle_sphere hrank hγ hγi
   have hJ : IsJordanCurve (range γ) := by
     have h0 : IsJordanCurve (univ : Set (sphere (0 : ℂ) 1)) :=
       isJordanCurve_iff.2 ⟨(Homeomorph.Set.univ _).trans (sphereCircleHomeomorph 0 one_pos)⟩
     simpa [image_univ] using h0.image hγ.continuousOn hγi.injOn
+  obtain ⟨v, hv⟩ := hJ.exists_notMem_sphere
+    (Module.lt_rank_of_lt_finrank (by simp [Fact.out (p := finrank ℝ E = 3)]))
   obtain ⟨H, -, hH⟩ := hJ.exists_homeomorph_image_inner_eq_zero hv
   /- The plane `vᗮ`, parametrized isometrically by `ℂ`. -/
   let L₀ : ℂ ≃ₗᵢ[ℝ] (ℝ ∙ (v : E))ᗮ :=
@@ -215,7 +257,7 @@ theorem exists_homeomorph_comp_eq_of_continuous_injective
   let τ₁ : sphere (0 : ℂ) 1 → sphere (0 : ℂ) 1 := fun u => ⟨τ₀ u, hτ₀n u⟩
   have hτc : Continuous τ₁ := by
     refine Continuous.subtype_mk ?_ _
-    exact L₀.symm.continuous.comp ((H.symm.continuous.comp hγ).subtype_val.subtype_mk _)
+    exact L₀.symm.continuous.comp ((H.symm.continuous.comp hγ).subtypeVal.subtype_mk _)
   have hτb : Bijective τ₁ := by
     refine ⟨fun u u' huu' => hγi (H.symm.injective (Subtype.ext ?_)), fun w => ?_⟩
     · have := congrArg (fun z : sphere (0 : ℂ) 1 => L z) huu'
@@ -225,7 +267,7 @@ theorem exists_homeomorph_comp_eq_of_continuous_injective
         exact (L₀.norm_map w).trans (norm_eq_of_mem_sphere w)
       have hxe : (⟨(L₀ w : E), hx⟩ : sphere (0 : E) 1) ∈ {x : sphere (0 : E) 1 |
           ⟪(x : E), (v : E)⟫_ℝ = 0} :=
-        Submodule.mem_orthogonal_singleton_iff_inner_left.1 (L₀ w).2
+        Submodule.mem_orthogonal_singleton_iff_inner_left.1 (L₀ w).property
       obtain ⟨u, hu⟩ : H ⟨(L₀ w : E), hx⟩ ∈ range γ := hH ▸ mem_image_of_mem H hxe
       refine ⟨u, Subtype.ext (L₀.injective ?_)⟩
       apply Subtype.ext

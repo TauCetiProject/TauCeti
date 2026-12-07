@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Orders.Maximal
 public import TauCeti.NumberTheory.NumberField.Global.Orders.RayClass
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Exact
 
+import TauCeti.NumberTheory.NumberField.Global.Orders.Overorder
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Integral
 
 /-!
@@ -66,6 +67,8 @@ the injective map induced by `O ⊆ 𝓞 K`, and the units of `O` inside `(𝓞 
   residue in `(O ⧸ 𝔣)ˣ` exactly when it is a unit of `O`.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.card_pic_mul_index_mul_card_units`: the class
   number formula for orders.
+* `TauCeti.GlobalNumberFields.NumberFieldOrder.index_range_unitsMap_ne_zero`: the units of an
+  order have finite index in the units of `𝓞 K`.
 
 ## References
 
@@ -105,52 +108,23 @@ theorem picToClassGroup_mkPic (I : O.invertibleProperFractionalIdeals) :
   rw [picToClassGroup, MonoidHom.comp_apply, Hom.mapPic_mkPic, MulEquiv.coe_toMonoidHom,
     maximalOrderPicEquiv_mkPic]
 
-/-- The `𝓞 K`-span of the contraction `J ∩ O` of an ideal `J` of `𝓞 K` prime to the conductor is
-`J`. -/
-private theorem mem_span_contraction_iff (J : integralIdealsPrimeTo O.conductorModulus) (x : K) :
-    x ∈ Submodule.span (maximalNumberFieldOrder K).toSubalgebra
-        {y : K | ∃ z ∈ (J : Ideal (𝓞 K)).comap
-          (O.toRingOfIntegers.val : O.toRingOfIntegers →+* 𝓞 K), ((z : 𝓞 K) : K) = y} ↔
-      ∃ j ∈ (J : Ideal (𝓞 K)), (j : K) = x := by
-  constructor
-  · intro hx
-    induction hx using Submodule.span_induction with
-    | mem y hy =>
-      obtain ⟨z, hz, rfl⟩ := hy
-      exact ⟨z, hz, rfl⟩
-    | zero => exact ⟨0, zero_mem _, by simp⟩
-    | add y y' _ _ hy hy' =>
-      obtain ⟨j, hj, rfl⟩ := hy
-      obtain ⟨j', hj', rfl⟩ := hy'
-      exact ⟨j + j', add_mem hj hj', by simp⟩
-    | smul a y _ hy =>
-      obtain ⟨j, hj, rfl⟩ := hy
-      refine ⟨maximalOrderRingEquiv K a * j, Ideal.mul_mem_left _ _ hj, ?_⟩
-      have ha := algebraMap_maximalOrderRingEquiv a
-      rw [Subalgebra.smul_def, RingOfIntegers.coe_eq_algebraMap, map_mul, ha, smul_eq_mul,
-        Subalgebra.algebraMap_apply]
-  · rintro ⟨j, hj, rfl⟩
-    -- `J` is the extension of its contraction, as `J` is prime to the conductor.
-    have hJ : (J : Ideal (𝓞 K)) = ((J : Ideal (𝓞 K)).comap
-        (O.toRingOfIntegers.val : O.toRingOfIntegers →+* 𝓞 K)).map
-          (O.toRingOfIntegers.val : O.toRingOfIntegers →+* 𝓞 K) := by
-      conv_lhs => rw [← O.integralIdealsAwayConductorEquiv.apply_symm_apply J]
-      rw [coe_integralIdealsAwayConductorEquiv_apply,
-        coe_integralIdealsAwayConductorEquiv_symm_apply]
-    rw [hJ, Ideal.map] at hj
-    induction hj using Submodule.span_induction with
-    | mem y hy =>
-      obtain ⟨z, hz, rfl⟩ := hy
-      exact Submodule.subset_span ⟨z, hz, rfl⟩
-    | zero => simp
-    | add y y' _ _ hy hy' => simpa using add_mem hy hy'
-    | smul a y _ hy =>
-      have ha := algebraMap_maximalOrderRingEquiv ((maximalOrderRingEquiv K).symm a)
-      rw [RingEquiv.apply_symm_apply] at ha
-      have h := Submodule.smul_mem _ ((maximalOrderRingEquiv K).symm a) hy
-      rw [Subalgebra.smul_def, smul_eq_mul] at h
-      rwa [smul_eq_mul, RingOfIntegers.coe_eq_algebraMap, map_mul, ha, Subalgebra.algebraMap_apply,
-        ← RingOfIntegers.coe_eq_algebraMap]
+/-- For the maximal order, whose conductor is `𝓞 K`, the contraction `J ∩ 𝓞 K` of an ideal `J` of
+`𝓞 K` is `J` itself, so its Picard class is the ideal class of `J`. -/
+private theorem maximalOrderPicEquiv_picClass
+    (J : integralIdealsPrimeTo (maximalNumberFieldOrder K).conductorModulus) :
+    maximalOrderPicEquiv K ((maximalNumberFieldOrder K).picClass J) =
+      ClassGroup.mk K (NumberFieldArithmetic.integralIdealsAwayHom K
+        (maximalNumberFieldOrder K).conductorModulus.support J) := by
+  rw [picClass_apply, maximalOrderPicEquiv_mkPic]
+  refine congrArg _ (Units.ext (FractionalIdeal.ext fun x => ?_))
+  rw [coe_maximalOrderUnitsEquiv, mem_maximalOrderFractionalIdealEquiv,
+    coe_integralIdealsAwayConductorToInvertible_apply, mem_coeIdeal_map_toRingOfIntegersEquiv,
+    coe_integralIdealsAwayConductorEquiv_symm_apply,
+    NumberFieldArithmetic.coe_integralIdealsAwayHom, FractionalIdeal.mem_coeIdeal]
+  -- Every algebraic integer lies in the maximal order, so `J ∩ 𝓞 K` and `J` have the same elements.
+  refine ⟨fun ⟨z, hz, hzx⟩ => ⟨z, hz, hzx⟩, fun ⟨j, hj, hjx⟩ => ⟨⟨j, ?_⟩, hj, hjx⟩⟩
+  rw [mem_toRingOfIntegers, maximalNumberFieldOrder_toSubalgebra]
+  exact j.isIntegral_coe
 
 /-- **Extension recovers the ideal class.** For an ideal `J` of `𝓞 K` prime to the conductor, the
 extension of the Picard class of its contraction `J ∩ O` is the ideal class of `J`. -/
@@ -158,16 +132,12 @@ extension of the Picard class of its contraction `J ∩ O` is the ideal class of
 theorem picToClassGroup_picClass (J : integralIdealsPrimeTo O.conductorModulus) :
     O.picToClassGroup (O.picClass J) =
       rayClassToClassGroup O.conductorModulus (idealClass O.conductorModulus J) := by
-  rw [picClass_apply, picToClassGroup_mkPic, idealClass_apply, rayClassToClassGroup_rayClassMk]
-  refine congrArg _ (Units.ext (FractionalIdeal.ext fun x => ?_))
-  rw [coe_maximalOrderUnitsEquiv, mem_maximalOrderFractionalIdealEquiv, Hom.coe_mapInvertible,
-    Hom.mem_mapFractionalIdeal_iff, NumberFieldArithmetic.coe_integralIdealsAwayHom,
-    FractionalIdeal.mem_coeIdeal, ← O.mem_span_contraction_iff J x]
-  congr! 2
-  ext y
-  simp only [Set.mem_image, Hom.ofLE_apply, exists_eq_right, SetLike.mem_coe,
-    coe_integralIdealsAwayConductorToInvertible_apply, mem_coeIdeal_map_toRingOfIntegersEquiv,
-    coe_integralIdealsAwayConductorEquiv_symm_apply, Set.mem_ofPred_eq]
+  -- Extending to the maximal order gives the class of `J ∩ 𝓞 K = J` (`mapPic_ofLE_picClass`).
+  rw [picToClassGroup, MonoidHom.comp_apply, mapPic_ofLE_picClass, MulEquiv.coe_toMonoidHom,
+    maximalOrderPicEquiv_picClass, idealClass_apply, rayClassToClassGroup_rayClassMk]
+  refine congrArg _ (Units.ext ?_)
+  rw [NumberFieldArithmetic.coe_integralIdealsAwayHom,
+    NumberFieldArithmetic.coe_integralIdealsAwayHom, coe_integralIdealsPrimeToInclusion]
 
 /-- Extension of Picard classes after the congruence description of `Pic O` is the ordinary class
 of a ray class. -/
@@ -179,16 +149,15 @@ theorem picToClassGroup_comp_rayClassToPic :
 
 /-- **Every ideal class of `K` is the extension of a Picard class of `O`.** -/
 theorem picToClassGroup_surjective : Function.Surjective O.picToClassGroup := by
-  intro c
-  obtain ⟨r, rfl⟩ := rayClassToClassGroup_surjective O.conductorModulus c
-  exact ⟨O.rayClassToPic r, by rw [← MonoidHom.comp_apply, picToClassGroup_comp_rayClassToPic]⟩
+  rw [picToClassGroup, MonoidHom.coe_comp]
+  exact (maximalOrderPicEquiv K).surjective.comp (mapPic_ofLE_surjective _)
 
 /-! ### Residue units modulo the conductor -/
 
 /-- The conductor modulus has no real places, so it prescribes no signs. -/
 private theorem conductorModulus_signs_eq_one (s : O.conductorModulus.infinitePart → ℤˣ) :
     s = 1 :=
-  funext fun w => absurd w.2 (by simp)
+  funext fun w => absurd w.property (by simp)
 
 /-- The residue units modulo the conductor, identified with the residue units modulo the finite
 part of the conductor modulus. -/
@@ -302,8 +271,8 @@ theorem mem_orderResidueUnits_iff {u : (𝓞 K ⧸ O.conductor)ˣ} :
     (O.toRingOfIntegers.val : O.toRingOfIntegers →+* 𝓞 K) le_rfl
   constructor
   · rintro ⟨v, rfl⟩
-    obtain ⟨γ, hγ⟩ := Ideal.Quotient.mk_surjective v.1
-    refine ⟨γ, γ.2, ?_⟩
+    obtain ⟨γ, hγ⟩ := Ideal.Quotient.mk_surjective v.val
+    refine ⟨γ, γ.property, ?_⟩
     rw [Units.coe_map, ← hγ]
     exact Ideal.quotientMap_mk ..
   · rintro ⟨β, hβ, hu⟩
@@ -341,7 +310,7 @@ theorem comap_orderResidueUnits :
     have h₂ := O.mem_toRingOfIntegers_of_mk_eq hβ' h'
     refine ⟨⟨⟨ε, h₁⟩, ⟨_, h₂⟩, Subtype.ext ε.mul_inv, Subtype.ext ε.inv_mul⟩, Units.ext rfl⟩
   · rintro ⟨w, rfl⟩
-    exact O.mem_orderResidueUnits_iff.mpr ⟨_, (w : O.toRingOfIntegers).2, rfl⟩
+    exact O.mem_orderResidueUnits_iff.mpr ⟨_, (w : O.toRingOfIntegers).property, rfl⟩
 
 /-- A residue unit of the order has trivial Picard class: it is the residue of a generator in `O`
 of an ideal prime to the conductor. -/
@@ -439,6 +408,16 @@ theorem card_pic_mul_index_mul_card_units :
   rw [hpic, hker, hunits, ← card_orderResidueUnits, ← H.index_mul_card,
     ← Subgroup.relIndex_mul_index (le_sup_left : H ≤ H ⊔ U)]
   ring
+
+/-- **The units of an order have finite index** in the units of `𝓞 K`: by the class number
+formula for orders, `[(𝓞 K)ˣ : Oˣ]` divides `h_K · #(𝓞 K ⧸ 𝔣)ˣ`, which is nonzero. -/
+theorem index_range_unitsMap_ne_zero :
+    (Units.map (O.toRingOfIntegers.val : O.toRingOfIntegers →* 𝓞 K)).range.index ≠ 0 := by
+  have : Finite (𝓞 K ⧸ O.conductor) := Ideal.finiteQuotientOfFreeOfNeBot _ O.conductor_ne_bot
+  intro h0
+  have h := O.card_pic_mul_index_mul_card_units
+  rw [h0, mul_zero, zero_mul] at h
+  exact (Nat.mul_pos Nat.card_pos Nat.card_pos).ne' h.symm
 
 end NumberFieldOrder
 

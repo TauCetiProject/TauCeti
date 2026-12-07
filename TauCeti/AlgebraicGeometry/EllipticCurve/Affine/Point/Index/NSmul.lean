@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Point.Index
 import TauCeti.Algebra.Module.Torsion.Int
+-- Proof-only: multiplication by `n` on the filtration of the formal group.
+import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Point.Depth
 -- Proof-only: the ratio of `(G : nG)` to `#G[n]` is unchanged on a finite-index subgroup.
 import TauCeti.GroupTheory.Index.NSmul
 -- Proof-only: multiplication by `n` is injective on one side of an additive equivalence.
@@ -59,8 +61,6 @@ finite group, since they meet the level trivially.
 * `WeierstrassCurve.exists_finiteIndex_bijective_nsmul`: `E(F_u)` has a subgroup of finite index
   on which multiplication by `n` is bijective, for `n` prime to `u`.
 * `WeierstrassCurve.finiteIndex_range_nsmul`: `n E(F_u)` has finite index.
-* `WeierstrassCurve.index_range_nsmul_eq_natCard_torsionBy`: its index is `#E(F_u)[n]` for `n`
-  prime to `u`.
 * `WeierstrassCurve.finite_primaryComponent`: the `n`-primary component of `E(F_u)` is finite.
 
 ## References
@@ -86,16 +86,6 @@ section DividingN
 
 local notation "m_u" => maximalIdeal O_u
 
--- Named: anonymous `local instance`s here get the same generated names as the ones in
--- `FormalGroup/Point/Torsion/Basic.lean`, and the names used in
--- `FormalGroup/Point/Torsion/Free.lean` are already taken in this module's imports.
-private local instance isLinearTopology_adicCompletionIntegers_dividingN :
-    IsLinearTopology O_u O_u :=
-  u.isAdic_maximalIdeal_adicCompletionIntegers (K := F) ▸ Ideal.isLinearTopology m_u
-
-private local instance fact_isAdic_maximalIdeal_dividingN : Fact (IsAdic m_u) :=
-  ⟨u.isAdic_maximalIdeal_adicCompletionIntegers (K := F)⟩
-
 open scoped Classical in
 /-- On a minimal integral model `C`, the image of `Ê(𝔪_u ^ (e + 1))` in `E₁(F_u)`, where
 `(n) = 𝔪_u ^ e`, has finite index, has no nonzero `n`-torsion, and contains `n` times itself with
@@ -107,20 +97,9 @@ private theorem exists_finiteIndex_injective_nsmul_of_isMinimal
     ∃ U : AddSubgroup (C.baseChange F_u).toAffine.Point, U.FiniteIndex ∧
       Function.Injective (fun P : U ↦ n • P) ∧
       (nsmulAddMonoidHom (α := U) n).range.index = Nat.card (O_u ⧸ Ideal.span {(n : O_u)}) := by
-  let V := FormalGroupPoint.filtration C m_u (e + 1)
-  let ι := C.formalPointHomAdicCompletion u
-  have hι : Function.Injective ι := C.formalPointHomAdicCompletion_injective u
-  have hmap : V.map ι = C.formalPointFiltration u (e + 1) := by
-    ext P
-    simp only [V, ι, AddSubgroup.mem_map, FormalGroupPoint.mem_filtration,
-      C.mem_formalPointFiltration_iff u]
-  let φ : V ≃+ C.formalPointFiltration u (e + 1) :=
-    (V.equivMapOfInjective ι hι).trans (AddEquiv.addSubgroupCongr hmap)
   refine ⟨C.formalPointFiltration u (e + 1), inferInstance, ?_, ?_⟩
-  · exact (φ.injective_nsmul_iff n).mp
-      (FormalGroupPoint.nsmul_filtration_injective hne (Nat.lt_succ_self e))
-  · rw [← AddEquiv.index_range_nsmulAddMonoidHom φ,
-      FormalGroupPoint.index_range_nsmul_filtration hne (Nat.lt_succ_self e), hne,
+  · exact nsmul_formalPointFiltration_injective u C hne (Nat.lt_succ_self e)
+  · rw [C.index_range_nsmul_formalPointFiltration u hne (Nat.lt_succ_self e), hne,
       TauCeti.IsDiscreteValuationRing.natCard_quotient_maximalIdeal_pow]
 
 end DividingN
@@ -207,20 +186,6 @@ theorem finiteIndex_range_nsmul (hn : (n : A) ≠ 0) :
     (H := (nsmulAddMonoidHom (α := U) n).range.map U.subtype) ?_
   rintro _ ⟨_, ⟨Q, rfl⟩, rfl⟩
   exact ⟨Q, (AddSubgroup.coe_nsmul _ _ _).symm⟩
-
-/-- **The local Kummer index at a place prime to `n`**: for an elliptic curve over the completion
-at a height-one prime `u` with finite residue field, and an integer `n` prime to `u`,
-
-`#(E(F_u) ⧸ n E(F_u)) = #E(F_u)[n]`.
-
-Both sides are finite (`WeierstrassCurve.finiteIndex_range_nsmul`). -/
-theorem index_range_nsmul_eq_natCard_torsionBy (hn : (n : A) ∉ u.asIdeal) :
-    (nsmulAddMonoidHom (α := W.toAffine.Point) n).range.index =
-      Nat.card (Submodule.torsionBy ℤ W.toAffine.Point n) := by
-  rw [W.index_range_nsmul_eq_natCard_torsionBy_mul u
-      (ne_of_mem_of_not_mem u.asIdeal.zero_mem hn).symm,
-    ← map_natCast (algebraMap A O_u),
-    u.natCard_quotient_span_algebraMap_adicCompletionIntegers hn, mul_one]
 
 /-- **The `n`-primary component of `E(F_u)` is finite** for `n` nonzero in `A`: the points killed
 by a power of `n` meet the subgroup of `WeierstrassCurve.exists_finiteIndex_injective_nsmul`, which

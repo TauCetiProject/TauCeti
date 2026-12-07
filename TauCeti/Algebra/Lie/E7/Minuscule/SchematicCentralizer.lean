@@ -62,7 +62,7 @@ theorem mem_centralizerPointsSubgroup_iff_isDiag (A : CommAlgCat.{v} R)
   rw [hcomp, GeneralLinear.centralizerHopfIdeal_weightTorus_le_ker_iff_isDiag _
     DynkinType.e7MinusculeWeight_injective] at h
   rw [BialgHom.centralizerPointsSubgroup, CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-  simpa only [IsConcreteLE.le_iff, RingHom.mem_ker, HopfIdeal.mem_toIdeal] using h.symm
+  simpa only [IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker, HopfIdeal.mem_toIdeal] using h.symm
 
 /-- The schematic torus centralizer in the specialized integral E₇ carrier is the inverse
 image of the ambient diagonal torus under its closed matrix embedding, on every value algebra. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Localization
 public import Mathlib.RingTheory.LocalProperties.Exactness
 public import Mathlib.RingTheory.Localization.BaseChange
+import TauCeti.AlgebraicGeometry.Modules.Sections
 
 /-!
 # Sections of quasi-coherent modules over nested affine opens
@@ -134,7 +135,7 @@ private theorem isLocalizedModule_basicOpenRestrict_comp_liftBaseChange [M.IsQua
     (AlgebraTensorModule.rTensor Γ(X, U) Γ(M, U) (Algebra.linearMap Γ(X, V) Γ(X, X.basicOpen g)))
     (hρD.equiv.restrictScalars Γ(X, V)) using 1
   refine TensorProduct.AlgebraTensorModule.ext fun a x ↦ ?_
-  simp only [LinearMap.comp_apply, LinearMap.liftBaseChange_tmul, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, LinearMap.liftBaseChange_tmul, LinearEquiv.coe_toLinearMap,
     LinearEquiv.restrictScalars_apply, AlgebraTensorModule.rTensor_tmul, Algebra.linearMap_apply,
     IsBaseChange.equiv_tmul, map_smul]
   exact (algebraMap_smul Γ(X, X.basicOpen g) a _).symm
@@ -155,18 +156,19 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.isBaseChange_sectionsRestriction
   let F : Γ(X, V) ⊗[Γ(X, U)] Γ(M, U) →ₗ[Γ(X, V)] Γ(M, V) := ρ.liftBaseChange Γ(X, V)
   suffices hF : Function.Bijective F from IsBaseChange.of_equiv (.ofBijective F hF) fun x ↦ by
     rw [LinearEquiv.ofBijective_apply, LinearMap.liftBaseChange_tmul, one_smul]
-  let G (g : s) : Γ(M, V) →ₗ[Γ(X, V)] Γ(M, X.basicOpen g.1) := M.basicOpenRestrict g.1
-  have _ (g : s) : IsLocalizedModule.Away g.1 (G g) := M.isLocalizedModule_basicOpenRestrict hV g.1
-  have _ : ∀ g : s, IsLocalizedModule.Away g.1 (G g ∘ₗ F) := by
+  let G (g : s) : Γ(M, V) →ₗ[Γ(X, V)] Γ(M, X.basicOpen g.val) := M.basicOpenRestrict g.val
+  have _ (g : s) : IsLocalizedModule.Away g.val (G g) := M.isLocalizedModule_basicOpenRestrict hV
+      g.val
+  have _ : ∀ g : s, IsLocalizedModule.Away g.val (G g ∘ₗ F) := by
     rintro ⟨_, f, hfV, rfl⟩
     exact isLocalizedModule_basicOpenRestrict_comp_liftBaseChange M hU hV hVU hA ρ hρ hfV
   refine bijective_of_isLocalized_span s (hU.span_restrict_basicOpen_le_eq_top hV hVU)
-    (fun g ↦ Γ(M, X.basicOpen g.1)) (fun g ↦ G g ∘ₗ F) (fun g ↦ Γ(M, X.basicOpen g.1)) G F
+    (fun g ↦ Γ(M, X.basicOpen g.val)) (fun g ↦ G g ∘ₗ F) (fun g ↦ Γ(M, X.basicOpen g.val)) G F
     fun g ↦ ?_
   -- Both localizations of `F` at `g` land in `Γ(M, X.basicOpen g)`, where the localized map is
   -- the identity.
-  have h : IsLocalizedModule.map (Submonoid.powers g.1) (G g ∘ₗ F) (G g) F = LinearMap.id :=
-    IsLocalizedModule.linearMap_ext (Submonoid.powers g.1) (G g ∘ₗ F) (G g ∘ₗ F)
+  have h : IsLocalizedModule.map (Submonoid.powers g.val) (G g ∘ₗ F) (G g) F = LinearMap.id :=
+    IsLocalizedModule.linearMap_ext (Submonoid.powers g.val) (G g ∘ₗ F) (G g ∘ₗ F)
       (IsLocalizedModule.map_comp _ _ _ _)
   rw [h]
   exact Function.bijective_id
@@ -215,28 +217,23 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.bijective_app_of_le
     .of_algebraMap_smul fun _ _ ↦ rfl
   have hM := M.isBaseChange_sectionsRestrictionLinearMap hU hV hVU fun _ ↦ rfl
   have hN := N.isBaseChange_sectionsRestrictionLinearMap hU hV hVU fun _ ↦ rfl
-  let φU : Γ(M, U) ≃ₗ[Γ(X, U)] Γ(N, U) := .ofBijective
-    { toFun := φ.app U
-      map_add' := map_add _
-      map_smul' := φ.app_smul } h
-  let φV : Γ(M, V) →ₗ[Γ(X, V)] Γ(N, V) :=
-    { toFun := φ.app V
-      map_add' := map_add _
-      map_smul' := φ.app_smul }
+  let φU : Γ(M, U) ≃ₗ[Γ(X, U)] Γ(N, U) := .ofBijective (Hom.appₗ φ U) (by rwa [Hom.coe_appₗ])
+  let φV : Γ(M, V) →ₗ[Γ(X, V)] Γ(N, V) := Hom.appₗ φ V
   -- Under the two base-change identifications, `φ.app V` is the base change of `φ.app U`.
   have key : φV ∘ₗ hM.equiv.toLinearMap =
       hN.equiv.toLinearMap ∘ₗ (LinearEquiv.baseChange Γ(X, U) Γ(X, V) _ _ φU).toLinearMap := by
     refine TensorProduct.AlgebraTensorModule.ext fun a s ↦ ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, IsBaseChange.equiv_tmul,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, IsBaseChange.equiv_tmul,
       LinearEquiv.baseChange_tmul]
     rw [LinearMap.map_smul]
     congr 1
     have h := congr($(φ.mapPresheaf.naturality (homOfLE hVU).op) s)
     simp only [ConcreteCategory.comp_apply, mapPresheaf_app] at h
-    exact h
+    exact (Hom.appₗ_apply φ V _).trans (h.trans (congrArg _ (Hom.appₗ_apply φ U s).symm))
   have hcomp : Function.Bijective (φV ∘ hM.equiv) := by
-    rw [← LinearEquiv.coe_coe, ← LinearMap.coe_comp, key]
+    rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp, key]
     exact ((LinearEquiv.baseChange Γ(X, U) Γ(X, V) _ _ φU).trans hN.equiv).bijective
+  rw [← Hom.coe_appₗ]
   exact (Function.Bijective.of_comp_iff φV hM.equiv.bijective).mp hcomp
 
 open Scheme.Modules in
@@ -254,7 +251,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.isIso_of_bijective_app
     refine Opens.isBasis_iff_nbhd.mpr fun {W x} hx ↦ ?_
     obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hcover.ge (Set.mem_univ x))
     obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVW⟩ :=
-      X.isBasis_affineOpens.exists_subset_of_mem_open (Opens.mem_inf.2 ⟨hx, hi⟩) (W ⊓ U i).2
+      X.isBasis_affineOpens.exists_subset_of_mem_open (Opens.mem_inf.2 ⟨hx, hi⟩) (W ⊓ U i).is_open'
     exact ⟨V, ⟨⟨V, hV, i, hVW.trans inf_le_right⟩, rfl⟩, hxV, hVW.trans inf_le_left⟩
   let ψ : (⟨M.presheaf, M.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X) ⟶ ⟨N.presheaf, N.isSheaf⟩ :=
     ObjectProperty.homMk φ.mapPresheaf

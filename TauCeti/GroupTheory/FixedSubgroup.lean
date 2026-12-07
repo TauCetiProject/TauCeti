@@ -35,6 +35,7 @@ of its range and the target fixed subgroup. The isomorphism statements are
 * `TauCeti.fixedSubgroup_eq_top_iff`: only the identity fixes every point.
 * `TauCeti.fixedSubgroup_le_fixedSubgroup_pow`: a point fixed by an endomorphism is fixed by each of
   its powers.
+* `Monoid.End.fixedSubgroupPowEnd`: the endomorphism induced by `F` on the fixed subgroup of `F^n`.
 * `TauCeti.fixedSubgroup_inf_fixedSubgroup_le_fixedSubgroup_comp`: a point fixed by each of two
   endomorphisms is fixed by their composite.
 * `TauCeti.map_fixedSubgroup_le`: a homomorphism intertwining two endomorphisms carries the points
@@ -104,6 +105,35 @@ theorem map_fixedSubgroup_le {F : G →* G} {F' : G' →* G'} (ψ : G →* G')
 
 end TauCeti
 
+namespace Monoid.End
+
+open TauCeti
+
+variable {G : Type*} [Group G] (F : Monoid.End G) (n : ℕ)
+
+/-- The endomorphism of the `F^n`-fixed subgroup induced by `F`. -/
+def fixedSubgroupPowEnd : Monoid.End (fixedSubgroup (F ^ n)) :=
+  let H := fixedSubgroup (F ^ n)
+  (F : G →* G).restrict (M' := H.toSubmonoid) (N' := H.toSubmonoid) fun _ hx ↦
+    map_fixedSubgroup_le F (Commute.self_pow F n).eq (Subgroup.mem_map_of_mem F hx)
+
+/-- The restricted endomorphism acts by `F` in the ambient group. -/
+@[simp] theorem coe_fixedSubgroupPowEnd_apply (a : fixedSubgroup (F ^ n)) :
+    (F.fixedSubgroupPowEnd n a : G) = F a := (rfl)
+
+/-- The `n`-th power of the restriction of `F` to the `F^n`-fixed subgroup is the identity. -/
+@[simp] theorem fixedSubgroupPowEnd_pow : (F.fixedSubgroupPowEnd n) ^ n = 1 := by
+  have h (k : ℕ) (a : fixedSubgroup (F ^ n)) :
+      (((F.fixedSubgroupPowEnd n) ^ k) a : G) = (F ^ k) (a : G) := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      simp only [pow_succ', coe_mul, Function.comp_apply, coe_fixedSubgroupPowEnd_apply, ih]
+  ext a
+  exact (h n a).trans a.property
+
+end Monoid.End
+
 namespace MonoidHom
 
 open TauCeti
@@ -169,7 +199,7 @@ theorem coe_fixedSubgroupCongr_symm_apply (ψ : G ≃* G')
 theorem fixedSubgroupCongr_refl
     (hψ : (MulEquiv.refl G : G →* G).comp F = F.comp (MulEquiv.refl G : G →* G)) :
     fixedSubgroupCongr (MulEquiv.refl G) hψ = MulEquiv.refl ↥(fixedSubgroup F) :=
-  Subgroup.congrOfMapEq_refl _
+  Subgroup.congrOfMapEq_refl
 
 @[simp]
 theorem fixedSubgroupCongr_trans (ψ : G ≃* G')

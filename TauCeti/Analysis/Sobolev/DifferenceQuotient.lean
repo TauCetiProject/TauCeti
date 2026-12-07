@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.TestFunctionLp.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.DifferenceQuotient
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import Mathlib.Analysis.Calculus.Rademacher
-import TauCeti.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.Integral
-import Mathlib.Topology.Algebra.Group.Order
 
 /-!
 # Bounded difference quotients give weak derivatives
@@ -96,41 +93,18 @@ theorem integral_inv_mul_sub_mul_tendsto_neg_integral_lineDeriv_mul {u : E → �
     by_cases hx : x ∈ tsupport (φ : E → ℝ)
     · rw [hwS hx]
     · simp [lineDeriv_of_notMem_tsupport hx]
-  obtain ⟨L, hL⟩ := φ.contDiff.lipschitzWith_of_hasCompactSupport φ.hasCompactSupport (by simp)
-  obtain ⟨M, hφM⟩ := φ.continuous.bounded_above_of_compact_support φ.hasCompactSupport
-  -- For small `t`, the translation moves onto the test function.
-  have hEq : ∀ᶠ t in 𝓝[≠] (0 : ℝ), ∫ y, (t⁻¹ • (φ (y + t • -v) - φ y)) * w y ∂μ =
-      ∫ x, t⁻¹ * (u (x + t • v) - u x) * φ x ∂μ := by
-    filter_upwards [nhdsWithin_le_nhds hwt] with t ht
-    have hpt : ∀ x, t⁻¹ * (u (x + t • v) - u x) * φ x = t⁻¹ * (w (x + t • v) - w x) * φ x := by
-      intro x
-      by_cases hx : x ∈ tsupport (φ : E → ℝ)
-      · rw [ht x hx, hwS hx]
-      · simp [image_eq_zero_of_notMem_tsupport hx]
-    simp_rw [hpt]
-    have key := integral_comp_add_sub_mul_eq hw φ.continuous.measurable hφM (t • v)
-    calc ∫ y, (t⁻¹ • (φ (y + t • -v) - φ y)) * w y ∂μ
-        = ∫ y, t⁻¹ * ((φ (y - t • v) - φ y) * w y) ∂μ := by
-          congr 1 with y
-          simp only [smul_eq_mul, smul_neg, sub_eq_add_neg]
-          ring
-      _ = t⁻¹ * ∫ x, (w (x + t • v) - w x) * φ x ∂μ := by rw [integral_const_mul, key]
-      _ = ∫ x, t⁻¹ * (w (x + t • v) - w x) * φ x ∂μ := by
-          rw [← integral_const_mul]
-          congr 1 with x
-          ring
-  refine Tendsto.congr' hEq ?_
-  -- The one-sided limits are Mathlib's dominated convergence for a Lipschitz function.
-  rw [← nhdsLT_sup_nhdsGT]
-  refine Tendsto.sup ?_ ?_
-  · have hleft := ((hL.integral_inv_smul_sub_mul_tendsto_integral_lineDeriv_mul (μ := μ) hw v).comp
-      (by simpa using tendsto_neg_nhdsLT (a := (0 : ℝ)))).neg
-    convert hleft using 1
-    · ext t
-      simp [smul_neg, integral_neg]
-    · simp_rw [hφw]
-  · convert hL.integral_inv_smul_sub_mul_tendsto_integral_lineDeriv_mul (μ := μ) hw (-v) using 2
-    simp_rw [hφw, lineDeriv_neg, neg_mul, integral_neg]
+  -- This is the case `X = ℝ` of the vector-valued limit, applied to the integrable `w`.
+  have hlim := integral_smul_inv_smul_sub_tendsto_neg_integral_lineDeriv_smul (μ := μ)
+    (φ.contDiff.of_le (WithTop.coe_le_coe.2 le_top)) φ.hasCompactSupport hw.locallyIntegrable v
+  simp_rw [smul_eq_mul, ← hφw] at hlim
+  -- For small `t`, `u` and `w` agree where the integrand can be nonzero.
+  refine hlim.congr' ?_
+  filter_upwards [nhdsWithin_le_nhds hwt] with t ht
+  refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+  by_cases hx : x ∈ tsupport (φ : E → ℝ)
+  · simp only [ht x hx, hwS hx]
+    ring
+  · simp [image_eq_zero_of_notMem_tsupport hx]
 
 /-- **The difference-quotient criterion for weak differentiability.** Let `u` be locally integrable
 on `Ω` and `C ≥ 0`. Suppose that on every compact `K ⊆ Ω` the difference quotients of `u` in the

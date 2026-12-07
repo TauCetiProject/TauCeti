@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Morse.Persistence
+public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Strong
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Morse.Hessian
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Differential
+import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Topology.Sets.Compacts
 
 /-!
 # Persistence of nondegenerate critical points on a manifold
@@ -51,12 +54,31 @@ and so do the smooth functions which are Morse on `K` (`TauCeti.isOpen_setOf_isM
 compact manifold so do the Morse functions (`TauCeti.isOpen_setOf_isMorse`). This is the openness
 half of the genericity of Morse functions.
 
+The size of the perturbation can be read off a single compact coordinate set. If `K` is a compact
+subset of a chart target over which all critical points of `f` are nondegenerate, then every `g`
+in a small enough ball about `f` for the compact chart `C²` seminorm of `K` again has only
+nondegenerate critical points over `K`
+(`TauCeti.exists_pos_forall_mem_ball_chartCkSeminorm_isManifoldNondegenerateCriticalPoint`). On a
+noncompact manifold a weak Whitney neighbourhood controls `g` only over a compact part of `M`, so
+it cannot keep degenerate critical points from appearing far out. The strong Whitney topology can:
+on a Hausdorff sigma-compact manifold, one such ball on each member of a locally finite cover by
+compact coordinate sets, each with its own tolerance, is a strong neighbourhood of `f`. Hence, for
+a closed set `C` and `n ≥ 2`, the `C^n` functions with only nondegenerate critical points in `C`
+form an open set in the strong Whitney topology
+(`TauCeti.isOpen_setOf_forall_isManifoldNondegenerateCriticalPoint_manifoldStrongWhitney`), and so
+do the smooth functions which are Morse on `C`
+(`TauCeti.isOpen_setOf_isMorseOn_manifoldStrongWhitney`) and the Morse functions
+(`TauCeti.isOpen_setOf_isMorse_manifoldStrongWhitney`), with no compactness of `M`. With the
+density of Morse functions (`TauCeti.dense_setOf_isMorse_manifoldStrongWhitney`), the Morse
+functions form a dense open set in the strong Whitney topology.
+
 ## References
 
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   Chapter 1.
 * M. Hirsch, *Differential Topology*, Graduate Texts in Mathematics 33, Springer, 1976,
-  Chapter 6, §1, for the openness of Morse functions on compact sets.
+  Chapter 6, §1, for the openness of Morse functions on compact sets, and Theorem 1.2 there for
+  the strong topology.
 * J. Milnor, *Lectures on the h-cobordism theorem*, Princeton University Press, 1965, §2.
 -/
 
@@ -145,6 +167,30 @@ open scoped TauCeti.ManifoldWeakWhitney
 
 variable {n : ℕ∞ω} [IsManifold I n M]
 
+omit [FiniteDimensional ℝ E] in
+/-- On a compact coordinate set `K` of a boundaryless manifold, every map in the ball of radius `δ`
+about `f` for the compact chart `C²` seminorm of `K` has first and second coordinate derivatives
+within `δ` of those of `f` on `K`. -/
+private theorem norm_fderiv_sub_le_of_mem_ball_chartCkSeminorm {f g : C^n⟮I, M; 𝓘(ℝ), ℝ⟯}
+    (hn : ((2 : ℕ) : ℕ∞ω) ≤ n) {K : TopologicalSpace.Compacts (extChartAt I x).target} {δ : ℝ}
+    (hg : g ∈ (ContMDiffMap.chartCkSeminorm x K 2 hn).ball f δ) {z : (extChartAt I x).target}
+    (hz : z ∈ K) :
+    ‖fderiv ℝ (g ∘ (extChartAt I x).symm) z - fderiv ℝ (f ∘ (extChartAt I x).symm) z‖ ≤ δ ∧
+      ‖fderiv ℝ (fderiv ℝ (g ∘ (extChartAt I x).symm)) z -
+        fderiv ℝ (fderiv ℝ (f ∘ (extChartAt I x).symm)) z‖ ≤ δ := by
+  have hT : IsOpen (extChartAt I x).target := isOpen_extChartAt_target x
+  have hgδ := ((Seminorm.mem_ball _).1 hg).le
+  have h₁ : ((1 : ℕ) : ℕ∞ω) ≤ n := le_trans (by norm_num) hn
+  -- On the open chart target, derivatives within the target are ordinary derivatives.
+  rw [← fderivWithin_of_isOpen hT z.property, ← fderivWithin_of_isOpen hT z.property,
+    ← fderivWithin_fderivWithin_eq_of_mem_nhds (hT.mem_nhds z.property),
+    ← fderivWithin_fderivWithin_eq_of_mem_nhds (hT.mem_nhds z.property)]
+  exact ⟨((ContMDiffMap.norm_fderivWithin_sub_le_chartDerivativeSeminorm K h₁ f g hz).trans
+      (ContMDiffMap.chartDerivativeSeminorm_le_chartCkSeminorm x K h₁ hn one_le_two _)).trans hgδ,
+    ((ContMDiffMap.norm_fderivWithin_fderivWithin_sub_le_chartDerivativeSeminorm K hn f g
+      hz).trans (ContMDiffMap.chartDerivativeSeminorm_le_chartCkSeminorm x K hn hn le_rfl
+        _)).trans hgδ⟩
+
 /-- On a closed coordinate ball in the preferred chart target, the first and second coordinate
 derivatives of every map near a `C^n` function `f`, `n ≥ 2`, in the weak Whitney topology are
 within `δ` of those of `f`. -/
@@ -155,28 +201,12 @@ private theorem eventually_forall_norm_fderiv_sub_le {f : C^n⟮I, M; 𝓘(ℝ),
       ‖fderiv ℝ (g ∘ (extChartAt I x).symm) z - fderiv ℝ (f ∘ (extChartAt I x).symm) z‖ ≤ δ ∧
       ‖fderiv ℝ (fderiv ℝ (g ∘ (extChartAt I x).symm)) z -
         fderiv ℝ (fderiv ℝ (f ∘ (extChartAt I x).symm)) z‖ ≤ δ := by
-  have hT : IsOpen (extChartAt I x).target := isOpen_extChartAt_target x
-  -- On the compact ball, coordinate derivatives of nearby maps converge uniformly.
-  have h₀ : ∀ w ∈ closedBall (extChartAt I x x) r,
-      f ((extChartAt I x).symm w) ∈ (extChartAt 𝓘(ℝ) (0 : ℝ)).source := by
-    simp
-  have h₁ := tendstoUniformlyOn_fderivWithin_extChartAt (one_le_two.trans hn)
-    (isCompact_closedBall _ r) hr h₀
-  have h₂ := tendstoUniformlyOn_fderivWithin_fderivWithin_extChartAt hn
-    (isCompact_closedBall _ r) hr h₀
-  simp only [extChartAt_model_space_eq_id, PartialEquiv.refl_coe, Function.id_comp] at h₁ h₂
-  filter_upwards [(Metric.tendstoUniformlyOn_iff (α := E →L[ℝ] ℝ)).1 h₁ δ hδ,
-    (Metric.tendstoUniformlyOn_iff (α := E →L[ℝ] E →L[ℝ] ℝ)).1 h₂ δ hδ] with g hg₁ hg₂ z hz
-  have h₁z := hg₁ z hz
-  have h₂z := hg₂ z hz
-  -- On the open chart target, derivatives within the target are ordinary derivatives.
-  rw [fderivWithin_of_isOpen hT (hr hz), fderivWithin_of_isOpen hT (hr hz), dist_comm] at h₁z
-  rw [fderivWithin_fderivWithin_eq_of_mem_nhds (hT.mem_nhds (hr hz)),
-    fderivWithin_fderivWithin_eq_of_mem_nhds (hT.mem_nhds (hr hz)), dist_comm] at h₂z
-  exact ⟨((dist_eq_norm (fderiv ℝ (g ∘ (extChartAt I x).symm) z)
-      (fderiv ℝ (f ∘ (extChartAt I x).symm) z)).symm.trans_lt h₁z).le,
-    ((dist_eq_norm (fderiv ℝ (fderiv ℝ (g ∘ (extChartAt I x).symm)) z)
-      (fderiv ℝ (fderiv ℝ (f ∘ (extChartAt I x).symm)) z)).symm.trans_lt h₂z).le⟩
+  have hn' : ((2 : ℕ) : ℕ∞ω) ≤ n := by exact_mod_cast hn
+  let K : TopologicalSpace.Compacts (extChartAt I x).target :=
+    Topology.IsInducing.subtypeVal.preimageCompacts (isCompact_closedBall _ r)
+      (by simpa only [Subtype.range_coe] using hr)
+  filter_upwards [ContMDiffMap.ball_chartCkSeminorm_mem_nhds x K 2 hn' f hδ] with g hg z hz
+  exact norm_fderiv_sub_le_of_mem_ball_chartCkSeminorm hn' hg (z := ⟨z, hr hz⟩) hz
 
 /-- For a `C^n` function `f` with `n ≥ 2` whose coordinate differential vanishes at the chart
 image of `x` in the preferred chart, every map near `f` in the weak Whitney topology satisfies the
@@ -262,6 +292,71 @@ theorem IsManifoldNondegenerateCriticalPoint.exists_mem_nhds_eventually_critical
   obtain ⟨z, hz, rfl⟩ := hy'K
   exact ⟨_, ⟨hyK, (hr'U hz).1⟩, hpab hga (hr'U hz).2, hy, hyind, huniq⟩
 
+/-- **Nondegeneracy on a compact coordinate set persists under small `C²` control.**
+
+Let `f` be a `C^n` function, `n ≥ 2`, on a boundaryless finite-dimensional manifold, and let `K` be
+a compact subset of the target of the preferred extended chart at `x` such that every critical
+point of `f` in the inverse image of `K` is nondegenerate. Then there is `δ > 0` such that every
+`C^n` function `g` whose coordinate derivatives through order two are within `δ` of those of `f`
+on `K`, that is `g` in the ball of radius `δ` about `f` for the compact chart `C²` seminorm of `K`,
+again has only nondegenerate critical points in the inverse image of `K`. -/
+theorem exists_pos_forall_mem_ball_chartCkSeminorm_isManifoldNondegenerateCriticalPoint
+    {f : C^n⟮I, M; 𝓘(ℝ), ℝ⟯} (hn : ((2 : ℕ) : ℕ∞ω) ≤ n) (x : M)
+    (K : TopologicalSpace.Compacts (extChartAt I x).target)
+    (hf : ∀ z ∈ K, (extChartAt I x).symm z ∈ criticalPoints I f →
+      IsManifoldNondegenerateCriticalPoint I f ((extChartAt I x).symm z)) :
+    ∃ δ > 0, ∀ g ∈ (ContMDiffMap.chartCkSeminorm x K 2 hn).ball f δ, ∀ z ∈ K,
+      (extChartAt I x).symm z ∈ criticalPoints I g →
+        IsManifoldNondegenerateCriticalPoint I g ((extChartAt I x).symm z) := by
+  have hn₂ : 2 ≤ n := by exact_mod_cast hn
+  have : IsManifold I 2 M := IsManifold.of_le hn₂
+  have hT : IsOpen (extChartAt I x).target := isOpen_extChartAt_target x
+  have he₂ : chartAt H x ∈ IsManifold.maximalAtlas I 2 M := IsManifold.chart_mem_maximalAtlas x
+  -- Coordinate expressions of `C^n` maps are `C^n` on the chart target, and over the chart target
+  -- criticality and nondegeneracy may be read in the chart.
+  have hC (g : C^n⟮I, M; 𝓘(ℝ), ℝ⟯) :
+      ContDiffOn ℝ n (g ∘ (extChartAt I x).symm) (extChartAt I x).target :=
+    contMDiffOn_iff_contDiffOn.1 (g.contMDiff.comp_contMDiffOn (contMDiffOn_extChartAt_symm x))
+  have hsrc {z : E} (hz : z ∈ (extChartAt I x).target) :
+      (extChartAt I x).symm z ∈ (chartAt H x).source := by
+    rw [← extChartAt_source (I := I)]
+    exact (extChartAt I x).map_target hz
+  have hcrit (g : C^n⟮I, M; 𝓘(ℝ), ℝ⟯) {z : E} (hz : z ∈ (extChartAt I x).target) :
+      (extChartAt I x).symm z ∈ criticalPoints I g ↔
+        fderiv ℝ (g ∘ (extChartAt I x).symm) z = 0 := by
+    rw [mem_criticalPoints, mvfderiv_eq_zero_iff_fderiv_comp_extend_symm_eq_zero
+      (IsManifold.maximalAtlas_subset_of_le (by norm_num) he₂) (hsrc hz)]
+    exact iff_of_eq (congrArg (fderiv ℝ (g ∘ (extChartAt I x).symm) · = 0)
+      ((extChartAt I x).right_inv hz))
+  have hnd (g : C^n⟮I, M; 𝓘(ℝ), ℝ⟯) {z : E} (hz : z ∈ (extChartAt I x).target) :
+      IsManifoldNondegenerateCriticalPoint I g ((extChartAt I x).symm z) ↔
+        IsNondegenerateCriticalPoint (g ∘ (extChartAt I x).symm) z := by
+    rw [isManifoldNondegenerateCriticalPoint_iff_of_mem_maximalAtlas he₂ (hsrc hz)]
+    exact iff_of_eq (congrArg (IsNondegenerateCriticalPoint (g ∘ (extChartAt I x).symm))
+      ((extChartAt I x).right_inv hz))
+  -- The compact set `L ⊆ E` underlying `K`, on which `f` has only nondegenerate critical points
+  -- in coordinates.
+  set L : Set E := Subtype.val '' (K : Set (extChartAt I x).target)
+  have hLT : L ⊆ (extChartAt I x).target := by
+    rintro _ ⟨z, -, rfl⟩
+    exact z.property
+  have hfL : HasNondegenerateCriticalPointsOn (f ∘ (extChartAt I x).symm) L := by
+    refine hasNondegenerateCriticalPointsOn_iff.2 ?_
+    rintro _ ⟨z, hz, rfl⟩ hz₀
+    exact (hnd f z.property).1 (hf z hz ((hcrit f z.property).2 hz₀))
+  obtain ⟨δ, hδ, hpert⟩ := hfL.exists_pos_forall_hasNondegenerateCriticalPointsOn
+    (K.isCompact.image continuous_subtypeVal)
+    (((hC f).continuousOn_fderiv_of_isOpen hT (one_le_two.trans hn₂)).mono hLT)
+    ((((hC f).fderiv_of_isOpen hT (one_add_one_eq_two.trans_le hn₂)).continuousOn_fderiv_of_isOpen
+      hT le_rfl).mono hLT)
+  refine ⟨δ, hδ, fun g hg z hz hzc ↦ ?_⟩
+  exact (hnd g z.property).2 (hasNondegenerateCriticalPointsOn_iff.1
+    (hpert (g ∘ (extChartAt I x).symm)
+      (fun w hw ↦ ((hC g).contDiffAt (hT.mem_nhds (hLT hw))).of_le hn₂)
+      (by rintro _ ⟨w, hw, rfl⟩; exact (norm_fderiv_sub_le_of_mem_ball_chartCkSeminorm hn hg hw).1)
+      (by rintro _ ⟨w, hw, rfl⟩; exact (norm_fderiv_sub_le_of_mem_ball_chartCkSeminorm hn hg hw).2))
+    ⟨z, hz, rfl⟩ ((hcrit g z.property).1 hzc))
+
 /-- If all critical points of a `C^n` function `f`, `n ≥ 2`, near `x` are nondegenerate, then
 there is a neighbourhood `U` of `x` such that every map near `f` in the weak Whitney topology has
 only nondegenerate critical points in `U`. -/
@@ -270,46 +365,30 @@ private theorem exists_mem_nhds_eventually_forall_isManifoldNondegenerateCritica
     (hf : ∀ᶠ y in 𝓝 x, y ∈ criticalPoints I f → IsManifoldNondegenerateCriticalPoint I f y) :
     ∃ U ∈ 𝓝 x, ∀ᶠ g : C^n⟮I, M; 𝓘(ℝ), ℝ⟯ in 𝓝 f,
       ∀ y ∈ U, y ∈ criticalPoints I g → IsManifoldNondegenerateCriticalPoint I g y := by
-  have : IsManifold I 2 M := IsManifold.of_le hn
   set φ := extChartAt I x
-  have hT : IsOpen φ.target := isOpen_extChartAt_target x
-  have he₂ : chartAt H x ∈ IsManifold.maximalAtlas I 2 M := IsManifold.chart_mem_maximalAtlas x
-  -- Coordinate expressions of `C^n` maps are `C^n` on the chart target, and on the chart source
-  -- criticality and nondegeneracy may be read in the chart.
-  have hC (g : C^n⟮I, M; 𝓘(ℝ), ℝ⟯) : ContDiffOn ℝ n (g ∘ φ.symm) φ.target :=
-    contMDiffOn_iff_contDiffOn.1 (g.contMDiff.comp_contMDiffOn (contMDiffOn_extChartAt_symm x))
-  have hsrc {y : M} (hy : y ∈ φ.source) : y ∈ (chartAt H x).source := by
-    rwa [extChartAt_source] at hy
-  have hcrit (g : C^n⟮I, M; 𝓘(ℝ), ℝ⟯) {y : M} (hy : y ∈ φ.source) :
-      y ∈ criticalPoints I g ↔ fderiv ℝ (g ∘ φ.symm) (φ y) = 0 :=
-    mem_criticalPoints.trans <| mvfderiv_eq_zero_iff_fderiv_comp_extend_symm_eq_zero
-      (IsManifold.maximalAtlas_subset_of_le (by norm_num) he₂) (hsrc hy)
-  have hnd (g : C^n⟮I, M; 𝓘(ℝ), ℝ⟯) {y : M} (hy : y ∈ φ.source) :
-      IsManifoldNondegenerateCriticalPoint I g y ↔
-        IsNondegenerateCriticalPoint (g ∘ φ.symm) (φ y) :=
-    isManifoldNondegenerateCriticalPoint_iff_of_mem_maximalAtlas he₂ (hsrc hy)
-  -- A closed coordinate ball `B` in the chart target, on which `f` has only nondegenerate
-  -- critical points in coordinates.
+  -- A closed coordinate ball in the chart target, over which `f` has only nondegenerate critical
+  -- points.
   obtain ⟨r, hr, hB⟩ := nhds_basis_closedBall.mem_iff.1 (inter_mem
-    (hT.mem_nhds (mem_extChartAt_target x))
-    ((continuousAt_extChartAt_symm x).preimage_mem_nhds (by rwa [extChartAt_to_inv])))
+    ((isOpen_extChartAt_target x).mem_nhds (mem_extChartAt_target x))
+    ((continuousAt_extChartAt_symm x).preimage_mem_nhds
+      (t := {y | y ∈ criticalPoints I f → IsManifoldNondegenerateCriticalPoint I f y})
+      (by rwa [extChartAt_to_inv (I := I) x])))
   have hBT : closedBall (φ x) r ⊆ φ.target := fun z hz ↦ (hB hz).1
-  have hfB : HasNondegenerateCriticalPointsOn (f ∘ φ.symm) (closedBall (φ x) r) := by
-    refine hasNondegenerateCriticalPointsOn_iff.2 fun z hz hz₀ ↦ ?_
-    have hzs := φ.map_target (hBT hz)
-    have hzr := φ.right_inv (hBT hz)
-    simpa only [hzr] using (hnd f hzs).1 ((hB hz).2 ((hcrit f hzs).2 (by rwa [hzr])))
-  obtain ⟨δ, hδ, hpert⟩ := hfB.exists_pos_forall_hasNondegenerateCriticalPointsOn
-    (isCompact_closedBall _ r)
-    (((hC f).continuousOn_fderiv_of_isOpen hT (one_le_two.trans hn)).mono hBT)
-    ((((hC f).fderiv_of_isOpen hT (one_add_one_eq_two.trans_le hn)).continuousOn_fderiv_of_isOpen
-      hT le_rfl).mono hBT)
+  let K : TopologicalSpace.Compacts φ.target :=
+    Topology.IsInducing.subtypeVal.preimageCompacts (isCompact_closedBall _ r)
+      (by simpa only [Subtype.range_coe] using hBT)
+  have hn' : ((2 : ℕ) : ℕ∞ω) ≤ n := by exact_mod_cast hn
+  obtain ⟨δ, hδ, hpert⟩ :=
+    exists_pos_forall_mem_ball_chartCkSeminorm_isManifoldNondegenerateCriticalPoint hn' x K
+      fun z hz ↦ (hB hz).2
   refine ⟨φ.source ∩ φ ⁻¹' ball (φ x) r, inter_mem (extChartAt_source_mem_nhds x)
     ((continuousAt_extChartAt x).preimage_mem_nhds (ball_mem_nhds _ hr)), ?_⟩
-  filter_upwards [eventually_forall_norm_fderiv_sub_le hn hBT hδ] with g hg y ⟨hys, hyr⟩ hy
-  exact (hnd g hys).2 (hasNondegenerateCriticalPointsOn_iff.1 (hpert (g ∘ φ.symm)
-    (fun z hz ↦ ((hC g).contDiffAt (hT.mem_nhds (hBT hz))).of_le hn) (fun z hz ↦ (hg z hz).1)
-    (fun z hz ↦ (hg z hz).2)) (ball_subset_closedBall hyr) ((hcrit g hys).1 hy))
+  filter_upwards [ContMDiffMap.ball_chartCkSeminorm_mem_nhds x K 2 hn' f hδ] with g hg y ⟨hys, hyr⟩
+    hy
+  have hy' : (extChartAt I x).symm (φ y) = y := φ.left_inv hys
+  have h := hpert g hg ⟨φ y, φ.map_source hys⟩ (ball_subset_closedBall hyr)
+  rw [hy'] at h
+  exact h hy
 
 /-- **Nondegeneracy on a compact set persists in the weak Whitney topology.**
 
@@ -322,21 +401,11 @@ theorem eventually_forall_isManifoldNondegenerateCriticalPoint {f : C^n⟮I, M; 
     ∀ᶠ g : C^n⟮I, M; 𝓘(ℝ), ℝ⟯ in 𝓝 f,
       ∀ x ∈ K, x ∈ criticalPoints I g → IsManifoldNondegenerateCriticalPoint I g x := by
   have : IsManifold I 1 M := IsManifold.of_le (one_le_two.trans hn)
-  -- Near each point of `K` all critical points of `f` are nondegenerate: a regular point has a
-  -- neighbourhood free of critical points, and a nondegenerate critical point is isolated.
-  have hloc (x : M) (hx : x ∈ K) :
-      ∀ᶠ y in 𝓝 x, y ∈ criticalPoints I f → IsManifoldNondegenerateCriticalPoint I f y := by
-    by_cases hxc : x ∈ criticalPoints I f
-    · filter_upwards [eventually_nhdsWithin_iff.1
-        (hf x hx hxc).eventually_notMem_criticalPoints] with y hy hyc
-      by_cases hyx : y = x
-      · exact hyx ▸ hf x hx hxc
-      · exact absurd hyc (hy hyx)
-    · filter_upwards [(isClosed_criticalPoints
-        (f.contMDiff.of_le (one_le_two.trans hn))).isOpen_compl.mem_nhds hxc] with y hy hyc
-      exact absurd hyc hy
+  -- Near each point of `K` all critical points of `f` are nondegenerate.
   choose! U hU hUg using fun x hx ↦
-    exists_mem_nhds_eventually_forall_isManifoldNondegenerateCriticalPoint hn (hloc x hx)
+    exists_mem_nhds_eventually_forall_isManifoldNondegenerateCriticalPoint hn
+      (eventually_isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+        ((f.contMDiff.of_le (one_le_two.trans hn)) x) (hf x hx))
   obtain ⟨t, htK, hKt⟩ := hK.elim_nhds_subcover U hU
   filter_upwards [(eventually_all_finset t).2 fun x hx ↦ hUg x (htK x hx)] with g hg y hy hcrit
   obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (hKt hy)
@@ -374,5 +443,64 @@ theorem isOpen_setOf_isMorse [IsManifold I ∞ M] [CompactSpace M] :
   simpa only [isMorseOn_univ] using isOpen_setOf_isMorseOn (I := I) isCompact_univ
 
 end WeakWhitney
+
+section StrongWhitney
+
+open scoped TauCeti.ManifoldStrongWhitney
+
+variable {n : ℕ∞ω} [IsManifold I n M] [T2Space M] [SigmaCompactSpace M]
+
+/-- **Nondegeneracy on a closed set persists in the strong Whitney topology.**
+
+Let `C` be a closed subset of a boundaryless finite-dimensional Hausdorff sigma-compact manifold,
+possibly noncompact, and `n ≥ 2`. The `C^n` functions all of whose critical points in `C` are
+nondegenerate form an open set in the strong Whitney topology. -/
+theorem isOpen_setOf_forall_isManifoldNondegenerateCriticalPoint_manifoldStrongWhitney
+    (hn : 2 ≤ n) {C : Set M} (hC : IsClosed C) :
+    IsOpen {f : C^n⟮I, M; 𝓘(ℝ), ℝ⟯ |
+      ∀ x ∈ C, x ∈ criticalPoints I f → IsManifoldNondegenerateCriticalPoint I f x} := by
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have hn' : ((2 : ℕ) : ℕ∞ω) ≤ n := by exact_mod_cast hn
+  -- A locally finite cover of `M` by compact coordinate sets `K a`, and their parts `K' a` lying
+  -- over `C`.
+  obtain ⟨α, c, K, hlf, hcov⟩ := exists_locallyFinite_compact_extChartAt_cover (I := I) (M := M)
+  let K' (a : α) : TopologicalSpace.Compacts (extChartAt I (c a)).target :=
+    ⟨K a ∩ {z | (extChartAt I (c a)).symm z ∈ C}, (K a).isCompact.inter_right
+      (hC.preimage
+        (continuousOn_iff_continuous_domRestrict.1 (continuousOn_extChartAt_symm (c a))))⟩
+  refine isOpen_iff_mem_nhds.2 fun f hf ↦ ?_
+  -- On each `K' a`, a `C²` tolerance preserving nondegeneracy.
+  choose δ hδ hpert using fun a ↦
+    exists_pos_forall_mem_ball_chartCkSeminorm_isManifoldNondegenerateCriticalPoint hn' (c a)
+      (K' a) fun z hz ↦ hf _ hz.2
+  let D : ContMDiffMap.StrongCkControl I M n :=
+    { ι := α, center := c, compact := K', order := 2, order_le := hn', tolerance := δ,
+      tolerance_pos := hδ,
+      locallyFinite := hlf.subset fun a ↦ image_mono (image_mono inter_subset_left) }
+  refine Filter.mem_of_superset ((D.isOpen_ball f).mem_nhds (D.mem_ball_self f))
+    fun g hg y hy ↦ ?_
+  obtain ⟨a, _, ⟨z, hz, rfl⟩, rfl⟩ := mem_iUnion.1 (hcov.symm ▸ mem_univ y)
+  exact hpert a g ((Seminorm.mem_ball _).2 (ContMDiffMap.StrongCkControl.mem_ball.1 hg a)) z
+    ⟨hz, hy⟩
+
+/-- For a closed set `C`, the smooth functions which are Morse on `C` form an open set in the
+strong Whitney topology. -/
+theorem isOpen_setOf_isMorseOn_manifoldStrongWhitney [IsManifold I ∞ M] {C : Set M}
+    (hC : IsClosed C) :
+    IsOpen {f : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯ | IsMorseOn I f C} := by
+  convert isOpen_setOf_forall_isManifoldNondegenerateCriticalPoint_manifoldStrongWhitney (I := I)
+    (n := ∞) (by simp) hC using 1
+  ext f
+  exact isMorseOn_iff_criticalPoints.trans (and_iff_right f.contMDiff.contMDiffOn)
+
+/-- **Morse functions form an open set in the strong Whitney topology** on the smooth functions of
+a boundaryless finite-dimensional Hausdorff sigma-compact manifold, possibly noncompact. With
+`TauCeti.dense_setOf_isMorse_manifoldStrongWhitney`, they form a dense open set. -/
+theorem isOpen_setOf_isMorse_manifoldStrongWhitney [IsManifold I ∞ M] :
+    IsOpen {f : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯ | IsMorse I f} := by
+  simpa only [isMorseOn_univ] using
+    isOpen_setOf_isMorseOn_manifoldStrongWhitney (I := I) (M := M) isClosed_univ
+
+end StrongWhitney
 
 end TauCeti

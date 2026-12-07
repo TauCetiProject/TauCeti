@@ -13,6 +13,8 @@ public import TauCeti.Analysis.InnerProductSpace.TwoDim
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Tangent.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.Surface
+import TauCeti.MeasureTheory.Integral.PolarCoord
+import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 
 /-!
 # The Fubini–Study form of the Riemann sphere
@@ -45,7 +47,15 @@ sphere, multiplication by `i` on each tangent space
 integrates to `1` over the affine chart
 (`OnePoint.integral_fubiniStudyDensity`), which is the whole sphere except the point `∞`. The area
 `π` of the unit disc and the polar integral `∫₀^∞ 2r / (1 + r²)² dr = 1` give this value. The
-comparison with the integral of the form over the oriented sphere is not carried out here.
+integral of the form itself over the sphere with its complex orientation is then `1`
+(`OnePoint.integralTopForm_fubiniStudyForm`), and its measure `|ω_FS|` gives the sphere total mass
+one (`OnePoint.measure_fubiniStudyForm_univ`), both in
+`TauCeti.Geometry.Manifold.DifferentialForm.Integration.RiemannSphere`.
+
+The plane `w(s, t) = s + it` in the Riemann sphere, the inclusion of the affine chart read on
+`ℝ × ℝ`, has derivative the identification `ℝ × ℝ ≃ ℂ`, so its area density `ω_FS(∂ₛw, ∂ₜw)` is
+the Fubini–Study density and its area is `1`
+(`OnePoint.integral_eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm`).
 
 This is the area form with which symplectic and holomorphic-curve arguments on the sphere are
 normalized; other areas are obtained by scaling it.
@@ -54,12 +64,19 @@ normalized; other areas are obtained by scaling it.
 
 * `OnePoint.fubiniStudyDensity`: the density `1 / (π (1 + |z|²)²)` in the affine coordinate.
 * `OnePoint.fubiniStudyDensity_inv`: its transformation law under `z ↦ z⁻¹`.
-* `OnePoint.integral_fubiniStudyDensity`: it integrates to `1` over `ℂ`.
+* `OnePoint.integrable_fubiniStudyDensity`, `OnePoint.integral_fubiniStudyDensity`: it is
+  integrable over `ℂ`, with integral `1`.
+* `OnePoint.integral_fubiniStudyDensity_equivRealProdCLM_symm`: read on `ℝ × ℝ`, it integrates
+  to `1` over the plane.
 * `OnePoint.fubiniStudyForm`: the Fubini–Study form, a smooth real two-form on `OnePoint ℂ`.
 * `OnePoint.eval₂_fubiniStudyForm` and `OnePoint.eval₂_fubiniStudyForm_tangentCoordChange`: its
   values in the preferred chart and in every chart of the atlas.
 * `OnePoint.isSymplectic_fubiniStudyForm`: it is symplectic.
 * `OnePoint.compatible_fubiniStudyForm`: it is compatible with the complex structure.
+* `OnePoint.integral_eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm`: the plane
+  `w(s, t) = s + it` in the Riemann sphere has area density `ω_FS(∂ₛw, ∂ₜw)` equal to the
+  Fubini–Study density (`OnePoint.eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm`), so it has
+  Fubini–Study area `1`.
 
 ## References
 
@@ -142,15 +159,29 @@ private theorem integral_Ioi_mul_fubiniStudyDensity :
 density integrates to `2 · π · 1 / (2π) = 1` over `ℂ`, the affine chart of the sphere, which misses
 only the point `∞`. This is the normalization of the Fubini–Study form to total area one. -/
 theorem integral_fubiniStudyDensity : ∫ z : ℂ, fubiniStudyDensity z = 1 := by
-  have h := integral_fun_norm_addHaar (volume : Measure ℂ)
-    (fun r : ℝ ↦ (Real.pi * (1 + r ^ 2) ^ 2)⁻¹)
-  simp only [Complex.finrank_real_complex, Measure.real, Complex.volume_ball] at h
   simp only [fubiniStudyDensity_def]
-  rw [h]
-  simp only [Nat.add_one_sub_one, pow_one, smul_eq_mul, integral_Ioi_mul_fubiniStudyDensity]
-  simp only [ENNReal.ofReal_one, one_pow, one_mul, ENNReal.coe_toReal, NNReal.coe_real_pi]
+  rw [integral_fun_norm_complex fun r ↦ (Real.pi * (1 + r ^ 2) ^ 2)⁻¹]
+  simp only [smul_eq_mul, integral_Ioi_mul_fubiniStudyDensity]
   field_simp
-  norm_num
+
+/-- The Fubini–Study density is integrable over `ℂ`: it is positive with integral `1`. -/
+theorem integrable_fubiniStudyDensity : Integrable fubiniStudyDensity :=
+  Integrable.of_integral_ne_zero (by rw [integral_fubiniStudyDensity]; exact one_ne_zero)
+
+/-- The integral of the Fubini–Study density over the plane `ℝ × ℝ`, read through the
+identification `(x, y) ↦ x + iy` with `ℂ`, is its integral `1` over `ℂ`. -/
+theorem integral_fubiniStudyDensity_equivRealProdCLM_symm :
+    ∫ z : ℝ × ℝ, fubiniStudyDensity (Complex.equivRealProdCLM.symm z) = 1 :=
+  (Complex.measurePreserving_equivRealProdCLM_symm.integral_comp
+    Complex.equivRealProdCLM.symm.toHomeomorph.measurableEmbedding fubiniStudyDensity).trans
+    integral_fubiniStudyDensity
+
+/-- The Fubini–Study density, read on the plane `ℝ × ℝ` through the identification
+`(x, y) ↦ x + iy` with `ℂ`, is integrable. -/
+theorem integrable_fubiniStudyDensity_equivRealProdCLM_symm :
+    Integrable fun z : ℝ × ℝ ↦ fubiniStudyDensity (Complex.equivRealProdCLM.symm z) :=
+  Complex.measurePreserving_equivRealProdCLM_symm.integrable_comp_of_integrable
+    integrable_fubiniStudyDensity
 
 /-! ### The Fubini–Study form -/
 
@@ -259,9 +290,9 @@ theorem eval₂_fubiniStudyForm_I_mul (x : OnePoint ℂ) (v w : ℂ) :
   simp
 
 /-- The Fubini–Study form vanishes at no point. -/
-theorem fubiniStudyForm_apply_ne_zero (x : OnePoint ℂ) : fubiniStudyForm.1 x ≠ 0 := by
+theorem fubiniStudyForm_apply_ne_zero (x : OnePoint ℂ) : fubiniStudyForm.val x ≠ 0 := by
   intro h
-  have h1 : fubiniStudyForm.1 x (![1, Complex.I] : Fin 2 → ℂ) =
+  have h1 : fubiniStudyForm.val x (![1, Complex.I] : Fin 2 → ℂ) =
       fubiniStudyDensity (chartAt ℂ x x) :=
     (fubiniStudyRough_apply x _).trans (by simp)
   rw [h] at h1
@@ -271,6 +302,14 @@ theorem fubiniStudyForm_apply_ne_zero (x : OnePoint ℂ) : fubiniStudyForm.1 x �
 theorem isSymplectic_fubiniStudyForm : fubiniStudyForm.IsSymplectic :=
   (SmoothTwoForm.isSymplectic_iff_forall_ne_zero_of_finrank_eq_two
     Complex.finrank_real_complex).2 fubiniStudyForm_apply_ne_zero
+
+/-- The Fubini–Study form is `C¹`, the regularity at which forms are integrated over spheres. -/
+theorem isSmoothForm_fubiniStudyForm : IsSmoothForm 𝓘(ℝ, ℂ) 1 fubiniStudyForm.val :=
+  fubiniStudyForm.isSmoothForm.of_le (by simp)
+
+/-- The Fubini–Study form is closed: its manifold exterior derivative vanishes. -/
+theorem mextDeriv_fubiniStudyForm : mextDeriv fubiniStudyForm.val = 0 :=
+  (SmoothForm.isClosed_def _).1 isSymplectic_fubiniStudyForm.isClosed
 
 /-- **The Fubini–Study form is compatible with the complex structure** of the Riemann sphere: it
 is invariant under multiplication by `i`, and `ω_FS(v, i v) = ρ |v|² > 0` for `v ≠ 0`. -/
@@ -296,5 +335,51 @@ theorem compatible_fubiniStudyForm :
       exact mul_pos (fubiniStudyDensity_pos _) (pow_pos (norm_pos_iff.2 hv) 2)
     exact (congrArg (SmoothBundleForm.eval₂ fubiniStudyForm x v)
       (SmoothAlmostComplexStructure.ofComplexManifold_apply x v)).trans_gt (h v hv)
+
+/-! ### The plane `s + it` -/
+
+/-- The area density `ω_FS(∂ₛw, ∂ₜw)` of the plane `w(s, t) = s + it` in the Riemann sphere is the
+Fubini–Study density `1 / (π (1 + |s + it|²)²)`. -/
+theorem eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm (z : ℝ × ℝ) :
+    SmoothBundleForm.eval₂ fubiniStudyForm ((Complex.equivRealProdCLM.symm z : ℂ) : OnePoint ℂ)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ)
+          (fun y ↦ ((Complex.equivRealProdCLM.symm y : ℂ) : OnePoint ℂ)) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ)
+          (fun y ↦ ((Complex.equivRealProdCLM.symm y : ℂ) : OnePoint ℂ)) z stdComplexLineImag) =
+      fubiniStudyDensity (Complex.equivRealProdCLM.symm z) := by
+  have h (v : ℝ × ℝ) : mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ)
+      (fun y ↦ ((Complex.equivRealProdCLM.symm y : ℂ) : OnePoint ℂ)) z v =
+        Complex.equivRealProdCLM.symm v := by
+    -- The tangent spaces are the model spaces, so this is the application of the derivative.
+    rw [mfderiv_coe_comp_equivRealProdCLM_symm]
+    rfl
+  rw [h, h, equivRealProdCLM_symm_stdComplexLineReal, equivRealProdCLM_symm_stdComplexLineImag,
+    eval₂_fubiniStudyForm_coe]
+  simp
+
+/-- **The plane `s + it` has finite Fubini–Study area.** The area density `ω_FS(∂ₛw, ∂ₜw)` of the
+plane `w(s, t) = s + it` in the Riemann sphere is integrable over the plane. -/
+theorem integrable_eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm :
+    Integrable fun z : ℝ × ℝ ↦ SmoothBundleForm.eval₂ fubiniStudyForm
+      ((Complex.equivRealProdCLM.symm z : ℂ) : OnePoint ℂ)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ)
+        (fun y ↦ ((Complex.equivRealProdCLM.symm y : ℂ) : OnePoint ℂ)) z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ)
+        (fun y ↦ ((Complex.equivRealProdCLM.symm y : ℂ) : OnePoint ℂ)) z stdComplexLineImag) := by
+  simp_rw [eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm]
+  exact integrable_fubiniStudyDensity_equivRealProdCLM_symm
+
+/-- **The plane `s + it` has Fubini–Study area `1`.** The area `∫ ω_FS(∂ₛw, ∂ₜw)` of the plane
+`w(s, t) = s + it` in the Riemann sphere is `1`, the total area of the sphere. -/
+theorem integral_eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm :
+    ∫ z : ℝ × ℝ, SmoothBundleForm.eval₂ fubiniStudyForm
+      ((Complex.equivRealProdCLM.symm z : ℂ) : OnePoint ℂ)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ)
+        (fun y ↦ ((Complex.equivRealProdCLM.symm y : ℂ) : OnePoint ℂ)) z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ)
+        (fun y ↦ ((Complex.equivRealProdCLM.symm y : ℂ) : OnePoint ℂ)) z stdComplexLineImag) =
+      1 := by
+  simp_rw [eval₂_fubiniStudyForm_coe_comp_equivRealProdCLM_symm]
+  exact integral_fubiniStudyDensity_equivRealProdCLM_symm
 
 end OnePoint

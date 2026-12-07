@@ -155,14 +155,14 @@ theorem ρ_mem_level_conj (g : G) {U U' : OpenSubgroup G}
 says that `U'` is the conjugate `gUg⁻¹`. -/
 def levelConjEquiv (g : G) {U U' : OpenSubgroup G}
     (h : ∀ x : G, g * x * g⁻¹ ∈ U' ↔ x ∈ U) : F.level U ≃ₗ[ℤ] F.level U' where
-  toFun a := ⟨F.toRep.ρ g a, F.ρ_mem_level_conj g (fun x ↦ (h x).1) a.2⟩
+  toFun a := ⟨F.toRep.ρ g a, F.ρ_mem_level_conj g (fun x ↦ (h x).1) a.property⟩
   map_add' a b := Subtype.ext (by simp)
   map_smul' c a := Subtype.ext (by simp)
   invFun b := ⟨F.toRep.ρ g⁻¹ b, F.ρ_mem_level_conj g⁻¹
     (fun x hx ↦ by
       have hx' : g⁻¹ * x * g ∈ U := by simpa using hx
       have := (h (g⁻¹ * x * g)).2 hx'
-      simpa [mul_assoc] using this) b.2⟩
+      simpa [mul_assoc] using this) b.property⟩
   left_inv a := Subtype.ext (F.toRep.ρ.inv_self_apply g a)
   right_inv b := Subtype.ext (F.toRep.ρ.self_inv_apply g b)
 
@@ -295,7 +295,7 @@ the layer. -/
 def conjugateGroundHom : (L.conjugate g).ground.toSubgroup →ₜ* L.ground.toSubgroup where
   toMonoidHom := (L.conjugateGroundEquiv g).symm.toMonoidHom
   continuous_toFun := Topology.IsInducing.subtypeVal.continuous_iff.2 <|
-    ((continuous_mul_const g).comp ((continuous_const_mul g⁻¹).comp continuous_subtype_val)).congr
+    ((continuous_mul_const g).comp ((continuous_const_mul g⁻¹).comp continuous_subtypeVal)).congr
       fun v => (L.conjugateGroundEquiv_symm_apply_coe g v).symm
 
 /-- On elements of `G`, the inverse-conjugation homomorphism is `v ↦ g⁻¹ * v * g`. -/
@@ -544,7 +544,7 @@ theorem map_normSubgroup_conjugateGroundLevelEquiv :
     exact ⟨L.conjugateCoefficientEquiv F g x, L.norm_conjugateCoefficientEquiv F g x⟩
   · rintro ⟨w, rfl⟩
     refine ⟨L.norm F ((L.conjugateCoefficientEquiv F g).symm w), ⟨_, rfl⟩, ?_⟩
-    rw [LinearEquiv.coe_coe, ← L.norm_conjugateCoefficientEquiv F g,
+    rw [LinearEquiv.coe_toLinearMap, ← L.norm_conjugateCoefficientEquiv F g,
       LinearEquiv.apply_symm_apply]
 
 /-- **Conjugation on the norm quotient:** acting by `g` on the ground level descends through the
@@ -585,7 +585,7 @@ theorem tateHZeroEquivNormQuotient_conjugateTateIso_apply (x : L.TateH F 0) :
     apply Subtype.ext
     rw [groundLevelEquiv_apply_coe, conjugateGroundLevelEquiv_apply_coe,
       groundLevelEquiv_apply_coe, TateCohomology.mapInvariants_apply_coe]
-    simpa only [LinearEquiv.coe_coe] using
+    simpa only [LinearEquiv.coe_toLinearMap] using
       L.conjugateCoefficientEquiv_apply_coe F g (y : F.level L.top)
 
 /-! ### Conjugation by `1` and by a product

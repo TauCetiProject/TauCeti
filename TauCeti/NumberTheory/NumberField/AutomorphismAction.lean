@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Basic
+public import TauCeti.Algebra.Algebra.Equiv
 
 /-!
 # Automorphisms acting on the ring of integers
@@ -14,14 +15,9 @@ A ring automorphism of a field restricts to its ring of integers, because it pre
 integrality. This file records how that restricted action relates to the ambient one: the
 structure map `𝓞 K → K` is equivariant, carrying `σ • z` to `σ` applied to the image of `z`.
 It also records that restriction to a normal subfield commutes with the map between the two
-rings of integers.
-
-For a tower `F / K` of fields it also records that any group acting on `F` by ring automorphisms
-that fix `K` pointwise, such as `Gal(F/K)`, acts on `𝓞 F` commuting with the `𝓞 K`-scalar action:
-such an automorphism fixes the image of `𝓞 K`. Mathlib supplies the corresponding
-`SMulCommClass` only over the base `ℤ` (`integralClosure`'s own instance, with `ℤ` the ring `𝓞 F`
-is integral over), which is what a Frobenius over `ℚ` needs; a *relative* Frobenius over a
-general base `K` needs this one.
+rings of integers, and that `Gal(F/K)` acts on the units of `𝓞 F`. That this action commutes
+with the `𝓞 K`-scalar action on `F` and on `𝓞 F` is Mathlib's, from
+`Mathlib.NumberTheory.NumberField.Basic`.
 
 `𝓞 K` is the integral closure of `ℤ`, and any ring automorphism of `K` preserves `ℤ`-integrality,
 so the base ring `R` over which `σ` is linear is irrelevant to both statement and proof; it is a
@@ -38,12 +34,17 @@ recorded once here rather than reconstructed at each use site.
 * `NumberField.algebraMap_smul_eq_apply`: `algebraMap (𝓞 K) K (σ • z) = σ (algebraMap (𝓞 K) K z)`.
 * `NumberField.algebraMap_restrictNormal_smul`: mapping the action of a restricted automorphism
   into the top ring of integers gives the action of the original automorphism.
-* `NumberField.RingOfIntegers.smulCommClass`: a group acting on `F` and commuting with the
-  `K`-action, such as `Gal(F/K)`, acts on `𝓞 F` commuting with the `𝓞 K`-action.
 * `NumberField.RingOfIntegers.unitsMulDistribMulAction`: `Gal(F/K)` acts on the units
   `(𝓞 F)ˣ`.
-* `AlgEquiv.mapAlgEquiv_symm_autCongr_smul`: restriction to rings of integers intertwines
-  conjugation of automorphisms along an algebra equivalence.
+* `NumberField.RingOfIntegers.toRingEquiv_mapAlgEquiv`: `mapAlgEquiv e` has underlying ring
+  isomorphism `mapRingEquiv e`.
+* `RingEquiv.mapRingEquiv_symm_algAutCongr_smul`: restriction to rings of integers intertwines
+  the conjugation `RingEquiv.algAutCongr eK eL` of automorphisms along a commuting square of field
+  isomorphisms `(eK, eL)`.
+* `AlgEquiv.mapAlgEquiv_symm_autCongr_smul`: its special case of conjugation along an algebra
+  equivalence, where the base isomorphism is the identity.
+* `AlgEquiv.restrictScalars_smul_ideal`: `σ.restrictScalars R` acts on the ideals of `𝓞 L` as
+  `σ` does.
 -/
 
 public section
@@ -63,6 +64,7 @@ Not named `algebraMap_smul`: that is Mathlib's unrelated `algebraMap R A r • m
     algebraMap (𝓞 K) K (σ • z) = σ (algebraMap (𝓞 K) K z) :=
   -- `integralClosure.coe_smul` proves this up to two definitional identifications:
   -- `RingOfIntegers.val` is an `abbrev` for `algebraMap`, and `AlgEquiv.smul_def` is `rfl`.
+  haveI : SMulCommClass (K ≃ₐ[R] K) ℤ K := ⟨fun σ n x ↦ map_zsmul σ n x⟩
   integralClosure.coe_smul σ z
 
 variable {M L : Type*} [Field M] [Field L] [Algebra K M] [Algebra M L] [Algebra K L]
@@ -82,24 +84,6 @@ theorem algebraMap_restrictNormal_smul (σ : L ≃ₐ[K] L) (x : 𝓞 M) :
 
 variable {F : Type*} [Field F] [Algebra K F]
 
-/-- **A `K`-linear action on `F` restricts to `𝓞 F` commuting with the `𝓞 K`-action.** A group
-acting on `F` by ring automorphisms that commute with the `K`-action, such as `Gal(F/K)`, fixes
-`K` pointwise, so it fixes the image of `𝓞 K` in `F` and therefore commutes with multiplication
-by it.
-
-This is the relative form of Mathlib's `SMulCommClass G R (integralClosure R K)`, which for
-`𝓞 F = integralClosure ℤ F` gives only the base ring `ℤ`. Neither field has to be a number
-field. -/
-instance RingOfIntegers.smulCommClass {G : Type*} [Group G] [MulSemiringAction G F]
-    [SMulCommClass G K F] : SMulCommClass G (𝓞 K) (𝓞 F) where
-  smul_comm g r x := by
-    ext
-    -- Expand both scalar actions into multiplication and push `g` through the product; the
-    -- remaining factor is the image of `𝓞 K`, which is routed through `K`, fixed by `g`.
-    simp only [Algebra.smul_def, map_mul, algebraMap.smul', smul_mul',
-      ← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 F) F, IsScalarTower.algebraMap_apply (𝓞 K) K F,
-      smul_algebraMap]
-
 variable (K F) in
 /-- **The Galois action on the units of `𝓞 F`.** An automorphism of `F` over `K` acts on `𝓞 F`
 by ring automorphisms, so it acts on the units `(𝓞 F)ˣ`, multiplicatively. Mathlib's
@@ -109,22 +93,70 @@ there is no such clash. -/
 instance RingOfIntegers.unitsMulDistribMulAction : MulDistribMulAction (F ≃ₐ[K] F) (𝓞 F)ˣ :=
   Units.mulDistribMulActionRight
 
+/-- **Restricting an algebra equivalence to rings of integers forgets to restricting the
+underlying ring isomorphism.** Mathlib builds `RingOfIntegers.mapAlgEquiv e` and
+`RingOfIntegers.mapRingEquiv e` separately; both restrict `e` to `𝓞 K`. -/
+@[simp]
+theorem RingOfIntegers.toRingEquiv_mapAlgEquiv {k L : Type*} [Field k] [Field L] [Algebra k K]
+    [Algebra k L] (e : K ≃ₐ[k] L) :
+    (RingOfIntegers.mapAlgEquiv e : 𝓞 K ≃+* 𝓞 L) = RingOfIntegers.mapRingEquiv (e : K ≃+* L) :=
+  RingEquiv.ext fun _ ↦ rfl
+
 end NumberField
+
+namespace RingEquiv
+
+variable {K L K' L' : Type*} [Field K] [Field L] [Algebra K L]
+  [Field K'] [Field L'] [Algebra K' L']
+
+/-- **Restriction to rings of integers intertwines semilinear conjugation of automorphisms.** For a
+commuting square of field isomorphisms `(eK, eL)`, acting on `𝓞 L'` by the conjugate
+`RingEquiv.algAutCongr eK eL he σ` and pulling back along `eL` is acting on `𝓞 L` by `σ`. -/
+theorem mapRingEquiv_symm_algAutCongr_smul (eK : K ≃+* K') (eL : L ≃+* L')
+    (he : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (eK c)) (σ : L ≃ₐ[K] L)
+    (x : 𝓞 L') :
+    (NumberField.RingOfIntegers.mapRingEquiv eL).symm (algAutCongr eK eL he σ • x) =
+      σ • (NumberField.RingOfIntegers.mapRingEquiv eL).symm x := by
+  apply NumberField.RingOfIntegers.ext
+  simp only [NumberField.RingOfIntegers.mapRingEquiv_symm_apply,
+    NumberField.RingOfIntegers.coe_eq_algebraMap, NumberField.algebraMap_smul_eq_apply,
+    algAutCongr_apply, symm_apply_apply]
+
+end RingEquiv
 
 namespace AlgEquiv
 
 variable {R K L : Type*} [Field R] [Field K] [Field L] [Algebra R K] [Algebra R L]
 
 /-- Restriction to rings of integers intertwines conjugation of automorphisms along an algebra
-equivalence. -/
+equivalence. This is `RingEquiv.mapRingEquiv_symm_algAutCongr_smul` with the identity as base
+isomorphism. -/
 theorem mapAlgEquiv_symm_autCongr_smul (e : K ≃ₐ[R] L) (σ : K ≃ₐ[R] K)
     (x : 𝓞 L) :
     (NumberField.RingOfIntegers.mapAlgEquiv e).symm (autCongr e σ • x) =
       σ • (NumberField.RingOfIntegers.mapAlgEquiv e).symm x := by
-  apply NumberField.RingOfIntegers.ext
-  -- `mapAlgEquiv` has no application lemma; after applying extensionality, unfold its restriction
-  -- to the ambient fields, where `autCongr` is visibly conjugation by `e`.
-  change e.symm ((autCongr e σ • x : 𝓞 L) : L) = σ (e.symm (x : L))
-  simp
+  have h := RingEquiv.mapRingEquiv_symm_algAutCongr_smul (RingEquiv.refl R) (e : K ≃+* L)
+    (fun c ↦ by rw [RingEquiv.refl_apply]; exact e.commutes c) σ x
+  rw [RingEquiv.algAutCongr_refl_toRingEquiv,
+    ← NumberField.RingOfIntegers.toRingEquiv_mapAlgEquiv, AlgEquiv.toRingEquiv_symm,
+    AlgEquiv.coe_toRingEquiv] at h
+  exact h
+
+end AlgEquiv
+
+namespace AlgEquiv
+
+variable {R K L : Type*} [CommSemiring R] [CommSemiring K] [Field L] [Algebra R K] [Algebra K L]
+  [Algebra R L] [IsScalarTower R K L]
+
+/-- **Restricting scalars does not change the action on ideals.** `σ.restrictScalars R` is `σ`
+with its base ring changed, so it induces the same action on the ideals of `𝓞 L`. -/
+@[simp]
+theorem restrictScalars_smul_ideal (σ : L ≃ₐ[K] L) (Q : Ideal (𝓞 L)) :
+    σ.restrictScalars R • Q = σ • Q := by
+  rw [Ideal.pointwise_smul_def, Ideal.pointwise_smul_def]
+  refine congrArg (Ideal.map · Q) (RingHom.ext fun x ↦ NumberField.RingOfIntegers.ext ?_)
+  simp only [MulSemiringAction.toRingHom_apply, NumberField.algebraMap_smul_eq_apply,
+    restrictScalars_apply]
 
 end AlgEquiv

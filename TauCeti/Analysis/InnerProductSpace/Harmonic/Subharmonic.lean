@@ -50,6 +50,8 @@ family with upper barriers.
   subharmonicity depends only on the values of the function, and it is a local property.
 * `ConvexOn.subharmonicOn`: a convex function on an open set is subharmonic, by Jensen's
   inequality, since the centre of a ball is its barycentre.
+* `ContDiffOn.subharmonicOn_of_laplacian_nonneg`: a `C²` function with nonnegative Laplacian on an
+  open set is subharmonic, by the sub-mean-value inequality on balls.
 * `TauCeti.SubharmonicOn.sup`: the pointwise maximum of two subharmonic functions is subharmonic.
 * `TauCeti.SubharmonicOn.const_smul`: a nonnegative multiple of a subharmonic function is
   subharmonic.
@@ -61,6 +63,8 @@ family with upper barriers.
 * `TauCeti.SubharmonicOn.le_of_le_sphere`: the comparison principle on a ball.
 * `TauCeti.SubharmonicOn.le_of_le_frontier_of_subharmonicOn_neg`: the comparison principle
   between a subharmonic and a superharmonic function on a bounded open set.
+* `TauCeti.SubharmonicOn.le_of_forall_frontier_eventually_le`: the same comparison principle with
+  boundary conditions in `limsup` form, for functions not continuous up to the boundary.
 
 ## References
 
@@ -89,6 +93,10 @@ structure SubharmonicOn (u : E → ℝ) (U : Set E) : Prop where
 /-- A function subharmonic on a set is subharmonic on every subset. -/
 theorem SubharmonicOn.mono (hu : SubharmonicOn u U) (hVU : V ⊆ U) : SubharmonicOn u V :=
   ⟨hu.continuousOn.mono hVU, fun x hx ↦ hu.frequently_le_setAverage x (hVU hx)⟩
+
+/-- A superharmonic function, one whose negation is subharmonic, is continuous. -/
+theorem SubharmonicOn.continuousOn_of_neg (hw : SubharmonicOn (-w) U) : ContinuousOn w U := by
+  simpa using hw.continuousOn.neg
 
 /-- A harmonic function is subharmonic. -/
 theorem _root_.InnerProductSpace.HarmonicOnNhd.subharmonicOn (hu : HarmonicOnNhd u U) :
@@ -138,6 +146,25 @@ theorem _root_.ConvexOn.subharmonicOn {g : E → ℝ} (hg : ConvexOn ℝ U g) (h
     (((hgc.mono hrU).integrableOn_compact (isCompact_closedBall x r)).mono_set
       ball_subset_closedBall)
   rwa [setAverage_ball_id (measure_ball_pos volume x hr.1).ne' measure_ball_lt_top.ne] at hJ
+
+open Laplacian in
+/-- **A `C²` function with nonnegative Laplacian is subharmonic.** If `u` is `C²` on the open set
+`U` and `0 ≤ Δ u` on `U`, then `u` is subharmonic on `U`. -/
+theorem _root_.ContDiffOn.subharmonicOn_of_laplacian_nonneg (hu : ContDiffOn ℝ 2 u U)
+    (hU : IsOpen U) (hΔ : ∀ x ∈ U, 0 ≤ Δ u x) : SubharmonicOn u U := by
+  refine ⟨hu.continuousOn, fun x hx ↦ ?_⟩
+  obtain ⟨ε, hε, hεU⟩ := nhds_basis_closedBall.mem_iff.1 (hU.mem_nhds hx)
+  refine Eventually.frequently ?_
+  filter_upwards [Ioo_mem_nhdsGT hε] with r hr
+  have hrU : closedBall x r ⊆ U := (closedBall_subset_closedBall hr.2.le).trans hεU
+  -- The sub-mean-value inequality on the ball, divided by its positive volume.
+  have h := mul_le_setIntegral_ball_of_laplacian_nonneg (μ := volume)
+    (hu.mono (ball_subset_closedBall.trans hrU)) (hu.continuousOn.mono hrU)
+    fun y hy ↦ hΔ y (hrU (ball_subset_closedBall hy))
+  have hpos : 0 < volume.real (ball x r) :=
+    ENNReal.toReal_pos (measure_ball_pos volume x hr.1).ne' measure_ball_lt_top.ne
+  rw [setAverage_eq, smul_eq_mul, le_inv_mul_iff₀ hpos]
+  exact h
 
 /-- A function `w`, continuous on the open set `U`, that lies above a subharmonic function `v` on
 `U` and touches it at `x ∈ U` satisfies the sub-mean-value inequality at `x`. -/
@@ -357,5 +384,51 @@ theorem SubharmonicOn.le_of_le_frontier_of_subharmonicOn_neg (hU : IsOpen U)
   -- A nonempty bounded clopen subset of `E` cannot exist.
   have hS : S = univ := IsClopen.eq_univ ⟨hSc, hSo⟩ ⟨z, hz, rfl⟩
   exact NormedSpace.unbounded_univ ℝ E (hS ▸ hUb.subset hSU)
+
+/-- **The comparison principle with boundary conditions in `limsup` form.** Let `u` be
+subharmonic and `w` superharmonic on a bounded open set `U`. If, at every `z ∈ frontier U` and for
+every `δ > 0`, eventually `u ≤ w + δ` as `x → z` within `U`, then `u ≤ w` on `U`. Neither function
+needs to extend continuously to `closure U`. -/
+theorem SubharmonicOn.le_of_forall_frontier_eventually_le (hU : IsOpen U)
+    (hUb : Bornology.IsBounded U) (hu : SubharmonicOn u U) (hw : SubharmonicOn (-w) U)
+    (hle : ∀ z ∈ frontier U, ∀ δ > 0, ∀ᶠ x in 𝓝[U] z, u x ≤ w x + δ) :
+    ∀ x ∈ U, u x ≤ w x := by
+  intro x₀ hx₀
+  by_contra! hlt
+  set δ := (u x₀ - w x₀) / 2 with hδ
+  have hδpos : 0 < δ := by rw [hδ]; linarith
+  have hwc := hw.continuousOn_of_neg
+  -- The superlevel set `V = {u - w > δ}` contains `x₀`, and its closure stays inside `U`.
+  set V := U ∩ (fun x ↦ u x - w x) ⁻¹' Ioi δ
+  have hVo : IsOpen V := (hu.continuousOn.sub hwc).isOpen_inter_preimage hU isOpen_Ioi
+  have hVU : V ⊆ U := inter_subset_left
+  have hx₀V : x₀ ∈ V := ⟨hx₀, by simp only [mem_preimage, mem_Ioi]; linarith⟩
+  have hcl : closure V ⊆ U := fun z hz ↦ by
+    by_contra hzU
+    have hzf : z ∈ frontier U := hU.frontier_eq ▸ ⟨closure_mono hVU hz, hzU⟩
+    have := mem_closure_iff_nhdsWithin_neBot.1 hz
+    obtain ⟨x, hx, hxV⟩ := (((hle z hzf δ hδpos).filter_mono (nhdsWithin_mono z hVU)).and
+      self_mem_nhdsWithin).exists
+    have : δ < u x - w x := hxV.2
+    linarith
+  -- On `frontier V`, `u ≤ w + δ`; the comparison principle on `V` then contradicts `x₀ ∈ V`.
+  have hfr : ∀ z ∈ frontier V, u z ≤ (w + fun _ : E ↦ δ) z := fun z hz ↦ by
+    have hzV : z ∉ V := (hVo.frontier_eq ▸ hz).2
+    have : ¬δ < u z - w z := fun h ↦ hzV ⟨hcl (frontier_subset_closure hz), h⟩
+    simp only [Pi.add_apply]
+    linarith [not_lt.1 this]
+  have hwδ : SubharmonicOn (-(w + fun _ : E ↦ δ)) V := by
+    have h := (hw.mono hVU).sub_harmonicOnNhd (harmonicOnNhd_const δ) hVo
+    have heq : (-w) - (fun _ ↦ δ) = -(w + fun _ : E ↦ δ) := by
+      ext x
+      simp only [Pi.sub_apply, Pi.neg_apply, Pi.add_apply]
+      ring
+    rwa [heq] at h
+  have h := (hu.mono hVU).le_of_le_frontier_of_subharmonicOn_neg hVo (hUb.subset hVU)
+    (hu.continuousOn.mono hcl) hwδ ((hwc.add continuousOn_const).mono hcl) hfr x₀
+    (subset_closure hx₀V)
+  have : δ < u x₀ - w x₀ := hx₀V.2
+  simp only [Pi.add_apply] at h
+  linarith
 
 end TauCeti

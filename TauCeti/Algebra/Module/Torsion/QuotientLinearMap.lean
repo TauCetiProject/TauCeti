@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 /-!
-# Linear maps out of a cyclic quotient
+# Linear maps out of quotient-ring modules
 
 For an ideal `J` of a commutative ring `R` and an `R`-module `M`, evaluation at `1` identifies the
 linear maps `R ⧸ J → M` with the elements of `M` killed by `J`:
@@ -17,12 +17,24 @@ linear maps `R ⧸ J → M` with the elements of `M` killed by `J`:
 case `J = 0`. In Matlis duality it identifies the layer `E[𝔪ⁿ]` of an injective hull `E` with the
 Matlis dual of `R ⧸ 𝔪ⁿ`.
 
+For an `R ⧸ I`-module `M`, an `R`-linear map to `N` takes values in `N[I]`.
+Factoring through this submodule identifies `Hom_R(M, N)` with `Hom_{R/I}(M, N[I])`.
+For `N = R`, the target is the dual with values in the annihilator of `I`; comparison
+with the `R ⧸ I`-valued dual requires an isomorphism of these coefficient modules.
+No finiteness, freeness or self-injectivity assumption is needed.
+
 ## Main declarations
 
 * `LinearMap.apply_quotient_mk_eq_smul_apply_one`: a linear map `f` out of `R ⧸ J` is determined
   by `f 1`, taking the value `r • f 1` at the class of `r`.
 * `Ideal.quotientLinearMapEquivTorsionBySet`: the linear equivalence
   `((R ⧸ J) →ₗ[R] M) ≃ₗ[R] torsionBySet R M J`, given by evaluation at `1`.
+* `Ideal.linearMapEquivLinearMapTorsionBySet`: the general torsion-valued comparison for
+  maps out of an arbitrary `R ⧸ I`-module, compatible with evaluation and precomposition.
+* `Ideal.linearMapEquivLinearMapQuotient`, `Ideal.linearEquivEquivLinearEquivQuotient`: for a
+  two-sided ideal `I` of an arbitrary ring `R` and two `R ⧸ I`-modules, `R`-linear maps
+  (equivalences) and `R ⧸ I`-linear maps (equivalences) are the same, with inverse
+  `restrictScalars R`; hence `TauCeti.nonempty_linearEquiv_iff_of_isScalarTower_quotient`.
 -/
 
 public section
@@ -44,7 +56,17 @@ namespace Ideal
 
 open Submodule
 
-variable {R : Type*} [CommRing R] (J : Ideal R) (M : Type*) [AddCommGroup M] [Module R M]
+variable {R : Type*} [CommRing R]
+
+/-- A compatible action of `R ⧸ I` makes every element of the module annihilated by `I`. -/
+theorem isTorsionBySet_of_isScalarTower (I : Ideal R) (M : Type*) [AddCommMonoid M]
+    [Module R M] [Module (R ⧸ I) M] [IsScalarTower R (R ⧸ I) M] :
+    Module.IsTorsionBySet R M I := by
+  intro x r
+  rw [← IsScalarTower.algebraMap_smul (R ⧸ I)]
+  simp [Quotient.algebraMap_eq, Quotient.eq_zero_iff_mem.mpr r.property]
+
+variable (J : Ideal R) (M : Type*) [AddCommGroup M] [Module R M]
 
 /-- Evaluation at `1` identifies linear maps `R ⧸ J → M` with the elements of `M` killed by `J`. -/
 def quotientLinearMapEquivTorsionBySet :
@@ -75,5 +97,133 @@ theorem quotientLinearMapEquivTorsionBySet_symm_apply_mk (x : torsionBySet R M J
     (J.quotientLinearMapEquivTorsionBySet M).symm x (Ideal.Quotient.mk J r) = r • (x : M) := by
   rw [quotientLinearMapEquivTorsionBySet, LinearEquiv.coe_symm_mk, ← Ideal.Quotient.mk_eq_mk,
     liftQ_apply, LinearMap.toSpanSingleton_apply]
+
+section QuotientModule
+
+variable {R : Type*} [CommRing R] (I : Ideal R)
+  (M N : Type*) [AddCommMonoid M] [Module R M] [Module (R ⧸ I) M]
+  [IsScalarTower R (R ⧸ I) M] [AddCommGroup N] [Module R N]
+
+/-- Factoring through the submodule killed by `I` identifies `R`-linear maps out of an
+`R ⧸ I`-module with `R ⧸ I`-linear maps to that submodule. In particular, the `R`-dual
+of `M` is the `R ⧸ I`-dual with values in the annihilator of `I`. -/
+def linearMapEquivLinearMapTorsionBySet :
+    (M →ₗ[R] N) ≃ₗ[R] (M →ₗ[R ⧸ I] torsionBySet R N I) where
+  toFun f := (f.codRestrict (torsionBySet R N I) fun x ↦
+    (mem_torsionBySet_iff _ _).mpr fun r ↦ by
+      rw [← map_smul, I.isTorsionBySet_of_isScalarTower M, map_zero]).extendScalarsOfSurjective
+        Quotient.mk_surjective
+  invFun g := (torsionBySet R N I).subtype.comp (g.restrictScalars R)
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+variable {M N}
+
+/-- The coefficient comparison preserves evaluation after inclusion into `N`. -/
+@[simp]
+theorem coe_linearMapEquivLinearMapTorsionBySet_apply (f : M →ₗ[R] N) (x : M) :
+    (I.linearMapEquivLinearMapTorsionBySet M N f x : N) = f x :=
+  (rfl)
+
+/-- The inverse coefficient comparison is inclusion of the values into `N`. -/
+@[simp]
+theorem linearMapEquivLinearMapTorsionBySet_symm_apply
+    (f : M →ₗ[R ⧸ I] torsionBySet R N I) (x : M) :
+    (I.linearMapEquivLinearMapTorsionBySet M N).symm f x = (f x : N) :=
+  (rfl)
+
+/-- The coefficient comparison commutes with precomposition by a quotient-linear map. -/
+@[simp]
+theorem linearMapEquivLinearMapTorsionBySet_comp {P : Type*} [AddCommMonoid P] [Module R P]
+    [Module (R ⧸ I) P] [IsScalarTower R (R ⧸ I) P]
+    (f : M →ₗ[R] N) (g : P →ₗ[R ⧸ I] M) :
+    I.linearMapEquivLinearMapTorsionBySet P N (f.comp (g.restrictScalars R)) =
+      (I.linearMapEquivLinearMapTorsionBySet M N f).comp g := by
+  ext x
+  rfl
+
+end QuotientModule
+
+section NoncommQuotientModule
+
+variable {R : Type*} [Ring R] (I : Ideal R) [I.IsTwoSided]
+  (M N : Type*) [AddCommMonoid M] [Module R M] [Module (R ⧸ I) M] [IsScalarTower R (R ⧸ I) M]
+  [AddCommMonoid N] [Module R N] [Module (R ⧸ I) N] [IsScalarTower R (R ⧸ I) N]
+
+variable {I M} in
+/-- On an `R ⧸ I`-module, `Ideal.Quotient.mk I a` acts as `a`. -/
+@[simp]
+theorem _root_.TauCeti.quotient_mk_smul_of_isScalarTower (a : R) (x : M) :
+    Ideal.Quotient.mk I a • x = a • x := by
+  -- The `R`-action on `R ⧸ I` is the `Submodule.Quotient` one, where `a • 1` is computed.
+  have h : a • (1 : R ⧸ I) = Ideal.Quotient.mk I a := by
+    simpa using (Submodule.Quotient.mk_smul I a (1 : R)).symm
+  rw [← h, smul_one_smul]
+
+/-- `R`-linear maps between `R ⧸ I`-modules are `R ⧸ I`-linear: the bijection
+`(M →ₗ[R] N) ≃ (M →ₗ[R ⧸ I] N)`, with inverse `restrictScalars R`. -/
+def linearMapEquivLinearMapQuotient : (M →ₗ[R] N) ≃ (M →ₗ[R ⧸ I] N) where
+  toFun f :=
+    { toFun := f
+      map_add' := f.map_add
+      map_smul' q x := by
+        obtain ⟨a, rfl⟩ := Quotient.mk_surjective q
+        rw [RingHom.id_apply, TauCeti.quotient_mk_smul_of_isScalarTower,
+          TauCeti.quotient_mk_smul_of_isScalarTower, f.map_smul] }
+  invFun g := g.restrictScalars R
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+variable {M N}
+
+/-- The comparison does not change the underlying function. -/
+@[simp]
+theorem linearMapEquivLinearMapQuotient_apply (f : M →ₗ[R] N) (x : M) :
+    I.linearMapEquivLinearMapQuotient M N f x = f x :=
+  (rfl)
+
+/-- The inverse comparison is restriction of scalars to `R`. -/
+@[simp]
+theorem linearMapEquivLinearMapQuotient_symm_apply (g : M →ₗ[R ⧸ I] N) :
+    (I.linearMapEquivLinearMapQuotient M N).symm g = g.restrictScalars R :=
+  (rfl)
+
+variable (M N)
+
+/-- `R`-linear equivalences between `R ⧸ I`-modules are `R ⧸ I`-linear: the bijection
+`(M ≃ₗ[R] N) ≃ (M ≃ₗ[R ⧸ I] N)`, with inverse `restrictScalars R`. -/
+def linearEquivEquivLinearEquivQuotient : (M ≃ₗ[R] N) ≃ (M ≃ₗ[R ⧸ I] N) where
+  toFun e :=
+    { I.linearMapEquivLinearMapQuotient M N e.toLinearMap with
+      invFun := e.symm
+      left_inv := e.left_inv
+      right_inv := e.right_inv }
+  invFun e := e.restrictScalars R
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+variable {M N}
+
+/-- The comparison does not change the underlying function. -/
+@[simp]
+theorem linearEquivEquivLinearEquivQuotient_apply (e : M ≃ₗ[R] N) (x : M) :
+    I.linearEquivEquivLinearEquivQuotient M N e x = e x :=
+  (rfl)
+
+/-- The inverse comparison is restriction of scalars to `R`. -/
+@[simp]
+theorem linearEquivEquivLinearEquivQuotient_symm_apply (e : M ≃ₗ[R ⧸ I] N) :
+    (I.linearEquivEquivLinearEquivQuotient M N).symm e = e.restrictScalars R :=
+  (rfl)
+
+variable {I} in
+/-- **Isomorphism over `R` and over `R ⧸ I` agree** for `R ⧸ I`-modules. -/
+theorem _root_.TauCeti.nonempty_linearEquiv_iff_of_isScalarTower_quotient :
+    Nonempty (M ≃ₗ[R] N) ↔ Nonempty (M ≃ₗ[R ⧸ I] N) :=
+  (I.linearEquivEquivLinearEquivQuotient M N).nonempty_congr
+
+end NoncommQuotientModule
 
 end Ideal

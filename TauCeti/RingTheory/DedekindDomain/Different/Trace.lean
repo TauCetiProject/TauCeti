@@ -74,7 +74,7 @@ theorem map_intTrace_pow_le_pow_iff (hP : P ≠ ⊥) (hPe : p.map (algebraMap A 
     rcases Nat.eq_zero_or_pos e with rfl | he
     · simp at hPe
     · exact hP ((Ideal.pow_eq_bot he.ne').mp hPe.symm)
-  rw [Submodule.map_le_iff_le_comap, IsConcreteLE.le_iff]
+  rw [Submodule.map_le_iff_le_comap, IsMemLE.le_iff_mem_imp_mem]
   simp only [Submodule.restrictScalars_mem, Submodule.mem_comap]
   rcases le_or_gt m (e * r) with hm | hm
   · have hIQ : P ^ (e * r - m) * P ^ m = (p ^ r).map (algebraMap A B) := by

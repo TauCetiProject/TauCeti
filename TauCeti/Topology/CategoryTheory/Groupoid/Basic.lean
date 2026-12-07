@@ -20,7 +20,9 @@ subspace topology from the product of total-arrow spaces. There is no topology o
 hom types and no separation assumption on the arrow space.
 
 Inversion is a homeomorphism, units embed the object space, and openness of source and target
-are equivalent, as is their being local homeomorphisms. These facts let smooth groupoids use the
+are equivalent, as is their being local homeomorphisms. Composites of converging families of
+composable arrows converge to the composite of the limits
+(`Filter.Tendsto.totalComp`). These facts let smooth groupoids use the
 same topology when their smooth structure is forgotten.
 
 When the source is an open map, composition is open: every arrow near a composite `a ≫ b` is a
@@ -58,7 +60,7 @@ class IsTopologicalGroupoid (C : Type*) [Category C] [IsGroupoid C] [Topological
   /-- Composition is continuous on the subspace of composable pairs. -/
   continuous_comp : Continuous fun p :
     {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left} ↦
-      p.1.1.comp p.1.2 p.2
+      p.val.1.comp p.val.2 p.property
 
 attribute [fun_prop] IsTopologicalGroupoid.continuous_source
   IsTopologicalGroupoid.continuous_target IsTopologicalGroupoid.continuous_unit
@@ -121,6 +123,18 @@ theorem isOpenMap_target_of_local_source_sections
 
 end IsTopologicalGroupoid
 
+/-- In a topological groupoid, composites of composable arrows converging to `a` and `b` converge
+to `a ≫ b`. -/
+theorem _root_.Filter.Tendsto.totalComp {C : Type*} [Category C] [IsGroupoid C]
+    [TopologicalSpace C] [TopologicalSpace (Quiver.Total C)] [IsTopologicalGroupoid C]
+    {α : Type*} {l : Filter α} {u v : α → Quiver.Total C} {a b : Quiver.Total C}
+    (hu : Filter.Tendsto u l (𝓝 a)) (hv : Filter.Tendsto v l (𝓝 b))
+    (h : ∀ x, (u x).right = (v x).left) (h₀ : a.right = b.left) :
+    Filter.Tendsto (fun x ↦ (u x).comp (v x) (h x)) l (𝓝 (a.comp b h₀)) :=
+  (IsTopologicalGroupoid.continuous_comp.tendsto
+    (⟨(a, b), h₀⟩ : {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left})).comp
+      ((tendsto_subtype_rng (f := fun x ↦ ⟨(u x, v x), h x⟩)).2 (hu.prodMk_nhds hv))
+
 section OpenSource
 
 variable {C : Type*} [Category C] [IsGroupoid C] [TopologicalSpace C]
@@ -138,11 +152,11 @@ theorem eventually_exists_comp_eq
   -- For arrows `a'` and `c` with the same source, `Ψ` is the inverse of `a'` followed by `c`,
   -- so that `c` is `a'` followed by `Ψ`. It sends `(a, a ≫ b)` to `b`.
   let Ψ : {p : Quiver.Total C × Quiver.Total C // p.1.left = p.2.left} → Quiver.Total C := fun p ↦
-    (⟨p.1.1.right, p.1.1.left, inv p.1.1.hom⟩ : Quiver.Total C).comp p.1.2 p.2
+    (⟨p.val.1.right, p.val.1.left, inv p.val.1.hom⟩ : Quiver.Total C).comp p.val.2 p.property
   have hΨ : Continuous Ψ := IsTopologicalGroupoid.continuous_comp.comp
     (((IsTopologicalGroupoid.continuous_inverse.comp
-      (continuous_fst.comp continuous_subtype_val)).prodMk
-        (continuous_snd.comp continuous_subtype_val)).subtype_mk fun p ↦ p.2)
+      (continuous_fst.comp continuous_subtypeVal)).prodMk
+        (continuous_snd.comp continuous_subtypeVal)).subtype_mk fun p ↦ p.property)
   let p₀ : {p : Quiver.Total C × Quiver.Total C // p.1.left = p.2.left} :=
     ⟨(a, a.comp b h), (Quiver.Total.comp_left a b h).symm⟩
   have hΨp₀ : Ψ p₀ = b := Quiver.Total.inv_comp_comp a b h _

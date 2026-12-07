@@ -7,14 +7,14 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.NormTwoShell.TypeD
 public import TauCeti.LinearAlgebra.Matrix.OrderedSignCover.Reindex
-public import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations
+public import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.Basic
 
 /-!
 # Numbered signed root orbits of D₄ triality
 
-The twelve positive roots are listed in Bourbaki simple-root coordinates, with the central
-vertex at index `1`. Together with their negatives they enumerate the entire norm-two shell.
-The numbered triality `(0 2 3)` has six orbits on the positive roots.
+The twelve positive roots are listed in simple-root coordinates numbered as in `CartanMatrix.D`,
+with the central vertex at index `2`. Together with their negatives they enumerate the entire
+norm-two shell. The numbered triality `(0 3 1)` has six orbits on the positive roots.
 
 `TauCeti.D4Triality.rootEquiv` proves completeness of the enumeration using
 `TauCeti.typeDNormTwoShellEquiv`. `TauCeti.D4Triality.sameCycle_next_iff` identifies exactly
@@ -40,10 +40,10 @@ open _root_.Matrix
 
 /-- The positive roots of D₄ in simple-root coordinates, grouped into triality orbits. -/
 @[expose] def positiveRoot : Fin 12 → Fin 4 → ℤ :=
-  ![![1, 0, 0, 0], ![0, 0, 1, 0], ![0, 0, 0, 1], ![0, 1, 0, 0],
-    ![1, 1, 0, 0], ![0, 1, 1, 0], ![0, 1, 0, 1],
-    ![1, 1, 1, 0], ![0, 1, 1, 1], ![1, 1, 0, 1],
-    ![1, 1, 1, 1], ![1, 2, 1, 1]]
+  ![![0, 0, 0, 1], ![0, 1, 0, 0], ![1, 0, 0, 0], ![0, 0, 1, 0],
+    ![0, 0, 1, 1], ![0, 1, 1, 0], ![1, 0, 1, 0],
+    ![0, 1, 1, 1], ![1, 1, 1, 0], ![1, 0, 1, 1],
+    ![1, 1, 1, 1], ![1, 1, 2, 1]]
 
 /-- `false` selects a positive root and `true` its negative. -/
 def root (negative : Bool) (i : Fin 12) : (CartanMatrix.D 4).normTwoShell :=
@@ -113,7 +113,7 @@ theorem natCard_positiveRoots :
         simpa only [rootEquiv_apply, coe_root, Bool.false_eq_true, ↓reduceIte] using hval
       exact (Prod.mk.inj (rootEquiv.injective hroot)).2
     · intro a
-      obtain ⟨i, hi⟩ := (mem_range_positiveRoot_iff a.1).mpr a.2
+      obtain ⟨i, hi⟩ := (mem_range_positiveRoot_iff a.val).mpr a.property
       exact ⟨i, Subtype.ext hi⟩
   rw [← Nat.card_congr (Equiv.ofBijective f hf)]
   exact Nat.card_fin 12
@@ -150,7 +150,6 @@ theorem existsUnique_orbit (i : Fin 12) :
 /-- Each stated orbit length is the actual minimal positive period. -/
 theorem minimalPeriod_representative (o : Fin 6) :
     Function.minimalPeriod next (representative o) = orbitLength o := by
-  let : Fact (Nat.Prime 3) := ⟨by decide⟩
   fin_cases o <;> first
     | exact Function.minimalPeriod_eq_one_iff_isFixedPt.mpr (by decide)
     | exact Function.minimalPeriod_eq_prime (p := 3) (by decide) (by decide)

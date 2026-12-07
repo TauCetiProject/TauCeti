@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Basic
+public import Mathlib.Analysis.LocallyConvex.Basic
 public import Mathlib.Tactic.Linarith
 
 /-!
@@ -14,14 +15,24 @@ public import Mathlib.Tactic.Linarith
 The dilates of a set `s` star-convex about `0` increase with the factor: `p • s ⊆ q • s` for
 `0 ≤ p ≤ q` (`StarConvex.smul_mono`), and in particular for a convex set containing `0`
 (`Convex.smul_mono_of_zero_mem`). Thresholds defined by dilates, such as successive minima, are
-monotone because of this.
+monotone because of this. A step `ε • w` that stays in a set star-convex at `p` may be shrunk to
+any smaller nonnegative step (`StarConvex.add_smul_mem_of_le`). A function continuous on a set
+star-convex about `a` is continuous along each segment `t ↦ a + t • (p - a)`, `t ∈ [0, 1]`
+(`StarConvex.continuousOn_comp_add_smul_sub`).
 
 For a subspace `W` of a vector space `E` over a linearly ordered field and a linear functional
 `φ` on `E`, the set `{x ∈ W | φ x ≤ 0}` is a closed half of `W`. Its complement in `E` is
 star-convex about any `v ∈ W` with `0 < φ v`
 (`TauCeti.starConvex_compl_setOf_mem_and_nonpos`): a segment from `v` that ends outside `W`
 leaves `W` at once, and one that ends in `W` stays where `φ` is positive. This is the
-subspace analogue of Mathlib's `starConvex_compl_Iic`.
+subspace analogue of Mathlib's `starConvex_compl_Iic`. Every neighbourhood of `0` in a real
+topological vector space contains such a centre outside the closed half-subspace, a small
+positive multiple of any `v ∈ W` with `0 < φ v`
+(`TauCeti.exists_mem_starConvex_compl_setOf_mem_and_nonpos`).
+
+If a nonempty set `t` is star-convex about every point of `s`, then `s ⊆ t`
+(`Set.Nonempty.subset_of_forall_starConvex`). The points about which a set is star-convex form a
+convex set (`Set.convex_setOf_starConvex`).
 
 ## References
 
@@ -53,6 +64,22 @@ theorem starConvex_compl_setOf_mem_and_nonpos {W : Submodule 𝕜 E} {φ : E →
       exact (W.smul_mem_iff hb.ne').1 h
     exact hx ⟨hxW, by nlinarith⟩
 
+open Topology in
+/-- A neighbourhood `K` of `0` in a real topological vector space contains a point `c` outside the
+closed half-subspace `{x ∈ W | φ x ≤ 0}` about which its complement is star-convex, as soon as
+`0 < φ v` for some `v ∈ W`: `K` is absorbent, so it contains a positive multiple of `v`. -/
+theorem exists_mem_starConvex_compl_setOf_mem_and_nonpos {F : Type*} [AddCommGroup F]
+    [Module ℝ F] [TopologicalSpace F] [ContinuousSMul ℝ F] {K : Set F} (hK : K ∈ 𝓝 (0 : F))
+    {W : Submodule ℝ F} {φ : F →ₗ[ℝ] ℝ} {v : F} (hv : v ∈ W) (hφv : 0 < φ v) :
+    ∃ c ∈ K, c ∉ {x | x ∈ W ∧ φ x ≤ 0} ∧ StarConvex ℝ c {x | x ∈ W ∧ φ x ≤ 0}ᶜ := by
+  have hev : ∀ᶠ t in 𝓝[>] (0 : ℝ), t • v ∈ K :=
+    ((absorbent_nhds_zero hK).eventually_nhdsNE_zero v).filter_mono
+      (nhdsWithin_mono _ fun _ h ↦ ne_of_gt h)
+  obtain ⟨t, htK, ht : 0 < t⟩ := (hev.and self_mem_nhdsWithin).exists
+  have htv : 0 < φ (t • v) := by simpa using mul_pos ht hφv
+  exact ⟨t • v, htK, fun h ↦ (not_le.2 htv) h.2,
+    starConvex_compl_setOf_mem_and_nonpos (W.smul_mem t hv) htv⟩
+
 end TauCeti
 
 section Dilate
@@ -80,4 +107,55 @@ theorem Convex.smul_mono_of_zero_mem (hs : Convex 𝕜 s) (h₀ : (0 : E) ∈ s)
     (hpq : p ≤ q) : p • s ⊆ q • s :=
   (hs.starConvex h₀).smul_mono hp hpq
 
+/-- **Shrinking a step inside a star-convex set.** If a set `s` is star-convex at `p` and contains
+`p + η • w`, then it contains `p + ε • w` for every `ε ∈ [0, η]`. -/
+theorem StarConvex.add_smul_mem_of_le {p w : E} {ε η : 𝕜} (hs : StarConvex 𝕜 p s)
+    (hw : p + η • w ∈ s) (hε : 0 ≤ ε) (hεη : ε ≤ η) : p + ε • w ∈ s := by
+  obtain rfl | hη := (hε.trans hεη).eq_or_lt
+  · obtain rfl := le_antisymm hεη hε
+    simpa using hw
+  have h := hs.add_smul_mem hw (div_nonneg hε hη.le) (div_le_one_of_le₀ hεη hη.le)
+  rwa [smul_smul, div_mul_cancel₀ _ hη.ne'] at h
+
 end Dilate
+
+/-- **Continuity along the segments of a star-convex set.** If `s` is star-convex about `a` and
+`G` is continuous on `s`, then for every `p ∈ s` the map `t ↦ G (a + t • (p - a))` is continuous
+on `[0, 1]`. -/
+theorem StarConvex.continuousOn_comp_add_smul_sub {𝕜 E F : Type*} [Ring 𝕜] [PartialOrder 𝕜]
+    [AddRightMono 𝕜] [TopologicalSpace 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+    [ContinuousAdd E] [ContinuousSMul 𝕜 E] [TopologicalSpace F] {s : Set E} {a p : E}
+    (hs : StarConvex 𝕜 a s) (hp : p ∈ s) {G : E → F} (hG : ContinuousOn G s) :
+    ContinuousOn (fun t : 𝕜 ↦ G (a + t • (p - a))) (Set.Icc 0 1) :=
+  hG.comp (continuous_const.add (continuous_id.smul continuous_const)).continuousOn
+    fun _ ht ↦ hs.add_smul_sub_mem hp ht.1 ht.2
+
+/-- If `t` is nonempty and star-convex about every point of `s`, then `s ⊆ t`. Nonemptiness is
+needed because the empty set is star-convex about every point. -/
+theorem Set.Nonempty.subset_of_forall_starConvex {𝕜 E : Type*} [Semiring 𝕜] [PartialOrder 𝕜]
+    [ZeroLEOneClass 𝕜] [AddCommMonoid E] [Module 𝕜 E] {s t : Set E} (ht : t.Nonempty)
+    (h : ∀ y ∈ s, StarConvex 𝕜 y t) : s ⊆ t :=
+  fun _ hy ↦ (h _ hy).mem ht
+
+/-- The points about which a set `t` is star-convex form a convex set: if `t` is star-convex about
+`y₁` and `y₂`, then it is star-convex about every point of the segment between them. -/
+theorem Set.convex_setOf_starConvex {𝕜 E : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
+    [IsOrderedRing 𝕜] [AddCommMonoid E] [Module 𝕜 E] (t : Set E) :
+    Convex 𝕜 {y | StarConvex 𝕜 y t} := by
+  -- `div_nonneg` needs `PosMulReflectLT 𝕜`, which follows from the linear order.
+  have := PosMulMono.toPosMulReflectLT (α := 𝕜)
+  intro y₁ h₁ y₂ h₂ a b ha hb hab z hz c d hc hd hcd
+  -- Write `c • (a • y₁ + b • y₂) + d • z` as `(c * a) • y₁ + β • w` with `β = c * b + d` and
+  -- `w = (c * b / β) • y₂ + (d / β) • z`, a point of the segment from `y₂` to `z`.
+  rcases (add_nonneg (mul_nonneg hc hb) hd).eq_or_lt with hβ | hβ
+  · obtain ⟨hcb, rfl⟩ := (add_eq_zero_iff_of_nonneg (mul_nonneg hc hb) hd).1 hβ.symm
+    obtain rfl : c = 1 := by simpa using hcd
+    obtain rfl : b = 0 := by simpa using hcb
+    obtain rfl : a = 1 := by simpa using hab
+    simpa using h₁.mem ⟨z, hz⟩
+  have hw : (c * b / (c * b + d)) • y₂ + (d / (c * b + d)) • z ∈ t :=
+    h₂ hz (div_nonneg (mul_nonneg hc hb) hβ.le) (div_nonneg hd hβ.le) (by
+      rw [← add_div, div_self hβ.ne'])
+  have h := h₁ hw (mul_nonneg hc ha) hβ.le (by rw [← add_assoc, ← mul_add, hab, mul_one, hcd])
+  convert h using 1
+  match_scalars <;> field_simp

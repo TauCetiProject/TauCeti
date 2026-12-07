@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Topology.MetricSpace.HausdorffDistance
-public import TauCeti.Analysis.Complex.LeviForm
+import TauCeti.Topology.MetricSpace.ContinuousRadius
+public import TauCeti.Analysis.Complex.LeviForm.Basic
 
 /-!
 # Strict plurisubharmonicity, strong `q`-pseudoconvexity and the Morse index
@@ -269,36 +269,21 @@ theorem isOpen_setOf_re_leviForm_posOnSubspace (q : ℕ) :
     have hv0 : (v : V) ≠ 0 := by
       exact Subtype.coe_ne_coe.mpr (norm_ne_zero_iff.mp (hvnorm ▸ one_ne_zero))
     have hcont : Continuous fun z : (V →L[ℝ] V →L[ℝ] ℝ) × P ↦
-        (z.1.toBilinForm.leviForm (z.2 : V) z.2).re := by
-      simp only [LinearMap.BilinForm.re_leviForm_apply]
-      have hv : Continuous fun z : (V →L[ℝ] V →L[ℝ] ℝ) × P ↦ (z.2 : V) :=
-        continuous_subtype_val.comp continuous_snd
-      have hvI : Continuous fun z : (V →L[ℝ] V →L[ℝ] ℝ) × P ↦ I • (z.2 : V) :=
-        continuous_const_smul I |>.comp hv
-      exact ((continuous_fst.clm_apply hv).clm_apply hv).add
-        ((continuous_fst.clm_apply hvI).clm_apply hvI) |>.div_const 4
-    exact (isOpen_lt continuous_const hcont).mem_nhds (hpos v v.2 hv0)
+        (z.1.toBilinForm.leviForm (z.2 : V) z.2).re :=
+      continuous_re_leviForm_toBilinForm_apply_self.comp
+        (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
+    exact (isOpen_lt continuous_const hcont).mem_nhds (hpos v v.property hv0)
+  -- Rescale a nonzero vector of `P` to the unit sphere.
   filter_upwards [key] with C hC
   refine ⟨P, hP, fun v hv hv0 ↦ ?_⟩
   let u : P := ⟨v, hv⟩
-  have hu0 : u ≠ 0 := Subtype.coe_ne_coe.mp hv0
-  have hnorm : ‖u‖ ≠ 0 := norm_ne_zero_iff.mpr hu0
-  let c : ℝ := ‖u‖⁻¹
-  have hmem : c • u ∈ sphere (0 : P) 1 := by
+  have hnorm : ‖u‖ ≠ 0 := norm_ne_zero_iff.mpr (Subtype.coe_ne_coe.mp hv0)
+  have hmem : ‖u‖⁻¹ • u ∈ sphere (0 : P) 1 := by
     rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg
       (inv_nonneg.mpr (norm_nonneg u)), inv_mul_cancel₀ hnorm]
-  have hc := hC (c • u) hmem
-  rw [LinearMap.BilinForm.re_leviForm_apply] at hc ⊢
-  simp only [c, u, Submodule.coe_smul_of_tower, smul_comm I, map_smul, LinearMap.smul_apply,
-    smul_eq_mul] at hc
-  have hfactor :
-      (‖(⟨v, hv⟩ : P)‖⁻¹ * (‖(⟨v, hv⟩ : P)‖⁻¹ * (C.toBilinForm v v)) +
-          ‖(⟨v, hv⟩ : P)‖⁻¹ * (‖(⟨v, hv⟩ : P)‖⁻¹ *
-            (C.toBilinForm (I • v) (I • v)))) / 4 =
-        ‖(⟨v, hv⟩ : P)‖⁻¹ ^ 2 *
-          ((C.toBilinForm v v + C.toBilinForm (I • v) (I • v)) / 4) := by ring
-  rw [hfactor] at hc
-  exact pos_of_mul_pos_right hc (sq_nonneg ‖(⟨v, hv⟩ : P)‖⁻¹)
+  have hc := hC _ hmem
+  rw [Submodule.coe_smul_of_tower, LinearMap.BilinForm.re_leviForm_smul_smul] at hc
+  exact pos_of_mul_pos_right hc (sq_nonneg _)
 
 /-- **Strong `q`-pseudoconvexity is open in the fine `C²` topology.** Let the second derivative
 of `f` vary continuously on `U`, and suppose `f` is strongly `q`-pseudoconvex at every point of
@@ -323,23 +308,12 @@ theorem exists_continuousOn_pos_forall_isStronglyPseudoconvexAt
   have hmem (x : V) (hx : x ∈ U) : fderiv ℝ (fderiv ℝ f) x ∈ S := by
     simpa only [S, Set.mem_ofPred_eq, leviForm_def] using
       (isStronglyPseudoconvexAt_iff.mp (hpos x hx))
-  rcases Sᶜ.eq_empty_or_nonempty with hempty | hne
-  · -- This occurs, for example, when `q ≥ dim_ℂ V`; then every positive tolerance works.
-    refine ⟨fun _ ↦ 1, continuousOn_const, fun _ _ ↦ one_pos, fun g x _ _ ↦ ?_⟩
-    have hg : fderiv ℝ (fderiv ℝ g) x ∈ S :=
-      (compl_empty_iff.mp hempty).symm ▸ mem_univ _
-    simpa only [isStronglyPseudoconvexAt_iff, S, Set.mem_ofPred_eq, leviForm_def] using hg
-  · -- Otherwise use the distance to the closed complement of the admissible forms.
-    refine ⟨fun x ↦ infDist (fderiv ℝ (fderiv ℝ f) x) Sᶜ,
-      (continuous_infDist_pt _).comp_continuousOn hf,
-      fun x hx ↦ (hS.isClosed_compl.notMem_iff_infDist_pos hne).mp
-        (not_not.mpr (hmem x hx)), fun g x _ hlt ↦ ?_⟩
-    have hdist : dist (fderiv ℝ (fderiv ℝ f) x) (fderiv ℝ (fderiv ℝ g) x) <
-        infDist (fderiv ℝ (fderiv ℝ f) x) Sᶜ :=
-      (dist_comm _ _).trans_lt
-        ((dist_eq_norm (fderiv ℝ (fderiv ℝ g) x) (fderiv ℝ (fderiv ℝ f) x)).trans_lt hlt)
-    have hg : fderiv ℝ (fderiv ℝ g) x ∈ S :=
-      not_not.mp (notMem_of_dist_lt_infDist hdist)
-    simpa only [isStronglyPseudoconvexAt_iff, S, Set.mem_ofPred_eq, leviForm_def] using hg
+  -- A margin of the open set `S` along the second derivative of `f`.
+  obtain ⟨ε, hε, -, hεpos, hεS⟩ :=
+    hS.exists_continuousOn_forall_dist_lt (G := fun x ↦ fderiv ℝ (fderiv ℝ f) x) hf
+  refine ⟨ε, hε, fun x hx ↦ hεpos x (hmem x hx), fun g x _ hlt ↦ ?_⟩
+  have hg : fderiv ℝ (fderiv ℝ g) x ∈ S := hεS x _
+    ((dist_eq_norm (fderiv ℝ (fderiv ℝ g) x) (fderiv ℝ (fderiv ℝ f) x)).trans_lt hlt)
+  simpa only [isStronglyPseudoconvexAt_iff, S, Set.mem_ofPred_eq, leviForm_def] using hg
 
 end TauCeti

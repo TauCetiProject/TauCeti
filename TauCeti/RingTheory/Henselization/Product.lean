@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Henselization.Map
 public import TauCeti.RingTheory.Henselian.Idempotent
 public import TauCeti.RingTheory.Henselian.Quotient
+import TauCeti.RingTheory.Idempotents.Jacobson
 
 /-!
 # Henselization along disjoint closed subsets
@@ -124,8 +125,7 @@ private noncomputable def factorEquiv {e : algebra (⨅ i, I i)} (i : ι)
   AlgEquiv.ofAlgHom f g (algHom_ext_of_map_le_jacobson (extended_le_jacobson (I i))) (by
     apply Ideal.Quotient.algHom_ext
     apply algHom_ext_of_map_le_jacobson
-    exact (Ideal.map_mono (iInf_le I i)).trans
-      (hIJ.trans (by simpa only [Ideal.jacobson_bot] using (HenselianRing.jac (I := J)))))
+    exact (Ideal.map_mono (iInf_le I i)).trans (hIJ.trans HenselianRing.jac))
 
 private theorem factorEquiv_mk {e : algebra (⨅ i, I i)} (i : ι)
     (hmul : ∀ r ∈ I i, algebraMap R (algebra (⨅ i, I i)) r * e ∈ extended (⨅ i, I i))

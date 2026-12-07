@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Functor
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Graph
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Relative
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 
 /-!
 # The Abel map from divisors to the relative Picard presheaf
@@ -42,7 +44,7 @@ so the source of the Abel map is `Div_{X/S}` composed with `uliftFunctor`.
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits Opposite
 
 namespace TauCeti
 
@@ -61,16 +63,16 @@ private def abelClass {T : (Over S)ᵒᵖ}
     (D : (relativeEffectiveCartierSubfunctor f).toFunctor.obj T) :
     (relativePicardPresheaf f).obj T :=
   QuotientGroup.mk (LineBundleClass.mk ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp
-    D.2).isEffectiveCartier.toInvertibleSheaf)⁻¹
+    D.property).isEffectiveCartier.toInvertibleSheaf)⁻¹
 
 /-- Pulling back a divisor along a morphism of base changes pulls back the class of `𝒪(D)`. -/
 private lemma relativePicardPresheaf_map_abelClass {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T')
     (D : (relativeEffectiveCartierSubfunctor f).toFunctor.obj T) :
     (relativePicardPresheaf f).map φ (abelClass f D) =
       abelClass f ((relativeEffectiveCartierSubfunctor f).toFunctor.map φ D) := by
-  have hD := ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp D.2).isEffectiveCartier
+  have hD := ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp D.property).isEffectiveCartier
   have hD' := ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp
-    ((relativeEffectiveCartierSubfunctor f).toFunctor.map φ D).2).isEffectiveCartier
+    ((relativeEffectiveCartierSubfunctor f).toFunctor.map φ D).property).isEffectiveCartier
   rw [abelClass, abelClass, relativePicardPresheaf_map_mk, LineBundleClass.pullback_inv,
     Scheme.IdealSheafData.IsEffectiveCartier.pullback_mk_toInvertibleSheaf hD hD']
 
@@ -97,8 +99,20 @@ lemma abelMap_app_apply {T : (Over S)ᵒᵖ}
       (X := ULift.{u + 1} ((relativeEffectiveCartierSubfunctor f).obj T))
       (Y := ToType ((relativePicardPresheaf f).obj T)) ((abelMap f).app T) (ULift.up D) =
       (QuotientGroup.mk (LineBundleClass.mk ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp
-        D.2).isEffectiveCartier.toInvertibleSheaf)⁻¹ : (relativePicardPresheaf f).obj T) :=
+        D.property).isEffectiveCartier.toInvertibleSheaf)⁻¹ : (relativePicardPresheaf f).obj T) :=
   (rfl)
+
+/-- The Abel map sends the graph divisor of a point to the class of the dual of its graph
+ideal sheaf. -/
+lemma abelMap_app_graphDivisor [IsSeparated f] [SmoothOfRelativeDimension 1 f]
+    {T : Over S} (x : T ⟶ Over.mk f) :
+    (abelMap f).app (op T) (ULift.up ((graphDivisor f).app (op T) x)) =
+      (QuotientGroup.mk (LineBundleClass.mk
+        (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
+          (graphSection_fst x)).isEffectiveCartier.toInvertibleSheaf)⁻¹ :
+        (relativePicardPresheaf f).obj (op T)) := by
+  rw [abelMap_app_apply, LineBundleClass.mk_toInvertibleSheaf_congr _ _
+    (graphDivisor_app_apply_val x)]
 
 /-- The Abel map sends the empty divisor to the identity: `𝒪(∅) = 𝒪`. -/
 lemma abelMap_app_top (T : (Over S)ᵒᵖ) :

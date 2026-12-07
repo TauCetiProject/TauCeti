@@ -17,6 +17,7 @@ import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.Real.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.Real.Three
 import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.WeightedSumSquares
 import Mathlib.Algebra.Star.UnitaryStarAlgAut
+import Mathlib.Algebra.Order.Star.Real
 
 /-!
 # The double cover `SU(2) → SO(3)`
@@ -74,9 +75,15 @@ The Pauli map is a covering map (`TauCeti.SU2.isCoveringMap_toSO3`).
 * `TauCeti.SU2.toSO3_eq_one_iff`: the kernel of `SU(2) → SO(3)` is `{1, -1}`.
 * `TauCeti.SU2.ker_toSO3`: the kernel of `SU(2) → SO(3)` is the center of `SU(2)`.
 * `TauCeti.SU2.mem_center_iff`: the center of `SU(2)` is `{1, -1}`.
+* `TauCeti.SU2.sq_eq_one_iff_mem_center`: the elements of `SU(2)` squaring to `1` are `1` and `-1`.
+* `TauCeti.SU2.center_ne_top`: `SU(2)` is not commutative.
 * `TauCeti.SU2.coe_toSO3_torusHom`: the maximal torus `diag (z, z⁻¹)` maps to the rotations about
   the axis `(0, 0, 1)`.
+* `TauCeti.SU2.toSO3_mulVec_single_two_eq_self_iff`: the rotation `toSO3 g` fixes the north pole
+  `(0, 0, 1)` exactly when `g` lies in the maximal torus.
 * `TauCeti.SU2.toSO3_surjective`: `SU(2) → SO(3)` is surjective.
+* `TauCeti.SU2.exists_toSO3_mulVec_eq_smul_single_two`: every nonzero vector is carried to a
+  positive multiple of `e₃` by the rotation of some element of `SU(2)`.
 * `TauCeti.SU2.isCoveringMap_toSO3`: the Pauli map is a covering map.
 
 ## References
@@ -109,7 +116,7 @@ private theorem isHermitian_mul_pauli_mul_star (x : Fin 3 → ℝ) :
 /-- Conjugation by a unitary matrix preserves the trace. -/
 private theorem trace_mul_mul_star (A : Matrix (Fin 2) (Fin 2) ℂ) :
     ((U : Matrix (Fin 2) (Fin 2) ℂ) * A * star (U : Matrix (Fin 2) (Fin 2) ℂ)).trace = A.trace := by
-  rw [trace_mul_cycle, mem_unitaryGroup_iff'.mp U.2, one_mul]
+  rw [trace_mul_cycle, mem_unitaryGroup_iff'.mp U.property, one_mul]
 
 /-- Conjugating `pauli x` by a unitary matrix gives a traceless matrix. -/
 private theorem trace_mul_pauli_mul_star (x : Fin 3 → ℝ) :
@@ -240,7 +247,7 @@ theorem pauliRotation_mulVec_single_two :
       ![2 * ((U : Matrix (Fin 2) (Fin 2) ℂ) 1 0 * conj ((U : Matrix (Fin 2) (Fin 2) ℂ) 0 0)).re,
         2 * ((U : Matrix (Fin 2) (Fin 2) ℂ) 1 0 * conj ((U : Matrix (Fin 2) (Fin 2) ℂ) 0 0)).im,
         2 * normSq ((U : Matrix (Fin 2) (Fin 2) ℂ) 0 0) - 1] := by
-  obtain ⟨h10, h00⟩ := mul_pauli_single_two_mul_star (mem_unitaryGroup_iff.mp U.2)
+  obtain ⟨h10, h00⟩ := mul_pauli_single_two_mul_star (mem_unitaryGroup_iff.mp U.property)
   rw [pauliRotation_mulVec, pauliCoord_apply, h10, h00, mul_conj]
   ext i
   fin_cases i <;> simp
@@ -251,14 +258,11 @@ theorem pauliRotation_mulVec_single_two :
 private theorem eq_smul_one_of_commute_pauli {A : Matrix (Fin 2) (Fin 2) ℂ}
     (h3 : A * pauli (Pi.single 2 1) = pauli (Pi.single 2 1) * A)
     (h1 : A * pauli (Pi.single 0 1) = pauli (Pi.single 0 1) * A) : A = A 0 0 • 1 := by
-  have h01 : -A 0 1 = A 0 1 := by
-    simpa [Matrix.mul_apply, Fin.sum_univ_two, pauli_apply] using Matrix.ext_iff.mpr h3 0 1
-  have h10 : A 1 0 = -A 1 0 := by
-    simpa [Matrix.mul_apply, Fin.sum_univ_two, pauli_apply] using Matrix.ext_iff.mpr h3 1 0
+  have hd := isDiag_of_commute_pauli_single_two h3
   have h11 : A 0 0 = A 1 1 := by
     simpa [Matrix.mul_apply, Fin.sum_univ_two, pauli_apply] using Matrix.ext_iff.mpr h1 0 1
-  have h01' : A 0 1 = 0 := by linear_combination -h01 / 2
-  have h10' : A 1 0 = 0 := by linear_combination h10 / 2
+  have h01' : A 0 1 = 0 := hd (by decide)
+  have h10' : A 1 0 = 0 := hd (by decide)
   ext i j
   fin_cases i <;> fin_cases j <;> simp [h01', h10', h11]
 
@@ -266,7 +270,7 @@ private theorem eq_smul_one_of_commute_pauli {A : Matrix (Fin 2) (Fin 2) ℂ}
 `U(2) → SO(3)` is the center of `U(2)`. -/
 theorem pauliRotation_eq_one_iff :
     pauliRotation U = 1 ↔ ∃ c : ℂ, (U : Matrix (Fin 2) (Fin 2) ℂ) = c • 1 := by
-  have hU := mem_unitaryGroup_iff'.mp U.2
+  have hU := mem_unitaryGroup_iff'.mp U.property
   constructor
   · intro h
     -- `U` commutes with every `pauli x`.
@@ -280,7 +284,7 @@ theorem pauliRotation_eq_one_iff :
   · rintro ⟨c, hc⟩
     refine (pauliRotation_eq_iff U).mpr fun x => ?_
     have hcc : conj c * c = 1 := by
-      have := Matrix.ext_iff.mpr (mem_unitaryGroup_iff.mp U.2) 0 0
+      have := Matrix.ext_iff.mpr (mem_unitaryGroup_iff.mp U.property) 0 0
       rw [hc] at this
       simpa [mul_comm] using this
     simp [hc, smul_smul, hcc]
@@ -309,7 +313,7 @@ theorem toSO3_eq_one_iff (g : SU2) :
   simp only [Submonoid.coe_inclusion]
   constructor
   · rintro ⟨c, hc⟩
-    have hdet := (mem_specialUnitaryGroup_iff.mp g.2).2
+    have hdet := (mem_specialUnitaryGroup_iff.mp g.property).2
     rw [hc, det_smul, Fintype.card_fin, det_one, mul_one] at hdet
     rcases sq_eq_one_iff.mp hdet with rfl | rfl
     · exact Or.inl (by rw [hc, one_smul])
@@ -352,6 +356,21 @@ theorem mem_center_iff {g : SU2} :
       (g : Matrix (Fin 2) (Fin 2) ℂ) = 1 ∨ (g : Matrix (Fin 2) (Fin 2) ℂ) = -1 := by
   rw [← ker_toSO3, MonoidHom.mem_ker, toSO3_eq_one_iff]
 
+/-- An element of `SU(2)` squares to `1` exactly when it is central, that is, `1` or `-1`
+(`TauCeti.SU2.mem_center_iff`). -/
+theorem sq_eq_one_iff_mem_center {g : SU2} : g ^ 2 = 1 ↔ g ∈ Subgroup.center SU2 := by
+  refine ⟨fun hg ↦ ?_, fun hg ↦ ?_⟩
+  · have hstar : star (g : Matrix (Fin 2) (Fin 2) ℂ) = g := by
+      rw [← specialUnitaryGroup.coe_star, star_eq_inv, inv_eq_of_mul_eq_one_right (by rwa [← sq])]
+    -- So `g = (tr g / 2) • 1` is a scalar matrix, and commutes with everything.
+    have hscalar : (g : Matrix (Fin 2) (Fin 2) ℂ) =
+        ((2 : ℂ)⁻¹ * trace (g : Matrix (Fin 2) (Fin 2) ℂ)) • 1 := by
+      rw [mul_smul, ← coe_add_star, hstar]
+      module
+    refine Subgroup.mem_center_iff.mpr fun h ↦ Subtype.ext ?_
+    rw [Submonoid.coe_mul, Submonoid.coe_mul, hscalar, mul_smul_one, smul_one_mul]
+  · rcases mem_center_iff.mp hg with h | h <;> exact Subtype.ext (by simp [sq, h])
+
 /-- Conjugation by the torus element `diag (z, z⁻¹)` acts on `ℝ³` by the rotation about the axis
 `(0, 0, 1)` by the angle `-2 arg z`. -/
 private theorem pauliCoord_torusMatrix_mul_pauli_mul_star (z : Circle) (x : Fin 3 → ℝ) :
@@ -380,6 +399,30 @@ theorem coe_toSO3_torusHom (z : Circle) :
   rw [coe_toSO3, pauliRotation_mulVec, Submonoid.coe_inclusion, coe_torusHom,
     pauliCoord_torusMatrix_mul_pauli_mul_star]
 
+/-- **The stabilizer of the north pole `e₃` is the maximal torus**: the rotation induced by
+`g ∈ SU(2)` fixes the vector `e₃` exactly when `g` is diagonal. -/
+theorem toSO3_mulVec_single_two_eq_self_iff {g : SU2} :
+    (toSO3 g : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ Pi.single 2 1 = Pi.single 2 1 ↔ g ∈ torus := by
+  constructor
+  · intro hg
+    -- The rotation fixes `e₃`, so `g σ₃ g* = σ₃`, and `g` commutes with `σ₃ = diag(1, -1)`.
+    have hU := Matrix.mem_unitaryGroup_iff'.mp (specialUnitaryGroup_le_unitaryGroup g.property)
+    have hconj := pauli_pauliRotation_mulVec
+      (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup g) (Pi.single 2 1)
+    rw [← coe_toSO3, hg, Submonoid.coe_inclusion] at hconj
+    have hcomm : (g : Matrix (Fin 2) (Fin 2) ℂ) * pauli (Pi.single 2 1) =
+        pauli (Pi.single 2 1) * g := by
+      calc (g : Matrix (Fin 2) (Fin 2) ℂ) * pauli (Pi.single 2 1)
+          = g * pauli (Pi.single 2 1) * (star (g : Matrix (Fin 2) (Fin 2) ℂ) * g) := by
+            rw [hU, mul_one]
+        _ = pauli (Pi.single 2 1) * g := by rw [← mul_assoc, ← hconj]
+    exact mem_torus_iff.mpr (isDiag_of_commute_pauli_single_two hcomm)
+  · intro hg
+    obtain ⟨z, rfl⟩ := mem_torus_iff_exists_torusHom.mp hg
+    rw [coe_toSO3_torusHom]
+    ext i
+    fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_three]
+
 /-- The torus element `diag (e^{iθ}, e^{-iθ})` maps to the identity rotation exactly when `θ` is an
 integer multiple of `π`: the rotation angle `-2θ` is a multiple of `2π`. -/
 theorem toSO3_torusExp_eq_one_iff {θ : ℝ} : toSO3 (torusExp θ) = 1 ↔ ∃ n : ℤ, θ = n * Real.pi := by
@@ -395,6 +438,20 @@ theorem toSO3_torusExp_eq_one_iff {θ : ℝ} : toSO3 (torusExp θ) = 1 ↔ ∃ n
     · simpa using congrFun (congrFun h 0) 1
   rw [h, Circle.exp_eq_one]
   exact exists_congr fun n ↦ ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
+
+/-- `SU(2)` is not commutative: its centre is not the whole group. The torus element
+`diag (i, -i)` is not central, since its image in `SO(3)`, the rotation by `π`, is not the
+identity. -/
+theorem center_ne_top : Subgroup.center SU2 ≠ ⊤ := by
+  intro h
+  have hmem : torusExp (Real.pi / 2) ∈ toSO3.ker := ker_toSO3 ▸ h ▸ Subgroup.mem_top _
+  obtain ⟨n, hn⟩ := toSO3_torusExp_eq_one_iff.mp (MonoidHom.mem_ker.mp hmem)
+  -- `π / 2 = n π` forces `2 n = 1`, impossible in `ℤ`.
+  have h2 : ((2 * n : ℤ) : ℝ) = 1 := by
+    push_cast
+    nlinarith [Real.pi_pos]
+  have : 2 * n = 1 := by exact_mod_cast h2
+  omega
 
 /-- The fixed rotation of coordinates `x ↦ (x₁, -x₂, -x₀)` carrying the Pauli coordinates to the
 coordinates of `TauCeti.realCliffordThreeZeroPureQuaternionEquiv`. -/
@@ -433,7 +490,7 @@ theorem toSO3_surjective : Function.Surjective toSO3 := by
   have hT : (T : (Fin 3 → ℝ) ≃ₗ[ℝ] (Fin 3 → ℝ)) ∈
       QuadraticMap.specialOrthogonalGroup (realCliffordForm 3 0) := by
     rw [realCliffordForm_zero_eq_weightedSumSquares_one]
-    exact T.2
+    exact T.property
   obtain ⟨s, hs⟩ := CliffordAlgebra.spinToSpecialOrthogonal_surjective_of_posDef _
     (posDef_realCliffordForm_zero 3) ⟨_, hT⟩
   have hsx (x : Fin 3 → ℝ) :
@@ -443,12 +500,27 @@ theorem toSO3_surjective : Function.Surjective toSO3 := by
     -- By definition `⟨_, hT⟩` coerces to `T`, and the matrix of the `let`-bound `F` is
     -- `pauliQuaternionFrame`.
     change (T : (Fin 3 → ℝ) ≃ₗ[ℝ] (Fin 3 → ℝ)) ((F : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ x) = _
-    rw [QuadraticMap.matrixSpecialOrthogonalEquivWeightedSumSquaresOne_apply, toLin'_apply,
+    rw [QuadraticMap.matrixSpecialOrthogonalEquivWeightedSumSquaresOne_apply, toLin'_apply',
+      mulVecLin_apply,
       mulVec_mulVec, ← Submonoid.coe_mul, inv_mul_cancel_right, Submonoid.coe_mul, ← mulVec_mulVec]
   refine ⟨realSpinThreeEquivSpecialUnitary s,
     Subtype.ext ((pauliRotation_eq_iff _).mpr fun x => ?_)⟩
   rw [Submonoid.coe_inclusion, pauli_eq_smul_toComplexMatrix, pauli_eq_smul_toComplexMatrix,
     ← hsx, realSpinThreeEquivSpecialUnitary_action, mul_smul_comm, smul_mul_assoc]
+
+/-- **`SU(2)` moves every axis to the axis `e₃`**: for a nonzero vector `v` of `ℝ³` there is
+`u ∈ SU(2)` whose rotation sends `v` to a positive multiple of `e₃`. -/
+theorem exists_toSO3_mulVec_eq_smul_single_two {v : Fin 3 → ℝ} (hv : v ≠ 0) :
+    ∃ u : SU2, ∃ c : ℝ, 0 < c ∧
+      (toSO3 u : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ v = c • Pi.single 2 1 := by
+  have hpos : 0 < v ⬝ᵥ v := by simpa using dotProduct_star_self_pos_iff.mpr hv
+  set c := Real.sqrt (v ⬝ᵥ v)
+  -- A rotation of `ℝ³` carries `v` to the vector `c e₃` of the same length; lift it to `SU(2)`.
+  obtain ⟨B, hB, hBv⟩ := Matrix.exists_mem_specialOrthogonalGroup_mulVec_eq
+    (by simp : 2 ≤ Fintype.card (Fin 3)) (x := v) (y := c • Pi.single 2 1)
+    (by simp [c, Real.mul_self_sqrt hpos.le])
+  obtain ⟨u, hu⟩ := toSO3_surjective ⟨B, hB⟩
+  exact ⟨u, c, Real.sqrt_pos.mpr hpos, by rw [hu]; exact hBv⟩
 
 /-- The double cover `SU(2) → SO(3)` is continuous. -/
 theorem continuous_toSO3 : Continuous toSO3 := by
@@ -460,7 +532,7 @@ theorem continuous_toSO3 : Continuous toSO3 := by
     exact congrFun ((mulVec_single_one _ j).symm.trans (pauliRotation_mulVec _ _)) i
   have hc : Continuous fun g : SU2 => (g : Matrix (Fin 2) (Fin 2) ℂ) * pauli (Pi.single j 1) *
       star (g : Matrix (Fin 2) (Fin 2) ℂ) :=
-    (continuous_subtype_val.mul continuous_const).mul continuous_subtype_val.star
+    (continuous_subtypeVal.mul continuous_const).mul continuous_subtypeVal.star
   simp only [Function.comp_def, h]
   exact (continuous_apply i).comp ((LinearMap.continuous_of_finiteDimensional pauliCoord).comp hc)
 

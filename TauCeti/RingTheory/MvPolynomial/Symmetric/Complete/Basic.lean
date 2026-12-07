@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 import Mathlib.Data.Finset.Sym
 import TauCeti.Data.Sym.Basic
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Evaluating the complete homogeneous symmetric polynomial
@@ -53,6 +53,7 @@ polynomial.
   symmetric polynomials is symmetric and homogeneous of degree `n` for a partition `ν` of `n`.
 * `TauCeti.hsymmInt`: the complete homogeneous symmetric polynomial `h_m` of an integer degree `m`,
   which is `0` for `m < 0`.
+* `TauCeti.symmetricHsymm`: `h_k` as an element of `MvPolynomial.symmetricSubalgebra`.
 -/
 
 public section
@@ -150,10 +151,10 @@ theorem hsymmPart_mem_symmetricHomogeneousSubmodule {σ R : Type*} [Fintype σ] 
     [CommSemiring R] {n : ℕ} (ν : n.Partition) :
     MvPolynomial.hsymmPart σ R ν ∈ symmetricHomogeneousSubmodule σ R n := by
   rw [MvPolynomial.hsymmPart]
-  simpa only [ν.parts_sum] using
-    prod_map_mem_symmetricHomogeneousSubmodule (MvPolynomial.hsymm σ R)
-      (fun k => mem_symmetricHomogeneousSubmodule.mpr
-        ⟨MvPolynomial.hsymm_isSymmetric σ R k, MvPolynomial.isHomogeneous_hsymm k⟩) ν.parts
+  simpa only [Multiset.map_id, ν.parts_sum] using
+    ν.parts.prod_map_mem_symmetricHomogeneousSubmodule id (MvPolynomial.hsymm σ R)
+      fun k _ => mem_symmetricHomogeneousSubmodule.mpr
+        ⟨MvPolynomial.hsymm_isSymmetric σ R k, MvPolynomial.isHomogeneous_hsymm k⟩
 
 section hsymmInt
 
@@ -199,6 +200,31 @@ theorem rename_hsymmInt {τ : Type*} [Fintype τ] [DecidableEq τ] (m : ℤ) (e 
   unfold hsymmInt
   split_ifs <;> simp [MvPolynomial.rename_hsymm]
 
+/-- `TauCeti.hsymmInt` is symmetric in every degree. -/
+theorem hsymmInt_isSymmetric (m : ℤ) : (hsymmInt σ R m).IsSymmetric := by
+  unfold hsymmInt
+  split_ifs
+  · exact MvPolynomial.hsymm_isSymmetric σ R _
+  · exact MvPolynomial.IsSymmetric.zero
+
 end hsymmInt
+
+section symmetricHsymm
+
+variable (σ : Type*) [Fintype σ] [DecidableEq σ] (R : Type*) [CommSemiring R]
+
+/-- The complete homogeneous symmetric polynomial `MvPolynomial.hsymm σ R k`, as an element of
+`MvPolynomial.symmetricSubalgebra`. -/
+noncomputable def symmetricHsymm (k : ℕ) : MvPolynomial.symmetricSubalgebra σ R :=
+  ⟨MvPolynomial.hsymm σ R k, MvPolynomial.hsymm_isSymmetric σ R k⟩
+
+variable {σ R}
+
+@[simp, norm_cast]
+theorem coe_symmetricHsymm (k : ℕ) :
+    (symmetricHsymm σ R k : MvPolynomial σ R) = MvPolynomial.hsymm σ R k :=
+  (rfl)
+
+end symmetricHsymm
 
 end TauCeti

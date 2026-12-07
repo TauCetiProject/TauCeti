@@ -15,13 +15,28 @@ under the inclusion into `ℝ` is Lebesgue measure restricted to `[0,∞)`. It i
 finite and atomless; in particular, counting `(0,t]` or `[0,t]` gives the same length.
 
 This explicit reference measure is useful for intensities of temporal random measures,
-without installing a global `MeasureSpace ℝ≥0` instance.
+without installing a global `MeasureSpace ℝ≥0` instance. More generally, pulling any measure on
+`ℝ` restricted to a nonnegative half-open interval `(a, b]` back to `ℝ≥0` commutes with
+restriction (`MeasureTheory.Measure.comap_coe_nnreal_restrict_Ioc`).
 -/
 
 public section
 
 open MeasureTheory Set
 open scoped ENNReal NNReal
+
+namespace MeasureTheory.Measure
+
+/-- Pulling a measure on `ℝ` restricted to `(a, b]` back to `ℝ≥0` is the restriction of its
+pullback to `(a, b]`. -/
+theorem comap_coe_nnreal_restrict_Ioc (μ : Measure ℝ) (a b : ℝ≥0) :
+    (μ.restrict (Ioc (a : ℝ) (b : ℝ))).comap ((↑) : ℝ≥0 → ℝ) =
+      (μ.comap ((↑) : ℝ≥0 → ℝ)).restrict (Ioc a b) := by
+  rw [NNReal.isClosedEmbedding_coe.measurableEmbedding.comap_restrict]
+  -- The preimage is definitionally `Ioc a b`: the order on `ℝ≥0` is inherited from `ℝ`.
+  congr 1
+
+end MeasureTheory.Measure
 
 namespace TauCeti
 
@@ -35,7 +50,7 @@ theorem nnvolume_def : nnvolume = (volume : Measure ℝ).comap ((↑) : ℝ≥0 
 /-- Half-line Lebesgue measure is real Lebesgue measure on the image, even for
 nonmeasurable sets. -/
 theorem nnvolume_apply (s : Set ℝ≥0) : nnvolume s = volume (((↑) : ℝ≥0 → ℝ) '' s) :=
-  (MeasurableEmbedding.subtype_coe measurableSet_Ici).comap_apply volume s
+  (MeasurableEmbedding.subtypeVal measurableSet_Ici).comap_apply volume s
 
 /-- Inclusion carries half-line Lebesgue measure to real Lebesgue measure restricted
 to the nonnegative half-line. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Join.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.Equivalence
+import TauCeti.Logic.Equiv.Sum
 
 /-!
 # Stellar equivalence and joins
@@ -71,7 +72,7 @@ theorem stellarSubdivision_join_inl {σ : Finset α} (hσ : σ.Nonempty) (v : α
   have : τ.toLeft ∈ K → τ.Nonempty := fun h => by
     obtain ⟨a, ha⟩ := hne _ h
     exact ⟨Sum.inl a, mem_toLeft.mp ha⟩
-  have herase : v ∈ τ.toLeft → τ.toLeft ≠ ∅ := fun h => Finset.nonempty_iff_ne_empty.mp ⟨v, h⟩
+  have herase : v ∈ τ.toLeft → τ.toLeft ≠ ∅ := fun h => Finset.ne_empty_iff_nonempty.mpr ⟨v, h⟩
   have hnew : v ∈ τ.toLeft →
       (τ.erase (Sum.inl v) ∪ σ.map Function.Embedding.inl).Nonempty :=
     fun _ => hσ.map.mono subset_union_right
@@ -144,10 +145,7 @@ theorem StellarEquivalentUpToRelabeling.join_left
   apply h.induction_on
   · intro A B f g he
     -- Move the reserved fresh vertices past the unchanged right factor.
-    let e : (α ⊕ ℕ) ⊕ β ≃ (α ⊕ β) ⊕ ℕ :=
-      (Equiv.sumAssoc α ℕ β).trans
-        ((Equiv.sumCongr (Equiv.refl α) (Equiv.sumComm ℕ β)).trans
-          (Equiv.sumAssoc α β ℕ).symm)
+    let e : (α ⊕ ℕ) ⊕ β ≃ (α ⊕ β) ⊕ ℕ := Equiv.sumRightComm α ℕ β
     let f' : α ⊕ β ↪ (α ⊕ β) ⊕ ℕ :=
       (f.sumMap (Function.Embedding.refl β)).trans e.toEmbedding
     let g' : α ⊕ β ↪ (α ⊕ β) ⊕ ℕ :=

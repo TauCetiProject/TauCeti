@@ -49,6 +49,8 @@ formalised here.
 
 ## Main results
 
+* `Valuation.CofinalValue.exists_pow_lt` : some power of a cofinal value lies below every
+  nonzero value `v b`.
 * `Valuation.exists_pow_lt_of_forall_cofinalValue` : one exponent serves finitely many
   cofinal values.
 * `Valuation.mem_characteristicSubgroup_iff` : Membership in `cΓ_v` is bounding by a
@@ -94,6 +96,13 @@ theorem cofinalValue_iff {v : Valuation A Γ₀} {a : A} :
     CofinalValue v a ↔ ∀ γ : v.ValueGroup₀, 0 < γ → ∃ n : ℕ, v.restrict a ^ n < γ :=
   Iff.rfl
 
+/-- Some power of a cofinal value `v a` lies strictly below every nonzero value `v b`, read in
+`Γ₀` rather than in the value group of `v`. -/
+theorem CofinalValue.exists_pow_lt {v : Valuation A Γ₀} {a : A} (hcof : CofinalValue v a)
+    {b : A} (hb : v b ≠ 0) : ∃ n : ℕ, v a ^ n < v b := by
+  obtain ⟨n, hn⟩ := hcof (v.restrict b) (by simpa using pos_iff_ne_zero.mpr hb)
+  exact ⟨n, by simpa only [map_pow, embedding_restrict] using ValueGroup₀.embedding_strictMono hn⟩
+
 /-- **A uniform exponent for finitely many cofinal values.** If every member of a finite set has
 cofinal value, then a single exponent works for all of them at once.
 
@@ -116,7 +125,7 @@ theorem CofinalValue.of_isEquiv {v : Valuation A Γ₀} {w : Valuation A Γ₀'}
     (h : v.IsEquiv w) {a : A} (hv : CofinalValue v a) : CofinalValue w a := by
   intro γ hγ
   obtain ⟨n, hn⟩ := hv (h.orderMonoidIso₀.symm γ)
-    (zero_lt_iff.mpr fun heq ↦ hγ.ne' (by simpa using congrArg h.orderMonoidIso₀ heq))
+    (pos_iff_ne_zero.mpr fun heq ↦ hγ.ne' (by simpa using congrArg h.orderMonoidIso₀ heq))
   refine ⟨n, ?_⟩
   have := (map_lt_map_iff h.orderMonoidIso₀).mpr hn
   rw [map_pow, Valuation.IsEquiv.orderMonoidIso₀_spec] at this
@@ -173,7 +182,7 @@ theorem HasFullCharacteristicGroup.of_isEquiv {v : Valuation A Γ₀} {w : Valua
     (h : v.IsEquiv w) (hv : HasFullCharacteristicGroup v) : HasFullCharacteristicGroup w := by
   intro γ hγ
   obtain ⟨a, ha_lo, ha_hi⟩ := hv (h.orderMonoidIso₀.symm γ)
-    (zero_lt_iff.mpr fun heq ↦ hγ.ne' (by simpa using congrArg h.orderMonoidIso₀ heq))
+    (pos_iff_ne_zero.mpr fun heq ↦ hγ.ne' (by simpa using congrArg h.orderMonoidIso₀ heq))
   refine ⟨a, ?_, ?_⟩
   · have := (map_le_map_iff h.orderMonoidIso₀).mpr ha_lo
     rw [map_inv₀, Valuation.IsEquiv.orderMonoidIso₀_spec] at this

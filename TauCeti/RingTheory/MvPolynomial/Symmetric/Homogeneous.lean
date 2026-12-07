@@ -25,13 +25,18 @@ any commutative semiring, and the Schur polynomials over a commutative ring.
 
 ## Main results
 
-* `TauCeti.prod_map_mem_symmetricHomogeneousSubmodule`: a multiset product of symmetric
-  homogeneous factors has degree the sum of their degrees.
+* `Multiset.prod_map_mem_symmetricHomogeneousSubmodule`: a multiset product of symmetric
+  homogeneous factors is symmetric and homogeneous of degree the sum of their degrees.
 
 * `MvPolynomial.isHomogeneous_esymm`: the elementary symmetric polynomial `eₖ` is homogeneous of
   degree `k`.
 * `MvPolynomial.isHomogeneous_hsymm`: the complete homogeneous symmetric polynomial `hₖ` is
   homogeneous of degree `k`.
+* `TauCeti.esymmPart_mem_symmetricHomogeneousSubmodule`: the product `e_μ` of the elementary
+  symmetric polynomials of the parts of a partition `μ` of `n` is symmetric of degree `n`.
+* `MvPolynomial.IsHomogeneous.multiset_prod`, `MvPolynomial.IsHomogeneous.multiset_esymm`: the
+  product and the `n`th elementary symmetric function of a multiset of polynomials homogeneous of
+  degree `k` are homogeneous of degrees `card * k` and `n * k`.
 -/
 
 public section
@@ -58,18 +63,20 @@ theorem mem_symmetricHomogeneousSubmodule {p : MvPolynomial σ R} :
     p ∈ symmetricHomogeneousSubmodule σ R n ↔ p.IsSymmetric ∧ p.IsHomogeneous n :=
   Iff.rfl
 
-/-- A multiset product of symmetric polynomials, with the factor indexed by `k` homogeneous
-of degree `k`, is symmetric and homogeneous of degree the sum of the indices. -/
-theorem prod_map_mem_symmetricHomogeneousSubmodule (f : ℕ → MvPolynomial σ R)
-    (hf : ∀ k, f k ∈ symmetricHomogeneousSubmodule σ R k) (s : Multiset ℕ) :
-    (s.map f).prod ∈ symmetricHomogeneousSubmodule σ R s.sum := by
-  apply mem_symmetricHomogeneousSubmodule.mpr
+/-- A multiset product of symmetric polynomials, the factor indexed by `i` homogeneous of degree
+`d i`, is symmetric and homogeneous of degree the sum of the degrees. -/
+theorem _root_.Multiset.prod_map_mem_symmetricHomogeneousSubmodule {ι : Type*} (s : Multiset ι)
+    (d : ι → ℕ) (f : ι → MvPolynomial σ R)
+    (hf : ∀ i ∈ s, f i ∈ symmetricHomogeneousSubmodule σ R (d i)) :
+    (s.map f).prod ∈ symmetricHomogeneousSubmodule σ R (s.map d).sum := by
   induction s using Multiset.induction_on with
-  | empty => exact ⟨IsSymmetric.one, isHomogeneous_one σ R⟩
-  | cons k s ih =>
-    rw [Multiset.map_cons, Multiset.prod_cons, Multiset.sum_cons]
-    have hk := mem_symmetricHomogeneousSubmodule.mp (hf k)
-    exact ⟨hk.1.mul ih.1, hk.2.mul ih.2⟩
+  | empty => exact mem_symmetricHomogeneousSubmodule.mpr ⟨IsSymmetric.one, isHomogeneous_one σ R⟩
+  | cons i s ih =>
+    rw [Multiset.map_cons, Multiset.map_cons, Multiset.prod_cons, Multiset.sum_cons]
+    have hi := mem_symmetricHomogeneousSubmodule.mp (hf i (Multiset.mem_cons_self i s))
+    have hs := mem_symmetricHomogeneousSubmodule.mp
+      (ih fun j hj => hf j (Multiset.mem_cons_of_mem hj))
+    exact mem_symmetricHomogeneousSubmodule.mpr ⟨hi.1.mul hs.1, hi.2.mul hs.2⟩
 
 end TauCeti
 
@@ -83,7 +90,7 @@ theorem isHomogeneous_esymm [Fintype σ] (k : ℕ) : (esymm σ R k).IsHomogeneou
   refine IsHomogeneous.sum _ _ _ fun t _ => ?_
   have h := IsHomogeneous.prod (t : Finset σ) (fun i => (X i : MvPolynomial σ R)) (fun _ => 1)
     fun i _ => isHomogeneous_X R i
-  rwa [Finset.sum_const, smul_eq_mul, mul_one, t.2] at h
+  rwa [Finset.sum_const, smul_eq_mul, mul_one, t.property] at h
 
 /-- The complete homogeneous symmetric polynomial `hₖ` is homogeneous of degree `k`. -/
 theorem isHomogeneous_hsymm [Fintype σ] [DecidableEq σ] (k : ℕ) :
@@ -92,6 +99,43 @@ theorem isHomogeneous_hsymm [Fintype σ] [DecidableEq σ] (k : ℕ) :
     induction t using Multiset.induction_on with
     | empty => simpa using isHomogeneous_one σ R
     | cons a t ih => simpa [add_comm] using (isHomogeneous_X R a).mul ih
-  exact IsHomogeneous.sum _ _ _ fun s _ => by simpa [s.2] using h s.1
+  exact IsHomogeneous.sum _ _ _ fun s _ => by simpa [s.property] using h s.val
+
+/-- A product of a multiset of polynomials homogeneous of degree `k` is homogeneous of degree
+`card u * k`. -/
+theorem IsHomogeneous.multiset_prod {k : ℕ} (u : Multiset (MvPolynomial σ R))
+    (hu : ∀ x ∈ u, x.IsHomogeneous k) : u.prod.IsHomogeneous (Multiset.card u * k) := by
+  induction u using Multiset.induction_on with
+  | empty => simpa using isHomogeneous_one σ R
+  | cons a u ih =>
+    rw [Multiset.prod_cons, Multiset.card_cons, add_mul, one_mul, add_comm]
+    exact (hu a (Multiset.mem_cons_self a u)).mul
+      (ih fun x hx => hu x (Multiset.mem_cons_of_mem hx))
+
+/-- The `n`th elementary symmetric function of a multiset of polynomials homogeneous of degree `k`
+is homogeneous of degree `n * k`. -/
+theorem IsHomogeneous.multiset_esymm {k : ℕ} (u : Multiset (MvPolynomial σ R))
+    (hu : ∀ x ∈ u, x.IsHomogeneous k) (n : ℕ) : (u.esymm n).IsHomogeneous (n * k) := by
+  rw [← mem_homogeneousSubmodule]
+  refine multiset_sum_mem _ fun x hx => ?_
+  obtain ⟨v, hv, rfl⟩ := Multiset.mem_map.mp hx
+  obtain ⟨hvu, hcard⟩ := Multiset.mem_powersetCard.mp hv
+  rw [mem_homogeneousSubmodule, ← hcard]
+  exact IsHomogeneous.multiset_prod v fun x hx => hu x (Multiset.mem_of_le hvu hx)
 
 end MvPolynomial
+
+namespace TauCeti
+
+/-- **A product of elementary symmetric polynomials is symmetric and homogeneous**: for a
+partition `μ` of `n`, `e_μ = ∏ᵢ e_{μᵢ}` lies in `TauCeti.symmetricHomogeneousSubmodule σ R n`. -/
+theorem esymmPart_mem_symmetricHomogeneousSubmodule {σ R : Type*} [Fintype σ] [CommSemiring R]
+    {n : ℕ} (μ : n.Partition) :
+    MvPolynomial.esymmPart σ R μ ∈ symmetricHomogeneousSubmodule σ R n := by
+  rw [MvPolynomial.esymmPart]
+  simpa only [Multiset.map_id, μ.parts_sum] using
+    μ.parts.prod_map_mem_symmetricHomogeneousSubmodule id (MvPolynomial.esymm σ R)
+      fun k _ => mem_symmetricHomogeneousSubmodule.mpr
+        ⟨MvPolynomial.esymm_isSymmetric σ R k, MvPolynomial.isHomogeneous_esymm k⟩
+
+end TauCeti

@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.SymplecticGroup
 import Mathlib.Data.Fintype.Prod
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
-import TauCeti.LinearAlgebra.Matrix.Alternating
+import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 
 /-!
@@ -60,15 +60,11 @@ theorem exists_forall_eq_inv_mul_transpose_mul (φ : Matrix n n K →ₗ[K] Matr
     (hmul : ∀ X Y, φ (X * Y) = φ Y * φ X) (hφ : Function.Involutive φ) :
     ∃ C : GL n K, ((C : Matrix n n K)ᵀ = C ∨ (C : Matrix n n K)ᵀ = -C) ∧
       ∀ X, φ X = (↑C⁻¹ : Matrix n n K) * Xᵀ * (C : Matrix n n K) := by
-  have h1 : φ 1 = 1 := by
-    have h := hmul (φ 1) 1
-    rw [Matrix.mul_one, hφ 1, Matrix.mul_one] at h
-    exact h.symm
   -- `X ↦ φ Xᵀ` is an algebra automorphism, hence inner.
   let τ : Matrix n n K ≃ₐ[K] Matrix n n K :=
     AlgEquiv.ofLinearEquiv
       ((transposeLinearEquiv n n K K).trans (LinearEquiv.ofInvolutive φ hφ))
-      (by simp [h1]) (fun X Y => by simp [hmul])
+      (fun X Y => by simp [hmul])
   obtain ⟨g, hg⟩ := GeneralLinearGroup.innerAut_surjective K τ
   have hφg : ∀ X, φ X = (g : Matrix n n K) * Xᵀ * (↑g⁻¹ : Matrix n n K) := by
     intro X
@@ -122,15 +118,15 @@ theorem finrank_skewAdjointMatricesSubmodule_le_choose_two [NeZero (2 : K)] {C :
     rw [mem_skewAdjointMatricesSubmodule, Matrix.IsSkewAdjoint, IsAdjointPair] at hX
     rw [transpose_mul, hC, hX, Matrix.mul_neg]
   let f : skewAdjointMatricesSubmodule C →ₗ[K] ({p : n × n // p.1 < p.2} → K) :=
-    { toFun := fun X p => (C * X) p.1.1 p.1.2
+    { toFun := fun X p => (C * X) p.val.1 p.val.2
       map_add' := fun X Y => by ext; simp [Matrix.mul_add]
       map_smul' := fun a X => by ext; simp }
   have hf : Function.Injective f := by
     intro X Y hXY
     exact Subtype.ext <| hCu.mul_left_cancel <|
-      ext_of_lt_of_transpose_eq_neg (hskew X X.2) (hskew Y Y.2)
-        (diag_eq_zero_of_transpose_eq_neg (hskew X X.2) h2)
-        (diag_eq_zero_of_transpose_eq_neg (hskew Y Y.2) h2)
+      ext_of_lt_of_transpose_eq_neg (hskew X X.property) (hskew Y Y.property)
+        (diag_eq_zero_of_transpose_eq_neg (hskew X X.property) h2)
+        (diag_eq_zero_of_transpose_eq_neg (hskew Y Y.property) h2)
         fun a b hab => congrFun hXY ⟨(a, b), hab⟩
   calc finrank K (skewAdjointMatricesSubmodule C) ≤ finrank K ({p : n × n // p.1 < p.2} → K) :=
         LinearMap.finrank_le_finrank_of_injective hf
@@ -177,7 +173,7 @@ theorem exists_algEquiv_inv_mul_transpose_mul_eq_neg_J_mul_transpose_mul_J [NeZe
   have hψ : ∀ X, ψ X = P' * X * P := fun X => by
     have h := basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix (b := b)
       (b' := Pi.basisFun K n) (c := b) (c' := Pi.basisFun K n) (toLin' X)
-    rw [LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin'] at h
+    rw [LinearMap.toMatrix_eq_toMatrix', Matrix.toLin'_apply', Matrix.toMatrix'_mulVecLin] at h
     rw [hP', hP, h, AlgEquiv.trans_apply, LinearMap.toMatrixAlgEquiv, AlgEquiv.ofLinearEquiv_apply]
     congr 1
   have hJ : Pᵀ * Cm * P = J (Fin m) K := by

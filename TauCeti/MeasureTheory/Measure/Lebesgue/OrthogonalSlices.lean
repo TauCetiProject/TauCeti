@@ -11,7 +11,8 @@ public import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.MeasureTheory.Integral.Lebesgue.Subsequence
 public import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Orthogonal line coordinates and Lebesgue sections
@@ -22,23 +23,31 @@ of a Lebesgue-measurable set is the integral of the lengths of its parallel line
 Replacing a set by a volume-a.e. equal representative changes almost every section only
 on a one-dimensional null set. This permits line-section arguments for measurable sets
 without choosing a Borel representative permanently.
-The length of a line section is independent of its base point along the line, in any real module.
+The length of a line section is independent of its base point along the line, in any real module,
+and the restriction of an indicator to a line is the indicator of the line section
+(`Set.indicator_one_line`).
 
 Dually, the volume is the integral over heights `t` of the volumes of the hyperplane sections
 `{y ∈ (ℝ ∙ e)ᗮ | y + t • e ∈ s}`, and restricting the heights to a Borel set gives the volume
-of the corresponding part of the set. Hyperplane sections of bounded sets have finite volume,
-and hyperplane sections through interior points have positive volume. The heights of interior
-points form an open set, and a set has positive volume at any open set of heights containing the
-height of an interior point.
+of the corresponding part of the set. These section volumes are an a.e. measurable function of
+the height. When almost all of them are finite, the real volume (`volume.real`) of the part of the
+set below a height is the interval integral of their real values from any lower bound of the
+heights of its points; both sides vanish if that part has infinite volume. Hyperplane sections of
+bounded sets have finite volume, and hyperplane sections through interior points have positive
+volume. The heights of interior points form an open set, and a set has positive volume at any
+open set of heights containing the height of an interior point.
 
 Pairing the line integrals `y ↦ ∫ f (y + t • e) dt` with a bounded transverse weight `ψ` is an
 integral of `ψ (y) f (y + t • e)` over product coordinates
 (`TauCeti.integral_mul_integral_line_eq`), so this pairing is continuous for `L¹` convergence on the
 whole space (`TauCeti.tendsto_integral_mul_integral_line`).
 
-More generally, for any subspace `K`, Tonelli's theorem splits Lebesgue integrals over `E` along
-the orthogonal decomposition `E = Kᗮ ⊕ K` (`Submodule.lintegral_eq_lintegral_lintegral_add`),
-via Mathlib's `Submodule.measurePreserving_measurableEquivProd`. In these coordinates based at a
+More generally, for any subspace `K`, Tonelli's and Fubini's theorems split Lebesgue and Bochner
+integrals over `E` along the orthogonal decomposition `E = Kᗮ ⊕ K`
+(`Submodule.lintegral_eq_lintegral_lintegral_add`, `Submodule.integrable_comp_orthogonal_prod`,
+`Submodule.integral_eq_integral_integral_add`), via
+`Submodule.measurePreserving_measurableEquivProd_volume` (the `volume` specialization of Mathlib's
+`Submodule.measurePreserving_measurableEquivProd`). In these coordinates based at a
 point `p`, a product of sets has the product volume, every point `x` is recovered as the sum of
 its two coordinates and `p`, and each coordinate moves no farther than `x` does.
 
@@ -281,7 +290,7 @@ theorem volume_hyperplaneSection_pos (e : E) (he : ‖e‖ = 1) {s : Set E} {c :
   dsimp only
   -- The transverse coordinate of `x` lies in the open preimage of the interior of `s`.
   have hU : IsOpen {y : (ℝ ∙ e)ᗮ | (y : E) + ⟪e, x⟫ • e ∈ interior s} :=
-    isOpen_interior.preimage (continuous_subtype_val.add continuous_const)
+    isOpen_interior.preimage (continuous_subtypeVal.add continuous_const)
   refine (hU.measure_pos volume ⟨((orthogonalLineEquiv e he).symm x).1, ?_⟩).trans_le
     (measure_mono fun y (hy : (y : E) + ⟪e, x⟫ • e ∈ interior s) ↦
       (interior_subset hy : (y : E) + ⟪e, x⟫ • e ∈ s))
@@ -309,6 +318,61 @@ theorem volume_sep_inner_mem_eq_setLIntegral (e : E) (he : ‖e‖ = 1) {s : Set
   congr 1 with t
   by_cases ht : t ∈ I <;> simp [ht, inner_add_smul e he]
 
+/-- The hyperplane sections of a Lebesgue-measurable set orthogonal to a vector `e` have a.e.
+measurable volume as a function of the height. -/
+theorem aemeasurable_volume_hyperplaneSection (e : E) {s : Set E}
+    (hs : NullMeasurableSet s volume) :
+    AEMeasurable (fun t : ℝ ↦ volume {y : (ℝ ∙ e)ᗮ | (y : E) + t • e ∈ s}) volume := by
+  -- For a unit vector `u`, almost every hyperplane section of `s` agrees a.e. with that of
+  -- `toMeasurable s`, by Fubini in product coordinates with the height first.
+  have unit (u : E) (hu : ‖u‖ = 1) :
+      AEMeasurable (fun t : ℝ ↦ volume {y : (ℝ ∙ u)ᗮ | (y : E) + t • u ∈ s}) volume := by
+    have hp := ((measurePreserving_orthogonalLineEquiv u hu).comp
+      Measure.measurePreserving_swap).quasiMeasurePreserving.preimage_ae_eq hs.toMeasurable_ae_eq
+    refine (measurable_volume_hyperplaneSection u hu
+      (measurableSet_toMeasurable volume s)).aemeasurable.congr ?_
+    filter_upwards [Measure.ae_ae_of_ae_prod hp] with t ht
+    refine measure_congr ?_
+    filter_upwards [ht] with y hy
+    simpa only [mem_preimage, Function.comp_apply, Prod.swap_prod_mk, orthogonalLineEquiv_apply,
+      mem_ofPred_eq] using hy
+  rcases eq_or_ne e 0 with rfl | he
+  · simp only [smul_zero, add_zero]
+    exact aemeasurable_const
+  -- Otherwise `e = r • u` for a unit vector `u` spanning the same line, and the heights rescale.
+  obtain ⟨r, hr, u, hu, rfl⟩ : ∃ r : ℝ, r ≠ 0 ∧ ∃ u : E, ‖u‖ = 1 ∧ e = r • u :=
+    ⟨‖e‖, norm_ne_zero_iff.2 he, ‖e‖⁻¹ • e, norm_smul_inv_norm he,
+      (smul_inv_smul₀ (norm_ne_zero_iff.2 he) e).symm⟩
+  rw [Submodule.span_singleton_smul_eq hr.isUnit]
+  simpa only [Function.comp_def, smul_eq_mul, mul_comm r, mul_smul] using
+    (unit u hu).comp_quasiMeasurePreserving (Measure.quasiMeasurePreserving_smul volume hr)
+
+/-- **The volume below a hyperplane as an interval integral** (Cavalieri). Let `s` be a
+Lebesgue-measurable set whose heights `⟪e, x⟫` along a unit vector `e` are all at least `a`, and
+let `c` be a height such that almost every hyperplane section at a height in `(a, c]` has finite
+volume. Then the real volume (`volume.real`) of the part of `s` below `c` is the integral of the
+real volumes of the sections from `a` to `c`. Both sides vanish when `c ≤ a`, and also, by the
+conventions for `volume.real` and the Bochner integral, when `{x ∈ s | ⟪e, x⟫ ≤ c}` has infinite
+volume (equivalently, when the section volumes are not integrable on `(a, c]`). -/
+theorem volume_real_sep_inner_le_eq_intervalIntegral (e : E) (he : ‖e‖ = 1) {s : Set E}
+    (hs : NullMeasurableSet s volume) {a : ℝ} (ha : ∀ x ∈ s, a ≤ ⟪e, x⟫) (c : ℝ)
+    (hfin : ∀ᵐ t ∂volume.restrict (Ioc a c), volume {y : (ℝ ∙ e)ᗮ | (y : E) + t • e ∈ s} < ∞) :
+    volume.real {x ∈ s | ⟪e, x⟫ ≤ c} =
+      ∫ t in a..c, volume.real {y : (ℝ ∙ e)ᗮ | (y : E) + t • e ∈ s} := by
+  have hsep : {x ∈ s | ⟪e, x⟫ ≤ c} = {x ∈ s | ⟪e, x⟫ ∈ Icc a c} := by
+    ext x
+    exact and_congr_right fun hx ↦ ⟨fun h ↦ ⟨ha x hx, h⟩, And.right⟩
+  -- At heights `t < a` the sections are empty.
+  have h0 (t : ℝ) (ht : t ∈ Ioo c a) : volume.real {y : (ℝ ∙ e)ᗮ | (y : E) + t • e ∈ s} = 0 := by
+    have hempty : {y : (ℝ ∙ e)ᗮ | (y : E) + t • e ∈ s} = ∅ := eq_empty_of_forall_notMem
+      fun y hy ↦ (ha _ hy).not_gt ((inner_add_smul e he y t).trans_lt ht.2)
+    rw [hempty, measureReal_empty]
+  rw [intervalIntegral, ← restrict_Ioo_eq_restrict_Ioc (a := c) (b := a),
+    setIntegral_eq_zero_of_forall_eq_zero h0, sub_zero, measureReal_def, hsep,
+    volume_sep_inner_mem_eq_setLIntegral e he hs measurableSet_Icc, ← restrict_Ioc_eq_restrict_Icc,
+    ← integral_toReal (aemeasurable_volume_hyperplaneSection e hs).restrict hfin]
+  rfl
+
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- On the line through `y` parallel to `e`, the second-moment integrand of a set `u` is
 `‖y‖ ^ 2 + t ^ 2` on the section of `u`. -/
@@ -324,31 +388,61 @@ theorem lintegral_line_indicator_norm_sq_eq (e : E) (he : ‖e‖ = 1) {u : Set 
 
 end TauCeti
 
+/-- The restriction of the indicator of a set to the line `t ↦ y + t • e` is the indicator of the
+line section. -/
+theorem Set.indicator_one_line {E : Type*} [Add E] [SMul ℝ E] (s : Set E) (y e : E) :
+    (fun t : ℝ ↦ s.indicator (1 : E → ℝ) (y + t • e)) = {t : ℝ | y + t • e ∈ s}.indicator 1 :=
+  funext fun _ ↦ (indicator_comp_right (fun t : ℝ ↦ y + t • e)).symm
+
 namespace Submodule
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
+
+/-- In a finite-dimensional real inner product space, orthogonal coordinates along a subspace `K`
+based at `p` preserve Lebesgue measure. -/
+theorem measurePreserving_measurableEquivProd_volume (K : Submodule ℝ E) (p : E) :
+    MeasurePreserving (K.measurableEquivProd p) volume volume := by
+  simpa only [InnerProductSpace.euclideanHausdorffMeasure_eq_volume] using
+    K.measurePreserving_measurableEquivProd p
 
 /-- Tonelli's theorem along an orthogonal decomposition `E = Kᗮ ⊕ K`. -/
 theorem lintegral_eq_lintegral_lintegral_add (K : Submodule ℝ E)
     {g : E → ℝ≥0∞} (hg : AEMeasurable g) :
     ∫⁻ x, g x = ∫⁻ w : Kᗮ, ∫⁻ a : K, g (w + a) := by
   set e := K.measurableEquivProd (0 : E)
-  have he : MeasurePreserving e := by
-    simpa only [InnerProductSpace.euclideanHausdorffMeasure_eq_volume] using
-      K.measurePreserving_measurableEquivProd (0 : E)
+  have he := K.measurePreserving_measurableEquivProd_volume (0 : E)
   rw [MeasurePreserving.lintegral_map_equiv g e.symm he.symm, Measure.volume_eq_prod,
     lintegral_prod_symm (fun q ↦ g (e.symm q))
       (hg.comp_quasiMeasurePreserving he.symm.quasiMeasurePreserving)]
   simp [e, add_comm]
 
+/-- A Bochner-integrable function on `E` pulls back to an integrable function on `K × Kᗮ` under
+`(a, w) ↦ w + a`. -/
+theorem integrable_comp_orthogonal_prod (K : Submodule ℝ E) {V : Type*}
+    [NormedAddCommGroup V] {g : E → V} (hg : Integrable g) :
+    Integrable (fun q : K × Kᗮ ↦ g ((q.2 : E) + q.1)) (volume.prod volume) := by
+  have hp := (K.measurePreserving_measurableEquivProd_volume (0 : E)).symm
+  rw [Measure.volume_eq_prod] at hp
+  convert hp.integrable_comp_of_integrable hg with q
+  simp [add_comm]
+
+/-- Fubini's theorem along an orthogonal decomposition `E = Kᗮ ⊕ K`. -/
+theorem integral_eq_integral_integral_add (K : Submodule ℝ E) {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] {g : E → V} (hg : Integrable g) :
+    ∫ x, g x = ∫ w : Kᗮ, ∫ a : K, g ((w : E) + a) := by
+  let p := K.measurableEquivProd (0 : E)
+  have hp := (K.measurePreserving_measurableEquivProd_volume (0 : E)).symm
+  rw [Measure.volume_eq_prod] at hp
+  rw [← hp.integral_comp p.symm.measurableEmbedding g,
+    integral_prod_symm (fun q ↦ g (p.symm q)) (hp.integrable_comp_of_integrable hg)]
+  simp [p, add_comm]
+
 /-- In orthogonal coordinates along a subspace, a product of sets has the product volume. -/
 theorem volume_preimage_measurableEquivProd_prod (V : Submodule ℝ E) (p : E) (S : Set V)
     (T : Set Vᗮ) : volume (V.measurableEquivProd p ⁻¹' S ×ˢ T) = volume S * volume T := by
-  have hΦ : MeasurePreserving (V.measurableEquivProd p) volume volume := by
-    simpa only [InnerProductSpace.euclideanHausdorffMeasure_eq_volume] using
-      V.measurePreserving_measurableEquivProd p
-  rw [hΦ.measure_preimage_equiv, Measure.volume_eq_prod, Measure.prod_prod]
+  rw [(V.measurePreserving_measurableEquivProd_volume p).measure_preimage_equiv,
+    Measure.volume_eq_prod, Measure.prod_prod]
 
 /-- A point is recovered from its orthogonal coordinates along a subspace based at `p`. -/
 theorem measurableEquivProd_fst_add_add_snd (V : Submodule ℝ E) (p x : E) :

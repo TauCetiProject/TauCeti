@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors, Jon Crall, Claude Opus 5
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.InnerProductSpace.SingularValues
 public import TauCeti.Algebra.Star.PartialIsometry
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+
+import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 
 /-!
 # Partial isometries between Hilbert spaces
@@ -31,6 +34,13 @@ orthogonal projection onto `(ker u)ᗮ`, or merely some star projection.
 * `ContinuousLinearMap.isPartialIsometry_iff_norm_map`,
   `LinearMap.isPartialIsometry_iff_norm_map`: a map is a partial isometry iff it preserves norms on
   the orthogonal complement of its kernel.
+* `ContinuousLinearMap.IsPartialIsometry.norm_apply_eq_norm_adjoint_comp_self_apply`: a bounded
+  partial isometry has the pointwise norms of its initial projection, so it is a contraction
+  (`ContinuousLinearMap.IsPartialIsometry.norm_apply_le`,
+  `ContinuousLinearMap.IsPartialIsometry.opNorm_le_one`).
+* `ContinuousLinearMap.exists_tendsto_apply_of_extends`: a directed family of bounded partial
+  isometries, each extending the earlier ones, whose initial projections converge pointwise,
+  converges pointwise.
 * `ContinuousLinearMap.IsPartialIsometry.adjoint_comp_self_eq_starProjection`: the initial
   projection `u† u` of a bounded partial isometry is the orthogonal projection onto `(ker u)ᗮ`.
 * `ContinuousLinearMap.IsPartialIsometry.comp_adjoint_eq_starProjection`: the final projection
@@ -49,6 +59,8 @@ orthogonal projection onto `(ker u)ᗮ`, or merely some star projection.
 * `LinearIsometry.isPartialIsometry_toContinuousLinearMap`,
   `LinearIsometry.isPartialIsometry_toLinearMap`: linear isometries are partial isometries, and
   `LinearIsometry.apply_adjoint_apply_of_mem_range`: `f f†` fixes the range of `f`.
+* `LinearMap.IsPartialIsometry.singularValues_eq`: the singular values of a finite-dimensional
+  partial isometry are `1`, repeated as often as its rank, followed by zeros.
 * `LinearMap.adjoint_comp_eq_zero_of_comp_adjoint_add_eq_id`: complementary final operators
   have orthogonal cross blocks if one block is a partial isometry.
 * `Submodule.exists_star_mul_self_eq_starProjection_and_starProjection_mul_eq_zero`: if `Kᗮ` is at
@@ -199,7 +211,7 @@ theorem isPartialIsometry_iff_norm_map :
   · -- Polarization on `(ker u)ᗮ` shows that `u† u x - x` is orthogonal to `(ker u)ᗮ`.
     have hinner : ∀ y ∈ u.kerᗮ, ⟪u y, u x⟫_𝕜 = ⟪y, x⟫_𝕜 := fun y hy =>
       (LinearMap.norm_map_iff_inner_map_map (u ∘L u.kerᗮ.subtypeL)).mp
-        (fun z => h z z.2) ⟨y, hy⟩ ⟨x, hx⟩
+        (fun z => h z z.property) ⟨y, hy⟩ ⟨x, hx⟩
     have hperp : (u†) (u x) - x ∈ u.kerᗮᗮ := fun y hy => by
       rw [inner_sub_right, adjoint_inner_right, hinner y hy, sub_self]
     exact sub_eq_zero.mp <| (Submodule.mem_bot 𝕜).mp <|
@@ -210,6 +222,49 @@ theorem isPartialIsometry_iff_norm_map :
 theorem IsPartialIsometry.norm_map (hu : u.IsPartialIsometry) {x : E} (hx : x ∈ u.kerᗮ) :
     ‖u x‖ = ‖x‖ :=
   isPartialIsometry_iff_norm_map.mp hu x hx
+
+/-- A bounded partial isometry has the pointwise norms of its initial projection:
+`‖u x‖ = ‖u† u x‖`. -/
+theorem IsPartialIsometry.norm_apply_eq_norm_adjoint_comp_self_apply (hu : u.IsPartialIsometry)
+    (x : E) : ‖u x‖ = ‖(u† ∘L u) x‖ := by
+  rw [hu.adjoint_comp_self_eq_starProjection,
+    ← hu.norm_map (Submodule.starProjection_apply_mem _ x), ← comp_apply,
+    u.comp_starProjection_orthogonal_ker]
+
+/-- A bounded partial isometry is a contraction: `‖u x‖ ≤ ‖x‖`. -/
+theorem IsPartialIsometry.norm_apply_le (hu : u.IsPartialIsometry) (x : E) : ‖u x‖ ≤ ‖x‖ := by
+  rw [hu.norm_apply_eq_norm_adjoint_comp_self_apply, hu.adjoint_comp_self_eq_starProjection]
+  exact Submodule.norm_starProjection_apply_le _ x
+
+/-- A bounded partial isometry has operator norm at most `1`. -/
+theorem IsPartialIsometry.opNorm_le_one (hu : u.IsPartialIsometry) : ‖u‖ ≤ 1 :=
+  opNorm_le_bound _ zero_le_one fun x => by simpa only [one_mul] using hu.norm_apply_le x
+
+open Filter Topology in
+/-- Let `v i` be a directed family of bounded partial isometries, each extending the earlier ones
+(`v j ∘L ((v i)† ∘L v i) = v i` for `i ≤ j`), whose initial projections converge pointwise to an
+operator `P` with `v i ∘L P = v i`. Then every net `v i x` converges. -/
+theorem exists_tendsto_apply_of_extends {ι : Type*} [Preorder ι] [IsDirectedOrder ι]
+    [Nonempty ι] {v : ι → E →L[𝕜] F} (hv : ∀ i, (v i).IsPartialIsometry)
+    (hext : ∀ ⦃i j⦄, i ≤ j → v j ∘L ((v i)† ∘L v i) = v i) {P : E →L[𝕜] E}
+    (hlim : ∀ x, Tendsto (fun i => ((v i)† ∘L v i) x) atTop (𝓝 (P x)))
+    (hvP : ∀ i, v i ∘L P = v i) (x : E) : ∃ y, Tendsto (fun i => v i x) atTop (𝓝 y) := by
+  refine cauchySeq_tendsto_of_complete (Metric.cauchy_iff.2 ⟨inferInstance, fun ε hε => ?_⟩)
+  obtain ⟨N, hN⟩ := ((hlim x).eventually (Metric.ball_mem_nhds _ (half_pos hε))).exists
+  -- For `N ≤ n`, `v n x - v N x = v n (P x - (v N)† v N x)`, and `v n` is a contraction.
+  have hball : ∀ n, N ≤ n → dist (v n x) (v N x) < ε / 2 := fun n hn => by
+    have hsub : v n x - v N x = v n (P x - ((v N)† ∘L v N) x) := by
+      rw [map_sub, ← comp_apply, hvP, ← comp_apply, hext hn]
+    rw [dist_eq_norm, hsub]
+    refine ((hv n).norm_apply_le _).trans_lt ?_
+    rw [← dist_eq_norm, dist_comm]
+    exact hN
+  refine ⟨(fun i => v i x) '' Set.Ici N, image_mem_map (Ici_mem_atTop N), ?_⟩
+  rintro _ ⟨n, hn, rfl⟩ _ ⟨m, hm, rfl⟩
+  calc dist (v n x) (v m x) ≤ dist (v n x) (v N x) + dist (v m x) (v N x) :=
+        dist_triangle_right _ _ _
+    _ < ε / 2 + ε / 2 := add_lt_add (hball n hn) (hball m hm)
+    _ = ε := add_halves ε
 
 /-- The final projection `u u†` of a bounded partial isometry is the orthogonal projection onto
 its final space, the closure of its range. -/
@@ -246,6 +301,17 @@ theorem LinearIsometry.apply_adjoint_apply_of_mem_range [CompleteSpace E] [Compl
     (f : E →ₗᵢ[𝕜] F) {y : F} (hy : y ∈ Set.range f) :
     f (ContinuousLinearMap.adjoint f.toContinuousLinearMap y) = y :=
   f.isPartialIsometry_toContinuousLinearMap.apply_adjoint_apply_of_mem_range hy
+
+/-- Conjugation by the adjoint of a linear isometry `f` between complete inner product spaces undoes
+conjugation by `f`: `f† (f T f†) f = T`. -/
+theorem LinearIsometry.adjoint_comp_comp_comp_adjoint_comp [CompleteSpace E] [CompleteSpace F]
+    (f : E →ₗᵢ[𝕜] F) (T : E →L[𝕜] E) :
+    f.toContinuousLinearMap† ∘L (f.toContinuousLinearMap ∘L T ∘L f.toContinuousLinearMap†) ∘L
+      f.toContinuousLinearMap = T := by
+  simp only [← ContinuousLinearMap.comp_assoc, f.adjoint_comp_self, ContinuousLinearMap.one_def,
+    ContinuousLinearMap.id_comp]
+  simp only [ContinuousLinearMap.comp_assoc, f.adjoint_comp_self, ContinuousLinearMap.one_def,
+    ContinuousLinearMap.comp_id]
 
 namespace LinearMap
 
@@ -347,6 +413,23 @@ theorem isPartialIsometry_iff_norm_map :
   simp [← isPartialIsometry_toContinuousLinearMap_iff,
     ContinuousLinearMap.isPartialIsometry_iff_norm_map]
 
+/-- The singular values of a finite-dimensional partial isometry are `1`, repeated as often as
+the rank, followed by zeros. -/
+theorem IsPartialIsometry.singularValues_eq (hu : u.IsPartialIsometry) (i : ℕ) :
+    u.singularValues i = if i < Module.finrank 𝕜 u.range then 1 else 0 := by
+  split_ifs with hi
+  · -- `σᵢ²` is a nonzero eigenvalue of the projection `u† u`, so it is `1`.
+    have hpos := u.singularValues_pos_iff_lt_finrank_range.2 hi
+    have hμ := (u.hasEigenvalue_adjoint_comp_self_sq_singularValues
+      (hi.trans_le u.finrank_range_le)).mem_spectrum
+    have h01 := hu.isStarProjection_adjoint_comp_self.isIdempotentElem.spectrum_subset 𝕜 hμ
+    have hsq : u.singularValues i ^ 2 = 1 := by
+      rcases h01 with h | h
+      · exact absurd h (by simpa using hpos.ne')
+      · exact_mod_cast Set.mem_singleton_iff.1 h
+    exact (pow_eq_one_iff_of_nonneg (u.singularValues_nonneg i) two_ne_zero).1 hsq
+  · exact u.singularValues_eq_zero_iff_le_finrank_range.2 (not_lt.1 hi)
+
 end FiniteDimensional
 
 end LinearMap
@@ -375,9 +458,9 @@ theorem exists_star_mul_self_eq_starProjection_and_starProjection_mul_eq_zero
   -- An isometry from `K` onto the subspace `W` of `Kᗮ`, which has the same dimension.
   let e : K ≃ₗᵢ[𝕜] W := (stdOrthonormalBasis 𝕜 K).equiv (stdOrthonormalBasis 𝕜 W) (finCongr hW)
   let L : K →ₗᵢ[𝕜] E := Kᗮ.subtypeₗᵢ.comp (W.subtypeₗᵢ.comp e.toLinearIsometry)
-  have hLK : ∀ x, L x ∈ Kᗮ := fun x => ((e x : W) : Kᗮ).2
+  have hLK : ∀ x, L x ∈ Kᗮ := fun x => ((e x : W) : Kᗮ).property
   have hKK : ∀ z, K.starProjection (K.starProjection z) = K.starProjection z :=
-    fun z => starProjection_eq_self_iff.mpr (K.orthogonalProjectionOnto z).2
+    fun z => starProjection_eq_self_iff.mpr (K.orthogonalProjectionOnto z).property
   refine ⟨L.toContinuousLinearMap ∘L K.orthogonalProjectionOnto, ?_, ?_⟩
   · ext x
     refine ext_inner_left 𝕜 fun y => ?_

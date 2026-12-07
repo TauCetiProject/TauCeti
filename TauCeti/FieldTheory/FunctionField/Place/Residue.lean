@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Basic
 public import TauCeti.RingTheory.Norm.Units
+import TauCeti.RingTheory.Valuation.UnitGroup
 
 /-!
 # The residue of a function at a place, and its norm to the constants
@@ -51,9 +52,12 @@ not consume one — so the guarantee is recorded here rather than in the signatu
   `f / g` has to name a proof for the *composite* in its own left-hand side; these are those
   names. The identity case needs no such lemma — `((1 : Fˣ) : F)` is `1` definitionally, so
   `TauCeti.Place.ord_one` already has the right type.
-* The group laws in the function: `residueUnit_one`, `residueUnit_mul`, `residueUnit_inv`,
-  `residueUnit_div` and their `normResidue` counterparts, together with `normResidueOrOne_one`,
-  `normResidueOrOne_mul`, `normResidueOrOne_inv` and `normResidueOrOne_div` for the total form.
+* `TauCeti.Place.residueUnit_eq_map_unitGroupToResidueFieldUnits`: `residueUnit` is the residue
+  of a unit of the valuation subring of the valuation of `P`, read in `P.ResidueField`.
+* The group laws in the function: `residueUnit_one`, `residueUnit_neg_one`, `residueUnit_mul`,
+  `residueUnit_inv`, `residueUnit_div` and their `normResidue` counterparts, together with
+  `normResidueOrOne_one`, `normResidueOrOne_mul`, `normResidueOrOne_inv` and
+  `normResidueOrOne_div` for the total form.
   Each partial law assumes only what its *inputs* need — `residueUnit_one` and `normResidue_one`
   assume nothing at all — and derives the composite's order itself. The total form is asymmetric:
   `normResidueOrOne_mul` and `normResidueOrOne_div` need both arguments admissible, while
@@ -72,19 +76,6 @@ namespace TauCeti.Place
 
 variable {k F : Type*} [Field k] [Field F] [Algebra k F]
 
-/-- A function of order zero at `P` lies in the unit group of `𝒪_P`: order zero is valuation one,
-which is exactly `ValuationSubring.mem_unitGroup_iff`. -/
-private theorem mem_unitGroup_of_ord_eq_zero (P : Place k F) {f : Fˣ} (hf : P.ord (f : F) = 0) :
-    f ∈ P.integers.unitGroup :=
-  -- Routed through `IsUnit` rather than through `Valuation.mem_unitGroup_iff`, which would ask
-  -- unification to see `P.integers` as `P.valuation.valuationSubring`: `Place.integers` is not
-  -- an exposed definition, so that unfolding is unavailable here and the attempt exhausts the
-  -- heartbeat budget at `whnf`. Both lemmas used below are generic in the valuation subring.
-  (ValuationSubring.mem_unitGroup_iff _ f).2 <|
-    (ValuationSubring.valuation_eq_one_iff _ _).1
-      ((P.isUnit_iff_ord_eq_zero (x := ⟨(f : F), P.mem_integers_iff_ord_nonneg.2 hf.ge⟩)
-        (Units.ne_zero f)).2 hf)
-
 /-- The element of `𝒪_P`'s unit group named by a unit of order zero.
 
 This is the **only** place the subtype representation of `ValuationSubring.unitGroup` is used.
@@ -94,7 +85,7 @@ below — product, identity, inverse, integer power — are therefore `rfl`. Eve
 the quotient laws, a product and an inverse composed. -/
 private def unitGroupMk (P : Place k F) (f : Fˣ) (hf : P.ord (f : F) = 0) :
     P.integers.unitGroup :=
-  ⟨f, P.mem_unitGroup_of_ord_eq_zero hf⟩
+  ⟨f, (P.mem_unitGroup_iff_ord_eq_zero f).2 hf⟩
 
 private theorem coe_unitGroupMulEquiv_unitGroupMk (P : Place k F) (f : Fˣ)
     (hf : P.ord (f : F) = 0) :
@@ -124,6 +115,21 @@ theorem coe_residueUnit (P : Place k F) (f : Fˣ) (hf : P.ord (f : F) = 0) :
   -- what remains is `IsLocalRing.residue`'s own definition as `Ideal.Quotient.mk` of the maximal
   -- ideal, not a fact about how the unit group is represented.
   rfl
+
+/-- The residue at a place of a function of order zero is its residue as a unit of the valuation
+subring of the valuation of `P`, read in `P.ResidueField` through
+`TauCeti.Place.residueFieldEquivValuationSubring`. This is how residues of units computed for a
+general valuation `F → ℤᵐ⁰`, such as tame symbols, are compared with `residueUnit`. -/
+theorem residueUnit_eq_map_unitGroupToResidueFieldUnits (P : Place k F) {f : Fˣ}
+    (hf : P.ord (f : F) = 0) :
+    P.residueUnit f hf =
+      Units.map (P.residueFieldEquivValuationSubring.symm : _ →* P.ResidueField)
+        (P.valuation.valuationSubring.unitGroupToResidueFieldUnits
+          ⟨f, (P.valuation.mem_unitGroup_iff_ord_eq_zero f).2 (by rwa [ord_valuation])⟩) := by
+  ext
+  rw [Units.coe_map, MonoidHom.coe_ofClass, ValuationSubring.coe_unitGroupToResidueFieldUnits_apply,
+    ← IsLocalRing.residue_def]
+  simp
 
 /-- **The norm to `k` of the residue of a function that is a unit at `P`.** The residue field
 varies with `P`; the norm is what puts the value in `k`, the one field all the local factors of
@@ -202,6 +208,22 @@ theorem normResidue_mul {P : Place k F} {f g : Fˣ} (hf : P.ord (f : F) = 0)
 theorem residueUnit_one (P : Place k F) :
     P.residueUnit 1 P.ord_one = 1 := by
   rw [residueUnit, ← map_one P.integers.unitGroupToResidueFieldUnits, unitGroupMk_one]
+
+/-- **The residue of the constant `-1` is `-1`.** -/
+@[simp]
+theorem residueUnit_neg_one (P : Place k F) :
+    P.residueUnit (-1) (by simp [ord_neg]) = -1 := by
+  rw [residueUnit_eq_map_unitGroupToResidueFieldUnits,
+    ValuationSubring.unitGroupToResidueFieldUnits_neg_one, Units.map_neg_one]
+
+/-- **The residue of a nonzero constant `c ∈ kˣ` is `c` itself**, read in the residue field. -/
+@[simp]
+theorem residueUnit_map_algebraMap (P : Place k F) (c : kˣ) :
+    P.residueUnit (Units.map (algebraMap k F : k →* F) c) (by simp) =
+      Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c := by
+  ext
+  simp only [coe_residueUnit, Units.coe_map, MonoidHom.coe_ofClass, algebraMap_residueField]
+  exact congrArg _ (Subtype.ext (IsScalarTower.algebraMap_apply k P.integers F (c : k)))
 
 /-- **The residue inverts with the function**: `f⁻¹(P) = f(P)⁻¹`. -/
 @[simp]

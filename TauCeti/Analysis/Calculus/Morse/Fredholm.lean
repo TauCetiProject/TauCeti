@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.Energy
 public import TauCeti.Analysis.Calculus.Morse.SpectralSplitting
+public import TauCeti.Analysis.Fredholm.LevelSet.Basic
 public import TauCeti.Analysis.ODE.EnergyEstimate.Index
 public import TauCeti.Analysis.ODE.TrajectoryOperator.HalfLine
+public import TauCeti.Analysis.ODE.TrajectoryOperator.Section
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+import TauCeti.Analysis.Calculus.Morse.MetricGradient.Fredholm
 
 /-!
 # The linearized operator along a gradient trajectory
@@ -27,13 +30,14 @@ trajectories from `p` to `q` are the zeros of a section whose linearization at `
 Fredholm property and index of `D_γ` give the expected dimension of the space of trajectories.
 
 This file proves that for a `C²` function `D_γ` is Fredholm of index `ind(p) - ind(q)`, the
-difference of the Morse indices of the endpoints. The coefficient family is a continuous family of
-symmetric operators with invertible limits `Hess f(p)` and `Hess f(q)`, which therefore have
-Lyapunov forms. So `TauCeti.WeakDerivStep.isFredholm_trajectoryOperator_of_hasLyapunovForm`
-applies, and
-`TauCeti.WeakDerivStep.index_trajectoryOperator_eq_finrank_pointSpectralSubspace_sub_finrank`
-identifies the index with the difference of the numbers of negative eigenvalues of the two
-Hessians, which are the Morse indices.
+difference of the Morse indices of the endpoints. The gradient is the metric gradient of the
+Euclidean metric `G = id` (`TauCeti.metricGradient_id`), whose derivative is the Hessian
+(`TauCeti.fderiv_metricGradient_id`). So the Fredholm property, the index, the velocity in the
+kernel, the section and the chart are the case `G = id` of the results of
+`TauCeti.Analysis.Calculus.Morse.MetricGradient.Fredholm`, where the invertible limits
+`Hess f(p)` and `Hess f(q)` are their own Lyapunov forms. The results below that use the
+symmetry of the Hessian, on the adjoint, the cokernel and the decaying solutions, are proved here
+directly.
 
 The kernel of `D_γ` contains the velocity of `γ`: differentiating `γ' = -∇f(γ)` shows that
 `s ↦ ∇f(γ s)` solves `v' + Hess f(γ) v = 0`, and it is square integrable because the energy of a
@@ -49,9 +53,22 @@ along `γ`: this equivalence is
 At the constant trajectory at a nondegenerate critical point the linearized operator has constant
 invertible coefficient, so it is bijective.
 
-On a one-dimensional space the kernel along a nonconstant trajectory is exactly the line of the
-velocity, since the solutions of the linearized equation are determined by one initial value. The
-linearized operator is then surjective exactly when the Morse index drops by one.
+The cokernel of `D_γ` is the kernel of its formal adjoint, so `D_γ` is surjective exactly when its
+kernel has the dimension `ind(p) - ind(q)` of its index. On a one-dimensional space the kernel
+along a nonconstant trajectory is exactly the line of the velocity, since the solutions of the
+linearized equation are determined by one initial value. The linearized operator is then
+surjective exactly when the Morse index drops by one.
+
+The section of Schwarz's construction is the trajectory section
+`TauCeti.WeakDerivStep.boundedTrajectorySection` of the field `-∇f` around `γ`,
+`ξ ↦ ξ' + ∇f(γ + ξ) - ∇f(γ)`, whose zeros are the paths `ξ` for which `γ + ξ` is again a negative
+gradient trajectory. For a `C²` function the gradient is locally Lipschitz, and when `γ` has
+bounded range the section is defined on all of `W^{1,p}(ℝ, E)`, without a global Lipschitz bound
+on `∇f`. It is strictly differentiable at every `ξ₀` with derivative
+`ξ ↦ ξ' + Hess f(γ + ξ₀) ξ`, since the Hessian is uniformly continuous on bounded sets. At
+`ξ₀ = 0` along a connecting trajectory this derivative is `D_γ`. So if `D_γ` is surjective, the
+implicit function theorem gives a chart of the set of nearby trajectories `γ + ξ` onto an open
+subset of `ℝ^(ind p - ind q)`.
 
 ## Main results
 
@@ -69,6 +86,13 @@ linearized operator is then surjective exactly when the Morse index drops by one
 * `IsIntegralCurve.finrank_ker_trajectoryOperator_hessianOperator_eq_one` and
   `IsIntegralCurve.exists_ker_trajectoryOperator_hessianOperator_eq_span`: in dimension one the
   kernel is the line spanned by the velocity.
+* `IsIntegralCurve.squareIntegrableSolutions_hessianOperator_eq_top`: in dimension one every
+  solution of the linearized equation along a nonconstant trajectory is square integrable.
+* `IsIntegralCurve.surjective_trajectoryOperator_hessianOperator_iff_finrank_ker`: the linearized
+  operator is surjective exactly when its kernel has dimension `morseIndex f p - morseIndex f q`.
+  The `IsIntegralCurve` lemma
+  `surjective_trajectoryOperator_hessianOperator_iff_finrank_squareIntegrableSolutions` states this
+  for the initial values of the square-integrable linearized solutions.
 * `IsIntegralCurve.surjective_trajectoryOperator_hessianOperator_iff`: in dimension one the
   linearized operator is surjective exactly when `morseIndex f p = morseIndex f q + 1`.
 * `IsIntegralCurve.morseIndex_lt_morseIndex_of_surjective`: if the linearized operator is
@@ -81,6 +105,18 @@ linearized operator is then surjective exactly when the Morse index drops by one
   operator is surjective exactly when these two spaces span `E`.
 * `TauCeti.IsNondegenerateCriticalPoint.bijective_trajectoryOperator_hessianOperator`: at the
   constant trajectory at a nondegenerate critical point the linearized operator is bijective.
+* `TauCeti.IsNondegenerateCriticalPoint.squareIntegrableSolutions_hessianOperator_eq_bot`: there
+  the linearized equation has no nonzero square-integrable solution.
+* `IsIntegralCurve.squareIntegrableSolutions_hessianOperator_eq_bot`: neither does it along a
+  trajectory with the same nondegenerate limit at both ends, which stays at that limit.
+* `ContDiff.hasStrictFDerivAt_boundedTrajectorySection_neg_gradient`: for a `C²` function and a
+  path with bounded range, the trajectory section of `-∇f` is strictly differentiable at every
+  `ξ₀`, with derivative `ξ ↦ ξ' + Hess f(γ + ξ₀) ξ`.
+* `ContDiff.contDiff_boundedTrajectorySection_neg_gradient`: for a `C^{n+2}` function `f` and a
+  continuous path with bounded range, the trajectory section of `-∇f` is `C^{n+1}`.
+* `IsIntegralCurve.exists_openPartialHomeomorph_setOf_isIntegralCurve_neg_gradient`: if the
+  linearized operator is surjective, the negative gradient trajectories `γ + ξ` with
+  `ξ ∈ W^{1,2}(ℝ, E)` near `0` are parametrized by an open subset of `ℝ^(ind p - ind q)`.
 
 ## References
 
@@ -93,10 +129,16 @@ linearized operator is then surjective exactly when the Morse index drops by one
 public section
 
 open Filter InnerProductSpace MeasureTheory Set TopologicalSpace
-open scoped ENNReal Gradient Topology
+open scoped ENNReal Gradient NNReal Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {f : E → ℝ} {γ : ℝ → E} {p q : E}
+
+omit [FiniteDimensional ℝ E] in
+/-- The Euclidean metric `G = id` is coercive with constant `1`. -/
+private theorem one_mul_sq_le_inner_id (v : E) :
+    1 * ‖v‖ ^ 2 ≤ ⟪ContinuousLinearMap.id ℝ E v, v⟫_ℝ := by
+  rw [one_mul, ContinuousLinearMap.id_apply, real_inner_self_eq_norm_sq]
 
 namespace ContDiff
 
@@ -118,9 +160,57 @@ theorem memLp_top_hessianOperator_comp (hf : ContDiff ℝ 2 f) (hγ : Continuous
 
 end ContDiff
 
+section TrajectorySection
+
+open TauCeti TauCeti.WeakDerivStep
+
+/-- **The derivative of the trajectory section of `-∇f`.** Let `f` be a `C²` function on a
+finite-dimensional real inner product space, and let `γ` be a path with bounded range. Then at
+every `ξ₀` the trajectory section `ξ ↦ ξ' + ∇f(γ + ξ) - ∇f(γ)` of `-∇f` around `γ`, from
+`W^{1,r}(ℝ, E)` to `Lʳ(ℝ, E)`, is strictly differentiable, with derivative the trajectory operator
+`ξ ↦ ξ' + Hess f(γ + ξ₀) ξ`. The gradient need not be globally Lipschitz. -/
+theorem ContDiff.hasStrictFDerivAt_boundedTrajectorySection_neg_gradient (hf : ContDiff ℝ 2 f)
+    (hγ : AEStronglyMeasurable γ volume) (hb : Bornology.IsBounded (range γ)) {r : ℝ≥0∞}
+    [Fact (1 ≤ r)] (hr : r ≠ ∞)
+    {ξ₀ : WeakDerivStep volume ⊤ r
+      (ContinuousLinearMap.id ℝ (Lp E r (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))}
+    {AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
+    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
+      fun s ↦ hessianOperator f (γ s + toZeroAtInfty (F := E) hr ξ₀ s)) :
+    HasStrictFDerivAt (boundedTrajectorySection (-∇ f) γ
+      (hf.locallyLipschitz_neg_gradient le_rfl) hγ hb hr)
+      (trajectoryOperator AL) ξ₀ := by
+  convert hf.hasStrictFDerivAt_boundedTrajectorySection_neg_metricGradient
+    (G := fun _ ↦ .id ℝ E) contDiff_const
+    (fun _ ↦ ContinuousLinearMap.isInvertible_id) hγ hb hr
+    (by rwa [fderiv_metricGradient_id]) using 2
+  rw [metricGradient_id]
+
+/-- **The trajectory section of `-∇f` is `C^{n+1}`.** Let `f` be a `C^{n+2}` function, `n ≤ ∞`,
+on a finite-dimensional real inner product space, and let `γ` be a continuous path with bounded
+range. Then the trajectory section `ξ ↦ ξ' + ∇f(γ + ξ) - ∇f(γ)` of `-∇f` around `γ`, from
+`W^{1,r}(ℝ, E)` to `Lʳ(ℝ, E)`, is `C^{n+1}`. The gradient need not be globally Lipschitz. -/
+theorem ContDiff.contDiff_boundedTrajectorySection_neg_gradient {n : ℕ∞}
+    (hf : ContDiff ℝ (n + 2) f) (hγ : Continuous γ) (hb : Bornology.IsBounded (range γ))
+    {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : r ≠ ∞) :
+    ContDiff ℝ (n + 1) (boundedTrajectorySection (-∇ f) γ
+      (hf.locallyLipschitz_neg_gradient le_add_self) hγ.aestronglyMeasurable hb hr) := by
+  convert hf.contDiff_boundedTrajectorySection_neg_metricGradient (G := fun _ ↦ .id ℝ E)
+    contDiff_const (fun _ ↦ ContinuousLinearMap.isInvertible_id) hγ hb hr
+    using 2
+  rw [metricGradient_id]
+
+end TrajectorySection
+
 namespace IsIntegralCurve
 
 open TauCeti TauCeti.WeakDerivStep
+
+/-- A negative gradient trajectory is a trajectory of the negative metric gradient for the
+Euclidean metric `G = id`. -/
+private theorem neg_metricGradient_id (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) :
+    IsIntegralCurve γ (fun _ x ↦ -metricGradient (fun _ ↦ ContinuousLinearMap.id ℝ E) f x) := by
+  rwa [metricGradient_id]
 
 /-- **The gradient along a trajectory lies in the kernel of the linearized operator.** For a `C²`
 function and a negative gradient trajectory `γ` with limits at both ends, `s ↦ ∇f(γ s)`, which is
@@ -137,15 +227,10 @@ theorem exists_trajectoryOperator_hessianOperator_eq_zero
       trajectoryOperator AL u = 0 ∧
         ⇑(prev (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))) u)
           =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦ ∇ f (γ s) := by
-  have hcont : Continuous fun s ↦ ∇ f (γ s) :=
-    (hf.gradient_right (m := 1) (by norm_num)).continuous.comp hγ.continuous
-  have hmem : MemLp (fun s ↦ ∇ f (γ s)) 2 := by
-    rw [memLp_two_iff_integrable_sq_norm hcont.aestronglyMeasurable]
-    exact hγ.integrable_norm_gradient_sq
-      (fun t ↦ hf.differentiable (by norm_num) (γ t))
-      ((hf.continuous.tendsto p).comp hbot) ((hf.continuous.tendsto q).comp htop)
-  exact exists_trajectoryOperator_eq_zero_of_hasDerivAt hAL
-    (fun s ↦ by simpa only [map_neg] using hf.contDiffAt.hasDerivAt_gradient_comp (hγ s)) hmem
+  have h := exists_trajectoryOperator_fderiv_metricGradient_eq_zero hγ.neg_metricGradient_id hf
+    contDiff_const (fun _ ↦ ContinuousLinearMap.isInvertible_id) one_pos
+    (fun _ ↦ one_mul_sq_le_inner_id) hbot htop (by rwa [fderiv_metricGradient_id])
+  rwa [metricGradient_id] at h
 
 /-- **Along a nonconstant trajectory the gradient is a nonzero kernel element.** For a `C²`
 function and a negative gradient trajectory from `p` to `q ≠ p`, the kernel element of
@@ -161,18 +246,11 @@ theorem exists_ne_zero_trajectoryOperator_hessianOperator_eq_zero
       u ≠ 0 ∧ trajectoryOperator AL u = 0 ∧
         ⇑(prev (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))) u)
           =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦ ∇ f (γ s) := by
-  obtain ⟨u, hu, hux⟩ := exists_trajectoryOperator_hessianOperator_eq_zero hγ hf hbot htop hAL
-  obtain ⟨t, ht⟩ := hγ.exists_gradient_ne_zero hbot htop hpq
-  refine ⟨u, fun hu0 ↦ ht ?_, hu, hux⟩
-  -- The continuous representative `s ↦ ∇f(γ s)` of `u = 0` vanishes everywhere.
-  rw [hu0, prev_zero] at hux
-  have hae : (fun s ↦ ∇ f (γ s)) =ᵐ[volume] (0 : ℝ → E) := by
-    simpa only [Opens.coe_top, Measure.restrict_univ] using
-      hux.symm.trans (Lp.coeFn_zero _ _ _)
-  have hzero := (Continuous.ae_eq_iff_eq volume
-    ((hf.gradient_right (m := 1) (by norm_num)).continuous.comp hγ.continuous)
-    continuous_const).1 hae
-  exact congrFun hzero t
+  have h := exists_ne_zero_trajectoryOperator_fderiv_metricGradient_eq_zero
+    hγ.neg_metricGradient_id hf contDiff_const
+    (fun _ ↦ ContinuousLinearMap.isInvertible_id) one_pos
+    (fun _ ↦ one_mul_sq_le_inner_id) hbot htop hpq (by rwa [fderiv_metricGradient_id])
+  rwa [metricGradient_id] at h
 
 /-- **The linearized operator along a nonconstant trajectory has a nonzero kernel.** For a `C²`
 function and a negative gradient trajectory from `p` to `q ≠ p`, the kernel of
@@ -183,13 +261,10 @@ theorem finrank_ker_trajectoryOperator_hessianOperator_pos
     (hbot : Tendsto γ atBot (𝓝 p)) (htop : Tendsto γ atTop (𝓝 q)) (hpq : p ≠ q)
     {AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦ hessianOperator f (γ s)) :
-    0 < Module.finrank ℝ (trajectoryOperator (p := 2) AL).ker := by
-  have hA : Continuous fun s ↦ hessianOperator f (γ s) :=
-    (hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.comp hγ.continuous
-  have := (kerTrajectoryOperatorEquiv hA AL hAL).symm.finiteDimensional
-  obtain ⟨u, hu0, hu, -⟩ :=
-    exists_ne_zero_trajectoryOperator_hessianOperator_eq_zero hγ hf hbot htop hpq hAL
-  exact Module.finrank_pos_iff_exists_ne_zero.2 ⟨⟨u, hu⟩, fun h0 ↦ hu0 (congrArg Subtype.val h0)⟩
+    0 < Module.finrank ℝ (trajectoryOperator (p := 2) AL).ker :=
+  finrank_ker_trajectoryOperator_fderiv_metricGradient_pos hγ.neg_metricGradient_id hf
+    contDiff_const (fun _ ↦ ContinuousLinearMap.isInvertible_id) one_pos
+    (fun _ ↦ one_mul_sq_le_inner_id) hbot htop hpq (by rwa [fderiv_metricGradient_id])
 
 /-- **In dimension one the kernel along a nonconstant trajectory is a line.** On a
 one-dimensional space, for a `C²` function and a negative gradient trajectory from `p` to `q ≠ p`,
@@ -234,6 +309,21 @@ theorem exists_ker_trajectoryOperator_hessianOperator_eq_span (hE : Module.finra
   filter_upwards [hux, Lp.coeFn_neg (prev _ u)] with s hs hneg
   rw [hprev, hneg, Pi.neg_apply, hs, (hγ s).deriv]
 
+/-- **In dimension one every linearized solution along a nonconstant trajectory decays.** On a
+one-dimensional space, for a `C²` function and a negative gradient trajectory `γ` from `p` to
+`q ≠ p`, every solution of `v' + Hess f(γ) v = 0` is square integrable: its kernel model
+`TauCeti.squareIntegrableSolutions` is the whole space. -/
+theorem squareIntegrableSolutions_hessianOperator_eq_top (hE : Module.finrank ℝ E = 1)
+    (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) (hf : ContDiff ℝ 2 f)
+    (hbot : Tendsto γ atBot (𝓝 p)) (htop : Tendsto γ atTop (𝓝 q)) (hpq : p ≠ q) :
+    squareIntegrableSolutions (fun s ↦ hessianOperator f (γ s)) = ⊤ := by
+  have hAL := (hf.memLp_top_hessianOperator_comp hγ.continuous hbot htop
+    (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))).coeFn_toLp
+  refine Submodule.eq_top_of_finrank_eq ?_
+  rw [← finrank_ker_trajectoryOperator (A := fun s ↦ hessianOperator f (γ s))
+      ((hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.comp hγ.continuous) _ hAL,
+    finrank_ker_trajectoryOperator_hessianOperator_eq_one hE hγ hf hbot htop hpq hAL, hE]
+
 /-- The Hessians at two nondegenerate critical points are bounded below by a common constant. -/
 private theorem exists_pos_mul_norm_le_hessianOperator (hp : IsNondegenerateCriticalPoint f p)
     (hq : IsNondegenerateCriticalPoint f q) :
@@ -272,13 +362,10 @@ theorem isFredholm_trajectoryOperator_hessianOperator
     (hbot : Tendsto γ atBot (𝓝 p)) (htop : Tendsto γ atTop (𝓝 q))
     {AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦ hessianOperator f (γ s)) :
-    (trajectoryOperator (p := 2) AL).IsFredholm := by
-  obtain ⟨hA, hsym, ⟨α, hα, hminus, hplus⟩, hAbot, hAtop⟩ :=
-    trajectory_hypotheses hγ hf hp hq hbot htop
-  exact isFredholm_trajectoryOperator_of_hasLyapunovForm hA
-    (ContinuousLinearMap.hasLyapunovForm_of_tendsto_of_isSymmetric hsym hAbot hα hminus)
-    (ContinuousLinearMap.hasLyapunovForm_of_tendsto_of_isSymmetric hsym hAtop hα hplus) hAbot hAtop
-    AL hAL
+    (trajectoryOperator (p := 2) AL).IsFredholm :=
+  isFredholm_trajectoryOperator_fderiv_metricGradient hγ.neg_metricGradient_id hf contDiff_const
+    (fun _ ↦ ContinuousLinearMap.isInvertible_id) hp hq one_pos
+    one_mul_sq_le_inner_id one_mul_sq_le_inner_id hbot htop (by rwa [fderiv_metricGradient_id])
 
 /-- **The index of the linearized operator is the difference of the Morse indices.** Let `f` be a
 `C²` function on a finite-dimensional real inner product space and `γ` a negative gradient
@@ -291,30 +378,26 @@ theorem index_trajectoryOperator_hessianOperator
     (hbot : Tendsto γ atBot (𝓝 p)) (htop : Tendsto γ atTop (𝓝 q))
     {AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦ hessianOperator f (γ s)) :
-    (trajectoryOperator (p := 2) AL).index = (morseIndex f p : ℤ) - morseIndex f q := by
-  obtain ⟨hA, hsym, ⟨α, hα, hminus, hplus⟩, hAbot, hAtop⟩ :=
-    trajectory_hypotheses hγ hf hp hq hbot htop
-  rw [index_trajectoryOperator_eq_finrank_pointSpectralSubspace_sub_finrank hA
-      (ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto hAbot (.of_forall hsym))
-      (ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto hAtop (.of_forall hsym)) hα
-      hminus hplus hAbot hAtop AL hAL,
-    hp.contDiffAt.morseIndex_eq_finrank_pointSpectralSubspace,
-    hq.contDiffAt.morseIndex_eq_finrank_pointSpectralSubspace]
+    (trajectoryOperator (p := 2) AL).index = (morseIndex f p : ℤ) - morseIndex f q :=
+  index_trajectoryOperator_fderiv_metricGradient hγ.neg_metricGradient_id hf contDiff_const
+    (fun _ ↦ ContinuousLinearMap.isInvertible_id) hp hq one_pos
+    one_mul_sq_le_inner_id one_mul_sq_le_inner_id hbot htop (by rwa [fderiv_metricGradient_id])
 
-/-- **In dimension one the linearized operator is onto exactly when the index drops by one.** On a
-one-dimensional space, let `f` be a `C²` function and `γ` a negative gradient trajectory from a
-nondegenerate critical point `p` at `-∞` to a different nondegenerate critical point `q` at `+∞`.
-Then `ξ ↦ ξ' + Hess f(γ) ξ` from `W^{1,2}(ℝ, E)` to `L²(ℝ, E)` is surjective if and only if
-`morseIndex f p = morseIndex f q + 1`: its kernel is a line, so its cokernel vanishes exactly when
-its index is one. -/
-theorem surjective_trajectoryOperator_hessianOperator_iff (hE : Module.finrank ℝ E = 1)
+/-- **The linearized operator is onto exactly when its kernel has the expected dimension.** Let `f`
+be a `C²` function on a finite-dimensional real inner product space and `γ` a negative gradient
+trajectory from a nondegenerate critical point `p` at `-∞` to a nondegenerate critical point `q` at
+`+∞`. Then `ξ ↦ ξ' + Hess f(γ) ξ` from `W^{1,2}(ℝ, E)` to `L²(ℝ, E)` is surjective if and only if
+its kernel has dimension `morseIndex f p - morseIndex f q`, its index: the cokernel is the kernel
+of the formal adjoint, whose dimension is the defect. -/
+theorem surjective_trajectoryOperator_hessianOperator_iff_finrank_ker
     (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) (hf : ContDiff ℝ 2 f)
     (hp : IsNondegenerateCriticalPoint f p) (hq : IsNondegenerateCriticalPoint f q)
-    (hbot : Tendsto γ atBot (𝓝 p)) (htop : Tendsto γ atTop (𝓝 q)) (hpq : p ≠ q)
+    (hbot : Tendsto γ atBot (𝓝 p)) (htop : Tendsto γ atTop (𝓝 q))
     {AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦ hessianOperator f (γ s)) :
     Function.Surjective (trajectoryOperator (p := 2) AL) ↔
-      morseIndex f p = morseIndex f q + 1 := by
+      (Module.finrank ℝ (trajectoryOperator (p := 2) AL).ker : ℤ) =
+        morseIndex f p - morseIndex f q := by
   have hindex := index_trajectoryOperator_hessianOperator hγ hf hp hq hbot htop hAL
   have hclosed := (isFredholm_trajectoryOperator_hessianOperator hγ hf hp hq hbot htop
     hAL).isClosed_range
@@ -331,9 +414,45 @@ theorem surjective_trajectoryOperator_hessianOperator_iff (hE : Module.finrank �
   have := (kerTrajectoryOperatorEquiv hA (-AL) (by
     filter_upwards [Lp.coeFn_neg AL, hAL] with s hs hAs
     simp only [hs, Pi.neg_apply, hAs])).symm.finiteDimensional
-  rw [index_trajectoryOperator_of_isClosed_range hadj hclosed,
-    finrank_ker_trajectoryOperator_hessianOperator_eq_one hE hγ hf hbot htop hpq hAL] at hindex
+  rw [index_trajectoryOperator_of_isClosed_range hadj hclosed] at hindex
   rw [surjective_trajectoryOperator_iff_ker_neg_eq_bot hadj hclosed, ← Submodule.finrank_eq_zero]
+  omega
+
+/-- **The linearized operator is onto exactly when its decaying solutions have the expected
+dimension.** Under the hypotheses of
+`IsIntegralCurve.surjective_trajectoryOperator_hessianOperator_iff_finrank_ker`, the operator
+`ξ ↦ ξ' + Hess f(γ) ξ` from `W^{1,2}(ℝ, E)` to `L²(ℝ, E)` is surjective if and only if the initial
+values `TauCeti.squareIntegrableSolutions` of the square-integrable solutions of
+`v' + Hess f(γ) v = 0` form a space of dimension `morseIndex f p - morseIndex f q`. -/
+theorem surjective_trajectoryOperator_hessianOperator_iff_finrank_squareIntegrableSolutions
+    (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) (hf : ContDiff ℝ 2 f)
+    (hp : IsNondegenerateCriticalPoint f p) (hq : IsNondegenerateCriticalPoint f q)
+    (hbot : Tendsto γ atBot (𝓝 p)) (htop : Tendsto γ atTop (𝓝 q))
+    {AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
+    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦ hessianOperator f (γ s)) :
+    Function.Surjective (trajectoryOperator (p := 2) AL) ↔
+      (Module.finrank ℝ (squareIntegrableSolutions fun s ↦ hessianOperator f (γ s)) : ℤ) =
+        morseIndex f p - morseIndex f q := by
+  rw [surjective_trajectoryOperator_hessianOperator_iff_finrank_ker hγ hf hp hq hbot htop hAL,
+    finrank_ker_trajectoryOperator (A := fun s ↦ hessianOperator f (γ s))
+      ((hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.comp hγ.continuous) _ hAL]
+
+/-- **In dimension one the linearized operator is onto exactly when the index drops by one.** On a
+one-dimensional space, let `f` be a `C²` function and `γ` a negative gradient trajectory from a
+nondegenerate critical point `p` at `-∞` to a different nondegenerate critical point `q` at `+∞`.
+Then `ξ ↦ ξ' + Hess f(γ) ξ` from `W^{1,2}(ℝ, E)` to `L²(ℝ, E)` is surjective if and only if
+`morseIndex f p = morseIndex f q + 1`: its kernel is a line, so its cokernel vanishes exactly when
+its index is one. -/
+theorem surjective_trajectoryOperator_hessianOperator_iff (hE : Module.finrank ℝ E = 1)
+    (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) (hf : ContDiff ℝ 2 f)
+    (hp : IsNondegenerateCriticalPoint f p) (hq : IsNondegenerateCriticalPoint f q)
+    (hbot : Tendsto γ atBot (𝓝 p)) (htop : Tendsto γ atTop (𝓝 q)) (hpq : p ≠ q)
+    {AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
+    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦ hessianOperator f (γ s)) :
+    Function.Surjective (trajectoryOperator (p := 2) AL) ↔
+      morseIndex f p = morseIndex f q + 1 := by
+  rw [surjective_trajectoryOperator_hessianOperator_iff_finrank_ker hγ hf hp hq hbot htop hAL,
+    finrank_ker_trajectoryOperator_hessianOperator_eq_one hE hγ hf hbot htop hpq hAL]
   omega
 
 /-- **A surjective linearized operator lowers the Morse index.** Let `f` be a `C²` function on a
@@ -349,11 +468,11 @@ theorem morseIndex_lt_morseIndex_of_surjective
     {AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦ hessianOperator f (γ s))
     (hsurj : Function.Surjective (trajectoryOperator (p := 2) AL)) :
-    morseIndex f q < morseIndex f p := by
-  have hindex := index_trajectoryOperator_hessianOperator hγ hf hp hq hbot htop hAL
-  rw [ContinuousLinearMap.index_of_surjective _ hsurj] at hindex
-  have hpos := finrank_ker_trajectoryOperator_hessianOperator_pos hγ hf hbot htop hpq hAL
-  omega
+    morseIndex f q < morseIndex f p :=
+  morseIndex_lt_morseIndex_of_surjective_trajectoryOperator_fderiv_metricGradient
+    hγ.neg_metricGradient_id hf contDiff_const
+    (fun _ ↦ ContinuousLinearMap.isInvertible_id) hp hq one_pos
+    (fun _ ↦ one_mul_sq_le_inner_id) hbot htop hpq (by rwa [fderiv_metricGradient_id]) hsurj
 
 /-- **The linearized unstable space has dimension the Morse index of the source.** Let `f` be a
 `C²` function on a finite-dimensional real inner product space and `γ` a negative gradient
@@ -368,8 +487,7 @@ theorem finrank_squareIntegrableSolutionsOn_Iio_hessianOperator
   have hH := (hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous
   obtain ⟨α, hα, hminus, -⟩ := exists_pos_mul_norm_le_hessianOperator hp hp
   rw [finrank_squareIntegrableSolutionsOn_Iio (A := fun s ↦ hessianOperator f (γ s))
-      (hH.comp hγ.continuous)
-      (fun _ ↦ hf.contDiffAt.isSelfAdjoint_hessianOperator.isSymmetric) hα hminus
+      (hH.comp hγ.continuous) hf.contDiffAt.isSelfAdjoint_hessianOperator.isSymmetric hα hminus
       ((hH.tendsto p).comp hbot),
     hp.contDiffAt.morseIndex_eq_finrank_pointSpectralSubspace]
 
@@ -386,8 +504,7 @@ theorem finrank_squareIntegrableSolutionsOn_Ioi_hessianOperator_add_morseIndex
   have hH := (hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous
   obtain ⟨α, hα, hplus, -⟩ := exists_pos_mul_norm_le_hessianOperator hq hq
   rw [finrank_squareIntegrableSolutionsOn_Ioi (A := fun s ↦ hessianOperator f (γ s))
-      (hH.comp hγ.continuous)
-      (fun _ ↦ hf.contDiffAt.isSelfAdjoint_hessianOperator.isSymmetric) hα hplus
+      (hH.comp hγ.continuous) hf.contDiffAt.isSelfAdjoint_hessianOperator.isSymmetric hα hplus
       ((hH.tendsto q).comp htop),
     ← hq.contDiffAt.stableLinearSubspace_eq_pointSpectralSubspace]
   exact hq.finrank_stableLinearSubspace_add_morseIndex
@@ -409,7 +526,53 @@ theorem surjective_trajectoryOperator_hessianOperator_iff_sup_eq_top
         squareIntegrableSolutionsOn (fun s ↦ hessianOperator f (γ s)) (Ioi 0) = ⊤ := by
   obtain ⟨hA, hsym, ⟨α, hα, hminus, hplus⟩, hAbot, hAtop⟩ :=
     trajectory_hypotheses hγ hf hp hq hbot htop
-  exact surjective_trajectoryOperator_iff_sup_eq_top hA hsym hα hminus hplus hAbot hAtop AL hAL
+  exact surjective_trajectoryOperator_iff_sup_eq_top hA
+    (ContinuousLinearMap.hasLyapunovForm_of_tendsto_of_isSymmetric hsym hAbot hα hminus)
+    (ContinuousLinearMap.hasLyapunovForm_of_tendsto_of_isSymmetric hsym hAtop hα hplus) hAbot hAtop
+    AL hAL
+
+/-- **Near a transverse trajectory, the trajectories are parametrized by `ℝ^(ind p - ind q)`.**
+Let `f` be a `C²` function on a finite-dimensional real inner product space, and let `γ` be a
+negative gradient trajectory from a nondegenerate critical point `p` at `-∞` to a nondegenerate
+critical point `q` at `+∞`, along which the linearized operator `ξ ↦ ξ' + Hess f(γ) ξ` from
+`W^{1,2}(ℝ, E)` to `L²(ℝ, E)` is surjective. Then a neighbourhood of `0` in the set of paths
+`ξ ∈ W^{1,2}(ℝ, E)` for which `γ + ξ` is again a negative gradient trajectory is homeomorphic to
+an open subset of `ℝ^(ind p - ind q)`, by a chart sending `0` to `0`. The gradient need not be
+globally Lipschitz. These paths are the zeros of the trajectory section
+`TauCeti.WeakDerivStep.boundedTrajectorySection` of `-∇f` around `γ`
+(`TauCeti.WeakDerivStep.boundedTrajectorySection_eq_zero_iff`), to which the implicit function
+theorem applies. -/
+theorem exists_openPartialHomeomorph_setOf_isIntegralCurve_neg_gradient
+    (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) (hf : ContDiff ℝ 2 f)
+    (hp : IsNondegenerateCriticalPoint f p) (hq : IsNondegenerateCriticalPoint f q)
+    (hbot : Tendsto γ atBot (𝓝 p)) (htop : Tendsto γ atTop (𝓝 q))
+    {AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
+    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦ hessianOperator f (γ s))
+    (hsurj : Function.Surjective (trajectoryOperator (p := 2) AL)) :
+    ∃ e : OpenPartialHomeomorph
+        {ξ : WeakDerivStep volume ⊤ 2
+            (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))) |
+          IsIntegralCurve (γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ)) fun _ x ↦ -∇ f x}
+        (Fin (morseIndex f p - morseIndex f q) → ℝ),
+      ⟨0, by simpa using hγ⟩ ∈ e.source ∧ e ⟨0, by simpa using hγ⟩ = 0 := by
+  obtain ⟨e, he, he0⟩ := exists_openPartialHomeomorph_setOf_isIntegralCurve_neg_metricGradient
+    hγ.neg_metricGradient_id hf contDiff_const
+    (fun _ ↦ ContinuousLinearMap.isInvertible_id) hp hq one_pos
+    one_mul_sq_le_inner_id one_mul_sq_le_inner_id hbot htop (by rwa [fderiv_metricGradient_id])
+    hsurj
+  -- For `G = id` the trajectories of the metric gradient are the gradient trajectories.
+  have hset : {ξ : WeakDerivStep volume ⊤ 2
+        (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))) |
+      IsIntegralCurve (γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ)) fun _ x ↦ -∇ f x} =
+      {ξ | IsIntegralCurve (γ + ⇑(toZeroAtInfty (F := E) (p := 2) ENNReal.ofNat_ne_top ξ))
+        fun _ x ↦ -metricGradient (fun _ ↦ ContinuousLinearMap.id ℝ E) f x} := by
+    rw [metricGradient_id]
+  have h0 : Homeomorph.setCongr hset ⟨0, by simpa using hγ⟩ =
+      ⟨0, by simpa using hγ.neg_metricGradient_id⟩ :=
+    Subtype.ext rfl
+  refine ⟨(Homeomorph.setCongr hset).toOpenPartialHomeomorph.trans e, ?_, ?_⟩
+  · simpa [h0] using he
+  · simpa [h0] using he0
 
 end IsIntegralCurve
 
@@ -428,5 +591,32 @@ theorem bijective_trajectoryOperator_hessianOperator (hp : IsNondegenerateCritic
   exact bijective_trajectoryOperator_const hp.contDiffAt.isSelfAdjoint_hessianOperator.isSymmetric
     hα hgap AL hAL
 
+/-- **No linearized solution decays at a constant trajectory.** At a nondegenerate critical point
+`p` of `f`, the constant linearized equation `v' + Hess f(p) v = 0` has no nonzero
+square-integrable solution. -/
+theorem squareIntegrableSolutions_hessianOperator_eq_bot (hp : IsNondegenerateCriticalPoint f p) :
+    squareIntegrableSolutions (fun _ ↦ hessianOperator f p) = ⊥ :=
+  hp.contDiffAt.isSelfAdjoint_hessianOperator.isSymmetric.squareIntegrableSolutions_const_eq_bot
+
 end TauCeti.IsNondegenerateCriticalPoint
+
+namespace IsIntegralCurve
+
+open TauCeti
+
+/-- **No linearized solution decays along a trajectory with the same limit at both ends.** For a
+differentiable `f`, a negative gradient trajectory `γ` with the same limit `p` at both ends stays
+at `p`. If `p` is a nondegenerate critical point, the linearized equation
+`v' + Hess f(γ) v = 0` has no nonzero square-integrable solution. -/
+theorem squareIntegrableSolutions_hessianOperator_eq_bot
+    (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) (hf : Differentiable ℝ f)
+    (hp : IsNondegenerateCriticalPoint f p) (hbot : Tendsto γ atBot (𝓝 p))
+    (htop : Tendsto γ atTop (𝓝 p)) :
+    squareIntegrableSolutions (fun s ↦ hessianOperator f (γ s)) = ⊥ := by
+  have hγp : (fun s ↦ hessianOperator f (γ s)) = fun _ ↦ hessianOperator f p := funext fun s ↦ by
+    rw [hγ.eq_const_of_tendsto (fun _ ↦ hf _) hf.continuous.continuousAt hbot htop]
+  rw [hγp]
+  exact hp.squareIntegrableSolutions_hessianOperator_eq_bot
+
+end IsIntegralCurve
 

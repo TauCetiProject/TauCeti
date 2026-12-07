@@ -51,6 +51,8 @@ theorem (Folland, Chapter 4).
 
 ## Main statements
 
+* `ContRepresentation.integral_comp_comm`: an action operator `π g` of a group representation
+  commutes with every Bochner integral.
 * `ContRepresentation.integratedOperatorL1_apply`, `ContRepresentation.integratedOperatorL1_toL1`:
   the pointwise formula `π(f) v = ∫ g, f g • π g v ∂μ`.
 * `ContRepresentation.norm_integratedOperatorL1_le`: `‖π(f)‖ ≤ C * ‖f‖₁` when `‖π g‖ ≤ C`.
@@ -104,6 +106,19 @@ open scoped InnerProductSpace Topology
 
 namespace TauCeti
 
+section Action
+
+variable {𝕜 G E X : Type*} [RCLike 𝕜] [Group G] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedSpace ℝ E] [MeasurableSpace X]
+
+/-- Every action operator of a group representation commutes with the Bochner integral. No
+integrability is needed, because `π g` is invertible with inverse `π g⁻¹`. -/
+theorem _root_.ContRepresentation.integral_comp_comm (π : ContRepresentation 𝕜 G E) (g : G)
+    {μ : Measure X} (φ : X → E) : ∫ x, π g (φ x) ∂μ = π g (∫ x, φ x ∂μ) :=
+  (ContinuousLinearEquiv.unitsEquiv 𝕜 E (π.toMonoidHom.toHomUnits g)).integral_comp_comm φ
+
+end Action
+
 section Normed
 
 variable {𝕜 G E : Type*} [NontriviallyNormedField 𝕜] [AddMonoid G] [TopologicalSpace G]
@@ -115,12 +130,8 @@ omit [NormedSpace ℝ E] [SMulCommClass ℝ 𝕜 E] in
 /-- The integrand of the integrated form is integrable. -/
 private theorem integrable_smul_apply (hcont : ∀ v, Continuous fun g : G ↦ π (.ofAdd g) v)
     {C : ℝ} (hC : ∀ g, ‖π g‖ ≤ C) {f : G → 𝕜} (hf : Integrable f μ) (v : E) :
-    Integrable (fun g ↦ f g • π (.ofAdd g) v) μ := by
-  refine (hf.norm.mul_const (C * ‖v‖)).mono'
-    (hf.aefinStronglyMeasurable.aestronglyMeasurable_smul (hcont v)) (.of_forall fun g ↦ ?_)
-  rw [norm_smul]
-  gcongr
-  exact (π _).le_of_opNorm_le (hC _) v
+    Integrable (fun g ↦ f g • π (.ofAdd g) v) μ :=
+  hf.smul_bdd_of_continuous (C * ‖v‖) (hcont v) (.of_forall fun _ ↦ (π _).le_of_opNorm_le (hC _) v)
 
 omit [TopologicalSpace G] [R1Space G] [BorelSpace G] [μ.InnerRegularCompactLTTop]
   [SMulCommClass ℝ 𝕜 E] in
@@ -228,7 +239,7 @@ theorem _root_.ContRepresentation.comp_integratedOperatorL1 [MeasurableAdd G]
     ContRepresentation.integratedOperatorL1_apply]
   have hint : ∫ g, π (.ofAdd h) (f g • π (.ofAdd g) v) ∂μ =
       π (.ofAdd h) (∫ g, f g • π (.ofAdd g) v ∂μ) :=
-    AddMonoidHom.integral_comp_comm (π (.ofAdd h)).toAddMonoidHom (π (.ofAdd h)).continuous
+    integral_comp_comm_of_addMonoidHomClass (π (.ofAdd h))
       (integrable_smul_apply hcont hbdd.choose_spec (L1.integrable_coeFn f) v)
   rw [← hint]
   have hcomp : ∫ g, (Lp.compMeasurePreserving (fun g ↦ -h + g)
@@ -277,7 +288,7 @@ theorem _root_.ContRepresentation.commute_integratedOperatorL1
   simp only [mul_apply_eq_comp, ContRepresentation.integratedOperatorL1_apply]
   have hint : ∫ t, π g (f t • π (.ofAdd t) v) ∂μ =
       π g (∫ t, f t • π (.ofAdd t) v ∂μ) :=
-    AddMonoidHom.integral_comp_comm (π g).toAddMonoidHom (π g).continuous
+    integral_comp_comm_of_addMonoidHomClass (π g)
       (integrable_smul_apply hcont hbdd.choose_spec (L1.integrable_coeFn f) v)
   rw [← hint]
   apply integral_congr_ae
@@ -300,8 +311,7 @@ theorem _root_.ContRepresentation.integratedOperatorL1_commute (f₁ f₂ : G �
   rw [π.integratedOperatorL1_apply f₂ v]
   have hint : ∫ t, π.integratedOperatorL1 hcont hbdd μ f₁ (f₂ t • π (.ofAdd t) v) ∂μ =
       π.integratedOperatorL1 hcont hbdd μ f₁ (∫ t, f₂ t • π (.ofAdd t) v ∂μ) :=
-    AddMonoidHom.integral_comp_comm (π.integratedOperatorL1 hcont hbdd μ f₁).toAddMonoidHom
-      (π.integratedOperatorL1 hcont hbdd μ f₁).continuous
+    integral_comp_comm_of_addMonoidHomClass (π.integratedOperatorL1 hcont hbdd μ f₁)
       (integrable_smul_apply hcont hbdd.choose_spec (L1.integrable_coeFn f₂) v)
   rw [← hint]
   rw [π.integratedOperatorL1_apply f₂]
@@ -470,7 +480,7 @@ theorem _root_.ContRepresentation.mem_closure_range_integratedOperatorL1_apply
     v ∈ closure (Set.range fun f : G →₁[μ] 𝕜 ↦ π.integratedOperatorL1 hcont hbdd μ f v) := by
   -- One normalized weight inside each neighbourhood of `0`, indexed as a net shrinking to `0`.
   choose f hf using fun U : {U : Set G // U ∈ 𝓝 (0 : G)} ↦
-    exists_integral_eq_one_norm_eq_one 𝕜 μ U.2
+    exists_integral_eq_one_norm_eq_one 𝕜 μ U.property
   refine mem_closure_of_tendsto (ContRepresentation.tendsto_integratedOperatorL1_apply
     (l := atBot) (C := 1) (.of_forall fun U ↦ (hf U).1)
     (.of_forall fun U ↦ (hf U).2.1.le) (fun V hV ↦ ?_) v)

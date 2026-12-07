@@ -64,7 +64,7 @@ theorem triangleCoordinates_toLinearMap (c p q : ℂ) (hdet : triangleDet c p q 
 theorem triangleCoordinates_one (c p q : ℂ) (hdet : triangleDet c p q ≠ 0) :
     triangleCoordinates c p q hdet 1 = p - c := by
   have h := congrArg (fun L : ℂ →ₗ[ℝ] ℂ ↦ L 1) (triangleCoordinates_toLinearMap c p q hdet)
-  simpa only [triangleLinearMap_one, LinearEquiv.coe_coe,
+  simpa only [triangleLinearMap_one, LinearEquiv.coe_toLinearMap,
     ContinuousLinearEquiv.coe_toLinearEquiv] using h
 
 /-- Triangle coordinates send `I` to the second edge vector. -/
@@ -73,7 +73,7 @@ theorem triangleCoordinates_I (c p q : ℂ) (hdet : triangleDet c p q ≠ 0) :
     triangleCoordinates c p q hdet Complex.I = q - c := by
   have h := congrArg (fun L : ℂ →ₗ[ℝ] ℂ ↦ L Complex.I)
     (triangleCoordinates_toLinearMap c p q hdet)
-  simpa only [triangleLinearMap_I, LinearEquiv.coe_coe,
+  simpa only [triangleLinearMap_I, LinearEquiv.coe_toLinearMap,
     ContinuousLinearEquiv.coe_toLinearEquiv] using h
 
 /-- The coordinate determinant is the oriented triangle determinant. -/
@@ -113,10 +113,11 @@ theorem volume_convexHull_triangle (c p q : ℂ) :
     volume (convexHull ℝ {c, p, q}) =
       ENNReal.ofReal |triangleDet c p q| * volume standardTriangle := by
   by_cases hdet : triangleDet c p q = 0
-  · rw [volume_convexHull_triangle_eq_zero hdet, hdet, abs_zero, ENNReal.ofReal_zero, zero_mul]
+  · rw [volume.addHaar_convexHull_triangle_eq_zero hdet, hdet, abs_zero, ENNReal.ofReal_zero,
+      zero_mul]
   · rw [← affineMap_image_standardTriangle c p q hdet,
-      volume_affineMap_image _ _ isCompact_standardTriangle.measurableSet.nullMeasurableSet,
-      det_triangleCoordinates]
+      volume_affineMap_image _ _, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap,
+      det_triangleCoordinates c p q hdet]
 
 /-- Area integration on an actual triangle agrees with the affine-coordinate integral. -/
 theorem integral_convexHull_triangle (c p q : ℂ) (hdet : triangleDet c p q ≠ 0) (f : ℂ → ℝ) :
@@ -124,7 +125,7 @@ theorem integral_convexHull_triangle (c p q : ℂ) (hdet : triangleDet c p q ≠
       ∫ z in standardTriangle,
         f (affineMap (triangleCoordinates c p q hdet).toContinuousLinearMap c z) := by
   rw [← affineMap_image_standardTriangle c p q hdet,
-    integral_affineMap_image _ _ isCompact_standardTriangle.measurableSet,
+    integral_affineMap_image _ _,
     det_triangleCoordinates]
 
 /-- Green's theorem on any nondegenerate ordered triangle. The sign of its orientation is

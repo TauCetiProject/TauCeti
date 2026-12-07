@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Uniqueness
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Metric
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.SpecialFunctions.Sqrt
@@ -17,8 +16,9 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 # Jacobi fields in nonpositive sectional curvature
 
 The Jacobi equation and the metric product rule give
-`(⟨DJ, J⟩)' = |DJ|² - ⟨R(J, γ')γ', J⟩`. Consequently the squared norm of a Jacobi
-field is convex along a geodesic through points of nonpositive sectional curvature.
+`(⟨DJ, J⟩)' = |DJ|² - ⟨R(J, γ')γ', J⟩`
+(`IsJacobiFieldOn.hasDerivWithinAt_inner_alongCurveWithin_self`). Consequently the squared
+norm of a Jacobi field is convex along a geodesic through points of nonpositive sectional curvature.
 There is no orthogonality or constant-speed normalization requirement on the field.
 The statements use derivatives within the parameter set and apply to closed intervals.
 
@@ -57,24 +57,6 @@ variable
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   {γ : ℝ → M} {V W : ∀ t, TangentSpace I (γ t)} {s : Set ℝ} {a b t : ℝ}
-
-/-- The differentiated metric pairing underlying convexity of Jacobi-field norms:
-`(⟨DJ, J⟩)' = |DJ|² - ⟨R(J, γ')γ', J⟩`. -/
-theorem IsJacobiFieldOn.hasDerivWithinAt_inner_alongCurveWithin_self
-    (h : IsJacobiFieldOn I γ V s) (ht : t ∈ s) :
-    HasDerivWithinAt
-      (fun r ↦ ⟪alongCurveWithin (leviCivitaConnection I M) γ V s r, V r⟫_ℝ)
-      (‖alongCurveWithin (leviCivitaConnection I M) γ V s t‖ ^ 2 -
-        ⟪(leviCivitaConnection I M).curvatureTensor (γ t) (V t)
-          (curveVelocityWithin I γ s t) (curveVelocityWithin I γ s t), V t⟫_ℝ) s t := by
-  have hm := isMetricCompatible_leviCivitaConnection (I := I) (M := M)
-  have hd := hm.hasDerivWithinAt_inner_alongCurveWithin (h.isGeodesicCurveOn.mdifferentiableOn t ht)
-    (h.differentiableWithinAt_sectionCoord_alongCurveWithin ht)
-    (h.differentiableWithinAt_sectionCoord ht)
-  convert hd using 1
-  rw [h.alongCurveWithin_alongCurveWithin_eq ht, inner_neg_left,
-    real_inner_self_eq_norm_sq]
-  ring
 
 /-- The squared norm of a Jacobi field is convex on a preconnected parameter set if every
 sectional curvature along its geodesic is nonpositive. Curvature is tested only on independent
@@ -186,18 +168,7 @@ theorem IsJacobiFieldOn.eq_zero_of_endpoints_eq_zero_of_sectionalCurvature_nonpo
     have hle := hc.le_max_of_mem_Icc ha hb hr
     simp only [hVa, hVb, norm_zero, sq, mul_zero, max_self] at hle
     exact norm_eq_zero.1 (by nlinarith [norm_nonneg (V r)])
-  -- Vanishing on the interval forces the covariant derivative to vanish at its left end.
-  have hd := (h.hasDerivWithinAt_inner_alongCurveWithin_self ha).mono (hs.Icc_subset ha hb)
-  have hd₀ : HasDerivWithinAt
-      (fun r ↦ ⟪alongCurveWithin (leviCivitaConnection I M) γ V s r, V r⟫_ℝ)
-      0 (Icc a b) a :=
-    (hasDerivWithinAt_const a (Icc a b) (0 : ℝ)).congr_of_mem
-      (fun r hr ↦ by simp [hz r hr]) (left_mem_Icc.2 hlt.le)
-  have heq := (uniqueDiffOn_Icc hlt a (left_mem_Icc.2 hlt.le)).eq_deriv _ hd hd₀
-  simp only [hVa, map_zero, LinearMap.zero_apply, inner_zero_right, sub_zero] at heq
-  have hDV : alongCurveWithin (leviCivitaConnection I M) γ V s a = 0 :=
-    norm_eq_zero.1 ((pow_eq_zero_iff two_ne_zero).1 heq)
-  exact h.eq_zero_of_eq_zero_of_alongCurveWithin_eq_zero hs ha hVa hDV ht
+  exact h.eq_zero_of_forall_mem_Icc_eq_zero hs hlt (hs.Icc_subset ha hb) hz ht
 
 /-- Endpoint uniqueness for Jacobi fields in nonpositive sectional curvature. The two endpoint
 values, at distinct parameters, determine the field on the whole preconnected parameter set. -/

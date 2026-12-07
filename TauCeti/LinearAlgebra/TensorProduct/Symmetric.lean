@@ -243,11 +243,12 @@ theorem _root_.LinearMap.trace_symmetricTensorsRestrict_sub_trace_antisymmetricT
   set F := TensorProduct.map f f ∘ₗ (TensorProduct.comm K M M).toLinearMap with hF
   have hmapsPos : ∀ x ∈ symmetricTensors K M, F x ∈ symmetricTensors K M := by
     intro x hx
-    rw [hF, LinearMap.comp_apply, LinearEquiv.coe_coe, mem_symmetricTensors.1 hx]
+    rw [hF, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, mem_symmetricTensors.1 hx]
     exact f.map_self_mem_symmetricTensors hx
   have hmapsNeg : ∀ x ∈ antisymmetricTensors K M, F x ∈ antisymmetricTensors K M := by
     intro x hx
-    rw [hF, LinearMap.comp_apply, LinearEquiv.coe_coe, mem_antisymmetricTensors.1 hx, map_neg]
+    rw [hF, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, mem_antisymmetricTensors.1 hx,
+        map_neg]
     exact Submodule.neg_mem _ (f.map_self_mem_antisymmetricTensors hx)
   have hmaps : ∀ i : Bool, Set.MapsTo F
       (cond i (symmetricTensors K M) (antisymmetricTensors K M) : Submodule K (M ⊗[K] M))
@@ -262,14 +263,14 @@ theorem _root_.LinearMap.trace_symmetricTensorsRestrict_sub_trace_antisymmetricT
   have hpos : (F.restrict (hmaps true) : symmetricTensors K M →ₗ[K] symmetricTensors K M)
       = f.symmetricTensorsRestrict := by
     ext x
-    exact congrArg (TensorProduct.map f f) (mem_symmetricTensors.1 x.2)
+    exact congrArg (TensorProduct.map f f) (mem_symmetricTensors.1 x.property)
   have hneg : LinearMap.trace K (antisymmetricTensors K M) (F.restrict (hmaps false))
       = -LinearMap.trace K (antisymmetricTensors K M) f.antisymmetricTensorsRestrict := by
     have h : (F.restrict (hmaps false) :
         antisymmetricTensors K M →ₗ[K] antisymmetricTensors K M)
           = -f.antisymmetricTensorsRestrict := by
       ext x
-      exact (congrArg (TensorProduct.map f f) (mem_antisymmetricTensors.1 x.2)).trans
+      exact (congrArg (TensorProduct.map f f) (mem_antisymmetricTensors.1 x.property)).trans
         (map_neg (TensorProduct.map f f) _)
     rw [h]
     exact map_neg (LinearMap.trace K (antisymmetricTensors K M)) _

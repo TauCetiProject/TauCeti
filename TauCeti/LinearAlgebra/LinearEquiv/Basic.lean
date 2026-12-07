@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.Module.Submodule.Map
 public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Maps
+import Mathlib.Algebra.Ring.Int.Units
+import TauCeti.Algebra.Module.LinearMap.End
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
@@ -24,6 +27,23 @@ A ring isomorphism over a common target carries the kernel of one map to the ker
 Composites of rescaled linear equivalences rescale by the quotient of the factors.
 Linear maps conjugate under linear equivalences have linearly equivalent kernels and cokernels,
 `LinearMap.kerEquivOfComp` and `LinearMap.cokerEquivOfComp`.
+Coordinate relabelling of function modules (`LinearEquiv.funCongrLeft`) is injective in the
+coordinate equivalence over a nontrivial target module, and respects multiplication, identity, and
+inverses of coordinate permutations (`LinearEquiv.funCongrLeft_mul_symm`,
+`LinearEquiv.funCongrLeft_one_symm`, `LinearEquiv.funCongrLeft_inv_symm_cancel`,
+`LinearEquiv.funCongrLeft_inv_cancel`).
+Every `R`-linear automorphism of a rank-one free `R`-module `ι → R` over a commutative semiring `R`
+is scalar multiplication by a unit (`LinearEquiv.exists_eq_smulOfUnit_of_unique`), specializing over
+`ℤ` to `LinearMap.id` or `-LinearMap.id` (`LinearEquiv.toLinearMap_eq_id_or_neg_of_unique`).
+Conjugating an algebra homomorphism into `Module.End` by `LinearEquiv.conjAlgEquiv` agrees with
+pointwise intertwining (`LinearEquiv.conjAlgEquiv_toAlgHom_comp_eq_iff`).
+Following the identification of equal submodules by an inclusion is the other inclusion,
+`Submodule.subtype_comp_ofEq`.
+Index-cast equivalences `LinearEquiv.cast` satisfy generic reflexive, symmetry, and composition
+laws (`LinearEquiv.cast_refl`, `LinearEquiv.cast_refl_apply`, `LinearEquiv.cast_symm`,
+`LinearEquiv.cast_trans`, `LinearEquiv.cast_cast`).
+Linear maps intertwined by linear equivalences are simultaneously bijective
+(`LinearEquiv.bijective_iff_of_comp_eq`).
 -/
 
 public section
@@ -87,7 +107,158 @@ theorem apply_symm_eq_div_smul {R A B C : Type*} [Semifield R] [AddCommMonoid A]
     rw [symm_apply_eq, map_smul, ← h₂, apply_symm_apply]
   rw [h₁, hv, map_smul, smul_smul, div_mul_cancel₀ _ hc]
 
+/-- Coordinate relabelling of function modules is injective in the coordinate equivalence over a
+nontrivial target module. -/
+theorem funCongrLeft_injective (R M : Type*) [Semiring R] [AddCommMonoid M] [Module R M]
+    [Nontrivial M] {ι κ : Type*} :
+    Function.Injective (LinearEquiv.funCongrLeft R M : (κ ≃ ι) → (ι → M) ≃ₗ[R] (κ → M)) := by
+  classical
+  intro e₁ e₂ h
+  obtain ⟨m, hm⟩ := exists_ne (0 : M)
+  ext j
+  by_contra hne
+  have hj := congrArg (fun f : (ι → M) ≃ₗ[R] (κ → M) ↦ f (Pi.single (e₁ j) m) j) h
+  rw [funCongrLeft_apply, funCongrLeft_apply, LinearMap.funLeft_apply, LinearMap.funLeft_apply,
+    Pi.single_eq_same, Pi.single_eq_of_ne (Ne.symm hne)] at hj
+  exact hm hj
+
+section Cast
+
+variable {R ι : Type*} {M : ι → Type*} [Semiring R] [∀ i, AddCommMonoid (M i)]
+  [∀ i, Module R (M i)]
+
+/-- Transporting along a reflexive equality is the identity linear equivalence. -/
+@[simp]
+theorem cast_refl {i : ι} (h : i = i) :
+    LinearEquiv.cast (R := R) (M := M) h = LinearEquiv.refl R (M i) := by
+  ext x; rfl
+
+/-- Evaluating a reflexive `LinearEquiv.cast` is the identity. -/
+theorem cast_refl_apply {i : ι} (h : i = i) (x : M i) :
+    LinearEquiv.cast (R := R) (M := M) h x = x := rfl
+
+/-- Inverting a `LinearEquiv.cast` gives the cast along the symmetric equality. -/
+@[simp]
+theorem cast_symm {i j : ι} (h : i = j) :
+    (LinearEquiv.cast (R := R) (M := M) h).symm =
+      LinearEquiv.cast (R := R) (M := M) h.symm := by
+  subst h; rfl
+
+/-- Composing two `LinearEquiv.cast` equivalences yields the cast along the transitive equality. -/
+@[simp]
+theorem cast_trans {i j k : ι} (h₁ : i = j) (h₂ : j = k) :
+    (LinearEquiv.cast (R := R) (M := M) h₁).trans
+        (LinearEquiv.cast (R := R) (M := M) h₂) =
+      LinearEquiv.cast (R := R) (M := M) (h₁.trans h₂) := by
+  subst h₁ h₂; rfl
+
+/-- Applying two `LinearEquiv.cast` equivalences in succession collapses to a single cast. -/
+theorem cast_cast {i j k : ι} (h₁ : i = j) (h₂ : j = k) (x : M i) :
+    LinearEquiv.cast (R := R) (M := M) h₂ (LinearEquiv.cast (R := R) (M := M) h₁ x) =
+      LinearEquiv.cast (R := R) (M := M) (h₁.trans h₂) x := by
+  subst h₁ h₂; rfl
+
+/-- `LinearEquiv.cast` is independent of the equality proof. -/
+theorem cast_congr {i j : ι} (h₁ h₂ : i = j) (x : M i) :
+    LinearEquiv.cast (R := R) (M := M) h₁ x = LinearEquiv.cast (R := R) (M := M) h₂ x := rfl
+
+end Cast
+
+section FunCongrLeftPerm
+
+variable (R M : Type*) [Semiring R] [AddCommMonoid M] [Module R M] {σ : Type*}
+
+/-- Coordinate relabelling along the inverse of a product of permutations factors as the reverse
+composite of the individual relabellings. -/
+theorem funCongrLeft_mul_symm (a b : Equiv.Perm σ) (v : σ → M) :
+    funCongrLeft R M (a * b).symm v =
+      funCongrLeft R M a.symm (funCongrLeft R M b.symm v) := by
+  rw [Equiv.Perm.mul_def, Equiv.symm_trans, funCongrLeft_comp, trans_apply]
+
+/-- Coordinate relabelling along the inverse of the identity permutation is the identity linear
+equivalence. -/
+@[simp]
+theorem funCongrLeft_one_symm :
+    funCongrLeft R M (1 : Equiv.Perm σ).symm = refl R (σ → M) := by
+  rw [Equiv.Perm.one_def, Equiv.refl_symm, funCongrLeft_id]
+
+/-- Coordinate relabelling along `a⁻¹.symm` cancels relabelling along `a.symm`. -/
+theorem funCongrLeft_inv_symm_cancel (a : Equiv.Perm σ) (v : σ → M) :
+    funCongrLeft R M a⁻¹.symm (funCongrLeft R M a.symm v) = v := by
+  rw [← funCongrLeft_mul_symm, inv_mul_cancel, funCongrLeft_one_symm, refl_apply]
+
+/-- Coordinate relabelling along `a.symm` cancels relabelling along `a⁻¹.symm`. -/
+theorem funCongrLeft_inv_cancel (a : Equiv.Perm σ) (v : σ → M) :
+    funCongrLeft R M a.symm (funCongrLeft R M a⁻¹.symm v) = v := by
+  rw [← funCongrLeft_mul_symm, mul_inv_cancel, funCongrLeft_one_symm, refl_apply]
+
+end FunCongrLeftPerm
+
+/-- Every `R`-linear automorphism of a rank-one free `R`-module `ι → R` over a commutative semiring
+`R` is scalar multiplication by a unit of `R`. -/
+theorem exists_eq_smulOfUnit_of_unique {R ι : Type*} [CommSemiring R] [Unique ι]
+    (e : (ι → R) ≃ₗ[R] (ι → R)) : ∃ u : Rˣ, e = LinearEquiv.smulOfUnit u := by
+  let φ := LinearEquiv.funUnique ι R R
+  let e' : R ≃ₗ[R] R := (φ.symm.trans e).trans φ
+  obtain ⟨u, hu⟩ := e'.isUnit_apply_one
+  refine ⟨u, ?_⟩
+  have he' : (e' : R →ₗ[R] R) = ((LinearEquiv.smulOfUnit u : R ≃ₗ[R] R) : R →ₗ[R] R) :=
+    LinearMap.ext_ring (by simp [← hu, smulOfUnit, Units.smul_def])
+  ext x i
+  rw [Unique.eq_default i]
+  have hval : e x default = φ (e x) := (congrFun (LinearEquiv.funUnique_apply ι R R) (e x)).symm
+  have hx : φ (e x) = e' (φ x) := by simp [e']
+  rw [hval, hx]
+  simpa [φ, smulOfUnit] using LinearMap.congr_fun he' (φ x)
+
+/-- Every `ℤ`-linear automorphism of `ι → ℤ` (`Unique ι`) is `id` or `-id`. -/
+theorem toLinearMap_eq_id_or_neg_of_unique {ι : Type*} [Unique ι] (e : (ι → ℤ) ≃ₗ[ℤ] (ι → ℤ)) :
+    (e : (ι → ℤ) →ₗ[ℤ] (ι → ℤ)) = LinearMap.id ∨ (e : (ι → ℤ) →ₗ[ℤ] (ι → ℤ)) = -LinearMap.id := by
+  obtain ⟨u, rfl⟩ := e.exists_eq_smulOfUnit_of_unique
+  rcases Int.units_eq_one_or u with rfl | rfl <;>
+    [left; right] <;> exact LinearMap.ext fun x => by simp [smulOfUnit]
+
+/-- Conjugating an algebra homomorphism `φ` into `Module.End S M₁` along `e : M₁ ≃ₗ[S] M₂` equals
+`ψ` into `Module.End S M₂` exactly when `e` intertwines `φ a` with `ψ a` for every `a`. -/
+theorem conjAlgEquiv_toAlgHom_comp_eq_iff {R S A M₁ M₂ : Type*}
+    [CommSemiring R] [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂] [Module R M₂]
+    [Semiring S] [Module S M₁] [Module S M₂] [SMulCommClass S R M₁] [SMulCommClass S R M₂]
+    [SMul R S] [IsScalarTower R S M₁] [IsScalarTower R S M₂]
+    [Semiring A] [Algebra R A]
+    (e : M₁ ≃ₗ[S] M₂) (φ : A →ₐ[R] Module.End S M₁) (ψ : A →ₐ[R] Module.End S M₂) :
+    (e.conjAlgEquiv R).toAlgHom.comp φ = ψ ↔ ∀ a t, e (φ a t) = ψ a (e t) := by
+  refine ⟨fun h a t ↦ ?_, fun h ↦ AlgHom.ext fun a ↦ LinearMap.ext fun y ↦ ?_⟩
+  · simpa [LinearEquiv.conjAlgEquiv_apply] using
+      congrArg (fun f : A →ₐ[R] Module.End S M₂ ↦ f a (e t)) h
+  · obtain ⟨t, rfl⟩ := e.surjective y
+    simp [LinearEquiv.conjAlgEquiv_apply, h]
+
+/-- If two linear maps are intertwined by linear equivalences, `eR ∘ₗ g = f ∘ₗ eL`, then `f` is
+bijective if and only if `g` is bijective. -/
+theorem bijective_iff_of_comp_eq {R M₁ M₂ M₃ M₄ : Type*} [Semiring R]
+    [AddCommMonoid M₁] [AddCommMonoid M₂] [AddCommMonoid M₃] [AddCommMonoid M₄]
+    [Module R M₁] [Module R M₂] [Module R M₃] [Module R M₄]
+    {f : M₁ →ₗ[R] M₃} {g : M₂ →ₗ[R] M₄} (eL : M₂ ≃ₗ[R] M₁) (eR : M₄ ≃ₗ[R] M₃)
+    (h : eR.toLinearMap.comp g = f.comp eL.toLinearMap) :
+    Function.Bijective f ↔ Function.Bijective g := by
+  have hfn : ⇑eR ∘ ⇑g = ⇑f ∘ ⇑eL := by
+    rw [← coe_toLinearMap, ← coe_toLinearMap, ← LinearMap.coe_comp, ← LinearMap.coe_comp, h]
+  rw [← Function.Bijective.of_comp_iff' eR.bijective g, hfn,
+    Function.Bijective.of_comp_iff f eL.bijective]
+
 end LinearEquiv
+
+namespace Submodule
+
+/-- Following the identification `p ≃ q` of equal submodules by the inclusion of `q` is the
+inclusion of `p`. -/
+@[simp]
+theorem subtype_comp_ofEq {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {p q : Submodule R M} (h : p = q) :
+    q.subtype ∘ₗ (LinearEquiv.ofEq p q h).toLinearMap = p.subtype :=
+  LinearMap.ext fun x ↦ LinearEquiv.coe_ofEq_apply h x
+
+end Submodule
 
 namespace LinearMap
 

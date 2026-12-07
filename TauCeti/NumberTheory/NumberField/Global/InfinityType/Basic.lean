@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
+public import TauCeti.RingTheory.AlgebraicCharacter
 
 /-!
 # Infinity types of a number field
@@ -281,36 +282,38 @@ namespace AlgebraicInfinityType
 variable {K : Type*} [Field K]
 
 /-- The multiplicative monomial of an algebraic infinity type on global nonzero elements:
-`x ↦ ∏ σ, σ(x) ^ n σ`, with its nonzero value bundled as a complex unit. -/
+`x ↦ ∏ σ, σ(x) ^ n σ`, with its nonzero value bundled as a complex unit.
+
+This is the algebraic character `TauCeti.algebraicCharacter ℚ K ℂ`, with the ring embeddings
+`K → ℂ` read as `ℚ`-algebra maps. -/
 def embeddingCharacter [NumberField K] (n : AlgebraicInfinityType K) : Kˣ →* ℂˣ :=
-  ∏ σ : K →+* ℂ, Units.map σ.toMonoidHom ^ n σ
+  algebraicCharacter ℚ K ℂ (n ∘ (RingHom.equivRatAlgHom (R := K) (S := ℂ)).symm)
 
 /-- The zero algebraic infinity type gives the trivial embedding character. -/
 @[simp]
 theorem embeddingCharacter_zero [NumberField K] :
     embeddingCharacter (0 : AlgebraicInfinityType K) = 1 := by
-  ext x
-  simp [embeddingCharacter]
+  rw [embeddingCharacter, Pi.zero_comp, algebraicCharacter_zero]
 
 /-- Adding algebraic infinity types multiplies their embedding characters. -/
 @[simp]
 theorem embeddingCharacter_add [NumberField K] (n m : AlgebraicInfinityType K) :
     embeddingCharacter (n + m) = embeddingCharacter n * embeddingCharacter m := by
-  ext x
-  simp [embeddingCharacter, zpow_add, Finset.prod_mul_distrib]
+  simp only [embeddingCharacter, Pi.add_comp, algebraicCharacter_add]
 
 /-- Negating an algebraic infinity type inverts its embedding character. -/
 @[simp]
 theorem embeddingCharacter_neg [NumberField K] (n : AlgebraicInfinityType K) :
     embeddingCharacter (-n) = (embeddingCharacter n)⁻¹ := by
-  ext x
-  simp [embeddingCharacter, zpow_neg, Finset.prod_inv_distrib]
+  simp only [embeddingCharacter, Pi.neg_comp, algebraicCharacter_neg]
 
 /-- The embedding character evaluates as the monomial in the complex embeddings. -/
 @[simp]
 theorem coe_embeddingCharacter_apply [NumberField K] (n : AlgebraicInfinityType K) (x : Kˣ) :
     (n.embeddingCharacter x : ℂ) = ∏ σ : K →+* ℂ, σ (x : K) ^ n σ := by
-  simp [embeddingCharacter]
+  rw [embeddingCharacter, coe_algebraicCharacter_apply]
+  -- Reindex the product over `ℚ`-algebra maps by the ring embeddings they come from.
+  exact Fintype.prod_equiv (RingHom.equivRatAlgHom (R := K) (S := ℂ)).symm _ _ fun _ ↦ rfl
 
 /-- The continuous infinity type associated to an algebraic infinity type.  At a real place the
 integer exponent gives both the modulus exponent and its parity.  At a complex place, exponents
@@ -318,12 +321,12 @@ integer exponent gives both the modulus exponent and its parity.  At a complex p
 frequency `a - b`. -/
 def toContinuous : AlgebraicInfinityType K →+ ContinuousInfinityType K where
   toFun n :=
-    { realExponent := fun w ↦ n w.1.embedding
-      realParity := fun w ↦ n w.1.embedding
+    { realExponent := fun w ↦ n w.val.embedding
+      realParity := fun w ↦ n w.val.embedding
       complexExponent := fun w ↦
-        n w.1.embedding + n (ComplexEmbedding.conjugate w.1.embedding)
+        n w.val.embedding + n (ComplexEmbedding.conjugate w.val.embedding)
       complexAngularFrequency := fun w ↦
-        n w.1.embedding - n (ComplexEmbedding.conjugate w.1.embedding) }
+        n w.val.embedding - n (ComplexEmbedding.conjugate w.val.embedding) }
   map_zero' := by ext <;> simp
   map_add' _ _ := by ext <;> simp <;> ring
 
@@ -332,14 +335,14 @@ embedding. -/
 @[simp]
 theorem toContinuous_realExponent (n : AlgebraicInfinityType K)
     (w : {w : InfinitePlace K // w.IsReal}) :
-    (toContinuous n).realExponent w = n w.1.embedding :=
+    (toContinuous n).realExponent w = n w.val.embedding :=
   (rfl)
 
 /-- The real parity of an algebraic infinity type is its embedding exponent modulo two. -/
 @[simp]
 theorem toContinuous_realParity (n : AlgebraicInfinityType K)
     (w : {w : InfinitePlace K // w.IsReal}) :
-    (toContinuous n).realParity w = n w.1.embedding :=
+    (toContinuous n).realParity w = n w.val.embedding :=
   (rfl)
 
 /-- The complex modulus exponent of an algebraic infinity type is the sum of its two conjugate
@@ -348,7 +351,7 @@ embedding exponents. -/
 theorem toContinuous_complexExponent (n : AlgebraicInfinityType K)
     (w : {w : InfinitePlace K // w.IsComplex}) :
     (toContinuous n).complexExponent w =
-      n w.1.embedding + n (ComplexEmbedding.conjugate w.1.embedding) :=
+      n w.val.embedding + n (ComplexEmbedding.conjugate w.val.embedding) :=
   (rfl)
 
 /-- The complex angular frequency of an algebraic infinity type is the difference of its two
@@ -357,7 +360,7 @@ conjugate embedding exponents. -/
 theorem toContinuous_complexAngularFrequency (n : AlgebraicInfinityType K)
     (w : {w : InfinitePlace K // w.IsComplex}) :
     (toContinuous n).complexAngularFrequency w =
-      n w.1.embedding - n (ComplexEmbedding.conjugate w.1.embedding) :=
+      n w.val.embedding - n (ComplexEmbedding.conjugate w.val.embedding) :=
   (rfl)
 
 /-- Algebraic infinity types are determined by their associated continuous infinity types. -/

@@ -1,0 +1,96 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Logic.Equiv.Basic
+
+/-!
+# Bounded-index prefix equivalences for dependent sums over `ℕ`
+
+For a family `β : ℕ → Type*`, restricting `Σ m : ℕ, β m` to indices `m ≤ k` produces finite-prefix
+dependent sums `{p : Σ m : ℕ, β m // p.1 ≤ k}`. At `k = 0` this subtype is equivalent to the
+initial fiber `β 0` (`Equiv.sigmaFstLeZeroEquiv`), and at `k + 1` it splits into the prefix up to
+`k` together with the new fiber `β (k + 1)` (`Equiv.sigmaFstLeSuccEquiv`). Similarly, for a family
+`β : Fin (k + 1) → Type*`, `Equiv.sigmaFinSucc` splits `Σ i : Fin (k + 1), β i` into the initial
+fiber `β 0` and the tail `Σ i : Fin k, β i.succ`. These recurrences identify stagewise cumulative
+cell or generator index sets along sequential towers.
+-/
+
+public section
+
+namespace Equiv
+
+/-- Elements of `Σ m : ℕ, β m` with `m ≤ 0` correspond to elements of `β 0`. -/
+def sigmaFstLeZeroEquiv (β : ℕ → Type*) : {p : Σ m : ℕ, β m // p.1 ≤ 0} ≃ β 0 :=
+  (subtypeEquivRight fun _ ↦ Nat.le_zero).trans (sigmaSubtype 0)
+
+@[simp] theorem sigmaFstLeZeroEquiv_apply_zero {β : ℕ → Type*} (x : β 0) :
+    sigmaFstLeZeroEquiv β ⟨⟨0, x⟩, Nat.le_refl 0⟩ = x := (rfl)
+
+@[simp] theorem sigmaFstLeZeroEquiv_symm_apply {β : ℕ → Type*} (x : β 0) :
+    (sigmaFstLeZeroEquiv β).symm x = ⟨⟨0, x⟩, Nat.le_refl 0⟩ := (rfl)
+
+/-- Elements of `Σ m : ℕ, β m` with `m ≤ k + 1` split into those with `m ≤ k` and `β (k + 1)`. -/
+def sigmaFstLeSuccEquiv (β : ℕ → Type*) (k : ℕ) :
+    {p : Σ m : ℕ, β m // p.1 ≤ k + 1} ≃ {p : Σ m : ℕ, β m // p.1 ≤ k} ⊕ β (k + 1) where
+  toFun p := if hp : p.val.1 ≤ k then Sum.inl ⟨p.val, hp⟩
+    else Sum.inr (Nat.le_antisymm p.property (Nat.gt_of_not_le hp) ▸ p.val.2)
+  invFun | Sum.inl p => ⟨p.val, Nat.le_succ_of_le p.property⟩ | Sum.inr x => ⟨⟨k + 1, x⟩,
+      Nat.le_refl _⟩
+  left_inv := fun ⟨⟨m, _⟩, hm⟩ ↦ by
+    by_cases hmk : m ≤ k
+    · simp [hmk]
+    · obtain rfl := Nat.le_antisymm hm (Nat.gt_of_not_le hmk); simp [Nat.not_succ_le_self]
+  right_inv | Sum.inl ⟨_, hp⟩ => by simp [hp] | Sum.inr _ => by simp [Nat.not_succ_le_self]
+
+@[simp] theorem sigmaFstLeSuccEquiv_apply_of_le {β : ℕ → Type*} {k : ℕ}
+    (p : Σ m : ℕ, β m) (hp : p.1 ≤ k) :
+    sigmaFstLeSuccEquiv β k ⟨p, Nat.le_succ_of_le hp⟩ = Sum.inl ⟨p, hp⟩ := by
+  simp [sigmaFstLeSuccEquiv, hp]
+
+@[simp] theorem sigmaFstLeSuccEquiv_apply_self {β : ℕ → Type*} (k : ℕ) (x : β (k + 1)) :
+    sigmaFstLeSuccEquiv β k ⟨⟨k + 1, x⟩, Nat.le_refl (k + 1)⟩ = Sum.inr x := by
+  simp [sigmaFstLeSuccEquiv, Nat.not_succ_le_self]
+
+@[simp] theorem sigmaFstLeSuccEquiv_symm_inl {β : ℕ → Type*} {k : ℕ}
+    (p : {p : Σ m : ℕ, β m // p.1 ≤ k}) :
+    (sigmaFstLeSuccEquiv β k).symm (Sum.inl p) = ⟨p.val, Nat.le_succ_of_le p.property⟩ := (rfl)
+
+@[simp] theorem sigmaFstLeSuccEquiv_symm_inr {β : ℕ → Type*} (k : ℕ) (x : β (k + 1)) :
+    (sigmaFstLeSuccEquiv β k).symm (Sum.inr x) = ⟨⟨k + 1, x⟩, Nat.le_refl (k + 1)⟩ := (rfl)
+
+/-- Splitting a dependent sum indexed by `Fin (k + 1)` into the `0`-th fiber and the remaining `k`
+fibers indexed by `Fin k`. -/
+def sigmaFinSucc {k : ℕ} (β : Fin (k + 1) → Type*) :
+    (Σ i : Fin (k + 1), β i) ≃ β 0 ⊕ Σ i : Fin k, β i.succ where
+  toFun p := Fin.cases (motive := fun i ↦ β i → β 0 ⊕ Σ j : Fin k, β j.succ)
+    Sum.inl (fun j x ↦ Sum.inr ⟨j, x⟩) p.fst p.snd
+  invFun
+    | Sum.inl x => ⟨0, x⟩
+    | Sum.inr q => ⟨q.fst.succ, q.snd⟩
+  left_inv := fun ⟨i, x⟩ ↦ Fin.cases (fun _ ↦ rfl) (fun _ _ ↦ rfl) i x
+  right_inv
+    | Sum.inl _ => rfl
+    | Sum.inr ⟨_, _⟩ => rfl
+
+/-- Applying `Equiv.sigmaFinSucc` to an element of the `0`-th fiber gives `Sum.inl`. -/
+@[simp] theorem sigmaFinSucc_apply_zero {k : ℕ} (β : Fin (k + 1) → Type*) (x : β 0) :
+    sigmaFinSucc β ⟨0, x⟩ = Sum.inl x := (rfl)
+
+/-- Applying `Equiv.sigmaFinSucc` to an element of the `j.succ`-th fiber gives `Sum.inr`. -/
+@[simp] theorem sigmaFinSucc_apply_succ {k : ℕ} (β : Fin (k + 1) → Type*) (j : Fin k)
+    (x : β j.succ) : sigmaFinSucc β ⟨j.succ, x⟩ = Sum.inr ⟨j, x⟩ := (rfl)
+
+/-- Applying `(Equiv.sigmaFinSucc β).symm` to `Sum.inl x` recovers `⟨0, x⟩`. -/
+@[simp] theorem sigmaFinSucc_symm_inl {k : ℕ} (β : Fin (k + 1) → Type*) (x : β 0) :
+    (sigmaFinSucc β).symm (Sum.inl x) = ⟨0, x⟩ := (rfl)
+
+/-- Applying `(Equiv.sigmaFinSucc β).symm` to `Sum.inr q` recovers `⟨q.fst.succ, q.snd⟩`. -/
+@[simp] theorem sigmaFinSucc_symm_inr {k : ℕ} (β : Fin (k + 1) → Type*)
+    (q : Σ j : Fin k, β j.succ) :
+    (sigmaFinSucc β).symm (Sum.inr q) = ⟨q.fst.succ, q.snd⟩ := (rfl)
+
+end Equiv

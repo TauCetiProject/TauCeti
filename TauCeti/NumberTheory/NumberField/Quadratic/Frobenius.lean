@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.ComplexConjugation.Basic
 public import TauCeti.NumberTheory.NumberField.Frobenius
 public import TauCeti.NumberTheory.NumberField.Quadratic.Basic
+public import TauCeti.NumberTheory.QuadraticOrder.PrimeIdeal
+import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.NumberTheory.Multiquadratic.Frobenius
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 
 /-!
 # Frobenius in a quadratic number field
@@ -18,7 +22,13 @@ quadratic residue at that prime. This identifies the automorphism, rather than
 only its action on the chosen square root.
 
 This is the singleton case of `NumberField.isArithFrobAt_multiquadratic_eq_one_iff`,
-applied to Mathlib's chosen arithmetic Frobenius.
+applied to Mathlib's chosen arithmetic Frobenius. Comparing with the presented order `ℤ[√d]`, the
+Frobenius is nontrivial exactly when `(p)` is maximal in `ℤ[√d]`
+(`arithFrobAt_ne_one_iff_isMaximal_span_natCast`), which is the hypothesis of the integral
+Frobenius congruence `QuadraticAlgebra.frobenius_congruence`.
+
+At an inert prime of an imaginary quadratic field, the nontrivial Frobenius is
+complex conjugation at any complex place of the field.
 
 The splitting interpretation is the quadratic case of the Frobenius splitting
 law in Neukirch, *Algebraic Number Theory*, Chapter I, §10.
@@ -50,7 +60,47 @@ theorem arithFrobAt_eq_one_iff_legendreSym_eq_one [IsGalois ℚ K]
     (fun _ => NumberField.coe_gen_sq hmin) htop hodd (fun _ => hd) Q
     (IsArithFrobAt.arithFrobAt ℤ (K ≃ₐ[ℚ] K) Q)
 
+/-- **Comparison with the presented order.** In a Galois quadratic field `ℚ(θ)` with `θ² = d` and
+at an odd prime `p ∤ d`, the arithmetic Frobenius at a prime above `p` is nontrivial exactly when
+`(p)` is maximal in the presented order `ℤ[√d]`, that is, exactly when `d` is not a square modulo
+`p` (`QuadraticAlgebra.isMaximal_span_natCast_iff_not_isSquare`). -/
+theorem arithFrobAt_ne_one_iff_isMaximal_span_natCast [IsGalois ℚ K]
+    (hmin : minpoly ℤ θ = X ^ 2 - C d)
+    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (hodd : p ≠ 2) (hd : ¬ (p : ℤ) ∣ d)
+    (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (Ideal.span {(p : ℤ)})]
+    [Finite (𝓞 K ⧸ Q)] :
+    arithFrobAt ℤ (K ≃ₐ[ℚ] K) Q ≠ 1 ↔
+      (Ideal.span {(p : QuadraticAlgebra ℤ d 0)}).IsMaximal := by
+  rw [Ne, arithFrobAt_eq_one_iff_legendreSym_eq_one hmin hgen hodd hd Q,
+    legendreSym.eq_one_iff p (by rwa [Ne, ZMod.intCast_zmod_eq_zero_iff_dvd]),
+    QuadraticAlgebra.isMaximal_span_natCast_iff_not_isSquare]
+
 end TauCeti.NumberField
+
+namespace Ideal
+
+open NumberField (InfinitePlace)
+open TauCeti.NumberField (complexConjugationAt complexConjugationAt_ne_one)
+
+/-- At a nonzero prime of residue degree two in an imaginary quadratic field, complex
+conjugation at `w` is arithmetic Frobenius. -/
+theorem isArithFrobAt_complexConjugationAt_of_inert {K : Type*} [Field K] [NumberField K]
+    [Algebra.IsQuadraticExtension ℚ K] (P : Ideal (𝓞 K)) [P.IsPrime] (hP : P ≠ ⊥)
+    (hdeg : P.inertiaDeg ℤ = 2) (w : InfinitePlace K) (hw : w.IsRamified ℚ) :
+    IsArithFrobAt ℤ (complexConjugationAt ℚ w hw) P := by
+  obtain ⟨τ, hτ⟩ := NumberField.exists_isArithFrobAt ℚ P hP
+  have hτ' := (isArithFrobAt_ringOfIntegers_rat_iff τ P).mp hτ
+  have hne : τ ≠ 1 := by
+    intro h
+    have hdvd := P.inertiaDeg_dvd_orderOf hτ'
+    rw [h, orderOf_one, hdeg] at hdvd
+    exact (by decide : ¬ 2 ∣ 1) hdvd
+  rcases Algebra.IsQuadraticExtension.algEquiv_eq_one_or_eq ℚ K
+    (complexConjugationAt_ne_one ℚ w hw) τ with h | h
+  · exact (hne h).elim
+  · exact h ▸ hτ'
+
+end Ideal
 
 end
 end

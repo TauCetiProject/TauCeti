@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
+public import TauCeti.Geometry.Manifold.ExtChartAt
 public import Mathlib.Topology.Compactness.LocallyCompact
 public import Mathlib.Topology.Hom.ContinuousEval
 public import Mathlib.Topology.UniformSpace.UniformConvergence
@@ -18,9 +19,10 @@ For a locally compact source model, local compactness gives a compact chart neig
 each point, so a coordinate derivative of a map is continuous jointly in the map and the chart
 point: `ContMDiffMap.tendsto_iteratedFDerivWithin_extChartAt`. In order zero this is the
 continuity of evaluation jointly in the map and the source point, which is what the natural
-action of the diffeomorphism group on its manifold needs. In higher order it is the input for
-continuity of composition. On a compact subset of a chart target the convergence is uniform
-(`ContMDiffMap.tendstoUniformlyOn_iteratedFDerivWithin_extChartAt`, which needs no local
+action of the diffeomorphism group on its manifold needs. It also gives the continuous forgetful
+map `ContMDiffMap.forgetManifoldWeakWhitney` to the compact-open topology. In higher order it is
+the input for continuity of composition. On compact subsets of a chart target the convergence is
+uniform (`ContMDiffMap.tendstoUniformlyOn_iteratedFDerivWithin_extChartAt`, which needs no local
 compactness): every chartwise `C^m` neighbourhood of a map on a compact coordinate set, for
 `m ≤ n`, is a weak Whitney neighbourhood.
 
@@ -95,10 +97,6 @@ private theorem eventually_mem_source_and_iteratedFDerivWithin_mem {f₀ : C^n�
           (extChartAt I x).target p.2 ∈ V := by
   set φ := extChartAt I x
   set ψ := extChartAt J y
-  let : LocallyCompactSpace φ.target := by
-    rw [extChartAt_target]
-    exact ((chartAt H x).open_target.preimage I.continuous_symm).isLocallyClosed.inter
-      I.isClosed_range.isLocallyClosed |>.locallyCompactSpace
   obtain ⟨W, hWV, hW, hW₀⟩ := mem_nhds_iff.mp hV
   -- Near `w₀`, the map `f₀` passes the test with the open set `W`.
   have hA : {v | f₀ (φ.symm v) ∈ ψ.source ∧
@@ -113,7 +111,7 @@ private theorem eventually_mem_source_and_iteratedFDerivWithin_mem {f₀ : C^n�
     (isOpen_chartJetSet x y m hm hCc hW).mem_nhds (mem_chartJetSet.mpr fun z hz ↦ hCA hz)
   have hC' : Subtype.val '' C ∈ 𝓝[φ.target] w₀ := by
     have h := image_mem_map (m := Subtype.val) hC
-    rwa [map_nhds_subtype_val] at h
+    rwa [map_nhds_subtypeVal] at h
   filter_upwards [prod_mem_prod hT hC'] with ⟨f, v⟩ ⟨hf, z, hz, hzv⟩
   obtain rfl := hzv
   obtain ⟨h₁, h₂⟩ := mem_chartJetSet.mp hf z hz
@@ -241,6 +239,23 @@ theorem continuous_eval_manifoldWeakWhitney :
     rw [extChartAt_to_inv] at h
     exact h.congr' (hsrc.mono fun _ h ↦ ψ.left_inv h)
   exact (hval.comp hφ).congr' (hsymm.mono fun _ h ↦ by simp only [Function.comp_apply, h])
+
+/-- The continuous forgetful map from the weak Whitney topology to the compact-open topology. -/
+def forgetManifoldWeakWhitney : C(C^n⟮I, M; J, N⟯, C(M, N)) :=
+  ⟨ContinuousMap.ofClass,
+    ContinuousMap.continuous_of_continuous_uncurry _ continuous_eval_manifoldWeakWhitney⟩
+
+/-- Forgetting the differentiability of a map preserves its values. -/
+@[simp]
+theorem forgetManifoldWeakWhitney_apply (f : C^n⟮I, M; J, N⟯) (x : M) :
+    forgetManifoldWeakWhitney f x = f x :=
+  (rfl)
+
+/-- The constant regular map has the constant underlying continuous map. -/
+@[simp]
+theorem forgetManifoldWeakWhitney_const (x : N) :
+    forgetManifoldWeakWhitney (const x : C^n⟮I, M; J, N⟯) = ContinuousMap.const M x :=
+  ContinuousMap.ext fun a ↦ forgetManifoldWeakWhitney_apply (const x) a
 
 /-- Uniform closeness of values on a compact set, up to a continuous tolerance which is positive
 there, is a neighbourhood condition for the manifold weak Whitney topology. -/

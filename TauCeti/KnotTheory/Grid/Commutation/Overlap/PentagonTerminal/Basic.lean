@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Grid.Commutation.Overlap.Basic
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!
 # Terminal-side recuts of a pentagon followed by a rectangle
@@ -144,8 +146,6 @@ private theorem recutTerminal_toRectangleDecomposition
     exact ((D.terminalRecut_data hcommon hcol hp hr).2.2.1.trans
       D.pentagon.right_eq).symm
   · simp only [toRectangleDecomposition_second_left]
-    rfl
-  · simp only [toRectangleDecomposition_second_right]
     rfl
 
 /-- The terminal promotion really recuts the underlying two-step domain. -/

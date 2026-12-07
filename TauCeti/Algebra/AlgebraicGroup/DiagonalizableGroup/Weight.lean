@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
+public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 
 /-!
 # Weight spaces by corestriction to a monoid algebra
@@ -48,6 +49,9 @@ specialization to the adjoint representation.
   along `q : X →* Y` sums the weight submodules over the fibres of `q`.
 * `TauCeti.DiagonalizableGroup.mem_weightSpace_iff_endOfPoint`: the universal point detects
   membership in a weight space.
+* `TauCeti.DiagonalizableGroup.weightSpace_eq_comap_of_injective`: an injective comodule morphism
+  pulls the weight submodules of its target back to those of its source; for a subcomodule this is
+  `TauCeti.DiagonalizableGroup.weightSpace_subcomodule`.
 * `TauCeti.DiagonalizableGroup.endOfPoint_tmul_of_mem_weightSpace`: a monoid-algebra point acts on
   the `x`-weight submodule by multiplication by its value on `x`; for a commutative group `X`,
   this is the corresponding action of a point of `D(X)`.
@@ -135,18 +139,16 @@ theorem finite_setOf_weightSpace_ne_bot [Module.Finite R V] (π : C →ₗc[R] M
 For commutative groups this is the restriction of a representation along `D(Y) → D(X) → G`. -/
 theorem weightSpace_mapDomainBialgHom_comp [Monoid X] {Y : Type*} [Monoid Y]
     (π : C →ₗc[R] MonoidAlgebra R X) (q : X →* Y) (y : Y) :
-    weightSpace V ((MonoidAlgebra.mapDomainBialgHom R q :
-        MonoidAlgebra R X →ₗc[R] MonoidAlgebra R Y).comp π) y =
+    weightSpace V ((MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom.comp π) y =
       ⨆ x ∈ q ⁻¹' {y}, weightSpace V π x := by
-  set π' := (MonoidAlgebra.mapDomainBialgHom R q :
-    MonoidAlgebra R X →ₗc[R] MonoidAlgebra R Y).comp π
+  set π' := (MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom.comp π
   -- An `x`-weight vector for `π` is a `q x`-weight vector for `π'`.
   have hle (x : X) : weightSpace V π x ≤ weightSpace V π' (q x) := fun v hv ↦ by
     rw [mem_weightSpace, ← LinearMap.lTensor_def] at hv ⊢
-    -- `CoalgHom.comp_toLinearMap` is stated for the coercion to linear maps; restate it for
-    -- `toLinearMap`, which is what `mem_weightSpace` produces.
-    rw [show π'.toLinearMap = (MonoidAlgebra.mapDomainBialgHom R q).toLinearMap ∘ₗ π.toLinearMap
-      from CoalgHom.comp_toLinearMap _ _, LinearMap.lTensor_comp_apply, hv, LinearMap.lTensor_tmul]
+    -- The linear map underlying a composite of coalgebra morphisms is the composite.
+    rw [show π'.toLinearMap =
+        (MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom.toLinearMap ∘ₗ π.toLinearMap
+      from rfl, LinearMap.lTensor_comp_apply, hv, LinearMap.lTensor_tmul]
     exact congrArg (v ⊗ₜ[R] ·) (MonoidAlgebra.mapDomainBialgHom_single q x 1)
   refine le_antisymm (fun v hv ↦ ?_) (iSup₂_le fun x hx ↦ by
     rw [Set.mem_preimage, Set.mem_singleton_iff] at hx
@@ -190,10 +192,10 @@ theorem endOfPoint_tmul_comp (π : C →ₐc[R] MonoidAlgebra R X)
     Comodule.endOfPoint V (f.comp (π : C →ₐ[R] MonoidAlgebra R X)) (a ⊗ₜ[R] v) =
       a • TensorProduct.comm R V A
         (LinearMap.lTensor V f.toLinearMap
-          (TensorProduct.map LinearMap.id (π : C →ₗc[R] MonoidAlgebra R X).toLinearMap
+          (TensorProduct.map LinearMap.id π.toCoalgHom.toLinearMap
             (Comodule.coact (R := R) (C := C) (M := V) v))) := by
   have hπ : (π : C →ₐ[R] MonoidAlgebra R X).toLinearMap =
-      (π : C →ₗc[R] MonoidAlgebra R X).toLinearMap := by
+      π.toCoalgHom.toLinearMap := by
     rw [CoalgHom.toLinearMap_eq_ofClass]
     exact BialgHom.toAlgHom_toLinearMap π
   rw [Comodule.endOfPoint_tmul]
@@ -226,13 +228,46 @@ question is the composite of the homomorphism `D(X) → G` with the given point 
 coordinate morphism is `f ∘ π`. -/
 theorem endOfPoint_tmul_of_mem_weightSpace (π : C →ₐc[R] MonoidAlgebra R X)
     (f : MonoidAlgebra R X →ₐ[R] A) (a : A) {x : X} {v : V}
-    (hv : v ∈ weightSpace V (π : C →ₗc[R] MonoidAlgebra R X) x) :
+    (hv : v ∈ weightSpace V π.toCoalgHom x) :
     Comodule.endOfPoint V (f.comp (π : C →ₐ[R] MonoidAlgebra R X)) (a ⊗ₜ[R] v) =
       (a * f (MonoidAlgebra.single x (1 : R))) ⊗ₜ[R] v := by
   rw [endOfPoint_tmul_comp, mem_weightSpace.mp hv]
   simp [TensorProduct.smul_tmul']
 
 end Points
+
+section Subcomodule
+
+variable {R : Type*} [CommSemiring R]
+variable {C : Type*} [AddCommMonoid C] [Module R C] [Coalgebra R C]
+variable {X : Type*}
+variable {V W : Type*} [AddCommMonoid V] [Module R V] [Comodule R C V]
+  [AddCommMonoid W] [Module R W] [Comodule R C W]
+
+/-- **An injective comodule morphism identifies the weight submodules of its source with the
+preimages of those of its target.** Corestricted along `π`, the morphism commutes with the weight
+projections, and an injective one detects when a vector is fixed by them. -/
+theorem weightSpace_eq_comap_of_injective (π : C →ₗc[R] MonoidAlgebra R X)
+    (f : Comodule.Hom R C W V) (hf : Function.Injective f) (x : X) :
+    weightSpace W π x = (weightSpace V π x).comap f.toLinearMap := by
+  let : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict (M := V) π
+  let : Comodule R (MonoidAlgebra R X) W := Comodule.Corestrict (M := W) π
+  rw [weightSpace_eq_comoduleWeightSpace, weightSpace_eq_comoduleWeightSpace,
+    ← Comodule.corestrictHom_toLinearMap π f]
+  exact (Comodule.corestrictHom π f).weightSpace_eq_comap_of_injective
+    (fun a b h ↦ hf (by simpa only [Comodule.corestrictHom_apply] using h)) x
+
+variable [Module.Flat R C]
+
+/-- The weight submodules of a subcomodule, with its inherited coaction, are the traces on it of
+the weight submodules of the ambient comodule. -/
+@[simp]
+theorem weightSpace_subcomodule (N : Subcomodule R C V) (π : C →ₗc[R] MonoidAlgebra R X)
+    (x : X) : weightSpace N π x = (weightSpace V π x).comap (SMulMemClass.subtype N) := by
+  rw [weightSpace_eq_comap_of_injective π (Subcomodule.subtype N)
+    (Subcomodule.subtype_injective N) x, Subcomodule.subtype_toLinearMap]
+
+end Subcomodule
 
 section MatrixCoefficient
 

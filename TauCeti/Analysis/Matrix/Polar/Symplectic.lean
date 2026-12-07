@@ -43,6 +43,8 @@ symmetric matrix `S ^ s`.
 * `SymplecticGroup.sqrt_mul_star_mem`: the positive factor `√(A Aᴴ)` of a symplectic matrix is
   symplectic.
 * `SymplecticGroup.polarUnitary_mem`: the unitary factor of a symplectic matrix is symplectic.
+* `Matrix.exists_mem_unitaryGroup_mem_symplecticGroup_mul_eq_mul`: unitary matrices intertwined by
+  a symplectic matrix are intertwined by a unitary symplectic matrix.
 * `SymplecticGroup.rpow_neg_eq_J_conj_rpow`: for a real symplectic matrix `S`,
   `S ^ (-s) = J S ^ s J⁻¹`.
 * `SymplecticGroup.rpow_mem`: every real power of a positive semidefinite real symplectic matrix is
@@ -111,7 +113,21 @@ theorem polarUnitary_mem {A : GL (l ⊕ l) 𝕜}
     rw [star_eq_conjTranspose (U : Matrix (l ⊕ l) (l ⊕ l) 𝕜), conjTranspose_transpose,
       ← UnitaryGroup.map_star_coe, ← h]
     simp [coe_unitaryJ]
-  exact mem_of_J_conj_eq_transpose (Unitary.star_mul_self_of_mem U.2) (by rwa [J_inv, ← star_J])
+  exact mem_of_J_conj_eq_transpose (Unitary.star_mul_self_of_mem U.property) (by rwa [J_inv,
+      ← star_J])
+
+/-- **Unitary matrices conjugate by a symplectic matrix are conjugate by a unitary symplectic
+matrix.** Over `ℝ` or `ℂ`, if a symplectic matrix `P` intertwines unitary matrices, `M P = P N`,
+then so does the unitary factor `W` of its polar decomposition, which is unitary and
+symplectic. -/
+theorem _root_.Matrix.exists_mem_unitaryGroup_mem_symplecticGroup_mul_eq_mul
+    {M N P : Matrix (l ⊕ l) (l ⊕ l) 𝕜}
+    (hM : M ∈ unitaryGroup (l ⊕ l) 𝕜) (hN : N ∈ unitaryGroup (l ⊕ l) 𝕜)
+    (hP : P ∈ symplecticGroup l 𝕜) (h : M * P = P * N) :
+    ∃ W ∈ unitaryGroup (l ⊕ l) 𝕜, W ∈ symplecticGroup l 𝕜 ∧ M * W = W * N := by
+  obtain ⟨P, rfl⟩ := (isUnit_iff_isUnit_det P).2 (symplectic_det hP)
+  exact ⟨P.polarUnitary, P.polarUnitary.prop, polarUnitary_mem hP,
+    (P.polarUnitary_mul_eq_mul_polarUnitary_of_mem_unitary hN hM h.symm).symm⟩
 
 /-- **The positive polar factor of a symplectic matrix is symplectic.** If `A` is symplectic over
 `ℝ` or `ℂ`, then so is `√(A Aᴴ)`. -/

@@ -16,6 +16,8 @@ A fixed-point-free involution and a partition into two-element blocks encode the
 matching. `TauCeti.PerfectMatching.pairingEquiv` converts between these encodings on any
 finite type. Its forward map is the orbit partition, with block `{a, D.val a}` at `a`;
 its inverse sends a point to the unique other point of its block.
+`TauCeti.PerfectMatching.toFinpartition_congr` describes how this orbit partition
+pulls back along the inverse of a relabelling equivalence.
 
 The conversion and its characteristic block formulas require no order on the underlying
 finite type. Noncrossing compatibility is developed in
@@ -106,6 +108,16 @@ theorem part_toFinpartition (D : PerfectMatching α) (a : α) :
   · exact Or.inl h.symm
   · exact Or.inr ((D.apply_eq_comm).mp h.symm).symm
 
+/-- Relabelling a perfect matching by `e` pulls its pair partition back along `e.symm`. -/
+theorem toFinpartition_congr {β : Type*} [Fintype β] [DecidableEq β]
+    (e : α ≃ β) (D : PerfectMatching α) :
+    (congr e D).toFinpartition =
+      (D.toFinpartition.copy (image_univ_equiv e.symm).symm).comap e.symm := by
+  apply Finpartition.ext_of_part
+  intro b _
+  simp only [Finpartition.part_comap_copy_equiv, part_toFinpartition, congr_val_apply,
+    Equiv.symm_symm, map_insert, map_singleton, Equiv.toEmbedding_apply, Equiv.apply_symm_apply]
+
 /-- Every block of the orbit partition of a perfect matching has two elements. -/
 theorem isPairing_toFinpartition (D : PerfectMatching α) : D.toFinpartition.IsPairing := by
   rw [Finpartition.isPairing_iff_part]
@@ -116,9 +128,7 @@ theorem isPairing_toFinpartition (D : PerfectMatching α) : D.toFinpartition.IsP
 @[simp]
 theorem toPerfectMatching_toFinpartition (D : PerfectMatching α) :
     D.isPairing_toFinpartition.toPerfectMatching = D := by
-  apply Subtype.ext
-  apply Equiv.ext
-  intro a
+  ext a
   exact (D.isPairing_toFinpartition.toPerfectMatching_apply_eq_iff a _).mpr
     ⟨by simp, D.apply_ne a⟩
 
@@ -135,9 +145,9 @@ theorem _root_.Finpartition.IsPairing.toFinpartition_toPerfectMatching
 on the finite underlying type. -/
 def pairingEquiv : PerfectMatching α ≃ {P : Finpartition (univ : Finset α) // P.IsPairing} where
   toFun D := ⟨D.toFinpartition, D.isPairing_toFinpartition⟩
-  invFun P := P.2.toPerfectMatching
+  invFun P := P.property.toPerfectMatching
   left_inv := toPerfectMatching_toFinpartition
-  right_inv P := Subtype.ext P.2.toFinpartition_toPerfectMatching
+  right_inv P := Subtype.ext P.property.toFinpartition_toPerfectMatching
 
 /-- The forward conversion of the equivalence is the orbit partition. -/
 @[simp]
@@ -147,7 +157,7 @@ theorem pairingEquiv_apply_coe (D : PerfectMatching α) :
 /-- The inverse conversion sends each point to its distinct block partner. -/
 @[simp]
 theorem pairingEquiv_symm_apply (P : {P : Finpartition (univ : Finset α) // P.IsPairing}) :
-    pairingEquiv.symm P = P.2.toPerfectMatching := (rfl)
+    pairingEquiv.symm P = P.property.toPerfectMatching := (rfl)
 
 end Finite
 

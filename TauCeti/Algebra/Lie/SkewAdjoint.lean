@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.SkewAdjoint
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.Algebra.Lie.Killing.DualBasis
+public import TauCeti.LinearAlgebra.Matrix.SkewAdjoint
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 
 import Mathlib.Tactic.LinearCombination
@@ -65,8 +66,13 @@ composite is not built here.
 
 * `TauCeti.mem_skewAdjointMatricesLieSubalgebra_toMatrix_iff`: matrix skew-adjointness for a Gram
   matrix is equivalent to basis-free skew-adjointness.
+* `TauCeti.mem_skewAdjointMatricesLieSubalgebra_iff_transposeConj_eq_neg`: for invertible `J`,
+  membership in `skewAdjointMatricesLieSubalgebra J` is `J.transposeConj A = -A`, that is,
+  `J⁻¹ * Aᵀ * J = -A`.
 * `skewAdjointLieSubalgebra.apply_left`: a skew-adjoint endomorphism moves across its
   form with a sign change, `B (A u) w = -B u (A w)`.
+* `skewAdjointLieSubalgebra.exists_apply_self_ne_zero`: a nonzero skew-adjoint endomorphism
+  of a nondegenerate alternating form has a nonzero diagonal pairing when two is regular.
 * `skewAdjointLieSubalgebra.eq_zero_of_isSelfAdjoint`: an endomorphism skew-adjoint and
   self-adjoint for a left-separating form vanishes.
 * `TauCeti.LieAlgebra.ad_mem_skewAdjointSubmodule`: invariance of a form is skew-adjointness of the
@@ -170,15 +176,51 @@ theorem coe_skewAdjointLieEquivOfBasis_apply (b : Module.Basis n R M) (B : Bilin
 
 end Basis
 
+open Matrix in
+/-- For an invertible `J`, a matrix lies in the Lie algebra of matrices skew-adjoint for `J`
+exactly when `J.transposeConj A = -A`, that is, `J⁻¹ * Aᵀ * J = -A`. -/
+theorem mem_skewAdjointMatricesLieSubalgebra_iff_transposeConj_eq_neg {R : Type u}
+    [CommRing R] {n : Type w} [Fintype n] [DecidableEq n] {J A : Matrix n n R} (hJ : IsUnit J) :
+    A ∈ skewAdjointMatricesLieSubalgebra J ↔ J.transposeConj A = -A := by
+  rw [mem_skewAdjointMatricesLieSubalgebra, mem_skewAdjointMatricesSubmodule,
+    Matrix.isSkewAdjoint_iff_transposeConj_eq_neg hJ]
+
 end TauCeti
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- The underlying submodule of the skew-adjoint Lie subalgebra consists of the
+skew-adjoint endomorphisms. -/
+theorem skewAdjointLieSubalgebra_toSubmodule {R M : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] (B : LinearMap.BilinForm R M) :
+    (skewAdjointLieSubalgebra B).toSubmodule = B.skewAdjointSubmodule := (rfl)
 
 /-- A skew-adjoint endomorphism moves across its bilinear form with a sign change:
 `B (A u) w = -B u (A w)`. -/
 theorem skewAdjointLieSubalgebra.apply_left {R M : Type*} [CommRing R] [AddCommGroup M]
     [Module R M] {B : BilinForm R M} (A : skewAdjointLieSubalgebra B) (u w : M) :
     B ((A : Module.End R M) u) w = -B u ((A : Module.End R M) w) := by
-  rw [(LinearMap.mem_skewAdjointSubmodule (A : Module.End R M)).1 A.2 u w, Pi.neg_apply,
+  rw [(LinearMap.mem_skewAdjointSubmodule (A : Module.End R M)).1 A.property u w, Pi.neg_apply,
     map_neg]
+
+/-- A nonzero skew-adjoint endomorphism of a nondegenerate alternating form is detected
+by a diagonal value when two is regular. -/
+theorem skewAdjointLieSubalgebra.exists_apply_self_ne_zero {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] {B : BilinForm R M} (X : skewAdjointLieSubalgebra B)
+    (hB : B.IsAlt) (hnd : B.Nondegenerate) (h2 : IsLeftRegular (2 : R)) (hX : X ≠ 0) :
+    ∃ u, B (X.val u) u ≠ 0 := by
+  by_contra! hzero
+  have hsym : (B.compLeft X.val).IsSymm := by
+    constructor
+    intro x y
+    rw [LinearMap.BilinForm.compLeft_apply, LinearMap.BilinForm.compLeft_apply,
+      skewAdjointLieSubalgebra.apply_left, hB.neg_eq]
+  have hz := TauCeti.BilinForm.eq_zero_of_isSymm_of_isAlt h2 hsym hzero
+  apply hX
+  apply Subtype.ext
+  apply B.compLeft_injective hnd
+  rw [hz]
+  ext x y
+  simp [LinearMap.BilinForm.compLeft_apply]
 
 /-- An endomorphism both skew-adjoint and self-adjoint for a left-separating bilinear form
 vanishes, over a ring without zero divisors in which `2 ≠ 0`. -/

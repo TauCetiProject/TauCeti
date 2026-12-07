@@ -34,14 +34,18 @@ along-curve derivative.  Under a reparametrization `φ` the acceleration obeys t
 * `CovariantDerivative.accelerationWithin_of_mem_nhds`: on a neighbourhood of the parameter the
   acceleration within the set is the unrestricted one.
 * `CovariantDerivative.accelerationWithin_const`: a constant curve has zero acceleration.
-* `Filter.EventuallyEq.acceleration_eq` and `Filter.EventuallyEq.totalSpaceMk_acceleration_eq`:
-  the acceleration at `t` depends only on the germ of the curve at `t`.
+* `Filter.EventuallyEq.acceleration_eq`, `Filter.EventuallyEq.totalSpaceMk_acceleration_eq`, and
+  `CovariantDerivative.acceleration_eq_zero_of_eventuallyEq_const`: the acceleration at `t` depends
+  only on the germ of the curve at `t`, and vanishes if the curve is eventually constant near `t`.
 * `CovariantDerivative.accelerationWithin_eq_symmL`: **the acceleration in a chart**,
   `u'' + Γ (u', u')` read in an arbitrary chart around the current point.
 * `CovariantDerivative.accelerationWithin_eq_zero_iff`: the acceleration vanishes exactly when
   `u'' + Γ (u', u')` does in the chart at the current point.
 * `CovariantDerivative.accelerationWithin_comp` and `CovariantDerivative.acceleration_comp`: the
   chain rule for the acceleration under reparametrization.
+* `CovariantDerivative.accelerationWithin_congr_covariantDerivative` and
+  `CovariantDerivative.acceleration_congr_covariantDerivative`: dependence on the connection only
+  through vector fields differentiable at the point.
 
 ## References
 
@@ -161,7 +165,7 @@ theorem accelerationWithin_comp {φ : 𝕜 → 𝕜} {s u : Set 𝕜} {t : 𝕜}
     (hφ' : DifferentiableWithinAt 𝕜 (derivWithin φ u) u t) (hmaps : MapsTo φ u s)
     (hγ : MDifferentiableOn 𝓘(𝕜, 𝕜) I γ s)
     (hV : DifferentiableWithinAt 𝕜
-      (sectionCoord (F := E) γ (curveVelocityWithin I γ s) (γ (φ t))) s (φ t)) :
+      (sectionCoord 𝕜 (F := E) γ (curveVelocityWithin I γ s) (γ (φ t))) s (φ t)) :
     accelerationWithin cov (γ ∘ φ) u t =
       derivWithin (derivWithin φ u) u t • curveVelocityWithin I γ s (φ t) +
         derivWithin φ u t ^ 2 • accelerationWithin cov γ s (φ t) := by
@@ -175,7 +179,7 @@ theorem accelerationWithin_comp {φ : 𝕜 → 𝕜} {s u : Set 𝕜} {t : 𝕜}
   have hchart : DifferentiableWithinAt 𝕜 (extChartAt I (γ (φ t)) ∘ γ) s (φ t) :=
     (hasDerivWithinAt_extChartAt_comp_curve
       (hasMFDerivWithinAt_curveVelocityWithin (hγ (φ t) (hmaps ht)))).differentiableWithinAt
-  have hVcomp : DifferentiableWithinAt 𝕜 (sectionCoord (F := E) (γ ∘ φ)
+  have hVcomp : DifferentiableWithinAt 𝕜 (sectionCoord 𝕜 (F := E) (γ ∘ φ)
       (fun r ↦ curveVelocityWithin I γ s (φ r)) ((γ ∘ φ) t)) u t := by
     rw [sectionCoord_comp]
     exact hV.comp t (hφ t ht) hmaps
@@ -185,18 +189,41 @@ theorem accelerationWithin_comp {φ : 𝕜 → 𝕜} {s u : Set 𝕜} {t : 𝕜}
     sq]
 
 /-- **The chain rule for the unrestricted covariant acceleration**:
-`D_t (γ ∘ φ)' = φ''(t) γ'(φ t) + φ'(t)² D_t γ'(φ t)`. -/
-theorem acceleration_comp {φ : 𝕜 → 𝕜} {t : 𝕜} (hφ : Differentiable 𝕜 φ)
-    (hφ' : DifferentiableAt 𝕜 (deriv φ) t) (hγ : MDifferentiable 𝓘(𝕜, 𝕜) I γ)
-    (hV : DifferentiableAt 𝕜 (sectionCoord (F := E) γ (curveVelocity I γ) (γ (φ t))) (φ t)) :
+`D_t (γ ∘ φ)' = φ''(t) γ'(φ t) + φ'(t)² D_t γ'(φ t)`. Differentiability of the curve and
+reparametrization is needed only in neighbourhoods of the relevant parameters. -/
+theorem acceleration_comp {φ : 𝕜 → 𝕜} {t : 𝕜}
+    (hφ : ∀ᶠ r in 𝓝 t, DifferentiableAt 𝕜 φ r)
+    (hφ' : DifferentiableAt 𝕜 (deriv φ) t)
+    (hγ : ∀ᶠ r in 𝓝 (φ t), MDifferentiableAt 𝓘(𝕜, 𝕜) I γ r)
+    (hV : DifferentiableAt 𝕜 (sectionCoord 𝕜 (F := E) γ (curveVelocity I γ) (γ (φ t))) (φ t)) :
     acceleration cov (γ ∘ φ) t =
       deriv (deriv φ) t • curveVelocity I γ (φ t) + deriv φ t ^ 2 • acceleration cov γ (φ t) := by
-  rw [← accelerationWithin_univ, ← accelerationWithin_univ, ← curveVelocityWithin_univ,
-    ← derivWithin_univ, ← derivWithin_univ]
-  rw [← curveVelocityWithin_univ] at hV
-  exact accelerationWithin_comp cov γ uniqueDiffOn_univ (mem_univ t) hφ.differentiableOn
-    (by rwa [derivWithin_univ, differentiableWithinAt_univ]) (mapsTo_univ φ univ)
-    hγ.mdifferentiableOn (hV.differentiableWithinAt)
+  have hφd := hφ.self_of_nhds
+  have hvelocity : curveVelocity I (γ ∘ φ) =ᶠ[𝓝 t]
+      fun r ↦ deriv φ r • curveVelocity I γ (φ r) := by
+    filter_upwards [hφd.continuousAt.eventually hγ, hφ] with r hγr hφr
+    exact curveVelocity_comp hφr.hasDerivAt hγr
+  have hVcomp : DifferentiableAt 𝕜 (sectionCoord 𝕜 (F := E) (γ ∘ φ)
+      (fun r ↦ curveVelocity I γ (φ r)) (γ (φ t))) t := by
+    rw [sectionCoord_comp]
+    exact hV.comp t hφd
+  rw [acceleration_def, alongCurve_congr cov (γ ∘ φ) _ hvelocity,
+    alongCurve_smul cov (γ ∘ φ) _ (deriv φ) hφ' hVcomp,
+    alongCurve_comp cov γ _ φ hφd
+      (hasDerivAt_extChartAt_comp_curve
+        (hasMFDerivAt_curveVelocity hγ.self_of_nhds)).differentiableAt hV,
+    ← acceleration_def, smul_smul, ← sq]
+
+/-- Reflecting the parameter preserves covariant acceleration, without regularity assumptions
+on the curve. -/
+theorem acceleration_comp_const_sub (d t : 𝕜) :
+    acceleration cov (fun r ↦ γ (d - r)) t = acceleration cov γ (d - t) := by
+  have hv : curveVelocity I (fun r ↦ γ (d - r)) =
+      fun r ↦ (-1 : 𝕜) • curveVelocity I γ (d - r) := by
+    funext r
+    simpa only [neg_smul, one_smul] using curveVelocity_comp_const_sub γ d r
+  rw [acceleration_def, hv, alongCurve_const_smul,
+    alongCurve_comp_const_sub, neg_smul, one_smul, neg_neg, acceleration_def]
 
 end Basic
 
@@ -215,8 +242,8 @@ theorem _root_.Filter.EventuallyEq.acceleration_eq (h : γ =ᶠ[𝓝 t] η) :
     exact congrArg (fun L : TangentSpace 𝓘(𝕜, 𝕜) u →L[𝕜] TangentSpace I (γ u) ↦
       L ((1 : 𝕜) : TangentSpace 𝓘(𝕜, 𝕜) u))
       (Filter.EventuallyEq.mfderiv_eq (I := 𝓘(𝕜, 𝕜)) (I' := I) hu)
-  have hcoord (x : M) : sectionCoord (F := E) γ (curveVelocity I γ) x =ᶠ[𝓝 t]
-      sectionCoord (F := E) η (curveVelocity I η) x := by
+  have hcoord (x : M) : sectionCoord 𝕜 (F := E) γ (curveVelocity I γ) x =ᶠ[𝓝 t]
+      sectionCoord 𝕜 (F := E) η (curveVelocity I η) x := by
     filter_upwards [h, hvel] with u hu hv
     rw [sectionCoord_apply, sectionCoord_apply, hv]
     -- The two sides read the same vector in the trivialization at base points `γ u` and `η u`,
@@ -237,6 +264,12 @@ theorem _root_.Filter.EventuallyEq.totalSpaceMk_acceleration_eq (h : γ =ᶠ[�
     TotalSpace.mk' E (γ t) (acceleration cov γ t) =
       TotalSpace.mk' E (η t) (acceleration cov η t) :=
   TotalSpace.ext h.self_of_nhds (heq_of_eq (h.acceleration_eq cov))
+
+/-- A curve that is eventually constant near a parameter has zero covariant acceleration
+there. -/
+theorem acceleration_eq_zero_of_eventuallyEq_const {x : M} (h : γ =ᶠ[𝓝 t] fun _ ↦ x) :
+    acceleration cov γ t = 0 :=
+  (h.acceleration_eq cov).trans (acceleration_const cov x t)
 
 end Germ
 
@@ -262,11 +295,35 @@ theorem accelerationWithin_eq_symmL {x : M} {s : Set 𝕜} {t : 𝕜} (hs : Uniq
             (derivWithin (extChartAt I x ∘ γ) s t) (derivWithin (extChartAt I x ∘ γ) s t)) := by
   have hγd : MDifferentiableOn 𝓘(𝕜, 𝕜) I γ s := hγ.mdifferentiableOn (by norm_num)
   rw [← alongCurveInChartWithin_curveVelocityWithin cov γ hγd ht hx,
-    symmL_alongCurveInChartWithin cov γ _ hx (hs t ht) (hγd t ht)
+    symmL_alongCurveInChartWithin cov γ _ hx (hγd t ht)
       (differentiableWithinAt_sectionCoord_curveVelocityWithin γ hs hγ ht
         (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))),
     accelerationWithin_def]
 
 end Chart
+
+section ConnectionCongr
+
+variable [IsManifold I 1 M] [ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I]
+
+/-- Covariant acceleration within `s` at `t` depends on the connection only through its action on
+vector fields differentiable at `γ t`. -/
+theorem accelerationWithin_congr_covariantDerivative
+    {cov₁ cov₂ : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
+    {γ : 𝕜 → M} {s : Set 𝕜} {t : 𝕜}
+    (h : ∀ ⦃Y : Π y : M, TangentSpace I y⦄, MDiffAt (T% Y) (γ t) → cov₁ Y (γ t) = cov₂ Y (γ t)) :
+    accelerationWithin cov₁ γ s t = accelerationWithin cov₂ γ s t := by
+  simpa only [accelerationWithin_def] using alongCurveWithin_congr_covariantDerivative h
+
+/-- Unrestricted covariant acceleration at `t` depends on the connection only through its action on
+vector fields differentiable at `γ t`. -/
+theorem acceleration_congr_covariantDerivative
+    {cov₁ cov₂ : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
+    {γ : 𝕜 → M} {t : 𝕜}
+    (h : ∀ ⦃Y : Π y : M, TangentSpace I y⦄, MDiffAt (T% Y) (γ t) → cov₁ Y (γ t) = cov₂ Y (γ t)) :
+    acceleration cov₁ γ t = acceleration cov₂ γ t := by
+  simpa only [← accelerationWithin_univ] using accelerationWithin_congr_covariantDerivative h
+
+end ConnectionCongr
 
 end CovariantDerivative

@@ -36,6 +36,7 @@ surjective (`TauCeti.ModularForm.j_surjective`).
 public noncomputable section
 
 open Filter Function MulAction OnePoint Set Topology UpperHalfPlane
+open _root_.UpperHalfPlane (I)
 open TauCeti.ModularForm TauCeti.RiemannSurface TauCeti.Subgroup.CuspDatum
 open _root_.Subgroup.CompactifiedQuotient
 open scoped ContDiff Manifold MatrixGroups
@@ -166,12 +167,8 @@ theorem degree_jSphere : degree jSphere = 1 := by
       {ofCusp cuspOrbitInfty} := by
     ext x
     simp
-  have hfinset : (jFiniteHolomorphicMap.finite_fiber (∞ : OnePoint ℂ)).toFinset =
-      {ofCusp cuspOrbitInfty} := by
-    ext x
-    simp only [Set.Finite.mem_toFinset, hfiber, mem_singleton_iff, Finset.mem_singleton]
   rw [← coe_jFiniteHolomorphicMap,
-    degree_eq_fiber_sum jFiniteHolomorphicMap (∞ : OnePoint ℂ), hfinset]
+    degree_eq_localMultiplicity_of_preimage_eq_singleton jFiniteHolomorphicMap hfiber]
   simp
 
 /-- The normalized modular invariant identifies the compactified level-one modular quotient

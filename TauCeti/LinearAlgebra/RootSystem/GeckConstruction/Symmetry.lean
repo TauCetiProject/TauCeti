@@ -151,6 +151,7 @@ section
 
 variable [DecidableEq ι] [Fintype ι] [DecidableEq ι₂] [Fintype ι₂]
 
+omit [DecidableEq ι] [DecidableEq ι₂] in
 /-- The coordinate permutation intertwines the action of a matrix with the action of its
 conjugate. -/
 @[simp]
@@ -168,7 +169,7 @@ end
 
 section Numbered
 
-variable [CharZero R] [P.IsCrystallographic] [P₂.IsCrystallographic]
+variable [P.IsCrystallographic] [P₂.IsCrystallographic]
 
 /-! ## Conjugating the numbered matrices -/
 
@@ -190,7 +191,7 @@ private theorem submatrix_geckIndexEquiv_h (hτ : ∀ i : b.support, (τ i : ι�
 
 section RootGenerators
 
-variable [Finite ι] [Finite ι₂] [IsDomain R]
+variable [Finite ι] [Finite ι₂] [IsDomain R] [CharZero R]
 
 /-- The entrywise computation behind `RootPairing.Equiv.reindex_geckIndexEquiv_e`: pulling back
 `RootPairing.GeckConstruction.e (τ i)` along the index equivalence gives the matrix numbered by
@@ -238,6 +239,7 @@ section Reindex
 
 variable [DecidableEq ι] [Fintype ι] [DecidableEq ι₂] [Fintype ι₂]
 
+omit [DecidableEq ι] [DecidableEq ι₂] in
 /-- Conjugation by the index permutation carries the Cartan generator `h i` to the one
 numbered by `τ i`. -/
 @[simp]
@@ -251,8 +253,9 @@ theorem reindex_geckIndexEquiv_h (hτ : ∀ i : b.support, (τ i : ι₂) = g.in
 
 section LieAlgebra
 
-variable [IsDomain R]
+variable [IsDomain R] [CharZero R]
 
+omit [DecidableEq ι] [DecidableEq ι₂] in
 /-- Conjugation by the index permutation carries the raising matrix numbered by `i` to the one
 numbered by `τ i`. -/
 @[simp]
@@ -264,6 +267,7 @@ theorem reindex_geckIndexEquiv_e (hτ : ∀ i : b.support, (τ i : ι₂) = g.in
   simpa only [symm_reindexAlgEquiv, coe_reindexAlgEquiv, reindex_apply, Equiv.symm_symm] using
     (submatrix_geckIndexEquiv_e g τ hτ i).symm
 
+omit [DecidableEq ι] [DecidableEq ι₂] in
 /-- Conjugation by the index permutation carries the lowering matrix numbered by `i` to the one
 numbered by `τ i`. -/
 @[simp]
@@ -358,7 +362,6 @@ variable [Fintype ι] [Fintype ι₂]
 
 /-- The coordinate permutation carries the action of the Cartan generator `h i` to the
 action of the one numbered by `τ i`. -/
-@[simp]
 theorem geckModuleEquiv_mulVec_h (hτ : ∀ i : b.support, (τ i : ι₂) = g.indexEquiv i)
     (i : b.support) (v : (b.support ⊕ ι) → R) :
     geckModuleEquiv g τ (GeckConstruction.h (b := b) (R := R) i *ᵥ v) =
@@ -368,12 +371,11 @@ theorem geckModuleEquiv_mulVec_h (hτ : ∀ i : b.support, (τ i : ι₂) = g.in
 
 section RootMulVec
 
-variable [IsDomain R]
+variable [IsDomain R] [CharZero R]
 
 /-- The coordinate permutation carries the action of the raising matrix numbered by `i` to the
 action of the one numbered by `τ i`. This is the intertwining relation that a numbered symmetry of
 the Kostant data is built from. -/
-@[simp]
 theorem geckModuleEquiv_mulVec_e (hτ : ∀ i : b.support, (τ i : ι₂) = g.indexEquiv i)
     (i : b.support) (v : (b.support ⊕ ι) → R) :
     geckModuleEquiv g τ (GeckConstruction.e (b := b) (R := R) i *ᵥ v) =
@@ -383,7 +385,6 @@ theorem geckModuleEquiv_mulVec_e (hτ : ∀ i : b.support, (τ i : ι₂) = g.in
 
 /-- The coordinate permutation carries the action of the lowering matrix numbered by `i` to the
 action of the one numbered by `τ i`. -/
-@[simp]
 theorem geckModuleEquiv_mulVec_f (hτ : ∀ i : b.support, (τ i : ι₂) = g.indexEquiv i)
     (i : b.support) (v : (b.support ⊕ ι) → R) :
     geckModuleEquiv g τ (GeckConstruction.f (b := b) (R := R) i *ᵥ v) =

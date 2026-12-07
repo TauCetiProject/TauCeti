@@ -39,7 +39,7 @@ to `c ∈ Cl⁰(F)` satisfies `[Q - σ_c(Q)] = c`.
 Consequently `Aut(F / k)` is infinite as soon as `F` has infinitely many places of degree one, in
 particular over an algebraically closed field. So the hypothesis `g ≥ 2` in the finiteness of the
 automorphism group over an algebraically closed field (`TauCeti.finite_algEquiv_of_two_le_genus`)
-cannot be weakened to `g ≥ 1`. The genus-zero counterpart is `RatFunc.infinite_algEquiv`.
+cannot be weakened to `g ≥ 1`. The genus-zero counterpart is `TauCeti.RatFunc.infinite_algEquiv`.
 
 ## Main definitions
 
@@ -178,10 +178,10 @@ theorem divisorClass_pointDifference_translationHom_smul
   -- `Q` is the transport of the place of a point `R` of the model
   set R := (W.toAffine.pointEquivDegreeOnePlace).symm
     ⟨T Q, (Place.degree_equivOfRingEquiv _ _ _ Q).trans hQ⟩
-  have hR : (W.toAffine.pointEquivDegreeOnePlace R).1 = T Q := by
+  have hR : (W.toAffine.pointEquivDegreeOnePlace R).val = T Q := by
     rw [Equiv.apply_symm_apply]
   have hσ : T (h.translationHom hF hP c • Q) =
-      (W.toAffine.pointEquivDegreeOnePlace (R - Pt)).1 := by
+      (W.toAffine.pointEquivDegreeOnePlace (R - Pt)).val := by
     rw [translationHom_apply, Place.equivOfRingEquiv_autCongr_smul, ← hR]
     exact Affine.translation_smul_pointEquivDegreeOnePlace W.toAffine Pt R
   -- compare both sides in the class group of the model

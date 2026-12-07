@@ -169,6 +169,12 @@ theorem sinThetaMap_eq_zero_iff : U.sinThetaMap V = 0 ↔ U ≤ V := by
 theorem sinThetaMap_self : U.sinThetaMap U = 0 :=
   (sinThetaMap_eq_zero_iff U U).2 le_rfl
 
+/-- The adjoint of the directed sine map `P_{Vᗮ} P_U` is `P_U P_{Vᗮ}`. -/
+theorem adjoint_sinThetaMap [CompleteSpace E] :
+    ContinuousLinearMap.adjoint (U.sinThetaMap V) = U.starProjection ∘L Vᗮ.starProjection := by
+  rw [sinThetaMap_def, ContinuousLinearMap.adjoint_comp,
+    (isSelfAdjoint_starProjection U).adjoint_eq, (isSelfAdjoint_starProjection Vᗮ).adjoint_eq]
+
 /-! ### The double-angle operator -/
 
 /-- The double-angle operator `2 P_{Uᗮ} P_V P_U` of two subspaces with orthogonal projections: the
@@ -496,12 +502,6 @@ theorem principalSines_comm (h : finrank 𝕜 U = finrank 𝕜 V) :
   -- matches that of `V ⊓ Uᗮ` when `dim U = dim V`.
   refine Finsupp.eq_of_antitone_of_ncard_eq (principalSines_antitone U V)
     (principalSines_antitone V U) fun s hs ↦ ?_
-  rcases hs.lt_or_gt with hs | hs
-  · -- No principal sine is negative.
-    have hempty (U V : Submodule 𝕜 E) [U.HasOrthogonalProjection] [V.HasOrthogonalProjection] :
-        {i | U.principalSines V i = s} = ∅ :=
-      Set.eq_empty_of_forall_notMem fun i hi ↦ (principalSines_nonneg U V i).not_gt (hi ▸ hs)
-    rw [hempty U V, hempty V U]
   rw [principalSines_def, principalSines_def, LinearMap.ncard_ofPred_singularValues_eq _ hs,
     LinearMap.ncard_ofPred_singularValues_eq _ hs]
   have ht₀ : ((s ^ 2 : ℝ) : 𝕜) ≠ 0 := by exact_mod_cast (pow_pos hs 2).ne'

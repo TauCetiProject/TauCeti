@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Torsion.Snake
 public import TauCeti.RepresentationTheory.QuotSMulTop
+import TauCeti.Algebra.Module.Torsion.Basic
 
 /-!
 # The torsion of a representation, and the connecting map of multiplication by a scalar
@@ -32,9 +33,19 @@ representations. For `k = ℤ`, `r = ℓ` a prime and `G` a group acting on abel
 the sequence of `G`-modules behind the comparison of `V ⧸ ℓV` with `V[ℓ]` in
 Neukirch–Schmidt–Wingberg, *Cohomology of Number Fields*, (7.3.3).
 
+Every operator `ρ g` also preserves the whole torsion submodule, so `ρ` descends to the quotient
+of `V` by its torsion, `Representation.quotientTorsion`. For `k = ℤ` this is the action on a
+finitely generated abelian group modulo its torsion, a lattice.
+
+The vectors annihilated by an ideal `I` similarly carry a representation over `k ⧸ I`,
+`Representation.torsionByIdeal`, functorial in intertwining maps. For the maximal ideal of a
+local coefficient ring this gives the representation on the socle over the residue field.
+
 ## Main definitions
 
+* `Representation.torsionBySubrepresentation`: the `r`-torsion `V[r]` as a subrepresentation.
 * `Representation.torsionBy`: the representation induced by `ρ` on the `r`-torsion `V[r]`.
+* `Representation.quotientTorsion`: the representation induced by `ρ` on `V` modulo its torsion.
 * `Representation.IntertwiningMap.torsionBy`: the restriction of an intertwining map to the
   `r`-torsion.
 * `Representation.IntertwiningMap.torsionByδ`: the connecting map `V₃[r] → V₁ ⧸ rV₁` of a short
@@ -54,14 +65,34 @@ namespace Representation
 
 variable {k G V : Type*} [CommRing k] [Monoid G] [AddCommGroup V] [Module k V]
 
+/-- The `r`-torsion `V[r] = Submodule.torsionBy k V r` as a subrepresentation of `ρ`: it is
+`G`-stable because every operator `ρ g` is `k`-linear. -/
+def torsionBySubrepresentation (ρ : Representation k G V) (r : k) : Subrepresentation ρ where
+  toSubmodule := Submodule.torsionBy k V r
+  apply_mem_toSubmodule g x hx := by
+    rw [Submodule.mem_torsionBy_iff] at hx ⊢
+    rw [← map_smul, hx, map_zero]
+
+/-- The submodule underlying the `r`-torsion subrepresentation is `Submodule.torsionBy k V r`. -/
+@[simp]
+theorem toSubmodule_torsionBySubrepresentation (ρ : Representation k G V) (r : k) :
+    (ρ.torsionBySubrepresentation r).toSubmodule = Submodule.torsionBy k V r :=
+  (rfl)
+
+/-- A vector lies in the `r`-torsion subrepresentation exactly when `r` kills it. -/
+@[simp]
+theorem mem_torsionBySubrepresentation {ρ : Representation k G V} {r : k} {x : V} :
+    x ∈ ρ.torsionBySubrepresentation r ↔ r • x = 0 :=
+  Submodule.mem_torsionBy_iff r x
+
 /-- The representation induced by `ρ` on the `r`-torsion `V[r] = Submodule.torsionBy k V r`:
-Mathlib's subrepresentation on the `G`-stable submodule `V[r]`. Its operators are the
-restrictions `TauCeti.torsionByMap r (ρ g)` (`Representation.torsionBy_apply`). -/
+Mathlib's subrepresentation on the `G`-stable submodule `V[r]`
+(`Representation.torsionBySubrepresentation`). Its operators are the restrictions
+`TauCeti.torsionByMap r (ρ g)` (`Representation.torsionBy_apply`). -/
 noncomputable def torsionBy (ρ : Representation k G V) (r : k) :
     Representation k G (Submodule.torsionBy k V r) :=
-  ρ.subrepresentation (Submodule.torsionBy k V r) fun g x hx ↦ by
-    rw [Submodule.mem_comap, Submodule.mem_torsionBy_iff] at *
-    rw [← map_smul, hx, map_zero]
+  ρ.subrepresentation (Submodule.torsionBy k V r)
+    (ρ.torsionBySubrepresentation r).apply_mem_toSubmodule
 
 /-- The operators of `ρ.torsionBy r` are the restrictions `TauCeti.torsionByMap r (ρ g)`. -/
 @[simp]
@@ -75,6 +106,58 @@ theorem torsionBy_apply (ρ : Representation k G V) (r : k) (g : G) :
 theorem coe_torsionBy_apply (ρ : Representation k G V) (r : k) (g : G)
     (x : Submodule.torsionBy k V r) : (ρ.torsionBy r g x : V) = ρ g x :=
   (rfl)
+
+/-- The representation induced by `ρ` on the quotient `V ⧸ Submodule.torsion k V` of `V` by its
+torsion, which every `k`-linear operator `ρ g` preserves. -/
+noncomputable def quotientTorsion (ρ : Representation k G V) :
+    Representation k G (V ⧸ Submodule.torsion k V) :=
+  ρ.quotient _ fun g ↦ (ρ g).le_comap_torsion
+
+/-- `ρ.quotientTorsion g` sends the class of `x` to the class of `ρ g x`. -/
+@[simp]
+theorem quotientTorsion_mk (ρ : Representation k G V) (g : G) (x : V) :
+    ρ.quotientTorsion g (Submodule.Quotient.mk x) = Submodule.Quotient.mk (ρ g x) :=
+  (rfl)
+
+section IdealTorsion
+
+open Submodule
+
+variable {A G V W : Type*} [CommRing A] [Monoid G] [AddCommGroup V] [Module A V]
+  [AddCommGroup W] [Module A W]
+
+/-- The action on the vectors killed by `I`, as a representation over the quotient ring. -/
+def torsionByIdeal (ρ : Representation A G V) (I : Ideal A) :
+    Representation (A ⧸ I) G (torsionBySet A V I) where
+  toFun g := (ρ g).torsionByIdeal I
+  map_one' := by simp [Module.End.one_eq_id]
+  map_mul' g h := by simp [Module.End.mul_eq_comp]
+
+@[simp]
+theorem torsionByIdeal_apply (ρ : Representation A G V) (I : Ideal A) (g : G) :
+    ρ.torsionByIdeal I g = (ρ g).torsionByIdeal I := (rfl)
+
+/-- An intertwiner induces an intertwiner of the quotient-ring representations on ideal
+torsion. -/
+def IntertwiningMap.torsionByIdeal {ρ : Representation A G V} {σ : Representation A G W}
+    (f : ρ.IntertwiningMap σ) (I : Ideal A) :
+    (ρ.torsionByIdeal I).IntertwiningMap (σ.torsionByIdeal I) where
+  toLinearMap := f.toLinearMap.torsionByIdeal I
+  isIntertwining' g := by
+    simp only [torsionByIdeal_apply, ← LinearMap.torsionByIdeal_comp, f.isIntertwining']
+
+@[simp]
+theorem IntertwiningMap.toLinearMap_torsionByIdeal {ρ : Representation A G V}
+    {σ : Representation A G W} (f : ρ.IntertwiningMap σ) (I : Ideal A) :
+    (f.torsionByIdeal I).toLinearMap = f.toLinearMap.torsionByIdeal I := (rfl)
+
+@[simp]
+theorem IntertwiningMap.coe_torsionByIdeal_apply {ρ : Representation A G V}
+    {σ : Representation A G W} (f : ρ.IntertwiningMap σ) (I : Ideal A) (v : torsionBySet A V I) :
+    (f.torsionByIdeal I v : W) = f v :=
+  LinearMap.coe_torsionByIdeal_apply _ _ _
+
+end IdealTorsion
 
 namespace IntertwiningMap
 

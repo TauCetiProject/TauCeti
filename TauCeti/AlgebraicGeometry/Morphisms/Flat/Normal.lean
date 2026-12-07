@@ -7,7 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 public import TauCeti.RingTheory.RegularLocalRing.MiracleFlatness
-import TauCeti.RingTheory.RegularLocalRing.DimensionTwo
+import TauCeti.RingTheory.CohenMacaulay.Normal
+import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
+import TauCeti.RingTheory.RegularLocalRing.Normal
+import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
+import TauCeti.Topology.KrullDimension.Basic
 
 /-!
 # Flatness of quasi-finite morphisms from normal surfaces
@@ -20,16 +24,20 @@ In dimension at most two, a Noetherian normal local domain is Cohen–Macaulay. 
 locally quasi-finite morphism of integral schemes, locally of finite type, from a normal scheme
 to a regular locally Noetherian scheme whose local rings have dimension at most two is flat.
 The pointwise version assumes only normality at the chosen source point and equality of the
-local dimensions. These results
-supply flatness before applying ramification criteria for étaleness.
+local dimensions. A locally quasi-finite morphism from a normal integral scheme to an integral
+regular scheme of dimension at most two is dominant as soon as the source has dimension at least
+that of the target. For a morphism locally of finite type this gives flatness. This applies to
+finite morphisms from normal surfaces to the projective plane. These results supply flatness
+before applying ramification criteria for étaleness and before computing degrees of finite
+morphisms by intersection numbers.
 
 ## References
 
 * The Stacks Project, Lemma 10.128.1 (00R4), miracle flatness.
 * The Stacks Project, Lemma 58.21.3 (0BMA), the flatness step in dimension two.
 
-The closed-fibre identification follows the one in Mathlib's private
-`Algebra.QuasiFinite.finite_of_isArtinianRing_of_isLocalRing`.
+The closed-fibre identification `Ideal.Fiber.algEquivQuotientMap` follows the one in Mathlib's
+private `Algebra.QuasiFinite.finite_of_isArtinianRing_of_isLocalRing`.
 -/
 
 public section
@@ -59,14 +67,8 @@ theorem flat_stalkMap_of_isCohenMacaulay_of_quasiFiniteAt {x : X}
   -- quasi-finiteness and nonzero because the stalk map is local.
   let R := Y.presheaf.stalk (f x)
   let S := X.presheaf.stalk x
-  let e : (maximalIdeal R).Fiber S ≃ₐ[R] S ⧸ (maximalIdeal R).map (algebraMap R S) :=
-    (Algebra.TensorProduct.congr (.symm <| .ofBijective _
-      (Ideal.bijective_algebraMap_quotient_residueField (maximalIdeal R))) .refl).trans <|
-    (Algebra.TensorProduct.comm _ _ _).trans
-      ((Algebra.TensorProduct.quotIdealMapEquivTensorQuot S
-        (maximalIdeal R)).symm.restrictScalars _)
   have : IsArtinianRing (S ⧸ (maximalIdeal R).map (algebraMap R S)) :=
-    e.toRingEquiv.isArtinianRing
+    (Ideal.Fiber.algEquivQuotientMap (B := S) (maximalIdeal R)).toRingEquiv.isArtinianRing
   have : Nontrivial (S ⧸ (maximalIdeal R).map (algebraMap R S)) :=
     Ideal.Quotient.nontrivial_iff.mpr (map_maximalIdeal_lt_top (algebraMap R S)).ne
   have hfibre : ringKrullDim (S ⧸ (maximalIdeal R).map (algebraMap R S)) = 0 :=
@@ -94,8 +96,6 @@ theorem flat_stalkMap_of_isDominant_of_quasiFiniteAt_of_ringKrullDim_le_two
     [IsIntegrallyClosed (X.presheaf.stalk x)] [IsRegularLocalRing (Y.presheaf.stalk (f x))]
     (hx : f.QuasiFiniteAt x) (hle : ringKrullDim (Y.presheaf.stalk (f x)) ≤ 2) :
     (f.stalkMap x).hom.Flat := by
-  have : UniqueFactorizationMonoid (Y.presheaf.stalk (f x)) :=
-    TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid_of_ringKrullDim_le_two hle
   exact f.flat_stalkMap_of_isIntegrallyClosed_of_quasiFiniteAt_of_ringKrullDim_le_two hx
     (f.ringKrullDim_stalk_eq_of_quasiFiniteAt hx) hle
 
@@ -111,5 +111,19 @@ theorem flat_of_isDominant_of_locallyQuasiFinite_of_ringKrullDim_le_two
   exact .of_stalkMap f fun x ↦
     f.flat_stalkMap_of_isDominant_of_quasiFiniteAt_of_ringKrullDim_le_two
       (f.quasiFiniteAt x) (hdim (f x))
+
+/-- A locally quasi-finite morphism locally of finite type from a normal integral scheme to an
+integral regular locally Noetherian scheme of dimension at most two is flat, provided the source
+has dimension at least that of the target. -/
+theorem flat_of_locallyQuasiFinite_of_topologicalKrullDim_le [IsIntegral X] [IsIntegral Y]
+    [TauCeti.AlgebraicGeometry.IsNormalScheme X] [IsLocallyNoetherian Y]
+    [LocallyQuasiFinite f] [LocallyOfFiniteType f]
+    [∀ y : Y, IsRegularLocalRing (Y.presheaf.stalk y)] (hY : topologicalKrullDim Y ≤ 2)
+    (hXY : topologicalKrullDim Y ≤ topologicalKrullDim X) : Flat f := by
+  have : IsDominant f := f.isDominant_of_locallyQuasiFinite_of_topologicalKrullDim_le
+    (ne_top_of_le_ne_top (by decide) hY) hXY
+  refine f.flat_of_isDominant_of_locallyQuasiFinite_of_ringKrullDim_le_two fun y ↦ ?_
+  rw [ringKrullDim_stalk_eq_coheight]
+  exact (TauCeti.coheight_le_topologicalKrullDim y).trans hY
 
 end AlgebraicGeometry.Scheme.Hom

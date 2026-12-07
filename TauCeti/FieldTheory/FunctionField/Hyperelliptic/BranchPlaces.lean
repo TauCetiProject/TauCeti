@@ -12,10 +12,11 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.Stable
 import TauCeti.FieldTheory.IntermediateField.Quadratic
 -- Proof-only: ramification and different exponents of a radical extension of prime exponent.
 import TauCeti.FieldTheory.FunctionField.Different.Radical
--- Proof-only: `k(x)` has genus zero and exact constants; fibres of restriction.
+-- Proof-only: `k(x)` has genus zero and exact constants; fibres and relative-degree positivity.
 import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
 import TauCeti.FieldTheory.FunctionField.ConstantField
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 
 /-!
 # The branch places of a hyperelliptic function field
@@ -128,7 +129,7 @@ theorem degree_different_adjoin :
   have hF : IsFunctionField k F := hx.isFunctionField_adjoin.finite_extension
   have h := hurwitz_genus_formula hx.isFunctionField_adjoin hF
     ((k⟮x⟯).val.isIntegrallyClosedIn (k⟮x⟯).val.injective hex) hex
-  rw [Module.finrank_self, genus_adjoin_simple_eq_zero hx, hdeg] at h
+  rw [Module.finrank_self, genus_adjoin_simple_eq_zero, hdeg] at h
   push_cast at h
   linarith
 

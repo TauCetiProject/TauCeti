@@ -38,12 +38,18 @@ complete list of linear characters.
 
 * `TauCeti.card_monoidHom_eq_card_abelianization`: **the linear characters of a finite group are
   counted by its abelianization.**
-* `CommGroup.card_monoidHom_not_le_ker`: for a finite commutative group `G` and a subgroup `H`,
-  the characters of `G` that are nontrivial on `H` are `#G - #(G ⧸ H)` in number, since those
-  trivial on `H` are the characters of `G ⧸ H` (Mathlib's `CommGroup.card_domRestrictHom_ker`).
+* `CommGroup.card_monoidHom_le_ker`, `CommGroup.card_monoidHom_not_le_ker`: for a finite
+  commutative group `G` and a subgroup `H`, the characters of `G` that are trivial on `H` are
+  `#(G ⧸ H)` in number, since they are the characters of `G ⧸ H` (Mathlib's
+  `CommGroup.card_domRestrictHom_ker`), and those nontrivial on `H` are `#G - #(G ⧸ H)`.
 * `CommGroup.finsum_domRestrictHom`: for a subgroup `H` of a finite commutative group `G`, a
   function of the restriction to `H`, summed over the characters of `G`, is `#(G ⧸ H)` times its
   sum over the characters of `H`.
+* `MonoidHom.exists_comp_eq_iff_ker_le_ker`: a character extends along a homomorphism into a
+  finite commutative group exactly when it kills the kernel of that homomorphism. This is
+  Mathlib's `MonoidHom.domRestrict_surjective` applied to the range of the homomorphism.
+* `MonoidHom.dual_ker_eq_zpowers`: the characters of a finite commutative group trivial on
+  `ker ψ` are exactly the powers of `ψ`.
 
 ## References
 
@@ -72,6 +78,14 @@ namespace CommGroup
 variable {G : Type*} (M : Type*) [CommGroup G] [Finite G] [CommMonoid M]
   [HasEnoughRootsOfUnity M (Monoid.exponent G)]
 
+/-- **The characters trivial on a subgroup.** If `M` has enough roots of unity, the
+homomorphisms `G →* Mˣ` of a finite commutative group that are trivial on a subgroup `H` are
+`#(G ⧸ H)` in number: they are the kernel of restriction to `H`. -/
+theorem card_monoidHom_le_ker (H : Subgroup G) :
+    Nat.card {φ : G →* Mˣ // H ≤ φ.ker} = Nat.card (G ⧸ H) := by
+  rw [← card_domRestrictHom_ker M H]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun φ ↦ by simp [IsMemLE.le_iff_mem_imp_mem])
+
 /-- **The characters nontrivial on a subgroup.** If `M` has enough roots of unity, the
 homomorphisms `G →* Mˣ` of a finite commutative group that are not trivial on a subgroup `H` are
 `#G - #(G ⧸ H)` in number: those trivial on `H` are the characters of `G ⧸ H`. -/
@@ -79,10 +93,8 @@ theorem card_monoidHom_not_le_ker (H : Subgroup G) :
     Nat.card {φ : G →* Mˣ // ¬H ≤ φ.ker} = Nat.card G - Nat.card (G ⧸ H) := by
   classical
   have := Fintype.ofFinite (G →* Mˣ)
-  have hle : Nat.card {φ : G →* Mˣ // H ≤ φ.ker} = Nat.card (G ⧸ H) := by
-    rw [← card_domRestrictHom_ker M H]
-    exact Nat.card_congr (Equiv.subtypeEquivRight fun φ ↦ by simp [IsConcreteLE.le_iff])
-  rw [← card_monoidHom_of_hasEnoughRootsOfUnity G M, ← hle, Nat.card_eq_fintype_card,
+  rw [← card_monoidHom_of_hasEnoughRootsOfUnity G M, ← card_monoidHom_le_ker M H,
+    Nat.card_eq_fintype_card,
     Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_subtype_compl]
 
 /-- **Summing over characters through a restriction.** If `M` has enough roots of unity, every
@@ -105,3 +117,40 @@ theorem finsum_domRestrictHom {N : Type*} [AddCommMonoid N] (H : Subgroup G)
       (MonoidHom.domRestrict_surjective M H) (Multiplicative.ofAdd ∘ g)
 
 end CommGroup
+
+namespace MonoidHom
+
+variable {A B R : Type*} [Group B] [CommMonoid R]
+
+/-- A character extends along a homomorphism into a finite commutative group exactly when it kills
+the kernel of that homomorphism. -/
+theorem exists_comp_eq_iff_ker_le_ker [CommGroup A] [Finite A]
+    [HasEnoughRootsOfUnity R (Monoid.exponent A)] (f : B →* A) (χ : B →* Rˣ) :
+    (∃ ψ : A →* Rˣ, ψ.comp f = χ) ↔ f.ker ≤ χ.ker := by
+  constructor
+  · rintro ⟨ψ, rfl⟩
+    rw [← comap_ker]
+    exact f.ker_le_comap _
+  · intro hχ
+    obtain ⟨ψ, hψ⟩ := domRestrict_surjective (M := R) _
+      (f.rangeRestrict.liftOfSurjective f.rangeRestrict_surjective ⟨χ, by rwa [ker_rangeRestrict]⟩)
+    refine ⟨ψ, MonoidHom.ext fun b ↦ ?_⟩
+    simpa using DFunLike.congr_fun hψ (f.rangeRestrict b)
+
+/-- The characters trivial on the kernel of a character of a finite abelian group are exactly
+its powers. -/
+theorem dual_ker_eq_zpowers [CommGroup A] [Finite A]
+    [HasEnoughRootsOfUnity R (Monoid.exponent A)] (ψ : A →* Rˣ) :
+    (CommGroup.subgroupOrderIsoSubgroupMonoidHom A R ψ.ker).ofDual = Subgroup.zpowers ψ := by
+  have h : (CommGroup.subgroupOrderIsoSubgroupMonoidHom A R).symm
+      (OrderDual.toDual (Subgroup.zpowers ψ)) = ψ.ker := by
+    ext g
+    rw [CommGroup.mem_subgroupOrderIsoSubgroupMonoidHom_symm_iff, mem_ker]
+    constructor
+    · exact fun h ↦ h ψ (Subgroup.mem_zpowers ψ)
+    · intro hg φ hφ
+      obtain ⟨n, rfl⟩ := hφ
+      simp [hg]
+  exact congrArg OrderDual.ofDual ((OrderIso.symm_apply_eq _).mp h).symm
+
+end MonoidHom

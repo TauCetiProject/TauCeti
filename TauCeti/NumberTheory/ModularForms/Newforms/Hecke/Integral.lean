@@ -9,7 +9,8 @@ public import TauCeti.NumberTheory.ModularForms.Newforms.Hecke.Algebra
 import TauCeti.LinearAlgebra.Dual.FiniteAlgebra
 import TauCeti.NumberTheory.ModularForms.ModularSymbols.Period.Hecke
 import TauCeti.NumberTheory.ModularForms.ModularSymbols.Period.Injective
-import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
+import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # The integral Hecke algebra of the newspace
@@ -19,16 +20,16 @@ the newspace in weight at least two. Including diamonds retains the nebentypus i
 when studying the rational algebra and its characters. Its complex algebraic span is the
 complex newspace Hecke algebra.
 
-Restriction of the complex newform characters gives integral-algebra characters. When `2 ≤ k`,
-every value of such a character is an algebraic integer; the good-prime values are the Fourier
-coefficients, and the diamond values are the nebentypus values.
+Restriction of the complex newform characters gives integral-algebra characters. The generators
+evaluate to Fourier coefficients at good primes and to nebentypus values at diamond operators.
+Since these are algebraic integers in every weight, every character value is an algebraic integer.
 
 ## Main results
 
 * `TauCeti.heckeTDiamondCuspNewIntegralAlgebra_finite`: finiteness over `ℤ` when `2 ≤ k`.
 * `TauCeti.adjoin_heckeTDiamondCuspNewIntegralAlgebra`: recovery of the complex algebra.
 * `TauCeti.Newform.isIntegral_heckeTDiamondCuspNewIntegralCharacter`: integrality of the
-  restricted `heckeTDiamondCuspNewCharacter` when `2 ≤ k`.
+  restricted `heckeTDiamondCuspNewCharacter` in every weight.
 
 ## References
 
@@ -52,14 +53,16 @@ all diamond operators. -/
 def heckeTDiamondCuspNewIntegralAlgebra :
     Subalgebra ℤ (Module.End ℂ (cuspFormsNew N k)) :=
   Algebra.adjoin ℤ
-    (Set.range (fun p : {p : ℕ // p.Prime ∧ Nat.Coprime p N} ↦ heckeTCuspNewEnd N k p.2.1 p.2.2) ∪
+    (Set.range (fun p : {p : ℕ // p.Prime ∧ Nat.Coprime p N} ↦ heckeTCuspNewEnd N k p.property.1
+        p.property.2) ∪
       Set.range (diamondOpCuspNewEnd N k))
 
 /-- The defining generators of the integral newspace Hecke algebra. -/
 theorem heckeTDiamondCuspNewIntegralAlgebra_def :
     heckeTDiamondCuspNewIntegralAlgebra N k = Algebra.adjoin ℤ
       (Set.range (fun p : {p : ℕ // p.Prime ∧ Nat.Coprime p N} ↦
-        heckeTCuspNewEnd N k p.2.1 p.2.2) ∪ Set.range (diamondOpCuspNewEnd N k)) := (rfl)
+        heckeTCuspNewEnd N k p.property.1 p.property.2) ∪ Set.range (diamondOpCuspNewEnd N k)) :=
+            (rfl)
 
 /-- Each good prime Hecke operator belongs to the integral newspace Hecke algebra. -/
 @[simp]
@@ -97,7 +100,7 @@ theorem heckeTDiamondCuspNewIntegralAlgebra_le :
 def heckeTDiamondCuspNewIntegralAlgebraToComplex :
     heckeTDiamondCuspNewIntegralAlgebra N k →ₐ[ℤ] heckeTDiamondCuspNewAlgebra N k :=
   (heckeTDiamondCuspNewIntegralAlgebra N k).val.codRestrict _ fun T ↦
-    heckeTDiamondCuspNewIntegralAlgebra_le N k T.2
+    heckeTDiamondCuspNewIntegralAlgebra_le N k T.property
 
 @[simp]
 theorem coe_heckeTDiamondCuspNewIntegralAlgebraToComplex
@@ -138,11 +141,11 @@ theorem heckeTDiamondCuspNewIntegralAlgebra_finite (hk : 2 ≤ k) :
   let P := ((ModularSymbols.periodMap ℤ (Gamma1 N) hw).comp
     (cuspFormsNew N k).subtype).restrictScalars ℤ
   let t := Sum.elim
-    (fun p : {p : ℕ // p.Prime ∧ Nat.Coprime p N} ↦ heckeTCuspNewEnd N k p.2.1 p.2.2)
+    (fun p : {p : ℕ // p.Prime ∧ Nat.Coprime p N} ↦ heckeTCuspNewEnd N k p.property.1 p.property.2)
     (diamondOpCuspNewEnd N k)
   let u : {p : ℕ // p.Prime ∧ Nat.Coprime p N} ⊕ (ZMod N)ˣ →
       Module.End ℤ (ModularSymbols ℤ (Gamma1 N) w) := Sum.elim
-    (fun p ↦ @ModularSymbols.heckeTSymbol ℤ _ w N _ p.1 ⟨p.2.1.ne_zero⟩)
+    (fun p ↦ @ModularSymbols.heckeTSymbol ℤ _ w N _ p.val ⟨p.property.1.ne_zero⟩)
     (ModularSymbols.diamondSymbol ℤ w N)
   have hP : Function.Injective P :=
     (ModularSymbols.periodMap_injective hw).comp Subtype.val_injective
@@ -153,9 +156,10 @@ theorem heckeTDiamondCuspNewIntegralAlgebra_finite (hk : 2 ≤ k) :
   | inl p =>
       simpa only [P, t, u, Sum.elim, LinearMap.restrictScalars_apply, LinearMap.comp_apply,
         Submodule.subtype_apply, coe_heckeTCuspNewEnd_apply] using LinearMap.congr_fun
-        (@ModularSymbols.periodMap_heckeTCuspNat ℤ _ _ k w N _ p.1 ⟨p.2.1.ne_zero⟩ hw f.1) x
+        (@ModularSymbols.periodMap_heckeTCuspNat ℤ _ _ k w N _ p.val
+            ⟨p.property.1.ne_zero⟩ hw f.val) x
   | inr d =>
-      have h := ModularSymbols.periodMap_diamondOpCusp (R := ℤ) N d hw f.1
+      have h := ModularSymbols.periodMap_diamondOpCusp (R := ℤ) N d hw f.val
       simpa only [P, t, u, Sum.elim, LinearMap.restrictScalars_apply, LinearMap.comp_apply,
         Submodule.subtype_apply, coe_diamondOpCuspNewEnd_apply] using LinearMap.congr_fun h x
 
@@ -207,13 +211,22 @@ theorem heckeTDiamondCuspNewIntegralCharacter_apply_diamondOpCuspNewEnd (f : New
   rw [heckeTDiamondCuspNewIntegralCharacter_apply]
   exact heckeTDiamondCuspNewCharacter_apply_diamondOpCuspNewEnd f d
 
-/-- Every value of the integral newform character is an algebraic integer in weight at
-least two. -/
-theorem isIntegral_heckeTDiamondCuspNewIntegralCharacter (f : Newform N k) (hk : 2 ≤ k)
+/-- Every value of the integral newform character is an algebraic integer in every weight. -/
+theorem isIntegral_heckeTDiamondCuspNewIntegralCharacter (f : Newform N k)
     (T : heckeTDiamondCuspNewIntegralAlgebra N k) :
     IsIntegral ℤ (heckeTDiamondCuspNewIntegralCharacter f T) := by
-  have := heckeTDiamondCuspNewIntegralAlgebra_finite N k hk
-  exact (IsIntegral.of_finite ℤ T).map (heckeTDiamondCuspNewIntegralCharacter f)
+  let ops := (Set.range fun p : {p : ℕ // p.Prime ∧ p.Coprime N} ↦
+    heckeTCuspNewEnd N k p.property.1 p.property.2) ∪ Set.range (diamondOpCuspNewEnd N k)
+  have hgen : Algebra.adjoin ℤ ((heckeTDiamondCuspNewIntegralAlgebra N k).val ⁻¹' ops) = ⊤ := by
+    rw [heckeTDiamondCuspNewIntegralAlgebra_def]
+    exact Algebra.adjoin_adjoin_coe_preimage
+  refine (heckeTDiamondCuspNewIntegralCharacter f).isIntegral_of_adjoin_eq_top hgen ?_ T
+  rintro ⟨_, hx⟩ (⟨⟨p, hp, hpN⟩, rfl⟩ | ⟨d, rfl⟩)
+  · rw [heckeTDiamondCuspNewIntegralCharacter_apply_heckeTCuspNewEnd,
+      ← f.qExpansion_coeff_eq_eigenvalue ⟨p, hp.pos⟩ hpN]
+    exact f.isIntegral_qExpansion_coeff p
+  · rw [heckeTDiamondCuspNewIntegralCharacter_apply_diamondOpCuspNewEnd]
+    exact f.χ.isIntegral_coe_apply d
 
 end Newform
 

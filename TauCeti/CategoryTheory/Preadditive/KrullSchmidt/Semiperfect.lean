@@ -30,9 +30,13 @@ Hom-finite idempotent-complete categories with finite biproducts as Krull-Schmid
 
 ## Main results
 
-* `TauCeti.isKrullSchmidt_iff_isIdempotentComplete_and_isSemiperfectRing_end`: **Krause's
-  criterion**, a category with finite biproducts is Krull-Schmidt exactly when idempotents split
-  and every endomorphism ring is semiperfect.
+* `TauCeti.isKrullSchmidt_of_isSemiperfectRing_end` and
+  `TauCeti.IsKrullSchmidt.isSemiperfectRing_end`: the two halves of **Krause's criterion**, a
+  category with finite biproducts is Krull-Schmidt exactly when idempotents split and every
+  endomorphism ring is semiperfect. The criterion itself is stated with semiperfect categories as
+  `TauCeti.isKrullSchmidt_iff_isIdempotentComplete_and_isSemiperfectCategory`.
+* `TauCeti.isSemiperfectRing_end_of_iso_biproduct`: a finite biproduct of objects with local
+  endomorphism rings has semiperfect endomorphism ring.
 * `TauCeti.exists_completeOrthogonalIdempotents_isLocalRing_corner_end`: the summand
   decomposition, `𝟙 X` is a sum of orthogonal idempotents with local corners when `X ⟶ X` is
   finite over a commutative Artinian ring.
@@ -91,6 +95,16 @@ theorem _root_.CompleteOrthogonalIdempotents.exists_iso_biproduct_of_isLocalRing
       simp [hιπ]
     · exact key _ _ h
 
+/-- In an idempotent-complete preadditive category with finite biproducts, an object whose
+endomorphism ring is semiperfect is a finite biproduct of objects with local endomorphism rings. -/
+theorem exists_iso_biproduct_of_isSemiperfectRing_end [IsIdempotentComplete C]
+    (X : C) [IsSemiperfectRing (End X)] :
+    ∃ (n : ℕ) (P : Fin n → C), (∀ i, IsLocalRing (End (P i))) ∧ Nonempty (X ≅ ⨁ P) := by
+  obtain ⟨n, f, hf, hloc⟩ :=
+    IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_corner (A := End X)
+  obtain ⟨P, hP, e⟩ := hf.exists_iso_biproduct_of_isLocalRing_corner hloc
+  exact ⟨n, P, hP, e⟩
+
 /-- **Split idempotents and semiperfect endomorphism rings give a Krull-Schmidt category**
 (Krause, Corollary 4.4, "if"): `𝟙 X` is a sum of orthogonal idempotents with local corners
 (`TauCeti.IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_corner`), which split
@@ -99,19 +113,16 @@ theorem isKrullSchmidt_of_isSemiperfectRing_end [IsIdempotentComplete C]
     (h : ∀ X : C, IsSemiperfectRing (End X)) : IsKrullSchmidt C where
   exists_iso_biproduct X := by
     have := h X
-    obtain ⟨n, f, hf, hloc⟩ :=
-      IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_corner (A := End X)
-    obtain ⟨P, hP, e⟩ := hf.exists_iso_biproduct_of_isLocalRing_corner hloc
-    exact ⟨n, P, hP, e⟩
+    exact exists_iso_biproduct_of_isSemiperfectRing_end X
 
-/-- **The endomorphism rings of a Krull-Schmidt category are semiperfect** (Krause, Corollary 4.4,
-"only if"): a decomposition `X ≅ ⨁ Pᵢ` with local `End Pᵢ` writes `𝟙 X` as the sum of the
-projections onto the summands, orthogonal idempotents whose corners are the rings `End Pᵢ`, so
-`End X` is semiperfect by Lam (23.6) (`TauCeti.IsSemiperfectRing.of_isLocalRing_corner`). -/
-instance IsKrullSchmidt.isSemiperfectRing_end [IsKrullSchmidt C] (X : C) :
-    IsSemiperfectRing (End X) := by
+omit [HasFiniteBiproducts C] in
+/-- **A finite biproduct of objects with local endomorphism rings has semiperfect endomorphism
+ring**: a decomposition `X ≅ ⨁ Pᵢ` with local `End Pᵢ` writes `𝟙 X` as the sum of the projections
+onto the summands, orthogonal idempotents whose corners are the rings `End Pᵢ`, so `End X` is
+semiperfect by Lam (23.6) (`TauCeti.IsSemiperfectRing.of_isLocalRing_corner`). -/
+theorem isSemiperfectRing_end_of_iso_biproduct {X : C} {n : ℕ} (P : Fin n → C) [HasBiproduct P]
+    (hP : ∀ i, IsLocalRing (End (P i))) (φ : X ≅ ⨁ P) : IsSemiperfectRing (End X) := by
   classical
-  obtain ⟨n, P, hP, ⟨φ⟩⟩ := IsKrullSchmidt.exists_iso_biproduct X
   let f : Fin n → End X := fun i ↦ End.of (φ.hom ≫ biproduct.π P i ≫ biproduct.ι P i ≫ φ.inv)
   have hf : CompleteOrthogonalIdempotents f :=
     { idem := fun i ↦ End.ext (by simp [f])
@@ -130,12 +141,12 @@ instance IsKrullSchmidt.isSemiperfectRing_end [IsKrullSchmidt C] (X : C) :
   exact ((hf.idem i).endRingEquivCorner (biproduct.ι P i ≫ φ.inv) (φ.hom ≫ biproduct.π P i)
     (by simp) (by simp [f])).isLocalRing
 
-/-- **Krause's criterion**: a category with finite biproducts is Krull-Schmidt exactly when
-idempotents split and the endomorphism ring of every object is semiperfect. -/
-theorem isKrullSchmidt_iff_isIdempotentComplete_and_isSemiperfectRing_end :
-    IsKrullSchmidt C ↔ IsIdempotentComplete C ∧ ∀ X : C, IsSemiperfectRing (End X) :=
-  ⟨fun _ ↦ ⟨inferInstance, fun _ ↦ inferInstance⟩,
-    fun ⟨_, h⟩ ↦ isKrullSchmidt_of_isSemiperfectRing_end h⟩
+/-- **The endomorphism rings of a Krull-Schmidt category are semiperfect** (Krause, Corollary 4.4,
+"only if"), by `TauCeti.isSemiperfectRing_end_of_iso_biproduct`. -/
+instance IsKrullSchmidt.isSemiperfectRing_end [IsKrullSchmidt C] (X : C) :
+    IsSemiperfectRing (End X) :=
+  have ⟨_, P, hP, ⟨φ⟩⟩ := IsKrullSchmidt.exists_iso_biproduct X
+  isSemiperfectRing_end_of_iso_biproduct P hP φ
 
 end TauCeti
 

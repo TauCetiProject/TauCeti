@@ -46,12 +46,11 @@ namespace TauCeti
 variable {K L : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Field L] [ValuativeRel L] [TopologicalSpace L]
   [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L]
-  [FiniteDimensional K L] [IsGalois K L]
+  [FiniteDimensional K L]
 
 /-- The finite residue field of the base, equipped with a local `Fintype` instance. -/
 local instance residueFieldFintype : Fintype 𝓀[K] := Fintype.ofFinite 𝓀[K]
 
-omit [IsGalois K L] in
 /-- The kernel of the action of the extension Galois group on the residue field is the inertia
 group. -/
 theorem ker_residueField_toAlgAut :
@@ -70,8 +69,7 @@ theorem ker_residueField_toAlgAut :
     -- Mathlib's generic action is on the quotient, definitionally the residue field.
     change σ • IsLocalRing.residue 𝒪[L] x =
       IsLocalRing.residue 𝒪[L] (σ' • x)
-    rw [IsLocalRing.ResidueField.residue_smul]
-    rfl
+    exact (IsLocalRing.ResidueField.residue_smul (L ≃ₐ[K] L) σ x).symm
   rw [MonoidHom.mem_ker]
   constructor
   · intro h
@@ -112,6 +110,10 @@ theorem isCyclic_quotient_lowerRamificationGroup_zero :
 
 end LocalFieldsRamification
 
+-- `IsGalois K L` is declared only here: with it in scope, instance search in the proof of
+-- `ker_residueField_toAlgAut` would route through it, so that theorem could not omit it.
+variable [IsGalois K L]
+
 /-- The inertia group of an unramified finite Galois extension of local fields is trivial. -/
 theorem IsUnramified.inertia_eq_bot [IsUnramified K L] :
     𝓂[L].inertia (L ≃ₐ[K] L) = ⊥ :=
@@ -126,12 +128,12 @@ theorem residueField_toAlgAut_surjective :
   intro τ
   obtain ⟨σ, hσ⟩ := Ideal.Quotient.stabilizerHom_surjective
     (L ≃ₐ[K] L) 𝓂[K] 𝓂[L] τ
-  refine ⟨σ.1, ?_⟩
+  refine ⟨σ.val, ?_⟩
   ext x
   obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective x
   have hx := DFunLike.congr_fun hσ (IsLocalRing.residue 𝒪[L] x)
   -- Identify the quotient in `stabilizerHom` with the local ring's residue field.
-  change IsLocalRing.residue 𝒪[L] (σ.1 • x) =
+  change IsLocalRing.residue 𝒪[L] (σ.val • x) =
     τ (IsLocalRing.residue 𝒪[L] x) at hx
   rw [IsLocalRing.ResidueField.residue_smul] at hx
   rw [MulSemiringAction.toAlgAut_apply, MulSemiringAction.toAlgEquiv_apply]

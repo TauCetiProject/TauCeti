@@ -96,9 +96,10 @@ theorem projectiveDimensionMatrix_eq_cartanMatrixA2 (k : Type u) [Field k] :
 /-- An entry of the projective dimension matrix is the corresponding Cartan matrix entry. -/
 @[simp]
 theorem projectiveDimensionMatrix_apply (k : Type u) [Field k] (i j : Fin 2) :
+    dsimp% only [CategoryTheory.Paths.of_obj]
     (Module.finrank k ((indecProjRep k (Kronecker A) (![src, tgt] j)).obj
       ((CategoryTheory.Paths.of (Kronecker A)).obj (![src, tgt] i))) : ℤ) = cartanMatrixA2 i j := by
-  simpa only [dimVector_apply] using
+  simpa only [dimVector_apply, CategoryTheory.Paths.of_obj] using
     congrFun (congrFun (projectiveDimensionMatrix_eq_cartanMatrixA2 k) i) j
 
 /-- **The categorical Cartan matrix of `1 ⟶ 2` is `[1, 0; 1, 1]`.** In the bases of vertex
@@ -202,9 +203,8 @@ theorem extEulerMatrix_A2_eq (k : Type v) [Field k] :
     (congrFun (submatrix_toMatrix_eulerForm_eq_eulerMatrixA2 (A := A)) i) j
   simp only [Matrix.submatrix_apply, LinearMap.BilinForm.toMatrix_apply,
     Pi.basisFun_apply, eulerForm_single_single] at h
-  by_cases hij : (![src, tgt] i : Kronecker A) = ![src, tgt] j
-  · simpa only [hij, ↓reduceIte, Nat.card_eq_fintype_card] using h
-  · simpa only [hij, ↓reduceIte, Nat.card_eq_fintype_card] using h
+  by_cases hij : (![src, tgt] i : Kronecker A) = ![src, tgt] j <;>
+    simpa only [hij, ↓reduceIte, Nat.card_eq_fintype_card] using h
 
 end Quiver.Kronecker
 

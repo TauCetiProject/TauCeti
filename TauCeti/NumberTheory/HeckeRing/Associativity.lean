@@ -32,6 +32,8 @@ Vendored from mathlib4 PR
 * `DoubleCoset.multiplicity_doubleCoset_congr`: `m(g, h; d)` depends on `d` only through the
   double coset `Γ₁dΓ₃`. This and the two translation invariances it is built from need no
   finiteness: they match the fibres by an explicit bijection rather than by counting.
+* `HeckeCoset.sum_indicator_mul`: the convolution of two indicators has coefficients
+  given by the mixed-level product of the corresponding basis double cosets.
 * `HeckeCosetModule.mul_assoc`: associativity of the convolution product at mixed levels.
 * the `Semiring (𝕋 Δ H R)` instance, and the `Ring (𝕋 Δ H R)` instance over a ring of
   coefficients.
@@ -72,8 +74,8 @@ private lemma mk_mul_out_mul_eq_iff (Γ₂ Γ₃ : Subgroup G) (h w d : G)
 private lemma subsingleton_fiber (Γ₂ Γ₃ : Subgroup G) (h w d : G) :
     Subsingleton {j : DecompQuotient Γ₂ Γ₃ h | (w * ((j.out : G) * h) : G ⧸ Γ₃) = (d : G ⧸ Γ₃)} :=
   ⟨fun j₁ j₂ ↦ Subtype.ext (mk_out_mul_injective Γ₂ Γ₃ h
-    (((mk_mul_out_mul_eq_iff Γ₂ Γ₃ h w d _).mp j₁.2).trans
-      ((mk_mul_out_mul_eq_iff Γ₂ Γ₃ h w d _).mp j₂.2).symm))⟩
+    (((mk_mul_out_mul_eq_iff Γ₂ Γ₃ h w d _).mp j₁.property).trans
+      ((mk_mul_out_mul_eq_iff Γ₂ Γ₃ h w d _).mp j₂.property).symm))⟩
 
 /-- The fibre of the multiplicity over a fixed first representative is nonempty exactly when
 `w⁻¹d ∈ Γ₂hΓ₃`. -/
@@ -83,7 +85,7 @@ private lemma exists_mk_mul_out_mul_eq_iff (Γ₂ Γ₃ : Subgroup G) (h w d : G
   constructor
   · rintro ⟨j, hj⟩
     have hj' := QuotientGroup.eq.mp ((mk_mul_out_mul_eq_iff Γ₂ Γ₃ h w d j).mp hj)
-    exact mem_doubleCoset.mpr ⟨j.out, j.out.2, _, hj', by rw [mul_inv_cancel_left]⟩
+    exact mem_doubleCoset.mpr ⟨j.out, j.out.property, _, hj', by rw [mul_inv_cancel_left]⟩
   · intro hd
     rw [doubleCoset_eq_iUnion_leftCosets, Set.mem_iUnion] at hd
     obtain ⟨j, hj⟩ := hd
@@ -122,7 +124,7 @@ theorem multiplicity_eq_card_filter (g h d : G) :
     exists_mk_mul_out_mul_eq_iff Γ₂ Γ₃ h ((i.out : G) * g) d
   rw [multiplicity_def]
   refine Nat.card_congr (Equiv.ofBijective
-    (fun p ↦ ⟨p.1.1, (key p.1.1).mp ⟨p.1.2, p.2⟩⟩) ⟨?_, ?_⟩)
+    (fun p ↦ ⟨p.val.1, (key p.val.1).mp ⟨p.val.2, p.property⟩⟩) ⟨?_, ?_⟩)
   · rintro ⟨⟨i, j⟩, hp⟩ ⟨⟨i', j'⟩, hp'⟩ heq
     obtain rfl : i = i' := congrArg Subtype.val heq
     have := subsingleton_fiber Γ₂ Γ₃ h ((i.out : G) * g) d
@@ -196,7 +198,7 @@ open DoubleCoset
 variable {G : Type*} [Group G] {Δ : Submonoid G} {H₁ H₂ H₃ H₄ : Subgroup G}
 
 open Classical in
-/-- Summing the multiplicities of the double cosets in the support of a product against the
+/-- Summing `multiplicity` over the double cosets in the image of `mulMap` against the
 indicator of containing a fixed element recovers the multiplicity of that element: the double
 cosets in the support are pairwise disjoint, each contributing its (constant) multiplicity, and
 elements outside every double coset of the support have multiplicity zero. -/
@@ -222,8 +224,8 @@ private lemma sum_ite_mem_multiplicity [IsHeckeTriple Δ H₂ H₃] [IsHeckeTrip
     obtain ⟨w, hw, y, hy, rfl⟩ := mem_doubleCoset.mp (multiplicity_ne_zero_iff.mp hne)
     obtain ⟨β, hβ, c, hc, rfl⟩ := mem_doubleCoset.mp hw
     have hxΔ : β * (g₂ : G) * c * (g₃ : G) * y ∈ Δ :=
-      Δ.mul_mem (Δ.mul_mem (Δ.mul_mem (Δ.mul_mem (IsHeckeTriple.mem_of_mem_left H₃ hβ) g₂.2)
-        (IsHeckeTriple.mem_of_mem_left H₄ hc)) g₃.2) (IsHeckeTriple.mem_of_mem_right H₃ hy)
+      Δ.mul_mem (Δ.mul_mem (Δ.mul_mem (Δ.mul_mem (IsHeckeTriple.mem_of_mem_left H₃ hβ) g₂.property)
+        (IsHeckeTriple.mem_of_mem_left H₄ hc)) g₃.property) (IsHeckeTriple.mem_of_mem_right H₃ hy)
     set xΔ : Δ := ⟨β * (g₂ : G) * c * (g₃ : G) * y, hxΔ⟩
     have hrep : ((HeckeCoset.mk H₂ H₄ xΔ).rep : G) ∈ doubleCoset (xΔ : G) H₂ H₄ :=
       HeckeCoset.rep_mk_mem_doubleCoset xΔ
@@ -232,6 +234,41 @@ private lemma sum_ite_mem_multiplicity [IsHeckeTriple Δ H₂ H₃] [IsHeckeTrip
       exact hne
     · rw [doubleCoset_eq_of_mem hrep]
       exact mem_doubleCoset_self H₂ H₄ _
+
+variable {S : Type*} [Semiring S] in
+open Classical in
+/-- Convolving the indicators of `D₁` and `D₂` gives the sum of the output indicators
+weighted by the coefficients of `HeckeCosetModule.mul`. -/
+theorem sum_indicator_mul {Γ₁ Γ₂ Γ₃ : Subgroup G}
+    [IsHeckeTriple Δ Γ₁ Γ₂] [IsHeckeTriple Δ Γ₂ Γ₃]
+    (D₁ : HeckeCoset Δ Γ₁ Γ₂) (D₂ : HeckeCoset Δ Γ₂ Γ₃) (x : G) :
+    (∑ i : DecompQuotient Γ₁ Γ₂ (D₁.rep : G),
+      (doubleCoset (D₂.rep : G) Γ₂ Γ₃).indicator (1 : G → S)
+        (((i.out : G) * D₁.rep)⁻¹ * x)) =
+    (HeckeCosetModule.mul S (HeckeCosetModule.single S D₁ 1) (HeckeCosetModule.single S D₂ 1)).sum
+      (fun E c ↦ c * (doubleCoset (E.rep : G) Γ₁ Γ₃).indicator (1 : G → S) x) := by
+  have hcount :
+      (∑ i : DecompQuotient Γ₁ Γ₂ (D₁.rep : G),
+        (doubleCoset (D₂.rep : G) Γ₂ Γ₃).indicator (1 : G → S)
+          (((i.out : G) * D₁.rep)⁻¹ * x)) =
+        (multiplicity Γ₁ Γ₂ Γ₃ (D₁.rep : G) (D₂.rep : G) x : S) := by
+    calc
+      _ = ∑ i : DecompQuotient Γ₁ Γ₂ (D₁.rep : G),
+          (if ((i.out : G) * D₁.rep)⁻¹ * x ∈ doubleCoset (D₂.rep : G) Γ₂ Γ₃ then
+            (1 : S) else 0) := by
+        simp only [Set.indicator, Pi.one_apply]
+      _ = (multiplicity Γ₁ Γ₂ Γ₃ D₁.rep D₂.rep x : S) := by
+        rw [multiplicity_eq_card_filter, Nat.card_eq_fintype_card, Fintype.card_subtype,
+          Finset.card_filter, Nat.cast_sum]
+        simp only [Nat.cast_ite, Nat.cast_one, Nat.cast_zero, Set.mem_ofPred_eq]
+  -- Pass from the product support to the candidate double cosets, including zero coefficients.
+  simp only [hcount, HeckeCosetModule.mul_single_single, one_smul, HeckeCosetModule.sum_def]
+  rw [Finset.sum_subset (HeckeCosetModule.support_structureConstants_subset S _ _)]
+  · rw [← sum_ite_mem_multiplicity (H₂ := Γ₁) (H₃ := Γ₂) (H₄ := Γ₃) D₁.rep D₂.rep x]
+    simp only [Nat.cast_sum, Nat.cast_ite, Nat.cast_zero, HeckeCosetModule.structureConstants_apply,
+      Set.indicator, Pi.one_apply, mul_ite, mul_one, mul_zero]
+  · intro E _ hE
+    rw [HeckeCosetModule.notMem_support_iff.mp hE, zero_mul]
 
 open Classical in
 /-- The right-handed Fubini step: summing the structure constants against a further
@@ -303,7 +340,7 @@ private lemma multiplicity_mul_multiplicity_eq_sum_indicator [IsHeckeTriple Δ H
   -- undetermined, since it does not occur in the goal before the rewrite
   · rw [show multiplicity H₁ H₂ H₃ (g₁ : G) (g₂ : G) (E.rep : G) =
         multiplicity H₁ H₂ H₃ (g₁ : G) (g₂ : G) ((l.out : G) * E.rep) from
-        (multiplicity_mul_left l.out.2 _ _ _).symm,
+        (multiplicity_mul_left l.out.property _ _ _).symm,
       multiplicity_def, nat_card_setOf_eq_sum]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
     by_cases hm : ((p.1.out : G) * g₁ * ((p.2.out : G) * g₂) : G ⧸ H₃) =
@@ -325,7 +362,7 @@ private lemma sum_ite_eq_zero_of_ne_mk (w : Δ) (E : HeckeCoset Δ H₁ H₃)
   refine Finset.sum_eq_zero fun l _ ↦ ite_eq_right ?_
   rintro ⟨-, hmatch⟩
   have hwE : (w : G) ∈ doubleCoset ((E.rep : Δ) : G) H₁ H₃ :=
-    mem_doubleCoset_of_quotient_eq l.out.2 hmatch
+    mem_doubleCoset_of_quotient_eq l.out.property hmatch
   exact hne ((HeckeCoset.mk_rep E).symm.trans (HeckeCoset.mk_eq_mk_of_mem hwE).symm)
 
 open Classical in
@@ -349,8 +386,8 @@ private lemma sum_image_mulMap_multiplicity_left [IsHeckeTriple Δ H₁ H₂]
   -- product of the representatives of `p`.
   set wG : G := (p.1.out : G) * g₁ * ((p.2.out : G) * g₂)
   have hwΔ : wG ∈ Δ :=
-    Δ.mul_mem (Δ.mul_mem (IsHeckeTriple.mem_of_mem_left H₂ p.1.out.2) g₁.2)
-      (Δ.mul_mem (IsHeckeTriple.mem_of_mem_left H₃ p.2.out.2) g₂.2)
+    Δ.mul_mem (Δ.mul_mem (IsHeckeTriple.mem_of_mem_left H₂ p.1.out.property) g₁.property)
+      (Δ.mul_mem (IsHeckeTriple.mem_of_mem_left H₃ p.2.out.property) g₂.property)
   set E₀ : HeckeCoset Δ H₁ H₃ := HeckeCoset.mk H₁ H₃ ⟨wG, hwΔ⟩
   have hE₀mem : E₀ ∈ Finset.univ.image (mulMap H₁ H₂ H₃ g₁ g₂) :=
     Finset.mem_image.mpr ⟨p, Finset.mem_univ p, HeckeCoset.mulMap_eq_mk _ _ _ _ _ _⟩

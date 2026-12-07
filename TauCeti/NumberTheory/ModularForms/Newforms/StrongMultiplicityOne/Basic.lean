@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Newforms.EigenvectorVanishing
 public import TauCeti.NumberTheory.ModularForms.Newforms.Coefficient
-public import TauCeti.NumberTheory.ModularForms.Newforms.OldAtPrime
+public import TauCeti.NumberTheory.ModularForms.Newforms.Old.AtPrime
 public import TauCeti.NumberTheory.ModularForms.Newforms.PrimeDecomposition
 public import TauCeti.NumberTheory.ModularForms.Newforms.SupportAwayFromLevel
 
@@ -250,8 +250,7 @@ private theorem qExpansion_coeff_one_projection_levelRaise_eq_zero {L p q : ℕ}
   have hqLp : ¬q * (L / p) ∣ L := fun h ↦ hpq <| ((Nat.prime_dvd_prime_iff_eq hq hp).mp
     (Nat.dvd_of_mul_dvd_mul_right (Nat.pos_of_ne_zero (NeZero.ne (L / p)))
       (by rwa [Nat.mul_div_cancel' hpL]))).symm
-  rw [← CuspForm.levelRaiseₗ_apply, map_add, CuspForm.levelRaiseₗ_apply,
-    CuspForm.levelRaiseₗ_apply, map_add, Submodule.projection_apply_of_mem_right _
+  rw [CuspForm.levelRaise_add, map_add, Submodule.projection_apply_of_mem_right _
       (levelRaise_mem_cuspFormsOldAt_of_mem hpLp ha),
     Submodule.projection_apply_of_mem_left _ (levelRaise_mem_cuspFormsNewAt hq hpLp hqLp hb),
     zero_add, CuspForm.qExpansion_levelRaise_coeff (one_mem_strictPeriods_Gamma1_map _),
@@ -313,13 +312,14 @@ private theorem false_of_mul_dvd_of_not_mul_dvd {M L q : ℕ} [NeZero M] [NeZero
     levelRaise_mem_cuspFormsNewAt hq h1M hqML
       (cuspFormsNew_le_cuspFormsNewAt hq.ne_one g.isNew)
   have hp : ∀ p : {p // p ∈ L.primeFactors},
-      haveI : NeZero p.1 := ⟨(Nat.prime_of_mem_primeFactors p.2).ne_zero⟩
-      ℓ (P (CuspForm.levelRaise p.1 (Gamma1_map_le_conjAct_scaleGL_of_dvd
-        (Nat.mul_div_cancel' (Nat.dvd_of_mem_primeFactors p.2)).dvd) (Fp p))) = 0 := fun p ↦
-    have : NeZero p.1 := ⟨(Nat.prime_of_mem_primeFactors p.2).ne_zero⟩
+      haveI : NeZero p.val := ⟨(Nat.prime_of_mem_primeFactors p.property).ne_zero⟩
+      ℓ (P (CuspForm.levelRaise p.val (Gamma1_map_le_conjAct_scaleGL_of_dvd
+        (Nat.mul_div_cancel' (Nat.dvd_of_mem_primeFactors p.property)).dvd) (Fp p))) = 0 := fun p ↦
+    have : NeZero p.val := ⟨(Nat.prime_of_mem_primeFactors p.property).ne_zero⟩
     (CuspForm.qExpansionCoeffₗ_apply _ _ _ _).trans
-      (qExpansion_coeff_one_projection_levelRaise_eq_zero (Nat.prime_of_mem_primeFactors p.2) hq
-        (Nat.dvd_of_mem_primeFactors p.2) _)
+      (qExpansion_coeff_one_projection_levelRaise_eq_zero (Nat.prime_of_mem_primeFactors p.property)
+          hq
+        (Nat.dvd_of_mem_primeFactors p.property) _)
   have hℓG : ℓ G = 1 := (hcoeff h1M _).trans g.isNorm
   have key := congrArg (fun x ↦ ℓ (P x)) hsum
   simp only [hD, map_sub, hF, hG, map_sum, hp, Finset.sum_const_zero, zero_sub, map_neg, hℓG,

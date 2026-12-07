@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Semisimple.Basic
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.Quotient
+import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 
 /-!
 # Solvability along Lie homomorphisms, the radical of a quotient, and ideals inside an ideal
@@ -51,6 +52,9 @@ whole algebra.
   solvable.
 * `LieIdeal.isSolvable_of_isSolvable_map`: solvability descends from the image together with the
   part of the ideal lying in the kernel.
+* `LieHom.map_mem_derivedSeries`: a Lie homomorphism maps the derived series of its source into
+  that of its target.
+* `LieAlgebra.lie_mem_derivedSeries_one`: every bracket lies in the derived ideal.
 * `LieAlgebra.derivedAbelianOfIdeal_le`: Mathlib's abelian ideal `LieAlgebra.derivedAbelianOfIdeal`
   of an ideal (the last nonzero term of its derived series when the ideal is solvable, and `⊥`
   otherwise) lies inside the ideal.
@@ -63,12 +67,16 @@ whole algebra.
   the two readings are trivial, respectively solvable, together, and
   `LieIdeal.eq_bot_of_le_of_isSolvable`: **a solvable ideal inside an ideal with trivial radical
   is trivial**.
-* `LieAlgebra.hasTrivialRadical_of_equiv`: triviality of the radical transfers along an
-  isomorphism of Lie algebras.
+* `LieAlgebra.hasTrivialRadical_of_equiv` and `LieAlgebra.hasCentralRadical_of_equiv`: triviality
+  of the radical, and its equality with the centre, transfer along an isomorphism of Lie algebras.
 * `LieAlgebra.hasTrivialRadical_quotient_radical`: **the quotient of a Noetherian Lie algebra by
   its radical has trivial radical**, with `LieAlgebra.radical_le_of_hasTrivialRadical_quotient`
   and `LieAlgebra.hasTrivialRadical_quotient_iff`: the radical is the smallest ideal, and the
   only solvable one, whose quotient has trivial radical.
+* `LieEquiv.apply_mem_derivedSeries_iff`, `LieEquiv.derivedSeriesCongr`,
+  `LieEquiv.coe_derivedSeriesCongr`, `LieEquiv.derivedSeriesCongr_symm`,
+  `LieEquiv.involutive_derivedSeriesCongr`: a Lie equivalence transports membership in every term
+  of the derived series and induces an equivalence on each term.
 
 ## References
 
@@ -182,7 +190,7 @@ private theorem restrictIncl_injective (I J : LieIdeal R L) :
 
 private theorem restrictIncl_surjective {I J : LieIdeal R L} (h : J ≤ I) :
     Function.Surjective (restrictIncl I J) :=
-  fun x => ⟨⟨⟨(x : L), h x.2⟩, x.2⟩, Subtype.ext (I.incl.coe_lieIdealComap_apply J _)⟩
+  fun x => ⟨⟨⟨(x : L), h x.property⟩, x.property⟩, Subtype.ext (I.incl.coe_lieIdealComap_apply J _)⟩
 
 /-- Read inside an ideal, a solvable ideal stays solvable. -/
 instance isSolvable_restrict (I J : LieIdeal R L) [IsSolvable ↥J] :
@@ -218,9 +226,26 @@ end Restrict
 
 end LieIdeal
 
+namespace LieHom
+
+variable {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L']
+
+/-- A Lie homomorphism maps each term of the derived series of `L` into the corresponding term of
+the derived series of `L'`: the elementwise form of `LieIdeal.derivedSeries_map_le`. -/
+theorem map_mem_derivedSeries (f : L →ₗ⁅R⁆ L') (k : ℕ) {x : L} (hx : x ∈ derivedSeries R L k) :
+    f x ∈ derivedSeries R L' k :=
+  LieIdeal.derivedSeries_map_le (f := f) k (LieIdeal.mem_map hx)
+
+end LieHom
+
 namespace LieAlgebra
 
 variable {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L']
+
+/-- Every bracket lies in the derived ideal `⁅L, L⁆`, the first term of the derived series. -/
+theorem lie_mem_derivedSeries_one (x y : L) : ⁅x, y⁆ ∈ derivedSeries R L 1 := by
+  rw [derivedSeries_def, derivedSeriesOfIdeal_succ, derivedSeriesOfIdeal_zero]
+  exact LieSubmodule.lie_mem_lie (LieSubmodule.mem_top x) (LieSubmodule.mem_top y)
 
 /-- The ideal `derivedAbelianOfIdeal I` is contained in `I`. When `I` is solvable this is the last
 nonzero term of its derived series; otherwise it is `⊥`. -/
@@ -261,6 +286,26 @@ theorem hasTrivialRadical_of_equiv [HasTrivialRadical R L] (e : L ≃ₗ⁅R⁆ 
     rw [LieIdeal.map_eq_bot_iff, hker, le_bot_iff] at hbot
     exact hbot
 
+/-- **Reductivity transfers along an isomorphism of Lie algebras**: if the radical of `L` is its
+centre, then so is the radical of `L'`.
+
+No finiteness hypothesis is needed: neither Lie algebra has to be Noetherian or
+finite-dimensional. -/
+theorem hasCentralRadical_of_equiv [HasCentralRadical R L] (e : L ≃ₗ⁅R⁆ L') :
+    HasCentralRadical R L' :=
+  hasCentralRadical_of_radical_le R L' fun x hx => by
+    have hker : IsSolvable ↥(e.symm : L' →ₗ⁅R⁆ L).ker := by
+      rw [(LieHom.ker_eq_bot _).mpr e.symm.injective]
+      infer_instance
+    -- the inverse isomorphism carries the radical of `L'` onto the radical of `L`, its centre
+    have hx' : e.symm x ∈ center R L := by
+      rw [← radical_eq_center, ← LieIdeal.radical_map_eq _ e.symm.surjective hker]
+      exact LieIdeal.mem_map hx
+    rw [LieModule.mem_maxTrivSubmodule] at hx' ⊢
+    intro y
+    have h := congrArg e (hx' (e.symm y))
+    rwa [LieEquiv.map_lie, e.apply_symm_apply, e.apply_symm_apply, map_zero] at h
+
 variable (R L)
 
 /-- **The quotient of a Noetherian Lie algebra by its solvable radical has trivial radical.**
@@ -297,3 +342,57 @@ theorem hasTrivialRadical_quotient_iff [IsNoetherian R L] (I : LieIdeal R L) [Is
     fun h => h ▸ hasTrivialRadical_quotient_radical R L⟩
 
 end LieAlgebra
+
+namespace LieEquiv
+
+variable {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L']
+
+/-- A Lie equivalence preserves membership in every term of the derived series. -/
+@[simp]
+theorem apply_mem_derivedSeries_iff (e : L ≃ₗ⁅R⁆ L') (k : ℕ) {x : L} :
+    e x ∈ derivedSeries R L' k ↔ x ∈ derivedSeries R L k := by
+  rw [← LieIdeal.derivedSeries_map_eq k e.surjective, LieIdeal.mem_map_equiv]
+  simp
+
+/-- The Lie equivalence on the `k`-th term of the derived series induced by a Lie equivalence. -/
+def derivedSeriesCongr (e : L ≃ₗ⁅R⁆ L') (k : ℕ) :
+    derivedSeries R L k ≃ₗ⁅R⁆ derivedSeries R L' k :=
+  e.ofSubalgebras (derivedSeries R L k).toLieSubalgebra (derivedSeries R L' k).toLieSubalgebra <|
+    LieSubalgebra.map_eq_of_mem e
+      (fun _ hx ↦ (e.apply_mem_derivedSeries_iff k).mpr hx)
+      (fun y hy ↦ (e.apply_mem_derivedSeries_iff k).mp (by simpa using hy))
+
+/-- `derivedSeriesCongr` agrees with `e` on underlying elements. -/
+@[simp]
+theorem coe_derivedSeriesCongr (e : L ≃ₗ⁅R⁆ L') (k : ℕ) (x : derivedSeries R L k) :
+    (e.derivedSeriesCongr k x : L') = e x :=
+  e.ofSubalgebras_apply (derivedSeries R L k).toLieSubalgebra
+    (derivedSeries R L' k).toLieSubalgebra _ x
+
+/-- `derivedSeriesCongr` commutes with `.symm`. -/
+@[simp]
+theorem derivedSeriesCongr_symm (e : L ≃ₗ⁅R⁆ L') (k : ℕ) :
+    (e.derivedSeriesCongr k).symm = e.symm.derivedSeriesCongr k :=
+  e.ofSubalgebras_symm _
+
+/-- `derivedSeriesCongr` preserves involutivity. -/
+theorem involutive_derivedSeriesCongr {θ : L ≃ₗ⁅R⁆ L} (hθ : Function.Involutive θ) (k : ℕ) :
+    Function.Involutive (θ.derivedSeriesCongr k) :=
+  fun x ↦ Subtype.ext (hθ x)
+
+/-- Equivalence between `derivedSeries R L k` and `L` when `derivedSeries R L k = ⊤`. -/
+def derivedSeriesTopEquiv {k : ℕ} (htop : derivedSeries R L k = ⊤) :
+    derivedSeries R L k ≃ₗ⁅R⁆ L :=
+  (LieEquiv.ofEq (derivedSeries R L k).toLieSubalgebra (⊤ : LieSubalgebra R L)
+    (by rw [htop]; rfl)).trans LieSubalgebra.topEquiv
+
+/-- `derivedSeriesTopEquiv` agrees with the coercion to `L`. -/
+@[simp]
+theorem coe_derivedSeriesTopEquiv {k : ℕ} (htop : derivedSeries R L k = ⊤)
+    (x : derivedSeries R L k) :
+    derivedSeriesTopEquiv htop x = (x : L) :=
+  (LieEquiv.trans_apply _ LieSubalgebra.topEquiv x).trans
+    ((LieSubalgebra.topEquiv_apply _).trans
+      (LieEquiv.ofEq_apply (derivedSeries R L k).toLieSubalgebra _ _ x))
+
+end LieEquiv

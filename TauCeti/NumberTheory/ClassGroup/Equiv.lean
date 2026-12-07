@@ -27,6 +27,8 @@ computed on ideal classes.
   the class of a unit fractional ideal over the canonical fraction field.
 * `ClassGroup.mulEquiv_mk`: the same computation over arbitrary fraction fields, as an `rw`-form
   with the target fraction field explicit.
+* `FractionalIdeal.ringEquivOfRingEquiv_toPrincipalIdeal`: transporting a principal fractional
+  ideal `(u)` gives the principal fractional ideal of the transported unit.
 * `ClassGroup.mulEquiv_refl`: the identity ring equivalence induces the identity on class groups.
 * `ClassGroup.mulEquiv_trans`: induced equivalences respect composition.
 * `ClassGroup.mulEquiv_symm`: the inverse induced equivalence comes from the inverse ring
@@ -70,7 +72,7 @@ arbitrary fraction fields. -/
   -- The injectivity lemma leaves the coercions applied as anonymous functions.
   -- Reduce these applications to expose the underlying submodules for the named rewrites.
   dsimp only
-  rw [FractionalIdeal.extendedHom'_apply, FractionalIdeal.coe_extended_eq_span,
+  rw [FractionalIdeal.extendedHom'_apply, FractionalIdeal.coeToSubmodule_extended_eq_span,
     ← FractionalIdeal.val_eq_coe, FractionalIdeal.ringEquivOfRingEquiv_apply_val]
   simp only [FractionalIdeal.val_eq_coe]
   rw [← Submodule.span_eq (I : Submodule R (FractionRing R)), Submodule.map_span]
@@ -111,6 +113,22 @@ theorem mulEquiv_mk {K : Type*} (L : Type*) [Field K] [Field L] [Algebra R K]
   simpa only [Units.coe_mapEquiv, Units.coe_map,
     FractionalIdeal.canonicalEquiv_eq_ringEquivOfRingEquiv, MonoidHom.coe_ofClass,
     RingEquiv.toMulEquiv_eq_coe, RingEquiv.coe_toMulEquiv] using key I
+
+/-- `FractionalIdeal.ringEquivOfRingEquiv f` sends the principal fractional ideal of a unit `u` to
+the principal fractional ideal of its image under `IsFractionRing.ringEquivOfRingEquiv f`. This is
+Mathlib's `FractionalIdeal.ringEquivOfRingEquiv_spanSingleton` on units, the form in which the
+classes of principal ideals enter `ClassGroup.mulEquiv_mk`. -/
+theorem _root_.FractionalIdeal.ringEquivOfRingEquiv_toPrincipalIdeal {K : Type*} (L : Type*)
+    [Field K] [Field L] [Algebra R K] [Algebra S L] [IsFractionRing R K] [IsFractionRing S L]
+    (f : R ≃+* S) (u : Kˣ) :
+    Units.mapEquiv (FractionalIdeal.ringEquivOfRingEquiv K L f).toMulEquiv
+        (toPrincipalIdeal R K u) =
+      toPrincipalIdeal S L
+        (Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv f).toMulEquiv u) := by
+  refine Units.ext ?_
+  simp only [Units.coe_mapEquiv, coe_toPrincipalIdeal, RingEquiv.toMulEquiv_eq_coe,
+    RingEquiv.coe_toMulEquiv]
+  exact FractionalIdeal.ringEquivOfRingEquiv_spanSingleton K L f (u : K)
 
 /-- The identity ring equivalence induces the identity class-group equivalence. -/
 @[simp] theorem mulEquiv_refl :
@@ -210,7 +228,7 @@ theorem mulEquiv_apply_eq_inv_of_isPrincipal_mul_map [IsDedekindDomain R] {f : R
   obtain ⟨I, rfl⟩ := ClassGroup.mk0_surjective C
   rw [mulEquiv_mk0, ClassGroup.mk0_eq_mk0_inv_iff]
   obtain ⟨x, hx⟩ := (hf I).principal
-  have hIne : (I : Ideal R) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp I.2
+  have hIne : (I : Ideal R) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp I.property
   have hmapne : Ideal.map (f : R →+* R) (I : Ideal R) ≠ 0 := by
     rw [ne_eq, Ideal.zero_eq_bot,
       Ideal.map_eq_bot_iff_of_injective (f := (f : R →+* R)) f.injective, ← Ideal.zero_eq_bot]

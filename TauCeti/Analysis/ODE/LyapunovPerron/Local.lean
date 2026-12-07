@@ -69,6 +69,11 @@ the derivative of `N` does, and it is `C^n` near the equilibrium when `N` is uni
 * `ContinuousLinearMap.contDiffAt_localStableGraphMap` and
   `ContinuousLinearMap.contDiffAt_localUnstableGraphMap`: the `C¹` case, when the
   nonlinear remainder is `C¹` on the ball of confinement, with uniformly continuous derivative.
+* `ContinuousLinearMap.contDiffAt_localStableGraphMap_prod_of_uniformContDiffOn` and
+  `ContinuousLinearMap.contDiffAt_localUnstableGraphMap_prod_of_uniformContDiffOn`: for a family
+  of remainders `M c` depending on a parameter `c` in a Banach space, uniformly `C^n` in `(c, x)`
+  on `U × ball 0 r`, the local stable and unstable graph maps are jointly `C^n` in the graph
+  parameter and `c`.
 * `ContinuousLinearMap.tendsto_of_isIntegralCurveOn_mapsTo_closedBall`: a forward solution that
   never leaves the ball of radius `r` tends to the equilibrium.
 * `ContinuousLinearMap.setOf_exists_isIntegralCurveOn_mapsTo_closedBall_eq_image`: the local
@@ -76,7 +81,10 @@ the derivative of `N` does, and it is `C^n` near the equilibrium when `N` is uni
   over the closed ball of radius `ρ` in the range of `P`, for every `ρ` small enough.
 * `ContinuousLinearMap.exists_setOf_exists_isIntegralCurveOn_mapsTo_closedBall_eq_image`: such a
   `ρ` exists as soon as the ball of confinement has positive radius, by the radius choice of
-  `TauCeti.exists_pos_lyapunovPerronBound_mul_le`.
+  `TauCeti.exists_pos_lyapunovPerronBound_mul_le`; the bound itself is nonnegative
+  (`TauCeti.lyapunovPerronBound_nonneg`), so under the smallness hypothesis the radius can be
+  chosen to keep every parameter of the closed ball of radius `ρ` strictly inside the ball of
+  confinement (`TauCeti.exists_pos_lyapunovPerronBound_mul_lt`).
 * `ContinuousLinearMap.localUnstableGraphMap`, with
   `ContinuousLinearMap.lipschitzWith_localUnstableGraphMap` and
   `ContinuousLinearMap.norm_localUnstableGraphMap_le`,
@@ -123,6 +131,28 @@ theorem exists_pos_lyapunovPerronBound_mul_le (K α ε : ℝ≥0) {r : ℝ} (hr0
   let ⟨ρ, hρ0, hρ⟩ := exists_pos_mul_lt hr0 ((K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α))
   ⟨ρ, hρ0, hρ.le⟩
 
+/-- Under the smallness hypothesis `2 K (2 ε) < α`, the constant `K / (1 - 2 K (2 ε) / α)`
+bounding a Lyapunov--Perron solution in terms of its input parameter is nonnegative. -/
+theorem lyapunovPerronBound_nonneg {K α ε : ℝ≥0} (hsmall : 2 * K * (ε * 2) < α) :
+    0 ≤ (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) := by
+  have hαR : (0 : ℝ) < α := NNReal.coe_pos.2 (lt_of_le_of_lt zero_le hsmall)
+  have hsmallR : 2 * (K : ℝ) * ((ε : ℝ) * 2) < α := by exact_mod_cast hsmall
+  have := (div_lt_one hαR).2 hsmallR
+  exact div_nonneg K.coe_nonneg (by linarith)
+
+/-- Under the smallness hypothesis `2 K (2 ε) < α`, a positive parameter radius `ρ` whose
+Lyapunov--Perron bound, and that of every point of the closed ball of radius `ρ`, stays strictly
+inside the ball of confinement of radius `r`. This strengthens
+`TauCeti.exists_pos_lyapunovPerronBound_mul_le` by the nonnegativity of the bound
+(`TauCeti.lyapunovPerronBound_nonneg`). -/
+theorem exists_pos_lyapunovPerronBound_mul_lt {E : Type*} [SeminormedAddCommGroup E]
+    {K α ε : ℝ≥0} (hsmall : 2 * K * (ε * 2) < α) {r : ℝ} (hr : 0 < r) :
+    ∃ ρ > 0, (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ρ < r ∧
+      ∀ z ∈ closedBall (0 : E) ρ, (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ‖z‖ < r := by
+  obtain ⟨ρ, hρ, hρr⟩ := exists_pos_mul_lt hr ((K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α))
+  exact ⟨ρ, hρ, hρr, fun z hz ↦ (mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.1 hz)
+    (lyapunovPerronBound_nonneg hsmall)).trans_lt hρr⟩
+
 end TauCeti
 
 namespace ContinuousLinearMap
@@ -134,15 +164,6 @@ variable {K α ε : ℝ≥0} {N : X → X} {r : ℝ}
 the decay rate `α` to be positive. -/
 private theorem pos_of_two_mul_mul_lt (hsmall : 2 * K * (ε * 2) < α) : 0 < α :=
   lt_of_le_of_lt zero_le hsmall
-
-/-- The constant `K / (1 - 2 K (2 ε) / α)` bounding a Lyapunov--Perron solution in terms of its
-input parameter is nonnegative. -/
-private theorem lyapunovPerronBound_nonneg (hsmall : 2 * K * (ε * 2) < α) :
-    0 ≤ (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) := by
-  have hαR : (0 : ℝ) < α := pos_of_two_mul_mul_lt hsmall
-  have hsmallR : 2 * (K : ℝ) * ((ε : ℝ) * 2) < α := by exact_mod_cast hsmall
-  have := (div_lt_one hαR).2 hsmallR
-  exact div_nonneg K.coe_nonneg (by linarith)
 
 variable (A P : X →L[ℝ] X) (N : X → X) (r : ℝ)
   (hs : ∀ t : ℝ, 0 ≤ t → ∀ v : X, ‖exp (t • A) (P v)‖ ≤ K * Real.exp (-α * t) * ‖v‖)
@@ -223,7 +244,7 @@ theorem hasFDerivAt_localStableGraphMap_zero (hN0 : N 0 = 0)
   rcases hr.eq_or_lt with rfl | hr0
   · have hconst : N ∘ TauCeti.radialRetraction 0 = fun _ : X ↦ (0 : X) := by
       ext x
-      simp [TauCeti.radialRetraction_def, hN0]
+      simp [hN0]
     simpa [hconst] using hasFDerivAt_const (0 : X) (0 : X)
   · have hretract : TauCeti.radialRetraction r =ᶠ[𝓝 (0 : X)] id :=
       TauCeti.radialRetraction_eventuallyEq_id (by simpa using hr0)
@@ -243,7 +264,8 @@ theorem ball_lyapunovPerronSolution_comp_radialRetraction_subset (hα : 0 < α)
   rw [dist_zero_right]
   have hb := norm_lyapunovPerronSolution_le_mul_norm hs hu hα
     (hN.comp_radialRetraction hr) hsmall (by simp [hN0]) ξ t
-  have hbound := hb.trans (mul_le_mul_of_nonneg_left hξ (lyapunovPerronBound_nonneg hsmall))
+  have hbound :=
+    hb.trans (mul_le_mul_of_nonneg_left hξ (TauCeti.lyapunovPerronBound_nonneg hsmall))
   simp only [NNReal.coe_mul, NNReal.coe_ofNat] at hbound
   linarith only [hbound]
 
@@ -261,7 +283,7 @@ theorem contDiffAt_localStableGraphMap_of_uniformContDiffOn (hN0 : N 0 = 0) {n :
     hN.comp_radialRetraction hr
   -- Inside the open ball the cut-off nonlinearity agrees with `N`.
   have hMn : TauCeti.UniformContDiffOn ℝ n (N ∘ TauCeti.radialRetraction r) (ball (0 : X) r) :=
-    hNn.congr isOpen_ball fun x hx ↦ by
+    hNn.congr <| eventuallyEq_of_mem isOpen_ball.mem_nhdsSet_self fun x hx ↦ by
       simp [TauCeti.radialRetraction_of_norm_le (mem_ball_zero_iff.1 hx).le]
   exact contDiffAt_lyapunovPerronGraphMap_of_uniformContDiffOn hs hu hα hMlip hsmall hMn
     (sub_pos.2 hξ₀) (ball_lyapunovPerronSolution_comp_radialRetraction_subset
@@ -279,7 +301,100 @@ theorem contDiffAt_localStableGraphMap (hN0 : N 0 = 0) {N' : X → X →L[ℝ] X
     (hξ₀ : (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ‖ξ₀‖ < r) :
     ContDiffAt ℝ 1 (localStableGraphMap A P N r hs hu hr hN hsmall) ξ₀ :=
   contDiffAt_localStableGraphMap_of_uniformContDiffOn hs hu hr hN hsmall hN0
-    ((hN.mono ball_subset_closedBall).uniformContDiffOn_one isOpen_ball hNd hN') hξ₀
+    (hN.uniformContDiffOn_one (mem_of_superset isOpen_ball.mem_nhdsSet_self ball_subset_closedBall)
+      hNd hN') hξ₀
+
+section Parametric
+
+variable {Λ : Type*} [NormedAddCommGroup Λ] [NormedSpace ℝ Λ] [CompleteSpace Λ]
+  {M : Λ → X → X} (hM : ∀ c, LipschitzOnWith ε (M c) (closedBall 0 r)) {U : Set Λ} {c₀ : Λ}
+
+omit [NormedSpace ℝ Λ] [CompleteSpace Λ] in
+/-- Continuous dependence on a parameter, the case `n = 0` of
+`ContinuousLinearMap.contDiffAt_localStableGraphMap_prod_of_uniformContDiffOn`: if
+`(c, x) ↦ M c x` is uniformly continuous on `U × ball 0 r`, with `0 < r`, then the local stable
+graph map of `M c` at `ξ` is continuous in `(ξ, c)` on `univ × interior U`. It is Lipschitz in `ξ`
+with a constant independent of `c`, and uniformly close remainders give uniformly close graph
+maps. -/
+private theorem continuousOn_localStableGraphMap_prod (hr0 : 0 < r)
+    (hMu : UniformContinuousOn (fun p : Λ × X ↦ M p.1 p.2) (U ×ˢ ball (0 : X) r)) :
+    ContinuousOn
+      (fun p : X × Λ ↦ localStableGraphMap A P (M p.2) r hs hu hr (hM p.2) hsmall p.1)
+      (univ ×ˢ interior U) := by
+  have hα : 0 < α := pos_of_two_mul_mul_lt hsmall
+  have hq : (0 : ℝ) < 1 - 2 * K * ((ε * 2 : ℝ≥0) : ℝ) / α := by
+    have hsmallR : 2 * (K : ℝ) * ((ε * 2 : ℝ≥0) : ℝ) < α := by exact_mod_cast hsmall
+    linarith [(div_lt_one (show (0 : ℝ) < α by exact_mod_cast hα)).2 hsmallR]
+  set C : ℝ := 2 * K / α / (1 - 2 * K * ((ε * 2 : ℝ≥0) : ℝ) / α) with hCdef
+  have hC : 0 ≤ C := div_nonneg (by positivity) hq.le
+  have key (d : ℝ) : 2 * (K : ℝ) * d / α / (1 - 2 * K * ((ε * 2 : ℝ≥0) : ℝ) / α) = C * d := by
+    rw [hCdef]
+    ring
+  refine continuousOn_prod_of_continuousOn_lipschitzOnWith _ _ (fun ξ _ ↦ ?_)
+    fun c _ ↦ (lipschitzWith_localStableGraphMap hs hu hr (hM c) hsmall).lipschitzOnWith
+  refine Metric.continuousOn_iff.2 fun c hc e he ↦ ?_
+  have hd : 0 < e / (C + 1) := div_pos he (by linarith)
+  obtain ⟨δ, hδ, hMδ⟩ := Metric.uniformContinuousOn_iff.1 hMu _ hd
+  refine ⟨δ, hδ, fun c' hc' hcc' ↦ ?_⟩
+  -- `M c'` and `M c` are `e / (C + 1)`-close on the open ball, hence on its closure.
+  have hclose (z : X) (hz : z ∈ closedBall (0 : X) r) : ‖M c' z - M c z‖ ≤ e / (C + 1) := by
+    have hcont : ContinuousOn (fun z ↦ ‖M c' z - M c z‖) (closedBall (0 : X) r) :=
+      ((hM c').continuousOn.sub (hM c).continuousOn).norm
+    have hz' : z ∈ closure (ball (0 : X) r) := by rwa [closure_ball (0 : X) hr0.ne']
+    refine ContinuousWithinAt.closure_le hz' ((hcont z hz).mono ball_subset_closedBall)
+      continuousWithinAt_const fun y hy ↦ ?_
+    have h := hMδ (c', y) ⟨interior_subset hc', hy⟩ (c, y) ⟨interior_subset hc, hy⟩
+      (by simpa [Prod.dist_eq, hδ] using hcc')
+    rw [dist_eq_norm] at h
+    exact h.le
+  refine (dist_lyapunovPerronGraphMap_le_of_norm_sub_le hs hu hα
+    ((hM c').comp_radialRetraction hr) ((hM c).comp_radialRetraction hr) hsmall hsmall
+    (fun z ↦ hclose _ (TauCeti.radialRetraction_mem_closedBall hr z)) ξ).trans_lt ?_
+  rw [key, mul_div_assoc', div_lt_iff₀ (by linarith)]
+  nlinarith
+
+/-- **The local stable graph map depends smoothly on a parameter.** Let `M c` be nonlinearities,
+depending on a parameter `c` in a Banach space, that are `ε`-Lipschitz on the closed ball of
+radius `r`, where `M c₀` vanishes at the equilibrium. Suppose that `(c, x) ↦ M c x` is
+uniformly `C^n` (`TauCeti.UniformContDiffOn`) on `U × ball 0 r` for a neighborhood `U` of `c₀`
+in the parameter space. Then the local stable graph map of `M c` at `ξ` is jointly `C^n` in
+`(ξ, c)` at `(ξ₀, c₀)`, for every `ξ₀` small enough that the uniform bound
+`K / (1 - 2 K (2 ε) / α) ‖ξ₀‖` on the Lyapunov--Perron solution is less than `r`. For `n = 0`
+this is continuity near `(ξ₀, c₀)`. -/
+theorem contDiffAt_localStableGraphMap_prod_of_uniformContDiffOn (hM0 : M c₀ 0 = 0)
+    {n : ℕ} (hU : U ∈ 𝓝 c₀)
+    (hMn : TauCeti.UniformContDiffOn ℝ n (fun p : Λ × X ↦ M p.1 p.2) (U ×ˢ ball (0 : X) r))
+    {ξ₀ : X} (hξ₀ : (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ‖ξ₀‖ < r) :
+    ContDiffAt ℝ n
+      (fun p : X × Λ ↦ localStableGraphMap A P (M p.2) r hs hu hr (hM p.2) hsmall p.1)
+      (ξ₀, c₀) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · have hr0 : 0 < r :=
+      (mul_nonneg (TauCeti.lyapunovPerronBound_nonneg hsmall) (norm_nonneg ξ₀)).trans_lt hξ₀
+    rw [Nat.cast_zero, contDiffAt_zero]
+    exact ⟨_, prod_mem_nhds univ_mem (interior_mem_nhds.2 hU),
+      continuousOn_localStableGraphMap_prod hs hu hr hsmall hM hr0
+        (TauCeti.uniformContDiffOn_zero_iff.1 hMn)⟩
+  have hα : 0 < α := pos_of_two_mul_mul_lt hsmall
+  obtain ⟨η, hη, hηU⟩ := Metric.mem_nhds_iff.1 (interior_mem_nhds.2 hU)
+  have hδ : 0 < min η (r - (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ‖ξ₀‖) :=
+    lt_min hη (sub_pos.2 hξ₀)
+  -- Inside the open set `interior U × ball 0 r` the cut-off family agrees with `M`.
+  have hMn' : TauCeti.UniformContDiffOn ℝ n
+      (fun p : Λ × X ↦ (M p.1 ∘ TauCeti.radialRetraction r) p.2)
+      (interior U ×ˢ ball (0 : X) r) :=
+    (hMn.mono (prod_mono interior_subset subset_rfl)).congr <|
+      eventuallyEq_of_mem (isOpen_interior.prod isOpen_ball).mem_nhdsSet_self fun p hp ↦ by
+        simp [TauCeti.radialRetraction_of_norm_le (mem_ball_zero_iff.1 hp.2).le]
+  refine contDiffAt_lyapunovPerronGraphMap_prod_of_uniformContDiffOn hs hu hα hsmall
+    (fun c ↦ (hM c).comp_radialRetraction hr) hn hMn' hδ fun t ↦ ?_
+  rw [← ball_prod_same]
+  exact prod_mono ((ball_subset_ball (min_le_left _ _)).trans hηU)
+    ((ball_subset_ball (min_le_right _ _)).trans
+      (ball_lyapunovPerronSolution_comp_radialRetraction_subset hs hu hr (hM c₀) hsmall hα
+        hM0 le_rfl t))
+
+end Parametric
 
 omit [CompleteSpace X] in
 /-- **Cutting off is invisible to a confined solution.** A forward curve that never leaves the
@@ -367,7 +482,7 @@ theorem setOf_exists_isIntegralCurveOn_mapsTo_closedBall_eq_image {ρ : ℝ}
       rw [mem_closedBall_zero_iff]
       calc ‖γ t.toNNReal‖ ≤ (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ‖P w‖ := hbound _ _
         _ ≤ (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ρ :=
-            mul_le_mul_of_nonneg_left hv (lyapunovPerronBound_nonneg hsmall)
+            mul_le_mul_of_nonneg_left hv (TauCeti.lyapunovPerronBound_nonneg hsmall)
         _ ≤ r := hρ
     refine ⟨⟨fun t : ℝ ↦ γ t.toNNReal, ?_, by simpa using hγ0, hmaps⟩, ?_⟩
     · exact (isIntegralCurveOn_comp_radialRetraction_iff hmaps).2 fun t ht ↦
@@ -510,6 +625,22 @@ theorem contDiffAt_localUnstableGraphMap (hN0 : N 0 = 0) {N' : X → X →L[ℝ]
     (norm_exp_smul_neg_id_sub_apply_le A P hu)
     (norm_exp_smul_neg_sub_id_sub_apply_le A P hs) hr hN.neg hsmall (by simp [hN0])
     (fun x hx ↦ (hNd x hx).neg) (uniformContinuous_neg.comp_uniformContinuousOn hN') hξ₀
+
+/-- **The local unstable graph map depends smoothly on a parameter**, under the hypotheses of
+`ContinuousLinearMap.contDiffAt_localStableGraphMap_prod_of_uniformContDiffOn`, by time
+reversal. -/
+theorem contDiffAt_localUnstableGraphMap_prod_of_uniformContDiffOn {Λ : Type*}
+    [NormedAddCommGroup Λ] [NormedSpace ℝ Λ] [CompleteSpace Λ] {M : Λ → X → X}
+    (hM : ∀ c, LipschitzOnWith ε (M c) (closedBall 0 r)) {c₀ : Λ} (hM0 : M c₀ 0 = 0)
+    {n : ℕ} {U : Set Λ} (hU : U ∈ 𝓝 c₀)
+    (hMn : TauCeti.UniformContDiffOn ℝ n (fun p : Λ × X ↦ M p.1 p.2) (U ×ˢ ball (0 : X) r))
+    {ξ₀ : X} (hξ₀ : (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ‖ξ₀‖ < r) :
+    ContDiffAt ℝ n
+      (fun p : X × Λ ↦ localUnstableGraphMap A P (M p.2) r hs hu hr (hM p.2) hsmall p.1)
+      (ξ₀, c₀) :=
+  contDiffAt_localStableGraphMap_prod_of_uniformContDiffOn
+    (norm_exp_smul_neg_id_sub_apply_le A P hu) (norm_exp_smul_neg_sub_id_sub_apply_le A P hs) hr
+    hsmall (M := fun c ↦ -M c) (fun c ↦ (hM c).neg) (by simp [hM0]) hU hMn.neg hξ₀
 
 /-- The local unstable graph map has the same Lipschitz bound as the stable graph map. -/
 theorem lipschitzWith_localUnstableGraphMap :

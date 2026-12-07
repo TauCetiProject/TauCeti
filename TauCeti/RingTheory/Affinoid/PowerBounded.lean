@@ -142,8 +142,8 @@ theorem isIntegral_map_unitClosedBall_iff_supSeminorm_le_one (π : Tate σ →�
     have hp : (q.map (algebraMap _ A)).eval f = 0 := by rwa [eval_map]
     refine (hA.supSeminorm_le_iSup_coeff_rpow_of_eval_eq_zero (hq.map _) hp).trans
       (Real.iSup_le (fun i ↦ Real.rpow_le_one (TauCeti.supSeminorm_nonneg _) ?_
-        (one_div_nonneg.mpr (sub_nonneg.mpr (mod_cast i.2.le)))) zero_le_one)
-    obtain ⟨y, hy, hyc⟩ := (q.coeff i).2
+        (one_div_nonneg.mpr (sub_nonneg.mpr (mod_cast i.isLt.le)))) zero_le_one)
+    obtain ⟨y, hy, hyc⟩ := (q.coeff i).property
     have hyc : algebraMap _ A (q.coeff i) = π y := hyc.symm
     rw [coeff_map, hyc]
     exact (TauCeti.isAffinoidAlgebra_tate.supSeminorm_map_le hA π y).trans
@@ -216,7 +216,7 @@ theorem isTopologicallyNilpotent_iff_supSeminorm_lt_one (hA : IsAffinoidAlgebra 
     have hcn : IsTopologicallyNilpotent (algebraMap K A c) :=
       IsTopologicallyNilpotent.map (continuous_algebraMap K A)
         (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hc1)
-    refine IsTopologicallyNilpotent.of_pow hn0 ?_
+    refine (isTopologicallyNilpotent_pow_iff hn0).mp ?_
     have hfu : f ^ n = c⁻¹ • f ^ n * algebraMap K A c := by
       rw [smul_mul_assoc, mul_comm, ← Algebra.smul_def, smul_smul, inv_mul_cancel₀ hc, one_smul]
     rw [hfu]
@@ -263,9 +263,8 @@ theorem isPowerBounded_mul_inverse_iff (hA : IsAffinoidAlgebra K A) {b c : A} (h
       ∀ y : MaximalSpectrum A, pointNorm K y b ≤ pointNorm K y c := by
   rw [hA.isPowerBounded_iff_supSeminorm_le_one, hA.supSeminorm_le_iff zero_le_one]
   refine forall_congr' fun y ↦ ?_
-  have hpos : 0 < pointNorm K y c :=
-    (pointNorm_nonneg c).lt_of_ne' (hA.isUnit_iff_forall_pointNorm_ne_zero.mp hc y)
-  rw [hA.pointNorm_mul, hA.pointNorm_inverse y hc, ← div_eq_mul_inv, div_le_one hpos]
+  have := hA.finite_quotient_of_isMaximal y.asIdeal
+  exact y.pointNorm_mul_inverse_le_one_iff hc
 
 /-- **Units with power-bounded inverse.** In an affinoid algebra with a complete ultrametric algebra
 norm, `c` is a unit with power-bounded inverse if and only if `|c(y)| ≥ 1` at every classical

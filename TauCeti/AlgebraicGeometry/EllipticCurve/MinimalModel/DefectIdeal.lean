@@ -188,8 +188,8 @@ theorem coe_weierstrassDefectIdeal_smul_mul_toPrincipalIdeal
     rw [Units.val_mul, FractionalIdeal.count_mul K v I.ne_zero
       (toPrincipalIdeal O K C.u).ne_zero,
       FractionalIdeal.count_toPrincipalIdeal_eq_neg_log_valuation, hI, hJ,
-      FractionalIdeal.count_coe K v (weierstrassDefectIdeal_ne_bot O (C • W)),
-      FractionalIdeal.count_coe K v (weierstrassDefectIdeal_ne_bot O W),
+      FractionalIdeal.count_coeIdeal K v (weierstrassDefectIdeal_ne_bot O (C • W)),
+      FractionalIdeal.count_coeIdeal K v (weierstrassDefectIdeal_ne_bot O W),
       count_weierstrassDefectIdeal_eq_obstructionExponentAt,
       count_weierstrassDefectIdeal_eq_obstructionExponentAt,
       obstructionExponentAt_smul, Valuation.ord_def]
@@ -233,6 +233,7 @@ theorem span_Δ_eq_minimalDiscriminantIdeal_mul_weierstrassDefectIdeal_pow_twelv
       have hsplit :=
         count_span_Δ_eq_localMinimalDiscriminantValuation_add_twelve_mul_obstructionExponentAt_toNat
           O W v hd
+      rw [Ideal.count_associates_factors_eq_multiplicity] at hsplit
       omega
     _ = (∏ᶠ v : HeightOneSpectrum O,
           v.asIdeal ^ W.localMinimalDiscriminantValuation (Localization.AtPrime v.asIdeal)) *

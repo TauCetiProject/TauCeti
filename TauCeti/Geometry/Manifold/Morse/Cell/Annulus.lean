@@ -46,53 +46,55 @@ variable {M : Type u} [TopologicalSpace M] {n k : ℕ} {f : M → ℝ} {c ε : �
 
 private theorem apply_morseCellMap_annulusPoint
     (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n)
-    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ⊆ ψ.target)
+    (hε : 0 ≤ ε) (hdisc : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
     (hf : ∀ y ∈ ψ.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ y j ^ 2)
     (d s : I) (θ : TopCat.diskBoundary.{u} k) :
-    f (ψ.morseCellMap hk ε (TauCeti.TopCat.annulusPoint d.2.1 d.2.2 s θ).down.1) =
+    f (ψ.morseCellMap hk ε (TauCeti.TopCat.annulusPoint d.property.1 d.property.2 s θ).down.val) =
       c - ε * ((d : ℝ) + (1 - d) * s) ^ 2 := by
-  rw [ψ.apply_morseCellMap_eq_sub_mul_norm_sq hball hf hk hε
-    (mem_closedBall_zero_iff.1 (TauCeti.TopCat.annulusPoint d.2.1 d.2.2 s θ).down.2),
+  rw [ψ.apply_morseCellMap_eq_sub_mul_norm_sq hdisc hf hk hε
+    (mem_closedBall_zero_iff.1 (TauCeti.TopCat.annulusPoint d.property.1 d.property.2 s
+        θ).down.property),
     TauCeti.TopCat.norm_annulusPoint]
 
 /-- The negative-coordinate annulus of a Morse characteristic disc, with normalized inner
 radius `d`. Its radial coordinate runs from `d` to `1`. -/
 def morseAnnulusMap (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n)
-    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ⊆ ψ.target)
+    (hε : 0 ≤ ε) (hdisc : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
     (hf : ∀ y ∈ ψ.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ y j ^ 2)
     (d : I) : C(I × TopCat.diskBoundary.{u} k, {x : M | f x ≤ c - ε * (d : ℝ) ^ 2}) where
-  toFun p := ⟨ψ.morseCellMap hk ε (TauCeti.TopCat.annulusPoint d.2.1 d.2.2 p.1 p.2).down.1, by
+  toFun p := ⟨ψ.morseCellMap hk ε (TauCeti.TopCat.annulusPoint d.property.1 d.property.2 p.1
+      p.2).down.val, by
         simp only [mem_ofPred_eq]
-        rw [apply_morseCellMap_annulusPoint ψ hk hε hball hf]
+        rw [apply_morseCellMap_annulusPoint ψ hk hε hdisc hf]
         have hds : (d : ℝ) ≤ (d : ℝ) + (1 - d) * p.1 := by
           nlinarith [d.property.2, p.1.property.1]
         exact sub_le_sub_left (mul_le_mul_of_nonneg_left
           (pow_le_pow_left₀ d.property.1 hds 2) hε) c⟩
   continuous_toFun := by
     apply Continuous.subtype_mk
-    exact (ψ.continuousOn_morseCellMap hball hk).comp_continuous
-      (continuous_subtype_val.comp (continuous_uliftDown.comp
-        (TauCeti.TopCat.continuous_annulusPoint d.2.1 d.2.2)))
-      fun p ↦ (TauCeti.TopCat.annulusPoint d.2.1 d.2.2 p.1 p.2).down.2
+    exact (ψ.continuousOn_morseCellMap hdisc hk).comp_continuous
+      (continuous_subtypeVal.comp (continuous_uliftDown.comp
+        (TauCeti.TopCat.continuous_annulusPoint d.property.1 d.property.2)))
+      fun p ↦ (TauCeti.TopCat.annulusPoint d.property.1 d.property.2 p.1 p.2).down.property
 
 /-- Coordinates of the parametrized annulus, read through the existing Morse cell map. -/
 theorem coe_morseAnnulusMap_apply
     (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n)
-    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ⊆ ψ.target)
+    (hε : 0 ≤ ε) (hdisc : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
     (hf : ∀ y ∈ ψ.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ y j ^ 2)
     (d s : I) (θ : TopCat.diskBoundary.{u} k) :
-    (ψ.morseAnnulusMap hk hε hball hf d (s, θ) : M) =
-      ψ.morseCellMap hk ε (TauCeti.TopCat.annulusPoint d.2.1 d.2.2 s θ).down.1 :=
+    (ψ.morseAnnulusMap hk hε hdisc hf d (s, θ) : M) =
+      ψ.morseCellMap hk ε (TauCeti.TopCat.annulusPoint d.property.1 d.property.2 s θ).down.val :=
   (rfl)
 
 /-- The inner seam is the small negative-coordinate circle. -/
 @[simp]
 theorem coe_morseAnnulusMap_zero
     (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n)
-    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ⊆ ψ.target)
+    (hε : 0 ≤ ε) (hdisc : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
     (hf : ∀ y ∈ ψ.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ y j ^ 2)
     (d : I) (θ : TopCat.diskBoundary.{u} k) :
-    (ψ.morseAnnulusMap hk hε hball hf d (0, θ) : M) =
+    (ψ.morseAnnulusMap hk hε hdisc hf d (0, θ) : M) =
       ψ.morseCellMap hk ε ((d : ℝ) • (θ.down : EuclideanSpace ℝ (Fin k))) := by
   simp [coe_morseAnnulusMap_apply]
 
@@ -100,33 +102,33 @@ theorem coe_morseAnnulusMap_zero
 @[simp]
 theorem coe_morseAnnulusMap_one
     (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n)
-    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ⊆ ψ.target)
+    (hε : 0 ≤ ε) (hdisc : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
     (hf : ∀ y ∈ ψ.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ y j ^ 2)
     (d : I) (θ : TopCat.diskBoundary.{u} k) :
-    (ψ.morseAnnulusMap hk hε hball hf d (1, θ) : M) =
-      (ψ.morseAttachingMap hk hε hball hf θ : M) := by
-  simpa [coe_morseAnnulusMap_apply] using (coe_morseAttachingMap_apply hball hf hk hε θ).symm
+    (ψ.morseAnnulusMap hk hε hdisc hf d (1, θ) : M) =
+      (ψ.morseAttachingMap hk hε hdisc hf θ : M) := by
+  simpa [coe_morseAnnulusMap_apply] using (coe_morseAttachingMap_apply hdisc hf hk hε θ).symm
 
 /-- The function decreases quadratically with the actual radial coordinate of the annulus. -/
 theorem apply_morseAnnulusMap
     (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n)
-    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ⊆ ψ.target)
+    (hε : 0 ≤ ε) (hdisc : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
     (hf : ∀ y ∈ ψ.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ y j ^ 2)
     (d s : I) (θ : TopCat.diskBoundary.{u} k) :
-    f (ψ.morseAnnulusMap hk hε hball hf d (s, θ)) =
+    f (ψ.morseAnnulusMap hk hε hdisc hf d (s, θ)) =
       c - ε * ((d : ℝ) + (1 - d) * s) ^ 2 := by
   rw [coe_morseAnnulusMap_apply]
-  exact apply_morseCellMap_annulusPoint ψ hk hε hball hf d s θ
+  exact apply_morseCellMap_annulusPoint ψ hk hε hdisc hf d s θ
 
 /-- The value of the function on the inner seam is the level of the smaller circle. -/
 theorem apply_morseAnnulusMap_zero
     (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n)
-    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ⊆ ψ.target)
+    (hε : 0 ≤ ε) (hdisc : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
     (hf : ∀ y ∈ ψ.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ y j ^ 2)
     (d : I) (θ : TopCat.diskBoundary.{u} k) :
-    f (ψ.morseAnnulusMap hk hε hball hf d (0, θ)) = c - ε * (d : ℝ) ^ 2 := by
+    f (ψ.morseAnnulusMap hk hε hdisc hf d (0, θ)) = c - ε * (d : ℝ) ^ 2 := by
   simpa only [Set.Icc.coe_zero, mul_zero, add_zero] using
-    ψ.apply_morseAnnulusMap hk hε hball hf d 0 θ
+    ψ.apply_morseAnnulusMap hk hε hdisc hf d 0 θ
 
 end OpenPartialHomeomorph
 
@@ -142,14 +144,14 @@ chart is homotopic to the retraction track of its small inner circle. The homoto
 inner seam and carries the outer seam into the original lower sublevel at every time. -/
 theorem exists_morseAnnulus_deformation (hf : ContMDiff Iₘ 𝓘(ℝ) ∞ f)
     (ψ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (hk : k ≤ n)
-    (hε : 0 ≤ ε) (hball : closedBall 0 √ε ⊆ ψ.target)
+    (hε : 0 ≤ ε) (hdisc : closedBall 0 √ε ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0} ⊆ ψ.target)
     (hchart : ∀ y ∈ ψ.source, f y = c + ∑ j, (if j.val < k then -1 else 1) * ψ y j ^ 2)
     (d : unitInterval)
     (hcompact : IsCompact (f ⁻¹' Icc (c - ε) (c - ε * (d : ℝ) ^ 2)))
     (hreg : ∀ x, c - ε ≤ f x → f x ≤ c - ε * (d : ℝ) ^ 2 →
       mfderiv Iₘ 𝓘(ℝ) f x ≠ 0)
     (β : C(unitInterval, unitInterval)) (hβ₀ : β 0 = 0) (hβ₁ : β 1 = 1) :
-    let γ := ψ.morseAnnulusMap hk hε hball hchart d
+    let γ := ψ.morseAnnulusMap hk hε hdisc hchart d
     ∃ r : C({x : M | f x ≤ c - ε * (d : ℝ) ^ 2}, {x : M | f x ≤ c - ε * (d : ℝ) ^ 2}),
       ∃ R : (ContinuousMap.id _).HomotopyRel r {x | f x.val ≤ c - ε},
         (∀ x, f (r x).val ≤ c - ε) ∧
@@ -170,6 +172,6 @@ theorem exists_morseAnnulus_deformation (hf : ContMDiff Iₘ 𝓘(ℝ) ∞ f)
   intro θ
   simp only [mem_ofPred_eq]
   rw [ψ.coe_morseAnnulusMap_one]
-  exact (ψ.morseAttachingMap hk hε hball hchart θ).property
+  exact (ψ.morseAttachingMap hk hε hdisc hchart θ).property
 
 end TauCeti

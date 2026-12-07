@@ -96,14 +96,14 @@ theorem sq_topologicalGeneratorRankNat_lt_four_mul_finrank_cohomFp_two
   obtain ⟨t, htcard, ht⟩ := (presentedProP.finrank_H2_le_iff rels hrels e
     ((presentedProP.finite_H2_iff rels hrels e).1 hH2) _).1 le_rfl
   let s : Finset (freeProP p X) := t.image Subtype.val
-  let π : freeProP p X →ₜ* G := (e : presentedProP p X rels →ₜ* G).comp (presentedProP.mk p rels)
+  let π : freeProP p X →ₜ* G := e.toContinuousMonoidHom.comp (presentedProP.mk p rels)
   have hπ : Function.Surjective π := e.surjective.comp (presentedProP.mk_surjective p rels)
   have hs (w : freeProP p X) :
       π w = 1 ↔ w ∈ (normalClosure (s : Set (freeProP p X))).topologicalClosure := by
     rw [Finset.coe_image, ht, ← presentedProP.mk_eq_one_iff]
     exact map_eq_one_iff e e.injective
   have hsΦ (ρ : s) : (ρ : freeProP p X) ∈ proPFrattini p (freeProP p X) := by
-    obtain ⟨⟨ρ, hρR⟩, -, hρ⟩ := Finset.mem_image.1 ρ.2
+    obtain ⟨⟨ρ, hρR⟩, -, hρ⟩ := Finset.mem_image.1 ρ.property
     rw [← hρ]
     exact (topologicalClosure_normalClosure_le_iff isClosed_proPFrattini).2 hrels hρR
   obtain ⟨D, hD, hcoc, hDof⟩ := freeProP.exists_locallyConstant_cocycle_forall_apply_of_eq π

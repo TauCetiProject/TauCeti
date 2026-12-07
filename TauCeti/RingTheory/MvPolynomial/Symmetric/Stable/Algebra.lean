@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Algebra
+public import TauCeti.LinearAlgebra.Finsupp.VectorSpace
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Basic
 
 /-!
@@ -28,6 +29,8 @@ polynomial ring. These specializations detect equality, and recover each homogen
 * `TauCeti.SymmetricFunction R`: the ring of symmetric functions, the direct sum over `n` of the
   symmetric functions of degree `n`. It is a commutative `R`-algebra, and a commutative ring when
   `R` is one.
+* `TauCeti.SymmetricFunction.schurBasis R`: over a commutative ring, the basis of `Λ_R` consisting
+  of the Schur functions of all degrees.
 * `TauCeti.SymmetricFunction.specialization R d`: the algebra homomorphism from `Λ_R` to polynomials
   in `Fin d`, which sets all but `d` of the variables to zero.
 
@@ -35,7 +38,11 @@ polynomial ring. These specializations detect equality, and recover each homogen
 
 * `TauCeti.SymmetricFunction.ext_specialization`: a symmetric function is determined by its
   specializations to all finite alphabets.
-* `TauCeti.SymmetricFunction.aeval_snoc_zero_specialization`: the specializations are compatible.
+* `TauCeti.SymmetricFunction.aeval_snoc_zero_specialization`,
+  `TauCeti.SymmetricFunction.killCompl_specialization`: the specializations are compatible, along
+  the last variable and along every inclusion `Fin d → Fin e`.
+* `TauCeti.SymmetricFunction.isSymmetric_specialization`: every specialization is a symmetric
+  polynomial.
 * `TauCeti.SymmetricFunction.homogeneousComponent_specialization`: the component of degree `n` of a
   specialization is the specialization of the component of degree `n`.
 
@@ -246,6 +253,32 @@ theorem aeval_snoc_zero_specialization (d : ℕ) (x : SymmetricFunction R) :
   | of n f => rw [specialization_of, specialization_of, aeval_snoc_zero_stableSymmetricProj]
   | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
 
+/-- **The specializations are compatible along every inclusion of alphabets**: discarding all but
+the first `d` of `e ≥ d` variables (setting the others to zero) turns the specialization to `e`
+variables into the specialization to `d` variables. -/
+theorem killCompl_specialization {d e : ℕ} (h : d ≤ e) (x : SymmetricFunction R) :
+    killCompl (Fin.castLE_injective h) (specialization R e x) = specialization R d x := by
+  induction e, h using Nat.le_induction with
+  | base =>
+    ext s
+    rw [coeff_killCompl, Fin.castLE_rfl, Finsupp.mapDomain_id]
+  | succ e hde ih =>
+    rw [← ih, ← aeval_snoc_zero_specialization e x, aeval_snoc_X_zero_eq_killCompl]
+    have hcomp : Fin.castSucc ∘ Fin.castLE hde = Fin.castLE (hde.trans e.le_succ) :=
+      funext fun i => Fin.ext (by simp)
+    ext s
+    rw [coeff_killCompl, coeff_killCompl, coeff_killCompl, ← Finsupp.mapDomain_comp, hcomp]
+
+/-- **A specialization of a symmetric function is a symmetric polynomial.** -/
+theorem isSymmetric_specialization (d : ℕ) (x : SymmetricFunction R) :
+    (specialization R d x).IsSymmetric := by
+  induction x using DirectSum.induction_on with
+  | zero => rw [map_zero]; exact IsSymmetric.zero
+  | of n f =>
+    rw [specialization_of]
+    exact (mem_symmetricHomogeneousSubmodule.mp (stableSymmetricProj R n d f).prop).1
+  | add x y hx hy => rw [map_add]; exact hx.add hy
+
 /-- **The homogeneous component of degree `n` of a specialization** is the specialization of the
 component of degree `n`. -/
 theorem homogeneousComponent_specialization (n d : ℕ) (x : SymmetricFunction R) :
@@ -293,6 +326,44 @@ because `DirectSum.commRing` asks the `AddCommMonoid` on each degree to come fro
 which instance search cannot unify with the `AddCommMonoid` of a submodule. -/
 noncomputable instance : CommRing (SymmetricFunction R) :=
   DirectSum.commRing fun n => stableSymmetricSubmodule R n
+
+/-- The Schur coordinates of the unit of the symmetric functions: `1 = s_∅` is the basis vector
+of the empty partition. -/
+@[simp]
+theorem stableSchurBasis_repr_stableSymmetricOne :
+    (stableSchurBasis R 0).repr (stableSymmetricOne R) =
+      Finsupp.single (Nat.Partition.indiscrete 0) 1 := by
+  have : stableSymmetricOne R = stableSchur R (Nat.Partition.indiscrete 0) :=
+    stableSymmetricSubmodule_ext fun d => Subtype.ext <| by simp
+  rw [this, stableSchurBasis_repr_stableSchur]
+
+namespace SymmetricFunction
+
+/-- **The Schur basis of the ring of symmetric functions**: the Schur functions `s_μ`, over all
+partitions `μ` of all degrees `n`, indexed by `Σ n, n.Partition`. It collects the Schur bases
+`TauCeti.stableSchurBasis R n` of the homogeneous components; its vectors are read off by
+`TauCeti.SymmetricFunction.schurBasis_apply`. -/
+noncomputable def schurBasis : Module.Basis (Σ n : ℕ, n.Partition) R (SymmetricFunction R) :=
+  DFinsupp.basis fun n => stableSchurBasis R n
+
+variable {R}
+
+/-- **The vectors of the Schur basis of `Λ_R` are the Schur functions.** -/
+@[simp]
+theorem schurBasis_apply (μ : Σ n : ℕ, n.Partition) :
+    schurBasis R μ = of _ μ.1 (stableSchur R μ.2) := by
+  rw [schurBasis, DFinsupp.basis_apply, stableSchurBasis_apply]
+  -- `DirectSum.of` is `DFinsupp.single`, bundled as an additive monoid homomorphism.
+  rfl
+
+/-- **The Schur coordinates of a symmetric function are the Schur coordinates of its homogeneous
+components.** -/
+@[simp]
+theorem schurBasis_repr_apply (x : SymmetricFunction R) (μ : Σ n : ℕ, n.Partition) :
+    (schurBasis R).repr x μ = (stableSchurBasis R μ.1).repr (x μ.1) μ.2 :=
+  DFinsupp.basis_repr _ x μ
+
+end SymmetricFunction
 
 end CommRing
 

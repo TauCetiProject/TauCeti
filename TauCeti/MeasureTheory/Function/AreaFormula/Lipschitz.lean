@@ -9,10 +9,14 @@ public import TauCeti.MeasureTheory.Function.AreaFormula.Basic
 import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.Normed.Lp.ProdLp.Lipschitz
+import TauCeti.Analysis.Normed.Module.RelativeApproximation
 import TauCeti.MeasureTheory.Function.AreaFormula.Integral
 import TauCeti.MeasureTheory.Function.Jacobian.Decomposition
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
+import TauCeti.MeasureTheory.Measure.ChangeOfVariables
 
 /-!
 # Zero Jacobians and the area formula for injective Lipschitz maps
@@ -62,6 +66,8 @@ and the regular injective area formula applies.
   result for relative error `1 / 2`.
 * `LipschitzWith.lintegral_image_eq_lintegral_normDet_fderiv_mul`: the weighted area formula for
   a Lipschitz map injective on a measurable set.
+* `LipschitzWith.integral_image_eq_integral_normDet_fderiv_smul`: the Bochner area formula
+  for a Lipschitz map injective on a measurable set.
 * `LipschitzWith.lintegral_normDet_fderiv_eq_euclideanHausdorffMeasure_image`: the area formula
   for a Lipschitz map injective on a measurable set.
 
@@ -111,7 +117,7 @@ private theorem euclideanHausdorffMeasure_image_eq_zero_of_bounded (hs : Measura
   have hle (ε : ℝ) (hε : ε ≠ 0) : μHE[finrank ℝ U] (f '' s) ≤
       ∫⁻ x in s, ENNReal.ofReal (D ε (fderiv ℝ f x)).normDet :=
     euclideanHausdorffMeasure_image_le_lintegral_normDet hs
-      (LipschitzWith.of_edist_le WithLp.edist_fst_le).lipschitzOnWith
+      WithLp.prod_lipschitzWith_fst.lipschitzOnWith
       (fun x _ => by simp [ι₁, ι₂, e])
       (fun x hx => (ι₁.hasFDerivAt.comp x (hd x hx).hasFDerivAt).add
         (ι₂.hasFDerivAt.const_smul ε))
@@ -283,5 +289,21 @@ theorem lintegral_normDet_fderiv_eq_euclideanHausdorffMeasure_image (hf : Lipsch
     (hs : MeasurableSet s) (hinj : InjOn f s) :
     ∫⁻ x in s, ENNReal.ofReal (fderiv ℝ f x).normDet = μHE[finrank ℝ U] (f '' s) := by
   simpa using (hf.lintegral_image_eq_lintegral_normDet_fderiv_mul hs hinj 1).symm
+
+/-- Bochner area integration for a Lipschitz map injective on a measurable set. The integrand
+may take values in any real normed space, and no differentiability hypothesis is needed. -/
+theorem integral_image_eq_integral_normDet_fderiv_smul
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hf : LipschitzWith K f) (hs : MeasurableSet s) (hinj : InjOn f s) (g : V → F) :
+    ∫ y in f '' s, g y ∂μHE[finrank ℝ U] =
+      ∫ x in s, (fderiv ℝ f x).normDet • g (f x) := by
+  have he := hf.continuous.continuousOn.measurableEmbedding hs hinj
+  have hmap := Measure.map_withDensity_eq_restrict_image volume (μHE[finrank ℝ U]) hs he.measurable
+    (fun t ht hsub ↦ (hf.lintegral_normDet_fderiv_eq_euclideanHausdorffMeasure_image
+      ht (hinj.mono hsub)).symm)
+  simpa only [ENNReal.toReal_ofReal (LinearMap.normDet_nonneg _)] using
+    setIntegral_image_eq_of_map_withDensity hs he
+      (measurable_normDet_fderiv f).ennreal_ofReal.aemeasurable
+      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top) hmap g
 
 end LipschitzWith

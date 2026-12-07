@@ -54,7 +54,7 @@ theorem continuous_diffeomorph_symm_eval :
 /-- The underlying continuous maps of inverse diffeomorphisms depend continuously on the
 diffeomorphism. The target here carries the compact-open topology. -/
 theorem continuous_diffeomorph_symm_toContinuousMap :
-    Continuous fun f : M ≃ₘ^n⟮I, J⟯ N ↦ (f.symm.toHomeomorph : C(N, M)) :=
+    Continuous fun f : M ≃ₘ^n⟮I, J⟯ N ↦ f.symm.toHomeomorph.toContinuousMap :=
   ContinuousMap.continuous_of_continuous_uncurry _ continuous_diffeomorph_symm_eval
 
 end Evaluation
@@ -248,10 +248,11 @@ theorem isOpen_diffeomorph_symm_fderivWithin_test (hn : 1 ≤ n) (x : M) (y : N)
       p.1.symm ((extChartAt J y).symm p.2) ∈ (extChartAt I x).source :=
     he.continuousAt.preimage_mem_nhds
       ((isOpen_extChartAt_source x).mem_nhds (hf₀ w hw).1)
-  have hD := (tendsto_fderivWithin_diffeomorph_symm_extChartAt hn w.2 (hf₀ w hw).1).eventually
+  have hD := (tendsto_fderivWithin_diffeomorph_symm_extChartAt hn w.property
+      (hf₀ w hw).1).eventually
     (hV.mem_nhds (hf₀ w hw).2)
   rw [nhds_prod_eq] at hsrc ⊢
-  exact hsrc.and ((tendsto_id.prodMap (map_nhds_subtype_val w).le).eventually hD)
+  exact hsrc.and ((tendsto_id.prodMap (map_nhds_subtypeVal w).le).eventually hD)
 
 end Continuity
 

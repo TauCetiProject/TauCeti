@@ -13,6 +13,7 @@ public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.Group.Subgroup.Pointwise
 public import TauCeti.GroupTheory.DoubleCoset.Orbits
 public import TauCeti.GroupTheory.QuotientGroup.Basic
+import TauCeti.GroupTheory.DoubleCoset.Fiber
 
 /-!
 # Finiteness of the double-coset quotient
@@ -27,7 +28,7 @@ This is the instance that lets a sum be taken over `H \ G / K`; the Mackey decom
 (`TauCeti.RepresentationTheory.Induction.Mackey.Basic`) uses it, where the index of the subgroup
 being induced from is the only finiteness available.
 
-The double cosets partition `G`, so for finite `G` their sizes add up to the order of `G`
+The double cosets partition `G`, so their sizes add up to the order of `G`
 (`Subgroup.sum_card_quotToDoubleCoset`). The size of a single double coset `KsH` is given by the
 classical formula `|KsH| · |K ⊓ sHs⁻¹| = |K| · |H|`
 (`TauCeti.card_doubleCoset_mul_card_inf_conj_smul`), which holds without finiteness hypotheses
@@ -36,13 +37,25 @@ for `Nat.card`.
 ## Main statements
 
 * `TauCeti.finite_doubleCosetQuotient`: `H \ G / K` is finite when `K` has finite index in `G`.
+* `TauCeti.finite_doubleCoset_of_le`: for `J ≤ K` of finite relative index, `Γ \ G / J` is
+  finite when `Γ \ G / K` is.
+* `Subgroup.natCard_doubleCosetQuotient_le_mul_relIndex`: the count of `Γ \ G / J` is at most
+  the count of `Γ \ G / K` times the relative index.
 * `TauCeti.card_doubleCoset_mul_card_inf_conj_smul`: the double-coset size formula
   `|KsH| · |K ⊓ sHs⁻¹| = |K| · |H|`.
+* `TauCeti.card_mul_mul_card_inf`: its case `s = 1`, `|HK| · |H ⊓ K| = |H| · |K|`.
 * `TauCeti.card_doubleCoset_eq_card_mul_relIndex`: the same formula as an index,
   `|KsH| = |K| · [sHs⁻¹ : K ⊓ sHs⁻¹]`.
 * `Subgroup.sum_card_quotToDoubleCoset`: the sizes of the double cosets add up to `|G|`.
 * `Subgroup.sum_card_quotToDoubleCoset_div_card_eq_index`: the numbers `|HgK| / |H|` add up
   to the index of `H`.
+* `Subgroup.natCard_doubleCosetQuotient_bot`: `H \ G / ⊥` has as many elements as the index
+  of `H`.
+* `Subgroup.card_filter_mul_eq_natCard_inf`: each fibre of `(h, k) ↦ h * k` on `H × K` over its
+  image has `|H ⊓ K|` elements.
+* `Subgroup.sum_sum_mul_eq_natCard_inf_nsmul_sum`: the weighted form of the size formula for the
+  product set `HK`: summing `f (h * k)` over `H × K` counts every element of `HK` exactly
+  `|H ⊓ K|` times.
 -/
 
 public section
@@ -93,6 +106,13 @@ theorem card_doubleCoset_mul_card_inf_conj_smul (s : G) (H K : Subgroup G) :
   rw [hdc, Subgroup.card_orbit_quotientGroup_mk_eq_relIndex_inf, mul_assoc,
     mul_comm ((K ⊓ MulAut.conj s • H : Subgroup G).relIndex K), hK, mul_comm]
 
+/-- **The product-set size formula**: `|HK| · |H ⊓ K| = |H| · |K|`, the double-coset size formula
+`TauCeti.card_doubleCoset_mul_card_inf_conj_smul` at `s = 1`. -/
+theorem card_mul_mul_card_inf (H K : Subgroup G) :
+    Nat.card ((H : Set G) * (K : Set G)) * Nat.card (H ⊓ K : Subgroup G) =
+      Nat.card H * Nat.card K := by
+  simpa [DoubleCoset.doubleCoset] using card_doubleCoset_mul_card_inf_conj_smul 1 K H
+
 /-- **The double-coset size formula, as an index**: `|KsH| = |K| · [sHs⁻¹ : K ⊓ sHs⁻¹]`.
 
 With `Nat.card`'s convention that an infinite type has cardinality `0` and the relative index
@@ -116,7 +136,8 @@ theorem card_doubleCoset_eq_card_mul_relIndex (s : G) (H K : Subgroup G) :
     have hdc : Nat.card (DoubleCoset.doubleCoset s (K : Set G) (H : Set G)) = 0 := by
       have : Infinite (DoubleCoset.doubleCoset s (K : Set G) (H : Set G)) :=
         Infinite.of_injective
-          (fun h : H => (⟨s * h, DoubleCoset.mem_doubleCoset.2 ⟨1, K.one_mem, h, h.2, by simp⟩⟩ :
+          (fun h : H => (⟨s * h, DoubleCoset.mem_doubleCoset.2 ⟨1, K.one_mem, h, h.property,
+              by simp⟩⟩ :
             DoubleCoset.doubleCoset s (K : Set G) (H : Set G)))
           fun a b hab => Subtype.ext (mul_left_cancel (congrArg Subtype.val hab))
       exact Nat.card_eq_zero_of_infinite
@@ -134,20 +155,74 @@ theorem card_doubleCoset_eq_card_mul_relIndex (s : G) (H K : Subgroup G) :
     · have : Infinite K := not_finite_iff_infinite.1 hK
       rw [Nat.card_eq_zero_of_infinite (α := K), zero_mul]
 
+/-- For `J ⊂ K` of finite index, if `Γ \ G / K` is finite, so is `Γ \ G / J`. -/
+theorem finite_doubleCoset_of_le {Γ J K : Subgroup G} (hJK : J ≤ K) [J.IsFiniteRelIndex K]
+    [Finite (DoubleCoset.Quotient (Γ : Set G) K)] :
+    Finite (DoubleCoset.Quotient (Γ : Set G) J) := by
+  -- pass to the orbits of `J` and `K` on `G ⧸ Γ`
+  have : Finite (orbitRel.Quotient K (G ⧸ Γ)) :=
+    .of_equiv _ (doubleCosetQuotientEquivOrbitRelQuotient Γ K)
+  have := finite_orbitRelQuotient_of_le (X := G ⧸ Γ) hJK
+  exact .of_equiv _ (doubleCosetQuotientEquivOrbitRelQuotient Γ J).symm
+
 end TauCeti
 
 namespace Subgroup
 
 variable {G : Type*} [Group G]
 
-/-- **The double cosets partition the group**: for finite `G`, the sizes of the double cosets
-`HgK` add up to the order of `G`. -/
-theorem sum_card_quotToDoubleCoset [Finite G] (H K : Subgroup G)
+/-- Shrinking the right-hand level multiplies the double-coset count by at most `[K : J]`. -/
+theorem natCard_doubleCosetQuotient_le_mul_relIndex (Γ : Subgroup G)
+    {J K : Subgroup G} (hJK : J ≤ K) [J.IsFiniteRelIndex K] :
+    Nat.card (DoubleCoset.Quotient (Γ : Set G) J) ≤
+      Nat.card (DoubleCoset.Quotient (Γ : Set G) K) * J.relIndex K := by
+  rw [Nat.card_congr (TauCeti.doubleCosetQuotientEquivOrbitRelQuotient Γ J),
+    Nat.card_congr (TauCeti.doubleCosetQuotientEquivOrbitRelQuotient Γ K)]
+  exact TauCeti.natCard_orbitRelQuotient_le_mul_relIndex (X := G ⧸ Γ) hJK
+
+/-- **The double cosets partition the group**: the sizes of the double cosets `HgK` add up to the
+order of `G`. If `H` or `K` is infinite, every double coset is infinite and `G` is infinite, so
+both sides are `0`; otherwise every double coset is finite. -/
+theorem sum_card_quotToDoubleCoset (H K : Subgroup G)
     [Fintype (DoubleCoset.Quotient (H : Set G) (K : Set G))] :
     ∑ q, Nat.card (DoubleCoset.quotToDoubleCoset H K q) = Nat.card G := by
-  rw [← Nat.card_congr (Equiv.sigmaFiberEquiv (DoubleCoset.mk H K)), Nat.card_sigma]
-  exact Fintype.sum_congr _ _ fun q =>
-    Nat.card_congr (Equiv.subtypeEquivRight fun a => DoubleCoset.mem_quotToDoubleCoset_iff q a)
+  -- each double coset is the image of `H × K` under `(h, k) ↦ h * q.out * k`
+  have hdc (q : DoubleCoset.Quotient (H : Set G) (K : Set G)) :
+      DoubleCoset.quotToDoubleCoset H K q = Set.image2 (· * q.out * ·) (H : Set G) K := by
+    rw [DoubleCoset.quotToDoubleCoset, DoubleCoset.doubleCoset_eq_image2]
+  by_cases hHK : Finite H ∧ Finite K
+  · -- every double coset is finite, so the sizes of the fibres of `DoubleCoset.mk H K` add up
+    obtain ⟨hH, hK⟩ := hHK
+    have (q : DoubleCoset.Quotient (H : Set G) (K : Set G)) :
+        Finite {a // DoubleCoset.mk H K a = q} := by
+      have : (DoubleCoset.quotToDoubleCoset H K q).Finite := by
+        rw [hdc]
+        exact (Set.toFinite (H : Set G)).image2 _ (Set.toFinite (K : Set G))
+      have := this.to_subtype
+      exact Finite.of_equiv _
+        (Equiv.subtypeEquivRight fun a => DoubleCoset.mem_quotToDoubleCoset_iff q a)
+    rw [← Nat.card_congr (Equiv.sigmaFiberEquiv (DoubleCoset.mk H K)), Nat.card_sigma]
+    exact Fintype.sum_congr _ _ fun q =>
+      Nat.card_congr (Equiv.subtypeEquivRight fun a => DoubleCoset.mem_quotToDoubleCoset_iff q a)
+  · -- some factor is infinite, hence so is `G` and every double coset
+    rw [not_and_or, not_finite_iff_infinite, not_finite_iff_infinite] at hHK
+    have hGi : Infinite G := by
+      rcases hHK with hH | hK
+      · exact Infinite.of_injective ((↑) : H → G) Subtype.val_injective
+      · exact Infinite.of_injective ((↑) : K → G) Subtype.val_injective
+    rw [Nat.card_eq_zero_of_infinite]
+    refine Finset.sum_eq_zero fun q _ ↦ ?_
+    have : (DoubleCoset.quotToDoubleCoset H K q).Infinite := by
+      rw [hdc]
+      rcases hHK with hH | hK
+      · -- right multiplication by `q.out * 1` is injective on the infinite factor `H`
+        exact (Set.infinite_coe_iff.1 hH).image2_left K.one_mem
+          fun _ _ _ _ h ↦ mul_right_cancel (mul_right_cancel h)
+      · -- left multiplication by `1 * q.out` is injective on the infinite factor `K`
+        exact (Set.infinite_coe_iff.1 hK).image2_right H.one_mem
+          fun _ _ _ _ h ↦ mul_left_cancel h
+    have := this.to_subtype
+    exact Nat.card_eq_zero_of_infinite
 
 /-- **The double cosets count the right cosets**: each double coset `HsK` of a finite group is a
 union of `|HsK| / |H|` right cosets of `H`, and these numbers add up, over `H \ G / K`, to the
@@ -164,5 +239,68 @@ theorem sum_card_quotToDoubleCoset_div_card_eq_index [Finite G] (H K : Subgroup 
   simp only [mul_inv_rev, inv_coe_set, ← mul_assoc]
   rw [Subgroup.card_mul_eq_card_subgroup_mul_card_quotient]
   exact dvd_mul_right _ _
+
+/-- **Double cosets with a trivial right subgroup are right cosets**: the double cosets
+`H \ G / ⊥` are the right cosets of `H`, so there are as many as the index of `H`. -/
+theorem natCard_doubleCosetQuotient_bot (H : Subgroup G) :
+    Nat.card (DoubleCoset.Quotient (H : Set G) ((⊥ : Subgroup G) : Set G)) = H.index := by
+  rw [DoubleCoset.right_bot_eq_right_quot, Subgroup.index,
+    Nat.card_congr (QuotientGroup.quotientRightRelEquivQuotientLeftRel H)]
+
+/-- **Fibres of multiplication on a product of two subgroups.** The pairs `(h, k) ∈ H × K` with
+`h * k = h₀ * k₀` are the `(h₀ * c, c⁻¹ * k₀)` with `c ∈ H ⊓ K`, so there are `|H ⊓ K|` of
+them. -/
+theorem card_filter_mul_eq_natCard_inf {H K : Subgroup G} [Fintype H] [Fintype K] [DecidableEq G]
+    (h₀ : H) (k₀ : K) :
+    (Finset.univ.filter fun p : H × K ↦ (p.1 : G) * p.2 = h₀ * k₀).card =
+      Nat.card (H ⊓ K : Subgroup G) := by
+  classical
+  have := Fintype.ofInjective _ (Subgroup.inclusion_injective (inf_le_left : H ⊓ K ≤ H))
+  rw [Nat.card_eq_fintype_card, ← Finset.card_univ]
+  symm
+  refine Finset.card_bij' (fun c _ ↦ (⟨h₀ * c, H.mul_mem h₀.property (mem_inf.mp c.property).1⟩,
+      ⟨c⁻¹ * k₀, K.mul_mem (K.inv_mem (mem_inf.mp c.property).2) k₀.property⟩))
+    (fun p hp ↦ ⟨(h₀ : G)⁻¹ * p.1,
+      mem_inf.mpr ⟨H.mul_mem (H.inv_mem h₀.property) p.1.property, ?_⟩⟩)
+    ?_ ?_ ?_ ?_
+  · -- `h₀⁻¹ * h = k₀ * k⁻¹` lies in `K`
+    have hp' : (h₀ : G)⁻¹ * p.1 = k₀ * (p.2 : G)⁻¹ := by
+      rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq]
+      exact (Finset.mem_filter.mp hp).2
+    rw [hp']
+    exact K.mul_mem k₀.property (K.inv_mem p.2.property)
+  · intro c _
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, coe_inv, mul_assoc,
+      mul_inv_cancel_left]
+  · intro p _
+    exact Finset.mem_univ _
+  · intro c _
+    ext
+    simp
+  · rintro ⟨h, k⟩ hp
+    have hhk : (h : G) * k = h₀ * k₀ := (Finset.mem_filter.mp hp).2
+    refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
+    · simp
+    · simp only [coe_inv, mul_inv_rev, inv_inv]
+      rw [mul_assoc, ← hhk, inv_mul_cancel_left]
+
+/-- **Sums over a product of two subgroups.** Let `H` and `K` be subgroups of a finite group `G`
+and `f` a function on `G` that vanishes off the product set `H * K`. Then summing `f (h * k)`
+over the pairs `(h, k) ∈ H × K` counts every element of `G` exactly `|H ⊓ K|` times. -/
+theorem sum_sum_mul_eq_natCard_inf_nsmul_sum [Fintype G] (H K : Subgroup G) [Fintype H] [Fintype K]
+    {M : Type*}
+    [AddCommMonoid M] (f : G → M) (hf : ∀ g, f g ≠ 0 → g ∈ (H : Set G) * K) :
+    ∑ h : H, ∑ k : K, f (h * k) = Nat.card (H ⊓ K : Subgroup G) • ∑ g, f g := by
+  classical
+  set μ : H × K → G := fun p ↦ p.1 * p.2
+  rw [← Fintype.sum_prod_type', Finset.sum_comp f μ, ← Finset.sum_nsmul]
+  -- the elements of `G` off the image of `μ` do not contribute
+  refine (Finset.sum_congr rfl fun g hg ↦ ?_).trans
+    (Finset.sum_subset (Finset.subset_univ _) fun g _ hg ↦ ?_)
+  · obtain ⟨⟨h₀, k₀⟩, -, rfl⟩ := Finset.mem_image.mp hg
+    rw [card_filter_mul_eq_natCard_inf h₀ k₀]
+  · by_contra hne
+    obtain ⟨h, hh, k, hk, rfl⟩ := Set.mem_mul.mp (hf g fun h0 ↦ hne (by rw [h0, smul_zero]))
+    exact hg (Finset.mem_image.mpr ⟨(⟨h, hh⟩, ⟨k, hk⟩), Finset.mem_univ _, rfl⟩)
 
 end Subgroup

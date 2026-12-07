@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.GramMatrix
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.LinearAlgebra.Matrix.Rank
 
@@ -25,6 +27,10 @@ exactly the Gram matrices of configurations of `n` points in `d`-dimensional spa
   of rank at most `Fintype.card m` is `Aᴴ * A` for some `A` with rows indexed by `m`.
 * `Matrix.posSemidef_and_rank_le_iff_eq_conjTranspose_mul_self`: `B` is positive semidefinite of
   rank at most `Fintype.card m` iff `B = Aᴴ * A` for some `A` with rows indexed by `m`.
+* `Matrix.conjTranspose_mul_self_eq_gram`: `Aᴴ * A` is the Gram matrix `Matrix.gram` of the
+  columns of `A`, as vectors of `EuclideanSpace 𝕜 m`.
+* `Matrix.posSemidef_iff_exists_eq_gram`: `B` is positive semidefinite iff it is the Gram matrix
+  of a family of vectors in a Euclidean space.
 
 ## Implementation notes
 
@@ -56,11 +62,13 @@ theorem posSemidef_iff_eq_conjTranspose_mul_self {B : Matrix n n 𝕜} :
   obtain ⟨A, hA⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hB.nonneg
   exact ⟨A, star_eq_conjTranspose A ▸ hA⟩
 
+omit [Fintype n] in
 /-- A positive-semidefinite matrix of rank at most `Fintype.card m` is the Gram matrix `Aᴴ * A` of
 a matrix `A` with rows indexed by `m`. -/
-theorem PosSemidef.exists_eq_conjTranspose_mul_self_of_rank_le {B : Matrix n n 𝕜}
+theorem PosSemidef.exists_eq_conjTranspose_mul_self_of_rank_le [Finite n] {B : Matrix n n 𝕜}
     (hB : B.PosSemidef) (h : B.rank ≤ Fintype.card m) : ∃ A : Matrix m n 𝕜, B = Aᴴ * A := by
   classical
+  have := Fintype.ofFinite n
   obtain ⟨X, rfl⟩ := posSemidef_iff_eq_conjTranspose_mul_self.mp hB
   rw [rank_conjTranspose_mul_self] at h
   obtain ⟨L, R, rfl⟩ := X.exists_eq_mul_of_rank_le h
@@ -72,14 +80,32 @@ theorem PosSemidef.exists_eq_conjTranspose_mul_self_of_rank_le {B : Matrix n n �
         simp only [conjTranspose_mul, Matrix.mul_assoc]
     _ = (C * R)ᴴ * (C * R) := by rw [hC]; simp only [conjTranspose_mul, Matrix.mul_assoc]
 
+omit [Fintype n] in
 /-- A square matrix is positive semidefinite of rank at most `Fintype.card m` exactly when it is
 the Gram matrix `Aᴴ * A` of a matrix `A` with rows indexed by `m`, that is, the Gram matrix of a
 configuration of points in an `m`-indexed coordinate space. -/
-theorem posSemidef_and_rank_le_iff_eq_conjTranspose_mul_self {B : Matrix n n 𝕜} :
+theorem posSemidef_and_rank_le_iff_eq_conjTranspose_mul_self [Finite n] {B : Matrix n n 𝕜} :
     B.PosSemidef ∧ B.rank ≤ Fintype.card m ↔ ∃ A : Matrix m n 𝕜, B = Aᴴ * A := by
+  have := Fintype.ofFinite n
   refine ⟨fun ⟨hB, h⟩ ↦ hB.exists_eq_conjTranspose_mul_self_of_rank_le h, ?_⟩
   rintro ⟨A, rfl⟩
   exact ⟨posSemidef_conjTranspose_mul_self A,
     (rank_conjTranspose_mul_self A).trans_le A.rank_le_card_height⟩
+
+omit [Fintype n] in
+/-- `Aᴴ * A` is the Gram matrix of the columns of `A`, viewed as vectors of `EuclideanSpace 𝕜 m`. -/
+theorem conjTranspose_mul_self_eq_gram (A : Matrix m n 𝕜) :
+    Aᴴ * A = gram 𝕜 fun j ↦ WithLp.toLp 2 fun k ↦ A k j := by
+  ext i j
+  rw [Matrix.mul_apply, gram_apply, EuclideanSpace.inner_toLp_toLp]
+  simp [dotProduct, mul_comm]
+
+/-- A square matrix is positive semidefinite exactly when it is the Gram matrix of a family of
+vectors of the Euclidean space `EuclideanSpace 𝕜 n`. -/
+theorem posSemidef_iff_exists_eq_gram {B : Matrix n n 𝕜} :
+    B.PosSemidef ↔ ∃ v : n → EuclideanSpace 𝕜 n, B = gram 𝕜 v := by
+  refine ⟨fun hB ↦ ?_, fun ⟨v, hv⟩ ↦ hv ▸ posSemidef_gram 𝕜 v⟩
+  obtain ⟨A, rfl⟩ := posSemidef_iff_eq_conjTranspose_mul_self.mp hB
+  exact ⟨_, conjTranspose_mul_self_eq_gram A⟩
 
 end Matrix

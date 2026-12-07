@@ -5,96 +5,81 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
-public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.QExpansion
+public import Mathlib.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.WeierstrassZeta
-import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Map
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Zeta
+import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
+import Mathlib.NumberTheory.ModularForms.EisensteinSeries.Defs
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
 # The period lattice of a point of the upper half-plane
 
 A point `z` of the upper half-plane determines the period pair `(z, 1)`
-(`UpperHalfPlane.periodPair`), whose lattice is `ℤ z + ℤ`. This file records the Weierstrass
-function `℘(x; ℤ z + ℤ)` of Mathlib's `PeriodPair.weierstrassP` in the coordinates of modular
-forms:
+(`UpperHalfPlane.periodPair`), whose lattice is `ℤ z + ℤ`. With `q = e^(2π i z)`, the exponential
+map `x ↦ e^(2π i x)` identifies `ℂ / (ℤ z + ℤ)` with `ℂˣ / q^ℤ`
+(`UpperHalfPlane.latticeQuotientEquivZPowers`).
 
-* as a series over integer pairs `y`,
-  `℘(x; ℤ z + ℤ) = ∑_y ((x - (y₀ z + y₁))⁻² - (y₀ z + y₁)⁻²)`;
-* under `γ ∈ SL(2, ℤ)` the lattice of `γ z` is `(c z + d)⁻¹ (ℤ z + ℤ)`, so
-  `℘(x / (c z + d); ℤ γz + ℤ) = (c z + d)² ℘(x; ℤ z + ℤ)`;
-* summing first along the rows `y₀ = m`,
-  `℘(x; ℤ z + ℤ) = ∑_m (P(x - m z) - P(m z))` with `P(w) = ∑_n (w + n)⁻²`
-  (`TauCeti.UpperHalfPlane.rowSum`), and `P(w)` decays like `e^(-2π |Im w|)` as `|Im w| → ∞`
-  (`TauCeti.UpperHalfPlane.norm_rowSum_le`,
-  `TauCeti.UpperHalfPlane.norm_rowSum_le_of_le_abs_im`).
+Under `γ ∈ SL(2, ℤ)` the lattice of `γ z` is `(c z + d)⁻¹ (ℤ z + ℤ)`
+(`UpperHalfPlane.div_denom_mem_lattice_periodPair_smul_iff`,
+`UpperHalfPlane.lattice_periodPair_smul`), and conversely two lattices `ℤ z + ℤ` and `ℤ z' + ℤ` are
+homothetic only if `z` and `z'` lie in the same `SL(2, ℤ)`-orbit
+(`UpperHalfPlane.exists_smul_eq_and_denom_eq_of_lattice_periodPair_eq`).
 
-These are the inputs that make the values of `℘` at the `N`-division points of `ℤ z + ℤ` weight-two
-modular forms of level `Γ(N)`.
+More generally, `ℂˣ` acts on period pairs by rescaling, `c • (ω₁, ω₂) = (c ω₁, c ω₂)`, with
+lattice `c Λ`; this multiplies the lattice sums `G n` by `c⁻ⁿ`, `℘(c z)` by `c⁻²`, `℘'(c z)` by
+`c⁻³`, `℘''(c z)` by `c⁻⁴`, and `ζ(c z)` and the quasi-periods by `c⁻¹`, and every lattice is a
+rescaling of `ℤ τ + ℤ` for some `τ` in the upper half-plane. For `c Λ ⊆ Λ'` the index `[Λ' : c Λ]`
+is the absolute value of the determinant of `c` in the two lattice bases, so it is finite.
 
-For the Weierstrass `ζ` function `PeriodPair.weierstrassZeta` and its quasi-periods
-`PeriodPair.quasiPeriod`, the same rescaling of the lattice gives the weight-one transformation
-laws `ζ(x / (c z + d); ℤ γz + ℤ) = (c z + d) ζ(x; ℤ z + ℤ)` and
-`η(l / (c z + d); ℤ γz + ℤ) = (c z + d) η(l; ℤ z + ℤ)`, the inputs for weight one. The lattice
-series of `ζ` at a division point `(b₀ z + b₁) / M` converges locally uniformly in `z`, so these
-division values are holomorphic on `ℍ`. Summed along the rows `y₀ = m`, the lattice series of `ζ`
-becomes a series of cotangents,
-`ζ(x; ℤ z + ℤ) = ∑_m (π cot (π (x - m z)) + π cot (π m z) + x P(m z))` for `x ∉ ℤ z + ℤ`.
-
-Finally, `ℂˣ` acts on period pairs by rescaling, `c • (ω₁, ω₂) = (c ω₁, c ω₂)`, with lattice `c Λ`;
-this multiplies the lattice sums `G n` by `c⁻ⁿ`, `℘(c z)` by `c⁻²` and `℘'(c z)` by `c⁻³`, and
-every lattice is a rescaling of `ℤ τ + ℤ` for some `τ` in the upper half-plane.
+For the lattice series over integer pairs, row sums, and holomorphicity of division values, see
+`TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Series`. For homothety classes and complex
+multiplier orders, see `TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Homothety`.
 
 ## Main definitions
 
 * `UpperHalfPlane.periodPair`: the period pair `(z, 1)`.
-* `TauCeti.UpperHalfPlane.rowSum`: a row `∑_n (w + n)⁻²` of the lattice series.
+* `UpperHalfPlane.latticeQuotientEquivZPowers`: for `q = e^(2π i z)`, the map `x ↦ e^(2π i x)`
+  induces `ℂ / (ℤ z + ℤ) ≃ ℂˣ / q^ℤ`.
 * `PeriodPair.instMulActionUnitsComplex`: the rescaling action `c • (ω₁, ω₂) = (c ω₁, c ω₂)`.
 * `PeriodPair.latticeSMulEquiv`: multiplication by `c` from the lattice of `L` to that of `c • L`.
 
 ## Main results
 
-* `UpperHalfPlane.hasSum_weierstrassP_periodPair`,
-  `UpperHalfPlane.hasSum_derivWeierstrassP_periodPair`: the series of `℘` and `℘'` over integer
-  pairs.
+* `UpperHalfPlane.mem_zpowers_iff_mem_lattice_periodPair`: for `q = e^(2π i z)`, the map
+  `x ↦ e^(2π i x)` carries exactly the lattice `ℤ z + ℤ` into `q^ℤ`.
 * `UpperHalfPlane.intCast_mul_smul_add_intCast`: the lattice points of `γ z` in terms of those
   of `z`.
-* `UpperHalfPlane.weierstrassP_periodPair_smul`: the modular transformation law.
 * `UpperHalfPlane.div_denom_mem_lattice_periodPair_smul_iff`: the lattice of `γ z` is
   `(c z + d)⁻¹` times that of `z`.
-* `UpperHalfPlane.hasSum_weierstrassZeta_periodPair`: the series of `ζ` over integer pairs.
-* `UpperHalfPlane.weierstrassZeta_periodPair_smul`,
-  `UpperHalfPlane.quasiPeriod_periodPair_smul`: the modular transformation laws of `ζ` and of its
-  quasi-periods.
-* `UpperHalfPlane.hasSum_weierstrassP_periodPair_rows`,
-  `UpperHalfPlane.hasSum_weierstrassZeta_periodPair_rows`: the sums along rows.
-* `TauCeti.UpperHalfPlane.norm_rowSum_le`, `TauCeti.UpperHalfPlane.norm_rowSum_le_of_le_abs_im`:
-  the exponential decay of the rows.
-* `TauCeti.UpperHalfPlane.tendsto_pi_mul_cot_pi_mul_add_pi_mul_I_atImInfty`,
-  `TauCeti.UpperHalfPlane.tendsto_pi_mul_cot_pi_mul_sub_pi_mul_I_atImInfty`: cotangents of points
-  whose imaginary part grows linearly in `Im z` tend to `∓ π i` at `i∞`.
-* `TauCeti.UpperHalfPlane.tendsto_rowSum_atImInfty`: rows whose imaginary part grows linearly in
-  `Im z` vanish at `i∞`.
-* `TauCeti.UpperHalfPlane.rowSum_zero`: the row at `0` is `2 ζ(2)`.
-* `TauCeti.UpperHalfPlane.tendstoLocallyUniformly_weierstrassZeta_periodPair_div`,
-  `TauCeti.UpperHalfPlane.mdifferentiable_weierstrassZeta_periodPair_div`: the division values
-  `z ↦ ζ((b₀ z + b₁) / M; ℤ z + ℤ)` are locally uniform limits of their partial sums, hence
-  holomorphic on `ℍ`.
 * `PeriodPair.lattice_smul`: the lattice of `c • L` is `c Λ`.
+* `PeriodPair.relIndex_lattice_smul_eq_natAbs`, `PeriodPair.relIndex_lattice_smul_ne_zero`: for
+  `c Λ ⊆ Λ'`, the index `[Λ' : c Λ]` is the absolute value of the determinant of the integer
+  matrix of `c` in the two lattice bases, and is finite.
+* `PeriodPair.relIndex_div_mul_mem_lattice`: with `n = [Λ' : c Λ]`, `(n / c) Λ' ⊆ Λ`.
 * `PeriodPair.G_smul`, `PeriodPair.g₂_smul`, `PeriodPair.g₃_smul`,
-  `PeriodPair.weierstrassP_smul`, `PeriodPair.derivWeierstrassP_smul`: rescaling the lattice by
-  `c` rescales `G n` by `c⁻ⁿ`, `℘` by `c⁻²` and `℘'` by `c⁻³`.
+  `PeriodPair.weierstrassP_smul`, `PeriodPair.derivWeierstrassP_smul`,
+  `PeriodPair.deriv_derivWeierstrassP_smul`: rescaling the lattice by `c` rescales `G n` by `c⁻ⁿ`,
+  `℘` by `c⁻²`, `℘'` by `c⁻³` and `℘''` by `c⁻⁴`.
+* `PeriodPair.weierstrassZeta_smul`, `PeriodPair.quasiPeriod_smul`: rescaling the lattice by `c`
+  rescales `ζ` and the quasi-periods by `c⁻¹`.
 * `PeriodPair.G_eq_of_lattice_eq`, `PeriodPair.weierstrassP_eq_of_lattice_eq`,
   `PeriodPair.derivWeierstrassP_eq_of_lattice_eq`: the lattice sums, `℘` and `℘'` depend only on
   the lattice.
-* `UpperHalfPlane.lattice_periodPair_smul`: the lattice of `γ z` is `(c z + d)⁻¹ (ℤ z + ℤ)`, as a
-  rescaled period pair.
-* `PeriodPair.exists_lattice_eq_smul_periodPair`: every lattice is homothetic to `ℤ τ + ℤ`.
 * `PeriodPair.lattice_smul_eq_self_of_pow_eq_one`: if a primitive `n`-th root of unity preserves a
   lattice, so does every `n`-th root of unity.
+* `PeriodPair.exists_lattice_eq_smul_periodPair`: every lattice is homothetic to `ℤ τ + ℤ`.
+* `UpperHalfPlane.lattice_periodPair_smul`: the lattice of `γ z` is `(c z + d)⁻¹ (ℤ z + ℤ)`, as a
+  rescaled period pair.
+* `UpperHalfPlane.intCast_mul_add_intCast_eq_zero_iff`: `z` and `1` are linearly independent
+  over `ℤ`.
+* `UpperHalfPlane.exists_smul_eq_and_denom_eq_of_lattice_periodPair_eq`: homothetic lattices
+  `ℤ z + ℤ` and `ℤ z' + ℤ` are related by `SL(2, ℤ)`.
 * `UpperHalfPlane.lattice_I_smul_periodPair_I`, `UpperHalfPlane.lattice_ρ_smul_periodPair_ρ`: the
   lattices `ℤ i + ℤ` and `ℤ ρ + ℤ` are preserved by multiplication by `i` and by `ρ`.
+* `TauCeti.contMDiff_periodPair_periodMap_apply`: the periods `m τ(y) + k` of a `C^n` map
+  `τ : Y → ℍ` are `C^n`.
 -/
 
 public section
@@ -131,38 +116,74 @@ lemma intCast_mul_add_intCast_mem_lattice_periodPair (z : ℍ) (m n : ℤ) :
     (m : ℂ) * z + n ∈ z.periodPair.lattice :=
   mem_lattice.mpr ⟨m, n, by simp⟩
 
-/-- A division point `(b₀ z + b₁) / N` lies in the lattice `ℤ z + ℤ` only if `b ≡ 0 mod N`. -/
-lemma intCast_comp_eq_zero_of_div_mem_lattice_periodPair {N : ℕ} [NeZero N] {b : Fin 2 → ℤ}
-    {z : ℍ} (h : ((b 0 : ℂ) * z + b 1) / N ∈ z.periodPair.lattice) :
-    ((↑) : ℤ → ZMod N) ∘ b = 0 := by
-  have hN : (N : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr (NeZero.ne N)
-  have h' : (((b 0 / (N : ℤ) : ℚ) : ℂ) * z.periodPair.ω₁ +
-      ((b 1 / (N : ℤ) : ℚ) : ℂ) * z.periodPair.ω₂) ∈ z.periodPair.lattice := by
-    convert h using 1
+/-- **The lattice `ℤ z + ℤ` and the powers of `q`**: with `q = e^(2π i z)` and `t = e^(2π i x)`,
+the unit `t` is an integer power of `q` exactly when `x ∈ ℤ z + ℤ`. -/
+theorem mem_zpowers_iff_mem_lattice_periodPair (z : ℍ) {x : ℂ} {q t : ℂˣ}
+    (hq : (q : ℂ) = cexp (2 * π * Complex.I * z)) (ht : (t : ℂ) = cexp (2 * π * Complex.I * x)) :
+    t ∈ Subgroup.zpowers q ↔ x ∈ z.periodPair.lattice := by
+  rw [Subgroup.mem_zpowers_iff, mem_lattice, periodPair_ω₁, periodPair_ω₂]
+  constructor
+  · rintro ⟨m, hm⟩
+    have h := congrArg Units.val hm
+    rw [Units.val_zpow_eq_zpow_val, hq, ht, ← Complex.exp_intCast_mul,
+      Complex.exp_eq_exp_iff_exists_int] at h
+    obtain ⟨n, hn⟩ := h
+    refine ⟨m, -n, mul_left_cancel₀ two_pi_I_ne_zero ?_⟩
     push_cast
-    simp only [periodPair_ω₁, periodPair_ω₂]
-    ring
-  obtain ⟨h0, h1⟩ := mul_ω₁_add_mul_ω₂_mem_lattice.mp h'
-  rw [Rat.den_div_intCast_eq_one_iff _ _ hN] at h0 h1
-  ext i
-  fin_cases i <;> simpa [ZMod.intCast_zmod_eq_zero_iff_dvd]
+    linear_combination hn
+  · rintro ⟨m, n, hmn⟩
+    refine ⟨m, Units.val_injective ?_⟩
+    rw [Units.val_zpow_eq_zpow_val, hq, ht, ← hmn, ← Complex.exp_intCast_mul,
+      show 2 * π * Complex.I * (m * (z : ℂ) + n * 1) =
+        m * (2 * π * Complex.I * z) + n * (2 * π * Complex.I) by ring, Complex.exp_add,
+      Complex.exp_int_mul_two_pi_mul_I, mul_one]
 
-/-- The integer pairs parametrize the lattice of `z.periodPair` by `y ↦ y₀ z + y₁`. -/
-private def latticeEquiv (z : ℍ) : (Fin 2 → ℤ) ≃ z.periodPair.lattice :=
-  (finTwoArrowEquiv ℤ).trans z.periodPair.latticeEquivProd.symm.toEquiv
+/-- Every class of `ℂˣ / q^ℤ` is represented by an exponential `e^(2π i x)`. -/
+private lemma surjective_mk_comp_expTwoPiIMulHom (q : ℂˣ) :
+    Function.Surjective ((QuotientGroup.mk' (Subgroup.zpowers q)).toAdditive.comp
+      TauCeti.expTwoPiIMulHom) :=
+  (QuotientGroup.mk'_surjective _).comp TauCeti.surjective_expTwoPiIMulHom
 
-private lemma coe_latticeEquiv (z : ℍ) (y : Fin 2 → ℤ) :
-    (latticeEquiv z y : ℂ) = y 0 * z + y 1 := by
-  simp [latticeEquiv, latticeEquiv_symm_apply]
+/-- The exponential `e^(2π i x)` is a power of `q = e^(2π i z)` exactly when `x ∈ ℤ z + ℤ`. -/
+private lemma lattice_eq_ker_expTwoPiIMulHom (z : ℍ) {q : ℂˣ}
+    (hq : (q : ℂ) = cexp (2 * π * Complex.I * z)) :
+    z.periodPair.lattice.toAddSubgroup = ((QuotientGroup.mk' (Subgroup.zpowers q)).toAdditive.comp
+      TauCeti.expTwoPiIMulHom).ker := by
+  ext x
+  rw [AddMonoidHom.mem_ker, AddMonoidHom.comp_apply, TauCeti.expTwoPiIMulHom_apply,
+    MonoidHom.toAdditive_apply_apply, toMul_ofMul, ofMul_eq_zero, QuotientGroup.mk'_apply,
+    QuotientGroup.eq_one_iff, mem_zpowers_iff_mem_lattice_periodPair z hq rfl]
+  rfl
 
-/-- **The Weierstrass function of `ℤ z + ℤ` as a series over integer pairs**:
-`℘(x; ℤ z + ℤ) = ∑_y ((x - (y₀ z + y₁))⁻² - (y₀ z + y₁)⁻²)`, the series converging absolutely. -/
-theorem hasSum_weierstrassP_periodPair (z : ℍ) (x : ℂ) :
-    HasSum (fun y : Fin 2 → ℤ ↦ 1 / (x - (y 0 * z + y 1)) ^ 2 - 1 / ((y 0 : ℂ) * z + y 1) ^ 2)
-      (℘[z.periodPair] x) := by
-  have h := z.periodPair.hasSum_weierstrassP x
-  rw [← (latticeEquiv z).hasSum_iff] at h
-  simpa only [Function.comp_def, coe_latticeEquiv] using h
+/-- **The exponential uniformisation `ℂ / (ℤ z + ℤ) ≃ ℂˣ / q^ℤ`.** For `z ∈ ℍ` and
+`q = e^(2π i z)`, the map `x ↦ e^(2π i x)` induces an isomorphism from the quotient of `ℂ` by the
+lattice `ℤ z + ℤ` onto the quotient of `ℂˣ` by the powers of `q`, written additively. -/
+def latticeQuotientEquivZPowers (z : ℍ) {q : ℂˣ} (hq : (q : ℂ) = cexp (2 * π * Complex.I * z)) :
+    (ℂ ⧸ z.periodPair.lattice.toAddSubgroup) ≃+ Additive (ℂˣ ⧸ Subgroup.zpowers q) :=
+  -- naming the codomain lets the additive structure of `Additive (ℂˣ ⧸ q^ℤ)` unify directly
+  QuotientAddGroup.liftEquiv (H := Additive (ℂˣ ⧸ Subgroup.zpowers q)) _
+    (surjective_mk_comp_expTwoPiIMulHom q)
+    (lattice_eq_ker_expTwoPiIMulHom z hq)
+
+/-- `UpperHalfPlane.latticeQuotientEquivZPowers` sends the class of `x` to the class of
+`e^(2π i x)`. -/
+@[simp]
+theorem latticeQuotientEquivZPowers_mk (z : ℍ) {q : ℂˣ}
+    (hq : (q : ℂ) = cexp (2 * π * Complex.I * z)) (x : ℂ) :
+    latticeQuotientEquivZPowers z hq x =
+      .ofMul ↑(Units.mk0 (cexp (2 * π * Complex.I * x)) (Complex.exp_ne_zero _)) := by
+  rw [latticeQuotientEquivZPowers, QuotientAddGroup.liftEquiv_mk, AddMonoidHom.comp_apply,
+    TauCeti.expTwoPiIMulHom_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul,
+    QuotientGroup.mk'_apply]
+
+/-- The inverse of `UpperHalfPlane.latticeQuotientEquivZPowers` sends the class of `e^(2π i x)` to
+the class of `x`. -/
+@[simp]
+theorem latticeQuotientEquivZPowers_symm_ofMul (z : ℍ) {q : ℂˣ}
+    (hq : (q : ℂ) = cexp (2 * π * Complex.I * z)) (x : ℂ) :
+    (latticeQuotientEquivZPowers z hq).symm
+        (.ofMul ↑(Units.mk0 (cexp (2 * π * Complex.I * x)) (Complex.exp_ne_zero _))) = x := by
+  rw [AddEquiv.symm_apply_eq, latticeQuotientEquivZPowers_mk]
 
 /-- In the coordinates of `γ z`, the lattice point `y₀ γz + y₁` is `(y γ)₀ z + (y γ)₁` divided by
 `c z + d`. -/
@@ -172,26 +193,6 @@ lemma intCast_mul_smul_add_intCast (γ : SL(2, ℤ)) (z : ℍ) (y : Fin 2 → �
         (y ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) 1) / denom γ z := by
   simpa [EisensteinSeries.eisSummand, div_eq_inv_mul] using
     EisensteinSeries.eisSummand_SL2_apply (-1) y γ z
-
-/-- **The modular transformation of `℘`.** For `γ ∈ SL(2, ℤ)` the lattice of `γ z` is
-`(c z + d)⁻¹ (ℤ z + ℤ)`, so `℘(x / (c z + d); ℤ γz + ℤ) = (c z + d)² ℘(x; ℤ z + ℤ)`. -/
-theorem weierstrassP_periodPair_smul (γ : SL(2, ℤ)) (z : ℍ) (x : ℂ) :
-    ℘[(γ • z).periodPair] (x / denom γ z) = denom γ z ^ 2 * ℘[z.periodPair] x := by
-  have _ := denom_ne_zero γ z
-  -- reindex the integer pairs by `y ↦ y γ`
-  let e : (Fin 2 → ℤ) ≃ₗ[ℤ] (Fin 2 → ℤ) :=
-    Matrix.toLinearEquivRight'OfInv
-      (M := ((γ⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ))
-      (M' := (γ : Matrix (Fin 2) (Fin 2) ℤ))
-      (by simp [Matrix.adjugate_mul]) (by simp [Matrix.mul_adjugate])
-  have h := (hasSum_weierstrassP_periodPair z x).mul_left (denom γ z ^ 2)
-  rw [← e.toEquiv.hasSum_iff] at h
-  refine (hasSum_weierstrassP_periodPair (γ • z) (x / denom γ z)).unique (h.congr_fun fun y ↦ ?_)
-  simp only [Function.comp_apply, LinearEquiv.coe_toEquiv, e,
-    Matrix.toLinearEquivRight'OfInv_apply, Matrix.toLinearMapRight'_apply,
-    intCast_mul_smul_add_intCast γ z y]
-  rw [← sub_div, div_pow, div_pow, one_div_div, one_div_div]
-  ring
 
 /-- The lattice of `γ z` is `(c z + d)⁻¹` times that of `z`. -/
 lemma div_denom_mem_lattice_periodPair_smul_iff (γ : SL(2, ℤ)) (z : ℍ) (x : ℂ) :
@@ -203,7 +204,7 @@ lemma div_denom_mem_lattice_periodPair_smul_iff (γ : SL(2, ℤ)) (z : ℍ) (x :
     have h' := intCast_mul_smul_add_intCast γ z ![m, n]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, periodPair_ω₁, periodPair_ω₂,
       mul_one] at h' hmn
-    rw [hmn, div_left_inj' hD] at h'
+    rw [hmn, div_left_inj₀ hD] at h'
     rw [h']
     exact intCast_mul_add_intCast_mem_lattice_periodPair z _ _
   · intro h
@@ -220,360 +221,7 @@ lemma div_denom_mem_lattice_periodPair_smul_iff (γ : SL(2, ℤ)) (z : ℍ) (x :
     rw [← h']
     exact intCast_mul_add_intCast_mem_lattice_periodPair (γ • z) _ _
 
-/-- **The Weierstrass `ζ` function of `ℤ z + ℤ` as a series over integer pairs**:
-`ζ(x; ℤ z + ℤ) = ∑_y (1 / (x - (y₀ z + y₁)) + 1 / (y₀ z + y₁) + x / (y₀ z + y₁)²)`, the series
-converging absolutely. -/
-theorem hasSum_weierstrassZeta_periodPair (z : ℍ) (x : ℂ) :
-    HasSum (fun y : Fin 2 → ℤ ↦ 1 / (x - (y 0 * z + y 1)) + 1 / ((y 0 : ℂ) * z + y 1) +
-      x / ((y 0 : ℂ) * z + y 1) ^ 2) (z.periodPair.weierstrassZeta x) := by
-  have h := z.periodPair.hasSum_weierstrassZeta x
-  rw [← (latticeEquiv z).hasSum_iff] at h
-  simpa only [Function.comp_def, coe_latticeEquiv] using h
-
-/-- **The Weierstrass derivative of `ℤ z + ℤ` as a series over integer pairs**:
-`℘'(x; ℤ z + ℤ) = ∑_y -2 / (x - (y₀ z + y₁))³`, the series converging absolutely. -/
-theorem hasSum_derivWeierstrassP_periodPair (z : ℍ) (x : ℂ) :
-    HasSum (fun y : Fin 2 → ℤ ↦ -2 / (x - (y 0 * z + y 1)) ^ 3) (℘'[z.periodPair] x) := by
-  have h := z.periodPair.hasSum_derivWeierstrassP x
-  rw [← (latticeEquiv z).hasSum_iff] at h
-  simpa only [Function.comp_def, coe_latticeEquiv] using h
-
-/-- **The modular transformation of `ζ`.** For `γ ∈ SL(2, ℤ)` the lattice of `γ z` is
-`(c z + d)⁻¹ (ℤ z + ℤ)`, so `ζ(x / (c z + d); ℤ γz + ℤ) = (c z + d) ζ(x; ℤ z + ℤ)`. -/
-theorem weierstrassZeta_periodPair_smul (γ : SL(2, ℤ)) (z : ℍ) (x : ℂ) :
-    (γ • z).periodPair.weierstrassZeta (x / denom γ z) =
-      denom γ z * z.periodPair.weierstrassZeta x := by
-  have hD := denom_ne_zero γ z
-  -- reindex the integer pairs by `y ↦ y γ`
-  let e : (Fin 2 → ℤ) ≃ₗ[ℤ] (Fin 2 → ℤ) :=
-    Matrix.toLinearEquivRight'OfInv
-      (M := ((γ⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ))
-      (M' := (γ : Matrix (Fin 2) (Fin 2) ℤ))
-      (by simp [Matrix.adjugate_mul]) (by simp [Matrix.mul_adjugate])
-  have h := (hasSum_weierstrassZeta_periodPair z x).mul_left (denom γ z)
-  rw [← e.toEquiv.hasSum_iff] at h
-  refine (hasSum_weierstrassZeta_periodPair (γ • z) (x / denom γ z)).unique
-    (h.congr_fun fun y ↦ ?_)
-  simp only [Function.comp_apply, LinearEquiv.coe_toEquiv, e,
-    Matrix.toLinearEquivRight'OfInv_apply, Matrix.toLinearMapRight'_apply,
-    intCast_mul_smul_add_intCast γ z y]
-  rw [← sub_div, one_div_div, one_div_div, div_pow, div_div_div_eq, pow_two (denom γ z),
-    ← mul_assoc, mul_comm (denom γ z) (_ ^ 2), mul_div_mul_right _ _ hD]
-  ring
-
-/-- **The modular transformation of the quasi-periods.** The quasi-period of the lattice
-point `l / (c z + d)` of `ℤ γz + ℤ` is `(c z + d)` times that of `l` in `ℤ z + ℤ`. -/
-theorem quasiPeriod_periodPair_smul (γ : SL(2, ℤ)) (z : ℍ) (l : z.periodPair.lattice) :
-    (γ • z).periodPair.quasiPeriod
-        ⟨l / denom γ z, (div_denom_mem_lattice_periodPair_smul_iff γ z l).mpr l.2⟩ =
-      denom γ z * z.periodPair.quasiPeriod l := by
-  rw [← weierstrassZeta_coe, ← weierstrassZeta_coe, weierstrassZeta_periodPair_smul]
-
 end UpperHalfPlane
-
-namespace TauCeti.UpperHalfPlane
-
-/-- A row `P(w) = ∑_n (w + n)⁻²` of the lattice series of `ℤ z + ℤ`: the row `y₀ = m` of
-`℘(x; ℤ z + ℤ)` is `P(x - m z) - P(m z)`. -/
-def rowSum (w : ℂ) : ℂ := ∑' n : ℤ, 1 / (w + n) ^ 2
-
-lemma rowSum_def (w : ℂ) : rowSum w = ∑' n : ℤ, 1 / (w + n) ^ 2 := (rfl)
-
-/-- The rows `∑_n (w + n)⁻²` of the lattice series are absolutely convergent. -/
-lemma summable_one_div_add_intCast_sq (w : ℂ) :
-    Summable fun n : ℤ ↦ 1 / (w + n) ^ 2 := by
-  simpa [one_div] using EisensteinSeries.linear_right_summable w 1 (k := 2) le_rfl
-
-/-- The row `∑_n (w + n)⁻²` converges to `rowSum w`. -/
-lemma hasSum_rowSum (w : ℂ) : HasSum (fun n : ℤ ↦ 1 / (w + n) ^ 2) (rowSum w) := by
-  rw [rowSum_def]
-  exact (summable_one_div_add_intCast_sq w).hasSum
-
-/-- The rows are even functions. -/
-lemma rowSum_neg (w : ℂ) : rowSum (-w) = rowSum w := by
-  rw [rowSum_def, rowSum_def, ← (Equiv.neg ℤ).tsum_eq]
-  refine tsum_congr fun n ↦ ?_
-  simp only [Equiv.neg_apply, Int.cast_neg]
-  ring
-
-/-- **The rows decay exponentially**: for `w` in the upper half-plane and `q = e^(2π i w)`,
-`‖∑_n (w + n)⁻²‖ ≤ 4 π² ‖q‖ / (1 - ‖q‖)²`. -/
-theorem norm_rowSum_le (w : ℍ) :
-    ‖rowSum w‖ ≤
-      4 * π ^ 2 * ‖cexp (2 * π * Complex.I * w)‖ /
-        (1 - ‖cexp (2 * π * Complex.I * w)‖) ^ 2 := by
-  have H := EisensteinSeries.qExpansion_identity (k := 1) le_rfl w
-  simp only [Nat.reduceAdd, pow_one, Nat.factorial_one, Nat.cast_one, div_one] at H
-  set q := cexp (2 * π * Complex.I * w)
-  have hq : ‖q‖ < 1 := norm_exp_two_pi_I_lt_one w
-  have h1 : 1 - ‖q‖ ≤ ‖1 - q‖ := by
-    simpa using norm_sub_norm_le (1 : ℂ) q
-  have h2 : ‖(-2 * π * Complex.I : ℂ)‖ ^ 2 = 4 * π ^ 2 := by
-    simp [abs_of_pos Real.pi_pos]
-    ring
-  rw [rowSum_def, H, tsum_coe_mul_geometric_of_norm_lt_one hq, norm_mul, norm_div, norm_pow,
-    norm_pow, h2, mul_div_assoc]
-  gcongr
-
-/-- **The rows decay exponentially away from the real axis**: if `0 < t ≤ |Im w|`, then
-`‖∑_n (w + n)⁻²‖ ≤ 4 π² e^(-2π |Im w|) / (1 - e^(-2π t))²`. -/
-theorem norm_rowSum_le_of_le_abs_im {w : ℂ} {t : ℝ} (ht : 0 < t) (hw : t ≤ |w.im|) :
-    ‖rowSum w‖ ≤ 4 * π ^ 2 / (1 - Real.exp (-2 * π * t)) ^ 2 * Real.exp (-2 * π * |w.im|) := by
-  have hθ : Real.exp (-2 * π * t) < 1 :=
-    Real.exp_lt_one_iff.mpr (by nlinarith [Real.pi_pos])
-  -- reduce to `0 < Im w` by evenness
-  wlog hpos : 0 < w.im generalizing w
-  · have hne : w.im ≠ 0 := by
-      intro h
-      rw [h, abs_zero] at hw
-      linarith
-    have := this (w := -w) (by simpa using hw)
-      (by simpa using lt_of_le_of_ne (not_lt.mp hpos) hne)
-    rwa [rowSum_neg, Complex.neg_im, abs_neg] at this
-  rw [abs_of_pos hpos] at hw ⊢
-  have hq : ‖cexp (2 * π * Complex.I * w)‖ = Real.exp (-2 * π * w.im) := by
-    rw [Complex.norm_exp]
-    congr 1
-    simp
-  have h := norm_rowSum_le (UpperHalfPlane.mk w hpos)
-  simp only [hq] at h
-  have hle : Real.exp (-2 * π * w.im) ≤ Real.exp (-2 * π * t) := by
-    rw [Real.exp_le_exp]
-    nlinarith [Real.pi_pos]
-  refine h.trans ?_
-  rw [div_mul_eq_mul_div, mul_div_assoc, mul_div_assoc]
-  gcongr
-
-/-- The row at `0` is `P(0) = ∑_{n ≠ 0} n⁻² = 2 ζ(2)`, the value at `i∞` of Mathlib's
-`EisensteinSeries.G2`. -/
-@[simp]
-lemma rowSum_zero : rowSum 0 = 2 * riemannZeta 2 := by
-  have h := two_mul_riemannZeta_eq_tsum_int_inv_pow_of_even (k := 2) le_rfl even_two
-  push_cast at h
-  rw [h, rowSum_def]
-  exact tsum_congr fun n ↦ by simp
-
-open Filter Topology in
-/-- **The rows vanish at `i∞`**: if the imaginary part of `w(z)` grows at least like `c Im z` for
-some `c > 0`, then `P(w(z)) → 0` as `Im z → ∞`. -/
-theorem tendsto_rowSum_atImInfty {w : ℍ → ℂ} {c : ℝ} (hc : 0 < c)
-    (hw : ∀ z, c * z.im ≤ |(w z).im|) :
-    Tendsto (fun z ↦ rowSum (w z)) atImInfty (𝓝 0) := by
-  have him : Tendsto (fun z : ℍ ↦ z.im) atImInfty atTop := tendsto_comap
-  have hexp : Tendsto (fun z : ℍ ↦ 4 * π ^ 2 / (1 - Real.exp (-2 * π * 1)) ^ 2 *
-      Real.exp (-(2 * π * c * z.im))) atImInfty (𝓝 0) := by
-    simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-      (him.const_mul_atTop (by positivity : 0 < 2 * π * c))).const_mul
-        (4 * π ^ 2 / (1 - Real.exp (-2 * π * 1)) ^ 2)
-  refine squeeze_zero_norm' ?_ hexp
-  filter_upwards [him.eventually_ge_atTop (1 / c)] with z hz
-  have hw1 : 1 ≤ |(w z).im| := by
-    refine le_trans ?_ (hw z)
-    rwa [div_le_iff₀' hc] at hz
-  refine (norm_rowSum_le_of_le_abs_im one_pos hw1).trans
-    (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by nlinarith [hw z, Real.pi_pos]))
-      (div_nonneg (by positivity) (sq_nonneg _)))
-
-open Filter Topology in
-/-- **The cotangent tends to `-i` at `i∞`**: if the imaginary part of `w(z)` grows at least like
-`c Im z` for some `c > 0`, then `π cot (π w(z)) → -π i` as `Im z → ∞`. -/
-theorem tendsto_pi_mul_cot_pi_mul_add_pi_mul_I_atImInfty {w : ℍ → ℂ} {c : ℝ} (hc : 0 < c)
-    (hw : ∀ z, c * z.im ≤ (w z).im) :
-    Tendsto (fun z ↦ π * cot (π * w z) + π * Complex.I) atImInfty (𝓝 0) := by
-  have him : Tendsto (fun z : ℍ ↦ z.im) atImInfty atTop := tendsto_comap
-  set K : ℝ := 2 * π / (1 - Real.exp (-2 * π * c))
-  have hK : 0 ≤ K := div_nonneg (by positivity)
-    (sub_nonneg.mpr (Real.exp_le_one_iff.mpr (by nlinarith [Real.pi_pos])))
-  have hexp : Tendsto (fun z : ℍ ↦ K * Real.exp (-(2 * π * c * z.im))) atImInfty (𝓝 0) := by
-    simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-      (him.const_mul_atTop (by positivity : 0 < 2 * π * c))).const_mul K
-  refine squeeze_zero_norm' ?_ hexp
-  filter_upwards [him.eventually_ge_atTop 1] with z hz
-  refine (norm_pi_mul_cot_pi_mul_add_pi_mul_I_le hc (by nlinarith [hw z])).trans
-    (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) hK)
-  nlinarith [hw z, Real.pi_pos]
-
-open Filter Topology in
-/-- **The cotangent tends to `i` at `i∞` in the lower half-plane**: if the imaginary part of
-`w(z)` decreases at least like `-c Im z` for some `c > 0`, then `π cot (π w(z)) → π i` as
-`Im z → ∞`. -/
-theorem tendsto_pi_mul_cot_pi_mul_sub_pi_mul_I_atImInfty {w : ℍ → ℂ} {c : ℝ} (hc : 0 < c)
-    (hw : ∀ z, c * z.im ≤ -(w z).im) :
-    Tendsto (fun z ↦ π * cot (π * w z) - π * Complex.I) atImInfty (𝓝 0) := by
-  have h := (tendsto_pi_mul_cot_pi_mul_add_pi_mul_I_atImInfty (w := fun z ↦ -w z) hc
-    (by simpa using hw)).neg
-  rw [neg_zero] at h
-  refine h.congr fun z ↦ ?_
-  simp only [mul_neg, cot_neg]
-  ring
-
-end TauCeti.UpperHalfPlane
-
-namespace UpperHalfPlane
-
-open TauCeti.UpperHalfPlane
-
-/-- **The Weierstrass function of `ℤ z + ℤ` summed along rows**:
-`℘(x; ℤ z + ℤ) = ∑_m (∑_n (x - m z + n)⁻² - ∑_n (m z + n)⁻²)`. -/
-theorem hasSum_weierstrassP_periodPair_rows (z : ℍ) (x : ℂ) :
-    HasSum (fun m : ℤ ↦ rowSum (x - m * z) - rowSum (m * z)) (℘[z.periodPair] x) := by
-  have h := hasSum_weierstrassP_periodPair z x
-  rw [← (finTwoArrowEquiv ℤ).symm.hasSum_iff] at h
-  refine h.prod_fiberwise fun m ↦ ?_
-  have h₁ : HasSum (fun n : ℤ ↦ 1 / (x - (m * z + n)) ^ 2) (rowSum (x - m * z)) := by
-    rw [← rowSum_neg]
-    convert hasSum_rowSum (-(x - m * z)) using 2 with n
-    ring
-  simpa [Function.comp_def] using h₁.sub (hasSum_rowSum ((m : ℂ) * z))
-
-/-- **The Weierstrass `ζ` function of `ℤ z + ℤ` summed along rows**: for `x ∉ ℤ z + ℤ`,
-`ζ(x; ℤ z + ℤ) = ∑_m (π cot (π (x - m z)) + π cot (π m z) + x ∑_n (m z + n)⁻²)`. Each row of the
-lattice series is summed by the expansion of the cotangent over `ℤ`; the row `m = 0` is
-`π cot (π x) + x ∑_{n ≠ 0} n⁻²`, as `cot 0 = 0`. -/
-theorem hasSum_weierstrassZeta_periodPair_rows (z : ℍ) {x : ℂ} (hx : x ∉ z.periodPair.lattice) :
-    HasSum (fun m : ℤ ↦ π * cot (π * (x - m * z)) + π * cot (π * (m * z)) + x * rowSum (m * z))
-      (z.periodPair.weierstrassZeta x) := by
-  have h := hasSum_weierstrassZeta_periodPair z x
-  rw [← (finTwoArrowEquiv ℤ).symm.hasSum_iff] at h
-  refine h.prod_fiberwise fun m ↦ ?_
-  have h₁ : HasSum (fun n : ℤ ↦ 1 / (x - m * z - n) + 1 / (n : ℂ))
-      (π * cot (π * (x - m * z))) := by
-    refine TauCeti.hasSum_one_div_sub_intCast_add_one_div_intCast fun ⟨n, hn⟩ ↦ hx ?_
-    rw [show x = m * z + n by rw [hn]; ring]
-    exact intCast_mul_add_intCast_mem_lattice_periodPair z m n
-  have h₂ : HasSum (fun n : ℤ ↦ 1 / (-((m : ℂ) * z) - n) + 1 / (n : ℂ))
-      (π * cot (π * -((m : ℂ) * z))) := by
-    rcases eq_or_ne m 0 with rfl | hm
-    · simp
-    refine TauCeti.hasSum_one_div_sub_intCast_add_one_div_intCast fun ⟨n, hn⟩ ↦ hm ?_
-    have him := congrArg Complex.im hn
-    simp only [Complex.intCast_im, Complex.neg_im, Complex.mul_im, Complex.intCast_re,
-      UpperHalfPlane.coe_re, UpperHalfPlane.coe_im, zero_mul, add_zero] at him
-    exact_mod_cast (mul_eq_zero.mp (neg_eq_zero.mp him.symm)).resolve_right z.im_ne_zero
-  convert (h₁.sub h₂).add ((hasSum_rowSum ((m : ℂ) * z)).mul_left x) using 1
-  · ext n
-    have hneg : -((m : ℂ) * z) - n = -(m * z + n) := by ring
-    simp only [Function.comp_apply, finTwoArrowEquiv_symm_apply, Matrix.cons_val_zero,
-      Matrix.cons_val_one, hneg, one_div_neg_eq_neg_one_div]
-    ring
-  · rw [mul_neg, cot_neg]
-    ring
-
-end UpperHalfPlane
-
-namespace TauCeti.UpperHalfPlane
-
-open EisensteinSeries Filter
-open scoped Topology Manifold
-
-/-- Subtracting the lattice point `y₀ z + y₁` from the division point `(b₀ z + b₁) / N` and
-scaling by `N` gives the point of the integer pair `b - N y`. -/
-lemma intCast_sub_nsmul_mul_add_intCast {N : ℕ} [NeZero N] (b y : Fin 2 → ℤ) (z : ℂ) :
-    ((b - N • y) 0 : ℂ) * z + (b - N • y) 1 =
-      N * (((b 0 : ℂ) * z + b 1) / N - (y 0 * z + y 1)) := by
-  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  simp only [Pi.sub_apply, nsmul_eq_mul, Pi.mul_apply, Pi.natCast_apply, Int.cast_sub,
-    Int.cast_mul, Int.cast_natCast]
-  field_simp
-  ring
-
-/-- The lattice series of `ζ` at the division point `(b₀ z + b₁) / M` converges locally uniformly
-in `z`. -/
-theorem tendstoLocallyUniformly_weierstrassZeta_periodPair_div (M : ℕ) (b : Fin 2 → ℤ) :
-    TendstoLocallyUniformly
-      (fun (s : Finset (Fin 2 → ℤ)) (z : ℍ) ↦ ∑ y ∈ s,
-        (1 / (((b 0 : ℂ) * z + b 1) / M - (y 0 * z + y 1)) + 1 / ((y 0 : ℂ) * z + y 1) +
-          ((b 0 : ℂ) * z + b 1) / M / ((y 0 : ℂ) * z + y 1) ^ 2))
-      (fun z : ℍ ↦ z.periodPair.weierstrassZeta (((b 0 : ℂ) * z + b 1) / M)) atTop := by
-  rcases eq_or_ne M 0 with rfl | hM
-  · -- for `M = 0` every summand and the limit vanish
-    simp only [Nat.cast_zero, div_zero, zero_sub, one_div, inv_neg, zero_div, add_zero,
-      neg_add_cancel, Finset.sum_const_zero, PeriodPair.weierstrassZeta_zero]
-    exact (tendsto_const_nhds (x := (0 : ℂ))).tendstoUniformly_const.tendstoLocallyUniformly
-  have : NeZero M := ⟨hM⟩
-  rw [tendstoLocallyUniformly_iff_forall_isCompact]
-  intro K hK
-  obtain ⟨A, B, hB, HABK⟩ := subset_verticalStrip_of_isCompact hK
-  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn (f := fun z : ℍ ↦ (z : ℂ))
-    continuous_coe.continuousOn
-  set r₀ := r ⟨⟨A, B⟩, hB⟩
-  have hr₀ : 0 < r₀ := r_pos _
-  set R : ℝ := |(b 0 : ℝ)| * |C| + |(b 1 : ℝ)| + 1
-  have hR : 0 < R := by positivity
-  have hlim : (fun z : ℍ ↦ z.periodPair.weierstrassZeta (((b 0 : ℂ) * z + b 1) / M)) =
-      fun z : ℍ ↦ ∑' y : Fin 2 → ℤ, (1 / (((b 0 : ℂ) * z + b 1) / M - (y 0 * z + y 1)) +
-        1 / ((y 0 : ℂ) * z + y 1) + ((b 0 : ℂ) * z + b 1) / M / ((y 0 : ℂ) * z + y 1) ^ 2) :=
-    funext fun z ↦ (hasSum_weierstrassZeta_periodPair z _).tsum_eq.symm
-  rw [hlim]
-  refine tendstoUniformlyOn_tsum_of_cofinite_eventually
-    (u := fun y ↦ 2 * R ^ 2 * r₀ ^ (-3 : ℝ) * ‖y‖ ^ (-3 : ℝ))
-    ((summable_one_div_norm_rpow (by norm_num)).mul_left _) ?_
-  have hev : ∀ᶠ y : Fin 2 → ℤ in cofinite, 2 * R / r₀ ≤ ‖y‖ := by
-    rw [← cocompact_eq_cofinite]
-    exact tendsto_norm_cocompact_atTop.eventually_ge_atTop _
-  filter_upwards [hev] with y hy z hz
-  have hy' : 2 * R ≤ r₀ * ‖y‖ := by
-    rwa [div_le_iff₀' hr₀] at hy
-  have hy0 : y ≠ 0 := by
-    rintro rfl
-    simp only [norm_zero, mul_zero] at hy'
-    linarith
-  have hl : r₀ * ‖y‖ ≤ ‖(y 0 : ℂ) * z + y 1‖ :=
-    (mul_le_mul_of_nonneg_right (r_lower_bound_on_verticalStrip z hB (HABK hz))
-      (norm_nonneg _)).trans (r_mul_max_le z hy0)
-  have hx : ‖((b 0 : ℂ) * z + b 1) / M‖ < R := by
-    have hM : (1 : ℝ) ≤ M := by exact_mod_cast NeZero.one_le
-    have hz' : ‖(z : ℂ)‖ ≤ |C| := (hC z hz).trans (le_abs_self C)
-    rw [norm_div, Complex.norm_natCast]
-    refine (div_le_self (norm_nonneg _) hM).trans_lt ?_
-    refine (norm_add_le _ _).trans_lt ?_
-    rw [norm_mul, Complex.norm_intCast, Complex.norm_intCast]
-    have := mul_le_mul_of_nonneg_left hz' (abs_nonneg (b 0 : ℝ))
-    linarith
-  refine (weierstrassZeta_bound hx (hy'.trans hl)).trans ?_
-  rw [mul_assoc (2 * R ^ 2), ← Real.mul_rpow hr₀.le (norm_nonneg _)]
-  exact mul_le_mul_of_nonneg_left
-    (Real.rpow_le_rpow_of_nonpos (by positivity) hl (by norm_num)) (by positivity)
-
-/-- The partial sums of the lattice series of `ζ` at a division point are holomorphic: in
-Eisenstein summands, the terms are `M (b - M y)⁻¹ + y⁻¹ + x y⁻²` with `x = (b₀ z + b₁) / M`. -/
-private lemma mdifferentiable_weierstrassZeta_periodPair_div_term (M : ℕ) [NeZero M]
-    (b y : Fin 2 → ℤ) :
-    MDiff fun z : ℍ ↦ (1 / (((b 0 : ℂ) * z + b 1) / M - (y 0 * z + y 1)) +
-      1 / ((y 0 : ℂ) * z + y 1) + ((b 0 : ℂ) * z + b 1) / M / ((y 0 : ℂ) * z + y 1) ^ 2 : ℂ) := by
-  have hM : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne M)
-  have hS (k : ℤ) (v : Fin 2 → ℤ) : MDiff (eisSummand k v) :=
-    UpperHalfPlane.mdifferentiable_iff.mpr (eisSummand_extension_differentiableOn k v)
-  have hx : MDiff fun z : ℍ ↦ ((b 0 : ℂ) * z + b 1) / M :=
-    ((mdifferentiable_const.mul mdifferentiable_coe).add mdifferentiable_const).mul
-      mdifferentiable_const
-  have h : (fun z : ℍ ↦ 1 / (((b 0 : ℂ) * z + b 1) / M - (y 0 * z + y 1)) +
-      1 / ((y 0 : ℂ) * z + y 1) + ((b 0 : ℂ) * z + b 1) / M / ((y 0 : ℂ) * z + y 1) ^ 2) =
-      fun z ↦ M * eisSummand 1 (b - M • y) z + eisSummand 1 y z +
-        ((b 0 : ℂ) * z + b 1) / M * eisSummand 2 y z := by
-    ext z
-    rw [eisSummand, eisSummand, eisSummand, intCast_sub_nsmul_mul_add_intCast,
-      _root_.zpow_neg_one, _root_.zpow_neg_one, _root_.zpow_neg, zpow_ofNat, mul_inv,
-      mul_inv_cancel_left₀ hM]
-    simp only [div_eq_mul_inv, one_mul]
-  rw [h]
-  exact ((mdifferentiable_const.mul (hS 1 _)).add (hS 1 y)).add (hx.mul (hS 2 y))
-
-/-- Each division value of `ζ` is holomorphic on `ℍ`. -/
-theorem mdifferentiable_weierstrassZeta_periodPair_div (M : ℕ) (b : Fin 2 → ℤ) :
-    MDiff fun z : ℍ ↦ z.periodPair.weierstrassZeta (((b 0 : ℂ) * z + b 1) / M) := by
-  rcases eq_or_ne M 0 with rfl | hM
-  · simpa [PeriodPair.weierstrassZeta_zero] using
-      (mdifferentiable_const : MDiff fun _ : ℍ ↦ (0 : ℂ))
-  have : NeZero M := ⟨hM⟩
-  exact mdifferentiable_of_tendstoLocallyUniformly
-    (tendstoLocallyUniformly_weierstrassZeta_periodPair_div M b) (Eventually.of_forall fun s ↦ by
-      convert MDifferentiable.sum (t := s)
-        fun y _ ↦ mdifferentiable_weierstrassZeta_periodPair_div_term M b y using 1
-      ext z
-      simp [Finset.sum_apply])
-
-end TauCeti.UpperHalfPlane
 
 /-! ### Rescaling a period pair -/
 
@@ -629,6 +277,77 @@ lemma mul_mem_lattice_smul_iff {x : ℂ} : (c : ℂ) * x ∈ (c • L).lattice �
   rw [lattice_smul, Submodule.mem_map]
   exact ⟨fun ⟨y, hy, hyx⟩ ↦ mul_right_injective₀ c.ne_zero hyx ▸ hy, fun h ↦ ⟨x, h, rfl⟩⟩
 
+/-- The lattice of `c • L` consists of the products `c w` with `w` in the lattice of `L`. -/
+lemma mem_lattice_smul_iff {z : ℂ} : z ∈ (c • L).lattice ↔ ∃ w ∈ L.lattice, (c : ℂ) * w = z := by
+  simp [lattice_smul]
+
+/-- **The index as a determinant.** If `c ω₁ = a ω₁' + b ω₂'` and `c ω₂ = e ω₁' + f ω₂'`, then
+`[Λ' : c Λ] = |a f - b e|`. -/
+theorem relIndex_lattice_smul_eq_natAbs {L L' : PeriodPair} (c : ℂˣ) {a b e f : ℤ}
+    (hab : (a : ℂ) * L'.ω₁ + b * L'.ω₂ = c * L.ω₁)
+    (hef : (e : ℂ) * L'.ω₁ + f * L'.ω₂ = c * L.ω₂) :
+    (c • L).lattice.toAddSubgroup.relIndex L'.lattice.toAddSubgroup = (a * f - b * e).natAbs := by
+  have hle : (c • L).lattice.toAddSubgroup ≤ L'.lattice.toAddSubgroup := by
+    intro x hx
+    obtain ⟨m, n, rfl⟩ := mem_lattice.mp hx
+    refine mem_lattice.mpr ⟨m * a + n * e, m * b + n * f, ?_⟩
+    simp only [smul_ω₁, smul_ω₂]
+    push_cast
+    linear_combination (m : ℂ) * hab + (n : ℂ) * hef
+  -- transport the bases `ω₁, ω₂` to the `ℤ`-submodules `toIntSubmodule` used by `relIndex`
+  let φ (L : PeriodPair) : L.lattice ≃ₗ[ℤ] AddSubgroup.toIntSubmodule L.lattice.toAddSubgroup :=
+    LinearEquiv.ofEq _ _ (Submodule.toAddSubgroup_toIntSubmodule _).symm
+  rw [AddSubgroup.relIndex_eq_natAbs_det _ _ hle ((c • L).latticeBasis.map (φ (c • L)))
+    (L'.latticeBasis.map (φ L')), Module.Basis.det_apply, Matrix.det_fin_two]
+  simp only [Module.Basis.toMatrix_apply, Module.Basis.map_repr, Module.Basis.map_apply,
+    LinearEquiv.trans_apply]
+  obtain ⟨h₁, h₂⟩ := latticeBasis_repr_eq (L := L') (m := a) (n := b)
+    (x := (φ L').symm ⟨_, hle (φ (c • L) ((c • L).latticeBasis 0)).property⟩)
+    (by simp only [φ, LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]; simpa using hab)
+  obtain ⟨h₃, h₄⟩ := latticeBasis_repr_eq (L := L') (m := e) (n := f)
+    (x := (φ L').symm ⟨_, hle (φ (c • L) ((c • L).latticeBasis 1)).property⟩)
+    (by simp only [φ, LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]; simpa using hef)
+  rw [h₁, h₂, h₃, h₄, mul_comm e b]
+
+/-- **The index is finite.** For `c ≠ 0` with `c Λ ⊆ Λ'`, the index `[Λ' : c Λ]` is finite. -/
+theorem relIndex_lattice_smul_ne_zero {L L' : PeriodPair} (c : ℂˣ)
+    (h : ∀ z ∈ L.lattice, (c : ℂ) * z ∈ L'.lattice) :
+    (c • L).lattice.toAddSubgroup.relIndex L'.lattice.toAddSubgroup ≠ 0 := by
+  obtain ⟨a, b, hab⟩ := mem_lattice.mp (h _ L.ω₁_mem_lattice)
+  obtain ⟨e, f, hef⟩ := mem_lattice.mp (h _ L.ω₂_mem_lattice)
+  rw [relIndex_lattice_smul_eq_natAbs c hab hef, Int.natAbs_ne_zero]
+  -- the determinant is nonzero since `c ω₁` and `c ω₂` are linearly independent over `ℝ`
+  intro hD
+  have hD' : (a : ℂ) * f - b * e = 0 := by exact_mod_cast hD
+  have hind := LinearIndependent.pair_iff.mp (c • L).indep
+  obtain ⟨-, hb⟩ := hind (f : ℝ) (-b : ℝ) (by
+    simp only [smul_ω₁, smul_ω₂, Complex.real_smul, Complex.ofReal_intCast, Complex.ofReal_neg]
+    linear_combination (-(f : ℂ)) * hab + (b : ℂ) * hef + hD' * L'.ω₁)
+  obtain ⟨-, ha⟩ := hind (-e : ℝ) (a : ℝ) (by
+    simp only [smul_ω₁, smul_ω₂, Complex.real_smul, Complex.ofReal_intCast, Complex.ofReal_neg]
+    linear_combination (e : ℂ) * hab - (a : ℂ) * hef + hD' * L'.ω₂)
+  have ha' : (a : ℂ) = 0 := by exact_mod_cast ha
+  have hb' : (b : ℂ) = 0 := by simpa using hb
+  have hc : (c : ℂ) * L.ω₁ = 0 := by rw [← hab, ha', hb']; ring
+  exact mul_ne_zero c.ne_zero (by simpa using L.indep.ne_zero 0) hc
+
+/-- With `n = [Λ' : c Λ]`, multiplication by `n / c` maps `Λ'` into `Λ`. -/
+lemma relIndex_div_mul_mem_lattice {L L' : PeriodPair} (c : ℂˣ) {z : ℂ} (hz : z ∈ L'.lattice) :
+    ((c • L).lattice.toAddSubgroup.relIndex L'.lattice.toAddSubgroup / (c : ℂ)) * z ∈
+      L.lattice := by
+  have hn := AddSubgroup.nsmul_relIndex_mem (c • L).lattice.toAddSubgroup
+    (K := L'.lattice.toAddSubgroup) (g := z) hz
+  have key : ((c • L).lattice.toAddSubgroup.relIndex L'.lattice.toAddSubgroup : ℂ) * z =
+      c * ((c • L).lattice.toAddSubgroup.relIndex L'.lattice.toAddSubgroup / (c : ℂ) * z) := by
+    field_simp [c.ne_zero]
+  rwa [Submodule.mem_toAddSubgroup, nsmul_eq_mul, key, mul_mem_lattice_smul_iff] at hn
+
+/-- With `n = [Λ' : c Λ]`, the scalar `n / c` is nonzero. -/
+lemma relIndex_div_ne_zero {L L' : PeriodPair} (c : ℂˣ)
+    (h : ∀ z ∈ L.lattice, (c : ℂ) * z ∈ L'.lattice) :
+    ((c • L).lattice.toAddSubgroup.relIndex L'.lattice.toAddSubgroup / (c : ℂ)) ≠ 0 :=
+  div_ne_zero (Nat.cast_ne_zero.mpr (relIndex_lattice_smul_ne_zero c h)) c.ne_zero
+
 /-- The lattice sums `G n` are homogeneous of degree `-n` in the lattice. -/
 @[simp]
 lemma G_smul (n : ℕ) : (c • L).G n = L.G n / (c : ℂ) ^ n := by
@@ -661,6 +380,33 @@ lemma derivWeierstrassP_smul (z : ℂ) : ℘'[c • L] (c * z) = ℘'[L] z / (c 
   simp only [LinearEquiv.coe_toEquiv, coe_latticeSMulEquiv, ← mul_sub, mul_pow, div_eq_mul_inv,
     mul_inv]
   ring
+
+/-- `℘''(c z; c Λ) = c⁻⁴ ℘''(z; Λ)`. -/
+@[simp]
+lemma deriv_derivWeierstrassP_smul (z : ℂ) :
+    deriv ℘'[c • L] (c * z) = deriv ℘'[L] z / (c : ℂ) ^ 4 := by
+  have h : ℘'[c • L] = fun w ↦ ℘'[L] ((c : ℂ)⁻¹ * w) / (c : ℂ) ^ 3 := by
+    ext w
+    rw [← derivWeierstrassP_smul, mul_inv_cancel_left₀ c.ne_zero]
+  rw [h, deriv_div_const, deriv_comp_mul_left, smul_eq_mul, inv_mul_cancel_left₀ c.ne_zero]
+  field_simp
+
+/-- `ζ(c z; c Λ) = c⁻¹ ζ(z; Λ)`. -/
+@[simp]
+lemma weierstrassZeta_smul (z : ℂ) :
+    (c • L).weierstrassZeta (c * z) = L.weierstrassZeta z / c := by
+  refine ((c • L).hasSum_weierstrassZeta (c * z)).unique ?_
+  rw [← (L.latticeSMulEquiv c).toEquiv.hasSum_iff]
+  refine ((L.hasSum_weierstrassZeta z).div_const c).congr_fun fun l ↦ ?_
+  simp only [Function.comp_apply, LinearEquiv.coe_toEquiv, coe_latticeSMulEquiv, ← mul_sub,
+    mul_pow]
+  field_simp
+
+/-- The quasi-period of `c l` in `c Λ` is `c⁻¹` times that of `l` in `Λ`. -/
+@[simp]
+lemma quasiPeriod_smul (l : L.lattice) :
+    (c • L).quasiPeriod (L.latticeSMulEquiv c l) = L.quasiPeriod l / c := by
+  rw [← weierstrassZeta_coe, coe_latticeSMulEquiv, weierstrassZeta_smul, weierstrassZeta_coe]
 
 /-- The lattice sums `G n` depend only on the lattice, not on the chosen basis. -/
 lemma G_eq_of_lattice_eq {L L' : PeriodPair} (h : L.lattice = L'.lattice) : L.G = L'.G := by
@@ -774,6 +520,64 @@ lemma lattice_periodPair_smul (γ : SL(2, ℤ)) (z : ℍ) :
   rw [hx, PeriodPair.mul_mem_lattice_smul_iff, ← div_denom_mem_lattice_periodPair_smul_iff γ z]
   simp [u, mul_div_cancel_left₀ _ (denom_ne_zero γ z)]
 
+/-- An integer combination `m z + n` of `z ∈ ℍ` and `1` vanishes only if `m = n = 0`. -/
+lemma intCast_mul_add_intCast_eq_zero_iff {z : ℍ} {m n : ℤ} :
+    (m : ℂ) * z + n = 0 ↔ m = 0 ∧ n = 0 := by
+  refine ⟨fun h ↦ ?_, fun ⟨hm, hn⟩ ↦ by simp [hm, hn]⟩
+  have := LinearIndependent.pair_iff.mp z.periodPair.indep m n (by
+    simpa [Complex.real_smul] using h)
+  exact_mod_cast this
+
+/-- **Homothetic lattices `ℤ z + ℤ` are related by `SL(2, ℤ)`**: if `ℤ z' + ℤ = c (ℤ z + ℤ)`, then
+`z = γ z'` for some `γ ∈ SL(2, ℤ)` with `c = c_γ z' + d_γ`. This is the converse of
+`UpperHalfPlane.lattice_periodPair_smul`. -/
+theorem exists_smul_eq_and_denom_eq_of_lattice_periodPair_eq {z z' : ℍ} {c : ℂˣ}
+    (h : z'.periodPair.lattice = (c • z.periodPair).lattice) :
+    ∃ γ : SL(2, ℤ), γ • z' = z ∧ denom γ z' = c := by
+  have hc₀ : (c : ℂ) ≠ 0 := c.ne_zero
+  -- `c z` and `c` lie in `ℤ z' + ℤ`, and `z'` and `1` lie in `c (ℤ z + ℤ)`.
+  obtain ⟨a, b, hab⟩ := mem_lattice.mp (h ▸ (c • z.periodPair).ω₁_mem_lattice)
+  obtain ⟨c', d, hcd⟩ := mem_lattice.mp (h ▸ (c • z.periodPair).ω₂_mem_lattice)
+  obtain ⟨e, f, hef⟩ := mem_lattice.mp (h ▸ z'.periodPair.ω₁_mem_lattice)
+  obtain ⟨g, k, hgk⟩ := mem_lattice.mp (h ▸ z'.periodPair.ω₂_mem_lattice)
+  simp only [periodPair_ω₁, periodPair_ω₂, PeriodPair.smul_ω₁, PeriodPair.smul_ω₂, mul_one]
+    at hab hcd hef hgk
+  -- The two integer matrices are mutually inverse, so `a d - b c' = ± 1`.
+  obtain ⟨h₁, h₂⟩ := (intCast_mul_add_intCast_eq_zero_iff (z := z')
+    (m := e * a + f * c' - 1) (n := e * b + f * d)).mp (by
+      push_cast; linear_combination e * hab + f * hcd + hef)
+  obtain ⟨-, h₄⟩ := (intCast_mul_add_intCast_eq_zero_iff (z := z')
+    (m := g * a + k * c') (n := g * b + k * d - 1)).mp (by
+      push_cast; linear_combination g * hab + k * hcd + hgk)
+  have hdet : (a * d - b * c') * (e * k - f * g) = 1 := by
+    linear_combination (g * b + k * d) * h₁ + h₄ - (g * a + k * c') * h₂
+  -- Imaginary parts in `c z = a z' + b` and `c = c' z' + d` give `Im z |c|² = (a d - b c') Im z'`.
+  have hre₁ := congrArg Complex.re hab
+  have him₁ := congrArg Complex.im hab
+  have hre₂ := congrArg Complex.re hcd
+  have him₂ := congrArg Complex.im hcd
+  simp only [add_re, add_im, mul_re, mul_im, intCast_re, intCast_im, zero_mul, sub_zero,
+    add_zero, coe_re, coe_im] at hre₁ him₁ hre₂ him₂
+  have key : z.im * Complex.normSq c = ((a * d - b * c' : ℤ) : ℝ) * z'.im := by
+    rw [Complex.normSq_apply]
+    push_cast
+    linear_combination (a * z'.re + b) * him₂ - (c : ℂ).re * him₁ + (c : ℂ).im * hre₁ -
+      (a * z'.im) * hre₂
+  have hpos : 0 < a * d - b * c' := by
+    have : (0 : ℝ) < ((a * d - b * c' : ℤ) : ℝ) * z'.im := by
+      rw [← key]
+      exact mul_pos z.im_pos (Complex.normSq_pos.mpr hc₀)
+    exact_mod_cast pos_of_mul_pos_left this z'.im_pos.le
+  -- `Matrix.SpecialLinearGroup.mk` comes from mathlib4 #45242.
+  let γ : SL(2, ℤ) := .mk !![a, b; c', d] (by
+    rw [Matrix.det_fin_two_of]; exact Int.eq_one_of_mul_eq_one_right hpos.le hdet)
+  have hden : denom γ z' = c := by
+    rw [ModularGroup.denom_apply]
+    simpa [γ] using hcd
+  refine ⟨γ, UpperHalfPlane.ext ?_, hden⟩
+  rw [coe_specialLinearGroup_apply]
+  simpa [γ, hcd, mul_div_cancel_left₀ _ hc₀] using congrArg (· / (c : ℂ)) hab
+
 /-- The lattice `ℤ i + ℤ` is preserved by multiplication by `i`. -/
 lemma lattice_I_smul_periodPair_I :
     (Units.mk0 Complex.I I_ne_zero • UpperHalfPlane.I.periodPair).lattice =
@@ -797,3 +601,19 @@ lemma lattice_ρ_smul_periodPair_ρ :
   · exact ⟨⟨0, 1, by simp⟩, ⟨-1, -1, by push_cast; linear_combination -ρ_sq⟩⟩
 
 end UpperHalfPlane
+
+namespace TauCeti
+
+open scoped Manifold
+
+variable {EY : Type*} [NormedAddCommGroup EY] [NormedSpace ℂ EY] {H : Type*} [TopologicalSpace H]
+  {I : ModelWithCorners ℂ EY H} {Y : Type*} [TopologicalSpace Y] [ChartedSpace H Y]
+  {n : WithTop ℕ∞}
+
+/-- The periods `m τ(y) + k` of the lattices `ℤ τ(y) + ℤ` of a `C^n` map `τ : Y → ℍ` are `C^n`. -/
+theorem contMDiff_periodPair_periodMap_apply {τ : Y → ℍ}
+    (hτ : ContMDiff I 𝓘(ℂ) n fun y ↦ (τ y : ℂ)) (l : ℤ × ℤ) :
+    ContMDiff I 𝓘(ℂ) n fun y ↦ (τ y).periodPair.periodMap l :=
+  contMDiff_periodMap_apply (by simpa using hτ) (by simpa using contMDiff_const) l
+
+end TauCeti

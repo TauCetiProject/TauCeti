@@ -16,10 +16,14 @@ A generalized loop `p : Ω^ (Fin (m + 1)) X x` sends the boundary of the cube to
 a relative cycle of the normalized cubical chains of the pair `(X, {x})`
 (`TopPair.cubicalCycleOfCube`). This file shows that the image of the cubical Hurewicz class
 `GenLoop.cubicalHurewicz k p` under the map from absolute to relative cubical homology is the class
-of this relative cycle (`GenLoop.homologyMap_π_cubicalHurewicz`).
+of this relative cycle (`GenLoop.homologyMap_π_cubicalHurewicz`). Being a cycle, a generalized loop
+also represents a class of the relative cubical homology of `(X, B)` for every subset `B`
+(`GenLoop.exists_isCubicalRepresentative_ofCube`).
 
 ## Main results
 
+* `GenLoop.exists_isCubicalRepresentative_ofCube`: a generalized loop represents a class of the
+  relative cubical homology of every pair `(X, B)`.
 * `GenLoop.homologyMap_π_cubicalHurewicz`: the cubical Hurewicz class of `p`, read in the relative
   cubical homology of `(X, {x})`, is the class of `p` as a relative cycle.
 -/
@@ -37,6 +41,15 @@ namespace GenLoop
 
 variable (k : Type u) [Ring k] {X : Type u} [TopologicalSpace X] {x : X} {m : ℕ}
 
+/-- **A generalized loop is a relative cycle of every pair.** A generalized loop
+`p : Ω^ (Fin (m + 1)) X x` has no boundary, so it represents a class of the relative cubical
+homology of `(X, B)` for every subset `B` of `X`. -/
+theorem exists_isCubicalRepresentative_ofCube (B : Set X) (p : Ω^ (Fin (m + 1)) X x) :
+    ∃ μ, (TopPair.ofSubset (X := TopCat.of X) B).IsCubicalRepresentative k
+      (NormalizedCubicalChain.ofCube X k (p : SingularCube X (m + 1))) μ :=
+  TopPair.exists_isCubicalRepresentative_of_d_mem _ ⟨0, (map_zero _).trans
+    ((normalizedCubicalChainComplex_obj_d_apply _ m _).trans (boundary_ofCube_eq_zero k p)).symm⟩
+
 /-- The cubical Hurewicz class of a generalized loop `p` at `x`, read in the relative cubical
 homology of `(X, {x})`, is the class of `p` as a relative cycle. -/
 theorem homologyMap_π_cubicalHurewicz (p : Ω^ (Fin (m + 1)) X x) :
@@ -47,7 +60,7 @@ theorem homologyMap_π_cubicalHurewicz (p : Ω^ (Fin (m + 1)) X x) :
   let K := (normalizedCubicalChainComplex k).obj (TopPair.ofSubset ({x} : Set (TopCat.of X))).fst
   -- The loop as an absolute cycle.
   let z : K.cycles (m + 1) := K.moduleCatCyclesMk
-    (NormalizedCubicalChain.ofCube (TopPair.ofSubset ({x} : Set (TopCat.of X))).fst k p.1) m
+    (NormalizedCubicalChain.ofCube (TopPair.ofSubset ({x} : Set (TopCat.of X))).fst k p.val) m
     (by simp)
     (by rw [normalizedCubicalChainComplex_obj_d_apply]; exact boundary_ofCube_eq_zero k p)
   rw [← homologyπ_eq_cubicalHurewicz k p (z := z)

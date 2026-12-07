@@ -12,10 +12,10 @@ import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
 /-!
 # Attaching a cell to a sphere
 
-Let `f : Sⁿ → Sⁿ` be a continuous map from the unit sphere of `EuclideanSpace ℝ (Fin (n + 1))` to
-the unit sphere of `EuclideanSpace ℝ ι`, for `ι` of cardinality `n + 1`. Attaching an
-`(n + 1)`-cell to `Sⁿ` along `f` gives the mapping cone `Sⁿ ∪_f Dⁿ⁺¹` of `f`. This file realizes it
-as a subset of the product `EuclideanSpace ℝ ι × EuclideanSpace ℝ (Fin (n + 1))`, and shows that it
+Let `f : Sᵏ → Sⁿ` be a continuous map from the unit sphere of `EuclideanSpace ℝ (Fin (k + 1))` to
+the unit sphere of `EuclideanSpace ℝ ι`, for `ι` of cardinality `n + 1`, with `n ≤ k`. Attaching a
+`(k + 1)`-cell to `Sⁿ` along `f` gives the mapping cone `Sⁿ ∪_f Dᵏ⁺¹` of `f`. This file realizes it
+as a subset of the product `EuclideanSpace ℝ ι × EuclideanSpace ℝ (Fin (k + 1))`, and shows that it
 is a finite CW complex with one more cell than `Sⁿ`.
 
 More generally, for real normed spaces `E` and `F` and `f : S(E) → S(F)` between their unit
@@ -29,38 +29,47 @@ the ball is attached along `f`. On the open ball it is injective and misses `S(F
 of the first coordinate is `‖x‖` (`TauCeti.norm_sphereMappingConeDiskMap_fst`), and the second
 coordinate then determines `x`. So no quotient space is needed, and the ambient space is Hausdorff.
 
-The CW structure `TauCeti.sphereMappingConeCWComplex h f` on `Sⁿ ∪_f Dⁿ⁺¹` has the cells of the
-CW structure `TauCeti.sphereCWComplex h` on `Sⁿ`, a `0`-cell and an `n`-cell
-(`TauCeti.sphereMappingConeSphereCell`), and one `(n + 1)`-cell
+The CW structure `TauCeti.sphereMappingConeCWComplex h hk f` on `Sⁿ ∪_f Dᵏ⁺¹`, for `hk : n ≤ k`, has
+the cells of the CW structure `TauCeti.sphereCWComplex h` on `Sⁿ`, a `0`-cell and an `n`-cell
+(`TauCeti.sphereMappingConeSphereCell`), and one `(k + 1)`-cell
 (`TauCeti.sphereMappingConeTopCell`).
-The characteristic map of the `(n + 1)`-cell (`TauCeti.sphereMappingConeTopCellMap f`) is
+The characteristic map of the `(k + 1)`-cell (`TauCeti.sphereMappingConeTopCellMap f`) is
 `TauCeti.sphereMappingConeDiskMap f` after the radial homeomorphism
 `ContinuousLinearEquiv.unitBallHomeomorph` from the closed unit ball of the sup norm on
-`Fin (n + 1) → ℝ` to the Euclidean disk; on the boundary sphere it is `f`.
+`Fin (k + 1) → ℝ` to the Euclidean disk; on the boundary sphere it is `f`. The hypothesis `n ≤ k`
+makes the cells of `Sⁿ` lower-dimensional than the attached cell, so that its boundary lies in
+them.
 
-These are the complexes `Sⁿ ∪_f eⁿ⁺¹` on which cellular boundary formulas are tested. For `n ≥ 1`
-the only cellular differential that can be nonzero is the one from the `(n + 1)`-cell to the
-`n`-cell, which is multiplication by the degree of `f`; this file supplies the CW structure, not
-that computation. For `n ≥ 1` and `f` of degree `m ≠ 0` these spaces are the Moore spaces
-`M(ℤ/m, n)`, and for `n = 1` and `f z = z²` the real projective plane.
+For `k = n` these are the complexes `Sⁿ ∪_f eⁿ⁺¹` on which cellular boundary formulas are tested.
+For `n ≥ 1` the only cellular differential that can be nonzero is the one from the `(n + 1)`-cell
+to the `n`-cell, which is multiplication by the degree of `f`; this file supplies the CW structure,
+not that computation. For `n ≥ 1` and `f` of degree `m ≠ 0` these spaces are the Moore spaces
+`M(ℤ/m, n)`, and for `n = 1` and `f z = z²` the real projective plane. For `k = 2n - 1` they are
+the two-cell complexes `Sⁿ ∪_f e²ⁿ` whose cohomology ring defines the Hopf invariant of `f`; for
+the Hopf fibration `S³ → S²` this is the complex projective plane.
 
 ## Main definitions and results
 
 * `TauCeti.sphereMappingConeDiskMap f`: the map attaching the unit ball along `f`, continuous by
   `TauCeti.continuous_sphereMappingConeDiskMap`.
 * `TauCeti.sphereMappingCone f`: the space obtained by attaching the unit ball along `f`.
-* `TauCeti.sphereMappingConeTopCellMap f`: the characteristic map of the `(n + 1)`-cell.
-* `TauCeti.sphereMappingConeCWComplex h f`: the CW structure, which is finite
-  (`TauCeti.finite_sphereMappingConeCWComplex`) with cells in dimensions `0`, `n` and `n + 1`
-  (`TauCeti.nat_card_cell_sphereMappingConeCWComplex`).
-* `TauCeti.sphereMappingConeSkeletonHomeomorph h f`: the identification of the `n`-skeleton with
+* `TauCeti.sphereMappingConeTopCellMap f`: the characteristic map of the `(k + 1)`-cell.
+* `TauCeti.sphereMappingConeCWComplex h hk f`: the CW structure, which is finite
+  (`TauCeti.finite_sphereMappingConeCWComplex`) with cells in dimensions `0`, `n` and `k + 1`
+  (`TauCeti.nat_card_cell_sphereMappingConeCWComplex`,
+  `TauCeti.isEmpty_cell_sphereMappingConeCWComplex`), each unique for `n ≠ 0`
+  (`TauCeti.uniqueCellZeroSphereMappingConeCWComplex`,
+  `TauCeti.uniqueCellSphereMappingConeCWComplex`,
+  `TauCeti.uniqueTopCellSphereMappingConeCWComplex`).
+* `TauCeti.sphereMappingConeSkeletonHomeomorph h hk f`: the identification of the `k`-skeleton with
   `Sⁿ`, by `a ↦ (a, 0)`.
 
 ## References
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   Chapter 0 for attaching cells and mapping cones, and Section 2.2 for cellular homology and the
-  Moore spaces `Sⁿ ∪_f eⁿ⁺¹` with `f` of degree `m`.
+  Moore spaces `Sⁿ ∪_f eⁿ⁺¹` with `f` of degree `m`, and Section 4.B for the Hopf invariant of a
+  map `S²ⁿ⁻¹ → Sⁿ`.
 -/
 
 public section
@@ -145,18 +154,18 @@ theorem mem_sphereMappingCone {p : F × E} :
 
 end DiskMap
 
-variable {ι : Type u} [Fintype ι] {n : ℕ} (h : Fintype.card ι = n + 1)
-  (f : C(sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, sphere (0 : EuclideanSpace ℝ ι) 1))
+variable {ι : Type u} [Fintype ι] {n k : ℕ} (h : Fintype.card ι = n + 1) (hk : n ≤ k)
+  (f : C(sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1, sphere (0 : EuclideanSpace ℝ ι) 1))
 
-/-- The characteristic map of the `(n + 1)`-cell of `Sⁿ ∪_f Dⁿ⁺¹`: the map
+/-- The characteristic map of the `(k + 1)`-cell of `Sⁿ ∪_f Dᵏ⁺¹`: the map
 `TauCeti.sphereMappingConeDiskMap f` attaching the disk, after the radial
-homeomorphism from the closed unit ball of the sup norm on `Fin (n + 1) → ℝ` to the Euclidean disk.
+homeomorphism from the closed unit ball of the sup norm on `Fin (k + 1) → ℝ` to the Euclidean disk.
 It maps the open unit ball bijectively onto the image of the open disk. -/
 def sphereMappingConeTopCellMap :
-    PartialEquiv (Fin (n + 1) → ℝ) (EuclideanSpace ℝ ι × EuclideanSpace ℝ (Fin (n + 1))) where
+    PartialEquiv (Fin (k + 1) → ℝ) (EuclideanSpace ℝ ι × EuclideanSpace ℝ (Fin (k + 1))) where
   toFun y :=
-    sphereMappingConeDiskMap f ((EuclideanSpace.equiv (Fin (n + 1)) ℝ).unitBallHomeomorph.symm y)
-  invFun p := (EuclideanSpace.equiv (Fin (n + 1)) ℝ).unitBallHomeomorph ((1 - ‖p.1‖)⁻¹ • p.2)
+    sphereMappingConeDiskMap f ((EuclideanSpace.equiv (Fin (k + 1)) ℝ).unitBallHomeomorph.symm y)
+  invFun p := (EuclideanSpace.equiv (Fin (k + 1)) ℝ).unitBallHomeomorph ((1 - ‖p.1‖)⁻¹ • p.2)
   source := ball 0 1
   target := sphereMappingConeDiskMap f '' ball 0 1
   map_source' y hy := mem_image_of_mem _ (mem_ball_zero_iff.2
@@ -183,32 +192,32 @@ theorem sphereMappingConeTopCellMap_target :
     (sphereMappingConeTopCellMap f).target = sphereMappingConeDiskMap f '' ball 0 1 :=
   (rfl)
 
-theorem sphereMappingConeTopCellMap_apply (y : Fin (n + 1) → ℝ) :
+theorem sphereMappingConeTopCellMap_apply (y : Fin (k + 1) → ℝ) :
     sphereMappingConeTopCellMap f y =
       sphereMappingConeDiskMap f
-        ((EuclideanSpace.equiv (Fin (n + 1)) ℝ).unitBallHomeomorph.symm y) :=
+        ((EuclideanSpace.equiv (Fin (k + 1)) ℝ).unitBallHomeomorph.symm y) :=
   (rfl)
 
 theorem sphereMappingConeTopCellMap_symm_apply
-    (p : EuclideanSpace ℝ ι × EuclideanSpace ℝ (Fin (n + 1))) :
+    (p : EuclideanSpace ℝ ι × EuclideanSpace ℝ (Fin (k + 1))) :
     (sphereMappingConeTopCellMap f).symm p =
-      (EuclideanSpace.equiv (Fin (n + 1)) ℝ).unitBallHomeomorph ((1 - ‖p.1‖)⁻¹ • p.2) :=
+      (EuclideanSpace.equiv (Fin (k + 1)) ℝ).unitBallHomeomorph ((1 - ‖p.1‖)⁻¹ • p.2) :=
   (rfl)
 
-/-- Read through the radial homeomorphism, the characteristic map of the `(n + 1)`-cell is
+/-- Read through the radial homeomorphism, the characteristic map of the `(k + 1)`-cell is
 `TauCeti.sphereMappingConeDiskMap f`. -/
 @[simp]
-theorem sphereMappingConeTopCellMap_unitBallHomeomorph (x : EuclideanSpace ℝ (Fin (n + 1))) :
-    sphereMappingConeTopCellMap f ((EuclideanSpace.equiv (Fin (n + 1)) ℝ).unitBallHomeomorph x) =
+theorem sphereMappingConeTopCellMap_unitBallHomeomorph (x : EuclideanSpace ℝ (Fin (k + 1))) :
+    sphereMappingConeTopCellMap f ((EuclideanSpace.equiv (Fin (k + 1)) ℝ).unitBallHomeomorph x) =
       sphereMappingConeDiskMap f x := by
   rw [sphereMappingConeTopCellMap_apply, Homeomorph.symm_apply_apply]
 
-/-- The closed `(n + 1)`-cell is the image of the closed disk under
+/-- The closed `(k + 1)`-cell is the image of the closed disk under
 `TauCeti.sphereMappingConeDiskMap f`. -/
 theorem image_sphereMappingConeTopCellMap_closedBall :
     sphereMappingConeTopCellMap f '' closedBall 0 1 =
       sphereMappingConeDiskMap f '' closedBall 0 1 := by
-  have : (EuclideanSpace.equiv (Fin (n + 1)) ℝ).unitBallHomeomorph.symm '' closedBall 0 1 =
+  have : (EuclideanSpace.equiv (Fin (k + 1)) ℝ).unitBallHomeomorph.symm '' closedBall 0 1 =
       closedBall 0 1 := by
     ext x
     simp [Homeomorph.image_symm, ContinuousLinearEquiv.norm_unitBallHomeomorph_le_one_iff]
@@ -218,7 +227,7 @@ theorem image_sphereMappingConeTopCellMap_closedBall :
 /-- The inclusion `a ↦ (a, 0)` of `EuclideanSpace ℝ ι` into the product, with inverse the first
 projection on its image. -/
 private def inlPartialEquiv :
-    PartialEquiv (EuclideanSpace ℝ ι) (EuclideanSpace ℝ ι × EuclideanSpace ℝ (Fin (n + 1))) where
+    PartialEquiv (EuclideanSpace ℝ ι) (EuclideanSpace ℝ ι × EuclideanSpace ℝ (Fin (k + 1))) where
   toFun a := (a, 0)
   invFun := Prod.fst
   source := univ
@@ -228,35 +237,36 @@ private def inlPartialEquiv :
   left_inv' _ _ := rfl
   right_inv' _ hp := Prod.ext rfl hp.symm
 
-/-- The cells of dimension `m` of `Sⁿ ∪_f Dⁿ⁺¹`: the cells of `Sⁿ`, and one cell if `m = n + 1`. -/
-private abbrev MappingConeCell (m : ℕ) : Type u :=
+/-- The cells of dimension `m` of `Sⁿ ∪_f Dᵏ⁺¹`: the cells of `Sⁿ`, and one cell if `m = k + 1`. -/
+private abbrev MappingConeCell (k m : ℕ) : Type u :=
   (letI := sphereCWComplex h; cell (sphere (0 : EuclideanSpace ℝ ι) 1) m) ⊕
-    ULift.{u} (PLift (m = n + 1))
+    ULift.{u} (PLift (m = k + 1))
 
 include h in
-/-- The characteristic maps of `Sⁿ ∪_f Dⁿ⁺¹`: those of `Sⁿ` followed by `a ↦ (a, 0)`, and
+/-- The characteristic maps of `Sⁿ ∪_f Dᵏ⁺¹`: those of `Sⁿ` followed by `a ↦ (a, 0)`, and
 `TauCeti.sphereMappingConeTopCellMap f`. -/
-private def mappingConeCellMap : (m : ℕ) → MappingConeCell h m →
-    PartialEquiv (Fin m → ℝ) (EuclideanSpace ℝ ι × EuclideanSpace ℝ (Fin (n + 1)))
+private def mappingConeCellMap : (m : ℕ) → MappingConeCell h k m →
+    PartialEquiv (Fin m → ℝ) (EuclideanSpace ℝ ι × EuclideanSpace ℝ (Fin (k + 1)))
   | m, .inl i => (letI := sphereCWComplex h; map m i).trans inlPartialEquiv
   | _, .inr ⟨⟨rfl⟩⟩ => sphereMappingConeTopCellMap f
 
-private theorem isEmpty_mappingConeCell {m : ℕ} (hm : n + 2 ≤ m) :
-    IsEmpty (MappingConeCell h m) := by
+include hk in
+private theorem isEmpty_mappingConeCell {m : ℕ} (hm : k + 2 ≤ m) :
+    IsEmpty (MappingConeCell h k m) := by
   have := isEmpty_cell_sphereCWComplex h (m := m) (by lia)
   exact ⟨fun i ↦ by rcases i with i | ⟨⟨⟨hm'⟩⟩⟩; exacts [isEmptyElim i, by lia]⟩
 
-/-- The closed cells of `Sⁿ`, viewed in `Sⁿ ∪_f Dⁿ⁺¹`. -/
+/-- The closed cells of `Sⁿ`, viewed in `Sⁿ ∪_f Dᵏ⁺¹`. -/
 private theorem image_mappingConeCellMap_inl {m : ℕ}
     (i : letI := sphereCWComplex h; cell (sphere (0 : EuclideanSpace ℝ ι) 1) m)
     (s : Set (Fin m → ℝ)) :
     mappingConeCellMap h f m (.inl i) '' s =
-      (fun a ↦ (a, (0 : EuclideanSpace ℝ (Fin (n + 1))))) ''
+      (fun a ↦ (a, (0 : EuclideanSpace ℝ (Fin (k + 1))))) ''
         ((letI := sphereCWComplex h; map m i) '' s) := by
   rw [mappingConeCellMap, PartialEquiv.coe_trans, image_comp]
   rfl
 
-/-- An open cell of `Sⁿ`, viewed in `Sⁿ ∪_f Dⁿ⁺¹`, lies in `Sⁿ × {0}`. -/
+/-- An open cell of `Sⁿ`, viewed in `Sⁿ ∪_f Dᵏ⁺¹`, lies in `Sⁿ × {0}`. -/
 private theorem image_mappingConeCellMap_inl_ball_subset {m : ℕ}
     (i : letI := sphereCWComplex h; cell (sphere (0 : EuclideanSpace ℝ ι) 1) m) :
     mappingConeCellMap h f m (.inl i) '' ball 0 1 ⊆
@@ -265,15 +275,15 @@ private theorem image_mappingConeCellMap_inl_ball_subset {m : ℕ}
   rw [image_mappingConeCellMap_inl]
   exact image_mono (openCell_subset_complex m i)
 
-/-- The open cells of `Sⁿ ∪_f Dⁿ⁺¹` are disjoint. -/
+/-- The open cells of `Sⁿ ∪_f Dᵏ⁺¹` are disjoint. -/
 private theorem pairwiseDisjoint_mappingConeCellMap :
-    (univ : Set (Σ m, MappingConeCell h m)).PairwiseDisjoint
+    (univ : Set (Σ m, MappingConeCell h k m)).PairwiseDisjoint
       (fun i ↦ mappingConeCellMap h f i.1 i.2 '' ball 0 1) := by
   let _ := sphereCWComplex h
   have hinj : Function.Injective
-      (fun a : EuclideanSpace ℝ ι ↦ (a, (0 : EuclideanSpace ℝ (Fin (n + 1))))) :=
+      (fun a : EuclideanSpace ℝ ι ↦ (a, (0 : EuclideanSpace ℝ (Fin (k + 1))))) :=
     fun _ _ h ↦ congrArg Prod.fst h
-  -- The open `(n + 1)`-cell misses `Sⁿ × {0}`, which contains the open cells of `Sⁿ`.
+  -- The open `(k + 1)`-cell misses `Sⁿ × {0}`, which contains the open cells of `Sⁿ`.
   have htop : Disjoint (sphereMappingConeTopCellMap f '' ball 0 1)
       ((fun a ↦ (a, 0)) '' sphere (0 : EuclideanSpace ℝ ι) 1) := by
     refine disjoint_left.2 ?_
@@ -293,42 +303,43 @@ private theorem pairwiseDisjoint_mappingConeCellMap :
   · subst h'
     exact absurd rfl hne
 
-/-- The boundary of every cell of `Sⁿ ∪_f Dⁿ⁺¹` lies in the closed cells of lower dimension. -/
-private theorem mapsTo_mappingConeCellMap (m : ℕ) (i : MappingConeCell h m) :
+include hk in
+/-- The boundary of every cell of `Sⁿ ∪_f Dᵏ⁺¹` lies in the closed cells of lower dimension. -/
+private theorem mapsTo_mappingConeCellMap (m : ℕ) (i : MappingConeCell h k m) :
     MapsTo (mappingConeCellMap h f m i) (sphere 0 1)
-      (⋃ (k < m) (j : MappingConeCell h k), mappingConeCellMap h f k j '' closedBall 0 1) := by
+      (⋃ (l < m) (j : MappingConeCell h k l), mappingConeCellMap h f l j '' closedBall 0 1) := by
   let _ := sphereCWComplex h
   rcases i with i | ⟨⟨⟨rfl⟩⟩⟩
   · -- The boundary of a cell of `Sⁿ` lies in closed cells of `Sⁿ` of lower dimension.
     obtain ⟨I, hI⟩ := CWComplex.mapsTo m i
     intro y hy
-    obtain ⟨k, hk, j, -, hj⟩ : ∃ k < m, ∃ j ∈ I k, map m i y ∈ map k j '' closedBall 0 1 := by
+    obtain ⟨l, hl, j, -, hj⟩ : ∃ l < m, ∃ j ∈ I l, map m i y ∈ map l j '' closedBall 0 1 := by
       simpa using hI hy
-    refine mem_iUnion₂.2 ⟨k, hk, mem_iUnion.2 ⟨.inl j, ?_⟩⟩
+    refine mem_iUnion₂.2 ⟨l, hl, mem_iUnion.2 ⟨.inl j, ?_⟩⟩
     rw [image_mappingConeCellMap_inl]
     exact ⟨_, hj, rfl⟩
-  -- The boundary of the `(n + 1)`-cell goes to `Sⁿ × {0}` by `f`, and the cells of `Sⁿ` have
-  -- dimension at most `n`.
+  -- The boundary of the `(k + 1)`-cell goes to `Sⁿ × {0}` by `f`, and the cells of `Sⁿ` have
+  -- dimension at most `n ≤ k`.
   intro y hy
-  set x := (EuclideanSpace.equiv (Fin (n + 1)) ℝ).unitBallHomeomorph.symm y
-  have hx : x ∈ sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 := mem_sphere_zero_iff_norm.2
+  set x := (EuclideanSpace.equiv (Fin (k + 1)) ℝ).unitBallHomeomorph.symm y
+  have hx : x ∈ sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1 := mem_sphere_zero_iff_norm.2
     ((EuclideanSpace.equiv _ ℝ).norm_unitBallHomeomorph_symm_eq_one_iff.2
       (mem_sphere_zero_iff_norm.1 hy))
-  have hfx : (f ⟨x, hx⟩ : EuclideanSpace ℝ ι) ∈ ⋃ (k : ℕ) (j : cell (sphere 0 1) k), closedCell k j
-    := by rw [CWComplex.union]; exact (f ⟨x, hx⟩).2
-  obtain ⟨k, j, hj⟩ := mem_iUnion₂.1 hfx
-  have hk : k < n + 1 := by
-    by_contra hk
-    exact (isEmpty_cell_sphereCWComplex h (not_lt.1 hk)).elim j
-  refine mem_iUnion₂.2 ⟨k, hk, mem_iUnion.2 ⟨.inl j, ?_⟩⟩
+  have hfx : (f ⟨x, hx⟩ : EuclideanSpace ℝ ι) ∈ ⋃ (l : ℕ) (j : cell (sphere 0 1) l), closedCell l j
+    := by rw [CWComplex.union]; exact (f ⟨x, hx⟩).property
+  obtain ⟨l, j, hj⟩ := mem_iUnion₂.1 hfx
+  have hl : l < k + 1 := by
+    by_contra hl
+    exact (isEmpty_cell_sphereCWComplex h (by lia)).elim j
+  refine mem_iUnion₂.2 ⟨l, hl, mem_iUnion.2 ⟨.inl j, ?_⟩⟩
   rw [image_mappingConeCellMap_inl]
   refine ⟨_, hj, ?_⟩
   rw [mappingConeCellMap, sphereMappingConeTopCellMap_apply,
     sphereMappingConeDiskMap_coe_sphere f ⟨x, hx⟩]
 
-/-- The closed cells of `Sⁿ ∪_f Dⁿ⁺¹` cover it. -/
+/-- The closed cells of `Sⁿ ∪_f Dᵏ⁺¹` cover it. -/
 private theorem iUnion_mappingConeCellMap :
-    ⋃ (m : ℕ) (j : MappingConeCell h m), mappingConeCellMap h f m j '' closedBall 0 1 =
+    ⋃ (m : ℕ) (j : MappingConeCell h k m), mappingConeCellMap h f m j '' closedBall 0 1 =
       sphereMappingCone f := by
   let _ := sphereCWComplex h
   simp_rw [iUnion_sum]
@@ -340,22 +351,22 @@ private theorem iUnion_mappingConeCellMap :
     · rcases j with ⟨⟨⟨rfl⟩⟩⟩
       exact (image_sphereMappingConeTopCellMap_closedBall f).le
     · rw [← image_sphereMappingConeTopCellMap_closedBall f]
-      exact subset_iUnion₂_of_subset (n + 1) ⟨⟨rfl⟩⟩ subset_rfl
+      exact subset_iUnion₂_of_subset (k + 1) ⟨⟨rfl⟩⟩ subset_rfl
 
-private theorem finite_mappingConeCell (m : ℕ) : Finite (MappingConeCell h m) := by
+private theorem finite_mappingConeCell (m : ℕ) : Finite (MappingConeCell h k m) := by
   let _ := sphereCWComplex h
   have := finite_sphereCWComplex h
   have := RelCWComplex.FiniteType.finite_cell (C := sphere (0 : EuclideanSpace ℝ ι) 1) (D := ∅) m
   infer_instance
 
-/-- The CW structure on the mapping cone `Sⁿ ∪_f Dⁿ⁺¹` of `f : Sⁿ → Sⁿ`, for `ι` of cardinality
-`n + 1`: the cells of `TauCeti.sphereCWComplex h`, included by `a ↦ (a, 0)`
-(`TauCeti.sphereMappingConeSphereCell`), and one `(n + 1)`-cell with characteristic map
+/-- The CW structure on the mapping cone `Sⁿ ∪_f Dᵏ⁺¹` of `f : Sᵏ → Sⁿ`, for `ι` of cardinality
+`n + 1` and `n ≤ k`: the cells of `TauCeti.sphereCWComplex h`, included by `a ↦ (a, 0)`
+(`TauCeti.sphereMappingConeSphereCell`), and one `(k + 1)`-cell with characteristic map
 `TauCeti.sphereMappingConeTopCellMap f` (`TauCeti.sphereMappingConeTopCell`). -/
 @[instance_reducible]
 def sphereMappingConeCWComplex : CWComplex (sphereMappingCone f) :=
-  CWComplex.mkFinite _ (MappingConeCell h) (mappingConeCellMap h f)
-    (Filter.eventually_atTop.2 ⟨n + 2, fun _ ↦ isEmpty_mappingConeCell h⟩)
+  CWComplex.mkFinite _ (MappingConeCell h k) (mappingConeCellMap h f)
+    (Filter.eventually_atTop.2 ⟨k + 2, fun _ ↦ isEmpty_mappingConeCell h hk⟩)
     (finite_mappingConeCell h)
     (by
       let _ := sphereCWComplex h
@@ -383,92 +394,92 @@ def sphereMappingConeCWComplex : CWComplex (sphereMappingCone f) :=
         exact (Homeomorph.continuous _).comp_continuousOn
           (((continuous_const.sub (continuous_norm.comp continuous_fst)).continuousOn.inv₀
             hne).smul continuous_snd.continuousOn))
-    (pairwiseDisjoint_mappingConeCellMap h f) (mapsTo_mappingConeCellMap h f)
+    (pairwiseDisjoint_mappingConeCellMap h f) (mapsTo_mappingConeCellMap h hk f)
     (iUnion_mappingConeCellMap h f)
 
-/-- The CW structure on `Sⁿ ∪_f Dⁿ⁺¹` is finite. -/
+/-- The CW structure on `Sⁿ ∪_f Dᵏ⁺¹` is finite. -/
 theorem finite_sphereMappingConeCWComplex :
-    letI := sphereMappingConeCWComplex h f
+    letI := sphereMappingConeCWComplex h hk f
     RelCWComplex.Finite (sphereMappingCone f) :=
   CWComplex.finite_mkFinite _ _ _ _ _ _ _ _ _ _ _
 
-/-- The CW structure on `Sⁿ ∪_f Dⁿ⁺¹` has one cell in each of the dimensions `0`, `n` and `n + 1`
+/-- The CW structure on `Sⁿ ∪_f Dᵏ⁺¹` has one cell in each of the dimensions `0`, `n` and `k + 1`
 (two `0`-cells when `n = 0`). -/
 theorem nat_card_cell_sphereMappingConeCWComplex (m : ℕ) :
-    letI := sphereMappingConeCWComplex h f
+    letI := sphereMappingConeCWComplex h hk f
     Nat.card (cell (sphereMappingCone f) m) =
-      (if m = 0 then 1 else 0) + (if m = n then 1 else 0) + if m = n + 1 then 1 else 0 := by
+      (if m = 0 then 1 else 0) + (if m = n then 1 else 0) + if m = k + 1 then 1 else 0 := by
   let _ := sphereCWComplex h
   have := finite_sphereCWComplex h
   have := RelCWComplex.FiniteType.finite_cell (C := sphere (0 : EuclideanSpace ℝ ι) 1) (D := ∅) m
   -- `CWComplex.mkFinite` takes the supplied family as its `cell` field, so the cells of dimension
-  -- `m` are `MappingConeCell h m` by definition.
-  change Nat.card (MappingConeCell h m) = _
+  -- `m` are `MappingConeCell h k m` by definition.
+  change Nat.card (MappingConeCell h k m) = _
   rw [Nat.card_sum, nat_card_cell_sphereCWComplex h m, Nat.card_ulift]
-  rcases eq_or_ne m (n + 1) with rfl | hm
+  rcases eq_or_ne m (k + 1) with rfl | hm
   · simp
   · simp [hm]
 
-/-- The `(n + 1)`-cell of `Sⁿ ∪_f Dⁿ⁺¹`. -/
+/-- The `(k + 1)`-cell of `Sⁿ ∪_f Dᵏ⁺¹`. -/
 def sphereMappingConeTopCell :
-    letI := sphereMappingConeCWComplex h f
-    cell (sphereMappingCone f) (n + 1) :=
+    letI := sphereMappingConeCWComplex h hk f
+    cell (sphereMappingCone f) (k + 1) :=
   Sum.inr ⟨⟨rfl⟩⟩
 
-/-- The characteristic map of the `(n + 1)`-cell of `Sⁿ ∪_f Dⁿ⁺¹` is
+/-- The characteristic map of the `(k + 1)`-cell of `Sⁿ ∪_f Dᵏ⁺¹` is
 `TauCeti.sphereMappingConeTopCellMap f`. -/
 @[simp]
 theorem map_sphereMappingConeTopCell :
-    letI := sphereMappingConeCWComplex h f
-    map (n + 1) (sphereMappingConeTopCell h f) = sphereMappingConeTopCellMap f :=
+    letI := sphereMappingConeCWComplex h hk f
+    map (k + 1) (sphereMappingConeTopCell h hk f) = sphereMappingConeTopCellMap f :=
   -- `CWComplex.mkFinite` takes the supplied characteristic maps as its `map` field.
   (rfl)
 
 /-- On the boundary sphere, read through the radial homeomorphism, the characteristic map of the
-`(n + 1)`-cell of `Sⁿ ∪_f Dⁿ⁺¹` is `x ↦ (f x, 0)`: the cell is attached along `f`. -/
+`(k + 1)`-cell of `Sⁿ ∪_f Dᵏ⁺¹` is `x ↦ (f x, 0)`: the cell is attached along `f`. -/
 theorem map_sphereMappingConeTopCell_unitBallHomeomorph_coe_sphere
-    (x : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
-    letI := sphereMappingConeCWComplex h f
-    map (n + 1) (sphereMappingConeTopCell h f)
-        ((EuclideanSpace.equiv (Fin (n + 1)) ℝ).unitBallHomeomorph x) =
+    (x : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :
+    letI := sphereMappingConeCWComplex h hk f
+    map (k + 1) (sphereMappingConeTopCell h hk f)
+        ((EuclideanSpace.equiv (Fin (k + 1)) ℝ).unitBallHomeomorph x) =
       ((f x : EuclideanSpace ℝ ι), 0) := by
   rw [map_sphereMappingConeTopCell, sphereMappingConeTopCellMap_unitBallHomeomorph,
     sphereMappingConeDiskMap_coe_sphere]
 
-/-- The cells of `Sⁿ ∪_f Dⁿ⁺¹` of dimension less than `n + 1` make up `Sⁿ × {0}`. -/
+/-- The cells of `Sⁿ ∪_f Dᵏ⁺¹` of dimension less than `k + 1` make up `Sⁿ × {0}`. -/
 theorem coe_skeletonLT_sphereMappingCone :
-    letI := sphereMappingConeCWComplex h f
-    (skeletonLT (sphereMappingCone f) ((n + 1 : ℕ) : ℕ∞) : Set _) =
-      (fun a ↦ (a, (0 : EuclideanSpace ℝ (Fin (n + 1))))) '' sphere (0 : EuclideanSpace ℝ ι) 1 := by
+    letI := sphereMappingConeCWComplex h hk f
+    (skeletonLT (sphereMappingCone f) ((k + 1 : ℕ) : ℕ∞) : Set _) =
+      (fun a ↦ (a, (0 : EuclideanSpace ℝ (Fin (k + 1))))) '' sphere (0 : EuclideanSpace ℝ ι) 1 := by
   let _ := sphereCWComplex h
-  let _ := sphereMappingConeCWComplex h f
+  let _ := sphereMappingConeCWComplex h hk f
   rw [coe_skeletonLT, empty_union]
   refine subset_antisymm (iUnion₂_subset fun m hm ↦ iUnion_subset fun j ↦ ?_) ?_
   · -- `CWComplex.mkFinite` takes the supplied characteristic maps as its `map` field, so the
-    -- closed cells of dimension `m` are those of `Sⁿ` and, if `m = n + 1`, the top cell.
+    -- closed cells of dimension `m` are those of `Sⁿ` and, if `m = k + 1`, the top cell.
     rcases j with i | ⟨⟨⟨rfl⟩⟩⟩
     · change mappingConeCellMap h f m (.inl i) '' closedBall 0 1 ⊆ _
       rw [image_mappingConeCellMap_inl]
       exact image_mono (closedCell_subset_complex m i)
     · exact absurd hm (lt_irrefl _)
-  · -- Every point of `Sⁿ` lies in a closed cell of `Sⁿ`, of dimension at most `n`.
+  · -- Every point of `Sⁿ` lies in a closed cell of `Sⁿ`, of dimension at most `n ≤ k`.
     rintro _ ⟨a, ha, rfl⟩
     rw [← CWComplex.union (C := sphere (0 : EuclideanSpace ℝ ι) 1)] at ha
-    obtain ⟨k, j, hj⟩ := mem_iUnion₂.1 ha
-    have hk : k < n + 1 := by
-      by_contra hk
-      exact (isEmpty_cell_sphereCWComplex h (not_lt.1 hk)).elim j
-    refine mem_iUnion₂.2 ⟨k, by exact_mod_cast hk, mem_iUnion.2 ⟨.inl j, ?_⟩⟩
-    change _ ∈ mappingConeCellMap h f k (.inl j) '' closedBall 0 1
+    obtain ⟨l, j, hj⟩ := mem_iUnion₂.1 ha
+    have hl : l < k + 1 := by
+      by_contra hl
+      exact (isEmpty_cell_sphereCWComplex h (by lia)).elim j
+    refine mem_iUnion₂.2 ⟨l, by exact_mod_cast hl, mem_iUnion.2 ⟨.inl j, ?_⟩⟩
+    change _ ∈ mappingConeCellMap h f l (.inl j) '' closedBall 0 1
     rw [image_mappingConeCellMap_inl]
     exact ⟨_, hj, rfl⟩
 
-/-- A point lies in the `n`-skeleton of `Sⁿ ∪_f Dⁿ⁺¹` if and only if it lies in `Sⁿ × {0}`. -/
+/-- A point lies in the `k`-skeleton of `Sⁿ ∪_f Dᵏ⁺¹` if and only if it lies in `Sⁿ × {0}`. -/
 private theorem mem_skeletonLT_sphereMappingCone_iff
-    {p : EuclideanSpace ℝ ι × EuclideanSpace ℝ (Fin (n + 1))} :
-    letI := sphereMappingConeCWComplex h f
-    p ∈ (skeletonLT (sphereMappingCone f) ((n + 1 : ℕ) : ℕ∞) :
-      Set (EuclideanSpace ℝ ι × EuclideanSpace ℝ (Fin (n + 1)))) ↔
+    {p : EuclideanSpace ℝ ι × EuclideanSpace ℝ (Fin (k + 1))} :
+    letI := sphereMappingConeCWComplex h hk f
+    p ∈ (skeletonLT (sphereMappingCone f) ((k + 1 : ℕ) : ℕ∞) :
+      Set (EuclideanSpace ℝ ι × EuclideanSpace ℝ (Fin (k + 1)))) ↔
       p.1 ∈ sphere (0 : EuclideanSpace ℝ ι) 1 ∧ p.2 = 0 := by
   rw [coe_skeletonLT_sphereMappingCone]
   constructor
@@ -476,78 +487,122 @@ private theorem mem_skeletonLT_sphereMappingCone_iff
     exact ⟨ha, rfl⟩
   · exact fun hp ↦ ⟨p.1, hp.1, Prod.ext rfl hp.2.symm⟩
 
-/-- The `n`-skeleton of `Sⁿ ∪_f Dⁿ⁺¹`, the union of its cells of dimension less than `n + 1`, is
+/-- The `k`-skeleton of `Sⁿ ∪_f Dᵏ⁺¹`, the union of its cells of dimension less than `k + 1`, is
 `Sⁿ`, included by `a ↦ (a, 0)` (`TauCeti.coe_skeletonLT_sphereMappingCone`). -/
 def sphereMappingConeSkeletonHomeomorph :
-    letI := sphereMappingConeCWComplex h f
-    sphere (0 : EuclideanSpace ℝ ι) 1 ≃ₜ skeletonLT (sphereMappingCone f) ((n + 1 : ℕ) : ℕ∞) where
+    letI := sphereMappingConeCWComplex h hk f
+    sphere (0 : EuclideanSpace ℝ ι) 1 ≃ₜ skeletonLT (sphereMappingCone f) ((k + 1 : ℕ) : ℕ∞) where
   toFun a := ⟨((a : EuclideanSpace ℝ ι), 0),
-    (mem_skeletonLT_sphereMappingCone_iff h f).2 ⟨a.2, rfl⟩⟩
-  invFun p := ⟨(p : EuclideanSpace ℝ ι × EuclideanSpace ℝ (Fin (n + 1))).1,
-    ((mem_skeletonLT_sphereMappingCone_iff h f).1 p.2).1⟩
+    (mem_skeletonLT_sphereMappingCone_iff h hk f).2 ⟨a.property, rfl⟩⟩
+  invFun p := ⟨(p : EuclideanSpace ℝ ι × EuclideanSpace ℝ (Fin (k + 1))).1,
+    ((mem_skeletonLT_sphereMappingCone_iff h hk f).1 p.property).1⟩
   left_inv _ := rfl
   right_inv p :=
-    Subtype.ext (Prod.ext rfl ((mem_skeletonLT_sphereMappingCone_iff h f).1 p.2).2.symm)
-  continuous_toFun := (continuous_subtype_val.prodMk continuous_const).subtype_mk _
-  continuous_invFun := (continuous_fst.comp continuous_subtype_val).subtype_mk _
+    Subtype.ext (Prod.ext rfl ((mem_skeletonLT_sphereMappingCone_iff h hk f).1 p.property).2.symm)
+  continuous_toFun := (continuous_subtypeVal.prodMk continuous_const).subtype_mk _
+  continuous_invFun := (continuous_fst.comp continuous_subtypeVal).subtype_mk _
 
 @[simp]
 theorem coe_sphereMappingConeSkeletonHomeomorph_apply (a : sphere (0 : EuclideanSpace ℝ ι) 1) :
-    (sphereMappingConeSkeletonHomeomorph h f a :
-        EuclideanSpace ℝ ι × EuclideanSpace ℝ (Fin (n + 1))) =
+    (sphereMappingConeSkeletonHomeomorph h hk f a :
+        EuclideanSpace ℝ ι × EuclideanSpace ℝ (Fin (k + 1))) =
       ((a : EuclideanSpace ℝ ι), 0) :=
   (rfl)
 
 @[simp]
 theorem coe_sphereMappingConeSkeletonHomeomorph_symm_apply
-    (p : letI := sphereMappingConeCWComplex h f
-      skeletonLT (sphereMappingCone f) ((n + 1 : ℕ) : ℕ∞)) :
-    ((sphereMappingConeSkeletonHomeomorph h f).symm p : EuclideanSpace ℝ ι) =
-      (p : EuclideanSpace ℝ ι × EuclideanSpace ℝ (Fin (n + 1))).1 :=
+    (p : letI := sphereMappingConeCWComplex h hk f
+      skeletonLT (sphereMappingCone f) ((k + 1 : ℕ) : ℕ∞)) :
+    ((sphereMappingConeSkeletonHomeomorph h hk f).symm p : EuclideanSpace ℝ ι) =
+      (p : EuclideanSpace ℝ ι × EuclideanSpace ℝ (Fin (k + 1))).1 :=
   (rfl)
 
-/-- `Sⁿ ∪_f Dⁿ⁺¹` has a single cell of dimension `n + 1`. -/
+/-- `Sⁿ ∪_f Dᵏ⁺¹` has a single cell of dimension `k + 1`. -/
 theorem eq_sphereMappingConeTopCell
-    (j : letI := sphereMappingConeCWComplex h f; cell (sphereMappingCone f) (n + 1)) :
-    j = sphereMappingConeTopCell h f := by
+    (j : letI := sphereMappingConeCWComplex h hk f; cell (sphereMappingCone f) (k + 1)) :
+    j = sphereMappingConeTopCell h hk f := by
   -- `CWComplex.mkFinite` takes the supplied family as its `cell` field, so `j` is a cell of `Sⁿ` of
-  -- dimension `n + 1`, of which there are none, or the `(n + 1)`-cell.
+  -- dimension `k + 1`, of which there are none, or the `(k + 1)`-cell.
   rcases j with i | ⟨⟨⟨_⟩⟩⟩
-  · exact (isEmpty_cell_sphereCWComplex h le_rfl).elim i
+  · exact (isEmpty_cell_sphereCWComplex h (by lia)).elim i
   · rfl
 
-/-- A cell of `Sⁿ`, as a cell of `Sⁿ ∪_f Dⁿ⁺¹`. -/
+/-- A cell of `Sⁿ`, as a cell of `Sⁿ ∪_f Dᵏ⁺¹`. -/
 def sphereMappingConeSphereCell {m : ℕ}
     (i : letI := sphereCWComplex h; cell (sphere (0 : EuclideanSpace ℝ ι) 1) m) :
-    letI := sphereMappingConeCWComplex h f
+    letI := sphereMappingConeCWComplex h hk f
     cell (sphereMappingCone f) m :=
   Sum.inl i
 
-/-- Distinct cells of `Sⁿ` are distinct cells of `Sⁿ ∪_f Dⁿ⁺¹`. -/
+/-- Distinct cells of `Sⁿ` are distinct cells of `Sⁿ ∪_f Dᵏ⁺¹`. -/
 theorem sphereMappingConeSphereCell_injective {m : ℕ} :
-    Function.Injective (sphereMappingConeSphereCell h f (m := m)) :=
+    Function.Injective (sphereMappingConeSphereCell h hk f (m := m)) :=
   Sum.inl_injective
 
-/-- Every cell of `Sⁿ ∪_f Dⁿ⁺¹` of dimension other than `n + 1` is a cell of `Sⁿ`. In dimension
-`n + 1` the only cell is the top cell (`TauCeti.eq_sphereMappingConeTopCell`). -/
-theorem exists_sphereMappingConeSphereCell_eq {m : ℕ} (hm : m ≠ n + 1)
-    (j : letI := sphereMappingConeCWComplex h f; cell (sphereMappingCone f) m) :
-    ∃ i, sphereMappingConeSphereCell h f i = j := by
+/-- Every cell of `Sⁿ ∪_f Dᵏ⁺¹` of dimension other than `k + 1` is a cell of `Sⁿ`. In dimension
+`k + 1` the only cell is the top cell (`TauCeti.eq_sphereMappingConeTopCell`). -/
+theorem exists_sphereMappingConeSphereCell_eq {m : ℕ} (hm : m ≠ k + 1)
+    (j : letI := sphereMappingConeCWComplex h hk f; cell (sphereMappingCone f) m) :
+    ∃ i, sphereMappingConeSphereCell h hk f i = j := by
   -- `CWComplex.mkFinite` takes the supplied family as its `cell` field, so `j` is a cell of `Sⁿ` or
-  -- the `(n + 1)`-cell.
+  -- the `(k + 1)`-cell.
   rcases j with i | ⟨⟨⟨hm'⟩⟩⟩
   · exact ⟨i, rfl⟩
   · exact absurd hm' hm
 
-/-- The characteristic map of a cell of `Sⁿ`, viewed in `Sⁿ ∪_f Dⁿ⁺¹`, is that of `Sⁿ` followed by
+/-- The CW structure on `Sⁿ ∪_f Dᵏ⁺¹` has no cells outside the dimensions `0`, `n` and `k + 1`. -/
+theorem isEmpty_cell_sphereMappingConeCWComplex {m : ℕ} (h0 : m ≠ 0) (hn : m ≠ n)
+    (hk1 : m ≠ k + 1) :
+    letI := sphereMappingConeCWComplex h hk f
+    IsEmpty (cell (sphereMappingCone f) m) := by
+  let _ := sphereMappingConeCWComplex h hk f
+  have := finite_sphereMappingConeCWComplex h hk f
+  have : Finite (cell (sphereMappingCone f) m) := RelCWComplex.FiniteType.finite_cell m
+  rw [← Finite.card_eq_zero_iff, nat_card_cell_sphereMappingConeCWComplex h hk f m]
+  simp [h0, hn, hk1]
+
+/-- For `n ≠ 0`, `Sⁿ ∪_f Dᵏ⁺¹` has a unique `0`-cell, the pole of `Sⁿ`. -/
+@[instance_reducible]
+def uniqueCellZeroSphereMappingConeCWComplex (hn : n ≠ 0) :
+    letI := sphereMappingConeCWComplex h hk f
+    Unique (cell (sphereMappingCone f) 0) :=
+  letI := sphereCWComplex h
+  letI := uniqueCellZeroSphereCWComplex h hn
+  { default := sphereMappingConeSphereCell h hk f default
+    uniq j := by
+      obtain ⟨i, rfl⟩ := exists_sphereMappingConeSphereCell_eq h hk f (by omega) j
+      rw [Subsingleton.elim i default] }
+
+/-- For `n ≠ 0`, `Sⁿ ∪_f Dᵏ⁺¹` has a unique `n`-cell, the `n`-cell of `Sⁿ`. -/
+@[instance_reducible]
+def uniqueCellSphereMappingConeCWComplex (hn : n ≠ 0) :
+    letI := sphereMappingConeCWComplex h hk f
+    Unique (cell (sphereMappingCone f) n) :=
+  letI := sphereCWComplex h
+  letI := uniqueCellSphereCWComplex h hn
+  { default := sphereMappingConeSphereCell h hk f default
+    uniq j := by
+      obtain ⟨i, rfl⟩ := exists_sphereMappingConeSphereCell_eq h hk f (by omega) j
+      rw [Subsingleton.elim i default] }
+
+/-- `Sⁿ ∪_f Dᵏ⁺¹` has a unique `(k + 1)`-cell, `TauCeti.sphereMappingConeTopCell`. -/
+@[instance_reducible]
+def uniqueTopCellSphereMappingConeCWComplex :
+    letI := sphereMappingConeCWComplex h hk f
+    Unique (cell (sphereMappingCone f) (k + 1)) :=
+  letI := sphereMappingConeCWComplex h hk f
+  { default := sphereMappingConeTopCell h hk f
+    uniq := eq_sphereMappingConeTopCell h hk f }
+
+/-- The characteristic map of a cell of `Sⁿ`, viewed in `Sⁿ ∪_f Dᵏ⁺¹`, is that of `Sⁿ` followed by
 `a ↦ (a, 0)`. -/
 @[simp]
 theorem map_sphereMappingConeSphereCell_apply {m : ℕ}
     (i : letI := sphereCWComplex h; cell (sphere (0 : EuclideanSpace ℝ ι) 1) m)
     (y : Fin m → ℝ) :
     letI := sphereCWComplex h
-    letI := sphereMappingConeCWComplex h f
-    map m (sphereMappingConeSphereCell h f i) y = (map m i y, 0) :=
+    letI := sphereMappingConeCWComplex h hk f
+    map m (sphereMappingConeSphereCell h hk f i) y = (map m i y, 0) :=
   -- `CWComplex.mkFinite` takes the supplied characteristic maps as its `map` field.
   (rfl)
 

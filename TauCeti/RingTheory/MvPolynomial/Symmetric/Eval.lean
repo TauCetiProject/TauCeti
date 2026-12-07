@@ -30,7 +30,7 @@ formulas give `eₖ(ζ₁, …, ζₙ) = 0` for `1 ≤ k < n` and `eₙ(ζ₁, �
 
 On a homogeneous symmetric polynomial of degree `m` (with `σ` nonempty), `evalTopEsymm` vanishes
 unless `n ∣ m`, and in degree `k * n` it produces a scalar multiple of `X ^ k`. By Newton's
-identities (`MvPolynomial.psum_eq_mul_esymm_sub_sum`), on the positive power sums `pₘ = ∑ᵢ Xᵢ ^ m`
+identities (`MvPolynomial.psum_eq_mul_esymm_sub_sum`), on the power sums `pₘ = ∑ᵢ Xᵢ ^ m`
 it evaluates to `n * X ^ (m / n)` when `n ∣ m` and `0` otherwise. Passing to homogeneous components
 of symmetric multivariate power series, this evaluation constructs Cartier's Frobenius operators
 `fₙ` on curves of formal group laws over arbitrary commutative rings.
@@ -49,7 +49,7 @@ of symmetric multivariate power series, this evaluation constructs Cartier's Fro
   `MvPolynomial.symmetricSubalgebra.evalTopEsymm_eq_C_mul_X_pow`: `evalTopEsymm` vanishes in
   degrees not divisible by `Fintype.card σ` and produces a monomial of degree `k` in degree
   `k * Fintype.card σ`.
-* `MvPolynomial.symmetricSubalgebra.evalTopEsymm_psum`: for `m > 0`, `evalTopEsymm` maps `pₘ` to
+* `MvPolynomial.symmetricSubalgebra.evalTopEsymm_psum`: `evalTopEsymm` maps `pₘ` to
   `n * X ^ (m / n)` if `n ∣ m` and `0` otherwise.
 * `MvPolynomial.symmetricSubalgebra.map_evalTopEsymm`: `evalTopEsymm` commutes with ring
   homomorphisms.
@@ -91,7 +91,8 @@ theorem evalTopEsymm_apply (p : symmetricSubalgebra σ R) :
 
 /-- `evalTopEsymm` commutes with coefficient ring homomorphisms `f : R →+* S`. -/
 theorem map_evalTopEsymm {S : Type*} [CommRing S] (f : R →+* S) (p : symmetricSubalgebra σ R) :
-    Polynomial.map f (evalTopEsymm σ R p) = evalTopEsymm σ S ⟨MvPolynomial.map f p, p.2.map f⟩ := by
+    Polynomial.map f (evalTopEsymm σ R p) = evalTopEsymm σ S ⟨MvPolynomial.map f p,
+        p.property.map f⟩ := by
   rw [evalTopEsymm_apply, evalTopEsymm_apply, ← map_esymmAlgEquiv_symm rfl f p, aeval_def,
     aeval_def, eval₂_map, ← Polynomial.coe_mapRingHom,
     hom_eval₂ ((esymmAlgEquiv σ R rfl).symm p) (algebraMap R (Polynomial R))
@@ -115,7 +116,7 @@ theorem evalTopEsymm_esymm_of_pos {k : ℕ} (hk : 0 < k) :
   · have hzero : esymm σ R k = 0 := by
       rw [esymm_eq_sum_subtype]
       exact Finset.sum_eq_zero fun t _ ↦
-        absurd (t.2 ▸ Finset.card_le_univ (t : Finset σ)) hgt.not_ge
+        absurd (t.property ▸ Finset.card_le_univ (t : Finset σ)) hgt.not_ge
     have hsub : (⟨esymm σ R k, esymm_isSymmetric σ R k⟩ : symmetricSubalgebra σ R) = 0 :=
         Subtype.ext hzero
     simp [hsub, hgt.ne']
@@ -126,6 +127,35 @@ private theorem evalTopEsymm_mul_esymm_mul_eq_zero {a : ℕ} (ha0 : 0 < a)
     (hane : a ≠ Fintype.card σ) (x y : symmetricSubalgebra σ R) :
     evalTopEsymm σ R (x * ⟨esymm σ R a, esymm_isSymmetric σ R a⟩ * y) = 0 := by
   rw [map_mul, map_mul, evalTopEsymm_esymm_of_pos ha0, ite_eq_right hane, mul_zero, zero_mul]
+
+/-- Newton's identity `pₘ = (-1)^(m+1) m eₘ - ∑_{0 < a₁ < m} (-1)^a₁ e_{a₁} p_{a₂}` for `m > 0`,
+evaluated by `evalTopEsymm`, with `evalTopEsymm eₘ` computed. -/
+private theorem evalTopEsymm_psum_eq_sub_sum {m : ℕ} (hm : 0 < m) :
+    evalTopEsymm σ R ⟨psum σ R m, psum_isSymmetric σ R m⟩ =
+      (-1) ^ (m + 1) * (m : Polynomial R) *
+          (if m = Fintype.card σ then (-1 : Polynomial R) ^ (Fintype.card σ - 1) * Polynomial.X
+            else 0) -
+        ∑ a ∈ antidiagonal m with a.1 ∈ Set.Ioo 0 m,
+          evalTopEsymm σ R ((-1) ^ a.1 * ⟨esymm σ R a.1, esymm_isSymmetric σ R a.1⟩ *
+            ⟨psum σ R a.2, psum_isSymmetric σ R a.2⟩) := by
+  have hnewton : (⟨psum σ R m, psum_isSymmetric σ R m⟩ : symmetricSubalgebra σ R) =
+      (-1) ^ (m + 1) * (m : symmetricSubalgebra σ R) * ⟨esymm σ R m, esymm_isSymmetric σ R m⟩ -
+        ∑ a ∈ antidiagonal m with a.1 ∈ Set.Ioo 0 m,
+          (-1) ^ a.1 * ⟨esymm σ R a.1, esymm_isSymmetric σ R a.1⟩ *
+            ⟨psum σ R a.2, psum_isSymmetric σ R a.2⟩ :=
+    Subtype.ext (by simpa using psum_eq_mul_esymm_sub_sum σ R m hm)
+  rw [hnewton, map_sub, map_mul, map_mul, map_pow, map_neg, map_one, map_natCast, map_sum,
+    evalTopEsymm_esymm_of_pos hm]
+
+/-- For `m ≤ n`, every summand `(-1) ^ a₁ e_{a₁} p_{a₂}` with `0 < a₁ < m` of Newton's identity
+for `pₘ` contains `e_{a₁}` with `0 < a₁ < n`, so `evalTopEsymm` sends the whole sum to `0`. -/
+private theorem evalTopEsymm_sum_esymm_mul_psum_eq_zero {m : ℕ} (hm : m ≤ Fintype.card σ) :
+    ∑ a ∈ antidiagonal m with a.1 ∈ Set.Ioo 0 m,
+      evalTopEsymm σ R ((-1) ^ a.1 * ⟨esymm σ R a.1, esymm_isSymmetric σ R a.1⟩ *
+        ⟨psum σ R a.2, psum_isSymmetric σ R a.2⟩) = 0 :=
+  Finset.sum_eq_zero fun a ha ↦ by
+    rw [mem_filter, Set.mem_Ioo] at ha
+    exact evalTopEsymm_mul_esymm_mul_eq_zero ha.2.1 (ha.2.2.trans_le hm).ne _ _
 
 section Nonempty
 
@@ -204,45 +234,41 @@ theorem evalTopEsymm_eq_C_mul_X_pow {p : symmetricSubalgebra σ R} {k : ℕ}
       hjk (Nat.mul_right_cancel Fintype.card_pos h)
     simp [hjk, coeff_evalTopEsymm_eq_zero hp hmul]
 
-/-- **Newton's formula for `evalTopEsymm` on power sums**: for `m > 0`, evaluating the power sum
+end Nonempty
+
+/-- **Newton's formula for `evalTopEsymm` on power sums**: evaluating the power sum
 `pₘ = ∑ᵢ Xᵢ ^ m` at the roots of `Z ^ n - X` (`n = Fintype.card σ`) yields `n * X ^ (m / n)` if
-`n ∣ m` and `0` otherwise. -/
-theorem evalTopEsymm_psum {m : ℕ} (hm : 0 < m) :
+`n ∣ m` and `0` otherwise. For `m = 0` both sides are the constant `n`, and for an empty
+alphabet both are `0`. -/
+theorem evalTopEsymm_psum (m : ℕ) :
     evalTopEsymm σ R ⟨psum σ R m, psum_isSymmetric σ R m⟩ =
       if Fintype.card σ ∣ m then
         (Fintype.card σ : Polynomial R) * Polynomial.X ^ (m / Fintype.card σ)
       else 0 := by
+  rcases isEmpty_or_nonempty σ with hσ | hσ
+  · -- Over an empty alphabet `pₘ = 0` and `n = 0`, so both sides vanish.
+    have hp : (⟨psum σ R m, psum_isSymmetric σ R m⟩ : symmetricSubalgebra σ R) = 0 :=
+      Subtype.ext (by simp [psum])
+    simp [hp]
   have hn : 0 < Fintype.card σ := Fintype.card_pos
   induction m using Nat.strong_induction_on with
   | _ m ih =>
-    -- Expand `pₘ` via Newton's identity
-    -- `pₘ = (-1)^(m+1) m eₘ - ∑_{0 < a₁ < m} (-1)^a₁ e_{a₁} p_{a₂}`
-    -- and split into the cases `m < n`, `m = n`, and `m > n` (`n = Fintype.card σ`).
-    let E (k : ℕ) : symmetricSubalgebra σ R := ⟨esymm σ R k, esymm_isSymmetric σ R k⟩
-    have hnewton : (⟨psum σ R m, psum_isSymmetric σ R m⟩ : symmetricSubalgebra σ R) =
-        (-1) ^ (m + 1) * (m : symmetricSubalgebra σ R) * E m -
-          ∑ a ∈ antidiagonal m with a.1 ∈ Set.Ioo 0 m,
-            (-1) ^ a.1 * E a.1 * ⟨psum σ R a.2, psum_isSymmetric σ R a.2⟩ :=
-      Subtype.ext (by simpa [E] using psum_eq_mul_esymm_sub_sum σ R m hm)
-    rw [hnewton, map_sub, map_mul, map_mul, map_pow, map_neg, map_one, map_natCast, map_sum,
-      evalTopEsymm_esymm_of_pos hm]
+    rcases Nat.eq_zero_or_pos m with rfl | hm
+    · -- `p₀ = n` is a constant, and `n ∣ 0`.
+      have hp0 : (⟨psum σ R 0, psum_isSymmetric σ R 0⟩ : symmetricSubalgebra σ R) =
+          (Fintype.card σ : symmetricSubalgebra σ R) := Subtype.ext (by simp [psum_zero])
+      rw [hp0, map_natCast, ite_eq_left (dvd_zero _), Nat.zero_div, pow_zero, mul_one]
+    -- Expand `pₘ` by Newton's identity and split into the cases `m < n`, `m = n` and `m > n`.
+    rw [evalTopEsymm_psum_eq_sub_sum hm]
     rcases lt_trichotomy m (Fintype.card σ) with hlt | heq | hgt
     · -- Case `m < n`: both `eₘ` and every `e_{a₁}` (`0 < a₁ < m < n`) vanish under `evalTopEsymm`.
-      have hndvd : ¬ Fintype.card σ ∣ m := Nat.not_dvd_of_pos_of_lt hm hlt
-      rw [ite_eq_right hlt.ne, ite_eq_right hndvd, mul_zero, zero_sub, neg_eq_zero]
-      refine Finset.sum_eq_zero fun a ha ↦ ?_
-      rw [mem_filter, Set.mem_Ioo] at ha
-      exact evalTopEsymm_mul_esymm_mul_eq_zero ha.2.1 (ha.2.2.trans hlt).ne _ _
+      rw [ite_eq_right hlt.ne, ite_eq_right (Nat.not_dvd_of_pos_of_lt hm hlt), mul_zero, zero_sub,
+        neg_eq_zero]
+      exact evalTopEsymm_sum_esymm_mul_psum_eq_zero hlt.le
     · -- Case `m = n`: every `e_{a₁}` (`0 < a₁ < n`) vanishes, leaving `(-1)^(n+1) n eₙ = n X`.
       subst heq
-      rw [ite_eq_left rfl, ite_eq_left dvd_rfl, Nat.div_self hn, pow_one]
-      have hsum : (∑ x ∈ antidiagonal (Fintype.card σ) with x.1 ∈ Set.Ioo 0 (Fintype.card σ),
-          evalTopEsymm σ R
-            ((-1) ^ x.1 * E x.1 * ⟨psum σ R x.2, psum_isSymmetric σ R x.2⟩)) = 0 := by
-        refine Finset.sum_eq_zero fun a ha ↦ ?_
-        rw [mem_filter, Set.mem_Ioo] at ha
-        exact evalTopEsymm_mul_esymm_mul_eq_zero ha.2.1 ha.2.2.ne _ _
-      rw [hsum, sub_zero, mul_mul_mul_comm, ← pow_add,
+      rw [ite_eq_left rfl, ite_eq_left dvd_rfl, Nat.div_self hn, pow_one,
+        evalTopEsymm_sum_esymm_mul_psum_eq_zero le_rfl, sub_zero, mul_mul_mul_comm, ← pow_add,
         Even.neg_one_pow ⟨Fintype.card σ, by omega⟩, one_mul]
     · -- Case `m > n`: `eₘ = 0` and only the `a = (n, m - n)` summand survives, reducing to
       -- `p_{m-n}` by strong induction.
@@ -252,16 +278,12 @@ theorem evalTopEsymm_psum {m : ℕ} (hm : 0 < m) :
         simpa [mem_filter, mem_antidiagonal, Set.mem_Ioo] using ⟨by omega, hn, hgt⟩
       rw [Finset.sum_eq_single (Fintype.card σ, m - Fintype.card σ)]
       · rw [map_mul, map_mul, map_pow, map_neg, map_one, evalTopEsymm_esymm_of_pos hn,
-          ite_eq_left rfl, ih (m - Fintype.card σ) (by omega) (by omega)]
-        have hdvd : Fintype.card σ ∣ m - Fintype.card σ ↔ Fintype.card σ ∣ m := by
-          conv_rhs => rw [← Nat.sub_add_cancel hgt.le]
-          exact Nat.dvd_add_self_right.symm
+          ite_eq_left rfl, ih (m - Fintype.card σ) (by omega)]
+        have hdvd : Fintype.card σ ∣ m - Fintype.card σ ↔ Fintype.card σ ∣ m :=
+          Nat.dvd_sub_self_right.trans (or_iff_left hgt.not_ge)
         by_cases h₁ : Fintype.card σ ∣ m - Fintype.card σ
-        · rw [ite_eq_left h₁, ite_eq_left (hdvd.mp h₁)]
-          have hdiv : m / Fintype.card σ = (m - Fintype.card σ) / Fintype.card σ + 1 := by
-            conv_lhs => rw [← Nat.sub_add_cancel hgt.le]
-            exact Nat.add_div_right (m - Fintype.card σ) hn
-          rw [hdiv, pow_succ, ← mul_assoc ((-1 : Polynomial R) ^ Fintype.card σ), ← pow_add,
+        · rw [ite_eq_left h₁, ite_eq_left (hdvd.mp h₁), Nat.div_eq_sub_div hn hgt.le, pow_succ,
+            ← mul_assoc ((-1 : Polynomial R) ^ Fintype.card σ), ← pow_add,
             Odd.neg_one_pow ⟨Fintype.card σ - 1, by omega⟩]
           ring
         · simp [h₁, mt hdvd.mpr h₁]
@@ -269,8 +291,6 @@ theorem evalTopEsymm_psum {m : ℕ} (hm : 0 < m) :
         rw [mem_filter, mem_antidiagonal, Set.mem_Ioo] at ha
         exact evalTopEsymm_mul_esymm_mul_eq_zero ha.2.1 (fun h ↦ hne (Prod.ext h (by omega))) _ _
       · exact fun hnot ↦ absurd hmem hnot
-
-end Nonempty
 
 end EvalTopEsymm
 

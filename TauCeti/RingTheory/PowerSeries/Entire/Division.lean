@@ -14,7 +14,10 @@ public import TauCeti.RingTheory.PowerSeries.Entire.Eval
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.Division
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Polynomial.Div
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.Ideal.Quotient.Coprime
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Inverse
 import TauCeti.RingTheory.PowerSeries.Trunc
 
@@ -36,6 +39,9 @@ inner sums converge however fast the radius of `f` is tested
 quotient and remainder of ordinary polynomial division. Over an ultrametric ring with `‖1‖ = 1`,
 a monic polynomial is distinguished of its degree at every large radius, so the Weierstrass
 division estimate makes `q` and `r` unique among divisions with entire quotient.
+At every radius at which `p` is distinguished of its degree, the same estimate gives the norm
+identity `‖f‖ = max (‖p‖ * ‖q‖) ‖r‖` for the Gauss norm, which bounds the quotient and the
+remainder by the dividend.
 
 Normalising a polynomial with invertible leading coefficient reduces division to the monic
 case. The resulting entire quotient and polynomial remainder of smaller degree exist without
@@ -86,6 +92,11 @@ operators, whose Fredholm determinants are entire series.
   the remainder of `g + p * q`, for a polynomial `g` and entire `q`, is `g %ₘ p`.
 * `PowerSeries.IsEntire.modByMonic_eq_zero_iff`: over an ultrametric ring with `‖1‖ = 1`, the
   remainder vanishes exactly when `p` divides `f` with entire quotient.
+* `PowerSeries.IsEntire.ker_mkAdjoinRoot`: reduction modulo `p` has kernel the ideal generated
+  by `p`.
+* `PowerSeries.IsEntire.isCoprime_polynomialHom_iff_isUnit_mkAdjoinRoot`: a monic `p` and an
+  entire `F` are coprime among entire series exactly when `F` reduces to a unit of
+  `AdjoinRoot p`.
 * `TauCeti.PowerSeries.exists_entire_mul_add_eq`: division by a polynomial with invertible
   leading coefficient, with entire quotient and polynomial remainder of smaller degree.
 * `TauCeti.PowerSeries.IsMulDistinguished.isEntire_of_isEntire_coe_mul`: over an ultrametric
@@ -94,6 +105,20 @@ operators, whose Fredholm determinants are entire series.
 * `TauCeti.PowerSeries.eq_and_eq_of_entire_mul_add_eq` and
   `TauCeti.PowerSeries.existsUnique_entire_mul_add_eq`: uniqueness over an ultrametric ring
   with `‖1‖ = 1`.
+* `TauCeti.PowerSeries.IsMulDistinguished.gaussNorm_eq_max_of_entire_mul_add_eq` and
+  `PowerSeries.IsEntire.gaussNorm_eq_max_divByMonic_modByMonic`: the norm identity
+  `‖f‖ = max (‖p‖ * ‖q‖) ‖r‖` for the Gauss norm at every radius at which `p` is
+  multiplicatively distinguished of its degree, with the quotient and remainder bounds
+  `PowerSeries.IsEntire.gaussNorm_divByMonic_le` and `PowerSeries.IsEntire.gaussNorm_modByMonic_le`.
+* `TauCeti.PowerSeries.eq_and_eq_map_of_entire_mul_add_eq`: bounded coefficient homomorphisms
+  into a complete ultrametric ring with `‖1‖ = 1` carry entire division by a polynomial with
+  invertible leading coefficient to the entire division by its image.
+* `TauCeti.PowerSeries.eq_of_coe_mul_eq_coe_mul_of_isEntire`,
+  `TauCeti.PowerSeries.coe_subring_dvd_iff`, and
+  `TauCeti.PowerSeries.eq_of_coe_dvd_of_natDegree_le`: left cancellation of polynomials with
+  invertible leading coefficient against entire series, equivalence of polynomial divisibility with
+  divisibility in entire series, and equality of polynomials of bounded degree agreeing at a
+  left-regular coefficient.
 
 ## References
 
@@ -175,7 +200,160 @@ theorem zero_divByMonic (p : Polynomial R) : (0 : R⟦X⟧).divByMonic p = 0 := 
 theorem zero_modByMonic (p : Polynomial R) : (0 : R⟦X⟧).modByMonic p = 0 := by
   simp [modByMonic]
 
+omit [TopologicalSpace R] in
+/-- On a polynomial `g`, the terms of the sums defining the quotient vanish beyond the degree of
+`g`. -/
+private theorem coeff_mul_invOfUnit_eq_zero_of_natDegree_lt (g p : Polynomial R) (n : ℕ) {k : ℕ}
+    (hk : k ∉ range (g.natDegree + 1)) :
+    coeff (n + p.natDegree + k) (g : R⟦X⟧) * coeff k (invOfUnit (p.reverse : R⟦X⟧) 1) = 0 := by
+  rw [Polynomial.coeff_coe,
+    Polynomial.coeff_eq_zero_of_natDegree_lt (by rw [mem_range] at hk; omega), zero_mul]
+
+/-- On a polynomial, the sums defining the quotient of entire division are finite, so they do not
+depend on the topology. -/
+private theorem divByMonic_coe_eq_mk (g : Polynomial R) (p : Polynomial R) :
+    (g : R⟦X⟧).divByMonic p = mk fun n ↦ ∑ k ∈ range (g.natDegree + 1),
+      coeff (n + p.natDegree + k) (g : R⟦X⟧) * coeff k (invOfUnit (p.reverse : R⟦X⟧) 1) := by
+  ext n
+  rw [coeff_divByMonic, coeff_mk]
+  exact tsum_eq_sum fun k hk ↦ coeff_mul_invOfUnit_eq_zero_of_natDegree_lt g p n hk
+
+/-- A polynomial of degree less than `p` has quotient `0` on division by `p`. -/
+theorem divByMonic_coe_of_degree_lt {g : Polynomial R} (hg : g.degree < p.degree) :
+    (g : R⟦X⟧).divByMonic p = 0 := by
+  ext n
+  rw [coeff_divByMonic, map_zero]
+  refine (tsum_congr fun k ↦ ?_).trans tsum_zero
+  rw [Polynomial.coeff_coe, Polynomial.coeff_eq_zero_of_degree_lt, zero_mul]
+  exact hg.trans_le (Polynomial.degree_le_natDegree.trans (by exact_mod_cast by omega))
+
+/-- A polynomial of degree less than `p` is its own remainder on division by `p`. -/
+theorem modByMonic_coe_of_degree_lt {g : Polynomial R} (hg : g.degree < p.degree) :
+    (g : R⟦X⟧).modByMonic p = g := by
+  rw [modByMonic, divByMonic_coe_of_degree_lt hg, mul_zero, sub_zero]
+  rcases eq_or_ne g 0 with rfl | hg0
+  · simp
+  · exact trunc_coe_eq_self (Polynomial.natDegree_lt_natDegree hg0 hg)
+
 end TopologicalRing
+
+section HasSum
+
+variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [T2Space R]
+  {f : R⟦X⟧} {p : Polynomial R}
+
+/-- In every degree at least `natDegree p`, the product `p * f.divByMonic p` has the same
+coefficient as `f`, when the sums defining the quotient converge. -/
+private theorem coeff_coe_mul_divByMonic_of_hasSum
+    (hsum : ∀ n, HasSum (fun k ↦ coeff (n + p.natDegree + k) f *
+      coeff k (invOfUnit (p.reverse : R⟦X⟧) 1)) (coeff n (f.divByMonic p))) (hp : p.Monic) {m : ℕ}
+    (hm : p.natDegree ≤ m) : coeff m ((p : R⟦X⟧) * f.divByMonic p) = coeff m f := by
+  set G := invOfUnit (p.reverse : R⟦X⟧) 1
+  -- Shifting the inverse by `Xᵗ` shifts the defining sum.
+  have hshift (t : ℕ) : HasSum (fun l ↦ coeff (m + l) f * coeff l (X ^ t * G))
+      (coeff (m - p.natDegree + t) (f.divByMonic p)) := by
+    rw [← hasSum_nat_add_iff' t]
+    have hzero : ∑ i ∈ range t, coeff (m + i) f * coeff i (X ^ t * G) = 0 :=
+      sum_eq_zero fun i hi ↦ by
+        rw [coeff_X_pow_mul', ite_eq_right (by simpa using hi), mul_zero]
+    rw [hzero, sub_zero]
+    convert hsum (m - p.natDegree + t) using 2 with l
+    rw [coeff_X_pow_mul', ite_eq_left (Nat.le_add_left t l), Nat.add_sub_cancel,
+      show m - p.natDegree + t + p.natDegree + l = m + (l + t) by omega]
+  have hrev : ((p.reverse : R⟦X⟧) * G) = 1 :=
+    mul_invOfUnit _ _ (by simp [Polynomial.coeff_zero_reverse, hp.leadingCoeff])
+  have hsum := hasSum_sum (s := range (p.natDegree + 1)) fun t _ ↦
+    (hshift t).mul_left (p.reverse.coeff t)
+  have hfun : (fun l ↦ ∑ t ∈ range (p.natDegree + 1), p.reverse.coeff t *
+      (coeff (m + l) f * coeff l (X ^ t * G))) = fun l ↦ coeff (m + l) f * coeff l (1 : R⟦X⟧) := by
+    ext l
+    rw [← hrev, coeff_coe_mul_eq_sum _ _ (Nat.lt_succ_of_le (p.reverse_natDegree_le)), mul_sum]
+    exact sum_congr rfl fun t _ ↦ by ring
+  rw [hfun] at hsum
+  have hone : HasSum (fun l ↦ coeff (m + l) f * coeff l (1 : R⟦X⟧)) (coeff m f) := by
+    convert hasSum_single (f := fun l ↦ coeff (m + l) f * coeff l (1 : R⟦X⟧)) 0
+      fun l hl ↦ by simp [coeff_one, hl] using 1
+    simp [coeff_one]
+  rw [hone.unique hsum, coeff_coe_mul_eq_sum _ _ (Nat.lt_succ_self _),
+    ← sum_range_reflect]
+  refine sum_congr rfl fun t ht ↦ ?_
+  have htd : t ≤ p.natDegree := Nat.lt_succ_iff.mp (mem_range.mp ht)
+  rw [Polynomial.coeff_reverse, Polynomial.revAt_le htd, coeff_X_pow_mul', ite_eq_left (by omega)]
+  rw [show p.natDegree.succ - 1 - t = p.natDegree - t by omega,
+    show m - (p.natDegree - t) = m - p.natDegree + t by omega]
+
+/-- The division identity `f = r + p * q`, when the sums defining the quotient converge. -/
+private theorem modByMonic_add_divByMonic_of_hasSum
+    (hsum : ∀ n, HasSum (fun k ↦ coeff (n + p.natDegree + k) f *
+      coeff k (invOfUnit (p.reverse : R⟦X⟧) 1)) (coeff n (f.divByMonic p))) (hp : p.Monic) :
+    (f.modByMonic p : R⟦X⟧) + p * f.divByMonic p = f := by
+  ext m
+  rw [map_add, Polynomial.coeff_coe, coeff_modByMonic]
+  split_ifs with hm
+  · rw [map_sub, sub_add_cancel]
+  · rw [zero_add, coeff_coe_mul_divByMonic_of_hasSum hsum hp (not_lt.mp hm)]
+
+/-- On a polynomial, the quotient of entire division is the quotient of polynomial division. -/
+private theorem divByMonic_coe_of_hasSum (g : Polynomial R) (hp : p.Monic) :
+    (g : R⟦X⟧).divByMonic p = (g /ₘ p : Polynomial R) := by
+  nontriviality R
+  set q := (g : R⟦X⟧).divByMonic p with hqdef
+  -- The quotient vanishes past the degree of `g`, so the division identity is one of polynomials.
+  have hq : q = (trunc (g.natDegree + 1) q : R⟦X⟧) := by
+    ext n
+    rw [Polynomial.coeff_coe, coeff_trunc]
+    split_ifs with hn
+    · rfl
+    rw [coeff_divByMonic]
+    refine (tsum_congr fun k ↦ ?_).trans tsum_zero
+    rw [Polynomial.coeff_coe, Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), zero_mul]
+  have hsum (n : ℕ) : HasSum (fun k ↦ coeff (n + p.natDegree + k) (g : R⟦X⟧) *
+      coeff k (invOfUnit (p.reverse : R⟦X⟧) 1)) (coeff n q) := by
+    rw [hqdef, divByMonic_coe_eq_mk, coeff_mk]
+    exact hasSum_sum_of_ne_finset_zero fun k hk ↦
+      coeff_mul_invOfUnit_eq_zero_of_natDegree_lt g p n hk
+  have hdiv : ((g : R⟦X⟧).modByMonic p : R⟦X⟧) + p * q = g :=
+    modByMonic_add_divByMonic_of_hasSum hsum hp
+  rw [hq, ← Polynomial.coe_mul, ← Polynomial.coe_add, Polynomial.coe_inj] at hdiv
+  obtain ⟨h₁, -⟩ := Polynomial.div_modByMonic_unique _ _ hp
+    ⟨hdiv, degree_modByMonic_lt _ hp.ne_zero⟩
+  exact hq.trans (by rw [h₁])
+
+end HasSum
+
+section TopologicalRingCoe
+
+variable {R : Type*} [CommRing R] [TopologicalSpace R] {p : Polynomial R}
+
+/-- On a polynomial, the quotient of entire division is the quotient of polynomial division. The
+sums defining the quotient are finite, so this holds in every topology. -/
+@[simp]
+theorem divByMonic_coe (g : Polynomial R) (hp : p.Monic) :
+    (g : R⟦X⟧).divByMonic p = (g /ₘ p : Polynomial R) := by
+  -- Compare with the discrete topology, where the division identity is available.
+  have e := divByMonic_coe_eq_mk (R := R) g p
+  let _ : TopologicalSpace R := ⊥
+  have : DiscreteTopology R := ⟨rfl⟩
+  exact e.trans ((divByMonic_coe_eq_mk (R := R) g p).symm.trans
+    (divByMonic_coe_of_hasSum g hp))
+
+/-- On a polynomial, the remainder of entire division is the remainder of polynomial division. -/
+@[simp]
+theorem modByMonic_coe (g : Polynomial R) (hp : p.Monic) :
+    (g : R⟦X⟧).modByMonic p = g %ₘ p := by
+  nontriviality R
+  rw [modByMonic, divByMonic_coe g hp]
+  have h : (g : R⟦X⟧) - (p : R⟦X⟧) * ((g /ₘ p : Polynomial R) : R⟦X⟧) =
+      ((g %ₘ p : Polynomial R) : R⟦X⟧) := by
+    rw [sub_eq_iff_eq_add, ← Polynomial.coe_mul, ← Polynomial.coe_add, Polynomial.coe_inj]
+    exact (Polynomial.modByMonic_add_div g p).symm
+  rw [h]
+  rcases eq_or_ne (g %ₘ p) 0 with h0 | h0
+  · simp [h0]
+  · exact trunc_coe_eq_self
+      (Polynomial.natDegree_lt_natDegree h0 (Polynomial.degree_modByMonic_lt _ hp))
+
+end TopologicalRingCoe
 
 section NormedCommRing
 
@@ -250,53 +428,11 @@ theorem hasSum_coeff_divByMonic (hf : f.IsEntire) (p : Polynomial R) (n : ℕ) :
   exact (Summable.of_norm_bounded (summable_geometric_two.mul_left (K * (s ^ n)⁻¹))
     (hK n)).hasSum
 
-/-- In every degree at least `natDegree p`, the product `p * f.divByMonic p` has the same
-coefficient as `f`. -/
-private theorem IsEntire.coeff_coe_mul_divByMonic (hf : f.IsEntire) (hp : p.Monic) {m : ℕ}
-    (hm : p.natDegree ≤ m) : coeff m ((p : R⟦X⟧) * f.divByMonic p) = coeff m f := by
-  set G := invOfUnit (p.reverse : R⟦X⟧) 1
-  -- Shifting the inverse by `Xᵗ` shifts the defining sum.
-  have hshift (t : ℕ) : HasSum (fun l ↦ coeff (m + l) f * coeff l (X ^ t * G))
-      (coeff (m - p.natDegree + t) (f.divByMonic p)) := by
-    rw [← hasSum_nat_add_iff' t]
-    have hzero : ∑ i ∈ range t, coeff (m + i) f * coeff i (X ^ t * G) = 0 :=
-      sum_eq_zero fun i hi ↦ by
-        rw [coeff_X_pow_mul', ite_eq_right (by simpa using hi), mul_zero]
-    rw [hzero, sub_zero]
-    convert hasSum_coeff_divByMonic hf p (m - p.natDegree + t) using 2 with l
-    rw [coeff_X_pow_mul', ite_eq_left (Nat.le_add_left t l), Nat.add_sub_cancel,
-      show m - p.natDegree + t + p.natDegree + l = m + (l + t) by omega]
-  have hrev : ((p.reverse : R⟦X⟧) * G) = 1 :=
-    mul_invOfUnit _ _ (by simp [Polynomial.coeff_zero_reverse, hp.leadingCoeff])
-  have hsum := hasSum_sum (s := range (p.natDegree + 1)) fun t _ ↦
-    (hshift t).mul_left (p.reverse.coeff t)
-  have hfun : (fun l ↦ ∑ t ∈ range (p.natDegree + 1), p.reverse.coeff t *
-      (coeff (m + l) f * coeff l (X ^ t * G))) = fun l ↦ coeff (m + l) f * coeff l (1 : R⟦X⟧) := by
-    ext l
-    rw [← hrev, coeff_coe_mul_eq_sum _ _ (Nat.lt_succ_of_le (p.reverse_natDegree_le)), mul_sum]
-    exact sum_congr rfl fun t _ ↦ by ring
-  rw [hfun] at hsum
-  have hone : HasSum (fun l ↦ coeff (m + l) f * coeff l (1 : R⟦X⟧)) (coeff m f) := by
-    convert hasSum_single (f := fun l ↦ coeff (m + l) f * coeff l (1 : R⟦X⟧)) 0
-      fun l hl ↦ by simp [coeff_one, hl] using 1
-    simp [coeff_one]
-  rw [hone.unique hsum, coeff_coe_mul_eq_sum _ _ (Nat.lt_succ_self _),
-    ← sum_range_reflect]
-  refine sum_congr rfl fun t ht ↦ ?_
-  have htd : t ≤ p.natDegree := Nat.lt_succ_iff.mp (mem_range.mp ht)
-  rw [Polynomial.coeff_reverse, Polynomial.revAt_le htd, coeff_X_pow_mul', ite_eq_left (by omega)]
-  rw [show p.natDegree.succ - 1 - t = p.natDegree - t by omega,
-    show m - (p.natDegree - t) = m - p.natDegree + t by omega]
-
 /-- **Division of an entire series by a monic polynomial.** An entire series `f` is
 `r + p * q`, with `q = f.divByMonic p` entire and `r = f.modByMonic p` of degree less than `p`. -/
 theorem IsEntire.modByMonic_add_divByMonic (hf : f.IsEntire) (hp : p.Monic) :
-    (f.modByMonic p : R⟦X⟧) + p * f.divByMonic p = f := by
-  ext m
-  rw [map_add, Polynomial.coeff_coe, coeff_modByMonic]
-  split_ifs with hm
-  · rw [map_sub, sub_add_cancel]
-  · rw [zero_add, hf.coeff_coe_mul_divByMonic hp (not_lt.mp hm)]
+    (f.modByMonic p : R⟦X⟧) + p * f.divByMonic p = f :=
+  modByMonic_add_divByMonic_of_hasSum (hasSum_coeff_divByMonic hf p) hp
 
 /-- On entire series, the quotient is additive. -/
 theorem IsEntire.add_divByMonic {g : R⟦X⟧} (hf : f.IsEntire) (hg : g.IsEntire)
@@ -387,50 +523,6 @@ theorem IsEntire.map_modByMonic (hf : f.IsEntire) (hp : p.Monic) (φ : R →+* S
 
 end Map
 
-/-- On a polynomial, entire division is polynomial division: the quotient vanishes past the
-degree of the polynomial, so the division identity is one of polynomials. -/
-private theorem divByMonic_coe_and_modByMonic_coe (g : Polynomial R) (hp : p.Monic) :
-    (g : R⟦X⟧).divByMonic p = (g /ₘ p : Polynomial R) ∧ (g : R⟦X⟧).modByMonic p = g %ₘ p := by
-  nontriviality R
-  set q := (g : R⟦X⟧).divByMonic p
-  have hq : q = (trunc (g.natDegree + 1) q : R⟦X⟧) := by
-    ext n
-    rw [Polynomial.coeff_coe, coeff_trunc]
-    split_ifs with hn
-    · rfl
-    rw [coeff_divByMonic]
-    refine (tsum_congr fun k ↦ ?_).trans tsum_zero
-    rw [Polynomial.coeff_coe, Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), zero_mul]
-  have hdiv : ((g : R⟦X⟧).modByMonic p : R⟦X⟧) + p * q = g :=
-    (isEntire_coe g).modByMonic_add_divByMonic hp
-  rw [hq, ← Polynomial.coe_mul, ← Polynomial.coe_add, Polynomial.coe_inj] at hdiv
-  obtain ⟨h₁, h₂⟩ := Polynomial.div_modByMonic_unique _ _ hp
-    ⟨hdiv, degree_modByMonic_lt _ hp.ne_zero⟩
-  exact ⟨hq.trans (by rw [h₁]), h₂.symm⟩
-
-/-- On a polynomial, the quotient of entire division is the quotient of polynomial division. -/
-@[simp]
-theorem divByMonic_coe (g : Polynomial R) (hp : p.Monic) :
-    (g : R⟦X⟧).divByMonic p = (g /ₘ p : Polynomial R) :=
-  (divByMonic_coe_and_modByMonic_coe g hp).1
-
-/-- On a polynomial, the remainder of entire division is the remainder of polynomial division. -/
-@[simp]
-theorem modByMonic_coe (g : Polynomial R) (hp : p.Monic) :
-    (g : R⟦X⟧).modByMonic p = g %ₘ p :=
-  (divByMonic_coe_and_modByMonic_coe g hp).2
-
-/-- A polynomial of degree less than `p` has quotient `0` on division by `p`. -/
-theorem divByMonic_coe_of_degree_lt {g : Polynomial R} (hp : p.Monic)
-    (hg : g.degree < p.degree) : (g : R⟦X⟧).divByMonic p = 0 := by
-  rw [divByMonic_coe g hp, (Polynomial.div_modByMonic_unique 0 g hp ⟨by simp, hg⟩).1,
-    Polynomial.coe_zero]
-
-/-- A polynomial of degree less than `p` is its own remainder on division by `p`. -/
-theorem modByMonic_coe_of_degree_lt {g : Polynomial R} (hp : p.Monic)
-    (hg : g.degree < p.degree) : (g : R⟦X⟧).modByMonic p = g := by
-  rw [modByMonic_coe g hp, (Polynomial.div_modByMonic_unique 0 g hp ⟨by simp, hg⟩).2]
-
 /-- At a root `a` of the monic polynomial `p`, an entire series takes the value of its remainder
 on division by `p`. -/
 theorem IsEntire.evalAt_eq_eval_modByMonic (hf : f.IsEntire) (hp : p.Monic) {a : R}
@@ -506,10 +598,8 @@ theorem divByMonic_modByMonic_unique (q : R⟦X⟧) (r : Polynomial R) (hp : p.M
   set c := 1 + ∑ i ∈ p.support, ‖p.coeff i‖
   have hc0 : 0 < c := by positivity
   have hrem (r' : Polynomial R) (hr' : r'.degree < p.degree) :
-      ∀ m, p.natDegree ≤ m → coeff m (r' : R⟦X⟧) = 0 := fun m hm ↦ by
-    rw [Polynomial.coeff_coe]
-    exact Polynomial.coeff_eq_zero_of_degree_lt
-      (hr'.trans_le (Polynomial.degree_le_natDegree.trans (by exact_mod_cast hm)))
+      ∀ m, p.natDegree ≤ m → coeff m (r' : R⟦X⟧) = 0 := fun _ ↦
+    Polynomial.coeff_coe_eq_zero_of_degree_lt (hr'.trans_le Polynomial.degree_le_natDegree)
   have hmul : ∀ x, ‖x * coeff p.natDegree (p : R⟦X⟧)‖ = ‖x‖ * ‖coeff p.natDegree (p : R⟦X⟧)‖ := by
     simp [hp.coeff_natDegree]
   have hdiv := hf.modByMonic_add_divByMonic hp
@@ -565,8 +655,8 @@ noncomputable def IsEntire.mkAdjoinRoot (hp : p.Monic) : IsEntire.subring R →+
     rw [Subring.coe_one, ← Polynomial.coe_one, modByMonic_coe _ hp, AdjoinRoot.mk_modByMonic,
       map_one]
   map_mul' F G := by
-    have hF := IsEntire.mem_subring.mp F.2
-    have hG := IsEntire.mem_subring.mp G.2
+    have hF := IsEntire.mem_subring.mp F.property
+    have hG := IsEntire.mem_subring.mp G.property
     -- Write `F = r + p * q` and `G = r' + p * q'`; then `F * G = r * r' + p * Q` with `Q` entire.
     have hdivF := hF.modByMonic_add_divByMonic hp
     have hdivG := hG.modByMonic_add_divByMonic hp
@@ -585,8 +675,8 @@ noncomputable def IsEntire.mkAdjoinRoot (hp : p.Monic) : IsEntire.subring R →+
     rw [hFG, hQ.modByMonic_coe_add_coe_mul hp, AdjoinRoot.mk_modByMonic, map_mul]
   map_zero' := by simp
   map_add' F G := by
-    rw [Subring.coe_add, (IsEntire.mem_subring.mp F.2).add_modByMonic
-      (IsEntire.mem_subring.mp G.2), map_add]
+    rw [Subring.coe_add, (IsEntire.mem_subring.mp F.property).add_modByMonic
+      (IsEntire.mem_subring.mp G.property), map_add]
 
 /-- Reduction modulo `p` sends an entire series to the class of its remainder. -/
 @[simp]
@@ -595,10 +685,11 @@ theorem IsEntire.mkAdjoinRoot_apply (hp : p.Monic) (F : IsEntire.subring R) :
   (rfl)
 
 /-- On polynomials, reduction modulo `p` is `AdjoinRoot.mk p`. -/
+@[simp high]
 theorem IsEntire.mkAdjoinRoot_coe (hp : p.Monic) (g : Polynomial R) :
-    IsEntire.mkAdjoinRoot hp ⟨g, IsEntire.mem_subring.mpr (isEntire_coe g)⟩ =
-      AdjoinRoot.mk p g := by
-  rw [IsEntire.mkAdjoinRoot_apply, modByMonic_coe _ hp, AdjoinRoot.mk_modByMonic]
+    IsEntire.mkAdjoinRoot hp (IsEntire.polynomialHom g) = AdjoinRoot.mk p g := by
+  rw [IsEntire.mkAdjoinRoot_apply, IsEntire.coe_polynomialHom, modByMonic_coe _ hp,
+    AdjoinRoot.mk_modByMonic]
 
 /-- Reduction of entire series modulo `p` is surjective: polynomials already reach every class. -/
 theorem IsEntire.mkAdjoinRoot_surjective (hp : p.Monic) :
@@ -613,7 +704,28 @@ theorem IsEntire.mkAdjoinRoot_eq_zero_iff (hp : p.Monic) {F : IsEntire.subring R
   rw [IsEntire.mkAdjoinRoot_apply, AdjoinRoot.mk_eq_zero,
     ← Polynomial.modByMonic_eq_zero_iff_dvd hp,
     (Polynomial.modByMonic_eq_self_iff hp).mpr (degree_modByMonic_lt _ hp.ne_zero),
-    (IsEntire.mem_subring.mp F.2).modByMonic_eq_zero_iff hp]
+    (IsEntire.mem_subring.mp F.property).modByMonic_eq_zero_iff hp]
+
+/-- The kernel of reduction modulo `p` is the ideal of entire series generated by `p`. -/
+theorem IsEntire.ker_mkAdjoinRoot (hp : p.Monic) :
+    RingHom.ker (IsEntire.mkAdjoinRoot hp) = Ideal.span {IsEntire.polynomialHom p} := by
+  ext F
+  rw [RingHom.mem_ker, IsEntire.mkAdjoinRoot_eq_zero_iff, Ideal.mem_span_singleton']
+  constructor
+  · rintro ⟨q, hq, hF⟩
+    exact ⟨⟨q, IsEntire.mem_subring.mpr hq⟩, Subtype.ext (by simp [hF, mul_comm])⟩
+  · rintro ⟨q, rfl⟩
+    exact ⟨q, IsEntire.mem_subring.mp q.property, by simp [mul_comm]⟩
+
+/-- **Coprimality modulo a monic polynomial.** Over a complete ultrametric ring with `‖1‖ = 1`, a
+monic polynomial `p` and an entire series `F` are coprime in the ring of entire series exactly when
+the reduction of `F` modulo `p` is a unit of `AdjoinRoot p`. -/
+theorem IsEntire.isCoprime_polynomialHom_iff_isUnit_mkAdjoinRoot (hp : p.Monic)
+    {F : IsEntire.subring R} :
+    IsCoprime (IsEntire.polynomialHom p) F ↔ IsUnit (IsEntire.mkAdjoinRoot hp F) := by
+  rw [← Ideal.Quotient.isUnit_mk_span_singleton_iff, ← IsEntire.ker_mkAdjoinRoot hp,
+    ← RingHom.quotientKerEquivOfSurjective_apply_mk (IsEntire.mkAdjoinRoot_surjective hp),
+    MulEquiv.isUnit_map]
 
 end Ultrametric
 
@@ -702,5 +814,127 @@ theorem existsUnique_entire_mul_add_eq (hf : f.IsEntire) (hp : IsUnit p.leadingC
   refine ⟨(q, b), ⟨hq, hb, h⟩, fun qb ⟨hq', hb', h'⟩ ↦ ?_⟩
   obtain ⟨rfl, rfl⟩ := eq_and_eq_of_entire_mul_add_eq hp hq' hq hb' hb h' h
   rfl
+
+omit [CompleteSpace R] [NormOneClass R] in
+/-- **The norm identity of entire division.** Over an ultrametric ring, let `p` be
+multiplicatively distinguished of degree `natDegree p` at a radius `c > 0`; in particular its
+leading coefficient is a multiplicative unit. If `f = p * q + b` is the entire division of `f` by
+`p`, then `‖f‖ = max (‖p‖ * ‖q‖) ‖b‖` for the Gauss norm at `c`. -/
+theorem IsMulDistinguished.gaussNorm_eq_max_of_entire_mul_add_eq {c : ℝ} {q : R⟦X⟧}
+    {b : Polynomial R} (hp : IsMulDistinguished c p.natDegree (p : R⟦X⟧)) (hc : 0 < c)
+    (hq : q.IsEntire) (hb : b.degree < p.degree) (h : (p : R⟦X⟧) * q + b = f) :
+    f.gaussNorm norm c =
+      max ((p : R⟦X⟧).gaussNorm norm c * q.gaussNorm norm c) ((b : R⟦X⟧).gaussNorm norm c) := by
+  rw [← h]
+  exact hp.gaussNorm_mul_add_eq_max hc (hq.isRestricted c) fun _ ↦
+    Polynomial.coeff_coe_eq_zero_of_degree_lt (hb.trans_le Polynomial.degree_le_natDegree)
+
+/-- **The norm identity of entire division by a monic polynomial.** At every radius `c > 0` at
+which the monic polynomial `p` is distinguished of its degree, the Gauss norm of an entire series
+`f` is the larger of `‖p‖ * ‖f.divByMonic p‖` and `‖f.modByMonic p‖`. Every monic polynomial is
+distinguished of its degree at all large radii (`Polynomial.Monic.isDistinguished`). -/
+theorem _root_.PowerSeries.IsEntire.gaussNorm_eq_max_divByMonic_modByMonic {c : ℝ}
+    (hf : f.IsEntire) (hp : p.Monic) (hc : 0 < c)
+    (hpc : IsDistinguished c p.natDegree (p : R⟦X⟧)) :
+    f.gaussNorm norm c =
+      max ((p : R⟦X⟧).gaussNorm norm c * (f.divByMonic p).gaussNorm norm c)
+        ((f.modByMonic p : R⟦X⟧).gaussNorm norm c) :=
+  have : Nontrivial R := NormOneClass.nontrivial
+  IsMulDistinguished.gaussNorm_eq_max_of_entire_mul_add_eq
+    ⟨hpc, by simp [Polynomial.coeff_coe, hp.coeff_natDegree]⟩ hc (hf.divByMonic p)
+    (degree_modByMonic_lt f hp.ne_zero) (by rw [add_comm]; exact hf.modByMonic_add_divByMonic hp)
+
+/-- **The quotient bound of entire division** `‖f.divByMonic p‖ ≤ ‖f‖ / ‖p‖`, for the Gauss norm
+at a radius `c > 0` at which the monic polynomial `p` is distinguished of its degree. -/
+theorem _root_.PowerSeries.IsEntire.gaussNorm_divByMonic_le {c : ℝ} (hf : f.IsEntire)
+    (hp : p.Monic) (hc : 0 < c) (hpc : IsDistinguished c p.natDegree (p : R⟦X⟧)) :
+    (f.divByMonic p).gaussNorm norm c ≤ f.gaussNorm norm c / (p : R⟦X⟧).gaussNorm norm c := by
+  rw [le_div_iff₀ hpc.gaussNorm_pos, mul_comm,
+    hf.gaussNorm_eq_max_divByMonic_modByMonic hp hc hpc]
+  exact le_max_left _ _
+
+/-- **The remainder bound of entire division** `‖f.modByMonic p‖ ≤ ‖f‖`, for the Gauss norm at a
+radius `c > 0` at which the monic polynomial `p` is distinguished of its degree. -/
+theorem _root_.PowerSeries.IsEntire.gaussNorm_modByMonic_le {c : ℝ} (hf : f.IsEntire)
+    (hp : p.Monic) (hc : 0 < c) (hpc : IsDistinguished c p.natDegree (p : R⟦X⟧)) :
+    (f.modByMonic p : R⟦X⟧).gaussNorm norm c ≤ f.gaussNorm norm c := by
+  rw [hf.gaussNorm_eq_max_divByMonic_modByMonic hp hc hpc]
+  exact le_max_right _ _
+
+/-- **Entire division commutes with coefficient maps.** Let `φ : S →+* R` be a bounded ring
+homomorphism, `‖φ x‖ ≤ C ‖x‖`, into a complete ultrametric ring with `‖1‖ = 1`, and let `p` have
+invertible leading coefficient. If `f = p * q + b` is a division of `f` by `p` with entire
+quotient and remainder of smaller degree, then the entire division of the mapped series by the
+mapped polynomial has quotient `map φ q` and remainder `b.map φ`. The source ring need be neither
+complete nor ultrametric. For monic `p` and the explicit quotient, continuity of `φ` suffices
+(`PowerSeries.IsEntire.map_divByMonic`). -/
+theorem eq_and_eq_map_of_entire_mul_add_eq {S : Type*} [NormedCommRing S] {f q : S⟦X⟧}
+    {p b : Polynomial S} (φ : S →+* R) {C : ℝ} (hφ : ∀ x, ‖φ x‖ ≤ C * ‖x‖)
+    (hp : IsUnit p.leadingCoeff) (hq : q.IsEntire) (hb : b.degree < p.degree)
+    (h : (p : S⟦X⟧) * q + b = f) {q' : R⟦X⟧} {b' : Polynomial R} (hq' : q'.IsEntire)
+    (hb' : b'.degree < (p.map φ).degree)
+    (h' : ((p.map φ : Polynomial R) : R⟦X⟧) * q' + b' = map φ f) :
+    q' = map φ q ∧ b' = b.map φ := by
+  have : Nontrivial R := NormOneClass.nontrivial
+  have hdeg := Polynomial.degree_map_eq_of_isUnit_leadingCoeff φ hp
+  refine eq_and_eq_of_entire_mul_add_eq ?_ hq' (hq.map φ hφ) hb'
+    (Polynomial.degree_map_le.trans_lt (hdeg ▸ hb)) h' ?_
+  · rw [Polynomial.leadingCoeff_map_of_leadingCoeff_ne_zero _ (hp.map φ).ne_zero]
+    exact hp.map φ
+  · rw [← h, map_add, map_mul, Polynomial.polynomial_map_coe, Polynomial.polynomial_map_coe]
+
+/-- A polynomial `Q` with invertible leading coefficient cancels on the left against entire power
+series, over a complete ultrametric norm-one ring. -/
+theorem eq_of_coe_mul_eq_coe_mul_of_isEntire {Q : Polynomial R} {S S' : R⟦X⟧}
+    (hQ : IsUnit Q.leadingCoeff) (hS : S.IsEntire) (hS' : S'.IsEntire)
+    (heq : (Q : R⟦X⟧) * S = (Q : R⟦X⟧) * S') : S = S' := by
+  have : Nontrivial R := NormOneClass.nontrivial
+  have h0 : (0 : Polynomial R).degree < Q.degree := by
+    rw [Polynomial.degree_zero, bot_lt_iff_ne_bot, ne_eq, Polynomial.degree_eq_bot]
+    exact Polynomial.leadingCoeff_ne_zero.mp hQ.ne_zero
+  exact (eq_and_eq_of_entire_mul_add_eq hQ hS hS' h0 h0
+    (by rw [Polynomial.coe_zero, add_zero])
+    (by rw [Polynomial.coe_zero, add_zero]; exact heq.symm)).1
+
+/-- Over a complete ultrametric norm-one ring, divisibility of a polynomial `P` by a polynomial `Q`
+with invertible leading coefficient in the subring of entire power series is equivalent to ordinary
+polynomial divisibility `Q ∣ P`. -/
+@[simp]
+theorem coe_subring_dvd_iff {Q P : Polynomial R} (hQ : IsUnit Q.leadingCoeff) :
+    IsEntire.polynomialHom Q ∣ IsEntire.polynomialHom P ↔ Q ∣ P := by
+  refine ⟨?_, ?_⟩
+  · set c := Ring.inverse Q.leadingCoeff
+    have hc : c * Q.leadingCoeff = 1 := Ring.inverse_mul_cancel _ hQ
+    set Q₁ : Polynomial R := Polynomial.C c * Q
+    have hq₁ : Q₁.Monic := Polynomial.monic_C_mul_of_mul_leadingCoeff_eq_one hc
+    rintro ⟨⟨G, hG⟩, hPG⟩
+    replace hG : G.IsEntire := IsEntire.mem_subring.mp hG
+    have hPG' : (P : R⟦X⟧) = (Q₁ : R⟦X⟧) * (PowerSeries.C Q.leadingCoeff * G) := by
+      have h1 : (P : R⟦X⟧) = (Q : R⟦X⟧) * G := by
+        simpa only [Subring.coe_mul, IsEntire.coe_polynomialHom] using congrArg Subtype.val hPG
+      have h2 : (Q₁ : R⟦X⟧) * PowerSeries.C Q.leadingCoeff = (Q : R⟦X⟧) := by
+        calc (Q₁ : R⟦X⟧) * PowerSeries.C Q.leadingCoeff
+            = PowerSeries.C (c * Q.leadingCoeff) * (Q : R⟦X⟧) := by
+              simp only [Q₁, Polynomial.coe_mul, Polynomial.coe_C, map_mul]; ring
+          _ = (Q : R⟦X⟧) := by rw [hc, map_one, one_mul]
+      rw [h1, ← h2, mul_assoc]
+    have hdiv := congrArg (fun F : R⟦X⟧ ↦ F.divByMonic Q₁) hPG'
+    rw [PowerSeries.divByMonic_coe P hq₁,
+      ((isEntire_C Q.leadingCoeff).mul hG).coe_mul_divByMonic_cancel_left hq₁] at hdiv
+    have hPK : P = Q₁ * (P /ₘ Q₁) :=
+      Polynomial.coe_inj.mp (by rw [Polynomial.coe_mul, hdiv, ← hPG'])
+    exact ⟨Polynomial.C c * (P /ₘ Q₁), by simpa only [Q₁, mul_assoc, mul_left_comm] using hPK⟩
+  · rintro ⟨K, rfl⟩
+    exact ⟨IsEntire.polynomialHom K, map_mul IsEntire.polynomialHom Q K⟩
+
+/-- Over a complete ultrametric norm-one ring, if `Q` has invertible leading coefficient, `Q`
+divides `P` in the subring of entire power series, `P.natDegree ≤ Q.natDegree`, and `P` and `Q`
+share a left-regular coefficient `P.coeff k = Q.coeff k`, then `P = Q`. -/
+theorem eq_of_coe_dvd_of_natDegree_le {Q P : Polynomial R} (hQ : IsUnit Q.leadingCoeff)
+    (hdvd : IsEntire.polynomialHom Q ∣ IsEntire.polynomialHom P)
+    (hdeg : P.natDegree ≤ Q.natDegree) {k : ℕ} (hQk : IsLeftRegular (Q.coeff k))
+    (hk : P.coeff k = Q.coeff k) :
+    P = Q :=
+  Polynomial.eq_of_dvd_of_natDegree_le_of_coeff_eq hQ ((coe_subring_dvd_iff hQ).mp hdvd) hdeg hQk hk
 
 end TauCeti.PowerSeries

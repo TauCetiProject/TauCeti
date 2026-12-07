@@ -99,7 +99,7 @@ theorem typeAShellEquiv_cartan_single (k : Fin r) :
 /-- The root vector of a root goes to the signed matrix unit of its pair of indices. -/
 theorem typeAShellEquiv_root (a : (CartanMatrix.A r).normTwoShell) :
     typeAShellEquiv r (root _ a) =
-      specialLinearSignedRoot r ℤ _ _ ((typeANormTwoShellEquiv r).symm a).2 := by
+      specialLinearSignedRoot r ℤ _ _ ((typeANormTwoShellEquiv r).symm a).property := by
   rw [← basis_inr, typeAShellEquiv, Module.Basis.equiv_apply, Equiv.sumCongr_apply, Sum.map_inr,
     specialLinearRootBasis_inr]
 
@@ -145,7 +145,7 @@ theorem coe_typeAShellEquiv_cartan (h : Fin r → ℤ) :
       have hcol : typeASimpleRootMatrix r *ᵥ Pi.single k 1 =
           Pi.single k.castSucc 1 - Pi.single k.succ 1 := by
         rw [← typeAPairRoot_castSucc_succ, typeASimpleRootMatrix_mulVec_typeAPairRoot]
-      simp only [LinearMap.comp_apply, Pi.basisFun_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, Pi.basisFun_apply, LinearEquiv.coe_toLinearMap,
         typeAShellEquiv_cartan_single, Submodule.subtype_apply, specialLinearCorootBasis_apply,
         val_singleSubSingle, diagonalLinearMap_apply, mulVecLin_apply, hcol]
       rw [← diagonal_single k.castSucc (1 : ℤ), ← diagonal_single k.succ (1 : ℤ)]
@@ -316,7 +316,7 @@ theorem typeAShellEquiv_lie (x y : ShellLieAlgebra (CartanMatrix.A r)) :
         (typeAShellEquiv r).toLinearMap := by
     refine (ShellLieAlgebra.basis _).ext fun i ↦ (ShellLieAlgebra.basis _).ext fun j ↦ ?_
     simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, bracketBilin_apply_apply,
-      LieHom.coe_toLinearMap, LieAlgebra.ad_apply, LinearEquiv.coe_coe]
+      LieHom.coe_toLinearMap, LieAlgebra.ad_apply, LinearEquiv.coe_toLinearMap]
     rcases i with i | a <;> rcases j with j | b
     · simp only [basis_inl, cartan_lie_cartan, map_zero, typeAShellEquiv_cartan_single]
       exact (lie_specialLinearCoroot_eq_zero r ℤ i j).symm

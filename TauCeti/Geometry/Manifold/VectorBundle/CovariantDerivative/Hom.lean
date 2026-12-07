@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.Hom
+public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 
 /-!
@@ -16,8 +17,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 Connections on `V` and `W` induce a connection on the native bundle `Hom(V, W)`.
 Its evaluation rule is `((∇ A)(X)) s = ∇_X (A s) - A (∇_X s)`.
 This rule uniquely determines the induced connection on differentiable sections,
-and makes the identity endomorphism parallel. Iterating this construction supplies
-the connections on covariant tensors needed to differentiate curvature.
+and makes the identity endomorphism parallel. Changing the connections on `V` and `W` changes
+it by their difference tensors (`CovariantDerivative.hom_apply_sub_hom_apply`). Iterating this
+construction supplies the connections on covariant tensors needed to differentiate curvature,
+with bilinear evaluation rule `CovariantDerivative.hom_hom_apply`.
 
 The source bundle has finite rank; the target bundle need not. The construction
 uses Mathlib's tensoriality criterion, rather than a choice of bundle frame.
@@ -150,6 +153,26 @@ theorem hom_apply {A : Π x : M, V x →L[𝕜] W x} {s : Π x : M, V x} {x : M}
       covW (fun y ↦ A y (s y)) x v - A x (covV s x v) :=
   homValue_apply covV covW hA hs v
 
+/-- **Leibniz rule for a homomorphism applied to a section.** For a differentiable homomorphism
+`A` and a differentiable section `s`, `∇_v (A s) = (∇_v A) s + A (∇_v s)`. -/
+theorem covariantDerivative_clm_apply {A : Π x : M, V x →L[𝕜] W x} {s : Π x : M, V x} {x : M}
+    (hA : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun z ↦ V z →L[𝕜] W z) y (A y)) x)
+    (hs : MDiffAt (T% s) x) (v : TangentSpace I x) :
+    covW (fun y ↦ A y (s y)) x v = covV.hom covW A x v (s x) + A x (covV s x v) := by
+  rw [hom_apply covV covW hA hs v, sub_add_cancel]
+
+/-- **A parallel homomorphism commutes with covariant differentiation.** If the homomorphism `A`
+is parallel at `x`, then `∇_v (A s) = A (∇_v s)` for every section `s` differentiable at `x`. -/
+theorem covariantDerivative_clm_apply_of_hom_eq_zero {A : Π x : M, V x →L[𝕜] W x}
+    {s : Π x : M, V x} {x : M}
+    (hA : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun z ↦ V z →L[𝕜] W z) y (A y)) x)
+    (hs : MDiffAt (T% s) x) (hpar : covV.hom covW A x = 0) (v : TangentSpace I x) :
+    covW (fun y ↦ A y (s y)) x v = A x (covV s x v) := by
+  rw [covariantDerivative_clm_apply covV covW hA hs v, hpar]
+  simp
+
 /-- Evaluate the induced Hom connection on a fibre vector using its local extension. -/
 theorem hom_apply_eq_extend {A : Π x : M, V x →L[𝕜] W x} {x : M}
     (hA : MDiffAt
@@ -187,6 +210,70 @@ theorem hom_eq_of_apply {A : Π x : M, V x →L[𝕜] W x} {x : M}
     (E := fun z ↦ V z →L[𝕜] V z) y (ContinuousLinearMap.id 𝕜 (V y))) x
   · simpa using hom_apply covV covV hA (mdifferentiableAt_extend I F u) v
   · simp [hom_eq_zero_of_not_mdifferentiableAt covV covV hA]
+
+/-- The covariant derivative of the complementary endomorphism field `1 - P` is `-∇P`. -/
+@[simp] theorem hom_one_sub (P : Π x : M, V x →L[𝕜] V x) (x : M) :
+    covV.hom covV (1 - P) x = -covV.hom covV P x := by
+  have h1 : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[𝕜] F) (E := fun z ↦ V z →L[𝕜] V z) y
+      ((1 : Π x : M, V x →L[𝕜] V x) y)) x :=
+    (TauCeti.contMDiff_id_endomorphism (n := 1)).mdifferentiableAt one_ne_zero
+  by_cases hP : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[𝕜] F) (E := fun z ↦ V z →L[𝕜] V z) y (P y)) x
+  · rw [(covV.hom covV).isCovariantDerivativeOnUniv.sub h1 hP]
+    simp [Pi.one_def, ContinuousLinearMap.one_def]
+  · have hQ : ¬ MDiffAt (fun y ↦ TotalSpace.mk' (F →L[𝕜] F) (E := fun z ↦ V z →L[𝕜] V z) y
+        ((1 - P) y)) x := fun hQ ↦ hP (by simpa using mdifferentiableAt_sub_section h1 hQ)
+    simp [hom_eq_zero_of_not_mdifferentiableAt covV covV hP,
+      hom_eq_zero_of_not_mdifferentiableAt covV covV hQ]
+
+section Difference
+
+variable [FiniteDimensional 𝕜 G] [ContMDiffVectorBundle 1 G W I]
+
+/-- **Changing the connections changes the induced Hom connection by the difference tensors.**
+For a differentiable Hom section `A`, replacing `covV` and `covW` by `covV'` and `covW'` changes
+`(∇_v A) u` by `Δ_W(A u, v) - A Δ_V(u, v)`, where `Δ_V` and `Δ_W` are the difference tensors
+`CovariantDerivative.difference` of the two pairs of connections. -/
+theorem hom_apply_sub_hom_apply (covV' : CovariantDerivative I F V)
+    (covW' : CovariantDerivative I G W) {A : Π x : M, V x →L[𝕜] W x} {x : M}
+    (hA : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[𝕜] G) (E := fun z ↦ V z →L[𝕜] W z) y (A y)) x)
+    (v : TangentSpace I x) (u : V x) :
+    covV.hom covW A x v u - covV'.hom covW' A x v u =
+      covW.difference covW' x (A x u) v - A x (covV.difference covV' x u v) := by
+  have hs := mdifferentiableAt_extend I F u
+  have hW := covW.difference_apply covW' (hA.clm_bundle_apply hs)
+  have hV := covV.difference_apply covV' hs
+  simp only [extend_apply_self] at hW hV
+  rw [hom_apply_eq_extend covV covW hA, hom_apply_eq_extend covV' covW' hA, hW, hV, sub_apply,
+    sub_apply, map_sub]
+  abel
+
+end Difference
+
+section Iterated
+
+variable [FiniteDimensional 𝕜 G] [ContMDiffVectorBundle 1 G W I]
+  {G' : Type*} [NormedAddCommGroup G'] [NormedSpace 𝕜 G']
+  {U : M → Type*} [TopologicalSpace (TotalSpace G' U)]
+  [∀ x, AddCommGroup (U x)] [∀ x, Module 𝕜 (U x)]
+  [∀ x, TopologicalSpace (U x)] [∀ x, IsTopologicalAddGroup (U x)]
+  [∀ x, ContinuousSMul 𝕜 (U x)] [FiberBundle G' U] [VectorBundle 𝕜 G' U]
+  (covU : CovariantDerivative I G' U)
+
+/-- Evaluation of the connection induced on the iterated Hom bundle `Hom(V, Hom(W, U))`, the
+bundle of bilinear maps `V × W → U`, on a differentiable section and two differentiable inputs:
+`(∇_v A)(s, r) = ∇_v (A(s, r)) - A(∇_v s, r) - A(s, ∇_v r)`. -/
+theorem hom_hom_apply {A : Π x : M, V x →L[𝕜] W x →L[𝕜] U x} {s : Π x : M, V x}
+    {r : Π x : M, W x} {x : M}
+    (hA : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[𝕜] G →L[𝕜] G')
+      (E := fun z ↦ V z →L[𝕜] W z →L[𝕜] U z) y (A y)) x)
+    (hs : MDiffAt (T% s) x) (hr : MDiffAt (T% r) x) (v : TangentSpace I x) :
+    covV.hom (covW.hom covU) A x v (s x) (r x) =
+      covU (fun y ↦ A y (s y) (r y)) x v - A x (covV s x v) (r x) - A x (s x) (covW r x v) := by
+  rw [hom_apply _ _ hA hs, sub_apply, hom_apply _ _ (hA.clm_bundle_apply hs) hr, sub_right_comm]
+
+end Iterated
 
 end General
 

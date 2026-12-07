@@ -61,6 +61,11 @@ theorem map_pow_sub_pow_le (v : Valuation R Γ₀) {x y : R} {c : Γ₀} (hx : v
     · rw [map_mul, pow_succ c, ← mul_assoc]
       gcongr
 
+/-- If `v x ≤ 1`, then `v (x ^ n - 1) ≤ v (x - 1)` for every `n : ℕ`. -/
+theorem map_pow_sub_one_le (v : Valuation R Γ₀) {x : R} (hx : v x ≤ 1) (n : ℕ) :
+    v (x ^ n - 1) ≤ v (x - 1) := by
+  simpa only [one_pow, mul_one] using v.map_pow_sub_pow_le (y := 1) hx v.map_one.le n
+
 /-- Raising a principal unit to a natural power of valuation one preserves its distance
 from one. -/
 @[simp] theorem map_one_add_pow_sub_one (v : Valuation R Γ₀) {x : R} (hx : v x < 1)
@@ -121,7 +126,7 @@ difference of integer powers, when the exponent has valuation one. -/
   have hy0 : y ≠ 0 := v.ne_zero_iff.mp hyv
   have hx : v (c / y) < 1 := by
     rw [v.map_div]
-    exact (div_lt_one₀ (zero_lt_iff.mpr hyv)).mpr hc
+    exact (div_lt_one₀ (pos_iff_ne_zero.mpr hyv)).mpr hc
   have he : y + c = y * (1 + c / y) := by field_simp
   have heq : (y + c) ^ n - y ^ n = y ^ n * ((1 + c / y) ^ n - 1) := by
     rw [he, mul_zpow]

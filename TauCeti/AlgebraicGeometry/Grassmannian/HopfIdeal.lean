@@ -30,6 +30,10 @@ base change (`Module.Grassmannian.hopfIdealLocus_map`). Over an affine open `U` 
 ideal of the closed subscheme is `hopfIdealLocus` of the point over `Γ(G(k, H), U)` classifying the
 inclusion of `U`.
 
+The closed subscheme commutes with base change along `Spec R' ⟶ Spec R`,
+because the ideal `hopfIdealLocus` of a point of the Grassmannian of `R' ⊗[R] H` agrees with that of
+its image in the Grassmannian of `H` (`IsBaseChange.hopfIdealLocus_grassmannianEquiv`).
+
 ## Main definitions
 
 * `Module.Grassmannian.schemeHopfIdealLocus R H k`: the ideal sheaf on `G(k, H)` of the closed
@@ -48,6 +52,17 @@ inclusion of `U`.
   two-sided Hopf ideal of `A ⊗[R] H`.
 * `Module.Grassmannian.isProper_subschemeι_schemeHopfIdealLocus_toSpec`: for `H` finite over `R`,
   the closed subscheme is proper over `Spec R`.
+* `Module.Grassmannian.comap_schemeIsoOfLinearEquiv_hom_schemeHopfIdealLocus`: along the
+  isomorphism `G(k, M) ≅ G(k, H)` induced by a linear equivalence `M ≃ₗ[R] H`, the closed
+  subscheme of Hopf ideals pulls back to the closed subscheme of `G(k, M)` cut out by the
+  Hopf-ideal condition on the transported points;
+  `Module.Grassmannian.comap_schemeIsoOfLinearEquiv_hom_schemeHopfIdealLocus_of_bialgEquiv`: along
+  an isomorphism of Hopf algebras it pulls back to the closed subscheme of Hopf ideals.
+* `Module.Grassmannian.comap_baseChangeHom_schemeHopfIdealLocus` and
+  `Module.Grassmannian.isPullback_baseChangeHom_schemeHopfIdealLocus`: **base change**; for
+  an `R`-algebra `R'`, the closed subscheme of Hopf ideals of
+  `G(k, R' ⊗[R] H)` over `Spec R'` is the base change of that of `G(k, H)` along
+  `Spec R' ⟶ Spec R`.
 
 ## References
 
@@ -118,8 +133,8 @@ by the inclusion into the Grassmannian scheme, is the morphism classifying `N`. 
 @[reassoc (attr := simp)]
 theorem schemeHopfIdealLocusHomEquiv_apply_comp_subschemeι {A : Type u} [CommRing A] [Algebra R A]
     (N : {N : G(k, A ⊗[R] H; A) // N.hopfIdealLocus = ⊥}) :
-    (schemeHopfIdealLocusHomEquiv R H k A N).1 ≫ (schemeHopfIdealLocus R H k).subschemeι =
-      toSchemeHom N.1 :=
+    (schemeHopfIdealLocusHomEquiv R H k A N).val ≫ (schemeHopfIdealLocus R H k).subschemeι =
+      toSchemeHom N.val :=
   schemeIdealLocusHomEquiv_apply_comp_subschemeι (R := R) (M := H) (k := k)
     (fun N ↦ N.hopfIdealLocus) hopfIdealLocus_map N
 
@@ -130,8 +145,8 @@ theorem toSchemeHom_schemeHopfIdealLocusHomEquiv_symm_apply {A : Type u} [CommRi
     [Algebra R A] (h : {h : Spec (.of A) ⟶ (schemeHopfIdealLocus R H k).subscheme //
       h ≫ (schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k =
         Spec.map (CommRingCat.ofHom (algebraMap R A))}) :
-    toSchemeHom ((schemeHopfIdealLocusHomEquiv R H k A).symm h).1 =
-      h.1 ≫ (schemeHopfIdealLocus R H k).subschemeι :=
+    toSchemeHom ((schemeHopfIdealLocusHomEquiv R H k A).symm h).val =
+      h.val ≫ (schemeHopfIdealLocus R H k).subschemeι :=
   toSchemeHom_schemeIdealLocusHomEquiv_symm_apply (R := R) (M := H) (k := k)
     (fun N ↦ N.hopfIdealLocus) hopfIdealLocus_map h
 
@@ -140,5 +155,68 @@ closed subscheme of the proper Grassmannian scheme. -/
 instance isProper_subschemeι_schemeHopfIdealLocus_toSpec [Module.Finite R H] :
     IsProper ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k) :=
   inferInstance
+
+/-- **Transport of the closed subscheme of Hopf ideals along a linear equivalence.** For an
+`R`-module `M` and a linear equivalence `e : M ≃ₗ[R] H`, the inverse image of the closed subscheme
+of Hopf ideals of `G(k, H)` along the isomorphism `G(k, M) ≅ G(k, H)` induced by `e` is the closed
+subscheme of `G(k, M)` cut out by the Hopf-ideal condition on the transported points. -/
+theorem comap_schemeIsoOfLinearEquiv_hom_schemeHopfIdealLocus {M : Type u} [AddCommGroup M]
+    [Module R M] (e : M ≃ₗ[R] H) :
+    (schemeHopfIdealLocus R H k).comap (schemeIsoOfLinearEquiv k e).hom =
+      schemeIdealLocus
+        (fun {A} _ _ N ↦ ((e.baseChange R A M H).grassmannianCongr N).hopfIdealLocus)
+        (fun f N ↦ by rw [← map_grassmannianCongr_baseChange, hopfIdealLocus_map]) :=
+  comap_schemeIsoOfLinearEquiv_hom_schemeIdealLocus e _ hopfIdealLocus_map
+
+/-- **The closed subscheme of Hopf ideals is invariant under isomorphisms of Hopf algebras.** For
+a bialgebra equivalence `e : H ≃ₐc[R] H'` of Hopf algebras over `R`, the inverse image of the
+closed subscheme of Hopf ideals of `G(k, H')` along the isomorphism `G(k, H) ≅ G(k, H')` induced
+by `e` is the closed subscheme of Hopf ideals of `G(k, H)`. -/
+@[simp]
+theorem comap_schemeIsoOfLinearEquiv_hom_schemeHopfIdealLocus_of_bialgEquiv {H' : Type u}
+    [Ring H'] [HopfAlgebra R H'] (e : H ≃ₐc[R] H') :
+    (schemeHopfIdealLocus R H' k).comap (schemeIsoOfLinearEquiv k e.toLinearEquiv).hom =
+      schemeHopfIdealLocus R H k := by
+  rw [comap_schemeIsoOfLinearEquiv_hom_schemeHopfIdealLocus, schemeHopfIdealLocus]
+  simp only [hopfIdealLocus_grassmannianCongr]
+
+end Module.Grassmannian
+
+namespace Module.Grassmannian
+
+section BaseChange
+
+variable {R R' : Type u} [CommRing R] [CommRing R'] [Algebra R R'] {H : Type u} [Ring H]
+  [HopfAlgebra R H] {k : ℕ}
+
+variable (R R' H k) in
+/-- **The closed subscheme of Hopf ideals is compatible with base change.** For a Hopf
+algebra `H` over `R` and an `R`-algebra `R'`, the inverse image of the closed subscheme of Hopf
+ideals of `G(k, H)` along `G(k, R' ⊗[R] H) ⟶ G(k, H)` is the closed subscheme of Hopf ideals of
+`G(k, R' ⊗[R] H)`. -/
+@[simp]
+theorem comap_baseChangeHom_schemeHopfIdealLocus :
+    (schemeHopfIdealLocus R H k).comap (baseChangeHom R R' H k) =
+      schemeHopfIdealLocus R' (R' ⊗[R] H) k :=
+  comap_baseChangeHom_schemeIdealLocus _ hopfIdealLocus_map _ hopfIdealLocus_map
+    hopfIdealLocus_baseChangeEquiv
+
+variable (R R' H k) in
+/-- **Base change of the closed subscheme of Hopf ideals.** For a Hopf algebra `H`
+over `R` and an `R`-algebra `R'`, the closed subscheme of Hopf ideals of `G(k, R' ⊗[R] H)`, as a
+scheme over `Spec R'`, is the base change along `Spec R' ⟶ Spec R` of the closed subscheme of Hopf
+ideals of `G(k, H)`, as a scheme over `Spec R`. -/
+theorem isPullback_baseChangeHom_schemeHopfIdealLocus :
+    IsPullback
+      (subschemeMap (schemeHopfIdealLocus R' (R' ⊗[R] H) k) (schemeHopfIdealLocus R H k)
+        (baseChangeHom R R' H k)
+        (le_map_iff_comap_le.2 (comap_baseChangeHom_schemeHopfIdealLocus R R' H k).le))
+      ((schemeHopfIdealLocus R' (R' ⊗[R] H) k).subschemeι ≫ toSpec R' (R' ⊗[R] H) k)
+      ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k)
+      (Spec.map (CommRingCat.ofHom (algebraMap R R'))) :=
+  isPullback_baseChangeHom_schemeIdealLocus _ hopfIdealLocus_map _ hopfIdealLocus_map
+    hopfIdealLocus_baseChangeEquiv
+
+end BaseChange
 
 end Module.Grassmannian

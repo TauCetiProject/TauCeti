@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.ValuativeCriterion
+public import TauCeti.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 public import TauCeti.AlgebraicGeometry.Scheme.FunctionField
-public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint
+public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
+import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 
 /-!
 # Proper integral curves over a field
@@ -20,7 +21,8 @@ A curve over a field is an integral scheme that is proper and one-dimensional ov
 Its function field is therefore an algebraic function field of one variable. The two-chart model
 of any algebraic function field provides a regular proper curve with that function field. A
 rational point of a curve is a point of codimension one, that is, the generic point of a prime
-divisor.
+divisor. A curve has more than one point, so it is not affine: an integral affine scheme proper
+over a field is a single point.
 -/
 
 public section
@@ -49,6 +51,25 @@ theorem isCurveOver_iff : X.IsCurveOver k ↔
   · rintro ⟨hI, hP, hdim⟩
     exact @IsCurveOver.mk X k _ _ hI hP hdim
 
+open Order TauCeti in
+variable (k) in
+/-- A proper integral scheme over a field `k` of Krull dimension at most one is either a curve
+over `k` or, being a point, finite over `k`. -/
+theorem isCurveOver_or_isFinite_of_topologicalKrullDim_le_one [IsIntegral X]
+    [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1) :
+    X.IsCurveOver k ∨ IsFinite (X ↘ Spec (.of k)) := by
+  have h0 : (0 : WithBot ℕ∞) ≤ topologicalKrullDim X :=
+    (WithBot.coe_le_coe.mpr (zero_le : (0 : ℕ∞) ≤ _)).trans
+      (coheight_le_topologicalKrullDim (Classical.arbitrary X))
+  rcases hX.eq_or_lt with hdim1 | hlt
+  · exact .inl (isCurveOver_iff.mpr ⟨inferInstance, inferInstance, hdim1⟩)
+  · have hdim0 : topologicalKrullDim X = 0 :=
+      le_antisymm (ENat.WithBot.lt_add_one_iff (m := 0).mp (by simpa using hlt)) h0
+    have hsub : Subsingleton X := topologicalKrullDim_eq_zero_iff_subsingleton.mp hdim0
+    have : LocallyQuasiFinite (X ↘ Spec (.of k)) :=
+      LocallyQuasiFinite.of_finite_preimage_singleton (X ↘ Spec (.of k)) fun _ ↦ Set.toFinite _
+    exact .inr (.of_locallyQuasiFinite _)
+
 /-- The function field of a curve over `k` is an algebraic function field of one variable. -/
 theorem IsCurveOver.isFunctionField [X.IsCurveOver k] :
     TauCeti.IsFunctionField k X.functionField := by
@@ -59,6 +80,19 @@ theorem IsCurveOver.isFunctionField [X.IsCurveOver k] :
 theorem IsCurveOver.coheight_le_one [X.IsCurveOver k] (x : X) : Order.coheight x ≤ 1 := by
   exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim x).trans
     (IsCurveOver.topologicalKrullDim_eq_one k).le
+
+variable (k X) in
+/-- A curve over a field has at least two points. -/
+theorem IsCurveOver.nontrivial [X.IsCurveOver k] : Nontrivial X := by
+  apply TauCeti.nontrivial_of_topologicalKrullDim_pos
+  rw [IsCurveOver.topologicalKrullDim_eq_one k]
+  decide
+
+variable (k X) in
+/-- A curve over a field is not affine. -/
+theorem IsCurveOver.not_isAffine [X.IsCurveOver k] : ¬ IsAffine X := fun _ ↦
+  have := IsCurveOver.nontrivial k X
+  not_subsingleton X (X ↘ Spec (.of k)).subsingleton_of_isAffine_of_universallyClosed
 
 variable (k X) in
 /-- A curve over a field is a Noetherian scheme. -/
