@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Basic
 public import TauCeti.RingTheory.Polynomial.Eulerian
 import Mathlib.Analysis.Calculus.Deriv.Add
 import TauCeti.Analysis.SpecialFunctions.Eulerian
+import TauCeti.Topology.Algebra.Ring.Basic
 
 /-!
 # Rational formulas for nonpositive polylogarithms
@@ -79,7 +80,8 @@ theorem tendsto_one_sub_pow_mul_polylog_neg_nat_nhdsNE_one (r : ℕ) :
 /-- Totalisation at the pole never makes a nonpositive polylogarithm continuous there. -/
 theorem not_continuousAt_polylog_neg_nat_one (r : ℕ) :
     ¬ ContinuousAt (polylog (-(r : ℤ))) 1 := by
-  exact not_continuousAt_of_tendsto_one_sub_pow_mul
+  exact not_continuousAt_of_tendsto_mul_nhdsNE (g := fun z : ℂ ↦ (1 - z) ^ (r + 1))
+    ((continuous_const.sub continuous_id).pow _).continuousAt (by simp)
     (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero r))
     (tendsto_one_sub_pow_mul_polylog_neg_nat_nhdsNE_one r)
 

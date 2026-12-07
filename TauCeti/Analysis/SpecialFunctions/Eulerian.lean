@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Topology.Algebra.Ring.Basic
 
 /-!
 # Shifted Euler operator on `(1 - z)⁻¹` and nonpositive rational forms
@@ -117,20 +118,6 @@ theorem tendsto_one_sub_pow_mul_iterate_shiftedEulerOp_inv_one_sub_nhdsNE_one (m
   have : 1 - z ≠ 0 := sub_ne_zero.mpr hne.symm
   rw [iterate_shiftedEulerOp_inv_one_sub_of_ne_one m hne c]; field_simp
 
-private theorem not_continuousAt_iterate_shiftedEulerOp_inv_one_sub_one (m : ℕ) (c : ℂ) :
-    ¬ ContinuousAt (((shiftedEulerOp c)^[m]) (fun w => (1 - w)⁻¹)) 1 := by
-  intro hc
-  have hcont : ContinuousAt
-      (fun z : ℂ => (1 - z) ^ (m + 1) * ((shiftedEulerOp c)^[m]) (fun w => (1 - w)⁻¹) z) 1 :=
-    ((continuous_const.sub continuous_id).pow (m + 1)).continuousAt.mul hc
-  have hzero : Tendsto
-      (fun z : ℂ => (1 - z) ^ (m + 1) * ((shiftedEulerOp c)^[m]) (fun w => (1 - w)⁻¹) z)
-      (𝓝[≠] 1) (𝓝 0) := by
-    simpa using hcont.tendsto.mono_left (nhdsWithin_le_nhds (a := (1 : ℂ)) (s := {1}ᶜ))
-  exact (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m) : (m.factorial : ℂ) ≠ 0)
-    (tendsto_nhds_unique hzero
-      (tendsto_one_sub_pow_mul_iterate_shiftedEulerOp_inv_one_sub_nhdsNE_one m c)).symm
-
 /-- Closed rational form of the `m`-fold shifted Euler derivative of `(1 - w)⁻¹` for all `z, c : ℂ`,
 including at the totalized pole `z = 1` where both sides vanish. -/
 theorem iterate_shiftedEulerOp_inv_one_sub (m : ℕ) (z c : ℂ) :
@@ -143,7 +130,10 @@ theorem iterate_shiftedEulerOp_inv_one_sub (m : ℕ) (z c : ℂ) :
     | succ m ih =>
       rw [Function.iterate_succ_apply', shiftedEulerOp_apply, deriv_zero_of_not_differentiableAt
         (mt DifferentiableAt.continuousAt
-          (not_continuousAt_iterate_shiftedEulerOp_inv_one_sub_one m c)), ih]
+          (not_continuousAt_of_tendsto_mul_nhdsNE (g := fun z : ℂ ↦ (1 - z) ^ (m + 1))
+            ((continuous_const.sub continuous_id).pow (m + 1)).continuousAt (by simp)
+            (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m))
+            (tendsto_one_sub_pow_mul_iterate_shiftedEulerOp_inv_one_sub_nhdsNE_one m c))), ih]
       simp
   · exact iterate_shiftedEulerOp_inv_one_sub_of_ne_one m hz c
 

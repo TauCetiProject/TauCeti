@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Ring.Basic
+import Mathlib.Topology.Separation.Hausdorff
 
 /-!
 # Induced and infimum topological ring structures, continuous ring projections
@@ -20,6 +21,11 @@ not-necessarily-unital, not-necessarily-associative rings:
   ring topology along a ring homomorphism yields a ring topology.
 * `TauCeti.isTopologicalRing_sInf`, `TauCeti.isTopologicalRing_iInf`, and
   `TauCeti.isTopologicalRing_inf`: infima of ring topologies are ring topologies.
+
+It also records a pole criterion: a function `f` for which a factor `g` tending to `0` makes
+`g * f` tend to a nonzero limit is not continuous at the point
+(`TauCeti.not_continuousAt_of_tendsto_zero_of_tendsto_mul`, and the version along punctured
+neighbourhoods `TauCeti.not_continuousAt_of_tendsto_mul_nhdsNE`).
 
 It also states continuity of the bundled projections `RingHom.fst` and `RingHom.snd`
 (`RingHom.continuous_fst`, `RingHom.continuous_snd`), for use where continuity of a bundled ring
@@ -72,6 +78,29 @@ theorem isTopologicalRing_inf {R : Type*} [NonUnitalNonAssocRing R]
   rw [inf_eq_iInf]
   refine isTopologicalRing_iInf fun b ↦ ?_
   cases b <;> assumption
+
+open Filter Topology in
+/-- Pole criterion: if `g` tends to `0` along a filter `l` finer than the neighbourhoods of `a`,
+while `g * f` tends to a nonzero limit along `l`, then `f` is not continuous at `a`, whatever value
+it takes there. -/
+theorem not_continuousAt_of_tendsto_zero_of_tendsto_mul {X R : Type*} [TopologicalSpace X]
+    [MulZeroClass R] [TopologicalSpace R] [ContinuousMul R] [T2Space R] {f g : X → R} {a : X}
+    {l : Filter X} [l.NeBot] (hl : l ≤ 𝓝 a) (hg : Tendsto g l (𝓝 0)) {c : R} (hc : c ≠ 0)
+    (h : Tendsto (fun x ↦ g x * f x) l (𝓝 c)) : ¬ ContinuousAt f a := by
+  intro hf
+  have h0 := hg.mul (hf.tendsto.mono_left hl)
+  rw [zero_mul] at h0
+  exact hc (tendsto_nhds_unique h h0)
+
+open Filter Topology in
+/-- The pole criterion along punctured neighbourhoods: if `g` is continuous at `a` with `g a = 0`
+and `g * f` tends to a nonzero limit along `𝓝[≠] a`, then `f` is not continuous at `a`. -/
+theorem not_continuousAt_of_tendsto_mul_nhdsNE {X R : Type*} [TopologicalSpace X]
+    [MulZeroClass R] [TopologicalSpace R] [ContinuousMul R] [T2Space R] {f g : X → R} {a : X}
+    [(𝓝[≠] a).NeBot] (hg : ContinuousAt g a) (hga : g a = 0) {c : R} (hc : c ≠ 0)
+    (h : Tendsto (fun x ↦ g x * f x) (𝓝[≠] a) (𝓝 c)) : ¬ ContinuousAt f a :=
+  not_continuousAt_of_tendsto_zero_of_tendsto_mul nhdsWithin_le_nhds
+    (hga ▸ hg.tendsto.mono_left nhdsWithin_le_nhds) hc h
 
 end TauCeti
 
