@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Transport
+import TauCeti.Topology.PathComponent
 
 /-!
 # Homological orientations of manifolds
@@ -29,7 +30,9 @@ On a connected manifold an orientation is determined by its value at a single po
 orientation or exactly the two orientations `o` and `-o`
 (`TauCeti.HomologicalOrientation.eq_or_eq_neg`, `TauCeti.HomologicalOrientation.neg_ne`). A
 simply connected manifold is orientable: a local orientation at one point extends uniquely to an
-orientation (`TauCeti.HomologicalOrientation.ofSimplyConnectedSpace`).
+orientation (`TauCeti.HomologicalOrientation.ofSimplyConnectedSpace`). On a totally disconnected
+space the only path classes are the identities, so every family of local orientations is an
+orientation (`TauCeti.HomologicalOrientation.ofTotallyDisconnected`).
 
 ## Main definitions
 
@@ -40,6 +43,8 @@ orientation (`TauCeti.HomologicalOrientation.ofSimplyConnectedSpace`).
   depend on the path.
 * `TauCeti.HomologicalOrientation.ofSimplyConnectedSpace`: the orientation of a simply connected
   manifold extending a given local orientation.
+* `TauCeti.HomologicalOrientation.ofTotallyDisconnected`: on a totally disconnected space, a family
+  of local orientations is a homological orientation.
 * `TauCeti.HomologicalOrientation.localOrientationEquiv`: `ℤ ≃ₗ[ℤ] H_d(M, M ∖ {x}; ℤ)`, sending
   `1` to the local orientation `o x`.
 
@@ -246,6 +251,33 @@ theorem nonempty_of_simplyConnectedSpace (hd : finrank ℝ E = d) :
   exact ⟨ofSimplyConnectedSpace x (LocalOrientation.nonempty hd x).some⟩
 
 end SimplyConnected
+
+section TotallyDisconnected
+
+variable [TotallyDisconnectedSpace M]
+
+/-- **On a totally disconnected space every family of local orientations is a homological
+orientation**: every path is constant, so the only path classes are the identities, along which
+transport is the identity. -/
+def ofTotallyDisconnected
+    (o : ∀ x : M, LocalOrientation M x d) : HomologicalOrientation M E d where
+  toFun := o
+  localOrientationTransport_toFun' {x y} f := by
+    rcases x with ⟨x⟩
+    rcases y with ⟨y⟩
+    induction f using Path.Homotopic.Quotient.ind with
+    | mk γ =>
+      obtain rfl : x = y := Joined.eq_of_totallyDisconnectedSpace ⟨γ⟩
+      obtain rfl : γ = Path.refl x := Subsingleton.elim _ _
+      exact congrArg (fun e ↦ e (o x))
+        (localOrientationTransport_id M E d (FundamentalGroupoid.mk x))
+
+@[simp]
+theorem ofTotallyDisconnected_apply (o : ∀ x : M, LocalOrientation M x d) (x : M) :
+    ofTotallyDisconnected (E := E) o x = o x :=
+  (rfl)
+
+end TotallyDisconnected
 
 end HomologicalOrientation
 
