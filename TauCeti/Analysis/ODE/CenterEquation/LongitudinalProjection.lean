@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import TauCeti.Analysis.InnerProductSpace.Projection.Deriv
+public import TauCeti.Analysis.ODE.CenterEquation.TailWeight
 import TauCeti.Analysis.Asymptotics.Lemmas
 
 /-!
@@ -37,6 +38,10 @@ This file shows that, under the fold estimates, the term `σ Π_L' ξ` costs not
 
 The statements take `v` and `v'` as arbitrary functions with these growth rates; no
 differentiability is needed for the bounds themselves.
+
+For the weight `σ = TauCeti.tailWeight v c a` of the whole line, constant `c` near `-∞`, the bound
+`σ ‖Π_L'‖ ≤ K σ^{1/2}` holds everywhere for a `C¹` velocity that never vanishes, once also
+`v' = O(v)` at `-∞` (`TauCeti.exists_forall_tailWeight_mul_norm_deriv_starProjection_le`).
 -/
 
 public section
@@ -131,5 +136,66 @@ theorem exists_eventually_forall_inv_norm_mul_norm_starProjectionSpanSingletonFD
           ‖γ s‖⁻¹ * ‖(ℝ ∙ γ s).starProjection ξ'‖ := by ring
     _ ≤ C * √‖γ s‖⁻¹ * ‖ξ‖ + ‖γ s‖⁻¹ * ‖(ℝ ∙ γ s).starProjection ξ'‖ := by gcongr
     _ = _ := add_comm _ _
+
+/-- **The longitudinal projection varies slowly for the tail weight.** Let `γ` be `C¹` and never
+vanish, with `‖γ s‖ ≍ s⁻²` and `γ' = O(s⁻³)` as `s → ∞`, and `γ' = O(γ)` as `s → -∞`. Then the
+projection `Π(s)` onto `ℝ ∙ γ s` satisfies `σ ‖Π'‖ ≤ K σ^{1/2}` on the whole line for the tail
+weight `σ = TauCeti.tailWeight γ c a` and some constant `K`: at `+∞` this is
+`TauCeti.isBigO_inv_norm_smul_starProjectionSpanSingletonFDeriv_sqrt`, at `-∞` the weight is
+constant and `‖Π'‖ ≤ ‖γ'‖ / ‖γ‖` is bounded, and `σ^{1/2} ‖Π'‖` is continuous in between. -/
+theorem exists_forall_tailWeight_mul_norm_deriv_starProjection_le {γ : ℝ → E} {c a : ℝ}
+    (hγ : ContDiff ℝ 1 γ) (hne : ∀ s, γ s ≠ 0) (hc : 0 < c)
+    (hfold : (fun s ↦ ‖γ s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
+    (hfold' : deriv γ =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) (hbot : deriv γ =O[atBot] γ) :
+    ∃ K, ∀ s, tailWeight γ c a s * ‖deriv (fun s ↦ (ℝ ∙ γ s).starProjection) s‖ ≤
+      K * √(tailWeight γ c a s) := by
+  have hpos (s : ℝ) : 0 < tailWeight γ c a s := tailWeight_pos hc (fun s _ ↦ hne s) s
+  have hderiv (s : ℝ) : deriv (fun s ↦ (ℝ ∙ γ s).starProjection) s =
+      starProjectionSpanSingletonFDeriv (γ s) (deriv γ s) :=
+    ((hγ.differentiable one_ne_zero s).hasDerivAt.starProjection_span_singleton (hne s)).deriv
+  -- `σ^{1/2} ‖Π'‖` is continuous and bounded at both ends
+  have hcont : Continuous fun s ↦
+      √(tailWeight γ c a s) * ‖deriv (fun s ↦ (ℝ ∙ γ s).starProjection) s‖ :=
+    (contDiff_tailWeight hγ fun s _ ↦ hne s).continuous.sqrt.mul
+      ((hγ.starProjection_span_singleton hne).continuous_deriv le_rfl).norm
+  have hbot' : (fun s ↦ √(tailWeight γ c a s) * ‖deriv (fun s ↦ (ℝ ∙ γ s).starProjection) s‖)
+      =O[atBot] fun _ ↦ (1 : ℝ) := by
+    obtain ⟨C, hC⟩ := hbot.bound
+    refine IsBigO.of_bound (√c * C) ?_
+    filter_upwards [hC, eventually_le_atBot a] with s hs hsa
+    rw [norm_one, mul_one, Real.norm_of_nonneg (by positivity), tailWeight_of_le hsa, hderiv]
+    calc √c * ‖starProjectionSpanSingletonFDeriv (γ s) (deriv γ s)‖
+        ≤ √c * (‖deriv γ s‖ / ‖γ s‖) := by
+          gcongr
+          exact norm_starProjectionSpanSingletonFDeriv_apply_le _ _
+      _ ≤ √c * C := by
+          gcongr
+          rw [div_le_iff₀ (norm_pos_iff.2 (hne s))]
+          exact hs
+  have htop' : (fun s ↦ √(tailWeight γ c a s) * ‖deriv (fun s ↦ (ℝ ∙ γ s).starProjection) s‖)
+      =O[atTop] fun _ ↦ (1 : ℝ) := by
+    obtain ⟨C, hC⟩ :=
+      (isBigO_inv_norm_smul_starProjectionSpanSingletonFDeriv_sqrt hfold.2 hfold.1 hfold').bound
+    refine IsBigO.of_bound C ?_
+    filter_upwards [hC, eventually_ge_atTop (a + 1)] with s hs hsa
+    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 (norm_nonneg _)),
+      Real.norm_of_nonneg (Real.sqrt_nonneg _)] at hs
+    rw [norm_one, mul_one, Real.norm_of_nonneg (by positivity), tailWeight_of_add_one_le hsa,
+      hderiv]
+    -- divide `σ ‖Π'‖ ≤ C σ^{1/2}` by `σ^{1/2} > 0`
+    have hr : 0 < √‖γ s‖⁻¹ := Real.sqrt_pos.2 (inv_pos.2 (norm_pos_iff.2 (hne s)))
+    refine le_of_mul_le_mul_left ?_ hr
+    rw [← mul_assoc, Real.mul_self_sqrt (inv_nonneg.2 (norm_nonneg _)), mul_comm _ C]
+    exact hs
+  obtain ⟨K, hK⟩ := hcont.exists_forall_norm_le_of_isBigO_one hbot' htop'
+  refine ⟨K, fun s ↦ ?_⟩
+  have h := hK s
+  rw [Real.norm_of_nonneg (by positivity)] at h
+  calc tailWeight γ c a s * ‖deriv (fun s ↦ (ℝ ∙ γ s).starProjection) s‖
+      = √(tailWeight γ c a s) *
+          (√(tailWeight γ c a s) * ‖deriv (fun s ↦ (ℝ ∙ γ s).starProjection) s‖) := by
+        rw [← mul_assoc, Real.mul_self_sqrt (hpos s).le]
+    _ ≤ √(tailWeight γ c a s) * K := by gcongr
+    _ = K * √(tailWeight γ c a s) := mul_comm _ _
 
 end TauCeti

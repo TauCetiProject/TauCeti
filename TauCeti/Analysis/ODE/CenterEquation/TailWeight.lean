@@ -354,4 +354,40 @@ theorem isBigO_deriv_sqrt_tailWeight (hγd : ∀ᶠ s in atTop, HasDerivAt γ (�
   · filter_upwards [eventually_gt_atTop 0] with s hs
     field_simp
 
+/-- **The square root of the tail weight varies slowly.** If `γ` is `C¹` and never vanishes,
+`‖γ s‖ ≍ s⁻²` and `γ' = O(s⁻³)` as `s → ∞`, then `|(σ^{1/2})'| ≤ K σ^{1/2}` on the whole line for
+some constant `K`: the derivative vanishes on `(-∞, a)`, where `σ` is constant, is bounded at `+∞`
+(`TauCeti.isBigO_deriv_sqrt_tailWeight`) while `σ^{1/2}` grows, and the ratio
+`(σ^{1/2})' / σ^{1/2}` is continuous in between. -/
+theorem exists_forall_abs_deriv_sqrt_tailWeight_le (hγ : ContDiff ℝ 1 γ) (hne : ∀ s, γ s ≠ 0)
+    (hc : 0 < c) (hfold : (fun s ↦ ‖γ s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
+    (hfold' : deriv γ =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :
+    ∃ K, ∀ s, |deriv (fun s ↦ √(tailWeight γ c a s)) s| ≤ K * √(tailWeight γ c a s) := by
+  have hpos (s : ℝ) : 0 < √(tailWeight γ c a s) :=
+    Real.sqrt_pos.2 (tailWeight_pos hc (fun s _ ↦ hne s) s)
+  have hρ : ContDiff ℝ 1 fun s ↦ √(tailWeight γ c a s) :=
+    (contDiff_tailWeight hγ fun s _ ↦ hne s).sqrt fun s ↦
+      (tailWeight_pos hc (fun s _ ↦ hne s) s).ne'
+  -- the ratio `(σ^{1/2})' / σ^{1/2}` is continuous and bounded at both ends
+  have hcont : Continuous fun s ↦ deriv (fun s ↦ √(tailWeight γ c a s)) s / √(tailWeight γ c a s) :=
+    (hρ.continuous_deriv (by norm_num)).div hρ.continuous fun s ↦ (hpos s).ne'
+  have hbot : (fun s ↦ deriv (fun s ↦ √(tailWeight γ c a s)) s / √(tailWeight γ c a s)) =O[atBot]
+      fun _ ↦ (1 : ℝ) := by
+    refine IsBigO.of_bound 0 ((eventually_lt_atBot a).mono fun s hs ↦ ?_)
+    have hloc : (fun s ↦ √(tailWeight γ c a s)) =ᶠ[𝓝 s] fun _ ↦ √c :=
+      (eventually_lt_nhds hs).mono fun r hr ↦ by simp [tailWeight_of_le hr.le]
+    simp [hloc.deriv_eq]
+  have htop : (fun s ↦ deriv (fun s ↦ √(tailWeight γ c a s)) s / √(tailWeight γ c a s)) =O[atTop]
+      fun _ ↦ (1 : ℝ) := by
+    have hd := isBigO_deriv_sqrt_tailWeight (c := c) (a := a)
+      (Eventually.of_forall fun s ↦ (hγ.differentiable (by norm_num) s).hasDerivAt) hfold hfold'
+    have hinv : (fun s ↦ (√(tailWeight γ c a s))⁻¹) =O[atTop] fun _ ↦ (1 : ℝ) :=
+      (isTheta_sqrt_tailWeight hfold).inv.1.trans (tendsto_inv_atTop_zero.isBigO_one ℝ)
+    simpa [div_eq_mul_inv] using hd.mul hinv
+  obtain ⟨K, hK⟩ := hcont.exists_forall_norm_le_of_isBigO_one hbot htop
+  refine ⟨K, fun s ↦ ?_⟩
+  have h := hK s
+  rw [Real.norm_eq_abs, abs_div, abs_of_pos (hpos s), div_le_iff₀ (hpos s)] at h
+  exact h
+
 end TauCeti

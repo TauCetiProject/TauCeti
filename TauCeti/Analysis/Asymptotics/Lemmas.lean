@@ -360,6 +360,23 @@ theorem IsBigO.isBigO_principal_Ici_of_continuousOn {ι E F : Type*} [LinearOrde
       fun x hx ↦ (norm_nonneg _).lt_of_ne' (hg0 x hx.1))
     fun b ↦ isCompact_Icc.exists_bound_of_continuousOn (hf.mono Set.Icc_subset_Ici_self)
 
+/-- **A continuous function on the line that is bounded at both ends is bounded.** If `f` is
+continuous and `f = O(1)` at `-∞` and at `+∞`, then `‖f x‖ ≤ C` for all `x`. -/
+theorem _root_.Continuous.exists_forall_norm_le_of_isBigO_one {E : Type*} [SeminormedAddGroup E]
+    {f : ℝ → E} (hf : Continuous f) (hbot : f =O[atBot] fun _ ↦ (1 : ℝ))
+    (htop : f =O[atTop] fun _ ↦ (1 : ℝ)) : ∃ C, ∀ x, ‖f x‖ ≤ C := by
+  obtain ⟨C₁, h₁⟩ := hbot.bound
+  obtain ⟨C₂, h₂⟩ := htop.bound
+  obtain ⟨a, ha⟩ := eventually_atBot.1 h₁
+  obtain ⟨b, hb⟩ := eventually_atTop.1 h₂
+  obtain ⟨C₃, h₃⟩ := (isCompact_Icc (a := a) (b := b)).exists_bound_of_continuousOn hf.continuousOn
+  refine ⟨max C₁ (max C₂ C₃), fun x ↦ ?_⟩
+  rcases le_or_gt x a with hx | hx
+  · exact ((ha x hx).trans_eq (by simp)).trans (le_max_left _ _)
+  rcases le_or_gt b x with hx' | hx'
+  · exact ((hb x hx').trans_eq (by simp)).trans (le_max_of_le_right (le_max_left _ _))
+  · exact (h₃ x ⟨hx.le, hx'.le⟩).trans (le_max_of_le_right (le_max_right _ _))
+
 /-- **A big-O bound at `a⁺` holds on a whole interval `(a, b]`, continuous version.** In a
 linear order with the order topology whose closed intervals are compact, if `f = O(g)` as
 `x → a⁺`, both functions take values in seminormed groups and are continuous on `(a, b]`, and `‖g‖`

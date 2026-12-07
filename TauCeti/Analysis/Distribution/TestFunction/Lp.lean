@@ -329,6 +329,18 @@ theorem norm_ambientToLp_sub (φ : 𝓓^{n}(Ω, F)) (g : Lp F p ν) :
     ‖ambientToLp 𝕜 p ν φ - g‖ = (eLpNorm (⇑φ - ⇑g) p ν).toReal := by
   rw [← dist_eq_norm, Lp.dist_def, eLpNorm_congr_ae ((coeFn_ambientToLp φ).sub .rfl)]
 
+/-- The `Lᵖ(ν)` norm of the class of a test function is the `Lᵖ(ν)` norm of the function. -/
+theorem norm_ambientToLp (φ : 𝓓^{n}(Ω, F)) :
+    ‖ambientToLp 𝕜 p ν φ‖ = (eLpNorm φ p ν).toReal := by
+  rw [ambientToLp_apply, Lp.norm_toLp]
+
+/-- A pointwise bound `‖φ x‖ ≤ c ‖ψ x‖` between test functions bounds the `Lᵖ(ν)` norms of their
+classes in the same way. -/
+theorem norm_ambientToLp_le_mul {φ ψ : 𝓓^{n}(Ω, F)} {c : ℝ} (h : ∀ x, ‖φ x‖ ≤ c * ‖ψ x‖) :
+    ‖ambientToLp 𝕜 p ν φ‖ ≤ c * ‖ambientToLp 𝕜 p ν ψ‖ :=
+  Lp.norm_le_mul_norm_of_ae_le_mul <| (coeFn_ambientToLp φ).mp <|
+    (coeFn_ambientToLp ψ).mono fun x hψ hφ ↦ by rw [hφ, hψ]; exact h x
+
 /-- A representative of the class in `Lᵖ(ν)` of the derivative `fderivCLM ℝ n k φ` of a test
 function, for `k + 1 ≤ n`, agrees almost everywhere with `fderiv ℝ φ`. -/
 theorem coeFn_ambientToLp_fderivCLM {k : ℕ∞} (hk : k + 1 ≤ n) (φ : 𝓓^{n}(Ω, F)) :
