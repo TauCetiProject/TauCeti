@@ -49,6 +49,16 @@ theorem normDet_sq_eq_norm_pow_mul_prod_of_inner_map_map_eq
     abs_of_nonneg (sq_nonneg f.normDet), norm_mul, norm_pow, List.norm_prod_map]
     using congrArg norm hdet
 
+/-- If the Gram pairing of `f` is given by `c • B`, its squared norm determinant is the
+norm of `B.det` times the dimension power of `‖c‖`. -/
+theorem normDet_sq_eq_norm_pow_mul_norm_det_of_inner_map_map_eq
+    (f : U →ₗ[𝕜] V) {c : 𝕜} {B : Module.End 𝕜 U}
+    (h : ∀ x y, inner 𝕜 (f x) (f y) = c * inner 𝕜 x (B y)) :
+    f.normDet ^ 2 = ‖c‖ ^ Module.finrank 𝕜 U * ‖B.det‖ := by
+  simpa only [List.map_cons, List.map_nil, List.prod_singleton] using
+    f.normDet_sq_eq_norm_pow_mul_prod_of_inner_map_map_eq (A := [B])
+      (by simpa only [List.prod_singleton] using h)
+
 /-- Compare the Gram determinants of two maps whose Gram operators factor along the same
 list of indices. The numbers `Z j` and `Z' j` are the absolute factor determinants rescaled
 by the same nonzero scale `a j`. These individual scales cancel from the quotient, leaving
@@ -110,9 +120,8 @@ theorem normDet_sq_mul_prod_norm_pow_eq_of_inner_map_map_eq :
       ‖c‖ ^ finrank 𝕜 U * ∏ j, (g j).normDet ^ 2 := by
   have hsingle (j : Fin m) : (g j).normDet ^ 2 =
       ‖a j‖ ^ finrank 𝕜 U * (‖q‖ ^ finrank 𝕜 U * ‖(A j).det‖) := by
-    simpa [hdim j, hdet j, norm_mul, mul_pow, mul_assoc] using
-      (g j).normDet_sq_eq_norm_pow_mul_prod_of_inner_map_map_eq
-        (A := [B j]) (c := a j * q) (by simpa using hg j)
+    rw [(g j).normDet_sq_eq_norm_pow_mul_norm_det_of_inner_map_map_eq (hg j), hdim j, hdet j,
+      norm_mul, mul_pow, mul_assoc]
   have hprod : (∏ j, (g j).normDet ^ 2) =
       (∏ j, ‖a j‖ ^ finrank 𝕜 U) *
         ((‖q‖ ^ finrank 𝕜 U) ^ m * ∏ j, ‖(A j).det‖) := by
@@ -174,9 +183,9 @@ theorem normDet_sq_div_eq_pow_mul_prod_of_inner_map_map_eq
     rw [← hprod, LinearMap.smul_apply, inner_smul_right, ← mul_assoc, hf t x y]
   have hlift (t : I) (j : Fin m) : (g t j).normDet ^ 2 =
       ‖a j‖ ^ finrank 𝕜 U * ‖(q t • A t j).det‖ := by
-    simpa [LinearMap.det_smul, hdim j, hdet t j, norm_mul, mul_pow, mul_assoc] using
-      (g t j).normDet_sq_eq_norm_pow_mul_prod_of_inner_map_map_eq
-        (A := [B t j]) (c := a j * q t) (by simpa using hg t j)
+    rw [(g t j).normDet_sq_eq_norm_pow_mul_norm_det_of_inner_map_map_eq (hg t j),
+      LinearMap.det_smul, hdim j, hdet t j]
+    simp only [norm_mul, norm_pow, mul_pow, mul_assoc]
   rw [Fin.prod_univ_def]
   exact (f i).normDet_sq_div_eq_pow_mul_prod (f i₀) (List.finRange m)
     (hchain i) (hchain i₀) (fun j _ ↦ pow_ne_zero _ (norm_ne_zero_iff.mpr (ha j)))

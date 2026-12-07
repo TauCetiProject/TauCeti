@@ -75,15 +75,12 @@ theorem exists_normDet_sq_div_eq_pow_mul_prod_of_hasNormUpToPower :
   simp only [norm_mul, mul_pow] at hprod
   have hc : c i₀ ≠ 0 :=
     norm_ne_zero_iff.mp (ne_zero_pow hd (left_ne_zero_of_mul (left_ne_zero_of_mul hprod)))
-  have hmodAbs : HasNormUpToPower N c (fun i ↦ |R i|) := by
-    obtain ⟨C, k, hk⟩ := hasNormUpToPower_iff.mp hmod
-    exact hasNormUpToPower_iff.mpr ⟨C, k, by simpa only [sq_abs] using hk⟩
-  obtain ⟨e, he⟩ := hmodAbs.exists_norm_div_eq hN hR₀ hc
+  obtain ⟨e, he⟩ := hmod.abs.exists_norm_div_eq hN hR₀ hc
   exact ⟨e, fun i ↦ by rw [hratio i i₀, he i, abs_abs]⟩
 
 /-- The reciprocal normalized chain ratio has the reference determinant in the numerator,
-as needed for height bounds. The same exponent as in the forward ratio works, with the scalar
-multiplier and the individual lift ratios inverted. The identity uses totalized division. -/
+as needed for height bounds. The scalar multiplier and the individual lift ratios are
+inverted. The identity uses totalized division. -/
 theorem exists_normDet_sq_ref_div_eq_pow_mul_prod_of_hasNormUpToPower :
     ∃ e : ℤ, ∀ i, (f i₀).normDet ^ 2 / (f i).normDet ^ 2 =
       (((N i : ℕ) : ℝ) ^ ((e : ℝ) / 2) * |R i|)⁻¹ ^ finrank 𝕜 U *
