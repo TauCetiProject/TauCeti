@@ -1,0 +1,259 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.Smooth.CompactInduction
+public import TauCeti.RepresentationTheory.Smooth.Res
+
+/-!
+# Frobenius reciprocity for compact induction from an open subgroup
+
+Let `H` be an open subgroup of a topological group `G`, `σ` a smooth representation of `H` and
+`π` a smooth representation of `G`, over a ring `A`. Compact induction `c-Ind_H^G` is left
+adjoint to restriction: `G`-maps `c-Ind_H^G σ → π` correspond to `H`-maps `σ → π|_H`.
+
+The unit of the adjunction is the identity-coset embedding `σ → (c-Ind_H^G σ)|_H`, sending `w`
+to the function supported on `H` with value `σ h w` at `h ∈ H`. A `G`-map `F` out of
+`c-Ind_H^G σ` corresponds to its composite with this embedding. Conversely an `H`-map
+`f : σ → π|_H` extends to `c-Ind_H^G σ` by
+`Representation.IntertwiningMap.compactInductionLift`, which sends a compactly supported
+function `φ` to the sum of the translates `π g (f (φ g⁻¹))` over the finitely many cosets `gH` in
+its support; the extension is unique because the translates of identity-coset vectors span
+`c-Ind_H^G σ`. Openness of `H` is
+used for both: it makes the identity-coset functions smooth and the support of a compactly
+supported function finite modulo `H`. For a closed subgroup that is not open, compact induction
+is in general not left adjoint to restriction.
+
+## Main definitions
+
+* `Representation.compactInductionUnit hH`: the identity-coset embedding `σ → (c-Ind_H^G σ)|_H`,
+  as an intertwining map.
+* `TauCeti.SmoothRep.cIndUnit hH X`: the same embedding, as a morphism of smooth
+  representations of `H`.
+* `TauCeti.SmoothRep.cIndResAdjunction hH`: **Frobenius reciprocity for compact induction**,
+  the adjunction `c-Ind_H^G ⊣ Res_H^G` between `SmoothRep A H` and `SmoothRep A G` for an open
+  subgroup `H`.
+
+## Main results
+
+* `TauCeti.SmoothRep.cIndResAdjunction_homEquiv_apply`: a `G`-map `F : c-Ind_H^G σ → π`
+  corresponds to `F ∘ cIndUnit`.
+* `TauCeti.SmoothRep.cIndResAdjunction_homEquiv_symm_apply_hom_hom`: an `H`-map `σ → π|_H`
+  corresponds to its extension `Representation.IntertwiningMap.compactInductionLift`.
+* `TauCeti.SmoothRep.cIndResAdjunction_unit_app`: the unit is the identity-coset embedding.
+
+## References
+
+* W. Casselman, *Introduction to the theory of admissible representations of p-adic reductive
+  groups*, §2.4, Theorem 2.4.1(e).
+* C. Bushnell and G. Henniart, *The local Langlands conjecture for GL(2)*, §2.5, Proposition.
+-/
+
+public section
+
+open CategoryTheory Representation
+
+namespace Representation
+
+variable {A G V W : Type*} [Semiring A] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+  [AddCommMonoid V] [Module A V] [AddCommMonoid W] [Module A W] {H : Subgroup G}
+  {σ : Representation A H V} {τ : Representation A H W} [IsSmooth τ]
+
+/-- The **identity-coset embedding** of a smooth representation `τ` of an open subgroup `H` into
+the restriction of its compact induction, `w ↦ compactInductionOfSmooth hH _`: the function
+supported on `H` with value `τ h w` at `h ∈ H`. -/
+noncomputable def compactInductionUnit (hH : IsOpen (H : Set G)) :
+    IntertwiningMap τ (τ.compactInduction.toRepresentation.comp H.subtype) :=
+  LinearMap.intertwiningMap_of_isIntertwiningMap _ _
+    { toFun w := compactInductionOfSmooth hH (IsSmooth.isOpen_stabilizer w)
+      map_add' w w' := by
+        classical
+        refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
+        simp only [Submodule.coe_add, Pi.add_apply, compactInductionOfSmooth_apply]
+        by_cases hx : x ∈ H <;> simp [hx]
+      map_smul' c w := by
+        classical
+        refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
+        simp only [Submodule.coe_smul, Pi.smul_apply, compactInductionOfSmooth_apply,
+          RingHom.id_apply]
+        by_cases hx : x ∈ H <;> simp [hx] }
+    fun h w ↦ by
+      classical
+      refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
+      rw [MonoidHom.comp_apply, Subgroup.subtype_apply, compactInduction_apply_apply]
+      simp only [LinearMap.coe_mk, AddHom.coe_mk, compactInductionOfSmooth_apply]
+      by_cases hx : x ∈ H
+      · have hxh : x * h ∈ H := H.mul_mem hx h.property
+        rw [dite_eq_left hx, dite_eq_left hxh, ← mul_apply_eq_comp, ← map_mul]
+        -- `⟨x * h, _⟩ = ⟨x, hx⟩ * h` holds by definition of multiplication in `H`.
+        rfl
+      · rw [dite_eq_right hx, dite_eq_right (mt (H.mul_mem_cancel_right h.property).1 hx)]
+
+/-- The identity-coset embedding sends `w` to its identity-coset vector
+`compactInductionOfSmooth hH hw`, for any proof `hw` that the stabilizer of `w` is open. -/
+theorem compactInductionUnit_apply (hH : IsOpen (H : Set G)) (w : W)
+    (hw : IsOpen (τ.stabilizer w : Set H)) :
+    compactInductionUnit hH w = compactInductionOfSmooth hH hw :=
+  (rfl)
+
+/-- The identity-coset embedding sends `w` to the function with value `τ x w` at `x ∈ H` and `0`
+off `H`. -/
+@[simp]
+theorem compactInductionUnit_apply_val_val (hH : IsOpen (H : Set G)) (w : W) (x : G)
+    [Decidable (x ∈ H)] :
+    (compactInductionUnit (τ := τ) hH w).val.val x = if hx : x ∈ H then τ ⟨x, hx⟩ w else 0 :=
+  compactInductionOfSmooth_apply hH _ x
+
+/-- The identity-coset embedding is natural: compact induction of an intertwining map `φ` sends
+the identity-coset vector of `v` to that of `φ v`. -/
+theorem compactInductionMap_compactInductionUnit [IsSmooth σ] (hH : IsOpen (H : Set G))
+    (φ : σ.IntertwiningMap τ) (v : V) :
+    compactInductionMap φ (compactInductionUnit hH v) = compactInductionUnit hH (φ v) := by
+  classical
+  refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
+  rw [compactInductionMap_apply_apply, compactInductionUnit_apply_val_val,
+    compactInductionUnit_apply_val_val]
+  by_cases hx : x ∈ H
+  · rw [dite_eq_left hx, dite_eq_left hx, φ.isIntertwining]
+  · rw [dite_eq_right hx, dite_eq_right hx, map_zero]
+
+/-- The extension of an `H`-map `f : τ → ρ|_H` to compact induction restricts to `f` along the
+identity-coset embedding. -/
+@[simp]
+theorem IntertwiningMap.compactInductionLift_apply_compactInductionUnit {U : Type*}
+    [AddCommMonoid U] [Module A U] {ρ : Representation A G U}
+    (f : IntertwiningMap τ (ρ.comp H.subtype)) (hH : IsOpen (H : Set G)) (w : W) :
+    f.compactInductionLift hH (compactInductionUnit hH w) = f w :=
+  f.compactInductionLift_apply_compactInductionOfSmooth hH (IsSmooth.isOpen_stabilizer w)
+
+end Representation
+
+namespace TauCeti.SmoothRep
+
+universe u v w
+
+variable {A : Type u} [Ring A] {G : Type v} [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] {H : Subgroup G}
+
+/-- The **identity-coset embedding** `σ → (c-Ind_H^G σ)|_H` for an open subgroup `H`
+(`Representation.compactInductionUnit`). It is the unit of Frobenius reciprocity for compact
+induction (`cIndResAdjunction_unit_app`). -/
+noncomputable def cIndUnit (hH : IsOpen (H : Set G)) (X : SmoothRep.{max v w} A H) :
+    X ⟶ (resFunctor A (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)).obj
+      ((cIndFunctor A H).obj X) :=
+  ObjectProperty.homMk (Rep.ofHom (compactInductionUnit hH))
+
+/-- The identity-coset embedding `cIndUnit` acts on vectors as
+`Representation.compactInductionUnit`. -/
+theorem cIndUnit_hom_hom_apply (hH : IsOpen (H : Set G)) (X : SmoothRep.{max v w} A H)
+    (w : X.obj) : (cIndUnit hH X).hom.hom w = compactInductionUnit hH w :=
+  (rfl)
+
+/-- The identity-coset embedding sends `w` to the function with value `σ x w` at `x ∈ H` and `0`
+off `H`. -/
+theorem cIndUnit_hom_hom_apply_val_val (hH : IsOpen (H : Set G)) (X : SmoothRep.{max v w} A H)
+    (w : X.obj) (x : G) [Decidable (x ∈ H)] :
+    ((cIndUnit hH X).hom.hom w).val.val x = if hx : x ∈ H then X.obj.ρ ⟨x, hx⟩ w else 0 :=
+  compactInductionUnit_apply_val_val hH w x
+
+/-- The identity-coset embedding is natural in the representation of `H`. -/
+@[reassoc]
+theorem cIndUnit_naturality (hH : IsOpen (H : Set G)) {X X' : SmoothRep.{max v w} A H}
+    (f : X ⟶ X') :
+    f ≫ cIndUnit hH X' = cIndUnit hH X ≫
+      (resFunctor A (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)).map
+        ((cIndFunctor A H).map f) :=
+  ObjectProperty.hom_ext _ (Rep.hom_ext (IntertwiningMap.ext (LinearMap.ext fun w ↦
+    (compactInductionMap_compactInductionUnit hH f.hom.hom w).symm)))
+
+/-- The composite of the identity-coset embedding with the restriction of a `G`-map `F` out of
+`c-Ind_H^G σ` sends `w` to `F` of its identity-coset vector. -/
+private theorem cIndUnit_comp_resFunctor_map_hom_hom_apply (hH : IsOpen (H : Set G))
+    {X : SmoothRep.{max v w} A H} {Y : SmoothRep.{max v w} A G}
+    (F : (cIndFunctor A H).obj X ⟶ Y) (w : X.obj) :
+    (cIndUnit hH X ≫ (resFunctor A (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)).map F).hom.hom
+      w = F.hom.hom (compactInductionUnit hH w) := by
+  rw [ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp, IntertwiningMap.comp_apply,
+    resFunctor_map_hom, cIndUnit_hom_hom_apply]
+  exact Rep.resMap_hom_apply _ F.hom _
+
+/-- The bijection `Hom_G(c-Ind_H^G σ, π) ≃ Hom_H(σ, π|_H)` underlying `cIndResAdjunction`. -/
+private noncomputable def cIndResHomEquiv (hH : IsOpen (H : Set G)) (X : SmoothRep.{max v w} A H)
+    (Y : SmoothRep.{max v w} A G) :
+    ((cIndFunctor A H).obj X ⟶ Y) ≃
+      (X ⟶ (resFunctor A (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)).obj Y) where
+  toFun F := cIndUnit hH X ≫ (resFunctor A _).map F
+  invFun f := ObjectProperty.homMk (Rep.ofHom
+    ((f.hom.hom : IntertwiningMap X.obj.ρ (Y.obj.ρ.comp H.subtype)).compactInductionLift hH))
+  left_inv F := by
+    refine ObjectProperty.hom_ext _ (Rep.hom_ext ?_)
+    exact (IntertwiningMap.compactInductionLift_unique _ hH fun w hw ↦
+      (congrArg F.hom.hom (compactInductionUnit_apply hH w hw)).symm.trans
+        (cIndUnit_comp_resFunctor_map_hom_hom_apply hH F w).symm).symm
+  right_inv f := by
+    refine ObjectProperty.hom_ext _ (Rep.hom_ext (IntertwiningMap.ext (LinearMap.ext fun w ↦ ?_)))
+    refine (cIndUnit_comp_resFunctor_map_hom_hom_apply hH _ w).trans ?_
+    rw [ObjectProperty.homMk_hom]
+    exact (DFunLike.congr_fun (Rep.hom_ofHom _) _).trans
+      (IntertwiningMap.compactInductionLift_apply_compactInductionUnit
+        (f.hom.hom : IntertwiningMap X.obj.ρ (Y.obj.ρ.comp H.subtype)) hH w)
+
+/-- `cIndResHomEquiv` composes a `G`-map with the identity-coset embedding. -/
+private theorem cIndResHomEquiv_apply (hH : IsOpen (H : Set G)) {X : SmoothRep.{max v w} A H}
+    {Y : SmoothRep.{max v w} A G} (F : (cIndFunctor A H).obj X ⟶ Y) :
+    cIndResHomEquiv hH X Y F = cIndUnit hH X ≫ (resFunctor A _).map F :=
+  rfl
+
+/-- The inverse of `cIndResHomEquiv` is the extension `compactInductionLift`. -/
+private theorem cIndResHomEquiv_symm_apply (hH : IsOpen (H : Set G))
+    {X : SmoothRep.{max v w} A H} {Y : SmoothRep.{max v w} A G}
+    (f : X ⟶ (resFunctor A (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)).obj Y) :
+    (cIndResHomEquiv hH X Y).symm f = ObjectProperty.homMk (Rep.ofHom
+      ((f.hom.hom : IntertwiningMap X.obj.ρ (Y.obj.ρ.comp H.subtype)).compactInductionLift hH)) :=
+  rfl
+
+/-- **Frobenius reciprocity for compact induction.** For an open subgroup `H` of `G`, compact
+induction `c-Ind_H^G : SmoothRep A H ⥤ SmoothRep A G` is left adjoint to restriction: `G`-maps
+`c-Ind_H^G σ → π` correspond naturally to `H`-maps `σ → π|_H`. -/
+noncomputable def cIndResAdjunction (hH : IsOpen (H : Set G)) :
+    cIndFunctor.{u, v, w} A H ⊣ resFunctor A (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G) :=
+  Adjunction.mkOfHomEquiv
+    { homEquiv := cIndResHomEquiv hH
+      homEquiv_naturality_left_symm {X' X Y} f g := by
+        rw [Equiv.symm_apply_eq, cIndResHomEquiv_apply, CategoryTheory.Functor.map_comp,
+          ← cIndUnit_naturality_assoc, ← cIndResHomEquiv_apply, Equiv.apply_symm_apply]
+      homEquiv_naturality_right F g := by
+        rw [cIndResHomEquiv_apply, cIndResHomEquiv_apply, CategoryTheory.Functor.map_comp,
+          Category.assoc] }
+
+/-- Under Frobenius reciprocity for compact induction, a `G`-map `F : c-Ind_H^G σ → π`
+corresponds to its composite with the identity-coset embedding. -/
+@[simp]
+theorem cIndResAdjunction_homEquiv_apply (hH : IsOpen (H : Set G)) {X : SmoothRep.{max v w} A H}
+    {Y : SmoothRep.{max v w} A G} (F : (cIndFunctor A H).obj X ⟶ Y) :
+    (cIndResAdjunction hH).homEquiv X Y F = cIndUnit hH X ≫ (resFunctor A _).map F := by
+  rw [cIndResAdjunction, Adjunction.mkOfHomEquiv_homEquiv, cIndResHomEquiv_apply]
+
+/-- Under Frobenius reciprocity for compact induction, an `H`-map `f : σ → π|_H` corresponds to
+its extension `compactInductionLift` to `c-Ind_H^G σ`. -/
+@[simp]
+theorem cIndResAdjunction_homEquiv_symm_apply_hom_hom (hH : IsOpen (H : Set G))
+    {X : SmoothRep.{max v w} A H} {Y : SmoothRep.{max v w} A G}
+    (f : X ⟶ (resFunctor A (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)).obj Y) :
+    (((cIndResAdjunction hH).homEquiv X Y).symm f).hom.hom =
+      (f.hom.hom : IntertwiningMap X.obj.ρ (Y.obj.ρ.comp H.subtype)).compactInductionLift hH := by
+  rw [cIndResAdjunction, Adjunction.mkOfHomEquiv_homEquiv, cIndResHomEquiv_symm_apply,
+    ObjectProperty.homMk_hom]
+  exact Rep.hom_ofHom _
+
+/-- The unit of Frobenius reciprocity for compact induction is the identity-coset embedding. -/
+@[simp]
+theorem cIndResAdjunction_unit_app (hH : IsOpen (H : Set G)) (X : SmoothRep.{max v w} A H) :
+    (cIndResAdjunction hH).unit.app X = cIndUnit hH X := by
+  rw [← Adjunction.homEquiv_id, cIndResAdjunction_homEquiv_apply, CategoryTheory.Functor.map_id,
+    Category.comp_id]
+
+end TauCeti.SmoothRep
