@@ -47,6 +47,8 @@ avoiding heterogeneous equality or `eqToHom` casts in the axioms.
   unitality and associativity, functoriality of `unitCell` and `hcomp`, the interchange law,
   naturality of the unitors and associator against all cells, and the pentagon and triangle
   identities.
+* `TauCeti.PseudoDoubleCategoryStruct.Loose.cast`: transport of a loose arrow along equalities of
+  its endpoints.
 * `TauCeti.PseudoDoubleCategoryStruct.Cell.cast`: transport of a cell along equalities of its
   two tight frames, with compatibility lemmas for `vcomp`, `hcomp`, and `unitCell`.
 * `TauCeti.Globular`: globular cells (cells with identity tight frames), with identity, tight
@@ -228,6 +230,52 @@ attribute [simp] PseudoDoubleCategory.id_vcomp PseudoDoubleCategory.vcomp_id
   PseudoDoubleCategory.associator_vcomp_inv PseudoDoubleCategory.associatorInv_vcomp
   PseudoDoubleCategory.leftUnitor_naturality PseudoDoubleCategory.rightUnitor_naturality
   PseudoDoubleCategory.associator_naturality
+
+/-! ### Endpoint transport for loose arrows -/
+
+section LooseCast
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategoryStruct.{u, v, w, x} D]
+  {a a' a'' b b' b'' : D}
+
+/-- Transport a loose arrow along equalities of its source and target objects. -/
+@[expose]
+def _root_.TauCeti.PseudoDoubleCategoryStruct.Loose.cast
+    (m : Loose a b) (ha : a = a') (hb : b = b') : Loose a' b' := by
+  subst ha hb
+  exact m
+
+@[simp]
+theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Loose.cast_rfl (m : Loose a b) :
+    m.cast rfl rfl = m := by
+  rfl
+
+@[simp]
+theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Loose.cast_cast
+    (m : Loose a b) (ha : a = a') (hb : b = b') (ha' : a' = a'') (hb' : b' = b'') :
+    (m.cast ha hb).cast ha' hb' = m.cast (ha.trans ha') (hb.trans hb') := by
+  subst ha hb ha' hb'
+  rfl
+
+theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Loose.cast_heq
+    (m : Loose a b) (ha : a = a') (hb : b = b') : m.cast ha hb ≍ m := by
+  subst ha hb
+  rfl
+
+theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Loose.cast_eq_iff_heq
+    (m : Loose a b) (n : Loose a' b') (ha : a = a') (hb : b = b') :
+    m.cast ha hb = n ↔ m ≍ n := by
+  subst ha hb
+  exact heq_iff_eq.symm
+
+@[simp]
+theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Loose.cast_inj
+    (ha : a = a') (hb : b = b') {m n : Loose a b} :
+    m.cast ha hb = n.cast ha hb ↔ m = n := by
+  subst ha hb
+  rfl
+
+end LooseCast
 
 /-! ### Frame transport for cells -/
 
