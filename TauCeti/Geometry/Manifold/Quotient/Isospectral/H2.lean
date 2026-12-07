@@ -96,7 +96,7 @@ variable {n : ℕ} [NeZero n] {M : Type} [TopologicalSpace M] [ChartedSpace (Coo
   (ψ₂ : ∀ i, 𝓓(⟨(c₂ i).target, (c₂ i).open_target⟩, ℝ))
   (hψ₂ : ∀ x, ∑ i, (c₂ i).cutoffPullback (hc₂ i) (ψ₂ i) 1 x = 1)
 
-attribute [local instance] SobolevH1.instIsContinuousRiemannianBundleOfContMDiffInfty
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 /-- **Sunada's theorem** for the eigenspaces of the `H²` realization of the Laplacian. Let a finite
 group `Q` act on a closed manifold `M` modelled on `ℝⁿ` by isometries, and let `K₁`, `K₂` be
