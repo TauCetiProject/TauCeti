@@ -25,8 +25,9 @@ tree family) and the integral one, which counts the trees with signs.
 The **associativity homotopy** `H = TauCeti.signedMorseTreeHomotopy` of `τ` with coefficients in a
 commutative ring `R` is the trilinear map sending linear forms `a`, `b` and `c` on the Morse chains
 of `f₁`, `f₂` and `f₃` to the linear form on those of `f₀` whose value at `p` is the sum over
-`(q, r, s)` of `τ p q r s * a q * b r * c s` (`TauCeti.signedMorseTreeHomotopy_apply_single`). It
-lowers the total degree by one (`TauCeti.signedMorseTreeHomotopy_apply_single_eq_zero`).
+`(q, r, s)` of `signedMorseTreeCoeff τ p q r s * a q * b r * c s`
+(`TauCeti.signedMorseTreeHomotopy_apply_single`). It lowers the total degree by one
+(`TauCeti.signedMorseTreeHomotopy_apply_single_eq_zero`).
 
 The terms of the associativity homotopy formula that involve `H` compose it with a linear map: the
 Morse boundary of `f₀` at the root, or that of `f₁`, `f₂` or `f₃` at a leaf. Their values at `p`
@@ -195,8 +196,8 @@ theorem signedMorseTreeHomotopy_apply_single_eq_zero (hf₁ : IsMorse 𝓘(ℝ, 
   · rw [ha q hq, zero_mul, zero_mul, mul_zero]
 
 /-- **The associativity homotopy on a chain.** The value of `H(a, b, c)` on a chain `x` of `f₀` is
-the sum over `(q, r, s)` of `Σ_p x p τ(p, q, r, s)` times `a q * b r * c s`; on the Morse boundary
-of a critical point it counts trees broken at the root. -/
+the sum over `(q, r, s)` of `Σ_p x p * signedMorseTreeCoeff τ p q r s` times `a q * b r * c s`; on
+the Morse boundary of a critical point it counts trees broken at the root. -/
 theorem signedMorseTreeHomotopy_apply [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
     [Fintype (criticalPoints 𝓘(ℝ, E) f₁)] [Fintype (criticalPoints 𝓘(ℝ, E) f₂)]
     [Fintype (criticalPoints 𝓘(ℝ, E) f₃)]
@@ -219,8 +220,8 @@ theorem signedMorseTreeHomotopy_apply [Fintype (criticalPoints 𝓘(ℝ, E) f₀
 
 /-- **The associativity homotopy composed with a linear map at the first leaf.** For a linear map
 `d` into the chains of a finite type `ι`, the value of `H(a ∘ d, b, c)` at `p` is the sum over
-`(i, r, s)` of `Σ_{q'} τ(p, q', r, s) d(q')ᵢ` times `a i * b r * c s`; for the Morse boundary of
-`f₁` it counts trees broken at the first leaf. -/
+`(i, r, s)` of `Σ_{q'} signedMorseTreeCoeff τ p q' r s * d(q')ᵢ` times `a i * b r * c s`; for the
+Morse boundary of `f₁` it counts trees broken at the first leaf. -/
 theorem signedMorseTreeHomotopy_comp_left_apply_single {ι : Type*} [Fintype ι]
     [Fintype (criticalPoints 𝓘(ℝ, E) f₁)] [Fintype (criticalPoints 𝓘(ℝ, E) f₂)]
     [Fintype (criticalPoints 𝓘(ℝ, E) f₃)]
@@ -243,8 +244,8 @@ theorem signedMorseTreeHomotopy_comp_left_apply_single {ι : Type*} [Fintype ι]
 
 /-- **The associativity homotopy composed with a linear map at the second leaf.** For a linear map
 `d` into the chains of a finite type `ι`, the value of `H(a, b ∘ d, c)` at `p` is the sum over
-`(q, i, s)` of `Σ_{r'} τ(p, q, r', s) d(r')ᵢ` times `a q * b i * c s`; for the Morse boundary of
-`f₂` it counts trees broken at the second leaf. -/
+`(q, i, s)` of `Σ_{r'} signedMorseTreeCoeff τ p q r' s * d(r')ᵢ` times `a q * b i * c s`; for the
+Morse boundary of `f₂` it counts trees broken at the second leaf. -/
 theorem signedMorseTreeHomotopy_comp_middle_apply_single {ι : Type*} [Fintype ι]
     [Fintype (criticalPoints 𝓘(ℝ, E) f₁)] [Fintype (criticalPoints 𝓘(ℝ, E) f₂)]
     [Fintype (criticalPoints 𝓘(ℝ, E) f₃)]
@@ -267,8 +268,8 @@ theorem signedMorseTreeHomotopy_comp_middle_apply_single {ι : Type*} [Fintype �
 
 /-- **The associativity homotopy composed with a linear map at the third leaf.** For a linear map
 `d` into the chains of a finite type `ι`, the value of `H(a, b, c ∘ d)` at `p` is the sum over
-`(q, r, i)` of `Σ_{s'} τ(p, q, r, s') d(s')ᵢ` times `a q * b r * c i`; for the Morse boundary of
-`f₃` it counts trees broken at the third leaf. -/
+`(q, r, i)` of `Σ_{s'} signedMorseTreeCoeff τ p q r s' * d(s')ᵢ` times `a q * b r * c i`; for the
+Morse boundary of `f₃` it counts trees broken at the third leaf. -/
 theorem signedMorseTreeHomotopy_comp_right_apply_single {ι : Type*} [Fintype ι]
     [Fintype (criticalPoints 𝓘(ℝ, E) f₁)] [Fintype (criticalPoints 𝓘(ℝ, E) f₂)]
     [Fintype (criticalPoints 𝓘(ℝ, E) f₃)]
