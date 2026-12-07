@@ -338,13 +338,16 @@ variable (A Γ) in
 `Γ`-equivariant `A`-modules is equivalent to the category of left modules over `A ⋊ Γ`: an
 equivariant module becomes an `A ⋊ Γ`-module by `single g a • x = a • g • x`, and an
 `A ⋊ Γ`-module becomes equivariant through `a ↦ single 1 a` and `g ↦ single g 1`. -/
+-- The functors are definitionally the named functors, so component formulas can be stated
+-- without transports. The component isomorphisms have unexposed bodies.
+@[expose]
 def equivalenceModuleSkewMonoidAlgebra :
     EquivariantModuleCat.{v} A Γ ≌ ModuleCat.{v} (SkewMonoidAlgebra A Γ) where
   functor := toModuleSkewMonoidAlgebra A Γ
   inverse := ofModuleSkewMonoidAlgebra A Γ
-  unitIso := NatIso.ofComponents unitIso fun _ ↦ rfl
-  counitIso := NatIso.ofComponents counitIso fun _ ↦ rfl
-  functor_unitIso_comp _ := rfl
+  unitIso := NatIso.ofComponents unitIso fun _ ↦ by rfl
+  counitIso := NatIso.ofComponents counitIso fun _ ↦ by rfl
+  functor_unitIso_comp _ := by rfl
 
 @[simp]
 theorem equivalenceModuleSkewMonoidAlgebra_functor :
@@ -354,6 +357,32 @@ theorem equivalenceModuleSkewMonoidAlgebra_functor :
 @[simp]
 theorem equivalenceModuleSkewMonoidAlgebra_inverse :
     (equivalenceModuleSkewMonoidAlgebra.{v} A Γ).inverse = ofModuleSkewMonoidAlgebra A Γ :=
+  (rfl)
+
+/-- The unit component at an equivariant module is the canonical comparison with its
+round trip through modules over the skew monoid algebra. -/
+@[simp] theorem equivalenceModuleSkewMonoidAlgebra_unitIso_hom_app
+    (X : EquivariantModuleCat.{v} A Γ) :
+    (equivalenceModuleSkewMonoidAlgebra A Γ).unitIso.hom.app X = (unitIso X).hom :=
+  (rfl)
+
+/-- The inverse unit component is the inverse of the canonical comparison. -/
+@[simp] theorem equivalenceModuleSkewMonoidAlgebra_unitIso_inv_app
+    (X : EquivariantModuleCat.{v} A Γ) :
+    (equivalenceModuleSkewMonoidAlgebra A Γ).unitIso.inv.app X = (unitIso X).inv :=
+  (rfl)
+
+/-- The counit component at a module over the skew monoid algebra is the canonical
+comparison from its round trip through equivariant modules. -/
+@[simp] theorem equivalenceModuleSkewMonoidAlgebra_counitIso_hom_app
+    (M : ModuleCat.{v} (SkewMonoidAlgebra A Γ)) :
+    (equivalenceModuleSkewMonoidAlgebra A Γ).counitIso.hom.app M = (counitIso M).hom :=
+  (rfl)
+
+/-- The inverse counit component is the inverse of the canonical comparison. -/
+@[simp] theorem equivalenceModuleSkewMonoidAlgebra_counitIso_inv_app
+    (M : ModuleCat.{v} (SkewMonoidAlgebra A Γ)) :
+    (equivalenceModuleSkewMonoidAlgebra A Γ).counitIso.inv.app M = (counitIso M).inv :=
   (rfl)
 
 instance : (toModuleSkewMonoidAlgebra.{v} A Γ).IsEquivalence :=
