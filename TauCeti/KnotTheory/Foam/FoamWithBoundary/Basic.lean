@@ -39,11 +39,12 @@ incidences are allowed.
   the slots of the three edges of `W` at `x`, and each edge of `W` is followed and preceded in its
   word by the sheets at its endpoints.
 * A facet has a genus and its boundary components; closed facets are those with no boundary.
-* The neighbourhood of an interior vertex `v` is the cone on its *link*
-  `TauCeti.FoamIncidence.link`, a closed web whose vertices are the four seam ends at `v` and
-  whose edges are the six *corners* at `v`, each between consecutive letters of a word. The link
-  is built with the same slot conventions as the boundary, and it must be tetrahedral
-  (`TauCeti.ClosedWeb.IsTetrahedral`).
+* The neighbourhood of an interior vertex `v` is the cone on the orientation reversal of its
+  *link* `TauCeti.FoamIncidence.link` (compare `TauCeti.FoamIncidence.coneLinkIso`), a closed web
+  whose vertices are the four seam ends at `v` and whose edges are the six *corners* at `v`, each
+  between consecutive letters of a word. The link is built with the same slot conventions as the
+  boundary, and it must be tetrahedral (`TauCeti.ClosedWeb.IsTetrahedral`), a condition invariant
+  under orientation reversal.
 
 `TauCeti.FoamIncidence W` is the record without the last condition, and `TauCeti.FoamWithBoundary
 W` adds it. A closed foam (`TauCeti.ClosedFoam`) bounds the empty web.
@@ -292,8 +293,10 @@ noncomputable def linkEnds (v : F.Vertex) : F.SeamEnd v × Fin 3 ≃ F.Corner v 
 /-- The **link** of an interior vertex `v`: the closed web whose vertices are the seam ends at
 `v`, whose edges are the corners at `v`, and whose slots at a seam end are the slots of the
 sheets of its seam. A corner runs from the seam of the letter ending at it to the seam of the
-letter beginning at it. These are the conventions of the boundary of a foam, so a neighbourhood
-of `v` is the cone on its link. -/
+letter beginning at it. These are the conventions of the boundary of a foam. Since the link of the
+cone point of the cone on a web is the orientation reversal of that web (`coneLinkIso`), a
+neighbourhood of `v` is the cone on the orientation reversal of its link; being tetrahedral is
+invariant under this reversal. -/
 noncomputable abbrev link (v : F.Vertex) : ClosedWeb.{u} where
   Vertex := F.SeamEnd v
   Edge := F.Corner v
@@ -391,8 +394,7 @@ theorem eulerChar_nilvalent (f : Facet) :
       2 - 2 * genus f - Nat.card {c : W.Circle // circleFacet c = f} := by
   rw [FoamIncidence.eulerChar_def, Nat.card_congr Equiv.subtypeSum, Nat.card_sum,
     Nat.card_congr Equiv.subtypeSum, Nat.card_sum]
-  simp only [Nat.card_of_isEmpty, zero_add]
-  rfl
+  simp only [Nat.card_of_isEmpty, zero_add, FoamIncidence.componentFacet, Sum.elim_inr]
 
 end Nilvalent
 
@@ -457,7 +459,7 @@ abbrev theta : ClosedFoam.{u} where
 
 /-- Each facet of the theta foam has a single boundary component, the sheet of the circular seam
 in its slot. -/
-theorem card_component_theta (f : theta.{u}.Facet) :
+theorem card_component_facet_theta (f : theta.{u}.Facet) :
     Nat.card {c : theta.Component // theta.componentFacet c = f} = 1 := by
   refine Nat.card_eq_one_iff_exists.2 ⟨⟨.inr (.inl (.unit, f.down)), rfl⟩, ?_⟩
   rintro ⟨c, hc⟩
@@ -465,13 +467,15 @@ theorem card_component_theta (f : theta.{u}.Facet) :
   | inl q => exact (IsEmpty.false q).elim
   | inr c =>
     rcases c with ⟨⟨⟩, k⟩ | c
-    · obtain rfl : f = ⟨k⟩ := hc.symm
+    · rw [FoamIncidence.componentFacet_inr] at hc
+      simp only [Sum.elim_inl] at hc
+      subst hc
       rfl
     · exact (IsEmpty.false c).elim
 
 /-- Each facet of the theta foam is a disk, of Euler characteristic one. -/
 theorem eulerChar_theta (f : theta.{u}.Facet) : theta.eulerChar f = 1 := by
-  rw [FoamIncidence.eulerChar_def, card_component_theta]
+  rw [FoamIncidence.eulerChar_def, card_component_facet_theta]
   simp
 
 end FoamWithBoundary
@@ -613,7 +617,7 @@ abbrev cone : FoamIncidence W where
 theorem cone_endpoint : (cone W).endpoint = coneEndpoint W := (rfl)
 
 /-- The facet over an edge of `W` is a triangle bounded by a single word. -/
-theorem card_component_cone_inl (e : W.Edge) :
+theorem card_component_facet_cone_inl (e : W.Edge) :
     Nat.card {c : (cone W).Component // (cone W).componentFacet c = .inl e} = 1 := by
   refine Nat.card_eq_one_iff_exists.2 ⟨⟨.inl (Quotient.mk _ (.inr e)), rfl⟩, ?_⟩
   rintro ⟨c, hc⟩
@@ -639,7 +643,7 @@ theorem card_component_cone_inl (e : W.Edge) :
       simp at hc
 
 /-- The disk bounding a circle of `W` has that circle as its only boundary component. -/
-theorem card_component_cone_inr (c : W.Circle) :
+theorem card_component_facet_cone_inr (c : W.Circle) :
     Nat.card {c' : (cone W).Component // (cone W).componentFacet c' = .inr c} = 1 := by
   refine Nat.card_eq_one_iff_exists.2 ⟨⟨.inr (.inr c), rfl⟩, ?_⟩
   rintro ⟨c', hc⟩
@@ -658,9 +662,9 @@ theorem card_component_cone_inr (c : W.Circle) :
 /-- Every facet of the cone is a disk. -/
 theorem eulerChar_cone (f : (cone W).Facet) : (cone W).eulerChar f = 1 := by
   rcases f with e | c
-  · rw [eulerChar_def, card_component_cone_inl]
+  · rw [eulerChar_def, card_component_facet_cone_inl]
     simp
-  · rw [eulerChar_def, card_component_cone_inr]
+  · rw [eulerChar_def, card_component_facet_cone_inr]
     simp
 
 /-- The **link of the cone point** of the cone on a web without circles is the orientation
@@ -715,6 +719,24 @@ noncomputable def coneLinkIso [IsEmpty W.Circle] : ((cone W).link .unit).Iso W.r
         rw [coe_linkEnd_fst_of_ne _ _ _ hs]
         simp [hk]
       · simp [hs', hk]
+
+/-- The seam end over a vertex `x` of `W` corresponds to `x`. -/
+@[simp] theorem coneLinkIso_vertex_apply [IsEmpty W.Circle] (d : (cone W).SeamEnd .unit) :
+    (coneLinkIso W).vertex d = d.val.1 :=
+  (rfl)
+
+@[simp] theorem coe_coneLinkIso_vertex_symm_apply [IsEmpty W.Circle] (x : W.Vertex) :
+    ((coneLinkIso W).vertex.symm x : W.Vertex × Bool) = (x, !(W.ends (x, 0)).2) :=
+  (rfl)
+
+/-- The corner of the facet over an edge `e` of `W` corresponds to `e`. -/
+@[simp] theorem coneLinkIso_edge_apply [IsEmpty W.Circle] (l : (cone W).Corner .unit) :
+    (coneLinkIso W).edge l = Sum.elim (fun p ↦ (W.ends p).1) id l.val :=
+  (rfl)
+
+@[simp] theorem coe_coneLinkIso_edge_symm_apply [IsEmpty W.Circle] (e : W.Edge) :
+    ((coneLinkIso W).edge.symm e : (cone W).Letter) = .inl (W.ends.symm (e, true)) :=
+  (rfl)
 
 end FoamIncidence
 

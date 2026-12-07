@@ -102,43 +102,32 @@ theorem facePerm_tetrahedron_ne_self (d : tetrahedron.End) : tetrahedron.facePer
 /-- The tetrahedral web has four faces. -/
 @[simp] theorem faceCount_tetrahedron : tetrahedron.faceCount = 4 := by
   have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-  have h := Equiv.Perm.mul_orbitCount_of_pow_prime_eq_one facePerm_tetrahedron_pow_three
-  rw [Finset.filter_false_of_mem fun d _ ↦ facePerm_tetrahedron_ne_self d,
-    Finset.card_empty] at h
-  simp only [Fintype.card_prod, Fintype.card_fin, Fintype.card_bool] at h
-  rw [faceCount_def]
+  have h := tetrahedron.mul_faceCount_eq_card_end facePerm_tetrahedron_pow_three
+    facePerm_tetrahedron_ne_self
+  simp only [Nat.card_eq_fintype_card, Fintype.card_prod, Fintype.card_fin,
+    Fintype.card_bool] at h
   omega
 
-/-- The tetrahedral web is connected: every pair of vertices is joined by an edge, so every end
-is reached from a fixed end by turning around its vertex, crossing one edge and turning again. -/
+/-- The tetrahedral web is connected: it has a single component. -/
 @[simp] theorem card_component_tetrahedron : Fintype.card tetrahedron.Component = 1 := by
+  -- Every pair of vertices is joined by an edge, so every end is reached from a fixed end by
+  -- turning around its vertex, crossing one edge and turning again.
   have h : ∀ y : Fin 6 × Bool, ∃ j k : Fin 3, ∃ b : Bool,
       tetrahedronRotation^[k] (cond b (fun d ↦ (d.1, !d.2)) id
         (tetrahedronRotation^[j] ((3 : Fin 6), false))) = y := by
     decide
-  have hR : ∀ (k : ℕ) (d : tetrahedron.End), (Quotient.mk'' (tetrahedronRotation^[k] d) :
-      tetrahedron.Component) = Quotient.mk'' d := by
-    intro k
-    induction k with
-    | zero => intro d; rfl
-    | succ k ih =>
-      intro d
-      rw [Function.iterate_succ_apply', ← rotation_tetrahedron_apply]
-      exact (mk_rotation _ _).trans (ih d)
-  have hx : ∀ y : tetrahedron.End,
-      (Quotient.mk'' y : tetrahedron.Component) = Quotient.mk'' ((3 : Fin 6), false) := by
-    intro y
-    obtain ⟨j, k, b, rfl⟩ := h y
-    rw [hR]
-    cases b
-    · exact hR _ _
-    · rw [Bool.cond_true, ← tetrahedron.endSwap_apply]
-      exact (mk_endSwap _ _).trans (hR _ _)
-  rw [← Nat.card_eq_fintype_card, Nat.card_eq_one_iff_unique]
-  refine ⟨⟨fun p q ↦ ?_⟩, ⟨Quotient.mk'' ((3 : Fin 6), false)⟩⟩
-  induction p using Quotient.inductionOn
-  induction q using Quotient.inductionOn
-  exact (hx _).trans (hx _).symm
+  have hrot : ⇑tetrahedron.rotation = tetrahedronRotation := funext rotation_tetrahedron_apply
+  refine card_component_eq_one ((3 : Fin 6), false) fun y ↦ ?_
+  obtain ⟨j, k, b, rfl⟩ := h y
+  have hR (n : ℕ) : tetrahedron.rotation ^ n ∈ tetrahedron.toRibbonGraph.rotationGroup :=
+    pow_mem tetrahedron.toRibbonGraph.rotB_mem_rotationGroup n
+  cases b
+  · refine ⟨tetrahedron.rotation ^ (k : ℕ) * tetrahedron.rotation ^ (j : ℕ),
+      mul_mem (hR k) (hR j), ?_⟩
+    simp only [Equiv.Perm.mul_apply, Equiv.Perm.coe_pow, hrot, Bool.cond_false, id]
+  · refine ⟨tetrahedron.rotation ^ (k : ℕ) * tetrahedron.endSwap * tetrahedron.rotation ^ (j : ℕ),
+      mul_mem (mul_mem (hR k) tetrahedron.toRibbonGraph.rotW_mem_rotationGroup) (hR j), ?_⟩
+    simp only [Equiv.Perm.mul_apply, Equiv.Perm.coe_pow, hrot, endSwap_apply, Bool.cond_true]
 
 /-- **The tetrahedral web is compatibly planar**: it has `V - E + F = 4 - 6 + 4 = 2`. -/
 theorem isCompatiblyPlanar_tetrahedron : tetrahedron.IsCompatiblyPlanar := by
@@ -169,7 +158,7 @@ theorem isTetrahedral_def (W : ClosedWeb.{u}) :
   Iff.rfl
 
 /-- The tetrahedral web is tetrahedral. -/
-theorem isTetrahedral_tetrahedron : tetrahedron.IsTetrahedral := .inl ⟨Iso.refl _⟩
+@[simp] theorem isTetrahedral_tetrahedron : tetrahedron.IsTetrahedral := .inl ⟨Iso.refl _⟩
 
 /-- The mirror image of the tetrahedral web is tetrahedral. -/
 theorem isTetrahedral_tetrahedron_mirror : tetrahedron.mirror.IsTetrahedral :=
@@ -200,6 +189,16 @@ theorem IsTetrahedral.reverse {W : ClosedWeb.{u}} (h : W.IsTetrahedral) :
   rcases h with ⟨⟨f⟩⟩ | ⟨⟨f⟩⟩
   · exact .inr ⟨f.reverse.trans tetrahedronReverseIso⟩
   · exact .inl ⟨tetrahedron.mirror_mirror ▸ f.reverse.trans tetrahedronReverseIso.mirror⟩
+
+/-- A web is tetrahedral exactly when its mirror image is. -/
+@[simp] theorem isTetrahedral_mirror_iff {W : ClosedWeb.{u}} :
+    W.mirror.IsTetrahedral ↔ W.IsTetrahedral :=
+  ⟨fun h ↦ W.mirror_mirror ▸ h.mirror, .mirror⟩
+
+/-- A web is tetrahedral exactly when its orientation reversal is. -/
+@[simp] theorem isTetrahedral_reverse_iff {W : ClosedWeb.{u}} :
+    W.reverse.IsTetrahedral ↔ W.IsTetrahedral :=
+  ⟨fun h ↦ W.reverse_reverse ▸ h.reverse, .reverse⟩
 
 end ClosedWeb
 
