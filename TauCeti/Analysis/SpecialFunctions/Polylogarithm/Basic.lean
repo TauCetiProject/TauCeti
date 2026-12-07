@@ -11,7 +11,6 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.Deriv.CompMul
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 import TauCeti.Analysis.Calculus.Deriv.InvPow
-import TauCeti.Topology.Algebra.Ring.Basic
 
 /-!
 # Principal polylogarithms of integer weight
@@ -25,11 +24,9 @@ select the lower boundary convention.
 This file gives the defining identities, vanishing at zero, the nonpositive-weight Euler
 recursion, the action of the Euler differential operator `z ↦ z * deriv · z` on nonpositive
 weights composed with monomials `w ↦ c * w ^ k` and on finite sums of linear rescalings
-`w ↦ c * w`, and analyticity of nonpositive weights away from their pole. The explicit
-weight-minus-one formula and the value of weight one at 3 check the Euler operator and logarithm
-conventions. The inversion identity `mul_deriv_polylog_neg_nat_comp_inv` and the weight-minus-one
-formula `polylog_neg_one` hold at the totalised pole `z = 1` too, the latter because a function with
-a pole of finite order is not continuous there (`TauCeti.not_continuousAt_of_tendsto_mul_nhdsNE`).
+`w ↦ c * w`, and analyticity of nonpositive weights away from their pole. The value of weight one
+at 3 checks the logarithm convention. The inversion identity `mul_deriv_polylog_neg_nat_comp_inv`
+holds at the totalised pole `z = 1` too.
 
 ## References
 
@@ -210,25 +207,6 @@ theorem hasDerivAt_polylog_zero_weight {z : ℂ} (hz : z ≠ 1) :
   · dsimp
     ring
 
-/-- The first Euler derivative has numerator `z`, not `1`. At the totalised pole `z = 1` both sides
-vanish. -/
-@[simp] theorem polylog_neg_one {z : ℂ} :
-    polylog (-1) z = z / (1 - z) ^ 2 := by
-  have h : polylog (-1) z = z * deriv (polylog 0) z := polylog_neg_nat_succ 0 z
-  rcases eq_or_ne z 1 with rfl | hz
-  · have hnc : ¬ ContinuousAt (polylog 0) 1 := by
-      refine not_continuousAt_of_tendsto_mul_nhdsNE (g := fun z : ℂ ↦ (1 - z) ^ (0 + 1))
-        ((continuous_const.sub continuous_id).pow _).continuousAt (by simp) one_ne_zero ?_
-      refine (continuousAt_id.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
-      filter_upwards [self_mem_nhdsWithin] with w hw
-      have : 1 - w ≠ 0 := sub_ne_zero.2 (Ne.symm (by simpa using hw))
-      rw [id, polylog_zero_weight, zero_add, pow_one]
-      field_simp
-    rw [h, deriv_zero_of_not_differentiableAt (mt DifferentiableAt.continuousAt hnc)]
-    simp
-  · rw [h, (hasDerivAt_polylog_zero_weight hz).deriv]
-    ring
-
 /-- Weight one agrees with Mathlib's logarithm Taylor series on the open disc. -/
 theorem hasSum_polylog_one {z : ℂ} (hz : ‖z‖ < 1) :
     HasSum (fun k : ℕ => z ^ (k + 1) / (k + 1)) (polylog 1 z) := by
@@ -236,16 +214,6 @@ theorem hasSum_polylog_one {z : ℂ} (hz : ‖z‖ < 1) :
 
 /-- The weight-zero value at one half checks its numerator normalization. -/
 theorem polylog_zero_weight_half : polylog 0 (1 / 2) = 1 := by
-  norm_num
-
-/-- The first negative weight at one half agrees with its Euler derivative. -/
-theorem polylog_neg_one_half : polylog (-1) (1 / 2) = 2 := by
-  rw [polylog_neg_one]
-  norm_num
-
-/-- A signed rational value of the first negative weight. -/
-theorem polylog_neg_one_neg_one : polylog (-1) (-1) = -(1 / 4) := by
-  rw [polylog_neg_one]
   norm_num
 
 /-- On the cut, weight one uses the lower boundary value: its imaginary part
